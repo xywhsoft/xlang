@@ -1,0 +1,135 @@
+import "ximap" as imap
+
+extern "ImapSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "ximapSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "ximapSessionReference" @header("reference.h") @no_raise @c_output(2,1) func sessionReference(c_size count, c_ushort port) as Sample
+extern "ximapSettingsReference" @header("reference.h") @no_raise @c_output(2,1) func settingsReference(c_size count, bool validate) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func exchange(TcpStream peer, bytes request, bytes response)
+    bytes data = b""
+    while data.length < request.length
+        auto chunk = peer.recv(request.length - data.length, 15000)
+        assert chunk.length > 0
+        data = data + chunk
+    end
+    assert data == request
+    assert peer.send(response) == NetStatus.ok
+    assert peer.wait(TcpWait.drain, 15000) == NetStatus.ok
+end
+
+func server(TcpListener listener, int count) as int
+    auto peer = listener.accept(15000)
+    try
+        exchange(peer, b"", b"* PREAUTH ready\r\n")
+        exchange(peer, b"A00000001 CAPABILITY\r\n", b"* CAPABILITY IMAP4rev1\r\nA00000001 OK ready\r\n")
+        for i in range(count)
+            exchange(peer, b"C1 NOOP\r\n", b"C1 OK done\r\n")
+        end
+        exchange(peer, b"A00000002 LOGOUT\r\n", b"* BYE closing\r\nA00000002 OK bye\r\n")
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func clientLoop(c_ushort port, int count)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto resolver = NetResolver()
+    try
+        auto cfg = imap.clientConfigInit()
+        cfg.Port = port
+        auto client = imap.Client.open(engine, resolver, "127.0.0.1", cfg, 15000)
+        try
+            string tag = "C1"
+            string command = "NOOP"
+            string arguments = ""
+            auto before = heap()
+            auto start = now()
+            for i in range(count)
+                client.send(tag, command, arguments, 15000)
+                auto event, line = client.receive(15000)
+                assert event.Response.Status == imap.XIMAP_STATUS_OK and line.length == 10
+            end
+            auto elapsed = now() - start
+            auto after = heap()
+            client.logout(15000)
+            println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+        finally
+            client.release()
+        end
+    finally
+        resolver.close()
+        assert resolver.wait(15000)
+        engine.close()
+        assert engine.wait(15000)
+    end
+end
+
+func measure(bool native, int count, string name)
+    if name == "noop" then
+        auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+        engine.start()
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto worker = thread(func() as int
+                return server(listener, count)
+            end)
+            auto port = c_ushort(listener.localAddress().port)
+            if native then
+                auto sample = sessionReference(c_size(count), port)
+                println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+            else
+                clientLoop(port, count)
+            end
+            assert worker.waitTimeout(15000) and worker.wait() and worker.exitCode() == 0
+        finally
+            listener.close()
+            engine.close()
+            assert engine.wait(15000)
+        end
+        return
+    end
+    bool validate = name == "auth"
+    if native then
+        auto sample = settingsReference(c_size(count), validate)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto auth = imap.authConfigInit()
+    string username = "demo"
+    string secret = "sample"
+    auto before = heap()
+    auto start = now()
+    if validate then
+        for i in range(count)
+            assert imap.authConfigValid(auth, username, secret)
+        end
+    else
+        for i in range(count)
+            auto cfg = imap.clientConfigInit()
+            assert cfg.Port == 143 and cfg.CommandLineLimit == imap.XIMAP_COMMAND_LINE_DEFAULT
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 1000
+    assert args[3] == "init" or args[3] == "auth" or args[3] == "noop"
+    string scenario = string(args[3])
+    measure(args[1] == "c", 1, scenario)
+    measure(args[1] == "c", count, scenario)
+    return 0
+end

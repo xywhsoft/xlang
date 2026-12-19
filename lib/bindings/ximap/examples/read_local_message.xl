@@ -1,0 +1,80 @@
+import "ximap" as imap
+
+
+// EXAMINE 以只读方式打开收件箱。PEEK 避免把邮件标为已读。
+func readMailbox(imap.Client client)
+    auto box = client.examine("INBOX")
+    assert box.ReadOnly and box.Exists == 1
+    auto tree = client.messageTree(c_uint(1), false, true)
+    try
+        client.logout()
+        // 邮件树有自己的存储，会话结束后仍可读取。
+        assert tree.source() == b"Subject: Hi\r\n\r\nbody"
+        println(box.Exists, tree.partCount)
+    finally
+        tree.close()
+    end
+end
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(data) == NetStatus.ok
+    assert peer.wait(TcpWait.drain, 15000) == NetStatus.ok
+end
+
+func expect(TcpStream peer, bytes wire)
+    bytes data = b""
+    while data.length < wire.length
+        auto chunk = peer.recv(wire.length - data.length, 15000)
+        assert chunk.length > 0
+        data = data + chunk
+    end
+    assert data == wire
+end
+
+func exchange(TcpStream peer, bytes command, bytes response)
+    expect(peer, command + b"\r\n")
+    send(peer, response + b"\r\n")
+end
+
+// 教学服务器只监听本机。PREAUTH 表示已经完成身份验证。
+func server(TcpListener listener) as int
+    auto peer = listener.accept(15000)
+    try
+        send(peer, b"* PREAUTH ready\r\n")
+        exchange(peer, b"A00000001 CAPABILITY", b"* CAPABILITY IMAP4rev1 UIDPLUS IDLE MOVE UNSELECT LITERAL+ APPENDLIMIT=2048\r\nA00000001 OK caps")
+        exchange(peer, b"A00000002 EXAMINE \"INBOX\"", b"* 1 EXISTS\r\nA00000002 OK [READ-ONLY] selected")
+        exchange(peer, b"A00000003 FETCH 1 BODY.PEEK[]", b"* 1 FETCH (BODY[] {19}\r\nSubject: Hi\r\n\r\nbody)\r\nA00000003 OK fetched")
+        exchange(peer, b"A00000004 LOGOUT", b"* BYE closing\r\nA00000004 OK bye")
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto resolver = NetResolver()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        auto worker = thread(func() as int
+            return server(listener)
+        end)
+        auto cfg = imap.clientConfigInit()
+        cfg.Port = c_ushort(listener.localAddress().port)
+        auto client = imap.Client.open(engine, resolver, "127.0.0.1", cfg)
+        try
+            readMailbox(client)
+        finally
+            client.release()
+        end
+        assert worker.waitTimeout(15000) and worker.wait() and worker.exitCode() == 0
+    finally
+        listener.close()
+        resolver.close()
+        assert resolver.wait(15000)
+        engine.close()
+        assert engine.wait(15000)
+    end
+    return 0
+end

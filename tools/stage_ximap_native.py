@@ -1,4 +1,4 @@
-"""Stage the offline IMAP provider alongside the matched XMail provider."""
+"""Stage the IMAP session and wire provider alongside the matched XMail provider."""
 
 from check_ximap import audit
 from stage_xrt_native import build as build_provider, run_cli
@@ -6,7 +6,8 @@ from stage_xrt_native import build as build_provider, run_cli
 
 def build(package, sdk, host_include, repository, out, *, dependencies):
     return build_provider(package, sdk, host_include, repository, out, product="ximap", audit=audit,
-                          core_records={"xstrview": ["Data", "Size"]}, dependencies=dependencies)
+                          core_records={"xstrview": ["Data", "Size"], "xbytesview": ["Data", "Size"]},
+                          dependencies=dependencies)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,160 @@
+import "ximap" as imap
+import "xmail" as mail
+import concurrent
+from "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(data) == NetStatus.ok
+    assert peer.wait(TcpWait.drain, 15000) == NetStatus.ok
+end
+
+func expect(TcpStream peer, bytes wire)
+    bytes data = b""
+    while data.length < wire.length
+        auto chunk = peer.recv(wire.length - data.length, 15000)
+        assert chunk.length > 0
+        data = data + chunk
+    end
+    assert data == wire
+end
+
+func exchange(TcpStream peer, bytes command, bytes response)
+    expect(peer, command + b"\r\n")
+    send(peer, response + b"\r\n")
+end
+
+func flush(TcpStream peer, TlsSession tlsPeer)
+    auto status = tlsPeer.drive()
+    assert status == TlsResult.ok or status == TlsResult.wouldBlock
+    while tlsPeer.pendingCipher > 0
+        send(peer, tlsPeer.takeCipher(512))
+    end
+end
+
+func feed(TcpStream peer, TlsSession tlsPeer)
+    auto chunk = peer.recv(8192, 90000)
+    assert chunk.length > 0
+    assert tlsPeer.feed(chunk) == TlsResult.ok
+    flush(peer, tlsPeer)
+end
+
+func secureExchange(TcpStream peer, TlsSession tlsPeer, bytes expected, bytes response)
+    bytes data = b""
+    while data.length < expected.length
+        auto status, chunk = tlsPeer.read()
+        if status == TlsResult.wouldBlock then
+            // Handshake completion may leave the next record in the same
+            // input buffer. Drive it before blocking for another TCP read.
+            flush(peer, tlsPeer)
+            if tlsPeer.pendingPlain == 0 then feed(peer, tlsPeer) end
+        else
+            assert status == TlsResult.ok and chunk.length > 0
+            data = data + chunk
+        end
+    end
+    assert data == expected
+    auto sent, n = tlsPeer.write(response)
+    assert sent == TlsResult.ok and n == uint64(response.length)
+    flush(peer, tlsPeer)
+end
+
+// Read one framed record without interpreting its payload. The fixture
+// combines the client Finished and CAPABILITY records deterministically.
+func record(TcpStream peer) as bytes
+    bytes head = b""
+    while head.length < 5
+        auto next = peer.recv(5 - head.length, 90000)
+        assert next.length > 0
+        head = head + next
+    end
+    int length = int(head[3]) * 256 + int(head[4])
+    assert length > 0 and length < 18432
+    bytes tail = b""
+    while tail.length < length
+        auto next = peer.recv(length - tail.length, 90000)
+        assert next.length > 0
+        tail = tail + next
+    end
+    return head + tail
+end
+
+func serve(TcpListener listener, bool joined) as int
+    auto peer = listener.accept(90000)
+    try
+        send(peer, b"* OK ready\r\n")
+        exchange(peer, b"A00000001 CAPABILITY", b"* CAPABILITY IMAP4rev1 IDLE STARTTLS\r\nA00000001 OK caps")
+        exchange(peer, b"A00000002 STARTTLS", b"A00000002 OK begin TLS")
+        auto tlsPeer = TlsSession(lessonServerContext())
+        try
+            if joined then
+                assert tlsPeer.feed(record(peer)) == TlsResult.ok
+                flush(peer, tlsPeer)
+                auto finalHandshake = record(peer)
+                auto firstRequest = record(peer)
+                assert tlsPeer.feed(finalHandshake + firstRequest) == TlsResult.ok
+                flush(peer, tlsPeer)
+                assert tlsPeer.ready
+            else
+                while not tlsPeer.ready
+                    feed(peer, tlsPeer)
+                end
+            end
+            secureExchange(peer, tlsPeer, b"A00000003 CAPABILITY\r\n", b"* CAPABILITY IMAP4rev1 AUTH=PLAIN SASL-IR\r\nA00000003 OK caps\r\n")
+            secureExchange(peer, tlsPeer, b"A00000004 AUTHENTICATE PLAIN AHRlc3QAbG9jYWw=\r\n", b"A00000004 OK welcome\r\n")
+        finally
+            tlsPeer.dispose()
+        end
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func exerciseUpgrade(bool joined)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto resolver = NetResolver()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        auto cfg = imap.clientConfigInit()
+        cfg.Net.TlsStream.HandshakeTimeout = 30000
+        cfg.Net.Security = mail.XMAIL_SECURITY_STARTTLS
+        cfg.Port = c_ushort(listener.localAddress().port)
+        assert imap.clientConfigValid(engine, resolver, "localhost", cfg, lessonClientContext())
+        auto worker = thread(func() as int
+            try
+                return serve(listener, joined)
+            catch Error failure
+                println("IMAP TLS test peer failed", failure.domain, failure.code, failure.message)
+                return 1
+            end
+        end)
+        auto client = imap.Client.open(engine, resolver, "localhost", cfg, 90000, lessonClientContext())
+        try
+            assert client.security == mail.XMAIL_SECURITY_TLS
+            assert client.capabilities == (imap.XIMAP_CAP_IMAP4REV1 | imap.XIMAP_CAP_AUTH_PLAIN | imap.XIMAP_CAP_SASL_IR)
+            client.auth(imap.authConfigInit(), "test", "local", 90000)
+            assert client.state == imap.XIMAP_CLIENT_AUTHENTICATED
+            // Wait until the final encrypted write has drained. Aborting a
+            // live socket earlier can reset the peer while it still waits.
+            assert worker.waitTimeout(90000) and worker.wait() and worker.exitCode() == 0
+            client.abort()
+            client.abort()
+        finally
+            client.release()
+        end
+    finally
+        listener.close()
+        resolver.close()
+        assert resolver.wait(90000)
+        engine.close()
+        assert engine.wait(90000)
+    end
+end
+
+func main(...) as int
+    exerciseUpgrade(false)
+    exerciseUpgrade(true)
+    println("ximap STARTTLS reissued CAPABILITY and replaced pre-upgrade capabilities")
+    return 0
+end

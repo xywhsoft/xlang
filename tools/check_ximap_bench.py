@@ -1,10 +1,11 @@
-"""Compare the installed IMAP wire provider from xlang and handwritten C."""
+"""Compare the installed IMAP wire and session provider from xlang and handwritten C."""
 
 from check_xhttp_server_bench import measure_installed, run_cli
 from check_ximap import PACKAGE, PEERS, check_installed
 
 
-WORKLOADS = {"write": ("query", "reuse"),
+WORKLOADS = {"session": ("init", "auth", "noop"),
+             "write": ("query", "reuse"),
              "wire": ("reply", "buffer", "literal", "code", "number", "miss", "cursor",
                       "atom", "sequence", "lookup", "quote", "command", "binary", "invalid",
                       "data", "status", "search", "esearch", "fetch", "body", "mutable", "children",

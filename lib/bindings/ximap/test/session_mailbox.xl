@@ -1,0 +1,141 @@
+import "ximap" as imap
+import concurrent
+import "xmail" as mail
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(data) == NetStatus.ok
+    assert peer.wait(TcpWait.drain, 15000) == NetStatus.ok
+end
+
+func expect(TcpStream peer, bytes wire)
+    bytes data = b""
+    while data.length < wire.length
+        auto chunk = peer.recv(wire.length - data.length, 15000)
+        assert chunk.length > 0
+        data = data + chunk
+    end
+    assert data == wire
+end
+
+func exchange(TcpStream peer, bytes command, bytes response)
+    expect(peer, command + b"\r\n")
+    send(peer, response + b"\r\n")
+end
+
+func server(TcpListener listener) as int
+    auto peer = listener.accept(15000)
+    try
+        send(peer, b"* PREAUTH ready\r\n")
+        exchange(peer, b"A00000001 CAPABILITY", b"* CAPABILITY IMAP4rev1 UIDPLUS IDLE MOVE UNSELECT LITERAL+ APPENDLIMIT=2048\r\nA00000001 OK caps")
+        exchange(peer, b"A00000002 SELECT \"INBOX\"", b"* 3 EXISTS\r\n* 1 RECENT\r\n* OK [UIDVALIDITY 42] valid\r\n* OK [UIDNEXT 6] next\r\n* OK [UNSEEN 2] first\r\n* OK [HIGHESTMODSEQ 7] changed\r\nA00000002 OK [READ-WRITE] selected")
+        exchange(peer, b"A00000003 CHECK", b"A00000003 OK checked")
+        exchange(peer, b"A00000004 UID SEARCH ALL", b"* SEARCH 1 2 3\r\nA00000004 OK search")
+        exchange(peer, b"A00000005 UID FETCH 1:* FLAGS", b"A00000005 OK fetch")
+        exchange(peer, b"A00000006 UID STORE 1 +FLAGS.SILENT (\\Seen)", b"A00000006 OK store")
+        exchange(peer, b"A00000007 COPY 1 \"Archive\"", b"A00000007 OK copy")
+        exchange(peer, b"A00000008 UID MOVE 2 \"Archive\"", b"A00000008 OK move")
+        exchange(peer, b"A00000009 UID EXPUNGE 2", b"A00000009 OK expunge")
+        exchange(peer, b"A0000000A IDLE", b"+ idling\r\n* 4 EXISTS")
+        exchange(peer, b"DONE", b"A0000000A OK done")
+        exchange(peer, b"A0000000B UNSELECT", b"A0000000B OK unselected")
+        exchange(peer, b"A0000000C CREATE \"New \\\"Box\"", b"A0000000C OK created")
+        exchange(peer, b"A0000000D RENAME \"New \\\"Box\" \"Archive\"", b"A0000000D OK renamed")
+        exchange(peer, b"A0000000E SUBSCRIBE \"Archive\"", b"A0000000E OK subscribed")
+        exchange(peer, b"A0000000F UNSUBSCRIBE \"Archive\"", b"A0000000F OK unsubscribed")
+        exchange(peer, b"A00000010 DELETE \"Archive\"", b"A00000010 OK deleted")
+        exchange(peer, b"A00000011 LIST \"\" \"*\"", b"A00000011 OK list")
+        exchange(peer, b"A00000012 STATUS \"INBOX\" (MESSAGES UNSEEN UIDNEXT UIDVALIDITY)", b"A00000012 OK status")
+        exchange(peer, b"A00000013 EXAMINE \"INBOX\"", b"* 2 EXISTS\r\nA00000013 OK [READ-ONLY] selected")
+        exchange(peer, b"A00000014 CLOSE", b"A00000014 OK close")
+        exchange(peer, b"A00000015 NOOP", b"A00000015 OK noop")
+        exchange(peer, b"A00000016 LOGOUT", b"* BYE closing\r\nA00000016 OK logout")
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func complete(imap.Client client)
+    auto event, line = client.next()
+    assert event.NextStatus == mail.XMAIL_NEXT_END
+    assert event.Response.Status == imap.XIMAP_STATUS_OK
+    assert event.Response.Kind == imap.XIMAP_RESPONSE_TAGGED
+    assert event.Response.Source.Size == c_size(line.length)
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto resolver = NetResolver()
+    auto token = CancellationSource().token
+    try
+        auto worker = thread(func() as int
+            return server(listener)
+        end)
+        auto cfg = imap.clientConfigInit()
+        assert cfg.Port == 143
+        cfg.Port = c_ushort(listener.localAddress().port)
+        assert imap.clientConfigValid(engine, resolver, "127.0.0.1", cfg)
+        auto client = imap.Client.open(engine, resolver, "127.0.0.1", cfg, 15000, token)
+        try
+            assert client.state == imap.XIMAP_CLIENT_AUTHENTICATED
+            assert client.appendLimit == uint64(2048)
+            auto box = client.select("INBOX", 15000, token)
+            assert client.state == imap.XIMAP_CLIENT_SELECTED
+            assert box.Exists == 3 and box.Recent == 1 and box.Unseen == 2
+            assert box.UidValidity == 42 and box.UidNext == 6 and box.HighestModSeq == 7
+            assert not box.ReadOnly and box.Present == c_uint(127)
+            client.check()
+            client.beginSearch("ALL", true)
+            auto found, ids = client.next()
+            assert found.NextStatus == mail.XMAIL_NEXT_ITEM and ids == b"* SEARCH 1 2 3"
+            complete(client)
+            client.beginFetch("1:*", "FLAGS", true)
+            complete(client)
+            client.beginStore("1", imap.XIMAP_STORE_ADD_SILENT, "(\\Seen)", true)
+            complete(client)
+            client.beginCopy("1", "Archive", false)
+            complete(client)
+            client.beginMove("2", "Archive", true)
+            complete(client)
+            client.beginExpunge("2")
+            complete(client)
+            client.beginIdle()
+            auto notice, caption = client.next()
+            assert notice.Response.Kind == imap.XIMAP_RESPONSE_CONTINUATION
+            auto update, changed = client.next()
+            auto status, now = imap.mailboxInfoUpdate(changed, box)
+            assert now.Exists == 4 and now.Recent == 1 and box.Exists == 3
+            client.endIdle(15000, token)
+            complete(client)
+            client.unselect()
+            assert client.state == imap.XIMAP_CLIENT_AUTHENTICATED
+            client.createMailbox("New \"Box")
+            client.renameMailbox("New \"Box", "Archive")
+            client.subscribe("Archive")
+            client.unsubscribe("Archive")
+            client.deleteMailbox("Archive")
+            client.beginList("", "*")
+            complete(client)
+            client.beginStatus("INBOX", "")
+            complete(client)
+            auto readonly = client.examine("INBOX")
+            assert readonly.ReadOnly and readonly.Exists == 2
+            client.closeMailbox()
+            client.noop()
+            client.logout(15000, token)
+        finally
+            client.release()
+        end
+        assert worker.waitTimeout(15000) and worker.wait() and worker.exitCode() == 0
+    finally
+        listener.close()
+        resolver.close()
+        assert resolver.wait(15000)
+        engine.close()
+        assert engine.wait(15000)
+    end
+    println("ximap mailbox metadata, UID commands and IDLE updates passed")
+    return 0
+end

@@ -153,3 +153,78 @@ int ximapBufferReference(size_t count, bool query, ImapSample* sample)
     sample->Reallocations = after.Reallocations - before.Reallocations;
     return 1;
 }
+
+/* The same loopback peer handles the handwritten and language runs. Keep
+ * setup, name resolution, capabilities and shutdown outside the timed NOOP region. */
+int ximapSessionReference(size_t count, uint16 port, ImapSample* sample)
+{
+    xnetengineconfig options;
+    xrtNetEngineConfigInit(&options);
+    options.Workers = 2;
+    xnetengine* engine = xrtNetEngineCreate(&options);
+    if (!engine) return 0;
+    xnetresolver* resolver = NULL;
+    ximapclient* client = NULL;
+    bool passed = false;
+    if (!xrtNetEngineStart(engine)) goto done;
+    resolver = xrtNetResolverCreate(NULL);
+    if (!resolver) goto done;
+    ximapclientconfig cfg;
+    xrtImapClientConfigInit(&cfg);
+    cfg.Net.Engine = engine;
+    cfg.Net.Resolver = resolver;
+    cfg.Net.Host = "127.0.0.1";
+    cfg.Net.Port = port;
+    client = xrtImapClientOpen(&cfg, 15000, NULL);
+    if (!client) goto done;
+    const xstrview tag = XRT_STR_LITERAL("C1");
+    const xstrview command = XRT_STR_LITERAL("NOOP");
+    const xstrview arguments = XRT_STR_LITERAL("");
+    ImapSample before;
+    ximapSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        ximapevent event;
+        if (!xrtImapClientSend(client, tag, command, arguments, 15000, NULL) ||
+            !xrtImapClientReceive(client, &event, 15000, NULL) ||
+            event.Response.Status != XIMAP_STATUS_OK || event.Source.Size != 10) goto done;
+    }
+    double elapsed = xrtTimer() - start;
+    ximapSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    passed = xrtImapClientLogout(client, 15000, NULL);
+done:
+    if (client) xrtImapClientDestroy(client);
+    if (resolver && !xrtNetResolverDestroy(resolver)) passed = false;
+    if (!xrtNetEngineDestroy(engine)) passed = false;
+    return passed;
+}
+
+int ximapSettingsReference(size_t count, bool validate, ImapSample* sample)
+{
+    ximapauthconfig auth;
+    xrtImapAuthConfigInit(&auth);
+    auth.Username = (xstrview)XRT_STR_LITERAL("demo");
+    auth.Secret = (xstrview)XRT_STR_LITERAL("sample");
+    ImapSample before;
+    ximapSampleHeap(&before);
+    double start = xrtTimer();
+    if (validate) {
+        for (size_t i = 0; i < count; ++i)
+            if (!xrtImapAuthConfigValid(&auth)) return 0;
+    } else {
+        for (size_t i = 0; i < count; ++i) {
+            ximapclientconfig cfg;
+            xrtImapClientConfigInit(&cfg);
+            if (cfg.Net.Port != 143 || cfg.CommandLineLimit != XIMAP_COMMAND_LINE_DEFAULT) return 0;
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    ximapSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return 1;
+}

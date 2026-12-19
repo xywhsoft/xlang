@@ -1,0 +1,26 @@
+import "ximap" as imap
+import "xmail" as mail
+
+// 校验配置不会发起连接。修改端口和命令行上限，观察判断结果。
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto resolver = NetResolver()
+    try
+        auto options = imap.clientConfigInit()
+        assert options.Port == 143 and options.CommandLineLimit > 0
+        assert options.Net.Security == mail.XMAIL_SECURITY_PLAIN
+        assert imap.clientConfigValid(engine, resolver, "mail.example", options)
+        options.CommandLineLimit = c_size(8192)
+        assert imap.clientConfigValid(engine, resolver, "mail.example", options)
+        println(options.Port, options.CommandLineLimit)
+        options.Port = c_ushort(0)
+        assert not imap.clientConfigValid(engine, resolver, "mail.example", options)
+    finally
+        resolver.close()
+        assert resolver.wait(5000)
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

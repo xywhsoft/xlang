@@ -4,6 +4,7 @@ import re
 
 from check_xhttp_client import BINDINGS
 import check_xmail_wire as protocol
+import check_ximap_session as session
 
 PACKAGE = BINDINGS / "ximap"
 PEERS = ("xmail", "ximap")
@@ -24,7 +25,16 @@ CONTRACTS = {
     "body_nested": "ximap multipart children, nested messages, NIL parameters and repeated end passed",
     "data_failures": "ximap malformed data, invalid offsets, continuation rollback and retry passed",
     "body_failures": "ximap invalid bodies, child and parameter cursor bounds and retry passed",
-    "data_allocations": "ximap allocation-free data and body reads with reusable buffers passed"
+    "data_allocations": "ximap allocation-free data and body reads with reusable buffers passed",
+    "session_compress": "ximap COMPRESS DEFLATE negotiation and compressed command passed",
+    "session_config": "ximap configuration limits and allocation-free auth validation passed",
+    "session_failures": "ximap cancellation, APPEND size, sink and byte limits passed",
+    "session_mailbox": "ximap mailbox metadata, UID commands and IDLE updates passed",
+    "session_message": "ximap body bytes, stream, MIME tree and binary APPEND passed",
+    "session_ownership": "ximap reply ownership, binary text and allocation rollback passed",
+    "session_starttls": "ximap STARTTLS reissued CAPABILITY and replaced pre-upgrade capabilities",
+    "session_tls": "ximap verified TLS, AUTH rejection and retry passed",
+    "session_wire": "ximap commands, continuations, saved event bytes and split literals passed"
 }
 EXAMPLES = {
     "write_command": "A1 SELECT \"Tea \\\"A\\\"\"",
@@ -39,7 +49,11 @@ EXAMPLES = {
     "search_results": "1:2000000",
     "fetch_fragments": "7 3 42",
     "body_parameters": "20 2\nCHARSET UTF-8",
-    "multipart": "5 1\n12 2"
+    "multipart": "5 1\n12 2",
+    "client_settings": "143 8192",
+    "read_local_message": "1 1",
+    "append_local_message": "42 9",
+    "watch_local_mailbox": "1 2"
 }
 
 
@@ -151,12 +165,13 @@ def language_mapping(source, header, table):
 
 
 def audit(xrt, sdk, out):
-    return protocol.audit(xrt, sdk, out, PACKAGE, wire, language_mapping)
+    return protocol.audit(xrt, sdk, out, PACKAGE, wire, language_mapping, session=session)
 
 
 def check_installed(packages):
-    protocol.check_installed(packages, PACKAGE, EXAMPLES)
+    protocol.check_installed(packages, PACKAGE, EXAMPLES, session=session)
 
 
 if __name__ == "__main__":
-    protocol.run_cli(__doc__, PACKAGE, audit, check_installed, CONTRACTS, EXAMPLES)
+    protocol.run_cli(__doc__, PACKAGE, audit, check_installed, CONTRACTS, EXAMPLES,
+                     selection=session.check_selection)

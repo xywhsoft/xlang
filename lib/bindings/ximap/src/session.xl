@@ -1,0 +1,217 @@
+import xmail
+import concurrent
+
+export const c_uint XIMAP_CLIENT_TAG_MAX = 15
+export const uint64 XIMAP_APPEND_LIMIT_UNKNOWN = 18446744073709551615
+export const c_uint XIMAP_MESSAGE_BYTES_DEFAULT = 67108864
+export const c_uint XIMAP_MAILBOX_EXISTS = 1
+export const c_uint XIMAP_MAILBOX_RECENT = 2
+export const c_uint XIMAP_MAILBOX_UNSEEN = 4
+export const c_uint XIMAP_MAILBOX_UID_VALIDITY = 8
+export const c_uint XIMAP_MAILBOX_UID_NEXT = 16
+export const c_uint XIMAP_MAILBOX_HIGHEST_MODSEQ = 32
+export const c_uint XIMAP_MAILBOX_ACCESS = 64
+
+export const c_uint XIMAP_CLIENT_NOT_AUTHENTICATED = 0
+export const c_uint XIMAP_CLIENT_AUTHENTICATED = 1
+export const c_uint XIMAP_CLIENT_SELECTED = 2
+export const c_uint XIMAP_CLIENT_CLOSED = 3
+export const c_uint XIMAP_CLIENT_FAILED = 4
+
+export const c_uint XIMAP_EVENT_RESPONSE = 1
+export const c_uint XIMAP_EVENT_FRAGMENT = 2
+
+export const c_uint XIMAP_AUTH_LOGIN = 0
+export const c_uint XIMAP_AUTH_PLAIN = 1
+export const c_uint XIMAP_AUTH_XOAUTH2 = 2
+export const c_uint XIMAP_AUTH_OAUTHBEARER = 3
+
+export const c_uint XIMAP_STORE_SET = 0
+export const c_uint XIMAP_STORE_SET_SILENT = 1
+export const c_uint XIMAP_STORE_ADD = 2
+export const c_uint XIMAP_STORE_ADD_SILENT = 3
+export const c_uint XIMAP_STORE_REMOVE = 4
+export const c_uint XIMAP_STORE_REMOVE_SILENT = 5
+
+export const c_uint XIMAP_LITERAL_AUTO = 0
+export const c_uint XIMAP_LITERAL_SYNC = 1
+export const c_uint XIMAP_LITERAL_NONSYNC = 2
+
+export extern "XL6ImapConfig" struct ClientConfig @header("xlang_ximap_session.h")
+    xmail.NetConfig Net
+    c_ushort Port
+    c_size CommandLineLimit
+end
+
+export extern "XL6ImapAuth" struct AuthConfig @header("xlang_ximap_session.h")
+    c_uint Method
+    bool InitialResponse
+    bool AllowPlaintext
+end
+
+export extern "xl6ImapConfigInit" @header("xlang_ximap_session.h") @no_raise @c_output(0,1) func clientConfigInit() as ClientConfig
+export extern "xl6ImapConfigValidDefault" @header("xlang_ximap_session.h") @no_raise @c_null(4,"xvalue*") @c_text_view(2) @c_ref(3) func clientConfigValid(NetEngine engine, NetResolver resolver, string host, ClientConfig options) as bool
+export extern "xl6ImapConfigValid" @header("xlang_ximap_session.h") @no_raise @c_text_view(2) @c_ref(3) func clientConfigValid(NetEngine engine, NetResolver resolver, string host, ClientConfig options, TlsClientContext context) as bool
+export extern "xl6ImapAuthConfigInit" @header("xlang_ximap_session.h") @no_raise @c_output(0,1) func authConfigInit() as AuthConfig
+export extern "xl6ImapShortAuthConfigValid" @header("xlang_ximap_session.h") @no_raise @c_ref(0) @c_text_view(1) @c_text_view(2) func authConfigValid(AuthConfig options, string username, string secret) as bool
+export extern "xl6ImapAuthConfigValid" @header("xlang_ximap_session.h") @no_raise @c_ref(0) @c_text_view(1) @c_text_view(2) @c_text_view(3) func authConfigValid(AuthConfig options, string username, string secret, string authorizationId) as bool
+
+// 事件中的区间都相对于同一次调用返回的 bytes。后续读取不会使它们失效。
+export extern "XL6ImapEvent" struct Event @header("xlang_ximap_session.h")
+    ResponseView Response
+    LiteralView Literal
+    c_int Kind
+    c_int NextStatus
+    bool HasLiteral
+end
+
+export extern "ximapmailboxinfo" struct MailboxInfo @header("xlang_ximap_session.h")
+    uint64 Exists
+    uint64 Recent
+    uint64 Unseen
+    uint64 UidValidity
+    uint64 UidNext
+    uint64 HighestModSeq
+    c_uint Present
+    bool ReadOnly
+end
+
+// 分段上传必须设置 Size。一次上传可保留 0，实际长度由 bytes 提供。
+export extern "XL6ImapAppend" struct AppendConfig @header("xlang_ximap_session.h")
+    c_size Size
+    c_uint Literal
+end
+
+export extern "ximapappendresult" struct AppendResult @header("xlang_ximap_session.h")
+    uint64 UidValidity
+    uint64 Uid
+    bool Present
+end
+
+export extern "ximapcompressconfig" struct CompressConfig @header("xlang_ximap_session.h")
+    c_int Level
+    c_uint Strategy
+    c_uchar WindowBits
+end
+
+export extern "xl6ImapMailboxInfoInit" @header("xlang_ximap_session.h") @no_raise @c_output(0,1) func mailboxInfoInit() as MailboxInfo
+export extern "xl6ImapMailboxInfoUpdate" @header("xlang_ximap_session.h") @no_raise @c_span(0,"const char*","size_t") @c_ref(1) @c_outputs(3,4) @c_status(0) func mailboxInfoUpdate(bytes line, MailboxInfo current) as (c_int, MailboxInfo)
+export extern "xl6ImapAppendConfigInit" @header("xlang_ximap_session.h") @no_raise @c_output(0,1) func appendConfigInit() as AppendConfig
+export extern "xl6ImapAppendResultInit" @header("xlang_ximap_session.h") @no_raise @c_output(0,1) func appendResultInit() as AppendResult
+export extern "xl6ImapCompressConfigInit" @header("xlang_ximap_session.h") @no_raise @c_output(0,1) func compressConfigInit() as CompressConfig
+export extern "xl6ImapCompressConfigValid" @header("xlang_ximap_session.h") @no_raise @c_ref(0) func compressConfigValid(CompressConfig options) as bool
+
+extern "xl6ImapDropTree" @header("xlang_ximap_session.h") @no_raise @nonblocking @c_result("local_drop") func _dropTree(xmail.Tree tree)
+
+extern "xl6ImapDestroy" @header("xlang_ximap_session.h") @no_raise @nonblocking @c_result("local_drop") func _destroy(Client client)
+
+export extern "XL6ImapSession*" class Client @header("xlang_ximap_session.h") @lifetime("owned") @policy("xl6ImapClientPolicy")
+    native point handle
+
+    static extern "xl6ImapOpenDefault" @no_raise @c_null(5,"xvalue*") @c_null(6,"xvalue*") @c_text_view(2) @c_ref(3) @c_result("owned_view") @factory(7,0,_destroy) func open(NetEngine engine, NetResolver resolver, string host, ClientConfig options, int64 timeout=5000) as Client
+    static extern "xl6ImapOpenCancel" @no_raise @c_null(5,"xvalue*") @c_text_view(2) @c_ref(3) @c_result("owned_view") @factory(7,0,_destroy) func open(NetEngine engine, NetResolver resolver, string host, ClientConfig options, int64 timeout, CancellationToken cancel) as Client
+    static extern "xl6ImapOpenTls" @no_raise @c_null(6,"xvalue*") @c_text_view(2) @c_ref(3) @c_result("owned_view") @factory(7,0,_destroy) func open(NetEngine engine, NetResolver resolver, string host, ClientConfig options, int64 timeout, TlsClientContext context) as Client
+    static extern "xl6ImapOpen" @no_raise @c_text_view(2) @c_ref(3) @c_result("owned_view") @factory(7,0,_destroy) func open(NetEngine engine, NetResolver resolver, string host, ClientConfig options, int64 timeout, TlsClientContext context, CancellationToken cancel) as Client
+    extern "xl6ImapState" @no_raise get state() as c_uint
+    extern "xl6ImapCapabilities" @no_raise get capabilities() as uint64
+    extern "xl6ImapSecurity" @no_raise get security() as c_uint
+    extern "xl6ImapLiteralRemaining" @no_raise get literalRemaining() as c_size
+    extern "xl6ImapCommandLimit" @no_raise get commandLimit() as c_size
+    extern "xl6ImapAppendLimit" @no_raise get appendLimit() as uint64
+    extern "xl6ImapAppendRemaining" @no_raise get appendRemaining() as c_size
+    extern "xl6ImapCompressed" @no_raise get compressed() as bool
+    extern "xl6ImapTag" @no_raise @c_result("bytes_view") func tag() as bytes
+    extern "xl6ImapLastResponse" @no_raise @c_outputs(1,2) @c_status(0) @c_output_view(2,"bytes") func lastResponse() as (ResponseView,bytes)
+
+    extern "xl6ImapSendDefault" @no_raise @c_null(5,"xvalue*") @c_text_view(0) @c_text_view(1) @c_text_view(2) @c_result("bool_status") func send(string tag, string command, string arguments="", int64 timeout=5000)
+    extern "xl6ImapSend" @no_raise @c_text_view(0) @c_text_view(1) @c_text_view(2) @c_result("bool_status") func send(string tag, string command, string arguments, int64 timeout, CancellationToken cancel)
+    extern "xl6ImapSendPartsDefault" @no_raise @c_null(6,"xvalue*") @c_text_view(0) @c_text_view(1) @c_array_group(3,2,1,"size_t",3) @c_array_record(3,"xstrview") @c_array_span_field(3,"Data","Size",0,"const char*","size_t") @c_result("bool_status") func sendParts(string tag, string command, array<string> parts, int count=-1, int64 timeout=5000)
+    extern "xl6ImapSendParts" @no_raise @c_text_view(0) @c_text_view(1) @c_array_group(3,2,1,"size_t",3) @c_array_record(3,"xstrview") @c_array_span_field(3,"Data","Size",0,"const char*","size_t") @c_result("bool_status") func sendParts(string tag, string command, array<string> parts, int count, int64 timeout, CancellationToken cancel)
+    extern "xl6ImapWriteDefault" @no_raise @c_null(4,"xvalue*") @c_span(0,"const void*","size_t") @c_result("bool_status") func write(bytes payload, int64 timeout=5000)
+    extern "xl6ImapWrite" @no_raise @c_span(0,"const void*","size_t") @c_result("bool_status") func write(bytes payload, int64 timeout, CancellationToken cancel)
+    extern "xl6ImapContinueDefault" @no_raise @c_null(3,"xvalue*") @c_text_view(0) @c_result("bool_status") func continueCommand(string line, int64 timeout=5000)
+    extern "xl6ImapContinue" @no_raise @c_text_view(0) @c_result("bool_status") func continueCommand(string line, int64 timeout, CancellationToken cancel)
+    extern "xl6ImapReceiveDefault" @no_raise @c_null(2,"xvalue*") @c_outputs(3,4) @c_status(0) @c_output_view(4,"bytes") func receive(int64 timeout=5000) as (Event,bytes)
+    extern "xl6ImapReceive" @no_raise @c_outputs(3,4) @c_status(0) @c_output_view(4,"bytes") func receive(int64 timeout, CancellationToken cancel) as (Event,bytes)
+    extern "xl6ImapNextDefault" @no_raise @c_null(2,"xvalue*") @c_outputs(3,4) @c_status(0) @c_output_view(4,"bytes") func next(int64 timeout=5000) as (Event,bytes)
+    extern "xl6ImapNext" @no_raise @c_outputs(3,4) @c_status(0) @c_output_view(4,"bytes") func next(int64 timeout, CancellationToken cancel) as (Event,bytes)
+    extern "xl6ImapReadLiteralDefault" @no_raise @c_null(4,"xvalue*") @c_span(0,"void*","size_t") @c_output(5,1) func readLiteral(Buffer target, int64 timeout=5000) as c_size
+    extern "xl6ImapReadLiteral" @no_raise @c_span(0,"void*","size_t") @c_output(5,1) func readLiteral(Buffer target, int64 timeout, CancellationToken cancel) as c_size
+    extern "xl6ImapBeginDefault" @no_raise @c_null(4,"xvalue*") @c_text_view(0) @c_text_view(1) @c_result("bool_status") func begin(string command, string arguments="", int64 timeout=5000)
+    extern "xl6ImapBegin" @no_raise @c_text_view(0) @c_text_view(1) @c_result("bool_status") func begin(string command, string arguments, int64 timeout, CancellationToken cancel)
+    extern "xl6ImapBeginPartsDefault" @no_raise @c_null(5,"xvalue*") @c_text_view(0) @c_array_group(2,1,1,"size_t",2) @c_array_record(2,"xstrview") @c_array_span_field(2,"Data","Size",0,"const char*","size_t") @c_result("bool_status") func beginParts(string command, array<string> parts, int count=-1, int64 timeout=5000)
+    extern "xl6ImapBeginParts" @no_raise @c_text_view(0) @c_array_group(2,1,1,"size_t",2) @c_array_record(2,"xstrview") @c_array_span_field(2,"Data","Size",0,"const char*","size_t") @c_result("bool_status") func beginParts(string command, array<string> parts, int count, int64 timeout, CancellationToken cancel)
+    extern "xl6ImapRefreshDefault" @no_raise @c_null(2,"xvalue*") @c_result("bool_status") func refresh(int64 timeout=5000)
+    extern "xl6ImapRefresh" @no_raise @c_result("bool_status") func refresh(int64 timeout, CancellationToken cancel)
+
+    extern "xl6ImapShortAuth" @no_raise @c_ref(0) @c_text_view(1) @c_text_view(2) @c_result("bool_status") func auth(AuthConfig options, string username, string secret, int64 timeout=5000)
+    extern "xl6ImapAuthDefault" @no_raise @c_null(6,"xvalue*") @c_ref(0) @c_text_view(1) @c_text_view(2) @c_text_view(3) @c_result("bool_status") func auth(AuthConfig options, string username, string secret, string authorizationId, int64 timeout=5000)
+    extern "xl6ImapAuth" @no_raise @c_ref(0) @c_text_view(1) @c_text_view(2) @c_text_view(3) @c_result("bool_status") func auth(AuthConfig options, string username, string secret, string authorizationId, int64 timeout, CancellationToken cancel)
+    extern "xl6ImapNoopDefault" @no_raise @c_null(2,"xvalue*") @c_result("bool_status") func noop(int64 timeout=5000)
+    extern "xl6ImapNoop" @no_raise @c_result("bool_status") func noop(int64 timeout, CancellationToken cancel)
+    extern "xl6ImapSelectDefault" @no_raise @c_null(3,"xvalue*") @c_text_view(0) @c_output(4,1) func select(string mailbox, int64 timeout=5000) as MailboxInfo
+    extern "xl6ImapSelect" @no_raise @c_text_view(0) @c_output(4,1) func select(string mailbox, int64 timeout, CancellationToken cancel) as MailboxInfo
+    extern "xl6ImapExamineDefault" @no_raise @c_null(3,"xvalue*") @c_text_view(0) @c_output(4,1) func examine(string mailbox, int64 timeout=5000) as MailboxInfo
+    extern "xl6ImapExamine" @no_raise @c_text_view(0) @c_output(4,1) func examine(string mailbox, int64 timeout, CancellationToken cancel) as MailboxInfo
+    extern "xl6ImapCheckDefault" @no_raise @c_null(2,"xvalue*") @c_result("bool_status") func check(int64 timeout=5000)
+    extern "xl6ImapCheck" @no_raise @c_result("bool_status") func check(int64 timeout, CancellationToken cancel)
+    extern "xl6ImapUnselectDefault" @no_raise @c_null(2,"xvalue*") @c_result("bool_status") func unselect(int64 timeout=5000)
+    extern "xl6ImapUnselect" @no_raise @c_result("bool_status") func unselect(int64 timeout, CancellationToken cancel)
+    extern "xl6ImapCloseMailboxDefault" @no_raise @c_null(2,"xvalue*") @c_result("bool_status") func closeMailbox(int64 timeout=5000)
+    extern "xl6ImapCloseMailbox" @no_raise @c_result("bool_status") func closeMailbox(int64 timeout, CancellationToken cancel)
+    extern "xl6ImapCreateMailboxDefault" @no_raise @c_null(3,"xvalue*") @c_text_view(0) @c_result("bool_status") func createMailbox(string mailbox, int64 timeout=5000)
+    extern "xl6ImapCreateMailbox" @no_raise @c_text_view(0) @c_result("bool_status") func createMailbox(string mailbox, int64 timeout, CancellationToken cancel)
+    extern "xl6ImapDeleteMailboxDefault" @no_raise @c_null(3,"xvalue*") @c_text_view(0) @c_result("bool_status") func deleteMailbox(string mailbox, int64 timeout=5000)
+    extern "xl6ImapDeleteMailbox" @no_raise @c_text_view(0) @c_result("bool_status") func deleteMailbox(string mailbox, int64 timeout, CancellationToken cancel)
+    extern "xl6ImapRenameMailboxDefault" @no_raise @c_null(4,"xvalue*") @c_text_view(0) @c_text_view(1) @c_result("bool_status") func renameMailbox(string source, string target, int64 timeout=5000)
+    extern "xl6ImapRenameMailbox" @no_raise @c_text_view(0) @c_text_view(1) @c_result("bool_status") func renameMailbox(string source, string target, int64 timeout, CancellationToken cancel)
+    extern "xl6ImapSubscribeDefault" @no_raise @c_null(3,"xvalue*") @c_text_view(0) @c_result("bool_status") func subscribe(string mailbox, int64 timeout=5000)
+    extern "xl6ImapSubscribe" @no_raise @c_text_view(0) @c_result("bool_status") func subscribe(string mailbox, int64 timeout, CancellationToken cancel)
+    extern "xl6ImapUnsubscribeDefault" @no_raise @c_null(3,"xvalue*") @c_text_view(0) @c_result("bool_status") func unsubscribe(string mailbox, int64 timeout=5000)
+    extern "xl6ImapUnsubscribe" @no_raise @c_text_view(0) @c_result("bool_status") func unsubscribe(string mailbox, int64 timeout, CancellationToken cancel)
+
+    extern "xl6ImapBeginListDefault" @no_raise @c_null(4,"xvalue*") @c_text_view(0) @c_text_view(1) @c_result("bool_status") func beginList(string reference, string pattern, int64 timeout=5000)
+    extern "xl6ImapBeginList" @no_raise @c_text_view(0) @c_text_view(1) @c_result("bool_status") func beginList(string reference, string pattern, int64 timeout, CancellationToken cancel)
+    extern "xl6ImapBeginStatusDefault" @no_raise @c_null(4,"xvalue*") @c_text_view(0) @c_text_view(1) @c_result("bool_status") func beginStatus(string mailbox, string items, int64 timeout=5000)
+    extern "xl6ImapBeginStatus" @no_raise @c_text_view(0) @c_text_view(1) @c_result("bool_status") func beginStatus(string mailbox, string items, int64 timeout, CancellationToken cancel)
+    extern "xl6ImapBeginSearchDefault" @no_raise @c_null(4,"xvalue*") @c_text_view(0) @c_result("bool_status") func beginSearch(string criteria, bool uid, int64 timeout=5000)
+    extern "xl6ImapBeginSearch" @no_raise @c_text_view(0) @c_result("bool_status") func beginSearch(string criteria, bool uid, int64 timeout, CancellationToken cancel)
+    extern "xl6ImapBeginFetchDefault" @no_raise @c_null(5,"xvalue*") @c_text_view(0) @c_text_view(1) @c_result("bool_status") func beginFetch(string messages, string items, bool uid, int64 timeout=5000)
+    extern "xl6ImapBeginFetch" @no_raise @c_text_view(0) @c_text_view(1) @c_result("bool_status") func beginFetch(string messages, string items, bool uid, int64 timeout, CancellationToken cancel)
+    extern "xl6ImapBeginStoreDefault" @no_raise @c_null(6,"xvalue*") @c_text_view(0) @c_text_view(2) @c_result("bool_status") func beginStore(string messages, c_uint mode, string flags, bool uid, int64 timeout=5000)
+    extern "xl6ImapBeginStore" @no_raise @c_text_view(0) @c_text_view(2) @c_result("bool_status") func beginStore(string messages, c_uint mode, string flags, bool uid, int64 timeout, CancellationToken cancel)
+    extern "xl6ImapBeginCopyDefault" @no_raise @c_null(5,"xvalue*") @c_text_view(0) @c_text_view(1) @c_result("bool_status") func beginCopy(string messages, string mailbox, bool uid, int64 timeout=5000)
+    extern "xl6ImapBeginCopy" @no_raise @c_text_view(0) @c_text_view(1) @c_result("bool_status") func beginCopy(string messages, string mailbox, bool uid, int64 timeout, CancellationToken cancel)
+    extern "xl6ImapBeginMoveDefault" @no_raise @c_null(5,"xvalue*") @c_text_view(0) @c_text_view(1) @c_result("bool_status") func beginMove(string messages, string mailbox, bool uid, int64 timeout=5000)
+    extern "xl6ImapBeginMove" @no_raise @c_text_view(0) @c_text_view(1) @c_result("bool_status") func beginMove(string messages, string mailbox, bool uid, int64 timeout, CancellationToken cancel)
+    extern "xl6ImapBeginExpungeDefault" @no_raise @c_null(3,"xvalue*") @c_text_view(0) @c_result("bool_status") func beginExpunge(string uidSet, int64 timeout=5000)
+    extern "xl6ImapBeginExpunge" @no_raise @c_text_view(0) @c_result("bool_status") func beginExpunge(string uidSet, int64 timeout, CancellationToken cancel)
+    extern "xl6ImapBeginIdleDefault" @no_raise @c_null(2,"xvalue*") @c_result("bool_status") func beginIdle(int64 timeout=5000)
+    extern "xl6ImapBeginIdle" @no_raise @c_result("bool_status") func beginIdle(int64 timeout, CancellationToken cancel)
+    extern "xl6ImapEndIdleDefault" @no_raise @c_null(2,"xvalue*") @c_result("bool_status") func endIdle(int64 timeout=5000)
+    extern "xl6ImapEndIdle" @no_raise @c_result("bool_status") func endIdle(int64 timeout, CancellationToken cancel)
+
+    extern "xl6ImapBodyWriteDefault" @no_raise @c_null(9,"xvalue*") @c_text_view(1) @c_sync_callback(4,-1,0,"last","xlang_xmail_stream.h") @c_output(10,1) func bodyWrite(c_uint message, string section, bool uid, bool peek, xmail.WriteProc sink, c_size maxBytes=0, int64 timeout=5000) as c_size
+    extern "xl6ImapBodyWrite" @no_raise @c_text_view(1) @c_sync_callback(4,-1,0,"last","xlang_xmail_stream.h") @c_output(10,1) func bodyWrite(c_uint message, string section, bool uid, bool peek, xmail.WriteProc sink, c_size maxBytes, int64 timeout, CancellationToken cancel) as c_size
+    extern "xl6ImapBodyBytesDefault" @no_raise @c_null(7,"xvalue*") @c_text_view(1) @c_output_bytes(8,9,"unsigned char*","size_t","xrt",0) func bodyBytes(c_uint message, string section, bool uid, bool peek, c_size maxBytes=0, int64 timeout=5000) as bytes
+    extern "xl6ImapBodyBytes" @no_raise @c_text_view(1) @c_output_bytes(8,9,"unsigned char*","size_t","xrt",0) func bodyBytes(c_uint message, string section, bool uid, bool peek, c_size maxBytes, int64 timeout, CancellationToken cancel) as bytes
+    extern "xl6ImapMessageTreeDefault" @no_raise @c_null(6,"xvalue*") @c_ref(3) @c_result("owned_view") @factory(7,0,_dropTree) func messageTree(c_uint message, bool uid, bool peek, xmail.TreeLimits limits=xmail.TreeLimits(), int64 timeout=5000) as xmail.Tree
+    extern "xl6ImapMessageTree" @no_raise @c_ref(3) @c_result("owned_view") @factory(7,0,_dropTree) func messageTree(c_uint message, bool uid, bool peek, xmail.TreeLimits limits, int64 timeout, CancellationToken cancel) as xmail.Tree
+
+    extern "xl6ImapAppendBeginDefault" @no_raise @c_null(6,"xvalue*") @c_ref(0) @c_text_view(1) @c_text_view(2) @c_text_view(3) @c_result("bool_status") func appendBegin(AppendConfig options, string mailbox, string flags, string internalDate, int64 timeout=5000)
+    extern "xl6ImapAppendBegin" @no_raise @c_ref(0) @c_text_view(1) @c_text_view(2) @c_text_view(3) @c_result("bool_status") func appendBegin(AppendConfig options, string mailbox, string flags, string internalDate, int64 timeout, CancellationToken cancel)
+    extern "xl6ImapAppendWriteDefault" @no_raise @c_null(4,"xvalue*") @c_span(0,"const void*","size_t") @c_result("bool_status") func appendWrite(bytes payload, int64 timeout=5000)
+    extern "xl6ImapAppendWrite" @no_raise @c_span(0,"const void*","size_t") @c_result("bool_status") func appendWrite(bytes payload, int64 timeout, CancellationToken cancel)
+    extern "xl6ImapAppendEndDefault" @no_raise @c_null(2,"xvalue*") @c_output(3,1) func appendEnd(int64 timeout=5000) as AppendResult
+    extern "xl6ImapAppendEnd" @no_raise @c_output(3,1) func appendEnd(int64 timeout, CancellationToken cancel) as AppendResult
+    extern "xl6ImapAppendDefault" @no_raise @c_null(8,"xvalue*") @c_ref(0) @c_text_view(1) @c_text_view(2) @c_text_view(3) @c_span(4,"const void*","size_t") @c_output(9,1) func append(AppendConfig options, string mailbox, string flags, string internalDate, bytes payload, int64 timeout=5000) as AppendResult
+    extern "xl6ImapAppend" @no_raise @c_ref(0) @c_text_view(1) @c_text_view(2) @c_text_view(3) @c_span(4,"const void*","size_t") @c_output(9,1) func append(AppendConfig options, string mailbox, string flags, string internalDate, bytes payload, int64 timeout, CancellationToken cancel) as AppendResult
+    extern "xl6ImapCompressDefault" @no_raise @c_null(3,"xvalue*") @c_ref(0) @c_result("bool_status") func compress(CompressConfig options, int64 timeout=5000)
+    extern "xl6ImapCompress" @no_raise @c_ref(0) @c_result("bool_status") func compress(CompressConfig options, int64 timeout, CancellationToken cancel)
+
+    extern "xl6ImapLogoutDefault" @no_raise @c_null(2,"xvalue*") @c_result("bool_status") func logout(int64 timeout=5000)
+    extern "xl6ImapLogout" @no_raise @c_result("bool_status") func logout(int64 timeout, CancellationToken cancel)
+    extern "xl6ImapClose" @no_raise @c_result("bool_status") func close(int64 timeout=5000)
+    extern "xl6ImapAbort" @no_raise @c_result("bool_status") func abort()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func release()
+end

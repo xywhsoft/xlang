@@ -1,0 +1,128 @@
+import "ximap" as imap
+import concurrent
+import "xmail" as mail
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(data) == NetStatus.ok
+    assert peer.wait(TcpWait.drain, 15000) == NetStatus.ok
+end
+
+func expect(TcpStream peer, bytes wire)
+    bytes data = b""
+    while data.length < wire.length
+        auto chunk = peer.recv(wire.length - data.length, 15000)
+        assert chunk.length > 0
+        data = data + chunk
+    end
+    assert data == wire
+end
+
+func exchange(TcpStream peer, bytes command, bytes response)
+    expect(peer, command + b"\r\n")
+    send(peer, response + b"\r\n")
+end
+
+func serve(TcpListener listener, channel<int> consumed) as int
+    for i in range(3)
+        auto peer = listener.accept(20000)
+        try
+            send(peer, b"* PREAUTH ready\r\n")
+            exchange(peer, b"A00000001 CAPABILITY", b"* CAPABILITY IMAP4rev1\r\nA00000001 OK caps")
+            exchange(peer, b"A00000002 SELECT \"INBOX\"", b"* 1 EXISTS\r\nA00000002 OK selected")
+            if i < 2 then
+                expect(peer, b"A00000003 FETCH 1 BODY.PEEK[]\r\n")
+                assert peer.send(b"* 1 FETCH (BODY[] {4}\r\nbody)\r\nA00000003 OK done\r\n") == NetStatus.ok
+            else
+                exchange(peer, b"A00000003 NOOP", b"A00000003 OK done")
+            end
+            auto status, item = consumed.recvTimeout(15000)
+            assert status == channelStatus.ok and item != null and item == i
+        finally
+            peer.close()
+        end
+    end
+    return 0
+end
+
+func check(imap.Client client, int index)
+    auto box = client.select("INBOX")
+    assert box.Exists == 1
+    bool rejected = false
+    auto cfg = imap.appendConfigInit()
+    cfg.Size = c_size(128)
+    try
+        client.append(cfg, "INBOX", "", "", b"short")
+    catch Error
+        rejected = true
+    end
+    assert rejected and client.state == imap.XIMAP_CLIENT_SELECTED
+    if index == 2 then
+        client.noop()
+        client.close()
+    else
+        bool failed = false
+        bytes chunk = b""
+        try
+            if index == 0 then
+                client.bodyWrite(c_uint(1), "", false, true, func(mail.WriteChunk data) as bool
+                    chunk = data.copy()
+                    return false
+                end)
+            else
+                client.bodyBytes(c_uint(1), "", false, true, c_size(2))
+            end
+        catch Error failure
+            string message = "IMAP message output callback failed"
+            if index == 1 then message = "IMAP BODY literal exceeds the byte limit" end
+            failed = failure.domain == "xrt.mail" and failure.message == message
+        end
+        assert failed
+        if index == 0 then assert chunk == b"body" end
+    end
+    assert client.state == imap.XIMAP_CLIENT_CLOSED
+    client.abort()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto resolver = NetResolver()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        auto cfg = imap.clientConfigInit()
+        cfg.Port = c_ushort(listener.localAddress().port)
+        auto cancel = CancellationSource()
+        assert cancel.cancel()
+        bool cancelled = false
+        try
+            auto unexpected = imap.Client.open(engine, resolver, "127.0.0.1", cfg, 15000, cancel.token)
+            unexpected.release()
+        catch Error failure
+            cancelled = failure.message == "mail connection was cancelled before dialing"
+        end
+        assert cancelled
+        channel<int> consumed = channel::<int>(1)
+        auto worker = thread(func() as int
+            return serve(listener, consumed)
+        end)
+        for i in range(3)
+            auto client = imap.Client.open(engine, resolver, "127.0.0.1", cfg, 15000)
+            try
+                check(client, i)
+            finally
+                client.release()
+            end
+            assert consumed.sendTimeout(i, 15000)
+        end
+        assert worker.waitTimeout(20000) and worker.wait() and worker.exitCode() == 0
+        consumed.close()
+    finally
+        listener.close()
+        resolver.close()
+        assert resolver.wait(15000)
+        engine.close()
+        assert engine.wait(15000)
+    end
+    println("ximap cancellation, APPEND size, sink and byte limits passed")
+    return 0
+end

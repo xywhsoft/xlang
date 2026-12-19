@@ -3,7 +3,7 @@
 
 #include "xlang_xmail.h"
 
-#define XIMAP_MODULE_IMAP_BODY
+#define XIMAP_MODULE_ALL
 #include "../vendor/ximap.h"
 
 /* Offsets count bytes in this call's input. No borrowed pointer escapes. */

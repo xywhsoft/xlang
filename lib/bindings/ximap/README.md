@@ -1,6 +1,6 @@
-# ximap 离线响应与命令
+# ximap 解析响应、收取邮件与管理邮箱
 
-使用配套的 `xmail` 和 `ximap` 候选包。初学时可以把 `XLANG_PACKAGE_PATH` 指向仓库的 `lib/bindings`，在本目录运行以下命令。也可以指定装有这两个包的隔离编译器，Windows 下使用 `xl.exe`。这些练习仅处理内存中的文本和字节，无需服务器、账号或网络连接。
+使用配套的 `xmail` 和 `ximap` 候选包。初学时可以把 `XLANG_PACKAGE_PATH` 指向仓库的 `lib/bindings`，在本目录运行以下命令。也可以指定装有这两个包的隔离编译器，Windows 下使用 `xl.exe`。前 14 课不连接服务器，最后 3 课各自启动本机教学服务器。无需外部邮箱和账号。
 
 | 顺序 | 运行命令 | 练习内容 | 预期输出 |
 | --- | --- | --- | --- |
@@ -15,6 +15,27 @@
 | 9 | `xl run examples/fetch_fragments.xl` | 在 literal 之后继续解析属性 | `7 3 42` |
 | 10 | `xl run examples/body_parameters.xl` | 读取文本大小、行数和字符集 | `20 2`、`CHARSET UTF-8` |
 | 11 | `xl run examples/multipart.xl` | 遍历两个子部分 | `5 1`、`12 2` |
+| 12 | `xl run examples/write_command.xl` | 转义引号并写入可复用缓冲区 | `A1 SELECT "Tea \"A\""` |
+| 13 | `xl run examples/unquote_mailbox.xl` | 取出带引号的邮箱名 | `Tea "A"` |
+| 14 | `xl run examples/client_settings.xl` | 校验端口和命令行上限 | `143 8192` |
+| 15 | `xl run examples/read_local_message.xl` | 只读打开收件箱，解析邮件树 | `1 1` |
+| 16 | `xl run examples/append_local_message.xl` | 按字节分段保存草稿，读取 APPENDUID | `42 9` |
+| 17 | `xl run examples/watch_local_mailbox.xl` | 监听一次 IDLE 通知，更新邮件数 | `1 2` |
+
+## 从连接到退出
+
+1. 用 `clientConfigInit()` 构造配置，设置 `Port` 和 `Net.Security`。通过 `NetEngine`、`NetResolver` 和主机名调用 `Client.open`。默认端口为 143。连接实际邮箱时应配置合适的端口，启用 `xmail.XMAIL_SECURITY_TLS` 或 `xmail.XMAIL_SECURITY_STARTTLS`，传入信任服务端证书的 `TlsClientContext`。参见[直接 TLS](test/session_tls.xl)和[升级连接](test/session_starttls.xl)。
+2. 如果服务器未返回 PREAUTH，使用 `authConfigInit()` 和 `client.auth`。默认禁止明文连接提交凭据。认证失败时可检查 `lastResponse()`。连接阶段使用的解析器可以在连接成功后关闭，网络引擎须保持运行。
+3. 调用 `examine` 或 `select` 打开邮箱。检查 `MailboxInfo.Present` 中相应的位再解读字段。消息序号会因其他操作改变。需要跨连接保存标识时，同时保存邮箱名、UIDVALIDITY 和 UID。
+4. 阻塞操作默认超时 5000 毫秒，可传入超时和 `CancellationToken`。一个会话按顺序执行命令。正常结束时调用 `logout()`，出错时可用 `abort()`。在 `finally` 中调用 `release()` 释放客户端，随后关闭网络引擎。
+
+## 读取事件和正文
+
+- `begin`、`beginParts` 和 `beginFetch` 等自动分配标签。反复调用 `next()` 取得 `(Event, bytes)`。当 `NextStatus == xmail.XMAIL_NEXT_END` 时，这次返回的是匹配标签的最终响应，仍须检查 `Response.Status`。例如 NO 表示服务器拒绝命令。IDLE 收到继续响应后才能发 `endIdle()`，随后继续读到最终响应。
+- `send` 或 `sendParts` 使用调用方指定的标签，配合 `receive()` 由调用方判断命令何时完成。参数数组的各项之间自动插入一个空格。需要引号的内容先用 `Imap.quote` 处理。
+- 每条事件中的区间都相对于同次返回的字节。当前事件的 `HasLiteral` 为真时，先读完 `literalRemaining`，再取下一事件。给 `readLiteral` 传入已调用 `resize` 的 `Buffer`，只消费本次返回的字节数。长度为 0 也可能有后续片段。详见[分段读取](test/session_wire.xl)。
+- 处理整封邮件可直接使用 `bodyBytes`、同步回调 `bodyWrite` 或 `messageTree`。回调参数在本次调用内有效，保留内容需调用 `copy()`。回调返回 false 或超出字节上限会中断会话。邮件树独立持有原文，使用后调用 `close()`。
+- 一次上传时 `append` 从字节串取得长度，若指定非零的 `AppendConfig.Size` 则要求长度相等。分段上传时先设置准确的总长度，依次调用 `appendBegin`、`appendWrite`、`appendEnd`。启用压缩前检查服务器能力，参考[压缩收发](test/session_compress.xl)。
 
 ## 按输入层次解析
 
@@ -61,4 +82,6 @@
 - `tools/check_ximap_host.py` 使用相同参数和新的输出目录，在静态和动态模式分别运行上游测试。
 - `tools/check_ximap_bench.py --xl <编译器> --linkage static --pairs 11 --warm 1000 --out <新目录>` 运行同库手写 C 对照。动态模式改用 `--linkage dynamic` 和新的输出目录。
 
-当前离线候选映射 36/101 个函数。网络客户端等接口待接入。
+加 `--workload session` 对照客户端配置、认证参数校验和本机 NOOP 请求。两侧使用相同的本机服务端，计时区间不含连接和退出。NOOP 的 xlang 结果包括可独立持有的响应字节，C 使用借用视图。
+
+当前候选映射 101/101 个函数。未用外部邮箱验证服务商差异，性能及正式交付仍待验收。

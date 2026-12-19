@@ -1,0 +1,103 @@
+import "ximap" as imap
+import concurrent
+import "xmail" as mail
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(data) == NetStatus.ok
+    assert peer.wait(TcpWait.drain, 15000) == NetStatus.ok
+end
+
+func expect(TcpStream peer, bytes wire)
+    bytes data = b""
+    while data.length < wire.length
+        auto chunk = peer.recv(wire.length - data.length, 15000)
+        assert chunk.length > 0
+        data = data + chunk
+    end
+    assert data == wire
+end
+
+func exchange(TcpStream peer, bytes command, bytes response)
+    expect(peer, command + b"\r\n")
+    send(peer, response + b"\r\n")
+end
+
+func server(TcpListener listener) as int
+    auto peer = listener.accept(15000)
+    try
+        send(peer, b"* PREAUTH ready\r\n")
+        exchange(peer, b"A00000001 CAPABILITY", b"* CAPABILITY IMAP4rev1 UIDPLUS IDLE MOVE UNSELECT LITERAL+ APPENDLIMIT=2048\r\nA00000001 OK caps")
+        exchange(peer, b"A00000002 SELECT \"INBOX\"", b"* 3 EXISTS\r\nA00000002 OK [READ-WRITE] selected")
+        exchange(peer, b"A00000003 FETCH 1 BODY.PEEK[]", b"* 1 FETCH (BODY[] {4}\r\na\x00\xffb)\r\nA00000003 OK fetch")
+        exchange(peer, b"A00000004 UID FETCH 42 BODY[HEADER]", b"* 2 FETCH (UID 42 BODY[HEADER] {15}\r\nSubject: Hi\r\n\r\n)\r\nA00000004 OK fetch")
+        exchange(peer, b"A00000005 FETCH 3 BODY.PEEK[]", b"* 3 FETCH (BODY[] {19}\r\nSubject: Hi\r\n\r\nbody)\r\nA00000005 OK fetch")
+        exchange(peer, b"A00000006 APPEND \"INBOX\" (\\Seen) {4}", b"+ ready")
+        exchange(peer, b"a\x00\xffb", b"A00000006 OK [APPENDUID 42 9] appended")
+        exchange(peer, b"A00000007 APPEND \"Drafts\" {5+}\r\nworld", b"A00000007 OK appended")
+        exchange(peer, b"A00000008 LOGOUT", b"* BYE closing\r\nA00000008 OK logout")
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto resolver = NetResolver()
+    auto token = CancellationSource().token
+    try
+        auto worker = thread(func() as int
+            return server(listener)
+        end)
+        auto cfg = imap.clientConfigInit()
+        assert cfg.Port == 143
+        cfg.Port = c_ushort(listener.localAddress().port)
+        assert imap.clientConfigValid(engine, resolver, "127.0.0.1", cfg)
+        auto client = imap.Client.open(engine, resolver, "127.0.0.1", cfg, 15000, token)
+        try
+            auto box = client.select("INBOX")
+            assert box.Exists == 3
+            assert client.bodyBytes(c_uint(1), "", false, true) == b"a\x00\xffb"
+            bytes received = b""
+            auto sink = func(mail.WriteChunk part) as bool
+                received = received + part.copy()
+                return true
+            end
+            auto n = client.bodyWrite(c_uint(42), "HEADER", true, false, sink, c_size(256), 15000, token)
+            assert received == b"Subject: Hi\r\n\r\n" and n == c_size(received.length)
+            auto tree = client.messageTree(c_uint(3), false, true)
+            auto cfgSync = imap.appendConfigInit()
+            assert cfgSync.Size == c_size(0) and cfgSync.Literal == imap.XIMAP_LITERAL_AUTO
+            cfgSync.Size = c_size(4)
+            cfgSync.Literal = imap.XIMAP_LITERAL_SYNC
+            client.appendBegin(cfgSync, "INBOX", "(\\Seen)", "", 15000, token)
+            assert client.appendRemaining == c_size(4)
+            client.appendWrite(b"a\x00")
+            assert client.appendRemaining == c_size(2)
+            client.appendWrite(b"\xffb", 15000, token)
+            assert client.appendRemaining == c_size(0)
+            auto result = client.appendEnd()
+            assert result.Present and result.UidValidity == 42 and result.Uid == 9
+            auto cfgFast = imap.appendConfigInit()
+            cfgFast.Literal = imap.XIMAP_LITERAL_NONSYNC
+            auto fast = client.append(cfgFast, "Drafts", "", "", b"world", 15000, token)
+            assert not fast.Present and not imap.appendResultInit().Present
+            client.logout()
+            assert tree.partCount == 1 and tree.source() == b"Subject: Hi\r\n\r\nbody"
+            tree.close()
+        finally
+            client.release()
+        end
+        assert worker.waitTimeout(15000) and worker.wait() and worker.exitCode() == 0
+    finally
+        listener.close()
+        resolver.close()
+        assert resolver.wait(15000)
+        engine.close()
+        assert engine.wait(15000)
+    end
+    println("ximap body bytes, stream, MIME tree and binary APPEND passed")
+    return 0
+end
