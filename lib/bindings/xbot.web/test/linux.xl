@@ -1,0 +1,37 @@
+from xbot.web import Browser, expect
+
+// The offline guest owns a separate headless process on loopback.
+async func verify()
+    auto browser = await Browser.connect(int(env.get("XCDP_TEST_PORT") ?? "0"))
+    try
+        println(browser.product)
+        auto context = await browser.newContext(60000)
+        println("linux context created")
+        auto page = await context.newPage(640, 400, 120000)
+        println("linux page ready")
+        string html = `<title>Linux</title><input placeholder="Name"><button onclick="this.textContent='Done'">Save</button>`
+        auto document = await page.goto("data:text/html;base64," + codec.base64Encode(encoding.encodeUtf8(html)), "load", 60000)
+        await expect(page).toHaveTitle("Linux", 30000)
+        println("linux navigation ok")
+        await page.getByPlaceholder("Name").fill("xbot", 30000)
+        println("linux input ok")
+        await page.getByRole("button", "Save").click(30000)
+        await expect(page.getByText("Done")).toBeVisible(30000)
+        bytes png = await page.screenshot(60000)
+        assert png.length > 100
+        println("linux browser screenshot", png.length)
+    catch error
+        println("linux browser operation failed", error.message)
+        throw IOError error.message
+    finally
+        println("linux closing")
+        await browser.close()
+    end
+end
+
+auto operation = verify()
+if not operation.wait() then
+    println(operation.error())
+    throw RuntimeError "linux browser test failed"
+end
+println("xbot.web linux browser ok")

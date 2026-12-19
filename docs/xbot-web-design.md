@@ -85,7 +85,7 @@ end
 
 ### 本机依赖核验
 
-在 `release/win_x64` 使用 xlang 0.8.0 验证了下列基础能力。这里的结果限于本机 SDK，尚未验证真实浏览器连接。
+在 `release/win_x64` 使用 xlang 0.8.0 验证了下列基础能力。真实浏览器的验证结果见文末。
 
 | 路径 | 观察结果与设计决定 |
 |---|---|
@@ -257,9 +257,18 @@ FAIL cart.add-one  5000 ms  ActionTimeout
 | `python tools/check_xbot_runner.py --example` | 在本地测试站上运行购物车工程 |
 | `python tools/check_xbot_runner.py` | 运行器正反例、退出码、隔离与附件 |
 | `python tools/check_xbot_workers.py` | 并行、失败后重试、进程提前退出和多次尝试报告 |
+| `python tools/check_xbot_linux.py --vm build/dap/linux --cache <外部缓存>` | Linux x64 交叉编译与无外网虚拟机中的真实无头浏览器 |
 | `python tools/check_xbot_redesign.py` | Windows 上现有设备和图像能力的离线回归，包含模拟 ADB |
 
-以上脚本默认校验、直接运行、构建并运行独立程序。开发环境中的普通 Chrome 或 Edge 验证不能替代固定版本、跨平台和参考套件验收。
+Windows 浏览器测试默认校验、直接运行、构建并运行独立程序。Linux 客户机运行交叉编译的 AOT 程序。
+
+### 跨平台验证
+
+Windows x64 的 Edge 144.0.3719.115 通过 `--case network` 的 JIT 和 AOT 测试，两种模式各有两次预期写入。Chrome for Testing 159.0.8154.112 也用 `--case browser --headed` 实测了有头启动、导航、标题、视口、PNG 与资源释放。
+
+Linux x64 使用仓库的 Debian 客户机材料（含 QEMU、内核、initrd.gz、user.gz、Packages.xz）。首次准备可加 `--fetch`，脚本从 Chrome for Testing 和 Debian 获取缺少的文件，按固定 SHA-256 或本地 Debian 索引校验。缓存目录在仓库外，后续不加 `--fetch` 可离线复验。可用 `--program` 指定已交叉编译的 [Linux 测试程序](../lib/bindings/xbot.web/test/linux.xl)。
+
+客户机仅有回环接口，没有宿主挂载或持久磁盘。仅在此一次性 root 文件系统中用 `--no-sandbox` 启动固定版本的 headless shell，测试页面是程序内置的静态 HTML。宿主启动参数保持沙箱默认设置。HeadlessChrome 159.0.8154.112 上实测了连接、独立上下文、640 × 400 视口、导航、标题、填写、按角色点击、可见断言、PNG 截图和关闭。此项只覆盖连接模式，Linux 桌面启动、统一设备图像接口仍未在该环境验证。
 
 ### 首轮对照结果
 
