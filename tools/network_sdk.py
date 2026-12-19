@@ -9,15 +9,19 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKAGES = ["sqlite", "xweb", "xhttp", "xhttp-server", "xws", "xws-server"]
-CHECKS = [("async.xlp", ["check"], "N06 N07 N08 H08 OK"),
+PACKAGES = ["xs", "sqlite", "xweb", "xhttp", "xhttp-server", "xws", "xws-server"]
+CHECKS = [("blog.xlp", ["check"], "W08 OK"),
+          ("xs.xlp", ["check"], "W06 OK"),
+          ("async.xlp", ["check"], "N06 N07 N08 H08 OK"),
           ("tasks.xlp", ["check"], "H06 W04 W05 OK"),
           ("web.xlp", ["check"], "H04 W01 W02 W03 OK"),
           ("transport.xl", [], "N01 N02 N03 N04 N05 OK"),
           ("http.xlp", ["check"], "H01 H02 H03 H05 H07 OK")]
 
 
-PROJECTS = {"async.xlp": ["xweb","xhttp","xhttp-server"],
+PROJECTS = {"blog.xlp": ["xs","xweb","xhttp","xhttp-server","sqlite"],
+            "xs.xlp": ["xs","xweb","xhttp","xhttp-server"],
+            "async.xlp": ["xweb","xhttp","xhttp-server"],
             "tasks.xlp": ["xweb","xhttp","xhttp-server","sqlite"],
             "web.xlp": ["xweb","xhttp","xhttp-server"],
             "http.xlp": ["xhttp", "xhttp-server", "xws", "xws-server"]}
@@ -71,7 +75,7 @@ def prepare(work, sdk):
         data["packageReferences"] = refs
         file.write_text(json.dumps(data, indent=4) + "\n", encoding="utf-8")
         subprocess.run([str(catalog / exe), "restore", "--project", project, "--offline"],
-                       cwd=lessons, check=True, timeout=120, stdout=subprocess.DEVNULL,
+                       cwd=lessons, check=True, timeout=300, stdout=subprocess.DEVNULL,
                        env=dict(os.environ, XLPM_CACHE=str(work / "cache")))
     return lessons
 
@@ -109,7 +113,7 @@ def verify(xl, target):
             if args:
                 cmd.extend(["--", *args])
             result = subprocess.run(cmd, cwd=work, env=env, capture_output=True,
-                                    encoding="utf-8", errors="replace", timeout=120)
+                                    encoding="utf-8", errors="replace", timeout=300)
             if result.returncode or expected not in result.stdout.splitlines():
                 raise RuntimeError(f"{name}: {result.returncode}\n{result.stdout}\n{result.stderr}")
             print(expected, flush=True)

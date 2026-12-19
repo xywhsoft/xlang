@@ -1,0 +1,90 @@
+// W06. Both sites use one HTTP endpoint and the same routes on HTTPS.
+import xs
+import xweb
+import "./wire.xl" as wire
+from "./tls_lesson_identity.xl" import lessonServerContext, lessonClientContext
+
+func sites() as xweb.App
+    auto app = xweb.App()
+    auto hosts = xs.Sites()
+    hosts.add("localhost", func(xweb.Context ctx)
+        ctx.text("home")
+    end)
+    hosts.add("api.localhost", func(xweb.Context ctx)
+        ctx.json({"ready": true})
+    end)
+    hosts.mount(app, "GET", "/")
+    app.get("/ready", func(xweb.Context ctx)
+        ctx.text("ready")
+    end)
+    return app
+end
+
+func checkHost(xs.Host host, int port, int secure)
+    wire.expect(host.engine, port, b"GET / HTTP/1.1\r\nHost: Localhost:80\r\n\r\n", 200, b"home")
+    wire.expect(host.engine, port, b"GET / HTTP/1.1\r\nHost: api.localhost\r\n\r\n", 200, b"{\"ready\":true}")
+    wire.expect(host.engine, port, b"GET / HTTP/1.1\r\nHost: other.localhost\r\n\r\n", 421, b"unknown host")
+    auto peer = TlsStream(host.engine, NetAddress.loopback(4, secure), lessonClientContext(), "localhost")
+    try
+        assert peer.waitOpen(5000)
+        bytes request = b"GET /ready HTTP/1.1\r\nHost: localhost\r\n\r\n"
+        assert peer.send(request, -1, 5000) == request.length
+        assert wire.responseHead(peer).statusCode == 200
+        assert wire.take(peer, 5) == b"ready"
+    finally
+        peer.close()
+    end
+    auto tcpEndpoint = host.listenTcp(0)
+    auto datagrams = host.listenUdp(0)
+    try
+        auto sender = TcpStream(host.engine, tcpEndpoint.localAddress(0))
+        auto receiver = tcpEndpoint.accept(5000)
+        try
+            assert sender.send(b"tcp") == NetStatus.ok
+            assert wire.take(receiver, 3) == b"tcp"
+        finally
+            sender.close()
+            receiver.close()
+        end
+        assert datagrams.sendTo(datagrams.localAddress(), b"udp") == NetStatus.ok
+        assert datagrams.recv(5000).bytes() == b"udp"
+    finally
+        datagrams.close()
+        tcpEndpoint.close()
+    end
+end
+
+func main(...) as int
+    bool test = arg.length > 1 and string(arg[1]) == "check"
+    auto config = xs.Settings()
+    int secure = 8443
+    if test then
+        config = xs.parse("{\"port\":0,\"workers\":2,\"maxBody\":4096,\"maxConnections\":20,\"timeout\":5000}")
+        secure = 0
+        bool rejected = false
+        try
+            xs.parse("{\"workers\":0,\"unexpected\":true}")
+        catch error
+            rejected = true
+        end
+        assert rejected
+    else
+        if arg.length > 1 then config = xs.parse(file.readText(string(arg[1]))) end
+    end
+    auto host = xs.Host(config)
+    try
+        host.attach(sites())
+        int port = host.listen()
+        int tlsPort = host.listenTls(secure, lessonServerContext())
+        if test then
+            checkHost(host, port, tlsPort)
+        else
+            println(f"http://localhost:{port}  https://localhost:{tlsPort} (Enter to stop)")
+            console.readLine(8)
+        end
+    finally
+        host.close()
+    end
+    println("W06 OK")
+    return 0
+end

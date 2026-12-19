@@ -67,3 +67,13 @@ Invoke-RestMethod "$base/logout" -Method Post -WebSession $browser -Headers $hea
 ```
 
 以上是本机教学配置。接口使用明文回环 HTTP，登录口令显示在本机终端，请勿直接对公网开放。
+
+## W06 两个虚拟主机
+
+打开 xs.xlp 或运行 `./xl.exe run examples/network/xs.xlp`，按回车停止。HTTP 监听 8080，教学 HTTPS 监听 8443。同一 HTTP 端口下，访问 localhost 返回 home，指定 Host 为 api.localhost 返回 JSON，未知主机返回 421。使用 `curl.exe -H "Host: api.localhost" http://127.0.0.1:8080/` 试验。追加 `-- settings.json` 读取自定义配置，例如 `{"port":8090,"workers":2,"timeout":5000}`。追加 `-- check` 验证配置拒绝、HTTP、TLS、TCP 和 UDP，预期 W06 OK。
+
+## W08 一个可安装的 xadmin 博客
+
+打开 blog.xlp 或运行 `./xl.exe run examples/network/blog.xlp`，访问 http://127.0.0.1:8083/admin ，按 Ctrl+C 请求停止。首次启动在当前工作目录创建 xadmin-blog.sqlite，仅显示一次 admin、author 两把随机密钥，请私下保存。操作员登录会替换当前会话。作者可保存草稿，管理员可以发布、下架和查看审计日志。编辑已发布内容会转回草稿。公开页面为 /，公开数据为 /api/articles。追加 `-- serve 8093` 可换端口。
+
+使用 `./xl.exe run examples/network/blog.xlp -- check` 在独立临时目录完成安装、登录、权限拒绝、草稿、发布、转义、下架、日志、注销和重开数据库检查。预期 W08 OK。这个样例使用新建的教学库，与 C 版 xadmin 现有数据库、插件及账号相互独立。不要导入真实站点数据。

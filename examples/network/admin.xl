@@ -1,0 +1,147 @@
+// The management module only depends on the worker interface and storage.
+import xweb
+import "xhttp-server" as http
+import "./store.xl" as store
+
+// The first installation returns local enrollment keys once. Only digests persist.
+export func install(store.Store data) as array<string>
+    array<string> keys = []
+    data.exec("BEGIN IMMEDIATE", [])
+    try
+        data.exec("CREATE TABLE IF NOT EXISTS operator(digest TEXT PRIMARY KEY, role TEXT UNIQUE NOT NULL)", [])
+        data.exec("CREATE TABLE IF NOT EXISTS article(id INTEGER PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, public INTEGER NOT NULL DEFAULT 0)", [])
+        data.exec("CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY, action TEXT, actor TEXT, article INTEGER, stamp TEXT DEFAULT CURRENT_TIMESTAMP)", [])
+        if data.scalar("SELECT role FROM operator WHERE role=?", "admin") == "" then
+            for role in ["admin", "author"]
+                string key = crypto.randomHex(32)
+                data.exec("INSERT INTO operator(digest,role) VALUES(?,?)", [crypto.sha256Hex(key), role])
+                keys.push(key)
+            end
+        end
+        data.exec("COMMIT", [])
+    catch error
+        data.exec("ROLLBACK", [])
+        throw RuntimeError "installation failed"
+    end
+    return keys
+end
+
+func articles(store.Store data, bool publicOnly) as array<var>
+    string sql = "SELECT id,title,body,public FROM article"
+    if publicOnly then sql += " WHERE public=1" end
+    auto query = data.db.prepare(sql + " ORDER BY id DESC LIMIT 50")
+    array<var> rows = []
+    try
+        while query.row_ready()
+            rows.push({"id": query.column_int(0), "title": query.column_text(1), "body": query.column_text(2), "published": query.column_int(3)})
+        end
+    finally
+        query.finalize()
+    end
+    return rows
+end
+
+func auditLog(store.Store data) as array<var>
+    array<var> rows = []
+    auto query = data.db.prepare("SELECT action, actor, article, stamp FROM audit ORDER BY id DESC LIMIT 50")
+    try
+        while query.row_ready()
+            rows.push({"action": query.column_text(0), "actor": query.column_text(1), "id": query.column_int(2), "at": query.column_text(3)})
+        end
+    finally
+        query.finalize()
+    end
+    return rows
+end
+
+// Article mutations and the corresponding audit entry share one transaction.
+func change(store.Store data, xweb.Context ctx, string role)
+    string action = ctx.param("action")
+    string id = ctx.form("id")
+    if action != "save" and action != "publish" and action != "hide" then
+        ctx.text("unknown action", 404)
+        return
+    end
+    if action != "save" and role != "admin" then
+        ctx.text("requires admin", 403)
+        return
+    end
+    string title = string.trim(ctx.form("title"))
+    string body = ctx.form("body")
+    if action == "save" and (title == "" or string.len(title) > 160 or string.byteLen(body) > 8192) then
+        ctx.text("invalid article", 400)
+        return
+    end
+    data.exec("BEGIN IMMEDIATE", [])
+    try
+        if action == "save" and id == "" then
+            data.exec("INSERT INTO article(title,body) VALUES(?,?)", [title, body])
+            id = string(data.db.last_insert_rowid())
+        else
+            if action == "save" then
+                data.exec("UPDATE article SET title=?,body=?,public=0 WHERE id=? AND (public=0 OR ?='admin')", [title, body, id, role])
+            else
+                data.exec("UPDATE article SET public=(?='publish') WHERE id=?", [action, id])
+            end
+            if data.db.changes() != 1 then
+                data.exec("ROLLBACK", [])
+                ctx.text("article unavailable", 404)
+                return
+            end
+        end
+        data.exec("INSERT INTO audit(action,actor,article) VALUES(?,?,?)", [action, role, id])
+        data.exec("COMMIT", [])
+    catch error
+        data.exec("ROLLBACK", [])
+        throw RuntimeError "article transaction failed"
+    end
+    ctx.json({"id": id, "action": action})
+end
+
+export func register(http.HttpServerRouter router, xweb.Worker worker, store.Store data, string dashboard)
+    auto session = store.Session()
+    string role = ""
+    worker.route(router, "GET", "/", func(xweb.Context ctx)
+        string html = "<!doctype html><meta charset=utf-8><title>xlang Blog</title><main style='max-width:44rem;margin:3em auto;font:18px/1.7 system-ui'><a href='/admin'>管理</a><h1>xlang Blog</h1>"
+        auto options = TemplateRenderOptions()
+        options.escapeHtml = true
+        for row in articles(data, true)
+            html += template.render("<article><h2>{$title}</h2><p style='white-space:pre-wrap'>{$body}</p></article>", row, options)
+        end
+        ctx.send(200, "text/html; charset=utf-8", encoding.encodeUtf8(html + "</main>"))
+    end)
+    worker.route(router, "GET", "/api/articles", func(xweb.Context ctx)
+        ctx.json(articles(data, true))
+    end)
+    worker.route(router, "GET", "/admin", func(xweb.Context ctx)
+        ctx.send(200, "text/html; charset=utf-8", encoding.encodeUtf8(dashboard))
+    end)
+    worker.route(router, "POST", "/login", func(xweb.Context ctx)
+        string account = data.scalar("SELECT role FROM operator WHERE digest=?", crypto.sha256Hex(ctx.form("key")))
+        if account == "" then
+            ctx.text("denied", 403)
+            return
+        end
+        role = account
+        session.login(ctx)
+    end)
+    worker.route(router, "POST", "/logout", func(xweb.Context ctx)
+        if not session.allow(ctx) then ctx.text("denied", 403) else session.logout(ctx) end
+    end)
+    worker.route(router, "GET", "/admin/menu", func(xweb.Context ctx)
+        if not session.allow(ctx) then
+            ctx.text("denied", 403)
+            return
+        end
+        if role == "admin" then ctx.json(["save", "publish", "hide", "audit"]) else ctx.json(["save"]) end
+    end)
+    worker.route(router, "GET", "/admin/articles", func(xweb.Context ctx)
+        if not session.allow(ctx) then ctx.text("denied", 403) else ctx.json(articles(data, false)) end
+    end)
+    worker.route(router, "GET", "/admin/audit", func(xweb.Context ctx)
+        if not session.allow(ctx) or role != "admin" then ctx.text("denied", 403) else ctx.json(auditLog(data)) end
+    end)
+    worker.route(router, "POST", "/admin/article/{action}", func(xweb.Context ctx)
+        if not session.allow(ctx) then ctx.text("denied", 403) else change(data, ctx, role) end
+    end)
+end

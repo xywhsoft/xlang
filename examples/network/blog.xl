@@ -1,0 +1,85 @@
+// W08. The same application serves an HTML blog and a JSON feed.
+import xs
+import xweb
+import "./admin.xl" as admin
+import "./client.xl" as client
+import "./store.xl" as store
+import "./dashboard.xl" as dashboard
+
+func verify(NetEngine engine, int port, xweb.Worker worker, array<string> keys)
+    auto browser = client.Browser()
+    assert browser.request(engine, port, worker, "GET", "/api/articles", "", 200) == "[]"
+    browser.request(engine, port, worker, "GET", "/admin/menu", "", 403)
+    browser.login(engine, port, worker, keys[1])
+    assert not string.contains(browser.request(engine, port, worker, "GET", "/admin/menu", "", 200), "publish")
+    browser.request(engine, port, worker, "POST", "/admin/article/save", "title=draft&body=tea", 200)
+    browser.request(engine, port, worker, "POST", "/admin/article/publish", "id=1", 403)
+    assert browser.request(engine, port, worker, "GET", "/api/articles", "", 200) == "[]"
+    browser.login(engine, port, worker, keys[0])
+    assert string.contains(browser.request(engine, port, worker, "GET", "/admin/menu", "", 200), "publish")
+    browser.request(engine, port, worker, "POST", "/admin/article/save", "id=1&title=blog&body=%3Cb%3E", 200)
+    browser.request(engine, port, worker, "POST", "/admin/article/publish", "id=1", 200)
+    assert string.contains(browser.request(engine, port, worker, "GET", "/", "", 200), "&lt;b&gt;")
+    assert string.contains(browser.request(engine, port, worker, "GET", "/api/articles", "", 200), "blog")
+    browser.request(engine, port, worker, "POST", "/admin/article/hide", "id=1", 200)
+    assert browser.request(engine, port, worker, "GET", "/api/articles", "", 200) == "[]"
+    assert string.contains(browser.request(engine, port, worker, "GET", "/admin/audit", "", 200), "hide")
+    browser.request(engine, port, worker, "POST", "/logout", "", 200)
+    browser.request(engine, port, worker, "GET", "/admin/articles", "", 403)
+end
+
+func site(string filename, bool test, int port)
+    auto data = store.Store(filename)
+    try
+        auto keys = admin.install(data)
+        auto config = xs.Settings()
+        config.port = port
+        auto host = xs.Host(config)
+        auto worker = xweb.Worker()
+        try
+            admin.register(host.router, worker, data, dashboard.page())
+            auto bound = host.listen()
+            if test then
+                verify(host.engine, bound, worker, keys)
+            else
+                println(f"http://127.0.0.1:{bound}/admin (Ctrl+C to stop)")
+                if keys.length == 2 then
+                    println("Save these first-install keys privately.")
+                    println("admin", keys[0])
+                    println("author", keys[1])
+                end
+                worker.run()
+            end
+        finally
+            host.close()
+            worker.close()
+        end
+    finally
+        data.close()
+    end
+end
+
+func main(...) as int
+    if arg.length > 1 and string(arg[1]) == "check" then
+        string folder = dir.temp(prefix="xadmin-check-")
+        try
+            auto filename = path.join(folder, "blog.sqlite")
+            site(filename, true, 0)
+            auto db = store.Store(filename)
+            try
+                assert admin.install(db).length == 0
+                assert db.scalar("SELECT title FROM article WHERE id=?", "1") == "blog"
+            finally
+                db.close()
+            end
+        finally
+            assert dir.delete(folder)
+        end
+        println("W08 OK")
+    else
+        int port = 8083
+        if arg.length > 2 then port = int(string(arg[2])) end
+        site("xadmin-blog.sqlite", false, port)
+    end
+    return 0
+end

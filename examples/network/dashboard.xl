@@ -1,0 +1,51 @@
+// No external assets. All user content is inserted via textContent or form values.
+export func page() as string
+    return """<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>xadmin · 文章</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#19332e;font:16px/1.6 system-ui}
+main{max-width:980px;margin:auto;padding:5vh 5vw}header{display:flex;align-items:center;justify-content:space-between}
+article{border-top:1px solid #ced7d0;padding:12px 0}label{display:block;margin:12px 0}
+input,textarea{display:block;width:100%;padding:12px;border:1px solid #adbab3;border-radius:6px;font:inherit}
+button,a{background:#165741;color:white;padding:9px 15px;border:0;border-radius:6px;font:inherit;cursor:pointer;margin:4px}
+a{background:white;color:#165741;text-decoration:none}small,output{color:#59645e}pre{white-space:pre-wrap}
+</style><main>
+<header><h1>xadmin <small> / 文章管理</small></h1><a href="/" target="_blank">查看博客 ↗</a></header>
+<form id="login"><label>首次安装时生成的操作员密钥<input type="password" id="key" required></label><button>登录</button></form>
+<output id="notice" role="status"></output>
+<section hidden id="panel">
+<form id="editor"><input type="hidden" name="id"><label>标题<input name="title" required maxlength="160"></label>
+<label>正文<textarea name="body" rows="6"></textarea></label><button>保存为草稿</button><button type="reset">新文章</button></form>
+<h2>最近文章</h2><div id="posts"></div><button id="audit">操作日志</button><button id="logout">退出</button><pre id="log"></pre>
+</section></main>
+<script>
+const el=id=>document.getElementById(id);
+let csrf='',menu=[];
+async function api(path,data){
+ const r=await fetch(path,data?{method:'POST',headers:{'X-CSRF-Token':csrf},body:new URLSearchParams(data)}:{cache:'no-store'});
+ if(!r.ok)throw Error(await r.text());
+ return r.text()
+}
+function action(f){return async e=>{e.preventDefault();try{el('notice').textContent='';await f()}catch(err){el('notice').textContent=err.message}}}
+function button(row,label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=action(fn);row.append(b)}
+async function refresh(){
+ const posts=JSON.parse(await api('/admin/articles'));el('posts').replaceChildren();
+ for(const p of posts){
+  const row=document.createElement('article');row.textContent=(p.published?'已发布 · ':'草稿 · ')+p.title+' ';
+  button(row,'编辑',()=>{for(const k of ['id','title','body'])el('editor').elements[k].value=p[k]});
+  const cmd=p.published?'hide':'publish';
+  if(menu.includes(cmd))button(row,p.published?'下架':'发布',async()=>{await api('/admin/article/'+cmd,{id:p.id});await refresh()});
+  el('posts').append(row)
+ }
+}
+el('login').onsubmit=action(async()=>{
+ csrf=JSON.parse(await api('/login',{key:el('key').value})).csrf;el('key').value='';
+ menu=JSON.parse(await api('/admin/menu'));el('audit').hidden=!menu.includes('audit');
+ el('login').hidden=true;el('panel').hidden=false;await refresh()
+});
+el('editor').onsubmit=action(async()=>{await api('/admin/article/save',new FormData(el('editor')));el('editor').reset();await refresh()});
+el('editor').onreset=()=>{el('editor').elements.id.value=''};
+el('audit').onclick=action(async()=>{el('log').textContent=JSON.stringify(JSON.parse(await api('/admin/audit')),null,2)});
+el('logout').onclick=action(async()=>{await api('/logout',{});location.reload()})
+</script></html>"""
+end

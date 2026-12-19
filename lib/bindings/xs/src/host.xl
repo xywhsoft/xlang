@@ -1,0 +1,174 @@
+// Static host. Protocol resources are explicitly owned by the embedding program.
+import "xhttp-server" as http
+import xweb
+
+export class Settings
+    derive value
+    int port = 8080
+    int workers = 2
+    int maxConnections = 256
+    int maxBody = 65536
+    int timeout = 15000
+
+    func validate()
+        if self.port < 0 or self.port > 65535 then throw ValueError "port" end
+        if self.workers < 1 or self.workers > 32 then throw ValueError "workers" end
+        if self.maxConnections < 1 or self.maxConnections > 65535 then throw ValueError "maxConnections" end
+        if self.maxBody < 1 or self.maxBody > 16777216 then throw ValueError "maxBody" end
+        if self.timeout < 1 or self.timeout > 300000 then throw ValueError "timeout" end
+    end
+
+    func httpConfig() as http.HttpServerConfig
+        self.validate()
+        auto config = http.HttpServer.defaults()
+        config.Http1.Body.MaxBody = uint64(self.maxBody)
+        config.MaxConnections = c_size(self.maxConnections)
+        config.RequestTimeout = self.timeout
+        config.HeaderTimeout = self.timeout
+        config.BodyTimeout = self.timeout
+        config.WriteTimeout = self.timeout
+        return config
+    end
+end
+
+export func parse(string text) as Settings
+    var input = json.parse(text)
+    if not (input is dict) then throw ValueError "expected JSON object" end
+    auto config = Settings()
+    for key, value in input
+        if not (value is int) then throw ValueError "expected integer" end
+        if key == "port" then
+            config.port = int(value)
+        elseif key == "workers" then
+            config.workers = int(value)
+        elseif key == "maxConnections" then
+            config.maxConnections = int(value)
+        elseif key == "maxBody" then
+            config.maxBody = int(value)
+        elseif key == "timeout" then
+            config.timeout = int(value)
+        else
+            throw ValueError "unknown xs setting"
+        end
+    end
+    config.validate()
+    return config
+end
+
+class Site
+    string hostname
+    xweb.Handler handler
+
+    create(string name, xweb.Handler action)
+        self.hostname = name
+        self.handler = action
+    end
+end
+
+// One native route per method and pattern, dispatch by exact HTTP host.
+export class Sites
+    private array<Site> items = []
+
+    func add(string hostname, xweb.Handler action)
+        auto name = string.lower(hostname)
+        if name == "" or string.contains(name, ":") then throw ValueError "expected DNS name" end
+        for item in self.items
+            if item.hostname == name then throw ValueError "duplicate host" end
+        end
+        self.items.push(Site(name, action))
+    end
+
+    func mount(xweb.App app, string method, string pattern)
+        array<Site> table = []
+        for item in self.items
+            table.push(item)
+        end
+        app.route(method, pattern, func(xweb.Context ctx)
+            auto name = string.lower(string.split(ctx.host, ":")[0])
+            for item in table
+                if item.hostname == name then
+                    item.handler(ctx)
+                    return
+                end
+            end
+            ctx.text("unknown host", 421)
+        end)
+    end
+end
+
+export class Host
+    NetEngine engine
+    http.HttpServerRouter router
+    private Settings config
+    private array<http.HttpServer> services = []
+    private bool frozen = false
+    private bool closed = false
+
+    create(Settings settings)
+        settings.validate()
+        self.config = settings
+        self.router = http.HttpServerRouter.open(http.HttpServerRouter.defaults())
+        self.engine = NetEngine(NetEngineOptions().withWorkers(settings.workers).withBackend(NetBackend.select))
+        self.engine.start()
+    end
+
+    func attach(xweb.App app)
+        if self.closed or self.frozen then throw RuntimeError "configuration closed" end
+        app.register(self.router)
+    end
+
+    private func freeze()
+        if self.closed then throw RuntimeError "host closed" end
+        if not self.frozen then
+            self.router.freeze()
+            self.frozen = true
+        end
+    end
+
+    func listen() as int
+        self.freeze()
+        auto service = self.router.start(self.engine, NetAddress.loopback(4, self.config.port), self.config.httpConfig())
+        self.services.push(service)
+        return int(service.localPort())
+    end
+
+    func listenTls(int port, TlsServerContext identity) as int
+        self.freeze()
+        auto service = self.router.startTls(self.engine, NetAddress.loopback(4, port), self.config.httpConfig(), identity)
+        self.services.push(service)
+        return int(service.localPort())
+    end
+
+    // The caller owns these protocol handles and closes them before the host.
+    func listenTcp(int port) as TcpServer
+        if self.closed then throw RuntimeError "host closed" end
+        return TcpServer(self.engine, TcpServerOptions(TcpListenOptions(NetAddress.loopback(4, port))))
+    end
+
+    func listenUdp(int port) as UdpSocket
+        if self.closed then throw RuntimeError "host closed" end
+        auto sock = udp.bind(self.engine, NetAddress.loopback(4, port))
+        if sock.wait(UdpWait.open, 5000) != NetStatus.ok then
+            sock.close()
+            throw RuntimeError "UDP start"
+        end
+        return sock
+    end
+
+    func close()
+        if self.closed then return end
+        self.closed = true
+        try
+            for service in self.services
+                service.drain()
+            end
+            for service in self.services
+                xweb.stop(service)
+            end
+        finally
+            self.router.close()
+            self.engine.close()
+            assert self.engine.wait(10000)
+        end
+    end
+end
