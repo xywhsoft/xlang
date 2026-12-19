@@ -7,25 +7,23 @@
 /* Handwritten equivalent checked operations deliberately retain the same
  * error, view, native scope and retained-result admission contracts. There is
  * no reflection, opcode dispatcher, per-element boxing or Native C adapter. */
-static xui_proxy_caps_t checkedCaps(XL6_ForeignView* proxy)
+static xui_surface_desc_t checkedDesc(XL6_ForeignView* surface)
 {
  xl6_error_scope errors={0};assert(xl6ErrorScopeBegin(&errors));
- XL6_ForeignViewCallV1 call={0};assert(xl6ForeignViewCallBeginV1(proxy,&call,NULL,0));
- xui_proxy native=call.raw;assert(native && native->getCaps);
- xui_proxy_caps_t caps={0};assert(native->getCaps(native,&caps)==XUI_OK);
+ XL6_ForeignViewCallV1 call={0};assert(xl6ForeignViewCallBeginV1(surface,&call,NULL,0));
+ xui_surface native=call.raw;assert(native);
+ xui_surface_desc_t desc={0};assert(xuiSurfaceGetDesc(native,&desc)==XUI_OK);
  assert(xl6ForeignViewCallEndV1(&call));
  xl6_error_result result=xl6ErrorScopeEndAtSafePointV1(&errors);assert(result.ok && !result.error);
- return caps;
+ return desc;
 }
-static void checkedRect(XL6_ForeignView* proxy,XL6_ForeignView* draw,xui_rect_t rect,uint32_t color)
+static void checkedRect(XL6_ForeignView* draw,xui_rect_t rect,uint32_t color)
 {
  xl6_error_scope errors={0};assert(xl6ErrorScopeBegin(&errors));
- XL6_ForeignViewCallV1 p={0},d={0};xui_draw_scope_t scope={0};
- assert(xl6ForeignViewCallBeginV1(proxy,&p,NULL,0));
+ XL6_ForeignViewCallV1 d={0};xui_draw_scope_t scope={0};
  assert(xl6ForeignViewCallBeginV1(draw,&d,&scope,sizeof(scope)));
- xui_proxy native=p.raw;assert(native && native->drawRectFill);
- assert(native->drawRectFill(native,d.raw,rect,color)==XUI_OK);
- assert(xl6ForeignViewCallEndV1(&d));assert(xl6ForeignViewCallEndV1(&p));
+ assert(xuiDrawRectFill(d.raw,rect,color)==XUI_OK);
+ assert(xl6ForeignViewCallEndV1(&d));
  xl6_error_result result=xl6ErrorScopeEndAtSafePointV1(&errors);assert(result.ok && !result.error);
 }
 static void checkedTarget(XL6_ForeignView* draw)
@@ -48,37 +46,36 @@ int main(void)
 {
  binding_perf_counter_begin();assert(xl6Xge3RuntimeBindV1()==0);binding_perf_counter_end(-1);
  binding_perf_counter_begin();
- xui_proxy proxy=NULL;xui_surface surface=NULL;xui_draw_context draw=NULL;
- assert(binding_perf_proxy(&proxy)==XUI_OK);
- assert(binding_perf_surface(proxy,&surface)==XUI_OK);
- assert(binding_perf_draw(proxy,surface,&draw)==XUI_OK);
+ xui_context context=NULL;xui_surface surface=NULL;xui_draw_context draw=NULL;
+ assert(binding_perf_context(&context)==XUI_OK);
+ assert(binding_perf_surface(context,&surface)==XUI_OK);
+ assert(binding_perf_draw(context,surface,&draw)==XUI_OK);
 #ifdef BINDING_PERF_SAFE
  /* Cold setup is intentionally outside the timed regions. It is not claimed
   * equivalent to generated factory pre-reservation and gets no cold score. */
- XL6_ForeignView* pv=xl6ForeignViewCreateRootWithDomainV1(proxy,&xl6Xui3ProxyPolicy,&xl6Xui3OwnershipDomainV1,NULL);
  XL6_ForeignView* sv=xl6ForeignViewCreateRootWithDomainV1(surface,&xl6Xui3SurfacePolicy,&xl6Xui3OwnershipDomainV1,NULL);
  XL6_ForeignView* dv=xl6ForeignViewCreateRootWithDomainV1(draw,&xl6Xui3DrawPolicy,&xl6Xui3OwnershipDomainV1,NULL);
- assert(pv && sv && dv);
+ assert(sv && dv);
 #endif
  binding_perf_counter_end(0);binding_perf_counter_begin();
  uint64_t sum=0,start=binding_perf_clock();
  for(int64_t i=0;i<500000;++i){
 #ifdef BINDING_PERF_SAFE
-  xui_proxy_caps_t caps=checkedCaps(pv);
+  xui_surface_desc_t desc=checkedDesc(sv);
 #else
-  xui_proxy_caps_t caps={0};assert(proxy->getCaps(proxy,&caps)==XUI_OK);
+  xui_surface_desc_t desc={0};assert(xuiSurfaceGetDesc(surface,&desc)==XUI_OK);
 #endif
-  sum+=(uint64_t)caps.iSurfaceFormat;
+  sum+=(uint64_t)desc.iFormat;
  }
  unsigned long long elapsed=binding_perf_clock()-start;binding_perf_counter_end(1);
- printf("caps %llu %llu %llu\n",elapsed,binding_perf_frequency(),(unsigned long long)sum);
+ printf("desc %llu %llu %llu\n",elapsed,binding_perf_frequency(),(unsigned long long)sum);
  binding_perf_counter_begin();
  xui_rect_t rect={3,0,10,10};start=binding_perf_clock();
  for(int64_t i=0;i<500000;++i){
 #ifdef BINDING_PERF_SAFE
-  checkedRect(pv,dv,rect,7);
+  checkedRect(dv,rect,7);
 #else
-  assert(proxy->drawRectFill(proxy,draw,rect,7)==XUI_OK);
+  assert(xuiDrawRectFill(draw,rect,7)==XUI_OK);
 #endif
  }
  elapsed=binding_perf_clock()-start;binding_perf_counter_end(2);
@@ -99,11 +96,11 @@ int main(void)
 #ifdef BINDING_PERF_SAFE
  assert(xl6ForeignViewCloseV1(dv));assert(xl6ForeignViewReleaseV1(dv));
  assert(xl6ForeignViewCloseV1(sv));assert(xl6ForeignViewReleaseV1(sv));
- assert(xl6ForeignViewCloseV1(pv));assert(xl6ForeignViewReleaseV1(pv));
+ assert(xuiDestroyChecked(context)==XUI_OK);
  assert(xl6ForeignViewDrainV1());
 #else
  assert(xuiDrawEndChecked(draw)==XUI_OK && xuiDrawReleaseChecked(draw)==XUI_OK);
- assert(xuiSurfaceReleaseChecked(surface)==XUI_OK && xuiProxyReleaseChecked(proxy)==XUI_OK);
+ assert(xuiSurfaceReleaseChecked(surface)==XUI_OK && xuiDestroyChecked(context)==XUI_OK);
 #endif
  binding_perf_counter_end(4);
  assert(binding_perf_verify());binding_perf_counter_end(5);return 0;

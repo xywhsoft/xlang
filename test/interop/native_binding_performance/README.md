@@ -1,5 +1,8 @@
 # Native binding CPU comparison
 
+Use a disposable recording package produced by `tools/prepare_xui_recording.py`. Pass the matching host-XRT object directory as `--engine`. These counters measure binding overhead with recorded drawing. GPU frame times are reported separately in XGE.
+
+
 This fixture compares raw C, handwritten checked C and xlang using the same
 native SDK, CPU backend, workload and selected O2 runtime closure. It opens no
 window, uses no graphics device and performs no network operation.
@@ -22,10 +25,10 @@ selected resident sources and one selected XRT implementation, all compiled
 at O2. They do not link the compiler's object list or xl.dll. Selected sources,
 objects, flags, schemas, binaries and dependency inputs are individually pinned.
 
-The warm workload performs 500,000 capability reads, 500,000 fixed-rectangle
+The warm workload performs 500,000 surface description reads, 500,000 fixed-rectangle
 draw calls and 50,000 retained target queries. The shape workload builds a real
 Native-owned Shape containing 4,096 clusters and 4,096 carets over 8,192 explicit
-bytes, including NUL. It closes the original Shape/Font/Proxy references before
+bytes, including NUL. It closes the original Shape/Font/Context references before
 40,960,000 typed element visits. A rolling checksum prevents reduction hoisting.
 The checked and language sequence owners preserve the real native reference.
 

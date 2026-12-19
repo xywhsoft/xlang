@@ -48,8 +48,8 @@ int main(void)
 {
  binding_perf_counter_begin();assert(xl6Xge3RuntimeBindV1()==0);binding_perf_counter_end(-1);
  binding_perf_counter_begin();
- xui_proxy proxy=NULL;xui_font font=NULL;const xui_text_shape_t* shape=NULL;
- assert(binding_perf_proxy(&proxy)==XUI_OK && binding_perf_font(proxy,&font)==XUI_OK && binding_perf_shape(proxy,font,&shape)==XUI_OK);
+ xui_context context=NULL;xui_font font=NULL;const xui_text_shape_t* shape=NULL;
+ assert(binding_perf_context(&context)==XUI_OK && binding_perf_font(context,&font)==XUI_OK && binding_perf_shape(context,font,&shape)==XUI_OK);
 #ifdef BINDING_PERF_SAFE
  xvalue* clusters=ownClusters(shape);xvalue* carets=ownCarets(shape);
 #else
@@ -57,7 +57,7 @@ int main(void)
  assert(xuiTextShapeGetClusters(shape,&clusters,&nc)==XUI_OK && nc==4096 && xuiTextShapeAddRef(shape)==XUI_OK);
  assert(xuiTextShapeGetCarets(shape,&carets,&nt)==XUI_OK && nt==4096 && xuiTextShapeAddRef(shape)==XUI_OK);
 #endif
- assert(xuiTextShapeReleaseChecked(shape)==XUI_OK && xuiFontReleaseChecked(font)==XUI_OK && xuiProxyReleaseChecked(proxy)==XUI_OK);
+ assert(xuiTextShapeReleaseChecked(shape)==XUI_OK && xuiFontReleaseChecked(font)==XUI_OK && xuiDestroyChecked(context)==XUI_OK);
  binding_perf_counter_end(0);binding_perf_counter_begin();
  unsigned long long start=binding_perf_clock();int64_t sum=0;
  for(int64_t iteration=0;iteration<5000;++iteration){

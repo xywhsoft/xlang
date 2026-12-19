@@ -27,13 +27,18 @@ def main():
  windows=os.name=='nt';ext='.exe' if windows else '.out'
  env=dict(os.environ,XLANG_PACKAGE_PATH=str(packages),XL6_SOURCE_NATIVE_ROOT=str(cohort),
   TEMP=str(out/'tmp'),TMP=str(out/'tmp'),TMPDIR=str(out/'tmp'))
- runtime=inputs['runtime'];native=engine/('xge.dll' if windows else 'libxge.so')
- native_link=engine/('xge.lib' if windows else 'libxge.so')
- assert native.read_bytes()==(packages/'_xge_native/native'/native.name).read_bytes()
+ runtime=inputs['runtime']
+ sha=lambda f:hashlib.sha256(Path(f).read_bytes()).hexdigest()
+ marker=json.loads((packages/'xui-test-only.json').read_text())
+ native=packages/'_xge_native/native'/('xge3_host.dll' if windows else 'libxge3_host.so')
+ assert marker['testOnly'] and marker['instrumented']==sha(native)
+ native_link=native
+ native_root=Path(json.loads((engine/'build-report.json').read_text())['source_root'])
+ assert marker['source']==sha(engine/native.name)
  assert (engine/'xge_build_config.h').read_bytes()==(sdk/'xge_build_config.h').read_bytes()
  if windows:
   shutil.copy2(runtime,out/runtime.name);shutil.copy2(native,out/native.name)
- else:env['LD_LIBRARY_PATH']=str(engine)+':'+str(runtime.parent)+':'+env.get('LD_LIBRARY_PATH','')
+ else:env['LD_LIBRARY_PATH']=str(native.parent)+':'+str(runtime.parent)+':'+env.get('LD_LIBRARY_PATH','')
  runtime_sdk=Path(base.get('RuntimeDirectory') or base['SdkDirectory'])
  # The checked native ABI uses source-matched declarations, including optional
  # cold extensions in an explicit successor. Do not alter the parent's SDK.
@@ -47,15 +52,14 @@ def main():
   for path in folder.glob('*.h'):
    target=out/'include/__xl_runtime'/path.name
    if target.is_file():shutil.copy2(path,target);alias_inputs.append(path)
- include=['-I'+str(x) for x in (out,fixture,sdk,out/'include',cohort,runtime_sdk,runtime_sdk/'include')]
+ include=['-I'+str(x) for x in (out,fixture,sdk,native_root,out/'include',cohort,runtime_sdk,runtime_sdk/'include')]
  flags=['-std=c11','-O2','-Wall','-Wextra','-Werror','-DXL_STATIC_EMBED',*include]
  flags+=['-Wno-'+x for x in ('unused-function','unused-variable','unused-label','unused-const-variable','unused-but-set-variable','missing-field-initializers','cast-function-type')]
  if windows:flags+=['-DXGE_DLL','-DXUI_DLL']
  else:flags+=['-D_GNU_SOURCE']
  if a.counter:flags+=['-DBINDING_PERF_COUNT']
  if a.fixture=='shape':flags+=['-DBINDING_PERF_SEQUENCE']
- systems=['-lws2_32','-liphlpapi','-lshell32','-lole32','-ladvapi32'] if windows else ['-pthread','-ldl','-lm','-Wl,--export-dynamic','-Wl,-rpath,'+str(engine)]
- sha=lambda f:hashlib.sha256(Path(f).read_bytes()).hexdigest()
+ systems=['-lws2_32','-liphlpapi','-lshell32','-lole32','-ladvapi32'] if windows else ['-pthread','-ldl','-lm','-Wl,--export-dynamic','-Wl,-rpath,'+str(native.parent)]
  workload=fixture/('shape_workload.xl' if a.fixture=='shape' else 'workload.xl')
  handwritten=fixture/('handwritten_shape.c' if a.fixture=='shape' else 'handwritten.c')
  pinned={str(f):sha(f) for f in (Path(__file__),fixture/'planner.c',handwritten,fixture/'binding_perf_native.c',fixture/'binding_perf.h',fixture/'language_host.c',workload,private,native,native_link)}

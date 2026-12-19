@@ -11,13 +11,13 @@ assert all(sha(path)==value for path,value in d['inputs'].items())
 out=a.out.resolve();out.mkdir(exist_ok=False)
 programs=d['programs'];inputs={str(a.preparation.resolve()):sha(a.preparation),str(Path(__file__).resolve()):sha(__file__)}
 for mode,row in programs.items():assert sha(row['path'])==row['sha256'];inputs[row['path']]=row['sha256']
-counts={'caps':500000,'draw':500000,'target':50000} if d['fixture']=='warm' else {'shape':40960000}
-expected={'caps':3500000,'draw':5000000} if d['fixture']=='warm' else {'shape':101357502464}
+counts={'desc':500000,'draw':500000,'target':50000} if d['fixture']=='warm' else {'shape':40960000}
+expected={'desc':500000,'draw':5000000} if d['fixture']=='warm' else {'shape':101357502464}
 report=dict(complete=False,passed=False,scope=__doc__,cpu=os.environ.get('PROCESSOR_IDENTIFIER'),optimization='O2',fixture=d['fixture'],warmupRounds=2,sampleRounds=a.samples,inputs=inputs,rows=[],summary={},shippingDelivery=False)
 orders=list(itertools.permutations(('raw','safe','language')))
 def save():(out/'timing.json').write_text(json.dumps(report,indent=2)+'\n')
 import re
-pattern=re.compile(r'(caps|draw|target|shape)\s+(\d+)\s+(\d+)(?:\s+(\d+))?')
+pattern=re.compile(r'(desc|draw|target|shape)\s+(\d+)\s+(\d+)(?:\s+(\d+))?')
 for round in range(a.samples+2):
  for mode in orders[round%len(orders)]:
   started=time.monotonic();r=subprocess.run([programs[mode]['path']],capture_output=True,timeout=120)
