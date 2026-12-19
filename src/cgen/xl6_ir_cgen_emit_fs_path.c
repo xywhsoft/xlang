@@ -93,6 +93,24 @@ static void xl6IrCgenEmitFsPathRuntime(XL6_Output* out, const XL6_IrCgenNeeds* n
     if (xl6IrCgenFsSelected(needs, XL6_IR_RUNTIME_BRIDGE_FS_PATH_EXECUTABLE)) xl6OutputPuts(
         "xlir_string xl6_xrt_fs_path_executable(void)\n"
         "{ return xlir_string_take_cstr(xrtPathExecutable()); }\n", out);
+    int app=0;
+    for (int k=XL6_IR_RUNTIME_BRIDGE_FS_APP_RESOURCE_DIR;k<=XL6_IR_RUNTIME_BRIDGE_FS_APP_OPEN_URI;k++)
+        if (xl6IrCgenFsSelected(needs,(XL6_IrRuntimeBridgeKind)k)) app=1;
+    if (app) {
+        if (xl6IrCgenFsSelected(needs,XL6_IR_RUNTIME_BRIDGE_FS_APP_OPEN_URI))
+            xl6OutputPuts("#define XL_APP_URI\n",out);
+        xl6OutputPuts("#define XL_APP_IMPLEMENTATION\n#include <__xl_runtime/xl_app_host.h>\n",out);
+    }
+    if (xl6IrCgenFsSelected(needs,XL6_IR_RUNTIME_BRIDGE_FS_APP_RESOURCE_DIR)) xl6OutputPuts(
+        "xlir_string xl6_xrt_fs_app_resource_dir(void)\n{ return xlir_string_take_cstr(xl_app_directory(\"resourceDir\",0)); }\n",out);
+    if (xl6IrCgenFsSelected(needs,XL6_IR_RUNTIME_BRIDGE_FS_APP_DATA_DIR)) xl6OutputPuts(
+        "xlir_string xl6_xrt_fs_app_data_dir(bool portable)\n{ return xlir_string_take_cstr(xl_app_directory(\"dataDir\",portable)); }\n",out);
+    if (xl6IrCgenFsSelected(needs,XL6_IR_RUNTIME_BRIDGE_FS_APP_CACHE_DIR)) xl6OutputPuts(
+        "xlir_string xl6_xrt_fs_app_cache_dir(void)\n{ return xlir_string_take_cstr(xl_app_directory(\"cacheDir\",0)); }\n",out);
+    if (xl6IrCgenFsSelected(needs,XL6_IR_RUNTIME_BRIDGE_FS_APP_HAS_SERVICE)) xl6OutputPuts(
+        "bool xl6_xrt_fs_app_has_service(xlir_string name)\n{ return xl_app_has(xlir_string_cstr(name)) != 0; }\n",out);
+    if (xl6IrCgenFsSelected(needs,XL6_IR_RUNTIME_BRIDGE_FS_APP_OPEN_URI)) xl6OutputPuts(
+        "bool xl6_xrt_fs_app_open_uri(xlir_string uri)\n{ return xl_app_uri(xlir_string_cstr(uri)) != 0; }\n",out);
     if (xl6IrCgenFsSelected(needs, XL6_IR_RUNTIME_BRIDGE_FS_PATH_APP_DIR)) xl6OutputPuts(
         "xlir_string xl6_xrt_fs_path_app_dir(void)\n"
         "{ return xlir_string_take_cstr(xrtPathAppDir()); }\n", out);

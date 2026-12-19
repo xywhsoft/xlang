@@ -145,7 +145,7 @@ static int xl6IrCgenEmitStdlibBridgeRuntime(
         needs->needsLocalDirListCount || needs->needsLocalDirGlobCount ||
         needs->needsLocalDirRootsCount || needs->needsLocalDirRecordsCount || needs->needsLocalDirMatchingRecordsCount ||
         needs->fsBridgeOperations0 != 0 ||
-        needs->fsBridgeOperations1 != 0 || needs->fsBridgeOperations2 != 0)
+        needs->fsBridgeOperations1 != 0 || needs->fsBridgeOperations2 != 0 || needs->fsBridgeOperations3 != 0)
         xl6IrCgenEmitFsRuntime(out, needs);
     if ( needs->consoleBridgeOperations != 0 )
         xl6IrCgenEmitConsoleRuntime(out, needs->consoleBridgeOperations);

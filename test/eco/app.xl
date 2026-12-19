@@ -1,0 +1,26 @@
+func main(...) as int
+#ifdef XL_OS_ANDROID
+    if app.hasService("dataDir")
+        assert path.isAbs(app.dataDir())
+        assert path.isAbs(app.cacheDir())
+        assert path.isAbs(app.resourceDir())
+    end
+#else
+    assert app.resourceDir() == path.appDir()
+    assert app.dataDir(true) == path.appDir()
+    assert path.isAbs(app.dataDir())
+    assert path.isAbs(app.cacheDir())
+    assert app.dataDir() != app.cacheDir()
+    assert app.hasService("openUri")
+#end
+    assert not app.hasService("no.such.service")
+    bool invalid = false
+    try
+        app.openUri("invalid")
+    catch e
+        invalid = true
+    end
+    assert invalid
+    println("APP_SERVICES_OK")
+    return 0
+end

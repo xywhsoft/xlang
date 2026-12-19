@@ -1,10 +1,11 @@
 /* Emission is selected by the already verified closed operation role. */
-_Static_assert(XL6_IR_RUNTIME_BRIDGE_FS_END - XL6_IR_RUNTIME_BRIDGE_FS_FILE_OPEN <= 192,
+_Static_assert(XL6_IR_RUNTIME_BRIDGE_FS_END - XL6_IR_RUNTIME_BRIDGE_FS_FILE_OPEN <= 256,
     "Filesystem operation mask overflow");
 static int xl6IrCgenFsSelected(const XL6_IrCgenNeeds* needs, XL6_IrRuntimeBridgeKind kind)
 {
     unsigned index = kind - XL6_IR_RUNTIME_BRIDGE_FS_FILE_OPEN;
-    uint64_t mask = index < 64 ? needs->fsBridgeOperations0 : index < 128 ? needs->fsBridgeOperations1 : needs->fsBridgeOperations2;
+    uint64_t mask = index < 64 ? needs->fsBridgeOperations0 : index < 128 ? needs->fsBridgeOperations1 :
+        index < 192 ? needs->fsBridgeOperations2 : needs->fsBridgeOperations3;
     return (mask & (UINT64_C(1) << (index % 64))) != 0;
 }
 #include "src/cgen/xl6_ir_cgen_emit_fs_path.c"

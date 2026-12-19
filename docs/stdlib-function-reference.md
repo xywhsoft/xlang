@@ -15,6 +15,16 @@ write(string text)
 writeln(string text = "")
 ```
 
+## app
+
+```text
+app.cacheDir() as string
+app.dataDir(bool portable = false) as string
+app.hasService(string name) as bool
+app.openUri(string uri) as bool
+app.resourceDir() as string
+```
+
 ## array
 
 ```text

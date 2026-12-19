@@ -2418,6 +2418,17 @@ static const char xl6StdPathTempBody[] =
     "    return __xl_fs_path_temp()\n"
     "end\n";
 
+static const char xl6StdAppresourceDirBody[] =
+    "extern \"xl6_xrt_fs_app_resource_dir\" func __xl_std_app_resource_dir() as string\n";
+static const char xl6StdAppdataDirBody[] =
+    "extern \"xl6_xrt_fs_app_data_dir\" func __xl_std_app_data_dir(bool portable = false) as string\n";
+static const char xl6StdAppcacheDirBody[] =
+    "extern \"xl6_xrt_fs_app_cache_dir\" func __xl_std_app_cache_dir() as string\n";
+static const char xl6StdApphasServiceBody[] =
+    "extern \"xl6_xrt_fs_app_has_service\" func __xl_std_app_has_service(string name) as bool\n";
+static const char xl6StdAppopenUriBody[] =
+    "extern \"xl6_xrt_fs_app_open_uri\" func __xl_std_app_open_uri(string uri) as bool\n";
+
 static const char xl6StdPathAppDirBody[] =
     "extern \"xl6_xrt_fs_path_app_dir\" func __xl_fs_path_app_dir() as string\n"
     "func __xl_std_path_app_dir() as string\n"
@@ -4605,6 +4616,11 @@ const XL6_StdlibFunc xl6StdlibFuncs[] = {
     {"__xl_runtime", "stringSplitCount", "__xl_std_string_split_count", NULL, NULL, 0, "int", xl6StdStringSplitCountBody},
     {"__xl_runtime", "stringLinesCount", "__xl_std_string_lines_count", NULL, NULL, 0, "int", xl6StdStringLinesCountBody},
     {"__xl_runtime", "stringFieldsCount", "__xl_std_string_fields_count", NULL, NULL, 0, "int", xl6StdStringFieldsCountBody},
+    {"app", "resourceDir", "__xl_std_app_resource_dir", NULL, NULL, 0, "string", xl6StdAppresourceDirBody},
+    {"app", "dataDir", "__xl_std_app_data_dir", NULL, NULL, 0, "string", xl6StdAppdataDirBody},
+    {"app", "cacheDir", "__xl_std_app_cache_dir", NULL, NULL, 0, "string", xl6StdAppcacheDirBody},
+    {"app", "hasService", "__xl_std_app_has_service", NULL, NULL, 0, "bool", xl6StdApphasServiceBody},
+    {"app", "openUri", "__xl_std_app_open_uri", NULL, NULL, 0, "bool", xl6StdAppopenUriBody},
 };
 
 const XL6_StdlibForeignContract xl6StdlibForeignContracts[] = {

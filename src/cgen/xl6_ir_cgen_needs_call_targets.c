@@ -56,7 +56,8 @@ static void xl6IrCgenRequireFsOperation(XL6_IrCgenNeeds* needs, XL6_IrRuntimeBri
     const uint64_t bit = UINT64_C(1) << (operation % 64);
     if (operation < 64) needs->fsBridgeOperations0 |= bit;
     else if (operation < 128) needs->fsBridgeOperations1 |= bit;
-    else needs->fsBridgeOperations2 |= bit;
+    else if (operation < 192) needs->fsBridgeOperations2 |= bit;
+    else needs->fsBridgeOperations3 |= bit;
     needs->needsStringRuntime = needs->needsStringViews = 1;
 }
 

@@ -181,12 +181,19 @@ static int xl6IrCgenVisitNativeGroup(XL6_IrCgenNativeGroup group, uint64_t opera
     switch (group) {
     case XL6_IR_CGEN_NATIVE_FILESYSTEM0:
     case XL6_IR_CGEN_NATIVE_FILESYSTEM1:
-    case XL6_IR_CGEN_NATIVE_FILESYSTEM2: {
+    case XL6_IR_CGEN_NATIVE_FILESYSTEM2:
+    case XL6_IR_CGEN_NATIVE_FILESYSTEM3: {
         unsigned base = (unsigned)(group - XL6_IR_CGEN_NATIVE_FILESYSTEM0) * 64;
         for (unsigned bit = 0; bit < 64; ++bit) if (operations & (UINT64_C(1) << bit)) {
             XL6_IrRuntimeBridgeKind kind = (XL6_IrRuntimeBridgeKind)(XL6_IR_RUNTIME_BRIDGE_FS_FILE_OPEN + base + bit);
             const char* name = xl6IrRuntimeFsBridgeModule(kind);
             if (name == NULL || !visitor(context, name)) return 0;
+            if (kind >= XL6_IR_RUNTIME_BRIDGE_FS_APP_RESOURCE_DIR && kind <= XL6_IR_RUNTIME_BRIDGE_FS_APP_OPEN_URI) {
+                REQUIRE("XRT_MODULE_ENVIRONMENT");
+                REQUIRE("XRT_MODULE_PATH_SYSTEM");
+                REQUIRE("XRT_MODULE_PATH");
+                REQUIRE("XRT_MODULE_STRING");
+            }
             if (kind == XL6_IR_RUNTIME_BRIDGE_FS_ASYNC_OPEN) { REQUIRE("XRT_MODULE_FILE"); REQUIRE("XRT_MODULE_ATOMIC"); }
             if (kind == XL6_IR_RUNTIME_BRIDGE_FS_ASYNC_TEXT_READ || kind == XL6_IR_RUNTIME_BRIDGE_FS_ASYNC_TEXT_WRITE)
                 { REQUIRE("XRT_MODULE_CHARSET"); REQUIRE("XRT_MODULE_CHARSET_DETECT"); }
