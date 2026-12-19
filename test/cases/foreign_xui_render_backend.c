@@ -1,46 +1,14 @@
-/* Deterministic CPU drawing, with REAL owned native Proxy/Font/Surface/Draw
- * controls and graph edges. No graphics, windows, network or private-layout
- * decoding. All provider callbacks are process-owned and resources explicitly
- * closed, so this does not qualify module unloading or real GPU rendering. */
+/* White-box fixtures use the XGE test build with GNU ld recording.
+ * Native contexts and handles keep their real resource-group lifetimes. */
 #include "test/cases/foreign_xui_render_backend.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
-#include "tests/xui/xui_test_proxy.c"
-enum {SURFACE=1,FONT,DRAW};
-typedef struct Resource {void* managed;void* raw;unsigned kind;} Resource;
-static Resource resources[256];
-static xui_test_proxy_state_t backend;
+#include "tests/xui/xui_test_recorder.h"
+
+static xui_test_recorder_t backend, secondary;
 static size_t references=1;
 static char observed[64][256];static unsigned observedCount;
-static void* unwrap(void* managed,unsigned kind)
-{
-    if(!managed)return NULL;
-    for(unsigned i=0;i<256;++i)if(resources[i].managed==managed){assert(resources[i].kind==kind);return resources[i].raw;}
-    assert(!"CPU backend received a foreign or expired resource");return NULL;
-}
-static int rawFree(xui_proxy proxy,void* raw,unsigned kind)
-{
-    if(kind==SURFACE){backend.tProxy.surfaceDestroy(proxy,(xui_surface)raw);return XUI_OK;}
-    if(kind==FONT){backend.tProxy.fontDestroy(proxy,(xui_font)raw);return XUI_OK;}
-    assert(kind==DRAW);return backend.tProxy.drawEnd(proxy,(xui_draw_context)raw);
-}
-static int finalize(xui_proxy proxy,void* payload)
-{
-    Resource* resource=*(Resource**)payload;assert(resource && resource->managed && resource->raw);
-    Resource value=*resource;memset(resource,0,sizeof(*resource));return rawFree(proxy,value.raw,value.kind);
-}
-static int wrapResource(xui_proxy proxy,unsigned kind,void* raw,void** output,xui_surface target)
-{
-    assert(raw && output);*output=NULL;Resource* slot=NULL;
-    for(unsigned i=0;i<256;++i)if(!resources[i].managed){slot=&resources[i];break;}
-    assert(slot);void* payload=NULL;void* managed=NULL;int status;
-    if(kind==SURFACE){xui_surface value=NULL;status=xuiSurfaceCreateOwned(proxy,sizeof(Resource*),finalize,&value,&payload);managed=value;}
-    else if(kind==FONT){xui_font value=NULL;status=xuiFontCreateOwned(proxy,sizeof(Resource*),finalize,&value,&payload);managed=value;}
-    else {xui_draw_context value=NULL;assert(kind==DRAW);status=xuiDrawCreateOwned(proxy,target,sizeof(Resource*),finalize,&value,&payload);managed=value;}
-    if(status!=XUI_OK){xerror* first=xrtTakeError();(void)rawFree(proxy,raw,kind);xrtClearError();xrtSetErrorTake(first);return status;}
-    *slot=(Resource){managed,raw,kind};*(Resource**)payload=slot;*output=managed;return XUI_OK;
-}
 static void observe(const xui_text_item_t* item)
 {
     if(!item || !item->sText || observedCount>=64)return;
@@ -48,38 +16,76 @@ static void observe(const xui_text_item_t* item)
     if(size>=256)size=255;
     memcpy(observed[observedCount],item->sText,size);observed[observedCount++][size]=0;
 }
-#include "test/cases/foreign_xui_render_adapters.inc"
+
+static xui_draw_text_proc originalText;
+static xui_draw_text_spans_proc originalSpans;
+static xui_text_draw_proc originalSurfaceText;
+static int recordText(xui_test_hooks hooks,xui_draw_context draw,const xui_text_item_t* item,
+    xui_rect_t rect,uint32_t color,uint32_t flags)
+{
+    observe(item);
+    return originalText(hooks,draw,item,rect,color,flags);
+}
+static int recordSpans(xui_test_hooks hooks,xui_draw_context draw,const xui_text_item_t* item,
+    xui_rect_t rect,uint32_t color,uint32_t flags,const xui_text_paint_span_t* spans,int count)
+{
+    observe(item);
+    return originalSpans(hooks,draw,item,rect,color,flags,spans,count);
+}
+static int recordSurfaceText(xui_test_hooks hooks,xui_surface target,const xui_text_item_t* item,
+    xui_rect_t rect,uint32_t color,uint32_t flags)
+{
+    observe(item);
+    return originalSurfaceText(hooks,target,item,rect,color,flags);
+}
+
 static bool hold(const void* raw){assert(raw==&references);++references;return true;}
 static bool drop(const void* raw){assert(raw==&references && references>1);--references;return true;}
 static bool count(const void* raw,size_t* output){assert(raw==&references);*output=references;return true;}
 static bool trace(const void* raw,xrtownershipvisitor visit,void* user)
 {assert(raw==&references);(void)visit;(void)user;return true;}
 static const xrtownershipops operations={count,trace};
-static int createFixtureRenderProxy(xui_proxy* output)
+static int createRecordedContext(xui_test_recorder_t* state,xui_context* output)
 {
-    xui_proxy_t table;adapt(&table);
-    const xui_callback_owner_t owner={{&references,&operations},hold,drop};
-    return xuiProxyCreateOwned(&table,&owner,output);
+    assert(!state->hooks.group);
+    xuiTestRecorderInit(state);
+    originalText=state->hooks.drawText;
+    originalSpans=state->hooks.drawTextSpans;
+    originalSurfaceText=state->hooks.textDraw;
+    state->hooks.drawText=recordText;
+    if(originalSpans)state->hooks.drawTextSpans=recordSpans;
+    state->hooks.textDraw=recordSurfaceText;
+    xui_context_desc_t desc={0};
+    desc.iSize=sizeof(desc);
+    desc.iSystemFontPolicy=XUI_SYSTEM_FONT_DISABLED;
+    return xuiTestCreate(&state->hooks,&desc,output);
 }
-int fixtureRenderProxy(xui_proxy* output)
+int fixtureRenderResources(xui_context* output)
 {
-    assert(fixtureRenderBalanced());xuiTestProxyInit(&backend);fixtureRenderResetText();
-    return createFixtureRenderProxy(output);
+    assert(fixtureRenderBalanced());
+    fixtureRenderResetText();
+    return createRecordedContext(&backend,output);
 }
-int fixtureRenderSecondaryProxy(xui_proxy* output)
+int fixtureRenderSecondaryResources(xui_context* output)
 {
-    assert(references>1);
-    return createFixtureRenderProxy(output);
+    assert(backend.hooks.group);
+    return createRecordedContext(&secondary,output);
 }
-int fixtureRenderFont(xui_proxy proxy,xui_font* output)
-{return proxy->fontLoadMemory(proxy,output,"cpu",3,16,0);}
-int fixtureRenderSurface(xui_proxy proxy,xui_surface* output)
-{return proxy->surfaceCreateRGBA(proxy,output,640,480,NULL,0,XUI_SURFACE_USAGE_TARGET);}
+int fixtureRenderFont(xui_context context,xui_font* output)
+{
+    xui_test_hooks hooks=xuiTestContextHooks(context);
+    assert(hooks);
+    return hooks->fontLoadMemory(hooks,output,"cpu",3,16,0);
+}
+int fixtureRenderSurface(xui_context context,xui_surface* output)
+{
+    xui_test_hooks hooks=xuiTestContextHooks(context);
+    assert(hooks);
+    return hooks->surfaceCreateRGBA(hooks,output,640,480,NULL,0,XUI_SURFACE_USAGE_TARGET);
+}
 int fixtureRenderBalanced(void)
 {
-    if(references!=1)return 0;
-    for(unsigned i=0;i<256;++i)if(resources[i].managed)return 0;
-    return 1;
+    return references==1 && !backend.hooks.group && !secondary.hooks.group;
 }
 int fixtureRenderSawText(const char* text)
 {for(unsigned i=0;i<observedCount;++i)if(!strcmp(observed[i],text))return 1;return 0;}
