@@ -4551,6 +4551,10 @@
     "f931014df15417b9302f8f723930619bc7edff41": {
       "bytes": 22990074,
       "path": "ide/data/commands.json"
+    },
+    "db0a122b5a8649ad81e59512981dfbd20429595f": {
+      "bytes": 22990074,
+      "path": "ide/data/commands.json"
     }
   }
 }
