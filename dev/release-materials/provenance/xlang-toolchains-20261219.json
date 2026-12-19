@@ -1,0 +1,198 @@
+{
+  "schema": 1,
+  "date": "2026-12-19",
+  "scope": "Windows portable Clang SDK and optional Android debug APK tooling. Only the CLI was rebuilt. The compiler and runtime DLLs are unchanged.",
+  "previousBuild": "dev/release-materials/provenance/xlang-clang-20261218.json",
+  "runtimeDirectory": "release/win_x64",
+  "externalPublishPerformed": false,
+  "changes": {
+    "src/driver/xl6_sdk.inc": {
+      "sha256": "06b0486d80461a6f87aa873706ce590c4a64983c724165d080668fc3e3cd1759",
+      "bytes": 9893
+    },
+    "tools/stage_clang_toolchains.py": {
+      "sha256": "47420ca45c720dc7e67cb30caf1664816ca00b4f30f6b934780abdd3ba22b8f8",
+      "bytes": 4719
+    },
+    "tools/check_cross.py": {
+      "sha256": "0dc659ba244242bbf699643635a190b797e1c509739938f18fd5ce45c3eb3dd7",
+      "bytes": 5531
+    },
+    "tools/build_android_apk.py": {
+      "sha256": "fad3674c46d573cb8ddb3c75b3f160806d2d6ac89e2b45ec926ad4ae51d18f68",
+      "bytes": 6169
+    },
+    "docs/clang-targets.md": {
+      "sha256": "4947e17cb084e26d08e87fad0100b50e26048cac8fc57e579ddb1f1c4ccb052f",
+      "bytes": 8735
+    }
+  },
+  "runtimeFiles": {
+    "release/win_x64/xl.exe": {
+      "sha256": "6850907e59683a6d433740088aefc1f8999fb9958d55f534aacc33722e4fb98d",
+      "bytes": 200704
+    },
+    "release/win_x64/xlc.dll": {
+      "sha256": "67c35664f95464f29b2c3185d783561805a2416a1fffd572b70c475a21cb8db1",
+      "bytes": 24984576
+    },
+    "release/win_x64/xl.dll": {
+      "sha256": "ce3267f6246bf366fa8302461ba61131eee0ee3d5661f8b3df06dba8e9dc8567",
+      "bytes": 16416768
+    },
+    "release/win_x64/toolchains/apk/build.cmd": {
+      "sha256": "d15cde6249dfb0dcdd8baab13b41b695733797488908449399e7ac00e2f13d90",
+      "bytes": 71
+    },
+    "release/win_x64/toolchains/apk/build_android_apk.py": {
+      "sha256": "fad3674c46d573cb8ddb3c75b3f160806d2d6ac89e2b45ec926ad4ae51d18f68",
+      "bytes": 6169
+    },
+    "release/win_x64/toolchains/apk/python/python.exe": {
+      "sha256": "fc50e7da042c5afdf66de615ddeb8aeea12bbfe098edd81b82340dbd9d8d0da6",
+      "bytes": 106208
+    },
+    "release/win_x64/toolchains/apk/java/bin/java.exe": {
+      "sha256": "e3a4ac2d703a32c093e801ae4ddaaa90e3c6c279632bb2ee1682bc2db77fade2",
+      "bytes": 50056
+    },
+    "release/win_x64/toolchains/apk/java/bin/keytool.exe": {
+      "sha256": "8ce37ddf27d7bf20e00351793bf9e4a1836e2efc5257260ab074b801dd88864f",
+      "bytes": 23944
+    },
+    "release/win_x64/toolchains/apk/android-sdk/build-tools/35.0.1/aapt.exe": {
+      "sha256": "3a79b1b3f6e68d83a0eb5fe82bd557f51c6c02f07355ee0ad293c5ea43e32427",
+      "bytes": 1646688
+    },
+    "release/win_x64/toolchains/apk/android-sdk/build-tools/35.0.1/zipalign.exe": {
+      "sha256": "526ab698b9f57053d90e3241434c30b7e4c95c5cfe2764c67e96fb7adf35a89a",
+      "bytes": 818784
+    },
+    "release/win_x64/toolchains/apk/android-sdk/build-tools/35.0.1/lib/apksigner.jar": {
+      "sha256": "00ef9948f843fe395d2440ae3ef41405b8040a6d5d46493bd1902ac0ee6deae7",
+      "bytes": 1074241
+    },
+    "release/win_x64/toolchains/apk/android-sdk/platforms/android-35/android.jar": {
+      "sha256": "4566663c3876e022b4fa4ced8c8697c4ab1688267f090114fd92d027b32e619b",
+      "bytes": 27092450
+    },
+    "release/win_x64/toolchains/llvm/bin/clang.exe": {
+      "sha256": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef",
+      "bytes": 126674072
+    },
+    "release/win_x64/toolchains/llvm/bin/ld.lld.exe": {
+      "sha256": "f6ac5b7aabb1798955fefe126b1604c949c0d8c135741e3a7cbf06e1b37cfb51",
+      "bytes": 73835160
+    },
+    "release/win_x64/toolchains/llvm/bin/libwinpthread-1.dll": {
+      "sha256": "46ac539df589b8e374bf546a7379fd4ee2ccadc6b6680457145335a162da2740",
+      "bytes": 96408
+    },
+    "release/win_x64/toolchains/llvm/bin/libxml2.dll": {
+      "sha256": "199e12897b07f55cce3ef1c6c5c7f27ca0cc2b50d70e509eca0e9f00c5cc462f",
+      "bytes": 1321624
+    },
+    "release/win_x64/toolchains/llvm/bin/llvm-ar.exe": {
+      "sha256": "46b63fc747e8499c526aa0c3461a6185fb20a70787c8da4fd4ae40f4234c7b1c",
+      "bytes": 15533720
+    }
+  },
+  "toolchains": {
+    "llvm": {
+      "files": 279,
+      "bytes": 234230258,
+      "treeSha256": "4d1a8171ff4f7abcf8576d6f869fbe8f26ccc187d8aafaaca11e8f3eb002acdf"
+    },
+    "targets/win_x64": {
+      "files": 2972,
+      "bytes": 224827151,
+      "treeSha256": "bc44a2d8fafb93d19e5cd7a61accf42468f1825274c95ba6a85700126273986d"
+    },
+    "targets/linux_x64": {
+      "files": 1941,
+      "bytes": 47691585,
+      "treeSha256": "53c5bc31ad9e29779aec9a01b2be0e752c5b3b13598b6990e3ac12c544fc8beb"
+    },
+    "targets/android_arm64": {
+      "files": 2818,
+      "bytes": 45081376,
+      "treeSha256": "d86b557f4ce4491ea8f22072645fe3bad00544dbf77621120d1a03811631c680"
+    },
+    "apk/android-sdk": {
+      "files": 9,
+      "bytes": 31692698,
+      "treeSha256": "f2f0846711950c0a37f81d75d7ee5ca7bcccad3cde72150fcfc73b9fb51fa331"
+    },
+    "apk/java": {
+      "files": 246,
+      "bytes": 49299152,
+      "treeSha256": "c836a17e1f326ad2adbaf76639eb7203190b1d5f9a46a1fa4a22c30580d04064"
+    },
+    "apk/python": {
+      "files": 37,
+      "bytes": 24545714,
+      "treeSha256": "f302ea999466af06781eff0640058e6f7441cbd6d0d69de81fffcf9121495758"
+    },
+    "apk": {
+      "files": 294,
+      "bytes": 105543804,
+      "treeSha256": "3bd435592231989590f7cfa39e744d20e139e35574ecccf29f21cae532c54a29"
+    },
+    "llvm/bin": {
+      "files": 5,
+      "bytes": 217460984,
+      "treeSha256": "5b1c7b36701951ae5899f982b7e18376a859879bf0e3c17de1cf31ec2c51a13a"
+    },
+    ".": {
+      "files": 8304,
+      "bytes": 657374174,
+      "treeSha256": "9a72b9f74189c7c8caff864d4b0cb09d3dea40e64f5c1dbc6bfee80025b79ebb"
+    }
+  },
+  "treeSha256Format": "For each subtree, SHA-256 of UTF-8 records sorted by relative POSIX path in Unicode code point order. Each record is lowercase hex SHA-256, two spaces, relative path and one LF.",
+  "compressionEstimate": {
+    "method": "ZIP DEFLATE 6. Measured in memory, paths relative to release/win_x64.",
+    "bytes": {
+      "llvm+targets": 131558607,
+      "apk": 73792583
+    }
+  },
+  "inputs": {
+    "llvm": "NDK r27d (27.3.13750724), LLVM 18.0.4, Windows x86_64 host",
+    "win_x64": "w64devkit 2.5.0 MinGW-w64 headers and libraries with MSYS2 compiler-rt 23.1.8 builtins",
+    "linux_x64": "Debian 12 amd64 glibc 2.36 and GCC 12 runtime support only",
+    "android_arm64": "NDK r27d aarch64-linux-android libraries, default API 24",
+    "apk": "Build Tools 35.0.1 subset, Android 35 android.jar, jdk4py 17.0.9.2, CPython 3.14.11 embedded win_amd64",
+    "pythonSource": "https://www.python.org/ftp/python/3.14.11/python-3.14.11-embed-amd64.zip",
+    "pythonZip": {
+      "sha256": "52b9775fe08eb7344068fb2ea161482cd78fdccbbe921603271cd60aaaec5964",
+      "bytes": 12663205
+    }
+  },
+  "stageCommand": "python tools/stage_clang_toolchains.py --mingw D:/software/w64devkit --linux-notices build/pack/linux-notices --python-zip build/pack/python-3.14.11-embed-amd64.zip <new-toolchains-dir>",
+  "validation": [
+    "tools/check_cross.py --bundled on release/win_x64, all three targets, Windows execution, default TCC, mixed C, static archives, LTO and strip.",
+    "tools/check_cross.py --bundled --quick on a relocated copy with spaces and Chinese characters.",
+    "Linux x64 QEMU execution of hello and mixed C project returned 42 and linux_x64 / 870.",
+    "Debug APK packaging with the included launcher at release and relocated paths. Verified v2, v3 signatures and zipalign -P 16. No Android device run.",
+    "Verified custom SDK registration priority and error on explicitly missing compiler."
+  ],
+  "localEvidence": {
+    "build/pack/matrix-new.log": {
+      "sha256": "9f6440aff0820db03e5310c3d3a4dce17d70f91ab65a1a116fafb5d12fa1d067",
+      "bytes": 740
+    },
+    "build/pack/vm.log": {
+      "sha256": "07b4a021036e4fe9b99dc1eca0e735cacbf1bad1ac11b9a1666be9ecbb3aa68e",
+      "bytes": 357
+    },
+    "build/pack/release-apk.log": {
+      "sha256": "65bfb4b0ef343d71dcf61ce06e55a138d759c9b5d69814c346ef518753528e45",
+      "bytes": 593
+    },
+    "build/pack/release.apk": {
+      "sha256": "e6fa1f6c2b3f186be4cd0870b2c9e43a0864eaca070e01a402ac8839b8b5808e",
+      "bytes": 4399460
+    }
+  }
+}

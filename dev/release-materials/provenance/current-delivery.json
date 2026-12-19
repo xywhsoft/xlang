@@ -1,7 +1,51 @@
 {
   "schema": 1,
-  "date": "2026-12-17",
+  "date": "2026-12-19",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localClangToolchains": {
+    "date": "2026-12-19",
+    "configuration": "Release",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/xlang-toolchains-20261219.json",
+    "provenanceSha256": "6872e437cee251f0f5a6e47480a94e2d77af28cd2d819ead117dadd37f92f0b8",
+    "externalPublishPerformed": false
+  },
+  "localClangBuild": {
+    "date": "2026-12-18",
+    "configuration": "Release",
+    "platform": "win_x64",
+    "cLspEnabled": false,
+    "provenance": "dev/release-materials/provenance/xlang-clang-20261218.json",
+    "provenanceSha256": "073e229e0122613314c8c37126df7138ae38ee3fe36fa823ec75456b2b1208b6",
+    "externalPublishPerformed": false
+  },
+  "localProfilerBuild": {
+    "date": "2026-12-18",
+    "configuration": "Release",
+    "platform": "win_x64",
+    "cLspEnabled": false,
+    "provenance": "dev/release-materials/provenance/xlang-profiler-20261218.json",
+    "provenanceSha256": "79bc04297c8023d0eb89536d8dccd317c09d0aef33bc673bfbeb920c1c9f7143",
+    "externalPublishPerformed": false
+  },
+  "localDebuggerBuild": {
+    "date": "2026-12-18",
+    "configuration": "Release",
+    "platform": "win_x64",
+    "cLspEnabled": false,
+    "provenance": "dev/release-materials/provenance/xlang-debug-project-20261218.json",
+    "provenanceSha256": "9ec971948f6dcf8120865144cedcac74dc93b23e3af115f9cd82ee4c66cef871",
+    "externalPublishPerformed": false
+  },
+  "localPreprocessorBuild": {
+    "date": "2026-12-17",
+    "configuration": "Release",
+    "platform": "win_x64",
+    "cLspEnabled": false,
+    "provenance": "dev/release-materials/provenance/xlang-preprocessor-20261217.json",
+    "provenanceSha256": "ebe0a121eba29407f8a0714556b1d1026d17a93b8f1da98928a5e779de6602c3",
+    "externalPublishPerformed": false
+  },
   "localXgeReleaseBuild": {
     "date": "2026-12-17",
     "configuration": "Release",

@@ -1,0 +1,332 @@
+{
+  "schema": 1,
+  "date": "2026-12-18",
+  "scope": "Clang/LLD targets, CLI, SDK registration, IDE target actions, Android NativeActivity test APK",
+  "baseRevision": "99bd42f85889d2bff811765d41b17e845941068a",
+  "previousBuild": "dev/release-materials/provenance/xlang-profiler-20261218.json",
+  "runtimeDirectory": "release/win_x64",
+  "externalPublishPerformed": false,
+  "guardedIdeInputs": 1405,
+  "cLspEnabled": false,
+  "sourceFingerprint": "ed0b36364976772b50701082ed860fd40e5bf02e21eb93a249f6278c7b52a46b",
+  "privateHeadersSha256": "86adc22f11dc19eb8ffb66bd5699389537723c7ff73e0b9bd3c9dffc286f7825",
+  "changes": {
+    ".gitignore": {
+      "sha256": "d5d32509fbcedcad1a696c4ab0137ac69b035462f4f54a3625415d0733e89279",
+      "bytes": 17863
+    },
+    "README.md": {
+      "sha256": "a6d348fd34686c02663da61ea40cf607c0bf2673ef89ef4d698f0b810b80efa0",
+      "bytes": 13707
+    },
+    "README_zh.md": {
+      "sha256": "edd1b006f83e8e25de3ef4cbbeffc9a6d90c98e92ae92971d8c5ff446166302f",
+      "bytes": 13174
+    },
+    "docs/clang-targets.md": {
+      "sha256": "065c1c90b7b4600978d11b3744dd4430e2f630705be26c51546d16fa95a31a15",
+      "bytes": 6910
+    },
+    "docs/宏与条件编译设计.md": {
+      "sha256": "b3903107b60182b149dc91cdd1f25268c4aa2580ff94e5696065791f42d5cb48",
+      "bytes": 18965
+    },
+    "build_dll.bat": {
+      "sha256": "f6430131b9b723b08468f354891285d476bfc12f6158739cd6458d41a650d734",
+      "bytes": 38705
+    },
+    "build_linux.sh": {
+      "sha256": "ebb355f96a688dc587f05415ee32bbd341a9137b96ad01b675e8649aa23f8a93",
+      "bytes": 6723
+    },
+    "src/api/xl_api.c": {
+      "sha256": "420b44730e7e606f834d1f90c17d9a1b8f79df132482e18354e71f97fc9732f5",
+      "bytes": 264473
+    },
+    "src/api/xl_api_internal.h": {
+      "sha256": "8e5241a8715d6b4e13dd242efaa86d16a944febfe44eaa63cf7a401c7803c5a9",
+      "bytes": 9294
+    },
+    "src/api/xl_clang.inc": {
+      "sha256": "301a2c08c83f929327f9b60d96d871d1f7c271ed240ad9f9695e6e2b26dcc48c",
+      "bytes": 13985
+    },
+    "src/backend/xl6_target.h": {
+      "sha256": "e9ba099f99e3aec273bff1f09d733cc1ee584540f957ec3a64642f6e415c8bf6",
+      "bytes": 856
+    },
+    "src/backend/xl6_target_abi.h": {
+      "sha256": "665111c7c4af661b6951c1717c0d834164785c5d710f2dd00fbbf084c5a3b077",
+      "bytes": 762
+    },
+    "src/driver/xl6_sdk.inc": {
+      "sha256": "63c5abc028c5484d8a69cfa7f027ffaa861cca068460519dbea316caccb38699",
+      "bytes": 9158
+    },
+    "src/driver/xl6_xlc_shell.c": {
+      "sha256": "5be47dfc98bf80bb445e5ccd49535c08fb007d36f612e301fd621df95550a0b2",
+      "bytes": 81474
+    },
+    "src/preprocess/xl6_preprocess.h": {
+      "sha256": "e8ae5af55f352f21b00c3d1c7fe542d5fd373573ae5141fd75e6b4db107557a7",
+      "bytes": 1159
+    },
+    "src/preprocess/xl6_preprocess.inc": {
+      "sha256": "ee2a90cc5c35f5d37ad214c96686140242e241a9a29c1fe3e829302d87de24d7",
+      "bytes": 11166
+    },
+    "src/preprocess/xl6_pp_input.inc": {
+      "sha256": "a4bd2c4ae0eedcb34d7178efdd7dfb6f502e8182f073e825ee5a95710b5a5008",
+      "bytes": 10319
+    },
+    "src/runtime/xl6_system_info.c": {
+      "sha256": "e52368837638bc63887e78d7c7cda4b0e143702a648e629a8efed3f4d72c6ebd",
+      "bytes": 2381
+    },
+    "src/ir/xl6_ir.c": {
+      "sha256": "e023955162ae192a5f100372016ec2cb6d4819b239afea2cdae0836a390cd4a5",
+      "bytes": 3507551
+    },
+    "src/sem/xl6_sem.c": {
+      "sha256": "e3d2ae75e5be96f286c92ce63ef5685345900875ad4e2c3b45f29ebc97a9c3d9",
+      "bytes": 1114492
+    },
+    "src/package/xl6_package.c": {
+      "sha256": "feb94df9c8a1d21585d9b5259bedddda324173df9526502f9ff412311790ef1b",
+      "bytes": 32361
+    },
+    "ide/src/app/actions.c": {
+      "sha256": "0204129c545c9bf314198e9a58abf2c589cbcb1395607d4e612978c86a51090b",
+      "bytes": 63161
+    },
+    "ide/src/app/actions.h": {
+      "sha256": "ff7c29a662c5027e91ed0667e57b53eee4019fc2d37846f582fc6b2b3ab32acc",
+      "bytes": 6888
+    },
+    "ide/src/ui/workbench.c": {
+      "sha256": "66c8be490c1cdbb5ca55cab5f35f42e25d0763e9c660a107b707b7e90b4a36bc",
+      "bytes": 27836
+    },
+    "ide/src/ui/task_view.c": {
+      "sha256": "d28a7643afd880b5f3da47962a981e2e81638d05cdc7412826c5e0f0b710fcd4",
+      "bytes": 33275
+    },
+    "ide/src/services/tasks.c": {
+      "sha256": "5be1caba2a617dd602560a996df15e051134b0be989d6f50a8e8b42db04f65e5",
+      "bytes": 75064
+    },
+    "ide/src/services/tasks.h": {
+      "sha256": "31450766afda96e43c5539a04e358ccee0970a80c246f035623cdde31c39b77a",
+      "bytes": 6794
+    },
+    "ide/tests/clang_target_test.c": {
+      "sha256": "30a90c9df0a483d12c09c94f040e99194294ce08928b76c22a10af4884d365c0",
+      "bytes": 1638
+    },
+    "tools/build_android_apk.py": {
+      "sha256": "e9f4e953764406644f9709adf63aaeeb80fb34b26c8ebed0e2e2dbc4398d338e",
+      "bytes": 5519
+    },
+    "tools/check_cross.py": {
+      "sha256": "d4f339f84a965cdeb3dc9b11b1010a5ff2e5b14ae2e90f36b6e9f05c0dd3cb26",
+      "bytes": 4529
+    },
+    "tools/stage_preprocess_api.py": {
+      "sha256": "0dec33aee77e348eb704c75ba384a5d40a3d7f379bde3346d02de768e9361d7e",
+      "bytes": 2569
+    },
+    "tools/gen_tcc_vfs_resources.py": {
+      "sha256": "be412cfa84eda0896e630c9a98a9ecb5d9d282bddd01aa5404c9a43580dc152e",
+      "bytes": 21218
+    },
+    "tools/stage_clang_headers.py": {
+      "sha256": "ec4b7139a0be65fe390988500aa266f35a776d5f651119fc64d10dfab87fbdee",
+      "bytes": 2162
+    },
+    "test/cross/abi.c": {
+      "sha256": "db02d7800ddab05ef590c07f1100dcd1cffb37d30927e05389a2ba345fbf8b76",
+      "bytes": 122
+    },
+    "test/cross/app.xlp": {
+      "sha256": "d8f3bc2692675408744628cb7f6e8ee32c3609fe243813629d5291a4adea533f",
+      "bytes": 338
+    },
+    "test/cross/library.xl": {
+      "sha256": "77fd233f2ae7560816df49ea3226dab48bab4f950df6f14229f56ded5a83e0d2",
+      "bytes": 74
+    },
+    "test/cross/main.xl": {
+      "sha256": "aa053bf0c7daf35a997d0fc72c03af198772d1950de57a5fc2089eae02be1523",
+      "bytes": 292
+    }
+  },
+  "runtimeFiles": {
+    "release/win_x64/xl.exe": {
+      "sha256": "8d345c33f82cf0feffd4d1665627fd5f708216256fe9dc2ea09e17f5587bd9e2",
+      "bytes": 200192
+    },
+    "release/win_x64/xlc.dll": {
+      "sha256": "67c35664f95464f29b2c3185d783561805a2416a1fffd572b70c475a21cb8db1",
+      "bytes": 24984576
+    },
+    "release/win_x64/xl.dll": {
+      "sha256": "ce3267f6246bf366fa8302461ba61131eee0ee3d5661f8b3df06dba8e9dc8567",
+      "bytes": 16416768
+    },
+    "release/win_x64/xlc.def": {
+      "sha256": "d1dc225daa640cad5b0519733d37f158be3ceafe7a0b4cb927e920ed63f3335b",
+      "bytes": 249196
+    },
+    "release/win_x64/xl.def": {
+      "sha256": "e57e7b7e74970873cc866699f6f9598c083cfa41740d2c3f2ff87d573709a419",
+      "bytes": 248029
+    },
+    "release/win_x64/xlang_ide.exe": {
+      "sha256": "96bdea51977e40b777af3aab141646bf9ceff80d023bb78a8b8ba5bf0c2bfa27",
+      "bytes": 5457832
+    },
+    "release/win_x64/xlangs.exe": {
+      "sha256": "2ddde89ed7738c112471823ae8c7309cb5056addef236c67a813c02d88db6d0a",
+      "bytes": 11768522
+    },
+    "release/win_x64/xge.dll": {
+      "sha256": "087fab41c31a91417ca8605bb804db592696efca4021590353749297bc86a8e4",
+      "bytes": 10918409
+    },
+    "release/win_x64/include/xlc.h": {
+      "sha256": "0a1ffae739c57bf383cfc7fa1dc64bdd2ccec8c477e28381dcf5f49840daf8df",
+      "bytes": 7014
+    }
+  },
+  "localEvidence": {
+    "build/cross/apk-final.log": {
+      "sha256": "3687cb4912bc6482be91a7719645fa54747ea5cd78b1e1433be6e8219223e9c1",
+      "bytes": 597
+    },
+    "build/cross/android-artifact.log": {
+      "sha256": "81e101dbfd11252d49f91b5c8d67af136857aaf7859ae55f756ab1845114a62d",
+      "bytes": 668
+    },
+    "build/cross/xlang-demo.apk": {
+      "sha256": "4249d8f437935461129f16bd41124ac3d1d06888c3621d8c7f56ec672a995d4c",
+      "bytes": 4399460
+    },
+    "build/cross/libmain.so": {
+      "sha256": "1e1ac0bc670d3e03dd6c9e223427e8d544141d7b5e497c0abd6905cc4194468c",
+      "bytes": 4376296
+    },
+    "build/cross/final-matrix.log": {
+      "sha256": "1741db7c66dec9c98575f6947384d087461fe3d773216d880b635595de73ef7d",
+      "bytes": 597
+    },
+    "build/cross/ide-final.log": {
+      "sha256": "bace32638b3e600559ace4fc7686eda734c4e5c8ceb9d63af429099a0768c61e",
+      "bytes": 951
+    },
+    "build/cross/gui.log": {
+      "sha256": "47d6d38bc5fc08232e5aed4f876d002447dcdb093810c3688d99b729d7b98de3",
+      "bytes": 229
+    },
+    "build/cross/vfs.log": {
+      "sha256": "5725a98f7a38e07489cf09616504307d339fd6158970de142271035643ab9f62",
+      "bytes": 536
+    },
+    "build/cross/dll.log": {
+      "sha256": "6b70e463066d00804d398c872f488dab88177ccc02eb1c8d9903df695e6ea453",
+      "bytes": 33
+    },
+    "build/cross/linux/pack.log": {
+      "sha256": "5da72a5a9996f1cbc549425cbbbdd1b66c4ee1e2e487acbcb05dadad7344b1e8",
+      "bytes": 458
+    },
+    "build/cross/linux/vm.log": {
+      "sha256": "eb5016310ce54111e8b5ae653053b65eabbc0d1398c049d2b9efc8adc369f087",
+      "bytes": 1700
+    },
+    "build/cross/vm.log": {
+      "sha256": "d6cc37b9eb28a74b1349dcab7d05d2b0b5bfc31b3404bf4a7baddf28aa7a798f",
+      "bytes": 424
+    },
+    "build/cross/preprocessor.log": {
+      "sha256": "b4b70b7e580b7f687481106cdb8535cc1393526cbcb5acc98fa55b37ac05a54c",
+      "bytes": 64
+    },
+    "build/cross/profiler.log": {
+      "sha256": "1398217cc4113a69b7a72bb9edc5f08abfd083793ae787483a0de04a5f5db116",
+      "bytes": 611
+    },
+    "build/cross/debugger.log": {
+      "sha256": "932da97e7fdeaf19ab2ae3622f830fe6abe256067bd8078c4899a33f5448a348",
+      "bytes": 168
+    },
+    "build/cross/dll_api_boundary.log": {
+      "sha256": "061cf1a56907de94b87d73c5d377a0c3e86a1488a62d5b1f778280b99ce4fc66",
+      "bytes": 39
+    },
+    "build/cross/mix-win_x64.exe": {
+      "sha256": "3652bf43f2eca15319aa06f762c164c1f26575c37f5bb79f612baab0ca7ca998",
+      "bytes": 175616
+    },
+    "build/cross/mix-linux_x64.exe": {
+      "sha256": "cde4a963772fdf98e578c7b53ec660b3f00fb32756eeebada34e310dfffb12a0",
+      "bytes": 51296
+    },
+    "build/cross/mix-android_arm64.exe": {
+      "sha256": "0849ef2a4e43390ad487c4554b765826276a1e3d382d143bf1e81e6091716acb",
+      "bytes": 4375152
+    },
+    "build/cross/desktop/bin/clang.exe": {
+      "sha256": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef",
+      "bytes": 126674072
+    },
+    "build/cross/desktop/bin/ld.lld.exe": {
+      "sha256": "f6ac5b7aabb1798955fefe126b1604c949c0d8c135741e3a7cbf06e1b37cfb51",
+      "bytes": 73835160
+    },
+    "build/cross/desktop/bin/llvm-ar.exe": {
+      "sha256": "46b63fc747e8499c526aa0c3461a6185fb20a70787c8da4fd4ae40f4234c7b1c",
+      "bytes": 15533720
+    },
+    "build/cross/android-ndk-r27d/source.properties": {
+      "sha256": "fb5eec1ca5dac09442109cf79e9ce49faecd8b312dbc997e88903a394e14994a",
+      "bytes": 108
+    },
+    "build/cross/desktop/lib/clang/18/lib/windows/libclang_rt.builtins-x86_64.a": {
+      "sha256": "25ac4446778feb8f1e83c45bd9e65e95aba4d7e986d91266f7a992ebee2bbad1",
+      "bytes": 249804
+    },
+    "ide/build/Release/gui-candidate-build-inputs.json": {
+      "sha256": "673a58aa8a2e33ba57c14e62b7c21cf1810f10d6e2649888c1883387e0f5bd15",
+      "bytes": 262167
+    },
+    "ide/build/Release/clang-ide-cc3eca8b3a/release/win_x64/clang/hello.exe": {
+      "sha256": "b194e8085c2a2908d67117eb69e86ed5f0e02527ae11ee45f0793efa33a98d1f",
+      "bytes": 84480
+    },
+    "ide/build/Release/clang-ide-cc3eca8b3a/release/linux_x64/hello": {
+      "sha256": "8d1ae52d38dbff732d75f04781aa28b9a9ff06815213849f1ff6a7d425e8a9d6",
+      "bytes": 38280
+    },
+    "ide/build/Release/clang-ide-cc3eca8b3a/release/android_arm64/libhello.so": {
+      "sha256": "1ff82dc94bea64315f010c6f6a241c593ece831d3de4a9da3e980255b55bc6eb",
+      "bytes": 202528
+    }
+  },
+  "toolchain": {
+    "windows": "Clang/LLD from NDK r27d LLVM binaries with MinGW-w64 SDK and MSYS2 Windows compiler-rt builtins; no GCC compiler invoked for user code.",
+    "linux": "Same Clang/LLD driver, Debian 12 x86_64 glibc sysroot with compiler support libraries.",
+    "android": "NDK r27d, arm64-v8a API 24; Android SDK platform 35, build tools 35.0.1, OpenJDK 17 for the optional test APK.",
+    "distribution": "Local registration only. Not bundled into a published runtime."
+  },
+  "validation": {
+    "windows": "Native TCC, Clang/LLD x64 PE execution. Three-target CLI and IDE builds, ABI C project, static archive, LTO and stripping. Guards preserve old outputs. Input/IME tests and 111 build-input checks.",
+    "linux": "Executed cross-built ELF hello and mixed C in Debian x86_64 QEMU. Rebuilt Linux CLI in the VM, checked Windows cgen, Windows and Android preprocessing and Linux TCC build/run. No reverse cross links from Linux tested.",
+    "android": "AArch64 ELF, executable interpreter, NativeActivity export, arm64-v8a APK alignment and debug signatures v2/v3 verified. No device run or XGE rendering validation.",
+    "regression": "Preprocessor, DAP debugger, profiler and public DLL boundary passed.",
+    "limitations": [
+      "Clang builds require a target SDK; no automatic downloads or deployment of native extensions.",
+      "IDE target builds check direct inputs, not full TCC input receipts. JIT, profile and debugging are native TCC.",
+      "Android APK helper is a single-run script host for debug testing. No production signing or generated GUI."
+    ]
+  }
+}

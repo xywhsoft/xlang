@@ -1,0 +1,146 @@
+{
+  "schema": 1,
+  "date": "2026-12-18",
+  "scope": "Debugger project configuration and output directory, local validation only",
+  "baseRevision": "99bd42f85889d2bff811765d41b17e845941068a",
+  "externalPublishPerformed": false,
+  "previousBuild": {
+    "date": "2026-12-18",
+    "configuration": "Release",
+    "platform": "win_x64",
+    "cLspEnabled": false,
+    "provenance": "dev/release-materials/provenance/xlang-debugger-20261218.json",
+    "provenanceSha256": "78edfcc08cb6adb18bf6206f6e4baad40f165dd59d715cd37902304b0e50b22f",
+    "externalPublishPerformed": false
+  },
+  "runtimeDirectory": "release/win_x64",
+  "build": {
+    "windows": "MinGW GCC -O2 xl.exe and full Release GUI. Unchanged compiler DLL, runtime DLL, SDK and language server checked against previous build.",
+    "guardedIdeInputs": 1401,
+    "cLspEnabled": false
+  },
+  "runtimeFiles": {
+    "release/win_x64/xl.exe": {
+      "sha256": "18513b9089d32a1cd10712249314da2028cebf48839ea53ad6481766908d1db7",
+      "bytes": 135680
+    },
+    "release/win_x64/xlc.dll": {
+      "sha256": "4b22d6bf915770056a0b8a934e7458f7daa661568ae0f92a3621882bc967bbb2",
+      "bytes": 24192000
+    },
+    "release/win_x64/xl.dll": {
+      "sha256": "cffc7cf2810d1f7021b4b489499304cde05c27f783d7a85d008d7c61d20ab3ad",
+      "bytes": 16406016
+    },
+    "release/win_x64/xlangs.exe": {
+      "sha256": "2ddde89ed7738c112471823ae8c7309cb5056addef236c67a813c02d88db6d0a",
+      "bytes": 11768522
+    },
+    "release/win_x64/xlang_ide.exe": {
+      "sha256": "75cb36438cce54da267978b69a0f4adc0b918ffb05cba0cd0f218e1817a81143",
+      "bytes": 5403734
+    },
+    "release/win_x64/xge.dll": {
+      "sha256": "087fab41c31a91417ca8605bb804db592696efca4021590353749297bc86a8e4",
+      "bytes": 10918409
+    },
+    "release/win_x64/include/xlc.h": {
+      "sha256": "3dba0eee65fe65d6a3d76898ada0f57b79dc664da8033a955468aadddc879416",
+      "bytes": 6835
+    },
+    "release/win_x64/include/xl.h": {
+      "sha256": "49b35ce18a216799648a1273675ad70f61aae7ee0ae8653332780e948015ad32",
+      "bytes": 5410
+    }
+  },
+  "changes": {
+    "src/debug/xld_session.inc": {
+      "sha256": "2c38e833e1e15ab4b08a0dddfa268c4871bc810ae1d798fc4ab7027cf25a8862",
+      "bytes": 22392
+    },
+    "ide/src/ui/debug_view.c": {
+      "sha256": "b9343d7ce63f15dafe940dd035244778cea90f9915335aa265055dbe9d8089e9",
+      "bytes": 51539
+    },
+    "ide/src/services/tasks.c": {
+      "sha256": "7cf921ae38f29cdfda0bb4ef1ce6c458a00a1b8080e8023def0f1a21231f8dcf",
+      "bytes": 72081
+    },
+    "ide/src/services/tasks.h": {
+      "sha256": "e5c290f9fa8a532ce9a5dbafc04aee4b9c14ed108287887b0f5b551a6f8849c2",
+      "bytes": 6732
+    },
+    "ide/src/services/task_files.inc": {
+      "sha256": "2184b050106df011d0b6e484ce57e3467f2031d9c518cef69bfd8f1e70c5a92e",
+      "bytes": 4156
+    },
+    "tools/check_debugger.py": {
+      "sha256": "2581372ef2016381b566ea84e4fea148aba9984e395961041c02737e0259dc2c",
+      "bytes": 21205
+    },
+    "ide/tools/check_debugger.py": {
+      "sha256": "4437b870d4ac6d58f5c81d5771ca5816e8651f06c6fe0dd1867ea1d93d7aa579",
+      "bytes": 4705
+    },
+    "docs/xlang-dap.md": {
+      "sha256": "ff498e7b4b7d1f89e101339d35183256577d1e7e70ad95f959dfabff78ca0641",
+      "bytes": 12836
+    }
+  },
+  "validation": {
+    "windows": "tools/check_debugger.ps1, native SystemParametersInfoW, custom GDI import directory, project headers, AOT/JIT, invalid configuration, cleanup and original product preservation passed.",
+    "ide": "Hidden GUI launch, workspace configuration override and asset lookup, JIT, attach, input and 111 build input checks passed.",
+    "localProject": "Original mixed project reached main.xl:17, globals resolved beside the product, original executable hash unchanged. Isolated preview reached runGame:50 and exported its title PNG.",
+    "linux": "Offline Debian x86_64 QEMU, GCC 12.2, project_case only with extended timeouts. AOT, JIT, selection, wrong configuration and cleanup passed.",
+    "linuxValidationSha256": {
+      "release/linux_x64/xl": "5cc2343ad85acf1baf50d6758009afbe5591d679069d280b63af5512e3952e36",
+      "release/linux_x64/libxlc.so": "f860a75be41a52475a1ade4cf9138dd2fca8852c4ea4343ad93fe1364f195fae"
+    }
+  },
+  "localEvidence": {
+    "ide/build/Release/gui-candidate-build-inputs.json": {
+      "sha256": "aba8c419b03c00e6850d5eaf6e1f1c37f5306e7a2491f47bfa0ee6c70f54a2e1",
+      "bytes": 261532
+    },
+    "build/dap/shelter-gui.log": {
+      "sha256": "47d6d38bc5fc08232e5aed4f876d002447dcdb093810c3688d99b729d7b98de3",
+      "bytes": 229
+    },
+    "build/dap/shelter-input.log": {
+      "sha256": "77fb9adc692cae886a601bc96a928441a946d244c1049985499549809088c5b6",
+      "bytes": 627
+    },
+    "build/dap/shelter-203f22cae0/suite.log": {
+      "sha256": "932da97e7fdeaf19ab2ae3622f830fe6abe256067bd8078c4899a33f5448a348",
+      "bytes": 168
+    },
+    "build/dap/shelter-203f22cae0/linux.log": {
+      "sha256": "fd143983f9a55d5bc0c24beb71a88e315286a4b6cb727f62037ac9fb74fbcf88",
+      "bytes": 898
+    },
+    "build/dap/shelter-203f22cae0/new.log": {
+      "sha256": "0bb4bba5e39f21d1e89df50c55e428518118ddf1451718e436f5b55465c642ed",
+      "bytes": 1213
+    },
+    "build/dap/shelter-203f22cae0/preview-final.log": {
+      "sha256": "66921bc92b500167b1e636c7523d2024c78e0fab38b4299c7e1244ba6d43879b",
+      "bytes": 263
+    },
+    "ide/build/Release/dap-cases-4ede58ba/launch/result.log": {
+      "sha256": "607fa178ef9a4f517dedd2ee107490ae76726313f0bd9426b5d6fa92f5158723",
+      "bytes": 220
+    },
+    "ide/build/Release/dap-cases-4ede58ba/project/result.log": {
+      "sha256": "66939fbce6905b2c4d77979d79640979403cb22f555907b336bdb5db299c461b",
+      "bytes": 221
+    },
+    "ide/build/Release/dap-cases-4ede58ba/jit/result.log": {
+      "sha256": "1026f5155edd835eb151838e72720f97a7f6467dce91c3bf678a74b9ef9c2bae",
+      "bytes": 220
+    },
+    "ide/build/Release/dap-cases-4ede58ba/attach/result.log": {
+      "sha256": "0cc854be2ce821d371e93e8688df5b8a9e24358fc497fdef2c2acdcafdbda249",
+      "bytes": 184
+    }
+  }
+}

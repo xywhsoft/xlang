@@ -1,0 +1,503 @@
+{
+  "schema": 1,
+  "date": "2026-12-18",
+  "scope": "xlang compiler, profile collector, CLI, IDE and shared project launch",
+  "baseRevision": "99bd42f85889d2bff811765d41b17e845941068a",
+  "externalPublishPerformed": false,
+  "previousBuild": "dev/release-materials/provenance/xlang-debug-project-20261218.json",
+  "runtimeDirectory": "release/win_x64",
+  "build": {
+    "windows": "Windows x64 MinGW GCC -O2. Full Release GUI, original matched language server and XGE.",
+    "linux": "Linux x86_64 GCC link and test under local QEMU TCG using cross-compiled objects, no Linux package published.",
+    "guardedIdeInputs": 1405,
+    "cLspEnabled": false,
+    "precompiledSourceFingerprint": "f230919bd3fc7698c97d0746a43d950cdd90172b4fa1b5b75e4ead59f146b9e5"
+  },
+  "runtimeFiles": {
+    "release/win_x64/xl.exe": {
+      "sha256": "16992afa67a559b5b30468126e7f945f5015b554a0610afa21bf844bda3935f7",
+      "bytes": 193536
+    },
+    "release/win_x64/xlc.dll": {
+      "sha256": "97e31e10b68cc2d57c29f96971302211dfcf92d10754b3d58daed5133c9149ee",
+      "bytes": 24227328
+    },
+    "release/win_x64/xl.dll": {
+      "sha256": "f3b58a059ba7bc4183ba871fa923fbed34262ef5c8764768c42569141fe7553a",
+      "bytes": 16415744
+    },
+    "release/win_x64/xlc.def": {
+      "sha256": "dacbb145bb936d9abde095802ee092079c4f6b0d03c28ea9e2c4e4d4d7548fc5",
+      "bytes": 249178
+    },
+    "release/win_x64/xl.def": {
+      "sha256": "e57e7b7e74970873cc866699f6f9598c083cfa41740d2c3f2ff87d573709a419",
+      "bytes": 248029
+    },
+    "release/win_x64/xlang_ide.exe": {
+      "sha256": "a8f6577eceadedb9c88d43815d1899928a379aff9940fc27e37a575049af5af6",
+      "bytes": 5454644
+    },
+    "release/win_x64/xlangs.exe": {
+      "sha256": "2ddde89ed7738c112471823ae8c7309cb5056addef236c67a813c02d88db6d0a",
+      "bytes": 11768522
+    },
+    "release/win_x64/xge.dll": {
+      "sha256": "087fab41c31a91417ca8605bb804db592696efca4021590353749297bc86a8e4",
+      "bytes": 10918409
+    },
+    "release/win_x64/include/xlc.h": {
+      "sha256": "a0c2aec613e971eee068f97afeb39eaff8b9681d76475b613820d9ecc24bc466",
+      "bytes": 6995
+    },
+    "release/win_x64/include/__xl_runtime/xl6_profile_platform.h": {
+      "sha256": "f00f9445685fc9647be3133f8104d35493d4969ba475a20a5aec4a0f43009df3",
+      "bytes": 5154
+    },
+    "release/win_x64/include/__xl_runtime/xl6_profile_target.h": {
+      "sha256": "8b1389ab1d11f296e54c2401553a4796b5b8f7332df280ac714357f1aa195045",
+      "bytes": 9606
+    },
+    "release/win_x64/include/__xl_runtime/xl6_profile_writer.h": {
+      "sha256": "5d3420274d17d40061996f3de54ebff4b3fb552f457e99ce47134442b6c70443",
+      "bytes": 9287
+    }
+  },
+  "changes": {
+    ".gitignore": {
+      "sha256": "c12d6b5efca886f4136659a769b4076c785806a7872b8d2dc92707c1c196db42",
+      "bytes": 17639
+    },
+    "README.md": {
+      "sha256": "441c3926355c59278a162b6ac50ffabd093386aa78cf1e7992eab49820ac1cef",
+      "bytes": 13558
+    },
+    "README_zh.md": {
+      "sha256": "140f232028e420c651283752576f2d3c33e1d603592ae7899f030affb56239c2",
+      "bytes": 12995
+    },
+    "build_dll.bat": {
+      "sha256": "70f62253fc492184f0cbcb80d5784f8f647c315f16deda41fda7d7096a37f8b9",
+      "bytes": 38527
+    },
+    "test_linux.sh": {
+      "sha256": "708a1f4bae363d532e3310369e991febade6831d6ccb533832d4e2a1a9e2bddf",
+      "bytes": 12328
+    },
+    "test/suites/00_static_smoke.bat": {
+      "sha256": "0e027fae6c86cd397bcefa1bed2070a60bcfc92e878a731aa9167b6d62811897",
+      "bytes": 20642
+    },
+    "docs/xlang-profile.md": {
+      "sha256": "57dedafffcc6a2e9797a1f829dc3ac50c7db5f5b6f4a5383ddb61cf4a0d09ab6",
+      "bytes": 13734
+    },
+    "docs/DLL嵌入式运行库设计.md": {
+      "sha256": "e60778914acc51dc9dbb8ce04df6a075dfc972ca913813d06e9091a624f14ac2",
+      "bytes": 18284
+    },
+    "src/api/xl_api.c": {
+      "sha256": "e8f0af451827ad2e2fb4a9b54ee5b67e2016c0a1ea358340a050fa3ea6c9bd45",
+      "bytes": 262929
+    },
+    "src/api/xl_api_internal.h": {
+      "sha256": "2269c3cc858fd87e57fd926e39002d661b7bda5af0bd3046c96b3ab6324e3c6a",
+      "bytes": 9167
+    },
+    "src/api/xl_api_symbols.c": {
+      "sha256": "9fea9daadc4dc0092d9d286be5200bdd24ff4f9cc0225482875dfc5ae1f08acc",
+      "bytes": 74581
+    },
+    "src/api/xl_profile_options.inc": {
+      "sha256": "c16b06c1b74e26ae420449b617025440a9ee5f5bd2f0beaa73bd4b1675535dca",
+      "bytes": 5823
+    },
+    "src/cgen/xl6_ir_cgen.h": {
+      "sha256": "24a1c4b8fe36c1db9790f66b555137d2d0785a8062fc1a7c375db71ddc90333b",
+      "bytes": 5939
+    },
+    "src/cgen/xl6_ir_cgen.c": {
+      "sha256": "6573f664ec96b05fd40025cd21e2f7ecb997d05b667b5386e9a48134ccf15d97",
+      "bytes": 5828
+    },
+    "src/cgen/xl6_ir_cgen_profile.c": {
+      "sha256": "641967f54c151b52595a3a3652bdca4d678eb8bb2c57d64594af56fcfbb71c4c",
+      "bytes": 10744
+    },
+    "src/cgen/xl6_ir_cgen_module_emit.c": {
+      "sha256": "7aaedd751b754747fc9ea8db416d7851d80424446dc59f2a780f69b7543ea540",
+      "bytes": 38063
+    },
+    "src/cgen/xl6_ir_cgen_function_emit.c": {
+      "sha256": "fcc342a026fad1efe1794843cffaf4ad78d45391507aa1600f86ec1cfa5a3aa2",
+      "bytes": 124549
+    },
+    "src/cgen/xl6_ir_cgen_function_shell.c": {
+      "sha256": "e635452c57e362b82015c51eb866e982773d6cd7722afda1de0bb1eb15b71ed6",
+      "bytes": 42843
+    },
+    "src/cgen/xl6_ir_cgen_static_entry.c": {
+      "sha256": "83a22382c0c02e0404570e4cb30826d34aeb58243ae74dfb07f52f8b0f938c20",
+      "bytes": 8397
+    },
+    "src/cgen/xl6_ir_cgen_async_machine.c": {
+      "sha256": "f59946d88beecb8b089ee73e0cbf9f96d62ca8b7263e653f52a2b6adb5ad9288",
+      "bytes": 32956
+    },
+    "src/cgen/xl6_ir_cgen_generator.c": {
+      "sha256": "74fb7c4d90e67d32ebc8e3948cd8b32c00a8eed13c481f39fab7ac57a2ceb4f9",
+      "bytes": 54207
+    },
+    "src/ir/xl6_ir.h": {
+      "sha256": "06130c61798589ed0c662984c9acbd0c0e13980376f153ff30cd9ae1deea6933",
+      "bytes": 477289
+    },
+    "src/ir/xl6_ir_lower.c": {
+      "sha256": "6714a20dc2bfead9dd5286cfb79a3b0643d1dcc39326de8c12f3a36804cb9f20",
+      "bytes": 1941462
+    },
+    "src/debug/xld_session.inc": {
+      "sha256": "bab3b6aba9468d8a038c24a4e11dc98ecb9fcab0c48fe5bedfa0c0d662d34e75",
+      "bytes": 18957
+    },
+    "src/driver/xl6_launch.inc": {
+      "sha256": "a1c7e9f9cc1b0ed91071060255b662b8f27e85671cb06884d50107adbf7b3512",
+      "bytes": 3937
+    },
+    "src/driver/xl6_xlc_shell.c": {
+      "sha256": "7d09b1d91783eb58f3b4ee458315fd59a9ce2aacc55985027393a2c3d54b2efc",
+      "bytes": 79631
+    },
+    "ide/src/main.c": {
+      "sha256": "5884b165a443e66d700bf7fb1775bb0c57e87e75c624738c30a33ad9bd6ca1df",
+      "bytes": 14532
+    },
+    "ide/src/app/xide_app.c": {
+      "sha256": "ebd8dc8778fc40c915949daaf5fb7c57135b08b7424fc7d55209d81ed41724b8",
+      "bytes": 24255
+    },
+    "ide/src/app/xide_app.h": {
+      "sha256": "112ed07f3c06c5169c0ebdba5ded2f87916843ca197933a0841f12193df06ef7",
+      "bytes": 7275
+    },
+    "ide/src/app/actions.c": {
+      "sha256": "d1a78706e52592149c7c158276a0f8079b09aa04311749d72a77f2e29ac5df24",
+      "bytes": 62626
+    },
+    "ide/src/app/actions.h": {
+      "sha256": "033835782a300797f661298ff844f46bb8b154a02911cf6dfbdde8f15b081bee",
+      "bytes": 6804
+    },
+    "ide/src/ui/profile_view.c": {
+      "sha256": "1f97a659918a4738d291a1b49fdb45ef95ebda9108fb9a82417bb89d3b8757e3",
+      "bytes": 44947
+    },
+    "ide/src/ui/profile_view.h": {
+      "sha256": "dd8c6d9e49bdd7e2c5c09bdd1bcd778216f37ee3b6aa4391fa10d0e2253344a8",
+      "bytes": 341
+    },
+    "ide/src/ui/debug_view.c": {
+      "sha256": "bee5c18d3b453353792d7fa23002cde1b398d13328d01ef9f3c35888d051dc32",
+      "bytes": 51786
+    },
+    "ide/src/ui/debug_view.h": {
+      "sha256": "6cdb925cdc2fa017ad6be9333cc1f132c3e41339df9190fb04ba8482f967f3c9",
+      "bytes": 451
+    },
+    "ide/src/ui/layout_state.c": {
+      "sha256": "22e5cfa03e320b962b0a7557c4a7c20e7674b5380b3af2a513c7f13ef766f68b",
+      "bytes": 22882
+    },
+    "ide/src/ui/workbench.c": {
+      "sha256": "aff582c5e4aa350651de9ec33236287ce92c151a073c16ae2af09be7c4e91e7f",
+      "bytes": 27762
+    },
+    "ide/tools/build.ps1": {
+      "sha256": "b6dea3a56b041bc4ecc365adf6fab02b9efbb41470d834ba1994df7253f1d0c2",
+      "bytes": 46505
+    },
+    "ide/tools/check_profiler.py": {
+      "sha256": "f296d8722984ad1b99990d6dabc43686a877b5ec7ad0ec63b354b9d1b147b5f0",
+      "bytes": 2897
+    },
+    "tools/check_profiler.py": {
+      "sha256": "5ed07570cbb26eb40b5c03804bdf9f17ed3b36a665a6c0adc3b07cafbbf1f9b8",
+      "bytes": 13460
+    },
+    "tools/check_profiler.ps1": {
+      "sha256": "bd6378cc8b1395ea9175d4cf6f5ac45077fcfcf9915a1a3b94adf01363d3f4c3",
+      "bytes": 295
+    },
+    "tools/profile_benchmark.py": {
+      "sha256": "cf39320f7c7422205be98bcb75ef0f21e8983552691629e6d8cf41f8572640fb",
+      "bytes": 4720
+    },
+    "tools/README.md": {
+      "sha256": "c2940776e510cc849a6290320aa638915b3fe6ff96a5c93c5e9a0da6c137272f",
+      "bytes": 114348
+    },
+    "tools/stage_preprocess_api.py": {
+      "sha256": "bccb85570515bd1c41b8cd73be24750071984582f61926af1542c0a850611940",
+      "bytes": 2376
+    },
+    "tools/gen_tcc_vfs_resources.py": {
+      "sha256": "c80b19614180ffe62c4130fb66bb1f45e295e054a081fec2232155a1fcabb285",
+      "bytes": 20597
+    },
+    "tools/check_dll_api_boundary.ps1": {
+      "sha256": "25416d1857f87dbfc61148f49a44d6438b317d93e5ae166a6874af367c05baa0",
+      "bytes": 36143
+    },
+    "tools/rc0_guard.ps1": {
+      "sha256": "36263909f6afac340df6aa45c1d8f809bed4a65f67122783efe762c6d38b739c",
+      "bytes": 19632
+    },
+    "src/runtime/xl6_profile_platform.h": {
+      "sha256": "f00f9445685fc9647be3133f8104d35493d4969ba475a20a5aec4a0f43009df3",
+      "bytes": 5154
+    },
+    "src/runtime/xl6_profile_target.h": {
+      "sha256": "8b1389ab1d11f296e54c2401553a4796b5b8f7332df280ac714357f1aa195045",
+      "bytes": 9606
+    },
+    "src/runtime/xl6_profile_writer.h": {
+      "sha256": "5d3420274d17d40061996f3de54ebff4b3fb552f457e99ce47134442b6c70443",
+      "bytes": 9287
+    },
+    "src/profile/xlp_cli.inc": {
+      "sha256": "a35295bc01445d9c90c878f75c67d36455607b9e14d57d9aa2f7e7a8845525d7",
+      "bytes": 12002
+    },
+    "src/profile/xlp_compare.h": {
+      "sha256": "52748d2ee1113d014548808349236dc4529eb39893c998223b3d636d3bb8647d",
+      "bytes": 3713
+    },
+    "src/profile/xlp_html.inc": {
+      "sha256": "85e16caa062718baea405d431259c009f20e943f4a88a1f612ebcc635149d1fb",
+      "bytes": 27770
+    },
+    "src/profile/xlp_reader.h": {
+      "sha256": "e05073694af408467e59111d78d20b13052cb725f97356c90a3686f8fb867ba5",
+      "bytes": 11373
+    },
+    "src/profile/xlp_report.inc": {
+      "sha256": "2990494af51a87f36d8910c832b01e6f2ea293aa5605b551f4d46a9076ce17cf",
+      "bytes": 16129
+    },
+    "test/profile/clock.c": {
+      "sha256": "7d4bc02b56251592b5acb8ff53c52d6197e45749412baebee08bcab65d950b69",
+      "bytes": 1341
+    },
+    "test/profile/frames.xl": {
+      "sha256": "43cd85f20703785d452258eb86d0269642b720b3eb14ca386552c153dbee0691",
+      "bytes": 506
+    },
+    "test/profile/frames.xlprofile.json": {
+      "sha256": "23303366c4093a52c8a825b681ca80b4708eed9a13486d8876c3de3e2866e95c",
+      "bytes": 169
+    }
+  },
+  "validation": {
+    "windows": "AOT, JIT, calibrated clock, recursion, clipping, exceptions, groups, task migration, generators, real mixed C project, module retirement, CPU busy/wait, manual start/stop, report recovery, normalized diff and all exports.",
+    "linux": "tools/check_profiler.py --quick in Debian x86_64",
+    "gui": "Hidden single file + workspace capture, context menu, comparison, HTML, source navigation, input/IME and 111 build-input checks. DAP launch, project, JIT and attach.",
+    "game": "Isolated preview-zh capture. 109 executed functions and native boundaries, 3 title_tick intervals, 429 events, no drops. Original executable hash unchanged.",
+    "regression": "Compiler API boundary, capability matrix, preprocessor and debugger passed.",
+    "existingGateFailures": [
+      "check_markdown_links (broken historical links)",
+      "check_tool_wiring (previously removed debugger guard and unrelated checks)",
+      "check_cgen_module_size (4 existing large files)",
+      "check_cgen_statement_expr_allowlist (2 existing prelude macros)"
+    ],
+    "limits": "Sampling uses CPU-weighted compiler shadow stacks. No native library internals or GPU timing. Trace is bounded. Linux verified under emulation."
+  },
+  "benchmark": {
+    "runs": 5,
+    "median": {
+      "off": {
+        "shortMs": 21,
+        "loopMs": 138,
+        "peakBytes": 3153920,
+        "fileBytes": 0
+      },
+      "group": {
+        "shortMs": 21,
+        "loopMs": 130,
+        "peakBytes": 3325952,
+        "fileBytes": 662
+      },
+      "timing": {
+        "shortMs": 157,
+        "loopMs": 132,
+        "peakBytes": 3338240,
+        "fileBytes": 1128
+      },
+      "sample": {
+        "shortMs": 41,
+        "loopMs": 137,
+        "peakBytes": 3366912,
+        "fileBytes": 921
+      },
+      "trace": {
+        "shortMs": 180,
+        "loopMs": 130,
+        "peakBytes": 3678208,
+        "fileBytes": 2272278
+      }
+    }
+  },
+  "samplingChecks": [
+    "elapsed 11333391100 report build\\profile\\long-5150ff.xlprof size 929 Hz 171.881 busy% 89.98146359948673 unknown% 0.003858079848460839",
+    "elapsed 67809230900 report build\\profile\\long-94541f.xlprof size 943 Hz 190.874 busy% 92.0491059120009 unknown% 0.000758824247630034"
+  ],
+  "localEvidence": {
+    "ide/build/Release/gui-candidate-build-inputs.json": {
+      "sha256": "a74e07240b33af3f95a9a4062f3944243f2b99d6ca56bd8590e6bb1f9af846cf",
+      "bytes": 262167
+    },
+    "ide/build/Release/profile-final-20261218/single/report.png": {
+      "sha256": "da214d77ba9081f5bd2b2ed8ec91cdc6af62aee81e0603455feb527623f19f06",
+      "bytes": 130587
+    },
+    "ide/build/Release/profile-final-20261218/workspace/report.png": {
+      "sha256": "3fe6569fa17cc974953f3cb562c391880caaf3805986f5bf6b844355bc7a287c",
+      "bytes": 180194
+    },
+    "ide/build/Release/profile-gui-a7577a3c5b/cases/single/report.png": {
+      "sha256": "87597b1fea6ecdf4c9460aa2e049ff4c71c87ce4b25d0643772668ff0c75a8db",
+      "bytes": 129507
+    },
+    "ide/build/Release/profile-gui-a7577a3c5b/cases/workspace/report.png": {
+      "sha256": "330e28f47fb6a09a25cf50f76539426d2c7acecbffaa7276098a4fa553c5b9cc",
+      "bytes": 180749
+    },
+    "build/profile/final.log": {
+      "sha256": "4d5268878f56fbbdc8271275cf1265bb61f369d2d59e9c9736a88cfc4ca9797f",
+      "bytes": 610
+    },
+    "build/profile/ide-final.log": {
+      "sha256": "c0224706c5fc10f1dcfad5e2efade2658a7ef6934e5df6170b6c316dd4f15c71",
+      "bytes": 159
+    },
+    "build/profile/gui-test.log": {
+      "sha256": "6ee2e16411bfa6ddef99c9079225b4e186fe53190883f0cd1f2608ccd90d77f5",
+      "bytes": 227
+    },
+    "build/profile/gui.log": {
+      "sha256": "47d6d38bc5fc08232e5aed4f876d002447dcdb093810c3688d99b729d7b98de3",
+      "bytes": 229
+    },
+    "build/profile/gui-input.log": {
+      "sha256": "8caf724fee5e1cb52a243b144383b6cd7f525a55249ca05fe5ea3285fc4c6222",
+      "bytes": 627
+    },
+    "build/profile/ide-dbg.log": {
+      "sha256": "688a967e235244cc61ce6f3d08e362e029613c245a94e71e17775af03abbacc9",
+      "bytes": 94
+    },
+    "build/profile/vfs.log": {
+      "sha256": "1d12d7c7f5f6af877dca2956eaa71a3fc787ffc7190dd376f77c7ec36787a4f0",
+      "bytes": 535
+    },
+    "build/profile/build.log": {
+      "sha256": "b4bbc64556f905425ed8ba0e1366a7176be67832268857aa7d1cf8b9b23af794",
+      "bytes": 25
+    },
+    "build/profile/linux/vm.log": {
+      "sha256": "73c1d89eff96d78f44777eee595a3f707153510acad68d82396c944b89157e29",
+      "bytes": 1112
+    },
+    "build/profile/linux/pack.log": {
+      "sha256": "ff5fca8b24164fa87e8a3637caeef497da13d421b2d4df6db30b8a912736312e",
+      "bytes": 465
+    },
+    "build/profile/verify-debugger.log": {
+      "sha256": "932da97e7fdeaf19ab2ae3622f830fe6abe256067bd8078c4899a33f5448a348",
+      "bytes": 168
+    },
+    "build/profile/verify-dll_api_boundary.log": {
+      "sha256": "061cf1a56907de94b87d73c5d377a0c3e86a1488a62d5b1f778280b99ce4fc66",
+      "bytes": 39
+    },
+    "build/profile/verify-pre.log": {
+      "sha256": "b4b70b7e580b7f687481106cdb8535cc1393526cbcb5acc98fa55b37ac05a54c",
+      "bytes": 64
+    },
+    "build/profile/mat.log": {
+      "sha256": "0d2bef264ccd518f8cc5bf3771240c903637f5921eb3724bf249693cb5922f1a",
+      "bytes": 134
+    },
+    "build/profile/game.log": {
+      "sha256": "d4d31dc95f8fcdad4573d03103691bd8d8314bb775f9558ba04098e135357056",
+      "bytes": 1129
+    },
+    "build/profile/game-trace.log": {
+      "sha256": "30802dffe48fba54c87956e84737f1e9966c964c860139ca32ed1681ba9a226f",
+      "bytes": 1161
+    },
+    "build/profile/endurance.log": {
+      "sha256": "8cb7582266f3f8858385d05537156e2e5ea3dcb02eb1f29f3b915e8ce32a3290",
+      "bytes": 221
+    },
+    "build/profile/sustained.log": {
+      "sha256": "31c19f7737bee7a5d3278bbe14d290f8b15777fd8336320cd535e30d76115cad",
+      "bytes": 220
+    },
+    "build/profile/benchmark.json": {
+      "sha256": "454586a71b24518e98465de1e0b1f25f4cca7b7c9ec23c2a4ace6bbb50b0a62a",
+      "bytes": 649
+    },
+    "build/profile/verify-markdown_links.log": {
+      "sha256": "f93014a9648868a2960c679ea3b27d8ab52c99a586fc557649a6efcfd2f6852b",
+      "bytes": 10213
+    },
+    "build/profile/verify-tool_wiring.log": {
+      "sha256": "2732331bd1cb272eefd33f41b2e384fb992b414a5858bae7413d019d1732c453",
+      "bytes": 719
+    },
+    "build/profile/verify-cgen_module_size.log": {
+      "sha256": "03c16ed73eb02c69fb02e24dfa630a5e8a14274eb08759ac0c2a00363e34483d",
+      "bytes": 629
+    },
+    "build/profile/verify-cgen_statement_expr_allowlist.log": {
+      "sha256": "00df651821c35b6414f5642ae61744b42ea7a422a15e9a8c5a15affdcd104f00",
+      "bytes": 292
+    },
+    "build/profile/reports/cpu.html": {
+      "sha256": "db1677647386c5218f7c71c813e085fc485052e4ae36b642e88af32b9345be1d",
+      "bytes": 25649
+    },
+    "build/profile/reports/diff.html": {
+      "sha256": "3476b3670d39fe8d4d92741a218c0d6bac7834190fdf9073fed1153b5ea5fd3f",
+      "bytes": 33980
+    },
+    "build/profile/reports/frames.html": {
+      "sha256": "a9ade0c6fed61f1941f6e164169f781d78b6c2fe96ddbd394ea006b5dc146f0a",
+      "bytes": 33298
+    },
+    "build/profile/reports/game.html": {
+      "sha256": "cf591dcc0379b4cb6bf5e766022de0225e04295e3fb0dc78477d8d3d48e3c2f2",
+      "bytes": 78076
+    },
+    "build/profile/reports/tasks.html": {
+      "sha256": "b34f863ffc5c8c4f023924b14e4efa1f5ba670508f36de1c95c447845c1ed3fe",
+      "bytes": 27417
+    },
+    "build/profile/reports/cpu.xlprof": {
+      "sha256": "e31dec4296296f2e9164ad96f249dba8a923386417660222156606e6b2430e8f",
+      "bytes": 1052
+    },
+    "build/profile/reports/frames.xlprof": {
+      "sha256": "06affdaf6bd574244d617ba3c388a0459b31540e8096f64565972987b68fef06",
+      "bytes": 9479
+    },
+    "build/profile/reports/game.xlprof": {
+      "sha256": "51b7a987fb5fc425e4a3a04f5a8a6cf1a1aadc241fc2b629642cbe61aba681be",
+      "bytes": 53235
+    },
+    "build/profile/reports/tasks.xlprof": {
+      "sha256": "bed0fda2b8157c25b8b8be40b764436f43c7ddad071535a637818ec905f9c7b5",
+      "bytes": 2395
+    }
+  }
+}

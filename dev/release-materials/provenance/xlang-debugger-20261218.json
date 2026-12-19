@@ -1,0 +1,292 @@
+{
+  "schema": 1,
+  "date": "2026-12-18",
+  "scope": "xlang five-stage source debugger, local validation only",
+  "baseRevision": "99bd42f85889d2bff811765d41b17e845941068a",
+  "externalPublishPerformed": false,
+  "runtimeDirectory": "release/win_x64",
+  "displayVersion": "0.8.0",
+  "build": {
+    "windows": "MinGW GCC 15.2.0 -O2, compiler and slim DLLs, xl, 1661 serialized objects, TCC VFS level 2",
+    "ide": "Full Release GUI rebuild against matching XGE and xlangs, C LSP disabled",
+    "guardedIdeInputs": 1401,
+    "cLspEnabled": false,
+    "sourceTreeSha256": "1b21bfefb58c98964897bd4b123c911dcdf246eba0d316e48b9122aa0e4900a6",
+    "sourceTreeRecipe": "SHA256 of sorted relative POSIX paths, NUL and binary SHA256 per .c, .h, .inc and .def file under src and ide/src"
+  },
+  "runtimeFiles": {
+    "release/win_x64/xl.exe": {
+      "sha256": "83ef14a605136990365ae74d952b82a719eef756f2a57b70752cc1832dd2d03e",
+      "bytes": 131072
+    },
+    "release/win_x64/xlc.dll": {
+      "sha256": "4b22d6bf915770056a0b8a934e7458f7daa661568ae0f92a3621882bc967bbb2",
+      "bytes": 24192000
+    },
+    "release/win_x64/xl.dll": {
+      "sha256": "cffc7cf2810d1f7021b4b489499304cde05c27f783d7a85d008d7c61d20ab3ad",
+      "bytes": 16406016
+    },
+    "release/win_x64/xlc.def": {
+      "sha256": "730ff011abd38a71871003fc626b7d4bfff394847187b301139efeebe801fa4c",
+      "bytes": 249164
+    },
+    "release/win_x64/xl.def": {
+      "sha256": "e57e7b7e74970873cc866699f6f9598c083cfa41740d2c3f2ff87d573709a419",
+      "bytes": 248029
+    },
+    "release/win_x64/xlangs.exe": {
+      "sha256": "2ddde89ed7738c112471823ae8c7309cb5056addef236c67a813c02d88db6d0a",
+      "bytes": 11768522
+    },
+    "release/win_x64/xlang_ide.exe": {
+      "sha256": "7ff83878bfe01d5a285c20ce33221e33524484da3e87126f0a6b2358fd5fcdbb",
+      "bytes": 5403164
+    },
+    "release/win_x64/xge.dll": {
+      "sha256": "087fab41c31a91417ca8605bb804db592696efca4021590353749297bc86a8e4",
+      "bytes": 10918409
+    },
+    "release/win_x64/include/xlc.h": {
+      "sha256": "3dba0eee65fe65d6a3d76898ada0f57b79dc664da8033a955468aadddc879416",
+      "bytes": 6835
+    },
+    "release/win_x64/include/xl.h": {
+      "sha256": "49b35ce18a216799648a1273675ad70f61aae7ee0ae8653332780e948015ad32",
+      "bytes": 5410
+    },
+    "release/win_x64/include/__xl_runtime/xl6_debug_target.h": {
+      "sha256": "652740da934c3cdb72cc8e6e7ccb3e4d78ba8e8225afdd92f97003c557539c81",
+      "bytes": 13523
+    },
+    "release/win_x64/include/__xl_runtime/xl6_debug_transport.h": {
+      "sha256": "2f2767e9ac5f3e9ed73b9cb427cb1d5a2edd89ea293449ee356b9b397c07974e",
+      "bytes": 5994
+    },
+    "release/win_x64/include/__xl_runtime/xl6_debug_values.h": {
+      "sha256": "843911f11d5c091ceb40729b7a82c82982bc29eab985740170d37485f914fd92",
+      "bytes": 4229
+    },
+    "release/win_x64/include/__xl_runtime/xl6_debug_write.h": {
+      "sha256": "88147f443e36a9b9a871524f9deba663d7a26e350738ab6268aeb05fc266c509",
+      "bytes": 2974
+    }
+  },
+  "linuxValidation": {
+    "platform": "Debian x86_64 glibc, 6.1.0-50-amd64, network disabled, local QEMU TCG",
+    "build": "Validation build only. Clang 18.1.6 cross-compiled Linux ELF objects at -O0 with Debian headers. Native GCC 12.2 linked libxlc.so and built xl in the guest. Vendored Linux TCC built in the guest. No Linux GUI, slim library or distribution archive.",
+    "sha256": {
+      "release/linux_x64/libxlc.so": "f860a75be41a52475a1ade4cf9138dd2fca8852c4ea4343ad93fe1364f195fae",
+      "release/linux_x64/xl": "3a113995d69588953dd3f653b8f707758d689d9f75aa985dd3a7e11adbb6743e",
+      "tools/check_debugger.py": "72f56da8232dd0ba760161d119a04e8919010473b09a4064dd6ec65b3443898b"
+    },
+    "tests": "Real DAP/CLI suite repeated with the unmodified tools/check_debugger.py and default timeouts. VM shut down."
+  },
+  "validation": {
+    "tools/check_debugger.py": "pass on win_x64 and linux_x64: launch, attach, embedded host, JIT, source checksums, macros, cross-file stack, recursion, exported constants, exceptions, evaluation, edits, async, generators, I/O, disconnect and plain build",
+    "ide/tools/check_debugger.py": "pass on win_x64: hidden real GUI, launch, JIT with function breakpoint, restore, attach to in-memory script, change 42 to 43, detach and verify host output",
+    "liveAttach": "passed on Windows with XLD_WAIT=0, subsequent disconnect preserved running target",
+    "cHosts": "GCC -Werror, same sample source. Slim host outputs 42 then 0. Compiler host outputs 42. DAP edit yielded 45 on detach.",
+    "buildInputs": 305,
+    "sourceReportCases": 22,
+    "ideBuildInputChecks": 111,
+    "ideInput": "passed C and xlang editing, Unicode, IME, focus, undo and read-only",
+    "preprocessor": "58 CLI invocations and both host contexts, LSP project and five unsaved revisions passed",
+    "dllBoundary": "99 public APIs checked, compiler-only debug exports, zero debug target headers in slim VFS",
+    "learningExamples": {
+      "passed": 285,
+      "debugAot": 282,
+      "cHosts": 3,
+      "procedure": "Language and stdlib catalog with normal JIT, --debug added to executable AOT invocations in the local test driver. C shared-library hosts retain their normal build."
+    },
+    "knownFailure": "tools/check_docs_index.ps1 has 824 existing findings. Its diagnostics are identical to the earlier local documentation check. No debugger guide finding."
+  },
+  "debugSourcesAndTests": {
+    "docs/xlang-dap.md": {
+      "sha256": "d24b2d89d85bde6f2462db4b7c73628219fe0474f70e0337989e7618df3af940",
+      "bytes": 11880
+    },
+    "examples/debugger/bill.xl": {
+      "sha256": "e5a4103a0b7efafc559d14b9d10df435f7d7d3fbbb90d8cf0bf06b62d402e737",
+      "bytes": 150
+    },
+    "examples/debugger/demo.xlp": {
+      "sha256": "10bd26c761c7435996d1801c02f6189d511d3b38788cf0694391378ce4702e6b",
+      "bytes": 79
+    },
+    "examples/debugger/main.xl": {
+      "sha256": "db8f1a2cbebffacece83de20ee722915e7604aba288cafe03cd5747eec484c55",
+      "bytes": 244
+    },
+    "examples/debugger/xl_dll_debug_host.c": {
+      "sha256": "a35382b9023b56c766f70aa11f17207dbd838d1c797dbf6e2e07da8713b65518",
+      "bytes": 1192
+    },
+    "ide/src/ui/debug_view.c": {
+      "sha256": "a98abf236fbafa48e0a803035c56bfe1f773723edaeb988e81ac005c32ecc3ee",
+      "bytes": 51198
+    },
+    "ide/src/ui/debug_view.h": {
+      "sha256": "b5f244704b62f898eab9384a2bcd433d14110e028fa0831c29084d0f62e9fe29",
+      "bytes": 419
+    },
+    "ide/tools/check_debugger.py": {
+      "sha256": "713b2ae4136340da02446e7db978952f328db12a9043aaf9090216145fff571e",
+      "bytes": 2918
+    },
+    "src/debug/xld_break.inc": {
+      "sha256": "edb798e9b2ebfbff0b5a118769fffa0475aa169d9f225e6b812bff9bcfa5dd0b",
+      "bytes": 2887
+    },
+    "src/debug/xld_cli.inc": {
+      "sha256": "4395a8ec2c71398eb843da51a3bb58fb73adcf715e69e196dae9ace8b98cd3a8",
+      "bytes": 5041
+    },
+    "src/debug/xld_dap.inc": {
+      "sha256": "dadcbfa869191892d3a497e52b3b84111dcf58a06a4163836ae699e30d788201",
+      "bytes": 21951
+    },
+    "src/debug/xld_eval.inc": {
+      "sha256": "6cde93295f6087d97a08150e5dfc22f4fd0c583d523d6b6ad0f3085beb8a5100",
+      "bytes": 9472
+    },
+    "src/debug/xld_platform.inc": {
+      "sha256": "4e44e357580c6b2dbb69f7e611202d8993b63e5d4e5e91386c24e74d2b6b1b79",
+      "bytes": 5071
+    },
+    "src/debug/xld_session.inc": {
+      "sha256": "112388f8bb1aecc607dab4d9ecdc9df66cdb81e98fb39e77927f911ce4a84196",
+      "bytes": 18229
+    },
+    "src/debug/xld_wire.h": {
+      "sha256": "021aeb3d3bdf3336fd8119bfc6f799d9df881d1a44fbfdf53bea69d6f25e7900",
+      "bytes": 4282
+    },
+    "src/runtime/xl6_debug_target.h": {
+      "sha256": "652740da934c3cdb72cc8e6e7ccb3e4d78ba8e8225afdd92f97003c557539c81",
+      "bytes": 13523
+    },
+    "src/runtime/xl6_debug_transport.h": {
+      "sha256": "2f2767e9ac5f3e9ed73b9cb427cb1d5a2edd89ea293449ee356b9b397c07974e",
+      "bytes": 5994
+    },
+    "src/runtime/xl6_debug_values.h": {
+      "sha256": "843911f11d5c091ceb40729b7a82c82982bc29eab985740170d37485f914fd92",
+      "bytes": 4229
+    },
+    "src/runtime/xl6_debug_write.h": {
+      "sha256": "88147f443e36a9b9a871524f9deba663d7a26e350738ab6268aeb05fc266c509",
+      "bytes": 2974
+    },
+    "test/debug/caught.xl": {
+      "sha256": "553eb275833fdffeca7a24b5c7772b419e479b2ebfd80e883d5ab5cf1dcf8832",
+      "bytes": 170
+    },
+    "test/debug/demo.xlp": {
+      "sha256": "10bd26c761c7435996d1801c02f6189d511d3b38788cf0694391378ce4702e6b",
+      "bytes": 79
+    },
+    "test/debug/exports.xl": {
+      "sha256": "1d7b2128dbfc7579f4f6d171e3336c67002a102f0ab7fe79fa5c2310752e69f5",
+      "bytes": 119
+    },
+    "test/debug/helper.xl": {
+      "sha256": "4a0a1e9429d3b538b908b2841c80afbacab94ac31022281daf4ea2cf488d9ce5",
+      "bytes": 150
+    },
+    "test/debug/loop.xl": {
+      "sha256": "5a3240995c269d16233ac7e232ec86dab4058499b553eccafa9238c17c70e870",
+      "bytes": 56
+    },
+    "test/debug/main.xl": {
+      "sha256": "b8b738d28a31f61848635fa809a73f5b83b3ddf4ac2cd9ea659ae28b179628ac",
+      "bytes": 180
+    },
+    "test/debug/recursion.xl": {
+      "sha256": "f4724e7f78862e2051fbcc5fac6adb51d6bcda84ff6a49023deb727831ca0517",
+      "bytes": 134
+    },
+    "test/debug/tasks.xl": {
+      "sha256": "43060d0f13e414ef62206293ce9a34827848374566dd8c6ac650df8c84ff613f",
+      "bytes": 481
+    },
+    "test/debug/values.xl": {
+      "sha256": "2dcb760bcd5f6e84c749cb7d0eeba291615cfd1eb5154b3295105fc807636951",
+      "bytes": 277
+    },
+    "tools/check_debugger.ps1": {
+      "sha256": "85acb81f46099ca06af738a568f6d8d4360a957a98557bfcaa7838e258fa0eeb",
+      "bytes": 912
+    },
+    "tools/check_debugger.py": {
+      "sha256": "72f56da8232dd0ba760161d119a04e8919010473b09a4064dd6ec65b3443898b",
+      "bytes": 18858
+    },
+    "tools/debugger_embedded_host.py": {
+      "sha256": "865422211e38ab3b461e9bc07c7b47cea8466cf036a2e3c98248a6d5aa3c723e",
+      "bytes": 948
+    }
+  },
+  "localEvidence": {
+    "ide/build/Release/gui-candidate-build-inputs.json": {
+      "sha256": "3519df6815a532ff2e02d817cce1fa0f445fa981427090febde0bde187e208bd",
+      "bytes": 261532
+    },
+    "build/tmp/tcc_builtin_resources.c.stamp.json": {
+      "sha256": "0f356dd41422fb88fbe7fc1ebeb3275dbd21f44d3309efe426dccd4442f77792",
+      "bytes": 844296
+    },
+    "build/tmp/tcc_builtin_resources_runtime.c.stamp.json": {
+      "sha256": "90bf5ac7307e6ec2eaede55595f915c134d60e9f7f2542ca9a3ee678e51c84e7",
+      "bytes": 161587
+    },
+    "build/dap/lessons.json": {
+      "sha256": "e6a5f6b7690538127fa4baa56833bddf4ce545415cdfa39ac03d3678e23a8985",
+      "bytes": 78825
+    },
+    "build/dap/gui-input.log": {
+      "sha256": "16d3e70e95c1b2986f72da147ff6ee3d5d55fdd0f7ca3897392d150606a79da8",
+      "bytes": 627
+    },
+    "build/dap/build-inputs-cac3bce5-65ec-4921-887b-87246c38f670/evidence.json": {
+      "sha256": "2f31a6683872588474c76136637c11d9b4920a55e7f86948d0b5355a9041ae38",
+      "bytes": 31783
+    },
+    "build/test/source-report-e9211bad-ae78-4a6b-acf2-ff257670e54b/evidence.json": {
+      "sha256": "6e59ae195f811aefa9fe0361016a5e95b566db1a3854bb65063599c5c28528af",
+      "bytes": 5008
+    },
+    "build/dap/linux/vm.log": {
+      "sha256": "410772f33a786339cadb3679c63eea0829a3c8e4b9356bdfac8156594cef5eca",
+      "bytes": 3495
+    },
+    "build/dap/docs.log": {
+      "sha256": "a5b84ef9556837f1a38d813ecfbe14299abd76cd8613ce0b5e2903676c21dc12",
+      "bytes": 67622
+    },
+    "ide/build/Release/dap-cases-07269ecc/launch/result.log": {
+      "sha256": "85653744a59b82b8cd47b2c0ea68dfd1e078d09ce813e4d9051a0f1f81e43aed",
+      "bytes": 220
+    },
+    "ide/build/Release/dap-cases-07269ecc/launch/debug.png": {
+      "sha256": "eeb1d0b1098fbad9552eeb0de8072cad62ce421f2c575686c5a8f5df804a6c1a",
+      "bytes": 82360
+    },
+    "ide/build/Release/dap-cases-07269ecc/jit/result.log": {
+      "sha256": "7bdaf4dc585d0efe7c3a3bc7b64e267b8035ab9c1e07cae178f37eb131099007",
+      "bytes": 220
+    },
+    "ide/build/Release/dap-cases-07269ecc/jit/debug.png": {
+      "sha256": "98cf8b8ce5c779c38db5dac3ae56af92d0a13d134dc14ee7f528fc5141720ad7",
+      "bytes": 82237
+    },
+    "ide/build/Release/dap-cases-07269ecc/attach/result.log": {
+      "sha256": "4967bfe1c9bc685081f9a604044a6d57656ffd7224c8d3538cb4f2644510cd8f",
+      "bytes": 184
+    },
+    "ide/build/Release/dap-cases-07269ecc/attach/debug.png": {
+      "sha256": "7fa482eb5dd2a5a1d38d30c02cf30420e539f88c2f10e8b8923981ef3885b859",
+      "bytes": 68116
+    }
+  }
+}
