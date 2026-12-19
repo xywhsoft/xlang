@@ -99,6 +99,7 @@
 !/dev/release-materials/provenance/xlang-profiler-20261218.json
 !/dev/release-materials/provenance/xlang-clang-20261218.json
 !/dev/release-materials/provenance/xlang-toolchains-20261219.json
+!/dev/release-materials/provenance/xlang-clang-xge-20261219.json
 *.xlprof
 *.xlprof.control
 !/dev/release-materials/provenance/xlang-debug-project-20261218.json

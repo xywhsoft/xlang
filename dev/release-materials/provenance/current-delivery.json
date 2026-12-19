@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-19",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localClangGraphics": {
+    "date": "2026-12-19",
+    "configuration": "Release",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/xlang-clang-xge-20261219.json",
+    "provenanceSha256": "54378a158a021907ba7752dc4250fd8741be0ad66df773fbc4f4ab6b7bffad79",
+    "externalPublishPerformed": false
+  },
   "localClangToolchains": {
     "date": "2026-12-19",
     "configuration": "Release",

@@ -1,0 +1,152 @@
+{
+  "schema": 1,
+  "date": "2026-12-19",
+  "scope": "Local Windows host compiler and Clang XGE/XUI target SDKs for demo2",
+  "previousBuild": "dev/release-materials/provenance/xlang-toolchains-20261219.json",
+  "runtimeDirectory": "release/win_x64",
+  "externalPublishPerformed": false,
+  "runtimeFiles": {
+    "release/win_x64/xl.exe": {
+      "sha256": "88366405f82dc8af9866fb662dbde5535e77b716e67f8177f6f334792285c6df",
+      "bytes": 202240
+    },
+    "release/win_x64/xlc.dll": {
+      "sha256": "2ac50827015fb6138624996e7f2e5c1fc2b955a3fd5342f9790561f676fca4b8",
+      "bytes": 26509312
+    },
+    "release/win_x64/xl.dll": {
+      "sha256": "7dd5036375673db306792c46dcf224e9f47c1704187993d751a271be2b6b309e",
+      "bytes": 17936896
+    },
+    "release/win_x64/xlc.def": {
+      "sha256": "d1dc225daa640cad5b0519733d37f158be3ceafe7a0b4cb927e920ed63f3335b",
+      "bytes": 249196
+    },
+    "release/win_x64/xl.def": {
+      "sha256": "e57e7b7e74970873cc866699f6f9598c083cfa41740d2c3f2ff87d573709a419",
+      "bytes": 248029
+    },
+    "release/win_x64/include/__xl_runtime/xl_android_xge.h": {
+      "sha256": "1c73ac8126bbfd122ee019cba489a21fd04476105698b14ae4b1d84fdd2fe19d",
+      "bytes": 4016
+    },
+    "release/win_x64/toolchains/apk/build_android_apk.py": {
+      "sha256": "cf8e5e697ed07739a43c03179f83c563f65e741149a7569cfa77030503c53ea9",
+      "bytes": 7213
+    }
+  },
+  "compilerChanges": [
+    "3f8909307",
+    "cd6635b83",
+    "aae9d7841",
+    "70bcd6212",
+    "76179b60b",
+    "cfc410683",
+    "2e6f6d0fe"
+  ],
+  "engineCommit": "c4fe4dde8b53cc69dc3286a797fad447886ef458",
+  "treeSha256Format": "For each subtree, SHA-256 of UTF-8 records sorted by relative POSIX path in Unicode code point order. Each record is lowercase hex SHA-256, two spaces, relative path and one LF.",
+  "stageTool": "tools/stage_clang_xge.py",
+  "targets": {
+    "win_x64": {
+      "packages": [
+        "_xge_native",
+        "xge",
+        "xui"
+      ],
+      "objects": 148,
+      "archiveSha256": "7a990355ca210d1e301ce7c6b3b7d5051eac6af0bb83329b699c59a469afccfc",
+      "xrtHeaderSha256": "035fb8b8ffd4968f0abd615857ef2a351b25e15d2b9e814bb395cfb604504862",
+      "targetTree": {
+        "files": 3394,
+        "bytes": 244906108,
+        "treeSha256": "3de283d95e5dd120fa374b31a339a9e3f5cf47b7dae846d4822214ee96373bb1"
+      },
+      "extensions": {
+        "files": 422,
+        "bytes": 20078957,
+        "treeSha256": "dc59ddfe53fc69df18f5f2be54a270141ab1d50bb21171c9ef0d872be5d34980"
+      }
+    },
+    "linux_x64": {
+      "packages": [
+        "_xge_native",
+        "xge",
+        "xui"
+      ],
+      "objects": 148,
+      "archiveSha256": "a4a31d5ba713a3bcce7ab709134f287de788db335dfe6f4476c5958b4cc5d4ab",
+      "xrtHeaderSha256": "035fb8b8ffd4968f0abd615857ef2a351b25e15d2b9e814bb395cfb604504862",
+      "targetTree": {
+        "files": 2571,
+        "bytes": 73909031,
+        "treeSha256": "01288cecfc9b3d41ee70c967cd782d67bd0ee88d7a01ee4aaf1e8bbb3993ae0b"
+      },
+      "extensions": {
+        "files": 422,
+        "bytes": 20314698,
+        "treeSha256": "2b48706b879ec53f84abf981c044421876e51978854af655a263e8bced8b39f5"
+      }
+    },
+    "android_arm64": {
+      "packages": [
+        "_xge_native",
+        "xge",
+        "xui"
+      ],
+      "objects": 149,
+      "archiveSha256": "583852cbd5d1dc960652b12edc06755c684078f5ca832183869577f0878e9aa4",
+      "xrtHeaderSha256": "035fb8b8ffd4968f0abd615857ef2a351b25e15d2b9e814bb395cfb604504862",
+      "targetTree": {
+        "files": 3240,
+        "bytes": 64544906,
+        "treeSha256": "3ea23b51e262b59e87f3833c06b4741aa2d3f16627db2a23b4b153ab219577fd"
+      },
+      "extensions": {
+        "files": 422,
+        "bytes": 19463530,
+        "treeSha256": "8b691de5cdab39d5fb2dc5d3b7063e281967def54dcb6d90759b7f725340bd5a"
+      }
+    }
+  },
+  "demo2": {
+    "directory": "D:/game_git/数字电路模拟器/demo2",
+    "revision": "c3099c2f11994a1b6581a8aa354d89d6421f322b",
+    "artifacts": {
+      "Shelter-linux_x64.tar.gz": {
+        "sha256": "5a773a6d71d9d2b91c421f5fb598fa1b43c621116623c650c2e6bbd193640c02",
+        "bytes": 23774970
+      },
+      "Shelter-win_x64_clang.zip": {
+        "sha256": "e933994977a8553f432b387adf2dbfd726295a4edab576f3b286578988bbf348",
+        "bytes": 14674434
+      },
+      "android_arm64/Shelter-debug.apk": {
+        "sha256": "ba6b86b404b778295c8080f320485b1c5f932a425ef61f0db192804d0ecd628e",
+        "bytes": 36969908
+      }
+    },
+    "screenshots": {
+      "final-linux.png": {
+        "sha256": "6b9e86a50ef74bf1a02a7f6f09e2b5a921deb9009d741245daef76abb247ec2f",
+        "bytes": 211856
+      },
+      "finalwin/screenshots/sample.png": {
+        "sha256": "40ed0c058835dceb3d786da6d8becd930f4f3f5050f94bfa3e37b95b2de0191e",
+        "bytes": 214973
+      }
+    }
+  },
+  "validation": {
+    "compiler": "Bundled target matrix passed including XGE/XUI, C mixing, LTO and strip. Repeated quick graphics matrix after rebuilding the three archives.",
+    "windows": "TCC normal and --debug builds passed. Ran build.py --test on a private copy, Clang fixtures including restart and 1280x720 zh-CN levels-map capture.",
+    "linux": "QEMU x86_64 Nehalem, Debian 12, Xvfb and Mesa llvmpipe. Checked 1280x720 zh-CN and 960x540 en captures, X11 keyboard language selection and settings.xlon write, exit, trusted precompiled callbacks, shared settings, restart and invalid settings handling.",
+    "android": "ARM64 graphics Activity linked with a single ANativeActivity_onCreate, pause, shutdown and deferred module finalization. Debug APK with 34 assets, zipalign and v2/v3 signature verification. Compiled four CLI fixtures.",
+    "limits": [
+      "No Android device or emulator run. Touch, rotation, background recovery and re-entry require device testing.",
+      "Clang AOT uses explicitly precompiled providers. Runtime source compilation remains on Windows TCC.",
+      "XGE 2D and XUI profile. No acceptance claim for other extensions, 3D or native Wayland."
+    ]
+  },
+  "localEvidence": "build/port"
+}
