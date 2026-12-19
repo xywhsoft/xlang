@@ -206,12 +206,50 @@ python tools/eco_packages.py select --source mylib --target linux_x64 --profile 
 | `app.dataDir()` | 返回按程序名称区分的用户数据目录，Android 返回应用私有数据目录 |
 | `app.dataDir(true)` | 桌面便携布局，与原来的程序旁存档兼容。Android 仍用私有数据目录 |
 | `app.cacheDir()` | 返回缓存目录。缓存可丢弃，不能作为唯一存档位置 |
-| `app.hasService(name)` | 查询目录服务或 `openUri`。宿主可覆盖默认实现 |
+| `app.configDir()` | 返回当前程序的配置目录。Windows 使用 APPDATA，Linux 使用 XDG_CONFIG_HOME，Android 使用应用私有数据目录 |
+| `app.tempDir()` | 返回系统临时目录，Android 与 `cacheDir()` 相同。调用方负责选择不冲突的文件名 |
+| `app.hasService(name)` | 按方法名查询当前宿主是否提供服务，例如 `"pickFile"`。服务存在时，具体操作仍可能失败 |
+| `app.clipboardText()` | 读取纯文本。Windows 和 Android 无文本时返回空串。服务不可用或读取失败时抛出异常 |
+| `app.setClipboardText(text)` | 写入纯文本，返回成功与否。文本包含内嵌 NUL 时抛出异常 |
+| `app.pickFile()` | 同步选择单个已有文件。返回绝对路径，取消返回空串。服务不可用或路径无效时抛出异常 |
+| `app.hasPermission(name)` | 只查询已授予的权限，例如 `"android.permission.INTERNET"`。无权限或没有查询服务时返回 false |
+| `app.lifecycleState()` | 返回宿主当前状态，无生命周期服务时返回 `"unknown"` |
 | `app.openUri(uri)` | 接受 http、https 和 mailto 地址。无服务或宿主拒绝时可返回 false，非法地址应处理异常 |
 
-调用方负责按需创建可写目录。桌面 Windows 优先使用 LOCALAPPDATA，Linux 优先使用 XDG_DATA_HOME 和 XDG_CACHE_HOME。Android 由 Activity 适配器设置资源及数据路径。使用 [C 宿主表](../src/runtime/xl_app_host.h) 的程序在应用线程第一次调用 `app.*` 前注册一次，保持上下文及返回的 UTF-8 文本有效至关闭。回调同步执行，宿主负责必要的 UI 线程切换。见[混编样例](../test/eco/host.xl)和[对应的 C 文件](../test/eco/host.c)。
+调用方负责按需创建可写目录。Windows 的数据和缓存优先使用 LOCALAPPDATA。Linux 优先使用绝对路径 XDG_DATA_HOME、XDG_CACHE_HOME、XDG_CONFIG_HOME，缺省时使用用户主目录下的 `.local/share`、`.cache`、`.config`。Android 由 Activity 适配器设置资源、数据和缓存路径。
 
-Android 没有默认的 URI 打开回调，`process.open` 在编译期给出替代提示。不要假设系统存在 xdg-open。Clang AOT 下的嵌入式编译器调用、相关类型及导入也会在检查阶段被拒绝。可以用只读宏选择代码分支。
+```xl
+if app.hasService("pickFile")
+    try
+        auto selected = app.pickFile()
+        if selected != ""
+            println(selected)
+        end
+    catch e
+        println("文件选择失败")
+    end
+else
+    println("当前环境没有文件选择器")
+end
+```
+
+- Windows 使用 Unicode 系统剪贴板和系统打开文件对话框。Linux 需要图形会话，Wayland 使用 `wl-copy`、`wl-paste`，X11 使用 `xclip`，选文件使用 `zenity` 或 `kdialog`。读写分别探测。Linux 仅查找 PATH 中的绝对目录，通过标准输入传递文本，每次最多读取 16 MiB。无桌面时可提供命令行路径输入。
+- Android 普通 Activity 支持 `created`、`started`、`active`、`paused`、`stopped`、`destroyed`。XGE 通过自己的启动、挂起、恢复和退出回调更新状态。读取的是调用时的状态，应用可能看不到短暂的中间状态。
+- Android 的 `app.openUri` 通过系统 Intent 打开地址。剪贴板受[系统焦点限制](https://developer.android.com/reference/android/content/ClipboardManager#getPrimaryClip())，读到空串也可能是当前窗口无权读取。权限查询不会弹出授权框。默认 Activity 不提供同步文件选择器，普通共享库需要宿主安装服务。使用 [JNI 线程接口](https://developer.android.com/ndk/guides/jni-tips) 时，适配器按调用线程取得环境，并在使用完毕后分离由它附加的线程。
+
+### 接入 C 宿主
+
+在应用线程首次调用 `app.*` 前通过 [C 宿主表](../src/runtime/xl_app_host.h) 注册一次，保持上下文有效至程序结束。回调同步执行，宿主负责必要的 UI 线程切换。
+
+- 已有 [V1 混编样例](../test/eco/host.c) 继续使用 `xlAppInstallV1`。新宿主可使用 [V2 混编样例](../test/eco/host2.c) 的 `xlAppInstallV2`，设置 `base.size = sizeof(XL_AppHostV2)` 和 `base.version = 2`。
+- `base.directory` 返回绝对目录，`base.hasService` 声明可用的方法。共用 `readText` 回调按名称处理剪贴板读取、选文件和生命周期状态。只实现其中一部分时应通过 `base.hasService` 说明范围。写剪贴板与查询权限使用独立回调。
+- 运行时立即复制回调返回的 UTF-8 文本。指针至少保持到同一线程下次回调，空串表示空文本或取消，NULL 表示失败。
+
+在 Windows SDK 开发机执行 `python tools/check_app_services.py --vm build/dap/linux`，验证 TCC、三目标 Clang、Windows 隔离窗口站及无网络 Linux 虚拟机。省略 `--vm` 时只交叉编译 Linux。Linux 桌面工具由受控脚本模拟。Android 只编译和链接普通 Activity 与 XGE 入口，设备验收另行进行。
+
+### 平台能力宏
+
+Android 的 `process.open` 在编译期提示使用 `app.openUri`。Clang AOT 下的嵌入式编译器调用、相关类型及导入也会在检查阶段被拒绝。可以用只读宏选择代码分支。
 
 ```xl
 #ifdef XL_HAS_EMBEDDED_TCC

@@ -19,10 +19,17 @@ writeln(string text = "")
 
 ```text
 app.cacheDir() as string
+app.clipboardText() as string
+app.configDir() as string
 app.dataDir(bool portable = false) as string
+app.hasPermission(string name) as bool
 app.hasService(string name) as bool
+app.lifecycleState() as string
 app.openUri(string uri) as bool
+app.pickFile() as string
 app.resourceDir() as string
+app.setClipboardText(string text) as bool
+app.tempDir() as string
 ```
 
 ## array
