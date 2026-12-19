@@ -34,7 +34,9 @@ static int fake(int argc, char **argv)
     }
     if (!strcmp(argv[2], "timeout") || !strcmp(argv[2], "utf8timeout")) {
         fputs("executed-once", stdout); fflush(stdout);
-        xrtSleep(3000);
+        /* Leave time for a slow Windows process launch before the timeout.
+         * The fake action must still be pending when the caller stops it. */
+        xrtSleep(15000);
         return 0;
     }
     if (!strcmp(argv[2], "fail")) { fputs("adb failed", stderr); return 7; }
@@ -104,7 +106,7 @@ int main(int argc, char **argv)
     REQUIRE(xbot_adb_text_utf8(&d, "com.android.adbkeyboard/.AdbIME", "hello", &r) == XBOT_ADB_IME_MISMATCH); check_output(&r, "another/.Ime\n");
     d.serial = "queryfail";
     REQUIRE(xbot_adb_text_utf8(&d, "com.android.adbkeyboard/.AdbIME", "hello", &r) == XBOT_ADB_EXIT_ERROR); xbot_adb_result_unit(&r);
-    d.serial = "utf8timeout"; d.timeout_ms = 200;
+    d.serial = "utf8timeout"; d.timeout_ms = 3000;
     REQUIRE(xbot_adb_text_utf8(&d, "com.android.adbkeyboard/.AdbIME", "hello", &r) == XBOT_ADB_TIMEOUT); check_output(&r, "executed-once");
     d.serial = "abc ;$() quote\" slash\\"; d.timeout_ms = 5000;
     REQUIRE(xbot_adb_tap(&d, -1, 0, &r) == XBOT_ADB_ARGUMENT); xbot_adb_result_unit(&r);
@@ -117,7 +119,7 @@ int main(int argc, char **argv)
     REQUIRE(r.process.StdoutSize == 256u * 1024u && r.process.StderrSize == 256u * 1024u); xbot_adb_result_unit(&r);
     d.serial = "overflow"; REQUIRE(xbot_adb_key(&d, 1, &r) == XBOT_ADB_PROCESS_ERROR);
     xbot_adb_result_unit(&r);
-    d.serial = "timeout"; d.timeout_ms = 200;
+    d.serial = "timeout"; d.timeout_ms = 3000;
     REQUIRE(xbot_adb_tap(&d, 1, 2, &r) == XBOT_ADB_TIMEOUT);
     check_output(&r, "executed-once");
     d.adb_path = "no-such-xbot-adb-executable";
