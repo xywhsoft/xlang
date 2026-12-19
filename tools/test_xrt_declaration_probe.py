@@ -21,6 +21,20 @@ class DeclarationProbeTests(unittest.TestCase):
         actual = "#include <stddef.h>\n#include <stdbool.h>\n#define XRT_API\n" + SOURCE
         return declaration_probe(inventory(declaration), {}, include=actual, api="XRT_API")
 
+    @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
+    def test_full_width_integer_constants(self):
+        values = {"UNKNOWN": (1 << 64) - 1, "HIGH": 1 << 63, "LOW": -(1 << 63)}
+        for actual in ("UINT64_MAX", "(UINT64_MAX - 1)", "(-1)"):
+            header = ("#include <stdint.h>\n#define HIGH (UINT64_C(1) << 63)\n"
+                      f"#define LOW INT64_MIN\n#define UNKNOWN {actual}\n")
+            source = declaration_probe(inventory(header), values, include=header, api="XRT_API")
+            proc = subprocess.run(["gcc", "-std=gnu11", "-Werror", "-fsyntax-only", "-x", "c", "-"],
+                                  input=source, capture_output=True, text=True)
+            self.assertEqual(proc.returncode == 0, actual == "UINT64_MAX", proc.stderr)
+        for value in (1 << 64, -(1 << 63) - 1):
+            with self.assertRaisesRegex(ValueError, "64-bit range"):
+                declaration_probe(inventory(header), {"UNKNOWN": value}, include=header, api="XRT_API")
+
     def test_api_marker(self):
         with self.assertRaisesRegex(ValueError, "unexpected API marker"):
             self.probe(SOURCE.replace("XRT_API", "OTHER_API"))

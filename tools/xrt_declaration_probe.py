@@ -48,6 +48,19 @@ def field_layout(declarations, prefix=""):
                 yield prefix + key, False
 
 
+def constant_check(key, value):
+    """Keep the full range of integer constants in the C assertion."""
+    if isinstance(value, int):
+        if not -(1 << 63) <= value < (1 << 64):
+            raise ValueError(f"constant outside 64-bit range: {key}")
+        if value >= (1 << 63):
+            # Do not let a signed -1 pass as the UINT64_MAX sentinel.
+            return f"SAME(({key}) > 0, 1); SAME((unsigned long long){key}, {value}ULL);"
+        if value == -(1 << 63):
+            return f"SAME((long long){key}, (-9223372036854775807LL - 1));"
+    return f"SAME((long long){key}, {value});"
+
+
 def declaration_probe(data, constants, *, include, api):
     # Compare actual types, not casts or assignments. Keep nested field types
     # intact, changing only the new record's tag and typedef name.
@@ -125,7 +138,7 @@ def declaration_probe(data, constants, *, include, api):
                 if anonymous:
                     lines.append(f"TYPE(__typeof__({key}), __typeof__(expected_{key}));")
                 if key in constants:
-                    lines.append(f"SAME((long long){key}, {constants[key]});")
+                    lines.append(constant_check(key, constants[key]))
         else:
             lines.append(definition)
             for key, aggregate in field_layout(record["fieldDeclarations"]):
@@ -146,5 +159,5 @@ def declaration_probe(data, constants, *, include, api):
         lines.append(f"SAME(_Alignof({name}), _Alignof({expected}));")
     # Also check constants inherited from dependencies.
     for key in sorted(constants.keys() - data["enumerators"].keys()):
-        lines.append(f"SAME((long long){key}, {constants[key]});")
+        lines.append(constant_check(key, constants[key]))
     return "\n".join(lines) + "\n"
