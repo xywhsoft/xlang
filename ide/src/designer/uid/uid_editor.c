@@ -2006,7 +2006,7 @@ static int arrange_geometry(uid_editor *e, int command) {
     int vertical = command == UID_EDIT_ALIGN_TOP || command == UID_EDIT_ALIGN_MIDDLE ||
         command == UID_EDIT_ALIGN_BOTTOM || command == UID_EDIT_DISTRIBUTE_V;
     int count = e->selection_count;
-    if (!manual_selection(e, distribute ? 3 : 2))
+    if (count < 2 || count > UID_MAX_NODES || !manual_selection(e, distribute ? 3 : 2))
         return UID_INVALID;
     const char *axis = vertical ? "y" : "x";
     arrange_extent items[UID_MAX_NODES];

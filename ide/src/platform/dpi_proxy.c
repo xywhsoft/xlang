@@ -355,6 +355,7 @@ static int drawMeshTriangles(xui_proxy pProxy, xui_draw_context pDraw, const xui
 {
     xide_dpi_proxy* s=state(pProxy);
     if(!s || !pVertices || iVertexCount<0 || (size_t)iVertexCount>SIZE_MAX/sizeof(xui_mesh_vertex_t))return XUI_ERROR_INVALID_ARGUMENT;
+    if(!iVertexCount)return s->raw.drawMeshTriangles(&s->raw,rawDraw(pDraw),pVertices,0,pIndices,iIndexCount,iFlags);
     xui_mesh_vertex_t small[16];
     xui_mesh_vertex_t* transformed=iVertexCount<=16 ? small:malloc((size_t)iVertexCount*sizeof(*transformed));
     if(!transformed && iVertexCount)return XUI_ERROR_OUT_OF_MEMORY;
