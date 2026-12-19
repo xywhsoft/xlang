@@ -29,6 +29,9 @@ extern "xl_imgui_edit" @header("imgui_widgets.h") @no_raise func _edit(string la
 extern "xl_imgui_event_text" @header("imgui_widgets.h") @no_raise func _eventText(point data) as string
 extern "xl_imgui_apply_event" @header("imgui_widgets.h") @no_raise func _applyEvent(point data, string value, c_int length, c_int caret, c_int first, c_int last) as bool
 typedef NativeHandler = func(point) as c_int
+export typedef WindowSizer = func(ImVec2, ImVec2, ImVec2) as ImVec2
+extern "xl_imgui_begin_constrained" @header("imgui_widgets.h") @c_sync_callback(3,-1,0,"first","imgui_widgets.h") func _beginConstrained(string name, ImVec2 minimum, ImVec2 maximum, NativeHandler callback) as bool
+
 extern "xl_imgui_edit_events" @header("imgui_widgets.h") @c_sync_callback(7,-1,0,"first","imgui_widgets.h") func _editEvents(string label, string hint, point buffer, c_int capacity, bool multiline, ImVec2 size, c_int flags, NativeHandler callback) as bool
 
 extern "xl_imgui_dynamic_new" @no_raise func _dynamicNew(string source) as point
@@ -110,6 +113,26 @@ end
 
 func finite(c_float value)
     if not math.isFinite(float(value)) then throw ValueError "Expected a finite ImGui coordinate or value" end
+end
+
+func sizeRange(c_float low, c_float high)
+    finite(low)
+    finite(high)
+    if low == -1 and high == -1 then return end
+    if low < 0 or low >= 2147483648.0 or high < low then throw ValueError "Invalid ImGui window size range" end
+end
+
+func resizeWindow(point data, WindowSizer resize) as c_int
+    auto event = ImGuiSizeCallbackData(data)
+    auto size = resize(event.DesiredSize, event.CurrentSize, event.Pos)
+    finite(size.x)
+    finite(size.y)
+    // Dear ImGui truncates each result to a signed int before applying the style minimum.
+    if size.x < 0 or size.y < 0 or size.x >= 2147483648.0 or size.y >= 2147483648.0 then
+        throw ValueError "Invalid ImGui size callback result"
+    end
+    event.DesiredSize = size
+    return 1
 end
 
 export func vec2(c_float x, c_float y) as ImVec2
@@ -301,19 +324,42 @@ export class Context
         self.active = true
     end
 
-    func beginWindow(string name, c_float width=280, c_float height=160) as bool
+    private func prepareWindow(string name, c_float width, c_float height)
         if self.inTable then throw RuntimeError "Cannot change ImGui scopes during a table callback" end
         point handle = self.checked()
         if not self.active then throw RuntimeError "Start an ImGui frame first" end
         if name == "" then throw ValueError "ImGui window name is empty" end
         finite(width)
         finite(height)
-        if width < 0 or height < 0 then throw ValueError "Invalid ImGui window dimensions" end
+        if width < 0 or height < 0 or width >= 2147483648.0 or height >= 2147483648.0 then
+            throw ValueError "Invalid ImGui window dimensions"
+        end
         cstring(name)
         ImGui_SetCurrentContext(ImGuiContext(handle))
         if width != 0 or height != 0 then
             ImGui_SetNextWindowSize(vec2(width, height), ImGuiCond_FirstUseEver)
         end
+    end
+
+    func beginConstrainedWindow(string name, ImVec2 minimum, ImVec2 maximum, WindowSizer resize, c_float width=280, c_float height=160) as bool
+        sizeRange(minimum.x, maximum.x)
+        sizeRange(minimum.y, maximum.y)
+        NativeHandler callback = func(point data) as c_int
+            return resizeWindow(data, resize)
+        end
+        self.prepareWindow(name, width, height)
+        self.inCallback = true
+        try
+            bool visible = _beginConstrained(name, minimum, maximum, callback)
+            self.windows += 1
+            return visible
+        finally
+            self.inCallback = false
+        end
+    end
+
+    func beginWindow(string name, c_float width=280, c_float height=160) as bool
+        self.prepareWindow(name, width, height)
         bool visible = ImGui_Begin(name, null, 0)
         self.windows += 1
         return visible

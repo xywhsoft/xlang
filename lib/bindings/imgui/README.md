@@ -140,6 +140,22 @@ or destroy functions to manage an object owned by `Context`.
 An exception propagates after the native call returns. Closing or reentering
 the same managed context from a sampler raises `RuntimeError`.
 
+## 窗口尺寸约束
+
+`beginConstrainedWindow(name, minimum, maximum, resize, width=280, height=160)` 与
+`beginWindow` 一样，需要在返回后调用 `endWindow()`，包括返回 false 的情况。
+宽高同时传 0 时保留调用方设置的初始尺寸。每个方向可分别指定非负的最小值和最大值，
+同一方向同时传 -1 则沿用当前大小。使用 `vec2` 创建尺寸向量。
+
+`WindowSizer` 依次接收限制后的期望大小、当前大小和窗口位置。三个 `ImVec2` 都按值传递。
+回调返回新的大小，允许超出初始区间，ImGui 再截去小数并应用样式最小值。
+返回值须非负、有限且小于 2 的 31 次方。在一次 Begin 中可能多次求值，应只计算尺寸。
+不能在回调中重入同一个托管上下文。回调返回时恢复调用前的上下文，回调抛错时先结束
+本次窗口再传播异常，此时不要再为它调用 `endWindow()`。原生接口的延迟回调仍由调用方管理。
+
+- [视频预览尺寸](examples/preview_size.xl) 将窗口宽高对齐到 16 × 9 的整数倍，纯 CPU 包也能运行。
+- 桌面包另带 `examples/palette.xl`。设置 `XLANG_IMGUI_DEMO=1` 后运行，拖动窗口右下角让色块按整列排列，单击色块预览背景色。不设置时自动验证三、四、五列和背景像素。
+
 ## 可排序的长表格
 
 桌面包的 `examples/replenishment.xl` 展示 2,000 个商品的补货清单。默认按缺货量降序，

@@ -234,10 +234,16 @@ def main():
             cases.update({'test/clipboard.xl': 'ImGui local clipboard lifetime ok',
                           'test/clipboard_keys.xl': 'ImGui copy cut paste ok',
                           'examples/paste_order.xl': 'Received 订单-2048'})
+        if 'test/constraints.xl' in metadata['coverage']['tests']:
+            cases.update({'test/constraints.xl': 'ImGui window sizing ok',
+                          'test/constraint_lifetime.xl': 'ImGui sizing lifetime ok',
+                          'examples/preview_size.xl': 'Preview 480 x 270'})
         if 'test/text_dynamic.xl' in metadata['coverage']['tests']:
             cases.update({'test/text_dynamic.xl': 'ImGui dynamic edit events ok',
                           'test/text_growth.xl': 'ImGui automatic text growth ok',
                           'examples/work_note.xl': 'Packing checklist expanded'})
+        if 'examples/palette.xl' in metadata['coverage']['tests']:
+            cases['examples/palette.xl'] = 'ImGui palette ok'
         if 'examples/replenishment.xl' in metadata['coverage']['tests']:
             cases['examples/replenishment.xl'] = 'ImGui replenishment ok'
         if 'examples/desktop.xl' in metadata['coverage']['tests']:

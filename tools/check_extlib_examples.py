@@ -46,6 +46,7 @@ OFFLINE = {
         'command': 'Command status',
         'frame': 'ImGui frame ok',
         'paste_order': 'Received 订单-2048',
+        'preview_size': 'Preview 480 x 270',
         'widgets': 'ImGui widgets ok',
         'work_note': 'Packing checklist expanded',
     },

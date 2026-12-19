@@ -1,0 +1,25 @@
+import imgui
+
+// Snap the preview to whole 16 x 9 blocks during window resizing.
+func main(...)
+    auto ui = imgui.Context()
+    imgui.WindowSizer fit = func(imgui.ImVec2 desired, imgui.ImVec2 current, imgui.ImVec2 position) as imgui.ImVec2
+        int blocks = int(desired.x) / 16
+        return imgui.vec2(c_float(blocks * 16), c_float(blocks * 9))
+    end
+    try
+        auto low = imgui.vec2(320, 180)
+        auto high = imgui.vec2(640, 360)
+        ui.newFrame(800, 600)
+        if ui.beginConstrainedWindow("Video preview", low, high, fit, 493, 300) then
+            auto size = imgui.ImGui_GetWindowSize()
+            string summary = "Preview " + string(int(size.x)) + " x " + string(int(size.y))
+            ui.text(summary)
+            println(summary)
+        end
+        ui.endWindow()
+        assert ui.render().vertices > 0
+    finally
+        ui.close()
+    end
+end

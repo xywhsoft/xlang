@@ -1,0 +1,72 @@
+import imgui
+
+class SizingControl
+    int mode
+end
+
+func main(...)
+    auto ui = imgui.Context()
+    auto other = imgui.Context()
+    auto lower = imgui.vec2(160, 80)
+    auto upper = imgui.vec2(400, 240)
+    int calls = 0
+    auto control = SizingControl()
+    imgui.WindowSizer resize = func(imgui.ImVec2 desired, imgui.ImVec2 current, imgui.ImVec2 pos) as imgui.ImVec2
+        calls += 1
+        other.makeCurrent()
+        if control.mode == 0 then throw ValueError "sizer failed" end
+        if control.mode == 1 then ui.close() end
+        if control.mode == 2 then ui.cancelFrame() end
+        if control.mode == 3 then return imgui.vec2(-1, 100) end
+        if control.mode == 4 then return imgui.vec2(2147483648.0, 160) end
+        return desired
+    end
+    int errors = 0
+    try
+        ui.beginConstrainedWindow("early", lower, upper, resize)
+    catch RuntimeError err
+        errors += 1
+    end
+    ui.newFrame(800, 600)
+    ui.beginWindow("Outer")
+    try
+        ui.beginConstrainedWindow("range", upper, lower, resize)
+    catch ValueError err
+        errors += 1
+    end
+    try
+        ui.beginConstrainedWindow("unpaired", imgui.vec2(-1, 50), upper, resize)
+    catch ValueError err
+        errors += 1
+    end
+    assert errors == 3 and calls == 0
+    for i in range(5)
+        control.mode = i
+        try
+            ui.beginConstrainedWindow("Failure" + string(i), lower, upper, resize)
+        catch ValueError err
+            assert i == 0 or i == 3 or i == 4
+            if i == 0 then assert err.message == "sizer failed" end
+            errors += 1
+        catch RuntimeError err
+            assert i == 1 or i == 2
+            errors += 1
+        end
+        assert calls == i + 1 and errors == i + 4
+        assert imgui.ImGui_GetIO().DisplaySize.x == 800
+        ui.text("Recovered")
+    end
+    ui.endWindow()
+    assert ui.render().vertices > 0
+    control.mode = 5
+    ui.newFrame(800, 600)
+    assert ui.beginConstrainedWindow("Retry", lower, upper, resize)
+    ui.cancelFrame()
+    ui.newFrame(800, 600)
+    ui.beginWindow("Next")
+    ui.endWindow()
+    assert ui.render().vertices > 0
+    ui.close()
+    other.close()
+    println("ImGui sizing lifetime ok")
+end

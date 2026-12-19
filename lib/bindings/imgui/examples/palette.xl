@@ -1,0 +1,72 @@
+import imgui
+
+class Swatch
+    string label
+    imgui.ImVec4 color
+
+    create(string label, int rgb)
+        self.label = label
+        self.color = imgui.vec4(c_float((rgb >> 16) & 255) / c_float(255),
+            c_float((rgb >> 8) & 255) / c_float(255), c_float(rgb & 255) / c_float(255), 1)
+    end
+end
+
+// Keep the window wide enough for whole swatches and tall enough for every row.
+func columns(c_float width) as int
+    return (int(width) - 8 + 44) / 88
+end
+
+func main(...)
+    bool interactive = (env.get("XLANG_IMGUI_DEMO") ?? "") == "1"
+    auto colors = [Swatch("#223344", 0x223344), Swatch("#4361AC", 0x4361AC),
+        Swatch("#11757A", 0x11757A), Swatch("#389569", 0x389569),
+        Swatch("#73ACBA", 0x73ACBA), Swatch("#8BB351", 0x8BB351),
+        Swatch("#E6B044", 0xE6B044), Swatch("#E97E43", 0xE97E43),
+        Swatch("#B64047", 0xB64047), Swatch("#AF518A", 0xAF518A),
+        Swatch("#7657BD", 0x7657BD), Swatch("#EAF1F5", 0xEAF1F5)]
+    auto selected = colors[0]
+    imgui.WindowSizer snap = func(imgui.ImVec2 desired, imgui.ImVec2 current, imgui.ImVec2 pos) as imgui.ImVec2
+        int count = columns(desired.x)
+        int rows = (colors.length + count - 1) / count
+        return imgui.vec2(c_float(8 + 88 * count), c_float(84 + 64 * rows))
+    end
+    auto ui = imgui.Context()
+    int frames = 0
+    try
+        ui.openDesktop(760, 520, "Palette preview", interactive)
+        while ui.desktopFrame()
+            if interactive then
+                imgui.ImGui_SetNextWindowSize(imgui.vec2(360, 276), imgui.ImGuiCond_FirstUseEver)
+            else
+                imgui.ImGui_SetNextWindowSize(imgui.vec2(c_float(270 + 88 * frames), 280), imgui.ImGuiCond_Always)
+            end
+            if ui.beginConstrainedWindow("Background", imgui.vec2(272, 180), imgui.vec2(536, 400), snap, 0, 0) then
+                int count = columns(imgui.ImGui_GetWindowWidth())
+                if not interactive then assert count == frames + 3 end
+                ui.text("Select a color  |  " + selected.label)
+                ui.separator()
+                for i in range(colors.length)
+                    if i % count != 0 then ui.sameLine() end
+                    auto item = colors[i]
+                    imgui.ImGui_BeginGroup()
+                    if imgui.ImGui_ColorButtonEx(item.label, item.color, 0, imgui.vec2(80, 40)) then selected = item end
+                    ui.text(item.label)
+                    imgui.ImGui_EndGroup()
+                end
+            end
+            ui.endWindow()
+            auto rgb = selected.color
+            auto stats = ui.drawDesktop(rgb.x, rgb.y, rgb.z)
+            if not interactive then
+                assert stats.vertices > 0 and ui.desktopPixel(1, 1) == 0x223344
+            end
+            ui.presentDesktop()
+            frames += 1
+            if not interactive and frames == 3 then ui.requestClose() end
+        end
+        if not interactive then assert frames == 3 end
+    finally
+        ui.close()
+    end
+    println("ImGui palette ok")
+end

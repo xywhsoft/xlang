@@ -1,0 +1,55 @@
+import imgui
+
+class SizingTrace
+    imgui.ImVec2 saved
+end
+
+func main(...)
+    auto ui = imgui.Context()
+    auto other = imgui.Context()
+    auto minimum = imgui.vec2(200, 120)
+    auto maximum = imgui.vec2(400, 280)
+    int calls = 0
+    auto trace = SizingTrace()
+    imgui.WindowSizer resize = func(imgui.ImVec2 desired, imgui.ImVec2 current, imgui.ImVec2 pos) as imgui.ImVec2
+        calls += 1
+        assert desired.x >= 200 and desired.x <= 400
+        assert desired.y >= 120 and desired.y <= 280
+        trace.saved = desired
+        other.makeCurrent()
+        // The native range clamp precedes the callback. Only the style minimum
+        // and pixel truncation apply after the callback.
+        return imgui.vec2(420.75, 208.5)
+    end
+    for i in range(3)
+        ui.newFrame(800, 600)
+        int before = calls
+        assert ui.beginConstrainedWindow("Editor", minimum, maximum, resize, 540, 96)
+        assert calls > before
+        assert imgui.ImGui_GetIO().DisplaySize.x == 800
+        auto actual = imgui.ImGui_GetWindowSize()
+        assert actual.x == 420 and actual.y == 208
+        ui.endWindow()
+        if i == 0 then assert trace.saved.x == 400 and trace.saved.y == 120 end
+        before = calls
+        assert ui.beginWindow("Plain", 260, 140)
+        assert imgui.ImGui_GetWindowSize().x == 260
+        ui.endWindow()
+        assert calls == before
+        assert ui.render().vertices > 0
+    end
+    ui.newFrame(800, 600)
+    imgui.WindowSizer keep = func(imgui.ImVec2 desired, imgui.ImVec2 current, imgui.ImVec2 pos) as imgui.ImVec2
+        assert desired.x == current.x
+        return desired
+    end
+    assert ui.beginConstrainedWindow("Editor", imgui.vec2(-1, 300), imgui.vec2(-1, 300), keep)
+    auto finalSize = imgui.ImGui_GetWindowSize()
+    ui.endWindow()
+    ui.render()
+    ui.close()
+    other.close()
+    assert trace.saved.x == 400 and trace.saved.y == 208
+    assert finalSize.x == 420 and finalSize.y == 300
+    println("ImGui window sizing ok")
+end

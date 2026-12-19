@@ -64,6 +64,35 @@ static inline void xl_imgui_plot_histogram(const char *label, XlImGuiSample fn, 
 }
 
 typedef int (*XlImGuiHandler)(void *, void *);
+
+/* SetNextWindowSizeConstraints retains user data until the matching Begin.
+ * Keep both calls in one scope, including all intermediate sizing passes. */
+typedef struct {
+    XlImGuiHandler callback;
+    void *data;
+    ImGuiContext *owner;
+    bool failed;
+} XlImGuiWindowSizer;
+
+static inline void xl_imgui_window_size(ImGuiSizeCallbackData *event) {
+    XlImGuiWindowSizer *sizer = (XlImGuiWindowSizer *)event->UserData;
+    if (sizer->failed) return;
+    int ok = sizer->callback(sizer->data, event);
+    if (ImGui_GetCurrentContext() != sizer->owner) ImGui_SetCurrentContext(sizer->owner);
+    if (!ok) sizer->failed = true;
+}
+
+static inline bool xl_imgui_begin_constrained(const char *name, ImVec2 minimum, ImVec2 maximum,
+                                              XlImGuiHandler callback, void *data) {
+    XlImGuiWindowSizer sizer = {callback, data, ImGui_GetCurrentContext(), false};
+    ImGui_SetNextWindowSizeConstraints(minimum, maximum, xl_imgui_window_size, &sizer);
+    bool visible = ImGui_Begin(name, NULL, 0);
+    /* On a callback exception the generated bridge rethrows after this function.
+     * The managed window counter will not be incremented. */
+    if (sizer.failed) ImGui_End();
+    return visible && !sizer.failed;
+}
+
 typedef struct {
     XlImGuiHandler callback;
     void *data;
