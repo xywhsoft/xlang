@@ -1,0 +1,683 @@
+{
+  "scope": "XIMAP sessions, mailboxes, message bodies, APPEND and compression, candidate only",
+  "published": false,
+  "xlangBase": "c86cce163c9e7fccee39e0cc8ab992b7f1bbd616",
+  "root": "build/xrt25/imap19",
+  "hashFormat": "Raw local bytes, including line endings. Evidence relative to root, source relative to repository.",
+  "sourceSha256": {
+    "lib/bindings/ximap/README.md": "8ae7116da471d7459a2b851a896095f55dd951e78c0807ffb64fff9b22d96c1d",
+    "lib/bindings/ximap/bench/reference.c": "ef13fa39eb8725f4469ca6a3df0a7b1719b74e11f2a05292253f30582ee1c274",
+    "lib/bindings/ximap/bench/reference.h": "df1a61d1a53d8a327ef5123b4aa773e26263e5411bcd5b31c5cc09fe7dd54362",
+    "lib/bindings/ximap/bench/session.xl": "1d511b199a355570ee386eb7afa51815ff00ae3aa59d08018bcad2e0dd09c863",
+    "lib/bindings/ximap/examples/append_local_message.xl": "e6ed267fd56d6dc7ee03d94030d57145baa2c8f0ff92217ec9c6561f4b031669",
+    "lib/bindings/ximap/examples/client_settings.xl": "25294d3dd5adfb6085c416d2b1aad71e13a9067293cb041099c585ea0ad2cb5b",
+    "lib/bindings/ximap/examples/read_local_message.xl": "96ce590ee3af1a4f571481da05356acf35e2d2ff5333be60e67fff2c06cdbdd6",
+    "lib/bindings/ximap/examples/watch_local_mailbox.xl": "314fc774e9a1cdad00540ba9a28af7e0eb465c7be9b5bf49efab78ff5893709f",
+    "lib/bindings/ximap/include/xlang_ximap.h": "35d285d787e07dc9b0a9df6040537fc733edf32ef170bde59c0d256b96ba8d41",
+    "lib/bindings/ximap/include/xlang_ximap_session.h": "d32663149f9207004385395aec816d8e4200b2bea2a45226c11345bf1929b510",
+    "lib/bindings/ximap/native/session.c": "c8674388a8191bb030053ab0ba265f9d811600c85cfed17218eafed419f51331",
+    "lib/bindings/ximap/native/ximap.c": "c06c8855e2fdbe7fc16213c02adac3d5b8d97d71df81fb16679033dd70cb000f",
+    "lib/bindings/ximap/src/session.xl": "8fb42a795afc80d01c632c996b1b07c1edf78d79b1e6c53da93138c1ede96071",
+    "lib/bindings/ximap/test/session_compress.xl": "90c0b2673f2b533de3096993ff70c6790de003da1fb996e5c14ae0fc046578da",
+    "lib/bindings/ximap/test/session_config.xl": "b8922752fa9238ab118d147a2248d0f84960e2fb5454afb336042a4994c9b2cc",
+    "lib/bindings/ximap/test/session_failures.xl": "1311bd54cc32bfca32e14e81a6c45307852df9bf5c3d676ce3ee878fe9e2209c",
+    "lib/bindings/ximap/test/session_mailbox.xl": "997641e46b08c8614adefeac02774e15d057316d80891c413181c47a2e6dbe9d",
+    "lib/bindings/ximap/test/session_message.xl": "3aeca064a3089c235bdf179415a4531c8ffe759d68a9913d861aa8e389b311fa",
+    "lib/bindings/ximap/test/session_ownership.xl": "0e584c9572f5ede8fee154e5d694277584fde3a974e99e0f415797c588f5085b",
+    "lib/bindings/ximap/test/session_starttls.xl": "ccbc03a1cee468e194d991ee8b1b96fcaeadab230db20440d68821bf887f1b95",
+    "lib/bindings/ximap/test/session_tls.xl": "2a538663058fdcc29ed6f49376d12b72e07e073c2febd34b5ba6caaca21b4f0b",
+    "lib/bindings/ximap/test/session_wire.xl": "2df88f4a03269198defaac7a375a821cba0f6ff78f1e42e7af36ce9fcd510ddd",
+    "lib/bindings/ximap/xlang.package.json": "87aeedb5192fd46909a1c0ea91f2fc6d05e971d3ad8c634142c70c5a4a7c05fe",
+    "tools/check_ximap.py": "823587f5ab971853831e3aa9fba22d23480e43fe874ecc2d85a07c392ff136e0",
+    "tools/check_ximap_bench.py": "52d12229be8bcd830ae2dd7be8c0aa7eb9d3d23ab077da450d8e72b9cd2cc1a5",
+    "tools/check_ximap_session.py": "9f43c4c2f512937ebe09ffe8fd1d490cda61201485a4039b1ddb89297e362a81",
+    "tools/stage_ximap_native.py": "efeb12f6e10bec2ee46118664cf4e0ac2e11bfc46a6c83cebfe991aacd3b2a17",
+    "tools/test_check_ximap.py": "08c559acea969e7afc6bbcf9b4e092845f546a44b6e2b73e0fb67a2ecba6576c"
+  },
+  "upstream": "cf0573f965b6b836d25bdbe43e543fcbe6e1dfca",
+  "all25": {
+    "examplesChecked": 488,
+    "sampleJitAndStandalone": 25,
+    "xlFiles": {
+      "examples": 488,
+      "test": 715,
+      "bench": 127,
+      "src": 134
+    }
+  },
+  "win_x64": {
+    "hostSha256": {
+      "xl.exe": "6850907e59683a6d433740088aefc1f8999fb9958d55f534aacc33722e4fb98d",
+      "xlc.dll": "655d12cb77881894689b69299b235b2f6cc3120616de478f75169879de2fddfb",
+      "xl.dll": "2d825a9e9c5df70baea51d7f2c9f3e34199de0bfb43029c76b3d87099ae8a810"
+    },
+    "unitTests": 98,
+    "originalCases": [
+      "wire-dynamic",
+      "wire-static",
+      "data-dynamic",
+      "data-static",
+      "body-dynamic",
+      "body-static"
+    ],
+    "providers": {
+      "xmail": {
+        "archiveSha256": "fb636226fcb2577dbc453814e5c1af42e497b1f7bb5c0df26081589deb943a26",
+        "imageSha256": "1795c882e52f56f4405ff991c087613b39bd898a923b77fdb25a540bb2ca9f27",
+        "manifestSha256": "b2f23349bbebc721b22de280c14fb1cbc75338badcf67225f23af490e2a5a5b0"
+      },
+      "ximap": {
+        "archiveSha256": "4f20b5afb9e0c47d3e1871f632522c769c93b4fb34573a6e2a42f20ee61533fb",
+        "imageSha256": "928f24c0347e9bb2f2bae466ff33a95086ed6c47978099e10b44c2302d3882c5",
+        "manifestSha256": "5189eadd3c625540bad6597aabec54ce134e789fccf2e39deec25751f2efcf4c"
+      }
+    },
+    "guideDuringBuildSha256": "c5d30bf0de81806f4af99a3815fec17b08932bf3e79b09d13bb17117ea069510",
+    "source": {
+      "cases": 43,
+      "jit": 43,
+      "standalone": 43
+    },
+    "native": {
+      "cases": 44,
+      "jit": 131,
+      "standalone": 130
+    },
+    "adapterSelection": {
+      "sourceRecords": 43,
+      "nativeRecords": 129,
+      "sessionCases": 13,
+      "offlineCasesExcluded": 30
+    },
+    "shared": {
+      "session_compress": {
+        "variants": 2,
+        "callsPerVariant": 2,
+        "physicalUnloads": 2
+      },
+      "session_config": {
+        "variants": 2,
+        "callsPerVariant": 2,
+        "physicalUnloads": 2
+      },
+      "session_failures": {
+        "variants": 2,
+        "callsPerVariant": 2,
+        "physicalUnloads": 2
+      },
+      "session_mailbox": {
+        "variants": 2,
+        "callsPerVariant": 2,
+        "physicalUnloads": 2
+      },
+      "session_message": {
+        "variants": 2,
+        "callsPerVariant": 2,
+        "physicalUnloads": 2
+      },
+      "session_ownership": {
+        "variants": 2,
+        "callsPerVariant": 2,
+        "physicalUnloads": 2
+      },
+      "session_starttls": {
+        "variants": 2,
+        "callsPerVariant": 2,
+        "physicalUnloads": 2
+      },
+      "session_tls": {
+        "variants": 2,
+        "callsPerVariant": 2,
+        "physicalUnloads": 2
+      },
+      "session_wire": {
+        "variants": 2,
+        "callsPerVariant": 2,
+        "physicalUnloads": 2
+      },
+      "wire_command": {
+        "variants": 2,
+        "callsPerVariant": 2,
+        "physicalUnloads": 2
+      }
+    },
+    "repeatStandalone": {
+      "passed": 560,
+      "runsPerVariant": {
+        "session_compress-auto-check.exe": 20,
+        "session_compress-dynamic-check.exe": 20,
+        "session_compress-static-check.exe": 20,
+        "session_config-auto-check.exe": 20,
+        "session_config-dynamic-check.exe": 20,
+        "session_config-static-check.exe": 20,
+        "session_failures-auto-check.exe": 20,
+        "session_failures-dynamic-check.exe": 20,
+        "session_failures-static-check.exe": 20,
+        "session_mailbox-auto-check.exe": 20,
+        "session_mailbox-dynamic-check.exe": 20,
+        "session_mailbox-static-check.exe": 20,
+        "session_message-auto-check.exe": 20,
+        "session_message-dynamic-check.exe": 20,
+        "session_message-static-check.exe": 20,
+        "session_ownership-auto-check.exe": 20,
+        "session_ownership-dynamic-check.exe": 20,
+        "session_ownership-static-check.exe": 20,
+        "session_starttls-auto-check.exe": 20,
+        "session_starttls-dynamic-check.exe": 20,
+        "session_starttls-source-check.exe": 20,
+        "session_starttls-static-check.exe": 20,
+        "session_tls-auto-check.exe": 20,
+        "session_tls-dynamic-check.exe": 20,
+        "session_tls-static-check.exe": 20,
+        "session_wire-auto-check.exe": 20,
+        "session_wire-dynamic-check.exe": 20,
+        "session_wire-static-check.exe": 20
+      }
+    },
+    "warm": {
+      "unit": "microseconds per operation",
+      "pairs": 13,
+      "iterations": 1000,
+      "concurrentLoad": true,
+      "noopScope": "Includes same loopback server on both paths. Scheduling and network queue allocations contribute. xlang also keeps a response copy.",
+      "static/init": {
+        "c": {
+          "median": 0.0807,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "median": 0.2846,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "static/auth": {
+        "c": {
+          "median": 0.0203,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "median": 0.1572,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "static/noop": {
+        "c": {
+          "median": 290.1609,
+          "allocationRange": [
+            25.499,
+            27.657
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "median": 197.3303,
+          "allocationRange": [
+            27.357,
+            29.493
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "dynamic/init": {
+        "c": {
+          "median": 0.0859,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "median": 0.2929,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "dynamic/auth": {
+        "c": {
+          "median": 0.0245,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "median": 0.169,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "dynamic/noop": {
+        "c": {
+          "median": 301.2446,
+          "allocationRange": [
+            25.562,
+            28.33
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "median": 256.31,
+          "allocationRange": [
+            26.463,
+            28.671
+          ],
+          "medianReallocations": 0.0
+        }
+      }
+    },
+    "offlineBench": {
+      "pairs": 13,
+      "iterations": 1000,
+      "static": [
+        "query",
+        "reuse",
+        "reply",
+        "buffer",
+        "literal",
+        "code",
+        "number",
+        "miss",
+        "cursor",
+        "atom",
+        "sequence",
+        "lookup",
+        "quote",
+        "command",
+        "binary",
+        "invalid",
+        "data",
+        "status",
+        "search",
+        "esearch",
+        "fetch",
+        "body",
+        "mutable",
+        "children",
+        "parameters",
+        "malformed"
+      ],
+      "dynamic": [
+        "query",
+        "reuse",
+        "reply",
+        "buffer",
+        "literal",
+        "code",
+        "number",
+        "miss",
+        "cursor",
+        "atom",
+        "sequence",
+        "lookup",
+        "quote",
+        "command",
+        "binary",
+        "invalid",
+        "data",
+        "status",
+        "search",
+        "esearch",
+        "fetch",
+        "body",
+        "mutable",
+        "children",
+        "parameters",
+        "malformed"
+      ]
+    }
+  },
+  "ximap": {
+    "functions": 101,
+    "constantsAndEnumerators": 84,
+    "xmailReferences": 25,
+    "residentFunctions": 20,
+    "privateSymbolsLocalized": 53,
+    "examples": 17,
+    "tests": 26
+  },
+  "linux_x64": {
+    "environment": "QEMU x86_64, Debian GCC 12.2, no external network",
+    "v3": {
+      "toolchainSha256": [
+        "bd544e7eac40b757f248a3b57113d8952f8f70f879e39b72cc3363cfacf4fefd",
+        "27af12f6aaff3fa3f329e92a91a64a46a3e45ecb76ae2b7cb81926336147a9df",
+        "91d8038b72aa83f857fdd40e8ead81ac4ade4e9e19b5dfe70fcf18eefa802278"
+      ],
+      "build": {
+        "xmail": {
+          "archiveSha256": "0348d36ec6cc066249925867c2294252bc2c41be85f7b5e772c990be83104b64",
+          "imageSha256": "15e9dff1ab39f76d2dd89ef2c5454fa894cd8b440e12bd882c56d0f9764dd344"
+        },
+        "ximap": {
+          "archiveSha256": "2c52e98b6ac3cd2153acc6b0647e46bca55bfce8baa488675729ba6ab3b14846",
+          "imageSha256": "3cf8b14be8b9e4a7025bcc9f5f447fc08c80b28f292aff442582d4ec9cb33ff9"
+        }
+      },
+      "loggedPasses": 31,
+      "replaced": [
+        "native session_starttls (before fixture synchronization)"
+      ],
+      "initialFailure": "FAIL source ximap session_starttls /tmp/src/ximap/session_starttls/session_starttls/source/check"
+    },
+    "v4": {
+      "toolchainSha256": [
+        "bd544e7eac40b757f248a3b57113d8952f8f70f879e39b72cc3363cfacf4fefd",
+        "27af12f6aaff3fa3f329e92a91a64a46a3e45ecb76ae2b7cb81926336147a9df",
+        "91d8038b72aa83f857fdd40e8ead81ac4ade4e9e19b5dfe70fcf18eefa802278"
+      ],
+      "build": {
+        "xmail": {
+          "archiveSha256": "0348d36ec6cc066249925867c2294252bc2c41be85f7b5e772c990be83104b64",
+          "imageSha256": "15e9dff1ab39f76d2dd89ef2c5454fa894cd8b440e12bd882c56d0f9764dd344"
+        },
+        "ximap": {
+          "archiveSha256": "2c52e98b6ac3cd2153acc6b0647e46bca55bfce8baa488675729ba6ab3b14846",
+          "imageSha256": "3cf8b14be8b9e4a7025bcc9f5f447fc08c80b28f292aff442582d4ec9cb33ff9"
+        }
+      },
+      "loggedPasses": 31,
+      "replaced": []
+    },
+    "shared": {
+      "casesPassed": 6,
+      "variantsPerCase": 2,
+      "callsPerVariant": 2,
+      "physicalUnloads": 12,
+      "reportSha256": {
+        "session_starttls": "1e306e5f6cc2b26d7e785a0d993d85d5e8604e520b5e7986888840ad2d1e2eff",
+        "session_tls": "8120f4bc99bbb9bcb9a52140cfdcce77206fdfc000d5a153ccd64181e51ada00",
+        "session_wire": "0d133a220602a30c4939fb35d4e7acc170e564e1e0b14888cfd2f772bcde8641",
+        "session_failures": "d755550872f224bdea57899c56e52668d45e282583cdad44ad8535aa327639b1",
+        "session_message": "2e9d87ad7650a562d2d8195a3e047e5337ccc20614118fda03a6c4474c10a529",
+        "session_compress": "381d1b22981ebeeccbc8ec3cb81290f85bda4658c4bffda9feb67ebac135433f"
+      }
+    },
+    "starttlsRepeat": {
+      "variants": [
+        "source",
+        "auto",
+        "static",
+        "dynamic"
+      ],
+      "runsPerVariant": 6
+    },
+    "scope": "All 43 XIMAP source cases, 14 selected native cases plus binding, and XMail network and binding. Only results for the final file contents counted. v3 fixture allowed abort before the test peer finished draining. v4 reran STARTTLS after joining the peer before abort. Both guests produced identical native IMAP and mail providers.",
+    "qualified": {
+      "jit": 93,
+      "standalone": 91
+    },
+    "reportHashes": {
+      "native/ximap/append_local_message": "a4dbd068c51e6afe1d87b476ee71b0db84d829c652d2b4cdd36615c6766807b7",
+      "native/ximap/client_settings": "aeb11feab4e7f5a98621cd1d9703daafe60356259e6a2d388fec4019e3e13240",
+      "native/ximap/native_binding_contract": "247203b2e6f7d218b1b9dcecc68a732d6ec97896aed4288e8af1583f97681584",
+      "native/ximap/read_local_message": "2e763f1aceff83e97dadd30c9be7e3c9122db0a6b6f09bcf655741fdb05562ed",
+      "native/ximap/session_compress": "cbbccfe4c46edebe76d9c5940969dc8e6ca54ada6905db8bb1d69dc746d6d802",
+      "native/ximap/session_config": "e045568919b8782e51ccc93b9a8a527a1f13ae8661d5aee2ced69618c0014c8f",
+      "native/ximap/session_failures": "54ed2f39ac47090ac610cab821568af372674949f30fa2a0a081a569366cdc65",
+      "native/ximap/session_mailbox": "9e19030a72f0775d32f96a66ec77cc8670b1d83c097797b14484d38c401d9c3e",
+      "native/ximap/session_message": "755e3706b8e6c0c6475135679c717c842927871a71eaaed8c6ba1ef8a511d1ee",
+      "native/ximap/session_ownership": "0ec41e584340a58846dffb62a06bf091334f5e8fb95c31fffc968ac0ad049ca0",
+      "native/ximap/session_starttls": "b48820d83b237650b49be751df26dc5812c429e3fe3e33080fbd520ee908010e",
+      "native/ximap/session_tls": "669184c01f69e3f2040edfa19f477c6190c742bb78fe221ec67550e6b803b731",
+      "native/ximap/session_wire": "9379842f046c4f1a6b04c9692df71015dec8869cca045a9ec2eefccf379d0cf3",
+      "native/ximap/watch_local_mailbox": "e822393434aebcc47cede04d23cca79c96dd1ec5edb93c457e20a2988c9b60bf",
+      "native/ximap/wire_write": "0b454faaab237ce1690199b1005ae488ded99d414d6d3d1e3b81549423137099",
+      "native/xmail/native_binding_contract": "5ee66e3a45f0f098982eb19ae3d3e7a4e5b156a00132cc01e2aaaabf95663b05",
+      "native/xmail/network": "76184021f51a3186e3188c45b9e74e5c6cf94a27705e123c6fea8517845bfeea",
+      "source/ximap/append_local_message": "4c75d5d1a18fc9d1073ce1bb3f04e0743bb84047cafa2960b3e3dc9dc5e15611",
+      "source/ximap/body_contract": "051ffac6fe114a4f7dfaa131b6af53996bb2603483e8fcea3bfab6a5869da80b",
+      "source/ximap/body_failures": "a353e03c877eb05320925c58e24bf6dad241aad81c50607c83bc3c8841e8547f",
+      "source/ximap/body_nested": "ac50b8ed6f8a67a4e694ed39f68cf6d45da85f469c0dfd8c096f7a8cd0fd7f7e",
+      "source/ximap/body_parameters": "ddf52b7a20b695f9d0eed37d0494da828edff9a4454786b65e8cc3e97e456bb7",
+      "source/ximap/capabilities": "0468ab3b63ab99d7d720001099931209649bf441418d6a3168aa35719fe3aa09",
+      "source/ximap/client_settings": "b6f5c60e91c98b5022331b011dfbc25d125eacb1a566669f6b34498124008c9c",
+      "source/ximap/command_line": "2c171c4453605b7ae82e12054bee6316e06ca5d6682143cc65bd0fb1d3711475",
+      "source/ximap/data_allocations": "01a3b3d1a7ee39175c3018f9d945a90bbd037810d875673b3dac246f04e4cd4d",
+      "source/ximap/data_contract": "d099685852325c3a5d6134bb7f355989813b51a612f75f21eafc58af9475da2a",
+      "source/ximap/data_failures": "ca00da9346ba23e08d55b23b37827beb013467663cb7a57aa430ee7bbeb21aa9",
+      "source/ximap/data_fetch": "3917893ed63767dc5eef3843d130e1001002a54643b3c32a967d698eae814319",
+      "source/ximap/data_mailbox": "189e3f54cc2cb7bc5682ced13f4887cfa27b4a3578ae4cadfdba90b291b8580e",
+      "source/ximap/data_search": "cb3b92cd607b4ac0272bc147f17eafeb19445f9e2f95319a271d8dd5ecfeda1a",
+      "source/ximap/data_values": "5ecec51e93737a266cdb7e676896d2306372f478fb8f8bb26e7399d46c33a0ef",
+      "source/ximap/fetch_fragments": "2ebf93c992421ad0e94bc6579aa96ac77e4f315660cc2593799f26a60d0cf117",
+      "source/ximap/literal_marker": "960d19999f6a06fc67f31c5e755d406049cac92e94d6c042c2c4851762a05ffd",
+      "source/ximap/mailbox_status": "70d8d565683890bfb3681d4284e392810d93adf88d0a099d201a2cf687fd317c",
+      "source/ximap/message_count": "7e55f8cfe6f6a1562fa8cc779aa185f2de37390f102db86cab2f7e0e9a538058",
+      "source/ximap/multipart": "807a3d10e63bc5f8ffe43abe314a533fd18941a5a684333e100415e647a0958a",
+      "source/ximap/read_local_message": "c5540ddddbd5d36fd744642f474a81f10feb0e492d7a902e8cd1f0f1fc0001a1",
+      "source/ximap/reply_line": "aaab0857e10ab6c01561f9fa462e2e4ed9c2c1f878a646caf7d34ae30a772f3a",
+      "source/ximap/search_results": "440e217c9ff0c3b9d547cfc5ece5f7dbe9de06e0c2d0fdc1ca27557d91c7a2f5",
+      "source/ximap/session_compress": "2a7d2454c232a9a9b90b685a9ada001c557eb0ec616c1cebb8bcb4f8323d47de",
+      "source/ximap/session_config": "c4dee514973352d8c0592ce65b080d9b6ba01681ae2f3e22c065ff731c138956",
+      "source/ximap/session_failures": "f2c673628956cd1bd36eca3a1789f5548e83d165321c3efbead6949bf73f91b8",
+      "source/ximap/session_mailbox": "d696846cade11054162ccf22c88451d6eef3bbe76c639f9244b0ea2ce98e278a",
+      "source/ximap/session_message": "bd12d5ba3aa98917dd9b5f1fa73ad013a80e93d198158f78fec2b16d99aae30a",
+      "source/ximap/session_ownership": "733f0cb5d6a53c6dcb12021cac7413f19bf06f7d31f944d560d50e3b3a212cc5",
+      "source/ximap/session_starttls": "51455606853c78b557c2d217500669a112a9b23857a671e8f20f9e96b4e025a0",
+      "source/ximap/session_tls": "39de190a8156c74c1b256bcf11ed05193d9e88cbd430d1121d2331a41b2b5fc6",
+      "source/ximap/session_wire": "1bfc07b6b03231d0a9957d1d6f9344033e2a7fd3f9c133b4be83702c1cd8e239",
+      "source/ximap/unquote_mailbox": "b69a7e08e0ffc3c2cfbea3912765d0229e9199a1ecb26306643fb731481dc529",
+      "source/ximap/watch_local_mailbox": "ff1a8dc89bd3109b9537ce7578f0d9560b96ed1468ff67dbc39f867d2884d13e",
+      "source/ximap/wire_allocations": "744c821fd9cc047b8495b9486e76f27b9eaf21a840cdf1b0db0ff9beb4c34cc9",
+      "source/ximap/wire_buffer": "e4890b7722f4b7dbba43bbed615df7a5c33ccb4c64f8f761a1879e21e2bdd1c9",
+      "source/ximap/wire_capabilities": "bf1b08e470e3872b86d82eba426add4936a3141b50e560e51ed26095d00743ac",
+      "source/ximap/wire_command": "544f7a0aab85a15f8543702e1e6edad4bd8a28d01884665f4aaabf12905012c5",
+      "source/ximap/wire_contract": "77bfdce03a8802361236766037c97272f6d2b7aff93d1eff841a0ec8f36a9e19",
+      "source/ximap/wire_failures": "a7ab87e042322e5e9dfdc65e800657ebec896bf3d01296778b5a816b6dfbbb9d",
+      "source/ximap/wire_metadata": "35fd51f6c82e29b7de09f1138da43481e6fad12c16992ce4184163250afc6f66",
+      "source/ximap/wire_write": "9b1ac0f0bbb21fe25d46742871b14f80fd063224072b143b92d58bbda27cc8fe",
+      "source/ximap/write_command": "3264e51ce7225d82cd850ae9c7a290c037ad9ac2e8edafa392d2515024a9cb0b",
+      "source/xmail/network": "d8cf2936eb7e20272a44bd5ff0523656a3f7108577d4072ad0f6f1f6afe5d909"
+    }
+  },
+  "evidenceSha256": {
+    "stress.py": "16d25e46c726400748d3c30f6653f1defb8a06f47850bb77b3c2d8b167f1630c",
+    "v3/all/report.json": "9b295aa671724391b355572062878dc1691a70f481671a5e9a2f2ac7c19fc005",
+    "v3/bench/dynamic/session/auth/report.json": "ecb5a27211d0f51fef7b9831d69c6bc1765688bd2da71afc066484b9f2b6ae72",
+    "v3/bench/dynamic/session/init/report.json": "87b98ba77d4e4c34e2b9d593e122402bf47ac65f59b1603c9730826a4ec3b153",
+    "v3/bench/dynamic/session/noop/report.json": "2de94dd5d626c5a8ff09458f56d622b47239768ed828d2d225a39f539f78a721",
+    "v3/bench/dynamic/wire/atom/report.json": "83464dea9511b07c9572d19f6dbe56ee852dd74981b9e14023bd2666a656e16f",
+    "v3/bench/dynamic/wire/binary/report.json": "0739d777dfc119fd1f35c58f1a8cd1792a85d01247add672deb5c428a5e51d61",
+    "v3/bench/dynamic/wire/body/report.json": "78439c461b77e9b06de9cd3437f022bf2efba193109b5101ebe2bd726bcdcf71",
+    "v3/bench/dynamic/wire/buffer/report.json": "50bcead5dce6f1ec46df33b05b91eb62b70a61b34a64a5a783575c140de9392b",
+    "v3/bench/dynamic/wire/children/report.json": "3590fe8c48459ed794e7aa2df3119fa40a4e6e178baaaee78edf6eeee217ca18",
+    "v3/bench/dynamic/wire/code/report.json": "a06295bba129446e9d3166fe854b8db52ad9c058711ff8161563cb5fd31f6607",
+    "v3/bench/dynamic/wire/command/report.json": "e50c6bd7ed8cacea677addb70e6d4a4c2b072a0f94c7b5a3404d37e21cbdd5b7",
+    "v3/bench/dynamic/wire/cursor/report.json": "012c1eb0f6414e3b900a9b6c23632332b60e62e009d6ad0a68ff75b26386989f",
+    "v3/bench/dynamic/wire/data/report.json": "ecd221c08a74ca0e410b4b5d1cf265180ab7971586ddd586460ac03828ccd3d3",
+    "v3/bench/dynamic/wire/esearch/report.json": "2139bdd719fd0854c20dc7977b4f81138c0a070ca0f297a4bf8d910821ee499d",
+    "v3/bench/dynamic/wire/fetch/report.json": "4582b98f78f5d98ba148ee0410024948daab923ef1642fa21470e3fb06898909",
+    "v3/bench/dynamic/wire/invalid/report.json": "2260445aec7c977880809e6b1fcc9210094f7cf7583cf8e596c97dfe918ce49a",
+    "v3/bench/dynamic/wire/literal/report.json": "6b65d4d91810ecf1658f17ac948680d460de6930ffafb21cdb167df65326989e",
+    "v3/bench/dynamic/wire/lookup/report.json": "fdf5cd5e7fc1344eae9ecb0e36293e72e969d4d8b9a051e94f7169de82a82f8f",
+    "v3/bench/dynamic/wire/malformed/report.json": "21f45280be5ab7aed4a243595e6a6156eed90211d51e1b038904b1165ca8f30a",
+    "v3/bench/dynamic/wire/miss/report.json": "d668722de5f3089079082469ee93fd4de4e16cd58620c9be7f8e3b01e3afc2f8",
+    "v3/bench/dynamic/wire/mutable/report.json": "865220570f96aaca93fc764ccfde185afa2328ec1cd07311bd79990d34248c9e",
+    "v3/bench/dynamic/wire/number/report.json": "e3056c1e285cfa26d83ce252d37a6008b10d7ff00720e9d66e25a9a0bdf2875d",
+    "v3/bench/dynamic/wire/parameters/report.json": "af24432501aee443bd50867709f9e5a5fdfc7aa36000d45ae812bf61fe7aa789",
+    "v3/bench/dynamic/wire/quote/report.json": "07cee69bf27c9b7a3306199b96a76fb049a76b911ce7c86b61fe019f1742ee9f",
+    "v3/bench/dynamic/wire/reply/report.json": "41655ed4efe97bfc2b6134766849d803f22fade97fc0247d07f77e8e12464213",
+    "v3/bench/dynamic/wire/search/report.json": "0326285b89125955ea4d1f153f5a7531f4e3f8c21ca656403d4a5e8798160c54",
+    "v3/bench/dynamic/wire/sequence/report.json": "c12f16bbce0f931bc00eed7573628545f393ea3f84d20720da3bf71da2c8fce0",
+    "v3/bench/dynamic/wire/status/report.json": "8649fef6cdce651fc5be5d983ba6c23a57b7b1057c3cb7fc6cf8eaf89e0a0855",
+    "v3/bench/dynamic/write/query/report.json": "6d8dbb32851de5ee99d0f8ba5132a05de2125b5eea56c77593b6118588012f04",
+    "v3/bench/dynamic/write/reuse/report.json": "6367b6acf464dbac0e8474fb9904144bb4d25a981246462b9a31392718d410dc",
+    "v3/bench/static/session/auth/report.json": "9b215f3cbc13ab5a8796db3d52077c65fbb08e8ed25ebd95e78b30eb2772d5a3",
+    "v3/bench/static/session/init/report.json": "0bfa189504f4ae09256388a383ae35a9629deb415a0f57db3b5ca6430c4eb216",
+    "v3/bench/static/session/noop/report.json": "84435d6a0187d787cdbeb1e8e8d357a2a4a67cf29e063361861ac0e2f7b15450",
+    "v3/bench/static/wire/atom/report.json": "b6c4ced13290bd8ba35557156ff7a8f19cb827a23c90af67f46ecefe6dfa9e80",
+    "v3/bench/static/wire/binary/report.json": "e1e6b7b11485135d8fec963f9a3bfe66fe52d8037fc16060d07bb2c11d8e4ec4",
+    "v3/bench/static/wire/body/report.json": "300928e4fca007b6f3acfae9aad03df98a66bd3c982827a6f924478a7034556d",
+    "v3/bench/static/wire/buffer/report.json": "0cc805440d89169d5e45c8bbf670172912b0947ac6974bf3b0333fa9534ead81",
+    "v3/bench/static/wire/children/report.json": "a58a628dd3f8d3c8b8e88fc86d3e94d67919e1c3454f7308dd72aab1bd4a9805",
+    "v3/bench/static/wire/code/report.json": "2f4e210e50f4672f989a6646e45ca5ec02e19eed35b8b7fe483e970b44dd5d47",
+    "v3/bench/static/wire/command/report.json": "1db336af1e896e896f3a2c51d7da2ddca4d427b742b48d55fabc039e72f0614c",
+    "v3/bench/static/wire/cursor/report.json": "79885af468d7133ec353f5b9a88074c920c5f50df95969a09c3047bed2735fff",
+    "v3/bench/static/wire/data/report.json": "783eb0d527889e2ea9632e1258e5fa9309dd61343432f4791d1dbe1ba7745105",
+    "v3/bench/static/wire/esearch/report.json": "27500f7b55219952c144bdfd0737b1967ebe8fbbb700447a766c6d30a506ddf9",
+    "v3/bench/static/wire/fetch/report.json": "92cb1b6d475913b008b7a4d2d6a2478536516896d2b9b98f16e46d1d8022ea34",
+    "v3/bench/static/wire/invalid/report.json": "1a1f41f1711044e04b72779def30732eb29472e76d1ee826b2f040076e0990dd",
+    "v3/bench/static/wire/literal/report.json": "11f3104874dd2f1d256f26546fa3cf60288bde3cbb1eb4c68079a7dce52c7e44",
+    "v3/bench/static/wire/lookup/report.json": "15191bae8a6d23568f136be7c04120274747148b031447b8cd5e4c40d972f15e",
+    "v3/bench/static/wire/malformed/report.json": "3ccad0f1770764bbed91c37b43191089e84711673fd029a7195b9c18b6a4466e",
+    "v3/bench/static/wire/miss/report.json": "91bacd4f71436dcbe7030c5ab49048f97087a102a7c859269c61a634fb58d709",
+    "v3/bench/static/wire/mutable/report.json": "cd112a935110f73881977f0af872cae2186ef25ba05956bc4f9b7b9b3c5b2947",
+    "v3/bench/static/wire/number/report.json": "94f31b67d728f556b9b9c86cc3075fb2ed6cc3d7c1b2bf6f2dc15954dc91aadb",
+    "v3/bench/static/wire/parameters/report.json": "c5a050eb146d7d4046c975275398d6acb0580445f28feb6f29424781792a17f9",
+    "v3/bench/static/wire/quote/report.json": "57f1201af4e69b558d454e30b51ddd2f710073993f4ab24a50327d088061c1fb",
+    "v3/bench/static/wire/reply/report.json": "87857ace5441b5220bb52a4d97e061353bbd62cbce8edc900447afed3731e7b8",
+    "v3/bench/static/wire/search/report.json": "ee6c1996c2b2ed6dd26d291e098c070e960adb3c1a4c3fc71f8e5c542216fb01",
+    "v3/bench/static/wire/sequence/report.json": "de6422697b2df1b9c91704e8bcdc8ab0b7f2b448f0d4a92561dcb22f1e173a61",
+    "v3/bench/static/wire/status/report.json": "13cb04f5552920932e1861d86081978f6b696d1fa98de8a291242e3e042b275d",
+    "v3/bench/static/write/query/report.json": "c89b8fbc4f17173b12db1d496f5c64d624851c5751e6d48037b4a0acd268e3b6",
+    "v3/bench/static/write/reuse/report.json": "cee676f4b42628822c5875a7b9174bc984b7b30778bfd81768e377da915785ec",
+    "v3/linux/boot.py": "4df2ef4e8820398f623919a5aa7efbce65639f23bae2763a97f1af968f1b3aba",
+    "v3/linux/mail.gz": "05e7f7fd5c18703d1bafae8f2ff288ca654601b7450aaa14ca04456a74f11b2f",
+    "v3/linux/mk.py": "0427aed1bb8452ab2e506af1a6feddee1d98797dc30c617e82adccab72c6c7f9",
+    "v3/linux/qualify.py": "639bc0a90f272353621269b5c1c400247a9dfdc797dbb876e6b341fd21a0155a",
+    "v3/linux/vm.log": "fb17841832c63d17d62b3bfc50df1009eeb349c55943c17baa46b75679fcd5e9",
+    "v3/native/ximap/append_local_message/report.json": "784115b7e0fa7c4a10c75e2977ed0821ad368b017549946ca3428b688e53a1de",
+    "v3/native/ximap/body_contract/report.json": "9761142ab83a224771da2b92cf977d5ab16b3589d41e6039060af46c0fe07379",
+    "v3/native/ximap/body_failures/report.json": "a673a8196d8845cdc8e083dc5a7b3204ed5f5d70885c6bbc825877cabecfcf39",
+    "v3/native/ximap/body_nested/report.json": "0307d9697b4d0e1457dcb0d549c49c3c046770170bd343ec7373eb6cf7be6728",
+    "v3/native/ximap/body_parameters/report.json": "69af8b98e0f6795d05f830b54490682f8e91d37679c7f68b51aeba095ee36416",
+    "v3/native/ximap/capabilities/report.json": "df4abf9a9e48075f6bc3c3d8d527097f694b1cadda186909669e1b3f3e993eb7",
+    "v3/native/ximap/client_settings/report.json": "da17a2e4bae19a4aa0573cfc8efe8c1c35c887a1c20ed5412fb8472e626f8d0b",
+    "v3/native/ximap/command_line/report.json": "1d3aa42033ffa715e4855c0527d1a7af6ce2ba1b18a6eba07eb1daf10036b72a",
+    "v3/native/ximap/data_allocations/report.json": "29c981ed628fcd562c615acbe4956f4fd4217fb7f0d38b1bd829f08f0a8fa181",
+    "v3/native/ximap/data_contract/report.json": "faf999442a3d481d05b243c008b80d789287ea9b4b490eb073b4cfb0a86daa16",
+    "v3/native/ximap/data_failures/report.json": "888f9a64903ca526f14dbe6c017e342b72c28ba539b816ab7b41ba8e50547f25",
+    "v3/native/ximap/data_fetch/report.json": "e779cbec88d18ab6a2bb1e01112b8e8e54096c91c4be769761cefc0f79654e51",
+    "v3/native/ximap/data_mailbox/report.json": "c3ef0a1b6d800116ef362756518374eee0ebac35b4fa2832deea9290ddae381d",
+    "v3/native/ximap/data_search/report.json": "2bd743aa1e2af57caeeaad5b32c8a080461500d447aa208cfaea80bce8836ea3",
+    "v3/native/ximap/data_values/report.json": "69a605c531ac0ac248a3b9b2eb9cbb58f4af7c7502239204094f725f3901a70f",
+    "v3/native/ximap/fetch_fragments/report.json": "930d3d9d9d4c16a9a03efb969c1e7163b21cfae5e8ed540021c5c2bc3021b8f3",
+    "v3/native/ximap/literal_marker/report.json": "2cdee97790bfa43b36a705401f84adbb178b0527f5fdd688c8151f9bd316578a",
+    "v3/native/ximap/mailbox_status/report.json": "0500861f438b6bc88346cdec989efa4b5a8c859452d736ab3a7a4143a2645852",
+    "v3/native/ximap/message_count/report.json": "86bc4e41a9023512165ebfc4174d70c2f420f0784e2028e8038a61cc0bf95cf3",
+    "v3/native/ximap/multipart/report.json": "a23085a28a27f8cb0d82cd28bbd2f42fd3baa39b2af7e78e99e47a4b78cd7853",
+    "v3/native/ximap/native_binding_contract/report.json": "89f8214560ba0c10893f5adbf2ed2d4e564bcad7a540a4f330eb229c8a7e543a",
+    "v3/native/ximap/read_local_message/report.json": "18ad617d156187c94a0c58b1ed3717839c6e7111bc88bf46066e1156183e1386",
+    "v3/native/ximap/reply_line/report.json": "a9c57d1653606cd9405a49b1532c95f7e8de0129aff5babb2bba051eff411f6f",
+    "v3/native/ximap/search_results/report.json": "8ca1822e9ebd857503bca049ab2afee26b24facb7af9e2f7662e7d81b403bb33",
+    "v3/native/ximap/session_compress/report.json": "0d0d0b72c127f14c153106638e8523b943a9092b73cf7e57c67a84861c300f6e",
+    "v3/native/ximap/session_config/report.json": "ab57f4d65076952aff192e7d53c51174ecfb0f57fad63ea8aeaebc0d5b9d48ba",
+    "v3/native/ximap/session_failures/report.json": "f5e7c8055535f5170266ce0b607a8a723bd519a3606a23a037d0ad4d89a5f1a0",
+    "v3/native/ximap/session_mailbox/report.json": "b4991eff82bd468d57fd5e90947da5b57135f664a83be8960dd39f481d654238",
+    "v3/native/ximap/session_message/report.json": "01b2e1fa868216e52619907254d87ec800c0122e6f1460f0d5bad4c511dc5231",
+    "v3/native/ximap/session_ownership/report.json": "0f25f70100a951bd048d688ae781c58f37315b2a74d3143102966a648e0a6ebb",
+    "v3/native/ximap/session_starttls/report.json": "58d564f1d0ac2a69f0601f024d52951f718d516c93744b2363c2d4e9e001ba9c",
+    "v3/native/ximap/session_tls/report.json": "c7bc8918ba8583d74038663eade7e1b4a51d2e132152e7725a5c9752ccaf9483",
+    "v3/native/ximap/session_wire/report.json": "e2914da3e993a199d5abdb2f6416f3eaabb15c3c87cb3196876dff4873121a34",
+    "v3/native/ximap/unquote_mailbox/report.json": "909dbf682b5b545659a259faee2e3d3672ba4278d778f9342aa1173eefe64432",
+    "v3/native/ximap/watch_local_mailbox/report.json": "71d5f70ad26481f7ba60c4efc42643636b25a2cd09149ca1f26f203b65c67fc5",
+    "v3/native/ximap/wire_allocations/report.json": "8ab23d7f6ad8a6940101fdba3e369085c0485b83ad37112beeefb3db0352f638",
+    "v3/native/ximap/wire_buffer/report.json": "bf009b13a2ac27be0fff6d12b89d36237da0348b129d7785f54777b09c9f3265",
+    "v3/native/ximap/wire_capabilities/report.json": "e5101362d4fe911a72d3c61fff9f1ced3e26d34f8d53531bafee83a6c9975fb2",
+    "v3/native/ximap/wire_command/report.json": "125bcf2bfb2f599ab1bf8b439a349953d8fcf6a6de8b7aa33168fed6e7c8b11c",
+    "v3/native/ximap/wire_contract/report.json": "e06232aadf4a67763dde9e71cada17d8aa7732b310033d8703ea03bc9a8fab97",
+    "v3/native/ximap/wire_failures/report.json": "069aacd49f3457f8a8b2153d11472f520acd8b65eef3b7ef14e44125392d8996",
+    "v3/native/ximap/wire_metadata/report.json": "2cd09f9d6243bd211df5515c16eec6dc576b09aa052fe61764bd262661160edb",
+    "v3/native/ximap/wire_write/report.json": "2bb8b62d32e5e625575cad74299cd1f1c35afdf64b424e94b872c3a7d5b0c23a",
+    "v3/native/ximap/write_command/report.json": "304143fb36f41b996289bad27b1c17cdb36c6992595a2faa568827351e9042c5",
+    "v3/packages.json": "e38421969e11d92028142ad089a5777b9389f88b20515a23b9ad36e66e9d0cc1",
+    "v3/retry.py": "166f2e059fbc3e4d3da425891e38e58955b1ad2ddff1e0d8ac1d804464c61a99",
+    "v3/retry/ximap/session_starttls/report.json": "28308edbc70f40fc6bdd5fd266aba17395b72cbc02e3062f94ef62cb53172e31",
+    "v3/samples/report.json": "a92172b00068c39e50594ea9edd57ee5ea8df55f87d6b64c2474c6685ba54b98",
+    "v3/shared.py": "f9011e6d670c7151056b0c8b9f4ebeb81a89be972e0875c7f5d5c08e6a61e5e5",
+    "v3/shared/session_compress/report.json": "e076af598435b693c652b643ba501aa5a8deb648f9a910ee593a2c698ea8c0eb",
+    "v3/shared/session_config/report.json": "9d231774da5ac8f878cf4ca146514960a749e3e7af2e28b6134b9f8b91e2c4c4",
+    "v3/shared/session_failures/report.json": "c80a5803a21c251e0e6993e27fa23b8bb16bd72cdfb735525accede28abc449f",
+    "v3/shared/session_mailbox/report.json": "89fa733d36fa03f8692599bbfb9dad51abbf5f84a340052e001e5b8a55f8f041",
+    "v3/shared/session_message/report.json": "a032432338950334d17d400737365e65ad5678e21f19a6db73a5cf8faeba566a",
+    "v3/shared/session_ownership/report.json": "c805a533598a89dffa3be69cda3b957fc101aed2fb19ac04687355cdcba6e402",
+    "v3/shared/session_starttls/report.json": "bc439f946fb6ba98d78befc10552800c00d479203d11707333de0bf88205c19b",
+    "v3/shared/session_tls/report.json": "f753e6de15576d6a79218a6f70a742529fb431bd9815177e3a55dad9f089ad88",
+    "v3/shared/session_wire/report.json": "93fcc6e936f83c81a4ff58ca005767ac6ec83a352534b46774de617e546d8a38",
+    "v3/shared/wire_command/report.json": "41bfaacd62b30a10b0bcf3f2b1e9b3464b56261ec69cc05c8acac5f8dfff11f8",
+    "v3/source/ximap/append_local_message/report.json": "c888ce714e40c1226f94885e750828d0354a9210467489547d3aa50e745bbb02",
+    "v3/source/ximap/body_contract/report.json": "4f75205970f25037d8e23a2a27c3b7b9a6f37a7424e85375b489d3e0511b940d",
+    "v3/source/ximap/body_failures/report.json": "bf821640b00ff70318489d12db9fa6758a74cee7f40d9d69b809c63792e442ed",
+    "v3/source/ximap/body_nested/report.json": "79419b0f0fbb782b4564a2ad4556bd7ca8d5e1371602fc70a534c296caa90631",
+    "v3/source/ximap/body_parameters/report.json": "dbd8ffb6188c8132ac321bc110e737da3e8360bd8f91e56a982f8be1fb46011b",
+    "v3/source/ximap/capabilities/report.json": "cc286360d1f85817a247f82cb35959838a94a9673041f0e1b801bf89e7c51b06",
+    "v3/source/ximap/client_settings/report.json": "22069d2339b295f55b59e1166e26db082eccbb3c999514c2d9621d8fe2ffee2c",
+    "v3/source/ximap/command_line/report.json": "20cb3527b4c31bc155eb57f58b4c27acfd70dcae4bc1e2c2a282e17330312562",
+    "v3/source/ximap/data_allocations/report.json": "8fb6b0c9e191690f5cd6eb38611847e2093fbaf24bdc1aebb069bc463e343676",
+    "v3/source/ximap/data_contract/report.json": "2b8f1eeecf2c97e4153a8d5200a8adbf8b23483a36fa6e49d5f80e7c504b70ba",
+    "v3/source/ximap/data_failures/report.json": "fd5d495844bbfb4f68cc42486650ca88eff51054a47a1a58cf9c22041a90adde",
+    "v3/source/ximap/data_fetch/report.json": "de78f08c72f209611181a79fa88aca8dd53db83f6a3e75c40d58f3ae2616a5f5",
+    "v3/source/ximap/data_mailbox/report.json": "412dee9a2af763d21f8b64c64216806fc71b04474d2a7bd7eb27b15eda2abca1",
+    "v3/source/ximap/data_search/report.json": "685b37f5ec762dea801aa1e14a6d1d6d3dfc378056ea5b28d273f9a2e077eb3c",
+    "v3/source/ximap/data_values/report.json": "f529f2966c1bee9c53081446859abd5737e9de8dace1083bed7da8f84c781e1e",
+    "v3/source/ximap/fetch_fragments/report.json": "0005bbd250579ad62fbe6f2428e1def8fc2f009285643f7bf0f236df29daadac",
+    "v3/source/ximap/literal_marker/report.json": "c3b71d8aca5996ff1bd9130f6a1a5b8ea2d39af327355ecca93bbc102680358c",
+    "v3/source/ximap/mailbox_status/report.json": "869814ce8fed979fbd41bfb38ba400597cf51d70a80d0e4e143164d2c75828dc",
+    "v3/source/ximap/message_count/report.json": "b115aa6a833d0381712561d2e149790d60b82c4a64543d68666d30dc88d2d708",
+    "v3/source/ximap/multipart/report.json": "0670de98ba798b001d220ec7e749c8e76b33580c721f865cdfdef0249fd40291",
+    "v3/source/ximap/read_local_message/report.json": "95674052fb02e71067e002b4a780588aea5affc631e92ce7987b1d123f3af658",
+    "v3/source/ximap/reply_line/report.json": "05bbc85df45172532fcd6e638a83f0e0b519d2b4150e999628ec1383cecc17a4",
+    "v3/source/ximap/search_results/report.json": "3ebf82498efcdb7ac0e1d6341aad9ef4985638cc4218b81fed41a3711b1d86a7",
+    "v3/source/ximap/session_compress/report.json": "4b99624a038a28889329e81907e23c6543c25a5a76cb797c733386320af0e8eb",
+    "v3/source/ximap/session_config/report.json": "00a50fa2fef466b98d4ee2415ec7f96c30a5b5a9798e2e08b72d189e0fa58969",
+    "v3/source/ximap/session_failures/report.json": "4ef3296b3ed6c910a6a163cc3b4ded01f66886ddde7b7c93480e557795c444c2",
+    "v3/source/ximap/session_mailbox/report.json": "8f7cea63bfd3a3892492ec2eb73c9c9dc7f76c64f3c57ffee197fe1452a6f94b",
+    "v3/source/ximap/session_message/report.json": "c77d30dbdc39f11e81393d89d0def3fb5f1b2d9c61e6b409e33834a8304095db",
+    "v3/source/ximap/session_ownership/report.json": "baaa0a885d54dd25fe8166d5db426968e2415b06b4e29c28b67173db1055e874",
+    "v3/source/ximap/session_tls/report.json": "c874170d9756871f9d886bbb83f858a8ca1e1bf4089d9b2bfc48c27a18e8d761",
+    "v3/source/ximap/session_wire/report.json": "0eb1cc3eddc1c0da80687a4ad4df8ab835fbdf690dc6f13f67c47a50d6e7eb42",
+    "v3/source/ximap/unquote_mailbox/report.json": "ae320f665ad04a3923109b5f6799b4c045949630446699799e879ab5c3fe294c",
+    "v3/source/ximap/watch_local_mailbox/report.json": "19280ab5a47f90f27b2e0520f26ebd0d09dd236630de77a7713efd5f154b0b75",
+    "v3/source/ximap/wire_allocations/report.json": "e88bb1277e68c9f0e8cf4f588e7dd5cdcf6a66428018aef68b6f8562fbb10b16",
+    "v3/source/ximap/wire_buffer/report.json": "09d8a32b01c9d1e149c785a644e437bef9f62e27402e0167f143ec29c442af2a",
+    "v3/source/ximap/wire_capabilities/report.json": "d5689edaab7195fa347d62033f8d2812a72dde9d38b41fa1e5e90f7e021e4010",
+    "v3/source/ximap/wire_command/report.json": "ae8bd4c4fca1e056f93a6c28280d9b196ebb330f4b991afd0d3e8d37236b8315",
+    "v3/source/ximap/wire_contract/report.json": "54a2d45ff86aa9b38f75bca67ca0a61ead2d9cd669c592c806dad219036362b4",
+    "v3/source/ximap/wire_failures/report.json": "8548d40c885a8f05abf5f06f7c21ad140eeeb5a8bc92cbe23300854d81e27ed7",
+    "v3/source/ximap/wire_metadata/report.json": "c2ff3b464fac57dc9e617a735e7cff6c2ba69c8c63d2961dd8f8562cfd72d828",
+    "v3/source/ximap/wire_write/report.json": "caaee6d4782d8de39be6ac26b43f541671c801ad170de53e5d660fc5976f74dd",
+    "v3/source/ximap/write_command/report.json": "3d91eefe8aff556642d10eeb6a32f731137ebad5f370c0417961ffd23195ffdb",
+    "v3/stage/ximap/audit/report.json": "725523d04c5e0dac202ed2f24544a64ef0e4f71844020d90e70ff80f49c94373",
+    "v3/stage/ximap/build.json": "18e44745540c2bf77223e36c60cbfd262d7093287d791bd46a6f4c25d43084a2",
+    "v3/stage/xmail/build.json": "0040bc7e903af2a13fdd26eaf50d29d8dfade61c36aee148e20acb18eb09d3eb",
+    "v3/stress/report.json": "9c3d7f1ceddc3a852b358b5730e7165a47cba0dd4a4ae64fe256465054ddf5ef",
+    "v3/suite.py": "792bef43a9e90b84c7131e05496ba9037807e0c46e2e1b221b78f0cd597f9431",
+    "v3/unit.log": "e1f1044142c782daa94cd44ea992a7481de0569a2df9d7b60b5a3b691eabff3c",
+    "v3/upstream/body/report.json": "75ef35dfc6be1c0a847a163c13cf2c01b0567b2c2da6118f1c6c433b25851bfc",
+    "v3/upstream/data/report.json": "01057296eb3d99675834ab6705ce4f9aa1d40726121d6e7b00e26baeee03f0d7",
+    "v3/upstream/wire/report.json": "36fba94015f781d873e872fe1d4ffe2ad131fda2f47d1f17c48239d1b4fcd2c2",
+    "v4/linux/boot.py": "4df2ef4e8820398f623919a5aa7efbce65639f23bae2763a97f1af968f1b3aba",
+    "v4/linux/mail.gz": "66bef8a0d36dd83a40ee1f2b811807ddbaddf7f427265140b3b76a7c86b1b880",
+    "v4/linux/mk.py": "0427aed1bb8452ab2e506af1a6feddee1d98797dc30c617e82adccab72c6c7f9",
+    "v4/linux/qualify.py": "984bd87d1defba3204893d9b3465fde638203a570faa999bb9f652f1c46c913a",
+    "v4/linux/vm.log": "d61b04a7d3890da0fb53aaa5e8ce1871721980aaaf2aa8b57cf2dbe55ddf96aa"
+  },
+  "limits": [
+    "Loopback only. LOGIN with synthetic input and PLAIN over verified test TLS. Bearer methods settings only.",
+    "Linux native and shared checks selected. Windows only for timing. No zero overhead claim. No release installation or legacy retirement."
+  ]
+}
