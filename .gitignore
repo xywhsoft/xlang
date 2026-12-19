@@ -29,6 +29,7 @@
 /dev/release-materials/provenance/*
 !/dev/release-materials/provenance/current-delivery.json
 !/dev/release-materials/provenance/extlib-api-parity-yaml-copy-20261218.json
+!/dev/release-materials/provenance/extlib-api-parity-windows-examples-20261220-07.json
 !/dev/release-materials/provenance/extlib-api-parity-jieba-ranges-20261219.json
 !/dev/release-materials/provenance/extlib-api-parity-leveldb-open-status-20261219.json
 !/dev/release-materials/provenance/extlib-api-parity-candidates-20261219-07.json

@@ -1,0 +1,1057 @@
+{
+  "schema": 1,
+  "date": "2026-12-20",
+  "platform": "win_x64",
+  "status": "local candidate examples",
+  "published": false,
+  "installedReleaseChanged": false,
+  "command": "python tools/check_extlib_examples.py --cli build/ext15/compiler19d/xl.exe --package-root build/ext15/joint19win7/extlibs --jobs 2 --timeout 1200 --run-offline",
+  "localFilesSha256": {
+    "build/ext15/joint19win7/check.json": "88191876b2e35c410fa8cabf39b29c6a3bd4cbacd417048025c8a7250fb33e7d",
+    "build/ext15/joint19win7/offline.json": "34c778b4511752edfd8576e70d63cfa3aed5521b68fc17e0f3bac108b553fcc2",
+    "build/ext15/validated19allwin7.json": "029c490341dede5f0759ed2a3fbe0bc68875be1ba4102c8dfdc2c3eb303c2161",
+    "build/ext15/usb218b-fixture.json": "d73e96f58974a82e72d7b5b9bb2ba3fb53835bc645466a59b6be424a82751fde",
+    "tools/check_extlib_examples.py": "50357f4d7bcd0a44198d11794a11281f04f36633e3e1e81acf91ad450b579282",
+    "tools/check_native_extlib.py": "e0eb540bd66935354e3c088f42cbb6a146a6b0ed4e5cb5a0cea15a287bfd675f",
+    "docs/extlib-examples.md": "7730cc9500772f1771bc4cd84a41146230d2fba2ac06f6cb622b17f95db669c1"
+  },
+  "cliSha256": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+  "scope": "All 203 examples checked twice with the same combined package tree. Only the 106 offline cases below were also run via JIT and standalone AOT in this combined-tree pass. The other execution evidence comes from the individual Windows suites. No Linux claims or additions to the cross-platform totals.",
+  "checkedExamples": 203,
+  "checkedInputs": 365,
+  "offline": {
+    "freetype/examples/attachment.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "FreeType attachment example ok"
+    },
+    "freetype/examples/bitmap.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "FreeType bitmap example ok"
+    },
+    "freetype/examples/cache.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "FreeType cache example ok"
+    },
+    "freetype/examples/color.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "FreeType color example ok"
+    },
+    "freetype/examples/computations.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "FreeType computations example ok"
+    },
+    "freetype/examples/face.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "FreeType face example ok"
+    },
+    "freetype/examples/glyph.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "FreeType rendered a glyph"
+    },
+    "freetype/examples/glyph_image.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "FreeType glyph image example ok"
+    },
+    "freetype/examples/label_spacing.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "AV fits with kerning: 41 px -> 38 px"
+    },
+    "freetype/examples/lcd.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "FreeType LCD example ok"
+    },
+    "freetype/examples/metadata.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "FreeType driver metadata example ok"
+    },
+    "freetype/examples/metrics.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "FreeType glyph metrics example ok"
+    },
+    "freetype/examples/outline.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "FreeType outline example ok"
+    },
+    "freetype/examples/raster.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "FreeType raster example ok"
+    },
+    "freetype/examples/sfnt.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "FreeType sfnt example ok"
+    },
+    "freetype/examples/sizes.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "FreeType multiple sizes example ok"
+    },
+    "freetype/examples/stroker.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "FreeType stroker example ok"
+    },
+    "freetype/examples/svg.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "FreeType SVG document example ok"
+    },
+    "freetype/examples/svg_hooks.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "FreeType SVG hook example ok"
+    },
+    "freetype/examples/synthesis.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "FreeType synthetic styles ok"
+    },
+    "freetype/examples/variation.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "FreeType variation example ok"
+    },
+    "imgui/examples/command.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "Command status"
+    },
+    "imgui/examples/frame.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "ImGui frame ok"
+    },
+    "imgui/examples/paste_order.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "Received 订单-2048"
+    },
+    "imgui/examples/preview_size.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "Preview 480 x 270"
+    },
+    "imgui/examples/product_picker.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "Lighting-10042"
+    },
+    "imgui/examples/widgets.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "ImGui widgets ok"
+    },
+    "imgui/examples/work_note.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "Packing checklist expanded"
+    },
+    "jieba/examples/cut.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "Jieba cut ok"
+    },
+    "jieba/examples/dictionary.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "Jieba dictionary example ok"
+    },
+    "jieba/examples/dictionary_review.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "3 entries, 2 tagged, 1 weighted"
+    },
+    "jieba/examples/highlights.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "长江大桥 / 南京市 / 长江"
+    },
+    "jieba/examples/index_text.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "Jieba indexing ok"
+    },
+    "jieba/examples/segments.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "Jieba shared segments example ok"
+    },
+    "jieba/examples/taxonomy.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "鲜苹果\nApple\n台式机"
+    },
+    "leveldb/examples/background.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "leveldb background ok"
+    },
+    "leveldb/examples/basic.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "leveldb persistence ok"
+    },
+    "leveldb/examples/batch_budget.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "leveldb batch budget ok"
+    },
+    "leveldb/examples/catalog_filter.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "leveldb catalog filter ok"
+    },
+    "leveldb/examples/dependencies.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "leveldb dependencies ok"
+    },
+    "leveldb/examples/environment.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "leveldb environment ok"
+    },
+    "leveldb/examples/iterators.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "leveldb iterators ok"
+    },
+    "leveldb/examples/maintenance.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "leveldb maintenance ok"
+    },
+    "leveldb/examples/optional_note.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "Customer note: inherited, hidden, custom, reset"
+    },
+    "leveldb/examples/preview.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "leveldb preview ok"
+    },
+    "leveldb/examples/response_cache.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "leveldb response cache ok"
+    },
+    "leveldb/examples/snapshot.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "leveldb snapshot ok"
+    },
+    "leveldb/examples/start_catalog.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "Catalog initialized once, revision 1"
+    },
+    "leveldb/examples/table.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "leveldb table ok"
+    },
+    "leveldb/examples/tenant_keys.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "leveldb tenant keys ok"
+    },
+    "libusb/examples/languages.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "1033: Sensor\n2052: 传感器"
+    },
+    "mongodb/examples/bson.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "MongoDB BSON example ok"
+    },
+    "mongodb/examples/bson_batches.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "5 records in 3 batches"
+    },
+    "mongodb/examples/receiving.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "3 receipts, 20 units"
+    },
+    "pdf/examples/compose.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "PDF composition example ok"
+    },
+    "pdf/examples/content_audit.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "Page 1 text operators 1\nPage 2 text operators 1\nPDF page content audit ok"
+    },
+    "pdf/examples/document.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "PDF document ok"
+    },
+    "pdf/examples/document_options.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "PDF encrypted metadata example ok"
+    },
+    "pdf/examples/draw.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "PDF drawing example ok"
+    },
+    "pdf/examples/embed_font.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "PDF embedded font example ok"
+    },
+    "pdf/examples/image.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "PDF image example ok"
+    },
+    "pdf/examples/inspect.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "PDF page inspection ok"
+    },
+    "pdf/examples/invoice.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "PDF formatted invoice example ok"
+    },
+    "pdf/examples/merge.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "PDF page merge example ok"
+    },
+    "pdf/examples/scan_rows.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "Row 1 dark 2\nRow 2 dark 0\nRow 3 dark 3\nRows 3 dark pixels 5"
+    },
+    "pdf/examples/stream_output.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "PDF output callback example ok"
+    },
+    "postgresql/examples/result_construction.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "PostgreSQL result construction example ok"
+    },
+    "postgresql/examples/thread_lock.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "PostgreSQL cooperative thread lock example ok"
+    },
+    "rabbitmq/examples/decode_publish.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "RabbitMQ publish record example ok"
+    },
+    "rabbitmq/examples/header_batch.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "images retry at byte 27\njobs retry at byte 56\n2 retries"
+    },
+    "rabbitmq/examples/read_frames.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "RabbitMQ message assembled"
+    },
+    "rocksdb/examples/basic.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "rocksdb persistence ok"
+    },
+    "rocksdb/examples/batches.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "RocksDB write batch example ok"
+    },
+    "rocksdb/examples/cache.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "RocksDB shared cache example ok"
+    },
+    "rocksdb/examples/check_buffers.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "default 4194304\nindex 2097152\nOne buffer per family 6291456"
+    },
+    "rocksdb/examples/column_families.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "RocksDB column families example ok"
+    },
+    "rocksdb/examples/import_log.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "Imported 100 orders, retained error messages 0"
+    },
+    "rocksdb/examples/indexed.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "RocksDB indexed write example ok"
+    },
+    "rocksdb/examples/ingest.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "RocksDB external SST example ok"
+    },
+    "rocksdb/examples/label_buffer.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "Labels 3 bytes 11 missing 1\nBuffer capacity 8"
+    },
+    "rocksdb/examples/read_cost.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "Snapshot 2\nRecords 330 bytes\nLabels 80 bytes"
+    },
+    "rocksdb/examples/read_replica.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "RocksDB secondary report ok"
+    },
+    "rocksdb/examples/recovery.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "RocksDB recovery example ok"
+    },
+    "rocksdb/examples/scan.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "RocksDB bounded scan example ok"
+    },
+    "rocksdb/examples/stock_events.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "Stock 18, flushes 3, compaction observed"
+    },
+    "rocksdb/examples/transactions.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "RocksDB transaction example ok"
+    },
+    "rocksdb/examples/tuning.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "RocksDB configuration and statistics example ok"
+    },
+    "rocksdb/examples/wal_replay.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "RocksDB WAL replay ok"
+    },
+    "yaml/examples/callbacks.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "YAML callbacks ok"
+    },
+    "yaml/examples/deploy_override.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "/deploy/targets/1 east\nReady 2026.12 # stable"
+    },
+    "yaml/examples/document.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "YAML document ok"
+    },
+    "yaml/examples/job_manifest.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "\"name\": \"nightly: west\"\n\"args\":\n- \"--label\"\n- \"[blue, green]\"\n\"env\":\n  \"DRY_RUN\": \"false\"\n  \"BATCH\": \"0042\""
+    },
+    "yaml/examples/lengths.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "6 scalars, longest 9 bytes"
+    },
+    "yaml/examples/lint_port.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "service.yml:2:7: error: Expected port 1 to 65535\nport: 70000\n      ^~~~~"
+    },
+    "yaml/examples/manifests.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "api app:2\napi metrics:1\nworker jobs:3\n2 services, 3 images"
+    },
+    "yaml/examples/overlay.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "localhost:8080 [http, metrics]"
+    },
+    "yaml/examples/query.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "YAML query ok"
+    },
+    "yaml/examples/region.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "west api\nwest cache\nwest mail"
+    },
+    "yaml/examples/replicas.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "Document 1 /services/1/replicas has 1\nDocument 2 /services/0/replicas has 0\n2 services below the minimum"
+    },
+    "yaml/examples/route_owners.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "/routes/0 platform\n/routes/2 billing"
+    },
+    "yaml/examples/select_manifest.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "api app:2\nworker jobs:3"
+    },
+    "yaml/examples/share_retry.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "api 3 attempts\nworker 3 attempts"
+    },
+    "yaml/examples/sort.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "primary,backup,archive"
+    },
+    "yaml/examples/validate_stock.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "YAML stock validation ok"
+    },
+    "yaml/examples/worker_config.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "# 并发任务数\nworkers: 3 # 1 to 8\n# 失败后重试\nretry:\n  delay: 5 # seconds"
+    },
+    "yaml/examples/workers.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "3 workers for 6 jobs"
+    }
+  },
+  "offlineInputsSha256": {
+    "freetype/native/libbrotlicommon.dll": "7b0047dc16dd92a7932124dfd5a6e698d342f533a15d37d61f710def66091436",
+    "freetype/native/libbrotlidec.dll": "c4c987a01597ddf969d93023f933f999a20f285588b0decb4deeb780c9e9cdf8",
+    "freetype/native/libbz2-1.dll": "1790bf6473c9d48db14c1f0ee8124142327556d281299ea2a72ee361118ee01a",
+    "freetype/native/libfreetype-6.dll": "19604dde573cbb8a13053fc231eee99b91cd972e0e9a3e1465f44ad6985e83ee",
+    "freetype/native/libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+    "freetype/native/libglib-2.0-0.dll": "c893b2dabe90eccf80f0e39f10fd10dd7ab25f83c4a3b62c68c53a5a4cbf840c",
+    "freetype/native/libgraphite2.dll": "93953e4744bcfce9a7bc439b956544bc213095cb1349c3602a58370f32b25c18",
+    "freetype/native/libharfbuzz-0.dll": "982bdd069c942203b89830d9c0e8805e1d0c784a7c5bc1ff9991216e16b997eb",
+    "freetype/native/libiconv-2.dll": "9824e9f78e76ad513e5ba0d697c60de2fb24a21c20922bc2f918c86998a08cab",
+    "freetype/native/libintl-8.dll": "0e5a178731e6be6d115442a6ade3df7f03265cd1fc4338f8b6f86a8001cbf582",
+    "freetype/native/libpcre2-8-0.dll": "82bfffeb1f5cab5d1919b3bf4f744602ecbbdab7332d5e80eda469a9138dba80",
+    "freetype/native/libpng16-16.dll": "28db7a8c6fcc579ce621729d27f1952324cd3a2b4e24da121611bb586346e732",
+    "freetype/native/libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+    "freetype/native/libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+    "freetype/native/xlang_freetype.dll": "c00aaa6232175a8caae09c39f703d758b807c6e74679981ab02ac7c7ecdd1371",
+    "freetype/native/zlib1.dll": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90",
+    "freetype/resources/font_fixture.ttf": "fdd2a74c24e220a0672ea9f9a74afac40bc9f82c24a95d5dae74045d408984d9",
+    "freetype/test/fixtures/attachment_fixture.afm": "e903fe250688f8a488e7b275e0f02d0e41319c59b225f48cb31303f1be040ad8",
+    "freetype/test/fixtures/color_fixture.ttf": "309d8baa08f6bf1c15e77da6af9852139392d3ef1891c13e8ffcf8043af2dd76",
+    "freetype/test/fixtures/master_fixture.pfa": "1cbe06eed770c1b55f03c1fd30bafe7fed42c25a18a553fa577b61b3f8c93836",
+    "freetype/test/fixtures/metrics_fixture.ttf": "4eeee51f92315de8ac74749132307b9fd1eedf145803213248db32c4720bcbca",
+    "freetype/test/fixtures/sfnt_fixture.ttf": "121900a4aed9761a50ffcc4eacc937144c3f1fd25dc2de8d4bd03f87da72e0f3",
+    "freetype/test/fixtures/spacing.pfr": "8b3206ddc02c8d7428896769fffc477f9f4f8e26ce5723c3a54c8a0b4621b338",
+    "freetype/test/fixtures/svg_fixture.ttf": "dd76f5867044e1d5aea253e5ca7c9d612e3c84852ed962fa013c5cd4fc6580d9",
+    "freetype/test/fixtures/svg_hooks_fixture.ttf": "8283067b2b9b5b37cdd4daafd5e1254d3a0b647788a84f79e66489173b031d52",
+    "freetype/test/fixtures/variation_fixture.ttf": "c2cee1e90d077f2e9b92cf662fe5d8fe2ee72edca889051c2ac8fbbb696cd418",
+    "imgui/native/glfw3.dll": "534ab15c88593f5846f819a6cf9b32b3592477bf40ca207188efe08a90c5b270",
+    "imgui/native/xlang_imgui.dll": "53b1d6b49b8a34cb88e3359ad93550b0bd79eb81e95e3847a9a52806b4a39d4a",
+    "jieba/native/xlang_jieba.dll": "f34561e7002d3b24ffdb859462265cfac49639cfe580436f90ed7c16106ada70",
+    "jieba/resources/hmm_model.utf8": "f17790586ac86dd048c8adffed052c4bd2b28ed0682972c1275e59040c0589a7",
+    "jieba/resources/idf.utf8": "dbd1e03d72b2263cc8d84a4304ed77677eed9e7deaf43a1a5133bbba9733b535",
+    "jieba/resources/jieba.dict.utf8": "6f7d4350e8861ef4139b2e3a6fad05430c19ae71f4b8378190edecac8aae2e6a",
+    "jieba/resources/stop_words.utf8": "b788b8a939d2e2fe079abd579ea98f12f9fb84370bfd0dddd81bb9381f7ab42c",
+    "jieba/resources/user.dict.utf8": "24e5caba06a8a0bf707b00ff6e1c78afa4d878517dc2cf8b7a88707b980512d3",
+    "leveldb/native/libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+    "leveldb/native/libleveldb.dll": "b87f5f303792f54fc84073526afac29f0abdd02867edc8fb4387b12ea26520a9",
+    "leveldb/native/libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+    "leveldb/native/libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+    "leveldb/native/xlang_leveldb.dll": "23757a9345161d63ddf8950f46b935e295630cf9cfba7b11548b1cf9addddb42",
+    "leveldb/native/xlang_leveldb_sst.dll": "9d31275494cb0e2021d66d7e21acda3219d18c6a3dd313bcebf6408f9a57c940",
+    "libusb/native/libusb-1.0.dll": "bc18f430b2639c2f63961a51724adb910ac8ed4a045ad2dcfd504e67ea52c460",
+    "libusb/native/xlang_libusb.dll": "c4526cbcc396e660c989295d6bb5e4f1f10e3e18c579d1dc164b908c752f0f0d",
+    "mongodb/native/libbson2.dll": "2ce13a82887f31ed23bd6e936adec2b5b0152cb0d7aa1b346eb2064084ae7525",
+    "mongodb/native/libmongoc2.dll": "ef02d0a95b06a814e0782cd46b6c65fe318ae7a8372055aecdd4b83dee4a488a",
+    "mongodb/native/xlang_mongodb.dll": "ca5f2287563da5c7cfb838c2943d367a51b1b3852fa4f3ac73bff032386912b9",
+    "pdf/native/libz-1.dll": "934103c50623302548a1cf66fbc22f0029e4eb4556343252a505e2fc005e835f",
+    "pdf/native/pdfio1.dll": "441cb4b093e5213bd46c8167b6d68a4b399ce019bf2fe7c48df29c5217e59f5b",
+    "pdf/native/xlang_pdf.dll": "689a6e5f7f69f9d414367e43b48ee2cb645b7e7f6019cfaa33e19535a47b07e0",
+    "pdf/resources/OpenSans-Regular.ttf": "037236ed4bf58a85f67074c165d308260fd6be01c86d7df4e79ea16eb273f8c5",
+    "postgresql/native/libcrypto-4-x64.dll": "d34e6d1ae6fc1d6fd6e156de6458f3497edf90d44eed3f27b5a381d9714b2605",
+    "postgresql/native/libpq.dll": "3565773d29a34f21a2e4db37e0871ba077b238372e0b30e4aeb67e6f21e34207",
+    "postgresql/native/libssl-4-x64.dll": "01118c3e42c9a57c8364488b52ceb1d70e55f6c70c6858caf0128f31ad7b20eb",
+    "postgresql/native/libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+    "postgresql/native/xlang_pg.dll": "d88c83d95ed0185c4c64015d805252e09a52c30bd55a98da47209fb3e7c434b1",
+    "rabbitmq/native/libcrypto-4-x64.dll": "d34e6d1ae6fc1d6fd6e156de6458f3497edf90d44eed3f27b5a381d9714b2605",
+    "rabbitmq/native/librabbitmq.4.dll": "54a83cf7df82be8015aa59003520f9a43fb6c6b30c4b19b74bdecf15b1d0acb4",
+    "rabbitmq/native/libssl-4-x64.dll": "01118c3e42c9a57c8364488b52ceb1d70e55f6c70c6858caf0128f31ad7b20eb",
+    "rabbitmq/native/xlang_rabbitmq.dll": "6a2e5d60ed14709efcb4a2d59eb4c3aa7a551a7f68e65fdcfea5c678c3f3fee2",
+    "rocksdb/native/libbz2-1.dll": "1790bf6473c9d48db14c1f0ee8124142327556d281299ea2a72ee361118ee01a",
+    "rocksdb/native/libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+    "rocksdb/native/liblz4.dll": "4ec83678100682f0be6ba31e1e642332caa53b2efcee2c201b7cab0788d1260f",
+    "rocksdb/native/librocksdb.dll": "71b71d0ca05fcc5a345d9a2ecdd1b10e1804bbbc98e29744e215eff7adddd686",
+    "rocksdb/native/libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+    "rocksdb/native/libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+    "rocksdb/native/libzstd.dll": "c9385b280b42360556b7f343be97615f02ab247a13131fbc5010940da1ed5f42",
+    "rocksdb/native/xlang_rocksdb.dll": "6ba1ec1d0cd9d2e3847fbc48c580dd213a679c3ecd412131c500e319c9145015",
+    "rocksdb/native/zlib1.dll": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90",
+    "yaml/native/xlang_yaml.dll": "b32a492d89feac1048b84f2269285c885875be8dbd6d92ad024357498f482c3e"
+  },
+  "individualWindowsSuites": {
+    "casesIncludingTests": 561,
+    "examples": 196,
+    "check": true,
+    "jit": true,
+    "aot": true,
+    "packages": {
+      "imgui": {
+        "version": "2.8.0",
+        "root": "build/ext15/im28b/imgui",
+        "receipts": {
+          "im28b-main.json": "80d6f7827f059ff6843fbdf5eedae06844126a8ef08fa2852ea9c04028ac0e21"
+        },
+        "files": 40,
+        "manifest": "22a4cb662e64b41f03c7c215771f6c5ad5c360c54a7c16a51bbe753f8bab3172",
+        "treeSha256": "06a7a00034d5d7a729c2d4789487992d8670f0d04001bc08080321cf0f9c6695",
+        "treeFiles": 47,
+        "suiteCases": 32,
+        "examples": [
+          "examples/command.xl",
+          "examples/desktop.xl",
+          "examples/dispatch.xl",
+          "examples/frame.xl",
+          "examples/palette.xl",
+          "examples/paste_order.xl",
+          "examples/preview_size.xl",
+          "examples/product_picker.xl",
+          "examples/replenishment.xl",
+          "examples/widgets.xl",
+          "examples/work_note.xl"
+        ]
+      },
+      "mongodb": {
+        "version": "2.11.0",
+        "root": "build/ext15/mg211b/mongodb",
+        "receipts": {
+          "mg211b-main.json": "a6cff8cc0b47a9d569add33428b253b9bfcb676494bfbc821a064a02778a137e"
+        },
+        "files": 65,
+        "manifest": "9414309ce364c3dbee1ec807d9a00abb3e457ed8b922f63865bdc56ea6b50c34",
+        "treeSha256": "ac3d085de57ab9aa3ed0fbe1749950e2168d3af57e98f58ff19bd16703fb8115",
+        "treeFiles": 69,
+        "suiteCases": 51,
+        "examples": [
+          "examples/aggregate.xl",
+          "examples/bson.xl",
+          "examples/bson_batches.xl",
+          "examples/bulk_inventory.xl",
+          "examples/claim_job.xl",
+          "examples/command_latency.xl",
+          "examples/dispatch_archive.xl",
+          "examples/query.xl",
+          "examples/receiving.xl",
+          "examples/reconcile_stock.xl",
+          "examples/replica_report.xl",
+          "examples/shipping_labels.xl",
+          "examples/stock_audit.xl"
+        ]
+      },
+      "postgresql": {
+        "version": "2.13.0",
+        "root": "build/ext15/pg213c/postgresql",
+        "receipts": {
+          "pg213c-main.json": "b5f66cf1d9505a35222ffbce6493ebd7d4a754125b703f7176bd20af9bbec454"
+        },
+        "files": 63,
+        "manifest": "66dcb1a16058e95c57f7f3c335c847b5a8f233f17201b30c4741eeebe467e223",
+        "treeSha256": "1d35cc416cf4f8b2f2af0f91dbeb79fc66c40584696eae5c3601f741171330a2",
+        "treeFiles": 75,
+        "suiteCases": 30,
+        "examples": [
+          "examples/credentials.xl",
+          "examples/fast_path.xl",
+          "examples/large_object.xl",
+          "examples/legacy_copy.xl",
+          "examples/notices.xl",
+          "examples/oauth.xl",
+          "examples/output_trace.xl",
+          "examples/prepared_copy.xl",
+          "examples/probe.xl",
+          "examples/query.xl",
+          "examples/replenishment.xl",
+          "examples/result_construction.xl",
+          "examples/thread_lock.xl",
+          "examples/transactions.xl"
+        ]
+      },
+      "sciter": {
+        "version": "2.20.0",
+        "root": "build/ext15/sc220b/sciter",
+        "receipts": {
+          "sc220b-main.json": "a76ccf0e14bb7507acb57eba8fec1662ef89daec1dbae85845cd3893a664399b"
+        },
+        "files": 80,
+        "manifest": "78bdabe181d8356486386c06ce7075c156d4fb3f5cf4b20642c6c61d18b15052",
+        "treeSha256": "bac894655d820fe561b18448b7b90311896ceb59eb6ad7cceca566937c9dbb39",
+        "treeFiles": 91,
+        "suiteCases": 58,
+        "examples": [
+          "examples/dom.xl",
+          "examples/dom_attributes.xl",
+          "examples/dom_events.xl",
+          "examples/dom_layout.xl",
+          "examples/dom_selectors.xl",
+          "examples/dom_tree.xl",
+          "examples/enumeration.xl",
+          "examples/functor_release.xl",
+          "examples/icon_catalog.xl",
+          "examples/invoke.xl",
+          "examples/native_functor.xl",
+          "examples/reorder.xl",
+          "examples/resource_loader.xl",
+          "examples/shipping_label.xl",
+          "examples/stock_chart.xl",
+          "examples/trend_chart.xl",
+          "examples/value_mutation.xl",
+          "examples/values.xl",
+          "examples/window.xl",
+          "examples/window_configuration.xl"
+        ]
+      },
+      "libusb": {
+        "version": "2.18.0",
+        "root": "build/ext15/usb218b/libusb",
+        "receipts": {
+          "usb218b-native.json": "21d0b56e892ddd5d52f4f416e01c5144df18b4a8a478cadc4f57745f98c08711"
+        },
+        "files": 43,
+        "manifest": "4b0784fbe0e0e6de015f2dad4811ea2db4bd22e6e052d82bbade998ba7551f9d",
+        "treeSha256": "99e9975b37475136dd1368f271510e3abfaf9cfb6c6a0dced89d43dc9d578f67",
+        "treeFiles": 73,
+        "suiteCases": 19,
+        "examples": [
+          "examples/context_options.xl",
+          "examples/control_setup.xl",
+          "examples/devices.xl",
+          "examples/event_loop.xl",
+          "examples/languages.xl",
+          "examples/logging.xl",
+          "examples/native_transfer.xl",
+          "examples/shared_default.xl",
+          "examples/topology.xl"
+        ]
+      },
+      "yaml": {
+        "version": "2.17.0",
+        "root": "build/ext15/v217b/yaml",
+        "receipts": {
+          "winv217b.json": "3cac0c7331b637c2cdc16876e5083030c9956a8d79b2a14e96bbe8e73d61cf0b"
+        },
+        "files": 78,
+        "manifest": "5d2b0742f8a9306be1eda223fce917a1be812f25067ed92bd65ba03dddc5a380",
+        "treeSha256": "809d3c361b75a1ad5cdad9d0c170d56eef2d4085f7ef512584757c3c21883fc0",
+        "treeFiles": 81,
+        "suiteCases": 58,
+        "examples": [
+          "examples/callbacks.xl",
+          "examples/deploy_override.xl",
+          "examples/document.xl",
+          "examples/job_manifest.xl",
+          "examples/lengths.xl",
+          "examples/lint_port.xl",
+          "examples/manifests.xl",
+          "examples/overlay.xl",
+          "examples/query.xl",
+          "examples/region.xl",
+          "examples/replicas.xl",
+          "examples/route_owners.xl",
+          "examples/select_manifest.xl",
+          "examples/share_retry.xl",
+          "examples/sort.xl",
+          "examples/validate_stock.xl",
+          "examples/worker_config.xl",
+          "examples/workers.xl"
+        ]
+      },
+      "leveldb": {
+        "version": "2.14.0",
+        "root": "build/ext15/lv214d/leveldb",
+        "receipts": {
+          "lv214d-main.json": "aafcbd6578906d85db5ab86ee429cb943d5ed9d4e8d4ca45ca60893352a7a00d"
+        },
+        "files": 64,
+        "manifest": "7414fce1c13c7b70b970f4c44d0479741647e6f7041f1878572a45dc69e58140",
+        "treeSha256": "bf47942d0274dff0575eb46c895c7827851de6ba84953b88e135ac02056a3c15",
+        "treeFiles": 75,
+        "suiteCases": 30,
+        "examples": [
+          "examples/background.xl",
+          "examples/basic.xl",
+          "examples/batch_budget.xl",
+          "examples/catalog_filter.xl",
+          "examples/dependencies.xl",
+          "examples/environment.xl",
+          "examples/iterators.xl",
+          "examples/maintenance.xl",
+          "examples/optional_note.xl",
+          "examples/preview.xl",
+          "examples/response_cache.xl",
+          "examples/snapshot.xl",
+          "examples/start_catalog.xl",
+          "examples/table.xl",
+          "examples/tenant_keys.xl"
+        ]
+      },
+      "mysql": {
+        "version": "2.8.0",
+        "root": "build/ext15/my28b/mysql",
+        "receipts": {
+          "my28b-main.json": "63080c91fd31c5a8f644d74a15d01588a91eb4107931f1ac4bd0b52190a36953"
+        },
+        "files": 41,
+        "manifest": "e9dd1492530281b32d2d10d3ad5a05989761271f102bb938a4044a9d564cb62d",
+        "treeSha256": "5de7dbd4a785a746b27a0fb1b46563ba55f6faed15b5a26be3974cd49e98dd76",
+        "treeFiles": 44,
+        "suiteCases": 32,
+        "examples": [
+          "examples/async_arrivals.xl",
+          "examples/async_pick.xl",
+          "examples/async_reports.xl",
+          "examples/async_restock.xl",
+          "examples/bulk_stock.xl",
+          "examples/prepared_query.xl",
+          "examples/query.xl",
+          "examples/read_pages.xl",
+          "examples/stream_report.xl"
+        ]
+      },
+      "rabbitmq": {
+        "version": "2.15.0",
+        "root": "build/ext15/mq215c/rabbitmq",
+        "receipts": {
+          "mq215c-main.json": "37aeadd3a4644ff5e3ae97b8cf2c564b5b7a8176b79c6aaa5252f0ce2eb31244"
+        },
+        "files": 75,
+        "manifest": "5595a51349e05da5476667e9b864a99db88cee386f2744bbbf9712405b7ff1a0",
+        "treeSha256": "6bbf1aaa48db352f2ce340ee283ba94578fda55c203f9eecbef9ebffdc431bda",
+        "treeFiles": 80,
+        "suiteCases": 44,
+        "examples": [
+          "examples/arguments.xl",
+          "examples/channels.xl",
+          "examples/consume.xl",
+          "examples/decode_publish.xl",
+          "examples/header_batch.xl",
+          "examples/message.xl",
+          "examples/properties.xl",
+          "examples/protocol_inbox.xl",
+          "examples/publisher.xl",
+          "examples/queue_health.xl",
+          "examples/read_frames.xl",
+          "examples/renew_worker.xl",
+          "examples/returns.xl",
+          "examples/routing.xl",
+          "examples/tls.xl",
+          "examples/uri.xl"
+        ]
+      },
+      "rocksdb": {
+        "version": "2.17.0",
+        "root": "build/ext15/rk217b/rocksdb",
+        "receipts": {
+          "rk217b-main.json": "80865aefb6b9b3b513ebe66d333434959c9f095cd14a8a7438b08d83568c431e"
+        },
+        "files": 124,
+        "manifest": "a125569d425c693cb4f07f8c54f2c22edc84c1e1e18d381b136714d302daf8fc",
+        "treeSha256": "b72e083d23289e8321835f9bfaa40520ff7a08ab114a0ddd6a5fdd7863ed9056",
+        "treeFiles": 136,
+        "suiteCases": 70,
+        "examples": [
+          "examples/basic.xl",
+          "examples/batches.xl",
+          "examples/cache.xl",
+          "examples/check_buffers.xl",
+          "examples/column_families.xl",
+          "examples/import_log.xl",
+          "examples/indexed.xl",
+          "examples/ingest.xl",
+          "examples/label_buffer.xl",
+          "examples/read_cost.xl",
+          "examples/read_replica.xl",
+          "examples/recovery.xl",
+          "examples/scan.xl",
+          "examples/stock_events.xl",
+          "examples/transactions.xl",
+          "examples/tuning.xl",
+          "examples/wal_replay.xl"
+        ]
+      },
+      "freetype": {
+        "version": "2.19.0",
+        "root": "build/ext15/ft219d/freetype",
+        "receipts": {
+          "ft219d-main.json": "5b9b34764fa9624b0d6069d42d2370402c764d6c82beae95812d9572c2149653"
+        },
+        "files": 201,
+        "manifest": "19a57108528eba85186b3b40c5b49b7e0831923f9aeb686ad5e8484ce772a0ea",
+        "treeSha256": "833bf2bd7f0bded65a0936d0e2aa139def6c031e37873b9e38b02878b4545381",
+        "treeFiles": 233,
+        "suiteCases": 45,
+        "examples": [
+          "examples/attachment.xl",
+          "examples/bitmap.xl",
+          "examples/cache.xl",
+          "examples/color.xl",
+          "examples/computations.xl",
+          "examples/face.xl",
+          "examples/glyph.xl",
+          "examples/glyph_image.xl",
+          "examples/label_spacing.xl",
+          "examples/lcd.xl",
+          "examples/metadata.xl",
+          "examples/metrics.xl",
+          "examples/outline.xl",
+          "examples/raster.xl",
+          "examples/sfnt.xl",
+          "examples/sizes.xl",
+          "examples/stroker.xl",
+          "examples/svg.xl",
+          "examples/svg_hooks.xl",
+          "examples/synthesis.xl",
+          "examples/variation.xl"
+        ]
+      },
+      "glad": {
+        "version": "2.5.0",
+        "root": "build/ext15/gl25c/glad",
+        "receipts": {
+          "gl25c-main.json": "d3b0d208d85d0e6d2c247bdc5664646afe0ba484a8cb6274a3d6aafa78842978"
+        },
+        "files": 27,
+        "manifest": "0300b972c89c83a45c9c5a395833b36a8e5f69bc0f22530a190289ff09df4810",
+        "treeSha256": "b575bb1880322add5ea4cafb8feb61031561569de2c9bf1b53914d9f9c60d315",
+        "treeFiles": 31,
+        "suiteCases": 19,
+        "examples": [
+          "examples/compute.xl",
+          "examples/context.xl",
+          "examples/debug_events.xl",
+          "examples/debug_log.xl",
+          "examples/driver_features.xl",
+          "examples/texture_budget.xl",
+          "examples/texture_quality.xl",
+          "examples/triangle.xl"
+        ]
+      },
+      "jieba": {
+        "version": "2.8.0",
+        "root": "build/ext15/jb28b/jieba",
+        "receipts": {
+          "jb28b-main.json": "6b91194a93516813bb9966c8212185b30aa7eba7fa7b7d432c5118de45024633"
+        },
+        "files": 48,
+        "manifest": "4a588c81593a80e0f13d44883df6ca271fe25adbe2cdf0b01e585dfb18014945",
+        "treeSha256": "d20eb6ddfeecebbfb2bf937f108ad07e2e595e16c2b224a68f1e100b3848cd6a",
+        "treeFiles": 52,
+        "suiteCases": 23,
+        "examples": [
+          "examples/cut.xl",
+          "examples/dictionary.xl",
+          "examples/dictionary_review.xl",
+          "examples/highlights.xl",
+          "examples/index_text.xl",
+          "examples/segments.xl",
+          "examples/taxonomy.xl"
+        ]
+      },
+      "pdf": {
+        "version": "2.12.0",
+        "root": "build/ext15/pdf212c/pdf",
+        "receipts": {
+          "pdf212c-main.json": "e9d62ec1611ed8474c6a6c1f75c6a27fabbfe6312d1dc0e801823b24a843b1ef"
+        },
+        "files": 64,
+        "manifest": "b4a63e588186afb744f61bc15a4dae5c3b7fb286ccd7c9ebbffdfa0f8fb74637",
+        "treeSha256": "7126d60004d9b6c8f34ba0c0348b5b5ca55788c2186f62f8c6d1d0b065562208",
+        "treeFiles": 70,
+        "suiteCases": 31,
+        "examples": [
+          "examples/compose.xl",
+          "examples/content_audit.xl",
+          "examples/document.xl",
+          "examples/document_options.xl",
+          "examples/draw.xl",
+          "examples/embed_font.xl",
+          "examples/image.xl",
+          "examples/inspect.xl",
+          "examples/invoice.xl",
+          "examples/merge.xl",
+          "examples/scan_rows.xl",
+          "examples/stream_output.xl"
+        ]
+      },
+      "webview": {
+        "version": "2.8.0",
+        "root": "build/ext15/wv28d/webview",
+        "receipts": {
+          "wv28d-main.json": "5fd5a5d4b0595244fb959389686468c80259dd7587c7798075981b7b5ca16d07",
+          "wv28d-host.json": "37c67cd7b1e54c15470d27933097e6648c155301468f6920a12f70ded593c9fe"
+        },
+        "files": 28,
+        "manifest": "58bc1aad7b3d0b0b3713b657411979bc200fe717ef09d7efce70153425068429",
+        "treeSha256": "e725153a0b17fed13475a8c878cbe3020237512f369d27691fbd9e3977913bbf",
+        "treeFiles": 37,
+        "suiteCases": 19,
+        "examples": [
+          "examples/order_preview.xl",
+          "examples/shift_handover.xl",
+          "examples/startup.xl",
+          "examples/stock_report.xl",
+          "examples/synchronous.xl",
+          "examples/window.xl"
+        ]
+      }
+    },
+    "treeHashEncoding": "SHA-256 of the UTF-8, ASCII-escaped, compact, key-sorted JSON map of relative POSIX paths to file SHA-256. Raw receipts in build/ext15."
+  },
+  "additionalSimulatedDeviceExamples": {
+    "library": "libusb",
+    "examples": [
+      "libusb/examples/asynchronous.xl",
+      "libusb/examples/bos.xl",
+      "libusb/examples/bulk_streams.xl",
+      "libusb/examples/descriptor_deadline.xl",
+      "libusb/examples/device_queries.xl",
+      "libusb/examples/hotplug.xl",
+      "libusb/examples/synchronous.xl"
+    ],
+    "check": true,
+    "jit": true,
+    "aot": true,
+    "fixtureVendorSha256": "2ebe6a34ae1e53fa08e74311811abd689079cc9e7d7aa5a0996155a7d6ec2762"
+  }
+}
