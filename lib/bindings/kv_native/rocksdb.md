@@ -1,4 +1,18 @@
 
+## 接收 RocksDB 日志
+
+`examples/import_log.xl` 在全新的 `XLANG_KV_PATH` 下导入 100 条订单，刷新后关闭数据库，再统计保留记录中的错误。范例不打印日志原文。实际日志可能含文件路径及其他应用数据。
+
+`LogQueue(capacity=256, maxBytes=8192)` 按到达顺序保存最近的消息。容量为 1 至 65536 条，每条最多 1 至 1048576 字节，二者乘积不能超过 64 MiB。另有记录索引和一个供读取使用的交换缓冲区。
+在打开数据库前调用 `Options.captureLog(queue, level=LOG_INFO)`。日志级别接受 `LOG_DEBUG`、`LOG_INFO`、`LOG_WARN`、`LOG_ERROR`、`LOG_FATAL`、`LOG_HEADER`，原样传给 SDK 的日志对象。数据库选项的 `setInfoLogLevel` 可单独设置。
+
+- 在单一消费线程读取 `queue.count()` 和 `queue.dropped()`。队满时覆盖最早的一条并累计丢弃数。单条消息截短不计入丢弃数。
+- `queue.take()` 在队空时返回 `null`。否则取出最早的一条，返回独立的 `LogEntry`。字段包括 `level`、二进制 `message` 和 `originalSize`，用 `truncated()` 判断字节截断，截断位置可能位于多字节字符中间。
+- `Options.copyLogFrom(source)` 共享来源的日志对象。修改来源或关闭选项不影响已复制的设置。`resetLog()` 恢复默认日志选择，只影响后续打开的数据库。
+- `Options.logToStderr(prefix="", level=LOG_INFO)` 改为标准错误输出。前缀不能含零字节，[Windows 11.1.1](https://github.com/facebook/rocksdb/blob/v11.1.1/util/stderr_logger.h) 和 [Linux 9.11.2](https://github.com/facebook/rocksdb/blob/v9.11.2/util/stderr_logger.h) 的日志对象在构造时复制前缀。
+
+RocksDB 后台线程只向原生队列复制消息，不进入 xlang。调用方应持有队列，直到数据库关闭并读完所需记录。提前关闭队列会清除未读内容并丢弃后续回调，已有副本仍可使用。即使保留配置再次打开数据库，旧的回调也不会写入新队列。不要在多个应用线程同时读取或关闭同一队列。
+
 ## 复用读取缓冲区
 
 把 `XLANG_KV_PATH` 指向全新目录，运行 `xl run examples/label_buffer.xl`。范例用同一个快照读取四个标签，找到三个，合计 11 字节，有一个缺失。缓冲区从 4 字节扩大到 8 字节。空标签也算找到。

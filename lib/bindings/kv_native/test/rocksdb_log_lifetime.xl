@@ -1,0 +1,72 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    int errors = 0
+    try
+        rocksdb.LogQueue(0, 10)
+    catch ValueError err
+        errors += 1
+    end
+    try
+        rocksdb.LogQueue(2048, 1048576)
+    catch ValueError err
+        errors += 1
+    end
+    auto options = rocksdb.Options()
+    options.setCreateIfMissing(true)
+    auto queue = rocksdb.LogQueue(4)
+    try
+        options.captureLog(queue, 6)
+    catch ValueError err
+        errors += 1
+    end
+    try
+        options.logToStderr("a\0b")
+    catch ValueError err
+        errors += 1
+    end
+    options.logToStderr("probe", rocksdb.LOG_WARN)
+    options.captureLog(queue)
+    auto original = options.copy()
+    options.resetLog()
+    auto db = rocksdb.openWith(path, options)
+    options.close()
+    db.put(b"key", b"value")
+    db.flush()
+    db.close()
+    assert queue.count() == 0
+    auto live = rocksdb.openWith(path, original)
+    assert queue.count() > 0
+    queue.close()
+    queue.close()
+    try
+        queue.take()
+    catch RuntimeError err
+        errors += 1
+    end
+    try
+        original.captureLog(queue)
+    catch RuntimeError err
+        errors += 1
+    end
+    try
+        original.copyLogFrom(options)
+    catch RuntimeError err
+        errors += 1
+    end
+    assert errors == 7
+    auto replacement = rocksdb.LogQueue(4)
+    live.put(b"key", b"updated")
+    live.flush()
+    live.close()
+    auto stale = rocksdb.openWith(path, original)
+    original.close()
+    auto value = stale.get(b"key")
+    assert value != null and value == b"updated"
+    stale.close()
+    assert replacement.count() == 0 and replacement.dropped() == 0
+    replacement.close()
+    println("RocksDB log lifetime ok")
+end

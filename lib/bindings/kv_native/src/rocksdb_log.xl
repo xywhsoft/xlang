@@ -1,0 +1,76 @@
+export const c_int LOG_DEBUG = 0
+export const c_int LOG_INFO = 1
+export const c_int LOG_WARN = 2
+export const c_int LOG_ERROR = 3
+export const c_int LOG_FATAL = 4
+export const c_int LOG_HEADER = 5
+
+extern "xl_rocksdb_log_new" @header("rocksdb_log_abi.h") @no_raise func _logNew(c_size capacity, c_size maxBytes) as point
+extern "xl_rocksdb_log_close" @header("rocksdb_log_abi.h") @no_raise func _logClose(point handle)
+extern "xl_rocksdb_log_count" @header("rocksdb_log_abi.h") @no_raise func _logCount(point handle) as c_size
+extern "xl_rocksdb_log_dropped" @header("rocksdb_log_abi.h") @no_raise func _logDropped(point handle) as uint64
+extern "xl_rocksdb_log_take" @header("rocksdb_log_abi.h") @no_raise @c_outputs(1,2,3) @c_output_view(3,"bytes") func _logTake(point handle) as (c_int,c_size,bytes)
+extern "xl_rocksdb_log_capture" @header("rocksdb_log_abi.h") @no_raise func _logCapture(_OptionsNative options, point handle, c_int level) as c_int
+extern "xl_rocksdb_log_stderr" @header("rocksdb_log_abi.h") @no_raise func _logStderr(_OptionsNative options, c_int level, string prefix) as c_int
+extern "xl_rocksdb_log_copy" @header("rocksdb_log_abi.h") @no_raise func _logCopy(_OptionsNative options, _OptionsNative? source) as c_int
+
+func _checkLogLevel(c_int level)
+    if level < LOG_DEBUG or level > LOG_HEADER then throw ValueError "Invalid RocksDB log level" end
+end
+
+export class LogEntry
+    c_int level
+    int originalSize
+    bytes message
+
+    func truncated() as bool
+        return self.message.length < self.originalSize
+    end
+end
+
+// Native writers may run on arbitrary threads. Keep a single xlang consumer.
+export class LogQueue
+    private point native
+
+    create(int capacity = 256, int maxBytes = 8192)
+        self.native = null
+        if capacity < 1 or capacity > 65536 or maxBytes < 1 or maxBytes > 1048576 or capacity * maxBytes > 67108864 then
+            throw ValueError "Invalid RocksDB log queue dimensions"
+        end
+        self.native = _logNew(c_size(capacity), c_size(maxBytes))
+        if self.native == null then throw RuntimeError "Unable to allocate RocksDB log queue" end
+    end
+
+    destroy()
+        _logClose(self.native)
+    end
+
+    func close()
+        point old = self.native
+        self.native = null
+        _logClose(old)
+    end
+
+    func _handle() as point
+        if self.native == null then throw RuntimeError "RocksDB log queue is closed" end
+        return self.native
+    end
+
+    func count() as int
+        return int(_logCount(self._handle()))
+    end
+
+    func dropped() as uint64
+        return _logDropped(self._handle())
+    end
+
+    func take() as LogEntry?
+        auto level, size, data = _logTake(self._handle())
+        if level < 0 then return null end
+        auto entry = LogEntry()
+        entry.level = level
+        entry.originalSize = int(size)
+        entry.message = data
+        return entry
+    end
+end

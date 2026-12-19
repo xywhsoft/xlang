@@ -311,6 +311,7 @@ void XL_KV(free_text)(void *data)
 #include "rocksdb_sst.inc"
 #include "rocksdb_options.inc"
 #include "rocksdb_configuration.inc"
+#include "rocksdb_log.inc"
 #include "rocksdb_storage.inc"
 #else
 _Static_assert(leveldb_no_compression == 0 && leveldb_snappy_compression == 1,

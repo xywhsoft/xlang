@@ -79,6 +79,8 @@ def main():
         native_sources.append(BINDING / 'native/leveldb_dependencies.c')
     else:
         options.append('-DXL_KV_ROCKSDB')
+        if not windows:
+            options.append('-pthread')
         if windows:
             options.append('-DXL_ROCKSDB_COLUMN_EXPORT')
     rocks_runtime = [str(native / 'libstdc++-6.dll')] if windows else ['-lstdc++']
@@ -134,6 +136,8 @@ def main():
         files.update({name: name for name in ('src/rocksdb_columns.xl', 'src/rocksdb_resources.xl',
                                                'src/rocksdb_recovery.xl', 'include/rocksdb_recovery_abi.h',
                                                'src/rocksdb_wal.xl', 'examples/wal_replay.xl',
+                                               'src/rocksdb_log.xl', 'include/rocksdb_log_abi.h', 'test/rocksdb_log_native.c',
+                                               'examples/import_log.xl', 'test/rocksdb_log.xl', 'test/rocksdb_log_lifetime.xl',
                                                'examples/label_buffer.xl', 'test/rocksdb_buffer.xl', 'test/rocksdb_buffer_transactions.xl',
                                                'examples/check_buffers.xl', 'test/rocksdb_saved.xl',
                                                'test/rocksdb_saved_errors.xl', 'examples/read_cost.xl', 'test/rocksdb_performance.xl',
@@ -262,6 +266,8 @@ def main():
                            (BINDING / 'src/rocksdb_performance.xl.in').read_text(encoding='utf-8'))
         (destination / 'src/rocksdb_performance.xl').write_text(perf, encoding='utf-8', newline='\n')
         sources.append('src/rocksdb_performance.xl')
+        sources.append('src/rocksdb_log.xl')
+        tests.extend(('examples/import_log.xl', 'test/rocksdb_log.xl', 'test/rocksdb_log_lifetime.xl'))
         tests.extend(('examples/label_buffer.xl', 'test/rocksdb_buffer.xl', 'test/rocksdb_buffer_transactions.xl'))
         tests.extend(('examples/check_buffers.xl', 'test/rocksdb_saved.xl', 'test/rocksdb_saved_errors.xl'))
         tests.extend(('examples/read_cost.xl', 'test/rocksdb_performance.xl', 'test/rocksdb_perf_errors.xl'))
@@ -300,7 +306,7 @@ def main():
             tests.append('test/rocksdb_sst_manager.xl')
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.14.0' if leveldb else '2.15.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.14.0' if leveldb else '2.16.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

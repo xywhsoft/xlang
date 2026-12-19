@@ -401,6 +401,10 @@ def main():
                           'test/rocksdb_secondary.xl': 'RocksDB secondary catch up ok',
                           'test/rocksdb_secondary_columns.xl': 'RocksDB secondary column families ok',
                           'test/rocksdb_ttl_columns.xl': 'RocksDB TTL column families ok'})
+        if 'test/rocksdb_log.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/import_log.xl': 'Imported 100 orders, retained error messages 0',
+                          'test/rocksdb_log.xl': 'RocksDB bounded logs ok',
+                          'test/rocksdb_log_lifetime.xl': 'RocksDB log lifetime ok'})
         if 'test/rocksdb_buffer.xl' in metadata['coverage']['tests']:
             cases.update({'examples/label_buffer.xl': 'Labels 3 bytes 11 missing 1\nBuffer capacity 8',
                           'test/rocksdb_buffer.xl': 'RocksDB bounded reads ok',
@@ -905,6 +909,8 @@ def main():
             test_fixtures.append(package / 'test/rocksdb_sst_native.c')
         if 'test/rocksdb_options.xl' in cases:
             test_fixtures.append(package / 'test/rocksdb_options_native.c')
+        if 'test/rocksdb_log.xl' in cases:
+            test_fixtures.append(package / 'test/rocksdb_log_native.c')
         if 'test/rocksdb_configuration.xl' in cases:
             test_fixtures.append(package / 'test/rocksdb_configuration_native.c')
         if 'test/rocksdb_cache.xl' in cases:

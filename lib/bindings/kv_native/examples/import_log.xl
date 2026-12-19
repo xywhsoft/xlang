@@ -1,0 +1,36 @@
+import rocksdb
+
+// Keep the latest messages during a bulk load without printing paths or keys.
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database" end
+    auto inbox = rocksdb.LogQueue(64, 1024)
+    auto config = rocksdb.Options()
+    try
+        config.setCreateIfMissing(true)
+        config.setErrorIfExists(true)
+        config.captureLog(inbox)
+        auto db = rocksdb.openWith(path, config)
+        try
+            for i in range(100)
+                db.put(string.bytes("order/" + string(i)), b"pending")
+            end
+            db.flush()
+        finally
+            db.close()
+        end
+        int inspected = 0
+        int errors = 0
+        while true
+            auto item = inbox.take()
+            if item == null then break end
+            if item.level == rocksdb.LOG_ERROR or item.level == rocksdb.LOG_FATAL then errors += 1 end
+            inspected += 1
+        end
+        if inspected == 0 then throw RuntimeError "No RocksDB log messages received" end
+        println("Imported 100 orders, retained error messages " + string(errors))
+    finally
+        config.close()
+        inbox.close()
+    end
+end

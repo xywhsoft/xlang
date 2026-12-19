@@ -1,0 +1,55 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    auto a = rocksdb.LogQueue(2, 4)
+    auto b = rocksdb.LogQueue(2048, 4096)
+    assert a.count() == 0 and a.dropped() == 0 and a.take() == null
+    auto options = rocksdb.Options()
+    options.setCreateIfMissing(true)
+    options.captureLog(a, rocksdb.LOG_DEBUG)
+    auto first = options.copy()
+    options.captureLog(b)
+    auto second = rocksdb.Options()
+    second.copyLogFrom(options)
+    second.setCreateIfMissing(true)
+    options.resetLog()
+    options.close()
+
+    auto db = rocksdb.openWith(path, first)
+    first.close()
+    db.put(b"before", b"flush")
+    db.flush()
+    db.close()
+    assert a.count() == 2 and a.dropped() > 0 and b.count() == 0
+    auto oldest = a.take()
+    auto newest = a.take()
+    if oldest == null or newest == null then throw RuntimeError "Expected two retained records" end
+    assert a.take() == null and a.count() == 0
+    assert oldest.truncated() and oldest.message.length == 4
+    assert newest.truncated() and newest.originalSize > 4
+    a.close()
+    assert oldest.originalSize > 4 and oldest.message.length == 4
+
+    auto reopened = rocksdb.openWith(path, second)
+    second.close()
+    auto value = reopened.get(b"before")
+    assert value != null and value == b"flush"
+    reopened.put(b"after", b"flush")
+    reopened.flush()
+    reopened.close()
+    int expected = b.count()
+    assert expected > 0
+    int received = 0
+    while true
+        auto entry = b.take()
+        if entry == null then break end
+        assert entry.level >= rocksdb.LOG_DEBUG and entry.level <= rocksdb.LOG_HEADER
+        assert entry.message.length > 0 and entry.originalSize >= entry.message.length
+        received += 1
+    end
+    assert received == expected
+    b.close()
+    println("RocksDB bounded logs ok")
+end

@@ -175,6 +175,25 @@ extern "xl_rocksdb_wal_dir" @header("rocksdb_configuration_abi.h") @no_raise fun
         return result
     end
 
+    func captureLog(LogQueue queue, c_int level = LOG_INFO)
+        _checkLogLevel(level)
+        if _logCapture(self._handle(), queue._handle(), level) == 0 then throw RuntimeError "Cannot capture RocksDB log" end
+    end
+
+    func logToStderr(string prefix = "", c_int level = LOG_INFO)
+        _checkLogLevel(level)
+        _checkRocksOptions(prefix)
+        if _logStderr(self._handle(), level, prefix) == 0 then throw RuntimeError "Cannot set RocksDB stderr logger" end
+    end
+
+    func copyLogFrom(Options source)
+        if _logCopy(self._handle(), source._handle()) == 0 then throw RuntimeError "Cannot copy RocksDB logger" end
+    end
+
+    func resetLog()
+        if _logCopy(self._handle(), null) == 0 then throw RuntimeError "Cannot reset RocksDB logger" end
+    end
+
     func enableStatistics()
         _enableStatistics(self._handle())
     end
