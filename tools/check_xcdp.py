@@ -137,10 +137,24 @@ def main():
     parser.add_argument("--xl", type=Path, default=XL)
     parser.add_argument("--jit-only", action="store_true")
     parser.add_argument("--offline", action="store_true")
+    parser.add_argument("--linux-guest", type=Path, help="cross-link both packages and run loopback in an offline Debian guest")
     options = parser.parse_args()
     env = dict(os.environ, XLANG_PACKAGE_PATH=str(BINDINGS))
     with workspace() as work:
         case = BINDINGS / "xcdp/test/loopback.xl"
+        if options.linux_guest:
+            from xlpm_linux_guest import run as run_linux
+            from check_cross import check_binary
+            for name, source in [("protocol", case), ("web", BINDINGS / "xbot.web/test/browser.xl")]:
+                output = work / name
+                subprocess.run([options.xl, "build", source, "--cc", "clang", "--target", "linux_x64",
+                                "--extlibs", BINDINGS, "-O0", "-o", output],
+                               cwd=ROOT, env=env, timeout=1200, check=True)
+                check_binary(output, "linux_x64")
+                print("linux_x64 linked", name, flush=True)
+            run_linux(options.linux_guest.resolve(), work / "protocol", work / "guest",
+                      marker="xcdp loopback ok", loopback=True)
+            return
         loopback = work / ("loopback.exe" if os.name == "nt" else "loopback")
         run([options.xl, "check", case], env)
         run([options.xl, "run", case], env)

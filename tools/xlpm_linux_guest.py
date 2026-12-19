@@ -25,7 +25,8 @@ def emit(stream, number, name, content):
     stream.write(content+b"\0"*((-len(content))%4))
 
 
-def run(vm, program, output, client=None, variants=None, *, library=None, marker="XLPM_NATIVE_OK"):
+def run(vm, program, output, client=None, variants=None, *, library=None, marker="XLPM_NATIVE_OK",
+        loopback=False):
     program = program.resolve(strict=True)
     check_binary(program,"linux_x64")
     payload = program.read_bytes()
@@ -50,6 +51,11 @@ echo XLPM_BOOT
 (ulimit -c 0 -f 8192 -t 120 -v 393216; /xlpm-test </dev/null)
 echo XLPM_EXIT=$?
 """
+    if loopback:
+        # Enable only the guest's own loopback. QEMU still has no NIC.
+        boot = boot.replace(b"echo XLPM_BOOT", b"""echo XLPM_BOOT
+/bin/busybox ip link set lo up
+""")
     if client:
         boot += b"""(
 set -e
@@ -104,6 +110,8 @@ echo XLPM_CLIENT_EXIT=$?
                 guest={n:sha256((vm/n).read_bytes()).hexdigest() for n in ("linux","initrd.gz","user.gz")})
     if library:
         report["library"]={library.name:sha256(library.read_bytes()).hexdigest()}
+    if loopback:
+        report["loopback"] = True
     if client:
         preview, review = [json.loads(line)["data"] for line in data.splitlines() if line.startswith('{"data":')]
         [change] = preview["nativeChanges"]
