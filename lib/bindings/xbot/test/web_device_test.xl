@@ -1,0 +1,49 @@
+from xbot import WebCallbacks, Snapshot, Click, Key, Text, CaptureRegion, DecodeImage
+
+// The local adapter exercises browser input dispatch without a browser or OS input.
+func main(...) as int
+    bytes png = file.readBytes("lib/bindings/xbot.ocr/test/fixtures/hello.png")
+    auto reference = DecodeImage(Buffer(png))
+    auto calls = Buffer()
+    auto backend = WebCallbacks(
+        func() as int
+            return reference.Width()
+        end,
+        func() as int
+            return reference.Height()
+        end,
+        func(int timeoutMs) as bytes
+            assert timeoutMs > 0
+            return png
+        end,
+        func(int x, int y) as int
+            assert x == 3 and y == 7
+            calls.append("C")
+            return -2
+        end,
+        func(int code) as int
+            assert code == 13
+            calls.append("K")
+            return 0
+        end,
+        func(string value) as int
+            calls.append(value)
+            return 0
+        end)
+    auto device = backend.bind()
+    assert Click(device, 3, 7) == -2
+    assert Click(device, -1, 7) != 0 and Click(device, 0, 0, 1) != 0
+    assert Click(device, c_int(reference.Width()), 0) != 0
+    assert Key(device, 13) == 0 and Key(device, 0) != 0
+    assert Text(device, "中文") == 0 and Text(device, "") != 0
+    assert calls.text() == "CK中文"
+    auto frame = Snapshot(device, 5000)
+    auto region = CaptureRegion(device, 7, 4, 55, 12)
+    assert region.Width() == 55 and region.Height() == 12
+    assert region.GetColor(22, 11) == reference.GetColor(29, 15)
+    device.Close()
+    device.Close()
+    assert frame.image.Width() == reference.Width()
+    println("web device adapter ok")
+    return 0
+end

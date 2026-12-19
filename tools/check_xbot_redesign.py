@@ -24,6 +24,7 @@ def main():
         BINDINGS / "xbot/test/types_test.xl",
         BINDINGS / "xbot/test/image_api_test.xl",
         BINDINGS / "xbot/test/device_api_test.xl",
+        BINDINGS / "xbot/test/web_device_test.xl",
         BINDINGS / "xbot.vlx/test/offline.xl",
         BINDINGS / "xbot.vlx/test/request_offline.xl",
         BINDINGS / "xbot.hash/test/hash_test.xl",
