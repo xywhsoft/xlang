@@ -1,0 +1,15 @@
+class Item
+    int n
+    string text
+end
+func show(int x) as int
+    int k = x + 2
+    array<int> values = [1, 2, 3]
+    string label = "old"
+    Item item = Item()
+    item.n = 10
+    item.text = label
+    println(label)
+    return k + values[1] + item.n
+end
+println(show(3))

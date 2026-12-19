@@ -1,0 +1,27 @@
+func nums(int n) as generator<int>
+    int i = 0
+    while i < n
+        i += 1
+        yield i
+    end
+end
+async func add(int a) as int
+    time.sleep(5)
+    return a + 2
+end
+async func twice(int n) as int
+    int x = await add(n)
+    return x * 2
+end
+async func stream(int n) as generator<int>
+    int value = await add(n)
+    yield value
+    yield value + 1
+end
+for item in nums(2)
+    println(item)
+end
+println(await twice(3))
+for await item in stream(4)
+    println(item)
+end

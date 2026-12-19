@@ -1,0 +1,13 @@
+import "./bill.xl" as bill
+#define 金额 int
+#define TOTAL(price) bill.discounted(price, 优惠)
+#ifdef SALE
+金额 优惠 = 12
+#else
+金额 优惠 = 5
+#end
+金额 原价 = 20
+while 原价 <= 40
+    println(TOTAL(原价))
+    原价 += 10
+end

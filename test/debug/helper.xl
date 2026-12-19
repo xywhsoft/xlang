@@ -1,0 +1,8 @@
+export func twice(int v) as int
+    int result = v * 2
+    string name = "你好"
+    if result > 5
+        result += 1
+    end
+    return result
+end

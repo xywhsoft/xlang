@@ -1,0 +1,7 @@
+export func discounted(int price, int rebate) as int
+    int result = price - rebate
+    if result < 0
+        return 0
+    end
+    return result
+end

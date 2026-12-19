@@ -1,0 +1,4 @@
+export "stock_from_c" int stock = 40
+export "capacity_from_c" const int capacity = 42
+println(stock)
+println(capacity)

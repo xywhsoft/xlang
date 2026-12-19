@@ -1,0 +1,8 @@
+func sum(int n) as int
+    if n <= 0
+        return 0
+    end
+    int partial = sum(n - 1)
+    return partial + n
+end
+println(sum(3))

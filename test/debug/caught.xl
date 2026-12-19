@@ -1,0 +1,12 @@
+func failed(int n) as int
+    if n > 0
+        throw "调试异常"
+    end
+    return n
+end
+try
+    println(failed(1))
+catch e
+    println("caught")
+end
+println("done")

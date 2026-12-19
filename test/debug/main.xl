@@ -1,0 +1,10 @@
+import "./helper.xl" as h
+#define 整数 int
+#define DOUBLE(n) h.twice(n)
+#ifdef OTHER
+整数 输入 = 7
+#else
+整数 输入 = 5
+#end
+println(DOUBLE(输入))
+println("完成😀")
