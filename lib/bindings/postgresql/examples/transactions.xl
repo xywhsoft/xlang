@@ -1,0 +1,32 @@
+import postgresql
+
+// Reserve all items or roll back the entire order, including earlier items.
+func reserve(postgresql.Connection db, array<string> items) as bool
+    return db.withTransaction(func(postgresql.Connection tx) as bool
+        for sku in items
+            array<string?> params = [sku]
+            auto result = tx.query("UPDATE stock SET units = units - 1 WHERE sku = $1 AND units > 0", params)
+            if not result.ok() then throw RuntimeError result.errorMessage end
+            if result.affectedRows != "1" then return false end
+        end
+        return true
+    end)
+end
+
+func main(...) as int
+    string options = env.get("XLANG_PG_CONNINFO") ?? ""
+    if options == "" then throw ValueError "Set XLANG_PG_CONNINFO for a test database" end
+    auto db = postgresql.connect(options)
+    try
+        assert db.query("CREATE TEMP TABLE stock(sku text PRIMARY KEY, units integer)").ok()
+        assert db.query("INSERT INTO stock VALUES ('brush', 3), ('paint', 1)").ok()
+        array<string> order = ["brush", "paint"]
+        assert reserve(db, order)
+        assert not reserve(db, order)
+        assert (db.query("SELECT units FROM stock WHERE sku = 'brush'").cell(0, 0) ?? "") == "2"
+    finally
+        db.close()
+    end
+    println("PostgreSQL order transaction example ok")
+    return 0
+end

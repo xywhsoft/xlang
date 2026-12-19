@@ -1,0 +1,26 @@
+import postgresql
+
+func main(...) as int
+    assert postgresql.libraryVersion() >= 180000
+    assert postgresql.PGRES_EMPTY_QUERY == postgresql.EMPTY_QUERY
+    assert postgresql.PGRES_COMMAND_OK == postgresql.COMMAND_OK
+    assert postgresql.PGRES_TUPLES_OK == postgresql.TUPLES_OK
+    assert postgresql.PGRES_TUPLES_CHUNK == 12
+    assert postgresql.PGRES_POLLING_OK == c_int(3)
+    assert postgresql.LIBPQ_HAS_PIPELINING == c_int(1)
+    assert postgresql.PG_DIAG_SQLSTATE == c_int(67)
+    assert postgresql.PQ_QUERY_PARAM_MAX_LIMIT == 65535
+    assert postgresql.PQnoPasswordSupplied == "fe_sendauth: no password supplied\n"
+    assert postgresql.atooid("4294967295") == postgresql.OID_MAX
+    assert postgresql.atooid("no digits") == postgresql.InvalidOid
+    assert postgresql.atooid(" 42text") == c_uint(42)
+    bool rejected = false
+    try
+        postgresql.atooid("42\0text")
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+    println("PostgreSQL libpq constants ok")
+    return 0
+end

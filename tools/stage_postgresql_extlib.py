@@ -79,7 +79,7 @@ def main():
     shutil.copy2(inputs[0], native / client)
     for dependency in inputs[1:]:
         shutil.copy2(dependency, native / dependency.name)
-    options = (['-DXL_PG_BUILD_DLL', '-static-libgcc', f'-mcrtdll={crt}'] if windows else
+    options = (['-DXL_PG_BUILD_DLL', '-static-libgcc', '-Wl,--disable-auto-import', f'-mcrtdll={crt}'] if windows else
                ['-fPIC', '-Wl,-z,defs', '-Wl,-rpath,$ORIGIN'])
     subprocess.run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared',
                     *options, '-isystem', str(headers), '-isystem', str(runtime_headers.resolve()),
@@ -105,13 +105,14 @@ def main():
         for original, file in zip(args.notice, notices):
             shutil.copy2(file, destination / 'notices' / original.name)
     manifest = {
-        'format': 'xlang-package-1', 'name': 'postgresql', 'version': '2.11.0',
+        'format': 'xlang-package-1', 'name': 'postgresql', 'version': '2.12.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': ['src/postgresql.xl', 'src/execution.xl',
                                                     'src/large_object.xl', 'src/options.xl',
                                                     'src/observers.xl', 'src/diagnostics.xl', 'src/results.xl',
                                                     'src/encoding.xl', 'src/legacy.xl', 'src/stdio.xl',
-                                                    'src/credentials.xl', 'src/oauth.xl', 'src/fast_path.xl'],
+                                                    'src/credentials.xl', 'src/oauth.xl', 'src/fast_path.xl',
+                                                    'src/constants.xl'],
                      'includeDirs': ['include'], 'xrtModules': []},
         'coverage': {'mode': 'suite', 'tests': ['test/queries.xl', 'examples/prepared_copy.xl',
                                               'test/execution.xl', 'examples/large_object.xl',
@@ -123,7 +124,9 @@ def main():
                                               'examples/credentials.xl', 'test/credentials.xl',
                                               'examples/oauth.xl', 'test/oauth.xl',
                                               'examples/thread_lock.xl', 'test/thread_lock.xl',
-                                              'examples/fast_path.xl', 'test/fast_path.xl']},
+                                              'examples/fast_path.xl', 'test/fast_path.xl',
+                                              'examples/transactions.xl', 'test/transactions.xl',
+                                              'test/constants.xl']},
         'links': [f'native/{client}', f'native/{bridge}'],
         'loadlibs': [f'native/{client}', f'native/{bridge}'], 'dependencies': [],
         'native': {'singleton': False, 'loadName': bridge, 'version': args.native_version,

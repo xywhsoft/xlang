@@ -1,0 +1,111 @@
+import postgresql
+
+func countRows(postgresql.Connection db) as string
+    return db.query("SELECT count(*) FROM entries").cell(0, 0) ?? ""
+end
+
+func reject(postgresql.Connection db) as bool
+    assert db.query("INSERT INTO entries VALUES (3)").ok()
+    return false
+end
+
+func fail(postgresql.Connection db) as bool
+    assert db.query("INSERT INTO entries VALUES (4)").ok()
+    throw ValueError "cancel this transaction"
+end
+
+func aborted(postgresql.Connection db) as bool
+    assert db.query("SELECT 1/0").sqlState == "22012"
+    return true
+end
+
+func expectFailure(postgresql.Connection db, postgresql.TransactionAction body)
+    bool rejected = false
+    try
+        db.withTransaction(body)
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
+end
+
+func checkNested(postgresql.Connection db) as bool
+    assert db.query("INSERT INTO entries VALUES (2)").ok()
+    assert not db.withTransaction(reject)
+    assert countRows(db) == "2"
+    bool caught = false
+    try
+        db.withTransaction(fail)
+    catch ValueError error
+        caught = true
+    end
+    assert caught and db.transactionStatus() == postgresql.PQTRANS_INTRANS
+    expectFailure(db, aborted)
+    assert countRows(db) == "2"
+    return true
+end
+
+func commitOuter(postgresql.Connection db) as bool
+    assert db.transactionStatus() == postgresql.PQTRANS_INTRANS
+    assert db.query("INSERT INTO entries VALUES (1)").ok()
+    assert db.withTransaction(checkNested)
+    assert countRows(db) == "2"
+    return true
+end
+
+func main(...) as int
+    string options = env.get("XLANG_PG_CONNINFO") ?? ""
+    if options == "" then throw ValueError "Set XLANG_PG_CONNINFO for a test database" end
+    auto db = postgresql.connect(options)
+    try
+        assert db.query("CREATE TEMP TABLE entries(id int UNIQUE DEFERRABLE INITIALLY DEFERRED)").ok()
+        assert db.withTransaction(commitOuter)
+        assert db.transactionStatus() == postgresql.PQTRANS_IDLE and countRows(db) == "2"
+        assert not db.withTransaction(reject)
+        assert countRows(db) == "2"
+
+        // A deferred constraint is checked by COMMIT itself.
+        expectFailure(db, func(postgresql.Connection tx) as bool
+            assert tx.query("INSERT INTO entries VALUES (1)").ok()
+            return true
+        end)
+        expectFailure(db, aborted)
+        assert db.transactionStatus() == postgresql.PQTRANS_IDLE and countRows(db) == "2"
+
+        // The caller's savepoint of the same name must still be usable.
+        assert db.query("BEGIN").ok()
+        assert db.query("SAVEPOINT xlang_scope").ok()
+        assert db.withTransaction(func(postgresql.Connection tx) as bool
+            return tx.query("DELETE FROM entries").ok()
+        end)
+        assert countRows(db) == "0"
+        assert db.query("ROLLBACK TO xlang_scope").ok() and countRows(db) == "2"
+        assert not db.query("SELECT 1/0").ok()
+        expectFailure(db, reject)
+        assert db.transactionStatus() == postgresql.PQTRANS_INERROR
+        assert db.query("ROLLBACK").ok()
+
+        expectFailure(db, func(postgresql.Connection tx) as bool
+            tx.close()
+            return true
+        end)
+        expectFailure(db, func(postgresql.Connection tx) as bool
+            tx.reset()
+            return true
+        end)
+        expectFailure(db, func(postgresql.Connection tx) as bool
+            return tx.sendQuery("SELECT 1")
+        end)
+        expectFailure(db, func(postgresql.Connection tx) as bool
+            return tx.enterPipeline()
+        end)
+        assert db.enterPipeline()
+        expectFailure(db, reject)
+        assert db.exitPipeline()
+        assert countRows(db) == "2"
+    finally
+        db.close()
+    end
+    println("PostgreSQL transaction scopes ok")
+    return 0
+end

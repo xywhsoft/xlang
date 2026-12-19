@@ -61,7 +61,7 @@ func _snapshot(point nativeResult) as Result
     Result result = Result()
     result.status = int(_resultStatus(nativeResult))
     if not result.ok() then
-        result.sqlState = _errorField(nativeResult, c_int(67)) // PG_DIAG_SQLSTATE
+        result.sqlState = _errorField(nativeResult, PG_DIAG_SQLSTATE)
         result.errorMessage = _resultError(nativeResult)
         return result
     end
@@ -86,10 +86,13 @@ func _snapshot(point nativeResult) as Result
     return result
 end
 
+export typedef TransactionAction = func(Connection) as bool
+
 export class Connection
     private point handle
     private bool observerInstalled
     private bool handshakeActive
+    private int transactionDepth
     private OutputStream? traceOutput
 
     create(string connectionInfo, bool startOnly=false)
@@ -142,7 +145,18 @@ export class Connection
         self.releaseTraceOutput(true)
     end
 
+    private func outsideTransaction()
+        if self.transactionDepth != 0 then
+            throw RuntimeError "Operation unavailable during a managed PostgreSQL transaction"
+        end
+    end
+
     func close()
+        self.outsideTransaction()
+        self.disconnect()
+    end
+
+    private func disconnect()
         point connection = self.handle
         if connection == null then return end
         if self.handshakeActive or (self.observerInstalled and _callbackActive(connection, null) != 0) then
@@ -303,10 +317,68 @@ export class Connection
         return int(_transactionStatus(self.checkedHandle()))
     end
 
+    private func transactionCommand(string sql, string tag)
+        auto result = self.query(sql)
+        if not result.ok() then throw RuntimeError result.sqlState + " " + result.errorMessage end
+        if result.commandTag != tag then throw RuntimeError "Unexpected transaction response " + result.commandTag end
+    end
+
+    // A repeated savepoint name shadows the outer one until RELEASE.
+    func withTransaction(TransactionAction body) as bool
+        int state = self.transactionStatus()
+        if self.pipelineStatus() != PQ_PIPELINE_OFF or (state != PQTRANS_IDLE and state != PQTRANS_INTRANS) then
+            throw RuntimeError "PostgreSQL connection is not ready for a transaction"
+        end
+        bool nested = state == PQTRANS_INTRANS
+        if nested then
+            self.transactionCommand("SAVEPOINT xlang_scope", "SAVEPOINT")
+        else
+            self.transactionCommand("BEGIN", "BEGIN")
+        end
+
+        self.transactionDepth += 1
+        bool commit = false
+        try
+            bool accepted = body(self)
+            state = self.transactionStatus()
+            if state != PQTRANS_INTRANS and state != PQTRANS_INERROR then
+                throw RuntimeError "PostgreSQL transaction ended or still has pending work"
+            end
+            if accepted and state == PQTRANS_INERROR then
+                throw RuntimeError "Cannot commit a failed PostgreSQL transaction"
+            end
+            commit = accepted
+        finally
+            self.transactionDepth -= 1
+            if self.handle != null and not commit then
+                state = self.transactionStatus()
+                if state == PQTRANS_INTRANS or state == PQTRANS_INERROR then
+                    if nested then
+                        self.transactionCommand("ROLLBACK TO SAVEPOINT xlang_scope", "ROLLBACK")
+                        self.transactionCommand("RELEASE SAVEPOINT xlang_scope", "RELEASE")
+                    else
+                        self.transactionCommand("ROLLBACK", "ROLLBACK")
+                    end
+                elseif state == PQTRANS_ACTIVE then
+                    // COPY or pending protocol data prevents a safe ROLLBACK.
+                    self.disconnect()
+                end
+            end
+        end
+        if commit then
+            if nested then
+                self.transactionCommand("RELEASE SAVEPOINT xlang_scope", "RELEASE")
+            else
+                self.transactionCommand("COMMIT", "COMMIT")
+            end
+        end
+        return commit
+    end
+
     func query(string sql, array<string?> parameters) as Result
         point connection = self.checkedHandle()
         _checkText(sql, "PostgreSQL query")
-        if parameters.length > 65535 then
+        if parameters.length > PQ_QUERY_PARAM_MAX_LIMIT then
             throw ValueError "Too many PostgreSQL parameters"
         end
         for parameter in parameters
@@ -316,8 +388,8 @@ export class Connection
         if nativeResult == null then throw RuntimeError _connectionError(connection) end
         try
             int status = int(_resultStatus(nativeResult))
-            if status == 3 or status == 4 or status == 8 then
-                self.close()
+            if status == PGRES_COPY_OUT or status == PGRES_COPY_IN or status == PGRES_COPY_BOTH then
+                self.disconnect()
                 throw RuntimeError "PostgreSQL COPY requires a streaming connection API"
             end
             return _snapshot(nativeResult)
@@ -393,6 +465,7 @@ export class Connection
     end
 
     func sendQuery(string sql) as bool
+        self.outsideTransaction()
         _checkText(sql, "PostgreSQL query")
         return _sendQuery(self.checkedHandle(), sql) != 0
     end
@@ -414,6 +487,7 @@ export class Connection
     end
 
     func sendParams(string sql, array<Parameter> parameters, c_int resultFormat=TEXT_FORMAT) as bool
+        self.outsideTransaction()
         _checkText(sql, "PostgreSQL query")
         auto p = _ParameterColumns(parameters)
         c_int status = _sendParams(self.checkedHandle(), sql, p.texts, p.binaries, p.formats, p.present, p.types, -1, resultFormat)
@@ -422,6 +496,7 @@ export class Connection
     end
 
     func sendPrepared(string name, array<Parameter> parameters, c_int resultFormat=TEXT_FORMAT) as bool
+        self.outsideTransaction()
         _checkText(name, "PostgreSQL statement name")
         auto p = _ParameterColumns(parameters)
         c_int status = _sendPrepared(self.checkedHandle(), name, p.texts, p.binaries, p.formats, p.present, p.types, -1, resultFormat)
@@ -437,6 +512,7 @@ export class Connection
     end
 
     func sendPrepare(string name, string sql, array<c_uint> parameterTypes=[]) as bool
+        self.outsideTransaction()
         _checkText(name, "PostgreSQL statement name")
         _checkText(sql, "PostgreSQL query")
         _checkCount(parameterTypes.length)
@@ -449,6 +525,7 @@ export class Connection
     end
 
     func sendDescribePrepared(string name) as bool
+        self.outsideTransaction()
         _checkText(name, "PostgreSQL statement name")
         return _sendDescribePrepared(self.checkedHandle(), name) != 0
     end
@@ -459,6 +536,7 @@ export class Connection
     end
 
     func sendDescribePortal(string name) as bool
+        self.outsideTransaction()
         _checkText(name, "PostgreSQL portal name")
         return _sendDescribePortal(self.checkedHandle(), name) != 0
     end
@@ -469,6 +547,7 @@ export class Connection
     end
 
     func sendClosePrepared(string name) as bool
+        self.outsideTransaction()
         _checkText(name, "PostgreSQL statement name")
         return _sendClosePrepared(self.checkedHandle(), name) != 0
     end
@@ -479,6 +558,7 @@ export class Connection
     end
 
     func sendClosePortal(string name) as bool
+        self.outsideTransaction()
         _checkText(name, "PostgreSQL portal name")
         return _sendClosePortal(self.checkedHandle(), name) != 0
     end
@@ -512,6 +592,7 @@ export class Connection
     end
 
     func enterPipeline() as bool
+        self.outsideTransaction()
         return _enterPipeline(self.checkedHandle()) != 0
     end
 
@@ -528,14 +609,17 @@ export class Connection
     end
 
     func sendPipelineSync() as bool
+        self.outsideTransaction()
         return _sendPipelineSync(self.checkedHandle()) != 0
     end
 
     func sendFlushRequest() as bool
+        self.outsideTransaction()
         return _sendFlushRequest(self.checkedHandle()) != 0
     end
 
     func connectPoll() as c_int
+        self.outsideTransaction()
         point connection = self.checkedHandle()
         c_int status
         self.handshakeActive = true
@@ -548,6 +632,7 @@ export class Connection
     end
 
     func resetStart() as bool
+        self.outsideTransaction()
         point connection = self.checkedHandle()
         c_int status
         self.handshakeActive = true
@@ -560,6 +645,7 @@ export class Connection
     end
 
     func resetPoll() as c_int
+        self.outsideTransaction()
         point connection = self.checkedHandle()
         c_int status
         self.handshakeActive = true
@@ -572,6 +658,7 @@ export class Connection
     end
 
     func reset()
+        self.outsideTransaction()
         point connection = self.checkedHandle()
         self.handshakeActive = true
         try

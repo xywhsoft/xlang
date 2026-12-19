@@ -1,10 +1,22 @@
 #include "pg_binding.h"
 
 #include <libpq-fe.h>
+
+#if defined(_WIN32) && defined(__GNUC__)
+/* MinGW ld can misclassify the appended export as data when linking directly
+ * to libpq.dll. Force an IAT load instead of an ASLR-sensitive rel32 fixup. */
+extern __declspec(dllimport) __typeof__(PQfnBounded) PQfnBounded;
+#endif
+
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+unsigned int xl_pg_atooid(const char *text)
+{
+    return atooid(text);
+}
 
 static pgthreadlock_t thread_lock_function(void *opaque)
 {

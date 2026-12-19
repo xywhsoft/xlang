@@ -1,0 +1,72 @@
+// Exact libpq enum and macro names alongside the original xlang spellings.
+export const c_int PGRES_POLLING_FAILED = 0
+export const c_int PGRES_POLLING_READING = 1
+export const c_int PGRES_POLLING_WRITING = 2
+export const c_int PGRES_POLLING_OK = 3
+export const c_int PGRES_POLLING_ACTIVE = 4
+export const int PGRES_EMPTY_QUERY = 0
+export const int PGRES_COMMAND_OK = 1
+export const int PGRES_TUPLES_OK = 2
+export const int PGRES_COPY_OUT = 3
+export const int PGRES_COPY_IN = 4
+export const int PGRES_BAD_RESPONSE = 5
+export const int PGRES_NONFATAL_ERROR = 6
+export const int PGRES_FATAL_ERROR = 7
+export const int PGRES_COPY_BOTH = 8
+export const int PGRES_SINGLE_TUPLE = 9
+export const int PGRES_PIPELINE_SYNC = 10
+export const int PGRES_PIPELINE_ABORTED = 11
+export const int PGRES_TUPLES_CHUNK = 12
+
+export const int PQTRANS_IDLE = 0
+export const int PQTRANS_ACTIVE = 1
+export const int PQTRANS_INTRANS = 2
+export const int PQTRANS_INERROR = 3
+export const int PQTRANS_UNKNOWN = 4
+
+export const c_int PQ_PIPELINE_OFF = 0
+export const c_int PQ_PIPELINE_ON = 1
+export const c_int PQ_PIPELINE_ABORTED = 2
+
+export const c_int LIBPQ_HAS_PIPELINING = 1
+export const c_int LIBPQ_HAS_TRACE_FLAGS = 1
+export const c_int LIBPQ_HAS_SSL_LIBRARY_DETECTION = 1
+export const c_int LIBPQ_HAS_ASYNC_CANCEL = 1
+export const c_int LIBPQ_HAS_CHANGE_PASSWORD = 1
+export const c_int LIBPQ_HAS_CHUNK_MODE = 1
+export const c_int LIBPQ_HAS_CLOSE_PREPARED = 1
+export const c_int LIBPQ_HAS_SEND_PIPELINE_SYNC = 1
+export const c_int LIBPQ_HAS_SOCKET_POLL = 1
+export const c_int LIBPQ_HAS_FULL_PROTOCOL_VERSION = 1
+export const c_int LIBPQ_HAS_PROMPT_OAUTH_DEVICE = 1
+
+export const c_int PG_DIAG_SEVERITY = 83
+export const c_int PG_DIAG_SEVERITY_NONLOCALIZED = 86
+export const c_int PG_DIAG_SQLSTATE = 67
+export const c_int PG_DIAG_MESSAGE_PRIMARY = 77
+export const c_int PG_DIAG_MESSAGE_DETAIL = 68
+export const c_int PG_DIAG_MESSAGE_HINT = 72
+export const c_int PG_DIAG_STATEMENT_POSITION = 80
+export const c_int PG_DIAG_INTERNAL_POSITION = 112
+export const c_int PG_DIAG_INTERNAL_QUERY = 113
+export const c_int PG_DIAG_CONTEXT = 87
+export const c_int PG_DIAG_SCHEMA_NAME = 115
+export const c_int PG_DIAG_TABLE_NAME = 116
+export const c_int PG_DIAG_COLUMN_NAME = 99
+export const c_int PG_DIAG_DATATYPE_NAME = 100
+export const c_int PG_DIAG_CONSTRAINT_NAME = 110
+export const c_int PG_DIAG_SOURCE_FILE = 70
+export const c_int PG_DIAG_SOURCE_LINE = 76
+export const c_int PG_DIAG_SOURCE_FUNCTION = 82
+
+export const c_uint InvalidOid = 0
+export const c_uint OID_MAX = 4294967295
+export const int PQ_QUERY_PARAM_MAX_LIMIT = 65535
+export const string PQnoPasswordSupplied = "fe_sendauth: no password supplied\n"
+
+extern "xl_pg_atooid" @header("pg_binding.h") @no_raise func _atooid(string text) as c_uint
+
+export func atooid(string text) as c_uint
+    _checkText(text, "PostgreSQL OID")
+    return _atooid(text)
+end

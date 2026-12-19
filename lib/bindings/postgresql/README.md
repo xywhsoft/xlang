@@ -2,6 +2,12 @@
 
 使用 PostgreSQL 官方 [libpq](https://www.postgresql.org/docs/current/libpq.html)。`postgresql.connect(connectionInfo)` 建立连接并将客户端字符编码设为 UTF-8。`Connection.query(sql, parameters)` 使用 `PQexecParams` 执行单条语句。参数是 `array<string?>`，`null` 表示 SQL NULL。可以使用 `BEGIN`、`COMMIT` 和 `ROLLBACK` 执行事务，并用 `transactionStatus()` 查询 libpq 的状态。
 
+`Connection.withTransaction(body)` 把连接传给同步回调。返回 `true` 提交，返回 `false` 回滚，抛出异常会先回滚再传递异常。已在事务中时只管理本层保存点，同名外层保存点仍可使用。SQL 失败后即使回调返回 `true`，也会回滚并报错。延迟约束等提交错误会带上 SQLSTATE。`examples/transactions.xl` 演示多件商品一起预留，任意一件缺货便撤销本单全部扣减。设置 `XLANG_PG_CONNINFO` 后用 `xl run` 运行，数据只写入临时表。
+
+调用前需读完已有结果并退出管线。回调仅使用已完成的同步操作，禁止并发使用该连接、手动结束事务、改动托管保存点或留下未完成的 COPY。作用域内会阻止关闭、重置、发起异步查询及进入管线。库无法撤销用户直接执行的 `COMMIT`。断线、协议状态异常或清理失败时应丢弃连接，提交结果不明时先核对业务数据。
+
+`PQTRANS_*`、`PGRES_*`、`PQ_PIPELINE_*`、`PG_DIAG_*`、版本特性及限制宏可直接按 SDK 名称使用。旧名称保留。`atooid(text)` 遵循所在平台的 `strtoul` 十进制前缀转换，拒绝内嵌 NUL，不能用于严格校验用户输入。
+
 查询结果复制为语言对象，可在连接关闭后读取。`Result.ok()`、`status`、`sqlState` 和 `errorMessage` 保留命令或查询的诊断。使用 `cell(row, column)` 按零基索引读取可空文本值。参数数组在调用期间投影为 C 指针列表。C 适配只调整 `PQexecParams` 的参数位置，并填入原生文本格式默认值。
 
 `query` 仍是同步文本快照入口。需要原生结果、二进制参数或流式操作时，使用
