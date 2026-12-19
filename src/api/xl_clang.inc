@@ -344,19 +344,7 @@ static int xlClangEmit(XL_Context* ctx, XL6_CompileUnit* unit,const XL_StringLis
             xlSetError(ctx,"--activity requires an Android script or main entry");
             goto done;
         }
-        /* A detached, once-per-process script. It never retains an Activity
-         * pointer or blocks Android's lifecycle thread. A custom engine can
-         * supply its own lifecycle instead by omitting --activity. */
-        const char* activity=
-            "#include <__xl_runtime/xl_android_assets.h>\n#include <pthread.h>\n"
-            "#ifdef XL_ANDROID_ARGV\nextern int xl_android_main(int,char**);\n"
-            "static int run(void){char name[]=\"xlang\";char* argv[]={name,0};return xl_android_main(1,argv);}\n"
-            "#else\nextern int xl_android_main(void);\nstatic int run(void){return xl_android_main();}\n#endif\n"
-            "static void* worker(void* p){int code=run();__android_log_print(ANDROID_LOG_INFO,\"xlang\",\"exit %d\",code);return 0;}\n"
-            "static void launch(void){pthread_t t;if(!pthread_create(&t,0,worker,0))pthread_detach(t);"
-            "else __android_log_write(ANDROID_LOG_ERROR,\"xlang\",\"cannot create script thread\");}\n"
-            "void ANativeActivity_onCreate(ANativeActivity* a,void* p,size_t n){static pthread_once_t once=PTHREAD_ONCE_INIT;"
-            "if(xlAssetSetup(a))pthread_once(&once,launch);else ANativeActivity_finish(a);}\n";
+        const char* activity="#include <__xl_runtime/xl_android_activity.h>\n";
         /* Sokol owns ANativeActivity_onCreate and all lifecycle events. */
         if (j.xgeActivity) activity="#include <__xl_runtime/xl_android_xge.h>\n";
         if (!xlClangObject(&j,"activity.c",activity,

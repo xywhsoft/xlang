@@ -2428,6 +2428,20 @@ static const char xl6StdApphasServiceBody[] =
     "extern \"xl6_xrt_fs_app_has_service\" func __xl_std_app_has_service(string name) as bool\n";
 static const char xl6StdAppopenUriBody[] =
     "extern \"xl6_xrt_fs_app_open_uri\" func __xl_std_app_open_uri(string uri) as bool\n";
+static const char xl6StdAppconfigDirBody[] =
+    "extern \"xl6_xrt_fs_app_config_dir\" func __xl_std_app_config_dir() as string\n";
+static const char xl6StdApptempDirBody[] =
+    "extern \"xl6_xrt_fs_app_temp_dir\" func __xl_std_app_temp_dir() as string\n";
+static const char xl6StdAppclipboardTextBody[] =
+    "extern \"xl6_xrt_fs_app_clipboard_text\" func __xl_std_app_clipboard_text() as string\n";
+static const char xl6StdAppsetClipboardTextBody[] =
+    "extern \"xl6_xrt_fs_app_set_clipboard_text\" func __xl_std_app_set_clipboard_text(string text) as bool\n";
+static const char xl6StdApppickFileBody[] =
+    "extern \"xl6_xrt_fs_app_pick_file\" func __xl_std_app_pick_file() as string\n";
+static const char xl6StdApphasPermissionBody[] =
+    "extern \"xl6_xrt_fs_app_has_permission\" func __xl_std_app_has_permission(string name) as bool\n";
+static const char xl6StdApplifecycleStateBody[] =
+    "extern \"xl6_xrt_fs_app_lifecycle_state\" func __xl_std_app_lifecycle_state() as string\n";
 
 static const char xl6StdPathAppDirBody[] =
     "extern \"xl6_xrt_fs_path_app_dir\" func __xl_fs_path_app_dir() as string\n"
@@ -4621,6 +4635,13 @@ const XL6_StdlibFunc xl6StdlibFuncs[] = {
     {"app", "cacheDir", "__xl_std_app_cache_dir", NULL, NULL, 0, "string", xl6StdAppcacheDirBody},
     {"app", "hasService", "__xl_std_app_has_service", NULL, NULL, 0, "bool", xl6StdApphasServiceBody},
     {"app", "openUri", "__xl_std_app_open_uri", NULL, NULL, 0, "bool", xl6StdAppopenUriBody},
+    {"app", "configDir", "__xl_std_app_config_dir", NULL, NULL, 0, "string", xl6StdAppconfigDirBody},
+    {"app", "tempDir", "__xl_std_app_temp_dir", NULL, NULL, 0, "string", xl6StdApptempDirBody},
+    {"app", "clipboardText", "__xl_std_app_clipboard_text", NULL, NULL, 0, "string", xl6StdAppclipboardTextBody},
+    {"app", "setClipboardText", "__xl_std_app_set_clipboard_text", NULL, NULL, 0, "bool", xl6StdAppsetClipboardTextBody},
+    {"app", "pickFile", "__xl_std_app_pick_file", NULL, NULL, 0, "string", xl6StdApppickFileBody},
+    {"app", "hasPermission", "__xl_std_app_has_permission", NULL, NULL, 0, "bool", xl6StdApphasPermissionBody},
+    {"app", "lifecycleState", "__xl_std_app_lifecycle_state", NULL, NULL, 0, "string", xl6StdApplifecycleStateBody},
 };
 
 const XL6_StdlibForeignContract xl6StdlibForeignContracts[] = {

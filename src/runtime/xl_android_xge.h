@@ -22,10 +22,13 @@ extern int xl_android_main(void);
 static int entered, success;
 
 #include "xl_android_assets.h"
+#include "xl_android_services.h"
 
 int xgeAndroidStartV1(ANativeActivity* a)
 {
     if (!xlAssetSetup(a)) return 1;
+    xl_android_bind(a);
+    xl_android_state("active");
     entered=1;
 #ifdef XL_ANDROID_ARGV
     char name[]="xlang";
@@ -38,8 +41,12 @@ int xgeAndroidStartV1(ANativeActivity* a)
     return result;
 }
 
+void xgeAndroidSuspendV1(void) { xl_android_state("paused"); }
+void xgeAndroidResumeV1(void) { xl_android_state("active"); }
+
 void xgeAndroidStopV1(void)
 {
+    xl_android_state("stopped");
     if (success && xl_android_shutdown) xl_android_shutdown();
 }
 
@@ -47,5 +54,6 @@ void xgeAndroidFinalizeV1(void)
 {
     if (entered && xl_android_finalize(success))
         __android_log_write(ANDROID_LOG_ERROR,"xlang","Activity entry or shutdown failed");
+    if (entered) xl_android_unbind();
     entered=success=0;
 }

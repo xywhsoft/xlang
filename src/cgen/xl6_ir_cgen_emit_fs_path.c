@@ -94,7 +94,7 @@ static void xl6IrCgenEmitFsPathRuntime(XL6_Output* out, const XL6_IrCgenNeeds* n
         "xlir_string xl6_xrt_fs_path_executable(void)\n"
         "{ return xlir_string_take_cstr(xrtPathExecutable()); }\n", out);
     int app=0;
-    for (int k=XL6_IR_RUNTIME_BRIDGE_FS_APP_RESOURCE_DIR;k<=XL6_IR_RUNTIME_BRIDGE_FS_APP_OPEN_URI;k++)
+    for (int k=XL6_IR_RUNTIME_BRIDGE_FS_APP_RESOURCE_DIR;k<=XL6_IR_RUNTIME_BRIDGE_FS_APP_LIFECYCLE_STATE;k++)
         if (xl6IrCgenFsSelected(needs,(XL6_IrRuntimeBridgeKind)k)) app=1;
     if (app) {
         if (xl6IrCgenFsSelected(needs,XL6_IR_RUNTIME_BRIDGE_FS_APP_OPEN_URI))
@@ -111,6 +111,20 @@ static void xl6IrCgenEmitFsPathRuntime(XL6_Output* out, const XL6_IrCgenNeeds* n
         "bool xl6_xrt_fs_app_has_service(xlir_string name)\n{ return xl_app_has(xlir_string_cstr(name)) != 0; }\n",out);
     if (xl6IrCgenFsSelected(needs,XL6_IR_RUNTIME_BRIDGE_FS_APP_OPEN_URI)) xl6OutputPuts(
         "bool xl6_xrt_fs_app_open_uri(xlir_string uri)\n{ return xl_app_uri(xlir_string_cstr(uri)) != 0; }\n",out);
+    if (xl6IrCgenFsSelected(needs,XL6_IR_RUNTIME_BRIDGE_FS_APP_CONFIG_DIR)) xl6OutputPuts(
+        "xlir_string xl6_xrt_fs_app_config_dir(void)\n{ return xlir_string_take_cstr(xl_app_directory(\"configDir\",0)); }\n",out);
+    if (xl6IrCgenFsSelected(needs,XL6_IR_RUNTIME_BRIDGE_FS_APP_TEMP_DIR)) xl6OutputPuts(
+        "xlir_string xl6_xrt_fs_app_temp_dir(void)\n{ return xlir_string_take_cstr(xl_app_directory(\"tempDir\",0)); }\n",out);
+    if (xl6IrCgenFsSelected(needs,XL6_IR_RUNTIME_BRIDGE_FS_APP_CLIPBOARD_TEXT)) xl6OutputPuts(
+        "xlir_string xl6_xrt_fs_app_clipboard_text(void)\n{ return xlir_string_take_cstr(xl_app_read(\"clipboardText\")); }\n",out);
+    if (xl6IrCgenFsSelected(needs,XL6_IR_RUNTIME_BRIDGE_FS_APP_SET_CLIPBOARD_TEXT)) xl6OutputPuts(
+        "bool xl6_xrt_fs_app_set_clipboard_text(xlir_string text)\n{ return xl_app_set_clipboard(xlir_string_cstr(text)) != 0; }\n",out);
+    if (xl6IrCgenFsSelected(needs,XL6_IR_RUNTIME_BRIDGE_FS_APP_PICK_FILE)) xl6OutputPuts(
+        "xlir_string xl6_xrt_fs_app_pick_file(void)\n{ return xlir_string_take_cstr(xl_app_read(\"pickFile\")); }\n",out);
+    if (xl6IrCgenFsSelected(needs,XL6_IR_RUNTIME_BRIDGE_FS_APP_HAS_PERMISSION)) xl6OutputPuts(
+        "bool xl6_xrt_fs_app_has_permission(xlir_string name)\n{ return xl_app_permission(xlir_string_cstr(name)) != 0; }\n",out);
+    if (xl6IrCgenFsSelected(needs,XL6_IR_RUNTIME_BRIDGE_FS_APP_LIFECYCLE_STATE)) xl6OutputPuts(
+        "xlir_string xl6_xrt_fs_app_lifecycle_state(void)\n{ return xlir_string_take_cstr(xl_app_state()); }\n",out);
     if (xl6IrCgenFsSelected(needs, XL6_IR_RUNTIME_BRIDGE_FS_PATH_APP_DIR)) xl6OutputPuts(
         "xlir_string xl6_xrt_fs_path_app_dir(void)\n"
         "{ return xlir_string_take_cstr(xrtPathAppDir()); }\n", out);
