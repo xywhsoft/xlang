@@ -38,6 +38,18 @@
     ],
     "runtimeSymbols": [
       "xl6ForeignTcpVisitV1"
+    ],
+    "cSourceGroups": [
+      {
+        "source": "native/tls.c",
+        "providedSymbols": [
+          "xl6XtpDrainTls",
+          "xl6XtpWriteTls"
+        ],
+        "requiredSymbols": [
+          "xl6ForeignTlsStreamVisitV1"
+        ]
+      }
     ]
   },
   "links": [],

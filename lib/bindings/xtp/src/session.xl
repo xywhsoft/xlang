@@ -170,6 +170,7 @@ export extern "const xtpoutput*" class OutputView @header("xlang_xtp_session.h")
     extern "xl6XtpOutputInfo" @no_raise @c_output(1) func info() as OutputInfo
     extern "xl6XtpOutputSize" @no_raise func size() as c_size
     extern "xl6XtpWriteTcp" @no_raise func writeTcp(TcpStream transport, Accepted accepted) as c_int
+    extern "xl6XtpWriteTls" @no_raise func writeTls(TlsStream transport, Accepted accepted) as c_int
     extern "xl6XtpWriteRudp" @no_raise func writeRudp(rudp.Session transport, c_uint streamID, c_uint channelID, uint64 nowUs, Accepted accepted) as c_int
     extern "xl6XtpOutputData" @no_raise @c_output(1) @c_output_view(1,"bytes") func data() as bytes
 end
@@ -278,6 +279,8 @@ export extern "XL6XtpSession*" class Session @header("xlang_xtp_session.h") @lif
     extern "xl6XtpSessionDrain" @no_raise @c_sync_callback(1,-1,-4,"first","xlang_xtp_session.h") @c_ref(2) @c_outputs(-1,6) func drain(c_uint lane, Writer write, WriteBudget budget, uint64 nowUs) as (c_int,WriteProgress)
     extern "xl6XtpDrainTcp" @no_raise @c_null(3,"const xtpwritebudget*") @c_outputs(-1,5) func drainTcp(c_uint lane, TcpStream transport, uint64 nowUs) as (c_int,WriteProgress)
     extern "xl6XtpDrainTcp" @no_raise @c_ref(2) @c_outputs(-1,5) func drainTcp(c_uint lane, TcpStream transport, WriteBudget budget, uint64 nowUs) as (c_int,WriteProgress)
+    extern "xl6XtpDrainTls" @no_raise @c_null(3,"const xtpwritebudget*") @c_outputs(-1,5) func drainTls(c_uint lane, TlsStream transport, uint64 nowUs) as (c_int,WriteProgress)
+    extern "xl6XtpDrainTls" @no_raise @c_ref(2) @c_outputs(-1,5) func drainTls(c_uint lane, TlsStream transport, WriteBudget budget, uint64 nowUs) as (c_int,WriteProgress)
     extern "xl6XtpDrainRudp" @no_raise @c_null(5,"const xtpwritebudget*") @c_outputs(-1,7) func drainRudp(c_uint lane, rudp.Session transport, c_uint streamID, c_uint channelID, uint64 nowUs) as (c_int,WriteProgress)
     extern "xl6XtpDrainRudp" @no_raise @c_ref(4) @c_outputs(-1,7) func drainRudp(c_uint lane, rudp.Session transport, c_uint streamID, c_uint channelID, WriteBudget budget, uint64 nowUs) as (c_int,WriteProgress)
     extern "xl6XtpSessionWritten" @no_raise @c_const(0) @c_output(1) func lastWrite() as WriteProgress

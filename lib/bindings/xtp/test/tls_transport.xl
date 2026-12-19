@@ -1,0 +1,141 @@
+import "xtp" as t
+from "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+class Calls
+    t.OutputView? last = null
+    t.Accepted? target = null
+end
+
+func expect(TlsStream peer, bytes reference)
+    bytes received = b""
+    while received.length < reference.length
+        auto part = peer.recv(reference.length - received.length, 90000)
+        assert part.length > 0
+        received = received + part
+    end
+    assert received == reference
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)),
+        lessonServerContext().withProtocols([b"xtp/3", b"other"], true))
+    auto context = lessonClientContext().withProtocols([b"xtp/3"])
+    auto client = tls.connect(engine, listener.local(), context, "localhost")
+    assert client.waitOpen(90000)
+    auto peer = listener.accept(90000)
+    auto config = t.Session.configInit()
+    auto session = t.Session.open(config, func(t.SessionView source, t.MessageView item) as t.Decision
+        return t.Delivery.accept()
+    end)
+    t.Lane lane
+    lane.ID = 1
+    lane.Mode = t.XTP_INPUT_STREAM
+    lane.Reliable = true
+    t.Lane record
+    record.ID = 2
+    record.Mode = t.XTP_INPUT_RECORD
+    record.RecordLimit = 128
+    array<t.Lane> lanes = [lane, record]
+    auto status, id = session.bind(true, false, uint64(0), lanes)
+    assert status == t.XTP_OK
+    t.Message message
+    message.Type = t.XTP_NOTIFY
+    message.CommandKind = t.XTP_COMMAND_ID
+    message.CommandID = 7
+    t.Header header
+    header.Type = message.Type
+    header.CommandKind = message.CommandKind
+    header.CommandID = message.CommandID
+    auto payload = b"A\x00B"
+    auto wire = Buffer(35)
+    assert wire.resize(35)
+    auto encoded, length = t.Codec.encode(wire, config.Reader.Codec, header, b"", payload)
+    assert encoded == t.XTP_OK and length == 35
+    t.SubmitOptions options
+    options.LaneID = lane.ID
+    auto queued, op = session.submit(message, b"", payload, options, uint64(1))
+    assert queued == t.XTP_OK
+    t.WriteBudget budget
+    budget.Bytes = 15
+    budget.Frames = 2
+    budget.ChunkBytes = 8
+    auto code, prefix = session.drainTls(lane.ID, client, budget, uint64(2))
+    assert code == t.XTP_AGAIN and prefix.Bytes == 15 and prefix.Calls == 2 and prefix.Frames == 0
+    assert session.lastWrite().Bytes == 15
+    auto again, rest = session.drainTls(lane.ID, client, uint64(3))
+    assert again == t.XTP_OK and rest.Bytes == 20 and rest.Frames == 1
+    expect(peer, wire.toBytes())
+
+    auto calls = Calls()
+    auto retry, op2 = session.submit(message, b"", payload, options, uint64(4))
+    assert retry == t.XTP_OK
+    budget.Bytes = 100
+    auto sent, progress = session.drain(lane.ID, func(t.OutputView view, t.Accepted accepted) as c_int
+        calls.last = view
+        calls.target = accepted
+        return view.writeTls(client, accepted)
+    end, budget, uint64(5))
+    assert sent == t.XTP_OK and progress.Bytes == length and progress.Calls == 5 and progress.Frames == 1
+    expect(peer, wire.toBytes())
+    auto expired = calls.last
+    auto target = calls.target
+    if expired == null or target == null then throw RuntimeError "missing callback" end
+    bool rejected = false
+    try
+        expired.writeTls(client, target)
+    catch Error
+        rejected = true
+    end
+    assert rejected
+
+    options.LaneID = record.ID
+    auto posted, op3 = session.submit(message, b"", payload, options, uint64(6))
+    assert posted == t.XTP_OK
+    auto wrong, empty = session.drainTls(record.ID, client, uint64(7))
+    assert wrong == t.XTP_E_ARGUMENT and empty.Bytes == 0 and empty.Frames == 0
+    auto recover, done = session.drain(record.ID, func(t.OutputView view, t.Accepted accepted) as c_int
+        assert view.data() == wire.toBytes()
+        accepted.report(view.size())
+        return t.XTP_OK
+    end, uint64(8))
+    assert recover == t.XTP_OK and done.Frames == 1
+
+    options.LaneID = lane.ID
+    auto pending, op4 = session.submit(message, b"", payload, options, uint64(9))
+    assert pending == t.XTP_OK
+    client.close()
+    peer.close()
+    rejected = false
+    try
+        session.drainTls(lane.ID, client, uint64(10))
+    catch Error
+        rejected = true
+    end
+    assert rejected
+    // A TLS connection negotiated for another application cannot consume this frame.
+    auto bad = tls.connect(engine, listener.local(), lessonClientContext().withProtocols([b"other"]), "localhost")
+    assert bad.waitOpen(90000)
+    auto wrongPeer = listener.accept(90000)
+    auto incompatible, unchanged = session.drainTls(lane.ID, bad, uint64(11))
+    assert incompatible == t.XTP_E_STATE and unchanged.Bytes == 0 and unchanged.Frames == 0
+    bad.close()
+    wrongPeer.close()
+
+    auto other = tls.connect(engine, listener.local(), context, "localhost")
+    assert other.waitOpen(90000)
+    auto receiver = listener.accept(90000)
+    auto resent, complete = session.drainTls(lane.ID, other, uint64(11))
+    assert resent == t.XTP_OK and complete.Bytes == length and complete.Frames == 1
+    expect(receiver, wire.toBytes())
+    assert session.close(uint64(12)) == t.XTP_CLOSED
+    session.release()
+    other.close()
+    receiver.close()
+    listener.close()
+    engine.close()
+    assert engine.wait(90000)
+    println("xtp TLS ALPN, prefixes, callback scope, record rejection and stream replacement passed")
+    return 0
+end

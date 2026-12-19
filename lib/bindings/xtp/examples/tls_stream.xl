@@ -1,0 +1,121 @@
+import "xtp" as t
+
+// 在本机回环连接上把一条通知分成几次写入。
+func onMessage(t.SessionView control, t.MessageView item) as t.Decision
+    return t.Delivery.accept()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    // XTP 要求在 TLS 握手中协商应用协议 xtp/3。
+    auto listener = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)),
+        lessonServerContext().withProtocols([b"xtp/3"], true))
+    auto context = lessonClientContext().withProtocols([b"xtp/3"])
+    auto client = tls.connect(engine, listener.local(), context, "localhost")
+    assert client.waitOpen(90000)
+    auto peer = listener.accept(90000)
+    auto config = t.Session.configInit()
+    auto session = t.Session.open(config, onMessage)
+    try
+        t.Lane lane
+        lane.ID = 1
+        lane.Mode = t.XTP_INPUT_STREAM
+        lane.Reliable = true
+        array<t.Lane> lanes = [lane]
+        // 本机教学证书已通过校验，不允许明文传输。
+        auto status, id = session.bind(true, false, uint64(0), lanes)
+        if status != t.XTP_OK then throw RuntimeError "绑定通道失败" end
+        t.Message message
+        message.Type = t.XTP_NOTIFY
+        message.CommandKind = t.XTP_COMMAND_ID
+        message.CommandID = 7
+        t.SubmitOptions options
+        options.LaneID = lane.ID
+        auto queued, op = session.submit(message, b"", b"ok", options, uint64(1))
+        assert queued == t.XTP_OK
+        t.WriteBudget budget
+        budget.Bytes = 64
+        budget.Frames = 2
+        budget.ChunkBytes = 8
+        auto code, progress = session.drainTls(lane.ID, client, budget, uint64(2))
+        if code != t.XTP_OK then throw RuntimeError "发送未完成" end
+
+        // TLS 接收块的大小和写入块的大小可能不同。
+        int received = 0
+        while received < int(progress.Bytes)
+            auto chunk = peer.recv(int(progress.Bytes) - received, 90000)
+            if chunk.length == 0 then throw RuntimeError "连接提前关闭" end
+            received += chunk.length
+        end
+        println(received, progress.Frames, progress.Calls)
+    finally
+        auto closing = session.close(uint64(100))
+        while closing == t.XTP_AGAIN
+            closing = session.close(uint64(100))
+        end
+        assert closing == t.XTP_CLOSED
+        session.release()
+        client.close()
+        peer.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(90000)
+    end
+    return 0
+end
+
+// 以下使用标准库第 21 课的公开测试身份，仅供本机回环教学。
+// 真实部署需替换证书、私钥和信任配置，并使用实际时间进行校验。
+func rootCertificate() as bytes
+    return codec.base64Decode(
+        "MIIBojCCAUegAwIBAgIBATAKBggqhkjOPQQDAjAmMSQwIgYDVQQDDBt4bGFuZyBjdXJyaWN1bHVt" +
+        "IG9mZmxpbmUgQ0EwHhcNMjUwMTAxMDAwMDAwWhcNMzUwMTAxMDAwMDAwWjAmMSQwIgYDVQQDDBt4" +
+        "bGFuZyBjdXJyaWN1bHVtIG9mZmxpbmUgQ0EwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQQh4Ba" +
+        "SwUc/Z6ClsQVlr3iBYYoLn8igQstB3WqqsNYIvZjmtGNSavRyy5KGFLZH3qkAIAZu/cbJC7F43Cg" +
+        "sGXdo2YwZDASBgNVHRMBAf8ECDAGAQH/AgEAMA4GA1UdDwEB/wQEAwIBBjAdBgNVHQ4EFgQUcqKU" +
+        "Ti0/dMqnHgjLJq7DU/MICp0wHwYDVR0jBBgwFoAUcqKUTi0/dMqnHgjLJq7DU/MICp0wCgYIKoZI" +
+        "zj0EAwIDSQAwRgIhAPUGFiH2JQx9PKa5RS7TFNafyBzuqEkjnFYgEKF6CsMyAiEAqH/kfXScbXAN" +
+        "LeG2pkjeReS1fuKQ0Tk8EC/mKlciA7Q="
+    )
+end
+
+func serverCertificate() as bytes
+    return codec.base64Decode(
+        "MIIBtjCCAVygAwIBAgIBAjAKBggqhkjOPQQDAjAmMSQwIgYDVQQDDBt4bGFuZyBjdXJyaWN1bHVt" +
+        "IG9mZmxpbmUgQ0EwHhcNMjUwMTAxMDAwMDAwWhcNMzUwMTAxMDAwMDAwWjAUMRIwEAYDVQQDDAls" +
+        "b2NhbGhvc3QwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAATYB41y+fsWtJFjEjAjZulfWmyYZddp" +
+        "RCjhNoIyMeM0TBybnPzIATURPwg+yd+SkHV4TeNhdSnch9sUzcu5NTqto4GMMIGJMAwGA1UdEwEB" +
+        "/wQCMAAwDgYDVR0PAQH/BAQDAgeAMB0GA1UdDgQWBBSKrN471hxlJDnf1ZYWAlvXXTfsijAfBgNV" +
+        "HSMEGDAWgBRyopROLT90yqceCMsmrsNT8wgKnTAUBgNVHREEDTALgglsb2NhbGhvc3QwEwYDVR0l" +
+        "BAwwCgYIKwYBBQUHAwEwCgYIKoZIzj0EAwIDSAAwRQIgY6q8wE0e/H3Borvyclavl6NN8oIE6H7S" +
+        "lmjwII7zw4wCIQDq6doGGivuCIT0eWvd/i0tVHrBqtfbCIuZIJ3MyG92ww=="
+    )
+end
+
+func serverScalar() as bytes
+    return codec.base64Decode(
+        "3r0YBk14WsHnu+IYSvpAKpLn2lWR1p0m3Ao8n7BlmDo="
+    )
+end
+
+func lessonServerChain() as array<Certificate>
+    return [Certificate.fromDer(serverCertificate())]
+end
+
+func lessonVerifier() as TlsVerifier
+    auto trust = TrustStore()
+    assert trust.add(Certificate.fromDer(rootCertificate()))
+    // 固定验证时刻为 2030-01-01 UTC，便于只用配套证书复现练习。
+    auto policy = TlsVerificationPolicy().withTime(time.fromUnixMs(1893456000000))
+    return TlsVerifier(trust.snapshot(), policy)
+end
+
+func lessonClientContext() as TlsClientContext
+    return TlsClientContext(lessonVerifier())
+end
+
+func lessonServerContext() as TlsServerContext
+    auto identity = TlsIdentity.fromP256(lessonServerChain(), P256Key(serverScalar()))
+    return TlsServerContext(identity)
+end

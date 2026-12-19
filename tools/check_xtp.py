@@ -21,6 +21,8 @@ BINDINGS = ROOT / "lib/bindings"
 PACKAGE = BINDINGS / "xtp"
 DEPENDENCIES = ("xws", "xrudp")
 PEERS = (*DEPENDENCIES, "xtp")
+TLS_GROUP = {"source": "native/tls.c", "providedSymbols": ["xl6XtpDrainTls", "xl6XtpWriteTls"],
+             "requiredSymbols": ["xl6ForeignTlsStreamVisitV1"]}
 LINK = {
     "xws": ["xrtWsConnBinary", "xrtWsConnProtocol"],
     "xrudp": ["xrtRudpSessionDatagramWrite", "xrtRudpSessionState", "xrtRudpSessionStreamWrite"],
@@ -46,6 +48,7 @@ CONTRACTS = {"packets": "xtp packet boundaries passed", "params": "xtp table and
              "session_delivery": "xtp delivery lost ack, retained push and deduplication passed",
              "drain": "xtp drain accepted prefixes, writer lifetime and record drops passed",
              "ws_input": "xtp websocket record boundaries, pause, stale binding and errors passed",
+             "tls_transport": "xtp TLS ALPN, prefixes, callback scope, record rejection and stream replacement passed",
              "tcp": "xtp TCP prefixes, callback scope, record rejection and stream replacement passed",
              "rudp_writer": "xtp xrudp stream prefixes, datagram retry, drop and lifetime passed",
              "tls_policy": "xtp TLS policy lists, order and standard library copies passed"}
@@ -64,7 +67,7 @@ EXAMPLES = {"limits": "1048576 64 256", "packet": "35 42 true", "table": "true 0
             "writer": "8\n8\n8\n8\n2\n34 1",
             "operation_deadline": "20\ntrue true",
             "ws_fragments": "7\n42\n25 1\nfalse",
-            "tcp_stream": "34 1 5",
+            "tcp_stream": "34 1 5", "tls_stream": "34 1 5",
             "rudp_stream": "1 34\n7",
             "tls_preferences": "true 2\n1"}
 CONTROLS = {"codec_control": ("codec_peer.c", "0")}
@@ -121,6 +124,7 @@ ADAPTERS = {
     "xtpWsWrite": ["Session.wsWrite"],
     "xtpTlsPolicyInit": ["Session.tlsPolicyInit"],
     "xtpTcpWrite": ["OutputView.writeTcp", "Session.drainTcp"],
+    "xtpTlsWrite": ["OutputView.writeTls", "Session.drainTls"],
     "xtpXrudpWrite": ["OutputView.writeRudp", "Session.drainRudp"],
 }
 MAPPING = {**CODEC, **READER, **SESSION, **ADAPTERS}
@@ -205,7 +209,9 @@ SCOPED = {
     "Session.wsWrite": "xl6XtpWsWrite",
     "Session.tlsPolicyInit": "xl6XtpTlsPolicyInit",
     "OutputView.writeTcp": "xl6XtpWriteTcp",
+    "OutputView.writeTls": "xl6XtpWriteTls",
     "Session.drainTcp": "xl6XtpDrainTcp",
+    "Session.drainTls": "xl6XtpDrainTls",
     "OutputView.writeRudp": "xl6XtpWriteRudp",
     "Session.drainRudp": "xl6XtpDrainRudp",
     "Session.lastWrite": "xl6XtpSessionWritten",
@@ -356,7 +362,7 @@ def language_mapping(table, source):
             tag = f'@c_sync_callback({slot},-1,0,"last","xlang_xtp_codec.h")'
             if any(tag not in row for row in lines):
                 raise ValueError(f"missing synchronous visitor for {member}")
-        if count == 2 and member not in ("Session.drain", "Session.drainTcp", "Session.drainRudp"):
+        if count == 2 and member not in ("Session.drain", "Session.drainTcp", "Session.drainTls", "Session.drainRudp"):
             param = "data" if member.startswith("Session.ws") else "input"
             inputs = {kind for row in lines for kind in re.findall(r"\b(bytes|Buffer) " + param, row)}
             if inputs != {"bytes", "Buffer"}:
@@ -372,7 +378,8 @@ def language_mapping(table, source):
         for name in names:
             entry = symbol if symbol == "xtpCodecConfigInit" else "xl6Xtp" + name[0].upper() + name[1:]
             dual = name in ("decode", "paramAt", "paramFind", "visit", "Reader.input", "Reader.inputRange",
-                            "Session.input", "Session.inputRange", "Session.drain", "Session.drainTcp", "Session.drainRudp",
+                            "Session.input", "Session.inputRange", "Session.drain", "Session.drainTcp",
+                            "Session.drainTls", "Session.drainRudp",
                             "Session.wsData", "Session.wsDataRange")
             signatures.extend(take(name, entry, 2 if dual else 1))
         mapping[symbol] = dict(c=single(table["functions"][symbol]), language=signatures)
@@ -393,14 +400,15 @@ def language_mapping(table, source):
         if ('@c_span(1,"const void*","size_t")' not in line or f"@c_outputs(-1,{index})" not in line
                 or "WsInput cursor" not in line or not line.endswith("as (c_int,ReadProgress)")):
             raise ValueError("invalid XTP WebSocket progress")
-    if mapping["xtpTcpWrite"]["language"] != [
-        'extern "xl6XtpWriteTcp" @no_raise func writeTcp(TcpStream transport, Accepted accepted) as c_int',
-        'extern "xl6XtpDrainTcp" @no_raise @c_null(3,"const xtpwritebudget*") @c_outputs(-1,5) '
-        'func drainTcp(c_uint lane, TcpStream transport, uint64 nowUs) as (c_int,WriteProgress)',
-        'extern "xl6XtpDrainTcp" @no_raise @c_ref(2) @c_outputs(-1,5) '
-        'func drainTcp(c_uint lane, TcpStream transport, WriteBudget budget, uint64 nowUs) as (c_int,WriteProgress)',
-    ]:
-        raise ValueError("invalid XTP TCP owner, writer or budget")
+    for kind in ("Tcp", "Tls"):
+        if mapping[f"xtp{kind}Write"]["language"] != [
+            f'extern "xl6XtpWrite{kind}" @no_raise func write{kind}({kind}Stream transport, Accepted accepted) as c_int',
+            f'extern "xl6XtpDrain{kind}" @no_raise @c_null(3,"const xtpwritebudget*") @c_outputs(-1,5) '
+            f'func drain{kind}(c_uint lane, {kind}Stream transport, uint64 nowUs) as (c_int,WriteProgress)',
+            f'extern "xl6XtpDrain{kind}" @no_raise @c_ref(2) @c_outputs(-1,5) '
+            f'func drain{kind}(c_uint lane, {kind}Stream transport, WriteBudget budget, uint64 nowUs) as (c_int,WriteProgress)',
+        ]:
+            raise ValueError(f"invalid XTP {kind} owner, writer or budget")
     write, *turns = mapping["xtpXrudpWrite"]["language"]
     if ("uint64 nowUs, Accepted accepted) as c_int" not in write
             or any("rudp.Session transport, c_uint streamID, c_uint channelID" not in v for v in [write, *turns])
@@ -586,6 +594,7 @@ def audit(xrt, sdk, out):
     reader = PACKAGE / "src/reader.xl"
     session = PACKAGE / "src/session.xl"
     if (data["artifact"]["xlSources"] != ["src/codec.xl", "src/reader.xl", "src/session.xl"]
+            or data["artifact"].get("cSourceGroups") != [TLS_GROUP]
             or data["artifact"].get("runtimeSymbols") != ["xl6ForeignTcpVisitV1"]
             or data["artifact"]["cSources"] != ["native/xtp.c", "native/codec.c", "native/reader.c",
                                                 "native/session.c", "native/tcp.c"]):
@@ -656,13 +665,41 @@ def check_installed(root):
         for path in (f"vendor/{name}.h", "vendor/LICENSE"):
             if sha256(pkg / path) != sha256(original / path):
                 raise ValueError(f"wrong {name} input {path}")
-    for adapter in ("native/codec.c", "native/reader.c", "native/session.c", "native/tcp.c"):
+    dynamic = json.loads((root / "xtp/xlang.package.json").read_bytes())["artifact"]
+    static_root = root / "xtp/native/static"
+    static = json.loads((static_root / "xlang.package.json").read_bytes())["artifact"]
+    if (dynamic.get("cSourceGroups") != [TLS_GROUP] or
+            static.get("cSourceGroups") != [dict(TLS_GROUP, source="tls.c")] or
+            any(item.endswith("tls.c") for variant in (dynamic, static) for item in variant["cSources"]) or
+            sha256(static_root / "tls.c") != sha256(PACKAGE / TLS_GROUP["source"])):
+        raise ValueError("stale or eager XTP TLS adapter")
+    for adapter in ("native/codec.c", "native/reader.c", "native/session.c", "native/tcp.c", TLS_GROUP["source"]):
         if sha256(PACKAGE / adapter) != sha256(root / "xtp" / adapter):
             raise ValueError(f"stale xtp adapter {adapter}")
     for folder in ("examples", "include", "src"):
         for path in (PACKAGE / folder).rglob("*"):
             if path.is_file() and path.name != ".gitattributes" and sha256(path) != sha256(root / "xtp" / path.relative_to(PACKAGE)):
                 raise ValueError(f"stale xtp file {path}")
+
+
+def check_tls_group(inputs, expected):
+    members = [item for item in inputs["files"] if Path(item["path"]).name == "tls.c"
+               and "xtp" in Path(item["path"]).parts]
+    if len(members) != int(expected) or (expected and members[0]["sha256"] != sha256(PACKAGE / TLS_GROUP["source"])):
+        raise ValueError("missing, stale, duplicate or unexpected XTP TLS source")
+
+
+def check_tls_selection(out):
+    cases = json.loads((out / "report.json").read_bytes())["cases"]
+    for name in ("tls_stream", "tls_transport", "tcp", "tcp_stream", "tls_policy", "tls_preferences"):
+        variants = cases[name]["standalone"]
+        if not variants:
+            raise ValueError(f"missing standalone build for {name}")
+        for variant, record in variants.items():
+            inputs = out / name / variant / "inputs.json"
+            if sha256(inputs) != record["inputsSha256"]:
+                raise ValueError(f"changed standalone inputs for {name} {variant}")
+            check_tls_group(json.loads(inputs.read_bytes()), name in ("tls_stream", "tls_transport"))
 
 
 def check(xl, out, source, *, ws_client=False):
@@ -681,6 +718,7 @@ def check(xl, out, source, *, ws_client=False):
         return
     verify(xl, out, source, 420, source_root=PACKAGE, peers=PEERS, contracts=CONTRACTS,
            examples=EXAMPLES, native_controls=CONTROLS)
+    check_tls_selection(out)
 
 
 if __name__ == "__main__":

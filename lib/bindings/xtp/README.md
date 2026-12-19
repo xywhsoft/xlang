@@ -30,7 +30,8 @@
 23. [rudp_stream.xl](examples/rudp_stream.xl) 复用 [XRUDP 的双端握手](../xrudp/examples/fixtures/session_pair.xl)，打印排队的帧数和字节数 `1 34`，对端解码后打印命令号 `7`。在调用 `poll` 前检查队列，观察什么时候才真正生成报文。
 
 24. [tcp_stream.xl](examples/tcp_stream.xl) 在本机发送一帧，输出接收字节数、完成帧数和写入调用次数 `34 1 5`。把 `ChunkBytes` 从 8 改为 16，再看前两项是否变化。
-25. [interop/ws_write.xl](examples/interop/ws_write.xl) 是选修课。另需安装 `xws-client`、`xhttp-client`、`xhttp-policy` 和 `xhttp`。使用本机回环建立 WebSocket 连接，协商 `xtp.v3`，发送一条二进制记录。输出 `11 34`。把正文从 `hi` 改成 `hello`，观察第二个数的变化。
+25. [tls_stream.xl](examples/tls_stream.xl) 在本机完成 TLS 握手并发送一帧通知，输出 `34 1 5`。把 `ChunkBytes` 从 8 改为 16，观察写入次数如何变化。示例内置公开的教学证书和固定验证时间，只用于本机练习。
+26. [interop/ws_write.xl](examples/interop/ws_write.xl) 是选修课。另需安装 `xws-client`、`xhttp-client`、`xhttp-policy` 和 `xhttp`。使用本机回环建立 WebSocket 连接，协商 `xtp.v3`，发送一条二进制记录。输出 `11 34`。把正文从 `hi` 改成 `hello`，观察第二个数的变化。
 
 `Codec.encode`、`encodeArray` 和 `encodeTable` 每次编码一帧。命令为数字时读取 `Header.CommandID`，命令为名称时读取 `command` 字节。普通方法采用空表。数组和键值表方法默认处理全部参数，键与值列必须等长。可选的非负 `limit` 限制处理的前缀，以最短列为界。数组映射会临时分配描述符。列长度不符或分配失败会抛出语言错误。上游编解码错误通过返回码报告，写入失败保留缓冲区。
 
@@ -97,7 +98,7 @@
 
 可选的可靠投递使用 `bindDelivery`，要求宿主已验证身份和投递证明。不要把测试中的模拟数据用于实际连接。会话默认关闭此功能。启用时还需设置有效期、重试间隔、容量和操作期限。
 
-目前支持默认 XRT 分配器。没有开放原生用户指针。TLS 的原生写入函数尚未接入。
+目前支持默认 XRT 分配器。没有开放原生用户指针。
 
 ## 传输适配
 
@@ -116,6 +117,14 @@
 ### 读取 TLS 偏好
 
 `Session.tlsPolicyInit()` 将上游静态列表转换为独立的枚举值。每组只使用计数范围内的条目。传入 `true` 时只读取 `Ciphers[0]`。标准库的 `TlsPolicy.fromPreferences` 还会创建自己的策略对象。配置偏好不会替宿主设置 ALPN、身份与验证参数。
+
+### 通过 TLS 发送
+
+先完成 TLS 1.3 握手，协商 `xtp/3` 和 XTP 支持的 ChaCha20-Poly1305 或 AES-128-GCM 套件。在可靠字节流通道上调用 `session.drainTls(lane, stream, nowUs)`，也可在时间参数前传入 `WriteBudget`。自定义写入回调使用 `return view.writeTls(stream, accepted)`。视图和计数对象只在本次回调中有效。TLS 流留给调用方关闭。
+
+检查返回码和进度。`XTP_AGAIN` 时保留已接受的前缀并继续排空。记录通道或非可靠通道返回 `XTP_E_ARGUMENT`。协商了其他协议时返回 `XTP_E_STATE`，尚未接受任何字节的帧可以换到合适的流再发送。已关闭的语言句柄会触发错误。不要将一帧已经部分写出的剩余字节直接发送到新连接。
+
+用 `python tools/check_xtp_bench.py --xl <xl路径> --out <新目录> --workload tls --linkage static --pairs 9 --warm 128` 测试已安装的原生包。再用 `dynamic` 和另一个输出目录复验。`tls` 和 `tlsCallback` 的 C 对照直接在网络线程计时。`tlsDispatch` 和 `tlsCallbackDispatch` 的 C 对照从调用线程走同一同步适配器。`tlsReject` 和 `tlsCallbackReject` 检查记录通道拒绝路径。
 
 ### 通过 TCP 发送
 

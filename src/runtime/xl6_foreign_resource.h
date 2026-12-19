@@ -22,4 +22,11 @@ XL6_TEXT_API xvalue* xl6ForeignNetEngineOwnerV1(XL6_NativeClassFieldContextV1,co
 XL6_TEXT_API xvalue* xl6ForeignTlsClientOwnerV1(XL6_NativeClassFieldContextV1,const xvalue*);
 XL6_TEXT_API xvalue* xl6ForeignTcpOwnerV1(XL6_NativeClassFieldContextV1,const xvalue*);
 
+/* Synchronous access only. The owner and execution resource are pinned for
+ * the visit. The callback runs on the stream worker and must not enter
+ * xlang, block, retain the stream, or transfer its ownership. */
+struct xtlsstream;
+typedef bool (*XL6_ForeignTlsStreamVisitV1)(struct xtlsstream*,void*);
+XL6_TEXT_API bool xl6ForeignTlsStreamVisitV1(xvalue* owner,XL6_ForeignTlsStreamVisitV1 visit,void* data);
+
 #endif

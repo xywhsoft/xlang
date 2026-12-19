@@ -1699,6 +1699,23 @@ C 提供方包含 `xl_foreign_net.h`，使用 `xl6ForeignTcpVisitV1(owner,visit,
 使用 xnetstream 指针，不能保存它。包的 `artifact.runtimeSymbols` 显式登记 C 使用的
 驻留入口。普通原生错误继续走现有 checked 边界；额外调用、引用和作用域成本应计入评估。
 
+## 扩展中的受管 TLS 流同步调用
+
+需要读取协商结果的原生写入函数须在流所属的网络线程运行。包内 C 适配器包含
+`<__xl_runtime/xl6_foreign_resource.h>`，从已检查的 `TlsStream` 上借用 `handle`，
+传入 `xl6ForeignTlsStreamVisitV1(owner, visit, data)`。仅引用该适配器的按需源组
+在 `requiredSymbols` 登记这个运行时入口。参见 [XTP 的实现](../lib/bindings/xtp/native/tls.c)。
+
+运行时验证句柄类型、持有引用并进入流的执行作用域。空访问函数、错误的所有者
+以及正在退役的流会被拒绝。已在所属线程时直接执行访问函数，同一网络引擎的其他
+工作线程不能同步等待它。普通调用线程投递任务并等待访问函数返回，工作线程的原有
+错误在调用结束时恢复，新错误传回调用方。投递成功后，必须等到工作线程完成最后一次
+访问才能释放调用栈上的数据和事件。
+
+`visit` 只在这次调用中使用 `xtlsstream*` 和借用的数据，不能保存、关闭或转移流，
+不能阻塞，也不能回调 xlang。外层的会话、写入预算、部分进度和语言回调仍由调用线程
+处理。同步投递的耗时须单独测量，回环测试中写入成功只表示本地接受了这些字节。
+
 ### Complete Linux checked C integer cohort
 
 The complete Linux r22 O2 compiler, TinyCC, XRT, fixed objects, VFS and embedded

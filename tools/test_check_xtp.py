@@ -3,7 +3,8 @@
 import re
 import unittest
 
-from check_xtp import INLINE, MAPPING, PACKAGE, language_mapping, probe
+from check_xtp import INLINE, MAPPING, PACKAGE, check_tls_group, language_mapping, probe
+from check_xjwt import sha256
 from inventory_xrt_extlibs import inventory
 
 
@@ -21,9 +22,20 @@ class CodecMapping(unittest.TestCase):
         mapping, constants = language_mapping(self.table, self.source)
         self.assertEqual(mapping.keys(), MAPPING.keys() | INLINE.keys())
         self.assertEqual((len(self.table["functions"]), len(self.table["inline"])), (42, 10))
-        self.assertEqual((len(MAPPING), len(INLINE), len(constants)), (41, 6, 72))
+        self.assertEqual((len(MAPPING), len(INLINE), len(constants)), (42, 6, 72))
         self.assertEqual(constants["XTP_E_LIMIT"], -2)
         self.assertEqual(constants["XTP_WIRE_VERSION"], 3)
+
+    def test_tls_group_is_demand_driven(self):
+        adapter = PACKAGE / "native/tls.c"
+        item = {"path": str(adapter), "sha256": sha256(adapter)}
+        other = {"path": "other/native/tls.c", "sha256": item["sha256"]}
+        check_tls_group({"files": [item, other]}, True)
+        check_tls_group({"files": [other]}, False)
+        for entries, needed in (([other], True), ([item, item], True), ([item], False),
+                                ([dict(item, sha256="stale")], True)):
+            with self.subTest(entries=entries, needed=needed), self.assertRaises(ValueError):
+                check_tls_group({"files": entries}, needed)
 
     def test_missing_or_duplicate_members(self):
         for row in self.source.splitlines():
@@ -163,6 +175,7 @@ class CodecMapping(unittest.TestCase):
         mapping, _ = language_mapping(self.table, self.source)
         self.assertEqual(len(mapping["xtpWsData"]["language"]), 4)
         self.assertEqual(len(mapping["xtpTcpWrite"]["language"]), 3)
+        self.assertEqual(len(mapping["xtpTlsWrite"]["language"]), 3)
         self.assertEqual(len(mapping["xtpXrudpWrite"]["language"]), 3)
         for old, new in (('import "xrudp" as rudp', 'import "xws" as rudp'),
                          ('@c_output(1,1) func tlsPolicyInit', '@c_output(1) func tlsPolicyInit'),
@@ -172,6 +185,9 @@ class CodecMapping(unittest.TestCase):
                          ('@c_outputs(-1,7) func wsDataRange', '@c_outputs(-1,6) func wsDataRange'),
                          ('@c_outputs(-1,3,4) func wsEnd', '@c_outputs(-1,4,3) func wsEnd'),
                          ("TcpStream transport", "TlsStream transport"),
+                         ("TlsStream transport", "TcpStream transport"),
+                         ("xl6XtpWriteTls", "xl6XtpWriteTcp"),
+                         ('@c_ref(2) @c_outputs(-1,5) func drainTls', '@c_ref(1) @c_outputs(-1,5) func drainTls'),
                          ('@c_ref(2) @c_outputs(-1,5) func drainTcp', '@c_ref(1) @c_outputs(-1,5) func drainTcp'),
                          ('@c_null(3,"const xtpwritebudget*")', '@c_null(2,"const xtpwritebudget*")'),
                          ("rudp.Session transport", "Session transport"),

@@ -1,0 +1,131 @@
+import "xtp" as p
+from "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+extern "XtpSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xtpSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xtpReferenceTls" @header("reference.h") @no_raise @c_output(4,1) func referenceTls(TlsStream transport, c_size count, bool reject, bool dispatch) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func messageReceived(p.SessionView session, p.MessageView item) as p.Decision
+    if item.info().Type != p.XTP_NOTIFY then return p.Delivery.busy() end
+    return p.Delivery.accept()
+end
+
+func queueTls(int count, bool direct, bool reject, TlsStream sender)
+    auto session = p.Session.open(p.Session.configInit(), messageReceived)
+    p.Lane lane
+    lane.ID = 1
+    lane.Reliable = true
+    if reject then
+        lane.Mode = p.XTP_INPUT_RECORD
+        lane.Reliable = false
+        lane.RecordLimit = 128
+    end
+    array<p.Lane> lanes = [lane]
+    auto status, id = session.bind(true, false, uint64(1), lanes)
+    assert status == p.XTP_OK and id == 1
+    p.Message item
+    item.Type = p.XTP_NOTIFY
+    item.CommandKind = p.XTP_COMMAND_ID
+    item.CommandID = 7
+    p.SubmitOptions options
+    options.LaneID = 1
+    bytes name = b""
+    bytes body = b"hi"
+    p.Writer write = func(p.OutputView view, p.Accepted accepted) as c_int
+        return view.writeTls(sender, accepted)
+    end
+    if reject then
+        auto ready, token = session.submit(item, name, body, options, uint64(1))
+        assert ready == p.XTP_OK
+    end
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if reject then
+            if direct then
+                auto rc, n = session.drainTls(1, sender, uint64(1))
+                assert rc == p.XTP_E_ARGUMENT and n.Calls == 1 and n.Bytes == 0 and n.Frames == 0
+            else
+                auto rc, n = session.drain(1, write, uint64(1))
+                assert rc == p.XTP_E_ARGUMENT and n.Calls == 1 and n.Bytes == 0 and n.Frames == 0
+            end
+            continue
+        end
+        auto queued, op = session.submit(item, name, body, options, uint64(1))
+        assert queued == p.XTP_OK
+        if direct then
+            auto sent, done = session.drainTls(1, sender, uint64(1))
+            assert sent == p.XTP_OK and done.Bytes == 34 and done.Frames == 1
+        else
+            auto flushed, n = session.drain(1, write, uint64(1))
+            assert flushed == p.XTP_OK and n.Bytes == 34 and n.Frames == 1
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    auto result, totals = session.info()
+    assert result == p.XTP_OK
+    if reject then
+        assert totals.Completed == 0
+    else
+        assert totals.Completed == uint64(count)
+    end
+    assert session.close(uint64(1)) == p.XTP_CLOSED
+    session.release()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func measure(bool native, int count, bool direct, bool reject, bool dispatch)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)),
+        lessonServerContext().withProtocols([b"xtp/3"], true))
+    auto context = lessonClientContext().withProtocols([b"xtp/3"])
+    auto sender = tls.connect(engine, listener.local(), context, "localhost")
+    assert sender.waitOpen(20000)
+    auto peer = listener.accept(20000)
+    try
+        if native then
+            auto sample = referenceTls(sender, c_size(count), reject, dispatch)
+            println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        else
+            queueTls(count, direct, reject, sender)
+        end
+        // Network completion is outside the timed send loop for both variants.
+        int total = 0
+        int expected = count * 34
+        if reject then expected = 0 end
+        while total < expected
+            auto data = peer.recv(expected - total, 20000)
+            assert data.length > 0
+            total += data.length
+        end
+        assert total == expected
+    finally
+        sender.close()
+        peer.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(20000)
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 1000
+    bool dispatch = args[3] == "tlsDispatch" or args[3] == "tlsCallbackDispatch"
+    bool direct = args[3] == "tls" or args[3] == "tlsReject" or args[3] == "tlsDispatch"
+    bool reject = args[3] == "tlsReject" or args[3] == "tlsCallbackReject"
+    assert direct or reject or dispatch or args[3] == "tlsCallback"
+    measure(args[1] == "c", 1, direct, reject, dispatch)
+    measure(args[1] == "c", count, direct, reject, dispatch)
+    return 0
+end
