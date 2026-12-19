@@ -31,7 +31,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 487 个、Linux x64 有 485 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 490 个、Linux x64 有 488 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -43,7 +43,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | LevelDB | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-db-status-20261219.json) | 27 | 27 |
 | MongoDB | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-modify-20261219.json) | 37 | 37 |
 | MySQL | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-mysql-bulk-20261219.json) | 29 | 29 |
-| PostgreSQL | [2.12.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-transactions-20261219.json) | 27 | 27 |
+| PostgreSQL | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-chunks-20261219.json) | 30 | 30 |
 | RabbitMQ | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-diagnostics-20261219.json) | 42 | 42 |
 | RocksDB | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-perf-20261219.json) | 58 | 56 |
 | FreeType | [2.19.0](../dev/release-materials/provenance/extlib-api-parity-freetype-pfr-20261219.json) | 45 | 45 |
@@ -501,6 +501,12 @@ Linux 对原生桥测试启用 ASan、泄漏检测和 UBSan。
 Windows 与 Linux 分别收录 236 和 235 个函数声明，包含内部辅助函数。
 直接声明的 17 个函数签名均通过编译检查。常量分别通过 55 和 54 项，Linux SDK 缺少 `MYSQL_TYPE_VECTOR`。
 仍需补齐多组结果逐组访问、流式读取、行定位、原生输出类型、批量回调、连接选项、非阻塞接口及其他声明和生命周期验证。
+
+## PostgreSQL 2.13.0 分批读取和提前结束
+
+[补货范例](../lib/bindings/postgresql/examples/replenishment.xl) 使用 `Connection.visitChunks` 分两批计算三项缺货量。每批回调结束即释放结果，需要保留时用 `copy()`。返回 false 停止投递，仍取完后续响应，最终 SQL 错误单独返回。回调异常后清理连接上剩余的结果。
+
+[两端各 30 项验收](../dev/release-materials/provenance/extlib-api-parity-postgresql-chunks-20261219.json)覆盖二进制参数、SQL NULL、空结果、提前停止后仍保留除零错误、回调重入、连接复用及 COPY 误用。仅接受没有待取结果的阻塞连接，管线与托管事务内不可调用。提前停止不会取消服务器执行，可能等待较长时间。
 
 ## PostgreSQL 2.12.0 候选包
 
