@@ -1,0 +1,69 @@
+{
+  "format": "xlang-native-sdk-1",
+  "inputs": {
+    "freetype": {
+      "sha256": "87c7f1f8699b91e89f773f7dcfa505b044e1dae67f62a55d4e29c3afdcac4fb8",
+      "version": "2.15.0"
+    },
+    "yaml": {
+      "sha256": "2d016379a69f6cf6beaf06d12bcefe1ad1784bab28fbb41a6fa8d49d25f1bc0a",
+      "version": "0.9.6"
+    }
+  },
+  "packages": {
+    "android_arm64": {
+      "freetype": {
+        "abi": "1",
+        "bytes": 832424,
+        "manifest": "a610f7be69f3056eb7a5cb0a4e6b558b06ace7eff85840f5edfbf787bff27861",
+        "native": "0eaa689de41ca2945529115fb2189c47b47538f6c7351dbef0b1b346d8fd9933",
+        "tree": "938768c3760e336fec7266c20fdece2ab69718206cbb73ef8d3c20a79c4a8080",
+        "version": "2.21.0"
+      },
+      "yaml": {
+        "abi": "1",
+        "bytes": 725512,
+        "manifest": "7752a8bd26633a683ca355a9bed6727a3539c038bcaad6d8c0fcdcca21b1a106",
+        "native": "f5af76d60888cf4a369957b86b2d6d8314ba57b6f7065aa6bac704df61cb2d1e",
+        "tree": "bf0d3d8afe8d4dcdf92bf5b92907e1e64a5ce69dc442c8821efcd5790062c569",
+        "version": "2.17.0"
+      }
+    },
+    "linux_x64": {
+      "freetype": {
+        "abi": "1",
+        "bytes": 888568,
+        "manifest": "41106bcdd2d7dbf80f3240364ac89503a54238ec1d463edd108c5d53257371cf",
+        "native": "ba4ddb12deb883a632cd932f1cfc56c0bb57dfdbe5c6b216ee86329853a0051d",
+        "tree": "406bca71f42484926d61d39a41eead21430e171325d7d627e02b92707eea208b",
+        "version": "2.21.0"
+      },
+      "yaml": {
+        "abi": "1",
+        "bytes": 756984,
+        "manifest": "ec6255921b95589123df985c31c678e41306320c8a5b28d9de3f8b9973668718",
+        "native": "fbd9a9f562b89cb93960964b05be36ff98d3ce5d39496dc009a0d478b987e3ef",
+        "tree": "110ad99c96d008f78cccd338270f97bb67d0db116d4192f27c21f4bff80ea1b4",
+        "version": "2.17.0"
+      }
+    },
+    "win_x64": {
+      "freetype": {
+        "abi": "1",
+        "bytes": 785408,
+        "manifest": "d9a1d330a6f3f97f368365d0ce4d56a6b8e815faf9e1aae480f59c32b72b11ee",
+        "native": "326f00ffa38f6ab4c8cb3dd65c73dc824500b07a008af03dfed21a98e6897c99",
+        "tree": "84363c3cf6bb93ccb801d7438498d325ddc41759e6dc1d6f9efa42f3db192e3c",
+        "version": "2.21.0"
+      },
+      "yaml": {
+        "abi": "1",
+        "bytes": 692224,
+        "manifest": "b31a116db67e6840ffee5a258a27c8dceaad377a0cb440f2a71d1780c2deb14e",
+        "native": "98e6fc36bf55e84cb50178bb80de06f266c385ff2656ff51c8b9a30e34fa1dc8",
+        "tree": "8cd61a6976a21ac1573b8e941b93d4a78aea4503ec7259a2f8c57a6e33f3fc72",
+        "version": "2.17.0"
+      }
+    }
+  }
+}
