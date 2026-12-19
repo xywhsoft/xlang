@@ -1,0 +1,11 @@
+import "xssh" as s
+
+func main(...) as int
+    // 分方向记录消息额度。原来的空规则保持不变。
+    auto made, empty = s.Transport.kexRulesInit()
+    auto first, send = s.Transport.kexRuleSet(empty, s.XSSH_TRANSPORT_LOCAL, 30, 1)
+    auto second, rules = s.Transport.kexRuleSet(send, s.XSSH_TRANSPORT_PEER, 31, 1)
+    assert made and first and second
+    println(empty.Local[0], rules.Local[0], rules.Peer[1])
+    return 0
+end

@@ -1,0 +1,63 @@
+import "xssh" as s
+
+extern "SshSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xsshSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xsshStateReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto ok, base = s.Transport.init(s.XSSH_ROLE_CLIENT)
+    auto made, rules = s.Transport.kexRulesInit()
+    auto a, local = s.Transport.identificationCommit(base, s.XSSH_TRANSPORT_LOCAL)
+    auto b, both = s.Transport.identificationCommit(local, s.XSSH_TRANSPORT_PEER)
+    auto c, ready = s.Transport.kexInitCommit(both, s.XSSH_TRANSPORT_PEER)
+    assert ok and made and a == 0 and b == 0 and c == 0
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            auto valid, state = s.Transport.init(s.XSSH_ROLE_CLIENT)
+            assert valid and state.Phase == s.XSSH_TRANSPORT_IDENTIFICATION
+        elseif scenario == 1 then
+            auto valid, updated = s.Transport.kexRuleSet(rules, s.XSSH_TRANSPORT_LOCAL, 30, 1)
+            assert valid and updated.Local[0] == 1
+        elseif scenario == 2 then
+            assert s.Transport.kexInitCheck(ready, s.XSSH_TRANSPORT_LOCAL) == 0
+        elseif scenario == 3 then
+            auto code, state = s.Transport.kexInitCommit(ready, s.XSSH_TRANSPORT_LOCAL)
+            assert code == 0 and state.LocalKexInit and state.LocalPackets == 1
+        elseif scenario == 4 then
+            auto code, state, actions = s.Transport.newKeysCommit(base, s.XSSH_TRANSPORT_LOCAL)
+            assert code == s.XSSH_ERROR_STATE and actions == 0 and state.KexCount == 0
+        else
+            auto state = s.Transport.close(ready)
+            assert state.Phase == s.XSSH_TRANSPORT_CLOSED
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "init" or name == "rule" or name == "check" or name == "commit" or name == "reject" or name == "close"
+    auto mode = c_int(name == "init" ? 0 : (name == "rule" ? 1 : (name == "check" ? 2 : (name == "commit" ? 3 : (name == "reject" ? 4 : 5)))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

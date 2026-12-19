@@ -706,3 +706,50 @@ int xsshKexReference(size_t count, int scenario, SshSample* sample)
     sample->Reallocations -= before.Reallocations;
     return 1;
 }
+
+int xsshStateReference(size_t count, int scenario, SshSample* sample)
+{
+    xsshtransportstate base, ready;
+    xsshtransportkexrules rules;
+    if (!xrtSshTransportStateInit(&base, XSSH_ROLE_CLIENT) ||
+        !xrtSshTransportKexRulesInit(&rules)) return 0;
+    ready = base;
+    if (xrtSshTransportIdentificationCommit(&ready, XSSH_TRANSPORT_LOCAL) != XSSH_OK ||
+        xrtSshTransportIdentificationCommit(&ready, XSSH_TRANSPORT_PEER) != XSSH_OK ||
+        xrtSshTransportKexInitCommit(&ready, XSSH_TRANSPORT_PEER, false) != XSSH_OK) return 0;
+    SshSample before;
+    xsshSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        xsshtransportstate state;
+        if (scenario == 0) {
+            if (!xrtSshTransportStateInit(&state, XSSH_ROLE_CLIENT) ||
+                state.Phase != XSSH_TRANSPORT_IDENTIFICATION) return 0;
+        } else if (scenario == 1) {
+            xsshtransportkexrules updated = rules;
+            if (!xrtSshTransportKexRuleSet(&updated, XSSH_TRANSPORT_LOCAL, 30, 1) ||
+                updated.Local[0] != 1) return 0;
+        } else if (scenario == 2) {
+            if (xrtSshTransportKexInitCheck(&ready, XSSH_TRANSPORT_LOCAL) != XSSH_OK) return 0;
+        } else if (scenario == 3) {
+            state = ready;
+            if (xrtSshTransportKexInitCommit(&state, XSSH_TRANSPORT_LOCAL, false) != XSSH_OK ||
+                !state.LocalKexInit || state.LocalPackets != 1) return 0;
+        } else if (scenario == 4) {
+            state = base;
+            uint32 actions = 0;
+            if (xrtSshTransportNewKeysCommit(&state, XSSH_TRANSPORT_LOCAL, &actions) != XSSH_ERROR_STATE ||
+                actions || state.KexCount != 0) return 0;
+        } else {
+            state = ready;
+            xrtSshTransportClose(&state);
+            if (state.Phase != XSSH_TRANSPORT_CLOSED) return 0;
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return 1;
+}

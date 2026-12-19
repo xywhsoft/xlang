@@ -53,11 +53,11 @@ class WireMapping(unittest.TestCase):
                                             ssh.channel_core(functions) | ssh.messages(functions) |
                                             ssh.channel_io(functions) | ssh.pty(functions) | ssh.requests(functions) |
                                             ssh.channels(functions) | ssh.transport_messages(functions) |
-                                            ssh.kexinit(functions)))
-        self.assertEqual(len(mapping), 229)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 378)
-        self.assertEqual(sum(row["direct"] for row in mapping.values()), 29)
-        self.assertEqual(len(constants), 166)
+                                            ssh.kexinit(functions) | ssh.transport_state(functions)))
+        self.assertEqual(len(mapping), 246)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 398)
+        self.assertEqual(sum(row["direct"] for row in mapping.values()), 35)
+        self.assertEqual(len(constants), 181)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
 
     def test_io_stream_width(self):
@@ -164,6 +164,51 @@ class WireMapping(unittest.TestCase):
 
     def test_request_status(self):
         self.reject("include/xlang_xssh_requests.h", "xrtSshChannelExitStatusRead(&request, &value)", "xrtSshChannelBreakRead(&request, &value)")
+
+    def test_state_action(self):
+        self.reject("src/transport_state.xl", "XSSH_TRANSPORT_ACTION_KEX_COMPLETE = 4", "XSSH_TRANSPORT_ACTION_KEX_COMPLETE = 3")
+
+    def test_state_extent(self):
+        self.reject("src/transport_state.xl", "c_uchar[20] Local", "c_uchar[19] Local")
+
+    def test_state_width(self):
+        self.reject("src/transport_state.xl", "uint64 KexCount", "c_uint KexCount")
+
+    def test_state_order(self):
+        self.reject("src/transport_state.xl", "bool LocalNewKeys", "bool PeerNewKeys")
+
+    def test_state_status(self):
+        self.reject("src/transport_state.xl", "@c_outputs(-1,2,3)", "@c_outputs(-1,3,2)")
+
+    def test_state_args(self):
+        self.reject("src/transport_state.xl", "@c_ref(5) @c_ref(6)", "@c_ref(6) @c_ref(5)")
+
+    def test_state_reply(self):
+        self.reject("src/transport_state.xl", "xrtSshTransportKexReplyNeeded", "xrtSshTransportCanApplication")
+
+    def test_state_check(self):
+        self.reject("src/transport_state.xl", "xrtSshTransportAuthSuccessCheck", "xrtSshTransportAuthSuccessCommit")
+
+    def test_state_initial(self):
+        self.reject("include/xlang_xssh_transport_state.h", "*result = (xsshtransportstate){0};", "")
+
+    def test_state_actions(self):
+        self.reject("include/xlang_xssh_transport_state.h", "*actions = 0;", "")
+
+    def test_state_identity(self):
+        self.reject("include/xlang_xssh_transport_state.h", "xrtSshTransportIdentificationCommit(result", "xrtSshTransportIdentificationCommit(state")
+
+    def test_state_role(self):
+        self.reject("include/xlang_xssh_transport_state.h", "state->Role == XSSH_ROLE_CLIENT", "state->Role == XSSH_ROLE_SERVER")
+
+    def test_state_origin(self):
+        self.reject("include/xlang_xssh_transport_state.h", "field.Offset < base", "false")
+
+    def test_state_size(self):
+        self.reject("include/xlang_xssh_transport_state.h", "field.Size > input.Size - index", "false")
+
+    def test_state_view(self):
+        self.reject("include/xlang_xssh_transport_state.h", "selection->KexAlgorithm", "selection->CipherClientToServer")
 
     def test_kex_tag(self):
         self.reject("src/kexinit.xl", "XSSH_MSG_KEXINIT = 20", "XSSH_MSG_KEXINIT = 21")

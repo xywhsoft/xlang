@@ -1,0 +1,48 @@
+import "xssh" as s
+
+func main(...) as int
+    auto ok, start = s.Transport.init(s.XSSH_ROLE_CLIENT)
+    assert ok
+    auto a, one = s.Transport.identificationCommit(start, s.XSSH_TRANSPORT_LOCAL)
+    auto b, both = s.Transport.identificationCommit(one, s.XSSH_TRANSPORT_PEER)
+    assert a == 0 and b == 0
+    auto c, sent = s.Transport.kexInitCommit(both, s.XSSH_TRANSPORT_LOCAL)
+    auto d, ready = s.Transport.kexInitCommit(sent, s.XSSH_TRANSPORT_PEER)
+    assert c == 0 and d == 0
+    auto made, empty = s.Transport.kexRulesInit()
+    auto first, send = s.Transport.kexRuleSet(empty, s.XSSH_TRANSPORT_LOCAL, 30, 1)
+    auto second, rules = s.Transport.kexRuleSet(send, s.XSSH_TRANSPORT_PEER, 31, 1)
+    assert made and first and second
+    auto client = Buffer(512)
+    auto server = Buffer(512)
+    assert client.resize(512) and server.resize(512)
+    auto a1, n = s.KexInit.writeSecure(client, s.XSSH_ROLE_CLIENT)
+    auto b1, m = s.KexInit.writeSecure(server, s.XSSH_ROLE_SERVER)
+    assert a1 == 0 and b1 == 0 and client.resize(int(n)) and server.resize(int(m))
+    auto selected, choice = s.KexInit.negotiate(client, server)
+    assert selected == 0
+    auto code, connected = s.Transport.kexConfigure(ready, client, server, choice, rules)
+    assert code == 0 and connected.KexConfigured
+    assert connected.Strict and connected.AcceptExtInfo and connected.SendExtInfo
+    assert not ready.KexConfigured and rules.Local[0] == 1 and rules.Peer[1] == 1
+    assert s.Transport.newKeysCheck(connected, s.XSSH_TRANSPORT_LOCAL) == s.XSSH_ERROR_STATE
+    assert s.Transport.messageCheck(connected, s.XSSH_TRANSPORT_LOCAL, 30) == 0
+    auto bad, keep = s.Transport.messageCommit(connected, s.XSSH_TRANSPORT_PEER, 30)
+    assert bad == s.XSSH_ERROR_PROTOCOL and keep.PeerPackets == connected.PeerPackets
+    assert keep.PeerKexRemaining[1] == 1
+    auto request, waiting = s.Transport.messageCommit(connected, s.XSSH_TRANSPORT_LOCAL, 30)
+    auto reply, replied = s.Transport.messageCommit(waiting, s.XSSH_TRANSPORT_PEER, 31)
+    assert request == 0 and reply == 0
+    auto e, local, left = s.Transport.newKeysCommit(replied, s.XSSH_TRANSPORT_LOCAL)
+    auto f, active, right = s.Transport.newKeysCommit(local, s.XSSH_TRANSPORT_PEER)
+    assert e == 0 and f == 0
+    assert connected.LocalKexRemaining[0] == 1 and waiting.LocalKexRemaining[0] == 0
+    assert waiting.PeerKexRemaining[1] == 1 and replied.PeerKexRemaining[1] == 0
+    assert s.Transport.newKeysCheck(replied, s.XSSH_TRANSPORT_LOCAL) == 0
+    assert left == 3 and right == 7 and active.KexCount == 1 and active.Phase == s.XSSH_TRANSPORT_OPEN
+    assert s.Transport.canApplication(local, s.XSSH_TRANSPORT_LOCAL)
+    assert not s.Transport.canApplication(local, s.XSSH_TRANSPORT_PEER)
+    assert s.Transport.canApplication(active, s.XSSH_TRANSPORT_PEER)
+    println("xssh transport directional quotas, actions, application gates and snapshot rollback passed")
+    return 0
+end

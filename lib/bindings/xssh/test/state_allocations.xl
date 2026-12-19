@@ -1,0 +1,75 @@
+import "xssh" as s
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func main(...) as int
+    auto client = Buffer(512)
+    auto server = Buffer(512)
+    assert client.resize(512) and server.resize(512)
+    auto a1, n = s.KexInit.writeSecure(client, s.XSSH_ROLE_CLIENT)
+    auto b1, m = s.KexInit.writeSecure(server, s.XSSH_ROLE_SERVER)
+    assert a1 == 0 and b1 == 0 and client.resize(int(n)) and server.resize(int(m))
+    auto selected, choice = s.KexInit.negotiate(client, server)
+    assert selected == 0
+    auto before = heapSnapshot()
+    assert failAfter(uint64(0))
+    try
+        auto ok, start = s.Transport.init(s.XSSH_ROLE_CLIENT)
+        assert ok
+        auto a, one = s.Transport.identificationCommit(start, s.XSSH_TRANSPORT_LOCAL)
+        auto b, both = s.Transport.identificationCommit(one, s.XSSH_TRANSPORT_PEER)
+        assert a == 0 and b == 0
+        auto c, sent = s.Transport.kexInitCommit(both, s.XSSH_TRANSPORT_LOCAL)
+        auto d, ready = s.Transport.kexInitCommit(sent, s.XSSH_TRANSPORT_PEER)
+        assert c == 0 and d == 0
+        auto made, empty = s.Transport.kexRulesInit()
+        auto first, send = s.Transport.kexRuleSet(empty, s.XSSH_TRANSPORT_LOCAL, 30, 1)
+        auto second, rules = s.Transport.kexRuleSet(send, s.XSSH_TRANSPORT_PEER, 31, 1)
+        assert made and first and second
+        auto code, connected = s.Transport.kexConfigure(ready, client, server, choice, rules)
+        assert code == 0 and connected.KexConfigured
+        auto request, waiting = s.Transport.messageCommit(connected, s.XSSH_TRANSPORT_LOCAL, 30)
+        auto reply, replied = s.Transport.messageCommit(waiting, s.XSSH_TRANSPORT_PEER, 31)
+        assert request == 0 and reply == 0
+        auto e, local, left = s.Transport.newKeysCommit(replied, s.XSSH_TRANSPORT_LOCAL)
+        auto f, active, right = s.Transport.newKeysCommit(local, s.XSSH_TRANSPORT_PEER)
+        assert e == 0 and f == 0
+        assert active.KexCount == 1 and active.Phase == s.XSSH_TRANSPORT_OPEN
+        auto closed = s.Transport.close(active)
+        auto cleared = s.Transport.clear(closed)
+        assert cleared.Guard == 0 and not failureTriggered()
+    finally
+        clearFailure()
+    end
+    auto after = heapSnapshot()
+    assert before.Enabled and before.AllocCount == after.AllocCount and before.ReallocCount == after.ReallocCount
+    assert before.LiveCount == after.LiveCount and before.LiveBytes == after.LiveBytes
+    println("xssh transport state transitions without XRT allocations passed")
+    return 0
+end

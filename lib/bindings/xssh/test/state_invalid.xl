@@ -1,0 +1,24 @@
+import "xssh" as s
+
+func main(...) as int
+    auto bad, invalid = s.Transport.init(42)
+    assert not bad and invalid.Guard == 0
+    auto ok, start = s.Transport.init(s.XSSH_ROLE_SERVER)
+    assert ok and start.Phase == s.XSSH_TRANSPORT_IDENTIFICATION
+    assert not s.Transport.canApplication(start, s.XSSH_TRANSPORT_LOCAL)
+    auto code, unchanged = s.Transport.identificationCommit(start, 2)
+    assert code == s.XSSH_ERROR_ARGUMENT and not unchanged.LocalIdentification
+    auto early, rejected, actions = s.Transport.newKeysCommit(start, s.XSSH_TRANSPORT_LOCAL)
+    assert early == s.XSSH_ERROR_STATE and actions == 0 and rejected.KexCount == 0
+    auto made, empty = s.Transport.kexRulesInit()
+    auto first, low = s.Transport.kexRuleSet(empty, s.XSSH_TRANSPORT_LOCAL, 29, 1)
+    auto second, high = s.Transport.kexRuleSet(empty, s.XSSH_TRANSPORT_PEER, 50, 1)
+    assert made and not first and not second and low.Local[0] == 0 and high.Peer[19] == 0
+    auto last, limit = s.Transport.kexRuleSet(empty, s.XSSH_TRANSPORT_PEER, 49, 255)
+    assert last and limit.Peer[19] == 255 and empty.Peer[19] == 0
+    auto closed = s.Transport.close(start)
+    auto cleared = s.Transport.clear(closed)
+    assert closed.Phase == s.XSSH_TRANSPORT_CLOSED and cleared.Guard == 0 and start.Guard != 0
+    println("xssh transport state invalid inputs, rule boundaries and independent snapshots passed")
+    return 0
+end

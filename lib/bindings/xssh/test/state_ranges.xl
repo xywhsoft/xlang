@@ -1,0 +1,53 @@
+import "xssh" as s
+
+func main(...) as int
+    auto ok, start = s.Transport.init(s.XSSH_ROLE_CLIENT)
+    assert ok
+    auto a, one = s.Transport.identificationCommit(start, s.XSSH_TRANSPORT_LOCAL)
+    auto b, both = s.Transport.identificationCommit(one, s.XSSH_TRANSPORT_PEER)
+    assert a == 0 and b == 0
+    auto c, sent = s.Transport.kexInitCommit(both, s.XSSH_TRANSPORT_LOCAL)
+    auto d, ready = s.Transport.kexInitCommit(sent, s.XSSH_TRANSPORT_PEER)
+    assert c == 0 and d == 0
+    auto made, empty = s.Transport.kexRulesInit()
+    auto first, send = s.Transport.kexRuleSet(empty, s.XSSH_TRANSPORT_LOCAL, 30, 1)
+    auto second, rules = s.Transport.kexRuleSet(send, s.XSSH_TRANSPORT_PEER, 31, 1)
+    assert made and first and second
+    auto data = Buffer(1024)
+    assert data.resize(1024)
+    auto cookie = b"0123456789abcdef"
+    auto x, n = s.KexInit.write(data, cookie, s.XSSH_ROLE_CLIENT, true, 5)
+    auto y, m = s.KexInit.write(data, cookie, s.XSSH_ROLE_SERVER, true, n)
+    assert x == 0 and y == 0
+    s.WireRange client
+    client.Offset = 5
+    client.Size = n - 5
+    s.WireRange server
+    server.Offset = n
+    server.Size = m - n
+    auto raw = data.toBytes()
+    auto code, choice = s.KexInit.negotiate(raw, client, raw, server)
+    assert code == 0
+    auto status, joined = s.Transport.kexConfigure(ready, raw, client, raw, server, choice, rules)
+    assert status == 0 and joined.KexConfigured and joined.Strict
+    auto broken = choice
+    broken.KexAlgorithm.Offset = n + 21
+    auto failed, old = s.Transport.kexConfigure(ready, data, client, data, server, broken, rules)
+    assert failed == s.XSSH_ERROR_ARGUMENT and not old.KexConfigured
+    broken = choice
+    broken.CipherClientToServer.Size = c_size(uint64(18446744073709551615))
+    auto huge, prior = s.Transport.kexConfigure(ready, raw, client, raw, server, broken, rules)
+    assert huge == s.XSSH_ERROR_ARGUMENT and not prior.KexConfigured
+    broken = choice
+    broken.CompressionServerToClient.Offset = 1
+    auto prefix, same = s.Transport.kexConfigure(ready, data, client, data, server, broken, rules)
+    assert prefix == s.XSSH_ERROR_ARGUMENT and not same.KexConfigured
+    server.Size = server.Size - 1
+    auto partial, retry = s.Transport.kexConfigure(ready, raw, client, raw, server, choice, rules)
+    assert partial == s.XSSH_NEED_MORE and not retry.KexConfigured
+    server.Size = server.Size + 1
+    auto again, complete = s.Transport.kexConfigure(retry, data, client, data, server, choice, rules)
+    assert again == 0 and complete.Strict
+    println("xssh transport bounded overlapping inputs, selection offsets and retry passed")
+    return 0
+end

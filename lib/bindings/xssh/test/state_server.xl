@@ -1,0 +1,39 @@
+import "xssh" as s
+
+func main(...) as int
+    auto ok, start = s.Transport.init(s.XSSH_ROLE_SERVER)
+    assert ok
+    auto a, one = s.Transport.identificationCommit(start, s.XSSH_TRANSPORT_LOCAL)
+    auto b, both = s.Transport.identificationCommit(one, s.XSSH_TRANSPORT_PEER)
+    assert a == 0 and b == 0
+    auto c, sent = s.Transport.kexInitCommit(both, s.XSSH_TRANSPORT_LOCAL)
+    auto d, ready = s.Transport.kexInitCommit(sent, s.XSSH_TRANSPORT_PEER)
+    assert c == 0 and d == 0
+    auto made, empty = s.Transport.kexRulesInit()
+    auto first, send = s.Transport.kexRuleSet(empty, s.XSSH_TRANSPORT_LOCAL, 31, 1)
+    auto second, rules = s.Transport.kexRuleSet(send, s.XSSH_TRANSPORT_PEER, 30, 1)
+    assert made and first and second
+    auto client = Buffer(512)
+    auto server = Buffer(512)
+    assert client.resize(512) and server.resize(512)
+    auto a1, n = s.KexInit.writeSecure(client, s.XSSH_ROLE_CLIENT)
+    auto b1, m = s.KexInit.writeSecure(server, s.XSSH_ROLE_SERVER)
+    assert a1 == 0 and b1 == 0 and client.resize(int(n)) and server.resize(int(m))
+    auto selected, choice = s.KexInit.negotiate(client, server)
+    assert selected == 0
+    auto left = client.toBytes()
+    auto right = server.toBytes()
+    auto configured, state = s.Transport.kexConfigure(ready, left, right, choice, rules)
+    assert configured == 0 and state.Strict and state.Role == s.XSSH_ROLE_SERVER
+    assert state.LocalKexRemaining[1] == 1 and state.PeerKexRemaining[0] == 1
+    auto request, received = s.Transport.messageCommit(state, s.XSSH_TRANSPORT_PEER, 30)
+    auto reply, responded = s.Transport.messageCommit(received, s.XSSH_TRANSPORT_LOCAL, 31)
+    assert request == 0 and reply == 0
+    auto i, half, incoming = s.Transport.newKeysCommit(responded, s.XSSH_TRANSPORT_PEER)
+    auto j, full, outgoing = s.Transport.newKeysCommit(half, s.XSSH_TRANSPORT_LOCAL)
+    assert i == 0 and j == 0 and incoming == 3 and outgoing == 7 and full.KexCount == 1
+    assert s.Transport.canApplication(half, s.XSSH_TRANSPORT_PEER)
+    assert not s.Transport.canApplication(half, s.XSSH_TRANSPORT_LOCAL)
+    println("xssh transport server side client ordering and reversed direction rules passed")
+    return 0
+end

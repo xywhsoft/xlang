@@ -1,0 +1,87 @@
+export const c_uchar XSSH_KEX_METHOD_COUNT = 20
+export const c_uchar XSSH_KEX_METHOD_MAX = 49
+export const c_uchar XSSH_KEX_METHOD_MIN = 30
+export const c_uchar XSSH_MSG_USERAUTH_SUCCESS = 52
+export const c_uint XSSH_TRANSPORT_ACTION_ACTIVATE_KEYS = 1
+export const c_uint XSSH_TRANSPORT_ACTION_KEX_COMPLETE = 4
+export const c_uint XSSH_TRANSPORT_ACTION_NONE = 0
+export const c_uint XSSH_TRANSPORT_ACTION_RESET_SEQUENCE = 2
+export const c_uint XSSH_TRANSPORT_CLOSED = 4
+export const c_uint XSSH_TRANSPORT_CLOSING = 3
+export const c_uint XSSH_TRANSPORT_IDENTIFICATION = 0
+export const c_uint XSSH_TRANSPORT_KEY_EXCHANGE = 1
+export const c_uint XSSH_TRANSPORT_LOCAL = 0
+export const c_uint XSSH_TRANSPORT_OPEN = 2
+export const c_uint XSSH_TRANSPORT_PEER = 1
+
+export extern "xsshtransportkexrules" struct KexRules @header("xlang_xssh_transport_state.h")
+    c_uchar[20] Local
+    c_uchar[20] Peer
+    c_uint Guard
+end
+
+export extern "xsshtransportstate" struct TransportState @header("xlang_xssh_transport_state.h")
+    c_uchar[20] LocalKexRemaining
+    c_uchar[20] PeerKexRemaining
+    uint64 LocalPackets
+    uint64 PeerPackets
+    uint64 LocalKexInitOrdinal
+    uint64 PeerKexInitOrdinal
+    uint64 KexCount
+    c_uint Role
+    c_uint Phase
+    c_uchar LocalGuessMessage
+    c_uchar PeerGuessMessage
+    bool LocalIdentification
+    bool PeerIdentification
+    bool LocalKexInit
+    bool PeerKexInit
+    bool LocalNewKeys
+    bool PeerNewKeys
+    bool KexConfigured
+    bool Strict
+    bool AcceptExtInfo
+    bool SendExtInfo
+    bool LocalGuessExpected
+    bool PeerGuessExpected
+    bool LocalGuessSeen
+    bool PeerGuessSeen
+    bool LocalGuessSkip
+    bool PeerGuessSkip
+    bool LocalStrictViolation
+    bool PeerStrictViolation
+    bool LocalFirstExtOpen
+    bool PeerFirstExtOpen
+    bool LocalFirstExtUsed
+    bool PeerFirstExtUsed
+    bool LocalSecondExtUsed
+    bool PeerSecondExtUsed
+    bool LocalAuthSuccessPending
+    bool PeerAuthSuccessPending
+    bool LocalAuthSuccess
+    bool PeerAuthSuccess
+    c_uint Guard
+end
+
+export class Transport
+    static extern "xl6SshTransportStateInit" @header("xlang_xssh_transport_state.h") @no_raise @c_outputs(1,2) func init(c_uint role) as (bool, TransportState)
+    static extern "xl6SshTransportKexRulesInit" @header("xlang_xssh_transport_state.h") @no_raise @c_outputs(0,1) func kexRulesInit() as (bool, KexRules)
+    static extern "xl6SshTransportKexRuleSet" @header("xlang_xssh_transport_state.h") @no_raise @c_ref(0) @c_outputs(4,5) func kexRuleSet(KexRules rules, c_uint direction, c_uchar message, c_uchar count) as (bool, KexRules)
+    static extern "xrtSshTransportKexInitCheck" @header("xlang_xssh_transport_state.h") @no_raise @c_ref(0) func kexInitCheck(TransportState state, c_uint direction) as c_int
+    static extern "xrtSshTransportKexReplyNeeded" @header("xlang_xssh_transport_state.h") @no_raise @c_ref(0) func kexReplyNeeded(TransportState state) as bool
+    static extern "xrtSshTransportMessageCheck" @header("xlang_xssh_transport_state.h") @no_raise @c_ref(0) func messageCheck(TransportState state, c_uint direction, c_uchar message) as c_int
+    static extern "xrtSshTransportNewKeysCheck" @header("xlang_xssh_transport_state.h") @no_raise @c_ref(0) func newKeysCheck(TransportState state, c_uint direction) as c_int
+    static extern "xrtSshTransportAuthSuccessCheck" @header("xlang_xssh_transport_state.h") @no_raise @c_ref(0) func authSuccessCheck(TransportState state, c_uint direction) as c_int
+    static extern "xrtSshTransportCanApplication" @header("xlang_xssh_transport_state.h") @no_raise @c_ref(0) func canApplication(TransportState state, c_uint direction) as bool
+    static extern "xl6SshTransportIdentificationCommit" @header("xlang_xssh_transport_state.h") @no_raise @c_ref(0) @c_outputs(-1,2) func identificationCommit(TransportState state, c_uint direction) as (c_int, TransportState)
+    static extern "xl6SshTransportKexInitCommit" @header("xlang_xssh_transport_state.h") @no_raise @c_ref(0) @c_outputs(-1,3) func kexInitCommit(TransportState state, c_uint direction, bool follows=false) as (c_int, TransportState)
+    static extern "xl6SshTransportMessageCommit" @header("xlang_xssh_transport_state.h") @no_raise @c_ref(0) @c_outputs(-1,3) func messageCommit(TransportState state, c_uint direction, c_uchar message) as (c_int, TransportState)
+    static extern "xl6SshTransportNewKeysCommit" @header("xlang_xssh_transport_state.h") @no_raise @c_ref(0) @c_outputs(-1,2,3) func newKeysCommit(TransportState state, c_uint direction) as (c_int, TransportState, c_uint)
+    static extern "xl6SshTransportAuthSuccessCommit" @header("xlang_xssh_transport_state.h") @no_raise @c_ref(0) @c_outputs(-1,2) func authSuccessCommit(TransportState state, c_uint direction) as (c_int, TransportState)
+    static extern "xl6SshTransportStateClear" @header("xlang_xssh_transport_state.h") @no_raise @c_ref(0) @c_output(1) func clear(TransportState state) as TransportState
+    static extern "xl6SshTransportClose" @header("xlang_xssh_transport_state.h") @no_raise @c_ref(0) @c_output(1) func close(TransportState state) as TransportState
+    static extern "xl6SshTransportKexConfigureAll" @header("xlang_xssh_transport_state.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_span(2,"const void*","size_t") @c_ref(3) @c_ref(4) @c_outputs(-1,7) func kexConfigure(TransportState state, bytes client, bytes server, KexSelection selection, KexRules rules) as (c_int, TransportState)
+    static extern "xl6SshTransportKexConfigure" @header("xlang_xssh_transport_state.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_ref(2) @c_span(3,"const void*","size_t") @c_ref(4) @c_ref(5) @c_ref(6) @c_outputs(-1,9) func kexConfigure(TransportState state, bytes client, WireRange clientRange, bytes server, WireRange serverRange, KexSelection selection, KexRules rules) as (c_int, TransportState)
+    static extern "xl6SshTransportKexConfigureAll" @header("xlang_xssh_transport_state.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_span(2,"const void*","size_t") @c_ref(3) @c_ref(4) @c_outputs(-1,7) func kexConfigure(TransportState state, Buffer client, Buffer server, KexSelection selection, KexRules rules) as (c_int, TransportState)
+    static extern "xl6SshTransportKexConfigure" @header("xlang_xssh_transport_state.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_ref(2) @c_span(3,"const void*","size_t") @c_ref(4) @c_ref(5) @c_ref(6) @c_outputs(-1,9) func kexConfigure(TransportState state, Buffer client, WireRange clientRange, Buffer server, WireRange serverRange, KexSelection selection, KexRules rules) as (c_int, TransportState)
+end

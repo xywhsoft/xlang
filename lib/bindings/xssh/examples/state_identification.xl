@@ -1,0 +1,13 @@
+import "xssh" as s
+
+func main(...) as int
+    // 状态按值返回，调用前的快照仍可用于检查。
+    auto ok, start = s.Transport.init(s.XSSH_ROLE_CLIENT)
+    assert ok
+    auto a, local = s.Transport.identificationCommit(start, s.XSSH_TRANSPORT_LOCAL)
+    auto b, both = s.Transport.identificationCommit(local, s.XSSH_TRANSPORT_PEER)
+    assert a == 0 and b == 0
+    println(start.LocalIdentification, local.LocalIdentification, both.PeerIdentification)
+    println(s.Transport.kexInitCheck(both, s.XSSH_TRANSPORT_LOCAL))
+    return 0
+end

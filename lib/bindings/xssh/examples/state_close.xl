@@ -1,0 +1,11 @@
+import "xssh" as s
+
+func main(...) as int
+    auto ok, start = s.Transport.init(s.XSSH_ROLE_SERVER)
+    assert ok
+    // close 表示协议状态关闭，clear 还会清空状态内容。
+    auto closed = s.Transport.close(start)
+    auto cleared = s.Transport.clear(closed)
+    println(closed.Phase == s.XSSH_TRANSPORT_CLOSED, cleared.Guard == 0)
+    return 0
+end
