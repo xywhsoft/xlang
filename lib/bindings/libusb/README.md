@@ -171,6 +171,19 @@ The device management declarations link directly to its public C functions.
   `-device qemu-xhci,id=xhci -device usb-tablet,bus=xhci.0`, load xHCI
   without binding a HID driver, then run `tools/check_libusb_qemu.py`
   with `--cli` and `--package-root`. It uses the packaged vendor library.
+- `examples/storage_inquiry.xl` queries the vendor of a dedicated QEMU
+  USB disk using SCSI INQUIRY. It checks the interface and serial before
+  claiming the device. It sends a command, reads the short data packet
+  asynchronously, then matches the status tag and residue. No sector I/O,
+  driver detachment or reset is involved.
+  Add `-blockdev driver=null-co,node-name=lab,size=16777216,read-only=on`
+  and `-device usb-storage,bus=xhci.0,drive=lab,serial=XLANG-LAB-01`
+  to the tablet guest. Leave the storage interface unbound and pass
+  `--storage` to the guest checker. It supplies the bus, address and
+  fixture identifier to both JIT and standalone programs. For the combined
+  hotplug test pass `--storage` to the host driver
+  `tools/run_libusb_hotplug_qemu.py` as well, with a guest that runs the
+  checker using `--hotplug --storage` and exports `hotplug.json`.
 - An active transfer returns `ERROR_BUSY` from `close()`. Call `cancel()`
   and handle events until its terminal completion before closing. Dropping
   an active xlang handle requests cancellation. A native reference retains

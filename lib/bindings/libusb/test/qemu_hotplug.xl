@@ -1,0 +1,134 @@
+import libusb
+
+// Guest-only test. The harness removes and replaces its isolated QEMU tablet.
+class Events
+    int removed = 0
+    int arrived = 0
+    libusb.DeviceReference? replacement
+end
+
+func dispatch(libusb.Context context)
+    c_int status = context.handleEvents(100)
+    assert status == libusb.SUCCESS or status == libusb.ERROR_INTERRUPTED
+end
+
+func unplug(libusb.Context context, libusb.DeviceReference original, Events events, string control)
+    auto device = original.open()
+    assert device.kernelDriverActive(0) == 0
+    device.claimInterface(0)
+    auto read = device.asyncInterruptRead(129, 64, 30000)
+    int completions = 0
+    int lastStatus = -1
+    try
+        // Drain any initial position report before the unplug.
+        for attempt in range(5)
+            assert read.submit(func(c_int status, c_int actual)
+                completions += 1
+                lastStatus = int(status)
+            end) == libusb.SUCCESS
+            c_int rc = read.wait(30)
+            if rc == libusb.ERROR_TIMEOUT then break end
+            assert rc == libusb.SUCCESS and lastStatus == int(libusb.TRANSFER_COMPLETED)
+        end
+        assert read.pending()
+        int previous = completions
+        assert file.writeTextAtomic(control, "remove")
+        for step in range(300)
+            if events.removed > 0 and read.completed() then break end
+            dispatch(context)
+        end
+        assert events.removed == 1 and events.arrived == 0
+        assert read.completed() and not read.pending()
+        assert completions == previous + 1
+        auto result = read.result()
+        assert result != null and int(result.status) == lastStatus
+        if lastStatus != int(libusb.TRANSFER_NO_DEVICE) then
+            throw RuntimeError "Unexpected disconnect transfer status " + string(lastStatus)
+        end
+        assert read.submit() == libusb.ERROR_NO_DEVICE
+        assert not read.pending()
+        assert completions == previous + 1
+    finally
+        if read.pending() then
+            read.cancel()
+            read.wait(3000)
+        end
+        read.close()
+        device.close()
+    end
+end
+
+func exercise(libusb.Context context, libusb.DeviceReference original, string control)
+    int bus = original.bus()
+    int address = original.address()
+    int port = original.port()
+    auto events = Events()
+    auto status, watch = context.subscribeHotplug(func(libusb.DeviceReference device, c_int event) as c_int
+        assert device.bus() == bus and device.port() == port
+        if event == libusb.HOTPLUG_EVENT_DEVICE_LEFT then
+            assert device.address() == address
+            events.removed += 1
+            device.close()
+            return c_int(0)
+        end
+        assert event == libusb.HOTPLUG_EVENT_DEVICE_ARRIVED
+        assert events.removed == 1 and device.address() != address
+        events.arrived += 1
+        events.replacement = device
+        return c_int(1)
+    end, vendorId=1575, productId=1)
+    if status != libusb.SUCCESS or watch == null then throw RuntimeError "Hotplug unavailable" end
+    try
+        unplug(context, original, events, control)
+        assert watch.active()
+        assert file.writeTextAtomic(control, "replace")
+        for step in range(300)
+            if events.arrived > 0 then break end
+            dispatch(context)
+        end
+        assert events.removed == 1 and events.arrived == 1
+        assert not watch.active() and watch.nativeHandle() == null
+        assert original.address() == address and original.descriptor().idVendor == 1575
+        auto replacement = events.replacement
+        if replacement == null then throw RuntimeError "Missing replacement tablet" end
+        auto reopened = replacement.open()
+        try
+            auto rc, langs = reopened.stringLanguages()
+            assert rc == libusb.SUCCESS and langs.length > 0
+            auto code, label = reopened.readStringText(int(replacement.descriptor().iProduct), langs[0])
+            assert code == libusb.SUCCESS and (label ?? "") == "QEMU USB Tablet"
+        finally
+            reopened.close()
+            replacement.close()
+        end
+    finally
+        watch.close()
+    end
+end
+
+func main(...)
+    string control = env.get("XLANG_QEMU_TABLET_CONTROL") ?? ""
+    if control == "" then throw RuntimeError "Requires the isolated USB guest harness" end
+    int bus = int(env.get("XLANG_USB_BUS") ?? "-1")
+    int address = int(env.get("XLANG_USB_ADDRESS") ?? "-1")
+    auto context = libusb.Context()
+    bool found = false
+    try
+        for reference in context.enumerate()
+            try
+                if reference.bus() == bus and reference.address() == address then
+                    auto info = reference.descriptor()
+                    assert info.idVendor == 1575 and info.idProduct == 1
+                    exercise(context, reference, control)
+                    found = true
+                end
+            finally
+                reference.close()
+            end
+        end
+    finally
+        context.close()
+    end
+    assert found
+    println("libusb QEMU disconnect and reconnect ok")
+end

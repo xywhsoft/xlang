@@ -1,0 +1,113 @@
+import libusb
+
+// Inspect only the unbound USB disk in the dedicated QEMU guest.
+// The OUT transfer carries an INQUIRY command, never a sector write.
+func inquiry(libusb.Device disk, int output, int input)
+    // Bulk-Only Transport command wrapper. Tag "xl01", 36 bytes IN,
+    // LUN 0, six-byte SCSI INQUIRY followed by ten bytes of padding.
+    bytes command = b"USBCxl01\x24\0\0\0\x80\0\x06" + b"\x12\0\0\0\x24\0" + b"\0\0\0\0\0\0\0\0\0\0"
+    assert command.length == 31
+    auto sent = disk.writeBulk(output, command, 5000)
+    if not sent.ok() or sent.transferred != command.length then throw RuntimeError "INQUIRY command failed" end
+
+    // The device sends a short packet. Keep only the bytes it supplied.
+    auto read = disk.asyncBulkRead(input, 64, 5000)
+    bytes data = b""
+    try
+        if read.submit() != libusb.SUCCESS then throw RuntimeError "Cannot submit INQUIRY read" end
+        if read.wait(10000) != libusb.SUCCESS then throw RuntimeError "INQUIRY wait failed" end
+        auto result = read.result()
+        if result == null or not result.ok() or result.transferred != 36 then
+            throw RuntimeError "Invalid INQUIRY response"
+        end
+        data = result.data
+    finally
+        if read.pending() then
+            read.cancel()
+            read.wait(3000)
+        end
+        read.close()
+    end
+
+    // Match the tag, zero residue and successful status before using the data.
+    auto reply = disk.readBulk(input, 13, 5000)
+    if not reply.ok() or reply.transferred != 13 or reply.data != b"USBSxl01\0\0\0\0\0" then
+        throw RuntimeError "Device rejected INQUIRY"
+    end
+    assert data.length == 36
+    bytes vendor = b"QEMU    "
+    for index in range(vendor.length)
+        assert data[8 + index] == vendor[index]
+    end
+    println("QEMU storage inquiry verified, 36 bytes")
+end
+
+func inspect(libusb.DeviceReference reference)
+    auto info = reference.descriptor()
+    if info.idVendor != 0x46f4 or info.idProduct != 1 then throw RuntimeError "Expected a QEMU disk" end
+    auto status, config = reference.activeConfiguration()
+    if status != libusb.SUCCESS or config == null or config.interfaces.length != 1 then
+        throw RuntimeError "Expected one storage interface"
+    end
+    auto settings = config.interfaces[0].alternateSettings
+    if settings.length != 1 then throw RuntimeError "Unexpected alternate settings" end
+    auto setting = settings[0]
+    if setting.bInterfaceClass != 8 or setting.bInterfaceSubClass != 6 or setting.bInterfaceProtocol != 80 then
+        throw RuntimeError "Expected SCSI Bulk-Only Transport"
+    end
+    int input = -1
+    int output = -1
+    for endpoint in setting.endpoints
+        if endpoint.bmAttributes == 2 then
+            if endpoint.bEndpointAddress >= 128 then
+                input = endpoint.bEndpointAddress
+            else
+                output = endpoint.bEndpointAddress
+            end
+        end
+    end
+    if input < 0 or output < 0 then throw RuntimeError "Bulk endpoints missing" end
+    auto disk = reference.open()
+    try
+        auto rc, languages = disk.stringLanguages()
+        if rc != libusb.SUCCESS or languages.length == 0 then throw RuntimeError "Cannot read languages" end
+        auto code, serial = disk.readStringText(int(info.iSerialNumber), languages[0])
+        if code != libusb.SUCCESS or (serial ?? "") != "XLANG-LAB-01" then throw RuntimeError "Wrong disk" end
+        int number = setting.bInterfaceNumber
+        if disk.kernelDriverActive(number) != 0 then throw RuntimeError "Expected an unbound device" end
+        disk.claimInterface(number)
+        try
+            inquiry(disk, output, input)
+        finally
+            disk.releaseInterface(number)
+        end
+    finally
+        disk.close()
+    end
+end
+
+func main(...)
+    if (env.get("XLANG_QEMU_STORAGE") ?? "") != "XLANG-LAB-01" then
+        println("Run in the isolated check_libusb_qemu.py --storage guest")
+        return
+    end
+    int bus = int(env.get("XLANG_USB_BUS") ?? "-1")
+    int address = int(env.get("XLANG_USB_ADDRESS") ?? "-1")
+    auto context = libusb.Context()
+    bool found = false
+    try
+        for reference in context.enumerate()
+            try
+                if reference.bus() == bus and reference.address() == address then
+                    inspect(reference)
+                    found = true
+                end
+            finally
+                reference.close()
+            end
+        end
+    finally
+        context.close()
+    end
+    if not found then throw RuntimeError "Lab disk not found" end
+end
