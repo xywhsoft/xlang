@@ -55,14 +55,15 @@ def stage(name, root):
     if manifest.get("links") or manifest.get("loadlibs") or manifest.get("native", {}).get("linkage"):
         raise ValueError(f"{name} needs its matched native artifact staging workflow")
 
-    implementation = source / "vendor" / Path(product["implementationHeader"]["path"]).name
+    inputs = "upstream" if name == "xacme" else "vendor"
+    implementation = source / inputs / Path(product["implementationHeader"]["path"]).name
     if sha256(implementation) != product["implementationHeader"]["sha256"]:
         raise ValueError(f"{implementation} differs from the pinned XRT implementation")
     licenses = [baseline["rootLicense"], *product["licenses"]]
     # A product and the root may carry byte-identical LICENSE files. Keep
     # both source records in upstream.json and verify each against the copy.
     for license_entry in licenses:
-        file = source / "vendor" / Path(license_entry["path"]).name
+        file = source / inputs / Path(license_entry["path"]).name
         if sha256(file) != license_entry["sha256"]:
             raise ValueError(f"{file} differs from the pinned XRT license")
 
@@ -75,7 +76,17 @@ def stage(name, root):
         staging.mkdir()
         shutil.copy2(manifest_file, staging)
         shutil.copy2(source / "README.md", staging)
-        for part in ("src", "include", "native", "vendor", "examples"):
+        # XACME ships a compiler-resident provider. Its manifest names
+        # language sources only, and its pinned headers live in upstream/.
+        parts = ["src", "native", inputs, "examples"]
+        if name == "xacme":
+            declaration = product["declarationHeader"]
+            if sha256(source / inputs / Path(declaration["path"]).name) != declaration["sha256"]:
+                raise ValueError("XACME declarations differ from the pinned XRT baseline")
+            shutil.copy2(source / "api-map.json", staging)
+        else:
+            parts.append("include")
+        for part in parts:
             shutil.copytree(source / part, staging / part, ignore=shutil.ignore_patterns(".gitattributes"))
         (staging / "upstream.json").write_text(
             json.dumps({

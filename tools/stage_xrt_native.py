@@ -11,6 +11,7 @@ import shutil
 from tempfile import TemporaryDirectory
 
 from check_xjwt import ROOT, run, sha256
+from xrt_native_archive import native_archive
 from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
 from stage_xrt_source_package import stage
 
@@ -262,7 +263,7 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
     static_dir = package / "native/static"
     static_dir.mkdir()
     archive = static_dir / f"lib{stem}_native.a"
-    run(["ar", "rcs", archive, direct, *stack], out, env)
+    native_archive(out, env, archive, direct, *stack)
     generate("static_bootstrap.c", static_dir / "bootstrap.c")
     static["artifact"]["cSources"] = [f"../../{name}" for name in native["cSources"]] + ["bootstrap.c"]
     static["artifact"]["includeDirs"] = ["../../include"]

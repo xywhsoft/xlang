@@ -11,6 +11,7 @@ from tempfile import TemporaryDirectory
 
 from check_xhttp_server_surface import constant_probe
 from check_xjwt import ROOT, binary_imports, run, sha256
+from xrt_native_archive import native_archive
 from stage_xhttp_client_native import dependency
 from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
 from stage_xrt_source_package import stage, tls_server_role_header
@@ -107,7 +108,7 @@ def build(package, sdk, root, out):
     static = deepcopy(manifest)
     archive = package / "native/static/libxhttp_server_native.a"
     archive.parent.mkdir()
-    run(["ar", "rcs", archive, direct], out, env)
+    native_archive(out, env, archive, direct)
     shutil.copy2(HOSTED / "static_bootstrap.c", archive.parent / "bootstrap.c")
     static["artifact"]["cSources"] = [f"../../{source}" for source in artifact["cSources"]] + ["bootstrap.c"]
     static["artifact"]["includeDirs"] = ["../../include"]

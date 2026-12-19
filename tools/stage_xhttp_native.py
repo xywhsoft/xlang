@@ -10,6 +10,7 @@ import shutil
 from tempfile import TemporaryDirectory
 
 from check_xjwt import ROOT, run, sha256
+from xrt_native_archive import native_archive
 from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
 from stage_xrt_source_package import stage
 
@@ -20,6 +21,8 @@ HOSTED = ROOT / "lib/bindings/xhttp/hosted"
 def compile_adapters(sdk, out, env, flags, sources):
     """Use the same declarations and XRT feature set as the final compiler."""
     declarations = [sdk / "__xl_runtime" / name for name in ("xrt_decl.h", "xruntime_decl.h")]
+    if declarations[0].read_bytes() != (sdk / "xrt_decl.h").read_bytes():
+        raise ValueError("xhttp adapters require matching public and private XRT declarations")
     includes = [option for path in declarations for option in ("-include", path)]
     objects = []
     for source in sources:
@@ -200,7 +203,7 @@ def build(package, sdk, out, *, source_adapters=False):
     adapter_report = {}
     bridges = package / "native/libxhttp_adapters.a"
     if source_adapters:
-        run(["ar", "rcs", archive, direct], out, env)
+        native_archive(out, env, archive, direct)
         shutil.copy2(HOSTED / "static_bootstrap.c", static_dir / "bootstrap.c")
         static["artifact"]["cSources"] = [f"../../{source}" for source in native["cSources"]] + ["bootstrap.c"]
         native["cSources"].append("native/host_bootstrap.c")
@@ -211,8 +214,8 @@ def build(package, sdk, out, *, source_adapters=False):
         objects, declarations = compile_adapters(
             sdk, out, env, flags, [*sources, HOSTED / "static_bootstrap.c", HOSTED / "bootstrap.c"])
         common, static_init, dynamic_init = objects[:-2], objects[-2], objects[-1]
-        run(["ar", "rcsD", archive, direct, *common, static_init], out, env)
-        run(["ar", "rcsD", bridges, *common, dynamic_init], out, env)
+        native_archive(out, env, archive, direct, *common, static_init, flags="rcsD")
+        native_archive(out, env, bridges, *common, dynamic_init, flags="rcsD")
         adapter_report = {"adapterArchiveSha256": sha256(bridges), "runtimeDeclarations": declarations,
                           "adapterSources": {path.name: sha256(path) for path in sources}}
         native["cSources"] = []

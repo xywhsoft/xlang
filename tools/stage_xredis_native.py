@@ -10,6 +10,7 @@ import shutil
 from tempfile import TemporaryDirectory
 
 from check_xjwt import ROOT, run, sha256
+from xrt_native_archive import native_archive
 from check_xredis import PACKAGE, STREAM_FIELDS, audit, selected
 from xrt_declaration_probe import field_names
 from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
@@ -122,7 +123,7 @@ def build(package, sdk, host_include, repository, out):
     static_dir = package / "native/static"
     static_dir.mkdir()
     archive = static_dir / "libxredis_native.a"
-    run(["ar", "rcs", archive, direct, *stack], out, env)
+    native_archive(out, env, archive, direct, *stack)
     shutil.copy2(HOSTED / "static_bootstrap.c", static_dir / "bootstrap.c")
     static["artifact"]["cSources"] = [f"../../{name}" for name in native["cSources"]] + ["bootstrap.c"]
     static["artifact"]["includeDirs"] = ["../../include"]

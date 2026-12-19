@@ -11,6 +11,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from check_xjwt import PACKAGE, ROOT, run, sha256
+from xrt_native_archive import native_archive
 from stage_xrt_source_package import stage
 
 
@@ -50,7 +51,7 @@ def build_static(package, out, manifest, sources, flags, env, platform):
     if "xrtFree" not in direct_imports:
         raise ValueError("the static archive lost its direct XRT allocation contract")
     archive = variant_dir / "libxjwt_native.a"
-    run(["ar", "rcs", archive, *objects], out, env)
+    native_archive(out, env, archive, *objects)
 
     variant = deepcopy(manifest)
     artifact = variant["artifact"]

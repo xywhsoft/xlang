@@ -11,6 +11,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from check_xjwt import ROOT, run, sha256
+from xrt_native_archive import native_archive
 from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
 from stage_xrt_source_package import stage, tls_server_role_header
 
@@ -24,7 +25,9 @@ HOSTED_MODULES = ("XRT_MODULE_TASK_POOL", "XRT_MODULE_COND", "XRT_MODULE_NET_TCP
                   "XRT_MODULE_TLS_KEY_EXCHANGE_X25519", "XRT_MODULE_TLS_KEY_EXCHANGE_P256",
                   "XRT_MODULE_TLS_KEY_EXCHANGE_P384", "XRT_MODULE_HTTP_TARGET", "XRT_MODULE_WEBSOCKET_UPGRADE",
                   "XRT_MODULE_WEBSOCKET_STREAM_WRITE_PROGRESS", "XRT_MODULE_WEBSOCKET_STREAM_RETIRE",
-                  "XRT_MODULE_WEBSOCKET_STREAM_REF", "XRT_MODULE_WEBSOCKET_UPGRADE_STREAM", "XRT_MODULE_HTTP1_TLS",
+                  "XRT_MODULE_WEBSOCKET_STREAM_REF", "XRT_MODULE_WEBSOCKET_UPGRADE_STREAM",
+                  # Standard WebSocket Upgrade also enables permessage-deflate.
+                  "XRT_MODULE_WEBSOCKET_STREAM_DEFLATE", "XRT_MODULE_HTTP1_TLS",
                   "XRT_MODULE_WEBSOCKET_STREAM_TLS_WRITE_PROGRESS", "XRT_MODULE_WEBSOCKET_STREAM_TLS_TICKET",
                   "XRT_MODULE_MAP", "XRT_MODULE_AVL", "XRT_MODULE_RWLOCK", "XRT_MODULE_HASH_KEYED", "XRT_MODULE_RANDOM_SECURE")
 
@@ -40,7 +43,7 @@ def write_tls_server_role(package, sdk):
     return {"inputSha256": inputs, "generatedHeaderSha256": sha256(header)}
 
 
-def build_variants(package, sdk, work):
+def build_variants(package, sdk, work, static_clang=None):
     manifest_path = package / "xlang.package.json"
     manifest = json.loads(manifest_path.read_bytes())
     runtime = manifest["artifact"]
@@ -84,6 +87,8 @@ def build_variants(package, sdk, work):
     shutil.copy2(HOSTED / "bootstrap.c", package / "native/host_bootstrap.c")
     shutil.copy2(HOSTED / "bootstrap.xl", package / "src/host_bootstrap.xl")
     shutil.copytree(HOSTED / "examples", package / "examples", dirs_exist_ok=True)
+    readme = package / "README.md"
+    write_text(readme, readme.read_text(encoding="utf8").replace("](hosted/examples/", "](examples/"))
     shutil.copy2(ROOT / "examples/learn/stdlib/21-tls/tls_lesson_identity.xl",
                  package / "examples/tls_lesson_identity.xl")
 
@@ -97,7 +102,30 @@ def build_variants(package, sdk, work):
               "-I", sdk, "-I", package / "include", "-I", package / "native", "-I", work]
     entry = package / "native/xmqtt.c"
     direct = work / "xmqtt-direct.o"
-    run(["gcc", *flags, *([] if windows else ["-ftls-model=initial-exec"]), "-c", entry, "-o", direct], work, env)
+    direct_cc = ["gcc"]
+    if static_clang:
+        if not windows:
+            raise ValueError("--static-clang targets Windows x64 only")
+        # Some MinGW GCC builds implement _Thread_local through libgcc.
+        # TinyCC can link PE TLS directly, without a private emutls runtime.
+        sysroot = run(["gcc", "-print-sysroot"], work, env).strip()
+        if not sysroot or not Path(sysroot).is_dir():
+            sysroot = Path(shutil.which("gcc")).resolve().parent.parent
+        direct_cc = [static_clang, "--target=x86_64-w64-windows-gnu", f"--sysroot={sysroot}", "-fno-emulated-tls"]
+    # Clang's individually sectioned local constants all use .rdata with
+    # NODUPLICATES and no external key. Keep function GC, but group those
+    # constants so the COFF reader does not conflate their identities.
+    direct_flags = [flag for flag in flags if not (static_clang and flag == "-fdata-sections")]
+    if not windows:
+        direct_flags.append("-ftls-model=initial-exec")
+    run([*direct_cc, *direct_flags, "-c", entry, "-o", direct], work, env)
+    if windows:
+        unresolved = run(["nm", "-u", direct], work, env).split()
+        if "__emutls_get_address" in unresolved:
+            raise ValueError("MinGW emitted emulated TLS for the static worker. Use a native PE TLS GCC "
+                             "or pass --static-clang PATH_TO_CLANG_EXE")
+        if "_tls_index" not in unresolved:
+            raise ValueError("the static worker lacks a Windows TLS index")
     providers = (ROOT / "src/runtime/xl6_host_xrt_symbols.h").read_text(encoding="utf-8")
     allowed = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$", providers, re.M))
     imports = xrt_imports(direct, work, env)
@@ -204,7 +232,7 @@ def build_variants(package, sdk, work):
     static_dir = package / "native/static"
     static_dir.mkdir()
     archive = static_dir / "libxmqtt_native.a"
-    run(["ar", "rcs", archive, direct, *stack_probe], work, env)
+    native_archive(work, env, archive, direct, *stack_probe)
     shutil.copy2(HOSTED / "static_bootstrap.c", static_dir / "bootstrap.c")
     static_runtime = static["artifact"]
     static_runtime["cSources"] = [f"../../{path}" for path in runtime["cSources"]] + ["bootstrap.c"]
@@ -232,6 +260,7 @@ def build_variants(package, sdk, work):
         raise ValueError("the SDK changed during native artifact build")
     return {
         "platform": platform, "cc": run(["gcc", "--version"], work, env).splitlines()[0],
+        "staticCompiler": run([direct_cc[0], "--version"], work, env).splitlines()[0],
         "sdkXrtHeaderSha256": sdk_sha, "nativeXMqttImplementationSha256": sha256(package / "vendor/xmqtt.h"),
         "windowsStackProbe": {"sourceSha256": sha256(probe_source), "objectSha256": sha256(probe)} if windows else None,
         "hostImports": imports, "apiExports": exports, "sdkTlsServerRole": tls_server_role,
@@ -246,6 +275,8 @@ def main():
     parser.add_argument("--sdk", type=Path, required=True)
     parser.add_argument("--package-root", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--static-clang", type=Path,
+                        help="use Clang with native PE TLS for the Windows static archive")
     args = parser.parse_args()
     sdk, root, work = (p.resolve() for p in (args.sdk, args.package_root, args.out))
     try:
@@ -256,7 +287,7 @@ def main():
         work.mkdir(parents=True, exist_ok=False)
         with TemporaryDirectory(prefix=".xmqtt-native-", dir=root) as directory:
             package = stage("xmqtt", Path(directory))
-            report = build_variants(package, sdk, work)
+            report = build_variants(package, sdk, work, args.static_clang.resolve() if args.static_clang else None)
             package.rename(target)
         report_path = work / "build.json"
         set_manifest(report_path, report)
