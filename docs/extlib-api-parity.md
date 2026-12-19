@@ -35,7 +35,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 512 个、Linux x64 有 510 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 515 个、Linux x64 有 513 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -45,7 +45,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | --- | --- | ---: | ---: |
 | YAML | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-yaml-annotations-20261220.json) | 46 | 46 |
 | LevelDB | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-open-status-20261219.json) | 30 | 30 |
-| MongoDB | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-modify-20261219.json) | 37 | 37 |
+| MongoDB | [2.8.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-gridfs-ids-20261220.json) | 40 | 40 |
 | MySQL | [2.8.0](../dev/release-materials/provenance/extlib-api-parity-mysql-async-bulk-20261220.json) | 32 | 32 |
 | PostgreSQL | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-chunks-20261219.json) | 30 | 30 |
 | RabbitMQ | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-diagnostics-20261219.json) | 42 | 42 |
@@ -191,6 +191,12 @@ release/win_x64/xl.exe run "$env:XLANG_PACKAGE_PATH/yaml/examples/manifests.xl"
 `--public-root` 纳入公开头引用的下级目录。使用 `--target` 选择目标平台，
 并用 `-I` 提供该平台的依赖头。输出包含头文件摘要、声明类型和指定前缀的宏，
 供后续绑定逐项对照。函数数量用于描述审计范围，可用性由 xlang 测试确认。
+
+## MongoDB 2.8.0 自定义 GridFS 文件编号
+
+[发货标签](../lib/bindings/mongodb/examples/shipping_labels.xl)用运单号保存标签，按编号分段读回并核对 12 字节。`Bucket.uploadWithId` 复制 BSON `_id`。同一桶拒绝重复的活动键，打开前检查已有文件和孤立分块。调用者仍需独占该编号，跨客户端检查和写入之间没有原子预留。
+
+[双端各 40 项验收](../dev/release-materials/provenance/extlib-api-parity-mongodb-gridfs-ids-20261220.json)覆盖二进制和 64 位编号、空文件、元数据、提前关闭与写入冲突。首块被抢占时，失败的上传不会在关闭时删除对方的数据。存储桶 12 个函数中直接导入 9 个，整段流传输和多节点故障切换仍待补齐。
 
 ## MongoDB 2.7.0 原子查找与修改
 
