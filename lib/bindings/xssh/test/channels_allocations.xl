@@ -1,0 +1,118 @@
+import "xssh" as s
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func allocate(s.ChannelsConfig config, s.ChannelPool pool) as s.Channels
+    for i in range(32)
+        bool failed = false
+        bool injected = false
+        s.Channels? result = null
+        assert failAfter(uint64(i))
+        try
+            result = s.Channels.init(config, pool)
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        if result != null then
+            assert i > 0 and not failed and not injected
+            return result
+        end
+        assert failed and injected
+    end
+    throw RuntimeError "no successful Channels allocation"
+end
+
+func exercise(s.ChannelsConfig config)
+    auto pool = s.ChannelPool.open()
+    auto channels = allocate(config, pool)
+    pool.close()
+    bool retried = false
+    c_uint local = 0
+    for i in range(32)
+        bool injected = false
+        c_int status = s.XSSH_ERROR_SPACE
+        assert failAfter(uint64(i))
+        try
+            auto code, id = channels.open()
+            status = code
+            local = id
+        catch MemoryError
+            status = s.XSSH_ERROR_SPACE
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        if status == s.XSSH_OK then
+            assert not injected and i > 0
+            retried = true
+            break
+        end
+        assert injected and status == s.XSSH_ERROR_SPACE and channels.count == 0
+    end
+    assert retried and channels.count == 1
+    assert channels.visit(local, func(s.ChannelRef item) as bool
+        assert item.reserveReplies(2) == 0 and item.pushReply(78) == 0
+        auto old = item.snapshot()
+        bool triggered = false
+        c_int result = s.XSSH_ERROR_SPACE
+        assert failAfter(0)
+        try
+            result = item.reserveReplies(16)
+        catch MemoryError
+            result = s.XSSH_ERROR_SPACE
+        finally
+            triggered = failureTriggered()
+            clearFailure()
+        end
+        assert triggered and result == s.XSSH_ERROR_SPACE
+        auto state = item.snapshot()
+        assert state.ReplyCount == 1 and state.ReplyCapacity == old.ReplyCapacity
+        assert item.reserveReplies(16) == 0
+        auto code, id = item.popReply()
+        return code == 0 and id == 78
+    end)
+    channels.close()
+end
+
+func main(...) as int
+    auto config = s.Channels.configInit()
+    exercise(config)
+    auto before = heapSnapshot()
+    for i in range(8)
+        exercise(config)
+    end
+    auto after = heapSnapshot()
+    assert before.Enabled and before.LiveCount == after.LiveCount and before.LiveBytes == after.LiveBytes
+    assert before.InvalidFreeCount == after.InvalidFreeCount and before.DoubleFreeCount == after.DoubleFreeCount
+    println("xssh channels factory, map and reply allocation rollback and stable heap passed")
+    return 0
+end

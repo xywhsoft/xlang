@@ -20,5 +20,8 @@ int xsshMessageReference(size_t count, int scenario, SshSample* sample);
 int xsshIoReference(size_t count, int scenario, SshSample* sample);
 int xsshPtyReference(size_t count, int scenario, SshSample* sample);
 int xsshRequestReference(size_t count, int scenario, SshSample* sample);
+size_t xsshReadAndResetNotifications(void);
+void xsshCountNotification(uint32 local);
+int xsshChannelsReference(size_t count, int scenario, SshSample* sample);
 
 #endif

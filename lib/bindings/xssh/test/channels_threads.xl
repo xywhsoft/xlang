@@ -1,0 +1,30 @@
+import "xssh" as s
+
+import concurrent
+
+func main(...) as int
+    auto channels = s.Channels.init(s.Channels.configInit())
+    auto code, local = channels.open()
+    assert code == 0
+    auto worker = thread(func() as int
+        try
+            auto removed = channels.discard(local)
+        catch Error
+            return 3
+        end
+        return 1
+    end)
+    assert worker.waitTimeout(30000) and worker.wait() and worker.exitCode() == 3
+    assert channels.count == 1
+    auto alias = channels
+    channels.close()
+    bool closed = false
+    try
+        auto found, info = alias.lookup(local)
+    catch Error
+        closed = true
+    end
+    assert closed
+    println("xssh channel collection thread confinement and stale aliases passed")
+    return 0
+end

@@ -1,0 +1,46 @@
+import "xssh" as s
+
+func main(...) as int
+    auto channels = s.Channels.init(s.Channels.configInit())
+    auto code, local = channels.open()
+    assert code == s.XSSH_OK
+    bool blocked = false
+    try
+        auto result = channels.visit(local, func(s.ChannelRef channel) as bool
+            return channels.discard(local)
+        end)
+    catch Error
+        blocked = true
+    end
+    assert blocked and channels.count == 1
+    blocked = false
+    try
+        auto result = channels.iterate(func(s.ChannelIterator cursor) as bool
+            auto found, id, info = cursor.next()
+            assert found
+            throw RuntimeError "stop traversal"
+            return false
+        end)
+    catch Error
+        blocked = true
+    end
+    assert blocked and channels.count == 1
+    auto next, second = channels.open()
+    assert next == 0 and channels.discard(second)
+    channels.onRemoved(func(c_uint localId)
+        channels.stopObserving()
+    end)
+    blocked = false
+    try
+        auto removed = channels.discard(local)
+    catch Error
+        blocked = true
+    end
+    assert blocked and channels.count == 0
+    channels.stopObserving()
+    auto ready, third = channels.open()
+    assert ready == 0 and channels.discard(third)
+    channels.close()
+    println("xssh channel reentry rejection and iterator cleanup after exceptions passed")
+    return 0
+end

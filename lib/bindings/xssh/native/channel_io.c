@@ -97,6 +97,11 @@ int xl6SshPoolOpen(XL6SshPool** output)
     return 0;
 }
 
+xnetbufpool* xl6SshPoolAcquire(XL6SshPool* pool)
+{
+    return xrtRefRetain(&pool->refs) < 0 ? NULL : pool->pool;
+}
+
 void xl6SshPoolDrop(XL6SshPool* pool)
 {
     if (!pool || xrtRefRelease(&pool->refs) != 0) return;
@@ -118,12 +123,13 @@ int xl6SshIoOpen(const xsshchannelcore* channel, const xsshchannelioconfig* conf
     XL6SshIo* state = xrtCalloc(1, sizeof(*state));
     if (!state) return -1;
     state->channel = *channel;
-    if (pool && xrtRefRetain(&pool->refs) < 0) {
+    xnetbufpool* native = pool ? xl6SshPoolAcquire(pool) : NULL;
+    if (pool && !native) {
         xrtFree(state);
         return -1;
     }
     state->pool = pool;
-    if (!xrtSshChannelIoInit(&state->io, pool ? pool->pool : NULL, &state->channel, config)) {
+    if (!xrtSshChannelIoInit(&state->io, native, &state->channel, config)) {
         xl6SshPoolDrop(pool);
         xrtFree(state);
         return -1;

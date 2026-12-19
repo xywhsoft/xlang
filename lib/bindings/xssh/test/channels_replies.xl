@@ -1,0 +1,49 @@
+import "xssh" as s
+
+func main(...) as int
+    auto config = s.Channels.configInit()
+    config.ReplyLimit = 16
+    auto channels = s.Channels.init(config)
+    auto status, local = channels.open()
+    assert status == 0
+    assert channels.visit(local, func(s.ChannelRef item) as bool
+        assert item.confirmationCommit(81, 1024, 128) == 0
+        assert item.reserveReplies(4) == 0
+        for i in range(4)
+            assert item.pushReply(uint64(i + 100)) == 0
+        end
+        for i in range(2)
+            auto code, token = item.popReply()
+            assert code == 0 and token == uint64(i + 100)
+        end
+        assert item.pushReply(104) == 0 and item.pushReply(105) == 0
+        assert item.reserveReplies(14) == 0
+        auto state = item.snapshot()
+        assert state.ReplyCount == 4 and state.ReplyCapacity >= 14 and state.ReplyLimit == 16
+        assert item.closeReceive() == 0 and item.closeSend() == 0
+        return true
+    end)
+    auto found, core, count = channels.resolve(local)
+    assert found and count == 4 and s.Core.closed(core)
+    bool blocked = false
+    try
+        auto premature = channels.remove(local)
+    catch RuntimeError
+        blocked = true
+    end
+    assert blocked
+    assert channels.visit(local, func(s.ChannelRef item) as bool
+        for i in range(4)
+            auto code, token = item.popReply()
+            assert code == 0 and token == uint64(i + 102)
+        end
+        return true
+    end)
+    assert channels.remove(local) and channels.count == 0
+    auto gone, empty = channels.lookup(local)
+    assert not gone and not empty.Core.Initialized
+    assert core.Remote == 81 and s.Core.closed(core)
+    channels.close()
+    println("xssh per-channel reply expansion, ordered draining and graceful removal passed")
+    return 0
+end

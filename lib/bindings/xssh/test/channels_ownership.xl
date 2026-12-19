@@ -1,0 +1,81 @@
+import "xssh" as s
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+class Record
+    int count = 0
+    c_uint last = 0
+end
+
+func install(s.Channels channels, Record log, int delta)
+    channels.onRemoved(func(c_uint local)
+        log.count += delta
+        log.last = local
+    end)
+end
+
+func exercise(s.ChannelsConfig config)
+    auto table = s.Channels.init(config)
+    auto log = Record()
+    install(table, log, 10)
+    for i in range(4)
+        install(table, log, 1)
+        auto code, local = table.open()
+        assert code == 0 and table.discard(local)
+        assert log.count == i + 1 and log.last == local
+    end
+    table.onRemoved(func(c_uint local)
+        log.last = local
+        throw RuntimeError "observer failure"
+    end)
+    auto status, id = table.open()
+    assert status == 0
+    bool failed = false
+    try
+        auto removed = table.discard(id)
+    catch Error
+        failed = true
+    end
+    assert failed and log.last == id and table.count == 0
+    table.close()
+end
+
+func main(...) as int
+    auto config = s.Channels.configInit()
+    exercise(config)
+    auto before = heapSnapshot()
+    for i in range(12)
+        exercise(config)
+    end
+    auto after = heapSnapshot()
+    assert before.Enabled and after.LiveCount == before.LiveCount and after.LiveBytes == before.LiveBytes
+    assert after.DoubleFreeCount == before.DoubleFreeCount and after.InvalidFreeCount == before.InvalidFreeCount
+    println("xssh channel observer failed after removal, replacement and stable heap passed")
+    return 0
+end

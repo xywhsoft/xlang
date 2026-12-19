@@ -1,0 +1,50 @@
+import "xssh" as s
+
+class Saved
+    s.ChannelRef? channel = null
+    s.ChannelIterator? cursor = null
+end
+
+func main(...) as int
+    auto channels = s.Channels.init(s.Channels.configInit())
+    auto saved = Saved()
+    auto status, local = channels.open()
+    assert status == 0
+    assert channels.visit(local, func(s.ChannelRef item) as bool
+        saved.channel = item
+        return item.snapshot().Core.Local == local
+    end)
+    assert channels.iterate(func(s.ChannelIterator cursor) as bool
+        saved.cursor = cursor
+        auto found, id, info = cursor.next()
+        assert found and id == local and info.Core.Local == local
+        assert cursor.finish() and not cursor.finish()
+        auto missing, blank, empty = cursor.next()
+        assert not missing and blank == 0 and not empty.Core.Initialized
+        return true
+    end)
+    assert channels.discard(local)
+    bool expired = false
+    try
+        auto channel = saved.channel
+        if channel != null then
+            auto value = channel.snapshot()
+        end
+    catch Error
+        expired = true
+    end
+    assert expired
+    expired = false
+    try
+        auto cursor = saved.cursor
+        if cursor != null then
+            auto result = cursor.finish()
+        end
+    catch Error
+        expired = true
+    end
+    assert expired
+    channels.close()
+    println("xssh channel and iterator views expire after synchronous use passed")
+    return 0
+end

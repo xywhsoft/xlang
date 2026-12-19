@@ -1,0 +1,68 @@
+export const c_uint XSSH_CHANNELS_MAX_DEFAULT = 1024
+export const c_uint XSSH_CHANNELS_REPLY_LIMIT_DEFAULT = 64
+export const c_uint XSSH_CHANNELS_WINDOW_DEFAULT = 2097152
+export const c_uint XSSH_CHANNELS_PACKET_DEFAULT = 32768
+export const c_uint XSSH_CHANNELS_ADJUST_DEFAULT = 1048576
+
+export extern "xsshchannelsconfig" struct ChannelsConfig @header("xlang_xssh_channels.h")
+    c_size MaxChannels
+    c_size ReplyLimit
+    c_uint ReceiveWindow
+    c_uint ReceiveMaxPacket
+    c_uint AdjustThreshold
+    ChannelIoConfig Io
+end
+
+export extern "XL6SshChannelInfo" struct ChannelInfo @header("xlang_xssh_channels.h")
+    ChannelCore Core
+    c_size ReplyCount
+    c_size ReplyCapacity
+    c_size ReplyLimit
+    bool Incoming
+end
+
+export extern "xsshchannel*" class ChannelRef @header("xlang_xssh_channels.h") @lifetime("callback")
+    native point handle
+    extern "xl6SshChannelInfo" @no_raise @c_const(0) @c_output(1,0) func snapshot() as ChannelInfo
+    extern "xrtSshChannelReplyReserve" @no_raise func reserveReplies(c_size capacity) as c_int
+    extern "xl6SshChannelPush" @no_raise func pushReply(uint64 token) as c_int
+    extern "xl6SshChannelPop" @no_raise @c_outputs(-1,1) func popReply() as (c_int, uint64)
+    extern "xl6SshChannelConfirm" @no_raise func confirmationCommit(c_uint sender, c_uint window, c_uint maxPacket) as c_int
+    extern "xl6SshChannelFail" @no_raise func failureCommit(c_uint reason) as c_int
+    extern "xl6SshChannelAccept" @no_raise func acceptCommit() as c_int
+    extern "xl6SshChannelReject" @no_raise func rejectCommit(c_uint reason) as c_int
+    extern "xl6SshChannelCloseSend" @no_raise func closeSend() as c_int
+    extern "xl6SshChannelCloseReceive" @no_raise func closeReceive() as c_int
+end
+
+export extern "xsshchannelsiter*" class ChannelIterator @header("xlang_xssh_channels.h") @lifetime("callback")
+    native point handle
+    extern "xl6SshChannelsIterNext" @no_raise @c_outputs(1,2,3) func next() as (bool, c_uint, ChannelInfo)
+    extern "xl6SshChannelsIterEnd" @no_raise func finish() as bool
+end
+
+export typedef ChannelRemoved = func(c_uint)
+extern "xl6SshChannelsDrop" @header("xlang_xssh_channels.h") @no_raise func _dropChannels(Channels value)
+
+export extern "XL6SshChannels*" class Channels @header("xlang_xssh_channels.h") @lifetime("owned") @policy("xl6SshChannelsPolicy") @scope("XL6SshChannelsScope")
+    native point handle
+    static extern "xl6SshChannelsDefaults" @no_raise @c_output(0,0) func configInit() as ChannelsConfig
+    static extern "xl6SshChannelsCreate" @no_raise @c_ref(0) @c_result("owned_view") @factory(1,0,_dropChannels) func init(ChannelsConfig config) as Channels
+    static extern "xl6SshChannelsWithPool" @no_raise @c_ref(0) @c_result("owned_view") @factory(2,0,_dropChannels) func init(ChannelsConfig config, ChannelPool pool) as Channels
+    extern "xl6SshChannelsOnRemoved" @no_raise @c_owned_callback(0,-1,"XL6SshRemovedOwner",0) @c_result("bool_status") func onRemoved(ChannelRemoved notify)
+    extern "xl6SshChannelsStopObserving" @no_raise @c_result("bool_status") func stopObserving()
+    extern "xl6SshChannelsCount" @no_raise @c_const(0) get count() as c_size
+    extern "xl6SshChannelsOpen" @no_raise @c_outputs(-1,1) func open() as (c_int, c_uint)
+    extern "xl6SshChannelsAcceptAll" @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,3) func accept(bytes input) as (c_int, c_uint)
+    extern "xl6SshChannelsAcceptAll" @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,3) func accept(Buffer input) as (c_int, c_uint)
+    extern "xl6SshChannelsAccept" @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,4) func accept(bytes input, WireRange range) as (c_int, c_uint)
+    extern "xl6SshChannelsAccept" @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,4) func accept(Buffer input, WireRange range) as (c_int, c_uint)
+    extern "xl6SshChannelsGet" @no_raise @c_sync_callback(1,-1,0,"last","xlang_xssh_channels.h") func visit(c_uint local, func(ChannelRef) as bool inspect) as bool
+    extern "xl6SshChannelsConstGet" @no_raise @c_const(0) @c_outputs(2,3) func lookup(c_uint local) as (bool, ChannelInfo)
+    extern "xl6SshChannelsResolve" @no_raise @c_outputs(2,3,4) func resolve(c_uint local) as (bool, ChannelCore, c_size)
+    extern "xl6SshChannelsIterBegin" @no_raise @c_sync_callback(0,-1,0,"last","xlang_xssh_channels.h") func iterate(func(ChannelIterator) as bool inspect) as bool
+    extern "xl6SshChannelsRemove" @no_raise func remove(c_uint local) as bool
+    extern "xl6SshChannelsDiscard" @no_raise func discard(c_uint local) as bool
+    extern "xl6SshChannelsClear" @no_raise @c_result("bool_status") func clear()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

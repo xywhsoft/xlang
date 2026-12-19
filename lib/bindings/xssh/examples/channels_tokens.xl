@@ -1,0 +1,25 @@
+import "xssh" as s
+
+func main(...) as int
+    auto channels = s.Channels.init(s.Channels.configInit())
+    try
+        auto code, local = channels.open()
+        assert code == 0
+        // 通道创建时不预分配回复存储。在第一次需要回复时预留容量。
+        assert channels.visit(local, func(s.ChannelRef channel) as bool
+            assert channel.confirmationCommit(23, 128, 32) == 0
+            assert channel.reserveReplies(2) == 0
+            assert channel.pushReply(72) == 0 and channel.pushReply(81) == 0
+            auto status, token = channel.popReply()
+            assert status == 0
+            println(token)
+            return true
+        end)
+        auto found, core, remaining = channels.resolve(local)
+        assert found
+        println(core.Remote, remaining)
+    finally
+        channels.close()
+    end
+    return 0
+end

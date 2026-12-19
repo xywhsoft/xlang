@@ -524,3 +524,90 @@ int xsshRequestReference(size_t count, int scenario, SshSample* sample)
     sample->Reallocations -= before.Reallocations;
     return 1;
 }
+
+/* Each comparison runs in a fresh process on the calling thread. */
+static volatile size_t notifications;
+
+size_t xsshReadAndResetNotifications(void)
+{
+    size_t result = notifications;
+    notifications = 0;
+    return result;
+}
+
+void xsshCountNotification(uint32 local)
+{
+    if (local) ++notifications;
+}
+
+static void countNative(xsshchannels* table, uint32 local, ptr context)
+{
+    (void)table;
+    (void)context;
+    xsshCountNotification(local);
+}
+
+static void countRemoved(xsshchannels* table, uint32 local, ptr context)
+{
+    (void)table;
+    if (local) ++*(size_t*)context;
+}
+
+int xsshChannelsReference(size_t count, int scenario, SshSample* sample)
+{
+    xsshchannelsconfig config;
+    xsshchannels table;
+    xrtSshChannelsConfigInit(&config);
+    if (!xrtSshChannelsInit(&table, NULL, &config)) return 0;
+    xsshchannel* first = NULL;
+    size_t removed = 0;
+    int ok = 0;
+    if (xrtSshChannelsOpen(&table, &first) != XSSH_OK) goto done;
+    uint32 id = first->Core.Local;
+    xsshReadAndResetNotifications();
+    if (scenario == 7 && !xrtSshChannelsOnRemoved(&table, countNative, NULL)) goto done;
+    if (scenario == 6 && !xrtSshChannelsOnRemoved(&table, countRemoved, &removed)) goto done;
+    SshSample before;
+    xsshSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        if (scenario == 0) {
+            if (xrtSshChannelsCount(&table) != 1) goto done;
+        } else if (scenario == 1) {
+            const xsshchannel* item = xrtSshChannelsConstGet(&table, id);
+            if (!item || item->Core.Local != id || item->Incoming) goto done;
+        } else if (scenario == 2) {
+            xsshchannelcore* core;
+            xsshreplyqueue* replies;
+            if (!xrtSshChannelsResolve(&table, id, &core, &replies) ||
+                core->Local != id || xrtSshReplyQueueCount(replies) != 0) goto done;
+        } else if (scenario == 3) {
+            xsshchannel* item = xrtSshChannelsGet(&table, id);
+            if (!item || xrtSshChannelReplyReserve(item, 0) != XSSH_OK) goto done;
+        } else if (scenario == 4) {
+            xsshchannelsiter iterator;
+            uint32 local;
+            if (!xrtSshChannelsIterBegin(&table, &iterator)) goto done;
+            xsshchannel* item = xrtSshChannelsIterNext(&iterator, &local);
+            bool valid = item && item->Core.Local == local && !xrtSshChannelsIterNext(&iterator, &local);
+            xrtSshChannelsIterEnd(&iterator);
+            if (!valid) goto done;
+        } else if (scenario == 8) {
+            ++removed;
+        } else {
+            xsshchannel* item;
+            if (xrtSshChannelsOpen(&table, &item) != XSSH_OK || !xrtSshChannelsDiscard(&table, item->Core.Local))
+                goto done;
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    ok = xrtSshChannelsCount(&table) == 1 && removed == ((scenario == 6 || scenario == 8) ? count : 0) &&
+         xsshReadAndResetNotifications() == (scenario == 7 ? count : 0);
+done:
+    xrtSshChannelsClear(&table);
+    return ok;
+}

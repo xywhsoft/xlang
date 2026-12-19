@@ -1,0 +1,22 @@
+import "xssh" as s
+
+func main(...) as int
+    auto channels = s.Channels.init(s.Channels.configInit())
+    try
+        // 观察器收到的是已移除通道的本端编号。
+        channels.onRemoved(func(c_uint local)
+            println("removed", local)
+        end)
+        auto code, local = channels.open()
+        assert code == s.XSSH_OK
+        assert channels.visit(local, func(s.ChannelRef channel) as bool
+            return channel.failureCommit(s.XSSH_CHANNEL_OPEN_ADMINISTRATIVELY_PROHIBITED) == 0
+        end)
+        assert channels.remove(local)
+        channels.stopObserving()
+        println(channels.count)
+    finally
+        channels.close()
+    end
+    return 0
+end

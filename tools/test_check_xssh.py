@@ -42,17 +42,21 @@ class WireMapping(unittest.TestCase):
         finally:
             file.write_bytes(original)
 
+    def test_case_names_are_distinct(self):
+        self.assertFalse(ssh.CONTRACTS.keys() & ssh.EXAMPLES.keys())
+
     def test_inventory(self):
         mapping, constants = self.audit()
         functions = self.table["functions"]
         self.assertEqual(set(mapping), set(ssh.wire(functions) | ssh.packet(functions) | ssh.codec(functions) |
                                             ssh.channel(functions) | ssh.reply_queue(functions) |
                                             ssh.channel_core(functions) | ssh.messages(functions) |
-                                            ssh.channel_io(functions) | ssh.pty(functions) | ssh.requests(functions)))
-        self.assertEqual(len(mapping), 185)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 284)
-        self.assertEqual(sum(row["direct"] for row in mapping.values()), 27)
-        self.assertEqual(len(constants), 120)
+                                            ssh.channel_io(functions) | ssh.pty(functions) | ssh.requests(functions) |
+                                            ssh.channels(functions)))
+        self.assertEqual(len(mapping), 201)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 305)
+        self.assertEqual(sum(row["direct"] for row in mapping.values()), 28)
+        self.assertEqual(len(constants), 125)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
 
     def test_io_stream_width(self):
@@ -159,6 +163,45 @@ class WireMapping(unittest.TestCase):
 
     def test_request_status(self):
         self.reject("include/xlang_xssh_requests.h", "xrtSshChannelExitStatusRead(&request, &value)", "xrtSshChannelBreakRead(&request, &value)")
+
+    def test_channels_limit(self):
+        self.reject("src/channels.xl", "c_size ReplyLimit", "c_uint ReplyLimit")
+
+    def test_channels_local(self):
+        self.reject("src/channels.xl", "ChannelRemoved = func(c_uint)", "ChannelRemoved = func(c_uchar)")
+
+    def test_channels_pool(self):
+        self.reject("native/channels.c", "xl6SshPoolAcquire(pool)", "NULL")
+
+    def test_channels_trace(self):
+        self.reject("native/channels.c", "visit(channels->observer.owner.reference, context)", "true")
+
+    def test_channels_hold(self):
+        self.reject("native/channels.c", "owner->Hold(owner->reference.Data)", "true")
+
+    def test_channels_release(self):
+        self.reject("native/channels.c", "releaseObserver(&retired.owner)", "true")
+
+    def test_channels_mutation(self):
+        self.reject("native/channels.c", "xrtOwnershipMutationBegin(&mutation)", "true")
+
+    def test_channels_active(self):
+        self.reject("native/channels.c", "channels->active || !channels->native.Initialized", "false")
+
+    def test_channels_iterator(self):
+        self.reject("native/channels.c", "if (iterator.Active) xrtSshChannelsIterEnd(&iterator);", "")
+
+    def test_channels_epoch(self):
+        self.reject("src/channels.xl", "@lifetime(\"callback\")", "@lifetime(\"owned\")")
+
+    def test_channels_snapshot(self):
+        self.reject("native/channels.c", "result->Core = channel->Core;", "")
+
+    def test_channels_resolve(self):
+        self.reject("native/channels.c", "xrtSshChannelsResolve(&channels->native", "xrtSshChannelsGet(&channels->native")
+
+    def test_channels_accept(self):
+        self.reject("native/channels.c", "length, range, &payload", "length, NULL, &payload")
 
     def test_codec_native_operation(self):
         self.reject("include/xlang_xssh_codec.h", "xrtSshPacketCodecWriteCommit(", "xrtSshPacketCodecWriteAbort(")

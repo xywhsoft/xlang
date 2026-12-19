@@ -10,6 +10,7 @@ import subprocess
 
 from check_xhttp_client import BINDINGS, verify
 from check_xjwt import ROOT, run, sha256
+from check_xssh_channels import channels, channels_mapping
 from check_xssh_io import channel_io, io_mapping
 from check_xssh_messages import message_mapping, messages
 from check_xssh_pty import pty, pty_mapping
@@ -23,6 +24,15 @@ from xrt_declaration_probe import declaration_probe, field_names
 PACKAGE = BINDINGS / "xssh"
 HOST = ROOT / "src/runtime/xl6_host_xrt_symbols.h"
 CONTRACTS = {
+    "channels_observer": "xssh retained channel observers, replacement, cancellation and clear passed",
+    "channels_expiry": "xssh channel and iterator views expire after synchronous use passed",
+    "channels_reentry": "xssh channel reentry rejection and iterator cleanup after exceptions passed",
+    "channels_ordering": "xssh channel limits, ordered iteration, gaps and absent IDs passed",
+    "channels_replies": "xssh per-channel reply expansion, ordered draining and graceful removal passed",
+    "channels_incoming": "xssh inbound channel range, acceptance, rejection and independent snapshots passed",
+    "channels_allocations": "xssh channels factory, map and reply allocation rollback and stable heap passed",
+    "channels_threads": "xssh channel collection thread confinement and stale aliases passed",
+    "channels_ownership": "xssh channel observer failed after removal, replacement and stable heap passed",
     "request_fields": "xssh channel request session fields and binary ranges passed",
     "request_process": "xssh channel signal validation and exit status widths passed",
     "request_terminal": "xssh window changes, nonzero boolean and break duration passed",
@@ -77,6 +87,11 @@ CONTRACTS = {
     "wire_cursor": "xssh reader overloads, explicit array lengths and invalid cursor recovery passed",
 }
 EXAMPLES = {
+    "channels_open": "1 41 64",
+    "channels_accept": "true 42 128",
+    "channels_tokens": "72\n23 1",
+    "channels_iterate": "0 false\n1 false\n2 false",
+    "channels_removed": "removed 0\n0",
     "request_env": "7 true 5 3\n0",
     "request_window": "100 36 900 576\ntrue false",
     "request_exit": "9 12\n4 false 6 2",
@@ -614,8 +629,10 @@ def language_mapping(table, manifest):
     queues, limits = io_mapping(PACKAGE, table)
     terminal, options = pty_mapping(PACKAGE, table)
     request, names = request_mapping(PACKAGE, table)
-    return (mapping | packets | codecs | channel_mapping(table) | reply_mapping(table) | cores | payloads | queues | terminal | request,
-            constants | other | values | phases | tags | limits | options | names)
+    collection, defaults = channels_mapping(PACKAGE, table)
+    return (mapping | packets | codecs | channel_mapping(table) | reply_mapping(table) | cores | payloads | queues | terminal
+            | request | collection,
+            constants | other | values | phases | tags | limits | options | names | defaults)
 
 
 MANIFEST = {
@@ -626,9 +643,9 @@ MANIFEST = {
     "kind": "xlang-extlib",
     "artifact": {
         "kind": "source",
-        "cSources": ["native/xssh.c", "native/codec.c", "native/reply_queue.c", "native/channel_io.c"],
+        "cSources": ["native/xssh.c", "native/codec.c", "native/reply_queue.c", "native/channel_io.c", "native/channels.c"],
         "xlSources": ["src/wire.xl", "src/packet.xl", "src/codec.xl", "src/channel.xl", "src/reply_queue.xl", "src/channel_core.xl", "src/messages.xl",
-                      "src/channel_io.xl", "src/pty.xl", "src/requests.xl"],
+                      "src/channel_io.xl", "src/pty.xl", "src/requests.xl", "src/channels.xl"],
         "includeDirs": ["include"],
         "xrtModules": [
             "XRT_MODULE_CORE",
@@ -745,8 +762,9 @@ def audit(xrt, sdk, out):
                                        | channel(table["records"]) | channel_core(table["records"])
                                        | messages(table["records"]) | pty(table["records"])
                                        | requests(table["records"])
+                                       | {"xsshchannelsconfig": table["records"]["xsshchannelsconfig"]}
                                        | {k: v for k, v in channel_io(table["records"]).items() if k != "xsshchannelio"}),
-                  mappedCallbacks=sorted(packet(table["callbacks"])), mappedCallbackFields=[])
+                  mappedCallbacks=sorted(packet(table["callbacks"]) | channels(table["callbacks"])), mappedCallbackFields=[])
     write_text(out / "report.json", json.dumps(result, indent=2, sort_keys=True) + "\n")
     return result
 

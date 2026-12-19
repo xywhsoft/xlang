@@ -1,0 +1,25 @@
+import "xssh" as s
+
+func main(...) as int
+    auto channels = s.Channels.init(s.Channels.configInit())
+    try
+        for i in range(3)
+            auto code, local = channels.open()
+            assert code == 0
+        end
+        // 本端编号按升序返回。退出回调后再修改集合。
+        assert channels.iterate(func(s.ChannelIterator cursor) as bool
+            while true
+                auto found, local, info = cursor.next()
+                if not found then
+                    break
+                end
+                println(local, info.Incoming)
+            end
+            return true
+        end)
+    finally
+        channels.close()
+    end
+    return 0
+end

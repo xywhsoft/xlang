@@ -128,6 +128,7 @@
 !/dev/release-materials/provenance/xrt-ssh-channel-io-candidate-20261219.json
 !/dev/release-materials/provenance/xrt-ssh-pty-candidate-20261219.json
 !/dev/release-materials/provenance/xrt-ssh-requests-candidate-20261219.json
+!/dev/release-materials/provenance/xrt-ssh-channels-candidate-20261219.json
 !/dev/release-materials/provenance/xlang-preprocessor-20261217.json
 !/dev/release-materials/provenance/xlang-debugger-20261218.json
 !/dev/release-materials/provenance/xlang-profiler-20261218.json

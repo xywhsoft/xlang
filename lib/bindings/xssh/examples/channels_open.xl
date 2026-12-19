@@ -1,0 +1,19 @@
+import "xssh" as s
+
+func main(...) as int
+    auto channels = s.Channels.init(s.Channels.configInit())
+    try
+        auto status, local = channels.open()
+        assert status == s.XSSH_OK
+        // 只在回调中更新通道，离开回调后通过快照读取最新状态。
+        assert channels.visit(local, func(s.ChannelRef channel) as bool
+            return channel.confirmationCommit(41, 64, 16) == s.XSSH_OK
+        end)
+        auto found, info = channels.lookup(local)
+        assert found
+        println(channels.count, info.Core.Remote, info.Core.Window.SendWindow)
+    finally
+        channels.close()
+    end
+    return 0
+end

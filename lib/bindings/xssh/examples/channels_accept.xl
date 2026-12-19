@@ -1,0 +1,23 @@
+import "xssh" as s
+
+func main(...) as int
+    auto channels = s.Channels.init(s.Channels.configInit())
+    try
+        // 从完整开通消息里读出对端编号、窗口和最大报文长度。
+        auto message = Buffer(64)
+        assert message.resize(64)
+        auto code, used = s.ChannelMessage.writeOpen(message, "session", 42, 1024, 128, b"")
+        assert code == 0 and message.resize(int(used))
+        auto status, local = channels.accept(message)
+        assert status == 0
+        assert channels.visit(local, func(s.ChannelRef channel) as bool
+            return channel.acceptCommit() == s.XSSH_OK
+        end)
+        auto ok, info = channels.lookup(local)
+        assert ok
+        println(info.Incoming, info.Core.Remote, info.Core.Window.SendMaxPacket)
+    finally
+        channels.close()
+    end
+    return 0
+end

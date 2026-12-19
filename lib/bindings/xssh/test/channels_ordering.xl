@@ -1,0 +1,56 @@
+import "xssh" as s
+
+func main(...) as int
+    auto config = s.Channels.configInit()
+    assert config.MaxChannels == s.XSSH_CHANNELS_MAX_DEFAULT
+    assert config.ReplyLimit == s.XSSH_CHANNELS_REPLY_LIMIT_DEFAULT
+    assert config.ReceiveWindow == s.XSSH_CHANNELS_WINDOW_DEFAULT
+    assert config.ReceiveMaxPacket == s.XSSH_CHANNELS_PACKET_DEFAULT
+    assert config.AdjustThreshold == s.XSSH_CHANNELS_ADJUST_DEFAULT
+    assert config.Io.ReceiveLimit == s.XSSH_CHANNEL_IO_LIMIT_DEFAULT
+    config.MaxChannels = 35
+    auto pool = s.ChannelPool.open()
+    auto channels = s.Channels.init(config, pool)
+    pool.close()
+    for i in range(35)
+        auto code, local = channels.open()
+        assert code == 0 and local == c_uint(i)
+    end
+    bool limited = false
+    try
+        auto status, invalid = channels.open()
+    catch RangeError
+        limited = true
+    end
+    assert limited and channels.count == 35
+    assert channels.discard(5) and channels.discard(32)
+    auto accepted, extra = channels.open()
+    assert accepted == 0 and extra == 35
+    assert channels.iterate(func(s.ChannelIterator cursor) as bool
+        int count = 0
+        c_uint previous = 0
+        while true
+            auto found, local, info = cursor.next()
+            if not found then
+                break
+            end
+            assert (count == 0 or local > previous) and local != 5 and local != 32
+            assert info.Core.Local == local and info.Core.Phase == s.XSSH_CHANNEL_CORE_OPENING
+            assert not info.Incoming and info.ReplyCount == 0 and info.ReplyCapacity == 0
+            previous = local
+            count += 1
+        end
+        return count == 34 and previous == 35
+    end)
+    auto missing, empty = channels.lookup(5)
+    assert not missing and not empty.Core.Initialized
+    auto absent, core, replies = channels.resolve(32)
+    assert not absent and not core.Initialized and replies == 0
+    assert not channels.visit(32, func(s.ChannelRef unused) as bool
+        assert false
+        return true
+    end)
+    channels.close()
+    println("xssh channel limits, ordered iteration, gaps and absent IDs passed")
+    return 0
+end

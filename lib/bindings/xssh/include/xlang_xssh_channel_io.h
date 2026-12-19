@@ -24,6 +24,7 @@ bool xl6SshBlockTaken(const XL6SshBlock* block);
 int xl6SshChainOpen(xnetbuf** output);
 void xl6SshChainDrop(xnetbuf* chain);
 int xl6SshPoolOpen(XL6SshPool** output);
+xnetbufpool* xl6SshPoolAcquire(XL6SshPool* pool);
 void xl6SshPoolDrop(XL6SshPool* pool);
 size_t xl6SshPoolLive(const XL6SshPool* pool);
 

@@ -1,6 +1,6 @@
 # xssh 线格式与报文编解码
 
-这个候选包采用 XRT 的 xssh 合并头。原生层含 586 个公开函数，当前面向 xlang 的接口覆盖线格式、报文编解码、通道窗口、关闭状态、回复队列、单通道管理、通道消息、全局消息、通道收发、终端参数和通道请求的 185 个函数。其他模块仍在接入。只需本机数据即可运行以下示例。
+这个候选包采用 XRT 的 xssh 合并头。原生层含 586 个公开函数，当前面向 xlang 的接口覆盖线格式、报文编解码、通道窗口、关闭状态、回复队列、单通道管理、通道消息、全局消息、通道收发、终端参数、通道请求和多通道管理的 201 个函数。其他模块仍在接入。只需本机数据即可运行以下示例。
 
 | 顺序 | 运行命令 | 观察结果 |
 | --- | --- | --- |
@@ -39,6 +39,11 @@
 | 33 | `xl run examples/request_exit.xl` | 分别读取状态码和退出说明。两个汉字占 6 个 UTF-8 字节 |
 | 34 | `xl run examples/request_subsystem.xl` | 比较普通消息的扩展字段和专用接口返回的名称，二者相差 4 字节长度前缀 |
 | 35 | `xl run examples/request_break.xl` | 读取中断持续时间 250 毫秒和请求回复标志 |
+| 36 | `xl run examples/channels_open.xl` | 创建一个本端通道，收到确认后读取对端编号 41 和窗口 64 |
+| 37 | `xl run examples/channels_accept.xl` | 解析开通请求并接受，显示入站标志、对端编号和单包上限 |
+| 38 | `xl run examples/channels_tokens.xl` | 按需预留回复容量，取出令牌 72 后还有一项等待回复 |
+| 39 | `xl run examples/channels_iterate.xl` | 遍历三个通道，按本端编号 0、1、2 依次返回 |
+| 40 | `xl run examples/channels_removed.xl` | 开通失败后移除通道，观察器收到编号 0，集合回到空状态 |
 
 安装匹配的包后进入其目录执行命令。在源码目录试用时把 `XLANG_PACKAGE_PATH` 设为仓库的 `lib/bindings` 绝对路径。
 
@@ -114,6 +119,15 @@
 `ChannelRequest` 负责内存中的消息编解码，不会执行消息所描述的操作。`Shell`、`Exec`、`Subsystem`、`Env` 和 `Break` 的写入方法可以设置回复标志。`WindowChange`、`XonXoff`、`Signal`、`ExitStatus` 和 `ExitSignal` 使用协议规定的无回复格式。信号名使用 `TERM` 等短名，可先用 `signalValid` 检查。
 
 读取方法接受完整的请求消息，包括通道消息类型、编号、请求名称、回复标志及参数。若一份输入包含多条消息，另传 `WireRange` 限定当前消息。名称、文本及二进制字段的结果范围都从原输入开头计算。只有状态为 `XSSH_OK` 时才使用返回的字段。对于未知请求类型，使用 `ChannelMessage.readRequest` 查看通用字段。
+
+## 多通道管理
+
+`Channels.init(Channels.configInit())` 创建有数量和内存上限的集合。可选的第二个参数是共享的 `ChannelPool`。`open()` 创建等待确认的本端通道，`accept` 读取完整开通请求并创建等待本端决定的通道。两者返回状态和本端编号，编号 0 也有效。先判断状态，再使用编号。若 XRT 同时报告运行时错误，调用会抛出异常，例如超过 `MaxChannels` 时的 `RangeError`。
+
+- `lookup` 返回是否找到和可保留的状态快照。`resolve` 返回是否找到、通道核心快照和待回复数量。未找到时不要使用其余结果。
+- 通过 `visit` 更新通道状态、预留回复容量和处理令牌。`ChannelRef` 只在回调内有效。`iterate` 的游标按本端编号升序返回快照，离开回调时自动结束，也可以用 `finish` 提前结束。回调内不得再次操作同一个集合。
+- 正常关闭的通道要先消费完数据和回复，再用 `remove` 移除。开通失败的通道也可移除。`discard` 直接丢弃指定通道。移除活跃通道会引发状态错误。
+- `onRemoved` 保留一个同步观察器。再次注册会替换旧观察器，`stopObserving` 取消观察。通知发生在删除完成后，观察器抛错也不会恢复通道。`clear` 取消观察并一次性释放集合内容，不会逐个通知。清理后不能继续操作。请在创建线程的 `finally` 中调用 `close()` 释放句柄。
 
 ## 验收
 

@@ -1,0 +1,41 @@
+import "xssh" as s
+
+func main(...) as int
+    auto channels = s.Channels.init(s.Channels.configInit())
+    auto wire = Buffer(80)
+    assert wire.resize(80)
+    auto wrote, used = s.ChannelMessage.writeOpen(wire, "session", 56, 256, 32, b"", 3)
+    assert wrote == 0
+    s.WireRange part
+    part.Offset = 3
+    part.Size = 6
+    auto short, blank = channels.accept(wire, part)
+    assert short == s.XSSH_NEED_MORE and blank == 0 and channels.count == 0
+    part.Offset = c_size(uint64(18446744073709551615))
+    auto bad, missing = channels.accept(wire.toBytes(), part)
+    assert bad == s.XSSH_ERROR_ARGUMENT and missing == 0 and channels.count == 0
+    part.Offset = 3
+    part.Size = used - 3
+    auto code, local = channels.accept(wire.toBytes(), part)
+    assert code == 0
+    auto found, info = channels.lookup(local)
+    assert found and info.Incoming and info.Core.Phase == s.XSSH_CHANNEL_CORE_ACCEPTING
+    assert info.Core.Remote == 56 and info.Core.Window.SendWindow == 256
+    assert channels.visit(local, func(s.ChannelRef item) as bool
+        return item.rejectCommit(1) == 0
+    end)
+    assert channels.remove(local)
+    auto ready, size = s.ChannelMessage.writeOpen(wire, "session", 12, 256, 32, b"")
+    assert ready == 0 and wire.resize(int(size))
+    auto read, accepted = channels.accept(wire.toBytes())
+    assert read == 0
+    assert channels.visit(accepted, func(s.ChannelRef item) as bool
+        return item.acceptCommit() == 0
+    end)
+    auto present, current = channels.lookup(accepted)
+    assert present and current.Core.Remote == 12 and s.Core.open(current.Core)
+    assert info.Core.Remote == 56 and info.Core.Phase == s.XSSH_CHANNEL_CORE_ACCEPTING
+    channels.close()
+    println("xssh inbound channel range, acceptance, rejection and independent snapshots passed")
+    return 0
+end

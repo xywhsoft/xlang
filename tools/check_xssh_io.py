@@ -86,7 +86,8 @@ def verify_ownership(source, native, bodies):
                 or f".Destroy = destroy{kind}, .DestroyUnadopted = destroy{kind}" not in native):
             raise ValueError("XSSH ownership policy " + kind)
     required = {
-        "Open": ["state->channel = *channel;", "xrtRefRetain(&pool->refs)", "pool ? pool->pool : NULL, &state->channel"],
+        "Open": ["state->channel = *channel;", "pool ? xl6SshPoolAcquire(pool) : NULL",
+                 "if (pool && !native)", "xrtSshChannelIoInit(&state->io, native, &state->channel, config)"],
         "Clear": ["xrtSshChannelIoClear(&state->io); consumeBorrows(&state->borrows[0], SIZE_MAX); "
                   "consumeBorrows(&state->borrows[1], SIZE_MAX); xl6SshPoolDrop(state->pool);"],
         "ReadBuffer": ["return buffer && inspect && inspect(buffer, context);"],
@@ -101,6 +102,8 @@ def verify_ownership(source, native, bodies):
         "SendCommit": ["!beginCommit(state, XSSH_CHANNEL_IO_PENDING_SEND)",
                        "if (code == XSSH_OK) consumeBorrows(&state->borrows[stream], count); else restoreBefore(state);"],
     }
+    if "return xrtRefRetain(&pool->refs) < 0 ? NULL : pool->pool;" not in native:
+        raise ValueError("XSSH pool acquisition")
     if ("if (entry == &list->local) entry->block = NULL; else xrtFree(entry);" not in native
             or native.count("freeBorrow(list, entry);") != 3):
         raise ValueError("XSSH embedded borrow lifetime")

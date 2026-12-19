@@ -1,0 +1,91 @@
+import "xssh" as s
+
+extern "SshSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xsshSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xsshChannelsReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+extern "xsshReadAndResetNotifications" @header("reference.h") @no_raise func notifications() as c_size
+extern "xsshCountNotification" @header("reference.h") @no_raise func bump(c_uint local)
+
+class Counter
+    int value = 0
+end
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto table = s.Channels.init(s.Channels.configInit())
+    auto opened, id = table.open()
+    assert opened == 0
+    auto removed = Counter()
+    assert notifications() == 0
+    if scenario == 7 then
+        table.onRemoved(func(c_uint local)
+            bump(local)
+        end)
+    elseif scenario == 6 then
+        table.onRemoved(func(c_uint local)
+            if local != 0 then
+                removed.value += 1
+            end
+        end)
+    end
+    auto visit = func(s.ChannelRef item) as bool
+        return item.reserveReplies(0) == s.XSSH_OK
+    end
+    auto inspect = func(s.ChannelIterator cursor) as bool
+        auto found, local, item = cursor.next()
+        auto more, unused, empty = cursor.next()
+        return found and item.Core.Local == local and not more
+    end
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            assert table.count == 1
+        elseif scenario == 1 then
+            auto found, item = table.lookup(id)
+            assert found and item.Core.Local == id and not item.Incoming
+        elseif scenario == 2 then
+            auto found, core, replies = table.resolve(id)
+            assert found and core.Local == id and replies == 0
+        elseif scenario == 3 then
+            assert table.visit(id, visit)
+        elseif scenario == 4 then
+            assert table.iterate(inspect)
+        elseif scenario == 8 then
+            removed.value += 1
+        else
+            auto status, local = table.open()
+            assert status == 0 and table.discard(local)
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    assert table.count == 1 and removed.value == ((scenario == 6 or scenario == 8) ? count : 0)
+    assert notifications() == c_size(scenario == 7 ? count : 0)
+    table.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "count" or name == "lookup" or name == "resolve" or name == "visit" or name == "iterate" or name == "churn" or name == "observe" or name == "native_counter" or name == "field"
+    auto mode = c_int(name == "count" ? 0 : (name == "lookup" ? 1 : (name == "resolve" ? 2 : (name == "visit" ? 3 : (name == "iterate" ? 4 : (name == "churn" ? 5 : (name == "observe" ? 6 : (name == "native_counter" ? 7 : 8))))))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

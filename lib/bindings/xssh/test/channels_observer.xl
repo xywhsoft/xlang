@@ -1,0 +1,55 @@
+import "xssh" as s
+
+class Record
+    int count = 0
+    c_uint last = 0
+end
+
+func install(s.Channels channels, Record log, int delta)
+    channels.onRemoved(func(c_uint local)
+        log.count += delta
+        log.last = local
+    end)
+end
+
+func main(...) as int
+    auto log = Record()
+    auto channels = s.Channels.init(s.Channels.configInit())
+    install(channels, log, 10)
+    auto code, id = channels.open()
+    assert code == 0
+    bool refused = false
+    try
+        auto removed = channels.remove(id)
+    catch RuntimeError
+        refused = true
+    end
+    assert refused and log.count == 0 and channels.count == 1
+    assert channels.discard(id) and log.count == 10 and log.last == id
+    bool missing = false
+    try
+        auto again = channels.discard(id)
+    catch Error
+        missing = true
+    end
+    assert missing and log.count == 10
+    install(channels, log, 1)
+    auto second, next = channels.open()
+    assert second == 0 and next != id
+    assert channels.visit(next, func(s.ChannelRef channel) as bool
+        return channel.failureCommit(1) == 0
+    end)
+    assert channels.remove(next) and log.count == 11 and log.last == next
+    channels.stopObserving()
+    channels.stopObserving()
+    auto third, after = channels.open()
+    assert third == 0 and channels.discard(after) and log.count == 11
+    install(channels, log, 100)
+    auto fourth, finalId = channels.open()
+    assert fourth == 0
+    channels.clear()
+    assert log.count == 11
+    channels.close()
+    println("xssh retained channel observers, replacement, cancellation and clear passed")
+    return 0
+end
