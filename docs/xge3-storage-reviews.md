@@ -26,7 +26,10 @@ reuses the source string for immediate drawing when a layout lacks paint.
 The core change updates a comment. The XGE integration changes input
 activation, IME synchronization, handle cleanup and diagnostics. The 39
 affected records retain the same entry bodies and copy, borrow or
-synchronous output contracts. Strict replay checks all 160 records.
+synchronous output contracts. The subsequent XGE change
+`d53e53a8` keeps the original quad and clips partial updates at fractional
+DPI. It changes no text, clipboard or other borrowed input lifetimes.
+Strict replay checks all 160 records.
 
 These fingerprints detect changes in reviewed code. Ownership, ABI and
 runtime behavior require their own checks. The following sections record
