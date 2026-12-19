@@ -4547,6 +4547,10 @@
     "5c91de59d48cded366dccb09896e21e199b29cf6": {
       "bytes": 9432982,
       "path": "lib/xrt/xrt.h"
+    },
+    "f931014df15417b9302f8f723930619bc7edff41": {
+      "bytes": 22990074,
+      "path": "ide/data/commands.json"
     }
   }
 }
