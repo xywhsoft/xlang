@@ -1,0 +1,74 @@
+import rocksdb
+
+func unreadable(rocksdb.ReadBuffer buffer)
+    bool failed = false
+    try
+        buffer.copy()
+    catch RuntimeError error
+        failed = true
+    end
+    assert failed and not buffer.complete()
+end
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database" end
+    auto db, columns = rocksdb.openColumnFamilies(path, ["default", "data"], true, true)
+    auto other = columns[1]
+    auto buffer = rocksdb.ReadBuffer(0)
+    unreadable(buffer)
+    db.put(b"", b"")
+    db.put(b"k\0", b"A\0B\xff")
+    other.put(b"k\0", b"column")
+    assert db.getInto(b"", buffer) and buffer.found() and buffer.copy() == b""
+    assert buffer.capacity() == 0 and buffer.size() == 0
+    assert not db.getInto(b"k\0", buffer) and buffer.size() == 4 and buffer.found()
+    unreadable(buffer)
+    buffer.resize(4)
+    assert not buffer.found() and not buffer.complete()
+    assert db.getInto(b"k\0", buffer) and buffer.size() == 4
+    bytes retained = buffer.copy()
+    assert not db.getInto(b"k\0", buffer, other) and buffer.found() and buffer.size() == 6
+    unreadable(buffer)
+    assert not db.getInto(b"absent", buffer) and not buffer.found() and buffer.size() == 0
+    unreadable(buffer)
+    buffer.resize(10)
+    assert db.getInto(b"k\0", buffer, other) and buffer.copy() == b"column"
+    auto pin = db.getPinned(b"k\0", other)
+    if pin == null then throw RuntimeError "Missing pin" end
+    assert pin.copy() == b"column"
+    auto snapshot = db.snapshot()
+    auto options = rocksdb.ReadOptions()
+    options.setSnapshot(snapshot)
+    snapshot.close()
+    other.put(b"k\0", b"changed")
+    assert db.getInto(b"k\0", buffer, other, options) and buffer.copy() == b"column"
+    auto old = db.getPinned(b"k\0", other, options)
+    if old == null then throw RuntimeError "Missing old pin" end
+    assert old.copy() == b"column"
+    old.close()
+    options.setSnapshot()
+    assert db.getInto(b"k\0", buffer, other, options) and buffer.copy() == b"changed"
+    options.setTimestamp(b"x")
+    bool failed = false
+    try
+        db.getInto(b"k\0", buffer, other, options)
+    catch RuntimeError error
+        failed = error.message != ""
+    end
+    assert failed and not buffer.found() and buffer.size() == 0
+    unreadable(buffer)
+    options.close()
+    assert db.getInto(b"k\0", buffer, other)
+    for column in columns
+        column.close()
+    end
+    db.close()
+    assert pin.copy() == b"column"
+    pin.close()
+    assert buffer.copy() == b"changed"
+    buffer.close()
+    buffer.close()
+    assert retained == b"A\0B\xff"
+    print("RocksDB bounded reads ok")
+end

@@ -1,4 +1,21 @@
 
+## 复用读取缓冲区
+
+把 `XLANG_KV_PATH` 指向全新目录，运行 `xl run examples/label_buffer.xl`。范例用同一个快照读取四个标签，找到三个，合计 11 字节，有一个缺失。缓冲区从 4 字节扩大到 8 字节。空标签也算找到。
+
+`Database.getInto(key, buffer, family, options)` 和 `TransactionDatabase.getInto(key, buffer, family)` 把整个值读入 `ReadBuffer(capacity)`。后者只读取已提交的数据。可以省略列族，普通数据库还可以省略读取选项。读取成功后 `copy()` 返回独立的 `bytes`，可在下一次读取及关闭后使用。
+
+| 结果 | 返回值 | `found()` | `size()` | `copy()` |
+| --- | --- | --- | --- | --- |
+| 找到且放得下 | true | true | 实际字节数 | 完整值，允许为空 |
+| 容量不足 | false | true | 所需字节数 | 抛出异常 |
+| 键不存在 | false | false | 0 | 抛出异常 |
+| 数据库读取错误 | 抛出异常 | false | 0 | 抛出异常 |
+
+容量可以是 0，最大为 2147483647。`resize` 成功后清空状态，失败时保留原值。重试前请自行设置大小上限。若数据库可能被同时修改，使用绑定快照的 `ReadOptions` 让两次读取看到相同版本。调用前若发现参数错误，例如传入属于其他数据库的列族，原缓冲区不变。
+
+Windows 11.1.1 使用原生 `get_into_buffer` 系列。Linux 9.11.2 和没有对应入口的事务数据库在一次固定读取后复制完整值。缓冲区由调用者独占，无需保持数据库打开。Windows 的普通 `getPinned` 在省略读取选项时使用 v2 句柄，显式选项和旧版 SDK 保留原来的固定切片接口。两种固定值都需及时 `close()` 来释放底层引用。
+
 ## Per-thread performance counters
 
 Set `XLANG_KV_PATH` to a new database directory and run `xl run examples/read_cost.xl`.

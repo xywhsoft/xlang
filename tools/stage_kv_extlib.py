@@ -134,6 +134,7 @@ def main():
         files.update({name: name for name in ('src/rocksdb_columns.xl', 'src/rocksdb_resources.xl',
                                                'src/rocksdb_recovery.xl', 'include/rocksdb_recovery_abi.h',
                                                'src/rocksdb_wal.xl', 'examples/wal_replay.xl',
+                                               'examples/label_buffer.xl', 'test/rocksdb_buffer.xl', 'test/rocksdb_buffer_transactions.xl',
                                                'examples/check_buffers.xl', 'test/rocksdb_saved.xl',
                                                'test/rocksdb_saved_errors.xl', 'examples/read_cost.xl', 'test/rocksdb_performance.xl',
                                                'test/rocksdb_perf_errors.xl',
@@ -261,6 +262,7 @@ def main():
                            (BINDING / 'src/rocksdb_performance.xl.in').read_text(encoding='utf-8'))
         (destination / 'src/rocksdb_performance.xl').write_text(perf, encoding='utf-8', newline='\n')
         sources.append('src/rocksdb_performance.xl')
+        tests.extend(('examples/label_buffer.xl', 'test/rocksdb_buffer.xl', 'test/rocksdb_buffer_transactions.xl'))
         tests.extend(('examples/check_buffers.xl', 'test/rocksdb_saved.xl', 'test/rocksdb_saved_errors.xl'))
         tests.extend(('examples/read_cost.xl', 'test/rocksdb_performance.xl', 'test/rocksdb_perf_errors.xl'))
         storage = platform_source((BINDING / 'src/rocksdb_storage.xl.in').read_text(encoding='utf-8'), windows)
@@ -298,7 +300,7 @@ def main():
             tests.append('test/rocksdb_sst_manager.xl')
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.14.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.14.0' if leveldb else '2.15.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

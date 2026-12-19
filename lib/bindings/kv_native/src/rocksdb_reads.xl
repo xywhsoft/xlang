@@ -14,6 +14,77 @@ extern "xl_rocksdb_multi_create_at" @header("rocksdb_reads_abi.h") @no_raise fun
 extern "xl_rocksdb_multi_get_at" @header("rocksdb_reads_abi.h") @no_raise @c_array_group(3,3,1,"size_t",4) @c_array_record(3,"XlRocksKey") @c_array_span_field(3,"data","length",0,"const char*","size_t") @c_span(5,"const char*","size_t") func _multiGetAt(point batch, point db, point view, array<bytes> keys, int count, bytes timestamp) as c_int
 extern "xl_rocksdb_multi_take_timestamp" @header("rocksdb_reads_abi.h") @no_raise @c_outputs(2,3) func _multiTakeTimestamp(point batch, c_size index) as (point,c_size)
 
+extern "xl_rocksdb_buffer_new" @header("rocksdb_reads_abi.h") @no_raise func _bufferNew(c_size capacity) as point
+extern "xl_rocksdb_buffer_close" @header("rocksdb_reads_abi.h") @no_raise func _bufferClose(point buffer)
+extern "xl_rocksdb_buffer_state" @header("rocksdb_reads_abi.h") @no_raise func _bufferState(point buffer) as c_int
+extern "xl_rocksdb_buffer_size" @header("rocksdb_reads_abi.h") @no_raise func _bufferSize(point buffer) as uint64
+extern "xl_rocksdb_buffer_value" @header("rocksdb_reads_abi.h") @no_raise @c_output(1) @c_output_view(1,"bytes") func _bufferValue(point buffer) as bytes
+extern "xl_rocksdb_get_into" @header("rocksdb_reads_abi.h") @no_raise @c_span(4,"const char*","size_t") func _getInto(point db, point settings, point column, point buffer, bytes key) as point
+
+// Size is the full value length even when it does not fit. Only complete
+// reads can be copied, so an earlier value is never exposed on a miss.
+export class ReadBuffer
+    private point native
+    private int limit
+
+    create(int capacity)
+        self.native = null
+        self.allocate(capacity)
+    end
+
+    private func allocate(int capacity)
+        if capacity < 0 or capacity > 2147483647 then throw ValueError "Invalid RocksDB buffer capacity" end
+        point next = _bufferNew(c_size(capacity))
+        if next == null then throw RuntimeError "Cannot allocate RocksDB read buffer" end
+        point old = self.native
+        self.native = next
+        self.limit = capacity
+        _bufferClose(old)
+    end
+
+    func resize(int capacity)
+        self._handle()
+        self.allocate(capacity)
+    end
+
+    destroy()
+        _bufferClose(self.native)
+    end
+
+    func close()
+        point old = self.native
+        self.native = null
+        _bufferClose(old)
+    end
+
+    func _handle() as point
+        if self.native == null then throw RuntimeError "RocksDB read buffer is closed" end
+        return self.native
+    end
+
+    func capacity() as int
+        self._handle()
+        return self.limit
+    end
+
+    func found() as bool
+        return _bufferState(self._handle()) != 0
+    end
+
+    func complete() as bool
+        return _bufferState(self._handle()) == 2
+    end
+
+    func size() as uint64
+        return _bufferSize(self._handle())
+    end
+
+    func copy() as bytes
+        if not self.complete() then throw RuntimeError "No complete RocksDB value in buffer" end
+        return _bufferValue(self._handle())
+    end
+end
+
 export class PinnedValue
     private point native
 

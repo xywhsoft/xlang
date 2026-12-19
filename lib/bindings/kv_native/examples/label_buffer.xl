@@ -1,0 +1,41 @@
+import rocksdb
+
+// Read display labels into one reusable buffer. Retry large labels against
+// the same snapshot so their lengths cannot change between reads.
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database" end
+    auto db = rocksdb.open(path, exclusive=true)
+    auto buffer = rocksdb.ReadBuffer(4)
+    auto options = rocksdb.ReadOptions()
+    try
+        db.put(b"A", b"pen")
+        db.put(b"B", b"notebook")
+        db.put(b"C", b"")
+        auto view = db.snapshot()
+        options.setSnapshot(view)
+        view.close()
+        int found = 0
+        int missing = 0
+        int total = 0
+        for key in [b"A", b"B", b"C", b"D"]
+            if not db.getInto(key, buffer, options=options) then
+                if not buffer.found() then
+                    missing += 1
+                    continue
+                end
+                if buffer.size() > 4096 then throw ValueError "Oversized label" end
+                buffer.resize(int(buffer.size()))
+                if not db.getInto(key, buffer, options=options) then throw RuntimeError "Label retry failed" end
+            end
+            total += buffer.copy().length
+            found += 1
+        end
+        println("Labels", found, "bytes", total, "missing", missing)
+        println("Buffer capacity", buffer.capacity())
+    finally
+        options.close()
+        buffer.close()
+        db.close()
+    end
+end

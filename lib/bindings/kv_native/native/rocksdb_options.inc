@@ -199,6 +199,11 @@ static rocksdb_readoptions_t *rocks_read_options(XlKvDatabase *db, XlRocksRead *
     return o ? o->native : db->read_options;
 }
 
+void *xl_rocksdb_get_into(void *database, void *settings, void *column, void *buffer, const char *key, size_t length)
+{
+    return rocks_buffer_read(database, column, rocks_read_options(database, settings), buffer, key, length);
+}
+
 void *xl_rocksdb_get_with(void *handle, void *settings, void *column, const char *key, size_t n)
 {
     XlKvDatabase *db = handle;

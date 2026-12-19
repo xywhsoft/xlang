@@ -14,6 +14,12 @@ XL_ROCKS_API void xl_rocksdb_txn_get_pinned(void *handle, void *column, int snap
 XL_ROCKS_API void xl_rocksdb_pin_close(void *handle);
 XL_ROCKS_API uint64_t xl_rocksdb_pin_size(void *handle);
 XL_ROCKS_API void xl_rocksdb_pin_value(void *handle, xbytesview *out);
+XL_ROCKS_API void *xl_rocksdb_buffer_new(size_t capacity);
+XL_ROCKS_API void xl_rocksdb_buffer_close(void *buffer);
+XL_ROCKS_API int xl_rocksdb_buffer_state(void *buffer);
+XL_ROCKS_API uint64_t xl_rocksdb_buffer_size(void *buffer);
+XL_ROCKS_API void xl_rocksdb_buffer_value(void *buffer, xbytesview *out);
+XL_ROCKS_API void *xl_rocksdb_get_into(void *database, void *settings, void *column, void *buffer, const char *key, size_t length);
 XL_ROCKS_API void *xl_rocksdb_multi_create(size_t count, int with_columns);
 XL_ROCKS_API void xl_rocksdb_multi_family(void *handle, size_t index, void *column);
 XL_ROCKS_API void xl_rocksdb_multi_close(void *handle);

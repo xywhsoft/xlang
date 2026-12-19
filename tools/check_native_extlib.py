@@ -392,6 +392,10 @@ def main():
                           'test/rocksdb_secondary.xl': 'RocksDB secondary catch up ok',
                           'test/rocksdb_secondary_columns.xl': 'RocksDB secondary column families ok',
                           'test/rocksdb_ttl_columns.xl': 'RocksDB TTL column families ok'})
+        if 'test/rocksdb_buffer.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/label_buffer.xl': 'Labels 3 bytes 11 missing 1\nBuffer capacity 8',
+                          'test/rocksdb_buffer.xl': 'RocksDB bounded reads ok',
+                          'test/rocksdb_buffer_transactions.xl': 'RocksDB transaction buffer reuse ok'})
         if 'test/rocksdb_saved.xl' in metadata['coverage']['tests']:
             cases.update({'examples/check_buffers.xl': 'default 4194304\nindex 2097152\nOne buffer per family 6291456',
                           'test/rocksdb_saved.xl': 'RocksDB saved options reopen ok',

@@ -26,6 +26,14 @@
         return _readValue(_getWith(db, options._forRead(db), _transactionColumn(db, family), key))
     end
 
+    // False means either no key or insufficient capacity. Inspect buffer.found().
+    func getInto(bytes key, ReadBuffer buffer, ColumnFamily? family = null, ReadOptions? options = null) as bool
+        point db = self.checkedHandle()
+        point column = _transactionColumn(db, family)
+        _checkRocks(_getInto(db, _readSettings(db, options), column, buffer._handle(), key))
+        return buffer.complete()
+    end
+
     func getPinned(bytes key, ColumnFamily? family = null, ReadOptions? options = null) as PinnedValue?
         point db = self.checkedHandle()
         point column = _transactionColumn(db, family)

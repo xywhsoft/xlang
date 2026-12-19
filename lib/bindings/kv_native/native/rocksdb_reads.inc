@@ -3,6 +3,9 @@
 typedef struct {
     XlKvDatabase *db;
     rocksdb_pinnableslice_t *slice;
+#ifdef _WIN32
+    rocksdb_pinnable_handle_t *handle;
+#endif
 } XlRocksPin;
 
 static void adopt_pin(XlKvDatabase *db, rocksdb_pinnableslice_t *slice, char *err,
@@ -18,25 +21,29 @@ static void adopt_pin(XlKvDatabase *db, rocksdb_pinnableslice_t *slice, char *er
         return;
     }
     retain_rocks_database(db);
-    pin->db = db;
-    pin->slice = slice;
+    *pin = (XlRocksPin){.db = db, .slice = slice};
     *out = pin;
+}
+
+static rocksdb_pinnableslice_t *rocks_read_slice(XlKvDatabase *db, XlRocksFamily *family,
+                                                const rocksdb_readoptions_t *options,
+                                                const char *key, size_t length, char **err)
+{
+    if (!key) key = "";
+    if (db->transaction_db)
+        return family
+            ? rocksdb_transactiondb_get_pinned_cf(db->transaction_db, options, family->native, key, length, err)
+            : rocksdb_transactiondb_get_pinned(db->transaction_db, options, key, length, err);
+    return family
+        ? rocksdb_get_pinned_cf(db->database, options, family->native, key, length, err)
+        : rocksdb_get_pinned(db->database, options, key, length, err);
 }
 
 static void rocks_get_pinned(XlKvDatabase *db, XlRocksFamily *family, const rocksdb_readoptions_t *options,
                              const char *key, size_t length, void **out, void **failure)
 {
     char *err = NULL;
-    rocksdb_pinnableslice_t *slice;
-    if (!key) key = "";
-    if (db->transaction_db)
-        slice = family
-            ? rocksdb_transactiondb_get_pinned_cf(db->transaction_db, options, family->native, key, length, &err)
-            : rocksdb_transactiondb_get_pinned(db->transaction_db, options, key, length, &err);
-    else
-        slice = family
-            ? rocksdb_get_pinned_cf(db->database, options, family->native, key, length, &err)
-            : rocksdb_get_pinned(db->database, options, key, length, &err);
+    rocksdb_pinnableslice_t *slice = rocks_read_slice(db, family, options, key, length, &err);
     adopt_pin(db, slice, err, out, failure);
 }
 
@@ -44,6 +51,31 @@ void xl_rocksdb_get_pinned(void *database, void *column, const char *key, size_t
                            void **out, void **failure)
 {
     XlKvDatabase *db = database;
+#ifdef _WIN32
+    /* Only 11.1.1 has v2 handles. Keep the original slice API for explicit
+     * read options, transactions, indexed batches and the 9.11.2 build. */
+    if (!db->transaction_db) {
+        XlRocksFamily *family = column;
+        char *err = NULL;
+        if (!key) key = "";
+        rocksdb_pinnable_handle_t *value = family
+            ? rocksdb_get_pinned_cf_v2(db->database, db->read_options, family->native, key, length, &err)
+            : rocksdb_get_pinned_v2(db->database, db->read_options, key, length, &err);
+        *failure = rocks_io_status(err);
+        *out = NULL;
+        if (!value) return;
+        XlRocksPin *pin = *failure ? NULL : malloc(sizeof(*pin));
+        if (!pin) {
+            rocksdb_pinnable_handle_destroy(value);
+            if (!*failure) *failure = &rocks_no_memory;
+            return;
+        }
+        retain_rocks_database(db);
+        *pin = (XlRocksPin){.db = db, .handle = value};
+        *out = pin;
+        return;
+    }
+#endif
     rocks_get_pinned(db, column, db->read_options, key, length, out, failure);
 }
 
@@ -71,23 +103,105 @@ void xl_rocksdb_pin_close(void *handle)
 {
     XlRocksPin *pin = handle;
     if (!pin) return;
-    rocksdb_pinnableslice_destroy(pin->slice);
+#ifdef _WIN32
+    if (pin->handle) rocksdb_pinnable_handle_destroy(pin->handle);
+#endif
+    if (pin->slice) rocksdb_pinnableslice_destroy(pin->slice);
     xl_rocksdb_close(pin->db);
     free(pin);
+}
+
+static const char *pin_data(XlRocksPin *pin, size_t *size)
+{
+#ifdef _WIN32
+    if (pin->handle) return rocksdb_pinnable_handle_get_value(pin->handle, size);
+#endif
+    return rocksdb_pinnableslice_value(pin->slice, size);
 }
 
 uint64_t xl_rocksdb_pin_size(void *handle)
 {
     size_t size;
-    rocksdb_pinnableslice_value(((XlRocksPin *)handle)->slice, &size);
+    pin_data(handle, &size);
     return size;
 }
 
 void xl_rocksdb_pin_value(void *handle, xbytesview *out)
 {
     size_t size;
-    const char *data = rocksdb_pinnableslice_value(((XlRocksPin *)handle)->slice, &size);
+    const char *data = pin_data(handle, &size);
     *out = (xbytesview){(const unsigned char *)(size ? data : ""), size};
+}
+
+typedef struct {
+    size_t capacity;
+    size_t size;
+    unsigned char found, copied;
+    char data[];
+} XlRocksBuffer;
+
+void *xl_rocksdb_buffer_new(size_t capacity)
+{
+    if (capacity > INT32_MAX || capacity > SIZE_MAX - sizeof(XlRocksBuffer)) return NULL;
+    /* Even an empty value can reach memcpy in the 11.1.1 C adapter. */
+    XlRocksBuffer *buffer = malloc(sizeof(*buffer) + (capacity ? capacity : 1));
+    if (buffer) *buffer = (XlRocksBuffer){.capacity = capacity};
+    return buffer;
+}
+
+void xl_rocksdb_buffer_close(void *handle)
+{
+    free(handle);
+}
+
+int xl_rocksdb_buffer_state(void *handle)
+{
+    XlRocksBuffer *buffer = handle;
+    return buffer->copied ? 2 : buffer->found ? 1 : 0;
+}
+
+uint64_t xl_rocksdb_buffer_size(void *handle)
+{
+    return ((XlRocksBuffer *)handle)->size;
+}
+
+void xl_rocksdb_buffer_value(void *handle, xbytesview *out)
+{
+    XlRocksBuffer *buffer = handle;
+    *out = (xbytesview){(const unsigned char *)buffer->data, buffer->copied ? buffer->size : 0};
+}
+
+static void *rocks_buffer_read(XlKvDatabase *db, XlRocksFamily *family, const rocksdb_readoptions_t *options,
+                               XlRocksBuffer *buffer, const char *key, size_t length)
+{
+    char *err = NULL;
+    buffer->size = 0;
+    buffer->found = buffer->copied = 0;
+    if (!key) key = "";
+#ifdef _WIN32
+    if (!db->transaction_db) {
+        buffer->copied = family
+            ? rocksdb_get_into_buffer_cf(db->database, options, family->native, key, length,
+                                         buffer->data, buffer->capacity, &buffer->size, &buffer->found, &err)
+            : rocksdb_get_into_buffer(db->database, options, key, length,
+                                      buffer->data, buffer->capacity, &buffer->size, &buffer->found, &err);
+        return rocks_io_status(err);
+    }
+#endif
+    /* 9.11.2 and TransactionDB expose slices. Copy only complete values. */
+    rocksdb_pinnableslice_t *slice = rocks_read_slice(db, family, options, key, length, &err);
+    if (slice) {
+        if (!err) {
+            buffer->found = 1;
+            const char *data = rocksdb_pinnableslice_value(slice, &buffer->size);
+            if (buffer->size <= buffer->capacity) {
+                if (buffer->size) memcpy(buffer->data, data, buffer->size);
+                buffer->copied = 1;
+            }
+        }
+        rocksdb_pinnableslice_destroy(slice);
+    }
+    return rocks_io_status(err);
 }
 
 typedef struct {

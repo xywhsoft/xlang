@@ -109,6 +109,7 @@ OFFLINE = {
         'basic': 'rocksdb persistence ok',
         'batches': 'RocksDB write batch example ok',
         'cache': 'RocksDB shared cache example ok',
+        'label_buffer': 'Labels 3 bytes 11 missing 1\nBuffer capacity 8',
         'check_buffers': 'default 4194304\nindex 2097152\nOne buffer per family 6291456',
         'column_families': 'RocksDB column families example ok',
         'indexed': 'RocksDB indexed write example ok',

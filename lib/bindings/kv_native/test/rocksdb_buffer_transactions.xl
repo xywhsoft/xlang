@@ -1,0 +1,69 @@
+import rocksdb
+
+func transaction(string path, bool optimistic)
+    auto db, columns = rocksdb.openTransactionColumnFamilies(path, ["default","other"], optimistic, true, true)
+    auto other = columns[1]
+    db.put(b"k", b"old")
+    other.put(b"k", b"")
+    auto one = rocksdb.ReadBuffer(3)
+    auto two = rocksdb.ReadBuffer(0)
+    assert db.getInto(b"k", one) and one.copy() == b"old"
+    assert db.getInto(b"k", two, other) and two.copy() == b""
+    auto tx = db.begin()
+    tx.put(b"k", b"new")
+    tx.put(b"k", b"long", other)
+    assert db.getInto(b"k", one) and one.copy() == b"old"
+    assert db.getInto(b"k", two, other) and two.copy() == b""
+    tx.commit()
+    assert db.getInto(b"k", one) and one.copy() == b"new"
+    assert not db.getInto(b"k", two, other) and two.found() and two.size() == 4
+    two.resize(4)
+    assert db.getInto(b"k", two, other) and two.copy() == b"long"
+    auto foreign = rocksdb.open(path + "-foreign", exclusive=true)
+    bool mismatch = false
+    try
+        foreign.getInto(b"k", two, other)
+    catch ValueError error
+        mismatch = true
+    end
+    assert mismatch and two.copy() == b"long"
+    foreign.close()
+    assert not db.getInto(b"absent", two, other) and not two.found()
+    int errors = 0
+    try
+        one.resize(-1)
+    catch ValueError error
+        errors += 1
+    end
+    try
+        one.resize(2147483648)
+    catch ValueError error
+        errors += 1
+    end
+    assert errors == 2 and one.copy() == b"new"
+    one.close()
+    try
+        db.getInto(b"k", one)
+    catch RuntimeError error
+        errors += 1
+    end
+    try
+        one.resize(3)
+    catch RuntimeError error
+        errors += 1
+    end
+    assert errors == 4
+    two.close()
+    for column in columns
+        column.close()
+    end
+    db.close()
+end
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database" end
+    transaction(path, false)
+    transaction(path + "-optimistic", true)
+    print("RocksDB transaction buffer reuse ok")
+end

@@ -102,6 +102,12 @@ export class TransactionDatabase
         return _readValue(_txdbGet(self._handle(), key))
     end
 
+    func getInto(bytes key, ReadBuffer buffer, ColumnFamily? family = null) as bool
+        point db = self._handle()
+        _checkRocks(_getInto(db, null, _transactionColumn(db, family), buffer._handle(), key))
+        return buffer.complete()
+    end
+
     func getPinned(bytes key, ColumnFamily? family = null) as PinnedValue?
         point db = self._handle()
         return PinnedValue._read(db, _transactionColumn(db, family), key)
