@@ -61,6 +61,11 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 可从表中链接的历史记录复核候选版本、逐项结果和总数。加上 `--json` 可查看每个库的
 用例数及各平台独有的用例路径。此命令只读取验收记录，未重新执行测试。
 
+## 2026-12-20 第八批本地候选包
+
+[第八批归档记录](../dev/release-materials/provenance/extlib-api-parity-candidates-20261220-08.json)对应 Windows 505 项、Linux 503 项。此次更新 Jieba 2.8.0、LevelDB 2.14.0、GLAD 2.5.0 和 MySQL 2.8.0。
+两个 ZIP 和各自的 `EXAMPLES.md` 位于 `build/ext15/candidates-20261220-08/`，每端 184 个范例和 199 个链接均已核对。Windows 归档目录中的 184 个范例已通过静态检查，93 个离线范例通过 JIT 和独立 AOT。运行后复核了归档和解压目录。安装目录保持原样。
+
 ## 2026-12-19 第七批本地候选包
 
 [第七批归档记录](../dev/release-materials/provenance/extlib-api-parity-candidates-20261219-07.json)对应 Windows 493 项、Linux 491 项。
