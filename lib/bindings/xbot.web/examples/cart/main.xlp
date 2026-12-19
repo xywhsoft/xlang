@@ -1,5 +1,25 @@
 {
     "format": "xlang-project-1",
     "kind": "exe",
-    "entry": "main.xl"
+    "entry": "main.xl",
+    "ide": {
+        "name": "xbot.web · 购物车",
+        "activeConfiguration": "cart",
+        "configurations": [
+            {
+                "id": "cart",
+                "name": "cart.add-one",
+                "run": {
+                    "workingDirectory": ".",
+                    "arguments": ["--config", "webtest.json", "--grep", "cart.add-one"]
+                },
+                "test": {
+                    "program": "../../../../../release/win_x64/xl.exe",
+                    "workingDirectory": ".",
+                    "arguments": ["run", "main.xlp", "--", "--config", "webtest.json", "--grep", "cart.add-one"],
+                    "environment": {"XLANG_PACKAGE_PATH": "../../.."}
+                }
+            }
+        ]
+    }
 }

@@ -171,6 +171,12 @@ end
 - 返回码为 0 全部通过、1 用例失败、2 配置或基础设施错误、3 无匹配。运行目录保存 `report.json`。每次尝试在 `case-N/1` 下写入 `result.json` 和 `steps.jsonl`。失败时先采集 `failure.png`，再清理资源。清理错误单独记录。日志不写入输入值、脚本源码和导航查询参数。自定义步骤名、异常和截图可能包含业务数据，敏感页面可用 `"artifacts": "off"` 关闭截图。
 - `python tools/check_xbot_runner.py` 验证过滤、无匹配、错误配置、独立上下文、超时、失败截图和清理失败。带 `--jit-only` 或 `--aot-only` 可单独跑一种模式。
 
+### 从 xlang IDE 运行单个用例
+
+在本仓库中设置 `XCDP_BROWSER`，在 [webtest.json](examples/cart/webtest.json) 配置测试站，打开 [main.xlp](examples/cart/main.xlp)。选择 `cart.add-one` 配置并执行 IDE 的测试任务。终端显示运行目录与结果，打开该目录的 `index.html` 查看时间线。其他项目可复制 `ide.configurations[].test`，修改相对项目目录的 `program`、`XLANG_PACKAGE_PATH` 与 `--grep` 参数。筛选使用子串，建议用例名保持唯一。
+
+`python tools/check_xbot_ide.py` 在临时目录打开示例副本，通过仓库的 `xlang_ide.exe --task test` 实测测试站写入次数、退出码与报告。诊断窗口隐藏，使用独立设置和会话目录，不改动开发者的工作区。
+
 ### 并行与重试
 
 通过 `suite.run(arg)` 传递 `--workers 2 --retries 1`，或在配置中设置 `workers`（1 到 16）和 `retries`（0 到 5）。并发数超过 1 或重试数大于 0 时，协调进程按用例调度。每次尝试都在新进程中重新加载同一测试程序、启动独立浏览器。用例注册顺序和名称必须稳定，注册时避免执行有副作用的逻辑。
