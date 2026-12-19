@@ -89,6 +89,10 @@ int xl_yaml_mapping_remove(void *handle, struct fy_node *mapping, const char *ke
 int xl_yaml_node_style(struct fy_node *node);
 int xl_yaml_node_set_tag(void *handle, struct fy_node *node, const char *text, size_t length);
 int xl_yaml_node_set_anchor(struct fy_node *node, const char *text, size_t length);
+int xl_yaml_set_metadata(void *document, struct fy_node *node, const char *text, size_t length);
+int xl_yaml_metadata_length(struct fy_node *node);
+void *xl_yaml_copy_metadata(struct fy_node *node);
+void xl_yaml_clear_metadata(void *document);
 void *xl_yaml_reference_name(struct fy_node *target, struct fy_node *base);
 void *xl_yaml_alias_path(struct fy_node *node);
 void *xl_yaml_copy_scalar(struct fy_node *node);

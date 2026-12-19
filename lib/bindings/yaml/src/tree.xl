@@ -39,6 +39,11 @@ extern "xly_node_get_nearest_anchor" @header("yaml_tree_abi.h") @no_raise func _
 extern "fy_node_compare" @header("yaml_tree_abi.h") @no_raise func _compare(_NativeNode left, _NativeNode right) as bool
 extern "fy_node_compare_text" @header("yaml_tree_abi.h") @no_raise func _compareText(_NativeNode node, string text, c_size length) as bool
 extern "fy_node_compare_string" @header("yaml_tree_abi.h") @no_raise func _compareString(_NativeNode node, string source, c_size length) as bool
+extern "xl_yaml_set_metadata" @header("yaml_tree_abi.h") @no_raise @c_span(2,"const char*","size_t") func _setMetadata(point document, _NativeNode node, string text) as c_int
+extern "xl_yaml_metadata_length" @header("yaml_tree_abi.h") @no_raise func _metadataLength(_NativeNode node) as c_int
+extern "xl_yaml_copy_metadata" @header("yaml_tree_abi.h") @no_raise func _copyMetadata(_NativeNode node) as point
+extern "xl_yaml_clear_metadata" @header("yaml_tree_abi.h") @no_raise func _resetMetadata(point document)
+extern "fy_node_clear_meta" @header("yaml_tree_abi.h") @no_raise func _clearMetadata(_NativeNode node)
 extern "fy_node_set_marker" @header("yaml_tree_abi.h") @no_raise func _setMarker(_NativeNode node, c_uint marker) as bool
 extern "fy_node_clear_marker" @header("yaml_tree_abi.h") @no_raise func _clearMarker(_NativeNode node, c_uint marker) as bool
 extern "fy_node_is_marker_set" @header("yaml_tree_abi.h") @no_raise func _hasMarker(_NativeNode node, c_uint marker) as bool
@@ -260,6 +265,25 @@ export class Node
 
     func compareYaml(string source) as bool
         return _compareString(self.checked(), source, c_size(string.byteLen(source)))
+    end
+
+    // An application annotation on this live node. Copies and serialization omit it.
+    func metadata() as cstring?
+        auto node = self.checked()
+        int length = int(_metadataLength(node))
+        if length < 0 then return null end
+        point data = _copyMetadata(node)
+        if data == null then throw RuntimeError "Unable to copy YAML node metadata" end
+        return cstring.take(data, length, _free)
+    end
+
+    func setMetadata(string text)
+        self.owner._storeMetadata(self.checked(), text)
+    end
+
+    func clearMetadata()
+        self.owner._editable()
+        _clearMetadata(self.checked())
     end
 
     func marked(int marker) as bool

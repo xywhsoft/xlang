@@ -1,0 +1,20 @@
+import yaml
+
+// Attach review assignments to an in-memory route list without changing its YAML.
+func main(...)
+    auto doc = yaml.parse("routes: [/health, /about, /invoice]\n")
+    string before = doc.emit()
+    auto routes = doc.requireNode("/routes")
+    for route in routes.items()
+        if route.compareText("/health") then route.setMetadata("platform") end
+        if route.compareText("/invoice") then route.setMetadata("billing") end
+    end
+
+    routes.walkNodes(func(yaml.Node route) as bool
+        auto team = route.metadata()
+        if team != null then println(route.path(), team) end
+        return true
+    end)
+    assert before == doc.emit()
+    doc.clearMetadata()
+end

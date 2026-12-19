@@ -577,6 +577,43 @@ static void check_replace_faults(bool fragment)
     assert(offset > 5 && offset < 32);
 }
 
+static void check_metadata(void)
+{
+    const char input[] = "{list: [one, two]}";
+    void *doc = xl_yaml_open(input, sizeof(input) - 1);
+    void *other = xl_yaml_open(input, sizeof(input) - 1);
+    struct fy_node *node = xl_yaml_node(doc, "/list/1", 7);
+    struct fy_node *list = xl_yaml_node(doc, "/list", 5);
+    assert(node && list && xl_yaml_metadata_length(node) < 0);
+    assert(xl_yaml_set_metadata(other, node, "x", 1) == -1);
+    assert(xl_yaml_set_metadata(doc, node, NULL, 1) == -1);
+    assert(xl_yaml_set_metadata(doc, node, "x", 16777217) == -1);
+    xl_yaml_close(other);
+    char raw[] = {'a', 0, 'b'};
+    assert(!xl_yaml_set_metadata(doc, node, raw, 3));
+    memset(raw, 0, 3);
+    fail_allocation = call_count + 1;
+    assert(xl_yaml_set_metadata(doc, node, "new", 3) == -2);
+    assert(call_count == fail_allocation && xl_yaml_metadata_length(node) == 3);
+    fail_allocation = call_count + 1;
+    assert(!xl_yaml_copy_metadata(node));
+    assert(call_count == fail_allocation);
+    fail_allocation = 0;
+    char *saved = xl_yaml_copy_metadata(node);
+    assert(!xl_yaml_set_metadata(doc, node, NULL, 0));
+    assert(!xl_yaml_metadata_length(node));
+    assert(!xl_yaml_set_metadata(doc, list, "list", 4));
+    xl_yaml_clear_metadata(doc);
+    xl_yaml_clear_metadata(doc);
+    assert(xl_yaml_metadata_length(node) == -1 && !xl_yaml_copy_metadata(list));
+    assert(!xl_yaml_set_metadata(doc, node, "again", 5));
+    assert(xl_yaml_sequence_remove(list, 1) == 1);
+    assert(!xl_yaml_set_metadata(doc, list, "last", 4));
+    xl_yaml_close(doc);
+    assert(saved && !memcmp(saved, "a\0b", 4));
+    free(saved);
+}
+
 static void check_alias_ownership(void)
 {
     const char input[] = "{source: &cfg {size: 4}, list: []}";
@@ -635,6 +672,7 @@ int main(void)
     check_replace_faults(false);
     check_value_ownership();
     check_alias_ownership();
+    check_metadata();
     checkpoint_lifetime();
     const char source[] = "key: value\n";
     for (fail_allocation = 1; fail_allocation <= 2; ++fail_allocation) {

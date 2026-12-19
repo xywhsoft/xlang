@@ -1,0 +1,56 @@
+import yaml
+
+func main(...)
+    auto doc = yaml.parse("{a: 1, b: [2]}")
+    auto first = doc.requireNode("/a")
+    first.setMetadata("keep")
+    int failures = 0
+    try
+        doc.walkNodes(func(yaml.Node item) as bool
+            assert (first.metadata() ?? "") == "keep"
+            item.setMetadata("blocked")
+            return true
+        end)
+    catch RuntimeError err
+        failures += 1
+    end
+    try
+        doc.walkNodes(func(yaml.Node item) as bool
+            doc.clearMetadata()
+            return true
+        end)
+    catch RuntimeError err
+        failures += 1
+    end
+    try
+        doc.setEntry("", "b", "[broken")
+    catch ValueError err
+        failures += 1
+    end
+    assert failures == 3 and (first.metadata() ?? "") == "keep"
+    doc.appendValue("/b", yaml.Value.text("3"))
+    try
+        first.metadata()
+    catch RuntimeError err
+        failures += 1
+    end
+    assert (doc.requireNode("/a").metadata() ?? "") == "keep"
+    doc.setValue("", "b", yaml.Value.text("replaced"))
+    auto next = doc.requireNode("/a")
+    assert next.metadata() == null
+    next.setMetadata("new")
+    assert (next.metadata() ?? "") == "new"
+    doc.close()
+    try
+        next.clearMetadata()
+    catch RuntimeError err
+        failures += 1
+    end
+    try
+        doc.clearMetadata()
+    catch RuntimeError err
+        failures += 1
+    end
+    assert failures == 6
+    println("YAML metadata lifetime ok")
+end

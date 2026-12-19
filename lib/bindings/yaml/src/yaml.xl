@@ -393,6 +393,19 @@ export class Document
         end
     end
 
+    func _storeMetadata(_NativeNode node, string text)
+        self._editable()
+        c_int status = _setMetadata(self.handle, node, text)
+        if status == -1 then throw ValueError "Invalid YAML node or metadata exceeds 16 MiB" end
+        if status != 0 then throw RuntimeError "Unable to store YAML node metadata" end
+    end
+
+    func clearMetadata()
+        self._editable()
+        self._treeRevision()
+        _resetMetadata(self.handle)
+    end
+
     func _editable()
         if self.walks > 0 then throw RuntimeError "Cannot edit a YAML tree during traversal" end
         if self.sorting then throw RuntimeError "Cannot change a YAML document during a sort callback" end

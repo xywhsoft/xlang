@@ -38,6 +38,7 @@ typedef struct XlYamlDocument {
     int line;
     int column;
     char error[512];
+    bool meta_registered;
 } XlYamlDocument;
 
 enum { YAML_INPUT_LIMIT = 16 * 1024 * 1024 };
@@ -589,6 +590,60 @@ static struct fy_node *text_node(struct fy_document *doc, const char *text, size
         fy_node_set_style(node, FYNS_DOUBLE_QUOTED) == FYNS_DOUBLE_QUOTED) return node;
     fy_node_free(node);
     return NULL;
+}
+
+/* The SDK calls the destructor on replacement, clearing, unregistering
+ * and node destruction. It never needs an xlang object or a document
+ * wrapper address (commit_copy swaps the wrappers). */
+typedef struct NodeMetadata {
+    size_t length;
+    char bytes[];
+} NodeMetadata;
+
+static void release_metadata(struct fy_node *node, void *payload, void *user)
+{
+    (void)node;
+    (void)user;
+    free(payload);
+}
+
+XL_YAML_API int xl_yaml_set_metadata(void *handle, struct fy_node *node, const char *text, size_t length)
+{
+    XlYamlDocument *owner = handle;
+    if (!xl_yaml_valid(owner) || !node || fy_node_document(node) != owner->document ||
+        length > YAML_INPUT_LIMIT || (length && !text)) return -1;
+    NodeMetadata *item = malloc(sizeof(*item) + length);
+    if (!item) return -2;
+    item->length = length;
+    if (length) memcpy(item->bytes, text, length);
+    if (!owner->meta_registered) {
+        if (fy_document_register_meta(owner->document, release_metadata, NULL)) goto fail;
+        owner->meta_registered = true;
+    }
+    if (!fy_node_set_meta(node, item)) return 0;
+fail:
+    free(item);
+    return -2;
+}
+
+XL_YAML_API int xl_yaml_metadata_length(struct fy_node *node)
+{
+    NodeMetadata *item = fy_node_get_meta(node);
+    return item ? (int)item->length : -1;
+}
+
+XL_YAML_API void *xl_yaml_copy_metadata(struct fy_node *node)
+{
+    NodeMetadata *item = fy_node_get_meta(node);
+    return item ? copy_bytes(item->bytes, item->length) : NULL;
+}
+
+XL_YAML_API void xl_yaml_clear_metadata(void *handle)
+{
+    XlYamlDocument *owner = handle;
+    if (!xl_yaml_valid(owner) || !owner->meta_registered) return;
+    fy_document_unregister_meta(owner->document);
+    owner->meta_registered = false;
 }
 
 enum { YAML_ALIAS = 3 };

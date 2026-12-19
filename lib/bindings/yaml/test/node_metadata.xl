@@ -1,0 +1,38 @@
+import yaml
+
+func main(...)
+    auto doc = yaml.parse("{group: [alpha, beta]}")
+    string original = doc.emit()
+    auto node = doc.requireNode("/group/1")
+    assert node.metadata() == null
+    node.setMetadata("区\0别")
+    auto saved = node.metadata()
+    assert saved != null and saved == "区\0别"
+    node.setMetadata("")
+    auto empty = node.metadata()
+    assert empty != null and empty == ""
+    node.clearMetadata()
+    node.clearMetadata()
+    assert node.metadata() == null
+    node.setMetadata("billing")
+    auto key = doc.requireNode().entries()[0].key
+    if key == null then throw RuntimeError "Expected a key" end
+    key.setMetadata("routes")
+    doc.requireNode().setMetadata("root")
+    assert (key.metadata() ?? "") == "routes" and (doc.requireNode().metadata() ?? "") == "root"
+    assert (doc.requireNode("/group/1").metadata() ?? "") == "billing"
+    assert doc.emit() == original
+    auto copied = doc.copy()
+    auto subtree = node.copyDocument()
+    assert copied.requireNode("/group/1").metadata() == null
+    assert subtree.requireNode().metadata() == null
+    doc.clearMetadata()
+    doc.clearMetadata()
+    assert node.metadata() == null and key.metadata() == null
+    assert doc.requireNode().metadata() == null
+    node.setMetadata("again")
+    assert (node.metadata() ?? "") == "again"
+    doc.close()
+    assert saved != null and saved == "区\0别"
+    println("YAML metadata snapshots ok")
+end
