@@ -127,6 +127,34 @@ func TestOffline(t *testing.T) {
 		t.Fatal("lock left behind")
 	}
 }
+
+func TestIdePreview(t *testing.T) {
+	c := projectFixture(t)
+	c.Command = "add"
+	c.Arg = "demo.wave"
+	c.Preview = true
+	c.Dry = true
+	atomic(filepath.Join(c.Source, "demo.wave-1.0.0.xlpkg"), fixture(c.Arg, "1.0.0"))
+	preview := c.run().(map[string]any)
+	c.Expect = preview["fingerprint"].(string)
+	c.Dry = false
+	c.Preview = false
+	original := read(c.Project)
+	atomic(c.Project, append(original, ' '))
+	rejects(t, "after preview", func() { c.run() })
+	if exists(c.Project + ".lock.json") {
+		t.Fatal("stale plan was applied")
+	}
+	atomic(c.Project, original)
+	c.run()
+	c.Command = "verify"
+	c.Expect = ""
+	c.Snapshot = c.Project + ".snapshot"
+	atomic(c.Snapshot, original)
+	rejects(t, "changed since snapshot", func() { c.run() })
+	atomic(c.Snapshot, read(c.Project))
+	c.run()
+}
 func TestInvalidArchives(t *testing.T) {
 	for _, path := range []string{"../bad", "a/../b", "a\\b", "/foo", "COM1.txt", "a/CON", "abc.", "D:/data"} {
 		if validPath(path) {

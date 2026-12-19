@@ -262,6 +262,21 @@ func (c Options) projectFile() string {
 }
 func (c Options) project() any {
 	file := c.projectFile()
+	dir := filepath.Dir(file)
+	store := filepath.Join(dir, ".xlang", "pm", filepath.Base(file))
+	pending := exists(store + ".busy")
+	if pending && c.Command != "list" && c.Command != "explain" {
+		require(c.Command == "restore", "package transaction interrupted or busy; run xl pm restore")
+		if !c.Dry {
+			safeRoot(store)
+			func() {
+				defer acquire(store + ".mutex").Close()
+				if exists(store + ".busy") {
+					settle(store, file)
+				}
+			}()
+		}
+	}
 	raw := read(file)
 	var proj struct {
 		Format            string
@@ -269,15 +284,21 @@ func (c Options) project() any {
 	}
 	parse(raw, &proj)
 	require(proj.Format == "xlang-project-1", "unsupported project format")
+	if c.Snapshot != "" {
+		var captured struct{ PackageReferences []Reference }
+		parse(read(c.Snapshot), &captured)
+		require(bytes.Equal(pretty(captured.PackageReferences), pretty(proj.PackageReferences)), "project dependencies changed since snapshot; reload project")
+	}
 	refs := proj.PackageReferences
 	if refs == nil {
 		refs = []Reference{}
 	}
-	dir := filepath.Dir(file)
-	store := filepath.Join(dir, ".xlang", "pm", filepath.Base(file))
 	lockPath := file + ".lock.json"
 	old := optional(lockPath)
 	l := Lock{Format: lockVersion, Targets: map[string]Graph{}}
+	if pending && c.Command == "restore" && !c.Dry && len(refs) == 0 && old == nil {
+		return l
+	}
 	if old != nil {
 		parse(old, &l)
 		require(l.Format == lockVersion && l.Targets != nil, "invalid project lock")
@@ -431,6 +452,15 @@ func (c Options) project() any {
 		}
 		return c.Out
 	}
+	// Bind confirmation to the original project and lock, the target, and all
+	// resolved bytes. An edit or a newer release requires a fresh preview.
+	if c.Preview || c.Expect != "" {
+		digest := hash(pretty([]any{file, c.Command, c.Target, hash(raw), hash(old), refs, l}))
+		require(c.Expect == "" || digest == c.Expect, "project, lock or resolved packages changed after preview")
+		if c.Preview {
+			return map[string]any{"fingerprint": digest, "direct": refs, "lock": l}
+		}
+	}
 	if c.Dry {
 		return l
 	}
@@ -495,9 +525,8 @@ func (c Options) install(store string, l Lock, contents Files, file string, befo
 	safeRoot(store)
 	parent := filepath.Dir(store)
 	must(os.MkdirAll(parent, 0755))
-	busy := store + ".busy"
-	must(os.Mkdir(busy, 0700))
-	defer os.Remove(busy)
+	defer acquire(store + ".mutex").Close()
+	require(!exists(store+".busy"), "package transaction interrupted; run xl pm restore")
 	require(bytes.Equal(read(file), before) && bytes.Equal(optional(file+".lock.json"), old), "project changed, retry")
 	stage, e := os.MkdirTemp(parent, ".install-")
 	must(e)
@@ -547,47 +576,30 @@ func (c Options) install(store string, l Lock, contents Files, file string, befo
 	}
 	require(bytes.Equal(read(file), before) && bytes.Equal(optional(file+".lock.json"), old), "concurrent project edit")
 	must(os.MkdirAll(store, 0755))
-	undo := []func(){}
-	committed := false
-	defer func() {
-		if !committed {
-			for i := len(undo) - 1; i >= 0; i-- {
-				undo[i]()
-			}
-		}
-	}()
+	journal := transaction{Format: "xlpm-install-1", Before: hash(before), After: hash(after), Old: old, Next: hash(next)}
 	for _, t := range sorted(l.Targets) {
-		if c.Locked && t != c.Target {
-			continue
+		if !c.Locked || t == c.Target {
+			journal.Targets = append(journal.Targets, t)
 		}
-		target, backup := filepath.Join(store, t), filepath.Join(stage, t+".before")
+	}
+	atomic(filepath.Join(stage, "transaction.json"), pretty(journal))
+	busy := store + ".busy"
+	must(os.Rename(stage, busy))
+	defer settle(store, file)
+	for _, t := range journal.Targets {
+		target := filepath.Join(store, t)
 		if exists(target) {
 			checkManaged(target)
-			must(os.Rename(target, backup))
-			undo = append(undo, func() { must(os.Rename(backup, target)) })
+			must(os.Rename(target, filepath.Join(busy, t+".before")))
 		}
-		must(os.Rename(filepath.Join(stage, t), target))
-		undo = append(undo, func() { must(os.Rename(target, filepath.Join(stage, t))) })
+		must(os.Rename(filepath.Join(busy, t), target))
 	}
+	require(bytes.Equal(read(file), before) && bytes.Equal(optional(file+".lock.json"), old), "concurrent project edit")
 	if !bytes.Equal(old, next) {
-		lock := file + ".lock.json"
-		if next == nil {
-			if old != nil {
-				must(os.Remove(lock))
-			}
-		} else {
-			atomic(lock, next)
-		}
-		undo = append(undo, func() {
-			if old == nil {
-				must(os.Remove(lock))
-			} else {
-				atomic(lock, old)
-			}
-		})
+		replaceLock(file, next)
 	}
 	if !bytes.Equal(before, after) {
+		require(bytes.Equal(read(file), before), "concurrent project edit")
 		atomic(file, after)
 	}
-	committed = true
 }

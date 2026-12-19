@@ -12,6 +12,8 @@ import (
 )
 
 type Options struct {
+	Snapshot, Expect                                                   string
+	Preview                                                            bool
 	Command, Project, Target, Source, Out, From, Arg, Cache, SDK       string
 	JSON, Dry, Offline, Locked, Draft, Submit, Pre, TokenStdin, Native bool
 }
@@ -28,8 +30,9 @@ func options(args []string) Options {
 	if v := os.Getenv("XLPM_CACHE"); v != "" {
 		c.Cache = v
 	}
-	values := map[string]*string{"--project": &c.Project, "--target": &c.Target, "--source": &c.Source, "--out": &c.Out, "--from": &c.From}
+	values := map[string]*string{"--project": &c.Project, "--target": &c.Target, "--source": &c.Source, "--out": &c.Out, "--from": &c.From, "--snapshot": &c.Snapshot, "--expect": &c.Expect}
 	flags := map[string]*bool{"--json": &c.JSON, "--dry-run": &c.Dry, "--locked": &c.Locked, "--offline": &c.Offline, "--submit": &c.Submit, "--draft": &c.Draft, "--pre": &c.Pre, "--token-stdin": &c.TokenStdin, "--allow-native": &c.Native}
+	flags["--preview"] = &c.Preview
 	for i := 0; i < len(args); i++ {
 		s := args[i]
 		if i == 0 {
@@ -48,6 +51,10 @@ func options(args []string) Options {
 		}
 	}
 	validateTargets([]string{c.Target})
+	if c.Preview {
+		c.Dry = true
+	}
+	require(c.Snapshot == "" || c.Command == "verify", "--snapshot is reserved for compiler verification")
 	return c
 }
 func main() {
@@ -105,6 +112,7 @@ func (c Options) run() any {
 		pkg := inspect(files)
 		raw := zipFiles(files)
 		unzip(raw, maxBytes)
+		require(c.Expect == "" || c.Expect == hash(raw), "package changed after preview")
 		if c.Out == "" {
 			c.Out = pkg.Name + "-" + pkg.Version + ".xlpkg"
 		}

@@ -1223,7 +1223,7 @@ static int xlcShellOptionTakesValue(const char* arg)
            xlcShellTextEquals(arg,"--cc") || xlcShellTextEquals(arg,"--clang") ||
            xlcShellTextEquals(arg,"--api-level") || xlcShellTextEquals(arg,"--sysroot") ||
            xlcShellTextEquals(arg,"--ndk") || xlcShellTextEquals(arg,"--extlibs") ||
-           xlcShellTextEquals(arg,"--target") || xlcShellTextEquals(arg,"-D") ||
+           xlcShellTextEquals(arg,"--pm-project") || xlcShellTextEquals(arg,"--target") || xlcShellTextEquals(arg,"-D") ||
            xlcShellTextEquals(arg,"-U") || xlcShellTextEquals(arg, "--input-report") ||
            xlcShellTextEquals(arg, "--emit") ||
            xlcShellTextEquals(arg, "--backend") ||
@@ -1434,6 +1434,8 @@ static int xlcShellApplyContextOptions(XLC_Context* ctx, int argc, char** argv)
 
 /* Non-NULL only inside the short-lived profile compiler child. */
 static const char* xlProfileSettings;
+static const char* xlPmOwner;
+static int xlPmSelect(XLC_Context* ctx,const char* file,const char* snapshot);
 static XLC_Context* xlcShellCreateContext(int argc, char** argv)
 {
     XLC_ContextOptions options;
@@ -1443,6 +1445,11 @@ static XLC_Context* xlcShellCreateContext(int argc, char** argv)
     const char* command;
 
     xlcShellNativeLinkageSpecified = 0;
+    xlPmOwner=xlcShellFindValue(argc,argv,"--pm-project",3);
+    if (xlcShellHasFlag(argc,argv,"--pm-project") && (!xlPmOwner || !xlcShellIsProjectPath(xlPmOwner))) {
+        xl6ConsolePuts(XL6_CONSOLE_STDERR,"--pm-project requires the original project file\n");
+        return NULL;
+    }
     options = xlcDefaultContextOptions();
     options.workDir = ".";
     options.tempDir = xlcShellDefaultTempDir(defaultTempDir, sizeof(defaultTempDir)) ? defaultTempDir : NULL;
@@ -1484,6 +1491,12 @@ static XLC_Context* xlcShellCreateContext(int argc, char** argv)
         xlcDestroyContext(ctx);
         return NULL;
     }
+    /* The IDE may compile a private snapshot or analyze its entry directly.
+     * Use the original project only for the locked dependency graph. */
+    if (xlPmOwner && !xlPmSelect(ctx,xlPmOwner,xlcShellIsProjectPath(argv[2])?argv[2]:NULL)) {
+        xlcDestroyContext(ctx);
+        return NULL;
+    }
     return ctx;
 }
 
@@ -1520,12 +1533,15 @@ static int xlPmExec(const char** args,size_t count)
     return rc;
 }
 
-static int xlPmSelect(XLC_Context* ctx,const char* file,const char* dir)
+static int xlPmSelect(XLC_Context* ctx,const char* file,const char* snapshot)
 {
-    const char* args[]={"verify","--offline","--locked","--target",xlcShellTarget,"--project",file};
-    if (xlPmExec(args,7)) return 0;
-    char* name=xrtPathName(file);
-    char* root=name?xrtFormat("%s/.xlang/pm/%s/%s",*dir?dir:".",name,xlcShellTarget):NULL;
+    const char* args[]={"verify","--offline","--locked","--target",xlcShellTarget,"--project",file,"--snapshot",snapshot};
+    if (xlPmExec(args,snapshot?9:7)) return 0;
+    char* full=xrtPathAbs(file);
+    char* dir=full?xrtPathParent(full):NULL;
+    char* name=full?xrtPathName(full):NULL;
+    char* root=name && dir?xrtFormat("%s/.xlang/pm/%s/%s",dir,name,xlcShellTarget):NULL;
+    xrtFree(dir);xrtFree(full);
     char* abs=root?xrtPathAbs(root):NULL;
     xrtFree(name);xrtFree(root);
     if (!abs || !xrtDirExists(abs)) {
@@ -1555,7 +1571,7 @@ static int xlcShellAddProject(XLC_Context* ctx, const char* file)
         xlcShellProjectFree(&project);
         return 0;
     }
-    if (project.managed && !xlPmSelect(ctx,file,project.dir)) {
+    if (project.managed && !xlPmOwner && !xlPmSelect(ctx,file,NULL)) {
         xlcShellProjectFree(&project);
         return 0;
     }

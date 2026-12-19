@@ -39,6 +39,14 @@ class PackageCommands(unittest.TestCase):
             run("pm", "add", package)
             self.assertEqual(json.loads(project.read_bytes())["custom"], 7)
             self.assertEqual(run("run", "demo.xlp").strip(), b"42")
+            snapshot = base / "request.xlp"
+            captured = dict(json.loads(project.read_bytes()), entry=str(app / "main.xl"))
+            snapshot.write_text(json.dumps(captured, ensure_ascii=False), encoding="utf8")
+            run("check", snapshot, "--pm-project", project)
+            run("check", "main.xl", "--pm-project", project)
+            captured["packageReferences"] = []
+            snapshot.write_text(json.dumps(captured, ensure_ascii=False), encoding="utf8")
+            run("check", snapshot, "--pm-project", project, success=False)
             lock = app / "demo.xlp.lock.json"
             before = lock.read_bytes()
             run("pm", "export", "--out", "deps.xlbundle")

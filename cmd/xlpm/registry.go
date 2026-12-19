@@ -188,6 +188,11 @@ func (c Options) registry() any {
 		require(!(c.Submit && c.Draft), "choose either --draft or --submit")
 		b := read(c.Arg)
 		pkg := inspect(unzip(b, 1<<20))
+		require(c.Expect == "" || hash(b) == c.Expect, "archive changed after preview")
+		if c.Preview {
+			require(!pkg.native() && verRE.MatchString(pkg.Version) && pkg.License != "" && pkg.Description != "" && len(pkg.Targets) > 0, "expected a pure xlang package with license, description and targets")
+			return map[string]any{"fingerprint": hash(b), "name": pkg.Name, "version": pkg.Version, "license": pkg.License, "description": pkg.Description, "bytes": len(b)}
+		}
 		require(!pkg.native() && verRE.MatchString(pkg.Version) && pkg.License != "" && pkg.Description != "" && len(pkg.Targets) > 0, "online submissions require pure xlang, SemVer, license, description and targets")
 		if c.Dry {
 			return pkg
