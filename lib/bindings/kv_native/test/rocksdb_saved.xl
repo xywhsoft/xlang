@@ -1,0 +1,55 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Missing database path" end
+    auto options = rocksdb.Options()
+    options.setCreateIfMissing(true)
+    options.setErrorIfExists(true)
+    options.setCreateMissingColumnFamilies(true)
+    options.setMaxOpenFiles(c_int(137))
+    auto db, families = rocksdb.openColumnFamiliesWith(path, options, ["default", "data"])
+    families[1].put(b"record", b"ok\0data")
+    db.setOptions(["write_buffer_size"], ["4194304"], families[1])
+    for family in families
+        family.close()
+    end
+    db.close()
+    options.close()
+
+    auto envHandle = rocksdb.Environment()
+    auto cache = rocksdb.Cache.lru(c_size(1048576))
+    auto snapshot = rocksdb.SavedOptions(path, envHandle, cache)
+    cache.close()
+    envHandle.close()
+    assert snapshot.count() == 2
+    auto settings = snapshot.databaseOptions()
+    assert settings.maxOpenFiles() == 137
+    settings.setCreateIfMissing(false)
+    settings.setErrorIfExists(false)
+    settings.setMaxOpenFiles(c_int(256))
+    auto fresh = snapshot.databaseOptions()
+    assert fresh.maxOpenFiles() == 137
+    fresh.close()
+    array<string> names = []
+    array<rocksdb.Options> copies = []
+    for index in range(snapshot.count())
+        names.append(snapshot.name(index))
+        copies.append(snapshot.familyOptions(index))
+    end
+    snapshot.close()
+    snapshot.close()
+    assert names[0] == "default" and names[1] == "data"
+    assert copies[1].writeBufferSize() == c_size(4194304)
+    auto reopened, handles = rocksdb.openColumnFamiliesWith(path, settings, names, copies, readOnly=true)
+    settings.close()
+    for item in copies
+        item.close()
+    end
+    assert (handles[1].get(b"record") ?? b"") == b"ok\0data"
+    for item in handles
+        item.close()
+    end
+    reopened.close()
+    println("RocksDB saved options reopen ok")
+end

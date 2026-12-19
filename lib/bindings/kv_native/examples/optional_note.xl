@@ -1,0 +1,29 @@
+import leveldb
+
+// A missing customer note inherits the default. Saving an empty note hides it.
+func note(leveldb.Database db, bytes key, bytes fallback) as bytes
+    auto status, text = db.getStatus(key)
+    if status.isNotFound() then return fallback end
+    if not status.ok() then throw RuntimeError "Read failed with status " + string(int(status.code)) end
+    return text ?? b""
+end
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = leveldb.open(path)
+    bytes account = b"note\0customer-43"
+    bytes fallback = b"Email receipt"
+    try
+        assert note(db, account, fallback) == fallback
+        auto hidden = db.putStatus(account, b"")
+        assert hidden.ok() and note(db, account, fallback) == b""
+        auto saved = db.putStatus(account, b"Paper receipt")
+        assert saved.ok() and note(db, account, fallback) == b"Paper receipt"
+        auto reset = db.removeStatus(account)
+        assert reset.ok() and note(db, account, fallback) == fallback
+    finally
+        db.close()
+    end
+    print("Customer note: inherited, hidden, custom, reset")
+end

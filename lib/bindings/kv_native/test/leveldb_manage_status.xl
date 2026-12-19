@@ -1,0 +1,39 @@
+import leveldb
+
+// Only repair a database this test created exclusively. Destroy in memory only.
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Expected an isolated XLANG_KV_PATH" end
+    auto marker = leveldb.open(path, exclusive=true)
+    assert marker.putStatus(b"verify", b"disk").ok()
+    marker.close()
+    assert leveldb.repairStatus(path).ok()
+    auto checked = leveldb.open(path, createIfMissing=false)
+    assert (checked.get(b"verify") ?? b"") == b"disk"
+    checked.close()
+    auto memory = leveldb.Environment(memory=true)
+    auto options = leveldb.OpenOptions()
+    options.setEnvironment(memory)
+    memory.close()
+    string target = "/repairs"
+    auto missing = leveldb.repairStatus(target, options)
+    assert not missing.ok() and missing.detail != b""
+    options.setCreateIfMissing(true)
+    auto state, source = leveldb.openStatus(target, options)
+    if source == null then throw RuntimeError "Missing source" end
+    assert state.ok() and source.putStatus(b"label", b"retained").ok()
+    source.close()
+    assert leveldb.repairStatus(target, options).ok()
+    options.setCreateIfMissing(false)
+    auto opened, restored = leveldb.openStatus(target, options)
+    if restored == null then throw RuntimeError "Cannot open restored database" end
+    auto status, value = restored.getStatus(b"label")
+    assert opened.ok() and status.ok() and (value ?? b"") == b"retained"
+    restored.close()
+    assert leveldb.destroyDatabaseStatus(target, options).ok()
+    auto removed, none = leveldb.openStatus(target, options)
+    assert removed.isInvalidArgument() and none == null
+    options.close()
+    assert not missing.ok()
+    println("leveldb repair and destroy status ok")
+end

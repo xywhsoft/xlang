@@ -189,7 +189,8 @@ export class Snapshot
     end
 
     func getStatus(bytes key) as (Status,bytes?)
-        auto data, length, error = _snapshotStatus(self.checkedHandle(), key)
+        auto native, config = _snapshotHandles(self.checkedHandle())
+        auto data, length, error = _dbGetStatus(native, config, key)
         return _sstReadResult(data, length, error)
     end
 

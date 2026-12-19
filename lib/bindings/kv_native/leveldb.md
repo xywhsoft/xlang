@@ -1,4 +1,57 @@
 
+## Database operations with native status
+
+Use `db.getStatus(key, reads)` for a pair of `Status` and optional bytes.
+A successful empty value has `status.ok()` and a non-null, zero-length result.
+A missing key has `status.isNotFound()` and null data. Other failures also
+return null data. Inspect the status category and its owned `detail` bytes
+before deciding whether to retry. The original throwing methods remain available.
+
+```xl
+auto status, value = db.getStatus(b"note")
+if status.isNotFound() then
+    println("Use the default note")
+elseif status.ok() then
+    println("Stored bytes", (value ?? b"").length)
+else
+    println("Read failed", int(status.code))
+end
+```
+
+`db.putStatus(key, value, writes)`, `db.removeStatus(key, writes)` and
+`db.writeStatus(batch, writes)` return a status. Omit the final options
+argument to use the database defaults. Deleting a missing key succeeds.
+`snapshot.getStatus(key)` uses the retained snapshot even after closing the
+database. Closed handles and snapshots from another database remain usage
+errors and raise exceptions. The adapter copies status details including
+embedded NUL bytes before releasing the C++ result.
+
+Run `examples/optional_note.xl` with `XLANG_KV_PATH` pointing to a fresh
+directory. The example distinguishes inheriting a default note from
+intentionally hiding it with an empty value.
+
+The C ABI exposes opaque handles for the database and options. These
+status methods use the exact handle layouts of the two pinned LevelDB 1.23
+builds. The staging tool checks the vendor library digest before compiling.
+
+### Open, repair and destroy
+
+Use `auto state, db = leveldb.openStatus(path, exclusive=true)` to create
+a catalog only if it does not exist. On failure the database is null.
+`createIfMissing=false` prevents accidental creation. In LevelDB 1.23 an
+absent database in this mode and an already existing database in exclusive
+mode both produce InvalidArgument. An open database may retain its lock
+while a snapshot or iterator survives. Check `state` before using the handle.
+`examples/start_catalog.xl` uses a fresh `XLANG_KV_PATH` for this workflow.
+
+Pass an `OpenOptions` object as the second argument to specify a custom
+environment or other settings. Both overloads accept `syncWrite`.
+`leveldb.repairStatus(path, options)` and `leveldb.destroyDatabaseStatus(path, options)`
+return the SDK status. Omit the options to use defaults. Close all users
+and back up the directory first. Repair can discard data and destroy
+removes the database. Invalid paths containing NUL and closed options
+are usage errors and still throw.
+
 ## LevelDB batches, snapshots, and iterators
 
 - Create a `WriteBatch` to queue `put` and `remove` calls. `Database.write(batch)` commits the

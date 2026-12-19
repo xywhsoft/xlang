@@ -1,3 +1,9 @@
+extern "xl_rocksdb_latest_options" @header("rocksdb_configuration_abi.h") @no_raise @c_outputs(4,5) func _latestOptions(string path, _RocksEnv env, _CacheNative cache, c_int ignoreUnknown) as (point,point)
+extern "xl_rocksdb_latest_destroy" @header("rocksdb_configuration_abi.h") @no_raise func _latestDestroy(point handle)
+extern "xl_rocksdb_latest_count" @header("rocksdb_configuration_abi.h") @no_raise func _latestCount(point handle) as c_size
+extern "xl_rocksdb_latest_name" @header("rocksdb_configuration_abi.h") @no_raise @c_result("cstring") func _latestName(point handle, c_size index) as string?
+extern "xl_rocksdb_latest_database" @header("rocksdb_configuration_abi.h") @no_raise func _latestDatabase(point handle) as _OptionsNative
+extern "xl_rocksdb_latest_family" @header("rocksdb_configuration_abi.h") @no_raise func _latestFamily(point handle, c_size index) as _OptionsNative
 extern "xl_rocksdb_option_parse" @header("rocksdb_configuration_abi.h") @no_raise func _optionParse(_OptionsNative settings, string text, _OptionsNative target) as point
 extern "xl_rocksdb_option_stats" @header("rocksdb_configuration_abi.h") @no_raise func _optionStats(_OptionsNative settings) as point
 extern "xl_rocksdb_option_multipliers" @header("rocksdb_configuration_abi.h") @no_raise @c_array_group(1,1,1,"size_t",2) @c_array_input(1,0,"const int*","value") func _optionMultipliers(_OptionsNative settings, array<c_int> values, int count)
@@ -127,5 +133,57 @@ func _openDescriptors(string path, Options options, array<string> names,
         return _takeColumns(operation, names)
     finally
         _descriptorsClose(list)
+    end
+end
+
+// A snapshot of the most recent OPTIONS file, separate from the live database.
+export class SavedOptions
+    private point handle = null
+
+    create(string path, Environment storage, Cache cache, bool ignoreUnknown=false)
+        _checkPath(path)
+        auto saved, failure = _latestOptions(path, _environmentNative(storage._handle()), cache._handle(), c_int(ignoreUnknown))
+        _checkRocks(failure)
+        if saved == null then throw RuntimeError "Unable to load RocksDB options" end
+        self.handle = saved
+    end
+
+    destroy()
+        _latestDestroy(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _latestDestroy(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "Saved RocksDB options are closed" end
+        return self.handle
+    end
+
+    func count() as int
+        return int(_latestCount(self.checked()))
+    end
+
+    private func checkIndex(int index)
+        if index < 0 or index >= self.count() then throw ValueError "Invalid saved column family index" end
+    end
+
+    func name(int index) as string
+        self.checkIndex(index)
+        auto value = _latestName(self.checked(), c_size(index))
+        if value == null then throw RuntimeError "Missing RocksDB column family name" end
+        return value
+    end
+
+    func databaseOptions() as Options
+        return Options._copySaved(_latestDatabase(self.checked()))
+    end
+
+    func familyOptions(int index) as Options
+        self.checkIndex(index)
+        return Options._copySaved(_latestFamily(self.checked(), c_size(index)))
     end
 end

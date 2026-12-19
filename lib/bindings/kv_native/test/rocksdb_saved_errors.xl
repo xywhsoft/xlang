@@ -1,0 +1,59 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Missing database path" end
+    auto disk = rocksdb.Environment()
+    auto cache = rocksdb.Cache.lru(c_size(1048576))
+    bool missing = false
+    try
+        rocksdb.SavedOptions(path, disk, cache)
+    catch RuntimeError error
+        missing = error.message != ""
+    end
+    assert missing
+    auto original = rocksdb.open(path, exclusive=true)
+    original.close()
+    auto fresh = rocksdb.SavedOptions(path, disk, cache)
+    disk.close()
+    assert fresh.count() == 1 and fresh.name(0) == "default"
+    fresh.close()
+    auto storage = rocksdb.Environment(memory=true)
+    auto config = rocksdb.Options()
+    config.setEnvironment(storage)
+    config.setCreateIfMissing(true)
+    config.setMaxOpenFiles(c_int(91))
+    auto db = rocksdb.openWith("/saved", config)
+    db.close()
+    config.close()
+    auto saved = rocksdb.SavedOptions("/saved", storage, cache, ignoreUnknown=true)
+    assert saved.count() == 1 and saved.name(0) == "default"
+    int rejected = 0
+    try
+        saved.name(-1)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        saved.familyOptions(1)
+    catch ValueError
+        rejected += 1
+    end
+    cache.close()
+    try
+        rocksdb.SavedOptions("/saved", storage, cache)
+    catch RuntimeError
+        rejected += 1
+    end
+    storage.close()
+    auto copied = saved.databaseOptions()
+    saved.close()
+    try
+        saved.databaseOptions()
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 4 and copied.maxOpenFiles() == 91
+    copied.close()
+    println("RocksDB saved options failure and close ok")
+end

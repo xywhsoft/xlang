@@ -1,0 +1,69 @@
+import leveldb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = leveldb.open(path)
+    auto reads = leveldb.ReadOptions(true, false)
+    auto writes = leveldb.WriteOptions(true)
+    bytes key = b"\xff\0key"
+    auto absent, none = db.getStatus(key)
+    assert absent.isNotFound() and none == null
+    assert db.putStatus(key, b"", writes).ok()
+    auto found, empty = db.getStatus(key, reads)
+    assert found.ok() and empty != null and empty == b""
+    auto first = db.snapshot()
+    reads.setSnapshot(first)
+    first.close()
+    auto batch = leveldb.WriteBatch()
+    batch.put(key, b"v\0\xff")
+    batch.put(b"", b"value")
+    assert db.writeStatus(batch).ok()
+    auto retained, earlier = db.getStatus(key, reads)
+    assert retained.ok() and (earlier ?? b"unexpected") == b""
+    auto other = leveldb.open(path + "-other")
+    int rejected = 0
+    try
+        other.getStatus(key, reads)
+    catch ValueError err
+        rejected += 1
+    end
+    other.close()
+    reads.setSnapshot()
+    auto current, binary = db.getStatus(key, reads)
+    assert current.ok() and (binary ?? b"") == b"v\0\xff"
+    auto snapshot = db.snapshot(true, false)
+    batch.clear()
+    batch.remove(key)
+    assert db.writeStatus(batch, writes).ok()
+    assert db.removeStatus(key, writes).ok()
+    assert db.removeStatus(b"").ok()
+    assert db.putStatus(b"", b"").ok()
+    assert (db.get(b"") ?? b"missing") == b""
+    reads.close()
+    writes.close()
+    batch.close()
+    try
+        db.putStatus(key, b"", writes)
+    catch RuntimeError err
+        rejected += 1
+    end
+    try
+        db.getStatus(key, reads)
+    catch RuntimeError err
+        rejected += 1
+    end
+    db.close()
+    auto ok, data = snapshot.getStatus(key)
+    auto missing, nothing = snapshot.getStatus(b"missing")
+    snapshot.close()
+    try
+        snapshot.getStatus(key)
+    catch RuntimeError err
+        rejected += 1
+    end
+    assert ok.ok() and (data ?? b"") == b"v\0\xff"
+    assert missing.isNotFound() and missing.detail == absent.detail and nothing == null
+    assert rejected == 4
+    print("leveldb database status ok")
+end

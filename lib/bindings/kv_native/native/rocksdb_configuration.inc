@@ -1,5 +1,62 @@
 #include "../include/rocksdb_configuration_abi.h"
 
+/* One vendor allocation group. Borrow its members only while making copies. */
+typedef struct {
+    rocksdb_options_t *database;
+    size_t count;
+    char **names;
+    rocksdb_options_t **families;
+} XlRocksLatest;
+
+void xl_rocksdb_latest_destroy(void *handle)
+{
+    XlRocksLatest *saved = handle;
+    if (!saved) return;
+    rocksdb_load_latest_options_destroy(saved->database, saved->names, saved->families, saved->count);
+    free(saved);
+}
+
+void xl_rocksdb_latest_options(const char *path, rocksdb_env_t *env, rocksdb_cache_t *cache,
+                              int ignore_unknown, void **output, void **error)
+{
+    *output = NULL;
+    *error = NULL;
+    XlRocksLatest *saved = calloc(1, sizeof(*saved));
+    if (!saved) {
+        *error = &rocks_no_memory;
+        return;
+    }
+    XlKvStatus status = {0};
+    XlKvPath native = prepare_path(path, &status);
+    if (native.text) {
+        rocksdb_load_latest_options(native.text, env, ignore_unknown != 0, cache,
+                                    &saved->database, &saved->count, &saved->names,
+                                    &saved->families, &status.error);
+    }
+    finish_path(native, &status);
+    *error = rocks_status(status);
+    if (*error) {
+        free(saved); /* The SDK only creates the result group on success. */
+        return;
+    }
+    *output = saved;
+}
+
+size_t xl_rocksdb_latest_count(void *handle) { return ((XlRocksLatest *)handle)->count; }
+rocksdb_options_t *xl_rocksdb_latest_database(void *handle) { return ((XlRocksLatest *)handle)->database; }
+
+const char *xl_rocksdb_latest_name(void *handle, size_t index)
+{
+    XlRocksLatest *saved = handle;
+    return index < saved->count ? saved->names[index] : NULL;
+}
+
+rocksdb_options_t *xl_rocksdb_latest_family(void *handle, size_t index)
+{
+    XlRocksLatest *saved = handle;
+    return index < saved->count ? saved->families[index] : NULL;
+}
+
 void *xl_rocksdb_option_parse(rocksdb_options_t *base, const char *text, rocksdb_options_t *target)
 {
     char *error = NULL;

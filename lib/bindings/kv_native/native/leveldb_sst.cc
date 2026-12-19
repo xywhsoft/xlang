@@ -1,5 +1,7 @@
 #include "../include/leveldb_sst_abi.h"
+#include "../include/leveldb_admin_abi.h"
 #include "kv_windows_text.h"
+#include <leveldb/db.h>
 
 #include <leveldb/cache.h>
 #include <leveldb/c.h>
@@ -36,9 +38,21 @@ namespace leveldb { LEVELDB_EXPORT Env *NewMemEnv(Env *base_env); }
 // The public C API drops WriteBatch::Iterate's Status and flattens an
 // iterator's Status to a C string. These C handles match db/c.cc in
 // LevelDB 1.23. The staging tool verifies both library builds before use.
+using leveldb::DB;
+using leveldb::ReadOptions;
+using leveldb::WriteOptions;
 using leveldb::Iterator;
 using leveldb::WriteBatch;
 extern "C" {
+struct leveldb_t {
+    DB *rep;
+};
+struct leveldb_readoptions_t {
+    ReadOptions rep;
+};
+struct leveldb_writeoptions_t {
+    WriteOptions rep;
+};
 struct leveldb_options_t {
     leveldb::Options rep;
 };
@@ -53,6 +67,9 @@ struct leveldb_writebatch_t {
     WriteBatch rep;
 };
 }
+static_assert(sizeof(leveldb_t) == sizeof(void *), "Unexpected LevelDB database ABI");
+static_assert(sizeof(leveldb_readoptions_t) == sizeof(ReadOptions), "Unexpected LevelDB read options ABI");
+static_assert(sizeof(leveldb_writeoptions_t) == sizeof(WriteOptions), "Unexpected LevelDB write options ABI");
 static_assert(offsetof(leveldb_env_t, is_default) == sizeof(void *), "Unexpected LevelDB environment ABI");
 static_assert(sizeof(leveldb_iterator_t) == sizeof(void *), "Unexpected LevelDB iterator ABI");
 static_assert(sizeof(WriteBatch) == sizeof(std::string), "Unexpected LevelDB batch ABI");
@@ -1311,6 +1328,89 @@ void xl_leveldb_sst_iterator_value(void *iterator, void **data, size_t *size)
 void *xl_leveldb_sst_iterator_status(void *iterator)
 {
     return capture([&] { return static_cast<TableIterator *>(iterator)->native->status(); });
+}
+
+static void close_cpp_database(leveldb_t *database)
+{
+    delete database->rep;
+    delete database;
+}
+
+void *xl_leveldb_cpp_open(const char *path, leveldb_options_t *options, void *opaque)
+{
+    auto *target = static_cast<XlLevelOpenTarget *>(opaque);
+    return capture([&] {
+        return with_path(path, [&](const char *local) {
+            if (!target || !target->destination || *target->destination || target->release)
+                return Status::InvalidArgument("Invalid LevelDB open target");
+            // Finish all wrapper allocations before taking an exclusive lock.
+            std::unique_ptr<leveldb_t> database(new leveldb_t{});
+            Status status = DB::Open(options->rep, local, &database->rep);
+            if (status.ok()) {
+                target->release = close_cpp_database;
+                *target->destination = database.release();
+            }
+            return status;
+        });
+    });
+}
+
+void *xl_leveldb_cpp_repair(const char *path, leveldb_options_t *options)
+{
+    return capture([&] {
+        return with_path(path, [&](const char *local) { return leveldb::RepairDB(local, options->rep); });
+    });
+}
+
+void *xl_leveldb_cpp_destroy(const char *path, leveldb_options_t *options)
+{
+    return capture([&] {
+        return with_path(path, [&](const char *local) { return leveldb::DestroyDB(local, options->rep); });
+    });
+}
+
+void xl_leveldb_cpp_get(void *handle, void *settings,
+                        const char *key, size_t size, void **data, size_t *length, void **error)
+{
+    auto db = static_cast<leveldb_t *>(handle);
+    auto options = static_cast<const leveldb_readoptions_t *>(settings);
+    *data = nullptr;
+    *length = 0;
+    *error = capture([&] {
+        std::string value;
+        Status status = db->rep->Get(options->rep, counted(key, size), &value);
+        if (status.ok()) {
+            *data = copy_bytes(value);
+            if (!*data) throw std::bad_alloc();
+            *length = value.size();
+        }
+        return status;
+    });
+}
+
+void *xl_leveldb_cpp_put(void *handle, void *settings,
+                         const char *key, size_t key_size, const char *value, size_t value_size)
+{
+    auto db = static_cast<leveldb_t *>(handle);
+    auto options = static_cast<const leveldb_writeoptions_t *>(settings);
+    return capture([&] {
+        return db->rep->Put(options->rep, counted(key, key_size), counted(value, value_size));
+    });
+}
+
+void *xl_leveldb_cpp_remove(void *handle, void *settings,
+                            const char *key, size_t size)
+{
+    auto db = static_cast<leveldb_t *>(handle);
+    auto options = static_cast<const leveldb_writeoptions_t *>(settings);
+    return capture([&] { return db->rep->Delete(options->rep, counted(key, size)); });
+}
+
+void *xl_leveldb_cpp_write(void *handle, void *settings, leveldb_writebatch_t *batch)
+{
+    auto db = static_cast<leveldb_t *>(handle);
+    auto options = static_cast<const leveldb_writeoptions_t *>(settings);
+    return capture([&] { return db->rep->Write(options->rep, &batch->rep); });
 }
 
 #include "leveldb_cache.inc"

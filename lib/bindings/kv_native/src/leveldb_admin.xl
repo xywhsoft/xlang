@@ -31,11 +31,17 @@ extern "xl_leveldb_read_options_verify" @header("leveldb_admin_abi.h") @no_raise
 extern "xl_leveldb_read_options_cache" @header("leveldb_admin_abi.h") @no_raise func _readOptionsCache(point options, c_int fillCache)
 extern "xl_leveldb_read_options_snapshot" @header("leveldb_admin_abi.h") @no_raise func _readOptionsSnapshot(point options, point snapshot)
 extern "xl_leveldb_read_options_match" @header("leveldb_admin_abi.h") @no_raise func _readOptionsMatch(point options, point database) as c_int
-extern "xl_leveldb_get_status" @header("leveldb_admin_abi.h") @no_raise @c_span(2,"const char*","size_t") @c_outputs(4,5,6) func _dbGetStatus(point database, point options, bytes key) as (point,c_size,point)
-extern "xl_leveldb_snapshot_get_status" @header("leveldb_admin_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_outputs(3,4,5) func _snapshotStatus(point snapshot, bytes key) as (point,c_size,point)
-extern "xl_leveldb_put_status" @header("leveldb_admin_abi.h") @no_raise @c_const(1) @c_span(2,"const char*","size_t") @c_span(3,"const char*","size_t") func _dbPutStatus(point database, _NativeWriteOptions? options, bytes key, bytes value) as point
-extern "xl_leveldb_remove_status" @header("leveldb_admin_abi.h") @no_raise @c_const(1) @c_span(2,"const char*","size_t") func _dbRemoveStatus(point database, _NativeWriteOptions? options, bytes key) as point
-extern "xl_leveldb_write_status" @header("leveldb_admin_abi.h") @no_raise @c_const(1) func _dbWriteStatus(point database, _NativeWriteOptions? options, _NativeBatch batch) as point
+extern "xl_leveldb_prepare_open" @header("leveldb_admin_abi.h") @no_raise @c_outputs(2,3) func _prepareOpen(point options, c_int syncWrite) as (point,point)
+extern "xl_leveldb_cpp_open" @header("leveldb_sst_abi.h") @no_raise func _cppOpen(string path, _NativeOpenOptions options, point target) as point
+extern "xl_leveldb_cpp_repair" @header("leveldb_sst_abi.h") @no_raise func _cppRepair(string path, _NativeOpenOptions options) as point
+extern "xl_leveldb_cpp_destroy" @header("leveldb_sst_abi.h") @no_raise func _cppDestroy(string path, _NativeOpenOptions options) as point
+extern "xl_leveldb_read_handles" @header("leveldb_admin_abi.h") @no_raise @c_outputs(2,3) func _readHandles(point owner, point options) as (point,point)
+extern "xl_leveldb_snapshot_handles" @header("leveldb_admin_abi.h") @no_raise @c_outputs(1,2) func _snapshotHandles(point owner) as (point,point)
+extern "xl_leveldb_write_handles" @header("leveldb_admin_abi.h") @no_raise @c_outputs(2,3) func _writeHandles(point owner, _NativeWriteOptions? options) as (point,point)
+extern "xl_leveldb_cpp_get" @header("leveldb_sst_abi.h") @no_raise @c_span(2,"const char*","size_t") @c_outputs(4,5,6) func _dbGetStatus(point database, point options, bytes key) as (point,c_size,point)
+extern "xl_leveldb_cpp_put" @header("leveldb_sst_abi.h") @no_raise @c_span(2,"const char*","size_t") @c_span(3,"const char*","size_t") func _dbPutStatus(point database, point options, bytes key, bytes value) as point
+extern "xl_leveldb_cpp_remove" @header("leveldb_sst_abi.h") @no_raise @c_span(2,"const char*","size_t") func _dbRemoveStatus(point database, point options, bytes key) as point
+extern "xl_leveldb_cpp_write" @header("leveldb_sst_abi.h") @no_raise func _dbWriteStatus(point database, point options, _NativeBatch batch) as point
 
 extern "xl_leveldb_put_with" @header("leveldb_admin_abi.h") @no_raise @c_const(1) @c_span(2,"const char*","size_t") @c_span(3,"const char*","size_t") func _putWith(point database, _NativeWriteOptions options, bytes key, bytes value) as point
 extern "xl_leveldb_remove_with" @header("leveldb_admin_abi.h") @no_raise @c_const(1) @c_span(2,"const char*","size_t") func _removeWith(point database, _NativeWriteOptions options, bytes key) as point
@@ -272,6 +278,41 @@ end
 
 export func open(string path, OpenOptions options, bool syncWrite = false) as Database
     return Database(path, options, syncWrite)
+end
+
+export func openStatus(string path, OpenOptions options, bool syncWrite=false) as (Status,Database?)
+    return Database.openStatus(path, options, syncWrite)
+end
+
+export func openStatus(string path, bool createIfMissing=true, bool exclusive=false, bool syncWrite=false) as (Status,Database?)
+    auto settings = OpenOptions()
+    settings.setCreateIfMissing(createIfMissing)
+    settings.setErrorIfExists(exclusive)
+    auto status, result = Database.openStatus(path, settings, syncWrite)
+    settings.close()
+    return status, result
+end
+
+export func repairStatus(string path, OpenOptions? options=null) as Status
+    _checkPath(path)
+    if options != null then return _cppStatus(_cppRepair(path, options.nativeHandle())) end
+    auto defaults = OpenOptions()
+    try
+        return _cppStatus(_cppRepair(path, defaults.nativeHandle()))
+    finally
+        defaults.close()
+    end
+end
+
+export func destroyDatabaseStatus(string path, OpenOptions? options=null) as Status
+    _checkPath(path)
+    if options != null then return _cppStatus(_cppDestroy(path, options.nativeHandle())) end
+    auto defaults = OpenOptions()
+    try
+        return _cppStatus(_cppDestroy(path, defaults.nativeHandle()))
+    finally
+        defaults.close()
+    end
 end
 
 export func repair(string path, OpenOptions? options = null)

@@ -114,6 +114,24 @@ Run `examples/tuning.xl` with `XLANG_KV_PATH` set to a fresh directory.
 It creates a database, writes and compacts a record, waits for completion
 and reads counters after closing the database.
 
+Use `SavedOptions(path, storage, cache, ignoreUnknown=false)` to read the
+latest OPTIONS file. Pass an `Environment` and a `Cache`. The environment
+locates the file. The cache is passed to the SDK's options loader. A
+missing or unreadable file raises `RuntimeError`. Only allow unknown
+settings if the application can tolerate configuration differences.
+
+`count()` is the number of column families and `name(i)` identifies the
+family at zero-based index `i`. `databaseOptions()` and `familyOptions(i)`
+return separate, independent `Options` copies. Close the saved snapshot
+when done. Enter the same family names and their corresponding options in
+`openColumnFamiliesWith`. Review create flags and explicitly reattach any
+required custom environment, comparator or plugin before opening. The
+OPTIONS file describes persisted settings, not every live runtime object.
+
+Run `examples/check_buffers.xl` with a new `XLANG_KV_PATH` to sum the size
+of one write buffer per family. This is a configuration check. Actual
+memory usage depends on the number and fill level of the buffers.
+
 Use `Options()` for database and column family settings. It starts with
 RocksDB defaults, so call `setCreateIfMissing(true)` to create a database.
 Call `openWith(path, options, syncWrite=false)` or

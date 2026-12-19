@@ -165,6 +165,10 @@ extern "xl_rocksdb_wal_dir" @header("rocksdb_configuration_abi.h") @no_raise fun
         if self.handle == null then throw RuntimeError "Unable to copy RocksDB options" end
     end
 
+    static func _copySaved(_OptionsNative original) as Options
+        return Options(original)
+    end
+
     func copy() as Options
         auto result = Options(self._handle())
         if self.storageEnvironment != null then result.storageEnvironment = _storageRetainEnv(self.storageEnvironment) end

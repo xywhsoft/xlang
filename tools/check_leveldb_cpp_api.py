@@ -13,7 +13,7 @@ from pathlib import Path
 ROUTES = {
     'Cache': 'LruCache, CacheEntry and CacheDeleter for owned bytes. Custom Cache implementations remain open.',
     'Comparator': 'Comparator supports bytewise order and ComparatorProvider. Shortening is a no-op for C providers.',
-    'DB': 'Database, Snapshot and OpenOptions. Database-specific status details and custom subclasses remain open.',
+    'DB': 'Database, Snapshot and OpenOptions. getStatus, putStatus, removeStatus and writeStatus preserve typed DB results. Opening, repair, destruction and custom subclasses remain open.',
     'Range': 'Range, Range.fromSlices, Database.approximateRanges and Database.approximateSizes.',
     'Env': 'Environment, dependent file handles and background work. No custom Env subclass.',
     'EnvWrapper': 'The memory backend delegates to the default environment. No general wrapper exposed.',

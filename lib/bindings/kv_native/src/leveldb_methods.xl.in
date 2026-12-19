@@ -1,4 +1,22 @@
 
+    private create()
+    end
+
+    static func openStatus(string path, OpenOptions options, bool syncWrite=false) as (Status,Database?)
+        _checkPath(path)
+        point optionsOwner = options.ownerHandle()
+        auto result = Database()
+        auto owner, target = _prepareOpen(optionsOwner, c_int(syncWrite))
+        if owner == null then return Status(STATUS_OUT_OF_MEMORY, b"Unable to allocate LevelDB open state"), null end
+        result.handle = owner
+        auto status = _cppStatus(_cppOpen(path, options.nativeHandle(), target))
+        if not status.ok() then
+            result.close()
+            return status, null
+        end
+        return status, result
+    end
+
     create(string path, OpenOptions options, bool syncWrite = false)
         _checkPath(path)
         self.handle = _openedDatabase(_openConfigured(path, options.ownerHandle(), c_int(syncWrite)))
@@ -21,26 +39,30 @@
         point db = self.checkedHandle()
         point read = null
         if options != null then read = options.nativeHandleFor(db) end
-        auto data, length, error = _dbGetStatus(db, read, key)
+        auto native, config = _readHandles(db, read)
+        auto data, length, error = _dbGetStatus(native, config, key)
         return _sstReadResult(data, length, error)
     end
 
     func putStatus(bytes key, bytes value, WriteOptions? options=null) as Status
         _NativeWriteOptions? settings = null
         if options != null then settings = options.nativeHandle() end
-        return _cppStatus(_dbPutStatus(self.checkedHandle(), settings, key, value))
+        auto native, config = _writeHandles(self.checkedHandle(), settings)
+        return _cppStatus(_dbPutStatus(native, config, key, value))
     end
 
     func removeStatus(bytes key, WriteOptions? options=null) as Status
         _NativeWriteOptions? settings = null
         if options != null then settings = options.nativeHandle() end
-        return _cppStatus(_dbRemoveStatus(self.checkedHandle(), settings, key))
+        auto native, config = _writeHandles(self.checkedHandle(), settings)
+        return _cppStatus(_dbRemoveStatus(native, config, key))
     end
 
     func writeStatus(WriteBatch batch, WriteOptions? options=null) as Status
         _NativeWriteOptions? settings = null
         if options != null then settings = options.nativeHandle() end
-        return _cppStatus(_dbWriteStatus(self.checkedHandle(), settings, batch.writableHandle()))
+        auto native, config = _writeHandles(self.checkedHandle(), settings)
+        return _cppStatus(_dbWriteStatus(native, config, batch.writableHandle()))
     end
 
     func write(WriteBatch batch)

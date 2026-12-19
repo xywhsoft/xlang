@@ -44,6 +44,7 @@ typedef struct {
     void *environment;
 #else
     XlLevelDependencies dependencies;
+    XlLevelOpenTarget open_target;
 #endif
 } XlKvDatabase;
 
@@ -132,15 +133,16 @@ static XlKvDatabase *allocate_database(void)
     return database;
 }
 
+static void allocate_database_io(XlKvDatabase *database, int sync)
+{
+    database->read_options = ENGINE(readoptions_create)();
+    database->write_options = ENGINE(writeoptions_create)();
+    if (database->write_options) ENGINE(writeoptions_set_sync)(database->write_options, sync != 0);
+}
+
 static void prepare_database_io(XlKvDatabase *database, int sync)
 {
-    if (database->database) {
-        database->read_options = ENGINE(readoptions_create)();
-        database->write_options = ENGINE(writeoptions_create)();
-        if (database->write_options) {
-            ENGINE(writeoptions_set_sync)(database->write_options, sync != 0);
-        }
-    }
+    if (database->database) allocate_database_io(database, sync);
 }
 
 static XlKvDatabase *open_with_options(const char *path, const ENGINE(options_t) *options, int sync)
@@ -197,7 +199,8 @@ void XL_KV(close)(void *handle)
     if (database->column_options) rocksdb_options_destroy(database->column_options);
     xl_rocksdb_environment_close(database->environment);
 #else
-    if (database->database) ENGINE(close)(database->database);
+    if (database->open_target.release) database->open_target.release(database->database);
+    else if (database->database) ENGINE(close)(database->database);
     xl_level_dependencies_release(&database->dependencies);
 #endif
     if (database->read_options) ENGINE(readoptions_destroy)(database->read_options);
@@ -324,6 +327,8 @@ typedef struct {
     leveldb_readoptions_t *native;
     XlLevelSnapshot *snapshot;
 } XlLevelReadOptions;
+
+#include "leveldb_status.inc"
 
 static leveldb_readoptions_t *make_read_options(int verify_checksums, int fill_cache)
 {

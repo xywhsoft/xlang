@@ -1,0 +1,59 @@
+import leveldb
+
+func retainedOptions()
+    auto envMemory = leveldb.Environment(memory=true)
+    auto options = leveldb.OpenOptions()
+    options.setEnvironment(envMemory)
+    options.setCreateIfMissing(true)
+    auto state, db = leveldb.openStatus("/private-test", options)
+    if db == null then throw RuntimeError "Expected a memory database" end
+    envMemory.close()
+    options.close()
+    assert state.ok() and db.putStatus(b"k", b"v").ok()
+    auto view = db.snapshot()
+    db.close()
+    auto read, value = view.getStatus(b"k")
+    assert read.ok() and (value ?? b"") == b"v"
+    view.close()
+    bool closed = false
+    try
+        leveldb.openStatus("/private-test", options)
+    catch RuntimeError err
+        closed = true
+    end
+    assert closed
+end
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Expected an isolated XLANG_KV_PATH" end
+    bool invalid = false
+    try
+        leveldb.openStatus("bad\0path")
+    catch ValueError error
+        invalid = true
+    end
+    assert invalid
+    auto missing, none = leveldb.openStatus(path, createIfMissing=false)
+    assert none == null and missing.isInvalidArgument() and missing.detail != b""
+    auto ok, db = leveldb.openStatus(path, exclusive=true)
+    if db == null then throw RuntimeError "Expected a new database" end
+    assert ok.ok() and db.putStatus(b"key", b"value").ok()
+    auto conflict, duplicate = leveldb.openStatus(path)
+    assert duplicate == null and conflict.isIOError()
+    auto view = db.snapshot()
+    db.close()
+    auto locked, another = leveldb.openStatus(path)
+    assert another == null and locked.isIOError()
+    auto found, bytesRead = view.getStatus(b"key")
+    assert found.ok() and (bytesRead ?? b"") == b"value"
+    view.close()
+    auto exists, unexpected = leveldb.openStatus(path, exclusive=true)
+    assert unexpected == null and exists.isInvalidArgument()
+    auto ordinary = leveldb.open(path, createIfMissing=false)
+    assert (ordinary.get(b"key") ?? b"") == b"value"
+    ordinary.close()
+    assert missing.isInvalidArgument() and conflict.detail != b""
+    retainedOptions()
+    println("leveldb open status and ownership ok")
+end

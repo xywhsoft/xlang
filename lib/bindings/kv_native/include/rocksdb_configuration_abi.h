@@ -3,6 +3,13 @@
 
 #include "rocksdb_reads_abi.h"
 
+XL_ROCKS_API void xl_rocksdb_latest_options(const char *path, rocksdb_env_t *env, rocksdb_cache_t *cache,
+                                              int ignore_unknown, void **output, void **error);
+XL_ROCKS_API void xl_rocksdb_latest_destroy(void *handle);
+XL_ROCKS_API size_t xl_rocksdb_latest_count(void *handle);
+XL_ROCKS_API const char *xl_rocksdb_latest_name(void *handle, size_t index);
+XL_ROCKS_API rocksdb_options_t *xl_rocksdb_latest_database(void *handle);
+XL_ROCKS_API rocksdb_options_t *xl_rocksdb_latest_family(void *handle, size_t index);
 XL_ROCKS_API void *xl_rocksdb_option_parse(rocksdb_options_t *base, const char *text, rocksdb_options_t *target);
 XL_ROCKS_API void *xl_rocksdb_option_stats(rocksdb_options_t *options);
 XL_ROCKS_API int xl_rocksdb_log_dir(rocksdb_options_t *options, const char *path);

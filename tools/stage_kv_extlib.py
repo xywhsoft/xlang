@@ -57,7 +57,7 @@ def main():
         expected = ('b87f5f303792f54fc84073526afac29f0abdd02867edc8fb4387b12ea26520a9' if windows else
                     '206b839f3af990d8afd4c5471d9ac0cb7b99bea881cab6f3035ab7e27db52e88')
         if hashlib.sha256(library.read_bytes()).hexdigest() != expected:
-            parser.error('LevelDB 2.8.0 requires the pinned 1.23 binary for native C handle access')
+            parser.error('The LevelDB bridge requires the pinned 1.23 binary for native C handle access')
     if not leveldb:
         expected = ('5ccf0734b2a821826458c2ccb312d40dc02cfa0f504e96ba9dcdc2e557338765' if windows else
                     '64df7b64f82a768b49d5ca203eefd2101f3eacb68c0b9d44db459f403ca1c4ac')
@@ -125,13 +125,17 @@ def main():
                                                'examples/response_cache.xl', 'test/leveldb_cache.xl',
                                                'examples/preview.xl', 'test/leveldb_memory.xl',
                                                'examples/catalog_filter.xl', 'test/leveldb_policies.xl',
-                                               'examples/tenant_keys.xl', 'test/leveldb_slices.xl')})
+                                               'examples/tenant_keys.xl', 'test/leveldb_slices.xl',
+                                               'examples/optional_note.xl', 'test/leveldb_db_status.xl',
+                                               'examples/start_catalog.xl', 'test/leveldb_open_status.xl',
+                                               'test/leveldb_manage_status.xl')})
         methods = (BINDING / 'src/leveldb_methods.xl.in').read_text(encoding='utf-8').rstrip()
     else:
         files.update({name: name for name in ('src/rocksdb_columns.xl', 'src/rocksdb_resources.xl',
                                                'src/rocksdb_recovery.xl', 'include/rocksdb_recovery_abi.h',
                                                'src/rocksdb_wal.xl', 'examples/wal_replay.xl',
-                                               'examples/read_cost.xl', 'test/rocksdb_performance.xl',
+                                               'examples/check_buffers.xl', 'test/rocksdb_saved.xl',
+                                               'test/rocksdb_saved_errors.xl', 'examples/read_cost.xl', 'test/rocksdb_performance.xl',
                                                'test/rocksdb_perf_errors.xl',
                                                'test/rocksdb_wal.xl', 'test/rocksdb_wal_columns.xl',
                                                'examples/read_replica.xl', 'test/rocksdb_secondary.xl',
@@ -237,7 +241,9 @@ def main():
                       'test/leveldb_background.xl', 'examples/batch_budget.xl', 'test/leveldb_batch_status.xl',
                       'examples/response_cache.xl', 'test/leveldb_cache.xl', 'examples/preview.xl',
                       'test/leveldb_memory.xl', 'examples/catalog_filter.xl', 'test/leveldb_policies.xl',
-                      'examples/tenant_keys.xl', 'test/leveldb_slices.xl'))
+                      'examples/tenant_keys.xl', 'test/leveldb_slices.xl',
+                      'examples/optional_note.xl', 'test/leveldb_db_status.xl',
+                      'examples/start_catalog.xl', 'test/leveldb_open_status.xl', 'test/leveldb_manage_status.xl'))
         links.extend((f'native/{library.name}', f'native/{sst}'))
     else:
         sources.extend(('src/rocksdb_columns.xl', 'src/rocksdb_resources.xl', 'src/rocksdb_recovery.xl', 'src/rocksdb_wal.xl'))
@@ -255,6 +261,7 @@ def main():
                            (BINDING / 'src/rocksdb_performance.xl.in').read_text(encoding='utf-8'))
         (destination / 'src/rocksdb_performance.xl').write_text(perf, encoding='utf-8', newline='\n')
         sources.append('src/rocksdb_performance.xl')
+        tests.extend(('examples/check_buffers.xl', 'test/rocksdb_saved.xl', 'test/rocksdb_saved_errors.xl'))
         tests.extend(('examples/read_cost.xl', 'test/rocksdb_performance.xl', 'test/rocksdb_perf_errors.xl'))
         storage = platform_source((BINDING / 'src/rocksdb_storage.xl.in').read_text(encoding='utf-8'), windows)
         (destination / 'src/rocksdb_storage.xl').write_text(storage, encoding='utf-8', newline='\n')
@@ -291,7 +298,7 @@ def main():
             tests.append('test/rocksdb_sst_manager.xl')
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.12.0' if leveldb else '2.13.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.14.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

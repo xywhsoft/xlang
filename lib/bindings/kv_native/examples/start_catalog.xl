@@ -1,0 +1,33 @@
+import leveldb
+
+// Initialize a new catalog once. Never replace data in an existing catalog.
+func initialize(string path) as leveldb.Status
+    auto state, db = leveldb.openStatus(path, exclusive=true, syncWrite=true)
+    if db == null then return state end
+    try
+        return db.putStatus(b"catalog:revision", b"1")
+    finally
+        db.close()
+    end
+end
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh XLANG_KV_PATH" end
+    auto created = initialize(path)
+    if not created.ok() then
+        println("Catalog unavailable, status", int(created.code))
+        return
+    end
+    auto repeated = initialize(path)
+    assert repeated.isInvalidArgument()
+    auto status, reopened = leveldb.openStatus(path, createIfMissing=false)
+    if reopened == null then throw RuntimeError "Cannot verify the catalog" end
+    try
+        auto read, revision = reopened.getStatus(b"catalog:revision")
+        assert status.ok() and read.ok() and (revision ?? b"") == b"1"
+        println("Catalog initialized once, revision 1")
+    finally
+        reopened.close()
+    end
+end

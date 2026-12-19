@@ -1,0 +1,40 @@
+import rocksdb
+
+// Check the persisted write-buffer budget before reopening a catalog.
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a new directory" end
+    auto config = rocksdb.Options()
+    config.setCreateIfMissing(true)
+    config.setErrorIfExists(true)
+    config.setCreateMissingColumnFamilies(true)
+    config.setWriteBufferSize(c_size(4194304))
+    auto index = config.copy()
+    index.setWriteBufferSize(c_size(2097152))
+    auto db, families = rocksdb.openColumnFamiliesWith(path, config, ["default", "index"], [config, index])
+    for family in families
+        family.close()
+    end
+    db.close()
+    index.close()
+    config.close()
+
+    auto storage = rocksdb.Environment()
+    auto cache = rocksdb.Cache.lru(c_size(1048576))
+    auto saved = rocksdb.SavedOptions(path, storage, cache)
+    try
+        int total = 0
+        for i in range(saved.count())
+            auto options = saved.familyOptions(i)
+            int size = int(options.writeBufferSize())
+            options.close()
+            println(saved.name(i), size)
+            total += size
+        end
+        println("One buffer per family", total)
+    finally
+        saved.close()
+        cache.close()
+        storage.close()
+    end
+end

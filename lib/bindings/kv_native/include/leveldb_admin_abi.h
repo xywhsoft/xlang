@@ -9,6 +9,14 @@
 #define XL_LEVELDB_API
 #endif
 
+/* Only the adapter that allocated the C handle may delete that wrapper. */
+typedef struct XlLevelOpenTarget {
+    leveldb_t **destination;
+    void (*release)(leveldb_t *);
+} XlLevelOpenTarget;
+
+XL_LEVELDB_API void xl_leveldb_prepare_open(void *options, int sync, void **owner, void **target);
+
 typedef struct XlLevelRange {
     const char *start;
     size_t start_size;
@@ -22,6 +30,10 @@ typedef int (*XlLevelBatchVisitor)(void *context, const char *key, size_t key_si
 XL_LEVELDB_API int xl_leveldb_visit_batch(const leveldb_writebatch_t *batch,
                                           XlLevelBatchVisitor visitor, void *context);
 XL_LEVELDB_API void *xl_leveldb_open_configured(const char *path, const leveldb_options_t *options, int sync);
+XL_LEVELDB_API void xl_leveldb_read_handles(void *handle, void *options, void **database, void **settings);
+XL_LEVELDB_API void xl_leveldb_snapshot_handles(void *handle, void **database, void **settings);
+XL_LEVELDB_API void xl_leveldb_write_handles(void *handle, leveldb_writeoptions_t *options,
+                                              void **database, void **settings);
 XL_LEVELDB_API void *xl_leveldb_get_with(void *database, void *options,
                                         const char *key, size_t key_size);
 XL_LEVELDB_API leveldb_iterator_t *xl_leveldb_iterator_with(void *database, void *options);

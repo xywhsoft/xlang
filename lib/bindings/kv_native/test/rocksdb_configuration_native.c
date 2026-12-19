@@ -79,6 +79,26 @@ int main(void)
     assert(xl_rocksdb_wait_compact(db, wait, &error) == 1 && !error);
     rocksdb_wait_for_compact_options_destroy(wait);
     xl_rocksdb_close(db);
-    puts("RocksDB descriptors, option allocation and close ordering ok");
+    rocksdb_env_t *env = rocksdb_create_default_env();
+    rocksdb_cache_t *cache = rocksdb_cache_create_lru(1024 * 1024);
+    fail_at = 1;
+    xl_rocksdb_latest_options(path, env, cache, 0, &out, &error);
+    assert(!fail_at && !out && error == &rocks_no_memory);
+    xl_rocksdb_status_dispose(error);
+    xl_rocksdb_latest_options(path, env, cache, 0, &out, &error);
+    assert(!error && out && xl_rocksdb_latest_count(out) == 2);
+    assert(!strcmp(xl_rocksdb_latest_name(out, 0), names[0]));
+    assert(!strcmp(xl_rocksdb_latest_name(out, 1), names[1]));
+    assert(!xl_rocksdb_latest_name(out, 2) && !xl_rocksdb_latest_family(out, 2));
+    rocksdb_options_t *copy = rocksdb_options_create_copy(xl_rocksdb_latest_database(out));
+    rocksdb_options_t *family = rocksdb_options_create_copy(xl_rocksdb_latest_family(out, 1));
+    rocksdb_cache_destroy(cache);
+    rocksdb_env_destroy(env);
+    xl_rocksdb_latest_destroy(out);
+    assert(rocksdb_options_get_create_if_missing(copy));
+    assert(rocksdb_options_get_write_buffer_size(family) > 0);
+    rocksdb_options_destroy(family);
+    rocksdb_options_destroy(copy);
+    puts("RocksDB descriptors, saved options, allocation and close ordering ok");
     return 0;
 }
