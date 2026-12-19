@@ -35,6 +35,60 @@ API void *xl_mongo_database(void *handle, const char *name)
     return finish_scope(c, scope);
 }
 
+/* The database user helpers always call command_simple and cannot carry
+ * session options. Refuse the operation before contacting the server. */
+static bool user_operation_ready(MongoConnection *c)
+{
+    mongo_clear(c);
+    if (!c->session) return true;
+    mongo_report(c, "Database user operations cannot carry a MongoDB session");
+    return false;
+}
+
+static bool user_roles_array(const bson_t *roles)
+{
+    if (!roles) return true;
+    bson_iter_t entry;
+    if (!bson_iter_init(&entry, roles)) return false;
+    uint32_t index = 0;
+    while (bson_iter_next(&entry)) {
+        char buffer[16];
+        const char *key;
+        bson_uint32_to_string(index++, &key, buffer, sizeof buffer);
+        if (strcmp(bson_iter_key(&entry), key)) return false;
+    }
+    return true;
+}
+
+API void xl_mongo_add_user(void *handle, const char *name, const char *password, void *roles, void *data)
+{
+    MongoConnection *c = handle;
+    if (!user_operation_ready(c)) return;
+    /* 2.5.10 passes the password directly to BSON_APPEND_UTF8 (strlen). */
+    if (!name || !password || !user_roles_array(roles)) {
+        mongo_report(c, "Expected a user name, password and optional BSON array of roles");
+        return;
+    }
+    if (!mongoc_database_add_user(c->database, name, password, roles, data, &c->error) && !c->error.code)
+        mongo_report(c, "Unable to create MongoDB user");
+}
+
+API void xl_mongo_remove_user(void *handle, const char *name)
+{
+    MongoConnection *c = handle;
+    if (!user_operation_ready(c)) return;
+    if (!mongoc_database_remove_user(c->database, name, &c->error) && !c->error.code)
+        mongo_report(c, "Unable to remove MongoDB user");
+}
+
+API void xl_mongo_remove_all_users(void *handle)
+{
+    MongoConnection *c = handle;
+    if (!user_operation_ready(c)) return;
+    if (!mongoc_database_remove_all_users(c->database, &c->error) && !c->error.code)
+        mongo_report(c, "Unable to remove MongoDB users");
+}
+
 API void *xl_mongo_collection(void *handle, const char *name, bool create, const char *options)
 {
     MongoConnection *c = handle;

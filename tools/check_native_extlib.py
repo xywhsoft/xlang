@@ -197,6 +197,11 @@ def main():
                           'test/monitor.xl': 'MongoDB command monitor ok',
                           'test/monitor_pool.xl': 'MongoDB pool monitor ok',
                           'test/monitor_lifetime.xl': 'MongoDB monitor lifetime ok'})
+        if 'test/user_inputs.xl' in metadata['coverage']['tests']:
+            cases['test/user_inputs.xl'] = 'MongoDB user input checks ok'
+            if os.environ.get('XLANG_MONGODB_DISPOSABLE_USERS') == '1':
+                cases.update({'test/isolated_users.xl': 'MongoDB isolated user management ok',
+                              'examples/role_audit.xl': '0 users, 0 local readers'})
         if 'test/write_flags.xl' in metadata['coverage']['tests']:
             cases.update({'test/write_flags.xl': 'MongoDB flag writes ok',
                           'test/write_flag_errors.xl': 'MongoDB flag errors ok',
@@ -1103,6 +1108,12 @@ def main():
             source = package / case
             executable = work / (executable_name(case) + ('.exe' if windows else ''))
             run([cli, 'check', source], run_env, cli.parent, timeout=args.timeout)
+            if args.name == 'mongodb' and case in ('test/isolated_users.xl', 'examples/role_audit.xl'):
+                # Never aim account operations at the configured test database.
+                for child in (run_env, program_env):
+                    child['XLANG_MONGODB_TEST_DB'] = 'xlang_users_' + uuid.uuid4().hex
+                    if case == 'test/isolated_users.xl':
+                        child['XLANG_MONGODB_FIXTURE_VALUE'] = uuid.uuid4().hex
             if args.name in KV_NAMES:
                 run_env['XLANG_KV_PATH'] = str(work / f'{path_prefix}{source.stem}-jit-db')
                 program_env['XLANG_KV_PATH'] = str(work / f'{path_prefix}{source.stem}-aot-db')

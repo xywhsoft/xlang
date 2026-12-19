@@ -177,6 +177,10 @@ def main():
         expected = {key for key in names if key.startswith(groups)}
         imports = {key for key in driver if key.startswith(groups)}
         pending = {f'mongoc_database_{suffix}' for suffix in ('add_user', 'remove_user', 'remove_all_users')}
+        if 'xl_mongo_add_user' in checked:
+            if not {'xl_mongo_remove_user', 'xl_mongo_remove_all_users'} <= checked:
+                raise ValueError('Incomplete MongoDB database user methods')
+            pending.clear()
         pending.update(f'mongoc_collection_{suffix}' for suffix in
                        ('insert', 'update', 'remove', 'create_bulk_operation_with_opts'))
         if 'xl_mongo_insert_flags' in checked:

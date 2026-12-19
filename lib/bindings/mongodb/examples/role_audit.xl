@@ -1,0 +1,30 @@
+import mongodb
+
+// Count direct "read" assignments for the current database without printing names.
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    if uri == "" or name == "" then throw ValueError "Expected MongoDB URI and database" end
+    auto client = mongodb.connect(uri)
+    try
+        auto result = client.database(name).simpleCommand("{\"usersInfo\":1,\"showCredentials\":false,\"showCustomData\":false}")
+        if not result.ok() then throw RuntimeError result.errorMessage end
+        auto users = mongodb.Document(result.document ?? "{}").requireField("users").asDocument().fields()
+        int count = 0
+        int readers = 0
+        while users.next()
+            count += 1
+            auto roles = users.asDocument().requireField("roles").asDocument().fields()
+            while roles.next()
+                auto role = roles.asDocument()
+                if role.requireField("db").asString() == name and role.requireField("role").asString() == "read" then
+                    readers += 1
+                    break
+                end
+            end
+        end
+        println(string(count) + " users, " + string(readers) + " local readers")
+    finally
+        client.close()
+    end
+end

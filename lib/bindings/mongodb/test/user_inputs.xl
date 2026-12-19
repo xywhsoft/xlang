@@ -1,0 +1,42 @@
+import mongodb
+
+func main(...)
+    // Exercise client-side checks without a MongoDB service.
+    auto client = mongodb.connect("mongodb://127.0.0.1:1/?serverSelectionTimeoutMS=50")
+    auto db = client.database("validation")
+    bool rejected = false
+    try
+        db.addUser("bad\0name", "unused")
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+    rejected = false
+    try
+        db.addUser("unused", "bad\0value")
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+    rejected = false
+    try
+        db.removeUser("bad\0name")
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+    auto bad = db.addUser("unused", "unused", mongodb.Document("{\"1\":\"read\"}"))
+    assert not bad.ok() and string.indexOf(bad.errorMessage, "array") >= 0
+    auto roles = mongodb.Document()
+    roles.close()
+    rejected = false
+    try
+        db.addUser("unused", "unused", roles)
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
+    db.close()
+    client.close()
+    println("MongoDB user input checks ok")
+end

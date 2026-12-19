@@ -1,3 +1,6 @@
+extern "xl_mongo_add_user" @no_raise func _addUser(point database, string name, string password, point roles, point customData)
+extern "xl_mongo_remove_user" @no_raise func _removeUser(point database, string name)
+extern "xl_mongo_remove_all_users" @no_raise func _removeAllUsers(point database)
 extern "xl_mongo_database" @no_raise func _database(point owner, string name) as point
 extern "xl_mongo_collection" @no_raise func _collection(point owner, string name, bool createOnServer, string options) as point
 extern "xl_mongo_scope_copy" @no_raise func _scopeCopy(point owner) as point
@@ -77,6 +80,31 @@ export class Database
         db.handle = _database(client, name)
         if db.handle == null then throw RuntimeError _message(client) end
         return db
+    end
+
+    func addUser(string name, string password, Document? roles=null, Document? customData=null) as Reply
+        _validate(name)
+        _validate(password)
+        point db = self.nativeHandle()
+        auto result = Reply()
+        _addUser(db, name, password, _optionalDocument(roles), _optionalDocument(customData))
+        return _reply(result, db, null)
+    end
+
+    func removeUser(string name) as Reply
+        _validate(name)
+        point db = self.nativeHandle()
+        auto result = Reply()
+        _removeUser(db, name)
+        return _reply(result, db, null)
+    end
+
+    // Removes every user defined in this database, regardless of role.
+    func removeAllUsers() as Reply
+        point db = self.nativeHandle()
+        auto result = Reply()
+        _removeAllUsers(db)
+        return _reply(result, db, null)
     end
 
     func collection(string name) as Collection
@@ -300,8 +328,6 @@ export class Collection
         return _dropScope(self.nativeHandle(), options)
     end
 
-    // The native request copies this handle. The legacy database and
-    // collection name arguments are unused for a bound collection.
     func insertWithFlags(Document document, int flags=0, ClientPolicy? policy=null) as Reply
         point c = self.nativeHandle()
         auto result = Reply()
@@ -323,6 +349,8 @@ export class Collection
         return _reply(result, c, null)
     end
 
+    // The native request copies this handle. The legacy database and
+    // collection name arguments are unused for a bound collection.
     func insertOne(string document, string options="{}") as Reply
         _validate(document)
         _validate(options)
@@ -416,7 +444,7 @@ export class Collection
     func findAndModify(Document query, Document? sort=null, Document? update=null, Document? fields=null, bool remove=false, bool upsert=false, bool returnNew=false) as Reply
         point c = self.nativeHandle()
         auto result = Reply()
-        point body = _modify(c, query.nativeHandle(), _modifyDocument(sort), _modifyDocument(update), _modifyDocument(fields), remove, upsert, returnNew)
+        point body = _modify(c, query.nativeHandle(), _optionalDocument(sort), _optionalDocument(update), _optionalDocument(fields), remove, upsert, returnNew)
         return _reply(result, c, body)
     end
 

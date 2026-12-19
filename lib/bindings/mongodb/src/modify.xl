@@ -16,7 +16,7 @@ export const int MONGOC_FIND_AND_MODIFY_REMOVE = 1
 export const int MONGOC_FIND_AND_MODIFY_UPSERT = 2
 export const int MONGOC_FIND_AND_MODIFY_RETURN_NEW = 4
 
-func _modifyDocument(Document? document) as point
+func _optionalDocument(Document? document) as point
     if document == null then return null end
     return document.nativeHandle()
 end

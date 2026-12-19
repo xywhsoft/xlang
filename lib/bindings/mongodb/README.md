@@ -248,6 +248,15 @@ retrying. See `test/gridfs_ids.xl` and `test/gridfs_conflicts.xl`.
 驱动会尝试删除该编号下的所有分块。这个行为与上面逐次 `write` 失败后的保护不同。
 最终保存失败时可能仍有孤立分块。多写者场景优先使用自动生成的编号。
 
+## 数据库用户与角色
+
+[角色统计](examples/role_audit.xl) 使用 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB`，仅读取指定库的用户总数及直接拥有该库 `read` 角色的人数。需要查询用户的权限。统计不展开继承角色或其他读权限，不输出用户名和自定义数据。
+
+- `Database.addUser(name, password, roles, customData)` 的后两个参数可省略。角色以从 0 开始连续编号的 BSON 数组表示，例如 `mongodb.Document("{\"0\":\"read\"}")`。省略角色时创建不带角色的用户。`customData` 为可选文档。
+- 2.5.10 直接对密码参数取字符串长度，因此必须传入字符串。不要把密码写进范例、命令行参数或日志。用户名和密码都拒绝内嵌零。
+- `removeUser(name)` 删除指定用户，`removeAllUsers()` **删除这个数据库定义的全部用户**。三种操作都返回 `Reply`，只提供状态与错误，不能使用会话。
+- 默认测试只做本地输入检查。仅在专用、可销毁的 MongoDB 测试实例上可设置 `XLANG_MONGODB_DISPOSABLE_USERS=1` 再运行 `tools/check_native_extlib.py mongodb`。测试器为 JIT 和 AOT 各生成单独的随机库名和临时测试值，验证用户新增、角色、附加信息、重复及删除操作。不要在共享或生产实例上启用这项测试。
+
 ## 按标志位写入集合
 
 [清退旧标签](examples/retire_labels.xl) 用临时集合把旧版货架标签标为停用，核对数量后只移除停用记录。
