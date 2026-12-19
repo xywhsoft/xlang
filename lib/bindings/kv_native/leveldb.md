@@ -235,6 +235,33 @@ for capacities 0, 1, 128 and 65536.
 
 ## Standalone tables and files
 
+[Price table](examples/price_table.xl) writes a sorted list of prices and looks
+up two entries using separate readers with a shared block cache. Set
+`XLANG_KV_PATH` to a fresh directory before running it.
+
+`TableBuilder(file, options, dependencies)` and
+`Table(file, size, options, dependencies)` accept an optional `OpenOptions`
+object as the last argument. Use the same comparator and filter format to
+write and read the file. A standalone table does not verify comparator names.
+Each handle retains the selected comparator, filter, block cache, environment
+and logger. Reconfiguring or closing the options leaves existing handles
+unchanged. A table iterator retains its table and providers until closed.
+The file itself is selected when you open the file handle.
+
+- Use `TableOptions` for block layout, compression and paranoid checks.
+  Database creation flags and database tuning values in `OpenOptions` do not
+  affect standalone tables.
+- Supply either a shared cache or a positive `cache_bytes` value. Likewise,
+  choose a filter policy or a positive `bloom_bits` value. Supplying both
+  sources for the same dependency raises `RuntimeError` at construction.
+  Leaving both unset disables the corresponding feature.
+- For a custom comparator, add keys in its strict ascending order. The
+  native provider test builds a reverse-ordered table, rejects a misplaced
+  key and seeks after closing the file, table and original providers.
+  LevelDB writes filters during table building. Its ordinary iterator does
+  not call the point-lookup filter for each seek.
+
+
 The LevelDB stage command accepts the matching SDK include directory with its
 public C and C++ headers. A separate C++ module links to the same LevelDB
 library. The pinned Windows build compiles this module for UCRT.

@@ -17,6 +17,61 @@ extern "xl_leveldb_fixture_filter" @header("leveldb_providers.h") @no_raise func
 extern "xl_leveldb_fixture_logger" @header("leveldb_providers.h") @no_raise func loggerProvider() as leveldb.LoggerProvider
 extern "xl_leveldb_fixture_stats" @header("leveldb_providers.h") @no_raise func providerStats() as ProviderStats
 
+func reverseTable(string storage)
+    auto before = providerStats()
+    auto deps = leveldb.OpenOptions()
+    auto comparator = leveldb.Comparator(comparatorProvider())
+    auto policy = leveldb.FilterPolicy(filterProvider())
+    auto logger = leveldb.Logger(loggerProvider())
+    deps.setComparator(comparator)
+    deps.setFilterPolicy(policy)
+    deps.setLogger(logger)
+    comparator.close()
+    policy.close()
+    logger.close()
+
+    auto writer = leveldb.WritableFile(storage)
+    auto builder = leveldb.TableBuilder(writer, dependencies=deps)
+    assert builder.add(b"z", b"higher").ok()
+    assert builder.add(b"zz", b"wrong order").isInvalidArgument()
+    assert builder.add(b"a", b"lower").ok()
+    assert builder.finish().ok()
+    assert writer.close().ok()
+    builder.close()
+    assert providerStats().filters_created > before.filters_created
+
+    auto file = leveldb.RandomAccessFile(storage)
+    auto size = leveldb.fileSize(storage)
+    bool rejected = false
+    try
+        auto truncated = leveldb.Table(file, uint64(1), dependencies=deps)
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
+    auto table = leveldb.Table(file, size, dependencies=deps)
+    auto cursor = table.iterator()
+    deps.setComparator(leveldb.Comparator())
+    deps.setFilterPolicy()
+    deps.setLogger()
+    deps.close()
+    table.close()
+    file.close()
+    assert providerStats().comparators_destroyed == before.comparators_destroyed
+    assert providerStats().filters_destroyed == before.filters_destroyed
+    assert providerStats().loggers_destroyed == before.loggers_destroyed
+    cursor.first()
+    assert cursor.valid() and cursor.key() == b"z"
+    cursor.seek(b"m")
+    assert cursor.valid() and cursor.key() == b"a"
+    cursor.close()
+    auto after = providerStats()
+    assert after.comparisons > before.comparisons
+    assert after.comparators_destroyed == before.comparators_destroyed + 1
+    assert after.filters_destroyed == before.filters_destroyed + 1
+    assert after.loggers_destroyed == before.loggers_destroyed + 1
+end
+
 func main(...) as int
     string path = env.get("XLANG_KV_PATH") ?? ""
     if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
@@ -94,6 +149,7 @@ func main(...) as int
     assert stats.comparisons > 0 and stats.filters_created > 0 and stats.filters_checked > 0
     assert stats.log_calls > 0 and stats.worker_calls > 0
     assert stats.comparators_destroyed == 1 and stats.filters_destroyed == 1 and stats.loggers_destroyed == 1
+    reverseTable(path + "-ordered.ldb")
     println("leveldb native providers ok")
     return 0
 end

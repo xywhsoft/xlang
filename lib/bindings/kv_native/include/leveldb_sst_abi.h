@@ -184,6 +184,8 @@ XL_LEVELDB_SST_API void *xl_leveldb_sst_dump(const char *path, void *file);
 XL_LEVELDB_SST_API XlLevelTableOptions xl_leveldb_sst_options(void);
 XL_LEVELDB_SST_API void xl_leveldb_sst_builder(void *file, XlLevelTableOptions options,
                                                void **builder, void **status);
+XL_LEVELDB_SST_API void xl_leveldb_sst_builder_with(void *file, XlLevelTableOptions options, void *owner,
+                                                    void **builder, void **status);
 XL_LEVELDB_SST_API void xl_leveldb_sst_builder_drop(void *builder);
 XL_LEVELDB_SST_API void *xl_leveldb_sst_builder_add(void *builder, const char *key, size_t key_size,
                                                     const char *value, size_t value_size);
@@ -197,6 +199,8 @@ XL_LEVELDB_SST_API uint64_t xl_leveldb_sst_builder_size(void *builder);
 
 XL_LEVELDB_SST_API void xl_leveldb_sst_table(void *file, uint64_t size, XlLevelTableOptions options,
                                              void **table, void **status);
+XL_LEVELDB_SST_API void xl_leveldb_sst_table_with(void *file, uint64_t size, XlLevelTableOptions options,
+                                                  void *owner, void **table, void **status);
 XL_LEVELDB_SST_API void xl_leveldb_sst_table_drop(void *table);
 XL_LEVELDB_SST_API void xl_leveldb_sst_table_offset(void *table, const char *key, size_t size,
                                                     uint64_t *offset, void **status);

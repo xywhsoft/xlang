@@ -1,0 +1,41 @@
+import leveldb
+
+// Export a sorted price list. Share its block cache between table readers.
+func main(...) as int
+    string work = env.get("XLANG_KV_PATH") ?? ""
+    if work == "" then throw ValueError "Set XLANG_KV_PATH to a fresh directory" end
+    assert dir.create(work)
+    string storage = path.join(work, "prices.ldb")
+    auto resources = leveldb.OpenOptions()
+    resources.setCache(leveldb.Cache(c_size(1048576)))
+    resources.setFilterPolicy(leveldb.FilterPolicy(c_int(10)))
+
+    auto output = leveldb.WritableFile(storage)
+    auto builder = leveldb.TableBuilder(output, dependencies=resources)
+    assert builder.add(b"coffee", b"320").ok()
+    assert builder.add(b"milk", b"190").ok()
+    assert builder.add(b"tea", b"240").ok()
+    assert builder.finish().ok()
+    builder.close()
+    assert output.close().ok()
+
+    auto file = leveldb.RandomAccessFile(storage)
+    auto size = leveldb.fileSize(storage)
+    auto shop = leveldb.Table(file, size, dependencies=resources)
+    auto audit = leveldb.Table(file, size, dependencies=resources)
+    resources.close()
+    file.close()
+    auto order = shop.iterator()
+    auto check = audit.iterator(verifyChecksums=true)
+    shop.close()
+    audit.close()
+    order.seek(b"milk")
+    check.seek(b"tea")
+    assert order.valid() and order.key() == b"milk" and order.value() == b"190"
+    assert check.valid() and check.key() == b"tea" and check.value() == b"240"
+    assert order.status().ok() and check.status().ok()
+    order.close()
+    check.close()
+    println("Milk 190, tea 240 cents")
+    return 0
+end

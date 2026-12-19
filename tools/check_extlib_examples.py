@@ -74,6 +74,7 @@ OFFLINE = {
         'response_cache': 'leveldb response cache ok',
         'snapshot': 'leveldb snapshot ok',
         'start_catalog': 'Catalog initialized once, revision 1',
+        'price_table': 'Milk 190, tea 240 cents',
         'table': 'leveldb table ok',
         'tenant_keys': 'leveldb tenant keys ok',
     },

@@ -1,0 +1,88 @@
+import leveldb
+
+func main(...) as int
+    string work = env.get("XLANG_KV_PATH") ?? ""
+    if work == "" then throw ValueError "Expected a fresh directory" end
+    assert dir.create(work)
+    string storage = path.join(work, "prices.ldb")
+    auto writer = leveldb.WritableFile(storage)
+    auto bindings = leveldb.OpenOptions()
+    auto cache = leveldb.Cache(c_size(4096))
+    auto filter = leveldb.FilterPolicy(c_int(8))
+    bindings.setCache(cache)
+    bindings.setFilterPolicy(filter)
+    cache.close()
+    filter.close()
+    auto opts = leveldb.tableOptions()
+    opts.bloom_bits = c_int(10)
+    bool rejected = false
+    try
+        auto conflict = leveldb.TableBuilder(writer, opts, bindings)
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
+    opts.bloom_bits = c_int(0)
+    opts.cache_bytes = c_size(4096)
+    rejected = false
+    try
+        auto conflict = leveldb.TableBuilder(writer, opts, bindings)
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
+    opts.cache_bytes = c_size(0)
+    auto builder = leveldb.TableBuilder(writer, opts, bindings)
+    opts.block_size = c_size(512)
+    assert builder.changeOptions(opts).ok()
+    opts.bloom_bits = c_int(8)
+    assert builder.changeOptions(opts).isInvalidArgument()
+    assert builder.add(b"a\0b", b"one").ok()
+    assert builder.add(b"b\0c", b"two").ok()
+    assert builder.finish().ok()
+    builder.close()
+    assert writer.close().ok()
+    auto file = leveldb.RandomAccessFile(storage)
+    auto size = leveldb.fileSize(storage)
+    rejected = false
+    try
+        auto conflict = leveldb.Table(file, size, opts, bindings)
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
+    opts.bloom_bits = c_int(0)
+    rejected = false
+    try
+        auto truncated = leveldb.Table(file, uint64(1), opts, bindings)
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
+    auto reader = leveldb.Table(file, size, opts, bindings)
+    bindings.setFilterPolicy()
+    bindings.setCache(leveldb.Cache(c_size(1)))
+    bindings.close()
+    rejected = false
+    try
+        auto closed = leveldb.Table(file, size, opts, bindings)
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
+    file.close()
+    auto cursor = reader.iterator()
+    auto sibling = reader.iterator(fillCache=false)
+    reader.close()
+    cursor.first()
+    sibling.last()
+    assert cursor.valid() and cursor.value() == b"one"
+    assert sibling.valid() and sibling.value() == b"two"
+    cursor.close()
+    sibling.seek(b"a\0b")
+    assert sibling.valid() and sibling.key() == b"a\0b"
+    assert sibling.status().ok()
+    sibling.close()
+    println("leveldb table dependencies ok")
+    return 0
+end

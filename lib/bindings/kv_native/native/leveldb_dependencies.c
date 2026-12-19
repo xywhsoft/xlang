@@ -63,6 +63,8 @@ void *xl_leveldb_options_owner_create(void)
 {
     XlLevelOpenOptions *options = calloc(1, sizeof(*options));
     if (!options) return NULL;
+    options->retain = xl_level_dependencies_retain;
+    options->release = xl_level_dependencies_release;
     options->native = leveldb_options_create();
     if (!options->native) {
         free(options);

@@ -1,6 +1,7 @@
 #include "../include/leveldb_sst_abi.h"
 #include "../include/leveldb_admin_abi.h"
 #include "kv_windows_text.h"
+#include "leveldb_dependencies.h"
 #include <leveldb/db.h>
 
 #include <leveldb/cache.h>
@@ -335,8 +336,12 @@ Status check_writable(const WritableFile *writer)
     return Status::OK();
 }
 
-Status check_options(const XlLevelTableOptions& options)
+Status check_options(const XlLevelTableOptions& options, const XlLevelOpenOptions *owner = nullptr)
 {
+    if (owner && options.cache_bytes && owner->native->rep.block_cache)
+        return Status::InvalidArgument("Specify either a block cache or cache_bytes");
+    if (owner && options.bloom_bits && owner->native->rep.filter_policy)
+        return Status::InvalidArgument("Specify either a filter policy or bloom_bits");
     if (!options.block_size || options.block_size > UINT32_MAX ||
         options.restart_interval < 1 || options.bloom_bits < 0)
         return Status::InvalidArgument("Invalid table block or Bloom filter settings");
@@ -353,24 +358,53 @@ void apply_options(leveldb::Options& destination, const XlLevelTableOptions& sou
     destination.paranoid_checks = source.paranoid_checks != 0;
 }
 
+// Destroy the table/builder before its providers. The configuration lives in
+// the native owner, including when only an iterator still refers to the table.
+struct TableResources {
+    XlLevelDependencies dependencies{};
+    void (*drop)(const XlLevelDependencies *) = nullptr;
+
+    explicit TableResources(const XlLevelOpenOptions *owner)
+    {
+        if (owner) {
+            dependencies = owner->dependencies;
+            drop = owner->release;
+            owner->retain(&dependencies);
+        }
+    }
+    ~TableResources() { if (drop) drop(&dependencies); }
+    TableResources(const TableResources&) = delete;
+    TableResources& operator=(const TableResources&) = delete;
+};
+
 struct Configuration {
+    TableResources resources;
     std::unique_ptr<leveldb::Cache> cache;
     std::unique_ptr<const leveldb::FilterPolicy> filter;
     leveldb::Options native;
     XlLevelTableOptions values;
 
-    explicit Configuration(const XlLevelTableOptions& options) : values(options)
+    Configuration(const XlLevelTableOptions& options, const XlLevelOpenOptions *owner)
+        : resources(owner), values(options)
     {
         if (options.cache_bytes) cache.reset(leveldb::NewLRUCache(options.cache_bytes));
         if (options.bloom_bits) filter.reset(leveldb::NewBloomFilterPolicy(options.bloom_bits));
-        native.block_cache = cache.get();
-        native.filter_policy = filter.get();
+        if (owner) {
+            const auto& source = owner->native->rep;
+            native.comparator = source.comparator;
+            native.block_cache = source.block_cache;
+            native.filter_policy = source.filter_policy;
+            native.env = source.env;
+            native.info_log = source.info_log;
+        }
+        if (cache) native.block_cache = cache.get();
+        if (filter) native.filter_policy = filter.get();
         apply_options(native, options);
     }
 };
 
 struct Builder {
-    explicit Builder(const XlLevelTableOptions& options) : config(options) {}
+    Builder(const XlLevelTableOptions& options, const XlLevelOpenOptions *owner) : config(options, owner) {}
     Configuration config;
     std::unique_ptr<leveldb::TableBuilder> native;
     WritableFile *writer = nullptr;
@@ -407,7 +441,7 @@ struct Builder {
 };
 
 struct Table {
-    explicit Table(const XlLevelTableOptions& options) : config(options) {}
+    Table(const XlLevelTableOptions& options, const XlLevelOpenOptions *owner) : config(options, owner) {}
     std::atomic<size_t> references{1};
     Configuration config;
     std::unique_ptr<leveldb::Table> native;
@@ -1082,13 +1116,19 @@ XlLevelTableOptions xl_leveldb_sst_options(void)
 
 void xl_leveldb_sst_builder(void *handle, XlLevelTableOptions options, void **result, void **error)
 {
+    xl_leveldb_sst_builder_with(handle, options, nullptr, result, error);
+}
+
+void xl_leveldb_sst_builder_with(void *handle, XlLevelTableOptions options, void *source, void **result, void **error)
+{
+    const auto *owner = static_cast<const XlLevelOpenOptions *>(source);
     *result = nullptr;
     *error = capture([&] {
         auto *writer = static_cast<WritableFile *>(handle);
         Status status = check_writable(writer);
-        if (status.ok()) status = check_options(options);
+        if (status.ok()) status = check_options(options, owner);
         if (!status.ok()) return status;
-        std::unique_ptr<Builder> builder(new Builder(options));
+        std::unique_ptr<Builder> builder(new Builder(options, owner));
         builder->native.reset(new leveldb::TableBuilder(builder->config.native, writer->file.get()));
         builder->writer = writer;
         writer->building = true;
@@ -1205,12 +1245,19 @@ uint64_t xl_leveldb_sst_builder_size(void *builder)
 
 void xl_leveldb_sst_table(void *handle, uint64_t size, XlLevelTableOptions options, void **result, void **error)
 {
+    xl_leveldb_sst_table_with(handle, size, options, nullptr, result, error);
+}
+
+void xl_leveldb_sst_table_with(void *handle, uint64_t size, XlLevelTableOptions options, void *source,
+                               void **result, void **error)
+{
+    const auto *owner = static_cast<const XlLevelOpenOptions *>(source);
     *result = nullptr;
     *error = capture([&] {
-        Status status = check_options(options);
+        Status status = check_options(options, owner);
         if (!status.ok()) return status;
         auto *file = static_cast<RandomFile *>(handle);
-        std::unique_ptr<Table> table(new Table(options));
+        std::unique_ptr<Table> table(new Table(options, owner));
         leveldb::Table *native = nullptr;
         status = leveldb::Table::Open(table->config.native, file->file.get(), size, &native);
         table->native.reset(native);

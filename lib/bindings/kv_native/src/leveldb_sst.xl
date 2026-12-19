@@ -32,7 +32,7 @@ extern "xl_leveldb_sst_writable_close" @header("leveldb_sst_abi.h") @no_raise fu
 extern "xl_leveldb_sst_file_size_in" @header("leveldb_sst_abi.h") @no_raise @c_outputs(2,3) func _sstFileSize(point environment, string path) as (uint64,point)
 extern "xl_leveldb_sst_dump_in" @header("leveldb_sst_abi.h") @no_raise func _sstDump(point environment, string path, point file) as point
 
-extern "xl_leveldb_sst_builder" @header("leveldb_sst_abi.h") @no_raise @c_outputs(2,3) func _builderOpen(point file, TableOptions options) as (point,point)
+extern "xl_leveldb_sst_builder_with" @header("leveldb_sst_abi.h") @no_raise @c_outputs(3,4) func _builderOpen(point file, TableOptions options, point owner) as (point,point)
 extern "xl_leveldb_sst_builder_drop" @header("leveldb_sst_abi.h") @no_raise func _builderDrop(point builder)
 extern "xl_leveldb_sst_builder_add" @header("leveldb_sst_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _builderAdd(point builder, bytes key, bytes value) as point
 extern "xl_leveldb_sst_builder_options" @header("leveldb_sst_abi.h") @no_raise func _builderOptions(point builder, TableOptions options) as point
@@ -43,7 +43,7 @@ extern "xl_leveldb_sst_builder_status" @header("leveldb_sst_abi.h") @no_raise fu
 extern "xl_leveldb_sst_builder_entries" @header("leveldb_sst_abi.h") @no_raise func _builderEntries(point builder) as uint64
 extern "xl_leveldb_sst_builder_size" @header("leveldb_sst_abi.h") @no_raise func _builderSize(point builder) as uint64
 
-extern "xl_leveldb_sst_table" @header("leveldb_sst_abi.h") @no_raise @c_outputs(3,4) func _tableOpen(point file, uint64 size, TableOptions options) as (point,point)
+extern "xl_leveldb_sst_table_with" @header("leveldb_sst_abi.h") @no_raise @c_outputs(4,5) func _tableOpen(point file, uint64 size, TableOptions options, point owner) as (point,point)
 extern "xl_leveldb_sst_table_drop" @header("leveldb_sst_abi.h") @no_raise func _tableDrop(point table)
 extern "xl_leveldb_sst_table_offset" @header("leveldb_sst_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_outputs(3,4) func _tableOffset(point table, bytes key) as (uint64,point)
 extern "xl_leveldb_sst_iterator" @header("leveldb_sst_abi.h") @no_raise @c_outputs(3,4) func _tableIterator(point table, c_int verify, c_int fillCache) as (point,point)
@@ -289,11 +289,16 @@ export func dumpFile(string path, WritableFile destination) as Status
     return _cppStatus(_sstDump(null, path, destination.nativeHandle()))
 end
 
+func _tableOwner(OpenOptions? dependencies) as point
+    if dependencies == null then return null end
+    return dependencies.ownerHandle()
+end
+
 export class TableBuilder
     private point handle = null
 
-    create(WritableFile file, TableOptions? options = null)
-        auto builder, error = _builderOpen(file.nativeHandle(), options ?? tableOptions())
+    create(WritableFile file, TableOptions? options = null, OpenOptions? dependencies = null)
+        auto builder, error = _builderOpen(file.nativeHandle(), options ?? tableOptions(), _tableOwner(dependencies))
         _cppThrow(error)
         try
             self.handle = builder
@@ -355,8 +360,8 @@ end
 export class Table
     private point handle = null
 
-    create(RandomAccessFile file, uint64 size, TableOptions? options = null)
-        auto table, error = _tableOpen(file.nativeHandle(), size, options ?? tableOptions())
+    create(RandomAccessFile file, uint64 size, TableOptions? options = null, OpenOptions? dependencies = null)
+        auto table, error = _tableOpen(file.nativeHandle(), size, options ?? tableOptions(), _tableOwner(dependencies))
         _cppThrow(error)
         try
             self.handle = table

@@ -17,6 +17,10 @@ typedef struct {
 typedef struct {
     leveldb_options_t *native;
     XlLevelDependencies dependencies;
+    /* The separate SST module pins a snapshot without linking back to the
+     * C module. The owner can be closed or reconfigured immediately. */
+    void (*retain)(const XlLevelDependencies *);
+    void (*release)(const XlLevelDependencies *);
 } XlLevelOpenOptions;
 
 void xl_level_dependencies_retain(const XlLevelDependencies *dependencies);

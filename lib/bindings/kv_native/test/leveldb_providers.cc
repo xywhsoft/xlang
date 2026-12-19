@@ -53,7 +53,7 @@ static const char *comparator_name(void *)
 
 static void destroy_comparator(void *state)
 {
-    delete static_cast<int *>(state);
+    delete static_cast<XlLevelComparatorCallbacks *>(state);
     ++comparators_destroyed;
 }
 
@@ -105,13 +105,14 @@ static const char *filter_name(void *)
 
 static void destroy_filter(void *state)
 {
-    delete static_cast<int *>(state);
+    delete static_cast<XlLevelFilterCallbacks *>(state);
     ++filters_destroyed;
 }
 
 class CountingLogger final : public leveldb::Logger {
 public:
     leveldb_logger_t handle{this};
+    XlLevelLoggerProvider provider{};
 
     void Logv(const char *, std::va_list) override
     {
@@ -128,10 +129,10 @@ static void destroy_logger(void *state)
 
 const XlLevelComparatorCallbacks *xl_leveldb_fixture_comparator()
 {
-    static const XlLevelComparatorCallbacks callbacks{
-        new int(0), destroy_comparator, compare_reverse, comparator_name
-    };
-    return &callbacks;
+    // Each construction transfers one distinct state to the bridge.
+    auto *callbacks = new XlLevelComparatorCallbacks{};
+    *callbacks = {callbacks, destroy_comparator, compare_reverse, comparator_name};
+    return callbacks;
 }
 
 const XlLevelComparatorCallbacks *xl_leveldb_fixture_invalid_comparator()
@@ -142,17 +143,16 @@ const XlLevelComparatorCallbacks *xl_leveldb_fixture_invalid_comparator()
 
 const XlLevelFilterCallbacks *xl_leveldb_fixture_filter()
 {
-    static const XlLevelFilterCallbacks callbacks{
-        new int(0), destroy_filter, create_filter, key_may_match, filter_name
-    };
-    return &callbacks;
+    auto *callbacks = new XlLevelFilterCallbacks{};
+    *callbacks = {callbacks, destroy_filter, create_filter, key_may_match, filter_name};
+    return callbacks;
 }
 
 const XlLevelLoggerProvider *xl_leveldb_fixture_logger()
 {
-    static auto *logger = new CountingLogger();
-    static const XlLevelLoggerProvider provider{&logger->handle, logger, destroy_logger};
-    return &provider;
+    auto *logger = new CountingLogger();
+    logger->provider = {&logger->handle, logger, destroy_logger};
+    return &logger->provider;
 }
 
 XlLevelProviderStats xl_leveldb_fixture_stats()

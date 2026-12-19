@@ -788,6 +788,9 @@ def main():
         if 'test/leveldb_slices.xl' in tests:
             cases.update({'examples/tenant_keys.xl': 'leveldb tenant keys ok',
                           'test/leveldb_slices.xl': 'leveldb key slices ok'})
+        if 'test/leveldb_table_dependencies.xl' in tests:
+            cases.update({'examples/price_table.xl': 'Milk 190, tea 240 cents',
+                          'test/leveldb_table_dependencies.xl': 'leveldb table dependencies ok'})
         if 'test/leveldb_open_status.xl' in tests:
             cases.update({'examples/start_catalog.xl': 'Catalog initialized once, revision 1',
                           'test/leveldb_open_status.xl': 'leveldb open status and ownership ok',

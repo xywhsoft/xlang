@@ -150,6 +150,7 @@ def main():
                                                'examples/catalog_filter.xl', 'test/leveldb_policies.xl',
                                                'examples/tenant_keys.xl', 'test/leveldb_slices.xl',
                                                'examples/optional_note.xl', 'test/leveldb_db_status.xl',
+                                               'examples/price_table.xl', 'test/leveldb_table_dependencies.xl',
                                                'examples/start_catalog.xl', 'test/leveldb_open_status.xl',
                                                'test/leveldb_manage_status.xl')})
         methods = (BINDING / 'src/leveldb_methods.xl.in').read_text(encoding='utf-8').rstrip()
@@ -272,6 +273,7 @@ def main():
                       'test/leveldb_memory.xl', 'examples/catalog_filter.xl', 'test/leveldb_policies.xl',
                       'examples/tenant_keys.xl', 'test/leveldb_slices.xl',
                       'examples/optional_note.xl', 'test/leveldb_db_status.xl',
+                      'examples/price_table.xl', 'test/leveldb_table_dependencies.xl',
                       'examples/start_catalog.xl', 'test/leveldb_open_status.xl', 'test/leveldb_manage_status.xl'))
         links.extend((f'native/{library.name}', f'native/{sst}'))
     else:
@@ -332,7 +334,7 @@ def main():
             tests.append('test/rocksdb_sst_manager.xl')
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.14.0' if leveldb else '2.17.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.15.0' if leveldb else '2.17.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},
