@@ -19,12 +19,12 @@ CONTAINERS = {
 }
 
 
-def inventory(root, directory, headers, public_roots):
+def inventory(root, directory, headers, public_roots, public_cpp=False):
     entries = {}
     current_file = None
     current_line = None
 
-    def visit(node, owners=()):
+    def visit(node, owners=(), visible=True):
         nonlocal current_file, current_line
         kind = node.get('kind')
         loc = node.get('loc', {})
@@ -38,7 +38,13 @@ def inventory(root, directory, headers, public_roots):
         file = current_file
         name = node.get('name')
         public = file and (file in headers or any(file.is_relative_to(path) for path in public_roots))
-        if public and kind in DECLARATIONS and not node.get('isImplicit'):
+        # An out-of-line definition at namespace scope repeats an existing
+        # class member. Its lexical parent is not its semantic owner.
+        if public_cpp and (node.get('explicitlyDeleted') or (
+                kind in ('CXXMethodDecl', 'CXXConstructorDecl', 'CXXDestructorDecl', 'CXXConversionDecl')
+                and node.get('previousDecl') and node.get('parentDeclContextId'))):
+            visible = False
+        if visible and public and kind in DECLARATIONS and not node.get('isImplicit'):
             location = file.relative_to(directory).as_posix() if file.is_relative_to(directory) else file.name
             qualified = '::'.join((*owners, name)) if name else '::'.join(owners)
             entry = {'kind': kind, 'name': qualified, 'header': location}
@@ -49,6 +55,10 @@ def inventory(root, directory, headers, public_roots):
                 entry['column'] = loc.get('col')
             if kind == 'FunctionDecl' and node.get('variadic'):
                 entry['variadic'] = True
+            if public_cpp:
+                for flag in ('virtual', 'pure'):
+                    if node.get(flag):
+                        entry[flag] = True
             if name or kind in ('RecordDecl', 'CXXRecordDecl', 'EnumDecl'):
                 entries[json.dumps(entry, sort_keys=True)] = entry
 
@@ -56,8 +66,14 @@ def inventory(root, directory, headers, public_roots):
             next_owners = owners
             if kind in ('NamespaceDecl', 'RecordDecl', 'CXXRecordDecl', 'EnumDecl') and name:
                 next_owners = (*owners, name)
+            # Access changes apply to subsequent siblings only. Still visit
+            # hidden members because Clang elides repeated source locations.
+            record = public_cpp and kind == 'CXXRecordDecl'
+            accessible = not record or node.get('tagUsed') != 'class'
             for child in node.get('inner', ()):
-                visit(child, next_owners)
+                if record and child.get('kind') == 'AccessSpecDecl':
+                    accessible = child['access'] == 'public'
+                visit(child, next_owners, visible and accessible)
 
     visit(root)
     return [entries[key] for key in sorted(entries)]
@@ -74,13 +90,18 @@ def main():
     parser.add_argument('--header', type=Path, action='append', required=True, help='path under SDK root')
     parser.add_argument('--public-root', type=Path, action='append', default=[], help='optional transitive include tree')
     parser.add_argument('-I', dest='includes', type=Path, action='append', default=[])
+    parser.add_argument('-D', '--define', action='append', default=[], help='preprocessor definition for the SDK build')
     parser.add_argument('--macro-prefix', action='append', default=[])
     parser.add_argument('--language', choices=('c', 'c++'), default='c')
+    parser.add_argument('--public-cpp', action='store_true',
+                        help='Exclude private, protected and explicitly deleted C++ members')
     parser.add_argument('--compiler', default='clang')
     parser.add_argument('--target', help='optional Clang target triple for a matched foreign SDK')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
 
+    if args.public_cpp and args.language != 'c++':
+        parser.error('--public-cpp requires --language c++')
     directory = args.sdk_root.resolve(strict=True)
     requested = [(directory / path).resolve(strict=True) for path in args.header]
     public_roots = [(directory / path).resolve(strict=True) for path in args.public_root]
@@ -91,10 +112,11 @@ def main():
     standard = 'c11' if args.language == 'c' else 'c++17'
     command = [args.compiler, '-x', args.language, f'-std={standard}',
                *(value for path in [directory, *args.includes] for value in ('-I', str(path)))]
+    command.extend('-D' + definition for definition in args.define)
     if args.target:
         command.append(f'--target={args.target}')
     ast = json.loads(run([*command, '-fsyntax-only', '-Xclang', '-ast-dump=json', '-'], source))
-    declarations = inventory(ast, directory, set(requested), public_roots)
+    declarations = inventory(ast, directory, set(requested), public_roots, args.public_cpp)
     macros = {}
     if args.macro_prefix:
         for line in run([*command, '-E', '-dM', '-'], source).splitlines():

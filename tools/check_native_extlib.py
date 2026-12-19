@@ -1,6 +1,7 @@
 """Check, run and deploy a native xlang package with its documented fixtures."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 import hashlib
 import json
@@ -135,7 +136,10 @@ def main():
     parser.add_argument('--rocksdb-imports', action='store_true',
                         help='Record direct RocksDB option imports of the standalone option tests')
     parser.add_argument('--timeout', type=int, default=180, help='maximum seconds for each check')
+    parser.add_argument('--jobs', type=int, default=1, help='Concurrent FreeType, GLAD, Sciter or RocksDB cases in separate processes')
     args = parser.parse_args()
+    if args.jobs < 1 or (args.jobs != 1 and args.name not in ('rocksdb', 'glad', 'sciter', 'freetype')):
+        parser.error('--jobs must be positive and parallel cases are supported only for FreeType, RocksDB, GLAD and Sciter')
     option_imports = {}
     configuration_imports = {}
     storage_imports = {}
@@ -167,6 +171,35 @@ def main():
                  'test/cursors.xl': 'MongoDB cursors ok', 'examples/bson.xl': 'MongoDB BSON example ok',
                  'test/bson.xl': 'MongoDB BSON ok', 'test/documents.xl': 'MongoDB documents ok',
                  'test/gridfs.xl': 'MongoDB GridFS ok', 'test/lifetime.xl': 'MongoDB lifetime ok'}
+        if 'test/bulk.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/bulk_inventory.xl': 'MongoDB inventory bulk ok',
+                          'test/bulk.xl': 'MongoDB cross-collection models ok',
+                          'test/bulk_errors.xl': 'MongoDB bulk validation and lifetime ok'})
+            if os.environ.get('XLANG_MONGODB_REPLICA_SET') == '1':
+                cases['test/bulk_sessions.xl'] = 'MongoDB bulk transactions ok'
+        if 'test/policy.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/replica_report.xl': 'MongoDB replica report ok',
+                          'test/policy.xl': 'MongoDB policy roundtrip ok',
+                          'test/pool_policy.xl': 'MongoDB pooled settings restored',
+                          'test/servers.xl': 'MongoDB server descriptions ok'})
+            if os.environ.get('XLANG_MONGODB_REPLICA_SET') == '1':
+                cases['test/write_concern.xl'] = 'MongoDB write concern diagnostics ok'
+        if 'test/bson_streams.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/bson_batches.xl': '5 records in 3 batches',
+                          'test/bson_streams.xl': 'MongoDB BSON streams ok',
+                          'test/bson_stream_errors.xl': 'MongoDB BSON stream errors ok'})
+        if 'test/monitor.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/command_latency.xl': 'MongoDB command latency ok',
+                          'test/monitor.xl': 'MongoDB command monitor ok',
+                          'test/monitor_pool.xl': 'MongoDB pool monitor ok',
+                          'test/monitor_lifetime.xl': 'MongoDB monitor lifetime ok'})
+        if 'test/namespace_policy.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/stock_audit.xl': 'MongoDB low stock audit ok',
+                          'test/namespace_policy.xl': 'MongoDB namespace policies ok',
+                          'test/namespace_indexes.xl': 'MongoDB indexes and rename ok'})
+            if os.environ.get('XLANG_MONGODB_REPLICA_SET') == '1':
+                cases.update({'test/namespace_crud.xl': 'MongoDB scoped operations ok',
+                              'test/namespace_lifetime.xl': 'MongoDB scoped lifetime ok'})
         public_headers = [package / 'include/mongodb_binding_abi.h']
         if os.environ.get('XLANG_MONGODB_REPLICA_SET') == '1':
             cases.update({'test/sessions.xl': 'MongoDB sessions ok', 'test/changes.xl': 'MongoDB changes ok'})
@@ -174,6 +207,21 @@ def main():
         cases = {**cases, 'examples/widgets.xl': 'ImGui widgets ok',
                  'test/abi.xl': 'ImGui native API ok', 'test/input.xl': 'ImGui input ok',
                  'test/lifetime.xl': 'ImGui lifetime ok', 'test/draw.xl': 'ImGui draw data ok'}
+        if 'examples/command.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/command.xl': 'Command status', 'test/text.xl': 'ImGui text input ok',
+                          'test/text_lifetime.xl': 'ImGui text lifetime ok', 'test/text_events.xl': 'ImGui text events ok'})
+        if 'test/table.xl' in metadata['coverage']['tests']:
+            cases.update({'test/table.xl': 'ImGui clipped table ok',
+                          'test/table_lifetime.xl': 'ImGui table lifetime ok',
+                          'test/table_input.xl': 'ImGui table input ok'})
+        if 'test/text_dynamic.xl' in metadata['coverage']['tests']:
+            cases.update({'test/text_dynamic.xl': 'ImGui dynamic edit events ok',
+                          'test/text_growth.xl': 'ImGui automatic text growth ok',
+                          'examples/work_note.xl': 'Packing checklist expanded'})
+        if 'examples/replenishment.xl' in metadata['coverage']['tests']:
+            cases['examples/replenishment.xl'] = 'ImGui replenishment ok'
+        if 'examples/desktop.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/desktop.xl': 'ImGui desktop ok', 'test/desktop.xl': 'ImGui desktop lifecycle ok'})
         public_headers = [package / 'include' / name
                           for name in ('imgui_binding_abi.h', 'imgui_widgets.h', 'dcimgui.h', 'imconfig.h')]
     if args.name == 'glad' and 'examples/triangle.xl' in metadata.get('coverage', {}).get('tests', []):
@@ -182,6 +230,17 @@ def main():
                  'test/resolver.xl': 'GLAD resolver ok',
                  'test/memory.xl': 'GLAD client memory ok',
                  'test/lifetime.xl': 'GLAD dispatch lifetime ok'}
+        if metadata['native']['glad']['api'] == 'gl:core=4.6':
+            cases.update({'examples/compute.xl': 'GLAD compute ok', 'examples/debug_log.xl': 'GLAD debug log ok',
+                          'test/core4.xl': 'GLAD core versions ok'})
+            if 'test/debug_queue.xl' in metadata['coverage']['tests']:
+                cases.update({'examples/debug_events.xl': 'GLAD debug events ok',
+                              'test/debug_queue.xl': 'GLAD debug queue ok',
+                              'test/debug_lifetime.xl': 'GLAD debug lifetime ok'})
+        if 'test/extensions.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/texture_quality.xl': 'GLAD texture quality ok',
+                          'test/extensions.xl': 'GLAD extensions ok',
+                          'test/residency.xl': 'GLAD bindless availability ok'})
         public_headers = [package / 'include' / name
                           for name in ('glad_binding_abi.h', 'glad/gl.h', 'KHR/khrplatform.h')]
     if args.name == 'mysql' and 'test/prepared.xl' in metadata.get('coverage', {}).get('tests', []):
@@ -190,9 +249,36 @@ def main():
                  'test/statement_attributes.xl': 'MySQL statement attributes ok',
                  'test/transactions.xl': 'MySQL transactions and connection state ok',
                  'test/statement_lifetime.xl': 'MySQL statement lifetime ok'}
+        if 'test/rows.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/read_pages.xl': 'MySQL report pages ok',
+                          'test/rows.xl': 'MySQL streaming and buffered rows ok',
+                          'test/session_changes.xl': 'MySQL session changes ok'})
+        if 'test/async.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/async_reports.xl': 'MySQL concurrent reports ok',
+                          'test/async.xl': 'MySQL async queries and controls ok',
+                          'test/async_lifetime.xl': 'MySQL async lifetime ok'})
+        if 'test/async_stream.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/stream_report.xl': '512 rows, 262656 bytes, largest 1024',
+                          'test/async_stream.xl': 'MySQL async rows ok'})
+        if 'test/async_statement.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/async_restock.xl': 'pens 3\nclips 8\nMySQL restock list ok',
+                          'test/async_statement.xl': 'MySQL async statement ok',
+                          'test/async_statement_lifetime.xl': 'MySQL async statement lifetime ok'})
+        if 'test/async_named.xl' in metadata['coverage']['tests']:
+            cases.update({'test/async_named.xl': 'MySQL named statements ok',
+                          'test/async_named_results.xl': 'MySQL named result switching ok',
+                          'examples/async_pick.xl': 'Reserved 7\nRemaining 3\nInsufficient stock for 5\nRemaining 3'})
         public_headers = [package / 'include/mysql_binding_abi.h']
         if os.environ.get('XLANG_MYSQL_PROCEDURES') == '1':
             cases = {**cases, 'test/procedures.xl': 'MySQL stored procedure results ok'}
+            if 'test/rows.xl' in metadata['coverage']['tests']:
+                cases['test/multiple.xl'] = 'MySQL multiple result sets ok'
+            if 'test/async.xl' in metadata['coverage']['tests']:
+                cases['test/async_multiple.xl'] = 'MySQL async result groups ok'
+            if 'test/async_stream.xl' in metadata['coverage']['tests']:
+                cases['test/async_stream_groups.xl'] = 'MySQL async stream groups ok'
+            if 'test/async_statement.xl' in metadata['coverage']['tests']:
+                cases['test/async_statement_groups.xl'] = 'MySQL async statement groups ok'
     if args.name == 'rabbitmq':
         coverage = metadata.get('coverage', {}).get('tests', [])
         if 'test/connect_options.xl' in coverage:
@@ -206,6 +292,25 @@ def main():
         if 'test/uri.xl' in coverage:
             cases = {**cases, 'examples/uri.xl': 'RabbitMQ URI and graceful shutdown example ok',
                      'test/uri.xl': 'RabbitMQ URI parsing, timeout controls and graceful shutdown ok'}
+        if 'test/wire.xl' in coverage:
+            cases.update({'examples/decode_publish.xl': 'RabbitMQ publish record example ok',
+                          'test/method_catalog.xl': 'RabbitMQ 66 method and 8 property layouts ok',
+                          'test/wire.xl': 'RabbitMQ wire codec boundaries ok'})
+            public_headers = sorted((package / 'include').glob('*.h'))
+        if 'test/frames.xl' in coverage:
+            cases.update({'examples/read_frames.xl': 'RabbitMQ message assembled',
+                          'test/frames.xl': 'RabbitMQ frame snapshots ok',
+                          'test/frame_errors.xl': 'RabbitMQ frame recovery ok'})
+        if 'test/protocol_delivery.xl' in coverage:
+            cases.update({'examples/protocol_inbox.xl': 'RabbitMQ temporary inbox ready',
+                          'test/protocol_delivery.xl': 'RabbitMQ protocol delivery ok',
+                          'test/protocol_errors.xl': 'RabbitMQ protocol error handling ok',
+                          'test/protocol_envelope.xl': 'RabbitMQ protocol envelope ok'})
+        if 'test/handshake.xl' in coverage:
+            cases.update({'test/handshake.xl': 'RabbitMQ staged handshake ok',
+                          'test/flow.xl': 'RabbitMQ channel flow ok',
+                          'examples/header_batch.xl': 'images retry at byte 27\njobs retry at byte 56\n2 retries',
+                          'test/table_reader.xl': 'RabbitMQ table reader ok'})
         if 'test/uri_tls.xl' in coverage:
             cases = {**cases, 'test/uri_tls.xl': 'RabbitMQ amqps URI and transport selection ok'}
     if args.name == 'jieba' and 'test/dictionary.xl' in metadata.get('coverage', {}).get('tests', []):
@@ -222,10 +327,29 @@ def main():
                           'test/extractors.xl': 'Jieba retained TF-IDF and TextRank ok',
                           'test/segment_errors.xl': 'Jieba model and segment failure paths ok',
                           'test/trie.xl': 'Jieba raw trie aliases and deletion ok'})
+        if 'test/counted_text.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/index_text.xl': 'Jieba indexing ok',
+                          'test/counted_text.xl': 'Jieba counted text ok'})
+        if 'test/dictionary_views.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/taxonomy.xl': '鲜苹果\nApple\n台式机',
+                          'test/dictionary_views.xl': 'Jieba counted dictionary ok'})
     if args.name == 'rocksdb' and 'test/rocksdb_columns.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/column_families.xl': 'RocksDB column families example ok',
                  'test/rocksdb_columns.xl': 'RocksDB column families, snapshots and writes ok'}
         public_headers = sorted((package / 'include').glob('*.h'))
+        if 'test/rocksdb_secondary.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/read_replica.xl': 'RocksDB secondary report ok',
+                          'test/rocksdb_secondary.xl': 'RocksDB secondary catch up ok',
+                          'test/rocksdb_secondary_columns.xl': 'RocksDB secondary column families ok',
+                          'test/rocksdb_ttl_columns.xl': 'RocksDB TTL column families ok'})
+        if 'test/rocksdb_performance.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/read_cost.xl': 'Snapshot 2\nRecords 330 bytes\nLabels 80 bytes',
+                          'test/rocksdb_performance.xl': 'RocksDB thread counters and snapshots ok',
+                          'test/rocksdb_perf_errors.xl': 'RocksDB measurement recovery ok'})
+        if 'test/rocksdb_wal.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/wal_replay.xl': 'RocksDB WAL replay ok',
+                          'test/rocksdb_wal.xl': 'RocksDB WAL sequence and lifetime ok',
+                          'test/rocksdb_wal_columns.xl': 'RocksDB WAL column mapping ok'})
         if 'test/rocksdb_recovery.xl' in metadata['coverage']['tests']:
             public_headers.append(package / 'include/rocksdb/c.h')
             cases.update({'examples/recovery.xl': 'RocksDB recovery example ok',
@@ -326,6 +450,10 @@ def main():
         cases = {**cases, 'examples/invoice.xl': 'PDF formatted invoice example ok',
                  'test/format.xl': 'PDF native formatting and callback lifetimes ok',
                  'test/format_errors.xl': 'PDF formatting reentry and error propagation ok'}
+    if args.name == 'pdf' and 'test/checked_reads.xl' in metadata.get('coverage', {}).get('tests', []):
+        cases = {**cases, 'test/checked_reads.xl': 'PDF checked token reads and diagnostics ok',
+                 'test/read_limits.xl': 'PDF bounded stream reads ok',
+                 'examples/content_audit.xl': 'Page 1 text operators 1\nPage 2 text operators 1\nPDF page content audit ok'}
     if args.name == 'postgresql' and 'test/execution.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/prepared_copy.xl': 'PostgreSQL prepared and COPY example ok',
                  'test/execution.xl': 'PostgreSQL extended execution ok'}
@@ -357,6 +485,10 @@ def main():
         if 'test/thread_lock.xl' in metadata['coverage']['tests']:
             cases.update({'examples/thread_lock.xl': 'PostgreSQL cooperative thread lock example ok',
                           'test/thread_lock.xl': 'PostgreSQL cooperative thread lock ok'})
+        if 'test/constants.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/transactions.xl': 'PostgreSQL order transaction example ok',
+                          'test/transactions.xl': 'PostgreSQL transaction scopes ok',
+                          'test/constants.xl': 'PostgreSQL libpq constants ok'})
         if 'test/fast_path.xl' in metadata['coverage']['tests']:
             cases.update({'examples/fast_path.xl': 'PostgreSQL fast-path example ok',
                           'test/fast_path.xl': 'PostgreSQL capacity-checked fast-path calls ok'})
@@ -415,6 +547,15 @@ def main():
         if 'test/sizes.xl' in metadata['coverage']['tests']:
             cases.update({'examples/sizes.xl': 'FreeType multiple sizes example ok',
                           'test/sizes.xl': 'FreeType size management API ok'})
+        if 'test/validation.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/synthesis.xl': 'FreeType synthetic styles ok',
+                          'test/validation.xl': 'FreeType table validation and compression ok',
+                          'test/compressed_stream.xl': 'FreeType compressed streams ok',
+                          'test/list.xl': 'FreeType lists and callbacks ok',
+                          'test/modules.xl': 'FreeType modules and properties ok'})
+        if 'test/pfr.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/label_spacing.xl': 'AV fits with kerning: 41 px -> 38 px',
+                          'test/pfr.xl': 'FreeType PFR spacing and outlines ok'})
     if args.name == 'webview' and 'test/status.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'test/status.xl': 'WebView native status ok'}
         public_headers = sorted((package / 'include').glob('*.h'))
@@ -424,6 +565,16 @@ def main():
                           'test/binding_scope.xl': 'WebView binding scope ok',
                           'test/callback_errors.xl': 'WebView callback errors ok',
                           'test/worker.xl': 'WebView worker ok'})
+        if 'test/creation.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/startup.xl': 'WebView startup example ok',
+                          'test/creation.xl': 'WebView detailed creation ok'})
+        if 'test/worker_close.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/stock_report.xl': 'WebView stock report ok',
+                          'test/worker_close.xl': 'WebView worker close ok'})
+        if 'test/siblings.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/order_preview.xl': 'Packing slip 104: 3 items, 37.50',
+                          'test/siblings.xl': 'WebView sibling binding isolation ok',
+                          'test/sibling_errors.xl': 'WebView sibling errors and stop ok'})
     if args.name == 'sciter' and 'test/values.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/values.xl': 'Sciter values example ok',
                  'test/values.xl': 'Sciter values API ok'}
@@ -458,6 +609,30 @@ def main():
         if 'test/dom_attributes.xl' in metadata['coverage']['tests']:
             cases.update({'examples/dom_attributes.xl': 'Sciter DOM attributes example ok',
                           'test/dom_attributes.xl': 'Sciter DOM attributes and HTML ok'})
+        if 'test/resource_handler.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/resource_loader.xl': 'Sciter resource loader example ok',
+                          'test/resource_handler.xl': 'Sciter resource notifications ok',
+                          'test/resource_request.xl': 'Sciter resource request ownership ok',
+                          'test/resource_delayed_classic.xl': 'Sciter classic delayed resource ok',
+                          'test/resource_delayed_standard.xl': 'Sciter standard delayed resource ok'})
+        if 'test/graphics.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/stock_chart.xl': 'Sciter inventory chart ok',
+                          'test/images.xl': 'Sciter images ok',
+                          'test/graphics.xl': 'Sciter graphics ok',
+                          'test/paint_lifetime.xl': 'Sciter paint lifetime ok'})
+        if 'test/paths.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/trend_chart.xl': 'Sciter trend chart ok',
+                          'test/paths.xl': 'Sciter paths ok',
+                          'test/gradients.xl': 'Sciter gradients ok'})
+        if 'test/graphic_values.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/icon_catalog.xl': 'Sciter icon catalog ok',
+                          'test/graphic_values.xl': 'Sciter graphic values ok',
+                          'test/text_values.xl': 'Sciter text values ok',
+                          'test/canvas_values.xl': 'Sciter canvas values ok'})
+        if 'test/text_layout.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/shipping_label.xl': 'Sciter shipping label ok',
+                          'test/text_layout.xl': 'Sciter text layout ok',
+                          'test/text_lifetime.xl': 'Sciter text lifetime ok'})
         if 'test/dom_selectors.xl' in metadata['coverage']['tests']:
             cases.update({'examples/dom_selectors.xl': 'Sciter DOM selector example ok',
                           'test/dom_selectors.xl': 'Sciter DOM selectors and callback lifetime ok'})
@@ -494,6 +669,21 @@ def main():
         if 'test/leveldb_background.xl' in tests:
             cases = {**cases, 'examples/background.xl': 'leveldb background ok',
                      'test/leveldb_background.xl': 'leveldb background boundaries ok'}
+        if 'test/leveldb_slices.xl' in tests:
+            cases.update({'examples/tenant_keys.xl': 'leveldb tenant keys ok',
+                          'test/leveldb_slices.xl': 'leveldb key slices ok'})
+        if 'test/leveldb_policies.xl' in tests:
+            cases.update({'examples/catalog_filter.xl': 'leveldb catalog filter ok',
+                          'test/leveldb_policies.xl': 'leveldb policies ok'})
+        if 'test/leveldb_memory.xl' in tests:
+            cases.update({'examples/preview.xl': 'leveldb preview ok',
+                          'test/leveldb_memory.xl': 'leveldb memory environment ok'})
+        if 'test/leveldb_cache.xl' in tests:
+            cases.update({'examples/response_cache.xl': 'leveldb response cache ok',
+                          'test/leveldb_cache.xl': 'leveldb cache handles ok'})
+        if 'test/leveldb_batch_status.xl' in tests:
+            cases.update({'examples/batch_budget.xl': 'leveldb batch budget ok',
+                          'test/leveldb_batch_status.xl': 'leveldb batch and iterator status ok'})
     if args.name == 'libusb' and 'test/descriptors.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/topology.xl': 'libusb topology ok',
                  'test/descriptors.xl': 'libusb descriptor boundaries ok'}
@@ -522,10 +712,15 @@ def main():
             cases['examples/control_setup.xl'] = 'libusb control setup example ok'
         if 'examples/native_transfer.xl' in metadata['coverage']['tests']:
             cases['examples/native_transfer.xl'] = 'libusb native transfer example ok'
+        if 'test/string_descriptors.xl' in metadata['coverage']['tests']:
+            cases['test/string_descriptors.xl'] = 'libusb string descriptors ok'
+            cases['examples/languages.xl'] = '1033: Sensor\n2052: 传感器'
     jieba_fixture = package / 'test' / 'extra-user-dict.utf8'
     test_fixtures = [jieba_fixture] if args.name == 'jieba' and jieba_fixture.is_file() else []
     if args.name == 'jieba' and 'test/dictionary.xl' in cases:
         test_fixtures.extend(package / 'test' / name for name in ('dictionary_native.cpp', 'bad-dict.utf8'))
+        if 'test/counted_text.xl' in cases:
+            test_fixtures.extend(package / 'test' / name for name in ('crlf-words.utf8', 'crlf-stop.utf8'))
         if 'test/segments.xl' in cases:
             test_fixtures.extend(package / 'test' / name for name in
                                  ('sample.hmm', 'broken.hmm', 'empty.utf8', 'segments_native.cpp',
@@ -601,6 +796,8 @@ def main():
         test_fixtures.append(package / 'test/consumer_frames_native.c')
     if args.name == 'rabbitmq' and 'test/tls.xl' in cases:
         test_fixtures.append(package / 'test/tls_native.c')
+    if args.name == 'rabbitmq' and 'test/wire.xl' in cases:
+        test_fixtures.append(package / 'test/wire_native.c')
     if args.name == 'rabbitmq' and 'test/uri.xl' in cases:
         test_fixtures.append(package / 'test/uri_native.c')
     if args.name == 'rocksdb' and 'test/rocksdb_columns.xl' in cases:
@@ -648,22 +845,31 @@ def main():
                              ('classic.htm', 'classic.tis', 'standard.htm', 'standard.js'))
     if 'test/dom_events.xl' in cases:
         test_fixtures.append(package / 'test/dom_event_loop_fixture.xl')
+    if args.name == 'sciter' and 'test/resource_handler.xl' in cases:
+        test_fixtures.extend((package / 'test/resource_delayed_fixture.xl', package / 'test/resources_native.cpp'))
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),
              *sorted(file for file in (package / 'resources').glob('**/*') if file.is_file()),
              *test_fixtures, *public_headers,
              *(package / case for case in cases)]
     hashes = {file: sha256(file) for file in files}
     environ = os.environ.copy()
+    if args.name == 'imgui':
+        environ.pop('XLANG_IMGUI_DEMO', None)
+    if args.name == 'glad':
+        environ.pop('XLANG_GLAD_REPORT', None)
     environ.pop('XLANG_KV_PREPARE_READY', None)
     environ.pop('XLANG_PACKAGE_PATH', None)
     if args.package_root:
         environ['XLANG_PACKAGE_PATH'] = str(package_root)
     if args.name == 'mongodb':
         environ['XLANG_MONGODB_TEST_COLLECTION'] = 'xlang_' + uuid.uuid4().hex
+        environ['XLANG_MONGODB_QUIET_REPORT'] = '1'
     if args.name == 'rabbitmq':
         environ['XLANG_RABBIT_QUEUE'] = 'xlang_' + uuid.uuid4().hex
     if args.name == 'freetype':
         environ['XLANG_FONT_FIXTURE'] = str(package / 'resources' / 'font_fixture.ttf')
+        if 'test/pfr.xl' in cases:
+            environ['XLANG_PFR_FIXTURE'] = str(package / 'test' / 'fixtures' / 'spacing.pfr')
         if 'test/color.xl' in cases:
             environ['XLANG_COLOR_FONT_FIXTURE'] = str(package / 'test' / 'fixtures' / 'color_fixture.ttf')
         if 'test/variation.xl' in cases:
@@ -691,6 +897,8 @@ def main():
         if test_fixtures:
             environ['XLANG_JIEBA_USER_DICT_FIXTURE'] = str(jieba_fixture)
     if args.name == 'sciter':
+        for key in ('CHART', 'TREND', 'LABEL', 'ICONS'):
+            environ.pop('XLANG_SCITER_' + key, None)
         environ['XLANG_SCITER_ENGINES'] = str(package / 'resources')
         if 'test/window_configuration.xl' in cases:
             sciter_window_fixtures(environ, sciter_fixtures, windows)
@@ -747,33 +955,61 @@ def main():
             shutil.copy2(environ['XLANG_ATTACHMENT_FIXTURE'], unicode_attachment)
             environ['XLANG_ATTACHMENT_UNICODE_FIXTURE'] = str(unicode_attachment)
             deploy_env['XLANG_ATTACHMENT_UNICODE_FIXTURE'] = str(unicode_attachment)
-        for case, expected in cases.items():
+
+        def executable_name(case):
+            path = Path(case)
+            # Several examples share a file name with their tests.
+            if args.name in ('sciter', 'freetype') and args.jobs > 1:
+                return path.parent.name + '_' + path.stem
+            return path.stem
+
+        def qualify(item):
+            case, expected = item
+            # Each case needs its own environment, even during the restart test.
+            run_env, program_env = environ.copy(), deploy_env.copy()
             source = package / case
-            executable = work / (source.stem + ('.exe' if windows else ''))
-            run([cli, 'check', source], environ, cli.parent, timeout=args.timeout)
+            executable = work / (executable_name(case) + ('.exe' if windows else ''))
+            run([cli, 'check', source], run_env, cli.parent, timeout=args.timeout)
             if args.name in KV_NAMES:
-                environ['XLANG_KV_PATH'] = str(work / f'{path_prefix}{source.stem}-jit-db')
-                deploy_env['XLANG_KV_PATH'] = str(work / f'{path_prefix}{source.stem}-aot-db')
+                run_env['XLANG_KV_PATH'] = str(work / f'{path_prefix}{source.stem}-jit-db')
+                program_env['XLANG_KV_PATH'] = str(work / f'{path_prefix}{source.stem}-aot-db')
             if args.name == 'leveldb' and case == 'test/leveldb_background.xl':
-                environ['TEST_TMPDIR'] = environ['XLANG_KV_PATH']
-                deploy_env['TEST_TMPDIR'] = deploy_env['XLANG_KV_PATH']
+                run_env['TEST_TMPDIR'] = run_env['XLANG_KV_PATH']
+                program_env['TEST_TMPDIR'] = program_env['XLANG_KV_PATH']
             if args.name == 'pdf':
-                environ['XLANG_PDF_FIXTURE'] = str(work / f'{path_prefix}{source.stem}-jit.pdf')
-                deploy_env['XLANG_PDF_FIXTURE'] = str(work / f'{path_prefix}{source.stem}-aot.pdf')
+                # Always audit the generated fixture, independent of user input.
+                run_env.pop('XLANG_PDF_INPUT', None)
+                program_env.pop('XLANG_PDF_INPUT', None)
+                run_env['XLANG_PDF_FIXTURE'] = str(work / f'{path_prefix}{source.stem}-jit.pdf')
+                program_env['XLANG_PDF_FIXTURE'] = str(work / f'{path_prefix}{source.stem}-aot.pdf')
             numeric_lines = FREETYPE_TRACES.get(case, 0) if args.name == 'freetype' else 0
             failure = ({'expected_exit': 1, 'diagnostic': 'Sciter window failure sentinel'}
                        if args.name == 'sciter' and case == 'test/window_unwind.xl' else {})
             if case == 'test/rocksdb_restart.xl':
-                interrupt_prepared_writer([cli, 'run', source], environ, cli.parent, args.timeout)
-            jit_output = check_output([cli, 'run', source], environ, cli.parent, expected, args.timeout,
+                interrupt_prepared_writer([cli, 'run', source], run_env, cli.parent, args.timeout)
+            jit_output = check_output([cli, 'run', source], run_env, cli.parent, expected, args.timeout,
                                       numeric_lines, **failure)
-            run([cli, 'build', source, '-o', executable], environ, cli.parent, timeout=args.timeout)
+            run([cli, 'build', source, '-o', executable], run_env, cli.parent, timeout=args.timeout)
             if case == 'test/rocksdb_restart.xl':
-                interrupt_prepared_writer([executable], deploy_env, work, args.timeout)
-            aot_output = check_output([executable], deploy_env, work, expected, args.timeout,
+                interrupt_prepared_writer([executable], program_env, work, args.timeout)
+            aot_output = check_output([executable], program_env, work, expected, args.timeout,
                                       numeric_lines, **failure)
             if jit_output != aot_output:
                 raise RuntimeError(f'{source} printed different JIT and standalone AOT output')
+            if args.name in KV_NAMES and not all(
+                Path(context['XLANG_KV_PATH']).is_dir() for context in (run_env, program_env)
+            ):
+                raise RuntimeError(f'{source} opened a different database path')
+            return case, executable
+
+        if args.jobs > 1:
+            if len({executable_name(case).casefold() for case in cases}) != len(cases):
+                raise RuntimeError('Concurrent cases need unique executable names and database paths')
+            with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+                completed = list(pool.map(qualify, cases.items()))
+        else:
+            completed = map(qualify, cases.items())
+        for case, executable in completed:
             read_write = case in ('test/rocksdb_options.xl', 'test/rocksdb_write_settings.xl')
             configuration = case in ('examples/tuning.xl', 'test/rocksdb_configuration.xl',
                                      'test/rocksdb_statistics.xl', 'test/rocksdb_maintenance.xl',
@@ -794,10 +1030,6 @@ def main():
                     names = {name for name in exported if re.fullmatch(rf'rocksdb_{group}_\w+', name)}
                     target = option_imports if read_write else configuration_imports
                 target[case] = {'sha256': sha256(executable), 'imports': sorted(names)}
-            if args.name in KV_NAMES and not all(
-                Path(context['XLANG_KV_PATH']).is_dir() for context in (environ, deploy_env)
-            ):
-                raise RuntimeError(f'{source} opened a different database path')
             results.append({'case': case, 'check': True, 'jit': True, 'aot': True})
 
     if any(sha256(file) != expected for file, expected in hashes.items()):

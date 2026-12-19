@@ -1,0 +1,20 @@
+import yaml
+import leveldb
+import mongodb
+import mysql
+import postgresql
+import rabbitmq
+import rocksdb
+import freetype
+import glad
+import imgui
+import jieba
+import pdf
+import sciter
+import webview
+import libusb
+
+func main(...) as int
+    println("all 15 imports ok")
+    return 0
+end
