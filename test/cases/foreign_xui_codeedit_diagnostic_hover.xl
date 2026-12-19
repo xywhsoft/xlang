@@ -93,9 +93,9 @@ func main(...) as int
  assert fontPath!=null
  xge.init(128,140,"CodeEdit diagnostic hover qualification",c_int(xge.XGE_INIT_OFFSCREEN))
  xge.run(func() as c_int
-  auto proxy=xui.createProxy()
-  auto context=xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
-  auto font=proxy.loadFont(fontPath as string,c_float(16),c_uint(xui.XUI_FONT_FORMAT_TTF))
+  auto resources=xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
+  auto context=xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
+  auto font=resources.loadFont(fontPath as string,c_float(16),c_uint(xui.XUI_FONT_FORMAT_TTF))
   context.setDefaultFont(font)
   auto editor=context.codeEditNative()
   xui.Rect bounds
@@ -107,7 +107,7 @@ func main(...) as int
   exercise(context,editor)
   context.close()
   font.close()
-  proxy.close()
+  resources.close()
   return c_int(1)
  end)
  xge.setFrameCallback(null)

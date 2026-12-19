@@ -5,8 +5,8 @@ extern "fixtureCodeProviderEnd" @no_raise func endHeap(c_int native)
 extern "fixtureCodeProviderNative" @no_raise func nativeProvider(xui.Widget editor)
 
 func main(...) as int
- auto proxy=xui.createProxy()
- auto ui=xui.create(proxy)
+ auto resources=xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
+ auto ui=xui.createShared(resources)
  auto editor=ui.codeEditNative()
  auto providers=xui.createCodeProviderSet()
  c_int move=xui.XUI_CODE_COMMAND_MOVE_RIGHT
@@ -119,7 +119,7 @@ func main(...) as int
  providers.clear()
  providers.close()
  ui.close()
- proxy.close()
+ resources.close()
  assert completion.count()==1
  auto signatureLabel,signatureDoc,count,active,signatureTag=signature.info()
  assert (signatureLabel??"")=="print(value)" and signatureDoc==null and count==1 and active==0 and signatureTag==43

@@ -1,6 +1,6 @@
 import xge
 import xui
-from xui import Context, DocumentNodeAttributes, Proxy, Widget
+from xui import Context, DocumentNodeAttributes, Widget
 from "../../lib/bindings/xui/examples/_window.xl" import Window
 
 string profile = env.get("XUI_BROWSER_PROFILE") as string
@@ -8,7 +8,7 @@ string expectation = env.get("XUI_BROWSER_EXPECTATION") as string
 string assets = env.get("XUI_BROWSER_ASSETS") as string
 bool completed = false
 
-Window.showWithProxy("Document web renderer verification", func(Context ui,Widget root,Proxy proxy)
+Window.show("Document web renderer verification", func(Context ui,Widget root)
     auto document = xui.createDocument()
     auto transaction = document.beginTransaction()
     DocumentNodeAttributes block
@@ -62,16 +62,16 @@ Window.showWithProxy("Document web renderer verification", func(Context ui,Widge
         renderer.layout(360,0,180)
         auto ready = renderer.nodeRect(formula)
         assert ready.width != placeholder.width or ready.height != placeholder.height
-        auto surface = proxy.createSurfaceRGBA(360,180,flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
-        auto draw = proxy.beginDraw(surface)
-        proxy.clearRect(draw,Window.rect(0,0,360,180),0xFFFFFFFF)
+        auto surface = ui.createSurfaceRGBA(360,180,flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+        auto draw = xui.beginDraw(surface)
+        xui.clearRect(draw,Window.rect(0,0,360,180),0xFFFFFFFF)
         renderer.draw(draw,0,0,Window.rect(0,0,360,180))
         draw.finish()
         draw.close()
         auto pixels = Buffer()
         auto white = Buffer()
         assert pixels.resize(360*180*4) and white.resize(360*180*4,255)
-        proxy.readSurfaceRGBA(surface,pixels)
+        xui.readSurfaceRGBA(surface,pixels)
         assert pixels.toBytes() != white.toBytes()
         surface.close()
         assert provider.stats().iDrawn == 1 and invalidations > 0

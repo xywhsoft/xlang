@@ -4,8 +4,8 @@ from xui import CallbackWidget, CallbackInt, CallbackCodeCommandInput
 extern "fixtureSameCommandValue" @header("test/cases/foreign_xui_code_command_payload.h") @no_raise @c_const(0) @c_const(1) func sameValue(var first,var second) as bool
 
 func main(...) as int
-    auto proxy = xui.createProxy()
-    auto context = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+    auto resources = xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
+    auto context = xui.createShared(resources, xui.XUI_SYSTEM_FONT_DISABLED)
     auto editor = context.codeEditNative()
     auto installed = editor.providers()
     auto detached = xui.createCodeProviderSet()
@@ -68,7 +68,7 @@ func main(...) as int
     assert installed.executeCommandWithValue(editor, command, payload) == 1 and calls == 4, "callback remains installed after an error"
     installed.setValueCommandProvider(null)
     context.close()
-    proxy.close()
+    resources.close()
     assert sameValue(payload, retained), "the retained value survives editor and provider close"
     println("XUI_CODE_COMMAND_PAYLOAD_OK")
     return 0

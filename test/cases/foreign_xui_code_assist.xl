@@ -121,9 +121,9 @@ end
 
 func main(...) as int
     xge.init(320,200,"CodeEdit assistance qualification",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_MANUAL)
-    auto proxy = xui.createProxy()
-    auto ui = xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
-    auto font = proxy.loadSystemFont(14)
+    auto resources = xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
+    auto ui = xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
+    auto font = resources.loadSystemFont(14)
     try
         ui.setDefaultFont(font)
         auto editor = ui.codeEditNative()
@@ -140,7 +140,7 @@ func main(...) as int
     finally
         ui.close()
         font.close()
-        proxy.close()
+        resources.close()
         xge.unit()
     end
     println("XUI_CODE_ASSIST_LANGUAGE_OK")

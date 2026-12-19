@@ -6,9 +6,9 @@ class DismissCounter
 end
 
 func main(...) as int
- auto proxy=xui.createProxy()
+ auto resources=xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
  try
-  auto context=xui.create(proxy)
+  auto context=xui.createShared(resources)
   try
    auto box=xui.createMsgBox(context,"Title","Body")
    assert (box.title() as string)=="Title"
@@ -32,7 +32,7 @@ func main(...) as int
    context.close()
   end
  finally
-  proxy.close()
+  resources.close()
  end
  return 0
 end

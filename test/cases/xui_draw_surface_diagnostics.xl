@@ -3,9 +3,9 @@ import xui
 
 func main(...) as int
     xge.init(c_int(320), c_int(240), "draw surface", c_int(xge.XGE_INIT_OFFSCREEN))
-    auto proxy = xui.createProxy()
-    auto ctx = xui.create(proxy)
-    auto surface = proxy.createSurfaceRGBA(c_int(32), c_int(32), flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+    auto resources = xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
+    auto ctx = xui.createShared(resources)
+    auto surface = resources.createSurfaceRGBA(c_int(32), c_int(32), flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
     auto standard = xui.create()
     auto owned = standard.createSurfaceRGBA(c_int(32), c_int(32), flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
     auto r = xui.Rect()
@@ -14,19 +14,13 @@ func main(...) as int
     xge.run(func() as c_int
         xge.begin()
         auto flags = c_uint(xui.XUI_SURFACE_DRAW_SCREEN_SPACE)
+        ctx.drawSurface(surface, r, r, c_uint(0xFFFFFFFF), flags)
+        resources.drawSurface(surface, r, r, c_uint(0xFFFFFFFF), flags)
         bool rejected = false
-        try
-            ctx.drawSurface(surface, r, r, c_uint(0xFFFFFFFF), flags)
-        catch error
-            rejected = string.contains(error.message, "proxy.drawSurface")
-        end
-        assert rejected
-        proxy.drawSurface(surface, r, r, c_uint(0xFFFFFFFF), flags)
-        rejected = false
         try
             standard.drawSurface(surface, r, r, c_uint(0xFFFFFFFF), flags)
         catch error
-            rejected = string.contains(error.message, "default XGE proxy")
+            rejected = error.code==int(xui.XUI_ERROR_INVALID_ARGUMENT)
         end
         assert rejected
         standard.drawSurface(owned, r, r, c_uint(0xFFFFFFFF), flags)
@@ -37,7 +31,7 @@ func main(...) as int
     standard.close()
     surface.close()
     ctx.close()
-    proxy.close()
+    resources.close()
     xge.unit()
     return 0
 end

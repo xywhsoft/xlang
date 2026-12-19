@@ -4,7 +4,7 @@ from xui import CallbackDrawContext,CallbackWidget
 
 extern "fixtureDiagnosticBudget" @header("test/cases/foreign_xui_codeedit_diagnostics_heap.h") @no_raise func budget(c_int allowance)
 
-func exercise(xui.Context context,xui.CodeEdit editor,xui.Proxy proxy,xui.Surface target,xui.Rect viewport)
+func exercise(xui.Context context,xui.CodeEdit editor,xui.Context resources,xui.Surface target,xui.Rect viewport)
  auto margins=editor.margins()
  margins.clear()
  margins.add(10,xui.XUI_CODE_MARGIN_CUSTOM,20,c_uint(xui.XUI_CODE_MARGIN_VISIBLE | xui.XUI_CODE_MARGIN_CLICKABLE))
@@ -24,7 +24,7 @@ func exercise(xui.Context context,xui.CodeEdit editor,xui.Proxy proxy,xui.Surfac
  xui.CallbackWidget? savedWidget=null
  editor.setMarginRenderCallback(10,func(xui.CallbackWidget widget,c_int id,c_int line,xui.CallbackDrawContext draw,xui.Rect rectangle) as c_int
   assert id==10 and rectangle.fW==24
-  proxy.fillRect(draw,rectangle,c_uint(0xFF3076AE))
+  xui.fillRect(draw,rectangle,c_uint(0xFF3076AE))
   savedDraw=draw
   rendered+=1
   return xui.XUI_OK
@@ -77,7 +77,7 @@ func exercise(xui.Context context,xui.CodeEdit editor,xui.Proxy proxy,xui.Surfac
 
  int expired=0
  try
-  proxy.fillRect(savedDraw as CallbackDrawContext,viewport,c_uint(0xFFFFFFFF))
+  xui.fillRect(savedDraw as CallbackDrawContext,viewport,c_uint(0xFFFFFFFF))
  catch StateError
   expired+=1
  end
@@ -120,9 +120,9 @@ func main(...) as int
  xge.init(320,180,"CodeEdit margin qualification",c_int(xge.XGE_INIT_OFFSCREEN))
  xge.run(func() as c_int
   assert xge.begin()==0
-  auto proxy=xui.createProxy()
-  auto context=xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
-  auto font=proxy.loadFont(fontPath as string,c_float(16),c_uint(xui.XUI_FONT_FORMAT_TTF))
+  auto resources=xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
+  auto context=xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
+  auto font=resources.loadFont(fontPath as string,c_float(16),c_uint(xui.XUI_FONT_FORMAT_TTF))
   context.setDefaultFont(font)
   auto editor=context.codeEditNative()
   xui.Rect bounds
@@ -131,13 +131,13 @@ func main(...) as int
   assert editor.setRect(bounds)==xui.XUI_OK and context.setRootWidget(editor)==xui.XUI_OK
   assert editor.setText("first\nsecond\n")==xui.XUI_OK
   context.setViewportSize(320,180)
-  auto target=proxy.createSurfaceRGBA(320,180,flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+  auto target=resources.createSurfaceRGBA(320,180,flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
   assert context.update(c_float(0.016))==0
-  exercise(context,editor,proxy,target,bounds)
+  exercise(context,editor,resources,target,bounds)
   context.close()
   target.close()
   font.close()
-  proxy.close()
+  resources.close()
   assert xge.nativeEnd()==0
   return c_int(1)
  end)

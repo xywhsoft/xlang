@@ -1,4 +1,4 @@
-// The real shared window helper must close its Context/Proxy after Run fails.
+// The real shared window helper must close its shared contexts after Run fails.
 import xge
 import xui
 from "../../lib/bindings/xui/examples/_window.xl" import Window
@@ -29,6 +29,6 @@ func main(...) as int
         xge.setFrameCallback(null)
         xge.unit()
     end
-    println("XUI window failure: 4 checked failures, Context/Proxy cleanup and manual reinitialize passed")
+    println("XUI window failure: 4 checked failures, shared contexts cleanup and manual reinitialize passed")
     return 0
 end

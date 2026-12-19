@@ -5,8 +5,8 @@ extern "fixtureTableGeometryReport" @no_raise func reportHeap(c_int native)
 extern "fixtureTableGeometryNativeHot" @no_raise func nativeHot(xui.TableView table)
 extern "fixtureTableGeometryBudget" @no_raise func budget(c_int n)
 func main(...) as int
- auto proxy=xui.createProxy()
- auto ui=xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
+ auto resources=xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
+ auto ui=xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
  auto table=ui.tableViewNative()
  prepare(table)
  auto x,y=table.getOffset()
@@ -77,7 +77,7 @@ func main(...) as int
  end
  assert rejected and x==c_float(40) and y==c_float(60)
  ui.close()
- proxy.close()
+ resources.close()
  println("Table geometry: offsets, content/view coordinates, no-hit, output rollback, provider errors and numeric costs passed")
  return 0
 end

@@ -82,9 +82,9 @@ end
 func main(...) as int
  auto fontPath=env.get("XUI_EXAMPLE_FONT")
  assert fontPath!=null
- auto proxy=xui.createProxy()
- auto ui=xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
- auto font=proxy.loadFont(fontPath as string,c_float(16),c_uint(xui.XUI_FONT_FORMAT_TTF))
+ auto resources=xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
+ auto ui=xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
+ auto font=resources.loadFont(fontPath as string,c_float(16),c_uint(xui.XUI_FONT_FORMAT_TTF))
  ui.setDefaultFont(font)
  auto editor=ui.codeEditNative()
  assert ui.setRootWidget(editor)==xui.XUI_OK
@@ -94,7 +94,7 @@ func main(...) as int
  finally
   ui.close()
   font.close()
-  proxy.close()
+  resources.close()
  end
  println("XUI_CODEEDIT_FOLD_VIEW_OK")
  return 0

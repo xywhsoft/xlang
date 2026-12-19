@@ -1,6 +1,6 @@
 import xge
 import xui
-from xui import Context, Document, DocumentNodeAttributes, Proxy, Widget
+from xui import Context, Document, DocumentNodeAttributes, Widget
 from "../../lib/bindings/xui/examples/_window.xl" import Window
 
 func formula(string text) as Document
@@ -19,7 +19,7 @@ string expectation = env.get("XUI_BROWSER_EXPECTATION") as string
 string assets = env.get("XUI_BROWSER_ASSETS") as string
 bool completed = false
 
-Window.showWithProxy("Document browser widgets",func(Context ui,Widget root,Proxy proxy)
+Window.show("Document browser widgets",func(Context ui,Widget root)
     auto viewDocument = formula("x^2+1")
     auto editorDocument = formula("y^3+2")
     auto messageDocument = formula("z^4+3")
@@ -55,7 +55,7 @@ Window.showWithProxy("Document browser widgets",func(Context ui,Widget root,Prox
     end
 
     auto provider = xui.createDocumentWebProvider(ui,root,assets,profile,timeoutMs=15000)
-    auto other = xui.create(proxy)
+    auto other = xui.createShared(ui)
     auto separate = formula("w^5+4")
     auto otherView = xui.createDocumentView(other,separate)
     separate.close()
@@ -81,7 +81,7 @@ Window.showWithProxy("Document browser widgets",func(Context ui,Widget root,Prox
     editor.setWebProvider(provider)
     messages.setNodeWebProvider("math",provider)
     view.setZoom(c_float(1.25))
-    auto font = proxy.loadSystemFont(19)
+    auto font = ui.loadSystemFont(19)
     messages.setFont(font)
     font.close()
     assert ui.layout() == 0

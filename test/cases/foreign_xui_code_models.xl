@@ -98,14 +98,14 @@ func main(...) as int
   rejected=true
  end
  assert rejected
- auto proxy=xui.createProxy()
- auto ui=xui.create(proxy,c_int(xui.XUI_SYSTEM_FONT_DISABLED))
+ auto resources=xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
+ auto ui=xui.createShared(resources,c_int(xui.XUI_SYSTEM_FONT_DISABLED))
  auto editor=ui.codeEditNative()
  editor.setTheme(other)
  other.close()
  assert editorStyle(editor,c_int(xui.XUI_CODE_STYLE_CUSTOM_BASE))==c_uint(0x12345678)
  ui.close()
- proxy.close()
+ resources.close()
  // Factory failures must roll back both the native unique object and language root.
  int selectionFailures=0
  int themeFailures=0

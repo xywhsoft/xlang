@@ -67,9 +67,9 @@ func standalone()
 end
 
 func editorDocument()
-    auto proxy = xui.createProxy()
+    auto resources = xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
     try
-        auto context = xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
+        auto context = xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
         auto view = context.codeEditNative().document()
         try
             view.setText("needle\nneedle 2")
@@ -88,7 +88,7 @@ func editorDocument()
         end
         assert expired
     finally
-        proxy.close()
+        resources.close()
     end
 end
 

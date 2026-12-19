@@ -11,8 +11,8 @@ func assertCurrent(xui.Widget widget, string expected, c_int anchor)
 end
 
 func main(...) as int
- auto proxy = xui.createProxy()
- auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+ auto resources = xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
+ auto ui = xui.createShared(resources, xui.XUI_SYSTEM_FONT_DISABLED)
  auto widget = ui.widget()
  auto defaultPlacement = xui.tooltipPlacementDefault()
  assert defaultPlacement.iAnchor == xui.XUI_TOOLTIP_ANCHOR_WIDGET_BOTTOM
@@ -96,7 +96,7 @@ func main(...) as int
  end
  assert rejected and savedText != null and (savedText as string) == original and savedPlacement.tAnchorRect.fX == 23
  ui.close()
- proxy.close()
+ resources.close()
  println("XUI_WIDGET_TOOLTIP_OK")
  return 0
 end

@@ -5,13 +5,13 @@ import xui
 func main(...) as int
  xge.initNative()
  try
-  auto proxy=xui.createProxy()
+  auto resources=xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
   try
    try
    xge.run(func() as c_int
-    auto surface=proxy.createSurfaceRGBA(256,160,flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+    auto surface=resources.createSurfaceRGBA(256,160,flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
     try
-     auto draw=proxy.beginDraw(surface)
+     auto draw=xui.beginDraw(surface)
      try
       auto full=xui.Rect()
       full.fW=c_int(256)
@@ -21,9 +21,9 @@ func main(...) as int
       block.fY=c_int(20)
       block.fW=c_int(100)
       block.fH=c_int(60)
-      proxy.clearRect(draw,full,0xFF221914)
-      proxy.fillRect(draw,block,0xFFD28C32)
-      proxy.fillCircle(draw,184,80,40,0xFF46B4F0)
+      xui.clearRect(draw,full,0xFF221914)
+      xui.fillRect(draw,block,0xFFD28C32)
+      xui.fillCircle(draw,184,80,40,0xFF46B4F0)
       draw.finish()
       assert draw.ended()
      finally
@@ -39,7 +39,7 @@ func main(...) as int
      destination.fY=c_int(40)
      destination.fW=c_int(512)
      destination.fH=c_int(320)
-     proxy.drawSurface(surface,source,destination,0xFFFFFFFF)
+     resources.drawSurface(surface,source,destination,0xFFFFFFFF)
      assert xge.nativeEnd()==0
     finally
      surface.close()
@@ -51,7 +51,7 @@ func main(...) as int
     xge.setFrameCallback(null)
    end
   finally
-   proxy.close()
+   resources.close()
   end
  finally
   xge.unit()

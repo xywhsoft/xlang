@@ -14,8 +14,8 @@ class ProviderProbe
 end
 
 func main(...) as int
-    auto proxy=xui.createProxy()
-    auto ui=xui.create(proxy)
+    auto resources=xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
+    auto ui=xui.createShared(resources)
     auto root=ui.widget()
     assert ui.setRootWidget(root)==0,"set root"
     auto widget=ui.widget()
@@ -154,7 +154,7 @@ func main(...) as int
     nativeCount(widget)
     hotEnd(1)
     ui.close()
-    proxy.close()
+    resources.close()
     println("ACCESSIBILITY_PROVIDER_OK")
     return 0
 end

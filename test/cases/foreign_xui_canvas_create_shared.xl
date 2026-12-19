@@ -20,8 +20,8 @@ func expectOom(func() operation)
 end
 
 func main(...) as int
-    auto proxy = xui.createProxy()
-    auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+    auto resources = xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
+    auto ui = xui.createShared(resources, xui.XUI_SYSTEM_FONT_DISABLED)
 
     auto graph = xui.createFlowGraph()
     graph.addNode("start", title="Start")
@@ -66,7 +66,7 @@ func main(...) as int
     blankModel.close()
 
     ui.close()
-    proxy.close()
+    resources.close()
     println("XUI_CANVAS_CREATE_SHARED_OK")
     return 0
 end

@@ -33,13 +33,13 @@ func expectOom(func() operation)
 end
 
 func checkTextResources()
-    auto proxy = xui.createProxy()
+    auto resources = xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
     expectOom(func()
-        auto unexpected = proxy.share()
+        auto unexpected = xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
         unexpected.close()
     end)
-    auto backend = proxy.share()
-    proxy.close()
+    auto backend = xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
+    resources.close()
 
     auto font = backend.loadSystemFont(16)
     expectOom(func()
@@ -64,18 +64,18 @@ func checkTextResources()
 end
 
 func checkDrawResources(xge.HostSession host)
-    auto proxy = xui.createProxy()
-    auto surface = proxy.createSurfaceRGBA(3, 2, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+    auto resources = xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
+    auto surface = resources.createSurfaceRGBA(3, 2, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
     expectOom(func()
         auto unexpected = surface.share()
         unexpected.close()
     end)
     auto target = surface.share()
     surface.close()
-    assert proxy.surfaceDesc(target).iWidth == 3
+    assert xui.surfaceDesc(target).iWidth == 3
 
     host.beginFrame()
-    auto draw = proxy.beginDraw(target)
+    auto draw = xui.beginDraw(target)
     expectOom(func()
         auto unexpected = draw.share()
         unexpected.close()
@@ -86,7 +86,7 @@ func checkDrawResources(xge.HostSession host)
     assert !sharedDraw.ended()
     bool overlaps = false
     try
-        auto overlap = proxy.beginDraw(target)
+        auto overlap = xui.beginDraw(target)
         overlap.close()
     catch Error
         overlaps = true
@@ -96,7 +96,7 @@ func checkDrawResources(xge.HostSession host)
     auto area = xui.Rect()
     area.fW = 3
     area.fH = 2
-    proxy.clearRect(sharedDraw, area, 0x2c1207ff)
+    xui.clearRect(sharedDraw, area, 0x2c1207ff)
     sharedDraw.finish()
     assert observer.ended(), "finish ends the shared session"
     bool endedShareRejected = false
@@ -114,7 +114,7 @@ func checkDrawResources(xge.HostSession host)
 
     auto pixels = Buffer()
     assert pixels.resize(24)
-    proxy.readSurfaceRGBA(target, pixels)
+    xui.readSurfaceRGBA(target, pixels)
     assert pixels.hex() == string.repeat("2c1207ff", 6)
     bool busy = false
     try
@@ -124,7 +124,7 @@ func checkDrawResources(xge.HostSession host)
     end
     assert busy and host.isCurrent()
     target.close()
-    proxy.close()
+    resources.close()
 end
 
 func main(...) as int

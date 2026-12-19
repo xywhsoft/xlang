@@ -4,8 +4,8 @@ from xui import ListSelectionBuffer
 extern "fixtureRenderBudget" @header("test/cases/foreign_xui_render_backend.h") @no_raise func budget(c_int count)
 
 func main(...) as int
-    auto proxy = xui.createProxy()
-    auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+    auto resources = xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
+    auto ui = xui.createShared(resources, xui.XUI_SYSTEM_FONT_DISABLED)
     auto buffer = xui.createListSelectionBuffer(4)
     ListSelectionBuffer? retained = null
     try
@@ -79,7 +79,7 @@ func main(...) as int
         assert shared.get(0) == 1 and shared.get(1) == 0
     finally
         ui.close()
-        proxy.close()
+        resources.close()
     end
     auto detached = retained as ListSelectionBuffer
     assert detached.get(0) == 1 and detached.get(1) == 0

@@ -1,8 +1,8 @@
 import xui
 
 func main(...) as int
- auto proxy=xui.createProxy()
- auto context=xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
+ auto resources=xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
+ auto context=xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
  auto canvas=context.workflowWidget()
  auto old=canvas.getWorkflow()
  assert old.variableCount==0
@@ -16,7 +16,7 @@ func main(...) as int
  assert id=="name" and value=="value"
  canvas.close()
  context.close()
- proxy.close()
+ resources.close()
  assert shared.variableCount==1 and old.variableCount==0
  old.close()
  shared.close()
