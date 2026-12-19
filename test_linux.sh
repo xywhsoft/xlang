@@ -15,6 +15,9 @@ fi
 mkdir -p "$TEST_DIR"
 cd "$ROOT"
 
+python3 -X utf8 "$ROOT/tools/check_preprocessor.py"
+python3 -X utf8 "$ROOT/tools/check_debugger.py"
+python3 -X utf8 "$ROOT/tools/check_profiler.py"
 python3 -X utf8 "$ROOT/tools/check_learning_examples.py" --track language --track stdlib
 
 snapshot_runtime_temp() {

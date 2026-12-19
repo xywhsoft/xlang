@@ -403,7 +403,16 @@ if ( $failures.Count -eq 0 ) {
     $headerApis = New-Object System.Collections.Generic.HashSet[string]
     $apiDefinitions = New-Object System.Collections.Generic.HashSet[string]
     $exampleDir = Join-Path $Root "release\win_x64\examples"
-    $exampleSources = @(Get-ChildItem -LiteralPath $exampleDir -Filter "xl_dll_*.c" -File)
+    # SDK examples are categorized. Also cover the repository-owned two-host
+    # example without installing development sources into the runtime tree.
+    $exampleSources = @(Get-ChildItem -LiteralPath $exampleDir -Filter "xl_dll_*.c" -File -Recurse)
+    $sdkHostCount = $exampleSources.Count
+    $hostSource = Join-Path $Root "examples\debugger\xl_dll_debug_host.c"
+    if (Test-Path -LiteralPath $hostSource -PathType Leaf) {
+        $exampleSources += Get-Item -LiteralPath $hostSource
+    } else {
+        Add-Failure "missing compiler/slim host example: $hostSource"
+    }
     $exampleTextBuilder = New-Object System.Text.StringBuilder
     $exampleCode = ""
 
@@ -418,8 +427,8 @@ if ( $failures.Count -eq 0 ) {
         $exampleCode = $exampleTextBuilder.ToString()
     }
 
-    if ( $exampleSources.Count -lt $minDllHostExamples ) {
-        Add-Failure "xl.dll C host example baseline regressed: $($exampleSources.Count) < $minDllHostExamples"
+    if ( $sdkHostCount -lt $minDllHostExamples ) {
+        Add-Failure "xl.dll C host example baseline regressed: $sdkHostCount < $minDllHostExamples"
     }
 
     foreach ( $line in ($publicHeaders -split "`r?`n") ) {
@@ -444,8 +453,18 @@ if ( $failures.Count -eq 0 ) {
         }
     }
 
+    $internal = (Read-Utf8Text (Join-Path $Root "src\api\xl_api_internal.h")) +
+                (Read-Utf8Text (Join-Path $Root "src\compile\xl6_build_inputs.h"))
+    $shell = Read-Utf8Text (Join-Path $Root "src\driver\xl6_xlc_shell.c")
     foreach ( $line in ($api -split "`r?`n") ) {
-        if ($line -match '^XL6_CLI_API ') { continue }
+        if ($line -match '^XL6_CLI_API\s+.+?\b(xl\w+)\s*\(') {
+            $name = $Matches[1]
+            $call = '\b' + [regex]::Escape($name) + '\s*\('
+            if ($internal -notmatch $call -or $shell -notmatch $call -or $headerApis.Contains($name)) {
+                Add-Failure "CLI-only entry requires internal declaration, CLI use and no public declaration: $name"
+            }
+            continue
+        }
 
         $trimmedLine = $line.Trim()
         if ( $trimmedLine.EndsWith(";") ) {
@@ -466,6 +485,12 @@ if ( $failures.Count -eq 0 ) {
         }
     }
 
+    foreach ($name in @("xlcSetProfile", "xlcSetDebugMode", "xlcEmitDebugC", "xlcEmitDebugExe")) {
+        $call = '\b' + $name + '\s*\('
+        if (!$headerApis.Contains($name) -or $header -match $call -or $xlcHeader -notmatch $call) {
+            Add-Failure "debug build entry must be declared only by xlc.h: $name"
+        }
+    }
     foreach ( $name in ($headerApis | Sort-Object) ) {
         if ( ! $apiDefinitions.Contains($name) ) {
             Add-Failure "public API declaration has no implementation: $name"

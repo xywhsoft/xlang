@@ -670,7 +670,8 @@ Representative and cross-cutting guards include:
 - `check_cgen_statement_expr_allowlist.ps1`
 - `check_cgenrule_docs.ps1`
 - `check_cli_temp_cleanup.ps1`
-- `check_debugger_not_released.ps1`
+- `check_debugger.ps1`
+- `check_profiler.ps1`
 - `check_dev_projects.ps1`
 - `check_dll_api_boundary.ps1`
 - `check_docs_index.ps1`
@@ -733,7 +734,7 @@ Representative and cross-cutting guards include:
 
 `check_generated_c_warnings.ps1` compiles representative generated C translation units with GCC warning errors for missing returns and incompatible pointer types. It is part of both the full artifact-closure suite and the RC0 guard.
 
-`check_debugger_not_released.ps1` verifies that the incomplete probe/DAP prototype is not advertised or accepted by the first-release CLI. A real debugger must return through a new reviewed design and cannot reuse synthetic stack or variable responses.
+`check_debugger.ps1` runs `check_debugger.py` against the active Windows SDK. The Python suite drives real CLI, DAP, JIT and embedded processes on Windows and Linux. For bounded Windows GUI coverage run `python ide/tools/check_debugger.py` with a matched IDE and SDK. See the [debugging guide](../docs/xlang-dap.md).
 
 `check_release_tmp_artifacts.ps1` validates generated test text and also rejects tracked workspace-only output, control characters in tracked filenames, and unclassified files at the `demo6` root. Build products may remain ignored locally, but they cannot silently enter the source baseline.
 
@@ -1384,3 +1385,8 @@ released TCC core and TCC-generated machine code are not sanitizer-instrumented.
 `check_xlang_static_archive.py --xl <candidate-xl> --out <fresh-dir>` 验证 xlang 静态库和 GCC 二进制输入的跨包混编，执行 JIT 与 AOT 消费程序，并检查构建输入回执、纯 LTO 和 thin archive 诊断。
 
 `check_xlang_project_gc.py --xl <candidate-xl> --out <fresh-dir>` 验证静态库默认分节、跨 xlang 与 GCC 归档和对象的链接裁剪、项目配置与命令行、共享库导出以及最终产物执行。
+
+
+### Performance profiling
+
+Run `python tools/check_profiler.py` for AOT, JIT, module retirement, measurement and export checks. Windows runs the same suite through `check_profiler.ps1`. Run `python ide/tools/check_profiler.py` against a matched Windows GUI for the bounded profile workflow. Measure local overhead with `python tools/profile_benchmark.py --runs 5`. See the [profiling guide](../docs/xlang-profile.md).

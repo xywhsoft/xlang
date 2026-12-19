@@ -2,6 +2,9 @@
 setlocal
 call "%~dp0common.bat"
 if errorlevel 1 exit /b 1
+python -X utf8 -B tools\check_preprocessor.py
+if errorlevel 1 exit /b 1
+
 echo Running DEMO6 suite: static guards and CLI smoke...
 
 echo Running DEMO6 smoke tests...
@@ -297,7 +300,9 @@ release\win_x64\xl.exe --help > build\test\help.stdout.txt
 if errorlevel 1 exit /b 1
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$bytes=[System.IO.File]::ReadAllBytes('build\test\help.stdout.txt'); $enc=New-Object System.Text.UTF8Encoding($false,$true); $text=$enc.GetString($bytes); if($text.IndexOf('Usage:') -lt 0 -or $text.IndexOf('xl build') -lt 0){ Write-Host 'help.stdout.txt missing UTF-8 CLI help output.'; exit 1 }"
 if errorlevel 1 exit /b 1
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\check_debugger_not_released.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\check_debugger.ps1
+if errorlevel 1 exit /b 1
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\check_profiler.ps1
 if errorlevel 1 exit /b 1
 
 release\win_x64\xl.exe lex release\win_x64\examples\language\basics\hello.xl > build\test\hello.tokens.txt
