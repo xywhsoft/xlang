@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "date": "2026-12-20",
+  "configuration": "Release",
+  "platform": "win_x64",
+  "scope": "Local IDE, language service and package manager. No external SDK publication or live review submission.",
+  "commits": [
+    "c62c658cc778dc10a5c62e75dca45470fb69951f",
+    "c0f03dbcbae2ec83acbf79ea77f511b28c605457",
+    "05f544cc76246e52571254766e2a2be1febf3661"
+  ],
+  "artifacts": {
+    "release/win_x64/xl.exe": {
+      "sha256": "43a6753947b486d75b81a56fd9d261e2b35079e20d61001e1058aefdb5443d42",
+      "bytes": 207872
+    },
+    "release/win_x64/xlpm.exe": {
+      "sha256": "3b58c8b4ab2fdc65341c7c8b92a93bd54fba39c348c80a13f424c7c184ff376a",
+      "bytes": 6953984
+    },
+    "release/win_x64/xlc.dll": {
+      "sha256": "95b7fc69f7e64a888269303d92e52f8391bf667b08cc477214720e1764def4b5",
+      "bytes": 26539008
+    },
+    "release/win_x64/xlang_ide.exe": {
+      "sha256": "abbf1a04924b73b722731cfc26050d7313129eee74ad84967fec671b695070e7",
+      "bytes": 5455804
+    },
+    "release/win_x64/xlangs.exe": {
+      "sha256": "61990386b406f9f43c7bc6d0533358686867cfae6b9b2742a3cd3ac977e2a7b8",
+      "bytes": 11778419
+    },
+    "release/win_x64/xge.dll": {
+      "sha256": "7c654d9737388401c601510fed0822554c007fb71fec7a8b7812901824d098bc",
+      "bytes": 10851653
+    }
+  },
+  "sourceSha256": {
+    "cmd/xlpm/lock_unix.go": "1739d75180f8385df4a05a123abe81cf13d7096e969c5a713a5067b0fc73cecb",
+    "cmd/xlpm/lock_windows.go": "b3037c7c1067a3eb78bc3ad24844279061331f737790c8e283b02f8bb65dc221",
+    "cmd/xlpm/main.go": "2c62f54561f9894210d3f56cf3d9dec8955a143d18d2ae14335cf0370cab1d71",
+    "cmd/xlpm/main_test.go": "b452457a02a49b9f7fe87c34de64def532f65798484a4074e9ff7e1fc39f6784",
+    "cmd/xlpm/project.go": "831d1b3eb1ca9e6d4c16bcde7004a60278b218dfe0743d2cd8b30d71be5a3616",
+    "cmd/xlpm/registry.go": "d8594928240f0f12827b0df30ecc0e79cc18d4304d35fab7a2a92b4886adcec8",
+    "cmd/xlpm/transaction.go": "3cf6d513ee3fa34906779319492cfb4d6e5626acd217aa0a72880259c205404b",
+    "cmd/xlpm/transaction_test.go": "249a4ec027a09e8e02fade61b1339c3b80fc416d6595e6c8e478a57d3939985e",
+    "src/driver/xl6_xlc_shell.c": "b24a92d85d2ad345c8989a83bd2b4191303eda7c1db6dd0a386d146b19bdfcfd",
+    "tools/test_xlpm.py": "46fb9479da7c5ef7628fc036596b783b38cf05ef541f630140494a06c3822a1d",
+    "ide/src/analysis/context.c": "096b63dccf021ebff53565d001bc7153a4c7ba740e73bb9971722703eb065caf",
+    "ide/src/analysis/context.h": "bb27c8ca22743b0fa573c09952df24262981e4cd6e2266b79c6a7eb2f9932f77",
+    "ide/src/analysis/worker.c": "f88055b2ca86d264c6b4c9f2ce0743c8cf72917ee3af10c2a95f87d35d1960f4",
+    "ide/src/protocol/analysis_context_wire.c": "4200737d73147aba5e9f09ed7db81a4c68705b1bf5629d37a5142501c48b96aa",
+    "ide/src/services/analysis_context.c": "2c952c94ba45c56b36b2cb239873fe258e3581da9c359bf55727176ff736e95d",
+    "ide/src/services/language_snapshot.c": "c46ecb9f3ac28726b618dfa32131f40ac4312c54467dfec1b8c25adc43f2657d",
+    "ide/src/services/tasks.c": "f603ce710da6cbd4ee231601f301d186fb61a5ece97e49d2da566bc0015188d4",
+    "ide/src/services/workspace_discovery.c": "e0a0ffa3215da6ba9bed04f169877245c8249b4871c76c93a0225caa0a21362d",
+    "docs/xlpm-guide.md": "dafbc3fb07a3689cc06dfb7cea7a17552aafaf239353de6cd3d39c171456b820",
+    "docs/xlpm.md": "ffbd5261321672b6aa8602db3dc0a4f83ca7c7441b2e81594dfae0a685ee79d5",
+    "ide/src/app/actions.c": "86e2329849cc86d67f7f7eddb895cef6296d7e10bbec50209a6bcb70e9eb8032",
+    "ide/src/app/actions.h": "0be1b05ce737777b0b037dc40ea51e34366018f2149326f9b70d786303c93175",
+    "ide/src/app/xide_app.c": "c336d8181af36cd6da0407fe33345edcbc1b22e6032691a6e913e380dbfe513f",
+    "ide/src/app/xide_app.h": "6344fb0c694801c9575bd31fac934127702aaa5d0b4d2f4038cb854865063e4a",
+    "ide/src/main.c": "f582cedfa46a7c3850e78aca8c6f692128dd6c41f2b50a0832eaf25b2dfff352",
+    "ide/src/services/ui_font.c": "55d02689ebd72bb0ef78461baabf35e1124dfaea31045b5978cd33fee637b054",
+    "ide/src/ui/main_toolbar.c": "9b7b7b2ed04d26d34d8599154e158a3276685b8ba93bf575cdf776cd9837242f",
+    "ide/src/ui/package_view.c": "d00a6d1c326c2cf2bf0b4cc4cc3aa017a35023985b890bb45af387994df6020e",
+    "ide/src/ui/package_view.h": "2ddb84042992ab6432b3c06b3a5730d957091917c99e8e51ddba84bbeb303bff",
+    "ide/src/ui/workbench.c": "84c3971f3ebb22d648ad61d1a6706159a3a37e5031918c8221534704cbdc2f21",
+    "ide/tools/build.ps1": "0f38b3a3554a78d1df4d83e77925bf477bcb4eb2e59d162fa47482bc2282b626",
+    "ide/tools/check_xlpm.py": "4d7759d86588b4610945d68b87f5130493133692e846f37a62c4879f5acd16b9",
+    "cmd/xlpm/archive.go": "40a8431254e695a9cedae0fade4ee8496a2946f95dd760ae6a1023b2fdf55585"
+  },
+  "gui": {
+    "path": "ide/build/Release/xlpm-ide-20261220/gui-352982209/receipt.json",
+    "sha256": "c3190f9bd05bf565ee46ef0b429637b04a881a8acd7d0b0b3879988673d3a300",
+    "sourceAndHeaderInputCount": 1423,
+    "objects": 213,
+    "cLspEnabled": false,
+    "sdkManifestSha256": "77f4ba76fe206ac5ad046a9bf08d6e6bcca8d52e5e4f40d4032bc5d92992b4a9",
+    "initialBuild": {
+      "path": "ide/build/Release/gui-candidate-build-inputs.json",
+      "sha256": "694afa6ea14d24cb1050c82b457c9ed77f095f7b7d85aa9386b6bf5e97166c8b",
+      "sourceAndHeaderInputCount": 1423
+    },
+    "incrementalUnits": [
+      "ide/src/services/tasks.c",
+      "ide/src/ui/package_view.c"
+    ]
+  },
+  "languageService": {
+    "path": "ide/build/Release/lsp-xlpm-676410594/build-result.json",
+    "sha256": "e0b37a31c79542d96962950d6ce584fec5a0919613cb5cf461bfe9de11efa571",
+    "sourceAndHeaderInputCount": 1047
+  },
+  "tests": [
+    "cmd/xlpm go test: 8 passed including interrupted install, cancellation during partial download and author submission to a loopback test registry. Optional isolated xadmin site test skipped.",
+    "tools/test_xlpm.py: 4 passed against release/win_x64",
+    "ide/tools/check_xlpm.py: GUI install, SDK list, CLI lock equivalence, cancellation of author preview, restore, snapshot guard, run and DAP with package source, two frames and watch=15",
+    "Windows xlangs.exe target-specific completion and definition: win_x64, linux_x64, android_arm64. No Linux or Android device execution.",
+    "Public catalog read returned zero Windows records. Local SDK search found zip on all three targets.",
+    "Unmodified input_test.c passed with the full release catalog at above-normal scheduling priority after background-catalog timeouts under contention. The synchronous preload diagnostic also passed. C and xlang focus, typing, deletion, undo, IME and completion."
+  ],
+  "evidenceRoot": "ide/build/Release/xlpm-ide-20261220",
+  "externalPublishPerformed": false,
+  "integrationEvidence": "ide/build/Release/xlpm-ide-20261220/full-63631079",
+  "integrationCommand": "python -B -X utf8 ide/tools/check_xlpm.py --output ide/build/Release/xlpm-ide-20261220/full-63631079",
+  "compilerVersion": "xlang 0.8.0 (0x00000800)",
+  "toolchain": {
+    "cCompilerSha256": "30aa58f4e1e6c7dac000fc701d54d10dc0932c1701cc7ae6b87d68db38f61113",
+    "goVersion": "go version go1.26.12 windows/amd64"
+  }
+}
