@@ -1,0 +1,429 @@
+{
+  "schema": 1,
+  "date": "2026-12-19",
+  "platform": "win_x64",
+  "configuration": "Release",
+  "externalPublishPerformed": false,
+  "scope": "First portable source group, application services, package resolution, Clang and IDE target analysis, APK deployment",
+  "sourceRevisions": {
+    "compiler": "428eeb89ced47e650f4e52e848465d14610bdd75",
+    "compilerDll": "3952de51500ccacb69d9424287ed1c03b1670745",
+    "ide": "c9db3233558c3575125f5b77d4afcc7bc47842d5",
+    "server": "8a1ec6316130740428078391947fff7a01bc48d4",
+    "xrt": "fe5fd6d1f2feadbcd69bb373a5ffd9fc05672f9a",
+    "demo2": "f44e13c4d8e40a0a77256e8646be62f0aedb6d33",
+    "checks": "379c3f0a04c6b2f5780c52d13369359d5fa4da60"
+  },
+  "artifacts": {
+    "release/win_x64/xl.exe": {
+      "sha256": "072b6c7511f087f66bfaeb7b02c875ae06756f381b14ffe2206bd94ab3491b16",
+      "bytes": 204800
+    },
+    "release/win_x64/xl.dll": {
+      "sha256": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+      "bytes": 17949184
+    },
+    "release/win_x64/xlc.dll": {
+      "sha256": "25ec0ed083b174478dd72b62bc9a311591cec81bc39e4e6ee44e103e80250a9d",
+      "bytes": 26535424
+    },
+    "release/win_x64/xl.def": {
+      "sha256": "6674b3da278ef1d0626e5e4fb400d6dd3bb3e0f7364f1f5e8458b956cd07b2a9",
+      "bytes": 248056
+    },
+    "release/win_x64/xlc.def": {
+      "sha256": "3ad360a4df305a63a17e0a1f85a86c665314894d0d8b828e05e7ec24ed11fe44",
+      "bytes": 249223
+    },
+    "release/win_x64/xlang_ide.exe": {
+      "sha256": "0711dcc407d82b171d6d8298e9aaff3dca455edad2748e27ec50247873a20ebd",
+      "bytes": 5430227
+    },
+    "release/win_x64/xlangs.exe": {
+      "sha256": "3d7c87708439537ad7ba7c6fbad54e469db0ad6d601b4a252f350f03feab4033",
+      "bytes": 11778338
+    },
+    "release/win_x64/xge.dll": {
+      "sha256": "1631e4949a4cf381e05e07ac8b56871abd99dc8cd834aa32e394f5237904c2ba",
+      "bytes": 10851141
+    },
+    "release/win_x64/data/commands.json": {
+      "sha256": "70657d8dff9d8eb39d8c525ceeec54dfc64a0a88f4a3289e2735726611742fcd",
+      "bytes": 22990074
+    },
+    "release/win_x64/data/catalog-sources/index.json": {
+      "sha256": "56f07643d026936db418edaae1869120e8ea4afe31db80bf6bfd6a0892651ca4",
+      "bytes": 131291
+    },
+    "release/win_x64/include/xrt.h": {
+      "sha256": "df3339a5bf2d22c6690ae0e81f95376231586133771f42aaab1f4e61ce11bf0d",
+      "bytes": 9432982
+    },
+    "release/win_x64/include/__xl_runtime/xl_app_host.h": {
+      "sha256": "af40d6dd528562bfacf212f984112d494af81b0d707f9ae3e003cf1ff6d3472e",
+      "bytes": 3790
+    },
+    "release/win_x64/toolchains/apk/build_android_apk.py": {
+      "sha256": "2a28022496315e1d50d5a3a581f0f55672ed8d6f1a725da9668db177ca176c83",
+      "bytes": 12371
+    },
+    "release/win_x64/toolchains/packages/common/portable.lock.json": {
+      "sha256": "7f0fe89c0a6c1c103fbcd0fecdacced60b9eb3f7e83194b5afcfdb55ed291f9a",
+      "bytes": 4638
+    },
+    "release/win_x64/toolchains/packages/common/unavailable.json": {
+      "sha256": "c78eedeef65c93cea7a4a23a3c02a36c73021567e20d02e1ccf24545d5bf9daf",
+      "bytes": 428
+    }
+  },
+  "localEvidence": {
+    "build/eco/pm/compiler.json": {
+      "sha256": "9a54f1fffd551bdd1463021d1b04597b176b304f32184f5fdb0b22a4cc66f1b0",
+      "bytes": 1048
+    },
+    "build/eco/pm/freeze.json": {
+      "sha256": "bc53fa9a2419a1886941ec890d1dc497bea498fbeec57bc2b62a81f721b77263",
+      "bytes": 306509
+    },
+    "build/eco/pm/sdk.json": {
+      "sha256": "b402db6f086f96909e55eef135022343a4626e1d3f72cbd78b47a43c3f9a12df",
+      "bytes": 281643
+    },
+    "ide/build/Release/gui-build-inputs.json": {
+      "sha256": "db2b99e0f8eb110d7fc375f370251dbd1424d927817975ccad219450fd42f8eb",
+      "bytes": 265288
+    },
+    "ide/build/Release/lsp-eco-1797688325056056000/build-result.json": {
+      "sha256": "c0218f5bdc23d64f644bf5e7587d95dab4226d0bc563b9af66aac143b8f0569e",
+      "bytes": 2544977
+    },
+    "build/eco/gate/gate.json": {
+      "sha256": "7c4f0491338770024f2e90092064990f66bb0483363f24db739573b936542d3b",
+      "bytes": 5774
+    },
+    "build/eco/inventory.json": {
+      "sha256": "8270df4d5ea5a18636cb7c21e443a4d0a5aa4585bca3af0e02e2b7dd4919933f",
+      "bytes": 1979685
+    },
+    "build/eco/gate/dashboard.html": {
+      "sha256": "afaec459b64dce063be996419d091b5298a3fe9eb181a28318c20c6ca466e1b3",
+      "bytes": 739058
+    },
+    "build/eco/strict.log": {
+      "sha256": "50ce1bf6eb3167976dd1702b39f445be914142e2407bcc8ce49273c83029e67b",
+      "bytes": 582
+    },
+    "build/eco/demoapk.log": {
+      "sha256": "4ee67993f34a374579f95736812d30f4b48e02c97d685d3266aa5147bb4d308c",
+      "bytes": 583
+    }
+  },
+  "installed": {
+    "roots": [
+      "cbor",
+      "crc32",
+      "csv",
+      "lz4",
+      "pkg.math",
+      "sqlite",
+      "stb_image",
+      "toml",
+      "xxhash",
+      "zip",
+      "zstd"
+    ],
+    "privateDependencies": [
+      "_libzip",
+      "_tomlc17",
+      "_zlib"
+    ],
+    "commonDigest": "18d258a52341d4c1713e54ed085a3dfd9e9edf2201a8b81579b02589aa6a691e",
+    "commonBytes": 16966105,
+    "packageLock": "dev/extlibs/portable.lock.json",
+    "packageManifests": 215,
+    "public": 209,
+    "stdlibRegistryEntriesIncludingFragments": 4866,
+    "registryGroups": {
+      "unreviewed": 4813,
+      "embedded.tcc": 48,
+      "application": 5
+    },
+    "probes": {
+      "native": {
+        "untested": 7,
+        "L1": 204,
+        "failed": 4
+      },
+      "win_x64": {
+        "untested": 7,
+        "L1": 203,
+        "failed": 5
+      },
+      "linux_x64": {
+        "untested": 7,
+        "missing": 189,
+        "L1": 13,
+        "unsupported": 6
+      },
+      "android_arm64": {
+        "untested": 7,
+        "missing": 189,
+        "L1": 13,
+        "unsupported": 6
+      }
+    },
+    "importFailures": {
+      "native": [
+        "xge_shape_ex",
+        "xhttp.body_file",
+        "xhttp.client",
+        "xws"
+      ],
+      "win_x64": [
+        "xge3d",
+        "xge_shape_ex",
+        "xhttp.body_file",
+        "xhttp.client",
+        "xws"
+      ],
+      "linux_x64": [],
+      "android_arm64": []
+    },
+    "checks": [
+      "offline install and verification of 14 packages",
+      "zip subset export and verification of three packages",
+      "isolated semantic checks of both groups for all three Clang targets"
+    ]
+  },
+  "gate": {
+    "format": "xlang-eco-gate-1",
+    "date": "2026-12-19",
+    "host": "Windows-10-10.0.19045-SP0",
+    "hashes": {
+      "xl.exe": "072b6c7511f087f66bfaeb7b02c875ae06756f381b14ffe2206bd94ab3491b16",
+      "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+      "xlc.dll": "25ec0ed083b174478dd72b62bc9a311591cec81bc39e4e6ee44e103e80250a9d",
+      "clang.exe": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef",
+      "xrt.h": "df3339a5bf2d22c6690ae0e81f95376231586133771f42aaab1f4e61ce11bf0d",
+      "portable.lock.json": "7f0fe89c0a6c1c103fbcd0fecdacced60b9eb3f7e83194b5afcfdb55ed291f9a",
+      "unavailable.json": "c78eedeef65c93cea7a4a23a3c02a36c73021567e20d02e1ccf24545d5bf9daf",
+      "app.xl": "f7c5de66309a0932208fdec753cd295233dc29ab1042c9d9e02d0746a585cad5",
+      "portable.xl": "b0b392505fa9c058fb7cd8680148fc4c5fb7aaab6b9fc5ce58ebe9de82fe7df5",
+      "host.xl": "8f2b8e20906c83efbd71cb12450fd338b2e5159bb464ae8cdee4ef06d3f521c4",
+      "host.c": "45f9ed0ce6fe80efcc3429bec65ce1b283352f2ae0ec7ddacdcc1e162b863e7f"
+    },
+    "matrix": [
+      {
+        "target": "win_x64",
+        "backend": "tcc",
+        "tests": {
+          "app": {
+            "level": "L5",
+            "behavior": "APP_SERVICES_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "host": {
+            "level": "L5",
+            "behavior": "APP_HOST_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "portable": {
+            "level": "L5",
+            "behavior": "PORTABLE_PACKAGES_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          }
+        }
+      },
+      {
+        "target": "win_x64",
+        "backend": "clang",
+        "tests": {
+          "app": {
+            "level": "L5",
+            "seconds": 3.23,
+            "artifact": "91f089f65a163ebbf507acda1f9be57ba1109113bfc20a5c8c3a47901457116e",
+            "source": "f7c5de66309a0932208fdec753cd295233dc29ab1042c9d9e02d0746a585cad5",
+            "triple": "x86_64-w64-windows-gnu",
+            "api": 0,
+            "behavior": "APP_SERVICES_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "host": {
+            "level": "L5",
+            "seconds": 10.01,
+            "artifact": "6bf9764b0ac8ff1e79039dc8acc470ef544374a8078efa63d81db71208f92dbb",
+            "source": "8f2b8e20906c83efbd71cb12450fd338b2e5159bb464ae8cdee4ef06d3f521c4",
+            "triple": "x86_64-w64-windows-gnu",
+            "api": 0,
+            "behavior": "APP_HOST_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "portable": {
+            "level": "L5",
+            "seconds": 59.94,
+            "artifact": "81cc35e6561ead8bb3963040847b765f0342ed29c6134b1465baff3abbfba34d",
+            "source": "b0b392505fa9c058fb7cd8680148fc4c5fb7aaab6b9fc5ce58ebe9de82fe7df5",
+            "triple": "x86_64-w64-windows-gnu",
+            "api": 0,
+            "behavior": "PORTABLE_PACKAGES_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          }
+        },
+        "diagnostics": "passed"
+      },
+      {
+        "target": "linux_x64",
+        "backend": "clang",
+        "tests": {
+          "app": {
+            "level": "L5",
+            "seconds": 1.86,
+            "artifact": "3f180586a4a503b741a098d49a2a8dbe57666cbb8eee9ab92d9a2a3937ffa1bf",
+            "source": "f7c5de66309a0932208fdec753cd295233dc29ab1042c9d9e02d0746a585cad5",
+            "triple": "x86_64-linux-gnu",
+            "api": 0,
+            "behavior": "APP_SERVICES_OK",
+            "environment": "Debian 12 x86_64, QEMU TCG"
+          },
+          "host": {
+            "level": "L5",
+            "seconds": 8.2,
+            "artifact": "5bac6f6fceb6f5145e932a7e8a903b90fa2d62b73d05791c0d90c9d0c344ee87",
+            "source": "8f2b8e20906c83efbd71cb12450fd338b2e5159bb464ae8cdee4ef06d3f521c4",
+            "triple": "x86_64-linux-gnu",
+            "api": 0,
+            "behavior": "APP_HOST_OK",
+            "environment": "Debian 12 x86_64, QEMU TCG"
+          },
+          "portable": {
+            "level": "L5",
+            "seconds": 62.83,
+            "artifact": "ec67765703c1cd45e56bd2dabd598880e378c1f0e40a82621952a04a4c8fbd9e",
+            "source": "b0b392505fa9c058fb7cd8680148fc4c5fb7aaab6b9fc5ce58ebe9de82fe7df5",
+            "triple": "x86_64-linux-gnu",
+            "api": 0,
+            "behavior": "PORTABLE_PACKAGES_OK",
+            "environment": "Debian 12 x86_64, QEMU TCG"
+          }
+        },
+        "diagnostics": "passed"
+      },
+      {
+        "target": "android_arm64",
+        "backend": "clang",
+        "tests": {
+          "app": {
+            "level": "L3",
+            "seconds": 2.3,
+            "artifact": "2e52fd5c9e988d45f797f695cfed1e22fbd1c906576c2b3c3cc29675c4ee1d17",
+            "source": "f7c5de66309a0932208fdec753cd295233dc29ab1042c9d9e02d0746a585cad5",
+            "triple": "aarch64-linux-android24",
+            "api": 24
+          },
+          "host": {
+            "level": "L3",
+            "seconds": 11.2,
+            "artifact": "059b347958249b8ba28bb1683624a0873aa4bfcb60a18a64d34bca84c6c1f501",
+            "source": "8f2b8e20906c83efbd71cb12450fd338b2e5159bb464ae8cdee4ef06d3f521c4",
+            "triple": "aarch64-linux-android24",
+            "api": 24
+          },
+          "portable": {
+            "level": "L3",
+            "seconds": 60.78,
+            "artifact": "a72b424f568a7b148f67f4dcdb64706f80be807bf7a7e7eb0f9a946707f0d47f",
+            "source": "b0b392505fa9c058fb7cd8680148fc4c5fb7aaab6b9fc5ce58ebe9de82fe7df5",
+            "triple": "aarch64-linux-android24",
+            "api": 24
+          }
+        },
+        "diagnostics": "passed"
+      }
+    ],
+    "cacheHitsMisses": [
+      [
+        0,
+        2
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    "hostZipGlobals": "untested"
+  },
+  "ide": {
+    "commands": 25214,
+    "sourceSnapshots": 700,
+    "build": "Release GUI and qualified pinned xlangs with compiler overlays. Catalog revalidated after the CLI-only change.",
+    "checks": [
+      "89 project, target, packet and session assertions",
+      "LSP with unsaved edits, conditional compilation, default and three Clang targets",
+      "input_test and editor_view_test with focus, C/xlang typing, Unicode/IME, undo and redo",
+      "hidden GUI smoke",
+      "IDE task queue builds for all three Clang targets"
+    ]
+  },
+  "demo2": {
+    "checkout": "Isolated source at c3099c2f11994a1b6581a8aa354d89d6421f322b plus game/core/globals.xl from the app services commit",
+    "builds": {
+      "shelter-android_arm64.so": {
+        "sha256": "1009ad24de7dee00f51099c75539f315f9959c84c52a6f56281ff0fb0d4f8ebf",
+        "bytes": 15719240
+      },
+      "shelter-linux_x64": {
+        "sha256": "0a6a45e31e3073de392f8220c6bb3a03be06ec2d697c1710df00f454f5b22971",
+        "bytes": 3306776
+      },
+      "shelter-tcc.exe": {
+        "sha256": "d49ffeecad724283938fc9fe507906dd083fec95a6f11b24954484b427ac0104",
+        "bytes": 23734784
+      },
+      "shelter-win_x64.exe": {
+        "sha256": "4eb9fd281bdf14d94a0728f8b450e9954a6e24dc5273ad76b9cf95a59f04ed68",
+        "bytes": 3813888
+      }
+    },
+    "compileCliSha256": "4a5ac24c0e5c24a9fe818fd47c926a78853a8b4874a9af1174085b95bc2d8009",
+    "debugApk": {
+      "path": "build/eco/shelter-apk-1797691841864253600/Shelter-debug.apk",
+      "sha256": "d983d734e95a74dbec6b2bfa1b32b0a7616eac8ae9f081cf7110d731f3191f44",
+      "bytes": 36969908,
+      "entries": 40,
+      "target": "android_arm64",
+      "api": 24,
+      "signature": [
+        "v2",
+        "v3"
+      ],
+      "zipalign16KiB": true,
+      "deviceRun": false
+    }
+  },
+  "apkTests": [
+    "ARM64 transitive shared libraries",
+    "missing dependencies, wrong machine, undeclared app permission",
+    "debug signature and alignment, ZIP integrity, indexed assets, no save directory in the sample"
+  ],
+  "separateResults": [
+    {
+      "test": "tools/check_eco.py --require-zip-globals",
+      "target": "win_x64",
+      "backend": "clang",
+      "result": "failed",
+      "exit": 1,
+      "case": "zip/test/global_lifecycle.xl",
+      "detail": "Prints zip globals: PASS before an uncaught RuntimeError during static module retirement",
+      "tracking": "dev/extlib_blockers/global_native_class_aot_fini.md"
+    }
+  ],
+  "limits": [
+    "Android linked and debug APK verified without a device. Rotation, pause/resume, restart and data retention untested.",
+    "L5 covers the three named fixtures only. ZIP global lifetime remains blocked.",
+    "No general qualification for other packages or unreviewed registry entries."
+  ]
+}

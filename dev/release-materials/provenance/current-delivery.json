@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-19",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localCrossPlatformEcosystem": {
+    "date": "2026-12-19",
+    "configuration": "Release",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/xlang-ecosystem-20261219.json",
+    "provenanceSha256": "246ef1c0655de32dfa8de34a776224b88574400b078fea86f8aa67ce6c121390",
+    "externalPublishPerformed": false
+  },
   "localXlpmCli": {
     "date": "2026-12-19",
     "configuration": "Release",

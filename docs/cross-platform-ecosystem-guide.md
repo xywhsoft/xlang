@@ -1,0 +1,152 @@
+# xlang 跨平台生态使用与验收
+
+本页对应 2026-12-19 的本地 Windows x64 SDK。原始[建设方案](cross-platform-ecosystem.md)保留为设计记录。[交付记录](../dev/release-materials/provenance/xlang-ecosystem-20261219.json)列出验收用的工具、摘要和已知限制。
+
+## 从一个工程开始
+
+在仓库根目录运行以下 PowerShell 命令。示例不需要手工复制扩展或设置全局包路径。
+
+```powershell
+$xl = ".\release\win_x64\xl.exe"
+New-Item -ItemType Directory -Force build\eco\example
+& $xl sdk doctor --target linux_x64
+& $xl pm explain zip --cc clang --target linux_x64
+& $xl check test/eco/portable.xl --cc clang --target linux_x64
+& $xl check test/eco/app.xl --cc clang --target android_arm64 --activity --check-native
+& $xl build test/eco/portable.xl --cc clang --target linux_x64 -O0 --plan-json build/eco/example/linux.json -o build/eco/example/portable
+```
+
+- `sdk doctor` 检查当前 SDK。`pm explain` 对包执行实际导入检查，输出来源或诊断。旧的 `pkg explain` 仍可用。
+- 普通 `check` 检查条件分支、包和接口。`--check-native` 用 Clang 在私有临时目录完成编译和链接，不执行目标程序。它不能与 `-o`、`--json`、`--plan-json` 一起使用。
+- `--plan-json` 记录本次 Clang 构建的目标、工具链、sysroot、优化级别、API、入口、所选包和 ABI、依赖、原生源码、头文件目录、链接项及缓存计数。路径属于生成计划的机器。
+- 可用 `--object-cache build/eco/example/cache` 缓存原生 C 编译单元。编译器将编译参数、编译器摘要和预处理后的内容纳入键，读取时校验对象内容。只使用受信任的本地目录。整个程序仍需重新链接。
+
+### 编辑器与构建
+
+打开含 xlang 工程的工作区，在 **工具 → 分析目标** 下选择跟随工程、Windows x64 Clang、Linux x64 或 Android ARM64。选择对当前工作区的工程生效，刷新诊断和补全，随工作区执行状态保存。独立源码文件沿用原有分析环境。**构建** 菜单里的三个 Clang 动作用于生成对应产物。分析选择不改变 F5 的运行平台。
+
+跟随工程时，未配置 `analysisTarget` 的工程保持原有本机分析。可把下列字段合入已有的 .xlp，保留其他平台和项目字段。
+
+```json
+{
+  "analysisTarget": "android_arm64",
+  "analysisApiLevel": 24,
+  "targetOptions": {
+    "android_arm64": {
+      "activity": true,
+      "xlDefines": ["MOBILE=1"]
+    }
+  }
+}
+```
+
+`analysisApiLevel` 只配置分析上下文。实际构建用 `--api-level` 传入相同值。工程的 `xlDefines` 先于目标配置生效。IDE 与 xlangs 需成对更新。旧上下文仍使用协议版本 1 或 2，显式 Clang 目标使用版本 3。
+
+## 扩展库开发
+
+### 发现与安装
+
+| SDK 相对目录 | 用途 |
+| --- | --- |
+| `extlibs/` | 原有本机扩展和交付源包 |
+| `toolchains/targets/<target>/extlibs/` | 优先匹配的平台实现，含 XGE、XUI 和内部原生包 |
+| `toolchains/packages/common/` | 已锁定的可移植源码、支持头文件、缺失实现说明 |
+
+Clang 先查目标目录，再查公共目录。跨目标查找止于此，不会把宿主的 DLL 带入其他目标。Windows 本机 Clang 保留宿主兼容路径。显式 `--extlibs` 使用隔离目录。原生 TCC 保留本机解析方式。
+
+首批公共包为 `pkg.math`、`sqlite`、`lz4`、`stb_image`、`csv`、`cbor`、`toml`、`zstd`、`crc32`、`xxhash` 和 `zip`。内部依赖为 `_tomlc17`、`_libzip` 和 `_zlib`。[锁文件](../dev/extlibs/portable.lock.json)固定版本、ABI、依赖关系、内容摘要和随包声明。安装源依赖本地交付的完整扩展目录或匹配的离线源码包，单独克隆 Git 仓库不包含这些字节。
+
+```powershell
+python tools/eco_packages.py verify
+python tools/eco_packages.py install --source release/win_x64/extlibs --sdk build/eco/fresh
+python tools/eco_packages.py export --source release/win_x64/toolchains/packages/common --package zip --output build/eco/zip-only
+python tools/eco_packages.py verify --source build/eco/zip-only --lock build/eco/zip-only/portable.lock.json
+```
+
+安装时重算依赖闭包并检查摘要。仅在有意更新已有组时传 `--update`。本地改动、循环、版本冲突、来源漂移或私有依赖缺失会阻止替换。维护者用 `lock` 生成候选锁后应审查差异和许可证，再执行矩阵。子集导出自带独立锁文件。
+
+### 给同一份接口提供多个平台实现
+
+作者在普通 `xlang.package.json` 旁放 `xlang.targets.json`。保持公开的 xl 源码和依赖声明一致，按平台选择原生实现。例如 Linux 桌面库可声明以下实现。
+
+```json
+{
+  "format": "xlang-targets-1",
+  "implementations": [
+    {
+      "target": "linux_x64",
+      "profiles": ["desktop"],
+      "requires": ["window.x11"],
+      "provides": ["clipboard.text"],
+      "cSources": ["native/linux.c"],
+      "includeDirs": ["include"],
+      "systemLibraries": ["X11"]
+    }
+  ]
+}
+```
+
+```powershell
+python tools/eco_packages.py select --source mylib --target linux_x64 --profile desktop --capability window.x11 --output build/eco/linux-extlibs/mylib
+& $xl pm explain mylib --cc clang --target linux_x64 --profile desktop --extlibs build/eco/linux-extlibs
+```
+
+`select` 是组装 SDK 时执行的步骤。生产工程读取生成的普通包清单。必须恰好命中一个实现。静动态变体或单例包继续用平台专用清单。实现文件相对包目录，禁止跳出包根。Android 实现可声明 `minApi`，图形入口支持 `activityProvider` 取值 `xge-v1`。旧版 XGE 仍保留兼容路径。没有目标实现的包应给出清晰的缺失或平台限制诊断。
+
+## 标准库与应用宿主
+
+| 调用 | 行为 |
+| --- | --- |
+| `app.resourceDir()` | 桌面默认返回可执行文件目录。Android 返回宿主已展开的资源目录 |
+| `app.dataDir()` | 返回按程序名称区分的用户数据目录，Android 返回应用私有数据目录 |
+| `app.dataDir(true)` | 桌面便携布局，与原来的程序旁存档兼容。Android 仍用私有数据目录 |
+| `app.cacheDir()` | 返回缓存目录。缓存可丢弃，不能作为唯一存档位置 |
+| `app.hasService(name)` | 查询目录服务或 `openUri`。宿主可覆盖默认实现 |
+| `app.openUri(uri)` | 接受 http、https 和 mailto 地址。无服务或宿主拒绝时可返回 false，非法地址应处理异常 |
+
+调用方负责按需创建可写目录。桌面 Windows 优先使用 LOCALAPPDATA，Linux 优先使用 XDG_DATA_HOME 和 XDG_CACHE_HOME。Android 由 Activity 适配器设置资源及数据路径。使用 [C 宿主表](../src/runtime/xl_app_host.h) 的程序在应用线程第一次调用 `app.*` 前注册一次，保持上下文及返回的 UTF-8 文本有效至关闭。回调同步执行，宿主负责必要的 UI 线程切换。见[混编样例](../test/eco/host.xl)和[对应的 C 文件](../test/eco/host.c)。
+
+Android 没有默认的 URI 打开回调，`process.open` 在编译期给出替代提示。不要假设系统存在 xdg-open。Clang AOT 下的嵌入式编译器调用、相关类型及导入也会在检查阶段被拒绝。可以用只读宏选择代码分支。
+
+```xl
+#ifdef XL_HAS_EMBEDDED_TCC
+    import "./modules/runtime.xl" as modules
+#else
+    import "./modules/precompiled.xl" as modules
+#end
+```
+
+### Android 部署
+
+```powershell
+python tools/build_android_apk.py test/eco/app.xl --application-id org.xlang.services --api-level 24 -o build/eco/example/services-debug.apk
+```
+
+使用新的输出文件名。XGE 工程加 `--graphics`，通过 `--assets` 指定资源根。打包器验证编译计划、ARM64 ELF、SONAME、加载段对齐和系统库来源，递归收集非系统依赖。额外库可重复传 `--native-lib`。包的 `native.permissions` 需由应用逐项用 `--permission android.permission.INTERNET` 等参数确认。声明权限后仍需按 Android 运行时规则处理授权结果。此工具生成调试签名 APK。
+
+资源按索引写入私有资源子目录，逐文件临时写入并替换。现阶段仍逐次展开，不做基于资源摘要的差量更新或过期清理。demo2 继续通过已有的 XGE 暂停回调保存进度，桌面保留程序旁的 save 目录。
+
+## 复查与发布边界
+
+```powershell
+python -m unittest discover -s tools -p "test_eco*.py"
+python tools/eco_inventory.py --probe installed --output build/eco/inventory.json
+python tools/check_eco.py --inventory build/eco/inventory.json
+python ide/tools/check_lsp_preprocessor.py
+```
+
+结果位于 `build/eco/gate/gate.json` 和 `dashboard.html`。需要 Linux 行为证据时，给 `tools/check_eco.py` 提供 `--linux-environment` 和 `--linux-runner`。后者放在命令末尾，接收可执行文件路径，转发目标输出和失败退出码。缺少运行器时跨目标只记 L3。候选包探测 `--probe candidate` 不可当作已安装范围。
+
+| 环境 | [公共包行为](../test/eco/portable.xl) | [默认目录与服务](../test/eco/app.xl) | [自定义宿主](../test/eco/host.xl) |
+| --- | --- | --- | --- |
+| Windows x64 TCC | L5 | L5 | L5 |
+| Windows x64 Clang | L5 | L5 | L5 |
+| Debian 12 x64 虚拟机 | L5 | L5 | L5 |
+| Android ARM64 Activity | L3 | L3 | L3 |
+
+L1 为导入检查，L2 为编译，L3 为链接，L4 为运行，L5 为列明的行为通过。首批行为覆盖 SQLite 内存建表和写入、压缩回读、CSV 中文字段、TOML 取值、CBOR 十六进制转换、校验值、ZIP 条目数等。stb_image 只检查可用性。没有覆盖所有 API。
+
+- 清单包含 209 个对外包、6 个内部包。Linux 和 Android 各有 13 个通过导入检查，含 XGE 和 XUI。各有 189 个未安装、6 个明确不支持、7 个未单独探测。4866 条标准库登记含重载、常量及生成片段，不能直接换算成 API 支持率。
+- `--require-zip-globals` 额外要求宿主 Clang 通过包内原始全局对象用例。当前 Windows 上该用例打印成功后仍以 1 退出，属于[已登记的原生对象退役问题](../dev/extlib_blockers/global_native_class_aot_fini.md)。需要全局 ZIP 对象的版本应使用这条检查阻止发布。
+- 真机验收应使用可重复安装的调试签名，验证首次启动、资源路径、旋转、暂停、恢复、杀进程后重启、升级保留存档、权限拒绝和缺少服务的行为。APK 生成及静态检查不能代替设备端证据。
+- Windows COM 与 UI Automation 仍限定 Windows。当前 SDK 尚未为 Linux 和 Android 交付剪贴板、libyaml、FreeType 等实现。网络、图形交互以及标准库其余未审计项继续逐项登记。

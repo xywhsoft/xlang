@@ -1,6 +1,8 @@
 # xlang 跨平台生态建设方案
 
-**状态为设计提案。** 第一版目标为 Windows x64、Linux x64 与 Android ARM64。下文将已有行为和建议新增的行为分开说明。
+首轮实现的命令、SDK 布局、实测范围和已知限制见[使用与验收指南](cross-platform-ecosystem-guide.md)。下文保留最初提案和实施前基线。
+
+第一版目标为 Windows x64、Linux x64 与 Android ARM64。下文将已有行为和建议新增的行为分开说明。
 
 ## 1. 产品目标
 
