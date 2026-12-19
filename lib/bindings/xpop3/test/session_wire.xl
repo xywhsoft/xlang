@@ -1,0 +1,169 @@
+import "xpop3" as pop
+import concurrent
+import "xmail" as mail
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(data) == NetStatus.ok
+    assert peer.wait(TcpWait.drain, 15000) == NetStatus.ok
+end
+
+func expect(TcpStream peer, bytes wire)
+    bytes data = b""
+    while data.length < wire.length
+        auto chunk = peer.recv(wire.length - data.length, 15000)
+        assert chunk.length > 0
+        data = data + chunk
+    end
+    assert data == wire
+end
+
+func exchange(TcpStream peer, bytes command, bytes response)
+    expect(peer, command + b"\r\n")
+    send(peer, response + b"\r\n")
+end
+
+func server(TcpListener listener) as int
+    auto peer = listener.accept(15000)
+    try
+        send(peer, b"+OK mailbox\r\n")
+        exchange(peer, b"CAPA", b"+OK features\r\nUSER\r\nUIDL\r\nSASL PLAIN XOAUTH2\r\n.")
+        exchange(peer, b"AUTH PLAIN", b"+ ")
+        exchange(peer, b"*", b"-ERR cancelled")
+        exchange(peer, b"USER local", b"+OK name")
+        exchange(peer, b"PASS example", b"+OK welcome")
+        exchange(peer, b"STAT", b"+OK 2 4096")
+        exchange(peer, b"LIST 1", b"+OK 1 123")
+        exchange(peer, b"NOOP", b"-ERR rejected")
+        exchange(peer, b"UIDL 1", b"+OK 1 ABC-123")
+        exchange(peer, b"LIST", b"+OK two\r\n1 123\r\n2 3973\r\n.")
+        exchange(peer, b"RETR 1", b"+OK message\r\nSubject: Hi\r\n\r\n..hello\r\n.")
+        exchange(peer, b"TOP 2 0", b"+OK header\r\nSubject: Bye\r\n\r\n.")
+        exchange(peer, b"RETR 2", b"+OK mail\r\nSubject: Test\r\n\r\n..\xff\r\n.")
+        exchange(peer, b"NOOP", b"+OK read")
+        exchange(peer, b"TOP 1 0", b"+OK header\r\nSubject: Short\r\n\r\n.")
+        exchange(peer, b"RETR 1", b"+OK message\r\nSubject: Long\r\n\r\nbody\r\n.")
+        exchange(peer, b"RETR 2", b"+OK message\r\nSubject: Tree\r\n\r\nleaf\r\n.")
+        exchange(peer, b"UIDL", b"+OK ids\r\n1 A\r\n2 B\r\n.")
+        exchange(peer, b"TOP 1 1", b"+OK message\r\nSample\r\n.")
+        exchange(peer, b"LIST", b"+OK empty\r\n.")
+        exchange(peer, b"DELE 1", b"+OK marked")
+        exchange(peer, b"RSET", b"+OK cleared")
+        exchange(peer, b"NOOP", b"+OK")
+        exchange(peer, b"QUIT", b"+OK bye")
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto resolver = NetResolver()
+    auto token = CancellationSource().token
+    try
+        auto worker = thread(func() as int
+            return server(listener)
+        end)
+        auto cfg = pop.clientConfigInit()
+        assert cfg.Port == 110 and cfg.ReadCapabilities
+        cfg.Port = c_ushort(listener.localAddress().port)
+        assert pop.clientConfigValid(engine, resolver, "127.0.0.1", cfg)
+        auto client = pop.Client.open(engine, resolver, "127.0.0.1", cfg, 15000, token)
+        try
+            assert client.state == pop.XPOP3_CLIENT_AUTHORIZATION
+            assert client.capabilities == (pop.XPOP3_CAP_USER | pop.XPOP3_CAP_UIDL | pop.XPOP3_CAP_SASL)
+            assert client.saslMechanisms == (pop.XPOP3_SASL_PLAIN | pop.XPOP3_SASL_XOAUTH2)
+            auto auth = pop.authConfigInit()
+            assert pop.authConfigValid(auth, "local", "example")
+            client.send("AUTH PLAIN")
+            assert client.line() == b"+ "
+            client.authLine("*", 15000, token)
+            auto cancelled = client.receive()
+            assert not cancelled.ok and cancelled.text() == b"cancelled"
+            cancelled.release()
+            client.login("local", "example", true, 15000, token)
+            assert client.state == pop.XPOP3_CLIENT_TRANSACTION
+            auto saved = client.lastReply()
+            auto size = client.stat()
+            assert size.Messages == 2 and size.Bytes == 4096
+            auto item = client.list(uint64(1), 15000, token)
+            assert item.Message == 1 and item.Bytes == 123
+            auto failed = client.command("NOOP")
+            assert not failed.ok and failed.source() == b"-ERR rejected" and failed.text() == b"rejected"
+            failed.release()
+            auto number, id = client.uidl(uint64(1))
+            assert number == 1 and id == b"ABC-123"
+            client.listAll(15000, token)
+            assert client.state == pop.XPOP3_CLIENT_MULTILINE
+            auto first, item1 = client.next()
+            auto second, item2 = client.next(15000, token)
+            auto stopped, empty = client.next()
+            assert first == mail.XMAIL_NEXT_ITEM and (item1 ?? b"missing") == b"1 123" and id == b"ABC-123"
+            assert second == mail.XMAIL_NEXT_ITEM and (item2 ?? b"missing") == b"2 3973"
+            assert stopped == mail.XMAIL_NEXT_END and empty == null
+            assert client.state == pop.XPOP3_CLIENT_TRANSACTION
+            client.retr(uint64(1))
+            auto code, subject = client.next()
+            auto blank, line = client.next()
+            auto body, content = client.next()
+            auto finished, last = client.next()
+            assert code == mail.XMAIL_NEXT_ITEM and (subject ?? b"missing") == b"Subject: Hi"
+            assert blank == mail.XMAIL_NEXT_ITEM and (line ?? b"missing") == b""
+            assert body == mail.XMAIL_NEXT_ITEM and (content ?? b"missing") == b".hello"
+            assert finished == mail.XMAIL_NEXT_END and last == null
+            auto header = client.topBytes(uint64(2), uint64(0))
+            auto message = client.retrBytes(uint64(2), c_size(5000), 15000, token)
+            client.send("NOOP")
+            assert client.line() == b"+OK read"
+            assert header == b"Subject: Bye\r\n\r\n"
+            assert message == b"Subject: Test\r\n\r\n.\xff\r\n"
+            bytes received = b""
+            auto sink = func(mail.WriteChunk part) as bool
+                received = received + part.copy()
+                return true
+            end
+            auto n = client.topWrite(uint64(1), uint64(0), sink)
+            assert received == b"Subject: Short\r\n\r\n" and n == c_size(received.length)
+            received = b""
+            auto full = client.retrWrite(uint64(1), sink, c_size(4096), 15000, token)
+            assert received == b"Subject: Long\r\n\r\nbody\r\n" and full == c_size(received.length)
+            auto tree = client.retrTree(uint64(2))
+            client.uidlAll()
+            auto status1, id1 = client.next()
+            auto status2, id2 = client.next()
+            auto status3, id3 = client.next()
+            assert status1 == mail.XMAIL_NEXT_ITEM and (id1 ?? b"") == b"1 A"
+            assert status2 == mail.XMAIL_NEXT_ITEM and (id2 ?? b"") == b"2 B"
+            assert status3 == mail.XMAIL_NEXT_END and id3 == null
+            client.top(uint64(1), uint64(1))
+            auto lineStatus, topLine = client.next()
+            auto topStatus, topEnd = client.next()
+            assert lineStatus == mail.XMAIL_NEXT_ITEM and (topLine ?? b"") == b"Sample"
+            assert topStatus == mail.XMAIL_NEXT_END and topEnd == null
+            client.begin("LIST", "", 15000, token)
+            auto emptyStatus, noItems = client.next()
+            assert emptyStatus == mail.XMAIL_NEXT_END and noItems == null
+            client.delete(uint64(1))
+            client.reset()
+            client.noop()
+            client.quit()
+            assert tree.partCount == 1 and tree.source() == b"Subject: Tree\r\n\r\nleaf\r\n"
+            tree.close()
+            assert saved.ok and saved.text() == b"welcome"
+            saved.release()
+        finally
+            client.release()
+        end
+        assert worker.waitTimeout(15000) and worker.wait() and worker.exitCode() == 0
+    finally
+        listener.close()
+        resolver.close()
+        assert resolver.wait(15000)
+        engine.close()
+        assert engine.wait(15000)
+    end
+    println("xpop3 loopback state, login, replies and mailbox passed")
+    return 0
+end

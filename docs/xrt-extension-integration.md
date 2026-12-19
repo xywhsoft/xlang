@@ -145,7 +145,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-[联合检查](#2026-12-19-联合检查)后，邮件四库新增 12 个范例。[XSMTP 会话接入后的复验](#2026-12-19-xsmtp-会话与提交)覆盖 25 个源码包，检查了各包范例目录里的 481 个 `.xl` 文件，并从每个包选取一个程序运行 JIT 和独立 AOT。
+[联合检查](#2026-12-19-联合检查)后，邮件四库新增 15 个范例。[XPOP3 会话接入后的复验](#2026-12-19-xpop3-会话与收信)覆盖 25 个源码包，检查了各包范例目录里的 484 个 `.xl` 文件，并从每个包选取一个程序运行 JIT 和独立 AOT。
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
@@ -164,7 +164,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 2 | `xws-server` | `xws`, `xhttp-server`（传递依赖 `xhttp`） | 双平台候选提供 14 个原生入口。语言层已验证配置、握手检查、拒绝响应、回调式 Upgrade、预校验提交、附加响应头、101 Reply 和自定义压缩策略。回环验收覆盖早到帧、TLS、策略拒绝和异常，以及用修改后的窗口压缩和解压消息。候选编译器按包声明的依赖排列静态归档。Windows 和 Linux 的静态与动态 JIT 均实跑两种导入顺序，压缩窗口示例输出一致。上游清单中的 `xws-client` 供集成测试使用。`Server.upgradeAsync` 可在请求 Worker 提交，交给等待线程后只取走一次连接。两端已验证取消、结果丢弃和分配失败回滚。四组回环对照的稳态分配次数中位数比手写 C 多 6.46 至 6.71 次。`Server.route` 已对接 `HttpServerRouter`，支持 Origin、授权和连接事件。14 个原生函数中，12 个已有完整候选映射，2 个仍有范围限制。Future 暂未接入消息事件，`hasConnection` 仅报告连接是否可取。 [基础候选](../dev/release-materials/provenance/xrt-xws-server-candidate-20261207.json) · [预校验提交回执](../dev/release-materials/provenance/xrt-xws-server-accept-candidate-20261207.json) · [压缩策略回执](../dev/release-materials/provenance/xrt-xws-server-deflate-candidate-20261208.json) · [静态归档顺序回执](../dev/release-materials/provenance/xrt-xws-server-static-order-candidate-20261208.json) · [Future 接口、验收与性能回执](../dev/release-materials/provenance/xrt-xws-server-future-candidate-20261214.json) · [固定路由回执](../dev/release-materials/provenance/xrt-xws-server-routes-candidate-20261214.json) |
 | 3 | `xmail` | | 候选映射 89/89 个函数，含 21 个范例。已接入 22 个缓冲区写入接口及[网络配置初始化和校验](#2026-12-19-xmail-网络配置)。耗时、体积和交付仍待验收。[传输宿主已验证](#2026-12-19-邮件传输宿主) · [写入回执](../dev/release-materials/provenance/xrt-mail-writers-candidate-20261219.json) |
 | 3 | `ximap` | `xmail` | 离线候选映射 36/101 个函数，含 13 个范例。已支持写入命令、引号字符串和解码结果。客户端等 65 个接口待接入。[写入回执](../dev/release-materials/provenance/xrt-mail-writers-candidate-20261219.json) |
-| 3 | `xpop3` | `xmail` | 离线候选映射 9/47 个函数，含 5 个范例。已支持复用缓冲区写入命令。客户端等 38 个接口待接入。[写入回执](../dev/release-materials/provenance/xrt-mail-writers-candidate-20261219.json) |
+| 3 | `xpop3` | `xmail` | 候选映射 47/47 个函数，含 8 个范例。支持直接 TLS、STLS、登录、列表、多行响应、流式收信和 MIME 树。性能、外部互通和交付待验收。[会话复验](#2026-12-19-xpop3-会话与收信) |
 | 3 | `xsmtp` | `xmail` | 候选映射 43/43 个函数，含 8 个范例。已接入直接 TLS、STARTTLS、认证、DATA、BDAT 和 XMAIL 消息提交。性能、外部互通和交付待验收。[会话复验](#2026-12-19-xsmtp-会话与提交) |
 | 4 | `xcron` | | 已映射 16/16 个函数，含 7 个调度器入口和 9 个教学范例。Windows 源码、静态和动态包及 Linux 虚拟机源码验证通过。每次调度器注册、移除和关闭仍比 C 多 7 次分配。旧 `crontab` 时区和描述能力待迁移 |
 | 4 | `xmqtt` | | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。客户端已升级流移交以及旧 `mqtt` 迁移继续处理。历史 Inbox 恢复沿用原生离线接口 |
@@ -3044,3 +3044,25 @@ Windows 同库手写 C 对照中，省略授权标识曾让每次校验额外分
 | 本机 NOOP | 99.8540 | 99.2361 | 427.1667 | 395.3465 |
 
 初始化和认证校验的两侧均无分配或重分配，耗时差距仍在。NOOP 包含同一个 xlang 回环服务端和网络队列，测试机同时有其他负载，不能据此判定桥接成本。还复跑了 12 项离线对照。未验证外部邮箱，LOGIN、XOAUTH2 和 OAUTHBEARER 仅验证配置。尚未通过全部性能门槛、替换旧包或安装到正式运行目录。
+
+## 2026-12-19 XPOP3 会话与收信
+
+[候选回执](../dev/release-materials/provenance/xrt-pop3-session-candidate-20261219.json)对应 XRT `cf0573f9`。新增 38 个入口，连同离线功能覆盖 47 个函数、27 个常量与枚举值。邮件四库共映射 215/280 个函数，含 XMAIL 89/89、XSMTP 43/43、XPOP3 47/47 和 XIMAP 36/101。四库共有 50 个范例文件。25 包的范例、测试、性能和绑定源码目录分别有 484、706、126、133 个 `.xl` 文件，含辅助文件。Windows 重新核对 25 包的源码输入，484 个范例文件通过 `xl check`，每包选取一个程序通过 JIT 和独立 AOT。
+
+新增[配置校验](../lib/bindings/xpop3/examples/client_settings.xl)、[认证方法](../lib/bindings/xpop3/examples/auth_settings.xl)和[本机收信](../lib/bindings/xpop3/examples/read_local_message.xl)三个独立范例。客户端按需借用解析器、证书和取消令牌，保留网络引擎。直接 TLS 和 STLS 升级使用本机教学证书，升级后重新协商能力。明文 USER/PASS 只用于回环测试并显式开启，默认策略拒绝明文认证。
+
+[多行协议测试](../lib/bindings/xpop3/test/session_wire.xl)用真实回环连接核对邮箱统计、列表、唯一标识、手工认证交换、删除标记与重置。多行读取区分空行和结束标记，恢复转义点和 CRLF。字节、同步写入回调和独立 XMAIL MIME 树三种收信方式分别验证。另测回调拒收、大小超限、中止后释放、二进制状态行和分配失败重试。打包检查 17 个宿主入口、6 个 XMAIL 公开入口和 16 个带版本的私有入口。30 个内部符号仅在库内使用。源码和三种原生链接的 80 份输入记录确认 9 项会话程序选中适配器，11 项离线程序未引入。
+
+Windows 在 `build/xrt25/pop19/v3` 通过 93 项工具测试，原始 UIDL 测试覆盖边界长度和全部 256 种字节。20 项源码用例通过 20 次 JIT 和 20 次独立 AOT。21 项原生用例包括绑定诊断，通过 62 次 JIT 和 61 次独立 AOT。6 项会话测试以自动、静态、动态三种方式分别重复运行独立程序 20 次，360/360 通过。7 项共享模块用例覆盖静态和动态两种方式，每项连续调用两次，14 次实际卸载通过。
+
+Linux 在禁用外部网卡的 Debian x86_64 虚拟机内分两轮验证。`build/xrt25/pop19/v2/linux` 用隔离候选重建原生包，9 项源码和 11 项原生用例通过。直接 TLS、STLS、多行收信和失败恢复这 4 项还通过静态、动态共享模块的连续调用和 8 次实际卸载。`v3/linux` 从仓库取其余 12 项源码用例，覆盖补充的配置和回复所有权测试。两轮合计通过 52 次 JIT 和 50 次独立 AOT，包含全部 20 项 XPOP3 源码用例以及 XMAIL 配置和绑定诊断。包内实现、清单与实际执行的各项测试输入均已逐字节核对。Linux 原生和共享测试只覆盖选定用例。
+
+[同库手写 C 对照](../lib/bindings/xpop3/README.md#开发验收)在 Windows 运行 13 对样本，每轮 1,000 次。预热后每次操作的中位耗时如下，单位为微秒。
+
+| 操作 | 静态 C | 静态 xlang | 动态 C | 动态 xlang |
+| --- | ---: | ---: | ---: | ---: |
+| 客户端配置初始化 | 0.0816 | 0.2774 | 0.0836 | 0.2764 |
+| 认证参数校验 | 0.0180 | 0.1526 | 0.0245 | 0.1612 |
+| 本机 STAT | 83.8619 | 102.0169 | 79.6555 | 79.1752 |
+
+前两项均无分配和重分配，调用仍有额外耗时。STAT 包含同一 xlang 回环服务端和网络队列，机器同时有其他负载。另复跑 12 项离线对照。尚未通过零桥接开销验收。未连接外部邮箱，XOAUTH2 和 OAUTHBEARER 仅测配置。未替换旧包或安装到正式运行目录。

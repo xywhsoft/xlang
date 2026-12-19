@@ -1,10 +1,11 @@
-"""Compare the installed POP3 wire provider from xlang and handwritten C."""
+"""Compare the installed POP3 provider from xlang and handwritten C."""
 
 from check_xhttp_server_bench import measure_installed, run_cli
 from check_xpop3 import PACKAGE, PEERS, check_installed
 
 
-WORKLOADS = {"write": ("query", "reuse"),
+WORKLOADS = {"session": ("init", "auth", "totals"),
+             "write": ("query", "reuse"),
              "wire": ("reply", "buffer", "stat", "list", "uidl", "capability", "lookup", "command", "binary", "invalid")}
 
 

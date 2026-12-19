@@ -1,12 +1,14 @@
 """Guard POP3 and XMail declarations, ownership and the inline dependency."""
 
 import copy
+import json
+import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
 from check_xmail_wire import MAIL, dependency_headers
-from check_xpop3 import PACKAGE, language_mapping
+from check_xpop3 import PACKAGE, language_mapping, session, wire
 from inventory_xrt_extlibs import inventory
 from stage_xrt_native import header_contract_sha256
 
@@ -73,6 +75,88 @@ class Pop3Mapping(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     dependency_headers(root, self.mail)
                 path.write_bytes((MAIL / name).read_bytes())
+
+
+class SessionMapping(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.mail = PACKAGE.parent / "xmail"
+        cls.locked = (cls.mail / "vendor/xmail.h").read_bytes()
+        cls.tables = {"xmail": inventory(cls.locked.decode().split(
+            "#if defined(XMAIL_IMPLEMENTATION) && !defined(XMAIL_IMPLEMENTATION_ONCE)")[0])}
+
+    def test_complete_session(self):
+        mapping, constants = session.language_mapping(PACKAGE, self.tables)
+        body = (PACKAGE / "vendor/xpop3.h").read_text(encoding="utf8")
+        table = inventory(body.split("#if defined(XPOP3_IMPLEMENTATION) && !defined(XPOP3_IMPLEMENTATION_ONCE)")[0])
+        self.assertEqual(set(mapping), set(table["functions"]) - set(wire(table["functions"])))
+        self.assertEqual(len(constants), 11)
+        self.assertEqual(mapping["xrtPop3ClientOpen"]["overloads"], 4)
+        self.assertEqual(mapping["xrtPop3ClientRetrTree"]["member"], "Client.retrTree")
+        manifest = json.loads((PACKAGE / "xlang.package.json").read_bytes())
+        self.assertEqual(manifest["artifact"], session.artifact(PACKAGE))
+
+    def test_reject_ownership_cancellation_and_callback_drift(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in session.FILES:
+                (root / name).parent.mkdir(exist_ok=True)
+                shutil.copyfile(PACKAGE / name, root / name)
+            for name, old, new in (
+                    ("native/session.c", ".TraceRaw = traceClient", ".TraceRaw = NULL"),
+                    ("native/session.c", "attempt.Cancel = access.raw", "attempt.Cancel = NULL"),
+                    ("native/session.c", "memcpy(copy->Source", "memcpy(reply->Source.Data"),
+                    ("native/session.c", "cfg->Net.TlsTimeout =", "cfg->Net.WriteChunk ="),
+                    ("src/session.xl", "@factory(7,0,_destroy)", "@factory(7,0,_dropReply)"),
+                    ("src/session.xl", "CancellationToken cancel", "string cancel"),
+                    ("src/session.xl", "@factory(5,0,_dropTree)", "@factory(5,0,_destroy)"),
+                    ("src/session.xl", "@c_sync_callback(", "@c_owned_callback("),
+                    ("include/xlang_xpop3_session.h", "if (ok) xl6MailTreeFree(tree);", "xrtFree(tree);"),
+                    ("include/xlang_xpop3_session.h", "xl6Pop3OpenTls xl6Pop3Open", "xl6Pop3OpenTls xl6Pop3Send"),
+                    ("include/xlang_xpop3_session.h", "xrtPop3ClientNoop(", "xrtPop3ClientReset("),
+                    ("include/xlang_xpop3_session.h", 'XRT_STR_LITERAL("")', 'XRT_STR_LITERAL("x")')):
+                with self.subTest(old=old):
+                    text = (PACKAGE / name).read_text(encoding="utf8")
+                    self.assertIn(old, text)
+                    (root / name).write_text(text.replace(old, new, 1), encoding="utf8")
+                    with self.assertRaises(ValueError):
+                        session.language_mapping(root, self.tables)
+                    shutil.copyfile(PACKAGE / name, root / name)
+
+    def test_reject_extra_and_unversioned_dependencies(self):
+        peers = {v for k, v in session.mail_peers(self.locked).items() if k != "__xrtMailAuthEncode"} | session.MAIL_FUNCTIONS
+        functions = ["xrtPop3" + row[0] for row in session.methods()]
+        exports = functions + ["__xrtPop3" + str(i) for i in range(30)]
+
+        def provider(symbols, imports, names):
+            return session.provider(self.mail, self.locked, symbols, imports, names, functions)
+
+        _, dependencies, info = provider(peers, session.RESIDENT, exports)
+        self.assertEqual(dependencies["linkDependencies"]["xmail"], sorted(peers))
+        self.assertEqual(len(info["internal"]), 30)
+        for altered in (peers | {"__xrtMailTransportOpen"}, peers - {"xrtMailTreeParse"},
+                        peers | {"xl6MailPeer_stale_TransportSend"}):
+            with self.assertRaises(ValueError):
+                provider(altered, session.RESIDENT, exports)
+        with self.assertRaises(ValueError):
+            provider(peers, session.RESIDENT + ["xrtUnexpected"], exports)
+        with self.assertRaises(ValueError):
+            provider(peers, session.RESIDENT, exports[:-1] + ["xrtUnexpected"])
+
+    def test_verify_actual_adapter_selection(self):
+        adapter = PACKAGE / "native/session.c"
+        proof = {"complete": True, "files": [{"path": str(adapter), "sha256": session.sha256(adapter)}]}
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            for case in ("wire_write", "session_config"):
+                record = root / case / "source/inputs.json"
+                record.parent.mkdir(parents=True)
+                record.write_text(json.dumps(proof))
+                if case == "session_config":
+                    session.check_selection(root, case, True)
+                    record.write_text(json.dumps({"complete": True, "files": [{"path": str(adapter), "sha256": ""}]}))
+                with self.assertRaises(ValueError):
+                    session.check_selection(root, case, True)
 
 
 if __name__ == "__main__":

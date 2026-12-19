@@ -91,6 +91,7 @@
 !/dev/release-materials/provenance/xrt-mail-transport-host-candidate-20261219.json
 !/dev/release-materials/provenance/xrt-mail-network-config-candidate-20261219.json
 !/dev/release-materials/provenance/xrt-smtp-session-candidate-20261219.json
+!/dev/release-materials/provenance/xrt-pop3-session-candidate-20261219.json
 !/dev/release-materials/provenance/xlang-preprocessor-20261217.json
 !/dev/release-materials/provenance/xlang-debugger-20261218.json
 !/dev/release-materials/provenance/xlang-profiler-20261218.json

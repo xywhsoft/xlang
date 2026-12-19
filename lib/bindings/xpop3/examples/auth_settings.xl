@@ -1,0 +1,15 @@
+import "xpop3" as pop
+
+// 只使用虚构的本地数据，校验不会发送凭据。保留禁止明文认证的默认值。
+func main(...) as int
+    auto auth = pop.authConfigInit()
+    assert auth.Method == pop.XPOP3_AUTH_PLAIN and auth.InitialResponse
+    assert not auth.AllowPlaintext
+    assert not pop.authConfigValid(auth, "", "sample")
+    assert pop.authConfigValid(auth, "demo", "sample")
+    auth.Method = pop.XPOP3_AUTH_USER_PASS
+    assert not pop.authConfigValid(auth, "demo", "sample", "other")
+    assert pop.authConfigValid(auth, "demo", "sample")
+    println("POP3 auth settings checked")
+    return 0
+end

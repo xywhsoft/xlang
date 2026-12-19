@@ -7,7 +7,44 @@
   "artifact": {
     "kind": "source",
     "cSources": ["native/xpop3.c"],
-    "xlSources": ["src/wire.xl"],
+    "xlSources": ["src/wire.xl", "src/session.xl"],
+    "cSourceGroups": [{
+      "source": "native/session.c",
+      "providedSymbols": [
+        "xl6Pop3Abort", "xl6Pop3Auth", "xl6Pop3AuthConfigInit",
+        "xl6Pop3AuthConfigValid", "xl6Pop3AuthDefault", "xl6Pop3AuthLine",
+        "xl6Pop3AuthLineDefault", "xl6Pop3Begin", "xl6Pop3BeginDefault",
+        "xl6Pop3Capabilities", "xl6Pop3ClientPolicy", "xl6Pop3Close",
+        "xl6Pop3CommandReply", "xl6Pop3CommandReplyDefault", "xl6Pop3ConfigInit",
+        "xl6Pop3ConfigValid", "xl6Pop3ConfigValidDefault", "xl6Pop3Delete",
+        "xl6Pop3DeleteDefault", "xl6Pop3Destroy", "xl6Pop3DropReply",
+        "xl6Pop3DropTree", "xl6Pop3LastReply", "xl6Pop3Line",
+        "xl6Pop3LineDefault", "xl6Pop3List", "xl6Pop3ListAll",
+        "xl6Pop3ListAllDefault", "xl6Pop3ListDefault", "xl6Pop3Login",
+        "xl6Pop3LoginDefault", "xl6Pop3Next", "xl6Pop3NextDefault",
+        "xl6Pop3Noop", "xl6Pop3NoopDefault", "xl6Pop3Open",
+        "xl6Pop3OpenCancel", "xl6Pop3OpenDefault", "xl6Pop3OpenTls",
+        "xl6Pop3Quit", "xl6Pop3QuitDefault", "xl6Pop3Receive",
+        "xl6Pop3ReceiveDefault", "xl6Pop3ReplyPolicy", "xl6Pop3ReplySource",
+        "xl6Pop3ReplyText", "xl6Pop3Reset", "xl6Pop3ResetDefault",
+        "xl6Pop3Retr", "xl6Pop3RetrBytes", "xl6Pop3RetrBytesDefault",
+        "xl6Pop3RetrDefault", "xl6Pop3RetrTree", "xl6Pop3RetrTreeDefault",
+        "xl6Pop3RetrWrite", "xl6Pop3RetrWriteDefault", "xl6Pop3SaslMechanisms",
+        "xl6Pop3Security", "xl6Pop3Send", "xl6Pop3SendDefault",
+        "xl6Pop3ShortAuth", "xl6Pop3ShortAuthConfigValid", "xl6Pop3ShortCommandReply",
+        "xl6Pop3Stat", "xl6Pop3StatDefault", "xl6Pop3State",
+        "xl6Pop3Top", "xl6Pop3TopBytes", "xl6Pop3TopBytesDefault",
+        "xl6Pop3TopDefault", "xl6Pop3TopWrite", "xl6Pop3TopWriteDefault",
+        "xl6Pop3Uidl", "xl6Pop3UidlAll", "xl6Pop3UidlAllDefault",
+        "xl6Pop3UidlDefault"
+      ],
+      "requiredSymbols": [
+        "xl6ExecutionResourceEnterV1", "xl6ExecutionResourceLeaveV1",
+        "xl6NativeHandleAccessBeginV1", "xl6NativeHandleAccessEndV1",
+        "xl6NetResolverHandlePolicyV1Get", "xl6ForeignNetClientVisitV1",
+        "xl6ErrorScopeBegin", "xl6ErrorScopeEnd", "xl6CancellationTokenHandlePolicyV1Get"
+      ]
+    }],
     "includeDirs": ["include"],
     "xrtModules": ["XRT_MODULE_CORE"]
   },

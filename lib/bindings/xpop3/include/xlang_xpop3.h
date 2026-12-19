@@ -3,7 +3,7 @@
 
 #include "xlang_xmail.h"
 
-#define XPOP3_MODULE_POP3
+#define XPOP3_MODULE_ALL
 #include "../vendor/xpop3.h"
 
 /* The ranges refer to the caller's input, never a retained C pointer. */

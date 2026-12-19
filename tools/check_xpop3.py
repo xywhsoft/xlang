@@ -1,13 +1,20 @@
-"""Audit POP3 wire mappings and exercise the XMail dependency through real packages."""
+"""Audit POP3 session and wire mappings and exercise the XMail dependency through real packages."""
 
 import re
 
 from check_xhttp_client import BINDINGS
 import check_xmail_wire as protocol
+import check_xpop3_session as session
 
 PACKAGE = BINDINGS / "xpop3"
 PEERS = ("xmail", "xpop3")
 CONTRACTS = {
+    "session_config": "xpop3 configuration limits and allocation-free auth validation passed",
+    "session_ownership": "xpop3 reply ownership, binary text and allocation rollback passed",
+    "session_wire": "xpop3 loopback state, login, replies and mailbox passed",
+    "session_failures": "xpop3 cancellation, auth policy, sink and byte limits passed",
+    "session_tls": "xpop3 verified TLS, AUTH rejection and retry passed",
+    "session_stls": "xpop3 STLS reissued CAPA and replaced pre-upgrade capabilities",
     "wire_write": "xpop3 caller buffer, wire limits and retry passed",
     "wire_contract": "xpop3 line ranges, 64-bit counts and capability lookup passed",
     "wire_buffer": "xpop3 buffer borrows release on success and error",
@@ -16,6 +23,9 @@ CONTRACTS = {
     "wire_allocations": "xpop3 allocation-free reads and command failure recovery passed"
 }
 EXAMPLES = {
+    "client_settings": "110 true",
+    "auth_settings": "POP3 auth settings checked",
+    "read_local_message": "1 23",
     "write_command": "LIST 1\nLIST 2",
     "reply_line": "4 5",
     "mailbox_size": "12 4096",
@@ -73,12 +83,13 @@ def language_mapping(source, header, table):
 
 
 def audit(xrt, sdk, out):
-    return protocol.audit(xrt, sdk, out, PACKAGE, wire, language_mapping)
+    return protocol.audit(xrt, sdk, out, PACKAGE, wire, language_mapping, session=session)
 
 
 def check_installed(packages):
-    protocol.check_installed(packages, PACKAGE, EXAMPLES)
+    protocol.check_installed(packages, PACKAGE, EXAMPLES, session=session)
 
 
 if __name__ == "__main__":
-    protocol.run_cli(__doc__, PACKAGE, audit, check_installed, CONTRACTS, EXAMPLES)
+    protocol.run_cli(__doc__, PACKAGE, audit, check_installed, CONTRACTS, EXAMPLES,
+                     selection=session.check_selection)

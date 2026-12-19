@@ -1,0 +1,90 @@
+import "xpop3" as pop
+import "xmail" as mail
+import concurrent
+from "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+func send(TlsStream peer, bytes data)
+    assert peer.send(data, -1, 90000) == data.length
+end
+
+func exchange(TlsStream peer, bytes line, bytes response)
+    bytes data = b""
+    while data.length < line.length + 2
+        auto chunk = peer.recv(line.length + 2 - data.length, 90000)
+        assert chunk.length > 0
+        data = data + chunk
+    end
+    assert data == line + b"\r\n"
+    send(peer, response + b"\r\n")
+end
+
+func server(TlsServer listener) as int
+    auto peer = listener.accept(90000)
+    try
+        send(peer, b"+OK ready\r\n")
+        exchange(peer, b"CAPA", b"+OK features\r\nSASL PLAIN\r\n.")
+        // Only the local fixture receives these synthetic test values.
+        exchange(peer, b"AUTH PLAIN AHRlc3QAbG9jYWw=", b"-ERR rejected")
+        exchange(peer, b"AUTH PLAIN AHRlc3QAbG9jYWw=", b"+OK accepted")
+        exchange(peer, b"NOOP", b"+OK ok")
+        exchange(peer, b"QUIT", b"+OK bye")
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    auto resolver = NetResolver()
+    auto listener = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)), lessonServerContext())
+    try
+        auto cfg = pop.clientConfigInit()
+        cfg.Net.Security = mail.XMAIL_SECURITY_TLS
+        cfg.Port = c_ushort(listener.local().port)
+        auto context = lessonClientContext()
+        assert not pop.clientConfigValid(engine, resolver, "localhost", cfg)
+        assert pop.clientConfigValid(engine, resolver, "localhost", cfg, context)
+        auto worker = thread(func() as int
+            try
+                return server(listener)
+            catch Error failure
+                println("POP3 TLS test peer failed", failure.domain, failure.code, failure.message)
+                return 1
+            end
+        end)
+        auto token = CancellationSource().token
+        auto client = pop.Client.open(engine, resolver, "localhost", cfg, 90000, context, token)
+        try
+            assert client.security == mail.XMAIL_SECURITY_TLS and client.state == pop.XPOP3_CLIENT_AUTHORIZATION
+            auto auth = pop.authConfigInit()
+            assert auth.InitialResponse and not auth.AllowPlaintext
+            bool rejected = false
+            try
+                client.auth(auth, "test", "local", 90000)
+            catch Error
+                rejected = true
+            end
+            assert rejected and client.state == pop.XPOP3_CLIENT_AUTHORIZATION
+            auto result = client.lastReply()
+            assert not result.ok and result.text() == b"rejected"
+            result.release()
+            client.auth(auth, "test", "local", "", 90000, token)
+            assert client.state == pop.XPOP3_CLIENT_TRANSACTION
+            client.noop(90000)
+            client.quit(90000, token)
+        finally
+            client.release()
+        end
+        assert worker.waitTimeout(90000) and worker.wait() and worker.exitCode() == 0
+    finally
+        listener.close()
+        resolver.close()
+        assert resolver.wait(90000)
+        engine.close()
+        assert engine.wait(90000)
+    end
+    println("xpop3 verified TLS, AUTH rejection and retry passed")
+    return 0
+end

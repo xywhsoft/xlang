@@ -1,0 +1,67 @@
+import "xpop3" as pop
+import "xmail" as mail
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func checkAuth()
+    auto auth = pop.authConfigInit()
+    assert not auth.AllowPlaintext and auth.InitialResponse
+    assert auth.Method == pop.XPOP3_AUTH_PLAIN
+    string username = "demo"
+    string secret = "sample"
+    assert pop.authConfigValid(auth, username, secret)
+    assert failAfter(uint64(0))
+    try
+        for i in range(32)
+            assert pop.authConfigValid(auth, username, secret)
+        end
+        assert not failureTriggered()
+    finally
+        clearFailure()
+    end
+    assert not pop.authConfigValid(auth, "", secret)
+    assert not pop.authConfigValid(auth, username, "")
+    assert not pop.authConfigValid(auth, username, "a\x00b")
+    assert pop.authConfigValid(auth, username, secret, "other")
+    auth.Method = pop.XPOP3_AUTH_USER_PASS
+    assert not pop.authConfigValid(auth, username, secret, "other")
+    auth.Method = pop.XPOP3_AUTH_XOAUTH2
+    assert not pop.authConfigValid(auth, username, "a\x01b")
+    assert pop.authConfigValid(auth, username, secret)
+    auth.Method = pop.XPOP3_AUTH_OAUTHBEARER
+    assert pop.authConfigValid(auth, username, secret, "sender")
+    auth.Method = c_uint(19)
+    assert not pop.authConfigValid(auth, username, secret)
+end
+
+func main(...) as int
+    checkAuth()
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto resolver = NetResolver()
+    try
+        auto cfg = pop.clientConfigInit()
+        string host = "localhost"
+        assert not pop.clientConfigValid(engine, resolver, "a\x00b", cfg)
+        assert not pop.clientConfigValid(engine, resolver, "", cfg)
+        assert pop.clientConfigValid(engine, resolver, host, cfg)
+        cfg.ReadCapabilities = false
+        assert pop.clientConfigValid(engine, resolver, host, cfg)
+        cfg.Port = c_ushort(0)
+        assert not pop.clientConfigValid(engine, resolver, host, cfg)
+        cfg.Port = c_ushort(995)
+        cfg.Net.Security = mail.XMAIL_SECURITY_STARTTLS
+        assert not pop.clientConfigValid(engine, resolver, host, cfg)
+        cfg.Net.Security = mail.XMAIL_SECURITY_PLAIN
+        assert pop.clientConfigValid(engine, resolver, host, cfg)
+    finally
+        resolver.close()
+        assert resolver.wait(15000)
+        engine.close()
+        assert engine.wait(15000)
+    end
+    println("xpop3 configuration limits and allocation-free auth validation passed")
+    return 0
+end

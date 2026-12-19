@@ -1,0 +1,121 @@
+import xmail
+import concurrent
+
+export const c_uint XPOP3_MESSAGE_BYTES_DEFAULT = 67108864
+export const c_uint XPOP3_CLIENT_AUTHORIZATION = 0
+export const c_uint XPOP3_CLIENT_TRANSACTION = 1
+export const c_uint XPOP3_CLIENT_MULTILINE = 2
+export const c_uint XPOP3_CLIENT_UPDATE = 3
+export const c_uint XPOP3_CLIENT_CLOSED = 4
+export const c_uint XPOP3_CLIENT_FAILED = 5
+
+export const c_uint XPOP3_AUTH_USER_PASS = 0
+export const c_uint XPOP3_AUTH_PLAIN = 1
+export const c_uint XPOP3_AUTH_XOAUTH2 = 2
+export const c_uint XPOP3_AUTH_OAUTHBEARER = 3
+
+export extern "XL6Pop3Config" struct ClientConfig @header("xlang_xpop3_session.h")
+    xmail.NetConfig Net
+    c_ushort Port
+    bool ReadCapabilities
+end
+
+export extern "XL6Pop3Auth" struct AuthConfig @header("xlang_xpop3_session.h")
+    c_uint Method
+    bool InitialResponse
+    bool AllowPlaintext
+end
+
+export extern "xl6Pop3ConfigInit" @header("xlang_xpop3_session.h") @no_raise @c_output(0,1) func clientConfigInit() as ClientConfig
+export extern "xl6Pop3ConfigValidDefault" @header("xlang_xpop3_session.h") @no_raise @c_null(4,"xvalue*") @c_text_view(2) @c_ref(3) func clientConfigValid(NetEngine engine, NetResolver resolver, string host, ClientConfig options) as bool
+export extern "xl6Pop3ConfigValid" @header("xlang_xpop3_session.h") @no_raise @c_text_view(2) @c_ref(3) func clientConfigValid(NetEngine engine, NetResolver resolver, string host, ClientConfig options, TlsClientContext context) as bool
+export extern "xl6Pop3AuthConfigInit" @header("xlang_xpop3_session.h") @no_raise @c_output(0,1) func authConfigInit() as AuthConfig
+export extern "xl6Pop3ShortAuthConfigValid" @header("xlang_xpop3_session.h") @no_raise @c_ref(0) @c_text_view(1) @c_text_view(2) func authConfigValid(AuthConfig options, string username, string secret) as bool
+export extern "xl6Pop3AuthConfigValid" @header("xlang_xpop3_session.h") @no_raise @c_ref(0) @c_text_view(1) @c_text_view(2) @c_text_view(3) func authConfigValid(AuthConfig options, string username, string secret, string authorizationId) as bool
+
+extern "xl6Pop3DropReply" @header("xlang_xpop3_session.h") @no_raise @nonblocking @c_result("local_drop") func _dropReply(Reply reply)
+
+// 每条回复拥有状态行的独立副本，下一次读和会话结束都不会改写它。
+export extern "XL6Pop3Response*" class Reply @header("xlang_xpop3_session.h") @lifetime("owned") @policy("xl6Pop3ReplyPolicy")
+    native point handle
+    extern "Ok" @c_field get ok() as bool
+    extern "xl6Pop3ReplySource" @no_raise @c_const(0) @c_result("bytes_view") func source() as bytes
+    extern "xl6Pop3ReplyText" @no_raise @c_const(0) @c_result("bytes_view") func text() as bytes
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func release()
+end
+
+extern "xl6Pop3DropTree" @header("xlang_xpop3_session.h") @no_raise @nonblocking @c_result("local_drop") func _dropTree(xmail.Tree tree)
+
+extern "xl6Pop3Destroy" @header("xlang_xpop3_session.h") @no_raise @nonblocking @c_result("local_drop") func _destroy(Client client)
+
+export extern "XL6Pop3Session*" class Client @header("xlang_xpop3_session.h") @lifetime("owned") @policy("xl6Pop3ClientPolicy")
+    native point handle
+
+    static extern "xl6Pop3OpenDefault" @no_raise @c_null(5,"xvalue*") @c_null(6,"xvalue*") @c_text_view(2) @c_ref(3) @c_result("owned_view") @factory(7,0,_destroy) func open(NetEngine engine, NetResolver resolver, string host, ClientConfig options, int64 timeout=5000) as Client
+    static extern "xl6Pop3OpenCancel" @no_raise @c_null(5,"xvalue*") @c_text_view(2) @c_ref(3) @c_result("owned_view") @factory(7,0,_destroy) func open(NetEngine engine, NetResolver resolver, string host, ClientConfig options, int64 timeout, CancellationToken cancel) as Client
+    static extern "xl6Pop3OpenTls" @no_raise @c_null(6,"xvalue*") @c_text_view(2) @c_ref(3) @c_result("owned_view") @factory(7,0,_destroy) func open(NetEngine engine, NetResolver resolver, string host, ClientConfig options, int64 timeout, TlsClientContext context) as Client
+    static extern "xl6Pop3Open" @no_raise @c_text_view(2) @c_ref(3) @c_result("owned_view") @factory(7,0,_destroy) func open(NetEngine engine, NetResolver resolver, string host, ClientConfig options, int64 timeout, TlsClientContext context, CancellationToken cancel) as Client
+    extern "xl6Pop3SaslMechanisms" @no_raise get saslMechanisms() as c_uint
+    extern "xl6Pop3Capabilities" @no_raise get capabilities() as c_uint
+    extern "xl6Pop3State" @no_raise get state() as c_uint
+    extern "xl6Pop3Security" @no_raise get security() as c_uint
+    extern "xl6Pop3LastReply" @no_raise @c_result("owned_view") @factory(1,0,_dropReply) func lastReply() as Reply
+
+    extern "xl6Pop3SendDefault" @no_raise @c_null(3,"xvalue*") @c_text_view(0) @c_result("bool_status") func send(string line, int64 timeout=5000)
+    extern "xl6Pop3Send" @no_raise @c_text_view(0) @c_result("bool_status") func send(string line, int64 timeout, CancellationToken cancel)
+    extern "xl6Pop3AuthLineDefault" @no_raise @c_null(3,"xvalue*") @c_text_view(0) @c_result("bool_status") func authLine(string line, int64 timeout=5000)
+    extern "xl6Pop3AuthLine" @no_raise @c_text_view(0) @c_result("bool_status") func authLine(string line, int64 timeout, CancellationToken cancel)
+    extern "xl6Pop3ReceiveDefault" @no_raise @c_null(2,"xvalue*") @c_result("owned_view") @factory(3,0,_dropReply) func receive(int64 timeout=5000) as Reply
+    extern "xl6Pop3Receive" @no_raise @c_result("owned_view") @factory(3,0,_dropReply) func receive(int64 timeout, CancellationToken cancel) as Reply
+    extern "xl6Pop3ShortCommandReply" @no_raise @c_text_view(0) @c_result("owned_view") @factory(3,0,_dropReply) func command(string verb, int64 timeout=5000) as Reply
+    extern "xl6Pop3CommandReplyDefault" @no_raise @c_null(4,"xvalue*") @c_text_view(0) @c_text_view(1) @c_result("owned_view") @factory(5,0,_dropReply) func command(string verb, string arguments, int64 timeout=5000) as Reply
+    extern "xl6Pop3CommandReply" @no_raise @c_text_view(0) @c_text_view(1) @c_result("owned_view") @factory(5,0,_dropReply) func command(string verb, string arguments, int64 timeout, CancellationToken cancel) as Reply
+    extern "xl6Pop3ShortAuth" @no_raise @c_ref(0) @c_text_view(1) @c_text_view(2) @c_result("bool_status") func auth(AuthConfig options, string username, string secret, int64 timeout=5000)
+    extern "xl6Pop3AuthDefault" @no_raise @c_null(6,"xvalue*") @c_ref(0) @c_text_view(1) @c_text_view(2) @c_text_view(3) @c_result("bool_status") func auth(AuthConfig options, string username, string secret, string authorizationId, int64 timeout=5000)
+    extern "xl6Pop3Auth" @no_raise @c_ref(0) @c_text_view(1) @c_text_view(2) @c_text_view(3) @c_result("bool_status") func auth(AuthConfig options, string username, string secret, string authorizationId, int64 timeout, CancellationToken cancel)
+
+    extern "xl6Pop3LoginDefault" @no_raise @c_null(5,"xvalue*") @c_text_view(0) @c_text_view(1) @c_result("bool_status") func login(string username, string password, bool allowPlaintext, int64 timeout=5000)
+    extern "xl6Pop3Login" @no_raise @c_text_view(0) @c_text_view(1) @c_result("bool_status") func login(string username, string password, bool allowPlaintext, int64 timeout, CancellationToken cancel)
+    extern "xl6Pop3BeginDefault" @no_raise @c_null(4,"xvalue*") @c_text_view(0) @c_text_view(1) @c_result("bool_status") func begin(string verb, string arguments, int64 timeout=5000)
+    extern "xl6Pop3Begin" @no_raise @c_text_view(0) @c_text_view(1) @c_result("bool_status") func begin(string verb, string arguments, int64 timeout, CancellationToken cancel)
+    extern "xl6Pop3StatDefault" @no_raise @c_null(2,"xvalue*") @c_output(3,1) func stat(int64 timeout=5000) as Stat
+    extern "xl6Pop3Stat" @no_raise @c_output(3,1) func stat(int64 timeout, CancellationToken cancel) as Stat
+    extern "xl6Pop3ListDefault" @no_raise @c_null(3,"xvalue*") @c_output(4,1) func list(uint64 message, int64 timeout=5000) as ListView
+    extern "xl6Pop3List" @no_raise @c_output(4,1) func list(uint64 message, int64 timeout, CancellationToken cancel) as ListView
+    extern "xl6Pop3ListAllDefault" @no_raise @c_null(2,"xvalue*") @c_result("bool_status") func listAll(int64 timeout=5000)
+    extern "xl6Pop3ListAll" @no_raise @c_result("bool_status") func listAll(int64 timeout, CancellationToken cancel)
+    extern "xl6Pop3UidlAllDefault" @no_raise @c_null(2,"xvalue*") @c_result("bool_status") func uidlAll(int64 timeout=5000)
+    extern "xl6Pop3UidlAll" @no_raise @c_result("bool_status") func uidlAll(int64 timeout, CancellationToken cancel)
+    extern "xl6Pop3RetrDefault" @no_raise @c_null(3,"xvalue*") @c_result("bool_status") func retr(uint64 message, int64 timeout=5000)
+    extern "xl6Pop3Retr" @no_raise @c_result("bool_status") func retr(uint64 message, int64 timeout, CancellationToken cancel)
+    extern "xl6Pop3TopDefault" @no_raise @c_null(4,"xvalue*") @c_result("bool_status") func top(uint64 message, uint64 lines, int64 timeout=5000)
+    extern "xl6Pop3Top" @no_raise @c_result("bool_status") func top(uint64 message, uint64 lines, int64 timeout, CancellationToken cancel)
+    extern "xl6Pop3DeleteDefault" @no_raise @c_null(3,"xvalue*") @c_result("bool_status") func delete(uint64 message, int64 timeout=5000)
+    extern "xl6Pop3Delete" @no_raise @c_result("bool_status") func delete(uint64 message, int64 timeout, CancellationToken cancel)
+    extern "xl6Pop3NextDefault" @no_raise @c_null(2,"xvalue*") @c_outputs(3,4) @c_status(0) @c_output_view(4,"bytes") func next(int64 timeout=5000) as (c_int,bytes?)
+    extern "xl6Pop3Next" @no_raise @c_outputs(3,4) @c_status(0) @c_output_view(4,"bytes") func next(int64 timeout, CancellationToken cancel) as (c_int,bytes?)
+    extern "xl6Pop3LineDefault" @no_raise @c_null(2,"xvalue*") @c_output(3,0) @c_output_view(3,"bytes") func line(int64 timeout=5000) as bytes
+    extern "xl6Pop3Line" @no_raise @c_output(3,0) @c_output_view(3,"bytes") func line(int64 timeout, CancellationToken cancel) as bytes
+    extern "xl6Pop3UidlDefault" @no_raise @c_null(3,"xvalue*") @c_outputs(4,5) @c_status(0) @c_output_view(5,"bytes") func uidl(uint64 message, int64 timeout=5000) as (uint64,bytes)
+    extern "xl6Pop3Uidl" @no_raise @c_outputs(4,5) @c_status(0) @c_output_view(5,"bytes") func uidl(uint64 message, int64 timeout, CancellationToken cancel) as (uint64,bytes)
+    extern "xl6Pop3RetrBytesDefault" @no_raise @c_null(4,"xvalue*") @c_output_bytes(5,6,"unsigned char*","size_t","xrt",0) func retrBytes(uint64 message, c_size maxBytes=0, int64 timeout=5000) as bytes
+    extern "xl6Pop3RetrBytes" @no_raise @c_output_bytes(5,6,"unsigned char*","size_t","xrt",0) func retrBytes(uint64 message, c_size maxBytes, int64 timeout, CancellationToken cancel) as bytes
+    extern "xl6Pop3TopBytesDefault" @no_raise @c_null(5,"xvalue*") @c_output_bytes(6,7,"unsigned char*","size_t","xrt",0) func topBytes(uint64 message, uint64 lines, c_size maxBytes=0, int64 timeout=5000) as bytes
+    extern "xl6Pop3TopBytes" @no_raise @c_output_bytes(6,7,"unsigned char*","size_t","xrt",0) func topBytes(uint64 message, uint64 lines, c_size maxBytes, int64 timeout, CancellationToken cancel) as bytes
+    extern "xl6Pop3RetrTreeDefault" @no_raise @c_null(4,"xvalue*") @c_ref(1) @c_result("owned_view") @factory(5,0,_dropTree) func retrTree(uint64 message, xmail.TreeLimits limits=xmail.TreeLimits(), int64 timeout=5000) as xmail.Tree
+    extern "xl6Pop3RetrTree" @no_raise @c_ref(1) @c_result("owned_view") @factory(5,0,_dropTree) func retrTree(uint64 message, xmail.TreeLimits limits, int64 timeout, CancellationToken cancel) as xmail.Tree
+    extern "xl6Pop3TopWriteDefault" @no_raise @c_null(7,"xvalue*") @c_sync_callback(2,-1,0,"last","xlang_xmail_stream.h") @c_output(8,1) func topWrite(uint64 message, uint64 lines, xmail.WriteProc sink, c_size maxBytes=0, int64 timeout=5000) as c_size
+    extern "xl6Pop3TopWrite" @no_raise @c_sync_callback(2,-1,0,"last","xlang_xmail_stream.h") @c_output(8,1) func topWrite(uint64 message, uint64 lines, xmail.WriteProc sink, c_size maxBytes, int64 timeout, CancellationToken cancel) as c_size
+    extern "xl6Pop3RetrWriteDefault" @no_raise @c_null(6,"xvalue*") @c_sync_callback(1,-1,0,"last","xlang_xmail_stream.h") @c_output(7,1) func retrWrite(uint64 message, xmail.WriteProc sink, c_size maxBytes=0, int64 timeout=5000) as c_size
+    extern "xl6Pop3RetrWrite" @no_raise @c_sync_callback(1,-1,0,"last","xlang_xmail_stream.h") @c_output(7,1) func retrWrite(uint64 message, xmail.WriteProc sink, c_size maxBytes, int64 timeout, CancellationToken cancel) as c_size
+    extern "xl6Pop3ResetDefault" @no_raise @c_null(2,"xvalue*") @c_result("bool_status") func reset(int64 timeout=5000)
+    extern "xl6Pop3Reset" @no_raise @c_result("bool_status") func reset(int64 timeout, CancellationToken cancel)
+
+    extern "xl6Pop3NoopDefault" @no_raise @c_null(2,"xvalue*") @c_result("bool_status") func noop(int64 timeout=5000)
+    extern "xl6Pop3Noop" @no_raise @c_result("bool_status") func noop(int64 timeout, CancellationToken cancel)
+    extern "xl6Pop3QuitDefault" @no_raise @c_null(2,"xvalue*") @c_result("bool_status") func quit(int64 timeout=5000)
+    extern "xl6Pop3Quit" @no_raise @c_result("bool_status") func quit(int64 timeout, CancellationToken cancel)
+    extern "xl6Pop3Close" @no_raise @c_result("bool_status") func close(int64 timeout=5000)
+    extern "xl6Pop3Abort" @no_raise @c_result("bool_status") func abort()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func release()
+end

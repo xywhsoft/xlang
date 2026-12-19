@@ -1,0 +1,80 @@
+import "xpop3" as pop
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(data) == NetStatus.ok
+    assert peer.wait(TcpWait.drain, 15000) == NetStatus.ok
+end
+
+func expect(TcpStream peer, bytes wire)
+    bytes data = b""
+    while data.length < wire.length
+        auto chunk = peer.recv(wire.length - data.length, 15000)
+        assert chunk.length > 0
+        data = data + chunk
+    end
+    assert data == wire
+end
+
+func exchange(TcpStream peer, bytes command, bytes response)
+    expect(peer, command + b"\r\n")
+    send(peer, response + b"\r\n")
+end
+
+// 教学服务器只监听本机。固定收件箱中有一封信，不需要真实账号。
+func server(TcpListener listener) as int
+    auto peer = listener.accept(15000)
+    try
+        send(peer, b"+OK ready\r\n")
+        exchange(peer, b"CAPA", b"+OK features\r\nUSER\r\n.")
+        exchange(peer, b"USER local", b"+OK name")
+        exchange(peer, b"PASS example", b"+OK welcome")
+        exchange(peer, b"STAT", b"+OK 1 23")
+        exchange(peer, b"RETR 1", b"+OK message\r\nSubject: Hi\r\n\r\n..hello\r\n.")
+        exchange(peer, b"QUIT", b"+OK bye")
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func readMailbox(pop.Client client)
+    // 此处的 true 仅用于本机明文教学。连接实际服务器请使用验证证书的 TLS。
+    client.login("local", "example", true)
+    auto mailbox = client.stat()
+    println(mailbox.Messages, mailbox.Bytes)
+    if mailbox.Messages > 0 then
+        // 邮件序号从 1 开始。协议补写的第二个点由客户端还原。
+        auto message = client.retrBytes(uint64(1))
+        assert message == b"Subject: Hi\r\n\r\n.hello\r\n"
+        assert c_size(message.length) == c_size(mailbox.Bytes)
+    end
+    client.quit()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto resolver = NetResolver()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        auto worker = thread(func() as int
+            return server(listener)
+        end)
+        auto cfg = pop.clientConfigInit()
+        cfg.Port = c_ushort(listener.localAddress().port)
+        auto client = pop.Client.open(engine, resolver, "127.0.0.1", cfg)
+        try
+            readMailbox(client)
+        finally
+            client.release()
+        end
+        assert worker.waitTimeout(15000) and worker.wait() and worker.exitCode() == 0
+    finally
+        listener.close()
+        resolver.close()
+        assert resolver.wait(15000)
+        engine.close()
+        assert engine.wait(15000)
+    end
+    return 0
+end

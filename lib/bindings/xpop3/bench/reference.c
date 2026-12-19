@@ -76,3 +76,76 @@ int xpop3BufferReference(size_t count, bool query, Pop3Sample* sample)
     sample->Reallocations = after.Reallocations - before.Reallocations;
     return 1;
 }
+
+/* The same loopback peer handles the handwritten and language runs. Keep
+ * setup, name resolution, login and shutdown outside the timed STAT region. */
+int xpop3SessionReference(size_t count, uint16 port, Pop3Sample* sample)
+{
+    xnetengineconfig options;
+    xrtNetEngineConfigInit(&options);
+    options.Workers = 2;
+    xnetengine* engine = xrtNetEngineCreate(&options);
+    if (!engine) return 0;
+    xnetresolver* resolver = NULL;
+    xpop3client* client = NULL;
+    bool passed = false;
+    if (!xrtNetEngineStart(engine)) goto done;
+    resolver = xrtNetResolverCreate(NULL);
+    if (!resolver) goto done;
+    xpop3clientconfig cfg;
+    xrtPop3ClientConfigInit(&cfg);
+    cfg.Net.Engine = engine;
+    cfg.Net.Resolver = resolver;
+    cfg.Net.Host = "127.0.0.1";
+    cfg.Net.Port = port;
+    cfg.ReadCapabilities = false;
+    client = xrtPop3ClientOpen(&cfg, 15000, NULL);
+    if (!client || !xrtPop3ClientLogin(client, (xstrview)XRT_STR_LITERAL("local"),
+            (xstrview)XRT_STR_LITERAL("example"), true, 15000, NULL)) goto done;
+    Pop3Sample before;
+    xpop3SampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        xpop3stat totals;
+        if (!xrtPop3ClientStat(client, &totals, 15000, NULL) ||
+            totals.Messages != 2 || totals.Bytes != 4096) goto done;
+    }
+    double elapsed = xrtTimer() - start;
+    xpop3SampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    passed = xrtPop3ClientQuit(client, 15000, NULL);
+done:
+    if (client) xrtPop3ClientDestroy(client);
+    if (resolver && !xrtNetResolverDestroy(resolver)) passed = false;
+    if (!xrtNetEngineDestroy(engine)) passed = false;
+    return passed;
+}
+
+int xpop3SettingsReference(size_t count, bool validate, Pop3Sample* sample)
+{
+    xpop3authconfig auth;
+    xrtPop3AuthConfigInit(&auth);
+    auth.Username = (xstrview)XRT_STR_LITERAL("demo");
+    auth.Secret = (xstrview)XRT_STR_LITERAL("sample");
+    Pop3Sample before;
+    xpop3SampleHeap(&before);
+    double start = xrtTimer();
+    if (validate) {
+        for (size_t i = 0; i < count; ++i)
+            if (!xrtPop3AuthConfigValid(&auth)) return 0;
+    } else {
+        for (size_t i = 0; i < count; ++i) {
+            xpop3clientconfig cfg;
+            xrtPop3ClientConfigInit(&cfg);
+            if (cfg.Net.Port != 110 || !cfg.ReadCapabilities) return 0;
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xpop3SampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return 1;
+}

@@ -1,0 +1,454 @@
+{
+  "scope": "XPOP3 sessions, streaming and owned messages, candidate only",
+  "published": false,
+  "xlangBase": "358375259477a8458858cd0cc7361e0627c29347",
+  "root": "build/xrt25/pop19",
+  "hashFormat": "Raw local bytes, including line endings. Evidence relative to root, source relative to repository.",
+  "sourceSha256": {
+    "lib/bindings/xpop3/README.md": "cb431f2f77678e9fb65d7c84ebbc68ea53686389f9a816dc5f593fbdcb248aca",
+    "lib/bindings/xpop3/bench/reference.c": "26359d92d7bf96793e53bf2407fb416f6e94ec3b5f122e3e8c35dd843d64771c",
+    "lib/bindings/xpop3/bench/reference.h": "446b69afbd1c424c07ec9c66b7d3e6043c49ee2aa83e9f1204d04ef111637fa3",
+    "lib/bindings/xpop3/bench/session.xl": "af40019faf66e827a90e3f703314845bcc964995749944c6e792b787aebab7c3",
+    "lib/bindings/xpop3/examples/auth_settings.xl": "c0d177c365edc8064613033da5efc0f03050d90c449ee6a6e8cf2734d870b5ff",
+    "lib/bindings/xpop3/examples/client_settings.xl": "d70451185f891af2032196f16a5deadc97bb3bd9b2dee28a793579d120b7142d",
+    "lib/bindings/xpop3/examples/read_local_message.xl": "24fa42a2593eaa08cb02bd28d2f745e9f316b8cc85113dc496c1071de17eed4c",
+    "lib/bindings/xpop3/include/xlang_xpop3.h": "d10f82316d2773b352f03fee405f5e7a1dd454d54d636d0072a147abe722e001",
+    "lib/bindings/xpop3/include/xlang_xpop3_session.h": "e3bb5fdf0582951238b93b7235cc9d7b2e9a09bee3f35365bf9d05f69db26524",
+    "lib/bindings/xpop3/native/session.c": "f432ba6a061bb024ea5e7807393a8d29b57d22adcf9a8e08f71786ff8ab0a0da",
+    "lib/bindings/xpop3/native/xpop3.c": "08c1f526d70f920b4f736ff07238644879c9784a351759507a809d6ef3e7c89c",
+    "lib/bindings/xpop3/src/session.xl": "c93cafda3c4c975a14cc1805c01451f2319bc1b70a93ddd6b37488d873947b31",
+    "lib/bindings/xpop3/test/session_config.xl": "4377acddc7364cf9d394fcb649ea64161b335e8e55d06e93bb1068f85f1440d3",
+    "lib/bindings/xpop3/test/session_failures.xl": "698674afe3a7cfd5fe4939664346f2a9d717d1bc9439f0c2f0f3efcabee0c87a",
+    "lib/bindings/xpop3/test/session_ownership.xl": "ffc7f0ef8a0ab9f7ff0186887e54bf71c9cc52a9fc37e248242d7310ca6800a5",
+    "lib/bindings/xpop3/test/session_stls.xl": "60bdb2d9ce2470e009b33db8c14fa8384a2fe7822a17f83400f391115b677e6a",
+    "lib/bindings/xpop3/test/session_tls.xl": "bc74f14382a3e4a28c51c6df1f60430d649579ac77d4a680462ce2b94b5dfe83",
+    "lib/bindings/xpop3/test/session_wire.xl": "1bba214405a963ccbf7eba299c2beaa95ec00e5f3d2bd79ff6e9ed435de0518a",
+    "lib/bindings/xpop3/xlang.package.json": "08c1072be654928b1b32c9f4c23f5287060482dc3338af50a18557eeca011ca2",
+    "tools/check_xpop3.py": "e4e2e7b82b23279a57ecca417f417ebaaf20bb51a428c9a3a1f5fc12d8dc56b8",
+    "tools/check_xpop3_bench.py": "c9d8101ea529b9cc734f77be56993e39e610c761c5f849acb480b4948a4a7c7d",
+    "tools/check_xpop3_session.py": "39c3f767cb78bad98b4d7a16c2536a3eb627727666cc8b6d2bd93a716e9174f2",
+    "tools/stage_xpop3_native.py": "5c8a05b55eb8f3bd7e7d4cbce02d07fca6f537064b6fd8163d6b74658937d9f5",
+    "tools/test_check_xpop3.py": "b865f2cd8f34609d3daaad8abccfb56ee86470864084fbb03e205f72457b6020"
+  },
+  "upstream": "cf0573f965b6b836d25bdbe43e543fcbe6e1dfca",
+  "all25": {
+    "examplesChecked": 484,
+    "sampleJitAndStandalone": 25,
+    "xlFiles": {
+      "examples": 484,
+      "test": 706,
+      "bench": 126,
+      "src": 133
+    }
+  },
+  "win_x64": {
+    "hostSha256": {
+      "xl.exe": "6850907e59683a6d433740088aefc1f8999fb9958d55f534aacc33722e4fb98d",
+      "xlc.dll": "655d12cb77881894689b69299b235b2f6cc3120616de478f75169879de2fddfb",
+      "xl.dll": "2d825a9e9c5df70baea51d7f2c9f3e34199de0bfb43029c76b3d87099ae8a810"
+    },
+    "unitTests": 93,
+    "originalCases": [
+      "wire-dynamic",
+      "wire-static"
+    ],
+    "providers": {
+      "xmail": {
+        "archiveSha256": "cc8734234a81b0d195d63110a46d2d53181e1c22f75f764bc143ab5c83fb61d1",
+        "imageSha256": "0a48306f85febaea10f0d1601e546af5d307bbabc9acbb33ff91e62815aec5ef",
+        "manifestSha256": "2ea5442c72fa6a091f6240887fbd625ffe73404e3f22fdc8df044fd51624ed1e"
+      },
+      "xpop3": {
+        "archiveSha256": "bd61b2c298a2b29453f56f831bfa1d5b8991fbee68442ea1fe668a8e9b976b79",
+        "imageSha256": "14301b7bcacec6c29febc36fd0f9a173e0eb7ba60ce452a0136cf5b48f4024fb",
+        "manifestSha256": "134a6df5a6ed00b92b4e7c6ed8ac755e56e43dd3dd8482b5809c45b2d6518c70"
+      }
+    },
+    "source": {
+      "cases": 20,
+      "jit": 20,
+      "standalone": 20
+    },
+    "native": {
+      "cases": 21,
+      "jit": 62,
+      "standalone": 61
+    },
+    "adapterSelection": {
+      "sourceRecords": 20,
+      "nativeRecords": 60,
+      "sessionCases": 9,
+      "offlineCasesExcluded": 11
+    },
+    "shared": {
+      "session_config": {
+        "variants": 2,
+        "callsPerVariant": 2,
+        "physicalUnloads": 2
+      },
+      "session_failures": {
+        "variants": 2,
+        "callsPerVariant": 2,
+        "physicalUnloads": 2
+      },
+      "session_ownership": {
+        "variants": 2,
+        "callsPerVariant": 2,
+        "physicalUnloads": 2
+      },
+      "session_stls": {
+        "variants": 2,
+        "callsPerVariant": 2,
+        "physicalUnloads": 2
+      },
+      "session_tls": {
+        "variants": 2,
+        "callsPerVariant": 2,
+        "physicalUnloads": 2
+      },
+      "session_wire": {
+        "variants": 2,
+        "callsPerVariant": 2,
+        "physicalUnloads": 2
+      },
+      "wire_command": {
+        "variants": 2,
+        "callsPerVariant": 2,
+        "physicalUnloads": 2
+      }
+    },
+    "repeatStandalone": {
+      "passed": 360,
+      "runsPerVariant": {
+        "session_config-auto-check.exe": 20,
+        "session_config-dynamic-check.exe": 20,
+        "session_config-static-check.exe": 20,
+        "session_failures-auto-check.exe": 20,
+        "session_failures-dynamic-check.exe": 20,
+        "session_failures-static-check.exe": 20,
+        "session_ownership-auto-check.exe": 20,
+        "session_ownership-dynamic-check.exe": 20,
+        "session_ownership-static-check.exe": 20,
+        "session_stls-auto-check.exe": 20,
+        "session_stls-dynamic-check.exe": 20,
+        "session_stls-static-check.exe": 20,
+        "session_tls-auto-check.exe": 20,
+        "session_tls-dynamic-check.exe": 20,
+        "session_tls-static-check.exe": 20,
+        "session_wire-auto-check.exe": 20,
+        "session_wire-dynamic-check.exe": 20,
+        "session_wire-static-check.exe": 20
+      }
+    },
+    "warm": {
+      "unit": "microseconds per operation",
+      "pairs": 13,
+      "iterations": 1000,
+      "concurrentLoad": true,
+      "statScope": "Includes same loopback server on both paths. Scheduling and network queue allocations contribute.",
+      "static/init": {
+        "c": {
+          "median": 0.0816,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "median": 0.2774,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "static/auth": {
+        "c": {
+          "median": 0.018,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "median": 0.1526,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "static/totals": {
+        "c": {
+          "median": 83.8619,
+          "allocationRange": [
+            18.997,
+            19.007
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "median": 102.0169,
+          "allocationRange": [
+            18.994,
+            19.001
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "dynamic/init": {
+        "c": {
+          "median": 0.0836,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "median": 0.2764,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "dynamic/auth": {
+        "c": {
+          "median": 0.0245,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "median": 0.1612,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "dynamic/totals": {
+        "c": {
+          "median": 79.6555,
+          "allocationRange": [
+            18.997,
+            19.007
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "median": 79.1752,
+          "allocationRange": [
+            18.995,
+            19.001
+          ],
+          "medianReallocations": 0.0
+        }
+      }
+    },
+    "offlineBench": {
+      "pairs": 7,
+      "iterations": 1000,
+      "static": [
+        "query",
+        "reuse",
+        "reply",
+        "buffer",
+        "stat",
+        "list",
+        "uidl",
+        "capability",
+        "lookup",
+        "command",
+        "binary",
+        "invalid"
+      ],
+      "dynamic": [
+        "query",
+        "reuse",
+        "reply",
+        "buffer",
+        "stat",
+        "list",
+        "uidl",
+        "capability",
+        "lookup",
+        "command",
+        "binary",
+        "invalid"
+      ]
+    }
+  },
+  "xpop3": {
+    "functions": 47,
+    "constantsAndEnumerators": 27,
+    "xmailReferences": 22,
+    "residentFunctions": 17,
+    "privateSymbolsLocalized": 30,
+    "examples": 8,
+    "tests": 12
+  },
+  "linux_x64": {
+    "environment": "QEMU x86_64, Debian GCC 12.2, no external network",
+    "hostSha256": [
+      "bd544e7eac40b757f248a3b57113d8952f8f70f879e39b72cc3363cfacf4fefd",
+      "27af12f6aaff3fa3f329e92a91a64a46a3e45ecb76ae2b7cb81926336147a9df",
+      "91d8038b72aa83f857fdd40e8ead81ac4ade4e9e19b5dfe70fcf18eefa802278"
+    ],
+    "v2": {
+      "source": {
+        "cases": 9,
+        "jit": 9,
+        "standalone": 9,
+        "selected": [
+          "xmail/network",
+          "xpop3/auth_settings",
+          "xpop3/client_settings",
+          "xpop3/read_local_message",
+          "xpop3/session_failures",
+          "xpop3/session_stls",
+          "xpop3/session_tls",
+          "xpop3/session_wire",
+          "xpop3/wire_write"
+        ]
+      },
+      "native": {
+        "cases": 11,
+        "jit": 31,
+        "standalone": 29,
+        "selected": [
+          "xmail/native_binding_contract",
+          "xmail/network",
+          "xpop3/auth_settings",
+          "xpop3/client_settings",
+          "xpop3/native_binding_contract",
+          "xpop3/read_local_message",
+          "xpop3/session_failures",
+          "xpop3/session_stls",
+          "xpop3/session_tls",
+          "xpop3/session_wire",
+          "xpop3/wire_write"
+        ]
+      }
+    },
+    "providers": {
+      "xmail": {
+        "archiveSha256": "24ba7474a81297514082671ef315fbf4c2193187ff43e976db60a223f5e00d1c",
+        "imageSha256": "485af32139ca865f0126c550a19589d08592f64bed45aaa3cf414af34ada0559"
+      },
+      "xpop3": {
+        "archiveSha256": "213bde0092ea2b43f1d94578169b74d457745d73603514f20302e5909123f053",
+        "imageSha256": "77a4fb9b5839bebf47f9c1856873b08fd04940d583478e49375968b1bc9b4620"
+      }
+    },
+    "shared": {
+      "casesPassed": 4,
+      "variantsPerCase": 2,
+      "callsPerVariant": 2,
+      "physicalUnloads": 8,
+      "reportSha256": {
+        "session_tls": "32e6a85b35fc99ec2228eb303354772635dbc224a74fa45331d945860a65d01b",
+        "session_stls": "a48ab181dcda9f93db19bd42a1fe2ec05ad9e298b2e0f465743b18fa61a23c49",
+        "session_failures": "da689f639a6f4270f8865e4e663e6d85907371f1cd9fa91e0d8f17de1ff5e637",
+        "session_wire": "e49326ca511fbd58f40c9c03aba49fcbed561e04c292c02a9fa943c0765e720b"
+      }
+    },
+    "v3": {
+      "source": {
+        "cases": 12,
+        "jit": 12,
+        "standalone": 12,
+        "selected": [
+          "xpop3/capability_line",
+          "xpop3/command_line",
+          "xpop3/mailbox_size",
+          "xpop3/reply_line",
+          "xpop3/session_config",
+          "xpop3/session_ownership",
+          "xpop3/wire_allocations",
+          "xpop3/wire_buffer",
+          "xpop3/wire_command",
+          "xpop3/wire_contract",
+          "xpop3/wire_failures",
+          "xpop3/write_command"
+        ]
+      }
+    },
+    "scope": "v2 used the isolated candidate including four session tests. v3 added configuration, ownership and all remaining source cases from the repository. Implementation, provider checks, manifest and executed test inputs matched repository bytes in both guests."
+  },
+  "evidenceSha256": {
+    "stress.py": "6f93f4166946f2fc45bf22d5a5f9ba70925ca8041460d11e712985384258e569",
+    "stress3/report.json": "c419b146e13298c090366152d3ed2c0a47b372bf4f212add91534f8c5e806f82",
+    "v2/linux/boot.py": "4df2ef4e8820398f623919a5aa7efbce65639f23bae2763a97f1af968f1b3aba",
+    "v2/linux/mail.gz": "79a65c57e7db0cbe6e1dc1a1947b47f66333278a266e1f4b71d78f19b98d4da9",
+    "v2/linux/mk.py": "c719cfb6c159a71895e0d952b1a8ad5c4cc845a66d28793b5a8d9022f4793886",
+    "v2/linux/qualify.py": "bf2fd9390aa0403f0deaba681fb3e2713cd2d65357ada254e15e06486ec52373",
+    "v2/linux/vm.log": "b35f44805739c7add3a6fe803c75fbd5c48de95f6203c9c6a95a5ac4f87a88c7",
+    "v3/all/report.json": "bfd88eda27b171ce7e55e356132ee331a735540d7c78f4ae0c70b3b3ca6eafb5",
+    "v3/bench/dynamic/session/auth/report.json": "c716ba7c5d72e2bb034f9a05fc65f2d507d3badd00a533db5983b85b7dc041c5",
+    "v3/bench/dynamic/session/init/report.json": "9b58e941fe725c0e4cf36eba2168bc675ba5dd95b001df448ae1e8a69026e53e",
+    "v3/bench/dynamic/session/totals/report.json": "18d384e46b1943dd239928b4c074518d9a5598e6b108e970ca10e6155a0c22e1",
+    "v3/bench/dynamic/wire/binary/report.json": "3858f5537990dbb999f801f5174832304665c29b9f301b206a32e9a6085a2b7b",
+    "v3/bench/dynamic/wire/buffer/report.json": "e42d892f9b67757b8400bd036f7cee66d5f97d13aa31271c5ea3aae13f267484",
+    "v3/bench/dynamic/wire/capability/report.json": "2d41ab87f75e9bdb0065d8e427084a9abef0547057983fdcc250017377114812",
+    "v3/bench/dynamic/wire/command/report.json": "66673aaf6f7f1910eb006f5647d70171b0831305d3fc4e81ef202bf91533ecb1",
+    "v3/bench/dynamic/wire/invalid/report.json": "29a09c9f3bfef7cb924c326e5d65bb33681dc1bd4287cd6cc44f8c297556bdcb",
+    "v3/bench/dynamic/wire/list/report.json": "34aadc771b622c3b1e1916108a6adab868deabaaab6a6034efac6a20b823617f",
+    "v3/bench/dynamic/wire/lookup/report.json": "83d37d8ab4d2c853442849d6644155834708af33114eddd26be394b8a221ea27",
+    "v3/bench/dynamic/wire/reply/report.json": "6d0529de8eeaed07ed12bddb78e1f62384769cb5ba8c9e5c913cac1f9ba9928f",
+    "v3/bench/dynamic/wire/stat/report.json": "fd6a9670c09dac56b33498b60ce4741f013f072d8cc8f9532519fd633028f996",
+    "v3/bench/dynamic/wire/uidl/report.json": "2a1e322a23a84745e52b1e3537aae7eb72ccee6109f2bffabbeadca7b0bebf49",
+    "v3/bench/dynamic/write/query/report.json": "aeb0bff094eb043dea4a7907b3f766f7a8e139f8112d845903f9944bc1550443",
+    "v3/bench/dynamic/write/reuse/report.json": "6948f5ac14387f99aa21e35620d3ef66bf5570556ebf0377198fd98347d54d9d",
+    "v3/bench/static/session/auth/report.json": "2911f849ca05c4a0ef2f799e3035c44721f350b715be148528f2f103f06027a7",
+    "v3/bench/static/session/init/report.json": "cbe97db0330d4279c9ee1caa3101dbdeaa8728fd5361711f3ec3b738fa545912",
+    "v3/bench/static/session/totals/report.json": "78594f11d4d7f9388dc7d259b709a137bc71a945a7394d31fd2aa5f83f073d3c",
+    "v3/bench/static/wire/binary/report.json": "9792609ef576162b7b2b8f00276162fc2e86a7e9a798c097376b708568353756",
+    "v3/bench/static/wire/buffer/report.json": "a0f105bbfcbcf70529fc45ee64a0ca4f1658a9bb1a81d5920b9a8924d39ffc1f",
+    "v3/bench/static/wire/capability/report.json": "45bdda4281a5094c4416d9848efd9c9db7bad3eb0218f74650918601de3e3f31",
+    "v3/bench/static/wire/command/report.json": "60a1e1a7dd2db308b1c32b19009934172eeae5d146b7ed0ae743a026767c4fa5",
+    "v3/bench/static/wire/invalid/report.json": "e9656c380e183943d5dd65b0fe22b98d21b6845c4cfb2feaa2690d39713c750c",
+    "v3/bench/static/wire/list/report.json": "09e35ab6ce7ccc2ac72a8702cbe188bd6dc959c3e592b0040e8043fe31efd369",
+    "v3/bench/static/wire/lookup/report.json": "89aa79dab349eb65621f5bd4e1ff729ac35325ed49ba3d9fd834e473864a56ae",
+    "v3/bench/static/wire/reply/report.json": "ea462b38ce0dff62cb5c730b142661789ad0dccc80c13210c5a40b0c56f32ca2",
+    "v3/bench/static/wire/stat/report.json": "dd6ffb82ddbb487228d72f809a6e12e29ce08bb1c8027cc6477cef81682f3e2f",
+    "v3/bench/static/wire/uidl/report.json": "8d9a9167ec9927945b58745ddfd23a51b9922f4a07e12248226692d2b088a2bf",
+    "v3/bench/static/write/query/report.json": "35d3680d609aa9831fb258a11ee5381c9688c7ebb1e0747a59500a10b69b6ddf",
+    "v3/bench/static/write/reuse/report.json": "16a7ad05891bf3c2b68b4a207ed3f0ea277b8f5ddf3fdf9add8d65e5b882e80e",
+    "v3/linux/boot.py": "4df2ef4e8820398f623919a5aa7efbce65639f23bae2763a97f1af968f1b3aba",
+    "v3/linux/mail.gz": "14fdb326c4c1c977344eba46f0998cc24459718b69e07fe382703418d242341b",
+    "v3/linux/mk.py": "ea523d9318a23d28f0b87c9e6e34642d5bd17eba3e332bcacd3c4dcdd2f360bc",
+    "v3/linux/qualify.py": "68bfe7ed6d352e3e0f7647cec3f026b809649aa9a43f2560fdf7fd5e31f8179e",
+    "v3/linux/vm.log": "fb02935944d937de7b906b20a1fb00df1466373089a5e5d5dc7cbf896e5aa60c",
+    "v3/native/runs/report.json": "ff3f8321ccbe9c2bb1dac7c3ebdb3c3298bd83be492b91b4ddfe520ae95924e0",
+    "v3/packages.json": "6259532a60e4b6e00c4923c4b9d59831c08405a2fa015793b449d4065e7d9e06",
+    "v3/samples/report.json": "4aae9e39bc5625340e5baed298a0479af859c286e2b0e436ed3ff8088ecb305a",
+    "v3/shared.py": "e69856582d20dcfc6e2d671e42f0b9d9ba858216320857cd6d1d89e39139072e",
+    "v3/shared/session_config/report.json": "1915a20926b12f3bec28f6687c8e4121ed332306c310956eecab03f289eb4c61",
+    "v3/shared/session_failures/report.json": "11b0ff466fdb16b674955cc68b5a05147551af8129cbfbd3c7618c9ea6289b19",
+    "v3/shared/session_ownership/report.json": "f756bfc168c585e2caa35a742fc5dfd4fd2012fd0386d5fa471b5e5d38fa8468",
+    "v3/shared/session_stls/report.json": "64e8e680154a9e45cc4cc60975f221a8d49010f227737af2c5f01f54791764b0",
+    "v3/shared/session_tls/report.json": "a63c722572fe38e6151b2b06a5333d5b607d19f4243a1942fb404ba61724f025",
+    "v3/shared/session_wire/report.json": "feb9f1be7ac45ce40385613de060682670498e9b3b1bffa93619c9a25cf88dac",
+    "v3/shared/wire_command/report.json": "8dc54086f6f073f900e98ce5eb1f7c3da32a9a599c03b6e727fcae0f5c79f44a",
+    "v3/source/runs/report.json": "67a632b57128ef9cef277d8987c5a00a0e32e2bc9265eae42f15fb939fc14ed1",
+    "v3/stage/xmail/build.json": "17bfc614b66090c87542093d2986b5d41773e1ee5ce29e166c9e19939e1701ae",
+    "v3/stage/xpop3/audit/report.json": "2b0604d255182087925b578b76348880960d8737e72276097fc13388ed836cca",
+    "v3/stage/xpop3/build.json": "b83d03f2e86ed8f5ea95b004a2399959d7d0308c5ba427eab0955f91ae41ba51",
+    "v3/unit.log": "30c8e6461bdbb7ebad054fca22475baff8911290fa7b18617072c8165241670e",
+    "v3/upstream/report.json": "5f734be90d9ee268a0d2c0fbd8bede64752ca6b035bc281113446c0c484eed2a"
+  },
+  "limits": [
+    "Synthetic loopback only. USER/PASS on local test transport and PLAIN over verified TLS. Bearer methods settings only.",
+    "Linux native and shared checks selected. Windows only for timing. No zero overhead claim. No release installation or legacy retirement."
+  ]
+}
