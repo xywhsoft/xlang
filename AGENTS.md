@@ -8,3 +8,7 @@
 - `release/` is a locally generated or externally delivered runtime tree, ignored by Git. Never force-add its files, including SDKs, extension packages, examples, binaries and updater stores. Record delivery hashes in `dev/release-materials/provenance/`; distribute runtime bytes through release archives and the update channel.
 
 - Large development archives, acceptance screenshots/raw logs, downloaded models and third-party work/build copies are external materials. Preserve their local bytes and recorded paths; commit the small material index and reports instead of force-adding the payloads. Restore them with `tools/dev_materials.py`. Install `tools/install_git_budget_hook.py` and run `tools/git_repository_budget.py` before publication; repository warning/hard budgets are 250/350 MiB, with large retained source/SDK objects explicitly pinned in the policy.
+
+# Local commits
+
+- As each coherent feature or fix is ready, verify it and automatically create a focused local Git commit with its relevant tests and documentation. Check the staged diff before committing and keep unrelated work separate. Push only when explicitly requested.
