@@ -28,6 +28,19 @@ end
 
 [完整示例](examples/device.xl) 使用 `xbot.UseWeb(page)` 得到 `AutomationDevice`。设备截图和区域取色使用视口坐标。键盘入口接受常用 Windows 虚拟键码，任意中文内容使用 `Text`。网页设备不接管桌面焦点。关闭绑定后仍可操作页面，关闭上下文后该页面不能再发送操作。
 
+## 导航
+
+`goto(url, waitUntil="load", timeoutMs=...)` 和 `reload()` 返回可空的主文档 `Response`。HTTP 跳转返回最终文档的响应，404 等状态可用 `status` 或 `ok()` 判断。页内锚点、没有文档请求的导航和非 HTTP(S) URL 返回空值。失败的导航抛出异常。按主框架和文档加载 ID 匹配事件，旧页面与子框架的加载不能结束等待。
+
+```xlang
+auto response = await page.goto("/cart", "domcontentloaded")
+if response != null then assert response.ok() end
+await expect(page).toHaveURL("/cart")
+await expect(page).toHaveTitle("Shopping cart")
+```
+
+以上相对地址依赖运行器配置的 `baseURL`，独立脚本请传完整 URL。`await page.url()` 读取包括片段的当前地址，`waitForURL` 等待精确地址，支持页内锚点与 History API。
+
 ## 定位与断言
 
 ```xlang

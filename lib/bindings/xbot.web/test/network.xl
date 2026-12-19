@@ -4,10 +4,13 @@ async func verify()
     string origin = env.get("XBOT_WEB_ORIGIN") ?? ""
     auto browser = await Browser.launch(env.get("XCDP_BROWSER") ?? "")
     try
+        println(browser.product, "network")
         auto context = await browser.newContext()
         auto page = await context.newPage()
         auto documents = page.watchResponse("GET", "/")
-        await page.goto(origin + "/")
+        auto first = await page.goto(origin + "/")
+        if first == null then throw RuntimeError "missing document response" end
+        assert first.status == 200 and first.ok()
         auto document = await documents.wait()
         assert document.ok() and document.status == 200
         int runs = int(env.get("XBOT_WEB_REPEAT") ?? "2")
@@ -23,6 +26,7 @@ async func verify()
                 assert response.status == 201
                 var data = json.parse(await response.text())
                 assert int(data["count"]) == count
+                if count % 10 == 0 then println("writes", count) end
                 if count == 1 then
                     bool expired = false
                     try
@@ -46,6 +50,30 @@ async func verify()
         await second.close()
         var stillHere = await page.evaluate("localStorage.getItem('case')")
         assert string(stillHere) == "one"
+        auto fragment = await page.goto(origin + "/#section")
+        assert fragment == null
+        await expect(page).toHaveURL(origin + "/#section")
+        var later = await page.evaluate("setTimeout(() => history.pushState({}, '', '/#changed'), 100); true")
+        await page.waitForURL(origin + "/#changed")
+        var title = await page.evaluate("document.title='pending'; true")
+        await expect(page).toHaveTitle("pending")
+        auto refreshed = await page.reload()
+        if refreshed == null then throw RuntimeError "missing reload response" end
+        assert refreshed.status == 200
+        await expect(page).toHaveTitle("")
+        await expect(page.locator("output")).toHaveText("0")
+        auto redirect = page.watchResponse("GET", "/redirect")
+        auto landed = await page.goto(origin + "/redirect", "commit")
+        if landed == null then throw RuntimeError "missing redirect destination" end
+        assert landed.url == origin + "/cart" and landed.status == 200
+        auto initial = await redirect.wait()
+        assert initial.status == 302
+        await expect(page).toHaveURL(origin + "/cart")
+        await expect(page).toHaveTitle("Shopping cart")
+        auto missing = await page.goto(origin + "/missing", "domcontentloaded")
+        if missing == null then throw RuntimeError "missing 404 document" end
+        assert missing.status == 404 and not missing.ok()
+        assert page.session.connection.subscriptionCount() == 0
         println("xbot.web network and isolation ok")
     finally
         await browser.close()

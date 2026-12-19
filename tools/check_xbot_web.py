@@ -29,6 +29,11 @@ def test_site(expected_writes):
 
         def do_GET(self):
             path = self.path.split("?", 1)[0]
+            if path == "/redirect":
+                self.send_response(302)
+                self.send_header("Location", "/cart")
+                self.end_headers()
+                return
             if path in ("/", "/cart"):
                 html = b"""<!doctype html><meta charset=utf-8>
                     <div id=form></div><output data-testid="cart-count">0</output>
@@ -53,7 +58,8 @@ def test_site(expected_writes):
                     }
                     </script>"""
                 if path == "/cart":
-                    html = html.replace(b"Save", "加入购物车".encode())
+                    html = html.replace(b"Save", "加入购物车".encode()).replace(
+                        b"<div id=form>", b"<title>Shopping cart</title><div id=form>")
                 self.reply(200, html, "text/html")
             else:
                 self.reply(404, b"missing", "text/plain")

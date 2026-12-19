@@ -65,37 +65,43 @@ export class Page
         self.height = height
     end
 
-    // Subscribe before navigating. A loader from the previous document cannot
-    // satisfy the wait, even if its final load event arrives after navigate.
-    async func goto(string url, string waitUntil = "load", int timeoutMs = -1)
+    async func goto(string url, string waitUntil = "load", int timeoutMs = -1) as Response?
         self.requireOpen()
-        timeoutMs = self.scope.remaining(timeoutMs, self.scope.navigationMs)
-        if string.startsWith(url, "/") then
-            if self.scope.baseURL == "" then throw ValueError "relative navigation requires baseURL" end
-            url = self.scope.baseURL + url
-        end
-        self.scope.lastPath = requestPath(url)
-        self.scope.record("goto", self.scope.lastPath)
         self.queryWorld = 0
-        if waitUntil != "load" and waitUntil != "domcontentloaded" and waitUntil != "commit" then
-            throw ValueError "unsupported navigation wait"
-        end
-        int deadline = int(time.monotonic()) + timeoutMs
-        auto lifecycle = self.session.watch("Page.lifecycleEvent")
+        return await navigateDocument(self, url, false, waitUntil, timeoutMs)
+    end
+
+    async func reload(string waitUntil = "load", int timeoutMs = -1) as Response?
+        self.requireOpen()
+        self.queryWorld = 0
+        return await navigateDocument(self, "", true, waitUntil, timeoutMs)
+    end
+
+    async func url(int timeoutMs = -1) as string
+        self.requireOpen()
+        var tree = await self.session.send("Page.getFrameTree", null, self.scope.remaining(timeoutMs, self.scope.actionMs))
+        var frame = tree["frameTree"]["frame"]
+        string value = string(frame["url"])
+        if frame["urlFragment"] != null then value += string(frame["urlFragment"]) end
+        return value
+    end
+
+    async func waitForURL(string expected, int timeoutMs = -1)
+        self.requireOpen()
+        expected = resolveURL(self.scope, expected)
+        int deadline = int(time.monotonic()) + self.scope.remaining(timeoutMs, self.scope.navigationMs)
+        self.scope.record("waitForURL", requestPath(expected))
+        auto events = self.session.watch("*")
         try
-            var result = await self.session.send("Page.navigate", {"url":url}, timeoutMs)
-            if result["errorText"] != null then throw IOError string(result["errorText"]) end
-            if result["loaderId"] == null or waitUntil == "commit" then return end
-            string expected = waitUntil == "load" ? "load" : "DOMContentLoaded"
             while true
-                auto event = await self.session.connection.waitEventAsync(lifecycle, deadline - int(time.monotonic()))
-                var state = event.params
-                if string(state["loaderId"]) == string(result["loaderId"]) and string(state["frameId"]) == string(result["frameId"]) and string(state["name"]) == expected then
-                    return
+                if (await self.url(timeLeft(deadline))) == expected then return end
+                while true
+                    auto event = await self.session.connection.waitEventAsync(events, timeLeft(deadline))
+                    if event.method == "Page.frameNavigated" or event.method == "Page.navigatedWithinDocument" then break end
                 end
             end
         finally
-            lifecycle.cancel()
+            events.cancel()
         end
     end
 
@@ -124,7 +130,7 @@ export class Page
                     "arguments":args,"returnByValue":true,"awaitPromise":true}, remaining + 500)
             catch error
                 if attempt == 2 or not string.contains(error.message, "Cannot find context") then
-                    throw RuntimeError error.message
+                    throw RuntimeError "query " + string(args[1]["value"]) + ": " + error.message
                 end
                 self.queryWorld = 0
             end
