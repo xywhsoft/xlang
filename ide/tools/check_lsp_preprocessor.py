@@ -38,6 +38,10 @@ def verify(server, folder, target=0):
             good = (f"#if {macro} && XL_BACKEND_CLANG && APP == 2\n"
                     "from pkg.math import add_one\n"
                     "println(add_one(1))\nprintln(app.resourceDir())\n"
+                    "println(app.configDir())\nprintln(app.tempDir())\n"
+                    "println(app.clipboardText())\nprintln(app.setClipboardText(\"text\"))\n"
+                    "println(app.pickFile())\nprintln(app.hasPermission(\"sample\"))\n"
+                    "println(app.lifecycleState())\n"
                     '#else\n#error "wrong Clang target"\n#end\n')
             cases = [(good, None), ('println(tcc.run("int main(){return 0;}"))\n', 'XL_HAS_EMBEDDED_TCC')]
             if target != 1:

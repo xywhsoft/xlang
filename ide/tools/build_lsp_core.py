@@ -705,7 +705,13 @@ def prepare_stdlib_registry(frontend: Path, output: Path) -> dict | None:
     current = registry.read_text(encoding='utf8')
     app = [row for row in current.splitlines() if row.lstrip().startswith('{"app", "')]
     if app:
-        if len(app)!=5:
+        expected = {
+            "resourceDir", "dataDir", "cacheDir", "configDir", "tempDir",
+            "hasService", "openUri", "clipboardText", "setClipboardText",
+            "pickFile", "hasPermission", "lifecycleState",
+        }
+        names = {row.split('"')[3] for row in app}
+        if len(app) != len(expected) or names != expected:
             raise ValueError('Review the app module signature projection')
         start=current.index('static const char xl6StdAppresourceDirBody')
         bodies=current[start:current.index('static const char xl6StdPathAppDirBody',start)]
