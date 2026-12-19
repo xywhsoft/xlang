@@ -207,3 +207,75 @@ int xsshChannelReference(size_t count, int scenario, SshSample* sample)
     sample->Reallocations -= before.Reallocations;
     return 1;
 }
+
+/* Use a heap-owned queue and replaceable token storage on both sides. */
+static xsshreplyqueue* openReplyQueue(void)
+{
+    xsshreplyqueue* queue = xrtMalloc(sizeof(*queue));
+    if (!queue) return NULL;
+    uint64* tokens = xrtMalloc(2 * sizeof(*tokens));
+    if (!tokens || !xrtSshReplyQueueInit(queue, tokens, 2)) {
+        if (tokens) xrtFree(tokens);
+        xrtFree(queue);
+        return NULL;
+    }
+    return queue;
+}
+
+static void closeReplyQueue(xsshreplyqueue* queue)
+{
+    xrtFree(queue->Tokens);
+    xrtFree(queue);
+}
+
+static int resizeReplyQueue(xsshreplyqueue* queue, size_t size)
+{
+    uint64* previous = queue->Tokens;
+    uint64* next = xrtMalloc(size * sizeof(*next));
+    if (!next) return 0;
+    if (xrtSshReplyQueueRebind(queue, next, size) != XSSH_OK) {
+        xrtFree(next);
+        return 0;
+    }
+    xrtFree(previous);
+    return 1;
+}
+
+int xsshReplyQueueReference(size_t count, int scenario, SshSample* sample)
+{
+    SshSample before;
+    xsshreplyqueue* queue = openReplyQueue();
+    if (!queue) return 0;
+    if ((scenario == 1 || scenario == 3) && xrtSshReplyQueuePush(queue, 17) != XSSH_OK) goto fail;
+    xsshSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        uint64 token = 0;
+        if (scenario == 0) {
+            xsshreplyqueue* current = openReplyQueue();
+            if (!current) goto fail;
+            closeReplyQueue(current);
+        } else if (scenario == 1) {
+            if (xrtSshReplyQueueFront(queue, &token) != XSSH_OK || token != 17) goto fail;
+        } else if (scenario == 2) {
+            if (xrtSshReplyQueuePush(queue, 35) != XSSH_OK ||
+                xrtSshReplyQueuePop(queue, &token) != XSSH_OK || token != 35) goto fail;
+        } else if (scenario == 3) {
+            if (!resizeReplyQueue(queue, 4) || !resizeReplyQueue(queue, 2)) goto fail;
+        } else if (xrtSshReplyQueuePop(queue, &token) != XSSH_ERROR_PROTOCOL || token != 0) goto fail;
+    }
+    double elapsed = xrtTimer() - start;
+    xsshSampleHeap(sample);
+    if (scenario == 3) {
+        uint64 token;
+        if (xrtSshReplyQueuePop(queue, &token) != XSSH_OK || token != 17) goto fail;
+    }
+    closeReplyQueue(queue);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return 1;
+fail:
+    closeReplyQueue(queue);
+    return 0;
+}

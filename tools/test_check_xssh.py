@@ -44,10 +44,11 @@ class WireMapping(unittest.TestCase):
 
     def test_inventory(self):
         mapping, constants = self.audit()
-        self.assertEqual(set(mapping), set(ssh.wire(self.table["functions"]) | ssh.packet(self.table["functions"]) | ssh.codec(self.table["functions"]) | ssh.channel(self.table["functions"])))
-        self.assertEqual(len(mapping), 77)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 92)
-        self.assertEqual(sum(row["direct"] for row in mapping.values()), 16)
+        self.assertEqual(set(mapping), set(ssh.wire(self.table["functions"]) | ssh.packet(self.table["functions"]) | ssh.codec(self.table["functions"]) |
+                                            ssh.channel(self.table["functions"]) | ssh.reply_queue(self.table["functions"])))
+        self.assertEqual(len(mapping), 83)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 98)
+        self.assertEqual(sum(row["direct"] for row in mapping.values()), 18)
         self.assertEqual(len(constants), 22)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
 
@@ -59,6 +60,21 @@ class WireMapping(unittest.TestCase):
 
     def test_codec_padding(self):
         self.reject("src/codec.xl", "@c_sync_callback(2,-1,0,", "@c_sync_callback(3,-1,0,")
+
+    def test_reply_signature(self):
+        self.reject("src/reply_queue.xl", "push(uint64 token)", "push(c_uint token)")
+
+    def test_reply_destructor(self):
+        self.reject("native/reply_queue.c", ".DestroyUnadopted = destroyReplyQueue", ".DestroyUnadopted = NULL")
+
+    def test_reply_order(self):
+        self.reject("include/xlang_xssh_reply_queue.h", "xrtSshReplyQueueFront(", "xrtSshReplyQueuePop(")
+
+    def test_reply_rebind(self):
+        self.reject("native/reply_queue.c", "status == XSSH_OK ? previous : next", "previous")
+
+    def test_reply_bounds(self):
+        self.reject("native/reply_queue.c", "capacity > SIZE_MAX / sizeof(uint64)", "false")
 
     def test_channel_field_width(self):
         self.reject("src/channel.xl", "uint64 ReceivePending", "c_uint ReceivePending")

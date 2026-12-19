@@ -1,0 +1,29 @@
+import concurrent
+import "xssh" as s
+
+func main(...) as int
+    auto queue = s.ReplyQueue.open(1)
+    auto alias = queue
+    assert queue.push(31) == s.XSSH_OK
+    auto worker = thread(func() as int
+        try
+            auto code, value = alias.pop()
+        catch Error
+            return 7
+        end
+        return 1
+    end)
+    assert worker.waitTimeout(30000) and worker.wait() and worker.exitCode() == 7
+    auto status, token = alias.pop()
+    assert status == s.XSSH_OK and token == 31
+    queue.close()
+    bool expired = false
+    try
+        auto code = alias.push(0)
+    catch Error
+        expired = true
+    end
+    assert expired
+    println("xssh reply queue thread confinement and alias invalidation passed")
+    return 0
+end

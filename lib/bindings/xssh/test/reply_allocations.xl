@@ -1,0 +1,92 @@
+import "xssh" as s
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func allocateQueue() as s.ReplyQueue
+    for i in range(32)
+        bool failed = false
+        bool injected = false
+        s.ReplyQueue? output = null
+        assert failAfter(uint64(i))
+        try
+            output = s.ReplyQueue.open(2)
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        if output != null then
+            assert i >= 2 and not failed and not injected
+            return output
+        end
+        assert failed and injected
+    end
+    throw RuntimeError "no successful ReplyQueue allocation"
+end
+
+func exercise()
+    auto queue = allocateQueue()
+    assert queue.push(54) == s.XSSH_OK and queue.push(8) == s.XSSH_OK
+    bool noMemory = false
+    assert failAfter(uint64(0))
+    try
+        assert queue.resize(1) == s.XSSH_ERROR_ARGUMENT
+        assert queue.resize(2) == s.XSSH_OK and queue.count == 2
+        auto status, value = queue.pop()
+        assert status == s.XSSH_OK and value == 54
+        assert queue.push(19) == s.XSSH_OK
+        auto code, first = queue.front()
+        assert code == s.XSSH_OK and first == 8 and not failureTriggered()
+        queue.resize(4)
+    catch MemoryError
+        noMemory = failureTriggered()
+    finally
+        clearFailure()
+    end
+    assert noMemory and queue.count == 2 and queue.push(12) == s.XSSH_ERROR_SPACE
+    assert queue.resize(4) == s.XSSH_OK
+    auto a, head = queue.pop()
+    auto b, tail = queue.pop()
+    assert a == s.XSSH_OK and b == s.XSSH_OK and head == 8 and tail == 19
+    queue.close()
+end
+
+func main(...) as int
+    exercise()
+    auto before = heapSnapshot()
+    for i in range(8)
+        exercise()
+    end
+    auto after = heapSnapshot()
+    assert before.Enabled and before.LiveCount == after.LiveCount and before.LiveBytes == after.LiveBytes
+    assert before.DoubleFreeCount == after.DoubleFreeCount and before.InvalidFreeCount == after.InvalidFreeCount
+    println("xssh reply queue allocation recovery, stable heap and ordered retry passed")
+    return 0
+end

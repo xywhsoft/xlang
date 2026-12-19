@@ -19,6 +19,9 @@ from xrt_declaration_probe import declaration_probe, field_names
 PACKAGE = BINDINGS / "xssh"
 HOST = ROOT / "src/runtime/xl6_host_xrt_symbols.h"
 CONTRACTS = {
+    "reply_ring": "xssh reply ring, full width tokens and wrapped resize passed",
+    "reply_allocations": "xssh reply queue allocation recovery, stable heap and ordered retry passed",
+    "reply_lifetime": "xssh reply queue thread confinement and alias invalidation passed",
     "channel_flow": "xssh channel flow control, value copies and credit limits passed",
     "channel_lifetime": "xssh channel half close, in-flight data and close reply passed",
     "codec_auth": "xssh codec authentication, overlap and invalid cursor rollback passed",
@@ -40,6 +43,8 @@ CONTRACTS = {
     "wire_cursor": "xssh reader overloads, explicit array lengths and invalid cursor recovery passed",
 }
 EXAMPLES = {
+    "reply_queue": "41 2\n41 1\n12 0",
+    "reply_resize": "7 9",
     "channel_window": "8 4\n8 22 2",
     "channel_close": "false true\ntrue",
     "codec_commit": "16 true 0\nfalse 1",
@@ -383,6 +388,54 @@ def channel_mapping(table):
     return mapping
 
 
+def reply_queue(items):
+    return {name: rows for name, rows in items.items() if "if defined(XSSH_FEATURE_REPLY_QUEUE)" in rows[0]["guards"]}
+
+
+def reply_mapping(table):
+    text = (PACKAGE / "src/reply_queue.xl").read_text(encoding="utf8")
+    native = " ".join((PACKAGE / "native/reply_queue.c").read_text(encoding="utf8").split())
+    header = " ".join((PACKAGE / "include/xlang_xssh_reply_queue.h").read_text(encoding="utf8").split())
+    start = ('extern "xl6SshReplyQueueDrop" @header("xlang_xssh_reply_queue.h") @no_raise '
+             'func _dropReplyQueue(ReplyQueue value)\n\nexport extern "xsshreplyqueue*" class ReplyQueue '
+             '@header("xlang_xssh_reply_queue.h") @lifetime("owned") @policy("xl6SshReplyQueuePolicy")\n'
+             '    native point handle\n')
+    end = ('    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()\nend\n')
+    if not text.startswith(start) or not text.endswith(end):
+        raise ValueError("unexpected XSSH reply queue lifetime")
+    expected = {
+        "Init": ('Open', '@c_result("owned_view") @factory(1,0,_dropReplyQueue) func open(c_size capacity) as ReplyQueue'),
+        "Count": (None, '@c_const(0) get count() as c_size'),
+        "Push": (None, 'func push(uint64 token) as c_int'),
+        "Front": ('Front', '@c_const(0) @c_outputs(-1,1) func front() as (c_int, uint64)'),
+        "Pop": ('Pop', '@c_outputs(-1,1) func pop() as (c_int, uint64)'),
+        "Rebind": ('Resize', 'func resize(c_size capacity) as c_int'),
+    }
+    result = {}
+    for suffix, (adapter, signature) in expected.items():
+        name = "xrtSshReplyQueue" + suffix
+        symbol = "xl6SshReplyQueue" + adapter if adapter else name
+        prefix = "static " if suffix == "Init" else ""
+        line = f'{prefix}extern "{symbol}" @no_raise {signature}'
+        result[name] = dict(owner="ReplyQueue", symbol=symbol, direct=adapter is None, overloads=[line])
+        if suffix in ("Front", "Pop"):
+            body = f"{{ *token = 0; return {name}(queue, token); }}"
+            if not re.search(rf"{symbol}\([^;{{}}]*\) {re.escape(body)}", header):
+                raise ValueError("unexpected XSSH reply queue output " + name)
+    actual = sorted(line.strip() for line in text[len(start):-len(end)].splitlines())
+    if set(result) != set(reply_queue(table["functions"])) or actual != sorted(r["overloads"][0] for r in result.values()):
+        raise ValueError("unexpected XSSH reply queue operations")
+    required = ("xrtSshReplyQueueInit(queue, tokens, capacity)", "capacity < queue->Count",
+                "return xrtSshReplyQueueRebind(queue, previous, capacity);",
+                "xrtSshReplyQueueRebind(queue, next, capacity);",
+                "status == XSSH_OK ? previous : next;", "if (unused) xrtFree(unused);",
+                "if (queue->Tokens) xrtFree(queue->Tokens); xrtFree(queue);",
+                ".Destroy = destroyReplyQueue, .DestroyUnadopted = destroyReplyQueue")
+    if native.count("capacity > SIZE_MAX / sizeof(uint64)") != 2 or not all(item in native for item in required):
+        raise ValueError("unexpected XSSH reply queue storage")
+    return result
+
+
 def language_mapping(table, manifest):
     if manifest != MANIFEST:
         raise ValueError("unexpected XSSH package manifest")
@@ -428,7 +481,7 @@ def language_mapping(table, manifest):
         raise ValueError("incomplete or unexpected XSSH wire surface")
     packets, other = packet_mapping(table)
     codecs, values = codec_mapping(table)
-    return mapping | packets | codecs | channel_mapping(table), constants | other | values
+    return mapping | packets | codecs | channel_mapping(table) | reply_mapping(table), constants | other | values
 
 
 MANIFEST = {
@@ -439,8 +492,8 @@ MANIFEST = {
     "kind": "xlang-extlib",
     "artifact": {
         "kind": "source",
-        "cSources": ["native/xssh.c", "native/codec.c"],
-        "xlSources": ["src/wire.xl", "src/packet.xl", "src/codec.xl", "src/channel.xl"],
+        "cSources": ["native/xssh.c", "native/codec.c", "native/reply_queue.c"],
+        "xlSources": ["src/wire.xl", "src/packet.xl", "src/codec.xl", "src/channel.xl", "src/reply_queue.xl"],
         "includeDirs": ["include"],
         "xrtModules": [
             "XRT_MODULE_CORE",

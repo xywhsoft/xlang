@@ -1,0 +1,20 @@
+import "xssh" as s
+
+func main(...) as int
+    auto pending = s.ReplyQueue.open(1)
+    try
+        assert pending.push(7) == s.XSSH_OK
+        // 存储已满时，扩容后重试入队，不要重复发送请求。
+        if pending.push(9) == s.XSSH_ERROR_SPACE then
+            assert pending.resize(2) == s.XSSH_OK
+            assert pending.push(9) == s.XSSH_OK
+        end
+        auto a, first = pending.pop()
+        auto b, second = pending.pop()
+        assert a == s.XSSH_OK and b == s.XSSH_OK
+        println(first, second)
+    finally
+        pending.close()
+    end
+    return 0
+end

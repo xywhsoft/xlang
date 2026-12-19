@@ -1,0 +1,43 @@
+import "xssh" as s
+
+func main(...) as int
+    auto queue = s.ReplyQueue.open(0)
+    assert queue.count == 0 and queue.push(0) == s.XSSH_ERROR_SPACE
+    auto none, zero = queue.front()
+    assert none == s.XSSH_ERROR_PROTOCOL and zero == 0
+    assert queue.resize(3) == s.XSSH_OK
+    auto last = uint64(18446744073709551615)
+    assert queue.push(11) == s.XSSH_OK
+    assert queue.push(last) == s.XSSH_OK
+    assert queue.push(0) == s.XSSH_OK
+    auto removed, head = queue.pop()
+    assert removed == s.XSSH_OK and head == 11
+    assert queue.push(0) == s.XSSH_OK and queue.push(1) == s.XSSH_ERROR_SPACE
+    assert queue.resize(2) == s.XSSH_ERROR_ARGUMENT and queue.count == 3
+    assert queue.resize(c_size(last)) == s.XSSH_ERROR_ARGUMENT
+    assert queue.resize(5) == s.XSSH_OK
+    auto seen, first = queue.front()
+    assert seen == s.XSSH_OK and first == last and queue.count == 3
+    auto status, token = queue.pop()
+    assert status == s.XSSH_OK and token == last
+    assert queue.resize(2) == s.XSSH_OK
+    for i in range(2)
+        auto code, next = queue.pop()
+        assert code == s.XSSH_OK and next == 0
+    end
+    auto empty, missing = queue.pop()
+    assert empty == s.XSSH_ERROR_PROTOCOL and missing == 0
+    assert queue.resize(0) == s.XSSH_OK and queue.push(77) == s.XSSH_ERROR_SPACE
+    queue.close()
+
+    bool invalid = false
+    try
+        auto huge = s.ReplyQueue.open(c_size(last))
+        huge.close()
+    catch Error
+        invalid = true
+    end
+    assert invalid
+    println("xssh reply ring, full width tokens and wrapped resize passed")
+    return 0
+end

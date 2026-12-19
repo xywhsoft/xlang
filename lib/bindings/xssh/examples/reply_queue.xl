@@ -1,0 +1,23 @@
+import "xssh" as s
+
+func main(...) as int
+    // 只登记已成功发出且需要回复的请求。编号由应用自己选择。
+    auto pending = s.ReplyQueue.open(2)
+    try
+        assert pending.push(41) == s.XSSH_OK
+        assert pending.push(12) == s.XSSH_OK
+
+        // 查看队首不会消费编号。按回复的到达顺序取出。
+        auto status, expected = pending.front()
+        assert status == s.XSSH_OK
+        println(expected, pending.count)
+        while pending.count > 0
+            auto code, token = pending.pop()
+            assert code == s.XSSH_OK
+            println(token, pending.count)
+        end
+    finally
+        pending.close()
+    end
+    return 0
+end

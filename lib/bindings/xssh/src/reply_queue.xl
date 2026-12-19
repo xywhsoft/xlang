@@ -1,0 +1,12 @@
+extern "xl6SshReplyQueueDrop" @header("xlang_xssh_reply_queue.h") @no_raise func _dropReplyQueue(ReplyQueue value)
+
+export extern "xsshreplyqueue*" class ReplyQueue @header("xlang_xssh_reply_queue.h") @lifetime("owned") @policy("xl6SshReplyQueuePolicy")
+    native point handle
+    static extern "xl6SshReplyQueueOpen" @no_raise @c_result("owned_view") @factory(1,0,_dropReplyQueue) func open(c_size capacity) as ReplyQueue
+    extern "xrtSshReplyQueueCount" @no_raise @c_const(0) get count() as c_size
+    extern "xrtSshReplyQueuePush" @no_raise func push(uint64 token) as c_int
+    extern "xl6SshReplyQueueFront" @no_raise @c_const(0) @c_outputs(-1,1) func front() as (c_int, uint64)
+    extern "xl6SshReplyQueuePop" @no_raise @c_outputs(-1,1) func pop() as (c_int, uint64)
+    extern "xl6SshReplyQueueResize" @no_raise func resize(c_size capacity) as c_int
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
