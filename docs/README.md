@@ -299,6 +299,7 @@
 - `脚本嵌入与TCC模块设计.md`：`tcc` 模块、脚本嵌入、动态 VFS、运行版/编译版能力边界和按需嵌入裁剪口径。
 - `union设计.md`：C 风格 `union` 的语法、规则、代码生成、C ABI 和ABI 元数据。
 - `xs2生产级重构设计.md`：XS 2.0 的 HTTP/HTTPS、TCP/UDP、动态 C/xlang handler、虚拟主机、原子 reload、生产配置、稳定性和博客系统验收口径。
+- [Web 应用框架与网络服务范例建设提案](xlang-web-ecosystem-proposal.md) 讨论 xweb、xlang 版 xs 和 xadmin 的分工、迁移顺序及网络教学路线，供选型参考。
 
 ## 当前工程与质量口径
 
