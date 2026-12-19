@@ -1,0 +1,32 @@
+import webview
+
+// Only the application decides whether to offer a non-GUI fallback.
+func main(...)
+    auto candidate, errors = webview.Window.createDetailed()
+    if candidate == null then
+        for error in errors
+            println("WebView " + string(int(error.code)) + " " + error.message)
+        end
+        if errors.length > 0 and errors[0].code == webview.WEBVIEW_ERROR_MISSING_DEPENDENCY then
+            println("Install the browser runtime before opening this window.")
+        end
+        return
+    end
+    auto window = candidate
+    try
+        window.title("Startup check")
+        window.size(420, 180)
+        bool ready = false
+        window.bind("reportReady", func(string id, string arguments)
+            ready = arguments == "[42]"
+            window.reply(id)
+            window.stop()
+        end)
+        window.html("<h2>Browser is ready</h2><script>reportReady(6*7)</script>")
+        window.run()
+        assert(ready)
+    finally
+        window.close()
+    end
+    print("WebView startup example ok")
+end

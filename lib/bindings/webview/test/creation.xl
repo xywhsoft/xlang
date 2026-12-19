@@ -1,0 +1,22 @@
+import webview
+
+func main(...)
+    auto candidate, errors = webview.Window.createDetailed(false, null)
+    if candidate == null then throw RuntimeError "Missing WebView" end
+    auto window = candidate
+    assert(errors.length == 0)
+    assert(window.nativeWindow() != null)
+    bool called = false
+    try
+        window.dispatch(func()
+            called = true
+            assert(window.closeStatus() == webview.WEBVIEW_ERROR_INVALID_STATE)
+            window.stop()
+        end)
+        window.run()
+    finally
+        window.close()
+    end
+    assert(called and window.closeStatus() == webview.WEBVIEW_ERROR_INVALID_STATE)
+    print("WebView detailed creation ok")
+end

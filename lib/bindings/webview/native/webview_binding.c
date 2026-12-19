@@ -1,5 +1,6 @@
 #include <webview/webview.h>
 #include "../include/webview_binding_abi.h"
+#include "webview_diagnostics.h"
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -37,6 +38,14 @@ struct invocation {
 static struct slot *slots;
 static uintptr_t next_token = 1;
 static _Thread_local struct invocation *invocations;
+/* Sibling windows on one GUI thread share an event pump. On GTK only the
+ * view passed to run polls its stop flag, even when an event is for a sibling. */
+static _Thread_local webview_t active_loop;
+
+static int terminate_loop(webview_t source)
+{
+    return webview_terminate(active_loop ? active_loop : source);
+}
 
 static struct slot *make_slot(webview_t window, const char *name, void *user,
                               const xl_webview_callback_owner *owner)
@@ -119,6 +128,32 @@ static struct slot *retire_slots(webview_t window, const char *name)
 
 XL_EXPORT void *xl_webview_create(int debug) { return webview_create(debug, NULL); }
 XL_EXPORT void *xl_webview_create_with_host(int debug, void *host) { return webview_create(debug, host); }
+XL_EXPORT int xl_webview_has_diagnostics(void)
+{
+#ifdef XL_WEBVIEW_DIAGNOSTICS
+    return 1;
+#else
+    return 0;
+#endif
+}
+
+XL_EXPORT void *xl_webview_create_detailed(int debug, void *host, xl_webview_handler report, void *user)
+{
+#ifdef XL_WEBVIEW_DIAGNOSTICS
+    return xl_webview_construct(debug, host, report, user);
+#else
+    void *window = webview_create(debug, host);
+    if (!window && report) {
+        xl_webview_detail detail = {WEBVIEW_ERROR_UNSPECIFIED, "Unable to initialize the platform WebView"};
+        report(&detail, user);
+    }
+    return window;
+#endif
+}
+
+XL_EXPORT int xl_webview_detail_code(void *data) { return ((const xl_webview_detail *)data)->code; }
+XL_EXPORT const char *xl_webview_detail_message(void *data) { return ((const xl_webview_detail *)data)->message; }
+
 static bool in_callback(webview_t w)
 {
     for (struct invocation *scope = invocations; scope; scope = scope->previous)
@@ -128,7 +163,7 @@ static bool in_callback(webview_t w)
 
 XL_EXPORT int xl_webview_destroy(void *w)
 {
-    if (in_callback(w)) return WEBVIEW_ERROR_INVALID_STATE;
+    if ((w && active_loop == w) || in_callback(w)) return WEBVIEW_ERROR_INVALID_STATE;
 
     // A native dispatch already queued by the engine only holds a serial
     // token. Detach slots before destroy can drain that queue.
@@ -139,7 +174,11 @@ XL_EXPORT int xl_webview_destroy(void *w)
 }
 XL_EXPORT int xl_webview_run(void *w)
 {
-    return in_callback(w) ? WEBVIEW_ERROR_INVALID_STATE : webview_run(w);
+    if (active_loop || invocations) return WEBVIEW_ERROR_INVALID_STATE;
+    active_loop = w;
+    int status = webview_run(w);
+    active_loop = NULL;
+    return status;
 }
 XL_EXPORT void *xl_webview_window(void *w) { return webview_get_window(w); }
 XL_EXPORT void *xl_webview_native_handle(void *w, int kind)
@@ -200,7 +239,7 @@ static void on_request(const char *id, const char *json, void *serial)
     invocations = &scope;
     if (!handler || handler(&request, user) != 0) {
         webview_return(window, id, 1, "null");
-        webview_terminate(window);
+        terminate_loop(window);
     }
     if (handler) owner.Drop(user);
     invocations = scope.previous;
@@ -243,7 +282,7 @@ static void on_dispatch(webview_t window, void *serial)
     if (!slot) return;
     struct invocation scope = {invocations, window};
     invocations = &scope;
-    if (slot->action(slot->user) != 0) webview_terminate(window);
+    if (slot->action(slot->user) != 0) terminate_loop(window);
     release_slot(slot);
     invocations = scope.previous;
 }
@@ -270,22 +309,19 @@ static const xl_webview_callback_owner borrowed_owner = {
     .Hold = borrowed_reference, .Drop = borrowed_reference
 };
 
-#ifdef _WIN32
 static int stop_on_gui_thread(void *window)
 {
-    return webview_terminate(window);
+    return terminate_loop(window);
 }
-#endif
 
 XL_EXPORT int xl_webview_stop(void *w)
 {
-#ifdef _WIN32
-    // 0.12.0 uses PostQuitMessage, which only targets the calling thread.
-    // Queue through the cancellable dispatch path unless already on the GUI thread.
-    if (w && !in_callback(w))
+    // PostQuitMessage targets the calling thread. GTK also needs to resolve
+    // the pump owner on the GUI thread before requesting termination.
+    if (!w) return WEBVIEW_ERROR_INVALID_ARGUMENT;
+    if (!active_loop && !in_callback(w))
         return xl_webview_dispatch(w, stop_on_gui_thread, w, &borrowed_owner);
-#endif
-    return webview_terminate(w);
+    return terminate_loop(w);
 }
 
 struct synchronous_binding {
@@ -302,12 +338,12 @@ static int call_synchronous(void *request, void *context)
 XL_EXPORT int xl_webview_run_binding(void *w, const char *name, xl_webview_handler handler, void *user)
 {
     if (!handler) return WEBVIEW_ERROR_INVALID_ARGUMENT;
-    if (in_callback(w)) return WEBVIEW_ERROR_INVALID_STATE;
+    if (active_loop || invocations) return WEBVIEW_ERROR_INVALID_STATE;
     struct synchronous_binding binding = {handler, user};
     uintptr_t serial = 0;
     int status = bind_handler(w, name, call_synchronous, &binding, &borrowed_owner, &serial);
     if (status != WEBVIEW_ERROR_OK) return status;
-    int run_status = webview_run(w);
+    int run_status = xl_webview_run(w);
     // Detach even on native failure. No queued callback may use this stack
     // frame after return, and a replacement with the same name must survive.
     struct slot *original = take_slot(serial);
@@ -315,4 +351,150 @@ XL_EXPORT int xl_webview_run_binding(void *w, const char *name, xl_webview_handl
     status = webview_unbind(w, name);
     release_slot(original);
     return run_status != WEBVIEW_ERROR_OK ? run_status : status;
+}
+
+// The worker-safe subset can overlap an owner-thread close. Keep the
+// session stable after close, and count entries only while calling into
+// the SDK. Never hold the slots lock across a GUI call or closure release.
+struct webview_session {
+    webview_t window;
+    size_t users;
+#ifdef _WIN32
+    DWORD owner;
+#else
+    pthread_t owner;
+#endif
+};
+
+static bool session_owner(const struct webview_session *s)
+{
+#ifdef _WIN32
+    return s->owner == GetCurrentThreadId();
+#else
+    return pthread_equal(s->owner, pthread_self()) != 0;
+#endif
+}
+
+static struct webview_session *session_allocate(void)
+{
+    struct webview_session *s = calloc(1, sizeof(*s));
+    if (!s) return NULL;
+#ifdef _WIN32
+    s->owner = GetCurrentThreadId();
+#else
+    s->owner = pthread_self();
+#endif
+    return s;
+}
+
+XL_EXPORT void *xl_webview_session_create(int debug, void *host)
+{
+    struct webview_session *s = session_allocate();
+    if (!s) return NULL;
+    s->window = xl_webview_create_with_host(debug, host);
+    if (s->window) return s;
+    free(s);
+    return NULL;
+}
+
+XL_EXPORT void *xl_webview_session_create_detailed(int debug, void *host, xl_webview_handler report, void *user)
+{
+    struct webview_session *s = session_allocate();
+    if (!s) {
+        xl_webview_detail error = {WEBVIEW_ERROR_UNSPECIFIED, "Unable to allocate WebView session"};
+        if (report) report(&error, user);
+        return NULL;
+    }
+    s->window = xl_webview_create_detailed(debug, host, report, user);
+    if (s->window) return s;
+    free(s);
+    return NULL;
+}
+
+// Only the creator can obtain a plain handle and call the GUI-only API.
+XL_EXPORT void *xl_webview_session_window(void *opaque)
+{
+    struct webview_session *s = opaque;
+    return s && session_owner(s) ? s->window : NULL;
+}
+
+static webview_t session_enter(struct webview_session *s)
+{
+    if (!s) return NULL;
+    lock_slots();
+    webview_t window = s->window;
+    if (window) ++s->users;
+    unlock_slots();
+    return window;
+}
+
+static int session_leave(struct webview_session *s, int status)
+{
+    lock_slots();
+    --s->users;
+    unlock_slots();
+    return status;
+}
+
+XL_EXPORT int xl_webview_session_dispatch(void *opaque, xl_webview_action action, void *user,
+                                           const xl_webview_callback_owner *owner)
+{
+    webview_t w = session_enter(opaque);
+    if (!w) return WEBVIEW_ERROR_INVALID_STATE;
+    return session_leave(opaque, xl_webview_dispatch(w, action, user, owner));
+}
+
+XL_EXPORT int xl_webview_session_stop(void *opaque)
+{
+    webview_t w = session_enter(opaque);
+    if (!w) return WEBVIEW_ERROR_INVALID_STATE;
+    return session_leave(opaque, xl_webview_stop(w));
+}
+
+XL_EXPORT int xl_webview_session_return(void *opaque, const char *id, int status, const char *json)
+{
+    webview_t w = session_enter(opaque);
+    if (!w) return WEBVIEW_ERROR_INVALID_STATE;
+    return session_leave(opaque, xl_webview_return(w, id, status, json));
+}
+
+XL_EXPORT int xl_webview_session_close(void *opaque, int repeated_ok)
+{
+    struct webview_session *s = opaque;
+    if (!s || !session_owner(s)) return WEBVIEW_ERROR_INVALID_STATE;
+    lock_slots();
+    webview_t w = s->window;
+    if (!w || s->users || active_loop == w || in_callback(w)) {
+        unlock_slots();
+        return !w && repeated_ok ? WEBVIEW_ERROR_OK : WEBVIEW_ERROR_INVALID_STATE;
+    }
+    // Retire before entering the backend, which can drain a queued post
+    // or run application cleanup. A stale session cannot target a new window.
+    s->window = NULL;
+    unlock_slots();
+    int status = xl_webview_destroy(w);
+    if (status != WEBVIEW_ERROR_OK) {
+        lock_slots();
+        s->window = w;
+        unlock_slots();
+    }
+    return status;
+}
+
+static void session_finalize(webview_t window, void *opaque)
+{
+    (void)window;
+    xl_webview_session_close(opaque, 1);
+    free(opaque);
+}
+
+XL_EXPORT void xl_webview_session_drop(void *opaque)
+{
+    struct webview_session *s = opaque;
+    if (!s) return;
+    // Last xlang reference. Explicit GUI-thread close before handing the
+    // last reference to a worker also covers an already stopped GUI loop.
+    if (!s->window) free(s);
+    else if (session_owner(s) && !in_callback(s->window)) session_finalize(s->window, s);
+    else if (webview_dispatch(s->window, session_finalize, s) != WEBVIEW_ERROR_OK) free(s);
 }

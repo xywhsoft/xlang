@@ -1,0 +1,38 @@
+import webview
+import concurrent
+
+func main(...)
+    auto window = webview.Window()
+    auto queued = Event()
+    auto closed = Event()
+    auto unexpected = Event()
+    c_int invalid = webview.WEBVIEW_ERROR_INVALID_STATE
+    auto worker = thread(func() as int
+        if window.closeStatus() != invalid then return 1 end
+        if window.titleStatus("Wrong thread") != invalid then return 2 end
+        if window.runStatus() != invalid then return 3 end
+        if window.tryNativeHandle(webview.WEBVIEW_NATIVE_HANDLE_KIND_UI_WINDOW) != null then return 4 end
+        for i in range(16)
+            auto status = window.dispatchStatus(func()
+                unexpected.set()
+            end)
+            if status != webview.WEBVIEW_ERROR_OK then return 5 end
+        end
+        queued.set()
+        if not closed.wait(10000) then return 6 end
+        if window.stopStatus() != invalid then return 7 end
+        if window.returnStatus("test", c_int(0)) != invalid then return 8 end
+        if window.dispatchStatus(func()
+            unexpected.set()
+        end) != invalid then return 9 end
+        return 0
+    end)
+    assert queued.wait(10000)
+    assert window.closeStatus() == webview.WEBVIEW_ERROR_OK
+    closed.set()
+    assert worker.waitTimeout(10000) and worker.wait() and worker.exitCode() == 0
+    window.close()
+    assert window.closeStatus() == invalid
+    assert not unexpected.wait(1)
+    print("WebView worker close ok")
+end

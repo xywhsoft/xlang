@@ -5,7 +5,10 @@ func main(...)
     point host = webviewfixture.createHost()
     assert(host != null)
     try
-        auto window = webview.Window(false, host)
+        auto candidate, errors = webview.Window.createDetailed(false, host)
+        if candidate == null then throw RuntimeError "Missing hosted WebView" end
+        assert(errors.length == 0)
+        auto window = candidate
         bool ran = false
         bool retired = false
         try

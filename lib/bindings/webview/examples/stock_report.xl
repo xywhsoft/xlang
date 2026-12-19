@@ -1,0 +1,47 @@
+import webview
+import concurrent
+
+// A page requests a report. The worker sends the result to its JavaScript
+// promise and only the GUI thread changes the page or closes the window.
+func main(...)
+    auto window = webview.Window()
+    auto requested = Event()
+    string requestId = ""
+    bool rendered = false
+    try
+        window.title("Warehouse · stock report")
+        window.size(420, 210)
+        window.bind("stock", func(string id, string arguments)
+            requestId = id
+            requested.set()
+        end)
+        window.bind("finished", func(string id, string arguments)
+            rendered = arguments == "[35,2]"
+            window.reply(id)
+            window.stop()
+        end)
+        window.html("<style>body{padding:22px;background:#f4f8fb;color:#153747;font:16px sans-serif}strong{display:block;font-size:32px;margin:12px 0;color:#126959}</style><main>Warehouse 03<strong id='total'>Counting…</strong><span id='low'></span></main><script>stock().then(r=>{document.getElementById('total').textContent=r.units+' units'; document.getElementById('low').textContent=r.low+' products to reorder'; finished(r.units,r.low)})</script>")
+        auto worker = thread(func() as int
+            if not requested.wait(10000) then
+                window.stopStatus()
+                return 1
+            end
+            int units = 0
+            int low = 0
+            for count in [24, 3, 8]
+                units += count
+                if count < 10 then low += 1 end
+            end
+            string result = "{\"units\":" + string(units) + ",\"low\":" + string(low) + "}"
+            c_int status = window.returnStatus(requestId, c_int(0), result)
+            if status != webview.WEBVIEW_ERROR_OK then window.stopStatus() end
+            return int(status)
+        end)
+        window.run()
+        assert worker.waitTimeout(12000) and worker.wait() and worker.exitCode() == 0
+        assert rendered
+    finally
+        window.close()
+    end
+    print("WebView stock report ok")
+end

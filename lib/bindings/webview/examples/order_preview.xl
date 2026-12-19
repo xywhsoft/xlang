@@ -1,0 +1,40 @@
+import webview
+
+// Pass the order as a JSON reply. The two pages never execute each other's source.
+func main(...)
+    auto editor = webview.Window()
+    auto preview = webview.Window()
+    string order = ""
+    bool rendered = false
+    string style = "<meta charset='utf-8'><style>body{font:16px system-ui;color:#182d45;background:#faf9f6;padding:22px}h1{font-size:15px;color:#637080;letter-spacing:.06em}p{border-top:1px solid #ccc;padding-top:14px}strong{font-size:31px;color:#086754}</style>"
+    try
+        editor.title("Stationery · Order")
+        preview.title("Stationery · Packing slip")
+        editor.size(420, 260)
+        preview.size(420, 260)
+        preview.bind("readOrder", func(string id, string args)
+            preview.reply(id, order)
+        end)
+        preview.bind("printed", func(string id, string args)
+            rendered = args == "[3,3750]"
+            preview.reply(id)
+            preview.stop()
+        end)
+        editor.bind("submitOrder", func(string id, string args)
+            order = args
+            editor.reply(id)
+            preview.html(style + "<h1>ORDER 104 / PACKING SLIP</h1><p id='line'></p><strong id='amount'></strong>" +
+                "<script>readOrder().then(([name,qty,cents])=>{const total=qty*cents;" +
+                "document.getElementById('line').textContent=qty+' × '+name;" +
+                "document.getElementById('amount').textContent='$'+(total/100).toFixed(2);printed(qty,total)})</script>")
+        end)
+        editor.html(style + "<h1>ORDER 104 / DETAILS</h1><p>Drawing pad · $12.50 each</p><strong>3 units</strong>" +
+            "<script>submitOrder('Drawing pad',3,1250)</script>")
+        editor.run()
+        assert rendered
+    finally
+        preview.close()
+        editor.close()
+    end
+    println("Packing slip 104: 3 items, 37.50")
+end

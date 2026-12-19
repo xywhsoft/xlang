@@ -1,0 +1,53 @@
+import webview
+import concurrent
+
+func main(...)
+    auto mainWindow = webview.Window()
+    auto other = webview.Window()
+    try
+        bool nested = false
+        bool caught = false
+        other.dispatch(func()
+            try
+                other.runWith("nestedLoop", func(string id, string json)
+                    other.stop()
+                end)
+            catch RuntimeError err
+                nested = true
+            end
+            throw ValueError "sibling action"
+        end)
+        try
+            mainWindow.run()
+        catch ValueError err
+            caught = err.message == "sibling action"
+        end
+        assert nested and caught and not other.unbind("nestedLoop")
+        bool rejected = false
+        other.bind("failure", func(string id, string json)
+            throw ValueError "sibling request"
+        end)
+        other.html("<script>failure().catch(()=>{})</script>")
+        try
+            mainWindow.run()
+        catch ValueError err
+            rejected = err.message == "sibling request"
+        end
+        assert rejected and other.unbind("failure")
+        auto ready = Event()
+        auto worker = thread(func() as int
+            if not ready.wait(10000) then return 1 end
+            if other.stopStatus() != webview.WEBVIEW_ERROR_OK then return 2 end
+            return 0
+        end)
+        mainWindow.dispatch(func()
+            ready.set()
+        end)
+        mainWindow.run()
+        assert worker.waitTimeout(10000) and worker.wait() and worker.exitCode() == 0
+    finally
+        other.close()
+        mainWindow.close()
+    end
+    println("WebView sibling errors and stop ok")
+end

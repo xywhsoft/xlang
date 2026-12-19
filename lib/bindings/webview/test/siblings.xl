@@ -1,0 +1,49 @@
+import webview
+
+func main(...)
+    auto primary = webview.Window()
+    auto child = webview.Window()
+    assert primary.nativeWindow() != child.nativeWindow()
+    int sequence = 0
+    try
+        primary.bind("sameName", func(string id, string json)
+            assert sequence == 1 and json == "[2]"
+            sequence += 1
+            primary.reply(id)
+            child.dispatch(func()
+                assert sequence == 2
+                sequence += 1
+                child.stop()
+            end)
+        end)
+        child.bind("sameName", func(string id, string json)
+            assert sequence == 0 and json == "[1]"
+            assert child.runStatus() == webview.WEBVIEW_ERROR_INVALID_STATE
+            assert primary.closeStatus() == webview.WEBVIEW_ERROR_INVALID_STATE
+            assert child.closeStatus() == webview.WEBVIEW_ERROR_INVALID_STATE
+            assert child.unbind("sameName")
+            sequence += 1
+            child.reply(id)
+            primary.html("<script>sameName(2)</script>")
+        end)
+        child.html("<script>sameName(1)</script>")
+        primary.run()
+        assert sequence == 3 and not child.unbind("sameName")
+        primary.dispatch(func()
+            assert child.stopStatus() == webview.WEBVIEW_ERROR_OK
+        end)
+        primary.run()
+        child.close()
+        assert primary.unbind("sameName")
+        primary.dispatch(func()
+            sequence += 1
+            primary.stop()
+        end)
+        primary.run()
+        assert sequence == 4
+    finally
+        child.close()
+        primary.close()
+    end
+    println("WebView sibling binding isolation ok")
+end

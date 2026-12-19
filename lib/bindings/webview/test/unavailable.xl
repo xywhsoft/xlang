@@ -2,10 +2,27 @@ import webview
 import webviewfixture
 
 func main(...)
+    auto expected = env.get("XLANG_WEBVIEW_DIAGNOSTICS")
+    if expected != null then assert(webview.hasCreationDiagnostics() == (expected == "1")) end
     assert(webviewfixture.enterUnavailable() == 1)
     bool unavailable = false
     try
+        auto candidate, errors = webview.Window.createDetailed()
+        assert(candidate == null and errors.length == 1)
+        auto detail = errors[0]
         assert(webview.Window.tryCreate() == null)
+        if webview.hasCreationDiagnostics() then
+#if XL_OS_WINDOWS
+            assert(detail.code == webview.WEBVIEW_ERROR_INVALID_STATE)
+            assert(string.indexOf(detail.message, "CoInitializeEx") >= 0)
+#else
+            assert(detail.code == webview.WEBVIEW_ERROR_UNSPECIFIED)
+            assert(detail.message == "GTK init failed")
+#end
+        else
+            assert(detail.code == webview.WEBVIEW_ERROR_UNSPECIFIED)
+            assert(detail.message == "Unable to initialize the platform WebView")
+        end
         try
             auto window = webview.Window()
             window.close()

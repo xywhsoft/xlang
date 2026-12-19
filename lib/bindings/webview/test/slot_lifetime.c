@@ -1,6 +1,10 @@
 /* Compile against the binding source and pinned header. Capture the exact
  * callbacks given to the engine so late delivery is deterministic. */
 #include <assert.h>
+#include <stdatomic.h>
+#ifndef _WIN32
+#include <sched.h>
+#endif
 #include <stdlib.h>
 #include <string.h>
 
@@ -34,8 +38,20 @@ _Static_assert(WEBVIEW_ERROR_MISSING_DEPENDENCY == -5 && WEBVIEW_ERROR_CANCELED 
                WEBVIEW_ERROR_DUPLICATE == 1 && WEBVIEW_ERROR_NOT_FOUND == 2, "status codes");
 _Static_assert(WEBVIEW_FAILED(-1) && WEBVIEW_SUCCEEDED(0) && WEBVIEW_SUCCEEDED(1), "status macros");
 
+static atomic_int submission;
+
+static void yield_to_worker(void)
+{
+#ifdef _WIN32
+    Sleep(1);
+#else
+    sched_yield();
+#endif
+}
+
 static char instance;
 static unsigned holds, drops, calls, rejects, stops;
+static int pump_sibling;
 static int refuse, run_status, unbind_status, dispatch_status;
 static void (*request_callback)(const char *, const char *, void *);
 static void (*action_callback)(webview_t, void *);
@@ -55,6 +71,10 @@ webview_error_t test_dispatch(webview_t w, void (*fn)(webview_t, void *), void *
     assert(w == &instance);
     action_callback = fn;
     action_token = token;
+    if (atomic_load(&submission) == 1) {
+        atomic_store(&submission, 2);
+        while (atomic_load(&submission) == 2) yield_to_worker();
+    }
     return dispatch_status;
 }
 
@@ -80,7 +100,16 @@ webview_error_t test_return(webview_t w, const char *id, int status, const char 
 
 webview_error_t test_run(webview_t w)
 {
-    assert(w == &instance);
+    static char sibling;
+    assert(w == &instance && active_loop == w);
+    assert(xl_webview_run(&sibling) == WEBVIEW_ERROR_INVALID_STATE);
+    assert(xl_webview_destroy(w) == WEBVIEW_ERROR_INVALID_STATE);
+    if (pump_sibling) {
+        out_of_memory = 1;
+        assert(xl_webview_stop(NULL) == WEBVIEW_ERROR_INVALID_ARGUMENT);
+        assert(!xl_webview_stop(&sibling));
+        out_of_memory = 0;
+    }
     return run_status;
 }
 
@@ -121,6 +150,83 @@ static int handler(void *request, void *user)
     assert(xl_webview_unbind(user, "host") == WEBVIEW_ERROR_OK);
     assert(holds == drops + 1);
     return action(user);
+}
+
+// Pause the native enqueue between the worker's admission and its return.
+// No sleep-based ordering is needed. The test runner bounds the process.
+static void submit_from_worker(struct webview_session *session)
+{
+    xl_webview_callback_owner owner = {.Hold = hold, .Drop = drop};
+    assert(!xl_webview_session_window(session));
+    assert(xl_webview_session_close(session, 1) == WEBVIEW_ERROR_INVALID_STATE);
+    assert(!xl_webview_session_dispatch(session, action, &instance, &owner));
+}
+
+#ifdef _WIN32
+static DWORD WINAPI worker(void *session)
+{
+    submit_from_worker(session);
+    return 0;
+}
+#else
+static void *worker(void *session)
+{
+    submit_from_worker(session);
+    return NULL;
+}
+#endif
+
+static void test_session_close(void)
+{
+    out_of_memory = 1;
+    assert(!session_allocate());
+    assert(!session_allocate());
+    out_of_memory = 0;
+    struct webview_session *session = session_allocate();
+    assert(session);
+    session->window = &instance;
+    const unsigned initial_holds = holds, initial_drops = drops, initial_calls = calls;
+    xl_webview_callback_owner owner = {.Hold = hold, .Drop = drop};
+    atomic_store(&submission, 1);
+#ifdef _WIN32
+    HANDLE thread = CreateThread(NULL, 0, worker, session, 0, NULL);
+    assert(thread);
+#else
+    pthread_t thread;
+    assert(!pthread_create(&thread, NULL, worker, session));
+#endif
+    while (atomic_load(&submission) != 2) yield_to_worker();
+    assert(xl_webview_session_close(session, 0) == WEBVIEW_ERROR_INVALID_STATE);
+    assert(xl_webview_session_window(session) == &instance);
+    assert(holds == initial_holds + 1 && drops == initial_drops);
+    atomic_store(&submission, 3);
+#ifdef _WIN32
+    assert(WaitForSingleObject(thread, 10000) == WAIT_OBJECT_0);
+    CloseHandle(thread);
+#else
+    assert(!pthread_join(thread, NULL));
+#endif
+    atomic_store(&submission, 0);
+    void *late = action_token;
+    assert(!xl_webview_session_close(session, 0));
+    assert(!xl_webview_session_window(session) && !slots);
+    assert(holds == initial_holds + 1 && drops == initial_drops + 1);
+    assert(xl_webview_session_close(session, 0) == WEBVIEW_ERROR_INVALID_STATE);
+    assert(!xl_webview_session_close(session, 1));
+    // A new window at the same native address cannot accept a stale dispatch.
+    struct webview_session *replacement = session_allocate();
+    assert(replacement);
+    replacement->window = &instance;
+    assert(xl_webview_session_dispatch(session, action, &instance, &owner) == WEBVIEW_ERROR_INVALID_STATE);
+    assert(xl_webview_session_stop(session) == WEBVIEW_ERROR_INVALID_STATE);
+    assert(xl_webview_session_return(session, "id", 1, "null") == WEBVIEW_ERROR_INVALID_STATE);
+    assert(!xl_webview_session_dispatch(replacement, action, &instance, &owner));
+    action_callback(&instance, late);
+    assert(calls == initial_calls);
+    action_callback(&instance, action_token);
+    assert(calls == initial_calls + 1 && holds == drops);
+    xl_webview_session_drop(session);
+    xl_webview_session_drop(replacement);
 }
 
 int main(void)
@@ -172,5 +278,12 @@ int main(void)
     action_callback(w, action_token);
     action_callback(w, action_token);
     assert(calls == 2 && holds == drops && !slots && rejects == 1 && stops == 1);
+    test_session_close();
+
+    unsigned before = stops;
+    run_status = WEBVIEW_ERROR_OK;
+    pump_sibling = 1;
+    assert(!xl_webview_run(w));
+    assert(stops == before + 1 && !active_loop);
     return 0;
 }

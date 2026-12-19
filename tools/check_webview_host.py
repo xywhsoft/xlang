@@ -21,6 +21,7 @@ def main():
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--headers', type=Path, required=True, help='include root containing webview/webview.h')
     parser.add_argument('--receipt', type=Path)
+    parser.add_argument('--timeout', type=int, default=60, help='maximum seconds per build or runtime step')
     args = parser.parse_args()
     cli = args.cli.resolve(strict=True)
     source = args.package_root.resolve(strict=True) / 'webview'
@@ -29,6 +30,12 @@ def main():
     binding = Path(__file__).resolve().parents[1] / 'lib/bindings/webview/native/webview_binding.c'
     manifest = source / 'xlang.package.json'
     package = json.loads(manifest.read_text(encoding='utf-8'))
+    if args.timeout <= 0:
+        parser.error('--timeout must be positive')
+
+    def execute(command, environment, cwd):
+        return run(command, environment, cwd, timeout=args.timeout)
+
     windows = os.name == 'nt'
     bridge = package['native']['loadName']
     if (package['dependencies'] or sha256(source / 'native' / bridge) != package['native']['sha256']):
@@ -39,6 +46,8 @@ def main():
     flags += ['-static-libgcc'] if windows else ['-fPIC']
     env = os.environ.copy()
     env.pop('XLANG_PACKAGE_PATH', None)
+    if 'creationDiagnostics' in package['native']:
+        env['XLANG_WEBVIEW_DIAGNOSTICS'] = '1' if package['native']['creationDiagnostics'] else '0'
     search = 'PATH' if windows else 'LD_LIBRARY_PATH'
     cases = {'test/hosted.xl': 'WebView external host ok',
              'test/unavailable.xl': 'WebView unavailable backend ok'}
@@ -47,6 +56,8 @@ def main():
               *source.glob('src/*.xl'), *(source / name for name in cases),
               *(source / 'test' / name for name in ('host_fixture.c', 'host_fixture.xl', 'embedding.c',
                                                     'slot_lifetime.c'))]
+    if 'creationDiagnostics' in package['native']:
+        inputs.append(binding.parent / 'webview_diagnostics.h')
     before = {path: sha256(path) for path in inputs}
     results = []
     with tempfile.TemporaryDirectory(prefix='webview-host-') as tmp:
@@ -57,7 +68,7 @@ def main():
         (host / 'native').mkdir(parents=True)
         (host / 'src').mkdir()
         dll = host / 'native' / ('host_fixture.dll' if windows else 'libhost_fixture.so')
-        run([*flags, '-shared', view / 'test/host_fixture.c', *libraries, '-o', dll], env, root)
+        execute([*flags, '-shared', view / 'test/host_fixture.c', *libraries, '-o', dll], env, root)
         shutil.copy2(view / 'test/host_fixture.xl', host / 'src/webviewfixture.xl')
         link = 'native/' + dll.name
         spec = {'format': 'xlang-package-1', 'name': host.name, 'version': '1.0.0',
@@ -71,15 +82,15 @@ def main():
         shutil.copytree(view / 'native', work)
         shutil.copy2(dll, work)
         embedding = work / ('native_host.exe' if windows else 'native_host')
-        run([*flags, '-isystem', cli.parent / 'include', '-I', view / 'include', view / 'test/embedding.c',
+        execute([*flags, '-isystem', cli.parent / 'include', '-I', view / 'include', view / 'test/embedding.c',
              work / bridge, *libraries, '-o', embedding], env, work)
-        run([embedding], {**env, search: str(work)}, work)
+        execute([embedding], {**env, search: str(work)}, work)
         slots = work / ('slots.exe' if windows else 'slots')
         vendor = work / ('libwebview-0.12.dll' if windows else 'libwebview.so')
         slot_flags = ['-DXL_SERVICE_BUILD_DLL'] if windows else ['-pthread']
-        run([*flags, *slot_flags, '-isystem', cli.parent / 'include', '-isystem', headers,
+        execute([*flags, *slot_flags, '-isystem', cli.parent / 'include', '-isystem', headers,
              '-I', binding.parent, view / 'test/slot_lifetime.c', vendor, '-o', slots], env, work)
-        run([slots], {**env, search: str(work)}, work)
+        execute([slots], {**env, search: str(work)}, work)
         for case, expected in cases.items():
             launch = env.copy()
             if case == 'test/unavailable.xl':
@@ -88,10 +99,10 @@ def main():
             dev = {**launch, 'XLANG_PACKAGE_PATH': str(root)}
             test = view / case
             exe = work / (test.stem + ('.exe' if windows else ''))
-            run([cli, 'check', test], dev, cli.parent)
-            check_output([cli, 'run', test], dev, cli.parent, expected, 45)
-            run([cli, 'build', test, '-o', exe], dev, cli.parent)
-            check_output([exe], {**launch, search: str(work)}, work, expected, 45)
+            execute([cli, 'check', test], dev, cli.parent)
+            check_output([cli, 'run', test], dev, cli.parent, expected, args.timeout)
+            execute([cli, 'build', test, '-o', exe], dev, cli.parent)
+            check_output([exe], {**launch, search: str(work)}, work, expected, args.timeout)
             results.append({'case': case, 'check': True, 'jit': True, 'aot': True})
     if any(sha256(item) != digest for item, digest in before.items()):
         raise RuntimeError('WebView host test inputs changed')
@@ -102,6 +113,9 @@ def main():
               'failureCondition': 'COM MTA instead of STA' if windows else 'no GTK display',
               'inputs': {p.relative_to(source).as_posix(): digest for p, digest in before.items()
                          if p.is_relative_to(source)}}
+    if 'creationDiagnostics' in package['native']:
+        report['creationDiagnostics'] = package['native']['creationDiagnostics']
+        report['diagnosticsHeaderSha256'] = before[binding.parent / 'webview_diagnostics.h']
     data = json.dumps(report, indent=2) + '\n'
     if args.receipt:
         args.receipt.write_text(data, encoding='utf-8')

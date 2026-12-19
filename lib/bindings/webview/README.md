@@ -1,7 +1,7 @@
 # webview
 
 Standalone browser windows powered by upstream webview 0.12.0. Import
-`webview` to open a native top-level window with its own event loop. XUI
+`webview` to open a native top-level window with a shared GUI event loop. XUI
 continues to provide and maintain its separate embedded `xui.WebView`.
 The package depends on the system WebView2 runtime on Windows and GTK 3 with
 WebKitGTK 4.1 on Linux.
@@ -48,14 +48,75 @@ Use `version()` to query the linked library and the six `WEBVIEW_VERSION_*`
 constants to inspect the SDK version used for the binding.
 
 Create, use and close the window on the application's main GUI thread.
-`dispatch` schedules an action on that thread. Workers may call `stop`.
-On Win32 a stop outside a GUI callback queues a cancellable termination
+`dispatch` schedules an action on that thread. Workers may call `stop` or reply to a request.
+On both platforms a stop from a worker queues a cancellable termination
 on the window thread. Its status describes submission. Producers must finish
 submitting actions before the window is closed. Closing releases pending
 actions, and unbinding releases the registered closure after any invocation
 already in progress. Keep the window alive through its GUI loop and close it
 explicitly when callbacks capture the window. Register a binding only on
 content you trust to call the native handler.
+
+## 多个窗口共享事件循环
+
+运行 `examples/order_preview.xl` 可以查看订单和装箱单。订单页提交商品名、数量和
+以分为单位的单价，预览页通过独立的绑定取得订单，在页面上计算和显示总价。
+主窗口调用一次 `run()` 即可处理同一 GUI 线程上两个窗口的事件。两个窗口可绑定同名
+函数，请在收到请求的原窗口上答复。嵌套调用 `run` 或 `runWith` 会被拒绝。
+
+从预览窗口调用 `stop()` 也会结束主窗口的循环。预览窗口的回调抛出异常时，
+异常会传回运行循环的调用者。工作线程请求停止时，GUI 线程收到投递后才决定
+要停止的循环。窗口若先关闭，尚未执行的投递会被取消。循环返回后，请在 GUI
+线程上显式关闭所有窗口。由宿主管理的 GUI 循环仍由宿主负责退出。
+
+## 后台计算和关闭窗口
+
+运行 `examples/stock_report.xl`，页面会向本机请求库存报表。窗口回调保存请求 ID
+并通知工作线程。后台汇总库存，通过 `returnStatus` 回传 JSON。页面用回传的数据
+更新内容，再通知主线程结束循环。这个例子只处理一个请求。多请求应用应为每个
+任务保存各自的请求 ID。
+
+工作线程可以投递 `dispatch`、答复请求或请求 `stop`。成功提交不保证页面已收到结果。
+请把其余操作留给创建窗口的 GUI 线程。跨线程获取窗口句柄返回空值，跨线程调用
+界面操作的状态接口返回 `WEBVIEW_ERROR_INVALID_STATE`。旧版 C 接口仍使用裸窗口句柄，
+原生调用方需要自行同步窗口的使用和销毁。
+
+GUI 线程须保留窗口引用，退出循环后等待工作线程结束，再显式调用 `close()`。
+当工作线程正在向后端提交请求时，`closeStatus()` 返回 `WEBVIEW_ERROR_INVALID_STATE`，
+提交结束后可以重试。关闭会取消尚未执行的绑定层任务。关闭后旧引用不能操作新窗口，
+即使底层复用了地址。不要在工作线程释放未关闭窗口的最后一个引用，GUI 循环停止后
+无法保证执行异步清理。`test/worker_close.xl` 验证这些线程限制和关闭后的状态。
+
+## 启动诊断
+
+`Window.createDetailed(debug=false, host=null)` 返回窗口和 `array<CreationError>`。
+成功时错误数组为空，关闭方式与 `Window()` 一致。失败时窗口为 `null`，
+错误从外层到内层排列。每项都有 `code` 和 `message`，消息在回调中复制，
+后续创建窗口不会使这些消息失效。非 WebView 异常使用 `WEBVIEW_ERROR_UNSPECIFIED`。
+普通构造函数仍抛出原来的通用异常，`Window.tryCreate()` 保留可空返回值。
+`examples/startup.xl` 演示如何在初始化失败时提示用户，并在启动成功后用
+JavaScript 消息确认浏览器已就绪。
+
+`hasCreationDiagnostics()` 指示原生运行时是否支持读取 C++ 构造异常。
+原版 C 运行时只返回空指针，适配层此时提供一条通用错误。
+增强构建将原有 C 入口和诊断构造函数放在同一动态库中，
+每个窗口都由该库的 `webview_destroy` 销毁。创建和销毁均须在 GUI 主线程执行。
+
+在 Windows 上使用 webview 0.12.0 原始头文件和 Microsoft.Web.WebView2
+1.0.1150.38 的 `build/native/include`。Linux 使用同版本源码，先在源码根目录
+应用 `native/webview-0.12.0-gtk-size.patch`，并安装 GTK 3 和 WebKitGTK 4.1 开发包。
+以下命令构建带诊断的运行时并测试嵌套异常及中止回调。Windows 额外传入
+`--webview2-headers "$WEBVIEW2_HEADERS"`。
+
+```sh
+python tools/build_webview_runtime.py --headers "$HEADERS" --output "$RUNTIME" --check
+```
+
+用 `tools/stage_service_extlib.py webview` 打包时同时传入 `--webview-diagnostics`
+和 `--library` 指向对应的 `libwebview-0.12.dll` 或 `libwebview.so`，保留依赖许可。
+不指定诊断开关时可以继续使用原版 C 动态库。
+
+## Examples and verification
 
 Run `examples/window.xl` for a complete window and `test/integration.xl` to
 verify multiple bindings, dispatch, a JavaScript promise round-trip and
@@ -85,4 +146,6 @@ induces creation failure using COM MTA on Windows or no display on Linux.
 It also compiles `test/embedding.c` against the staged bridge and
 `test/slot_lifetime.c` against the binding source. The latter injects
 allocation, callback retention and unbind failures and delayed delivery.
+It pauses a worker during submission and reuses the same native address
+after closing to check cancellation and callback ownership.
 Use GCC and the platform GUI development libraries for these native tests.
