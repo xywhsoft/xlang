@@ -1,0 +1,28 @@
+import "xssh" as s
+
+import concurrent
+
+func main(...) as int
+    auto core = s.KexExchange.init(s.XSSH_ROLE_CLIENT)
+    auto worker = thread(func() as int
+        try
+            auto status = core.pending
+        catch Error
+            return 3
+        end
+        return 1
+    end)
+    assert worker.waitTimeout(30000) and worker.wait() and worker.exitCode() == 3
+    assert core.phase == s.XSSH_KEX_EXCHANGE_IDENTIFICATION
+    auto alias = core
+    core.close()
+    bool stale = false
+    try
+        auto old = alias.pending
+    catch Error
+        stale = true
+    end
+    assert stale
+    println("xssh exchange foreign thread rejection and closed aliases passed")
+    return 0
+end

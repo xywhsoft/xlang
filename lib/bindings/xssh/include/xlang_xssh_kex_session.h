@@ -4,12 +4,11 @@
 #include "xlang_xssh_kex_method.h"
 #include "xlang_xssh_transport_core.h"
 
-/* Session borrows both the transcript and the peer's public key across calls.
- * Keep two slots so a rejected rekey cannot invalidate the previous views. */
+/* Owned sessions and scoped exchange views use the same accessors.
+ * A read-only callback never receives a mutable native pointer. */
 typedef struct XL6SshKexSession {
-    xsshkexsession value;
-    uint8* backing;
-    uint8 local[2][768];
+    const xsshkexsession* view;
+    xsshkexsession* writable;
     /* Two SSH strings. The pinned method accepts only ssh-ed25519. */
     uint8 peer[8 + sizeof(XSSH_HOSTKEY_ED25519) - 1 + XSSH_ED25519_PUBLIC_SIZE];
 } XL6SshKexSession;
@@ -33,16 +32,16 @@ static inline int xl6SshKexSessionReadPrepareAll(XL6SshKexSession* self, XL6SshT
 
 static inline uint32 xl6SshKexSessionEvent(XL6SshKexSession* self)
 {
-    return xrtSshKexSessionEvent(&self->value);
+    return xrtSshKexSessionEvent(self->view);
 }
 
 static inline int xl6SshKexSessionNegotiation(XL6SshKexSession* self, XL6SshKexSelection* result)
 {
     *result = (XL6SshKexSelection){0};
     xsshkexnegotiation value;
-    int code = xrtSshKexSessionNegotiation(&self->value, &value);
+    int code = xrtSshKexSessionNegotiation(self->view, &value);
     if (code != XSSH_OK) return code;
-    const void* client = self->value.Transcript.ClientKexInit.Data;
+    const void* client = self->view->Transcript.ClientKexInit.Data;
     if (value.KexAlgorithm.Size)
         result->KexAlgorithm = xl6SshMessageRange(client, value.KexAlgorithm.Data, value.KexAlgorithm.Size);
     if (value.ServerHostKeyAlgorithm.Size)
@@ -75,49 +74,49 @@ static inline int xl6SshKexSessionCopy(int code, const xbytesview* view, void* d
 static inline int xl6SshKexSessionExchangeHash(XL6SshKexSession* self, void* data, size_t length, size_t* required)
 {
     xbytesview view;
-    int code = xrtSshKexSessionExchangeHash(&self->value, &view);
+    int code = xrtSshKexSessionExchangeHash(self->view, &view);
     return xl6SshKexSessionCopy(code, &view, data, length, required);
 }
 
 static inline int xl6SshKexSessionId(XL6SshKexSession* self, void* data, size_t length, size_t* required)
 {
     xbytesview view;
-    int code = xrtSshKexSessionId(&self->value, &view);
+    int code = xrtSshKexSessionId(self->view, &view);
     return xl6SshKexSessionCopy(code, &view, data, length, required);
 }
 
 static inline int xl6SshKexSessionHostKey(XL6SshKexSession* self, void* data, size_t length, size_t* required)
 {
     xbytesview view;
-    int code = xrtSshKexSessionHostKey(&self->value, &view);
+    int code = xrtSshKexSessionHostKey(self->view, &view);
     return xl6SshKexSessionCopy(code, &view, data, length, required);
 }
 
 static inline int xl6SshKexSessionHostKeyAccept(XL6SshKexSession* self)
 {
-    return xrtSshKexSessionHostKeyAccept(&self->value);
+    return xrtSshKexSessionHostKeyAccept(self->writable);
 }
 
 static inline int xl6SshKexSessionReadAbort(XL6SshKexSession* self)
 {
-    return xrtSshKexSessionReadAbort(&self->value);
+    return xrtSshKexSessionReadAbort(self->writable);
 }
 
 static inline int xl6SshKexSessionWriteAbort(XL6SshKexSession* self)
 {
-    return xrtSshKexSessionWriteAbort(&self->value);
+    return xrtSshKexSessionWriteAbort(self->writable);
 }
 
 static inline void xl6SshKexSessionFail(XL6SshKexSession* self)
 {
-    xrtSshKexSessionFail(&self->value);
+    xrtSshKexSessionFail(self->writable);
 }
 
 static inline int xl6SshKexSessionEcdhInitPrepare(XL6SshKexSession* self,
     void* data, size_t length, size_t size, size_t* next)
 {
     xsshwriter writer = {data, length, size};
-    int code = xrtSshKexSessionEcdhInitPrepare(&self->value, &writer);
+    int code = xrtSshKexSessionEcdhInitPrepare(self->writable, &writer);
     *next = writer.Size;
     return code;
 }
@@ -144,7 +143,7 @@ static inline int xl6SshKexSessionEcdhReplyPrepare(XL6SshKexSession* self,
 {
     xsshwriter writer = {data, length, size};
     xerror* prior = xrtTakeError();
-    int code = xrtSshKexSessionEcdhReplyPrepare(&self->value, &writer, signature);
+    int code = xrtSshKexSessionEcdhReplyPrepare(self->writable, &writer, signature);
     *next = writer.Size;
     return xl6SshKexSessionStatus(code, prior);
 }
@@ -153,49 +152,49 @@ static inline int xl6SshKexSessionNewKeysPrepare(XL6SshKexSession* self,
     void* data, size_t length, size_t size, size_t* next)
 {
     xsshwriter writer = {data, length, size};
-    int code = xrtSshKexSessionNewKeysPrepare(&self->value, &writer);
+    int code = xrtSshKexSessionNewKeysPrepare(self->writable, &writer);
     *next = writer.Size;
     return code;
 }
 
 static inline int xl6SshKexSessionReadCommit(XL6SshKexSession* self, XL6SshTransportCore* core)
 {
-    return xrtSshKexSessionReadCommit(&self->value, &core->value);
+    return xrtSshKexSessionReadCommit(self->writable, &core->value);
 }
 
 static inline int xl6SshKexSessionWriteCommit(XL6SshKexSession* self, XL6SshTransportCore* core)
 {
-    return xrtSshKexSessionWriteCommit(&self->value, &core->value);
+    return xrtSshKexSessionWriteCommit(self->writable, &core->value);
 }
 
 static inline int xl6SshKexSessionActivateWrite(XL6SshKexSession* self, XL6SshTransportCore* core, double timer)
 {
-    return xrtSshKexSessionActivateWrite(&self->value, &core->value, timer);
+    return xrtSshKexSessionActivateWrite(self->writable, &core->value, timer);
 }
 
 static inline int xl6SshKexSessionActivateRead(XL6SshKexSession* self, XL6SshTransportCore* core, double timer)
 {
-    return xrtSshKexSessionActivateRead(&self->value, &core->value, timer);
+    return xrtSshKexSessionActivateRead(self->writable, &core->value, timer);
 }
 
 static inline bool xl6SshKexSessionComplete(XL6SshKexSession* self, XL6SshTransportCore* core)
 {
-    return xrtSshKexSessionComplete(&self->value, &core->value);
+    return xrtSshKexSessionComplete(self->view, &core->value);
 }
 
 static inline uint32 xl6SshKexSessionPhase(XL6SshKexSession* self)
 {
-    return self->value.Phase;
+    return self->view->Phase;
 }
 
 static inline uint32 xl6SshKexSessionReadPending(XL6SshKexSession* self)
 {
-    return self->value.ReadPending;
+    return self->view->ReadPending;
 }
 
 static inline uint32 xl6SshKexSessionWritePending(XL6SshKexSession* self)
 {
-    return self->value.WritePending;
+    return self->view->WritePending;
 }
 
 #endif

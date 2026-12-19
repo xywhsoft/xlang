@@ -147,7 +147,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-[XSSH 接入密钥交换会话后](#2026-12-20-xssh-密钥交换会话)，25 个源码包共有 562 个范例、835 个测试、147 个性能测试和 152 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
+[XSSH 接入连接级交换后](#2026-12-20-xssh-连接级交换)，25 个源码包共有 567 个范例、844 个测试、148 个性能测试和 153 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
@@ -173,7 +173,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 4 | `xredis` | | 已映射 215 个函数、297 个常量、568 个字段和 12 种回调。双平台候选覆盖命令、回复、发布订阅、订阅恢复与自动重连、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING、自动补连、客户端缓存跟踪、ROLE、Sentinel 发现、主节点连接池与切换订阅、集群拓扑、逐次路由、节点连接池、地图刷新与托管集群客户端。工作线程回调退出问题、旧包退役和正式交付待解决。[客户端回执](../dev/release-materials/provenance/xrt-xredis-cluster-client-candidate-20261215.json) |
 | 4 | `xrpc` | | 已映射 63/63 个函数、108 个常量和 170 个字段，提供 18 个范例。方法索引可独立保留，回调按分派传入。创建和保留索引的额外分配待优化。[方法表验收记录](../dev/release-materials/provenance/xrt-rpc-methods-candidate-20261219.json) |
 | 4 | `xrudp` | | 双端候选覆盖 220/220 个函数，含端点、Peer、异步 Future 和 35 个示例。Windows 共享模块一次卸载中断的原因、Cipher 移交成本和正式交付仍待处理。[端点回执摘要](../dev/release-materials/xrudp-endpoint-20261215-index.json) |
-| 4 | `xssh` | | 已核对 586 个原生函数，语言层覆盖线格式、编解码、通道管理、回复队列、消息、收发、终端参数、通道请求、多通道集合、传输层消息、KEXINIT、传输状态、更新策略、传输对象、公钥、指纹、主机记录检查、密钥交换基础操作和会话的 336 个函数、246 个常量，提供 80 个范例。其余 250 个入口、旧包替换和交付待完成。[密钥交换会话验收记录](../dev/release-materials/provenance/xrt-ssh-kex-session-candidate-20261220.json) |
+| 4 | `xssh` | | 已核对 586 个原生函数，语言层覆盖线格式、编解码、通道管理、回复队列、消息、收发、终端参数、通道请求、多通道集合、传输层消息、KEXINIT、传输状态、更新策略、传输对象、公钥、指纹、主机记录检查、密钥交换基础操作、会话及连接级交换的 352 个函数、255 个常量，提供 85 个范例。其余 234 个入口、旧包替换和交付待完成。[连接级交换验收记录](../dev/release-materials/provenance/xrt-ssh-kex-exchange-candidate-20261220.json) |
 | 4 | `xtp` | `xws`, `xrudp` | 已映射 42/42 个原生函数、6 个内联函数、72 个常量，提供 26 个范例。TCP、TLS、WebSocket、XRUDP 写入均已有用例。TLS 的网络线程切换成本仍待优化。[双平台候选记录](../dev/release-materials/provenance/xrt-xtp-tls-candidate-20261219.json) |
 | 5 | `xllm` | | 离线及本机回环候选，71/71 有语言入口，支持同步与异步请求、取消、响应、配置、工具、借用、兼容历史、六种生命周期钩子和七种模型事件。外部引擎、证书存储和完整 Future 访问待接入。[四十三个范例](../lib/bindings/xllm/README.md) |
 | 5 | `xllm-session` | `xllm` | 离线及本机回环候选，97/97 有语言入口，含历史、分支、复制和借用请求、快照、持久化、压缩策略、模型调度、串行工具循环、渲染、事件钩子、离线驱动和逐轮模型事件。两项同名估算只计入 xllm。[五十七个范例](../lib/bindings/xllm-session/README.md) |
@@ -3493,3 +3493,24 @@ Linux x64 首次在模拟器里构建原生包时 GCC 超过 120 秒，日志保
 | 拒绝无效撤销 | 0.009 | 0.402 | 0.010 | 0.397 |
 
 创建与释放相对 C 栈对象每轮多 3 次 XRT 分配。预建对象后其余 5 项均未观察到额外 XRT 分配。内联存储区从原型的 512 字节调整到每个 768 字节，覆盖实测的 672 字节默认提案记录及服务端公钥。禁止 XRT 分配时仍可开始默认交换并反复撤销准备好的消息。调用耗时仍有差异，未达到完整零桥接开销标准，未安装到正式运行目录。
+
+## 2026-12-20 XSSH 连接级交换
+
+新增 16 个原生入口和 9 个常量，累计 352/586，核对 547 个语言签名。`KexExchange` 提供[版本事务](../lib/bindings/xssh/examples/exchange_version.xl)、[缓冲池](../lib/bindings/xssh/examples/exchange_pool.xl)、[复制记录](../lib/bindings/xssh/examples/exchange_record.xl)、[只读访问](../lib/bindings/xssh/examples/exchange_inspect.xl)和[准备消息](../lib/bindings/xssh/examples/exchange_prepare.xl)。内部会话复用独立会话的操作，不重复计入映射。`inspectSession` 仅提供只读访问。`withSession` 可推进事务，不能重建或销毁内部对象。
+
+[双端测试](../lib/bindings/xssh/test/exchange_duplex.xl)验证首次交换和重新协商。两个独立回调之间保留主机公钥，回调返回后之前取得的视图失效。关闭池句柄不会破坏交换对象持有的引用。回调内重入清理会被拒绝，显式关闭会延迟到退出回调后再归还底层资源。另有 4 个反向编译样例确认只读视图无法写入，借用对象无法清除或关闭。
+
+[验收记录](../dev/release-materials/provenance/xrt-ssh-kex-exchange-candidate-20261220.json)对应 `build/xrt25/ssh19/v19/`。Windows 初次 331 项工具测试通过。继承会话用例更名和清单检查后，332 项工具测试通过，两个内存用例分别在四种模式补测。完整源码包 227 项，安装包及绑定检查 228 项，合计 JIT 910 次、独立 AOT 909 次。9 个新测试与 5 个新范例按 4 种模式各重复 6 次，336/336 通过。37 套上游测试覆盖静态与动态，JIT 和独立 AOT 各 74 次。全部 567 个范例通过编译检查，每包抽取一个程序运行 JIT 和独立 AOT，25/25 通过。Linux x64 专项 29 项，合计 JIT 58 次、独立 AOT 57 次。两平台分别用双端和回调重入测试验证静态、动态共享模块各调用两次并物理卸载。
+
+[手写 C 对照](../lib/bindings/xssh/bench/kex_exchange.xl)在 Windows 并行构建期间运行，每项 9 对样本，每次预热计时 1,000 轮。表中为每轮中位耗时，单位为微秒。
+
+| 操作 | 静态 C | 静态 xlang | 动态 C | 动态 xlang |
+| --- | ---: | ---: | ---: | ---: |
+| 创建与释放 | 2.469 | 12.483 | 2.510 | 12.161 |
+| 就绪检查 | 0.014 | 0.915 | 0.016 | 0.989 |
+| 读取阶段 | 0.004 | 1.226 | 0.005 | 1.242 |
+| 准备与撤销提案 | 2.549 | 6.227 | 2.424 | 5.825 |
+| 拒绝过早借用 | 0.014 | 2.208 | 0.015 | 2.252 |
+| 拒绝未准备的提交 | 0.012 | 0.901 | 0.013 | 0.923 |
+
+创建与释放相对 C 栈对象每轮多 3 次 XRT 分配。准备与撤销提案时，双方每轮均分配 1 次。其余 4 项未观察到 XRT 分配。调用耗时仍有差异，未达到完整零桥接开销标准，未安装到正式运行目录。

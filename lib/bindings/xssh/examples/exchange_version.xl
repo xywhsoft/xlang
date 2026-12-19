@@ -1,0 +1,20 @@
+import "xssh" as s
+
+func main(...) as int
+    auto core = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    auto ex = s.KexExchange.init(s.XSSH_ROLE_CLIENT)
+    try
+        // 先把无换行的版本标识暂存到交换对象。
+        assert ex.versionPrepare(core, s.XSSH_TRANSPORT_LOCAL, "SSH-2.0-client") == 0
+        // 如果传输未提交，可撤销后换用新的版本标识。
+        assert ex.versionAbort(core) == 0
+        assert ex.versionPrepare(core, s.XSSH_TRANSPORT_LOCAL, "SSH-2.0-demo") == 0
+        assert core.identificationCommit(s.XSSH_TRANSPORT_LOCAL) == 0
+        assert ex.versionCommit(core) == 0
+        println(ex.pending == s.XSSH_KEX_EXCHANGE_PENDING_NONE)
+    finally
+        ex.close()
+        core.close()
+    end
+    return 0
+end

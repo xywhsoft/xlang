@@ -1,6 +1,6 @@
 # xssh 线格式与报文编解码
 
-这个候选包采用 XRT 的 xssh 合并头。原生层含 586 个公开函数，当前面向 xlang 的接口覆盖线格式、报文编解码、通道窗口、关闭状态、回复队列、单通道管理、通道消息、全局消息、通道收发、终端参数、通道请求、多通道管理、传输层消息、KEXINIT 协商消息、传输状态、更新策略、传输对象、公钥、指纹、主机记录检查、密钥交换基础操作和密钥交换会话的 336 个函数。其他模块仍在接入。只需本机数据即可运行以下示例。
+这个候选包采用 XRT 的 xssh 合并头。原生层含 586 个公开函数，当前面向 xlang 的接口覆盖线格式、报文编解码、通道窗口、关闭状态、回复队列、单通道管理、通道消息、全局消息、通道收发、终端参数、通道请求、多通道管理、传输层消息、KEXINIT 协商消息、传输状态、更新策略、传输对象、公钥、指纹、主机记录检查、密钥交换基础操作、密钥交换会话和连接级交换的 352 个函数。其他模块仍在接入。只需本机数据即可运行以下示例。
 
 | 顺序 | 运行命令 | 观察结果 |
 | --- | --- | --- |
@@ -84,6 +84,11 @@
 | 78 | `xl run examples/session_client.xl` | 客户端准备首条方法消息，读取公钥并撤销未发送的输出 |
 | 79 | `xl run examples/session_retry.xl` | 扩容重试，依次提交传输层和会话层 |
 | 80 | `xl run examples/session_server.xl` | 服务端读取客户端消息并取得待签名的 32 字节摘要 |
+| 81 | `xl run examples/exchange_version.xl` | 在传输提交前撤销或更改版本串 |
+| 82 | `xl run examples/exchange_pool.xl` | 检查连接级记录占用和归还的缓冲池块 |
+| 83 | `xl run examples/exchange_record.xl` | 将双方版本和提案复制到一个缓冲区并读取协商结果 |
+| 84 | `xl run examples/exchange_inspect.xl` | 进入只读回调，读取当前事件和算法 |
+| 85 | `xl run examples/exchange_prepare.xl` | 在可写回调里准备消息，将输出留给调用方 |
 
 安装匹配的包后进入其目录执行命令。在源码目录试用时把 `XLANG_PACKAGE_PATH` 设为仓库的 `lib/bindings` 绝对路径。
 
@@ -252,6 +257,16 @@
 3. 输出先由会话准备，再由传输层封包。确认可靠交付后依次调用传输层和会话层的 `writeCommit`。尚未交付时可以用 `writeAbort` 放弃本次准备。收到输入时先由传输层准备，按返回的工作区标志和 `Payload` 范围调用会话的 `readPrepare`，再依次提交传输层和会话层的读取。会话的 `readAbort` 会使本代交换进入失败状态。
 4. 服务端把 `exchangeHash` 交给签名服务，将返回的 SSH 签名交给 `ecdhReplyPrepare`。客户端验签通过后，用 `hostKey` 复制公钥，按主机名和端口核对预先信任的记录。仅在匹配且未撤销时调用 `acceptHostKey`。拒绝时调用 `fail` 并终止连接。
 5. 发送和接收 NEWKEYS 后分别调用 `activateWrite` 和 `activateRead`，时间使用单调时钟秒数。`complete` 确认两个方向都已切换。`sessionId` 始终返回首次协商的摘要。读取摘要、会话标识或公钥时，缓冲区不足会返回所需字节数。`clear` 擦除会话状态，最终仍应 `close` 释放对象。
+
+## 连接级交换
+
+已有完整版本和提案时，可以直接使用 `KexSession`。若需要随传输进度逐段保存握手记录，可用 `KexExchange` 管理记录和内部会话。完整双端流程见 [exchange_duplex.xl](test/exchange_duplex.xl)。
+
+- `init(role)` 使用全局分配器。`init(role, pool)` 持有缓冲池的引用，调用方可以提前关闭自己的池句柄。结束时调用 `close`。`clear` 清空动态记录并释放对池的引用。
+- 版本标识先 `versionPrepare`，再提交传输层的版本和交换对象的 `versionCommit`。未提交的版本可以撤销。发送 KEXINIT 前先 `kexInitPrepare`，接收时从传输层读取已验证的区间。传输提交成功后调用 `kexInitCommit`。
+- `ready` 成立后，可用 `transcriptSize` 量取空间并通过 `transcript` 复制版本串和两份提案。`begin` 使用 XRT 的安全随机源。服务端传入主机公钥，客户端传入空字节串。显式指定临时私钥时，调用者仍需清理原缓冲区。
+- `inspectSession` 提供只读视图。`withSession` 还可推进事务、确认已核对的主机公钥和激活双向密钥。两个回调均同步执行，离开回调后视图失效。需要长期保留的数据应在回调内写入自有缓冲区。回调内不可重入交换对象，关闭请求会等待回调结束后释放原生资源。
+- 双方向均已切换后，离开回调并调用交换对象的 `complete(core)`，然后才能继续下一代协商。失败时调用 `fail` 并终止连接。
 
 ## 验收
 

@@ -21,6 +21,7 @@ from check_xssh_hostkey import hostkey, hostkey_mapping
 from check_xssh_known_hosts import known_hosts, known_host_mapping
 from check_xssh_kex_method import kex_method, method_mapping
 from check_xssh_kex_session import kex_session, session_mapping
+from check_xssh_kex_exchange import kex_exchange, exchange_mapping
 from check_xssh_state import state_mapping, transport_state
 from check_xssh_transport_core import transport_core, transport_core_mapping
 from check_xssh_transport import transport_mapping, transport_messages
@@ -166,6 +167,15 @@ CONTRACTS = {
     "session_memory": "xssh KEX factory allocation failures, invalid role cleanup and stable heap passed",
     "kex_threads": "xssh KEX session foreign thread rejection and closed aliases passed",
     "kex_duplex": "xssh two endpoint KEX, trust gate, rekey and preserved session id passed",
+    "exchange_versions": "xssh exchange version transactions and retained pool passed",
+    "exchange_threads": "xssh exchange foreign thread rejection and closed aliases passed",
+    "exchange_expiry": "xssh exchange mutable and read only callback views expire passed",
+    "exchange_reentry": "xssh exchange reentrant clear blocked, callback recovery and deferred close passed",
+    "exchange_memory": "xssh exchange factory allocation failures, invalid role cleanup and stable heap passed",
+    "exchange_staging": "xssh exchange staging allocation failure, retry and stable heap passed",
+    "exchange_rollback": "xssh exchange KEXINIT staging rollback and safe begin retries passed",
+    "exchange_transcript": "xssh exchange transcript capacity, packed proposal ranges and stable generation passed",
+    "exchange_duplex": "xssh exchange owner, session callbacks, rekey and retained public key passed",
 }
 EXAMPLES = {
     "rekey_time": "true true",
@@ -248,6 +258,11 @@ EXAMPLES = {
     "session_client": "37 32",
     "session_retry": "37 true",
     "session_server": "32 true",
+    "exchange_version": "true",
+    "exchange_pool": "true\n0",
+    "exchange_record": "19 19 17",
+    "exchange_inspect": "true",
+    "exchange_prepare": "32",
 }
 
 
@@ -760,9 +775,10 @@ def language_mapping(table, manifest):
     hosts, trust = known_host_mapping(PACKAGE, table)
     method, dimensions = method_mapping(PACKAGE, table)
     sessions, events = session_mapping(PACKAGE, table)
+    exchange, steps = exchange_mapping(PACKAGE, table)
     return (mapping | packets | codecs | channel_mapping(table) | reply_mapping(table) | cores | payloads | queues | terminal
-            | request | collection | transport | proposals | states | counters | flow | keys | hosts | method | sessions,
-            constants | other | values | phases | tags | limits | options | names | defaults | types | preferences | actions | thresholds | kinds | sizes | trust | dimensions | events)
+            | request | collection | transport | proposals | states | counters | flow | keys | hosts | method | sessions | exchange,
+            constants | other | values | phases | tags | limits | options | names | defaults | types | preferences | actions | thresholds | kinds | sizes | trust | dimensions | events | steps)
 
 
 MANIFEST = {
@@ -773,9 +789,9 @@ MANIFEST = {
     "kind": "xlang-extlib",
     "artifact": {
         "kind": "source",
-        "cSources": ["native/xssh.c", "native/codec.c", "native/reply_queue.c", "native/channel_io.c", "native/channels.c", "native/transport_core.c", "native/kex_session.c"],
+        "cSources": ["native/xssh.c", "native/codec.c", "native/reply_queue.c", "native/channel_io.c", "native/channels.c", "native/transport_core.c", "native/kex_session.c", "native/kex_exchange.c"],
         "xlSources": ["src/wire.xl", "src/packet.xl", "src/codec.xl", "src/channel.xl", "src/reply_queue.xl", "src/channel_core.xl", "src/messages.xl",
-                      "src/channel_io.xl", "src/pty.xl", "src/requests.xl", "src/channels.xl", "src/transport.xl", "src/kexinit.xl", "src/transport_state.xl", "src/rekey.xl", "src/transport_core.xl", "src/hostkey.xl", "src/known_hosts.xl", "src/kex_method.xl", "src/kex_session.xl"],
+                      "src/channel_io.xl", "src/pty.xl", "src/requests.xl", "src/channels.xl", "src/transport.xl", "src/kexinit.xl", "src/transport_state.xl", "src/rekey.xl", "src/transport_core.xl", "src/hostkey.xl", "src/known_hosts.xl", "src/kex_method.xl", "src/kex_session.xl", "src/kex_exchange.xl"],
         "includeDirs": ["include"],
         "xrtModules": [
             "XRT_MODULE_CORE",
@@ -861,7 +877,7 @@ def audit(xrt, sdk, out):
     strings = "".join(f"SAME(__builtin_strcmp({name}, {json.dumps(value)}), 0);\n"
                       for name, value in constants.items() if isinstance(value, str))
     write_text(probe, declaration_probe(probe_table(table), numbers,
-               include='#include "../native/xssh.c"\n#include "xlang_xssh_packet.h"\n#include "xlang_xssh_channel_core.h"\n#include "xlang_xssh_messages.h"\n#include "xlang_xssh_pty.h"\n#include "xlang_xssh_requests.h"\n#include "xlang_xssh_transport.h"\n#include "xlang_xssh_kexinit.h"\n#include "xlang_xssh_transport_state.h"\n#include "xlang_xssh_rekey.h"\n#include "xlang_xssh_hostkey.h"\n#include "xlang_xssh_known_hosts.h"\n#include "xlang_xssh_kex_method.h"\n#include "xlang_xssh_kex_session.h"', api="XRT_API") + strings
+               include='#include "../native/xssh.c"\n#include "xlang_xssh_packet.h"\n#include "xlang_xssh_channel_core.h"\n#include "xlang_xssh_messages.h"\n#include "xlang_xssh_pty.h"\n#include "xlang_xssh_requests.h"\n#include "xlang_xssh_transport.h"\n#include "xlang_xssh_kexinit.h"\n#include "xlang_xssh_transport_state.h"\n#include "xlang_xssh_rekey.h"\n#include "xlang_xssh_hostkey.h"\n#include "xlang_xssh_known_hosts.h"\n#include "xlang_xssh_kex_method.h"\n#include "xlang_xssh_kex_session.h"\n#include "xlang_xssh_kex_exchange.h"', api="XRT_API") + strings
                + "SAME(sizeof(xsshtransportphase), sizeof(uint32)); SAME(sizeof(xsshrole), sizeof(uint32));\n"
                + "SAME(sizeof(xsshtransportdirection), sizeof(uint32)); SAME(sizeof(xsshtransportpacketkind), sizeof(uint32));\n"
                + "SAME(sizeof(xsshchannelcorephase), sizeof(uint32));\n"
@@ -895,7 +911,7 @@ def audit(xrt, sdk, out):
                                        | messages(table["records"]) | pty(table["records"])
                                        | requests(table["records"]) | transport_messages(table["records"])
                                        | kexinit(table["records"]) | transport_state(table["records"]) | rekey(table["records"]) | transport_core(table["records"])
-                                       | hostkey(table["records"]) | known_hosts(table["records"]) | kex_method(table["records"]) | kex_session(table["records"])
+                                       | hostkey(table["records"]) | known_hosts(table["records"]) | kex_method(table["records"]) | kex_session(table["records"]) | kex_exchange(table["records"])
                                        | {"xsshchannelsconfig": table["records"]["xsshchannelsconfig"]}
                                        | {k: v for k, v in channel_io(table["records"]).items() if k != "xsshchannelio"}),
                   mappedCallbacks=sorted(packet(table["callbacks"]) | channels(table["callbacks"])), mappedCallbackFields=[])

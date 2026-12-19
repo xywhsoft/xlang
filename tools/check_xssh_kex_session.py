@@ -83,6 +83,8 @@ def session_mapping(package, table):
             raise ValueError("KEX session adapter " + name)
 
     check("Init", "xrtSshKexSessionInit(&self->value, (xsshrole)role)", "xrtFree(self)")
+    check("Init", "self->access.view = &self->value;", "self->access.writable = &self->value;",
+          "*output = &self->access;")
     check("Clear", "xrtSshKexSessionClear(&self->value); releaseTranscript(self, self->backing); self->backing = NULL;")
     check("Drop", "xl6SshKexSessionClear(self); xrtFree(self);")
     check("destroyKexSession", "xl6SshKexSessionDrop(raw);")
@@ -97,30 +99,31 @@ def session_mapping(package, table):
           "xrtSshKexSessionBeginWithPrivate(&self->value, &core->value, &packed, host, *key)",
           "xrtSshKexSessionBegin(&self->value, &core->value, &packed, host)",
           "if (code == XSSH_OK) { releaseTranscript(self, self->backing); self->backing = next; } else { releaseTranscript(self, next); }")
-    check("Negotiation", "xrtSshKexSessionNegotiation(&self->value, &value)", "self->value.Transcript.ClientKexInit.Data")
+    check("Negotiation", "xrtSshKexSessionNegotiation(self->view, &value)", "self->view->Transcript.ClientKexInit.Data")
     for field in ("KexAlgorithm", "ServerHostKeyAlgorithm", "CipherClientToServer", "CipherServerToClient",
                   "MacClientToServer", "MacServerToClient", "CompressionClientToServer", "CompressionServerToClient"):
         check("Negotiation", f"if (value.{field}.Size) result->{field} = xl6SshMessageRange(client, value.{field}.Data, value.{field}.Size)")
     check("Copy", "if (code != XSSH_OK) return code; *required = view->Size;",
           "if (length < view->Size) return XSSH_ERROR_SPACE;", "memcpy(data, view->Data, view->Size)")
     for op in ("ExchangeHash", "Id", "HostKey"):
-        check(op, f"xrtSshKexSession{op}(&self->value, &view)", "xl6SshKexSessionCopy(code, &view, data, length, required)")
-    for op in ("Event", "Fail", "HostKeyAccept", "ReadAbort", "WriteAbort"):
-        check(op, f"xrtSshKexSession{op}(&self->value)")
+        check(op, f"xrtSshKexSession{op}(self->view, &view)", "xl6SshKexSessionCopy(code, &view, data, length, required)")
+    check("Event", "xrtSshKexSessionEvent(self->view)")
+    for op in ("Fail", "HostKeyAccept", "ReadAbort", "WriteAbort"):
+        check(op, f"xrtSshKexSession{op}(self->writable)")
     for op in ("EcdhInit", "EcdhReply", "NewKeys"):
         extra = ", signature" if op == "EcdhReply" else ""
         check(op + "Prepare", "xsshwriter writer = {data, length, size}",
-              f"xrtSshKexSession{op}Prepare(&self->value, &writer{extra})", "*next = writer.Size;")
+              f"xrtSshKexSession{op}Prepare(self->writable, &writer{extra})", "*next = writer.Size;")
     check("ReadPrepare", "xl6SshMessagePayload(data, length, range, &payload)",
-          "xrtSshKexSessionReadPrepare(&self->value, &core->value, payload, self->peer, sizeof(self->peer), required)",
+          "xrtSshKexSessionReadPrepare(self->writable, &core->value, payload, self->peer, sizeof(self->peer), required)",
           "return xl6SshKexSessionStatus(code, prior);")
     check("EcdhReplyPrepare", "return xl6SshKexSessionStatus(code, prior);")
     check("Status", "xrtSetErrorTake(prior)", "XCRYPTO_ERROR_SIGNATURE", "XCRYPTO_ERROR_KEY_AGREEMENT")
     check("ReadPrepareAll", "xl6SshKexSessionReadPrepare(self, core, data, length, NULL, required)")
     for op in ("ReadCommit", "WriteCommit", "ActivateWrite", "ActivateRead"):
         extra = ", timer" if op.startswith("Activate") else ""
-        check(op, f"xrtSshKexSession{op}(&self->value, &core->value{extra})")
-    check("Complete", "xrtSshKexSessionComplete(&self->value, &core->value)")
+        check(op, f"xrtSshKexSession{op}(self->writable, &core->value{extra})")
+    check("Complete", "xrtSshKexSessionComplete(self->view, &core->value)")
     for name in ("Phase", "ReadPending", "WritePending"):
-        check(name, f"return self->value.{name};")
+        check(name, f"return self->view->{name};")
     return mapping, tags

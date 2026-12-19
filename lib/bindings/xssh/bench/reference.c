@@ -1036,3 +1036,50 @@ cleanup:
     xrtSshTransportCoreClear(&core);
     return ok;
 }
+
+int xsshKexExchangeReference(size_t count, int scenario, SshSample* sample)
+{
+    xsshtransportcore core;
+    xsshkexexchange ex;
+    uint8 proposal[512];
+    xbytesview input;
+    if (!sessionProposal(XSSH_ROLE_CLIENT, proposal, sizeof(proposal), &input) ||
+        !xrtSshTransportCoreInit(&core, XSSH_ROLE_CLIENT, 0, NULL, 0.0) ||
+        !xrtSshKexExchangeInit(&ex, NULL, XSSH_ROLE_CLIENT)) return 0;
+    int ok = 0;
+    if (xrtSshKexExchangeVersionPrepare(&ex, &core, XSSH_TRANSPORT_LOCAL, (xstrview){"SSH-2.0-client", 14}) ||
+        xrtSshTransportCoreIdentificationCommit(&core, XSSH_TRANSPORT_LOCAL) ||
+        xrtSshKexExchangeVersionCommit(&ex, &core) ||
+        xrtSshKexExchangeVersionPrepare(&ex, &core, XSSH_TRANSPORT_PEER, (xstrview){"SSH-2.0-server", 14}) ||
+        xrtSshTransportCoreIdentificationCommit(&core, XSSH_TRANSPORT_PEER) ||
+        xrtSshKexExchangeVersionCommit(&ex, &core)) goto cleanup;
+    SshSample before;
+    xsshSampleHeap(&before);
+    double started = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        if (scenario == 0) {
+            xsshkexexchange fresh;
+            if (!xrtSshKexExchangeInit(&fresh, NULL, XSSH_ROLE_CLIENT)) goto cleanup;
+            xrtSshKexExchangeClear(&fresh);
+        } else if (scenario == 1) {
+            if (xrtSshKexExchangeReady(&ex, &core)) goto cleanup;
+        } else if (scenario == 2) {
+            if (ex.Phase != XSSH_KEX_EXCHANGE_KEXINIT) goto cleanup;
+        } else if (scenario == 3) {
+            if (xrtSshKexExchangeKexInitPrepare(&ex, &core, XSSH_TRANSPORT_LOCAL, input) != XSSH_OK ||
+                xrtSshKexExchangeKexInitAbort(&ex, &core) != XSSH_OK) goto cleanup;
+        } else if (scenario == 4) {
+            if (xrtSshKexExchangeSessionConst(&ex)) goto cleanup;
+        } else if (xrtSshKexExchangeVersionCommit(&ex, &core) != XSSH_ERROR_STATE) goto cleanup;
+    }
+    double elapsed = xrtTimer() - started;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    ok = 1;
+cleanup:
+    xrtSshKexExchangeClear(&ex);
+    xrtSshTransportCoreClear(&core);
+    return ok;
+}

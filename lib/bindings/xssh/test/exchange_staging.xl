@@ -1,0 +1,67 @@
+import "xssh" as s
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func exercise()
+    auto core = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    auto exchange = s.KexExchange.init(s.XSSH_ROLE_CLIENT)
+    auto version = "SSH-2.0-test"
+    try
+        bool hit = false
+        assert failAfter(uint64(0))
+        try
+            auto status = exchange.versionPrepare(core, s.XSSH_TRANSPORT_LOCAL, version)
+            assert status != 0
+        catch MemoryError
+            hit = true
+        finally
+            hit = failureTriggered()
+            clearFailure()
+        end
+        assert hit and exchange.pending == s.XSSH_KEX_EXCHANGE_PENDING_NONE
+        assert exchange.versionPrepare(core, s.XSSH_TRANSPORT_LOCAL, version) == 0
+        assert exchange.versionAbort(core) == 0 and exchange.pending == s.XSSH_KEX_EXCHANGE_PENDING_NONE
+    finally
+        exchange.close()
+        core.close()
+    end
+end
+
+func main(...) as int
+    exercise()
+    auto before = heapSnapshot()
+    for i in range(12)
+        exercise()
+    end
+    auto after = heapSnapshot()
+    assert before.Enabled and before.LiveCount == after.LiveCount and before.LiveBytes == after.LiveBytes
+    assert before.InvalidFreeCount == after.InvalidFreeCount and before.DoubleFreeCount == after.DoubleFreeCount
+    println("xssh exchange staging allocation failure, retry and stable heap passed")
+    return 0
+end

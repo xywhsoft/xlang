@@ -1,26 +1,38 @@
 #include "xlang_xssh_kex_session.h"
 
+/* Only the owning class exposes init, begin, clear and drop. The access
+ * record is the first member so those methods can recover the allocation. */
+typedef struct XL6SshKexOwner {
+    XL6SshKexSession access;
+    xsshkexsession value;
+    uint8* backing;
+    uint8 local[2][768];
+} XL6SshKexOwner;
+
 int xl6SshKexSessionInit(uint32 role, XL6SshKexSession** output)
 {
     *output = NULL;
-    XL6SshKexSession* self = xrtCalloc(1, sizeof(*self));
+    XL6SshKexOwner* self = xrtCalloc(1, sizeof(*self));
     if (!self) return -1;
     if (!xrtSshKexSessionInit(&self->value, (xsshrole)role)) {
         xrtFree(self);
         xrtSetErrorKind(XERR_ARGUMENT);
         return -1;
     }
-    *output = self;
+    self->access.view = &self->value;
+    self->access.writable = &self->value;
+    *output = &self->access;
     return 0;
 }
 
-static void releaseTranscript(XL6SshKexSession* self, uint8* data)
+static void releaseTranscript(XL6SshKexOwner* self, uint8* data)
 {
     if (data && data != self->local[0] && data != self->local[1]) xrtFree(data);
 }
 
-void xl6SshKexSessionClear(XL6SshKexSession* self)
+void xl6SshKexSessionClear(XL6SshKexSession* access)
 {
+    XL6SshKexOwner* self = (XL6SshKexOwner*)access;
     xrtSshKexSessionClear(&self->value);
     releaseTranscript(self, self->backing);
     self->backing = NULL;
@@ -46,9 +58,10 @@ const XL6_ForeignViewDescriptorV1 xl6SshKexSessionPolicy = {
 };
 
 /* TransportCore arguments already enter their declared call scope before dispatch. */
-static int beginSession(XL6SshKexSession* self, XL6SshTransportCore* core,
+static int beginSession(XL6SshKexSession* access, XL6SshTransportCore* core,
     xbytesview cv, xbytesview sv, xbytesview ci, xbytesview si, xbytesview host, const xbytesview* key)
 {
+    XL6SshKexOwner* self = (XL6SshKexOwner*)access;
     xsshkextranscript original = {cv, sv, ci, si}, packed;
     size_t size;
     int code = xrtSshKexTranscriptMeasure(&original, &size);
@@ -98,7 +111,7 @@ int xl6SshKexSessionReadPrepare(XL6SshKexSession* self, XL6SshTransportCore* cor
     *required = 0;
     if (!xl6SshMessagePayload(data, length, range, &payload)) return XSSH_ERROR_ARGUMENT;
     xerror* prior = xrtTakeError();
-    int code = xrtSshKexSessionReadPrepare(&self->value, &core->value, payload,
+    int code = xrtSshKexSessionReadPrepare(self->writable, &core->value, payload,
                                            self->peer, sizeof(self->peer), required);
     return xl6SshKexSessionStatus(code, prior);
 }

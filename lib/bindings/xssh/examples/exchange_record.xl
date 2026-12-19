@@ -1,0 +1,75 @@
+import "xssh" as s
+
+func identify(s.KexExchange ex, s.TransportCore core, string local, string peer)
+    assert ex.versionPrepare(core, s.XSSH_TRANSPORT_LOCAL, local) == 0
+    assert core.identificationCommit(s.XSSH_TRANSPORT_LOCAL) == 0 and ex.versionCommit(core) == 0
+    assert ex.versionPrepare(core, s.XSSH_TRANSPORT_PEER, peer) == 0
+    assert core.identificationCommit(s.XSSH_TRANSPORT_PEER) == 0 and ex.versionCommit(core) == 0
+end
+
+func dataBlock(int n) as Buffer
+    auto value = Buffer(n)
+    assert value.resize(n)
+    return value
+end
+
+func proposal(c_uint role) as bytes
+    auto output = dataBlock(512)
+    auto code, size = s.KexInit.writeSecure(output, role)
+    assert code == 0 and output.resize(int(size))
+    return output.toBytes()
+end
+
+// 在内存中模拟两端收发。发起方先保存提案，接收方从传输层返回的区间取出提案。
+func transfer(s.KexExchange tx, s.TransportCore sender, s.KexExchange rx, s.TransportCore receiver, bytes payload)
+    auto wire = dataBlock(1024)
+    auto plain = dataBlock(1024)
+    assert tx.kexInitPrepare(sender, s.XSSH_TRANSPORT_LOCAL, payload) == 0
+    auto a, n = sender.writePrepare(wire, payload, 1.0)
+    assert a == 0 and wire.resize(int(n))
+    auto b, sent = sender.writeCommit(1.0)
+    assert b == 0 and tx.kexInitCommit(sender) == 0
+    auto c, packet, length, workspace = receiver.readPrepare(wire, plain, 1.0)
+    assert c == 0 and length == n
+    if workspace then
+        assert rx.kexInitPrepare(receiver, s.XSSH_TRANSPORT_PEER, plain, packet.Payload) == 0
+    else
+        assert rx.kexInitPrepare(receiver, s.XSSH_TRANSPORT_PEER, wire, packet.Payload) == 0
+    end
+    auto d, received = receiver.readCommit(1.0)
+    assert d == 0 and rx.kexInitCommit(receiver) == 0
+end
+
+func main(...) as int
+    auto client = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    auto server = s.TransportCore.init(s.XSSH_ROLE_SERVER, 0.0)
+    auto pool = s.ChannelPool.open()
+    auto ce = s.KexExchange.init(s.XSSH_ROLE_CLIENT, pool)
+    auto de = s.KexExchange.init(s.XSSH_ROLE_SERVER, pool)
+    try
+        identify(ce, client, "SSH-2.0-xssh_client", "SSH-2.0-xssh_server")
+        identify(de, server, "SSH-2.0-xssh_server", "SSH-2.0-xssh_client")
+        auto left = proposal(s.XSSH_ROLE_CLIENT)
+        auto right = proposal(s.XSSH_ROLE_SERVER)
+        transfer(ce, client, de, server, left)
+        transfer(de, server, ce, client, right)
+        assert ce.ready(client) and de.ready(server)
+        // 先量取空间，再复制完整记录。字段是相对于这个缓冲区的偏移和长度。
+        auto code, size = ce.transcriptSize()
+        assert code == 0
+        auto data = dataBlock(int(size))
+        auto done, record, endAt = ce.transcript(data)
+        assert done == 0 and size == endAt
+        auto ok, choice = s.KexInit.negotiate(data, record.ClientKexInit, data, record.ServerKexInit)
+        assert ok == 0
+        println(record.ClientVersion.Size, record.ServerVersion.Size, choice.KexAlgorithm.Size)
+    finally
+        de.close()
+        ce.close()
+        server.close()
+        client.close()
+        assert pool.liveBlocks == 0
+        pool.close()
+    end
+    return 0
+end

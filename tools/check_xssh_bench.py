@@ -18,6 +18,7 @@ WORKLOADS = {"wire": ("read", "buffer", "write", "literal", "truncated", "choose
              "transport_core": ("lifetime", "gate", "timer", "state", "inspect", "reject"),
              "hostkey": ("read", "line", "decode", "match", "fingerprint", "verify"),
              "known_hosts": ("line", "patterns", "key", "next", "check", "reject"),
+             "kex_exchange": ("lifetime", "ready", "phase", "prepare", "inspect", "reject"),
              "kex_session": ("lifetime", "event", "negotiation", "prepare", "complete", "reject"),
              "kex_method": ("read", "write", "measure", "pack", "digest", "derive"),
              "messages": ("read", "range", "write", "request", "reject", "failure", "bytes_range", "buffer"),

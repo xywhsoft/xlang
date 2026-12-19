@@ -1,0 +1,38 @@
+import "xssh" as s
+
+func main(...) as int
+    auto pool = s.ChannelPool.open()
+    auto ex = s.KexExchange.init(s.XSSH_ROLE_CLIENT, pool)
+    auto core = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    pool.close()
+    try
+        assert ex.phase == s.XSSH_KEX_EXCHANGE_IDENTIFICATION and ex.pending == s.XSSH_KEX_EXCHANGE_PENDING_NONE
+        assert not ex.withSession(func(s.KexSessionRef state) as bool
+            return true
+        end)
+        assert not ex.inspectSession(func(s.KexSessionView value) as bool
+            return true
+        end)
+        assert ex.versionPrepare(core, s.XSSH_TRANSPORT_LOCAL, "SSH-1.99-old") != 0
+        assert ex.versionPrepare(core, s.XSSH_TRANSPORT_LOCAL, "SSH-2.0-client") == 0
+        assert ex.pending == s.XSSH_KEX_EXCHANGE_PENDING_VERSION and ex.versionCommit(core) != 0
+        assert ex.versionAbort(core) == 0
+        assert ex.versionPrepare(core, s.XSSH_TRANSPORT_PEER, "SSH-1.99-peer") == 0
+        assert core.identificationCommit(s.XSSH_TRANSPORT_PEER) == 0
+        assert ex.versionAbort(core) != 0 and ex.versionCommit(core) == 0
+        assert ex.versionPrepare(core, s.XSSH_TRANSPORT_LOCAL, "SSH-2.0-client") == 0
+        assert core.identificationCommit(s.XSSH_TRANSPORT_LOCAL) == 0
+        assert ex.versionCommit(core) == 0 and ex.phase == s.XSSH_KEX_EXCHANGE_KEXINIT
+        auto code, size = ex.transcriptSize()
+        assert code != 0 and size == 0 and not ex.ready(core)
+        ex.fail()
+        assert ex.phase == s.XSSH_KEX_EXCHANGE_FAILED
+        ex.clear()
+        ex.clear()
+        println("xssh exchange version transactions and retained pool passed")
+    finally
+        ex.close()
+        core.close()
+    end
+    return 0
+end

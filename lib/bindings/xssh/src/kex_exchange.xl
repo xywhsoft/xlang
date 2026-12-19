@@ -1,0 +1,80 @@
+export const c_uint XSSH_KEX_EXCHANGE_IDENTIFICATION = 0
+export const c_uint XSSH_KEX_EXCHANGE_KEXINIT = 1
+export const c_uint XSSH_KEX_EXCHANGE_READY = 2
+export const c_uint XSSH_KEX_EXCHANGE_METHOD = 3
+export const c_uint XSSH_KEX_EXCHANGE_COMPLETE = 4
+export const c_uint XSSH_KEX_EXCHANGE_FAILED = 5
+export const c_uint XSSH_KEX_EXCHANGE_PENDING_NONE = 0
+export const c_uint XSSH_KEX_EXCHANGE_PENDING_VERSION = 1
+export const c_uint XSSH_KEX_EXCHANGE_PENDING_KEXINIT = 2
+
+export extern "XL6SshKexRef*" class KexSessionRef @header("xlang_xssh_kex_exchange.h") @lifetime("callback")
+    native point handle
+    extern "xl6SshKexSessionEvent" @no_raise func nextEvent() as c_uint
+    extern "xl6SshKexSessionNegotiation" @no_raise @c_outputs(-1,1) func negotiation() as (c_int, KexSelection)
+    extern "xl6SshKexSessionExchangeHash" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func exchangeHash(Buffer output) as (c_int, c_size)
+    extern "xl6SshKexSessionId" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func sessionId(Buffer output) as (c_int, c_size)
+    extern "xl6SshKexSessionHostKey" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func hostKey(Buffer output) as (c_int, c_size)
+    extern "xl6SshKexSessionHostKeyAccept" @no_raise func acceptHostKey() as c_int
+    extern "xl6SshKexSessionFail" @no_raise func fail()
+    extern "xl6SshKexSessionEcdhInitPrepare" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,4) func ecdhInitPrepare(Buffer output, c_size size=0) as (c_int, c_size)
+    extern "xl6SshKexSessionEcdhReplyPrepare" @no_raise @c_span(0,"void*","size_t") @c_bytes_view(1) @c_outputs(-1,5) func ecdhReplyPrepare(Buffer output, bytes signature, c_size size=0) as (c_int, c_size)
+    extern "xl6SshKexSessionNewKeysPrepare" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,4) func newKeysPrepare(Buffer output, c_size size=0) as (c_int, c_size)
+    extern "xl6SshKexSessionReadPrepareAll" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,4) func readPrepare(TransportCore core, Buffer input) as (c_int, c_size)
+    extern "xl6SshKexSessionReadPrepare" @no_raise @c_span(1,"const void*","size_t") @c_ref(2) @c_outputs(-1,5) func readPrepare(TransportCore core, Buffer input, WireRange range) as (c_int, c_size)
+    extern "xl6SshKexSessionReadPrepareAll" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,4) func readPrepare(TransportCore core, bytes input) as (c_int, c_size)
+    extern "xl6SshKexSessionReadPrepare" @no_raise @c_span(1,"const void*","size_t") @c_ref(2) @c_outputs(-1,5) func readPrepare(TransportCore core, bytes input, WireRange range) as (c_int, c_size)
+    extern "xl6SshKexSessionWriteCommit" @no_raise func writeCommit(TransportCore core) as c_int
+    extern "xl6SshKexSessionWriteAbort" @no_raise func writeAbort() as c_int
+    extern "xl6SshKexSessionActivateWrite" @no_raise func activateWrite(TransportCore core, c_double timerSeconds) as c_int
+    extern "xl6SshKexSessionReadCommit" @no_raise func readCommit(TransportCore core) as c_int
+    extern "xl6SshKexSessionReadAbort" @no_raise func readAbort() as c_int
+    extern "xl6SshKexSessionActivateRead" @no_raise func activateRead(TransportCore core, c_double timerSeconds) as c_int
+    extern "xl6SshKexSessionComplete" @no_raise func complete(TransportCore core) as bool
+    extern "xl6SshKexSessionPhase" @no_raise get phase() as c_uint
+    extern "xl6SshKexSessionReadPending" @no_raise get readPending() as c_uint
+    extern "xl6SshKexSessionWritePending" @no_raise get writePending() as c_uint
+end
+
+export extern "XL6SshKexView*" class KexSessionView @header("xlang_xssh_kex_exchange.h") @lifetime("callback")
+    native point handle
+    extern "xl6SshKexSessionEvent" @no_raise func nextEvent() as c_uint
+    extern "xl6SshKexSessionNegotiation" @no_raise @c_outputs(-1,1) func negotiation() as (c_int, KexSelection)
+    extern "xl6SshKexSessionExchangeHash" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func exchangeHash(Buffer output) as (c_int, c_size)
+    extern "xl6SshKexSessionId" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func sessionId(Buffer output) as (c_int, c_size)
+    extern "xl6SshKexSessionHostKey" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func hostKey(Buffer output) as (c_int, c_size)
+    extern "xl6SshKexSessionComplete" @no_raise func complete(TransportCore core) as bool
+    extern "xl6SshKexSessionPhase" @no_raise get phase() as c_uint
+    extern "xl6SshKexSessionReadPending" @no_raise get readPending() as c_uint
+    extern "xl6SshKexSessionWritePending" @no_raise get writePending() as c_uint
+end
+
+extern "xl6SshKexExchangeDrop" @header("xlang_xssh_kex_exchange.h") @no_raise func _dropKexExchange(KexExchange value)
+
+export extern "XL6SshKexExchange*" class KexExchange @header("xlang_xssh_kex_exchange.h") @lifetime("owned") @policy("xl6SshKexExchangePolicy") @scope("XL6SshExchangeScope")
+    native point handle
+    static extern "xl6SshKexExchangeInit" @no_raise @c_result("owned_view") @factory(1,0,_dropKexExchange) func init(c_uint role) as KexExchange
+    static extern "xl6SshKexExchangeWithPool" @no_raise @c_result("owned_view") @factory(2,0,_dropKexExchange) func init(c_uint role, ChannelPool pool) as KexExchange
+    extern "xl6SshKexExchangeClear" @no_raise func clear()
+    extern "xl6SshKexExchangeVersionPrepare" @no_raise @c_text_view(2) func versionPrepare(TransportCore core, c_uint direction, string version) as c_int
+    extern "xl6SshKexExchangeKexInitPrepareAll" @no_raise @c_span(2,"const void*","size_t") func kexInitPrepare(TransportCore core, c_uint direction, bytes input) as c_int
+    extern "xl6SshKexExchangeKexInitPrepare" @no_raise @c_span(2,"const void*","size_t") @c_ref(3) func kexInitPrepare(TransportCore core, c_uint direction, bytes input, WireRange range) as c_int
+    extern "xl6SshKexExchangeKexInitPrepareAll" @no_raise @c_span(2,"const void*","size_t") func kexInitPrepare(TransportCore core, c_uint direction, Buffer input) as c_int
+    extern "xl6SshKexExchangeKexInitPrepare" @no_raise @c_span(2,"const void*","size_t") @c_ref(3) func kexInitPrepare(TransportCore core, c_uint direction, Buffer input, WireRange range) as c_int
+    extern "xl6SshKexExchangeVersionCommit" @no_raise func versionCommit(TransportCore core) as c_int
+    extern "xl6SshKexExchangeVersionAbort" @no_raise func versionAbort(TransportCore core) as c_int
+    extern "xl6SshKexExchangeKexInitCommit" @no_raise func kexInitCommit(TransportCore core) as c_int
+    extern "xl6SshKexExchangeKexInitAbort" @no_raise func kexInitAbort(TransportCore core) as c_int
+    extern "xl6SshKexExchangeComplete" @no_raise func complete(TransportCore core) as c_int
+    extern "xl6SshKexExchangeReady" @no_raise func ready(TransportCore core) as bool
+    extern "xl6SshKexExchangeTranscriptSize" @no_raise @c_outputs(-1,1) func transcriptSize() as (c_int, c_size)
+    extern "xl6SshKexExchangeTranscript" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,4,5) func transcript(Buffer output, c_size size=0) as (c_int, KexTranscript, c_size)
+    extern "xl6SshKexExchangeBegin" @no_raise @c_bytes_view(1) func begin(TransportCore core, bytes serverHostKey) as c_int
+    extern "xl6SshKexExchangeBeginWithPrivate" @no_raise @c_bytes_view(1) @c_span(2,"const void*","size_t") func beginWithPrivate(TransportCore core, bytes serverHostKey, Buffer privateKey) as c_int
+    extern "xl6SshKexExchangeSession" @no_raise @c_sync_callback(0,-1,0,"last","xlang_xssh_kex_exchange.h") func withSession(func(KexSessionRef) as bool visit) as bool
+    extern "xl6SshKexExchangeSessionConst" @no_raise @c_sync_callback(0,-1,0,"last","xlang_xssh_kex_exchange.h") func inspectSession(func(KexSessionView) as bool inspect) as bool
+    extern "xl6SshKexExchangeFail" @no_raise func fail()
+    extern "xl6SshKexExchangePhase" @no_raise get phase() as c_uint
+    extern "xl6SshKexExchangePending" @no_raise get pending() as c_uint
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

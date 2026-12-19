@@ -1,0 +1,209 @@
+import "xssh" as s
+
+func identify(s.KexExchange ex, s.TransportCore core, string local, string peer)
+    assert ex.versionPrepare(core, s.XSSH_TRANSPORT_LOCAL, local) == 0
+    assert core.identificationCommit(s.XSSH_TRANSPORT_LOCAL) == 0 and ex.versionCommit(core) == 0
+    assert ex.versionPrepare(core, s.XSSH_TRANSPORT_PEER, peer) == 0
+    assert core.identificationCommit(s.XSSH_TRANSPORT_PEER) == 0 and ex.versionCommit(core) == 0
+end
+
+func dataBlock(int n) as Buffer
+    auto value = Buffer(n)
+    assert value.resize(n)
+    return value
+end
+
+func proposal(c_uint role, bytes cookie, bool initial) as bytes
+    auto output = dataBlock(512)
+    auto code, size = s.KexInit.write(output, cookie, role, initial)
+    assert code == 0 and output.resize(int(size))
+    return output.toBytes()
+end
+
+func transfer(s.KexExchange tx, s.TransportCore sender, s.KexExchange rx, s.TransportCore receiver, bytes payload)
+    auto wire = dataBlock(1024)
+    auto plain = dataBlock(1024)
+    assert tx.kexInitPrepare(sender, s.XSSH_TRANSPORT_LOCAL, payload) == 0
+    auto a, n = sender.writePrepare(wire, payload, 1.0)
+    assert a == 0 and wire.resize(int(n))
+    auto b, sent = sender.writeCommit(1.0)
+    assert b == 0 and tx.kexInitCommit(sender) == 0
+    auto c, packet, length, workspace = receiver.readPrepare(wire, plain, 1.0)
+    assert c == 0 and length == n
+    if workspace then
+        assert rx.kexInitPrepare(receiver, s.XSSH_TRANSPORT_PEER, plain, packet.Payload) == 0
+    else
+        assert rx.kexInitPrepare(receiver, s.XSSH_TRANSPORT_PEER, wire, packet.Payload) == 0
+    end
+    auto d, received = receiver.readCommit(1.0)
+    assert d == 0 and rx.kexInitCommit(receiver) == 0
+end
+
+func start(s.KexExchange ex, s.TransportCore core, bytes host, bytes fixture)
+    auto key = Buffer(fixture)
+    try
+        auto code = ex.beginWithPrivate(core, host, key)
+        assert code == 0
+    finally
+        s.KexMethod.wipe(key)
+    end
+end
+
+func send(s.KexSessionRef tx, s.TransportCore sender, s.KexSessionRef rx, s.TransportCore receiver, bytes payload, bool initial)
+    auto wire = dataBlock(1024)
+    auto plain = dataBlock(1024)
+    auto a, size = sender.writePrepare(wire, payload, 1.0)
+    assert a == 0 and wire.resize(int(size))
+    assert tx.writeCommit(sender) == s.XSSH_ERROR_STATE
+    auto b, sent = sender.writeCommit(1.0)
+    assert b == 0 and tx.writeCommit(sender) == 0
+    auto c, packet, endAt, inPlain = receiver.readPrepare(wire, plain, 1.0)
+    assert c == 0 and endAt == size and inPlain != initial
+    auto range = packet.Payload
+    auto wrong = range
+    wrong.Offset = size + 1024
+    auto invalid, zero = rx.readPrepare(receiver, wire, wrong)
+    assert invalid == s.XSSH_ERROR_ARGUMENT and zero == 0 and rx.readPending == s.XSSH_KEX_PACKET_NONE
+    if inPlain then
+        auto d, need = rx.readPrepare(receiver, plain, range)
+        assert d == 0
+    else
+        auto e, need = rx.readPrepare(receiver, wire.toBytes(), range)
+        assert e == 0
+    end
+    assert rx.readPending != s.XSSH_KEX_PACKET_NONE
+    assert rx.readCommit(receiver) == s.XSSH_ERROR_STATE
+    auto f, received = receiver.readCommit(1.0)
+    assert f == 0 and rx.readCommit(receiver) == 0 and rx.readPending == s.XSSH_KEX_PACKET_NONE
+end
+
+func activate(s.KexSessionRef tx, s.TransportCore sender, s.KexSessionRef rx, s.TransportCore receiver, bool initial)
+    auto payload = dataBlock(1)
+    auto a, size = tx.newKeysPrepare(payload)
+    assert a == 0 and size == 1
+    send(tx, sender, rx, receiver, payload.toBytes(), initial)
+    assert tx.activateWrite(sender, -1.0) == s.XSSH_ERROR_ARGUMENT
+    assert tx.activateWrite(sender, 1.0) == 0
+    assert rx.activateRead(receiver, 1.0) == 0
+end
+
+func exchange(s.KexSessionRef c, s.TransportCore client, s.KexSessionRef d, s.TransportCore server, bool initial, bytes expected, bytes sig)
+    auto pin = dataBlock(51)
+    auto a, n = s.HostKey.writeEd25519PublicKey(pin, b"\xda\x29\xe9\x5b\x02\xe0\x0f\xfa\x15\x64\x57\x75\xfb\x1d\x2b\xa2\x22\xa1\x94\x33\x95\xee\xa0\x6b\x94\xe2\xc0\x57\xb7\xbe\x69\xd0")
+    assert a == 0 and n == 51
+    assert c.nextEvent() == s.XSSH_KEX_EVENT_WRITE_ECDH_INIT and d.nextEvent() == s.XSSH_KEX_EVENT_READ_ECDH_INIT
+    auto output = dataBlock(37)
+    auto b, sent = c.ecdhInitPrepare(output)
+    assert b == 0 and sent == 37
+    send(c, client, d, server, output.toBytes(), initial)
+    assert d.nextEvent() == s.XSSH_KEX_EVENT_WRITE_ECDH_REPLY
+    auto hash = dataBlock(32)
+    auto small = dataBlock(31)
+    auto saved = small.toBytes()
+    auto err, required = d.exchangeHash(small)
+    assert err == s.XSSH_ERROR_SPACE and required == 32 and small.toBytes() == saved
+    auto e, count = d.exchangeHash(hash)
+    assert e == 0 and count == 32 and hash.toBytes() == expected
+    auto signature = dataBlock(83)
+    auto f, size = s.HostKey.writeEd25519Signature(signature, sig)
+    assert f == 0 and size == 83
+    auto response = dataBlock(256)
+    auto mismatch = dataBlock(83)
+    if initial then
+        auto made, len1 = s.HostKey.writeEd25519Signature(mismatch, b"\xc5\x0c\x39\x36\x15\xe2\xba\xd2\x51\x2d\xb4\x6d\x1c\x18\xfb\x1d\x05\x7b\x91\x4a\x23\x8f\x88\x92\xe3\x76\xb9\xd1\x21\xc4\x85\xa9\x67\xd0\x84\x24\xb2\xd3\x60\xd6\x21\xdd\x73\x96\x9d\x32\xde\x8d\x0d\xe2\x05\x75\xd4\x3e\x23\x72\x17\x99\xf1\x8f\x9a\x05\xea\x06")
+        assert made == 0 and len1 == 83
+    else
+        auto made, len2 = s.HostKey.writeEd25519Signature(mismatch, b"\x0e\x25\xaf\x29\xc6\x7c\xc8\x0d\x3c\xba\x87\x63\x53\x93\x67\x25\x03\xf7\x55\x9b\x8b\x6b\xb2\x20\x3c\xb3\x6e\x4a\x14\xe9\xbc\x08\xf5\x9f\x50\x8b\xbc\xb2\x6b\x3c\xa8\xdf\x60\x35\x0f\x77\xe5\xf6\x91\xfe\x92\xcc\xf4\xed\xf2\x49\xf4\xe7\xfc\x49\x41\x30\xf8\x05")
+        assert made == 0 and len2 == 83
+    end
+    auto refused, none = d.ecdhReplyPrepare(response, mismatch.toBytes())
+    assert refused == s.XSSH_ERROR_AUTHENTICATION and none == 0 and d.writePending == s.XSSH_KEX_PACKET_NONE
+    auto g, written = d.ecdhReplyPrepare(response, signature.toBytes())
+    assert g == 0 and response.resize(int(written))
+    send(d, server, c, client, response.toBytes(), initial)
+    assert c.nextEvent() == s.XSSH_KEX_EVENT_VERIFY_HOST_KEY
+    auto blocked, empty = c.newKeysPrepare(output)
+    assert blocked != 0 and empty == 0
+    auto key = dataBlock(51)
+    auto h, need = c.hostKey(key)
+    assert h == 0 and need == 51 and key.toBytes() == pin.toBytes()
+    assert c.acceptHostKey() == 0 and c.nextEvent() == s.XSSH_KEX_EVENT_WRITE_NEWKEYS
+    if initial then
+        activate(c, client, d, server, initial)
+        activate(d, server, c, client, initial)
+    else
+        activate(d, server, c, client, initial)
+        activate(c, client, d, server, initial)
+    end
+    assert c.complete(client) and d.complete(server)
+    auto k, length = c.exchangeHash(hash)
+    assert k == 0 and length == 32 and hash.toBytes() == expected
+    auto u, first = c.sessionId(hash)
+    assert u == 0 and first == 32 and hash.toBytes() == b"\x9d\x5e\x8a\xa3\xbe\xed\x73\x23\x3d\x50\xaf\xb4\x7a\x03\x0b\x7e\xe8\x01\x6f\xad\xd6\x26\xea\x6d\xed\x1f\xdb\x5a\xaf\x7a\xc8\x70"
+    auto v, second = d.sessionId(hash)
+    assert v == 0 and second == 32 and hash.toBytes() == b"\x9d\x5e\x8a\xa3\xbe\xed\x73\x23\x3d\x50\xaf\xb4\x7a\x03\x0b\x7e\xe8\x01\x6f\xad\xd6\x26\xea\x6d\xed\x1f\xdb\x5a\xaf\x7a\xc8\x70"
+end
+
+func generation(s.KexExchange ce, s.TransportCore client, s.KexExchange de, s.TransportCore server, bool initial)
+    auto pin = dataBlock(51)
+    auto code, n = s.HostKey.writeEd25519PublicKey(pin, b"\xda\x29\xe9\x5b\x02\xe0\x0f\xfa\x15\x64\x57\x75\xfb\x1d\x2b\xa2\x22\xa1\x94\x33\x95\xee\xa0\x6b\x94\xe2\xc0\x57\xb7\xbe\x69\xd0")
+    assert code == 0 and n == 51
+    if initial then
+        transfer(ce, client, de, server, proposal(s.XSSH_ROLE_CLIENT, b"\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f", true))
+        transfer(de, server, ce, client, proposal(s.XSSH_ROLE_SERVER, b"\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f", true))
+        start(ce, client, b"", b"\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f\x20")
+        start(de, server, pin.toBytes(), b"\x21\x22\x23\x24\x25\x26\x27\x28\x29\x2a\x2b\x2c\x2d\x2e\x2f\x30\x31\x32\x33\x34\x35\x36\x37\x38\x39\x3a\x3b\x3c\x3d\x3e\x3f\x40")
+    else
+        transfer(ce, client, de, server, proposal(s.XSSH_ROLE_CLIENT, b"\x40\x41\x42\x43\x44\x45\x46\x47\x48\x49\x4a\x4b\x4c\x4d\x4e\x4f", false))
+        transfer(de, server, ce, client, proposal(s.XSSH_ROLE_SERVER, b"\x50\x51\x52\x53\x54\x55\x56\x57\x58\x59\x5a\x5b\x5c\x5d\x5e\x5f", false))
+        start(ce, client, b"", b"\x41\x42\x43\x44\x45\x46\x47\x48\x49\x4a\x4b\x4c\x4d\x4e\x4f\x50\x51\x52\x53\x54\x55\x56\x57\x58\x59\x5a\x5b\x5c\x5d\x5e\x5f\x60")
+        start(de, server, pin.toBytes(), b"\x61\x62\x63\x64\x65\x66\x67\x68\x69\x6a\x6b\x6c\x6d\x6e\x6f\x70\x71\x72\x73\x74\x75\x76\x77\x78\x79\x7a\x7b\x7c\x7d\x7e\x7f\x80")
+    end
+    // 两个访问对象的有效期均限定在各自的同步回调内。
+    assert ce.withSession(func(s.KexSessionRef left) as bool
+        return de.withSession(func(s.KexSessionRef right) as bool
+            if initial then
+                exchange(left, client, right, server, true, b"\x9d\x5e\x8a\xa3\xbe\xed\x73\x23\x3d\x50\xaf\xb4\x7a\x03\x0b\x7e\xe8\x01\x6f\xad\xd6\x26\xea\x6d\xed\x1f\xdb\x5a\xaf\x7a\xc8\x70", b"\x0e\x25\xaf\x29\xc6\x7c\xc8\x0d\x3c\xba\x87\x63\x53\x93\x67\x25\x03\xf7\x55\x9b\x8b\x6b\xb2\x20\x3c\xb3\x6e\x4a\x14\xe9\xbc\x08\xf5\x9f\x50\x8b\xbc\xb2\x6b\x3c\xa8\xdf\x60\x35\x0f\x77\xe5\xf6\x91\xfe\x92\xcc\xf4\xed\xf2\x49\xf4\xe7\xfc\x49\x41\x30\xf8\x05")
+            else
+                exchange(left, client, right, server, false, b"\xae\x77\xf7\xef\x66\x57\x0d\x05\xae\x51\x0c\x57\x16\x28\x7a\xb2\xbe\x60\x94\xcd\xf2\xbc\x64\x9e\xcf\x17\x95\xb6\x94\x36\xcf\x5f", b"\xc5\x0c\x39\x36\x15\xe2\xba\xd2\x51\x2d\xb4\x6d\x1c\x18\xfb\x1d\x05\x7b\x91\x4a\x23\x8f\x88\x92\xe3\x76\xb9\xd1\x21\xc4\x85\xa9\x67\xd0\x84\x24\xb2\xd3\x60\xd6\x21\xdd\x73\x96\x9d\x32\xde\x8d\x0d\xe2\x05\x75\xd4\x3e\x23\x72\x17\x99\xf1\x8f\x9a\x05\xea\x06")
+            end
+            return true
+        end)
+    end)
+    assert ce.complete(client) == 0 and de.complete(server) == 0
+    assert ce.phase == s.XSSH_KEX_EXCHANGE_COMPLETE and de.phase == s.XSSH_KEX_EXCHANGE_COMPLETE
+    // 在另一次只读借用中验证主机公钥和会话标识仍然有效。
+    assert ce.inspectSession(func(s.KexSessionView view) as bool
+        auto host = dataBlock(51)
+        auto matched, length = view.hostKey(host)
+        assert matched == 0 and length == 51 and host.toBytes() == pin.toBytes()
+        auto id = dataBlock(32)
+        auto ok, size = view.sessionId(id)
+        return ok == 0 and size == 32 and id.toBytes() == b"\x9d\x5e\x8a\xa3\xbe\xed\x73\x23\x3d\x50\xaf\xb4\x7a\x03\x0b\x7e\xe8\x01\x6f\xad\xd6\x26\xea\x6d\xed\x1f\xdb\x5a\xaf\x7a\xc8\x70" and view.complete(client)
+    end)
+end
+
+func main(...) as int
+    // 使用 XRT 公开测试向量验证首轮和更新，固定数据仅供离线回归。
+    auto client = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    auto server = s.TransportCore.init(s.XSSH_ROLE_SERVER, 0.0)
+    auto pool = s.ChannelPool.open()
+    auto ce = s.KexExchange.init(s.XSSH_ROLE_CLIENT, pool)
+    auto de = s.KexExchange.init(s.XSSH_ROLE_SERVER, pool)
+    try
+        identify(ce, client, "SSH-2.0-xssh_client", "SSH-2.0-xssh_server")
+        identify(de, server, "SSH-2.0-xssh_server", "SSH-2.0-xssh_client")
+        generation(ce, client, de, server, true)
+        generation(ce, client, de, server, false)
+        assert pool.liveBlocks > 0 and client.snapshot().KexCount == 2 and server.snapshot().KexCount == 2
+    finally
+        de.close()
+        ce.close()
+        server.close()
+        client.close()
+        assert pool.liveBlocks == 0
+        pool.close()
+    end
+    println("xssh exchange owner, session callbacks, rekey and retained public key passed")
+    return 0
+end

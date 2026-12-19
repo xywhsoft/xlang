@@ -68,11 +68,11 @@ class WireMapping(unittest.TestCase):
                                             ssh.kexinit(functions) | ssh.transport_state(functions) |
                                             ssh.rekey(functions) | ssh.transport_core(functions) |
                                             ssh.hostkey(functions) | ssh.known_hosts(functions) |
-                                            ssh.kex_method(functions) | ssh.kex_session(functions)))
-        self.assertEqual(len(mapping), 336)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 526)
+                                            ssh.kex_method(functions) | ssh.kex_session(functions) | ssh.kex_exchange(functions)))
+        self.assertEqual(len(mapping), 352)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 547)
         self.assertEqual(sum(row["direct"] for row in mapping.values()), 36)
-        self.assertEqual(len(constants), 246)
+        self.assertEqual(len(constants), 255)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
 
     def test_io_stream_width(self):
@@ -180,6 +180,78 @@ class WireMapping(unittest.TestCase):
     def test_request_status(self):
         self.reject("include/xlang_xssh_requests.h", "xrtSshChannelExitStatusRead(&request, &value)", "xrtSshChannelBreakRead(&request, &value)")
 
+    def test_exchange_readonly(self):
+        self.reject("src/kex_exchange.xl", "class KexSessionView", "class Other")
+
+    def test_exchange_scope(self):
+        self.reject("src/kex_exchange.xl", "@lifetime(\"callback\")", "@lifetime(\"owned\")")
+
+    def test_exchange_pool(self):
+        self.reject("src/kex_exchange.xl", "@factory(2,0,_dropKexExchange)", "@factory(1,0,_dropKexExchange)")
+
+    def test_exchange_prepare(self):
+        self.reject("src/kex_exchange.xl", "@c_ref(3)", "@c_ref(2)")
+
+    def test_exchange_record(self):
+        self.reject("src/kex_exchange.xl", "@c_outputs(-1,4,5)", "@c_outputs(-1,5,4)")
+
+    def test_exchange_readonly_mutation(self):
+        self.reject("src/kex_exchange.xl", "func inspectSession(func(KexSessionView)", "func inspectSession(func(KexSessionRef)")
+
+    def test_exchange_expiry(self):
+        self.reject("src/kex_exchange.xl", "@scope(\"XL6SshExchangeScope\")", "")
+
+    def test_exchange_session_retention(self):
+        self.reject("native/kex_exchange.c", "self->access.view = NULL", "self->access.view = state")
+
+    def test_exchange_owner(self):
+        self.reject("native/kex_exchange.c", "xl6SshPoolAcquire(pool)", "NULL")
+
+    def test_exchange_role(self):
+        self.reject("native/kex_exchange.c", "native, (xsshrole)role", "native, XSSH_ROLE_SERVER")
+
+    def test_exchange_release(self):
+        self.reject("native/kex_exchange.c", "xl6SshPoolDrop(self->pool);", "")
+
+    def test_exchange_rollback(self):
+        self.reject("native/kex_exchange.c", "xl6SshPoolDrop(pool);", "")
+
+    def test_exchange_clear(self):
+        self.reject("native/kex_exchange.c", "xrtSshKexExchangeClear(&self->value);", "")
+
+    def test_exchange_busy(self):
+        self.reject("native/kex_exchange.c", "if (exchange->active)", "if (false)")
+
+    def test_exchange_staging(self):
+        self.reject("native/kex_exchange.c", "host.Size > sizeof(self->host[next])", "false")
+
+    def test_exchange_promotion(self):
+        self.reject("native/kex_exchange.c", "if (status == XSSH_OK) self->slot = next;", "self->slot = next;")
+
+    def test_exchange_storage(self):
+        self.reject("native/kex_exchange.c", "host.Data = self->host[next];", "")
+
+    def test_exchange_bounds(self):
+        self.reject("native/kex_exchange.c", "size != XSSH_CURVE25519_PRIVATE_SIZE", "false")
+
+    def test_exchange_transcript(self):
+        self.reject("native/kex_exchange.c", "record.ClientVersion, record.ServerVersion", "record.ServerVersion, record.ClientVersion")
+
+    def test_exchange_version(self):
+        self.reject("native/kex_exchange.c", "xrtSshKexExchangeVersionCommit", "xrtSshKexExchangeVersionAbort")
+
+    def test_exchange_direction(self):
+        self.reject("native/kex_exchange.c", "direction, payload", "XSSH_TRANSPORT_LOCAL, payload")
+
+    def test_exchange_ref(self):
+        self.reject("native/kex_exchange.c", "self->access.writable = state;", "self->access.writable = NULL;")
+
+    def test_exchange_const(self):
+        self.reject("native/kex_exchange.c", "XL6SshKexView view = {.view = state};", "XL6SshKexView view = {0};")
+
+    def test_exchange_range(self):
+        self.reject("include/xlang_xssh_kex_exchange.h", "direction, input, size, NULL", "direction, input, 0, NULL")
+
     def test_session_ownership(self):
         self.reject("src/kex_session.xl", "@lifetime(\"owned\")", "@lifetime(\"borrowed\")")
 
@@ -244,7 +316,7 @@ class WireMapping(unittest.TestCase):
         self.reject("include/xlang_xssh_kex_session.h", "xrtSshKexSessionComplete", "xrtSshKexSessionEvent")
 
     def test_session_pending(self):
-        self.reject("include/xlang_xssh_kex_session.h", "return self->value.ReadPending", "return self->value.WritePending")
+        self.reject("include/xlang_xssh_kex_session.h", "return self->view->ReadPending", "return self->view->WritePending")
 
     def test_kex_method_inventory_order(self):
         from check_xssh_kex_method import render

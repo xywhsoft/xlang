@@ -1,0 +1,21 @@
+import "xssh" as s
+
+func main(...) as int
+    auto pool = s.ChannelPool.open()
+    auto core = s.TransportCore.init(s.XSSH_ROLE_SERVER, 0.0)
+    auto exchange = s.KexExchange.init(s.XSSH_ROLE_SERVER, pool)
+    try
+        // 记录放入池中。清理交换对象后，池可继续供其他连接使用。
+        assert exchange.versionPrepare(core, s.XSSH_TRANSPORT_PEER, "SSH-2.0-peer") == 0
+        assert core.identificationCommit(s.XSSH_TRANSPORT_PEER) == 0
+        assert exchange.versionCommit(core) == 0
+        println(pool.liveBlocks > 0)
+        exchange.clear()
+        println(pool.liveBlocks)
+    finally
+        exchange.close()
+        core.close()
+        pool.close()
+    end
+    return 0
+end
