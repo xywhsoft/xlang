@@ -1,4 +1,5 @@
 """Use the adjacent SDK to check real AArch64 SONAMEs and recursive deployment."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -6,10 +7,39 @@ import subprocess
 import tempfile
 import unittest
 
-from build_android_apk import SDK, android_elf, native_bundle
+from build_android_apk import SDK, android_elf, mobile_dex, native_bundle
 
 
 class AndroidDelivery(unittest.TestCase):
+    def test_optional_activity(self):
+        with tempfile.TemporaryDirectory() as temp:
+            tree = Path(temp)
+            self.assertIsNone(mobile_dex(dict(packages=[]), tree))
+            package = dict(name="mobile", abiVersion="1", dir=temp)
+            plan = dict(packages=[package])
+            with self.assertRaisesRegex(ValueError, "matching SDK"):
+                mobile_dex(plan, tree)
+            dex = b"dex\n035\0" + bytes(128)
+            runtime = tree / "mobile-v1"
+            runtime.mkdir()
+            (tree / "native").mkdir()
+            (tree / "native/mobile.c").write_bytes(b"native\r\n")
+            (runtime / "classes.dex").write_bytes(dex)
+            record = dict(format="xlang-mobile-1", dexSha256=hashlib.sha256(dex).hexdigest(),
+                          bridgeSha256=hashlib.sha256(b"native\n").hexdigest())
+            (runtime / "runtime.json").write_text(json.dumps(record), encoding="utf8")
+            self.assertEqual(mobile_dex(plan, tree), dex)
+            package["abiVersion"] = "2"
+            with self.assertRaisesRegex(ValueError, "ABI"):
+                mobile_dex(plan, tree)
+            package["abiVersion"] = "1"
+            (tree / "native/mobile.c").write_bytes(b"different")
+            with self.assertRaisesRegex(ValueError, "native bridge"):
+                mobile_dex(plan, tree)
+            (runtime / "classes.dex").write_bytes(dex + b"changed")
+            with self.assertRaisesRegex(ValueError, "delivery"):
+                mobile_dex(plan, tree)
+
     def test_abi_and_closure(self):
         cc = SDK / "toolchains/llvm/bin" / ("clang.exe" if os.name == "nt" else "clang")
         sysroot = SDK / "toolchains/targets/android_arm64/sysroot"

@@ -1,5 +1,6 @@
 """Build and verify a debug-only Android ARM64 NativeActivity APK."""
 import argparse
+import hashlib
 import json
 import struct
 import os
@@ -140,6 +141,28 @@ def native_bundle(plan, main, sdk, api, libraries, permissions):
     return result
 
 
+def mobile_dex(plan, bundled):
+    """Only the matched SDK supplies executable Java code, never a project package."""
+    packages = [p for p in plan["packages"] if p["name"] == "mobile"]
+    if not packages:
+        return None
+    if len(packages) != 1 or packages[0].get("abiVersion") != "1":
+        raise ValueError("Unsupported mobile Activity ABI")
+    runtime = bundled / "mobile-v1"
+    if not (runtime / "runtime.json").is_file() or not (runtime / "classes.dex").is_file():
+        raise ValueError("The mobile extension needs the matching SDK Activity. Run tools/stage_mobile.py.")
+    record = json.loads((runtime / "runtime.json").read_text(encoding="utf8"))
+    dex = (runtime / "classes.dex").read_bytes()
+    if (record.get("format") != "xlang-mobile-1" or not dex.startswith(b"dex\n")
+            or hashlib.sha256(dex).hexdigest() != record.get("dexSha256")):
+        raise ValueError("Invalid SDK mobile Activity delivery")
+    bridge = Path(packages[0]["dir"]) / "native/mobile.c"
+    if (not bridge.is_file() or hashlib.sha256(bridge.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+            != record.get("bridgeSha256")):
+        raise ValueError("The mobile native bridge does not match this SDK Activity")
+    return dex
+
+
 def build(args):
     bundled = args.xl.resolve().parent / "toolchains" / "apk"
     sdk = args.sdk or bundled / "android-sdk"
@@ -165,24 +188,6 @@ def build(args):
         if any(not re.fullmatch(r"android\.permission\.[A-Z_0-9]+", name) for name in args.permission):
             raise ValueError("Expected Android permission names")
         permissions = "\n ".join(f'<uses-permission android:name="{p}"/>' for p in sorted(set(args.permission)))
-        manifest.write_text(f"""<manifest xmlns:android="http://schemas.android.com/apk/res/android"
- package="{args.application_id}" android:versionCode="1" android:versionName="1.0">
- <uses-sdk android:minSdkVersion="{args.api_level}" android:targetSdkVersion="35"/>
- {feature}
- {permissions}
- <application android:label={quoteattr(args.label or args.source.stem)} android:hasCode="false"
-     android:debuggable="true" android:allowBackup="false">
-  <activity android:name="android.app.NativeActivity" android:exported="true"
-      android:configChanges="keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|density">
-   <meta-data android:name="android.app.lib_name" android:value="main"/>
-   <intent-filter>
-    <action android:name="android.intent.action.MAIN"/>
-    <category android:name="android.intent.category.LAUNCHER"/>
-   </intent-filter>
-  </activity>
- </application>
-</manifest>
-""", encoding="utf-8")
         lib = work / "libmain.so"
         extra = ["--ndk", args.ndk] if args.ndk else []
         run(args.xl, "build", args.source, "--target", "android_arm64", "--activity",
@@ -193,6 +198,27 @@ def build(args):
             host = "windows-x86_64" if WIN else "linux-x86_64"
             sysroot = args.ndk / "toolchains/llvm/prebuilt" / host / "sysroot"
         libraries = native_bundle(plan, lib, sysroot, args.api_level, args.native_lib, args.permission)
+        dex = mobile_dex(plan, bundled)
+        activity = "org.xlang.mobile.MobileActivity" if dex else "android.app.NativeActivity"
+        has_code = "true" if dex else "false"
+        manifest.write_text(f"""<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+ package="{args.application_id}" android:versionCode="1" android:versionName="1.0">
+ <uses-sdk android:minSdkVersion="{args.api_level}" android:targetSdkVersion="35"/>
+ {feature}
+ {permissions}
+ <application android:label={quoteattr(args.label or args.source.stem)} android:hasCode="{has_code}"
+     android:debuggable="true" android:allowBackup="false">
+  <activity android:name="{activity}" android:exported="true"
+      android:configChanges="keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|density">
+   <meta-data android:name="android.app.lib_name" android:value="main"/>
+   <intent-filter>
+    <action android:name="android.intent.action.MAIN"/>
+    <category android:name="android.intent.category.LAUNCHER"/>
+   </intent-filter>
+  </activity>
+ </application>
+</manifest>
+""", encoding="utf-8")
         raw, aligned, signed = (work / f"{name}.apk" for name in ("raw", "aligned", "signed"))
         # Windows aapt and zipalign can misread non-ASCII paths in argv.
         # Pass local filenames from the private work directory instead.
@@ -204,6 +230,8 @@ def build(args):
         with zipfile.ZipFile(raw, "a") as apk:
             for name, path in sorted(libraries.items()):
                 apk.write(path, "lib/arm64-v8a/" + name, compress_type=zipfile.ZIP_STORED)
+            if dex:
+                apk.writestr("classes.dex", dex, compress_type=zipfile.ZIP_DEFLATED)
             if args.assets:
                 add_assets(apk, args.assets, work)
         run(align, "-P", "16", "4", raw.name, aligned.name, cwd=work)
