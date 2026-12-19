@@ -173,6 +173,7 @@
 !/dev/release-materials/provenance/xlang-ecosystem-20261220.json
 !/dev/release-materials/provenance/xlang-ecosystem-network-20261220.json
 !/dev/release-materials/provenance/xlang-ecosystem-native-20261220.json
+!/dev/release-materials/provenance/xlang-ecosystem-services-20261220.json
 *.xlprof
 *.xlprof.control
 !/dev/release-materials/provenance/xlang-debug-project-20261218.json

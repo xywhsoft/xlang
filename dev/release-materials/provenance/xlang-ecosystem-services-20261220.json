@@ -1,0 +1,454 @@
+{
+  "schema": 1,
+  "date": "2026-12-20",
+  "configuration": "Release",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "scope": "Application services, v1/v2 host ABI, NativeActivity/XGE Android adapters, desktop services and IDE support",
+  "sourceRevisions": {
+    "compiler": "53d3584f96991e94b974a9a023f61f4da3bce228",
+    "gate": "a3971339cc76b50b606302570fb6cd5631e97021",
+    "jni": "3112e75cb67f11ad4af8c6cfc3e6ff91ccecaae6",
+    "catalog": "05f5d135a31f09dc02412a81bd7b42f3e83fc5dc",
+    "guide": "18ac159d03eb9387ccc976e2c2562c8f19c81a3a",
+    "languageServer": "b040b256fb0221a7e167c7aeb638b87b0769b93b"
+  },
+  "api": [
+    "app.resourceDir() as string",
+    "app.dataDir(bool portable = false) as string",
+    "app.cacheDir() as string",
+    "app.hasService(string name) as bool",
+    "app.openUri(string uri) as bool",
+    "app.configDir() as string",
+    "app.tempDir() as string",
+    "app.clipboardText() as string",
+    "app.setClipboardText(string text) as bool",
+    "app.pickFile() as string",
+    "app.hasPermission(string name) as bool",
+    "app.lifecycleState() as string"
+  ],
+  "artifacts": [
+    {
+      "path": "release/win_x64/xl.exe",
+      "bytes": 208384,
+      "sha256": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b"
+    },
+    {
+      "path": "release/win_x64/xlc.dll",
+      "bytes": 26550784,
+      "sha256": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+    },
+    {
+      "path": "release/win_x64/xl.dll",
+      "bytes": 17959936,
+      "sha256": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd"
+    },
+    {
+      "path": "release/win_x64/xlangs.exe",
+      "bytes": 11780738,
+      "sha256": "60662dfcdf64094693e4a46f0fa19000788e1229cbfad8fc2cd8a2aaf1e718e1"
+    },
+    {
+      "path": "release/win_x64/xlang_ide.exe",
+      "bytes": 5457340,
+      "sha256": "e70cfad7e7fab811b533b10388d07eba4567c7e5a050984fb7382706e4377b6b"
+    },
+    {
+      "path": "release/win_x64/xge.dll",
+      "bytes": 10851653,
+      "sha256": "7c654d9737388401c601510fed0822554c007fb71fec7a8b7812901824d098bc"
+    },
+    {
+      "path": "release/win_x64/docs/stdlib-function-reference.md",
+      "bytes": 74286,
+      "sha256": "4c6cf0b9afe6f04b771563e7607a030e552747e7ad31409117b77aa7109417c0"
+    },
+    {
+      "path": "release/win_x64/data/commands.json",
+      "bytes": 22995248,
+      "sha256": "3958e1456252959942087f0ac1fda29dab08de60a0acdb37bab8d651474d4179"
+    },
+    {
+      "path": "release/win_x64/data/catalog-sources/index.json",
+      "bytes": 131291,
+      "sha256": "d6ab5a29c103009e4ec36e2d8812574b2545a34df6383cbe7a0404be39a1722f"
+    },
+    {
+      "path": "release/win_x64/include/__xl_compiler/src/runtime/xl_android_activity.h",
+      "bytes": 2087,
+      "sha256": "6874be5d883b48e6c1f2f292e8c7eaab784d5269d409c8e1c59d1fe571117bb3"
+    },
+    {
+      "path": "release/win_x64/include/__xl_runtime/xl_android_activity.h",
+      "bytes": 2087,
+      "sha256": "6874be5d883b48e6c1f2f292e8c7eaab784d5269d409c8e1c59d1fe571117bb3"
+    },
+    {
+      "path": "release/win_x64/include/__xl_compiler/src/runtime/xl_android_services.h",
+      "bytes": 9779,
+      "sha256": "3f8d1d8b8d95b47c0650ab3a3b2bb206d79e8c0151c9217946c8ad7039e2a5bd"
+    },
+    {
+      "path": "release/win_x64/include/__xl_runtime/xl_android_services.h",
+      "bytes": 9779,
+      "sha256": "3f8d1d8b8d95b47c0650ab3a3b2bb206d79e8c0151c9217946c8ad7039e2a5bd"
+    },
+    {
+      "path": "release/win_x64/include/__xl_compiler/src/runtime/xl_android_xge.h",
+      "bytes": 1542,
+      "sha256": "e23ab01d75c1c685a2786b148966e63155d6a08724874e4c7a24b523c7e0a9bb"
+    },
+    {
+      "path": "release/win_x64/include/__xl_runtime/xl_android_xge.h",
+      "bytes": 1542,
+      "sha256": "e23ab01d75c1c685a2786b148966e63155d6a08724874e4c7a24b523c7e0a9bb"
+    },
+    {
+      "path": "release/win_x64/include/__xl_compiler/src/runtime/xl_app_host.h",
+      "bytes": 6952,
+      "sha256": "0f81964ac6d35455fe7ef7d03082d0ab567dba61164001d19045948ba76b6f67"
+    },
+    {
+      "path": "release/win_x64/include/__xl_runtime/xl_app_host.h",
+      "bytes": 6952,
+      "sha256": "0f81964ac6d35455fe7ef7d03082d0ab567dba61164001d19045948ba76b6f67"
+    },
+    {
+      "path": "release/win_x64/include/__xl_compiler/src/runtime/xl_app_platform.h",
+      "bytes": 1155,
+      "sha256": "8e4f41f9ba852bc36771c424a254b0d6ee410527a03ab5968b5cfb41e416cb9e"
+    },
+    {
+      "path": "release/win_x64/include/__xl_runtime/xl_app_platform.h",
+      "bytes": 1155,
+      "sha256": "8e4f41f9ba852bc36771c424a254b0d6ee410527a03ab5968b5cfb41e416cb9e"
+    },
+    {
+      "path": "release/win_x64/include/__xl_compiler/src/runtime/xl_app_posix.h",
+      "bytes": 4746,
+      "sha256": "043da75dfc87a72ddfe9e074e6480c231fecc67a3c96621d536ecff8011fb3b2"
+    },
+    {
+      "path": "release/win_x64/include/__xl_runtime/xl_app_posix.h",
+      "bytes": 4746,
+      "sha256": "043da75dfc87a72ddfe9e074e6480c231fecc67a3c96621d536ecff8011fb3b2"
+    },
+    {
+      "path": "release/win_x64/include/__xl_compiler/src/runtime/xl_app_win.h",
+      "bytes": 5272,
+      "sha256": "6646dfb6e748b9589ae66c2eddc44697ac6ea7e9c8245b6121bec05c925ae579"
+    },
+    {
+      "path": "release/win_x64/include/__xl_runtime/xl_app_win.h",
+      "bytes": 5272,
+      "sha256": "6646dfb6e748b9589ae66c2eddc44697ac6ea7e9c8245b6121bec05c925ae579"
+    },
+    {
+      "path": "release/win_x64/include/__xl_compiler/src/api/xl_clang.inc",
+      "bytes": 17869,
+      "sha256": "d7255ba4fcad420cabd0dca25c4ecebf8003f380bddf4699be8b6962f5cfb244"
+    }
+  ],
+  "localEvidence": [
+    {
+      "path": "build/eco5/receipt/compiler.json",
+      "bytes": 1034,
+      "sha256": "e5b276891d663bc023ad6bf667c0ff0639f0c664ff72132bc4458cc20bff9ffc"
+    },
+    {
+      "path": "build/eco5/receipt/freeze.json",
+      "bytes": 307511,
+      "sha256": "eca165ec2a0354d73a298f265391b863405466e93ce176a6aca5efcab9a729c5"
+    },
+    {
+      "path": "build/eco5/receipt/sdk.json",
+      "bytes": 282858,
+      "sha256": "a7f4d3c57fbe360fc054a65aa989e114399d6f97c3b8dcd75bd33a162374816c"
+    },
+    {
+      "path": "build/eco5/compile-final.log",
+      "bytes": 33,
+      "sha256": "c2a6041fda98843e0c142410f001c2e235b83b69e2e6d3a0fc1826d69ca2c130"
+    },
+    {
+      "path": "build/eco5/vfs-final.log",
+      "bytes": 539,
+      "sha256": "4344b5ca4573326c69895075462af7ddc9e3ea0cea2a9d0b1045803fa25e0cbe"
+    },
+    {
+      "path": "build/eco5/cli-verify/reproduced.json",
+      "bytes": 435,
+      "sha256": "05fc658a77a71ef465bbc0853d871e8ea14fb26d338dea7b04714071543ea05d"
+    },
+    {
+      "path": "build/eco5/stdlib-reference.log",
+      "bytes": 52,
+      "sha256": "c606488197f534ef40fa4b420503af536f697cde77789545b035701a23f63198"
+    },
+    {
+      "path": "build/eco5/index-reproduce.log",
+      "bytes": 132,
+      "sha256": "9534ea8565c3e22f5230b9f13a4373d0592a5675ed55f8b4166bed52dc866e39"
+    },
+    {
+      "path": "build/eco5/check-final.log",
+      "bytes": 480,
+      "sha256": "58e6118f111a7e78a665a8c7cabae03608c27d1771fc7e613b719ac93c6fddb2"
+    },
+    {
+      "path": "build/eco5/stdlib-live.log",
+      "bytes": 66,
+      "sha256": "e9cfb46a0d926f481daaef3ef34f8cebbc75bc2fde422406e73a8f57aafbb902"
+    },
+    {
+      "path": "build/eco5/catalog-coverage.json",
+      "bytes": 361,
+      "sha256": "a840e88c9b93af8323b42f296686a91c271fa8e8dd52fe4a827d0a6916a22b83"
+    },
+    {
+      "path": "build/eco5/testserver.log",
+      "bytes": 105,
+      "sha256": "f42e95cd9911a08dca25225e1a4f63e4fbd95383ba13782597a9c8b2d851494a"
+    },
+    {
+      "path": "build/eco5/ideLiveServer.log",
+      "bytes": 105,
+      "sha256": "f42e95cd9911a08dca25225e1a4f63e4fbd95383ba13782597a9c8b2d851494a"
+    },
+    {
+      "path": "build/eco5/ideSmoke.log",
+      "bytes": 129,
+      "sha256": "89887db1ab60518e244b45871ab9ce7db21c173613cd116e37d8cdc190831e06"
+    },
+    {
+      "path": "build/eco5/finish_gui.log",
+      "bytes": 1448,
+      "sha256": "4169cccf6fb98b4a3f33e83e19402ea318193db7c07dbfe49ddb5abdd82cf3d9"
+    },
+    {
+      "path": "build/eco5/apk.log",
+      "bytes": 560,
+      "sha256": "df541e33082f0309852384e44ad3e88c72d6d1b65fce3f9a1e517b627197d61b"
+    },
+    {
+      "path": "build/eco5/plain.json",
+      "bytes": 734,
+      "sha256": "6c0252a1cf8fd83250013478eb91010e067e1894da9c130cadf64c62a415de66"
+    },
+    {
+      "path": "build/eco5/input-test.log",
+      "bytes": 356,
+      "sha256": "49ea0c6458bcbb23b2d3a37e64d82dfc527ca4a555a2055465ab7552ff184373"
+    },
+    {
+      "path": "build/eco5/editor_view-test.log",
+      "bytes": 225,
+      "sha256": "4d508004fb235d83f8364d1001f6fc932c4ff3e918a92f554fea8058b8f57075"
+    },
+    {
+      "path": "build/eco5/analysis_project_context-test.log",
+      "bytes": 103,
+      "sha256": "1cbdaa3276bd2eb620d132b20fb807f3f4307b7be3c36989e5f821696ac53abe"
+    },
+    {
+      "path": "build/eco5/clang_target-test.log",
+      "bytes": 368,
+      "sha256": "7da11257b07da3daec6494fcb53f7ad819b3f4d6b33299d52e227b9c5987c71c"
+    },
+    {
+      "path": "build/eco5/budget.json",
+      "bytes": 228,
+      "sha256": "38a542ba88e12c72ad1194973d129ebd73d9797b4f38f28346058fa7211f33d0"
+    },
+    {
+      "path": "build/eco5/catalog1797717508894691000/generation-report.json",
+      "bytes": 918413,
+      "sha256": "90bf6f8e6e03401ab31c1c17ebfc6560fe13175a4c6d193647657c8559150f05"
+    },
+    {
+      "path": "ide/build/Release/lsp-eco-1797718598735978200/build-result.json",
+      "bytes": 2544977,
+      "sha256": "27026b06c025bb2a78f89c3fe7db4c6b9ae0115b12655e1daf4dceba39ad631b"
+    },
+    {
+      "path": "ide/build/Release/gui-build-inputs.json",
+      "bytes": 266506,
+      "sha256": "5e051b912f110e796b9691c83572cd2cd67a7f28dae7e77438b0c417e3c91fc7"
+    },
+    {
+      "path": "build/eco5/finalgate/jni/threads.log",
+      "bytes": 21,
+      "sha256": "d95d80bfeba6873a6981abd01be620bd26bfaa663f36d84cdc0645859b6352c5"
+    },
+    {
+      "path": "build/eco5/finalgate/linux_x64/guest.log",
+      "bytes": 177,
+      "sha256": "955cb7209167d8aa4fdeef80aae53fd8550a490c192de9b276d39e987bb099ce"
+    },
+    {
+      "path": "build/eco5/finalgate/win_x64/clipboard_station-clang.log",
+      "bytes": 48,
+      "sha256": "14a530914da32071c9f4fd196c8d179f058ef463f43532267e4b4ff999525391"
+    },
+    {
+      "path": "build/eco5/finalgate/win_x64/clipboard_station-tcc.log",
+      "bytes": 48,
+      "sha256": "14a530914da32071c9f4fd196c8d179f058ef463f43532267e4b4ff999525391"
+    },
+    {
+      "path": "build/eco5/finalgate/win_x64/picker-cancel.log",
+      "bytes": 51,
+      "sha256": "a36e636eb88207a5839819163bc91dfa7087d7f5f83f7c8014d439ba1c86e764"
+    },
+    {
+      "path": "build/eco5/finalgate/android_arm64/app_xge.json",
+      "bytes": 5810,
+      "sha256": "3131f37f7f84bbdb10e741e04453129e86d39fdf93c25e0aa96442e0a5fb952e"
+    },
+    {
+      "path": "build/eco5/finalgate/android_arm64/platform.json",
+      "bytes": 723,
+      "sha256": "3af3bda972ab31390d9d59448e1ab9197080a04d40432389681e05ee28e3faed"
+    }
+  ],
+  "compiler": {
+    "optimization": "O2",
+    "fullTccXrtAndVfs": true,
+    "precompiledObjects": 1662,
+    "stdlibFunctions": 1095,
+    "staticIndexSlots": 4096,
+    "cliReproduction": "PE matched except for timestamp and checksum. Only xlc.dll, xl.dll and private headers were replaced in the compiler SDK."
+  },
+  "checks": {
+    "hostJvm": {
+      "jniChecks": true,
+      "workerThreads": 4,
+      "coverage": [
+        "UTF-8 supplementary characters",
+        "empty strings",
+        "NUL rejection",
+        "global and local references",
+        "attach and detach",
+        "unbind"
+      ]
+    },
+    "windows": {
+      "tccAndClang": [
+        "app",
+        "host",
+        "host2",
+        "platform",
+        "clipboard_station"
+      ],
+      "privateWindowStation": true,
+      "win32DialogCancel": true,
+      "individualApiCompilation": 7,
+      "stdlibRegression": true
+    },
+    "linux": {
+      "guest": "offline x86_64 QEMU",
+      "cases": [
+        "app",
+        "host",
+        "host2",
+        "platform"
+      ],
+      "desktop": [
+        "headless",
+        "Wayland mocks",
+        "X11 mocks",
+        "X11 picker cancellation"
+      ]
+    },
+    "android": {
+      "abi": "arm64-v8a",
+      "api": 24,
+      "activity": "native-v1",
+      "xge": "xge-v1",
+      "plainLibrary": true,
+      "debugApk": {
+        "path": "build/eco5/xlang-app-api24-debug.apk",
+        "bytes": 319844,
+        "sha256": "ce7daec94d8d20a8a7cafd95e0f7e4bf3632bc6e000bc6e795e63bd158d9cf9f"
+      },
+      "signatures": [
+        "v2",
+        "v3"
+      ],
+      "declaredPermission": "android.permission.INTERNET",
+      "deviceTest": false
+    },
+    "ide": {
+      "catalogEntries": 25221,
+      "availableSources": 700,
+      "server": "TCC and three Clang project targets",
+      "gui": "Rebuilt Release GUI byte identical to prior executable. Updated xlangs.exe. Bounded hidden startup.",
+      "guiInputs": 1425,
+      "nativeTests": [
+        "analysis_project_context",
+        "clang_target",
+        "editor_view",
+        "input"
+      ],
+      "inputFixture": "Unchanged native input test passed in a dedicated above-normal-priority process after the default run exceeded the 30-second catalog load wait. No shipping priorities or test timeouts were changed."
+    },
+    "demo2": {
+      "inputCount": 92,
+      "sourceSnapshot": {
+        "path": "build/eco5/shelter/inputs.json",
+        "bytes": 9828,
+        "sha256": "2c7180e7e5c94f563a14dfb43840d847b6823f3774e2045b88b481db01c5625a"
+      },
+      "project": "game/project.xlp",
+      "buildOnly": true,
+      "optimization": "O0",
+      "targets": {
+        "win_x64": {
+          "binary": {
+            "path": "build/eco5/shelter/win_x64/Shelter.exe",
+            "bytes": 4331008,
+            "sha256": "b7d3b41b6a61d9be94171448815d7b13e8ac948bc759bee71a918097e4e35deb"
+          },
+          "plan": {
+            "path": "build/eco5/shelter/win_x64/plan.json",
+            "bytes": 6545,
+            "sha256": "5eaa3fc958e0d519ba82070e758869e4af232b5a005ee8be71c65b5b8068a7bb"
+          },
+          "activity": ""
+        },
+        "linux_x64": {
+          "binary": {
+            "path": "build/eco5/shelter/linux_x64/Shelter",
+            "bytes": 3753168,
+            "sha256": "451d1db0f0b1f47672387d390a23a6909f95fb91261c4fcaf34888ca0ada29fe"
+          },
+          "plan": {
+            "path": "build/eco5/shelter/linux_x64/plan.json",
+            "bytes": 6333,
+            "sha256": "c228acc5ec54e17e5ac5ce76946daa120c894f5359f4c5fdcb6aa3a4f0159898"
+          },
+          "activity": ""
+        },
+        "android_arm64": {
+          "binary": {
+            "path": "build/eco5/shelter/android_arm64/libmain.so",
+            "bytes": 16190184,
+            "sha256": "4be6df312f7836aaebc0d9c7e97c0a3027135247316fe038378f8f061968a610"
+          },
+          "plan": {
+            "path": "build/eco5/shelter/android_arm64/plan.json",
+            "bytes": 6406,
+            "sha256": "c496e228694f1bf377852bea5f228720e15739b96fdd7a9dc009521526c1f1f8"
+          },
+          "activity": "xge-v1"
+        }
+      }
+    }
+  },
+  "limitations": [
+    "Desktop selections and invalid paths are exercised through host fixtures. Linux uses stand-in helpers, with no desktop server.",
+    "The JNI test uses the host JVM and a minimal ANativeActivity type stub. Android device behavior, clipboard focus and intent routing remain unverified. Permission checks do not request grants. No built-in synchronous Android document picker.",
+    "No system browser was launched and no external publication was performed.",
+    "The GUI and input fixture emitted a libpng color profile warning. The editor and IME checks completed."
+  ]
+}

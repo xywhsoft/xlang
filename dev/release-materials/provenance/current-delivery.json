@@ -10,6 +10,14 @@
     "provenanceSha256": "6d0da984c700ebb879ce013d90bda85bfa0513195b23db2c24c4a7e65da9ef7d",
     "externalPublishPerformed": false
   },
+  "localCrossPlatformEcosystemServices": {
+    "date": "2026-12-20",
+    "configuration": "Release",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/xlang-ecosystem-services-20261220.json",
+    "provenanceSha256": "1ed65ba8d650a6e89557afb0b3fdd9d32f3a009102fa33fe6acab7335f51cc79",
+    "externalPublishPerformed": false
+  },
   "localCrossPlatformEcosystemNative": {
     "date": "2026-12-20",
     "configuration": "Release",
