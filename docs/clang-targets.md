@@ -36,6 +36,26 @@ Windows 版输出 `win_x64` 和 `439`，Linux 版输出 `linux_x64` 和 `870`。
 
 只需编译三个平台时，可省去整个 `toolchains/apk`。这些组件为 xlang 的 C 后端选取，未包含完整 NDK 的其他架构、调试器或 Android Studio。需要完整 NDK 的项目可以使用 `--ndk`。复制时保留工具链内的许可文件和组件元数据。
 
+## XGE 与 XUI 目标包
+
+`toolchains/targets/<目标>/extlibs` 内的 `_xge_native`、`xge`、`xui` 是同一份原生档案和绑定。当前静态配置包含 2D、文字、音频和 XUI。Linux x64 需要 glibc、X11、Xi、Xcursor、OpenGL 和可用的显示服务。Android ARM64 图形包按 API 24 和 OpenGL ES 3 构建。
+
+项目包优先。`--extlibs` 可为单次检查或构建指定目录，随后依次查找 SDK 登记的扩展目录、跨目标登记目录下的 `extlibs` 和随附目标包。包若声明 `native.platform`，与当前目标不符时导入会失败。Clang 静态链接沿用分节和死代码移除约定。Clang 构建不会在宿主进程里加载目标平台的动态库。
+
+```sh
+xl check test/cross/graphics.xl --target linux_x64
+xl cgen test/cross/graphics.xl --target win_x64 --cc clang
+xl build test/cross/graphics.xl --target linux_x64 -o window
+xl build test/cross/graphics.xl --target android_arm64 --activity -o libmain.so
+python tools/check_cross.py --graphics --bundled
+```
+
+在空白的 Clang 工具链副本上追加图形支持时，先运行 `tools/stage_clang_toolchains.py`，再执行以下命令。构建使用 XGE 主线、NDK 的 LLVM 工具及匹配的 XRT 头。Linux 所需开发文件取自 `tools/xge_linux_packages.json` 锁定的 Debian 包，按 SHA-256 校验并保留版权说明。离线时将对应的 `<包名>.deb` 放入工作目录的 `debs` 子目录。工具拒绝覆盖既有图形包。
+
+```powershell
+python tools/stage_clang_xge.py build/sdk/toolchains --engine-root D:/git/xge --llvm-bin D:/android-ndk-r27d/toolchains/llvm/prebuilt/windows-x86_64/bin --work build/graphics-sdk
+```
+
 ## 注册本地 SDK
 
 `xl sdk install` 登记已经解压的工具链，不负责下载。配置写在用户主目录的 `.xlang/toolchains/<宿主>/<目标>/target.json`。设置 `XLANG_SDK_ROOT` 可替换 `.xlang/toolchains` 这一层。重复登记同一目标会覆盖该目标配置。构建命令可传同名参数作本次覆盖。
@@ -72,20 +92,25 @@ xl sdk install android_arm64 --ndk /opt/android-ndk --api-level 24
 
 在 IDE 的“构建”菜单选择 Windows x64、Linux x64 或 Android ARM64。三个命令只构建，不会自动启动目标。单文件需要已保存的 .xl 文件。默认输出按平台分目录，Windows Clang 使用 win_x64 下的 clang 子目录，避免覆盖普通 F7 的程序。IDE 的 Clang 任务校验工程与直接输入，尚不具备 TCC 的完整输入回执和 DLL 自动收集。目标动态依赖需随产物另行部署。
 
-可在 .xlp 的 targetOptions 中按目标设置以下字段。命令行传入的优化级别优先。
+`pp`、`check`、`ir`、`cgen` 支持 `--cc clang` 以检查宿主平台的 Clang 分支。跨目标分析与 Clang 构建自动定义 `XL_BACKEND_CLANG`。默认宿主 TCC 保持原有分支。
+
+工程中的 `nativeLinkage` 提供通用设置，`clangNativeLinkage` 可为 Clang 指定另一种链接方式。`--native-linkage` 优先。`targetOptions` 下的 `linkLibraries` 仅作用于当前目标，命令行传入的优化级别优先。
 
 ```json
 {
+  "nativeLinkage": "dynamic",
+  "clangNativeLinkage": "static",
   "targetOptions": {
+    "win_x64": {"linkLibraries": ["user32", "gdi32"]},
     "linux_x64": {"xlDefines": ["WORKERS=8"], "cSources": ["linux.c"], "optimization": "-O3"},
-    "android_arm64": {"xlDefines": ["WORKERS=2"], "cSources": ["android.c"], "optimization": "-Oz"}
+    "android_arm64": {"activity": true, "xlDefines": ["WORKERS=2"], "cSources": ["android.c"], "optimization": "-Oz"}
   }
 }
 ```
 
 ## Android 调试 APK
 
-Android 默认生成共享库。带程序入口时导出 `xl_android_main`。自有 Android 宿主可自行调用这个入口或显式导出的 C 接口。用 `--android-exe` 可生成命令行 ELF。用 `--activity` 增加一个 NativeActivity 入口，首次创建时在独立线程执行一次脚本，并将退出码写入 logcat 的 xlang 标签。
+Android 默认生成共享库。带程序入口时导出 `xl_android_main`。自有 Android 宿主可自行调用这个入口或显式导出的 C 接口。用 `--android-exe` 可生成命令行 ELF。用 `--activity` 或工程字段 `targetOptions.android_arm64.activity` 选择 NativeActivity。普通脚本首次创建时在独立线程执行一次，退出码写入 logcat。导入 XGE 时由 Sokol 唯一提供 `ANativeActivity_onCreate`，xlang 在渲染线程初始化。
 
 带有 `toolchains/apk` 的 Windows 版可直接从仓库根目录执行下列命令。输出路径必须是新文件。
 
@@ -101,7 +126,9 @@ python tools/build_android_apk.py test/cross/app.xlp --application-id org.exampl
 
 可传 `--assets`、`--label`、`--ndk`、`--android-jar`、`--build-tools`、`--java-home`。脚本只生成调试 APK，验证对齐和签名。默认临时调试证书每次不同。若需要覆盖安装，请通过 `--debug-keystore` 指定同一份专用 Android 调试密钥库。不要提供发布密钥。
 
-简易入口适合验证程序启动与原生运算，不提供交互界面、权限管理、生命周期重建、资源路径转换或 XGE 游戏循环。图形程序需接入对应的 Android 宿主。APK 的签名与 ELF 结构测试不能替代真机启动验证。
+XGE 应用打包时传 `--graphics --assets <资源根>`。APK 在 `assets/xl-assets-v1.txt` 中记录资源相对路径，启动时复制到应用私有的 `XLANG_RESOURCE_DIR`。从 `XLANG_DATA_DIR` 拼接存档和其他可写路径。两个目录都可通过 `os.env` 读取。
+
+在 Android 上 `xge.run` 注册回调后立即返回。把释放帧回调和场景资源的操作放入 `export "xl_android_shutdown" func shutdownActivity()`。宿主随后关闭渲染器并回收模块。可选导出 `xgeAndroidSuspendV1` 和 `xgeAndroidResumeV1` 两个无参函数。暂停时宜写入存档，系统终止进程时可能没有销毁通知。返回键映射为 Escape。APK 签名与 ELF 检查之外，仍需在设备验证触控、旋转、前后台切换及重新进入。
 
 ## 验证
 
