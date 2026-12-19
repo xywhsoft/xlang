@@ -1,4 +1,28 @@
 
+## 监听数据库维护事件
+
+在全新的 `XLANG_KV_PATH` 下运行 [库存压缩](examples/stock_events.xl)。范例将两个货号的三个版本分批刷盘，再手动合并文件。读取库存时得到 18，监听器记录三次刷盘和合并后的两条记录。
+
+1. 创建 `EventListener(capacity=256, maxBytes=8388608)`，在打开数据库前调用一次 `options.addEventListener(listener)`。同一监听器只能注册一次，复制选项会共享它。一个选项可以注册多个独立监听器。
+2. 在调用线程执行 `listener.take()`。它立即返回一条 `StorageEvent`，没有待取事件时返回 `null`。回调来自不同后台线程，按复制完成的顺序入队。多个数据库共享一个监听器时事件会混在一起，建议为各数据库单独注册。
+3. `listener.stats()` 返回待取数和累计丢弃数。容量限 1 至 65536 条。数据预算限 1 字节至 64 MiB，统计路径、列族、错误文本和文件名数组元素的字节数，不含固定结构、分配器开销及正在复制的事件。队满时先淘汰最早的记录。单条超出预算或复制失败时整条丢弃。
+4. 数据库关闭后仍可取走排队的事件。显式关闭监听器会清空队列并停止接收。尚未注册的原生监听器立即销毁，已注册的监听器随最后一份配置或数据库释放。已取出的数据独立有效。应用应在同一线程调用监听器方法。
+
+每条事件都有 `kind`。列族名 `family`、路径 `path`、错误文本 `errorText` 和输入输出文件名均为原始字节。非本类事件的数值字段为零，字节和数组为空。`reason` 是 SDK 对应事件的原因编号。
+
+| 事件 | 可用字段 |
+| --- | --- |
+| `EVENT_MEMTABLE_SEALED` | `firstSequence`、`earliestSequence`、`entries`、`deletes` |
+| `EVENT_FLUSH_BEGIN`、`EVENT_FLUSH_COMPLETED` | 路径、原因。完成时另有 `smallestSequence`、`largestSequence`、`writesSlowed`、`writesStopped` |
+| `EVENT_COMPACTION_BEGIN`、`EVENT_COMPACTION_COMPLETED` | `baseLevel`、`outputLevel`、`inputFiles` 和原因。完成时另有 `outputFiles`、`inputFileCount`、`inputsAtOutputLevel`、`elapsedMicros`、`corruptKeys`、`inputRecords`、`outputRecords`、`inputBytes`、`outputBytes` 和错误文本 |
+| `EVENT_SUBCOMPACTION_BEGIN`、`EVENT_SUBCOMPACTION_COMPLETED` | 层级、原因、`threadId` 和完成时的错误文本 |
+| `EVENT_FILE_INGESTED` | 数据库内的目标文件路径 |
+| `EVENT_STALL_CHANGED` | `previousStall` 和 `currentStall` 取 `STALL_NORMAL`、`STALL_DELAYED` 或 `STALL_STOPPED` |
+| `EVENT_BACKGROUND_ERROR` | 原因和错误文本。只观察，保留数据库原有错误处理 |
+
+文件直接换层时，输入和输出路径可能相同，记录数、字节数和耗时都可能为零。[压缩事件测试](test/rocksdb_events.xl) 用重叠的键区间触发实际的数据重写。
+Windows 使用 11.1.1 的 C 监听器，[子压缩通知](https://github.com/facebook/rocksdb/blob/v11.1.1/db/compaction/compaction_job.cc)由上游作业触发。Linux 9.11.2 使用匹配的 C++ 接口，构建时核对头文件和动态库。更换上游版本需重新核对 `db/c.cc` 的选项包装结构及监听器 ABI。
+
 ## 接收 RocksDB 日志
 
 `examples/import_log.xl` 在全新的 `XLANG_KV_PATH` 下导入 100 条订单，刷新后关闭数据库，再统计保留记录中的错误。范例不打印日志原文。实际日志可能含文件路径及其他应用数据。

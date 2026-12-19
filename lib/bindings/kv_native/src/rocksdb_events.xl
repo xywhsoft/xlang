@@ -1,0 +1,161 @@
+export const c_int EVENT_FLUSH_BEGIN = 1
+export const c_int EVENT_FLUSH_COMPLETED = 2
+export const c_int EVENT_COMPACTION_BEGIN = 3
+export const c_int EVENT_COMPACTION_COMPLETED = 4
+export const c_int EVENT_SUBCOMPACTION_BEGIN = 5
+export const c_int EVENT_SUBCOMPACTION_COMPLETED = 6
+export const c_int EVENT_FILE_INGESTED = 7
+export const c_int EVENT_BACKGROUND_ERROR = 8
+export const c_int EVENT_STALL_CHANGED = 9
+export const c_int EVENT_MEMTABLE_SEALED = 10
+export const c_int STALL_DELAYED = 0
+export const c_int STALL_STOPPED = 1
+export const c_int STALL_NORMAL = 2
+
+extern "xl_rocksdb_listener_new" @header("rocksdb_events_abi.h") @no_raise func _listenerNew(c_size capacity, c_size maxBytes) as point
+extern "xl_rocksdb_listener_close" @header("rocksdb_events_abi.h") @no_raise func _listenerClose(point listener)
+extern "xl_rocksdb_listener_attach" @header("rocksdb_events_abi.h") @no_raise func _listenerAttach(point listener, _OptionsNative options) as c_int
+extern "xl_rocksdb_listener_stats" @header("rocksdb_events_abi.h") @no_raise @c_outputs(1,2) func _listenerStats(point listener) as (c_size,uint64)
+extern "xl_rocksdb_listener_take" @header("rocksdb_events_abi.h") @no_raise func _listenerTake(point listener) as point
+extern "xl_rocksdb_event_free" @header("rocksdb_events_abi.h") @no_raise func _eventFree(point event)
+extern "xl_rocksdb_event_info" @header("rocksdb_events_abi.h") @no_raise @c_outputs(1,2,3,4,5) @c_output_view(3,"bytes") @c_output_view(4,"bytes") @c_output_view(5,"bytes") func _eventInfo(point event) as (c_int,c_uint,bytes,bytes,bytes)
+extern "xl_rocksdb_event_flush" @header("rocksdb_events_abi.h") @no_raise @c_outputs(1,2,3,4) func _eventFlush(point event) as (uint64,uint64,c_int,c_int)
+extern "xl_rocksdb_event_memory" @header("rocksdb_events_abi.h") @no_raise @c_outputs(1,2,3,4) func _eventMemtable(point event) as (uint64,uint64,uint64,uint64)
+extern "xl_rocksdb_event_stall" @header("rocksdb_events_abi.h") @no_raise @c_outputs(1,2) func _eventStall(point event) as (c_int,c_int)
+extern "xl_rocksdb_event_levels" @header("rocksdb_events_abi.h") @no_raise @c_outputs(1,2,3) func _eventLevels(point event) as (c_int,c_int,uint64)
+extern "xl_rocksdb_event_stats" @header("rocksdb_events_abi.h") @no_raise @c_outputs(1,2,3,4,5,6,7,8) func _eventStats(point event) as (uint64,uint64,uint64,uint64,uint64,uint64,uint64,uint64)
+extern "xl_rocksdb_event_files" @header("rocksdb_events_abi.h") @no_raise func _eventFiles(point event, c_int output) as c_size
+extern "xl_rocksdb_event_file" @header("rocksdb_events_abi.h") @no_raise @c_output(3) @c_output_view(3,"bytes") func _eventFile(point event, c_int output, c_size index) as bytes
+
+// Names, paths and error text hold the SDK's original bytes.
+export class StorageEvent
+    c_int kind
+    c_uint reason
+    bytes family
+    bytes path
+    bytes errorText
+    uint64 smallestSequence
+    uint64 largestSequence
+    bool writesSlowed
+    bool writesStopped
+    uint64 firstSequence
+    uint64 earliestSequence
+    uint64 entries
+    uint64 deletes
+    c_int previousStall
+    c_int currentStall
+    c_int baseLevel
+    c_int outputLevel
+    uint64 threadId
+    uint64 elapsedMicros
+    uint64 corruptKeys
+    uint64 inputRecords
+    uint64 outputRecords
+    uint64 inputBytes
+    uint64 outputBytes
+    uint64 inputFileCount
+    uint64 inputsAtOutputLevel
+    array<bytes> inputFiles = []
+    array<bytes> outputFiles = []
+end
+
+func _copyEvent(point handle) as StorageEvent
+    auto event = StorageEvent()
+    auto kind, reason, family, path, errorText = _eventInfo(handle)
+    event.kind = kind
+    event.reason = reason
+    event.family = family
+    event.path = path
+    event.errorText = errorText
+    if kind == EVENT_FLUSH_COMPLETED then
+        auto smallest, largest, slower, stopped = _eventFlush(handle)
+        event.smallestSequence = smallest
+        event.largestSequence = largest
+        event.writesSlowed = slower != 0
+        event.writesStopped = stopped != 0
+    elseif kind == EVENT_MEMTABLE_SEALED then
+        auto first, earliest, entries, deletes = _eventMemtable(handle)
+        event.firstSequence = first
+        event.earliestSequence = earliest
+        event.entries = entries
+        event.deletes = deletes
+    elseif kind == EVENT_STALL_CHANGED then
+        auto previous, current = _eventStall(handle)
+        event.previousStall = previous
+        event.currentStall = current
+    elseif kind >= EVENT_COMPACTION_BEGIN and kind <= EVENT_SUBCOMPACTION_COMPLETED then
+        auto initial, target, thread = _eventLevels(handle)
+        event.baseLevel = initial
+        event.outputLevel = target
+        event.threadId = thread
+        if kind == EVENT_COMPACTION_BEGIN or kind == EVENT_COMPACTION_COMPLETED then
+            for i in range(int(_eventFiles(handle, 0)))
+                event.inputFiles.append(_eventFile(handle, 0, c_size(i)))
+            end
+        end
+        if kind == EVENT_COMPACTION_COMPLETED then
+            for i in range(int(_eventFiles(handle, 1)))
+                event.outputFiles.append(_eventFile(handle, 1, c_size(i)))
+            end
+            auto elapsed, corrupt, read, written, bytesIn, bytesOut, files, overlap = _eventStats(handle)
+            event.elapsedMicros = elapsed
+            event.corruptKeys = corrupt
+            event.inputRecords = read
+            event.outputRecords = written
+            event.inputBytes = bytesIn
+            event.outputBytes = bytesOut
+            event.inputFileCount = files
+            event.inputsAtOutputLevel = overlap
+        end
+    end
+    return event
+end
+
+export class EventListener
+    private point native
+
+    create(int capacity = 256, int maxBytes = 8388608)
+        self.native = null
+        if capacity < 1 or capacity > 65536 or maxBytes < 1 or maxBytes > 67108864 then
+            throw ValueError "Invalid RocksDB event limits"
+        end
+        self.native = _listenerNew(c_size(capacity), c_size(maxBytes))
+        if self.native == null then throw RuntimeError "Unable to create RocksDB listener" end
+    end
+
+    destroy()
+        _listenerClose(self.native)
+    end
+
+    func close()
+        point old = self.native
+        self.native = null
+        _listenerClose(old)
+    end
+
+    private func checked() as point
+        if self.native == null then throw RuntimeError "RocksDB event listener is closed" end
+        return self.native
+    end
+
+    func _attach(_OptionsNative options)
+        auto status = _listenerAttach(self.checked(), options)
+        if status == 0 then throw RuntimeError "RocksDB listener can only be attached once" end
+        if status < 0 then throw RuntimeError "Could not attach RocksDB event listener" end
+    end
+
+    func stats() as (int,uint64)
+        auto count, dropped = _listenerStats(self.checked())
+        return int(count), dropped
+    end
+
+    func take() as StorageEvent?
+        point event = _listenerTake(self.checked())
+        if event == null then return null end
+        try
+            return _copyEvent(event)
+        finally
+            _eventFree(event)
+        end
+    end
+end

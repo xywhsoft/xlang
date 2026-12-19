@@ -1,0 +1,69 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    int rejected = 0
+    try
+        rocksdb.EventListener(0)
+    catch ValueError err
+        rejected += 1
+    end
+    try
+        rocksdb.EventListener(2, 67108865)
+    catch ValueError err
+        rejected += 1
+    end
+    auto unused = rocksdb.EventListener()
+    assert unused.take() == null
+    unused.close()
+    unused.close()
+    auto options = rocksdb.Options()
+    options.setCreateIfMissing(true)
+    try
+        options.addEventListener(unused)
+    catch RuntimeError err
+        rejected += 1
+    end
+    auto original = rocksdb.EventListener()
+    options.addEventListener(original)
+    try
+        options.addEventListener(original)
+    catch RuntimeError err
+        rejected += 1
+    end
+    auto copy = options.copy()
+    auto db = rocksdb.openWith(path, options)
+    options.close()
+    db.put(b"k", b"v")
+    db.flush()
+    auto saved = original.take()
+    if saved == null then throw RuntimeError "Expected a storage event" end
+    original.close()
+    try
+        original.stats()
+    catch RuntimeError err
+        rejected += 1
+    end
+    try
+        original.take()
+    catch RuntimeError err
+        rejected += 1
+    end
+    assert rejected == 6
+    db.put(b"k", b"v2")
+    db.flush()
+    db.close()
+    auto observer = rocksdb.EventListener()
+    copy.addEventListener(observer)
+    auto reopened = rocksdb.openWith(path, copy)
+    copy.close()
+    reopened.put(b"k", b"v3")
+    reopened.flush()
+    reopened.close()
+    auto count, lost = observer.stats()
+    assert count > 0 and lost == 0
+    observer.close()
+    assert saved.family == b"default"
+    println("RocksDB event ownership ok")
+end

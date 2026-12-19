@@ -110,6 +110,7 @@ OFFLINE = {
         'basic': 'rocksdb persistence ok',
         'batches': 'RocksDB write batch example ok',
         'cache': 'RocksDB shared cache example ok',
+        'stock_events': 'Stock 18, flushes 3, compaction observed',
         'import_log': 'Imported 100 orders, retained error messages 0',
         'label_buffer': 'Labels 3 bytes 11 missing 1\nBuffer capacity 8',
         'check_buffers': 'default 4194304\nindex 2097152\nOne buffer per family 6291456',

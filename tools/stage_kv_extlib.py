@@ -7,6 +7,7 @@ from pathlib import Path
 import platform
 import shutil
 import subprocess
+import tempfile
 
 
 REPO = Path(__file__).resolve().parents[1]
@@ -63,6 +64,16 @@ def main():
                     '64df7b64f82a768b49d5ca203eefd2101f3eacb68c0b9d44db459f403ca1c4ac')
         if hashlib.sha256(public_headers[0].read_bytes().replace(b'\r\n', b'\n')).hexdigest() != expected:
             parser.error('Expected the pinned RocksDB C API for this target (Windows 11.1.1, Linux 9.11.2)')
+        if not windows:
+            # EventListener crosses the private 9.11.2 options wrapper. Check the
+            # complete pinned public C++ headers and the matching runtime.
+            sdk = headers / 'rocksdb'
+            digest = hashlib.sha256()
+            for path in sorted(sdk.rglob('*.h'), key=lambda f: f.as_posix()):
+                digest.update(path.relative_to(sdk).as_posix().encode() + b'\0' + hashlib.sha256(path.read_bytes()).digest())
+            if (digest.hexdigest() != 'cbd85caf549c71dd5e021351b95d5adf1cde504c8d248132eff42fc57e6d53e5' or
+                    hashlib.sha256(library.read_bytes()).hexdigest() != '3cf46ff1237f9ab6b540fbdda694d4e1dedd9015146c857092cde0145bd91942'):
+                parser.error('The Linux event listener requires the matched 9.11.2 C++ SDK and shared library')
     bridge_names = {bridge, sst} if leveldb else {bridge}
     if len({*bridge_names, *(path.name for path in native_files)}) != len(native_files) + len(bridge_names):
         parser.error('Duplicate runtime file name')
@@ -83,11 +94,21 @@ def main():
             options.append('-pthread')
         if windows:
             options.append('-DXL_ROCKSDB_COLUMN_EXPORT')
-    rocks_runtime = [str(native / 'libstdc++-6.dll')] if windows else ['-lstdc++']
-    subprocess.run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared',
-                    *options, '-isystem', str(headers), '-isystem', str(runtime_include), *map(str, native_sources),
-                    str(native / library.name), *([] if leveldb else rocks_runtime),
-                    '-o', str(native / bridge)], check=True)
+    with tempfile.TemporaryDirectory(prefix='xl-kv-') as directory:
+        runtime = []
+        if not leveldb:
+            # Keep the event queue in the same shared library as the rest of the
+            # bridge. The Windows SDK supplies C listeners, Linux requires C++.
+            obj = Path(directory) / 'events.o'
+            flags = ['-DXL_KV_BUILD_DLL', '-mcrtdll=ucrt'] if windows else ['-fPIC', '-pthread']
+            subprocess.run(['gcc' if windows else 'g++', '-std=c++17', '-O2', '-Wall', '-Wextra', '-Werror',
+                            *flags, '-isystem', str(headers), '-isystem', str(runtime_include),
+                            '-c', str(BINDING / 'native/rocksdb_events.cc'), '-o', str(obj)], check=True)
+            native_sources.append(obj)
+            runtime = ([str(native / 'libstdc++-6.dll'), str(native / 'libwinpthread-1.dll')] if windows else ['-lstdc++'])
+        subprocess.run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared',
+                        *options, '-isystem', str(headers), '-isystem', str(runtime_include), *map(str, native_sources),
+                        str(native / library.name), *runtime, '-o', str(native / bridge)], check=True)
     if leveldb:
         cxx_flags = (['-DXL_LEVELDB_SST_BUILD', '-mcrtdll=ucrt'] if windows else options)
         cxx_link = [str(native / library.name)]
@@ -136,6 +157,9 @@ def main():
         files.update({name: name for name in ('src/rocksdb_columns.xl', 'src/rocksdb_resources.xl',
                                                'src/rocksdb_recovery.xl', 'include/rocksdb_recovery_abi.h',
                                                'src/rocksdb_wal.xl', 'examples/wal_replay.xl',
+                                               'src/rocksdb_events.xl', 'include/rocksdb_events_abi.h',
+                                               'examples/stock_events.xl', 'test/rocksdb_events_native.cc',
+                                               'test/rocksdb_events.xl', 'test/rocksdb_event_lifetime.xl',
                                                'src/rocksdb_log.xl', 'include/rocksdb_log_abi.h', 'test/rocksdb_log_native.c',
                                                'examples/import_log.xl', 'test/rocksdb_log.xl', 'test/rocksdb_log_lifetime.xl',
                                                'examples/label_buffer.xl', 'test/rocksdb_buffer.xl', 'test/rocksdb_buffer_transactions.xl',
@@ -266,6 +290,8 @@ def main():
                            (BINDING / 'src/rocksdb_performance.xl.in').read_text(encoding='utf-8'))
         (destination / 'src/rocksdb_performance.xl').write_text(perf, encoding='utf-8', newline='\n')
         sources.append('src/rocksdb_performance.xl')
+        sources.append('src/rocksdb_events.xl')
+        tests.extend(('examples/stock_events.xl', 'test/rocksdb_events.xl', 'test/rocksdb_event_lifetime.xl'))
         sources.append('src/rocksdb_log.xl')
         tests.extend(('examples/import_log.xl', 'test/rocksdb_log.xl', 'test/rocksdb_log_lifetime.xl'))
         tests.extend(('examples/label_buffer.xl', 'test/rocksdb_buffer.xl', 'test/rocksdb_buffer_transactions.xl'))
@@ -306,7 +332,7 @@ def main():
             tests.append('test/rocksdb_sst_manager.xl')
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.14.0' if leveldb else '2.16.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.14.0' if leveldb else '2.17.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

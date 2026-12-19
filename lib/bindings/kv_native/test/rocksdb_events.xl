@@ -1,0 +1,95 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    auto options = rocksdb.Options()
+    options.setCreateIfMissing(true)
+    options.setDisableAutoCompactions(true)
+    auto listener = rocksdb.EventListener()
+    auto tiny = rocksdb.EventListener(1)
+    auto narrow = rocksdb.EventListener(16, 1)
+    options.addEventListener(listener)
+    options.addEventListener(tiny)
+    options.addEventListener(narrow)
+    auto copy = options.copy()
+    options.close()
+    auto db = rocksdb.openWith(path, copy)
+    copy.close()
+    // Overlap the key ranges so the SDK must rewrite records, not just move SST files.
+    for i in range(3)
+        db.put(b"order", string.bytes(string(i)))
+        db.put(b"upper", b"end")
+        db.flush()
+    end
+    db.compact()
+    auto writer = rocksdb.SstFileWriter()
+    string file = path + "-orders.sst"
+    writer.open(file)
+    writer.put(b"z", b"last")
+    writer.finish()
+    writer.close()
+    db.ingestExternalFiles([file])
+    assert (db.get(b"z") ?? b"") == b"last"
+    db.close()
+    auto pending, lost = tiny.stats()
+    assert pending == 1 and lost > 0
+    auto last = tiny.take()
+    assert last != null and last.kind == rocksdb.EVENT_FILE_INGESTED
+    tiny.close()
+    auto retained, incomplete = narrow.stats()
+    assert retained == 0 and incomplete > 0
+    narrow.close()
+    auto count, dropped = listener.stats()
+    assert count > 0 and dropped == 0
+    int flushBegin = 0
+    int flushDone = 0
+    int compactBegin = 0
+    int compactDone = 0
+    int subBegin = 0
+    int subDone = 0
+    int tables = 0
+    int imports = 0
+    array<rocksdb.StorageEvent> jobs = []
+    for i in range(count)
+        auto item = listener.take()
+        if item == null then throw RuntimeError "Lost event" end
+        assert item.family == b"default" and item.errorText.length == 0
+        if item.kind == rocksdb.EVENT_FLUSH_BEGIN then
+            flushBegin += 1
+        elseif item.kind == rocksdb.EVENT_FLUSH_COMPLETED then
+            flushDone += 1
+            assert item.path.length > 0 and item.smallestSequence < item.largestSequence
+            assert item.smallestSequence > 0 and not item.writesStopped
+        elseif item.kind == rocksdb.EVENT_MEMTABLE_SEALED then
+            tables += 1
+            assert item.entries == 2 and item.deletes == 0 and item.firstSequence >= item.earliestSequence
+        elseif item.kind == rocksdb.EVENT_COMPACTION_BEGIN then
+            compactBegin += 1
+            assert item.inputFiles.length > 0
+        elseif item.kind == rocksdb.EVENT_COMPACTION_COMPLETED then
+            compactDone += 1
+            assert item.inputFiles.length > 0 and item.outputFiles.length > 0
+            jobs.append(item)
+        elseif item.kind == rocksdb.EVENT_SUBCOMPACTION_BEGIN then
+            subBegin += 1
+        elseif item.kind == rocksdb.EVENT_SUBCOMPACTION_COMPLETED then
+            assert item.threadId > 0
+            subDone += 1
+        elseif item.kind == rocksdb.EVENT_FILE_INGESTED then
+            assert item.path.length > 0
+            imports += 1
+        end
+    end
+    assert listener.take() == null
+    listener.close()
+    assert tables >= 3 and imports == 1
+    assert flushBegin == 3 and flushDone == flushBegin
+    assert compactBegin > 0 and compactDone == compactBegin
+    assert subBegin > 0 and subDone == subBegin
+    assert jobs[0].inputFiles[0].length > 0 and jobs[0].outputFiles[0].length > 0
+    assert jobs[0].inputRecords == 6 and jobs[0].outputRecords == 2
+    assert jobs[0].inputBytes > 0 and jobs[0].outputBytes > 0
+    assert jobs[0].inputFileCount >= 3 and jobs[0].corruptKeys == 0
+    println("RocksDB storage events ok")
+end

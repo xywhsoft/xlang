@@ -1,0 +1,47 @@
+import rocksdb
+
+// Count the work RocksDB performed to replace three on-disk revisions.
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    auto jobs = rocksdb.EventListener()
+    auto options = rocksdb.Options()
+    try
+        options.setCreateIfMissing(true)
+        options.setErrorIfExists(true)
+        options.setDisableAutoCompactions(true)
+        options.addEventListener(jobs)
+        auto db = rocksdb.openWith(path, options)
+        try
+            for revision in range(3)
+                db.put(b"stock/2048", string.bytes(string(20 - revision)))
+                db.put(b"stock/4096", b"12")
+                db.flush()
+            end
+            db.compact()
+            assert (db.get(b"stock/2048") ?? b"") == b"18"
+        finally
+            db.close()
+        end
+        int flushes = 0
+        int files = 0
+        int rows = 0
+        while true
+            auto event = jobs.take()
+            if event == null then break end
+            if event.errorText.length != 0 then throw RuntimeError "Background job failed" end
+            if event.kind == rocksdb.EVENT_FLUSH_COMPLETED then
+                flushes += 1
+            elseif event.kind == rocksdb.EVENT_COMPACTION_COMPLETED then
+                files += event.inputFiles.length
+                rows += int(event.outputRecords)
+            end
+        end
+        auto remaining, lost = jobs.stats()
+        assert lost == 0 and remaining == 0 and files >= 3 and rows == 2
+        println("Stock 18, flushes " + string(flushes) + ", compaction observed")
+    finally
+        options.close()
+        jobs.close()
+    end
+end
