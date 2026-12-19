@@ -47,6 +47,12 @@
 
 这些接口的游标都由调用者保存。每次传入同一份完整输入，返回的字段偏移从这份输入的第一个字节起算。游标的 `Position` 是相对内部 `Text` 的位置。续读 FETCH 后，改用新片段作为完整输入。绑定检查范围边界，无法识别等长替换，请在遍历结束前保持内容不变。
 
+## 写入调用方缓冲区
+
+[组装 SELECT 命令](examples/write_command.xl)用 `Imap.quoteWrite` 转义参数，再用 `Imap.commandWrite` 写入命令。[读出带引号的邮箱名](examples/unquote_mailbox.xl)演示 `Imap.stringWrite`。它接受 ATOM、QUOTED 和 NIL，返回解码后的字节数。NIL 和空字符串的长度都可为零，用 `DataView.Kind` 区分。视图须配合同一份原始输入使用，写入区不能与输入重叠。
+
+省略输出缓冲区时查询字节数。写入前调用 `resize`，当前长度至少为查询值加 1。短写抛出原始异常并保留已有字节。需要同时取得所需长度时，导入 `xmail`，在输出缓冲区之后传入可复用的 `xmail.WriteReport.open()` 实例。检查 `hasSize` 和 `size` 后重试，使用完毕调用 `close()`。
+
 ## 开发验收
 
 在新的隔离安装目录先执行 `tools/stage_xmail_native.py`，再执行 `tools/stage_ximap_native.py`。两条命令共用 `--sdk`、`--host-include`、`--xrt`、`--package-root`，分别指定新的 `--out` 目录。保留原有运行树。
@@ -55,4 +61,4 @@
 - `tools/check_ximap_host.py` 使用相同参数和新的输出目录，在静态和动态模式分别运行上游测试。
 - `tools/check_ximap_bench.py --xl <编译器> --linkage static --pairs 11 --warm 1000 --out <新目录>` 运行同库手写 C 对照。动态模式改用 `--linkage dynamic` 和新的输出目录。
 
-当前离线候选映射 33 个函数。写入外部缓冲区的 `xrtImapQuoteWrite`、`xrtImapCommandWrite` 和 `xrtImapStringWrite` 仅在原生层可用。网络客户端等接口仍待接入。
+当前离线候选映射 36/101 个函数。网络客户端等接口待接入。

@@ -587,20 +587,24 @@ static inline int xl6ImapBodyParamNext(const XL6ImapBodyParamCursor* state, cons
 }
 
 static inline int xl6ImapCommandWrite(xstrview tag, xstrview verb, const char* arguments, size_t size,
-    size_t maxLine, void* output, size_t capacity, size_t* length)
+    size_t maxLine, void* output, size_t capacity, XL6MailWriteReport* report, size_t* length)
 {
-    return xrtImapCommandWrite(tag, verb, (xstrview){arguments, size}, maxLine, output, capacity, length);
+    *length = SIZE_MAX;
+    int ok = xrtImapCommandWrite(tag, verb, (xstrview){arguments, size}, maxLine, output, capacity, length);
+    return xl6MailRecordWrite(report, ok, *length);
 }
 
-static inline int xl6ImapQuoteWrite(const char* data, size_t size, void* output, size_t capacity, size_t* length)
+static inline int xl6ImapQuoteWrite(const char* data, size_t size, void* output, size_t capacity, XL6MailWriteReport* report, size_t* length)
 {
-    return xrtImapQuoteWrite((xstrview){data, size}, output, capacity, length);
+    *length = SIZE_MAX;
+    int ok = xrtImapQuoteWrite((xstrview){data, size}, output, capacity, length);
+    return xl6MailRecordWrite(report, ok, *length);
 }
 
 /* A DataView carries offsets only. Revalidate both slices against the
  * supplied input before letting the native decoder inspect their bytes. */
 static inline int xl6ImapStringWrite(const XL6ImapDataView* value, const char* data, size_t size,
-    void* output, size_t capacity, size_t* length)
+    void* output, size_t capacity, XL6MailWriteReport* report, size_t* length)
 {
     ximapdataview item = {0};
     bool valid = xl6ImapBorrow(&item.Source, value->Source, data, size)
@@ -610,7 +614,9 @@ static inline int xl6ImapStringWrite(const XL6ImapDataView* value, const char* d
     item.LiteralSize = value->LiteralSize;
     item.LiteralNonSynchronizing = value->LiteralNonSynchronizing;
     item.LiteralBinary = value->LiteralBinary;
-    return xrtImapStringWrite(valid ? &item : NULL, output, capacity, length);
+    *length = SIZE_MAX;
+    int ok = xrtImapStringWrite(valid ? &item : NULL, output, capacity, length);
+    return xl6MailRecordWrite(report, ok, *length);
 }
 
 #endif

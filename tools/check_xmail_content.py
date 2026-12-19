@@ -9,6 +9,7 @@ from check_xhttp_client import BINDINGS, verify
 
 
 CONTRACTS = {
+    "write_report": "xmail report rollback, diagnostic, retry and close passed",
     "write_buffer": "xmail 22 buffer writers and parameter metadata passed",
     "content_contract": "xmail content passed",
              "content_failures": "xmail errors and allocation recovery passed",
@@ -27,6 +28,7 @@ CONTRACTS = {
              "stream_allocations": "xmail stream callback allocation recovery passed"}
 NATIVE_CONTROLS = {"write_controls": ("write_peer.c", "mail native write controls passed")}
 EXAMPLES = {
+    "retry_short_write": "QQ==",
     "reuse_attachment_buffer": "encoded 10 decoded 4",
     "write_filename": "café.txt sections 2",
     "compose_header": "Weekly report",

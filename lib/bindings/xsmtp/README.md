@@ -25,6 +25,12 @@
 
 `pathValid` 检查不带尖括号的路径，是否允许空路径由第二个参数控制。该函数只检查上游约定的字符限制，不保证邮箱存在。`command` 返回含 CRLF 的文本或字节串，最长 512 字节。字节参数可包含非 UTF-8 数据。输出由语言接管，这些练习不需要手动释放资源。
 
+## 写入调用方缓冲区
+
+[准备 EHLO 命令](examples/write_command.xl)使用 `Smtp.commandWrite` 先查长度再写入，输出 `wire bytes 18`。命令包括 CRLF，发送时排除缓冲区末尾的零。
+
+省略输出缓冲区时查询字节数。写入前调用 `resize`，当前长度至少为查询值加 1。短写抛出原始异常并保留已有字节。需要同时取得所需长度时，导入 `xmail`，在输出缓冲区之后传入可复用的 `xmail.WriteReport.open()` 实例。检查 `hasSize` 和 `size` 后重试，使用完毕调用 `close()`。
+
 ## 开发验收
 
 在新的隔离安装目录先执行 `tools/stage_xmail_native.py`，再执行 `tools/stage_xsmtp_native.py`。两条命令共用 `--sdk`、`--host-include`、`--xrt`、`--package-root`，分别指定新的 `--out` 目录。保留原有运行树。
@@ -33,4 +39,4 @@
 - `tools/check_xsmtp_host.py` 使用相同参数和新的输出目录，在静态和动态模式分别运行上游测试。
 - `tools/check_xsmtp_bench.py --xl <编译器> --linkage static --pairs 11 --warm 1000 --out <新目录>` 运行同库手写 C 对照。动态模式改用 `--linkage dynamic` 和新的输出目录。
 
-当前离线候选包含 8 个语言层函数。写入外部缓冲区的 `xrtSmtpCommandWrite`、网络客户端和邮件提交等功能仍待接入。
+当前离线候选映射 9/43 个函数。网络客户端和邮件提交等接口待接入。

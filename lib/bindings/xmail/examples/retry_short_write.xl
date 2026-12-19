@@ -1,0 +1,26 @@
+import "xmail" as mail
+
+func main(...) as int
+    // 乐观地复用一块现成的空间。第一次写入时少了行尾零字节的位置。
+    auto line = Buffer(6)
+    assert line.resize(6)
+    auto report = mail.WriteReport.open()
+    try
+        try
+            mail.base64Write(b"A", c_size(0), line, report)
+        catch Error
+            // 仅在本次调用报告了更大的空间需求时扩容。保留其他错误。
+            if report.ok or not report.hasSize or int(report.size) < line.length then
+                throw
+            end
+            assert line.resize(int(report.size) + 1)
+            mail.base64Write(b"A", c_size(0), line, report)
+        end
+        assert report.ok and report.size == 6
+        assert line.resize(int(report.size))
+        print(encoding.decodeUtf8(line.toBytes()))
+    finally
+        report.close()
+    end
+    return 0
+end

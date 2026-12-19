@@ -1,6 +1,9 @@
 import "ximap" as p
 
+import xmail
+
 func main(...) as int
+    auto report = xmail.WriteReport.open()
     auto output = Buffer(32)
     assert output.resize(32)
     assert p.Imap.commandWrite("A", "NOOP") == c_size(8)
@@ -27,15 +30,19 @@ func main(...) as int
         auto before = output.toBytes()
         bool failed = false
         try
-            if trial < 2 then p.Imap.stringWrite(value, token, output) end
+            if trial < 2 then p.Imap.stringWrite(value, token, output, report) end
             if trial == 2 then p.Imap.stringWrite(bad, token) end
             if trial == 3 then p.Imap.stringWrite(value, b"x") end
             if trial == 4 then p.Imap.stringWrite(value, input, input) end
             if trial == 5 then p.Imap.commandWrite("A", "NOOP", "", c_size(7)) end
-            if trial == 6 then p.Imap.quoteWrite("xx", output) end
-            if trial == 7 then p.Imap.commandWrite("A", "NOOP", b"", c_size(8), output) end
+            if trial == 6 then p.Imap.quoteWrite("xx", output, report) end
+            if trial == 7 then p.Imap.commandWrite("A", "NOOP", b"", c_size(8), output, report) end
         catch Error
             failed = true
+        end
+        if trial < 2 or trial >= 6 then
+            assert not report.ok and report.hasSize
+            assert int(report.size) == (trial == 6 ? 4 : (trial == 7 ? 8 : 3))
         end
         assert failed and output.toBytes() == before and input.toBytes() == token
     end
@@ -46,7 +53,8 @@ func main(...) as int
     assert first == 1 and second == 1 and third == 1
     assert output.resize(1) and p.Imap.stringWrite(nilValue, data, output) == c_size(0)
     assert output.toBytes() == b"\x00"
-    assert output.resize(5) and p.Imap.stringWrite(atom, data, output) == c_size(4)
+    assert output.resize(5) and p.Imap.stringWrite(atom, data, output, report) == c_size(4)
+    assert report.ok and report.size == 4
     assert output.toBytes() == b"ATOM\x00"
     bool denied = false
     try
@@ -55,6 +63,7 @@ func main(...) as int
         denied = true
     end
     assert denied
+    report.close()
     println("ximap caller buffers, checked slices and string kinds passed")
     return 0
 end

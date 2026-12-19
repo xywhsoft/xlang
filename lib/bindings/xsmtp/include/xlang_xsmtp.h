@@ -94,9 +94,11 @@ static inline int xl6SmtpCommand(xstrview verb, const char* arguments, size_t si
 }
 
 static inline int xl6SmtpCommandWrite(xstrview verb, const char* arguments, size_t size,
-    void* output, size_t capacity, size_t* length)
+    void* output, size_t capacity, XL6MailWriteReport* report, size_t* length)
 {
-    return xrtSmtpCommandWrite(verb, (xstrview){arguments, size}, output, capacity, length);
+    *length = SIZE_MAX;
+    int ok = xrtSmtpCommandWrite(verb, (xstrview){arguments, size}, output, capacity, length);
+    return xl6MailRecordWrite(report, ok, *length);
 }
 
 #endif

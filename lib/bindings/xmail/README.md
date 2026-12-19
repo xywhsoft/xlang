@@ -1,6 +1,6 @@
 # xmail 离线邮件练习
 
-这里使用 XRT 的邮件内容模块。当前候选已映射 89 个公开函数中的 65 个，支持读写字段、合并参数、遍历消息、解析 MIME 树、分段写入、增量点号转义和整封邮件组装。尚未接入网络传输，SMTP、POP3 和 IMAP 将分别作为独立包。旧组合包的调用方还不能切换到这个候选。
+这里使用 XRT 的邮件内容模块。当前候选已映射 89 个公开函数中的 87 个，支持读写字段、合并参数、遍历消息、解析 MIME 树、分段写入、增量点号转义和整封邮件组装。尚未接入网络传输，SMTP、POP3 和 IMAP 已有独立的离线协议包。旧组合包的调用方还不能切换到这个候选。
 
 ## 从邮件字段到附件
 
@@ -41,6 +41,23 @@ xl run lib/bindings/xmail/examples/compose_attachment.xl
 14. [处理跨块换行](examples/write_dot_stream.xl)把 CR 和 LF 拆到两次调用中，观察下一行开头的点号如何转义。输出 `wire bytes 19`。
 15. [填写并组装整封邮件](examples/compose_message.xl)让 XRT 生成日期、消息编号和字段编码，再读回主题。输出 `Hello`。
 16. [流式组装附件](examples/compose_attachment.xl)提供原始字节，交给 XRT 编码并写入分段，最后读回文件名。输出 `sample.bin`。
+17. [复用附件缓冲区](examples/reuse_attachment_buffer.xl)对同一份二进制输入编码和解码。输出 `encoded 10 decoded 4`。
+18. [合并文件名](examples/write_filename.xl)将两个 RFC 2231 分段直接写入缓冲区。输出 `café.txt sections 2`。
+19. [短写后重试](examples/retry_short_write.xl)从异常处理代码读取所需长度，扩容后得到 `QQ==`。
+
+## 写入现有缓冲区
+
+`Write` 方法的最后两个可选参数是输出缓冲区和 `WriteReport`。省略缓冲区或传 `null` 只查询字节数。实际写入使用 `Buffer.length`，先调用 `resize` 设置可写长度。返回的字节数不含结尾零，写入后由调用者将长度调整到有效内容的大小。
+
+| 输出形式 | 方法 | 所需可写空间 |
+| --- | --- | --- |
+| 文本 | `crlfWrite`、`charsetToUtf8Write`、`qpWrite`、`base64Write`、`headerUnfoldWrite`、`headerWrite`、`wordEncodeWrite`、`wordDecodeWrite`、`addressWrite`、`addressListWrite`、`dateWrite`、`messageIdWrite`、`boundaryWrite`、`paramWrite`、`multipartMarkWrite` | 查询值加 1 |
+| 参数 | `ParamCursor.decodeWrite`、`Param.findWrite` | 查询值加 1 |
+| 二进制 | `qpDecodeWrite`、`base64DecodeWrite`、`dotWrite`、`dotDecodeWrite`、`MessageView.bodyWrite` | 查询值 |
+
+`ParamCursor.decodeWrite` 需要先用 `next()` 取得当前项，返回长度、字符集和语言。`Param.findWrite` 依次返回状态、长度、字符集、语言、段数、是否使用扩展编码、是否分段。查无此项时返回 `XMAIL_NEXT_END`，长度为零，其余元数据为空或零值。字符集与语言以独立字节串返回。
+
+需要在短写后重试时可使用 `WriteReport.open()`，同一实例可顺序复用，最后调用 `close()`。它只记录最近一次进入原生写入函数后的结果，不保留缓冲区、输入或错误对象。原生返回成功时 `ok` 为真，`status` 是原生布尔值对应的 1 或 0，参数查找则保留三态值。短写保留原缓冲区并抛出原始诊断，在 `catch` 中先看 `hasSize`，再读 `size` 获取所需字节数。格式错误可能没有长度。参数检查在进入原生函数前就失败时，报告仍是上次调用的值。不要让多个线程同时写入同一块缓冲区或报告。
 
 ## 接口约定
 

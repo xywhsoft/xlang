@@ -1,5 +1,20 @@
 #include "xlang_xmail_message.h"
 
+static bool destroyWriteReport(void* raw)
+{
+    xrtFree(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6MailWriteReportPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1),
+    .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xmail.write.report",
+    .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyWriteReport,
+    .DestroyUnadopted = destroyWriteReport
+};
+
 /* The native view borrows all three slices of the same immutable input. */
 typedef struct MailMessageOwner {
     xmailmessageview View;

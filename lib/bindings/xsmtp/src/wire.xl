@@ -69,6 +69,6 @@ export class Smtp
     static extern "xl6SmtpCommand" @header("xlang_xsmtp.h") @no_raise @c_text_view(0) @c_span(1,"const char*","size_t") @c_output_text(3,4,"char*","size_t","xrt",0,utf8) func command(string verb, string arguments="") as string
     static extern "xl6SmtpCommand" @header("xlang_xsmtp.h") @no_raise @c_text_view(0) @c_span(1,"const char*","size_t") @c_output_bytes(3,4,"char*","size_t","xrt",0) func command(string verb, bytes arguments) as bytes
 
-    static extern "xl6SmtpCommandWrite" @header("xlang_xsmtp.h") @no_raise @c_text_view(0) @c_span(1,"const char*","size_t") @c_span(2,"void*","size_t") @c_output(5,1) func commandWrite(string verb, string arguments="", Buffer? output=null) as c_size
-    static extern "xl6SmtpCommandWrite" @header("xlang_xsmtp.h") @no_raise @c_text_view(0) @c_span(1,"const char*","size_t") @c_span(2,"void*","size_t") @c_output(5,1) func commandWrite(string verb, bytes arguments, Buffer? output=null) as c_size
+    static extern "xl6SmtpCommandWrite" @header("xlang_xsmtp.h") @no_raise @c_text_view(0) @c_span(1,"const char*","size_t") @c_span(2,"void*","size_t") @c_output(6,1) func commandWrite(string verb, string arguments="", Buffer? output=null, xmail.WriteReport? report=null) as c_size
+    static extern "xl6SmtpCommandWrite" @header("xlang_xsmtp.h") @no_raise @c_text_view(0) @c_span(1,"const char*","size_t") @c_span(2,"void*","size_t") @c_output(6,1) func commandWrite(string verb, bytes arguments, Buffer? output=null, xmail.WriteReport? report=null) as c_size
 end

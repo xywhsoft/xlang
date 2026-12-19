@@ -109,13 +109,13 @@ def expected_api():
                 else:
                     signature = f"{borrow} @c_output(3,1) func {method}({args}) as {result}"
             yield name, False, signature
-    yield "CommandWrite", False, '@c_text_view(0) @c_text_view(1) @c_span(2,"const char*","size_t") @c_span(4,"void*","size_t") @c_output(7,1) func commandWrite(string tag, string verb, string arguments="", c_size maxLine=0, Buffer? output=null) as c_size'
-    yield "CommandWrite", False, '@c_text_view(0) @c_text_view(1) @c_span(2,"const char*","size_t") @c_span(4,"void*","size_t") @c_output(7,1) func commandWrite(string tag, string verb, bytes arguments, c_size maxLine=0, Buffer? output=null) as c_size'
-    yield "QuoteWrite", False, '@c_span(0,"const char*","size_t") @c_span(1,"void*","size_t") @c_output(4,1) func quoteWrite(string text, Buffer? output=null) as c_size'
-    yield "QuoteWrite", False, '@c_span(0,"const char*","size_t") @c_span(1,"void*","size_t") @c_output(4,1) func quoteWrite(bytes text, Buffer? output=null) as c_size'
-    yield "StringWrite", False, '@c_ref(0) @c_span(1,"const char*","size_t") @c_span(2,"void*","size_t") @c_output(5,1) func stringWrite(DataView value, bytes text, Buffer? output=null) as c_size'
-    yield "StringWrite", False, '@c_ref(0) @c_span(1,"const char*","size_t") @c_span(2,"void*","size_t") @c_output(5,1) func stringWrite(DataView value, Buffer text, Buffer? output=null) as c_size'
-    yield "StringWrite", False, '@c_ref(0) @c_span(1,"const char*","size_t") @c_span(2,"void*","size_t") @c_output(5,1) func stringWrite(DataView value, string text, Buffer? output=null) as c_size'
+    yield "CommandWrite", False, '@c_text_view(0) @c_text_view(1) @c_span(2,"const char*","size_t") @c_span(4,"void*","size_t") @c_output(8,1) func commandWrite(string tag, string verb, string arguments="", c_size maxLine=0, Buffer? output=null, xmail.WriteReport? report=null) as c_size'
+    yield "CommandWrite", False, '@c_text_view(0) @c_text_view(1) @c_span(2,"const char*","size_t") @c_span(4,"void*","size_t") @c_output(8,1) func commandWrite(string tag, string verb, bytes arguments, c_size maxLine=0, Buffer? output=null, xmail.WriteReport? report=null) as c_size'
+    yield "QuoteWrite", False, '@c_span(0,"const char*","size_t") @c_span(1,"void*","size_t") @c_output(5,1) func quoteWrite(string text, Buffer? output=null, xmail.WriteReport? report=null) as c_size'
+    yield "QuoteWrite", False, '@c_span(0,"const char*","size_t") @c_span(1,"void*","size_t") @c_output(5,1) func quoteWrite(bytes text, Buffer? output=null, xmail.WriteReport? report=null) as c_size'
+    yield "StringWrite", False, '@c_ref(0) @c_span(1,"const char*","size_t") @c_span(2,"void*","size_t") @c_output(6,1) func stringWrite(DataView value, bytes text, Buffer? output=null, xmail.WriteReport? report=null) as c_size'
+    yield "StringWrite", False, '@c_ref(0) @c_span(1,"const char*","size_t") @c_span(2,"void*","size_t") @c_output(6,1) func stringWrite(DataView value, Buffer text, Buffer? output=null, xmail.WriteReport? report=null) as c_size'
+    yield "StringWrite", False, '@c_ref(0) @c_span(1,"const char*","size_t") @c_span(2,"void*","size_t") @c_output(6,1) func stringWrite(DataView value, string text, Buffer? output=null, xmail.WriteReport? report=null) as c_size'
 
 
 def language_mapping(source, header, table):
@@ -133,6 +133,7 @@ def language_mapping(source, header, table):
             bodies = re.findall(rf"^static inline (?:int|bool|uint64) {symbol}\([^{{]+\)\n\{{\n(.*?)^\}}", header, re.M | re.S)
             if len(bodies) != 1 or re.findall(r"\b(xrt\w+)\(", bodies[0]) != [name]:
                 raise ValueError(f"unexpected native call for {symbol}")
+            protocol.verify_writer(name, bodies[0])
     body = source.split("export class Imap\n")[1]
     if [s for s in body.splitlines() if s.strip()] != [*expected, "end"]:
         raise ValueError("unexpected IMAP signature or ownership mapping")

@@ -34,6 +34,16 @@ def dependency_headers(mail, locked):
     return {"modules": modules, "files": {p: sha256(mail / p) for p in headers}}
 
 
+def verify_writer(name, body):
+    """The writer must preserve the byte count before the language call unwinds."""
+    if not name.endswith("Write"):
+        return
+    invoke = re.search(rf"\bint ok = {name}\([^;]*output, capacity, length\);", body)
+    if (not invoke or "*length = SIZE_MAX;" not in body[:invoke.start()]
+            or body[invoke.end():].strip() != "return xl6MailRecordWrite(report, ok, *length);"):
+        raise ValueError(f"invalid caller buffer or write report for {name}")
+
+
 def audit(xrt, sdk, out, package, wire, language_mapping):
     product = package.name
     out.mkdir(parents=True)

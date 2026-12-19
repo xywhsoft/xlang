@@ -49,8 +49,8 @@ def expected_api():
     prefix = '@c_text_view(0) @c_span(1,"const char*","size_t") @c_output_'
     yield "Command", False, prefix + 'text(3,4,"char*","size_t","xrt",0,utf8) func command(string verb, string arguments="") as string'
     yield "Command", False, prefix + 'bytes(3,4,"char*","size_t","xrt",0) func command(string verb, bytes arguments) as bytes'
-    yield "CommandWrite", False, '@c_text_view(0) @c_span(1,"const char*","size_t") @c_span(2,"void*","size_t") @c_output(5,1) func commandWrite(string verb, string arguments="", Buffer? output=null) as c_size'
-    yield "CommandWrite", False, '@c_text_view(0) @c_span(1,"const char*","size_t") @c_span(2,"void*","size_t") @c_output(5,1) func commandWrite(string verb, bytes arguments, Buffer? output=null) as c_size'
+    yield "CommandWrite", False, '@c_text_view(0) @c_span(1,"const char*","size_t") @c_span(2,"void*","size_t") @c_output(6,1) func commandWrite(string verb, string arguments="", Buffer? output=null, xmail.WriteReport? report=null) as c_size'
+    yield "CommandWrite", False, '@c_text_view(0) @c_span(1,"const char*","size_t") @c_span(2,"void*","size_t") @c_output(6,1) func commandWrite(string verb, bytes arguments, Buffer? output=null, xmail.WriteReport? report=null) as c_size'
 
 
 def language_mapping(source, header, table):
@@ -68,6 +68,7 @@ def language_mapping(source, header, table):
             bodies = re.findall(rf"^static inline (?:int|bool) {symbol}\([^{{]+\)\n\{{\n(.*?)^\}}", header, re.M | re.S)
             if len(bodies) != 1 or re.findall(r"\b(xrt\w+)\(", bodies[0]) != [name]:
                 raise ValueError(f"unexpected native call for {symbol}")
+            protocol.verify_writer(name, bodies[0])
     body = source.split("export class Smtp\n")[1]
     if [s for s in body.splitlines() if s.strip()] != [*expected, "end"]:
         raise ValueError("unexpected SMTP signature or ownership mapping")

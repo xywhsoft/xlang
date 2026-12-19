@@ -87,6 +87,8 @@
 !/dev/release-materials/provenance/xrt-xwork-async-candidate-20261218.json
 !/dev/release-materials/provenance/xrt-xwork-tools-candidate-20261219.json
 !/dev/release-materials/provenance/xrt-extension-candidates-20261219.json
+!/dev/release-materials/provenance/xrt-mail-writers-candidate-20261219.json
+!/dev/release-materials/provenance/xrt-mail-transport-host-candidate-20261219.json
 !/dev/release-materials/provenance/xlang-preprocessor-20261217.json
 !/dev/release-materials/provenance/xlang-debugger-20261218.json
 !/dev/release-materials/provenance/xlang-profiler-20261218.json

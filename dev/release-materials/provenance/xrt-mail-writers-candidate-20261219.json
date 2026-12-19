@@ -1,0 +1,482 @@
+{
+  "scope": "Candidate, caller-owned writes in four offline packages. No delivery or network credit. Hashes cover a working tree, not a clean build of the base commit.",
+  "date": "2026-12-19",
+  "published": false,
+  "workingTreeChanges": true,
+  "xlangBaseAtStart": "99bd42f85889d2bff811765d41b17e845941068a",
+  "xlangHeadAtReview": "fd1e819b3c305cf587c4a194478d641bda14e6db",
+  "xrtRevision": "cf0573f965b6b836d25bdbe43e543fcbe6e1dfca",
+  "evidenceRoot": "D:/git/x-lang/build/xrt25/mail19",
+  "localWindowsRuntime": "windows2",
+  "packages": {
+    "xmail": {
+      "mapped": 87,
+      "public": 89,
+      "previousMapped": 65,
+      "missing": 2,
+      "examplesRun": 19,
+      "windowsSource": {
+        "cases": 37,
+        "jit": 37,
+        "standaloneAot": 37
+      },
+      "windowsNative": {
+        "cases": 38,
+        "jit": 113,
+        "standaloneAot": 112
+      }
+    },
+    "ximap": {
+      "mapped": 36,
+      "public": 101,
+      "previousMapped": 33,
+      "missing": 65,
+      "examplesRun": 13,
+      "windowsSource": {
+        "cases": 30,
+        "jit": 30,
+        "standaloneAot": 30
+      },
+      "windowsNative": {
+        "cases": 31,
+        "jit": 92,
+        "standaloneAot": 91
+      }
+    },
+    "xpop3": {
+      "mapped": 9,
+      "public": 47,
+      "previousMapped": 8,
+      "missing": 38,
+      "examplesRun": 5,
+      "windowsSource": {
+        "cases": 11,
+        "jit": 11,
+        "standaloneAot": 11
+      },
+      "windowsNative": {
+        "cases": 12,
+        "jit": 35,
+        "standaloneAot": 34
+      }
+    },
+    "xsmtp": {
+      "mapped": 9,
+      "public": 43,
+      "previousMapped": 8,
+      "missing": 34,
+      "examplesRun": 5,
+      "windowsSource": {
+        "cases": 12,
+        "jit": 12,
+        "standaloneAot": 12
+      },
+      "windowsNative": {
+        "cases": 13,
+        "jit": 38,
+        "standaloneAot": 37
+      }
+    }
+  },
+  "combinedWindowsSource": {
+    "packages": 25,
+    "examplesDirectoryFilesChecked": 476,
+    "oneExamplePerPackageJitAndStandaloneAot": 25
+  },
+  "windows": {
+    "source": {
+      "cases": 90,
+      "jit": 90,
+      "standaloneAot": 90
+    },
+    "native": {
+      "cases": 94,
+      "jit": 278,
+      "standaloneAot": 274
+    },
+    "auditUnitTests": 36,
+    "hostSha256": {
+      "xl.exe": "8d345c33f82cf0feffd4d1665627fd5f708216256fe9dc2ea09e17f5587bd9e2",
+      "xl.dll": "e759a92c1214a5ea93d5c3d933e5dceaf91221b8f7673d48304acd244e8deb4c",
+      "xlc.dll": "2a7436b7c00b2c759ee4b6c70b2c0e9b0f4e7dd1f4b18e373f65877952c64f28"
+    },
+    "shared": {
+      "cases": 5,
+      "staticAndDynamicModules": 10,
+      "callsPerModule": 2,
+      "physicalUnload": true
+    },
+    "measurements": {
+      "scope": "Exploratory process pairs with other workloads active. XRT counters exclude setup and non-XRT allocation. No timing parity claim.",
+      "pairs": 9,
+      "callsAfterCold": 1000,
+      "coldAndWarmXrtAllocationRange": [
+        0,
+        0
+      ],
+      "medianXrtReallocations": 0,
+      "warmMedianUsPerCall": {
+        "ximap-dynamic/query": {
+          "c": 0.046,
+          "xlang": 2.0409
+        },
+        "ximap-dynamic/reuse": {
+          "c": 0.0685,
+          "xlang": 3.0231
+        },
+        "ximap-static/query": {
+          "c": 0.047,
+          "xlang": 2.0056
+        },
+        "ximap-static/reuse": {
+          "c": 0.0708,
+          "xlang": 2.9592
+        },
+        "xmail-dynamic/query": {
+          "c": 0.0125,
+          "xlang": 2.1315
+        },
+        "xmail-dynamic/reuse": {
+          "c": 0.093,
+          "xlang": 3.2485
+        },
+        "xmail-static/query": {
+          "c": 0.0125,
+          "xlang": 1.9971
+        },
+        "xmail-static/reuse": {
+          "c": 0.0966,
+          "xlang": 3.2862
+        },
+        "xpop3-dynamic/query": {
+          "c": 0.022,
+          "xlang": 1.1723
+        },
+        "xpop3-dynamic/reuse": {
+          "c": 0.0346,
+          "xlang": 2.2543
+        },
+        "xpop3-static/query": {
+          "c": 0.0212,
+          "xlang": 1.1904
+        },
+        "xpop3-static/reuse": {
+          "c": 0.0347,
+          "xlang": 2.2889
+        },
+        "xsmtp-dynamic/query": {
+          "c": 0.0225,
+          "xlang": 1.2311
+        },
+        "xsmtp-dynamic/reuse": {
+          "c": 0.0362,
+          "xlang": 2.2834
+        },
+        "xsmtp-static/query": {
+          "c": 0.0226,
+          "xlang": 1.2429
+        },
+        "xsmtp-static/reuse": {
+          "c": 0.0353,
+          "xlang": 2.2573
+        }
+      },
+      "isolatedPop3SeparateEntryNotAppliedUsPerCall": {
+        "dynamic/query": {
+          "c": 0.0222,
+          "xlang": 0.9586
+        },
+        "dynamic/reuse": {
+          "c": 0.0326,
+          "xlang": 2.1022
+        },
+        "static/query": {
+          "c": 0.0214,
+          "xlang": 0.8861
+        },
+        "static/reuse": {
+          "c": 0.0347,
+          "xlang": 2.0372
+        }
+      }
+    }
+  },
+  "reviewInputSha256": {
+    "lib/bindings/ximap/bench/reference.c": "fecdf7f39016a17b6890e3db0bd859393ff6ef40fda674cf0a3e753ea5d66f14",
+    "lib/bindings/ximap/bench/reference.h": "d80b3951a44d539b3c6c5d7adc04b33729cd4ee156099465e17cd228a8f39a6b",
+    "lib/bindings/ximap/bench/write.xl": "45cdcdc7ada6205a12cb5fb0a26103508c7fa3ec241360db64b181f8e0a9ddeb",
+    "lib/bindings/ximap/examples/body_parameters.xl": "057a55d3b7a9ce7d401b5acd2da6a3ed7fa2421860e4fbb6646638b4cb041c22",
+    "lib/bindings/ximap/examples/capabilities.xl": "07030bc4f5c4cddc833be7bda358c5d20e9cc7d8e4a9478dbe68d094686aec44",
+    "lib/bindings/ximap/examples/command_line.xl": "0a6d34825eb1354715e7998f0bc62d7712f4601fd31083aaa7b56b311b8f5066",
+    "lib/bindings/ximap/examples/data_values.xl": "d188b445d2443ecd5e131941503cbb074bed432674c59c55ff996ceca6867439",
+    "lib/bindings/ximap/examples/fetch_fragments.xl": "160dc1afcb1225cc53711c4689be166cc0c75aa89da47f8b191b353aac8ec67b",
+    "lib/bindings/ximap/examples/literal_marker.xl": "2ed41df08ff86a4b398bc7d9c023a43a67a2d4ea2354cd4b07596a31722a601e",
+    "lib/bindings/ximap/examples/mailbox_status.xl": "4f9454ad610bf6e37befdca3f415a4a042634ab54ba2bcf04bdeb2c029b9860b",
+    "lib/bindings/ximap/examples/message_count.xl": "25a0c15b59fb2bee817fd6cd325b6fef774d86dec89408240421e3ca8a1b7eaa",
+    "lib/bindings/ximap/examples/multipart.xl": "d12eab7fa1a0a1a0791537cb6467c03f659344baa13df0895d2191fcf8fa7df9",
+    "lib/bindings/ximap/examples/reply_line.xl": "46fbb9ef80f3ac75431c380bba29b651814e9bd9636b3cc3aaf0bb527aeb690f",
+    "lib/bindings/ximap/examples/search_results.xl": "bb82a774e52f1ec09128508bc9c9a499325952e7d477156d7fe1b8f9b84672ea",
+    "lib/bindings/ximap/examples/unquote_mailbox.xl": "1ba5f36eded489a6315bdd23d97148f851a3b00a7c0a9e6f311c4b2e621d3043",
+    "lib/bindings/ximap/examples/write_command.xl": "188ee0378ab4794c0b9a8a628c4494e84f033e2c5117a37ce1c99fb47d118974",
+    "lib/bindings/ximap/include/xlang_ximap.h": "5bf501d44d3bc2426decf62606d067704f97af3f0dabec0aaf5135e63d0695fa",
+    "lib/bindings/ximap/README.md": "c5d30bf0de81806f4af99a3815fec17b08932bf3e79b09d13bb17117ea069510",
+    "lib/bindings/ximap/src/wire.xl": "a675efa29a7ac509048bdd75df8717add807e09ef1811f3d3cac1b758dc4afda",
+    "lib/bindings/ximap/test/wire_write.xl": "111d55979b89d4e427e3cc4fe61635f970ea8922ad182dfa203ac6126b21df7b",
+    "lib/bindings/xmail/bench/reference.c": "204f1a8bf063b23baf4ccaf84a40eb198d937e6ef2a2c19af59a917338a08814",
+    "lib/bindings/xmail/bench/reference.h": "7e4d63a9d354b985fe9b9c4e4912758f2a0e285db9ccf72ad03e03881cd562f3",
+    "lib/bindings/xmail/bench/write.xl": "4a057eac75e5e81491f2bfcd7721e6388558fa4afe9776d37de745db2d8858c4",
+    "lib/bindings/xmail/examples/build_message.xl": "fe62370ba09a89c32421f851d24296ead69d92c0ad0f2aeaecb9e80f73eeaf4a",
+    "lib/bindings/xmail/examples/build_multipart.xl": "aa195daa7c2a81e5c579bc589c9e6012c7d5cd6fb2e91eadd9c2979598c04416",
+    "lib/bindings/xmail/examples/compose_attachment.xl": "c4a920359d65a40583a3050b43d303ea5acf2c2fb43098d6cda35c79889a17fc",
+    "lib/bindings/xmail/examples/compose_header.xl": "5ee4d1d4043de8c8afee5d472390ce83d7db573e1c1d431b69905c561d9ae9bc",
+    "lib/bindings/xmail/examples/compose_message.xl": "602bd212433d02adc79421db254af9d3f40a2745a26712b10e1873a2e192eaa6",
+    "lib/bindings/xmail/examples/convert_body.xl": "66fc4390c08c3e1ad95fc456ef75b3ebf010688915c0d5adb3e862ae265705b8",
+    "lib/bindings/xmail/examples/encode_attachment.xl": "1cba82472b188caaec2773d9f56b2db93c853c66274a6f99fc733d839e20fb7d",
+    "lib/bindings/xmail/examples/format_envelope.xl": "e1423aef9908ce6a323b4784e8bc63bef99a995403e1770d36e22f82074f278a",
+    "lib/bindings/xmail/examples/limit_tree.xl": "7800dd5196b0814ecf8aa0145fa5bd93bc90ebecde5d3d51670e749c2bf26fe7",
+    "lib/bindings/xmail/examples/read_address_group.xl": "7266a13f0949726f53e26fdedd3792657581d523e1e5f2b17c2e6704b20210fe",
+    "lib/bindings/xmail/examples/read_attachment.xl": "ed0583599817534bdc1c0dd1a307ef768ec63e93af4b7d7291d7982f90280b3d",
+    "lib/bindings/xmail/examples/read_message.xl": "bfbf7a173d3b860a33cc5957a9ec5234a58ef1e2ba37fdf2929fe1cf6e88cdd7",
+    "lib/bindings/xmail/examples/read_multipart.xl": "14e5c08e49d94688bf2d79268b09cdd8fa5645201e8fe8957f050c2428325c06",
+    "lib/bindings/xmail/examples/read_parameter.xl": "5fbab93a48b6fe9689180fb7fd14f38d54fd3519c5d7080cf87543936711f6ea",
+    "lib/bindings/xmail/examples/read_tree.xl": "790f708a94fa92d774a86911bd0c4051add73f9206649d9b6e84aede77c4448e",
+    "lib/bindings/xmail/examples/retry_short_write.xl": "a5c62f6dbf86a365569eb3f68c5c413f6d45713e96e29b67b5a0d5868456d00d",
+    "lib/bindings/xmail/examples/reuse_attachment_buffer.xl": "d53e71e7d062fa80f52afb4eabc51b3406f9d15c4d265e4ea804af34f5e90c4c",
+    "lib/bindings/xmail/examples/write_dot_stream.xl": "aa27dc356646cf42dd9ea92eab0506634cec0f70f0cf6f90f5858b18c72db6a0",
+    "lib/bindings/xmail/examples/write_filename.xl": "c8c7d1fb8aa0d41a37e3f3731b6b2737771c672e7c4f0885c676ef4201a681d5",
+    "lib/bindings/xmail/include/xlang_xmail.h": "edb3b17775f637572f40a13860f35bdc58d9aea86053941ec0e8d45e4331c3a5",
+    "lib/bindings/xmail/include/xlang_xmail_compose.h": "286256b33156c52b056050cdcfebf98d9e1dfc0ca244ce889aeca9c7b25803ee",
+    "lib/bindings/xmail/include/xlang_xmail_fields.h": "cba33d71be3f90f4ce72c4b059d4da5e733797cf627a65d3879109d8538586c1",
+    "lib/bindings/xmail/include/xlang_xmail_message.h": "45f690699773a96e8525329f12aaeec8d3aaea45811d81f2f58cf99f50181fec",
+    "lib/bindings/xmail/include/xlang_xmail_stream.h": "70b98cbb075e4743880c5f657636b8d7d00f604e50b356c4fddf97687ff94aa9",
+    "lib/bindings/xmail/include/xlang_xmail_tree.h": "531930622fdf54c417d0e5f0c713de0269312d6718051d10efe7653d18590dab",
+    "lib/bindings/xmail/native/message.c": "52d903779d2ce30b2327a2bc4ec4fd3ba90e0b1ec966b1c47ace2414001d9f6b",
+    "lib/bindings/xmail/README.md": "f39892bcd654d75a6855cf582a1b76b3a60d41e66ecca9dc8aeedc0c324b007e",
+    "lib/bindings/xmail/src/compose.xl": "bd981e7a6fe3908a68d62dd70af6680102a0e82b4839654bd6b932977da23e24",
+    "lib/bindings/xmail/src/fields.xl": "15cce610a999d6b5e3dc7e188ccfc51ac11a67999c24a7f877004bb42ab9ad32",
+    "lib/bindings/xmail/src/mail.xl": "107fe3813bf1641a45ce30c62037f6f4dec20cba07d06e4e524f86717522906b",
+    "lib/bindings/xmail/src/message.xl": "f27a13fd7fc5cda7a0b532cc37e83a9c8cc3d463511346682ccb0320bc9a1f84",
+    "lib/bindings/xmail/src/stream.xl": "2974e0ab87f0f883ef6049c0ad5368f16bc243a6849cdd96e7cafbfe14aae3b7",
+    "lib/bindings/xmail/src/tree.xl": "feba14f30c5b87bee2104affd6bbce9d401b1b9ebd213fa8adbf7dcb06d1f94d",
+    "lib/bindings/xmail/test/write_buffer.xl": "62c3ae7709ba574388bb4e372dba75270467b12bc13a181c3a6b17a1b9d89af2",
+    "lib/bindings/xmail/test/write_report.xl": "ca08059f3e67c06a8352cb5d21dd589e21e69b851dbb491ccfff9ad0e21f342f",
+    "lib/bindings/xpop3/bench/reference.c": "b0501e18cd0984146bc9eb258d04d9150034a9a74a5e12e00dca3dfbf0409c18",
+    "lib/bindings/xpop3/bench/reference.h": "025d55253d56fca2805a28586e7bf0c05ec09b1be3c8fc9c583f8f54924df129",
+    "lib/bindings/xpop3/bench/write.xl": "a7363ee40af634843e46d2ab41fcdbfb9e4a2e0716ee8517a9f700dc7d9808e0",
+    "lib/bindings/xpop3/examples/capability_line.xl": "6440b0e5afeecaedcc0b0105d55834ca360b1c67afa7ed9d314a5a7d5d4344c0",
+    "lib/bindings/xpop3/examples/command_line.xl": "e8fbd7a6898a5469f8ab8c95ac74f83e0556a90b6d12c73e3b7ac4bd0fe2912f",
+    "lib/bindings/xpop3/examples/mailbox_size.xl": "a582bb84835f4f16f075dc181814aad29971db839e4436a1d4c4caad6053ad12",
+    "lib/bindings/xpop3/examples/reply_line.xl": "593495de788aa0c5921d241cf274f029c184640cc2276a98a4ff56748cd3313f",
+    "lib/bindings/xpop3/examples/write_command.xl": "f36b157420f096e19d53fae5c2f7c9fd8ff7a80da72a706c850dc69fd49a9849",
+    "lib/bindings/xpop3/include/xlang_xpop3.h": "630e3552555d4e5b1b2a1c4a52cbe19523ea7cd2390e48a4655bfcd911ab7f55",
+    "lib/bindings/xpop3/README.md": "c15b41fd2303285d4de71531e623af7e47b3c00987226ba7182d79db7fe644c3",
+    "lib/bindings/xpop3/src/wire.xl": "49f090bb4e056872ca0d601ffa47362cbdb6408300273002761ad3a6953181f9",
+    "lib/bindings/xpop3/test/wire_write.xl": "4643fe9e535d630efcddd596cc5ad0151bd02bf7c36c64fd9e8d1fb26e3b3f9f",
+    "lib/bindings/xsmtp/bench/reference.c": "bc62bb04db211eb04d15b2ee4b055e0abf9c17d38cd48ff449a34036c6400344",
+    "lib/bindings/xsmtp/bench/reference.h": "71a5c163ca09ece96e4c59bfd3b07e9d9e8dd904d3d46e1f8f7dc44f373482ca",
+    "lib/bindings/xsmtp/bench/write.xl": "7f176ef5a0116dcaa00c1aa196f1d146ebf19b6566823662955eb71f683d4f10",
+    "lib/bindings/xsmtp/examples/capabilities.xl": "7586e1fb70f7a07c95e812b2e9d05afecdc301ff95eb361a5caeb631beda7d0f",
+    "lib/bindings/xsmtp/examples/command_line.xl": "8d855d409574019eaaa57d097adcdc6b4d01cc53c64f7286c906101b693f6d2f",
+    "lib/bindings/xsmtp/examples/reply_line.xl": "0e4d414c421299887d7efd5b850b44786b28644688373a7b1e91e7730ce731c7",
+    "lib/bindings/xsmtp/examples/reply_sequence.xl": "e0c7be3bfce93f703c875de0e0da5eb28c327a587bc1787154b9b21e46477993",
+    "lib/bindings/xsmtp/examples/write_command.xl": "50cb05362842329d0a1f20ffbace572af64f3a91d8d8a73670639ac89f049583",
+    "lib/bindings/xsmtp/include/xlang_xsmtp.h": "a34654ba0243275abeec9c339bb71b57ee864e100c5fc9980c7715eff3492b20",
+    "lib/bindings/xsmtp/README.md": "5ad1bac1c16cd2ecc6727f3d44eb618aab96b873f7a4f99b57bde4e02ef40222",
+    "lib/bindings/xsmtp/src/wire.xl": "41972ee6f7ad397c99f9406fe83c3b679566b8543f019cd66170e66ce349f8f2",
+    "lib/bindings/xsmtp/test/wire_write.xl": "60ff04f54bab465b609ea6adfb1f2ebacca9d208f9fb3046510c5ff9d482c0ce",
+    "tools/check_ximap.py": "8271c679f388db8675287fc12a89c6103dc454ffa8dc0bc4f9dd8d5cb3655c76",
+    "tools/check_ximap_bench.py": "0c20415238409ec70d3ea10687da9736984b8c2a835935eb3b502e56d837c6bb",
+    "tools/check_xmail_bench.py": "7d5d53d3b84a962aace781acb66ce63ba3010ee4cd8df3c0aea2f70d9ea1252d",
+    "tools/check_xmail_content.py": "ee5c9825e66dda3458fca8415592fa71b47b415a0e5eb3e1fc34d7eed9bf6a32",
+    "tools/check_xmail_products.py": "a006cc09f4503db7242ae8c83aedc46284433751fe1efcfb7eac4f4dae85cd14",
+    "tools/check_xmail_wire.py": "c59485cc729898935f4bc56032f9c730778fe2d650ebe6206616429d059e2af1",
+    "tools/check_xpop3.py": "6f030a7272c8b63ff5694137c9e2f637d2961dd06578ddce27fb7a8525ea9cce",
+    "tools/check_xpop3_bench.py": "affd50c69a662a5bce0f5b5f55df406aaefb422bf815e92c353229717a572980",
+    "tools/check_xsmtp.py": "13bebd0f928b861b49af6282b807c12f26fa3da7c716aa7707b2003694e9dfd6",
+    "tools/check_xsmtp_bench.py": "21c0e3a8206a41b0d4623aed35537ba49a570ab4b30f03146b93f13ece90505a",
+    "tools/test_check_ximap.py": "7f2332916aea8929f9a132e4f32c1f1e434cf0b6e0ce1c70be72737f54ad47c4",
+    "tools/test_check_xmail_products.py": "2bc456fd208b3d232c3134ffb667f815fa11502c809c3bee2099b0c5b4c4dc5e",
+    "tools/test_check_xpop3.py": "8cb480756a2bd52dbadcf73c26714511ce9fa495071753425885af8c2903c364",
+    "tools/test_check_xsmtp.py": "2674da176f24511ac97cddff93f102cb4f6d1835b3e95e0f16d153961c5adc22"
+  },
+  "coverage": {
+    "mapped": 141,
+    "public": 280,
+    "additionalWriters": 27,
+    "examples": 42,
+    "networkAndOtherMissing": 139
+  },
+  "linux": {
+    "environment": "Linux x86_64 under QEMU TCG, Debian GCC 12.2, no external network",
+    "scope": "Targeted offline cases only. Previous VM missing libxl.so retained separately. Guest case hashes in VM log; guest transient files not archived.",
+    "toolchainSha256": {
+      "xl": "225a17187de77ffc834f9be0dca4489f014841f28af9c79f59a90441f6fa3208",
+      "libxlc.so": "3e17d90ecc1921e2bb8fd8d9a670663913c178379989cb08c41815f2a2bca5f5",
+      "libxl.so": "9ba43ff3e79ca51dce1eff9b4f4090777211d4ee12a4fe985149c4b1e4218eb0"
+    },
+    "providers": {
+      "xmail": {
+        "archiveSha256": "47cc63af7cd25fe52f60736342a0f38aead769ea2134811bb8c71da65d910c5e",
+        "imageSha256": "43a832c9bc2bd88d8629b6477c6ce860bc73502b658d63c10d260c089d1d8566"
+      },
+      "xpop3": {
+        "archiveSha256": "e62644ec0b484ebbb913025f59d19343899f5f14ce07ed591289344e338d2bb1",
+        "imageSha256": "8a18ddceca9f6ef7543a70da42b1071c9ebd68b49edc273817909981954e53e4"
+      },
+      "xsmtp": {
+        "archiveSha256": "a0a34109e0ee2aad45cbb6c5981dd12525b501c9d49823e70df4bed0c898440a",
+        "imageSha256": "1afc0a3ac81e2e5ab454ce0afdc7cee7b33d16ddc7c885d0c6e6f08f73aef594"
+      },
+      "ximap": {
+        "archiveSha256": "05197ab4aade9d7c55263ef269ac0fd85078f062b9e31eeaad55f9b362891023",
+        "imageSha256": "7029cb76e2ed0c3aa54cc0369947ca575831db50980f6baef1c5e1b03f5b4554"
+      }
+    },
+    "source": {
+      "cases": 13,
+      "jit": 13,
+      "standaloneAot": 13,
+      "names": [
+        "ximap/unquote_mailbox",
+        "ximap/wire_write",
+        "ximap/write_command",
+        "xmail/retry_short_write",
+        "xmail/reuse_attachment_buffer",
+        "xmail/write_buffer",
+        "xmail/write_controls",
+        "xmail/write_filename",
+        "xmail/write_report",
+        "xpop3/wire_write",
+        "xpop3/write_command",
+        "xsmtp/wire_write",
+        "xsmtp/write_command"
+      ]
+    },
+    "native": {
+      "cases": 17,
+      "jit": 47,
+      "standaloneAot": 43,
+      "names": [
+        "ximap/native_binding_contract",
+        "ximap/unquote_mailbox",
+        "ximap/wire_write",
+        "ximap/write_command",
+        "xmail/native_binding_contract",
+        "xmail/retry_short_write",
+        "xmail/reuse_attachment_buffer",
+        "xmail/write_buffer",
+        "xmail/write_controls",
+        "xmail/write_filename",
+        "xmail/write_report",
+        "xpop3/native_binding_contract",
+        "xpop3/wire_write",
+        "xpop3/write_command",
+        "xsmtp/native_binding_contract",
+        "xsmtp/wire_write",
+        "xsmtp/write_command"
+      ]
+    }
+  },
+  "transportPreflight": {
+    "scope": "Only isolated generated tables and compiler declaration check. No shipping host change or protocol client claim.",
+    "currentHostMissing": [
+      "__xrtNetConnect",
+      "__xrtNetStreamRecv",
+      "__xrtNetStreamWait"
+    ],
+    "pilotModules": {
+      "__xrtNetConnect": [
+        "XRT_MODULE_NET_TCP_DIAL_SYNC"
+      ],
+      "__xrtNetStreamRecv": [
+        "XRT_MODULE_NET_TCP_SYNC"
+      ],
+      "__xrtNetStreamWait": [
+        "XRT_MODULE_NET_TCP_SYNC"
+      ]
+    },
+    "pilotTotalSymbols": 4055,
+    "rootFeatures": 448,
+    "standardProbes": 450
+  },
+  "remaining": [
+    "Network config and protocol clients, including host rebuild and lifecycle validation",
+    "Timing overhead and Linux performance comparison",
+    "Full two-platform matrix, migration, runtime delivery and joint acceptance"
+  ],
+  "evidenceSha256": {
+    "all/report.json": "2b511bac20c0533f677718d9d98e8bd26e9a90941ea1bd0b32e102b96e42332a",
+    "bench2/ximap-dynamic/query/report.json": "1cbd0645b84a756e3537465f05c3b2ef09865822952cf725d8b056a600bc0ca5",
+    "bench2/ximap-dynamic/reuse/report.json": "f6b363a5af5c5282d9ffec544979700b178bfef310f4d7d25bab0f775ce24306",
+    "bench2/ximap-static/query/report.json": "427f3dd3cb002d1f2ddc44b33e45877f4f523241fc96aa1d0cc699219753982d",
+    "bench2/ximap-static/reuse/report.json": "6afeae1a6fcdc420105f3e84476e9ab551dc12588c703cb77bc318258e504041",
+    "bench2/xmail-dynamic/query/report.json": "6a63c9eabb6a8a71d6a69d33c220e5056989fd807457186115f7fed1b0dd3c98",
+    "bench2/xmail-dynamic/reuse/report.json": "5c6cb9ed9d4f7ccf399a4504a2ad9578f4bfe974cd734effc09cdf557bf2dfcc",
+    "bench2/xmail-static/query/report.json": "a8e24182a61b327af5f3f75c49c18b3fe25b9dd18fbb3cc2163d5f95b976f875",
+    "bench2/xmail-static/reuse/report.json": "0dcd7eaf4f7689185670a8fb31fe0282f833c5a7a370b4eeabda3a8cfa3b05d3",
+    "bench2/xpop3-dynamic/query/report.json": "197a5fc013cbb81430b901e94434608efc979a0f5afc64ff6918b740c55830a6",
+    "bench2/xpop3-dynamic/reuse/report.json": "1beb11f8ecdde26c8c18ace8c5a36b745b395893834cc1e68d65161347cbeb73",
+    "bench2/xpop3-static/query/report.json": "20bb8ad80bb7f77ff9c7737558ebbde7d8ad23f23c30d242907729924938b7e8",
+    "bench2/xpop3-static/reuse/report.json": "ef33c07e2979c1f968c929ad626cd288fb630540119d0df50b3ff43401c24d53",
+    "bench2/xsmtp-dynamic/query/report.json": "dc87f10386fc156444a0d39fae95bd9b50210437231279a3e3974ade0aa8e396",
+    "bench2/xsmtp-dynamic/reuse/report.json": "929fae0d24609f72bd27af2a7bf810e70f82b6062d734bd8cf01ffa6f7654763",
+    "bench2/xsmtp-static/query/report.json": "d7af36227a53f4b382122b3978438298968992ba739b7ea822cc9074bc7e4ea9",
+    "bench2/xsmtp-static/reuse/report.json": "348b5774b5aabb71104ca6d4bc556d6fcd38f3cdb75eed322c06d61c7b238452",
+    "final-audit.log": "f24174a3278d998dcfdb0d3c78178c67a1e1d29b04e5a5cfad746d867ec4cc17",
+    "final-audit/ximap/report.json": "daa418724243b475fdc1f5415f2bf5e356caf8a5e13edb48a5c5ffa1882fdbcb",
+    "final-audit/xmail/report.json": "d05869489976becda5cd698dc00e28aa88d1b39bda0496718b14c0944a51c3e6",
+    "final-audit/xpop3/report.json": "1df446a89ae4a50fe2e3a024c1175a2292a8b524092785420325a100bb2be724",
+    "final-audit/xsmtp/report.json": "aae3d976a50331dd38517ea504899c4d78833eafda7697e4cbf1e9c89304f983",
+    "lesson.log": "c72dbd9d9f709bc755f585e02361c91a82dec3ec5552b353b816732ceed16897",
+    "linux1/vm.log": "a39ef2145b19cc8bacd362c3057497fa808405b56fd65ad1a299cac5031a1aab",
+    "linux2/boot.py": "4df2ef4e8820398f623919a5aa7efbce65639f23bae2763a97f1af968f1b3aba",
+    "linux2/mk.py": "330495b831dd6513d1a567b01f80625a7486bd6b31bfb59e8f09ace135ca8ac5",
+    "linux2/qualify.py": "889e842df8ac0ebc148b09b47a6b3a842f07ea9a462061fa4d57c9010ab3e887",
+    "linux2/vm.log": "e24e009ca6901bf6be2449c2954596f5c1b9ad64ce6022be801e1badf7826d86",
+    "native2/ximap/audit/report.json": "daa418724243b475fdc1f5415f2bf5e356caf8a5e13edb48a5c5ffa1882fdbcb",
+    "native2/ximap/build.json": "94375541a955cd05e65aa19d7ad5b9f24011c009e5c83d14b8e0087a3fdc9d9c",
+    "native2/xmail/audit/report.json": "d05869489976becda5cd698dc00e28aa88d1b39bda0496718b14c0944a51c3e6",
+    "native2/xmail/build.json": "8e3f249b95d2d57658763666cebe254c51b3663d666b6b07073a7abdbb70c352",
+    "native2/xpop3/audit/report.json": "1df446a89ae4a50fe2e3a024c1175a2292a8b524092785420325a100bb2be724",
+    "native2/xpop3/build.json": "dac2fd090f01a0771fb589ca0873dec3c7801534c31ea5870ffd3e6b9335d12f",
+    "native2/xsmtp/audit/report.json": "aae3d976a50331dd38517ea504899c4d78833eafda7697e4cbf1e9c89304f983",
+    "native2/xsmtp/build.json": "10a39299c0b95f40e3ff246eb2a724165faee079551940b82fa0d25acbec2f6e",
+    "net-catalog/src/api/xl_xrt_symbols.inc": "96d3211a1709f5e842c335d67734053c82aeb72eb846cf33ae52d8858689198f",
+    "net-catalog/src/common/xl6_xrt.h": "485d49711637a70c27f4a3689a7aaa59808e2b035465efe3ebae5839ec8b6fb5",
+    "net-catalog/src/compile/xl6_artifact_native_symbols.inc": "1426ad37774d865c3164dd06b4f74368626f648d30944fdd366303a81fc65f78",
+    "net-catalog/src/runtime/xl6_host_xrt_symbols.h": "1b661f2eced02506ba36a59f456c51f3f46b27d9c24e1ceb07bacfb3f30bcb96",
+    "net-catalog/tools/gen_xrt_symbol_table.py": "f2438691509af10adda08edbc385f4b1c5d04c33f67de3a220742e21dd49d9a9",
+    "net-decls.c": "740ebdcdcae97292f33e17c824823bebb30d9f9984955a3d415e42c091cc8949",
+    "net-links.json": "cffa466c5f527b9d4bf7938980815c704b0221801df805dfaa4b232ef4c7669f",
+    "net.log": "e016154e65994c20621ea83055ad9dc6986f0c38f18fab1c2a994b2c015aa596",
+    "net.py": "b25d11972c8421cb46f8e05ea6b19f9e61f13c2e94d567685e7080c41419ff76",
+    "pilot1.log": "c6ab5923bdf23806045ee3ecbb80e3b91eb86de9a751c904fd05728e276ba57c",
+    "pilot2.log": "1dc8b0236ebaf35ae39f5a7954ecdc4be76dab284805627fdd882c6ffb14b41f",
+    "pilot2.py": "ab57889d1663dc314d2cfa4d00e06e4fb7734a4d06a6655ae58e61577ab57296",
+    "pilot2/dynamic/query/report.json": "cdc56f035d41fe9475aa103e8b96da3df36d3d6f36e20ff4b0d65add0b50791a",
+    "pilot2/dynamic/reuse/report.json": "bdd813d83b3f24c6e3d60a5b6f1147980195e3fa39a03341ee9a87356a4729d4",
+    "pilot2/overload.c": "26c15ddb4047bfd03f1fc300fe6da312cac221c50369011b68dc8a1171b320f0",
+    "pilot2/static/query/report.json": "567fd427ceab4b9b3fa48a4f0f8ce3d142ac1f9773ac8820d6b918c90d8f4393",
+    "pilot2/static/reuse/report.json": "fb9c456be10081e1758fa4de94abca1414cdee89e3675d0f41768b2b03a359ef",
+    "receipt.py": "3a321f8dcf74a83dde1f93e61ae66dd2d4fb5b65d4bfce132f708689baec1fdd",
+    "retry-generated.c": "8b4bfb04bf847699c41df4301aa1e65afe78f0687eb87e78be8f60d71bd6411c",
+    "runtime2.log": "e727da28489bd9d122370d14eaca81d48e11632736618384c07e5a163b7c0130",
+    "runtime2.py": "78a9aca042bc3d6dc6791428cd0d3174a0e83520eea8cece9d6feb351a25b975",
+    "samples/report.json": "d1018ec2c391ec8c32ebcc0b34cb5d099f6356a0f3e923fe68b13a1d3220ff3b",
+    "shared.py": "e38226f5023cebbebbe89a52167291e4008ad6a1acbc41bade1831419894735b",
+    "shared2.log": "56e662d099b984e975c0284963a2a085a910e3f7e8e1267a82228f3fffc3b2f5",
+    "shared2/ximap/wire_write/report.json": "5748893c06dba0c134fabb90bd46d6afe5655d11d7ddcebf1e7cf6fa9ee3c1a9",
+    "shared2/xmail/write_buffer/report.json": "54b0391744daf378462a77f5aaa79e3e9910376887e7ae9b00f4c69af6de536f",
+    "shared2/xmail/write_report/report.json": "6461b652080af157e2e6c28a4f5f5421eb94a3ad486f752ecfba8ea8f4424949",
+    "shared2/xpop3/wire_write/report.json": "348b8a58183afaa2c90a49ce2353b08b34472535ea7c184f72c7287b004f07bb",
+    "shared2/xsmtp/wire_write/report.json": "fd583334db747c0d99bf22e60ab2ded080985b5f08722af8c711b079330c2c6b",
+    "src2/combined.json": "dbc29eda872850b89b58c0b7f1f509907def614fe706b1bc6d06f6db7e01dc3e",
+    "suite.py": "ff9014fbeb508064bb655bc61d58ff266accb7215b71e2601aaa8018febf2237",
+    "tests-4.log": "e6a4d74a32b6ec1cebffe332883801b8920bcef9ad83fb47820cf660a5e40b85",
+    "var2/combined.json": "f8c7c4383f730b4480985152e8477c923ec09e0a0da26017c6cd56883efd9aa1",
+    "windows2/extlibs/ximap/xlang.package.json": "854082b95b6daa8422f1d5be05ed6746aac5a9199dc54b52a4714fa3b94388ff",
+    "windows2/extlibs/xmail/xlang.package.json": "f827e9bdf14f3dead05a8ffe59ef6a897b34af377ea88e464266502c59eb6d13",
+    "windows2/extlibs/xpop3/xlang.package.json": "a91a6d9064a32acfcfb6f13e837e1747f62ee37dbd702ac0cd4cc513cd91f59e",
+    "windows2/extlibs/xsmtp/xlang.package.json": "b5d3d9bd1ffb1660a9a9edd2bbf560860f1b2b5523ec71ddc30fa525db52783c"
+  }
+}

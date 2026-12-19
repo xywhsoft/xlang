@@ -1,0 +1,73 @@
+import "xmail" as mail
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func triggered() as bool
+
+func allocationFailures()
+    bool succeeded = false
+    for budget in range(20)
+        bool failed = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            auto report = mail.WriteReport.open()
+            report.close()
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        assert failed == injected
+        if not failed then
+            assert budget > 0
+            succeeded = true
+            break
+        end
+    end
+    assert succeeded
+end
+
+func main(...) as int
+    allocationFailures()
+    auto output = Buffer(b"!!!!!!")
+    auto report = mail.WriteReport.open()
+    for trial in range(32)
+        assert output.resize(6)
+        bytes original = output.toBytes()
+        bool failed = false
+        try
+            mail.base64Write(b"A", c_size(0), output, report)
+        catch Error reason
+            failed = reason.domain == "xrt.mail" and reason.code == 0 and reason.message == "value out of range"
+        end
+        assert failed and not report.ok and report.hasSize and report.size == 6
+        assert output.toBytes() == original
+        // On malformed input no required size is published. Never reuse the old size.
+        failed = false
+        try
+            mail.headerWrite("bad:name", "test", c_size(0), output, report)
+        catch Error
+            failed = true
+        end
+        assert failed and not report.ok and not report.hasSize and report.size == 0
+        assert output.toBytes() == original
+        assert output.resize(7)
+        assert mail.base64Write(b"A", c_size(0), output, report) == c_size(6)
+        assert report.ok and report.hasSize and report.size == 6
+        assert output.toBytes() == b"QQ==\r\n\x00"
+    end
+    auto alias = report
+    report.close()
+    bool closed = false
+    try
+        mail.base64Write(b"B", c_size(0), output, alias)
+    catch Error
+        closed = true
+    end
+    assert closed and output.toBytes() == b"QQ==\r\n\x00"
+    allocationFailures()
+    println("xmail report rollback, diagnostic, retry and close passed")
+    return 0
+end

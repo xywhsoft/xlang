@@ -68,9 +68,11 @@ static inline int xl6Pop3Command(xstrview verb, const char* arguments, size_t si
 }
 
 static inline int xl6Pop3CommandWrite(xstrview verb, const char* arguments, size_t size,
-    void* output, size_t capacity, size_t* length)
+    void* output, size_t capacity, XL6MailWriteReport* report, size_t* length)
 {
-    return xrtPop3CommandWrite(verb, (xstrview){arguments, size}, output, capacity, length);
+    *length = SIZE_MAX;
+    int ok = xrtPop3CommandWrite(verb, (xstrview){arguments, size}, output, capacity, length);
+    return xl6MailRecordWrite(report, ok, *length);
 }
 
 #endif

@@ -1,3 +1,16 @@
+extern "xl6MailWriteReportDrop" @header("xlang_xmail_message.h") @no_raise @nonblocking @c_result("local_drop") func _dropWriteReport(WriteReport report)
+
+// 只记录最近一次原生写入的状态与长度，诊断由原来的异常路径传递。
+export extern "XL6MailWriteReport*" class WriteReport @header("xlang_xmail_message.h") @lifetime("owned") @policy("xl6MailWriteReportPolicy")
+    native point handle
+    static extern "xl6MailWriteReportInit" @no_raise @c_result("owned_view") @factory(0,_dropWriteReport) @c_inplace("XL6MailWriteReport") func open() as WriteReport
+    extern "Ok" @c_field get ok() as bool
+    extern "HasSize" @c_field get hasSize() as bool
+    extern "Size" @c_field get size() as c_size
+    extern "Status" @c_field get status() as c_int
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
 extern "xl6MailMessageDrop" @header("xlang_xmail_message.h") @no_raise @nonblocking @c_result("local_drop") func _dropMessage(MessageView view)
 
 export extern "xmailmessageview*" class MessageView @header("xlang_xmail_message.h") @lifetime("owned") @policy("xl6MailMessagePolicy")
@@ -11,7 +24,7 @@ export extern "xmailmessageview*" class MessageView @header("xlang_xmail_message
     extern "xl6MailMessageHeader" @no_raise @c_const(0) @c_text_view(0) @c_outputs(3,4,5) @c_status(0) @c_output_view(4,"bytes") @c_output_view(5,"bytes") func header(string name, c_size occurrence=0) as (c_int,bytes?,bytes?)
     extern "xl6MailMessageTransfer" @no_raise @c_const(0) @c_output(1,1) func transfer() as c_uint
     extern "xl6MailMessageBody" @no_raise @c_const(0) @c_output_bytes(3,4,"unsigned char*","size_t","xrt",0) func body(c_uint transfer, c_uint flags=0) as bytes
-    extern "xl6MailMessageBodyWrite" @no_raise @c_const(0) @c_span(2,"void*","size_t") @c_output(5,1) func bodyWrite(c_uint transfer, c_uint flags=0, Buffer? output=null) as c_size
+    extern "xl6MailMessageBodyWrite" @no_raise @c_const(0) @c_span(2,"void*","size_t") @c_output(6,1) func bodyWrite(c_uint transfer, c_uint flags=0, Buffer? output=null, WriteReport? report=null) as c_size
     extern "xl6MailHeaderFromMessage" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropHeaderCursor) func headerCursor() as HeaderCursor
     extern "xl6MailMultipartFromMessage" @no_raise @c_const(0) @c_result("owned_view") @factory(3,0,_dropMultipartCursor) func multipartCursor(bytes boundary, c_size maxParts=0) as MultipartCursor
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
@@ -57,7 +70,7 @@ export extern "xmailparaminfo*" class Param @header("xlang_xmail_message.h") @li
     native point handle
 
     static extern "xl6MailParamFind" @no_raise @c_text_view(1) @c_result("owned_view") @factory(2,0,_dropParam) func find(bytes parameters, string name) as Param?
-    static extern "xl6MailParamFindWrite" @no_raise @c_bytes_view(0) @c_text_view(1) @c_span(2,"void*","size_t") @c_outputs(4,5,6,7,8,9,10) @c_status(0) @c_output_view(6,"bytes") @c_output_view(7,"bytes") func findWrite(bytes parameters, string name, Buffer? output=null) as (c_int,c_size,bytes?,bytes?,c_size,bool,bool)
+    static extern "xl6MailParamFindWrite" @no_raise @c_bytes_view(0) @c_text_view(1) @c_span(2,"void*","size_t") @c_outputs(5,6,7,8,9,10,11) @c_status(0) @c_output_view(7,"bytes") @c_output_view(8,"bytes") func findWrite(bytes parameters, string name, Buffer? output=null, WriteReport? report=null) as (c_int,c_size,bytes?,bytes?,c_size,bool,bool)
     extern "Sections" @c_field get sections() as c_size
     extern "Extended" @c_field get extended() as bool
     extern "Continued" @c_field get continued() as bool
@@ -74,7 +87,7 @@ export extern "XL6MailParamCursor*" class ParamCursor @header("xlang_xmail_messa
 
     static extern "xl6MailParamCursorInit" @no_raise @c_result("owned_view") @factory(1,0,_dropParamCursor) func open(bytes source) as ParamCursor
     extern "xl6MailParamNext" @no_raise @c_output(1,0) func next() as c_int
-    extern "xl6MailParamDecodeWrite" @no_raise @c_const(0) @c_span(0,"void*","size_t") @c_outputs(3,4,5) @c_status(1) @c_output_view(4,"bytes") @c_output_view(5,"bytes") func decodeWrite(Buffer? output=null) as (c_size,bytes?,bytes?)
+    extern "xl6MailParamDecodeWrite" @no_raise @c_const(0) @c_span(0,"void*","size_t") @c_outputs(4,5,6) @c_status(1) @c_output_view(5,"bytes") @c_output_view(6,"bytes") func decodeWrite(Buffer? output=null, WriteReport? report=null) as (c_size,bytes?,bytes?)
     extern "xl6MailParamSource" @no_raise @c_const(0) @c_result("bytes_view") func source() as bytes?
     extern "xl6MailParamRawName" @no_raise @c_const(0) @c_result("bytes_view") func rawName() as bytes?
     extern "xl6MailParamName" @no_raise @c_const(0) @c_result("bytes_view") func name() as bytes?

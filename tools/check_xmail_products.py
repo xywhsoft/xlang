@@ -179,6 +179,11 @@ def language_mapping(table):
                     raise ValueError("missing tree destructor")
                 mapping["xrtMailTreeFree"] = {"members": {member: "checked root close and automatic destruction"}}
             continue
+        if member == "WriteReport.open":
+            if (symbol != "xl6MailWriteReportInit" or '@c_inplace("XL6MailWriteReport")' not in line
+                    or "xl6MailWriteReportPolicy" not in adapter):
+                raise ValueError("invalid write report factory")
+            continue
         if member == "Param.data":
             if (symbol != "xl6MailParamData" or method in fields[owner] or
                     not re.search(r'\bxl6MailParamData\([^;{]+\)\s*\{[^}]*return xrtValueRetain\(owner->Data\);', adapter)):
@@ -238,9 +243,13 @@ def language_mapping(table):
                 calls = shared[1]
             if not re.search(rf"\b{name}\(", calls):
                 raise ValueError(f"wrong native function for {member}")
-            if name.endswith("Write") and "Buffer? output" in line:
-                if ('Buffer? output=null)' not in line or not re.search(r'@c_span\(\d+,"void\*","size_t"\)', line)
+            if name.endswith("Write") and name != "xrtMailDotWriterWrite":
+                # A short write raises after the adapter returns. Its byte
+                # count must survive outside the transient C output slot.
+                if ('Buffer? output=null, WriteReport? report=null)' not in line or not re.search(r'@c_span\(\d+,"void\*","size_t"\)', line)
                         or not re.search(rf"\b{name}\([^;]*\boutput, capacity, length\b", calls)
+                        or not re.search(r"xl6MailRecordWrite\(report, (?:ok|\*status), \*length\)", calls)
+                        or "*length = SIZE_MAX;" not in calls or "xrtClearError(" in calls
                         or not ("@c_output(" in line or "@c_outputs(" in line)):
                     raise ValueError(f"invalid caller buffer binding for {member}")
                 kind = "optional writable span and checked output length"

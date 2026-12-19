@@ -37,7 +37,7 @@ class MailSurfaceTests(unittest.TestCase):
         self.assertEqual(inputs["To[].Address"], "toAddresses")
         self.assertEqual(inputs["BccCount"], "bccCount")
         self.assertEqual(set(mapping["xrtMailMessageInit"]["members"]), {"Message.create"})
-        self.assertEqual((len(fields), sum(map(len, fields.values()))), (11, 83))
+        self.assertEqual((len(fields), sum(map(len, fields.values()))), (12, 87))
         self.assertEqual(set(mapping["xrtMailParamFind"]["members"]), {"Param.find"})
         self.assertEqual(fields["Param"]["charset"], "Charset")
         self.assertEqual(fields["Param"]["language"], "Language")
@@ -60,6 +60,21 @@ class MailSurfaceTests(unittest.TestCase):
         for entry, method in (("MessageBody", "MessageView.bodyWrite"), ("ParamDecode", "ParamCursor.decodeWrite"),
                               ("ParamFind", "Param.findWrite"), ("MultipartMark", "multipartMarkWrite")):
             self.assertIn(method, mapping["xrtMail" + entry + "Write"]["members"])
+
+    def test_write_needs_mutable_output_span(self):
+        self.mutate("src/mail.xl", 'span(1,"void*"', 'span(1,"const void*"')
+        with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "invalid caller buffer"):
+            mail.language_mapping(self.table)
+
+    def test_write_retains_failure_length(self):
+        self.mutate("include/xlang_xmail.h", "xl6MailRecordWrite(report, ok, *length)", "ok")
+        with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "invalid caller buffer"):
+            mail.language_mapping(self.table)
+
+    def test_write_does_not_discard_diagnostic(self):
+        self.mutate("include/xlang_xmail_message.h", "xl6MailRecordWrite(report, *status", "xrtClearError(); xl6MailRecordWrite(report, *status")
+        with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "invalid caller buffer"):
+            mail.language_mapping(self.table)
 
     def test_wrong_call_in_shared_initializer(self):
         self.mutate("native/message.c", "xrtMailHeaderCursorInit(", "xrtMailParamCursorInit(")

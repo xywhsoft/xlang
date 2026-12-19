@@ -1,6 +1,9 @@
 import "xsmtp" as p
 
+import xmail
+
 func main(...) as int
+    auto report = xmail.WriteReport.open()
     auto n = p.Smtp.commandWrite("EXT", b"\xff")
     assert n == c_size(7)
     auto out = Buffer(513)
@@ -11,18 +14,19 @@ func main(...) as int
         end
         bool failed = false
         try
-            p.Smtp.commandWrite("EXT", b"\xff", out)
+            p.Smtp.commandWrite("EXT", b"\xff", out, report)
         catch Error
             failed = true
         end
-        assert failed
+        assert failed and not report.ok and report.hasSize and report.size == n
         auto saved = out.toBytes()
         for i in range(size)
             assert saved[i] == 33
         end
     end
     assert out.resize(8)
-    assert p.Smtp.commandWrite("EXT", b"\xff", out) == n
+    assert p.Smtp.commandWrite("EXT", b"\xff", out, report) == n
+    assert report.ok and report.size == n
     assert out.toBytes() == b"EXT \xff\r\n\x00"
     assert p.Smtp.commandWrite("NOOP") == c_size(6)
     assert p.Smtp.commandWrite("NOOP", "", out) == c_size(6)
@@ -49,6 +53,7 @@ func main(...) as int
         end
         assert denied and out.toBytes() == wire
     end
+    report.close()
     println("xsmtp caller buffer, wire limits and retry passed")
     return 0
 end

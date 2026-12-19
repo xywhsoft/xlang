@@ -34,6 +34,11 @@ class SmtpMapping(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     language_mapping(self.source.replace(old, new, 1), self.header, self.table)
 
+    def test_reject_lost_write_size(self):
+        broken = self.header.replace("xl6MailRecordWrite(report, ok, *length)", "ok", 1)
+        with self.assertRaisesRegex(ValueError, "write report"):
+            language_mapping(self.source, broken, self.table)
+
     def test_reject_wrong_function(self):
         for suffix in ("PathValid", "ReplyLineParse", "ReplyParserInit", "ReplyRead",
                        "CapabilityParse", "CapabilityAdd", "Command"):
