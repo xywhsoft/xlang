@@ -1,0 +1,57 @@
+from pkg.math import add_one
+import sqlite
+import lz4
+import stb_image
+import csv
+import cbor
+import toml
+import zstd
+import crc32
+import xxhash
+import zip
+
+func checkCore()
+    assert add_one(41) == 42
+    auto db = sqlite.memory()
+    assert db.execute("create table test (id integer)")
+    assert db.execute("insert into test values (42)")
+    assert db.close() == 0
+    assert lz4.decompressText(lz4.compress("hello xlang")) == "hello xlang"
+    assert stb_image.available()
+end
+
+func checkCsv()
+    csv.Writer output = csv.create()
+    output.write(["中文,1"])
+    csv.Reader input = csv.open(output.finish())
+    assert input.next() and input.field(0) == "中文,1"
+    input.close()
+end
+
+func checkData()
+    assert cbor.toHex(cbor.fromHex("000102")) == "000102"
+    var config = toml.parse("number = 42")
+    assert config["number"] == 42
+    assert zstd.decompressText(zstd.compress("hello")) == "hello"
+    assert crc32.checksum("123456789") == 3421780262
+    assert xxhash.hash32("") == uint32(46947589)
+end
+
+func checkZip()
+    auto writer = zip.create("store", 0)
+    writer.add("内容.txt", "你好 ZIP")
+    auto reader = zip.open(writer.finish())
+    assert reader.count == 1
+end
+
+func main(...) as int
+    checkCore()
+    println("CORE_OK")
+    checkCsv()
+    println("CSV_OK")
+    checkData()
+    println("DATA_OK")
+    checkZip()
+    println("PORTABLE_PACKAGES_OK")
+    return 0
+end

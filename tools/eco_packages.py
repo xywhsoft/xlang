@@ -1,0 +1,217 @@
+"""Assemble a locked, offline source package group. No project build scripts run."""
+import argparse
+import hashlib
+import json
+from pathlib import Path, PurePosixPath
+import re
+import shutil
+import tempfile
+
+from eco_inventory import ROOT, MANIFEST, TARGETS, closure, installed, read, sha
+from runtime_layout import runtime_directory
+
+DEFAULT = ROOT / "dev/extlibs/portable.lock.json"
+SUPPORT = ("_common", "xlang_extlib_error.h", "xlang_extlib_runtime.h")
+# Explanations only for absent implementations. An explicit target package wins.
+UNAVAILABLE = {
+    "clipboard": "this SDK provides only the Win32 clipboard. Install a target clipboard service",
+    "com": "Windows COM requires win_x64",
+    "op": "Windows automation requires win_x64",
+    "uia": "Windows UI Automation requires win_x64",
+    "yaml": "this package needs a target libyaml implementation, the Windows DLL is incompatible",
+    "freetype": "install target FreeType libraries, the Windows DLL is incompatible",
+}
+INITIAL = "pkg.math sqlite lz4 stb_image csv cbor toml zstd crc32 xxhash zip".split()
+BINARY = {".exe", ".dll", ".so", ".a", ".lib", ".o", ".obj", ".pdb", ".dylib", ".def"}
+KEY = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*")
+
+
+def digest(path):
+    if path.is_symlink() or not path.exists():
+        raise ValueError(f"absent or symbolic input {path}")
+    if path.is_file():
+        return sha(path)
+    h = hashlib.sha256()
+    for p in sorted(path.rglob("*"), key=lambda p: p.relative_to(path).as_posix()):
+        if p.is_symlink() or getattr(p, "is_junction", lambda: False)():
+            raise ValueError(f"linked input {p}")
+        if p.is_file():
+            h.update(p.relative_to(path).as_posix().encode("utf8") + b"\0")
+            h.update(bytes.fromhex(sha(p)))
+    return h.hexdigest()
+
+
+def checked_file(base, name):
+    item = PurePosixPath(name)
+    if not name or "\\" in name or ":" in name or item.is_absolute() or ".." in item.parts:
+        raise ValueError(f"invalid source path {name}")
+    p = base / name
+    if not p.is_file() or base.resolve() not in p.resolve().parents:
+        raise ValueError(f"missing or external source {p}")
+    return name
+
+
+def select(base, target, profile, capabilities):
+    """Materialize an author's platform overlay. Language API and graph are immutable."""
+    package = read(base / MANIFEST)
+    recipe = read(base / "xlang.targets.json")
+    if recipe.get("format") != "xlang-targets-1" or target not in TARGETS:
+        raise ValueError("unknown recipe or target")
+    valid = []
+    for item in recipe["implementations"]:
+        if set(item) - {"target", "profiles", "requires", "provides", "cSources", "systemLibraries",
+                        "minApi", "links", "loadlibs", "includeDirs", "activityProvider"}:
+            raise ValueError("unsupported overlay field")
+        for key in ("profiles", "requires", "provides", "systemLibraries", "links", "loadlibs", "cSources", "includeDirs"):
+            if not isinstance(item.get(key, []), list) or not all(isinstance(s, str) and s for s in item.get(key, [])):
+                raise ValueError(f"expected string list for {key}")
+        if item["target"] == target and profile in item.get("profiles", [profile]) and \
+                set(item.get("requires", [])).issubset(capabilities):
+            valid.append(item)
+    if len(valid) != 1:
+        raise ValueError(f"{package['name']} needs exactly one implementation for {target}/{profile}, got {len(valid)}")
+    chosen = valid[0]
+    libs = chosen.get("systemLibraries", [])
+    if not all(KEY.fullmatch(s) for s in libs):
+        raise ValueError("invalid system library")
+    for folder in chosen.get("includeDirs", []):
+        path = base / folder
+        if not path.is_dir() or base.resolve() not in path.resolve().parents:
+            raise ValueError(f"invalid include directory {folder}")
+    artifact = package["artifact"]
+    artifact.pop("cSourceGroups", None)
+    artifact["cSources"] = [checked_file(base, n) for n in chosen.get("cSources", [])]
+    artifact["includeDirs"] = chosen.get("includeDirs", [])
+    package["links"] = libs + [checked_file(base, n) for n in chosen.get("links", [])]
+    package["loadlibs"] = [checked_file(base, n) for n in chosen.get("loadlibs", [])]
+    native = package.get("native", {})
+    if native.get("singleton") or native.get("variants"):
+        raise ValueError("singleton and static/dynamic variants need explicit target manifests")
+    package["native"] = dict(platform=target, features=chosen.get("provides", []), profile=profile)
+    for key in ("minApi", "activityProvider"):
+        if key in chosen:
+            package["native"][key] = chosen[key]
+    return package
+
+
+def make_lock(base, roots):
+    group = closure(installed(base), roots)
+    records = {}
+    for name, data in group.items():
+        source = base / name
+        native = data.get("native", {})
+        if not KEY.fullmatch(name) or data.get("links") or data.get("loadlibs") or any(
+                native.get(k) for k in ("platform", "variants", "singleton", "minApi", "profile")):
+            raise ValueError(f"{name} requires a target implementation")
+        if (source / "xlang.targets.json").exists() or any(
+                p.suffix.lower() in BINARY or ".so." in p.name for p in source.rglob("*")):
+            raise ValueError(f"target-specific files in {name}")
+        a = data["artifact"]
+        for s in a.get("cSources", []) + a.get("xlSources", []) + [g["source"] for g in a.get("cSourceGroups", [])]:
+            checked_file(source, s)
+        notices = [p.relative_to(source).as_posix() for p in source.rglob("*")
+                   if p.is_file() and p.name.lower().startswith(("license", "notice", "copying", "vendor"))]
+        records[name] = dict(version=data["version"], abi=data["abiVersion"], sha256=digest(source),
+                             dependencies=data.get("dependencies", []), notices=sorted(notices))
+    return dict(format="xlang-portable-1", targets=list(TARGETS), roots=sorted(roots), packages=records,
+                unavailable=UNAVAILABLE, support={k: digest(base / k) for k in SUPPORT})
+
+
+def publish(staged, dest, update):
+    if dest.is_symlink() or getattr(dest, "is_junction", lambda: False)():
+        raise ValueError(f"linked destination {dest}")
+    if dest.exists():
+        if digest(dest) == digest(staged):
+            return
+        if not update or not (dest / "portable.lock.json").is_file():
+            raise ValueError(f"refusing to overwrite {dest}")
+        old = read(dest / "portable.lock.json")
+        if old != make_lock(dest, old["roots"]) or set(p.name for p in dest.iterdir()) != \
+                {*old["packages"], *SUPPORT, "portable.lock.json", "unavailable.json"}:
+            raise ValueError(f"locally changed package group at {dest}")
+        backup = staged.parent / "previous"
+        dest.rename(backup)
+        try:
+            staged.rename(dest)
+        except BaseException:
+            backup.rename(dest)
+            raise
+    else:
+        staged.rename(dest)
+
+
+def assemble(base, lock, dest, names=None, update=False):
+    selected = names or lock["roots"]
+    actual = make_lock(base, selected)
+    if not selected or not set(selected) <= set(lock["roots"]) or any(
+            actual[k] != lock[k] for k in ("format", "targets", "support")) or any(
+                lock["packages"].get(n) != v for n, v in actual["packages"].items()):
+        raise ValueError("unlocked input or source drift")
+    if not names and actual != lock:
+        raise ValueError("lock closure changed")
+    if dest.resolve() == base.resolve() or base.resolve() in dest.resolve().parents:
+        raise ValueError("output must be outside the package source")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=dest.parent, prefix=".xl-pack-") as tmp:
+        stage = Path(tmp, "verified")
+        stage.mkdir()
+        for name in (*SUPPORT, *actual["packages"]):
+            src = base / name
+            if src.is_file():
+                shutil.copy2(src, stage / name)
+            else:
+                shutil.copytree(src, stage / name)
+        if make_lock(stage, selected) != actual:
+            raise ValueError("input changed during assembly")
+        write_lock(stage / "portable.lock.json", actual)
+        write_lock(stage / "unavailable.json", actual["unavailable"])
+        publish(stage, dest, update)
+    return actual
+
+
+def write_lock(path, data):
+    path.write_text(json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf8")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("lock", "install", "export", "verify", "select"))
+    parser.add_argument("--sdk", type=Path, default=runtime_directory(ROOT))
+    parser.add_argument("--source", type=Path)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--lock", type=Path, default=DEFAULT)
+    parser.add_argument("--package", action="append")
+    parser.add_argument("--target", choices=TARGETS)
+    parser.add_argument("--profile", choices=("cli", "desktop", "server", "activity", "shared"), default="cli")
+    parser.add_argument("--capability", action="append", default=[])
+    parser.add_argument("--update", action="store_true")
+    args = parser.parse_args()
+    base = args.source or args.sdk / "extlibs"
+    dest = args.sdk / "toolchains/packages/common"
+    if args.action == "select":
+        if not args.output or not args.source or not args.target or args.output.exists():
+            parser.error("select needs --source, --target and a new --output package directory")
+        data = select(base, args.target, args.profile, set(args.capability))
+        shutil.copytree(base, args.output)
+        write_lock(args.output / MANIFEST, data)
+        return
+    if args.action == "lock":
+        write_lock(args.lock, make_lock(base, args.package or INITIAL))
+        return
+    lock = read(args.lock)
+    if args.action == "verify":
+        source = args.source or dest
+        data = make_lock(source, args.package or lock["roots"])
+        if data != lock or read(source / "portable.lock.json") != lock or read(source / "unavailable.json") != lock["unavailable"]:
+            raise ValueError("installed package digest mismatch")
+    else:
+        if args.action == "export":
+            if not args.output:
+                parser.error("export needs --output")
+            dest = args.output
+        data = assemble(base, lock, dest, args.package, args.update)
+    print(args.action, len(data["packages"]), "packages", dest)
+
+
+if __name__ == "__main__":
+    main()

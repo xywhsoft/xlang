@@ -1,0 +1,171 @@
+{
+  "format": "xlang-portable-1",
+  "packages": {
+    "_libzip": {
+      "abi": "1",
+      "dependencies": [
+        {
+          "abiVersion": "1",
+          "name": "_zlib",
+          "version": "1.3.2"
+        }
+      ],
+      "notices": [
+        "VENDOR.md",
+        "third_party/libzip/LICENSE"
+      ],
+      "sha256": "19e8b130f66680c6ff88b2931e2f07b36040b9448de6053686c4eb1939c9b033",
+      "version": "1.11.4"
+    },
+    "_tomlc17": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [
+        "LICENSE",
+        "VENDOR.md"
+      ],
+      "sha256": "f6cfa8f61316020297cc74c7cbd0902b191dbfc1a8c4e0f4f912189ce77485ec",
+      "version": "260618"
+    },
+    "_zlib": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [
+        "VENDOR.md",
+        "third_party/zlib/LICENSE"
+      ],
+      "sha256": "d5686d7ba42a16cd301004fea84bb732e783495cffe0fdb0c3aa686e86dd973d",
+      "version": "1.3.2"
+    },
+    "cbor": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "f4c85630cf71c5928151195c6d0397f8bdfc26fb1d4c5edeb8d249ac11178727",
+      "version": "1.0.0"
+    },
+    "crc32": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "f77962fc78175794ab76ccca8d4d4eb8263e7ee5dfd85fa298adf29e62efa920",
+      "version": "1.0.0"
+    },
+    "csv": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "4033d1b3d811384fd2db8179fb24175d547a16b6b603bf1d301ec7d8b538a563",
+      "version": "1.0.0"
+    },
+    "lz4": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [
+        "VENDOR.md",
+        "third_party/LICENSE"
+      ],
+      "sha256": "9fdcf4b8c2213d4660bc06a6a34885188d9e70ef88b335ae8b091524fc95aa9e",
+      "version": "1.0.0"
+    },
+    "pkg.math": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "e4aca919bb9e08189160ffa8cd80afeb49b8def815a809ecbd2e31121675ad65",
+      "version": "1.0.0"
+    },
+    "sqlite": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [
+        "VENDOR.md"
+      ],
+      "sha256": "557a1e7522095f5ebf99731792518bbf82fae8dfe118d2d790ac571e9d3d4aba",
+      "version": "0.1.0"
+    },
+    "stb_image": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [
+        "LICENSE.stb.txt"
+      ],
+      "sha256": "c4135903642e479949fe5e545fdb0c2556c780e3db1fa5ec462bfa115f8e960a",
+      "version": "0.1.0"
+    },
+    "toml": {
+      "abi": "1",
+      "dependencies": [
+        {
+          "abiVersion": "1",
+          "name": "_tomlc17",
+          "version": "260618"
+        }
+      ],
+      "notices": [],
+      "sha256": "b4ee69fd2e9bb7dcfbe2e8c85ce7c56a34e8fe75386938b163192b6f91588107",
+      "version": "1.0.0"
+    },
+    "xxhash": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [
+        "LICENSE",
+        "VENDOR.md"
+      ],
+      "sha256": "e4722ef716ae237e807b53042dc642e0b47b9fe6a6388e27b92f0f968ac055d9",
+      "version": "1.0.0"
+    },
+    "zip": {
+      "abi": "1",
+      "dependencies": [
+        {
+          "abiVersion": "1",
+          "name": "_libzip",
+          "version": "1.11.4"
+        }
+      ],
+      "notices": [],
+      "sha256": "941ef9cb775260472d2184b5d66aa2ef128c6c0cdb5e00aa4db78a6090cd17e4",
+      "version": "1.0.0"
+    },
+    "zstd": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "75732deb033be1f7c78a69bf2621c530677914b30f6789fb3e802b7e40825806",
+      "version": "1.0.0"
+    }
+  },
+  "roots": [
+    "cbor",
+    "crc32",
+    "csv",
+    "lz4",
+    "pkg.math",
+    "sqlite",
+    "stb_image",
+    "toml",
+    "xxhash",
+    "zip",
+    "zstd"
+  ],
+  "support": {
+    "_common": "835cb919f82a9a4ad93abac02cc8f739f7698d4872357eaae7562a736a376b04",
+    "xlang_extlib_error.h": "5b860ca0d6beac2c1af1aa764f373c055463bc3be24884d4ede4144d3c819696",
+    "xlang_extlib_runtime.h": "fb047e975335a9624893289e5ff39f34279fea46d1ce81a317391ab2dd517e20"
+  },
+  "targets": [
+    "win_x64",
+    "linux_x64",
+    "android_arm64"
+  ],
+  "unavailable": {
+    "clipboard": "this SDK provides only the Win32 clipboard. Install a target clipboard service",
+    "com": "Windows COM requires win_x64",
+    "freetype": "install target FreeType libraries, the Windows DLL is incompatible",
+    "op": "Windows automation requires win_x64",
+    "uia": "Windows UI Automation requires win_x64",
+    "yaml": "this package needs a target libyaml implementation, the Windows DLL is incompatible"
+  }
+}
