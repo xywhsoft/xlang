@@ -7,7 +7,12 @@ func connectClient(NetEngine engine, NetAddress address, bytes id) as xmqtt.Clie
     options.CleanStart = true
     packet.setConnect(options, id)
     auto client = xmqtt.Client.allocate()
-    client.connect(engine, address, uint64(0), xmqtt.Client.defaults(), packet)
+    // 可按连接分别调整发送和接收缓冲区，单位为字节。
+    auto config = xmqtt.Client.defaults()
+    assert config.Stream.SendBuffer == 0 and config.Stream.ReceiveBuffer == 0
+    config.Stream.SendBuffer = c_int(65536)
+    config.Stream.ReceiveBuffer = c_int(32768)
+    client.connect(engine, address, uint64(0), config, packet)
     packet.close()
     auto ready = client.ready()
     assert ready.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK

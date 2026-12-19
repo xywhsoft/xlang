@@ -184,6 +184,8 @@ export extern "xnetstreamconfig" struct ClientStreamConfig @header("xlang_xmqtt_
     c_uint ReadMode
     bool NoDelay
     bool KeepAlive
+    c_int SendBuffer
+    c_int ReceiveBuffer
 end
 
 export extern "XL6XmqttClientConfig" struct ClientConfig @header("xlang_xmqtt_client.h")

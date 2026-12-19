@@ -2,7 +2,12 @@ import "xredis" as redis
 
 // A local TCP peer answers one command. No Redis installation is needed.
 func ping(NetEngine engine, TcpListener listener)
-    auto client = redis.Client.connect(engine, listener.localAddress())
+    // 配置按字节计。保留零值的方向会继承引擎设置。
+    auto config = redis.Client.configInit()
+    assert config.Stream.SendBuffer == 0 and config.Stream.ReceiveBuffer == 0
+    config.Stream.SendBuffer = c_int(65536)
+    config.Stream.ReceiveBuffer = c_int(32768)
+    auto client = redis.Client.connect(engine, listener.localAddress(), uint64(0), config)
     try
         auto request = redis.Request.allocate()
         try

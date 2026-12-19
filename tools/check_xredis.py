@@ -136,7 +136,7 @@ TLS_MODULES = {"XRT_MODULE_TLS_" + part for part in (
     "STREAM", "CLIENT_AUTH", "CLIENT_RESUME", "RECORD_AES", "RECORD_CHACHA", "SCHEDULE_SHA256",
     "SCHEDULE_SHA384", "KEY_EXCHANGE_X25519", "KEY_EXCHANGE_P256", "KEY_EXCHANGE_P384")}
 STREAM_FIELDS = ("ReadSize", "ReadLimit", "WriteHighWater", "WriteLowWater", "WriteLimit",
-                 "ConnectTimeout", "ReadMode", "NoDelay", "KeepAlive")
+                 "ConnectTimeout", "ReadMode", "NoDelay", "KeepAlive", "SendBuffer", "ReceiveBuffer")
 
 
 def selected(items):

@@ -111,6 +111,8 @@ export extern "xnetstreamconfig" struct StreamConfig @header("xlang_xredis_clien
     c_uint ReadMode
     bool NoDelay
     bool KeepAlive
+    c_int SendBuffer
+    c_int ReceiveBuffer
 end
 
 export extern "xredisclientconfig" struct ClientConfig @header("xlang_xredis_client.h")
