@@ -36,10 +36,10 @@ void fixturePageTextNativeHot(xui_widget page)
 }
 void fixturePageTextNativeOracle(void)
 {
- xui_proxy proxy=NULL;xui_font font=NULL;xui_context ui=NULL;xui_widget page=NULL,button=NULL;
- assert(fixtureRenderProxy(&proxy)==XUI_OK&&fixtureRenderFont(proxy,&font)==XUI_OK);
+ xui_context resources=NULL;xui_font font=NULL;xui_context ui=NULL;xui_widget page=NULL,button=NULL;
+ assert(fixtureRenderResources(&resources)==XUI_OK&&fixtureRenderFont(resources,&font)==XUI_OK);
  xui_context_desc_t desc;xuiContextDescDefault(&desc);desc.iSystemFontPolicy=XUI_SYSTEM_FONT_DISABLED;
- assert(xuiCreateOwnedEx(proxy,&desc,&ui)==XUI_OK&&xuiSetDefaultFont(ui,font)==XUI_OK);
+ assert(xuiCreateShared(resources,&desc,&ui)==XUI_OK&&xuiSetDefaultFont(ui,font)==XUI_OK);
  assert(xuiPageCreate(ui,&page,NULL)==XUI_OK&&xuiButtonCreate(ui,&button,NULL)==XUI_OK);
  const char* text[4];read_text(page,text);
  assert(!strcmp(text[0],"First")&&!strcmp(text[1],"Last")&&!strcmp(text[2],"<")&&!strcmp(text[3],">"));
@@ -48,6 +48,6 @@ void fixturePageTextNativeOracle(void)
  assert(xuiPageSetText(page,"","Last","Previous","Next")==XUI_OK);read_text(page,text);assert(!strcmp(text[0],""));
  assert(xuiPageSetText(page,"First","Last","Previous","Next")==XUI_OK);
  fixturePageTextBegin();fixturePageTextNativeHot(page);fixturePageTextReport(1);fixturePageTextEqual();
- assert(xuiDestroyChecked(ui)==XUI_OK&&xuiFontReleaseChecked(font)==XUI_OK&&xuiProxyReleaseChecked(proxy)==XUI_OK&&fixtureRenderBalanced());
+ assert(xuiDestroyChecked(ui)==XUI_OK&&xuiFontReleaseChecked(font)==XUI_OK&&xuiDestroyChecked(resources)==XUI_OK&&fixtureRenderBalanced());
  puts("Page text native: four live buffers, defaults, empty, invalid widget and owning-copy baseline passed");
 }

@@ -38,11 +38,11 @@ void fixtureQueryNativeHot(int kind,xui_context ui,xui_widget widget,xui_code_an
 }
 void fixtureQueryNativeOracle(void)
 {
- xui_proxy proxy=NULL;xui_font font=NULL;xui_context ui=NULL;
+ xui_context resources=NULL;xui_font font=NULL;xui_context ui=NULL;
  xui_widget editor=NULL,button=NULL;xui_code_annotation_store store=NULL;
- assert(fixtureRenderProxy(&proxy)==XUI_OK&&fixtureRenderFont(proxy,&font)==XUI_OK);
+ assert(fixtureRenderResources(&resources)==XUI_OK&&fixtureRenderFont(resources,&font)==XUI_OK);
  xui_context_desc_t desc;xuiContextDescDefault(&desc);desc.iSystemFontPolicy=XUI_SYSTEM_FONT_DISABLED;
- assert(xuiCreateOwnedEx(proxy,&desc,&ui)==XUI_OK&&xuiSetDefaultFont(ui,font)==XUI_OK);
+ assert(xuiCreateShared(resources,&desc,&ui)==XUI_OK&&xuiSetDefaultFont(ui,font)==XUI_OK);
  assert(xuiCodeEditCreate(ui,&editor,NULL)==XUI_OK&&xuiButtonCreate(ui,&button,NULL)==XUI_OK);
  assert(xuiCodeAnnotationStoreCreate(&store)==XUI_OK);
  xui_code_diagnostic_t d={.iSize=sizeof(d),.tRange={2,5},.iSeverity=2,.sCode="E42",.sMessage="\xe9\x94\x99\xe8\xaf\xaf\xe4\xbf\xa1\xe6\x81\xaf",.sSource="checker",.iUserData=UINT64_C(1234567890123456789)};
@@ -64,6 +64,6 @@ void fixtureQueryNativeOracle(void)
  assert(xuiStyleGetToken(ui,"text",&token)==XUI_OK&&token.iType==XUI_STYLE_VALUE_STRING&&!strcmp(token.sText,"theme text"));
  for(int kind=0;kind<4;++kind){fixtureQueryBegin();fixtureQueryNativeHot(kind,ui,kind==1?editor:button,store);fixtureQueryReport(kind,1);fixtureQueryEqual();}
  xuiCodeAnnotationStoreDestroy(store);
- assert(xuiDestroyChecked(ui)==XUI_OK&&xuiFontReleaseChecked(font)==XUI_OK&&xuiProxyReleaseChecked(proxy)==XUI_OK&&fixtureRenderBalanced());
+ assert(xuiDestroyChecked(ui)==XUI_OK&&xuiFontReleaseChecked(font)==XUI_OK&&xuiDestroyChecked(resources)==XUI_OK&&fixtureRenderBalanced());
  puts("Record queries native: authoritative fields, status and owned-string baseline passed");
 }

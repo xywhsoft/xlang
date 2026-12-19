@@ -61,9 +61,9 @@ void fixtureChartNativeHot(xui_widget chart,int line,int scatter)
 }
 void fixtureChartNativeOracle(void)
 {
-    xui_proxy proxy=NULL;xui_context context=NULL;xui_widget chart=NULL;
+    xui_context resources=NULL;xui_context context=NULL;xui_widget chart=NULL;
     xui_context_desc_t desc;xuiContextDescDefault(&desc);desc.iSystemFontPolicy=XUI_SYSTEM_FONT_DISABLED;
-    assert(fixtureRenderProxy(&proxy)==XUI_OK && xuiCreateOwnedEx(proxy,&desc,&context)==XUI_OK);
+    assert(fixtureRenderResources(&resources)==XUI_OK && xuiCreateShared(resources,&desc,&context)==XUI_OK);
     assert(xuiChartCreate(context,&chart,NULL)==XUI_OK);
     int line=-1,scatter=-1;assert(xuiChartAddSeries(chart,XUI_CHART_SERIES_LINE,"line",&line)==XUI_OK);
     assert(xuiChartAddSeries(chart,XUI_CHART_SERIES_SCATTER,"scatter",&scatter)==XUI_OK);
@@ -79,6 +79,6 @@ void fixtureChartNativeOracle(void)
     assert(xuiChartGetSeriesValueRadius(chart,line,&low,&high)==XUI_ERROR_UNSUPPORTED && low==13 && high==17);
     assert(xuiChartGetSeriesValueRadius(chart,-1,&low,&high)==XUI_ERROR_INVALID_ARGUMENT && low==13 && high==17);
     assert(xuiWidgetDestroyChecked(chart)==XUI_OK && xuiDestroyChecked(context)==XUI_OK);
-    assert(xuiProxyReleaseChecked(proxy)==XUI_OK && fixtureRenderBalanced());
+    assert(xuiDestroyChecked(resources)==XUI_OK && fixtureRenderBalanced());
     puts("XUI_CHART_NATIVE_OK");
 }

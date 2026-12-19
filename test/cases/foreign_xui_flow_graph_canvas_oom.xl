@@ -1,6 +1,6 @@
 import xui
-extern "fixtureRenderProxy" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(0,0,dropProxy) func cpuProxy() as xui.Proxy
-extern "xuiProxyReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropProxy(xui.Proxy proxy)
+extern "fixtureRenderResources" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(0,0,dropResources) func cpuResources() as xui.Context
+extern "xuiDestroyChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropResources(xui.Context resources)
 extern "fixtureRenderBalanced" @no_raise func balanced() as c_int
 extern "flowModelReferences" @header("test/cases/foreign_xui_flow_graph.h") @no_raise func references(xui.FlowGraph graph) as c_size
 extern "flowModelBudget" @no_raise func budget(c_int count)
@@ -31,8 +31,8 @@ func sweep(xui.FlowGraphWidget canvas,xui.FlowGraph retained)
 end
 
 func main(...) as int
-    auto proxy=cpuProxy()
-    auto ui=xui.create(proxy,c_int(xui.XUI_SYSTEM_FONT_DISABLED))
+    auto resources=cpuResources()
+    auto ui=xui.createShared(resources,c_int(xui.XUI_SYSTEM_FONT_DISABLED))
     auto canvas=ui.flowGraphWidget()
     auto retained=canvas.getGraph()
     sweep(canvas,retained)
@@ -41,7 +41,7 @@ func main(...) as int
     assert liveCount()==before
     canvas.close()
     ui.close()
-    proxy.close()
+    resources.close()
     assert references(retained)==1 and retained.nodeCount==0 and balanced()==1
     retained.close()
     println("XUI_SHARED_FLOW_MODEL_OK")

@@ -40,10 +40,10 @@ int main(void)
  const xge_host_xrt_contract_t contract=XGE_HOST_XRT_LOCAL_CONTRACT_INIT;
  assert(xgeHostXrtBind(&contract,resolve,NULL,NULL)==XGE_HOST_XRT_OK);
 #endif
- assert(xrtMemDebugEnable(true));xui_proxy proxy=NULL;xui_font font=NULL;xui_context ui=NULL;
- assert(fixtureInputProxy(&proxy)==XUI_OK && fixtureLayoutFont(proxy,&font)==XUI_OK);
+ assert(xrtMemDebugEnable(true));xui_context resources=NULL;xui_font font=NULL;xui_context ui=NULL;
+ assert(fixtureInputResources(&resources)==XUI_OK && fixtureLayoutFont(resources,&font)==XUI_OK);
  const xui_context_desc_t options={sizeof(options),XUI_SYSTEM_FONT_DISABLED,0,0};
- assert(xuiCreateOwnedEx(proxy,&options,&ui)==XUI_OK);assert(xuiSetDefaultFont(ui,font)==XUI_OK);
+ assert(xuiCreateShared(resources,&options,&ui)==XUI_OK);assert(xuiSetDefaultFont(ui,font)==XUI_OK);
  xui_widget root=NULL,input=NULL,editor=NULL,target=NULL;
  assert(xuiWidgetCreate(ui,&root)==XUI_OK && xuiInputCreate(ui,&input,NULL)==XUI_OK && xuiCodeEditCreate(ui,&editor,NULL)==XUI_OK && xuiWidgetCreate(ui,&target)==XUI_OK);
  assert(root&&input&&editor&&target);assert(xuiSetRootWidget(ui,root)==XUI_OK);
@@ -67,7 +67,7 @@ int main(void)
  assert(xuiHotKeyUnregister(ui,target,XUI_KEY_F2,XUI_MOD_CTRL)==XUI_OK);
  assert(xuiWidgetSetEventHandler(target,XUI_EVENT_COMMAND,NULL,NULL)==XUI_OK);
  fixtureInputNativeHot(ui);fixtureInputBudget(0);fixtureInputNativeHot(ui);fixtureInputBudget(-1);
- assert(xuiDestroyChecked(ui)==XUI_OK&&xuiFontReleaseChecked(font)==XUI_OK&&xuiProxyReleaseChecked(proxy)==XUI_OK);
+ assert(xuiDestroyChecked(ui)==XUI_OK&&xuiFontReleaseChecked(font)==XUI_OK&&xuiDestroyChecked(resources)==XUI_OK);
  fixtureInputCleanupCheck();
  xmemdebugsnapshot end;xrtMemDebugSnapshot(&end);assert(!end.LiveCount&&!end.InvalidFreeCount&&!end.DoubleFreeCount);
  puts("InputEx native: actual SDK flags, commands, UTF-8 IME and cleanup passed");return 0;

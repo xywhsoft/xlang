@@ -1,6 +1,6 @@
 import xui
-extern "fixtureRenderProxy" @header("test/cases/foreign_xui_chart_queries.h") @no_raise @c_result("owned_view") @factory(0,0,dropProxy) func cpuProxy() as xui.Proxy
-extern "xuiProxyReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropProxy(xui.Proxy proxy)
+extern "fixtureRenderResources" @header("test/cases/foreign_xui_chart_queries.h") @no_raise @c_result("owned_view") @factory(0,0,dropResources) func cpuResources() as xui.Context
+extern "xuiDestroyChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropResources(xui.Context resources)
 extern "fixtureRenderBalanced" @no_raise func balanced() as c_int
 extern "fixtureChartView" @no_raise func viewCheck(xui.Chart chart,c_int state,c_double a,c_double b,c_double c,c_double d)
 extern "fixtureChartBrush" @no_raise func brushCheck(xui.Chart chart,c_int state,c_double a,c_double b,c_double c,c_double d)
@@ -17,8 +17,8 @@ protocol ViewReader
 end
 
 func main(...) as int
- auto proxy=cpuProxy()
- auto ui=xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
+ auto resources=cpuResources()
+ auto ui=xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
  auto chart=ui.chartNative()
  c_int line=chart.addSeries(xui.XUI_CHART_SERIES_LINE,"line")
  c_int scatter=chart.addSeries(xui.XUI_CHART_SERIES_SCATTER,"scatter")
@@ -148,7 +148,7 @@ func main(...) as int
  end
  assert rejected
  ui.close()
- proxy.close()
+ resources.close()
  assert balanced()==1
  println("XUI_CHART_QUERIES_OK")
  return 0

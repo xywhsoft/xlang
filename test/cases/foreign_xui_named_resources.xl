@@ -1,11 +1,11 @@
 import xui
 from xui import Resource,Surface,Font
 
-extern "fixtureRenderProxy" @header("test/cases/foreign_xui_custom_icon.h") @no_raise @c_result("owned_view") @factory(0,0,dropProxy) func cpuProxy() as xui.Proxy
-extern "fixtureCustomOtherProxy" @no_raise @c_result("owned_view") @factory(0,0,dropProxy) func otherProxy() as xui.Proxy
-extern "fixtureRenderSurface" @no_raise @c_result("owned_view") @factory(1,0,dropSurface) func cpuSurface(xui.Proxy proxy) as Surface
-extern "fixtureRenderFont" @no_raise @c_result("owned_view") @factory(1,0,dropFont) func cpuFont(xui.Proxy proxy) as Font
-extern "xuiProxyReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropProxy(xui.Proxy value)
+extern "fixtureRenderResources" @header("test/cases/foreign_xui_custom_icon.h") @no_raise @c_result("owned_view") @factory(0,0,dropResources) func cpuResources() as xui.Context
+extern "fixtureCustomOtherResources" @no_raise @c_result("owned_view") @factory(0,0,dropResources) func otherResources() as xui.Context
+extern "fixtureRenderSurface" @no_raise @c_result("owned_view") @factory(1,0,dropSurface) func cpuSurface(xui.Context resources) as Surface
+extern "fixtureRenderFont" @no_raise @c_result("owned_view") @factory(1,0,dropFont) func cpuFont(xui.Context resources) as Font
+extern "xuiDestroyChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropResources(xui.Context value)
 extern "xuiSurfaceReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropSurface(Surface value)
 extern "xuiFontReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropFont(Font value)
 extern "fixtureRenderBudget" @no_raise func budget(c_int allowance)
@@ -24,14 +24,14 @@ func assertExpired(Resource entry)
 end
 
 func main(...) as int
-    auto proxy=cpuProxy()
-    auto other=otherProxy()
-    auto ui=xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
-    auto otherUI=xui.create(other,xui.XUI_SYSTEM_FONT_DISABLED)
-    auto surface=cpuSurface(proxy)
-    auto replacement=cpuSurface(proxy)
+    auto resources=cpuResources()
+    auto other=otherResources()
+    auto ui=xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
+    auto otherUI=xui.createShared(other,xui.XUI_SYSTEM_FONT_DISABLED)
+    auto surface=cpuSurface(resources)
+    auto replacement=cpuSurface(resources)
     auto foreign=cpuSurface(other)
-    auto font=cpuFont(proxy)
+    auto font=cpuFont(resources)
     string surfaceName="标记"
     assert ui.findResource(surfaceName)==null
     ui.setSurfaceResource(surfaceName,surface)
@@ -43,7 +43,7 @@ func main(...) as int
     auto heldSurface=entry.surface() as Surface
     auto heldFont=fontEntry.font() as Font
     font.close()
-    assert proxy.fontMetrics(heldFont).fSize==16
+    assert xui.fontMetrics(heldFont).fSize==16
 
     auto before=ui.resourceGetRegistryGeneration()
     ui.setSurfaceResource(surfaceName,surface)
@@ -56,7 +56,7 @@ func main(...) as int
     end
     assert rejected and ui.resourceGetRegistryGeneration()==before
     surface.close()
-    assert proxy.surfaceDesc(heldSurface).iWidth==640
+    assert xui.surfaceDesc(heldSurface).iWidth==640
 
     fontEntry.addDependency(entry)
     fontEntry.addDependency(entry)
@@ -126,7 +126,7 @@ func main(...) as int
     assert ui.findResource(surfaceName)==null
     ui.close()
     assertExpired(fontEntry)
-    assert proxy.surfaceDesc(heldSurface).iWidth==640 and proxy.fontMetrics(heldFont).fSize==16
+    assert xui.surfaceDesc(heldSurface).iWidth==640 and xui.fontMetrics(heldFont).fSize==16
     otherUI.close()
     assertExpired(foreignEntry)
     heldFont.close()
@@ -134,7 +134,7 @@ func main(...) as int
     foreign.close()
     replacement.close()
     other.close()
-    proxy.close()
+    resources.close()
     assert balanced()==1
     println("XUI_NAMED_RESOURCES_OK")
     return 0

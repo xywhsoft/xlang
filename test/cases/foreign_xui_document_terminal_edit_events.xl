@@ -1,9 +1,9 @@
 import xui
 from xui import CallbackWidget, CallbackConstEditEvent
 
-extern "fixtureInputProxy" @header("test/cases/foreign_xui_input_extended.h") @no_raise @c_result("owned_view") @factory(0,0,releaseProxy) func cpuProxy() as xui.Proxy
-extern "xuiProxyReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func releaseProxy(xui.Proxy proxy)
-extern "fixtureLayoutFont" @no_raise @c_result("owned_view") @factory(1,0,releaseFont) func cpuFont(xui.Proxy proxy) as xui.Font
+extern "fixtureInputResources" @header("test/cases/foreign_xui_input_extended.h") @no_raise @c_result("owned_view") @factory(0,0,releaseResources) func cpuResources() as xui.Context
+extern "xuiDestroyChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func releaseResources(xui.Context resources)
+extern "fixtureLayoutFont" @no_raise @c_result("owned_view") @factory(1,0,releaseFont) func cpuFont(xui.Context resources) as xui.Font
 extern "xuiFontReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func releaseFont(xui.Font font)
 extern "fixtureInputBudget" @no_raise func budget(c_int allowance)
 extern "fixtureInputCleanupCheck" @no_raise func checkCleanup()
@@ -174,9 +174,9 @@ func checkTerminal(xui.Context ui)
 end
 
 func main(...) as int
-    auto proxy = cpuProxy()
-    auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
-    auto font = cpuFont(proxy)
+    auto resources = cpuResources()
+    auto ui = xui.createShared(resources, xui.XUI_SYSTEM_FONT_DISABLED)
+    auto font = cpuFont(resources)
     ui.setDefaultFont(font)
     ui.setViewportSize(480, 320)
     checkDocument(ui)
@@ -184,7 +184,7 @@ func main(...) as int
     checkTerminal(ui)
     ui.close()
     font.close()
-    proxy.close()
+    resources.close()
     checkCleanup()
     println("XUI_DOCUMENT_TERMINAL_EDIT_EVENTS_OK")
     return 0

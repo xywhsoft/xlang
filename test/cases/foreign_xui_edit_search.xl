@@ -1,17 +1,17 @@
-// Actual CPU-Proxy models, no graphics window or external service.
+// Actual CPU-Context models, no graphics window or external service.
 import xui
-extern "fixtureIconProxy" @header("test/cases/foreign_xui_icon_models.h") @no_raise @c_result("owned_view") @factory(0,0,dropProxy) func cpuProxy() as xui.Proxy
-extern "xuiProxyReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropProxy(xui.Proxy value)
+extern "fixtureIconResources" @header("test/cases/foreign_xui_icon_models.h") @no_raise @c_result("owned_view") @factory(0,0,dropResources) func cpuResources() as xui.Context
+extern "xuiDestroyChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropResources(xui.Context value)
 extern "fixtureIconBudget" @no_raise func budget(c_int allowance)
-extern "fixtureIconHostReferences" @no_raise func hostReferences() as c_int
+extern "fixtureRenderBalanced" @no_raise func balanced() as c_int
 extern "fixtureEditSearchSelection" @header("test/cases/foreign_xui_edit_search.h") @no_raise func selection(xui.CodeEdit editor,c_int start,c_int finish) as c_int
 extern "fixtureEditSearchHeapBegin" @no_raise func beginHeap()
 extern "fixtureEditSearchHeapReport" @no_raise func heapReport(c_int native)
 extern "fixtureEditSearchNativePerformance" @no_raise func nativePerformance(xui.CodeEdit editor)
 
 func main(...) as int
-    auto proxy=cpuProxy()
-    auto context=xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
+    auto resources=cpuResources()
+    auto context=xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
     auto editor=context.codeEditNative()
     auto multi=context.textEditNative()
     c_uint sensitive=c_uint(xui.XUI_FIND_CASE_SENSITIVE)
@@ -135,8 +135,8 @@ func main(...) as int
         failed=true
     end
     assert failed and count==91
-    proxy.close()
-    assert hostReferences()==1
+    resources.close()
+    assert balanced()==1
     println("Edit search: native options, counts, UTF-8 ranges, regex, misses and checked failure passed")
     return 0
 end

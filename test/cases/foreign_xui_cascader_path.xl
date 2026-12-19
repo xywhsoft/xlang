@@ -1,7 +1,7 @@
 import xui
 
-extern "fixtureRenderProxy" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(0,0,dropProxy) func cpuProxy() as xui.Proxy
-extern "xuiProxyReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropProxy(xui.Proxy value)
+extern "fixtureRenderResources" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(0,0,dropResources) func cpuResources() as xui.Context
+extern "xuiDestroyChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropResources(xui.Context value)
 extern "fixtureRenderBalanced" @no_raise func balanced() as c_int
 extern "fixtureRenderBudget" @no_raise func budget(c_int allowance)
 extern "cascaderHeapBegin" @header("test/cases/foreign_xui_cascader_path.h") @no_raise func heapBegin()
@@ -9,8 +9,8 @@ extern "cascaderHeapCheck" @header("test/cases/foreign_xui_cascader_path.h") @no
 extern "cascaderNativeQueries" @header("test/cases/foreign_xui_cascader_path.h") @no_raise func nativeQueries(xui.Cascader categories)
 
 func main(...) as int
-    auto proxy = cpuProxy()
-    auto context = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+    auto resources = cpuResources()
+    auto context = xui.createShared(resources, xui.XUI_SYSTEM_FONT_DISABLED)
     auto categories = context.cascaderNative()
     c_uint leaf = c_uint(xui.XUI_CASCADER_ITEM_LEAF)
     c_uint disabled = c_uint(xui.XUI_CASCADER_ITEM_DISABLED)
@@ -70,7 +70,7 @@ func main(...) as int
     end
     assert expired
     assert text == "Docs" and selected.iDepth == 2 and selected.arrValues[1] == 11
-    proxy.close()
+    resources.close()
     assert balanced() == 1
     println("CASCADER_PATH_OK")
     return 0

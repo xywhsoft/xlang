@@ -11,15 +11,15 @@ static void checkInput(int raster,const void* data,int size)
     assert(size==expectedSize[raster] && size>0 && (uintptr_t)data!=originalInput[raster]);
     assert(!memcmp(data,expectedInput[raster],(size_t)size));copiedInputs|=1u<<raster;
 }
-static int cacheRasterLoad(xui_proxy proxy,xui_surface* output,const void* data,int size,uint32_t flags)
-{checkInput(1,data,size);return originalRasterLoad(proxy,output,data,size,flags);}
-static int cacheSvgLoad(xui_proxy proxy,xui_surface* output,const void* data,int size,int width,int height,uint32_t flags)
-{checkInput(0,data,size);return originalSvgLoad(proxy,output,data,size,width,height,flags);}
-int fixtureCacheProxy(xui_proxy* output)
+static int cacheRasterLoad(xui_test_hooks hooks,xui_surface* output,const void* data,int size,uint32_t flags)
+{checkInput(1,data,size);return originalRasterLoad(hooks,output,data,size,flags);}
+static int cacheSvgLoad(xui_test_hooks hooks,xui_surface* output,const void* data,int size,int width,int height,uint32_t flags)
+{checkInput(0,data,size);return originalSvgLoad(hooks,output,data,size,width,height,flags);}
+int fixtureCacheResources(xui_context* output)
 {
-    int status=fixtureRenderProxy(output);if(status!=XUI_OK)return status;
-    originalRasterLoad=backend.tProxy.surfaceLoadMemory;originalSvgLoad=backend.tProxy.surfaceLoadSvgMemory;
-    backend.tProxy.surfaceLoadMemory=cacheRasterLoad;backend.tProxy.surfaceLoadSvgMemory=cacheSvgLoad;
+    int status=fixtureRenderResources(output);if(status!=XUI_OK)return status;
+    originalRasterLoad=backend.hooks.surfaceLoadMemory;originalSvgLoad=backend.hooks.surfaceLoadSvgMemory;
+    backend.hooks.surfaceLoadMemory=cacheRasterLoad;backend.hooks.surfaceLoadSvgMemory=cacheSvgLoad;
     copiedInputs=0;return XUI_OK;
 }
 void fixtureCacheObserveInput(int raster,const void* data,int size)

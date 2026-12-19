@@ -4,53 +4,12 @@
 #undef NDEBUG
 #include <assert.h>
 
-static size_t proxyReferences = 1;
 static int rawCloseCount;
 
-static bool holdProxy(const void* data)
+int fixtureTabsCpuResources(xui_context* output)
 {
-    assert(data == &proxyReferences);
-    ++proxyReferences;
-    return true;
-}
-
-static bool dropProxy(const void* data)
-{
-    assert(data == &proxyReferences && proxyReferences > 1);
-    --proxyReferences;
-    return true;
-}
-
-static bool countProxy(const void* data, size_t* count)
-{
-    assert(data == &proxyReferences);
-    *count = proxyReferences;
-    return true;
-}
-
-static bool traceProxy(const void* data, xrtownershipvisitor visit, void* user)
-{
-    assert(data == &proxyReferences);
-    (void)visit;
-    (void)user;
-    return true;
-}
-
-static int headlessIme(xui_proxy proxy, int enabled)
-{
-    (void)proxy;
-    (void)enabled;
-    return XUI_ERROR_UNSUPPORTED;
-}
-
-int fixtureTabsCpuProxy(xui_proxy* output)
-{
-    static const xrtownershipops operations = {countProxy, traceProxy};
-    const xui_callback_owner_t owner = {{&proxyReferences, &operations}, holdProxy, dropProxy};
-    /* Use native layout and input dispatch without requiring a platform window for IME. */
-    xui_proxy_t proxy = xuiProxyXge();
-    proxy.imeSetEnabled = headlessIme;
-    return xuiProxyCreateOwned(&proxy, &owner, output);
+    const xui_context_desc_t desc={.iSize=sizeof(desc),.iSystemFontPolicy=XUI_SYSTEM_FONT_DISABLED};
+    return xuiCreateEx(&desc,output);
 }
 
 static void countRawClose(xui_widget tabs, int index, void* user)

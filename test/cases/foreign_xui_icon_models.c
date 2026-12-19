@@ -4,7 +4,8 @@
 #include "test/cases/foreign_xui_render_backend.c"
 static bool verifyStyle;
 static bool styleSeen;
-static int observeStyle(xui_proxy proxy,xui_draw_context draw,const char* path,xui_rect_t viewBox,
+static xui_draw_svg_path_proc drawSvg;
+static int observeStyle(xui_test_hooks hooks,xui_draw_context draw,const char* path,xui_rect_t viewBox,
     xui_rect_t target,const xui_path_style_t* style,float tolerance)
 {
     if(verifyStyle){
@@ -14,12 +15,12 @@ static int observeStyle(xui_proxy proxy,xui_draw_context draw,const char* path,x
         assert(style->fStrokeWidth==1.5f && style->fDashOffset==0.5f);
         styleSeen=true;
     }
-    return __xuiTestDrawSvgPath(proxy,draw,path,viewBox,target,style,tolerance);
+    return drawSvg(hooks,draw,path,viewBox,target,style,tolerance);
 }
-int fixtureIconProxy(xui_proxy* output)
+int fixtureIconResources(xui_context* output)
 {
-    int status=fixtureRenderProxy(output);
-    if(status==XUI_OK)backend.tProxy.drawSvgPath=observeStyle;
+    int status=fixtureRenderResources(output);
+    if(status==XUI_OK){drawSvg=backend.hooks.drawSvgPath;backend.hooks.drawSvgPath=observeStyle;}
     return status;
 }
 void fixtureIconBudget(int allowance)

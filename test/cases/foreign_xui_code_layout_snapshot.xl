@@ -1,7 +1,7 @@
 import xui
 
-extern "fixtureRenderProxy" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(0,0,dropProxy) func cpuProxy() as xui.Proxy
-extern "xuiProxyReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropProxy(xui.Proxy value)
+extern "fixtureRenderResources" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(0,0,dropResources) func cpuResources() as xui.Context
+extern "xuiDestroyChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropResources(xui.Context value)
 extern "fixtureRenderBalanced" @header("test/cases/foreign_xui_render_backend.h") @no_raise func balanced() as c_int
 extern "fixtureRenderBudget" @header("test/cases/foreign_xui_render_backend.h") @no_raise func budget(c_int allowance)
 extern "codeLayoutCheckNative" @header("test/cases/foreign_xui_code_layout_snapshot.h") @no_raise func checkNative()
@@ -81,8 +81,8 @@ func main(...) as int
     checkHeap()
     assert observed == 3000
 
-    auto proxy = cpuProxy()
-    auto context = xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
+    auto resources = cpuResources()
+    auto context = xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
     auto editor = context.codeEditNative()
     auto editorDocument = editor.document()
     editorDocument.setText("first\nsecond")
@@ -106,7 +106,7 @@ func main(...) as int
     auto editorSize, _ = editorSnapshot.geometry()
     assert editorSize.fY == 36
     editorSnapshot.close()
-    proxy.close()
+    resources.close()
     assert balanced() == 1
     println("CODE_LAYOUT_SNAPSHOT_OK")
     return 0

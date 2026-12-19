@@ -1,15 +1,15 @@
 // All 27 direct geometry outputs; CPU backend plus ordinary owner/thread rules.
 import xui
-extern "fixtureIconProxy" @header("test/cases/foreign_xui_icon_models.h") @no_raise @c_result("owned_view") @factory(0,0,dropProxy) func cpuProxy() as xui.Proxy
-extern "xuiProxyReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropProxy(xui.Proxy value)
+extern "fixtureIconResources" @header("test/cases/foreign_xui_icon_models.h") @no_raise @c_result("owned_view") @factory(0,0,dropResources) func cpuResources() as xui.Context
+extern "xuiDestroyChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropResources(xui.Context value)
 extern "fixtureIconBudget" @no_raise func budget(c_int allowance)
-extern "fixtureIconHostReferences" @no_raise func hostReferences() as c_int
+extern "fixtureRenderBalanced" @no_raise func balanced() as c_int
 extern "fixtureGeometryHeapBegin" @header("test/cases/foreign_xui_geometry.h") @no_raise func beginHeap()
 extern "fixtureGeometryHeapReport" @no_raise func reportHeap(c_int native)
 extern "fixtureGeometryNativeHot" @no_raise func nativeHot(xui.Slider slider)
 func main(...) as int
-    auto proxy=cpuProxy()
-    auto context=xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
+    auto resources=cpuResources()
+    auto context=xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
     auto button=context.buttonNative()
     button.setIconLayout(1,24,6)
     auto placement,iconSize,iconGap=button.getIconLayout()
@@ -145,8 +145,8 @@ func main(...) as int
         rejected=true
     end
     assert rejected
-    proxy.close()
-    assert hostReferences()==1
+    resources.close()
+    assert balanced()==1
     println("XUI geometry: 27 direct queries, rollback, OOM, thread and owner checks passed")
     return 0
 end

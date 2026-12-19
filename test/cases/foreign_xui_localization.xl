@@ -1,8 +1,8 @@
 // Real CPU Context registry, generic owner-view factory and text snapshots.
 import xui
 from xui import Language
-extern "fixtureIconProxy" @header("test/cases/foreign_xui_icon_models.h") @no_raise @c_result("owned_view") @factory(0,0,dropProxy) func cpuProxy() as xui.Proxy
-extern "xuiProxyReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropProxy(xui.Proxy value)
+extern "fixtureIconResources" @header("test/cases/foreign_xui_icon_models.h") @no_raise @c_result("owned_view") @factory(0,0,dropResources) func cpuResources() as xui.Context
+extern "xuiDestroyChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropResources(xui.Context value)
 extern "fixtureIconBudget" @no_raise func budget(c_int allowance)
 extern "fixtureRenderBalanced" @header("test/cases/foreign_xui_render_backend.h") @no_raise func backendBalanced() as c_int
 extern "fixtureLocaleRemove" @header("test/cases/foreign_xui_localization.h") @no_raise @c_result("status",0) func remove(xui.Language language)
@@ -30,8 +30,8 @@ func attempt(xui.Context context,string code,string name,c_int allowance) as boo
     end
     return success
 end
-func retainedContext(xui.Proxy proxy) as Language
-    auto context=xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
+func retainedContext(xui.Context resources) as Language
+    auto context=xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
     return context.createLanguage("retained","Retained Context")
 end
 
@@ -83,8 +83,8 @@ func checkEntries(xui.Context context,xui.Language language) as string
 end
 
 func main(...) as int
-    auto proxy=cpuProxy()
-    auto context=xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
+    auto resources=cpuResources()
+    auto context=xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
     auto english=context.languagePack(xui.XUI_LANGUAGE_EN) as Language
     assert english.code=="en" and english.textCount==uint64(xui.XUI_TR_COUNT-1)
     assert context.languagePack(-1)==null and english.text(0)==null
@@ -116,7 +116,7 @@ func main(...) as int
         rejected=true
     end
     assert rejected
-    auto retained=retainedContext(proxy)
+    auto retained=retainedContext(resources)
     assert retained.code=="retained"
     rejected=false
     try
@@ -166,7 +166,7 @@ func main(...) as int
         rejected=true
     end
     assert rejected and snapshot=="知道了" and indexedSnapshot=="知道了"
-    proxy.close()
+    resources.close()
     assert backendBalanced()==1
     println("Localization: registry lifetime, fallback, snapshots, checked errors and 64 managed allocation budgets passed")
     return 0

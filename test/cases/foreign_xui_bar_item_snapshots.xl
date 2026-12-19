@@ -1,8 +1,8 @@
 import xui
 from xui import Menu,Surface
 
-extern "fixtureRenderProxy" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(0,0,dropProxy) func cpuProxy() as xui.Proxy
-extern "xuiProxyReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropProxy(xui.Proxy value)
+extern "fixtureRenderResources" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(0,0,dropResources) func cpuResources() as xui.Context
+extern "xuiDestroyChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropResources(xui.Context value)
 extern "fixtureRenderBalanced" @header("test/cases/foreign_xui_render_backend.h") @no_raise func balanced() as c_int
 extern "fixtureRenderBudget" @header("test/cases/foreign_xui_render_backend.h") @no_raise func budget(c_int allowance)
 extern "barItemNativeChecks" @header("test/cases/foreign_xui_bar_item_snapshots.h") @no_raise func nativeChecks(xui.Menu menu,xui.MenuBar menuBar,xui.Toolbar toolbar,xui.StatusBar statusBar)
@@ -39,8 +39,8 @@ func toolbarFailures(xui.Toolbar toolbar)
 end
 
 func main(...) as int
-    auto proxy = cpuProxy()
-    auto context = xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
+    auto resources = cpuResources()
+    auto context = xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
     auto recent = context.menuNative()
     recent.addItem("Project",value=90)
     auto menu = context.menuNative()
@@ -51,7 +51,7 @@ func main(...) as int
     auto toolbar = context.toolbarNative()
     assert toolbar.addItem("Build",0,34)>=0
     toolbar.setItemTooltip(0,"Build the project")
-    auto icon = proxy.createSurfaceRGBA(16,16)
+    auto icon = resources.createSurfaceRGBA(16,16)
     xui.Rect iconRect
     iconRect.fW = 16
     iconRect.fH = 16
@@ -99,11 +99,11 @@ func main(...) as int
     assert expired == 2
     icon.close()
     context.close()
-    auto liveIcon = proxy.surfaceDesc(retained)
+    auto liveIcon = xui.surfaceDesc(retained)
     assert liveIcon.iWidth == 16 and liveIcon.iHeight == 16
     retained.close()
     assert (open ?? "") == "Open" and (recentLabel ?? "") == "Recent" and (fileLabel ?? "") == "&File"
-    proxy.close()
+    resources.close()
     assert balanced() == 1
     println("BAR_ITEM_SNAPSHOTS_OK")
     return 0

@@ -1,15 +1,15 @@
 import xui
-from xui import Proxy, Rect, Surface, Widget
+from xui import Context, Rect, Surface, Widget
 
-extern "fixtureRenderProxy" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(0,0,dropProxy) func cpuProxy() as Proxy
-extern "fixtureRenderSurface" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(1,0,dropSurface) func cpuTarget(Proxy proxy) as Surface
+extern "fixtureRenderResources" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(0,0,dropResources) func cpuResources() as Context
+extern "fixtureRenderSurface" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(1,0,dropSurface) func cpuTarget(Context resources) as Surface
 extern "fixtureRenderBalanced" @no_raise func balanced() as c_int
-extern "xuiProxyReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropProxy(Proxy value)
+extern "xuiDestroyChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropResources(Context value)
 extern "xuiSurfaceReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropSurface(Surface value)
 
 func checkCanvasSurfaceInvalidation()
-    auto proxy = cpuProxy()
-    auto ui = xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
+    auto resources = cpuResources()
+    auto ui = xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
     auto root = ui.widget()
     auto canvas = ui.canvas()
     xui.Rect bounds
@@ -23,7 +23,7 @@ func checkCanvasSurfaceInvalidation()
     canvas.setCanvasSize(640,480)
     assert ui.layout() == 0 and ui.update(c_float(0.016)) == 0
 
-    auto target = cpuTarget(proxy)
+    auto target = cpuTarget(resources)
     auto surface = canvas.getSurface()
     try
         ui.render(target)
@@ -31,14 +31,14 @@ func checkCanvasSurfaceInvalidation()
         xui.RectI pixel
         pixel.iW = 1
         pixel.iH = 1
-        proxy.updateSurfaceRGBA(surface,pixel,b"\x40\x20\x10\xff")
+        xui.updateSurfaceRGBA(surface,pixel,b"\x40\x20\x10\xff")
         assert ui.renderPrepare() == 0 and ui.getRenderStats().iUpdatedCaches > 0, "external Surface write repaints Canvas"
         assert ui.renderPrepare() == 0 and ui.getRenderStats().iUpdatedCaches == 0, "repaint settles when the generation is unchanged"
     finally
         surface.close()
         target.close()
         ui.close()
-        proxy.close()
+        resources.close()
     end
     assert balanced() != 0
 end
@@ -75,8 +75,8 @@ func main(...) as int
     end
     assert rejected and revealed.fScrollY == 30, "failed update preserves the value"
 
-    auto proxy = cpuProxy()
-    auto ui = xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
+    auto resources = cpuResources()
+    auto ui = xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
     ui.setViewportSize(400,180)
     auto root = ui.panelNative()
     assert ui.setRootWidget(root) == 0
@@ -144,10 +144,10 @@ func main(...) as int
     assert list.scrollSnapshot().fScrollY == listExpected.fScrollY, "committed list offset"
     assert popup.scrollSnapshot().fScrollY == popupExpected.fScrollY, "committed popup offset"
     ui.close()
-    proxy.close()
+    resources.close()
     assert frameStart.fScrollY == 0 and viewStart.fScrollY == 0 and viewMoved.fScrollY == 48
     assert canvasStart.fScrollY == 0 and listStart.fScrollY == 0 and popupStart.fScrollY == 0, "snapshots outlive their controls"
-    assert balanced() != 0, "release proxy resources"
+    assert balanced() != 0, "release resources resources"
     checkCanvasSurfaceInvalidation()
     println("XUI_SCROLL_VALUE_OK")
     return 0

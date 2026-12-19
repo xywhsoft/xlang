@@ -1,47 +1,15 @@
 #include "test/cases/foreign_xui_context_text_shape.h"
 #include "test/cases/foreign_xui_render_backend.c"
 
-static int capsCalls;
-static bool blockCaps;
-
-static int checkedCaps(xui_proxy proxy, xui_proxy_caps_t* output)
+int fixtureShapeContextResources(xui_context* output)
 {
-    ++capsCalls;
-    if (blockCaps) return XUI_ERROR_UNSUPPORTED;
-    return backend.tProxy.getCaps(proxy, output);
+    return fixtureRenderResources(output);
 }
 
-static int checkedShape(xui_proxy proxy, const xui_text_item_t* request, xui_text_shape_t* output)
+int fixtureShapeContextOtherResources(xui_context* output)
 {
-    xui_text_item_t item = *request;
-    item.pFont = unwrap(item.pFont, FONT);
-    return backend.tProxy.textShape(proxy, &item, output);
+    return fixtureRenderSecondaryResources(output);
 }
-
-static void installShapeProbe(xui_proxy proxy)
-{
-    proxy->getCaps = checkedCaps;
-    proxy->textShape = checkedShape;
-}
-
-int fixtureShapeContextProxy(xui_proxy* output)
-{
-    capsCalls = 0;
-    blockCaps = false;
-    int status = fixtureRenderProxy(output);
-    if (status == XUI_OK) installShapeProbe(*output);
-    return status;
-}
-
-int fixtureShapeContextOtherProxy(xui_proxy* output)
-{
-    int status = fixtureRenderSecondaryProxy(output);
-    if (status == XUI_OK) installShapeProbe(*output);
-    return status;
-}
-
-void fixtureShapeContextBlockCaps(void) { blockCaps = true; }
-int fixtureShapeContextCapsCalls(void) { return capsCalls; }
 
 void fixtureShapeContextCompare(xui_context context, xui_font font)
 {

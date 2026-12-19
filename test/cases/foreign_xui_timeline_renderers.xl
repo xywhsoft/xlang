@@ -1,8 +1,8 @@
 import xui
 from xui import CallbackTimelineLayer,CallbackTimelineFrame,CallbackTimelineSpan,CallbackDrawContext
 
-extern "fixtureRenderProxy" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(0,0,dropProxy) func cpuProxy() as xui.Proxy
-extern "xuiProxyReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropProxy(xui.Proxy value)
+extern "fixtureRenderResources" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(0,0,dropResources) func cpuResources() as xui.Context
+extern "xuiDestroyChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropResources(xui.Context value)
 extern "fixtureRenderBalanced" @no_raise func balanced() as c_int
 extern "fixtureRenderBudget" @no_raise func budget(c_int allowance)
 extern "fixtureTimelineHeapBegin" @no_raise func heapBegin()
@@ -19,10 +19,10 @@ func rectangle(c_int x,c_int y,c_int width,c_int height) as xui.Rect
 end
 
 func main(...) as int
-    auto proxy=cpuProxy()
-    auto font=proxy.loadFontMemory(b"cpu",16)
-    auto target=proxy.createSurfaceRGBA(640,480,flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
-    auto context=xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
+    auto resources=cpuResources()
+    auto font=resources.loadFontMemory(b"cpu",16)
+    auto target=resources.createSurfaceRGBA(640,480,flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+    auto context=xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
     context.setDefaultFont(font)
     auto root=context.widget()
     context.setViewportSize(640,480)
@@ -85,7 +85,7 @@ func main(...) as int
             savedDraw=draw
             assert index==layer and id==spanId and info.id==id and info.startFrame==8 and info.endFrame==14
             assert info.label()=="Move" and info.customType()=="camera"
-            proxy.fillRect(draw,bounds,0x3B82F6FF)
+            xui.fillRect(draw,bounds,0x3B82F6FF)
             return 1
         end)
     context.render(target)
@@ -107,7 +107,7 @@ func main(...) as int
         expired+=1
     end
     try
-        proxy.fillRect(savedDraw as CallbackDrawContext,rectangle(0,0,1,1),0xFFFFFFFF)
+        xui.fillRect(savedDraw as CallbackDrawContext,rectangle(0,0,1,1),0xFFFFFFFF)
     catch StateError
         expired+=1
     end
@@ -176,7 +176,7 @@ func main(...) as int
     context.close()
     target.close()
     font.close()
-    proxy.close()
+    resources.close()
     assert balanced()==1
     println("TIMELINE_RENDERERS_OK four renderers, expiry, replacement, checked failure and OOM")
     println("TIMELINE_FRAME_FIELDS_OK paired C/xlang reads with zero heap operations")

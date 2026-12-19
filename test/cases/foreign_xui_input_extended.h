@@ -1,8 +1,8 @@
 #ifndef XL6_TEST_XUI_INPUT_EXTENDED_H
 #define XL6_TEST_XUI_INPUT_EXTENDED_H
 #include <xge3_runtime.h>
-int fixtureInputProxy(xui_proxy*);
-int fixtureLayoutFont(xui_proxy,xui_font*);
+int fixtureInputResources(xui_context*);
+int fixtureLayoutFont(xui_context,xui_font*);
 void fixtureInputCleanupCheck(void);
 void fixtureInputObserveErrors(xui_context);
 int fixtureInputErrorCount(void);

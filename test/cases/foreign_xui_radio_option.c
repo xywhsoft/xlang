@@ -6,7 +6,7 @@ void fixtureOptionBudget(int n){if(n>=0)optionAllowance=n;fixtureLayoutBudget(n)
 void fixtureOptionCheckFont(xui_widget widget,xui_font font)
 {assert(xuiRadioGetFont(widget)==font);}
 void fixtureOptionCleanup(void)
-{assert(references==1&&fonts==2&&paints==shapes&&surfaces==0&&draws==0);}
+{assert(!backend.hooks.group&&references==1&&!secondBackend.hooks.group&&backend.iFontDestroyCount==1&&secondBackend.iFontDestroyCount==1&&paints==shapes&&backend.iSurfaceDestroyCount==0&&draws==0);}
 void fixtureOptionPrefixBegin(void)
 {assert(xrtMemDebugEnabled()||xrtMemDebugEnable(true));xrtMemDebugSnapshot(&optionPrefix);++optionPrefixIndex;}
 void fixtureOptionPrefixEnd(void){xrtMemDebugFailClear();xrtClearError();}

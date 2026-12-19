@@ -4,7 +4,6 @@
 #include <xge3_runtime.h>
 
 int fixtureInstallLateContextOutput(xui_context context);
-int fixtureFinishLateContextRead(void);
 int fixtureLateContextState(void);
 
 #endif

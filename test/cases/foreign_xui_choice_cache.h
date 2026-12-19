@@ -1,8 +1,8 @@
 #ifndef XL6_TEST_XUI_CHOICE_CACHE_H
 #define XL6_TEST_XUI_CHOICE_CACHE_H
 #include <xge3_runtime.h>
-int fixtureCacheProxy(xui_proxy*);
-int fixtureRenderFont(xui_proxy,xui_font*);
+int fixtureCacheResources(xui_context*);
+int fixtureRenderFont(xui_context,xui_font*);
 int fixtureRenderBalanced(void);
 void fixtureRenderBudget(int);
 void fixtureCacheAtlas(xui_surface);

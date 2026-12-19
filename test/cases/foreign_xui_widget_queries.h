@@ -1,8 +1,8 @@
 #ifndef XL6_TEST_XUI_WIDGET_QUERIES_H
 #define XL6_TEST_XUI_WIDGET_QUERIES_H
 #include <xge3_runtime.h>
-int fixtureLayoutProxy(xui_proxy*);
-int fixtureLayoutFont(xui_proxy,xui_font*);
+int fixtureLayoutResources(xui_context*);
+int fixtureLayoutFont(xui_context,xui_font*);
 void fixtureQueryBudget(int);
 void fixtureQueryCleanup(void);
 void fixtureQueryHeapBegin(void);

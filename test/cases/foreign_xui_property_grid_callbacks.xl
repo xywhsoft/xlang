@@ -1,10 +1,10 @@
 import xui
-from xui import CallbackDrawContext, CallbackTableViewCell, CallbackWidget, Context, CString, Proxy, Rect, Surface, Widget
+from xui import CallbackDrawContext, CallbackTableViewCell, CallbackWidget, Context, CString, Rect, Surface, Widget
 
-extern "fixtureRenderProxy" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(0,0,dropProxy) func cpuProxy() as Proxy
-extern "fixtureRenderSurface" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(1,0,dropSurface) func cpuSurface(Proxy proxy) as Surface
+extern "fixtureRenderResources" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(0,0,dropResources) func cpuResources() as Context
+extern "fixtureRenderSurface" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(1,0,dropSurface) func cpuSurface(Context resources) as Surface
 extern "fixtureRenderBalanced" @header("test/cases/foreign_xui_render_backend.h") @no_raise func balanced() as c_int
-extern "xuiProxyReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropProxy(Proxy proxy)
+extern "xuiDestroyChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropResources(Context resources)
 extern "xuiSurfaceReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropSurface(Surface surface)
 
 func editProperties(Context ui,Surface target)
@@ -110,15 +110,15 @@ func editProperties(Context ui,Surface target)
 end
 
 func main(...) as int
- auto proxy = cpuProxy()
- auto ui = xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
- auto target = cpuSurface(proxy)
+ auto resources = cpuResources()
+ auto ui = xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
+ auto target = cpuSurface(resources)
  try
   editProperties(ui,target)
  finally
   target.close()
   ui.close()
-  proxy.close()
+  resources.close()
  end
  assert balanced() != 0
  println("PROPERTY_GRID_CALLBACKS_OK")

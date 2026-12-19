@@ -1,7 +1,7 @@
 import xui
-extern "fixtureRenderProxy" @header("test/cases/foreign_xui_menu_items.h") @no_raise @c_result("owned_view") @factory(0,0,dropProxy) func cpuProxy() as xui.Proxy
-extern "xuiProxyReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropProxy(xui.Proxy value)
-extern "fixtureRenderFont" @no_raise @c_result("owned_view") @factory(1,0,dropFont) func cpuFont(xui.Proxy proxy) as xui.Font
+extern "fixtureRenderResources" @header("test/cases/foreign_xui_menu_items.h") @no_raise @c_result("owned_view") @factory(0,0,dropResources) func cpuResources() as xui.Context
+extern "xuiDestroyChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropResources(xui.Context value)
+extern "fixtureRenderFont" @no_raise @c_result("owned_view") @factory(1,0,dropFont) func cpuFont(xui.Context resources) as xui.Font
 extern "xuiFontReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropFont(xui.Font value)
 extern "fixtureRenderBalanced" @no_raise func balanced() as c_int
 extern "fixtureRenderBudget" @no_raise func budget(c_int n)
@@ -15,9 +15,9 @@ extern "fixtureMenuSelfCheck" @no_raise func checkSelf(xui.Menu menu)
 extern "fixtureMenuNativeHot" @no_raise func nativeHot(xui.Menu menu,xui.Menu child,c_int changing)
 extern "fixtureMenuHotReport" @no_raise func hotReport(c_int native)
 func exercise(int kind,int allowance) as int
- auto proxy=cpuProxy()
- auto ui=xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
- auto font=cpuFont(proxy)
+ auto resources=cpuResources()
+ auto ui=xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
+ auto font=cpuFont(resources)
  ui.setDefaultFont(font)
  auto child=ui.menuNative()
  child.addItem("child")
@@ -49,13 +49,13 @@ func exercise(int kind,int allowance) as int
  assert (texts[0]??"")=="Run" and (shortcuts[0]??"")=="Ctrl+R" and children[1]==expected
  ui.close()
  font.close()
- proxy.close()
+ resources.close()
  return result
 end
 func functional()
- auto proxy=cpuProxy()
- auto ui=xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
- auto font=cpuFont(proxy)
+ auto resources=cpuResources()
+ auto ui=xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
+ auto font=cpuFont(resources)
  ui.setDefaultFont(font)
  auto child=ui.menuNative()
  child.addItem("child")
@@ -145,7 +145,7 @@ func functional()
  catch Error
   errors+=1
  end
- auto other=xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
+ auto other=xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
  other.setDefaultFont(font)
  auto foreign=other.menuNative()
  children[1]=foreign
@@ -257,7 +257,7 @@ func functional()
  assert rejected
  other.close()
  font.close()
- proxy.close()
+ resources.close()
 end
 func main(...) as int
  functional()

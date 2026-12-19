@@ -1,11 +1,11 @@
 import xui
-from xui import CallbackDrawContext, Context, Document, DocumentImageRequest, Proxy, Resource, Surface, WidgetType
+from xui import CallbackDrawContext, Context, Document, DocumentImageRequest, Resource, Surface, WidgetType
 
-extern "fixtureRenderProxy" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(0,0,dropProxy) func cpuProxy() as Proxy
-extern "fixtureRenderSurface" @no_raise @c_result("owned_view") @factory(1,0,dropSurface) func cpuSurface(Proxy proxy) as xui.Surface
+extern "fixtureRenderResources" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(0,0,dropResources) func cpuResources() as Context
+extern "fixtureRenderSurface" @no_raise @c_result("owned_view") @factory(1,0,dropSurface) func cpuSurface(Context resources) as xui.Surface
 extern "fixtureRenderBalanced" @no_raise func balanced() as c_int
 extern "fixtureRenderBudget" @no_raise func budget(c_int allowance)
-extern "xuiProxyReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropProxy(Proxy value)
+extern "xuiDestroyChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropResources(Context value)
 extern "xuiSurfaceReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropSurface(xui.Surface value)
 
 // These exported probes exercise typed code generation without starting a
@@ -18,7 +18,7 @@ export "document_html_interaction_has_context" func htmlInteractionHasContext(xu
     return interaction.context() != null
 end
 
-func checkTypes(Proxy proxy,Context context,Document document)
+func checkTypes(Context resources,Context context,Document document)
     bool failed = false
     budget(0)
     try
@@ -39,7 +39,7 @@ func checkTypes(Proxy proxy,Context context,Document document)
     editor.close()
     view.close()
 
-    auto other = xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
+    auto other = xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
     auto otherType = xui.documentViewType(other) as WidgetType
     assert otherType.getName() == viewType.getName()
     other.close()
@@ -64,7 +64,7 @@ func waitImage(DocumentImageRequest request) as c_int
     return xui.XUI_DOC_ERROR_BUSY
 end
 
-func checkImageContext(Proxy proxy,Context context)
+func checkImageContext(Context resources,Context context)
     // A local 2 x 3 opaque PNG exercises the real asynchronous decoder.
     auto png = codec.hexDecode("89504e470d0a1a0a0000000d4948445200000002000000030806000000b9eade810000001149444154789c635098e0f01f841930180095d30b9b5dee02c50000000049454e44ae426082")
     auto request = xui.loadDocumentImageMemoryAsync(context,"thumbnail",png,maxPixels=6)
@@ -82,7 +82,7 @@ func checkImageContext(Proxy proxy,Context context)
         stale = true
     end
     assert stale and entry.name == "thumbnail", "closing the request keeps the published image"
-    auto description = proxy.surfaceDesc(surface)
+    auto description = xui.surfaceDesc(surface)
     assert description.iWidth == 2 and description.iHeight == 3
     surface.close()
     entry.remove()
@@ -95,7 +95,7 @@ func checkImageContext(Proxy proxy,Context context)
     cancelled.close()
 end
 
-func checkDraw(Proxy proxy,Context context,Document document)
+func checkDraw(Context resources,Context context,Document document)
     auto transaction = document.beginTransaction()
     uint64 paragraph = transaction.insertNode(uint64(1),xui.XUI_DOCUMENT_APPEND,c_uint(2))
     uint64 objectId = transaction.insertNode(paragraph,xui.XUI_DOCUMENT_APPEND,c_uint(17),text="x+y")
@@ -115,7 +115,7 @@ func checkDraw(Proxy proxy,Context context,Document document)
     xui.CallbackDrawContext? savedDraw = null
     renderer.setObjectDraw(func(xui.CallbackDocumentRenderer source,xui.CallbackDocumentSnapshot input,uint64 id,xui.CallbackDrawContext draw,xui.Rect area) as c_int
         assert id == objectId and area.fW == 40 and area.fH == 20
-        proxy.fillRect(draw,area,c_uint(0x278B50FF))
+        xui.fillRect(draw,area,c_uint(0x278B50FF))
         savedDraw = draw
         painted += 1
         return 0
@@ -124,13 +124,13 @@ func checkDraw(Proxy proxy,Context context,Document document)
     xui.Rect clip
     clip.fW = 320
     clip.fH = 240
-    auto surface = cpuSurface(proxy)
-    auto draw = proxy.beginDraw(surface)
+    auto surface = cpuSurface(resources)
+    auto draw = xui.beginDraw(surface)
     renderer.draw(draw,0,0,clip)
     assert painted > 0, "object drawing callback must execute"
     bool expired = false
     try
-        proxy.fillRect(savedDraw as CallbackDrawContext,clip,0)
+        xui.fillRect(savedDraw as CallbackDrawContext,clip,0)
     catch StateError
         expired = true
     end
@@ -155,15 +155,15 @@ func checkDraw(Proxy proxy,Context context,Document document)
 end
 
 func main(...) as int
-    auto proxy = cpuProxy()
-    auto context = xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
+    auto resources = cpuResources()
+    auto context = xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
     auto document = xui.createDocument()
-    checkTypes(proxy,context,document)
-    checkImageContext(proxy,context)
-    checkDraw(proxy,context,document)
+    checkTypes(resources,context,document)
+    checkImageContext(resources,context)
+    checkDraw(resources,context,document)
     document.close()
     context.close()
-    proxy.close()
+    resources.close()
     assert balanced() != 0
     println("XUI_DOCUMENT_VIEWS_OK")
     return 0

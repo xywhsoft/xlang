@@ -1,8 +1,8 @@
 #ifndef XL6_TEST_XUI_RADIO_OPTION_H
 #define XL6_TEST_XUI_RADIO_OPTION_H
 #include <xge3_runtime.h>
-int fixtureLayoutProxy(xui_proxy*);
-int fixtureLayoutFont(xui_proxy,xui_font*);
+int fixtureLayoutResources(xui_context*);
+int fixtureLayoutFont(xui_context,xui_font*);
 void fixtureOptionBudget(int);
 void fixtureOptionCheckFont(xui_widget,xui_font);
 void fixtureOptionCleanup(void);

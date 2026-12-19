@@ -7,29 +7,28 @@ static xui_draw_mesh_triangles_proc originalMesh;
 static xui_draw_path_proc originalPath;
 static xui_draw_svg_path_proc originalSvg;
 static unsigned observedFlags;static bool observing;
-static int quad(xui_proxy proxy,xui_draw_context draw,xui_surface surface,const xui_surface_vertex_t* vertices,uint32_t flags)
+static int quad(xui_test_hooks hooks,xui_draw_context draw,xui_surface surface,const xui_surface_vertex_t* vertices,uint32_t flags)
 {
     if(observing){assert(vertices && vertices[0].fX==0 && vertices[1].fX==16 && vertices[2].fY==16 && vertices[3].fY==16);for(int i=0;i<4;++i)assert(vertices[i].fW==1 && vertices[i].iColor==XUI_COLOR_WHITE);observedFlags|=1;}
-    return originalQuad(proxy,draw,surface,vertices,flags);
+    return originalQuad(hooks,draw,surface,vertices,flags);
 }
-static int mesh(xui_proxy proxy,xui_draw_context draw,const xui_mesh_vertex_t* vertices,int count,const uint32_t* indices,int indexCount,uint32_t flags)
+static int mesh(xui_test_hooks hooks,xui_draw_context draw,const xui_mesh_vertex_t* vertices,int count,const uint32_t* indices,int indexCount,uint32_t flags)
 {
     if(observing){assert(count==3 && indexCount==3 && vertices[1].fX==16 && vertices[2].fY==16 && indices[0]==0 && indices[1]==1 && indices[2]==2);observedFlags|=2;}
-    return originalMesh(proxy,draw,vertices,count,indices,indexCount,flags);
+    return originalMesh(hooks,draw,vertices,count,indices,indexCount,flags);
 }
 static void style(const xui_path_style_t* value,unsigned flag)
 {
     assert(value && value->iSize==sizeof(*value));
     if(value->iDashCount){assert(value->iDashCount==2 && value->pDashPattern[0]==2 && value->pDashPattern[1]==3 && value->iStrokeColor==XUI_COLOR_WHITE && value->fStrokeWidth==1);observedFlags|=flag;}
 }
-static int path(xui_proxy proxy,xui_draw_context draw,const xui_path_command_t* commands,int count,const xui_path_style_t* value,float tolerance)
-{if(observing)style(value,4);return originalPath(proxy,draw,commands,count,value,tolerance);}
-static int svg(xui_proxy proxy,xui_draw_context draw,const char* text,xui_rect_t viewBox,xui_rect_t target,const xui_path_style_t* value,float tolerance)
-{if(observing)style(value,8);return originalSvg(proxy,draw,text,viewBox,target,value,tolerance);}
-int fixtureCustomOtherProxy(xui_proxy* output)
+static int path(xui_test_hooks hooks,xui_draw_context draw,const xui_path_command_t* commands,int count,const xui_path_style_t* value,float tolerance)
+{if(observing)style(value,4);return originalPath(hooks,draw,commands,count,value,tolerance);}
+static int svg(xui_test_hooks hooks,xui_draw_context draw,const char* text,xui_rect_t viewBox,xui_rect_t target,const xui_path_style_t* value,float tolerance)
+{if(observing)style(value,8);return originalSvg(hooks,draw,text,viewBox,target,value,tolerance);}
+int fixtureCustomOtherResources(xui_context* output)
 {
-    xui_proxy_t table;adapt(&table);const xui_callback_owner_t owner={{&references,&operations},hold,drop};
-    return xuiProxyCreateOwned(&table,&owner,output);
+    return fixtureRenderSecondaryResources(output);
 }
 fixture_custom_quad fixtureCustomQuad(void)
 {
@@ -47,10 +46,10 @@ void fixtureCustomDashes(void* output,size_t bytes)
 {const float values[]={2,3};assert(bytes==sizeof(values));memcpy(output,values,sizeof(values));}
 void fixtureCustomDrawBegin(void)
 {
-    if(backend.tProxy.drawSurfaceQuad!=quad){
-        originalQuad=backend.tProxy.drawSurfaceQuad;originalMesh=backend.tProxy.drawMeshTriangles;
-        originalPath=backend.tProxy.drawPath;originalSvg=backend.tProxy.drawSvgPath;
-        backend.tProxy.drawSurfaceQuad=quad;backend.tProxy.drawMeshTriangles=mesh;backend.tProxy.drawPath=path;backend.tProxy.drawSvgPath=svg;
+    if(backend.hooks.drawSurfaceQuad!=quad){
+        originalQuad=backend.hooks.drawSurfaceQuad;originalMesh=backend.hooks.drawMeshTriangles;
+        originalPath=backend.hooks.drawPath;originalSvg=backend.hooks.drawSvgPath;
+        backend.hooks.drawSurfaceQuad=quad;backend.hooks.drawMeshTriangles=mesh;backend.hooks.drawPath=path;backend.hooks.drawSvgPath=svg;
     }
     observedFlags=0;observing=true;
 }

@@ -20,20 +20,20 @@ static xge_host_xrt_proc resolve(void* user,const char* name)
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
-static xui_context create(xui_proxy* proxy,xui_font* font)
+static xui_context create(xui_context* resources,xui_font* font)
 {
- assert(fixtureRenderProxy(proxy)==XUI_OK&&fixtureRenderFont(*proxy,font)==XUI_OK);
+ assert(fixtureRenderResources(resources)==XUI_OK&&fixtureRenderFont(*resources,font)==XUI_OK);
  xui_context_desc_t desc;xuiContextDescDefault(&desc);desc.iSystemFontPolicy=XUI_SYSTEM_FONT_DISABLED;
- xui_context ui=NULL;assert(xuiCreateOwnedEx(*proxy,&desc,&ui)==XUI_OK&&xuiSetDefaultFont(ui,*font)==XUI_OK);return ui;
+ xui_context ui=NULL;assert(xuiCreateShared(*resources,&desc,&ui)==XUI_OK&&xuiSetDefaultFont(ui,*font)==XUI_OK);return ui;
 }
-static void finish(xui_context ui,xui_proxy proxy,xui_font font)
+static void finish(xui_context ui,xui_context resources,xui_font font)
 {
- assert(xuiDestroyChecked(ui)==XUI_OK&&xuiFontReleaseChecked(font)==XUI_OK&&xuiProxyReleaseChecked(proxy)==XUI_OK);
+ assert(xuiDestroyChecked(ui)==XUI_OK&&xuiFontReleaseChecked(font)==XUI_OK&&xuiDestroyChecked(resources)==XUI_OK);
  assert(fixtureRenderBalanced());
 }
 static int exercise(int kind,int allowance)
 {
- xui_proxy proxy=NULL;xui_font font=NULL;xui_context ui=create(&proxy,&font);
+ xui_context resources=NULL;xui_font font=NULL;xui_context ui=create(&resources,&font);
  xui_widget menu=NULL,child=NULL;assert(xuiMenuCreate(ui,&menu,NULL)==XUI_OK&&xuiMenuCreate(ui,&child,NULL)==XUI_OK);
  xui_menu_item_t first={.sText="kept",.sShortcut="Ctrl+K",.iState=1,.iValue=1};assert(xuiMenuAddItem(menu,&first)==XUI_OK);
  xui_menu_item_t values[3]={
@@ -46,11 +46,11 @@ static int exercise(int kind,int allowance)
  if(allowance<0)assert(status==XUI_OK);
  xrtClearError();fixtureMenuCheck(menu,status==XUI_OK?2-kind:0,child);
  assert(!strcmp(values[0].sText,"Run")&&!strcmp(values[0].sShortcut,"Ctrl+R")&&values[1].pSubmenu==child);
- finish(ui,proxy,font);return allowance<0?count:status==XUI_OK?0:1;
+ finish(ui,resources,font);return allowance<0?count:status==XUI_OK?0:1;
 }
 static void functional(void)
 {
- xui_proxy proxy=NULL;xui_font font=NULL;xui_context ui=create(&proxy,&font);
+ xui_context resources=NULL;xui_font font=NULL;xui_context ui=create(&resources,&font);
  xui_widget menu=NULL,child=NULL,parent=NULL;assert(xuiMenuCreate(ui,&menu,NULL)==XUI_OK&&xuiMenuCreate(ui,&child,NULL)==XUI_OK&&xuiMenuCreate(ui,&parent,NULL)==XUI_OK);
  xui_menu_item_t nullable[2]={{.iType=1},{.sText="",.sShortcut="",.iState=1}};
  assert(xuiMenuSetItems(menu,nullable,2)==XUI_OK);fixtureMenuNullCheck(menu);
@@ -60,7 +60,7 @@ static void functional(void)
  more.pSubmenu=menu;assert(xuiMenuAddItem(menu,&more)==XUI_ERROR_INVALID_ARGUMENT);
  more.pSubmenu=NULL;assert(xuiMenuAddItem(menu,&more)==XUI_ERROR_INVALID_ARGUMENT);
  xui_context_desc_t desc;xuiContextDescDefault(&desc);desc.iSystemFontPolicy=XUI_SYSTEM_FONT_DISABLED;xui_context other=NULL;
- assert(xuiCreateOwnedEx(proxy,&desc,&other)==XUI_OK&&xuiSetDefaultFont(other,font)==XUI_OK);
+ assert(xuiCreateShared(resources,&desc,&other)==XUI_OK&&xuiSetDefaultFont(other,font)==XUI_OK);
  xui_widget foreign=NULL;assert(xuiMenuCreate(other,&foreign,NULL)==XUI_OK);more.pSubmenu=foreign;
  assert(xuiMenuAddItem(menu,&more)==XUI_ERROR_INVALID_ARGUMENT&&xuiDestroyChecked(other)==XUI_OK);
  more.pSubmenu=child;assert(xuiMenuAddItem(menu,&more)==XUI_OK&&xuiMenuAddItem(parent,&more)==XUI_OK);
@@ -69,7 +69,7 @@ static void functional(void)
  const xui_menu_item_t* item=xuiMenuGetItem(menu,0);assert(item&&item->pSubmenu==NULL&&!(item->iState&XUI_MENU_ITEM_ENABLED));
  more.pSubmenu=NULL;more.iType=0;more.sText="self copy";more.sShortcut="Ctrl+S";
  assert(xuiMenuSetItems(menu,&more,1)==XUI_OK);fixtureMenuSelfCheck(menu);
- finish(ui,proxy,font);
+ finish(ui,resources,font);
 }
 int main(void)
 {

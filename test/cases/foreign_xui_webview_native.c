@@ -1,4 +1,4 @@
-/* CPU proxy is a process-owned test provider; resources close explicitly. */
+/* The recording group lives until its last handle closes. */
 #include "test/cases/foreign_xui_render_backend.c"
 
 size_t webviewLiveCount(void)

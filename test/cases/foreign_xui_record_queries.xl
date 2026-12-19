@@ -1,7 +1,7 @@
 import xui
-extern "fixtureRenderProxy" @header("test/cases/foreign_xui_record_queries.h") @no_raise @c_result("owned_view") @factory(0,0,dropProxy) func cpuProxy() as xui.Proxy
-extern "xuiProxyReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropProxy(xui.Proxy proxy)
-extern "fixtureRenderFont" @no_raise @c_result("owned_view") @factory(1,0,dropFont) func cpuFont(xui.Proxy proxy) as xui.Font
+extern "fixtureRenderResources" @header("test/cases/foreign_xui_record_queries.h") @no_raise @c_result("owned_view") @factory(0,0,dropResources) func cpuResources() as xui.Context
+extern "xuiDestroyChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropResources(xui.Context resources)
+extern "fixtureRenderFont" @no_raise @c_result("owned_view") @factory(1,0,dropFont) func cpuFont(xui.Context resources) as xui.Font
 extern "xuiFontReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropFont(xui.Font font)
 extern "fixtureRenderBalanced" @no_raise func balanced() as c_int
 extern "fixtureQueryBegin" @no_raise func heapBegin()
@@ -147,9 +147,9 @@ func accessibleBudget(xui.Widget widget,int allowance) as int
 end
 
 func main(...) as int
- auto proxy=cpuProxy()
- auto ui=xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
- auto font=cpuFont(proxy)
+ auto resources=cpuResources()
+ auto ui=xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
+ auto font=cpuFont(resources)
  ui.setDefaultFont(font)
  auto editor=ui.codeEditNative()
  auto button=ui.buttonNative()
@@ -306,7 +306,7 @@ func main(...) as int
  end
  assert rejected==7
  font.close()
- proxy.close()
+ resources.close()
  assert balanced()==1 and (name as string)=="执行按钮" and (description as string)=="运行程序"
  println("Record queries: exact fields, text snapshots, owned model and Context lifetimes, thread rejection and transactional OOM passed")
  return 0

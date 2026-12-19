@@ -1,9 +1,9 @@
 import xui
 from xui import CallbackCodeFindResult
 
-extern "fixtureRenderProxy" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(0,0,dropProxy) func cpuProxy() as xui.Proxy
-extern "fixtureRenderFont" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(1,0,dropFont) func cpuFont(xui.Proxy proxy) as xui.Font
-extern "xuiProxyReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropProxy(xui.Proxy value)
+extern "fixtureRenderResources" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(0,0,dropResources) func cpuResources() as xui.Context
+extern "fixtureRenderFont" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(1,0,dropFont) func cpuFont(xui.Context resources) as xui.Font
+extern "xuiDestroyChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropResources(xui.Context value)
 extern "xuiFontReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropFont(xui.Font value)
 extern "fixtureRenderBudget" @header("test/cases/foreign_xui_render_backend.h") @no_raise func budget(c_int allowance)
 extern "fixtureRenderBalanced" @header("test/cases/foreign_xui_render_backend.h") @no_raise func balanced() as c_int
@@ -89,16 +89,16 @@ func exerciseFind(xui.Context context)
 end
 
 func main(...) as int
-    auto proxy = cpuProxy()
-    auto font = cpuFont(proxy)
-    auto context = xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
+    auto resources = cpuResources()
+    auto font = cpuFont(resources)
+    auto context = xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
     try
         context.setDefaultFont(font)
         exerciseFind(context)
     finally
         context.close()
         font.close()
-        proxy.close()
+        resources.close()
     end
     assert balanced() == 1
     println("XUI_FIND_ACTIVATE_OK")

@@ -5,24 +5,22 @@ static const uint32_t messageColor = 0x3B82F6FF;
 static int messageFills;
 static xmemdebugsnapshot messageHeap;
 
-static int messageFill(xui_proxy proxy, xui_draw_context draw, xui_rect_t rectangle, uint32_t color)
+static xui_draw_rect_fill_proc fillRect;
+static int messageFill(xui_test_hooks hooks, xui_draw_context draw, xui_rect_t rectangle, uint32_t color)
 {
-    const int result = fixture_drawRectFill(proxy, draw, rectangle, color);
+    const int result = fillRect(hooks, draw, rectangle, color);
     if (result == XUI_OK && color == messageColor) ++messageFills;
     return result;
 }
 
-int messageRendererProxy(xui_proxy* output)
+int messageRendererResources(xui_context* output)
 {
-    assert(fixtureRenderBalanced());
-    xuiTestProxyInit(&backend);
-    fixtureRenderResetText();
+    int status = fixtureRenderResources(output);
+    if(status != XUI_OK) return status;
     messageFills = 0;
-    xui_proxy_t table;
-    adapt(&table);
-    table.drawRectFill = messageFill;
-    const xui_callback_owner_t owner = {{&references,&operations},hold,drop};
-    return xuiProxyCreateOwned(&table, &owner, output);
+    fillRect = backend.hooks.drawRectFill;
+    backend.hooks.drawRectFill = messageFill;
+    return XUI_OK;
 }
 
 int messageRendererFillCount(void)
@@ -38,8 +36,7 @@ static int nativeMessageRender(xui_widget widget, int index, const xui_message_n
     (void)state;
     (void)user;
     if (node->iType != XUI_MESSAGE_NODE_SYSTEM) return 0;
-    xui_proxy proxy = xuiDrawGetProxy(draw);
-    const int status = proxy->drawRectFill(proxy, draw, rectangle, messageColor);
+    const int status = xuiDrawRectFill(draw, rectangle, messageColor);
     return status == XUI_OK ? 1 : status;
 }
 

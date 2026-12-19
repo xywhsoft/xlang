@@ -1,20 +1,20 @@
 import xui
-from xui import Proxy, Rect, Surface
+from xui import Context, Rect, Surface
 
-extern "fixtureRenderProxy" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(0,0,dropProxy) func cpuProxy() as Proxy
-extern "fixtureRenderSecondaryProxy" @no_raise @c_result("owned_view") @factory(0,0,dropProxy) func secondProxy() as Proxy
-extern "fixtureRenderSurface" @no_raise @c_result("owned_view") @factory(1,0,dropSurface) func cpuSurface(Proxy proxy) as Surface
+extern "fixtureRenderResources" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(0,0,dropResources) func cpuResources() as Context
+extern "fixtureRenderSecondaryResources" @no_raise @c_result("owned_view") @factory(0,0,dropResources) func secondResources() as Context
+extern "fixtureRenderSurface" @no_raise @c_result("owned_view") @factory(1,0,dropSurface) func cpuSurface(Context resources) as Surface
 extern "fixtureRenderBalanced" @no_raise func balanced() as c_int
 extern "fixtureRenderBudget" @no_raise func budget(c_int allowance)
-extern "xuiProxyReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropProxy(Proxy value)
+extern "xuiDestroyChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropResources(Context value)
 extern "xuiSurfaceReleaseChecked" @no_raise @c_result("status",0) func dropSurface(Surface value)
 
 func main(...) as int
-    auto proxy = cpuProxy()
-    auto otherProxy = secondProxy()
-    auto icon = cpuSurface(proxy)
-    auto otherIcon = cpuSurface(otherProxy)
-    auto ui = xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
+    auto resources = cpuResources()
+    auto otherResources = secondResources()
+    auto icon = cpuSurface(resources)
+    auto otherIcon = cpuSurface(otherResources)
+    auto ui = xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
     auto grid = ui.inventoryGridNative()
     assert grid.setSlotCount(2) == 0
 
@@ -46,7 +46,7 @@ func main(...) as int
     item.iItemId = 92
     bool rejected = false
     try
-        grid.setSlot(0,item,"Foreign proxy","FX",otherIcon,source,0,9,2,0)
+        grid.setSlot(0,item,"Foreign resources","FX",otherIcon,source,0,9,2,0)
     catch Error
         rejected = true
     end
@@ -84,12 +84,12 @@ func main(...) as int
     assert cleared == "" and clearedIcon == null
     grid.close()
     ui.close()
-    proxy.clearSurface(saved as Surface,tint)
+    resources.clearSurface(saved as Surface,tint)
     (saved as Surface).close()
     (beforeIcon as Surface).close()
     otherIcon.close()
-    otherProxy.close()
-    proxy.close()
+    otherResources.close()
+    resources.close()
     assert balanced() != 0
     println("XUI_INVENTORY_SLOT_DESCRIPTOR_OK")
     return 0

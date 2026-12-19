@@ -34,10 +34,10 @@ int main(void)
  const xge_host_xrt_contract_t contract=XGE_HOST_XRT_LOCAL_CONTRACT_INIT;
  assert(xgeHostXrtBind(&contract,resolve,NULL,NULL)==XGE_HOST_XRT_OK);
 #endif
- assert(xrtMemDebugEnable(true));xui_proxy proxy=NULL;xui_font font=NULL;xui_context ui=NULL;
- assert(fixtureLayoutProxy(&proxy)==XUI_OK&&fixtureLayoutFont(proxy,&font)==XUI_OK);
+ assert(xrtMemDebugEnable(true));xui_context resources=NULL;xui_font font=NULL;xui_context ui=NULL;
+ assert(fixtureLayoutResources(&resources)==XUI_OK&&fixtureLayoutFont(resources,&font)==XUI_OK);
  xui_context_desc_t desc;xuiContextDescDefault(&desc);desc.iSystemFontPolicy=XUI_SYSTEM_FONT_DISABLED;
- assert(xuiCreateOwnedEx(proxy,&desc,&ui)==XUI_OK&&xuiSetDefaultFont(ui,font)==XUI_OK);
+ assert(xuiCreateShared(resources,&desc,&ui)==XUI_OK&&xuiSetDefaultFont(ui,font)==XUI_OK);
  xui_widget tags=NULL;assert(xuiTagInputCreate(ui,&tags,NULL)==XUI_OK);
  const char* values[]={" a ","b","a"};assert(xuiTagInputSetChange(tags,count_change,NULL)==XUI_OK);
  assert(xuiTagInputSetTags(tags,values,3)==XUI_OK&&changes==1&&xuiTagInputGetTagCount(tags)==3);
@@ -60,7 +60,7 @@ int main(void)
  fixtureTagHotBegin();fixtureTagNativeHot(tags);fixtureTagHotReport(1);
  xui_widget closing=NULL;assert(xuiTagInputCreate(ui,&closing,NULL)==XUI_OK);
  assert(xuiTagInputSetChange(closing,close_change,NULL)==XUI_OK&&xuiTagInputSetTags(closing,warm,3)==XUI_OK);
- assert(xuiDestroyChecked(ui)==XUI_OK&&xuiFontReleaseChecked(font)==XUI_OK&&xuiProxyReleaseChecked(proxy)==XUI_OK);fixtureTagCleanup();
+ assert(xuiDestroyChecked(ui)==XUI_OK&&xuiFontReleaseChecked(font)==XUI_OK&&xuiDestroyChecked(resources)==XUI_OK);fixtureTagCleanup();
  xmemdebugsnapshot after;xrtMemDebugSnapshot(&after);assert(!after.LiveCount&&!after.InvalidFreeCount&&!after.DoubleFreeCount);
  puts("TagBatch native: trim, duplicate preservation, nullable entries, atomic OOM, callbacks and cleanup passed");return 0;
 }

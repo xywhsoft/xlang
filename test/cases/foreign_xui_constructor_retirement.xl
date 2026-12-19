@@ -1,8 +1,8 @@
 import xui
 from xui import Widget
-extern "fixtureRenderProxy" @header("test/cases/foreign_xui_constructor_retirement.h") @no_raise @c_result("owned_view") @factory(0,0,dropProxy) func cpuProxy() as xui.Proxy
-extern "xuiProxyReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropProxy(xui.Proxy value)
-extern "fixtureRenderFont" @no_raise @c_result("owned_view") @factory(1,0,dropFont) func cpuFont(xui.Proxy proxy) as xui.Font
+extern "fixtureRenderResources" @header("test/cases/foreign_xui_constructor_retirement.h") @no_raise @c_result("owned_view") @factory(0,0,dropResources) func cpuResources() as xui.Context
+extern "xuiDestroyChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropResources(xui.Context value)
+extern "fixtureRenderFont" @no_raise @c_result("owned_view") @factory(1,0,dropFont) func cpuFont(xui.Context resources) as xui.Font
 extern "xuiFontReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropFont(xui.Font value)
 extern "fixtureRenderBalanced" @no_raise func balanced() as c_int
 extern "fixtureRenderBudget" @no_raise func budget(c_int n)
@@ -27,9 +27,9 @@ func create(xui.Context ui,int kind) as xui.Widget
 end
 func exercise(int kind,int allowance) as int
  selectCase(c_int(kind),c_int(allowance))
- auto proxy=cpuProxy()
- auto ui=xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
- auto font=cpuFont(proxy)
+ auto resources=cpuResources()
+ auto ui=xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
+ auto font=cpuFont(resources)
  ui.setDefaultFont(font)
  auto root=ui.widget()
  assert ui.setRootWidget(root)==0
@@ -60,14 +60,14 @@ func exercise(int kind,int allowance) as int
  end
  ui.close()
  font.close()
- proxy.close()
+ resources.close()
  return result
 end
 func exerciseMenu(int allowance) as int
  selectCase(11,c_int(allowance))
- auto proxy=cpuProxy()
- auto ui=xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
- auto font=cpuFont(proxy)
+ auto resources=cpuResources()
+ auto ui=xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
+ auto font=cpuFont(resources)
  ui.setDefaultFont(font)
  auto menu=ui.menuNative()
  menu.addItem("kept","Ctrl+K",value=1)
@@ -92,7 +92,7 @@ func exerciseMenu(int allowance) as int
  end
  ui.close()
  font.close()
- proxy.close()
+ resources.close()
  return result
 end
 func main(...) as int

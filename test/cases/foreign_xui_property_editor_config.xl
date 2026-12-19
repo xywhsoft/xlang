@@ -2,13 +2,13 @@ import xui
 
 extern "fixturePropertyEditorNumeric" @header("test/cases/foreign_xui_property_editor_config.h") @no_raise func hasNumericSettings(xui.PropertyGrid grid) as c_int
 extern "fixturePropertyEditorCombo" @header("test/cases/foreign_xui_property_editor_config.h") @no_raise func hasComboSettings(xui.PropertyGrid grid) as c_int
-extern "fixtureRenderProxy" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(0,0,dropProxy) func cpuProxy() as xui.Proxy
+extern "fixtureRenderResources" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(0,0,dropResources) func cpuResources() as xui.Context
 extern "fixtureRenderBudget" @header("test/cases/foreign_xui_render_backend.h") @no_raise func budget(c_int allowance)
-extern "xuiProxyReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropProxy(xui.Proxy proxy)
+extern "xuiDestroyChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropResources(xui.Context resources)
 
 func main(...) as int
- auto proxy = cpuProxy()
- auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+ auto resources = cpuResources()
+ auto ui = xui.createShared(resources, xui.XUI_SYSTEM_FONT_DISABLED)
  try
   auto grid = ui.propertyGridNative()
   xui.Rect bounds
@@ -75,7 +75,7 @@ func main(...) as int
   assert grid.getPropertyCount() == 0, "clear grid properties"
  finally
   ui.close()
-  proxy.close()
+  resources.close()
  end
  println("PROPERTY_GRID_EDITOR_CONFIG_OK")
  return 0

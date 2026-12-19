@@ -1,8 +1,8 @@
 import xui
 from xui import CallbackWidget, TabsCloseProc
 
-extern "fixtureTabsCpuProxy" @header("test/cases/foreign_xui_tabs_close_owned.h") @no_raise @c_result("owned_view") @factory(0,0,releaseProxy) func cpuProxy() as xui.Proxy
-extern "xuiProxyReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func releaseProxy(xui.Proxy proxy)
+extern "fixtureTabsCpuResources" @header("test/cases/foreign_xui_tabs_close_owned.h") @no_raise @c_result("owned_view") @factory(0,0,releaseResources) func cpuResources() as xui.Context
+extern "xuiDestroyChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func releaseResources(xui.Context resources)
 extern "fixtureTabsInstallRawClose" @header("test/cases/foreign_xui_tabs_close_owned.h") @no_raise func installRawClose(xui.Tabs tabs) as c_int
 extern "fixtureTabsRawCloseCount" @no_raise func rawCloseCount() as c_int
 extern "fixtureTabsArmOom" @no_raise func armOom(uint64 prefix)
@@ -116,8 +116,8 @@ func checkTabs(xui.Context ui, xui.Tabs tabs)
 end
 
 func main(...) as int
-    auto proxy = cpuProxy()
-    auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+    auto resources = cpuResources()
+    auto ui = xui.createShared(resources, xui.XUI_SYSTEM_FONT_DISABLED)
     checkSelection(ui.inputNative())
     checkSelection(ui.textEditNative())
     checkSelection(ui.codeEditNative())
@@ -143,7 +143,7 @@ func main(...) as int
     tabs.setTabSize(120, 32)
     checkTabs(ui, tabs)
     ui.close()
-    proxy.close()
+    resources.close()
     println("XUI_TABS_CLOSE_OWNED_OK")
     return 0
 end

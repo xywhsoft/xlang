@@ -31,11 +31,11 @@ int main(void)
  const xge_host_xrt_contract_t contract=XGE_HOST_XRT_LOCAL_CONTRACT_INIT;
  assert(xgeHostXrtBind(&contract,resolve,NULL,NULL)==XGE_HOST_XRT_OK);
 #endif
- xui_proxy proxy=NULL;xui_context ui=NULL;xui_font font=NULL;
- assert(fixtureLayoutProxy(&proxy)==XUI_OK);
+ xui_context resources=NULL;xui_context ui=NULL;xui_font font=NULL;
+ assert(fixtureLayoutResources(&resources)==XUI_OK);
  xui_context_desc_t desc;xuiContextDescDefault(&desc);desc.iSystemFontPolicy=XUI_SYSTEM_FONT_DISABLED;
- assert(xuiCreateOwnedEx(proxy,&desc,&ui)==XUI_OK);
- assert(fixtureLayoutFont(proxy,&font)==XUI_OK&&xuiSetDefaultFont(ui,font)==XUI_OK);
+ assert(xuiCreateShared(resources,&desc,&ui)==XUI_OK);
+ assert(fixtureLayoutFont(resources,&font)==XUI_OK&&xuiSetDefaultFont(ui,font)==XUI_OK);
  xui_widget widget=NULL,terminal=NULL;assert(xuiWidgetCreate(ui,&widget)==XUI_OK&&xuiTerminalCreate(ui,&terminal,NULL)==XUI_OK);
  assert(xuiTerminalResize(terminal,20,4)==XUI_OK);
  assert(xuiTerminalWriteText(terminal,"A\xcc\x81 \xe4\xb8\xad\nB")==XUI_OK&&xuiTerminalFlush(terminal)==XUI_OK);
@@ -54,6 +54,6 @@ int main(void)
  fixtureQueryWarm(widget);fixtureQueryHeapBegin();fixtureQueryBudget(0);
  fixtureQueryNativeHot(widget,terminal);fixtureQueryBudget(-1);fixtureQueryHeapReport(1);
  assert(xuiDestroyChecked(ui)==XUI_OK);
- assert(xuiFontReleaseChecked(font)==XUI_OK&&xuiProxyReleaseChecked(proxy)==XUI_OK);
+ assert(xuiFontReleaseChecked(font)==XUI_OK&&xuiDestroyChecked(resources)==XUI_OK);
  fixtureQueryCleanup();puts("WidgetQueries native: bounds, full terminal cell, combining arrays, measurement failure and warm heap passed");return 0;
 }

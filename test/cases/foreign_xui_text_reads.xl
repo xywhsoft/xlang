@@ -1,10 +1,10 @@
 // CPU-only model checks: these are independent snapshots, never raw pointers.
 import xge
 import xui
-extern "fixtureIconProxy" @header("test/cases/foreign_xui_icon_models.h") @no_raise @c_result("owned_view") @factory(0,0,dropProxy) func cpuProxy() as xui.Proxy
-extern "xuiProxyReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropProxy(xui.Proxy value)
+extern "fixtureIconResources" @header("test/cases/foreign_xui_icon_models.h") @no_raise @c_result("owned_view") @factory(0,0,dropResources) func cpuResources() as xui.Context
+extern "xuiDestroyChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropResources(xui.Context value)
 extern "fixtureIconBudget" @no_raise func budget(c_int allowance)
-extern "fixtureIconHostReferences" @no_raise func hostReferences() as c_int
+extern "fixtureRenderBalanced" @no_raise func balanced() as c_int
 extern "fixtureTextReadBegin" @header("test/cases/foreign_xui_text_reads.h") @no_raise func beginCount()
 extern "fixtureTextReadAllocations" @no_raise func allocations() as c_int
 extern "fixtureTextReadWarm" @no_raise @c_result("status",0) func warm(xui.CodeEdit editor)
@@ -16,8 +16,8 @@ func requiredText(string? value) as string
 end
 
 func main(...) as int
-    auto proxy=cpuProxy()
-    auto context=xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
+    auto resources=cpuResources()
+    auto context=xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
     auto label=context.labelNative()
     auto button=context.buttonNative()
     auto input=context.inputNative()
@@ -128,8 +128,8 @@ func main(...) as int
         rejected=true
     end
     assert rejected and full=="A\0你B" and oldButton=="button" and oldTitle=="title"
-    proxy.close()
-    assert hostReferences()==1
+    resources.close()
+    assert balanced()==1
     println("Text reads: sized NUL snapshots, CString queries, checked native/copy OOM and lifetime passed")
     return 0
 end

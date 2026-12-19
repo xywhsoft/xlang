@@ -1,18 +1,18 @@
 import xui
-from xui import CallbackDrawContext, CallbackInventorySlot, CallbackWidget, Context, Font, InventoryGrid, Proxy, Rect, Surface
+from xui import CallbackDrawContext, CallbackInventorySlot, CallbackWidget, Context, Font, InventoryGrid, Rect, Surface
 
-extern "fixtureRenderProxy" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(0,0,dropProxy) func cpuProxy() as Proxy
-extern "fixtureRenderSurface" @no_raise @c_result("owned_view") @factory(1,0,dropSurface) func cpuSurface(Proxy proxy) as Surface
-extern "fixtureRenderFont" @no_raise @c_result("owned_view") @factory(1,0,dropFont) func cpuFont(Proxy proxy) as Font
+extern "fixtureRenderResources" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(0,0,dropResources) func cpuResources() as Context
+extern "fixtureRenderSurface" @no_raise @c_result("owned_view") @factory(1,0,dropSurface) func cpuSurface(Context resources) as Surface
+extern "fixtureRenderFont" @no_raise @c_result("owned_view") @factory(1,0,dropFont) func cpuFont(Context resources) as Font
 extern "fixtureRenderBalanced" @no_raise func balanced() as c_int
 extern "fixtureRenderBudget" @no_raise func budget(c_int allowance)
 extern "fixtureRenderSawText" @no_raise @c_cstr(0) func sawText(string text) as c_int
 extern "fixtureRenderResetText" @no_raise func resetText()
-extern "xuiProxyReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropProxy(Proxy value)
+extern "xuiDestroyChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropResources(Context value)
 extern "xuiSurfaceReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropSurface(Surface value)
 extern "xuiFontReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropFont(Font value)
 
-func checkRenderers(Context ui,Proxy proxy,Surface target,InventoryGrid grid)
+func checkRenderers(Context ui,Context resources,Surface target,InventoryGrid grid)
     int draws = 0
     int animationDraws = 0
     CallbackDrawContext? savedDraw = null
@@ -29,14 +29,14 @@ func checkRenderers(Context ui,Proxy proxy,Surface target,InventoryGrid grid)
         assert slot.itemId == 8 and slot.text() == "Potion", "slot payload in painter"
         savedDraw = draw
         savedSlot = slot
-        proxy.fillRect(draw,area,tint)
+        xui.fillRect(draw,area,tint)
         return 1
     end)
     grid.setAnimationRenderer(func(CallbackWidget sender,c_int index,CallbackInventorySlot slot,CallbackDrawContext draw,Rect area,c_uint state,c_uint options,c_uint rgba) as c_int
         assert index == 1 and options == 23 and rgba == tint and slot.itemId == 9, "animation callback parameters"
         assert area.fW > 0 and area.fW < slotArea.fW, "animation uses scaled geometry"
         animationDraws += 1
-        proxy.fillRect(draw,area,rgba)
+        xui.fillRect(draw,area,rgba)
         return 0
     end)
     xui.InventorySlotRenderProc replacement = func(CallbackWidget sender,c_int index,CallbackInventorySlot slot,CallbackDrawContext draw,Rect area,c_uint state) as c_int
@@ -59,7 +59,7 @@ func checkRenderers(Context ui,Proxy proxy,Surface target,InventoryGrid grid)
 
     bool expired = false
     try
-        proxy.fillRect(savedDraw as CallbackDrawContext,slotArea,tint)
+        xui.fillRect(savedDraw as CallbackDrawContext,slotArea,tint)
     catch StateError
         expired = true
     end
@@ -80,7 +80,7 @@ func checkRenderers(Context ui,Proxy proxy,Surface target,InventoryGrid grid)
     grid.setAnimationRenderer(null)
 end
 
-func checkSlotAnimation(Context ui,Proxy proxy,Surface target,InventoryGrid grid)
+func checkSlotAnimation(Context ui,Context resources,Surface target,InventoryGrid grid)
     int localDraws = 0
     int globalDraws = 0
     c_uint tint = c_uint(0x004488ff)
@@ -93,7 +93,7 @@ func checkSlotAnimation(Context ui,Proxy proxy,Surface target,InventoryGrid grid
         localDraws += 1
         grid.clearSlotAnimation(index)
         assert slot.itemId == 9
-        proxy.fillRect(draw,area,rgba)
+        xui.fillRect(draw,area,rgba)
         return 0
     end,flags=23,scale=0.5,tint=tint)
     auto active, flags, scale, color = grid.getSlotAnimation(1)
@@ -185,10 +185,10 @@ func checkReentry(Context ui,Surface target,InventoryGrid grid)
 end
 
 func main(...) as int
-    auto proxy = cpuProxy()
-    auto target = cpuSurface(proxy)
-    auto font = cpuFont(proxy)
-    auto ui = xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
+    auto resources = cpuResources()
+    auto target = cpuSurface(resources)
+    auto font = cpuFont(resources)
+    auto ui = xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
     ui.setDefaultFont(font)
     ui.setViewportSize(400,260)
     auto grid = ui.inventoryGridNative()
@@ -207,13 +207,13 @@ func main(...) as int
     item.iItemId = 9
     grid.setSlotContent(1,item,"Gem")
     assert ui.layout() == 0
-    checkRenderers(ui,proxy,target,grid)
-    checkSlotAnimation(ui,proxy,target,grid)
+    checkRenderers(ui,resources,target,grid)
+    checkSlotAnimation(ui,resources,target,grid)
     checkReentry(ui,target,grid)
     ui.close()
     font.close()
     target.close()
-    proxy.close()
+    resources.close()
     assert balanced() != 0
     println("XUI_INVENTORY_PAINT_OK")
     return 0

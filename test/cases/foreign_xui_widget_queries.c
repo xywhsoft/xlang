@@ -5,7 +5,7 @@ _Static_assert(sizeof(xui_terminal_cell_t)==96,"exact full terminal cell");
 _Static_assert(offsetof(xui_terminal_cell_t,arrCombining)==32,"combining offset");
 void fixtureQueryBudget(int n){fixtureLayoutBudget(n);}
 void fixtureQueryCleanup(void)
-{assert(references==1&&fonts==1&&paints==shapes&&surfaces==0&&draws==0);}
+{assert(!backend.hooks.group&&references==1&&backend.iFontDestroyCount==1&&paints==shapes&&backend.iSurfaceDestroyCount==0&&draws==0);}
 void fixtureQueryHeapBegin(void){fixtureLayoutHeapBegin();}
 void fixtureQueryHeapReport(int kind){fixtureLayoutHeapReport(kind);}
 void fixtureQueryWarm(xui_widget widget)

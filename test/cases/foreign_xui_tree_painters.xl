@@ -1,14 +1,14 @@
 import xui
 from xui import CallbackDrawContext, CallbackTreeNode, CallbackWidget, Rect, TreeNodeState
 
-extern "fixtureRenderProxy" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(0,0,dropProxy) func cpuProxy() as xui.Proxy
-extern "fixtureRenderSurface" @no_raise @c_result("owned_view") @factory(1,0,dropSurface) func cpuSurface(xui.Proxy proxy) as xui.Surface
+extern "fixtureRenderResources" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(0,0,dropResources) func cpuResources() as xui.Context
+extern "fixtureRenderSurface" @no_raise @c_result("owned_view") @factory(1,0,dropSurface) func cpuSurface(xui.Context resources) as xui.Surface
 extern "fixtureRenderBudget" @no_raise func allocationBudget(c_int allowance)
 extern "fixtureRenderBalanced" @no_raise func balanced() as c_int
-extern "xuiProxyReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropProxy(xui.Proxy proxy)
+extern "xuiDestroyChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropResources(xui.Context resources)
 extern "xuiSurfaceReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropSurface(xui.Surface surface)
 
-func exercise(xui.Proxy proxy,xui.Context ui,xui.TreeView tree,xui.Surface target,Rect bounds)
+func exercise(xui.Context resources,xui.Context ui,xui.TreeView tree,xui.Surface target,Rect bounds)
     TreeNodeState row
     row.iId = 10
     row.iParent = -1
@@ -33,7 +33,7 @@ func exercise(xui.Proxy proxy,xui.Context ui,xui.TreeView tree,xui.Surface targe
     end)
     tree.setIconRenderer(func(CallbackWidget widget,c_int id,CallbackDrawContext draw,Rect area,c_int flags) as c_int
         assert id == 10 and area.fW > 0 and area.fH > 0, "icon geometry"
-        proxy.fillRect(draw,area,c_uint(0x278B50FF))
+        xui.fillRect(draw,area,c_uint(0x278B50FF))
         savedDraw = draw
         icons += 1
         return 1
@@ -63,7 +63,7 @@ func exercise(xui.Proxy proxy,xui.Context ui,xui.TreeView tree,xui.Surface targe
         expired += 1
     end
     try
-        proxy.fillRect(savedDraw as CallbackDrawContext,bounds,c_uint(0xFFFFFFFF))
+        xui.fillRect(savedDraw as CallbackDrawContext,bounds,c_uint(0xFFFFFFFF))
     catch StateError
         expired += 1
     end
@@ -109,19 +109,19 @@ func exercise(xui.Proxy proxy,xui.Context ui,xui.TreeView tree,xui.Surface targe
 end
 
 func main(...) as int
-    auto proxy = cpuProxy()
-    auto ui = xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
+    auto resources = cpuResources()
+    auto ui = xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
     auto tree = ui.treeViewNative()
     Rect bounds
     bounds.fW = 320
     bounds.fH = 180
     assert tree.setRect(bounds) == 0 and ui.setRootWidget(tree) == 0, "arrange tree on the root"
     ui.setViewportSize(320,180)
-    auto target = cpuSurface(proxy)
-    exercise(proxy,ui,tree,target,bounds)
+    auto target = cpuSurface(resources)
+    exercise(resources,ui,tree,target,bounds)
     ui.close()
     target.close()
-    proxy.close()
+    resources.close()
     assert balanced() != 0, "release the CPU renderer's resources"
     println("XUI_TREE_PAINTERS_OK")
     return 0

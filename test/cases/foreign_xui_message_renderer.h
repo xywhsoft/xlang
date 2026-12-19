@@ -6,7 +6,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-int messageRendererProxy(xui_proxy* output);
+int messageRendererResources(xui_context* output);
 int messageRendererFillCount(void);
 int messageRendererInstallNative(xui_widget list);
 void messageRendererHeapBegin(void);

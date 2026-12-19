@@ -12,15 +12,15 @@ static void checkPath(int raster,const char* path)
     assert(path && callerPaths[raster] && path!=callerPaths[raster]);
     assert(!strcmp(path,expectedPaths[raster]));observedFiles|=1u<<raster;
 }
-static int rasterFile(xui_proxy proxy,xui_surface* output,const char* path,uint32_t flags)
-{checkPath(1,path);return originalRasterFile(proxy,output,path,flags);}
-static int svgFile(xui_proxy proxy,xui_surface* output,const char* path,int width,int height,uint32_t flags)
-{checkPath(0,path);return originalSvgFile(proxy,output,path,width,height,flags);}
-int fixtureIconFilesProxy(xui_proxy* output)
+static int rasterFile(xui_test_hooks hooks,xui_surface* output,const char* path,uint32_t flags)
+{checkPath(1,path);return originalRasterFile(hooks,output,path,flags);}
+static int svgFile(xui_test_hooks hooks,xui_surface* output,const char* path,int width,int height,uint32_t flags)
+{checkPath(0,path);return originalSvgFile(hooks,output,path,width,height,flags);}
+int fixtureIconFilesResources(xui_context* output)
 {
-    int status=fixtureRenderProxy(output);if(status!=XUI_OK)return status;
-    originalRasterFile=backend.tProxy.surfaceLoadFile;originalSvgFile=backend.tProxy.surfaceLoadSvgFile;
-    backend.tProxy.surfaceLoadFile=rasterFile;backend.tProxy.surfaceLoadSvgFile=svgFile;
+    int status=fixtureRenderResources(output);if(status!=XUI_OK)return status;
+    originalRasterFile=backend.hooks.surfaceLoadFile;originalSvgFile=backend.hooks.surfaceLoadSvgFile;
+    backend.hooks.surfaceLoadFile=rasterFile;backend.hooks.surfaceLoadSvgFile=svgFile;
     observedFiles=0;memset(callerPaths,0,sizeof(callerPaths));return XUI_OK;
 }
 void fixtureIconFilesObserve(int raster,const char* path)

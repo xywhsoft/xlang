@@ -3,7 +3,7 @@
 static xmemdebugsnapshot tagPrefix;
 void fixtureTagBudget(int n){fixtureLayoutBudget(n);}
 void fixtureTagCleanup(void)
-{assert(references==1&&fonts==1&&paints==shapes&&surfaces==0&&draws==0);}
+{assert(!backend.hooks.group&&references==1&&backend.iFontDestroyCount==1&&paints==shapes&&backend.iSurfaceDestroyCount==0&&draws==0);}
 void fixtureTagPrefixBegin(void)
 {assert(xrtMemDebugEnabled()||xrtMemDebugEnable(true));xrtMemDebugSnapshot(&tagPrefix);}
 void fixtureTagPrefixEnd(void){xrtMemDebugFailClear();xrtClearError();}

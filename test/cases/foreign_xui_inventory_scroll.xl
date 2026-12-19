@@ -1,19 +1,19 @@
 import xui
-from xui import CallbackDrawContext, CallbackInventorySlot, CallbackWidget, Font, Proxy, Rect, Surface
+from xui import Context, CallbackDrawContext, CallbackInventorySlot, CallbackWidget, Font, Rect, Surface
 
-extern "fixtureRenderProxy" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(0,0,dropProxy) func cpuProxy() as Proxy
-extern "fixtureRenderSurface" @no_raise @c_result("owned_view") @factory(1,0,dropSurface) func cpuSurface(Proxy proxy) as Surface
-extern "fixtureRenderFont" @no_raise @c_result("owned_view") @factory(1,0,dropFont) func cpuFont(Proxy proxy) as Font
+extern "fixtureRenderResources" @header("test/cases/foreign_xui_render_backend.h") @no_raise @c_result("owned_view") @factory(0,0,dropResources) func cpuResources() as Context
+extern "fixtureRenderSurface" @no_raise @c_result("owned_view") @factory(1,0,dropSurface) func cpuSurface(Context resources) as Surface
+extern "fixtureRenderFont" @no_raise @c_result("owned_view") @factory(1,0,dropFont) func cpuFont(Context resources) as Font
 extern "fixtureRenderBalanced" @no_raise func balanced() as c_int
-extern "xuiProxyReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropProxy(Proxy value)
+extern "xuiDestroyChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropResources(Context value)
 extern "xuiSurfaceReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropSurface(Surface value)
 extern "xuiFontReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropFont(Font value)
 
 func main(...) as int
-    auto proxy = cpuProxy()
-    auto target = cpuSurface(proxy)
-    auto font = cpuFont(proxy)
-    auto ui = xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
+    auto resources = cpuResources()
+    auto target = cpuSurface(resources)
+    auto font = cpuFont(resources)
+    auto ui = xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
     ui.setDefaultFont(font)
     ui.setViewportSize(80,50)
     auto grid = ui.inventoryGridNative()
@@ -88,7 +88,7 @@ func main(...) as int
     assert xui.scrollModelGetViewport(first).fH == 50 and first.fScrollY == 0, "snapshot survives close"
     font.close()
     target.close()
-    proxy.close()
+    resources.close()
     assert balanced() != 0
     println("XUI_INVENTORY_SCROLL_OK")
     return 0

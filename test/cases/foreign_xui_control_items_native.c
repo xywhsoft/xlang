@@ -20,15 +20,15 @@ static xge_host_xrt_proc resolve(void* user,const char* name)
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
-static xui_context create(xui_proxy* proxy,xui_font* font)
+static xui_context create(xui_context* resources,xui_font* font)
 {
- assert(fixtureRenderProxy(proxy)==XUI_OK&&fixtureRenderFont(*proxy,font)==XUI_OK);
+ assert(fixtureRenderResources(resources)==XUI_OK&&fixtureRenderFont(*resources,font)==XUI_OK);
  xui_context_desc_t desc;xuiContextDescDefault(&desc);desc.iSystemFontPolicy=XUI_SYSTEM_FONT_DISABLED;
- xui_context ui=NULL;assert(xuiCreateOwnedEx(*proxy,&desc,&ui)==XUI_OK&&xuiSetDefaultFont(ui,*font)==XUI_OK);return ui;
+ xui_context ui=NULL;assert(xuiCreateShared(*resources,&desc,&ui)==XUI_OK&&xuiSetDefaultFont(ui,*font)==XUI_OK);return ui;
 }
-static void finish(xui_context ui,xui_proxy proxy,xui_font font)
+static void finish(xui_context ui,xui_context resources,xui_font font)
 {
- assert(xuiDestroyChecked(ui)==XUI_OK&&xuiFontReleaseChecked(font)==XUI_OK&&xuiProxyReleaseChecked(proxy)==XUI_OK);
+ assert(xuiDestroyChecked(ui)==XUI_OK&&xuiFontReleaseChecked(font)==XUI_OK&&xuiDestroyChecked(resources)==XUI_OK);
  assert(fixtureRenderBalanced());
 }
 static xui_widget widgetCreate(int kind,xui_context ui)
@@ -37,13 +37,13 @@ static xui_widget widgetCreate(int kind,xui_context ui)
 }
 static int exercise(int kind,int allowance)
 {
- xui_proxy proxy=NULL;xui_font font=NULL;xui_context ui=create(&proxy,&font);xui_widget widget=widgetCreate(kind,ui),child=NULL;assert(xuiMenuCreate(ui,&child,NULL)==XUI_OK);fixtureControlSeed(kind,widget,child);
+ xui_context resources=NULL;xui_font font=NULL;xui_context ui=create(&resources,&font);xui_widget widget=widgetCreate(kind,ui),child=NULL;assert(xuiMenuCreate(ui,&child,NULL)==XUI_OK);fixtureControlSeed(kind,widget,child);
  if(allowance<0)fixtureControlBoundBegin();else fixtureRenderBudget(allowance);
- int status=fixtureControlNativeSet(kind,widget,child);fixtureRenderBudget(-1);int count=allowance<0?fixtureControlBoundEnd():0;if(allowance<0)assert(status==XUI_OK);xrtClearError();fixtureControlCheck(kind,widget,child,status==XUI_OK);finish(ui,proxy,font);return allowance<0?count:status==XUI_OK?0:1;
+ int status=fixtureControlNativeSet(kind,widget,child);fixtureRenderBudget(-1);int count=allowance<0?fixtureControlBoundEnd():0;if(allowance<0)assert(status==XUI_OK);xrtClearError();fixtureControlCheck(kind,widget,child,status==XUI_OK);finish(ui,resources,font);return allowance<0?count:status==XUI_OK?0:1;
 }
 static void functional(void)
 {
- xui_proxy proxy=NULL;xui_font font=NULL;xui_context ui=create(&proxy,&font);xui_widget crumb=widgetCreate(0,ui),bar=widgetCreate(1,ui),status=widgetCreate(2,ui),child=NULL;assert(xuiMenuCreate(ui,&child,NULL)==XUI_OK);
+ xui_context resources=NULL;xui_font font=NULL;xui_context ui=create(&resources,&font);xui_widget crumb=widgetCreate(0,ui),bar=widgetCreate(1,ui),status=widgetCreate(2,ui),child=NULL;assert(xuiMenuCreate(ui,&child,NULL)==XUI_OK);
  assert(fixtureControlNativeSet(0,crumb,child)==XUI_OK&&fixtureControlNativeSet(1,bar,child)==XUI_OK&&fixtureControlNativeSet(2,status,child)==XUI_OK);for(int k=0;k<3;++k)fixtureControlCheck(k,k==0?crumb:k==1?bar:status,child,1);
  const char* label=xuiBreadcrumbGetItemText(crumb,0);xui_breadcrumb_item_t c={label,1,12};assert(xuiBreadcrumbSetItems(crumb,&c,1)==XUI_OK&&!strcmp(xuiBreadcrumbGetItemText(crumb,0),"Home")&&xuiBreadcrumbGetItemValue(crumb,0)==12);
  const xui_menubar_item_t* menus=xuiMenuBarGetItem(bar,0);assert(xuiMenuBarSetItems(bar,menus,2)==XUI_OK&&xuiMenuBarGetItemCount(bar)==2&&!strcmp(xuiMenuBarGetItem(bar,0)->sText,"&File"));
@@ -53,7 +53,7 @@ static void functional(void)
  assert(xuiStatusBarSetItems(status,NULL,1)==XUI_ERROR_INVALID_ARGUMENT&&xuiStatusBarSetItems(status,items,33)==XUI_ERROR_INVALID_ARGUMENT);
  xui_statusbar_item_t invalid={.sText="bad",.iType=99};assert(xuiStatusBarSetItems(status,&invalid,1)==XUI_ERROR_INVALID_ARGUMENT&&xuiStatusBarGetItemCount(status)==2);
  assert(fixtureControlNativeSet(1,bar,child)==XUI_OK);assert(xuiWidgetDestroyChecked(child)==XUI_OK);fixtureControlCheck(1,bar,NULL,2);
- assert(xuiBreadcrumbSetItems(crumb,NULL,0)==XUI_OK&&xuiMenuBarSetItems(bar,NULL,0)==XUI_OK&&xuiStatusBarSetItems(status,NULL,0)==XUI_OK);finish(ui,proxy,font);
+ assert(xuiBreadcrumbSetItems(crumb,NULL,0)==XUI_OK&&xuiMenuBarSetItems(bar,NULL,0)==XUI_OK&&xuiStatusBarSetItems(status,NULL,0)==XUI_OK);finish(ui,resources,font);
 }
 int main(void)
 {

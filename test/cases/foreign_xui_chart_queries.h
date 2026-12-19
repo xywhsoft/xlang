@@ -4,7 +4,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-int fixtureRenderProxy(xui_proxy* output);
+int fixtureRenderResources(xui_context* output);
 int fixtureRenderBalanced(void);
 void fixtureChartView(xui_widget,int,double,double,double,double);
 void fixtureChartBrush(xui_widget,int,double,double,double,double);

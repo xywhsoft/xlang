@@ -1,9 +1,9 @@
 // Validate the existing safe method and its native spelling alias.
 import xui
-extern "fixtureInputProxy" @header("test/cases/foreign_xui_offset_queries.h") @no_raise @c_result("owned_view") @factory(0,0,dropProxy) func cpuProxy() as xui.Proxy
-extern "xuiProxyReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropProxy(xui.Proxy value)
+extern "fixtureInputResources" @header("test/cases/foreign_xui_offset_queries.h") @no_raise @c_result("owned_view") @factory(0,0,dropResources) func cpuResources() as xui.Context
+extern "xuiDestroyChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropResources(xui.Context value)
 extern "fixtureInputCleanupCheck" @no_raise func checkCleanup()
-extern "fixtureLayoutFont" @no_raise @c_result("owned_view") @factory(1,0,dropFont) func cpuFont(xui.Proxy proxy) as xui.Font
+extern "fixtureLayoutFont" @no_raise @c_result("owned_view") @factory(1,0,dropFont) func cpuFont(xui.Context resources) as xui.Font
 extern "xuiFontReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropFont(xui.Font value)
 extern "fixtureInputBudget" @no_raise func budget(c_int n)
 extern "fixtureOffsetPrepare" @no_raise func prepare(xui.CodeEdit editor)
@@ -13,9 +13,9 @@ extern "fixtureOffsetReport" @no_raise func reportHeap(c_int native)
 extern "fixtureOffsetNativeHot" @no_raise func nativeHot(xui.CodeEdit editor)
 
 func main(...) as int
- auto proxy=cpuProxy()
- auto ui=xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
- auto font=cpuFont(proxy)
+ auto resources=cpuResources()
+ auto ui=xui.createShared(resources,xui.XUI_SYSTEM_FONT_DISABLED)
+ auto font=cpuFont(resources)
  ui.setDefaultFont(font)
  auto editor=ui.codeEditNative()
  editor.setTextLength("ab你cd\n1234")
@@ -45,7 +45,7 @@ func main(...) as int
  assert rejected and first.fW==2 and first.fX<next.fX
  // Query geometry again after wrapping at a narrower width.
  auto bounds=editor.getRect()
- bounds.fW=95
+ bounds.fW=64
  editor.setRect(bounds)
  editor.setWordWrap(1)
  ui.layout()
@@ -97,7 +97,7 @@ func main(...) as int
  assert rejected and first.fW==2 and first.fX<next.fX
  ui.close()
  font.close()
- proxy.close()
+ resources.close()
  checkCleanup()
  println("Offset queries: existing safe projection, native alias, byte offsets, wrap, invalid output preservation, thread, close and costs passed")
  return 0

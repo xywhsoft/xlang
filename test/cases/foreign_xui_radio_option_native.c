@@ -39,11 +39,11 @@ int main(void)
  const xge_host_xrt_contract_t contract=XGE_HOST_XRT_LOCAL_CONTRACT_INIT;
  assert(xgeHostXrtBind(&contract,resolve,NULL,NULL)==XGE_HOST_XRT_OK);
 #endif
- assert(xrtMemDebugEnable(true));xui_proxy proxy=NULL,other=NULL;xui_font font=NULL,wrong=NULL;xui_context ui=NULL;
- assert(fixtureLayoutProxy(&proxy)==XUI_OK&&fixtureLayoutFont(proxy,&font)==XUI_OK);
- assert(fixtureLayoutProxy(&other)==XUI_OK&&fixtureLayoutFont(other,&wrong)==XUI_OK);
+ assert(xrtMemDebugEnable(true));xui_context resources=NULL,other=NULL;xui_font font=NULL,wrong=NULL;xui_context ui=NULL;
+ assert(fixtureLayoutResources(&resources)==XUI_OK&&fixtureLayoutFont(resources,&font)==XUI_OK);
+ assert(fixtureLayoutResources(&other)==XUI_OK&&fixtureLayoutFont(other,&wrong)==XUI_OK);
  xui_context_desc_t options;xuiContextDescDefault(&options);options.iSystemFontPolicy=XUI_SYSTEM_FONT_DISABLED;
- assert(xuiCreateOwnedEx(proxy,&options,&ui)==XUI_OK&&xuiSetDefaultFont(ui,font)==XUI_OK);
+ assert(xuiCreateShared(resources,&options,&ui)==XUI_OK&&xuiSetDefaultFont(ui,font)==XUI_OK);
  xui_widget group=NULL,first=NULL,second=NULL;assert(xuiRadioGroupCreate(ui,&group,NULL)==XUI_OK);
  assert(xuiRadioGroupSetChange(group,change,NULL)==XUI_OK);
  const xui_radio_desc_t full={.iSize=sizeof(full),.sText="first",.pFont=font,.iTextColor=UINT32_C(0x81223344),.iDisabledTextColor=UINT32_C(0x55667788),.iTextFlags=XUI_TEXT_ALIGN_RIGHT,.bChecked=1,.fIndicatorSize=19.5f,.fGap=7.25f,.bUseBuiltinAtlas=1};
@@ -73,7 +73,7 @@ int main(void)
  xui_widget closing=NULL,child=NULL;assert(xuiRadioGroupCreate(ui,&closing,NULL)==XUI_OK&&xuiRadioGroupAddOption(closing,&child,NULL)==XUI_OK);
  xui_lifetime_link_t life={0};assert(xuiWidgetLifetimeWatch(closing,&life,mark_gone,NULL)==XUI_OK);
  assert(xuiRadioGroupSetChange(closing,close_group,NULL)==XUI_OK&&xuiRadioGroupSetSelectedIndex(closing,0)==XUI_OK&&gone);xuiLifetimeUnwatch(&life);
- assert(xuiDestroyChecked(ui)==XUI_OK&&xuiFontReleaseChecked(font)==XUI_OK&&xuiFontReleaseChecked(wrong)==XUI_OK&&xuiProxyReleaseChecked(other)==XUI_OK&&xuiProxyReleaseChecked(proxy)==XUI_OK);fixtureOptionCleanup();
+ assert(xuiDestroyChecked(ui)==XUI_OK&&xuiFontReleaseChecked(font)==XUI_OK&&xuiFontReleaseChecked(wrong)==XUI_OK&&xuiDestroyChecked(other)==XUI_OK&&xuiDestroyChecked(resources)==XUI_OK);fixtureOptionCleanup();
  xmemdebugsnapshot after;xrtMemDebugSnapshot(&after);assert(!after.LiveCount&&!after.InvalidFreeCount&&!after.DoubleFreeCount);
  puts("RadioOption native: full descriptor, NULL selection, mismatched backend, atomic failures, close and heap cleanup passed");return 0;
 }

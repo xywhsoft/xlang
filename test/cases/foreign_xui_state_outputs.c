@@ -45,9 +45,9 @@ void fixtureStateWindowCheck(xui_widget dock,int window,int expected)
 {xui_dock_window_info_t info={.iSize=sizeof(info)};assert(xuiDockPanelGetWindowInfo(dock,window,&info)==XUI_OK&&info.iState==expected);}
 void fixtureStateNativeOracle(void)
 {
- xui_proxy proxy=NULL;xui_context ui=NULL;assert(fixtureRenderProxy(&proxy)==XUI_OK);
+ xui_context resources=NULL;xui_context ui=NULL;assert(fixtureRenderResources(&resources)==XUI_OK);
  xui_context_desc_t desc;xuiContextDescDefault(&desc);desc.iSystemFontPolicy=XUI_SYSTEM_FONT_DISABLED;
- assert(xuiCreateOwnedEx(proxy,&desc,&ui)==XUI_OK);
+ assert(xuiCreateShared(resources,&desc,&ui)==XUI_OK);
  xui_widget dock=NULL,a=NULL,b=NULL;assert(xuiDockPanelCreate(ui,&dock,NULL)==XUI_OK&&xuiPanelCreate(ui,&a,NULL)==XUI_OK&&xuiPanelCreate(ui,&b,NULL)==XUI_OK);
  int first=-1,second=-1,pane=-1;
  assert(xuiDockPanelAddWindow(dock,"One",a,&first)==XUI_OK&&xuiDockPanelAddWindow(dock,"Two",b,&second)==XUI_OK);
@@ -61,6 +61,6 @@ void fixtureStateNativeOracle(void)
  assert(xuiDockPanelHideWindow(dock,first)==XUI_OK&&xuiDockPanelLoadState(dock,state)==XUI_OK);
  fixtureStateWindowCheck(dock,first,XUI_DOCK_PANEL_WINDOW_DOCKED);
  assert(xuiWidgetDestroyChecked(dock)==XUI_OK);int r,w,f;assert(xuiDockPanelStateGetCounts(state,&r,&w,&f)==XUI_OK&&w==2);xrtValueRelease(state);
- assert(xuiDestroyChecked(ui)==XUI_OK&&xuiProxyReleaseChecked(proxy)==XUI_OK&&fixtureRenderBalanced());
+ assert(xuiDestroyChecked(ui)==XUI_OK&&xuiDestroyChecked(resources)==XUI_OK&&fixtureRenderBalanced());
  puts("State outputs native: Dock owned value, OOM and independent state lifetime passed");
 }

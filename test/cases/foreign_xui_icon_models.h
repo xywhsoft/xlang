@@ -1,7 +1,7 @@
 #ifndef FOREIGN_XUI_ICON_MODELS_H
 #define FOREIGN_XUI_ICON_MODELS_H
 #include <xge3_runtime.h>
-int fixtureIconProxy(xui_proxy* output);
+int fixtureIconResources(xui_context* output);
 void fixtureIconBudget(int count);
 void fixtureIconHeapBegin(void);
 int fixtureIconHeapUnchanged(void);

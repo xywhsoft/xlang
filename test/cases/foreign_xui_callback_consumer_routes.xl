@@ -1,9 +1,9 @@
 import xui
-from xui import Proxy, Font
+from xui import Context, Font
 
-extern "fixtureRenderProxy" @header("test/cases/foreign_xui_callback_consumer_routes.h") @no_raise @c_result("owned_view") @factory(0,0,dropProxy) func cpuProxy() as Proxy
-extern "fixtureRenderFont" @header("test/cases/foreign_xui_callback_consumer_routes.h") @no_raise @c_result("owned_view") @factory(1,0,dropFont) func cpuFont(Proxy proxy) as Font
-extern "xuiProxyReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropProxy(Proxy proxy)
+extern "fixtureRenderResources" @header("test/cases/foreign_xui_callback_consumer_routes.h") @no_raise @c_result("owned_view") @factory(0,0,dropResources) func cpuResources() as Context
+extern "fixtureRenderFont" @header("test/cases/foreign_xui_callback_consumer_routes.h") @no_raise @c_result("owned_view") @factory(1,0,dropFont) func cpuFont(Context resources) as Font
+extern "xuiDestroyChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropResources(Context resources)
 extern "xuiFontReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func dropFont(Font font)
 extern "fixtureRenderBalanced" @no_raise func balanced() as c_int
 extern "fixtureEventObserveContext" @no_raise func observeContext(xui.Context context)
@@ -66,9 +66,9 @@ func checkLanguages()
 end
 
 func main(...) as int
-    auto proxy = cpuProxy()
-    auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
-    auto font = cpuFont(proxy)
+    auto resources = cpuResources()
+    auto ui = xui.createShared(resources, xui.XUI_SYSTEM_FONT_DISABLED)
+    auto font = cpuFont(resources)
     ui.setDefaultFont(font)
     ui.setViewportSize(640, 480)
     checkEventOwners(ui)
@@ -76,7 +76,7 @@ func main(...) as int
     checkLanguages()
     ui.close()
     font.close()
-    proxy.close()
+    resources.close()
     assert balanced() == 1
     println("XUI_CALLBACK_CONSUMER_ROUTES_OK")
     return 0

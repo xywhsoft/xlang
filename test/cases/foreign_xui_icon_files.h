@@ -1,7 +1,7 @@
 #ifndef FOREIGN_XUI_ICON_FILES_H
 #define FOREIGN_XUI_ICON_FILES_H
 #include "test/cases/foreign_xui_render_backend.h"
-int fixtureIconFilesProxy(xui_proxy* output);
+int fixtureIconFilesResources(xui_context* output);
 void fixtureIconFilesObserve(int raster,const char* path);
 int fixtureIconFilesLoaded(void);
 void fixtureIconFilesHeapBegin(void);
