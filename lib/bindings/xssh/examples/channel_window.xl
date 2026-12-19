@@ -1,0 +1,24 @@
+import "xssh" as s
+
+func main(...) as int
+    // 发送受剩余窗口和单个报文上限共同约束。
+    auto ok, initial = s.Channel.windowInit(12, 8, 24, 12, 8)
+    assert ok
+    auto size = s.Channel.sendLimit(initial)
+    auto sent, next = s.Channel.sendCommit(initial, size)
+    assert sent == s.XSSH_OK
+    println(size, s.Channel.sendLimit(next))
+
+    // 收到 10 个字节。应用消费 8 个字节后，可以通告新的接收窗口。
+    auto received, filled = s.Channel.receiveCommit(next, 10)
+    assert received == s.XSSH_OK
+    auto consumed, read = s.Channel.receiveConsume(filled, 8)
+    assert consumed == s.XSSH_OK
+    if s.Channel.receiveAdjustReady(read) then
+        auto amount = s.Channel.receiveAdjustLimit(read)
+        auto code, updated = s.Channel.receiveAdjustCommit(read, amount)
+        assert code == s.XSSH_OK
+        println(amount, updated.ReceiveWindow, updated.ReceiveBuffered)
+    end
+    return 0
+end

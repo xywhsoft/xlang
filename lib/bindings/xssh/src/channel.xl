@@ -1,0 +1,40 @@
+export extern "xsshchannelwindow" struct ChannelWindow @header("xlang_xssh_channel.h")
+    c_uint SendWindow
+    c_uint SendMaxPacket
+    c_uint ReceiveWindow
+    c_uint ReceiveMaxPacket
+    c_uint AdjustThreshold
+    uint64 ReceiveBuffered
+    uint64 ReceivePending
+end
+
+export extern "xsshchannelstate" struct ChannelState @header("xlang_xssh_channel.h")
+    bool LocalEof
+    bool RemoteEof
+    bool LocalClose
+    bool RemoteClose
+    bool Initialized
+end
+
+export class Channel
+    static extern "xl6SshChannelWindowInit" @header("xlang_xssh_channel.h") @no_raise @c_outputs(5,6) func windowInit(c_uint sendWindow, c_uint sendMaxPacket, c_uint receiveWindow, c_uint receiveMaxPacket, c_uint threshold) as (bool, ChannelWindow)
+    static extern "xl6SshChannelStateInit" @header("xlang_xssh_channel.h") @no_raise @c_output(0,1) func stateInit() as ChannelState
+    static extern "xrtSshChannelSendLimit" @header("xlang_xssh_channel.h") @no_raise @c_ref(0) func sendLimit(ChannelWindow value) as c_uint
+    static extern "xrtSshChannelReceiveAdjustLimit" @header("xlang_xssh_channel.h") @no_raise @c_ref(0) func receiveAdjustLimit(ChannelWindow value) as c_uint
+    static extern "xrtSshChannelReceiveAdjustReady" @header("xlang_xssh_channel.h") @no_raise @c_ref(0) func receiveAdjustReady(ChannelWindow value) as bool
+    static extern "xl6SshChannelSendCommit" @header("xlang_xssh_channel.h") @no_raise @c_ref(0) @c_outputs(-1,2) func sendCommit(ChannelWindow value, c_uint amount) as (c_int, ChannelWindow)
+    static extern "xl6SshChannelSendAdjust" @header("xlang_xssh_channel.h") @no_raise @c_ref(0) @c_outputs(-1,2) func sendAdjust(ChannelWindow value, c_uint amount) as (c_int, ChannelWindow)
+    static extern "xl6SshChannelReceiveCommit" @header("xlang_xssh_channel.h") @no_raise @c_ref(0) @c_outputs(-1,2) func receiveCommit(ChannelWindow value, c_uint amount) as (c_int, ChannelWindow)
+    static extern "xl6SshChannelReceiveConsume" @header("xlang_xssh_channel.h") @no_raise @c_ref(0) @c_outputs(-1,2) func receiveConsume(ChannelWindow value, c_uint amount) as (c_int, ChannelWindow)
+    static extern "xl6SshChannelReceiveAdjustCommit" @header("xlang_xssh_channel.h") @no_raise @c_ref(0) @c_outputs(-1,2) func receiveAdjustCommit(ChannelWindow value, c_uint amount) as (c_int, ChannelWindow)
+    static extern "xl6SshChannelReceiveGrantCommit" @header("xlang_xssh_channel.h") @no_raise @c_ref(0) @c_outputs(-1,2) func receiveGrantCommit(ChannelWindow value, c_uint amount) as (c_int, ChannelWindow)
+    static extern "xrtSshChannelCanSendData" @header("xlang_xssh_channel.h") @no_raise @c_ref(0) func canSendData(ChannelState value) as bool
+    static extern "xrtSshChannelCanReceiveData" @header("xlang_xssh_channel.h") @no_raise @c_ref(0) func canReceiveData(ChannelState value) as bool
+    static extern "xrtSshChannelCanSendRequest" @header("xlang_xssh_channel.h") @no_raise @c_ref(0) func canSendRequest(ChannelState value) as bool
+    static extern "xrtSshChannelCloseReplyNeeded" @header("xlang_xssh_channel.h") @no_raise @c_ref(0) func closeReplyNeeded(ChannelState value) as bool
+    static extern "xrtSshChannelClosed" @header("xlang_xssh_channel.h") @no_raise @c_ref(0) func closed(ChannelState value) as bool
+    static extern "xl6SshChannelLocalEofCommit" @header("xlang_xssh_channel.h") @no_raise @c_ref(0) @c_outputs(-1,1) func localEofCommit(ChannelState value) as (c_int, ChannelState)
+    static extern "xl6SshChannelRemoteEofCommit" @header("xlang_xssh_channel.h") @no_raise @c_ref(0) @c_outputs(-1,1) func remoteEofCommit(ChannelState value) as (c_int, ChannelState)
+    static extern "xl6SshChannelLocalCloseCommit" @header("xlang_xssh_channel.h") @no_raise @c_ref(0) @c_outputs(-1,1) func localCloseCommit(ChannelState value) as (c_int, ChannelState)
+    static extern "xl6SshChannelRemoteCloseCommit" @header("xlang_xssh_channel.h") @no_raise @c_ref(0) @c_outputs(-1,1) func remoteCloseCommit(ChannelState value) as (c_int, ChannelState)
+end

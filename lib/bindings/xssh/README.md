@@ -1,6 +1,6 @@
 # xssh 线格式与报文编解码
 
-这个候选包采用 XRT 的 xssh 合并头。原生层含 586 个公开函数，当前面向 xlang 的接口覆盖线格式、普通报文和有状态编解码的 57 个函数。其他模块仍在接入。只需本机数据即可运行以下示例。
+这个候选包采用 XRT 的 xssh 合并头。原生层含 586 个公开函数，当前面向 xlang 的接口覆盖线格式、报文编解码、通道窗口和关闭状态的 77 个函数。其他模块仍在接入。只需本机数据即可运行以下示例。
 
 | 顺序 | 运行命令 | 观察结果 |
 | --- | --- | --- |
@@ -13,6 +13,8 @@
 | 7 | `xl run examples/packet_padding.xl` | `1 16` 是下一序列号和写入长度，演示分两次填满临时区域 |
 | 8 | `xl run examples/codec_commit.xl` | 准备报文后输出 `16 true 0`，提交后输出 `false 1`。改用 `writeAbort()` 观察序列号是否前进 |
 | 9 | `xl run examples/codec_roundtrip.xl` | 在内存中往返一条三字节消息。`36 1 3` 分别是消费的字节数和明文中的载荷偏移、长度 |
+| 10 | `xl run examples/channel_window.xl` | 输出 `8 4` 和 `8 22 2`。将发送窗口从 12 改为 9，观察剩余额度 |
+| 11 | `xl run examples/channel_close.xl` | 本端发送 EOF 后输出 `false true`。双方都关闭后输出 `true` |
 
 安装匹配的包后进入其目录执行命令。在源码目录试用时把 `XLANG_PACKAGE_PATH` 设为仓库的 `lib/bindings` 绝对路径。
 
@@ -36,6 +38,14 @@
 使用 `PacketCodec.open()` 创建编解码器，用 `writeMeasure` 测量空间，确认目标缓冲区已调整到所需大小。`writePrepare` 成功后，`writePending` 为真。等整个报文被发送队列接受后再调用 `writeCommit`。完全没有交给传输层的报文可以用 `writeAbort` 撤销。处理部分写入时保留原报文和未发送的位置。
 
 `inspect` 可以在输入不完整时查询所需空间。读取后先检查返回码，再按返回的范围访问对应缓冲区。填充回调结束后，临时的 `Padding` 视图失效。回调中不能再次进入同一个编解码器。使用结束后关闭 `PacketCodec` 或单独持有的 `AesGcm` 对象。范例仅演示内存中的编解码，不建立 SSH 会话。
+
+## 通道窗口与关闭
+
+`Channel.windowInit` 返回成功标志和窗口初值。先用 `sendLimit` 判断可以发送多少字节，再在数据成功入队后调用 `sendCommit`。收取数据时用 `receiveCommit`，应用取走数据后用 `receiveConsume`。用 `receiveAdjustReady` 和 `receiveAdjustLimit` 判断是否需要通告返还额度以及最多可返还多少。通告成功入队后才调用 `receiveAdjustCommit`。主动增加窗口用 `receiveGrantCommit`。
+
+`Channel.stateInit()` 创建已打开的状态。EOF 仅关闭单向数据流。对端先发出关闭消息时，`closeReplyNeeded` 指示本端需要回应。双方都完成关闭后，`closed` 才会返回真。
+
+窗口和关闭状态均按值传递。每次提交返回状态码和新值。检查 `XSSH_OK` 后，后续操作应使用返回的新值。输入值保持不变，失败时仍可保留原状态。这两节只演示流量控制和生命周期，不涉及网络连接。
 
 ## 验收
 

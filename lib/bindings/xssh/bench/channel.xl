@@ -1,0 +1,62 @@
+import "xssh" as s
+
+extern "SshSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xsshSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xsshChannelReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto ok, window = s.Channel.windowInit(128, 32, 128, 32, 16)
+    assert ok
+    auto opened = s.Channel.stateInit()
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            assert s.Channel.sendLimit(window) == 32
+        elseif scenario == 1 then
+            auto sent, next = s.Channel.sendCommit(window, 24)
+            auto credit, restored = s.Channel.sendAdjust(next, 24)
+            assert sent == s.XSSH_OK and credit == s.XSSH_OK and restored.SendWindow == 128
+        elseif scenario == 2 then
+            auto r, data = s.Channel.receiveCommit(window, 32)
+            auto c, used = s.Channel.receiveConsume(data, 32)
+            auto a, back = s.Channel.receiveAdjustCommit(used, 32)
+            assert r == s.XSSH_OK and c == s.XSSH_OK and a == s.XSSH_OK and back.ReceiveWindow == 128
+        elseif scenario == 3 then
+            auto stop, sent = s.Channel.localEofCommit(opened)
+            auto peer, closing = s.Channel.remoteCloseCommit(sent)
+            auto last, closed = s.Channel.localCloseCommit(closing)
+            assert stop == s.XSSH_OK and peer == s.XSSH_OK and last == s.XSSH_OK and s.Channel.closed(closed)
+        else
+            auto blocked, unchanged = s.Channel.sendCommit(window, 33)
+            assert blocked == s.XSSH_ERROR_ARGUMENT and unchanged.SendWindow == 128
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "limit" or name == "send" or name == "receive" or name == "close" or name == "reject"
+    auto mode = c_int(name == "limit" ? 0 : (name == "send" ? 1 : (name == "receive" ? 2 : (name == "close" ? 3 : 4))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

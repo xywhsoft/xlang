@@ -13,5 +13,6 @@ void xsshSampleHeap(SshSample* sample);
 int xsshSampleReference(size_t count, int scenario, SshSample* sample);
 int xsshPacketReference(size_t count, int scenario, SshSample* sample);
 int xsshCodecReference(size_t count, int scenario, SshSample* sample);
+int xsshChannelReference(size_t count, int scenario, SshSample* sample);
 
 #endif

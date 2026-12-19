@@ -15,11 +15,12 @@ from stage_xjwt_dynamic import write_text
 
 
 CASES = {name: f"xssh upstream {name} checks passed" for name in (
-    "wire", "packet", "packet_random", "packet_aes_gcm", "packet_codec", "packet_codec_random")}
+    "wire", "packet", "packet_random", "packet_aes_gcm", "packet_codec", "packet_codec_random",
+    "channel_window", "channel_state")}
 
 
 def fixture(case):
-    section = "packet" if case.startswith("packet_") else case
+    section = "connection" if case.startswith("channel_") else case.split("_", 1)[0]
     return f"extlibs/xssh/tests/{section}/test_ssh_{case}.c"
 
 ENTRY = """import "xssh" as ssh

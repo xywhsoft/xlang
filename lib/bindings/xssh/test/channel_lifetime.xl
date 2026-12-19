@@ -1,0 +1,34 @@
+import "xssh" as s
+
+func main(...) as int
+    auto blank = s.Channel.stateInit()
+    blank.Initialized = false
+    assert not s.Channel.canSendData(blank) and not s.Channel.canReceiveData(blank)
+    auto invalid, untouched = s.Channel.localCloseCommit(blank)
+    assert invalid == s.XSSH_ERROR_ARGUMENT and not untouched.Initialized
+    auto opened = s.Channel.stateInit()
+    assert s.Channel.canSendRequest(opened) and not s.Channel.closed(opened)
+    auto code, sent = s.Channel.localEofCommit(opened)
+    assert code == s.XSSH_OK and sent.LocalEof and not opened.LocalEof
+    assert not s.Channel.canSendData(sent) and s.Channel.canReceiveData(sent) and s.Channel.canSendRequest(sent)
+    auto again, prior = s.Channel.localEofCommit(sent)
+    assert again == s.XSSH_ERROR_STATE and prior.LocalEof
+    auto eof, endIn = s.Channel.remoteEofCommit(sent)
+    assert eof == s.XSSH_OK and not s.Channel.canReceiveData(endIn) and s.Channel.canSendRequest(endIn)
+    auto duplicate, unchanged = s.Channel.remoteEofCommit(endIn)
+    assert duplicate == s.XSSH_ERROR_PROTOCOL and unchanged.RemoteEof
+    auto close, closing = s.Channel.remoteCloseCommit(endIn)
+    assert close == s.XSSH_OK and s.Channel.closeReplyNeeded(closing) and not s.Channel.canSendRequest(closing)
+    auto reply, done = s.Channel.localCloseCommit(closing)
+    assert reply == s.XSSH_OK and s.Channel.closed(done) and not s.Channel.closeReplyNeeded(done)
+    auto duplicateClose, finalState = s.Channel.remoteCloseCommit(done)
+    assert duplicateClose == s.XSSH_ERROR_PROTOCOL and s.Channel.closed(finalState)
+
+    // Closing locally first still allows data already in flight.
+    auto first, drain = s.Channel.localCloseCommit(opened)
+    assert first == s.XSSH_OK and not s.Channel.canSendData(drain) and s.Channel.canReceiveData(drain)
+    auto last, closed = s.Channel.remoteCloseCommit(drain)
+    assert last == s.XSSH_OK and s.Channel.closed(closed)
+    println("xssh channel half close, in-flight data and close reply passed")
+    return 0
+end

@@ -1,0 +1,17 @@
+import "xssh" as s
+
+func main(...) as int
+    auto opened = s.Channel.stateInit()
+    // 本端不再发送数据，仍可接收对端发来的数据。
+    auto code, sent = s.Channel.localEofCommit(opened)
+    assert code == s.XSSH_OK
+    println(s.Channel.canSendData(sent), s.Channel.canReceiveData(sent))
+
+    // 对端先发来关闭消息。本端提交回应后才可回收通道。
+    auto remote, closing = s.Channel.remoteCloseCommit(sent)
+    assert remote == s.XSSH_OK and s.Channel.closeReplyNeeded(closing)
+    auto local, done = s.Channel.localCloseCommit(closing)
+    assert local == s.XSSH_OK
+    println(s.Channel.closed(done))
+    return 0
+end

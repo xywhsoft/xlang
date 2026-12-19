@@ -1,0 +1,47 @@
+import "xssh" as s
+
+func main(...) as int
+    auto bad, zero = s.Channel.windowInit(1, 0, 1, 1, 1)
+    assert not bad and zero.SendWindow == 0 and zero.ReceiveWindow == 0
+    auto invalid, same = s.Channel.sendCommit(zero, 1)
+    assert invalid == s.XSSH_ERROR_ARGUMENT and same.SendWindow == 0
+    auto ok, window = s.Channel.windowInit(5, 8, 12, 10, 6)
+    assert ok and s.Channel.sendLimit(window) == 5
+    auto tooLarge, old = s.Channel.sendCommit(window, 9)
+    assert tooLarge == s.XSSH_ERROR_ARGUMENT and old.SendWindow == 5
+    auto blocked, waiting = s.Channel.sendCommit(window, 6)
+    assert blocked == s.XSSH_ERROR_SPACE and waiting.SendWindow == 5
+    auto accepted, sent = s.Channel.sendCommit(window, 5)
+    assert accepted == s.XSSH_OK and s.Channel.sendLimit(sent) == 0
+    assert window.SendWindow == 5
+    auto credit, ready = s.Channel.sendAdjust(sent, 20)
+    assert credit == s.XSSH_OK and s.Channel.sendLimit(ready) == 8
+    auto rejected, original = s.Channel.sendAdjust(ready, c_uint(4294967295))
+    assert rejected == s.XSSH_ERROR_PROTOCOL and original.SendWindow == 20
+
+    auto oversize, unchanged = s.Channel.receiveCommit(ready, 11)
+    assert oversize == s.XSSH_ERROR_PROTOCOL and unchanged.ReceiveWindow == 12
+    auto received, data = s.Channel.receiveCommit(ready, 10)
+    assert received == s.XSSH_OK and data.ReceiveWindow == 2 and data.ReceiveBuffered == 10
+    auto extra, untouched = s.Channel.receiveConsume(data, 11)
+    assert extra == s.XSSH_ERROR_STATE and untouched.ReceiveBuffered == 10
+    auto partial, first = s.Channel.receiveConsume(data, 4)
+    assert partial == s.XSSH_OK and first.ReceivePending == 4 and not s.Channel.receiveAdjustReady(first)
+    auto more, second = s.Channel.receiveCommit(first, 2)
+    assert more == s.XSSH_OK and second.ReceiveWindow == 0 and s.Channel.receiveAdjustReady(second)
+    assert s.Channel.receiveAdjustLimit(second) == 4
+    auto excess, prior = s.Channel.receiveAdjustCommit(second, 5)
+    assert excess == s.XSSH_ERROR_STATE and prior.ReceivePending == 4
+    auto adjusted, restored = s.Channel.receiveAdjustCommit(second, 4)
+    assert adjusted == s.XSSH_OK and restored.ReceiveWindow == 4 and restored.ReceivePending == 0
+    auto grant, expanded = s.Channel.receiveGrantCommit(restored, 100)
+    assert grant == s.XSSH_OK and expanded.ReceiveWindow == 104 and expanded.ReceiveBuffered == 8
+    auto cb, due = s.Channel.receiveConsume(expanded, 6)
+    assert cb == s.XSSH_OK and s.Channel.receiveAdjustReady(due)
+    auto grow, full = s.Channel.receiveGrantCommit(due, c_uint(4294967190))
+    assert grow == s.XSSH_OK and s.Channel.receiveAdjustLimit(full) == 1
+    auto overflow, after = s.Channel.receiveGrantCommit(full, 2)
+    assert overflow == s.XSSH_ERROR_STATE and after.ReceiveWindow == full.ReceiveWindow
+    println("xssh channel flow control, value copies and credit limits passed")
+    return 0
+end

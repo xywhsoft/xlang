@@ -171,3 +171,39 @@ int xsshCodecReference(size_t count, int scenario, SshSample* sample)
     xrtSshPacketCodecClear(&codec);
     return ok;
 }
+
+int xsshChannelReference(size_t count, int scenario, SshSample* sample)
+{
+    xsshchannelwindow initial;
+    xsshchannelstate opened;
+    if (!xrtSshChannelWindowInit(&initial, 128, 32, 128, 32, 16) || !xrtSshChannelStateInit(&opened)) return 0;
+    SshSample before;
+    xsshSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        xsshchannelwindow window = initial;
+        xsshchannelstate state = opened;
+        if (scenario == 0) {
+            if (xrtSshChannelSendLimit(&window) != 32) return 0;
+        } else if (scenario == 1) {
+            if (xrtSshChannelSendCommit(&window, 24) != XSSH_OK ||
+                xrtSshChannelSendAdjust(&window, 24) != XSSH_OK || window.SendWindow != 128) return 0;
+        } else if (scenario == 2) {
+            if (xrtSshChannelReceiveCommit(&window, 32) != XSSH_OK ||
+                xrtSshChannelReceiveConsume(&window, 32) != XSSH_OK ||
+                xrtSshChannelReceiveAdjustCommit(&window, 32) != XSSH_OK || window.ReceiveWindow != 128) return 0;
+        } else if (scenario == 3) {
+            if (xrtSshChannelLocalEofCommit(&state) != XSSH_OK ||
+                xrtSshChannelRemoteCloseCommit(&state) != XSSH_OK ||
+                xrtSshChannelLocalCloseCommit(&state) != XSSH_OK || !xrtSshChannelClosed(&state)) return 0;
+        } else if (xrtSshChannelSendCommit(&window, 33) != XSSH_ERROR_ARGUMENT || window.SendWindow != 128) {
+            return 0;
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return 1;
+}

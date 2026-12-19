@@ -19,6 +19,8 @@ from xrt_declaration_probe import declaration_probe, field_names
 PACKAGE = BINDINGS / "xssh"
 HOST = ROOT / "src/runtime/xl6_host_xrt_symbols.h"
 CONTRACTS = {
+    "channel_flow": "xssh channel flow control, value copies and credit limits passed",
+    "channel_lifetime": "xssh channel half close, in-flight data and close reply passed",
     "codec_auth": "xssh codec authentication, overlap and invalid cursor rollback passed",
     "codec_cipher": "xssh AES-GCM sizes, small buffer, incremental input and independent counters passed",
     "codec_pending": "xssh codec pending writes, abort, offset, plain view and sequence reset passed",
@@ -38,6 +40,8 @@ CONTRACTS = {
     "wire_cursor": "xssh reader overloads, explicit array lengths and invalid cursor recovery passed",
 }
 EXAMPLES = {
+    "channel_window": "8 4\n8 22 2",
+    "channel_close": "false true\ntrue",
     "codec_commit": "16 true 0\nfalse 1",
     "codec_roundtrip": "36 1 3",
     "packet_dimensions": "8 12 16",
@@ -321,6 +325,64 @@ def codec_mapping(table):
     return mapping, constants
 
 
+def channel(items):
+    guards = {"if defined(XSSH_FEATURE_CHANNEL_WINDOW)", "if defined(XSSH_FEATURE_CHANNEL_STATE)"}
+    return {name: rows for name, rows in items.items() if guards.intersection(rows[0]["guards"])}
+
+
+def channel_mapping(table):
+    language = (PACKAGE / "src/channel.xl").read_text(encoding="utf8")
+    source = " ".join((PACKAGE / "include/xlang_xssh_channel.h").read_text(encoding="utf8").split())
+    records = channel(table["records"])
+    if set(records) != {"xsshchannelwindow", "xsshchannelstate"}:
+        raise ValueError("review XSSH channel record selection")
+    types = {"uint32": "c_uint", "uint64": "uint64", "bool": "bool"}
+    for kind in ("Window", "State"):
+        name = "xsshchannel" + kind.lower()
+        expected = [f'{types[c]} {field}' for c, field in
+                    (s.split() for s in records[name][0]["fieldDeclarations"])]
+        body, = re.findall(rf'^export extern "{name}" struct Channel{kind} .*?\n(.*?)^end$', language, re.M | re.S)
+        if [s.strip() for s in body.strip().splitlines()] != expected:
+            raise ValueError("review XSSH channel fields " + name)
+    mapping = {}
+    stem = '@header("xlang_xssh_channel.h") @no_raise '
+    def bind(op, attributes, signature, direct=False):
+        name = "xrtSshChannel" + op
+        symbol = name if direct else "xl6SshChannel" + op
+        line = f'static extern "{symbol}" {stem}{attributes} func {signature}'
+        mapping[name] = dict(owner="Channel", symbol=symbol, direct=direct, overloads=[line])
+
+    bind("WindowInit", "@c_outputs(5,6)", "windowInit(c_uint sendWindow, c_uint sendMaxPacket, "
+         "c_uint receiveWindow, c_uint receiveMaxPacket, c_uint threshold) as (bool, ChannelWindow)")
+    bind("StateInit", "@c_output(0,1)", "stateInit() as ChannelState")
+    if ("*window = (xsshchannelwindow){0}; *ok = xrtSshChannelWindowInit(window, send, sendPacket, "
+            "receive, receivePacket, threshold);" not in source or "return xrtSshChannelStateInit(state);" not in source):
+        raise ValueError("review XSSH channel initialization")
+    for kind, queries, steps in (
+        ("Window", "SendLimit ReceiveAdjustLimit ReceiveAdjustReady",
+         "SendCommit SendAdjust ReceiveCommit ReceiveConsume ReceiveAdjustCommit ReceiveGrantCommit"),
+        ("State", "CanSendData CanReceiveData CanSendRequest CloseReplyNeeded Closed",
+         "LocalEofCommit RemoteEofCommit LocalCloseCommit RemoteCloseCommit"),
+    ):
+        for op in queries.split():
+            result = "c_uint" if op.endswith("Limit") else "bool"
+            bind(op, "@c_ref(0)", f"{op[0].lower() + op[1:]}(Channel{kind} value) as {result}", True)
+        for op in steps.split():
+            amount = kind == "Window"
+            parameter = ", c_uint amount" if amount else ""
+            bind(op, f"@c_ref(0) @c_outputs(-1,{2 if amount else 1})",
+                 f"{op[0].lower() + op[1:]}(Channel{kind} value{parameter}) as (c_int, Channel{kind})")
+            body, = re.findall(rf"xl6SshChannel{op}\([^;{{}}]*\) \{{ (.*?) \}}", source)
+            arg = ", amount" if amount else ""
+            if body != f"*result = *value; return xrtSshChannel{op}(result{arg});":
+                raise ValueError("wrong XSSH channel transition " + op)
+    block, = re.findall(r"^export class Channel\n(.*?)^end$", language, re.M | re.S)
+    actual = sorted(line.strip() for line in block.splitlines() if line.strip())
+    if set(mapping) != set(channel(table["functions"])) or actual != sorted(row["overloads"][0] for row in mapping.values()):
+        raise ValueError("review XSSH channel operations")
+    return mapping
+
+
 def language_mapping(table, manifest):
     if manifest != MANIFEST:
         raise ValueError("unexpected XSSH package manifest")
@@ -366,7 +428,7 @@ def language_mapping(table, manifest):
         raise ValueError("incomplete or unexpected XSSH wire surface")
     packets, other = packet_mapping(table)
     codecs, values = codec_mapping(table)
-    return mapping | packets | codecs, constants | other | values
+    return mapping | packets | codecs | channel_mapping(table), constants | other | values
 
 
 MANIFEST = {
@@ -378,7 +440,7 @@ MANIFEST = {
     "artifact": {
         "kind": "source",
         "cSources": ["native/xssh.c", "native/codec.c"],
-        "xlSources": ["src/wire.xl", "src/packet.xl", "src/codec.xl"],
+        "xlSources": ["src/wire.xl", "src/packet.xl", "src/codec.xl", "src/channel.xl"],
         "includeDirs": ["include"],
         "xrtModules": [
             "XRT_MODULE_CORE",
@@ -461,7 +523,7 @@ def audit(xrt, sdk, out):
     unit = PACKAGE / "native/xssh.c"
     probe = out / "abi.c"
     write_text(probe, declaration_probe(probe_table(table), constants,
-               include='#include "../native/xssh.c"\n#include "xlang_xssh_packet.h"', api="XRT_API")
+               include='#include "../native/xssh.c"\n#include "xlang_xssh_packet.h"\n#include "xlang_xssh_channel.h"', api="XRT_API")
                + "TYPE(xsshcode, int); TYPE(uint8, unsigned char); TYPE(uint32, unsigned int);\n"
                + "SAME(sizeof(XL6SshRange), 2 * sizeof(size_t)); SAME(offsetof(XL6SshRange, Size), sizeof(size_t));\n")
     run([*flags, "-fsyntax-only", probe], out, env)
@@ -486,7 +548,8 @@ def audit(xrt, sdk, out):
                   codec=dict(exports=sorted(definitions - helpers), internal=sorted(helpers), resident=imports,
                              missing=[], objectSha256=sha256(obj)),
                   unmapped=sorted(table["functions"].keys() - mapping.keys()),
-                  mappedRecords=sorted(wire(table["records"]) | packet(table["records"]) | codec(table["records"])),
+                  mappedRecords=sorted(wire(table["records"]) | packet(table["records"]) | codec(table["records"])
+                                       | channel(table["records"])),
                   mappedCallbacks=sorted(packet(table["callbacks"])), mappedCallbackFields=[])
     write_text(out / "report.json", json.dumps(result, indent=2, sort_keys=True) + "\n")
     return result
