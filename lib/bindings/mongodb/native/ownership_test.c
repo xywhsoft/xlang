@@ -130,6 +130,32 @@ static void test_grid_callbacks(void)
     puts("MongoDB GridFS adapter ok");
 }
 
+static void test_field_branches(void)
+{
+    const char input[] = "{\"jobs\":[{}, {\"id\":213,\"tag\":\"red\"}]}";
+    bson_t *doc = bson_new_from_json((const uint8_t *)input, -1, NULL);
+    assert(doc);
+    bson_iter_t *cursor = xl_bson_fields(doc);
+    assert(cursor && xl_bson_descend(cursor, "jobs.1"));
+    bson_iter_t *row = xl_bson_branch(cursor, true);
+    assert(row && bson_iter_next(row));
+    bson_iter_t *copy = xl_bson_branch(row, false);
+    assert(copy && bson_iter_offset(copy) == 4);
+    assert(row->raw != copy->raw && bson_iter_key_len(copy) == 2);
+    bson_destroy(doc);
+    xl_bson_fields_destroy(cursor);
+    assert(bson_iter_find_case(row, "TAG"));
+    bson_iter_t *end = xl_bson_branch(row, false);
+    assert(end && bson_iter_offset(end) > 4 && !xl_bson_branch(row, true));
+    xl_bson_fields_destroy(row);
+    assert(bson_iter_int32(copy) == 213);
+    assert(bson_iter_find(copy, "tag") && !strcmp(bson_iter_utf8(copy, NULL), "red"));
+    xl_bson_fields_destroy(copy);
+    assert(!strcmp(bson_iter_utf8(end, NULL), "red"));
+    assert(!bson_iter_next(end));
+    xl_bson_fields_destroy(end);
+}
+
 static void test_json_streams(void)
 {
     char text[] = "{\"item\":1}\n{\"item\":2}";
@@ -282,6 +308,7 @@ static void test_modify_options(MongoConnection *client, const char *database)
 int mongo_test_ownership(void)
 {
     test_event_lifetime();
+    test_field_branches();
     test_json_streams();
     test_binary_streams();
     test_grid_callbacks();

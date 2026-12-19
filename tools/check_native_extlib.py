@@ -216,6 +216,10 @@ def main():
                           'test/vector_arrays.xl': 'MongoDB BSON vector array conversion ok',
                           'test/vector_errors.xl': 'MongoDB BSON vector validation and rollback ok',
                           'examples/demand_vector.xl': 'AV-21 shortage days 3'})
+        if 'test/nested_fields.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/order_balance.xl': 'R-17 remaining 8',
+                          'test/nested_fields.xl': 'MongoDB nested fields ok',
+                          'test/field_search.xl': 'MongoDB search boundaries ok'})
         if 'test/user_inputs.xl' in metadata['coverage']['tests']:
             cases['test/user_inputs.xl'] = 'MongoDB user input checks ok'
             if os.environ.get('XLANG_MONGODB_DISPOSABLE_USERS') == '1':
@@ -630,6 +634,10 @@ def main():
             cases.update({'examples/replenishment.xl': 'Replenish 3 items with 19 units',
                           'test/chunks.xl': 'PostgreSQL chunk data and ownership ok',
                           'test/chunk_errors.xl': 'PostgreSQL chunk cleanup and diagnostics ok'})
+        if 'test/copy_stream.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/receipts_csv.xl': 'Received 11 units across 2 products',
+                          'test/copy_stream.xl': 'PostgreSQL COPY binary roundtrip ok',
+                          'test/copy_cleanup.xl': 'PostgreSQL COPY cleanup ok'})
         if 'test/thread_lock.xl' in metadata['coverage']['tests']:
             cases.update({'examples/thread_lock.xl': 'PostgreSQL cooperative thread lock example ok',
                           'test/thread_lock.xl': 'PostgreSQL cooperative thread lock ok'})

@@ -88,12 +88,14 @@ end
 
 export typedef TransactionAction = func(Connection) as bool
 export typedef ChunkVisitor = func(QueryResult) as bool
+export typedef CopySink = func(bytes) as bool
+export typedef CopySource = func() as bytes?
 
 export class Connection
     private point handle
     private bool observerInstalled
     private bool handshakeActive
-    private bool inChunkVisitor
+    private bool inDataCallback
     private int transactionDepth
     private OutputStream? traceOutput
 
@@ -161,7 +163,7 @@ export class Connection
     private func disconnect()
         point connection = self.handle
         if connection == null then return end
-        if self.inChunkVisitor or self.handshakeActive or (self.observerInstalled and _callbackActive(connection, null) != 0) then
+        if self.inDataCallback or self.handshakeActive or (self.observerInstalled and _callbackActive(connection, null) != 0) then
             throw RuntimeError "PostgreSQL connection is active in a callback"
         end
         self.handle = null
@@ -171,7 +173,7 @@ export class Connection
 
     private func checkedHandle() as point
         if self.handle == null then throw RuntimeError "PostgreSQL connection is closed" end
-        if self.inChunkVisitor or self.handshakeActive or (self.observerInstalled and _callbackActive(self.handle, null) != 0) then
+        if self.inDataCallback or self.handshakeActive or (self.observerInstalled and _callbackActive(self.handle, null) != 0) then
             throw RuntimeError "PostgreSQL connection is active in a callback"
         end
         return self.handle
@@ -679,7 +681,7 @@ export class Connection
     end
 
     // An exception in the visitor still leaves a pending extended-query response.
-    private func drainChunks()
+    private func drainReplies()
         while self.handle != null
             point pending = _getResult(self.handle)
             if pending == null then return end
@@ -724,22 +726,22 @@ export class Connection
                     throw RuntimeError "PostgreSQL COPY requires a streaming connection API"
                 end
                 if status != PGRES_TUPLES_CHUNK then
-                    self.drainChunks()
+                    self.drainReplies()
                     drained = true
                     return deliver, part
                 end
                 try
                     if deliver then
-                        self.inChunkVisitor = true
+                        self.inDataCallback = true
                         deliver = visitor(part)
                     end
                 finally
-                    self.inChunkVisitor = false
+                    self.inDataCallback = false
                     part.close()
                 end
             end
         finally
-            if not drained then self.drainChunks() end
+            if not drained then self.drainReplies() end
         end
     end
 
@@ -749,6 +751,122 @@ export class Connection
 
     func getResult() as QueryResult?
         return QueryResult.adopt(_getResult(self.checkedHandle()))
+    end
+
+    // COPY data is a separate protocol phase. Leave it before consuming
+    // the final PGresult, even when application code stops or raises.
+    private func discardCopyOutput()
+        while self.handle != null
+            auto code, data = _getCopyData(self.handle, 0)
+            if data != null then _pgFree(data) end
+            if code == -1 then break end
+            if code <= 0 then
+                self.disconnect()
+                return
+            end
+        end
+    end
+
+    private func abortCopyInput()
+        if self.handle == null then return end
+        if _putCopyEnd(self.handle, "COPY input interrupted by the client", 1) != 1 then
+            self.disconnect()
+        end
+    end
+
+    private func startCopy(string sql, int expected) as QueryResult?
+        int state = self.transactionStatus()
+        if self.isNonblocking() or self.pipelineStatus() != PQ_PIPELINE_OFF or (state != PQTRANS_IDLE and state != PQTRANS_INTRANS) then
+            throw RuntimeError "COPY requires an idle blocking PostgreSQL connection"
+        end
+        // Extended execution rejects multiple commands in one request.
+        array<Parameter> parameters = []
+        auto start = self.executeParams(sql, parameters)
+        if start == null then throw RuntimeError self.errorMessage() end
+        int code = start.status()
+        if code == PGRES_FATAL_ERROR or code == PGRES_BAD_RESPONSE or code == PGRES_NONFATAL_ERROR then
+            return start
+        end
+        start.close()
+        if code == expected then return null end
+        if code == PGRES_COPY_IN then
+            self.abortCopyInput()
+            self.drainReplies()
+        elseif code == PGRES_COPY_OUT then
+            self.discardCopyOutput()
+            self.drainReplies()
+        elseif code == PGRES_COPY_BOTH then
+            self.disconnect()
+        end
+        throw RuntimeError "Unexpected PostgreSQL COPY direction or command"
+    end
+
+    private func finishCopy() as QueryResult
+        auto result = self.getResult()
+        if result == null then throw RuntimeError "PostgreSQL COPY ended without a final result" end
+        return result
+    end
+
+    // False stops delivery only. Always consume the server's final status.
+    func readCopy(string sql, CopySink sink) as (bool,QueryResult)
+        auto rejected = self.startCopy(sql, PGRES_COPY_OUT)
+        if rejected != null then return false, rejected end
+        bool deliver = true
+        bool ended = false
+        try
+            while deliver
+                auto status, data = self.getCopyData()
+                if status == -1 then
+                    ended = true
+                    break
+                end
+                if status <= 0 or data == null then
+                    string error = self.errorMessage()
+                    self.disconnect()
+                    throw RuntimeError error
+                end
+                self.inDataCallback = true
+                try
+                    deliver = sink(data)
+                finally
+                    self.inDataCallback = false
+                end
+            end
+            if not ended then
+                self.discardCopyOutput()
+                ended = true
+            end
+            return deliver, self.finishCopy()
+        finally
+            if not ended then self.discardCopyOutput() end
+            self.drainReplies()
+        end
+    end
+
+    // Null ends the input. Empty byte buffers are valid nonterminal chunks.
+    func writeCopy(string sql, CopySource source) as QueryResult
+        auto rejected = self.startCopy(sql, PGRES_COPY_IN)
+        if rejected != null then return rejected end
+        bool ended = false
+        try
+            while true
+                bytes? data = null
+                self.inDataCallback = true
+                try
+                    data = source()
+                finally
+                    self.inDataCallback = false
+                end
+                if data == null then break end
+                if self.putCopyData(data) != 1 then throw RuntimeError self.errorMessage() end
+            end
+            if self.putCopyEnd() != 1 then throw RuntimeError self.errorMessage() end
+            ended = true
+            return self.finishCopy()
+        finally
+            if not ended then self.abortCopyInput() end
+            self.drainReplies()
+        end
     end
 
     func putCopyData(bytes data) as c_int

@@ -322,7 +322,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.20.0', 'libusb': '2.18.0', 'pdf': '2.13.0', 'rabbitmq': '2.15.0',
                         'sciter': '2.23.0', 'webview': '2.9.0', 'mysql': '2.9.0', 'glad': '2.1.1',
-                        'imgui': '2.9.0', 'mongodb': '2.14.0', 'jieba': '2.9.0'}
+                        'imgui': '2.9.0', 'mongodb': '2.15.0', 'jieba': '2.9.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.6.0' if len(glad_extensions) == 619 else
                                     '2.4.1' if glad_extensions else '2.3.1')
@@ -387,7 +387,8 @@ def main():
                                               'examples/retire_labels.xl', 'test/user_inputs.xl',
                                               'test/isolated_users.xl', 'examples/role_audit.xl',
                                               'test/vectors.xl', 'test/vector_arrays.xl', 'test/vector_errors.xl',
-                                              'examples/demand_vector.xl'))
+                                              'examples/demand_vector.xl', 'examples/order_balance.xl',
+                                              'test/nested_fields.xl', 'test/field_search.xl'))
     if args.name == 'imgui':
         manifest['artifact']['xlSources'].append('src/binding.xl')
         manifest['coverage']['tests'].extend(('examples/widgets.xl', 'test/abi.xl',

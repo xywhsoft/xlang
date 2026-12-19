@@ -1,0 +1,102 @@
+import postgresql
+
+func ready(postgresql.Connection db)
+    assert db.transactionStatus() == postgresql.PQTRANS_IDLE
+    assert (db.query("SELECT count(*) FROM intake").cell(0,0) ?? "") == "0"
+end
+
+func main(...)
+    auto db = postgresql.connect(env.get("XLANG_PG_CONNINFO") ?? "")
+    string input = "COPY intake FROM STDIN"
+    string output = "COPY (SELECT generate_series(1,5000)) TO STDOUT"
+    int guards = 0
+    int calls = 0
+    try
+        assert db.query("CREATE TEMP TABLE intake(n integer)").ok()
+        auto done, result = db.readCopy(output, func(bytes row) as bool
+            calls += 1
+            assert row == b"1\n"
+            try
+                db.close()
+            catch RuntimeError error
+                guards += 1
+            end
+            try
+                db.query("SELECT 1")
+            catch RuntimeError error
+                guards += 1
+            end
+            return false
+        end)
+        assert not done and result.affectedRows() == "5000" and calls == 1 and guards == 2
+        ready(db)
+        try
+            db.readCopy(output, func(bytes row) as bool
+                throw ValueError "stop output"
+            end)
+        catch ValueError error
+            guards += 1
+        end
+        assert guards == 3
+        ready(db)
+
+        calls = 0
+        try
+            db.withTransaction(func(postgresql.Connection tx) as bool
+                tx.writeCopy(input, func() as bytes?
+                    calls += 1
+                    if calls == 1 then return b"123\n" end
+                    throw ValueError "stop input"
+                end)
+                return true
+            end)
+        catch ValueError error
+            guards += 1
+        end
+        assert guards == 4 and calls == 2
+        ready(db)
+        calls = 0
+        auto invalid = db.writeCopy(input, func() as bytes?
+            calls += 1
+            if calls == 1 then return b"10\nbad\n" end
+            return null
+        end)
+        assert invalid.status() == postgresql.PGRES_FATAL_ERROR and invalid.errorMessage() != ""
+        ready(db)
+        auto missing = db.writeCopy("COPY pg_temp.missing_intake FROM STDIN", func() as bytes?
+            throw ValueError "unexpected source"
+        end)
+        assert missing.status() == postgresql.PGRES_FATAL_ERROR
+        ready(db)
+        try
+            db.readCopy(input, func(bytes data) as bool
+                return true
+            end)
+        catch RuntimeError error
+            guards += 1
+        end
+        ready(db)
+        try
+            db.writeCopy(output, func() as bytes?
+                return null
+            end)
+        catch RuntimeError error
+            guards += 1
+        end
+        ready(db)
+        assert db.setNonblocking(true) == 0
+        try
+            db.writeCopy(input, func() as bytes?
+                return null
+            end)
+        catch RuntimeError error
+            guards += 1
+        end
+        assert db.setNonblocking(false) == 0
+        assert guards == 7
+        ready(db)
+    finally
+        db.close()
+    end
+    println("PostgreSQL COPY cleanup ok")
+end

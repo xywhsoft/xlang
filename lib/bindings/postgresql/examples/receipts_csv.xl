@@ -1,0 +1,34 @@
+import postgresql
+
+// The incoming CSV buffers need not end at a row boundary.
+// In a real importer the source can read successive blocks from a file.
+func main(...)
+    auto db = postgresql.connect(env.get("XLANG_PG_CONNINFO") ?? "")
+    try
+        assert db.query("CREATE TEMP TABLE incoming(sku text, units integer)").ok()
+        int block = 0
+        auto loaded = db.writeCopy("COPY incoming FROM STDIN WITH (FORMAT csv)", func() as bytes?
+            block += 1
+            if block == 1 then return b"A-17,5\nB-2" end
+            if block == 2 then return b"1,2\nA-17,4\n" end
+            return null
+        end)
+        if loaded.status() != postgresql.PGRES_COMMAND_OK then throw RuntimeError loaded.errorMessage() end
+        assert loaded.affectedRows() == "3"
+        loaded.close()
+
+        int lines = 0
+        auto complete, report = db.readCopy("COPY (SELECT sku, sum(units) FROM incoming GROUP BY sku ORDER BY sku) TO STDOUT WITH (FORMAT csv)", func(bytes row) as bool
+            if lines == 0 then assert row == b"A-17,9\n" end
+            if lines == 1 then assert row == b"B-21,2\n" end
+            lines += 1
+            return true
+        end)
+        if report.status() != postgresql.PGRES_COMMAND_OK then throw RuntimeError report.errorMessage() end
+        assert complete and lines == 2 and report.affectedRows() == "2"
+        report.close()
+        println("Received 11 units across 2 products")
+    finally
+        db.close()
+    end
+end

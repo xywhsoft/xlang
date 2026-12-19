@@ -143,6 +143,25 @@ format is a sequence of BSON documents with no array or JSON envelope.
 - `BsonVector.fromArray(kind, document)` 接收键名从 `"0"` 连续递增的数组文档。整数向量接受 BSON int32 或 int64，浮点向量要求 BSON double，位向量接受布尔值或整数 0、1。`tryFromArray` 返回可空向量、原生错误码、消息。成功时错误码为 0。失败时可按 `BSON_ERROR_VECTOR` 域中的 `BSON_VECTOR_ERROR_*` 常量区分原因。
 - `Document.appendVectorArray(key, vectorOrField)` 展开为普通 BSON 数组。整数和位按 int32 写入，浮点按 double 写入。`appendVectors(key, vectors, nested=true)` 默认保留各数组边界，传入 `false` 时平铺。`appendVectorFields(key, fields)` 直接平铺定位好的向量字段。先在临时对象中转换，失败时不会把半个数组写入目标。
 
+## 嵌套字段、数组和重复键
+
+用 `xl run examples/order_balance.xl` 汇总订单中的待拣数量。该例直接处理内存中的
+BSON 文档，无需数据库服务。两条明细的字段顺序不同，程序检查已拣数量并输出
+`R-17 remaining 8`。
+
+- `doc.findField(key, ignoreCase=false)` 按字面查找，键名中的点号不分段。
+  `doc.findDescendant("orders.0.id")` 按点号逐层查找，数组下标使用十进制键名。
+  查找失败返回 `null`。`requireField` 仍在缺失时抛出异常。
+- `fields.nextKey(key, ignoreCase=false)` 从下一个未读字段查找，可依次读取重复键。
+  忽略大小写时沿用 SDK 的字符串比较规则，不做 Unicode 归一化。
+  `fields.descend(path)` 从同一位置开始按路径查找。成功后 `next()` 继续读取目标所在容器。
+  搜索失败后迭代结束。若要保留原位置，请先调用 `fork()`。
+- `fields.fork()` 复制当前容器，停在同一个字段。`fields.children()` 复制当前文档或数组，
+  停在首项之前。空容器可以遍历，标量调用 `children()` 会抛出异常。两种副本均可独立关闭，
+  原文档和迭代器关闭后仍可使用。频繁复制大容器有额外开销，顺序处理用同一个迭代器即可。
+- `offset()` 返回相对于当前容器起点的字节偏移，首字段为 4。
+  `keyByteLength()` 返回 UTF-8 键的字节数，不含结尾零字节。两者都要求迭代器停在有效字段上。
+
 ## Documents
 
 `Document()` creates an empty BSON document. Pass Extended JSON to

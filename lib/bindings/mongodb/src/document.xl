@@ -64,6 +64,12 @@ extern "xl_bson_append_decimal" @header("mongodb_binding_abi.h") @no_raise func 
 extern "xl_bson_append_field" @header("mongodb_binding_abi.h") @no_raise func _addField(_Bson doc, string key, _Iter source) as bool
 extern "xl_bson_fields" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _fields(_Bson doc) as _Iter?
 extern "xl_bson_fields_destroy" @header("mongodb_binding_abi.h") @no_raise func _dropFields(_Iter? fields)
+extern "bson_iter_find" @header("mongodb_binding_abi.h") @no_raise func _findKey(_Iter fields, string key) as bool
+extern "bson_iter_find_case" @header("mongodb_binding_abi.h") @no_raise func _findKeyCase(_Iter fields, string key) as bool
+extern "bson_iter_key_len" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _keyBytes(_Iter fields) as c_uint
+extern "bson_iter_offset" @header("mongodb_binding_abi.h") @no_raise func _fieldOffset(_Iter fields) as c_uint
+extern "xl_bson_descend" @header("mongodb_binding_abi.h") @no_raise func _descend(_Iter fields, string path) as bool
+extern "xl_bson_branch" @header("mongodb_binding_abi.h") @no_raise func _branch(_Iter fields, bool children) as _Iter?
 extern "bson_iter_next" @header("mongodb_binding_abi.h") @no_raise func _advance(_Iter fields) as bool
 extern "bson_iter_key" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_result("cstring") func _key(_Iter fields) as string
 extern "xl_bson_type" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _type(_Iter fields) as c_uint
@@ -169,14 +175,23 @@ export class Document
         return Fields(self)
     end
 
-    // A positioned iterator owns a snapshot and can outlive this document.
-    func requireField(string key) as Fields
-        _validate(key)
+    // Literal keys may contain dots. Dotted traversal is opt-in.
+    func findField(string key, bool ignoreCase=false) as Fields?
         auto cursor = self.fields()
-        while cursor.next()
-            if cursor.key() == key then return cursor end
-        end
-        throw ValueError "Missing BSON field " + key
+        if cursor.nextKey(key, ignoreCase) then return cursor end
+        return null
+    end
+
+    func findDescendant(string path) as Fields?
+        auto cursor = self.fields()
+        if cursor.descend(path) then return cursor end
+        return null
+    end
+
+    func requireField(string key) as Fields
+        auto cursor = self.findField(key)
+        if cursor == null then throw ValueError "Missing BSON field " + key end
+        return cursor
     end
 
     func appendInt32(string key, c_int value)
@@ -353,6 +368,12 @@ export class Fields
         if self.handle == null then throw RuntimeError "Cannot initialize BSON iterator" end
     end
 
+    private create(_Iter source, bool children)
+        self.handle = _branch(source, children)
+        if self.handle == null then throw RuntimeError "Cannot copy BSON iterator" end
+        self.valid = not children
+    end
+
     destroy()
         _dropFields(self.handle)
     end
@@ -375,6 +396,49 @@ export class Fields
         self.valid = _advance(fields)
         self.done = not self.valid
         return self.valid
+    end
+
+    // All searches start at the next unread field, including duplicates.
+    func nextKey(string key, bool ignoreCase=false) as bool
+        auto fields = self.checked()
+        _validate(key)
+        if self.done then return false end
+        if ignoreCase then
+            self.valid = _findKeyCase(fields, key)
+        else
+            self.valid = _findKey(fields, key)
+        end
+        self.done = not self.valid
+        return self.valid
+    end
+
+    func descend(string path) as bool
+        auto fields = self.checked()
+        _validate(path)
+        if self.done then return false end
+        self.valid = _descend(fields, path)
+        self.done = not self.valid
+        return self.valid
+    end
+
+    func fork() as Fields
+        return Fields(self.current(), false)
+    end
+
+    func children() as Fields
+        auto iter = self.current()
+        if _type(iter) != BSON_TYPE_DOCUMENT and _type(iter) != BSON_TYPE_ARRAY then
+            throw ValueError "BSON field is not a document or array"
+        end
+        return Fields(iter, true)
+    end
+
+    func keyByteLength() as int
+        return int(_keyBytes(self.current()))
+    end
+
+    func offset() as int
+        return int(_fieldOffset(self.current()))
     end
 
     private func current() as _Iter

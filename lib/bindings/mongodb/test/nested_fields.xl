@@ -1,0 +1,45 @@
+import mongodb
+
+func main(...)
+    auto doc = mongodb.Document("{\"order.ref\":\"literal\",\"order\":{\"ref\":\"nested\",\"lines\":[{\"code\":\"box\",\"qty\":2},{\"code\":\"bag\",\"qty\":3}]}}")
+    auto direct = doc.requireField("order.ref")
+    auto deep = doc.findDescendant("order.ref")
+    if deep == null then throw ValueError "Missing reference" end
+    assert direct.asString() == "literal" and deep.asString() == "nested"
+    assert doc.findDescendant("order.lines.2.code") == null
+    assert doc.findDescendant("order.lines.0.qty.value") == null
+    assert doc.findDescendant("order.lines.01") == null
+    assert doc.findDescendant("ORDER.ref") == null
+    assert doc.findField("Order") == null
+    auto found = doc.findField("Order", true)
+    if found == null then throw ValueError "Missing order" end
+    assert found.key() == "order"
+    auto code = doc.findDescendant("order.lines.1.code")
+    if code == null then throw RuntimeError "Missing code" end
+    auto branch = code.fork()
+    auto enclosing = found.children()
+    found.close()
+    doc.clear()
+    doc.close()
+    assert code.offset() == 4 and code.keyByteLength() == 4
+    assert branch.offset() == code.offset()
+    assert code.next() and code.asInt32() == 3
+    assert code.offset() > 4 and not code.next()
+    code.close()
+    assert branch.asString() == "bag"
+    assert branch.nextKey("QTY", true) and branch.asInt32() == 3
+    assert not branch.next() and not branch.nextKey("code")
+    branch.close()
+    assert enclosing.descend("lines.0") and enclosing.key() == "0"
+    auto first = enclosing.children()
+    assert enclosing.next() and enclosing.key() == "1"
+    enclosing.close()
+    assert first.nextKey("code") and first.asString() == "box"
+    assert first.nextKey("qty") and first.asInt32() == 2
+    first.close()
+    assert deep.next() and deep.key() == "lines"
+    assert direct.next() and direct.key() == "order"
+    deep.close()
+    direct.close()
+    print("MongoDB nested fields ok")
+end

@@ -1,0 +1,49 @@
+import postgresql
+
+func main(...)
+    auto db = postgresql.connect(env.get("XLANG_PG_CONNINFO") ?? "")
+    array<bytes> chunks = []
+    try
+        assert db.query("CREATE TEMP TABLE original(id integer, data bytea)").ok()
+        assert db.query("CREATE TEMP TABLE cloned(LIKE original)").ok()
+        assert db.query("INSERT INTO original VALUES (1,decode('610062','hex')),(2,NULL),(3,decode('','hex'))").ok()
+        auto delivered, output = db.readCopy("COPY (SELECT * FROM original ORDER BY id) TO STDOUT (FORMAT binary)", func(bytes chunk) as bool
+            chunks.push(chunk)
+            return true
+        end)
+        assert delivered and chunks.length > 0
+        assert output.status() == postgresql.PGRES_COMMAND_OK and output.affectedRows() == "3"
+        output.close()
+        int index = 0
+        bool committed = db.withTransaction(func(postgresql.Connection tx) as bool
+            auto status = tx.writeCopy("COPY cloned FROM STDIN (FORMAT binary)", func() as bytes?
+                if index == chunks.length then return null end
+                index += 1
+                return chunks[index-1]
+            end)
+            assert status.status() == postgresql.PGRES_COMMAND_OK and status.affectedRows() == "3"
+            return true
+        end)
+        assert committed and index == chunks.length
+        assert (db.query("SELECT count(*) FROM original a JOIN cloned b ON a.id=b.id AND a.data IS NOT DISTINCT FROM b.data").cell(0,0) ?? "") == "3"
+
+        int calls = 0
+        auto empty = db.writeCopy("COPY cloned FROM STDIN", func() as bytes?
+            calls += 1
+            if calls == 1 then return b"" end
+            return null
+        end)
+        assert calls == 2 and empty.affectedRows() == "0"
+        auto allRows, finalResult = db.readCopy("COPY (SELECT * FROM cloned WHERE false) TO STDOUT", func(bytes row) as bool
+            calls += 1
+            return false
+        end)
+        assert allRows and finalResult.affectedRows() == "0" and calls == 2
+        assert db.getResult() == null
+        assert db.transactionStatus() == postgresql.PQTRANS_IDLE
+    finally
+        db.close()
+    end
+    assert chunks[0].length > 0
+    println("PostgreSQL COPY binary roundtrip ok")
+end

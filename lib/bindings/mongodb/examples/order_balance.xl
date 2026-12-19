@@ -1,0 +1,36 @@
+import mongodb
+
+// Sum the open quantities in one order. Field order can differ between rows.
+func main(...)
+    auto batch = mongodb.Document("{\"orders\":[{\"id\":\"R-17\",\"lines\":[{\"qty\":4,\"picked\":1},{\"picked\":3,\"qty\":8}]}]}")
+    auto order = batch.findDescendant("orders.0")
+    if order == null then throw ValueError "No order in batch" end
+    auto fields = order.children()
+    batch.close()
+    order.close()
+    string ticket = ""
+    mongodb.Fields? detail = null
+    while fields.next()
+        if fields.key() == "id" then ticket = fields.asString() end
+        if fields.key() == "lines" then detail = fields.children() end
+    end
+    fields.close()
+    if ticket == "" or detail == null then throw ValueError "Incomplete order" end
+    auto lines = detail
+
+    int remaining = 0
+    while lines.next()
+        auto row = lines.children()
+        int quantity = -1
+        int picked = -1
+        while row.next()
+            if row.key() == "qty" then quantity = int(row.asInt32()) end
+            if row.key() == "picked" then picked = int(row.asInt32()) end
+        end
+        row.close()
+        if picked < 0 or picked > quantity then throw ValueError "Invalid order line" end
+        remaining += quantity - picked
+    end
+    lines.close()
+    print(ticket + " remaining " + string(remaining))
+end

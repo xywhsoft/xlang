@@ -1,0 +1,61 @@
+import mongodb
+
+func main(...)
+    auto doc = mongodb.Document()
+    doc.appendInt32("", 9)
+    doc.appendInt32("sku", 1)
+    doc.appendInt32("SKU", 2)
+    doc.appendInt32("sku", 3)
+    doc.appendString("件号", "盒\0子")
+    auto cursor = doc.fields()
+    int rejected = 0
+    try
+        cursor.fork()
+    catch RuntimeError err
+        rejected += 1
+    end
+    assert cursor.nextKey("") and cursor.asInt32() == 9
+    assert cursor.offset() == 4 and cursor.keyByteLength() == 0
+    auto copy = cursor.fork()
+    assert copy.asInt32() == 9 and copy.nextKey("sku") and copy.asInt32() == 1
+    try
+        cursor.children()
+    catch ValueError err
+        rejected += 1
+    end
+    try
+        cursor.descend("invalid\0name")
+    catch ValueError err
+        rejected += 1
+    end
+    assert cursor.asInt32() == 9
+    assert cursor.nextKey("sku") and cursor.asInt32() == 1
+    assert cursor.nextKey("sku") and cursor.asInt32() == 3
+    assert copy.nextKey("sku", true) and copy.asInt32() == 2
+    auto saved = copy.fork()
+    assert cursor.nextKey("件号") and cursor.keyByteLength() == 6
+    assert cursor.asString() == "盒\0子"
+    assert not copy.descend("sku.missing")
+    assert not copy.next() and not copy.descend("件号")
+    try
+        copy.key()
+    catch RuntimeError err
+        rejected += 1
+    end
+    copy.close()
+    try
+        copy.nextKey("sku")
+    catch RuntimeError err
+        rejected += 1
+    end
+    doc.close()
+    cursor.close()
+    assert rejected == 5 and saved.asInt32() == 2
+    assert saved.nextKey("sku") and saved.asInt32() == 3
+    saved.close()
+    auto empty = mongodb.Document("{\"rows\":[],\"note\":{}}")
+    assert not empty.requireField("rows").children().next()
+    assert not empty.requireField("note").children().next()
+    empty.close()
+    print("MongoDB search boundaries ok")
+end

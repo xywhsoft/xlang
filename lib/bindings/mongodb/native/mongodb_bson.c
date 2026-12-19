@@ -115,6 +115,39 @@ API void xl_bson_fields_destroy(bson_iter_t *iter)
     bson_free(fields);
 }
 
+/* Only the leading iterator changes when descending. Its raw bytes still
+ * belong to the original snapshot, including a nested array or document. */
+API bool xl_bson_descend(bson_iter_t *iter, const char *path)
+{
+    bson_iter_t nested;
+    if (!bson_iter_find_descendant(iter, path, &nested)) return false;
+    *iter = nested;
+    return true;
+}
+
+/* Copy the active container, not the top-level document. Never accept a
+ * caller-provided offset or key length when resuming an iterator. */
+API bson_iter_t *xl_bson_branch(bson_iter_t *iter, bool children)
+{
+    bson_iter_t child;
+    if (children) {
+        if (!bson_iter_recurse(iter, &child)) return NULL;
+        iter = &child;
+    }
+    bson_t *snapshot = bson_new_from_data(iter->raw, iter->len);
+    if (!snapshot) return NULL;
+    Fields *copy = BSON_ALIGNED_ALLOC0(Fields);
+    copy->snapshot = snapshot;
+    bool ok = children ? bson_iter_init(&copy->iterator, snapshot) :
+        bson_iter_init_from_data_at_offset(&copy->iterator, bson_get_data(snapshot), snapshot->len,
+                                           bson_iter_offset(iter), bson_iter_key_len(iter));
+    if (!ok) {
+        xl_bson_fields_destroy(&copy->iterator);
+        return NULL;
+    }
+    return &copy->iterator;
+}
+
 API unsigned int xl_bson_type(const bson_iter_t *iter) { return bson_iter_type(iter); }
 
 API xstrview xl_bson_text(const bson_iter_t *iter)
