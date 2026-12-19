@@ -1,0 +1,18 @@
+import "xwork" as work
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto config = work.McpStdioConfig.open()
+    assert config.setArguments(array<string>["--offline"])
+    // 创建客户端时复制启动参数。本例只观察未连接状态，不启动外部程序。
+    auto client = work.McpClient.open(config, issue, "books", "books-provider")
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto info = work.McpInfo.open()
+    assert client.getInfo(info)
+    client.close()
+    println(info.serverName ?? "", info.connected, info.toolCount)
+    info.close()
+    issue.close()
+    return 0
+end

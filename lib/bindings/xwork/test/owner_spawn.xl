@@ -1,0 +1,85 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func answer(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
+    auto usage = llm.Usage()
+    if request.messageCount == 1 then
+        auto assistant = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
+#if XL_OS_WINDOWS
+        string args = "{\"argv\":[\"cmd.exe\",\"/d\",\"/c\",\"echo\",\"lease-check\"]}"
+#else
+        string args = "{\"argv\":[\"/bin/echo\",\"lease-check\"]}"
+#end
+        assert assistant.addToolCall("one", "spawn", args)
+        assert output.setMessageCopy(assistant, usage, llm.XLLM_FINISH_TOOL_CALLS)
+        assistant.close()
+    else
+        auto data = request.messageContentAt(c_size(2)) ?? ""
+        assert string.contains(data, "task_id")
+        assert output.setTextCopy("done", usage)
+    end
+    return llm.XLLM_RESULT_OK
+end
+
+func inspect(string temp)
+    // 刻意不创建 books.txt。权限探测找不到目标时，回调仍可返回统计结果。
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.openForTest(answer, model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentDefinitionConfig.open()
+    config.registerBuiltinTools = true
+    config.approvalMode = work.XWORK_APPROVAL_AUTO
+    auto def = work.AgentDefinition.open(config, issue, "books", "整理书目")
+    if def == null then throw RuntimeError issue.message end
+    config.close()
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto options = work.AgentOptions.open()
+    auto agent = work.Agent.openWithRuntime(runtime, def, options, session, issue, temp)
+    if agent == null then throw RuntimeError issue.message end
+    options.close()
+    def.close()
+    auto owner = work.ProcessOwner.open(c_uint(1))
+    assert owner.limit == 1 and owner.active == 0 and owner.acquired == 0
+    assert agent.setProcessOwner(owner, issue)
+    assert agent.runBegin(issue)
+    assert not agent.setProcessOwner(null, issue)
+    agent.runEnd()
+    auto result = work.RunResult.open()
+    if agent.run("检查", result, issue) != work.XWORK_RESULT_OK then throw RuntimeError issue.message end
+    result.close()
+    agent.close()
+    assert owner.acquired == 1 and runtime.taskCount == 1
+    auto tasks = runtime.taskSnapshot(uint64(0), issue)
+    if tasks == null then throw RuntimeError issue.message end
+    auto row = work.TaskInfo.open()
+    assert tasks.taskAt(c_size(0), row)
+    tasks.close()
+    array<uint64> ids = [row.taskId]
+    auto defaults = work.RunConfig.open()
+    auto status = runtime.waitTasks(ids, -1, work.XWORK_TASK_WAIT_ALL, defaults.deadline, issue)
+    defaults.close()
+    assert status.result == work.XWORK_RESULT_OK
+    assert status.completedTaskId == row.taskId and owner.active == 0
+    assert runtime.releaseTask(row.taskId, issue)
+    row.close()
+    assert owner.acquired == 1 and owner.active == 0 and owner.released == 1
+    runtime.close()
+    session.close()
+    issue.close()
+    owner.close()
+end
+
+func main(...) as int
+    auto temp = dir.temp(prefix="xl-work-process-")
+    try
+        inspect(temp)
+    finally
+        assert dir.delete(temp)
+    end
+    println("xwork process lease released after agent destruction and managed task release passed")
+    return 0
+end

@@ -12,10 +12,61 @@ extern "xworkSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap
 extern "xworkReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
 extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
 
+func noHeader(p.McpAuthorizationRequest request) as bool
+    return request.setHeader("")
+end
+
 func taskCycle(c_int scenario)
     auto issue = p.WorkError.open()
     auto runtime = p.Runtime.open(issue)
     if runtime == null then throw RuntimeError issue.message end
+    if scenario == 43 then
+        auto binding = runtime.setMcpAuthorizationProvider(noHeader)
+        if binding == null then throw RuntimeError "binding" end
+        binding.close()
+        runtime.close()
+        issue.close()
+        return
+    end
+    if scenario == 35 then
+        auto cfg = p.McpServerConfig.open()
+        assert cfg.configure("books", "local", "books-provider")
+        cfg.enabled = false
+        auto info = p.McpServerInfo.open()
+        assert runtime.registerMcpServer(cfg, issue)
+        assert runtime.mcpServerGetInfo("books", info) and not info.connected and not info.enabled
+        assert runtime.unregisterMcpServer("books", issue)
+        info.close()
+        cfg.close()
+        runtime.close()
+        issue.close()
+        return
+    end
+    if scenario == 36 then
+        auto cfg = p.McpStdioConfig.open()
+        auto client = p.McpClient.open(cfg, issue, "books", "books-provider")
+        if client == null then throw RuntimeError issue.message end
+        auto info = p.McpInfo.open()
+        assert client.getInfo(info) and not info.connected and info.toolCount == 0
+        info.close()
+        client.close()
+        cfg.close()
+        runtime.close()
+        issue.close()
+        return
+    end
+    if scenario == 34 then
+        auto row = p.ArtifactInfo.open()
+        auto chunk = p.ArtifactChunk.open()
+        assert not runtime.artifactAt(c_size(0), row)
+        assert not runtime.artifactGetInfo(uint64(1), row)
+        assert not runtime.readArtifact(uint64(1), uint64(0), c_size(0), chunk, issue) and chunk.size == 0
+        chunk.close()
+        row.close()
+        runtime.close()
+        issue.close()
+        return
+    end
     if scenario == 2 then
         assert runtime.taskCount == 0
         runtime.close()
@@ -198,6 +249,18 @@ func definitionCycle()
     issue.close()
 end
 
+func modelReply(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
+    auto usage = llm.Usage()
+    usage.uTotalTokens = uint64(5)
+    if not output.setTextCopy("done", usage) then return llm.XLLM_RESULT_ERROR end
+    return llm.XLLM_RESULT_OK
+end
+
+func bookCount(p.ToolInvocation request, p.ToolResultWriter writer) as c_int
+    if not writer.writeText("3") or not writer.setSuccess(true) then return p.XWORK_RESULT_ERROR end
+    return p.XWORK_RESULT_OK
+end
+
 func agentCycle(c_int scenario)
     auto model = llm.ModelError.open()
     auto session = sessions.Session.open(model)
@@ -221,15 +284,117 @@ func agentCycle(c_int scenario)
         auto opts = p.AgentOptions.open()
         auto agent = p.Agent.openWithRuntime(runtime, def, opts, session, issue, ".")
         if agent == null then throw RuntimeError issue.message end
+        if scenario == 33 then
+            auto jobOptions = p.ScheduledTaskConfig.open()
+            auto job = runtime.createScheduledTask(jobOptions, issue, "book")
+            jobOptions.close()
+            assert job.created and runtime.startScheduledTask(job.taskId, issue)
+            assert runtime.finishScheduledTask(job.taskId, p.XWORK_RESULT_OK, "done", issue)
+            auto notices = p.TaskNotices.open()
+            assert agent.takeTaskNotices(notices, c_size(1)) and notices.count == 1
+            assert notices.taskId(c_size(0)) == job.taskId and (notices.preview(c_size(0)) ?? "") == "done"
+            notices.close()
+        end
         runtime.close()
         def.close()
         opts.close()
         config.close()
-        if scenario == 23 then
+        if scenario == 23 or scenario == 33 then
             assert agent.toolCount == 0
         elseif scenario == 24 then
             assert agent.runBegin(issue)
             agent.runEnd()
+        elseif scenario == 42 then
+            auto owner = p.ProcessOwner.open(c_uint(1))
+            assert agent.setProcessOwner(owner, issue)
+            assert agent.setProcessOwner(null, issue)
+            owner.close()
+        elseif scenario == 40 or scenario == 41 then
+            auto handler = p.ToolHandler.open(bookCount)
+            handler.effects = p.XWORK_TOOL_EFFECT_READ_ONLY
+            if scenario == 40 then
+                assert agent.registerTool(handler, issue, "count_books", "count", "{}")
+                assert agent.unregisterTool("count_books", issue)
+            else
+                auto list = p.ToolDefinitions.open()
+                assert list.add(handler, "count_books", "count", "{}")
+                auto added = agent.replaceToolsBySource("books", list, issue)
+                assert added.ok and added.removed == 0
+                list.close()
+                auto removed = agent.unregisterToolsBySource("books", issue)
+                assert removed.ok and removed.removed == 1
+            end
+            handler.close()
+        elseif scenario == 39 then
+            auto executor = p.Executor.bind(agent, issue)
+            if executor == null then throw RuntimeError issue.message end
+            executor.unbind()
+        elseif scenario == 37 or scenario == 38 then
+            auto settings = p.RunConfig.open()
+            auto info = p.RunInfo.open()
+            auto run = p.Run.open(agent, settings, issue, "prompt")
+            if run == null then throw RuntimeError issue.message end
+            assert run.getInfo(info) and info.state == p.XWORK_RUN_CREATED
+            if scenario == 38 then
+                auto result = p.RunResult.open()
+                assert run.start(issue)
+                assert run.wait(settings.deadline, result, issue) == p.XWORK_RESULT_ERROR
+                assert run.getInfo(info) and info.state == p.XWORK_RUN_FAILED
+                result.close()
+            end
+            run.close()
+            info.close()
+            settings.close()
+        elseif scenario == 31 or scenario == 32 then
+            assert session.setTestCall(modelReply)
+            auto result = p.RunResult.open()
+            if scenario == 31 then
+                assert agent.run("prompt", result, issue) == p.XWORK_RESULT_OK
+            else
+                auto turn = session.beginTurn()
+                assert session.addText(turn, llm.XLLM_ROLE_USER, "prompt")
+                auto options = p.ResumeOptions.open()
+                assert agent.resumeWithOptions(options, result, issue) == p.XWORK_RESULT_OK
+                options.close()
+            end
+            assert result.modelCalls == 1 and result.lastUsage.uTotalTokens == 5
+            assert (result.finalText ?? "") == "done"
+            result.close()
+        elseif scenario == 30 then
+            auto turn = session.beginTurn()
+            auto msg = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
+            assert msg.addToolCall("id", "missing", "{}") and session.addMessage(turn, msg)
+            auto snap = agent.recoverySnapshot(issue)
+            if snap == null then throw RuntimeError issue.message end
+            auto row = p.RecoveryCallInfo.open()
+            assert snap.count == 1 and snap.at(c_size(0), row) and row.turn == turn and not row.toolAvailable
+            row.close()
+            snap.close()
+            msg.close()
+        elseif scenario == 29 then
+            auto sub = p.SubagentDefinitionConfig.open()
+            assert agent.replaceSubagentDefinitions(sub, issue, "book", "books", "lookup")
+            auto roster = agent.subagentCatalogSnapshot()
+            if roster == null then throw RuntimeError "roster" end
+            auto row = p.SubagentDefinitionInfo.open()
+            assert roster.definitionAt(c_size(0), row) and row.readOnly and row.maxTurns == 8
+            row.close()
+            roster.close()
+            sub.close()
+        elseif scenario == 28 then
+            assert agent.registerBuiltinReadOnlyTools(issue)
+            auto calls = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
+            assert calls.addToolCall("one", "read", "{\"path\":\".\"}")
+            assert calls.addToolCall("two", "read", "{\"path\":\".\"}")
+            auto plan = agent.planToolBatch(calls, issue)
+            if plan == null then throw RuntimeError issue.message end
+            auto item = p.ToolBatchItemInfo.open()
+            assert plan.count == 2 and plan.waveCount == 1 and plan.itemAt(c_size(1), item)
+            assert item.sequence == 1 and item.wave == 0 and item.resourceCount == 1
+            assert item.resourceAccessAt(c_size(0)) == p.XWORK_RESOURCE_ACCESS_READ
+            item.close()
+            plan.close()
+            calls.close()
         elseif scenario == 27 then
             auto digest = agent.taskWatchdog()
             assert digest.ok and digest.runningTasks == 0 and not digest.shouldWake
@@ -274,7 +439,7 @@ func measure(bool native, int count, c_int scenario)
         elseif scenario == 1 then
             auto limits = p.Work.runtimeConfigInit()
             assert limits.uMaxTasks == 64 and limits.iMaxRetainedEventBytes == 8388608
-        elseif scenario < 8 then
+        elseif scenario < 8 or (scenario >= 34 and scenario <= 36) or scenario == 43 then
             taskCycle(scenario)
         elseif scenario < 14 then
             scheduleCycle(scenario)
@@ -332,6 +497,22 @@ func main(...) as int
     if name == "catalog" then mode = 25 end
     if name == "serial" then mode = 26 end
     if name == "watch" then mode = 27 end
+    if name == "batch" then mode = 28 end
+    if name == "subagents" then mode = 29 end
+    if name == "recovery" then mode = 30 end
+    if name == "run" then mode = 31 end
+    if name == "resume-turn" then mode = 32 end
+    if name == "notices" then mode = 33 end
+    if name == "artifact-miss" then mode = 34 end
+    if name == "mcp-server" then mode = 35 end
+    if name == "mcp-stdio" then mode = 36 end
+    if name == "async-create" then mode = 37 end
+    if name == "async-wait" then mode = 38 end
+    if name == "executor" then mode = 39 end
+    if name == "tool-register" then mode = 40 end
+    if name == "tool-replace" then mode = 41 end
+    if name == "process-owner" then mode = 42 end
+    if name == "mcp-auth" then mode = 43 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

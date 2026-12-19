@@ -1,0 +1,32 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    auto settings = work.RunConfig.open()
+    auto info = work.RunInfo.open()
+    auto run = work.Run.open(agent, settings, issue, "整理这份目录")
+    if run == null then throw RuntimeError issue.message end
+    assert run.getInfo(info)
+    println(info.state == work.XWORK_RUN_CREATED, info.runId != 0, info.resume)
+    // 未启动的任务也可以安全地释放，提示不会进入会话。
+    run.close()
+    println(session.entryCount)
+    info.close()
+    settings.close()
+    agent.close()
+    session.close()
+    issue.close()
+    return 0
+end

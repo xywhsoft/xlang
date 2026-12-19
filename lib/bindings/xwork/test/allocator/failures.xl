@@ -503,6 +503,23 @@ func agentFailures(work.WorkError issue)
     auto next = work.Agent.openWithRuntime(runtime, def, opts, session, issue, ".")
     if next == null then throw RuntimeError issue.message end
     assert next.registerBuiltinReadOnlyTools(issue)
+    auto calls = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
+    assert calls.addToolCall("first", "unknown") and calls.addToolCall("second", "unknown")
+    saved = live()
+    // Plan, entry array and the two copied tool names. The same agent must
+    // be reusable after rolling back every partially constructed plan.
+    for i in range(4)
+        failAfter(c_size(i))
+        auto failed = next.planToolBatch(calls, issue)
+        assert disarm() and failed == null and live() == saved
+        assert issue.code == work.XWORK_ERROR_OUT_OF_MEMORY
+        auto plan = next.planToolBatch(calls, issue)
+        if plan == null then throw RuntimeError issue.message end
+        assert plan.waveCount == 2
+        plan.close()
+        assert live() == saved
+    end
+    calls.close()
     auto rule = work.ToolConcurrencyConfig.open()
     auto row = work.ToolInfo.open()
     assert next.toolAt(c_size(0), row)
@@ -516,6 +533,45 @@ func agentFailures(work.WorkError issue)
     end
     assert next.configureToolConcurrency(rule, issue, "read", "books")
     assert row.catalogGeneration != next.toolRegistryGeneration
+    auto sub = work.SubagentDefinitionConfig.open()
+    assert sub.setTools(array<string>["read"])
+    assert sub.setSkills(array<string>["lookup", "report"])
+    auto catalog = next.subagentCatalogSnapshot()
+    if catalog == null then throw RuntimeError "catalog" end
+    saved = live()
+    // Catalog, entries, three required strings, tool list and copied tool,
+    // then the skill list and each of its two strings (12c4ab09).
+    for i in range(10)
+        failAfter(c_size(i))
+        bool changed = next.replaceSubagentDefinitions(sub, issue, "book", "books", "lookup")
+        assert disarm() and not changed and live() == saved
+        auto old = next.subagentCatalogSnapshot()
+        if old == null then throw RuntimeError "old generation" end
+        assert old.generation == catalog.generation and old.count == 0
+        old.close()
+    end
+    assert next.replaceSubagentDefinitions(sub, issue, "book", "books", "lookup")
+    assert next.subagentTypeCount == 1
+    sub.close()
+    catalog.close()
+    auto turn = session.beginTurn()
+    auto message = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
+    assert message.addToolCall("pending", "read", "{}")
+    assert session.addMessage(turn, message)
+    message.close()
+    saved = live()
+    // Snapshot, table and three strings for one pending call.
+    for i in range(5)
+        failAfter(c_size(i))
+        auto failed = next.recoverySnapshot(issue)
+        assert disarm() and failed == null and live() == saved
+        assert issue.code == work.XWORK_ERROR_OUT_OF_MEMORY
+    end
+    auto restored = next.recoverySnapshot(issue)
+    if restored == null then throw RuntimeError issue.message end
+    assert restored.count == 1
+    restored.close()
+    assert live() == saved
     next.close()
     assert row.parallelSafe and (row.name ?? "") == "read"
     row.close()

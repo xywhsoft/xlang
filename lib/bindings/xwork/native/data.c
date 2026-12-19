@@ -262,6 +262,13 @@ static bool destroyAgent(void* raw)
 {
     XL6WorkAgent* agent = raw;
     if (agent->native) xworkAgentDestroy(agent->native);
+    xl6WorkDropProcessOwner(agent->processOwner);
+    while (agent->mcpClients) {
+        XL6WorkMcpLink* link = agent->mcpClients;
+        agent->mcpClients = link->next;
+        xl6WorkDropMcpClient(link->client);
+        xrtFree(link);
+    }
     if (agent->client) xl6XllmReleaseClient(agent->client);
     if (agent->session && !xl6ForeignViewReleaseV1(agent->session) && !xrtGetError())
         xrtSetErrorKind(XERR_STATE);
@@ -286,12 +293,20 @@ static bool agentBusy(const void* raw)
     return ((const XL6WorkAgent*)raw)->active != 0;
 }
 
+static bool requestAgentClose(void* raw)
+{
+    if (!((XL6WorkAgent*)raw)->dependents) return true;
+    xrtSetErrorKind(XERR_STATE);
+    return false;
+}
+
 static bool beginAgent(void* raw, void* storage)
 {
     XL6WorkAgent* agent = raw;
     XL6WorkAgentScope* scope = storage;
     if (agent->active == SIZE_MAX) { xrtSetErrorKind(XERR_RANGE); return false; }
-    if (!xl6ForeignViewCallBeginV1(agent->session, &scope->writer, NULL, 0)) return false;
+    if (!xl6ForeignViewCallBeginV1(agent->session, &scope->writer,
+                                    &scope->writerScope, sizeof(scope->writerScope))) return false;
     ++agent->active;
     scope->agent = agent;
     return true;
@@ -309,7 +324,8 @@ const XL6_ForeignViewDescriptorV1 xl6WorkAgentPolicy = {
     .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
     .family = "xwork.agent", .watchAlignment = 1,
     .callBytes = sizeof(XL6WorkAgentScope), .callAlignment = _Alignof(XL6WorkAgentScope),
-    .Busy = agentBusy, .CallBegin = beginAgent, .CallEnd = endAgent, .TraceRaw = traceAgent,
+    .Busy = agentBusy, .RequestClose = requestAgentClose,
+    .CallBegin = beginAgent, .CallEnd = endAgent, .TraceRaw = traceAgent,
     .Destroy = destroyAgent, .DestroyUnadopted = destroyAgent,
     /* Destruction never touches the borrowed writer. It must still work
      * after an explicit Session.close() made method entry fail. */
@@ -323,6 +339,7 @@ const XL6_ForeignViewDescriptorV1 xl6WorkAgentConfigPolicy = {
 };
 
 typedef struct AgentInputs {
+    uint8_t writerScope;
     XL6_ForeignViewCallV1 call;
     XL6_NativeHandleAccessV1 access;
     XL6WorkAgent* agent;
@@ -330,7 +347,8 @@ typedef struct AgentInputs {
 
 static bool prepareAgent(AgentInputs* inputs, XL6_ForeignView* session, XL6XllmClient* client, xvalue* token)
 {
-    if (!xl6ForeignViewCallBeginV1(session, &inputs->call, NULL, 0)) return false;
+    if (!xl6ForeignViewCallBeginV1(session, &inputs->call,
+                                    &inputs->writerScope, sizeof(inputs->writerScope))) return false;
     if (token) {
         xvalue* handle = xrtValueObjectGet(token, XRT_STR_LITERAL("handle"));
         if (!xl6NativeHandleAccessBeginV1(handle, xl6CancellationTokenHandlePolicyV1Get(),
@@ -425,3 +443,971 @@ const XL6_ForeignViewDescriptorV1 xl6WorkToolConcurrencyPolicy = {
     .family = "xwork.tool-concurrency", .watchAlignment = 1, .callAlignment = 1,
     .Destroy = freeRecord, .DestroyUnadopted = freeRecord
 };
+
+static bool destroyBatchPlan(void* raw)
+{
+    xworkToolBatchPlanRelease(raw);
+    return true;
+}
+
+static bool destroyBatchItem(void* raw)
+{
+    xl6WorkDropBatchItem(raw);
+    xrtFree(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkBatchPlanPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.batch-plan", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyBatchPlan, .DestroyUnadopted = destroyBatchPlan
+};
+
+const XL6_ForeignViewDescriptorV1 xl6WorkBatchItemPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.batch-item", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyBatchItem, .DestroyUnadopted = destroyBatchItem
+};
+
+static bool destroySubagentConfig(void* raw)
+{
+    xl6WorkDropSubagentConfig(raw);
+    xrtFree(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkSubagentConfigPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.subagent-config", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroySubagentConfig, .DestroyUnadopted = destroySubagentConfig
+};
+
+static bool destroySubagentType(void* raw)
+{
+    xl6WorkDropSubagentType(raw);
+    xrtFree(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkSubagentTypePolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.subagent-type", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroySubagentType, .DestroyUnadopted = destroySubagentType
+};
+
+static bool destroySubagentInfo(void* raw)
+{
+    xl6WorkDropSubagentInfo(raw);
+    xrtFree(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkSubagentInfoPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.subagent-info", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroySubagentInfo, .DestroyUnadopted = destroySubagentInfo
+};
+
+static bool destroySubagentList(void* raw)
+{
+    xl6WorkDropSubagentList(raw);
+    xrtFree(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkSubagentListPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.subagent-list", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroySubagentList, .DestroyUnadopted = destroySubagentList
+};
+
+static bool destroySubagentCatalog(void* raw)
+{
+    xworkSubagentCatalogRelease(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkSubagentCatalogPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.subagent-catalog", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroySubagentCatalog, .DestroyUnadopted = destroySubagentCatalog
+};
+
+static bool destroyRecoveryInfo(void* raw)
+{
+    xl6WorkDropRecoveryInfo(raw);
+    xrtFree(raw);
+    return true;
+}
+
+static bool destroyRecoverySnapshot(void* raw)
+{
+    xworkRecoverySnapshotRelease(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkRecoveryInfoPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.recovery-info", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyRecoveryInfo, .DestroyUnadopted = destroyRecoveryInfo
+};
+
+const XL6_ForeignViewDescriptorV1 xl6WorkRecoverySnapshotPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.recovery-snapshot", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyRecoverySnapshot, .DestroyUnadopted = destroyRecoverySnapshot
+};
+
+static bool destroyRunResult(void* raw)
+{
+    xworkRunResultUnit(raw);
+    xrtFree(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkRunResultPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.run-result", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyRunResult, .DestroyUnadopted = destroyRunResult
+};
+
+static bool destroyResumeOptions(void* raw)
+{
+    xl6WorkDropResumeOptions(raw);
+    xrtFree(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkResumeOptionsPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.resume-options", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyResumeOptions, .DestroyUnadopted = destroyResumeOptions
+};
+
+const XL6_ForeignViewDescriptorV1 xl6WorkRecoveryDecisionPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.recovery-decision", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = freeRecord, .DestroyUnadopted = freeRecord
+};
+
+const XL6_ForeignViewDescriptorV1 xl6WorkReadOnlySubagentConfigPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.read-only-subagent-config", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = freeRecord, .DestroyUnadopted = freeRecord
+};
+
+static bool destroyTaskNotices(void* raw)
+{
+    xl6WorkDropNotices(raw);
+    xrtFree(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkTaskNoticesPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.task-notices", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyTaskNotices, .DestroyUnadopted = destroyTaskNotices
+};
+
+static bool destroyArtifactInfo(void* raw)
+{
+    xl6WorkDropArtifactInfo(raw);
+    xrtFree(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkArtifactInfoPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.artifact-info", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyArtifactInfo, .DestroyUnadopted = destroyArtifactInfo
+};
+
+static bool destroyArtifactChunk(void* raw)
+{
+    xworkArtifactChunkUnit(raw);
+    xrtFree(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkArtifactChunkPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.artifact-chunk", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyArtifactChunk, .DestroyUnadopted = destroyArtifactChunk
+};
+
+static bool destroyMcpServerConfig(void* raw)
+{
+    xl6WorkDropMcpServerConfig(raw);
+    xrtFree(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkMcpServerConfigPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.mcp-server-config", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyMcpServerConfig, .DestroyUnadopted = destroyMcpServerConfig
+};
+
+static bool destroyMcpServers(void* raw)
+{
+    xl6WorkDropMcpServers(raw);
+    xrtFree(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkMcpServersPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.mcp-servers", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyMcpServers, .DestroyUnadopted = destroyMcpServers
+};
+
+static bool destroyMcpServerInfo(void* raw)
+{
+    xl6WorkDropMcpServerInfo(raw);
+    xrtFree(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkMcpServerInfoPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.mcp-server-info", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyMcpServerInfo, .DestroyUnadopted = destroyMcpServerInfo
+};
+
+static bool destroyMcpJson(void* raw)
+{
+    xl6WorkDropMcpJson(raw);
+    xrtFree(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkMcpJsonPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.mcp-json", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyMcpJson, .DestroyUnadopted = destroyMcpJson
+};
+
+static bool destroyMcpStdioConfig(void* raw)
+{
+    xl6WorkDropMcpStdioConfig(raw);
+    xrtFree(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkMcpStdioConfigPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.mcp-stdio-config", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyMcpStdioConfig, .DestroyUnadopted = destroyMcpStdioConfig
+};
+
+static bool destroyMcpInfo(void* raw)
+{
+    xl6WorkDropMcpInfo(raw);
+    xrtFree(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkMcpInfoPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.mcp-info", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyMcpInfo, .DestroyUnadopted = destroyMcpInfo
+};
+
+static bool destroyMcpClient(void* raw)
+{
+    xl6WorkDropMcpClient(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkMcpClientPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.mcp-client", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyMcpClient, .DestroyUnadopted = destroyMcpClient
+};
+
+const XL6_ForeignViewDescriptorV1 xl6WorkRunConfigPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.run-config", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = freeRecord, .DestroyUnadopted = freeRecord
+};
+
+const XL6_ForeignViewDescriptorV1 xl6WorkRunInfoPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.run-info", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = freeRecord, .DestroyUnadopted = freeRecord
+};
+
+static void finishWorkerLoan(XL6WorkRun* run)
+{
+    if (!run->writer) return;
+    xl6SessionSetDriverData(run->writer, run->driver);
+    if (run->driver) --run->driver->workerReaders;
+    if (run->agent->client) --run->agent->client->workerReaders;
+    run->writer = NULL;
+    run->driver = NULL;
+}
+
+static bool destroyRun(void* raw)
+{
+    XL6WorkRun* run = raw;
+    /* Cancels and joins before returning the single-writer session. */
+    xworkRunDestroy(run->native);
+    finishWorkerLoan(run);
+    --run->agent->dependents;
+    bool ok = xl6ForeignViewReleaseV1(run->owner);
+    xrtFree(run);
+    return ok;
+}
+
+void xl6WorkDropRun(XL6WorkRun* run)
+{
+    if (run) (void)destroyRun(run);
+}
+
+static bool traceRun(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
+{
+    return visit(xl6ForeignViewOwnershipV1(((const XL6WorkRun*)raw)->owner), context);
+}
+
+static bool runBusy(const void* raw) { return ((const XL6WorkRun*)raw)->writer != NULL; }
+
+const XL6_ForeignViewDescriptorV1 xl6WorkRunPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.run", .watchAlignment = 1, .callAlignment = 1,
+    .TraceRaw = traceRun, .Busy = runBusy,
+    .Destroy = destroyRun, .DestroyUnadopted = destroyRun
+};
+
+int xl6WorkCreateRun(XL6_ForeignView* owner, const xwork_run_config* config, xwork_error* issue,
+                     const char* prompt, const xllm_message* message, const XL6WorkResumeOptions* options,
+                     XL6WorkRun** output)
+{
+    *output = NULL;
+    XL6WorkAgentScope scope = {0};
+    XL6_ForeignViewCallV1 call = {0};
+    if (!xl6ForeignViewCallBeginV1(owner, &call, &scope, sizeof(scope))) return -1;
+    XL6WorkAgent* agent = call.raw;
+    xwork_run_config local = *config;
+    local.sPrompt = prompt;
+    local.pResumeOptions = options ? &options->value : NULL;
+    xwork_run* native = message ? xworkRunCreateWithUserMessage(agent->native, &local, message, issue)
+                                : xworkRunCreate(agent->native, &local, issue);
+    XL6WorkRun* run = NULL;
+    int status = 0;
+    if (native) {
+        run = xrtCalloc(1, sizeof(*run));
+        if (!run || agent->dependents == SIZE_MAX || !(run->owner = xl6ForeignViewRetainV1(owner))) {
+            xworkRunDestroy(native);
+            xrtFree(run);
+            run = NULL;
+            status = -1;
+        } else {
+            ++agent->dependents;
+            run->native = native;
+            run->agent = agent;
+        }
+    }
+    if (!xl6ForeignViewCallEndV1(&call)) {
+        xl6WorkDropRun(run);
+        return -1;
+    }
+    *output = run;
+    return status;
+}
+
+static bool workerClientAllowed(const XL6XllmClient* client)
+{
+    return !client || (!client->hooks && !client->active && client->workerReaders <= SIZE_MAX - 2);
+}
+
+bool xl6WorkStartRun(XL6WorkRun* run, xwork_error* issue)
+{
+    if (run->writer) return xworkRunStart(run->native, issue);
+    XL6WorkAgentScope scope = {0};
+    XL6_ForeignViewCallV1 call = {0};
+    if (!xl6ForeignViewCallBeginV1(run->owner, &call, &scope, sizeof(scope))) return false;
+    xllm_session* writer = scope.writer.raw;
+    XL6SessionDriver driver = xl6SessionGetDriver(writer);
+    XL6XllmClient* client = run->agent->client;
+    xllm_session_state state = xllmSessionGetState(writer);
+    bool ok = false;
+    /* No foreign-thread callback entry. Stable data owned by hooks or
+     * an active compaction must not be mutated by the worker either. */
+    if (run->agent->active > 1 || driver.test || xl6SessionCallbacksOf(writer) ||
+        xl6SessionStrategyOf(writer) || !workerClientAllowed(driver.client) ||
+        !workerClientAllowed(client) || state == XLLM_SESSION_STATE_MODEL_IN_FLIGHT ||
+        state >= XLLM_SESSION_STATE_COMPACTION_PREPARED) {
+        xworkErrorInit(issue);
+        issue->eCode = XWORK_ERROR_POLICY;
+        strcpy(issue->sMessage, "asynchronous runs require an idle writer without language callbacks");
+    } else {
+        run->writer = writer;
+        run->driver = driver.client;
+        if (driver.client) ++driver.client->workerReaders;
+        if (client) ++client->workerReaders;
+        xl6SessionSetDriverData(writer, &run->marker);
+        ok = xworkRunStart(run->native, issue);
+        if (!ok) finishWorkerLoan(run);
+    }
+    return xl6ForeignViewCallEndV1(&call) && ok;
+}
+
+bool xl6WorkGetRunInfo(XL6WorkRun* run, xwork_run_info* info)
+{
+    if (!xworkRunGetInfo(run->native, info)) return false;
+    if (info->eState != XWORK_RUN_CREATED && info->eState != XWORK_RUN_RUNNING)
+        finishWorkerLoan(run);
+    return true;
+}
+
+xwork_result xl6WorkWaitRun(XL6WorkRun* run, uint64_t deadline, xwork_run_result* result, xwork_error* issue)
+{
+    xwork_run_result next = {0};
+    xwork_result status = xworkRunWait(run->native, deadline, &next, issue);
+    if (run->writer) {
+        /* A wait timeout is not necessarily the end of the operation. */
+        xwork_run_info info;
+        xworkRunInfoInit(&info);
+        (void)xl6WorkGetRunInfo(run, &info);
+    }
+    return xl6WorkFinishRun(result, &next, status);
+}
+
+static bool destroyExecutor(void* raw)
+{
+    XL6WorkExecutor* executor = raw;
+    xworkExecutorUnbind(&executor->native);
+    --executor->agent->dependents;
+    bool ok = xl6ForeignViewReleaseV1(executor->owner);
+    xrtFree(executor);
+    return ok;
+}
+
+void xl6WorkDropExecutor(XL6WorkExecutor* executor)
+{
+    if (executor) (void)destroyExecutor(executor);
+}
+
+static bool traceExecutor(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
+{
+    return visit(xl6ForeignViewOwnershipV1(((const XL6WorkExecutor*)raw)->owner), context);
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkExecutorPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.executor", .watchAlignment = 1, .callAlignment = 1,
+    .TraceRaw = traceExecutor,
+    .Destroy = destroyExecutor, .DestroyUnadopted = destroyExecutor
+};
+
+int xl6WorkBindExecutor(XL6_ForeignView* owner, xwork_error* issue, XL6WorkExecutor** output)
+{
+    *output = NULL;
+    XL6WorkAgentScope scope = {0};
+    XL6_ForeignViewCallV1 call = {0};
+    if (!xl6ForeignViewCallBeginV1(owner, &call, &scope, sizeof(scope))) return -1;
+    XL6WorkAgent* agent = call.raw;
+    int status = 0;
+    XL6WorkExecutor* executor = xrtCalloc(1, sizeof(*executor));
+    if (!executor || agent->dependents == SIZE_MAX || !(executor->owner = xl6ForeignViewRetainV1(owner))) {
+        xrtFree(executor);
+        executor = NULL;
+        status = -1;
+    } else if (!xworkExecutorBind(&executor->native, agent->native, issue)) {
+        (void)xl6ForeignViewReleaseV1(executor->owner);
+        xrtFree(executor);
+        executor = NULL;
+    } else {
+        ++agent->dependents;
+        executor->agent = agent;
+    }
+    if (!xl6ForeignViewCallEndV1(&call)) {
+        xl6WorkDropExecutor(executor);
+        return -1;
+    }
+    *output = executor;
+    return status;
+}
+
+int xl6WorkExecuteSession(XL6WorkExecutor* executor, const char* prompt, xwork_error* issue, xllm_error* model,
+                          const xllm_run_policy* policy, xllm_run_summary** output)
+{
+    *output = NULL;
+    XL6WorkAgentScope scope = {0};
+    XL6_ForeignViewCallV1 call = {0};
+    if (!xl6ForeignViewCallBeginV1(executor->owner, &call, &scope, sizeof(scope))) return -1;
+    int status = 0;
+    if (xworkAgentRunBegin(executor->agent->native, issue)) {
+        /* Use the session provider's normal hook, driver and compaction
+         * lifetime. XWORK retains its own executor result buffers. */
+        XL6SessionRunInput input = {0};
+        input.prompt = prompt;
+        input.nativeExecutor = &executor->native;
+        status = xl6SessionRun(scope.writer.raw, model, NULL, &input, policy, output);
+        xworkAgentRunEnd(executor->agent->native);
+    }
+    if (!xl6ForeignViewCallEndV1(&call)) {
+        if (*output) xl6RunSummaryRelease(*output);
+        *output = NULL;
+        return -1;
+    }
+    return status;
+}
+
+/* Catalogs, snapshots and definition lists can outlive the language handle.
+ * They only own atomic references to the C shell. The language callback is
+ * traced once by ToolHandler and is disconnected when that handle closes. */
+static bool retainReference(xatomic32* references)
+{
+    uint32 count = xrtAtomic32Load(references, XMEMORY_RELAXED);
+    while (count && count < UINT32_MAX) {
+        if (xrtAtomic32CompareExchange(references, &count, count + 1,
+                                       XMEMORY_RELAXED, XMEMORY_RELAXED)) return true;
+    }
+    return false;
+}
+
+static bool retainHandler(void* raw)
+{
+    return retainReference(&((XL6WorkHandler*)raw)->references);
+}
+
+static void releaseHandler(void* raw)
+{
+    XL6WorkHandler* handler = raw;
+    if (xrtAtomic32FetchSub(&handler->references, 1, XMEMORY_SEQ_CST) == 1) xrtFree(handler);
+}
+
+static bool traceHandler(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
+{
+    const XL6WorkHandler* handler = raw;
+    return !handler->owner.reference.Data || visit(handler->owner.reference, context);
+}
+
+void xl6WorkDropHandler(XL6WorkHandler* handler)
+{
+    if (!handler) return;
+    XL6SessionCallbackOwner owner = handler->owner;
+    handler->callbacks = (XL6WorkCallbacks){0};
+    handler->owner = (XL6SessionCallbackOwner){0};
+    if (owner.reference.Data) (void)owner.Drop(owner.reference.Data);
+    releaseHandler(handler);
+}
+
+static bool destroyHandler(void* raw)
+{
+    xl6WorkDropHandler(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkHandlerPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.tool-handler", .watchAlignment = 1, .callAlignment = 1,
+    .TraceRaw = traceHandler, .Destroy = destroyHandler, .DestroyUnadopted = destroyHandler
+};
+
+int xl6WorkNewHandler(const XL6WorkCallbacks* callbacks, const XL6SessionCallbackOwner* owner, XL6WorkHandler** output)
+{
+    *output = NULL;
+    if (!callbacks || !callbacks->execute || !callbacks->user || !owner ||
+        !owner->reference.Data || !owner->Hold || !owner->Drop) return -1;
+    XL6WorkHandler* handler = xrtCalloc(1, sizeof(*handler));
+    if (!handler) return -1;
+    if (!owner->Hold(owner->reference.Data)) {
+        xrtFree(handler);
+        return -1;
+    }
+    xrtAtomic32Init(&handler->references, 1);
+    handler->thread = xrtThreadCurrentId();
+    handler->owner = *owner;
+    handler->callbacks = *callbacks;
+    *output = handler;
+    return 0;
+}
+
+static xwork_result handlerError(xwork_error* issue, const char* message)
+{
+    if (issue) {
+        xworkErrorInit(issue);
+        issue->eCode = XWORK_ERROR_POLICY;
+        memcpy(issue->sMessage, message, strlen(message) + 1);
+    }
+    return XWORK_RESULT_ERROR;
+}
+
+static xwork_result invokeHandler(XL6WorkHandler* handler, const xwork_tool_context* context,
+                                  const char* arguments, xwork_tool_result_writer* result,
+                                  xwork_permission_resource_writer* resources, xwork_error* issue)
+{
+    /* Check the immutable thread id before touching owner-thread state.
+     * A nested close may disconnect the handler during either callback. */
+    if (handler->thread != xrtThreadCurrentId())
+        return handlerError(issue, "xlang tools require the creator thread");
+    XL6SessionCallbackOwner owner = handler->owner;
+    XL6WorkCallbacks callbacks = handler->callbacks;
+    if (!owner.reference.Data || !owner.Hold(owner.reference.Data))
+        return handlerError(issue, "xlang tool handler is closed");
+    XL6WorkInvocation call = {context, arguments};
+    XL6WorkResultWriter writer = {result, context};
+    int status = result ? callbacks.execute(&call, &writer, callbacks.user)
+                        : callbacks.describe(&call, resources, callbacks.user);
+    (void)owner.Drop(owner.reference.Data);
+    if (status > XWORK_RESULT_OK || status < XWORK_RESULT_TIMEOUT)
+        return handlerError(issue, "invalid xlang tool result");
+    return (xwork_result)status;
+}
+
+static xwork_result executeHandler(void* raw, const xwork_tool_context* context, const char* arguments,
+                                   xwork_tool_result_writer* writer, xwork_error* issue)
+{
+    return invokeHandler(raw, context, arguments, writer, NULL, issue);
+}
+
+static xwork_result describeHandler(void* raw, const xwork_tool_context* context, const char* arguments,
+                                    xwork_permission_resource_writer* writer, xwork_error* issue)
+{
+    return invokeHandler(raw, context, arguments, NULL, writer, issue);
+}
+
+static xwork_tool_definition makeDefinition(XL6WorkHandler* handler, const XL6WorkToolText* text)
+{
+    xwork_tool_definition def = {0};
+    def.sName = text->name;
+    def.sDescription = text->description;
+    def.sParametersJson = text->parameters;
+    def.sSource = text->source;
+    def.sSerialGroup = text->serialGroup;
+    def.uEffects = handler->effects;
+    def.bStrict = handler->strict;
+    def.iMaxResultBytes = handler->maxResultBytes;
+    def.pUserData = handler;
+    def.OnExecuteV2 = executeHandler;
+    if (handler->callbacks.describe) def.OnDescribePermissions = describeHandler;
+    def.OnOwnerRetain = retainHandler;
+    def.OnOwnerRelease = releaseHandler;
+    return def;
+}
+
+bool xl6WorkRegisterRuntime(xwork_runtime* runtime, XL6WorkHandler* handler, xwork_error* issue, const XL6WorkToolText* text)
+{
+    xwork_tool_definition def = makeDefinition(handler, text);
+    return xworkRuntimeRegisterTool(runtime, &def, issue);
+}
+
+bool xl6WorkRegisterAgent(XL6WorkAgent* agent, XL6WorkHandler* handler, xwork_error* issue, const XL6WorkToolText* text)
+{
+    xwork_tool_definition def = makeDefinition(handler, text);
+    return xworkAgentRegisterTool(agent->native, &def, issue);
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkRequestTokenPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.request-token", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = freeRecord, .DestroyUnadopted = freeRecord
+};
+
+void xl6WorkDropDefinitions(XL6WorkDefinitions* list)
+{
+    for (size_t i = 0; i < list->count; ++i) {
+        xrtFree((void*)list->items[i].sName);
+        releaseHandler(list->items[i].pUserData);
+    }
+    xrtFree(list->items);
+}
+
+static bool destroyDefinitions(void* raw)
+{
+    xl6WorkDropDefinitions(raw);
+    return freeRecord(raw);
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkDefinitionsPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.tool-definitions", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyDefinitions, .DestroyUnadopted = destroyDefinitions
+};
+
+bool xl6WorkAddDefinition(XL6WorkDefinitions* list, XL6WorkHandler* handler, const XL6WorkToolText* text)
+{
+    if (list->count == list->capacity) {
+        size_t next = list->capacity ? list->capacity * 2 : 4;
+        if (next <= list->capacity || next > SIZE_MAX / sizeof(*list->items)) return false;
+        xwork_tool_definition* items = xrtRealloc(list->items, next * sizeof(*items));
+        if (!items) return false;
+        list->items = items;
+        list->capacity = next;
+    }
+    const char* fields[] = {text->name, text->description, text->parameters, text->serialGroup};
+    void* block;
+    if (!text->name || !xl6WorkMcpStrings(fields, 4, 0, &block)) return false;
+    if (!retainHandler(handler)) { xrtFree(block); return false; }
+    char* cursor = block;
+    xwork_tool_definition def = makeDefinition(handler, text);
+    def.sName = xl6WorkMcpCopy(&cursor, text->name);
+    def.sDescription = xl6WorkMcpCopy(&cursor, text->description);
+    def.sParametersJson = xl6WorkMcpCopy(&cursor, text->parameters);
+    def.sSource = NULL;
+    def.sSerialGroup = xl6WorkMcpCopy(&cursor, text->serialGroup);
+    list->items[list->count++] = def;
+    return true;
+}
+
+static bool activeDefinitions(XL6WorkDefinitions* list, xwork_error* issue)
+{
+    for (size_t i = 0; i < list->count; ++i) {
+        XL6WorkHandler* handler = list->items[i].pUserData;
+        if (handler->thread != xrtThreadCurrentId() || !handler->callbacks.execute) {
+            handlerError(issue, "inactive xlang tool definition");
+            return false;
+        }
+    }
+    return true;
+}
+
+XL6WorkRemoval xl6WorkReplaceRuntime(xwork_runtime* runtime, const char* source, XL6WorkDefinitions* list,
+                                     xwork_error* issue)
+{
+    XL6WorkRemoval result = {0};
+    if (activeDefinitions(list, issue))
+        result.ok = xworkRuntimeReplaceToolsBySource(runtime, source, list->items, list->count, &result.removed, issue);
+    return result;
+}
+
+XL6WorkRemoval xl6WorkReplaceAgent(XL6WorkAgent* agent, const char* source, XL6WorkDefinitions* list, xwork_error* issue)
+{
+    XL6WorkRemoval result = {0};
+    if (activeDefinitions(list, issue))
+        result.ok = xworkAgentReplaceToolsBySource(agent->native, source, list->items, list->count, &result.removed, issue);
+    return result;
+}
+
+int xl6WorkNewProcessOwner(uint32_t limit, XL6WorkProcessOwner** output)
+{
+    XL6WorkProcessOwner* owner = xrtCalloc(1, sizeof(*owner));
+    *output = owner;
+    if (!owner) return -1;
+    xrtAtomic32Init(&owner->references, 1);
+    xrtAtomic32Init(&owner->active, 0);
+    xrtAtomic64Init(&owner->acquired, 0);
+    xrtAtomic64Init(&owner->released, 0);
+    owner->limit = limit;
+    return 0;
+}
+
+void xl6WorkDropProcessOwner(XL6WorkProcessOwner* owner)
+{
+    if (owner && xrtAtomic32FetchSub(&owner->references, 1, XMEMORY_SEQ_CST) == 1) xrtFree(owner);
+}
+
+static bool acquireProcess(void* raw, void** lease)
+{
+    XL6WorkProcessOwner* owner = raw;
+    *lease = NULL;
+    if (!retainReference(&owner->references)) return false;
+    uint32 active = xl6WorkProcessActive(owner);
+    while (active < owner->limit) {
+        if (xrtAtomic32CompareExchange(&owner->active, &active, active + 1, XMEMORY_SEQ_CST, XMEMORY_SEQ_CST)) {
+            (void)xrtAtomic64FetchAdd(&owner->acquired, 1, XMEMORY_SEQ_CST);
+            *lease = raw;
+            return true;
+        }
+    }
+    xl6WorkDropProcessOwner(owner);
+    /* Successful capture setup probes an optional root-relative path.
+     * The provider clears this miss before launch, but not on denial. */
+    const xerror* error = xrtGetError();
+    if (error && xrtErrorKind(error) == XERR_NOT_FOUND &&
+        xrtErrorDomain(error) && !strcmp(xrtErrorDomain(error), "xrt.root") &&
+        xrtErrorOperation(error) && !strcmp(xrtErrorOperation(error), "stat")) xrtClearError();
+    return false;
+}
+
+static void releaseProcess(void* raw, void* lease)
+{
+    XL6WorkProcessOwner* owner = lease;
+    (void)raw;
+    (void)xrtAtomic32FetchSub(&owner->active, 1, XMEMORY_SEQ_CST);
+    (void)xrtAtomic64FetchAdd(&owner->released, 1, XMEMORY_SEQ_CST);
+    xl6WorkDropProcessOwner(owner);
+}
+
+static bool destroyProcessOwner(void* raw)
+{
+    xl6WorkDropProcessOwner(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkProcessOwnerPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.process-owner", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyProcessOwner, .DestroyUnadopted = destroyProcessOwner
+};
+
+bool xl6WorkSetProcessOwner(XL6WorkAgent* agent, XL6WorkProcessOwner* owner, xwork_error* issue)
+{
+    if (owner && !retainReference(&owner->references)) {
+        handlerError(issue, "too many process owner references");
+        return false;
+    }
+    if (!xworkAgentSetProcessOwner(agent->native, owner ? acquireProcess : NULL,
+                                   owner ? releaseProcess : NULL, owner, issue)) {
+        xl6WorkDropProcessOwner(owner);
+        return false;
+    }
+    xl6WorkDropProcessOwner(agent->processOwner);
+    agent->processOwner = owner;
+    return true;
+}
+
+/* The HTTP transport reads the two native provider fields outside the
+ * setter lock, including on worker threads. Install an immutable pair
+ * before publishing the runtime. The registry contains only live bindings,
+ * each retaining its runtime so a recycled address cannot match a stale row.
+ * Never run a callback or perform a retain/drop while holding the lock. */
+struct XL6WorkAuthorization {
+    xwork_runtime* runtime;
+    uint64_t thread;
+    XL6WorkAuthorize callback;
+    void* user;
+    XL6SessionCallbackOwner owner;
+    XL6WorkAuthorization* next;
+};
+
+static xatomic32 authLock = XRT_ATOMIC32_INIT(0);
+static XL6WorkAuthorization* providers;
+
+static XL6WorkAuthorization** lockProvider(xwork_runtime* runtime)
+{
+    while (xrtAtomic32Exchange(&authLock, 1, XMEMORY_SEQ_CST)) xrtThreadYield();
+    XL6WorkAuthorization** cursor = &providers;
+    while (*cursor && (*cursor)->runtime != runtime) cursor = &(*cursor)->next;
+    return cursor;
+}
+
+static void unlockProvider(void)
+{
+    xrtAtomic32Store(&authLock, 0, XMEMORY_SEQ_CST);
+}
+
+static bool authorizeMcp(void* raw, const char* server, const char* endpoint, bool refresh, xcancel* cancel,
+                          uint64_t deadline, char* header, size_t capacity, xwork_error* issue)
+{
+    if (!header || !capacity) return false;
+    header[0] = 0;
+    const uint64_t thread = xrtThreadCurrentId();
+    XL6WorkAuthorization* provider = *lockProvider(raw);
+    if (!provider) {
+        unlockProvider();
+        return true;
+    }
+    if (thread != provider->thread) {
+        unlockProvider();
+        handlerError(issue, "MCP authorization requires the creator thread");
+        return false;
+    }
+    /* Only the creator thread can destroy or replace its own language
+     * binding. Hold the closure across a reentrant close. */
+    XL6SessionCallbackOwner owner = provider->owner;
+    XL6WorkAuthorize callback = provider->callback;
+    void* user = provider->user;
+    unlockProvider();
+    if (!owner.Hold(owner.reference.Data)) {
+        handlerError(issue, "MCP authorization is unavailable");
+        return false;
+    }
+    XL6WorkAuthorizationRequest request = {server, endpoint, refresh, cancel, deadline, header, capacity, false};
+    bool ok = callback(&request, user);
+    (void)owner.Drop(owner.reference.Data);
+    if (!ok || request.invalid) {
+        xrtSecureZero(header, capacity);
+        handlerError(issue, "MCP authorization rejected");
+        return false;
+    }
+    return true;
+}
+
+int xl6WorkOpen(const xwork_runtime_config* limits, xwork_error* issue, xwork_runtime** output)
+{
+    *output = xworkRuntimeCreate(limits, issue);
+    if (*output && !xworkRuntimeSetMcpAuthorizationProvider(*output, authorizeMcp, *output)) {
+        xworkRuntimeRelease(*output);
+        *output = NULL;
+        handlerError(issue, "failed to initialize MCP authorization");
+    }
+    return 0;
+}
+
+bool xl6WorkWriteAuthorization(XL6WorkAuthorizationRequest* request, xstrview header)
+{
+    if (request->invalid || header.Size >= request->capacity || (header.Size && !header.Data)) {
+        request->invalid = true;
+        return false;
+    }
+    for (size_t i = 0; i < header.Size; ++i) {
+        unsigned char byte = (unsigned char)header.Data[i];
+        if (byte < 32 || byte == 127) {
+            request->invalid = true;
+            return false;
+        }
+    }
+    xrtSecureZero(request->header, request->capacity);
+    if (header.Size) memcpy(request->header, header.Data, header.Size);
+    return true;
+}
+
+static bool traceAuthorization(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
+{
+    return visit(((const XL6WorkAuthorization*)raw)->owner.reference, context);
+}
+
+void xl6WorkDropAuthorization(XL6WorkAuthorization* provider)
+{
+    if (!provider) return;
+    XL6WorkAuthorization** row = lockProvider(provider->runtime);
+    if (*row == provider) *row = provider->next;
+    unlockProvider();
+    xworkRuntimeRelease(provider->runtime);
+    (void)provider->owner.Drop(provider->owner.reference.Data);
+    xrtFree(provider);
+}
+
+static bool destroyAuthorization(void* raw)
+{
+    xl6WorkDropAuthorization(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkMcpAuthorizationPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.mcp-authorization", .watchAlignment = 1, .callAlignment = 1,
+    .TraceRaw = traceAuthorization, .Destroy = destroyAuthorization, .DestroyUnadopted = destroyAuthorization
+};
+
+int xl6WorkSetAuthorization(xwork_runtime* runtime, XL6WorkAuthorize callback, void* user,
+                            const XL6SessionCallbackOwner* owner, XL6WorkAuthorization** output)
+{
+    *output = NULL;
+    if (!callback || !user || !owner || !owner->reference.Data || !owner->Hold || !owner->Drop) return -1;
+    XL6WorkAuthorization* provider = xrtCalloc(1, sizeof(*provider));
+    if (!provider) return -1;
+    provider->runtime = xworkRuntimeRef(runtime);
+    if (!provider->runtime || !owner->Hold(owner->reference.Data)) {
+        if (provider->runtime) xworkRuntimeRelease(provider->runtime);
+        xrtFree(provider);
+        return -1;
+    }
+    provider->thread = xrtThreadCurrentId();
+    provider->callback = callback;
+    provider->user = user;
+    provider->owner = *owner;
+    XL6WorkAuthorization** row = lockProvider(runtime);
+    if (*row) {
+        unlockProvider();
+        xl6WorkDropAuthorization(provider);
+        return 0;
+    }
+    *row = provider;
+    unlockProvider();
+    *output = provider;
+    return 0;
+}

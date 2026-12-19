@@ -1,0 +1,82 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/v1"
+    auto transport = llm.ClientConfig.open()
+    transport.timeoutMs = c_uint(15000)
+    transport.maxAttempts = c_uint(1)
+    auto client = transport.openClient(model, url, "local", reasoningEffort=null)
+    if client == null then throw RuntimeError model.message end
+    transport.close()
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".", modelClient=client)
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    auto settings = work.RunConfig.open()
+    auto info = work.RunInfo.open()
+    auto output = work.RunResult.open()
+    auto request = llm.Message.open(llm.XLLM_ROLE_USER)
+    auto text = llm.Part.open(llm.XLLM_PART_TEXT)
+    assert text.setText("test") and request.addPart(text)
+    text.close()
+    auto image = llm.Part.open(llm.XLLM_PART_IMAGE)
+    assert image.setImageData(b"\x00A\xff", "image/png") and request.addPart(image)
+    image.close()
+    assert work.Run.openWithUserMessage(agent, settings, request, issue, "other") == null
+    auto run = work.Run.openWithUserMessage(agent, settings, request, issue, "test")
+    if run == null then throw RuntimeError issue.message end
+    request.close()
+    if not run.start(issue) then throw RuntimeError issue.message end
+    auto peer = listener.accept(10000)
+    auto buffer = Buffer()
+    while not string.contains(buffer.text(), "\"include_usage\":true}}")
+        auto packet = peer.recv(8192, 5000)
+        assert packet.length > 0 and buffer.append(packet)
+    end
+    assert string.contains(buffer.text(), "\"text\":\"test\"")
+    assert string.contains(buffer.text(), "data:image/png;base64,AEH/")
+    assert run.wait(uint64(1), output, issue) == work.XWORK_RESULT_TIMEOUT
+    assert issue.code == work.XWORK_ERROR_TIMEOUT and output.finalText == null
+    assert run.getInfo(info) and info.state == work.XWORK_RUN_RUNNING
+    bool blocked = false
+    try
+        auto ignored = agent.toolCount
+    catch Error
+        blocked = true
+    end
+    assert blocked
+    assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 192\r\nX-Request-Id: id-0\r\nConnection: close\r\n\r\n{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}") == NetStatus.ok
+    peer.close()
+    if run.wait(settings.deadline, output, issue) != work.XWORK_RESULT_OK then throw RuntimeError issue.message end
+    assert run.getInfo(info) and info.state == work.XWORK_RUN_SUCCEEDED
+    assert info.result == work.XWORK_RESULT_OK and info.runId != 0
+    assert (output.finalText ?? "") == "welcome" and output.modelCalls == 1 and output.lastUsage.uTotalTokens == 5
+    assert session.entryCount == 2 and agent.toolCount == 0
+    assert run.wait(settings.deadline, output, issue) == work.XWORK_RESULT_OK
+    assert (output.finalText ?? "") == "welcome" and session.entryCount == 2
+    println("xwork worker copied user parts, timed wait, second wait and session release passed")
+    run.close()
+    info.close()
+    settings.close()
+    output.close()
+    agent.close()
+    client.close()
+    session.close()
+    issue.close()
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+    return 0
+end

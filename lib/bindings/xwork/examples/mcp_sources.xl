@@ -1,0 +1,29 @@
+import "xwork" as work
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto config = work.McpServerConfig.open()
+    auto group = work.McpServers.open()
+    // take 成功后配置内容属于 group，config 已恢复默认值，可用于下一项。
+    config.enabled = false
+    assert config.configure("books", "书目", "books-provider")
+    assert group.take(config)
+    config.enabled = false
+    assert config.configure("notes", "笔记", "notes-provider")
+    assert group.take(config)
+    auto first = runtime.replaceMcpServersBySource("reading", group, issue)
+    if not first.ok then throw RuntimeError issue.message end
+    println(group.count, first.replaced, runtime.mcpServerCount)
+    group.close()
+    auto empty = work.McpServers.open()
+    auto last = runtime.replaceMcpServersBySource("reading", empty, issue)
+    assert last.ok
+    println(last.replaced, runtime.mcpServerCount)
+    empty.close()
+    config.close()
+    runtime.close()
+    issue.close()
+    return 0
+end

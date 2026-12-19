@@ -1,0 +1,37 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    auto settings = work.RunConfig.open()
+    auto info = work.RunInfo.open()
+    auto run = work.Run.open(agent, settings, issue, "整理这份目录")
+    if run == null then throw RuntimeError issue.message end
+    session.close()
+    bool rejected = false
+    try
+        rejected = not run.start(issue)
+    catch Error
+        rejected = true
+    end
+    assert rejected
+    assert run.getInfo(info) and info.state == work.XWORK_RUN_CREATED
+    run.close()
+    info.close()
+    settings.close()
+    agent.close()
+    issue.close()
+    println("xwork refuses worker start after writer closed passed")
+    return 0
+end

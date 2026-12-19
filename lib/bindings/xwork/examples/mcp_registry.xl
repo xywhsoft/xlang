@@ -1,0 +1,27 @@
+import "xwork" as work
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto config = work.McpServerConfig.open()
+    // 只登记配置，不连接服务或启动进程。
+    config.enabled = false
+    config.inheritEnvironment = false
+    assert config.configure("books", "本地书目", "books-provider")
+    assert config.setArguments(array<string>["--offline"])
+    if not runtime.registerMcpServer(config, issue) then throw RuntimeError issue.message end
+    auto info = work.McpServerInfo.open()
+    assert runtime.mcpServerGetInfo("books", info)
+    println(info.summary ?? "", info.enabled, info.connected)
+    assert runtime.setMcpServerEnabled("books", true, issue)
+    assert runtime.mcpServerGetInfo("books", info)
+    println(info.enabled, info.state == work.XWORK_MCP_SERVER_DISCONNECTED)
+    assert runtime.unregisterMcpServer("books", issue)
+    println(runtime.mcpServerCount)
+    info.close()
+    config.close()
+    runtime.close()
+    issue.close()
+    return 0
+end

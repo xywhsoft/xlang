@@ -1,0 +1,48 @@
+import "xwork" as work
+
+class Seen
+    int calls = 0
+    int refreshes = 0
+    work.McpAuthorizationRequest? last = null
+end
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto alias = runtime.retain()
+    if alias == null then throw RuntimeError "retain" end
+    auto server = work.McpServerConfig.open()
+    auto args = os.args()
+    string endpoint = string(args[args.length-1])
+    server.transport = work.XWORK_MCP_TRANSPORT_STREAMABLE_HTTP
+    assert server.configure("library", "书目", endpoint=endpoint)
+    auto deadline = server.deadline
+    assert runtime.registerMcpServer(server, issue)
+    server.close()
+    auto state = Seen()
+    auto binding = runtime.setMcpAuthorizationProvider(func(work.McpAuthorizationRequest request) as bool
+        state.calls += 1
+        state.last = request
+        assert request.serverId == "library" and request.endpoint == endpoint
+        assert not request.cancelled and request.deadline != 0 and request.capacity > 32
+        if request.refresh then state.refreshes += 1 end
+        if state.refreshes == 0 then return request.setHeader("Demo first") end
+        return request.setHeader("Demo refreshed")
+    end)
+    if binding == null then throw RuntimeError "binding" end
+    runtime.close()
+    if not alias.refreshMcpServer("library", issue, deadline) then throw RuntimeError issue.message end
+    auto info = work.McpServerInfo.open()
+    assert alias.mcpServerGetInfo("library", info)
+    assert info.connected and info.toolsDiscovered and info.discoveredToolCount == 2
+    info.close()
+    assert state.calls == 3 and state.refreshes == 1
+    assert alias.disconnectMcpServer("library", issue)
+    assert alias.unregisterMcpServer("library", issue)
+    binding.close()
+    alias.close()
+    issue.close()
+    println("xwork local MCP HTTP authorization and one refresh passed")
+    return 0
+end

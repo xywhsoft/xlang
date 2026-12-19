@@ -1,6 +1,6 @@
 # xwork
 
-用 xwork 3.11.0 在内存里登记一个整理书目的任务，观察状态变化、分段读取结果，并尝试恢复中断的记录。包的 ABI 版本为 10，使用同批 xllm、xllm-session、xhttp、xhttp-policy 和 xhttp-client。练习无需网络、模型账号或本地服务，也不会运行工具。
+用 xwork 3.11.0 在内存里登记一个整理书目的任务，观察状态变化、分段读取结果，并尝试恢复中断的记录。包的 ABI 版本为 10，使用同批 xllm、xllm-session、xhttp、xhttp-policy 和 xhttp-client。练习不需要外网或模型账号。第 59、60 个练习使用进程内的回环服务。只有第 53 个练习会自动运行内置的只读工具，读取练习自身创建的临时文件。
 
 从安装目录执行命令，Linux 下把 `.\xl.exe` 换成 `./xl`。
 
@@ -55,6 +55,91 @@
 34. 运行 `.\xl.exe run extlibs/xwork/examples/agent_driver.xl`，输出 `busy ready`。外部驱动进入运行循环后不能再次进入，退出后可以重新进入。用 `finally` 保证归还成功取得的执行权。
 35. 运行 `.\xl.exe run extlibs/xwork/examples/watch_tasks.xl`，输出 `0 1 0`。这次使用已有的运行时和定义创建代理。观察同一运行时里任务开始前、运行中和完成后的计数。监视器只报告状态，推进任务仍由调用者负责。
 
+## 规划工具调用
+
+36. 运行 `.\xl.exe run extlibs/xwork/examples/tool_batch.xl`，输出 `2 1`。先用 `Message.addToolCall` 建立两项只读请求，再把消息交给 `agent.planToolBatch`。两项请求可以在一轮内执行。规划不会读取目标文件。
+37. 运行 `.\xl.exe run extlibs/xwork/examples/batch_order.xl`。限制 `read` 的并发后，两行依次为 `0 0 books` 和 `1 1 books`。第一列是消息里的序号，第二列是计划轮次，最后一列是串行组。修改规则后需要重新规划。
+38. 运行 `.\xl.exe run extlibs/xwork/examples/batch_resource.xl`，输出 `books.txt 1`。访问标志 `1` 对应 `XWORK_RESOURCE_ACCESS_READ`。先检查 `resourceCount`，资源索引越界会抛出异常。资源声明不代表调用已经获准。
+39. 运行 `.\xl.exe run extlibs/xwork/examples/batch_keep.xl`，输出 `read index.txt`。保留一份计划，关闭原计划，再通过 `itemAt` 读取第二行。行会持有该计划的引用，读取失败时保留旧行。
+
+`planToolBatch` 也接受仍有效的 `xllm.Response`，可直接规划非流式应答中的调用。可选的 `turn` 表示会话轮次，`deadline` 为模型单调时钟的绝对微秒数，默认零表示无期限。每批最多 4096 项，空批次合法。未知工具仍出现在计划中，调度时保守地隔离它。这组接口仅生成计划，应用仍须检查工具、权限与执行结果。
+
+## 管理子智能体目录
+
+40. 运行 `.\xl.exe run extlibs/xwork/examples/subagent_defaults.xl`，输出 `8 120000 65536 true`。默认最多 8 轮，超时 120 秒，最终输出上限 64 KiB，权限为只读。
+41. 运行 `.\xl.exe run extlibs/xwork/examples/subagent_skills.xl`，输出 `reader read review`。`setTools` 和 `setSkills` 会复制名称数组，工具必须在父目录中可用。技能名称只是元数据，宿主负责约束实际可用技能。
+42. 运行 `.\xl.exe run extlibs/xwork/examples/subagent_roster.xl`，输出 `2 0`。`SubagentDefinitions.add` 在加入时复制当前配置。调用 `replaceSubagentDefinitions` 一次发布最多 256 项，传空目录可清空。运行中、名称重复或引用未知工具时，替换失败且原目录不变。
+43. 运行 `.\xl.exe run extlibs/xwork/examples/subagent_snapshot.xl`，输出 `reader 检查书目`。替换目录后，旧快照仍保留当时的名称、说明、工具和技能，成功取出的行也独立保留该代目录。
+44. 运行 `.\xl.exe run extlibs/xwork/examples/subagent_legacy.xl`，依次输出 `1` 和 `0`。兼容接口使用单独的 `SubagentType`，默认只读，支持后台工作，不再向下委派。需要明确技能和委派限制时请用新版目录。
+
+## 检查恢复快照
+
+45. 运行 `.\xl.exe run extlibs/xwork/examples/recovery_pending.xl`，输出 `id-1 read true`。模拟进程中断后，助手消息中有一次尚未写回结果的只读调用。
+46. 运行 `.\xl.exe run extlibs/xwork/examples/recovery_unknown.xl`，观察可用工具和未知工具的两行结果。`automaticRetrySafe` 取决于快照时的工具目录。缺少结果并不能证明外部操作尚未发生。
+47. 运行 `.\xl.exe run extlibs/xwork/examples/recovery_refresh.xl`，输出 `1 0`。确认操作已完成后，宿主写回结果，再读取新快照。快照只读，只有空闲代理能创建快照，运行时应等到 `runEnd` 之后检查。
+
+## 离线运行和恢复
+
+48. 运行 `.\xl.exe run extlibs/xwork/examples/run_offline.xl`，由本地会话回调返回固定回答。第一行是 `已完成 1 5`，表示一次模型调用，共五个令牌。第二行 `2` 是本轮用户和助手消息的总条数。
+49. 运行 `.\xl.exe run extlibs/xwork/examples/resume_turn.xl`，输出 `已完成 2 1`。会话已保存用户消息，调用 resume 直接继续当前轮，避免重复追加问题。
+50. 运行 `.\xl.exe run extlibs/xwork/examples/resume_decision.xl`，第一次尝试后仍有一个未决调用。提供调用 ID 并将结果记录为不确定后，第二行输出 `0 已完成`。该操作不会重新执行这个工具。
+51. 运行 `.\xl.exe run extlibs/xwork/examples/resume_group.xl`，输出 `2 0 已完成`。每次调用 add 都会复制动作与调用 ID。原生库会先核对全部决定，缺失、重复或未匹配的决定可能导致整批拒绝。
+
+最后两个练习只构造历史消息，工具从未执行，所以仅在练习中关闭写后验证。真实中断后应先核实外部状态，保留默认验证，避免重复提交有副作用的操作。记录不确定结果后，未知效果仍可能被视为工作区发生变更。
+
+每次调用 run 或 resume 都会更新传入的 RunResult，失败时不会遗留上一次的回答。需要长期保存的文本请在下一次调用前读取，统计值可以用 copyStats 复制到独立的 SessionStats。只读子代理使用独立会话，父会话的本地测试回调不会自动传给它。
+
+## 领取通知和读取制品
+
+52. 运行 `.\xl.exe run extlibs/xwork/examples/collect_notices.xl`，第一行是 `bookcase 整理完成`。释放任务后仍可读到通知地址和预览，第二次领取返回的条数是零。通知只会被领取一次，应在拥有代理的线程上调用，期间不要并发修改任务。
+53. 运行 `.\xl.exe run extlibs/xwork/examples/read_artifact.xl`，内置 read 工具读取临时工作区的文件。超过内联限制后，完整输出存为制品。第一行 `1 read 64` 表示有一份制品，来源为 read，SHA-256 字符串长度为 64。随后两行显示读取前 16 字节及余下内容后的偏移和结束标志。练习退出前删除自己创建的临时目录。
+
+`takeTaskNotices` 返回假时未领取新通知。返回真时先检查 count 和 textComplete。若文本分配失败，已领取的任务 ID、退出码与状态仍可读取，文本返回 null。读取范围为 0 到 count 减 1。下一次领取会复用缓冲区，已取出的字符串独立有效。
+
+`ArtifactInfo` 持有运行时引用，查询失败时保留上一次成功的记录。文件本身仍可能被删除或修改。`ArtifactChunk` 可反复用于分块读取，长度上限为 1 MiB，传 0 时采用默认的 64 KiB。读取失败时查看 WorkError，只有成功时才消费数据。dataBytes 返回独立的字节串。
+
+## 管理 MCP 服务
+
+54. 运行 `.\xl.exe run extlibs/xwork/examples/mcp_registry.xl`。注册一项禁用的服务，启用后仍未连接。注销后服务数量为零。
+55. 运行 `.\xl.exe run extlibs/xwork/examples/mcp_sources.xl`，输出两行 `2 0 2` 和 `2 0`。同一来源的配置可以整批替换，提交空列表移除这一来源。McpServers.take 成功后接收配置中全部数据，传入的配置恢复为默认值。
+56. 运行 `.\xl.exe run extlibs/xwork/examples/mcp_scope.xl`。代理获得 tools、load 和 fetch 三个发现工具。setMcpServers 指定代理可用的服务器，修改范围时代理必须空闲。
+57. 运行 `.\xl.exe run extlibs/xwork/examples/mcp_stdio.xl`，输出 `books false 0`。创建标准输入输出客户端时只复制配置，调用 connect 才会启动程序。练习使用的程序名仅作示例，四个练习都不会启动外部程序。
+
+McpServerConfig.configure 设置标识、摘要、程序、目录、服务地址和协议版本。使用标准输入输出时传入程序，使用 HTTP 时传入服务地址并设置匹配的 transport。环境变量和参数在设置时复制，reset 释放全部已配置内容。跨配置复用时请先 reset。默认继承环境变量，可用 inheritEnvironment 关闭。
+
+McpClient.refreshTools 成功后代理保留相应客户端，关闭调用方的客户端变量不会使目录中的代理工具失效。销毁代理后再释放它持有的客户端。McpInfo 复制状态字符串，McpServerInfo 则持有所在运行时，查询失败时保留上一行。调用 callTool 后需要分别检查 XWORK 返回码和 ToolOutput.success。用量、超时和截止时间均沿用原生配置，MCP 操作暂不暴露自定义授权回调和取消令牌。
+
+## 启动异步任务
+
+58. 运行 `.\xl.exe run extlibs/xwork/examples/async_status.xl`，输出 `true true false` 和 `0`。新建的任务具有独立标识，必须显式启动才会把提示写入会话。
+59. 运行 `.\xl.exe run extlibs/xwork/examples/async_loop.xl`，等待本机回环服务响应。第一次等待的截止时间已过，任务仍在运行。服务返回回答后再次等待，输出 `welcome 5 2`。本例不连接外部网络。
+60. 运行 `.\xl.exe run extlibs/xwork/examples/async_resume.xl`，用已有用户消息创建恢复任务，输出 `true true 2`。创建时原生库已复制恢复决定，原始配置可以释放。
+
+任务持有代理，先关闭任务再关闭代理。启动后会话由工作线程独占，主线程可以查询状态、等待或请求取消。wait 的截止时间只约束本次等待，超时后应检查任务状态。wait 或 getInfo 确认进入终态后可再次访问会话。直接关闭仍在运行的任务会请求取消，并等待工作线程退出。
+
+RunConfig.deadline 使用单调时钟的绝对微秒值，默认不设截止时间。普通提示使用 Run.open，图文消息使用 Run.openWithUserMessage，首段文本必须与提示相同，其后跟 1 至 4 个图像数据段。带有 xlang 会话回调、压缩策略或模型钩子的配置仍使用同步 Agent.run。异步 start 会拒绝这些配置，避免在原生工作线程上进入 xlang 回调。
+
+## 让会话驱动工具调用
+
+61. 运行 `.\xl.exe run extlibs/xwork/examples/executor_session.xl`，输出 `已完成 1 0`。Executor.bind 把代理的原生工具目录和执行能力交给同一会话的 runWithTools。模型调用由会话驱动，工具权限、执行和输出仍由 XWORK 管理。用完后先 unbind，再关闭代理。返回的会话摘要可以独立读取和关闭。
+
+若代理正在运行，runWithTools 返回 null 并设置 WorkError。取得摘要后，用其 result() 和传入的 ModelError 检查会话运行结果。需要观察真实工具执行时，可运行源码测试 `test/executor_tools.xl`，它读取一个临时书目文件，第二轮将数量回传给本地模型回调。
+
+## 注册自己的工具
+
+62. 运行 `.\xl.exe run extlibs/xwork/examples/toolcb_register.xl`，输出 `count_books`。先创建 ToolHandler，声明 effects，再向运行时注册工具。代理使用自己的目录，调用 adoptRuntimeToolCatalog 可以取得最新的运行时目录。
+63. 运行 `.\xl.exe run extlibs/xwork/examples/toolcb_call.xl`，输出 `三本书 2`。第一次模型回答请求工具，第二次读取工具的实际输出。两个回调分别声明只读路径和写入统计结果。整个过程无需模型服务。
+
+- ToolHandler 持有语言回调。工具目录复制注册时的设置和说明，应用应保留处理器，直到不再需要执行该工具。关闭处理器后，任何目录里的旧条目仍可查看，执行时会返回失败信息。不要把语言工具设置为并行工具。工作线程不会调用语言回调。
+- 回调只在创建处理器的线程上运行。ToolInvocation、PermissionResourceWriter 和 ToolResultWriter 仅在本次回调内有效。权限描述阶段只声明资源，不执行操作。执行时可用 write、writeText、setImage 组合结果，最后调用 setSuccess 并返回 XWORK_RESULT_OK。
+- ToolDefinitions.add 复制一项工具的设置。replaceToolsBySource 原子替换指定来源，检查返回值的 ok 和 removed。传入空表可移除该来源的所有条目。失败时保留原目录。调用后可以关闭表。
+- prepareRequest 用作用域区分服务和账户，持久化能力取决于会话存储和宿主明确声明的可重试只读策略。临时会话得到非持久令牌，令牌本身不保证操作可重试。saveArtifact 仅在允许保存时有效，返回非零制品编号，失败时检查 WorkError。
+
+## 管理进程额度和 MCP 授权
+
+64. 运行 `.\xl.exe run extlibs/xwork/examples/owner_budget.xl`，输出 `2 0 0 0`。ProcessOwner 给共享它的代理设置同时在用的进程额度。零额度拒绝新进程。额度只约束内置 exec 和 spawn，不提供沙箱。活动任务持有独立引用，进程清理后归还额度。关闭代理不会取消运行时里的后台任务，等待完成后还应调用 releaseTask。
+65. 运行 `.\xl.exe run extlibs/xwork/examples/owner_auth.xl`，输出 `books`。运行时和它的所有别名共享一份 MCP HTTP 授权绑定。再次绑定会返回 null。保留绑定直到请求结束，close 后可重新绑定。授权回调只在创建线程执行，工作线程遇到有效绑定会拒绝请求。回调应核对服务标识、端点和取消状态。需要刷新时 refresh 为真。setHeader 只写入本次请求的授权值，传空串保留普通配置，非法值会拒绝整次请求。局域网专用传输和标准输入输出传输不调用该提供器。示例不发出网络请求。
+
 ## 使用约定
 
 - `RuntimeConfig` 对应上游的十个字段。配置中的零上限按库默认值解释。登记计划任务时需要非空标签，传入计划 ID 时还须设置非零世代号。四段文本只在调用期间借用，原生库保存自己的副本。登记任务不会自动运行命令或启动调度服务。
@@ -63,7 +148,7 @@
 - `waitTasks` 的数量传 -1 使用整个 ID 数组，非负值选取前缀。截止时间采用`xrtTimer()` 同一单调时钟上的绝对微秒值。可在诊断参数前传入 `CancellationToken`。等待被取消后，任务本身仍可继续。
 - 任务历史最多保留 16 条，运行时事件使用独立的全局游标。事件页大小传 0 时默认取 256 条，最大 1024 条。若观察到 `historyLost`，通过新的任务快照重新同步状态。
 - 结果和事件正文可能从 UTF-8 字符中间截断，用 `bytes` 读取。输出窗口按标准输出、标准错误、结果的顺序共用预算。检查各自的 `Dropped`、`Start`、`Next` 和实际长度，`complete` 表示任务已进入终态。
-- 已接入运行时、计划任务、任务和事件快照、代理创建、工具目录与任务监视、文件作用域、制品存储的创建与引用、工具输出和进程输出。计划接口由调用者轮询。自定义代理回调、模型执行、用户工具注册和制品内容访问等入口仍待接入。
+- 已接入运行时、计划任务、任务和事件快照、代理创建、工具目录与任务监视、文件作用域、制品存储的创建与引用、工具输出和进程输出。计划接口由调用者轮询。支持模型会话驱动、V2 工具注册和制品读写。自定义代理审批等回调仍待接入。
 - 计划的起始时间、到期时间和下次唤醒时间使用 Unix 纪元微秒。分钟、小时按经过时间计算，每天和每周保持选定时区的钟面时间。本地时区遇到夏令时空缺会跳过该次，重复时段使用 `foldPolicy` 选择较早或较晚的一次。
 - 计划 ID 限 1 至 128 个 ASCII 字母、数字、下划线、连字符或点。登记、计算和替换时同时传入 ID、标签，按需传入通知、会话、代理配置名和输入。计划定义在同一个运行时的整个存活期内占用名额，包括已替换或注销的历史定义。请按实际替换频率设置 `uMaxSchedules`。
 - `ScheduleInfo` 和 `ScheduleClaim` 保存从运行时借来的文本，首次读到有效记录时会持有该运行时，关闭它们才会归还引用。查找失败时旧记录仍可读。每次领取都先检查 `ok` 和 `claimed`，再访问本次任务。并发占满时，队列策略会保留一个待领取的时间点，跳过策略会把游标推到未来。

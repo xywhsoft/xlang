@@ -1,0 +1,114 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func unexpected(work.ToolInvocation request, work.ToolResultWriter writer) as c_int
+    throw RuntimeError "unexpected tool callback"
+    return work.XWORK_RESULT_ERROR
+end
+
+func answer(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
+    assert string.contains(request.messageContentAt(c_size(2)) ?? "", "xlang tool handler is closed")
+    assert output.setTextCopy("unavailable", llm.Usage())
+    return llm.XLLM_RESULT_OK
+end
+
+func disconnected()
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.openForTest(answer, model)
+    if session == null then throw RuntimeError model.message end
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    auto handler = work.ToolHandler.open(unexpected)
+    handler.effects = work.XWORK_TOOL_EFFECT_READ_ONLY
+    assert agent.registerTool(handler, issue, "count_books", "书目", "{}")
+    auto turn = session.beginTurn()
+    assert session.addText(turn, llm.XLLM_ROLE_USER, "test")
+    auto request = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
+    assert request.addToolCall("one", "count_books", "{}")
+    assert session.addMessage(turn, request)
+    request.close()
+    auto output = work.RunResult.open()
+    handler.close()
+    if agent.resume(output, issue) != work.XWORK_RESULT_OK then throw RuntimeError issue.message end
+    assert (output.finalText ?? "") == "unavailable"
+    output.close()
+    agent.close()
+    session.close()
+    model.close()
+    issue.close()
+end
+
+func background()
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/v1"
+    auto transport = llm.ClientConfig.open()
+    transport.timeoutMs = c_uint(15000)
+    transport.maxAttempts = c_uint(1)
+    auto client = transport.openClient(model, url, "local", reasoningEffort=null)
+    if client == null then throw RuntimeError model.message end
+    transport.close()
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".", modelClient=client)
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    auto handler = work.ToolHandler.open(unexpected)
+    handler.effects = work.XWORK_TOOL_EFFECT_READ_ONLY
+    assert agent.registerTool(handler, issue, "count_books", "书目", "{}")
+    auto turn = session.beginTurn()
+    assert session.addText(turn, llm.XLLM_ROLE_USER, "test")
+    auto request = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
+    assert request.addToolCall("one", "count_books", "{}")
+    assert session.addMessage(turn, request)
+    request.close()
+    auto output = work.RunResult.open()
+    auto settings = work.RunConfig.open()
+    settings.resume = true
+    auto options = work.ResumeOptions.open()
+    auto run = work.Run.open(agent, settings, options, issue)
+    if run == null then throw RuntimeError issue.message end
+    options.close()
+    assert run.start(issue)
+    auto peer = listener.accept(10000)
+    auto buffer = Buffer()
+    while not string.contains(buffer.text(), "\"include_usage\":true}}")
+        auto packet = peer.recv(8192, 5000)
+        assert packet.length > 0 and buffer.append(packet)
+    end
+    assert string.contains(buffer.text(), "xlang tools require the creator thread")
+    assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 192\r\nX-Request-Id: id-0\r\nConnection: close\r\n\r\n{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}") == NetStatus.ok
+    peer.close()
+    assert run.wait(settings.deadline, output, issue) == work.XWORK_RESULT_OK
+    run.close()
+    handler.close()
+    settings.close()
+    output.close()
+    agent.close()
+    client.close()
+    session.close()
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+    issue.close()
+end
+
+func main(...) as int
+    disconnected()
+    background()
+    println("xwork disconnected and foreign-thread handlers refused before dispatch passed")
+    return 0
+end

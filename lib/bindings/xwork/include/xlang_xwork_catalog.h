@@ -1,7 +1,13 @@
 #ifndef XLANG_XWORK_CATALOG_H
 #define XLANG_XWORK_CATALOG_H
 
-#include "xlang_xwork_agent.h"
+#include "xlang_xwork_tools.h"
+#include "xlang_xwork_batch.h"
+#include "xlang_xwork_subagents.h"
+#include "xlang_xwork_recovery.h"
+#include "xlang_xwork_run.h"
+#include "xlang_xwork_async.h"
+#include "xlang_xwork_mcp_client.h"
 
 extern const XL6_ForeignViewDescriptorV1 xl6WorkToolInfoPolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6WorkToolConcurrencyPolicy;
@@ -99,11 +105,6 @@ static inline bool xl6WorkRuntimeConcurrency(xwork_runtime* runtime, xwork_tool_
     return ok;
 }
 
-typedef struct XL6WorkRemoval {
-    bool ok;
-    size_t removed;
-} XL6WorkRemoval;
-
 static inline XL6WorkRemoval xl6WorkUnregisterSource(XL6WorkAgent* agent, const char* source,
                                                      xwork_error* issue)
 {
@@ -162,6 +163,21 @@ static inline bool xl6WorkAgentRegisterBuiltinTools(XL6WorkAgent* agent, xwork_e
 static inline bool xl6WorkAgentRegisterBuiltinReadOnlyTools(XL6WorkAgent* agent, xwork_error* pError)
 {
     return xworkAgentRegisterBuiltinReadOnlyTools(agent->native, pError);
+}
+
+static inline bool xl6WorkAgentSetMcpServers(XL6WorkAgent* agent, const char* const* ids, size_t count, xwork_error* issue)
+{
+    return xworkAgentSetMcpServers(agent->native, ids, count, issue);
+}
+
+static inline bool xl6WorkAgentRegisterMcpDiscoveryTools(XL6WorkAgent* agent, xwork_error* issue)
+{
+    return xworkAgentRegisterMcpDiscoveryTools(agent->native, issue);
+}
+
+static inline bool xl6WorkAgentLoadMcpTool(XL6WorkAgent* agent, const char* server, const char* name, xwork_error* issue)
+{
+    return xworkAgentLoadMcpTool(agent->native, server, name, issue);
 }
 
 #endif

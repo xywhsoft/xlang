@@ -1,0 +1,56 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+// 用本地回调提供固定的模型回答和用量，不需要服务地址或密钥。
+func answer(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
+    auto usage = llm.Usage()
+    usage.uInputTokens = uint64(3)
+    usage.uOutputTokens = uint64(2)
+    usage.uTotalTokens = uint64(5)
+    if not output.setTextCopy("已完成", usage) then return llm.XLLM_RESULT_ERROR end
+    return llm.XLLM_RESULT_OK
+end
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.openForTest(answer, model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    auto result = work.RunResult.open()
+    assert result.finalText == null and result.modelCalls == 0
+    assert agent.run("第一次", result, issue) == work.XWORK_RESULT_OK
+    assert result.modelCalls == 1 and result.agentTurns == 1 and result.toolCalls == 0
+    assert result.lastUsage.uTotalTokens == 5 and result.compactions == 0
+    assert result.rejectedCompactionSummaries == 0 and result.agentDepth == 0 and result.delegationId == 0
+    auto stats = sessions.SessionStats.open()
+    result.copyStats(stats)
+    assert stats.entryCount == 2
+    auto text = result.finalText ?? ""
+    assert agent.runBegin(issue)
+    assert agent.run("忙碌时", result, issue) == work.XWORK_RESULT_ERROR
+    agent.runEnd()
+    assert result.finalText == null and result.modelCalls == 0
+    assert text == "已完成"
+    assert agent.run("", result, issue) == work.XWORK_RESULT_ERROR and result.finalText == null
+    assert not agent.waitRecovery("context", issue, c_uint(1))
+    assert agent.run("第二次", result, issue) == work.XWORK_RESULT_OK
+    assert agent.resume(result, issue) == work.XWORK_RESULT_ERROR and result.finalText == null
+    assert agent.run("第三次", result, issue) == work.XWORK_RESULT_OK
+    agent.close()
+    session.close()
+    issue.close()
+    result.copyStats(stats)
+    assert (result.finalText ?? "") == "已完成" and stats.entryCount == 6
+    result.close()
+    stats.close()
+    println("xwork model reply, busy claim, cleared output and retained result passed")
+    return 0
+end

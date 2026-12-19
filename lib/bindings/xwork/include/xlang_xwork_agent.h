@@ -43,17 +43,49 @@ static inline int xl6WorkRetainDefinition(xwork_agent_definition* def, xwork_age
     return 0;
 }
 
+/* A managed task may release a lease on a different thread, after agent
+ * destruction. Its lease owns a C reference, never a language closure. */
+typedef struct XL6WorkProcessOwner {
+    xatomic32 references;
+    xatomic32 active;
+    xatomic64 acquired;
+    xatomic64 released;
+    uint32_t limit;
+} XL6WorkProcessOwner;
+
+extern const XL6_ForeignViewDescriptorV1 xl6WorkProcessOwnerPolicy;
+int xl6WorkNewProcessOwner(uint32_t limit, XL6WorkProcessOwner** output);
+void xl6WorkDropProcessOwner(XL6WorkProcessOwner* owner);
+static inline uint32_t xl6WorkProcessActive(const XL6WorkProcessOwner* owner)
+{
+    return xrtAtomic32Load(&owner->active, XMEMORY_SEQ_CST);
+}
+static inline uint64_t xl6WorkProcessAcquired(const XL6WorkProcessOwner* owner)
+{
+    return xrtAtomic64Load(&owner->acquired, XMEMORY_SEQ_CST);
+}
+static inline uint64_t xl6WorkProcessReleased(const XL6WorkProcessOwner* owner)
+{
+    return xrtAtomic64Load(&owner->released, XMEMORY_SEQ_CST);
+}
+
 /* Runtime, definition and artifact store are retained inside XWORK.
  * The session and optional client are borrowed for the agent lifetime.
  * Keep them paired with the only owning view of this agent. */
 typedef struct XL6WorkAgent {
     xwork_agent* native;
+    struct XL6WorkMcpLink* mcpClients;
+    struct XL6WorkProcessOwner* processOwner;
     XL6_ForeignView* session;
     XL6XllmClient* client;
     size_t active;
+    size_t dependents;
 } XL6WorkAgent;
 
+bool xl6WorkSetProcessOwner(XL6WorkAgent* agent, XL6WorkProcessOwner* owner, xwork_error* issue);
+
 typedef struct XL6WorkAgentScope {
+    uint8_t writerScope;
     XL6_ForeignViewCallV1 writer;
     XL6WorkAgent* agent;
 } XL6WorkAgentScope;

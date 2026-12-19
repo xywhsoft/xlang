@@ -1,0 +1,70 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    assert agent.registerBuiltinReadOnlyTools(issue)
+    auto cfg = work.SubagentDefinitionConfig.open()
+    assert cfg.setTools(array<string>["read"])
+    assert cfg.setSkills(array<string>["index", "review"])
+    assert cfg.toolCount == 1 and cfg.skillCount == 2 and cfg.readOnly
+    cfg.contextWindowTokens = uint64(4096)
+    cfg.maxInputTokens = uint64(2048)
+    cfg.maxTurns = c_uint(23)
+    cfg.timeoutMs = c_uint(2200)
+    cfg.maxOutputTokens = c_uint(128)
+    cfg.maxFinalBytes = c_size(300)
+    cfg.maxDepth = c_uint(2)
+    cfg.allowBackground = true
+    cfg.allowDelegation = false
+    cfg.explicitTools = true
+    cfg.requireVerificationAfterWrite = true
+    assert agent.replaceSubagentDefinitions(cfg, issue, "reader", "目录", "整理", "test", "low")
+    auto catalog = agent.subagentCatalogSnapshot()
+    if catalog == null then throw RuntimeError "目录不可用" end
+    auto copy = catalog.retain()
+    if copy == null then throw RuntimeError "retain" end
+    assert catalog.count == 1 and catalog.generation == copy.generation
+    auto row = work.SubagentDefinitionInfo.open()
+    catalog.close()
+    assert cfg.setSkills(array<string>["update"])
+    assert cfg.setTools(array<string>[])
+    assert agent.replaceSubagentDefinitions(cfg, issue, "index", "index", "index")
+    cfg.close()
+    agent.close()
+    session.close()
+    issue.close()
+    assert copy.definitionAt(c_size(0), row) and not copy.definitionAt(c_size(1), row)
+    assert copy.generation == row.catalogGeneration
+    copy.close()
+    assert (row.name ?? "") == "reader" and (row.description ?? "") == "目录"
+    assert (row.systemPrompt ?? "") == "整理" and (row.model ?? "") == "test"
+    assert (row.reasoningEffort ?? "") == "low"
+    assert row.toolCount == 1 and (row.toolAt(c_size(0)) ?? "") == "read"
+    assert row.skillCount == 2 and (row.skillAt(c_size(1)) ?? "") == "review"
+    assert row.contextWindowTokens == 4096 and row.maxInputTokens == 2048
+    assert row.maxTurns == 23 and row.timeoutMs == 2200 and row.maxOutputTokens == 128
+    assert row.maxFinalBytes == 300 and row.maxDepth == 2 and row.allowBackground
+    assert not row.allowDelegation and row.allowedEffects == work.XWORK_TOOL_EFFECT_READ_ONLY
+    bool tried = false
+    try
+        row.skillAt(row.skillCount)
+    catch Error
+        tried = true
+    end
+    assert tried
+    row.close()
+    println("xwork retained subagent catalog and metadata passed")
+    return 0
+end

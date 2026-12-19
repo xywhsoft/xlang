@@ -1,0 +1,52 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+// 用本地回调提供固定的模型回答和用量，不需要服务地址或密钥。
+func answer(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
+    auto usage = llm.Usage()
+    usage.uInputTokens = uint64(3)
+    usage.uOutputTokens = uint64(2)
+    usage.uTotalTokens = uint64(5)
+    if not output.setTextCopy("已完成", usage) then return llm.XLLM_RESULT_ERROR end
+    return llm.XLLM_RESULT_OK
+end
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.openForTest(answer, model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    auto result = work.RunResult.open()
+    auto child = work.ReadOnlySubagentConfig.open()
+    assert child.maxFinalBytes >= 256 and child.maxAgentTurns > 0 and child.maxOutputTokens > 0
+    child.parentAgentTurn = uint64(3)
+    child.timeoutMs = c_uint(0)
+    assert agent.runReadOnlySubagent(child, "查看说明", result, issue) == work.XWORK_RESULT_ERROR
+    assert issue.code == work.XWORK_ERROR_INVALID_ARGUMENT and result.finalText == null
+    child.timeoutMs = c_uint(5000)
+    child.maxFinalBytes = c_size(255)
+    assert agent.runReadOnlySubagent(child, "查看说明", result, issue, "只读") == work.XWORK_RESULT_ERROR
+    assert issue.code == work.XWORK_ERROR_INVALID_ARGUMENT and session.entryCount == 0
+    child.close()
+    assert agent.compact(issue) == work.XWORK_RESULT_ERROR
+    assert session.entryCount == 0
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    assert not runtime.configureToolRecovery("missing", true, issue)
+    assert not runtime.unregisterTool("missing", issue)
+    runtime.close()
+    println("xwork isolated child budgets and empty catalog guards passed")
+    result.close()
+    agent.close()
+    session.close()
+    issue.close()
+    return 0
+end

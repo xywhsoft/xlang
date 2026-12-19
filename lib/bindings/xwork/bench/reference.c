@@ -8,6 +8,18 @@ void xworkSampleHeap(XworkSample* sample)
     *sample = (XworkSample){0, stats.AllocCount, stats.ReallocCount};
 }
 
+static bool noHeader(void* user, const char* server, const char* endpoint, bool refresh, xcancel* cancel,
+                     uint64_t deadline, char* header, size_t capacity, xwork_error* issue)
+{
+    (void)user; (void)server; (void)endpoint; (void)refresh; (void)cancel; (void)deadline; (void)issue;
+    if (!capacity) return false;
+    header[0] = 0;
+    return true;
+}
+
+static bool holdProcess(void* user, void** lease) { *lease = user; return true; }
+static void dropProcess(void* user, void* lease) { (void)user; (void)lease; }
+
 /* Keep the native record on the stack where C callers need no heap owner. */
 static bool taskCycle(int scenario)
 {
@@ -18,6 +30,48 @@ static bool taskCycle(int scenario)
     xwork_task_snapshot* tasks = NULL;
     xwork_event_snapshot* events = NULL;
     bool ok = false;
+    if (scenario == 43) {
+        ok = xworkRuntimeSetMcpAuthorizationProvider(runtime, noHeader, NULL) &&
+             xworkRuntimeSetMcpAuthorizationProvider(runtime, NULL, NULL);
+        goto done;
+    }
+    if (scenario == 35) {
+        xwork_mcp_server_config config;
+        xwork_mcp_server_info info;
+        xworkMcpServerConfigInit(&config);
+        config.sServerId = "books";
+        config.sSummary = "local";
+        config.sProgram = "books-provider";
+        config.bEnabled = false;
+        xworkMcpServerInfoInit(&info);
+        ok = xworkRuntimeRegisterMcpServer(runtime, &config, &issue) &&
+             xworkRuntimeMcpServerGetInfo(runtime, "books", &info) &&
+             !info.bConnected && !info.bEnabled &&
+             xworkRuntimeUnregisterMcpServer(runtime, "books", &issue);
+        goto done;
+    }
+    if (scenario == 36) {
+        xwork_mcp_stdio_config config;
+        xwork_mcp_info info;
+        xworkMcpStdioConfigInit(&config);
+        config.sServerName = "books";
+        config.sProgram = "books-provider";
+        xwork_mcp_client* client = xworkMcpClientCreate(&config, &issue);
+        ok = client && xworkMcpClientGetInfo(client, &info) && !info.bConnected && !info.iToolCount;
+        if (client) xworkMcpClientDestroy(client);
+        goto done;
+    }
+    if (scenario == 34) {
+        xwork_artifact_info info;
+        xwork_artifact_chunk chunk;
+        xworkArtifactInfoInit(&info);
+        xworkArtifactChunkInit(&chunk);
+        ok = !xworkRuntimeArtifactAt(runtime, 0, &info) &&
+             !xworkRuntimeArtifactGetInfo(runtime, 1, &info) &&
+             !xworkRuntimeReadArtifact(runtime, 1, 0, 0, &chunk, &issue) && chunk.iSize == 0;
+        xworkArtifactChunkUnit(&chunk);
+        goto done;
+    }
     if (scenario == 2) {
         ok = xworkRuntimeTaskCount(runtime) == 0;
         goto done;
@@ -225,8 +279,31 @@ static bool definitionCycle(void)
     return true;
 }
 
+/* Both callbacks use the same test-response allocator in the XLLM provider. */
+static xllm_result modelReply(void* user, const xllm_request* request,
+                              const xllm_stream_callbacks* stream, xllm_response** output,
+                              xllm_error* failure)
+{
+    (void)user;
+    (void)request;
+    (void)stream;
+    (void)failure;
+    xllm_usage usage = {0};
+    usage.uTotalTokens = 5;
+    const xllm_message message = {.eRole = XLLM_ROLE_ASSISTANT, .sContent = "done"};
+    return xl6XllmReplyCopy(output, &message, &usage, 0) ? XLLM_RESULT_OK : XLLM_RESULT_ERROR;
+}
+
 /* Both paths begin with a new empty session and register no tools implicitly.
  * In C the caller keeps the writer alive and reads catalog strings in place. */
+static xwork_result bookCount(void* data, const xwork_tool_context* context, const char* arguments,
+                              xwork_tool_result_writer* writer, xwork_error* issue)
+{
+    (void)data; (void)context; (void)arguments; (void)issue;
+    return xworkToolResultWriterWriteText(writer, "3") && xworkToolResultWriterSetSuccess(writer, true)
+        ? XWORK_RESULT_OK : XWORK_RESULT_ERROR;
+}
+
 static bool agentCycle(int scenario)
 {
     bool ok = false;
@@ -260,11 +337,23 @@ static bool agentCycle(int scenario)
             options.pSession = session;
             options.sWorkspaceRoot = ".";
             agent = xworkAgentCreateWithRuntime(runtime, def, &options, &issue);
+            if (agent && scenario == 33) {
+                xwork_scheduled_task_config task;
+                xworkScheduledTaskConfigInit(&task);
+                task.sLabel = "book";
+                uint64_t id;
+                xwork_task_notice row;
+                ok = xworkRuntimeCreateScheduledTask(runtime, &task, &id, &issue) &&
+                     xworkRuntimeStartScheduledTask(runtime, id, &issue) &&
+                     xworkRuntimeFinishScheduledTask(runtime, id, XWORK_RESULT_OK, "done", &issue) &&
+                     xworkAgentTakeTaskNotices(agent, &row, 1) == 1 && row.uTaskId == id &&
+                     row.sPreview && strcmp(row.sPreview, "done") == 0;
+            }
             xworkRuntimeRelease(runtime);
         }
         xworkAgentDefinitionRelease(def);
     }
-    if (!agent) goto done;
+    if (!agent || scenario == 33) goto done;
     if (scenario == 22 || scenario == 23) {
         ok = xworkAgentToolCount(agent) == 0;
     } else if (scenario == 24) {
@@ -273,6 +362,105 @@ static bool agentCycle(int scenario)
     } else if (scenario == 27) {
         xwork_watchdog_digest digest;
         ok = xworkTaskWatchdog(agent, &digest) && digest.iRunningTasks == 0 && !digest.bShouldWake;
+    } else if (scenario == 42) {
+        ok = xworkAgentSetProcessOwner(agent, holdProcess, dropProcess, agent, &issue) &&
+             xworkAgentSetProcessOwner(agent, NULL, NULL, NULL, &issue);
+    } else if (scenario == 40 || scenario == 41) {
+        xwork_tool_definition books = {0};
+        books.sName = "count_books";
+        books.sDescription = "count";
+        books.sParametersJson = "{}";
+        books.uEffects = XWORK_TOOL_EFFECT_READ_ONLY;
+        books.OnExecuteV2 = bookCount;
+        if (scenario == 40) {
+            ok = xworkAgentRegisterTool(agent, &books, &issue) &&
+                 xworkAgentUnregisterTool(agent, "count_books", &issue);
+        } else {
+            size_t removed = 0;
+            ok = xworkAgentReplaceToolsBySource(agent, "books", &books, 1, &removed, &issue) &&
+                 removed == 0 && xworkAgentUnregisterToolsBySource(agent, "books", &removed, &issue) && removed == 1;
+        }
+    } else if (scenario == 39) {
+        xllm_executor executor;
+        ok = xworkExecutorBind(&executor, agent, &issue);
+        if (ok) xworkExecutorUnbind(&executor);
+    } else if (scenario == 37 || scenario == 38) {
+        xwork_run_config config;
+        xwork_run_info info;
+        xworkRunConfigInit(&config);
+        xworkRunInfoInit(&info);
+        config.sPrompt = "prompt";
+        xwork_run* run = xworkRunCreate(agent, &config, &issue);
+        ok = run && xworkRunGetInfo(run, &info) && info.eState == XWORK_RUN_CREATED;
+        if (ok && scenario == 38) {
+            xwork_run_result result = {0};
+            ok = xworkRunStart(run, &issue) &&
+                 xworkRunWait(run, config.uDeadline, &result, &issue) == XWORK_RESULT_ERROR &&
+                 xworkRunGetInfo(run, &info) && info.eState == XWORK_RUN_FAILED;
+            xworkRunResultUnit(&result);
+        }
+        if (run) xworkRunDestroy(run);
+    } else if (scenario == 31 || scenario == 32) {
+        if (!xllmSessionSetTestCall(session, modelReply, NULL)) goto done;
+        xwork_run_result result = {0};
+        xwork_result status = XWORK_RESULT_ERROR;
+        if (scenario == 31) {
+            status = xworkAgentRun(agent, "prompt", &result, &issue);
+        } else {
+            uint64_t turn = xllmSessionBeginTurn(session);
+            xwork_resume_options options;
+            xworkResumeOptionsInit(&options);
+            if (xllmSessionAddText(session, turn, XLLM_ROLE_USER, "prompt", 0))
+                status = xworkAgentResumeWithOptions(agent, &options, &result, &issue);
+        }
+        ok = status == XWORK_RESULT_OK && result.uModelCalls == 1 && result.tLastUsage.uTotalTokens == 5 &&
+             result.sFinalText && strcmp(result.sFinalText, "done") == 0;
+        xworkRunResultUnit(&result);
+    } else if (scenario == 30) {
+        uint64_t turn = xllmSessionBeginTurn(session);
+        xllm_message msg;
+        xllmMessageInit(&msg, XLLM_ROLE_ASSISTANT);
+        if (xllmMessageAddToolCall(&msg, "id", "missing", "{}") &&
+            xllmSessionAddMessage(session, turn, &msg, 0)) {
+            xwork_recovery_snapshot* snap = xworkAgentRecoverySnapshot(agent, &issue);
+            xwork_recovery_call_info row;
+            xworkRecoveryCallInfoInit(&row);
+            ok = snap && xworkRecoverySnapshotCount(snap) == 1 &&
+                 xworkRecoverySnapshotAt(snap, 0, &row) && row.uTurn == turn && !row.bToolAvailable;
+            xworkRecoverySnapshotRelease(snap);
+        }
+        xllmMessageUnit(&msg);
+    } else if (scenario == 29) {
+        xwork_subagent_definition_config sub;
+        xworkSubagentDefinitionConfigInit(&sub);
+        sub.sName = "book";
+        sub.sDescription = "books";
+        sub.sSystemPrompt = "lookup";
+        if (xworkAgentReplaceSubagentDefinitions(agent, &sub, 1, &issue)) {
+            xwork_subagent_catalog* roster = xworkAgentSubagentCatalogSnapshot(agent);
+            xwork_subagent_definition_info row;
+            xworkSubagentDefinitionInfoInit(&row);
+            ok = roster && xworkSubagentCatalogDefinitionAt(roster, 0, &row) &&
+                 row.bReadOnly && row.uMaxTurns == 8;
+            xworkSubagentCatalogRelease(roster);
+        }
+    } else if (scenario == 28 && xworkAgentRegisterBuiltinReadOnlyTools(agent, &issue)) {
+        xllm_message calls;
+        xllmMessageInit(&calls, XLLM_ROLE_ASSISTANT);
+        if (xllmMessageAddToolCall(&calls, "one", "read", "{\"path\":\".\"}") &&
+            xllmMessageAddToolCall(&calls, "two", "read", "{\"path\":\".\"}")) {
+            xwork_tool_batch_plan* plan = xworkAgentPlanToolBatch(agent, calls.pToolCalls,
+                                                                 calls.iToolCallCount, NULL, &issue);
+            if (plan) {
+                xwork_tool_batch_item_info item;
+                xworkToolBatchItemInfoInit(&item);
+                ok = xworkToolBatchPlanCount(plan) == 2 && xworkToolBatchPlanWaveCount(plan) == 1 &&
+                     xworkToolBatchPlanItemAt(plan, 1, &item) && item.iSequence == 1 && item.uWave == 0 &&
+                     item.iResourceCount == 1 && item.pResources[0].uAccess == XWORK_RESOURCE_ACCESS_READ;
+                xworkToolBatchPlanRelease(plan);
+            }
+        }
+        xllmMessageUnit(&calls);
     } else if (xworkAgentRegisterBuiltinReadOnlyTools(agent, &issue)) {
         xwork_tool_info row;
         if (scenario == 25) {
@@ -310,7 +498,7 @@ int xworkReference(size_t count, int scenario, XworkSample* sample)
             xwork_runtime_config config;
             xworkRuntimeConfigInit(&config);
             ok = config.uMaxTasks == 64 && config.iMaxRetainedEventBytes == 8388608;
-        } else if (scenario < 8) ok = taskCycle(scenario);
+        } else if (scenario < 8 || (scenario >= 34 && scenario <= 36) || scenario == 43) ok = taskCycle(scenario);
         else if (scenario < 14) ok = scheduleCycle(scenario);
         else if (scenario < 16) ok = toolCycle(scenario);
         else if (scenario == 16) ok = scopeCycle();

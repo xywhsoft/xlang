@@ -1,0 +1,35 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    assert agent.registerBuiltinReadOnlyTools(issue)
+    auto cfg = work.SubagentDefinitionConfig.open()
+    assert cfg.setTools(array<string>["read"])
+    assert cfg.setSkills(array<string>["index", "review"])
+    // 工具名必须在父代理的目录中。技能名由宿主解释。
+    assert agent.replaceSubagentDefinitions(cfg, issue, "reader", "检查书目", "只读检查书目")
+    cfg.close()
+    auto catalog = agent.subagentCatalogSnapshot()
+    if catalog == null then throw RuntimeError "目录不可用" end
+    auto row = work.SubagentDefinitionInfo.open()
+    assert catalog.definitionAt(c_size(0), row)
+    println(row.name ?? "", row.toolAt(c_size(0)) ?? "", row.skillAt(c_size(1)) ?? "")
+    row.close()
+    catalog.close()
+    agent.close()
+    session.close()
+    issue.close()
+    return 0
+end

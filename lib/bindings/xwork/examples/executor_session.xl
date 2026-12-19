@@ -1,0 +1,39 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+// 用本地回调提供固定的模型回答和用量，不需要服务地址或密钥。
+func answer(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
+    auto usage = llm.Usage()
+    usage.uInputTokens = uint64(3)
+    usage.uOutputTokens = uint64(2)
+    usage.uTotalTokens = uint64(5)
+    if not output.setTextCopy("已完成", usage) then return llm.XLLM_RESULT_ERROR end
+    return llm.XLLM_RESULT_OK
+end
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.openForTest(answer, model)
+    if session == null then throw RuntimeError model.message end
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    auto executor = work.Executor.bind(agent, issue)
+    if executor == null then throw RuntimeError issue.message end
+    auto answer = executor.runWithTools("检查书目", issue, model)
+    if answer == null then throw RuntimeError issue.message end
+    if answer.result() != llm.XLLM_RESULT_OK then throw RuntimeError model.message end
+    executor.unbind()
+    println(answer.finalText ?? "", answer.rounds, answer.toolCalls)
+    answer.close()
+    agent.close()
+    session.close()
+    model.close()
+    issue.close()
+    return 0
+end

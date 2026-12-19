@@ -1,0 +1,49 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    assert agent.registerBuiltinReadOnlyTools(issue)
+    auto calls = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
+    assert calls.addToolCall("one", "read", "{\"path\":\"books.txt\"}")
+    assert calls.addToolCall("two", "read", "{\"path\":\"index.txt\"}")
+    auto plan = agent.planToolBatch(calls, issue)
+    if plan == null then throw RuntimeError issue.message end
+    auto rule = work.ToolConcurrencyConfig.open()
+    rule.parallelSafe = false
+    assert agent.configureToolConcurrency(rule, issue, "read", "books")
+    rule.close()
+    auto serial = agent.planToolBatch(calls, issue, uint64(2), uint64(0))
+    if serial == null then throw RuntimeError issue.message end
+    calls.close()
+    assert plan.waveCount == 1 and serial.waveCount == 2
+    auto row = work.ToolBatchItemInfo.open()
+    assert plan.itemAt(c_size(0), row) and row.parallelSafe
+    plan.close()
+    assert not serial.itemAt(c_size(2), row) and row.parallelSafe
+    auto copy = serial.retain()
+    if copy == null then throw RuntimeError "retain" end
+    serial.close()
+    assert agent.unregisterTool("read", issue)
+    agent.close()
+    session.close()
+    issue.close()
+    assert copy.itemAt(c_size(1), row) and not row.parallelSafe
+    copy.close()
+    assert row.wave == 1 and (row.serialGroup ?? "") == "books"
+    assert (row.resourceNameAt(c_size(0)) ?? "") == "index.txt"
+    row.close()
+    println("xwork batch catalog generations and serialization passed")
+    return 0
+end

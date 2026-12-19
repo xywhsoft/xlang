@@ -1,0 +1,53 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    assert agent.registerBuiltinReadOnlyTools(issue)
+    auto turn = session.beginTurn()
+    assert turn != 0 and session.addText(turn, llm.XLLM_ROLE_USER, "检查目录")
+    auto request = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
+    assert request.addToolCall("id-1", "read", "{\"path\":\"books.txt\"}")
+    assert request.addToolCall("id-2", "unknown", "{}")
+    assert session.addMessage(turn, request)
+    request.close()
+    auto snapshot = agent.recoverySnapshot(issue)
+    if snapshot == null then throw RuntimeError issue.message end
+    auto row = work.RecoveryCallInfo.open()
+    assert snapshot.at(c_size(0), row)
+    assert snapshot.count == 2 and row.turn == turn
+    assert row.catalogGeneration == agent.toolRegistryGeneration
+    assert row.toolAvailable and row.automaticRetrySafe and row.effects == work.XWORK_TOOL_EFFECT_READ_ONLY
+    assert (row.argumentsJson ?? "") == "{\"path\":\"books.txt\"}"
+    auto saved = snapshot.retain()
+    if saved == null then throw RuntimeError "copy" end
+    snapshot.close()
+    assert session.addToolResult(turn, "id-1", "ok")
+    assert session.addToolResult(turn, "id-2", "not run")
+    auto after = agent.recoverySnapshot(issue)
+    if after == null then throw RuntimeError issue.message end
+    assert after.count == 0 and not after.at(c_size(0), row)
+    after.close()
+    agent.close()
+    session.close()
+    issue.close()
+    assert (row.toolName ?? "") == "read" and (row.toolCallId ?? "") == "id-1"
+    assert saved.at(c_size(1), row) and not saved.at(c_size(2), row)
+    saved.close()
+    assert (row.toolCallId ?? "") == "id-2" and (row.toolName ?? "") == "unknown"
+    assert not row.toolAvailable and not row.automaticRetrySafe and row.effects == work.XWORK_TOOL_EFFECT_ALL
+    row.close()
+    println("xwork recovery snapshot retention and unavailable tools passed")
+    return 0
+end

@@ -1,0 +1,99 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+// 用本地回调提供固定的模型回答和用量，不需要服务地址或密钥。
+func answer(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
+    auto usage = llm.Usage()
+    usage.uInputTokens = uint64(3)
+    usage.uOutputTokens = uint64(2)
+    usage.uTotalTokens = uint64(5)
+    if not output.setTextCopy("已完成", usage) then return llm.XLLM_RESULT_ERROR end
+    return llm.XLLM_RESULT_OK
+end
+
+func inspect(string temp)
+    // 创建独立的临时工作区。内联上限很小，读文件的完整输出将保存为制品。
+    assert file.writeBytes(path.join(temp, "books.txt"), b"0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqrstuvwxyz")
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.openForTest(answer, model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentDefinitionConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    config.allowArtifactWrites = true
+    config.maxInlineToolBytes = c_size(48)
+    auto def = work.AgentDefinition.open(config, issue, "books", "整理书目")
+    if def == null then throw RuntimeError issue.message end
+    config.close()
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto options = work.AgentOptions.open()
+    auto agent = work.Agent.openWithRuntime(runtime, def, options, session, issue, temp)
+    if agent == null then throw RuntimeError issue.message end
+    options.close()
+    def.close()
+    assert agent.registerBuiltinReadOnlyTools(issue)
+    // 构造一次待读取的只读调用，恢复时由内置 read 工具读取刚才的文件。
+    auto turn = session.beginTurn()
+    assert turn != 0 and session.addText(turn, llm.XLLM_ROLE_USER, "查看文件")
+    auto request = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
+    assert request.addToolCall("id-1", "read", "{\"path\":\"books.txt\"}")
+    assert session.addMessage(turn, request)
+    request.close()
+    auto result = work.RunResult.open()
+    if agent.resume(result, issue) != work.XWORK_RESULT_OK then throw RuntimeError issue.message end
+    result.close()
+    agent.close()
+    session.close()
+    auto row = work.ArtifactInfo.open()
+    auto chunk = work.ArtifactChunk.open()
+    assert runtime.artifactCount == 1 and chunk.dataBytes().length == 0
+    assert runtime.artifactAt(c_size(0), row)
+    auto id = row.artifactId
+    assert id != 0 and row.agentId != 0 and row.kind == work.XWORK_ARTIFACT_TOOL_OUTPUT
+    assert row.sha256.length == 64 and row.sizeBytes > 100
+    assert (row.source ?? "") == "read" and (row.mediaType ?? "") == "text/plain; charset=utf-8"
+    auto saved = row.sha256
+    auto name = row.path ?? ""
+    assert runtime.artifactGetInfo(id, row)
+    assert not runtime.artifactAt(c_size(1), row) and not runtime.artifactGetInfo(uint64(0), row)
+    assert row.sha256 == saved and row.artifactId == id
+    assert not runtime.readArtifact(id, uint64(0), c_size(1048577), chunk, issue)
+    assert issue.code == work.XWORK_ERROR_INVALID_ARGUMENT
+    assert not runtime.readArtifact(id, row.sizeBytes + uint64(1), c_size(10), chunk, issue)
+    assert runtime.readArtifact(id, uint64(0), c_size(16), chunk, issue)
+    assert chunk.size == 16 and chunk.offset == 0 and not chunk.eof
+    auto first = chunk.dataBytes()
+    assert runtime.readArtifact(id, uint64(16), c_size(0), chunk, issue)
+    auto tail = chunk.dataBytes()
+    assert chunk.offset == 16 and chunk.eof and chunk.totalSize == row.sizeBytes
+    assert runtime.readArtifact(id, row.sizeBytes, c_size(8), chunk, issue)
+    assert chunk.eof and chunk.dataBytes().length == 0
+    auto contents = file.readBytes(path.join(temp, name))
+    runtime.close()
+    issue.close()
+    assert (row.path ?? "") == name and (row.source ?? "") == "read" and row.sha256 == saved
+    row.close()
+    chunk.close()
+    assert first.length == 16 and first.length + tail.length == contents.length
+    for i in range(first.length)
+        assert first[i] == contents[i]
+    end
+    for i in range(tail.length)
+        assert tail[i] == contents[i+16]
+    end
+end
+
+func main(...) as int
+    auto temp = dir.temp(prefix="xl-work-artifact-")
+    try
+        inspect(temp)
+    finally
+        assert dir.delete(temp)
+    end
+    println("xwork artifact ownership, bounded reads, EOF and byte identity passed")
+    return 0
+end

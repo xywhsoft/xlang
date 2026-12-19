@@ -16,8 +16,13 @@ class WorkMapping(unittest.TestCase):
 
     def test_baseline(self):
         mapping, constants, fields = language_mapping(self.data, self.source)
-        self.assertEqual(len(mapping), 108)
-        self.assertEqual((len(constants), len(fields)), (95, 10))
+        self.assertEqual(len(mapping), 198)
+        self.assertEqual((len(constants), len(fields)), (125, 10))
+
+    def test_case_names(self):
+        from check_xwork import CONTRACTS, CONTROLS, EXAMPLES
+        self.assertFalse(CONTRACTS.keys() & EXAMPLES.keys())
+        self.assertFalse((CONTRACTS.keys() | EXAMPLES.keys()) & CONTROLS.keys())
 
     def test_missing_or_duplicated_declaration(self):
         for line in self.source.splitlines():
@@ -30,6 +35,9 @@ class WorkMapping(unittest.TestCase):
     def test_limited_profiles(self):
         mapping, _, _ = language_mapping(self.data, self.source)
         self.assertEqual({k for k, v in mapping.items() if "scope" in v}, {
+            "xworkRuntimeSetMcpAuthorizationProvider", "xworkAgentSetProcessOwner",
+            "xworkRuntimeRegisterTool", "xworkRuntimeReplaceToolsBySource",
+            "xworkAgentRegisterTool", "xworkAgentReplaceToolsBySource",
             "xworkAgentOptionsInit", "xworkAgentConfigInit", "xworkAgentCreate", "xworkAgentCreateWithRuntime"})
 
     def test_agent_dependencies(self):
@@ -83,6 +91,8 @@ class WorkMapping(unittest.TestCase):
                    ("vendor/xwork.h", "include/xlang_xwork_data.h", "native/xwork.c")]
         provider_contract(*sources)
         for idx, value in [(0, "arrEvents[16]"), (1, "items[16]"), (0, "__atomic_add_fetch"),
+                           (0, "xrtPathStat(sProbe"), (2, "#undef xrtPathStat"),
+                           (0, "xrtValueCount(Required)"), (2, "#pragma pop_macro"),
                            (2, "#undef __GNUC__"), (2, "#define __atomic_load_n"), (2, "#include <inttypes.h>")]:
             broken = sources.copy()
             broken[idx] = broken[idx].replace(value, "", 1)

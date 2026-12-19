@@ -1,0 +1,39 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    assert agent.registerBuiltinReadOnlyTools(issue)
+    auto turn = session.beginTurn()
+    assert turn != 0 and session.addText(turn, llm.XLLM_ROLE_USER, "检查目录")
+    auto request = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
+    assert request.addToolCall("id-1", "read", "{\"path\":\"books.txt\"}")
+    assert session.addMessage(turn, request)
+    request.close()
+    auto snapshot = agent.recoverySnapshot(issue)
+    if snapshot == null then throw RuntimeError issue.message end
+    auto row = work.RecoveryCallInfo.open()
+    // 模拟宿主已确认操作完成并写回结果。旧快照仍保留原来的一行。
+    assert session.addToolResult(turn, "id-1", "已处理")
+    auto current = agent.recoverySnapshot(issue)
+    if current == null then throw RuntimeError issue.message end
+    println(snapshot.count, current.count)
+    current.close()
+    row.close()
+    snapshot.close()
+    agent.close()
+    session.close()
+    issue.close()
+    return 0
+end

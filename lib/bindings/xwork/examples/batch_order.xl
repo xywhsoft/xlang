@@ -1,0 +1,40 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    assert agent.registerBuiltinReadOnlyTools(issue)
+    // 同一个串行组中的请求依次执行。序号和轮次都从零开始。
+    auto rule = work.ToolConcurrencyConfig.open()
+    rule.parallelSafe = false
+    assert agent.configureToolConcurrency(rule, issue, "read", "books")
+    rule.close()
+    auto calls = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
+    assert calls.addToolCall("one", "read", "{\"path\":\"books.txt\"}")
+    assert calls.addToolCall("two", "read", "{\"path\":\"index.txt\"}")
+    auto plan = agent.planToolBatch(calls, issue)
+    if plan == null then throw RuntimeError issue.message end
+    calls.close()
+    auto row = work.ToolBatchItemInfo.open()
+    for i in range(int(plan.count))
+        assert plan.itemAt(c_size(i), row)
+        println(row.sequence, row.wave, row.serialGroup ?? "")
+    end
+    row.close()
+    plan.close()
+    agent.close()
+    session.close()
+    issue.close()
+    return 0
+end

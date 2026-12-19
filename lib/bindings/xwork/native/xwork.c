@@ -59,8 +59,52 @@ static bool xl6WorkCompare(volatile long *target, long *expected, long value)
 #define __atomic_compare_exchange_n(p, e, v, weak, success, failure) xl6WorkCompare((p), (e), (v))
 #endif
 
+/* This XWORK revision also counts optional JSON arrays (notably the
+ * MCP schema's "required" field) when they are absent. XRT returns zero
+ * but leaves XERR_ARGUMENT set for a null value. Keep the same count
+ * without creating that error. Do not clear errors from real operations. */
+static inline size_t xl6WorkOptionalCount(const xvalue* items)
+{
+    return items ? xrtValueCount(items) : 0;
+}
+#ifdef xrtValueCount
+/* The hosted provider routes XRT through a host-owned function table.
+ * The helper above already captured that definition. */
+#pragma push_macro("xrtValueCount")
+#undef xrtValueCount
+#define XL6_WORK_RESTORE_COUNT
+#endif
+#define xrtValueCount(items) xl6WorkOptionalCount(items)
+/* Each of the seven path probes in the locked vendor file handles absence
+ * itself, either by probing a parent or by returning a tool error. A missing
+ * target must not abort the next language callback through the XRT error slot.
+ * Preserve permission errors, I/O errors and any pre-existing error. */
+static inline bool xl6WorkProbe(const char* path, bool follow, xfileinfo* info)
+{
+    bool clean = !xrtGetError();
+    bool found = xrtPathStat(path, follow, info);
+    if (!found && clean && xrtGetError() && xrtErrorKind(xrtGetError()) == XERR_NOT_FOUND)
+        xrtClearError();
+    return found;
+}
+#ifdef xrtPathStat
+#pragma push_macro("xrtPathStat")
+#undef xrtPathStat
+#define XL6_WORK_RESTORE_STAT
+#endif
+#define xrtPathStat(path, follow, info) xl6WorkProbe(path, follow, info)
 #define XWORK_IMPLEMENTATION
 #include "../vendor/xwork.h"
+#undef xrtPathStat
+#ifdef XL6_WORK_RESTORE_STAT
+#pragma pop_macro("xrtPathStat")
+#undef XL6_WORK_RESTORE_STAT
+#endif
+#undef xrtValueCount
+#ifdef XL6_WORK_RESTORE_COUNT
+#pragma pop_macro("xrtValueCount")
+#undef XL6_WORK_RESTORE_COUNT
+#endif
 
 #ifdef XL6_WORK_TCC_ATOMICS
 #undef __atomic_compare_exchange_n

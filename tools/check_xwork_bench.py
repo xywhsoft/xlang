@@ -7,7 +7,9 @@ from check_xwork import PACKAGE, PEERS, check_installed
 WORKLOADS = {"xwork": ("error", "config", "runtime", "job", "snapshots", "window", "wait", "restore",
                        "recurrence", "register", "idle", "due", "rollback", "resume",
                        "text", "image", "scope", "store", "drain", "account", "preview",
-                       "definition", "direct", "bound", "driver", "catalog", "serial", "watch")}
+                       "definition", "direct", "bound", "driver", "catalog", "serial", "watch", "batch", "subagents", "recovery",
+                       "run", "resume-turn", "notices", "artifact-miss", "mcp-server", "mcp-stdio",
+                       "async-create", "async-wait", "executor", "tool-register", "tool-replace", "process-owner", "mcp-auth")}
 
 
 def measure(xl, out, workload, mode, pairs, warm):

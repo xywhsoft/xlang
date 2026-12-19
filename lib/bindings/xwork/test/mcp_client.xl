@@ -1,0 +1,22 @@
+import "xwork" as work
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto cfg = work.McpStdioConfig.open()
+    assert cfg.startupTimeoutMs > 0 and cfg.requestTimeoutMs > 0
+    assert cfg.maxTools > 0 and cfg.maxMessageBytes > 0
+    assert work.McpClient.open(cfg, issue, "books", "") == null
+    assert cfg.setArguments(array<string>["--test", "catalog"]) and cfg.argumentCount == 2
+    auto client = work.McpClient.open(cfg, issue, "books", "books-provider")
+    if client == null then throw RuntimeError issue.message end
+    auto state = work.McpInfo.open()
+    assert client.getInfo(state) and not state.connected and state.toolCount == 0
+    assert state.requestsCompleted == 0 and (state.protocolVersion ?? "") == cfg.protocolVersion
+    client.close()
+    cfg.close()
+    issue.close()
+    assert (state.serverName ?? "") == "books" and (state.toolSource ?? "") != ""
+    state.close()
+    println("xwork MCP stdio configuration and client-independent metadata passed")
+    return 0
+end

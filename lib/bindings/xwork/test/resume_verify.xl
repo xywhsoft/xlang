@@ -1,0 +1,47 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+// 用本地回调提供固定的模型回答和用量，不需要服务地址或密钥。
+func answer(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
+    auto usage = llm.Usage()
+    usage.uInputTokens = uint64(3)
+    usage.uOutputTokens = uint64(2)
+    usage.uTotalTokens = uint64(5)
+    if not output.setTextCopy("已完成", usage) then return llm.XLLM_RESULT_ERROR end
+    return llm.XLLM_RESULT_OK
+end
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.openForTest(answer, model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    auto result = work.RunResult.open()
+    auto turn = session.beginTurn()
+    assert turn != 0 and session.addText(turn, llm.XLLM_ROLE_USER, "等待前一批工具")
+    auto request = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
+    assert request.addToolCall("pending-a", "remote", "{}")
+    assert session.addMessage(turn, request)
+    request.close()
+    auto decision = work.RecoveryDecision.open()
+    decision.action = work.XWORK_RECOVERY_RECORD_UNCERTAIN
+    // 未知效果仍可能包含写入。记录不确定结果不能绕过默认的写后验证。
+    auto status = agent.resumeWithOptions(decision, "pending-a", result, issue)
+    assert status == work.XWORK_RESULT_LIMIT and issue.code == work.XWORK_ERROR_LOOP_GUARD
+    assert session.pendingToolCallCount == 0 and result.finalText == null
+    decision.close()
+    println("xwork uncertain effects keep verification enabled passed")
+    result.close()
+    agent.close()
+    session.close()
+    issue.close()
+    return 0
+end

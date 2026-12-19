@@ -1,0 +1,110 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+// 用本地回调提供固定的模型回答和用量，不需要服务地址或密钥。
+func answer(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
+    auto usage = llm.Usage()
+    usage.uInputTokens = uint64(3)
+    usage.uOutputTokens = uint64(2)
+    usage.uTotalTokens = uint64(5)
+    if not output.setTextCopy("已完成", usage) then return llm.XLLM_RESULT_ERROR end
+    return llm.XLLM_RESULT_OK
+end
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.openForTest(answer, model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentDefinitionConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto def = work.AgentDefinition.open(config, issue, "books", "整理书目")
+    if def == null then throw RuntimeError issue.message end
+    config.close()
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto options = work.AgentOptions.open()
+    auto agent = work.Agent.openWithRuntime(runtime, def, options, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    options.close()
+    def.close()
+    auto args = os.args()
+    assert args.length == 4 or (args.length >= 7 and args[args.length - 4] == "--")
+    auto stdioConfig = work.McpStdioConfig.open()
+    stdioConfig.startupTimeoutMs = c_uint(10000)
+    stdioConfig.requestTimeoutMs = c_uint(10000)
+    stdioConfig.defaultToolEffects = work.XWORK_TOOL_EFFECT_READ_ONLY
+    stdioConfig.trustReadOnlyAnnotations = true
+    auto deadline = stdioConfig.deadline
+    auto version = stdioConfig.protocolVersion
+    string executable = string(args[args.length - 3])
+    auto argv = array<string>["-I", "-S", string(args[args.length - 2]), string(args[args.length - 1])]
+    assert stdioConfig.setArguments(argv)
+    auto client = work.McpClient.open(stdioConfig, issue, "books", executable)
+    if client == null then throw RuntimeError issue.message end
+    stdioConfig.close()
+    if not client.connect(issue) then throw RuntimeError issue.message end
+    if not client.refreshTools(agent, issue) then throw RuntimeError issue.message end
+    assert client.refreshTools(agent, issue)
+    auto info = work.McpInfo.open()
+    assert client.getInfo(info) and info.connected and info.toolCount == 2
+    auto output = work.ToolOutput.open()
+    if client.callTool("count", "{}", deadline, output, issue) != work.XWORK_RESULT_OK then
+        throw RuntimeError issue.message
+    end
+    assert output.success and (output.content ?? "") == "three books"
+    assert client.callTool("count", "{}", deadline, output, issue) == work.XWORK_RESULT_OK and output.success
+    assert client.callTool("count", "[]", deadline, output, issue) == work.XWORK_RESULT_OK and not output.success
+    assert client.callTool("lookup", "{}", deadline, output, issue) == work.XWORK_RESULT_OK
+    assert not output.success and (output.content ?? "") == "Missing required MCP argument: title"
+    output.close()
+    client.close()
+    assert (info.serverName ?? "") == "books" and (info.protocolVersion ?? "") == version
+    info.close()
+    // 代理保留服务的工具代理。客户端变量关闭之后，仍然能执行目录里的调用。
+    auto tool = work.ToolInfo.open()
+    assert agent.toolAt(c_size(0), tool)
+    auto name = tool.name ?? ""
+    tool.close()
+    auto turn = session.beginTurn()
+    assert session.addText(turn, llm.XLLM_ROLE_USER, "统计书目")
+    auto msg = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
+    assert msg.addToolCall("id-1", name, "{}") and session.addMessage(turn, msg)
+    msg.close()
+    auto result = work.RunResult.open()
+    if agent.resume(result, issue) != work.XWORK_RESULT_OK then throw RuntimeError issue.message end
+    assert result.toolCalls == 1 and (result.finalText ?? "") == "已完成"
+    result.close()
+    auto server = work.McpServerConfig.open()
+    assert server.configure("library", "测试书目", executable, null, null, version)
+    assert server.setArguments(argv)
+    server.startupTimeoutMs = c_uint(10000)
+    server.requestTimeoutMs = c_uint(10000)
+    assert runtime.registerMcpServer(server, issue)
+    server.close()
+    if not runtime.refreshMcpServer("library", issue, deadline) then throw RuntimeError issue.message end
+    auto state = work.McpServerInfo.open()
+    assert runtime.mcpServerGetInfo("library", state)
+    assert state.connected and state.toolsDiscovered and state.discoveredToolCount == 2
+    assert agent.setMcpServers(array<string>["library"], -1, issue)
+    if not agent.loadMcpTool("library", "count", issue) then throw RuntimeError issue.message end
+    auto json = work.McpJson.open()
+    if not runtime.mcpRead("library", "resources/list", "{}", json, issue, deadline) then
+        throw RuntimeError issue.message
+    end
+    assert (json.text ?? "").length > 10
+    json.close()
+    assert runtime.disconnectMcpServer("library", issue)
+    assert runtime.mcpServerGetInfo("library", state) and not state.connected
+    state.close()
+    assert runtime.unregisterMcpServer("library", issue)
+    agent.close()
+    session.close()
+    runtime.close()
+    issue.close()
+    println("xwork local MCP stdio, proxy lifetime, managed resources and disconnect passed")
+    return 0
+end

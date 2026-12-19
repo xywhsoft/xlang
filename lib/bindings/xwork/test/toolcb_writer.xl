@@ -1,0 +1,114 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+// 本地会话驱动请求一次自定义 count_books，第二轮只验证真实返回的文本。
+func answer(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
+    auto usage = llm.Usage()
+    assert request.toolCount > 0
+    if request.messageCount == 1 then
+        auto assistant = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
+        assert assistant.addToolCall("one", "count_books", "{}")
+        assert output.setMessageCopy(assistant, usage, llm.XLLM_FINISH_TOOL_CALLS)
+        assistant.close()
+    else
+        auto data = request.messageContentAt(c_size(2)) ?? ""
+        assert string.contains(data, "book-count=3")
+        assert output.setTextCopy("三本书", usage)
+    end
+    return llm.XLLM_RESULT_OK
+end
+
+func describe(work.ToolInvocation request, work.PermissionResourceWriter resources) as c_int
+    assert request.toolName == "count_books"
+    assert resources.add(work.XWORK_RESOURCE_PATH, work.XWORK_RESOURCE_ACCESS_READ, "books.txt")
+    return work.XWORK_RESULT_OK
+end
+
+func countBooks(work.ToolInvocation request, work.ToolResultWriter writer) as c_int
+    assert request.toolName == "count_books"
+    assert (request.toolCallId ?? "") == "one" and request.argumentsJson == "{}"
+    assert request.effects == work.XWORK_TOOL_EFFECT_READ_ONLY
+    assert request.catalogGeneration > 0 and request.agentId > 0
+    auto issue = work.WorkError.open()
+    auto token = work.ToolRequestToken.open()
+    assert token.id == ""
+    assert not writer.prepareRequest("", token, issue)
+    assert writer.prepareRequest("local/books", token, issue)
+    assert token.id.length == 32 and token.createdAt > 0 and not token.recovered
+    assert not token.persistent
+    token.close()
+    assert writer.saveArtifact("三本书", "text/plain", issue) > 0
+    assert writer.saveArtifact("重复", "text/plain", issue) == 0
+    issue.close()
+    assert writer.write("book-count=")
+    assert writer.writeText("3")
+    assert writer.setSuccess(true)
+    return work.XWORK_RESULT_OK
+end
+
+func inspect(string temp)
+    // 刻意不创建 books.txt。权限探测找不到目标时，回调仍可返回统计结果。
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.openForTest(answer, model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentDefinitionConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    config.allowArtifactWrites = true
+    auto def = work.AgentDefinition.open(config, issue, "books", "整理书目")
+    if def == null then throw RuntimeError issue.message end
+    config.close()
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto options = work.AgentOptions.open()
+    auto agent = work.Agent.openWithRuntime(runtime, def, options, session, issue, temp)
+    if agent == null then throw RuntimeError issue.message end
+    options.close()
+    def.close()
+    auto handler = work.ToolHandler.open(countBooks, describe)
+    handler.effects = work.XWORK_TOOL_EFFECT_READ_ONLY
+    handler.maxResultBytes = c_size(1024)
+    handler.strict = true
+    assert runtime.registerTool(handler, issue, "count_books", "书目", "{\"type\":\"object\"}", "library")
+    assert runtime.configureToolRecovery("count_books", true, issue)
+    assert agent.adoptRuntimeToolCatalog(issue)
+    assert runtime.unregisterTool("count_books", issue)
+    auto row = work.ToolInfo.open()
+    assert agent.toolAt(c_size(0), row)
+    assert row.describesPermissions and row.usesResultWriter and row.strict and not row.parallelSafe
+    assert row.maxResultBytes == 1024
+    row.close()
+    auto result = work.RunResult.open()
+    if agent.run("统计", result, issue) != work.XWORK_RESULT_OK then throw RuntimeError issue.message end
+    assert (result.finalText ?? "") == "三本书" and result.modelCalls == 2
+    assert runtime.artifactCount == 1
+    auto data = work.ArtifactInfo.open()
+    assert runtime.artifactAt(c_size(0), data)
+    assert data.sizeBytes == 9
+    auto chunk = work.ArtifactChunk.open()
+    assert runtime.readArtifact(data.artifactId, uint64(0), c_size(20), chunk, issue)
+    assert chunk.eof and chunk.size == 9
+    chunk.close()
+    data.close()
+    result.close()
+    assert agent.unregisterTool("count_books", issue)
+    handler.close()
+    agent.close()
+    runtime.close()
+    session.close()
+    issue.close()
+end
+
+func main(...) as int
+    auto temp = dir.temp(prefix="xl-work-tools-")
+    try
+        inspect(temp)
+    finally
+        assert dir.delete(temp)
+    end
+    println("xwork permission, tool result, request identity and artifact round trip passed")
+    return 0
+end

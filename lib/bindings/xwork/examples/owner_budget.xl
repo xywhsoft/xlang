@@ -1,0 +1,27 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    // 只展示所有者的安装与卸载。不会启动任何程序。
+    auto owner = work.ProcessOwner.open(c_uint(2))
+    if not agent.setProcessOwner(owner, issue) then throw RuntimeError issue.message end
+    println(owner.limit, owner.active, owner.acquired, owner.released)
+    assert agent.setProcessOwner(null, issue)
+    owner.close()
+    agent.close()
+    session.close()
+    issue.close()
+    return 0
+end

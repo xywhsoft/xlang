@@ -1,0 +1,34 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    assert agent.registerBuiltinReadOnlyTools(issue)
+    auto cfg = work.SubagentDefinitionConfig.open()
+    assert agent.replaceSubagentDefinitions(cfg, issue, "reader", "检查书目", "只读检查书目")
+    auto catalog = agent.subagentCatalogSnapshot()
+    if catalog == null then throw RuntimeError "目录不可用" end
+    assert agent.replaceSubagentDefinitions(cfg, issue, "reviewer", "复核", "复核资料")
+    cfg.close()
+    // 即使发生替换，原目录仍可读取。
+    auto row = work.SubagentDefinitionInfo.open()
+    assert catalog.definitionAt(c_size(0), row)
+    catalog.close()
+    println(row.name ?? "", row.description ?? "")
+    row.close()
+    agent.close()
+    session.close()
+    issue.close()
+    return 0
+end

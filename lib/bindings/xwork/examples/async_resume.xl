@@ -1,0 +1,62 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/v1"
+    auto transport = llm.ClientConfig.open()
+    transport.timeoutMs = c_uint(15000)
+    transport.maxAttempts = c_uint(1)
+    auto client = transport.openClient(model, url, "local", reasoningEffort=null)
+    if client == null then throw RuntimeError model.message end
+    transport.close()
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".", modelClient=client)
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    auto settings = work.RunConfig.open()
+    auto info = work.RunInfo.open()
+    auto output = work.RunResult.open()
+    auto turn = session.beginTurn()
+    assert session.addText(turn, llm.XLLM_ROLE_USER, "test")
+    settings.resume = true
+    auto options = work.ResumeOptions.open()
+    auto run = work.Run.open(agent, settings, options, issue)
+    if run == null then throw RuntimeError issue.message end
+    // 创建时已经复制恢复决定，启动前可释放原配置。
+    options.close()
+    assert run.start(issue)
+    auto peer = listener.accept(10000)
+    auto buffer = Buffer()
+    while not string.contains(buffer.text(), "\"include_usage\":true}}")
+        auto packet = peer.recv(8192, 5000)
+        assert packet.length > 0 and buffer.append(packet)
+    end
+    assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 192\r\nX-Request-Id: id-0\r\nConnection: close\r\n\r\n{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}") == NetStatus.ok
+    peer.close()
+    if run.wait(settings.deadline, output, issue) != work.XWORK_RESULT_OK then throw RuntimeError issue.message end
+    assert run.getInfo(info)
+    println(info.resume, info.state == work.XWORK_RUN_SUCCEEDED, session.entryCount)
+    run.close()
+    info.close()
+    settings.close()
+    output.close()
+    agent.close()
+    client.close()
+    session.close()
+    issue.close()
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+    return 0
+end

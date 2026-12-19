@@ -1,0 +1,40 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    assert agent.registerBuiltinReadOnlyTools(issue)
+    auto kind = work.SubagentType.open()
+    assert kind.setTools(array<string>["read"])
+    assert agent.registerSubagentType(kind, issue, "reader", "检查书目", "只读检查书目")
+    assert not agent.registerSubagentType(kind, issue, "reader", "查", "查")
+    assert issue.code == work.XWORK_ERROR_INVALID_ARGUMENT
+    assert kind.readOnly and kind.toolCount == 1
+    kind.close()
+    auto catalog = agent.subagentCatalogSnapshot()
+    if catalog == null then throw RuntimeError "目录不可用" end
+    auto row = work.SubagentDefinitionInfo.open()
+    assert catalog.definitionAt(c_size(0), row)
+    assert agent.unregisterSubagentType("reader", issue)
+    assert agent.subagentTypeCount == 0
+    catalog.close()
+    assert row.allowBackground and not row.allowDelegation and row.readOnly
+    assert (row.name ?? "") == "reader" and (row.toolAt(c_size(0)) ?? "") == "read"
+    row.close()
+    agent.close()
+    session.close()
+    issue.close()
+    println("xwork legacy subagent registration and removal passed")
+    return 0
+end

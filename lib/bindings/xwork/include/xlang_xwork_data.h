@@ -2,6 +2,8 @@
 #define XLANG_XWORK_DATA_H
 
 #include "xlang_xwork.h"
+#include "xlang_xwork_artifacts.h"
+#include "xlang_xwork_mcp.h"
 #include <__xl_runtime/xl6_foreign_view.h>
 
 extern const XL6_ForeignViewDescriptorV1 xl6WorkErrorPolicy;
@@ -17,11 +19,7 @@ static inline void xl6WorkCopyModelError(const xwork_error* issue, xllm_error* o
 /* Use the existing nullable output factory for owned pointer results.
  * Null preserves the provider diagnostic. Each success owes one Release. */
 #define xl6WorkOpenDefault xl6WorkOpen
-static inline int xl6WorkOpen(const xwork_runtime_config* limits, xwork_error* issue, xwork_runtime** output)
-{
-    *output = xworkRuntimeCreate(limits, issue);
-    return 0;
-}
+int xl6WorkOpen(const xwork_runtime_config* limits, xwork_error* issue, xwork_runtime** output);
 
 static inline int xl6WorkCatalog(xwork_runtime* runtime, xwork_tool_catalog** output)
 {

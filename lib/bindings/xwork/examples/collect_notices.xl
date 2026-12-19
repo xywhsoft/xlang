@@ -1,0 +1,44 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentDefinitionConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto def = work.AgentDefinition.open(config, issue, "books", "整理书目")
+    if def == null then throw RuntimeError issue.message end
+    config.close()
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto options = work.AgentOptions.open()
+    auto agent = work.Agent.openWithRuntime(runtime, def, options, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    options.close()
+    def.close()
+    auto notices = work.TaskNotices.open()
+    auto job = work.ScheduledTaskConfig.open()
+    auto task = runtime.createScheduledTask(job, issue, "整理书目", null, "bookcase")
+    assert task.created and runtime.startScheduledTask(task.taskId, issue)
+    assert runtime.finishScheduledTask(task.taskId, work.XWORK_RESULT_OK, "整理完成", issue)
+    job.close()
+    // 领取后原生队列不再返回该通知，文本在本次调用内已经复制。
+    assert agent.takeTaskNotices(notices, c_size(4))
+    assert runtime.releaseTask(task.taskId, issue)
+    if notices.textComplete and notices.count > 0 then
+        println(notices.notify(c_size(0)) ?? "", notices.preview(c_size(0)) ?? "")
+    end
+    assert agent.takeTaskNotices(notices, c_size(4))
+    println(notices.count)
+    notices.close()
+    runtime.close()
+    agent.close()
+    session.close()
+    issue.close()
+    return 0
+end

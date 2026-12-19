@@ -1,0 +1,65 @@
+import "xwork" as work
+
+class Seen
+    int calls = 0
+    int refreshes = 0
+    work.McpAuthorizationRequest? last = null
+end
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto alias = runtime.retain()
+    if alias == null then throw RuntimeError "retain" end
+    auto server = work.McpServerConfig.open()
+    string endpoint = "http://127.0.0.1:1/mcp"
+    server.transport = work.XWORK_MCP_TRANSPORT_STREAMABLE_HTTP
+    assert server.configure("library", "书目", endpoint=endpoint)
+    auto deadline = server.deadline
+    assert runtime.registerMcpServer(server, issue)
+    server.close()
+    auto state = Seen()
+    auto binding = runtime.setMcpAuthorizationProvider(func(work.McpAuthorizationRequest request) as bool
+        state.calls += 1
+        state.last = request
+        assert request.serverId == "library" and request.endpoint == endpoint
+        assert not request.cancelled and request.deadline != 0 and request.capacity > 32
+        assert not request.refresh
+        assert request.setHeader("Demo sample")
+        assert not request.setHeader("bad\r\nX-Test: invalid")
+        assert not request.setHeader("ignored")
+        return true
+    end)
+    if binding == null then throw RuntimeError "binding" end
+    assert alias.setMcpAuthorizationProvider(func(work.McpAuthorizationRequest request) as bool
+        return false
+    end) == null
+    runtime.close()
+    assert not alias.refreshMcpServer("library", issue, deadline)
+    assert state.calls == 1 and issue.code == work.XWORK_ERROR_POLICY
+    assert issue.message == "MCP authorization rejected"
+    binding.close()
+    auto stale = state.last
+    if stale == null then throw RuntimeError "missing callback" end
+    bool expired = false
+    try
+        stale.setHeader("ignored")
+    catch Error
+        expired = true
+    end
+    assert expired
+    auto other = alias.setMcpAuthorizationProvider(func(work.McpAuthorizationRequest request) as bool
+        state.calls += 1
+        return false
+    end)
+    if other == null then throw RuntimeError "second binding" end
+    assert not alias.refreshMcpServer("library", issue, deadline)
+    assert state.calls == 2 and issue.code == work.XWORK_ERROR_POLICY
+    assert issue.message == "MCP authorization rejected"
+    alias.close()
+    other.close()
+    issue.close()
+    println("xwork scoped MCP authorization, invalid header and retained runtime passed")
+    return 0
+end

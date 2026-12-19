@@ -1,0 +1,95 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+// 本地会话驱动请求一次自定义 count_books，第二轮检查文本摘要及随附的图片。
+func answer(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
+    auto usage = llm.Usage()
+    assert request.toolCount > 0
+    if request.messageCount == 1 then
+        auto assistant = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
+        assert assistant.addToolCall("one", "count_books", "{}")
+        assert output.setMessageCopy(assistant, usage, llm.XLLM_FINISH_TOOL_CALLS)
+        assistant.close()
+    else
+        assert request.messageCount == 3 and request.messagePartCountAt(c_size(2)) == 2
+        assert output.setTextCopy("三本书", usage)
+    end
+    return llm.XLLM_RESULT_OK
+end
+
+class Views
+    work.ToolHandler? active = null
+    work.ToolInvocation? call = null
+    work.ToolResultWriter? writer = null
+end
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.openForTest(answer, model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    string label = "book-count=3"
+    auto state = Views()
+    auto handler = work.ToolHandler.open(func(work.ToolInvocation request, work.ToolResultWriter writer) as c_int
+        state.call = request
+        state.writer = writer
+        auto active = state.active
+        if active == null then throw RuntimeError "handler" end
+        active.close()
+        assert writer.writeText(label)
+        assert writer.setImage(b"\x00A\xff", "image/png")
+        assert writer.setSuccess(true)
+        return work.XWORK_RESULT_OK
+    end)
+    state.active = handler
+    handler.effects = work.XWORK_TOOL_EFFECT_READ_ONLY
+    assert agent.registerTool(handler, issue, "count_books", "书目", "{}")
+    auto result = work.RunResult.open()
+    if agent.run("图书", result, issue) != work.XWORK_RESULT_OK then throw RuntimeError issue.message end
+    assert session.entryCount == 4
+    assert session.entryPartCountAt(c_size(2)) == 2
+    assert string.contains(session.entryPartTextAt(c_size(2), c_size(0)) ?? "", label)
+    assert session.entryPartKindAt(c_size(2), c_size(1)) == llm.XLLM_PART_IMAGE
+    auto image = session.entryPartDataAt(c_size(2), c_size(1))
+    assert image.length == 3 and image[0] == 0 and image[1] == 65 and image[2] == 255
+    assert (session.entryPartMediaTypeAt(c_size(2), c_size(1)) ?? "") == "image/png"
+    bool closed = false
+    try
+        auto value = handler.effects
+    catch Error
+        closed = true
+    end
+    assert closed
+    auto escaped = state.writer
+    auto call = state.call
+    if escaped == null or call == null then throw RuntimeError "views" end
+    bool expired = false
+    try
+        escaped.writeText("late")
+    catch Error
+        expired = true
+    end
+    assert expired
+    expired = false
+    try
+        auto ignored = call.argumentsJson
+    catch Error
+        expired = true
+    end
+    assert expired
+    result.close()
+    assert agent.unregisterTool("count_books", issue)
+    agent.close()
+    session.close()
+    issue.close()
+    println("xwork self-disconnecting closure and copied binary tool output passed")
+    return 0
+end

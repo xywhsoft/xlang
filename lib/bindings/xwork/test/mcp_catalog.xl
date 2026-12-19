@@ -1,0 +1,51 @@
+import "xwork" as work
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto config = work.McpServerConfig.open()
+    assert config.serverId == null and config.enabled and config.autoReconnect
+    assert config.maxTools > 0 and config.maxMessageBytes > 0 and config.protocolVersion != ""
+    assert config.transport == work.XWORK_MCP_TRANSPORT_STDIO
+    assert not runtime.registerMcpServer(config, issue)
+    assert config.configure("books", "书目", "books-provider")
+    config.enabled = false
+    assert config.setArguments(array<string>["--offline", "--local"])
+    assert config.setAllowedTools(array<string>["search"])
+    assert config.setDeniedTools(array<string>["edit"])
+    assert config.addEnvironment("BOOK_LANG", "zh")
+    assert config.removeEnvironment("BOOK_EXTRA")
+    assert config.argumentCount == 2 and config.environmentCount == 2
+    assert config.allowedToolCount == 1 and config.deniedToolCount == 1
+    if not runtime.registerMcpServer(config, issue) then throw RuntimeError issue.message end
+    assert not runtime.registerMcpServer(config, issue) and runtime.mcpServerCount == 1
+    config.reset()
+    assert config.serverId == null and config.argumentCount == 0 and config.environmentCount == 0
+    auto row = work.McpServerInfo.open()
+    assert runtime.mcpServerGetInfo("books", row)
+    assert row.state == work.XWORK_MCP_SERVER_DISABLED and not row.enabled and not row.connected
+    assert not row.toolsDiscovered and row.requestsCompleted == 0 and row.discoveredToolCount == 0
+    assert row.transport == work.XWORK_MCP_TRANSPORT_STDIO
+    auto state = work.McpJson.open()
+    assert runtime.mcpDescribe("books", state, issue) and (state.text ?? "").length > 10
+    auto description = state.text ?? ""
+    assert not runtime.mcpDescribe("missing", state, issue) and state.text == null
+    assert not runtime.mcpRead("missing", "resources/list", "{}", state, issue, config.deadline)
+    assert state.text == null and description.length > 10
+    state.close()
+    assert not runtime.refreshMcpServer("missing", issue, config.deadline)
+    assert runtime.disconnectMcpServer("books", issue)
+    assert runtime.setMcpServerEnabled("books", true, issue)
+    assert runtime.mcpServerGetInfo("books", row) and row.enabled and not row.connected
+    assert runtime.unregisterMcpServer("books", issue)
+    assert not runtime.mcpServerGetInfo("books", row) and runtime.mcpServerCount == 0
+    runtime.close()
+    config.close()
+    issue.close()
+    assert (row.serverId ?? "") == "books" and (row.summary ?? "") == "书目"
+    assert (row.toolSource ?? "") != "" and (row.protocolVersion ?? "") != ""
+    row.close()
+    println("xwork MCP registration, offline status, disabled state and retained info passed")
+    return 0
+end

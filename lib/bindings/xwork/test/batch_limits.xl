@@ -1,0 +1,51 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    assert agent.registerBuiltinReadOnlyTools(issue)
+    auto calls = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
+    auto empty = agent.planToolBatch(calls, issue)
+    if empty == null then throw RuntimeError issue.message end
+    auto row = work.ToolBatchItemInfo.open()
+    assert not empty.itemAt(c_size(0), row)
+    assert empty.count == 0 and empty.waveCount == 0
+    empty.close()
+    assert calls.addToolCall("one", "missing")
+    assert calls.addToolCall("two", "missing")
+    auto unknown = agent.planToolBatch(calls, issue)
+    if unknown == null then throw RuntimeError issue.message end
+    assert unknown.waveCount == 2 and unknown.itemAt(c_size(1), row)
+    assert row.resourceCount == 0 and not row.parallelSafe and row.effects == 0
+    unknown.close()
+    for i in range(4095)
+        assert calls.addToolCall("id", "missing")
+    end
+    assert agent.planToolBatch(calls, issue) == null
+    assert issue.code == work.XWORK_ERROR_INVALID_ARGUMENT
+    calls.close()
+    bool rejected = false
+    try
+        agent.planToolBatch(calls, issue)
+    catch Error
+        rejected = true
+    end
+    assert rejected and (row.toolName ?? "") == "missing"
+    row.close()
+    agent.close()
+    session.close()
+    issue.close()
+    println("xwork batch empty, unknown, limit and closed input passed")
+    return 0
+end

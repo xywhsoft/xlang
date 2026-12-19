@@ -1,0 +1,8 @@
+import "xwork" as work
+
+func main(...) as int
+    auto cfg = work.SubagentDefinitionConfig.open()
+    println(cfg.maxTurns, cfg.timeoutMs, cfg.maxFinalBytes, cfg.readOnly)
+    cfg.close()
+    return 0
+end

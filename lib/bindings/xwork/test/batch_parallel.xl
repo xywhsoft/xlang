@@ -1,0 +1,51 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    assert agent.registerBuiltinReadOnlyTools(issue)
+    auto calls = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
+    assert calls.addToolCall("one", "read", "{\"path\":\"books.txt\"}")
+    assert calls.addToolCall("two", "read", "{\"path\":\"index.txt\"}")
+    auto plan = agent.planToolBatch(calls, issue)
+    if plan == null then throw RuntimeError issue.message end
+    calls.close()
+    auto row = work.ToolBatchItemInfo.open()
+    assert plan.count == 2 and plan.waveCount == 1
+    for i in range(2)
+        assert plan.itemAt(c_size(i), row)
+        assert row.sequence == c_size(i) and row.wave == 0
+        assert row.parallelSafe and row.effects == work.XWORK_TOOL_EFFECT_READ_ONLY
+        assert row.resourceCount == 1 and row.resourceKindAt(c_size(0)) == work.XWORK_RESOURCE_PATH
+        assert row.resourceAccessAt(c_size(0)) == work.XWORK_RESOURCE_ACCESS_READ
+    end
+    assert (row.resourceNameAt(c_size(0)) ?? "") == "index.txt"
+    assert not plan.itemAt(c_size(2), row)
+    assert row.sequence == 1 and (row.toolName ?? "") == "read"
+    bool rejected = false
+    try
+        row.resourceKindAt(row.resourceCount)
+    catch Error
+        rejected = true
+    end
+    assert rejected and row.parallelSafe
+    plan.close()
+    agent.close()
+    session.close()
+    issue.close()
+    assert (row.resourceNameAt(c_size(0)) ?? "") == "index.txt"
+    row.close()
+    println("xwork batch permissions and retained rows passed")
+    return 0
+end

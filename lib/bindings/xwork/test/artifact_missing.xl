@@ -1,0 +1,21 @@
+import "xwork" as work
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto row = work.ArtifactInfo.open()
+    auto chunk = work.ArtifactChunk.open()
+    assert not runtime.artifactAt(c_size(0), row) and row.artifactId == 0
+    assert not runtime.artifactGetInfo(uint64(1), row)
+    assert not runtime.readArtifact(uint64(1), uint64(0), c_size(0), chunk, issue)
+    assert chunk.size == 0 and chunk.dataBytes().length == 0 and row.source == null
+    assert not runtime.readArtifact(uint64(0), uint64(0), c_size(1), chunk, issue)
+    assert issue.code == work.XWORK_ERROR_INVALID_ARGUMENT
+    chunk.close()
+    row.close()
+    runtime.close()
+    issue.close()
+    println("xwork missing artifact and empty chunk passed")
+    return 0
+end

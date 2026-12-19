@@ -1,0 +1,20 @@
+import "xwork" as work
+
+// 本例不发送请求。只允许示范用的本机端点，留空表示沿用服务的普通请求头。
+func authorize(work.McpAuthorizationRequest request) as bool
+    if request.serverId != "books" or request.endpoint != "http://127.0.0.1:8090/mcp" then return false end
+    return not request.cancelled and request.setHeader("")
+end
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto binding = runtime.setMcpAuthorizationProvider(authorize)
+    if binding == null then throw RuntimeError "provider" end
+    println("books")
+    binding.close()
+    runtime.close()
+    issue.close()
+    return 0
+end

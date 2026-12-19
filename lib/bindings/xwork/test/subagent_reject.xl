@@ -1,0 +1,57 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    assert agent.registerBuiltinReadOnlyTools(issue)
+    auto cfg = work.SubagentDefinitionConfig.open()
+    assert agent.replaceSubagentDefinitions(cfg, issue, "reader", "检查书目", "只读检查书目")
+    auto catalog = agent.subagentCatalogSnapshot()
+    if catalog == null then throw RuntimeError "目录不可用" end
+    auto roster = work.SubagentDefinitions.open()
+    assert roster.add(cfg, "book", "lookup", "lookup")
+    assert roster.add(cfg, "book", "review", "review")
+    assert not agent.replaceSubagentDefinitions(roster, issue)
+    assert issue.code == work.XWORK_ERROR_INVALID_ARGUMENT
+    assert not agent.replaceSubagentDefinitions(cfg, issue, "bad name", "desc", "sys")
+    assert cfg.setTools(array<string>["missing"])
+    assert not agent.replaceSubagentDefinitions(cfg, issue, "item", "desc", "sys")
+    assert cfg.setTools(array<string>["read"])
+    assert not cfg.setTools(array<string>[""])
+    assert cfg.toolCount == 1
+    assert cfg.setSkills(array<string>["a","a"])
+    assert not agent.replaceSubagentDefinitions(cfg, issue, "item", "desc", "sys")
+    assert cfg.setSkills(array<string>["ok"])
+    assert agent.runBegin(issue)
+    assert not agent.replaceSubagentDefinitions(cfg, issue, "item", "desc", "sys")
+    assert issue.code == work.XWORK_ERROR_CONTEXT
+    agent.runEnd()
+    auto now = agent.subagentCatalogSnapshot()
+    if now == null then throw RuntimeError "snapshot" end
+    assert now.generation == catalog.generation and now.count == 1
+    roster.clear()
+    for i in range(256)
+        assert roster.add(cfg,"role"+string(i),"test","sys")
+    end
+    assert not roster.add(cfg,"overflow","test","sys")
+    roster.close()
+    now.close()
+    catalog.close()
+    cfg.close()
+    agent.close()
+    session.close()
+    issue.close()
+    println("xwork subagent validation and atomic rejection passed")
+    return 0
+end

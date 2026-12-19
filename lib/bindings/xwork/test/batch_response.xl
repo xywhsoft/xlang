@@ -1,0 +1,76 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func localCompletion() as llm.Completion
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/v1"
+    auto worker = thread(func() as int
+        auto peer = listener.accept(6000)
+        auto buffer = Buffer()
+        while not string.contains(buffer.text(), "\"max_tokens\":65536}")
+            auto part = peer.recv(4096, 5000)
+            assert part.length > 0 and buffer.append(part)
+        end
+        assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 235\r\nConnection: close\r\n\r\n{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"tw\",\"type\":\"function\",\"function\":{\"name\":\"read\",\"arguments\":\"{\\\"path\\\":\\\"books.txt\\\"}\"}}]},\"finish_reason\":\"tool_calls\",\"index\":0}]}") == NetStatus.ok
+        peer.close()
+        return 0
+    end)
+
+    auto config = llm.ClientConfig.open()
+    config.timeoutMs = c_uint(4000)
+    config.maxAttempts = c_uint(1)
+    auto issue = llm.ModelError.open()
+    auto client = config.openClient(issue, url, "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+
+    // 关闭流式选项，整份应答到达后再读取。
+    auto request = llm.Request.open()
+    request.stream = false
+    assert request.addTextMessage(llm.XLLM_ROLE_USER, "hi")
+    auto result = client.complete(request, issue)
+    request.close()
+    client.close()
+    assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+    if result.result != llm.XLLM_RESULT_OK then throw RuntimeError issue.message end
+    issue.close()
+    return result
+end
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    assert agent.registerBuiltinReadOnlyTools(issue)
+    auto result = localCompletion()
+    auto response = result.response
+    if response == null then throw RuntimeError "no response" end
+    auto plan = agent.planToolBatch(response, issue)
+    if plan == null then throw RuntimeError issue.message end
+    result.close()
+    assert plan.count == 1
+    auto row = work.ToolBatchItemInfo.open()
+    assert plan.itemAt(c_size(0), row)
+    plan.close()
+    assert (row.toolName ?? "") == "read" and (row.resourceNameAt(c_size(0)) ?? "") == "books.txt"
+    row.close()
+    agent.close()
+    session.close()
+    issue.close()
+    println("xwork batch from local model response passed")
+    return 0
+end

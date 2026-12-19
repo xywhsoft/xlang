@@ -1,0 +1,76 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func countBooks(work.ToolInvocation request, work.ToolResultWriter writer) as c_int
+    if not writer.writeText("3") or not writer.setSuccess(true) then return work.XWORK_RESULT_ERROR end
+    return work.XWORK_RESULT_OK
+end
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto config = work.AgentDefinitionConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto def = work.AgentDefinition.open(config, issue, "books", "整理书目")
+    if def == null then throw RuntimeError issue.message end
+    config.close()
+    auto opts = work.AgentOptions.open()
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError "session" end
+    auto item = work.Agent.openWithRuntime(runtime, def, opts, session, issue, ".")
+    if item == null then throw RuntimeError issue.message end
+    auto handler = work.ToolHandler.open(countBooks)
+    assert not item.registerTool(handler, issue, "one", "first", "{}")
+    handler.effects = work.XWORK_TOOL_EFFECT_READ_ONLY
+    assert item.registerTool(handler, issue, "one", "first", "{}", "local")
+    assert runtime.registerTool(handler, issue, "one", "first", "{}", "local")
+    auto snapshot = item.toolCatalogSnapshot()
+    if snapshot == null then throw RuntimeError "catalog" end
+    auto bad = work.ToolDefinitions.open()
+    assert bad.add(handler, "new", "second", "{}")
+    assert bad.add(handler, "new", "duplicate", "{}")
+    auto failed = item.replaceToolsBySource("local", bad, issue)
+    assert not failed.ok and item.toolRegistryGeneration == snapshot.generation
+    auto rejected = runtime.replaceToolsBySource("local", bad, issue)
+    assert not rejected.ok
+    bad.close()
+    auto list = work.ToolDefinitions.open()
+    for i in range(7)
+        assert list.add(handler, "books_" + string(i), "book " + string(i), "{}", "db")
+    end
+    assert list.count == 7
+    auto changed = item.replaceToolsBySource("local", list, issue)
+    assert changed.ok and changed.removed == 1 and item.toolCount == 7
+    auto applied = runtime.replaceToolsBySource("local", list, issue)
+    assert applied.ok and applied.removed == 1
+    auto row = work.ToolInfo.open()
+    assert item.toolAt(c_size(6), row) and (row.name ?? "") == "books_6"
+    assert (row.source ?? "") == "local" and (row.serialGroup ?? "") == "db"
+    auto empty = work.ToolDefinitions.open()
+    auto deleted = runtime.replaceToolsBySource("local", empty, issue)
+    assert deleted.ok and deleted.removed == 7
+    empty.close()
+    handler.close()
+    auto stale = item.replaceToolsBySource("local", list, issue)
+    assert not stale.ok and issue.code == work.XWORK_ERROR_POLICY
+    list.close()
+    assert item.adoptRuntimeToolCatalog(issue) and item.toolCount == 0
+    item.close()
+    runtime.close()
+    session.close()
+    model.close()
+    def.close()
+    opts.close()
+    issue.close()
+    assert (row.description ?? "") == "book 6"
+    assert snapshot.toolAt(c_size(0), row)
+    snapshot.close()
+    assert (row.name ?? "") == "one"
+    row.close()
+    println("xwork atomic catalog replacement, stale handlers and retained rows passed")
+    return 0
+end

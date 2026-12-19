@@ -1,0 +1,37 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentDefinitionConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto def = work.AgentDefinition.open(config, issue, "books", "整理书目")
+    if def == null then throw RuntimeError issue.message end
+    config.close()
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto options = work.AgentOptions.open()
+    auto agent = work.Agent.openWithRuntime(runtime, def, options, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    options.close()
+    def.close()
+    // 加载三个发现入口，不会连接远端或导入工具的完整声明。
+    assert agent.setMcpServers(array<string>["books"], -1, issue)
+    assert agent.registerMcpDiscoveryTools(issue)
+    println(agent.toolCount)
+    auto info = work.ToolInfo.open()
+    assert agent.toolAt(c_size(0), info)
+    println(info.name ?? "", info.source ?? "")
+    info.close()
+    agent.close()
+    runtime.close()
+    session.close()
+    issue.close()
+    return 0
+end

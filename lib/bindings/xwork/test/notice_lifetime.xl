@@ -1,0 +1,54 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentDefinitionConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto def = work.AgentDefinition.open(config, issue, "books", "整理书目")
+    if def == null then throw RuntimeError issue.message end
+    config.close()
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto options = work.AgentOptions.open()
+    auto agent = work.Agent.openWithRuntime(runtime, def, options, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    options.close()
+    def.close()
+    auto notices = work.TaskNotices.open()
+    auto job = work.ScheduledTaskConfig.open()
+    auto task = runtime.createScheduledTask(job, issue, "整理书目", null, "bookcase")
+    assert task.created and runtime.startScheduledTask(task.taskId, issue)
+    assert runtime.finishScheduledTask(task.taskId, work.XWORK_RESULT_OK, "整理完成", issue)
+    auto second = runtime.createScheduledTask(job, issue, "复核书目")
+    assert second.created and runtime.startScheduledTask(second.taskId, issue)
+    assert runtime.finishScheduledTask(second.taskId, work.XWORK_RESULT_ERROR, "没有通过", issue)
+    job.close()
+    auto first = c_size(0)
+    assert agent.takeTaskNotices(notices, first) and notices.count == 0
+    assert agent.takeTaskNotices(notices, c_size(1)) and notices.count == 1 and notices.textComplete
+    assert notices.taskId(first) == task.taskId and notices.kind(first) == work.XWORK_TASK_SCHEDULED
+    assert notices.exitedCleanly(first) and notices.exitCode(first) == 0
+    assert notices.taskId(c_size(1)) == 0 and notices.preview(c_size(1)) == null
+    assert runtime.releaseTask(task.taskId, issue)
+    auto saved = notices.preview(first) ?? ""
+    assert saved == "整理完成" and (notices.notify(first) ?? "") == "bookcase"
+    assert agent.takeTaskNotices(notices, c_size(3)) and notices.count == 1
+    assert runtime.releaseTask(second.taskId, issue)
+    agent.close()
+    session.close()
+    runtime.close()
+    issue.close()
+    assert notices.taskId(first) == second.taskId and notices.textComplete
+    assert not notices.exitedCleanly(first) and notices.exitCode(first) == 1
+    assert saved == "整理完成" and (notices.preview(first) ?? "") == "没有通过"
+    notices.close()
+    println("xwork notices consumed once and independent of released task storage passed")
+    return 0
+end

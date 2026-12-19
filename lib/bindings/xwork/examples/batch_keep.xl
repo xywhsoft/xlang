@@ -1,0 +1,37 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    assert agent.registerBuiltinReadOnlyTools(issue)
+    // 交给另一个使用者后，原计划可以先关闭。行对象也持有自己的引用。
+    auto calls = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
+    assert calls.addToolCall("one", "read", "{\"path\":\"books.txt\"}")
+    assert calls.addToolCall("two", "read", "{\"path\":\"index.txt\"}")
+    auto plan = agent.planToolBatch(calls, issue)
+    if plan == null then throw RuntimeError issue.message end
+    calls.close()
+    auto copy = plan.retain()
+    if copy == null then throw RuntimeError "无法保留计划" end
+    plan.close()
+    auto row = work.ToolBatchItemInfo.open()
+    assert copy.itemAt(c_size(1), row)
+    copy.close()
+    println(row.toolName ?? "", row.resourceNameAt(c_size(0)) ?? "")
+    row.close()
+    agent.close()
+    session.close()
+    issue.close()
+    return 0
+end
