@@ -335858,6 +335858,7 @@ XRT_API xwaitresult xrtProcessWaitForCancel(
 
 #if defined(XRT_FEATURE_PROCESS_OPEN)
 
+#if !defined(__ANDROID__)
 /* 把默认程序启动失败包装为稳定的 Process Open 错误。 */
 static void __xrtProcessOpenError(cstr sMessage)
 {
@@ -335882,6 +335883,7 @@ static void __xrtProcessOpenError(cstr sMessage)
 	}
 	xrtErrorFree(pCause);
 }
+#endif
 
 
 
@@ -335922,6 +335924,20 @@ static bool __xrtProcessOpenPlatform(cstr sTarget)
 		"open",
 		"system default application rejected the target",
 		iError
+	);
+	return false;
+}
+#elif defined(__ANDROID__)
+/* Android 打开 URI 需要应用上下文，不能通过桌面进程启动。 */
+static bool __xrtProcessOpenPlatform(cstr sTarget)
+{
+	(void)sTarget;
+	__xrtProcessErrorSet(
+		XERR_UNSUPPORTED,
+		XPROCESS_ERROR_OPEN,
+		"open",
+		"Android requires an application URI service",
+		0
 	);
 	return false;
 }
