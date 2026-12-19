@@ -1,0 +1,33 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    auto data = block(64)
+    auto a, n = s.AuthMessage.writeFailure(data, "publickey,keyboard-interactive", true)
+    assert a == 0 and data.resize(int(n))
+    auto input = data.toBytes()
+    auto b, message = s.AuthMessage.readFailure(input)
+    assert b == 0 and message.PartialSuccess and message.Methods.Size == 30
+    s.WireRange prefix
+    for i in range(int(n))
+        prefix.Size = c_size(i)
+        auto c, empty = s.AuthMessage.readFailure(input, prefix)
+        assert c != 0 and empty.Methods.Size == 0 and not empty.PartialSuccess
+    end
+    assert s.AuthMessage.readSuccess(input) == s.XSSH_ERROR_PROTOCOL
+    auto d, m = s.AuthMessage.writeSuccess(data, 5)
+    assert d == 0 and m == 6
+    prefix.Offset = 5
+    prefix.Size = 1
+    assert s.AuthMessage.readSuccess(data, prefix) == 0
+    prefix.Size = 2
+    assert s.AuthMessage.readSuccess(data, prefix) != 0
+    assert s.AuthMessage.readSuccess(b"\x34") == 0
+    println("xssh auth partial success, truncation and exact success framing passed")
+    return 0
+end

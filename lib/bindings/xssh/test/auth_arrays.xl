@@ -1,0 +1,48 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    array<string> prompts = ["Demo", "City"]
+    array<bool> flags = [true]
+    auto output = block(64)
+    auto original = output.toBytes()
+    for i in range(2)
+        bool rejected = false
+        try
+            auto bad, unused = s.AuthMessage.writeChallenge(output, "Test", "", "", prompts, flags, i - 2)
+        catch Error
+            rejected = true
+        end
+        assert rejected and output.toBytes() == original
+    end
+    auto a, n = s.AuthMessage.writeChallenge(output, "Test", "", "", prompts, flags, 1)
+    assert a == 0 and n == 30
+    array<string> empty = []
+    array<bool> echo = []
+    auto b, size = s.AuthMessage.writeChallenge(output, "", "", "", empty, echo)
+    assert b == 0 and size == 17
+    s.WireRange part
+    part.Size = size
+    auto c, cursor = s.AuthMessage.readKeyboardChallenge(output, part)
+    assert c == 0 and cursor.Count == 0
+    auto d, length = s.AuthMessage.writeResponses(output, empty)
+    assert d == 0 and length == 5
+    part.Size = length
+    auto e, responses = s.AuthMessage.readKeyboardResponse(output, part)
+    assert e == 0 and responses.Count == 0
+    auto before = output.toBytes()
+    array<string> invalid = [""]
+    auto f, kept = s.AuthMessage.writeChallenge(output, "", "", "", invalid, flags, -1, 3)
+    assert f != 0 and kept == 3 and output.toBytes() == before
+    for k in range(21)
+        auto g, unchanged = s.AuthMessage.writeResponses(output, prompts, -1, c_size(64 - k))
+        assert g == s.XSSH_ERROR_SPACE and unchanged == c_size(64 - k) and output.toBytes() == before
+    end
+    println("xssh auth arrays, mismatched counts, empty lists and rollback passed")
+    return 0
+end

@@ -1,0 +1,25 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    // 提示文本和回显设置按下标一一对应。
+    array<string> questions = ["Color?", "Choice?"]
+    array<bool> echo = [true, false]
+    auto data = block(128)
+    auto status, n = s.AuthMessage.writeChallenge(data, "Demo", "Select", "en", questions, echo)
+    assert status == 0 and data.resize(int(n))
+    auto code, cursor = s.AuthMessage.readKeyboardChallenge(data)
+    assert code == 0
+    for i in range(int(cursor.Count))
+        auto found, prompt, next = s.AuthMessage.nextPrompt(data, cursor)
+        assert found
+        println(prompt.Prompt.Size, prompt.Echo)
+        cursor = next
+    end
+    return 0
+end

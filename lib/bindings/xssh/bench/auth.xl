@@ -1,0 +1,70 @@
+import "xssh" as s
+
+extern "SshSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xsshSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xsshAuthReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto output = Buffer(128)
+    auto input = Buffer(128)
+    assert output.resize(128) and input.resize(128)
+    array<string> labels = ["One", "Two"]
+    array<bool> flags = [true, false]
+    auto text = "Demo"
+    auto empty = ""
+    auto made, size = s.AuthMessage.writeChallenge(input, text, empty, empty, labels, flags)
+    assert made == 0 and size == 37 and input.resize(37)
+    auto parsed, cursor = s.AuthMessage.readKeyboardChallenge(input)
+    auto ok, state = s.AuthGuard.init(0.0)
+    assert parsed == 0 and ok
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            auto a, used = s.AuthMessage.writeNone(output, text)
+            assert a == 0 and used == 35
+        elseif scenario == 1 then
+            auto b, used = s.AuthMessage.writeChallenge(output, text, empty, empty, labels, flags)
+            assert b == 0 and used == 37
+        elseif scenario == 2 then
+            auto c, fields = s.AuthMessage.readKeyboardChallenge(input)
+            assert c == 0 and fields.Count == 2
+        elseif scenario == 3 then
+            auto found, prompt, next = s.AuthMessage.nextPrompt(input, cursor)
+            assert found and prompt.Echo and next.Index == 1
+        elseif scenario == 4 then
+            auto d, used = s.AuthMessage.writeResponses(output, labels)
+            assert d == 0 and used == 19
+        else
+            auto e, decision, next = s.AuthGuard.reserve(state, s.XSSH_AUTH_EVENT_MESSAGE, uint64(37), 1.0)
+            assert e == 0 and decision == s.XSSH_AUTH_GUARD_ALLOW and next.Messages == 1
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "request" or name == "challenge" or name == "parse" or name == "next" or name == "response" or name == "budget"
+    auto mode = c_int(name == "request" ? 0 : (name == "challenge" ? 1 : (name == "parse" ? 2 : (name == "next" ? 3 : (name == "response" ? 4 : 5)))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

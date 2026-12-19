@@ -1,0 +1,35 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    auto status, need = s.AuthMessage.requestSize("user", "ssh-connection", "demo", 3)
+    assert status == 0 and need == 38
+    auto data = block(46)
+    auto written, endAt = s.AuthMessage.writeRequest(data, "user", "ssh-connection", "demo", b"a\0b", 3)
+    assert written == 0 and endAt == need + 3
+    s.WireRange range
+    range.Offset = 3
+    range.Size = need
+    auto code, record = s.AuthMessage.readRequest(data, range)
+    assert code == 0 and record.User.Offset == 8 and record.User.Size == 4
+    assert record.Service.Size == 14 and record.Method.Size == 4 and record.Fields.Size == 3
+    assert record.Fields.Offset + record.Fields.Size == endAt
+    auto wrong, empty = s.AuthMessage.readNone(data.toBytes(), range)
+    assert wrong == s.XSSH_ERROR_PROTOCOL and empty.Size == 0
+    range.Offset = 47
+    auto invalid, blank = s.AuthMessage.readRequest(data, range)
+    assert invalid == s.XSSH_ERROR_ARGUMENT and blank.Method.Size == 0
+    auto a, size = s.AuthMessage.writeNone(data, "测试")
+    assert a == 0 and data.resize(int(size))
+    auto b, user = s.AuthMessage.readNone(data.toBytes())
+    assert b == 0 and user.Size == 6
+    auto c, basic = s.AuthMessage.readRequest(data)
+    assert c == 0 and basic.Fields.Size == 0 and basic.Fields.Offset == size
+    println("xssh auth generic method fields, source offsets and no method request passed")
+    return 0
+end

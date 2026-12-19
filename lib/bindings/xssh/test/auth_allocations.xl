@@ -1,0 +1,68 @@
+import "xssh" as s
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func block(int n) as Buffer
+    auto buf = Buffer(n)
+    assert buf.resize(n)
+    return buf
+end
+
+func main(...) as int
+    array<string> labels = ["Local", "Remote"]
+    array<bool> flags = [true, false]
+    auto data = block(128)
+    auto a, n = s.AuthMessage.writeChallenge(data, "Test", "", "", labels, flags)
+    assert a == 0 and data.resize(int(n))
+    auto b, first = s.AuthMessage.readKeyboardChallenge(data)
+    auto ok, state = s.AuthGuard.init(0.0)
+    assert b == 0 and ok
+    auto before = heapSnapshot()
+    assert failAfter(uint64(0))
+    try
+        auto c, fields = s.AuthMessage.readKeyboardChallenge(data)
+        auto found, prompt, after = s.AuthMessage.nextPrompt(data, fields)
+        auto d, decision, next = s.AuthGuard.reserve(state, s.XSSH_AUTH_EVENT_ROUND, n, 0.1)
+        assert c == 0 and found and prompt.Echo and after.Index == 1
+        assert d == 0 and decision == s.XSSH_AUTH_GUARD_ALLOW and next.Rounds == 1
+        assert not failureTriggered()
+    finally
+        clearFailure()
+    end
+    auto endHeap = heapSnapshot()
+    assert before.Enabled and endHeap.AllocCount == before.AllocCount and endHeap.ReallocCount == before.ReallocCount
+    for i in range(32)
+        auto e, size = s.AuthMessage.writeChallenge(data, "Test", "", "", labels, flags)
+        assert e == 0 and size == n
+    end
+    auto last = heapSnapshot()
+    assert last.LiveCount == before.LiveCount and last.LiveBytes == before.LiveBytes
+    println("xssh auth allocation free reader and guard, repeated array writer lifetime passed")
+    return 0
+end

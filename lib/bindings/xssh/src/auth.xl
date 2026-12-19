@@ -1,0 +1,152 @@
+export const c_uchar XSSH_MSG_USERAUTH_REQUEST = 50
+export const c_uchar XSSH_MSG_USERAUTH_FAILURE = 51
+export const c_uchar XSSH_MSG_USERAUTH_BANNER = 53
+export const string XSSH_SERVICE_USERAUTH = "ssh-userauth"
+export const string XSSH_SERVICE_CONNECTION = "ssh-connection"
+export const string XSSH_AUTH_METHOD_NONE = "none"
+export const string XSSH_AUTH_METHOD_PASSWORD = "password"
+export const string XSSH_AUTH_METHOD_PUBLICKEY = "publickey"
+export const string XSSH_AUTH_METHOD_HOSTBASED = "hostbased"
+export const string XSSH_AUTH_METHOD_KEYBOARD_INTERACTIVE = "keyboard-interactive"
+export const c_uchar XSSH_MSG_USERAUTH_INFO_REQUEST = 60
+export const c_uchar XSSH_MSG_USERAUTH_INFO_RESPONSE = 61
+export const uint64 XSSH_AUTH_DEFAULT_TIMEOUT_MS = 600000
+export const uint64 XSSH_AUTH_DEFAULT_BYTE_LIMIT = 16777216
+export const c_uint XSSH_AUTH_DEFAULT_ATTEMPT_LIMIT = 20
+export const c_uint XSSH_AUTH_DEFAULT_ROUND_LIMIT = 32
+export const c_uint XSSH_AUTH_DEFAULT_MESSAGE_LIMIT = 256
+export const c_uint XSSH_AUTH_EVENT_MESSAGE = 0
+export const c_uint XSSH_AUTH_EVENT_ATTEMPT = 1
+export const c_uint XSSH_AUTH_EVENT_ROUND = 2
+export const c_uint XSSH_AUTH_GUARD_ALLOW = 0
+export const c_uint XSSH_AUTH_GUARD_IGNORE = 1
+export const c_uint XSSH_AUTH_GUARD_DISCONNECT = 2
+export const c_uint XSSH_AUTH_EXHAUST_NONE = 0
+export const c_uint XSSH_AUTH_EXHAUST_TIMEOUT = 1
+export const c_uint XSSH_AUTH_EXHAUST_ATTEMPTS = 2
+export const c_uint XSSH_AUTH_EXHAUST_ROUNDS = 3
+export const c_uint XSSH_AUTH_EXHAUST_MESSAGES = 4
+export const c_uint XSSH_AUTH_EXHAUST_BYTES = 5
+
+export extern "XL6SshAuthRequest" struct AuthRequest @header("xlang_xssh_auth.h")
+    WireRange User
+    WireRange Service
+    WireRange Method
+    WireRange Fields
+end
+
+export extern "XL6SshAuthFailure" struct AuthFailure @header("xlang_xssh_auth.h")
+    WireRange Methods
+    bool PartialSuccess
+end
+
+export extern "XL6SshAuthBanner" struct AuthBanner @header("xlang_xssh_auth.h")
+    WireRange Message
+    WireRange Language
+end
+
+export extern "XL6SshAuthKeyboard" struct AuthKeyboard @header("xlang_xssh_auth.h")
+    WireRange User
+    WireRange Language
+    WireRange Submethods
+end
+
+export extern "XL6SshAuthKeyboardPrompt" struct AuthKeyboardPrompt @header("xlang_xssh_auth.h")
+    WireRange Prompt
+    bool Echo
+end
+
+export extern "XL6SshAuthKeyboardChallenge" struct AuthKeyboardChallenge @header("xlang_xssh_auth.h")
+    WireRange Name
+    WireRange Instruction
+    WireRange Language
+    c_uint Count
+    c_uint Index
+    WireRange Range
+    c_size Position
+end
+
+export extern "XL6SshAuthKeyboardResponses" struct AuthKeyboardResponses @header("xlang_xssh_auth.h")
+    c_uint Count
+    c_uint Index
+    WireRange Range
+    c_size Position
+end
+
+export extern "xsshauthguardpolicy" struct AuthGuardPolicy @header("xlang_xssh_auth.h")
+    int64 TimeoutMs
+    uint64 ByteLimit
+    c_uint AttemptLimit
+    c_uint RoundLimit
+    c_uint MessageLimit
+end
+
+export extern "xsshauthguard" struct AuthGuardState @header("xlang_xssh_auth.h")
+    AuthGuardPolicy Policy
+    c_double StartedTimer
+    uint64 Bytes
+    c_uint Attempts
+    c_uint Rounds
+    c_uint Messages
+    c_uint Exhaustion
+    bool Complete
+    bool Initialized
+end
+
+export class AuthMessage
+    static extern "xl6SshAuthRequestSize" @header("xlang_xssh_auth.h") @no_raise @c_text_view(0) @c_text_view(1) @c_text_view(2) @c_outputs(-1,4) func requestSize(string user, string service, string method, c_size fieldsSize) as (c_int, c_size)
+    static extern "xl6SshAuthRequestWrite" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"void*","size_t") @c_text_view(1) @c_text_view(2) @c_text_view(3) @c_bytes_view(4) @c_outputs(-1,7) func writeRequest(Buffer output, string user, string service, string method, bytes fields, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshAuthRequestReadAll" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readRequest(bytes input) as (c_int, AuthRequest)
+    static extern "xl6SshAuthRequestRead" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readRequest(bytes input, WireRange range) as (c_int, AuthRequest)
+    static extern "xl6SshAuthRequestReadAll" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readRequest(Buffer input) as (c_int, AuthRequest)
+    static extern "xl6SshAuthRequestRead" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readRequest(Buffer input, WireRange range) as (c_int, AuthRequest)
+    static extern "xl6SshAuthNoneWrite" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"void*","size_t") @c_text_view(1) @c_outputs(-1,4) func writeNone(Buffer output, string user, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshAuthNoneReadAll" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readNone(bytes input) as (c_int, WireRange)
+    static extern "xl6SshAuthNoneRead" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readNone(bytes input, WireRange range) as (c_int, WireRange)
+    static extern "xl6SshAuthNoneReadAll" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readNone(Buffer input) as (c_int, WireRange)
+    static extern "xl6SshAuthNoneRead" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readNone(Buffer input, WireRange range) as (c_int, WireRange)
+    static extern "xl6SshAuthFailureWrite" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"void*","size_t") @c_text_view(1) @c_outputs(-1,5) func writeFailure(Buffer output, string methods, bool partial, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshAuthFailureReadAll" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readFailure(bytes input) as (c_int, AuthFailure)
+    static extern "xl6SshAuthFailureRead" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readFailure(bytes input, WireRange range) as (c_int, AuthFailure)
+    static extern "xl6SshAuthFailureReadAll" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readFailure(Buffer input) as (c_int, AuthFailure)
+    static extern "xl6SshAuthFailureRead" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readFailure(Buffer input, WireRange range) as (c_int, AuthFailure)
+    static extern "xl6SshAuthSuccessWrite" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func writeSuccess(Buffer output, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshAuthSuccessReadAll" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") func readSuccess(bytes input) as c_int
+    static extern "xl6SshAuthSuccessRead" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) func readSuccess(bytes input, WireRange range) as c_int
+    static extern "xl6SshAuthSuccessReadAll" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") func readSuccess(Buffer input) as c_int
+    static extern "xl6SshAuthSuccessRead" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) func readSuccess(Buffer input, WireRange range) as c_int
+    static extern "xl6SshAuthBannerWrite" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"void*","size_t") @c_text_view(1) @c_text_view(2) @c_outputs(-1,5) func writeBanner(Buffer output, string message, string language, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshAuthBannerReadAll" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readBanner(bytes input) as (c_int, AuthBanner)
+    static extern "xl6SshAuthBannerRead" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readBanner(bytes input, WireRange range) as (c_int, AuthBanner)
+    static extern "xl6SshAuthBannerReadAll" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readBanner(Buffer input) as (c_int, AuthBanner)
+    static extern "xl6SshAuthBannerRead" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readBanner(Buffer input, WireRange range) as (c_int, AuthBanner)
+    static extern "xl6SshAuthKeyboardWrite" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"void*","size_t") @c_text_view(1) @c_text_view(2) @c_outputs(-1,5) func writeKeyboard(Buffer output, string user, string submethods, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshAuthKeyboardReadAll" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readKeyboard(bytes input) as (c_int, AuthKeyboard)
+    static extern "xl6SshAuthKeyboardRead" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readKeyboard(bytes input, WireRange range) as (c_int, AuthKeyboard)
+    static extern "xl6SshAuthKeyboardReadAll" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readKeyboard(Buffer input) as (c_int, AuthKeyboard)
+    static extern "xl6SshAuthKeyboardRead" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readKeyboard(Buffer input, WireRange range) as (c_int, AuthKeyboard)
+    static extern "xl6SshAuthKeyboardWriteLanguage" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"void*","size_t") @c_text_view(1) @c_text_view(2) @c_text_view(3) @c_outputs(-1,6) func writeKeyboardLanguage(Buffer output, string user, string language, string submethods, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshAuthKeyboardChallengeWrite" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"void*","size_t") @c_text_view(1) @c_text_view(2) @c_text_view(3) @c_array_group(5,4,2,"size_t",6) @c_array_record(5,"xsshauthkeyboardprompt") @c_array_span_field(5,"Prompt.Data","Prompt.Size",0,"const char*","size_t") @c_array_field(5,"Echo",1,"value") @c_outputs(-1,8) func writeChallenge(Buffer output, string name, string instruction, string language, array<string> prompts, array<bool> echo, int count=-1, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshAuthKeyboardResponseWrite" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"void*","size_t") @c_array_group(2,1,1,"size_t",2) @c_array_record(2,"xstrview") @c_array_span_field(2,"Data","Size",0,"const char*","size_t") @c_outputs(-1,5) func writeResponses(Buffer output, array<string> responses, int count=-1, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshAuthKeyboardChallengeReadAll" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readKeyboardChallenge(bytes input) as (c_int, AuthKeyboardChallenge)
+    static extern "xl6SshAuthKeyboardChallengeRead" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readKeyboardChallenge(bytes input, WireRange range) as (c_int, AuthKeyboardChallenge)
+    static extern "xl6SshAuthKeyboardChallengeReadAll" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readKeyboardChallenge(Buffer input) as (c_int, AuthKeyboardChallenge)
+    static extern "xl6SshAuthKeyboardChallengeRead" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readKeyboardChallenge(Buffer input, WireRange range) as (c_int, AuthKeyboardChallenge)
+    static extern "xl6SshAuthKeyboardResponseReadAll" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readKeyboardResponse(bytes input) as (c_int, AuthKeyboardResponses)
+    static extern "xl6SshAuthKeyboardResponseRead" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readKeyboardResponse(bytes input, WireRange range) as (c_int, AuthKeyboardResponses)
+    static extern "xl6SshAuthKeyboardResponseReadAll" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readKeyboardResponse(Buffer input) as (c_int, AuthKeyboardResponses)
+    static extern "xl6SshAuthKeyboardResponseRead" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readKeyboardResponse(Buffer input, WireRange range) as (c_int, AuthKeyboardResponses)
+    static extern "xl6SshAuthKeyboardChallengeNext" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(3,4,5) func nextPrompt(bytes input, AuthKeyboardChallenge cursor) as (bool, AuthKeyboardPrompt, AuthKeyboardChallenge)
+    static extern "xl6SshAuthKeyboardChallengeNext" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(3,4,5) func nextPrompt(Buffer input, AuthKeyboardChallenge cursor) as (bool, AuthKeyboardPrompt, AuthKeyboardChallenge)
+    static extern "xl6SshAuthKeyboardResponseNext" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(3,4,5) func nextResponse(bytes input, AuthKeyboardResponses cursor) as (bool, WireRange, AuthKeyboardResponses)
+    static extern "xl6SshAuthKeyboardResponseNext" @header("xlang_xssh_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(3,4,5) func nextResponse(Buffer input, AuthKeyboardResponses cursor) as (bool, WireRange, AuthKeyboardResponses)
+end
+
+export class AuthGuard
+    static extern "xrtSshAuthGuardPolicyInit" @header("xlang_xssh_auth.h") @no_raise @c_output(0) func policyInit() as AuthGuardPolicy
+    static extern "xl6SshAuthGuardInit" @header("xlang_xssh_auth.h") @no_raise @c_ref(0) @c_outputs(2,3) func init(AuthGuardPolicy policy, c_double timerSeconds) as (bool, AuthGuardState)
+    static extern "xl6SshAuthGuardInitDefault" @header("xlang_xssh_auth.h") @no_raise @c_outputs(1,2) func init(c_double timerSeconds) as (bool, AuthGuardState)
+    static extern "xl6SshAuthGuardCheck" @header("xlang_xssh_auth.h") @no_raise @c_ref(0) @c_outputs(-1,2,3) func check(AuthGuardState state, c_double timerSeconds) as (c_int, c_uint, AuthGuardState)
+    static extern "xl6SshAuthGuardReserve" @header("xlang_xssh_auth.h") @no_raise @c_ref(0) @c_outputs(-1,4,5) func reserve(AuthGuardState state, c_uint eventKind, uint64 messageBytes, c_double timerSeconds) as (c_int, c_uint, AuthGuardState)
+    static extern "xl6SshAuthGuardComplete" @header("xlang_xssh_auth.h") @no_raise @c_ref(0) @c_outputs(1,2) func complete(AuthGuardState state) as (bool, AuthGuardState)
+end

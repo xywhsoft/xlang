@@ -1,0 +1,21 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    // 使用公开的教学文本，只显示字段长度。
+    array<string> choices = ["blue", "yes"]
+    auto data = block(128)
+    auto status, n = s.AuthMessage.writeResponses(data, choices)
+    assert status == 0 and data.resize(int(n))
+    auto code, cursor = s.AuthMessage.readKeyboardResponse(data)
+    assert code == 0
+    auto found, item, next = s.AuthMessage.nextResponse(data, cursor)
+    assert found
+    println(cursor.Count, item.Size, next.Index)
+    return 0
+end

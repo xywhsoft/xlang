@@ -1,0 +1,20 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    // 本地演示如何量取并封装不带附加字段的请求。
+    auto status, n = s.AuthMessage.requestSize("demo", s.XSSH_SERVICE_CONNECTION, s.XSSH_AUTH_METHOD_NONE, 0)
+    assert status == 0
+    auto data = block(int(n))
+    auto built, used = s.AuthMessage.writeNone(data, "demo")
+    assert built == 0 and used == n
+    auto read, request = s.AuthMessage.readRequest(data)
+    assert read == 0
+    println(request.User.Size, request.Service.Size, request.Method.Size, request.Fields.Size)
+    return 0
+end

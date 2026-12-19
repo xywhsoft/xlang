@@ -68,11 +68,12 @@ class WireMapping(unittest.TestCase):
                                             ssh.kexinit(functions) | ssh.transport_state(functions) |
                                             ssh.rekey(functions) | ssh.transport_core(functions) |
                                             ssh.hostkey(functions) | ssh.known_hosts(functions) |
-                                            ssh.kex_method(functions) | ssh.kex_session(functions) | ssh.kex_exchange(functions)))
-        self.assertEqual(len(mapping), 352)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 547)
-        self.assertEqual(sum(row["direct"] for row in mapping.values()), 36)
-        self.assertEqual(len(constants), 255)
+                                            ssh.kex_method(functions) | ssh.kex_session(functions) | ssh.kex_exchange(functions) |
+                                            ssh.auth_wire(functions)))
+        self.assertEqual(len(mapping), 377)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 599)
+        self.assertEqual(sum(row["direct"] for row in mapping.values()), 37)
+        self.assertEqual(len(constants), 284)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
 
     def test_io_stream_width(self):
@@ -251,6 +252,78 @@ class WireMapping(unittest.TestCase):
 
     def test_exchange_range(self):
         self.reject("include/xlang_xssh_kex_exchange.h", "direction, input, size, NULL", "direction, input, 0, NULL")
+
+    def test_auth_policy_timer(self):
+        self.reject("src/auth.xl", "int64 TimeoutMs", "c_uint TimeoutMs")
+
+    def test_auth_reserve_output(self):
+        self.reject("src/auth.xl", "@c_outputs(-1,4,5)", "@c_outputs(-1,5,4)")
+
+    def test_auth_prompt_pair(self):
+        self.reject("src/auth.xl", "@c_array_group(5,4,2,\"size_t\",6)", "@c_array_group(5,4,2,\"size_t\",7)")
+
+    def test_auth_array_length(self):
+        self.reject("src/auth.xl", "@c_array_group(2,1,1,\"size_t\",2)", "@c_array_group(2,1,1,\"size_t\",3)")
+
+    def test_auth_echo(self):
+        self.reject("src/auth.xl", "@c_array_field(5,\"Echo\",1", "@c_array_field(5,\"Echo\",0")
+
+    def test_auth_count(self):
+        self.reject("src/auth.xl", "c_uint Count", "c_size Count")
+
+    def test_auth_constants(self):
+        self.reject("src/auth.xl", "XSSH_AUTH_DEFAULT_TIMEOUT_MS = 600000", "XSSH_AUTH_DEFAULT_TIMEOUT_MS = 600")
+
+    def test_auth_guard(self):
+        self.reject("src/auth.xl", "@c_output(0) func policyInit", "@c_output(1) func policyInit")
+
+    def test_auth_readonly_range(self):
+        self.reject("src/auth.xl", "@c_ref(1) @c_outputs(-1,3)", "@c_ref(0) @c_outputs(-1,3)")
+
+    def test_auth_result(self):
+        self.reject("include/xlang_xssh_auth.h", "*next = writer.Size;", "*next = size;")
+
+    def test_auth_payload(self):
+        self.reject("include/xlang_xssh_auth.h", "!xl6SshMessagePayload(input, length, range, &payload)", "false")
+
+    def test_auth_request(self):
+        self.reject("include/xlang_xssh_auth.h", "value.Fields.Data, value.Fields.Size", "value.User.Data, value.User.Size")
+
+    def test_auth_banner(self):
+        self.reject("include/xlang_xssh_auth.h", "value.Message.Data", "value.Language.Data")
+
+    def test_auth_next(self):
+        self.reject("include/xlang_xssh_auth.h", "cursor->Position > payload.Size", "cursor->Position < payload.Size")
+
+    def test_auth_item(self):
+        self.reject("include/xlang_xssh_auth.h", "result->Echo = entry.Echo", "result->Echo = false")
+
+    def test_auth_prefix(self):
+        self.reject("include/xlang_xssh_auth.h", "cursor->Position < 17", "cursor->Position < 5")
+
+    def test_auth_reserve(self):
+        self.reject("include/xlang_xssh_auth.h", "kind, bytes, timer, &value", "kind, bytes, 0, &value")
+
+    def test_auth_policy(self):
+        self.reject("include/xlang_xssh_auth.h", "xrtSshAuthGuardInit(state, policy, timer)", "xrtSshAuthGuardInit(state, NULL, timer)")
+
+    def test_auth_decision(self):
+        self.reject("include/xlang_xssh_auth.h", "xsshauthguarddecision value = XSSH_AUTH_GUARD_DISCONNECT", "xsshauthguarddecision value = XSSH_AUTH_GUARD_ALLOW")
+
+    def test_auth_response(self):
+        self.reject("include/xlang_xssh_auth.h", "payload.Data[0] != XSSH_MSG_USERAUTH_INFO_RESPONSE", "false")
+
+    def test_auth_failure(self):
+        self.reject("include/xlang_xssh_auth.h", "result->PartialSuccess = value.PartialSuccess", "result->PartialSuccess = false")
+
+    def test_auth_cursor(self):
+        self.reject("include/xlang_xssh_auth.h", "next->Position = value.Reader.Position", "next->Position = cursor->Position")
+
+    def test_auth_version(self):
+        self.reject("include/xlang_xssh_auth.h", "range ? *range : (XL6SshRange){0, length}", "(XL6SshRange){0, length}")
+
+    def test_auth_array(self):
+        self.reject("include/xlang_xssh_auth.h", "xrtSshAuthKeyboardResponseWrite(&writer, responses, count)", "xrtSshAuthKeyboardResponseWrite(&writer, responses, 0)")
 
     def test_session_ownership(self):
         self.reject("src/kex_session.xl", "@lifetime(\"owned\")", "@lifetime(\"borrowed\")")

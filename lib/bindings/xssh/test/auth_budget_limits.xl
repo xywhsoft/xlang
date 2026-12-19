@@ -1,0 +1,38 @@
+import "xssh" as s
+
+func main(...) as int
+    auto policy = s.AuthGuard.policyInit()
+    assert policy.MessageLimit == s.XSSH_AUTH_DEFAULT_MESSAGE_LIMIT and policy.AttemptLimit == 20
+    assert policy.ByteLimit == s.XSSH_AUTH_DEFAULT_BYTE_LIMIT and policy.RoundLimit == 32
+    for i in range(4)
+        auto small = policy
+        c_uint eventKind = s.XSSH_AUTH_EVENT_MESSAGE
+        c_uint reason = s.XSSH_AUTH_EXHAUST_MESSAGES
+        if i == 0 then
+            small.MessageLimit = 1
+        elseif i == 1 then
+            small.ByteLimit = 8
+            reason = s.XSSH_AUTH_EXHAUST_BYTES
+        elseif i == 2 then
+            small.RoundLimit = 1
+            eventKind = s.XSSH_AUTH_EVENT_ROUND
+            reason = s.XSSH_AUTH_EXHAUST_ROUNDS
+        else
+            small.AttemptLimit = 1
+            eventKind = s.XSSH_AUTH_EVENT_ATTEMPT
+            reason = s.XSSH_AUTH_EXHAUST_ATTEMPTS
+        end
+        auto ok, start = s.AuthGuard.init(small, 2.0)
+        assert ok
+        auto a, permit, once = s.AuthGuard.reserve(start, eventKind, uint64(8), 2.5)
+        assert a == 0 and permit == s.XSSH_AUTH_GUARD_ALLOW and start.Messages == 0
+        auto b, deny, stopped = s.AuthGuard.reserve(once, eventKind, uint64(8), 2.5)
+        assert b == 0 and deny == s.XSSH_AUTH_GUARD_DISCONNECT and stopped.Exhaustion == reason
+        auto c, same, fixed = s.AuthGuard.reserve(stopped, eventKind, uint64(8), 2.5)
+        assert c == 0 and same == deny and fixed.Bytes == 16 and fixed.Messages == 2
+        auto closed, copy = s.AuthGuard.complete(stopped)
+        assert not closed and not copy.Complete
+    end
+    println("xssh auth guard exact boundary, four limits and persistent exhaustion passed")
+    return 0
+end

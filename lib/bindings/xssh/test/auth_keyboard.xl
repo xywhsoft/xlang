@@ -1,0 +1,29 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    auto data = block(128)
+    auto a, size = s.AuthMessage.writeKeyboard(data, "demo", "")
+    assert a == 0
+    s.WireRange part
+    part.Size = size
+    auto b, plain = s.AuthMessage.readKeyboard(data, part)
+    assert b == 0 and plain.Language.Size == 0 and plain.Submethods.Size == 0
+    auto c, endAt = s.AuthMessage.writeKeyboardLanguage(data, "demo", "en", "local,menu", 9)
+    assert c == 0
+    part.Offset = 9
+    part.Size = endAt - 9
+    auto d, fields = s.AuthMessage.readKeyboard(data.toBytes(), part)
+    assert d == 0 and fields.User.Offset == 14 and fields.Language.Size == 2
+    assert fields.Submethods.Size == 10 and fields.Submethods.Offset + fields.Submethods.Size == endAt
+    part.Size = part.Size + 1
+    auto invalid, blank = s.AuthMessage.readKeyboard(data, part)
+    assert invalid != 0 and blank.User.Size == 0
+    println("xssh auth keyboard request, explicit language and bounded ranges passed")
+    return 0
+end

@@ -1083,3 +1083,48 @@ cleanup:
     xrtSshTransportCoreClear(&core);
     return ok;
 }
+
+int xsshAuthReference(size_t count, int scenario, SshSample* sample)
+{
+    uint8 data[128], input[128];
+    xstrview text = {"Demo", 4}, empty = {"", 0};
+    xstrview labels[] = {{"One", 3}, {"Two", 3}};
+    xsshauthkeyboardprompt prompts[] = {{labels[0], true}, {labels[1], false}};
+    xsshwriter seed = {input, sizeof(input), 0};
+    xsshauthkeyboardchallenge cursor;
+    xsshauthguard state;
+    if (xrtSshAuthKeyboardChallengeWrite(&seed, text, empty, empty, prompts, 2) || seed.Size != 37 ||
+        xrtSshAuthKeyboardChallengeRead((xbytesview){input, seed.Size}, &cursor) ||
+        !xrtSshAuthGuardInit(&state, NULL, 0.0)) return 0;
+    SshSample before;
+    xsshSampleHeap(&before);
+    double started = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        xsshwriter writer = {data, sizeof(data), 0};
+        if (scenario == 0) {
+            if (xrtSshAuthNoneWrite(&writer, text) || writer.Size != 35) return 0;
+        } else if (scenario == 1) {
+            if (xrtSshAuthKeyboardChallengeWrite(&writer, text, empty, empty, prompts, 2) || writer.Size != 37) return 0;
+        } else if (scenario == 2) {
+            xsshauthkeyboardchallenge message;
+            if (xrtSshAuthKeyboardChallengeRead((xbytesview){input, seed.Size}, &message) || message.Count != 2) return 0;
+        } else if (scenario == 3) {
+            xsshauthkeyboardchallenge next = cursor;
+            xsshauthkeyboardprompt prompt;
+            if (!xrtSshAuthKeyboardChallengeNext(&next, &prompt) || !prompt.Echo || next.Index != 1) return 0;
+        } else if (scenario == 4) {
+            if (xrtSshAuthKeyboardResponseWrite(&writer, labels, 2) || writer.Size != 19) return 0;
+        } else {
+            xsshauthguard next = state;
+            xsshauthguarddecision decision;
+            if (xrtSshAuthGuardReserve(&next, XSSH_AUTH_EVENT_MESSAGE, 37, 1.0, &decision) ||
+                decision != XSSH_AUTH_GUARD_ALLOW || next.Messages != 1) return 0;
+        }
+    }
+    double elapsed = xrtTimer() - started;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return 1;
+}

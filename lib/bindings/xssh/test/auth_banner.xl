@@ -1,0 +1,28 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    auto data = block(20)
+    auto a, n = s.AuthMessage.writeBanner(data, "欢迎", "zh-CN")
+    assert a == 0 and n == 20
+    auto before = data.toBytes()
+    auto b, unchanged = s.AuthMessage.writeBanner(data, "欢迎", "zh-CN", 1)
+    assert b == s.XSSH_ERROR_SPACE and unchanged == 1 and data.toBytes() == before
+    auto c, fields = s.AuthMessage.readBanner(before)
+    assert c == 0 and fields.Message.Offset == 5 and fields.Language.Offset == 15
+    auto d, blank = s.AuthMessage.readBanner(b"\x35\0\0\0\x01\xff\0\0\0\0")
+    assert d != 0 and blank.Message.Size == 0
+    s.WireRange part
+    for i in range(20)
+        part.Size = c_size(i)
+        auto e, empty = s.AuthMessage.readBanner(data, part)
+        assert e != 0 and empty.Language.Size == 0
+    end
+    println("xssh auth banner UTF8, short output rollback and all short prefixes passed")
+    return 0
+end

@@ -1,0 +1,18 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    // 文本字段的位置和长度均按 UTF-8 字节计算。
+    auto data = block(128)
+    auto written, n = s.AuthMessage.writeBanner(data, "欢迎", "zh-CN")
+    assert written == 0 and data.resize(int(n))
+    auto code, banner = s.AuthMessage.readBanner(data)
+    assert code == 0
+    println(banner.Message.Size, banner.Language.Size)
+    return 0
+end

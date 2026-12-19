@@ -1,0 +1,15 @@
+import "xssh" as s
+
+func main(...) as int
+    // 时间点用单调时钟的秒数，策略中的超时长度用毫秒。
+    auto policy = s.AuthGuard.policyInit()
+    policy.TimeoutMs = 2000
+    auto ok, state = s.AuthGuard.init(policy, 10.0)
+    assert ok
+    auto status, decision, next = s.AuthGuard.reserve(state, s.XSSH_AUTH_EVENT_MESSAGE, uint64(64), 10.5)
+    assert status == 0 and decision == s.XSSH_AUTH_GUARD_ALLOW
+    auto checked, action, expired = s.AuthGuard.check(next, 12.1)
+    assert checked == 0 and action == s.XSSH_AUTH_GUARD_DISCONNECT
+    println(next.Messages, next.Bytes, expired.Exhaustion == s.XSSH_AUTH_EXHAUST_TIMEOUT)
+    return 0
+end

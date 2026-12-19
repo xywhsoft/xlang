@@ -1,0 +1,28 @@
+import "xssh" as s
+
+func main(...) as int
+    auto options = s.AuthGuard.policyInit()
+    options.TimeoutMs = 1500
+    auto ok, start = s.AuthGuard.init(options, 2.0)
+    assert ok
+    auto a, decision, active = s.AuthGuard.check(start, 3.499)
+    assert a == 0 and decision == s.XSSH_AUTH_GUARD_ALLOW
+    auto b, stop, expired = s.AuthGuard.check(active, 3.5)
+    assert b == 0 and stop == s.XSSH_AUTH_GUARD_DISCONNECT
+    assert expired.Exhaustion == s.XSSH_AUTH_EXHAUST_TIMEOUT
+    auto c, invalid, unchanged = s.AuthGuard.reserve(start, 99, uint64(1), 2.5)
+    assert c == s.XSSH_ERROR_ARGUMENT and invalid == s.XSSH_AUTH_GUARD_DISCONNECT and unchanged.Bytes == 0
+    auto d, refused, kept = s.AuthGuard.check(start, -1.0)
+    assert d == s.XSSH_ERROR_ARGUMENT and refused == s.XSSH_AUTH_GUARD_DISCONNECT and kept.StartedTimer == 2.0
+    auto success, completed = s.AuthGuard.complete(start)
+    assert success and completed.Complete and not start.Complete
+    auto e, late, same = s.AuthGuard.reserve(completed, s.XSSH_AUTH_EVENT_MESSAGE, uint64(1), 4.0)
+    assert e == 0 and late == s.XSSH_AUTH_GUARD_IGNORE and same.Messages == 0
+    options.TimeoutMs = -1
+    auto bad, empty = s.AuthGuard.init(options, 0.0)
+    assert not bad and not empty.Initialized
+    auto ready, defaults = s.AuthGuard.init(0.0)
+    assert ready and defaults.Policy.TimeoutMs == 600000
+    println("xssh auth guard seconds, millisecond deadline, invalid input and completion passed")
+    return 0
+end

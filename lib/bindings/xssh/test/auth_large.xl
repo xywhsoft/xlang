@@ -1,0 +1,82 @@
+import "xssh" as s
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func block(int n) as Buffer
+    auto buf = Buffer(n)
+    assert buf.resize(n)
+    return buf
+end
+
+func main(...) as int
+    auto payload = block(4096)
+    array<string> prompts = []
+    array<bool> flags = []
+    for i in range(257)
+        prompts.push("One")
+        flags.push(i % 2 == 0)
+    end
+    auto a, size = s.AuthMessage.writeChallenge(payload, "", "", "", prompts, flags)
+    assert a == 0 and size == 2073 and payload.resize(int(size))
+    auto b, cursor = s.AuthMessage.readKeyboardChallenge(payload)
+    assert b == 0 and cursor.Count == 257
+    auto saved = payload.toBytes()
+    auto before = heapSnapshot()
+    bool injected = false
+    bool denied = false
+    assert failAfter(uint64(0))
+    try
+        auto code, endAt = s.AuthMessage.writeChallenge(payload, "", "", "", prompts, flags)
+        assert code == 0 and endAt == size
+    catch MemoryError
+        denied = true
+    finally
+        injected = failureTriggered()
+        clearFailure()
+    end
+    assert denied == injected and payload.toBytes() == saved
+    while cursor.Index < cursor.Count
+        auto found, prompt, next = s.AuthMessage.nextPrompt(saved, cursor)
+        assert found and prompt.Prompt.Size == 3 and prompt.Echo == (cursor.Index % 2 == 0)
+        cursor = next
+    end
+    auto c, length = s.AuthMessage.writeResponses(payload, prompts)
+    assert c == 0 and length == 1804 and payload.resize(int(length))
+    auto d, items = s.AuthMessage.readKeyboardResponse(payload)
+    assert d == 0 and items.Count == 257
+    while items.Index < items.Count
+        auto ok, value, next = s.AuthMessage.nextResponse(payload, items)
+        assert ok and value.Size == 3
+        items = next
+    end
+    auto after = heapSnapshot()
+    assert after.LiveCount == before.LiveCount and after.InvalidFreeCount == before.InvalidFreeCount
+    println("xssh auth large array temporary storage, rollback and complete iteration passed")
+    return 0
+end

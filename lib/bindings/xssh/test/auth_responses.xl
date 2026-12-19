@@ -1,0 +1,37 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    array<string> values = ["blue", "", "end"]
+    auto data = block(64)
+    auto a, n = s.AuthMessage.writeResponses(data, values, -1, 3)
+    assert a == 0 and n == 27
+    s.WireRange range
+    range.Offset = 3
+    range.Size = n - 3
+    auto b, fields = s.AuthMessage.readKeyboardResponse(data.toBytes(), range)
+    assert b == 0 and fields.Count == 3 and fields.Index == 0
+    auto ok, item, first = s.AuthMessage.nextResponse(data, fields)
+    assert ok and item.Size == 4 and item.Offset == 12
+    auto empty, middle, second = s.AuthMessage.nextResponse(data.toBytes(), first)
+    assert empty and middle.Size == 0
+    auto found, finalItem, last = s.AuthMessage.nextResponse(data, second)
+    assert found and finalItem.Size == 3 and last.Position == range.Size
+    auto done, blank, same = s.AuthMessage.nextResponse(data, last)
+    assert not done and same.Position == last.Position and blank.Size == 0
+    fields.Count = 200
+    auto invalid, unused, saved = s.AuthMessage.nextResponse(data, fields)
+    assert not invalid and saved.Index == 0 and unused.Size == 0
+    for i in range(int(n) - 3)
+        range.Size = c_size(i)
+        auto code, state = s.AuthMessage.readKeyboardResponse(data, range)
+        assert code != 0 and state.Count == 0
+    end
+    println("xssh auth response empty entry, cursor limits and short prefixes passed")
+    return 0
+end
