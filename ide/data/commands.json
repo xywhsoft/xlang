@@ -1,6 +1,6 @@
 {
   "format": "xlang-command-catalog-1",
-  "compilerSha256": "43a6753947b486d75b81a56fd9d261e2b35079e20d61001e1058aefdb5443d42",
+  "compilerSha256": "cd59315734a67bc7b5be410b12a572c5f02279729eb08da54b294dd2881ed11e",
   "sources": [
     {
       "path": "docs/HTTP标准库实施与验收.md",
@@ -705910,13 +705910,13 @@
     }
   ],
   "binding": {
-    "sourceRevision": "c62c658cc778dc10a5c62e75dca45470fb69951f",
+    "sourceRevision": "68db1316d44d475192c9f84ab258f130fb3153cf",
     "compilerFiles": {
-      "xl.exe": "43a6753947b486d75b81a56fd9d261e2b35079e20d61001e1058aefdb5443d42",
+      "xl.exe": "cd59315734a67bc7b5be410b12a572c5f02279729eb08da54b294dd2881ed11e",
       "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
-      "xlc.dll": "95b7fc69f7e64a888269303d92e52f8391bf667b08cc477214720e1764def4b5"
+      "xlc.dll": "1a9b9d0d4d9ff73f7f65d30064012db8b1b054c17a71048c20b1d9cbe01152ea"
     },
-    "releaseReportSha256": "3ef6975e61b3052f6893c921ddac6025c1537c712161dab09144317d6483263b"
+    "releaseReportSha256": "ea74497338545e0148a823df19f7dbc3d4ddbe7fe9fe70d4bcaf26d489451521"
   },
   "apiInventory": {
     "functions": [
@@ -713556,11 +713556,11 @@
       "release/win_x64/include/xruntime_features.h": "35ff6ab5bc4d7b5dcf5773efc2ffa4e9857aa48fb169c17683d3afdf15051372",
       "lib/xrt/xrt.h": "df3339a5bf2d22c6690ae0e81f95376231586133771f42aaab1f4e61ce11bf0d",
       "lib/xruntime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
-      "release/win_x64/xlc.dll": "95b7fc69f7e64a888269303d92e52f8391bf667b08cc477214720e1764def4b5",
+      "release/win_x64/xlc.dll": "1a9b9d0d4d9ff73f7f65d30064012db8b1b054c17a71048c20b1d9cbe01152ea",
       "ide/tools/build_catalog_exporter.py": "7dc6dfb2ef471acf5d9fe077584061f62e9c375ce7aac8c89deaf9870815a8bb",
       "ide/tools/dump_extension_catalog.c": "5bc5eeed07da3481adfb516018b8b470959c0fd39614f021f6d7ef8b01651d12"
     },
-    "runtimeSha256": "95b7fc69f7e64a888269303d92e52f8391bf667b08cc477214720e1764def4b5",
+    "runtimeSha256": "1a9b9d0d4d9ff73f7f65d30064012db8b1b054c17a71048c20b1d9cbe01152ea",
     "packages": [
       "aho_corasick",
       "ansi",
