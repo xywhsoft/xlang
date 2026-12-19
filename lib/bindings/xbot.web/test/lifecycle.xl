@@ -1,0 +1,77 @@
+import xcdp
+from xbot.web import Browser
+
+async func verify()
+    int port = int(env.get("XCDP_TEST_PORT") ?? "0")
+    int runs = int(env.get("XBOT_WEB_REPEAT") ?? "2")
+    string origin = env.get("XBOT_WEB_ORIGIN") ?? ""
+    auto observer = await xcdp.connect(port)
+    try
+        var start = await observer.send("Target.getTargets")
+        string original = ""
+        for item in start["targetInfos"]
+            if item["type"] == "page" then original = string(item["targetId"]) end
+        end
+        assert original != ""
+        var before = await observer.send("Target.getBrowserContexts")
+        int baseline = before["browserContextIds"].length
+        auto browser = await Browser.connect(port)
+        println(browser.product)
+        try
+            for i in range(runs)
+                auto context = await browser.newContext()
+                auto page = await context.newPage()
+                auto client = page.session.connection
+                assert client.pendingCount() == 0 and client.subscriptionCount() == 0
+                await page.goto(origin + "/")
+                var fresh = await page.evaluate("document.cookie === '' && localStorage.getItem('test') === null")
+                assert bool(fresh)
+                var saved = await page.evaluate("document.cookie='id=one'; localStorage.setItem('test','one'); true")
+                if i == 0 then
+                    await page.goto(origin + "/#section")
+                    var anchor = await page.evaluate("location.hash")
+                    assert string(anchor) == "#section"
+                    var refresh = await page.evaluate("document.title='discard me'; true")
+                    await page.goto(origin + "/?new=1", "domcontentloaded")
+                    assert (await page.title()) == ""
+                    var preserved = await page.evaluate("localStorage.getItem('test') === 'one' && document.cookie === 'id=one'")
+                    assert bool(preserved)
+                end
+                auto unused = page.watchResponse("GET", "/pending")
+                assert client.subscriptionCount() == 1
+                await context.close()
+                assert page.closed and client.pendingCount() == 0 and client.subscriptionCount() == 0
+                bool closed = false
+                try
+                    await page.clickAt(1, 1)
+                catch error
+                    closed = string.contains(error.message, "page closed")
+                end
+                assert closed
+                if (i + 1) % 10 == 0 then println("disposed", i + 1) end
+            end
+            var current = await observer.send("Target.getBrowserContexts")
+            assert current["browserContextIds"].length == baseline
+            auto pending = await browser.newContext()
+            auto extra = await pending.newPage()
+            await browser.close()
+            assert pending.closed and extra.closed
+        finally
+            await browser.close()
+        end
+        var retained = await observer.send("Target.getTargetInfo", {"targetId":original})
+        assert string(retained["targetInfo"]["targetId"]) == original
+        var remaining = await observer.send("Target.getBrowserContexts")
+        assert remaining["browserContextIds"].length == baseline
+        println("xbot.web borrowed browser and isolation ok", runs)
+        // The harness owns the process. Its separate observer shuts it down
+        // only after confirming that the borrowed client preserved the tab.
+        if (env.get("XCDP_TEST_OWNED") ?? "") == "yes" then
+            var done = await observer.send("Browser.close")
+        end
+    finally
+        observer.close()
+    end
+end
+
+await verify()

@@ -47,20 +47,20 @@ export class Page
         return ResponseWatch(self.session, method, path, self.scope)
     end
 
-    async func initialize(int width, int height)
-        var enabled = await self.session.send("Page.enable")
-        var events = await self.session.send("Page.setLifecycleEventsEnabled", {"enabled":true})
-        var network = await self.session.send("Network.enable")
-        await self.setViewportSize(width, height)
+    async func initialize(int width, int height, int deadline)
+        var enabled = await self.session.send("Page.enable", null, timeLeft(deadline))
+        var events = await self.session.send("Page.setLifecycleEventsEnabled", {"enabled":true}, timeLeft(deadline))
+        var network = await self.session.send("Network.enable", null, timeLeft(deadline))
+        await self.setViewportSize(width, height, timeLeft(deadline))
     end
 
-    async func setViewportSize(int width, int height)
+    async func setViewportSize(int width, int height, int timeoutMs = 5000)
         self.requireOpen()
         if width < 1 or height < 1 or width > 16384 or height > 16384 or width * height > 16777216 then
             throw ValueError "invalid viewport"
         end
         var metrics = await self.session.send("Emulation.setDeviceMetricsOverride",
-            {"width":width, "height":height, "deviceScaleFactor":1, "mobile":false})
+            {"width":width, "height":height, "deviceScaleFactor":1, "mobile":false}, timeoutMs)
         self.width = width
         self.height = height
     end
@@ -236,9 +236,15 @@ export class Page
         return self.insertText(text).wait() ? 0 : -2
     end
 
-    async func close()
+    func release()
         if self.closed then return end
         self.closed = true
+        self.session.connection.releaseSession(self.session.id)
+    end
+
+    async func close()
+        if self.closed then return end
+        self.release()
         if not self.session.connection.closed then
             var result = await self.session.connection.send("Target.closeTarget", {"targetId":self.targetId})
         end

@@ -97,16 +97,22 @@ export class BrowserContext
         self.id = id
     end
 
-    async func newPage(int width = 1280, int height = 720) as Page
+    async func newPage(int width = 1280, int height = 720, int timeoutMs = 20000) as Page
         if self.closed then throw IOError "context closed" end
-        var target = await self.client.send("Target.createTarget", {"url":"about:blank", "browserContextId":self.id})
+        int deadline = int(time.monotonic()) + configTimeout(timeoutMs)
+        array<Page> openPages = array[]
+        for existing in self.pages
+            if not existing.closed then openPages.append(existing) end
+        end
+        self.pages = openPages
+        var target = await self.client.send("Target.createTarget", {"url":"about:blank", "browserContextId":self.id}, "", timeLeft(deadline))
         string targetId = string(target["targetId"])
         bool ready = false
         try
-            var attached = await self.client.send("Target.attachToTarget", {"targetId":targetId, "flatten":true})
+            var attached = await self.client.send("Target.attachToTarget", {"targetId":targetId, "flatten":true}, "", timeLeft(deadline))
             auto page = Page(xcdp.CdpSession(self.client, string(attached["sessionId"])), targetId)
             page.scope = self.scope
-            await page.initialize(width, height)
+            await page.initialize(width, height, deadline)
             self.pages.append(page)
             ready = true
             return page
@@ -121,11 +127,11 @@ export class BrowserContext
         if self.closed then return end
         self.closed = true
         for page in self.pages
-            page.closed = true
+            page.release()
         end
         self.pages.clear()
         if not self.client.closed then
-            var disposed = await self.client.send("Target.disposeBrowserContext", {"browserContextId":self.id})
+            var disposed = await self.client.send("Target.disposeBrowserContext", {"browserContextId":self.id}, "", 15000)
         end
     end
 end
@@ -154,9 +160,14 @@ export class Browser
         self.owner = owner
     end
 
-    async func newContext() as BrowserContext
+    async func newContext(int timeoutMs = 15000) as BrowserContext
         if self.closed then throw IOError "browser closed" end
-        var value = await self.client.send("Target.createBrowserContext", {"disposeOnDetach":true})
+        array<BrowserContext> openContexts = array[]
+        for existing in self.contexts
+            if not existing.closed then openContexts.append(existing) end
+        end
+        self.contexts = openContexts
+        var value = await self.client.send("Target.createBrowserContext", {"disposeOnDetach":true}, "", configTimeout(timeoutMs))
         auto context = BrowserContext(self.client, string(value["browserContextId"]))
         self.contexts.append(context)
         return context

@@ -103,6 +103,34 @@ def workspace():
                 time.sleep(.5)
 
 
+@contextmanager
+def test_browser(browser, profile):
+    child, stop_job = start_browser([
+        browser, "--headless", "--no-first-run", "--no-default-browser-check",
+        "--disable-extensions", "--disable-sync", "--disable-background-networking",
+        "--disable-gpu-shader-disk-cache", "--disable-background-mode",
+        "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=0",
+        f"--user-data-dir={profile}", "about:blank",
+    ])
+    try:
+        yield child, active_port(child, profile)
+        try:
+            child.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            print("browser still shutting down, closing the test process group", flush=True)
+    finally:
+        if stop_job:
+            stop_job()
+        if child.poll() is None:
+            if not stop_job:
+                child.terminate()
+            try:
+                child.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                child.kill()
+                child.wait(timeout=30)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--browser", type=Path)
@@ -128,34 +156,13 @@ def main():
         exe = work / ("probe.exe" if os.name == "nt" else "probe")
         if not options.jit_only:
             run([options.xl, "build", script, "-o", exe], env)
-        child, stop_job = start_browser([
-            browser, "--headless", "--no-first-run", "--no-default-browser-check",
-            "--disable-extensions", "--disable-sync", "--disable-background-networking",
-            "--disable-gpu-shader-disk-cache", "--disable-background-mode",
-            "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=0",
-            f"--user-data-dir={profile}", "about:blank",
-        ])
-        try:
-            env["XCDP_TEST_PORT"] = active_port(child, profile)
+        with test_browser(browser, profile) as (child, port):
+            env["XCDP_TEST_PORT"] = port
             env["XCDP_TEST_OWNED"] = "yes" if options.jit_only else "no"
             run([options.xl, "run", script], env)
             if not options.jit_only:
                 env["XCDP_TEST_OWNED"] = "yes"
                 run([exe], env)
-            try:
-                child.wait(timeout=30)
-            except subprocess.TimeoutExpired:
-                print("browser still shutting down, closing the test process group")
-        finally:
-            if stop_job:
-                stop_job()
-            if child.poll() is None:
-                child.terminate()
-                try:
-                    child.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    child.kill()
-                    child.wait(timeout=5)
 
 
 if __name__ == "__main__":

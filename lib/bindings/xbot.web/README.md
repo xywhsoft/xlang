@@ -21,7 +21,8 @@ end
 
 - `Browser.launch(executable, headless=true, timeoutMs=20000)` 启动自有实例，使用独立临时目录和动态端口。启动等待到期会清理自有进程。关闭时发送浏览器关闭命令，必要时回收启动的进程树，等待缓存文件释放并移除临时目录。
 - `Browser.connect(port)` 连接指定的本机测试实例。关闭此对象时释放它创建的上下文并断开连接，保留外部进程和原有标签。
-- `newContext()` 创建隔离上下文。页面使用独立扁平会话，视口默认 1280 × 720，设备像素比固定为 1。`goto` 支持 load、domcontentloaded 和 commit。单个连接上的调用请串行等待。用 `try/finally` 显式关闭资源。
+- `newContext(timeoutMs=15000)` 创建隔离上下文。`newPage(width=1280, height=720, timeoutMs=20000)` 的创建、附加和初始化共用一个期限。页面使用独立扁平会话，设备像素比固定为 1。`goto` 支持 load、domcontentloaded 和 commit。单个连接上的调用请串行等待。用 `try/finally` 显式关闭资源。
+- `python tools/check_xbot_web.py --case lifecycle --repeat 100` 在测试工具自建的临时浏览器中验证外部连接。逐轮检查 Cookie 和 localStorage 隔离、页面失效、待完成命令和活动订阅数量，最后从第二条连接检查初始标签和上下文数量。
 
 ## 统一设备
 
