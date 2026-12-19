@@ -1,0 +1,59 @@
+// The connection remains the sole reader. A handler can send a command
+// while the outer call is suspended. Events arriving during that command
+// are queued and delivered by the outer loop, never re-entering the handler.
+class EventHandler
+    CdpWatch watch
+    func(CdpEvent) as future<null> callback
+
+    create(CdpWatch watch, func(CdpEvent) as future<null> callback)
+        self.watch = watch
+        self.callback = callback
+    end
+end
+
+class HandlerQueue
+    private array<EventHandler> entries = array[]
+    private bool delivering = false
+
+    func prune()
+        array<EventHandler> active = array[]
+        for entry in self.entries
+            if entry.watch.active then active.append(entry) end
+        end
+        self.entries = active
+    end
+
+    func subscribe(CdpWatch watch, func(CdpEvent) as future<null> callback)
+        self.prune()
+        self.entries.append(EventHandler(watch, callback))
+    end
+
+    func clear()
+        self.entries = array[]
+    end
+
+    func enabled() as bool
+        return self.entries.length != 0 and not self.delivering
+    end
+
+    async func drain()
+        if not self.enabled() then return end
+        self.delivering = true
+        try
+            bool progress = true
+            while progress
+                progress = false
+                for handler in self.entries
+                    auto event = handler.watch.take()
+                    if event != null then
+                        progress = true
+                        await handler.callback(event)
+                    end
+                end
+            end
+        finally
+            self.delivering = false
+            self.prune()
+        end
+    end
+end

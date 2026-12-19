@@ -24,6 +24,8 @@ end
 
 使用 `pendingCount()` 与 `subscriptionCount()` 检查未完成的命令与活动订阅。收到会话分离事件时仅回收该会话的命令和订阅。已确定目标关闭时可用 `releaseSession(id)` 主动回收本地状态。订阅容量按未读取事件计数。
 
+需要在命令尚未完成时响应浏览器事件，可用 `session.on(method, asyncCallback)`，回调接收 `CdpEvent`，允许在同一个会话中 `await session.send(...)`。回调执行期间到达的新事件进入队列，等当前回调返回后再调用。回调异常传给驱动分发的调用者。调用返回的订阅的 `cancel()` 解除绑定。注册回调后用 `await client.pollAsync(ms)`、`await client.waitEventAsync(...)` 或 `await session.send(...)` 驱动连接。不能在回调内等待另一个回调完成。
+
 ## 验证
 
 在仓库根目录运行 `python tools/check_xcdp.py --offline`。本地对端验证乱序回应、跨会话隔离、事件、拆分 UTF-8、超时、取消、协议错误、迟到响应和断线。去掉 `--offline` 将另行启动临时无头浏览器，在独立上下文中检查导航、标题和截图。可用 `--browser` 指定路径。默认执行 check、JIT 与独立编译验证。测试启动器使用 Python 标准库，运行包只依赖 xlang。

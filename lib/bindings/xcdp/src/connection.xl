@@ -95,6 +95,7 @@ export class CdpConnection
     private int serial = 0
     private array<CdpCall> pending = array[]
     private array<CdpWatch> watches = array[]
+    private HandlerQueue handlers = HandlerQueue()
     bool closed = false
 
     create(NetEngine engine, WsStream socket, channel<bytes> inbox, AtomicInt32 queuedBytes)
@@ -120,6 +121,12 @@ export class CdpConnection
         return self.pending.length
     end
 
+    func on(string method, func(CdpEvent) as future<null> callback, string sessionId = "") as CdpWatch
+        auto subscription = self.watch(method, sessionId)
+        self.handlers.subscribe(subscription, callback)
+        return subscription
+    end
+
     func subscriptionCount() as int
         int count = 0
         for item in self.watches
@@ -142,6 +149,7 @@ export class CdpConnection
         for watch in self.watches
             if watch.sessionId == id then watch.cancel() end
         end
+        self.handlers.prune()
     end
 
     private func prune()
@@ -172,6 +180,7 @@ export class CdpConnection
             watcher.cancel()
         end
         self.watches.clear()
+        self.handlers.clear()
         self.inbox.close()
         self.socket.abort()
         self.engine.close()
@@ -230,6 +239,10 @@ export class CdpConnection
 
     func poll(int timeoutMs = 0) as bool
         if self.closed then throw IOError "CDP connection closed" end
+        if self.handlers.enabled() then
+            self.handlers.prune()
+            if self.handlers.enabled() then throw RuntimeError "CDP callbacks require pollAsync" end
+        end
         auto status, payload = self.inbox.recvTimeout(timeoutMs)
         return self.receive(int(status), payload)
     end
@@ -239,7 +252,9 @@ export class CdpConnection
     async func pollAsync(int timeoutMs) as bool
         if self.closed then throw IOError "CDP connection closed" end
         auto packet = await self.inbox.recvAsyncTimeout(timeoutMs)
-        return self.receive(int(packet.status), packet.value)
+        bool received = self.receive(int(packet.status), packet.value)
+        if received and self.handlers.enabled() then await self.handlers.drain() end
+        return received
     end
 
     func waitEvent(CdpWatch watch, int timeoutMs = 5000) as CdpEvent
@@ -304,18 +319,23 @@ export class CdpConnection
     end
 
     async func send(string method, var params = null, string sessionId = "", int timeoutMs = 5000) as var
-        auto call = await self.begin(method, params, sessionId, timeoutMs)
+        CdpCall? issued = null
+        string stage = "starting "
         try
+            auto call = await self.begin(method, params, sessionId, timeoutMs)
+            issued = call
+            stage = "waiting for "
             while not call.done
                 int remaining = call.deadline - int(time.monotonic())
                 if remaining <= 0 then throw IOError "timeout" end
                 await self.pollAsync(remaining)
             end
+            stage = "finishing "
+            return self.finish(call)
         catch error
-            self.cancel(call)
-            throw IOError "CDP waiting for " + method + ": " + error.message
+            if issued != null then self.cancel(issued) end
+            throw IOError "CDP " + stage + method + ": " + error.message
         end
-        return self.finish(call)
     end
 end
 
@@ -336,5 +356,9 @@ export class CdpSession
 
     func watch(string method) as CdpWatch
         return self.connection.watch(method, self.id)
+    end
+
+    func on(string method, func(CdpEvent) as future<null> callback) as CdpWatch
+        return self.connection.on(method, callback, self.id)
     end
 end

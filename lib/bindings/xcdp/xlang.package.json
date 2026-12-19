@@ -6,7 +6,7 @@
   "kind": "xlang-extlib",
   "artifact": {
     "kind": "source", "cSources": [],
-    "xlSources": ["src/connection.xl", "src/transport.xl"]
+    "xlSources": ["src/connection.xl", "src/transport.xl", "src/handlers.xl"]
   },
   "links": [],
   "loadlibs": [],

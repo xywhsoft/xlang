@@ -1,5 +1,26 @@
 import xcdp
 
+class Responder
+    xcdp.CdpSession session
+    bool running = false
+    int calls = 0
+
+    create(xcdp.CdpSession session)
+        self.session = session
+    end
+
+    async func handle(xcdp.CdpEvent event)
+        assert not self.running
+        self.running = true
+        self.calls += 1
+        if self.calls == 1 then
+            var reply = await self.session.send("Resume")
+            assert bool(reply["accepted"])
+        end
+        self.running = false
+    end
+end
+
 func wire(string text) as bytes
     bytes data = encoding.encodeUtf8(text)
     return WsFrame.make(WsOpcode.text, uint64(data.length)).toBytes() + data
@@ -66,6 +87,15 @@ async func exercise(TcpListener listener)
             failed = string.contains(error.message, "timeout")
         end
         assert failed
+        auto responder = Responder(xcdp.CdpSession(client, "a"))
+        auto listenerA = responder.session.on("Pause", responder.handle)
+        assert peer.send(wire(`{"method":"Pause","sessionId":"a","params":{}}`) +
+            wire(`{"method":"Pause","sessionId":"a","params":{}}`) +
+            wire(`{"id":7,"result":{"completed":true}}`) +
+            wire(`{"id":8,"sessionId":"a","result":{"accepted":true}}`)) == NetStatus.ok
+        var outer = await client.send("Outer")
+        assert bool(outer["completed"]) and responder.calls == 2
+        listenerA.cancel()
         auto a = await client.begin("Pending", null, "a")
         auto b = await client.begin("Pending", null, "b")
         auto sessionA = client.watch("*", "a")
