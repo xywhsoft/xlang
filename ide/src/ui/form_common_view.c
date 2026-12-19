@@ -148,10 +148,9 @@ static int paint_tooltip_anchor(xui_widget widget,xui_draw_context draw,uint32_t
     xui_rect_t origin=xuiWidgetGetWorldRect(widget), sample=xuiWidgetGetWorldRect(v->preview);
     rect.fX+=sample.fX-origin.fX;
     rect.fY+=sample.fY-origin.fY;
-    xui_proxy proxy=&v->app->proxy;
     uint32_t color=drafting ? 0xC87929FFu : 0x1974D2FFu;
-    if (rect.fW>0 && rect.fH>0) return proxy->drawRectStroke(proxy,draw,rect,2,color);
-    return proxy->drawRectFill(proxy,draw,(xui_rect_t){rect.fX-2,rect.fY-2,4,4},color);
+    if (rect.fW>0 && rect.fH>0) return xuiDrawRectStroke(draw,rect,2,color);
+    return xuiDrawRectFill(draw,(xui_rect_t){rect.fX-2,rect.fY-2,4,4},color);
 }
 
 static int layout_tooltip_sample(xui_widget widget,xui_rect_t content,void *user)
@@ -371,17 +370,16 @@ static void font_preview(xide_form_common_view *v)
     const char *name=xuiInputGetText(v->name);
     xui_font font=v->app->uiFont,new_font=NULL;
     int found=0;
-    if (*path && v->app->proxy.fontLoadFile && v->app->proxy.fontDestroy) {
+    if (*path) {
         char *full=xidePathResolve(v->directory,path);
         int format=xuiComboBoxGetSelected(v->types);
         const char *ext=strrchr(path,'.');
         unsigned flags=format==1 ? XUI_FONT_FORMAT_TTF : format==2 ? XUI_FONT_FORMAT_XRF :
             ext && !_stricmp(ext,".xrf") ? XUI_FONT_FORMAT_XRF : XUI_FONT_FORMAT_TTF;
         xerror *prior=xrtTakeError();
-        int result=full ? v->app->proxy.fontLoadFile(&v->app->proxy,&new_font,full,
-            xuiNumericInputGetValue(v->size),flags) : XUI_ERROR_INVALID_ARGUMENT;
+        int result=full ? xuiContextXgeLoadFont(v->app->context,&new_font,full,xuiNumericInputGetValue(v->size),flags) : XUI_ERROR_INVALID_ARGUMENT;
         if (result && new_font) {
-            v->app->proxy.fontDestroy(&v->app->proxy,new_font);
+            xuiFontReleaseChecked(new_font);
             new_font=NULL;
         }
         xrtErrorFree(xrtTakeError());
@@ -393,11 +391,11 @@ static void font_preview(xide_form_common_view *v)
         if (registered) { font=registered; found=1; }
     }
     if (xuiLabelSetFont(v->preview,font)!=XUI_OK) {
-        if (new_font) v->app->proxy.fontDestroy(&v->app->proxy,new_font);
+        if (new_font) xuiFontReleaseChecked(new_font);
         message(v,"无法更新字体预览。");
         return;
     }
-    if (v->font && v->app->proxy.fontDestroy) v->app->proxy.fontDestroy(&v->app->proxy,v->font);
+    if (v->font) xuiFontReleaseChecked(v->font);
     v->font=new_font;
     message(v,(*path || *name) && !found ? "未找到所选字体，当前显示默认字体。" : "");
 }
@@ -810,7 +808,7 @@ void xideFormCommonViewDestroy(xide_form_common_view *v)
     for (int i=ADD;i<BUTTONS;++i)
         if (v->buttons[i] && !xuiWidgetGetParent(v->buttons[i])) (void)xuiWidgetDestroy(v->buttons[i]);
     xideDialogDestroy(v->window);
-    if (v->font && v->app->proxy.fontDestroy) v->app->proxy.fontDestroy(&v->app->proxy,v->font);
+    if (v->font) xuiFontReleaseChecked(v->font);
     uidCommonRowsClear(&v->rows);
     uidFree(v->initialRows);
     free(v->directory);

@@ -457,26 +457,21 @@ int uidXuiRegisterAdapter(uid_context *c, const uid_xui_adapter *a) {
     return UID_OK;
 }
 static int box_paint(xui_widget w, xui_draw_context draw, uint32_t state, void *user) {
-    xui_proxy_t p;
     xui_rect_t r = xuiWidgetGetContentRect(w);
     (void)state;
-    if (xuiGetProxy(xuiWidgetGetContext(w), &p))
-        return XUI_ERROR;
-    p.drawRectFill(&p, draw, r, (uint32_t)(uintptr_t)user);
-    return p.drawRectStroke(&p, draw, r, 1, 0xB9C7D8FFu);
+    xuiDrawRectFill( draw, r, (uint32_t)(uintptr_t)user);
+    return xuiDrawRectStroke( draw, r, 1, 0xB9C7D8FFu);
 }
 
 static int widget_paint(xui_widget widget, xui_draw_context draw, uint32_t state, void *user) {
     (void)state;
     uid_instance *item = user;
-    xui_proxy_t proxy;
-    int result = xuiGetProxy(xuiWidgetGetContext(widget), &proxy);
-    if (result != XUI_OK) return result;
+    int result;
     xui_rect_t bounds = xuiWidgetGetContentRect(widget);
     uint32_t background = (uint32_t)uid_num(item->scene->document,item->id,"appearance.backgroundColor",0xF7FBFFFFu);
     uint32_t border = (uint32_t)uid_num(item->scene->document,item->id,"appearance.borderColor",0x6F87A4FFu);
-    result = proxy.drawRectFill(&proxy,draw,bounds,background);
-    return result == XUI_OK ? proxy.drawRectStroke(&proxy,draw,bounds,1,border) : result;
+    result = xuiDrawRectFill(draw,bounds,background);
+    return result == XUI_OK ? xuiDrawRectStroke(draw,bounds,1,border) : result;
 }
 
 static int create_widget(xui_context xui, xui_font font, const uid_document *document, uid_id id,
@@ -964,12 +959,12 @@ static int load_messages(uid_instance *item,const uid_document *document,float z
     return result;
 }
 
-static xui_surface load_artwork(xui_proxy_t *proxy, const char *source, uid_canvas_asset_path resolve, void *user) {
+static xui_surface load_artwork(xui_context context, const char *source, uid_canvas_asset_path resolve, void *user) {
     char *path=resolve ? resolve(source,user) : uid_dup(source);
     xui_surface surface=NULL;
     xerror *previous=xrtTakeError();
-    if (path && proxy->surfaceLoadFile(proxy,&surface,path,XUI_SURFACE_ALPHA_PREMULTIPLIED)!=XUI_OK && surface) {
-        proxy->surfaceDestroy(proxy,surface);
+    if (path && xuiSurfaceLoadFile(context,&surface,path,XUI_SURFACE_ALPHA_PREMULTIPLIED)!=XUI_OK && surface) {
+        xuiSurfaceReleaseChecked(surface);
         surface=NULL;
     }
     xrtErrorFree(xrtTakeError());
@@ -978,8 +973,8 @@ static xui_surface load_artwork(xui_proxy_t *proxy, const char *source, uid_canv
     return surface;
 }
 
-static xui_surface load_form_icon(uid_preview *scene, xui_proxy_t *proxy, const char *source) {
-    return load_artwork(proxy,source,scene->host.asset_path,scene->host.user);
+static xui_surface load_form_icon(uid_preview *scene, const char *source) {
+    return load_artwork(scene->xui,source,scene->host.asset_path,scene->host.user);
 }
 
 static xui_rect_t canvas_command_rect(const double *p, float zoom) {
@@ -1083,12 +1078,10 @@ int uidCanvasHitCommand(xui_widget canvas, const uid_document *document, uid_id 
             continue;
         if (!canvas_command_bounds_hit(command,point,uidCanvasCommandWidth(document,node,command),zoom)) continue;
         if (command->kind==UID_CANVAS_IMAGE) {
-            xui_proxy_t proxy={0};
-            if (!command->source || xuiGetProxy(xuiWidgetGetContext(canvas),&proxy)!=XUI_OK ||
-                !proxy.surfaceLoadFile || !proxy.surfaceDestroy) continue;
-            xui_surface image=load_artwork(&proxy,command->source,resolve,user);
+            if (!command->source) continue;
+            xui_surface image=load_artwork(xuiWidgetGetContext(canvas),command->source,resolve,user);
             if (!image) continue;
-            proxy.surfaceDestroy(&proxy,image);
+            xuiSurfaceReleaseChecked(image);
         }
         return i;
     }
@@ -1096,7 +1089,7 @@ int uidCanvasHitCommand(xui_widget canvas, const uid_document *document, uid_id 
 }
 
 static int draw_canvas_command(xui_widget canvas, const uid_document *d, uid_id id, const uid_canvas_command *command,
-                               float zoom, xui_font font, xui_proxy_t *proxy, uid_canvas_asset_path resolve, void *user) {
+                               float zoom, xui_font font, uid_canvas_asset_path resolve, void *user) {
     const double *p=command->coordinate;
     xui_vec2_t a={p[UID_CANVAS_X]*zoom,p[UID_CANVAS_Y]*zoom};
     xui_vec2_t b={p[UID_CANVAS_X2]*zoom,p[UID_CANVAS_Y2]*zoom};
@@ -1118,19 +1111,19 @@ static int draw_canvas_command(xui_widget canvas, const uid_document *d, uid_id 
     case UID_CANVAS_TEXT: return font && command->text ?
         xuiCanvasDrawText(canvas,font,command->text,rect,color,uidCanvasCommandFlags(command)) : XUI_OK;
     case UID_CANVAS_IMAGE: {
-        if (!command->source || !proxy->surfaceLoadFile || !proxy->surfaceDestroy) return XUI_OK;
-        xui_surface image=load_artwork(proxy,command->source,resolve,user);
+        if (!command->source) return XUI_OK;
+        xui_surface image=load_artwork(xuiWidgetGetContext(canvas),command->source,resolve,user);
         if (!image) return XUI_OK;
         xui_rect_t crop={lround(p[UID_CANVAS_SRC_X]),lround(p[UID_CANVAS_SRC_Y]),
             lround(p[UID_CANVAS_SRC_W]),lround(p[UID_CANVAS_SRC_H])};
         int result=XUI_OK;
         if (!crop.fW || !crop.fH) {
             xui_surface_desc_t size={0};
-            result=proxy->surfaceGetDesc ? proxy->surfaceGetDesc(proxy,image,&size) : XUI_ERROR_NOT_INITIALIZED;
+            result=xuiSurfaceGetDesc(image,&size);
             crop=(xui_rect_t){0,0,size.iWidth,size.iHeight};
         }
         if (!result) result=xuiCanvasDrawSurface(canvas,image,crop,rect,color,uidCanvasCommandFlags(command));
-        proxy->surfaceDestroy(proxy,image);
+        xuiSurfaceReleaseChecked(image);
         return result;
     }
     default: return UID_INVALID;
@@ -1140,12 +1133,9 @@ static int draw_canvas_command(xui_widget canvas, const uid_document *d, uid_id 
 int uidCanvasReplay(xui_widget canvas, const uid_document *document, uid_id node,
                     const uid_canvas_commands *commands, float zoom, xui_font font,
                     uid_canvas_asset_path resolve, void *user) {
-    xui_proxy_t proxy={0};
-    if (xuiGetProxy(xuiWidgetGetContext(canvas),&proxy)!=XUI_OK || !proxy.surfaceCreate || !proxy.drawBegin)
-        return UID_OK;
     int result=xuiCanvasClear(canvas,(uint32_t)uid_num(document,node,"appearance.clearColor",0xFFFFFFFFu));
     for (int i=0;!result && i<commands->count;++i)
-        result=draw_canvas_command(canvas,document,node,&commands->items[i],zoom,font,&proxy,resolve,user);
+        result=draw_canvas_command(canvas,document,node,&commands->items[i],zoom,font,resolve,user);
     return result;
 }
 
@@ -1154,8 +1144,7 @@ static int load_tab_icons(uid_instance *item, const uid_document *d) {
     int result=uidSectionsGet(d,item->id,UID_SECTION_TABS,&sections);
     if (result!=UID_OK) return result;
     xui_rect_t rects[UID_MAX_TABS_PAGES]={0};
-    xui_proxy_t proxy={0};
-    if (xuiGetProxy(item->scene->xui,&proxy)==XUI_OK && proxy.surfaceLoadFile && proxy.surfaceDestroy) {
+    {
         for (int i=0; i<sections.count; ++i) {
             uid_section *page=&sections.items[i];
             if (!page->icon || !*page->icon) continue;
@@ -1163,7 +1152,7 @@ static int load_tab_icons(uid_instance *item, const uid_document *d) {
                 item->tab_icons=calloc(UID_MAX_TABS_PAGES,sizeof(*item->tab_icons));
                 if (!item->tab_icons) { result=UID_ERROR; break; }
             }
-            item->tab_icons[i]=load_form_icon(item->scene,&proxy,page->icon);
+            item->tab_icons[i]=load_form_icon(item->scene,page->icon);
             if (item->tab_icons[i]) rects[i]=uidTabIconSource(page);
         }
         if (result==UID_OK && item->tab_icons)
@@ -1192,10 +1181,9 @@ static int create_window(xui_context xui, xui_font font, const uid_document *d, 
 
 static int load_window_icon(uid_instance *item, const uid_document *d) {
     const char *source=uid_text(d,item->id,"data.iconSource","");
-    xui_proxy_t proxy={0};
-    if (!*source || xuiGetProxy(item->scene->xui,&proxy)!=XUI_OK || !proxy.surfaceLoadFile || !proxy.surfaceDestroy)
+    if (!*source)
         return UID_OK;
-    item->artwork[0]=load_form_icon(item->scene,&proxy,source);
+    item->artwork[0]=load_form_icon(item->scene,source);
     if (!item->artwork[0]) return UID_OK;
 #define CROP(KEY,LABEL,FIELD) .FIELD=(int)lround(uid_num(d,item->id,KEY,0)),
     xui_rect_t rect={UID_WINDOW_ICON_CROP(CROP)};
@@ -1230,9 +1218,8 @@ static int load_msgtip(uid_instance *item, const uid_document *d, xui_font font,
     result=xuiMsgTipSetMetrics(item->msgtip,&metrics);
     if (!result) result=xuiMsgTipSetColors(item->msgtip,&colors);
     const char *source=uid_text(d,id,"data.iconSource","");
-    xui_proxy_t proxy={0};
-    if (!result && *source && xuiGetProxy(item->scene->xui,&proxy)==XUI_OK && proxy.surfaceLoadFile && proxy.surfaceDestroy) {
-        item->artwork[0]=load_form_icon(item->scene,&proxy,source);
+    if (!result && *source) {
+        item->artwork[0]=load_form_icon(item->scene,source);
         if (item->artwork[0]) {
 #define CROP(KEY,LABEL,FIELD) .FIELD=(int)lround(uid_num(d,id,KEY,0)),
             xui_rect_t rect={UID_WINDOW_ICON_CROP(CROP)};
@@ -1378,11 +1365,9 @@ int uidMsgBoxPreviewButtons(xui_msgbox box) {
 
 static int draw_msgbox_backdrop(xui_widget host,xui_draw_context draw,uint32_t state,void *user) {
     (void)state;
-    xui_proxy_t proxy={0};
     xui_msgbox_colors_t colors={.iSize=sizeof(colors)};
-    if (xuiMsgBoxGetColors(user,&colors)!=XUI_OK || !(colors.iBackdropColor&0xffu) ||
-        xuiGetProxy(xuiWidgetGetContext(host),&proxy)!=XUI_OK || !proxy.drawRectFill) return XUI_OK;
-    return proxy.drawRectFill(&proxy,draw,xuiWidgetGetContentRect(host),colors.iBackdropColor);
+    if (xuiMsgBoxGetColors(user,&colors)!=XUI_OK || !(colors.iBackdropColor&0xffu)) return XUI_OK;
+    return xuiDrawRectFill(draw,xuiWidgetGetContentRect(host),colors.iBackdropColor);
 }
 
 int uidMsgBoxEmbed(xui_msgbox box,xui_widget host) {
@@ -1410,9 +1395,8 @@ static int load_msgbox(uid_instance *item,const uid_document *document,xui_font 
     uid_id id=item->id;
     int result=uidMsgBoxCreate(document,id,item->scene->xui,font,zoom,&item->msgbox);
     const char *source=uid_text(document,id,"data.iconSource","");
-    xui_proxy_t proxy={0};
-    if (!result && *source && xuiGetProxy(item->scene->xui,&proxy)==XUI_OK && proxy.surfaceLoadFile && proxy.surfaceDestroy) {
-        item->artwork[0]=load_form_icon(item->scene,&proxy,source);
+    if (!result && *source) {
+        item->artwork[0]=load_form_icon(item->scene,source);
         if (item->artwork[0]) result=uidMsgBoxSetIcon(item->msgbox,document,id,item->artwork[0]);
     }
     if (!result && design && uid_num(document,id,"behavior.open",1))
@@ -1525,14 +1509,14 @@ int uidToastHit(xui_rect_t region, const uid_toast_style *style, const uid_toast
     return -1;
 }
 
-static int toast_text(xui_proxy proxy, xui_draw_context draw, xui_font font, const char *text, xui_rect_t rect,
+static int toast_text( xui_draw_context draw, xui_font font, const char *text, xui_rect_t rect,
                       uint32_t color, uint32_t flags) {
     if (rect.fW<=0 || rect.fH<=0) return UID_OK;
     const xui_text_item_t value={.iSize=sizeof(value),.pFont=font,.sText=text,.iTextSize=-1,.iFlags=XUI_TEXT_SHAPE_DEFAULT};
-    return proxy->drawText(proxy,draw,&value,rect,color,flags|XUI_TEXT_CLIP);
+    return xuiDrawText(draw,&value,rect,color,flags|XUI_TEXT_CLIP);
 }
 
-static int toast_body(xui_context context,xui_proxy proxy,xui_draw_context draw,xui_font font,
+static int toast_body(xui_context context,xui_draw_context draw,xui_font font,
                       const char *text,xui_rect_t rect,uint32_t color) {
     if (!*text || !font || rect.fW<=0 || rect.fH<=0) return UID_OK;
     const xui_text_layout_desc_t desc={.iSize=sizeof(desc),.sText=text,.iTextSize=-1,.pFont=font,
@@ -1549,9 +1533,7 @@ static int toast_body(xui_context context,xui_proxy proxy,xui_draw_context draw,
         if (result || line.iTextSize<=0) continue;
         const xui_text_item_t item={.iSize=sizeof(item),.pFont=font,.sText=source+line.iTextOffset,
             .iTextSize=line.iTextSize,.iFlags=XUI_TEXT_SHAPE_DEFAULT};
-        result=proxy->drawText(proxy,draw,&item,
-            (xui_rect_t){rect.fX+lroundf(line.fX),rect.fY+lroundf(line.fY),rect.fW,lroundf(line.fH)},
-            color,XUI_TEXT_ALIGN_LEFT|XUI_TEXT_ALIGN_TOP|XUI_TEXT_CLIP);
+        result=xuiDrawText(draw,&item,(xui_rect_t){rect.fX+lroundf(line.fX),rect.fY+lroundf(line.fY),rect.fW,lroundf(line.fH)},color,XUI_TEXT_ALIGN_LEFT|XUI_TEXT_ALIGN_TOP|XUI_TEXT_CLIP);
     }
     xuiTextLayoutDestroy(layout);
     return result;
@@ -1566,9 +1548,6 @@ static uint32_t toast_style_color(xui_widget widget, const char *name, uint32_t 
 
 int uidToastPaint(xui_widget widget, xui_draw_context draw, xui_font font, const uid_toast_style *style,
                   const uid_toast_queue *queue, int selected, int hover) {
-    xui_proxy_t proxy={0};
-    if (xuiGetProxy(xuiWidgetGetContext(widget),&proxy)!=XUI_OK || !proxy.drawText || !proxy.drawRectFill || !proxy.drawRectStroke)
-        return UID_OK;
     const xui_toast_metrics_t *m=&style->metrics;
     xui_toast_colors_t colors=style->colors;
 #define COLOR(FIELD,KEY) colors.FIELD=toast_style_color(widget,KEY,colors.FIELD)
@@ -1598,32 +1577,31 @@ int uidToastPaint(xui_widget widget, xui_draw_context draw, xui_font font, const
         xui_rect_t shadow=box;
         shadow.fX+=2;
         shadow.fY+=2;
-        if (c->iShadowColor&0xffu) result=proxy.drawRectFill(&proxy,draw,shadow,c->iShadowColor);
-        if (!result) result=proxy.drawRectFill(&proxy,draw,box,c->iBackgroundColor);
-        if (!result) result=proxy.drawRectStroke(&proxy,draw,box,1,index==selected ? accent[row.type] : c->iBorderColor);
-        if (!result) result=proxy.drawRectFill(&proxy,draw,(xui_rect_t){box.fX,box.fY,box.fW<4 ? box.fW : 4,box.fH},
-                                                accent[row.type]);
+        if (c->iShadowColor&0xffu) result=xuiDrawRectFill(draw,shadow,c->iShadowColor);
+        if (!result) result=xuiDrawRectFill(draw,box,c->iBackgroundColor);
+        if (!result) result=xuiDrawRectStroke(draw,box,1,index==selected ? accent[row.type] : c->iBorderColor);
+        if (!result) result=xuiDrawRectFill(draw,(xui_rect_t){box.fX,box.fY,box.fW<4 ? box.fW : 4,box.fH},accent[row.type]);
         int px=(int)m->fPaddingX,py=(int)m->fPaddingY;
         int icon=(int)fmaxf(0,fminf(m->fIconSize,fminf(box.fW-2*px,box.fH-2*py)));
         xui_rect_t mark={box.fX+px,box.fY+py,icon,icon};
         uint32_t iconColor=toast_style_color(widget,"toast.icon.background.color",(accent[row.type]&0xFFFFFF00u)|32u);
         if (!result && icon>0 && (iconColor&0xFFu))
-            result=proxy.drawRectFill(&proxy,draw,mark,iconColor);
-        if (!result) result=toast_text(&proxy,draw,font,icons[row.type],mark,accent[row.type],
+            result=xuiDrawRectFill(draw,mark,iconColor);
+        if (!result) result=toast_text(draw,font,icons[row.type],mark,accent[row.type],
             XUI_TEXT_ALIGN_CENTER|XUI_TEXT_ALIGN_MIDDLE);
         xui_rect_t close=toast_close_rect(box,m);
         uint32_t closeColor=index==hover ? c->iCloseHoverColor : c->iCloseColor;
-        if (!result) result=toast_text(&proxy,draw,font,"×",close,closeColor,XUI_TEXT_ALIGN_CENTER|XUI_TEXT_ALIGN_MIDDLE);
+        if (!result) result=toast_text(draw,font,"×",close,closeColor,XUI_TEXT_ALIGN_CENTER|XUI_TEXT_ALIGN_MIDDLE);
         int left=mark.fX+icon+(int)m->fIconGap;
         int textW=close.fX-left-4;
         xui_rect_t title={left,box.fY+py,textW,20};
-        if (!result) result=toast_text(&proxy,draw,font,row.title,title,c->iTextColor,XUI_TEXT_ALIGN_LEFT|XUI_TEXT_ALIGN_MIDDLE);
+        if (!result) result=toast_text(draw,font,row.title,title,c->iTextColor,XUI_TEXT_ALIGN_LEFT|XUI_TEXT_ALIGN_MIDDLE);
         xui_rect_t body={left,title.fY+title.fH,textW,box.fH-(title.fY+title.fH-box.fY)-(int)m->fProgressHeight};
-        if (!result) result=toast_body(xuiWidgetGetContext(widget),&proxy,draw,font,row.message,body,c->iMutedTextColor);
+        if (!result) result=toast_body(xuiWidgetGetContext(widget),draw,font,row.message,body,c->iMutedTextColor);
         int progress=(int)m->fProgressHeight;
         if (!result && progress>0 && row.progress>0) {
             xui_rect_t bar={box.fX,box.fY+box.fH-progress,(int)lround(box.fW*row.progress),progress};
-            result=proxy.drawRectFill(&proxy,draw,bar,toast_style_color(widget,"toast.progress.color",accent[row.type]));
+            result=xuiDrawRectFill(draw,bar,toast_style_color(widget,"toast.progress.color",accent[row.type]));
         }
     }
     return result;
@@ -1669,9 +1647,8 @@ static int load_selection_artwork(uid_instance *item,const uid_document *documen
     if (kind==UID_SELECTION_CARD) return UID_OK;
     if (kind==UID_SELECTION_GROUP && uidSelectionHasChildren(document,item->id)) return UID_OK;
     const char *source=uid_text(document,item->id,"data.indicatorSource","");
-    xui_proxy_t proxy={0};
-    if (*source && xuiGetProxy(item->scene->xui,&proxy)==XUI_OK && proxy.surfaceLoadFile && proxy.surfaceDestroy)
-        item->artwork[0]=load_form_icon(item->scene,&proxy,source);
+    if (*source)
+        item->artwork[0]=load_form_icon(item->scene,source);
     if (kind==UID_SELECTION_GROUP)
         return uidSelectionAddOptions(item->widget,font,document,item->id,zoom,item->artwork[0]);
     if (!item->artwork[0]) return UID_OK;
@@ -1682,8 +1659,6 @@ static int load_selection_artwork(uid_instance *item,const uid_document *documen
 
 static int load_joystick_artwork(uid_instance *item,const uid_document *doc)
 {
-    xui_proxy_t proxy={0};
-    if (xuiGetProxy(item->scene->xui,&proxy)!=XUI_OK || !proxy.surfaceLoadFile || !proxy.surfaceDestroy) return UID_OK;
     for (int part=XUI_VIRTUAL_JOYSTICK_PART_BASE;part<=XUI_VIRTUAL_JOYSTICK_PART_RIPPLE;++part) {
         const uid_artwork_fields *fields=uidArtworkFields(UID_ARTWORK_JOYSTICK_BASE+part);
         const char *source=uid_text(doc,item->id,fields->source,"");
@@ -1693,7 +1668,7 @@ static int load_joystick_artwork(uid_instance *item,const uid_document *doc)
             item->extra_artwork=calloc((size_t)item->extra_artwork_count,sizeof(*item->extra_artwork));
             if (!item->extra_artwork) return UID_ERROR;
         }
-        xui_surface image=load_form_icon(item->scene,&proxy,source);
+        xui_surface image=load_form_icon(item->scene,source);
         if (!image) continue;
         item->extra_artwork[part]=image;
         int crop[4];
@@ -1710,8 +1685,7 @@ static int load_inventory(uid_instance *item,const uid_document *doc,float zoom)
     uid_inventory_rows rows={0};
     uid_inventory_selected selected={0};
     int result=uidInventoryLoad(doc,item->id,&rows,&selected);
-    xui_proxy_t proxy={0};
-    if (!result && xuiGetProxy(item->scene->xui,&proxy)==XUI_OK && proxy.surfaceLoadFile && proxy.surfaceDestroy) {
+    if (!result) {
         for (int i=0;i<rows.count;++i) {
             if (!rows.items[i].icon) continue;
             if (!item->extra_artwork) {
@@ -1719,7 +1693,7 @@ static int load_inventory(uid_instance *item,const uid_document *doc,float zoom)
                 item->extra_artwork=calloc((size_t)rows.count,sizeof(*item->extra_artwork));
                 if (!item->extra_artwork) { result=UID_ERROR; break; }
             }
-            item->extra_artwork[i]=load_form_icon(item->scene,&proxy,rows.items[i].icon);
+            item->extra_artwork[i]=load_form_icon(item->scene,rows.items[i].icon);
         }
     }
     const uid_inventory_settings settings=uidInventorySettings(doc,item->id,zoom);
@@ -1734,8 +1708,7 @@ static int load_input_decorations(uid_instance *item,const uid_document *doc,flo
     if (!uidLayoutHas(doc,item->id,"data.decorations")) return UID_OK;
     uid_input_decorations decorations;
     int result=uidInputDecorationsGet(doc,item->id,&decorations);
-    xui_proxy_t proxy={0};
-    if (!result && xuiGetProxy(item->scene->xui,&proxy)==XUI_OK && proxy.surfaceLoadFile && proxy.surfaceDestroy) {
+    if (!result) {
         for (int i=0;i<decorations.count;++i) {
             const char *source=decorations.rows[i].source;
             if (!source || !*source) continue;
@@ -1744,7 +1717,7 @@ static int load_input_decorations(uid_instance *item,const uid_document *doc,flo
                 if (!item->extra_artwork) { result=UID_ERROR; break; }
                 item->extra_artwork_count=decorations.count;
             }
-            item->extra_artwork[i]=load_form_icon(item->scene,&proxy,source);
+            item->extra_artwork[i]=load_form_icon(item->scene,source);
         }
     }
     if (!result) result=uidInputDecorationsApply(item->widget,&decorations,item->extra_artwork,zoom);
@@ -1756,15 +1729,13 @@ static int load_button_artwork(uid_instance *item,const uid_document *doc,float 
 {
     int result=uidButtonApply(item->widget,doc,item->id,zoom);
     if (result) return result;
-    xui_proxy_t proxy={0};
-    if (xuiGetProxy(item->scene->xui,&proxy)!=XUI_OK || !proxy.surfaceLoadFile || !proxy.surfaceDestroy) return UID_OK;
     const char *const sources[]={"data.iconSource","data.badgeSource"};
     const char *const keys[][4]={{"icon.x","icon.y","icon.w","icon.h"},
                                 {"badge.sourceX","badge.sourceY","badge.sourceW","badge.sourceH"}};
     for (int i=0;i<2;++i) {
         const char *source=uid_text(doc,item->id,sources[i],"");
         if (!*source) continue;
-        xui_surface surface=load_form_icon(item->scene,&proxy,source);
+        xui_surface surface=load_form_icon(item->scene,source);
         if (!surface) continue;
         item->artwork[i]=surface;
         double crop[4];
@@ -1784,7 +1755,7 @@ static int load_button_artwork(uid_instance *item,const uid_document *doc,float 
             if (!item->extra_artwork) { result=UID_ERROR; break; }
             item->extra_artwork_count=UID_BUTTON_STATES;
         }
-        xui_surface surface=load_form_icon(item->scene,&proxy,row->source);
+        xui_surface surface=load_form_icon(item->scene,row->source);
         if (!surface) continue;
         item->extra_artwork[i]=surface;
         xui_nine_patch_t patch=uidButtonNativePatch(row,surface);
@@ -1810,11 +1781,10 @@ static int load_display_artwork(uid_instance *item, const uid_document *d, int k
         if (!r) r=xuiImageSetMode(item->widget,(int)uid_num(d,item->id,fields->mode,2));
         if (r) return r;
     }
-    xui_proxy_t proxy={0};
-    if (!*source || xuiGetProxy(item->scene->xui,&proxy)!=XUI_OK || !proxy.surfaceLoadFile || !proxy.surfaceDestroy)
+    if (!*source)
         return UID_OK;
     int slot=kind==UID_ARTWORK_FILL;
-    item->artwork[slot]=load_form_icon(item->scene,&proxy,source);
+    item->artwork[slot]=load_form_icon(item->scene,source);
     if (!item->artwork[slot]) return UID_OK;
     if (kind==UID_ARTWORK_IMAGE) return xuiImageSetSurface(item->widget,item->artwork[slot]);
     int crop[4];
@@ -1993,10 +1963,9 @@ static int load_chart(xui_widget widget, const uid_document *document, uid_id no
 }
 
 void uidBarReleaseIcons(xui_context context, xui_surface *icons) {
-    xui_proxy_t proxy={0};
-    if (!icons || xuiGetProxy(context,&proxy)!=XUI_OK || !proxy.surfaceDestroy) return;
+    if (!icons) return;
     for (int i=0;i<XUI_TOOLBAR_ITEM_CAPACITY;++i) {
-        if (icons[i]) proxy.surfaceDestroy(&proxy,icons[i]);
+        if (icons[i]) xuiSurfaceReleaseChecked(icons[i]);
         icons[i]=NULL;
     }
 }
@@ -2014,12 +1983,11 @@ static int populate_toolbar(xui_widget widget, const uid_document *d, uid_id id,
     if (result) return result;
     xui_context context=xuiWidgetGetContext(widget);
     uidBarReleaseIcons(context,icons);
-    xui_proxy_t proxy={0};
-    if (icons && xuiGetProxy(context,&proxy)==XUI_OK && proxy.surfaceLoadFile && proxy.surfaceDestroy) {
+    if (icons) {
         for (int i=0;i<items->count;++i) {
             const uid_bar_item *item=&items->items[i];
             if (!item->icon) continue;
-            icons[i]=load_artwork(&proxy,item->icon,resolve,user);
+            icons[i]=load_artwork(context,item->icon,resolve,user);
             if (!icons[i]) continue;
             xui_rect_t source=item->w>0 && item->h>0 ?
                 (xui_rect_t){lround(item->x),lround(item->y),lround(item->w),lround(item->h)} : (xui_rect_t){0};
@@ -2477,8 +2445,7 @@ static int load_canvas(uid_instance *item, const uid_document *d, float zoom, xu
     if (result) return result;
     xui_widget canvas=item->widget, frame=xuiCanvasGetFrameWidget(canvas);
     uid_id id=item->id;
-    xui_proxy_t proxy={0};
-    if (zoom!=1 && xuiGetProxy(item->scene->xui,&proxy)==XUI_OK && proxy.surfaceCreate) {
+    if (zoom!=1) {
         result=xuiCanvasSetCanvasSize(canvas,
             fminf((float)uid_num(d,id,"metrics.canvasWidth",520)*zoom,32767),
             fminf((float)uid_num(d,id,"metrics.canvasHeight",360)*zoom,32767));
@@ -3714,15 +3681,12 @@ xui_font uidXuiResolveAuthoredFont(xui_context context,const uid_document *doc,u
         xui_font found=*name ? xuiFindFont(context,name) : NULL;
         return found ? found : fallback;
     }
-    xui_proxy_t proxy={0};
-    if (xuiGetProxy(context,&proxy)!=XUI_OK || !proxy.fontLoadFile || !proxy.fontDestroy) return fallback;
     char *path=host && host->asset_path ? host->asset_path(asset,host->user) : uid_dup(asset);
     if (path) {
         xerror *prior=xrtTakeError();
-        int result=proxy.fontLoadFile(&proxy,owned,path,(float)(uid_num(doc,id,"font.size",13)*zoom),
-                                      uidCommonFontFormat(doc,id));
+        int result=xuiContextXgeLoadFont(context,owned,path,(float)(uid_num(doc,id,"font.size",13)*zoom),uidCommonFontFormat(doc,id));
         free(path);
-        if (result && *owned) { proxy.fontDestroy(&proxy,*owned); *owned=NULL; }
+        if (result && *owned) { xuiFontReleaseChecked(*owned); *owned=NULL; }
         xrtErrorFree(xrtTakeError());
         xrtSetErrorTake(prior);
     }
@@ -3731,8 +3695,7 @@ xui_font uidXuiResolveAuthoredFont(xui_context context,const uid_document *doc,u
 
 static void release_authored_font(xui_context context,xui_font font)
 {
-    xui_proxy_t proxy={0};
-    if (font && xuiGetProxy(context,&proxy)==XUI_OK && proxy.fontDestroy) proxy.fontDestroy(&proxy,font);
+    if (font) xuiFontReleaseChecked(font);
 }
 
 static xui_widget common_widget(const uid_instance *item)
@@ -4255,21 +4218,19 @@ void uid_scene_destroy(uid_preview *p) {
     }
     if (p->root)
         xuiWidgetDestroy(p->root);
-    xui_proxy_t proxy={0};
-    (void)xuiGetProxy(p->xui,&proxy);
     for (int i = 0; i < p->count; ++i) {
-        if (p->items[i].owned_font && proxy.fontDestroy) proxy.fontDestroy(&proxy,p->items[i].owned_font);
+        if (p->items[i].owned_font) xuiFontReleaseChecked(p->items[i].owned_font);
         for (int j=0;j<2;++j)
-            if (p->items[i].artwork[j]) proxy.surfaceDestroy(&proxy,p->items[i].artwork[j]);
+            if (p->items[i].artwork[j]) xuiSurfaceReleaseChecked(p->items[i].artwork[j]);
         if (p->items[i].extra_artwork) {
             for (int j=0;j<p->items[i].extra_artwork_count;++j)
-                if (p->items[i].extra_artwork[j]) proxy.surfaceDestroy(&proxy,p->items[i].extra_artwork[j]);
+                if (p->items[i].extra_artwork[j]) xuiSurfaceReleaseChecked(p->items[i].extra_artwork[j]);
             free(p->items[i].extra_artwork);
         }
         xui_surface *icons=p->items[i].tab_icons;
         if (icons) {
             for (int j=0; j<UID_MAX_TABS_PAGES; ++j)
-                if (icons[j]) proxy.surfaceDestroy(&proxy,icons[j]);
+                if (icons[j]) xuiSurfaceReleaseChecked(icons[j]);
             free(icons);
         }
         uidBarReleaseIcons(p->xui,p->items[i].toolbar_icons);

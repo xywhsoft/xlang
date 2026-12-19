@@ -129,7 +129,7 @@ static int verify(void* user) {
  CHECK(xideHelpSetDeferred(help,a.catalog.entries[1].documents,a.catalog.entries[1].documentCount,&a.catalog)==XUI_OK && xideHelpSet(help,a.catalog.entries[0].documents,a.catalog.entries[0].documentCount)==XUI_OK && xuiWidgetGetVisible(xideHelpContent(help)) && !xideHelpPending(help));
  CHECK(mark(&a,"followOther") && tick(&a,5800) && replaceCatalog(&a,catalog,"# New owner\nReload-safe body.\n") && xideCatalogViewReload(&a) && xideTestCatalogReady(&a) && waitHelp(&a));CHECK(xideHelpSourceDocument(help)==a.catalog.documents || xideHelpSourceDocument(help)==a.catalog.documents+1);
  for(int i=0;i<10;++i){CHECK(xideHelpPoll(help)==XUI_OK && settle(&a));Sleep(1);}
- image=xidePathResolve(f->directory,"follow-help.png");CHECK(image && xuiUpdate(a.context,0)==XUI_OK);xui_rect_i_t all={0,0,a.viewportWidth,a.viewportHeight};CHECK(a.proxy.surfaceClear(&a.proxy,a.target,0)==XUI_OK && xuiRender(a.context,a.target,&all,1)==XUI_OK && xideAppCapture(&a,image)==XGE_OK);
+ image=xidePathResolve(f->directory,"follow-help.png");CHECK(image && xuiUpdate(a.context,0)==XUI_OK);xui_rect_i_t all={0,0,a.viewportWidth,a.viewportHeight};CHECK(xuiSurfaceClear(a.target,0)==XUI_OK && xuiRender(a.context,a.target,&all,1)==XUI_OK && xideAppCapture(&a,image)==XGE_OK);
  printf("catalog_follow_test passed: %d checks; bounded/indexed qualified selection, debounce, overload preservation, pin/setting, hidden/inactive panes, F1, drag/IME exclusions, no focus stealing, worker/cache/reload ownership, Unicode and 1MiB selection performance.\n",f->checks);
 cleanup:if(began)xgeEnd();xideAppDestroy(&a);free(settings);free(catalog);free(runtime);free(shipping);free(image);free(markdown);xgeQuit();return XGE_OK;
 }

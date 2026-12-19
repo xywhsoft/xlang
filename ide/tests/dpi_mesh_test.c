@@ -1,56 +1,49 @@
-#include <stdlib.h>
+#include "xge.h"
+#include "xui.h"
 #include <stdio.h>
 #include <string.h>
-static int allocations, releases, failAllocation;
-static void* meshAllocate(size_t bytes) { ++allocations; return failAllocation ? NULL : malloc(bytes); }
-static void meshRelease(void* data) { ++releases; free(data); }
-#define malloc meshAllocate
-#define free meshRelease
-#include "../src/platform/dpi_proxy.c"
-#undef malloc
-#undef free
 
-static const xui_mesh_vertex_t* original;
-static const uint32_t* originalIndices;
-static int expectedCount, calls;
-static float expectedScale;
-static int receiveMesh(xui_proxy proxy, xui_draw_context context, const xui_mesh_vertex_t* vertices,
-                       int count, const uint32_t* indices, int indexCount, uint32_t flags)
-{
-    (void)proxy; (void)context;
-    if(count!=expectedCount || indices!=originalIndices || indexCount!=3 || flags!=7) return -100;
-    for(int i=0;i<count;++i) {
-        xui_mesh_vertex_t expected=original[i];
-        expected.fX*=expectedScale; expected.fY*=expectedScale;
-        if(memcmp(&vertices[i],&expected,sizeof(expected))) return -101;
-    }
-    ++calls;
-    return 123;
-}
 #define CHECK(e) do { if(!(e)) { fprintf(stderr,"dpi_mesh_test:%d: %s\n",__LINE__,#e); return 1; } } while(0)
+
 int main(void)
 {
-    xui_mesh_vertex_t vertices[17]={0}, saved[17]; uint32_t indices[3]={0,1,2};
-    for(int i=0;i<17;++i) { vertices[i].fX=i+0.25f; vertices[i].fY=i+0.5f; vertices[i].iColor=0x6ed0a040u; }
-    memcpy(saved,vertices,sizeof(saved)); original=vertices; originalIndices=indices;
-    xide_dpi_proxy owner={0}; owner.raw.drawMeshTriangles=receiveMesh;
-    xui_proxy_t proxy={0}; proxy.pUser=&owner;
-    dpi_draw context={0}; context.magic=DRAW_MAGIC;
-    for(int step=0;step<5;++step) {
-        expectedScale=context.scale=1+step*0.25f;
-        for(int size=0;size<4;++size) {
-            int counts[]={0,4,16,17}; expectedCount=counts[size]; allocations=releases=calls=0;
-            CHECK(drawMeshTriangles(&proxy,(xui_draw_context)&context,vertices,expectedCount,indices,3,7)==123);
-            CHECK(calls==1 && allocations==(expectedCount>16) && releases==allocations);
-            CHECK(!memcmp(saved,vertices,sizeof(saved)));
+    xge_desc_t desc={.iWidth=80,.iHeight=80,.iRunMode=XGE_RUN_MANUAL,.iFlags=XGE_INIT_OFFSCREEN};
+    xge_graphics_context graphics=NULL;
+    CHECK(xgeInit(&desc)==XGE_OK);
+    CHECK(xgeGraphicsContextCreateOffscreenOwned(&graphics,80,80,NULL)==XGE_OK);
+    xui_context ui=NULL;
+    CHECK(xuiCreate(&ui)==XUI_OK && xgeBegin()==XGE_OK);
+    const float scales[]={1,1.25f,2};
+    const uint32_t indices[]={0,1,2,0,2,3};
+    const xui_mesh_vertex_t original[]={{4,4,0xff0000ff},{20,4,0xff0000ff},
+        {20,20,0xff0000ff},{4,20,0xff0000ff}};
+    xui_mesh_vertex_t vertices[512]={0};
+    memcpy(vertices,original,sizeof(original));
+    for (int i=0;i<3;++i) {
+        CHECK(xuiSetRenderScale(ui,scales[i])==XUI_OK);
+        xui_surface target=NULL;
+        xui_surface_desc_t spec={.iWidth=32,.iHeight=32,.iFlags=XUI_SURFACE_USAGE_TARGET};
+        CHECK(xuiSurfaceCreate(ui,&target,&spec)==XUI_OK);
+        for (int count=4;count<=512;count*=128) {
+            xui_draw_context draw=NULL;
+            CHECK(xuiSurfaceClear(target,0)==XUI_OK);
+            CHECK(xuiDrawBegin(target,&draw)==XUI_OK);
+            CHECK(xuiDrawMeshTriangles(draw,vertices,count,indices,6,0)==XUI_OK);
+            CHECK(xuiDrawReleaseChecked(draw)==XUI_OK);
+            CHECK(!memcmp(vertices,original,sizeof(original)));
+            unsigned char pixels[64][64][4];
+            xui_surface_read_extent_t extent={0};
+            CHECK(xuiSurfaceReadPixels(target,pixels,sizeof(pixels[0]),&extent)==XUI_OK);
+            CHECK(extent.iWidth==32*scales[i] && extent.iHeight==extent.iWidth);
+            int left=(int)(4*scales[i]),right=(int)(20*scales[i]);
+            for (int x=0;x<extent.iWidth;++x) {
+                CHECK(pixels[10][x][0]==(x>=left && x<right ? 255 : 0));
+            }
         }
+        CHECK(xuiSurfaceReleaseChecked(target)==XUI_OK);
     }
-    failAllocation=1; allocations=releases=calls=0;
-    CHECK(drawMeshTriangles(&proxy,NULL,vertices,17,indices,3,7)==XUI_ERROR_OUT_OF_MEMORY);
-    CHECK(allocations==1 && releases==0 && calls==0);
-    CHECK(drawMeshTriangles(&proxy,NULL,vertices,-1,indices,3,7)==XUI_ERROR_INVALID_ARGUMENT);
-    CHECK(drawMeshTriangles(&proxy,NULL,NULL,4,indices,3,7)==XUI_ERROR_INVALID_ARGUMENT);
-    CHECK(drawMeshTriangles(NULL,NULL,vertices,4,indices,3,7)==XUI_ERROR_INVALID_ARGUMENT);
-    puts("dpi_mesh_test passed: 100-200% scale, 0/4/16/17 vertices, zero small-mesh heap allocations, large-mesh allocation/free, unchanged colors/indices/input, error propagation and OOM");
+    CHECK(xuiDestroyChecked(ui)==XUI_OK && xgeEnd()==XGE_OK);
+    CHECK(xgeGraphicsContextReleaseChecked(graphics)==XGE_OK && xgeUnitChecked()==XGE_OK);
+    puts("DPI mesh preserves inputs and physical bounds");
     return 0;
 }

@@ -197,8 +197,8 @@ static int homeCreate(xide_app* a) {
 }
 void xideHomeDestroy(xide_app* a) {
     if(!a || !a->homeView)return;
-    for(size_t i=0;i<a->homeView->templates.count;++i)if(a->homeView->icons[i])a->proxy.surfaceDestroy(&a->proxy,a->homeView->icons[i]);
-    for(int i=0;i<4;++i)if(a->homeView->categoryIcons[i])a->proxy.surfaceDestroy(&a->proxy,a->homeView->categoryIcons[i]);
+    for(size_t i=0;i<a->homeView->templates.count;++i)if(a->homeView->icons[i])xuiSurfaceReleaseChecked(a->homeView->icons[i]);
+    for(int i=0;i<4;++i)if(a->homeView->categoryIcons[i])xuiSurfaceReleaseChecked(a->homeView->categoryIcons[i]);
     free(a->homeView->iconRoot);free(a->homeView->descriptions);xideTemplateRegistryClear(&a->homeView->templates);
     xrtValueRelease(a->homeView->snapshot.source);free(a->homeView->recentPath);free(a->homeView);a->homeView=NULL;
 }

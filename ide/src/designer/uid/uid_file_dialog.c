@@ -143,7 +143,6 @@ int uidFileDialogHit(xui_rect_t bounds,const uid_file_dialog_style *style,const 
 }
 
 typedef struct file_dialog_paint {
-    xui_proxy_t proxy;
     xui_draw_context draw;
     xui_font font;
     int result;
@@ -152,8 +151,8 @@ typedef struct file_dialog_paint {
 static void box(file_dialog_paint *p,xui_rect_t rect,uint32_t fill,uint32_t border)
 {
     if (p->result || rect.fW<=0 || rect.fH<=0) return;
-    if (fill&0xffu) p->result=p->proxy.drawRectFill(&p->proxy,p->draw,rect,fill);
-    if (!p->result && (border&0xffu)) p->result=p->proxy.drawRectStroke(&p->proxy,p->draw,rect,1,border);
+    if (fill&0xffu) p->result=xuiDrawRectFill(p->draw,rect,fill);
+    if (!p->result && (border&0xffu)) p->result=xuiDrawRectStroke(p->draw,rect,1,border);
 }
 
 static void text(file_dialog_paint *p,xui_rect_t rect,const char *caption,uint32_t color,int inset)
@@ -162,8 +161,7 @@ static void text(file_dialog_paint *p,xui_rect_t rect,const char *caption,uint32
     rect.fX+=inset;
     rect.fW-=inset*2;
     const xui_text_item_t item={.iSize=sizeof(item),.pFont=p->font,.sText=caption,.iTextSize=-1,.iFlags=XUI_TEXT_SHAPE_DEFAULT};
-    p->result=p->proxy.drawText(&p->proxy,p->draw,&item,rect,color,
-        (inset ? XUI_TEXT_ALIGN_LEFT : XUI_TEXT_ALIGN_CENTER)|XUI_TEXT_ALIGN_MIDDLE|XUI_TEXT_CLIP);
+    p->result=xuiDrawText(p->draw,&item,rect,color,(inset ? XUI_TEXT_ALIGN_LEFT : XUI_TEXT_ALIGN_CENTER)|XUI_TEXT_ALIGN_MIDDLE|XUI_TEXT_CLIP);
 }
 
 static const char *kind_text(const char *kind)
@@ -209,8 +207,6 @@ int uidFileDialogPaint(xui_widget widget,xui_draw_context draw,xui_font font,con
                        const uid_file_data *data)
 {
     file_dialog_paint p={.draw=draw,.font=font};
-    if (xuiGetProxy(xuiWidgetGetContext(widget),&p.proxy)!=XUI_OK ||
-        !p.proxy.drawText || !p.proxy.drawRectFill || !p.proxy.drawRectStroke) return UID_OK;
     xui_rect_t bounds=xuiWidgetGetContentRect(widget);
     if (bounds.fW<50 || bounds.fH<48) return UID_OK;
     uid_file_preview_layout layout=preview_layout(bounds,style);

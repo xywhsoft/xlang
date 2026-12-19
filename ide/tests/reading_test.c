@@ -54,7 +54,7 @@ static int sameHelp(const xvalue* before,const xvalue* after)
 static int capture(xide_app* app,const char* path)
 {
     xui_rect_i_t r={0,0,app->viewportWidth,app->viewportHeight};
-    return xuiUpdate(app->context,0)==XUI_OK && app->proxy.surfaceClear(&app->proxy,app->target,0xffeeeeeeu)==XUI_OK && xuiRender(app->context,app->target,&r,1)==XUI_OK && xideAppCapture(app,path)==XUI_OK;
+    return xuiUpdate(app->context,0)==XUI_OK && xuiSurfaceClear(app->target,0xffeeeeeeu)==XUI_OK && xuiRender(app->context,app->target,&r,1)==XUI_OK && xideAppCapture(app,path)==XUI_OK;
 }
 static int verify(void* user)
 {

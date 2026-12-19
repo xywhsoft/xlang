@@ -183,25 +183,24 @@ static int paint_overview(xui_widget widget,xui_draw_context draw,uint32_t state
     xui_rect_t region,visible;
     float scale=map_geometry(v,&region,&visible);
     if (!scale) return XUI_OK;
-    xui_proxy proxy=&v->app->proxy;
-    int result=proxy->drawRectFill(proxy,draw,region,0xEEF2F7FFu);
-    if (!result) result=proxy->drawRectStroke(proxy,draw,region,1,0x8D9DB2FFu);
-    if (!result) result=proxy->drawRectFill(proxy,draw,visible,0xC3DCFBFFu);
+    int result=xuiDrawRectFill(draw,region,0xEEF2F7FFu);
+    if (!result) result=xuiDrawRectStroke(draw,region,1,0x8D9DB2FFu);
+    if (!result) result=xuiDrawRectFill(draw,visible,0xC3DCFBFFu);
     for (int i=0;v->childLayoutReady && !result && i<v->childCount;++i) {
         viewport_child *child=&v->children[i];
         if (child->bounds.fW<=0 || child->bounds.fH<=0) continue;
         xui_rect_t marker=marker_rect(child->bounds,v->fixedChildren ? visible : region,scale);
-        result=proxy->drawRectFill(proxy,draw,marker,0xEDF3FBFFu);
-        if (!result) result=proxy->drawRectStroke(proxy,draw,marker,1,0x657D9AFFu);
-        if (!result && proxy->drawText && v->app->uiFont && marker.fW>=28 && marker.fH>=17) {
+        result=xuiDrawRectFill(draw,marker,0xEDF3FBFFu);
+        if (!result) result=xuiDrawRectStroke(draw,marker,1,0x657D9AFFu);
+        if (!result && v->app->uiFont && marker.fW>=28 && marker.fH>=17) {
             xui_text_item_t item={.iSize=sizeof(item),.pFont=v->app->uiFont,.sText=child->name,.iTextSize=-1,
                 .iFlags=XUI_TEXT_SHAPE_DEFAULT};
             marker.fX+=3;
             marker.fW-=6;
-            result=proxy->drawText(proxy,draw,&item,marker,0x354E6EFFu,XUI_TEXT_ALIGN_MIDDLE|XUI_TEXT_CLIP);
+            result=xuiDrawText(draw,&item,marker,0x354E6EFFu,XUI_TEXT_ALIGN_MIDDLE|XUI_TEXT_CLIP);
         }
     }
-    if (!result) result=proxy->drawRectStroke(proxy,draw,visible,2,0x286EC4FFu);
+    if (!result) result=xuiDrawRectStroke(draw,visible,2,0x286EC4FFu);
     return result;
 }
 

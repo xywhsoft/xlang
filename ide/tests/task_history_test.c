@@ -51,7 +51,7 @@ static int flood(void)
 static int capture(xide_app* a,const char* path)
 {
  xideWorkbenchLayout(a); if(xuiLayout(a->context)!=XUI_OK || xuiUpdate(a->context,0)!=XUI_OK) return 0;
- xui_rect_i_t r={0,0,a->viewportWidth,a->viewportHeight}; return a->proxy.surfaceClear(&a->proxy,a->target,0xffeeeeeeu)==XUI_OK && xuiRender(a->context,a->target,&r,1)==XUI_OK && xideAppCapture(a,path)==XGE_OK && !a->frameError;
+ xui_rect_i_t r={0,0,a->viewportWidth,a->viewportHeight}; return xuiSurfaceClear(a->target,0xffeeeeeeu)==XUI_OK && xuiRender(a->context,a->target,&r,1)==XUI_OK && xideAppCapture(a,path)==XGE_OK && !a->frameError;
 }
 static int runChecks(int argc,char** argv)
 {

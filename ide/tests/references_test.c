@@ -68,13 +68,13 @@ static int selectRow(xide_app* a,int index)
 static int capture(xide_app* a,const char* path)
 {
     if(!settle(a) || xuiUpdate(a->context,0)!=XUI_OK) return 0;
-    xui_rect_i_t rect={0,0,a->viewportWidth,a->viewportHeight}; return a->proxy.surfaceClear(&a->proxy,a->target,0xffeeeeeeu)==XUI_OK && xuiRender(a->context,a->target,&rect,1)==XUI_OK && xideAppCapture(a,path)==XGE_OK;
+    xui_rect_i_t rect={0,0,a->viewportWidth,a->viewportHeight}; return xuiSurfaceClear(a->target,0xffeeeeeeu)==XUI_OK && xuiRender(a->context,a->target,&rect,1)==XUI_OK && xideAppCapture(a,path)==XGE_OK;
 }
 static int resizeTarget(xide_app* a,int width,int height)
 {
     xui_surface_desc_t d={0}; d.iKind=XUI_SURFACE_KIND_TEXTURE; d.iWidth=width; d.iHeight=height; d.iFormat=XUI_SURFACE_FORMAT_RGBA8; d.iFlags=XUI_SURFACE_USAGE_TARGET|XUI_SURFACE_ALPHA_PREMULTIPLIED;
-    xui_surface target=NULL; if(a->proxy.surfaceCreate(&a->proxy,&target,&d)!=XUI_OK) return 0;
-    a->proxy.surfaceDestroy(&a->proxy,a->target); a->target=target; a->viewportWidth=width; a->viewportHeight=height;
+    xui_surface target=NULL; if(xuiSurfaceCreate(a->context,&target,&d)!=XUI_OK) return 0;
+    xuiSurfaceReleaseChecked(a->target); a->target=target; a->viewportWidth=width; a->viewportHeight=height;
     return xuiInputViewport(a->context,(float)width,(float)height)==XUI_OK && settle(a);
 }
 static xui_widget findButton(xui_context context,xui_widget w,const char* name)

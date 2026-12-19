@@ -10,7 +10,7 @@ typedef struct fixture { const char* root;HDESK desktop;int started,failed; } fi
 static int settle(xide_app* app)
 { if(xuiDispatchPendingEvents(app->context)!=XUI_OK) return 0;xideEditorPoll(app);xideWorkbenchLayout(app);return xuiLayout(app->context)==XUI_OK && xuiUpdate(app->context,0)==XUI_OK && !app->frameError; }
 static int paint(xide_app* app)
-{ xui_rect_i_t r={0,0,app->viewportWidth,app->viewportHeight};return app->proxy.surfaceClear(&app->proxy,app->target,0xffeeeeeeu)==XUI_OK && xuiRender(app->context,app->target,&r,1)==XUI_OK; }
+{ xui_rect_i_t r={0,0,app->viewportWidth,app->viewportHeight};return xuiSurfaceClear(app->target,0xffeeeeeeu)==XUI_OK && xuiRender(app->context,app->target,&r,1)==XUI_OK; }
 static int run(void* user)
 {
     fixture* f=user;if(f->started) return XGE_OK;f->started=1;xide_app app={0};xide_model_error error={0};int began=0;char* path=NULL;xstrbuf body;xrtStrBufInit(&body);

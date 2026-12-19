@@ -58,7 +58,7 @@ static int propertyFields(xide_app* app,xui_widget widget)
 static int capture(xide_app* app,const char* path)
 {
     xui_rect_i_t rect={0,0,app->viewportWidth,app->viewportHeight};
-    return xuiUpdate(app->context,0)==XUI_OK && app->proxy.surfaceClear(&app->proxy,app->target,0xffeeeeeeu)==XUI_OK &&
+    return xuiUpdate(app->context,0)==XUI_OK && xuiSurfaceClear(app->target,0xffeeeeeeu)==XUI_OK &&
         xuiRender(app->context,app->target,&rect,1)==XUI_OK && xideAppCapture(app,path)==XUI_OK;
 }
 static int bound(xide_app* app)
@@ -70,7 +70,7 @@ static int bound(xide_app* app)
     for(int i=0;i<xuiMenuBarGetItemCount(app->menuBar);++i) { const xui_menubar_item_t* item=xuiMenuBarGetItem(app->menuBar,i); if(item && item->pMenu && xuiMenuGetFont(item->pMenu)!=app->uiFont) return 0; }
     float row=0; if(xuiTreeViewGetMetrics(app->commands,&row,NULL,NULL,NULL)!=XUI_OK || row<xideUiHeight(app,26)-0.01f) return 0;
     xui_font_metrics_t logical={0},physical={0};
-    return app->proxy.fontGetMetrics(&app->proxy,app->uiFont,&logical)==XUI_OK && xideDpiFontPixelMetrics(app->dpiProxy,app->uiFont,&physical)==XUI_OK && fabsf(physical.fSize-logical.fSize*app->dpiScale)<0.01f;
+    return xuiFontGetMetrics(app->uiFont,&logical)==XUI_OK && xuiFontGetPixelMetrics(app->uiFont,&physical)==XUI_OK && fabsf(physical.fSize-logical.fSize*app->dpiScale)<0.01f;
 }
 static int documents(xide_app* app,xide_document* c,xide_document* xl,uint32_t cv,uint32_t xv,xui_code_selection_t selected,xui_font code)
 {

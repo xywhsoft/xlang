@@ -34,7 +34,7 @@ static int fitted(xide_app* a)
         if((r.fW<0 || r.fH<0) || r.fX<bounds.fX-1 || r.fY<bounds.fY-1 || r.fX+r.fW>bounds.fX+bounds.fW+1 || r.fY+r.fH>bounds.fY+bounds.fH+1) return 0;
         const char* text=xuiWidgetGetType(w)==xuiLabelGetType(a->context) ? xuiLabelGetText(w) : xuiHyperlinkGetText(w);
         xui_vec2_t measured={0};
-        if(xideDpiTextMeasure(&a->proxy,a->uiFont,text,&measured)!=XUI_OK || measured.fX>r.fW+1 || measured.fY>r.fH+1) return 0;
+        if(xuiTextMeasure(&(xui_text_item_t){.iSize=sizeof(xui_text_item_t),.pFont=a->uiFont,.sText=text,.iTextSize=-1},&measured)!=XUI_OK || measured.fX>r.fW+1 || measured.fY>r.fH+1) return 0;
         top=fminf(top,r.fY);bottom=fmaxf(bottom,r.fY+r.fH);++count;
     }
     return count==14 && fabsf((top-bounds.fY)-(bounds.fY+bounds.fH-bottom))<=2;

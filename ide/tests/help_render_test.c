@@ -53,7 +53,7 @@ static size_t cacheBytes(xide_app* app,xui_widget widget)
     size_t total=0;
     for(int i=0;i<xuiWidgetGetCacheStateCount(widget);++i) {
         xui_surface surface=xuiWidgetGetCacheSurface(widget,xuiWidgetGetCacheStateId(widget,i));xui_surface_desc_t desc={0};
-        if(surface && app->proxy.surfaceGetDesc(&app->proxy,surface,&desc)==XUI_OK) total+=(size_t)desc.iWidth*desc.iHeight*4;
+        if(surface && xuiSurfaceGetDesc(surface,&desc)==XUI_OK) total+=(size_t)desc.iWidth*desc.iHeight*4;
     }
     return total;
 }
@@ -92,9 +92,9 @@ static int coloredRole(xide_app* app,xui_widget code,ide_color_role role)
 {
     for(int i=0;i<xuiWidgetGetCacheStateCount(code);++i) {
         xui_surface surface=xuiWidgetGetCacheSurface(code,xuiWidgetGetCacheStateId(code,i));xui_surface_desc_t d={0};
-        if(!surface || app->proxy.surfaceGetDesc(&app->proxy,surface,&d)!=XUI_OK)continue;
+        if(!surface || xuiSurfaceGetDesc(surface,&d)!=XUI_OK)continue;
         size_t count=(size_t)d.iWidth*d.iHeight;unsigned char* pixels=malloc(count*4);if(!pixels)return 0;
-        int result=app->proxy.surfaceReadRGBA(&app->proxy,surface,pixels,d.iWidth*4);size_t coloredCount=0;
+        int result=xuiSurfaceReadRGBA(surface,pixels,d.iWidth*4);size_t coloredCount=0;
         uint32_t keyword=ideThemeColor(app->theme,role);unsigned char red=(unsigned char)(keyword>>24),green=(unsigned char)(keyword>>16),blue=(unsigned char)(keyword>>8);
         /* Thin antialiased glyphs need not contain an opaque palette pixel. */
         if(result==XUI_OK)for(size_t j=0;j<count;++j)if(abs((int)pixels[j*4]-red)<=8 && abs((int)pixels[j*4+1]-green)<=8 && abs((int)pixels[j*4+2]-blue)<=8 && pixels[j*4+3])++coloredCount;

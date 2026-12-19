@@ -179,7 +179,7 @@ static int rowLayout(xide_dialog* d,dialog_row* r,float available,float scale,in
         if(r->measureScale!=scale || r->measureFont!=d->app->uiFont || r->textHash[i]!=hash) {
             xui_vec2_t size={0};
             if(option)FORM_TRY(xuiWidgetMeasureContent(r->children[i],(xui_vec2_t){XUI_LAYOUT_UNBOUNDED,XUI_LAYOUT_UNBOUNDED},&size));
-            else FORM_TRY(xideDpiTextMeasure(&d->app->proxy,d->app->uiFont,text,&size));
+            else FORM_TRY(xuiTextMeasure(&(xui_text_item_t){.iSize=sizeof(xui_text_item_t),.pFont=d->app->uiFont,.sText=text,.iTextSize=-1},&size));
             /* Reserve native button padding and border as well as the text. */
             r->measured[i]=option ? ceilf(size.fX)+4*scale:fmaxf((r->footer ? 56:80)*scale,ceilf(size.fX)+40*scale);r->textHash[i]=hash;
         }

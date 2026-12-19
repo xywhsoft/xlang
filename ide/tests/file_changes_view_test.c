@@ -33,7 +33,7 @@ static int click(xide_app* app,int id)
 static int choose(xide_app* app,const char* name)
 { xui_widget list=xideFileChangesViewControl(app,XIDE_CHANGES_LIST); int index=-1; for(int i=0;i<xuiListViewGetItemCount(list);++i) if(strstr(xuiListViewGetItemText(list,i),name)) { index=i; break; } if(index<0) return 0; if(xideTestReveal(xideDialogGetScrollViewWidget(xideFileChangesViewWindow(app)),list)!=XUI_OK || xuiListViewEnsureVisible(list,index)!=XUI_OK || !settle(app)) return 0; xui_rect_t r=xuiListViewGetItemRect(list,index),world=xuiWidgetGetWorldRect(list); r.fX+=world.fX; r.fY+=world.fY; return pointer(app,r) && xuiListViewGetSelected(list)==index; }
 static int capture(xide_app* app,const char* path)
-{ xui_rect_i_t r={0,0,app->viewportWidth,app->viewportHeight}; return settle(app) && xuiUpdate(app->context,0)==XUI_OK && app->proxy.surfaceClear(&app->proxy,app->target,0xffeeeeeeu)==XUI_OK && xuiRender(app->context,app->target,&r,1)==XUI_OK && xideAppCapture(app,path)==XUI_OK; }
+{ xui_rect_i_t r={0,0,app->viewportWidth,app->viewportHeight}; return settle(app) && xuiUpdate(app->context,0)==XUI_OK && xuiSurfaceClear(app->target,0xffeeeeeeu)==XUI_OK && xuiRender(app->context,app->target,&r,1)==XUI_OK && xideAppCapture(app,path)==XUI_OK; }
 static int verify(void* data)
 {
     fixture* f=data; f->started=1; xide_app app={0}; xide_model_error error={0}; int began=0; xide_project project={0}; xvalue* value=NULL; char *root=NULL,*a=NULL,*b=NULL,*settings=NULL,*image=NULL,*dark=NULL,*large=NULL,*manifest=NULL,*modelImage=NULL;

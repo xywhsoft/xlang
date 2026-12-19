@@ -430,8 +430,6 @@ int xideFormCanvasViewOpen(xide_form_canvas_view **owner, xide_app *app, uid_doc
     free(view->directory);
     view->directory=xidePathDirectory(formPath);
     if (!view->directory) return UID_ERROR;
-    xui_proxy_t proxy={0};
-    if (xuiGetProxy(app->context,&proxy)==XUI_OK && proxy.surfaceCreate)
         (void)xuiCanvasSetCanvasSize(view->preview,(float)width.number,(float)height.number);
     (void)xuiCanvasSetOffset(view->preview,0,0);
     int targeted=target && target->index>=0 && target->index<view->commands.count;

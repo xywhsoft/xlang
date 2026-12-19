@@ -41,7 +41,7 @@ static int run(void* raw)
         if(typed!=XUI_OK || !settled || !docs[i]->dirty || !cacheOkay)printf("typed=%d settled=%d dirty=%d cached=%d mode=%s readonly=%d text=%s\n",typed,settled,docs[i]->dirty,cacheOkay,modes[i],xuiCodeEditIsReadonly(docs[i]->editor),xuiCodeEditGetText(docs[i]->editor));
         CHECK(typed==XUI_OK && settled && docs[i]->dirty && cacheOkay);
         CHECK(xuiInputKeyDownEx(a.context,'Z',XUI_MOD_CTRL,NULL)==XUI_OK && xuiInputKeyUpEx(a.context,'Z',XUI_MOD_CTRL,NULL)==XUI_OK && settle(&a) && !docs[i]->dirty && !strcmp(xuiCodeEditGetText(docs[i]->editor),text[i]) && cached(docs[i]->editor));
-        CHECK(xuiUpdate(a.context,0)==XUI_OK);xui_rect_i_t clip={0,0,a.viewportWidth,a.viewportHeight};CHECK(a.proxy.surfaceClear(&a.proxy,a.target,0xffffffff)==XUI_OK && xuiRender(a.context,a.target,&clip,1)==XUI_OK);
+        CHECK(xuiUpdate(a.context,0)==XUI_OK);xui_rect_i_t clip={0,0,a.viewportWidth,a.viewportHeight};CHECK(xuiSurfaceClear(a.target,0xffffffff)==XUI_OK && xuiRender(a.context,a.target,&clip,1)==XUI_OK);
         char shot[32768];snprintf(shot,sizeof(shot),"%s/highlight-%s.png",(const char*)raw,modes[i]);CHECK(xideAppCapture(&a,shot)==XGE_OK);
     }
     CHECK(xuiInputSetModifiers(a.context,0)==XUI_OK && xideEditorShow(&a,docs[2])==XUI_OK && xuiSetFocusWidget(a.context,docs[2]->editor)==XUI_OK);

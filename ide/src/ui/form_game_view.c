@@ -135,9 +135,8 @@ static int apply_stick(xide_form_game_view *view)
 
 static void release_icons(xide_form_game_view *view)
 {
-    xui_proxy_t *proxy=&view->app->proxy;
-    if (proxy->surfaceDestroy) for (int i=0;i<view->icon_count;++i)
-        if (view->icons[i]) (void)proxy->surfaceDestroy(proxy,view->icons[i]);
+    for (int i=0;i<view->icon_count;++i)
+        if (view->icons[i]) (void)xuiSurfaceReleaseChecked(view->icons[i]);
     free(view->icons);
     view->icons=NULL;
     view->icon_count=0;
@@ -145,13 +144,12 @@ static void release_icons(xide_form_game_view *view)
 
 static xui_surface load_preview_image(xide_form_game_view *view,const char *source)
 {
-    xui_proxy_t *proxy=&view->app->proxy;
-    if (!source || !*source || !proxy->surfaceLoadFile || !proxy->surfaceDestroy) return NULL;
+    if (!source || !*source) return NULL;
     char *path=xidePathResolve(view->directory,source);
     if (!path) return NULL;
     xui_surface surface=NULL;
     xerror *previous=xrtTakeError();
-    (void)proxy->surfaceLoadFile(proxy,&surface,path,XUI_SURFACE_ALPHA_PREMULTIPLIED);
+    (void)xuiSurfaceLoadFile(view->app->context,&surface,path,XUI_SURFACE_ALPHA_PREMULTIPLIED);
     xrtErrorFree(xrtTakeError());
     xrtSetErrorTake(previous);
     free(path);
@@ -181,8 +179,7 @@ static int refresh_inventory(xide_form_game_view *view,int reload_icons)
         int result=xuiInventoryGridClearAll(view->preview);
         if (result) return result;
         release_icons(view);
-        xui_proxy_t *proxy=&view->app->proxy;
-        if (proxy->surfaceLoadFile && proxy->surfaceDestroy && view->rows.count) {
+        if (view->rows.count) {
             view->icons=calloc((size_t)view->rows.count,sizeof(*view->icons));
             if (!view->icons) return UID_ERROR;
             view->icon_count=view->rows.count;

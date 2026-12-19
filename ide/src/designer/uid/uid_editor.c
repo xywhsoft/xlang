@@ -287,7 +287,6 @@ struct uid_editor {
     int menu_table_row, menu_table_column;
     int table_cell_row, table_cell_column;
     float menu_x, menu_y;
-    xui_proxy_t proxy;
 };
 enum { DRAG_TREE_ROW = 6, DRAG_WINDOW_FRAME, DRAG_WINDOW_BUTTON, DRAG_LIST_ROW,
        DRAG_DOCK_NATIVE, DRAG_TIMELINE_PLAYHEAD, DRAG_TIMELINE_SELECTION,
@@ -472,7 +471,7 @@ static void paint_table_column(uid_editor *e, xui_widget table, xui_rect_t origi
             if (selected.fW>1 && selected.fH>1) {
                 selected.fX-=origin.fX;
                 selected.fY-=origin.fY;
-                e->proxy.drawRectStroke(&e->proxy,draw,selected,2,0x1974D2FFu);
+                xuiDrawRectStroke(draw,selected,2,0x1974D2FFu);
             }
             return;
         }
@@ -796,11 +795,10 @@ static void sync_spacing_guides(uid_editor *e,uint32_t modifiers) {
 }
 
 static void paint_measurement(uid_editor *e,xui_rect_t origin,xui_draw_context draw,const char *label) {
-    if (!e->proxy.drawText) return;
     xui_text_item_t text={.iSize=sizeof(text),.pFont=host_font(e),.sText=label,.iTextSize=-1,
         .iFlags=XUI_TEXT_SHAPE_DEFAULT};
     xui_vec2_t measured={0};
-    int measured_ok=e->proxy.textMeasure && e->proxy.textMeasure(&e->proxy,&text,&measured)==XUI_OK;
+    int measured_ok=xuiTextMeasure(&text,&measured)==XUI_OK;
     xui_rect_t clip=visible_rect(e->overlay);
     xui_rect_t card={e->current_x-origin.fX+12,e->current_y-origin.fY+12,
         fminf(clip.fW,measured_ok ? ceilf(measured.fX)+16 : 184),
@@ -809,12 +807,11 @@ static void paint_measurement(uid_editor *e,xui_rect_t origin,xui_draw_context d
     int left=clip.fX-origin.fX, top=clip.fY-origin.fY;
     card.fX=fmaxf(left,fminf(card.fX,left+clip.fW-card.fW));
     card.fY=fmaxf(top,fminf(card.fY,top+clip.fH-card.fH));
-    e->proxy.drawRectFill(&e->proxy,draw,card,0xE9F3FFFFu);
-    e->proxy.drawRectStroke(&e->proxy,draw,card,1,0x2681C7FFu);
+    xuiDrawRectFill(draw,card,0xE9F3FFFFu);
+    xuiDrawRectStroke(draw,card,1,0x2681C7FFu);
     card.fX+=6;
     card.fW-=12;
-    e->proxy.drawText(&e->proxy,draw,&text,card,0x234B76FFu,
-                      XUI_TEXT_ALIGN_LEFT | XUI_TEXT_ALIGN_MIDDLE | XUI_TEXT_CLIP);
+    xuiDrawText(draw,&text,card,0x234B76FFu,XUI_TEXT_ALIGN_LEFT | XUI_TEXT_ALIGN_MIDDLE | XUI_TEXT_CLIP);
 }
 
 static void paint_track_guides(uid_editor *,xui_rect_t origin,xui_draw_context);
@@ -841,12 +838,12 @@ static void paint_spacing(uid_editor *e,xui_rect_t origin,xui_draw_context draw)
             if (g.band.fW>0 && g.band.fH>0) {
                 g.band.fX-=origin.fX;
                 g.band.fY-=origin.fY;
-                e->proxy.drawRectFill(&e->proxy,draw,g.band,0xB89ADD70u);
+                xuiDrawRectFill(draw,g.band,0xB89ADD70u);
             }
-            e->proxy.drawRectFill(&e->proxy,draw,r,color);
+            xuiDrawRectFill(draw,r,color);
             xui_rect_t handle=g.vertical ? (xui_rect_t){r.fX-3,r.fY+r.fH/2-7,8,14} :
                                           (xui_rect_t){r.fX+r.fW/2-7,r.fY-3,14,8};
-            e->proxy.drawRectFill(&e->proxy,draw,handle,color);
+            xuiDrawRectFill(draw,handle,color);
         }
     }
     if (editing) {
@@ -870,8 +867,7 @@ enum {
 
 /* One SVG upload per editor. A transparent gutter isolates filtered cells.
  * Proxies without an SVG loader can still use the text-only toolbox. */
-static xui_surface toolbox_icons(xui_proxy proxy) {
-    if (!proxy->surfaceLoadSvgMemory || !proxy->surfaceDestroy) return NULL;
+static xui_surface toolbox_icons(xui_context context) {
     int width = TOOL_COLUMNS * TOOL_CELL;
     int height = ((TOOL_ICON_COUNT + TOOL_COLUMNS - 1) / TOOL_COLUMNS) * TOOL_CELL;
     size_t size = 256;
@@ -892,8 +888,7 @@ static xui_surface toolbox_icons(xui_proxy proxy) {
     }
     if ((size_t)used + sizeof("</svg>") <= size) {
         memcpy(svg + used, "</svg>", sizeof("</svg>"));
-        if (proxy->surfaceLoadSvgMemory(proxy, &surface, svg, used + 6,
-                width * TOOL_SCALE, height * TOOL_SCALE, 0) != XUI_OK) surface = NULL;
+        if (xuiSurfaceLoadSvgMemory(context,&surface,svg,used + 6,width * TOOL_SCALE,height * TOOL_SCALE,0) != XUI_OK) surface = NULL;
     }
 done:
     free(svg);
@@ -1170,14 +1165,14 @@ static int canvas_paint(xui_widget w, xui_draw_context draw, uint32_t state, voi
         form.fX=r.fX;
         form.fY=r.fY;
         if (r.fW>form.fW || r.fH>form.fH) {
-            int result=e->proxy.drawRectFill(&e->proxy,draw,r,0xE9ECEFFFu);
+            int result=xuiDrawRectFill(draw,r,0xE9ECEFFFu);
             if (result!=XUI_OK) return result;
         }
-        return e->proxy.drawRectFill(&e->proxy,draw,form,0xFFFFFFFFu);
+        return xuiDrawRectFill(draw,form,0xFFFFFFFFu);
     }
-    e->proxy.drawRectFill(&e->proxy, draw, r, 0xE7EDF5FFu);
+    xuiDrawRectFill(draw,r,0xE7EDF5FFu);
     uidEditorFormatStatus(e,title,sizeof(title));
-    return e->proxy.drawText(&e->proxy, draw, &(xui_text_item_t){.iSize=sizeof(xui_text_item_t), .pFont=host_font(e), .sText=title, .iTextSize=-1, .iFlags=XUI_TEXT_SHAPE_DEFAULT | ((XUI_TEXT_ALIGN_LEFT | XUI_TEXT_ALIGN_MIDDLE | XUI_TEXT_CLIP) & XUI_TEXT_RTL ? XUI_TEXT_SHAPE_RTL : 0)}, (xui_rect_t){r.fX + 24, r.fY + 8, r.fW - 30, 30}, 0x41536AFFu, XUI_TEXT_ALIGN_LEFT | XUI_TEXT_ALIGN_MIDDLE | XUI_TEXT_CLIP);
+    return xuiDrawText(draw,&(xui_text_item_t){.iSize=sizeof(xui_text_item_t), .pFont=host_font(e), .sText=title, .iTextSize=-1, .iFlags=XUI_TEXT_SHAPE_DEFAULT | ((XUI_TEXT_ALIGN_LEFT | XUI_TEXT_ALIGN_MIDDLE | XUI_TEXT_CLIP) & XUI_TEXT_RTL ? XUI_TEXT_SHAPE_RTL : 0)},(xui_rect_t){r.fX + 24, r.fY + 8, r.fW - 30, 30},0x41536AFFu,XUI_TEXT_ALIGN_LEFT | XUI_TEXT_ALIGN_MIDDLE | XUI_TEXT_CLIP);
 }
 static int collection_row_at(uid_editor *e, uid_id id, float x, float y, xui_rect_t *row, int *is_tree) {
     const uid_node_i *node=uid_node(e->document,id);
@@ -1467,14 +1462,13 @@ static void paint_split_pane_labels(uid_editor *e, xui_widget split, uid_id id,
         if (label.fW<18 || label.fH<12) continue;
         label.fX-=origin.fX;
         label.fY-=origin.fY;
-        e->proxy.drawRectFill(&e->proxy,draw,label,active ? 0x1974D2FFu : 0xEDF4FCFFu);
-        e->proxy.drawRectStroke(&e->proxy,draw,label,1,0x83AED9FFu);
+        xuiDrawRectFill(draw,label,active ? 0x1974D2FFu : 0xEDF4FCFFu);
+        xuiDrawRectStroke(draw,label,1,0x83AED9FFu);
         label.fX+=5;
         label.fW-=10;
         xui_text_item_t text={.iSize=sizeof(text),.pFont=host_font(e),
             .sText=*panes.items[i].title ? panes.items[i].title : "窗格",.iTextSize=-1};
-        e->proxy.drawText(&e->proxy,draw,&text,label,active ? 0xFFFFFFFFu : 0x234B76FFu,
-                          XUI_TEXT_ALIGN_LEFT | XUI_TEXT_ALIGN_MIDDLE | XUI_TEXT_CLIP);
+        xuiDrawText(draw,&text,label,active ? 0xFFFFFFFFu : 0x234B76FFu,XUI_TEXT_ALIGN_LEFT | XUI_TEXT_ALIGN_MIDDLE | XUI_TEXT_CLIP);
     }
     uidSplitPanesClear(&panes);
 }
@@ -1498,9 +1492,9 @@ static void paint_tab_order(uid_editor *e,xui_rect_t origin,xui_draw_context dra
         snprintf(number,sizeof(number),"%d",i+1);
         text.sText=number;
         uint32_t color=i<order->assigned ? 0xC87929FFu : 0x1974D2FFu;
-        e->proxy.drawRectFill(&e->proxy,draw,badge,color);
-        if (i==order->cursor) e->proxy.drawRectStroke(&e->proxy,draw,badge,1,0x233246FFu);
-        e->proxy.drawText(&e->proxy,draw,&text,badge,0xFFFFFFFFu,align);
+        xuiDrawRectFill(draw,badge,color);
+        if (i==order->cursor) xuiDrawRectStroke(draw,badge,1,0x233246FFu);
+        xuiDrawText(draw,&text,badge,0xFFFFFFFFu,align);
     }
 }
 
@@ -1530,7 +1524,7 @@ static void paint_image_destination(uid_editor *e, xui_widget image, xui_rect_t 
     const uint32_t color=0xA05BD2FFu;
     visible.fX-=origin.fX;
     visible.fY-=origin.fY;
-    e->proxy.drawRectStroke(&e->proxy,draw,visible,1,color);
+    xuiDrawRectStroke(draw,visible,1,color);
     for (int corner=0;corner<4;++corner) {
         int x=dest.fX+((corner&1) ? dest.fW : 0);
         int y=dest.fY+((corner&2) ? dest.fH : 0);
@@ -1538,7 +1532,7 @@ static void paint_image_destination(uid_editor *e, xui_widget image, xui_rect_t 
         if (handle.fW<=0 || handle.fH<=0) continue;
         handle.fX-=origin.fX;
         handle.fY-=origin.fY;
-        e->proxy.drawRectFill(&e->proxy,draw,handle,color);
+        xuiDrawRectFill(draw,handle,color);
     }
 }
 
@@ -1553,9 +1547,8 @@ static int overlay_paint(xui_widget w, xui_draw_context draw, uint32_t state, vo
         return XUI_OK;
     }
     if (e->drag==DRAG_GRAPH && e->graph_hit.iType==XUI_FLOW_HIT_PORT &&
-        e->proxy.drawLine && e->drag_changed)
-        e->proxy.drawLine(&e->proxy,draw,e->start_x-origin.fX,e->start_y-origin.fY,
-                          e->current_x-origin.fX,e->current_y-origin.fY,2,0x1974D2FFu);
+        e->drag_changed)
+        xuiDrawLine(draw,e->start_x-origin.fX,e->start_y-origin.fY,e->current_x-origin.fX,e->current_y-origin.fY,2,0x1974D2FFu);
     for (i = 0; i < e->selection_count; ++i) {
         if (e->scroll && e->selected[i]==uidDocumentRoot(e->document)) continue;
         xui_widget item = uidEditorNodeWidget(e, e->selected[i]);
@@ -1573,9 +1566,9 @@ static int overlay_paint(xui_widget w, xui_draw_context draw, uint32_t state, vo
             if (bounds.fW>0 && bounds.fH>0) {
                 bounds.fX-=origin.fX;
                 bounds.fY-=origin.fY;
-                e->proxy.drawRectStroke(&e->proxy,draw,bounds,2,0x1974D2FFu);
+                xuiDrawRectStroke(draw,bounds,2,0x1974D2FFu);
             }
-        } else e->proxy.drawRectStroke(&e->proxy, draw, r, 2, 0x1974D2FFu);
+        } else xuiDrawRectStroke(draw,r,2,0x1974D2FFu);
         const uid_node_i *node=uid_node(e->document,e->selected[i]);
         if (node && e->selection_count==1 && !e->selected_part && !*e->tool &&
             (!e->drag || e->drag==DRAG_IMAGE_DESTINATION) && !strcmp(node->type,"xui.image"))
@@ -1593,7 +1586,7 @@ static int overlay_paint(xui_widget w, xui_draw_context draw, uint32_t state, vo
             if (handle.dock) {
                 handle.rect.fX-=origin.fX;
                 handle.rect.fY-=origin.fY;
-                e->proxy.drawRectFill(&e->proxy,draw,handle.rect,0x1974D2FFu);
+                xuiDrawRectFill(draw,handle.rect,0x1974D2FFu);
             }
         }
         if (!*e->tool && !e->selected_part && e->selection_count==1 && managed!=XUI_LAYOUT_MANUAL &&
@@ -1603,7 +1596,7 @@ static int overlay_paint(xui_widget w, xui_draw_context draw, uint32_t state, vo
                 if (handle.fW<=0 || handle.fH<=0) continue;
                 handle.fX-=origin.fX;
                 handle.fY-=origin.fY;
-                e->proxy.drawRectFill(&e->proxy,draw,handle,0x1974D2FFu);
+                xuiDrawRectFill(draw,handle,0x1974D2FFu);
             }
         }
         if (!*e->tool && !e->selected_part && managed==XUI_LAYOUT_MANUAL) {
@@ -1613,12 +1606,11 @@ static int overlay_paint(xui_widget w, xui_draw_context draw, uint32_t state, vo
                 xui_rect_t handle=handles[h].rect;
                 handle.fX-=origin.fX;
                 handle.fY-=origin.fY;
-                e->proxy.drawRectFill(&e->proxy,draw,handle,0x1974D2FFu);
+                xuiDrawRectFill(draw,handle,0x1974D2FFu);
             }
         }
         if (!*e->tool && !e->selected_part && resize_visible && managed==XUI_LAYOUT_TABLE)
-            e->proxy.drawRectFill(&e->proxy, draw, (xui_rect_t){r.fX + r.fW - 4, r.fY + r.fH - 4, 8, 8},
-                                  0x1974D2FFu);
+            xuiDrawRectFill(draw,(xui_rect_t){r.fX + r.fW - 4, r.fY + r.fH - 4, 8, 8},0x1974D2FFu);
     }
     r=e->drop_placement.guide;
     int has_placement_guide=(e->drag==1 || e->drag==2 || e->drag==DRAG_WINDOW_FRAME) &&
@@ -1626,8 +1618,8 @@ static int overlay_paint(xui_widget w, xui_draw_context draw, uint32_t state, vo
     if (has_placement_guide) {
         r.fX-=origin.fX;
         r.fY-=origin.fY;
-        if (e->drop_placement.sibling) e->proxy.drawRectFill(&e->proxy,draw,r,0xC87929FFu);
-        else e->proxy.drawRectStroke(&e->proxy,draw,r,2,0xC87929FFu);
+        if (e->drop_placement.sibling) xuiDrawRectFill(draw,r,0xC87929FFu);
+        else xuiDrawRectStroke(draw,r,2,0xC87929FFu);
     }
     if ((e->drag == 2 && !has_placement_guide) || e->drag == 3) {
         xui_widget slot = e->drag == 2 ? slot_widget(e, e->drag_parent, e->drag_slot) : NULL;
@@ -1635,12 +1627,12 @@ static int overlay_paint(xui_widget w, xui_draw_context draw, uint32_t state, vo
             r = visible_rect(slot);
             r.fX -= origin.fX;
             r.fY -= origin.fY;
-            e->proxy.drawRectStroke(&e->proxy, draw, r, 2, 0x4F99E1FFu);
+            xuiDrawRectStroke(draw,r,2,0x4F99E1FFu);
         }
         x = fminf(e->start_x, e->current_x) - origin.fX;
         y = fminf(e->start_y, e->current_y) - origin.fY;
         r = (xui_rect_t){x, y, fabsf(e->current_x - e->start_x), fabsf(e->current_y - e->start_y)};
-        e->proxy.drawRectStroke(&e->proxy, draw, r, 1, 0x1974D2FFu);
+        xuiDrawRectStroke(draw,r,1,0x1974D2FFu);
     }
     if (e->drop_preview_count && !has_placement_guide &&
         (e->drag!=DRAG_LAYOUT_CHILD || e->arranged_child.guide.fW<=0)) {
@@ -1648,7 +1640,7 @@ static int overlay_paint(xui_widget w, xui_draw_context draw, uint32_t state, vo
         if (r.fW>0 && r.fH>0) {
             r.fX-=origin.fX;
             r.fY-=origin.fY;
-            e->proxy.drawRectStroke(&e->proxy,draw,r,2,0x4F99E1FFu);
+            xuiDrawRectStroke(draw,r,2,0x4F99E1FFu);
         }
     }
     if ((e->drag==1 || e->drag==DRAG_PENDING_MOVE) && !has_placement_guide && e->snap && e->selection_count) {
@@ -1658,9 +1650,9 @@ static int overlay_paint(xui_widget w, xui_draw_context draw, uint32_t state, vo
             x = r.fX - origin.fX + ((e->resize_edges&XUI_WINDOW_EDGE_RIGHT) ? r.fW : 0);
             y = r.fY - origin.fY + ((e->resize_edges&XUI_WINDOW_EDGE_BOTTOM) ? r.fH : 0);
             if (!e->resize_edges || (e->resize_edges&(XUI_WINDOW_EDGE_LEFT|XUI_WINDOW_EDGE_RIGHT)))
-                e->proxy.drawLine(&e->proxy, draw, x, 0, x, origin.fH, 1, 0xDA7F2EFFu);
+                xuiDrawLine(draw,x,0,x,origin.fH,1,0xDA7F2EFFu);
             if (!e->resize_edges || (e->resize_edges&(XUI_WINDOW_EDGE_TOP|XUI_WINDOW_EDGE_BOTTOM)))
-                e->proxy.drawLine(&e->proxy, draw, 0, y, origin.fW, y, 1, 0xDA7F2EFFu);
+                xuiDrawLine(draw,0,y,origin.fW,y,1,0xDA7F2EFFu);
         }
     }
     int reparent=e->drag==DRAG_TREE_REPARENT && !(e->collection_modifiers&XUI_MOD_CTRL);
@@ -1669,17 +1661,17 @@ static int overlay_paint(xui_widget w, xui_draw_context draw, uint32_t state, vo
         if (collection_drop_at(e,e->current_x,e->current_y,reparent,&r,&placement)>=0) {
             r.fX-=origin.fX;
             r.fY-=origin.fY;
-            if (placement==DROP_INSIDE) e->proxy.drawRectStroke(&e->proxy,draw,r,2,0x1974D2FFu);
+            if (placement==DROP_INSIDE) xuiDrawRectStroke(draw,r,2,0x1974D2FFu);
             else {
                 r.fH=2;
-                e->proxy.drawRectFill(&e->proxy,draw,r,0x1974D2FFu);
+                xuiDrawRectFill(draw,r,0x1974D2FFu);
             }
         }
     }
     if (e->drag==DRAG_SECTION_ROW && e->drag_changed && section_reorder_target(e,e->current_x,e->current_y,&r)>=0) {
         r.fX-=origin.fX;
         r.fY-=origin.fY;
-        e->proxy.drawRectFill(&e->proxy,draw,r,0x1974D2FFu);
+        xuiDrawRectFill(draw,r,0x1974D2FFu);
     }
     paint_spacing(e,origin,draw);
     paint_track_guides(e,origin,draw);
@@ -1700,8 +1692,8 @@ static int overlay_paint(xui_widget w, xui_draw_context draw, uint32_t state, vo
         if (r.fW>0 && r.fH>0) {
             r.fX-=origin.fX;
             r.fY-=origin.fY;
-            if (drag->placement.sibling) e->proxy.drawRectFill(&e->proxy,draw,r,0xC87929FFu);
-            else e->proxy.drawRectStroke(&e->proxy,draw,r,2,0xC87929FFu);
+            if (drag->placement.sibling) xuiDrawRectFill(draw,r,0xC87929FFu);
+            else xuiDrawRectStroke(draw,r,2,0xC87929FFu);
         }
     }
     return XUI_OK;
@@ -5952,8 +5944,8 @@ static void paint_track_guide(uid_editor *e,xui_rect_t origin,xui_draw_context d
     line.fY-=origin.fY;
     handle.fX-=origin.fX;
     handle.fY-=origin.fY;
-    if (line.fW>0 && line.fH>0) e->proxy.drawRectFill(&e->proxy,draw,line,0x8462B6BFu);
-    if (handle.fW>0 && handle.fH>0) e->proxy.drawRectFill(&e->proxy,draw,handle,0x7857B0FFu);
+    if (line.fW>0 && line.fH>0) xuiDrawRectFill(draw,line,0x8462B6BFu);
+    if (handle.fW>0 && handle.fH>0) xuiDrawRectFill(draw,handle,0x7857B0FFu);
 }
 
 static void paint_track_guides(uid_editor *e,xui_rect_t origin,xui_draw_context draw) {
@@ -9061,7 +9053,6 @@ int uidEditorCreate(uid_context *c, uid_document *doc, const uid_editor_desc *de
     e->selection_count = 1;
     e->runtime = (uid_runtime_host){.size=sizeof(e->runtime),.user=desc->user,.font=desc->resolve_font,
                                     .asset_path=desc->asset_path};
-    xuiGetProxy(desc->xui, &e->proxy);
     r = xuiWidgetCreate(desc->xui, &e->root);
     if (r)
         goto fail;
@@ -9171,7 +9162,7 @@ int uidEditorCreate(uid_context *c, uid_document *doc, const uid_editor_desc *de
         BUTTON("编辑全文", ACT_EDIT_TEXT, NULL);
         (void)xuiWidgetSetEnabled(e->edit_text, 0);
     }
-    if (e->palette) e->tool_icons = toolbox_icons(&e->proxy);
+    if (e->palette) e->tool_icons = toolbox_icons(desc->xui);
     BUTTON(desc->separate_panels ? "选择" : "Pointer / select", ACT_POINTER, NULL);
     for (i = 0; i < uidControlCount(c); ++i) {
         control = uidControlAt(c, i);
@@ -9196,7 +9187,7 @@ int uidEditorCreate(uid_context *c, uid_document *doc, const uid_editor_desc *de
 fail:
     uidUnsubscribe(c, e->subscription);
     if (e->toolbox) xuiWidgetDestroy(e->toolbox);
-    if (e->tool_icons) e->proxy.surfaceDestroy(&e->proxy, e->tool_icons);
+    if (e->tool_icons) xuiSurfaceReleaseChecked(e->tool_icons);
     if (e->inspector) xuiWidgetDestroy(e->inspector);
     if (desc->separate_panels && e->tree) xuiWidgetDestroy(e->tree);
     if (e->root)
@@ -9224,7 +9215,7 @@ void uidEditorDestroy(uid_editor *e) {
     free(e->menu_message_id);
     uidClipboardDestroy(e->local_clipboard);
     if (e->toolbox) xuiWidgetDestroy(e->toolbox);
-    if (e->tool_icons) e->proxy.surfaceDestroy(&e->proxy, e->tool_icons);
+    if (e->tool_icons) xuiSurfaceReleaseChecked(e->tool_icons);
     if (e->inspector) xuiWidgetDestroy(e->inspector);
     if (e->host.separate_panels && e->tree) xuiWidgetDestroy(e->tree);
     if (e->root)

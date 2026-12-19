@@ -63,5 +63,5 @@ int xidePlatformHandleInput(xide_app* app)
        reading the next. It forwards event-time modifiers, repeats, pointers,
        composition and commit, and owns TSF snapshots/candidate positioning.
        Polling legacy key/text/mouse views here would deliver input twice. */
-    return xuiProxyXgePumpInput(app->context);
+    return xuiPumpInput(app->context);
 }

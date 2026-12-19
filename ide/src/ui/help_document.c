@@ -1,6 +1,5 @@
 #include "model/metadata_read.h"
 #include "ui/help_document.h"
-#include "platform/dpi_proxy.h"
 #include "ui/reading_state.h"
 #include "xui_document.h"
 #include "lang/languages.h"
@@ -24,7 +23,7 @@ typedef struct help_block {
 } help_block;
 typedef struct help_chapter { char* title; size_t block; } help_chapter;
 struct xide_help_view {
-    xide_app* app; xui_widget content,navigator,pages;
+    xide_app* app; xui_widget content,navigator,pages,revealEditor;
     help_block** blocks; size_t blockCount;
     help_chapter* chapters; size_t chapterCount;
     char** pageTitles; size_t pageCount;
@@ -79,6 +78,7 @@ static void clear(xide_help_view* view,int destroyWidgets)
     free(view->storage);view->storage=NULL;
     free(view->blocks); if(!view->borrowed)free(view->chapters); free(view->pageTitles); free(view->documents); view->documents=NULL; view->documentCount=0;
     view->blocks=NULL; view->chapters=NULL; view->pageTitles=NULL; view->blockCount=0; view->chapterCount=0; view->pageCount=0;
+    view->revealEditor=NULL;
     view->width=0; view->height=0; view->naturalWidth=0; view->page=0; view->pendingChapter=SIZE_MAX;
     view->borrowed=0;view->virtualized=0;
 }
@@ -103,15 +103,9 @@ static int codeInput(xui_widget widget,const xui_event_t* event,void* user)
        outer reading viewport when the native editor reveals a distant caret. */
     if(block->viewport && event->iPhase==XUI_EVENT_PHASE_TARGET) {
         TRY(xuiCodeSelectionGetState(xuiCodeEditGetSelection(widget),&after));
-        if(after.iCaretOffset!=before.iCaretOffset) {
-            xide_app* app=block->view->app; int line=0;
-            TRY(xuiCodeDocumentOffsetToLineColumn(xuiCodeEditGetDocument(widget),after.iCaretOffset,&line,NULL));
-            float y=0; TRY(xuiScrollViewGetOffset(app->help,NULL,&y));
-            float caret=xuiWidgetGetWorldRect(block->widget).fY-xuiWidgetGetWorldRect(app->helpContent).fY+4+line*xideEditorLineHeight(app);
-            float height=xuiWidgetGetWorldRect(xuiScrollViewGetViewportWidget(app->help)).fH;
-            float delta=caret<y ? caret-y : caret+xideEditorLineHeight(app)>y+height ? caret+xideEditorLineHeight(app)-y-height : 0;
-            if(delta) TRY(xuiScrollViewScrollBy(app->help,0,delta));
-        }
+        /* Focus events may still scroll the previous editor bounds during
+           dispatch. Reveal the new caret once those events have settled. */
+        if(after.iCaretOffset!=before.iCaretOffset) block->view->revealEditor=widget;
     }
     return result;
 }
@@ -124,7 +118,7 @@ static int realizeBlock(xide_help_view* view,help_block* block)
         TRY(xuiWidgetSetLayoutType(block->widget,XUI_LAYOUT_MANUAL));
         TRY(xuiWidgetSetOverflow(block->widget,XUI_OVERFLOW_HIDDEN));
         xui_code_edit_desc_t code={0}; code.iSize=sizeof(code); code.pFont=view->app->codeFont; code.sText=text; code.bReadonly=1; code.bShowLineNumbers=1; code.iTabColumns=4; code.iIndentColumns=4;
-        TRY(xideDpiCodeEditCreate(view->app->context,&block->editor,&code));
+        TRY(xuiCodeEditCreate(view->app->context,&block->editor,&code));
         TRY(xuiWidgetAddChild(block->widget,block->editor));
         TRY(xideRegisterLanguages(xuiCodeEditGetLanguageRegistry(block->editor))); TRY(xideConfigureEditorLanguage(block->editor,language));
         TRY(xuiWidgetSetEventHandler(block->widget,XUI_EVENT_POINTER_WHEEL,codeWheel,block));
@@ -402,7 +396,25 @@ int xideHelpJump(xide_help_view* view,size_t chapter)
 }
 void xideHelpApplyJump(xide_help_view* view)
 {
-    if(!view || view->pendingChapter==SIZE_MAX) return;
+    if(!view) return;
+    xui_widget editor=view->revealEditor;
+    view->revealEditor=NULL;
+    if(view->pendingChapter==SIZE_MAX) {
+        xide_app* app=view->app;
+        if(!editor || editor!=xuiGetFocusWidget(app->context)) return;
+        xui_code_selection_t caret={0};
+        int line=0;
+        if(xuiCodeSelectionGetState(xuiCodeEditGetSelection(editor),&caret)!=XUI_OK ||
+           xuiCodeDocumentOffsetToLineColumn(xuiCodeEditGetDocument(editor),caret.iCaretOffset,&line,NULL)!=XUI_OK) return;
+        float x=0,y=0;
+        if(xuiScrollViewGetOffset(app->help,&x,&y)!=XUI_OK) return;
+        float row=xideEditorLineHeight(app);
+        float top=xuiWidgetGetWorldRect(xuiWidgetGetParent(editor)).fY-
+                  xuiWidgetGetWorldRect(app->helpContent).fY+4+line*row;
+        float height=xuiWidgetGetWorldRect(xuiScrollViewGetViewportWidget(app->help)).fH;
+        if(top<y || top+row>y+height) xuiScrollViewSetOffset(app->help,x,top<y ? top:top+row-height);
+        return;
+    }
     size_t chapter=view->pendingChapter; view->pendingChapter=SIZE_MAX;
     if(chapter>=view->chapterCount) return;
     help_block* block=view->blocks[view->chapters[chapter].block];xui_widget widget=block->widget;

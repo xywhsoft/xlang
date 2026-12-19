@@ -16,7 +16,7 @@ int xideFormWindowViewOpen(xide_form_window_view**, xide_app*, uid_document*, ui
                            const char* formPath, xui_widget focus);
 int xideFormWindowViewIsOpen(const xide_form_window_view*);
 void xideFormWindowViewDestroy(xide_form_window_view*);
-int xideFormArtworkPixel(xui_proxy proxy,xui_widget image,xui_surface texture,int worldX,int worldY,
+int xideFormArtworkPixel(xui_widget image,xui_surface texture,int worldX,int worldY,
                          int insideOnly,int *x,int *y);
 
 #endif

@@ -26,7 +26,7 @@ static int check(xide_app* a) { return xideActionExecute(a,XIDE_ACTION_CHECK_CUR
 static int waitHover(xide_app* a) { uint64_t until=GetTickCount64()+30000; do { if(!settle(a)) return 0; if(a->cLanguageView->hoverResult) return 1; if(!a->cLanguageView->hover.token && !a->cLanguageView->hoverDue) return 0; Sleep(5); } while(GetTickCount64()<until); return 0; }
 static int waitDefinition(xide_app* a) { uint64_t until=GetTickCount64()+30000; do { if(!settle(a)) return 0; if(!a->cLanguageView->definition.token) return 1; Sleep(5); } while(GetTickCount64()<until); return 0; }
 static int record(const char* root,const char* name,const xvalue* value) { char* path=xidePathResolve(root,name); size_t n=0; char* text=xrtJsonStringify(value,true,&n); int okay=path && text && xrtFileWriteAtomic(path,(xbytesview){(unsigned char*)text,n}); free(path); xrtFree(text); return okay; }
-static int capture(xide_app* a,const char* path) { if(!settle(a) || xuiUpdate(a->context,0)!=XUI_OK || xuiLayout(a->context)!=XUI_OK) return 0; xui_rect_i_t r={0,0,a->viewportWidth,a->viewportHeight}; return a->proxy.surfaceClear(&a->proxy,a->target,0xffeeeeeeu)==XUI_OK && xuiRender(a->context,a->target,&r,1)==XUI_OK && xideAppCapture(a,path)==XGE_OK; }
+static int capture(xide_app* a,const char* path) { if(!settle(a) || xuiUpdate(a->context,0)!=XUI_OK || xuiLayout(a->context)!=XUI_OK) return 0; xui_rect_i_t r={0,0,a->viewportWidth,a->viewportHeight}; return xuiSurfaceClear(a->target,0xffeeeeeeu)==XUI_OK && xuiRender(a->context,a->target,&r,1)==XUI_OK && xideAppCapture(a,path)==XGE_OK; }
 /* Only terminate the real server children created by this test executable. */
 static int crashOwnedServer(const char* server)
 {

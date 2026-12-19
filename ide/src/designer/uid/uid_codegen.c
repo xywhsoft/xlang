@@ -159,10 +159,9 @@ int uidGenerateC(const uid_snapshot *snapshot, const char *symbol, uid_c_artifac
                "/* Generated UI only. Business code lives in a separate host-owned file. */\n"
                "#include \"%s.generated.h\"\n#include <stdlib.h>\n#include <string.h>\n"
                "static int form_box(xui_widget w,xui_draw_context draw,uint32_t state,void *u) {\n"
-               "    xui_proxy_t p; xui_rect_t r=xuiWidgetGetContentRect(w); (void)state;\n"
-               "    if(xuiGetProxy(xuiWidgetGetContext(w),&p)) return XUI_ERROR;\n"
-               "    p.drawRectFill(&p,draw,r,(uint32_t)(uintptr_t)u);\n"
-               "    return p.drawRectStroke(&p,draw,r,1,0xB9C7D8FFu);\n}\n",
+               "    xui_rect_t r=xuiWidgetGetContentRect(w); (void)state;\n"
+                 "    xuiDrawRectFill(draw,r,(uint32_t)(uintptr_t)u);\n"
+               "    return xuiDrawRectStroke(draw,r,1,0xB9C7D8FFu);\n}\n",
                symbol);
     for (i = 0; i < d->count; ++i) {
         const uid_node_i *n = &d->nodes[i];

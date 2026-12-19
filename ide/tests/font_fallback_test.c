@@ -47,21 +47,21 @@ static int glyphs(xide_app* app,xui_font font)
     xui_surface_desc_t desc={0};desc.iWidth=64;desc.iHeight=48;desc.iKind=XUI_SURFACE_KIND_TEXTURE;
     desc.iFormat=XUI_SURFACE_FORMAT_RGBA8;desc.iFlags=XUI_SURFACE_USAGE_TARGET|XUI_SURFACE_ALPHA_PREMULTIPLIED;
     xui_label_desc_t item={0};item.iSize=sizeof(item);item.pFont=font;item.sText="";item.iTextColor=XUI_COLOR_RGBA(0,0,0,255);
-    int okay=app->proxy.surfaceCreate(&app->proxy,&surface,&desc)==XUI_OK && xuiCreate(&context)==XUI_OK &&
-        xuiSetProxy(context,&app->proxy)==XUI_OK && xuiSetViewportSize(context,64,48)==XUI_OK &&
+    int okay=xuiSurfaceCreate(app->context,&surface,&desc)==XUI_OK && xuiCreateShared(app->context,NULL,&context)==XUI_OK &&
+        xuiSetViewportSize(context,64,48)==XUI_OK &&
         xuiLabelCreate(context,&label,&item)==XUI_OK && xuiWidgetSetRect(label,(xui_rect_t){0,0,64,48})==XUI_OK && xuiSetRootWidget(context,label)==XUI_OK;
     for(int i=0;i<5 && okay;++i) {
         xui_rect_i_t rect={0,0,64,48};
         okay=xuiLabelSetText(label,text[i])==XUI_OK && xuiUpdate(context,0)==XUI_OK && xuiLayout(context)==XUI_OK &&
-            app->proxy.surfaceClear(&app->proxy,surface,0xffffffffu)==XUI_OK && xuiRender(context,surface,&rect,1)==XUI_OK &&
-            app->proxy.surfaceReadRGBA(&app->proxy,surface,pixels[i],64*4)==XUI_OK;
+            xuiSurfaceClear(surface,0xffffffffu)==XUI_OK && xuiRender(context,surface,&rect,1)==XUI_OK &&
+            xuiSurfaceReadRGBA(surface,pixels[i],64*4)==XUI_OK;
         int dark=0;for(size_t j=0;j<sizeof(pixels[i]);j+=4)if(pixels[i][j]<180)++dark;
         printf("Native label glyph raster: sample=%d dark=%d api=%d\n",i,dark,okay);fflush(stdout);
         if(i<4 && dark<12)okay=0;
     }
     if(okay)for(int i=0;i<4;++i)for(int j=i+1;j<5;++j)if(!memcmp(pixels[i],pixels[j],sizeof(pixels[i])))okay=0;
     if(context)xuiDestroy(context);
-    if(surface)app->proxy.surfaceDestroy(&app->proxy,surface);
+    if(surface)xuiSurfaceReleaseChecked(surface);
     return okay;
 }
 static int syntax(xui_widget editor,int firstKind)
@@ -88,9 +88,9 @@ static int capture(xide_app* app,const char* path)
 {
     xui_rect_i_t rect={0,0,app->viewportWidth,app->viewportHeight};size_t length=(size_t)rect.iW*rect.iH*4;unsigned char* pixels=malloc(length);
     if(!pixels)return 0;
-    int ret=xuiUpdate(app->context,0);if(ret==XUI_OK)ret=app->proxy.surfaceClear(&app->proxy,app->target,0xffffffffu);
+    int ret=xuiUpdate(app->context,0);if(ret==XUI_OK)ret=xuiSurfaceClear(app->target,0xffffffffu);
     if(ret==XUI_OK)ret=xuiRender(app->context,app->target,&rect,1);
-    if(ret==XUI_OK)ret=app->proxy.surfaceReadRGBA(&app->proxy,app->target,pixels,rect.iW*4);
+    if(ret==XUI_OK)ret=xuiSurfaceReadRGBA(app->target,pixels,rect.iW*4);
     char* native=xidePathNativeUtf8(path);if(ret==XUI_OK && native)ret=xgeImageSavePNG(native,rect.iW,rect.iH,pixels,rect.iW*4);else ret=XUI_ERROR;
     free(native);free(pixels);return ret==XUI_OK;
 }
@@ -153,7 +153,7 @@ static int verify(void* user)
     CHECK(xideEditorFontApply(&app,bundled,24,&error) && xideUiFontApply(&app,bundled,20,&error));
     CHECK(xuiCodeDocumentGetVersion(xuiCodeEditGetDocument(c->editor))==cVersion && xuiCodeDocumentGetVersion(xuiCodeEditGetDocument(xl->editor))==xlVersion);
     CHECK(glyphs(&app,app.codeFont) && editorSyntax(&app,c,XUI_CODE_TOKEN_TYPE) && editorSyntax(&app,xl,XUI_CODE_TOKEN_KEYWORD));
-    xui_font_metrics_t metrics={0};CHECK(app.proxy.fontGetMetrics(&app.proxy,app.codeFont,&metrics)==XUI_OK && fabsf(metrics.fSize-24)<0.01f);
+    xui_font_metrics_t metrics={0};CHECK(xuiFontGetMetrics(app.codeFont,&metrics)==XUI_OK && fabsf(metrics.fSize-24)<0.01f);
     CHECK(capture(&app,image));
     printf("font_fallback_test passed: %d checks; real CJK glyphs, C/xlang syntax, default drafts, OTF apply, mode=%s; UI=%d editor=%d\n",f->checks,f->mode,app.uiFontSize,app.codeFontSize);fflush(stdout);
 cleanup:

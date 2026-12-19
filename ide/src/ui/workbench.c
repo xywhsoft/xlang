@@ -1,7 +1,6 @@
 #include "ui/debug_view.h"
 #include "ui/profile_view.h"
 #include "ui/import_view.h"
-#include "platform/dpi_proxy.h"
 #include "ui/template_view.h"
 #include "ui/rename_view.h"
 #include "app/xide_app.h"

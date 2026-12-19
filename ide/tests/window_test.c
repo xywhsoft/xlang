@@ -52,7 +52,7 @@ static int newApp(window_fixture* fixture,int explicitSize)
 static int captureImage(xide_app* app,const char* path)
 {
     size_t bytes=(size_t)app->viewportWidth*(size_t)app->viewportHeight*4; unsigned char* pixels=malloc(bytes); if(!pixels) return 0;
-    int result=app->proxy.surfaceReadRGBA(&app->proxy,app->target,pixels,app->viewportWidth*4);
+    int result=xuiSurfaceReadRGBA(app->target,pixels,app->viewportWidth*4);
     if(result==XUI_OK) result=xgeImageSavePNG(path,app->viewportWidth,app->viewportHeight,pixels,app->viewportWidth*4);
     free(pixels); return result==XGE_OK;
 }

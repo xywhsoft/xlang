@@ -25,7 +25,7 @@ static int gotoSymbol(xide_app* app,xide_document* doc,const char* marker)
 static int click(xide_app* app,xui_widget widget)
 {if(!pump(app))return 0;xui_rect_t rect=xuiWidgetGetWorldRect(widget);float x=rect.fX+rect.fW/2,y=rect.fY+rect.fH/2;return rect.fW>0 && rect.fH>0 && xuiInputPointerMove(app->context,x,y,0)==XUI_OK && xuiInputPointerDown(app->context,x,y,XUI_POINTER_BUTTON_LEFT,XUI_POINTER_BUTTON_LEFT)==XUI_OK && xuiInputPointerUp(app->context,x,y,XUI_POINTER_BUTTON_LEFT,0)==XUI_OK && pump(app);}
 static int capture(xide_app* app,const char* path)
-{if(!pump(app) || xuiUpdate(app->context,0)!=XUI_OK)return 0;xui_rect_i_t rect={0,0,app->viewportWidth,app->viewportHeight};return app->proxy.surfaceClear(&app->proxy,app->target,0xffeeeeeeu)==XUI_OK && xuiRender(app->context,app->target,&rect,1)==XUI_OK && xideAppCapture(app,path)==XGE_OK;}
+{if(!pump(app) || xuiUpdate(app->context,0)!=XUI_OK)return 0;xui_rect_i_t rect={0,0,app->viewportWidth,app->viewportHeight};return xuiSurfaceClear(app->target,0xffeeeeeeu)==XUI_OK && xuiRender(app->context,app->target,&rect,1)==XUI_OK && xideAppCapture(app,path)==XGE_OK;}
 static size_t pathRow(struct xide_reference_view* r,const char* path)
 {for(size_t i=0;r->result && i<r->result->count;++i)if(xidePathLexicalEqual(r->result->items[i].path,path))return i;return SIZE_MAX;}
 static int enterRow(xide_app* app,size_t row)

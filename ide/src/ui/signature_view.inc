@@ -145,7 +145,7 @@ static int svcreate(xide_completion_view* v)
  xui_button_desc_t button={0};button.iSize=sizeof(button);button.pFont=a->uiFont;button.sText="‹";r=xuiButtonCreate(a->context,&s->previous,&button);if(r!=XUI_OK)return r;button.sText="›";r=xuiButtonCreate(a->context,&s->next,&button);if(r!=XUI_OK)return r;
  xuiWidgetAddChild(client,s->previous);xuiWidgetAddChild(client,s->next);xuiButtonSetClick(s->previous,svchoose,v);xuiButtonSetClick(s->next,svchoose,v);
  xui_code_edit_desc_t code={0};code.iSize=sizeof(code);code.pFont=a->codeFont;code.sText="";code.bReadonly=1;
- r=xideDpiCodeEditCreate(a->context,&s->preview,&code);if(r!=XUI_OK)return r;xuiWidgetAddChild(client,s->preview);xideRegisterLanguages(xuiCodeEditGetLanguageRegistry(s->preview));xideConfigureEditorLanguage(s->preview,"xlang");xuiCodeEditSetDefaultMargins(s->preview,0,0,0,0);xuiCodeEditSetWordWrap(s->preview,0);
+ r=xuiCodeEditCreate(a->context,&s->preview,&code);if(r!=XUI_OK)return r;xuiWidgetAddChild(client,s->preview);xideRegisterLanguages(xuiCodeEditGetLanguageRegistry(s->preview));xideConfigureEditorLanguage(s->preview,"xlang");xuiCodeEditSetDefaultMargins(s->preview,0,0,0,0);xuiCodeEditSetWordWrap(s->preview,0);
  xui_text_edit_desc_t docs={0};docs.iSize=sizeof(docs);docs.pFont=a->uiFont;docs.sText="";docs.bReadonly=1;docs.bWordWrap=1;
  r=xuiTextEditCreate(a->context,&s->documentation,&docs);if(r!=XUI_OK)return r;xuiWidgetAddChild(client,s->documentation);
  xuiWidgetGetEventCallback(s->window,&s->windowEvent,&s->windowEventUser);xuiWidgetSetEventCallback(s->window,svwindowEvent,v);

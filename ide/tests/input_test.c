@@ -65,9 +65,9 @@ static int render(xide_app* app,const char* path)
     size_t size=(size_t)full.iW*(size_t)full.iH*4;
     unsigned char* pixels=malloc(size); if(!pixels) return 0;
     int ret=xuiUpdate(app->context,0.0f);
-    if(ret==XUI_OK) ret=app->proxy.surfaceClear(&app->proxy,app->target,0xffeeeeeeu);
+    if(ret==XUI_OK) ret=xuiSurfaceClear(app->target,0xffeeeeeeu);
     if(ret==XUI_OK) ret=xuiRender(app->context,app->target,&full,1);
-    if(ret==XUI_OK) ret=app->proxy.surfaceReadRGBA(&app->proxy,app->target,pixels,full.iW*4);
+    if(ret==XUI_OK) ret=xuiSurfaceReadRGBA(app->target,pixels,full.iW*4);
     if(ret==XUI_OK) ret=xgeImageSavePNG(path,full.iW,full.iH,pixels,full.iW*4);
     free(pixels); return ret==XGE_OK;
 }

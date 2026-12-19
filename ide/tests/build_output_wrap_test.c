@@ -34,7 +34,7 @@ static int verify(void* user)
         CHECK(a.fY==b.fY);
     }
     xui_rect_i_t rect={0,0,app.viewportWidth,app.viewportHeight};
-    CHECK(app.proxy.surfaceClear(&app.proxy,app.target,0)==XUI_OK && xuiRender(app.context,app.target,&rect,1)==XUI_OK && xideAppCapture(&app,image)==XGE_OK);
+    CHECK(xuiSurfaceClear(app.target,0)==XUI_OK && xuiRender(app.context,app.target,&rect,1)==XUI_OK && xideAppCapture(&app,image)==XGE_OK);
     CHECK(xuiDockPanelFloatWindow(app.dock,app.windows[XIDE_OUTPUT],(xui_rect_t){300,100,360,300})==XUI_OK && settle(&app));
     int end=0;xui_rect_t a,b;CHECK(xuiCodeDocumentGetLineRange(document,2,NULL,&end)==XUI_OK);
     CHECK(xuiCodeEditGetTextOffsetRect(output,0,&a)==XUI_OK && xuiCodeEditGetTextOffsetRect(output,end,&b)==XUI_OK && b.fY>a.fY);

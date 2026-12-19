@@ -36,7 +36,7 @@ static int capture(xide_app* a,const char* path)
  if(!settle(a) || xuiUpdate(a->context,0)!=XUI_OK || xuiLayout(a->context)!=XUI_OK) return 0;
  xui_widget list=listWidget(a,xuiCodeEditGetCompletionPopupWidget(a->activeDocument->editor)); if(!list || xuiListViewGetSelected(list)!=0) return 0;
  xui_rect_t row=xuiListViewGetItemRect(list,0),viewport=xuiListViewGetViewportRect(list); if(row.fY<viewport.fY || row.fY+row.fH>viewport.fY+viewport.fH || strcmp(xuiListViewGetItemText(list,0),a->cCompletionView->items[0].sLabel)) return 0;
- xui_rect_i_t r={0,0,a->viewportWidth,a->viewportHeight}; return a->proxy.surfaceClear(&a->proxy,a->target,0xffeeeeeeu)==XUI_OK && xuiRender(a->context,a->target,&r,1)==XUI_OK && xideAppCapture(a,path)==XGE_OK;
+ xui_rect_i_t r={0,0,a->viewportWidth,a->viewportHeight}; return xuiSurfaceClear(a->target,0xffeeeeeeu)==XUI_OK && xuiRender(a->context,a->target,&r,1)==XUI_OK && xideAppCapture(a,path)==XGE_OK;
 }
 static int record(const char* root,const char* name,const xvalue* value)
 { char* path=xidePathResolve(root,name); size_t n=0; char* text=xrtJsonStringify(value,true,&n); int okay=path && text && xrtFileWriteAtomic(path,(xbytesview){(unsigned char*)text,n}); free(path); xrtFree(text); return okay; }

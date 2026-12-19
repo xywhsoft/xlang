@@ -307,21 +307,20 @@ static void destroyPreview(xide_form_msgbox_view *view)
     (void)xuiWidgetSetLayoutChildrenCallback(view->fields[PREVIEW],NULL,NULL);
     xuiMsgBoxDestroy(view->preview);
     view->preview=NULL;
-    if (view->icon) view->app->proxy.surfaceDestroy(&view->app->proxy,view->icon);
+    if (view->icon) xuiSurfaceReleaseChecked(view->icon);
     view->icon=NULL;
 }
 
 static int loadIcon(xide_form_msgbox_view *view,uid_document *model,uid_id node,const char *formPath)
 {
-    xui_proxy_t *proxy=&view->app->proxy;
     uid_value source;
     if (uidGetProperty(model,node,"data.iconSource",&source)!=UID_OK ||
-        !*source.text || !proxy->surfaceLoadFile || !proxy->surfaceDestroy) return UID_OK;
+        !*source.text) return UID_OK;
     char *directory=xidePathDirectory(formPath);
     char *path=directory ? xidePathResolve(directory,source.text) : NULL;
     if (path) {
         xerror *previous=xrtTakeError();
-        (void)proxy->surfaceLoadFile(proxy,&view->icon,path,XUI_SURFACE_ALPHA_PREMULTIPLIED);
+        (void)xuiSurfaceLoadFile(view->app->context,&view->icon,path,XUI_SURFACE_ALPHA_PREMULTIPLIED);
         xrtErrorFree(xrtTakeError());
         xrtSetErrorTake(previous);
     }

@@ -37,7 +37,6 @@
 #include "designer/uid/uid_panel.h"
 #include "designer/form_assets.h"
 #include "platform/file_io.h"
-#include "platform/dpi_proxy.h"
 #include "platform/path.h"
 #include "theme/theme.h"
 #include "ui/editor_view.h"
@@ -90,13 +89,6 @@ static int typeFormInput(xide_app *app,xui_widget input,const char *prefix,uint3
     return input && xuiSetFocusWidget(app->context,input)==XUI_OK && xuiInputSetText(input,prefix)==XUI_OK &&
         xuiInputSetSelection(input,end,end)==XUI_OK && xuiInputText(app->context,codepoint)==XUI_OK && settle(app) &&
         xuiGetFocusWidget(app->context)==input;
-}
-
-static int measureHeadless(xui_proxy proxy, const xui_text_item_t* input, xui_vec2_t* size)
-{
-    (void)proxy;
-    *size = (xui_vec2_t){input->sText ? (float)strlen(input->sText) * 8 : 0, 18};
-    return XUI_OK;
 }
 
 static int clickAt(xide_app* app, int x, int y, int clicks)
@@ -439,7 +431,7 @@ static int testSections(xide_app* app, uid_context* registry, xide_document* bac
     CHECK(tabsPreview && xuiTabsGetSelected(tabsPreview)==1 && xuiTabsGetPlacement(tabsPreview)==1 &&
           xuiTabsGetItemCount(tabsPreview)==3 && !xuiWidgetGetEnabled(xuiTabsGetButtonWidget(tabsPreview,2)));
     CHECK(xuiTabsGetCloseRect(tabsPreview,0).fW>0 && xuiTabsGetCloseRect(tabsPreview,1).fW>0);
-    if (app->proxy.surfaceLoadFile) CHECK(xuiTabsGetIconRect(tabsPreview,1).fW>0);
+    if (app->uiFont) CHECK(xuiTabsGetIconRect(tabsPreview,1).fW>0);
     xui_widget titleInput=findNamed(dialog,inputs,"标题");
     CHECK(titleInput && xuiSetFocusWidget(app->context,titleInput)==XUI_OK &&
           xuiInputSetSelection(titleInput,7,7)==XUI_OK && xuiInputText(app->context,'!')==XUI_OK && settle(app) &&
@@ -543,14 +535,14 @@ static int testSections(xide_app* app, uid_context* registry, xide_document* bac
           xuiInputSetSelection(widthInput,3,3)==XUI_OK && xuiInputText(app->context,'5')==XUI_OK && settle(app));
     xui_widget preview=findType(dialog,xuiImageGetType(app->context));
     CHECK(preview);
-    if (app->proxy.surfaceLoadFile)
+    if (app->uiFont)
         CHECK(xuiImageGetSurface(preview) && xuiImageGetSource(preview).fW==0);
     CHECK(xuiInputSetText(widthInput,"-3.75")==XUI_OK &&
           clickWidget(app,findButton(dialog,buttons,"应用"),-1,-1) && xideFormViewsHasModal(app));
     CHECK(xuiSetFocusWidget(app->context,widthInput)==XUI_OK && xuiInputSetText(widthInput,"3.7")==XUI_OK &&
           xuiInputSetSelection(widthInput,3,3)==XUI_OK && xuiInputText(app->context,'5')==XUI_OK && settle(app));
     xui_rect_t crop=xuiImageGetSource(preview);
-    if (app->proxy.surfaceLoadFile)
+    if (app->uiFont)
         CHECK(crop.fX==-1 && crop.fY==1 && crop.fW==3 && crop.fH==2);
     CHECK(clickWidget(app,findCheckBox(dialog,xuiCheckBoxGetType(app->context),"显示修改标记"),-1,-1));
     tabsPreview=findNamed(dialog,tabsType,"Tabs 页面预览");
@@ -1191,7 +1183,7 @@ static int testWindow(xide_app* app, uid_context* registry, xide_document* back,
     window=findType(xuiWidgetGetParent(xideFormViewFocus(document)),windowType);
     CHECK(window && xuiWidgetGetWorldRect(window).fW==205 &&
           xuiWindowGetResizeEdges(window)==(XUI_WINDOW_EDGE_LEFT|XUI_WINDOW_EDGE_BOTTOM));
-    if (app->proxy.surfaceLoadFile)
+    if (app->uiFont)
         CHECK(xuiWindowGetIconSurface(window) && xuiWindowGetIconSource(window).fW==2);
     CHECK(xideFormViewCopyAs(app,document,copy,&error) && settle(app));
     CHECK(xideTextFileRead(copy,&saved,&error) && strstr(saved.text,"../tab-icon.png"));
@@ -3750,7 +3742,7 @@ static int runBarsProject(xide_app* app, const char* directory, const char* comp
 static float menuFontHeight(xide_app *app, xui_font font)
 {
     xui_font_metrics_t metrics={0};
-    return font && app->proxy.fontGetMetrics(&app->proxy,font,&metrics)==XUI_OK ? metrics.fLineHeight : 0;
+    return font && xuiFontGetMetrics(font,&metrics)==XUI_OK ? metrics.fLineHeight : 0;
 }
 
 static xui_widget menuChild(xui_widget menu,int row)
@@ -4562,28 +4554,28 @@ static int toastCanvasColors(xide_app* app,xui_widget widget,uint32_t accent)
         desc.iKind=XUI_SURFACE_KIND_TEXTURE;
         desc.iFormat=XUI_SURFACE_FORMAT_RGBA8;
         desc.iFlags=XUI_SURFACE_USAGE_TARGET | XUI_SURFACE_ALPHA_PREMULTIPLIED;
-        if (app->proxy.surfaceCreate(&app->proxy,&frame,&desc)!=XUI_OK) return 0;
+        if (xuiSurfaceCreate(app->context,&frame,&desc)!=XUI_OK) return 0;
         const xui_rect_i_t area={0,0,desc.iWidth,desc.iHeight};
         if (xuiRender(app->context,frame,&area,1)!=XUI_OK || xuiWidgetGetCacheSurface(widget,41)) {
-            app->proxy.surfaceDestroy(&app->proxy,frame);
+            xuiSurfaceReleaseChecked(frame);
             return 0;
         }
         visible=xuiWidgetGetWorldRect(widget);
     } else {
         if (xuiRenderPrepare(app->context)!=XUI_OK) return 0;
         frame=xuiWidgetGetCacheSurface(widget,41);
-        if (!frame || app->proxy.surfaceGetDesc(&app->proxy,frame,&desc)!=XUI_OK ||
+        if (!frame || xuiSurfaceGetDesc(frame,&desc)!=XUI_OK ||
             desc.iWidth<=0 || desc.iHeight<=0) return 0;
     }
     size_t count=(size_t)desc.iWidth*desc.iHeight;
     unsigned char *pixels=malloc(4*count);
     if (!pixels) {
-        if (frameOnly) app->proxy.surfaceDestroy(&app->proxy,frame);
+        if (frameOnly) xuiSurfaceReleaseChecked(frame);
         return 0;
     }
     size_t background=0,progress=0,icon=0,typeStyle=0;
-    int result=app->proxy.surfaceReadRGBA(&app->proxy,frame,pixels,desc.iWidth*4);
-    if (frameOnly) app->proxy.surfaceDestroy(&app->proxy,frame);
+    int result=xuiSurfaceReadRGBA(frame,pixels,desc.iWidth*4);
+    if (frameOnly) xuiSurfaceReleaseChecked(frame);
     for (size_t i=0;result==XUI_OK && i<count;++i) {
         if (frameOnly) {
             float x=(float)(i%(size_t)desc.iWidth),y=(float)(i/(size_t)desc.iWidth);
@@ -4738,7 +4730,7 @@ static int testNotifications(xide_app* app,uid_context* registry,const char* dir
 #ifdef XUI_HAS_TOAST_PREVIEW_WIDGET
     CHECK(previewType==styledToastType);
 #endif
-    if (app->dpiProxy) CHECK(toastWidget && toastCanvasColors(app,toastWidget,0xE47A25FFu));
+    if (app->uiFont) CHECK(toastWidget && toastCanvasColors(app,toastWidget,0xE47A25FFu));
     CHECK(toastWidget && clickWidget(app,toastWidget,3,3) && settle(app));
     toastWidget=xuiWidgetGetNextSibling(xuiWidgetGetParent(findType(canvas,tipType)));
     CHECK(chooseCanvasContextItem(app,toastWidget,(xui_rect_t){48,102,30,16},"编辑此通知") && settle(app));
@@ -4754,7 +4746,7 @@ static int testNotifications(xide_app* app,uid_context* registry,const char* dir
     xui_widget stackPreview=findNamed(dialog,previewType,"通知堆叠预览");
     list=findNamed(dialog,listType,"通知顺序");
     CHECK(stackPreview && list && xuiListViewGetSelected(list)==0);
-    if (app->dpiProxy) CHECK(toastCanvasColors(app,stackPreview,0xE47A25FFu));
+    if (app->uiFont) CHECK(toastCanvasColors(app,stackPreview,0xE47A25FFu));
     CHECK(xuiInputSetText(findNamed(dialog,inputType,"通知标题"),"索引 | 已完成")==XUI_OK &&
           xuiTextEditSetText(findNamed(dialog,xuiTextEditGetType(app->context),"通知正文"),"第一行\n第二行")==XUI_OK &&
           xuiInputSetText(findNamed(dialog,inputType,"显示时间（秒）"),"8.5")==XUI_OK &&
@@ -4768,7 +4760,7 @@ static int testNotifications(xide_app* app,uid_context* registry,const char* dir
     list=findNamed(dialog,listType,"通知顺序");
     stackPreview=findNamed(dialog,previewType,"通知堆叠预览");
     CHECK(selectOptionsListRow(app,list,2) && stackPreview);
-    if (app->dpiProxy) CHECK(toastCanvasColors(app,stackPreview,0x18B8BCFFu));
+    if (app->uiFont) CHECK(toastCanvasColors(app,stackPreview,0x18B8BCFFu));
     CHECK(clickWidget(app,stackPreview,52,37) && settle(app) && xuiListViewGetSelected(list)==2);
     unchanged=_strdup(xuiCodeEditGetText(document->editor));
     CHECK(unchanged && clickWidget(app,findButton(dialog,buttonType,"应用"),-1,-1) && settle(app) &&
@@ -4805,7 +4797,7 @@ static int testNotifications(xide_app* app,uid_context* registry,const char* dir
     toastWidget=xuiWidgetGetNextSibling(xuiWidgetGetParent(findType(canvas,tipType)));
     CHECK(xuiWidgetGetCachePolicy(toastWidget).iPolicy==XUI_CACHE_POLICY_NONE &&
           (xuiWidgetGetCachePolicy(toastWidget).iFlags&XUI_CACHE_DRAW_UNCACHED));
-    if (app->dpiProxy) CHECK(toastCanvasColors(app,toastWidget,0xE47A25FFu));
+    if (app->uiFont) CHECK(toastCanvasColors(app,toastWidget,0xE47A25FFu));
     CHECK(xideFormViewUndo(document,0) && settle(app));
     toastWidget=xuiWidgetGetNextSibling(xuiWidgetGetParent(findType(canvas,tipType)));
     CHECK(xuiWidgetGetCachePolicy(toastWidget).iPolicy==XUI_CACHE_POLICY_SELF);
@@ -4838,7 +4830,7 @@ static int testNotifications(xide_app* app,uid_context* registry,const char* dir
           uid_num(restored,toast,"cache.policy",-1)==XUI_CACHE_POLICY_NONE);
     canvas=xuiWidgetGetParent(xideFormViewFocus(app->activeDocument));
     toastWidget=xuiWidgetGetNextSibling(xuiWidgetGetParent(findType(canvas,tipType)));
-    if (app->dpiProxy) CHECK(toastWidget && toastCanvasColors(app,toastWidget,0xE47A25FFu));
+    if (app->uiFont) CHECK(toastWidget && toastCanvasColors(app,toastWidget,0xE47A25FFu));
 #endif
     CHECK(uidGetProperty(restored,tip,"icon.w",&value)==UID_OK && value.number==2 &&
           uidGetProperty(restored,tip,"data.iconSource",&value)==UID_OK && !strcmp(value.text,"tab-icon.png"));
@@ -12020,12 +12012,12 @@ static uint32_t scrollOverviewColor(xide_app *app,xui_widget overview,int x,int 
     xui_rect_t outer=xuiWidgetGetWorldRect(overview);
     x-=outer.fX;
     y-=outer.fY;
-    if (!surface || app->proxy.surfaceGetDesc(&app->proxy,surface,&desc)!=XUI_OK ||
+    if (!surface || xuiSurfaceGetDesc(surface,&desc)!=XUI_OK ||
         x<0 || x>=desc.iWidth || y<0 || y>=desc.iHeight) return 0;
     unsigned char *pixels=malloc((size_t)desc.iWidth*desc.iHeight*4);
     if (!pixels) return 0;
     uint32_t color=0;
-    if (app->proxy.surfaceReadRGBA(&app->proxy,surface,pixels,desc.iWidth*4)==XUI_OK) {
+    if (xuiSurfaceReadRGBA(surface,pixels,desc.iWidth*4)==XUI_OK) {
         const unsigned char *p=pixels+((size_t)y*desc.iWidth+x)*4;
         color=XUI_COLOR_RGBA(p[0],p[1],p[2],p[3]);
     }
@@ -13456,11 +13448,11 @@ static int canvasColorPixels(xide_app *app,int x,int y,uint32_t rgba)
         .iFlags=XUI_SURFACE_USAGE_TARGET | XUI_SURFACE_ALPHA_PREMULTIPLIED};
     const xui_rect_i_t area={0,0,desc.iWidth,desc.iHeight};
     if (x<2 || x>=desc.iWidth-2 || y<2 || y>=desc.iHeight-2 ||
-        app->proxy.surfaceCreate(&app->proxy,&frame,&desc)!=XUI_OK) return -1;
+        xuiSurfaceCreate(app->context,&frame,&desc)!=XUI_OK) return -1;
     unsigned char *pixels=malloc((size_t)desc.iWidth*desc.iHeight*4);
     int count=-1;
     if (pixels && xuiRender(app->context,frame,&area,1)==XUI_OK &&
-        app->proxy.surfaceReadRGBA(&app->proxy,frame,pixels,desc.iWidth*4)==XUI_OK) {
+        xuiSurfaceReadRGBA(frame,pixels,desc.iWidth*4)==XUI_OK) {
         count=0;
         for (int row=y-2;row<=y+2;++row)
             for (int column=x-2;column<=x+2;++column) {
@@ -13470,7 +13462,7 @@ static int canvasColorPixels(xide_app *app,int x,int y,uint32_t rgba)
             }
     }
     free(pixels);
-    app->proxy.surfaceDestroy(&app->proxy,frame);
+    xuiSurfaceReleaseChecked(frame);
     return count;
 }
 
@@ -15507,23 +15499,23 @@ static int testHyperlinkSharedFont(xide_app *app,xide_document *document,xui_wid
     preview=findNamed(dialog,labels,"字体样例");
     xui_widget size=findNamed(dialog,xuiNumericInputGetType(app->context),"文件字号");
     CHECK(preview && size && xuiNumericInputGetValue(size)==26 &&
-          app->proxy.fontLoadFile(&app->proxy,&expected,fontFile,27,XUI_FONT_FORMAT_TTF)==XUI_OK &&
+          xuiContextXgeLoadFont(app->context,&expected,fontFile,27,XUI_FONT_FORMAT_TTF)==XUI_OK &&
           xuiNumericInputStep(size,1)==XUI_OK && settle(app) && xuiNumericInputGetValue(size)==27);
     xui_font_metrics_t actual={0},reference={0};
-    CHECK(app->proxy.fontGetMetrics(&app->proxy,expected,&reference)==XUI_OK &&
-          app->proxy.fontGetMetrics(&app->proxy,xuiLabelGetFont(preview),&actual)==XUI_OK &&
+    CHECK(xuiFontGetMetrics(expected,&reference)==XUI_OK &&
+          xuiFontGetMetrics(xuiLabelGetFont(preview),&actual)==XUI_OK &&
           actual.fLineHeight==reference.fLineHeight);
     CHECK(clickWidget(app,findButton(dialog,buttons,"应用"),-1,-1) && settle(app));
     CHECK(hyperlinkSharedLayout(findType(canvas,links)) &&
-          app->proxy.fontGetMetrics(&app->proxy,xuiHyperlinkGetFont(findType(canvas,links)),&actual)==XUI_OK &&
+          xuiFontGetMetrics(xuiHyperlinkGetFont(findType(canvas,links)),&actual)==XUI_OK &&
           actual.fLineHeight==reference.fLineHeight);
     CHECK(xideFormViewUndo(document,0) && settle(app) &&
-          app->proxy.fontGetMetrics(&app->proxy,xuiHyperlinkGetFont(findType(canvas,links)),&actual)==XUI_OK &&
+          xuiFontGetMetrics(xuiHyperlinkGetFont(findType(canvas,links)),&actual)==XUI_OK &&
           actual.fLineHeight<reference.fLineHeight && xideFormViewUndo(document,1) && settle(app));
     puts("Hyperlink shared editing: managed layout, authored text preview, named font, live size and history passed.");
     passed=1;
 cleanup:
-    if (expected) app->proxy.fontDestroy(&app->proxy,expected);
+    if (expected) xuiFontReleaseChecked(expected);
     return passed;
 }
 
@@ -15558,7 +15550,7 @@ static int testCommonProperties(xide_app *app,uid_context *registry,const char *
     const char *windows=getenv("WINDIR");
     int chars=windows ? snprintf(system_font,sizeof(system_font),"%s/Fonts/segoeui.ttf",windows) : -1;
     CHECK(chars>0 && (size_t)chars<sizeof(system_font) && CopyFileA(system_font,font_file,FALSE));
-    CHECK(app->proxy.fontLoadFile(&app->proxy,&named,font_file,34,XUI_FONT_FORMAT_TTF)==XUI_OK &&
+    CHECK(xuiContextXgeLoadFont(app->context,&named,font_file,34,XUI_FONT_FORMAT_TTF)==XUI_OK &&
           xuiRegisterFont(app->context,"FormDemo",named)==XUI_OK);
     CHECK(uidDocumentCreate(registry,"CommonForm",&model)==UID_OK);
     uid_id root=uidDocumentRoot(model);
@@ -15687,8 +15679,8 @@ static int testCommonProperties(xide_app *app,uid_context *registry,const char *
           findButton(dialog,buttons,"浏览…") && sample &&
           clickWidget(app,findButton(dialog,buttons,"刷新预览"),-1,-1) && settle(app));
     xui_font_metrics_t sample_metrics={0},normal_metrics={0};
-    CHECK(app->proxy.fontGetMetrics(&app->proxy,xuiLabelGetFont(sample),&sample_metrics)==XUI_OK &&
-          app->proxy.fontGetMetrics(&app->proxy,app->uiFont,&normal_metrics)==XUI_OK &&
+    CHECK(xuiFontGetMetrics(xuiLabelGetFont(sample),&sample_metrics)==XUI_OK &&
+          xuiFontGetMetrics(app->uiFont,&normal_metrics)==XUI_OK &&
           sample_metrics.fLineHeight>normal_metrics.fLineHeight &&
           clickWidget(app,findButton(dialog,buttons,"应用"),-1,-1) && settle(app));
     int updateAll=xuiPropertyGridFindProperty(properties,"cache.updateAllStates");
@@ -15737,7 +15729,7 @@ static int testCommonProperties(xide_app *app,uid_context *registry,const char *
           xuiWidgetGetCachePolicy(findType(canvas,labels)).iFlags==XUI_CACHE_CLEAR_ON_UPDATE);
     CHECK(xideFormViewUndo(document,1) && settle(app) &&
           xuiWidgetGetCachePolicy(findType(canvas,labels)).iFlags==(XUI_CACHE_CLEAR_ON_UPDATE|XUI_CACHE_PINNED));
-    if (app->dpiProxy) CHECK(xuiRenderPrepare(app->context)==XUI_OK &&
+    if (app->uiFont) CHECK(xuiRenderPrepare(app->context)==XUI_OK &&
           xuiWidgetGetCacheSurface(findType(canvas,labels),0)!=NULL);
     xui_widget budgetWidget=xuiWidgetGetNextSibling(findType(canvas,labels));
     CHECK(budgetWidget && xuiWidgetGetRect(budgetWidget).fW==88 && clickWidget(app,budgetWidget,6,6) && settle(app));
@@ -15795,7 +15787,7 @@ static int testCommonProperties(xide_app *app,uid_context *registry,const char *
     passed=1;
 cleanup:
     if (!passed && failure) *failure=error;
-    if (named && app->proxy.fontDestroy) app->proxy.fontDestroy(&app->proxy,named);
+    if (named) xuiFontReleaseChecked(named);
     if (restored) uidDocumentDestroy(restored);
     if (model) uidDocumentDestroy(model);
     xideTextFileClear(&saved);
@@ -16671,10 +16663,10 @@ static int testButtonArtwork(xide_app *app,uid_context *registry,const char *dir
     xui_rect_t rect;
     CHECK(xuiButtonGetIcon(sample,&surface,&rect)==XUI_OK && surface && rect.fW==2 && rect.fH==3 &&
           xuiButtonGetIconColor(sample)==0xDDEEFFCCu &&
-          app->proxy.surfaceGetDesc(&app->proxy,surface,&description)==XUI_OK && description.iWidth==4);
+          xuiSurfaceGetDesc(surface,&description)==XUI_OK && description.iWidth==4);
     CHECK(xuiButtonGetBadgeSurface(sample,&surface,&rect)==XUI_OK && surface && rect.fX==1 && rect.fW==3 &&
           xuiButtonGetBadgeAnchor(sample)==XUI_BUTTON_BADGE_ICON_TOP_RIGHT &&
-          app->proxy.surfaceGetDesc(&app->proxy,surface,&description)==XUI_OK && description.iHeight==4);
+          xuiSurfaceGetDesc(surface,&description)==XUI_OK && description.iHeight==4);
     CHECK(clickWidget(app,sample,12,12) && settle(app));
     xui_widget grid=findType(app->panels[XIDE_FORM_PROPERTIES],xuiPropertyGridGetType(app->context));
     CHECK(beginProperty(app,grid,xuiPropertyGridFindProperty(grid,"data.statePatches")) && settle(app));
@@ -16717,7 +16709,7 @@ static int testButtonArtwork(xide_app *app,uid_context *registry,const char *dir
     canvas=xuiWidgetGetParent(xideFormViewFocus(document));
     sample=findButton(canvas,buttons,"状态按钮");
     CHECK(sample && xuiButtonGetPatch(sample,0,&patch)==XUI_OK && patch.tSrc.fW==2 &&
-          app->proxy.surfaceGetDesc(&app->proxy,patch.pSurface,&description)==XUI_OK && description.iWidth==4);
+          xuiSurfaceGetDesc(patch.pSurface,&description)==XUI_OK && description.iWidth==4);
     CHECK(xideFormViewCopyAs(app,document,copied,&error) && settle(app) && xideTextFileRead(copied,&saved,&error) &&
           strstr(saved.text,"../assets/button.png"));
     xideTextFileClear(&saved);
@@ -16879,7 +16871,7 @@ static int testSingleInput(xide_app *app,uid_context *registry,const char *direc
     xui_input_decoration_desc_t desc={.iSize=sizeof(desc)};
     xui_surface_desc_t dimensions={0};
     CHECK(texture && xuiInputDecorationGetDesc(input,texture,&desc)==XUI_OK && desc.iKind==XUI_INPUT_DECORATION_TEXTURE &&
-          desc.pSurface && app->proxy.surfaceGetDesc(&app->proxy,desc.pSurface,&dimensions)==XUI_OK && dimensions.iWidth==4);
+          desc.pSurface && xuiSurfaceGetDesc(desc.pSurface,&dimensions)==XUI_OK && dimensions.iWidth==4);
     CHECK(clickWidget(app,input,165,18) && settle(app));
     xui_widget grid=findType(app->panels[XIDE_FORM_PROPERTIES],xuiPropertyGridGetType(app->context));
     input=findType(canvas,inputType);
@@ -17145,7 +17137,7 @@ static int testCheckboxIndicator(xide_app *app,uid_context *registry,const char 
     CHECK(sample && xuiCheckBoxGetChecked(sample)==1 &&
           xuiCheckBoxGetIndicatorSurface(sample,&first,&unchecked,&second,&checked)==XUI_OK &&
           unchecked.fW==2 && checked.fW==3 && first && second &&
-          app->proxy.surfaceGetDesc(&app->proxy,first,&bitmap)==XUI_OK && bitmap.iWidth==4);
+          xuiSurfaceGetDesc(first,&bitmap)==XUI_OK && bitmap.iWidth==4);
     CHECK(xideFormViewCopyAs(app,document,copy,&error) && settle(app) &&
           xideTextFileRead(copy,&file,&error) && strstr(file.text,"../assets/check.png"));
     xideTextFileClear(&file);
@@ -17314,7 +17306,7 @@ static int testPanelAppearance(xide_app *app,uid_context *registry,const char *d
     box=findType(canvas,panels);
     xui_surface_desc_t bitmap={0};
     CHECK(box && xuiPanelGetHeaderHeight(box)==61 && xuiPanelGetIconSource(box).fW==2 &&
-          app->proxy.surfaceGetDesc(&app->proxy,xuiPanelGetIconSurface(box),&bitmap)==XUI_OK && bitmap.iWidth==4);
+          xuiSurfaceGetDesc(xuiPanelGetIconSurface(box),&bitmap)==XUI_OK && bitmap.iWidth==4);
     CHECK(xideFormViewCopyAs(app,document,copy,&error) && settle(app) && xideTextFileRead(copy,&file,&error) &&
           strstr(file.text,"../assets/panel.png"));
     xideTextFileClear(&file);
@@ -23621,15 +23613,15 @@ static int designGraphicsFrame(void *data)
     int began=0;
     CHECK(xgeBegin()==XGE_OK);
     began=1;
-    CHECK(xideDpiProxyCreate(&app.dpiProxy,&app.proxy,1)==XUI_OK && xuiCreate(&app.context)==XUI_OK);
-    CHECK(xuiSetErrorCallback(app.context,markdownGraphicsError,NULL)==XUI_OK && xuiSetProxy(app.context,&app.proxy)==XUI_OK &&
+    CHECK(xuiCreate(&app.context)==XUI_OK);
+    CHECK(xuiSetErrorCallback(app.context,markdownGraphicsError,NULL)==XUI_OK &&
           xuiInputViewport(app.context,app.viewportWidth,app.viewportHeight)==XUI_OK && xuiInputDpi(app.context,1)==XUI_OK &&
           ideThemeInit(app.context,IDE_THEME_CLASSIC)==XUI_OK);
     const char *windows=getenv("WINDIR");
     char path[MAX_PATH];
     int length=windows ? snprintf(path,sizeof(path),"%s/Fonts/segoeui.ttf",windows) : -1;
     CHECK(length>0 && (size_t)length<sizeof(path) &&
-          app.proxy.fontLoadFile(&app.proxy,&app.uiFont,path,18,XUI_FONT_FORMAT_TTF)==XUI_OK &&
+          xuiContextXgeLoadFont(app.context,&app.uiFont,path,18,XUI_FONT_FORMAT_TTF)==XUI_OK &&
           xuiSetDefaultFont(app.context,app.uiFont)==XUI_OK);
     CHECK(xideWorkbenchCreate(&app)==XUI_OK && settle(&app));
     if (fixture->kind==DESIGN_GRAPHICS_DOCK_AUTHORING) {
@@ -23872,7 +23864,6 @@ cleanup:
     if (!fixture->passed && fixture->failure) *fixture->failure=error;
     if (began) (void)xgeEnd();
     if (app.context) xideAppDestroy(&app);
-    else xideDpiProxyDestroy(app.dpiProxy);
     xgeQuit();
     return XGE_OK;
 }
@@ -25358,7 +25349,6 @@ int main(int argc, char** argv)
     app.noSession = 1;
     app.viewportWidth = 1280;
     app.viewportHeight = 800;
-    app.proxy.textMeasure = measureHeadless;
     CHECK(xuiCreate(&app.context) == XUI_OK && ideThemeInit(app.context, IDE_THEME_CLASSIC) == XUI_OK);
     CHECK(xuiInputViewport(app.context, 1280, 800) == XUI_OK && xideWorkbenchCreate(&app) == XUI_OK && settle(&app));
     if (argc==4 && !strcmp(argv[3],"terminal")) {

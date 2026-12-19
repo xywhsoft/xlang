@@ -53,13 +53,13 @@ static int layoutContent(xui_widget content,xui_rect_t area,void* user)
     xide_app* a=user; struct xide_about_view* v=a->aboutView;
     float scale=xideUiFontScale(a),line=20*scale;
     xui_font_metrics_t metrics={0};
-    if(a->proxy.fontGetMetrics(&a->proxy,a->uiFont,&metrics)==XUI_OK && metrics.fLineHeight>0) line=ceilf(metrics.fLineHeight);
+    if(xuiFontGetMetrics(a->uiFont,&metrics)==XUI_OK && metrics.fLineHeight>0) line=ceilf(metrics.fLineHeight);
     float names=0,values=0;
     for(int i=0;i<6;++i) {
         xui_vec2_t size={0};
-        TRY(xideDpiTextMeasure(&a->proxy,a->uiFont,xuiLabelGetText(v->names[i]),&size)); names=fmaxf(names,ceilf(size.fX));
+        TRY(xuiTextMeasure(&(xui_text_item_t){.iSize=sizeof(xui_text_item_t),.pFont=a->uiFont,.sText=xuiLabelGetText(v->names[i]),.iTextSize=-1},&size)); names=fmaxf(names,ceilf(size.fX));
         const char* text=i<2 ? xuiLabelGetText(v->values[i]) : xuiHyperlinkGetText(v->values[i]);
-        TRY(xideDpiTextMeasure(&a->proxy,a->uiFont,text,&size)); values=fmaxf(values,ceilf(size.fX));
+        TRY(xuiTextMeasure(&(xui_text_item_t){.iSize=sizeof(xui_text_item_t),.pFont=a->uiFont,.sText=text,.iTextSize=-1},&size)); values=fmaxf(values,ceilf(size.fX));
     }
     float gap=20*scale,group=fminf(area.fW,names+gap+values),x=area.fX+(area.fW-group)/2;
     float compact=fminf(1,fmaxf(0,(area.fH-9*line)/(60*scale)));

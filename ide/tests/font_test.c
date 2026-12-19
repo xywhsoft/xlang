@@ -36,9 +36,9 @@ static xui_widget listIn(xide_app* app,xui_widget widget)
 static int capture(xide_app* app,const char* path)
 {
     xui_rect_i_t rect={0,0,app->viewportWidth,app->viewportHeight}; size_t bytes=(size_t)rect.iW*(size_t)rect.iH*4; unsigned char* pixels=malloc(bytes); if(!pixels) return 0;
-    int ret=xuiUpdate(app->context,0); if(ret==XUI_OK) ret=app->proxy.surfaceClear(&app->proxy,app->target,0xffeeeeeeu);
+    int ret=xuiUpdate(app->context,0); if(ret==XUI_OK) ret=xuiSurfaceClear(app->target,0xffeeeeeeu);
     if(ret==XUI_OK) ret=xuiRender(app->context,app->target,&rect,1);
-    if(ret==XUI_OK) ret=app->proxy.surfaceReadRGBA(&app->proxy,app->target,pixels,rect.iW*4);
+    if(ret==XUI_OK) ret=xuiSurfaceReadRGBA(app->target,pixels,rect.iW*4);
     if(ret==XUI_OK) ret=xgeImageSavePNG(path,rect.iW,rect.iH,pixels,rect.iW*4);
     free(pixels); return ret==XUI_OK;
 }
@@ -90,7 +90,7 @@ static int verify(void* user)
     CHECK(xuiCodeDocumentUndo(xuiCodeEditGetDocument(xl->editor))==XUI_OK && !strcmp(xuiCodeEditGetText(xl->editor),""));
     CHECK(xideSettingsLoad(&loaded,settings,&error) && loaded.editorFontSize==24 && xidePathEqual(loaded.editorFont,font) && xidePathEqual(loaded.compiler,compiler));
     CHECK(xrtValueObjectGet(loaded.source,sv("future")) && xrtValueObjectGet(xrtValueObjectGet(loaded.source,sv("editor")),sv("futureEditor")));
-    float cellWidth=0,cellHeight=0,padding=0; xui_vec2_t measured={0}; CHECK(xuiTerminalGetMetrics(app.panels[XIDE_TERMINAL],&cellWidth,&cellHeight,&padding)==XUI_OK && xideDpiTextMeasure(&app.proxy,app.codeFont," ",&measured)==XUI_OK);
+    float cellWidth=0,cellHeight=0,padding=0; xui_vec2_t measured={0}; CHECK(xuiTerminalGetMetrics(app.panels[XIDE_TERMINAL],&cellWidth,&cellHeight,&padding)==XUI_OK && xuiTextMeasure(&(xui_text_item_t){.iSize=sizeof(xui_text_item_t),.pFont=app.codeFont,.sText=" ",.iTextSize=-1},&measured)==XUI_OK);
     CHECK(fabsf(cellWidth-roundf(measured.fX))<0.01f && fabsf(cellHeight-roundf(xideEditorLineHeight(&app)))<0.01f && xuiCodeEditGetFont(app.panels[XIDE_OUTPUT])==app.codeFont);
     xide_document* fresh=xideDocumentNew(&app.documents,"xlang",&error); CHECK(fresh && xuiCodeEditGetFont(fresh->editor)==app.codeFont);
     xideWorkbenchShowHelp(&app,0); CHECK(settle(&app) && xuiCodeEditGetFont(app.helpExample)==app.codeFont);
@@ -106,7 +106,7 @@ static int verify(void* user)
     CHECK(xgeEnd()==XGE_OK); began=0; xideAppDestroy(&app); memset(&app,0,sizeof(app)); app.hidden=1; app.noSession=1; app.maxFrames=1; app.settingsPath=settings;
     CHECK(xideAppCreate(&app)==XUI_OK && app.codeFontSize==24 && xidePathEqual(app.codeFontPath,font));
     CHECK(xgeBegin()==XGE_OK); began=1; CHECK(settle(&app));
-    xui_font_metrics_t metrics={0}; CHECK(app.proxy.fontGetMetrics(&app.proxy,app.codeFont,&metrics)==XUI_OK && fabsf(metrics.fSize-24)<0.01f);
+    xui_font_metrics_t metrics={0}; CHECK(xuiFontGetMetrics(app.codeFont,&metrics)==XUI_OK && fabsf(metrics.fSize-24)<0.01f);
     puts("font_test passed: Unicode real fonts, native modal apply/cancel/reset boundaries, malformed/size/conflict and scroll rollback, C/xlang versions/selection/undo/languages, closed/new documents, pooled completion fonts, help/output/terminal metrics and restart preferences.");
 cleanup:
     if(began) xgeEnd();

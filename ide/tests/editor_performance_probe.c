@@ -3,7 +3,6 @@
 #include "app/xide_app.h"
 #include "ui/editor_view.h"
 #include "platform/path.h"
-#include "platform/dpi_proxy.h"
 #include <math.h>
 #include <windows.h>
 #include <psapi.h>
@@ -45,7 +44,7 @@ static int verifyPrecision(fixture* f,xui_rect_t caret,float sx) {
  REQUIRE(text);
  REQUIRE(xuiCodeDocumentCopyRange(xuiCodeEditGetDocument(f->doc->editor),0,(int)f->bytes,text,(int)f->bytes+1,NULL)==XUI_OK);
  xui_text_item_t item={0};item.iSize=sizeof(item);item.pFont=a->codeFont;item.sText=text;item.iTextSize=(int)f->bytes;
- REQUIRE(a->proxy.textShape(&a->proxy,&item,&shape)==XUI_OK);
+ REQUIRE(xuiTextShape(a->context,&item,&shape)==XUI_OK);
  for(int i=0;i<shape.iClusterCount;++i) precisionOracleCluster(&shape.pClusters[i],&oracle);
  free(text);REQUIRE(oracle.positions>0 && oracle.lastEnd==(int)f->bytes);
  float rounded=(float)oracle.advance;long double tolerance=fmaxl(.5L,(long double)nextafterf(rounded,INFINITY)-rounded);
@@ -72,7 +71,7 @@ static int tick(void* data) {
   f->started=1;a->hidden=1;a->noSession=1;a->highDpi=1;a->dpiOverride=1.25f;const char* dpi=getenv("XLANG_PROBE_DPI");if(dpi)a->dpiOverride=strtof(dpi,NULL);REQUIRE(a->dpiOverride>=1.0f && a->dpiOverride<=2.0f);a->settingsPath=f->settings;
   REQUIRE(xideAppCreate(a)==XUI_OK);
   f->initialDpi=a->dpiOverride;f->dpiCycle=getenv("XLANG_PROBE_DPI_CYCLE")!=NULL;
-  if(f->dpiCycle)REQUIRE(a->proxy.fontGetMetrics(&a->proxy,a->codeFont,&f->logicalMetrics)==XUI_OK);
+  if(f->dpiCycle)REQUIRE(xuiFontGetMetrics(a->codeFont,&f->logicalMetrics)==XUI_OK);
   xui_interaction_policy_t policy={0};policy.iSize=sizeof(policy);
   REQUIRE(xuiGetInteractionPolicy(a->context,&policy)==XUI_OK);policy.fCaretBlinkSeconds=0;
   REQUIRE(xuiSetInteractionPolicy(a->context,&policy)==XUI_OK);f->window=(HWND)xgePlatformNativeHandle();REQUIRE(f->window);
@@ -145,8 +144,8 @@ static int tick(void* data) {
  if(f->dpiCycle && (f->tick==13 || f->tick==16 || f->tick==19 || f->tick==22)) {
   xui_font_metrics_t logical={0},physical={0};xui_code_selection_t selection={0};float sx=0,sy=0;
   REQUIRE(fabsf(a->dpiScale-a->dpiOverride)<0.001f);
-  REQUIRE(a->proxy.fontGetMetrics(&a->proxy,a->codeFont,&logical)==XUI_OK && !memcmp(&logical,&f->logicalMetrics,sizeof(logical)));
-  REQUIRE(xideDpiFontPixelMetrics(a->dpiProxy,a->codeFont,&physical)==XUI_OK && fabsf(physical.fSize-logical.fSize*a->dpiScale)<0.01f);
+  REQUIRE(xuiFontGetMetrics(a->codeFont,&logical)==XUI_OK && !memcmp(&logical,&f->logicalMetrics,sizeof(logical)));
+  REQUIRE(xuiFontGetPixelMetrics(a->codeFont,&physical)==XUI_OK && fabsf(physical.fSize-logical.fSize*a->dpiScale)<0.01f);
   REQUIRE(!f->doc->dirty && (size_t)xuiCodeDocumentGetLength(xuiCodeEditGetDocument(f->doc->editor))==f->bytes);
   REQUIRE(!strcmp(f->doc->language,f->language) && !strcmp(xuiCodeEditGetLanguage(f->doc->editor),f->language));
   REQUIRE(xuiCodeSelectionGetState(xuiCodeEditGetSelection(f->doc->editor),&selection)==XUI_OK && selection.iCaretOffset==f->cycleSelection.iCaretOffset && selection.iAnchorOffset==f->cycleSelection.iAnchorOffset);

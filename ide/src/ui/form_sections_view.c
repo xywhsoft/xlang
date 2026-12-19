@@ -69,25 +69,23 @@ static int readCrop(xide_form_sections_view* view, uid_section* crop)
 
 static void clearTabIcon(xide_form_sections_view* view, int index)
 {
-    xui_proxy_t* proxy=&view->app->proxy;
     tab_icon* icon=&view->icons[index];
-    if (icon->surface) proxy->surfaceDestroy(proxy,icon->surface);
+    if (icon->surface) xuiSurfaceReleaseChecked(icon->surface);
     free(icon->source);
     *icon=(tab_icon){0};
 }
 
 static xui_surface tabIcon(xide_form_sections_view* view, int index, const char* source)
 {
-    xui_proxy_t* proxy=&view->app->proxy;
     tab_icon* icon=&view->icons[index];
     if (source && icon->source && !strcmp(source,icon->source)) return icon->surface;
     clearTabIcon(view,index);
-    if (!source || !*source || !proxy->surfaceLoadFile || !proxy->surfaceDestroy) return NULL;
+    if (!source || !*source) return NULL;
     icon->source=_strdup(source);
     if (!icon->source) return NULL;
     char* path=xidePathResolve(view->directory,source);
     xerror* previous=xrtTakeError();
-    if (path) (void)proxy->surfaceLoadFile(proxy,&icon->surface,path,XUI_SURFACE_ALPHA_PREMULTIPLIED);
+    if (path) (void)xuiSurfaceLoadFile(view->app->context,&icon->surface,path,XUI_SURFACE_ALPHA_PREMULTIPLIED);
     xrtErrorFree(xrtTakeError());
     xrtSetErrorTake(previous);
     free(path);

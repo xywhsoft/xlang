@@ -67,7 +67,7 @@ static xvalue* record(const char* phase)
 static void barrier(const char* phase)
 { xvalue* value=record(phase); if(!value || !writeValue("barrier.json",value)) ExitProcess(81); xrtValueRelease(value); for(;;) Sleep(25); }
 static int capture(const char* leaf)
-{ char* path=xidePathResolve(fixtureRoot,leaf); xui_rect_i_t r={0,0,liveApp->viewportWidth,liveApp->viewportHeight}; int okay=path && xuiLayout(liveApp->context)==XUI_OK && xuiUpdate(liveApp->context,0)==XUI_OK && liveApp->proxy.surfaceClear(&liveApp->proxy,liveApp->target,0xffeeeeeeu)==XUI_OK && xuiRender(liveApp->context,liveApp->target,&r,1)==XUI_OK && xideAppCapture(liveApp,path)==XGE_OK; free(path); return okay; }
+{ char* path=xidePathResolve(fixtureRoot,leaf); xui_rect_i_t r={0,0,liveApp->viewportWidth,liveApp->viewportHeight}; int okay=path && xuiLayout(liveApp->context)==XUI_OK && xuiUpdate(liveApp->context,0)==XUI_OK && xuiSurfaceClear(liveApp->target,0xffeeeeeeu)==XUI_OK && xuiRender(liveApp->context,liveApp->target,&r,1)==XUI_OK && xideAppCapture(liveApp,path)==XGE_OK; free(path); return okay; }
 static char* migrationMarkerPath(void)
 {
  char* index=xideSessionGlobalPath(liveApp,XIDE_GLOBAL_INDEX),*global=index ? xidePathDirectory(index) : NULL,*directory=global ? xidePathResolve(global,"migrations") : NULL,*pattern=directory ? xidePathResolveLexical(directory,"*") : NULL;

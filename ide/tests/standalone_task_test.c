@@ -20,7 +20,7 @@ static int writeText(const char* path,const char* text) { return xrtFileWriteAto
 static int settle(xide_app* a) { if(xuiDispatchPendingEvents(a->context)!=XUI_OK) return 0; xideTaskViewPoll(a); xideEditorPoll(a); xideWorkbenchLayout(a); return xuiLayout(a->context)==XUI_OK && !a->frameError; }
 static int waitTask(xide_app* a,xide_task* t,xide_task_info* info) { ULONGLONG until=GetTickCount64()+45000; do { if(!settle(a)) return 0; xideTaskInfo(t,info); if(info->phase==XIDE_TASK_DONE && xideTaskViewSettled(a)) return 1; Sleep(5); } while(GetTickCount64()<until); return 0; }
 static int key(xide_app* a,int code) { return (!a->activeDocument || xideEditorShow(a,a->activeDocument)==XUI_OK) && xuiInputKeyDownEx(a->context,code,0,NULL)==XUI_OK && xuiInputKeyUpEx(a->context,code,0,NULL)==XUI_OK && settle(a); }
-static int capture(xide_app* a,const char* path) { xui_rect_i_t rect={0,0,a->viewportWidth,a->viewportHeight}; return xuiUpdate(a->context,0)==XUI_OK && a->proxy.surfaceClear(&a->proxy,a->target,0xffffffffu)==XUI_OK && xuiRender(a->context,a->target,&rect,1)==XUI_OK && xideAppCapture(a,path)==XGE_OK; }
+static int capture(xide_app* a,const char* path) { xui_rect_i_t rect={0,0,a->viewportWidth,a->viewportHeight}; return xuiUpdate(a->context,0)==XUI_OK && xuiSurfaceClear(a->target,0xffffffffu)==XUI_OK && xuiRender(a->context,a->target,&rect,1)==XUI_OK && xideAppCapture(a,path)==XGE_OK; }
 static int toolbarClick(xide_app* a,xui_rect_t rect)
 {
     float x=rect.fX+rect.fW/2,y=rect.fY+rect.fH/2;

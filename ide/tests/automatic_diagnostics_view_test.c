@@ -75,7 +75,7 @@ static int waitGroup(xide_app* app,const char* path,size_t count)
 }
 static int marks(xide_document* d) {return xuiCodeAnnotationGetDiagnosticCount(xuiCodeEditGetAnnotations(d->editor));}
 static int capture(xide_app* app,const char* root,const char* name)
-{char* path=xidePathResolve(root,name);xui_rect_i_t clip={0,0,app->viewportWidth,app->viewportHeight};int okay=path && settle(app) && xuiUpdate(app->context,0)==XUI_OK && app->proxy.surfaceClear(&app->proxy,app->target,0xffeeeeeeu)==XUI_OK && xuiRender(app->context,app->target,&clip,1)==XUI_OK && xideAppCapture(app,path)==XGE_OK;free(path);return okay;}
+{char* path=xidePathResolve(root,name);xui_rect_i_t clip={0,0,app->viewportWidth,app->viewportHeight};int okay=path && settle(app) && xuiUpdate(app->context,0)==XUI_OK && xuiSurfaceClear(app->target,0xffeeeeeeu)==XUI_OK && xuiRender(app->context,app->target,&clip,1)==XUI_OK && xideAppCapture(app,path)==XGE_OK;free(path);return okay;}
 typedef struct stream_gate {HANDLE entered,release;LONG done;} stream_gate;
 static void blockWorker(void* value) {stream_gate* gate=value;SetEvent(gate->entered);WaitForSingleObject(gate->release,15000);InterlockedExchange(&gate->done,1);}
 static int injectOwned(xvalue* value,size_t bytes,void* user) {return automaticReceive(user,value,bytes);}

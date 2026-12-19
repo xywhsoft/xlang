@@ -1,14 +1,14 @@
 /* Fixed categories; external manifests add definitions, never replace the UI. */
 xui_widget xideHomeNewWindow(xide_app* a) {return a && a->homeView ? a->homeView->newWindow:NULL;}
-static float templateLineHeight(xide_app* a) {xui_font_metrics_t m={0};a->proxy.fontGetMetrics(&a->proxy,a->uiFont,&m);return fmaxf(20*xideUiFontScale(a),ceilf(m.fLineHeight));}
+static float templateLineHeight(xide_app* a) {xui_font_metrics_t m={0};xuiFontGetMetrics(a->uiFont,&m);return fmaxf(20*xideUiFontScale(a),ceilf(m.fLineHeight));}
 static int templateDrawText(xide_app* a,xui_draw_context draw,const char* text,xui_rect_t r,uint32_t color,int flags) {
     if(r.fW<=0 || r.fH<=0)return XUI_OK;
     xui_text_item_t item={0};item.iSize=sizeof(item);item.pFont=a->uiFont;item.sText=text;item.iTextSize=-1;item.iFlags=XUI_TEXT_SHAPE_DEFAULT;
-    return a->proxy.drawText(&a->proxy,draw,&item,r,color,flags|XUI_TEXT_CLIP);
+    return xuiDrawText(draw,&item,r,color,flags|XUI_TEXT_CLIP);
 }
 static float templateMeasure(xide_app* a,const char* text,size_t size) {
     xui_text_item_t item={0};item.iSize=sizeof(item);item.pFont=a->uiFont;item.sText=text;item.iTextSize=(int)size;item.iFlags=XUI_TEXT_SHAPE_DEFAULT;xui_vec2_t measured={0};
-    return a->proxy.textMeasure(&a->proxy,&item,&measured)==XUI_OK ? measured.fX:0;
+    return xuiTextMeasure(&item,&measured)==XUI_OK ? measured.fX:0;
 }
 static size_t templatePrefix(xide_app* a,const char* text,float width) {
     size_t n=strlen(text),at=0,last=0;
@@ -72,25 +72,25 @@ static void homeTemplateIcon(xide_app* a,int i) {
     char* path=d->builtin||!*d->icon ? (v->iconRoot ? xidePathResolve(v->iconRoot,name):NULL):xidePathResolve(d->root,d->icon);
     if(!path)return;
     xui_surface icon=NULL;xui_surface_desc_t desc={0};
-    int result=xidePathHasExtension(path,".svg") ? a->proxy.surfaceLoadSvgFile(&a->proxy,&icon,path,384,288,0):a->proxy.surfaceLoadFile(&a->proxy,&icon,path,0);
+    int result=xidePathHasExtension(path,".svg") ? xuiSurfaceLoadSvgFile(a->context,&icon,path,384,288,0):xuiSurfaceLoadFile(a->context,&icon,path,0);
     free(path);
-    if(result==XUI_OK && icon && a->proxy.surfaceGetDesc(&a->proxy,icon,&desc)==XUI_OK && desc.iWidth>0 && desc.iHeight>0){
+    if(result==XUI_OK && icon && xuiSurfaceGetDesc(icon,&desc)==XUI_OK && desc.iWidth>0 && desc.iHeight>0){
         v->icons[i]=icon;v->iconSources[i]=(xui_rect_t){0,0,(float)desc.iWidth,(float)desc.iHeight};
-    }else if(icon)a->proxy.surfaceDestroy(&a->proxy,icon);
+    }else if(icon)xuiSurfaceReleaseChecked(icon);
 }
 static int homeTemplateRow(xui_widget w,int index,xui_draw_context draw,xui_rect_t r,int state,void* user) {
     (void)w;xide_app* a=user;struct xide_home_view* v=a->homeView;const xide_template_definition* d=homeTemplate(a,index);if(!d)return XUI_OK;
     float s=xideUiFontScale(a),pad=12*s,iconW=96*s,iconH=72*s,gap=16*s,line=templateLineHeight(a);uint32_t text=ideThemeColor(a->theme,IDE_TEXT);
-    if(state&(XUI_LIST_ITEM_SELECTED|XUI_LIST_ITEM_HOVER)){uint32_t color=ideThemeColor(a->theme,(state&XUI_LIST_ITEM_SELECTED) ? IDE_SELECTION:IDE_HOVER);TRY(a->proxy.drawRectFill(&a->proxy,draw,r,color));}
+    if(state&(XUI_LIST_ITEM_SELECTED|XUI_LIST_ITEM_HOVER)){uint32_t color=ideThemeColor(a->theme,(state&XUI_LIST_ITEM_SELECTED) ? IDE_SELECTION:IDE_HOVER);TRY(xuiDrawRectFill(draw,r,color));}
     int id=v->visible[index];homeTemplateIcon(a,id);xui_surface image=v->icons[id];
-    if(image){xui_rect_t src=v->iconSources[id];float factor=fminf(iconW/src.fW,iconH/src.fH),width=src.fW*factor,height=src.fH*factor;TRY(a->proxy.drawSurface(&a->proxy,draw,image,src,(xui_rect_t){r.fX+pad+(iconW-width)/2,r.fY+(r.fH-height)/2,width,height},XUI_COLOR_WHITE,0));}
+    if(image){xui_rect_t src=v->iconSources[id];float factor=fminf(iconW/src.fW,iconH/src.fH),width=src.fW*factor,height=src.fH*factor;TRY(xuiDrawSurface(draw,image,src,(xui_rect_t){r.fX+pad+(iconW-width)/2,r.fY+(r.fH-height)/2,width,height},XUI_COLOR_WHITE,0));}
     float x=r.fX+pad+iconW+gap,width=fmaxf(0,r.fW-2*pad-iconW-gap);xui_rect_t title,meta,link;homeTemplateHeader(a,index,r,&title,&meta,&link);
     char metadata[256];snprintf(metadata,sizeof(metadata),"%s%s%s",d->author,*d->author&&*d->version ? " · ":"",d->version);
     TRY(templateDrawText(a,draw,d->title,title,text,XUI_TEXT_ALIGN_LEFT));
     TRY(templateDrawText(a,draw,metadata,meta,ideThemeColor(a->theme,IDE_MUTED),XUI_TEXT_ALIGN_LEFT));
-    if(link.fW>0){uint32_t color=ideThemeColor(a->theme,IDE_ACCENT);TRY(templateDrawText(a,draw,"点击查看说明",link,color,XUI_TEXT_ALIGN_RIGHT));TRY(a->proxy.drawRectFill(&a->proxy,draw,(xui_rect_t){link.fX,link.fY+link.fH-2,link.fW,1},color));}
+    if(link.fW>0){uint32_t color=ideThemeColor(a->theme,IDE_ACCENT);TRY(templateDrawText(a,draw,"点击查看说明",link,color,XUI_TEXT_ALIGN_RIGHT));TRY(xuiDrawRectFill(draw,(xui_rect_t){link.fX,link.fY+link.fH-2,link.fW,1},color));}
     for(int i=0;i<2;++i)TRY(templateDrawText(a,draw,v->descriptions[id][i],(xui_rect_t){x,title.fY+line+6*s+i*line,width,line},text,XUI_TEXT_ALIGN_LEFT));
-    if(state&XUI_LIST_ITEM_FOCUS)TRY(a->proxy.drawRectStroke(&a->proxy,draw,(xui_rect_t){r.fX+1,r.fY+1,r.fW-2,r.fH-2},1,ideThemeColor(a->theme,IDE_BORDER)));
+    if(state&XUI_LIST_ITEM_FOCUS)TRY(xuiDrawRectStroke(draw,(xui_rect_t){r.fX+1,r.fY+1,r.fW-2,r.fH-2},1,ideThemeColor(a->theme,IDE_BORDER)));
     return 1;
 }
 static int homeTemplateCategory(enum xide_template_kind kind){return kind==XIDE_TEMPLATE_WORKSPACE ? 4:kind==XIDE_TEMPLATE_PROJECT ? 2:3;}
@@ -98,8 +98,8 @@ static int homeCategoryIcon(xui_widget w,int id,xui_draw_context draw,xui_rect_t
     (void)w;(void)state;xide_app* a=user;struct xide_home_view* v=a->homeView;
     if(id>=100&&id-100<v->categoryCount)id=homeTemplateCategory(v->templates.items[v->categoryDefinition[id-100]].kind);
     int kind=id==1 ? 0:id==4 ? 3:id==3 ? 2:1;xui_surface icon=v->categoryIcons[kind];if(!icon)return 0;
-    xui_surface_desc_t desc={0};TRY(a->proxy.surfaceGetDesc(&a->proxy,icon,&desc));
-    TRY(a->proxy.drawSurface(&a->proxy,draw,icon,(xui_rect_t){0,0,desc.iWidth,desc.iHeight},(xui_rect_t){r.fX,r.fY+(r.fH-16)/2,16,16},XUI_COLOR_WHITE,0));return 1;
+    xui_surface_desc_t desc={0};TRY(xuiSurfaceGetDesc(icon,&desc));
+    TRY(xuiDrawSurface(draw,icon,(xui_rect_t){0,0,desc.iWidth,desc.iHeight},(xui_rect_t){r.fX,r.fY+(r.fH-16)/2,16,16},XUI_COLOR_WHITE,0));return 1;
 }
 static int homeTemplateLinkAt(xide_app* a,int x,int y) {
     xui_widget list=xideHomeControl(a,XIDE_HOME_TEMPLATES);xui_rect_t world=xuiWidgetGetWorldRect(list);x-=world.fX;y-=world.fY;
@@ -249,7 +249,7 @@ static int homeTemplatesLoad(xide_app* a) {
     v->descriptions=calloc(v->templates.count,sizeof(*v->descriptions));if(!v->descriptions)return XUI_ERROR_OUT_OF_MEMORY;
     wchar_t binary[32768];char utf8[32768*3];DWORD got=GetModuleFileNameW(NULL,binary,32768);char* exe=NULL;if(got&&WideCharToMultiByte(CP_UTF8,0,binary,-1,utf8,sizeof(utf8),NULL,NULL))exe=xidePathDirectory(utf8);
     v->iconRoot=exe;
-    const char* categoryNames[]={"tree-local","tree-project","tree-file","tree-workspace"};for(int i=0;i<4;++i){char name[128];snprintf(name,sizeof(name),"data/template-icons/%s%s.png",categoryNames[i],a->dpiScale>1 ? "@2x":"");char* path=exe ? xidePathResolve(exe,name):NULL;if(path){int result=a->proxy.surfaceLoadFile(&a->proxy,&v->categoryIcons[i],path,0);if(result!=XUI_OK)v->categoryIcons[i]=NULL;free(path);}}
+    const char* categoryNames[]={"tree-local","tree-project","tree-file","tree-workspace"};for(int i=0;i<4;++i){char name[128];snprintf(name,sizeof(name),"data/template-icons/%s%s.png",categoryNames[i],a->dpiScale>1 ? "@2x":"");char* path=exe ? xidePathResolve(exe,name):NULL;if(path){int result=xuiSurfaceLoadFile(a->context,&v->categoryIcons[i],path,0);if(result!=XUI_OK)v->categoryIcons[i]=NULL;free(path);}}
     v->templatesLoaded=1;return XUI_OK;
 }
 static int homeNewBuild(xide_app* a) {
@@ -311,8 +311,8 @@ static void homeNewLayout(xide_app* a) {
         return;
     }
     homeNewReset(a);
-    for(size_t i=0;i<v->templates.count;++i)if(v->icons[i])a->proxy.surfaceDestroy(&a->proxy,v->icons[i]);
-    for(int i=0;i<4;++i)if(v->categoryIcons[i])a->proxy.surfaceDestroy(&a->proxy,v->categoryIcons[i]);
+    for(size_t i=0;i<v->templates.count;++i)if(v->icons[i])xuiSurfaceReleaseChecked(v->icons[i]);
+    for(int i=0;i<4;++i)if(v->categoryIcons[i])xuiSurfaceReleaseChecked(v->categoryIcons[i]);
     memset(v->icons,0,sizeof(v->icons));memset(v->iconTried,0,sizeof(v->iconTried));
     memset(v->categoryIcons,0,sizeof(v->categoryIcons));
     free(v->iconRoot);free(v->descriptions);xideTemplateRegistryClear(&v->templates);

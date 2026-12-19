@@ -27,7 +27,7 @@ static int pointer(xide_app* app,xui_rect_t r)
 static int click(xide_app* app,int control)
 { xui_widget w=xideRecoveryViewControl(app,control),scroll=xideDialogGetScrollViewWidget(xideRecoveryViewWindow(app)); return settle(app) && xideTestReveal(scroll,w)==XUI_OK && settle(app) && pointer(app,xuiWidgetGetWorldRect(w)); }
 static int capture(xide_app* app,const char* path)
-{ xui_rect_i_t r={0,0,app->viewportWidth,app->viewportHeight}; return settle(app) && xuiUpdate(app->context,0)==XUI_OK && app->proxy.surfaceClear(&app->proxy,app->target,0xffeeeeeeu)==XUI_OK && xuiRender(app->context,app->target,&r,1)==XUI_OK && xideAppCapture(app,path)==XUI_OK; }
+{ xui_rect_i_t r={0,0,app->viewportWidth,app->viewportHeight}; return settle(app) && xuiUpdate(app->context,0)==XUI_OK && xuiSurfaceClear(app->target,0xffeeeeeeu)==XUI_OK && xuiRender(app->context,app->target,&r,1)==XUI_OK && xideAppCapture(app,path)==XUI_OK; }
 #include "platform/window_state.h"
 static int chooseGlobal(xide_app* app,int kind)
 {

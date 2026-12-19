@@ -26,7 +26,6 @@ typedef struct form_preview {
     uid_document* document;
     uid_preview* scene;
     xui_context context;
-    xui_proxy_t proxy;
     xui_widget host;
     xui_font font;
     xui_surface target;
@@ -108,9 +107,9 @@ static int resizePreview(form_preview* preview,int width,int height)
     xui_surface_desc_t desc={.iKind=XUI_SURFACE_KIND_TEXTURE,.iWidth=width,.iHeight=height,
         .iFormat=XUI_SURFACE_FORMAT_RGBA8,.iFlags=XUI_SURFACE_USAGE_TARGET|XUI_SURFACE_ALPHA_PREMULTIPLIED};
     xui_surface next=NULL;
-    int result=preview->proxy.surfaceCreate(&preview->proxy,&next,&desc);
+    int result=xuiSurfaceCreate(preview->context,&next,&desc);
     if (result) return result;
-    if (preview->target) preview->proxy.surfaceDestroy(&preview->proxy,preview->target);
+    if (preview->target) xuiSurfaceReleaseChecked(preview->target);
     preview->target=next;
     preview->width=width;
     preview->height=height;
@@ -123,15 +122,13 @@ static int resizePreview(form_preview* preview,int width,int height)
 
 static int initializePreview(form_preview* preview,int width,int height)
 {
-    preview->proxy=xuiProxyXge();
     int result=xuiCreate(&preview->context);
-    if (!result) result=xuiSetProxy(preview->context,&preview->proxy);
     if (!result) result=xuiSetLanguage(preview->context,XUI_LANGUAGE_ZH);
     if (!result) result=xuiWidgetCreate(preview->context,&preview->host);
     if (!result) result=xuiSetRootWidget(preview->context,preview->host);
     char* fontPath=xideUiFontDefaultPath();
     if (!result && fontPath)
-        result=preview->proxy.fontLoadFile(&preview->proxy,&preview->font,fontPath,18,XUI_FONT_FORMAT_TTF);
+        result=xuiContextXgeLoadFont(preview->context,&preview->font,fontPath,18,XUI_FONT_FORMAT_TTF);
     free(fontPath);
     if (!result && preview->font) result=xuiSetDefaultFont(preview->context,preview->font);
     if (!result) result=resizePreview(preview,width,height);
@@ -155,7 +152,7 @@ static int capturePreview(form_preview* preview)
     size_t bytes=(size_t)preview->width*(size_t)preview->height*4;
     unsigned char* pixels=malloc(bytes);
     if (!pixels) return XUI_ERROR_OUT_OF_MEMORY;
-    int result=preview->proxy.surfaceReadRGBA(&preview->proxy,preview->target,pixels,preview->width*4);
+    int result=xuiSurfaceReadRGBA(preview->target,pixels,preview->width*4);
     if (!result) result=xgeImageSavePNG(preview->screenshot,preview->width,preview->height,pixels,preview->width*4);
     free(pixels);
     return result;
@@ -171,17 +168,17 @@ static int previewFrame(void* user)
     if (result) return result;
     if (!preview->scene) result=initializePreview(preview,width,height);
     else if (width!=preview->width || height!=preview->height) result=resizePreview(preview,width,height);
-    if (!result) result=xuiProxyXgePumpInput(preview->context);
+    if (!result) result=xuiPumpInput(preview->context);
     if (!result) result=xuiDispatchPendingEvents(preview->context);
     if (!result) result=xuiLayout(preview->context);
     if (!result) result=xuiUpdate(preview->context,xgeGetDelta());
     const xui_rect_i_t dirty={0,0,width,height};
     const xui_rect_t rect={0,0,width,height};
-    if (!result) result=preview->proxy.surfaceClear(&preview->proxy,preview->target,0xFFFFFFFFu);
+    if (!result) result=xuiSurfaceClear(preview->target,0xFFFFFFFFu);
     if (!result) result=xuiRender(preview->context,preview->target,&dirty,1);
     if (!result) {
         xgeClear(0xFFFFFFFFu);
-        result=preview->proxy.surfaceDraw(&preview->proxy,preview->target,rect,rect,0xFFFFFFFFu,XUI_SURFACE_DRAW_SCREEN_SPACE);
+        result=xuiContextXgeDrawSurface(preview->context,preview->target,rect,rect,0xFFFFFFFFu,XUI_SURFACE_DRAW_SCREEN_SPACE);
     }
     int finished=!result && preview->limit && ++preview->frames==preview->limit;
     if (finished && preview->screenshot) result=capturePreview(preview);
@@ -225,8 +222,8 @@ static int showPreview(const char* json,size_t length,const char* assets,int wid
     }
     if (preview.scene) uidPreviewDestroy(preview.scene);
     if (preview.context) xuiDestroy(preview.context);
-    if (preview.font) preview.proxy.fontDestroy(&preview.proxy,preview.font);
-    if (preview.target) preview.proxy.surfaceDestroy(&preview.proxy,preview.target);
+    if (preview.font) xuiFontReleaseChecked(preview.font);
+    if (preview.target) xuiSurfaceReleaseChecked(preview.target);
     if (initialized) xgeUnit();
     if (result) fprintf(stderr,"Form preview failed (%d): %s\n",result,
                         preview.registry ? uidLastError(preview.registry) : "initialization");

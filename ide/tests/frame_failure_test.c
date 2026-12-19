@@ -11,9 +11,12 @@
 
 static int boundaryBegin(void);
 static int boundaryEnd(void);
+static int boundaryClear(xui_surface target,uint32_t color);
+#define xuiSurfaceClear boundaryClear
 #define xgeBegin boundaryBegin
 #define xgeEnd boundaryEnd
 #include "app/xide_app.c"
+#undef xuiSurfaceClear
 #undef xgeBegin
 #undef xgeEnd
 
@@ -30,7 +33,15 @@ static fixture* active;
 static int boundaryBegin(void)
 { if(active && active->inject && active->boundary==1) { active->failedAt=GetTickCount64();return active->code; } return xgeBegin(); }
 static int boundaryEnd(void)
-{ if(active && active->inject && active->boundary==2) { active->failedAt=GetTickCount64();return active->code; } return xgeEnd(); }
+{
+    /* Inject the reported failure after balancing the real frame. */
+    int status=xgeEnd();
+    if(status==XGE_OK && active && active->inject && active->boundary==2) {
+        active->failedAt=GetTickCount64();
+        return active->code;
+    }
+    return status;
+}
 
 #define CHECK(expr) do { ++f->checks; if(!(expr)) { fprintf(stderr,"frame_failure_test:%d: %s; %s\n",__LINE__,#expr,error.message); f->failed=1; goto cleanup; } } while(0)
 static const char cOld[]="int previous_c = 1;\n";
@@ -38,8 +49,11 @@ static const char xlOld[]="func previous(...) as int\n    return 1\nend\n";
 static const char cNew[]="int previous_c = 1;\n// 最新未保存 C 中文 😀\n";
 static const char xlNew[]="func previous(...) as int\n    return 1\nend\n// 最新未保存 xlang 中文 😀\n";
 static const char damaged[]="{ damaged external session bytes\n";
-static int failedClear(xui_proxy proxy,xui_surface target,uint32_t color)
-{ (void)proxy;(void)target;(void)color;active->failedAt=GetTickCount64();return active->code; }
+static int boundaryClear(xui_surface target,uint32_t color)
+{
+    if (active && active->inject && !active->boundary) { active->failedAt=GetTickCount64();return active->code; }
+    return xuiSurfaceClear(target,color);
+}
 static char* copy(const char* text)
 { size_t n=strlen(text)+1;char* result=malloc(n);if(result)memcpy(result,text,n);return result; }
 static xide_document* findId(xide_app* app,const char* id)
@@ -117,7 +131,6 @@ static int run(void* user)
     CHECK(xuiCodeSelectionGotoOffset(xuiCodeEditGetSelection(c->editor),xuiCodeEditGetDocument(c->editor),4,0)==XUI_OK);
     CHECK(xuiCodeSelectionGotoOffset(xuiCodeEditGetSelection(xl->editor),xuiCodeEditGetDocument(xl->editor),5,0)==XUI_OK);
     CHECK(!strcmp(xuiCodeEditGetText(c->editor),cNew) && !strcmp(xuiCodeEditGetText(xl->editor),xlNew));
-    if(!f->boundary)app->proxy.surfaceClear=failedClear;
     f->inject=1;result=xideAppFrame(app);f->inject=0;
     CHECK(result==f->code && app->frameError==f->code && f->failedAt>=edited && f->failedAt-edited<750);
     printf("Frame failure domain observed: boundary=%d code=%d domain=%s recovery=%d\n",f->boundary,app->failure.code,app->failure.domain,app->failure.recovery);fflush(stdout);

@@ -14,7 +14,6 @@
 #include "services/command_catalog.h"
 #include "services/source_jobs.h"
 #include "platform/settings.h"
-#include "platform/dpi_proxy.h"
 #include "platform/runtime_failure.h"
 typedef struct xide_workspace_view xide_workspace_view;
 typedef struct xide_task_view xide_task_view;
@@ -75,7 +74,7 @@ typedef struct xide_app {
     xide_actions* actions;
     struct xide_about_view* aboutView;
     int initialAbout;
-    xide_dpi_proxy* dpiProxy; float dpiScale,dpiOverride; int highDpi;
+    float dpiScale,dpiOverride; int highDpi;
     xide_file_sync* fileSync; xide_file_changes_view* fileChangesView;
     xide_settings_view* settingsView;
     xide_font_view* fontView; xide_goto_view* gotoView; xide_recovery_view* recoveryView; int initialRecovery;
@@ -120,7 +119,6 @@ typedef struct xide_app {
     xui_widget_event_proc dockFocusHandler,dockBlurHandler;
     void *dockFocusUser,*dockBlurUser;
     xui_context context;
-    xui_proxy_t proxy;
     xui_surface target;
     xui_font uiFont, codeFont, documentFont;
     xui_widget root, menuBar, toolbar, statusBar, dock;

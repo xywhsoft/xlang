@@ -33,7 +33,7 @@ char* xideUiFontDefaultPath(void)
 float xideUiFontScale(xide_app* app)
 {
     float scale=(app->uiFontSize ? app->uiFontSize : 16)/16.0f; xui_font_metrics_t metrics={0};
-    if(app->uiFont && app->proxy.fontGetMetrics(&app->proxy,app->uiFont,&metrics)==XUI_OK && isfinite(metrics.fLineHeight) && metrics.fLineHeight>scale*20) scale=metrics.fLineHeight/20;
+    if(app->uiFont && xuiFontGetMetrics(app->uiFont,&metrics)==XUI_OK && isfinite(metrics.fLineHeight) && metrics.fLineHeight>scale*20) scale=metrics.fLineHeight/20;
     return scale<0.75f ? 0.75f : scale;
 }
 int xideUiHeight(xide_app* app,int base) { return (int)lroundf(base*xideUiFontScale(app)); }
@@ -231,18 +231,18 @@ static int applyFont(xide_app* app,const char* path,int size,xide_model_error* e
     if(retained) retained=retainScroll(app,xideFileChangesViewWindow(app),&scroll);
     if(retained) retained=retainScroll(app,xideFindViewWindow(app),&scroll);
     xvalue* reading=retained ? xideReadingCapture(app,NULL) : NULL;
-    if(!retained || !reading) { xrtValueRelease(reading); free(scroll.items); free(scroll.scan.items); app->proxy.fontDestroy(&app->proxy,replacement); free(resolved); return fail(error,XIDE_MODEL_IO,"Cannot retain reading positions while changing fonts."); }
+    if(!retained || !reading) { xrtValueRelease(reading); free(scroll.items); free(scroll.scan.items); xuiFontReleaseChecked(replacement); free(resolved); return fail(error,XIDE_MODEL_IO,"Cannot retain reading positions while changing fonts."); }
     xui_font previous=app->uiFont; int previousSize=app->uiFontSize;
     int result=xideUiFontInstall(app,previous,replacement,size); int saved=result==XUI_OK && xideSettingsSetUiFont(&app->preferences,resolved,size,error);
     if(!saved) {
         int restored=xideUiFontInstall(app,replacement,previous,previousSize); if(restored!=XUI_OK) app->frameError=restored;
         restoreScroll(&scroll); xideReadingRestore(app,reading,1); xrtValueRelease(reading); free(scroll.items); free(scroll.scan.items);
-        app->proxy.fontDestroy(&app->proxy,replacement); free(resolved);
+        xuiFontReleaseChecked(replacement); free(resolved);
         if(result!=XUI_OK) return fail(error,XIDE_MODEL_INVALID,"Cannot bind the new interface font to the workbench.");
         return 0;
     }
     restoreScroll(&scroll); xideReadingRestore(app,reading,1); xrtValueRelease(reading); free(scroll.items); free(scroll.scan.items);
-    if(previous && previous!=app->codeFont) app->proxy.fontDestroy(&app->proxy,previous);
+    if(previous && previous!=app->codeFont) xuiFontReleaseChecked(previous);
     free(app->uiFontPath); app->uiFontPath=resolved; xgeRenderRequest(); return 1;
 }
 

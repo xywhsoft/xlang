@@ -59,7 +59,7 @@ static uint32_t color(xui_widget widget,const char* key)
 static int ticksVisible(xide_app* a)
 {
     size_t bytes=(size_t)a->viewportWidth*a->viewportHeight*4;unsigned char* pixels=malloc(bytes);if(!pixels)return 0;
-    int okay=a->proxy.surfaceReadRGBA(&a->proxy,a->target,pixels,a->viewportWidth*4)==XUI_OK;
+    int okay=xuiSurfaceReadRGBA(a->target,pixels,a->viewportWidth*4)==XUI_OK;
     for(int i=0;i<4 && okay;++i){
         xui_rect_t box=xuiCheckBoxGetIndicatorRect(a->associationView->types[i]),world=xuiWidgetGetWorldRect(a->associationView->types[i]);box.fX+=world.fX;box.fY+=world.fY;
         uint32_t mark=color(a->associationView->types[i],"checkbox.check.color"),fill=color(a->associationView->types[i],"choice.accent.color");int marks=0,fills=0;
@@ -143,7 +143,7 @@ static int run(void* raw)
     for(int theme=0;theme<IDE_THEME_COUNT;++theme){
         CHECK(xideWorkbenchApplyTheme(&a,theme)==XUI_OK && settle(&a));
         for(int i=0;i<4;++i){int linked=!!(5u&(1u<<i));CHECK(!strcmp(xuiLabelGetText(v->states[i]),linked?"当前已关联":"当前未关联"));CHECK(color(v->states[i],"text.color")==ideThemeColor(theme,linked?IDE_SUCCESS:IDE_TEXT));xui_rect_t type=xuiWidgetGetWorldRect(v->types[i]),status=xuiWidgetGetWorldRect(v->states[i]);CHECK(status.fX>=type.fX+type.fW && abs(status.fY-type.fY)<=1);}
-        CHECK(!xuiWidgetGetVisible(v->status) && xuiUpdate(a.context,0)==XUI_OK);xui_rect_i_t clip={0,0,a.viewportWidth,a.viewportHeight};CHECK(a.proxy.surfaceClear(&a.proxy,a.target,0xffffffff)==XUI_OK && xuiRender(a.context,a.target,&clip,1)==XUI_OK && ticksVisible(&a));
+        CHECK(!xuiWidgetGetVisible(v->status) && xuiUpdate(a.context,0)==XUI_OK);xui_rect_i_t clip={0,0,a.viewportWidth,a.viewportHeight};CHECK(xuiSurfaceClear(a.target,0xffffffff)==XUI_OK && xuiRender(a.context,a.target,&clip,1)==XUI_OK && ticksVisible(&a));
         char screenshot[32768];snprintf(screenshot,sizeof(screenshot),"%s/file-associations-theme-%d.png",(const char*)raw,theme);CHECK(xideAppCapture(&a,screenshot)==XGE_OK);
     }
     printf("compact association dialog: %d x %d; inline actual state; visible checkmark pixels in all 4 themes\n",compact.fW,compact.fH);

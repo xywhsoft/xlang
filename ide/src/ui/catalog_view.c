@@ -1,5 +1,4 @@
 #include "ui/catalog_view.h"
-#include "platform/dpi_proxy.h"
 #include "ui/completion_view.h"
 #if XIDE_ENABLE_C_LSP
 #include "ui/c_completion_view.h"
@@ -80,7 +79,7 @@ static int sourceCreate(xide_app* app)
     TRY(label(app,&view->sourceTitle,"来源文件（只读）",0)); TRY(label(app,&view->sourceStatus,"",1));
     TRY(xuiWidgetAddChild(view->sourceContent,view->sourceTitle)); TRY(xuiWidgetAddChild(view->sourceContent,view->sourceStatus));
     xui_code_edit_desc_t code={0}; code.iSize=sizeof(code); code.pFont=app->codeFont; code.sText=""; code.bReadonly=1; code.bShowLineNumbers=1; code.iTabColumns=4; code.iIndentColumns=4;
-    xui_widget editor=NULL; TRY(xideDpiCodeEditCreate(app->context,&editor,&code));
+    xui_widget editor=NULL; TRY(xuiCodeEditCreate(app->context,&editor,&code));
     TRY(xuiWidgetAddChild(view->sourceContent,editor)); TRY(xideRegisterLanguages(xuiCodeEditGetLanguageRegistry(editor))); TRY(xideConfigureEditorLanguage(editor,"text"));
     xui_button_desc_t button={0}; button.iSize=sizeof(button); button.pFont=app->uiFont; button.sText="关闭来源查看";
     TRY(xuiButtonCreate(app->context,&view->sourceClose,&button)); TRY(xuiButtonSetClick(view->sourceClose,sourceClosed,app));
@@ -401,7 +400,7 @@ int xideCatalogViewCreate(xide_app* app)
     xui_table_view_desc_t table={0}; table.iSize=sizeof(table); table.pFont=app->uiFont; table.fDefaultRowHeight=28; table.fHeaderHeight=28; table.onCount=parameterCount; table.onCell=parameterCell; table.pAdapterUser=view;
     TRY(xuiTableViewCreate(app->context,&view->parameters,&table));
     xui_code_edit_desc_t code={0}; code.iSize=sizeof(code); code.pFont=app->codeFont; code.sText=""; code.bReadonly=1; code.bShowLineNumbers=1; code.bShowFoldMargin=1; code.iTabColumns=4; code.iIndentColumns=4;
-    TRY(xideDpiCodeEditCreate(app->context,&app->helpExample,&code)); TRY(xideRegisterLanguages(xuiCodeEditGetLanguageRegistry(app->helpExample))); TRY(xideConfigureEditorLanguage(app->helpExample,"xlang"));
+    TRY(xuiCodeEditCreate(app->context,&app->helpExample,&code)); TRY(xideRegisterLanguages(xuiCodeEditGetLanguageRegistry(app->helpExample))); TRY(xideConfigureEditorLanguage(app->helpExample,"xlang"));
     xui_button_desc_t button={0}; button.iSize=sizeof(button); button.pFont=app->uiFont; button.sText="插入范例到当前文件";
     TRY(xuiButtonCreate(app->context,&view->insert,&button)); TRY(xuiButtonSetClick(view->insert,insertClicked,app));
     button.sText="选取单文件范例并运行副本…";
@@ -430,7 +429,7 @@ int xideCatalogViewCreate(xide_app* app)
 static int documentRow(xide_app* app)
 {
  xui_font_metrics_t m={0};float row=28;
- if(app->documentFont && app->proxy.fontGetMetrics(&app->proxy,app->documentFont,&m)==XUI_OK)row=ceilf(m.fLineHeight)+xideSettingsOptions(&app->preferences)->documentLineGap+8;
+ if(app->documentFont && xuiFontGetMetrics(app->documentFont,&m)==XUI_OK)row=ceilf(m.fLineHeight)+xideSettingsOptions(&app->preferences)->documentLineGap+8;
  return row<28 ? 28 : (int)row;
 }
 void xideCatalogViewLayout(xide_app* app)

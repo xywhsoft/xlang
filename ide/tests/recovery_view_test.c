@@ -37,7 +37,7 @@ static int choose(xide_app* app,const char* part,int archived)
     return pointer(app,row) && idle(app) && xuiListViewGetSelected(list)==index;
 }
 static int capture(xide_app* app,const char* path)
-{ xui_rect_i_t r={0,0,app->viewportWidth,app->viewportHeight}; return settle(app) && xuiUpdate(app->context,0)==XUI_OK && app->proxy.surfaceClear(&app->proxy,app->target,0xffeeeeeeu)==XUI_OK && xuiRender(app->context,app->target,&r,1)==XUI_OK && xideAppCapture(app,path)==XUI_OK; }
+{ xui_rect_i_t r={0,0,app->viewportWidth,app->viewportHeight}; return settle(app) && xuiUpdate(app->context,0)==XUI_OK && xuiSurfaceClear(app->target,0xffeeeeeeu)==XUI_OK && xuiRender(app->context,app->target,&r,1)==XUI_OK && xideAppCapture(app,path)==XUI_OK; }
 static int verify(void* data)
 {
     fixture* f=data; f->started=1; xide_app app={0}; xide_model_error error={0}; xide_state_file state={0}; int began=0;

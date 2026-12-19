@@ -34,7 +34,7 @@ static void clearPreview(xide_form_asset_view *view)
 {
     if (!view->surface) return;
     (void)xuiImageSetSurface(view->preview,NULL);
-    view->app->proxy.surfaceDestroy(&view->app->proxy,view->surface);
+    xuiSurfaceReleaseChecked(view->surface);
     view->surface=NULL;
 }
 
@@ -70,10 +70,8 @@ static void refresh(xide_form_asset_view *view)
         if (!path || !xidePathExists(path) || xidePathIsDirectory(path)) message="当前路径在本机找不到文件。";
         else if (!view->image) message="已找到文件。";
         else {
-            xui_proxy proxy=&view->app->proxy;
             message="无法预览此图片。";
-            if (proxy->surfaceLoadFile && proxy->surfaceDestroy &&
-                proxy->surfaceLoadFile(proxy,&view->surface,path,XUI_SURFACE_ALPHA_PREMULTIPLIED)==XUI_OK &&
+            if (xuiSurfaceLoadFile(view->app->context,&view->surface,path,XUI_SURFACE_ALPHA_PREMULTIPLIED)==XUI_OK &&
                 xuiImageSetSurface(view->preview,view->surface)==XUI_OK) message="";
             else clearPreview(view);
         }

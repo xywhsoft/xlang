@@ -40,7 +40,7 @@ static void message(xide_settings_view* v,const char* text)
 static int label(xide_app* a,xui_widget owner,xui_widget* out,const char* text)
 {xui_label_desc_t d={0};d.iSize=sizeof(d);d.pFont=a->uiFont;d.sText=text;d.iWrapMode=XUI_TEXT_WRAP_WORD;TRY(xuiLabelCreate(a->context,out,&d));return xuiWidgetAddChild(owner,*out);}
 static void previewClear(xide_app* a)
-{xide_settings_view* v=a->settingsView;if(!v)return;if(v->preview)xuiLabelSetFont(v->preview,a->uiFont);if(v->previewFont)a->proxy.fontDestroy(&a->proxy,v->previewFont);v->previewFont=NULL;}
+{xide_settings_view* v=a->settingsView;if(!v)return;if(v->preview)xuiLabelSetFont(v->preview,a->uiFont);if(v->previewFont)xuiFontReleaseChecked(v->previewFont);v->previewFont=NULL;}
 static void number(xui_widget widget,int n) {char s[32];snprintf(s,sizeof(s),"%d",n);xuiEditSetText(widget,s);}
 static int integer(xui_widget widget,int* n)
 {const char* text=xuiEditGetText(widget);char* end=NULL;errno=0;long value=strtol(text,&end,10);if(!*text || errno || *end || value<0 || value>2000)return 0;*n=(int)value;return 1;}
@@ -198,7 +198,7 @@ void xideSettingsViewPoll(xide_app* a)
 void xideSettingsViewStop(xide_app* a)
 {if(a && a->settingsView){xideToolchainRequestDestroy(a->settingsView->request);a->settingsView->request=NULL;}}
 void xideSettingsViewDestroy(xide_app* a)
-{if(a && a->settingsView){xide_settings_view* v=a->settingsView;xideToolchainRequestDestroy(v->request);xideToolchainProfileClear(&v->profile);if(v->previewFont)a->proxy.fontDestroy(&a->proxy,v->previewFont);free(v);a->settingsView=NULL;}}
+{if(a && a->settingsView){xide_settings_view* v=a->settingsView;xideToolchainRequestDestroy(v->request);xideToolchainProfileClear(&v->profile);if(v->previewFont)xuiFontReleaseChecked(v->previewFont);free(v);a->settingsView=NULL;}}
 int xideSettingsViewIsOpen(xide_app* a) {return a && a->settingsView && xideDialogIsOpen(a->settingsView->window);}
 xui_widget xideSettingsViewWindow(xide_app* a) {return a && a->settingsView ? a->settingsView->window : NULL;}
 xui_widget xideSettingsViewControl(xide_app* a,int id)

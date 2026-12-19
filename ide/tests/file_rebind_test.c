@@ -30,7 +30,7 @@ static int idle(xide_app* a)
 static int taskWait(xide_app* a,xide_task* t,xide_task_info* info,int phase)
 { uint64_t end=GetTickCount64()+30000; do { if(!settle(a)) return 0; xideTaskInfo(t,info); if(phase>=0 ? (int)info->phase==phase : info->state>=XIDE_TASK_SUCCEEDED) return 1; if(phase>=0 && info->state>=XIDE_TASK_SUCCEEDED) return 0; Sleep(5); } while(GetTickCount64()<end); return 0; }
 static int capture(xide_app* a,const char* path)
-{ if(!settle(a) || xuiUpdate(a->context,0)!=XUI_OK) return 0; xui_rect_i_t r={0,0,a->viewportWidth,a->viewportHeight}; return a->proxy.surfaceClear(&a->proxy,a->target,0xffeeeeeeu)==XUI_OK && xuiRender(a->context,a->target,&r,1)==XUI_OK && xideAppCapture(a,path)==XGE_OK && !a->frameError; }
+{ if(!settle(a) || xuiUpdate(a->context,0)!=XUI_OK) return 0; xui_rect_i_t r={0,0,a->viewportWidth,a->viewportHeight}; return xuiSurfaceClear(a->target,0xffeeeeeeu)==XUI_OK && xuiRender(a->context,a->target,&r,1)==XUI_OK && xideAppCapture(a,path)==XGE_OK && !a->frameError; }
 static int verify(void* user)
 {
  fixture* f=user; if(f->started) return XGE_OK; f->started=1;

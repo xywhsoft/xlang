@@ -39,7 +39,7 @@ static int verify(void* user){if(started)return XGE_OK;started=1;const char* dir
     CHECK(click(&app,doc->editor)&&input(&app,XGE_EVENT_TEXT,0,'Q'));
     CHECK(!strcmp(xuiCodeEditGetText(doc->editor),"func unsaved()\nend\n"));
     xui_rect_i_t full={0,0,app.viewportWidth,app.viewportHeight};char* picture=xidePathResolve(directory,"required-update.png");
-    CHECK(picture&&xuiUpdate(app.context,0)==XUI_OK&&app.proxy.surfaceClear(&app.proxy,app.target,0xffeeeeeeu)==XUI_OK&&xuiRender(app.context,app.target,&full,1)==XUI_OK&&xideAppCapture(&app,picture)==XUI_OK);free(picture);
+    CHECK(picture&&xuiUpdate(app.context,0)==XUI_OK&&xuiSurfaceClear(app.target,0xffeeeeeeu)==XUI_OK&&xuiRender(app.context,app.target,&full,1)==XUI_OK&&xideAppCapture(&app,picture)==XUI_OK);free(picture);
     CHECK(click(&app,xuiMsgBoxGetButtonWidget(box,0))&&xideMessageBusy(&app)&&xideUpdatePending(&app));
     CHECK(click(&app,xuiMsgBoxGetButtonWidget(xideMessageCurrent(&app),2)));xideUpdatePoll(&app);CHECK(settle(&app));
     CHECK(doc->dirty&&!xideUpdatePending(&app)&&xideUpdateIsRequired(&app)&&xideUpdateCurrentPrompt(&app));

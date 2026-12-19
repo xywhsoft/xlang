@@ -28,7 +28,7 @@ static int settle(xide_app* a) {
 }
 static int capture(xide_app* a,const char* path) {
  xui_rect_i_t r={0,0,a->viewportWidth,a->viewportHeight};
- return xuiUpdate(a->context,0)==XUI_OK && a->proxy.surfaceClear(&a->proxy,a->target,0)==XUI_OK && xuiRender(a->context,a->target,&r,1)==XUI_OK && xideAppCapture(a,path)==XGE_OK;
+ return xuiUpdate(a->context,0)==XUI_OK && xuiSurfaceClear(a->target,0)==XUI_OK && xuiRender(a->context,a->target,&r,1)==XUI_OK && xideAppCapture(a,path)==XGE_OK;
 }
 static int within(xui_rect_t inner,xui_rect_t outer) {
  return inner.fX>=outer.fX-1 && inner.fY>=outer.fY-1 && inner.fX+inner.fW<=outer.fX+outer.fW+1 && inner.fY+inner.fH<=outer.fY+outer.fH+1;

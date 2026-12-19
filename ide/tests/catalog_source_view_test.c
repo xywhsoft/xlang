@@ -23,7 +23,7 @@ static int pointer(xide_app* a,xui_widget widget)
 static int sourceClick(xide_app* a,int document)
 { xui_widget w=xideCatalogSourceButton(a,document); return xuiScrollViewEnsureChildVisible(a->help,w)==XUI_OK && settle(a) && pointer(a,w); }
 static int capture(xide_app* a,const char* p)
-{ xui_rect_i_t r={0,0,a->viewportWidth,a->viewportHeight}; return xuiUpdate(a->context,0)==XUI_OK && a->proxy.surfaceClear(&a->proxy,a->target,0xffeeeeeeu)==XUI_OK && xuiRender(a->context,a->target,&r,1)==XUI_OK && xideAppCapture(a,p)==XGE_OK; }
+{ xui_rect_i_t r={0,0,a->viewportWidth,a->viewportHeight}; return xuiUpdate(a->context,0)==XUI_OK && xuiSurfaceClear(a->target,0xffeeeeeeu)==XUI_OK && xuiRender(a->context,a->target,&r,1)==XUI_OK && xideAppCapture(a,p)==XGE_OK; }
 static size_t named(xide_app* a,const char* name)
 { for(size_t i=0;i<a->catalog.count;++i) if(!strcmp(a->catalog.entries[i].name,name)) return i; return a->catalog.count; }
 static int hasKeyword(xui_widget editor)

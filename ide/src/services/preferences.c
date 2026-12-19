@@ -55,22 +55,20 @@ static int paintFold(xui_widget editor,int id,int line,xui_draw_context draw,xui
     xui_context context=xuiWidgetGetContext(editor);
     xui_font font=xuiCodeEditGetFont(editor);
     if(!font)font=xuiGetDefaultFont(context);
-    xui_proxy_t proxy;
-    TRY(xuiGetProxy(context,&proxy));
-    if(!font || !proxy.drawText)return XUI_OK;
+    if(!font)return XUI_OK;
     xui_style_property_t property={.iSize=sizeof(property)};
     uint32_t color=0x475569FFu;
     if(xuiWidgetGetResolvedStyleProperty(editor,"codeedit.fold.color",&property)==XUI_OK &&
        property.tValue.iType==XUI_STYLE_VALUE_COLOR)color=property.tValue.iColor;
     xui_font_metrics_t metrics={0};
     float offset=0;
-    if(proxy.fontGetMetrics && proxy.fontGetMetrics(&proxy,font,&metrics)==XUI_OK){
+    if(xuiFontGetMetrics(font,&metrics)==XUI_OK){
         float glyph=metrics.fAscent+fabsf(metrics.fDescent);
         if(glyph>0 && rect.fH>glyph)offset=roundf((rect.fH-glyph)*0.5f);
     }
     xui_text_item_t item={.iSize=sizeof(item),.pFont=font,.sText="-",.iTextSize=-1,.iFlags=XUI_TEXT_SHAPE_DEFAULT};
     xui_rect_t mark={rect.fX+4,rect.fY+offset,8,rect.fH-offset};
-    return proxy.drawText(&proxy,draw,&item,mark,color,XUI_TEXT_ALIGN_LEFT|XUI_TEXT_ALIGN_TOP|XUI_TEXT_CLIP);
+    return xuiDrawText(draw,&item,mark,color,XUI_TEXT_ALIGN_LEFT|XUI_TEXT_ALIGN_TOP|XUI_TEXT_CLIP);
 }
 
 static int installFoldGutter(xide_app* app,xui_widget editor)
@@ -163,11 +161,11 @@ int xidePreferencesApply(xide_app* a,const xide_settings_draft* d,xide_model_err
     a->disableAutomaticDiagnostics=!d->options.automaticDiagnostics;
     if(languageChanged)xideLanguageViewSettingsChanged(a);
     xideCompletionViewStop(a);
-    for(int i=0;i<3;++i)if(changed[i] && old[i] && old[i]!=a->uiFont && old[i]!=a->codeFont && old[i]!=a->documentFont){int seen=0;for(int j=0;j<i;++j)if(old[j]==old[i])seen=1;if(!seen)a->proxy.fontDestroy(&a->proxy,old[i]);}
+    for(int i=0;i<3;++i)if(changed[i] && old[i] && old[i]!=a->uiFont && old[i]!=a->codeFont && old[i]!=a->documentFont){int seen=0;for(int j=0;j<i;++j)if(old[j]==old[i])seen=1;if(!seen)xuiFontReleaseChecked(old[i]);}
     success=1;
 cleanup:
     if(reading){xideReadingRestore(a,reading,1);xrtValueRelease(reading);}
-    for(int i=0;i<3;++i){free(paths[i]);if(!success && changed[i] && fonts[i] && fonts[i]!=old[i] && !a->frameError)a->proxy.fontDestroy(&a->proxy,fonts[i]);}
+    for(int i=0;i<3;++i){free(paths[i]);if(!success && changed[i] && fonts[i] && fonts[i]!=old[i] && !a->frameError)xuiFontReleaseChecked(fonts[i]);}
     free(compiler);
     if(!success && e && !e->message[0]){e->code=XIDE_MODEL_MEMORY;snprintf(e->message,sizeof(e->message),"无法准备设置；未保存任何修改。");}
     xgeRenderRequest();return success;

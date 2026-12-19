@@ -178,11 +178,11 @@ static xui_font resolvePreviewFont(float size, void* user)
 {
     struct xide_form_view* view = user;
     xide_app* app = view->app;
-    if (!app->uiFont || !app->proxy.fontCreateSized || !app->proxy.fontDestroy || !isfinite(size)) return NULL;
+    if (!app->uiFont || !isfinite(size)) return NULL;
     long pixels = lroundf(size);
     if (pixels < 1 || pixels > FORM_PREVIEW_MAX_FONT_SIZE) return NULL;
     xui_font* font = &view->previewFonts[pixels];
-    if (!*font && app->proxy.fontCreateSized(&app->proxy, font, app->uiFont, (float)pixels) != XUI_OK) return NULL;
+    if (!*font && xuiFontCreateSized(app->uiFont,font,(float)pixels) != XUI_OK) return NULL;
     return *font;
 }
 
@@ -868,7 +868,7 @@ static void destroy(struct xide_form_view* view)
     if (view->model) uidDocumentDestroy(view->model);
     if (view->parent) xuiWidgetDestroy(view->parent);
     for (int size = 1; size <= FORM_PREVIEW_MAX_FONT_SIZE; ++size)
-        if (view->previewFonts[size]) view->app->proxy.fontDestroy(&view->app->proxy, view->previewFonts[size]);
+        if (view->previewFonts[size]) xuiFontReleaseChecked(view->previewFonts[size]);
     if (view->registry) uidContextDestroy(view->registry);
     free(view->checkpointText);
     free(view);

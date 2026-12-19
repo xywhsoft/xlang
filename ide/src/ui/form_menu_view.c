@@ -219,7 +219,7 @@ static void clearPreview(xide_form_menu_view *view)
     view->root_menu=NULL;
     if (view->ownedFont) {
         if (view->bar) (void)xuiMenuBarSetFont(view->bar,view->app->uiFont);
-        view->app->proxy.fontDestroy(&view->app->proxy,view->ownedFont);
+        xuiFontReleaseChecked(view->ownedFont);
         view->ownedFont=NULL;
     }
 }

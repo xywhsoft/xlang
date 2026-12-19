@@ -69,7 +69,7 @@ static int captureMenu(xide_app* a,int barIndex,const char* path)
 {
     if(xuiMenuBarOpenItem(a->menuBar,barIndex)!=XUI_OK || !settle(a)) return 0;
     int result=xuiUpdate(a->context,0)==XUI_OK; xui_rect_i_t rect={0,0,a->viewportWidth,a->viewportHeight};
-    if(result) result=a->proxy.surfaceClear(&a->proxy,a->target,0xffeeeeeeu)==XUI_OK && xuiRender(a->context,a->target,&rect,1)==XUI_OK && xideAppCapture(a,path)==XGE_OK;
+    if(result) result=xuiSurfaceClear(a->target,0xffeeeeeeu)==XUI_OK && xuiRender(a->context,a->target,&rect,1)==XUI_OK && xideAppCapture(a,path)==XGE_OK;
     xuiMenuBarClose(a->menuBar); return result && settle(a);
 }
 static int waitPhase(xide_app* a,xide_task* task,int input)
@@ -80,25 +80,13 @@ static int waitPhase(xide_app* a,xide_task* task,int input)
 }
 static int command(xide_app* a,xide_document* doc,int id)
 { xui_event_t e={0}; e.iSize=sizeof(e); e.iType=XUI_EVENT_COMMAND; e.pTarget=doc->editor; e.iCommand=id; return xuiDispatchEvent(a->context,&e)>=XUI_OK && settle(a); }
-/* The real SDK executes clipboard commands through this private text provider.
-   Do not read or replace the developer's Windows clipboard during verification. */
-static char commandClipboard[4096];
-static int commandClipboardSet(xui_proxy proxy,const char* text)
-{ (void)proxy; if(!text || strlen(text)>=sizeof(commandClipboard)) return XUI_ERROR_INVALID_ARGUMENT; strcpy(commandClipboard,text); return XUI_OK; }
-static int commandClipboardGet(xui_proxy proxy,char* text,int capacity)
-{ (void)proxy; size_t length=strlen(commandClipboard); if(text && capacity>0) { size_t copied=length<(size_t)capacity-1 ? length : (size_t)capacity-1; memcpy(text,commandClipboard,copied); text[copied]=0; } return (int)length; }
-static int commandPrivateSetProxy(xui_context context,const xui_proxy_t* original)
-{ xui_proxy_t proxy=*original; proxy.clipboardSetText=commandClipboardSet; proxy.clipboardGetText=commandClipboardGet; return xuiSetProxy(context,&proxy); }
-#define xuiSetProxy commandPrivateSetProxy
+#include "test_clipboard.h"
 #include "app/xide_app.c"
-#undef xuiSetProxy
 static int editorCommands(xide_app* a)
 {
     int passed=0,checks=0; xide_model_error error={0};
-    xui_proxy_t original={0}; xide_document *saved=a->activeDocument,*doc=NULL,*other=NULL;
+    xide_document *saved=a->activeDocument,*doc=NULL,*other=NULL;
 #define COMMAND_CHECK(v) do { ++checks; if(!(v)) { fprintf(stderr,"editor commands:%d: %s; own-active=%d own-focus=%d dirty=%d text=%.120s\n",__LINE__,#v,doc && a->activeDocument==doc,doc && xuiGetFocusWidget(a->context)==doc->editor,doc ? doc->dirty : -1,doc ? xuiCodeEditGetText(doc->editor) : "<no-document>"); goto commands_cleanup; } } while(0)
-    COMMAND_CHECK(xuiGetProxy(a->context,&original)==XUI_OK && original.clipboardSetText==commandClipboardSet && original.clipboardGetText==commandClipboardGet);
-    commandClipboard[0]=0;
     doc=xideDocumentNew(&a->documents,"c",&error); other=xideDocumentNew(&a->documents,"xlang",&error);
     COMMAND_CHECK(doc && other && xideEditorShow(a,doc)==XUI_OK && settle(a));
     xui_code_document core=xuiCodeEditGetDocument(doc->editor),otherCore=xuiCodeEditGetDocument(other->editor);
@@ -110,24 +98,24 @@ static int editorCommands(xide_app* a)
     COMMAND_CHECK(xuiCodeSelectionSetRange(selection,core,(int)strlen("中文😀"),0)==XUI_OK && settle(a));
     uint32_t version=xuiCodeDocumentGetVersion(core); xui_code_selection_t before={0},after={0};
     COMMAND_CHECK(xuiCodeSelectionGetState(selection,&before)==XUI_OK && xideActionQuery(a,XIDE_ACTION_EDITOR_COPY).enabled && xideActionQuery(a,XIDE_ACTION_EDITOR_CUT).enabled);
-    COMMAND_CHECK(menuAction(a,a->editMenu,XIDE_ACTION_EDITOR_COPY) && !strcmp(commandClipboard,"中文😀"));
+    COMMAND_CHECK(menuAction(a,a->editMenu,XIDE_ACTION_EDITOR_COPY) && clipboardEquals(a->context,"中文😀"));
     COMMAND_CHECK(xuiCodeDocumentGetVersion(core)==version && xuiCodeSelectionGetState(selection,&after)==XUI_OK && before.iAnchorOffset==after.iAnchorOffset && before.iCaretOffset==after.iCaretOffset);
     COMMAND_CHECK(key(a,'A',XUI_MOD_CTRL) && xuiCodeSelectionGetState(selection,&after)==XUI_OK && after.iAnchorOffset==0 && after.iCaretOffset==length);
-    COMMAND_CHECK(contextAction(a,doc,XIDE_ACTION_EDITOR_COPY,0) && !strcmp(commandClipboard,"中文😀 alpha\nsecond\n"));
+    COMMAND_CHECK(contextAction(a,doc,XIDE_ACTION_EDITOR_COPY,0) && clipboardEquals(a->context,"中文😀 alpha\nsecond\n"));
     COMMAND_CHECK(key(a,'X',XUI_MOD_CTRL));
     COMMAND_CHECK(!*xuiCodeDocumentGetText(core) && !doc->dirty);
     COMMAND_CHECK(key(a,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeDocumentGetText(core),"中文😀 alpha\nsecond\n") && doc->dirty);
     COMMAND_CHECK(key(a,'Y',XUI_MOD_CTRL) && !*xuiCodeDocumentGetText(core));
-    COMMAND_CHECK(key(a,'V',XUI_MOD_CTRL) && !strcmp(xuiCodeDocumentGetText(core),commandClipboard));
+    COMMAND_CHECK(key(a,'V',XUI_MOD_CTRL) && clipboardEquals(a->context,xuiCodeDocumentGetText(core)));
     COMMAND_CHECK(key(a,'Z',XUI_MOD_CTRL) && !*xuiCodeDocumentGetText(core));
-    COMMAND_CHECK(key(a,'Y',XUI_MOD_CTRL) && !strcmp(xuiCodeDocumentGetText(core),commandClipboard));
+    COMMAND_CHECK(key(a,'Y',XUI_MOD_CTRL) && clipboardEquals(a->context,xuiCodeDocumentGetText(core)));
     COMMAND_CHECK(xuiCodeSelectionSetRange(selection,core,0,(int)strlen("中文😀"))==XUI_OK && xuiCodeEditSetReadonly(doc->editor,1)==XUI_OK && settle(a));
     version=xuiCodeDocumentGetVersion(core);
     const int mutating[]={XIDE_ACTION_EDITOR_CUT,XIDE_ACTION_EDITOR_PASTE,XIDE_ACTION_EDITOR_INDENT,XIDE_ACTION_EDITOR_OUTDENT,XIDE_ACTION_EDITOR_COMMENT};
     for(size_t i=0;i<sizeof(mutating)/sizeof(*mutating);++i) { COMMAND_CHECK(!xideActionQuery(a,mutating[i]).enabled && xideActionExecute(a,mutating[i])==XIDE_ACTION_DISABLED); }
     COMMAND_CHECK(key(a,'X',XUI_MOD_CTRL) && key(a,'V',XUI_MOD_CTRL) && key(a,']',XUI_MOD_CTRL) && key(a,'[',XUI_MOD_CTRL) && key(a,'/',XUI_MOD_CTRL));
     COMMAND_CHECK(xuiCodeDocumentGetVersion(core)==version && contextAction(a,doc,XIDE_ACTION_EDITOR_CUT,1) && contextAction(a,doc,XIDE_ACTION_EDITOR_PASTE,1) && contextAction(a,doc,XIDE_ACTION_EDITOR_COMMENT,1));
-    COMMAND_CHECK(key(a,'C',XUI_MOD_CTRL) && !strcmp(commandClipboard,"中文😀") && key(a,'A',XUI_MOD_CTRL) && xuiCodeDocumentGetVersion(core)==version);
+    COMMAND_CHECK(key(a,'C',XUI_MOD_CTRL) && clipboardEquals(a->context,"中文😀") && key(a,'A',XUI_MOD_CTRL) && xuiCodeDocumentGetVersion(core)==version);
     COMMAND_CHECK(xuiCodeEditSetReadonly(doc->editor,0)==XUI_OK && settle(a));
     const char* lines="    alpha😀\n\tbeta\nlast";
     COMMAND_CHECK(xuiCodeDocumentSetText(core,lines)==XUI_OK && xuiCodeEditSetIndentColumns(doc->editor,4)==XUI_OK && xuiCodeEditSetExpandTabs(doc->editor,1)==XUI_OK && settle(a));
@@ -150,11 +138,11 @@ static int editorCommands(xide_app* a)
     COMMAND_CHECK(xideDocumentSetLanguage(doc,"c",&error) && settle(a) && xideActionQuery(a,XIDE_ACTION_EDITOR_COMMENT).enabled);
     COMMAND_CHECK(xuiCodeSelectionSetRange(selection,core,0,(int)strlen("func"))==XUI_OK && xuiSetFocusWidget(a->context,doc->editor)==XUI_OK);
     a->activeDocument=other;
-    COMMAND_CHECK(key(a,'C',XUI_MOD_CTRL) && a->activeDocument==doc && !strcmp(commandClipboard,"func") && !strcmp(xuiCodeDocumentGetText(otherCore),"另一文档😀"));
+    COMMAND_CHECK(key(a,'C',XUI_MOD_CTRL) && a->activeDocument==doc && clipboardEquals(a->context,"func") && !strcmp(xuiCodeDocumentGetText(otherCore),"另一文档😀"));
     xui_widget field=find(a->properties,xuiWidgetFindType(a->context,"input"),NULL);
     COMMAND_CHECK(field && xuiEditSetText(field,"字段😀") == XUI_OK && xuiSetFocusWidget(a->context,field)==XUI_OK && settle(a));
     version=xuiCodeDocumentGetVersion(core);
-    COMMAND_CHECK(key(a,'A',XUI_MOD_CTRL) && key(a,'C',XUI_MOD_CTRL) && !strcmp(commandClipboard,"字段😀") && xuiCodeDocumentGetVersion(core)==version);
+    COMMAND_CHECK(key(a,'A',XUI_MOD_CTRL) && key(a,'C',XUI_MOD_CTRL) && clipboardEquals(a->context,"字段😀") && xuiCodeDocumentGetVersion(core)==version);
     COMMAND_CHECK(xuiSetFocusWidget(a->context,doc->editor)==XUI_OK && key(a,XUI_KEY_TAB,0) && key(a,'Z',XUI_MOD_CTRL) && settle(a));
     COMMAND_CHECK(allStates(a));
     printf("editor_commands passed: %d native checks; seven registered edit commands, controlled private clipboard, Unicode/reverse selection and one-step undo, C/xlang/text comment modes, read-only guards, native menu/context/keys and plain-field isolation\n",checks);
@@ -163,7 +151,6 @@ commands_cleanup:
     if(doc && doc->open) xideEditorClose(a,doc,1,&error);
     if(other && other->open) xideEditorClose(a,other,1,&error);
     if(saved && saved->open) xideEditorShow(a,saved);
-    commandClipboard[0]=0;
 #undef COMMAND_CHECK
     return passed && settle(a);
 }
@@ -260,6 +247,7 @@ int main(int argc,char** argv)
 {
     if(argc!=2 || !xrtDirCreateAll(argv[1])) return 2;
     char* directory=xidePathDirectory(argv[0]); char* compiler=directory ? xidePathResolve(directory,"task_test.exe") : NULL; free(directory); if(!compiler) return 1;
-    fixture f={.directory=argv[1],.compiler=compiler}; wchar_t name[100]; swprintf(name,100,L"XlangActionVerification-%lu",GetCurrentProcessId()); f.desktop=CreateDesktopW(name,NULL,NULL,0,DESKTOP_CREATEWINDOW|DESKTOP_READOBJECTS|DESKTOP_WRITEOBJECTS|DESKTOP_ENUMERATE,NULL); if(!f.desktop) { free(compiler); return 1; }
+    fixture f={.directory=argv[1],.compiler=compiler}; wchar_t name[100]; swprintf(name,100,L"XlangActionVerification-%lu",GetCurrentProcessId()); if (!isolateClipboard()) return 1;
+    f.desktop=CreateDesktopW(name,NULL,NULL,0,DESKTOP_CREATEWINDOW|DESKTOP_READOBJECTS|DESKTOP_WRITEOBJECTS|DESKTOP_ENUMERATE,NULL); if(!f.desktop) { free(compiler); return 1; }
     HANDLE thread=CreateThread(NULL,0,worker,&f,0,NULL); DWORD code=1; if(thread) { if(WaitForSingleObject(thread,90000)!=WAIT_OBJECT_0) { fputs("actions_test timed out\n",stderr); ExitProcess(1); } GetExitCodeThread(thread,&code); CloseHandle(thread); } CloseDesktop(f.desktop); free(compiler); return (int)code;
 }

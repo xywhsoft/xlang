@@ -30,7 +30,7 @@ static int backdropCovers(xide_app* a,xui_widget window) {
     }
     return found;
 }
-static int capture(xide_app* a,const char* path) { xui_rect_i_t r={0,0,a->viewportWidth,a->viewportHeight};return xuiUpdate(a->context,0)==XUI_OK && a->proxy.surfaceClear(&a->proxy,a->target,0)==XUI_OK && xuiRender(a->context,a->target,&r,1)==XUI_OK && xideAppCapture(a,path)==XGE_OK; }
+static int capture(xide_app* a,const char* path) { xui_rect_i_t r={0,0,a->viewportWidth,a->viewportHeight};return xuiUpdate(a->context,0)==XUI_OK && xuiSurfaceClear(a->target,0)==XUI_OK && xuiRender(a->context,a->target,&r,1)==XUI_OK && xideAppCapture(a,path)==XGE_OK; }
 static int writeText(const char* p,const char* s) { return xrtFileWriteAtomic(p,(xbytesview){(const unsigned char*)s,strlen(s)}); }
 static char* copy(const char* s) { size_t n=strlen(s)+1;char* p=malloc(n);if(p) memcpy(p,s,n);return p; }
 static int verify(void* user) {

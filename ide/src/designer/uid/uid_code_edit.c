@@ -411,8 +411,6 @@ static xui_font code_font(xui_widget widget)
 static int draw_line_number(xui_widget widget,int id,int line,xui_draw_context draw,xui_rect_t rect,void *user)
 {
     (void)id;
-    xui_proxy_t proxy;
-    if (xuiGetProxy(xuiWidgetGetContext(widget),&proxy)!=XUI_OK || !proxy.drawText) return XUI_OK;
     uintptr_t params=(uintptr_t)user;
     uint32_t alignment=(uint32_t)(params&3u);
     float padding=fminf((float)(params>>2)/1024,fmaxf(0,(rect.fW-1)*.5f));
@@ -421,15 +419,15 @@ static int draw_line_number(xui_widget widget,int id,int line,xui_draw_context d
         (void)xuiCodeDocumentOffsetToLineColumn(xuiCodeEditGetDocument(widget),column,&caret_line,&start);
     xui_code_style_t line_style={.iSize=sizeof(line_style)};
     TRY(xuiCodeThemeGetStyle(xuiCodeEditGetTheme(widget),XUI_CODE_STYLE_LINE_NUMBER,&line_style));
-    if (line==caret_line && proxy.drawRectFill)
-        TRY(proxy.drawRectFill(&proxy,draw,rect,0xE2E8F0FFu));
+    if (line==caret_line)
+        TRY(xuiDrawRectFill(draw,rect,0xE2E8F0FFu));
     char label[24];
     snprintf(label,sizeof(label),"%d",line+1);
     const xui_text_item_t item={.iSize=sizeof(item),.pFont=code_font(widget),.sText=label,.iTextSize=-1};
     rect.fX+=(int)lroundf(padding);
     rect.fW-=(int)lroundf(2*padding);
     if (!item.pFont || rect.fW<1) return XUI_OK;
-    return proxy.drawText(&proxy,draw,&item,rect,line_style.iForeground,alignment|XUI_TEXT_ALIGN_TOP|XUI_TEXT_CLIP);
+    return xuiDrawText(draw,&item,rect,line_style.iForeground,alignment|XUI_TEXT_ALIGN_TOP|XUI_TEXT_CLIP);
 }
 
 static void legacy_number_layout(xui_widget widget,xui_code_margin_desc_t *margin,
@@ -443,10 +441,9 @@ static void legacy_number_layout(xui_widget widget,xui_code_margin_desc_t *margi
         char label[24];
         snprintf(label,sizeof(label),"%d",xuiCodeDocumentGetLineCount(xuiCodeEditGetDocument(widget)));
         const xui_text_item_t item={.iSize=sizeof(item),.pFont=code_font(widget),.sText=label,.iTextSize=-1};
-        xui_proxy_t proxy;
         xui_vec2_t size;
-        if (item.pFont && xuiGetProxy(xuiWidgetGetContext(widget),&proxy)==XUI_OK && proxy.textMeasure &&
-            proxy.textMeasure(&proxy,&item,&size)==XUI_OK)
+        if (item.pFont &&
+            xuiTextMeasure(&item,&size)==XUI_OK)
             margin->fWidth=fmaxf(12,ceilf(size.fX+2*settings->padding));
     }
 }

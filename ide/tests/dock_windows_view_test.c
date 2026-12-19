@@ -106,7 +106,7 @@ static int run(void* data)
     CHECK(xuiMenuBarOpenItem(a.menuBar,bar)==XUI_OK && settle(&a));
     CHECK(xuiUpdate(a.context,0)==XUI_OK);
     xui_rect_i_t rect={0,0,a.viewportWidth,a.viewportHeight};
-    CHECK(a.proxy.surfaceClear(&a.proxy,a.target,0xffffffff)==XUI_OK && xuiRender(a.context,a.target,&rect,1)==XUI_OK);
+    CHECK(xuiSurfaceClear(a.target,0xffffffff)==XUI_OK && xuiRender(a.context,a.target,&rect,1)==XUI_OK);
     char* image=xidePathResolve(f->directory,"view-menu.png");CHECK(image);
     int captured=xideAppCapture(&a,image);free(image);CHECK(captured==XGE_OK);
     printf("dock_windows_view_test passed: %d checks; all tool windows and Home, actual View and native close clicks, floating/auto-hide, all-hidden recovery, unchanged clients and loaded layout state.\n",f->checks);

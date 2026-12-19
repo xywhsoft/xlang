@@ -70,7 +70,7 @@ static int closeHomeTab(xide_app* a) {
 }
 static int shot(xide_app* a,const char* root,const char* name) {
     char* path=xidePathResolve(root,name);xui_rect_i_t rect={0,0,a->viewportWidth,a->viewportHeight};
-    int okay=path && xuiUpdate(a->context,0)==XUI_OK && a->proxy.surfaceClear(&a->proxy,a->target,0xffffffff)==XUI_OK &&
+    int okay=path && xuiUpdate(a->context,0)==XUI_OK && xuiSurfaceClear(a->target,0xffffffff)==XUI_OK &&
         xuiRender(a->context,a->target,&rect,1)==XUI_OK && xideAppCapture(a,path)==XGE_OK;free(path);return okay;
 }
 static xvalue* legacyLayout(const xvalue* layout) {

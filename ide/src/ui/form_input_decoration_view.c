@@ -57,14 +57,13 @@ static int readNumber(xui_widget input,double max,double *out)
 
 static xui_surface loadSurface(xide_form_input_decoration_view *view,const char *source)
 {
-    xui_proxy proxy=&view->app->proxy;
-    if (!source || !*source || !proxy->surfaceLoadFile || !proxy->surfaceDestroy) return NULL;
+    if (!source || !*source) return NULL;
     char *path=xidePathResolve(view->directory,source);
     if (!path) return NULL;
     xui_surface surface=NULL;
     xerror *prior=xrtTakeError();
-    if (proxy->surfaceLoadFile(proxy,&surface,path,XUI_SURFACE_ALPHA_PREMULTIPLIED)!=XUI_OK && surface) {
-        proxy->surfaceDestroy(proxy,surface);
+    if (xuiSurfaceLoadFile(view->app->context,&surface,path,XUI_SURFACE_ALPHA_PREMULTIPLIED)!=XUI_OK && surface) {
+        xuiSurfaceReleaseChecked(surface);
         surface=NULL;
     }
     xrtErrorFree(xrtTakeError());
@@ -236,7 +235,7 @@ static int atlasPointer(xui_widget widget,const xui_event_t *event,void *user)
     int end=event->iType==XUI_EVENT_POINTER_UP && event->iButton==XUI_POINTER_BUTTON_LEFT;
     if (view->selected<0 || (!start && (!view->cropping || (!end && event->iType!=XUI_EVENT_POINTER_MOVE)))) return XUI_OK;
     int x,y;
-    if (!xideFormArtworkPixel(&view->app->proxy,widget,view->surfaces[view->selected],event->fX,event->fY,start,&x,&y)) return XUI_OK;
+    if (!xideFormArtworkPixel(widget,view->surfaces[view->selected],event->fX,event->fY,start,&x,&y)) return XUI_OK;
     if (start) {
         if (xuiSetPointerCapture(view->app->context,widget)!=XUI_OK) return XUI_OK;
         view->cropX=x;
@@ -264,7 +263,7 @@ static void setImage(xide_form_input_decoration_view *view,char *path)
     uid_input_decoration_row *row=&view->draft.rows[index];
     xui_surface image=loadSurface(view,path);
     clearPreview(view);
-    if (view->surfaces[index]) view->app->proxy.surfaceDestroy(&view->app->proxy,view->surfaces[index]);
+    if (view->surfaces[index]) xuiSurfaceReleaseChecked(view->surfaces[index]);
     view->surfaces[index]=image;
     free(row->source);
     row->source=path;
@@ -315,7 +314,7 @@ static void action(xui_widget button,void *user)
     if (button==view->actions[APPLY]) { apply(view); return; }
     if (button==view->actions[REMOVE] && index>=0) {
         clearPreview(view);
-        if (view->surfaces[index]) view->app->proxy.surfaceDestroy(&view->app->proxy,view->surfaces[index]);
+        if (view->surfaces[index]) xuiSurfaceReleaseChecked(view->surfaces[index]);
         uidInputDecorationRowClear(&view->draft.rows[index]);
         int remaining=--view->draft.count-index;
         memmove(view->draft.rows+index,view->draft.rows+index+1,(size_t)remaining*sizeof(view->draft.rows[0]));
@@ -487,7 +486,7 @@ void xideFormInputDecorationViewDestroy(xide_form_input_decoration_view *view)
         if (view->actions[i] && !xuiWidgetGetParent(view->actions[i])) (void)xuiWidgetDestroy(view->actions[i]);
     if (view->window) xideDialogDestroy(view->window);
     for (int i=0;i<view->draft.count;++i)
-        if (view->surfaces[i]) view->app->proxy.surfaceDestroy(&view->app->proxy,view->surfaces[i]);
+        if (view->surfaces[i]) xuiSurfaceReleaseChecked(view->surfaces[i]);
     uidInputDecorationsClear(&view->draft);
     uidFree(view->initialDecorations);
     free(view->directory);

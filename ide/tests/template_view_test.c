@@ -11,7 +11,6 @@
 #include "ui/file_dialog.h"
 #include "platform/path.h"
 #include "platform/file_io.h"
-#include "platform/dpi_proxy.h"
 #include "services/ui_font.h"
 #include "catalog_ready.h"
 #include "dialog_test_helpers.h"
@@ -30,10 +29,10 @@ static int settle(xide_app* a){for(int i=0;i<3;++i){if(xuiDispatchPendingEvents(
 static int click(xide_app* a,xui_widget w){xui_rect_t r=xuiWidgetGetWorldRect(w);float x=r.fX+r.fW/2,y=r.fY+r.fH/2;return r.fW>0&&r.fH>0&&xuiInputPointerMove(a->context,x,y,0)==XUI_OK&&xuiInputPointerDown(a->context,x,y,XUI_POINTER_BUTTON_LEFT,XUI_POINTER_BUTTON_LEFT)==XUI_OK&&xuiInputPointerUp(a->context,x,y,XUI_POINTER_BUTTON_LEFT,0)==XUI_OK&&settle(a);}
 static int category(xide_app* a,int id){xui_widget tree=xideHomeControl(a,XIDE_HOME_CATEGORY);int n=xuiTreeViewGetVisibleIndexOfId(tree,id);xui_rect_t r=xuiTreeViewGetItemRect(tree,n),w=xuiWidgetGetWorldRect(tree);float x=w.fX+r.fX+r.fW/2,y=w.fY+r.fY+r.fH/2;return xuiInputPointerMove(a->context,x,y,0)==XUI_OK&&xuiInputPointerDown(a->context,x,y,XUI_POINTER_BUTTON_LEFT,XUI_POINTER_BUTTON_LEFT)==XUI_OK&&xuiInputPointerUp(a->context,x,y,XUI_POINTER_BUTTON_LEFT,0)==XUI_OK&&settle(a);}
 static int button(xide_app* a,int id){xui_widget w=xideTemplateViewControl(a,id);if(xideTestReveal(xideDialogGetScrollViewWidget(xideTemplateViewWindow(a)),w)!=XUI_OK||!settle(a))return 0;return click(a,w);}
-static int shot(xide_app* a,const char* root,const char* name){char* path=xidePathResolve(root,name);xui_rect_i_t r={0,0,a->viewportWidth,a->viewportHeight};int okay=path&&xuiUpdate(a->context,0)==XUI_OK&&a->proxy.surfaceClear(&a->proxy,a->target,0xffffffff)==XUI_OK&&xuiRender(a->context,a->target,&r,1)==XUI_OK&&xideAppCapture(a,path)==XGE_OK;free(path);return okay;}
+static int shot(xide_app* a,const char* root,const char* name){char* path=xidePathResolve(root,name);xui_rect_i_t r={0,0,a->viewportWidth,a->viewportHeight};int okay=path&&xuiUpdate(a->context,0)==XUI_OK&&xuiSurfaceClear(a->target,0xffffffff)==XUI_OK&&xuiRender(a->context,a->target,&r,1)==XUI_OK&&xideAppCapture(a,path)==XGE_OK;free(path);return okay;}
 static int finish(xide_app* a){ULONGLONG until=GetTickCount64()+10000;while(xideTemplateViewIsOpen(a)&&GetTickCount64()<until){if(!settle(a))return 0;Sleep(5);}return !xideTemplateViewIsOpen(a);}
 static int websiteClick(xide_app* a,int releaseOutside){xui_widget list=xideHomeControl(a,XIDE_HOME_TEMPLATES);xui_rect_t world=xuiWidgetGetWorldRect(list),row=xuiListViewGetItemRect(list,0);int x=world.fX+row.fX+row.fW-36,y=world.fY+row.fY+28;return xuiQueryCursor(a->context,x,y)==XUI_CURSOR_HAND&&xuiInputPointerDown(a->context,x,y,XUI_POINTER_BUTTON_LEFT,XUI_POINTER_BUTTON_LEFT)==XUI_OK&&xuiInputPointerUp(a->context,releaseOutside ? world.fX+8:x,y,XUI_POINTER_BUTTON_LEFT,0)==XUI_OK&&settle(a);}
-static int buttonFits(xide_app* a,xui_widget widget){xui_vec2_t text={0};const char* label=xuiButtonGetText(widget);return xideDpiTextMeasure(&a->proxy,a->uiFont,label,&text)==XUI_OK&&xuiWidgetGetWorldRect(widget).fW>=ceilf(text.fX)+32*xideUiFontScale(a);}
+static int buttonFits(xide_app* a,xui_widget widget){xui_vec2_t text={0};const char* label=xuiButtonGetText(widget);return xuiTextMeasure(&(xui_text_item_t){.iSize=sizeof(xui_text_item_t),.pFont=a->uiFont,.sText=label,.iTextSize=-1},&text)==XUI_OK&&xuiWidgetGetWorldRect(widget).fW>=ceilf(text.fX)+32*xideUiFontScale(a);}
 static int optionBeside(xui_widget input,xui_widget option){xui_rect_t a=xuiWidgetGetWorldRect(input),b=xuiWidgetGetWorldRect(option);return xuiWidgetGetParent(input)==xuiWidgetGetParent(option)&&b.fX>=a.fX+a.fW&&abs((a.fY+a.fH/2)-(b.fY+b.fH/2))<=1&&*xuiCheckBoxGetText(option);}
 static int labelCentered(xui_widget input){xui_widget row=xuiWidgetGetParent(xuiWidgetGetParent(input)),label=xuiWidgetGetFirstChild(row);xui_rect_t a=xuiWidgetGetWorldRect(input),b=xuiWidgetGetWorldRect(label);return abs((a.fY+a.fH/2)-(b.fY+b.fH/2))<=1;}
 static int activateMenu(xide_app* a,xui_widget menu,int index){return xuiMenuOpenAt(menu,a->menuBar,8,60)==XUI_OK&&xuiMenuSetHoverIndex(menu,index)==XUI_OK&&xuiMenuCommitHover(menu)>=XUI_OK&&settle(a);}

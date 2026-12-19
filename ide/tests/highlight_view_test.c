@@ -46,7 +46,7 @@ static int inject(xide_language_view* v,xvalue* message)
 static int capture(xide_app* app,const char* root,const char* name)
 {
  char* path=xidePathResolve(root,name);xui_rect_i_t clip={0,0,app->viewportWidth,app->viewportHeight};
- int okay=path && settle(app) && xuiUpdate(app->context,0)==XUI_OK && app->proxy.surfaceClear(&app->proxy,app->target,0xffeeeeeeu)==XUI_OK && xuiRender(app->context,app->target,&clip,1)==XUI_OK && xideAppCapture(app,path)==XGE_OK;free(path);return okay;
+ int okay=path && settle(app) && xuiUpdate(app->context,0)==XUI_OK && xuiSurfaceClear(app->target,0xffeeeeeeu)==XUI_OK && xuiRender(app->context,app->target,&clip,1)==XUI_OK && xideAppCapture(app,path)==XGE_OK;free(path);return okay;
 }
 static int run(void* user)
 {

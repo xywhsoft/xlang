@@ -25,7 +25,7 @@ static int gotoAt(xide_app* a,const char* value,int offset) {
  if(!ok) fprintf(stderr,"goto %s expected=%d caret=%d popup=%d message=%s\n",value,offset,caret(a->activeDocument),xideGotoViewIsOpen(a),xideGotoViewMessage(a));
  return ok;
 }
-static int capture(xide_app* a,const char* p) { xui_rect_i_t r={0,0,a->viewportWidth,a->viewportHeight}; return xuiUpdate(a->context,0)==XUI_OK && a->proxy.surfaceClear(&a->proxy,a->target,0xffeeeeeeu)==XUI_OK && xuiRender(a->context,a->target,&r,1)==XUI_OK && xideAppCapture(a,p)==XGE_OK; }
+static int capture(xide_app* a,const char* p) { xui_rect_i_t r={0,0,a->viewportWidth,a->viewportHeight}; return xuiUpdate(a->context,0)==XUI_OK && xuiSurfaceClear(a->target,0xffeeeeeeu)==XUI_OK && xuiRender(a->context,a->target,&r,1)==XUI_OK && xideAppCapture(a,p)==XGE_OK; }
 static int menu(xide_app* a,xui_widget m,int id) {
  int at=-1;for(int i=0;i<xuiMenuGetItemCount(m);++i) if(xuiMenuGetItem(m,i)->iValue==id) at=i;
  if(at<0 || !(xuiMenuGetItemState(m,at)&XUI_MENU_ITEM_ENABLED) || xuiMenuOpenAt(m,a->root,100,60)!=XUI_OK || !settle(a)) return 0;

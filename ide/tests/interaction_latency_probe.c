@@ -1,3 +1,4 @@
+#include "test_read_pixels.h"
 /* Bounded workbench probe. Timings include the next frame, not OS input or display latency. */
 #include "app/xide_app.h"
 #include "ui/catalog_view.h"
@@ -28,23 +29,23 @@ static int compareFrame(probe *p)
 {
     xide_app *a=&p->app;
     int w=0,h=0;
-    if(xideDpiSurfaceReadPixels(a->dpiProxy,a->target,NULL,0,&w,&h)!=XUI_OK ||
+    if(readTestPixels(a->target,NULL,0,&w,&h)!=XUI_OK ||
        w<=0 || h<=0 || w>8192 || h>8192) return 0;
     size_t bytes=(size_t)w*h*4;
     if(!p->reference) {
         xui_surface_desc_t desc={0};
-        if(a->proxy.surfaceGetDesc(&a->proxy,a->target,&desc)!=XUI_OK ||
-           a->proxy.surfaceCreate(&a->proxy,&p->reference,&desc)!=XUI_OK) return 0;
+        if(xuiSurfaceGetDesc(a->target,&desc)!=XUI_OK ||
+           xuiSurfaceCreate(a->context,&p->reference,&desc)!=XUI_OK) return 0;
         p->pixels=malloc(2*bytes);
         p->pixelWidth=w;
         p->pixelHeight=h;
     }
     xui_rect_i_t all={0,0,a->viewportWidth,a->viewportHeight};
     if(!p->pixels || p->pixelWidth!=w || p->pixelHeight!=h ||
-       xideDpiSurfaceReadPixels(a->dpiProxy,a->target,p->pixels,w*4,&w,&h)!=XUI_OK ||
-       a->proxy.surfaceClear(&a->proxy,p->reference,ideThemeColor(a->theme,IDE_BG))!=XUI_OK ||
+       readTestPixels(a->target,p->pixels,w*4,&w,&h)!=XUI_OK ||
+       xuiSurfaceClear(p->reference,ideThemeColor(a->theme,IDE_BG))!=XUI_OK ||
        xuiRender(a->context,p->reference,&all,1)!=XUI_OK ||
-       xideDpiSurfaceReadPixels(a->dpiProxy,p->reference,p->pixels+bytes,w*4,&w,&h)!=XUI_OK) return 0;
+       readTestPixels(p->reference,p->pixels+bytes,w*4,&w,&h)!=XUI_OK) return 0;
     if(!memcmp(p->pixels,p->pixels+bytes,bytes)) return 1;
     for(size_t i=0;i<bytes;++i) if(p->pixels[i]!=p->pixels[bytes+i]) {
         fprintf(stderr,"First pixel difference at (%zu,%zu)\n",i/4%w,i/4/w);
@@ -217,7 +218,7 @@ int main(int argc,char **argv)
         .iFlags=XGE_INIT_WINDOW,.iRunMode=XGE_RUN_GAME_LOOP};
     int result=xgeInit(&desc);
     if (result==XGE_OK) result=xgeRun(tick,&p);
-    if(p.reference)p.app.proxy.surfaceDestroy(&p.app.proxy,p.reference);
+    if(p.reference)xuiSurfaceReleaseChecked(p.reference);
     free(p.pixels);
     xideAppDestroy(&p.app);
     xgeUnit();

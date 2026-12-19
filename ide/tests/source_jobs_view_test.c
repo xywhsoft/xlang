@@ -88,7 +88,7 @@ static int verify(void* user)
  token=xideSourceJobsSuspend(&a.sourceJobs,&e);CHECK(token);cancelForm(NULL,&a);CHECK(SetEvent(releaseTail));until=GetTickCount64()+15000;while(!xideTemplateJobStopped(job)){CHECK(GetTickCount64()<until);Sleep(1);}CHECK(xideSourceJobsResume(&a.sourceJobs,token,&e));token=0;
  CHECK(frame(&a)&&!a.templateView->job&&a.workspaceModel.projectCount==projectsBefore&&a.documents.count==before&&xideIoExists(generated)&&strstr(xideTemplateViewMessage(&a),"保留"));free(generated);xideDialogSetOpen(a.templateView->window,0);
  CHECK(xideRecoveryViewOpen(&a));xui_widget restore=xideRecoveryViewControl(&a,XIDE_RECOVERY_GLOBAL_KIND);CHECK(xuiWidgetGetEnabled(restore));token=xideSourceJobsSuspend(&a.sourceJobs,&e);CHECK(token&&frame(&a)&&!xuiWidgetGetEnabled(restore));CHECK(xideSourceJobsResume(&a.sourceJobs,token,&e)&&frame(&a)&&xuiWidgetGetEnabled(restore));token=0;xideDialogSetOpen(xideRecoveryViewWindow(&a),0);
- xui_rect_i_t rect={0,0,a.viewportWidth,a.viewportHeight};CHECK(frame(&a)&&xuiUpdate(a.context,0)==XUI_OK&&a.proxy.surfaceClear(&a.proxy,a.target,0xffeeeeeeu)==XUI_OK&&xuiRender(a.context,a.target,&rect,1)==XUI_OK&&xideAppCapture(&a,picture)==XGE_OK);
+ xui_rect_i_t rect={0,0,a.viewportWidth,a.viewportHeight};CHECK(frame(&a)&&xuiUpdate(a.context,0)==XUI_OK&&xuiSurfaceClear(a.target,0xffeeeeeeu)==XUI_OK&&xuiRender(a.context,a.target,&rect,1)==XUI_OK&&xideAppCapture(&a,picture)==XGE_OK);
  xideTemplateRegistryClear(&registry);xgeEnd();xideAppDestroy(&a);CHECK(!a.sourceJobs.count&&!a.sourceJobs.admissions);free(settings);free(session);free(c);free(xl);free(picture);xgeQuit();return XGE_OK;
 }
 static DWORD WINAPI gui(void* user)

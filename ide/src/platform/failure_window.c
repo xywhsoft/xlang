@@ -11,15 +11,15 @@ static void dismissed(xui_msgbox box,int result,void* user) { xgeQuit(); }
 static int frame(void* user) {
     failure_window* f=user;xide_app* a=&f->app;
     if(!f->initialized) {
-        a->proxy=xuiProxyXge();a->viewportWidth=xgeGetWidth();a->viewportHeight=xgeGetHeight();
+        a->viewportWidth=xgeGetWidth();a->viewportHeight=xgeGetHeight();
         int r=xuiCreate(&a->context);if(r!=XUI_OK) return r;
-        xuiSetProxy(a->context,&a->proxy);xuiInputViewport(a->context,a->viewportWidth,a->viewportHeight);xuiSetLanguage(a->context,XUI_LANGUAGE_ZH);ideThemeInit(a->context,1);
+        xuiInputViewport(a->context,a->viewportWidth,a->viewportHeight);xuiSetLanguage(a->context,XUI_LANGUAGE_ZH);ideThemeInit(a->context,1);
         r=xuiWidgetCreate(a->context,&a->root);if(r!=XUI_OK) return r;
         xuiSetRootWidget(a->context,a->root);xuiWidgetSetRect(a->root,(xui_rect_t){0,0,a->viewportWidth,a->viewportHeight});
         char* font=xideUiFontDefaultPath();xide_model_error error={0};int loaded=font && xideFontLoad(a,font,16,&a->uiFont,&error);free(font);if(!loaded) return XUI_ERROR;
         xuiSetDefaultFont(a->context,a->uiFont);
         xui_surface_desc_t surface={0};surface.iKind=XUI_SURFACE_KIND_TEXTURE;surface.iWidth=a->viewportWidth;surface.iHeight=a->viewportHeight;surface.iFormat=XUI_SURFACE_FORMAT_RGBA8;surface.iFlags=XUI_SURFACE_USAGE_TARGET|XUI_SURFACE_ALPHA_PREMULTIPLIED;
-        r=a->proxy.surfaceCreate(&a->proxy,&a->target,&surface);if(r!=XUI_OK) return r;
+        r=xuiSurfaceCreate(a->context,&a->target,&surface);if(r!=XUI_OK) return r;
         f->pixels=malloc((size_t)a->viewportWidth*(size_t)a->viewportHeight*4);if(!f->pixels) return XUI_ERROR_OUT_OF_MEMORY;
         int n=WideCharToMultiByte(CP_UTF8,0,f->text,-1,NULL,0,NULL,NULL);char* text=n ? malloc((size_t)n) : NULL;if(!text) return XUI_ERROR_OUT_OF_MEMORY;
         WideCharToMultiByte(CP_UTF8,0,f->text,-1,text,n,NULL,NULL);
@@ -36,15 +36,15 @@ static int frame(void* user) {
         f->initialized=1;
     }
     int r=xgeBegin();if(r!=XGE_OK) return r;
-    r=xuiProxyXgePumpInput(a->context);if(r==XUI_OK) r=xuiDispatchPendingEvents(a->context);if(r==XUI_OK) r=xuiLayout(a->context);if(r==XUI_OK) r=xuiUpdate(a->context,xgeGetDelta());
+    r=xuiPumpInput(a->context);if(r==XUI_OK) r=xuiDispatchPendingEvents(a->context);if(r==XUI_OK) r=xuiLayout(a->context);if(r==XUI_OK) r=xuiUpdate(a->context,xgeGetDelta());
     if(r==XUI_OK) { xuiWidgetSetRect(f->details,xuiMsgBoxGetMessageRect(f->box));r=xuiLayout(a->context); }
     xui_rect_i_t all={0,0,a->viewportWidth,a->viewportHeight};
-    if(r==XUI_OK) r=a->proxy.surfaceClear(&a->proxy,a->target,ideThemeColor(1,IDE_BG));
+    if(r==XUI_OK) r=xuiSurfaceClear(a->target,ideThemeColor(1,IDE_BG));
     if(r==XUI_OK) r=xuiRender(a->context,a->target,&all,1);
-    if(r==XUI_OK) { xgeClear(ideThemeColor(1,IDE_BG));xui_rect_t rect={0,0,a->viewportWidth,a->viewportHeight};r=a->proxy.surfaceDraw(&a->proxy,a->target,rect,rect,0xffffffffu,XUI_SURFACE_DRAW_SCREEN_SPACE); }
+    if(r==XUI_OK) { xgeClear(ideThemeColor(1,IDE_BG));xui_rect_t rect={0,0,a->viewportWidth,a->viewportHeight};r=xuiContextXgeDrawSurface(a->context,a->target,rect,rect,0xffffffffu,XUI_SURFACE_DRAW_SCREEN_SPACE); }
     HWND window=(HWND)xgePlatformNativeHandle();
     RemovePropW(window,L"XlangFailureFrame");
-    if(r==XUI_OK && a->proxy.surfaceReadRGBA(&a->proxy,a->target,f->pixels,a->viewportWidth*4)==XUI_OK) f->painted=1;
+    if(r==XUI_OK && xuiSurfaceReadRGBA(a->target,f->pixels,a->viewportWidth*4)==XUI_OK) f->painted=1;
     int end=xgeEnd();
     if(r==XUI_OK && end==XGE_OK && f->painted) {
         SetPropW(window,L"XlangFailureText",(HANDLE)f->text);
@@ -82,8 +82,8 @@ void xideFailureWindowShow(const wchar_t* text) {
     }
     if(f.box) xuiMsgBoxDestroy(f.box);
     if(f.app.context) xuiDestroy(f.app.context);
-    if(f.app.uiFont) f.app.proxy.fontDestroy(&f.app.proxy,f.app.uiFont);
-    if(f.app.target) f.app.proxy.surfaceDestroy(&f.app.proxy,f.app.target);
+    if(f.app.uiFont) xuiFontReleaseChecked(f.app.uiFont);
+    if(f.app.target) xuiSurfaceReleaseChecked(f.app.target);
     free(f.pixels);
     xgeUnit();if(r!=XGE_OK) { fprintf(stderr,"XUI failure report unavailable: %d\n",r);emergency(text); }
 }

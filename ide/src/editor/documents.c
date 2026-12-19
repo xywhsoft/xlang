@@ -1,5 +1,4 @@
 #include "editor/documents.h"
-#include "platform/dpi_proxy.h"
 #include "platform/file_rename.h"
 #include "editor/coordinates.h"
 #include "platform/path.h"
@@ -152,7 +151,7 @@ static xide_document* acquire(xide_document_store* store,xide_model_error* error
     document->store=store; document->window=-1;
     xui_code_edit_desc_t desc={0}; desc.iSize=sizeof(desc); desc.pFont=store->font;
     desc.bShowLineNumbers=1; desc.bShowFoldMargin=1; desc.iTabColumns=4; desc.iIndentColumns=4;
-    int result=xideDpiCodeEditCreate(store->context,&document->editor,&desc);
+    int result=xuiCodeEditCreate(store->context,&document->editor,&desc);
     if(result==XUI_OK) result=xuiCodeEditSetMinimap(document->editor,1,96.0f);
     if(result==XUI_OK) result=xideRegisterLanguages(xuiCodeEditGetLanguageRegistry(document->editor));
     if(result!=XUI_OK) {

@@ -97,7 +97,7 @@ static int run(void* user)
        xideActionExecute(&app,XIDE_ACTION_NEW)==XIDE_ACTION_DISABLED);
  image=xidePathResolve(f->root,"suggestion.png");
  xui_rect_i_t viewport={0,0,app.viewportWidth,app.viewportHeight};
- CHECK(image && xuiUpdate(app.context,0)==XUI_OK && app.proxy.surfaceClear(&app.proxy,app.target,0)==XUI_OK &&
+ CHECK(image && xuiUpdate(app.context,0)==XUI_OK && xuiSurfaceClear(app.target,0)==XUI_OK &&
        xuiRender(app.context,app.target,&viewport,1)==XUI_OK && xideAppCapture(&app,image)==XGE_OK);
  xideMessageBeginAction(&app,XIDE_ACTION_STOP);xideMessageEndOperation(&app);
  CHECK(selectAnswer(&app,0) && !strcmp(xuiCodeDocumentGetText(doc),after) && model->dirty &&

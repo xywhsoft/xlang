@@ -78,7 +78,7 @@ static int verify(void* user)
  uint32_t version=xuiCodeDocumentGetVersion(xuiCodeEditGetDocument(doc->editor));uint64_t session=v->session;
  CHECK(xideWorkspaceViewSelectProject(&app,"B") && !v->result && v->session>session && xuiCodeDocumentGetVersion(xuiCodeEditGetDocument(doc->editor))==version && !*app.workspaceModel.startupProject);
  CHECK(query(&app,doc,cursor,"cp.") && has(v,"beta") && !has(v,"alpha") && textIs(cvget(cvget(v->result,"analysisContext"),"project"),app.workspaceModel.projects[1].manifest));
- CHECK(xuiUpdate(app.context,0)==XUI_OK && xuiLayout(app.context)==XUI_OK);xui_rect_i_t rect={0,0,app.viewportWidth,app.viewportHeight};CHECK(app.proxy.surfaceClear(&app.proxy,app.target,0xffeeeeeeu)==XUI_OK && xuiRender(app.context,app.target,&rect,1)==XUI_OK && xideAppCapture(&app,image)==XGE_OK);
+ CHECK(xuiUpdate(app.context,0)==XUI_OK && xuiLayout(app.context)==XUI_OK);xui_rect_i_t rect={0,0,app.viewportWidth,app.viewportHeight};CHECK(xuiSurfaceClear(app.target,0xffeeeeeeu)==XUI_OK && xuiRender(app.context,app.target,&rect,1)==XUI_OK && xideAppCapture(&app,image)==XGE_OK);
  version=xuiCodeDocumentGetVersion(xuiCodeEditGetDocument(doc->editor));CHECK(xideWorkspaceViewSelectConfiguration(&app,"release",&error) && !v->result && xuiCodeDocumentGetVersion(xuiCodeEditGetDocument(doc->editor))==version);
  CHECK(query(&app,doc,cursor,"cp.") && has(v,"beta") && textIs(cvget(cvget(v->result,"analysisContext"),"configuration"),"release"));
  cvdismiss(v);CHECK(replace(doc,saved) && pump(&app) && manual(&app,1));CHECK(xideWorkspaceViewSelectProject(&app,"A") && !xideLanguageViewDiagnosticCount(&app) && manual(&app,0));

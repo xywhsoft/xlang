@@ -21,7 +21,7 @@ static int prepare(xide_app* a,xide_document* d,const char* source,const char* m
 static int click(xide_app* a,xui_widget w){xui_rect_t r=xuiWidgetGetWorldRect(w);float x=r.fX+r.fW/2,y=r.fY+r.fH/2;return xuiInputPointerMove(a->context,x,y,0)==XUI_OK && xuiInputPointerDown(a->context,x,y,XUI_POINTER_BUTTON_LEFT,XUI_POINTER_BUTTON_LEFT)==XUI_OK && xuiInputPointerUp(a->context,x,y,XUI_POINTER_BUTTON_LEFT,0)==XUI_OK && settle(a);}
 static int waitHint(xide_app* a){uint64_t until=GetTickCount64()+20000;do{if(!settle(a))return 0;if(xideSignatureViewIsOpen(a))return 1;Sleep(2);}while(GetTickCount64()<until);return 0;}
 static int idle(xide_app* a,int ms){uint64_t until=GetTickCount64()+ms;do{if(!settle(a))return 0;Sleep(2);}while(GetTickCount64()<until);return 1;}
-static int capture(xide_app* a,const char* path){if(!settle(a) || xuiUpdate(a->context,0)!=XUI_OK || xuiLayout(a->context)!=XUI_OK)return 0;xui_rect_i_t r={0,0,a->viewportWidth,a->viewportHeight};return a->proxy.surfaceClear(&a->proxy,a->target,ideThemeColor(a->theme,IDE_BG))==XUI_OK && xuiRender(a->context,a->target,&r,1)==XUI_OK && xideAppCapture(a,path)==XGE_OK;}
+static int capture(xide_app* a,const char* path){if(!settle(a) || xuiUpdate(a->context,0)!=XUI_OK || xuiLayout(a->context)!=XUI_OK)return 0;xui_rect_i_t r={0,0,a->viewportWidth,a->viewportHeight};return xuiSurfaceClear(a->target,ideThemeColor(a->theme,IDE_BG))==XUI_OK && xuiRender(a->context,a->target,&r,1)==XUI_OK && xideAppCapture(a,path)==XGE_OK;}
 static int verify(void* user)
 {
  fixture* f=user;if(f->started)return XGE_OK;f->started=1;xide_app app={0};xide_model_error error={0};int began=0;char *entry=NULL,*picture=NULL;

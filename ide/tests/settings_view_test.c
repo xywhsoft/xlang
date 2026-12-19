@@ -119,7 +119,7 @@ static int run(void* user)
  CHECK(scrollMode(&a,c,1) && scrollMode(&a,next,1) && scrollMode(&a,traditional,1));
  CHECK(xuiCodeDocumentGetVersion(xuiCodeEditGetDocument(c->editor))==cVersion && xuiCodeDocumentGetVersion(xuiCodeEditGetDocument(next->editor))==nextVersion);
  CHECK(xideSettingsViewOpen(&a,XIDE_SETTINGS_APPEARANCE) && settle(&a));
- xui_rect_i_t rect={0,0,a.viewportWidth,a.viewportHeight};CHECK(xuiUpdate(a.context,0)==XUI_OK && a.proxy.surfaceClear(&a.proxy,a.target,0xffffffff)==XUI_OK && xuiRender(a.context,a.target,&rect,1)==XUI_OK && xideAppCapture(&a,image)==XUI_OK);
+ xui_rect_i_t rect={0,0,a.viewportWidth,a.viewportHeight};CHECK(xuiUpdate(a.context,0)==XUI_OK && xuiSurfaceClear(a.target,0xffffffff)==XUI_OK && xuiRender(a.context,a.target,&rect,1)==XUI_OK && xideAppCapture(&a,image)==XUI_OK);
  puts("settings_view_test passed: top-level menu/shortcut, search, atomic apply/cancel/conflict, three font roles, theme, existing/new C/xlang editors, persisted Minimap/traditional scrollbar switching and cancellation without text changes, per-page defaults, native rendering; original documents preserved.");
 cleanup:
  xrtFree(before);xideSettingsClear(&loaded);if(began)xgeEnd();xideAppDestroy(&a);free(settings);free(image);xgeQuit();return XGE_OK;

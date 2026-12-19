@@ -87,7 +87,7 @@ static int run(void* user){
  xui_widget scroll=control(&a,XIDE_FIND_RESULTS);while(scroll && xuiWidgetGetType(scroll)!=xuiWidgetFindType(a.context,"scrollview"))scroll=xuiWidgetGetParent(scroll);CHECK(scroll && xuiScrollViewEnsureChildVisible(scroll,control(&a,XIDE_FIND_RESULTS))==XUI_OK && settle(&a));
  xui_rect_t table=xuiWidgetGetWorldRect(control(&a,XIDE_FIND_RESULTS)),viewport=xuiWidgetGetWorldRect(xuiScrollViewGetViewportWidget(scroll));CHECK(table.fY+table.fH<=viewport.fY+viewport.fH+1);
  const int fontSizes[]={8,24};for(size_t i=0;i<2;++i){CHECK(xideUiFontApply(&a,a.uiFontPath,fontSizes[i],&error) && settle(&a) && xuiLabelGetFont(control(&a,XIDE_FIND_STATUS))==a.uiFont && xuiWindowGetFont(window)==a.uiFont);bounds=xuiWidgetGetWorldRect(window);close=xuiWidgetGetWorldRect(control(&a,XIDE_FIND_CLOSE));CHECK(close.fY+close.fH<=bounds.fY+bounds.fH && close.fX+close.fW<=bounds.fX+bounds.fW);}
- CHECK(xuiUpdate(a.context,0)==XUI_OK);xui_rect_i_t rect={0,0,a.viewportWidth,a.viewportHeight};CHECK(a.proxy.surfaceClear(&a.proxy,a.target,0)==XUI_OK && xuiRender(a.context,a.target,&rect,1)==XUI_OK && xideAppCapture(&a,image)==XGE_OK);
+ CHECK(xuiUpdate(a.context,0)==XUI_OK);xui_rect_i_t rect={0,0,a.viewportWidth,a.viewportHeight};CHECK(xuiSurfaceClear(a.target,0)==XUI_OK && xuiRender(a.context,a.target,&rect,1)==XUI_OK && xideAppCapture(&a,image)==XGE_OK);
  printf("find_follow_view_test passed: %d checks; shared modeless find/replace, native shortcuts, Dock/programmatic target switch, Unicode, all open C/xlang/text editors, navigation wrap, readonly, regex errors, stale ranges, close/reuse, one-step undo and retained session.\n",f->checks);
 cleanup:if(began)xgeEnd();xideAppDestroy(&a);free(settings);free(image);xgeQuit();return XGE_OK;
 }

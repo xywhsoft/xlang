@@ -1,10 +1,10 @@
 #include "xui.h"
-#include "xui_test_proxy.h"
+#include "xge.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-#ifdef XUI_BATCH_SPLIT_PIPELINE
 #include <windows.h>
+#ifdef XUI_BATCH_SPLIT_PIPELINE
 static int modelReady;
 typedef struct public_stage_job {
     xui_code_document_batch_layout_t layout;
@@ -63,10 +63,18 @@ static void changed(xui_code_document document,xui_code_range_t range,uint32_t v
 }
 int main(void)
 {
-    int failed=0;xui_test_proxy_state_t proxy;xui_widget editors[2]={0};xui_font font=NULL;xui_surface surface=NULL;xui_rect_i_t damage={0,0,640,240};
-    xuiTestProxyInit(&proxy);CHECK(xuiCreate(&context)==XUI_OK && xuiSetProxy(context,&proxy.tProxy)==XUI_OK);
-    CHECK(proxy.tProxy.fontLoadFile(&proxy.tProxy,&font,"test.ttf",14,0)==XUI_OK && xuiSetDefaultFont(context,font)==XUI_OK);
-    CHECK(xuiInputViewport(context,640,240)==XUI_OK && xuiTestSurfaceCreate(&proxy,&surface,640,240,XUI_SURFACE_USAGE_TARGET)==XUI_OK);
+    int failed=0;xui_widget editors[2]={0};xui_font font=NULL;xui_surface surface=NULL;xui_rect_i_t damage={0,0,640,240};
+    xge_graphics_context graphics=NULL;
+    xge_desc_t app={.iWidth=640,.iHeight=240,.iRunMode=XGE_RUN_MANUAL,.iFlags=XGE_INIT_OFFSCREEN};
+    xui_surface_desc_t target={.iWidth=640,.iHeight=240,.iFlags=XUI_SURFACE_USAGE_TARGET};
+    char path[MAX_PATH+40];
+    UINT length=GetWindowsDirectoryA(path,MAX_PATH);
+    CHECK(length && length<MAX_PATH);
+    strcat(path,"/Fonts/segoeui.ttf");
+    CHECK(xgeInit(&app)==XGE_OK && xgeGraphicsContextCreateOffscreenOwned(&graphics,640,240,NULL)==XGE_OK);
+    CHECK(xuiCreate(&context)==XUI_OK && xgeBegin()==XGE_OK);
+    CHECK(xuiContextXgeLoadFont(context,&font,path,14,0)==XUI_OK && xuiSetDefaultFont(context,font)==XUI_OK);
+    CHECK(xuiInputViewport(context,640,240)==XUI_OK && xuiSurfaceCreate(context,&surface,&target)==XUI_OK);
     for(size_t i=0;i<2;++i){
         xui_code_edit_desc_t desc={0};desc.iSize=sizeof(desc);desc.pFont=font;desc.sText=before[i];desc.sLanguage=i?"xlang":"c";
         CHECK(xuiCodeEditCreate(context,editors+i,&desc)==XUI_OK);docs[i]=xuiCodeEditGetDocument(editors[i]);CHECK(docs[i]);
@@ -93,8 +101,11 @@ int main(void)
 cleanup:
     if(current)xuiCodeDocumentBatchDestroy(current);
     if(context)xuiDestroy(context);
-    if(surface)proxy.tProxy.surfaceDestroy(&proxy.tProxy,surface);
-    if(font)proxy.tProxy.fontDestroy(&proxy.tProxy,font);
+    if(surface)xuiSurfaceReleaseChecked(surface);
+    if(font)xuiFontReleaseChecked(font);
+    if(graphics && xgeEnd()!=XGE_OK)failed=1;
+    if(graphics && xgeGraphicsContextReleaseChecked(graphics)!=XGE_OK)failed=1;
+    if(xgeUnitChecked()!=XGE_OK)failed=1;
     if(!failed)printf("xui_document_batch_dll_test passed: %u checks; actual DLL, real CodeEdit observers/caches/rendering, C/xlang, Unicode, grouped undo and Context close after all payloads publish\n",checks);
     return failed?1:0;
 }

@@ -1,5 +1,6 @@
 #define _WIN32_WINNT 0x0601
 #include "app/xide_app.h"
+#include "test_read_pixels.h"
 #include "ui/editor_view.h"
 #include "platform/path.h"
 #include "services/preferences.h"
@@ -36,11 +37,11 @@ static int gutterPixels(xide_app* app,xui_widget editor,xui_rect_t* area,unsigne
     int x=(int)lroundf(area->fX*app->dpiScale),y=(int)lroundf(world.fY*app->dpiScale);
     int width=(int)lroundf(area->fW*app->dpiScale),height=(int)lroundf(100*app->dpiScale);
     int w=0,h=0;
-    if(xideDpiSurfaceReadPixels(app->dpiProxy,app->target,NULL,0,&w,&h)!=XUI_OK ||
+    if(readTestPixels(app->target,NULL,0,&w,&h)!=XUI_OK ||
        x<0 || y<0 || width<1 || width>32 || height>200 || x+width>w || y+height>h)return 0;
     unsigned char* surface=malloc((size_t)w*h*4);
     if(!surface)return 0;
-    int ok=xideDpiSurfaceReadPixels(app->dpiProxy,app->target,surface,w*4,&w,&h)==XUI_OK;
+    int ok=readTestPixels(app->target,surface,w*4,&w,&h)==XUI_OK;
     if(ok)for(int row=0;row<height;++row)
         memcpy(pixels+row*width*4,surface+((y+row)*w+x)*4,width*4);
     free(surface);

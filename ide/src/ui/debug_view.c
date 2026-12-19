@@ -257,22 +257,19 @@ static int debugMark(xui_widget editor,int id,int line,xui_draw_context draw,xui
     int at=findPoint(d,debugPath(d,doc),line+1);
     int here=d->location && d->line==line+1 && xidePathEqual(debugPath(d,doc),d->location);
     if(at<0 && !here) return XUI_OK;
-    xui_proxy_t proxy;
-    DBG_TRY(xuiGetProxy(app->context,&proxy));
-    if(here && proxy.drawLine) {
+    if(here) {
         float x=rect.fX+rect.fW*.5f,y=rect.fY+rect.fH*.5f;
-        if(at>=0) DBG_TRY(proxy.drawLine(&proxy,draw,x-6,y-5,x-6,y+5,3,0xe5484dffu));
+        if(at>=0) DBG_TRY(xuiDrawLine(draw,x-6,y-5,x-6,y+5,3,0xe5484dffu));
         for(int col=0;col<9;++col) {
             float height=(9-col)*.62f;
-            DBG_TRY(proxy.drawLine(&proxy,draw,x-3+col,y-height,x-3+col,y+height,1.25f,0xe38b0effu));
+            DBG_TRY(xuiDrawLine(draw,x-3+col,y-height,x-3+col,y+height,1.25f,0xe38b0effu));
         }
         return XUI_OK;
     }
-    if(!proxy.drawText) return XUI_OK;
     uint32_t color=here?0xf59e0bffu:0xe5484dffu;
     const char* mark=here?">":d->points[at].state<0?"○":"●";
     xui_text_item_t item={.iSize=sizeof(item),.pFont=app->uiFont,.sText=mark,.iTextSize=-1,.iFlags=XUI_TEXT_SHAPE_DEFAULT};
-    return proxy.drawText(&proxy,draw,&item,rect,color,XUI_TEXT_ALIGN_CENTER|XUI_TEXT_ALIGN_MIDDLE|XUI_TEXT_CLIP);
+    return xuiDrawText(draw,&item,rect,color,XUI_TEXT_ALIGN_CENTER|XUI_TEXT_ALIGN_MIDDLE|XUI_TEXT_CLIP);
 }
 static void stackRows(Debug* d);
 static int debugClick(xui_widget editor,int id,int line,int event,xui_rect_t rect,void* user)

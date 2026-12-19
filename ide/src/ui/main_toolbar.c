@@ -108,15 +108,15 @@ static void fitted(xide_app* app,int i,const char* text)
     /* Reserve the icon and arrow before shortening a UTF-8 caption. */
     float scale=xideUiFontScale(app);
     float available=width-(tools[i].icon>=0 ? 39 : 16)*scale;
-    if(width<=0 || !font || !app->proxy.textMeasure) { label(button,text);return; }
+    if(width<=0 || !font) { label(button,text);return; }
     if(i==XIDE_TB_TASKS && width<=36*scale && v->icons[TASKS]) { label(button,"");return; }
-    if(xideDpiTextMeasure(&app->proxy,font,text,&size)==XUI_OK && size.fX<=available) { label(button,text);return; }
+    if(xuiTextMeasure(&(xui_text_item_t){.iSize=sizeof(xui_text_item_t),.pFont=font,.sText=text,.iTextSize=-1},&size)==XUI_OK && size.fX<=available) { label(button,text);return; }
     char shortened[1604];size_t low=0,high=strlen(text);
     const char* suffix="… ▾";
     while(low<high) {
         size_t middle=(low+high+1)/2,cut=middle;while(cut && ((unsigned char)text[cut]&0xc0)==0x80)--cut;
         memcpy(shortened,text,cut);strcpy(shortened+cut,suffix);
-        if(xideDpiTextMeasure(&app->proxy,font,shortened,&size)==XUI_OK && size.fX<=available)low=middle;else high=middle-1;
+        if(xuiTextMeasure(&(xui_text_item_t){.iSize=sizeof(xui_text_item_t),.pFont=font,.sText=shortened,.iTextSize=-1},&size)==XUI_OK && size.fX<=available)low=middle;else high=middle-1;
     }
     while(low && ((unsigned char)text[low]&0xc0)==0x80)--low;
     memcpy(shortened,text,low);strcpy(shortened+low,suffix);label(button,shortened);
@@ -139,16 +139,15 @@ static int renderIcons(xide_app* app,int targetIcon)
 {
     xide_main_toolbar* v=app->mainToolbar;
     float scale=app->dpiScale>0 ? app->dpiScale : 1;
-    if(!app->proxy.surfaceCreate || !app->proxy.surfaceDestroy || !app->proxy.drawSvgPath)return XUI_OK;
     int rebuild=!v->icons[0] || scale!=v->iconScale;
     if(!rebuild && targetIcon==v->targetIcon)return XUI_OK;
     xui_surface fresh[ICON_COUNT]={0};int result=XUI_OK;
-    /* The DPI proxy expands logical dimensions and the stroke together. */
+    /* XUI expands logical dimensions and the stroke together. */
     const int pixels=20;
     if(rebuild)for(int i=0;i<ICON_COUNT && result==XUI_OK;++i) {
         xui_surface_desc_t desc={XUI_SURFACE_KIND_TEXTURE,XUI_SURFACE_FORMAT_RGBA8,pixels,pixels,XUI_SURFACE_USAGE_TARGET};
         xui_painter painter=NULL;
-        result=app->proxy.surfaceCreate(&app->proxy,&fresh[i],&desc);
+        result=xuiSurfaceCreate(app->context,&fresh[i],&desc);
         if(result==XUI_OK)result=xuiPainterBegin(app->context,fresh[i],&painter);
         if(result==XUI_OK)result=xuiPainterClearRect(painter,(xui_rect_t){0,0,pixels,pixels},0);
         xui_path_style_t style={0};style.iSize=sizeof(style);style.iStrokeColor=0xffffffffu;style.fStrokeWidth=i==MORE?2.4f:1.4f;
@@ -173,7 +172,7 @@ static int renderIcons(xide_app* app,int targetIcon)
     }
     if(rebuild)for(int j=0;j<ICON_COUNT;++j) {
         xui_surface discard=result==XUI_OK ? v->icons[j]:fresh[j];
-        if(discard)app->proxy.surfaceDestroy(&app->proxy,discard);
+        if(discard)xuiSurfaceReleaseChecked(discard);
         if(result==XUI_OK)v->icons[j]=fresh[j];
     }
     if(result==XUI_OK)v->iconScale=scale;
@@ -736,5 +735,5 @@ xui_widget xideMainToolbarMenu(xide_app* app) { return app->mainToolbar ? app->m
 void xideMainToolbarDestroy(xide_app* app)
 {
     xide_main_toolbar* v=app->mainToolbar;if(!v)return;
-    clearChoices(v);free(v->choices);for(int i=0;i<ICON_COUNT;++i)if(v->icons[i])app->proxy.surfaceDestroy(&app->proxy,v->icons[i]);free(v);app->mainToolbar=NULL;
+    clearChoices(v);free(v->choices);for(int i=0;i<ICON_COUNT;++i)if(v->icons[i])xuiSurfaceReleaseChecked(v->icons[i]);free(v);app->mainToolbar=NULL;
 }

@@ -97,7 +97,7 @@ static int capture(xide_app* app,const char* directory,const char* name)
  char* path=xidePathResolve(directory,name);
  xui_rect_i_t rect={0,0,app->viewportWidth,app->viewportHeight};
  int okay=path && settle(app) && OK(xuiUpdate(app->context,0)) &&
-  OK(app->proxy.surfaceClear(&app->proxy,app->target,0xffeeeeeeu)) &&
+  OK(xuiSurfaceClear(app->target,0xffeeeeeeu)) &&
   OK(xuiRender(app->context,app->target,&rect,1)) && xideAppCapture(app,path)==XGE_OK;
  free(path);
  return okay;

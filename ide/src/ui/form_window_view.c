@@ -184,13 +184,12 @@ static void updateCrop(xui_widget widget, const char* text, void* user)
 
 static void loadArtworkPreview(xide_form_window_view *view, const char *source)
 {
-    xui_proxy_t *proxy=&view->app->proxy;
-    if (view->preview) proxy->surfaceDestroy(proxy,view->preview);
+    if (view->preview) xuiSurfaceReleaseChecked(view->preview);
     view->preview=NULL;
-    if (!source || !*source || !proxy->surfaceLoadFile || !proxy->surfaceDestroy) return;
+    if (!source || !*source) return;
     char *path=xidePathResolve(view->directory,source);
     xerror *previous=xrtTakeError();
-    if (path) (void)proxy->surfaceLoadFile(proxy,&view->preview,path,XUI_SURFACE_ALPHA_PREMULTIPLIED);
+    if (path) (void)xuiSurfaceLoadFile(view->app->context,&view->preview,path,XUI_SURFACE_ALPHA_PREMULTIPLIED);
     xrtErrorFree(xrtTakeError());
     xrtSetErrorTake(previous);
     free(path);
@@ -366,12 +365,12 @@ static void buttonStateChanged(xui_widget widget,int index,int value,void *user)
     showButtonPatch(view);
 }
 
-int xideFormArtworkPixel(xui_proxy proxy,xui_widget image,xui_surface texture,int worldX,int worldY,
+int xideFormArtworkPixel(xui_widget image,xui_surface texture,int worldX,int worldY,
                          int insideOnly,int *x,int *y)
 {
-    if (!texture || !proxy->surfaceGetDesc) return 0;
+    if (!texture) return 0;
     xui_surface_desc_t surface={0};
-    if (proxy->surfaceGetDesc(proxy,texture,&surface)!=XUI_OK) return 0;
+    if (xuiSurfaceGetDesc(texture,&surface)!=XUI_OK) return 0;
     xui_rect_t world=xuiWidgetGetWorldRect(image),draw=xuiImageGetDrawRect(image);
     if (draw.fW<=0 || draw.fH<=0 || surface.iWidth<=0 || surface.iHeight<=0) return 0;
     double u=(double)(worldX-world.fX-draw.fX)/draw.fW;
@@ -392,7 +391,7 @@ static int atlasPointer(xui_widget widget,const xui_event_t *event,void *user)
     int end=event->iType==XUI_EVENT_POINTER_UP && event->iButton==XUI_POINTER_BUTTON_LEFT;
     if (!start && (!view->cropping || (!end && event->iType!=XUI_EVENT_POINTER_MOVE))) return XUI_OK;
     int x,y;
-    if (!xideFormArtworkPixel(&view->app->proxy,widget,view->preview,event->fX,event->fY,start,&x,&y)) return XUI_OK;
+    if (!xideFormArtworkPixel(widget,view->preview,event->fX,event->fY,start,&x,&y)) return XUI_OK;
     if (start) {
         if (xuiSetPointerCapture(view->app->context,widget)!=XUI_OK) return XUI_OK;
         view->cropX=x;
@@ -894,7 +893,7 @@ void xideFormWindowViewDestroy(xide_form_window_view* view)
     for (unsigned i=0; i<sizeof(extras)/sizeof(*extras); ++i)
         if (extras[i] && !xuiWidgetGetParent(extras[i])) (void)xuiWidgetDestroy(extras[i]);
     if (view->window) xideDialogDestroy(view->window);
-    if (view->preview) view->app->proxy.surfaceDestroy(&view->app->proxy,view->preview);
+    if (view->preview) xuiSurfaceReleaseChecked(view->preview);
     uidButtonPatchesClear(&view->patches);
     uidFree(view->initialPatches);
     free(view->directory);

@@ -68,8 +68,8 @@ static int createTarget(xide_app* app, int width, int height)
     desc.iFormat = XUI_SURFACE_FORMAT_RGBA8;
     desc.iFlags = XUI_SURFACE_USAGE_TARGET | XUI_SURFACE_ALPHA_PREMULTIPLIED;
     xui_surface target = NULL;
-    TRY(app->proxy.surfaceCreate(&app->proxy, &target, &desc));
-    if (app->target) app->proxy.surfaceDestroy(&app->proxy, app->target);
+    TRY(xuiSurfaceCreate(app->context,&target,&desc));
+    if (app->target) xuiSurfaceReleaseChecked(app->target);
     app->target = target; return XUI_OK;
 }
 static int quitRequest(void* user)
@@ -109,9 +109,8 @@ int xideAppCreate(xide_app* app)
     if (app->hidden) ShowWindow((HWND)xgePlatformNativeHandle(), SW_HIDE);
     app->dpiScale=effectiveScale(app);
     app->viewportWidth=(int)lroundf(xgeGetWidth()/app->dpiScale); app->viewportHeight=(int)lroundf(xgeGetHeight()/app->dpiScale);
-    TRY(xideDpiProxyCreate(&app->dpiProxy,&app->proxy,app->dpiScale));
     TRY(xuiSetDefaultLanguage(XUI_LANGUAGE_ZH));
-    TRY(xuiCreate(&app->context)); TRY(xuiSetProxy(app->context, &app->proxy));
+    TRY(xuiCreate(&app->context)); TRY(xuiSetRenderScale(app->context,app->dpiScale));
     TRY(xuiSetLanguage(app->context, XUI_LANGUAGE_ZH)); TRY(xuiSetErrorCallback(app->context, reportError, app));
     TRY(xuiInputViewport(app->context,app->viewportWidth,app->viewportHeight));
     TRY(xuiInputDpi(app->context,app->dpiScale));
@@ -196,18 +195,19 @@ void xideAppDestroy(xide_app* app)
  xideCLanguageViewDestroy(app); xideCCompletionViewDestroy(app);
 #endif
  xideCompletionViewDestroy(app); xideLanguageViewDestroy(app); xideToolchainViewDestroy(app); xideFileChangesViewDestroy(app); xideRecoveryViewDestroy(app); xideFontViewDestroy(app); xideGotoViewDestroy(app); xideTemplateViewDestroy(app); xideRenameViewDestroy(app); xideResourceViewDestroy(app); xideReferencesViewDestroy(app); xideConfigurationViewDestroy(app); xideProfileDestroy(app); xideDebugDestroy(app); xideTaskViewDestroy(app); xideWorkspaceViewDestroy(app); xideWorkspaceClear(&app->workspaceModel); free(app->selectedProject); app->selectedProject=NULL;
-    if (app->codeFont && app->codeFont != app->uiFont) app->proxy.fontDestroy(&app->proxy, app->codeFont);
-    if (app->documentFont && app->documentFont!=app->uiFont && app->documentFont!=app->codeFont) app->proxy.fontDestroy(&app->proxy,app->documentFont);
-    if (app->uiFont) app->proxy.fontDestroy(&app->proxy, app->uiFont);
-    if (app->target) app->proxy.surfaceDestroy(&app->proxy, app->target);
-    xideDpiProxyDestroy(app->dpiProxy); app->dpiProxy=NULL;
+    if (app->codeFont && app->codeFont != app->uiFont) xuiFontReleaseChecked(app->codeFont);
+    if (app->documentFont && app->documentFont!=app->uiFont && app->documentFont!=app->codeFont) xuiFontReleaseChecked(app->documentFont);
+    if (app->uiFont) xuiFontReleaseChecked(app->uiFont);
+    if (app->target) xuiSurfaceReleaseChecked(app->target);
     app->context = NULL; app->target = NULL; app->codeFont = app->uiFont = NULL;
 }
 int xideAppCapture(xide_app* app,const char* path)
 {
-    int width=0,height=0; int result=xideDpiSurfaceReadPixels(app->dpiProxy,app->target,NULL,0,&width,&height); if(result!=XUI_OK) return result;
+    xui_surface_read_extent_t extent={0};
+    int result=xuiSurfaceReadPixels(app->target,NULL,0,&extent); if(result!=XUI_OK) return result;
+    int width=extent.iWidth,height=extent.iHeight;
     size_t size=(size_t)width*(size_t)height*4; unsigned char* pixels=malloc(size); if(!pixels) return XUI_ERROR_OUT_OF_MEMORY;
-    result=xideDpiSurfaceReadPixels(app->dpiProxy,app->target,pixels,width*4,&width,&height);
+    result=xuiSurfaceReadPixels(app->target,pixels,width*4,&extent);
     if(result==XUI_OK) {
         result=xgeImageSavePNG(path,width,height,pixels,width*4);
         if(result!=XGE_OK)xideFailureSet(&app->failure,XIDE_FAILURE_RENDER,"XGE",result,"Unable to save the requested rendered image.","xgeImageSavePNG");
@@ -241,7 +241,7 @@ static int paintWorkbench(xide_app* app,int width,int height,int reset)
     uint32_t structural=XUI_WIDGET_DIRTY_LAYOUT|XUI_WIDGET_DIRTY_TREE;
     if(!reset && n==0 && !pendingWork(context,structural|XUI_WIDGET_DIRTY_RENDER))
         return XUI_OK;
-    if(!reset && app->proxy.surfaceClearRect && n>0 && n<=4 &&
+    if(!reset && n>0 && n<=4 &&
        app->dpiScale==floorf(app->dpiScale) && !pendingWork(context,structural)) {
         int64_t area=0;
         for(int i=0;i<n;++i) {
@@ -254,14 +254,14 @@ static int paintWorkbench(xide_app* app,int width,int height,int reset)
             for(int i=0;i<n;++i) {
                 xui_rect_i_t r=damage[i];
                 xui_rect_t box={r.iX,r.iY,r.iW,r.iH};
-                TRY(app->proxy.surfaceClearRect(&app->proxy,app->target,box,background));
+                TRY(xuiSurfaceClearRect(app->target,box,background));
             }
             TRY(xuiRender(context,app->target,damage,n));
             return XUI_OK;
         }
     }
 repaint:
-    TRY(app->proxy.surfaceClear(&app->proxy,app->target,background));
+    TRY(xuiSurfaceClear(app->target,background));
     TRY(xuiRender(context,app->target,&full,1));
     return XUI_OK;
 }
@@ -277,7 +277,7 @@ static int frame(void* user)
         /* Scale and viewport/font changes invalidate these bitmaps. Release them
            before recreating resources so old layouts do not amplify the peak. */
         TRY(xuiPurgeCaches(app->context,0));
-        TRY(xideDpiProxySetScale(app->dpiProxy,scale)); app->dpiScale=scale;
+        TRY(xuiSetRenderScale(app->context,scale)); app->dpiScale=scale;
         TRY(xuiInputDpi(app->context,scale));
     }
     int width=(int)lroundf(xgeGetWidth()/scale),height=(int)lroundf(xgeGetHeight()/scale);
@@ -318,7 +318,8 @@ static int frame(void* user)
     int painted=paintWorkbench(app,width,height,reset);
     if(painted!=XUI_OK) return painted;
     xgeClear(ideThemeColor(app->theme, IDE_BG));
-    TRY(xideDpiSurfacePresent(app->dpiProxy,app->target,xgeGetWidth(),xgeGetHeight()));
+    TRY(xuiContextXgeDrawSurface(app->context,app->target,(xui_rect_t){0},
+        (xui_rect_t){0,0,xgeGetWidth(),xgeGetHeight()},XUI_COLOR_WHITE,XUI_SURFACE_DRAW_SCREEN_SPACE));
     ++app->frames;
     int taskDone=(!app->waitTask || xideTaskViewSettled(app)) && !xideRecoveryViewBusy(app) && xideFileSyncSettled(app) && xideCatalogViewSettled(app);
     if(app->profileSmoke && !xideProfileSmokeFrame(app))taskDone=0;

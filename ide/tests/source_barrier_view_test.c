@@ -44,7 +44,7 @@ static size_t lsPids(DWORD* ids){size_t count=0;HANDLE h=CreateToolhelp32Snapsho
 static int lsSamePids(const DWORD* before){DWORD now[4];return lsPids(now)==2 && now[0]==before[0]&&now[1]==before[1];}
 static int lsKey(xide_app* a,int key,uint32_t mods){return xuiInputKeyDown(a->context,key,mods)==XUI_OK&&xuiInputKeyUp(a->context,key,mods)==XUI_OK&&lsFrame(a);}
 static int lsIme(xide_app* a,const char* text,int active){xui_ime_composition_t c={.iSize=sizeof(c),.sText=text,.iTextSize=(int)strlen(text),.bActive=active};c.iCursor=c.iSelectionStart=c.iSelectionEnd=c.iTextSize;return xuiInputImeCompositionEx(a->context,&c)==XUI_OK&&lsFrame(a);}
-static int lsCapture(xide_app* a,const char* path){xui_rect_i_t r={0,0,a->viewportWidth,a->viewportHeight};return lsFrame(a)&&xuiUpdate(a->context,0)==XUI_OK&&a->proxy.surfaceClear(&a->proxy,a->target,0xffeeeeeeu)==XUI_OK&&xuiRender(a->context,a->target,&r,1)==XUI_OK&&xideAppCapture(a,path)==XGE_OK;}
+static int lsCapture(xide_app* a,const char* path){xui_rect_i_t r={0,0,a->viewportWidth,a->viewportHeight};return lsFrame(a)&&xuiUpdate(a->context,0)==XUI_OK&&xuiSurfaceClear(a->target,0xffeeeeeeu)==XUI_OK&&xuiRender(a->context,a->target,&r,1)==XUI_OK&&xideAppCapture(a,path)==XGE_OK;}
 
 typedef struct fixture{const char *directory,*compiler;HDESK desktop;int started;} fixture;
 static void reopened(xide_app* a){CHECK(!xideDocumentsSourcesHeld(&a->documents)&&!xideSourceJobsHeld(&a->sourceJobs)&&!xideTasksAdmissionHeld(a->tasks)&&!xideToolchainsAdmissionHeld(xideTasksToolchains(a->tasks)));}

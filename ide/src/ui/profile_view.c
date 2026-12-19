@@ -252,15 +252,14 @@ static void block(Profile* v,xui_draw_context draw,xui_rect_t rect,unsigned symb
     static const uint32_t colors[]={0x89d6c8ff,0x98c7eeff,0xe8baa1ff,0xc0b8efff,0x91d1e6ff,0xf3d28fff};
     if(rect.fW<.7f || rect.fH<1.f)return;
     if(v->nblocks<4096)v->blocks[v->nblocks++]=(ProfileBlock){rect,symbol,path,event};
-    xui_proxy proxy=&v->app->proxy;
     int match=v->selected<v->count && v->rows[v->selected].now==xpSymbol(&v->data,symbol);
-    proxy->drawRectFill(proxy,draw,rect,spike?0xed995bff:colors[symbol%6]);
-    if(match)proxy->drawRectStroke(proxy,draw,rect,1.5f,0x007469ff);
+    xuiDrawRectFill(draw,rect,spike?0xed995bff:colors[symbol%6]);
+    if(match)xuiDrawRectStroke(draw,rect,1.5f,0x007469ff);
     if(rect.fW<25 || rect.fH<15)return;
     rect.fX+=4;rect.fW-=6;
     xui_text_item_t item={.iSize=sizeof(item),.pFont=v->app->uiFont,.sText=v->data.symbols[symbol]->name,
         .iTextSize=-1,.iFlags=XUI_TEXT_SHAPE_DEFAULT};
-    proxy->drawText(proxy,draw,&item,rect,0x172f45ff,XUI_TEXT_ALIGN_MIDDLE|XUI_TEXT_CLIP);
+    xuiDrawText(draw,&item,rect,0x172f45ff,XUI_TEXT_ALIGN_MIDDLE|XUI_TEXT_CLIP);
 }
 typedef struct {float left,width,next;int depth;} PathLayout;
 static int chart(xui_widget widget,xui_draw_context draw,uint32_t state,void* user)

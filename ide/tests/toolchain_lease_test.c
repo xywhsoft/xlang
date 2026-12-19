@@ -105,7 +105,7 @@ static int verify(void* user)
  CHECK(a.toolchainView->request==q && !xideToolchainsSuspended(cache,t));releaseAll();waitStopped(q);CHECK(xideToolchainsSuspended(cache,t));xideToolchainViewPoll(&a);CHECK(!xideToolchainViewBusy(&a) && !a.toolchainView->request && !xuiWidgetGetEnabled(xideToolchainViewControl(&a,XIDE_TOOL_REFRESH)) && xideToolchainsSuspended(cache,t));
  CHECK(!xideToolchainViewCanOpen(&a) && xideToolchainsResume(cache,t,&e));xideToolchainViewPoll(&a);CHECK(xuiWidgetGetEnabled(xideToolchainViewControl(&a,XIDE_TOOL_REFRESH)) && xideToolchainViewCanOpen(&a));
  CHECK(xideToolchainViewOpen(&a));uint64_t end=GetTickCount64()+15000;while(xideToolchainViewBusy(&a)){CHECK(frame(&a) && GetTickCount64()<end);Sleep(2);}CHECK(a.toolchainView->profile.cached && a.toolchainView->profile.help);xideDialogSetOpen(xideToolchainViewWindow(&a),0);
- xui_rect_i_t rect={0,0,a.viewportWidth,a.viewportHeight};CHECK(frame(&a) && xuiUpdate(a.context,0)==XUI_OK && a.proxy.surfaceClear(&a.proxy,a.target,0xffeeeeeeu)==XUI_OK && xuiRender(a.context,a.target,&rect,1)==XUI_OK && xideAppCapture(&a,picture)==XGE_OK);
+ xui_rect_i_t rect={0,0,a.viewportWidth,a.viewportHeight};CHECK(frame(&a) && xuiUpdate(a.context,0)==XUI_OK && xuiSurfaceClear(a.target,0xffeeeeeeu)==XUI_OK && xuiRender(a.context,a.target,&rect,1)==XUI_OK && xideAppCapture(&a,picture)==XGE_OK);
  lastDocument=NULL;xgeEnd();xideAppDestroy(&a);free(settings);free(session);free(c);free(xl);free(picture);xgeQuit();return XGE_OK;
 }
 static DWORD WINAPI gui(void* p)
