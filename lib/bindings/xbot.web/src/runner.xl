@@ -1,0 +1,229 @@
+export class TestContext
+    BrowserContext context
+    Page page
+    string id
+    string outputDir
+    string name
+
+    create(BrowserContext context, Page page, string folder, string name)
+        self.context = context
+        self.page = page
+        self.id = context.scope.runId + "/" + context.scope.attemptId
+        self.outputDir = folder
+        self.name = name
+    end
+
+    func cancelled() as bool
+        return self.context.scope.deadline > 0 and int(time.monotonic()) >= self.context.scope.deadline
+    end
+
+    func step(string label)
+        if self.cancelled() then throw RuntimeError "TestTimeout: deadline exceeded" end
+        self.context.scope.record("step", label)
+    end
+end
+
+class TestEntry
+    string name
+    func(TestContext) as future<null> callback
+
+    create(string name, func(TestContext) as future<null> callback)
+        self.name = name
+        self.callback = callback
+    end
+end
+
+class Attempt
+    RunScope scope = RunScope()
+    string name
+    string folder
+    string failure = ""
+    string cleanup = ""
+    string attachment = ""
+    string screenshotError = ""
+    bool infrastructure = false
+
+    create(string name, string root, string id, RunConfig config)
+        self.name = name
+        self.folder = path.join(root, id)
+        self.scope.runId = path.name(root)
+        self.scope.attemptId = id
+        self.scope.baseURL = config.baseURL
+        self.scope.actionMs = config.actionTimeoutMs
+        self.scope.expectMs = config.expectTimeoutMs
+        self.scope.navigationMs = config.navigationTimeoutMs
+        self.scope.started = int(time.monotonic())
+        self.scope.deadline = self.scope.started + config.testTimeoutMs
+        self.scope.record("caseStart", name)
+    end
+
+    func cleanupError(string reason)
+        self.infrastructure = true
+        self.cleanup += reason + "\n"
+    end
+
+    async func capture(Page page, bool enabled)
+        if not enabled then
+            self.screenshotError = "disabled"
+            return
+        end
+        try
+            bytes png = await page.screenshot(3000)
+            if not file.writeBytes(path.join(self.folder, "failure.png"), png) then throw IOError "cannot save screenshot" end
+            self.attachment = "failure.png"
+        catch error
+            self.screenshotError = error.message
+        end
+    end
+
+    func result() as var
+        string status = self.infrastructure ? "error" : (self.failure == "" ? "passed" : "failed")
+        self.scope.record("caseEnd", status)
+        int elapsed = int(time.monotonic()) - self.scope.started
+        var data = {"version":1,"runId":self.scope.runId,"attemptId":self.scope.attemptId,
+            "name":self.name,"status":status,"durationMs":elapsed,"error":self.failure,
+            "cleanupError":self.cleanup,"screenshot":self.attachment,"screenshotError":self.screenshotError,
+            "path":self.scope.lastPath,"truncated":self.scope.truncated}
+        println(status + " " + self.name + " " + string(elapsed) + "ms")
+        if self.failure != "" then println(self.failure) end
+        if self.cleanup != "" then println(self.cleanup) end
+        reportText(path.join(self.folder, "steps.jsonl"), self.scope.journal)
+        reportText(path.join(self.folder, "result.json"), json.stringify(data, pretty=true))
+        return data
+    end
+end
+
+export class Suite
+    private array<TestEntry> cases = array[]
+    private array<TestEntry> setup = array[]
+    private array<TestEntry> teardown = array[]
+    private int exitCode = 2
+
+    func add(string name, func(TestContext) as future<null> body)
+        if string.trim(name) == "" then throw ValueError "empty test name" end
+        for item in self.cases
+            if item.name == name then throw ValueError "duplicate test name " + name end
+        end
+        self.cases.append(TestEntry(name, body))
+    end
+
+    func beforeEach(func(TestContext) as future<null> hook)
+        self.setup.append(TestEntry("beforeEach", hook))
+    end
+
+    func afterEach(func(TestContext) as future<null> hook)
+        self.teardown.append(TestEntry("afterEach", hook))
+    end
+
+    async func invoke(TestEntry item, TestContext test, Attempt attempt, RunConfig config)
+        try
+            for hook in self.setup
+                test.step("beforeEach")
+                await hook.callback(test)
+            end
+            test.step("body")
+            await item.callback(test)
+            if test.cancelled() then throw RuntimeError "TestTimeout: deadline exceeded" end
+        catch error
+            attempt.failure = error.message
+            if test.cancelled() then attempt.failure = "TestTimeout: " + error.message end
+        end
+
+        // Give diagnostics and teardown their own budget, even on timeout.
+        attempt.scope.deadline = int(time.monotonic()) + 8000
+        if attempt.failure != "" then await attempt.capture(test.page, config.screenshots) end
+        int i = self.teardown.length
+        while i > 0
+            i -= 1
+            try
+                test.step("afterEach")
+                auto hook = self.teardown[i]
+                await hook.callback(test)
+            catch error
+                attempt.cleanupError(error.message)
+            end
+        end
+        if attempt.failure == "" and attempt.infrastructure then await attempt.capture(test.page, config.screenshots) end
+    end
+
+    async func executeCase(Browser browser, TestEntry item, Attempt attempt, RunConfig config)
+        reportDirectory(attempt.folder)
+        try
+            auto context = await browser.newContext()
+            context.scope = attempt.scope
+            try
+                auto page = await context.newPage()
+                auto test = TestContext(context, page, attempt.folder, item.name)
+                await self.invoke(item, test, attempt, config)
+            finally
+                try
+                    await context.close()
+                catch error
+                    attempt.cleanupError(error.message)
+                end
+            end
+        catch error
+            attempt.cleanupError(error.message)
+        end
+    end
+
+    async func execute(RunConfig config, array<TestEntry> selected)
+        reportDirectory(config.outputDir)
+        string folder = dir.temp(config.outputDir, "run-", "")
+        println("xbot.web " + folder)
+        var results = []
+        string issue = ""
+        string product = ""
+        int code = 0
+        try
+            auto browser = await Browser.launch(config.executable, config.headless)
+            product = browser.product
+            try
+                int index = 0
+                for item in selected
+                    index += 1
+                    auto attempt = Attempt(item.name, folder, "case-" + string(index) + "/1", config)
+                    await self.executeCase(browser, item, attempt, config)
+                    results.append(attempt.result())
+                    if attempt.infrastructure then code = 2 end
+                    if attempt.failure != "" and code == 0 then code = 1 end
+                end
+            finally
+                await browser.close()
+            end
+        catch error
+            issue = error.message
+            println("infrastructure: " + issue)
+            code = 2
+        end
+        var summary = {"version":1,"runId":path.name(folder),"browser":product,"exitCode":code,
+            "results":results,"error":issue}
+        reportText(path.join(folder, "report.json"), json.stringify(summary, pretty=true))
+        self.exitCode = code
+    end
+
+    func run(var argv = null) as int
+        try
+            auto config = RunConfig()
+            config.parse(argv)
+            array<TestEntry> selected = array[]
+            for item in self.cases
+                if config.grep == "" or string.contains(item.name, config.grep) then selected.append(item) end
+            end
+            if selected.length == 0 then
+                println("no tests selected")
+                return 3
+            end
+            self.exitCode = 2
+            auto task = self.execute(config, selected)
+            if not task.wait() then
+                println(task.error())
+                return 2
+            end
+            return self.exitCode
+        catch error
+            println(error.message)
+            return 2
+        end
+    end
+end

@@ -1,0 +1,45 @@
+from xbot.web import Suite, TestContext, expect
+
+async func prepare(TestContext t)
+    await t.page.goto("/?private=url-not-for-report")
+    var fresh = await t.page.evaluate("document.cookie === '' && localStorage.getItem('attempt') === null")
+    if not bool(fresh) then throw RuntimeError "context leaked" end
+    var stored = await t.page.evaluate("localStorage.setItem('attempt','one'); document.cookie='attempt=one'; true")
+end
+
+async func cleanup(TestContext t)
+    if string.contains(t.name, "cleanup") then throw RuntimeError "cleanup failed" end
+    t.step("fixture released")
+end
+
+async func save(TestContext t)
+    t.step("save")
+    await t.page.getByRole("button", "Save").click()
+    await expect(t.page.locator("output")).toHaveText("1")
+end
+
+async func unchanged(TestContext t)
+    await expect(t.page.locator("output")).toHaveText("0")
+end
+
+async func fail(TestContext t)
+    auto counter = t.page.locator("output")
+    await expect(counter).toHaveText("0")
+    await expect(counter).toHaveText("not-present", 1500)
+end
+
+async func expire(TestContext t)
+    await t.page.locator(".absent").click(20000)
+end
+
+func main(...) as int
+    auto suite = Suite()
+    suite.beforeEach(prepare)
+    suite.afterEach(cleanup)
+    suite.add("normal.write", save)
+    suite.add("normal.read", unchanged)
+    suite.add("negative.assertion", fail)
+    suite.add("negative.cleanup", fail)
+    suite.add("negative.timeout", expire)
+    return suite.run(arg)
+end

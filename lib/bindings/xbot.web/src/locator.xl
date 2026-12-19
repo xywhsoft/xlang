@@ -32,9 +32,10 @@ export class Locator
         return self.nth(0)
     end
 
-    async func inspect(string operation, var expected = null, int timeoutMs = 5000) as var
+    async func inspect(string operation, var expected = null, int timeoutMs = -1) as var
         self.page.requireOpen()
-        if timeoutMs <= 0 or timeoutMs > 3600000 then throw ValueError "invalid locator timeout" end
+        timeoutMs = self.page.scope.remaining(timeoutMs, self.page.scope.actionMs)
+        self.page.scope.record(operation, self.kind)
         int deadline = int(time.monotonic()) + timeoutMs
         var spec = {"kind":self.kind, "query":self.query, "name":self.name, "index":self.index}
         var args = [{"value":spec},{"value":operation},{"value":expected},{"value":timeoutMs}]
@@ -49,13 +50,15 @@ export class Locator
         return result
     end
 
-    async func click(int timeoutMs = 5000)
+    async func click(int timeoutMs = -1)
+        timeoutMs = self.page.scope.remaining(timeoutMs, self.page.scope.actionMs)
         int deadline = int(time.monotonic()) + timeoutMs
         var pointInfo = await self.inspect("click", null, timeoutMs)
         await self.page.clickAt(int(pointInfo["x"]), int(pointInfo["y"]), timeLeft(deadline))
     end
 
-    async func fill(string value, int timeoutMs = 5000)
+    async func fill(string value, int timeoutMs = -1)
+        timeoutMs = self.page.scope.remaining(timeoutMs, self.page.scope.actionMs)
         int deadline = int(time.monotonic()) + timeoutMs
         var ready = await self.inspect("fill", null, timeoutMs)
         if value == "" then
@@ -66,7 +69,8 @@ export class Locator
         var checked = await self.inspect(bool(ready["editable"]) ? "textIs" : "valueIs", value, timeLeft(deadline))
     end
 
-    async func setChecked(bool value, int timeoutMs = 5000)
+    async func setChecked(bool value, int timeoutMs = -1)
+        timeoutMs = self.page.scope.remaining(timeoutMs, self.page.scope.actionMs)
         int deadline = int(time.monotonic()) + timeoutMs
         var info = await self.inspect("toggle", value, timeoutMs)
         if info["skip"] != null then return end
@@ -74,11 +78,11 @@ export class Locator
         var checked = await self.inspect(value ? "checked" : "unchecked", null, timeLeft(deadline))
     end
 
-    async func check(int timeoutMs = 5000)
+    async func check(int timeoutMs = -1)
         await self.setChecked(true, timeoutMs)
     end
 
-    async func uncheck(int timeoutMs = 5000)
+    async func uncheck(int timeoutMs = -1)
         await self.setChecked(false, timeoutMs)
     end
 
@@ -110,31 +114,38 @@ export class LocatorExpectation
         self.target = target
     end
 
-    async func toHaveText(string text, int timeoutMs = 5000)
+    async func toHaveText(string text, int timeoutMs = -1)
+        timeoutMs = self.target.page.scope.remaining(timeoutMs, self.target.page.scope.expectMs)
         var observed = await self.target.inspect("textIs", text, timeoutMs)
     end
 
-    async func toHaveValue(string value, int timeoutMs = 5000)
+    async func toHaveValue(string value, int timeoutMs = -1)
+        timeoutMs = self.target.page.scope.remaining(timeoutMs, self.target.page.scope.expectMs)
         var observed = await self.target.inspect("valueIs", value, timeoutMs)
     end
 
-    async func toHaveCount(int count, int timeoutMs = 5000)
+    async func toHaveCount(int count, int timeoutMs = -1)
+        timeoutMs = self.target.page.scope.remaining(timeoutMs, self.target.page.scope.expectMs)
         var observed = await self.target.inspect("countIs", count, timeoutMs)
     end
 
-    async func toBeVisible(int timeoutMs = 5000)
+    async func toBeVisible(int timeoutMs = -1)
+        timeoutMs = self.target.page.scope.remaining(timeoutMs, self.target.page.scope.expectMs)
         var observed = await self.target.inspect("visible", null, timeoutMs)
     end
 
-    async func toBeHidden(int timeoutMs = 5000)
+    async func toBeHidden(int timeoutMs = -1)
+        timeoutMs = self.target.page.scope.remaining(timeoutMs, self.target.page.scope.expectMs)
         var observed = await self.target.inspect("hidden", null, timeoutMs)
     end
 
-    async func toBeEnabled(int timeoutMs = 5000)
+    async func toBeEnabled(int timeoutMs = -1)
+        timeoutMs = self.target.page.scope.remaining(timeoutMs, self.target.page.scope.expectMs)
         var observed = await self.target.inspect("enabled", null, timeoutMs)
     end
 
-    async func toBeChecked(int timeoutMs = 5000)
+    async func toBeChecked(int timeoutMs = -1)
+        timeoutMs = self.target.page.scope.remaining(timeoutMs, self.target.page.scope.expectMs)
         var observed = await self.target.inspect("checked", null, timeoutMs)
     end
 end

@@ -7,6 +7,7 @@ export class Page
     int width = 0
     int height = 0
     private int queryWorld = 0
+    RunScope scope = RunScope()
 
     create(xcdp.CdpSession session, string targetId)
         self.session = session
@@ -43,7 +44,7 @@ export class Page
 
     func watchResponse(string method, string path) as ResponseWatch
         self.requireOpen()
-        return ResponseWatch(self.session, method, path)
+        return ResponseWatch(self.session, method, path, self.scope)
     end
 
     async func initialize(int width, int height)
@@ -66,8 +67,15 @@ export class Page
 
     // Subscribe before navigating. A loader from the previous document cannot
     // satisfy the wait, even if its final load event arrives after navigate.
-    async func goto(string url, string waitUntil = "load", int timeoutMs = 15000)
+    async func goto(string url, string waitUntil = "load", int timeoutMs = -1)
         self.requireOpen()
+        timeoutMs = self.scope.remaining(timeoutMs, self.scope.navigationMs)
+        if string.startsWith(url, "/") then
+            if self.scope.baseURL == "" then throw ValueError "relative navigation requires baseURL" end
+            url = self.scope.baseURL + url
+        end
+        self.scope.lastPath = requestPath(url)
+        self.scope.record("goto", self.scope.lastPath)
         self.queryWorld = 0
         if waitUntil != "load" and waitUntil != "domcontentloaded" and waitUntil != "commit" then
             throw ValueError "unsupported navigation wait"
@@ -124,8 +132,10 @@ export class Page
         throw RuntimeError "document unavailable"
     end
 
-    async func evaluate(string expression, int timeoutMs = 5000) as var
+    async func evaluate(string expression, int timeoutMs = -1) as var
         self.requireOpen()
+        timeoutMs = self.scope.remaining(timeoutMs, self.scope.actionMs)
+        self.scope.record("evaluate")
         var reply = await self.session.send("Runtime.evaluate", {"expression":expression, "awaitPromise":true, "returnByValue":true}, timeoutMs)
         if reply["exceptionDetails"] != null then
             var details = reply["exceptionDetails"]
@@ -141,13 +151,17 @@ export class Page
 
     async func screenshot(int timeoutMs = 15000) as bytes
         self.requireOpen()
+        timeoutMs = self.scope.remaining(timeoutMs, 15000)
+        self.scope.record("screenshot")
         var shot = await self.session.send("Page.captureScreenshot", {"format":"png", "fromSurface":true}, timeoutMs)
         return codec.base64Decode(string(shot["data"]))
     end
 
     // Coordinates are CSS pixels in the emulated viewport, never desktop coordinates.
-    async func clickAt(int x, int y, int timeoutMs = 5000)
+    async func clickAt(int x, int y, int timeoutMs = -1)
         self.requireOpen()
+        timeoutMs = self.scope.remaining(timeoutMs, self.scope.actionMs)
+        self.scope.record("clickAt", string(x) + "," + string(y))
         if x < 0 or y < 0 or x >= self.width or y >= self.height then
             throw ValueError "point outside viewport"
         end
@@ -164,13 +178,17 @@ export class Page
         end
     end
 
-    async func insertText(string text, int timeoutMs = 5000)
+    async func insertText(string text, int timeoutMs = -1)
         self.requireOpen()
+        timeoutMs = self.scope.remaining(timeoutMs, self.scope.actionMs)
+        self.scope.record("insertText")
         var reply = await self.session.send("Input.insertText", {"text":text}, timeoutMs)
     end
 
-    async func pressKey(int code, int timeoutMs = 5000)
+    async func pressKey(int code, int timeoutMs = -1)
         self.requireOpen()
+        timeoutMs = self.scope.remaining(timeoutMs, self.scope.actionMs)
+        self.scope.record("pressKey")
         string key = keyName(code)
         int deadline = int(time.monotonic()) + timeoutMs
         var down = await self.session.send("Input.dispatchKeyEvent",

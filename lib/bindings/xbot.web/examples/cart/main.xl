@@ -1,0 +1,17 @@
+from xbot.web import Suite, TestContext, expect
+
+async func addOne(TestContext t)
+    auto page = t.page
+    await page.goto("/cart")
+    auto count = page.getByTestId("cart-count")
+    await expect(count).toHaveText("0")
+    t.step("加入购物车")
+    await page.getByRole("button", "加入购物车").click()
+    await expect(count).toHaveText("1")
+end
+
+func main(...) as int
+    auto suite = Suite()
+    suite.add("cart.add-one", addOne)
+    return suite.run(arg)
+end

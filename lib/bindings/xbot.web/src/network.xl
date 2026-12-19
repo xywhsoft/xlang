@@ -51,12 +51,14 @@ export class ResponseWatch
     private xcdp.CdpWatch events
     private string method
     private string path
+    private RunScope scope
 
-    create(xcdp.CdpSession session, string method, string path)
+    create(xcdp.CdpSession session, string method, string path, RunScope scope)
         if method == "" or not string.startsWith(path, "/") then throw ValueError "expected an HTTP method and path" end
         self.session = session
         self.method = method
         self.path = path
+        self.scope = scope
         self.events = session.watch("*")
     end
 
@@ -64,30 +66,36 @@ export class ResponseWatch
         self.events.cancel()
     end
 
-    async func wait(int timeoutMs = 5000) as Response
-        int deadline = int(time.monotonic()) + timeoutMs
-        var matching = {}
+    async func wait(int timeoutMs = -1) as Response
         try
-            while true
-                auto event = await self.session.connection.waitEventAsync(self.events, timeLeft(deadline))
-                var data = event.params
-                if event.method == "Network.requestWillBeSent" then
-                    string id = string(data["requestId"])
-                    if data["redirectResponse"] != null and matching[id] == true then
-                        return Response(self.session, id, data["redirectResponse"])
-                    end
-                    var request = data["request"]
-                    matching[id] = string(request["method"]) == self.method and requestPath(string(request["url"])) == self.path
-                elseif event.method == "Network.responseReceived" or event.method == "Network.loadingFailed" then
-                    string id = string(data["requestId"])
-                    if matching[id] == true then
-                        if event.method == "Network.loadingFailed" then throw IOError string(data["errorText"]) end
-                        return Response(self.session, id, data["response"])
-                    end
-                end
-            end
+            return await self.receive(timeoutMs)
         finally
             self.cancel()
+        end
+    end
+
+    private async func receive(int timeoutMs) as Response
+        timeoutMs = self.scope.remaining(timeoutMs, self.scope.actionMs)
+        self.scope.record("response", self.path)
+        int deadline = int(time.monotonic()) + timeoutMs
+        var matching = {}
+        while true
+            auto event = await self.session.connection.waitEventAsync(self.events, timeLeft(deadline))
+            var data = event.params
+            if event.method == "Network.requestWillBeSent" then
+                string id = string(data["requestId"])
+                if data["redirectResponse"] != null and matching[id] == true then
+                    return Response(self.session, id, data["redirectResponse"])
+                end
+                var request = data["request"]
+                matching[id] = string(request["method"]) == self.method and requestPath(string(request["url"])) == self.path
+            elseif event.method == "Network.responseReceived" or event.method == "Network.loadingFailed" then
+                string id = string(data["requestId"])
+                if matching[id] == true then
+                    if event.method == "Network.loadingFailed" then throw IOError string(data["errorText"]) end
+                    return Response(self.session, id, data["response"])
+                end
+            end
         end
         throw RuntimeError "response unavailable"
     end

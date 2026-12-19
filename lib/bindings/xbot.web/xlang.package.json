@@ -6,7 +6,10 @@
   "kind": "xlang-extlib",
   "artifact": {
     "kind": "source", "cSources": [],
-    "xlSources": ["src/browser.xl", "src/page.xl", "src/query.xl", "src/locator.xl", "src/network.xl"]
+    "xlSources": [
+      "src/browser.xl", "src/page.xl", "src/query.xl", "src/locator.xl", "src/network.xl",
+      "src/config.xl", "src/report.xl", "src/runner.xl"
+    ]
   },
   "links": [],
   "loadlibs": [],

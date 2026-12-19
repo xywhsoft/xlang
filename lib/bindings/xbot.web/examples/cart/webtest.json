@@ -1,0 +1,13 @@
+{
+  "baseURL": "http://127.0.0.1:8080",
+  "browser": "chromium",
+  "headless": true,
+  "testTimeoutMs": 30000,
+  "navigationTimeoutMs": 15000,
+  "actionTimeoutMs": 5000,
+  "expectTimeoutMs": 5000,
+  "workers": 1,
+  "retries": 0,
+  "artifacts": "on-failure",
+  "outputDir": "test-results"
+}

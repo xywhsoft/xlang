@@ -17,16 +17,21 @@ def test_site(expected_writes):
 
     class Site(BaseHTTPRequestHandler):
         def reply(self, status, body, mime):
-            self.send_response(status)
-            self.send_header("Content-Type", mime)
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
+            try:
+                self.send_response(status)
+                self.send_header("Content-Type", mime)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            except ConnectionError:
+                # Timeouts may close the page with a favicon or request in flight.
+                self.close_connection = True
 
         def do_GET(self):
-            if self.path == "/":
-                self.reply(200, b"""<!doctype html><meta charset=utf-8>
-                    <div id=form></div><output>0</output>
+            path = self.path.split("?", 1)[0]
+            if path in ("/", "/cart"):
+                html = b"""<!doctype html><meta charset=utf-8>
+                    <div id=form></div><output data-testid="cart-count">0</output>
                     <script>
                     const panel = document.querySelector('#form');
                     function render(count) {
@@ -41,9 +46,15 @@ def test_site(expected_writes):
                       const result = await fetch('/api/save?from=button', {method: 'POST'});
                       const data = await result.json();
                       render(data.count);
-                      document.querySelector('output').textContent = data.count;
+                      const counter = document.querySelector('output');
+                      const next = counter.cloneNode(false);
+                      next.textContent = data.count;
+                      counter.replaceWith(next);
                     }
-                    </script>""", "text/html")
+                    </script>"""
+                if path == "/cart":
+                    html = html.replace(b"Save", "加入购物车".encode())
+                self.reply(200, html, "text/html")
             else:
                 self.reply(404, b"missing", "text/plain")
 

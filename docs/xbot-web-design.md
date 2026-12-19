@@ -2,7 +2,7 @@
 
 **开发中。** `xcdp` 是独立的协议客户端。浏览器自动化是 [xbot](xbot-redesign.md) 的一项能力，页面操作、断言、测试运行器和报告统一放入 `xbot.web`。下文描述目标设计和验收指标，当前可用接口见 [xcdp 源码包](../lib/bindings/xcdp/README.md)和 [xbot.web 源码包](../lib/bindings/xbot.web/README.md)。
 
-已接通本机端点发现、协议命令与事件、独立上下文、导航、脚本执行、截图和基础输入。应用可将页面交给 `xbot.UseWeb(page)` 获得 `AutomationDevice`。协议层取回消息后由连接调用者驱动分发，暂不支持多个线程同时驱动同一连接。源码候选与本机发布目录独立维护。
+已接通本机端点发现、协议命令与事件、独立上下文、导航、脚本执行、截图、基础输入、定位、断言和接口响应观察。应用可将页面交给 `xbot.UseWeb(page)` 获得 `AutomationDevice`。内置串行运行器支持按名称筛选、每次执行独立上下文、钩子、JSON 报告和失败截图。协议层由连接调用者驱动分发，暂不支持多个线程同时驱动同一连接。源码候选与本机发布目录独立维护。
 
 ## 1. 先验收一个会重绘的购物车
 
@@ -23,7 +23,7 @@ end
 func main(...) as int
     auto suite = Suite()
     suite.add("cart.add-one", addOne)
-    return suite.run()
+    return suite.run(arg)
 end
 ```
 
@@ -177,10 +177,10 @@ end
 
 ### 执行入口
 
-首版通过普通 xlang 工程显式注册用例，`Suite.run()` 是同步入口，内部调度异步用例并返回退出码。项目可以用多个模块的 `register(suite)` 组织测试。无需改动编译器、IDE 或增加 `xl test` 子命令。拟议用法如下，双横线后的参数由运行器解析。
+首版通过普通 xlang 工程显式注册用例，`Suite.run()` 是同步入口，内部调度异步用例并返回退出码。项目可以用多个模块的 `register(suite)` 组织测试。[购物车示例](../lib/bindings/xbot.web/examples/cart/main.xl) 使用 `suite.run(arg)` 转发双横线后的参数。运行示例时设置 `XCDP_BROWSER` 并进入示例目录。
 
 ```text
-xl run tests/main.xlp -- --config tests/webtest.json --grep cart
+xl run main.xlp -- --config webtest.json --grep cart
 ```
 
 ```json
@@ -245,4 +245,15 @@ FAIL cart.add-one  5000 ms  ActionTimeout
 3. 连续创建并销毁 100 个上下文，同源页面间不串用 Cookie 和 localStorage。结束时待处理命令、事件监听和未关闭的测试上下文回到基线，未遗留自启浏览器进程或测试目录。另测启动失败和外部连接清理。
 4. 用同一浏览器版本、视口和本地站点运行少量 Playwright 参考用例，比较页面最终状态、事件次数和错误类别。独立记录差异，尤其是角色名称、遮挡、导航和输入。参考套件仅供开发验收，运行包不依赖 Playwright。
 
-**建议先做 M0**，先跑通一条真实浏览器连接和一条模拟异常链路。最早需要验证的是内建 WebSocket 对文本、大截图和背压的处理，以及 xlang 异步回调和浏览器进程的可回收性。这几项通过后，再把定位、断言与测试运行器建立在已验证的连接上。
+### 仓库内复验
+
+| 命令 | 检查内容 |
+|---|---|
+| `python tools/check_xcdp.py` | 协议模拟服务、真实浏览器、页面标题与 PNG |
+| `python tools/check_xbot_web.py --ocr` | 浏览器、定位、网络、统一设备和本机模型 OCR |
+| `python tools/check_xbot_web.py --case network --repeat 100` | 无重试，按序号确定遮挡时间，逐次核对 DOM、响应体与服务端 POST 次数 |
+| `python tools/check_xbot_runner.py --example` | 在本地测试站上运行购物车工程 |
+| `python tools/check_xbot_runner.py` | 运行器正反例、退出码、隔离与附件 |
+| `python tools/check_xbot_redesign.py` | Windows 上现有设备和图像能力的离线回归，包含模拟 ADB |
+
+以上脚本默认校验、直接运行、构建并运行独立程序。开发环境中的普通 Chrome 或 Edge 验证不能替代固定版本、跨平台和参考套件验收。

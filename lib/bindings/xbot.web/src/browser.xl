@@ -1,4 +1,5 @@
 import xcdp
+import concurrent
 
 // Profile ownership stays private to a successful launch.
 class OwnedBrowser
@@ -47,10 +48,29 @@ class OwnedBrowser
         throw IOError "browser startup timed out"
     end
 
-    func stop()
-        if self.child.wait(15000) == null then
-            self.child.killTree()
-            if self.child.wait(30000) == null then throw IOError "browser process still running" end
+    // Yield while the native waiter publishes process exit. A synchronous
+    // wait inside the protocol continuation can block the runtime for its
+    // entire timeout, even after the OS process has gone away.
+    private async func exited(int timeoutMs) as bool
+        int deadline = int(time.monotonic()) + timeoutMs
+        channel<int> tick = channel::<int>(1)
+        try
+            while self.child.running
+                int left = deadline - int(time.monotonic())
+                if left <= 0 then return false end
+                auto state = await tick.recvAsyncTimeout(left < 100 ? left : 100)
+            end
+            return true
+        finally
+            tick.close()
+        end
+    end
+
+    async func stop(bool graceful = true)
+        if not (await self.exited(graceful ? 15000 : 0)) then
+            bool stopped = self.child.killTree()
+            if not stopped and self.child.running then self.child.kill() end
+            if not (await self.exited(30000)) then throw IOError "browser process still running" end
         end
         int deadline = int(time.monotonic()) + 30000
         while dir.exists(self.profile)
@@ -70,6 +90,7 @@ export class BrowserContext
     string id
     bool closed = false
     private array<Page> pages = array[]
+    RunScope scope = RunScope()
 
     create(xcdp.CdpConnection client, string id)
         self.client = client
@@ -84,6 +105,7 @@ export class BrowserContext
         try
             var attached = await self.client.send("Target.attachToTarget", {"targetId":targetId, "flatten":true})
             auto page = Page(xcdp.CdpSession(self.client, string(attached["sessionId"])), targetId)
+            page.scope = self.scope
             await page.initialize(width, height)
             self.pages.append(page)
             ready = true
@@ -156,7 +178,7 @@ export class Browser
             try
                 self.client.close()
             finally
-                if owned != null then owned.stop() end
+                if owned != null then await owned.stop() end
             end
         end
     end
@@ -182,7 +204,7 @@ async func launchBrowser(string executable, bool headless, int timeoutMs) as Bro
         browser.retainOwner(owner)
         return browser
     catch error
-        owner.stop()
+        await owner.stop(false)
         throw IOError error.message
     end
 end

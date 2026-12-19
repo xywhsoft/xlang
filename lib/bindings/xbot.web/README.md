@@ -59,6 +59,32 @@ end
 
 运行 `python tools/check_xbot_web.py --case network --repeat 100` 验证不同延迟的遮挡、按钮重绘、响应早于等待、客户端存储隔离和服务端写入次数。测试站只监听回环地址。
 
+## 用例运行器
+
+[购物车工程](examples/cart/main.xl) 展示了同一个包内的 `Suite`。每个用例接收一个 `TestContext`，包含 `page`、`context`、`name`、`id` 和 `outputDir`。用 `t.step("加入购物车")` 标记业务步骤。每次执行独立创建上下文和页面，`beforeEach` 按注册顺序执行，`afterEach` 逆序执行。测试站的数据库、队列等需要用例自行隔离。
+
+```xlang
+from xbot.web import Suite, TestContext, expect
+
+async func smoke(TestContext t)
+    await t.page.goto("/cart")
+    await expect(t.page.getByTestId("cart-count")).toHaveText("0")
+end
+
+func main(...) as int
+    auto suite = Suite()
+    suite.add("cart.initial", smoke)
+    return suite.run(arg)
+end
+```
+
+设置 `XLANG_PACKAGE_PATH` 和 `XCDP_BROWSER` 后，在示例工程目录执行 `xl run main.xlp -- --config webtest.json --grep cart`。配置中的 `baseURL` 要指向提供 `/cart` 的测试站点。也可在仓库根目录直接运行 `python tools/check_xbot_runner.py --example`，自动分配本机端口、启动站点、检查并运行示例。
+
+- `suite.run()` 采用默认设置。要转发命令行选项需使用 `suite.run(arg)`。`--config` 指定 [JSON 配置](examples/cart/webtest.json)，`--grep` 按区分大小写的子串筛选，`--output` 和 `--browser` 分别覆盖输出目录和浏览器程序路径。配置文件中的 `outputDir` 和 `executablePath` 相对配置文件目录解析。默认使用一个浏览器串行执行，不重试。
+- 操作与断言受用例截止时间限制。取消是协作式的，用户代码可检查 `t.cancelled()`。阻塞的用户代码仍需外层进程超时。清理使用单独的时间预算。
+- 返回码为 0 全部通过、1 用例失败、2 配置或基础设施错误、3 无匹配。运行目录保存 `report.json`。每次尝试在 `case-N/1` 下写入 `result.json` 和 `steps.jsonl`。失败时先采集 `failure.png`，再清理资源。清理错误单独记录。日志不写入输入值、脚本源码和导航查询参数。自定义步骤名、异常和截图可能包含业务数据，敏感页面可用 `"artifacts": "off"` 关闭截图。
+- `python tools/check_xbot_runner.py` 验证过滤、无匹配、错误配置、独立上下文、超时、失败截图和清理失败。带 `--jit-only` 或 `--aot-only` 可单独跑一种模式。
+
 ## 本地验证
 
 从仓库根目录执行 `python tools/check_xbot_web.py`。可用 `--browser` 指定浏览器，`--ocr` 额外验证已配置模型的内存 OCR，`--jit-only` 只检查和直接运行。测试使用本机临时浏览器和内联页面。运行单个示例时设置 `XLANG_PACKAGE_PATH` 为仓库 `lib/bindings` 的绝对路径，`XCDP_BROWSER` 为浏览器可执行文件绝对路径，运行 `release/win_x64/xl.exe run lib/bindings/xbot.web/examples/device.xl`。
