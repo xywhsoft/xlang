@@ -1,0 +1,25 @@
+import rss
+import sitemap
+import html5
+import css
+import plist
+import ical
+import vcard
+import md4c
+
+func main(...) as int
+    assert rss.detect("<rss version='2.0'><channel/></rss>") == "rss"
+    var index = sitemap.parse(sitemap.build([{"loc": "https://example.test/"}]))
+    assert index.length == 1
+    assert html5.escape("<a>") == "&lt;a&gt;"
+    assert css.get("p { color: green; }", "p", "color") == "green"
+    var copy = plist.loads(plist.stringify({"text": "中文"}))
+    assert copy["text"] == "中文"
+    var calendar = ical.parse("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:eco\r\nEND:VCALENDAR\r\n")
+    assert string.contains(ical.build(calendar), "VERSION:2.0")
+    var card = vcard.parse("BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Demo\r\nEND:VCARD\r\n")
+    assert string.contains(vcard.build(card), "Demo")
+    assert string.contains(md4c.html("**内容**"), "<strong>内容</strong>")
+    println("FEED_OK")
+    return 0
+end

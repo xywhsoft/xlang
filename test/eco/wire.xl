@@ -1,0 +1,26 @@
+import dns
+import ntp
+import mqtt
+import coap
+import mdns
+import ftp
+import modbus
+import canbus
+
+func main(...) as int
+    assert dns.validName("app.example") == 1 and dns.isIpv4("256.0.0.1") == 0
+    assert ntp.unixOffset() == 2208988800 and string.len(ntp.buildRequest()) == 96
+    Buffer message = mqtt.publishFrame(1, "sensor", Buffer("a\0b"), 7)
+    assert mqtt.frameSize(message) == message.length
+    assert mqtt.payloadBytes(message) == Buffer("a\0b")
+    string packet = coap.get(42, "/sample")
+    assert coap.getCode(packet) == 1 and coap.getMsgId(packet) == 42
+    assert mdns.decodeName(mdns.encodeName("device.local")) == "device.local"
+    assert ftp.isPositive(200) == 1 and ftp.isPositive(530) == 0
+    string request = modbus.buildReadHolding(3, 1, 0, 4)
+    assert modbus.frameToHex(modbus.hexToFrame(request)) == request
+    string frame = canbus.buildStd(42, 2, "0123")
+    assert canbus.getId(frame) == 42 and canbus.getDlc(frame) == 2
+    println("WIRE_OK")
+    return 0
+end

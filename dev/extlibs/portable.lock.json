@@ -87,11 +87,25 @@
       "sha256": "99fd98a0ade1a75351eac3d7013e6dfbe239a3a018f13751f52ae3c21cc5cce9",
       "version": "1.0.0"
     },
+    "canbus": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "b2196b75599cb1afe0a56955644d7212637a6fdccd76de9a8901eaf394d571b4",
+      "version": "1.0.0"
+    },
     "cbor": {
       "abi": "1",
       "dependencies": [],
       "notices": [],
       "sha256": "f4c85630cf71c5928151195c6d0397f8bdfc26fb1d4c5edeb8d249ac11178727",
+      "version": "1.0.0"
+    },
+    "coap": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "07cdd35d396931649aa68e531513a0d24fa5101ae4c3d13d78ed9d1ad31fed00",
       "version": "1.0.0"
     },
     "color": {
@@ -108,6 +122,13 @@
       "sha256": "f77962fc78175794ab76ccca8d4d4eb8263e7ee5dfd85fa298adf29e62efa920",
       "version": "1.0.0"
     },
+    "css": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "b52563b50575be6b6d4f0d617f8631d0a52898d282fcb30da5641fdb50072349",
+      "version": "1.0.0"
+    },
     "csv": {
       "abi": "1",
       "dependencies": [],
@@ -122,11 +143,32 @@
       "sha256": "435f388a0293216d638962d2d802a05c71db220e9d5cc00792d8ed280989b760",
       "version": "1.0.0"
     },
+    "dns": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "1046f0b58d633a73d9f14e96e3934db4f0bc1df1f85d0d5ad155fd64894ecd37",
+      "version": "1.0.0"
+    },
     "dotenv": {
       "abi": "1",
       "dependencies": [],
       "notices": [],
       "sha256": "4279d2f15664211988f081b8df545b3b8d14db1c33af54d1766b813395525eef",
+      "version": "1.0.0"
+    },
+    "etcd": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "8f0d4f693887ee091884bc317f94f1e4d54fdb68c2baaf0643b193114fe8edf6",
+      "version": "1.0.0"
+    },
+    "ftp": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "7cde3f5aaaf244ce6148fb88b22400c48ce7a17b84403423433809d5275c7c25",
       "version": "1.0.0"
     },
     "fuzzy": {
@@ -148,6 +190,27 @@
       "dependencies": [],
       "notices": [],
       "sha256": "74eb57097428a45a8a1ca02d92872e0b0e0205eb0519b68e7fcbf3f03b41c1d9",
+      "version": "1.0.0"
+    },
+    "html5": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "bca2961a285136e85743e59f81aad686623142c46c2c41381b90686e248c6cf8",
+      "version": "1.0.0"
+    },
+    "ical": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "ea9d3764b47a34cdfc98b1a360e337866fd8915e1d5fc929a2463119464ccbb6",
+      "version": "1.0.0"
+    },
+    "influxdb": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "38425394dcd650f183bde4793b74d83b816b5a48e19002dba8345467c4bedbf7",
       "version": "1.0.0"
     },
     "ini": {
@@ -188,6 +251,29 @@
       "sha256": "6b0aa0f93fb6f601a6a8ded4f03b19062547fb11e4187066cea1bedb0e2405c3",
       "version": "1.0.0"
     },
+    "md4c": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [
+        "LICENSE.md"
+      ],
+      "sha256": "a6ab9aedf45716f12aea3ae48786cc8d856fb3e345e6cf2e06edfe696c7658fe",
+      "version": "0.1.0"
+    },
+    "mdns": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "fd3926d181f47061355e6b62952cfce4051785396a26b76d7cd78677e272a1c9",
+      "version": "1.0.0"
+    },
+    "memcached": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "9f5f83b054927ab935e44a27d142087fda0a7c9ace0659ac1386629f42041215",
+      "version": "1.0.0"
+    },
     "miniz": {
       "abi": "1",
       "dependencies": [],
@@ -197,11 +283,25 @@
       "sha256": "ffa83627838c6addc6ad3661c19fe4e959ae7d21d2cf9b05d35b6501a79fa4b9",
       "version": "1.0.0"
     },
+    "modbus": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "e8f2102f1c17cb3d364e9bab5dc5f4ecc8da8ba53345bd264360d77857b3e73e",
+      "version": "1.0.0"
+    },
     "money": {
       "abi": "1",
       "dependencies": [],
       "notices": [],
       "sha256": "3854828559e4d66b90eca096235dcf2e4e81364cd9ca6e44a1851fba2a7ec925",
+      "version": "1.0.0"
+    },
+    "mqtt": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "9e722c27426b108b1a3059c7c7efad2b0f957e3602ff4cdc67d21b51c1fb4f8d",
       "version": "1.0.0"
     },
     "msgpack": {
@@ -211,6 +311,20 @@
       "sha256": "bb807927be864ea35014da002d5dd457a57dc08794f295c753a150b3d1faf8c8",
       "version": "1.0.0"
     },
+    "nsq": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "59eb1d619df9fed9b5d3ca03559eadcd0fdd26288613aaf3728ca40341eedb43",
+      "version": "1.0.0"
+    },
+    "ntp": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "d4d15db616af38d768c0daefeba1cd98146c1164032dd995755cc475ad920d72",
+      "version": "1.0.0"
+    },
     "pkg.math": {
       "abi": "1",
       "dependencies": [],
@@ -218,11 +332,51 @@
       "sha256": "e4aca919bb9e08189160ffa8cd80afeb49b8def815a809ecbd2e31121675ad65",
       "version": "1.0.0"
     },
+    "plist": {
+      "abi": "1",
+      "dependencies": [
+        {
+          "abiVersion": "1",
+          "name": "xml.dom",
+          "version": "1.0.0"
+        }
+      ],
+      "notices": [],
+      "sha256": "e893fe0dec2a35fe48b9df0f57a743d13d916d219fa698613dd41aabd61c4315",
+      "version": "1.0.0"
+    },
+    "prometheus": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "36a7ac16033ea50e2f1c9167ec69ff233673101a5841679ec21b1845cc8092b6",
+      "version": "1.0.0"
+    },
     "qr": {
       "abi": "1",
       "dependencies": [],
       "notices": [],
       "sha256": "1a3c8f46f0a302827778cfef091be1082840aadd8fcbceed4986d877e11cee7b",
+      "version": "1.0.0"
+    },
+    "redis": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "4c479d2ee12d26ef5e0dc63bce9fc5bdd62223b21ed2a6510ca3908d1c9b14fb",
+      "version": "1.0.0"
+    },
+    "rss": {
+      "abi": "1",
+      "dependencies": [
+        {
+          "abiVersion": "1",
+          "name": "xml.dom",
+          "version": "1.0.0"
+        }
+      ],
+      "notices": [],
+      "sha256": "31f8e16ad12bfa3a4482f441c2402848266bef5e28d0942dbb790df7cbbde86b",
       "version": "1.0.0"
     },
     "semver": {
@@ -237,6 +391,19 @@
       "dependencies": [],
       "notices": [],
       "sha256": "7cd10606be66e1402ac34ff1b66aa47ae9d454c403b77533467a3276026139d6",
+      "version": "1.0.0"
+    },
+    "sitemap": {
+      "abi": "1",
+      "dependencies": [
+        {
+          "abiVersion": "1",
+          "name": "xml.sax",
+          "version": "1.0.0"
+        }
+      ],
+      "notices": [],
+      "sha256": "a911d3095b8ca43811d82dd5a5a4d0dc228f7890420d7e32df329c2e1691b57a",
       "version": "1.0.0"
     },
     "slugify": {
@@ -349,6 +516,57 @@
       "dependencies": [],
       "notices": [],
       "sha256": "3d5410fc475bc897bbacf51a965830db02328aa8c25db64f3c065605fa341dcf",
+      "version": "1.0.0"
+    },
+    "vcard": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "7fd52115ce1daa4d0a3fe1fc070abdcab48937a4e160bb345a53c138c31fb378",
+      "version": "1.0.0"
+    },
+    "xhttp": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [
+        "vendor/LICENSE"
+      ],
+      "sha256": "edc4559fb42d3f7306a15352bce9082f033cfd5fdd6d7ab38dd115b1a578d06c",
+      "version": "1.0.0"
+    },
+    "xhttp-client": {
+      "abi": "1",
+      "dependencies": [
+        {
+          "abiVersion": "1",
+          "name": "xhttp",
+          "version": "1.0.0"
+        },
+        {
+          "abiVersion": "1",
+          "name": "xhttp-policy",
+          "version": "1.0.0"
+        }
+      ],
+      "notices": [
+        "vendor/LICENSE"
+      ],
+      "sha256": "ffba8bf6816fe51cfa1b63afcf4c8d74c36dff483f6177be16a23751bd48d23d",
+      "version": "1.0.0"
+    },
+    "xhttp-policy": {
+      "abi": "1",
+      "dependencies": [
+        {
+          "abiVersion": "1",
+          "name": "xhttp",
+          "version": "1.0.0"
+        }
+      ],
+      "notices": [
+        "vendor/LICENSE"
+      ],
+      "sha256": "5ecfa8e41016460ec1d08038c9a66ae16f949dc89a47594659a189af0ac18e53",
       "version": "1.0.0"
     },
     "xhttp.body": {
@@ -501,6 +719,50 @@
       "sha256": "80779086e327db3d4b186d81c2cebc25640b3b2fb483b416793bb42dfbcba3c5",
       "version": "1.0.0"
     },
+    "xws": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [
+        "vendor/LICENSE"
+      ],
+      "sha256": "83db4cbed196d8d936f5fddfc3d07caeb50ff80e7d2b2ab64db7db90e527db95",
+      "version": "1.0.0"
+    },
+    "xws-client": {
+      "abi": "1",
+      "dependencies": [
+        {
+          "abiVersion": "1",
+          "name": "xws",
+          "version": "1.0.0"
+        },
+        {
+          "abiVersion": "1",
+          "name": "xhttp-client",
+          "version": "1.0.0"
+        }
+      ],
+      "notices": [
+        "vendor/LICENSE"
+      ],
+      "sha256": "08c52feba9bd3ee7a5c673e6aa4ddf5d578e41fc4f393b90e061db9d7124e32e",
+      "version": "1.0.0"
+    },
+    "xws-group": {
+      "abi": "1",
+      "dependencies": [
+        {
+          "abiVersion": "1",
+          "name": "xws",
+          "version": "1.0.0"
+        }
+      ],
+      "notices": [
+        "vendor/LICENSE"
+      ],
+      "sha256": "2919df9a35a16dec550f63fe838ada3e278254bd890b1d27e3ed93e41b92b3da",
+      "version": "1.0.0"
+    },
     "xxhash": {
       "abi": "1",
       "dependencies": [],
@@ -536,27 +798,48 @@
     "brotli",
     "bson",
     "bz2",
+    "canbus",
     "cbor",
+    "coap",
     "color",
     "crc32",
+    "css",
     "csv",
     "diff",
+    "dns",
     "dotenv",
+    "etcd",
+    "ftp",
     "fuzzy",
     "geohash",
     "gzip",
+    "html5",
+    "ical",
+    "influxdb",
     "ini",
     "json.patch",
     "json5",
     "lz4",
     "lzma",
+    "md4c",
+    "mdns",
+    "memcached",
     "miniz",
+    "modbus",
     "money",
+    "mqtt",
     "msgpack",
+    "nsq",
+    "ntp",
     "pkg.math",
+    "plist",
+    "prometheus",
     "qr",
+    "redis",
+    "rss",
     "semver",
     "shellwords",
+    "sitemap",
     "slugify",
     "snappy",
     "sqlite",
@@ -568,6 +851,10 @@
     "tar",
     "toml",
     "units",
+    "vcard",
+    "xhttp",
+    "xhttp-client",
+    "xhttp-policy",
     "xhttp.body",
     "xhttp.body_async",
     "xhttp.body_codec",
@@ -580,6 +867,9 @@
     "xml.etree",
     "xml.sax",
     "xregex",
+    "xws",
+    "xws-client",
+    "xws-group",
     "xxhash",
     "zip",
     "zstd"

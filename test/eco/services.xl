@@ -1,0 +1,20 @@
+import redis
+import memcached
+import nsq
+import prometheus
+import influxdb
+import etcd
+
+func main(...) as int
+    assert redis.isComplete("+PONG\r\n")
+    assert not redis.isComplete("$3\r\nab")
+    Buffer response = Buffer("VALUE k 0 3\r\na\0b\r\nEND\r\n")
+    var result = memcached.parseResponse(response)
+    assert string(result["items"][0]["data"]) == "a\0b"
+    assert nsq.validTopic("queue_1") == 1 and nsq.validTopic("a b") == 0
+    assert string.contains(prometheus.formatMetric("items", "", 3.0), "items")
+    assert influxdb.lineNoTags("series", influxdb.fieldInt("size", 3), 10) == "series size=3i 10"
+    assert etcd.decodeKey(etcd.encodeKey("app/item")) == "app/item"
+    println("SERVICES_OK")
+    return 0
+end

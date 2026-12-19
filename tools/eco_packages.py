@@ -7,6 +7,7 @@ import re
 import shutil
 import tempfile
 
+from eco_abi import INT64_INPUTS, adapt_int64
 from eco_inventory import ROOT, MANIFEST, TARGETS, closure, installed, read, sha
 from runtime_layout import runtime_directory
 
@@ -32,6 +33,15 @@ GROUPS = {
              "xhttp.body_stream xhttp.body_codec xhttp.body_decode").split(),
     "utility": "semver units money statistics diff dotenv xregex slugify shellwords geohash fuzzy".split(),
 }
+# The source bindings provide the current HTTP and WebSocket APIs. The
+# installed host may have unrelated DLLs or older packages with these names.
+BINDINGS = ("xhttp", "xhttp-policy", "xhttp-client", "xws", "xws-client", "xws-group")
+GROUPS.update(
+    network=list(BINDINGS),
+    wire="dns ntp mqtt coap mdns ftp modbus canbus".split(),
+    services="redis memcached nsq prometheus influxdb etcd".split(),
+    feed="rss sitemap html5 css plist ical vcard md4c".split(),
+)
 INITIAL = sorted({name for group in GROUPS.values() for name in group})
 BINARY = {".exe", ".dll", ".so", ".a", ".lib", ".o", ".obj", ".pdb", ".dylib", ".def"}
 KEY = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*")
@@ -105,11 +115,26 @@ def select(base, target, profile, capabilities):
     return package
 
 
-def make_lock(base, roots):
-    group = closure(installed(base), roots)
+def package_root(base, bindings, name):
+    return (bindings if bindings and name in BINDINGS else base) / name
+
+
+def make_lock(base, roots, bindings=None):
+    manifests = installed(base)
+    if bindings:
+        # Never use a host fallback for a missing binding, even transitively.
+        for name in BINDINGS:
+            manifests.pop(name, None)
+            manifest = bindings / name / MANIFEST
+            if manifest.is_file():
+                data = read(manifest)
+                if data["name"] != name:
+                    raise ValueError(f"wrong package identity at {manifest}")
+                manifests[name] = data
+    group = closure(manifests, roots)
     records = {}
     for name, data in group.items():
-        source = base / name
+        source = package_root(base, bindings, name)
         native = data.get("native", {})
         if not KEY.fullmatch(name) or data.get("links") or data.get("loadlibs") or any(
                 native.get(k) for k in ("platform", "variants", "singleton", "minApi", "profile")):
@@ -172,12 +197,12 @@ def adapt_expat(header):
     header.write_bytes(data)
 
 
-def prepare_group(base, selected, stage):
+def prepare_group(base, selected, stage, bindings=None):
     """Lock and ship the same normalized bytes, including offline re-exports."""
-    raw = make_lock(base, selected)
+    raw = make_lock(base, selected, bindings)
     stage.mkdir()
     for name in (*SUPPORT, *raw["packages"]):
-        src = base / name
+        src = package_root(base, bindings, name)
         if src.is_file():
             shutil.copy2(src, stage / name)
         else:
@@ -188,19 +213,22 @@ def prepare_group(base, selected, stage):
     if "_expat" in actual["packages"]:
         adapt_expat(stage / "_expat/vendor/expat/lib/expat_config.h")
         actual["packages"]["_expat"]["sha256"] = digest(stage / "_expat")
+    for name in actual["packages"].keys() & INT64_INPUTS.keys():
+        adapt_int64(name, stage / name / (name + "_native.c"))
+        actual["packages"][name]["sha256"] = digest(stage / name)
     return actual
 
 
-def assemble(base, lock, dest, names=None, update=False):
+def assemble(base, lock, dest, names=None, update=False, bindings=None):
     selected = names or lock["roots"]
     if not selected or not set(selected) <= set(lock["roots"]):
         raise ValueError("unlocked package selection")
-    if dest.resolve() == base.resolve() or base.resolve() in dest.resolve().parents:
+    if any(dest.resolve().is_relative_to(source.resolve()) for source in (base, bindings) if source):
         raise ValueError("output must be outside the package source")
     dest.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=dest.parent, prefix=".xl-pack-") as tmp:
         stage = Path(tmp, "verified")
-        actual = prepare_group(base, selected, stage)
+        actual = prepare_group(base, selected, stage, bindings)
         if any(actual[k] != lock[k] for k in ("format", "targets", "support", "unavailable")) or any(
                 lock["packages"].get(n) != v for n, v in actual["packages"].items()):
             raise ValueError("unlocked input or source drift")
@@ -221,6 +249,8 @@ def main():
     parser.add_argument("action", choices=("lock", "install", "export", "verify", "select"))
     parser.add_argument("--sdk", type=Path, default=runtime_directory(ROOT))
     parser.add_argument("--source", type=Path)
+    parser.add_argument("--bindings", type=Path,
+                        help="source root of the HTTP and WebSocket bindings when preparing raw SDK packages")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--lock", type=Path, default=DEFAULT)
     parser.add_argument("--package", action="append")
@@ -238,9 +268,12 @@ def main():
         shutil.copytree(base, args.output)
         write_lock(args.output / MANIFEST, data)
         return
+    bindings = args.bindings
+    if not bindings and base.resolve() == (runtime_directory(ROOT) / "extlibs").resolve():
+        bindings = ROOT / "lib/bindings"
     if args.action == "lock":
         with tempfile.TemporaryDirectory() as tmp:
-            data = prepare_group(base, args.package or INITIAL, Path(tmp, "group"))
+            data = prepare_group(base, args.package or INITIAL, Path(tmp, "group"), bindings)
             write_lock(args.lock, data)
         return
     lock = read(args.lock)
@@ -254,7 +287,7 @@ def main():
             if not args.output:
                 parser.error("export needs --output")
             dest = args.output
-        data = assemble(base, lock, dest, args.package, args.update)
+        data = assemble(base, lock, dest, args.package, args.update, bindings)
     print(args.action, len(data["packages"]), "packages", source if args.action == "verify" else dest)
 
 
