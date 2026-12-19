@@ -86,22 +86,22 @@
   "privateCandidate": false,
   "formalRelease": false,
   "provenance": {
-    "sourceCommit": "1f1aead1530190fe644c920e10c2d7525c95f7c4",
+    "sourceCommit": "bf4481934f99abe6d2cf442845183a2f1b5abffe",
     "sourceWorktreeDirty": false,
-    "sourceFreeze": "provenance/xge3-2a276cfe98fd-c9bcaab81ca8-7a9f938f/source-freeze.json",
-    "sourceFreezeSha256": "2a276cfe98fd1556da1789dd898ad1ed3a75e97932d28373fb0232ac0d059dba",
-    "sourceBuildReport": "provenance/xge3-2a276cfe98fd-c9bcaab81ca8-7a9f938f/source-build-report.json",
-    "sourceBuildReportSha256": "c9bcaab81ca8e8be6bc97d1984746e331e589b9725c869cce18c88a734172057",
+    "sourceFreeze": "provenance/xge3-ed1e9c8d9e15-cd412201cb0b-7bebf3d6/source-freeze.json",
+    "sourceFreezeSha256": "ed1e9c8d9e15892b6a3e46766993153a7445ac5a8f5603ecee82741d16ae6b25",
+    "sourceBuildReport": "provenance/xge3-ed1e9c8d9e15-cd412201cb0b-7bebf3d6/source-build-report.json",
+    "sourceBuildReportSha256": "cd412201cb0b569c85a53a4471fad9da0917cd97630ca88ce7b1b2de98a56997",
     "xuiVersionMajor": 3,
     "publicAbiSchema": 2,
-    "publicAbiFingerprint": "7312e91c3f45ade4",
+    "publicAbiFingerprint": "d050dbc6d729debc",
     "xrt": {
-      "source_repository": "D:\\GIT\\xrt",
+      "source_repository": "D:\\git\\xrt",
       "source_branch": "master",
-      "source_commit": "cf0573f965b6b836d25bdbe43e543fcbe6e1dfca",
+      "source_commit": "fe5fd6d1f2feadbcd69bb373a5ffd9fc05672f9a",
       "source_worktree_dirty": false,
-      "source_snapshot_sha256": "e351aa0a71d94a6c66402b95a8d45026497889e9532eb22c5ea24b6ebd3c1733",
-      "header_sha256": "035fb8b8ffd4968f0abd615857ef2a351b25e15d2b9e814bb395cfb604504862",
+      "source_snapshot_sha256": "8c5c84b892253e9e9dc8a99ffe65d36fc2b87281adcf591e9c716b7885d81ecd",
+      "header_sha256": "df3339a5bf2d22c6690ae0e81f95376231586133771f42aaab1f4e61ce11bf0d",
       "declaration_header_sha256": "450a0bcce01af2e99c02737d9afd0fc4d77cbe75080c2fa4936fd496c76ec398",
       "generation": "tools/amalgamate.py in isolated source snapshot",
       "text_eol": "lf",
@@ -637,7 +637,7 @@
     },
     {
       "path": "extlibs/xrt/upstream.json",
-      "sha256": "af2a03e5a943fca2825c0b307dfcb7da70f67b84d94680e00925d5147f24750e"
+      "sha256": "286bc17e6277ce1cbd7e869248b6b890d0d9aec15cc8a9a716c7f34879110255"
     },
     {
       "path": "extlibs/xrt/xrt.h",
@@ -2040,6 +2040,22 @@
       "sha256": "d472c7f38915813c5145c9c838b574337c84913d454c074771f4ecb38cf0628c"
     },
     {
+      "path": "provenance/xge3-ed1e9c8d9e15-cd412201cb0b-7bebf3d6/parent-sdk-manifest.json",
+      "sha256": "7bebf3d64f5db0dee91381308d9a5253dd29861892bfcae03fdeac0d07707e73"
+    },
+    {
+      "path": "provenance/xge3-ed1e9c8d9e15-cd412201cb0b-7bebf3d6/parent-xge-source-files.json",
+      "sha256": "e014b3cc1d9a653253f4ea236972048284bb6373539b41c3c4a9e96ecf3b2340"
+    },
+    {
+      "path": "provenance/xge3-ed1e9c8d9e15-cd412201cb0b-7bebf3d6/source-build-report.json",
+      "sha256": "cd412201cb0b569c85a53a4471fad9da0917cd97630ca88ce7b1b2de98a56997"
+    },
+    {
+      "path": "provenance/xge3-ed1e9c8d9e15-cd412201cb0b-7bebf3d6/source-freeze.json",
+      "sha256": "ed1e9c8d9e15892b6a3e46766993153a7445ac5a8f5603ecee82741d16ae6b25"
+    },
+    {
       "path": "provenance/xge3-ee1fc1f35022-21f1f065cbb7-6826e5c1/parent-sdk-manifest.json",
       "sha256": "6826e5c1ecc95720e53d3eb5657c25d4c8a4e9eae19b2b6f74485c0d5f96f6eb"
     },
@@ -2093,11 +2109,11 @@
     },
     {
       "path": "xge-source-files.json",
-      "sha256": "e014b3cc1d9a653253f4ea236972048284bb6373539b41c3c4a9e96ecf3b2340"
+      "sha256": "5adfebcef7bf926d65c6cac94e6795ebc0624d85c6609ffb7fd2b3b04dd037af"
     },
     {
       "path": "xge.dll",
-      "sha256": "e18e78b40ec5c33b1a21133b9251fe36f6f5b75bffa80c1d2ae417a240dde0c2"
+      "sha256": "1631e4949a4cf381e05e07ac8b56871abd99dc8cd834aa32e394f5237904c2ba"
     },
     {
       "path": "xge.h",
@@ -2105,11 +2121,11 @@
     },
     {
       "path": "xge.lib",
-      "sha256": "4f662ca9945faf1802d0d8c6edeb234ab1d8ebc4e283c5a8bde1e216cb020de8"
+      "sha256": "0f6bcfe974f83fc50d67bc8e30d1a717530ae73eb4053e14712e0b8998ab5daa"
     },
     {
       "path": "xge_build_config.h",
-      "sha256": "f9fe1cffccc0dd30c457314683378a1f2065d31843f3c55c5e10b03ec96b33f3"
+      "sha256": "0a52091d93781aa9b02c0102ab889732a6a185969d535fd1341abc9cb8350f4c"
     },
     {
       "path": "xge_config.h",

@@ -4752,11 +4752,11 @@
     },
     {
       "path": "extlibs/xrt/upstream.json",
-      "sha256": "af2a03e5a943fca2825c0b307dfcb7da70f67b84d94680e00925d5147f24750e"
+      "sha256": "286bc17e6277ce1cbd7e869248b6b890d0d9aec15cc8a9a716c7f34879110255"
     },
     {
       "path": "extlibs/xrt/xrt.h",
-      "sha256": "035fb8b8ffd4968f0abd615857ef2a351b25e15d2b9e814bb395cfb604504862"
+      "sha256": "df3339a5bf2d22c6690ae0e81f95376231586133771f42aaab1f4e61ce11bf0d"
     },
     {
       "path": "extlibs/xrt/xrt_config.h",
@@ -5936,7 +5936,7 @@
     },
     {
       "path": "src/xui/core/xui_core.c",
-      "sha256": "bc12beb816606d544437b87c97dee557561659d6ffc628246122b554815b863d"
+      "sha256": "3e01fc0151011858edccd1112eb52856a7416197984781b46e298f4dd7518868"
     },
     {
       "path": "src/xui/core/xui_data_object.c",
@@ -6100,7 +6100,7 @@
     },
     {
       "path": "src/xui/core/xui_xge.c",
-      "sha256": "941a91cade96d0336226ab85719682abe3d20a182f60c8d24ec177600463f11a"
+      "sha256": "01fad494dce26e970a30929d6cfc7cfa30477b696832a12afdb427b69d1e6972"
     },
     {
       "path": "src/xui/core/xui_xge_features.h",
@@ -6491,6 +6491,6 @@
       "sha256": "a0c383e7874770289586706f49ef2136cd659c530a62e60003cbb405f6fa419d"
     }
   ],
-  "sourceManifestSha256": "2a276cfe98fd1556da1789dd898ad1ed3a75e97932d28373fb0232ac0d059dba",
+  "sourceManifestSha256": "ed1e9c8d9e15892b6a3e46766993153a7445ac5a8f5603ecee82741d16ae6b25",
   "fullSourceTreeNotIncludedInConsumerSdk": true
 }
