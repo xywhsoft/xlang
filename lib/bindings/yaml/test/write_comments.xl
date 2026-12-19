@@ -1,0 +1,64 @@
+import yaml
+
+func writeTemplate(yaml.Writer writer)
+    writer.startDocument()
+    writer.startMapping()
+    writer.scalar("limit", topComment="最大任务数\n按队列分配")
+    writer.scalar("8", anchor="quota", rightComment="jobs")
+    writer.scalar("secondary")
+    writer.alias("quota")
+    writer.scalar("queue", topComment="队列")
+    writer.startMapping()
+    writer.scalar("name", topComment="调度")
+    writer.scalar("east #1", yaml.SCALAR_STYLE_DOUBLE_QUOTED, rightComment="area")
+    writer.endMapping()
+    writer.scalar("delay", topComment="重试")
+    writer.scalar("3", rightComment="秒")
+    writer.endMapping()
+    writer.endDocument()
+end
+
+func main(...)
+    c_uint flags = yaml.EMIT_DEFAULT | yaml.EMIT_MODE_BLOCK | yaml.EMIT_OUTPUT_COMMENTS
+    auto buffered = yaml.Writer(flags)
+    writeTemplate(buffered)
+    string text = buffered.finish()
+    buffered.close()
+    bytes chunks = b""
+    int comments = 0
+    auto streamed = yaml.Writer(flags, output=func(c_int kind, yaml.OutputChunk chunk) as c_int
+        if kind == yaml.WRITE_COMMENT then comments += 1 end
+        chunks = chunks + chunk.copy
+        return c_int(chunk.length)
+    end)
+    writeTemplate(streamed)
+    streamed.finishOutput()
+    streamed.close()
+    assert comments > 0 and chunks == string.bytes(text)
+    auto doc = yaml.parse(text)
+    assert (doc.scalar("/queue/name") ?? "") == "east #1"
+    assert (doc.scalar("/delay") ?? "") == "3"
+    assert doc.aliasPath("/secondary") != null
+    doc.close()
+    auto reader = yaml.Reader(text, yaml.PARSE_COMMENTS)
+    int found = 0
+    while true
+        auto token = reader.nextToken()
+        if token == null then break end
+        // A comment above the first key belongs to the implicit mapping.
+        if token.kind == yaml.TOKEN_BLOCK_MAPPING_START then
+            if (token.topComment ?? "") == "最大任务数\n按队列分配" then found += 1 end
+            if (token.topComment ?? "") == "调度" then found += 1 end
+        end
+        if token.kind != yaml.TOKEN_SCALAR then continue end
+        string value = token.text ?? ""
+        if value == "queue" and (token.topComment ?? "") == "队列" then found += 1 end
+        if value == "delay" and (token.topComment ?? "") == "重试" then found += 1 end
+        if value == "8" and (token.rightComment ?? "") == "jobs" then found += 1 end
+        if value == "east #1" and (token.rightComment ?? "") == "area" then found += 1 end
+        if value == "3" and (token.rightComment ?? "") == "秒" then found += 1 end
+    end
+    reader.close()
+    assert found == 7
+    println("YAML annotated template ok")
+end

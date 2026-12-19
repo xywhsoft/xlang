@@ -1,0 +1,23 @@
+import yaml
+
+// Generate a configuration template that explains the units and limits.
+func main(...)
+    auto writer = yaml.Writer(yaml.EMIT_DEFAULT | yaml.EMIT_MODE_BLOCK | yaml.EMIT_OUTPUT_COMMENTS)
+    try
+        writer.startDocument()
+        writer.startMapping()
+        writer.scalar("workers", topComment="并发任务数")
+        writer.scalar("3", rightComment="1 to 8")
+        writer.scalar("retry", topComment="失败后重试")
+        writer.startMapping()
+        writer.scalar("delay")
+        writer.scalar("5", rightComment="seconds")
+        writer.endMapping()
+        writer.endMapping()
+        writer.endDocument()
+        string config = writer.finish()
+        println(config)
+    finally
+        writer.close()
+    end
+end

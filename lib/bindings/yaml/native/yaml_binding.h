@@ -75,6 +75,9 @@ XL_YAML_API void xl_yaml_cursor_close(struct XlYamlReader *reader);
 XL_YAML_API void xl_yaml_cursor_rewind(struct XlYamlReader *reader);
 XL_YAML_API struct fy_token *xl_yaml_reader_token(struct XlYamlReader *reader);
 XL_YAML_API char *xl_yaml_token_copy(struct fy_token *token);
+XL_YAML_API int xl_yaml_writer_annotated(struct fy_emitter *emitter, int style, const char *text,
+                                        size_t length, const char *anchor, const char *tag,
+                                        const char *above, size_t above_size, const char *right, size_t right_size);
 XL_YAML_API void xl_yaml_writer_close(struct fy_emitter *emitter);
 
 #endif

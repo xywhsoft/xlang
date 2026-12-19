@@ -135,6 +135,18 @@ static void check_callbacks(void)
     fail_allocation = 0;
     xl_yaml_writer_close(writer);
     assert(!references);
+
+    unsigned flags = FYECF_DEFAULT | FYECF_MODE_BLOCK | FYECF_OUTPUT_COMMENTS;
+    writer = xl_yaml_writer_output(flags, 0, complete_output, &references, &owner);
+    assert(writer && references == 1);
+    assert(!xl_yaml_writer_document(writer, 1, 0, 0, NULL, NULL, 0));
+    assert(xl_yaml_writer_annotated(writer, FYSS_ANY, "a", 1, "", "", "b\0d", 3, "", 0) == -3);
+    assert(xl_yaml_writer_annotated(writer, FYSS_ANY, "a\nb", 3, "", "", "", 0, "note", 4) == -3);
+    char above[] = {'a', 'b'}, right[] = {'c', 'd'};
+    assert(!xl_yaml_writer_annotated(writer, FYSS_ANY, "ok", 2, "", "", above, 2, right, 2));
+    /* Early close must free the queued token and the retained output owner. */
+    xl_yaml_writer_close(writer);
+    assert(!references);
 }
 
 static void check_path(void)

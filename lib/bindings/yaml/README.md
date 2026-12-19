@@ -229,6 +229,14 @@ Linux x86_64 使用 `python3` 构建，并通过 `XLANG_PACKAGE_PATH="$PWD/build
 
 `python tools/check_yaml_extlib.py --cli release/win_x64/xl.exe --package-root build/yaml-packages --native-work build/yaml-native` 运行原生 C 边界和桥接分配失败用例，以及 xlang 语义检查、JIT 和独立 AOT 测试。Linux 将 `--cli` 改为 `release/linux_x64/xl`。AOT 程序随附原生库，Windows 将 DLL 放在程序同级，Linux 通过 `LD_LIBRARY_PATH` 指定同批 `.so` 的目录。
 
+## 写入带注释的配置
+
+[生成任务配置](examples/worker_config.xl) 为并发数和重试间隔添加说明。创建 `Writer` 时传入 `EMIT_DEFAULT | EMIT_MODE_BLOCK | EMIT_OUTPUT_COMMENTS`。写键时用 `scalar("workers", topComment="并发任务数")`，写值时用 `scalar("3", rightComment="1 to 8")`。字符串输出和回调输出都支持注释。无需手写 `#`。
+
+注释按 UTF-8 计，每个位置最多 4096 字节。多行文本用换行符 LF 分隔。空字符串表示省略。根标量可以同时使用两个位置。行尾注释只用于单行标量，不用于折叠或字面块。重新扫描时用 `PARSE_COMMENTS`，第一个键上面的注释会出现在对应的 `TOKEN_BLOCK_MAPPING_START` 上。
+
+libfyaml 0.9.6 的流式发射器会忽略映射值上方的注释，也可能在键右侧或序列项的注释之后产生无效缩进。这些位置会在发送事件前抛出 `ValueError`，可修正参数后重试。可将序列的说明写在对应映射键上方。输出回调中止后应关闭写入器。
+
 ## 流式标注
 
 [检查端口](examples/lint_port.xl) 在扫描时标出越界的端口号，输出文件名、行列、原文和指示符。无需创建文档树。

@@ -43,6 +43,7 @@ extern "xl_yaml_writer_open" @no_raise func _writerOpen(c_uint flags) as point
 extern "xl_yaml_writer_close" @no_raise func _writerClose(point emitter)
 extern "xl_yaml_writer_document" @header("yaml_stream_abi.h") @no_raise @c_array_group(4,4,2,"int",6) @c_array_input(4,0,"const char* const*","c_string") @c_array_input(4,1,"const char* const*","c_string") func _writerDocument(point emitter, c_int implicit, c_int major, c_int minor, array<string> handles, array<string> prefixes, int count=-1) as c_int
 extern "xl_yaml_writer_end_document" @no_raise func _writerEndDocument(point emitter, c_int implicit) as c_int
+extern "xl_yaml_writer_annotated" @no_raise func _writerAnnotated(point emitter, c_int style, string text, c_size length, string anchor, string tag, string above, c_size aboveSize, string right, c_size rightSize) as c_int
 extern "xl_yaml_writer_scalar" @no_raise func _writerScalar(point emitter, c_int style, string text, c_size length, string anchor, string tag) as c_int
 extern "xl_yaml_writer_mapping" @no_raise func _writerMapping(point emitter, c_int style, string anchor, string tag) as c_int
 extern "xl_yaml_writer_sequence" @no_raise func _writerSequence(point emitter, c_int style, string anchor, string tag) as c_int
@@ -701,12 +702,21 @@ func collectionStyle(int style) as c_int
     return c_int(style)
 end
 
+// Track the parent only for comment output. libfyaml can otherwise drop a
+// comment or change indentation when an unsupported position is requested.
+const int _mapKey = 1
+const int _mapValue = 2
+const int _sequenceItem = 3
+
 export class Writer
     private point handle
     private bool broken
     private bool streaming
+    private bool commentMode
+    private array<int> parents = []
 
     create(c_uint flags=0, Output? output=null, c_uint extraFlags=0)
+        self.commentMode = (flags & EMIT_OUTPUT_COMMENTS) != 0
         if output != null then
             self.streaming = true
             self.handle = _writerOutput(flags, extraFlags, output)
@@ -768,31 +778,74 @@ export class Writer
         self.status(_writerEndDocument(self.checked(), c_int(int(implicit))))
     end
 
-    func scalar(string text, int style=SCALAR_STYLE_ANY, string anchor="", string tag="")
+    private func completedNode()
+        int i = self.parents.length - 1
+        if i < 0 then return end
+        int place = self.parents[i]
+        if place == _mapKey then
+            self.parents[i] = _mapValue
+        elseif place == _mapValue then
+            self.parents[i] = _mapKey
+        end
+    end
+
+    private func completedCollection()
+        if self.parents.length > 0 then self.parents.pop() end
+        self.completedNode()
+    end
+
+    func scalar(string text, int style=SCALAR_STYLE_ANY, string anchor="", string tag="",
+                string topComment="", string rightComment="")
         if style < SCALAR_STYLE_ANY or style > SCALAR_STYLE_FOLDED then throw ValueError "Invalid YAML scalar style" end
-        self.status(_writerScalar(self.checked(), c_int(style), text, c_size(string.byteLen(text)),
-                                 yamlSymbol(anchor), yamlSymbol(tag)))
+        point writer = self.checked()
+        if topComment == "" and rightComment == "" then
+            self.status(_writerScalar(writer, c_int(style), text, c_size(string.byteLen(text)),
+                                     yamlSymbol(anchor), yamlSymbol(tag)))
+        else
+            int place = 0
+            if self.parents.length > 0 then place = self.parents[self.parents.length - 1] end
+            // A commented sequence item can leave the following item at the
+            // wrong indentation in the 0.9.6 streaming emitter.
+            if place == _sequenceItem then throw ValueError "Annotate the sequence's mapping key instead" end
+            if topComment != "" and place == _mapValue then
+                throw ValueError "Put the top comment on the mapping key or root scalar"
+            end
+            if rightComment != "" and (place == _mapKey or style == SCALAR_STYLE_LITERAL or style == SCALAR_STYLE_FOLDED) then
+                throw ValueError "Put the right comment on a single-line scalar value"
+            end
+            c_int result = _writerAnnotated(writer, c_int(style), text, c_size(string.byteLen(text)),
+                yamlSymbol(anchor), yamlSymbol(tag), topComment, c_size(string.byteLen(topComment)),
+                rightComment, c_size(string.byteLen(rightComment)))
+            if result == -3 then throw ValueError "Expected block output with comments enabled and valid comment text" end
+            self.status(result)
+        end
+        if self.commentMode then self.completedNode() end
     end
 
     func startMapping(int style=STYLE_ANY, string anchor="", string tag="")
         self.status(_writerMapping(self.checked(), collectionStyle(style), yamlSymbol(anchor), yamlSymbol(tag)))
+        if self.commentMode then self.parents.push(_mapKey) end
     end
 
     func endMapping()
         self.status(_writerEndMapping(self.checked()))
+        if self.commentMode then self.completedCollection() end
     end
 
     func startSequence(int style=STYLE_ANY, string anchor="", string tag="")
         self.status(_writerSequence(self.checked(), collectionStyle(style), yamlSymbol(anchor), yamlSymbol(tag)))
+        if self.commentMode then self.parents.push(_sequenceItem) end
     end
 
     func endSequence()
         self.status(_writerEndSequence(self.checked()))
+        if self.commentMode then self.completedCollection() end
     end
 
     func alias(string name)
         if name == "" then throw ValueError "YAML alias name is empty" end
         self.status(_writerAlias(self.checked(), yamlSymbol(name)))
+        if self.commentMode then self.completedNode() end
     end
 
     func finishOutput()

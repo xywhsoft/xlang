@@ -1,0 +1,85 @@
+import yaml
+
+func invalid(yaml.Writer writer, string above, string right, int style=yaml.SCALAR_STYLE_ANY)
+    bool rejected = false
+    try
+        writer.scalar("omit", style, topComment=above, rightComment=right)
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+end
+
+func main(...)
+    c_uint flags = yaml.EMIT_DEFAULT | yaml.EMIT_MODE_BLOCK | yaml.EMIT_OUTPUT_COMMENTS
+    auto plain = yaml.Writer()
+    plain.startDocument()
+    invalid(plain, "hidden", "")
+    plain.scalar("ok")
+    plain.endDocument()
+    assert plain.finish() == "ok\n"
+    plain.close()
+    auto writer = yaml.Writer(flags)
+    writer.startDocument()
+    writer.startMapping()
+    invalid(writer, "", "right on key")
+    invalid(writer, "bad\0comment", "")
+    invalid(writer, "bad\rdata", "")
+    string longText = "n"
+    while string.byteLen(longText) <= 4096
+        longText = longText + longText
+    end
+    invalid(writer, longText, "")
+    writer.scalar("timeout", topComment="network")
+    invalid(writer, "above value", "")
+    invalid(writer, "", "wrong style", yaml.SCALAR_STYLE_LITERAL)
+    writer.scalar("5", rightComment="seconds")
+    writer.endMapping()
+    writer.endDocument()
+    string result = writer.finish()
+    assert result == "# network\ntimeout: 5 # seconds\n"
+    writer.close()
+
+    auto list = yaml.Writer(flags)
+    list.startDocument()
+    list.startSequence()
+    invalid(list, "", "unsupported")
+    list.scalar("one")
+    invalid(list, "unsupported", "")
+    list.scalar("two")
+    list.endSequence()
+    list.endDocument()
+    string sequence = list.finish()
+    list.close()
+    auto parsed = yaml.parse(sequence)
+    assert (parsed.scalar("/1") ?? "") == "two"
+    parsed.close()
+
+    auto root = yaml.Writer(flags)
+    root.startDocument()
+    root.scalar("ok", topComment="above", rightComment="beside")
+    root.endDocument()
+    assert root.finish() == "# above\nok # beside\n"
+    root.close()
+
+    auto failing = yaml.Writer(flags, output=func(c_int kind, yaml.OutputChunk chunk) as c_int
+        if kind == yaml.WRITE_COMMENT then return 0 end
+        return c_int(chunk.length)
+    end)
+    bool stopped = false
+    try
+        failing.startDocument()
+        failing.startMapping()
+        failing.scalar("key", topComment="stop here")
+        failing.scalar("val")
+        failing.endMapping()
+        failing.endDocument()
+        failing.finishOutput()
+    catch ValueError error
+        stopped = true
+    finally
+        failing.close()
+    end
+    assert stopped
+    println("YAML comment errors ok")
+end

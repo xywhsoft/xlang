@@ -833,6 +833,41 @@ XL_YAML_API int xl_yaml_writer_scalar(struct fy_emitter *emitter, int style, con
                       (enum fy_scalar_style)style, text, length, optional_symbol(anchor), optional_symbol(tag)));
 }
 
+/* libfyaml uses stack storage when rendering each comment. Reject disallowed
+ * control characters and bound the formatted size. */
+static int valid_comment(const char *text, size_t size)
+{
+    if (!text || size > 4096) return 0;
+    for (size_t i = 0; i < size; ++i) {
+        unsigned char c = (unsigned char)text[i];
+        if ((c < 32 && c != '\n' && c != '\t') || c == 127) return 0;
+    }
+    return 1;
+}
+
+XL_YAML_API int xl_yaml_writer_annotated(struct fy_emitter *emitter, int style, const char *text,
+                                        size_t length, const char *anchor, const char *tag,
+                                        const char *above, size_t above_size, const char *right, size_t right_size)
+{
+    const struct fy_emitter_cfg *cfg = fy_emitter_get_cfg(emitter);
+    if (!cfg || !(cfg->flags & FYECF_OUTPUT_COMMENTS) ||
+        (cfg->flags & FYECF_MODE(FYECF_MODE_MASK)) != FYECF_MODE_BLOCK ||
+        !valid_comment(above, above_size) || !valid_comment(right, right_size) ||
+        (right_size && (memchr(text, '\n', length) || memchr(text, '\r', length)))) return -3;
+
+    struct fy_event *event = fy_emit_event_create(emitter, FYET_SCALAR,
+        (enum fy_scalar_style)style, text, length, optional_symbol(anchor), optional_symbol(tag));
+    if (!event) return -1;
+    /* Each placement is set only once on a fresh, private token. */
+    struct fy_token *token = fy_event_get_token(event);
+    if (!token || (above_size && fy_token_set_comment(token, fycp_top, above, above_size)) ||
+        (right_size && fy_token_set_comment(token, fycp_right, right, right_size))) {
+        fy_emit_event_free(emitter, event);
+        return -1;
+    }
+    return emit_event(emitter, event);
+}
+
 XL_YAML_API int xl_yaml_writer_mapping(struct fy_emitter *emitter, int style, const char *anchor, const char *tag)
 {
     return emit_event(emitter, fy_emit_event_create(emitter, FYET_MAPPING_START,
