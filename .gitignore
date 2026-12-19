@@ -29,6 +29,7 @@
 /dev/release-materials/provenance/*
 !/dev/release-materials/provenance/current-delivery.json
 !/dev/release-materials/provenance/extlib-api-parity-yaml-copy-20261218.json
+!/dev/release-materials/provenance/extlib-api-parity-freetype-pfr-20261219.json
 !/dev/release-materials/provenance/extlib-api-parity-imgui-clipboard-20261219.json
 !/dev/release-materials/provenance/extlib-api-parity-rabbitmq-diagnostics-20261219.json
 !/dev/release-materials/provenance/extlib-api-parity-windows-examples-20261219-02.json

@@ -30,7 +30,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 478 个、Linux x64 有 476 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 480 个、Linux x64 有 478 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -45,7 +45,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | PostgreSQL | [2.12.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-transactions-20261219.json) | 27 | 27 |
 | RabbitMQ | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-diagnostics-20261219.json) | 42 | 42 |
 | RocksDB | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-perf-20261219.json) | 58 | 56 |
-| FreeType | [2.18.0](../dev/release-materials/provenance/extlib-api-parity-freetype-streams-20261219.json) | 43 | 43 |
+| FreeType | [2.19.0](../dev/release-materials/provenance/extlib-api-parity-freetype-pfr-20261219.json) | 45 | 45 |
 | GLAD | [2.4.0](../dev/release-materials/provenance/extlib-api-parity-glad-extensions-20261219.json) | 16 | 16 |
 | ImGui | [2.6.0](../dev/release-materials/provenance/extlib-api-parity-imgui-clipboard-20261219.json) | 23 | 23 |
 | Jieba | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-jieba-input-20261219.json) | 20 | 20 |
@@ -245,6 +245,12 @@ Linux [原生测试](../lib/bindings/mongodb/native/ownership_test.c) 在 ASan�
 
 仍需补齐批量写模型、读写策略、拓扑与监控回调、BSON 流式读写、自定义 GridFS ID 等。
 本轮未验证多节点故障转移、服务端 TLS、认证或 Windows 内存检测，未替换本地交付树。
+
+## FreeType 2.19.0 PFR 字体度量与字距
+
+[标签间距](../lib/bindings/freetype/examples/label_spacing.xl) 使用随包的 273 字节自制 PFR 字体，在 32 ppem 下把 AV 排列宽度从 41 调为 38 像素。生成脚本与字体一起保存，包含三个字形及四组字距。度量分辨率 2048，轮廓分辨率 1024，验证专用字距与通用未缩放字距的单位差异。
+
+[双端各 45 项验收](../dev/release-materials/provenance/extlib-api-parity-freetype-pfr-20261219.json)包括文件、内存、截断数据、无效编号、关闭后的访问和原生 C 对照。早期 267 字节三组字距样本在 Windows 通过，Linux 的 VA 与 ΔV 联合断言失败。当前四组样本按字对独立核对通过，原样本的差异原因尚待确认。
 
 ## FreeType 2.18.0 压缩流、字体校验与列表
 
