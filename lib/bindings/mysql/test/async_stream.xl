@@ -1,0 +1,75 @@
+import mysql
+
+func connectDb() as mysql.AsyncConnection
+    return mysql.connectStart(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func finish(mysql.AsyncConnection db)
+    while db.pending()
+        db.wait(250)
+    end
+    if db.errorCode() != 0 then throw RuntimeError db.errorMessage() end
+end
+
+func main(...)
+    auto db = connectDb()
+    finish(db)
+    db.query("SELECT X'410042' AS x, NULL AS y, '' AS z UNION ALL SELECT X'75', 'yes', REPEAT('a',91000)", false)
+    finish(db)
+    assert db.streaming() and not db.rowReady() and not db.moreResults()
+    auto columns = db.streamFields()
+    assert columns.length == 3 and columns[2].name == "z"
+    int blocked = 0
+    try
+        db.takeResult()
+    catch RuntimeError error
+        blocked += 1
+    end
+    try
+        db.takeRow()
+    catch RuntimeError error
+        blocked += 1
+    end
+    db.fetchRow()
+    finish(db)
+    assert db.rowReady()
+    try
+        db.fetchRow()
+    catch RuntimeError error
+        blocked += 1
+    end
+    try
+        db.query("SELECT 1")
+    catch RuntimeError error
+        blocked += 1
+    end
+    auto first = db.takeRow()
+    assert not db.rowReady()
+    db.fetchRow()
+    finish(db)
+    auto second = db.takeRow()
+    assert (second.values[2] ?? b"").length == 91000
+    db.fetchRow()
+    finish(db)
+    assert not db.streaming() and not db.rowReady()
+    assert db.takeResult().ok()
+    db.query("SELECT 1 WHERE 0", false)
+    finish(db)
+    assert db.streaming()
+    db.fetchRow()
+    finish(db)
+    assert not db.streaming() and db.takeResult().ok()
+    db.query("SET @xl_value = 39", false)
+    finish(db)
+    assert not db.streaming() and db.takeResult().ok()
+    db.query("SELECT @xl_value")
+    finish(db)
+    assert (db.takeResult().cell(0,0) ?? b"") == b"39"
+    db.close()
+    assert blocked == 4 and (first.values[0] ?? b"") == b"A\0B"
+    assert first.values[1] == null and first.values[2] != null and (first.values[2] ?? b"bad") == b""
+    assert (second.values[1] ?? b"") == b"yes" and columns[0].name == "x"
+    println("MySQL async rows ok")
+end

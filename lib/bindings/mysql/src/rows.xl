@@ -1,0 +1,157 @@
+extern "xl_mysql_rows" @header("mysql_binding_abi.h") @no_raise @c_span(1,"const char*","size_t") func _openRows(point connection, string sql, c_int buffered) as point
+extern "xl_mysql_rows_open" @no_raise func _rowsOpen(point cursor) as c_int
+extern "xl_mysql_busy" @no_raise func _busy(point connection) as c_int
+extern "xl_mysql_statement_busy" @no_raise func _statementBusy(point statement) as c_int
+extern "xl_mysql_advance" @no_raise func _advance(point cursor) as c_int
+extern "xl_mysql_row_count" @no_raise func _rowCount(point cursor) as uint64
+extern "xl_mysql_seek" @no_raise func _seek(point cursor, uint64 row) as c_int
+
+extern "xl_mysql_bookmark" @no_raise func _bookmark(point cursor, c_int restore) as c_int
+extern "xl_mysql_field_position" @no_raise func _fieldPosition(point cursor) as c_uint
+extern "xl_mysql_position_field" @no_raise func _positionField(point cursor, c_uint column) as c_int
+extern "xl_mysql_step_field" @no_raise func _stepField(point cursor) as c_int
+extern "xl_mysql_track" @header("mysql_binding_abi.h") @no_raise @c_outputs(-1,3,4) func _track(point session, c_int kind, c_int first) as (c_int,point,c_size)
+
+export const int SESSION_TRACK_SYSTEM_VARIABLES = 0
+export const int SESSION_TRACK_SCHEMA = 1
+export const int SESSION_TRACK_STATE_CHANGE = 2
+export const int SESSION_TRACK_GTIDS = 3
+export const int SESSION_TRACK_TRANSACTION_CHARACTERISTICS = 4
+export const int SESSION_TRACK_TRANSACTION_STATE = 5
+
+export class Row
+    array<bytes?> values = []
+end
+
+// Keep the connection alive without retaining any native row or field pointer.
+export class Rows
+    private point handle
+    private _Session? owner
+    private bool buffered
+
+    create(_Session session, string sql, bool buffered)
+        _text(sql)
+        self.owner = session
+        self.buffered = buffered
+        self.handle = _openRows(session.checked(), sql, c_int(int(buffered)))
+        if self.handle == null then throw RuntimeError "Unable to allocate MySQL rows" end
+    end
+
+    destroy()
+        _dispose(self.handle)
+    end
+
+    func close()
+        point cursor = self.handle
+        self.handle = null
+        _dispose(cursor)
+        self.owner = null
+    end
+
+    func isOpen() as bool
+        return self.handle != null and _rowsOpen(self.handle) != 0
+    end
+
+    private func checked() as point
+        if not self.isOpen() then throw RuntimeError "MySQL rows are closed" end
+        return self.handle
+    end
+
+    func ok() as bool
+        return _code(self.checked()) == 0
+    end
+
+    func errorCode() as int
+        return int(_code(self.checked()))
+    end
+
+    func sqlState() as string
+        return _state(self.checked())
+    end
+
+    func errorMessage() as string
+        return _error(self.checked())
+    end
+
+    func affectedRows() as uint64
+        return _affected(self.checked())
+    end
+
+    func insertId() as uint64
+        return _insertId(self.checked())
+    end
+
+    func warningCount() as int
+        return int(_warnings(self.checked()))
+    end
+
+    func columnCount() as int
+        return int(_columns(self.checked()))
+    end
+
+    func field(int column) as Field
+        if column < 0 or column >= self.columnCount() then throw ValueError "MySQL field index is out of range" end
+        return _metadata(self.checked(), c_uint(column))
+    end
+
+    func fieldPosition() as int
+        return int(_fieldPosition(self.checked()))
+    end
+
+    func seekField(int column)
+        if column < 0 or column > self.columnCount() or _positionField(self.checked(), c_uint(column)) == 0 then
+            throw ValueError "MySQL field position is out of range"
+        end
+    end
+
+    func nextField() as Field?
+        int index = self.fieldPosition()
+        if _stepField(self.checked()) == 0 then return null end
+        return self.field(index)
+    end
+
+    func mark()
+        if _bookmark(self.checked(), 0) == 0 then throw RuntimeError "A bookmark requires buffered rows" end
+    end
+
+    func restore()
+        if _bookmark(self.checked(), 1) == 0 then throw RuntimeError "No MySQL bookmark for this result" end
+    end
+
+    func rowCount() as uint64
+        if not self.buffered then throw RuntimeError "Only buffered MySQL rows have a row count" end
+        return _rowCount(self.checked())
+    end
+
+    func seek(int row)
+        if not self.buffered then throw RuntimeError "A streaming MySQL result cannot seek" end
+        if row < 0 or _seek(self.checked(), uint64(row)) == 0 then throw ValueError "MySQL row index is out of range" end
+    end
+
+    func read() as Row?
+        point cursor = self.checked()
+        if _next(cursor) == 0 then return null end
+        Row row = Row()
+        for column in range(int(_columns(cursor)))
+            row.values.append(_copyCell(cursor, c_uint(column)))
+        end
+        return row
+    end
+
+    func nextResult() as bool
+        return _advance(self.checked()) > 0
+    end
+
+    // Report server errors from unread result sets before releasing the connection.
+    func finish() as Result
+        point cursor = self.checked()
+        try
+            _finish(cursor)
+            Result result = Result()
+            _status(cursor, result)
+            return result
+        finally
+            self.close()
+        end
+    end
+end

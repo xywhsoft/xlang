@@ -1,0 +1,64 @@
+import mysql
+
+func connectDb() as mysql.AsyncConnection
+    return mysql.connectStart(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func finish(mysql.AsyncConnection db)
+    while db.pending()
+        db.wait(250)
+    end
+    if db.errorCode() != 0 then throw RuntimeError db.errorMessage() end
+end
+
+// Attempt two stock reservations using one UPDATE and one reusable SELECT.
+func main(...)
+    auto db = connectDb()
+    try
+        finish(db)
+        db.query("CREATE TEMPORARY TABLE xl_pick (sku VARCHAR(32) PRIMARY KEY, units INT NOT NULL) ENGINE=InnoDB")
+        finish(db)
+        if not db.takeResult().ok() then throw RuntimeError "Cannot create the stock table" end
+        db.query("INSERT INTO xl_pick VALUES ('pen', 10)")
+        finish(db)
+        if not db.takeResult().ok() then throw RuntimeError "Cannot load the stock table" end
+        db.prepareNamed("reserve", "UPDATE xl_pick SET units = units - ? WHERE sku = ? AND units >= ?")
+        finish(db)
+        db.bindText(1, "pen")
+        db.prepareNamed("balance", "SELECT units FROM xl_pick WHERE sku = ?")
+        finish(db)
+        db.bindText(0, "pen")
+        db.autocommit(false)
+        finish(db)
+        for units in [7, 5]
+            db.selectStatement("reserve")
+            db.bindInt64(0, int64(units))
+            db.bindInt64(2, int64(units))
+            db.execute()
+            finish(db)
+            auto update = db.takeResult()
+            if update.affectedRows == 1 then
+                db.commit()
+                finish(db)
+                println("Reserved", units)
+            else
+                db.rollback()
+                finish(db)
+                println("Insufficient stock for", units)
+            end
+            db.selectStatement("balance")
+            db.execute()
+            finish(db)
+            auto result = db.takeResult()
+            println("Remaining", encoding.decodeUtf8(result.cell(0,0) ?? b"?"))
+            db.commit()
+            finish(db)
+        end
+        db.startClose()
+        finish(db)
+    finally
+        db.close()
+    end
+end

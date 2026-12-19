@@ -1,0 +1,57 @@
+import mysql
+
+func connectDb() as mysql.AsyncConnection
+    return mysql.connectStart(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func finish(mysql.AsyncConnection db)
+    while db.pending()
+        assert db.pollSocket() >= 0 and db.timeoutMs() >= -1
+        int events = db.pollEvents(250)
+        if events != 0 then db.resume(events) end
+    end
+    if db.errorCode() != 0 then throw RuntimeError db.errorMessage() end
+end
+
+func main(...)
+    auto db = connectDb()
+    finish(db)
+    db.query("CALL xl_mysql_fixture.two_sets(41)")
+    finish(db)
+    auto first = db.takeResult()
+    assert db.moreResults()
+    bool blocked = false
+    try
+        db.ping()
+    catch RuntimeError error
+        blocked = true
+    end
+    assert blocked
+    db.nextResult()
+    finish(db)
+    auto second = db.takeResult()
+    assert second.ok() and db.moreResults()
+    db.nextResult()
+    finish(db)
+    auto status = db.takeResult()
+    assert status.ok() and status.rowCount == 0 and not db.moreResults()
+    assert (first.cell(0, 0) ?? string.bytes("")) == string.bytes("41")
+    assert (second.cell(0, 0) ?? string.bytes("")) == string.bytes("42")
+    db.query("CALL xl_mysql_fixture.late_error()")
+    finish(db)
+    auto good = db.takeResult()
+    assert good.ok() and db.moreResults()
+    db.nextResult()
+    while db.pending()
+        db.wait()
+    end
+    auto failed = db.takeResult()
+    assert failed.errorCode == 1644 and failed.sqlState == "45000" and not db.moreResults()
+    assert db.errorCode() == 1644 and failed.errorMessage == "xl mysql late error"
+    db.ping()
+    finish(db)
+    db.close()
+    println("MySQL async result groups ok")
+end

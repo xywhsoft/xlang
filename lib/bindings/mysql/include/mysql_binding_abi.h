@@ -3,6 +3,14 @@
 
 #include <stddef.h>
 
+const char *xl_mysql_async_statement_name(void *connection);
+int xl_mysql_async_statement_count(void *connection);
+int xl_mysql_async_select_statement(void *connection, const char *name);
+int xl_mysql_async_prepare_named(void *connection, const char *name, const char *sql, size_t size);
+int xl_mysql_async_statement_start(void *connection, int command, const char *data, size_t size, unsigned index);
+int xl_mysql_async_start(void *connection, int command, const char *text, size_t length, int enabled);
+int xl_mysql_track(void *connection, int kind, int first, void **data, size_t *length);
+void *xl_mysql_rows(void *connection, const char *sql, size_t length, int buffered);
 void *xl_mysql_query(void *connection, const char *sql, size_t length);
 void *xl_mysql_execute_text(void *connection, const char *sql, const char *const *parameters, int count);
 void *xl_mysql_prepare(void *connection, const char *sql, size_t length);

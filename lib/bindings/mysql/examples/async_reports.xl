@@ -1,0 +1,37 @@
+import mysql
+
+func connectDb() as mysql.AsyncConnection
+    return mysql.connectStart(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+// Alternate short waits so either report can finish first.
+func collect(mysql.AsyncConnection stock, mysql.AsyncConnection sales)
+    while stock.pending() or sales.pending()
+        if stock.pending() then stock.wait(10) end
+        if sales.pending() then sales.wait(10) end
+    end
+    if stock.errorCode() != 0 then throw RuntimeError stock.errorMessage() end
+    if sales.errorCode() != 0 then throw RuntimeError sales.errorMessage() end
+end
+
+func main(...) as int
+    auto stock = connectDb()
+    auto sales = connectDb()
+    try
+        collect(stock, sales)
+        stock.query("SELECT SUM(units) AS available FROM (SELECT 13 units UNION ALL SELECT 7) warehouse")
+        sales.query("SELECT SUM(units) AS reserved FROM (SELECT 4 units UNION ALL SELECT 2) orders")
+        collect(stock, sales)
+        auto inventory = stock.takeResult()
+        auto booked = sales.takeResult()
+        assert (inventory.cell(0, 0) ?? string.bytes("")) == string.bytes("20")
+        assert (booked.cell(0, 0) ?? string.bytes("")) == string.bytes("6")
+        println("MySQL concurrent reports ok")
+    finally
+        stock.close()
+        sales.close()
+    end
+    return 0
+end

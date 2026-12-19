@@ -1,0 +1,105 @@
+import mysql
+
+func connectDb() as mysql.AsyncConnection
+    return mysql.connectStart(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func finish(mysql.AsyncConnection db)
+    while db.pending()
+        db.wait(250)
+    end
+    if db.errorCode() != 0 then throw RuntimeError db.errorMessage() end
+end
+
+func settle(mysql.AsyncConnection db)
+    while db.pending()
+        int events = db.pollEvents(50)
+        if events != 0 then db.resume(events) end
+    end
+end
+
+func main(...)
+    auto db = connectDb()
+    finish(db)
+    db.prepare("SELECT FROM")
+    settle(db)
+    assert db.errorCode() != 0 and not db.statementReady()
+    db.prepare("SELECT CAST(? AS SIGNED) + 1 AS n, ? AS payload, ? AS optional")
+    finish(db)
+    assert db.statementReady() and db.parameterCount() == 3
+    db.execute()
+    settle(db)
+    auto failed = db.takeResult()
+    assert failed.sqlState == "07001"
+    db.bindInt64(0, int64(41))
+    db.bindBytes(1, b"")
+    db.bindNull(2)
+    db.sendLongData(1, b"A\0")
+    finish(db)
+    db.sendLongData(1, b"B")
+    finish(db)
+    db.execute()
+    settle(db)
+    int blocked = 0
+    try
+        db.bindNull(0)
+    catch RuntimeError error
+        blocked += 1
+    end
+    try
+        db.closeStatement()
+    catch RuntimeError error
+        blocked += 1
+    end
+    auto result = db.takeResult()
+    assert result.ok() and result.rowCount == 1 and blocked == 2
+    assert (result.cell(0,0) ?? b"") == b"42"
+    assert (result.cell(0,1) ?? b"") == b"A\0B"
+    assert result.cell(0,2) == null
+    db.bindText(1, "base")
+    db.sendLongData(1, b"drop")
+    finish(db)
+    db.resetStatement()
+    finish(db)
+    db.bindInt64(0, int64(7))
+    db.bindText(2, "again")
+    db.execute()
+    finish(db)
+    auto again = db.takeResult()
+    assert (again.cell(0,1) ?? b"") == b"base" and (again.cell(0,0) ?? b"") == b"8"
+    db.closeStatement()
+    finish(db)
+    assert not db.statementReady()
+    db.prepare("SELECT REPEAT('z', ?) AS long_value, NULL AS optional UNION ALL SELECT 'x','y'")
+    finish(db)
+    db.bindUInt64(0, uint64(95000))
+    db.execute(false)
+    finish(db)
+    assert db.streaming() and db.streamFields()[0].name == "long_value"
+    db.fetchRow()
+    finish(db)
+    assert db.rowReady()
+    auto first = db.takeRow()
+    assert (first.values[0] ?? b"").length == 95000 and first.values[1] == null
+    db.discardRows()
+    finish(db)
+    assert db.takeResult().ok()
+    db.execute(false)
+    finish(db)
+    db.fetchRow()
+    finish(db)
+    db.takeRow()
+    db.fetchRow()
+    finish(db)
+    auto second = db.takeRow()
+    db.fetchRow()
+    finish(db)
+    assert not db.streaming() and db.takeResult().ok() and not db.moreResults()
+    db.startClose()
+    finish(db)
+    db.close()
+    assert (second.values[1] ?? b"") == b"y" and (again.cell(0,2) ?? b"") == b"again"
+    println("MySQL async statement ok")
+end

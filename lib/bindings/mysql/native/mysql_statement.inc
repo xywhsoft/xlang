@@ -15,6 +15,8 @@ typedef struct {
 struct MysqlStatement {
     MYSQL_STMT *stmt;
     MysqlStatement **link;
+    MysqlConnection *session;
+    int pending_close;
     MysqlStatement *next;
     MYSQL_BIND *bind;
     MysqlParameter *parameters;
@@ -39,17 +41,39 @@ static void detach_statement(MysqlStatement *s)
     }
     if (s->stmt) mysql_stmt_close(s->stmt);
     s->stmt = NULL;
+    s->session = NULL;
 }
 
 API void xl_mysql_statement_close(void *handle)
 {
     MysqlStatement *s = handle;
     if (!s) return;
+    /* COM_STMT_CLOSE must wait until a streaming query releases the wire.
+     * The connection list retains the native allocation during that time. */
+    if (s->session && s->session->active) {
+        s->pending_close = 1;
+        return;
+    }
     detach_statement(s);
     for (unsigned int i = 0; i < s->count; ++i) free(s->parameters[i].owned);
     free(s->parameters);
     free(s->bind);
     free(s);
+}
+
+static int allocate_parameters(MysqlStatement *s)
+{
+    unsigned long count = mysql_stmt_param_count(s->stmt);
+    if (count > 65535) {
+        copy_error(&s->diagnostic, 1, "07001", "Too many MySQL parameters");
+    } else if (count && (!(s->bind = calloc(count, sizeof(*s->bind))) ||
+                         !(s->parameters = calloc(count, sizeof(*s->parameters))))) {
+        copy_error(&s->diagnostic, 1, "HY001", "Unable to allocate MySQL parameters");
+    } else {
+        s->count = (unsigned int)count;
+        return 1;
+    }
+    return 0;
 }
 
 API void *xl_mysql_prepare(void *handle, const char *sql, size_t length)
@@ -67,24 +91,22 @@ API void *xl_mysql_prepare(void *handle, const char *sql, size_t length)
         copy_error(&s->diagnostic, 1, "22001", "MySQL statement exceeds Connector/C length range");
     } else if (mysql_stmt_prepare(s->stmt, sql, (unsigned long)length)) {
         statement_error(&s->diagnostic, s->stmt);
-    } else {
-        unsigned long count = mysql_stmt_param_count(s->stmt);
-        if (count > 65535) {
-            copy_error(&s->diagnostic, 1, "07001", "Too many MySQL parameters");
-        } else if (count && (!(s->bind = calloc(count, sizeof(*s->bind))) ||
-                             !(s->parameters = calloc(count, sizeof(*s->parameters))))) {
-            copy_error(&s->diagnostic, 1, "HY001", "Unable to allocate MySQL parameters");
-        } else {
-            s->count = (unsigned int)count;
-            s->next = connection->statements;
-            s->link = &connection->statements;
-            if (s->next) s->next->link = &s->next;
-            connection->statements = s;
-            return s;
-        }
+    } else if (allocate_parameters(s)) {
+        s->next = connection->statements;
+        s->session = connection;
+        s->link = &connection->statements;
+        if (s->next) s->next->link = &s->next;
+        connection->statements = s;
+        return s;
     }
     detach_statement(s);
     return s;
+}
+
+API int xl_mysql_statement_busy(void *handle)
+{
+    MysqlStatement *s = handle;
+    return s->session && s->session->active;
 }
 
 API void *xl_mysql_statement_status(void *handle) { return &((MysqlStatement *)handle)->diagnostic; }
@@ -292,20 +314,14 @@ API int xl_mysql_statement_reset(void *handle)
     return 1;
 }
 
-static void execute_bound(MysqlQuery *q, MYSQL_STMT *stmt)
+static void describe_statement_result(MysqlQuery *q, MYSQL_STMT *stmt)
 {
-    q->stmt = stmt;
-    if (mysql_stmt_execute(stmt)) {
-        statement_error(q, stmt);
-        return;
-    }
-    q->executed = 1;
     q->insert_id = mysql_stmt_insert_id(stmt);
     unsigned int count = mysql_stmt_field_count(stmt);
     if (!count) {
         q->affected = mysql_stmt_affected_rows(stmt);
     } else {
-        if (mysql_stmt_store_result(stmt) || !(q->rows = mysql_stmt_result_metadata(stmt))) {
+        if (!(q->rows = mysql_stmt_result_metadata(stmt))) {
             statement_error(q, stmt);
             return;
         }
@@ -330,6 +346,26 @@ static void execute_bound(MysqlQuery *q, MYSQL_STMT *stmt)
     q->warnings = (unsigned int)mysql_stmt_warning_count(stmt);
 }
 
+static void read_statement_result(MysqlQuery *q, MYSQL_STMT *stmt)
+{
+    if (mysql_stmt_field_count(stmt) && mysql_stmt_store_result(stmt)) {
+        statement_error(q, stmt);
+        return;
+    }
+    describe_statement_result(q, stmt);
+}
+
+static void execute_bound(MysqlQuery *q, MYSQL_STMT *stmt)
+{
+    q->stmt = stmt;
+    if (mysql_stmt_execute(stmt)) {
+        statement_error(q, stmt);
+        return;
+    }
+    q->executed = 1;
+    read_statement_result(q, stmt);
+}
+
 API void *xl_mysql_statement_execute(void *handle)
 {
     MysqlStatement *s = handle;
@@ -345,6 +381,8 @@ API void *xl_mysql_statement_execute(void *handle)
     return q;
 }
 
+#include "mysql_results.inc"
+
 /* The metadata wrapper borrows native fields. Drop it before next_result
  * replaces them, even if an xlang allocation threw while reading a row. */
 static void finish_results(MysqlQuery *q)
@@ -359,7 +397,8 @@ static void finish_results(MysqlQuery *q)
             statement_error(q, stmt);
             break;
         }
-        if (!mysql_stmt_more_results(stmt)) break;
+        /* The async caller advances remaining sets via start/cont. */
+        if (q->single_set || !mysql_stmt_more_results(stmt)) break;
         int rc = mysql_stmt_next_result(stmt);
         if (rc < 0) break;
         if (rc > 0) {
@@ -372,7 +411,8 @@ static void finish_results(MysqlQuery *q)
 API void xl_mysql_finish(void *handle)
 {
     MysqlQuery *q = handle;
-    finish_results(q);
+    if (q->session) finish_text(q);
+    else finish_results(q);
     if (q->owner) {
         MysqlQuery *status = &q->owner->diagnostic;
         memset(status, 0, sizeof(*status));

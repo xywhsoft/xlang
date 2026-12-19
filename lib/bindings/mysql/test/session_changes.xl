@@ -1,0 +1,30 @@
+import mysql
+
+func main(...)
+    auto db = mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+    assert db.query("SET SESSION session_track_schema = ON").ok()
+    assert db.query("USE information_schema").ok()
+    auto schema = db.sessionChanges(mysql.SESSION_TRACK_SCHEMA)
+    assert schema.length == 1
+    assert db.sessionChanges(mysql.SESSION_TRACK_SCHEMA).length == 1
+    assert db.query("SET SESSION session_track_system_variables = 'time_zone'").ok()
+    assert db.query("SET time_zone = '+04:00'").ok()
+    auto changes = db.sessionChanges(mysql.SESSION_TRACK_SYSTEM_VARIABLES)
+    assert changes.length == 2
+    for kind in [-1, 6, 4294967296]
+        bool rejected = false
+        try
+            db.sessionChanges(kind)
+        catch ValueError error
+            rejected = true
+        end
+        assert rejected
+    end
+    assert db.query("SELECT 1").ok()
+    db.close()
+    assert schema[0] == string.bytes("information_schema")
+    assert changes[0] == string.bytes("time_zone") and changes[1] == string.bytes("+04:00")
+    println("MySQL session changes ok")
+end

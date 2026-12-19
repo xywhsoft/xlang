@@ -1,0 +1,105 @@
+import mysql
+
+func connectDb() as mysql.AsyncConnection
+    return mysql.connectStart(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func finish(mysql.AsyncConnection db)
+    while db.pending()
+        db.wait(250)
+    end
+    if db.errorCode() != 0 then throw RuntimeError db.errorMessage() end
+end
+
+func guardResult(mysql.AsyncConnection db)
+    int blocked = 0
+    try
+        db.selectStatement("")
+    catch RuntimeError err
+        blocked += 1
+    end
+    try
+        db.prepareNamed("another", "SELECT 0")
+    catch RuntimeError err
+        blocked += 1
+    end
+    try
+        db.statementCount()
+    catch RuntimeError err
+        blocked += 1
+    end
+    assert blocked == 3 and db.statementName() == null
+end
+
+func main(...)
+    auto db = connectDb()
+    finish(db)
+    assert db.statementCount() == 0 and db.statementName() == null
+    db.prepare("SELECT ?")
+    finish(db)
+    db.bindBytes(0, b"")
+    db.sendLongData(0, b"A\0")
+    finish(db)
+    db.prepareNamed("计数", "SELECT ? + ?")
+    finish(db)
+    db.bindInt64(0, int64(12))
+    db.bindInt64(1, int64(30))
+    auto name = db.statementName()
+    assert (name ?? "") == "计数" and db.statementCount() == 2
+    int invalid = 0
+    for badName in ["", "计数", "with\0null"]
+        try
+            db.prepareNamed(badName, "SELECT 1")
+        catch ValueError err
+            invalid += 1
+        end
+    end
+    try
+        db.selectStatement("unknown")
+    catch ValueError err
+        invalid += 1
+    end
+    assert invalid == 4
+    db.prepareNamed("bad", "SELECT FROM")
+    while db.pending()
+        db.wait(250)
+    end
+    assert db.errorCode() != 0 and (db.statementName() ?? "") == "计数" and db.statementCount() == 2
+    db.execute()
+    finish(db)
+    guardResult(db)
+    auto answer = db.takeResult()
+    assert (answer.cell(0,0) ?? b"") == b"42"
+    db.selectStatement("")
+    assert (db.statementName() ?? "?") == "" and db.parameterCount() == 1
+    db.sendLongData(0, b"B")
+    finish(db)
+    db.execute(false)
+    finish(db)
+    guardResult(db)
+    db.fetchRow()
+    finish(db)
+    guardResult(db)
+    auto row = db.takeRow()
+    assert (row.values[0] ?? b"") == b"A\0B"
+    db.discardRows()
+    finish(db)
+    assert db.takeResult().ok()
+    db.closeStatement()
+    finish(db)
+    assert db.statementCount() == 1 and (db.statementName() ?? "") == "计数"
+    db.bindInt64(1, int64(9))
+    db.execute()
+    finish(db)
+    assert (db.takeResult().cell(0,0) ?? b"") == b"21"
+    db.closeStatement()
+    finish(db)
+    assert db.statementCount() == 0 and db.statementName() == null
+    db.startClose()
+    finish(db)
+    db.close()
+    assert (name ?? "") == "计数" and (answer.cell(0,0) ?? b"") == b"42"
+    println("MySQL named statements ok")
+end

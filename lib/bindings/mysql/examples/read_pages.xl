@@ -1,0 +1,32 @@
+import mysql
+
+// Read a report in one pass, then seek to the last row of a small buffered page.
+func main(...) as int
+    auto db = mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+    string sql = "SELECT 'pen' AS item, 3 AS units UNION ALL SELECT 'paper', 12 ORDER BY units"
+    auto stream = db.rows(sql)
+    int count = 0
+    try
+        while true
+            auto row = stream.read()
+            if row == null then break end
+            if row.values[1] != null then count += 1 end
+        end
+        if not stream.ok() then throw RuntimeError stream.errorMessage() end
+    finally
+        stream.close()
+    end
+    auto page = db.rows(sql, buffered=true)
+    if not page.ok() then throw RuntimeError page.errorMessage() end
+    assert page.rowCount() == uint64(count) and count == 2
+    page.seek(count - 1)
+    auto last = page.read()
+    page.close()
+    db.close()
+    if last == null then throw RuntimeError "Missing final row" end
+    assert (last.values[0] ?? string.bytes("")) == string.bytes("paper")
+    println("MySQL report pages ok")
+    return 0
+end

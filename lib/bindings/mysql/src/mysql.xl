@@ -113,44 +113,77 @@ export class Result
     end
 end
 
+func _copyCell(point handle, c_uint column) as bytes?
+    if _isNull(handle, column) != 0 then return null end
+    int length = int(_length(handle, column))
+    point data = _copy(handle, column)
+    if data == null and _code(handle) != 0 then return null end
+    if data == null then throw RuntimeError "Unable to allocate MySQL field" end
+    return cbytes.take(data, length, _free)
+end
+
+func _status(point handle, Result result)
+    result.errorCode = int(_code(handle))
+    result.sqlState = _state(handle)
+    result.errorMessage = _error(handle)
+    if not result.ok() then
+        result.values = []
+        result.rowCount = 0
+    end
+end
+
+func _current(point handle) as Result
+    Result result = Result()
+    result.affectedRows = _affected(handle)
+    result.insertId = _insertId(handle)
+    result.warningCount = int(_warnings(handle))
+    int columns = int(_columns(handle))
+    for column in range(columns)
+        Field field = _metadata(handle, c_uint(column))
+        result.fields.append(field)
+        result.columnNames.append(field.name)
+    end
+    while _next(handle) != 0
+        for column in range(columns)
+            result.values.append(_copyCell(handle, c_uint(column)))
+            if _code(handle) != 0 then break end
+        end
+        if _code(handle) != 0 then break end
+        result.rowCount += 1
+    end
+    return result
+end
+
 func _snapshot(point handle) as Result
     if handle == null then throw RuntimeError "Unable to allocate MySQL result" end
     try
-        Result result = Result()
-        result.affectedRows = _affected(handle)
-        result.insertId = _insertId(handle)
-        result.warningCount = int(_warnings(handle))
-        int columns = int(_columns(handle))
-        for column in range(columns)
-            Field field = _metadata(handle, c_uint(column))
-            result.fields.append(field)
-            result.columnNames.append(field.name)
-        end
-        while _next(handle) != 0
-            for column in range(columns)
-                c_uint index = c_uint(column)
-                bytes? value = null
-                if _isNull(handle, index) == 0 then
-                    int length = int(_length(handle, index))
-                    point data = _copy(handle, index)
-                    if data == null and _code(handle) != 0 then break end
-                    if data == null then throw RuntimeError "Unable to allocate MySQL field" end
-                    value = cbytes.take(data, length, _free)
-                end
-                result.values.append(value)
-            end
-            if _code(handle) != 0 then break end
-            result.rowCount += 1
-        end
+        Result result = _current(handle)
         _finish(handle)
-        result.errorCode = int(_code(handle))
-        result.sqlState = _state(handle)
-        result.errorMessage = _error(handle)
-        if not result.ok() then
-            result.values = []
-            result.rowCount = 0
-        end
+        _status(handle, result)
         return result
+    finally
+        _dispose(handle)
+    end
+end
+
+func _snapshotAll(point handle) as array<Result>
+    if handle == null then throw RuntimeError "Unable to allocate MySQL result" end
+    try
+        array<Result> results = []
+        while true
+            Result result = _current(handle)
+            _status(handle, result)
+            results.append(result)
+            if not result.ok() then break end
+            c_int more = _advance(handle)
+            if more < 0 then
+                Result failure = Result()
+                _status(handle, failure)
+                results.append(failure)
+            end
+            if more <= 0 then break end
+        end
+        return results
     finally
         _dispose(handle)
     end
@@ -173,6 +206,7 @@ class _Session
 
     func checked() as point
         if self.handle == null then throw RuntimeError "MySQL connection is closed" end
+        if _busy(self.handle) != 0 then throw RuntimeError "Close the active MySQL rows first" end
         return self.handle
     end
 
@@ -181,18 +215,22 @@ class _Session
     end
 end
 
+func _validateConnection(string host, int port, string user, string password, string database, string socketPath, int timeout)
+    _text(host)
+    _text(user)
+    _text(password)
+    _text(database)
+    _text(socketPath)
+    if port < 0 or port > 65535 or timeout < 1 or timeout > 4294967295 then
+        throw ValueError "Invalid MySQL port or timeout"
+    end
+end
+
 export class Connection
     private _Session session
 
     create(string host, int port, string user, string password, string database = "", string socketPath = "", int timeout = 5)
-        _text(host)
-        _text(user)
-        _text(password)
-        _text(database)
-        _text(socketPath)
-        if port < 0 or port > 65535 or timeout < 1 or timeout > 4294967295 then
-            throw ValueError "Invalid MySQL port or timeout"
-        end
+        _validateConnection(host, port, user, password, database, socketPath, timeout)
         point conn = _open(host, c_uint(port), user, password, database, socketPath, c_uint(timeout))
         if _ready(conn) == 0 then
             string reason = ""
@@ -278,6 +316,21 @@ export class Connection
         return _client_selectDatabase(self.session.client(), database) == 0
     end
 
+    func sessionChanges(int kind) as array<bytes>
+        if kind < SESSION_TRACK_SYSTEM_VARIABLES or kind > SESSION_TRACK_TRANSACTION_STATE then
+            throw ValueError "Invalid MySQL session state type"
+        end
+        point conn = self.session.checked()
+        array<bytes> values = []
+        while true
+            auto status, data, size = _track(conn, c_int(kind), c_int(int(values.length == 0)))
+            if status == 0 then break end
+            if status < 0 then throw RuntimeError "Unable to copy MySQL session state" end
+            values.append(cbytes.take(data, int(size), _free))
+        end
+        return values
+    end
+
     func prepare(string sql) as Statement
         return Statement(self.session, sql)
     end
@@ -285,6 +338,24 @@ export class Connection
     func query(string sql) as Result
         _text(sql)
         return _snapshot(_query(self.session.checked(), sql))
+    end
+
+    func rows(string sql, bool buffered = false) as Rows
+        return Rows(self.session, sql, buffered)
+    end
+
+    func queryAll(string sql) as array<Result>
+        _text(sql)
+        return _snapshotAll(_openRows(self.session.checked(), sql, 0))
+    end
+
+    func executePreparedAll(string sql, array<string?> parameters) as array<Result>
+        _text(sql)
+        if parameters.length > 65535 then throw ValueError "Too many MySQL parameters" end
+        for parameter in parameters
+            if parameter != null then _text(parameter) end
+        end
+        return _snapshotAll(_execute(self.session.checked(), sql, parameters))
     end
 
     func executePrepared(string sql, array<string?> parameters) as Result

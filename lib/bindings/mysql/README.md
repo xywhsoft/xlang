@@ -13,12 +13,46 @@
 | `db.ping()`、`db.selectDatabase(name)`、`db.setCharacterSet(name)` | 检查连接，选择数据库，设置连接字符集。 |
 | `mysql.clientInfo()`、`mysql.clientVersion()` | 读取 Connector/C 版本。服务器版本、协议、主机、线程和字符集由连接的同名信息方法提供。 |
 
-所有查询均生成独立的 `Result` 快照。`ok()`、`errorCode`、`sqlState`、`errorMessage` 表示执行结果。
+`query`、`executePrepared` 和 `Statement.execute` 生成独立的 `Result` 快照。`ok()`、`errorCode`、`sqlState`、`errorMessage` 表示执行结果。
 `affectedRows`、`insertId` 和 `warningCount` 取自首个结果。`cell(row, column)` 从零开始，返回可空字节串，
 区分 SQL NULL、空串和二进制 NUL。预处理查询由 Connector/C 将数值、日期和时间转为文本。
 `fields` 保存列名、原始列名、表名和原始表名、数据库、目录、字段类型、标志、字符集编号、精度和长度。
 字段类型和标志见 `src/fields.xl`。Windows 的 3.4.11 SDK 提供 `MYSQL_TYPE_VECTOR`，Linux 的 3.4.9 缺少该枚举。
-存储过程只返回首组结果，后续结果自动清理。后续错误会使整个快照失败并丢弃数据行。大型结果需要预留完整快照的内存。
+这三个方法调用存储过程时只返回首组结果，后续结果自动清理。后续错误会使整个快照失败并丢弃数据行。
+
+## 多结果集
+
+`db.queryAll(sql)`、`db.executePreparedAll(sql, parameters)` 和 `stmt.executeAll()` 按服务器返回顺序
+提供 `array<mysql.Result>`，包括过程结束时不带列的状态结果。逐个检查 `ok()`。
+如果过程先返回数据再报错，数组会保留成功的各组快照，末项记录失败信息。示例见
+[多结果集测试](test/multiple.xl)。连接未开启分号分隔的多语句执行。
+
+## 逐行读取与定位
+
+[报表范例](examples/read_pages.xl) 演示两种读法。`db.rows(sql)` 按需取下一行，`read()` 返回
+`Row?`。每行的 `values` 为可空字节串数组。返回 `null` 后检查 `ok()`、`errorCode()`、`sqlState()`
+和 `errorMessage()`。`nextResult()` 丢弃当前组未读行，再移至下一组。返回 `false` 时同样检查错误。
+`affectedRows()`、`insertId()` 和 `warningCount()` 读取当前组开始时的状态。
+`columnCount()` 和 `field(i)` 可按下标访问字段，`seekField(i)`、`fieldPosition()` 和 `nextField()`
+提供独立的列遍历位置。已读的行与字段副本在再次取数、切换结果集和关闭连接后仍然有效。
+
+`db.rows(sql, buffered=true)` 将当前结果集缓存于驱动，支持 `rowCount()` 与从零开始的 `seek(i)`。
+`mark()` 保存下次读取的位置，包括末尾。`restore()` 可反复恢复，切换结果集后标记失效。
+未缓存的流不能定位。两种模式都会独占连接。读取期间请勿在同一连接执行其他命令，
+已打开的语句可关闭，原生关闭操作会推迟到游标释放后。`Rows` 持有连接，显式关闭连接则立即使游标失效。
+
+用 `try` 和 `finally` 保证 `rows.close()`，提前退出时它会读完并丢弃其余结果，可能等待服务器响应。
+需要检查丢弃期间的错误时，调用 `rows.finish()`，它会关闭游标并返回只含诊断的 `Result`。
+`close()` 可重复调用。`finish()` 只能在游标打开时调用。
+
+## 会话变化
+
+在服务器启用相应跟踪后，完成 SQL 并关闭游标，随即调用 `db.sessionChanges(kind)`。
+返回 `array<bytes>` 副本，按驱动顺序保留长度。`SESSION_TRACK_SYSTEM_VARIABLES` 依次给出变量名和值。
+其余类型为 `SESSION_TRACK_SCHEMA`、`SESSION_TRACK_STATE_CHANGE`、`SESSION_TRACK_GTIDS`、
+`SESSION_TRACK_TRANSACTION_CHARACTERISTICS` 和 `SESSION_TRACK_TRANSACTION_STATE`。
+下一条命令可能覆盖驱动的历史状态。用 SQL `USE` 跟踪库名变更，Connector/C 的 `selectDatabase`
+走独立命令，不能保证产生跟踪项。[会话测试](test/session_changes.xl) 使用 MySQL 8.4。
 
 ## 重用预处理语句
 
@@ -45,6 +79,79 @@ stmt.close()
 
 语句保留连接会话。显式关闭连接会立即关闭全部子语句，再次执行会抛出 `RuntimeError`。
 连接和语句均可重复关闭。关闭后已有结果和字段仍可读取。
+
+## 非阻塞连接
+
+`connectStart(host, port, user, password, ...)` 返回 `AsyncConnection`。参数与 `connect` 相同，
+`timeout` 以秒计，同时设置连接、读和写的驱动超时。创建连接、发送命令和断开均可立即完成。
+在创建连接的线程上使用它，每次先检查 `pending()`。使用数字地址可避开可能同步执行的域名解析。
+参见 [双连接报表](examples/async_reports.xl) 和 [外部事件循环测试](test/async.xl)。
+
+```xlang
+while db.pending()
+    db.wait(50)
+end
+if db.errorCode() != 0 then throw RuntimeError db.errorMessage() end
+db.query("SELECT 42 AS value")
+while db.pending()
+    db.wait(50)
+end
+auto result = db.takeResult()
+if not result.ok() then throw RuntimeError result.errorMessage end
+```
+
+| 调用 | 行为 |
+| --- | --- |
+| `events()`、`pollSocket()`、`timeoutMs()` | 返回等待掩码、借用的套接字和剩余驱动超时毫秒数。空闲时掩码为 0，套接字或期限不可用时返回 -1。每次推进后重新获取，禁止关闭借用的套接字。 |
+| `pollEvents(ms)`、`resume(mask)` | 前者只等待，后者将已就绪的非零事件交给驱动。可接入自己的事件循环。掩码使用 `MYSQL_WAIT_READ`、`MYSQL_WAIT_WRITE`、`MYSQL_WAIT_EXCEPT` 和 `MYSQL_WAIT_TIMEOUT`，仅在驱动期限到达后报告超时。 |
+| `wait(ms)` | 一轮等待及推进，返回操作是否结束。传入 0 立即轮询。轮询区间结束不会取消查询或缩短驱动超时。完成后检查 `errorCode()`、`sqlState()` 和 `errorMessage()`。 |
+| `query(sql)`、`takeResult()` | 缓存一组文本结果，调用方只可取一次。快照保留字段、二进制列、NULL、受影响行及错误，关闭连接后仍可使用。 |
+| `moreResults()`、`nextResult()` | 取走当前组后再启动下一组，逐组等待和取回。包括过程末尾的状态包和后续错误。未取完前不能开始另一条查询。 |
+| `ping()`、`selectDatabase(name)`、`setCharacterSet(name)`、`autocommit(on)`、`commit()`、`rollback()` | 启动对应操作，使用同一套等待和诊断方法。 |
+| `startClose()`、`close()` | 前者从空闲状态开始正常断开，仍须推进。后者可以重复调用，也可以中断正在等待的 I/O 并回收连接。中断客户端连接不保证服务器上的语句未执行。 |
+
+默认按组缓存文本查询结果。处理大表时可像[逐行统计范例](examples/stream_report.xl)一样使用下列步骤。
+
+1. 用 `query(sql, buffered=false)` 或 `nextResult(false)` 启动流式读取，等待完成并检查错误。
+   无行集的语句直接取回状态。返回行集时，`streaming()` 为真，用 `streamFields()` 复制字段信息。
+2. 每次 `fetchRow()` 后等待完成，检查错误。`rowReady()` 为真时，用 `takeRow()` 取走独立的行快照。
+   只有取走后才能请求下一行。也可调用 `discardRows()` 丢弃当前行及本组剩余行，仍须等待操作结束。
+3. 读到组尾或丢弃完成后，`takeResult()` 返回状态和诊断，已读的行不会重复保存在结果中。
+   用 `moreResults()` 检查下一组。各组可独立选择是否缓存。处理过程中直接关闭会断开连接。
+
+预处理语句仍使用同步连接。
+
+### 非阻塞预处理语句
+
+[补货清单范例](examples/async_restock.xl) 在临时表中复用带参数的写入语句，再按库存阈值逐行读取结果。
+每个 `AsyncConnection` 可以持有多条预处理语句，同一时刻只有一条语句处于选中状态。准备、发送长参数、执行、重置和关闭都通过
+`pending()`、`wait()` 或 `resume()` 推进。与连接操作一样，结束后应检查 `errorCode()`。
+参数绑定只操作本地缓冲区，无需等待。
+
+1. 调用 `prepare(sql)` 并等待。语句空闲可用时 `statementReady()` 为真。
+   通过 `parameterCount()` 获取参数个数。占位符从 0 编号，绑定方法与同步 Statement 相同，
+   包括数字、文本、二进制、时间和 NULL。语句在准备失败时自动释放，可以直接重新准备。
+2. 对已绑定的文本或二进制参数可重复调用 `sendLongData(index, bytes)`。
+   先绑定所有参数，每个分块都要等操作完成。首块发送成功后参数锁定，直到执行或者 `resetStatement()` 成功。
+   重置会清空分块数据，保留正常绑定。
+3. `execute()` 完成后使用 `takeResult()`。传入 `execute(false)` 可按上述逐行步骤读取。
+   存储过程逐组调用 `nextResult(buffered)`，每组可分别选择读取方式。要先处理最后的状态包或错误，
+   才能重新绑定或发起新命令。结果和行的副本可以在关闭连接后继续使用。
+4. 通过 `closeStatement()` 释放语句后可准备另一条 SQL。`startClose()` 会依次关闭语句和连接。
+   需要中断正在等待的 I/O 或丢弃未处理的数据时，可以直接 `close()`。
+
+### 交替执行多条语句
+
+[库存预留](examples/async_pick.xl)使用临时表演示事务提交与回滚。`reserve` 在余量足够时扣减，
+`balance` 查询同一商品的剩余数量。两条语句均只准备一次，各自保留商品编号参数。
+
+- `prepareNamed(name, sql)` 成功后选中新语句。名称区分大小写，允许中文，拒绝空名称、零字节或重名。
+  创建失败不会移除旧语句。原有 `prepare(sql)` 要求尚无语句，它创建的未命名语句使用空串作为选择键。
+- `selectStatement(name)` 在本地切换语句，各自保留绑定参数和已发送的长参数片段。每次网络操作都要先等待结束。
+  缓存结果必须取走，流式结果必须读完或丢弃并取走状态，存储过程还需逐组处理至末尾。
+- 空闲时 `statementCount()` 返回保留的语句数。`statementName()` 在没有语句或忙碌时返回 `null`。
+  `closeStatement()` 只关闭选中的语句，成功后回到最近使用的另一条语句。`startClose()` 依次关闭所有语句再关闭连接。
+  `close()` 可以中断未完成的操作。不要从多个线程同时操作同一连接。
 
 ## 构建与测试
 

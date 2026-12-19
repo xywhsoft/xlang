@@ -22,10 +22,12 @@
 #endif
 
 typedef struct MysqlStatement MysqlStatement;
+typedef struct MysqlQuery MysqlQuery;
 
 typedef struct {
     MYSQL *client;
     MysqlStatement *statements;
+    MysqlQuery *active;
     int connected;
     char error[512];
 } MysqlConnection;
@@ -37,7 +39,12 @@ typedef struct {
     char prefix[64];
 } MysqlCell;
 
-typedef struct {
+struct MysqlQuery {
+    MysqlConnection *session;
+    int buffered;
+    MYSQL_ROW_OFFSET bookmark;
+    int marked;
+    int exhausted;
     MYSQL_RES *rows;
     MYSQL_ROW row;
     const unsigned long *lengths;
@@ -49,10 +56,11 @@ typedef struct {
     MysqlCell *cells;
     int owns_stmt;
     int executed;
+    int single_set;
     unsigned int error_code;
     char sqlstate[6];
     char error[512];
-} MysqlQuery;
+};
 
 static int library_error;
 
@@ -142,6 +150,7 @@ API void xl_mysql_close(void *handle)
 {
     MysqlConnection *connection = handle;
     if (!connection) return;
+    if (connection->active) xl_mysql_finish(connection->active);
     while (connection->statements) detach_statement(connection->statements);
     if (connection->client) mysql_close(connection->client);
     free(connection);
@@ -302,6 +311,10 @@ API int xl_mysql_next(void *handle)
         return 0;
     }
     query->row = mysql_fetch_row(query->rows);
+    if (!query->row && query->session && !query->buffered) {
+        MYSQL *client = query->session->client;
+        if (mysql_errno(client)) copy_error(query, mysql_errno(client), mysql_sqlstate(client), mysql_error(client));
+    }
     query->lengths = query->row ? mysql_fetch_lengths(query->rows) : NULL;
     return query->row != NULL;
 }
@@ -361,3 +374,5 @@ API void xl_mysql_dispose(void *handle)
 }
 
 API void xl_mysql_free(void *data) { free(data); }
+
+#include "mysql_async.inc"

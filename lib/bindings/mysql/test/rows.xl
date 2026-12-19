@@ -1,0 +1,119 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func escape() as mysql.Rows
+    auto db = connectDb()
+    return db.rows("SELECT 31")
+end
+
+func abandon(mysql.Connection db)
+    auto rows = db.rows("SELECT 1 UNION ALL SELECT 2")
+    assert rows.read() != null
+end
+
+func main(...)
+    auto db = connectDb()
+    auto saved = db.prepare("SELECT 42")
+    auto disposable = db.prepare("SELECT 9")
+    string sql = "SELECT X'610062' AS payload, NULL AS n, '' AS e UNION ALL SELECT REPEAT('z', 10000), 1, 'x'"
+    auto stream = db.rows(sql)
+    assert stream.isOpen() and stream.ok() and stream.columnCount() == 3
+    auto field = stream.field(0)
+    bool blocked = false
+    try
+        db.query("SELECT 1")
+    catch RuntimeError error
+        blocked = true
+    end
+    assert blocked
+    blocked = false
+    try
+        saved.execute()
+    catch RuntimeError error
+        blocked = true
+    end
+    assert blocked
+    disposable.close()
+    blocked = false
+    try
+        stream.seek(0)
+    catch RuntimeError error
+        blocked = true
+    end
+    assert blocked
+    auto first = stream.read()
+    if first == null then throw RuntimeError "Missing first row" end
+    assert first.values[1] == null and first.values[2] != null
+    auto second = stream.read()
+    if second == null then throw RuntimeError "Missing second row" end
+    assert (second.values[0] ?? string.bytes("")).length == 10000
+    assert stream.read() == null and stream.ok()
+    assert not stream.nextResult() and not stream.nextResult()
+    assert stream.finish().ok()
+    stream.close()
+    assert not stream.isOpen() and saved.execute().rowCount == 1
+    auto page = db.rows(sql, true)
+    assert page.rowCount() == 2
+    assert page.fieldPosition() == 0
+    page.seekField(1)
+    auto part = page.nextField()
+    if part == null then throw RuntimeError "Missing field" end
+    assert part.name == "n" and page.fieldPosition() == 2
+    page.seekField(3)
+    assert page.nextField() == null
+    page.mark()
+    page.seek(1)
+    page.restore()
+    auto restored = page.read()
+    if restored == null then throw RuntimeError "Missing restored row" end
+    assert restored.values[1] == null
+    for index in [1, 0, 1]
+        page.seek(index)
+        auto row = page.read()
+        if row == null then throw RuntimeError "Missing buffered row" end
+        assert (row.values[1] == null) == (index == 0)
+    end
+    for index in [-1, 2]
+        bool bad = false
+        try
+            page.seek(index)
+        catch ValueError error
+            bad = true
+        end
+        assert bad
+    end
+    page.mark()
+    page.seek(0)
+    page.restore()
+    assert page.read() == null
+    page.close()
+    auto failed = db.rows("SELECT * FROM xl_mysql_missing_table")
+    assert not failed.ok() and failed.errorCode() == 1146 and failed.sqlState() == "42S02"
+    assert failed.read() == null and not failed.finish().ok()
+    abandon(db)
+    assert db.ping()
+    auto affected = db.rows("CREATE TEMPORARY TABLE xl_rows(k INT)")
+    assert affected.columnCount() == 0 and affected.finish().ok()
+    auto changed = db.rows("INSERT INTO xl_rows VALUES (1),(2)")
+    assert changed.affectedRows() == 2 and changed.finish().ok()
+    auto closed = db.rows(sql)
+    db.close()
+    assert not closed.isOpen() and not saved.ready()
+    bool invalid = false
+    try
+        closed.read()
+    catch RuntimeError error
+        invalid = true
+    end
+    assert invalid
+    closed.close()
+    assert field.name == "payload" and (first.values[0] ?? string.bytes("")) == string.bytes("a\0b")
+    auto kept = escape()
+    assert kept.read() != null and kept.finish().ok()
+    println("MySQL streaming and buffered rows ok")
+end

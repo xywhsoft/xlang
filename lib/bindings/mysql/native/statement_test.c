@@ -72,6 +72,217 @@ static void assert_roundtrip(void *stmt, const char *expected, size_t size)
     xl_mysql_dispose(result);
 }
 
+static MysqlAsync *open_async(void)
+{
+    return xl_mysql_async_open(setting("XLANG_MYSQL_HOST", "localhost"),
+                               (unsigned int)atoi(setting("XLANG_MYSQL_PORT", "3306")),
+                               getenv("XLANG_MYSQL_USER"), setting("XLANG_MYSQL_PASSWORD", ""),
+                               "mysql", setting("XLANG_MYSQL_SOCKET", ""), 5);
+}
+
+static void settle_async(MysqlAsync *a)
+{
+    while (xl_mysql_async_events(a)) {
+        int events = xl_mysql_async_poll(a, 500);
+        assert(events >= 0);
+        if (events) assert(xl_mysql_async_resume(a, events));
+    }
+}
+
+static void wait_async(MysqlAsync *a)
+{
+    settle_async(a);
+    assert(!xl_mysql_code(xl_mysql_async_status(a)));
+}
+
+static void test_async_statement(void)
+{
+    MysqlAsync *a = open_async();
+    assert(a);
+    wait_async(a);
+    size_t baseline = live;
+    const char sql[] = "SELECT ?, REPEAT('t',95000)";
+    // SQL copy, statement, two independent arrays for the parameter.
+    for (unsigned n = 1; n <= 4; ++n) {
+        fail_after = n;
+        int rc = xl_mysql_async_statement_start(a, ASYNC_PREPARE, sql, sizeof(sql) - 1, 0);
+        if (n < 3) assert(rc == -1);
+        else {
+            assert(rc == 1);
+            settle_async(a);
+            assert(!strcmp(xl_mysql_state(xl_mysql_async_status(a)), "HY001"));
+        }
+        assert(!fail_after && !xl_mysql_async_statement(a) && live == baseline);
+    }
+    assert(xl_mysql_async_statement_start(a, ASYNC_PREPARE, sql, sizeof(sql) - 1, 0) == 1);
+    wait_async(a);
+    void *s = xl_mysql_async_statement(a);
+    assert(s && xl_mysql_bind_bytes(s, 0, "A\0B", 3));
+    size_t bound = live;
+    fail_after = 1;
+    assert(xl_mysql_async_statement_start(a, ASYNC_LONG_DATA, "drop", 4, 0) == -1);
+    assert(!fail_after && live == bound);
+    for (unsigned stream = 0; stream < 2; ++stream) {
+        // Failure before start and during construction of the field bindings.
+        for (unsigned n = 1; n <= 3; ++n) {
+            fail_after = n;
+            int rc = xl_mysql_async_statement_start(a, ASYNC_EXECUTE, NULL, 0, stream);
+            if (n == 1) assert(rc == -1);
+            else {
+                assert(rc == 1);
+                settle_async(a);
+                void *q = xl_mysql_async_take(a);
+                assert(q && !strcmp(xl_mysql_state(q), "HY001"));
+                xl_mysql_dispose(q);
+            }
+            assert(!fail_after && xl_mysql_async_statement(a) == s && live == bound);
+        }
+        assert(xl_mysql_async_statement_start(a, ASYNC_EXECUTE, NULL, 0, stream) == 1);
+        wait_async(a);
+        if (stream) {
+            assert(xl_mysql_async_start(a, ASYNC_FETCH, NULL, 0, 0));
+            wait_async(a);
+        }
+        void *q = stream ? xl_mysql_async_stream(a) : xl_mysql_async_take(a);
+        assert(q && (stream ? xl_mysql_async_row(a, 0) : xl_mysql_next(q)));
+        assert(xl_mysql_length(q, 0) == 3 && xl_mysql_length(q, 1) == 95000);
+        fail_after = 1;
+        assert(!xl_mysql_copy(q, 1) && !fail_after);
+        void *copy = xl_mysql_copy(q, 1);
+        assert(copy && ((char *)copy)[94999] == 't');
+        xl_mysql_free(copy);
+        if (stream) {
+            assert(xl_mysql_async_start(a, ASYNC_DISCARD, NULL, 0, 0));
+            wait_async(a);
+            assert(!xl_mysql_async_row(a, 0) && xl_mysql_async_take(a) == q);
+        }
+        xl_mysql_dispose(q);
+        assert(live == bound);
+    }
+    assert(xl_mysql_async_statement_start(a, ASYNC_STMT_CLOSE, NULL, 0, 0) == 1);
+    wait_async(a);
+    assert(live == baseline);
+    const char cancel[] = "SELECT SLEEP(2)";
+    assert(xl_mysql_async_statement_start(a, ASYNC_PREPARE, cancel, sizeof(cancel) - 1, 0) == 1);
+    wait_async(a);
+    assert(xl_mysql_async_statement_start(a, ASYNC_EXECUTE, NULL, 0, 0) == 1);
+    assert(xl_mysql_async_events(a));
+    xl_mysql_async_destroy(a);
+    assert(!live);
+    puts("MySQL async statement allocation and cancellation ok");
+}
+
+static void test_named_statements(void)
+{
+    const char sql[] = "SELECT ?";
+    for (int cancel = 0; cancel < 2; ++cancel) {
+        MysqlAsync *a = open_async();
+        assert(a);
+        wait_async(a);
+        assert(xl_mysql_async_prepare_named(a, "original", sql, sizeof(sql) - 1) == 1);
+        wait_async(a);
+        MysqlStatement *first = xl_mysql_async_statement(a);
+        assert(first && xl_mysql_bind_bytes(first, 0, "A\0B", 3));
+        size_t bound = live;
+        assert(xl_mysql_async_prepare_named(a, "original", sql, sizeof(sql) - 1) == -3);
+        for (unsigned n = 1; n <= 4; ++n) {
+            fail_after = n;
+            int rc = xl_mysql_async_prepare_named(a, "new", sql, sizeof(sql) - 1);
+            if (n < 3) assert(rc == -1);
+            else {
+                assert(rc == 1);
+                settle_async(a);
+                assert(!strcmp(xl_mysql_state(xl_mysql_async_status(a)), "HY001"));
+            }
+            assert(!fail_after && live == bound && xl_mysql_async_statement(a) == first);
+            assert(!strcmp(xl_mysql_async_statement_name(a), "original"));
+            assert(xl_mysql_async_statement_count(a) == 1 && !xl_mysql_async_select_statement(a, "new"));
+        }
+        char name[32];
+        for (int i = 0; i < 10; ++i) {
+            snprintf(name, sizeof(name), "s%d", i);
+            assert(xl_mysql_async_prepare_named(a, name, sql, sizeof(sql) - 1) == 1);
+            wait_async(a);
+            assert(xl_mysql_bind_bytes(xl_mysql_async_statement(a), 0, name, strlen(name)));
+        }
+        assert(xl_mysql_async_statement_count(a) == 11);
+        assert(xl_mysql_async_select_statement(a, "original") == 1);
+        assert(xl_mysql_async_statement(a) == first && xl_mysql_async_select_statement(a, "original") == 1);
+        if (cancel) {
+            const char slow[] = "SELECT SLEEP(2)";
+            assert(xl_mysql_async_prepare_named(a, "slow", slow, sizeof(slow) - 1) == 1);
+            wait_async(a);
+            assert(xl_mysql_async_statement_start(a, ASYNC_EXECUTE, NULL, 0, 0) == 1);
+            assert(xl_mysql_async_events(a) && xl_mysql_async_select_statement(a, "s1") < 0);
+        } else {
+            assert(xl_mysql_async_start(a, ASYNC_END, NULL, 0, 0));
+            wait_async(a);
+            assert(!a->statement && !a->client);
+        }
+        xl_mysql_async_destroy(a);
+        assert(!live);
+    }
+    puts("MySQL named statement allocation, close and cancellation ok");
+}
+
+static void test_async(void)
+{
+    /* One state object and five owned arguments. All may fail independently. */
+    for (unsigned int n = 1; n <= 6; ++n) {
+        fail_after = n;
+        MysqlAsync *a = open_async();
+        assert(!fail_after);
+        if (n == 1) assert(!a);
+        else assert(a && !xl_mysql_async_events(a) && xl_mysql_code(xl_mysql_async_status(a)));
+        xl_mysql_async_destroy(a);
+        assert(!live);
+    }
+    MysqlAsync *a = open_async();
+    assert(a);
+    wait_async(a);
+    assert(xl_mysql_async_ready(a));
+    size_t baseline = live;
+    char sql[] = "SELECT SLEEP(0.05), 71";
+    for (unsigned int n = 1; n <= 2; ++n) {
+        fail_after = n;
+        assert(xl_mysql_async_start(a, ASYNC_QUERY, sql, sizeof(sql) - 1, 0) == -1);
+        assert(!fail_after && live == baseline && !xl_mysql_async_events(a));
+    }
+    assert(xl_mysql_async_start(a, ASYNC_QUERY, sql, sizeof(sql) - 1, 0) == 1);
+    memset(sql, 'x', sizeof(sql));
+    wait_async(a);
+    void *q = xl_mysql_async_take(a);
+    assert(q && !xl_mysql_async_take(a));
+    assert(xl_mysql_next(q) && xl_mysql_length(q, 1) == 2);
+    xl_mysql_dispose(q);
+    assert(live == baseline);
+    const char stream[] = "SELECT X'410042' UNION ALL SELECT REPEAT('a', 91000)";
+    assert(xl_mysql_async_start(a, ASYNC_QUERY, stream, sizeof(stream) - 1, 1) == 1);
+    wait_async(a);
+    q = xl_mysql_async_stream(a);
+    assert(q && xl_mysql_columns(q) == 1 && !xl_mysql_async_take(a));
+    assert(xl_mysql_async_start(a, ASYNC_FETCH, NULL, 0, 0));
+    wait_async(a);
+    assert(xl_mysql_async_row(a, 0) && xl_mysql_length(q, 0) == 3);
+    fail_after = 1;
+    assert(!xl_mysql_copy(q, 0) && !fail_after);
+    void *bytes = xl_mysql_copy(q, 0);
+    assert(bytes && !memcmp(bytes, "A\0B", 3));
+    xl_mysql_free(bytes);
+    assert(xl_mysql_async_row(a, 1) && !xl_mysql_async_row(a, 0));
+    assert(xl_mysql_async_start(a, ASYNC_DISCARD, NULL, 0, 0));
+    wait_async(a);
+    assert(!xl_mysql_async_stream(a) && xl_mysql_async_take(a) == q);
+    xl_mysql_dispose(q);
+    assert(live == baseline);
+    const char cancel[] = "SELECT SLEEP(1)";
+    assert(xl_mysql_async_start(a, ASYNC_QUERY, cancel, sizeof(cancel) - 1, 0) == 1);
+    assert(xl_mysql_async_events(a));
+    xl_mysql_async_destroy(a);
+    assert(!live);
+    puts("MySQL async allocation and cancellation ok");
+}
+
 int main(void)
 {
     const char *user = getenv("XLANG_MYSQL_USER");
@@ -80,6 +291,7 @@ int main(void)
                              (unsigned int)atoi(setting("XLANG_MYSQL_PORT", "3306")), user,
                              setting("XLANG_MYSQL_PASSWORD", ""), "mysql",
                              setting("XLANG_MYSQL_SOCKET", ""), 5);
+    if (!xl_mysql_ready(db)) fprintf(stderr, "MySQL fixture connection: %s\n", xl_mysql_connection_error(db));
     assert(xl_mysql_ready(db));
     size_t baseline = live;
     const char sql[] = "SELECT ?";
@@ -121,14 +333,69 @@ int main(void)
         assert_roundtrip(s, payload, sizeof(payload));
         assert(live == retained);
     }
+    const char select_rows[] = "SELECT 1 UNION ALL SELECT 2";
+    for (int buffered = 0; buffered <= 1; ++buffered) {
+        fail_after = 1;
+        assert(!xl_mysql_rows(db, select_rows, sizeof(select_rows) - 1, buffered));
+        assert(!xl_mysql_busy(db) && !fail_after && live == retained);
+        void *later = xl_mysql_prepare(db, sql, sizeof(sql) - 1);
+        assert(xl_mysql_statement_ready(later));
+        void *rows = xl_mysql_rows(db, select_rows, sizeof(select_rows) - 1, buffered);
+        assert(rows && xl_mysql_busy(db) && xl_mysql_statement_busy(later));
+        xl_mysql_statement_close(later);
+        assert(xl_mysql_next(rows));
+        fail_after = 1;
+        assert(!xl_mysql_copy(rows, 0) && !fail_after);
+        xl_mysql_dispose(rows);
+        assert(!xl_mysql_busy(db) && live == retained);
+        assert_roundtrip(s, payload, sizeof(payload));
+    }
+    if (getenv("XLANG_MYSQL_PROCEDURES")) {
+        const char call[] = "CALL xl_mysql_fixture.two_sets(?)";
+        void *sets = xl_mysql_prepare(db, call, sizeof(call) - 1);
+        assert(xl_mysql_statement_ready(sets) && xl_mysql_bind_text(sets, 0, "41", 2));
+        size_t before = live;
+        for (unsigned int n = 1; n <= 2; ++n) {
+            void *q = xl_mysql_statement_execute(sets);
+            assert(q && !xl_mysql_code(q) && xl_mysql_next(q));
+            fail_after = n;
+            assert(xl_mysql_advance(q) == -1 && !fail_after);
+            assert(!strcmp(xl_mysql_state(q), "HY001"));
+            xl_mysql_dispose(q);
+            assert(live == before);
+            assert_roundtrip(sets, "41", 2);
+        }
+        xl_mysql_statement_close(sets);
+        assert(live == retained);
+    }
+    const char use_schema[] = "USE information_schema";
+    void *schema = xl_mysql_query(db, use_schema, sizeof(use_schema) - 1);
+    assert(schema && !xl_mysql_code(schema));
+    xl_mysql_dispose(schema);
+    void *item = NULL;
+    size_t size = 0;
+    assert(xl_mysql_track(db, -1, 1, &item, &size) < 0);
+    fail_after = 1;
+    assert(xl_mysql_track(db, SESSION_TRACK_SCHEMA, 1, &item, &size) < 0 && !fail_after);
+    assert(xl_mysql_track(db, SESSION_TRACK_SCHEMA, 1, &item, &size) == 1);
+    assert(size == 18 && !memcmp(item, "information_schema", size));
+    xl_mysql_free(item);
+    assert(live == retained);
     void *other = xl_mysql_prepare(db, sql, sizeof(sql) - 1);
     assert(other && xl_mysql_bind_text(other, 0, "", 0));
     assert(xl_mysql_send_long_data(other, 0, "open", 4));
+    void *active = xl_mysql_rows(db, select_rows, sizeof(select_rows) - 1, 0);
+    assert(active && xl_mysql_rows_open(active));
     xl_mysql_close(db);
+    assert(!xl_mysql_rows_open(active));
+    xl_mysql_dispose(active);
     assert(!xl_mysql_statement_ready(s) && !xl_mysql_statement_ready(other));
     xl_mysql_statement_close(s);
     xl_mysql_statement_close(other);
     assert(!live);
+    test_async();
+    test_async_statement();
+    test_named_statements();
     mysql_library_end();
     puts("MySQL bridge allocation failures and statement cleanup ok");
     return 0;

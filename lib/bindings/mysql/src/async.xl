@@ -1,0 +1,325 @@
+extern "xl_mysql_async_statement_name" @header("mysql_binding_abi.h") @no_raise @c_result("cstring") func _asyncStatementName(point connection) as string?
+extern "xl_mysql_async_statement_count" @header("mysql_binding_abi.h") @no_raise func _asyncStatementCount(point connection) as c_int
+extern "xl_mysql_async_select_statement" @header("mysql_binding_abi.h") @no_raise @c_cstr(1) func _asyncSelectStatement(point connection, string name) as c_int
+extern "xl_mysql_async_prepare_named" @header("mysql_binding_abi.h") @no_raise @c_cstr(1) @c_span(2,"const char*","size_t") func _asyncPrepareNamed(point connection, string name, string sql) as c_int
+extern "xl_mysql_async_statement" @no_raise func _asyncStatement(point connection) as point
+extern "xl_mysql_async_statement_start" @header("mysql_binding_abi.h") @no_raise @c_span(2,"const char*","size_t") func _asyncStatementStart(point connection, c_int command, bytes data, c_uint argument) as c_int
+extern "xl_mysql_async_open" @no_raise func _asyncOpen(string host, c_uint port, string user, string password, string database, string socketPath, c_uint timeout) as point
+extern "xl_mysql_async_start" @header("mysql_binding_abi.h") @no_raise @c_span(2,"const char*","size_t") func _asyncStart(point connection, c_int command, string text, c_int enabled) as c_int
+extern "xl_mysql_async_take" @no_raise func _asyncTake(point connection) as point
+extern "xl_mysql_async_stream" @no_raise func _asyncStream(point connection) as point
+extern "xl_mysql_async_row" @no_raise func _asyncRow(point connection, c_int consume) as c_int
+extern "xl_mysql_async_status" @no_raise func _asyncStatus(point connection) as point
+extern "xl_mysql_async_ready" @no_raise func _asyncReady(point connection) as c_int
+extern "xl_mysql_async_more" @no_raise func _asyncMore(point connection) as c_int
+extern "xl_mysql_async_events" @no_raise func _asyncEvents(point connection) as c_int
+extern "xl_mysql_async_socket" @no_raise func _asyncSocket(point connection) as int64
+extern "xl_mysql_async_timeout" @no_raise func _asyncTimeout(point connection) as int64
+extern "xl_mysql_async_resume" @no_raise func _asyncResume(point connection, c_int events) as c_int
+extern "xl_mysql_async_poll" @no_raise func _asyncPoll(point connection, c_int milliseconds) as c_int
+extern "xl_mysql_async_destroy" @no_raise func _asyncDestroy(point connection)
+
+export const int MYSQL_WAIT_READ = 1
+export const int MYSQL_WAIT_WRITE = 2
+export const int MYSQL_WAIT_EXCEPT = 4
+export const int MYSQL_WAIT_TIMEOUT = 8
+
+// One in-flight operation per connection. Resume it on the creating thread.
+export class AsyncConnection
+    private point handle
+
+    create(string host, int port, string user, string password, string database = "", string socketPath = "", int timeout = 5)
+        _validateConnection(host, port, user, password, database, socketPath, timeout)
+        if timeout > 2147483 then throw ValueError "MySQL timeout exceeds the millisecond range" end
+        self.handle = _asyncOpen(host, c_uint(port), user, password, database, socketPath, c_uint(timeout))
+        if self.handle == null then throw RuntimeError "Unable to allocate asynchronous MySQL connection" end
+    end
+
+    destroy()
+        _asyncDestroy(self.handle)
+    end
+
+    func close()
+        point current = self.handle
+        self.handle = null
+        _asyncDestroy(current)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "MySQL connection is closed" end
+        return self.handle
+    end
+
+    func connected() as bool
+        return self.handle != null and _asyncReady(self.handle) != 0
+    end
+
+    func events() as int
+        return int(_asyncEvents(self.checked()))
+    end
+
+    func pending() as bool
+        return self.events() != 0
+    end
+
+    func pollSocket() as int
+        return int(_asyncSocket(self.checked()))
+    end
+
+    func timeoutMs() as int
+        return int(_asyncTimeout(self.checked()))
+    end
+
+    func pollEvents(int milliseconds = 0) as int
+        if milliseconds < 0 or milliseconds > 2147483647 then throw ValueError "Invalid MySQL poll interval" end
+        int mask = int(_asyncPoll(self.checked(), c_int(milliseconds)))
+        if mask < 0 then throw RuntimeError "MySQL socket polling failed" end
+        return mask
+    end
+
+    func resume(int mask)
+        if mask < 1 or mask > 15 or _asyncResume(self.checked(), c_int(mask)) == 0 then
+            throw ValueError "Unexpected MySQL ready events"
+        end
+    end
+
+    func wait(int milliseconds = 1000) as bool
+        int mask = self.pollEvents(milliseconds)
+        if mask != 0 then self.resume(mask) end
+        return not self.pending()
+    end
+
+    func errorCode() as int
+        return int(_code(_asyncStatus(self.checked())))
+    end
+
+    func sqlState() as string
+        return _state(_asyncStatus(self.checked()))
+    end
+
+    func errorMessage() as string
+        return _error(_asyncStatus(self.checked()))
+    end
+
+    private func start(int op, string input = "", bool enabled = false)
+        int rc = int(_asyncStart(self.checked(), c_int(op), input, c_int(int(enabled))))
+        if rc == -2 then throw ValueError "MySQL command exceeds Connector/C length range" end
+        if rc < 0 then throw RuntimeError "Unable to allocate MySQL operation" end
+        if rc == 0 then throw RuntimeError "Check MySQL connection state and consume any previous results" end
+    end
+
+    func setCharacterSet(string charset)
+        _text(charset)
+        self.start(2, charset)
+    end
+
+    func query(string sql, bool buffered = true)
+        self.start(3, sql, not buffered)
+    end
+
+    // Inspect after waiting for the query, fetch or discard to settle.
+    func streaming() as bool
+        return _asyncStream(self.checked()) != null
+    end
+
+    func streamFields() as array<Field>
+        point stream = _asyncStream(self.checked())
+        if stream == null then throw RuntimeError "No active MySQL row stream" end
+        array<Field> fields = []
+        for i in range(int(_columns(stream)))
+            fields.append(_metadata(stream, c_uint(i)))
+        end
+        return fields
+    end
+
+    func fetchRow()
+        self.start(12)
+    end
+
+    func rowReady() as bool
+        return _asyncRow(self.checked(), 0) != 0
+    end
+
+    func takeRow() as Row
+        if not self.rowReady() then throw RuntimeError "No completed MySQL row" end
+        point stream = _asyncStream(self.handle)
+        Row row = Row()
+        for column in range(int(_columns(stream)))
+            row.values.append(_copyCell(stream, c_uint(column)))
+        end
+        // A copy failure leaves the row available for retry or discard.
+        _asyncRow(self.handle, 1)
+        return row
+    end
+
+    func discardRows()
+        self.start(13)
+    end
+
+    func takeResult() as Result
+        point current = _asyncTake(self.checked())
+        if current == null then throw RuntimeError "No completed MySQL result" end
+        return _snapshot(current)
+    end
+
+    func moreResults() as bool
+        return _asyncMore(self.checked()) != 0
+    end
+
+    func nextResult(bool buffered = true)
+        self.start(5, "", not buffered)
+    end
+
+    // The active statement owns its parameter bindings. The connection owns the wire.
+    private func statementStart(int op, bytes data=b"", c_uint argument=0)
+        int rc = int(_asyncStatementStart(self.checked(), c_int(op), data, argument))
+        if rc == -2 then throw ValueError "MySQL statement input exceeds Connector/C length range" end
+        if rc < 0 then throw RuntimeError "Unable to allocate MySQL statement operation" end
+        if rc == 0 then throw RuntimeError "Check prepared statement state and consume previous results" end
+    end
+
+    func prepare(string sql)
+        self.statementStart(14, string.bytes(sql))
+    end
+
+    func prepareNamed(string name, string sql)
+        _text(name)
+        if name == "" then throw ValueError "A named MySQL statement needs a nonempty name" end
+        auto status = _asyncPrepareNamed(self.checked(), name, sql)
+        if status == -3 then throw ValueError "MySQL statement name is already in use" end
+        if status == -2 then throw ValueError "MySQL statement input exceeds Connector/C length range" end
+        if status < 0 then throw RuntimeError "Unable to allocate a named MySQL statement" end
+        if status == 0 then throw RuntimeError "MySQL connection must be idle before preparing a statement" end
+    end
+
+    func selectStatement(string name)
+        _text(name)
+        auto status = _asyncSelectStatement(self.checked(), name)
+        if status < 0 then throw RuntimeError "Finish the MySQL operation and consume all results before switching" end
+        if status == 0 then throw ValueError "Unknown MySQL statement name" end
+    end
+
+    func statementCount() as int
+        auto count = _asyncStatementCount(self.checked())
+        if count < 0 then throw RuntimeError "MySQL connection must be idle to inspect statements" end
+        return int(count)
+    end
+
+    func statementName() as string?
+        return _asyncStatementName(self.checked())
+    end
+
+    func statementReady() as bool
+        return _asyncStatement(self.checked()) != null
+    end
+
+    private func statement() as point
+        point current = _asyncStatement(self.checked())
+        if current == null then throw RuntimeError "No idle prepared MySQL statement" end
+        return current
+    end
+
+    func parameterCount() as int
+        return int(_parameterCount(self.statement()))
+    end
+
+    func execute(bool buffered=true)
+        self.statementStart(15, b"", c_uint(int(not buffered)))
+    end
+
+    func resetStatement()
+        self.statementStart(16)
+    end
+
+    func sendLongData(int index, bytes data)
+        self.statementStart(17, data, self.position(index))
+    end
+
+    func closeStatement()
+        self.statementStart(18)
+    end
+
+    private func position(int index) as c_uint
+        if index < 0 or index >= self.parameterCount() then throw ValueError "MySQL parameter index is out of range" end
+        return c_uint(index)
+    end
+
+    func bindNull(int index)
+        _bound(_bindNull(self.statement(), self.position(index)))
+    end
+
+    func bindInt64(int index, int64 value)
+        _bound(_bindInt64(self.statement(), self.position(index), value))
+    end
+
+    func bindUInt64(int index, uint64 value)
+        _bound(_bindUInt64(self.statement(), self.position(index), value))
+    end
+
+    func bindFloat(int index, c_float value)
+        _bound(_bindFloat(self.statement(), self.position(index), value))
+    end
+
+    func bindDouble(int index, c_double value)
+        _bound(_bindDouble(self.statement(), self.position(index), value))
+    end
+
+    func bindText(int index, string value)
+        _bound(_bindText(self.statement(), self.position(index), value))
+    end
+
+    func bindBytes(int index, bytes value)
+        _bound(_bindBytes(self.statement(), self.position(index), value))
+    end
+
+    func bindDecimal(int index, string value)
+        _bound(_bindDecimal(self.statement(), self.position(index), value))
+    end
+
+    func bindDate(int index, int year, int month, int day)
+        _checkDate(year, month, day)
+        _bound(_bindDate(self.statement(), self.position(index), c_uint(year), c_uint(month), c_uint(day)))
+    end
+
+    func bindDateTime(int index, int year, int month, int day, int hour, int minute, int second, int micros=0)
+        _checkDate(year, month, day)
+        _checkTime(hour, minute, second, micros, 23)
+        _bound(_bindDateTime(self.statement(), self.position(index), c_uint(year), c_uint(month), c_uint(day),
+            c_uint(hour), c_uint(minute), c_uint(second), c_uint(micros)))
+    end
+
+    func bindTime(int index, int hour, int minute, int second, int micros=0, bool negative=false)
+        _checkTime(hour, minute, second, micros, 838)
+        _bound(_bindTime(self.statement(), self.position(index), c_uint(hour), c_uint(minute), c_uint(second),
+            c_uint(micros), c_int(int(negative))))
+    end
+
+    func ping()
+        self.start(6)
+    end
+
+    func commit()
+        self.start(7)
+    end
+
+    func rollback()
+        self.start(8)
+    end
+
+    func autocommit(bool enabled)
+        self.start(9, "", enabled)
+    end
+
+    func selectDatabase(string database)
+        _text(database)
+        self.start(10, database)
+    end
+
+    func startClose()
+        self.start(11)
+    end
+end
+
+export func connectStart(string host, int port, string user, string password, string database = "", string socketPath = "", int timeout = 5) as AsyncConnection
+    return AsyncConnection(host, port, user, password, database, socketPath, timeout)
+end

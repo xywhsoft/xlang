@@ -1,0 +1,72 @@
+import mysql
+
+func checkSets(array<mysql.Result> results)
+    assert results.length == 3
+    assert results[0].ok() and results[0].columnNames[0] == "v1"
+    assert (results[0].cell(0, 0) ?? string.bytes("")) == string.bytes("41")
+    assert results[1].ok() and results[1].columnNames[0] == "v2"
+    assert (results[1].cell(0, 0) ?? string.bytes("")) == string.bytes("42")
+    assert results[2].ok() and results[2].fields.length == 0
+end
+
+func checkLate(array<mysql.Result> results)
+    assert results.length == 2 and results[0].ok()
+    assert (results[0].cell(0, 0) ?? string.bytes("")) == string.bytes("42")
+    assert results[1].errorCode == 1644 and results[1].sqlState == "45000"
+    assert results[1].errorMessage == "xl mysql late error" and results[1].rowCount == 0
+end
+
+func main(...)
+    auto db = mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+    string query = "CALL xl_mysql_fixture.two_sets(41)"
+    string prepared = "CALL xl_mysql_fixture.two_sets(?)"
+    string errorSql = "CALL xl_mysql_fixture.late_error()"
+    auto multiple = db.prepare(prepared)
+    auto failure = db.prepare(errorSql)
+    array<string?> input = ["41"]
+    for i in range(3)
+        checkSets(db.queryAll(query))
+        checkSets(db.executePreparedAll(prepared, input))
+        multiple.bindInt64(0, int64(41))
+        checkSets(multiple.executeAll())
+        assert multiple.errorCode() == 0
+        checkLate(db.queryAll(errorSql))
+        checkLate(failure.executeAll())
+        assert failure.errorCode() == 1644 and failure.sqlState() == "45000"
+        assert db.ping()
+    end
+    for mode in [true, false]
+        auto rows = db.rows(query, mode)
+        assert rows.field(0).name == "v1"
+        if mode then rows.mark() end
+        assert rows.nextResult() and rows.field(0).name == "v2"
+        bool stale = false
+        try
+            rows.restore()
+        catch RuntimeError error
+            stale = true
+        end
+        assert stale
+        auto second = rows.read()
+        if second == null then throw RuntimeError "Missing second set" end
+        assert (second.values[0] ?? string.bytes("")) == string.bytes("42")
+        assert rows.nextResult() and rows.columnCount() == 0 and not rows.nextResult()
+        assert rows.finish().ok()
+        auto late = db.rows(errorSql, mode)
+        assert not late.nextResult() and not late.ok()
+        assert late.errorCode() == 1644 and late.finish().sqlState == "45000"
+        auto discarded = db.rows(errorSql, mode)
+        assert discarded.finish().errorCode == 1644
+        auto skip = db.rows(query, mode)
+        skip.close()
+        assert db.query("SELECT 1").ok()
+    end
+    auto invalid = db.executePreparedAll("SELECT ?, ?", input)
+    assert invalid.length == 1 and invalid[0].sqlState == "07001"
+    auto saved = multiple.executeAll()
+    db.close()
+    checkSets(saved)
+    println("MySQL multiple result sets ok")
+end

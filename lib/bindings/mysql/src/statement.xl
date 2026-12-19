@@ -73,6 +73,7 @@ export class Statement
 
     private func checked() as point
         if not self.ready() then throw RuntimeError "MySQL statement is closed or was not prepared" end
+        if _statementBusy(self.handle) != 0 then throw RuntimeError "Close the active MySQL rows first" end
         return self.handle
     end
 
@@ -182,6 +183,10 @@ export class Statement
 
     func reset() as bool
         return _statementReset(self.checked()) != 0
+    end
+
+    func executeAll() as array<Result>
+        return _snapshotAll(_statementExecute(self.checked()))
     end
 
     func execute() as Result

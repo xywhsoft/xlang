@@ -1,0 +1,44 @@
+import mysql
+
+func connectDb() as mysql.AsyncConnection
+    return mysql.connectStart(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func finish(mysql.AsyncConnection db)
+    while db.pending()
+        db.wait(250)
+    end
+    if db.errorCode() != 0 then throw RuntimeError db.errorMessage() end
+end
+
+// Inspect payload sizes without retaining the individual payloads.
+func main(...)
+    auto db = connectDb()
+    int rows = 0
+    int largest = 0
+    int total = 0
+    try
+        finish(db)
+        db.query("WITH RECURSIVE ids(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM ids WHERE n<512) SELECT REPEAT('ab',n) AS payload FROM ids", buffered=false)
+        finish(db)
+        while db.streaming()
+            db.fetchRow()
+            finish(db)
+            if not db.rowReady() then break end
+            auto row = db.takeRow()
+            bytes payload = row.values[0] ?? b""
+            total += payload.length
+            if payload.length > largest then largest = payload.length end
+            rows += 1
+        end
+        auto result = db.takeResult()
+        if not result.ok() then throw RuntimeError result.errorMessage end
+        db.startClose()
+        finish(db)
+    finally
+        db.close()
+    end
+    println(rows, "rows,", total, "bytes, largest", largest)
+end

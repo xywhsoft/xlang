@@ -1,0 +1,81 @@
+import mysql
+
+func connectDb() as mysql.AsyncConnection
+    return mysql.connectStart(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func finish(mysql.AsyncConnection db)
+    while db.pending()
+        db.wait(250)
+    end
+    if db.errorCode() != 0 then throw RuntimeError db.errorMessage() end
+end
+
+func blocked(mysql.AsyncConnection db)
+    bool refused = false
+    try
+        db.selectStatement("single")
+    catch RuntimeError err
+        refused = true
+    end
+    assert refused
+end
+
+func main(...)
+    auto db = connectDb()
+    finish(db)
+    db.prepareNamed("multi", "CALL xl_mysql_fixture.two_sets(?)")
+    finish(db)
+    db.bindInt64(0, int64(41))
+    db.prepareNamed("single", "SELECT ?")
+    finish(db)
+    db.bindText(0, "kept")
+    db.prepareNamed("later", "CALL xl_mysql_fixture.late_error()")
+    finish(db)
+    db.selectStatement("multi")
+    db.execute()
+    finish(db)
+    assert (db.takeResult().cell(0,0) ?? b"") == b"41" and db.moreResults()
+    blocked(db)
+    db.nextResult(false)
+    finish(db)
+    db.fetchRow()
+    finish(db)
+    assert (db.takeRow().values[0] ?? b"") == b"42"
+    db.discardRows()
+    finish(db)
+    assert db.takeResult().ok() and db.moreResults()
+    blocked(db)
+    db.nextResult()
+    finish(db)
+    assert db.takeResult().ok() and not db.moreResults()
+    db.selectStatement("later")
+    db.execute()
+    finish(db)
+    assert db.takeResult().ok() and db.moreResults()
+    blocked(db)
+    db.nextResult()
+    while db.pending()
+        db.wait(250)
+    end
+    auto failed = db.takeResult()
+    assert not failed.ok() and failed.sqlState == "45000"
+    db.selectStatement("single")
+    db.execute()
+    finish(db)
+    auto saved = db.takeResult()
+    assert (saved.cell(0,0) ?? b"") == b"kept"
+    db.closeStatement()
+    finish(db)
+    assert (db.statementName() ?? "") == "later"
+    db.selectStatement("multi")
+    db.startClose()
+    finish(db)
+    assert not db.connected()
+    db.close()
+    db.close()
+    assert (saved.cell(0,0) ?? b"") == b"kept" and failed.sqlState == "45000"
+    println("MySQL named result switching ok")
+end
