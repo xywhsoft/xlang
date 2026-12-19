@@ -1,0 +1,79 @@
+import mongodb
+
+func rejected(mongodb.Bucket bucket, mongodb.Document id, string options="{}") as bool
+    try
+        auto bad = bucket.uploadWithId(id, "conflict", options)
+        bad.close()
+    catch RuntimeError error
+        return true
+    end
+    return false
+end
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Expected isolated MongoDB settings" end
+    auto client = mongodb.connect(uri)
+    auto db = client.database(name)
+    auto files = db.createCollection(table + ".files")
+    auto chunks = db.createCollection(table + ".chunks")
+    try
+        bool duplicateName = false
+        try
+            auto invalid = mongodb.Bucket(client, name, "{\"bucketName\":\"x\",\"bucketName\":\"y\"}")
+            invalid.close()
+        catch RuntimeError error
+            duplicateName = true
+        end
+        assert duplicateName
+        auto bucket = mongodb.Bucket(client, name, "{\"bucketName\":\"" + table + "\",\"chunkSizeBytes\":3}")
+        auto key = mongodb.Document("{\"_id\":\"ticket-8\"}")
+        assert rejected(bucket, mongodb.Document())
+        assert rejected(bucket, key, "{\"sessionId\":1}")
+        assert rejected(bucket, key, "{\"metadata\":5}")
+        auto first = bucket.uploadWithId(key, "first")
+        assert rejected(bucket, mongodb.Document("{\"_id\":\"ticket-8\",\"ignore\":true}"))
+        auto next = bucket.uploadWithId(mongodb.Document("{\"_id\":\"next\"}"), "second")
+        assert first.write(b"abcdef").count == 6
+        assert next.write(b"uvwxyz").count == 6
+        assert first.abort().ok()
+        assert chunks.countDocuments().count == 2
+        next.close()
+        assert chunks.countDocuments().count == 0
+
+        auto saved = bucket.uploadWithId(key, "saved")
+        assert saved.write(b"original").count == 8 and saved.finish().ok()
+        assert rejected(bucket, key)
+        auto check = bucket.download(key)
+        assert check.read() == b"original" and check.finish().ok()
+        assert bucket.deleteFile(key).ok()
+
+        // Existing orphan chunks do not appear in the files cursor.
+        string orphan = "{\"files_id\":\"ticket-8\",\"n\":0,\"data\":{\"$binary\":{\"base64\":\"YWJj\",\"subType\":\"00\"}}}"
+        assert chunks.insertOne(orphan).ok()
+        assert rejected(bucket, key)
+        assert chunks.countDocuments().count == 1
+        assert chunks.deleteOne("{\"files_id\":\"ticket-8\"}").ok()
+
+        // A racing writer acquired chunk zero after our availability check.
+        auto race = bucket.uploadWithId(key, "race")
+        assert chunks.insertOne(orphan).ok()
+        auto failed = race.write(b"XYZ")
+        assert not failed.ok() and failed.errorCode != 0
+        assert not race.write(b"retry").ok()
+        assert not race.abort().ok()
+        assert chunks.countDocuments().count == 1
+        assert files.countDocuments().count == 0
+        bucket.close()
+    finally
+        assert chunks.drop().ok()
+        assert files.drop().ok()
+        chunks.close()
+        files.close()
+        db.close()
+        client.close()
+    end
+    println("MongoDB GridFS conflict recovery ok")
+end

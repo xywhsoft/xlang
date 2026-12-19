@@ -3,6 +3,7 @@ extern "xl_grid_bucket_close" @no_raise func _bucketClose(point bucket)
 extern "xl_grid_owner" @no_raise func _bucketOwner(point bucket) as point
 extern "xl_grid_delete" @no_raise func _bucketDelete(point bucket, point document) as point
 extern "xl_grid_upload" @no_raise func _upload(point bucket, string filename, string options) as point
+extern "xl_grid_upload_id" @no_raise func _uploadId(point bucket, point document, string filename, string options) as point
 extern "xl_grid_download" @no_raise func _download(point bucket, point document) as point
 extern "xl_grid_client" @no_raise func _fileOwner(point file) as point
 extern "xl_grid_close" @no_raise func _fileClose(point file)
@@ -43,6 +44,11 @@ export class Bucket
         return GridFile.upload(self, filename, options)
     end
 
+    // Copy the BSON _id, preserving its type and any embedded binary data.
+    func uploadWithId(Document file, string filename, string options="{}") as GridFile
+        return GridFile.uploadWithId(self, file, filename, options)
+    end
+
     func download(Document file) as GridFile
         return GridFile.download(self, file)
     end
@@ -71,6 +77,17 @@ export class GridFile
         point bucket = owner.nativeHandle()
         auto file = GridFile()
         file.handle = _upload(bucket, filename, options)
+        if file.handle == null then throw RuntimeError _message(_bucketOwner(bucket)) end
+        return file
+    end
+
+    static func uploadWithId(Bucket owner, Document document, string filename, string options) as GridFile
+        _validate(filename)
+        _validate(options)
+        point bucket = owner.nativeHandle()
+        point id = document.nativeHandle()
+        auto file = GridFile()
+        file.handle = _uploadId(bucket, id, filename, options)
         if file.handle == null then throw RuntimeError _message(_bucketOwner(bucket)) end
         return file
     end

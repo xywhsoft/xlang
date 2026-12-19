@@ -192,7 +192,7 @@ See `test/changes.xl` for the `resumeAfter` option.
 Use `Bucket(client, database, options)` with an ordinary client. An upload
 accepts byte chunks through `write`. Check both the status and byte count.
 Call `finish()` explicitly to save the file and obtain a document containing
-its generated `_id`. Closing an unfinished upload attempts to abort it.
+its assigned `_id`. Closing an unfinished upload attempts to abort it.
 Call `abort()` explicitly to check cancellation errors. Server errors during
 a final write can leave orphaned chunks under the upstream GridFS rules.
 
@@ -200,6 +200,23 @@ a final write can leave orphaned chunks under the upstream GridFS rules.
 to `download` or `deleteFile`. Downloads return up to the requested size as
 bytes. Empty bytes indicate end of file. Streams retain their bucket.
 See `test/gridfs.xl` for chunk boundaries, cancellation and cleanup.
+
+`bucket.uploadWithId(document, filename, options)` copies the BSON `_id`.
+The input document may close immediately. `finish()` returns that ID as
+canonical Extended JSON. `examples/shipping_labels.xl` uses a shipment
+number and verifies the stored bytes in a disposable bucket. Set the test
+variables documented below and choose a fresh collection prefix. The
+example creates and removes its own `.files` and `.chunks` collections.
+
+Choose a fresh ID and give a single writer exclusive use until the stream
+closes. Opening a custom upload requires read access to both collections.
+It checks for an identical active BSON key on this bucket, existing files
+and orphan chunks. These reads cannot reserve a key across writers, detect
+all server-equivalent BSON representations, or guarantee freshness on a
+lagging secondary. An abort removes all chunks with that ID. After a failed
+custom write the binding preserves the error and skips deletion to avoid
+removing chunks from a competing writer. Inspect possible orphans before
+retrying. See `test/gridfs_ids.xl` and `test/gridfs_conflicts.xl`.
 
 ## Client bulk writes
 

@@ -1,0 +1,59 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Expected isolated MongoDB settings" end
+    auto client = mongodb.connect(uri)
+    auto db = client.database(name)
+    auto files = db.createCollection(table + ".files")
+    auto chunks = db.createCollection(table + ".chunks")
+    string options = "{\"bucketName\":\"" + table + "\",\"chunkSizeBytes\":3}"
+    try
+        auto source = mongodb.connect(uri)
+        auto bucket = mongodb.Bucket(source, name, options)
+        auto key = mongodb.Document()
+        key.appendBinary("_id", b"A\0B\xff")
+        auto upload = bucket.uploadWithId(key, "label.bin", "{\"metadata\":{\"order\":12}}")
+        key.close()
+        bucket.close()
+        source.close()
+        assert upload.write(b"\0A").count == 2
+        assert upload.write(b"BC\0DE").count == 5
+        auto done = upload.finish()
+        if not done.ok() then throw RuntimeError done.errorMessage end
+        auto id = mongodb.Document(done.document ?? "")
+        assert id.requireField("_id").asBinary() == b"A\0B\xff"
+        auto verify = mongodb.Bucket(client, name, options)
+        assert files.countDocuments("{\"metadata.order\":12}").count == 1
+        assert chunks.countDocuments().count == 3
+        auto download = verify.download(id)
+        assert download.read(4) == b"\0ABC"
+        assert download.read() == b"\0DE"
+        assert download.finish().ok()
+        assert verify.deleteFile(id).ok()
+
+        auto revision = mongodb.Document()
+        revision.appendInt64("_id", int64(5000000000))
+        auto empty = verify.uploadWithId(revision, "empty")
+        revision.close()
+        auto saved = empty.finish()
+        assert saved.ok()
+        auto number = mongodb.Document(saved.document ?? "")
+        assert number.requireField("_id").asInt64() == 5000000000
+        auto noData = verify.download(number)
+        assert noData.read().length == 0 and noData.finish().ok()
+        assert verify.deleteFile(number).ok()
+        assert files.countDocuments().count == 0 and chunks.countDocuments().count == 0
+        verify.close()
+    finally
+        assert chunks.drop().ok()
+        assert files.drop().ok()
+        chunks.close()
+        files.close()
+        db.close()
+        client.close()
+    end
+    println("MongoDB GridFS custom identifiers ok")
+end

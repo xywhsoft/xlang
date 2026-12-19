@@ -3,12 +3,17 @@
 
 typedef struct {
     mongoc_gridfs_bucket_t *bucket;
+    mongoc_collection_t *chunks;
+    struct GridFile *active;
     MongoConnection *owner;
     size_t references;
 } GridBucket;
 
-typedef struct {
+typedef struct GridFile {
     GridBucket *bucket;
+    struct GridFile *next;
+    bson_t *active_key;
+    bool failed;
     mongoc_stream_t *stream;
     bson_value_t id;
     uint8_t *buffer;
@@ -28,9 +33,31 @@ API void *xl_grid_bucket(void *handle, const char *database, const char *options
     }
     bson_t *opts = mongo_options(c, options);
     if (!opts) return NULL;
+    // The options parser uses the last occurrence, but validation looks at
+    // the first. Never check for chunks under a different collection name.
+    bson_iter_t name;
+    if (bson_iter_init_find(&name, opts, "bucketName") && bson_iter_find(&name, "bucketName")) {
+        mongo_report(c, "Repeated GridFS bucketName");
+        bson_destroy(opts);
+        return NULL;
+    }
     GridBucket *bucket = calloc(1, sizeof(*bucket));
     mongoc_database_t *db = mongoc_client_get_database(c->client, database);
     if (bucket && db) bucket->bucket = mongoc_gridfs_bucket_new(db, opts, NULL, &c->error);
+    if (bucket && bucket->bucket) {
+        // Mirror the pinned driver's default and its validated bucket name.
+        bson_iter_t iter;
+        const char *prefix = "fs";
+        if (bson_iter_init_find(&iter, opts, "bucketName") && BSON_ITER_HOLDS_UTF8(&iter))
+            prefix = bson_iter_utf8(&iter, NULL);
+        char *chunks = bson_strdup_printf("%s.chunks", prefix);
+        bucket->chunks = mongoc_database_get_collection(db, chunks);
+        bson_free(chunks);
+        if (!bucket->chunks) {
+            mongoc_gridfs_bucket_destroy(bucket->bucket);
+            bucket->bucket = NULL;
+        }
+    }
     if (db) mongoc_database_destroy(db);
     bson_destroy(opts);
     if (!bucket || !bucket->bucket) {
@@ -50,6 +77,7 @@ API void xl_grid_bucket_close(void *handle)
 {
     GridBucket *bucket = handle;
     if (!bucket || --bucket->references) return;
+    mongoc_collection_destroy(bucket->chunks);
     mongoc_gridfs_bucket_destroy(bucket->bucket);
     xl_mongo_close(bucket->owner);
     free(bucket);
@@ -89,18 +117,81 @@ API void *xl_grid_delete(void *handle, void *document)
     return NULL;
 }
 
-API void *xl_grid_upload(void *handle, const char *name, const char *options)
+// The driver's abort deletes every chunk with this files_id. Refuse both
+// completed files and orphan chunks before opening a caller-named upload.
+// This check cannot reserve a name against other clients.
+static bool grid_id_unused(GridBucket *bucket, const bson_t *key, bool chunks)
 {
-    GridBucket *bucket = handle;
+    MongoConnection *c = bucket->owner;
+    bson_t filter = BSON_INITIALIZER, options = BSON_INITIALIZER, projection = BSON_INITIALIZER;
+    bool ok = BSON_APPEND_DOCUMENT(&filter, chunks ? "files_id" : "_id", key) &&
+              BSON_APPEND_INT32(&options, "limit", 1) && BSON_APPEND_INT32(&projection, "_id", 1) &&
+              BSON_APPEND_DOCUMENT(&options, "projection", &projection);
+    mongoc_cursor_t *cursor = NULL;
+    if (ok) {
+        cursor = chunks ? mongoc_collection_find_with_opts(bucket->chunks, &filter, &options, NULL) :
+                          mongoc_gridfs_bucket_find(bucket->bucket, &filter, &options);
+    }
+    const bson_t *row = NULL;
+    if (!cursor) {
+        mongo_report(c, "Cannot check GridFS identifier");
+        ok = false;
+    } else if (mongoc_cursor_next(cursor, &row)) {
+        mongo_report(c, chunks ? "GridFS identifier already has chunks" : "GridFS file identifier already exists");
+        ok = false;
+    } else if (mongoc_cursor_error(cursor, &c->error)) {
+        ok = false;
+    }
+    mongoc_cursor_destroy(cursor);
+    bson_destroy(&projection);
+    bson_destroy(&options);
+    bson_destroy(&filter);
+    return ok;
+}
+
+static bool grid_prepare_id(GridBucket *bucket, GridFile *file, const bson_value_t *id)
+{
+    MongoConnection *c = bucket->owner;
+    file->active_key = bson_new();
+    if (!BSON_APPEND_VALUE(file->active_key, "$eq", id)) {
+        mongo_report(c, "Cannot encode GridFS identifier");
+        return false;
+    }
+    for (GridFile *other = bucket->active; other; other = other->next) {
+        if (bson_equal(other->active_key, file->active_key)) {
+            mongo_report(c, "GridFS upload identifier already active");
+            return false;
+        }
+    }
+    return grid_id_unused(bucket, file->active_key, false) && grid_id_unused(bucket, file->active_key, true);
+}
+
+static GridFile *grid_upload(GridBucket *bucket, const char *name, const char *options, const bson_t *document)
+{
     MongoConnection *c = bucket->owner;
     mongo_clear(c);
     bson_t *opts = mongo_options(c, options);
     if (!opts) return NULL;
     GridFile *file = calloc(1, sizeof(*file));
-    if (file) file->stream = mongoc_gridfs_bucket_open_upload_stream(bucket->bucket, name, opts, &file->id, &c->error);
+    if (file && document) {
+        bson_iter_t iter;
+        const bson_value_t *id = file_id(c, document, &iter);
+        if (id && grid_prepare_id(bucket, file, id)) {
+            file->stream = mongoc_gridfs_bucket_open_upload_stream_with_id(
+                bucket->bucket, id, name, opts, &c->error);
+            if (file->stream) {
+                bson_value_copy(id, &file->id);
+                file->next = bucket->active;
+                bucket->active = file;
+            }
+        }
+    } else if (file) {
+        file->stream = mongoc_gridfs_bucket_open_upload_stream(bucket->bucket, name, opts, &file->id, &c->error);
+    }
     bson_destroy(opts);
     if (!file || !file->stream) {
         if (!c->error.code) mongo_report(c, "Cannot initialize GridFS upload");
+        if (file) bson_destroy(file->active_key);
         free(file);
         return NULL;
     }
@@ -108,6 +199,22 @@ API void *xl_grid_upload(void *handle, const char *name, const char *options)
     file->bucket = bucket;
     ++bucket->references;
     return file;
+}
+
+API void *xl_grid_upload(void *handle, const char *name, const char *options)
+{
+    return grid_upload(handle, name, options, NULL);
+}
+
+API void *xl_grid_upload_id(void *handle, void *document, const char *name, const char *options)
+{
+    if (!document) {
+        GridBucket *bucket = handle;
+        mongo_clear(bucket->owner);
+        mongo_report(bucket->owner, "Missing GridFS identifier");
+        return NULL;
+    }
+    return grid_upload(handle, name, options, document);
 }
 
 API void *xl_grid_download(void *handle, void *document)
@@ -147,9 +254,18 @@ API int64_t xl_grid_write(void *handle, xbytesview bytes)
         mongo_report(c, "Expected an active upload");
         return -1;
     }
+    if (file->failed) {
+        stream_error(file);
+        return -1;
+    }
     if (!bytes.Size) return 0;
     ssize_t n = mongoc_stream_write(file->stream, (void *)bytes.Data, bytes.Size, 0);
-    if (n < 0) stream_error(file);
+    if (n < 0) {
+        // A failed custom write can mean another client already owns chunk
+        // zero. Never follow this error with a delete-by-ID abort.
+        if (file->active_key) file->failed = true;
+        stream_error(file);
+    }
     return n;
 }
 
@@ -209,6 +325,7 @@ API void *xl_grid_abort(void *handle)
     MongoConnection *c = file->bucket->owner;
     mongo_clear(c);
     if (!file->upload) mongo_report(c, "Only an upload can be aborted");
+    else if (file->failed) stream_error(file);
     else {
         file->ended = true;
         if (!mongoc_gridfs_bucket_abort_upload(file->stream)) stream_error(file);
@@ -221,7 +338,13 @@ API void xl_grid_close(void *handle)
     GridFile *file = handle;
     if (!file) return;
     if (file->upload) {
-        if (!file->ended) mongoc_gridfs_bucket_abort_upload(file->stream);
+        if (file->active_key) {
+            GridFile **at = &file->bucket->active;
+            while (*at && *at != file) at = &(*at)->next;
+            if (*at) *at = file->next;
+            bson_destroy(file->active_key);
+        }
+        if (!file->ended && !file->failed) mongoc_gridfs_bucket_abort_upload(file->stream);
         bson_value_destroy(&file->id);
     }
     mongoc_stream_destroy(file->stream);

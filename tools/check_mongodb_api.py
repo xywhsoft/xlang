@@ -116,6 +116,14 @@ def main():
         command = ['objdump', '-p'] if os.name == 'nt' else ['nm', '-D', '--undefined-only']
         symbols = subprocess.check_output([*command, native / metadata['native']['loadName']])
         driver = set(re.findall(r'\bmongoc_\w+', symbols.decode('utf-8', 'replace')))
+    if 'xl_grid_upload_id' in checked:
+        expected = {key for key in names if key.startswith('mongoc_gridfs_bucket_')}
+        linked = {key for key in driver if key.startswith('mongoc_gridfs_bucket_')}
+        pending = {'mongoc_gridfs_bucket_' + suffix for suffix in (
+            'upload_from_stream', 'upload_from_stream_with_id', 'download_to_stream')}
+        if len(expected) != 12 or expected - pending != linked:
+            raise ValueError(f'GridFS bucket import mismatch: {sorted((expected - pending) ^ linked)}')
+        report.update(gridfsBucketImports=sorted(linked), gridfsBucketNotImported=sorted(expected - linked))
     if 'src/bulk.xl' in sources:
         imports = {key for key in driver if key.startswith(('mongoc_bulkwrite', 'mongoc_client_bulkwrite'))}
         expected = {key for key in names if key.startswith(('mongoc_bulkwrite', 'mongoc_client_bulkwrite'))}

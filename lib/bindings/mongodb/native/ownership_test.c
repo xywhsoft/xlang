@@ -250,7 +250,12 @@ int mongo_test_ownership(void)
         fail_next = 1;
         assert(!xl_grid_upload(bucket, "unused", "{}") && bucket->references == 1);
         bson_t file = BSON_INITIALIZER;
+        assert(!xl_grid_upload_id(bucket, NULL, "invalid", "{}"));
+        assert(!xl_grid_upload_id(bucket, &file, "missing", "{}") && bucket->references == 1);
         assert(BSON_APPEND_INT32(&file, "_id", 1));
+        fail_next = 1;
+        assert(!xl_grid_upload_id(bucket, &file, "unused", "{}"));
+        assert(!bucket->active && bucket->references == 1);
         fail_next = 1;
         assert(!xl_grid_download(bucket, &file) && bucket->references == 1);
         bson_destroy(&file);

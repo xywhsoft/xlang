@@ -1,0 +1,55 @@
+import mongodb
+
+// Store a shipping label under the shipment number and read it back by ID.
+// Use only a fresh bucket in a disposable test database.
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string database = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string prefix = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or database == "" or prefix == "" then throw ValueError "Expected isolated MongoDB settings" end
+    auto client = mongodb.connect(uri)
+    auto db = client.database(database)
+    auto files = db.createCollection(prefix + ".files")
+    try
+        auto chunks = db.createCollection(prefix + ".chunks")
+        try
+            auto settings = mongodb.Document()
+            settings.appendString("bucketName", prefix)
+            auto bucket = mongodb.Bucket(client, database, settings.toJson())
+            auto key = mongodb.Document()
+            key.appendString("_id", "SHIP-2048")
+            auto upload = bucket.uploadWithId(key, "label.txt", "{\"metadata\":{\"format\":\"text\"}}")
+            try
+                auto write = upload.write(b"Dock 7 / A12")
+                if not write.ok() or write.count != 12 then throw RuntimeError "Label write failed" end
+                auto reply = upload.finish()
+                if not reply.ok() then throw RuntimeError reply.errorMessage end
+            finally
+                upload.close()
+            end
+            auto download = bucket.download(key)
+            try
+                bytes label = b""
+                while true
+                    auto part = download.read(5)
+                    if part.length == 0 then break end
+                    label = label + part
+                end
+                if not download.finish().ok() or label != b"Dock 7 / A12" then throw RuntimeError "Invalid label" end
+                println("Label " + key.requireField("_id").asString() + ": " + string(label.length) + " bytes")
+            finally
+                download.close()
+            end
+            if not bucket.deleteFile(key).ok() then throw RuntimeError "Label cleanup failed" end
+            bucket.close()
+        finally
+            assert chunks.drop().ok()
+            chunks.close()
+        end
+    finally
+        assert files.drop().ok()
+        files.close()
+        db.close()
+        client.close()
+    end
+end

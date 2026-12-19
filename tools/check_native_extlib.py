@@ -197,6 +197,10 @@ def main():
                           'test/monitor.xl': 'MongoDB command monitor ok',
                           'test/monitor_pool.xl': 'MongoDB pool monitor ok',
                           'test/monitor_lifetime.xl': 'MongoDB monitor lifetime ok'})
+        if 'test/gridfs_ids.xl' in metadata['coverage']['tests']:
+            cases.update({'test/gridfs_ids.xl': 'MongoDB GridFS custom identifiers ok',
+                          'test/gridfs_conflicts.xl': 'MongoDB GridFS conflict recovery ok',
+                          'examples/shipping_labels.xl': 'Label SHIP-2048: 12 bytes'})
         if 'test/modify.xl' in metadata['coverage']['tests']:
             cases.update({'examples/claim_job.xl': 'Station A pack\nStation B print\nStation C idle',
                           'test/modify_options.xl': 'MongoDB findAndModify options ok',
