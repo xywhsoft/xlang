@@ -7,6 +7,14 @@
 #include FT_FREETYPE_H
 #include FT_TRUETYPE_TABLES_H
 
+/* Clang requires the export on the first declaration when a header
+ * inline calls the function before the DLL's definition is seen. */
+#if defined(_WIN32) && defined(XL_FT_BUILD_DLL)
+#define XL_FT_EXPORT __declspec(dllexport)
+#else
+#define XL_FT_EXPORT
+#endif
+
 void *xl_ft_open(const char *path, FT_Long index);
 void *xl_ft_open_memory(const uint8_t *data, size_t size, FT_Long index);
 void xl_ft_close(void *handle);

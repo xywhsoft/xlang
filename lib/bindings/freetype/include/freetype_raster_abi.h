@@ -36,8 +36,8 @@ static inline int xl_ft_span_batch_read(const xl_ft_span_batch *batch, size_t in
 
 typedef void (*xl_ft_span_visitor)(FT_Int y, const FT_Span *spans, FT_Int count, void *user);
 
-FT_Error xl_ft_outline_get_bitmap(FT_Glyph glyph, xl_ft_raster_layout layout, void *pixels);
-FT_Error xl_ft_outline_render_bitmap(FT_Glyph glyph, xl_ft_raster_layout layout, void *pixels, FT_Int flags);
+XL_FT_EXPORT FT_Error xl_ft_outline_get_bitmap(FT_Glyph glyph, xl_ft_raster_layout layout, void *pixels);
+XL_FT_EXPORT FT_Error xl_ft_outline_render_bitmap(FT_Glyph glyph, xl_ft_raster_layout layout, void *pixels, FT_Int flags);
 FT_Error xl_ft_outline_render_spans(FT_Glyph glyph, const FT_BBox *clip, FT_Int use_clip,
                                     xl_ft_span_visitor visitor, void *user);
 

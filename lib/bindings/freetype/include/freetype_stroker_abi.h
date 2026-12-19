@@ -15,8 +15,8 @@ FT_Error xl_ft_stroker_conic(void *handle, const FT_Vector *control, const FT_Ve
 FT_Error xl_ft_stroker_cubic(void *handle, const FT_Vector *first, const FT_Vector *second, const FT_Vector *to);
 FT_Error xl_ft_stroker_counts(void *handle, FT_UInt *points, FT_UInt *contours);
 FT_Error xl_ft_stroker_border_counts(void *handle, FT_UInt border, FT_UInt *points, FT_UInt *contours);
-FT_Error xl_ft_stroker_export(void *handle, void *destination, void **created);
-FT_Error xl_ft_stroker_export_border(void *handle, FT_UInt border, void *destination, void **created);
+XL_FT_EXPORT FT_Error xl_ft_stroker_export(void *handle, void *destination, void **created);
+XL_FT_EXPORT FT_Error xl_ft_stroker_export_border(void *handle, FT_UInt border, void *destination, void **created);
 FT_Error xl_ft_stroke_copy(void *source, void *stroker, void **output);
 FT_Error xl_ft_stroke_border_copy(void *source, void *stroker, FT_Bool inside, void **output);
 FT_Error xl_ft_stroke_replace(void *source, void *stroker);
