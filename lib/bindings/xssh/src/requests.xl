@@ -1,0 +1,130 @@
+export const string XSSH_CHANNEL_REQUEST_BREAK = "break"
+export const string XSSH_CHANNEL_REQUEST_ENV = "env"
+export const string XSSH_CHANNEL_REQUEST_EXEC = "exec"
+export const string XSSH_CHANNEL_REQUEST_EXIT_SIGNAL = "exit-signal"
+export const string XSSH_CHANNEL_REQUEST_EXIT_STATUS = "exit-status"
+export const string XSSH_CHANNEL_REQUEST_SHELL = "shell"
+export const string XSSH_CHANNEL_REQUEST_SIGNAL = "signal"
+export const string XSSH_CHANNEL_REQUEST_SUBSYSTEM = "subsystem"
+export const string XSSH_CHANNEL_REQUEST_WINDOW_CHANGE = "window-change"
+export const string XSSH_CHANNEL_REQUEST_XON_XOFF = "xon-xoff"
+
+export extern "XL6SshChannelBreakView" struct ChannelBreakView @header("xlang_xssh_requests.h")
+    c_uint Recipient
+    bool WantReply
+    c_uint LengthMs
+end
+
+export extern "XL6SshChannelEnvView" struct ChannelEnvView @header("xlang_xssh_requests.h")
+    c_uint Recipient
+    bool WantReply
+    WireRange Name
+    WireRange Value
+end
+
+export extern "XL6SshChannelExecView" struct ChannelExecView @header("xlang_xssh_requests.h")
+    c_uint Recipient
+    bool WantReply
+    WireRange Command
+end
+
+export extern "XL6SshChannelExitSignalView" struct ChannelExitSignalView @header("xlang_xssh_requests.h")
+    c_uint Recipient
+    bool WantReply
+    WireRange Signal
+    bool CoreDumped
+    WireRange Message
+    WireRange Language
+end
+
+export extern "XL6SshChannelExitStatusView" struct ChannelExitStatusView @header("xlang_xssh_requests.h")
+    c_uint Recipient
+    bool WantReply
+    c_uint Status
+end
+
+export extern "XL6SshChannelShellView" struct ChannelShellView @header("xlang_xssh_requests.h")
+    c_uint Recipient
+    bool WantReply
+end
+
+export extern "XL6SshChannelSignalView" struct ChannelSignalView @header("xlang_xssh_requests.h")
+    c_uint Recipient
+    bool WantReply
+    WireRange Signal
+end
+
+export extern "XL6SshChannelSubsystemView" struct ChannelSubsystemView @header("xlang_xssh_requests.h")
+    c_uint Recipient
+    bool WantReply
+    WireRange Subsystem
+end
+
+export extern "XL6SshChannelWindowChangeView" struct ChannelWindowChangeView @header("xlang_xssh_requests.h")
+    c_uint Recipient
+    bool WantReply
+    c_uint Columns
+    c_uint Rows
+    c_uint PixelWidth
+    c_uint PixelHeight
+end
+
+export extern "XL6SshChannelXonXoffView" struct ChannelXonXoffView @header("xlang_xssh_requests.h")
+    c_uint Recipient
+    bool WantReply
+    bool ClientCanDo
+end
+
+export class ChannelRequest
+    static extern "xrtSshChannelSignalValid" @header("xlang_xssh_requests.h") @no_raise @c_text_view(0) func signalValid(string signal) as bool
+    static extern "xl6SshChannelBreakWrite" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,6) func writeBreak(Buffer output, c_uint recipient, bool wantReply, c_uint lengthMs, c_size position=0) as (c_int, c_size)
+    static extern "xl6SshChannelBreakReadAll" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readBreak(bytes input) as (c_int, ChannelBreakView)
+    static extern "xl6SshChannelBreakRead" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readBreak(bytes input, WireRange range) as (c_int, ChannelBreakView)
+    static extern "xl6SshChannelBreakReadAll" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readBreak(Buffer input) as (c_int, ChannelBreakView)
+    static extern "xl6SshChannelBreakRead" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readBreak(Buffer input, WireRange range) as (c_int, ChannelBreakView)
+    static extern "xl6SshChannelEnvWrite" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"void*","size_t") @c_bytes_view(3) @c_bytes_view(4) @c_outputs(-1,7) func writeEnv(Buffer output, c_uint recipient, bool wantReply, bytes name, bytes value, c_size position=0) as (c_int, c_size)
+    static extern "xl6SshChannelEnvReadAll" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readEnv(bytes input) as (c_int, ChannelEnvView)
+    static extern "xl6SshChannelEnvRead" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readEnv(bytes input, WireRange range) as (c_int, ChannelEnvView)
+    static extern "xl6SshChannelEnvReadAll" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readEnv(Buffer input) as (c_int, ChannelEnvView)
+    static extern "xl6SshChannelEnvRead" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readEnv(Buffer input, WireRange range) as (c_int, ChannelEnvView)
+    static extern "xl6SshChannelExecWrite" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"void*","size_t") @c_bytes_view(3) @c_outputs(-1,6) func writeExec(Buffer output, c_uint recipient, bool wantReply, bytes command, c_size position=0) as (c_int, c_size)
+    static extern "xl6SshChannelExecReadAll" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readExec(bytes input) as (c_int, ChannelExecView)
+    static extern "xl6SshChannelExecRead" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readExec(bytes input, WireRange range) as (c_int, ChannelExecView)
+    static extern "xl6SshChannelExecReadAll" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readExec(Buffer input) as (c_int, ChannelExecView)
+    static extern "xl6SshChannelExecRead" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readExec(Buffer input, WireRange range) as (c_int, ChannelExecView)
+    static extern "xl6SshChannelExitSignalWrite" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"void*","size_t") @c_text_view(2) @c_text_view(4) @c_text_view(5) @c_outputs(-1,8) func writeExitSignal(Buffer output, c_uint recipient, string signal, bool coreDumped, string message, string language, c_size position=0) as (c_int, c_size)
+    static extern "xl6SshChannelExitSignalReadAll" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readExitSignal(bytes input) as (c_int, ChannelExitSignalView)
+    static extern "xl6SshChannelExitSignalRead" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readExitSignal(bytes input, WireRange range) as (c_int, ChannelExitSignalView)
+    static extern "xl6SshChannelExitSignalReadAll" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readExitSignal(Buffer input) as (c_int, ChannelExitSignalView)
+    static extern "xl6SshChannelExitSignalRead" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readExitSignal(Buffer input, WireRange range) as (c_int, ChannelExitSignalView)
+    static extern "xl6SshChannelExitStatusWrite" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,5) func writeExitStatus(Buffer output, c_uint recipient, c_uint status, c_size position=0) as (c_int, c_size)
+    static extern "xl6SshChannelExitStatusReadAll" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readExitStatus(bytes input) as (c_int, ChannelExitStatusView)
+    static extern "xl6SshChannelExitStatusRead" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readExitStatus(bytes input, WireRange range) as (c_int, ChannelExitStatusView)
+    static extern "xl6SshChannelExitStatusReadAll" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readExitStatus(Buffer input) as (c_int, ChannelExitStatusView)
+    static extern "xl6SshChannelExitStatusRead" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readExitStatus(Buffer input, WireRange range) as (c_int, ChannelExitStatusView)
+    static extern "xl6SshChannelShellWrite" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,5) func writeShell(Buffer output, c_uint recipient, bool wantReply, c_size position=0) as (c_int, c_size)
+    static extern "xl6SshChannelShellReadAll" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readShell(bytes input) as (c_int, ChannelShellView)
+    static extern "xl6SshChannelShellRead" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readShell(bytes input, WireRange range) as (c_int, ChannelShellView)
+    static extern "xl6SshChannelShellReadAll" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readShell(Buffer input) as (c_int, ChannelShellView)
+    static extern "xl6SshChannelShellRead" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readShell(Buffer input, WireRange range) as (c_int, ChannelShellView)
+    static extern "xl6SshChannelSignalWrite" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"void*","size_t") @c_text_view(2) @c_outputs(-1,5) func writeSignal(Buffer output, c_uint recipient, string signal, c_size position=0) as (c_int, c_size)
+    static extern "xl6SshChannelSignalReadAll" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readSignal(bytes input) as (c_int, ChannelSignalView)
+    static extern "xl6SshChannelSignalRead" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readSignal(bytes input, WireRange range) as (c_int, ChannelSignalView)
+    static extern "xl6SshChannelSignalReadAll" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readSignal(Buffer input) as (c_int, ChannelSignalView)
+    static extern "xl6SshChannelSignalRead" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readSignal(Buffer input, WireRange range) as (c_int, ChannelSignalView)
+    static extern "xl6SshChannelSubsystemWrite" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"void*","size_t") @c_bytes_view(3) @c_outputs(-1,6) func writeSubsystem(Buffer output, c_uint recipient, bool wantReply, bytes subsystem, c_size position=0) as (c_int, c_size)
+    static extern "xl6SshChannelSubsystemReadAll" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readSubsystem(bytes input) as (c_int, ChannelSubsystemView)
+    static extern "xl6SshChannelSubsystemRead" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readSubsystem(bytes input, WireRange range) as (c_int, ChannelSubsystemView)
+    static extern "xl6SshChannelSubsystemReadAll" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readSubsystem(Buffer input) as (c_int, ChannelSubsystemView)
+    static extern "xl6SshChannelSubsystemRead" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readSubsystem(Buffer input, WireRange range) as (c_int, ChannelSubsystemView)
+    static extern "xl6SshChannelWindowChangeWrite" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,8) func writeWindowChange(Buffer output, c_uint recipient, c_uint columns, c_uint rows, c_uint pixelWidth, c_uint pixelHeight, c_size position=0) as (c_int, c_size)
+    static extern "xl6SshChannelWindowChangeReadAll" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readWindowChange(bytes input) as (c_int, ChannelWindowChangeView)
+    static extern "xl6SshChannelWindowChangeRead" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readWindowChange(bytes input, WireRange range) as (c_int, ChannelWindowChangeView)
+    static extern "xl6SshChannelWindowChangeReadAll" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readWindowChange(Buffer input) as (c_int, ChannelWindowChangeView)
+    static extern "xl6SshChannelWindowChangeRead" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readWindowChange(Buffer input, WireRange range) as (c_int, ChannelWindowChangeView)
+    static extern "xl6SshChannelXonXoffWrite" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,5) func writeXonXoff(Buffer output, c_uint recipient, bool clientCanDo, c_size position=0) as (c_int, c_size)
+    static extern "xl6SshChannelXonXoffReadAll" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readXonXoff(bytes input) as (c_int, ChannelXonXoffView)
+    static extern "xl6SshChannelXonXoffRead" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readXonXoff(bytes input, WireRange range) as (c_int, ChannelXonXoffView)
+    static extern "xl6SshChannelXonXoffReadAll" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readXonXoff(Buffer input) as (c_int, ChannelXonXoffView)
+    static extern "xl6SshChannelXonXoffRead" @header("xlang_xssh_requests.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readXonXoff(Buffer input, WireRange range) as (c_int, ChannelXonXoffView)
+end

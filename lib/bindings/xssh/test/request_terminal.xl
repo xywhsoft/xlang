@@ -1,0 +1,30 @@
+import "xssh" as s
+
+func main(...) as int
+    auto data = Buffer(112)
+    assert data.resize(112)
+    auto code, first = s.ChannelRequest.writeWindowChange(data, 17, 80, 24, 640, 480)
+    auto status, second = s.ChannelRequest.writeXonXoff(data, 18, false, first)
+    auto sent, used = s.ChannelRequest.writeBreak(data, 19, true, 70000, second)
+    assert code == 0 and status == 0 and sent == 0
+    s.WireRange part
+    part.Offset = 0
+    part.Size = first
+    auto read, shape = s.ChannelRequest.readWindowChange(data, part)
+    assert read == 0 and shape.Recipient == 17 and not shape.WantReply
+    assert shape.Columns == 80 and shape.Rows == 24 and shape.PixelWidth == 640 and shape.PixelHeight == 480
+    part.Offset = first
+    part.Size = second - first
+    auto parsed, flow = s.ChannelRequest.readXonXoff(data.toBytes(), part)
+    assert parsed == 0 and flow.Recipient == 18 and not flow.ClientCanDo and not flow.WantReply
+    part.Offset = second
+    part.Size = used - second
+    auto last, view = s.ChannelRequest.readBreak(data, part)
+    assert last == 0 and view.Recipient == 19 and view.WantReply and view.LengthMs == 70000
+    auto generic, endAt = s.ChannelMessage.writeRequest(data, 20, s.XSSH_CHANNEL_REQUEST_XON_XOFF, false, b"\xff")
+    assert generic == 0 and data.resize(int(endAt))
+    auto accepted, nonzero = s.ChannelRequest.readXonXoff(data.toBytes())
+    assert accepted == 0 and nonzero.ClientCanDo
+    println("xssh window changes, nonzero boolean and break duration passed")
+    return 0
+end

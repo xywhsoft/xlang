@@ -1,0 +1,17 @@
+import "xssh" as ssh
+
+func main(...) as int
+    auto data = Buffer(128)
+    assert data.resize(128)
+    // 先按普通消息读取类型，再用专用接口取得子系统名称的范围。
+    auto wrote, size = ssh.ChannelRequest.writeSubsystem(data, 8, true, b"demo")
+    assert wrote == 0 and data.resize(int(size))
+    auto raw = data.toBytes()
+    auto code, request = ssh.ChannelMessage.readRequest(raw)
+    assert code == 0
+    auto status, view = ssh.ChannelRequest.readSubsystem(raw)
+    assert status == 0
+    println(request.Type.Size, request.WantReply)
+    println(view.Subsystem.Offset - request.Fields.Offset, view.Subsystem.Size)
+    return 0
+end

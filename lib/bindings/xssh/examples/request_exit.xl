@@ -1,0 +1,22 @@
+import "xssh" as ssh
+
+func main(...) as int
+    auto data = Buffer(128)
+    assert data.resize(128)
+    // 正常退出携带数值状态，信号退出携带信号名和说明。
+    auto first, used = ssh.ChannelRequest.writeExitStatus(data, 9, 12)
+    assert first == 0
+    ssh.WireRange part
+    part.Offset = 0
+    part.Size = used
+    auto code, status = ssh.ChannelRequest.readExitStatus(data, part)
+    assert code == 0
+    println(status.Recipient, status.Status)
+    assert ssh.ChannelRequest.signalValid("TERM")
+    auto second, last = ssh.ChannelRequest.writeExitSignal(data, 9, "TERM", false, "结束", "zh")
+    assert second == 0 and data.resize(int(last))
+    auto parsed, reason = ssh.ChannelRequest.readExitSignal(data.toBytes())
+    assert parsed == 0
+    println(reason.Signal.Size, reason.CoreDumped, reason.Message.Size, reason.Language.Size)
+    return 0
+end

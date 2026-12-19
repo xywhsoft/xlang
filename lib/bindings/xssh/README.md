@@ -1,6 +1,6 @@
 # xssh 线格式与报文编解码
 
-这个候选包采用 XRT 的 xssh 合并头。原生层含 586 个公开函数，当前面向 xlang 的接口覆盖线格式、报文编解码、通道窗口、关闭状态、回复队列、单通道管理、通道消息、全局消息、通道收发和终端参数的 164 个函数。其他模块仍在接入。只需本机数据即可运行以下示例。
+这个候选包采用 XRT 的 xssh 合并头。原生层含 586 个公开函数，当前面向 xlang 的接口覆盖线格式、报文编解码、通道窗口、关闭状态、回复队列、单通道管理、通道消息、全局消息、通道收发、终端参数和通道请求的 185 个函数。其他模块仍在接入。只需本机数据即可运行以下示例。
 
 | 顺序 | 运行命令 | 观察结果 |
 | --- | --- | --- |
@@ -34,6 +34,11 @@
 | 28 | `xl run examples/pty_modes.xl` | 写入并逐项读取回显和输入速率，结果为 `53 1` 和 `128 38400` |
 | 29 | `xl run examples/pty_size.xl` | 读取接收方编号、回复标记和终端名长度，窗口有 80 列、24 行 |
 | 30 | `xl run examples/pty_nested.xl` | 从完整消息中定位 6 字节的模式表，其中有一项，操作码为 1、值为 3 |
+| 31 | `xl run examples/request_env.xl` | 读取变量名和值的字节范围，在值中读出零字节 |
+| 32 | `xl run examples/request_window.xl` | 区分窗口大小和流量控制通知，观察回复标志 |
+| 33 | `xl run examples/request_exit.xl` | 分别读取状态码和退出说明。两个汉字占 6 个 UTF-8 字节 |
+| 34 | `xl run examples/request_subsystem.xl` | 比较普通消息的扩展字段和专用接口返回的名称，二者相差 4 字节长度前缀 |
+| 35 | `xl run examples/request_break.xl` | 读取中断持续时间 250 毫秒和请求回复标志 |
 
 安装匹配的包后进入其目录执行命令。在源码目录试用时把 `XLANG_PACKAGE_PATH` 设为仓库的 `lib/bindings` 绝对路径。
 
@@ -103,6 +108,12 @@
 使用 `TerminalModes.write` 逐项写入模式，再调用 `finish` 添加结束标记。将实际写入的内容作为 `ChannelPty.write` 的最后一个数据参数。每项占 5 字节，另留 1 字节给结束标记。空模式表也可以传入空字节串。
 
 `TerminalModes.read` 先验证长度，返回包含 `Count`、`Index` 和 `Unsupported` 的游标。每次调用 `next` 都要传入同一份未改动的输入，使用返回的新游标继续读取。游标只保存范围和进度，不持有底层地址。遇到操作码 160 及以上时，按协议保留已经识别的各项并设置 `Unsupported`。若结束标记后仍有数据，读取会返回协议错误。
+
+## 通道请求
+
+`ChannelRequest` 负责内存中的消息编解码，不会执行消息所描述的操作。`Shell`、`Exec`、`Subsystem`、`Env` 和 `Break` 的写入方法可以设置回复标志。`WindowChange`、`XonXoff`、`Signal`、`ExitStatus` 和 `ExitSignal` 使用协议规定的无回复格式。信号名使用 `TERM` 等短名，可先用 `signalValid` 检查。
+
+读取方法接受完整的请求消息，包括通道消息类型、编号、请求名称、回复标志及参数。若一份输入包含多条消息，另传 `WireRange` 限定当前消息。名称、文本及二进制字段的结果范围都从原输入开头计算。只有状态为 `XSSH_OK` 时才使用返回的字段。对于未知请求类型，使用 `ChannelMessage.readRequest` 查看通用字段。
 
 ## 验收
 

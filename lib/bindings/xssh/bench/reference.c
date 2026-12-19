@@ -482,3 +482,45 @@ int xsshPtyReference(size_t count, int scenario, SshSample* sample)
     sample->Reallocations -= before.Reallocations;
     return 1;
 }
+
+int xsshRequestReference(size_t count, int scenario, SshSample* sample)
+{
+    const xbytesview name = {(cbytes)"ITEM", 4}, data = {(cbytes)"a\0b", 3};
+    const xstrview signal = {"TERM", 4}, message = {"done", 4}, language = {"en", 2};
+    uint8 output[64];
+    xsshwriter source = {output, sizeof(output), 0};
+    if (xrtSshChannelEnvWrite(&source, 7, true, name, data) != XSSH_OK || source.Size != 28) return 0;
+    SshSample before;
+    xsshSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        xsshwriter writer = {output, sizeof(output), 0};
+        xsshchannelrequest request;
+        if (scenario == 0) {
+            if (!xrtSshChannelSignalValid(signal)) return 0;
+        } else if (scenario == 1) {
+            if (xrtSshChannelEnvWrite(&writer, 7, true, name, data) != XSSH_OK || writer.Size != 28) return 0;
+        } else if (scenario == 2 || scenario == 3) {
+            xsshchannelenv env;
+            if (xrtSshChannelRequestRead((xbytesview){output, 28}, &request) != XSSH_OK ||
+                xrtSshChannelEnvRead(&request, &env) != XSSH_OK || request.Recipient != 7 ||
+                env.Value.Data != output + 25 || env.Value.Size != 3) return 0;
+        } else if (scenario == 4) {
+            xsshchannelexitsignal result;
+            if (xrtSshChannelExitSignalWrite(&writer, 7, signal, false, message, language) != XSSH_OK ||
+                xrtSshChannelRequestRead((xbytesview){output, writer.Size}, &request) != XSSH_OK ||
+                xrtSshChannelExitSignalRead(&request, &result) != XSSH_OK ||
+                result.Language.Size != 2 || result.Message.Size != 4) return 0;
+        } else {
+            xsshchannelenv env;
+            if (xrtSshChannelRequestRead((xbytesview){output, 27}, &request) != XSSH_OK ||
+                xrtSshChannelEnvRead(&request, &env) != XSSH_NEED_MORE) return 0;
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return 1;
+}

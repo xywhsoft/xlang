@@ -1,0 +1,62 @@
+import "xssh" as s
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func main(...) as int
+    auto data = Buffer(96)
+    assert data.resize(96)
+    auto name = b"NAME"
+    auto value = b"ABC"
+    auto signal = "TERM"
+    auto message = "测试"
+    auto language = "zh"
+    s.WireRange part
+    part.Offset = 0
+    bool allocated = true
+    assert failAfter(0)
+    try
+        auto a, first = s.ChannelRequest.writeEnv(data, 7, false, name, value)
+        assert a == 0
+        part.Size = first
+        auto b, env = s.ChannelRequest.readEnv(data, part)
+        assert b == 0 and env.Value.Size == 3
+        assert s.ChannelRequest.signalValid(signal)
+        auto c, second = s.ChannelRequest.writeExitSignal(data, 9, signal, false, message, language)
+        assert c == 0
+        part.Size = second
+        auto d, notice = s.ChannelRequest.readExitSignal(data, part)
+        assert d == 0 and notice.Message.Size == 6 and notice.Language.Size == 2
+        allocated = failureTriggered()
+    finally
+        clearFailure()
+    end
+    assert not allocated
+    println("xssh channel request reads and writes under zero allocation budget passed")
+    return 0
+end

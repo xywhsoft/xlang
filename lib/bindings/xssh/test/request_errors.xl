@@ -1,0 +1,34 @@
+import "xssh" as s
+
+func main(...) as int
+    auto data = Buffer(96)
+    assert data.resize(96)
+    auto raw = data.toBytes()
+    auto bad, at = s.ChannelRequest.writeSignal(data, 7, "SIGINT", 1)
+    auto invalid, endAt = s.ChannelRequest.writeExitSignal(data, 7, "INT", false, "ok", "en us", 2)
+    auto full, pos = s.ChannelRequest.writeWindowChange(data, 3, 80, 24, 0, 0, 80)
+    assert bad == s.XSSH_ERROR_ARGUMENT and at == 1 and invalid == s.XSSH_ERROR_ARGUMENT and endAt == 2
+    assert full == s.XSSH_ERROR_SPACE and pos == 80 and raw == data.toBytes()
+    s.WireRange part
+    part.Offset = 0
+    auto first, size = s.ChannelMessage.writeRequest(data, 7, s.XSSH_CHANNEL_REQUEST_EXIT_STATUS, true, b"\0\0\0\x01")
+    assert first == 0
+    part.Size = size
+    auto wrong, blank = s.ChannelRequest.readExitStatus(data, part)
+    assert wrong == s.XSSH_ERROR_ARGUMENT and blank.Status == 0 and blank.Recipient == 0
+    auto second, used = s.ChannelMessage.writeRequest(data, 7, s.XSSH_CHANNEL_REQUEST_SIGNAL, false, b"\0\0\0\x06SIGINT")
+    assert second == 0
+    part.Size = used
+    auto protocol, empty = s.ChannelRequest.readSignal(data, part)
+    assert protocol == s.XSSH_ERROR_PROTOCOL and empty.Signal.Offset == 0 and empty.Signal.Size == 0
+    auto third, length = s.ChannelMessage.writeRequest(data, 7, s.XSSH_CHANNEL_REQUEST_SHELL, true, b"x")
+    assert third == 0 and data.resize(int(length))
+    auto tail, unused = s.ChannelRequest.readShell(data.toBytes())
+    assert tail == s.XSSH_ERROR_PROTOCOL and not unused.WantReply
+    part.Offset = c_size(uint64(18446744073709551615))
+    part.Size = 2
+    auto bounds, missing = s.ChannelRequest.readSubsystem(data, part)
+    assert bounds == s.XSSH_ERROR_ARGUMENT and missing.Subsystem.Size == 0
+    println("xssh channel requests reject invalid replies, names, tails and overflow passed")
+    return 0
+end

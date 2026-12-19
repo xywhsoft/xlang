@@ -1,0 +1,39 @@
+import "xssh" as s
+
+func main(...) as int
+    auto out = Buffer(160)
+    assert out.resize(160)
+    auto ok, first = s.ChannelRequest.writeShell(out, 3, true, 2)
+    auto wrote, second = s.ChannelRequest.writeExec(out, 4, false, b"x\0y", first)
+    auto done, third = s.ChannelRequest.writeSubsystem(out, 5, true, b"demo", second)
+    auto status, used = s.ChannelRequest.writeEnv(out, 6, false, b"TEST", b"\0hi\0", third)
+    assert ok == 0 and wrote == 0 and done == 0 and status == 0
+    auto raw = out.toBytes()
+    s.WireRange part
+    part.Offset = 2
+    part.Size = first - 2
+    auto a, shell = s.ChannelRequest.readShell(raw, part)
+    assert a == 0 and shell.Recipient == 3 and shell.WantReply
+    part.Offset = first
+    part.Size = second - first
+    auto b, binary = s.ChannelRequest.readExec(out, part)
+    assert b == 0 and binary.Recipient == 4 and not binary.WantReply
+    assert binary.Command.Size == 3 and binary.Command.Offset == second - 3
+    auto byteCode, byteValue, next = s.WireReader.readByte(raw, binary.Command.Offset + 1)
+    assert byteCode == 0 and byteValue == 0 and next == second - 1
+    part.Offset = second
+    part.Size = third - second
+    auto c, sub = s.ChannelRequest.readSubsystem(raw, part)
+    assert c == 0 and sub.Recipient == 5 and sub.WantReply
+    assert sub.Subsystem.Size == 4 and sub.Subsystem.Offset == third - 4
+    part.Offset = third
+    part.Size = used - third
+    auto d, env = s.ChannelRequest.readEnv(out, part)
+    assert d == 0 and env.Recipient == 6 and not env.WantReply
+    assert env.Name.Size == 4 and env.Name.Offset == used - 12
+    assert env.Value.Size == 4 and env.Value.Offset == used - 4
+    auto wrong, absent = s.ChannelRequest.readExec(raw, part)
+    assert wrong == s.XSSH_ERROR_ARGUMENT and absent.Command.Size == 0 and absent.Recipient == 0
+    println("xssh channel request session fields and binary ranges passed")
+    return 0
+end

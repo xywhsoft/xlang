@@ -1,0 +1,13 @@
+import "xssh" as ssh
+
+func main(...) as int
+    auto data = Buffer(128)
+    assert data.resize(128)
+    // 检查中断持续时间和回复标志。所有操作都在内存中完成。
+    auto wrote, size = ssh.ChannelRequest.writeBreak(data, 3, true, 250)
+    assert wrote == 0 and data.resize(int(size))
+    auto status, pause = ssh.ChannelRequest.readBreak(data)
+    assert status == 0
+    println(pause.Recipient, pause.WantReply, pause.LengthMs)
+    return 0
+end

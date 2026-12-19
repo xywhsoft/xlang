@@ -1,0 +1,16 @@
+import "xssh" as ssh
+
+func main(...) as int
+    auto data = Buffer(128)
+    assert data.resize(128)
+    // 名称和值按字节记录，这条示例消息的值中有一个零字节。
+    auto code, used = ssh.ChannelRequest.writeEnv(data, 7, true, b"COLOR", b"a\0b")
+    assert code == ssh.XSSH_OK and data.resize(int(used))
+    auto status, env = ssh.ChannelRequest.readEnv(data)
+    assert status == ssh.XSSH_OK
+    println(env.Recipient, env.WantReply, env.Name.Size, env.Value.Size)
+    auto read, value, next = ssh.WireReader.readByte(data, env.Value.Offset + 1)
+    assert read == ssh.XSSH_OK
+    println(value)
+    return 0
+end

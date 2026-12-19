@@ -1,0 +1,76 @@
+import "xssh" as s
+
+extern "SshSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xsshSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xsshRequestReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto name = b"ITEM"
+    auto data = b"a\0b"
+    auto signal = "TERM"
+    auto message = "done"
+    auto language = "en"
+    auto output = Buffer(64)
+    assert output.resize(64)
+    auto code, used = s.ChannelRequest.writeEnv(output, 7, true, name, data)
+    assert code == 0 and used == 28
+    auto raw = output.toBytes()
+    s.WireRange part
+    part.Offset = 0
+    part.Size = used
+    s.WireRange short
+    short.Offset = 0
+    short.Size = used - 1
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            assert s.ChannelRequest.signalValid(signal)
+        elseif scenario == 1 then
+            auto wrote, size = s.ChannelRequest.writeEnv(output, 7, true, name, data)
+            assert wrote == 0 and size == 28
+        elseif scenario == 2 then
+            auto read, env = s.ChannelRequest.readEnv(raw, part)
+            assert read == 0 and env.Recipient == 7 and env.Value.Offset == 25 and env.Value.Size == 3
+        elseif scenario == 3 then
+            auto read, env = s.ChannelRequest.readEnv(output, part)
+            assert read == 0 and env.Recipient == 7 and env.Value.Offset == 25 and env.Value.Size == 3
+        elseif scenario == 4 then
+            auto wrote, size = s.ChannelRequest.writeExitSignal(output, 7, signal, false, message, language)
+            assert wrote == 0
+            part.Size = size
+            auto parsed, result = s.ChannelRequest.readExitSignal(output, part)
+            assert parsed == 0 and result.Language.Size == 2 and result.Message.Size == 4
+        else
+            auto read, invalid = s.ChannelRequest.readEnv(raw, short)
+            assert read == s.XSSH_NEED_MORE
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "signal" or name == "write" or name == "bytes" or name == "buffer" or name == "notice" or name == "short"
+    auto mode = c_int(name == "signal" ? 0 : (name == "write" ? 1 : (name == "bytes" ? 2 : (name == "buffer" ? 3 : (name == "notice" ? 4 : 5)))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

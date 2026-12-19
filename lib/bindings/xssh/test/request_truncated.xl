@@ -1,0 +1,32 @@
+import "xssh" as s
+
+func main(...) as int
+    auto data = Buffer(96)
+    assert data.resize(96)
+    auto wrote, used = s.ChannelRequest.writeExitSignal(data, 9, "ABRT", true, "detail", "en", 3)
+    assert wrote == 0
+    s.WireRange part
+    part.Offset = 3
+    auto raw = data.toBytes()
+    for i in range(int(used) - 3)
+        part.Size = c_size(i)
+        auto status, empty = s.ChannelRequest.readExitSignal(raw, part)
+        assert status == s.XSSH_NEED_MORE and empty.Recipient == 0 and not empty.CoreDumped
+        assert empty.Signal.Size == 0 and empty.Message.Size == 0 and empty.Language.Size == 0
+    end
+    part.Size = used - 3
+    auto ok, view = s.ChannelRequest.readExitSignal(raw, part)
+    assert ok == 0 and view.CoreDumped and view.Message.Size == 6
+    part.Size += 1
+    auto extra, none = s.ChannelRequest.readExitSignal(raw, part)
+    assert extra == s.XSSH_ERROR_PROTOCOL and none.Signal.Size == 0
+    for i in range(int(used) - 3)
+        auto out = Buffer(i + 3)
+        assert out.resize(i + 3)
+        auto original = out.toBytes()
+        auto short, pos = s.ChannelRequest.writeExitSignal(out, 9, "ABRT", true, "detail", "en", 3)
+        assert short == s.XSSH_ERROR_SPACE and pos == 3 and out.toBytes() == original
+    end
+    println("xssh exit notice all short prefixes and writer capacities passed")
+    return 0
+end

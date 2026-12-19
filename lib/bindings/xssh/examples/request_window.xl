@@ -1,0 +1,22 @@
+import "xssh" as ssh
+
+func main(...) as int
+    auto data = Buffer(128)
+    assert data.resize(128)
+    // 窗口变化与流量控制属于两条独立的消息。
+    auto first, split = ssh.ChannelRequest.writeWindowChange(data, 9, 100, 36, 900, 576)
+    auto second, used = ssh.ChannelRequest.writeXonXoff(data, 9, true, split)
+    assert first == 0 and second == 0
+    ssh.WireRange part
+    part.Offset = 0
+    part.Size = split
+    auto code, window = ssh.ChannelRequest.readWindowChange(data, part)
+    assert code == 0
+    println(window.Columns, window.Rows, window.PixelWidth, window.PixelHeight)
+    part.Offset = split
+    part.Size = used - split
+    auto status, flow = ssh.ChannelRequest.readXonXoff(data, part)
+    assert status == 0
+    println(flow.ClientCanDo, flow.WantReply)
+    return 0
+end

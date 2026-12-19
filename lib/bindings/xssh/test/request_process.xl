@@ -1,0 +1,32 @@
+import "xssh" as s
+
+func main(...) as int
+    auto data = Buffer(128)
+    assert data.resize(128)
+    assert s.ChannelRequest.signalValid("TERM") and s.ChannelRequest.signalValid("USR1")
+    assert not s.ChannelRequest.signalValid("SIGTERM") and not s.ChannelRequest.signalValid("")
+    assert not s.ChannelRequest.signalValid("A,B")
+    auto a, first = s.ChannelRequest.writeSignal(data, 13, "TERM")
+    auto b, second = s.ChannelRequest.writeExitSignal(data, 14, "ABRT", true, "退出", "zh-CN", first)
+    auto c, third = s.ChannelRequest.writeExitStatus(data, 15, c_uint(4294967295), second)
+    assert a == 0 and b == 0 and c == 0
+    s.WireRange part
+    part.Offset = 0
+    part.Size = first
+    auto read, sig = s.ChannelRequest.readSignal(data, part)
+    assert read == 0 and sig.Recipient == 13 and not sig.WantReply
+    assert sig.Signal.Size == 4 and sig.Signal.Offset == first - 4
+    part.Offset = first
+    part.Size = second - first
+    auto code, reason = s.ChannelRequest.readExitSignal(data.toBytes(), part)
+    assert code == 0 and reason.Recipient == 14 and reason.CoreDumped and not reason.WantReply
+    assert reason.Language.Size == 5 and reason.Language.Offset == second - 5
+    assert reason.Message.Size == 6 and reason.Message.Offset == second - 15
+    assert reason.Signal.Size == 4 and reason.Signal.Offset == second - 24
+    part.Offset = second
+    part.Size = third - second
+    auto result, status = s.ChannelRequest.readExitStatus(data, part)
+    assert result == 0 and status.Recipient == 15 and not status.WantReply and status.Status == c_uint(4294967295)
+    println("xssh channel signal validation and exit status widths passed")
+    return 0
+end

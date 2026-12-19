@@ -48,11 +48,11 @@ class WireMapping(unittest.TestCase):
         self.assertEqual(set(mapping), set(ssh.wire(functions) | ssh.packet(functions) | ssh.codec(functions) |
                                             ssh.channel(functions) | ssh.reply_queue(functions) |
                                             ssh.channel_core(functions) | ssh.messages(functions) |
-                                            ssh.channel_io(functions) | ssh.pty(functions)))
-        self.assertEqual(len(mapping), 164)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 233)
-        self.assertEqual(sum(row["direct"] for row in mapping.values()), 26)
-        self.assertEqual(len(constants), 110)
+                                            ssh.channel_io(functions) | ssh.pty(functions) | ssh.requests(functions)))
+        self.assertEqual(len(mapping), 185)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 284)
+        self.assertEqual(sum(row["direct"] for row in mapping.values()), 27)
+        self.assertEqual(len(constants), 120)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
 
     def test_io_stream_width(self):
@@ -129,6 +129,36 @@ class WireMapping(unittest.TestCase):
 
     def test_io_borrow_release(self):
         self.reject("native/channel_io.c", "entry == &list->local", "entry != &list->local")
+
+    def test_request_length(self):
+        self.reject("src/requests.xl", "c_uint LengthMs", "c_uchar LengthMs")
+
+    def test_request_env(self):
+        self.reject("src/requests.xl", "WireRange Value", "c_size Value")
+
+    def test_request_constant(self):
+        self.reject("src/requests.xl", "\"xon-xoff\"", "\"xon\"")
+
+    def test_request_direct(self):
+        self.reject("src/requests.xl", "xrtSshChannelSignalValid", "xrtSshNameValid")
+
+    def test_request_range(self):
+        self.reject("src/requests.xl", "readExec(Buffer input, WireRange range)", "readExec(Buffer input)")
+
+    def test_request_shape(self):
+        self.reject("include/xlang_xssh_requests.h", "columns, rows, pixelWidth, pixelHeight);", "rows, columns, pixelWidth, pixelHeight);")
+
+    def test_request_message(self):
+        self.reject("include/xlang_xssh_requests.h", "xl6SshMessageRange(input, value.Message.Data", "xl6SshMessageRange(payload.Data, value.Message.Data")
+
+    def test_request_envelope(self):
+        self.reject("include/xlang_xssh_requests.h", "xrtSshChannelRequestRead(payload, &request)", "XSSH_OK")
+
+    def test_request_args(self):
+        self.reject("include/xlang_xssh_requests.h", "recipient, wantReply, name, value);", "recipient, wantReply, value, name);")
+
+    def test_request_status(self):
+        self.reject("include/xlang_xssh_requests.h", "xrtSshChannelExitStatusRead(&request, &value)", "xrtSshChannelBreakRead(&request, &value)")
 
     def test_codec_native_operation(self):
         self.reject("include/xlang_xssh_codec.h", "xrtSshPacketCodecWriteCommit(", "xrtSshPacketCodecWriteAbort(")
