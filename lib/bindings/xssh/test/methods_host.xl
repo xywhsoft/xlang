@@ -1,0 +1,34 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    auto key = b"\0\0\0\x04demo\x01"
+    auto signature = b"\0\0\0\x04demo\0\0\0\x02AB"
+    auto data = block(200)
+    auto a, n = s.AuthMethod.writeHostBased(data, "test", "demo", key, "local.test.", "示例", signature, 2)
+    assert a == 0 and data.resize(int(n))
+    s.WireRange part
+    part.Offset = 2
+    part.Size = n - 2
+    auto b, row = s.AuthMethod.readHostBased(data, part)
+    assert b == 0 and row.User.Offset == 7 and row.User.Size == 4 and row.Algorithm.Size == 4
+    assert row.PublicKey.Size == 9 and row.HostName.Size == 11 and row.ClientUser.Size == 6
+    assert row.Signature.Offset + row.Signature.Size == n and row.Signature.Size == 14
+    auto input = data.toBytes()
+    for i in range(int(n) - 2)
+        part.Size = c_size(i)
+        auto c, empty = s.AuthMethod.readHostBased(input, part)
+        assert c != 0 and empty.HostName.Size == 0 and empty.Signature.Offset == 0
+    end
+    part.Offset = 1
+    part.Size = n
+    auto d, outside = s.AuthMethod.readHostBased(input, part)
+    assert d == s.XSSH_ERROR_ARGUMENT and outside.PublicKey.Size == 0
+    println("xssh host based UTF8, relative input, signature and all short prefixes passed")
+    return 0
+end

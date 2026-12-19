@@ -1,0 +1,26 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    assert s.XSSH_MSG_USERAUTH_PASSWD_CHANGEREQ == s.XSSH_MSG_USERAUTH_PK_OK
+    auto data = block(80)
+    auto a, n = s.AuthMethod.writePasswordPrompt(data, "提示", "zh", 7)
+    assert a == 0 and data.resize(int(n))
+    s.WireRange part
+    part.Offset = 7
+    part.Size = n - 7
+    auto b, row = s.AuthMethod.readPasswordPrompt(data.toBytes(), part)
+    assert b == 0 and row.Prompt.Offset == 12 and row.Prompt.Size == 6 and row.Language.Size == 2
+    auto c, other = s.AuthMethod.readPublicKeyOk(data, part)
+    assert c != 0 and other.PublicKey.Size == 0
+    part.Offset = n + 1
+    auto d, outside = s.AuthMethod.readPasswordPrompt(data, part)
+    assert d == s.XSSH_ERROR_ARGUMENT and outside.Language.Size == 0
+    println("xssh shared method number, UTF8 prompt and absolute ranges passed")
+    return 0
+end

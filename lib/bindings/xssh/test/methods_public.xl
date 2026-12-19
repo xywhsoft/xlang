@@ -1,0 +1,33 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    auto key = b"\0\0\0\x04demo\x01"
+    auto signature = b"\0\0\0\x04demo\0\0\0\x02AB"
+    auto data = block(160)
+    auto a, n = s.AuthMethod.writePublicKey(data, "test", "demo", key, 2)
+    s.WireRange part
+    part.Offset = 2
+    part.Size = n - 2
+    auto b, check = s.AuthMethod.readPublicKey(data.toBytes(), part)
+    assert a == 0 and b == 0 and not check.HasSignature and check.User.Offset == 7
+    assert check.PublicKey.Size == 9 and check.Signature.Offset == 0 and check.Signature.Size == 0
+    auto c, size = s.AuthMethod.writePublicKeySigned(data, "test", "demo", key, signature)
+    assert c == 0 and data.resize(int(size))
+    auto d, req = s.AuthMethod.readPublicKey(data)
+    assert d == 0 and req.HasSignature and req.Signature.Size == 14
+    assert req.Signature.Offset + req.Signature.Size == size
+    for i in range(int(size))
+        part.Offset = 0
+        part.Size = c_size(i)
+        auto e, blank = s.AuthMethod.readPublicKey(data, part)
+        assert e != 0 and blank.User.Size == 0 and blank.PublicKey.Size == 0
+    end
+    println("xssh public key optional and present signature framing and prefixes passed")
+    return 0
+end

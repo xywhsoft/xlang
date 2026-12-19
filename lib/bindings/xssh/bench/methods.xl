@@ -1,0 +1,68 @@
+import "xssh" as s
+
+extern "SshSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xsshSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xsshMethodsReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto output = Buffer(128)
+    auto input = Buffer(128)
+    assert output.resize(128) and input.resize(128)
+    auto host = "demo.test"
+    auto name = "test"
+    auto algo = "demo"
+    auto lang = "en"
+    auto key = b"\0\0\0\x04demo\x01"
+    auto signature = b"\0\0\0\x04demo\0\0\0\x02AB"
+    auto a, n = s.AuthMethod.writePublicKeySigned(input, name, algo, key, signature)
+    assert a == 0 and n == 80 and input.resize(int(n))
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            assert s.AuthMethod.hostNameValid(host)
+        elseif scenario == 1 then
+            auto b, n1 = s.AuthMethod.writePasswordPrompt(output, algo, lang)
+            assert b == 0 and n1 == 15
+        elseif scenario == 2 then
+            auto c, n2 = s.AuthMethod.writePublicKeyOk(output, algo, key)
+            assert c == 0 and n2 == 22
+        elseif scenario == 3 then
+            auto d, n3 = s.AuthMethod.writePublicKeySigned(output, name, algo, key, signature)
+            assert d == 0 and n3 == 80
+        elseif scenario == 4 then
+            auto e, row = s.AuthMethod.readPublicKey(input)
+            assert e == 0 and row.HasSignature and row.Signature.Size == 14
+        else
+            auto f, n4 = s.AuthMethod.writeHostBased(output, name, algo, key, host, name, signature)
+            assert f == 0 and n4 == 100
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "name" or name == "prompt" or name == "reply" or name == "signed" or name == "parsekey" or name == "host"
+    auto mode = c_int(name == "name" ? 0 : (name == "prompt" ? 1 : (name == "reply" ? 2 : (name == "signed" ? 3 : (name == "parsekey" ? 4 : 5)))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

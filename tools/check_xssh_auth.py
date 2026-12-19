@@ -9,7 +9,8 @@ BUFFER = '@c_span(0,"void*","size_t")'
 
 
 def auth_wire(items):
-    guards = {"if defined(XSSH_FEATURE_AUTH_" + name + ")" for name in ("MESSAGE", "KEYBOARD", "GUARD")}
+    guards = {"if defined(XSSH_FEATURE_AUTH_" + name + ")" for name in (
+        "MESSAGE", "KEYBOARD", "GUARD", "PASSWORD", "PUBLICKEY", "HOSTBASED")}
     return {name: rows for name, rows in items.items() if guards.intersection(rows[0]["guards"])}
 
 
@@ -38,6 +39,11 @@ def render(table):
         "AuthRequest": "xstrview User, xstrview Service, xstrview Method, xbytesview Fields",
         "AuthFailure": "xstrview Methods, bool PartialSuccess",
         "AuthBanner": "xstrview Message, xstrview Language",
+        "AuthPassword": "xstrview User, bool Change, xstrview Password, xstrview NewPassword",
+        "AuthPasswordPrompt": "xstrview Prompt, xstrview Language",
+        "AuthPublicKey": "xstrview User, bool HasSignature, xstrview Algorithm, xbytesview PublicKey, xbytesview Signature",
+        "AuthPublicKeyOk": "xstrview Algorithm, xbytesview PublicKey",
+        "AuthHostBased": "xstrview User, xstrview Algorithm, xbytesview PublicKey, xstrview HostName, xstrview ClientUser, xbytesview Signature",
         "AuthKeyboard": "xstrview User, xstrview Language, xstrview Submethods",
         "AuthKeyboardPrompt": "xstrview Prompt, bool Echo",
         "AuthKeyboardChallenge": "xstrview Name, xstrview Instruction, xstrview Language, uint32 Count, uint32 Index, xsshreader Reader",
@@ -99,7 +105,13 @@ def render(table):
         attrs = [BUFFER]
         params, cpp, args = [], [], []
         for i, token in enumerate(names, 1):
-            name = token.lstrip("*?")
+            name = token.lstrip("*?!")
+            if token.startswith("!"):
+                attrs.append(f'@c_span({i},"const void*","size_t")')
+                params.append("Buffer " + name)
+                cpp.extend(["const void* " + name, "size_t " + name + "Size"])
+                args.append("(xstrview){(const char*)" + name + ", " + name + "Size}")
+                continue
             args.append(name)
             if token.startswith("*"):
                 attrs.append(f"@c_bytes_view({i})")
@@ -112,7 +124,7 @@ def render(table):
                 attrs.append(f"@c_text_view({i})")
                 params.append("string " + name)
                 cpp.append("xstrview " + name)
-        attrs.append(f"@c_outputs(-1,{len(names) + 3})")
+        attrs.append(f"@c_outputs(-1,{len(cpp) + 3})")
         inputs = ", ".join(["Buffer output", *params, "c_size size=0"])
         expose(symbol, " ".join(attrs), f"write{label or op}({inputs}) as (c_int, c_size)")
         arguments = ", ".join(["&writer", *args])
@@ -155,7 +167,12 @@ def render(table):
                         code.extend(["    result->Range = range ? *range : (XL6SshRange){0, length};",
                                      "    result->Position = value.Reader.Position;"])
                     elif types[kind] == "WireRange":
-                        code.append(f"    result->{key} = xl6SshMessageRange(input, value.{key}.Data, value.{key}.Size);")
+                        # Absent fields use an unrelated empty literal or NULL in XRT.
+                        # Only subtract pointers into the original payload.
+                        guard = {("AuthPassword", "NewPassword"): "Change",
+                                 ("AuthPublicKey", "Signature"): "HasSignature"}.get((name, key))
+                        condition = f"if (value.{guard}) " if guard else ""
+                        code.append(f"    {condition}result->{key} = xl6SshMessageRange(input, value.{key}.Data, value.{key}.Size);")
                     else:
                         code.append(f"    result->{key} = value.{key};")
             code.append("    return XSSH_OK;")
@@ -234,6 +251,24 @@ static inline int xl6SshAuthKeyboardResponseWrite(void* output, size_t capacity,
         else:
             code.append("    *result = xl6SshMessageRange(input, entry.Data, entry.Size);")
         code.extend(["    *found = true;", "}", ""])
+    owner = "AuthMethod"
+    source.extend(["end", "", "export class AuthMethod"])
+    expose("HostNameValid", "@c_text_view(0)", "hostNameValid(string hostName) as bool", direct=True)
+    key = ["user", "algorithm", "*publicKey"]
+    host = [*key, "hostName", "clientUser"]
+    for op, names in (("Password", ["user", "!password"]),
+                      ("PasswordChange", ["user", "!password", "!newPassword"]),
+                      ("PasswordPrompt", ["prompt", "language"]),
+                      ("PublicKey", key),
+                      ("PublicKeySigned", [*key, "*signature"]),
+                      ("PublicKeySignData", ["*sessionId", *key]),
+                      ("PublicKeyOk", ["algorithm", "*publicKey"]),
+                      ("HostBased", [*host, "*signature"]),
+                      ("HostBasedSignData", ["*sessionId", *host])):
+        write(op, names)
+    for op in ("Password", "PasswordPrompt", "PublicKey", "PublicKeyOk", "HostBased"):
+        read(op, "Auth" + op)
+
     owner = "AuthGuard"
     source.extend(["end", "", "export class AuthGuard"])
     expose("GuardPolicyInit", "@c_output(0)", "policyInit() as AuthGuardPolicy", direct=True)

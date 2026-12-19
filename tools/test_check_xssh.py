@@ -70,10 +70,10 @@ class WireMapping(unittest.TestCase):
                                             ssh.hostkey(functions) | ssh.known_hosts(functions) |
                                             ssh.kex_method(functions) | ssh.kex_session(functions) | ssh.kex_exchange(functions) |
                                             ssh.auth_wire(functions)))
-        self.assertEqual(len(mapping), 377)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 599)
-        self.assertEqual(sum(row["direct"] for row in mapping.values()), 37)
-        self.assertEqual(len(constants), 284)
+        self.assertEqual(len(mapping), 392)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 629)
+        self.assertEqual(sum(row["direct"] for row in mapping.values()), 38)
+        self.assertEqual(len(constants), 287)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
 
     def test_io_stream_width(self):
@@ -252,6 +252,42 @@ class WireMapping(unittest.TestCase):
 
     def test_exchange_range(self):
         self.reject("include/xlang_xssh_kex_exchange.h", "direction, input, size, NULL", "direction, input, 0, NULL")
+
+    def test_method_password_optional(self):
+        self.reject("include/xlang_xssh_auth.h", "if (value.Change) result->NewPassword", "result->NewPassword")
+
+    def test_method_signature_optional(self):
+        self.reject("include/xlang_xssh_auth.h", "if (value.HasSignature) result->Signature", "result->Signature")
+
+    def test_method_new_password(self):
+        self.reject("include/xlang_xssh_auth.h", "newPassword, newPasswordSize", "password, passwordSize")
+
+    def test_method_key_fields(self):
+        self.reject("include/xlang_xssh_auth.h", "value.PublicKey.Data, value.PublicKey.Size", "value.User.Data, value.User.Size")
+
+    def test_method_client_identity(self):
+        self.reject("include/xlang_xssh_auth.h", "value.ClientUser.Data", "value.User.Data")
+
+    def test_method_key_status(self):
+        self.reject("include/xlang_xssh_auth.h", "result->HasSignature = value.HasSignature", "result->HasSignature = true")
+
+    def test_method_password_kind(self):
+        self.reject("include/xlang_xssh_auth.h", "result->Change = value.Change", "result->Change = false")
+
+    def test_method_host_name(self):
+        self.reject("include/xlang_xssh_auth.h", "value.HostName.Data, value.HostName.Size", "value.User.Data, value.User.Size")
+
+    def test_method_host_sign(self):
+        self.reject("include/xlang_xssh_auth.h", "publicKey, hostName, clientUser);", "publicKey, clientUser, hostName);")
+
+    def test_method_key_sign(self):
+        self.reject("include/xlang_xssh_auth.h", "&writer, sessionId, user, algorithm, publicKey);", "&writer, publicKey, user, algorithm, sessionId);")
+
+    def test_method_signature_data(self):
+        self.reject("include/xlang_xssh_auth.h", "value.Signature.Data", "value.PublicKey.Data")
+
+    def test_method_key_parse(self):
+        self.reject("include/xlang_xssh_auth.h", "xrtSshAuthPublicKeyOkRead(payload, &value)", "xrtSshAuthPublicKeyRead(payload, &value)")
 
     def test_auth_policy_timer(self):
         self.reject("src/auth.xl", "int64 TimeoutMs", "c_uint TimeoutMs")

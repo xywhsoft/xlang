@@ -1,0 +1,20 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    // 以下二进制字段只是合成的格式样本，不具有签名效力。
+    auto key = b"\0\0\0\x04demo\x01"
+    auto signature = b"\0\0\0\x04demo\0\0\0\x02AB"
+    auto packet = block(160)
+    auto a, n = s.AuthMethod.writeHostBased(packet, "test", "demo", key, "node.test", "client", signature)
+    assert a == 0 and packet.resize(int(n))
+    auto b, view = s.AuthMethod.readHostBased(packet)
+    assert b == 0
+    println(view.User.Size, view.HostName.Size, view.ClientUser.Size)
+    return 0
+end

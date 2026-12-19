@@ -1,0 +1,28 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    auto key = b"\0\0\0\x04demo\x01"
+    auto signature = b"\0\0\0\x04demo\0\0\0\x02AB"
+    auto wire = block(256)
+    auto plain = block(256)
+    auto a, na = s.AuthMethod.writePublicKeySigned(wire, "test", "demo", key, signature)
+    auto b, nb = s.AuthMethod.writePublicKeySignData(plain, b"abc", "test", "demo", key)
+    assert a == 0 and b == 0 and nb == na - 18 + 7
+    auto prefix = Buffer(b"\0\0\0\x03abc")
+    assert wire.resize(int(na) - 18) and plain.resize(int(nb))
+    assert prefix.append(wire) and prefix.toBytes() == plain.toBytes()
+    assert wire.resize(256) and plain.resize(256)
+    auto c, nc = s.AuthMethod.writeHostBased(wire, "test", "demo", key, "local.test", "dev", signature)
+    auto d, nd = s.AuthMethod.writeHostBasedSignData(plain, b"abc", "test", "demo", key, "local.test", "dev")
+    assert c == 0 and d == 0 and nd == nc - 18 + 7
+    assert prefix.resize(7) and wire.resize(int(nc) - 18) and plain.resize(int(nd))
+    assert prefix.append(wire) and prefix.toBytes() == plain.toBytes()
+    println("xssh public key and host based signing input framing passed")
+    return 0
+end

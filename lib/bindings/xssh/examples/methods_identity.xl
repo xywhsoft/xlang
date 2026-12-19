@@ -1,0 +1,8 @@
+import "xssh" as s
+
+func main(...) as int
+    // 这里只检查名称格式。主机身份和访问权限需要另外核实。
+    println(s.AuthMethod.hostNameValid("node.test."))
+    println(s.AuthMethod.hostNameValid("node..test"))
+    return 0
+end

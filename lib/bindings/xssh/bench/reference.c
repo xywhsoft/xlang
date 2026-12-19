@@ -1128,3 +1128,41 @@ int xsshAuthReference(size_t count, int scenario, SshSample* sample)
     sample->Reallocations -= before.Reallocations;
     return 1;
 }
+
+int xsshMethodsReference(size_t count, int scenario, SshSample* sample)
+{
+    uint8 data[128], input[128];
+    uint8 blob[] = {0,0,0,4,'d','e','m','o',1};
+    uint8 sig[] = {0,0,0,4,'d','e','m','o',0,0,0,2,'A','B'};
+    xbytesview key = {blob, sizeof(blob)}, signature = {sig, sizeof(sig)};
+    xstrview host = {"demo.test", 9}, name = {"test", 4}, algo = {"demo", 4}, lang = {"en", 2};
+    xsshwriter seed = {input, sizeof(input), 0};
+    if (xrtSshAuthPublicKeySignedWrite(&seed, name, algo, key, signature) || seed.Size != 80) return 0;
+    SshSample before;
+    xsshSampleHeap(&before);
+    double started = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        xsshwriter writer = {data, sizeof(data), 0};
+        if (scenario == 0) {
+            if (!xrtSshAuthHostNameValid(host)) return 0;
+        } else if (scenario == 1) {
+            if (xrtSshAuthPasswordPromptWrite(&writer, algo, lang) || writer.Size != 15) return 0;
+        } else if (scenario == 2) {
+            if (xrtSshAuthPublicKeyOkWrite(&writer, algo, key) || writer.Size != 22) return 0;
+        } else if (scenario == 3) {
+            if (xrtSshAuthPublicKeySignedWrite(&writer, name, algo, key, signature) || writer.Size != 80) return 0;
+        } else if (scenario == 4) {
+            xsshauthpublickey row;
+            if (xrtSshAuthPublicKeyRead((xbytesview){input, seed.Size}, &row) ||
+                !row.HasSignature || row.Signature.Size != 14) return 0;
+        } else {
+            if (xrtSshAuthHostBasedWrite(&writer, name, algo, key, host, name, signature) || writer.Size != 100) return 0;
+        }
+    }
+    double elapsed = xrtTimer() - started;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return 1;
+}

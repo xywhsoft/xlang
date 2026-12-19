@@ -1,0 +1,25 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    assert s.XSSH_AUTH_HOST_NAME_MAX == 254
+    assert s.AuthMethod.hostNameValid("a")
+    assert s.AuthMethod.hostNameValid("demo-2.TEST.")
+    assert not s.AuthMethod.hostNameValid("")
+    assert not s.AuthMethod.hostNameValid("-bad.test") and not s.AuthMethod.hostNameValid("bad-.test")
+    assert not s.AuthMethod.hostNameValid("a..b") and not s.AuthMethod.hostNameValid("a.b..")
+    assert not s.AuthMethod.hostNameValid("中文.test") and not s.AuthMethod.hostNameValid("a_b.test")
+    auto label = "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz0123456789a"
+    assert s.AuthMethod.hostNameValid(label)
+    assert not s.AuthMethod.hostNameValid(label + "x")
+    auto longest = label + "." + label + "." + label + "." + string.slice(label, 0, 61) + "."
+    assert s.AuthMethod.hostNameValid(longest)
+    assert not s.AuthMethod.hostNameValid(longest + "z")
+    println("xssh host name labels and absolute name length limits passed")
+    return 0
+end

@@ -1,0 +1,18 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    // 消息号 60 的含义随当前认证方法变化。此处读取密码更改提示。
+    auto packet = block(96)
+    auto a, n = s.AuthMethod.writePasswordPrompt(packet, "需要更新", "zh")
+    assert a == 0 and packet.resize(int(n))
+    auto b, view = s.AuthMethod.readPasswordPrompt(packet)
+    assert b == 0
+    println(view.Prompt.Size, view.Language.Size)
+    return 0
+end

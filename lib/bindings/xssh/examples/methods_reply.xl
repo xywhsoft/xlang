@@ -1,0 +1,19 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    // 用自定义的演示格式展示服务端回复的字段位置。
+    auto key = b"\0\0\0\x04demo\x01"
+    auto packet = block(96)
+    auto a, n = s.AuthMethod.writePublicKeyOk(packet, "demo", key)
+    assert a == 0 and packet.resize(int(n))
+    auto b, reply = s.AuthMethod.readPublicKeyOk(packet)
+    assert b == 0
+    println(reply.Algorithm.Size, reply.PublicKey.Offset, reply.PublicKey.Size)
+    return 0
+end

@@ -1,0 +1,23 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    auto key = b"\0\0\0\x04demo\x01"
+    auto data = block(128)
+    auto a, n = s.AuthMethod.writePublicKeyOk(data, "demo", key)
+    assert a == 0 and n == 22 and data.resize(int(n))
+    auto b, ack = s.AuthMethod.readPublicKeyOk(data.toBytes())
+    assert b == 0 and ack.Algorithm.Size == 4 and ack.PublicKey.Offset == 13
+    auto invalid = Buffer(b"unchanged")
+    auto c, size = s.AuthMethod.writePublicKeyOk(invalid, "demo", key, 1)
+    assert c != 0 and size == 1 and invalid.toBytes() == b"unchanged"
+    auto d, bad = s.AuthMethod.writePublicKeyOk(data, "demo", b"bad")
+    assert d != 0 and bad == 0
+    println("xssh public key acknowledgement, malformed blob and short writer passed")
+    return 0
+end

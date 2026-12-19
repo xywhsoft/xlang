@@ -1,0 +1,26 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    auto key = b"\0\0\0\x04demo\x01"
+    auto signature = b"\0\0\0\x04demo\0\0\0\x02AB"
+    auto data = block(224)
+    auto before = data.toBytes()
+    auto a, na = s.AuthMethod.writePublicKeySigned(data, "test", "other", key, signature, 2)
+    assert a == s.XSSH_ERROR_PROTOCOL and na == 2 and data.toBytes() == before
+    auto b, nb = s.AuthMethod.writeHostBased(data, "test", "other", key, "local.test", "dev", signature)
+    assert b == s.XSSH_ERROR_PROTOCOL and nb == 0 and data.toBytes() == before
+    auto c, nc = s.AuthMethod.writeHostBased(data, "test", "demo", key, "bad..test", "dev", signature)
+    assert c != 0 and nc == 0 and data.toBytes() == before
+    auto d, nd = s.AuthMethod.writeHostBasedSignData(data, b"abc", "test", "demo", key, "bad..test", "dev")
+    assert d != 0 and nd == 0 and data.toBytes() == before
+    auto e, ne = s.AuthMethod.writePublicKeySignData(data, b"abc", "test", "demo", key, 223)
+    assert e != 0 and ne == 223 and data.toBytes() == before
+    println("xssh auth method rejected inputs and transactional writes passed")
+    return 0
+end

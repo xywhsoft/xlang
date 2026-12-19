@@ -1,0 +1,27 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    // 仅用于离线演示。真实输入应直接写入可擦除缓冲区。
+    auto field = Buffer(b"demo")
+    auto packet = block(128)
+    try
+        auto a, n = s.AuthMethod.writePassword(packet, "sample", field)
+        assert a == 0
+        s.WireRange part
+        part.Size = n
+        auto b, message = s.AuthMethod.readPassword(packet, part)
+        assert b == 0
+        println(message.User.Size, message.Change)
+    finally
+        // 清除完整工作区，不输出明文，也不把它复制成不可变字符串。
+        s.KexMethod.wipe(field)
+        s.KexMethod.wipe(packet)
+    end
+    return 0
+end

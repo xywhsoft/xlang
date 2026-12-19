@@ -1,0 +1,64 @@
+import "xssh" as s
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func block(int n) as Buffer
+    auto buf = Buffer(n)
+    assert buf.resize(n)
+    return buf
+end
+
+func main(...) as int
+    auto key = b"\0\0\0\x04demo\x01"
+    auto signature = b"\0\0\0\x04demo\0\0\0\x02AB"
+    auto data = block(176)
+    auto user = "test"
+    auto algo = "demo"
+    auto host = "demo.test"
+    auto before = heapSnapshot()
+    assert failAfter(uint64(0))
+    try
+        auto a, n = s.AuthMethod.writeHostBased(data, user, algo, key, host, user, signature)
+        s.WireRange part
+        part.Size = n
+        auto b, row = s.AuthMethod.readHostBased(data, part)
+        assert a == 0 and b == 0 and row.Signature.Size == 14
+        auto c, m = s.AuthMethod.writePublicKey(data, user, algo, key)
+        part.Size = m
+        auto d, req = s.AuthMethod.readPublicKey(data, part)
+        assert c == 0 and d == 0 and not req.HasSignature
+        assert not failureTriggered()
+    finally
+        clearFailure()
+    end
+    auto last = heapSnapshot()
+    assert last.AllocCount == before.AllocCount and last.ReallocCount == before.ReallocCount
+    println("xssh preallocated auth method readers and writers with allocation denied passed")
+    return 0
+end
