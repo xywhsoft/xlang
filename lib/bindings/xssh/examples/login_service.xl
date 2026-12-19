@@ -1,0 +1,26 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    // 由客户端构建服务请求。真实传输需要已经完成密钥交换的连接。
+    auto request = block(96)
+    auto a, size = s.TransportMessage.writeServiceRequest(request, s.XSSH_SERVICE_USERAUTH)
+    assert a == 0 and request.resize(int(size))
+    auto b, incoming = s.TransportMessage.readServiceRequest(request)
+    assert b == 0
+    println(incoming.Name.Offset, incoming.Name.Size)
+
+    // 本地示例只接受刚刚构造的服务名。
+    auto response = block(96)
+    auto c, n = s.TransportMessage.writeServiceAccept(response, s.XSSH_SERVICE_USERAUTH)
+    assert c == 0 and response.resize(int(n))
+    auto d, accepted = s.TransportMessage.readServiceAccept(response)
+    assert d == 0
+    println(accepted.Name.Offset, accepted.Name.Size)
+    return 0
+end

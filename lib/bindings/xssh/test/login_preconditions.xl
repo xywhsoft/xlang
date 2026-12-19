@@ -1,0 +1,33 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    auto client = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    auto server = s.TransportCore.init(s.XSSH_ROLE_SERVER, 0.0)
+    auto session = s.AuthSession.init(s.XSSH_ROLE_CLIENT)
+    try
+        assert session.begin(client, 0.0) == s.XSSH_ERROR_STATE
+        auto policy = s.AuthGuard.policyInit()
+        policy.MessageLimit = 2
+        assert session.begin(server, policy, 0.0) == s.XSSH_ERROR_STATE
+        assert session.begin(client, policy, -0.1) == s.XSSH_ERROR_ARGUMENT
+        assert not session.complete(client)
+        assert session.writePrepare(client, b"test", 0.0) == s.XSSH_ERROR_STATE
+        assert session.writeCommit(client) == s.XSSH_ERROR_STATE
+        auto a, kind = session.readPrepare(client, b"test", 0.0)
+        assert a == s.XSSH_ERROR_STATE and kind == s.XSSH_AUTH_SESSION_PACKET_NONE
+        assert session.readCommit(client) == s.XSSH_ERROR_STATE
+        assert session.nextEvent() == s.XSSH_AUTH_SESSION_EVENT_NONE
+    finally
+        session.close()
+        client.close()
+        server.close()
+    end
+    println("xssh authentication requires a matching established transport passed")
+    return 0
+end

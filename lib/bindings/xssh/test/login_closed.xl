@@ -1,0 +1,34 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    auto session = s.AuthSession.init(s.XSSH_ROLE_CLIENT)
+    auto client = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    auto other = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    client.close()
+    bool rejected = false
+    try
+        auto code = session.begin(client, 1.0)
+    catch Error
+        rejected = true
+    end
+    assert rejected and session.phase == s.XSSH_AUTH_SESSION_IDLE
+    assert session.begin(other, 1.0) == s.XSSH_ERROR_STATE
+    session.close()
+    bool expired = false
+    try
+        auto ok = session.complete(other)
+    catch Error
+        expired = true
+    end
+    assert expired
+    assert other.snapshot().Role == s.XSSH_ROLE_CLIENT
+    other.close()
+    println("xssh authentication closed transport and session rejection passed")
+    return 0
+end

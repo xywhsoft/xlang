@@ -1,0 +1,32 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    auto session = s.AuthSession.init(s.XSSH_ROLE_CLIENT)
+    try
+        assert session.phase == s.XSSH_AUTH_SESSION_IDLE
+        assert session.nextEvent() == s.XSSH_AUTH_SESSION_EVENT_NONE
+        assert session.readPending == s.XSSH_AUTH_SESSION_PACKET_NONE
+        assert session.writePending == s.XSSH_AUTH_SESSION_PACKET_NONE
+        auto a, budget = session.budget()
+        assert a == s.XSSH_ERROR_STATE and not budget.Initialized
+        auto b, act = session.check(0.0)
+        assert b == s.XSSH_ERROR_STATE and act == s.XSSH_AUTH_GUARD_DISCONNECT
+        auto c, bad = session.check(-1.0)
+        assert c == s.XSSH_ERROR_ARGUMENT and bad == s.XSSH_AUTH_GUARD_DISCONNECT
+        session.fail()
+        assert session.nextEvent() == s.XSSH_AUTH_SESSION_EVENT_NONE
+        session.clear()
+        session.clear()
+        assert session.nextEvent() == s.XSSH_AUTH_SESSION_EVENT_NONE
+    finally
+        session.close()
+    end
+    println("xssh authentication idle, budget, invalid timer and repeated clear passed")
+    return 0
+end

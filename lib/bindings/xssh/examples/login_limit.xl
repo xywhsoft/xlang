@@ -1,0 +1,15 @@
+import "xssh" as s
+
+func main(...) as int
+    // 配额对象也可以单独测试。使用相同策略调用 AuthSession.begin 后，由会话负责预留和提交。
+    auto policy = s.AuthGuard.policyInit()
+    policy.TimeoutMs = 250
+    auto ok, state = s.AuthGuard.init(policy, 1.0)
+    assert ok
+    auto a, early, active = s.AuthGuard.check(state, 1.1)
+    auto b, late, expired = s.AuthGuard.check(active, 1.25)
+    assert a == 0 and b == 0
+    println(early == s.XSSH_AUTH_GUARD_ALLOW, late == s.XSSH_AUTH_GUARD_DISCONNECT)
+    println(expired.Exhaustion == s.XSSH_AUTH_EXHAUST_TIMEOUT)
+    return 0
+end

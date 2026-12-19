@@ -1,0 +1,26 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    auto session = s.AuthSession.init(s.XSSH_ROLE_SERVER)
+    try
+        auto a, req = session.request()
+        auto b, denied = session.failure()
+        auto c, msg = session.banner()
+        auto d, span = session.method()
+        assert a == s.XSSH_ERROR_STATE and req.User.Offset == 0 and req.Fields.Size == 0
+        assert b == s.XSSH_ERROR_STATE and not denied.PartialSuccess and denied.Methods.Size == 0
+        assert c == s.XSSH_ERROR_STATE and msg.Message.Size == 0 and msg.Language.Offset == 0
+        assert d == s.XSSH_ERROR_STATE and span.Offset == 0 and span.Size == 0
+        assert session.readAbort() == s.XSSH_ERROR_STATE and session.writeAbort() == s.XSSH_ERROR_STATE
+    finally
+        session.close()
+    end
+    println("xssh authentication fields inaccessible outside read transaction passed")
+    return 0
+end

@@ -2,6 +2,7 @@
 #define XLANG_XSSH_TRANSPORT_CORE_H
 
 #include "xlang_xssh_codec.h"
+#include "xlang_xssh_messages.h"
 #include "xlang_xssh_transport_state.h"
 
 typedef struct XL6SshTransportCore {
@@ -72,6 +73,21 @@ static inline int xl6SshTransportCoreWritePrepare(XL6SshTransportCore* core, voi
                                                            xrtSshSecurePadding, NULL, timer);
     *next = writer.Size;
     return code;
+}
+
+static inline int xl6SshTransportCoreWriteBuffer(XL6SshTransportCore* core, void* data, size_t capacity,
+    const void* input, size_t length, const XL6SshRange* range, double timer, size_t size, size_t* next)
+{
+    xbytesview payload;
+    *next = size;
+    if (!xl6SshMessagePayload(input, length, range, &payload)) return XSSH_ERROR_ARGUMENT;
+    return xl6SshTransportCoreWritePrepare(core, data, capacity, payload, timer, size, next);
+}
+
+static inline int xl6SshTransportCoreWriteBufferAll(XL6SshTransportCore* core, void* data, size_t capacity,
+    const void* input, size_t length, double timer, size_t size, size_t* next)
+{
+    return xl6SshTransportCoreWriteBuffer(core, data, capacity, input, length, NULL, timer, size, next);
 }
 
 static inline int xl6SshTransportCoreWritePrepareWithPadding(XL6SshTransportCore* core, void* data, size_t capacity,

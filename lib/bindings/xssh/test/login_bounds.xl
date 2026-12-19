@@ -1,0 +1,37 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    auto client = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    auto session = s.AuthSession.init(s.XSSH_ROLE_CLIENT)
+    auto output = Buffer(b"unchanged")
+    auto data = Buffer(b"demo")
+    try
+        s.WireRange part
+        part.Offset = 2
+        part.Size = 3
+        assert session.writePrepare(client, data, part, 1.0) == s.XSSH_ERROR_ARGUMENT
+        assert session.writePrepare(client, data.toBytes(), part, 1.0) == s.XSSH_ERROR_ARGUMENT
+        auto a, empty = session.readPrepare(client, data, part, 1.0)
+        assert a == s.XSSH_ERROR_ARGUMENT and empty == s.XSSH_AUTH_SESSION_PACKET_NONE
+        auto b, n = client.writePrepare(output, data, part, 1.0, 3)
+        assert b == s.XSSH_ERROR_ARGUMENT and n == 3 and output.toBytes() == b"unchanged"
+        part.Offset = 5
+        auto c, next = session.readPrepare(client, data.toBytes(), part, 1.0)
+        assert c == s.XSSH_ERROR_ARGUMENT and next == s.XSSH_AUTH_SESSION_PACKET_NONE
+        part.Offset = 1
+        assert session.writePrepare(client, data, part, 0.0) == s.XSSH_ERROR_STATE
+        auto d, none = session.readPrepare(client, data, 0.0)
+        assert d == s.XSSH_ERROR_STATE and none == s.XSSH_AUTH_SESSION_PACKET_NONE
+    finally
+        session.close()
+        client.close()
+    end
+    println("xssh authentication range boundaries and unchanged writer cursor passed")
+    return 0
+end

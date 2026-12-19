@@ -69,11 +69,11 @@ class WireMapping(unittest.TestCase):
                                             ssh.rekey(functions) | ssh.transport_core(functions) |
                                             ssh.hostkey(functions) | ssh.known_hosts(functions) |
                                             ssh.kex_method(functions) | ssh.kex_session(functions) | ssh.kex_exchange(functions) |
-                                            ssh.auth_wire(functions)))
-        self.assertEqual(len(mapping), 392)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 629)
+                                            ssh.auth_wire(functions) | ssh.auth_session(functions)))
+        self.assertEqual(len(mapping), 410)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 656)
         self.assertEqual(sum(row["direct"] for row in mapping.values()), 38)
-        self.assertEqual(len(constants), 287)
+        self.assertEqual(len(constants), 311)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
 
     def test_io_stream_width(self):
@@ -252,6 +252,90 @@ class WireMapping(unittest.TestCase):
 
     def test_exchange_range(self):
         self.reject("include/xlang_xssh_kex_exchange.h", "direction, input, size, NULL", "direction, input, 0, NULL")
+
+    def test_login_ownership(self):
+        self.reject("src/auth_session.xl", "@lifetime(\"owned\")", "@lifetime(\"borrowed\")")
+
+    def test_login_decision(self):
+        self.reject("src/auth_session.xl", "@c_outputs(-1,2) func check", "@c_outputs(2,-1) func check")
+
+    def test_login_read_timer(self):
+        self.reject("src/auth_session.xl", "c_double timerSeconds) as (c_int, c_uint)", "c_int timerSeconds) as (c_int, c_uint)")
+
+    def test_login_close(self):
+        self.reject("src/auth_session.xl", "@c_control(0)", "@c_control(1)")
+
+    def test_login_transport_payload(self):
+        self.reject("src/transport_core.xl", "@c_outputs(-1,8) func writePrepare(Buffer", "@c_outputs(-1,7) func writePrepare(Buffer")
+
+    def test_login_transport_range(self):
+        self.reject("include/xlang_xssh_transport_core.h", "xl6SshMessagePayload(input, length, range, &payload)", "xl6SshMessagePayload(input, length, NULL, &payload)")
+
+    def test_login_adopt(self):
+        self.reject("native/auth_session.c", "DestroyUnadopted = destroyAuthSession", "DestroyUnadopted = NULL")
+
+    def test_login_cleanup(self):
+        self.reject("native/auth_session.c", "xrtSshAuthSessionClear(&self->value);", "(void)self;")
+
+    def test_login_copy(self):
+        self.reject("native/auth_session.c", "projectIncoming(self, data, kind);", "projectIncoming(self, payload.Data, kind);")
+
+    def test_login_packet(self):
+        self.reject("native/auth_session.c", "*packet = XSSH_AUTH_SESSION_PACKET_NONE", "*packet = XSSH_AUTH_SESSION_PACKET_SUCCESS")
+
+    def test_login_partial(self):
+        self.reject("native/auth_session.c", "value.PartialSuccess;", "true;")
+
+    def test_login_project_failure(self):
+        self.reject("native/auth_session.c", "xrtSshAuthSessionFail(&self->value);", "return XSSH_OK;")
+
+    def test_login_user(self):
+        self.reject("native/auth_session.c", "value.User.Data", "value.Service.Data")
+
+    def test_login_method(self):
+        self.reject("native/auth_session.c", "value.Method.Data", "value.User.Data")
+
+    def test_login_banner(self):
+        self.reject("native/auth_session.c", "value.Message.Size", "value.Language.Size")
+
+    def test_login_forget_request(self):
+        self.reject("native/auth_session.c", "self->value.Request = (", "self->value.Other = (")
+
+    def test_login_pending_request(self):
+        self.reject("include/xlang_xssh_auth_session.h", "self->value.ReadPending != XSSH_AUTH_SESSION_PACKET_REQUEST", "false")
+
+    def test_login_forget_failure(self):
+        self.reject("native/auth_session.c", "self->value.Failure = (", "self->value.Other = (")
+
+    def test_login_pending_failure(self):
+        self.reject("include/xlang_xssh_auth_session.h", "self->value.ReadPending != XSSH_AUTH_SESSION_PACKET_FAILURE", "false")
+
+    def test_login_forget_method(self):
+        self.reject("native/auth_session.c", "self->value.Method = (", "self->value.Other = (")
+
+    def test_login_pending_method(self):
+        self.reject("include/xlang_xssh_auth_session.h", "self->value.ReadPending != XSSH_AUTH_SESSION_PACKET_METHOD", "false")
+
+    def test_login_forget_banner(self):
+        self.reject("native/auth_session.c", "self->value.Banner = (", "self->value.Other = (")
+
+    def test_login_pending_banner(self):
+        self.reject("include/xlang_xssh_auth_session.h", "self->value.ReadPending != XSSH_AUTH_SESSION_PACKET_BANNER", "false")
+
+    def test_login_init(self):
+        self.reject("include/xlang_xssh_auth_session.h", "&core->value, policy, timer", "&core->value, NULL, timer")
+
+    def test_login_timer(self):
+        self.reject("include/xlang_xssh_auth_session.h", "xrtSshAuthSessionCheck(&self->value, timer, &result)", "xrtSshAuthSessionCheck(&self->value, 0, &result)")
+
+    def test_login_commit(self):
+        self.reject("include/xlang_xssh_auth_session.h", "xrtSshAuthSessionReadCommit", "xrtSshAuthSessionWriteCommit")
+
+    def test_login_abort(self):
+        self.reject("include/xlang_xssh_auth_session.h", "xrtSshAuthSessionReadAbort", "xrtSshAuthSessionWriteAbort")
+
+    def test_login_range(self):
+        self.reject("include/xlang_xssh_auth_session.h", "xl6SshMessagePayload(data, length, range, &payload)", "xl6SshMessagePayload(data, length, NULL, &payload)")
 
     def test_method_password_optional(self):
         self.reject("include/xlang_xssh_auth.h", "if (value.Change) result->NewPassword", "result->NewPassword")

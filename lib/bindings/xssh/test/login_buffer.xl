@@ -1,0 +1,35 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    auto core = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    try
+        assert core.identificationCommit(s.XSSH_TRANSPORT_LOCAL) == 0
+        assert core.identificationCommit(s.XSSH_TRANSPORT_PEER) == 0
+        auto payload = block(560)
+        auto a, n = s.KexInit.writeSecure(payload, s.XSSH_ROLE_CLIENT, true, 3)
+        assert a == 0
+        auto wire = block(768)
+        s.WireRange part
+        part.Offset = 3
+        part.Size = n - 3
+        auto b, endAt = core.writePrepare(wire, payload, part, 1.0, 5)
+        assert b == 0 and endAt > n + 2
+        assert core.writeAbort() == 0
+        auto c, size = s.KexInit.writeSecure(payload, s.XSSH_ROLE_CLIENT)
+        assert c == 0 and payload.resize(int(size))
+        auto d, total = core.writePrepare(wire, payload, 1.0)
+        assert d == 0 and total > size
+        auto e, sent = core.writeCommit(1.0)
+        assert e == 0 and core.snapshot().LocalPackets == 1
+    finally
+        core.close()
+    end
+    println("xssh transport mutable payload, independent offsets and cancellation passed")
+    return 0
+end

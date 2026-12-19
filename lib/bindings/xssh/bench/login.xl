@@ -1,0 +1,60 @@
+import "xssh" as s
+
+extern "SshSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xsshSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xsshLoginReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto session = s.AuthSession.init(s.XSSH_ROLE_CLIENT)
+    auto core = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    auto policy = s.AuthGuard.policyInit()
+    auto payload = Buffer(b"test")
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            auto sample = s.AuthSession.init(s.XSSH_ROLE_CLIENT)
+            sample.close()
+        elseif scenario == 1 then
+            assert session.nextEvent() == s.XSSH_AUTH_SESSION_EVENT_NONE
+        elseif scenario == 2 then
+            assert session.phase == s.XSSH_AUTH_SESSION_IDLE
+        elseif scenario == 3 then
+            assert session.begin(core, policy, 0.0) == s.XSSH_ERROR_STATE
+        elseif scenario == 4 then
+            auto status, req = session.request()
+            assert status == s.XSSH_ERROR_STATE and req.User.Size == 0
+        else
+            assert session.writePrepare(core, payload, 0.0) == s.XSSH_ERROR_STATE
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    session.close()
+    core.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "lifetime" or name == "event" or name == "phase" or name == "early" or name == "requestview" or name == "write"
+    auto mode = c_int(name == "lifetime" ? 0 : (name == "event" ? 1 : (name == "phase" ? 2 : (name == "early" ? 3 : (name == "requestview" ? 4 : 5)))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

@@ -1166,3 +1166,44 @@ int xsshMethodsReference(size_t count, int scenario, SshSample* sample)
     sample->Reallocations -= before.Reallocations;
     return 1;
 }
+
+int xsshLoginReference(size_t count, int scenario, SshSample* sample)
+{
+    xsshauthsession session;
+    xsshtransportcore core;
+    xsshauthguardpolicy policy;
+    xrtSshAuthGuardPolicyInit(&policy);
+    const uint8 text[] = {'t', 'e', 's', 't'};
+    if (!xrtSshAuthSessionInit(&session, XSSH_ROLE_CLIENT)) return 0;
+    if (!xrtSshTransportCoreInit(&core, XSSH_ROLE_CLIENT, 0, NULL, 0.0)) return 0;
+    SshSample before;
+    xsshSampleHeap(&before);
+    double started = xrtTimer();
+    int ok = 1;
+    for (size_t i = 0; i < count && ok; ++i) {
+        if (scenario == 0) {
+            xsshauthsession other;
+            ok = xrtSshAuthSessionInit(&other, XSSH_ROLE_CLIENT);
+            if (ok) xrtSshAuthSessionClear(&other);
+        } else if (scenario == 1) {
+            ok = xrtSshAuthSessionEvent(&session) == XSSH_AUTH_SESSION_EVENT_NONE;
+        } else if (scenario == 2) {
+            ok = session.Phase == XSSH_AUTH_SESSION_IDLE;
+        } else if (scenario == 3) {
+            ok = xrtSshAuthSessionBegin(&session, &core, &policy, 0.0) == XSSH_ERROR_STATE;
+        } else if (scenario == 4) {
+            xsshauthrequest req = {0};
+            ok = xrtSshAuthSessionRequest(&session, &req) == XSSH_ERROR_STATE && req.User.Size == 0;
+        } else {
+            ok = xrtSshAuthSessionWritePrepare(&session, &core, (xbytesview){text, sizeof(text)}, 0.0) == XSSH_ERROR_STATE;
+        }
+    }
+    double elapsed = xrtTimer() - started;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    xrtSshAuthSessionClear(&session);
+    xrtSshTransportCoreClear(&core);
+    return ok;
+}

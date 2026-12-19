@@ -1,0 +1,23 @@
+import "xssh" as s
+
+func main(...) as int
+    auto session = s.AuthSession.init(s.XSSH_ROLE_CLIENT)
+    auto core = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    try
+        auto policy = s.AuthGuard.policyInit()
+        policy.TimeoutMs = 15000
+        policy.AttemptLimit = 3
+
+        // 未完成密钥交换时，不发送认证报文。等待握手完成后再开始。
+        auto status = session.begin(core, policy, 1.0)
+        if status == s.XSSH_ERROR_STATE then
+            println("waiting for key exchange")
+        elseif status == 0 and session.nextEvent() == s.XSSH_AUTH_SESSION_EVENT_WRITE_SERVICE_REQUEST then
+            println("ready to request ssh-userauth")
+        end
+    finally
+        session.close()
+        core.close()
+    end
+    return 0
+end

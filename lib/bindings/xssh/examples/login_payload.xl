@@ -1,0 +1,32 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    // 包含三个前置字节的工作区。提交给传输层时只取有效报文区间。
+    auto core = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    try
+        assert core.identificationCommit(s.XSSH_TRANSPORT_LOCAL) == 0
+        assert core.identificationCommit(s.XSSH_TRANSPORT_PEER) == 0
+        auto payload = block(512)
+        auto wire = block(768)
+        auto a, n = s.KexInit.writeSecure(payload, s.XSSH_ROLE_CLIENT, true, 3)
+        assert a == 0
+        s.WireRange part
+        part.Offset = 3
+        part.Size = n - part.Offset
+        auto b, used = core.writePrepare(wire, payload, part, 1.0)
+        assert b == 0 and used > part.Size
+
+        // 尚未交给网络，可以撤销写入。
+        assert core.writeAbort() == 0
+        println(core.snapshot().LocalPackets)
+    finally
+        core.close()
+    end
+    return 0
+end

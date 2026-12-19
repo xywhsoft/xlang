@@ -1,0 +1,59 @@
+export const c_uint XSSH_AUTH_SESSION_IDLE = 0
+export const c_uint XSSH_AUTH_SESSION_SERVICE = 1
+export const c_uint XSSH_AUTH_SESSION_AUTHENTICATION = 2
+export const c_uint XSSH_AUTH_SESSION_COMPLETE = 3
+export const c_uint XSSH_AUTH_SESSION_FAILED = 4
+export const c_uint XSSH_AUTH_SESSION_EVENT_NONE = 0
+export const c_uint XSSH_AUTH_SESSION_EVENT_WRITE_SERVICE_REQUEST = 1
+export const c_uint XSSH_AUTH_SESSION_EVENT_READ_SERVICE_REQUEST = 2
+export const c_uint XSSH_AUTH_SESSION_EVENT_WRITE_SERVICE_ACCEPT = 3
+export const c_uint XSSH_AUTH_SESSION_EVENT_READ_SERVICE_ACCEPT = 4
+export const c_uint XSSH_AUTH_SESSION_EVENT_WRITE_REQUEST = 5
+export const c_uint XSSH_AUTH_SESSION_EVENT_READ_REQUEST = 6
+export const c_uint XSSH_AUTH_SESSION_EVENT_WRITE_RESULT = 7
+export const c_uint XSSH_AUTH_SESSION_EVENT_READ_RESULT = 8
+export const c_uint XSSH_AUTH_SESSION_EVENT_COMPLETE = 9
+export const c_uint XSSH_AUTH_SESSION_EVENT_FAILED = 10
+export const c_uint XSSH_AUTH_SESSION_PACKET_NONE = 0
+export const c_uint XSSH_AUTH_SESSION_PACKET_SERVICE_REQUEST = 1
+export const c_uint XSSH_AUTH_SESSION_PACKET_SERVICE_ACCEPT = 2
+export const c_uint XSSH_AUTH_SESSION_PACKET_REQUEST = 3
+export const c_uint XSSH_AUTH_SESSION_PACKET_FAILURE = 4
+export const c_uint XSSH_AUTH_SESSION_PACKET_SUCCESS = 5
+export const c_uint XSSH_AUTH_SESSION_PACKET_BANNER = 6
+export const c_uint XSSH_AUTH_SESSION_PACKET_METHOD = 7
+
+extern "xl6SshAuthSessionDrop" @header("xlang_xssh_auth_session.h") @no_raise func _dropAuthSession(AuthSession value)
+
+export extern "XL6SshAuthSession*" class AuthSession @header("xlang_xssh_auth_session.h") @lifetime("owned") @policy("xl6SshAuthSessionPolicy")
+    native point handle
+    static extern "xl6SshAuthSessionInit" @no_raise @c_result("owned_view") @factory(1,0,_dropAuthSession) func init(c_uint role) as AuthSession
+    extern "xl6SshAuthSessionClear" @no_raise func clear()
+    extern "xl6SshAuthSessionBegin" @no_raise @c_ref(1) func begin(TransportCore core, AuthGuardPolicy policy, c_double timerSeconds) as c_int
+    extern "xl6SshAuthSessionBeginDefault" @no_raise func begin(TransportCore core, c_double timerSeconds) as c_int
+    extern "xl6SshAuthSessionEvent" @no_raise func nextEvent() as c_uint
+    extern "xl6SshAuthSessionBudget" @no_raise @c_outputs(-1,1) func budget() as (c_int, AuthGuardState)
+    extern "xl6SshAuthSessionCheck" @no_raise @c_outputs(-1,2) func check(c_double timerSeconds) as (c_int, c_uint)
+    extern "xl6SshAuthSessionWritePrepareAll" @no_raise @c_span(1,"const void*","size_t") func writePrepare(TransportCore core, bytes input, c_double timerSeconds) as c_int
+    extern "xl6SshAuthSessionWritePrepare" @no_raise @c_span(1,"const void*","size_t") @c_ref(2) func writePrepare(TransportCore core, bytes input, WireRange range, c_double timerSeconds) as c_int
+    extern "xl6SshAuthSessionWritePrepareAll" @no_raise @c_span(1,"const void*","size_t") func writePrepare(TransportCore core, Buffer input, c_double timerSeconds) as c_int
+    extern "xl6SshAuthSessionWritePrepare" @no_raise @c_span(1,"const void*","size_t") @c_ref(2) func writePrepare(TransportCore core, Buffer input, WireRange range, c_double timerSeconds) as c_int
+    extern "xl6SshAuthSessionWriteCommit" @no_raise func writeCommit(TransportCore core) as c_int
+    extern "xl6SshAuthSessionWriteAbort" @no_raise func writeAbort() as c_int
+    extern "xl6SshAuthSessionReadPrepareAll" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,5) func readPrepare(TransportCore core, bytes input, c_double timerSeconds) as (c_int, c_uint)
+    extern "xl6SshAuthSessionReadPrepare" @no_raise @c_span(1,"const void*","size_t") @c_ref(2) @c_outputs(-1,6) func readPrepare(TransportCore core, bytes input, WireRange range, c_double timerSeconds) as (c_int, c_uint)
+    extern "xl6SshAuthSessionReadPrepareAll" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,5) func readPrepare(TransportCore core, Buffer input, c_double timerSeconds) as (c_int, c_uint)
+    extern "xl6SshAuthSessionReadPrepare" @no_raise @c_span(1,"const void*","size_t") @c_ref(2) @c_outputs(-1,6) func readPrepare(TransportCore core, Buffer input, WireRange range, c_double timerSeconds) as (c_int, c_uint)
+    extern "xl6SshAuthSessionReadCommit" @no_raise func readCommit(TransportCore core) as c_int
+    extern "xl6SshAuthSessionReadAbort" @no_raise func readAbort() as c_int
+    extern "xl6SshAuthSessionRequest" @no_raise @c_outputs(-1,1) func request() as (c_int, AuthRequest)
+    extern "xl6SshAuthSessionFailure" @no_raise @c_outputs(-1,1) func failure() as (c_int, AuthFailure)
+    extern "xl6SshAuthSessionBanner" @no_raise @c_outputs(-1,1) func banner() as (c_int, AuthBanner)
+    extern "xl6SshAuthSessionMethod" @no_raise @c_outputs(-1,1) func method() as (c_int, WireRange)
+    extern "xl6SshAuthSessionFail" @no_raise func fail()
+    extern "xl6SshAuthSessionComplete" @no_raise func complete(TransportCore core) as bool
+    extern "xl6SshAuthSessionPhase" @no_raise get phase() as c_uint
+    extern "xl6SshAuthSessionReadPending" @no_raise get readPending() as c_uint
+    extern "xl6SshAuthSessionWritePending" @no_raise get writePending() as c_uint
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

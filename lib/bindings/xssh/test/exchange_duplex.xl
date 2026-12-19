@@ -183,7 +183,164 @@ func generation(s.KexExchange ce, s.TransportCore client, s.KexExchange de, s.Tr
     end)
 end
 
-func main(...) as int
+// 使用公开的合成数据验证事务和额度，不接入任何身份服务。
+func checkIncoming(s.AuthSession session, c_uint kind, s.WireRange part)
+    auto a, req = session.request()
+    auto b, deny = session.failure()
+    auto c, notice = session.banner()
+    auto d, ext = session.method()
+    assert (a == 0) == (kind == s.XSSH_AUTH_SESSION_PACKET_REQUEST)
+    assert (b == 0) == (kind == s.XSSH_AUTH_SESSION_PACKET_FAILURE)
+    assert (c == 0) == (kind == s.XSSH_AUTH_SESSION_PACKET_BANNER)
+    assert (d == 0) == (kind == s.XSSH_AUTH_SESSION_PACKET_METHOD)
+    if a == 0 then
+        assert req.User.Offset == part.Offset + 5 and req.User.Size == 4
+        assert req.Service.Size == 14 and req.Method.Size > 0
+        assert req.Fields.Offset + req.Fields.Size == part.Offset + part.Size
+    elseif b == 0 then
+        assert deny.PartialSuccess and deny.Methods.Offset == part.Offset + 5 and deny.Methods.Size == 20
+    elseif c == 0 then
+        assert notice.Message.Offset == part.Offset + 5 and notice.Message.Size == 4 and notice.Language.Size == 2
+    elseif d == 0 then
+        assert ext.Offset == part.Offset and ext.Size == part.Size
+    end
+end
+
+func authTransfer(s.AuthSession tx, s.TransportCore sender, s.AuthSession rx, s.TransportCore receiver, Buffer payload, c_size n, c_uint kind, bool abortRead=false)
+    s.WireRange part
+    part.Size = n
+    auto wire = dataBlock(1024)
+    auto plain = dataBlock(1024)
+    try
+        auto a, before = tx.budget()
+        assert a == 0 and tx.writePrepare(sender, payload, part, 1.0) == 0
+        assert tx.writePending == kind
+        auto b, ready = sender.writePrepare(wire, payload, part, 1.0)
+        assert b == 0 and sender.writeAbort() == 0 and tx.writeAbort() == 0
+        auto c, after = tx.budget()
+        assert c == 0 and before.Messages == after.Messages and before.Attempts == after.Attempts
+        assert before.Bytes == after.Bytes and before.Rounds == after.Rounds
+        assert payload.resize(int(n))
+        assert tx.writePrepare(sender, payload, 1.0) == 0
+        auto d, size = sender.writePrepare(wire, payload, 1.0)
+        assert d == 0 and wire.resize(int(size)) and tx.writeCommit(sender) == s.XSSH_ERROR_STATE
+        auto e, sent = sender.writeCommit(1.0)
+        assert e == 0 and tx.writeCommit(sender) == 0
+        auto f, packet, endAt, inPlain = receiver.readPrepare(wire, plain, 1.0)
+        assert f == 0 and inPlain and endAt == size
+        auto g, got = rx.readPrepare(receiver, plain, packet.Payload, 1.0)
+        assert g == 0 and got == kind and rx.readPending == kind
+        checkIncoming(rx, got, packet.Payload)
+        auto h, duplicate = rx.readPrepare(receiver, plain, packet.Payload, 1.0)
+        assert h == s.XSSH_ERROR_STATE and duplicate == s.XSSH_AUTH_SESSION_PACKET_NONE
+        // 改写和释放原文后仍可查询区间，不能保留、访问原文地址。
+        s.KexMethod.wipe(plain)
+        plain = Buffer(0)
+        checkIncoming(rx, got, packet.Payload)
+        if abortRead then
+            assert rx.readAbort() == 0 and rx.phase == s.XSSH_AUTH_SESSION_FAILED
+            assert receiver.readAbort() == 0
+        else
+            assert rx.readCommit(receiver) == s.XSSH_ERROR_STATE
+            auto j, received = receiver.readCommit(1.0)
+            assert j == 0 and rx.readCommit(receiver) == 0
+        end
+        assert rx.readPending == s.XSSH_AUTH_SESSION_PACKET_NONE
+        checkIncoming(rx, s.XSSH_AUTH_SESSION_PACKET_NONE, packet.Payload)
+    finally
+        s.KexMethod.wipe(plain)
+        s.KexMethod.wipe(payload)
+        assert payload.resize(256)
+    end
+end
+
+func authClock(s.TransportCore client)
+    auto timed = s.AuthSession.init(s.XSSH_ROLE_CLIENT)
+    auto stopped = s.AuthSession.init(s.XSSH_ROLE_CLIENT)
+    try
+        auto policy = s.AuthGuard.policyInit()
+        policy.TimeoutMs = 250
+        assert timed.begin(client, policy, 1.0) == 0
+        auto a, allow = timed.check(1.1)
+        auto b, deny = timed.check(1.25)
+        assert a == 0 and allow == s.XSSH_AUTH_GUARD_ALLOW
+        assert b == 0 and deny == s.XSSH_AUTH_GUARD_DISCONNECT
+        assert timed.nextEvent() == s.XSSH_AUTH_SESSION_EVENT_FAILED
+        auto c, budget = timed.budget()
+        assert c == 0 and budget.Exhaustion == s.XSSH_AUTH_EXHAUST_TIMEOUT
+        assert stopped.begin(client, 1.0) == 0
+        stopped.fail()
+        assert stopped.phase == s.XSSH_AUTH_SESSION_FAILED
+    finally
+        timed.close()
+        stopped.close()
+    end
+end
+
+func authenticate(s.KexExchange ce, s.TransportCore client, s.KexExchange de, s.TransportCore server, bool abortRead)
+    authClock(client)
+    auto tx = s.AuthSession.init(s.XSSH_ROLE_CLIENT)
+    auto rx = s.AuthSession.init(s.XSSH_ROLE_SERVER)
+    auto payload = dataBlock(256)
+    try
+        auto policy = s.AuthGuard.policyInit()
+        policy.AttemptLimit = 2
+        policy.RoundLimit = 1
+        policy.MessageLimit = 7
+        assert tx.begin(client, policy, 1.0) == 0 and rx.begin(server, 1.0) == 0
+        assert tx.nextEvent() == s.XSSH_AUTH_SESSION_EVENT_WRITE_SERVICE_REQUEST
+        assert rx.nextEvent() == s.XSSH_AUTH_SESSION_EVENT_READ_SERVICE_REQUEST
+        auto a, n1 = s.TransportMessage.writeServiceRequest(payload, s.XSSH_SERVICE_USERAUTH)
+        assert a == 0
+        authTransfer(tx, client, rx, server, payload, n1, s.XSSH_AUTH_SESSION_PACKET_SERVICE_REQUEST)
+        auto b, n2 = s.TransportMessage.writeServiceAccept(payload, s.XSSH_SERVICE_USERAUTH)
+        assert b == 0
+        authTransfer(rx, server, tx, client, payload, n2, s.XSSH_AUTH_SESSION_PACKET_SERVICE_ACCEPT)
+        assert tx.phase == s.XSSH_AUTH_SESSION_AUTHENTICATION
+        auto c, n3 = s.AuthMessage.writeBanner(payload, "demo", "en")
+        assert c == 0
+        authTransfer(rx, server, tx, client, payload, n3, s.XSSH_AUTH_SESSION_PACKET_BANNER)
+        assert tx.nextEvent() == s.XSSH_AUTH_SESSION_EVENT_WRITE_REQUEST
+        auto d, n4 = s.AuthMessage.writeNone(payload, "test")
+        assert d == 0
+        authTransfer(tx, client, rx, server, payload, n4, s.XSSH_AUTH_SESSION_PACKET_REQUEST, abortRead)
+        if abortRead then
+            assert not rx.complete(server)
+            return
+        end
+        auto e, n5 = s.AuthMessage.writeFailure(payload, "keyboard-interactive", true)
+        assert e == 0
+        authTransfer(rx, server, tx, client, payload, n5, s.XSSH_AUTH_SESSION_PACKET_FAILURE)
+        // 在认证期间完成一次重新协商，沿用原来的预算和状态。
+        generation(ce, client, de, server, false)
+        auto f, n6 = s.AuthMessage.writeKeyboard(payload, "test", "")
+        assert f == 0
+        authTransfer(tx, client, rx, server, payload, n6, s.XSSH_AUTH_SESSION_PACKET_REQUEST)
+        array<string> labels = ["sample"]
+        array<bool> echo = [true]
+        auto g, n7 = s.AuthMessage.writeChallenge(payload, "test", "", "", labels, echo)
+        assert g == 0
+        authTransfer(rx, server, tx, client, payload, n7, s.XSSH_AUTH_SESSION_PACKET_METHOD)
+        auto h, n8 = s.AuthMessage.writeResponses(payload, labels)
+        assert h == 0
+        authTransfer(tx, client, rx, server, payload, n8, s.XSSH_AUTH_SESSION_PACKET_METHOD)
+        auto i, n9 = s.AuthMessage.writeSuccess(payload)
+        assert i == 0
+        authTransfer(rx, server, tx, client, payload, n9, s.XSSH_AUTH_SESSION_PACKET_SUCCESS)
+        assert rx.complete(server) and tx.complete(client)
+        auto j, local = tx.budget()
+        auto k, remote = rx.budget()
+        assert j == 0 and k == 0 and local.Complete and remote.Complete
+        assert local.Messages == 7 and local.Attempts == 2 and local.Rounds == 1
+        assert local.Bytes == remote.Bytes and local.Messages == remote.Messages
+    finally
+        rx.close()
+        tx.close()
+        s.KexMethod.wipe(payload)
+    end
+end
+
+func duplex(bool abortRead)
     // 使用 XRT 公开测试向量验证首轮和更新，固定数据仅供离线回归。
     auto client = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
     auto server = s.TransportCore.init(s.XSSH_ROLE_SERVER, 0.0)
@@ -194,8 +351,10 @@ func main(...) as int
         identify(ce, client, "SSH-2.0-xssh_client", "SSH-2.0-xssh_server")
         identify(de, server, "SSH-2.0-xssh_server", "SSH-2.0-xssh_client")
         generation(ce, client, de, server, true)
-        generation(ce, client, de, server, false)
-        assert pool.liveBlocks > 0 and client.snapshot().KexCount == 2 and server.snapshot().KexCount == 2
+        authenticate(ce, client, de, server, abortRead)
+        if not abortRead then
+            assert pool.liveBlocks > 0 and client.snapshot().KexCount == 2 and server.snapshot().KexCount == 2
+        end
     finally
         de.close()
         ce.close()
@@ -204,6 +363,11 @@ func main(...) as int
         assert pool.liveBlocks == 0
         pool.close()
     end
-    println("xssh exchange owner, session callbacks, rekey and retained public key passed")
+end
+
+func main(...) as int
+    duplex(false)
+    duplex(true)
+    println("xssh exchange, rekey, authentication transactions, budgets and view expiry passed")
     return 0
 end

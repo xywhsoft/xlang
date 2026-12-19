@@ -74,6 +74,14 @@ def transport_core_mapping(package, table):
     call = "xrtSshTransportCoreWritePrepareWithPadding(&core->value, &writer, payload, "
     check("WritePrepareWithPadding", write + f"@c_outputs(-1,6) func writePrepare({args}, c_size size=0) as (c_int, c_size)",
           call + "xrtSshSecurePadding, NULL, timer); *next = writer.Size;", target="WritePrepare")
+    buf = '@c_span(0,"void*","size_t") @c_span(1,"const void*","size_t") '
+    check("WritePrepareWithPadding", buf + "@c_outputs(-1,7) func writePrepare(Buffer output, Buffer payload, "
+          "c_double timerSeconds, c_size size=0) as (c_int, c_size)",
+          "xl6SshTransportCoreWriteBuffer(core, data, capacity, input, length, NULL, timer, size, next);", target="WriteBufferAll")
+    check("WritePrepareWithPadding", buf + "@c_ref(2) @c_outputs(-1,8) func writePrepare(Buffer output, Buffer payload, "
+          "WireRange range, c_double timerSeconds, c_size size=0) as (c_int, c_size)",
+          "*next = size; if (!xl6SshMessagePayload(input, length, range, &payload)) return XSSH_ERROR_ARGUMENT;",
+          "xl6SshTransportCoreWritePrepare(core, data, capacity, payload, timer, size, next);", target="WriteBuffer")
     check("WritePrepareWithPadding", write + '@c_sync_callback(3,-1,0,"last","xlang_xssh_packet.h") '
           f'@c_outputs(-1,8) func writePrepareWithPadding({args}, func(Padding) as bool padding, c_size size=0) as (c_int, c_size)',
           "XL6SshPaddingSource source = {callback, user};", call + "xl6SshPaddingInvoke, &source, timer); *next = writer.Size;")
