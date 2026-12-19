@@ -5,9 +5,9 @@ typedef struct XLClangJob {
     const XL6_ClangOptions *cfg;
     XL6_CompileUnit *unit;
     const XL_StringList *extra;
-    char *dir, *internal, *runtime, *publicHeaders, *runtimeHeaders;
+    char *dir, *internal, *runtime, *publicHeaders, *runtimeHeaders, *libraryDir;
     char triple[96], sysroot[4096];
-    XL_StringList objects;
+    XL_StringList objects, namedLibs;
     const char **args;
     size_t count, capacity;
     int shared, xgeActivity;
@@ -182,6 +182,36 @@ static int xlClangObject(XLClangJob *job,const char* name,const char* text,int t
     return ok;
 }
 
+/* LLD uses the input path for DT_NEEDED when an ELF library lacks a
+ * SONAME. Resolve the exact reviewed file by name in our private build
+ * directory. Never add the package's whole directory to the search path. */
+static int xlClangLinkLibrary(XLClangJob* job,const char* lib)
+{
+    if (!*lib || *lib=='-' || *lib=='@') return 0;
+    if (!xlTextLooksLikePath(lib)) {
+        XC_ARG("-l");
+    } else if (job->cfg->target!=XL6_TARGET_WIN) {
+        const char* name=lib;
+        for (const char* p=lib;*p;p++) if (*p=='/' || *p=='\\') name=p+1;
+        const char* so=name+strlen(name);
+        while (so>name && (so[-1]=='.' || (so[-1]>='0' && so[-1]<='9'))) so--;
+        if (so-name>=3 && !memcmp(so-3,".so",3) && (!*so || *so=='.')) {
+            char arg[1024];
+            if (snprintf(arg,sizeof(arg),"-l:%s",name)>=(int)sizeof(arg)) return 0;
+            char* copy=xrtPathJoin(job->libraryDir,name);
+            int ok=copy && xrtFileCopy(lib,copy,false);
+            xrtFree(copy);
+            if (!ok) {
+                xlSetError2(job->ctx,"cannot stage missing or conflicting target shared library",lib);
+                return 0;
+            }
+            if (!xlStringListAppend(&job->namedLibs,arg)) return 0;
+            lib=job->namedLibs.items[job->namedLibs.count-1];
+        }
+    }
+    return xlClangArg(job,lib);
+}
+
 static int xlClangLinkArgs(XLClangJob* job,const char* output)
 {
     if (!xlClangBase(job)) return 0;
@@ -197,6 +227,11 @@ static int xlClangLinkArgs(XLClangJob* job,const char* output)
         if (job->xgeActivity) XC_ARG("-Wl,-u,ANativeActivity_onCreate");
     }
     for (size_t i=0;i<job->objects.count;i++) XC_ARG(job->objects.items[i]);
+    if (job->cfg->target!=XL6_TARGET_WIN) {
+        job->libraryDir=xrtDirTemp(job->dir,"libs-",NULL);
+        if (!job->libraryDir) return 0;
+        XC_ARG("-L");XC_ARG(job->libraryDir);
+    }
     for (size_t i=0;i<job->ctx->libraryPaths.count;i++) {
         XC_ARG("-L");XC_ARG(job->ctx->libraryPaths.items[i]);
     }
@@ -204,9 +239,7 @@ static int xlClangLinkArgs(XLClangJob* job,const char* output)
         size_t count=group?job->unit->importDeps.links.count:job->ctx->linkLibraries.count;
         for (size_t i=0;i<count;i++) {
             const char* lib=group?job->unit->importDeps.links.items[i]:job->ctx->linkLibraries.items[i];
-            if (!*lib || *lib=='-' || *lib=='@') return 0;
-            if (!xlTextLooksLikePath(lib)) XC_ARG("-l");
-            XC_ARG(lib);
+            if (!xlClangLinkLibrary(job,lib)) return 0;
         }
     }
     if (job->cfg->target==XL6_TARGET_WIN) {
@@ -367,6 +400,8 @@ done:
     if (!ok && !ctx->lastError) xlSetError(ctx,"cannot prepare Clang build");
     for (size_t i=0;i<j.objects.count;i++) xrtFree(j.objects.items[i]);
     xrtFree(j.objects.items);xrtFree(j.args);
+    xlStringListFree(&j.namedLibs);
+    xrtFree(j.libraryDir);
     xrtFree(product);xrtFree(header);xrtFree(implementation);
     xrtFree(j.internal);xrtFree(j.runtime);xrtFree(j.publicHeaders);xrtFree(j.runtimeHeaders);
     if (j.dir) { xrtDirRemoveAll(j.dir); xrtFree(j.dir); }

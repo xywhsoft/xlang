@@ -25,7 +25,7 @@ def emit(stream, number, name, content):
     stream.write(content+b"\0"*((-len(content))%4))
 
 
-def run(vm, program, output, client=None, variants=None):
+def run(vm, program, output, client=None, variants=None, *, library=None, marker="XLPM_NATIVE_OK"):
     program = program.resolve(strict=True)
     check_binary(program,"linux_x64")
     payload = program.read_bytes()
@@ -44,6 +44,7 @@ mount -t sysfs sysfs /sys
 mount -t devtmpfs devtmpfs /dev
 mount -t tmpfs -o size=96m tmpfs /tmp
 export HOME=/tmp LANG=C.UTF-8
+export LD_LIBRARY_PATH=/
 cd /tmp
 echo XLPM_BOOT
 (ulimit -c 0 -f 8192 -t 120 -v 393216; /xlpm-test </dev/null)
@@ -76,7 +77,9 @@ echo XLPM_CLIENT_EXIT=$?
             if client:
                 emit(stream,3,"xlpm",client.read_bytes())
                 emit(stream,4,"variants.xlset",variants.read_bytes())
-            emit(stream,5,"TRAILER!!!",b"")
+            if library:
+                emit(stream,5,library.name,library.read_bytes())
+            emit(stream,6,"TRAILER!!!",b"")
         cmd=[qemu,"-L",vm/"QEMU/share","-machine","q35","-accel","tcg,thread=single",
              "-cpu","max","-smp","1","-m","1024","-kernel",vm/"linux","-initrd",init,
              "-append","noapic quiet console=ttyS0 rdinit=/xlpm-init panic=1 nokaslr random.trust_cpu=on",
@@ -91,14 +94,16 @@ echo XLPM_CLIENT_EXIT=$?
             if "XLPM_BOOT" in data or "Kernel panic" not in data:
                 break
     print(data[-700:], flush=True)
-    expected={"XLPM_BOOT","XLPM_NATIVE_OK","XLPM_EXIT=0"}
+    expected={"XLPM_BOOT",marker,"XLPM_EXIT=0"}
     if client:
         expected.add("XLPM_CLIENT_EXIT=0")
     if proc.returncode or not expected.issubset(data.splitlines()):
         raise RuntimeError("guest did not complete the behavior test")
     report=dict(target="linux_x64",environment="Debian amd64 / QEMU TCG",network=False,ran=True,
-                artifact=sha256(payload).hexdigest(),behavior="XLPM_NATIVE_OK",log=sha256(log.read_bytes()).hexdigest(),
+                artifact=sha256(payload).hexdigest(),behavior=marker,log=sha256(log.read_bytes()).hexdigest(),
                 guest={n:sha256((vm/n).read_bytes()).hexdigest() for n in ("linux","initrd.gz","user.gz")})
+    if library:
+        report["library"]={library.name:sha256(library.read_bytes()).hexdigest()}
     if client:
         preview, review = [json.loads(line)["data"] for line in data.splitlines() if line.startswith('{"data":')]
         [change] = preview["nativeChanges"]
