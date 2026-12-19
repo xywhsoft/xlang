@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>XLPkg · 扩展库中心交互提案</title>
+<style>
+:root{--ink:#162e35;--sub:#566e72;--light:#eff4f2;--line:#d5e1df;--green:#006b58;--mint:#def3e9;--gold:#945009;--mono:Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.65 "Segoe UI","Microsoft YaHei UI",sans-serif;color:var(--ink);background:#f3f6f5}
+button,input,select{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button{border:1px solid var(--line);padding:9px 15px;border-radius:7px;font-weight:600;background:white}
+button:hover:not(:disabled),select:hover{border-color:var(--green);color:var(--green);background:#f0faf6}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e6a438;outline-offset:3px}
+button:disabled{cursor:default;opacity:.52}
+button.primary{background:var(--green);color:white;border-color:var(--green)}
+button.primary:hover:not(:disabled){background:#004739;color:white}
+button.warn,.bad{color:#a23620}
+header{background:#102e33;color:#fff}
+.wrap{max-width:1280px;margin:auto;padding:0 36px}
+header .wrap,.row,.head,.split,footer,.pair{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header .wrap,.split,footer,.pair{justify-content:space-between}
+header .wrap{padding-block:16px}
+.logo{font-size:24px;font-weight:700;letter-spacing:-.6px;display:flex;gap:11px;align-items:center}
+.logo small{font-size:13px;border-left:1px solid #466266;padding-left:12px;color:#c8dedb;font-weight:500;letter-spacing:.1em}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button,header .clear{background:transparent;border-color:transparent;font-size:14px;color:#c5dbd7}
+nav button[aria-pressed=true]{background:#dbf7e9;color:#073f38}
+header .clear{border-color:#476166}
+.head{margin:36px 0 24px;justify-content:space-between}
+h1,h2,h3,p{margin:0}
+h1{font-size:28px;letter-spacing:-.02em;line-height:1.35;margin:5px 0 8px}
+h2{font-size:22px;letter-spacing:-.02em}
+h3{font-size:15px}
+p,.muted,small{color:var(--sub)}
+small{font-size:13px}
+.kicker{font:600 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--green)}
+select,input{border:1px solid #c5d4d2;border-radius:7px;padding:9px 11px;background:white;max-width:100%}
+select{margin-left:8px;font-weight:600;font-size:14px}
+.grid{display:grid;grid-template-columns:minmax(205px, .85fr) minmax(360px,2fr) minmax(288px,1.23fr);gap:18px;align-items:start}
+.grid.dual{grid-template-columns:minmax(0,1.8fr) minmax(310px,1fr)}
+.card{background:#fff;border-radius:13px;border:1px solid var(--line);padding:24px;min-width:0;box-shadow:0 2px 4px #10383503}
+.card>p,.card>.row,.card>h3{margin-top:14px}
+.card>div:first-child,.card>h3:first-child{margin-top:0}
+.library{padding:17px 12px}
+.library input{width:100%;margin:12px 0 8px;padding:8px 10px;font-size:14px}
+.library h3,.library>small{padding:0 5px;display:block}
+.lib{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 9px;border:1px solid transparent;margin:5px 0}
+.lib[aria-pressed=true],.platform[aria-pressed=true]{background:#eaf7f0;border-color:#77bda8}
+.lib span:not(.icon){display:block;overflow-wrap:anywhere}
+.lib small,.platform small{display:block;font-weight:400;font-size:12px}
+.icon{width:44px;height:44px;border-radius:10px;flex:none;display:grid;place-items:center;font:700 20px var(--mono)}
+.lib .icon{width:32px;height:32px;border-radius:8px;font-size:16px}
+.aurora{background:#ccf1df;color:#085c4a}.zip{background:#fee7c7;color:#8d4804}.clip{background:#e1eafa;color:#245692}
+code,pre,.mono{font:14px/1.6 var(--mono);overflow-wrap:anywhere}
+code{color:#075b4f}
+.tag{display:inline-block;font:600 12px/1.6 "Segoe UI","Microsoft YaHei UI",sans-serif;border-radius:5px;padding:3px 8px;background:var(--mint);color:#00604b}
+.tag.amber{color:var(--gold);background:#fff0d8}
+.tag.red{color:#a23620;background:#fcece7}
+hr{border:0;border-top:1px solid var(--line);margin:21px 0}
+.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.platform{text-align:left;padding:11px 10px;font-size:13px}
+.platform b{display:block;margin:7px 0 0;font-weight:600}
+.ok{color:var(--green)}
+pre{white-space:pre-wrap;word-break:break-word;background:#112f35;color:#ddfbef;margin:10px 0 0;padding:15px 16px;border-radius:8px}
+.tree{background:#f3f7f5;color:#29484a}
+.pair{font-size:14px;align-items:baseline;margin:10px 0;gap:5px 12px}
+.pair span:first-child{color:var(--sub)}
+.pair b{overflow-wrap:anywhere;font-weight:600}
+.note{padding:13px 15px;font-size:14px;background:#f0f6f3;border-radius:8px;margin:16px 0;color:#285049}
+.attention{background:#fff4df;color:#844708}
+.actions{display:grid;gap:9px;margin-top:18px}
+.steps{display:flex;gap:8px;margin:20px 0}
+.steps span{flex:1;border-top:4px solid var(--line);padding-top:9px;font-size:13px;color:var(--sub)}
+.steps .done{border-color:#38a484;color:var(--green);font-weight:600}
+.steps .now{border-color:#da8e29;color:#90510a;font-weight:600}
+.details{width:100%;border-collapse:collapse;text-align:left;margin:8px 0 12px;font-size:14px}
+th,td{padding:10px 9px 10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{font-size:13px;color:var(--sub);font-weight:500}
+#status{margin-top:22px;display:flex;align-items:center;gap:10px;color:#194c42;font-size:14px;min-height:28px}
+#status:before{content:"";width:7px;height:7px;flex:none;border-radius:50%;background:#14856e}
+footer{border-top:1px solid var(--line);margin:20px 0;padding:17px 0;color:var(--sub);font-size:13px}
+@media(max-width:1070px){.grid{grid-template-columns:minmax(0,1.4fr) minmax(260px,1fr)}.library{grid-column:1/-1}.library input{max-width:260px;margin:5px}.lib{width:auto;display:inline-flex;vertical-align:middle}.library h3{display:inline}.wrap{padding:0 20px}}
+@media(max-width:760px){.grid,.grid.dual{grid-template-columns:minmax(0,1fr)}.wrap{padding:0 14px}.card{padding:18px}.head{margin:22px 0 18px}nav{order:3;width:100%}nav button{padding:7px 11px}.platform{padding:8px 5px;font-size:12px}.lib{padding:7px}.library input{max-width:100%;margin:9px 0}.logo small{letter-spacing:0}.lib .icon{display:none}h1{font-size:24px}.head label{font-size:13px}.details{table-layout:fixed;font-size:13px}.steps{gap:4px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="logo"><svg role="img" aria-label="XLPkg" width="32" height="34" viewBox="0 0 32 34" fill="none"><path d="M16 1 31 9 16 17 1 9Z" fill="#88edbf"/><path d="M1 13 16 21 31 13V18L16 26 1 18Z" fill="#54c5ad"/><path d="M1 22 16 30 31 22V26L16 34 1 26Z" fill="#349e91"/></svg>XLPkg <small>交互提案</small></div>
+<nav aria-label="切换视角"><button data-role="ide">IDE 扩展库</button><button data-role="author">创作中心</button><button data-role="admin">xadmin 审核</button></nav>
+<button class="clear" data-action="reset">重置演示</button>
+</div></header>
+<main class="wrap">
+<div id="view"></div>
+<div id="status" role="status" aria-live="polite"></div>
+<footer><span>本地原型 · 全部数据为示例，不连接网站、读取工程或写入文件。</span><span>XLPkg / xlang 扩展库中心</span></footer>
+</main>
+<script>
+const root = document.getElementById('view');
+const statusLine = document.getElementById('status');
+const targets = ['linux_x64','win_x64','android_arm64'];
+const labels = ['Linux x64','Windows x64','Android arm64'];
+const states = {draft:'草稿',pending:'待审核',returned:'已退回',published:'已发布',withdrawn:'已撤回推荐',blocked:'已隔离'};
+const libs = [
+  {name:'aurora.wave',id:'aurora',icon:'∿',title:'波形工具',desc:'读取信号、显示波形，并把多通道采样记录打包为 ZIP。',source:'Aurora · 社区',code:'from aurora.wave import WaveReader',type:'xlang 源码',deps:'└─ zip 1.0.0\n   └─ _libzip 1.11.4\n      └─ _zlib 1.3.2'},
+  {name:'zip',id:'zip',icon:'Z',title:'压缩与归档',desc:'创建和读取 ZIP 归档，支持文件与内存数据。',source:'xlang · 官方',code:'import zip',type:'xlang + C 源码',deps:'└─ _libzip 1.11.4\n   └─ _zlib 1.3.2'},
+  {name:'clipboard',id:'clip',icon:'C',title:'系统剪贴板',desc:'访问当前桌面的剪贴板。本示例仅提供 Win32 实现。',source:'xlang · 官方',code:'import clipboard',type:'原生系统接口',deps:'└─ Win32 · user32'}
+];
+const initial = () => ({role:'ide',idx:0,target:0,phase:'draft',locks:{},query:''});
+let s = initial();
+const pair = (key,value) => `<div class="pair"><span>${key}</span><b>${value}</b></div>`;
+const action = (id,label,style='') => `<button class="${style}" data-action="${id}">${label}</button>`;
+const tag = (value,style='') => `<span class="tag ${style}">${value}</span>`;
+const badge = lib => `<span class="icon ${lib.id}" aria-hidden="true">${lib.icon}</span>`;
+const version = () => s.idx===0 ? (s.phase==='published'?'1.2.0':'1.1.0') : '1.0.0';
+const evidence = () => s.idx===2 ? ['无实现','行为通过','无实现'] : ['行为通过','可运行',s.idx===1 || s.phase==='published'?'可链接':'无实现'];
+function library(){
+  return `<aside class="card library"><h3>浏览扩展库</h3>
+    <input type="search" id="filter" placeholder="名称或关键词" aria-label="筛选示例库">
+    ${libs.map((lib,i)=>`<button class="lib" data-pkg="${i}" aria-pressed="${i===s.idx}">${badge(lib)}<span>${lib.name}<small>${lib.title}</small></span></button>`).join('')}
+    <small id="empty" hidden>当前示例没有匹配项</small></aside>`;
+}
+function filter(){
+  let count=0;
+  root.querySelectorAll('.lib').forEach((el,i)=>{
+    const lib=libs[i], match=(lib.name+lib.title+lib.desc).toLowerCase().includes(s.query.trim().toLowerCase());
+    el.style.display=match?'':'none';
+    if(match) count++;
+  });
+  document.getElementById('empty').style.display=count?'none':'block';
+}
+function ide(){
+  const lib=libs[s.idx], levels=evidence(), ready=levels[s.target]!=='无实现';
+  const locked=s.locks[lib.name], v=version(), same=locked===v;
+  const blocked=s.idx===0 && locked==='1.2.0' && s.phase==='blocked';
+  const withdrawn=s.idx===0 && locked==='1.2.0' && s.phase==='withdrawn';
+  const lockedHere=locked && (s.idx===2?s.target===1:!(s.idx===0 && locked==='1.1.0' && s.target===2));
+  const canRestore=lockedHere && !blocked;
+  const cmd=`xl pkg add ${lib.name}@${v} --project app.xlp --target ${targets[s.target]}`;
+  const problem=s.idx===2?'此包需要 Win32 剪贴板。选择 Windows x64，或为当前系统选择其他实现。':'公开版 1.1.0 只提供桌面实现。支持 Android 的 1.2.0 当前状态为「'+states[s.phase]+'」。';
+  const command=canRestore && (same||withdrawn)?'xl pkg restore --locked --project app.xlp --target '+targets[s.target]:cmd;
+  const message=blocked?'锁定版本已被隔离，停止恢复。可移除依赖或重新选择兼容版本。':withdrawn?'1.2.0 已撤回推荐。旧锁仍可恢复。'+(ready?'新项目可用 1.1.0。':'新项目暂无 Android 版本。'):!ready?problem:s.target===2?'Android 已通过链接，设备运行尚未验证。':'所选版本及所有传递依赖均有匹配的实现。';
+  return `<div class="head"><div><div class="kicker">IDE / app.xlp</div><h1>项目依赖</h1><p>切换构建目标，查看兼容情况和依赖变化。</p></div>
+    <label>目标平台<select id="target">${labels.map((l,i)=>`<option value="${i}" ${i===s.target?'selected':''}>${l}</option>`).join('')}</select></label></div>
+    <div class="grid">${library()}
+    <section class="card">
+    <div class="row">${badge(lib)}<div><h2>${lib.name} <small>v${v}</small></h2><small>${lib.source}　·　${lib.type}</small></div></div>
+    <p>${lib.desc}</p><hr><div class="split"><h3>v${v} 目标验证</h3><small>示例矩阵 · 点击切换</small></div>
+    <div class="choices">${levels.map((l,i)=>`<button class="platform" data-target="${i}" aria-pressed="${i===s.target}">${labels[i]}<b class="${l==='无实现'?'bad':'ok'}">${l}</b></button>`).join('')}</div>
+    <h3>源码导入</h3><pre>${lib.code}</pre><h3>依赖树</h3>
+    <pre class="tree">${lib.name} ${v}\n${lib.deps}</pre>
+    <p><small>${s.idx===2?'需访问系统剪贴板。':'依赖图包含 C 源码。内部依赖只供上层包使用。'}</small></p></section>
+    <aside class="card"><div class="split"><h3>安装预览</h3>${tag(ready?'有兼容实现':canRestore?'仅旧锁可恢复':'不可安装',ready?'':'amber')}</div>
+    ${pair('工程锁定',locked||'未添加')}${pair('新装推荐',ready?v:'无') }
+    ${pair('本次下载',!ready?'—':same || s.idx!==0?'0 B':'48 KiB')}
+    ${pair('可复用',!ready?'—':s.idx===2?'本机 SDK':'3 个 SDK 包')}
+    <div class="note ${!ready||withdrawn||blocked||s.target===2?'attention':''}">${message}</div>
+    <div class="actions">
+    ${ready && !same?action('add',locked?(withdrawn||blocked?'改用 '+v:'更新至 '+v):'添加到工程','primary'):''}
+    ${canRestore?action('restore','按锁恢复 '+locked,same||withdrawn?'primary':''):''}
+    ${locked?action('remove','移除直接引用'):''}
+    ${s.idx===0?action('author','查看创作中心 · '+states[s.phase]):''}
+    </div>
+    ${ready||canRestore?`<hr><h3>对应命令</h3><pre class="tree">${command.replace(/--[a-z]+/g,'<span style="white-space:nowrap">$&</span>')}</pre>`:''}
+    </aside></div>`;
+}
+function publisher(){
+  const admin=s.role==='admin', phase=s.phase, live=phase==='published', submitted=phase==='pending';
+  const fixed=live||phase==='withdrawn'||phase==='blocked';
+  const step=fixed?3:submitted?2:1;
+  const hint={
+    draft:'已选定示例归档。提交后请切换到 xadmin 审核，旧版本仍然公开。',
+    pending:'新版本等待审核，IDE 继续推荐 1.1.0。审核针对本次归档及其依赖清单。',
+    returned:'退回原因 · 请补充 Android 验证环境。演示可模拟补齐资料并重新提交。',
+    published:'已发布。切换到 IDE 并选择 Android arm64，体验新增的目标支持。',
+    withdrawn:'不再推荐 1.2.0，已锁定此版本的工程仍可恢复。桌面端推荐 1.1.0。',
+    blocked:'1.2.0 已隔离。演示客户端已同步撤销记录，旧锁也不能继续恢复此版。'
+  }[phase];
+  let buttons=action('ide','在 IDE 查看');
+  if(admin){
+    if(submitted) buttons=action('approve','通过并发布 1.2.0','primary')+action('return','退回补充资料')+buttons;
+    if(live||phase==='withdrawn') buttons+=action('block','模拟紧急隔离','warn');
+    if(!fixed&&!submitted) buttons=action('author','前往创作中心','primary')+buttons;
+  }else{
+    if(!submitted&&!fixed) buttons=action('submit',phase==='returned'?'补齐资料并重新送审':'提交 1.2.0 审核','primary')+buttons;
+    if(submitted) buttons=action('admin','切换到审核员视角','primary')+action('cancel','撤回申请')+buttons;
+    if(live) buttons=buttons+action('withdraw','撤回 1.2.0 推荐','warn');
+  }
+  return `<div class="head"><div><div class="kicker">${admin?'xadmin / review':'creator / aurora'}</div>
+    <h1>${admin?'版本审核':'我的扩展库'}</h1>
+    <p>${admin?'核对提交内容、原生依赖与新增目标。':'提交一个可在 Android 上构建的波形库版本。'}</p></div>
+    ${tag('当前公开推荐　'+(live?'1.2.0':'1.1.0'))}</div>
+    <div class="grid dual"><section class="card"><div class="split">
+    <div class="row">${badge(libs[0])}<div><h2>aurora.wave <small>v1.2.0</small></h2><small>作者 Aurora　·　MIT　·　ABI 1</small></div></div>
+    ${tag(states[phase],live?'':phase==='blocked'?'red':'amber')}</div>
+    <div class="steps">${['归档校验','资料确认','版本审核','公开发布'].map((l,i)=>`<span class="${i<step||live?'done':i===step?'now':''}">${l}</span>`).join('')}</div>
+    <h3>与 1.1.0 版本对比</h3><table class="details"><thead><tr><th>检查项</th><th>1.1.0</th><th>1.2.0</th></tr></thead><tbody>
+    <tr><td>目标平台</td><td>Windows、Linux</td><td class="ok">新增 Android arm64</td></tr>
+    <tr><td>公开接口</td><td>WaveReader</td><td>保持兼容</td></tr>
+    <tr><td>依赖</td><td>zip 1.0.0</td><td>版本未变</td></tr>
+    <tr><td>归档内原生文件</td><td>无</td><td>无</td></tr>
+    <tr><td>验证范围</td><td>桌面目标</td><td>新增 Android 链接测试</td></tr>
+    </tbody></table>
+    <h3>提交的文件</h3><pre class="tree">aurora.wave-1.2.0-common.xlpkg　48 KiB
+├─ xlang.package.json
+├─ src/wave.xl
+├─ README.md
+├─ LICENSE
+└─ examples/read.xl</pre></section>
+    <aside class="card"><div class="split"><h3>${admin?'审核决定':'版本状态'}</h3>${tag(states[phase],live?'':'amber')}</div>
+    <div class="note ${phase==='blocked'||phase==='returned'?'attention':''}">${hint}</div>
+    ${pair('包所有者','Aurora') }${pair('文件摘要','a57b1e…f083（示例）')}
+    ${pair('原生传递依赖','有 · SDK 源码')}
+    <hr><p><small>${admin?'实际系统需要独立权限，操作记录将绑定审核人、归档摘要、理由和修订号。':'首次发布和后续更新均按版本审核。已公开的归档不可覆盖。'}</small></p>
+    <div class="actions">${buttons}</div></aside></div>`;
+}
+function render(message=''){
+  const active=document.activeElement;
+  const focusKey=['role','target','pkg','action'].find(key=>active?.dataset[key]!==undefined);
+  const focusValue=focusKey?active.dataset[focusKey]:null;
+  document.querySelectorAll('[data-role]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.role===s.role)));
+  root.innerHTML=s.role==='ide'?ide():publisher();
+  if(s.role==='ide'){document.getElementById('filter').value=s.query;filter()}
+  if(active?.id==='target') document.getElementById('target')?.focus({preventScroll:true});
+  else if(focusKey) document.querySelector(`[data-${focusKey}="${focusValue}"]`)?.focus({preventScroll:true});
+  statusLine.textContent=message || '建议路线　创作中心送审 → xadmin 发布 → IDE 选择 Android 并添加 → 撤回推荐后按锁恢复。';
+}
+document.addEventListener('change',e=>{if(e.target.id==='target'){s.target=+e.target.value;render()}});
+document.addEventListener('input',e=>{if(e.target.id==='filter'){s.query=e.target.value;filter()}});
+document.addEventListener('click',e=>{
+  const el=e.target.closest('button');
+  if(!el) return;
+  const d=el.dataset;
+  let message='';
+  if(d.role) s.role=d.role;
+  if(d.pkg!==undefined) s.idx=+d.pkg;
+  if(d.target!==undefined) s.target=+d.target;
+  if(['author','admin','ide'].includes(d.action)) s.role=d.action;
+  if(s.role!=='ide' || d.action==='ide'){s.idx=0;s.query=''}
+  const name=libs[s.idx].name;
+  switch(d.action){
+    case 'reset':s=initial();break;
+    case 'submit':s.phase='pending';message='已模拟送审，旧版本继续提供下载。';break;
+    case 'cancel':s.phase='draft';break;
+    case 'approve':s.phase='published';message='1.2.0 已模拟发布，现在可切换到 IDE 更新。';break;
+    case 'return':s.phase='returned';message='已退回作者补充资料。';break;
+    case 'withdraw':s.phase='withdrawn';message='已撤回推荐。请在 IDE 检查已锁定版本。';break;
+    case 'block':s.phase='blocked';message='模拟撤销已生效，不能继续恢复 1.2.0。';break;
+    case 'add':s.locks[name]=version();message=`已模拟更新 app.xlp 和锁文件，固定 ${name}@${version()}。`;break;
+    case 'remove':delete s.locks[name];message='已移除直接引用，保留缓存。';break;
+    case 'restore':message=`已模拟按锁恢复 ${name}@${s.locks[name]}，锁文件未改变。`;break;
+  }
+  render(message);
+});
+render();
+</script>
+</body>
+</html>
