@@ -161,6 +161,9 @@ export class Suite
                 auto page = await context.newPage()
                 auto test = TestContext(context, page, attempt.folder, item.name)
                 await self.invoke(item, test, attempt, config)
+                if page.session.connection.closed then
+                    attempt.cleanupError("browser disconnected during test")
+                end
             finally
                 try
                     await context.close()

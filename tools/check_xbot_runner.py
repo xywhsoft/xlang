@@ -83,6 +83,9 @@ def verify(command, work, env, smoke):
     expired, = suite("negative.timeout", 1, testTimeoutMs=2500)
     assert "TestTimeout" in expired["error"] and expired["durationMs"] < 15000, expired
     assert expired["screenshot"] == "failure.png", expired
+    stopped, = suite("negative.browser", 2)
+    assert stopped["error"] and "browser disconnected" in stopped["cleanupError"], stopped
+    assert not stopped["screenshot"] and stopped["screenshotError"], stopped
     assert not suite("normal", 2, executablePath="not-a-browser")
 
 

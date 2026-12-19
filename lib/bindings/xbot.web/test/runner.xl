@@ -33,6 +33,17 @@ async func expire(TestContext t)
     await t.page.locator(".absent").click(20000)
 end
 
+// The suite owns this disposable browser. Stop it while a case is active
+// and observe the transport failure before normal teardown starts.
+async func loseBrowser(TestContext t)
+    auto connection = t.page.session.connection
+    var reply = await connection.send("Browser.close")
+    while not connection.closed and not t.cancelled()
+        await connection.pollAsync(1000)
+    end
+    throw IOError "browser lost"
+end
+
 func main(...) as int
     auto suite = Suite()
     suite.beforeEach(prepare)
@@ -42,5 +53,6 @@ func main(...) as int
     suite.add("negative.assertion", fail)
     suite.add("negative.cleanup", fail)
     suite.add("negative.timeout", expire)
+    suite.add("negative.browser", loseBrowser)
     return suite.run(arg)
 end
