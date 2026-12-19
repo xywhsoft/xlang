@@ -394,12 +394,25 @@ def main() -> int:
     resources = [r for r in resources if not r.virtual.endswith("/tcc_builtin_resources_runtime.c")]
     precompiled = args.precompiled or output.resolve().parent / "precompiled/manifest.json"
     compiler_catalog = any(r.virtual.startswith("__xl_compiler/") for r in resources)
+    # Only compiler-capable SDKs can emit instrumented targets. The slim
+    # runtime has no adapter, debug transport or debug target headers.
+    if not compiler_catalog:
+        resources = [r for r in resources if not r.virtual.startswith(("include/__xl_runtime/xl6_debug_", "include/__xl_runtime/xl6_profile_"))]
     serialized_validation = None
     if compiler_catalog or any(r.virtual == "include/xl.h" for r in resources):
         if not precompiled.is_file():
             raise RuntimeError("language SDK requires precompile_builtin.py output: " + str(precompiled))
         manifest_data, serialized_validation = validate_precompiled_manifest(precompiled, root)
         resources = [r for r in resources if not (r.virtual.startswith("__xl_compiler/") and r.source.suffix in (".c", ".inc"))]
+        # Clang cannot reuse host TCC objects. Keep private target-independent
+        # implementation units in the compiler only, outside the TCC search paths.
+        if compiler_catalog:
+            sources = set((root / "src/runtime").rglob("*.c"))
+            sources.update(root / "src/api" / name for name in (
+                "xl_channel_bridge.c", "xl_foreign_error.c", "xl_future_bridge.c",
+                "xl_protocol_registry.c", "xl_task_group_bridge.c"))
+            for unit in sorted(sources):
+                resources.append(Resource("__xl_clang/" + unit.relative_to(root).as_posix(), unit))
         # This catalog is deliberately specialized inside the selected XRT TU.
         # It cannot be replaced by an unconditional all-modules object: its
         # address table would pin every XRT function and defeat native GC.

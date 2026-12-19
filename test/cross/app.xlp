@@ -1,0 +1,12 @@
+{
+  "format": "xlang-project-1",
+  "kind": "exe",
+  "entry": "main.xl",
+  "cSources": [],
+  "resources": [],
+  "targetOptions": {
+    "win_x64": {"xlDefines":["NUMBER=11"],"cSources":["abi.c"]},
+    "linux_x64": {"xlDefines":["NUMBER=22"],"cSources":["abi.c"]},
+    "android_arm64": {"xlDefines":["NUMBER=33"],"cSources":["abi.c"]}
+  }
+}

@@ -1,0 +1,13 @@
+extern "abi_probe" func probe() as c_int
+
+#if XL_OS_ANDROID && XL_ARCH_ARM64
+    println("android_arm64")
+#elseif XL_OS_WINDOWS && XL_ARCH_X64
+    println("win_x64")
+#elseif XL_OS_LINUX && XL_ARCH_X64
+    println("linux_x64")
+#else
+    #error "unknown target"
+#end
+
+println(probe() + NUMBER)
