@@ -1,0 +1,384 @@
+{
+  "archives": {
+    "linux_x64": {
+      "bytes": 27502041,
+      "file": "extlibs-linux_x64.zip",
+      "files": 990,
+      "sha256": "7bb1d3504d7ef2e34124165c89faa1ab42a94602366f4a3e76909c1f63fc8a4e",
+      "exampleCount": 164,
+      "simulatorOnly": 6
+    },
+    "win_x64": {
+      "bytes": 40881397,
+      "file": "extlibs-win_x64.zip",
+      "files": 1064,
+      "sha256": "9fe10138260ac2bba85e4619bde4501ffe294932d67d08b8838a6ee8361f0efa",
+      "exampleCount": 164,
+      "simulatorOnly": 7
+    }
+  },
+  "assemblerSha256": "8017928ccef8fe97d95108e2099b87f01065a3cf4cc370a6c4ecf0ade20fc82d",
+  "fileIndexSha256": "9ec1ed17e40f6a6937388cb051ee4bbd49772df3418bf7ec2c0f53ef58665d76",
+  "installedReleaseReplaced": false,
+  "packages": {
+    "freetype": {
+      "linux_x64": {
+        "checkedAgainstReport": 186,
+        "exampleCount": 20,
+        "files": 190,
+        "manifestSha256": "a7dc0aa2c9f0ebf65b40b77cfe51c8ac632d4498ebfe4156150f6738bc0ea664",
+        "simulatorOnly": 0
+      },
+      "report": "dev/release-materials/provenance/extlib-api-parity-freetype-streams-20261219.json",
+      "reportSha256": "af4215701bba25d77c23bbf85ae31cf70b932a619154b0bd587a746ce86f49fe",
+      "version": "2.18.0",
+      "win_x64": {
+        "checkedAgainstReport": 200,
+        "exampleCount": 20,
+        "files": 228,
+        "manifestSha256": "6275d98aa5ab418262a59c4260183f774bedd3abe764189f47152e0e9675aa9f",
+        "simulatorOnly": 0
+      }
+    },
+    "glad": {
+      "linux_x64": {
+        "checkedAgainstReport": 25,
+        "exampleCount": 6,
+        "files": 28,
+        "manifestSha256": "950c7bfa51e4b910a89b1a2b5bbb94711e18ab33798d101c18c9578dcb5f2524",
+        "simulatorOnly": 0
+      },
+      "report": "dev/release-materials/provenance/extlib-api-parity-glad-extensions-20261219.json",
+      "reportSha256": "bb3809322a070c64f968f7e6fbfddcd560bb14713785ee5c1368919aeb192c6b",
+      "version": "2.4.0",
+      "win_x64": {
+        "checkedAgainstReport": 25,
+        "exampleCount": 6,
+        "files": 28,
+        "manifestSha256": "2dc8ddd7214a1531669f54c3844a46b8743c2883851564c335394af9a57db1ee",
+        "simulatorOnly": 0
+      }
+    },
+    "imgui": {
+      "linux_x64": {
+        "checkedAgainstReport": 29,
+        "exampleCount": 6,
+        "files": 34,
+        "manifestSha256": "a0e6f19db682c0263e683e37822b04bf946a677402edee27509e6a91e92b4d57",
+        "simulatorOnly": 0
+      },
+      "report": "dev/release-materials/provenance/extlib-api-parity-imgui-growth-20261219.json",
+      "reportSha256": "023ec9378ea51f915b6515257cb745dbf8210e9300fb915e9f67e845f8fee9de",
+      "version": "2.5.0",
+      "win_x64": {
+        "checkedAgainstReport": 29,
+        "exampleCount": 6,
+        "files": 34,
+        "manifestSha256": "ef245bf7b8ab30f6443f8e14a50f9cc211e6e50cf8d5426476b9966932a74941",
+        "simulatorOnly": 0
+      }
+    },
+    "jieba": {
+      "linux_x64": {
+        "checkedAgainstReport": 41,
+        "exampleCount": 5,
+        "files": 44,
+        "manifestSha256": "8f1bbfd6588e46b108aa1c5140b8737dd6eccc1d98a07777984eeac1e073d18b",
+        "simulatorOnly": 0
+      },
+      "report": "dev/release-materials/provenance/extlib-api-parity-jieba-views-20261219.json",
+      "reportSha256": "a7bfa1b7b70792cc42429a44611a9732639a95a3bcf602a0278689ea39d9c7c4",
+      "version": "2.6.0",
+      "win_x64": {
+        "checkedAgainstReport": 41,
+        "exampleCount": 5,
+        "files": 44,
+        "manifestSha256": "a932125f80a596be7034fbc359e56fdaa368c0f263301ec1a152d3fbb9cada86",
+        "simulatorOnly": 0
+      }
+    },
+    "leveldb": {
+      "linux_x64": {
+        "checkedAgainstReport": 61,
+        "exampleCount": 13,
+        "files": 64,
+        "manifestSha256": "60bf64e5e61fa364d934641078c228081f044a79b1accc1fe7095b8f9ed02dc4",
+        "simulatorOnly": 0
+      },
+      "report": "dev/release-materials/provenance/extlib-api-parity-leveldb-slices-20261219.json",
+      "reportSha256": "a102ccd5b458839b3618fcf32f2cdbbb2074bf6f54b6196772f15648420f2924",
+      "version": "2.12.0",
+      "win_x64": {
+        "checkedAgainstReport": 63,
+        "exampleCount": 13,
+        "files": 70,
+        "manifestSha256": "d9157aa2a0fe3c258a97ac1a8de9d5927619e3f688efa808b59a475254fb6a4d",
+        "simulatorOnly": 0
+      }
+    },
+    "libusb": {
+      "linux_x64": {
+        "checkedAgainstReport": 71,
+        "exampleCount": 16,
+        "files": 73,
+        "manifestSha256": "9cc7dcd7279307cc973528f9cb5adf8e1ab6b93fc8ec5b6c0d3b440551a3ce09",
+        "simulatorOnly": 6
+      },
+      "report": "dev/release-materials/provenance/extlib-api-parity-libusb-wait-20261219.json",
+      "reportSha256": "e11fbefb20545ce6c273d2882ef786034dc15033b71a2999e92447a921655575",
+      "version": "2.18.0",
+      "win_x64": {
+        "checkedAgainstReport": 70,
+        "exampleCount": 16,
+        "files": 73,
+        "manifestSha256": "4b0784fbe0e0e6de015f2dad4811ea2db4bd22e6e052d82bbade998ba7551f9d",
+        "simulatorOnly": 7
+      }
+    },
+    "mongodb": {
+      "linux_x64": {
+        "checkedAgainstReport": 42,
+        "exampleCount": 7,
+        "files": 45,
+        "manifestSha256": "65172636b14767a22c17fae452fb7772e5a1eeda8e58ad0a74f800ece59db179",
+        "simulatorOnly": 0
+      },
+      "report": "dev/release-materials/provenance/extlib-api-parity-mongodb-monitor-20261219.json",
+      "reportSha256": "d3a31c7e08c2de0b96ed7b8a09a99b093d577a64f4344f245f26991fba50da44",
+      "version": "2.5.0",
+      "win_x64": {
+        "checkedAgainstReport": 42,
+        "exampleCount": 7,
+        "files": 45,
+        "manifestSha256": "51f90733559fc9a89335a3851c4dc933b24780c9cf8d3eadca035a9c971ba37f",
+        "simulatorOnly": 0
+      }
+    },
+    "mysql": {
+      "linux_x64": {
+        "checkedAgainstReport": 38,
+        "exampleCount": 7,
+        "files": 40,
+        "manifestSha256": "6b4bc7c6ec6dfc0b48415fb2175b9179bdc69d47df4f0f877f60a87ce8595a07",
+        "simulatorOnly": 0
+      },
+      "report": "dev/release-materials/provenance/extlib-api-parity-mysql-named-20261219.json",
+      "reportSha256": "d909708a6970e37ef12b5be5368b6a12acea8310c77021295cd72f811ac57413",
+      "version": "2.6.0",
+      "win_x64": {
+        "checkedAgainstReport": 36,
+        "exampleCount": 7,
+        "files": 38,
+        "manifestSha256": "7df53cfb8aa08aae2bd351c31a6f9e52b4dbb5e66e8d09cb6e955a761d4eb976",
+        "simulatorOnly": 0
+      }
+    },
+    "pdf": {
+      "linux_x64": {
+        "checkedAgainstReport": 61,
+        "exampleCount": 11,
+        "files": 65,
+        "manifestSha256": "a04414ed9816f51970b9e8d50343b231bf3013a0bd34087c4e24575b5b2a0672",
+        "simulatorOnly": 0
+      },
+      "report": "dev/release-materials/provenance/extlib-api-parity-pdf-reads-20261219.json",
+      "reportSha256": "0daedf0de77f9e0850cf8b30b34046a4018f053c89c5881aedf044523b1ab1f6",
+      "version": "2.11.0",
+      "win_x64": {
+        "checkedAgainstReport": 62,
+        "exampleCount": 11,
+        "files": 67,
+        "manifestSha256": "66d2e7b67b7ae28e54a48e3c4045333f28f961adf44d035eb280a0aa169ac527",
+        "simulatorOnly": 0
+      }
+    },
+    "postgresql": {
+      "linux_x64": {
+        "checkedAgainstReport": 58,
+        "exampleCount": 13,
+        "files": 67,
+        "manifestSha256": "33cf3bd81193d694381ecb42d21bc435013e059dc8a1fc319db144c9196aba99",
+        "simulatorOnly": 0
+      },
+      "report": "dev/release-materials/provenance/extlib-api-parity-postgresql-transactions-20261219.json",
+      "reportSha256": "2c6430caf1019d96ef62db7325ac2a5fa38d518a6dda1d4b9d09f828e4038bc6",
+      "version": "2.12.0",
+      "win_x64": {
+        "checkedAgainstReport": 61,
+        "exampleCount": 13,
+        "files": 72,
+        "manifestSha256": "9b800e26769d6a66608ede38ab736423fd6ed3a61c75bb77e369a982737ee88e",
+        "simulatorOnly": 0
+      }
+    },
+    "rabbitmq": {
+      "linux_x64": {
+        "checkedAgainstReport": 67,
+        "exampleCount": 14,
+        "files": 69,
+        "manifestSha256": "b98420f6e0af19a48d55d6779cc20d9c8d956bc7446222ff652ed70acc7fe7fc",
+        "simulatorOnly": 0
+      },
+      "report": "dev/release-materials/provenance/extlib-api-parity-rabbitmq-transport-20261219.json",
+      "reportSha256": "373f0e397cfde0b4fa12c9fdcfcfa31f67f1921fa7ebeced0bfe92a4d46f58c8",
+      "version": "2.13.0",
+      "win_x64": {
+        "checkedAgainstReport": 69,
+        "exampleCount": 14,
+        "files": 72,
+        "manifestSha256": "f9024edbeeb1959fac0be5014a9749fce697e076a8bd6853a2ae2f9ac77607cf",
+        "simulatorOnly": 0
+      }
+    },
+    "rocksdb": {
+      "linux_x64": {
+        "checkedAgainstReport": 94,
+        "exampleCount": 12,
+        "files": 98,
+        "manifestSha256": "1b467b788bfa34f1a096206a6310611808cd8eeaa79f1399498448fc6a081f4b",
+        "simulatorOnly": 0
+      },
+      "report": "dev/release-materials/provenance/extlib-api-parity-rocksdb-secondary-20261219.json",
+      "reportSha256": "04c8908b6647c2cf1056752935e49b9fa1498ffdf9e275c0c0fa91f1213f5654",
+      "version": "2.12.0",
+      "win_x64": {
+        "checkedAgainstReport": 103,
+        "exampleCount": 12,
+        "files": 114,
+        "manifestSha256": "f4d1b8a8f2874c5934f4694079801e28530e751f72622216832226941b169cdc",
+        "simulatorOnly": 0
+      }
+    },
+    "sciter": {
+      "linux_x64": {
+        "checkedAgainstReport": 77,
+        "exampleCount": 19,
+        "files": 86,
+        "manifestSha256": "0f8b51799359f585673400a605d3c3f1bd7e5e10531f93a58859a53a466a3463",
+        "simulatorOnly": 0
+      },
+      "report": "dev/release-materials/provenance/extlib-api-parity-sciter-assets-20261219.json",
+      "reportSha256": "84c748955a0e37fdf1da2deafd5f4fd4ce418c24d354a88bf83f40f9a40d3453",
+      "version": "2.19.0",
+      "win_x64": {
+        "checkedAgainstReport": 77,
+        "exampleCount": 19,
+        "files": 86,
+        "manifestSha256": "20335067c7b2eb2718a6ae148c6e3614f26bedfc292c21e758602d5299262b2c",
+        "simulatorOnly": 0
+      }
+    },
+    "webview": {
+      "linux_x64": {
+        "checkedAgainstReport": 22,
+        "exampleCount": 5,
+        "files": 29,
+        "manifestSha256": "b3ec0c3f8541bd9648628dc7b68ae3c4715dccb803870df11de3605f16787a41",
+        "simulatorOnly": 0
+      },
+      "report": "dev/release-materials/provenance/extlib-api-parity-webview-siblings-20261219.json",
+      "reportSha256": "32c49cc2f39989c1df0e0d89b0d11b8be3a92675e037834a7c9f0e2d90ef8ceb",
+      "version": "2.6.0",
+      "win_x64": {
+        "checkedAgainstReport": 22,
+        "exampleCount": 5,
+        "files": 35,
+        "manifestSha256": "2d0ab23faf05ffc692363892ea5490ad80388e820b7ec958ff4ffe7907f41629",
+        "simulatorOnly": 0
+      }
+    },
+    "yaml": {
+      "linux_x64": {
+        "checkedAgainstReport": 55,
+        "exampleCount": 10,
+        "files": 57,
+        "manifestSha256": "12a1889c240d1424eb49a70813094bb612dd0746088d0c0c56b6aa14d43483d9",
+        "simulatorOnly": 0
+      },
+      "report": "dev/release-materials/provenance/extlib-api-parity-yaml-compose-20261219.json",
+      "reportSha256": "a43444ede48ff681cfc3148c96fb9c1514a0db5490eb6615c81fe3cca9d104ff",
+      "version": "2.9.0",
+      "win_x64": {
+        "checkedAgainstReport": 55,
+        "exampleCount": 10,
+        "files": 57,
+        "manifestSha256": "f60f6cab4f64d326f404ef67b83992855b3319dacadcc68ac2bcda3e97eddac9",
+        "simulatorOnly": 0
+      }
+    }
+  },
+  "passingCases": {
+    "linux_x64": 447,
+    "win_x64": 449
+  },
+  "published": false,
+  "schema": 1,
+  "status": "local-candidates",
+  "date": "2026-12-19",
+  "localDirectory": "build/ext15/candidates-20261219-04",
+  "receiptSha256": "f9466de62b3f46ab7052c3fea4679c326157a4aa5a9ce074c038eefe98ab91bf",
+  "inputsRelativeTo": "build/ext15",
+  "sourceMap": {
+    "win_x64": {
+      "yaml": "v29c/yaml",
+      "leveldb": "lv212e/leveldb",
+      "mongodb": "mg25c/mongodb",
+      "mysql": "my26c/mysql",
+      "postgresql": "pg212d/postgresql",
+      "rabbitmq": "mq213c/rabbitmq",
+      "rocksdb": "rk212c/rocksdb",
+      "freetype": "ft218e/freetype",
+      "glad": "gl24c/glad",
+      "imgui": "im25c/imgui",
+      "jieba": "jb26b/jieba",
+      "pdf": "pdf211e/pdf",
+      "sciter": "sc219c/sciter",
+      "webview": "wv26d/webview",
+      "libusb": "usb218b/libusb"
+    },
+    "linux_x64": {
+      "yaml": "linux/y29c.tar",
+      "leveldb": "linux/lv212e.tar",
+      "mongodb": "linux/mg25c.tar",
+      "mysql": "linux/my26c.tar",
+      "postgresql": "linux/pgn.tar",
+      "rabbitmq": "linux/mq213.tar",
+      "rocksdb": "linux/rk212.tar",
+      "freetype": "linux/ft.tar",
+      "glad": "linux/gl24c.tar",
+      "imgui": "linux/im25.tar",
+      "jieba": "linux/jb26.tar",
+      "pdf": "linux/pdf2.tar",
+      "sciter": "linux/sc219.tar",
+      "webview": "linux/wv26r.tar",
+      "libusb": "linux/usb218.tar"
+    }
+  },
+  "notes": [
+    "Local snapshot of 15 qualified candidate versions. See individual reports and EXAMPLES.md for fixture requirements, hardware limits and pending semantic work. Linux descriptor_deadline also ran against an emulated QEMU tablet.",
+    "Verified all indexed examples and README links, file digests and archive hashes. Rechecked archives after running the Windows examples. Installed runtime unchanged."
+  ],
+  "smoke": [
+    {
+      "platform": "win_x64",
+      "source": "extlibs/yaml/examples/replicas.xl",
+      "mode": "JIT",
+      "status": "passed",
+      "summary": "2 services below the minimum"
+    },
+    {
+      "platform": "win_x64",
+      "source": "extlibs/imgui/examples/work_note.xl",
+      "mode": "JIT",
+      "status": "passed",
+      "summary": "Packing checklist expanded"
+    },
+    {
+      "platform": "win_x64",
+      "source": "extlibs/glad/examples/texture_quality.xl",
+      "mode": "JIT",
+      "status": "passed",
+      "summary": "GLAD texture quality ok"
+    }
+  ]
+}

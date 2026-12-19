@@ -1,0 +1,515 @@
+{
+  "schema": 1,
+  "date": "2026-12-19",
+  "platform": "win_x64",
+  "status": "local candidate examples",
+  "published": false,
+  "installedReleaseChanged": false,
+  "command": "python tools/check_extlib_examples.py --cli release/win_x64/xl.exe --package-root build/ext15/joint19win/extlibs --jobs 2 --timeout 1200 --run-offline",
+  "localFilesSha256": {
+    "build/ext15/joint19win/check.json": "3c486ef4b4c7710089d6eebb81a43dde544e259494d89d30b8a1b0b03de0a27d",
+    "build/ext15/joint19win/offline.json": "00d7d038b8b25749235ca5de373fa7ea583e061787c29c785180c9b41a40bd4b",
+    "build/ext15/validated19allwin.json": "f8e50e09202634ad1ac3bf462ffac99228f65122ea869520e8dfc0c2e1d5f391",
+    "build/ext15/usb218b-fixture.json": "d73e96f58974a82e72d7b5b9bb2ba3fb53835bc645466a59b6be424a82751fde",
+    "tools/check_extlib_examples.py": "7e42ec05c0a60f03e888c5c4b9b81f266b522dbac5535caadd4a19c850ca3c2d",
+    "tools/check_native_extlib.py": "442ae09aac9c118c01b57e2526f0ee68e34dd13284545ae6cdac95e0a6df4dff",
+    "docs/extlib-examples.md": "3380b35782f19401c8ead0f726fd00f0f8360ebe88e1e1b98b5ba8539067f04e"
+  },
+  "cliSha256": "6850907e59683a6d433740088aefc1f8999fb9958d55f534aacc33722e4fb98d",
+  "scope": "All 177 examples checked twice with the same combined package tree. Only the eight offline cases below were also run via JIT and standalone AOT in this combined-tree pass. The other execution evidence comes from the individual Windows suites. No Linux claims or additions to the cross-platform totals.",
+  "checkedExamples": 177,
+  "checkedInputs": 336,
+  "offline": {
+    "freetype/examples/label_spacing.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "AV fits with kerning: 41 px -> 38 px"
+    },
+    "imgui/examples/paste_order.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "Received 订单-2048"
+    },
+    "jieba/examples/dictionary_review.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "3 entries, 2 tagged, 1 weighted"
+    },
+    "leveldb/examples/optional_note.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "Customer note: inherited, hidden, custom, reset"
+    },
+    "libusb/examples/languages.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "1033: Sensor\n2052: 传感器"
+    },
+    "pdf/examples/scan_rows.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "Row 1 dark 2\nRow 2 dark 0\nRow 3 dark 3\nRows 3 dark pixels 5"
+    },
+    "rocksdb/examples/read_cost.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "Snapshot 2\nRecords 330 bytes\nLabels 80 bytes"
+    },
+    "yaml/examples/region.xl": {
+      "aot": true,
+      "jit": true,
+      "stdout": "west api\nwest cache\nwest mail"
+    }
+  },
+  "offlineInputsSha256": {
+    "freetype/native/libbrotlicommon.dll": "7b0047dc16dd92a7932124dfd5a6e698d342f533a15d37d61f710def66091436",
+    "freetype/native/libbrotlidec.dll": "c4c987a01597ddf969d93023f933f999a20f285588b0decb4deeb780c9e9cdf8",
+    "freetype/native/libbz2-1.dll": "1790bf6473c9d48db14c1f0ee8124142327556d281299ea2a72ee361118ee01a",
+    "freetype/native/libfreetype-6.dll": "19604dde573cbb8a13053fc231eee99b91cd972e0e9a3e1465f44ad6985e83ee",
+    "freetype/native/libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+    "freetype/native/libglib-2.0-0.dll": "c893b2dabe90eccf80f0e39f10fd10dd7ab25f83c4a3b62c68c53a5a4cbf840c",
+    "freetype/native/libgraphite2.dll": "93953e4744bcfce9a7bc439b956544bc213095cb1349c3602a58370f32b25c18",
+    "freetype/native/libharfbuzz-0.dll": "982bdd069c942203b89830d9c0e8805e1d0c784a7c5bc1ff9991216e16b997eb",
+    "freetype/native/libiconv-2.dll": "9824e9f78e76ad513e5ba0d697c60de2fb24a21c20922bc2f918c86998a08cab",
+    "freetype/native/libintl-8.dll": "0e5a178731e6be6d115442a6ade3df7f03265cd1fc4338f8b6f86a8001cbf582",
+    "freetype/native/libpcre2-8-0.dll": "82bfffeb1f5cab5d1919b3bf4f744602ecbbdab7332d5e80eda469a9138dba80",
+    "freetype/native/libpng16-16.dll": "28db7a8c6fcc579ce621729d27f1952324cd3a2b4e24da121611bb586346e732",
+    "freetype/native/libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+    "freetype/native/libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+    "freetype/native/xlang_freetype.dll": "c00aaa6232175a8caae09c39f703d758b807c6e74679981ab02ac7c7ecdd1371",
+    "freetype/native/zlib1.dll": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90",
+    "freetype/test/fixtures/spacing.pfr": "8b3206ddc02c8d7428896769fffc477f9f4f8e26ce5723c3a54c8a0b4621b338",
+    "imgui/native/glfw3.dll": "534ab15c88593f5846f819a6cf9b32b3592477bf40ca207188efe08a90c5b270",
+    "imgui/native/xlang_imgui.dll": "5642e21a471bf60698d955530a9887d9ed1c84e8859e681e5384b4640aaf5277",
+    "jieba/native/xlang_jieba.dll": "8f9d36f30dd53e2455b02bf0523608a64e0fb4e47253ddb7a3a9ab5979b3c771",
+    "jieba/resources/user.dict.utf8": "24e5caba06a8a0bf707b00ff6e1c78afa4d878517dc2cf8b7a88707b980512d3",
+    "leveldb/native/libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+    "leveldb/native/libleveldb.dll": "b87f5f303792f54fc84073526afac29f0abdd02867edc8fb4387b12ea26520a9",
+    "leveldb/native/libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+    "leveldb/native/libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+    "leveldb/native/xlang_leveldb.dll": "8ea19bbd542fe219c7669ef8a9fc5a283135fc1e1f8399b6aeeec884f14a0ec4",
+    "leveldb/native/xlang_leveldb_sst.dll": "fc852118078e29bf5e4bdcdd64f42e137b24403d169e10dab727fe81745762dd",
+    "libusb/native/libusb-1.0.dll": "bc18f430b2639c2f63961a51724adb910ac8ed4a045ad2dcfd504e67ea52c460",
+    "libusb/native/xlang_libusb.dll": "c4526cbcc396e660c989295d6bb5e4f1f10e3e18c579d1dc164b908c752f0f0d",
+    "pdf/native/libz-1.dll": "934103c50623302548a1cf66fbc22f0029e4eb4556343252a505e2fc005e835f",
+    "pdf/native/pdfio1.dll": "441cb4b093e5213bd46c8167b6d68a4b399ce019bf2fe7c48df29c5217e59f5b",
+    "pdf/native/xlang_pdf.dll": "689a6e5f7f69f9d414367e43b48ee2cb645b7e7f6019cfaa33e19535a47b07e0",
+    "rocksdb/native/libbz2-1.dll": "1790bf6473c9d48db14c1f0ee8124142327556d281299ea2a72ee361118ee01a",
+    "rocksdb/native/libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+    "rocksdb/native/liblz4.dll": "4ec83678100682f0be6ba31e1e642332caa53b2efcee2c201b7cab0788d1260f",
+    "rocksdb/native/librocksdb.dll": "71b71d0ca05fcc5a345d9a2ecdd1b10e1804bbbc98e29744e215eff7adddd686",
+    "rocksdb/native/libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+    "rocksdb/native/libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+    "rocksdb/native/libzstd.dll": "c9385b280b42360556b7f343be97615f02ab247a13131fbc5010940da1ed5f42",
+    "rocksdb/native/xlang_rocksdb.dll": "3ff752b000bb383c1e67f8c74b1e32773b1e25aed3c84f3d7a2e693eb918256c",
+    "rocksdb/native/zlib1.dll": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90",
+    "yaml/native/xlang_yaml.dll": "c74424228575246acd0ac719633eb695d2b901e366d9c0c7af35b68c8abcf3e3"
+  },
+  "individualWindowsSuites": {
+    "casesIncludingTests": 483,
+    "examples": 170,
+    "check": true,
+    "jit": true,
+    "aot": true,
+    "packages": {
+      "imgui": {
+        "version": "2.6.0",
+        "root": "build/ext15/im26b/imgui",
+        "receipts": {
+          "im26b-main.json": "a6f2163d48c28a38e45aa46f8dcfbd73288ce6819893264b2c9c9d524c5a2abe"
+        },
+        "files": 31,
+        "manifest": "f7cee073348ce040bbd24f61a2dc08ecb4245873412a16d65645dae511aa152d",
+        "treeSha256": "1fc6c4302d3a4f6a8624f40b1dfc1b41b5594281f0b9d4453e8bf4863ddec468",
+        "treeFiles": 38,
+        "suiteCases": 23,
+        "examples": [
+          "examples/command.xl",
+          "examples/desktop.xl",
+          "examples/frame.xl",
+          "examples/paste_order.xl",
+          "examples/replenishment.xl",
+          "examples/widgets.xl",
+          "examples/work_note.xl"
+        ]
+      },
+      "mongodb": {
+        "version": "2.6.0",
+        "root": "build/ext15/mg26c/mongodb",
+        "receipts": {
+          "mg26c-main.json": "371ab06e8550ee5731cec212ae4f99cb2b1d19ff934b42f74786fa06f0bdc1ec"
+        },
+        "files": 47,
+        "manifest": "4a73568dc22d8c27ce1e40cda85b59ca06081f411f53c2fb33b3e31d7b21c6cc",
+        "treeSha256": "0b035a2d0884a9a6a19bae355de530edae5b03dcdc4febb67f71006dc1c92f3c",
+        "treeFiles": 51,
+        "suiteCases": 34,
+        "examples": [
+          "examples/aggregate.xl",
+          "examples/bson.xl",
+          "examples/bson_batches.xl",
+          "examples/bulk_inventory.xl",
+          "examples/command_latency.xl",
+          "examples/query.xl",
+          "examples/replica_report.xl",
+          "examples/stock_audit.xl"
+        ]
+      },
+      "postgresql": {
+        "version": "2.12.0",
+        "root": "build/ext15/pg212d/postgresql",
+        "receipts": {
+          "pg212d-main.json": "fef938ae15e7eb7095c55611ac9ff783829484887b2781b2a1894189f411dec3"
+        },
+        "files": 60,
+        "manifest": "9b800e26769d6a66608ede38ab736423fd6ed3a61c75bb77e369a982737ee88e",
+        "treeSha256": "6ce107cd46882bee372d7a64fdae6ebe2caff7c8a4489eab173a2c81cd89a96c",
+        "treeFiles": 72,
+        "suiteCases": 27,
+        "examples": [
+          "examples/credentials.xl",
+          "examples/fast_path.xl",
+          "examples/large_object.xl",
+          "examples/legacy_copy.xl",
+          "examples/notices.xl",
+          "examples/oauth.xl",
+          "examples/output_trace.xl",
+          "examples/prepared_copy.xl",
+          "examples/probe.xl",
+          "examples/query.xl",
+          "examples/result_construction.xl",
+          "examples/thread_lock.xl",
+          "examples/transactions.xl"
+        ]
+      },
+      "sciter": {
+        "version": "2.19.0",
+        "root": "build/ext15/sc219c/sciter",
+        "receipts": {
+          "sc219c-main.json": "196f861f50108da0d6eb241c4107d07b2f03939dc8ebdbad7d338d350817e295"
+        },
+        "files": 76,
+        "manifest": "20335067c7b2eb2718a6ae148c6e3614f26bedfc292c21e758602d5299262b2c",
+        "treeSha256": "8b1f371ef7398c47014b5463389ccac4552b8968380811266dbb320bb7b9d560",
+        "treeFiles": 86,
+        "suiteCases": 54,
+        "examples": [
+          "examples/dom.xl",
+          "examples/dom_attributes.xl",
+          "examples/dom_events.xl",
+          "examples/dom_layout.xl",
+          "examples/dom_selectors.xl",
+          "examples/dom_tree.xl",
+          "examples/enumeration.xl",
+          "examples/functor_release.xl",
+          "examples/icon_catalog.xl",
+          "examples/invoke.xl",
+          "examples/native_functor.xl",
+          "examples/resource_loader.xl",
+          "examples/shipping_label.xl",
+          "examples/stock_chart.xl",
+          "examples/trend_chart.xl",
+          "examples/value_mutation.xl",
+          "examples/values.xl",
+          "examples/window.xl",
+          "examples/window_configuration.xl"
+        ]
+      },
+      "libusb": {
+        "version": "2.18.0",
+        "root": "build/ext15/usb218b/libusb",
+        "receipts": {
+          "usb218b-native.json": "21d0b56e892ddd5d52f4f416e01c5144df18b4a8a478cadc4f57745f98c08711"
+        },
+        "files": 43,
+        "manifest": "4b0784fbe0e0e6de015f2dad4811ea2db4bd22e6e052d82bbade998ba7551f9d",
+        "treeSha256": "99e9975b37475136dd1368f271510e3abfaf9cfb6c6a0dced89d43dc9d578f67",
+        "treeFiles": 73,
+        "suiteCases": 19,
+        "examples": [
+          "examples/context_options.xl",
+          "examples/control_setup.xl",
+          "examples/devices.xl",
+          "examples/event_loop.xl",
+          "examples/languages.xl",
+          "examples/logging.xl",
+          "examples/native_transfer.xl",
+          "examples/shared_default.xl",
+          "examples/topology.xl"
+        ]
+      },
+      "yaml": {
+        "version": "2.10.0",
+        "root": "build/ext15/v210b/yaml",
+        "receipts": {
+          "winv210b.json": "d44f952cbaf8e9df08742c2563da5d50b16246864fd39a6b6bb483135779078a"
+        },
+        "files": 57,
+        "manifest": "ccc19f9d2c00f7d8f8eeaeca8e4c51c70256d9024642c93104d556785e48bdfe",
+        "treeSha256": "b93faa0bc4ce31dd81a82b69f11dda2b28e61c79e18c173d52d2b8f132cc9eff",
+        "treeFiles": 60,
+        "suiteCases": 37,
+        "examples": [
+          "examples/callbacks.xl",
+          "examples/document.xl",
+          "examples/lengths.xl",
+          "examples/manifests.xl",
+          "examples/overlay.xl",
+          "examples/query.xl",
+          "examples/region.xl",
+          "examples/replicas.xl",
+          "examples/select_manifest.xl",
+          "examples/sort.xl",
+          "examples/validate_stock.xl"
+        ]
+      },
+      "leveldb": {
+        "version": "2.13.0",
+        "root": "build/ext15/lv213b/leveldb",
+        "receipts": {
+          "lv213b-main.json": "0a40790b055db3bb7918fe6fce5218ef7b89fd48864028a365d9b694f856b816"
+        },
+        "files": 61,
+        "manifest": "8a634ab45f1fdf7b9a8ae26cc80a874de8449e53fd555d39ff62e3e21bd44616",
+        "treeSha256": "7a46abf25d81ccddfdd89151f7f4c612d64acd66f22910c0ea48241a353c3b22",
+        "treeFiles": 72,
+        "suiteCases": 27,
+        "examples": [
+          "examples/background.xl",
+          "examples/basic.xl",
+          "examples/batch_budget.xl",
+          "examples/catalog_filter.xl",
+          "examples/dependencies.xl",
+          "examples/environment.xl",
+          "examples/iterators.xl",
+          "examples/maintenance.xl",
+          "examples/optional_note.xl",
+          "examples/preview.xl",
+          "examples/response_cache.xl",
+          "examples/snapshot.xl",
+          "examples/table.xl",
+          "examples/tenant_keys.xl"
+        ]
+      },
+      "mysql": {
+        "version": "2.7.0",
+        "root": "build/ext15/my27d/mysql",
+        "receipts": {
+          "my27d-main.json": "30309dfd8de11a1b2e7e35bf1cf0b248794bfe4572a75d0677b8f7d697b0ca62"
+        },
+        "files": 38,
+        "manifest": "40527773611e6ba00ef1a4e21459e4c8349dc4f4fc6b5fef4a351033b5426f60",
+        "treeSha256": "12123ce117fa33ebb1ec06759c16d98be984c778b9da860c7fb1b30872057b8e",
+        "treeFiles": 41,
+        "suiteCases": 29,
+        "examples": [
+          "examples/async_pick.xl",
+          "examples/async_reports.xl",
+          "examples/async_restock.xl",
+          "examples/bulk_stock.xl",
+          "examples/prepared_query.xl",
+          "examples/query.xl",
+          "examples/read_pages.xl",
+          "examples/stream_report.xl"
+        ]
+      },
+      "rabbitmq": {
+        "version": "2.14.0",
+        "root": "build/ext15/mq214e/rabbitmq",
+        "receipts": {
+          "mq214e-main.json": "29ea0b7bb6fb92beb3fd7e9c34d0d030923ad691ea55f03e55b04fdcea0c6b83"
+        },
+        "files": 72,
+        "manifest": "5288e58359f7d458f1bbbd7f849c63560f0b3a2fef421a56b6ba8f666f37f153",
+        "treeSha256": "835ed1bd201920ee7e536e2f4d8df63745df1b76ffdf1cc486f298210109d34e",
+        "treeFiles": 77,
+        "suiteCases": 42,
+        "examples": [
+          "examples/arguments.xl",
+          "examples/channels.xl",
+          "examples/consume.xl",
+          "examples/decode_publish.xl",
+          "examples/header_batch.xl",
+          "examples/message.xl",
+          "examples/properties.xl",
+          "examples/protocol_inbox.xl",
+          "examples/publisher.xl",
+          "examples/queue_health.xl",
+          "examples/read_frames.xl",
+          "examples/returns.xl",
+          "examples/routing.xl",
+          "examples/tls.xl",
+          "examples/uri.xl"
+        ]
+      },
+      "rocksdb": {
+        "version": "2.13.0",
+        "root": "build/ext15/rk213c/rocksdb",
+        "receipts": {
+          "rk213c-main.json": "19ec7ea7c731737cbb4fd1f9c5ca464d4ce8f1817391fd0bf931d74779eecc6c"
+        },
+        "files": 106,
+        "manifest": "42272185a3b57c27d81fa25b723fa24b342ba4bf568f146dbce8eccbe2f79c96",
+        "treeSha256": "36a2b32b3baa6658581bd715c969a39ae6c4ad5a729ebd070cb90820c7257d5f",
+        "treeFiles": 118,
+        "suiteCases": 58,
+        "examples": [
+          "examples/basic.xl",
+          "examples/batches.xl",
+          "examples/cache.xl",
+          "examples/column_families.xl",
+          "examples/indexed.xl",
+          "examples/ingest.xl",
+          "examples/read_cost.xl",
+          "examples/read_replica.xl",
+          "examples/recovery.xl",
+          "examples/scan.xl",
+          "examples/transactions.xl",
+          "examples/tuning.xl",
+          "examples/wal_replay.xl"
+        ]
+      },
+      "freetype": {
+        "version": "2.19.0",
+        "root": "build/ext15/ft219d/freetype",
+        "receipts": {
+          "ft219d-main.json": "5b9b34764fa9624b0d6069d42d2370402c764d6c82beae95812d9572c2149653"
+        },
+        "files": 201,
+        "manifest": "19a57108528eba85186b3b40c5b49b7e0831923f9aeb686ad5e8484ce772a0ea",
+        "treeSha256": "833bf2bd7f0bded65a0936d0e2aa139def6c031e37873b9e38b02878b4545381",
+        "treeFiles": 233,
+        "suiteCases": 45,
+        "examples": [
+          "examples/attachment.xl",
+          "examples/bitmap.xl",
+          "examples/cache.xl",
+          "examples/color.xl",
+          "examples/computations.xl",
+          "examples/face.xl",
+          "examples/glyph.xl",
+          "examples/glyph_image.xl",
+          "examples/label_spacing.xl",
+          "examples/lcd.xl",
+          "examples/metadata.xl",
+          "examples/metrics.xl",
+          "examples/outline.xl",
+          "examples/raster.xl",
+          "examples/sfnt.xl",
+          "examples/sizes.xl",
+          "examples/stroker.xl",
+          "examples/svg.xl",
+          "examples/svg_hooks.xl",
+          "examples/synthesis.xl",
+          "examples/variation.xl"
+        ]
+      },
+      "glad": {
+        "version": "2.5.0",
+        "root": "build/ext15/gl25c/glad",
+        "receipts": {
+          "gl25c-main.json": "d3b0d208d85d0e6d2c247bdc5664646afe0ba484a8cb6274a3d6aafa78842978"
+        },
+        "files": 27,
+        "manifest": "0300b972c89c83a45c9c5a395833b36a8e5f69bc0f22530a190289ff09df4810",
+        "treeSha256": "b575bb1880322add5ea4cafb8feb61031561569de2c9bf1b53914d9f9c60d315",
+        "treeFiles": 31,
+        "suiteCases": 19,
+        "examples": [
+          "examples/compute.xl",
+          "examples/context.xl",
+          "examples/debug_events.xl",
+          "examples/debug_log.xl",
+          "examples/driver_features.xl",
+          "examples/texture_budget.xl",
+          "examples/texture_quality.xl",
+          "examples/triangle.xl"
+        ]
+      },
+      "jieba": {
+        "version": "2.7.0",
+        "root": "build/ext15/jb27b/jieba",
+        "receipts": {
+          "jb27b-main.json": "1af7c6e7b5ebc6a1978000038c5cbb512591ea976664959c6b2b877342065886"
+        },
+        "files": 45,
+        "manifest": "032b423b700e75ba91432c7c3514e4025347da8bbacdbf653aac7e62faee33db",
+        "treeSha256": "99c185851080f6cfc4bc99f61a3e603acbc5cc1ab5792185d757ce6212d73db7",
+        "treeFiles": 49,
+        "suiteCases": 20,
+        "examples": [
+          "examples/cut.xl",
+          "examples/dictionary.xl",
+          "examples/dictionary_review.xl",
+          "examples/index_text.xl",
+          "examples/segments.xl",
+          "examples/taxonomy.xl"
+        ]
+      },
+      "pdf": {
+        "version": "2.12.0",
+        "root": "build/ext15/pdf212c/pdf",
+        "receipts": {
+          "pdf212c-main.json": "e9d62ec1611ed8474c6a6c1f75c6a27fabbfe6312d1dc0e801823b24a843b1ef"
+        },
+        "files": 64,
+        "manifest": "b4a63e588186afb744f61bc15a4dae5c3b7fb286ccd7c9ebbffdfa0f8fb74637",
+        "treeSha256": "7126d60004d9b6c8f34ba0c0348b5b5ca55788c2186f62f8c6d1d0b065562208",
+        "treeFiles": 70,
+        "suiteCases": 31,
+        "examples": [
+          "examples/compose.xl",
+          "examples/content_audit.xl",
+          "examples/document.xl",
+          "examples/document_options.xl",
+          "examples/draw.xl",
+          "examples/embed_font.xl",
+          "examples/image.xl",
+          "examples/inspect.xl",
+          "examples/invoice.xl",
+          "examples/merge.xl",
+          "examples/scan_rows.xl",
+          "examples/stream_output.xl"
+        ]
+      },
+      "webview": {
+        "version": "2.7.0",
+        "root": "build/ext15/wv27b/webview",
+        "receipts": {
+          "wv27b-main.json": "1c3a8055b45f10fd4a5a0d9c923af48d4c65eb94bc876fae45cde03953bda83b",
+          "wv27b-host.json": "b5f4ae456cd0c8f4ef2c564278dd8dfb67e2c76e4535327ceb337044d62d4617"
+        },
+        "files": 27,
+        "manifest": "b12836c4d4c2eafaa1bdfa30ba192ddba15bf8022f5556a15e7ab9f928b50d80",
+        "treeSha256": "5374fce350f0f451b7f8baa4cdf9b2ed3632c516277acaaea02237209bf1ad0c",
+        "treeFiles": 36,
+        "suiteCases": 18,
+        "examples": [
+          "examples/order_preview.xl",
+          "examples/shift_handover.xl",
+          "examples/startup.xl",
+          "examples/stock_report.xl",
+          "examples/synchronous.xl",
+          "examples/window.xl"
+        ]
+      }
+    },
+    "treeHashEncoding": "SHA-256 of the UTF-8, ASCII-escaped, compact, key-sorted JSON map of relative POSIX paths to file SHA-256. Raw receipts in build/ext15."
+  },
+  "additionalSimulatedDeviceExamples": {
+    "library": "libusb",
+    "examples": [
+      "libusb/examples/asynchronous.xl",
+      "libusb/examples/bos.xl",
+      "libusb/examples/bulk_streams.xl",
+      "libusb/examples/descriptor_deadline.xl",
+      "libusb/examples/device_queries.xl",
+      "libusb/examples/hotplug.xl",
+      "libusb/examples/synchronous.xl"
+    ],
+    "check": true,
+    "jit": true,
+    "aot": true,
+    "fixtureVendorSha256": "2ebe6a34ae1e53fa08e74311811abd689079cc9e7d7aa5a0996155a7d6ec2762"
+  }
+}

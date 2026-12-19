@@ -29,6 +29,19 @@
 /dev/release-materials/provenance/*
 !/dev/release-materials/provenance/current-delivery.json
 !/dev/release-materials/provenance/extlib-api-parity-yaml-copy-20261218.json
+!/dev/release-materials/provenance/extlib-api-parity-windows-examples-20261219-02.json
+!/dev/release-materials/provenance/extlib-api-parity-pdf-scanlines-20261219.json
+!/dev/release-materials/provenance/extlib-api-parity-webview-reentrant-20261219.json
+!/dev/release-materials/provenance/extlib-api-parity-mysql-bulk-20261219.json
+!/dev/release-materials/provenance/extlib-api-parity-candidates-20261219-05.json
+!/dev/release-materials/provenance/extlib-api-parity-rocksdb-perf-20261219.json
+!/dev/release-materials/provenance/extlib-api-parity-yaml-subtree-20261219.json
+!/dev/release-materials/provenance/extlib-api-parity-windows-examples-20261219.json
+!/dev/release-materials/provenance/extlib-api-parity-leveldb-db-status-20261219.json
+!/dev/release-materials/provenance/extlib-api-parity-jieba-input-20261219.json
+!/dev/release-materials/provenance/extlib-api-parity-libusb-hotplug-20261219.json
+!/dev/release-materials/provenance/extlib-api-parity-mongodb-namespace-20261219.json
+!/dev/release-materials/provenance/extlib-api-parity-imgui-growth-20261219.json
 !/dev/release-materials/provenance/extlib-api-parity-webview-siblings-20261219.json
 !/dev/release-materials/provenance/extlib-api-parity-rabbitmq-transport-20261219.json
 !/dev/release-materials/provenance/extlib-api-parity-mysql-named-20261219.json
@@ -61,6 +74,7 @@
 !/dev/release-materials/provenance/extlib-api-parity-candidates-20261219-01.json
 !/dev/release-materials/provenance/extlib-api-parity-candidates-20261219-02.json
 !/dev/release-materials/provenance/extlib-api-parity-candidates-20261219-03.json
+!/dev/release-materials/provenance/extlib-api-parity-candidates-20261219-04.json
 !/dev/release-materials/provenance/extlib-api-parity-combined-imports-20261219.json
 !/dev/release-materials/provenance/extlib-api-parity-leveldb-memory-20261219.json
 !/dev/release-materials/provenance/extlib-api-parity-sciter-resources-20261219.json

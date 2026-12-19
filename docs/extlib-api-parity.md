@@ -10,6 +10,10 @@
 
 ## 2026-12-19 进度
 
+[范例运行指南](extlib-examples.md)列出 15 个扩展库的运行条件和预期结果。
+[第二轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261219-02.json)逐包核对了 508 个用例。合并目录中的 185 个范例均通过两次静态检查，其中 12 个离线范例复跑 JIT 和独立 AOT。逐包执行记录覆盖 178 个范例，另有 7 个通过 libusb 模拟设备验证。
+[首轮 Windows 记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261219.json)保留先前的 177 个范例与当时的文件摘要。两轮 Windows 记录均独立于下表，部分版本仍在等待 Linux 验收。
+
 12 月 15 日的 Windows 和 Linux x64 本地交付记录均包含 15 个 2.0.0 基础包。
 本次复核的 Windows 树仍为 2.0.0，Linux 使用隔离环境重建候选包。15 个包均已完成至少一轮
 增强候选验收。独立 WebView 的 17 项公开 C 函数、常量、字段和回调生命周期已通过双端验证。
@@ -24,7 +28,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 446 个、Linux x64 有 444 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 472 个、Linux x64 有 470 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -32,25 +36,50 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 
 | 扩展库 | 候选版本与验收记录 | Windows x64 | Linux x64 |
 | --- | --- | ---: | ---: |
-| YAML | [2.9.0](../dev/release-materials/provenance/extlib-api-parity-yaml-compose-20261219.json) | 34 | 34 |
-| LevelDB | [2.12.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-slices-20261219.json) | 25 | 25 |
-| MongoDB | [2.5.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-monitor-20261219.json) | 29 | 29 |
-| MySQL | [2.6.0](../dev/release-materials/provenance/extlib-api-parity-mysql-named-20261219.json) | 26 | 26 |
+| YAML | [2.10.0](../dev/release-materials/provenance/extlib-api-parity-yaml-subtree-20261219.json) | 37 | 37 |
+| LevelDB | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-db-status-20261219.json) | 27 | 27 |
+| MongoDB | [2.6.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-namespace-20261219.json) | 34 | 34 |
+| MySQL | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-mysql-bulk-20261219.json) | 29 | 29 |
 | PostgreSQL | [2.12.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-transactions-20261219.json) | 27 | 27 |
 | RabbitMQ | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-transport-20261219.json) | 39 | 39 |
-| RocksDB | [2.12.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-secondary-20261219.json) | 55 | 53 |
+| RocksDB | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-perf-20261219.json) | 58 | 56 |
 | FreeType | [2.18.0](../dev/release-materials/provenance/extlib-api-parity-freetype-streams-20261219.json) | 43 | 43 |
 | GLAD | [2.4.0](../dev/release-materials/provenance/extlib-api-parity-glad-extensions-20261219.json) | 16 | 16 |
-| ImGui | [2.4.0](../dev/release-materials/provenance/extlib-api-parity-imgui-tables-20261219.json) | 17 | 17 |
-| Jieba | [2.6.0](../dev/release-materials/provenance/extlib-api-parity-jieba-views-20261219.json) | 17 | 17 |
-| PDF | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-pdf-reads-20261219.json) | 28 | 28 |
+| ImGui | [2.5.0](../dev/release-materials/provenance/extlib-api-parity-imgui-growth-20261219.json) | 20 | 20 |
+| Jieba | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-jieba-input-20261219.json) | 20 | 20 |
+| PDF | [2.12.0](../dev/release-materials/provenance/extlib-api-parity-pdf-scanlines-20261219.json) | 31 | 31 |
 | Sciter | [2.19.0](../dev/release-materials/provenance/extlib-api-parity-sciter-assets-20261219.json) | 54 | 54 |
-| 独立 WebView | [2.6.0](../dev/release-materials/provenance/extlib-api-parity-webview-siblings-20261219.json) | 17 | 17 |
+| 独立 WebView | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-webview-reentrant-20261219.json) | 18 | 18 |
 | libusb | [2.18.0](../dev/release-materials/provenance/extlib-api-parity-libusb-wait-20261219.json) | 19 | 19 |
 
 运行 [`python tools/check_extlib_parity_progress.py`](../tools/check_extlib_parity_progress.py)
 可从表中链接的历史记录复核候选版本、逐项结果和总数。加上 `--json` 可查看每个库的
 用例数及各平台独有的用例路径。此命令只读取验收记录，未重新执行测试。
+
+## 2026-12-19 第五批本地候选包
+
+[第五批归档记录](../dev/release-materials/provenance/extlib-api-parity-candidates-20261219-05.json)对应 Windows 465 项、Linux 463 项。
+在第四批基础上更新 YAML、LevelDB、MongoDB、RocksDB 和 Jieba。两个 ZIP 及各自的 `EXAMPLES.md` 在
+`build/ext15/candidates-20261219-05/`。每端有 169 个范例，已验证各 184 个链接与文件摘要。
+Windows 对全部范例做了静态检查，并从组包目录重新运行区域筛选、客户备注、读取开销、词典审核和设备名解码。
+这五个范例的 JIT 与独立 AOT 输出均符合预期，运行前后已验证归档。
+
+```powershell
+python tools/assemble_extlib_candidates.py --verify build/ext15/candidates-20261219-05
+```
+
+## 2026-12-19 第四批本地候选包
+
+[第四批归档记录](../dev/release-materials/provenance/extlib-api-parity-candidates-20261219-04.json)对应 Windows 449 项、Linux 447 项。
+在第三批基础上更新 YAML、MySQL、RabbitMQ、GLAD、ImGui、Sciter 和独立 WebView。
+两个 ZIP 和各自的 `EXAMPLES.md` 保存在 `build/ext15/candidates-20261219-04/`。每个平台都有 164 份范例，
+其中 Windows 有 7 份、Linux 有 6 份仅在模拟 USB 设备上验证，Linux 的 `descriptor_deadline` 另测了 QEMU 数位板。
+已检查两端各 179 个链接及文件摘要。Windows 从组包目录运行副本数检查、发货便笺和纹理过滤范例后再次校验归档。
+候选包供本地验证，未替换交付目录或对外发布。
+
+```powershell
+python tools/assemble_extlib_candidates.py --verify build/ext15/candidates-20261219-04
+```
 
 ## 2026-12-19 第三批本地候选包
 
@@ -137,6 +166,13 @@ release/win_x64/xl.exe run "$env:XLANG_PACKAGE_PATH/yaml/examples/manifests.xl"
 并用 `-I` 提供该平台的依赖头。输出包含头文件摘要、声明类型和指定前缀的宏，
 供后续绑定逐项对照。函数数量用于描述审计范围，可用性由 xlang 测试确认。
 
+## MongoDB 2.6.0 数据库、集合与索引
+
+`Database` 和 `Collection` 可独立复制及设置读写策略。通过命令监视核对两个副本分别发出 local 和 majority 读取，以及 majority 写入。验证索引批量创建、枚举、重命名、增删改查、事务回滚和游标关闭后归还池连接。会话不接受 `hasCollection` 和 `simpleCommand`。
+
+[库存审计](../lib/bindings/mongodb/examples/stock_audit.xl) 只读取库存低于 5 的记录，输出总数与前 10 条。
+[双端验收](../dev/release-materials/provenance/extlib-api-parity-mongodb-namespace-20261219.json) 各 34 项，使用隔离的单成员副本集。两端各检查 200 个函数签名。数据库、集合、索引模型三组共 69 个符号，二进制导入 60 个，余下 9 个见清单。未验证多机故障切换、分片或外部认证服务。
+
 ## MongoDB 2.5.0 命令耗时与拓扑监视
 
 [双端验收](../dev/release-materials/provenance/extlib-api-parity-mongodb-monitor-20261219.json)每端 29 项。
@@ -215,6 +251,17 @@ Linux [原生测试](../lib/bindings/mongodb/native/ownership_test.c) 在 ASan�
 两端各 43 个静态检查、JIT 和独立 AOT 用例通过。新增 GZip、BZip2 和 LZW 压缩流，OpenType、GX 与经典字距表校验及结果复制，链表节点拆卸与复用、回调和终结处理、模块与渲染器配置。[字形合成范例](../lib/bindings/freetype/examples/synthesis.xl) 对比不同粗细与倾斜设置下的字形测量值。
 
 真实 PFR 字体、更多损坏字体表、任意外部分配器、调试回调和模块移除后的所有权组合仍需专项测试。原生入口的使用者需要遵守相应 SDK 的 ABI 和对象寿命约定。
+
+## ImGui 2.5.0 动态输入框
+
+[双端验收记录](../dev/release-materials/provenance/extlib-api-parity-imgui-growth-20261219.json)包含 Windows 和 Linux 桌面各 20 项，另测 Windows 纯 CPU 配置 17 项，后者不重复累计。
+`inputTextDynamic` 和 `inputTextMultilineDynamic` 由绑定管理扩容。回调中可用 `TextEvent.resizable` 判断是否允许扩展。
+[工作便笺](../lib/bindings/imgui/examples/work_note.xl)演示用 Tab 把 `ship` 展开为中文发货清单。
+
+用 ImGuiIO 回放多字节输入，验证文本从 4 字节增长到 2550 字节、缩短至 3 字节、回调抛错和 UTF-8 游标边界。
+原生夹具注入初次分配和扩容失败，Linux 使用 ASan、泄漏检测和 UBSan。
+两端均核对 1144 条声明、592 个字段和 733 个常量。Linux 通过 Xvfb 和 llvmpipe 测试 GLFW/OpenGL3，
+尚未验证物理键盘、系统输入法、Linux 独立显卡或上游分配器耗尽。
 
 ## ImGui 2.4.0 等高行裁剪与多列排序
 
@@ -330,6 +377,12 @@ Windows 使用 Radeon RX 5700，Linux 在 Xvfb 下使用 Mesa llvmpipe 软件渲
 [独立 ABI 测试](../tools/check_glad_api.py) 用临时测试库对照上游函数指针类型，逐一验证 344 个方法、
 1,066 个参数位置、返回值和 830 个常量。尚未逐个验证所有命令的实际渲染效果、其他生成配置、
 扩展组合、分配失败和裸指针生命周期。
+
+## MySQL 2.7.0 预处理语句批量写入
+
+[批量库存](../lib/bindings/mysql/examples/bulk_stock.xl) 在事务内按服务器能力选择批处理或逐行执行。发送批次失败时回滚，不自动重发。同步语句支持 `supportsBatch`、`addBatch`、`batchSize`、`executeBatch`、`clearBatch`，可指定默认值、忽略列和跳过整行。保存的批次跨重置保留，调用方可以显式清空。
+
+[双端各 29 项验收](../dev/release-materials/provenance/extlib-api-parity-mysql-bulk-20261219.json)使用隔离的 MySQL 和 MariaDB 服务。批处理分支的 3 项专项在 MariaDB 上强制执行，不重复计数。验证 11 列参数、长二进制数据、中文、空值、重复键回滚和绑定恢复。首轮 Linux 在异步库存范例中丢失连接，使用同一份源码重新验收，原因尚未确定。异步批处理和自定义参数回调仍待补齐。
 
 ## MySQL 2.6.0 同一异步连接管理多条预处理语句
 
@@ -807,6 +860,13 @@ Windows x64 和 Linux x64 各通过 25 个静态检查、JIT 和独立 AOT 用�
 绑定和调度持有各自闭包，原生排队回调保存标识。窗口销毁时清理注册和
 等待调度的闭包。解绑时正在执行的回调持有独立的调用期引用。
 
+### 独立 WebView 2.7.0 回调保留期间解绑
+
+[交班范例](../lib/bindings/webview/examples/shift_handover.xl) 处理第一次页面请求时替换同名绑定，第二次调用交给新处理器。分别核对两次回复和页面渲染结果。
+
+原生注册表先保留当前记录，再释放锁并调用所有者的 `Hold`。旧实现在保留时重入解绑的 Windows 夹具中超过 12 秒。修复后核对保留成功与失败、迟到请求和引用平衡。
+[双端各 18 项验收](../dev/release-materials/provenance/extlib-api-parity-webview-reentrant-20261219.json)另记录 Windows 原版后端回归和 Linux 原生内存检查。仍需验证操作系统主动关闭并发窗口的其他路径。
+
 ### 独立 WebView 2.6.0 多窗口事件循环
 
 [订单和装箱单范例](../lib/bindings/webview/examples/order_preview.xl) 通过两个窗口
@@ -866,6 +926,12 @@ Linux 的回调生命周期原生测试另通过 ASan、UBSan 和泄漏检测。
 上游 C 接口在创建失败时仅返回空指针。C++ 异常原因链、缺少 WebView2 安装的真实环境、
 macOS 与非 x64 平台未在本次验收中验证。复现命令见[包说明](../lib/bindings/webview/README.md)。
 [2.3.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-webview-lifecycle-20261215.json)
+
+## PDF 2.12.0 图像逐行读取及流错误
+
+[扫描图像行](../lib/bindings/pdf/examples/scan_rows.xl) 逐行统计深色样本，示例的三行分别为 2、0、3，共 5 个。`PdfObject.visitImageRows` 限制单行字节数和总行数，允许回调提前结束并保留读取的行。`readChecked`、`peekChecked` 和 `consumeChecked` 保留本次流操作的诊断。
+
+[双端各 31 项验收](../dev/release-materials/provenance/extlib-api-parity-pdf-scanlines-20261219.json)包含行截断、损坏的压缩数据、宽行、回调重入和 11 种短写失败。Linux 主套件通过后，生成范例 C 代码时超过 90 秒，随后单独复测接口清单，前后核对 70 份原始输入。仅处理无过滤或 FlateDecode 的图像采样行，未合成遮罩或进行颜色转换。
 
 ## PDF 2.11.0 候选包
 
@@ -1254,6 +1320,12 @@ SDK 头文件核验。
 窄整数转换数量与断言不符，以及文本分片读取操作的所有权目录与实现不一致。
 未覆盖现有发布编译器，范例仍使用显式字符串局部变量。这两组编译器用例不计入扩展库总数。
 
+## YAML 2.10.0 从事件流选取子树
+
+[按地区选择服务](../lib/bindings/yaml/examples/region.xl) 在遇到目标区域时调用 `Reader.takeSubtree()`，其余区域通过 `skipSubtree()` 跳过。子文档保留读取时的标签和输入，在读取器重置或关闭后仍能使用。跳过分支只检查事件结构，跨子树引用的外部锚点不会自动复制。字符串输入仍需保留原文。
+
+[双端各 37 项验收](../dev/release-materials/provenance/extlib-api-parity-yaml-subtree-20261219.json)覆盖重复键、截断输入、别名、回调中断、重复消费和分配失败。Linux 首次构建 overlay 范例超过 60 秒，使用可配置的单步时限重跑。头文件清单的 513 个名字中有 266 个可在当前代码中找到引用，仍需逐项验收语义。
+
 ## YAML 2.9.0 路径事件和流式配置检查
 
 [双端验收记录](../dev/release-materials/provenance/extlib-api-parity-yaml-compose-20261219.json)包含每端 34 个静态检查、JIT、独立 AOT 用例和 208 个常量。
@@ -1414,6 +1486,12 @@ C++ 分配失败点。Linux 同时启用 ASan、UBSan 和泄漏检测。尚未�
 全部分配失败路径。原始节点指针、诊断流与平台文件辅助接口也没有逐项独立暴露。
 上游宽松的数字和 UTF-8 解码规则及 C 字符串对内嵌零字节的限制见[验收记录](../dev/release-materials/provenance/extlib-api-parity-jieba-segments-20261215.json)。
 
+### Jieba 2.7.0 逐行检查用户词典
+
+[词典检查](../lib/bindings/jieba/examples/dictionary_review.xl) 逐行统计有效词条、词性和词频。`DictionaryInput` 持有原生输入流，支持保留或去掉行尾回车、模型行读取、重新定位与关闭。区分空行、内嵌零字节、流错误和文件结束。Windows 另核对补充平面字符的 UTF-16 路径单元。
+
+[双端各 20 项验收](../dev/release-materials/provenance/extlib-api-parity-jieba-input-20261219.json)包括独立程序使用的 165 个接口、无效流状态与构造分配失败。Linux 首次导入检查在构建第 17 个程序时超时，重测前后核对原候选包全部文件。Windows 另用上一版 17 个独立程序回归。原生输入能读到的字节不一定是合法模型数据。
+
 ### Jieba 2.6.0 按长度传递词条
 
 词典、前缀树、分词图、词性和分隔符等 27 个接口改用带长度字符串，保留旧符号。
@@ -1434,6 +1512,12 @@ Linux 两项原生测试启用 ASan、UBSan 和泄漏检测，覆盖构建、共
 Windows 将 2.4.0 的 13 个独立程序逐个换用新旧动态库，输出逐字节相同。
 两端复测了词典、Trie 和共享模型的 45、15、33 个分配失败点。Linux 启用 ASan、UBSan 及泄漏检测。
 原生节点指针、诊断流、平台文件工具与 limonp 全部分配失败路径仍待核对。
+
+## LevelDB 2.13.0 保留数据库操作状态
+
+`Database.getStatus`、`putStatus`、`removeStatus`、`writeStatus` 和 `Snapshot.getStatus` 通过各平台配套的 C++ 适配层保留原生状态。读取时区分缺失与空值。[可选备注](../lib/bindings/kv_native/examples/optional_note.xl) 演示继承默认值、隐藏、自定义和恢复。
+
+[双端各 27 项验收](../dev/release-materials/provenance/extlib-api-parity-leveldb-db-status-20261219.json)另附独立实现和 C++ 对照。测试五类失败、含零字节的消息、销毁数据库后的错误副本、快照失效和分配异常。第一次 Linux 运行返回成功但没有导出有效归档，报告使用重新执行的结果。打开、修复与销毁仍须补齐状态语义，尚未覆盖所有公开 C++ 子类及扩展点。
 
 ## LevelDB 2.12.0 二进制键切片和范围
 
@@ -1622,6 +1706,13 @@ Windows 和 POSIX 上游均在解锁成功时销毁锁句柄，绑定会在解�
 [LevelDB 1.23 Env](https://github.com/google/leveldb/blob/1.23/include/leveldb/env.h)
 [Windows 实现](https://github.com/google/leveldb/blob/1.23/util/env_windows.cc)
 [POSIX 实现](https://github.com/google/leveldb/blob/1.23/util/env_posix.cc)
+
+## RocksDB 2.13.0 线程性能计数和快照序号
+
+[读取开销](../lib/bindings/kv_native/examples/read_cost.xl) 用相同的快照重复读取两种记录，累计返回 330 和 80 字节。这是应用层读取量，不能据此推算磁盘流量。
+`measurePerformance` 重置调用线程的计数器，拒绝嵌套测量，结束时恢复通过绑定设置的级别。上游 C API 没有读取当前级别的入口。`PerfSnapshot` 保存独立结果。
+
+[双端验收](../dev/release-materials/provenance/extlib-api-parity-rocksdb-perf-20261219.json)包括线程之间的计数隔离及错误清理。Windows 和 Linux 分别核对 83 和 77 个具名指标，拒绝未命名编号。[接口核对工具](../tools/check_rocksdb_api.py)分别对照两端的头文件和运行库。两个 SDK 都声明了 `rocksdb_writebatch_wi_create_from`，当前二进制未导出它。
 
 ## RocksDB 2.12.0 本地只读副本和分列族过期
 
@@ -2012,6 +2103,18 @@ BOS 先复制通用记录，调用者选择类型化解码时才调用匹配版�
 [libusb 1.0.30 设备查询](https://github.com/libusb/libusb/blob/v1.0.30/libusb/core.c) ·
 [libusb 1.0.29 设备查询](https://github.com/libusb/libusb/blob/v1.0.29/libusb/core.c) ·
 [libusb 1.0.30 设备字符串](https://github.com/libusb/libusb/blob/v1.0.30/libusb/descriptor.c)
+
+### libusb 2.18.0 虚拟设备热拔插专项
+
+[Linux 专项记录](../dev/release-materials/provenance/extlib-api-parity-libusb-hotplug-20261219.json)沿用原候选包的动态库和清单。只在虚拟机工作副本中加入[热拔插测试](../lib/bindings/libusb/test/qemu_hotplug.xl)。
+在中断读取挂起时移除 QEMU 数位板。完成回调仅调用一次，状态为 `TRANSFER_NO_DEVICE`，再次提交返回 `ERROR_NO_DEVICE`。保留的旧引用仍可查询描述符。重新连接后相同端口上的新设备可打开并读取名称。
+JIT 时地址由 2 变为 3，独立 AOT 时由 3 变为 4。两次均核对离开和到达事件各一次及自动注销。未使用物理设备，也未验证 Windows 拔插。此专项不增加主套件计数。
+
+复测使用[宿主程序](../tools/run_libusb_hotplug_qemu.py)的 `--qemu`、`--kernel`、`--initrd`、`--console` 和 `--archive` 参数，后两项使用新路径。
+在离线 Linux 镜像中准备匹配的 xlang、候选包、Python、GCC、usbcore、xHCI、virtio_console 和 udevd，保持数位板接口未被输入驱动占用。
+镜像入口 `/debug` 挂载 proc、sysfs 和 devtmpfs，启动 udevd 后加载 xHCI，等待数位板枚举。
+运行 `python3 -u tools/check_libusb_qemu.py --hotplug --cli release/linux_x64/xl --package-root candidate --receipt hotplug.json --timeout 600`，标准输出送至 `/dev/ttyS0`。
+成功后用 `tar cf - hotplug.json >/dev/vport0p1` 导出，向串口输出独立一行 `RESULT=0` 并关机。宿主通过私有 QMP 接口操作虚拟数位板并核对归档。
 
 ### libusb 2.18.0 异步等待与虚拟数位板
 
