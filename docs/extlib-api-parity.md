@@ -35,7 +35,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 515 个、Linux x64 有 513 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 518 个、Linux x64 有 516 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -45,7 +45,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | --- | --- | ---: | ---: |
 | YAML | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-yaml-annotations-20261220.json) | 46 | 46 |
 | LevelDB | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-open-status-20261219.json) | 30 | 30 |
-| MongoDB | [2.8.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-gridfs-ids-20261220.json) | 40 | 40 |
+| MongoDB | [2.9.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-gridfs-streams-20261220.json) | 43 | 43 |
 | MySQL | [2.8.0](../dev/release-materials/provenance/extlib-api-parity-mysql-async-bulk-20261220.json) | 32 | 32 |
 | PostgreSQL | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-chunks-20261219.json) | 30 | 30 |
 | RabbitMQ | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-diagnostics-20261219.json) | 42 | 42 |
@@ -191,6 +191,12 @@ release/win_x64/xl.exe run "$env:XLANG_PACKAGE_PATH/yaml/examples/manifests.xl"
 `--public-root` 纳入公开头引用的下级目录。使用 `--target` 选择目标平台，
 并用 `-I` 提供该平台的依赖头。输出包含头文件摘要、声明类型和指定前缀的宏，
 供后续绑定逐项对照。函数数量用于描述审计范围，可用性由 xlang 测试确认。
+
+## MongoDB 2.9.0 GridFS 流式归档
+
+[出库归档](../lib/bindings/mongodb/examples/dispatch_archive.xl)逐行上传并在下载中核对 120 行、1,440 字节。`uploadFromStream`、`uploadFromStreamWithId` 和 `downloadToStream` 同步调用输入输出函数。输出按块复制，短写会中断下载。自定义编号必须独占，整段上传出错时驱动可能清理该编号的所有分块。
+
+[双端各 43 项验收](../dev/release-materials/provenance/extlib-api-parity-mongodb-gridfs-streams-20261220.json)核对全部 12 个存储桶函数的导入，覆盖回调异常、提前关闭、重入、嵌套命令的错误隔离、损坏分块和超量写入。多机故障切换与完整分配失败语义仍待验证。
 
 ## MongoDB 2.8.0 自定义 GridFS 文件编号
 
