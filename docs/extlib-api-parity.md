@@ -36,7 +36,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 521 个、Linux x64 有 519 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 524 个、Linux x64 有 522 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -44,7 +44,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 
 | 扩展库 | 候选版本与验收记录 | Windows x64 | Linux x64 |
 | --- | --- | ---: | ---: |
-| YAML | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-yaml-values-20261220.json) | 49 | 49 |
+| YAML | [2.15.0](../dev/release-materials/provenance/extlib-api-parity-yaml-replace-20261220.json) | 52 | 52 |
 | LevelDB | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-open-status-20261219.json) | 30 | 30 |
 | MongoDB | [2.9.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-gridfs-streams-20261220.json) | 43 | 43 |
 | MySQL | [2.8.0](../dev/release-materials/provenance/extlib-api-parity-mysql-async-bulk-20261220.json) | 32 | 32 |
@@ -1418,6 +1418,12 @@ SDK 头文件核验。
 [复现、文件摘要和测试边界](../dev/release-materials/provenance/extlib-api-parity-yaml-integer-20261219.json)单列了两个未通过的编译器检查：
 窄整数转换数量与断言不符，以及文本分片读取操作的所有权目录与实现不一致。
 未覆盖现有发布编译器，范例仍使用显式字符串局部变量。这两组编译器用例不计入扩展库总数。
+
+## YAML 2.15.0 替换映射值后保留父节点
+
+[更新部署目标](../lib/bindings/yaml/examples/deploy_override.xl)用 `setValue` 写入包含井号的版本标签，用 `setEntry` 写入列表。修复上游直接替换映射值后父节点缺失、子节点绝对路径被截短的问题。覆盖已有值时先修改副本，再复制来恢复父节点，因此有整棵树的复制开销。
+
+[双端各 52 项验收](../dev/release-materials/provenance/extlib-api-parity-yaml-replace-20261220.json)验证相同子树、复合键、标签、别名、替换顺序和旧节点失效。两条替换路径均注入适配层分配失败，逐次检查原值和旧引用，并验证重试。
 
 ## YAML 2.14.0 用文本和集合构造文档
 
