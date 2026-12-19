@@ -48,7 +48,7 @@ Windows 语言服务编译为 `xlangs.exe`，发布时位于 `release/win_x64/`�
 ## 复用来源与适配
 
 - `src/theme/theme.c` 与 `theme.h` 来源于 AutoTestIDE 的独立主题模块，保留四套色板和控件样式。移除了参考应用的全局偏好路径与读写函数。
-- `src/platform/xide_input.c` 使用固定 SDK 的 `xuiProxyXgePumpInput` 有序桥，参考 AutoTestIDE 的正式主循环；XUI HotKey 注册 IDE 动作，Escape 交给控件。应用层修正补全立即取消与 Dock 捕获失焦，SDK 保持原样。详见 [原生输入与 IME](input-and-ime.md)。
+- `src/platform/xide_input.c` 使用固定 SDK 的 `xuiPumpInput` 有序桥，参考 AutoTestIDE 的正式主循环；XUI HotKey 注册 IDE 动作，Escape 交给控件。应用层修正补全立即取消与 Dock 捕获失焦，SDK 保持原样。详见 [原生输入与 IME](input-and-ime.md)。
 - `src/lang/xlang_literal_span.h` 是 DEMO6 字面量跨度扫描器的快照，原路径为 `src/lexer/xl6_literal_span.h`，SHA-256 为 `3d1b3f3a71adaeb8d76910ece765f433e899190b2f153990feb9c7c6529e0db7`。复用它避免对嵌套插值字符串另造一套规则；编译器变更时需核对并显式更新。
 - `src/lang/languages.c` 的关键字依据 `src/lexer/xl6_lexer.l`，C 使用 SDK 内建语言。此模块提供词法展示与折叠，不提供完整语义分析或编译诊断。
 
@@ -89,7 +89,7 @@ Dock 激活与关闭通知可能延迟交付，适配层忽略已被新激活覆
 
 主窗口增量新增 platform/window_state.c，共 26 个独立应用模块、19 类测试。window_test 在独立 Windows 桌面运行真实 XGE/XUI，桌面不切换到前台；覆盖最大化、正常几何、最小化恢复、工作空间切换与损坏会话隔离、文件冲突和原生过程清理，另保存三张窗口图，包含真实发布程序进程启动与 --size 900 600 覆盖。生产 SDK 未修改，几何 DPI 规划与完整界面缩放分别验收，详见 [主窗口状态](window-state.md)。
 
-DPI 增量新增 platform/dpi_proxy.c，共 27 个独立应用模块、20 类测试。代理适配完整公开回调表，逻辑字号与度量保持稳定，实际绘制字体和目标按 DPI 更新，缺失后端能力仍不宣告支持。dpi_test 保存五张原生比例图，CLI 验收另增加两张，详见 [DPI 与界面字体](dpi-and-ui-fonts.md)。SDK 快照保持原样。
+IDE 通过 xuiSetRenderScale 设置目标像素密度。XUI 维护逻辑字号与度量，按 DPI 更新字体和渲染目标。dpi_test 保存五张原生比例图，CLI 验收另增加两张，详见 [DPI 与界面字体](dpi-and-ui-fonts.md)。SDK 快照保持原样。
 
 
 界面字体增量新增 services/ui_font.c，共 28 个独立应用模块、21 类测试。代码字体和界面字体共用严格加载入口，设置与度量独立；弹窗私有内容和打开的覆盖层显式重绑。完整 CompilerPath 回归包含 27 张基线、五张任务和十二张输入/两套字体/窗口/DPI 原生图，共 44 张，退出码 0；SDK 与发布 DLL 指纹一致。设备边界见 [DPI 与界面字体](dpi-and-ui-fonts.md)，当前工具链指纹与历史失败见 [实施进度](progress.md)。
