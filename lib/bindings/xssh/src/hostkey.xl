@@ -1,0 +1,55 @@
+export const c_uint XSSH_ED25519_PUBLIC_SIZE = 32
+export const c_uint XSSH_ED25519_SIGNATURE_SIZE = 64
+export const c_uint XSSH_FINGERPRINT_SHA256_SIZE = 32
+export const string XSSH_HOSTKEY_ED25519 = "ssh-ed25519"
+
+export extern "XL6SshPublicKeyView" struct PublicKeyView @header("xlang_xssh_hostkey.h")
+    WireRange Algorithm
+    WireRange Parameters
+end
+
+export extern "XL6SshSignatureView" struct SignatureView @header("xlang_xssh_hostkey.h")
+    WireRange Algorithm
+    WireRange Signature
+end
+
+export extern "XL6SshPublicKeyLine" struct PublicKeyLine @header("xlang_xssh_hostkey.h")
+    WireRange Options
+    WireRange Algorithm
+    WireRange Base64
+    WireRange Comment
+    c_size BlobSize
+end
+
+export class HostKey
+    static extern "xl6SshPublicKeyReadAll" @header("xlang_xssh_hostkey.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readPublicKey(bytes input) as (c_int, PublicKeyView)
+    static extern "xl6SshPublicKeyRead" @header("xlang_xssh_hostkey.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readPublicKey(bytes input, WireRange range) as (c_int, PublicKeyView)
+    static extern "xl6SshPublicKeyReadAll" @header("xlang_xssh_hostkey.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readPublicKey(Buffer input) as (c_int, PublicKeyView)
+    static extern "xl6SshPublicKeyRead" @header("xlang_xssh_hostkey.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readPublicKey(Buffer input, WireRange range) as (c_int, PublicKeyView)
+    static extern "xl6SshSignatureReadAll" @header("xlang_xssh_hostkey.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readSignature(bytes input) as (c_int, SignatureView)
+    static extern "xl6SshSignatureRead" @header("xlang_xssh_hostkey.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readSignature(bytes input, WireRange range) as (c_int, SignatureView)
+    static extern "xl6SshSignatureReadAll" @header("xlang_xssh_hostkey.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readSignature(Buffer input) as (c_int, SignatureView)
+    static extern "xl6SshSignatureRead" @header("xlang_xssh_hostkey.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readSignature(Buffer input, WireRange range) as (c_int, SignatureView)
+    static extern "xl6SshEd25519PublicKeyReadAll" @header("xlang_xssh_hostkey.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readEd25519PublicKey(bytes input) as (c_int, WireRange)
+    static extern "xl6SshEd25519PublicKeyRead" @header("xlang_xssh_hostkey.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readEd25519PublicKey(bytes input, WireRange range) as (c_int, WireRange)
+    static extern "xl6SshEd25519PublicKeyReadAll" @header("xlang_xssh_hostkey.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readEd25519PublicKey(Buffer input) as (c_int, WireRange)
+    static extern "xl6SshEd25519PublicKeyRead" @header("xlang_xssh_hostkey.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readEd25519PublicKey(Buffer input, WireRange range) as (c_int, WireRange)
+    static extern "xl6SshEd25519SignatureReadAll" @header("xlang_xssh_hostkey.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readEd25519Signature(bytes input) as (c_int, WireRange)
+    static extern "xl6SshEd25519SignatureRead" @header("xlang_xssh_hostkey.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readEd25519Signature(bytes input, WireRange range) as (c_int, WireRange)
+    static extern "xl6SshEd25519SignatureReadAll" @header("xlang_xssh_hostkey.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readEd25519Signature(Buffer input) as (c_int, WireRange)
+    static extern "xl6SshEd25519SignatureRead" @header("xlang_xssh_hostkey.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readEd25519Signature(Buffer input, WireRange range) as (c_int, WireRange)
+    static extern "xl6SshSignatureWrite" @header("xlang_xssh_hostkey.h") @no_raise @c_span(0,"void*","size_t") @c_text_view(1) @c_bytes_view(2) @c_outputs(-1,5) func writeSignature(Buffer output, string algorithm, bytes data, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshEd25519PublicKeyWrite" @header("xlang_xssh_hostkey.h") @no_raise @c_span(0,"void*","size_t") @c_bytes_view(1) @c_outputs(-1,4) func writeEd25519PublicKey(Buffer output, bytes data, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshEd25519SignatureWrite" @header("xlang_xssh_hostkey.h") @no_raise @c_span(0,"void*","size_t") @c_bytes_view(1) @c_outputs(-1,4) func writeEd25519Signature(Buffer output, bytes data, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshEd25519HostKeyVerify" @header("xlang_xssh_hostkey.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_bytes_view(2) func verifyEd25519(bytes keyBlob, bytes signatureBlob, bytes message) as c_int
+    static extern "xl6SshPublicKeyLineRead" @header("xlang_xssh_hostkey.h") @no_raise @c_text_view(0) @c_outputs(-1,1) func readLine(string line) as (c_int, PublicKeyLine)
+    static extern "xl6SshPublicKeyLineDecode" @header("xlang_xssh_hostkey.h") @no_raise @c_text_view(0) @c_ref(1) @c_span(2,"void*","size_t") @c_outputs(-1,4) func decodeLine(string line, PublicKeyLine fields, Buffer output) as (c_int, PublicKeyView)
+    static extern "xl6SshPublicKeyLineMatch" @header("xlang_xssh_hostkey.h") @no_raise @c_text_view(0) @c_ref(1) @c_span(2,"const void*","size_t") @c_outputs(-1,4) func matchLine(string line, PublicKeyLine fields, bytes blob) as (c_int, bool)
+    static extern "xl6SshHostKeyDigestSha256" @header("xlang_xssh_hostkey.h") @no_raise @c_span(0,"const void*","size_t") @c_span(1,"void*","size_t") func digestSha256(bytes blob, Buffer output) as c_int
+    static extern "xl6SshHostKeyFingerprintSha256" @header("xlang_xssh_hostkey.h") @no_raise @c_span(0,"const void*","size_t") @c_span(1,"void*","size_t") @c_outputs(-1,4) func fingerprintSha256(bytes blob, Buffer output) as (c_int, c_size)
+    static extern "xl6SshHostKeyFingerprintSha256Size" @header("xlang_xssh_hostkey.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func fingerprintSizeSha256(bytes blob) as (c_int, c_size)
+    static extern "xl6SshPublicKeyLineMatch" @header("xlang_xssh_hostkey.h") @no_raise @c_text_view(0) @c_ref(1) @c_span(2,"const void*","size_t") @c_outputs(-1,4) func matchLine(string line, PublicKeyLine fields, Buffer blob) as (c_int, bool)
+    static extern "xl6SshHostKeyDigestSha256" @header("xlang_xssh_hostkey.h") @no_raise @c_span(0,"const void*","size_t") @c_span(1,"void*","size_t") func digestSha256(Buffer blob, Buffer output) as c_int
+    static extern "xl6SshHostKeyFingerprintSha256" @header("xlang_xssh_hostkey.h") @no_raise @c_span(0,"const void*","size_t") @c_span(1,"void*","size_t") @c_outputs(-1,4) func fingerprintSha256(Buffer blob, Buffer output) as (c_int, c_size)
+    static extern "xl6SshHostKeyFingerprintSha256Size" @header("xlang_xssh_hostkey.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func fingerprintSizeSha256(Buffer blob) as (c_int, c_size)
+end

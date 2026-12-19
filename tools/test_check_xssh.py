@@ -54,11 +54,12 @@ class WireMapping(unittest.TestCase):
                                             ssh.channel_io(functions) | ssh.pty(functions) | ssh.requests(functions) |
                                             ssh.channels(functions) | ssh.transport_messages(functions) |
                                             ssh.kexinit(functions) | ssh.transport_state(functions) |
-                                            ssh.rekey(functions) | ssh.transport_core(functions)))
-        self.assertEqual(len(mapping), 277)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 437)
+                                            ssh.rekey(functions) | ssh.transport_core(functions) |
+                                            ssh.hostkey(functions)))
+        self.assertEqual(len(mapping), 290)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 467)
         self.assertEqual(sum(row["direct"] for row in mapping.values()), 36)
-        self.assertEqual(len(constants), 194)
+        self.assertEqual(len(constants), 198)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
 
     def test_io_stream_width(self):
@@ -165,6 +166,62 @@ class WireMapping(unittest.TestCase):
 
     def test_request_status(self):
         self.reject("include/xlang_xssh_requests.h", "xrtSshChannelExitStatusRead(&request, &value)", "xrtSshChannelBreakRead(&request, &value)")
+
+    def test_hostkey_inventory_order(self):
+        from check_xssh_hostkey import render
+        saved = json.loads(json.dumps(self.table, sort_keys=True))
+        self.assertEqual(render(self.table), render(saved))
+
+    def test_hostkey_size(self):
+        self.reject("src/hostkey.xl", "XSSH_ED25519_SIGNATURE_SIZE = 64", "XSSH_ED25519_SIGNATURE_SIZE = 32")
+
+    def test_hostkey_type(self):
+        self.reject("src/hostkey.xl", "WireRange Parameters", "c_size Parameters")
+
+    def test_hostkey_range(self):
+        self.reject("src/hostkey.xl", "@c_ref(1) @c_outputs(-1,3)", "@c_ref(0) @c_outputs(-1,3)")
+
+    def test_hostkey_verify(self):
+        self.reject("src/hostkey.xl", "xl6SshEd25519HostKeyVerify", "other")
+
+    def test_hostkey_line(self):
+        self.reject("src/hostkey.xl", "@c_outputs(-1,4) func decodeLine", "@c_outputs(-1,3) func decodeLine")
+
+    def test_hostkey_offset(self):
+        self.reject("include/xlang_xssh_hostkey.h", "field.Size > source.Size - field.Offset", "field.Size > source.Size")
+
+    def test_hostkey_key(self):
+        self.reject("include/xlang_xssh_hostkey.h", "xrtSshPublicKeyRead(blob", "xrtSshSignatureRead(blob")
+
+    def test_hostkey_strict(self):
+        self.reject("include/xlang_xssh_hostkey.h", "xrtSshEd25519PublicKeyRead(blob", "xrtSshPublicKeyRead(blob")
+
+    def test_hostkey_write(self):
+        self.reject("include/xlang_xssh_hostkey.h", "xrtSshEd25519SignatureWrite(&writer", "xrtSshEd25519PublicKeyWrite(&writer")
+
+    def test_hostkey_workspace(self):
+        self.reject("include/xlang_xssh_hostkey.h", "xl6SshKeyView(output, key)", "xl6SshKeyView(line.Data, key)")
+
+    def test_hostkey_match(self):
+        self.reject("include/xlang_xssh_hostkey.h", "*match = false;", "*match = true;")
+
+    def test_hostkey_digest(self):
+        self.reject("include/xlang_xssh_hostkey.h", "capacity < XSSH_FINGERPRINT_SHA256_SIZE", "capacity < 16")
+
+    def test_hostkey_query(self):
+        self.reject("include/xlang_xssh_hostkey.h", "NULL, 0, required", "NULL, 1, required")
+
+    def test_hostkey_terminator(self):
+        self.reject("include/xlang_xssh_hostkey.h", "if (!capacity) return XSSH_ERROR_SPACE;", "")
+
+    def test_hostkey_domain(self):
+        self.reject("include/xlang_xssh_hostkey.h", "\"xrt.crypto\", XCRYPTO_ERROR_SIGNATURE", "\"other\", XCRYPTO_ERROR_SIGNATURE")
+
+    def test_hostkey_preserve(self):
+        self.reject("include/xlang_xssh_hostkey.h", "xrtSetErrorTake(prior);", "xrtClearError();")
+
+    def test_hostkey_kind(self):
+        self.reject("include/xlang_xssh_hostkey.h", "xrtErrorKind(error) == XERR_VALUE", "xrtErrorKind(error) == XERR_PROTOCOL")
 
     def test_flow_kind(self):
         self.reject("src/transport_core.xl", "XSSH_TRANSPORT_PACKET_NEWKEYS = 2", "XSSH_TRANSPORT_PACKET_NEWKEYS = 1")

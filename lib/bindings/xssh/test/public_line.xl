@@ -1,0 +1,25 @@
+import "xssh" as s
+
+func main(...) as int
+    string line = "  from=\"alpha beta\",no-pty ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lkBzoO4XLz2qYjJa8CGmj3B1Ea tiny note   \r\n"
+    auto code, fields = s.HostKey.readLine(line)
+    assert code == 0 and fields.BlobSize == 51
+    assert string.slice(line, int(fields.Options.Offset), int(fields.Options.Size)) == "from=\"alpha beta\",no-pty"
+    assert string.slice(line, int(fields.Comment.Offset), int(fields.Comment.Size)) == "tiny note"
+    assert string.slice(line, int(fields.Algorithm.Offset), int(fields.Algorithm.Size)) == s.XSSH_HOSTKEY_ED25519
+    assert string.slice(line, int(fields.Base64.Offset), int(fields.Base64.Size)) == "AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lkBzoO4XLz2qYjJa8CGmj3B1Ea"
+    auto output = Buffer(51)
+    assert output.resize(51)
+    auto a, info = s.HostKey.decodeLine(line, fields, output)
+    assert a == 0 and info.Algorithm.Offset == 4 and info.Parameters.Offset == 15 and output.toBytes() == b"\x00\x00\x00\x0b\x73\x73\x68\x2d\x65\x64\x32\x35\x35\x31\x39\x00\x00\x00\x20\xd7\x5a\x98\x01\x82\xb1\x0a\xb7\xd5\x4b\xfe\xd3\xc9\x64\x07\x3a\x0e\xe1\x72\xf3\xda\xa6\x23\x25\xaf\x02\x1a\x68\xf7\x07\x51\x1a"
+    auto b, yes = s.HostKey.matchLine(line, fields, output)
+    auto c, no = s.HostKey.matchLine(line, fields, b"\0\0\0\x01a")
+    assert b == 0 and yes and c == 0 and not no
+    string simple = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lkBzoO4XLz2qYjJa8CGmj3B1Ea"
+    auto d, plain = s.HostKey.readLine(simple)
+    assert d == 0 and plain.Options.Offset == 0 and plain.Options.Size == 0 and plain.Comment.Size == 0
+    auto e, same = s.HostKey.matchLine(simple, plain, output.toBytes())
+    assert e == 0 and same
+    println("xssh quoted options, trimmed comment, exact blob and key comparison passed")
+    return 0
+end

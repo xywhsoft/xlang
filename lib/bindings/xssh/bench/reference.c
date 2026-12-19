@@ -838,3 +838,46 @@ int xsshTransportCoreReference(size_t count, int scenario, SshSample* sample)
     sample->Reallocations -= before.Reallocations;
     return 1;
 }
+
+int xsshHostKeyReference(size_t count, int scenario, SshSample* sample)
+{
+    /* RFC 8032 public test vector in SSH format, also used by the xlang loop. */
+    xstrview line = XRT_STR_LITERAL("ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lkBzoO4XLz2qYjJa8CGmj3B1Ea");
+    xbytesview key = XRT_BYTES_LITERAL("\x00\x00\x00\x0b\x73\x73\x68\x2d\x65\x64\x32\x35\x35\x31\x39\x00\x00\x00\x20\xd7\x5a\x98\x01\x82\xb1\x0a\xb7\xd5\x4b\xfe\xd3\xc9\x64\x07\x3a\x0e\xe1\x72\xf3\xda\xa6\x23\x25\xaf\x02\x1a\x68\xf7\x07\x51\x1a");
+    xbytesview signature = XRT_BYTES_LITERAL("\x00\x00\x00\x0b\x73\x73\x68\x2d\x65\x64\x32\x35\x35\x31\x39\x00\x00\x00\x40\xe5\x56\x43\x00\xc3\x60\xac\x72\x90\x86\xe2\xcc\x80\x6e\x82\x8a\x84\x87\x7f\x1e\xb8\xe5\xd9\x74\xd8\x73\xe0\x65\x22\x49\x01\x55\x5f\xb8\x82\x15\x90\xa3\x3b\xac\xc6\x1e\x39\x70\x1c\xf9\xb4\x6b\xd2\x5b\xf5\xf0\x59\x5b\xbe\x24\x65\x51\x41\x43\x8e\x7a\x10\x0b");
+    xbytesview message = {NULL, 0};
+    uint8 output[51];
+    xsshopensshkeyline fields;
+    if (xrtSshPublicKeyLineRead(line, &fields) != XSSH_OK || fields.BlobSize != 51) return 0;
+    SshSample before;
+    xsshSampleHeap(&before);
+    double started = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        if (scenario == 0) {
+            xbytesview view;
+            if (xrtSshEd25519PublicKeyRead(key, &view) != XSSH_OK || view.Size != 32) return 0;
+        } else if (scenario == 1) {
+            xsshopensshkeyline row;
+            if (xrtSshPublicKeyLineRead(line, &row) != XSSH_OK || row.BlobSize != 51) return 0;
+        } else if (scenario == 2) {
+            xsshpublickey view;
+            if (xrtSshPublicKeyLineDecode(&fields, output, sizeof(output), &view) != XSSH_OK ||
+                view.Parameters.Size != 36) return 0;
+        } else if (scenario == 3) {
+            bool equal;
+            if (xrtSshPublicKeyLineMatch(&fields, key, &equal) != XSSH_OK || !equal) return 0;
+        } else if (scenario == 4) {
+            size_t n;
+            if (xrtSshHostKeyFingerprintSha256(key, (char*)output, sizeof(output), &n) != XSSH_OK || n != 50)
+                return 0;
+        } else if (xrtSshEd25519HostKeyVerify(key, signature, message) != XSSH_OK) {
+            return 0;
+        }
+    }
+    double elapsed = xrtTimer() - started;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return 1;
+}

@@ -1,0 +1,65 @@
+import "xssh" as s
+
+extern "SshSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xsshSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xsshHostKeyReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    string line = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lkBzoO4XLz2qYjJa8CGmj3B1Ea"
+    auto key = b"\x00\x00\x00\x0b\x73\x73\x68\x2d\x65\x64\x32\x35\x35\x31\x39\x00\x00\x00\x20\xd7\x5a\x98\x01\x82\xb1\x0a\xb7\xd5\x4b\xfe\xd3\xc9\x64\x07\x3a\x0e\xe1\x72\xf3\xda\xa6\x23\x25\xaf\x02\x1a\x68\xf7\x07\x51\x1a"
+    auto signature = b"\x00\x00\x00\x0b\x73\x73\x68\x2d\x65\x64\x32\x35\x35\x31\x39\x00\x00\x00\x40\xe5\x56\x43\x00\xc3\x60\xac\x72\x90\x86\xe2\xcc\x80\x6e\x82\x8a\x84\x87\x7f\x1e\xb8\xe5\xd9\x74\xd8\x73\xe0\x65\x22\x49\x01\x55\x5f\xb8\x82\x15\x90\xa3\x3b\xac\xc6\x1e\x39\x70\x1c\xf9\xb4\x6b\xd2\x5b\xf5\xf0\x59\x5b\xbe\x24\x65\x51\x41\x43\x8e\x7a\x10\x0b"
+    auto message = b""
+    auto output = Buffer(51)
+    assert output.resize(51)
+    auto ok, fields = s.HostKey.readLine(line)
+    assert ok == 0 and fields.BlobSize == 51
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            auto code, view = s.HostKey.readEd25519PublicKey(key)
+            assert code == 0 and view.Size == 32
+        elseif scenario == 1 then
+            auto code, row = s.HostKey.readLine(line)
+            assert code == 0 and row.BlobSize == 51
+        elseif scenario == 2 then
+            auto code, view = s.HostKey.decodeLine(line, fields, output)
+            assert code == 0 and view.Parameters.Size == 36
+        elseif scenario == 3 then
+            auto code, equal = s.HostKey.matchLine(line, fields, key)
+            assert code == 0 and equal
+        elseif scenario == 4 then
+            auto code, n = s.HostKey.fingerprintSha256(key, output)
+            assert code == 0 and n == 50
+        else
+            assert s.HostKey.verifyEd25519(key, signature, message) == 0
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "read" or name == "line" or name == "decode" or name == "match" or name == "fingerprint" or name == "verify"
+    auto mode = c_int(name == "read" ? 0 : (name == "line" ? 1 : (name == "decode" ? 2 : (name == "match" ? 3 : (name == "fingerprint" ? 4 : 5)))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

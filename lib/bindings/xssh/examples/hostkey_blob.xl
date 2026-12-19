@@ -1,0 +1,15 @@
+import "xssh" as s
+
+func main(...) as int
+    // 把公开测试向量中的 32 字节公钥封装为 SSH 公钥。
+    auto key = b"\xd7\x5a\x98\x01\x82\xb1\x0a\xb7\xd5\x4b\xfe\xd3\xc9\x64\x07\x3a\x0e\xe1\x72\xf3\xda\xa6\x23\x25\xaf\x02\x1a\x68\xf7\x07\x51\x1a"
+    auto output = Buffer(64)
+    assert output.resize(64)
+    auto code, n = s.HostKey.writeEd25519PublicKey(output, key)
+    assert code == 0 and output.resize(int(n))
+    auto status, info = s.HostKey.readPublicKey(output)
+    auto checked, raw = s.HostKey.readEd25519PublicKey(output)
+    assert status == 0 and checked == 0
+    println(n, info.Algorithm.Size, raw.Size)
+    return 0
+end

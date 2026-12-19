@@ -1,0 +1,33 @@
+import "xssh" as s
+
+func main(...) as int
+    auto raw = b"\xd7\x5a\x98\x01\x82\xb1\x0a\xb7\xd5\x4b\xfe\xd3\xc9\x64\x07\x3a\x0e\xe1\x72\xf3\xda\xa6\x23\x25\xaf\x02\x1a\x68\xf7\x07\x51\x1a"
+    auto buf = Buffer(80)
+    assert buf.resize(80)
+    auto wrote, last = s.HostKey.writeEd25519PublicKey(buf, raw, 7)
+    assert wrote == 0 and last == 58
+    s.WireRange window
+    window.Offset = 7
+    window.Size = 51
+    auto input = buf.toBytes()
+    auto a, view = s.HostKey.readPublicKey(input, window)
+    auto b, key = s.HostKey.readEd25519PublicKey(buf, window)
+    assert a == 0 and b == 0 and view.Algorithm.Offset == 11 and view.Algorithm.Size == 11
+    assert view.Parameters.Offset == 22 and view.Parameters.Size == 36
+    assert key.Offset == 26 and key.Size == s.XSSH_ED25519_PUBLIC_SIZE
+    for i in range(51)
+        window.Size = c_size(i)
+        auto shortCode, empty = s.HostKey.readEd25519PublicKey(input, window)
+        assert shortCode == s.XSSH_NEED_MORE and empty.Size == 0 and empty.Offset == 0
+    end
+    window.Size = 52
+    auto extra, noKey = s.HostKey.readEd25519PublicKey(input, window)
+    assert extra == s.XSSH_ERROR_PROTOCOL and noKey.Size == 0
+    window.Offset = c_size(uint64(18446744073709551615))
+    auto bad, none = s.HostKey.readPublicKey(buf, window)
+    assert bad == s.XSSH_ERROR_ARGUMENT and none.Algorithm.Size == 0
+    auto read, opaque = s.HostKey.readPublicKey(b"\0\0\0\x01a")
+    assert read == 0 and opaque.Parameters.Offset == 5 and opaque.Parameters.Size == 0
+    println("xssh public key bounded offsets, opaque tail and all truncated prefixes passed")
+    return 0
+end

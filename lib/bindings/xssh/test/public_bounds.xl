@@ -1,0 +1,33 @@
+import "xssh" as s
+
+func main(...) as int
+    string line = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lkBzoO4XLz2qYjJa8CGmj3B1Ea"
+    auto code, fields = s.HostKey.readLine(line)
+    assert code == 0 and fields.BlobSize == 51
+    auto buf = Buffer(51)
+    assert buf.resize(50)
+    auto before = buf.toBytes()
+    auto a, missing = s.HostKey.decodeLine(line, fields, buf)
+    assert a == s.XSSH_ERROR_SPACE and missing.Algorithm.Size == 0 and buf.toBytes() == before
+    assert buf.resize(51)
+    auto bad = fields
+    bad.Options.Offset = c_size(uint64(18446744073709551615))
+    auto b, empty = s.HostKey.decodeLine(line, bad, buf)
+    assert b == s.XSSH_ERROR_ARGUMENT and empty.Parameters.Size == 0
+    bad = fields
+    bad.Base64.Size = c_size(uint64(18446744073709551615))
+    auto c, invalid = s.HostKey.matchLine(line, bad, b"\x00\x00\x00\x0b\x73\x73\x68\x2d\x65\x64\x32\x35\x35\x31\x39\x00\x00\x00\x20\xd7\x5a\x98\x01\x82\xb1\x0a\xb7\xd5\x4b\xfe\xd3\xc9\x64\x07\x3a\x0e\xe1\x72\xf3\xda\xa6\x23\x25\xaf\x02\x1a\x68\xf7\x07\x51\x1a")
+    assert c == s.XSSH_ERROR_ARGUMENT and not invalid
+    auto d, old = s.HostKey.matchLine("abc", fields, b"\x00\x00\x00\x0b\x73\x73\x68\x2d\x65\x64\x32\x35\x35\x31\x39\x00\x00\x00\x20\xd7\x5a\x98\x01\x82\xb1\x0a\xb7\xd5\x4b\xfe\xd3\xc9\x64\x07\x3a\x0e\xe1\x72\xf3\xda\xa6\x23\x25\xaf\x02\x1a\x68\xf7\x07\x51\x1a")
+    assert d == s.XSSH_ERROR_ARGUMENT and not old
+    bad = fields
+    bad.BlobSize = 50
+    auto e, result = s.HostKey.decodeLine(line, bad, buf)
+    assert e == s.XSSH_ERROR_PROTOCOL and result.Algorithm.Size == 0
+    auto f, mismatch = s.HostKey.readLine("other AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lkBzoO4XLz2qYjJa8CGmj3B1Ea")
+    assert f == s.XSSH_ERROR_PROTOCOL and mismatch.BlobSize == 0
+    auto g, recovered = s.HostKey.decodeLine(line, fields, buf)
+    assert g == 0 and recovered.Algorithm.Size == 11 and buf.toBytes() == b"\x00\x00\x00\x0b\x73\x73\x68\x2d\x65\x64\x32\x35\x35\x31\x39\x00\x00\x00\x20\xd7\x5a\x98\x01\x82\xb1\x0a\xb7\xd5\x4b\xfe\xd3\xc9\x64\x07\x3a\x0e\xe1\x72\xf3\xda\xa6\x23\x25\xaf\x02\x1a\x68\xf7\x07\x51\x1a"
+    println("xssh key line clipping, altered lengths and invalid field ranges passed")
+    return 0
+end

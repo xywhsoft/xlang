@@ -1,0 +1,34 @@
+import "xssh" as s
+
+func main(...) as int
+    auto key = b"\x00\x00\x00\x0b\x73\x73\x68\x2d\x65\x64\x32\x35\x35\x31\x39\x00\x00\x00\x20\xd7\x5a\x98\x01\x82\xb1\x0a\xb7\xd5\x4b\xfe\xd3\xc9\x64\x07\x3a\x0e\xe1\x72\xf3\xda\xa6\x23\x25\xaf\x02\x1a\x68\xf7\x07\x51\x1a"
+    auto output = Buffer(64)
+    auto a, n = s.HostKey.fingerprintSizeSha256(key)
+    assert a == 0 and n == 50
+    auto b, none = s.HostKey.fingerprintSha256(key, output)
+    assert b == s.XSSH_ERROR_SPACE and none == 0
+    assert output.resize(int(n))
+    auto before = output.toBytes()
+    auto c, shortLength = s.HostKey.fingerprintSha256(key, output)
+    assert c == s.XSSH_ERROR_SPACE and shortLength == 0 and before == output.toBytes()
+    assert output.resize(int(n) + 1)
+    auto d, last = s.HostKey.fingerprintSha256(key, output)
+    assert d == 0 and last == n and output.toBytes() == b"SHA256:bbXpuKG6zhzdmnxq256TlqzFBzRl2f6OOg722cYNbU8\0"
+    assert output.resize(31)
+    auto prefix = output.toBytes()
+    assert s.HostKey.digestSha256(key, output) == s.XSSH_ERROR_SPACE and output.toBytes() == prefix
+    assert output.resize(32) and s.HostKey.digestSha256(key, output) == 0
+    assert output.toBytes() == b"\x6d\xb5\xe9\xb8\xa1\xba\xce\x1c\xdd\x9a\x7c\x6a\xdb\x9e\x93\x96\xac\xc5\x07\x34\x65\xd9\xfe\x8e\x3a\x0e\xf6\xd9\xc6\x0d\x6d\x4f" and s.XSSH_FINGERPRINT_SHA256_SIZE == 32
+    bool blocked = false
+    try
+        auto ignored = s.HostKey.digestSha256(output, output)
+    catch RuntimeError
+        blocked = true
+    end
+    assert blocked and output.toBytes() == b"\x6d\xb5\xe9\xb8\xa1\xba\xce\x1c\xdd\x9a\x7c\x6a\xdb\x9e\x93\x96\xac\xc5\x07\x34\x65\xd9\xfe\x8e\x3a\x0e\xf6\xd9\xc6\x0d\x6d\x4f"
+    assert output.resize(51)
+    auto e, zero = s.HostKey.fingerprintSha256(b"", output)
+    assert e == 0 and zero == n and output.toBytes() == b"SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU\0"
+    println("xssh SHA256 digest, capacity before writes and OpenSSH fingerprint terminator passed")
+    return 0
+end

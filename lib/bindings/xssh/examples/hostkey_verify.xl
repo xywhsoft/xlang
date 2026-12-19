@@ -1,0 +1,16 @@
+import "xssh" as s
+
+func main(...) as int
+    // RFC 8032 的空消息公开向量。此处验证签名，公钥可信性需由调用方另行确认。
+    auto key = b"\xd7\x5a\x98\x01\x82\xb1\x0a\xb7\xd5\x4b\xfe\xd3\xc9\x64\x07\x3a\x0e\xe1\x72\xf3\xda\xa6\x23\x25\xaf\x02\x1a\x68\xf7\x07\x51\x1a"
+    auto signature = b"\xe5\x56\x43\x00\xc3\x60\xac\x72\x90\x86\xe2\xcc\x80\x6e\x82\x8a\x84\x87\x7f\x1e\xb8\xe5\xd9\x74\xd8\x73\xe0\x65\x22\x49\x01\x55\x5f\xb8\x82\x15\x90\xa3\x3b\xac\xc6\x1e\x39\x70\x1c\xf9\xb4\x6b\xd2\x5b\xf5\xf0\x59\x5b\xbe\x24\x65\x51\x41\x43\x8e\x7a\x10\x0b"
+    auto left = Buffer(64)
+    auto right = Buffer(96)
+    assert left.resize(64) and right.resize(96)
+    auto a, n = s.HostKey.writeEd25519PublicKey(left, key)
+    auto b, m = s.HostKey.writeEd25519Signature(right, signature)
+    assert a == 0 and b == 0 and left.resize(int(n)) and right.resize(int(m))
+    auto status = s.HostKey.verifyEd25519(left.toBytes(), right.toBytes(), b"")
+    println(status == s.XSSH_OK)
+    return 0
+end

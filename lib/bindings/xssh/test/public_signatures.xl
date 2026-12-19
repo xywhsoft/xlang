@@ -1,0 +1,27 @@
+import "xssh" as s
+
+func main(...) as int
+    auto buf = Buffer(24)
+    assert buf.resize(24)
+    auto wrote, last = s.HostKey.writeSignature(buf, "ext", b"a\0b", 3)
+    assert wrote == 0 and last == 17
+    s.WireRange window
+    window.Offset = 3
+    window.Size = last - 3
+    auto a, view = s.HostKey.readSignature(buf, window)
+    assert a == 0 and view.Algorithm.Offset == 7 and view.Algorithm.Size == 3
+    assert view.Signature.Offset == 14 and view.Signature.Size == 3
+    auto b, invalid = s.HostKey.readEd25519Signature(buf.toBytes(), window)
+    assert b == s.XSSH_ERROR_UNSUPPORTED and invalid.Size == 0
+    window.Size = 15
+    auto c, empty = s.HostKey.readSignature(buf, window)
+    assert c == s.XSSH_ERROR_PROTOCOL and empty.Signature.Size == 0
+    assert buf.resize(16)
+    auto before = buf.toBytes()
+    auto d, next = s.HostKey.writeSignature(buf, "ext", b"a\0b", 3)
+    assert d == s.XSSH_ERROR_SPACE and next == 3 and buf.toBytes() == before
+    auto e, shortResult = s.HostKey.readSignature(b"\0\0\0\x01a\0\0\0\x02x")
+    assert e == s.XSSH_NEED_MORE and shortResult.Algorithm.Size == 0
+    println("xssh generic signature fields, unsupported algorithm and atomic writer passed")
+    return 0
+end

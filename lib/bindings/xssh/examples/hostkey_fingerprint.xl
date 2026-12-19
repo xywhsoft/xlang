@@ -1,0 +1,18 @@
+import "xssh" as s
+
+func main(...) as int
+    // 输入是完整公钥 blob，输出容量比指纹正文多一个结尾字节。
+    auto key = b"\xd7\x5a\x98\x01\x82\xb1\x0a\xb7\xd5\x4b\xfe\xd3\xc9\x64\x07\x3a\x0e\xe1\x72\xf3\xda\xa6\x23\x25\xaf\x02\x1a\x68\xf7\x07\x51\x1a"
+    auto blob = Buffer(64)
+    assert blob.resize(64)
+    auto status, n = s.HostKey.writeEd25519PublicKey(blob, key)
+    assert status == 0 and blob.resize(int(n))
+    auto query, size = s.HostKey.fingerprintSizeSha256(blob)
+    assert query == 0
+    auto output = Buffer(int(size) + 1)
+    assert output.resize(int(size) + 1)
+    auto code, used = s.HostKey.fingerprintSha256(blob, output)
+    assert code == 0 and used == size and output.resize(int(used))
+    println(encoding.decodeUtf8(output.toBytes()))
+    return 0
+end

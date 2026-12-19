@@ -17,7 +17,8 @@ from stage_xjwt_dynamic import write_text
 CASES = {name: f"xssh upstream {name} checks passed" for name in (
     "wire", "packet", "packet_random", "packet_aes_gcm", "packet_codec", "packet_codec_random",
     "channel_window", "channel_state", "reply_queue", "channel_core", "channel_message", "connection_message", "channel_io", "channel_pty",
-    "channel_request", "channels", "transport_message", "kexinit", "kexinit_random", "transport_state", "transport_rekey", "transport_core")}
+    "channel_request", "channels", "transport_message", "kexinit", "kexinit_random", "transport_state", "transport_rekey", "transport_core",
+    "hostkey", "hostkey_ed25519", "key_text", "fingerprint")}
 
 # The upstream fixture prints its native x64 layout and default capacity.
 CASES["channel_io"] = "channel-io=480 default-limit=2097152\n" + CASES["channel_io"]
@@ -25,7 +26,9 @@ CASES["channel_io"] = "channel-io=480 default-limit=2097152\n" + CASES["channel_
 
 def fixture(case):
     section = "connection" if case.startswith(("channel_", "connection_")) or case in ("reply_queue", "channels") else case.split("_", 1)[0]
-    if case.startswith("kexinit"):
+    if case in ("key_text", "fingerprint"):
+        section = "key"
+    if case.startswith(("kexinit", "hostkey")):
         section = "kex"
     return f"extlibs/xssh/tests/{section}/test_ssh_{case}.c"
 
@@ -43,6 +46,35 @@ PROBE = """#include "xlang_xssh.h"
 #define main xsshTestRun
 #include "@FIXTURE@"
 #undef main
+"""
+
+
+# The upstream fixture calls the native API. Check the language adapter as
+# well, with an empty error slot and with a pre-existing caller diagnostic.
+VERIFY_PROBE = """#include "xlang_xssh_hostkey.h"
+#define main xsshOriginalVerify
+#include "@FIXTURE@"
+#undef main
+
+int xsshTestRun(void)
+{
+    unsigned char rawKey[XSSH_ED25519_PUBLIC_SIZE] = {0};
+    unsigned char rawSignature[XSSH_ED25519_SIGNATURE_SIZE] = {0};
+    unsigned char key[96], signature[112];
+    xsshwriter left = {key, sizeof(key), 0}, right = {signature, sizeof(signature), 0};
+    if (xrtSshEd25519PublicKeyWrite(&left, (xbytesview){rawKey, sizeof(rawKey)}) != XSSH_OK ||
+        xrtSshEd25519SignatureWrite(&right, (xbytesview){rawSignature, sizeof(rawSignature)}) != XSSH_OK)
+        return 1;
+    xbytesview a = {key, left.Size}, b = {signature, right.Size}, message = {NULL, 0};
+    if (xrtGetError() || xl6SshEd25519HostKeyVerify(a, b, message) != XSSH_ERROR_AUTHENTICATION ||
+        xrtGetError()) return 2;
+    xrtSetErrorKind(XERR_STATE);
+    const xerror* prior = xrtGetError();
+    if (!prior || xl6SshEd25519HostKeyVerify(a, b, message) != XSSH_ERROR_AUTHENTICATION ||
+        xrtGetError() != prior || xrtErrorKind(prior) != XERR_STATE) return 3;
+    xrtClearError();
+    return xsshOriginalVerify();
+}
 """
 
 
@@ -69,7 +101,8 @@ def check(xl, xrt, out):
             folder.mkdir(parents=True)
             entry, peer = folder / "consumer.xl", folder / "probe.c"
             write_text(entry, ENTRY.replace("@CASE@", case))
-            probe = PROBE.replace("@FIXTURE@", fixture(case))
+            template = VERIFY_PROBE if case == "hostkey_ed25519" else PROBE
+            probe = template.replace("@FIXTURE@", fixture(case))
             write_text(peer, probe)
             args = [entry, peer, "--inc-path", package / "include", "--inc-path", package / "vendor",
                     "--inc-path", source, "--native-linkage", mode]
@@ -82,6 +115,8 @@ def check(xl, xrt, out):
             required = [entry, peer, providers[mode], package / "vendor/xssh.h", package / "include/xlang_xssh.h",
                         source / "tests/test.h", source / f"{directory}/test.h",
                         source / fixture(case)]
+            if case == "hostkey_ed25519":
+                required.append(package / "include/xlang_xssh_hostkey.h")
             if (not report["complete"] or report.get("XLANG_PACKAGE_PATH")
                     or report["artifact"]["sha256"] != sha256(image)
                     or any(paths.get(path) != sha256(path) for path in required)):

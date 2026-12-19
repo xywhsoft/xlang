@@ -1,0 +1,17 @@
+import "xssh" as s
+
+func main(...) as int
+    // 同一行可以按原始位置取出注释，并按 BlobSize 分配工作区。
+    string line = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lkBzoO4XLz2qYjJa8CGmj3B1Ea example"
+    auto code, fields = s.HostKey.readLine(line)
+    assert code == 0
+    println(string.slice(line, int(fields.Comment.Offset), int(fields.Comment.Size)))
+    auto blob = Buffer(int(fields.BlobSize))
+    assert blob.resize(int(fields.BlobSize))
+    auto status, key = s.HostKey.decodeLine(line, fields, blob)
+    assert status == 0 and key.Algorithm.Size == 11
+    auto compared, equal = s.HostKey.matchLine(line, fields, blob)
+    assert compared == 0
+    println(fields.BlobSize, equal)
+    return 0
+end

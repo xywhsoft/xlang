@@ -1,6 +1,6 @@
 # xssh 线格式与报文编解码
 
-这个候选包采用 XRT 的 xssh 合并头。原生层含 586 个公开函数，当前面向 xlang 的接口覆盖线格式、报文编解码、通道窗口、关闭状态、回复队列、单通道管理、通道消息、全局消息、通道收发、终端参数、通道请求、多通道管理、传输层消息、KEXINIT 协商消息、传输状态、更新策略和传输对象的 277 个函数。其他模块仍在接入。只需本机数据即可运行以下示例。
+这个候选包采用 XRT 的 xssh 合并头。原生层含 586 个公开函数，当前面向 xlang 的接口覆盖线格式、报文编解码、通道窗口、关闭状态、回复队列、单通道管理、通道消息、全局消息、通道收发、终端参数、通道请求、多通道管理、传输层消息、KEXINIT 协商消息、传输状态、更新策略、传输对象、公钥与指纹的 290 个函数。其他模块仍在接入。只需本机数据即可运行以下示例。
 
 | 顺序 | 运行命令 | 观察结果 |
 | --- | --- | --- |
@@ -65,6 +65,10 @@
 | 59 | `xl run examples/transport_read.xl` | 从带前缀的输入中检查、读取并提交一个协商包 |
 | 60 | `xl run examples/transport_policy.xl` | 使用自定义时限查询更新建议，关闭协议后检查状态 |
 | 61 | `xl run examples/transport_exchange.xl` | 在内存中传递两端的初始提案，检查双方所处的阶段 |
+| 62 | `xl run examples/hostkey_blob.xl` | 写入一个 SSH 公钥，比较通用算法字段和具体公钥的长度 |
+| 63 | `xl run examples/hostkey_text.xl` | 解析 OpenSSH 公钥行，取出注释并解码和比对完整公钥 |
+| 64 | `xl run examples/hostkey_verify.xl` | 用公开测试向量核对 Ed25519 签名验证结果 |
+| 65 | `xl run examples/hostkey_fingerprint.xl` | 查询长度并输出 OpenSSH 格式的 SHA256 指纹 |
 
 安装匹配的包后进入其目录执行命令。在源码目录试用时把 `XLANG_PACKAGE_PATH` 设为仓库的 `lib/bindings` 绝对路径。
 
@@ -197,6 +201,14 @@
 4. 调用 `kexConfigure` 时始终先传客户端提案再传服务端提案，选择结果的偏移应对应同一对输入。分方向提交密钥切换，并核对 `readKeysPending` 和 `writeKeysPending`。用 `canApplication` 检查对应方向能否传应用消息。
 
 所有操作都在对象所属线程执行。`shutdown()` 结束协议，`clear()` 清理原生状态。无论中途是否发生错误，都要在 `finally` 中调用 `close()` 释放对象。释放后所有别名失效。
+
+## 公钥、签名与指纹
+
+`HostKey.readPublicKey` 读取完整 SSH 公钥 blob 的算法名和余下的参数区。`readSignature` 读取算法名与签名字节，拒绝尾随数据。两者及其 `readEd25519PublicKey`、`readEd25519Signature` 专用版本均接受 `bytes` 或 `Buffer`，可用 `WireRange` 选择输入片段。成功时偏移相对于原始输入。专用版本还会检查算法和字段长度。`writeSignature`、`writeEd25519PublicKey` 和 `writeEd25519Signature` 支持从已有长度续写，第二个返回值是写入后的总长度。
+
+- `readLine` 按字节返回文本中的选项、算法、Base64 与注释范围。将同一行和原样保留的字段传给 `decodeLine` 或 `matchLine`。按 `BlobSize` 准备解码缓冲区，返回的公钥视图相对于该缓冲区。只有状态码为 `XSSH_OK` 才能使用内容。`matchLine` 直接与完整二进制公钥比较。
+- `verifyEd25519` 接受完整 SSH 公钥 blob、完整 SSH 签名 blob 和原始消息。应用还需独立核对公钥是否受信。验签范例使用 RFC 8032 公开测试数据。
+- `digestSha256` 需要至少 `XSSH_FINGERPRINT_SHA256_SIZE` 字节的输出。`fingerprintSizeSha256` 返回文本长度，调用 `fingerprintSha256` 前应再多留 1 字节写入结尾零。请为输入与输出使用不同的缓冲区，同一 `Buffer` 同时读写会触发 `RuntimeError`。
 
 ## 验收
 
