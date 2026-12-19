@@ -1,0 +1,41 @@
+import glad
+import concurrent
+
+// The returned dispatch table keeps the window alive.
+func pinned() as glad.GL
+    auto owner = glad.Context(32, 32, "Pinned", false)
+    return owner.api()
+end
+
+func main(...)
+    auto owner = glad.Context(32, 32, "Main", false)
+    auto gl = owner.api()
+    auto a = pinned()
+    auto b = pinned()
+    auto one = thread(func() as int
+        a.close()
+        return 0
+    end)
+    auto two = thread(func() as int
+        b.close()
+        return 0
+    end)
+    assert one.wait() and one.exitCode() == 0
+    assert two.wait() and two.exitCode() == 0
+    assert glad.collectWindows() == 2
+    assert glad.collectWindows() == 0
+    assert gl.glGetError() == glad.GL_NO_ERROR
+    owner.close()
+    auto last = pinned()
+    auto worker = thread(func() as int
+        last.close()
+        return 0
+    end)
+    assert worker.wait() and worker.exitCode() == 0
+    glad.pollEvents()
+    assert glad.collectWindows() == 0
+    auto again = glad.Context(32, 32, "Again", false)
+    assert again.version() >= glad.makeVersion(3, 3)
+    again.close()
+    print("GLAD deferred destruction ok")
+end

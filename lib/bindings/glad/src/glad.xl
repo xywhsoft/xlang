@@ -55,20 +55,30 @@ func _validateName(string name)
     if name == "" or string.indexOf(name, "\0", false, string.byteLen(name), 1) >= 0 then throw ValueError "Invalid OpenGL name" end
 end
 
+extern "xl_gl_window_access" @no_raise func _windowAccess() as c_int
+extern "xl_gl_collect" @no_raise func _collect() as c_int
+
+func requireWindowThread()
+    if _windowAccess() == 0 then throw RuntimeError "OpenGL windows belong to the GUI thread" end
+end
+
 class _State
     point handle
+    bool managed
 
     destroy()
         if self.handle != null then _destroy(self.handle) end
     end
 
     func close()
+        if self.managed then requireWindowThread() end
         point old = self.handle
         self.handle = null
         _destroy(old)
     end
 
     func checked() as point
+        if self.managed then requireWindowThread() end
         if self.handle == null then throw RuntimeError "OpenGL context is closed" end
         return self.handle
     end
@@ -104,12 +114,14 @@ export class Context
         if not ((major == 3 and minor == 3) or (major == 4 and minor >= 0 and minor <= 6)) or major * 10000 + minor > GLAD_CORE_VERSION then
             throw ValueError "Unsupported OpenGL core version"
         end
+        requireWindowThread()
         point other = null
         if shared != null then other = shared.checked() end
         point window = _create(c_int(width), c_int(height), title, c_int(int(visible)), other, c_int(major), c_int(minor), c_int(int(debug)))
         if window == null then throw RuntimeError "Unable to load requested OpenGL core context" end
         try
             self.state = _State()
+            self.state.managed = true
             self.state.handle = window
             window = null
         finally
@@ -218,7 +230,15 @@ export class Context
     end
 end
 
+// After joining workers, release windows retired by their last GL table.
+export func collectWindows() as int
+    int count = int(_collect())
+    if count < 0 then throw RuntimeError "OpenGL windows belong to the GUI thread" end
+    return count
+end
+
 export func pollEvents()
+    requireWindowThread()
     _poll()
 end
 

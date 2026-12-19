@@ -1,0 +1,48 @@
+import glad
+import concurrent
+
+// Each cell is a 4 x 4 tile in a small occupancy map. A worker builds
+// the RGBA bytes. Only the GUI thread touches the GL dispatch table.
+func main(...)
+    auto window = glad.Context(64, 64, "Shelf occupancy", false)
+    auto pixels = glad.Memory(64 * 64 * 4)
+    auto id = glad.Memory(4)
+    try
+        auto worker = thread(func() as int
+            int occupied = 0
+            for y in range(64)
+                for x in range(64)
+                    int offset = (y * 64 + x) * 4
+                    if (x >> 2) + (y >> 2) < 16 then
+                        pixels.write(offset, b"\x13\x80\x62\xff")
+                        occupied += 1
+                    else
+                        pixels.write(offset, b"\xee\xf1\xf3\xff")
+                    end
+                end
+            end
+            return occupied
+        end)
+        assert worker.wait() and worker.exitCode() == 2176
+        auto gl = window.api()
+        gl.glGenTextures(1, id.pointer())
+        try
+            gl.glBindTexture(glad.GL_TEXTURE_2D, id.readUInt())
+            gl.glTexImage2D(glad.GL_TEXTURE_2D, 0, c_int(glad.GL_RGBA8), 64, 64, 0,
+                glad.GL_RGBA, glad.GL_UNSIGNED_BYTE, pixels.pointer())
+            pixels.writeUInt(0, 0)
+            pixels.writeUInt(pixels.size() - 4, 0)
+            gl.glGetTexImage(glad.GL_TEXTURE_2D, 0, glad.GL_RGBA, glad.GL_UNSIGNED_BYTE, pixels.pointer())
+            assert gl.glGetError() == glad.GL_NO_ERROR
+            assert pixels.read(0, 4) == b"\x13\x80\x62\xff"
+            assert pixels.read(pixels.size() - 4, 4) == b"\xee\xf1\xf3\xff"
+        finally
+            gl.glDeleteTextures(1, id.pointer())
+        end
+    finally
+        id.close()
+        pixels.close()
+        window.close()
+    end
+    print("Shelf map ready, 136 occupied tiles of 256")
+end

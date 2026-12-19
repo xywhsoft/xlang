@@ -306,6 +306,10 @@ def main():
                  'test/resolver.xl': 'GLAD resolver ok',
                  'test/memory.xl': 'GLAD client memory ok',
                  'test/lifetime.xl': 'GLAD dispatch lifetime ok'}
+        if 'test/owner_thread.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/shelf_map.xl': 'Shelf map ready, 136 occupied tiles of 256',
+                          'test/owner_thread.xl': 'GLAD owner thread ok',
+                          'test/retire.xl': 'GLAD deferred destruction ok'})
         if metadata['native']['glad']['api'] == 'gl:core=4.6':
             cases.update({'examples/compute.xl': 'GLAD compute ok', 'examples/debug_log.xl': 'GLAD debug log ok',
                           'test/core4.xl': 'GLAD core versions ok'})

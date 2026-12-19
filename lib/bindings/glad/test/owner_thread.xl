@@ -1,0 +1,59 @@
+import glad
+import concurrent
+
+func main(...)
+    auto window = glad.Context(32, 32, "Owner", false)
+    auto gl = window.api()
+    auto worker = thread(func() as int
+        int blocked = 0
+        try
+            window.makeCurrent()
+        catch RuntimeError error
+            blocked += 1
+        end
+        try
+            window.api()
+        catch RuntimeError error
+            blocked += 1
+        end
+        try
+            gl.glGetError()
+        catch RuntimeError error
+            blocked += 1
+        end
+        try
+            window.debugPending()
+        catch RuntimeError error
+            blocked += 1
+        end
+        try
+            auto wrong = glad.Context(32, 32, "Wrong", false)
+            wrong.close()
+        catch RuntimeError error
+            blocked += 1
+        end
+        try
+            glad.pollEvents()
+        catch RuntimeError error
+            blocked += 1
+        end
+        try
+            glad.collectWindows()
+        catch RuntimeError error
+            blocked += 1
+        end
+        try
+            window.close()
+        catch RuntimeError error
+            blocked += 1
+        end
+        return blocked
+    end)
+    assert worker.wait() and worker.exitCode() == 8
+    assert window.version() == gl.version()
+    assert gl.glGetError() == glad.GL_NO_ERROR
+    window.close()
+    window.close()
+    assert glad.collectWindows() == 0
+    print("GLAD owner thread ok")
+end

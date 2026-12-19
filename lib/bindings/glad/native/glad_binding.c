@@ -9,6 +9,8 @@
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 #include <stdint.h>
+#include <stdatomic.h>
+#include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
 #include "../include/glad_binding_abi.h"
@@ -34,7 +36,8 @@ static int lookup_gl_name(const char *name, const char *const *items, int count)
 
 #include "glad_core.inc"
 
-typedef struct {
+typedef struct xl_gl_context {
+    struct xl_gl_context *next;
     GLFWwindow *window;
     GladGLContext gl;
     int version;
@@ -42,16 +45,65 @@ typedef struct {
 } xl_gl_context;
 
 static unsigned int windows;
+/* GLFW window creation, event processing and destruction are GUI-thread
+ * operations. Reserve the library through the last actual destruction,
+ * including windows whose last table reference was dropped by a worker. */
+static atomic_bool claimed;
+static _Thread_local int gui_thread;
+static _Atomic(xl_gl_context *) retired;
+
+XL_EXPORT int xl_gl_window_access(void)
+{
+    return gui_thread || !atomic_load(&claimed);
+}
+
+static int claim_windows(void)
+{
+    if (gui_thread) return 1;
+    if (atomic_exchange(&claimed, true)) return 0;
+    gui_thread = 1;
+    return 1;
+}
+
+static void release_windows(void)
+{
+    gui_thread = 0;
+    atomic_store(&claimed, false);
+}
 
 XL_EXPORT void xl_gl_destroy(xl_gl_context *context)
 {
     if (!context) return;
     if (context->window) {
+        if (!gui_thread) {
+            xl_gl_context *head = atomic_load(&retired);
+            do {
+                context->next = head;
+            } while (!atomic_compare_exchange_weak(&retired, &head, context));
+            return;
+        }
         xl_gl_debug_stop(context);
         glfwDestroyWindow(context->window);
-        if (--windows == 0) glfwTerminate();
+        if (--windows == 0) {
+            glfwTerminate();
+            release_windows();
+        }
     }
     free(context);
+}
+
+XL_EXPORT int xl_gl_collect(void)
+{
+    if (!gui_thread) return xl_gl_window_access() ? 0 : -1;
+    xl_gl_context *pending = atomic_exchange(&retired, NULL);
+    int count = 0;
+    while (pending) {
+        xl_gl_context *next = pending->next;
+        xl_gl_destroy(pending);
+        pending = next;
+        ++count;
+    }
+    return count;
 }
 
 XL_EXPORT xl_gl_context *xl_gl_create_version(int width, int height, const char *title, int visible,
@@ -59,7 +111,12 @@ XL_EXPORT xl_gl_context *xl_gl_create_version(int width, int height, const char 
 {
     xl_gl_context *context = calloc(1, sizeof(*context));
     if (!context) return NULL;
+    if (!claim_windows()) {
+        free(context);
+        return NULL;
+    }
     if (windows == 0 && !glfwInit()) {
+        release_windows();
         free(context);
         return NULL;
     }
@@ -72,7 +129,10 @@ XL_EXPORT xl_gl_context *xl_gl_create_version(int width, int height, const char 
     GLFWwindow *previous = glfwGetCurrentContext();
     context->window = glfwCreateWindow(width, height, title, NULL, shared ? shared->window : NULL);
     if (!context->window) {
-        if (windows == 0) glfwTerminate();
+        if (windows == 0) {
+            glfwTerminate();
+            release_windows();
+        }
         free(context);
         return NULL;
     }
@@ -82,7 +142,7 @@ XL_EXPORT xl_gl_context *xl_gl_create_version(int width, int height, const char 
         context->version = gladLoadGLContext(&context->gl, glfwGetProcAddress);
     if (context->version < GLAD_MAKE_VERSION(major, minor) || !context->gl.VERSION_3_3 || missing_command(&context->gl)) {
         xl_gl_destroy(context);
-        if (previous && windows) glfwMakeContextCurrent(previous);
+        if (previous && gui_thread) glfwMakeContextCurrent(previous);
         return NULL;
     }
     return context;
@@ -231,7 +291,12 @@ XL_EXPORT void xl_gl_swap(xl_gl_context *context)
     glfwSwapBuffers(context->window);
 }
 
-XL_EXPORT void xl_gl_poll(void) { if (windows) glfwPollEvents(); }
+XL_EXPORT void xl_gl_poll(void)
+{
+    if (!gui_thread) return;
+    xl_gl_collect();
+    if (gui_thread) glfwPollEvents();
+}
 XL_EXPORT int xl_gl_should_close(xl_gl_context *context) { return glfwWindowShouldClose(context->window); }
 
 XL_EXPORT const char *xl_gl_string(GladGLContext *gl, GLenum name)

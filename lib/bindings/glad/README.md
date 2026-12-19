@@ -85,6 +85,22 @@ a selected extension that supplies the command, and a valid address. `gl.hasExte
 `window.procedure(name)` for a raw address with a separately declared ABI.
 Keep that window alive and current while using the address.
 
+## 工作线程与窗口释放
+
+运行 [货架占用图](examples/shelf_map.xl)，工作线程在 CPU 上生成 64×64 像素的图像。
+主线程等待计算完成后上传纹理，读回两个角的颜色并核对。绿色表示已占用，浅灰色表示空闲。
+256 个格子中有 136 个已占用。范例使用隐藏的 OpenGL 3.3 窗口。
+
+请在应用主线程创建首个 `Context`。从创建到最后一个窗口真正销毁，绑定在同一线程
+处理窗口、事件和这些窗口的 GL 命令。此时其他线程调用 `Context.close()`、
+`pollEvents()`、创建窗口或使用窗口的 GL 表会抛出 `RuntimeError`。
+绑定无法判断第一个调用者是否是应用主线程。通过外部解析器加载的表仍由宿主管理。
+
+建议在主线程显式关闭窗口。若工作线程释放了固定窗口的最后一个 GL 表引用，
+绑定把窗口交还给主线程。主线程可在等待工作线程结束后调用 `glad.collectWindows()`，
+它返回本次销毁的窗口数。`glad.pollEvents()` 也会在处理事件前清理待释放窗口。
+主线程退出前必须完成清理。请勿在使用同一个 GL 表的同时从另一线程关闭这张表。
+
 ## Use a host context
 
 Make the host context current before loading and before every use.
