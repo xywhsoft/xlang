@@ -6,10 +6,10 @@
   "kind": "xlang-extlib",
   "artifact": {
     "kind": "source",
-    "cSources": ["native/xcron.c", "native/calendar.c"],
-    "xlSources": ["src/calendar.xl"],
+    "cSources": ["native/xcron.c", "native/calendar.c", "native/scheduler.c"],
+    "xlSources": ["src/calendar.xl", "src/scheduler.xl"],
     "includeDirs": ["include"],
-    "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_TIME", "XRT_MODULE_ATOMIC"]
+    "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_TIME", "XRT_MODULE_ATOMIC", "XRT_MODULE_WAIT", "XRT_MODULE_EVENT_WAITER"]
   },
   "links": [],
   "loadlibs": [],

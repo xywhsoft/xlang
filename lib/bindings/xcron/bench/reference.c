@@ -35,6 +35,12 @@ uint64 xcronBenchFrequency(void)
 #endif
 }
 
+static void unusedCallback(void* context)
+{
+    (void)context;
+    abort();
+}
+
 int64 xcronBenchReference(int workload, int count, const xcronexpression* expression, xstrview rule)
 {
     int64 sum = 0;
@@ -69,6 +75,19 @@ int64 xcronBenchReference(int workload, int count, const xcronexpression* expres
             if (!xcronCalendarCursorInit(&cursor, expression, 1, 3600000, 0, NULL)) abort();
             int state = xcronCalendarCursorStep(&cursor, 1, &next, &issue);
             sum += state == XCRON_CALENDAR_FOUND && next == 900000 && issue.Code == XCRON_CALENDAR_OK;
+        }
+        break;
+    case 4:
+        for (int i = 0; i < count; ++i) {
+            xcronscheduler* scheduler = NULL;
+            xcronjobid id;
+            xcronpoll report;
+            if (!xcronSchedulerCreate(1, XCRON_UNIX5, &scheduler)) abort();
+            if (!xcronSchedulerAdd(scheduler, rule, unusedCallback, NULL, &id)) abort();
+            if (!xcronSchedulerRemove(scheduler, id)) abort();
+            int state = xcronSchedulerPoll(scheduler, &report);
+            sum += state == XCRON_SCHEDULE_IDLE && report.Count == 0 && !report.HasNext;
+            if (!xcronSchedulerDestroy(scheduler)) abort();
         }
         break;
     default:

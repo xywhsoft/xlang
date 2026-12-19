@@ -1,0 +1,17 @@
+import xcron
+
+// 六字段表达式的第一个字段是秒。这条任务每秒到期一次。
+auto scheduler = xcron.Scheduler.open(c_size(4), xcron.XCRON_SECONDS6)
+auto job = scheduler.add("* * * * * *", func()
+    println("job ran")
+end)
+
+// wait 在当前线程执行回调。用有界等待区分派发和超时。
+auto status, report = scheduler.wait(2000)
+if status == xcron.XCRON_SCHEDULE_DISPATCHED then
+    println("dispatched", report.Count)
+else
+    println("wait status", status)
+end
+scheduler.remove(job)
+scheduler.close()

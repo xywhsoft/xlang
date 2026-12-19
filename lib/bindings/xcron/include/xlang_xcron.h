@@ -3,8 +3,17 @@
 
 #include <xrt.h>
 #define XCRON_MODULE_XCRON
+#define XCRON_MODULE_XCRON_SCHEDULER
 #include "../vendor/xcron.h"
 #include <__xl_runtime/xl6_foreign_view.h>
+
+/* XRT declares these extension dependencies in its implementation section. */
+XRT_API xtime __xrtNowWithSubMs(uint32* subNs);
+XRT_API xwaitresult __xrtEventWaiterWaitUntil(xeventwaiter* waiter, double deadline);
+
+/* Private queries keep the pinned scheduler layout inside the provider. */
+uint32 xl6XcronNextSlotV1(const xcronscheduler* scheduler);
+bool xl6XcronSlotLiveV1(const xcronscheduler* scheduler, uint32 index, const void* context);
 
 static inline int xl6XcronCompile(xstrview source, int dialect,
     xcronexpression* output, xcronexpressionissue* issue)

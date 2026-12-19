@@ -6,6 +6,10 @@ extern "xcronBenchReference" @header("reference.h") @no_raise @c_ref(2) @c_text_
 extern "xcronBenchStartCounts" @header("reference.h") @no_raise func startCounts()
 extern "xcronBenchPrintCounts" @header("reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
 
+func unusedCallback()
+    assert(false)
+end
+
 func language(c_int workload, c_int count, xcron.Expression expression, string rule) as int64
     int64 sum = 0
     if workload == 0 then
@@ -22,12 +26,21 @@ func language(c_int workload, c_int count, xcron.Expression expression, string r
             auto status, value, issue = xcron.Calendar.next(expression, 1, 3600000)
             if status == xcron.XCRON_CALENDAR_FOUND and value == 900000 and issue.Code == 0 then sum += 1 end
         end
-    else
+    elseif workload == 3 then
         for unused in range(int(count))
             auto cursor = xcron.Calendar.cursor(expression, 1, 3600000)
             auto status, value, issue = cursor.step(c_uint(1))
             cursor.close()
             if status == xcron.XCRON_CALENDAR_FOUND and value == 900000 and issue.Code == 0 then sum += 1 end
+        end
+    else
+        for unused in range(int(count))
+            auto scheduler = xcron.Scheduler.open(c_size(1), xcron.XCRON_UNIX5)
+            auto id = scheduler.add(rule, unusedCallback)
+            scheduler.remove(id)
+            auto state, report = scheduler.poll()
+            if state == xcron.XCRON_SCHEDULE_IDLE and report.Count == 0 and not report.HasNext then sum += 1 end
+            scheduler.close()
         end
     end
     return sum
@@ -52,12 +65,12 @@ func main(...) as int
     assert(initial == 0 or initial == 1)
     string rule = "*/15 * * * *"
     xcron.Expression expression = xcron.Expression()
-    for workload in range(4)
+    for workload in range(5)
         if workload == 1 then expression = xcron.Cron.compile(rule, xcron.XCRON_UNIX5) end
         c_int kind = c_int(workload)
         sample(kind, initial, 1, expression, rule, -1)
         sample(kind, c_int(1 - initial), 1, expression, rule, -1)
-        c_int count = c_int(workload == 3 ? 5000 : 20000)
+        c_int count = c_int(workload == 4 ? 500 : (workload == 3 ? 5000 : 20000))
         for trial in range(7)
             c_int first = c_int((trial + initial) % 2)
             sample(kind, first, count, expression, rule, trial)

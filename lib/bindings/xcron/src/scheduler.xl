@@ -1,0 +1,35 @@
+export const c_int XCRON_SCHEDULE_ERROR = -1
+export const c_int XCRON_SCHEDULE_IDLE = 0
+export const c_int XCRON_SCHEDULE_DISPATCHED = 1
+export const c_int XCRON_SCHEDULE_TIMEOUT = 2
+export const c_int XCRON_SCHEDULE_WOKEN = 3
+export const int64 WAIT_FOREVER = -1
+
+export typedef SchedulerCallback = func()
+
+export extern "xcronpoll" struct PollResult @header("xlang_xcron_scheduler.h")
+    c_size Count
+    bool HasNext
+    int64 Next
+end
+
+extern "xl6XcronSchedulerRollback" @header("xlang_xcron_scheduler.h") @no_raise @nonblocking @c_result("local_drop") func _dropScheduler(Scheduler scheduler)
+extern "xl6XcronWakeFree" @header("xlang_xcron_scheduler.h") @no_raise @nonblocking @c_result("local_drop") func _dropWake(WakeHandle wake)
+
+export extern "XL6XcronScheduler*" class Scheduler @header("xlang_xcron_scheduler.h") @lifetime("owned") @policy("xl6XcronSchedulerPolicy")
+    native point handle
+    static extern "xl6XcronSchedulerCreate" @no_raise @c_result("owned_view") @factory(2,0,_dropScheduler) func open(c_size capacity, c_int dialect) as Scheduler
+    extern "xl6XcronSchedulerAdd" @no_raise @c_text_view(0) @c_owned_callback(1,0,"XL6XcronCallbackOwner",0) @c_output(5,1) func add(string expression, SchedulerCallback callback) as uint64
+    extern "xl6XcronSchedulerRemove" @no_raise @c_result("bool_status") func remove(uint64 job)
+    extern "xl6XcronSchedulerPoll" @no_raise @c_outputs(-1,1) func poll() as (c_int,PollResult)
+    extern "xl6XcronSchedulerWait" @no_raise @c_outputs(-1,2) func wait(int64 timeout) as (c_int,PollResult)
+    extern "xl6XcronSchedulerWake" @no_raise @c_result("bool_status") func wake()
+    extern "xl6XcronSchedulerWakeHandle" @no_raise @c_result("owned_view") @factory(1,0,_dropWake) func wakeHandle() as WakeHandle
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6XcronWake*" class WakeHandle @header("xlang_xcron_scheduler.h") @lifetime("owned") @policy("xl6XcronWakePolicy")
+    native point handle
+    extern "xl6XcronWakeSignal" @no_raise @c_result("bool_status") func signal()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

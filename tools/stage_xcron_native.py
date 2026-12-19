@@ -1,4 +1,4 @@
-"""Build XCRON expression and calendar providers. Scheduler ABI is checked separately."""
+"""Build XCRON expression, calendar and scheduler providers."""
 
 import hashlib
 import json
@@ -21,18 +21,29 @@ PUBLIC = {
     "xcronCalendarCursorInit": ("Calendar.cursor", "CalendarCursor.reset"),
     "xcronCalendarCursorInitCivil": ("Calendar.cursorCivil", "CalendarCursor.resetCivil"),
     "xcronCalendarCursorStep": ("CalendarCursor.step",), "xcronCalendarCursorStepCivil": ("CalendarCursor.stepCivil",),
+    "xcronSchedulerCreate": ("Scheduler.open",), "xcronSchedulerDestroy": ("Scheduler.close",),
+    "xcronSchedulerAdd": ("Scheduler.add",), "xcronSchedulerRemove": ("Scheduler.remove",),
+    "xcronSchedulerPoll": ("Scheduler.poll",), "xcronSchedulerWait": ("Scheduler.wait",),
+    "xcronSchedulerWake": ("Scheduler.wake", "Scheduler.wakeHandle", "WakeHandle.signal"),
 }
+# These two provider-private helpers are not XRT product APIs.
+ACCESSORS = {"xl6XcronNextSlotV1", "xl6XcronSlotLiveV1"}
 INTERNAL = {"xcronCalendar" + key for key in ("PartsMatch", "Search", "ValidateExpression", "ValueInit", "ValueStep")}
-IMPORTS = ["xrtDateTime", "xrtDaysInMonth", "xrtSetErrorInfo", "xrtTimeSplit"]
+IMPORTS = sorted(["__xrtEventWaiterWaitUntil", "__xrtNowWithSubMs", "xrtCalloc", "xrtDateTime", "xrtDaysInMonth",
+                  "xrtEventInit", "xrtEventSet", "xrtEventTryWait", "xrtEventUnit", "xrtEventWait",
+                  "xrtEventWaiterInit", "xrtEventWaiterUnit", "xrtFree", "xrtMalloc", "xrtNow",
+                  "xrtSetErrorInfo", "xrtTimer", "xrtTimeSplit"])
 CORE = {"xstrview": ["Data", "Size"],
         "xdatetime": "Year Month Day Hour Minute Second Millisecond Offset Weekday YearDay IsDST".split()}
 
 
 def mapping(table):
-    language = (PACKAGE / "src/calendar.xl").read_text(encoding="utf8")
+    language = "\n".join((PACKAGE / f"src/{part}.xl").read_text(encoding="utf8") for part in ("calendar","scheduler"))
     constants, methods = {}, {}
     owner = None
     for line in language.splitlines():
+        if line == "export const int64 WAIT_FOREVER = -1":
+            continue
         if line.startswith("export const "):
             match = re.fullmatch(r"export const (c_u?int) (XCRON_\w+) = (-?\d+)", line)
             if not match:
@@ -48,12 +59,12 @@ def mapping(table):
             if key in methods:
                 raise ValueError(f"duplicate XCRON method {key}")
             methods[key] = line.strip()
-    expected = table["macros"].keys() | {k for k in table["enumerators"] if not k.startswith("XCRON_SCHEDULE_")}
-    if expected != constants.keys() or len(constants) != 34:
+    expected = table["macros"].keys() | table["enumerators"].keys()
+    if expected != constants.keys() or len(constants) != 39:
         raise ValueError("unexpected XCRON language constants")
     rows = {name: dict(c=single(table["functions"][name]), methods=[methods.pop(k) for k in names])
             for name, names in PUBLIC.items()}
-    if set(methods) != {"CalendarCursor.close"}:
+    if set(methods) != {"CalendarCursor.close", "WakeHandle.close"}:
         raise ValueError("unexpected XCRON language methods")
     return rows, constants
 
@@ -103,19 +114,17 @@ def audit(xrt, sdk, out):
     index = json.loads(DEFAULT_OUT.read_bytes())
     if index["revision"] != ref or sha256(path) != index["products"]["xcron"]["inventorySha256"]:
         raise ValueError("stale XCRON inventory")
-    scheduler = sorted(table["functions"].keys() - PUBLIC.keys())
-    if len(scheduler) != 7 or any(not k.startswith("xcronScheduler") for k in scheduler):
-        raise ValueError("unexpected scheduler API")
+    if table["functions"].keys() != PUBLIC.keys():
+        raise ValueError("unexpected XCRON API")
     functions, constants = mapping(table)
     modules = manifest["artifact"]["xrtModules"]
-    if modules != ["XRT_MODULE_CORE", "XRT_MODULE_TIME", "XRT_MODULE_ATOMIC"]:
+    if modules != ["XRT_MODULE_CORE", "XRT_MODULE_TIME", "XRT_MODULE_ATOMIC", "XRT_MODULE_WAIT", "XRT_MODULE_EVENT_WAITER"]:
         raise ValueError("unexpected XCRON modules")
     host = ROOT / "src/runtime/xl6_host_xrt_symbols.h"
     allowed = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$", host.read_text(encoding="utf8"), re.M))
     if not set(IMPORTS) <= allowed:
         raise ValueError("the host cannot supply all XCRON imports")
 
-    # The optional scheduler is included for declaration checks only.
     code = declaration_probe(table, constants, include='#include "xlang_xcron.h"', api="XCRON_API")
     abi = out / "abi.c"
     abi.write_bytes(code.encode())
@@ -127,8 +136,7 @@ def audit(xrt, sdk, out):
     for target, headers in (("upstream", upstream), ("sdk", sdk)):
         flags = ["gcc", "-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", "-I", headers,
                  "-I", PACKAGE / "include", "-I", sdk, *("-D" + module for module in modules)]
-        complete = [*flags, "-DXRT_MODULE_WAIT", "-DXRT_MODULE_EVENT_WAITER",
-                    "-DXCRON_MODULE_XCRON_SCHEDULER"]
+        complete = flags
         run([*complete, "-fsyntax-only", abi], out, env)
         if target == "sdk":
             negative = reject_changes(code, complete, env, out)
@@ -137,16 +145,16 @@ def audit(xrt, sdk, out):
         symbols = run(["nm", "-g", obj], out, env)
         defined = set(re.findall(r"^\w+\s+T\s+(\S+)$", symbols, re.M))
         needed = set(re.findall(r"^\s*U\s+(?:__imp_)?(\S+)$", symbols, re.M))
-        if defined != PUBLIC.keys() | INTERNAL or sorted(s for s in needed if s.startswith(("__xrt", "xrt"))) != IMPORTS:
+        if defined != PUBLIC.keys() | INTERNAL | ACCESSORS or sorted(s for s in needed if s.startswith(("__xrt", "xrt"))) != IMPORTS:
             raise ValueError(f"unexpected {target} calendar object surface")
         objects[target] = dict(sha256=sha256(obj), other=sorted(needed - set(IMPORTS)))
     fields = {name: [key for key, _ in field_layout(row["fieldDeclarations"])]
-              for name, (row,) in table["records"].items() if row["kind"] != "enum" and name != "xcronpoll"}
+              for name, (row,) in table["records"].items() if row["kind"] != "enum"}
     result = dict(revision=ref, sdkSha256=sha256(sdk / "xrt.h"), upstreamXrtSha256=sha256(upstream / "xrt.h"),
                   implementationSha256=impl["sha256"], inventorySha256=sha256(path), probeSha256=sha256(abi),
-                  schedulerDeclarationsOnly=scheduler, language=functions, constants=constants, objects=objects,
+                  providerAccessors=sorted(ACCESSORS), language=functions, constants=constants, objects=objects,
                   codecFields=fields, negative=negative,
-                  codec=dict(internal=sorted(INTERNAL), exports=sorted(PUBLIC), resident=IMPORTS))
+                  codec=dict(internal=sorted(INTERNAL), exports=sorted(PUBLIC.keys() | ACCESSORS), resident=IMPORTS))
     (out / "report.json").write_bytes(render(result))
     return result
 

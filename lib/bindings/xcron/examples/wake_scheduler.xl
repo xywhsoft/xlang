@@ -1,0 +1,21 @@
+import xcron
+
+func notify(xcron.WakeHandle handle) as bool
+    time.sleep(30)
+    handle.signal()
+    return true
+end
+
+auto scheduler = xcron.Scheduler.open(c_size(1), xcron.XCRON_SECONDS6)
+// 调度器由创建线程操作。其他线程只需要一个唤醒句柄。
+auto handle = scheduler.wakeHandle()
+auto worker = task.spawn(notify, handle)
+auto status, report = scheduler.wait(2000)
+if status == xcron.XCRON_SCHEDULE_WOKEN then
+    println("woken", report.Count)
+else
+    println("wait status", status)
+end
+assert(worker.wait())
+handle.close()
+scheduler.close()

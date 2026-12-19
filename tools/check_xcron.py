@@ -1,4 +1,4 @@
-"""Verify the pinned xcron calendar package with the real compiler and SDK."""
+"""Verify the pinned xcron calendar and scheduler package with the real compiler and SDK."""
 
 import argparse
 from functools import partial
@@ -13,6 +13,8 @@ from check_xjwt import BASELINE, ROOT, binary_imports, run, sha256
 
 PACKAGE = ROOT / "lib/bindings/xcron"
 EXAMPLES = {
+    "schedule_job": "job ran\ndispatched 1",
+    "wake_scheduler": "woken 0",
     "diagnose": "2\ntrue",
     "next_utc": "900000",
     "seconds": "true\nfalse",
@@ -33,14 +35,17 @@ def verify(xl, sdk, out, default_package, timeout):
     if sha256(package / "vendor/LICENSE") != baseline["rootLicense"]["sha256"]:
         raise ValueError("the xcron license differs from the upstream baseline")
 
-    language = (package / "src/calendar.xl").read_text(encoding="utf-8")
+    language = "\n".join((package / f"src/{part}.xl").read_text(encoding="utf-8")
+                         for part in ("calendar", "scheduler"))
     constants = dict(re.findall(r"^export const c_(?:u?int) (XCRON_\w+) = (-?\d+)$", language, re.M))
-    if len(constants) != 34:
-        raise ValueError("the expression and calendar constant map is incomplete")
+    if len(constants) != 39:
+        raise ValueError("the expression, calendar and scheduler constant map is incomplete")
     out.mkdir(parents=True, exist_ok=False)
     probe = out / "constant-check.c"
-    lines = ['#include "xlang_xcron.h"']
+    lines = ['#include "xlang_xcron_scheduler.h"']
     lines.extend(f'_Static_assert({name} == {value}, "{name}");' for name, value in constants.items())
+    sentinel = re.search(r"^export const int64 WAIT_FOREVER = (-?\d+)$", language, re.M)[1]
+    lines.append(f'_Static_assert(XRT_WAIT_FOREVER == {sentinel}, "XRT_WAIT_FOREVER");')
     probe.write_text("\n".join(lines) + "\n", encoding="utf-8")
     default_env = dict(os.environ)
     default_env.pop("XLANG_PACKAGE_PATH", None)
@@ -64,9 +69,18 @@ def verify(xl, sdk, out, default_package, timeout):
         "defaultPackage": str(package) if default_package else None,
         "cases": {},
     }
+    clock_source = PACKAGE / "test/scheduler_clock_contract.c"
+    clock_binary = out / ("scheduler-clock.exe" if windows else "scheduler-clock")
+    clock_flags = [] if windows else ["-pthread", "-lm"]
+    run_command(["gcc", "-std=gnu11", "-O2", "-I", sdk, "-I", package / "include",
+                 "-I", package / "native", clock_source, "-o", clock_binary, *clock_flags], out, default_env)
+    run_command([clock_binary], out, default_env, "xcron scheduler terminal callback checks passed")
+    result["schedulerClock"] = {"sourceSha256": sha256(clock_source), "binarySha256": sha256(clock_binary)}
     expected_sources = {package / relative for relative in (
-        "xlang.package.json", "vendor/xcron.h", "src/calendar.xl", "native/xcron.c", "native/calendar.c")}
-    cases = {"calendar_contract": "xcron calendar contract checks passed",
+        "xlang.package.json", "vendor/xcron.h", "src/calendar.xl", "native/xcron.c", "native/calendar.c",
+        "src/scheduler.xl", "native/scheduler.c", "include/xlang_xcron_scheduler.h")}
+    cases = {"scheduler_contract": "xcron scheduler contract checks passed",
+             "calendar_contract": "xcron calendar contract checks passed",
              "calendar_allocation_failures": "xcron calendar allocation checks passed"}
     for name, expected in cases.items():
         source = PACKAGE / "test" / f"{name}.xl"

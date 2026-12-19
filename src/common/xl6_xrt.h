@@ -8,4 +8,9 @@
 #include "include/xruntime_decl.h"
 #include "include/xl_clock.h"
 
+/* The XCRON provider shares the host's absolute timer and event waiter.
+ * Core declares these two entry points in the implementation section. */
+XRT_API xtime __xrtNowWithSubMs(uint32* pSubNs);
+XRT_API xwaitresult __xrtEventWaiterWaitUntil(xeventwaiter* pWaiter, double iDeadline);
+
 #endif

@@ -1,4 +1,4 @@
-"""Exercise the calendar source or both installed native providers and their consumers."""
+"""Exercise calendar and scheduler sources or both installed native providers and their consumers."""
 
 import argparse
 from pathlib import Path
@@ -11,6 +11,7 @@ from check_xrt_shared_consumer import verify as shared
 
 
 CONTRACTS = {
+    "scheduler_contract": "xcron scheduler contract checks passed",
     "calendar_contract": "xcron calendar contract checks passed",
     "calendar_allocation_failures": "xcron calendar allocation checks passed",
 }

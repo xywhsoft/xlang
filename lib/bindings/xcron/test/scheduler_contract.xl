@@ -1,0 +1,98 @@
+import xcron
+
+func signalFromWorker(xcron.WakeHandle wake) as bool
+    time.sleep(30)
+    wake.signal()
+    return true
+end
+
+func checkJobs()
+    auto scheduler = xcron.Scheduler.open(c_size(1), xcron.XCRON_SECONDS6)
+    auto idle, empty = scheduler.poll()
+    assert(idle == xcron.XCRON_SCHEDULE_IDLE and empty.Count == 0 and not empty.HasNext)
+    auto timeout, nothing = scheduler.wait(0)
+    assert(timeout == xcron.XCRON_SCHEDULE_TIMEOUT and nothing.Count == 0 and not nothing.HasNext)
+
+    bool called = false
+    bool closeRejected = false
+    auto callback = func()
+        called = true
+        try
+            scheduler.close()
+        catch Error error
+            closeRejected = error.domain == "xrt.cron.scheduler" and error.message == "scheduler operation is active"
+        end
+    end
+    bool invalid = false
+    try
+        scheduler.add("60 * * * * *", callback)
+    catch Error error
+        invalid = error.domain == "xrt.cron" and error.code == xcron.XCRON_EXPRESSION_RANGE
+    end
+    assert(invalid and not called)
+    auto id = scheduler.add("* * * * * *", callback)
+    auto dispatched, report = scheduler.wait(4000)
+    assert(dispatched == xcron.XCRON_SCHEDULE_DISPATCHED and report.Count == 1 and report.HasNext)
+    assert(called and closeRejected)
+    scheduler.remove(id)
+
+    auto replacement = scheduler.add("* * * * * *", callback)
+    assert(replacement != id)
+    bool stale = false
+    try
+        scheduler.remove(id)
+    catch Error error
+        stale = error.domain == "xrt.cron.scheduler" and error.message == "unknown scheduler job"
+    end
+    assert(stale)
+    scheduler.remove(replacement)
+    scheduler.close()
+end
+
+func checkWake()
+    auto scheduler = xcron.Scheduler.open(c_size(1), xcron.XCRON_SECONDS6)
+    auto first = scheduler.wakeHandle()
+    auto workerWake = scheduler.wakeHandle()
+    first.close()
+    scheduler.wake()
+    auto marked, immediate = scheduler.wait(1000)
+    assert(marked == xcron.XCRON_SCHEDULE_WOKEN and immediate.Count == 0 and not immediate.HasNext)
+    auto worker = task.spawn(signalFromWorker, workerWake)
+    auto woken, report = scheduler.wait(4000)
+    assert(woken == xcron.XCRON_SCHEDULE_WOKEN and report.Count == 0 and not report.HasNext)
+    assert(worker.wait())
+    scheduler.close()
+
+    bool closed = false
+    try
+        workerWake.signal()
+    catch Error error
+        closed = error.domain == "xrt.cron.scheduler" and error.message == "scheduler is closed"
+    end
+    assert(closed)
+    workerWake.close()
+end
+
+func checkCallbackError()
+    auto scheduler = xcron.Scheduler.open(c_size(1), xcron.XCRON_SECONDS6)
+    auto job = scheduler.add("* * * * * *", func()
+        throw RuntimeError "scheduler callback failure"
+    end)
+    bool reported = false
+    try
+        scheduler.wait(4000)
+    catch Error error
+        reported = error.message == "scheduler callback failure"
+    end
+    assert(reported)
+    scheduler.remove(job)
+    scheduler.close()
+end
+
+func main(...) as int
+    checkJobs()
+    checkCallbackError()
+    checkWake()
+    println("xcron scheduler contract checks passed")
+    return 0
+end

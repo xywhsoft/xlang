@@ -1,10 +1,10 @@
-# xcron 表达式与日历
+# xcron 表达式、日历与调度
 
-此包复用锁定的 XRT `xcron_expression` 与 `xcron_calendar` 实现，使用宿主的时间、错误、原子操作和内存接口。上游 `xcron_scheduler` 的 APP 线程、等待与回调合同待单独验收。 [上游基线](../../../dev/extlibs/xrt-integration/upstream.json)
+此包复用同一版 XRT 的表达式、日历和调度器实现。16 个上游函数均有语言入口。调度器由调用方驱动，需使用已登记两个时钟与等待接口的配套编译器。 [上游基线](../../../dev/extlibs/xrt-integration/upstream.json)
 
 ## 运行示例
 
-从[七个离线示例](examples/README.md)入手。从仓库根目录可直接选择源码包运行，已有同版本原生包时请清除 `XLANG_PACKAGE_PATH` 后从安装目录运行。
+从[九个离线示例](examples/README.md)入手。从仓库根目录可直接选择源码包运行，已有同版本原生包时请清除 `XLANG_PACKAGE_PATH` 后从安装目录运行。
 
 ```powershell
 $env:XLANG_PACKAGE_PATH = (Resolve-Path lib/bindings).Path
@@ -25,6 +25,31 @@ release/win_x64/xl.exe run lib/bindings/xcron/examples/diagnose.xl
 
 原生游标在创建时快照输入，托管对象增加一次原生分配和资源控制记录。每次推进或重置使用原子交换和释放写入，允许不同线程串行使用同一个游标，并拒绝重叠操作。`close` 使现有别名失效。正常编译、匹配、搜索及推进在分配探针下保持堆分配数不变。
 
+## 调度器
+
+[按秒执行任务](examples/schedule_job.xl)演示注册与移除。[从工作线程唤醒](examples/wake_scheduler.xl)演示让等待提前返回。
+
+```xl
+import xcron
+
+auto scheduler = xcron.Scheduler.open(c_size(4), xcron.XCRON_SECONDS6)
+auto job = scheduler.add("* * * * * *", func()
+    println("tick")
+end)
+auto status, report = scheduler.wait(2000)
+if status == xcron.XCRON_SCHEDULE_DISPATCHED then
+    println(report.Count)
+end
+scheduler.remove(job)
+scheduler.close()
+```
+
+- `Scheduler.open` 设置最大任务数和表达式方言。`add` 返回一个任务编号。移除后重新使用相同槽位会生成新的编号。旧编号无法移除新任务。
+- 在创建线程调用 `poll()` 执行已到期任务，或用 `wait(毫秒)` 等待。`wait(0)` 立即检查，`xcron.WAIT_FOREVER` 允许无限等待。回调在驱动线程同步执行，异常传回调用者。禁止从回调重入驱动、增删任务或关闭调度器。
+- 返回值包括调度状态和 `PollResult`。`Count` 是本次执行的任务数，只有 `HasNext` 为真时才读取 `Next`，单位为 UTC 毫秒。`IDLE` 表示轮询时无到期任务，`TIMEOUT` 表示等待到期，`WOKEN` 表示被唤醒。
+- `scheduler.wake()` 用于调度器本身。跨线程传递 `scheduler.wakeHandle()` 返回的独立句柄，工作线程调用 `signal()`。调度器关闭后，尚存的句柄会拒绝唤醒。先结束工作线程，再分别关闭句柄和调度器。
+- 注册会保留回调。任务移除、最后一次触发或调度器关闭时释放。容量不足、表达式不合法、旧任务编号等错误会通过异常报告。
+
 ## 与现有 crontab 的合同差异
 
 `crontab` 的输入是本地 Unix 秒，`next` 严格晚于输入并按本地夏令时处理重复与缺失时刻，`describe` 返回人类可读文本。这个候选的 `Calendar` 使用 UTC 毫秒或无时区的民用时间标签，窗口和排他下界由调用方显式指定。系统本地时区的转换策略及文本描述仍需迁移验收，因此保留当前运行树中的 `crontab`。
@@ -35,11 +60,11 @@ release/win_x64/xl.exe run lib/bindings/xcron/examples/diagnose.xl
 python tools/check_xcron.py --xl release/win_x64/xl.exe --out build/xcron-verification
 ```
 
-脚本核对原生快照和三十四个常量，以实际编译器运行合同、资源生命周期和分配失败用例，构建并运行独立 AOT。隔离运行树用 `--default-package` 验证源码归档。 [表达式与日历验收回执](../../../dev/release-materials/provenance/xrt-xcron-calendar-candidate-20261204.json)
+脚本核对原生快照、39 个 XCRON 常量及无限等待值，并用受控时钟验证最后一次回调的释放，以实际编译器运行合同、资源生命周期和分配失败用例，构建并运行独立 AOT。隔离运行树用 `--default-package` 验证源码归档。 [表达式与日历验收回执](../../../dev/release-materials/provenance/xrt-xcron-calendar-candidate-20261204.json)
 
 ## 静态和动态库
 
-`stage_xcron_native.py` 从锁定的 XRT Git 提交读取完整声明，用上游头和指定 SDK 分别编译，检查 16 个函数、回调、记录布局和常量。日历包只链接前述 9 个公开函数，5 个内部辅助函数保持私有。宿主提供日期拆分、日期构造、月份天数和错误接口。游标另需原子操作支持。
+`stage_xcron_native.py` 从锁定的 XRT Git 提交读取完整声明，用上游头和指定 SDK 分别编译，检查 16 个函数、回调、记录布局和常量。原生包链接全部 16 个上游函数，5 个内部辅助函数保持私有。另有两个绑定专用查询用于取得下一可用槽位和判断最后一次回调，调度器内部结构只由提供库读取。
 
 在隔离的编译器目录中测试，目标 `extlibs/xcron` 与输出目录均要尚未创建。用同一套 SDK 的宿主声明和编译器。以下命令从仓库根目录执行，Linux 对应的 CLI 名为 `xl`。
 
@@ -50,7 +75,7 @@ python -B tools/check_xcron_native.py --xl "$hostDir/xl.exe" --out build/xcron-s
 python -B tools/check_xcron_native.py --xl "$hostDir/xl.exe" --out build/xcron-native
 ```
 
-安装包检查包含错误 ABI、布局、头文件哈希、缺失符号及更换宿主时的拒绝行为。随后再次使用原实例。两个下游共享模块分别静态与动态链接，在同一次加载中连续调用两次并释放。
+安装包检查包含错误 ABI、布局、头文件哈希、缺失符号及更换宿主时的拒绝行为。随后再次使用原实例。三个下游共享模块分别静态与动态链接，在同一次加载中连续调用两次并释放。
 
 ## 手写 C 对照
 
@@ -64,3 +89,6 @@ python -B tools/check_xcron_native.py --xl "$hostDir/xl.exe" --out build/xcron-n
 | 创建、推进并关闭游标 | 8.44–17.09 倍 | 384 |
 
 游标对照中，手写 C 使用调用方的栈存储。语言路径增加稳定地址的分配、托管资源的准入与关闭，以及推进时的原子检查。表达式校验和日期搜索分别使用相同的上游实现。 [表达式与日历验收回执](../../../dev/release-materials/provenance/xrt-xcron-calendar-candidate-20261204.json)
+
+
+调度器对照每次创建一个单槽调度器，注册同一条五字段规则，立即移除任务，确认轮询为空，最后销毁调度器。每轮执行 500 次，不计等待和回调执行时间。Windows x64 静态与动态包分别交替运行 C 和 xlang，JIT 与 AOT 每组 128 次均记录 384 和 1280 次 XRT 分配，全部归还。每次操作额外 7 次分配，仍需优化。测量时主机同时执行其他测试，不把本次计时作为性能阈值。

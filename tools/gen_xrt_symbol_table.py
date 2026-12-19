@@ -64,6 +64,15 @@ def _render(*headers: Path) -> str:
     for header in headers:
         owned = set(_api_names(header))
         owned.update(EXTENSION_LINK_FUNCTION.findall(_declarations(header)))
+        # Two XCRON dependencies live behind XRT_IMPLEMENTATION. Verify
+        # their exact signatures before adding them to the JIT link table.
+        if header.name == "xrt.h":
+            core = header.read_text(encoding="utf-8")
+            for signature in ("xtime __xrtNowWithSubMs(uint32* pSubNs)",
+                              "xwaitresult __xrtEventWaiterWaitUntil(xeventwaiter* pWaiter, double iDeadline)"):
+                if core.count("XRT_API " + signature + ";") != 1:
+                    raise ValueError("check XCRON dependency: " + signature)
+                owned.add(signature.split("(")[0].split()[-1])
         overlap = names & owned
         if overlap:
             raise ValueError(f"runtime products duplicate API ownership: {sorted(overlap)[:5]}")

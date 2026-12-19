@@ -91,13 +91,58 @@ func sweepCursor(xcron.Expression expression)
     throw RuntimeError "The cursor allocation sweep did not reach a successful call"
 end
 
+func sweepScheduler(func() operation)
+    for budget in range(48)
+        assert(failAfter(uint64(budget)))
+        bool rejected = false
+        bool injected = false
+        try
+            operation()
+        catch Error
+            rejected = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert(injected == rejected)
+        if not injected then
+            assert(budget > 0)
+            return
+        end
+    end
+    throw RuntimeError "The scheduler allocation sweep did not reach a successful call"
+end
+
+func checkSchedulerAllocations()
+    sweepScheduler(func()
+        auto scheduler = xcron.Scheduler.open(c_size(1), xcron.XCRON_SECONDS6)
+        scheduler.close()
+    end)
+    auto scheduler = xcron.Scheduler.open(c_size(1), xcron.XCRON_SECONDS6)
+    sweepScheduler(func()
+        auto handle = scheduler.wakeHandle()
+        handle.close()
+    end)
+    auto jobCallback = func()
+    end
+    sweepScheduler(func()
+        auto job = scheduler.add("* * * * * *", jobCallback)
+        scheduler.remove(job)
+    end)
+    auto idle, finalReport = scheduler.poll()
+    assert(idle == xcron.XCRON_SCHEDULE_IDLE and not finalReport.HasNext)
+    scheduler.close()
+end
+
 func main(...) as int
     checkHeap()
     checkDiagnostic()
     auto expression = xcron.Cron.compile("* * * * *", xcron.XCRON_UNIX5)
     sweepCursor(expression)
+    checkSchedulerAllocations()
     auto start = heapSnapshot()
     sweepCursor(expression)
+    checkSchedulerAllocations()
     auto finish = heapSnapshot()
     assert(finish.LiveCount == start.LiveCount and finish.LiveBytes == start.LiveBytes)
     assert(finish.DoubleFreeCount == start.DoubleFreeCount and finish.InvalidFreeCount == start.InvalidFreeCount)
