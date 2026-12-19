@@ -113,6 +113,20 @@ sets all three automatically. Keep operations on the same instance serialized.
 Use `tools/prepare_jieba_sdk.py` to apply the pinned dictionary, TextRank,
 trie and keyword fixes before building with `tools/stage_service_extlib.py jieba --cxx`.
 
+## Inspect search terms
+
+Run `examples/search_trace.xl` with `XLANG_JIEBA_DICT` pointing at the supplied
+resources. It traces overlapping search terms and compares a repeated term's
+TF-IDF and TextRank positions after the segmenters close.
+
+`Token.debugText()`, `Rune.debugText()` and `Keyword.debugText()` use the
+SDK's stream operators with the classic locale and default precision. The
+output shows UTF-8 byte positions. `Keyword.fromTextRank` selects the TextRank
+operator on ranked results. Quotes, control characters and embedded zero
+bytes pass through verbatim. Use the fields directly for serialization,
+escaping and full numeric precision. Invalid unsigned positions throw
+`ValueError` and a native formatting failure throws `RuntimeError`.
+
 ## Separate segmenters
 
 Run `examples/segments.xl` with `XLANG_JIEBA_DICT` pointing at the supplied

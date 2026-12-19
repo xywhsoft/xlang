@@ -1,0 +1,46 @@
+import jieba
+
+func main(...)
+    auto raw = jieba.RuneText("A字\0尾")
+    auto rune = raw.at(1)
+    auto token = raw.word(1, 4)
+    raw.close()
+    assert rune.debugText() == "{\"rune\": \"23383\", \"offset\": 1, \"len\": 3}"
+    assert token.debugText() == "{\"word\": \"字\0尾\", \"offset\": 1}"
+    token.text = "a\"b"
+    token.byteOffset = 4294967295
+    assert token.debugText() == "{\"word\": \"a\"b\", \"offset\": 4294967295}"
+
+    auto item = jieba.Keyword()
+    item.text = "汉字"
+    item.weight = 1.23456789
+    item.byteOffsets = []
+    assert item.debugText() == "{\"word\": \"汉字\", \"offset\": [], \"weight\": 1.23457}"
+    item.byteOffsets = [1, 12, 4294967296]
+    string result = "{\"word\": \"汉字\", \"offset\": [1, 12, 4294967296], \"weight\": 1.23457}"
+    assert item.debugText() == result
+    item.fromTextRank = true
+    assert item.debugText() == result
+
+    int refused = 0
+    try
+        token.byteOffset = -1
+        token.debugText()
+    catch ValueError error
+        refused += 1
+    end
+    try
+        rune.byteLength = 4294967296
+        rune.debugText()
+    catch ValueError error
+        refused += 1
+    end
+    try
+        item.byteOffsets = [0, -1]
+        item.debugText()
+    catch ValueError error
+        refused += 1
+    end
+    assert refused == 3
+    println("Jieba diagnostic records ok")
+end

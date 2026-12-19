@@ -12,6 +12,57 @@ static void compare(const Words &actual, const Words &expected)
     }
 }
 
+// Compare counted output against the SDK, then fail each allocation in turn.
+template<class Record, class Format>
+static size_t compare_record(const Record &record, Format format)
+{
+    std::ostringstream stream;
+    stream.imbue(std::locale::classic());
+    stream << record;
+    const auto expected = stream.str();
+    for (size_t i = 1; i < 128; ++i) {
+        injected = false;
+        fail_at = i;
+        auto *actual = static_cast<std::string *>(format());
+        fail_at = 0;
+        if (injected) {
+            assert(!actual);
+            continue;
+        }
+        assert(actual && *actual == expected && i > 1);
+        xl_jieba_string_free(actual);
+        return i - 1;
+    }
+    std::abort();
+}
+
+static size_t verify_records()
+{
+    const std::string text = std::string("a\0b", 3) + std::string(1024, 'x');
+    const xstrview view{text.data(), text.size()};
+    size_t failures = compare_record(cppjieba::Word(text, UINT32_MAX, 0, 0),
+        [&] { return xl_jieba_debug_word(view, UINT32_MAX); });
+    failures += compare_record(cppjieba::RuneStr(0x1f603, 2, 4),
+        [] { return xl_jieba_debug_rune(0x1f603, 2, 4); });
+    cppjieba::KeywordExtractor::Word kw;
+    kw.word = text;
+    kw.weight = 1.23456789;
+    kw.offsets = {0, 12, size_t(UINT32_MAX) + 1};
+    failures += compare_record(kw, [&] {
+        return xl_jieba_debug_keyword(view, kw.weight, 0, kw.offsets.data(), 3);
+    });
+    cppjieba::TextRankExtractor::Word ranked;
+    ranked.word = text;
+    ranked.weight = 0.00001234567;
+    failures += compare_record(ranked, [&] {
+        return xl_jieba_debug_keyword(view, ranked.weight, 1, nullptr, 0);
+    });
+    assert(!xl_jieba_debug_keyword(view, 0, 0, nullptr, 1));
+    assert(!xl_jieba_debug_keyword(view, 0, 0, nullptr, -1));
+    assert(!xl_jieba_debug_word({nullptr, 1}, 0));
+    return failures;
+}
+
 static void verify_runes_and_ranges()
 {
     void *output = &fail_at;
@@ -167,6 +218,7 @@ int main(int argc, char **argv)
 {
     assert(argc == 4);
     check_input(argv[1]);
+    const auto records = verify_records();
     verify_runes_and_ranges();
     verify_counted_keys();
     const auto inserts = insertion_failures();
@@ -234,5 +286,5 @@ int main(int argc, char **argv)
     assert(terms);
     compare(*terms, expected);
     xl_jieba_words_free(terms);
-    std::cout << "Jieba native comparison, " << inserts << " trie and " << shares << " sharing failures ok\n";
+    std::cout << "Jieba native comparison, " << records << " formatting, " << inserts << " trie and " << shares << " sharing failures ok\n";
 }

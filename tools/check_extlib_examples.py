@@ -12,8 +12,10 @@ import tempfile
 
 if __package__:
     from .check_extlib_parity_progress import PACKAGES
+    from .check_native_extlib import JIEBA_SEARCH_TRACE
 else:
     from check_extlib_parity_progress import PACKAGES
+    from check_native_extlib import JIEBA_SEARCH_TRACE
 
 
 # Explicit allowlist. Never infer that an example is offline from its name
@@ -58,6 +60,7 @@ OFFLINE = {
         'dictionary_review': '3 entries, 2 tagged, 1 weighted',
         'highlights': '长江大桥 / 南京市 / 长江',
         'index_text': 'Jieba indexing ok',
+        'search_trace': JIEBA_SEARCH_TRACE,
         'segments': 'Jieba shared segments example ok',
         'taxonomy': '鲜苹果\nApple\n台式机',
     },

@@ -24,7 +24,7 @@ def headers(directory, expected):
     return expected
 
 
-def contracts():
+def contracts(*, diagnostics=False):
     """Return C++ expressions and their corresponding xlang operations."""
     operations = {}
 
@@ -165,11 +165,15 @@ def contracts():
     function('GetWordsFromWordRanges', 'void', text + ', const vector<WordRange>&, vector<Word>&', 'RuneText.words')
     function('GetWordsFromWordRanges', 'vector<Word>', text + ', const vector<WordRange>&', 'RuneText.words')
     function('GetStringsFromWords', 'void', 'const vector<Word>&, vector<string>&', 'stringsFromWords')
+    if diagnostics:
+        for record, target in [('Word', 'Token'), ('RuneStr', 'Rune'),
+                               ('KeywordExtractor::Word', 'Keyword'), ('TextRankExtractor::Word', 'Keyword')]:
+            function('operator<<', 'std::ostream&', f'std::ostream&, const {record}&', target + '.debugText')
     return operations
 
 
-def check_surface(sources, includes, work, *, ranges=True):
-    table = contracts()
+def check_surface(sources, includes, work, *, ranges=True, diagnostics=False):
+    table = contracts(diagnostics=diagnostics)
     if not ranges:
         # Older candidates only produced ranges as part of segmentation.
         old = {'WordRange.first': 'RuneText.word', 'WordRange.limit': 'RuneText.word',
@@ -279,7 +283,10 @@ def main():
         ranges = 'test/word_ranges.xl' in cases
         if ranges and not {'xl_jieba_words_in_ranges', 'xl_jieba_decode_runes'} <= names:
             raise ValueError('Missing range conversion or byte decoder')
-        checks, constants, probe = check_surface(sources, [sdk, limonp], work, ranges=ranges)
+        diagnostics = 'test/diagnostics.xl' in cases
+        if diagnostics and not {'xl_jieba_debug_word', 'xl_jieba_debug_rune', 'xl_jieba_debug_keyword'} <= names:
+            raise ValueError('Missing a diagnostic record formatter')
+        checks, constants, probe = check_surface(sources, [sdk, limonp], work, ranges=ranges, diagnostics=diagnostics)
         for index, case in enumerate(cases):
             program = work / (str(index) + ('.exe' if os.name == 'nt' else ''))
             subprocess.run([cli, 'build', pkg / case, '-o', program], cwd=cli.parent,

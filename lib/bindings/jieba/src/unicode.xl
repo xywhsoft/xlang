@@ -22,6 +22,10 @@ export class Rune
     int byteLength
     int runeOffset
     int runeLength
+
+    func debugText() as string
+        return debugResult(_debugRune(debugUnsigned(self.scalar), debugUnsigned(self.byteOffset), debugUnsigned(self.byteLength)))
+    end
 end
 
 export func decodeRune(bytes data) as (int,int)

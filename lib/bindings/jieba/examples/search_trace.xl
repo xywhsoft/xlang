@@ -1,0 +1,32 @@
+import jieba
+
+// Inspect overlapping index terms and the byte positions of a repeated keyword.
+func main(...)
+    string text = "南京市 长江大桥 南京市"
+    auto files = jieba.DictionaryFiles(env.get("XLANG_JIEBA_DICT") ?? "")
+    auto engine = jieba.Segmenter(files)
+    auto rank = jieba.TextRank(engine, files.stopWords)
+    auto terms = engine.cutForSearch(text)
+    auto tfidf = engine.extractKeywords(text)
+    auto ranked = rank.extract(text)
+    rank.close()
+    engine.close()
+
+    for term in terms
+        if term.text != " " then println(term.debugText()) end
+    end
+    bool found = false
+    for item in tfidf
+        if item.text == "南京市" then
+            assert !item.fromTextRank and item.byteOffsets.length == 2
+            assert item.byteOffsets[0] == 0 and item.byteOffsets[1] == 23
+            println("TF-IDF " + item.debugText())
+            found = true
+        end
+    end
+    assert found and ranked.length > 0
+    for item in ranked
+        assert item.fromTextRank
+        println("TextRank " + item.debugText())
+    end
+end

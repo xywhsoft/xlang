@@ -18,6 +18,20 @@ import time
 import uuid
 
 
+JIEBA_SEARCH_TRACE = """{"word": "南京", "offset": 0}
+{"word": "京市", "offset": 3}
+{"word": "南京市", "offset": 0}
+{"word": "长江", "offset": 10}
+{"word": "大桥", "offset": 16}
+{"word": "长江大桥", "offset": 10}
+{"word": "南京", "offset": 23}
+{"word": "京市", "offset": 26}
+{"word": "南京市", "offset": 23}
+TF-IDF {"word": "南京市", "offset": [0, 23], "weight": 17.4491}
+TextRank {"word": "南京市", "offset": [0, 23], "weight": 1}
+TextRank {"word": "长江大桥", "offset": [10], "weight": 0.519787}"""
+
+
 CASES = {
     'leveldb': {'examples/basic.xl': 'leveldb persistence ok', 'test/boundaries.xl': 'leveldb boundaries ok'},
     'rocksdb': {'examples/basic.xl': 'rocksdb persistence ok', 'test/boundaries.xl': 'rocksdb boundaries ok'},
@@ -423,6 +437,9 @@ def main():
             cases.update({'examples/highlights.xl': '长江大桥 / 南京市 / 长江',
                           'test/rune_bytes.xl': 'Jieba counted byte decoding ok',
                           'test/word_ranges.xl': 'Jieba range conversion ok'})
+        if 'test/diagnostics.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/search_trace.xl': JIEBA_SEARCH_TRACE,
+                          'test/diagnostics.xl': 'Jieba diagnostic records ok'})
     if args.name == 'rocksdb' and 'test/rocksdb_columns.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/column_families.xl': 'RocksDB column families example ok',
                  'test/rocksdb_columns.xl': 'RocksDB column families, snapshots and writes ok'}

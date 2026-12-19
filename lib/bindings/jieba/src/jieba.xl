@@ -98,11 +98,33 @@ export class LocWord
     c_size limit
 end
 
+extern "xl_jieba_debug_word" @header("jieba_binding_abi.h") @no_raise @c_text_view(0) func _debugWord(string text, c_uint offset) as point
+extern "xl_jieba_debug_rune" @header("jieba_binding_abi.h") @no_raise func _debugRune(c_uint scalar, c_uint offset, c_uint length) as point
+extern "xl_jieba_debug_keyword" @header("jieba_binding_abi.h") @no_raise @c_text_view(0) @c_array_group(3,3,1,"int",4) @c_array_input(3,0,"const size_t*","value") func _debugKeyword(string text, c_double weight, c_int rank, array<c_size> offsets, int count=-1) as point
+
+func debugUnsigned(int value) as c_uint
+    if value < 0 or value > 4294967295 then throw ValueError "Jieba record value exceeds uint32" end
+    return c_uint(value)
+end
+
+func debugResult(point value) as string
+    if value == null then throw RuntimeError "Cannot format Jieba record" end
+    try
+        return _stringData(value)
+    finally
+        _freeString(value)
+    end
+end
+
 export class Token
     string text
     int byteOffset
     int runeOffset
     int runeLength
+
+    func debugText() as string
+        return debugResult(_debugWord(self.text, debugUnsigned(self.byteOffset)))
+    end
 end
 
 export class TaggedWord
@@ -114,6 +136,18 @@ export class Keyword
     string text
     c_double weight
     array<int> byteOffsets
+    bool fromTextRank
+
+    func debugText() as string
+        array<c_size> offsets = []
+        for offset in self.byteOffsets
+            if offset < 0 then throw ValueError "Negative Jieba keyword byte offset" end
+            offsets.append(c_size(offset))
+        end
+        c_int rank = 0
+        if self.fromTextRank then rank = 1 end
+        return debugResult(_debugKeyword(self.text, self.weight, rank, offsets))
+    end
 end
 
 func readWords(point words) as array<Token>
@@ -135,13 +169,14 @@ func readWords(point words) as array<Token>
     end
 end
 
-func readKeywords(point items) as array<Keyword>
+func readKeywords(point items, bool fromRank=false) as array<Keyword>
     if items == null then throw RuntimeError "Jieba keyword extraction failed" end
     try
         array<Keyword> result = []
         for i in range(int(_keywordsCount(items)))
             c_size index = c_size(i)
             Keyword word = Keyword()
+            word.fromTextRank = fromRank
             word.text = _keyword(items, index)
             word.weight = _keywordWeight(items, index)
             word.byteOffsets = []
@@ -359,6 +394,6 @@ export class TextRank
     func extract(string text, int limit=20, int span=5, int rounds=10) as array<Keyword>
         if self.handle == null then throw RuntimeError "Jieba TextRank is closed" end
         if limit < 0 or span < 1 or rounds < 0 then throw ValueError "Invalid Jieba TextRank parameters" end
-        return readKeywords(_rankExtract(self.handle, text, c_size(limit), c_size(span), c_size(rounds)))
+        return readKeywords(_rankExtract(self.handle, text, c_size(limit), c_size(span), c_size(rounds)), true)
     end
 end

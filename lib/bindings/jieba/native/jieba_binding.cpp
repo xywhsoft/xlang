@@ -1,6 +1,8 @@
 #include <limonp/Logging.hpp>
 #include <cstring>
 #include <memory>
+#include <sstream>
+#include <locale>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -359,6 +361,52 @@ XL_EXPORT double xl_jieba_emit_prob(const JiebaHandle *jieba, int state, uint32_
 #include "jieba_model.inc"
 #include "jieba_input.inc"
 #include "jieba_segments.inc"
+// The SDK writes diagnostic text, including counted strings and the
+// default stream precision. Surface allocation or formatting errors.
+template<class T>
+static void stream_record(std::string &output, const T &value)
+{
+    std::ostringstream stream;
+    stream.exceptions(std::ios::badbit | std::ios::failbit);
+    stream.imbue(std::locale::classic());
+    stream << value;
+    output = stream.str();
+}
+
+XL_EXPORT void *xl_jieba_debug_word(xstrview text, unsigned int offset)
+{
+    return read_result<std::string>([&](std::string &out) {
+        stream_record(out, cppjieba::Word(counted_text(text), offset, 0, 0));
+    });
+}
+
+XL_EXPORT void *xl_jieba_debug_rune(unsigned int scalar, unsigned int offset, unsigned int length)
+{
+    return read_result<std::string>([&](std::string &out) {
+        stream_record(out, cppjieba::RuneStr(scalar, offset, length));
+    });
+}
+
+XL_EXPORT void *xl_jieba_debug_keyword(xstrview text, double weight, int rank, const size_t *offsets, int count)
+{
+    if (count < 0 || (count && !offsets)) return nullptr;
+    return read_result<std::string>([&](std::string &out) {
+        auto format = [&](auto &item) {
+            item.word = counted_text(text);
+            item.weight = weight;
+            if (count) item.offsets.assign(offsets, offsets + count);
+            stream_record(out, item);
+        };
+        if (rank) {
+            cppjieba::TextRankExtractor::Word item;
+            format(item);
+        } else {
+            cppjieba::KeywordExtractor::Word item;
+            format(item);
+        }
+    });
+}
+
 #include "jieba_unicode.inc"
 #include "jieba_trie.inc"
 
