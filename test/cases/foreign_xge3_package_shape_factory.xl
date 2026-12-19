@@ -1,42 +1,42 @@
 import xui
-extern "xuiProxyReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func rollbackProxy(xui.Proxy proxy)
+extern "xuiDestroyChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func rollbackResources(xui.Context resources)
 extern "xuiFontReleaseChecked" @header("xge3_runtime.h") @no_raise @c_result("status",0) func rollbackFont(xui.Font font)
-extern "shape_cpu_proxy" @header("test/cases/foreign_xge3_package_shape_factory.h") @no_raise @c_result("owned_view") @factory(0,0,rollbackProxy) func cpuProxy() as xui.Proxy
-extern "shape_cpu_font" @header("test/cases/foreign_xge3_package_shape_factory.h") @no_raise @c_result("owned_view") @factory(1,0,rollbackFont) func cpuFont(xui.Proxy proxy) as xui.Font
+extern "shape_cpu_context" @header("test/cases/foreign_xge3_package_shape_factory.h") @no_raise @c_result("owned_view") @factory(0,0,rollbackResources) func cpuResources() as xui.Context
+extern "shape_cpu_font" @header("test/cases/foreign_xge3_package_shape_factory.h") @no_raise @c_result("owned_view") @factory(1,0,rollbackFont) func cpuFont(xui.Context resources) as xui.Font
+extern "shape_cpu_retained" @no_raise func retained() as c_int
 extern "shape_cpu_arm" @header("test/cases/foreign_xge3_package_shape_factory.h") @no_raise func arm(c_int partial)
 extern "shape_cpu_clear_oom" @header("test/cases/foreign_xge3_package_shape_factory.h") @no_raise func clearOom() as c_int
 extern "shape_cpu_observed" @header("test/cases/foreign_xge3_package_shape_factory.h") @no_raise func observed() as c_int
 extern "shape_cpu_ready" @header("test/cases/foreign_xge3_package_shape_factory.h") @no_raise func ready()
 extern "shape_cpu_finish" @header("test/cases/foreign_xge3_package_shape_factory.h") @no_raise @c_result("status",0) func finish()
 func main(...) as int
- auto proxy=cpuProxy()
- auto font=cpuFont(proxy)
+ auto resources=cpuResources()
+ auto font=cpuFont(resources)
  arm(0)
- auto shape=proxy.shapeText(font,"a\0b")
+ auto shape=resources.shapeText(font,"a\0b")
  assert clearOom()==0
  assert observed()==1
  assert shape.textSize==3 and shape.clusterCount==3
- bool busy=false
  try
   shape.close()
  catch error
-  busy=true
+  assert error.code==int(xui.XUI_ERROR_BUSY)
  end
- assert busy
+ assert retained()==1, "busy paint must remain alive until the native lease ends"
  ready()
  finish()
  arm(1)
  bool failed=false
  try
-  auto partial=proxy.shapeText(font,"a\0b")
+  auto partial=resources.shapeText(font,"a\0b")
  catch error
   auto allocations=clearOom()
   failed=true
  end
- assert failed and observed()==2
+ assert failed and observed()==2 and retained()==1
  ready()
  finish()
  font.close()
- proxy.close()
+ resources.close()
  return 0
 end

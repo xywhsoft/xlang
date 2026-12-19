@@ -9,8 +9,8 @@ func main(...) as int
   assert context.dragIsActive()==c_int(1)
   return 0
  end
- auto proxy=xui.createProxy()
- auto context=xui.create(proxy)
+ auto resources=xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
+ auto context=xui.createShared(resources)
  auto widget=context.widget()
  auto data=xui.createDataObject()
  data.setProvider("application/cycle",func(xui.DataFormat format,xui.DataOutput output) as c_int

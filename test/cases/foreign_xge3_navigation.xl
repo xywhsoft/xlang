@@ -8,8 +8,8 @@ func rectangle(int width, int height) as xui.Rect
  return result
 end
 
-auto proxy = xui.createProxy()
-auto ui = xui.create(proxy)
+auto resources = xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
+auto ui = xui.createShared(resources)
 auto root = ui.widget()
 root.setRect(rectangle(600, 400))
 ui.setRootWidget(root)
@@ -94,5 +94,5 @@ catch error
  expired = true
 end
 assert expired, "new methods preserve expired view checks"
-proxy.close()
+resources.close()
 println("XGE navigation package regression passed")

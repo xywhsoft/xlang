@@ -9,8 +9,8 @@ func main(...) as int
  assert xui.XUI_TREE_VIEW_HIT_NONE==0 and xui.XUI_TREE_VIEW_HIT_ROW==1
  assert xui.XUI_TREE_VIEW_HIT_EXPANDER==2 and xui.XUI_TREE_VIEW_HIT_CHECKBOX==3
  xge.init(640,420,"XUI SDK",c_int(xge.XGE_INIT_OFFSCREEN))
- auto proxy=xui.createProxy()
- auto ui=xui.create(proxy)
+ auto resources=xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
+ auto ui=xui.createShared(resources)
  auto table=ui.tableViewNative()
  table.setColumns(["A","B"],[100,100])
  array<c_int> modelRows=[3]
@@ -116,7 +116,7 @@ func main(...) as int
  assert editor.setText("pattern")==0
  assert editor.openFindWithOptions(0,"pattern")==0
  ui.close()
- proxy.close()
+ resources.close()
  xge.unit()
  println("XUI_XGE_SDK_SYNC_OK")
  return 0

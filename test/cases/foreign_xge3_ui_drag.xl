@@ -10,8 +10,8 @@ xui.DataObject? retainedData=null
 bool expectedPayload=true
 int callbacks=0
 func main(...) as int
- auto proxy=xui.createProxy()
- auto context=xui.create(proxy)
+ auto resources=xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
+ auto context=xui.createShared(resources)
  auto widget=context.widget()
  auto data=xui.createDataObject()
  data.set("application/ui-drag",b"U\0I")
@@ -69,6 +69,6 @@ func main(...) as int
  retained.close()
  retainedData=null
  context.close()
- proxy.close()
+ resources.close()
  return 0
 end

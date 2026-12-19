@@ -3,44 +3,16 @@
 #include <stdlib.h>
 #include <string.h>
 
-static size_t owner_refs = 1;
+#include "tests/xui/xui_test_recorder.h"
+static xui_test_recorder_t recording;
 static int publish_calls;
 static int reject_publish;
 static const void* expected_data;
 
-static bool owner_hold(const void* owner)
-{
-    assert(owner == &owner_refs);
-    ++owner_refs;
-    return true;
-}
-
-static bool owner_drop(const void* owner)
-{
-    assert(owner == &owner_refs && owner_refs > 1);
-    --owner_refs;
-    return true;
-}
-
-static bool owner_count(const void* owner, size_t* count)
-{
-    assert(owner == &owner_refs);
-    *count = owner_refs;
-    return true;
-}
-
-static bool owner_trace(const void* owner, xrtownershipvisitor visit, void* user)
-{
-    assert(owner == &owner_refs);
-    (void)visit;
-    (void)user;
-    return true;
-}
-
-static int publish(xui_proxy proxy, const xui_clipboard_item_t* items, int count,
+static int publish(xui_test_hooks hooks, const xui_clipboard_item_t* items, int count,
     const xn_transfer_services_v1* services)
 {
-    assert(proxy && items && (count == 1 || count == 2));
+    assert(hooks && items && (count == 1 || count == 2));
     assert(services && services->iSize == sizeof(*services));
     assert(services->iAbiTag == XN_TRANSFER_SERVICES_V1_TAG && services->pOwnershipDomain);
     assert(services->wrapDataObject && services->wrapDropSource && services->wrapDropTarget);
@@ -56,13 +28,12 @@ static int publish(xui_proxy proxy, const xui_clipboard_item_t* items, int count
     return reject_publish ? XUI_ERROR_UNSUPPORTED : XUI_OK;
 }
 
-int clipboardBatchProxy(xui_proxy* out)
+int clipboardBatchResources(xui_context* out)
 {
-    static const xrtownershipops ops = {owner_count, owner_trace};
-    const xui_callback_owner_t owner = {{&owner_refs, &ops}, owner_hold, owner_drop};
-    xui_proxy_t proxy = xuiProxyXge();
-    proxy.clipboardSetItemsWithTransfer = publish;
-    return xuiProxyCreateOwned(&proxy, &owner, out);
+    xuiTestRecorderInit(&recording);
+    recording.hooks.clipboardSetItemsWithTransfer = publish;
+    xui_context_desc_t desc={.iSize=sizeof(desc),.iSystemFontPolicy=XUI_SYSTEM_FONT_DISABLED};
+    return xuiTestCreate(&recording.hooks,&desc,out);
 }
 
 void clipboardBatchRemember(const void* payload, size_t size)
@@ -72,7 +43,7 @@ void clipboardBatchRemember(const void* payload, size_t size)
 }
 
 int clipboardBatchCalls(void) { return publish_calls; }
-int clipboardBatchReferences(void) { return (int)owner_refs; }
+int clipboardBatchClosed(void) { return recording.hooks.group==NULL; }
 void clipboardBatchReject(int enabled) { reject_publish = enabled; }
 void clipboardBatchFailAfter(int allowance) { assert(xrtMemDebugFailAfter(allowance)); }
 

@@ -5,8 +5,8 @@ extern "binding_manager_budget_end" @header("test/cases/foreign_xge3_binding_man
 extern "binding_manager_callback_entered" @header("test/cases/foreign_xge3_binding_managers.h") @no_raise func callbackEntered()
 extern "binding_manager_callback_count" @header("test/cases/foreign_xge3_binding_managers.h") @no_raise func callbackCount() as c_int
 func main(...) as int
- auto proxy=xui.createProxy()
- auto context=xui.create(proxy)
+ auto resources=xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
+ auto context=xui.createShared(resources)
  auto box=xui.createMsgBox(context,"Manager title","Manager body")
  assert (box.title() as string)=="Manager title"
  assert (box.message() as string)=="Manager body"

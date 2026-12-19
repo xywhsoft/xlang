@@ -8,8 +8,8 @@ func main(...) as int
   assert (manager.title() as string)=="manager cycle"
   return 0
  end
- auto proxy=xui.createProxy()
- auto context=xui.create(proxy)
+ auto resources=xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
+ auto context=xui.createShared(resources)
  auto manager=xui.createMsgBox(context,"manager cycle","native unique directory")
  manager.setResult(func(xui.CallbackMsgBox source,c_int code)
   auto size=context.getViewportSize()

@@ -4,8 +4,8 @@ from xui import Document,DocumentSnapshot
 DocumentSnapshot? savedSnapshot=null
 int measures=0
 func main(...) as int
- auto proxy=xui.createProxy()
- auto context=xui.create(proxy)
+ auto resources=xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
+ auto context=xui.createShared(resources)
  auto document=xui.createDocument()
  auto transaction=document.beginTransaction()
  uint64 paragraph=transaction.insertNode(uint64(1),xui.XUI_DOCUMENT_APPEND,c_uint(2))
@@ -88,6 +88,6 @@ func main(...) as int
  changes.close()
  (savedSnapshot as DocumentSnapshot).close()
  savedSnapshot=null
- proxy.close()
+ resources.close()
  return 0
 end
