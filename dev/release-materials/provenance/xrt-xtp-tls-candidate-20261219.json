@@ -1,0 +1,483 @@
+{
+  "scope": "XTP TLS stream writer, static and dynamic XTP, XRUDP and XWS. Candidate only.",
+  "published": false,
+  "xlangCommit": "f773476079d42dea232815c3d6e81110d04f2201",
+  "revision": "0f39bb9388a6738b50f6d3b2c85fb361b9c1fc63",
+  "root": "build/xrt25/tp19",
+  "hashFormat": "SHA-256 of local bytes. sourceSha256 relative to repository. evidenceSha256 relative to root.",
+  "sourceSha256": {
+    "docs/foreign-declarations.md": "1ecb8c70890d413c989f4256637b42e861f72c0817afc973fa359cf2a413a56c",
+    "lib/bindings/xtp/README.md": "2e7b358dca183b640b2e2c56c41bd16eece3f24509bd27950a49234a7e02fd6c",
+    "lib/bindings/xtp/bench/reference.h": "326c4c6bc9a9de13c5884b5677e16453bd7dcfab6fcb8e46382f5356ba8e850c",
+    "lib/bindings/xtp/bench/tls_reference.c": "930fe120b788493d42ec2935f36b7f69ff2ee1180aec7c9a87e9eae74d54dd38",
+    "lib/bindings/xtp/bench/tls_workload.xl": "5094894cab56c0f930f7c1ab8edea2b6efb6b0411e98007126a385df70aa36f0",
+    "lib/bindings/xtp/examples/tls_stream.xl": "9413b4ef56787e41b2ffd5f2271dc53513fa881a5eeddc30dde523dc62625e91",
+    "lib/bindings/xtp/include/xlang_xtp_session.h": "93c1499fa28cf64101c44c14d940bf5fd20ad2701597ee6bdd53f3ce2e65bbbc",
+    "lib/bindings/xtp/native/tls.c": "2959d21ce9492b098a42296bd6da441e539033e4cc942177af68ea8a7a76a5d8",
+    "lib/bindings/xtp/src/session.xl": "ad226a7db73ec77edc24e9709fa2473d75ff0c93cfce9f1166a29ef54fa4e0f9",
+    "lib/bindings/xtp/test/tls_transport.xl": "6e9bec172ecd5a0922ea772ee5ea13a21ed3129c9b81a55e9e3903d8b8ccb73b",
+    "lib/bindings/xtp/xlang.package.json": "cf9f93480bc33a3632918324fbff2e5bdafeafa7c9a8027214687b9664014142",
+    "src/cgen/xl6_ir_cgen_module_emit.c": "df93feb1619c2ebe7d80716e3629b54aab4de1f0a7f2abb1c7082ed6a3cf1b7f",
+    "src/compile/xl6_artifact_runtime.h": "cf86a64c85c095a6c7ba1c1fb0d842f2daecf94c9a3dcd604c7f1e6fe13b80d2",
+    "src/compile/xl6_compile_unit.c": "d19551d6b66a40d0fd30691bb432a0f5726fd1014bacce91c4a91b14fe1a66ab",
+    "src/runtime/xl6_foreign_resource.h": "101a32e0b19673321a5c39ebea09273f9f4b5b23ffb29ff45b7ba997013ccbd7",
+    "src/runtime/xl6_foreign_tls_stream.c": "aca6d9ea191a6a3711b9273c66bb26bfe7459a096fd1c67818631905a9e1e44e",
+    "src/runtime/xl6_text_symbols.inc": "a5f94763e5fab5d6528bf5f2413b3fdf48d133ebb83746aa801f21acf3d68c7d",
+    "tools/check_xtp.py": "761846a3c4dad20be512171293f40383b95bc7a57bd3cefc486432e9c0740be5",
+    "tools/check_xtp_bench.py": "f77e716baf7e79ce9ef2c5f354663ef42c7d3d472d5d81d45cb20bef87ccfbf3",
+    "tools/compiler_dll.rsp.in": "423f8062b76b2d0f5c35d7bb9b3dfc90b41ca71cc7bcf9aba4fc5c137df7f824",
+    "tools/runtime_dll.rsp.in": "48925aec461fb16d911bdea0e6fd2130159eb1472b40fe2ac76e80030bc12369",
+    "tools/test_check_xtp.py": "010e8c8ff0f4d123bf103b9dce7dc471ffca8a2638c8607eb15385dc2fb162b0"
+  },
+  "windows": {
+    "suite": {
+      "xlFiles": {
+        "examples": 489,
+        "test": 716,
+        "bench": 128,
+        "src": 134
+      },
+      "examplesChecked": 489,
+      "sampleJitAndStandalone": 25,
+      "toolTests": 588
+    },
+    "toolchain": {
+      "xl.exe": "e4ccf8b6e8613ca3a244d0081d2898dad5879594f44454100ce2e6ad20ab4545",
+      "xlc.dll": "aae2b922d5cb0dfe63f4e6e66ce843c4ad61bf8cb07ca70d3af06e831f5f5583",
+      "xl.dll": "5ffdb67c44673e444b49c70e1956ae750e507a70eff0008a3f4a563e2372da3d"
+    },
+    "bindings": {
+      "functions": 42,
+      "inline": 6,
+      "constants": 72,
+      "tls": {
+        "c": "XTP_API xtpresult xtpTlsWrite(void* Stream,const xtpoutput* Output,size_t* Accepted);",
+        "language": [
+          "extern \"xl6XtpWriteTls\" @no_raise func writeTls(TlsStream transport, Accepted accepted) as c_int",
+          "extern \"xl6XtpDrainTls\" @no_raise @c_null(3,\"const xtpwritebudget*\") @c_outputs(-1,5) func drainTls(c_uint lane, TlsStream transport, uint64 nowUs) as (c_int,WriteProgress)",
+          "extern \"xl6XtpDrainTls\" @no_raise @c_ref(2) @c_outputs(-1,5) func drainTls(c_uint lane, TlsStream transport, WriteBudget budget, uint64 nowUs) as (c_int,WriteProgress)"
+        ]
+      }
+    },
+    "providers": {
+      "xws": {
+        "native/static/libxws_native.a": "867cee0d94d61ae339ca2b9014911290f091a4b0ade04f594bed491c524743b6",
+        "native/static/xlang.package.json": "a433962cfbe03bab13bf6a898a6a48901f83dbd8f7dbaaffedf5940faf9b6f2c",
+        "native/xws_native.dll": "900f3f0ebb304da96b3a9cd9022833660c4e7f7585a08a87de26c263dca61fa0",
+        "upstream.json": "e41b6a6d9d4cd1ce039c5298986cdcc9fb69d57cb94a1a6631eb5c5422079d31",
+        "xlang.package.json": "7426d3c0591dd65f0961e229231699c5e89cdb36c931cf5adcf08a9f4428b348"
+      },
+      "xrudp": {
+        "native/static/libxrudp_native.a": "cc0dc5b63d6d987453ec3ab578b8eabe62ad45befc430af06cb3ac1f7f3c74e6",
+        "native/static/xlang.package.json": "417c06c3c2c698dc7722baf3ec037a5c452fde2d8cd98c5f6666bc0e01b76ec7",
+        "native/xrudp_native.dll": "f26524de43cf7597d8455d10572104ee19033c56dcc6a555601a401146771f0f",
+        "upstream.json": "a623ade73c70fc32287593a9b8eac7a679a8705d4ce1ae8d40031863a3e27a57",
+        "xlang.package.json": "a5386a01e3a18e7fcefdc8b750e21d52c7faf9aff453af99b42203c33ea7454c"
+      },
+      "xtp": {
+        "native/static/libxtp_native.a": "0aa3011212ae2f9599f10ecc63f123455f231007878985d8a6bdd3c4b1b1e959",
+        "native/static/xlang.package.json": "f4424002474744df425c19f2e1b505b16c32e83d6576a5d6e5af29421110e728",
+        "native/xtp_native.dll": "c9d9ecc7c9ea92475203bdeacc118b4a2670d80f34c68e1dc6083293e8eb80ca",
+        "upstream.json": "104c7a941d7561f38bd45ae53274d7c519878601ac2393ab8ef206bdb214679e",
+        "xlang.package.json": "c781bb6247e02a196b90f105e31c0e032826f4156f3e44a4732935f2a8921790"
+      }
+    },
+    "source": {
+      "cases": 49,
+      "jit": 49,
+      "standalone": 49
+    },
+    "native": {
+      "cases": 50,
+      "jit": 149,
+      "standalone": 148
+    },
+    "timing": {
+      "scope": "Windows loopback, 9 pairs, warm 128 per sample. Concurrent builds and guests heavily perturb worker scheduling. Direct C starts on the TLS worker. Dispatch controls include the same worker bridge from C. Timings exclude peer completion. v1 had a static callback reject timeout. v3 checks lane type before dispatch. No causal claim about v1.",
+      "static": {
+        "tls": {
+          "c": {
+            "medianMicroseconds": 19.19140629524918,
+            "microsecondsRange": [
+              17.930468743543315,
+              28.67968748887506
+            ],
+            "medianAllocations": 3.984375,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 3386.026562452571,
+            "microsecondsRange": [
+              64.6156249786145,
+              11133.600781249697
+            ],
+            "medianAllocations": 2.0078125,
+            "medianReallocations": 0.0
+          }
+        },
+        "tlsCallback": {
+          "c": {
+            "medianMicroseconds": 18.59921871982806,
+            "microsecondsRange": [
+              17.388281321473187,
+              19.510937477207335
+            ],
+            "medianAllocations": 3.984375,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 3558.304687544478,
+            "microsecondsRange": [
+              107.38828120793187,
+              14324.051562425666
+            ],
+            "medianAllocations": 2.0078125,
+            "medianReallocations": 0.0
+          }
+        },
+        "tlsReject": {
+          "c": {
+            "medianMicroseconds": 0.34218749078718247,
+            "microsecondsRange": [
+              0.31328124805440893,
+              7.628906246281986
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 1.1312500873827958,
+            "microsecondsRange": [
+              1.0781250239233486,
+              1.228125029228977
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "tlsCallbackReject": {
+          "c": {
+            "medianMicroseconds": 0.3406249788895366,
+            "microsecondsRange": [
+              0.308593826048309,
+              2.864062480512075
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 3.7656250242434908,
+            "microsecondsRange": [
+              3.647656285465928,
+              4.006250037491554
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "tlsDispatch": {
+          "c": {
+            "medianMicroseconds": 171.4531249490392,
+            "microsecondsRange": [
+              71.11328125120053,
+              5559.26718743649
+            ],
+            "medianAllocations": 2.0078125,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 82.50468749793072,
+            "microsecondsRange": [
+              52.546874940162525,
+              1391.9492187142168
+            ],
+            "medianAllocations": 2.0078125,
+            "medianReallocations": 0.0
+          }
+        },
+        "tlsCallbackDispatch": {
+          "c": {
+            "medianMicroseconds": 632.936718716337,
+            "microsecondsRange": [
+              50.76171873952262,
+              4196.265624955231
+            ],
+            "medianAllocations": 2.0078125,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 267.3617186701449,
+            "microsecondsRange": [
+              110.98125003172754,
+              2526.9390624771404
+            ],
+            "medianAllocations": 2.0078125,
+            "medianReallocations": 0.0
+          }
+        }
+      },
+      "dynamic": {
+        "tls": {
+          "c": {
+            "medianMicroseconds": 18.259374996887345,
+            "microsecondsRange": [
+              16.505468693139846,
+              48.127343802661926
+            ],
+            "medianAllocations": 3.984375,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 1163.7203125474116,
+            "microsecondsRange": [
+              58.16953125759028,
+              5155.762500066885
+            ],
+            "medianAllocations": 2.0078125,
+            "medianReallocations": 0.0
+          }
+        },
+        "tlsCallback": {
+          "c": {
+            "medianMicroseconds": 19.274218743703386,
+            "microsecondsRange": [
+              17.241406226276013,
+              104.52265632920898
+            ],
+            "medianAllocations": 3.984375,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 601.8148437760829,
+            "microsecondsRange": [
+              58.799999919756374,
+              7958.960156202011
+            ],
+            "medianAllocations": 2.0078125,
+            "medianReallocations": 0.0
+          }
+        },
+        "tlsReject": {
+          "c": {
+            "medianMicroseconds": 0.34531251458247425,
+            "microsecondsRange": [
+              0.30625005820184015,
+              1.1937499948544428
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 1.1617187283263775,
+            "microsecondsRange": [
+              1.0414063353891834,
+              1.248437456524698
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "tlsCallbackReject": {
+          "c": {
+            "medianMicroseconds": 0.3468749127932824,
+            "microsecondsRange": [
+              0.32734374144638423,
+              0.41953114759962773
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 3.942968646697409,
+            "microsecondsRange": [
+              3.663281290755549,
+              4.651562562685285
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "tlsDispatch": {
+          "c": {
+            "medianMicroseconds": 822.2921875358224,
+            "microsecondsRange": [
+              103.27421875899745,
+              3923.4703125430315
+            ],
+            "medianAllocations": 2.0078125,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 1065.2249999338892,
+            "microsecondsRange": [
+              177.08515622416598,
+              5067.678124987651
+            ],
+            "medianAllocations": 2.0078125,
+            "medianReallocations": 0.0
+          }
+        },
+        "tlsCallbackDispatch": {
+          "c": {
+            "medianMicroseconds": 1239.3546875273387,
+            "microsecondsRange": [
+              90.54453130374895,
+              3682.1124999733
+            ],
+            "medianAllocations": 2.0078125,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 1389.0617187826138,
+            "microsecondsRange": [
+              83.69453132672788,
+              4431.760937450235
+            ],
+            "medianAllocations": 2.0078125,
+            "medianReallocations": 0.0
+          }
+        }
+      }
+    },
+    "shared": {
+      "callsPerVariant": 2,
+      "physicalUnloads": 2
+    },
+    "repeatedRuns": {
+      "cases": [
+        "tls_stream",
+        "tls_transport"
+      ],
+      "runsPerVariant": 12,
+      "variants": [
+        "source",
+        "auto",
+        "static",
+        "dynamic"
+      ],
+      "passed": 96
+    }
+  },
+  "linux": {
+    "tools": [
+      "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "c3f8839c3015a8a3adf89612b5936d29adea86140cf3fee75d120e0c61d42809",
+      "a8eb4817c49f1d6423f61d932df32b60067c13d8ec485dc948af6ffae67f7dd3"
+    ],
+    "providers": {
+      "xws": "0691573419380dd2d76045b821fab9bc74208ff2f0dc9388aabdf0663f1e46f1",
+      "xrudp": "ca4e93530f59b1984004613bfc5a6be05a45230dfc9887d0ee21900b11e50704",
+      "xtp": "290b0f8b2c8fdc86ca17b3055d78f211d415d34cebf395cc896e692880e83536"
+    },
+    "cases": {
+      "source/tls_stream": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "6022e65d83cdec075d8f8157b0abb27e812700bc92a8c8ed2d8a12e3a22bce27"
+      },
+      "source/tls_transport": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "4784e95775ef7635cc9410576558f26bfac806c15e494c9ca600e0f10baf6370"
+      },
+      "source/tcp": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "f818c104dc001f012db9f9938143d617cca24fe0bd6ead377635ae827d1cc7e5"
+      },
+      "source/tls_policy": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "210c728a41403332c09eff20cb8c2f0bfea68873ecc123daa5e07de07af2cbd9"
+      },
+      "native/tls_policy": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "958d78a557053e917bffc76cb38cb16a24458c8bca27dc9f7d01c9bd27277c97"
+      },
+      "native/tcp": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "10a013aa1d7b62ef381fd2fe7d14d8ab7f30be87ed44c407aaa68200d3a95f3f"
+      },
+      "native/tls_stream": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "f61b45b1c3c562d666eb21036dfcca78c2962d80c64a2d7c1c09993b45741bf5"
+      },
+      "native/tls_transport": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "bab1b1cff99835d3718b346dbfe15ee1ff5bfd385b39f396db27d494d9f7e98f"
+      },
+      "native/native_binding_contract": {
+        "jit": 2,
+        "standalone": 1,
+        "reportSha256": "9033d166e744a7638d7554bb166857cd29d3388057cc513bd1eade750815e8e3"
+      }
+    },
+    "qualified": {
+      "jit": 18,
+      "standalone": 17
+    },
+    "shared": {
+      "reportSha256": "57d64b9e9f468b5c6b72e9445095163a7ea7dc5a623998a132854d43ef633249",
+      "physicalUnloads": 2,
+      "callsPerVariant": 2
+    }
+  },
+  "evidenceSha256": {
+    "linux/cross.py": "01b75d883137df2f0aa859484713979396786828a4053420d7cb91a3a5a7ab10",
+    "linux/prepare.py": "fb7c9d50ff006d2c2e60b0cf125b51a9629629835750ee1d63dec17be03f302a",
+    "linux/runtime.py": "91bdd087fc8eb1c8601aa70c97260d54c4763e7a37cc19952705cee80c95eead",
+    "repeat.py": "85f7db29e306c1635131323c768f56c209d356d58969108be6a76c9a96a5c9b3",
+    "run3.py": "da0ca1eb0a47d4026f469fd0e28de70ef045f9989f6f2770bd4aa22e8e6b7f6c",
+    "v1/run4.log": "b22da465309786b890002cf014ec44e6d22713367b57d579152e11ceac974c10",
+    "v2/linux/vm.log": "e008c0eb8e1f5d60686c8ac1c96eefb146ba82ca6f2836ebda4d5c3bcfce3f8b",
+    "v3/bench/dynamic/tls/report.json": "cb97b32d054e3ec8f7357414186068b24f6c78c28738f268639d1e531bf59211",
+    "v3/bench/dynamic/tls/samples.jsonl": "fe33778d20b2bc7abdc2953cc71ee8544017911c2bf7f02a0527feb743405161",
+    "v3/bench/dynamic/tlsCallback/report.json": "7d716a316643a62c68064f9f540a357e9db702ae37b02e7f41579f726d9139c9",
+    "v3/bench/dynamic/tlsCallback/samples.jsonl": "86f26e7596110f879e1f2ab40295b6837d402ff2dd18728d61c587203afc26c7",
+    "v3/bench/dynamic/tlsCallbackDispatch/report.json": "a79a7c4e5ed4235af1b2db30a1f7a9bf99d33d1129df0f606c8906caad634a09",
+    "v3/bench/dynamic/tlsCallbackDispatch/samples.jsonl": "013426539bdceddfcc68ccc9da29ebcb6991961f9426d34e4443b74b05d1ec73",
+    "v3/bench/dynamic/tlsCallbackReject/report.json": "54fbeccd54398c34c98fa400dbf015cf393e13e308704a88c8b99d0d75fe9d34",
+    "v3/bench/dynamic/tlsCallbackReject/samples.jsonl": "a9b7d287ddc7adc4e4e463684b7b6b8846c3bdc74ad2bcd92005d42e3adcbe61",
+    "v3/bench/dynamic/tlsDispatch/report.json": "fcab1a975e78266c02a287588bbbf57a0997a271463fec02157c9e0fa0b13160",
+    "v3/bench/dynamic/tlsDispatch/samples.jsonl": "4a94f68a451df1035993e65f50ca7a657ec5d7284bb60ea73a6baaa8244ecaca",
+    "v3/bench/dynamic/tlsReject/report.json": "26fec5bac630c36ffdd6da7da8624fd46f52693d19e455e19c33463db54d3c40",
+    "v3/bench/dynamic/tlsReject/samples.jsonl": "cbe9f9cc78ee916b8585bb2e8dcfceb9924a3dffd5c62b1b40cf0d156e634354",
+    "v3/bench/static/tls/report.json": "28711712d6a766d9d7bb97c892c5cfbb5c8631ff96c1721e1a10f34a59b83ced",
+    "v3/bench/static/tls/samples.jsonl": "e7f2868029cedd95b4c353e8470b52179b77ad0cf8e81a1c41cacb28d273f357",
+    "v3/bench/static/tlsCallback/report.json": "1e804cae62be426abdff967305056c272ec8d890e7cdd8d6d793e7a2fc037212",
+    "v3/bench/static/tlsCallback/samples.jsonl": "f6a2e3c8e733bf1299638f142f10371129ca8f598833126dc5c58515e2bc5353",
+    "v3/bench/static/tlsCallbackDispatch/report.json": "d9fd4473f2eadf784c6ab4f26c56abac0cd7dd915271c6711c84731f024e9045",
+    "v3/bench/static/tlsCallbackDispatch/samples.jsonl": "a33126b9e1b0902c024156c581bab2ab9aa8bca72b75a9416551f283c296ba7e",
+    "v3/bench/static/tlsCallbackReject/report.json": "dc6de029ff65d037a57e88c98f7ef95bff3e47aec2299e507d68c709a65d8229",
+    "v3/bench/static/tlsCallbackReject/samples.jsonl": "92364f794a6dc0a34db0f2abf04e2d7adaf13417ea6b5959aaa8eeee8ebd6395",
+    "v3/bench/static/tlsDispatch/report.json": "7e9aa639414ca71be16e149dc97f0ff2035d3fae176bc6342e4d5257009ae92f",
+    "v3/bench/static/tlsDispatch/samples.jsonl": "bbe26db8d95aec1ceec8e6207d538f2351b3e0359175c0d085a276965022c55b",
+    "v3/bench/static/tlsReject/report.json": "33099e713a121af269dbecb12e564767f73238040df1292e1aeac17082f46cf7",
+    "v3/bench/static/tlsReject/samples.jsonl": "afbae6ac57337bee68500977cc072c690c0ab04dcbbfd62325b7becdecac212b",
+    "v3/final-packages/report.json": "33f49fbda87f183691c55b92b10b22585305e65ea5600a42f11d5a81a1c50338",
+    "v3/final-samples/report.json": "6ab6d316159f208134bbe16ac3c25e1c3add1e0a68bd4ec258f125d7fe085791",
+    "v3/inputs.json": "a79991dbc2eeb3757d43149868c2ae5bc32ba843d910bf3830d08c7aa71cac67",
+    "v3/linux/boot.py": "4df2ef4e8820398f623919a5aa7efbce65639f23bae2763a97f1af968f1b3aba",
+    "v3/linux/image.py": "e38b4ccc1e5629b75f054c75051a3ae0dfd7548f8de9a2cc2936d33a55ee40da",
+    "v3/linux/qualify.py": "acd7140cf00f55ef21909d43a3b352380b4d1f759979258306871e9d1cfd9611",
+    "v3/linux/vm.log": "8a07a829fbaa26fbb7abe67322a63537ef774021cb4429917bc820e6e0d12dc5",
+    "v3/native/report.json": "0f81f1391aac27c4e7433aebcd16f1fa786792743a7fd5d63c4daae6ec837140",
+    "v3/repeat.log": "dac3063d63153723a0470c7d4da43f5010863f9d7ed56e70f9ab1d882572d413",
+    "v3/shared/report.json": "cddabb1e9845c96b65214b50a5f4a197efe09f3323709ef816888ce94f7c7e95",
+    "v3/source/report.json": "ab090625db9f34b69f8aaac198ee4d1f7b16080d3f609171c4ac1a2228982fe1",
+    "v3/stage.log": "37eefd0ddd9342f7bb5a65e2f1a58dce925473e69b9e2975fa120648684dc2e6",
+    "v3/stage/xrudp/audit/report.json": "954f0b93db52be436033a9ab2baefe99d887c98cf6629425d58503cdc701035a",
+    "v3/stage/xtp/audit/report.json": "111152a5fe1a70d7bd09f328e5c75f9b8f24ffbb32fa80bded2b02334aae4c12",
+    "v3/tests.log": "17914b90b0c0249b92aeb287bcf71c6b06797698b0b5ce22255d1aacab9582be",
+    "v3/tests2.log": "7eaeb27f5c27ccbb20f0e9a7be3e56568cae4187a7ba47e432daa41adef8e6a5",
+    "win2.py": "1cea4921844d9004ceac2b38ecf4afc6d8d04e16d80806b238f97853d24b808e"
+  },
+  "limits": [
+    "Linux selected loopback cases only. Linux stage used the pre-staging-fix script and absolute paths. Windows 25-package checks reran on updated staging.",
+    "No zero-overhead claim. No external endpoint, optional WebSocket client, legacy cutover or installation into release."
+  ]
+}

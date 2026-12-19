@@ -147,7 +147,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-[联合检查](#2026-12-19-联合检查)后，邮件四库新增 19 个范例。[XIMAP 会话接入后的复验](#2026-12-19-ximap-会话与邮箱)覆盖 25 个源码包，检查了各包范例目录里的 488 个 `.xl` 文件，并从每个包选取一个程序运行 JIT 和独立 AOT。
+[XTP 接入 TLS 写入后](#2026-12-19-xtp-的-tls-写入)，25 个源码包共有 489 个范例、716 个测试、128 个性能测试和 134 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
@@ -174,7 +174,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 4 | `xrpc` | | 编解码、分派、调用与双向通信双平台候选，已映射 56/63 个函数。方法表的回调保活、跨线程读取和引用成本待解决。[双向通信回执](../dev/release-materials/provenance/xrt-xrpc-duplex-candidate-20261215.json) |
 | 4 | `xrudp` | | 双端候选覆盖 220/220 个函数，含端点、Peer、异步 Future 和 35 个示例。Windows 共享模块一次卸载中断的原因、Cipher 移交成本和正式交付仍待处理。[端点回执摘要](../dev/release-materials/xrudp-endpoint-20261215-index.json) |
 | 4 | `xssh` | | Windows 和 Linux 候选包含 586 个原生函数，已在语言层接入线格式、普通报文和随机填充的 36 个函数。另有 550 个函数、旧包替换及正式交付待完成。[普通报文回执](../dev/release-materials/provenance/xrt-xssh-packet-candidate-20261215.json) |
-| 4 | `xtp` | `xws`, `xrudp` | 双平台已联验 42 个原生函数。语言层 41/42，另有 6 个直接映射的内联函数。已验证批量混合参数和 TCP、WebSocket、XRUDP 写入。仍缺 TLS 原生写入。[候选回执](../dev/release-materials/provenance/xrt-xtp-tcp-candidate-20261216.json) |
+| 4 | `xtp` | `xws`, `xrudp` | 已映射 42/42 个原生函数、6 个内联函数、72 个常量，提供 26 个范例。TCP、TLS、WebSocket、XRUDP 写入均已有用例。TLS 的网络线程切换成本仍待优化。[双平台候选记录](../dev/release-materials/provenance/xrt-xtp-tls-candidate-20261219.json) |
 | 5 | `xllm` | | 离线及本机回环候选，71/71 有语言入口，支持同步与异步请求、取消、响应、配置、工具、借用、兼容历史、六种生命周期钩子和七种模型事件。外部引擎、证书存储和完整 Future 访问待接入。[四十三个范例](../lib/bindings/xllm/README.md) |
 | 5 | `xllm-session` | `xllm` | 离线及本机回环候选，97/97 有语言入口，含历史、分支、复制和借用请求、快照、持久化、压缩策略、模型调度、串行工具循环、渲染、事件钩子、离线驱动和逐轮模型事件。两项同名估算只计入 xllm。[五十七个范例](../lib/bindings/xllm-session/README.md) |
 | 5 | `xwork` | `xllm-session`, `xhttp-client` | 198/198 个公开函数已有语言入口，125 个常量，65 个教学范例。部分回调方式受限。Windows 73 项共享模块用例通过静态和动态链接复验，异步超时未复现。仍需长时验证和桥接开销优化。[接入记录](#xwork-批次规划子智能体目录与恢复) |
@@ -3098,3 +3098,20 @@ Windows x64 在 `build/xrt25/imap19/v3` 隔离构建。98 项工具测试通过�
 [候选验收记录](../dev/release-materials/provenance/xrt-imap-session-candidate-20261219.json)收录源码、构建输入、逐项报告和原始日志的 SHA-256，原始材料保存在 `build/xrt25/imap19/`。Windows 组装后补写了使用说明，复核时将说明文件单独比对，运行所用源码保持一致。
 
 Linux x64 首次运行有 1 个源码 STARTTLS 用例失败。客户端主动断开时，回环服务端仍在处理数据。用例改为先等待服务端完成，再主动断开。重建后 31/31 项通过。按最终输入去重，覆盖全部 43 项 XIMAP 源码用例、14 项原生用例、绑定检查和 XMAIL 网络回归，合计 JIT 93 次、独立程序 91 次。STARTTLS 的源码、自动、静态、动态四种模式各追加 6 次均通过。6 项共享模块测试在两种链接方式下各调用两次，确认 12 次物理卸载。Linux 原生用例为抽测，性能数据来自 Windows。
+
+## 2026-12-19 XTP 的 TLS 写入
+
+[独立范例](../lib/bindings/xtp/examples/tls_stream.xl)在本机建立 TLS 1.3 连接，协商 `xtp/3` 并分五次写入一帧。`Session.drainTls` 可选写入预算，`OutputView.writeTls` 只在当前写回调内生效。适配器临时借用受管流，在所属网络线程调用 `xtpTlsWrite`。会话和用户回调留在调用线程。编译器仅在调用上述接口时引入 TLS 适配器。测试会检查源码、自动、静态、动态各变体的实际输入和哈希，同时确认 TCP 及仅配置 TLS 偏好的程序未引入此文件。
+
+[候选验收记录](../dev/release-materials/provenance/xrt-xtp-tls-candidate-20261219.json)对应 `build/xrt25/tp19/`，包含上游版本、代码及工具链摘要、测试结果和性能原始记录的哈希。Windows 的 XTP、XRUDP、头文件重建和源码包工具测试共 588 项通过。打包器已统一解析 Windows 短路径，并验证按需源组内的文件。修复后再次组装 25 包，489/489 个范例通过 `xl check`，25/25 包通过抽样 JIT 和独立 AOT。
+
+| 平台与范围 | 用例数 | JIT | 独立 AOT |
+| --- | ---: | ---: | ---: |
+| Windows 源码 | 49 | 49 | 49 |
+| Windows 原生包及绑定检查 | 50 | 149 | 148 |
+| Linux 源码抽测 | 4 | 4 | 4 |
+| Linux 原生抽测及绑定检查 | 5 | 14 | 13 |
+
+Windows 对新范例和 TLS 契约测试的四种独立程序各追加 12 次运行，96/96 通过。两平台的 TLS 契约共享模块均分别按静态和动态链接调用两次并确认物理卸载。覆盖分段发送、记录通道拒绝、回调过期、已关闭流、ALPN 不匹配和零进度换流重试。Linux 原生构建使用已同步的 XRUDP 状态检查修复。选修 WebSocket 客户端联测本轮未重跑。
+
+Windows 首轮静态拒绝路径有一次超时。现在先检查通道类型，再决定是否切换工作线程。最终静态、动态各跑 6 组手写 C 对照，每组 9 对样本，每次预热计时 128 轮。无效通道在两侧均无 XRT 分配。使用相同工作线程调度的成功写入中，双方每轮分配中位数约为 2.008 次。手写 C 在工作线程直接写入时约为 18 至 19 微秒。经同步投递的计时在多项构建和虚拟机并行时大幅波动，需要独占负载复测。未认定零开销，未迁移旧包或安装到正式运行目录。
