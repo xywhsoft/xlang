@@ -19,10 +19,13 @@
 #define API __attribute__((visibility("default")))
 #endif
 
+#include "freetype_budget.h"
+
 typedef struct Font Font;
 struct Font {
     FT_Library library;
     Font *library_owner;
+    BudgetUse *budget;
     SvgHooks *svg_hooks;
     FT_Face face;
     FT_Error error;
@@ -158,7 +161,10 @@ static void release_font(Font *font)
     if (--font->references != 0) return;
     if (font->library_owner) release_font(font->library_owner);
     else {
-        if (font->library) FT_Done_FreeType(font->library);
+        if (font->budget) {
+            FT_Done_Library(font->library);
+            budget_detach(font->budget);
+        } else if (font->library) FT_Done_FreeType(font->library);
         xl_ft_svg_hooks_destroy(font->svg_hooks);
     }
     free(font);
@@ -215,6 +221,23 @@ API FT_Error xl_ft_library_new(void **out)
 {
     FT_Library library;
     return xl_ft_new_library_owner(out, &library);
+}
+
+API FT_Error xl_ft_library_budget(XlFtBudget *budget, void **out)
+{
+    typedef struct { Font font; BudgetUse use; } BudgetFont;
+    *out = NULL;
+    BudgetFont *owner = calloc(1, sizeof(*owner));
+    if (!owner) return FT_Err_Out_Of_Memory;
+    FT_Error error = budget_attach(&owner->use, budget, &owner->font.library);
+    if (error) {
+        free(owner);
+        return error;
+    }
+    owner->font.references = 1;
+    owner->font.budget = &owner->use;
+    *out = &owner->font;
+    return FT_Err_Ok;
 }
 
 API FT_Library xl_ft_library_native(void *owner)

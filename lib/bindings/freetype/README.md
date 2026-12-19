@@ -661,3 +661,36 @@ Run `tools/check_freetype_api.py --package-root <root> --receipt <json>`
 to inventory the SDK exports, C bridge imports, xlang declarations and
 inline adapters. Use `tools/check_native_extlib.py freetype` for runtime
 regression tests. Symbol references alone do not prove runtime behavior.
+
+## Font engine memory budget
+
+`Library.open(MemoryBudget(limit))` installs a managed `FT_Memory` on a new
+library. Keep the budget in a variable to read `usage()` or share the limit
+across libraries. A zero limit permits unlimited growth. The no-argument
+`Library.open()` continues to use the default allocator. See
+[font_budget.xl](examples/font_budget.xl) for rendering a shipping label with
+a 4 MiB limit. Set `XLANG_FONT_FIXTURE` to the package's
+`resources/font_fixture.ttf` or a local TrueType file.
+
+The limit covers the payload bytes requested through this allocator. Budget
+headers, allocator overhead, temporary realloc copies, file and stream
+buffers, the binding's copy of a memory font, exported pixels and xlang
+objects are outside it. Do not use this counter to limit total process memory.
+Serialize calls across **all** libraries and dependent objects sharing the same
+budget, including shutdown and reading the counters.
+
+- `usage()` snapshots the byte `limit`, current `used` bytes, `peak` bytes,
+  live `blocks` and live `libraries`. The cumulative counters distinguish
+  successful `allocations`, `reallocations`, `frees` and failed requests
+  (`failures`). A failed resize leaves the original allocation intact.
+- `setLimit(bytes)` allows lowering the ceiling below live usage. Existing
+  blocks survive and can shrink or be freed. `failNextAllocation()` refuses
+  one subsequent allocation or growing resize across the shared budget.
+  FreeType may recover from an internal refusal. Check both the operation's
+  status and the failure counter. A refusal during default module setup
+  aborts library creation with `FT_Err_Out_Of_Memory`.
+- `close()` releases only the caller's budget reference. Each library retains
+  the allocator until its last dependent handle has closed. During teardown,
+  the module host is released with `FT_Done_Library`. Close twice safely.
+  For foreign memory callbacks the raw `nativeNewLibrary(memory)` path still
+  requires the caller to keep the allocator alive through final teardown.

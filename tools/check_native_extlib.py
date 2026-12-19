@@ -665,6 +665,9 @@ def main():
         if 'test/pfr.xl' in metadata['coverage']['tests']:
             cases.update({'examples/label_spacing.xl': 'AV fits with kerning: 41 px -> 38 px',
                           'test/pfr.xl': 'FreeType PFR spacing and outlines ok'})
+        if 'test/budget.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/font_budget.xl': 'FreeType label fits in 4 MiB',
+                          'test/budget.xl': 'FreeType shared allocator and cleanup ok'})
     if args.name == 'webview' and 'test/status.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'test/status.xl': 'WebView native status ok'}
         public_headers = sorted((package / 'include').glob('*.h'))

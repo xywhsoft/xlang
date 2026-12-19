@@ -1,0 +1,31 @@
+import freetype
+
+// Check whether a shipping label fits the font engine's working memory.
+func main(...)
+    auto budget = freetype.MemoryBudget(c_size(4 * 1024 * 1024))
+    auto status, library = freetype.Library.open(budget)
+    if status != 0 or library == null then throw RuntimeError "Cannot start font engine" end
+    try
+        auto path = env.get("XLANG_FONT_FIXTURE") ?? ""
+        auto loaded, face = library.openFace(path)
+        if loaded != 0 or face == null then throw RuntimeError "Cannot load label font" end
+        try
+            face.setPixelSize(32)
+            int width = 0
+            for scalar in [65, 86, 45, 50, 49]
+                auto glyph = face.render(scalar)
+                width += glyph.advance26_6
+            end
+            assert width > 0
+        finally
+            face.close()
+        end
+    finally
+        library.close()
+    end
+    auto usage = budget.usage()
+    budget.close()
+    assert usage.used == 0 and usage.blocks == 0 and usage.failures == 0
+    assert usage.peak > 0 and usage.peak <= usage.limit
+    println("FreeType label fits in 4 MiB")
+end

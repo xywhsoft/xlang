@@ -1,0 +1,108 @@
+import freetype
+
+func drained(freetype.MemoryBudget budget)
+    auto usage = budget.usage()
+    assert usage.used == 0 and usage.blocks == 0 and usage.libraries == 0
+    assert usage.allocations == usage.frees
+end
+
+func checkBitmap(freetype.Library library, freetype.MemoryBudget budget)
+    auto a, source = freetype.newBitmap()
+    auto b, target = library.newBitmap()
+    if a != 0 or b != 0 or source == null or target == null then throw RuntimeError "Missing bitmap" end
+    auto layout = freetype.BitmapLayout()
+    layout.width = 4
+    layout.rows = 1
+    layout.pitch = 4
+    layout.num_grays = 256
+    layout.pixel_mode = c_uchar(freetype.FT_PIXEL_MODE_GRAY)
+    auto original = string.bytes("ABCD")
+    auto copy = string.bytes("EFGH")
+    assert source.replace(layout, copy) == 0
+    assert target.replace(layout, original) == 0
+    auto before = budget.usage()
+    budget.failNextAllocation()
+    assert source.copyTo(target) == freetype.FT_Err_Out_Of_Memory
+    assert budget.usage().used == before.used and target.snapshot().pixels == original
+    assert source.copyTo(target) == 0 and target.snapshot().pixels == copy
+    assert target.copyTo(source) == 0
+    assert source.close() == 0 and target.close() == 0
+end
+
+func main(...)
+    auto budget = freetype.MemoryBudget(1)
+    auto status, rejected = freetype.Library.open(budget)
+    assert status == freetype.FT_Err_Out_Of_Memory and rejected == null
+    assert budget.usage().failures > 0
+    drained(budget)
+
+    budget.setLimit(0)
+    auto started, first = freetype.Library.open(budget)
+    if started != 0 or first == null then throw RuntimeError "Retry failed" end
+    auto initial = budget.usage()
+    assert initial.used > 0 and initial.blocks > 0 and initial.libraries == 1
+    budget.setLimit(1)
+    auto refused, empty = first.newStroker()
+    assert refused == freetype.FT_Err_Out_Of_Memory and empty == null
+    assert budget.usage().used == initial.used and budget.usage().failures > initial.failures
+    budget.setLimit(0)
+    budget.failNextAllocation()
+    auto injected, none = first.newStroker()
+    assert injected == freetype.FT_Err_Out_Of_Memory and none == null
+    auto created, stroker = first.newStroker()
+    if created != 0 or stroker == null then throw RuntimeError "Stroker retry failed" end
+    first.close()
+    assert budget.usage().libraries == 1
+    stroker.close()
+    drained(budget)
+
+    // A partial set of built-in modules must not escape as a usable library.
+    budget.setLimit(initial.used - 1)
+    auto partial, missing = freetype.Library.open(budget)
+    assert partial == freetype.FT_Err_Out_Of_Memory and missing == null
+    drained(budget)
+
+    budget.setLimit(0)
+    auto a, left = freetype.Library.open(budget)
+    auto b, right = freetype.Library.open(budget)
+    if a != 0 or b != 0 or left == null or right == null then throw RuntimeError "Shared startup failed" end
+    assert budget.usage().libraries == 2
+    auto path = env.get("XLANG_FONT_FIXTURE") ?? ""
+    auto data = file.readBytes(path)
+    auto before = budget.usage()
+    budget.failNextAllocation()
+    auto failed, noFace = left.openFace(data)
+    assert failed == freetype.FT_Err_Out_Of_Memory and noFace == null
+    assert budget.usage().used == before.used and budget.usage().blocks == before.blocks
+    checkBitmap(right, budget)
+    auto opened, face = left.openFace(data)
+    if opened != 0 or face == null then throw RuntimeError "Missing font" end
+    left.close()
+    right.close()
+    assert budget.usage().libraries == 1
+    face.setPixelSize(19)
+    assert face.render(65).width > 0
+    face.close()
+    drained(budget)
+    assert budget.usage().peak > initial.used
+
+    auto finalStatus, owner = freetype.Library.open(budget)
+    if finalStatus != 0 or owner == null then throw RuntimeError "Missing final library" end
+    budget.close()
+    budget.close()
+    assert not budget.isOpen()
+    bool caught = false
+    try
+        budget.usage()
+    catch RuntimeError error
+        caught = true
+    end
+    assert caught
+    auto loaded, last = owner.openFace(path)
+    if loaded != 0 or last == null then throw RuntimeError "Budget closed early" end
+    owner.close()
+    last.setPixelSize(24)
+    assert last.render(65).width > 0
+    last.close()
+    println("FreeType shared allocator and cleanup ok")
+end

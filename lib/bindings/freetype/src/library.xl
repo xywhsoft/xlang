@@ -8,6 +8,70 @@ extern "xl_ft_library_open" @header("freetype_library_abi.h") @c_cstr(1) @no_rai
 extern "xl_ft_library_open_memory" @header("freetype_library_abi.h") @c_span(1,"const uint8_t*","size_t") @no_raise @c_outputs(-1,4) func _libraryOpenMemory(_GlyphOwner library, bytes data, c_long index) as (c_int,point)
 extern "FT_Library_Version" @header("freetype_library_abi.h") @no_raise @c_outputs(1,2,3) func _libraryVersion(_NativeLibrary library) as (c_int,c_int,c_int)
 
+extern "XlFtBudget*" class _NativeBudget @header("freetype_library_abi.h") @lifetime("caller")
+    native point handle
+end
+
+export extern "XlFtMemoryUsage" struct MemoryUsage @header("freetype_library_abi.h")
+    c_size limit
+    c_size used
+    c_size peak
+    c_size blocks
+    c_size allocations
+    c_size reallocations
+    c_size frees
+    c_size failures
+    c_size libraries
+end
+
+extern "xl_ft_budget_new" @header("freetype_library_abi.h") @no_raise func _budgetNew(c_size limit) as _NativeBudget?
+extern "xl_ft_budget_close" @header("freetype_library_abi.h") @no_raise func _budgetClose(_NativeBudget? budget)
+extern "xl_ft_budget_usage" @header("freetype_library_abi.h") @no_raise func _budgetUsage(_NativeBudget budget) as MemoryUsage
+extern "xl_ft_budget_limit" @header("freetype_library_abi.h") @no_raise func _budgetLimit(_NativeBudget budget, c_size limit)
+extern "xl_ft_budget_fail_next" @header("freetype_library_abi.h") @no_raise func _budgetFailNext(_NativeBudget budget)
+extern "xl_ft_library_budget" @header("freetype_library_abi.h") @no_raise @c_outputs(-1,1) func _libraryBudget(_NativeBudget budget) as (c_int,point)
+
+export class MemoryBudget
+    private _NativeBudget? handle
+
+    create(c_size limit=0)
+        self.handle = _budgetNew(limit)
+        if self.handle == null then throw RuntimeError "Cannot allocate FreeType memory budget" end
+    end
+
+    destroy()
+        _budgetClose(self.handle)
+    end
+
+    func close()
+        auto handle = self.handle
+        self.handle = null
+        _budgetClose(handle)
+    end
+
+    func isOpen() as bool
+        return self.handle != null
+    end
+
+    func checkedBudget() as _NativeBudget
+        auto handle = self.handle
+        if handle == null then throw RuntimeError "FreeType memory budget is closed" end
+        return handle
+    end
+
+    func usage() as MemoryUsage
+        return _budgetUsage(self.checkedBudget())
+    end
+
+    func setLimit(c_size limit)
+        _budgetLimit(self.checkedBudget(), limit)
+    end
+
+    func failNextAllocation()
+        _budgetFailNext(self.checkedBudget())
+    end
+end
+
 export class Library
     private point handle
 
@@ -21,6 +85,14 @@ export class Library
     static func open() as (c_int,Library?)
         auto library = Library()
         auto status, handle = _libraryNew()
+        library.handle = handle
+        if status != 0 then return status, null end
+        return status, library
+    end
+
+    static func open(MemoryBudget budget) as (c_int,Library?)
+        auto library = Library()
+        auto status, handle = _libraryBudget(budget.checkedBudget())
         library.handle = handle
         if status != 0 then return status, null end
         return status, library
