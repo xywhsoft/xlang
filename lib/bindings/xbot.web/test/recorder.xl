@@ -1,0 +1,42 @@
+from xbot.web import Browser, Page, expect
+
+async func openForm(Page page)
+    string html = `<!doctype html><meta charset="utf-8">
+    <label>Name<input></label><input type=checkbox data-testid="accept">
+    <input type=password placeholder="never-export">
+    <button onclick="document.querySelector('output').textContent='done'">保存 "one"</button><output></output>`
+    await page.goto("data:text/html;base64," + codec.base64Encode(encoding.encodeUtf8(html)))
+end
+
+async func verify()
+    auto browser = await Browser.launch(env.get("XCDP_BROWSER") ?? "")
+    try
+        auto context = await browser.newContext()
+        auto page = await context.newPage(800, 600)
+        await openForm(page)
+        auto discarded = await page.startRecording()
+        await discarded.cancel()
+        auto recorder = await page.startRecording()
+        await page.getByLabel("Name").fill("private-data")
+        await page.insertText("-more")
+        await page.getByTestId("accept").check()
+        await page.getByPlaceholder("never-export").fill("synthetic-fixture")
+        await page.getByRole("button", `保存 "one"`).click()
+        auto recording = await recorder.stop()
+        await recorder.cancel()
+        println(recording.source)
+        assert recording.inputCount == 1 and recording.actionCount == 3
+        assert not string.contains(recording.source, "private-data")
+        assert not string.contains(recording.source, "never-export")
+        assert not string.contains(recording.source, "synthetic-fixture")
+        assert file.writeText(env.get("XBOT_RECORDED_SOURCE") ?? "", recording.source)
+    finally
+        await browser.close()
+    end
+end
+
+auto operation = verify()
+if not operation.wait() then
+    println(operation.error())
+    throw RuntimeError "recording failed"
+end

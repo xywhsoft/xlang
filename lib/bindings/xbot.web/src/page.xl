@@ -186,6 +186,13 @@ export class Page
         return await captureMasked(self, css, deadline)
     end
 
+    async func startRecording() as Recorder
+        int deadline = int(time.monotonic()) + self.scope.remaining(-1, self.scope.actionMs)
+        int world = await toolWorld(self, deadline)
+        var result = await toolCall(self, world, recordingScript(), "start", deadline)
+        return Recorder(self, world)
+    end
+
     async func compareScreenshot(bytes expected, int tolerance = 0, string mask = "", int timeoutMs = 15000) as VisualDiff
         int deadline = int(time.monotonic()) + self.scope.remaining(timeoutMs, 15000)
         return await compareViewport(self, expected, tolerance, mask, deadline)

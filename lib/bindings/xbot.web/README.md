@@ -127,6 +127,26 @@ end
 
 运行 `python tools/check_xbot_web.py --case routing` 检查模拟返回、中止、异常与恢复真实请求。用 `--case disconnect` 可完全离线验证鼠标释放回执丢失时返回 `ActionOutcomeUnknown`，不会重新发送鼠标动作。
 
+## 在测试页面录制并回放
+
+```xlang
+auto recorder = await page.startRecording()
+try
+    await page.getByLabel("Name").fill("example")
+    await page.getByRole("button", "Save").click()
+    auto recording = await recorder.stop()
+    println(recording.source)
+finally
+    await recorder.cancel()
+end
+```
+
+录制限定在当前测试文档。启动后也可以在有头浏览器中手动操作，脚本等待操作完成后再调用 `stop()`。记录浏览器派发的点击、普通文本输入、复选框与单选框变化。选择器优先采用 test id、标签、角色与名称、占位文本，再使用 CSS。输出 `async func replay(Page page, array<string> inputs)`，导入 `Page` 后可编辑并调用。按 `recording.inputCount` 准备输入数组。相邻的同一控件填写合并为一次。
+
+输入值不进入生成代码。密码框、文件框和带 `data-xbot-private` 的区域跳过，标签和按钮名称仍可能包含业务信息。请在自有测试页面录制，运行前检查生成的定位和动作并补上业务断言。每次最多 256 个动作，单个选择器字段最多 1024 个字符。当前不跟随导航，不录制跨框架、快捷键与拖放。
+
+`python tools/check_xbot_recorder.py` 用含中文和引号的页面生成源码，在新浏览器中用不同输入回放，验证输入值、勾选和提交结果。
+
 ## 截图与视觉回归
 
 ```xlang
