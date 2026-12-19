@@ -1,0 +1,35 @@
+import "xssh" as s
+
+func main(...) as int
+    auto wire = Buffer(16)
+    assert wire.resize(16)
+    auto a, first = s.TransportMessage.writeNewKeys(wire, 1)
+    auto b, second = s.TransportMessage.writeNewCompress(wire, first)
+    auto c, used = s.TransportMessage.writeUnimplemented(wire, c_uint(4294967295), second)
+    assert a == 0 and b == 0 and c == 0 and first == 2 and second == 3 and used == 8
+    s.WireRange part
+    part.Offset = 1
+    part.Size = 1
+    auto raw = wire.toBytes()
+    auto kindCode, kind = s.TransportMessage.messageType(raw, part)
+    assert kindCode == 0 and kind == s.XSSH_MSG_NEWKEYS
+    assert s.TransportMessage.readNewKeys(wire, part) == 0
+    assert s.TransportMessage.readNewCompress(raw, part) == s.XSSH_ERROR_PROTOCOL
+    part.Size = 2
+    assert s.TransportMessage.readNewKeys(raw, part) == s.XSSH_ERROR_PROTOCOL
+    part.Offset = first
+    part.Size = 1
+    assert s.TransportMessage.readNewCompress(raw, part) == 0
+    part.Offset = second
+    part.Size = 5
+    auto read, seq = s.TransportMessage.readUnimplemented(wire, part)
+    assert read == 0 and seq == c_uint(4294967295)
+    auto empty, missing = s.TransportMessage.messageType(b"")
+    assert empty == s.XSSH_NEED_MORE and missing == 0
+    auto unknown, high = s.TransportMessage.messageType(b"\xffabc")
+    assert unknown == 0 and high == 255
+    assert s.TransportMessage.readNewKeys(b"\x15") == 0
+    assert s.TransportMessage.readNewCompress(b"\x08") == 0
+    println("xssh transport tags, empty controls and unsigned sequences passed")
+    return 0
+end

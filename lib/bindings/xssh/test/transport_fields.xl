@@ -1,0 +1,44 @@
+import "xssh" as s
+
+func main(...) as int
+    auto data = Buffer(192)
+    assert data.resize(192)
+    auto a, first = s.TransportMessage.writeDebug(data, true, "完成", "zh", 3)
+    auto b, second = s.TransportMessage.writeDisconnect(data, s.XSSH_DISCONNECT_PROTOCOL_ERROR, "item", "en-US", first)
+    auto c, third = s.TransportMessage.writeIgnore(data, b"a\0\xff", second)
+    auto d, fourth = s.TransportMessage.writeServiceRequest(data, "demo", third)
+    auto e, used = s.TransportMessage.writeServiceAccept(data, "demo", fourth)
+    assert a == 0 and b == 0 and c == 0 and d == 0 and e == 0
+    auto raw = data.toBytes()
+    s.WireRange rangeIn
+    rangeIn.Offset = 3
+    rangeIn.Size = first - 3
+    auto debugCode, debug = s.TransportMessage.readDebug(data, rangeIn)
+    assert debugCode == 0 and debug.AlwaysDisplay
+    assert debug.Message.Offset == 9 and debug.Message.Size == 6
+    assert debug.Language.Offset == first - 2 and debug.Language.Size == 2
+    rangeIn.Offset = first
+    rangeIn.Size = second - first
+    auto closeCode, notice = s.TransportMessage.readDisconnect(raw, rangeIn)
+    assert closeCode == 0 and notice.Reason == 2
+    assert notice.Description.Offset == first + 9 and notice.Description.Size == 4
+    assert notice.Language.Offset == second - 5 and notice.Language.Size == 5
+    rangeIn.Offset = second
+    rangeIn.Size = third - second
+    auto read, blob = s.TransportMessage.readIgnore(raw, rangeIn)
+    assert read == 0 and blob.Data.Offset == second + 5 and blob.Data.Size == 3
+    auto got, octet, next = s.WireReader.readByte(data, blob.Data.Offset + 2)
+    assert got == 0 and octet == 255 and next == third
+    rangeIn.Offset = third
+    rangeIn.Size = fourth - third
+    auto opened, request = s.TransportMessage.readServiceRequest(raw, rangeIn)
+    assert opened == 0 and request.Name.Size == 4 and request.Name.Offset == third + 5
+    rangeIn.Offset = fourth
+    rangeIn.Size = used - fourth
+    auto confirmed, accepted = s.TransportMessage.readServiceAccept(data, rangeIn)
+    assert confirmed == 0 and accepted.Name.Size == 4 and accepted.Name.Offset == fourth + 5
+    auto wrong, blank = s.TransportMessage.readServiceRequest(data, rangeIn)
+    assert wrong == s.XSSH_ERROR_PROTOCOL and blank.Name.Size == 0
+    println("xssh transport message fields, original offsets and binary bytes passed")
+    return 0
+end

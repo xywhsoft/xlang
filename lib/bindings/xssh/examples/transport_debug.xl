@@ -1,0 +1,16 @@
+import "xssh" as s
+
+func main(...) as int
+    auto data = Buffer(96)
+    assert data.resize(96)
+    // 读取调试信息之前先检查消息类型。范围按 UTF-8 字节计数。
+    auto code, used = s.TransportMessage.writeDebug(data, true, "就绪", "zh")
+    assert code == 0 and data.resize(int(used))
+    auto raw = data.toBytes()
+    auto peek, kind = s.TransportMessage.messageType(raw)
+    assert peek == 0 and kind == s.XSSH_MSG_DEBUG
+    auto status, view = s.TransportMessage.readDebug(raw)
+    assert status == 0
+    println(view.AlwaysDisplay, view.Message.Size, view.Language.Size)
+    return 0
+end

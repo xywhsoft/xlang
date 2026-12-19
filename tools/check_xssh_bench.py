@@ -11,6 +11,7 @@ WORKLOADS = {"wire": ("read", "buffer", "write", "literal", "truncated", "choose
              "pty": ("read", "write", "encode", "decode", "reject", "iterate"),
              "requests": ("signal", "write", "bytes", "buffer", "notice", "short"),
              "channels": ("count", "lookup", "resolve", "visit", "iterate", "churn", "observe", "native_counter", "field"),
+             "transport": ("tag", "write", "bytes", "buffer", "extensions", "iterate"),
              "messages": ("read", "range", "write", "request", "reject", "failure", "bytes_range", "buffer"),
              "channel": ("limit", "send", "receive", "close", "reject"),
              "codec": ("open", "measure", "inspect", "read", "commit", "abort"),

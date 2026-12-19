@@ -1,0 +1,70 @@
+import "xssh" as s
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func main(...) as int
+    auto data = Buffer(4096)
+    assert data.resize(4096)
+    array<bytes> names = []
+    array<bytes> values = []
+    for i in range(257)
+        names.push(b"k")
+        values.push(b"\0V")
+    end
+    auto code, used = s.ExtensionInfo.write(data, names, values)
+    assert code == 0 and used == 2832 and data.resize(int(used))
+    auto before = heapSnapshot()
+    auto rawBefore = data.toBytes()
+    auto ready = heapSnapshot()
+    assert failAfter(uint64(0))
+    try
+        auto status, cursor = s.ExtensionInfo.read(data)
+        assert status == 0 and cursor.Count == 257
+        while cursor.Index < cursor.Count
+            auto found, entry, next = s.ExtensionInfo.next(data, cursor)
+            assert found and entry.Name.Size == 1 and entry.Value.Size == 2
+            cursor = next
+        end
+        assert not failureTriggered()
+    finally
+        clearFailure()
+    end
+    auto after = heapSnapshot()
+    assert before.Enabled and after.AllocCount == ready.AllocCount and after.ReallocCount == ready.ReallocCount
+    assert after.LiveCount == ready.LiveCount and after.LiveBytes == ready.LiveBytes
+    for i in range(24)
+        auto wrote, size = s.ExtensionInfo.write(data, names, values)
+        assert wrote == 0 and size == used
+    end
+    auto finalHeap = heapSnapshot()
+    assert finalHeap.LiveCount == after.LiveCount and finalHeap.LiveBytes == after.LiveBytes
+    assert data.toBytes() == rawBefore
+    println("xssh large extension list, allocation free cursor and repeated writer heap passed")
+    return 0
+end

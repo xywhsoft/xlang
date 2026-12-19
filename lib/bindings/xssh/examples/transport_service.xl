@@ -1,0 +1,22 @@
+import "xssh" as s
+
+func main(...) as int
+    auto data = Buffer(96)
+    assert data.resize(96)
+    // 两条消息分别占一个范围，服务名称都是四个字节。
+    auto first, split = s.TransportMessage.writeServiceRequest(data, "demo")
+    auto second, endAt = s.TransportMessage.writeServiceAccept(data, "demo", split)
+    assert first == 0 and second == 0
+    s.WireRange part
+    part.Offset = 0
+    part.Size = split
+    auto requested, ask = s.TransportMessage.readServiceRequest(data, part)
+    assert requested == 0
+    part.Offset = split
+    part.Size = endAt - split
+    auto confirmed, reply = s.TransportMessage.readServiceAccept(data, part)
+    assert confirmed == 0
+    println(ask.Name.Offset, ask.Name.Size)
+    println(reply.Name.Offset, reply.Name.Size)
+    return 0
+end

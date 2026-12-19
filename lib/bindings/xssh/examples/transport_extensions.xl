@@ -1,0 +1,21 @@
+import "xssh" as s
+
+func main(...) as int
+    auto data = Buffer(128)
+    assert data.resize(128)
+    // 两个数组依次配对。值中可以有零字节。
+    array<bytes> names = [b"color", b"page"]
+    array<bytes> values = [b"blue", b"\0\x10"]
+    auto code, used = s.ExtensionInfo.write(data, names, values)
+    assert code == s.XSSH_OK and data.resize(int(used))
+    auto raw = data.toBytes()
+    auto status, cursor = s.ExtensionInfo.read(raw)
+    assert status == s.XSSH_OK
+    while cursor.Index < cursor.Count
+        auto found, entry, next = s.ExtensionInfo.next(raw, cursor)
+        assert found
+        println(entry.Name.Size, entry.Value.Size)
+        cursor = next
+    end
+    return 0
+end

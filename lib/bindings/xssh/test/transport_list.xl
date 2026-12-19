@@ -1,0 +1,34 @@
+import "xssh" as s
+
+func main(...) as int
+    auto data = Buffer(96)
+    assert data.resize(96)
+    array<bytes> names = [b"one", b"x"]
+    array<bytes> values = [b"", b"\0\xff"]
+    auto written, endAt = s.ExtensionInfo.write(data, names, values, -1, 2)
+    assert written == 0 and endAt == 29
+    s.WireRange part
+    part.Offset = 2
+    part.Size = endAt - 2
+    auto raw = data.toBytes()
+    auto code, start = s.ExtensionInfo.read(raw, part)
+    assert code == 0 and start.Range.Offset == 2 and start.Range.Size == 27
+    assert start.Count == 2 and start.Index == 0 and start.Position == 5
+    auto first, a, middle = s.ExtensionInfo.next(data, start)
+    assert first and a.Name.Offset == 11 and a.Name.Size == 3 and a.Value.Size == 0
+    assert middle.Position == 16 and middle.Index == 1 and start.Index == 0
+    auto second, b, finish = s.ExtensionInfo.next(raw, middle)
+    assert second and b.Name.Offset == 22 and b.Name.Size == 1
+    assert b.Value.Offset == 27 and b.Value.Size == 2 and finish.Position == 27 and finish.Index == 2
+    auto done, last, remain = s.ExtensionInfo.next(data, finish)
+    assert not done and last.Value.Size == 0 and remain.Index == 2 and remain.Position == 27
+    auto empty, zero = s.ExtensionInfo.read(b"\x07\0\0\0\0")
+    assert empty == 0 and zero.Count == 0 and zero.Position == 5
+    for i in range(27)
+        part.Size = c_size(i)
+        auto short, invalid = s.ExtensionInfo.read(data, part)
+        assert short == s.XSSH_NEED_MORE and invalid.Position == 0 and invalid.Count == 0
+    end
+    println("xssh extension entries, absolute ranges, empty values and all short inputs passed")
+    return 0
+end

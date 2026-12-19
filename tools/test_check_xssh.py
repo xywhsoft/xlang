@@ -52,11 +52,11 @@ class WireMapping(unittest.TestCase):
                                             ssh.channel(functions) | ssh.reply_queue(functions) |
                                             ssh.channel_core(functions) | ssh.messages(functions) |
                                             ssh.channel_io(functions) | ssh.pty(functions) | ssh.requests(functions) |
-                                            ssh.channels(functions)))
-        self.assertEqual(len(mapping), 201)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 305)
+                                            ssh.channels(functions) | ssh.transport_messages(functions)))
+        self.assertEqual(len(mapping), 221)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 356)
         self.assertEqual(sum(row["direct"] for row in mapping.values()), 28)
-        self.assertEqual(len(constants), 125)
+        self.assertEqual(len(constants), 149)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
 
     def test_io_stream_width(self):
@@ -163,6 +163,51 @@ class WireMapping(unittest.TestCase):
 
     def test_request_status(self):
         self.reject("include/xlang_xssh_requests.h", "xrtSshChannelExitStatusRead(&request, &value)", "xrtSshChannelBreakRead(&request, &value)")
+
+    def test_transport_code(self):
+        self.reject("src/transport.xl", "XSSH_DISCONNECT_PROTOCOL_ERROR = 2", "XSSH_DISCONNECT_PROTOCOL_ERROR = 3")
+
+    def test_transport_reason(self):
+        self.reject("src/transport.xl", "c_uint Reason", "c_uchar Reason")
+
+    def test_transport_field(self):
+        self.reject("src/transport.xl", "WireRange Message", "WireRange Data")
+
+    def test_transport_arrays(self):
+        self.reject("src/transport.xl", "\"Value.Size\",1", "\"Value.Size\",0")
+
+    def test_transport_count(self):
+        self.reject("src/transport.xl", "int count=-1", "int count=0")
+
+    def test_transport_range(self):
+        self.reject("src/transport.xl", "@c_ref(1) @c_outputs(3,4,5)", "@c_ref(1) @c_outputs(3,5,4)")
+
+    def test_transport_cursor(self):
+        self.reject("src/transport.xl", "c_size Position", "c_uint Position")
+
+    def test_transport_peek(self):
+        self.reject("include/xlang_xssh_transport.h", "xrtSshMessageType(payload, result)", "XSSH_OK")
+
+    def test_transport_read(self):
+        self.reject("include/xlang_xssh_transport.h", "xrtSshServiceAcceptRead(payload", "xrtSshServiceRequestRead(payload")
+
+    def test_transport_write(self):
+        self.reject("include/xlang_xssh_transport.h", "xrtSshDisconnectWrite(&writer, reason", "xrtSshDisconnectWrite(&writer, 0")
+
+    def test_transport_position(self):
+        self.reject("include/xlang_xssh_transport.h", "cursor->Position > payload.Size", "false")
+
+    def test_transport_valid(self):
+        self.reject("include/xlang_xssh_transport.h", "!xrtSshNameValid(value.Name)", "false")
+
+    def test_transport_view(self):
+        self.reject("include/xlang_xssh_transport.h", "input, value.Value.Data", "input, value.Name.Data")
+
+    def test_transport_progress(self):
+        self.reject("include/xlang_xssh_transport.h", "next->Index = info.Index;", "")
+
+    def test_transport_window(self):
+        self.reject("include/xlang_xssh_transport.h", "&cursor->Range, &payload", "NULL, &payload")
 
     def test_channels_limit(self):
         self.reject("src/channels.xl", "c_size ReplyLimit", "c_uint ReplyLimit")

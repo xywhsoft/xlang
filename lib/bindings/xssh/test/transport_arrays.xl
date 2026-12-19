@@ -1,0 +1,33 @@
+import "xssh" as s
+
+func main(...) as int
+    auto wire = Buffer(32)
+    assert wire.resize(32)
+    array<bytes> names = [b"a", b"b"]
+    array<bytes> values = [b"A"]
+    auto original = wire.toBytes()
+    for limit in range(2)
+        bool rejected = false
+        try
+            auto unused, endAt = s.ExtensionInfo.write(wire, names, values, limit - 2)
+        catch Error
+            rejected = true
+        end
+        assert rejected and wire.toBytes() == original
+    end
+    auto code, used = s.ExtensionInfo.write(wire, names, values, 3)
+    assert code == 0 and used == 15
+    array<bytes> empty = []
+    auto emptyCode, n = s.ExtensionInfo.write(wire, empty, empty)
+    assert emptyCode == 0 and n == 5
+    auto snap = wire.toBytes()
+    array<bytes> invalid = [b"a,b"]
+    auto bad, kept = s.ExtensionInfo.write(wire, invalid, values, -1, 2)
+    assert bad == s.XSSH_ERROR_ARGUMENT and kept == 2 and wire.toBytes() == snap
+    for i in range(15)
+        auto failed, size = s.ExtensionInfo.write(wire, names, values, 1, c_size(32-i))
+        assert failed == s.XSSH_ERROR_SPACE and size == c_size(32-i) and wire.toBytes() == snap
+    end
+    println("xssh extension array pairing, explicit limits and write rollback passed")
+    return 0
+end

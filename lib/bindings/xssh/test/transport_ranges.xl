@@ -1,0 +1,33 @@
+import "xssh" as s
+
+func main(...) as int
+    auto data = Buffer(64)
+    assert data.resize(64)
+    auto code, used = s.TransportMessage.writeDisconnect(data, 9, "bye", "en", 3)
+    assert code == 0 and used == 21
+    auto raw = data.toBytes()
+    s.WireRange rangeIn
+    rangeIn.Offset = 3
+    for i in range(18)
+        rangeIn.Size = c_size(i)
+        auto short, missing = s.TransportMessage.readDisconnect(raw, rangeIn)
+        assert short == s.XSSH_NEED_MORE and missing.Reason == 0 and missing.Description.Size == 0
+        auto output = Buffer(i + 3)
+        assert output.resize(i + 3)
+        auto snapshot = output.toBytes()
+        auto failed, at = s.TransportMessage.writeDisconnect(output, 9, "bye", "en", 3)
+        assert failed == s.XSSH_ERROR_SPACE and at == 3 and output.toBytes() == snapshot
+    end
+    rangeIn.Size = 19
+    auto extra, zero = s.TransportMessage.readDisconnect(data, rangeIn)
+    assert extra == s.XSSH_ERROR_PROTOCOL and zero.Language.Size == 0
+    rangeIn.Offset = c_size(uint64(18446744073709551615))
+    auto outside, missing = s.TransportMessage.messageType(data, rangeIn)
+    assert outside == s.XSSH_ERROR_ARGUMENT and missing == 0
+    auto invalid, blank = s.TransportMessage.readDebug(raw, rangeIn)
+    assert invalid == s.XSSH_ERROR_ARGUMENT and not blank.AlwaysDisplay
+    auto refused, pos = s.TransportMessage.writeServiceRequest(data, "bad,name")
+    assert refused == s.XSSH_ERROR_ARGUMENT and pos == 0 and data.toBytes() == raw
+    println("xssh transport truncation, field rollback and invalid service names passed")
+    return 0
+end

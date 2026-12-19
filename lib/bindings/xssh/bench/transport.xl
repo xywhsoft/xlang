@@ -1,0 +1,77 @@
+import "xssh" as s
+
+extern "SshSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xsshSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xsshTransportReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto message = "done"
+    auto language = "en"
+    array<bytes> names = [b"one", b"x"]
+    array<bytes> values = [b"", b"\0V"]
+    auto output = Buffer(64)
+    assert output.resize(64)
+    auto code, used = s.TransportMessage.writeDebug(output, true, message, language)
+    auto status, endAt = s.ExtensionInfo.write(output, names, values, -1, used)
+    assert code == 0 and used == 16 and status == 0 and endAt == 43
+    auto raw = output.toBytes()
+    s.WireRange part
+    part.Offset = 0
+    part.Size = used
+    s.WireRange items
+    items.Offset = used
+    items.Size = endAt - used
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            auto peek, tag = s.TransportMessage.messageType(raw, part)
+            assert peek == 0 and tag == s.XSSH_MSG_DEBUG
+        elseif scenario == 1 then
+            auto wrote, size = s.TransportMessage.writeDebug(output, true, message, language)
+            assert wrote == 0 and size == 16
+        elseif scenario == 2 then
+            auto read, view = s.TransportMessage.readDebug(raw, part)
+            assert read == 0 and view.AlwaysDisplay and view.Message.Offset == 6 and view.Message.Size == 4
+        elseif scenario == 3 then
+            auto read, view = s.TransportMessage.readDebug(output, part)
+            assert read == 0 and view.AlwaysDisplay and view.Message.Offset == 6 and view.Message.Size == 4
+        elseif scenario == 4 then
+            auto wrote, size = s.ExtensionInfo.write(output, names, values, -1, 16)
+            assert wrote == 0 and size == 43
+        else
+            auto read, cursor = s.ExtensionInfo.read(raw, items)
+            auto first, a, mid = s.ExtensionInfo.next(raw, cursor)
+            auto second, b, finish = s.ExtensionInfo.next(raw, mid)
+            assert read == 0 and cursor.Count == 2 and first and second
+            assert a.Name.Size == 3 and b.Value.Size == 2 and finish.Index == 2
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "tag" or name == "write" or name == "bytes" or name == "buffer" or name == "extensions" or name == "iterate"
+    auto mode = c_int(name == "tag" ? 0 : (name == "write" ? 1 : (name == "bytes" ? 2 : (name == "buffer" ? 3 : (name == "extensions" ? 4 : 5)))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

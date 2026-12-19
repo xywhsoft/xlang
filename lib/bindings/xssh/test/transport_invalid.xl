@@ -1,0 +1,31 @@
+import "xssh" as s
+
+func main(...) as int
+    auto large, none = s.ExtensionInfo.read(b"\x07\xff\xff\xff\xff")
+    assert large == s.XSSH_NEED_MORE and none.Count == 0
+    auto bad, blank = s.ExtensionInfo.read(b"\x07\0\0\0\x01\0\0\0\x01,\0\0\0\0")
+    assert bad == s.XSSH_ERROR_PROTOCOL and blank.Position == 0
+    auto extra, zero = s.ExtensionInfo.read(b"\x07\0\0\0\0\0")
+    assert extra == s.XSSH_ERROR_PROTOCOL and zero.Range.Size == 0
+    auto raw = b"\x07\0\0\0\x01\0\0\0\x01a\0\0\0\0"
+    auto code, start = s.ExtensionInfo.read(raw)
+    assert code == 0 and start.Count == 1
+    auto clipped, a, left = s.ExtensionInfo.next(b"", start)
+    assert not clipped and left.Position == 5 and a.Name.Size == 0
+    auto changed, b, same = s.ExtensionInfo.next(b"\x07\0\0\0\x01\0\0\0\x01,\0\0\0\0", start)
+    assert not changed and same.Index == 0 and b.Value.Size == 0
+    auto broken = start
+    broken.Position = c_size(uint64(18446744073709551615))
+    auto outside, c, old = s.ExtensionInfo.next(raw, broken)
+    assert not outside and c.Name.Offset == 0 and old.Position == broken.Position
+    broken = start
+    broken.Count = c_uint(4294967295)
+    auto huge, d, saved = s.ExtensionInfo.next(raw, broken)
+    assert not huge and d.Name.Size == 0 and saved.Index == 0
+    broken = start
+    broken.Range.Offset = 14
+    auto invalid, e, kept = s.ExtensionInfo.next(raw, broken)
+    assert not invalid and e.Name.Size == 0 and kept.Range.Offset == 14
+    println("xssh invalid extension names, counts, stale input and out of range cursors passed")
+    return 0
+end

@@ -611,3 +611,50 @@ done:
     xrtSshChannelsClear(&table);
     return ok;
 }
+
+int xsshTransportReference(size_t count, int scenario, SshSample* sample)
+{
+    const xstrview message = {"done", 4}, language = {"en", 2};
+    const xsshextension entries[2] = {
+        {{"one", 3}, {(cbytes)"", 0}},
+        {{"x", 1}, {(cbytes)"\0V", 2}}
+    };
+    uint8 output[64];
+    xsshwriter source = {output, sizeof(output), 0};
+    if (xrtSshDebugWrite(&source, true, message, language) != XSSH_OK || source.Size != 16) return 0;
+    xbytesview debug = {output, source.Size};
+    xsshwriter list = {output, sizeof(output), source.Size};
+    if (xrtSshExtInfoWrite(&list, entries, 2) != XSSH_OK || list.Size != 43) return 0;
+    xbytesview input = {output + 16, 27};
+    SshSample before;
+    xsshSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        xsshwriter writer = {output, sizeof(output), 0};
+        if (scenario == 0) {
+            uint8 tag = 0;
+            if (xrtSshMessageType(debug, &tag) != XSSH_OK || tag != XSSH_MSG_DEBUG) return 0;
+        } else if (scenario == 1) {
+            if (xrtSshDebugWrite(&writer, true, message, language) != XSSH_OK || writer.Size != 16) return 0;
+        } else if (scenario == 2 || scenario == 3) {
+            xsshdebug view;
+            if (xrtSshDebugRead(debug, &view) != XSSH_OK || !view.AlwaysDisplay ||
+                view.Message.Data != (const char*)output + 6 || view.Message.Size != 4) return 0;
+        } else if (scenario == 4) {
+            writer.Size = 16;
+            if (xrtSshExtInfoWrite(&writer, entries, 2) != XSSH_OK || writer.Size != 43) return 0;
+        } else {
+            xsshextinfo reader;
+            xsshextension a, b;
+            if (xrtSshExtInfoRead(input, &reader) != XSSH_OK || reader.Count != 2 ||
+                !xrtSshExtInfoNext(&reader, &a) || !xrtSshExtInfoNext(&reader, &b) ||
+                a.Name.Size != 3 || b.Value.Size != 2 || reader.Index != 2) return 0;
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return 1;
+}

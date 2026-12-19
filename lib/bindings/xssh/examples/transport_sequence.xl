@@ -1,0 +1,13 @@
+import "xssh" as s
+
+func main(...) as int
+    auto data = Buffer(96)
+    assert data.resize(96)
+    // 未实现消息的回复中保存原始报文的序列号。
+    auto code, used = s.TransportMessage.writeUnimplemented(data, 42)
+    assert code == 0 and data.resize(int(used))
+    auto status, sequence = s.TransportMessage.readUnimplemented(data.toBytes())
+    assert status == 0
+    println(sequence, used)
+    return 0
+end

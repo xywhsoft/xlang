@@ -1,0 +1,13 @@
+import "xssh" as s
+
+func main(...) as int
+    auto data = Buffer(96)
+    assert data.resize(96)
+    // 断开通知包含原因编号、说明和语言标签。
+    auto code, used = s.TransportMessage.writeDisconnect(data, s.XSSH_DISCONNECT_BY_APPLICATION, "done", "en")
+    assert code == 0 and data.resize(int(used))
+    auto status, message = s.TransportMessage.readDisconnect(data)
+    assert status == 0
+    println(message.Reason, message.Description.Size, message.Language.Size)
+    return 0
+end
