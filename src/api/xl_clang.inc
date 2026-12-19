@@ -98,6 +98,9 @@ static int xlClangCompileArgs(XLClangJob* job,const char* source,const char* obj
     if (!xlClangBase(job)) return 0;
     XC_ARG("-std=gnu11"); XC_ARG("-ffunction-sections"); XC_ARG("-fdata-sections");
     XC_ARG("-DXL_STATIC_EMBED");
+    /* Clang and LLD provide section splitting and dead stripping for all
+     * supported targets. Expose the same contract as xlVisitNativeLink. */
+    if (job->unit->importDeps.nativeLinkFlags) XC_ARG("-DXL6_NATIVE_LINK_SCHEMA=1");
     if (job->shared) XC_ARG("-DXL6_BUILD_SHARED");
     if (job->cfg->target==XL6_TARGET_ANDROID && job->shared && !job->objects.count)
         XC_ARG("-Dmain=xl_android_main");
@@ -224,9 +227,23 @@ static int xlClangEmit(XL_Context* ctx, XL6_CompileUnit* unit,const XL_StringLis
     XLClangJob j={0};
     int ok=0;
     char *implementation=NULL,*header=NULL,*product=NULL;
-    if (ctx->resourceFiles.count || ctx->loadedLibraryCount || unit->importDeps.loadlibs.count ||
-        (unit->importDeps.features & (XL6_IMPORT_FEATURE_XLANG_COMPILER|XL6_IMPORT_FEATURE_XLANG_RUNTIME))) {
-        xlSetError(ctx,"Clang AOT cannot embed a JIT/compiler, load a host DLL or consume TCC resources");
+    if (unit->importDeps.features & (XL6_IMPORT_FEATURE_XLANG_COMPILER|XL6_IMPORT_FEATURE_XLANG_RUNTIME)) {
+        xlSetError(ctx,"Embedded xlang requires a target runtime. Use native TCC or select a precompiled module provider");
+        return 0;
+    }
+    if (ctx->resourceFiles.count || ctx->loadedLibraryCount) {
+        xlSetError(ctx,"Clang AOT cannot load a host library or consume TCC resources");
+        return 0;
+    }
+    /* Never dlopen target libraries on the build host. Each load-only
+     * requirement must also have a real link input in the target package. */
+    for (size_t i=0;i<unit->importDeps.loadlibs.count;i++) {
+        const char *lib=unit->importDeps.loadlibs.items[i];
+        int found=0;
+        for (size_t j=0;j<unit->importDeps.links.count;j++)
+            if (!strcmp(lib,unit->importDeps.links.items[j])) { found=1;break; }
+        if (found && cfg->target!=XL6_TARGET_WIN) continue;
+        xlSetError2(ctx,"Clang AOT needs a target link library or static package for",lib);
         return 0;
     }
     j.ctx=ctx;j.unit=unit;j.cfg=cfg;j.shared=outputType==TCC_OUTPUT_DLL;

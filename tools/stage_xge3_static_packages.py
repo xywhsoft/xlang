@@ -24,8 +24,17 @@ def main():
     assert metadata['complete']and metadata['passed']and metadata['sourceUnchanged']
     assert metadata['linkage']=='static-archive'and metadata['xrt_mode']=='direct-external'
     assert not metadata['xrt_implementation']and not metadata['host_xrt_import_slots']
+    clang=metadata.get('compiler_support',{}).get('provider')=='clang-sysroot'
+    if clang:
+        assert metadata['platform'] in ('win_x64','linux_x64','android_arm64')
+        triple={'win_x64':'x86_64-w64-windows-gnu','linux_x64':'x86_64-linux-gnu',
+                'android_arm64':'aarch64-linux-android'+str(metadata.get('android_api'))}[metadata['platform']]
+        assert '--target='+triple in metadata['flags']
+        assert metadata['section_count_aggregate']>1
+        assert not metadata['compiler_support']['artifacts']
+    windows_tcc=metadata['platform']=='win_x64' and not clang
     classification=None
-    if metadata['platform']=='win_x64':
+    if windows_tcc:
         classification=metadata.get('compiler_support',{}).get('importClassification')
         assert classification and not classification['unknownInventory'],'Windows import kind is not proven'
         for path,digest in classification['dllInputs'].items():
@@ -73,7 +82,7 @@ def main():
         path=build/metadata['resource'];assert sha(path)==metadata['resource_sha256'];inputs[str(path)]=sha(path);shutil.copy2(path,native_dir/path.name);links.append('native/'+path.name)
     support=metadata.get('compiler_support')
     assert support,'Static package requires audited compiler support'
-    if metadata['platform']=='win_x64':
+    if windows_tcc:
         combined=support.get('combinedCodeArchive')
         assert combined and combined['membersVerified'],'Windows requires one verified compiler-code group'
         code=[row for row in support['artifacts']if Path(row['path']).suffix=='.a']
@@ -84,7 +93,7 @@ def main():
         notices=private/'notices/compiler-support';notices.mkdir(parents=True,exist_ok=True)
         for row in support['notices']:
             path=Path(row['path']);assert sha(path)==row['sha256'];inputs[str(path)]=sha(path);shutil.copy2(path,notices/path.name)
-        if metadata['platform']=='win_x64':
+        if windows_tcc:
             # Dependency provenance stays with the optional SDK; detailed
             # build logs and development-only original archives stay outside.
             sources=combined['sourceArchives'];source_ids={row['path']:i for i,row in enumerate(sources)}
@@ -112,11 +121,14 @@ def main():
         shutil.copy2(path,target_path)
     stage_browser(out,browser)
     manifest_path=private/'xlang.package.json';manifest=json.loads(manifest_path.read_text(encoding='utf-8'))
-    manifest['links']=links+([]if metadata['platform']=='win_x64'else metadata['system_libraries']);manifest['loadlibs']=[];manifest['artifact']['xrtModules']=modules
+    manifest['links']=links+([] if windows_tcc else metadata['system_libraries']);manifest['loadlibs']=[];manifest['artifact']['xrtModules']=modules
     manifest['artifact']['runtimeSymbols']=[name for name in manifest['artifact'].get('runtimeSymbols',[])if name!='xl6HostXrtResolveV1']
     assert set(manifest['artifact']['runtimeSymbols'])=={'xl6ErrorScopeTryPropagateFailureV1','xl6CallbackFailureRecordV1','xl6ForeignStatusFailureV1'}
     manifest['artifact']['nativeLink']=dict(gcSections=True,functionSections=True,dataSections=True)
     manifest['native'].update(loadName='xge-static-api3',platform=metadata['platform'],linkage='static',sha256=sha(archive))
+    if clang:
+        manifest['native']['compiler']='clang'
+        if metadata.get('android_api'):manifest['native']['minApi']=metadata['android_api']
     manifest['native']['features']=sorted(set(metadata['features'])|({'XGE_HAS_DEBUGMODE'}if metadata['debug_api']else set())|({'XUI_ENABLE_WEBVIEW2'}if browser is not None else set()))
     manifest['native'].pop('variants',None)
     if a.dynamic_variant:manifest['native']['variants']={'dynamic':a.dynamic_variant}

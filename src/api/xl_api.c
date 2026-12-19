@@ -5834,10 +5834,10 @@ XL6_CLI_API int xlcSetGcSections(XLC_Context* ctx, int enabled)
 XL6_CLI_API int xlcSelectTargetV1(XLC_Context* ctx, int target, const XL6_ClangOptions* options)
 {
     if (!ctx || !ctx->runtime || !xl6TargetName(target) ||
-        (options && (options->target!=target || !options->compiler))) return 0;
+        (options && options->target!=target)) return 0;
     ctx->runtime->preprocessor.preview=target;
     ctx->runtime->preprocessor.targetExtensions=options?options->extensions:NULL;
-    ctx->runtime->clangOptions=options;
+    ctx->runtime->clangOptions=options && options->compiler?options:NULL;
     return target==XL6_HOST_TARGET || xl6PpBind(&ctx->runtime->preprocessor);
 }
 

@@ -494,6 +494,14 @@ static int xl6PackageValueReadNative(const xvalue* root, XL6_PackageManifest* ma
         }
         manifest->nativeInfo.singleton = value ? 1 : 0;
     }
+    if (xl6PackageValueHasField(native, "platform")) {
+        char* platform=NULL;
+        if (!xl6PackageValueReadText(native,"platform",&platform,1)) return 0;
+        for (int i=XL6_TARGET_WIN;i<=XL6_TARGET_ANDROID;i++)
+            if (!strcmp(platform,xl6TargetName(i))) manifest->nativeInfo.target=i;
+        xrtFree(platform);
+        if (!manifest->nativeInfo.target) return 0;
+    }
     if (xl6PackageValueHasField(native, "linkage")) {
         char* linkage = NULL;
         int okay = xl6PackageValueReadText(native, "linkage", &linkage, 1);

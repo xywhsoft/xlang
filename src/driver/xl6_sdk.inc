@@ -50,8 +50,11 @@ static char* xlToolField(const xvalue* value,const char* key)
         result.Size && !memchr(result.Data,0,result.Size)?xrtStrDupView(result):NULL;
 }
 
-static int xlToolRead(int id,int argc,char** argv,int install)
+/* Analysis needs package paths even on a machine without the target compiler. */
+enum { XL_TOOL_BUILD, XL_TOOL_INSTALL, XL_TOOL_ANALYZE };
+static int xlToolRead(int id,int argc,char** argv,int purpose)
 {
+    const int install=purpose==XL_TOOL_INSTALL;
     char *dir=xlToolDir(id),*file=dir?xrtPathJoin(dir,"target.json"):NULL;
     xvalue *saved=!install && file && xrtFileExists(file)?xrtJsonParseFile(file):NULL;
     char *app=xrtPathAppDir(),*compiler=NULL,*root=NULL,*ndk=NULL;
@@ -75,8 +78,21 @@ static int xlToolRead(int id,int argc,char** argv,int install)
     }
     xlTool.include=xrtPathJoin(app,"include");
     xlTool.extensions=ext?xrtPathAbs(ext):xlToolField(saved,"extensions");
-    if (!xlTool.extensions && id!=XL6_HOST_TARGET && dir)
-        xlTool.extensions=xrtPathJoin(dir,"extlibs");
+    if (!xlTool.extensions && id!=XL6_HOST_TARGET && dir) {
+        char* legacy=xrtPathJoin(dir,"extlibs");
+        if (legacy && xrtDirExists(legacy)) xlTool.extensions=legacy;
+        else xrtFree(legacy);
+    }
+    if (!xlTool.extensions && (id!=XL6_HOST_TARGET || purpose!=XL_TOOL_ANALYZE)) {
+        char* targets=xrtPathJoin(app,"toolchains/targets");
+        char* target=targets?xrtPathJoin(targets,xl6TargetName(id)):NULL;
+        char* bundled=target?xrtPathJoin(target,"extlibs"):NULL;
+        if (bundled && xrtDirExists(bundled)) xlTool.extensions=bundled;
+        else xrtFree(bundled);
+        xrtFree(target);xrtFree(targets);
+    }
+    if (ext && (!xlTool.extensions || !xrtDirExists(xlTool.extensions))) goto finish;
+    if (purpose==XL_TOOL_ANALYZE) { ok=1; goto finish; }
     compiler=cc?xrtPathAbs(cc):xlToolField(saved,"compiler");
     root=sr?xrtPathAbs(sr):(android?NULL:xlToolField(saved,"sysroot"));
     if (id==XL6_TARGET_ANDROID && (android || !compiler)) {
@@ -110,7 +126,6 @@ static int xlToolRead(int id,int argc,char** argv,int install)
     }
     if (!compiler || !xrtFileExists(compiler) || !xrtPathIsAbs(compiler) ||
         !xlTool.include || (root && !xrtDirExists(root)) ||
-        (ext && (!xlTool.extensions || !xrtDirExists(xlTool.extensions))) ||
         (id==XL6_TARGET_LINUX && id!=XL6_HOST_TARGET && !root)) goto finish;
     if (install) {
         xvalue* o=xrtValueObject();
@@ -152,9 +167,10 @@ static int xlSdkCommand(int argc,char** argv)
     for (int i=1;i<=3;i++) {
         if (id && i!=id) continue;
         int available=xlToolRead(i,argc,argv,install);
-        xl6ConsolePrintf(XL6_CONSOLE_STDOUT,"%s%s  %s%s%s\n",xl6TargetName(i),i==XL6_HOST_TARGET?" [native TCC]":"",
+        xl6ConsolePrintf(XL6_CONSOLE_STDOUT,"%s%s  %s%s%s%s%s\n",xl6TargetName(i),i==XL6_HOST_TARGET?" [native TCC]":"",
             available?xlTool.compiler:"Clang SDK not configured",available && xlTool.sysroot?"  sysroot=":"",
-            available && xlTool.sysroot?xlTool.sysroot:"");
+            available && xlTool.sysroot?xlTool.sysroot:"",
+            available && xlTool.extensions?"  extlibs=":"",available && xlTool.extensions?xlTool.extensions:"");
         if (install && !available) success=0;
     }
     xlToolClear();
@@ -182,7 +198,7 @@ static int xlChooseTool(int argc,char** argv)
         else if (!strcmp(arg,"--strip")) strip=1;
         else if (!strcmp(arg,"--clang") || !strcmp(arg,"--sysroot") ||
                  !strcmp(arg,"--ndk") || !strcmp(arg,"--api-level") || !strcmp(arg,"--extlibs")) {
-            explicitTool=1;
+            if (build || strcmp(arg,"--extlibs")) explicitTool=1;
             if (++i>=argc) goto bad;
         } else if (xlcShellOptionTakesValue(arg)) i++;
     }
@@ -197,6 +213,8 @@ static int xlChooseTool(int argc,char** argv)
     int executable=xlcShellHasFlag(argc,argv,"--android-exe");
     if ((activity || executable) && (!build || xlSelectedTarget!=XL6_TARGET_ANDROID ||
         (executable && (activity || xlcShellHasFlag(argc,argv,"--shared") || xlcShellHasFlag(argc,argv,"-shared"))))) goto bad;
+    if (!build && (cross || xlcShellFindValue(argc,argv,"--extlibs",3)) &&
+        !xlToolRead(xlSelectedTarget,argc,argv,XL_TOOL_ANALYZE)) goto bad;
     if (clang) {
         if ((cc && !strcmp(cc,"tcc")) || xlcShellHasFlag(argc,argv,"--debug") ||
             xlcShellHasFlag(argc,argv,"--loadlib") || xlcShellHasFlag(argc,argv,"--input-report") ||

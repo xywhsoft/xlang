@@ -1311,7 +1311,7 @@ static int xlcShellApplyContextOptions(XLC_Context* ctx, int argc, char** argv)
         }
     }
     if (!xlChooseTool(argc,argv) ||
-        !xlcSelectTargetV1(ctx,xlSelectedTarget,xlTool.compiler?&xlTool:NULL)) return 0;
+        !xlcSelectTargetV1(ctx,xlSelectedTarget,(xlTool.compiler||xlTool.extensions)?&xlTool:NULL)) return 0;
     backend = xlcShellFindValue(argc, argv, "--backend", 3);
     if ( backend != NULL ) {
         if ( xlcShellTextEquals(backend, "xlir") ) {

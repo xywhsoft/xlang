@@ -1,4 +1,5 @@
 #include "src/compile/xl6_build_inputs.h"
+#include "src/backend/xl6_target_abi.h"
 #include "src/compile/xl6_imports.h"
 
 #include "src/common/xl6_common.h"
@@ -633,6 +634,13 @@ static int xl6ImportsCollectEffectiveManifestDeps(
 
     if ( deps == NULL || manifest == NULL ) {
         return 1;
+    }
+    if (manifest->nativeInfo.target && manifest->nativeInfo.target!=xl6AbiTarget()) {
+        char message[512];
+        snprintf(message,sizeof(message),"package %s targets %s, expected %s. Check the target SDK extlibs",
+            manifest->name,xl6TargetName(manifest->nativeInfo.target),xl6TargetName(xl6AbiTarget()));
+        xl6DiagAdd(diags,importNode?importNode->line:0,importNode?importNode->column:0,message);
+        return 0;
     }
     if (manifest->nativeInfo.linkage || manifest->links.count)
         deps->selectedNativeLinkage |= 1u << manifest->nativeInfo.linkage;

@@ -63,7 +63,7 @@ def main():
             for target in args.target or TARGETS:
                 line = next(row for row in listing.splitlines() if row.startswith(target + " "))
                 root = bundled / "targets" / target / "sysroot"
-                assert line.endswith(f"  {compiler}  sysroot={root}"), line
+                assert line.split("  extlibs=",1)[0].endswith(f"  {compiler}  sysroot={root}"), line
         source = work/"hello.xl"
         source.write_text("println(42)\n", encoding="utf8")
         for name in TARGETS:

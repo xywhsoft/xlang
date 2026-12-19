@@ -59,6 +59,7 @@ typedef struct XL6_PackageNativeInfo {
     char* loadName;
     char* version;
     int linkage; /* 0 unspecified, 1 static, 2 dynamic. */
+    int target; /* Optional platform ID, zero for a portable manifest. */
     char* staticManifest;
     char* dynamicManifest;
     XL6_PackageStringList features; /* Capabilities of this selected artifact. */
