@@ -1,0 +1,71 @@
+import yaml
+
+func main(...) as int
+    auto a = yaml.parse("{items: [a, bb], name: xyz}")
+    auto b = yaml.parse("{name: xyz, items: [a, bb]}")
+    auto x = a.requireNode()
+    auto y = b.requireNode()
+    auto z = yaml.parse("[ccc, b]")
+    int rejected = 0
+    int calls = 0
+    auto byLength = func(yaml.Node l, yaml.Node r) as int
+        return l.byteLength() - r.byteLength()
+    end
+    try
+        x.compareWith(y, func(yaml.Node l, yaml.Node r) as int
+            calls += 1
+            a.close()
+            return 0
+        end)
+    catch RuntimeError err
+        rejected += 1
+    end
+    try
+        x.compareWith(y, func(yaml.Node l, yaml.Node r) as int
+            calls += 1
+            b.append("/items", "extra")
+            return 0
+        end)
+    catch RuntimeError err
+        rejected += 1
+    end
+    try
+        x.compareBy(y, byLength, func(yaml.MappingEntry l, yaml.MappingEntry r) as int
+            calls += 1
+            throw ValueError "stop ordering"
+        end)
+    catch ValueError err
+        rejected += 1
+    end
+    try
+        a.requireNode("/items").compareWith(b.requireNode("/items"), func(yaml.Node l, yaml.Node r) as int
+            calls += 1
+            throw ValueError "stop scalar"
+        end)
+    catch ValueError err
+        rejected += 1
+    end
+    assert rejected == 4 and calls == 4
+    assert x.compareWith(y, func(yaml.Node l, yaml.Node r) as int
+        assert x.compareWith(y, byLength)
+        z.sortSequence("", byLength)
+        return byLength(l, r)
+    end)
+    assert z.requireNode("/0").compareText("b")
+    assert x.compare(y)
+    a.append("/items", "extra")
+    assert not a.requireNode().compareWith(y, byLength)
+    b.append("/items", "extra")
+    assert a.requireNode().compareWith(b.requireNode(), byLength)
+    try
+        x.compareWith(y, byLength)
+    catch RuntimeError err
+        rejected += 1
+    end
+    assert rejected == 5
+    a.close()
+    b.close()
+    z.close()
+    println("YAML comparison guards ok")
+    return 0
+end

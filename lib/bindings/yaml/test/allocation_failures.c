@@ -212,6 +212,44 @@ static int descending(int a, int b, void *context)
     return (b > a) - (b < a);
 }
 
+static int tree_order(int side, void *a, void *b, int i, int j, void *user)
+{
+    int *calls = user;
+    ++*calls;
+    if (side) {
+        assert(side == 1 || side == 2);
+        assert(a && b && i != j);
+        return (i > j) - (i < j);
+    }
+    assert(a && b && !i && !j);
+    return !fy_node_compare(a, b);
+}
+
+static void check_compare_faults(void)
+{
+    const char input[] = "{jobs: [{id: worker, retries: 2}], count: 1}";
+    void *a = xl_yaml_open(input, sizeof(input) - 1);
+    void *b = xl_yaml_open(input, sizeof(input) - 1);
+    struct fy_node *x = xl_yaml_node(a, "", 0);
+    struct fy_node *y = xl_yaml_node(b, "", 0);
+    int calls = 0;
+    assert(x && y);
+    assert(xl_yaml_compare_tree(x, y, NULL, &calls) == -1);
+    int start = call_count;
+    assert(xl_yaml_compare_tree(x, y, tree_order, &calls) == 1);
+    int allocations = call_count - start;
+    assert(allocations == 4 && calls == 11);
+    for (int i = 1; i <= allocations; ++i) {
+        fail_allocation = call_count + i;
+        assert(xl_yaml_compare_tree(x, y, tree_order, &calls) == -1);
+        fail_allocation = 0;
+        assert(fy_node_compare(x, y));
+        assert(xl_yaml_compare_tree(x, y, tree_order, &calls) == 1);
+    }
+    xl_yaml_close(b);
+    xl_yaml_close(a);
+}
+
 static void check_sort_faults(void)
 {
     const char text[] = "[alpha, beta, gamma]";
@@ -777,6 +815,7 @@ int main(void)
     check_path();
     check_copy_faults();
     check_sort_faults();
+    check_compare_faults();
     puts("YAML binding allocation failures ok");
     return 0;
 }

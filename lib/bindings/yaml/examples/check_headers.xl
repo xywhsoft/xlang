@@ -1,0 +1,30 @@
+import yaml
+
+// The deployment system treats HTTP header names and these two status
+// values as case-insensitive. Check the rest of the manifest separately.
+func headerOrder(yaml.Node left, yaml.Node right) as int
+    string a = string.lower(left.scalar() ?? "")
+    string b = string.lower(right.scalar() ?? "")
+    if a == b then return 0 end
+    if a < b then return -1 end
+    return 1
+end
+
+func main(...) as int
+    auto desired = yaml.parse("headers: {Cache-Control: no-cache, Connection: keep-alive}")
+    auto deployed = yaml.parse("headers: {connection: Keep-Alive, cache-control: NO-CACHE}")
+    try
+        auto policy = desired.requireNode("/headers")
+        auto actual = deployed.requireNode("/headers")
+        assert not policy.compare(actual)
+        assert policy.compareWith(actual, headerOrder)
+        deployed.setValue("/headers", "connection", yaml.Value.text("close"))
+        if not policy.compareWith(deployed.requireNode("/headers"), headerOrder) then
+            println("Connection changed to close")
+        end
+    finally
+        desired.close()
+        deployed.close()
+    end
+    return 0
+end

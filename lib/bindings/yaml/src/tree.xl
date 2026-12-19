@@ -120,6 +120,14 @@ export class MappingEntry
     int index
 end
 
+func mappingEntry(Document owner, _NativePair pair, int index) as MappingEntry
+    auto result = MappingEntry()
+    result.key = Node._borrow(owner, _pairKey(pair))
+    result.value = Node._borrow(owner, _pairValue(pair))
+    result.index = index
+    return result
+end
+
 export class Node
     private Document owner
     private _NativeNode handle
@@ -259,6 +267,53 @@ export class Node
         return _compare(self.checked(), other.checked())
     end
 
+    // Compare with the actual SDK token while the source node is live.
+    func compareScalarToken(Node source) as bool
+        return _compareScalarToken(self.checked(), source.checked())
+    end
+
+    func compareBy(Node other, SequenceOrder scalars, MappingOrder keys) as bool
+        auto owner = self.owner
+        auto second = other._document()
+        return owner._compareTrees(self, other, func(c_int side, point a, point b, c_int i, c_int j) as c_int
+            if side == 0 then
+                auto left = Node._borrow(owner, _compareNode(a))
+                auto right = Node._borrow(second, _compareNode(b))
+                if left == null or right == null then throw RuntimeError "Missing scalar" end
+                return orderSign(scalars(left, right))
+            end
+            auto source = owner
+            if side == 2 then source = second end
+            return orderSign(keys(mappingEntry(source, _comparePair(a), int(i)), mappingEntry(source, _comparePair(b), int(j))))
+        end)
+    end
+
+    func compareWith(Node other, SequenceOrder scalars) as bool
+        return self.compareBy(other, scalars, func(MappingEntry a, MappingEntry b) as int
+            auto left = a.key
+            auto right = b.key
+            if left == null then
+                if right == null then return 0 end
+                return 1
+            end
+            if right == null then return -1 end
+            int l = left.kind()
+            int r = right.kind()
+            if l == MAPPING or l == SEQUENCE or r == MAPPING or r == SEQUENCE then
+                if l == r then return a.index - b.index end
+                if l == MAPPING then return -1 end
+                if r == MAPPING then return 1 end
+                if l == SEQUENCE then return -1 end
+                return 1
+            end
+            if l != r then
+                if l == ALIAS then return -1 end
+                return 1
+            end
+            return scalars(left, right)
+        end)
+    end
+
     func compareText(string text) as bool
         return _compareText(self.checked(), text, c_size(string.byteLen(text)))
     end
@@ -382,17 +437,9 @@ export class Node
         return result
     end
 
-    private func entry(_NativePair pair, int index) as MappingEntry
-        auto result = MappingEntry()
-        result.key = Node._borrow(self.owner, _pairKey(pair))
-        result.value = Node._borrow(self.owner, _pairValue(pair))
-        result.index = index
-        return result
-    end
-
     private func found(_NativePair? pair) as MappingEntry?
         if pair == null then return null end
-        return self.entry(pair, int(_pairIndex(self.checked(), pair)))
+        return mappingEntry(self.owner, pair, int(_pairIndex(self.checked(), pair)))
     end
 
     func pairAt(int index) as MappingEntry?
@@ -425,7 +472,7 @@ export class Node
         while true
             auto pair = _pairNext(node, cursor, reverse)
             if pair == null then break end
-            result.push(self.entry(pair, index))
+            result.push(mappingEntry(self.owner, pair, index))
             if reverse then index -= 1 else index += 1 end
             cursor = pair
         end

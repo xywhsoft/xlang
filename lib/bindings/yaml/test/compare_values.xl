@@ -1,0 +1,63 @@
+import yaml
+
+func folded(yaml.Node a, yaml.Node b) as int
+    string x = string.lower(a.scalar() ?? "")
+    string y = string.lower(b.scalar() ?? "")
+    if x == y then return 0 end
+    if x < y then return -1 end
+    return 1
+end
+
+func main(...) as int
+    auto a = yaml.parse("{FILE: [One, {B: blue, a: 2}], mode: AUTO}")
+    auto b = yaml.parse("{MODE: auto, file: [one, {A: 2, b: BLUE}]}")
+    auto l = a.requireNode()
+    auto r = b.requireNode()
+    assert not l.compare(r)
+    assert l.compareWith(r, folded)
+    int compared = 0
+    assert l.compareBy(r, folded, func(yaml.MappingEntry x, yaml.MappingEntry y) as int
+        auto key = x.key
+        auto other = y.key
+        if key == null or other == null then throw ValueError "empty key" end
+        assert x.index != y.index
+        compared += 1
+        return folded(other, key)
+    end)
+    assert compared == 4
+    assert not l.compareBy(r, folded, func(yaml.MappingEntry x, yaml.MappingEntry y) as int
+        return x.index - y.index
+    end)
+    auto first = a.requireNode("/FILE/0")
+    assert first.compareScalarToken(first)
+    assert not first.compareScalarToken(b.requireNode("/file/0"))
+    assert not first.compareScalarToken(l)
+    assert not r.compareScalarToken(first)
+    assert not first.compareWith(r, folded)
+    assert a.requireNode("/FILE/1/a").compareScalarToken(b.requireNode("/file/1/A"))
+    assert a.requireNode("/FILE").compareWith(b.requireNode("/file"), folded)
+    assert first.compareWith(first, func(yaml.Node x, yaml.Node y) as int
+        throw ValueError "identical nodes must skip callback"
+    end)
+    assert a.requireNode("/FILE/1").entries()[0].index == 0
+    auto ordered = a.requireNode("/FILE/1").entries()[0].key
+    if ordered == null then throw RuntimeError "empty" end
+    assert ordered.compareText("B")
+    auto variants = yaml.parse("[&base alpha, *base, *base, base, '', '', {}, [], [1], [2, 1]]")
+    auto alias1 = variants.requireNode("/1")
+    auto alias2 = variants.requireNode("/2")
+    assert alias1.compareWith(alias2, func(yaml.Node x, yaml.Node y) as int
+        assert x.kind() == yaml.ALIAS and y.kind() == yaml.ALIAS
+        return 0
+    end)
+    assert not alias1.compareWith(variants.requireNode("/3"), folded)
+    assert variants.requireNode("/4").compareWith(variants.requireNode("/5"), folded)
+    assert not variants.requireNode("/6").compareWith(variants.requireNode("/7"), folded)
+    assert not variants.requireNode("/8").compareWith(variants.requireNode("/9"), folded)
+    assert not variants.requireNode("/9").compareWith(variants.requireNode("/8"), folded)
+    variants.close()
+    a.close()
+    b.close()
+    println("YAML custom comparison ok")
+    return 0
+end

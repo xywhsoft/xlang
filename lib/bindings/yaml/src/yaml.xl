@@ -1,5 +1,11 @@
 export typedef MappingOrder = func(MappingEntry, MappingEntry) as int
 export typedef SequenceOrder = func(Node, Node) as int
+typedef _TreeOrder = func(c_int, point, point, c_int, c_int) as c_int
+extern "xl_yaml_compare_tree" @header("yaml_tree_abi.h") @no_raise @c_sync_callback(2,-1,-2,"last","yaml_tree_abi.h") func _compareTreesNative(_NativeNode left, _NativeNode right, _TreeOrder compare) as c_int
+extern "xly_compare_node" @header("yaml_tree_abi.h") @no_raise func _compareNode(point node) as _NativeNode
+extern "xly_compare_pair" @header("yaml_tree_abi.h") @no_raise func _comparePair(point pair) as _NativePair
+extern "xly_compare_scalar_token" @header("yaml_tree_abi.h") @no_raise func _compareScalarToken(_NativeNode node, _NativeNode source) as bool
+
 typedef _IndexOrder = func(c_int, c_int) as c_int
 extern "xl_yaml_sort_custom" @header("yaml_tree_abi.h") @no_raise @c_sync_callback(1,-1,-2,"last","yaml_tree_abi.h") func _sortCustom(_NativeNode node, _IndexOrder compare) as c_int
 extern "xl_yaml_sort_default" @header("yaml_tree_abi.h") @no_raise func _sortDefault(point document, string path, c_size length, bool recursive) as c_int
@@ -411,6 +417,23 @@ export class Document
     func _editable()
         if self.walks > 0 then throw RuntimeError "Cannot edit a YAML tree during traversal" end
         if self.sorting then throw RuntimeError "Cannot change a YAML document during a sort callback" end
+    end
+
+    func _compareTrees(Node left, Node right, _TreeOrder compare) as bool
+        if left._document() != self then throw ValueError "Different YAML documents" end
+        auto other = right._document()
+        auto a = left._sourceNode()
+        auto b = right._sourceNode()
+        self.walks += 1
+        other.walks += 1
+        try
+            int result = int(_compareTreesNative(a, b, compare))
+            if result < 0 then throw RuntimeError "YAML comparison failed" end
+            return result == 1
+        finally
+            other.walks -= 1
+            self.walks -= 1
+        end
     end
 
     private func reorder(Node node, _IndexOrder compare)

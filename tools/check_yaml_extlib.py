@@ -75,7 +75,14 @@ def check_bindings(package, manifest, binary, source_root, windows, work, env):
     exports = set(re.findall(r'\b((?:xl_yaml|fy)_\w+)\s*$', listing, re.M))
     direct = set(re.findall(r'extern "(fy_\w+)"', sources))
     inline = dict(re.findall(r'\b(xly_\w+)\([^;{}]*\)\s*\{\s*return (fy_\w+)\(', adapters))
-    if set(inline) != set(re.findall(r'extern "(xly_\w+)"', sources)):
+    # Callback arguments borrow either two nodes or two pairs. Check the
+    # identity casts separately so they never count as upstream calls.
+    casts = dict(re.findall(r'static inline struct (fy_node(?:_pair)?) \*(xly_compare_\w+)'
+                            r'\(void \*\w+\) \{ return \w+; \}', adapters))
+    if 'xl_yaml_compare_tree' in sources:
+        if casts != {'fy_node': 'xly_compare_node', 'fy_node_pair': 'xly_compare_pair'}:
+            raise ValueError('YAML comparison callback types do not match')
+    if set(inline) | set(casts.values()) != set(re.findall(r'extern "(xly_\w+)"', sources)):
         raise ValueError('Inline YAML adapter mismatch')
     bridge = set(re.findall(r'extern "(xl_yaml_\w+)"', sources))
     missing = (direct | set(inline.values()) | bridge) - exports
@@ -100,7 +107,7 @@ def check_bindings(package, manifest, binary, source_root, windows, work, env):
     if len(path_names) != 41 or path_names - path_calls:
         raise ValueError(f'Composer API mismatch: {sorted(path_names - path_calls)}')
     return {'composer_header_calls': sorted(path_names), 'dociter_header_calls': sorted(iterator_names), 'case': 'bindings', 'direct': sorted(direct), 'inline': inline,
-            'bridge_imports': len(bridge), 'path_header_calls': sorted(declared)}
+            'bridge_imports': len(bridge), 'callback_casts': casts, 'path_header_calls': sorted(declared)}
 
 
 def main():
@@ -143,6 +150,8 @@ def main():
                 'test/write_comments.xl': 'YAML annotated template ok',
                 'test/values.xl': 'YAML owned values ok',
                 'test/node_metadata.xl': 'YAML metadata snapshots ok',
+                'test/compare_values.xl': 'YAML custom comparison ok',
+                'test/compare_guards.xl': 'YAML comparison guards ok',
                 'test/rename_keys.xl': 'YAML renamed keys ok',
                 'test/rename_errors.xl': 'YAML key rollback ok',
                 'test/metadata_lifetime.xl': 'YAML metadata lifetime ok',
@@ -167,6 +176,7 @@ def main():
              ('examples/manifests.xl', 'api app:2\napi metrics:1\nworker jobs:3\n2 services, 3 images'),
              ('examples/validate_stock.xl', 'YAML stock validation ok'),
              ('examples/lint_port.xl', 'service.yml:2:7: error: Expected port 1 to 65535\nport: 70000\n      ^~~~~'),
+             ('examples/check_headers.xl', 'Connection changed to close'),
              ('examples/migrate_config.xl', '/http/listenPort 8080'),
              ('examples/route_owners.xl', '/routes/0 platform\n/routes/2 billing'),
              ('examples/share_retry.xl', 'api 3 attempts\nworker 3 attempts'),

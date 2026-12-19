@@ -42,6 +42,19 @@ struct XlYamlDocument;
 struct XlYamlExpression;
 struct XlYamlExecutor;
 
+/* Side 0 carries scalar nodes from the two documents. Sides 1 and 2
+ * carry two mapping pairs from the same document and their source indices. */
+typedef int (*XlYamlTreeOrder)(int side, void *a, void *b, int i, int j, void *user);
+int xl_yaml_compare_tree(struct fy_node *left, struct fy_node *right, XlYamlTreeOrder compare, void *user);
+
+static inline struct fy_node *xly_compare_node(void *node) { return node; }
+static inline struct fy_node_pair *xly_compare_pair(void *pair) { return pair; }
+
+static inline bool xly_compare_scalar_token(struct fy_node *node, struct fy_node *source)
+{
+    return fy_node_compare_token(node, fy_node_get_scalar_token(source));
+}
+
 typedef int (*XlYamlCompare)(int left, int right, void *user);
 int xl_yaml_sort_custom(struct fy_node *node, XlYamlCompare compare, void *user);
 int xl_yaml_sort_default(void *handle, const char *path, size_t length, bool recursive);

@@ -1249,6 +1249,107 @@ static int order_indices(int *ids, int *tmp, int start, int end, XlYamlCompare c
     return 0;
 }
 
+/* On platforms without qsort_r, 0.9.6 stores its active mapping sort
+ * context in a global. Never enter an application callback from that sort.
+ * Reorder only temporary indices, and delegate scalar and alias equality
+ * (including empty-token and identity shortcuts) to the SDK. */
+typedef struct {
+    XlYamlTreeOrder compare;
+    void *user;
+    bool failed;
+} TreeOrder;
+
+typedef struct {
+    TreeOrder *order;
+    struct fy_node_pair **pairs;
+    int side;
+} EntryOrder;
+
+static int compare_scalars(struct fy_node *a, struct fy_node *b, void *arg)
+{
+    TreeOrder *order = arg;
+    int rc = order->compare(0, a, b, 0, 0, order->user);
+    if (rc < -1 || rc > 1) order->failed = true;
+    return rc;
+}
+
+static int compare_entries(int a, int b, void *arg)
+{
+    EntryOrder *entries = arg;
+    TreeOrder *order = entries->order;
+    return order->compare(entries->side, entries->pairs[a], entries->pairs[b], a, b, order->user);
+}
+
+static int ordered_pairs(struct fy_node *node, int count, int *ids, int *tmp, EntryOrder *entries)
+{
+    void *cursor = NULL;
+    for (int i = 0; i < count; ++i) {
+        ids[i] = i;
+        entries->pairs[i] = fy_node_mapping_iterate(node, &cursor);
+        if (!entries->pairs[i]) return -1;
+    }
+    return order_indices(ids, tmp, 0, count, compare_entries, entries) ? -2 : 0;
+}
+
+static int compare_tree(struct fy_node *left, struct fy_node *right, TreeOrder *order)
+{
+    if (left == right) return 1;
+    if (!left || !right || fy_node_is_scalar(left) || fy_node_is_scalar(right)) {
+        bool equal = fy_node_compare_user(left, right, NULL, NULL, compare_scalars, order);
+        return order->failed ? -2 : (int)equal;
+    }
+    if (fy_node_is_sequence(left)) {
+        if (!fy_node_is_sequence(right)) return 0;
+        void *l = NULL, *r = NULL;
+        for (;;) {
+            struct fy_node *a = fy_node_sequence_iterate(left, &l);
+            struct fy_node *b = fy_node_sequence_iterate(right, &r);
+            if (!a || !b) return a == b;
+            int rc = compare_tree(a, b, order);
+            if (rc != 1) return rc;
+        }
+    }
+    if (!fy_node_is_mapping(left) || !fy_node_is_mapping(right)) return 0;
+    int n = fy_node_mapping_item_count(left);
+    if (n < 0) return -1;
+    if (n != fy_node_mapping_item_count(right)) return 0;
+    if (!n) return 1;
+    size_t count = (size_t)n;
+    if (count > SIZE_MAX / (3 * sizeof(int)) ||
+        count > SIZE_MAX / (2 * sizeof(struct fy_node_pair *))) return -1;
+    struct fy_node_pair **pairs = malloc(2 * count * sizeof(*pairs));
+    if (!pairs) return -1;
+    int *ids = malloc(3 * count * sizeof(*ids));
+    if (!ids) {
+        free(pairs);
+        return -1;
+    }
+    EntryOrder a = {order, pairs, 1}, b = {order, pairs + count, 2};
+    int *other = ids + count, *tmp = other + count;
+    int rc = ordered_pairs(left, n, ids, tmp, &a);
+    if (!rc) rc = ordered_pairs(right, n, other, tmp, &b);
+    if (!rc) {
+        for (int i = 0; i < n; ++i) {
+            struct fy_node_pair *x = a.pairs[ids[i]], *y = b.pairs[other[i]];
+            rc = compare_tree(fy_node_pair_key(x), fy_node_pair_key(y), order);
+            if (rc != 1) break;
+            rc = compare_tree(fy_node_pair_value(x), fy_node_pair_value(y), order);
+            if (rc != 1) break;
+        }
+    }
+    free(ids);
+    free(pairs);
+    return rc;
+}
+
+XL_YAML_API int xl_yaml_compare_tree(struct fy_node *left, struct fy_node *right,
+                                    XlYamlTreeOrder compare, void *user)
+{
+    if (!compare || !left || !right) return -1;
+    TreeOrder order = {compare, user, false};
+    return compare_tree(left, right, &order);
+}
+
 static atomic_flag sorting = ATOMIC_FLAG_INIT;
 
 XL_YAML_API int xl_yaml_sort_custom(struct fy_node *node, XlYamlCompare compare, void *user)
