@@ -321,7 +321,7 @@ def main():
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.20.0', 'libusb': '2.18.0', 'pdf': '2.13.0', 'rabbitmq': '2.15.0',
-                        'sciter': '2.23.0', 'webview': '2.8.0', 'mysql': '2.9.0', 'glad': '2.1.0',
+                        'sciter': '2.23.0', 'webview': '2.9.0', 'mysql': '2.9.0', 'glad': '2.1.0',
                         'imgui': '2.9.0', 'mongodb': '2.14.0', 'jieba': '2.9.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.5.0' if len(glad_extensions) == 619 else
@@ -483,7 +483,8 @@ def main():
                                               'examples/startup.xl', 'test/creation.xl',
                                               'examples/stock_report.xl', 'test/worker_close.xl',
                                               'examples/order_preview.xl', 'test/siblings.xl',
-                                              'test/sibling_errors.xl', 'examples/shift_handover.xl'))
+                                              'test/sibling_errors.xl', 'examples/shift_handover.xl',
+                                              'examples/pick_list.xl', 'test/reply_values.xl'))
     if args.name == 'pdf':
         manifest['artifact']['xlSources'].extend(('src/objects.xl', 'src/containers.xl', 'src/streams.xl',
                                                  'src/writing.xl', 'src/content.xl', 'src/resources.xl', 'src/fonts.xl',

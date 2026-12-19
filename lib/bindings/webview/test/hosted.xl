@@ -25,11 +25,26 @@ func main(...)
             while not ran
                 webviewfixture.pump()
             end
+            assert(window.returnStatus("queued", c_int(1), "17") == webview.WEBVIEW_ERROR_OK)
             window.dispatch(func()
                 retired = true
             end)
         finally
             window.close()
+        end
+        // Reuse the same host and drain any messages from its previous browser.
+        auto replacement = webview.Window(false, host)
+        bool ready = false
+        try
+            replacement.dispatch(func()
+                ready = true
+            end)
+            while not ready
+                webviewfixture.pump()
+            end
+            assert(replacement.nativeWindow() == host)
+        finally
+            replacement.close()
         end
         assert(ran and not retired)
     finally

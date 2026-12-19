@@ -1,0 +1,29 @@
+import webview
+
+func main(...)
+    auto window = webview.Window()
+    bool matched = false
+    try
+        window.bindSync("labelValue", func(string args) as string
+            if args == "[0]" then return "\"盒\\nA\\\"B\\\\C\"" end
+            if args == "[1]" then return "{malformed" end
+            return "\n\t{\r\"units\" : 9}\n"
+        end)
+        window.bind("checkLabels", func(string id, string args)
+            matched = args == "[true,true,9]"
+            window.reply(id)
+            window.stop()
+        end)
+        window.html("<meta charset='utf-8'><script>async function check(){try{" +
+            "const a=await labelValue(0);let rejected=false;" +
+            "try{await labelValue(1)}catch(e){rejected=e instanceof Error}" +
+            "const b=await labelValue(2);" +
+            "checkLabels(a==='盒\\nA\"B\\\\C',rejected,b.units)" +
+            "}catch(e){checkLabels(false)}}check()</script>")
+        window.run()
+        assert(matched)
+    finally
+        window.close()
+    end
+    print("WebView reply values ok")
+end

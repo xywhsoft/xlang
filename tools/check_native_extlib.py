@@ -720,6 +720,9 @@ def main():
                           'test/worker_close.xl': 'WebView worker close ok'})
         if 'examples/shift_handover.xl' in metadata['coverage']['tests']:
             cases['examples/shift_handover.xl'] = 'Batch 17 accepted, 84 units'
+        if 'test/reply_values.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/pick_list.xl': 'Pick list 417 ready, 3 pens reserved, 2 notebooks short',
+                          'test/reply_values.xl': 'WebView reply values ok'})
         if 'test/siblings.xl' in metadata['coverage']['tests']:
             cases.update({'examples/order_preview.xl': 'Packing slip 104: 3 items, 37.50',
                           'test/siblings.xl': 'WebView sibling binding isolation ok',

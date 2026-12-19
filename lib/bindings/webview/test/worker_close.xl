@@ -18,6 +18,9 @@ func main(...)
             end)
             if status != webview.WEBVIEW_ERROR_OK then return 5 end
         end
+        // No event pump has run. Closing must retire queued replies before
+        // the SDK drains its own queue with the browser already released.
+        if window.returnStatus("pending", c_int(0), "17") != webview.WEBVIEW_ERROR_OK then return 10 end
         queued.set()
         if not closed.wait(10000) then return 6 end
         if window.stopStatus() != invalid then return 7 end

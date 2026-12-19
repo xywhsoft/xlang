@@ -21,7 +21,7 @@ static void *allocate(size_t n, size_t size)
 #define webview_dispatch test_dispatch
 #define webview_destroy test_destroy
 #define webview_terminate test_terminate
-#define webview_return test_return
+#define webview_eval test_eval
 #define webview_run test_run
 #include "webview_binding.c"
 #undef calloc
@@ -106,10 +106,19 @@ webview_error_t test_terminate(webview_t w)
     return WEBVIEW_ERROR_OK;
 }
 
-webview_error_t test_return(webview_t w, const char *id, int status, const char *json)
+static const char *expected_reply;
+static unsigned replies;
+
+webview_error_t test_eval(webview_t w, const char *script)
 {
-    assert(w == &instance && !strcmp(id, "id") && status != 0 && !strcmp(json, "null"));
-    ++rejects;
+    assert(w == &instance && !native_closed && in_callback(w));
+    if (expected_reply) {
+        assert(!strcmp(script, expected_reply));
+        ++replies;
+    } else {
+        assert(!strcmp(script, "window.__webview__.onReply(\"id\", 1, \"null\");"));
+        ++rejects;
+    }
     return WEBVIEW_ERROR_OK;
 }
 
@@ -268,6 +277,7 @@ static void test_reentrant_owner(void)
         unbind_in_hold = 1;
         refuse = fail;
         request_callback("id", "[]", old);
+        if (fail) action_callback(&instance, action_token);
         refuse = 0;
         assert(!unbind_in_hold && !slots && holds == drops && !invocations);
         assert(calls == called + !fail && rejects == rejected + fail && stops == stopped + fail);
@@ -328,6 +338,61 @@ static void test_deferred_actions(void)
     assert(calls == initial + 11 && !script_depth);
 }
 
+static void test_replies(void)
+{
+    webview_t w = &instance;
+    assert(!slots && !replies);
+    assert(xl_webview_post_reply(w, NULL, 0, "") == WEBVIEW_ERROR_INVALID_ARGUMENT);
+    assert(xl_webview_post_reply(w, "id", 0, NULL) == WEBVIEW_ERROR_INVALID_ARGUMENT);
+    out_of_memory = 1;
+    assert(xl_webview_post_reply(w, "id", 0, "") == WEBVIEW_ERROR_UNSPECIFIED);
+    out_of_memory = 0;
+    dispatch_status = WEBVIEW_ERROR_CANCELED;
+    assert(xl_webview_post_reply(w, "id", 0, "") == dispatch_status);
+    dispatch_status = WEBVIEW_ERROR_OK;
+    action_callback(w, action_token);
+    assert(!slots && !replies);
+
+    struct webview_session *s = session_allocate();
+    assert(s);
+    s->window = w;
+    char key[] = "x\"\\\n";
+    char value[] = "\t\"A\\\"B\"\r";
+    expected_reply = "window.__webview__.onReply(\"x\\\"\\\\\\u000a\", -2147483648, "
+                     "\"\\u0009\\\"A\\\\\\\"B\\\"\\u000d\");";
+    assert(!xl_webview_session_return(s, key, INT32_MIN, value));
+    key[0] = value[0] = '\0';
+    void *old = action_token;
+    action_callback(w, old);
+    action_callback(w, old);
+    assert(replies == 1 && !slots && !s->users);
+
+    expected_reply = "window.__webview__.onReply(\"\", 0, undefined);";
+    ++script_depth;
+    assert(!xl_webview_session_return(s, "", 0, ""));
+    action_callback(w, action_token);
+    assert(!slots && pending_head && replies == 1);
+    finish_script();
+    action_callback(w, action_token);
+    assert(replies == 2 && !pending_head && !slots);
+
+    assert(!xl_webview_session_return(s, "", 0, ""));
+    native_closed = 1;
+    action_callback(w, action_token);
+    native_closed = 0;
+    assert(!slots && replies == 2);
+    assert(!xl_webview_session_return(s, "", 0, ""));
+    old = action_token;
+    assert(!xl_webview_session_close(s, 0));
+    xl_webview_session_drop(s);
+    assert(!xl_webview_post_reply(w, "", 0, ""));
+    action_callback(w, old);
+    assert(replies == 2 && slots);
+    action_callback(w, action_token);
+    assert(replies == 3 && !slots);
+    expected_reply = NULL;
+}
+
 int main(void)
 {
     const webview_version_info_t *version = webview_version();
@@ -345,6 +410,7 @@ int main(void)
     assert(!xl_webview_bind(w, "host", handler, w, &owner));
     refuse = 1;
     request_callback("id", "[]", request_token);
+    action_callback(w, action_token);
     assert(rejects == 1 && stops == 1 && !calls && holds == 1 && !drops);
     refuse = 0;
     void *old = request_token;
@@ -412,5 +478,6 @@ int main(void)
     assert(stops == before + 1 && !active_loop);
     test_reentrant_owner();
     test_deferred_actions();
+    test_replies();
     return 0;
 }

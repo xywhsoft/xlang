@@ -13,6 +13,7 @@ typedef int (*xl_webview_handler)(void *, void *);
 typedef int (*xl_webview_action)(void *);
 
 void *xl_webview_create_detailed(int debug, void *host, xl_webview_handler report, void *user);
+int xl_webview_post_reply(void *window, const char *id, int status, const char *json);
 int xl_webview_run_binding(void *window, const char *name, xl_webview_handler handler, void *user);
 int xl_webview_bind(void *window, const char *name, xl_webview_handler handler, void *user,
                    const xl_webview_callback_owner *owner);

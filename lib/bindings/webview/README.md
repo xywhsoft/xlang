@@ -57,6 +57,21 @@ already in progress. Keep the window alive through its GUI loop and close it
 explicitly when callbacks capture the window. Register a binding only on
 content you trust to call the native handler.
 
+## 同时处理多个请求
+
+运行 `examples/pick_list.xl` 可查看两行拣货单。页面同时查询笔和笔记本，宿主保存两个
+请求 ID，先返回笔记本缺货的原因，再确认笔的库位和预留数量。页面用
+`Promise.allSettled` 按原有行序显示结果。示例使用内存数据，核对两行后自动退出。
+
+`reply`、`replyStatus`、`returnStatus` 和同步绑定在提交时复制 ID 和结果。
+空字符串表示 JavaScript 的 `undefined`，非空结果应为 JSON 文本。非零状态拒绝请求。
+如需让页面确认收件，请像范例那样由页面另行调用宿主。提交成功只表示已入队。
+窗口关闭会撤销尚未执行的回复。工作线程应保留窗口并在 GUI 线程显式关闭前结束。
+
+WebView 0.12.0 的 `resolve` 把浏览器对象捕获到异步回调中。为避免销毁期间投递给已释放的对象，
+托管接口按同版本的 `onReply` 协议编码参数，交给可撤销的投递队列，在 GUI 线程调用
+`webview_eval`。原生兼容入口 `xl_webview_return` 仍直通 SDK，调用方须确保回复执行前浏览器一直有效。
+
 ## 请求中更换绑定
 
 运行 `examples/shift_handover.xl` 可查看交班流程。页面第一次调用 `shift()` 取得批次和件数，

@@ -1,0 +1,46 @@
+import webview
+
+// Complete two stock checks together. Promise identity follows the request ID,
+// even when the unavailable item is answered first.
+func main(...)
+    auto window = webview.Window()
+    string available = ""
+    string shortage = ""
+    bool finished = false
+    try
+        window.title("Pick list · Order 417")
+        window.size(440, 265)
+        window.bind("reserveItem", func(string id, string args)
+            if args == "[41,3]" then
+                available = id
+            elseif args == "[72,5]" then
+                shortage = id
+            else
+                window.reply(id, "{\"reason\":\"Unknown line\"}", true)
+                return
+            end
+            if available == "" or shortage == "" then return end
+            window.reply(shortage, "{\"reason\":\"Short by 2\",\"left\":3}", true)
+            window.reply(available, "{\"bin\":\"A-04\",\"count\":3}")
+        end)
+        window.bind("listReady", func(string id, string args)
+            finished = args == "[\"A-04\",3,3]"
+            window.reply(id)
+            window.stop()
+        end)
+        window.html("<meta charset='utf-8'><style>body{font:16px system-ui;color:#243442;margin:26px}" +
+            "h1{font-size:18px}p{padding:12px;background:#e3f5eb}p:last-of-type{background:#fff1d3}</style>" +
+            "<h1>417 · Pick list</h1><p id='ready'>Checking pens…</p><p id='hold'>Checking notebooks…</p>" +
+            "<script>Promise.allSettled([reserveItem(41,3),reserveItem(72,5)]).then(([pens,pads])=>{" +
+            "if(pens.status!=='fulfilled'||pads.status!=='rejected')return listReady(false);" +
+            "const p=pens.value,n=pads.reason;" +
+            "document.getElementById('ready').textContent='Pens × '+p.count+' · Bin '+p.bin;" +
+            "document.getElementById('hold').textContent='Notebooks × 5 · '+n.reason;" +
+            "return listReady(p.bin,p.count,n.left)}).catch(()=>listReady(false))</script>")
+        window.run()
+        assert(finished and available != shortage)
+    finally
+        window.close()
+    end
+    print("Pick list 417 ready, 3 pens reserved, 2 notebooks short")
+end

@@ -2,6 +2,7 @@
 #include "../include/webview_binding_abi.h"
 #include "webview_diagnostics.h"
 #include <stdint.h>
+#include <stdio.h>
 #include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
@@ -29,7 +30,7 @@ struct slot {
     xl_webview_action action;
     void *user;
     xl_webview_callback_owner owner;
-    char name[];
+    char payload[];
 };
 
 struct invocation {
@@ -49,23 +50,30 @@ static int terminate_loop(webview_t source)
     return webview_terminate(active_loop ? active_loop : source);
 }
 
+static struct slot *allocate_slot(webview_t window, size_t size)
+{
+    if (size > SIZE_MAX - sizeof(struct slot)) return NULL;
+    struct slot *slot = calloc(1, sizeof(*slot) + size);
+    if (!slot) return NULL;
+    atomic_init(&slot->references, 1);
+    slot->window = window;
+    return slot;
+}
+
 static struct slot *make_slot(webview_t window, const char *name, void *user,
                               const xl_webview_callback_owner *owner)
 {
     if (!owner || !owner->Hold || !owner->Drop || !user) return NULL;
     size_t size = name ? strlen(name) + 1 : 1;
-    if (size > SIZE_MAX - sizeof(struct slot)) return NULL;
-    struct slot *slot = calloc(1, sizeof(*slot) + size);
+    struct slot *slot = allocate_slot(window, size);
     if (!slot) return NULL;
     if (!owner->Hold(user)) {
         free(slot);
         return NULL;
     }
-    atomic_init(&slot->references, 1);
-    slot->window = window;
     slot->user = user;
     slot->owner = *owner;
-    if (name) memcpy(slot->name, name, size);
+    if (name) memcpy(slot->payload, name, size);
     return slot;
 }
 
@@ -117,7 +125,7 @@ static struct slot *retire_slots(webview_t window, const char *name)
     lock_slots();
     for (struct slot **at = &slots; *at;) {
         struct slot *slot = *at;
-        if (slot->window == window && (!name || (slot->handler && strcmp(name, slot->name) == 0))) {
+        if (slot->window == window && (!name || (slot->handler && strcmp(name, slot->payload) == 0))) {
             *at = slot->next;
             slot->next = retired;
             retired = slot;
@@ -230,6 +238,7 @@ XL_EXPORT int xl_webview_init(void *w, const char *js)
     return status;
 }
 XL_EXPORT int xl_webview_eval(void *w, const char *js) { return webview_eval(w, js); }
+// Raw C compatibility entry point. Managed replies use a cancellable slot.
 XL_EXPORT int xl_webview_return(void *w, const char *id, int status, const char *json)
 {
     return webview_return(w, id, status, json);
@@ -275,7 +284,7 @@ static void on_request(const char *id, const char *json, void *serial)
     release_slot(slot);
     struct request request = {id, json};
     if (!handler || handler(&request, user) != 0) {
-        if (webview_get_window(window)) webview_return(window, id, 1, "null");
+        if (webview_get_window(window)) xl_webview_post_reply(window, id, 1, "null");
         terminate_loop(window);
     }
     if (handler) owner.Drop(user);
@@ -387,6 +396,76 @@ static bool borrowed_reference(const void *context) { return context != NULL; }
 static const xl_webview_callback_owner borrowed_owner = {
     .Hold = borrowed_reference, .Drop = borrowed_reference
 };
+
+// In 0.12.0 resolve() queues a lambda capturing the engine. The Windows
+// destructor releases the controller before draining that queue, and GTK
+// hosts can keep pumping after destruction. Keep the same onReply protocol
+// but queue only a slot token. Closing the window retires the script too.
+static size_t quoted_text(char *out, const char *text)
+{
+    static const char digits[] = "0123456789abcdef";
+    size_t n = 1;
+    if (out) out[0] = '"';
+    for (const unsigned char *s = (const unsigned char *)text; *s; ++s) {
+        if (n > SIZE_MAX - 7) return SIZE_MAX;
+        if (*s < 32 || *s == 127) {
+            if (out) {
+                memcpy(out + n, "\\u00", 4);
+                out[n + 4] = digits[*s >> 4];
+                out[n + 5] = digits[*s & 15];
+            }
+            n += 6;
+        } else {
+            if (*s == '"' || *s == '\\') {
+                if (out) out[n] = '\\';
+                ++n;
+            }
+            if (out) out[n] = (char)*s;
+            ++n;
+        }
+    }
+    if (out) out[n] = '"';
+    return n + 1;
+}
+
+static int eval_reply(void *user)
+{
+    struct slot *reply = user;
+    // As in resolve(), the caller has already received the queue status.
+    webview_eval(reply->window, reply->payload);
+    return 0;
+}
+
+XL_EXPORT int xl_webview_post_reply(void *w, const char *id, int status, const char *json)
+{
+    if (!w || !id || !json) return WEBVIEW_ERROR_INVALID_ARGUMENT;
+    static const char prefix[] = "window.__webview__.onReply(";
+    static const char empty[] = "undefined";
+    char middle[32];
+    int used = snprintf(middle, sizeof(middle), ", %d, ", status);
+    if (used < 0 || (size_t)used >= sizeof(middle)) return WEBVIEW_ERROR_UNSPECIFIED;
+
+    size_t size = sizeof(prefix) - 1 + (size_t)used + sizeof(");");
+    size_t key = quoted_text(NULL, id);
+    size_t value = *json ? quoted_text(NULL, json) : sizeof(empty) - 1;
+    if (key > SIZE_MAX - size || value > SIZE_MAX - size - key) return WEBVIEW_ERROR_UNSPECIFIED;
+    struct slot *slot = allocate_slot(w, size + key + value);
+    if (!slot) return WEBVIEW_ERROR_UNSPECIFIED;
+    slot->user = slot;
+    slot->owner = borrowed_owner;
+    slot->action = eval_reply;
+
+    char *out = slot->payload;
+    memcpy(out, prefix, sizeof(prefix) - 1);
+    out += sizeof(prefix) - 1;
+    out += quoted_text(out, id);
+    memcpy(out, middle, (size_t)used);
+    out += used;
+    if (*json) quoted_text(out, json);
+    else memcpy(out, empty, value);
+    memcpy(out + value, ");", sizeof(");"));
+    return post_action(slot);
+}
 
 static int stop_on_gui_thread(void *window)
 {
@@ -545,7 +624,7 @@ XL_EXPORT int xl_webview_session_return(void *opaque, const char *id, int status
 {
     webview_t w = session_enter(opaque, false);
     if (!w) return WEBVIEW_ERROR_INVALID_STATE;
-    return session_leave(opaque, xl_webview_return(w, id, status, json));
+    return session_leave(opaque, xl_webview_post_reply(w, id, status, json));
 }
 
 XL_EXPORT int xl_webview_session_close(void *opaque, int repeated_ok)
