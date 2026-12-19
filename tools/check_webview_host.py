@@ -51,6 +51,8 @@ def main():
     search = 'PATH' if windows else 'LD_LIBRARY_PATH'
     cases = {'test/hosted.xl': 'WebView external host ok',
              'test/unavailable.xl': 'WebView unavailable backend ok'}
+    if (source / 'test/native_close.xl').is_file():
+        cases['test/native_close.xl'] = 'WebView native close ok'
     engine = [cli.with_name(name) for name in (('xl.dll', 'xlc.dll') if windows else ('libxl.so', 'libxlc.so'))]
     inputs = [cli, *engine, header, binding, manifest, *source.glob('native/*'), *source.glob('include/*.h'),
               *source.glob('src/*.xl'), *(source / name for name in cases),

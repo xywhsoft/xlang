@@ -1,0 +1,51 @@
+import webview
+import webviewfixture
+
+func main(...)
+    auto first = webview.Window()
+    auto other = webview.Window()
+    bool delivered = false
+    bool late = false
+    bool finished = false
+    try
+        assert first.isOpen() and other.isOpen()
+        other.dispatch(func()
+            first.dispatch(func()
+                late = true
+            end)
+            assert webviewfixture.nativeClose(first.nativeWindow()) == 1
+            assert not first.isOpen() and other.isOpen()
+            assert first.titleStatus("after close") == webview.WEBVIEW_ERROR_INVALID_STATE
+            assert first.tryNativeHandle(webview.WEBVIEW_NATIVE_HANDLE_KIND_BROWSER_CONTROLLER) == null
+            assert first.closeStatus() == webview.WEBVIEW_ERROR_INVALID_STATE
+            assert first.dispatchStatus(func()
+                late = true
+            end) == webview.WEBVIEW_ERROR_INVALID_STATE
+            other.title("Second window")
+            other.dispatch(func()
+                delivered = true
+                other.stop()
+            end)
+        end)
+        first.run()
+        assert delivered and not late and not first.isOpen()
+        assert first.runStatus() == webview.WEBVIEW_ERROR_INVALID_STATE
+        assert first.closeStatus() == webview.WEBVIEW_ERROR_OK
+        assert first.closeStatus() == webview.WEBVIEW_ERROR_INVALID_STATE
+        assert other.isOpen()
+        other.dispatch(func()
+            assert webviewfixture.nativeClose(other.nativeWindow()) == 1
+            assert not other.isOpen()
+            finished = true
+        end)
+        // The last native top-level closes the event loop by itself.
+        other.runWith("unused", func(string id, string request)
+            late = true
+        end)
+        assert finished and not late and not other.isOpen()
+    finally
+        first.close()
+        other.close()
+    end
+    print("WebView native close ok")
+end

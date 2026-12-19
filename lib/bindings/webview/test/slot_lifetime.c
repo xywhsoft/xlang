@@ -15,6 +15,7 @@ static void *allocate(size_t n, size_t size)
 }
 
 #define calloc allocate
+#define webview_get_window test_get_window
 #define webview_bind test_bind
 #define webview_unbind test_unbind
 #define webview_dispatch test_dispatch
@@ -50,12 +51,21 @@ static void yield_to_worker(void)
 }
 
 static char instance;
+static int native_closed, close_while_binding;
+
+void *test_get_window(webview_t w)
+{
+    return native_closed ? NULL : w;
+}
 static unsigned holds, drops, calls, rejects, stops;
 static int pump_sibling, unbind_in_hold;
 static int refuse, run_status, unbind_status, dispatch_status;
 static void (*request_callback)(const char *, const char *, void *);
 static void (*action_callback)(webview_t, void *);
 static void *request_token, *action_token;
+static void *reposts[2];
+static unsigned repost_count;
+static int track_reposts;
 
 webview_error_t test_bind(webview_t w, const char *name,
                           void (*fn)(const char *, const char *, void *), void *token)
@@ -63,6 +73,7 @@ webview_error_t test_bind(webview_t w, const char *name,
     assert(w == &instance && strcmp(name, "host") == 0);
     request_callback = fn;
     request_token = token;
+    if (close_while_binding) native_closed = 1;
     return WEBVIEW_ERROR_OK;
 }
 
@@ -71,6 +82,10 @@ webview_error_t test_dispatch(webview_t w, void (*fn)(webview_t, void *), void *
     assert(w == &instance);
     action_callback = fn;
     action_token = token;
+    if (track_reposts) {
+        assert(repost_count < 2);
+        reposts[repost_count++] = token;
+    }
     if (atomic_load(&submission) == 1) {
         atomic_store(&submission, 2);
         while (atomic_load(&submission) == 2) yield_to_worker();
@@ -101,7 +116,7 @@ webview_error_t test_return(webview_t w, const char *id, int status, const char 
 webview_error_t test_run(webview_t w)
 {
     static char sibling;
-    assert(w == &instance && active_loop == w);
+    assert(!native_closed && w == &instance && active_loop == w);
     assert(xl_webview_run(&sibling) == WEBVIEW_ERROR_INVALID_STATE);
     assert(xl_webview_destroy(w) == WEBVIEW_ERROR_INVALID_STATE);
     if (pump_sibling) {
@@ -261,6 +276,58 @@ static void test_reentrant_owner(void)
     }
 }
 
+static int second_action(void *user)
+{
+    assert(user == &instance);
+    calls += 10;
+    return 0;
+}
+
+static void test_deferred_actions(void)
+{
+    webview_t w = &instance;
+    unsigned initial = calls;
+    xl_webview_callback_owner owner = {.Hold = hold, .Drop = drop};
+    assert(!slots && !script_depth && !pending_head && !pending_tail);
+    script_depth = 2;
+    assert(!xl_webview_dispatch(w, action, w, &owner));
+    void *first = action_token;
+    action_callback(w, first);
+    assert(!xl_webview_dispatch(w, second_action, w, &owner));
+    void *second = action_token;
+    action_callback(w, second);
+    assert(!slots && calls == initial && holds == drops + 2);
+    track_reposts = 1;
+    finish_script();
+    assert(!repost_count);
+    finish_script();
+    track_reposts = 0;
+    assert(repost_count == 2 && !pending_head && !pending_tail);
+    action_callback(w, first);
+    action_callback(w, second);
+    assert(calls == initial);
+    action_callback(w, reposts[0]);
+    assert(calls == initial + 1);
+    action_callback(w, reposts[1]);
+    assert(calls == initial + 11 && holds == drops && !slots);
+
+    ++script_depth;
+    assert(!xl_webview_dispatch(w, action, w, &owner));
+    action_callback(w, action_token);
+    dispatch_status = WEBVIEW_ERROR_CANCELED;
+    finish_script();
+    dispatch_status = WEBVIEW_ERROR_OK;
+    assert(!pending_head && !pending_tail && !slots && holds == drops);
+
+    ++script_depth;
+    assert(!xl_webview_dispatch(w, action, w, &owner));
+    action_callback(w, action_token);
+    assert(!xl_webview_destroy(w));
+    finish_script();
+    assert(!pending_head && !pending_tail && !slots && holds == drops);
+    assert(calls == initial + 11 && !script_depth);
+}
+
 int main(void)
 {
     const webview_version_info_t *version = webview_version();
@@ -312,11 +379,38 @@ int main(void)
     assert(calls == 2 && holds == drops && !slots && rejects == 1 && stops == 1);
     test_session_close();
 
+    // Already queued callbacks must release their owner even when the
+    // native top-level is gone and the C++ session has not been closed.
+    unsigned initial = calls;
+    struct webview_session *gone = session_allocate();
+    assert(gone);
+    gone->window = w;
+    assert(!xl_webview_bind(w, "host", handler, w, &owner));
+    assert(!xl_webview_session_dispatch(gone, action, w, &owner));
+    native_closed = 1;
+    request_callback("id", "[]", request_token);
+    action_callback(w, action_token);
+    assert(calls == initial && holds == drops + 1);
+    assert(!xl_webview_session_window(gone));
+    assert(xl_webview_session_dispatch(gone, action, w, &owner) == WEBVIEW_ERROR_INVALID_STATE);
+    assert(xl_webview_session_return(gone, "id", 0, "null") == WEBVIEW_ERROR_INVALID_STATE);
+    assert(!xl_webview_session_close(gone, 0));
+    assert(calls == initial && holds == drops && !slots);
+    xl_webview_session_drop(gone);
+    native_closed = 0;
+
+    close_while_binding = 1;
+    assert(!xl_webview_run_binding(w, "host", handler, w));
+    assert(native_closed && !slots && !active_loop);
+    request_callback("id", "[]", request_token);
+    assert(calls == initial);
+    native_closed = close_while_binding = 0;
     unsigned before = stops;
     run_status = WEBVIEW_ERROR_OK;
     pump_sibling = 1;
     assert(!xl_webview_run(w));
     assert(stops == before + 1 && !active_loop);
     test_reentrant_owner();
+    test_deferred_actions();
     return 0;
 }

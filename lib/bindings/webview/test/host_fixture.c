@@ -21,6 +21,16 @@ API void *fixture_create(void)
     return host;
 }
 
+API int fixture_native_close(void *window)
+{
+    HWND hwnd = window;
+    DWORD process = 0;
+    if (!hwnd || GetWindowThreadProcessId(hwnd, &process) != GetCurrentThreadId() ||
+        process != GetCurrentProcessId()) return 0;
+    SendMessageW(hwnd, WM_CLOSE, 0, 0);
+    return !IsWindow(hwnd);
+}
+
 API void fixture_pump(void)
 {
     MSG msg;
@@ -62,6 +72,13 @@ API void *fixture_create(void)
     GtkWidget *host = gtk_window_new(GTK_WINDOW_TOPLEVEL);
     g_signal_connect(host, "destroy", G_CALLBACK(destroyed), NULL);
     return host;
+}
+
+API int fixture_native_close(void *window)
+{
+    if (!window || !GTK_IS_WINDOW(window)) return 0;
+    gtk_widget_destroy(GTK_WIDGET(window));
+    return 1;
 }
 
 API void fixture_pump(void) { g_main_context_iteration(NULL, TRUE); }

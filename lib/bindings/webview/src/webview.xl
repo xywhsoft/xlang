@@ -205,6 +205,12 @@ export class Window
         return _title(nativeWindowHandle, value)
     end
 
+    // Only the GUI thread may query the backend. An OS-closed window
+    // still owns its browser until close() runs after the loop.
+    func isOpen() as bool
+        return _ownerWindow(self.handle) != null
+    end
+
     func nativeWindow() as point
         return _window(self.checked())
     end

@@ -23,6 +23,11 @@ func main(...)
         editor.bind("submitOrder", func(string id, string args)
             order = args
             editor.reply(id)
+            // The user can close the preview while the order page loads.
+            if not preview.isOpen() then
+                editor.stop()
+                return
+            end
             preview.html(style + "<h1>ORDER 104 / PACKING SLIP</h1><p id='line'></p><strong id='amount'></strong>" +
                 "<script>readOrder().then(([name,qty,cents])=>{const total=qty*cents;" +
                 "document.getElementById('line').textContent=qty+' × '+name;" +
@@ -31,6 +36,10 @@ func main(...)
         editor.html(style + "<h1>ORDER 104 / DETAILS</h1><p>Drawing pad · $12.50 each</p><strong>3 units</strong>" +
             "<script>submitOrder('Drawing pad',3,1250)</script>")
         editor.run()
+        if not rendered and (not preview.isOpen() or not editor.isOpen()) then
+            println("Order preview cancelled")
+            return
+        end
         assert rendered
     finally
         preview.close()

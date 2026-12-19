@@ -164,6 +164,31 @@ static bool in_callback(webview_t w)
     return false;
 }
 
+// WebView2 runs an inner message pump while adding a document script.
+// Hold any posted application actions until the outermost script call
+// returns. A close in that nested pump can prevent script completion.
+static _Thread_local unsigned script_depth;
+static _Thread_local struct slot *pending_head, *pending_tail;
+static void finish_script(void);
+
+static struct slot *cancel_pending(webview_t window)
+{
+    struct slot *retired = NULL;
+    pending_tail = NULL;
+    for (struct slot **link = &pending_head; *link;) {
+        struct slot *slot = *link;
+        if (slot->window == window) {
+            *link = slot->next;
+            slot->next = retired;
+            retired = slot;
+        } else {
+            pending_tail = slot;
+            link = &slot->next;
+        }
+    }
+    return retired;
+}
+
 XL_EXPORT int xl_webview_destroy(void *w)
 {
     if ((w && active_loop == w) || in_callback(w)) return WEBVIEW_ERROR_INVALID_STATE;
@@ -171,7 +196,9 @@ XL_EXPORT int xl_webview_destroy(void *w)
     // A native dispatch already queued by the engine only holds a serial
     // token. Detach slots before destroy can drain that queue.
     struct slot *retired = retire_slots(w, NULL);
+    struct slot *pending = cancel_pending(w);
     int status = webview_destroy(w);
+    release_slots(pending);
     release_slots(retired);
     return status;
 }
@@ -195,7 +222,13 @@ XL_EXPORT int xl_webview_size(void *w, int width, int height, int hint)
 }
 XL_EXPORT int xl_webview_html(void *w, const char *html) { return webview_set_html(w, html); }
 XL_EXPORT int xl_webview_url(void *w, const char *url) { return webview_navigate(w, url); }
-XL_EXPORT int xl_webview_init(void *w, const char *js) { return webview_init(w, js); }
+XL_EXPORT int xl_webview_init(void *w, const char *js)
+{
+    ++script_depth;
+    int status = webview_init(w, js);
+    finish_script();
+    return status;
+}
 XL_EXPORT int xl_webview_eval(void *w, const char *js) { return webview_eval(w, js); }
 XL_EXPORT int xl_webview_return(void *w, const char *id, int status, const char *json)
 {
@@ -230,6 +263,10 @@ static void on_request(const char *id, const char *json, void *serial)
     if (!slot) return;
 
     webview_t window = slot->window;
+    if (!webview_get_window(window)) {
+        release_slot(slot);
+        return;
+    }
     struct invocation scope = {invocations, window};
     invocations = &scope;
     xl_webview_callback_owner owner = slot->owner;
@@ -238,7 +275,7 @@ static void on_request(const char *id, const char *json, void *serial)
     release_slot(slot);
     struct request request = {id, json};
     if (!handler || handler(&request, user) != 0) {
-        webview_return(window, id, 1, "null");
+        if (webview_get_window(window)) webview_return(window, id, 1, "null");
         terminate_loop(window);
     }
     if (handler) owner.Drop(user);
@@ -257,7 +294,9 @@ static int bind_handler(void *w, const char *name, xl_webview_handler handler, v
         release_slot(slot);
         return WEBVIEW_ERROR_UNSPECIFIED;
     }
+    ++script_depth;
     int status = webview_bind(w, name, on_request, (void *)serial);
+    finish_script();
     if (status != WEBVIEW_ERROR_OK) release_slot(take_slot(serial));
     else if (registered) *registered = serial;
     return status;
@@ -269,22 +308,69 @@ XL_EXPORT int xl_webview_bind(void *w, const char *name, xl_webview_handler hand
     return bind_handler(w, name, handler, user, owner, NULL);
 }
 
+static int remove_script(void *w, const char *name)
+{
+    ++script_depth;
+    int status = webview_unbind(w, name);
+    finish_script();
+    return status;
+}
+
 XL_EXPORT int xl_webview_unbind(void *w, const char *name)
 {
-    int status = webview_unbind(w, name);
+    int status = remove_script(w, name);
     if (status == WEBVIEW_ERROR_OK) release_slots(retire_slots(w, name));
     return status;
 }
+
+static int stop_on_gui_thread(void *window);
 
 static void on_dispatch(webview_t window, void *serial)
 {
     struct slot *slot = take_slot((uintptr_t)serial);
     if (!slot) return;
+    if (script_depth) {
+        slot->next = NULL;
+        if (pending_tail) pending_tail->next = slot;
+        else pending_head = slot;
+        pending_tail = slot;
+        return;
+    }
     struct invocation scope = {invocations, window};
     invocations = &scope;
-    if (slot->action(slot->user) != 0) terminate_loop(window);
+    // Stop targets the shared event pump. Other queued actions belong to
+    // a live view and must not run after its native top-level was closed.
+    if ((slot->action == stop_on_gui_thread || webview_get_window(window)) &&
+        slot->action(slot->user) != 0) terminate_loop(window);
     release_slot(slot);
     invocations = scope.previous;
+}
+
+static int post_action(struct slot *slot)
+{
+    webview_t w = slot->window;
+    uintptr_t serial = publish(slot);
+    if (!serial) {
+        release_slot(slot);
+        return WEBVIEW_ERROR_UNSPECIFIED;
+    }
+    int status = webview_dispatch(w, on_dispatch, (void *)serial);
+    if (status != WEBVIEW_ERROR_OK) release_slot(take_slot(serial));
+    return status;
+}
+
+static void finish_script(void)
+{
+    if (--script_depth) return;
+    while (pending_head) {
+        struct slot *slot = pending_head;
+        pending_head = slot->next;
+        if (!pending_head) pending_tail = NULL;
+        // Republish with a new identifier. Late deliveries of the original
+        // message cannot consume the requeued action.
+        if (post_action(slot) != WEBVIEW_ERROR_OK && active_loop)
+            terminate_loop(active_loop);
+    }
 }
 
 XL_EXPORT int xl_webview_dispatch(void *w, xl_webview_action action, void *user,
@@ -294,14 +380,7 @@ XL_EXPORT int xl_webview_dispatch(void *w, xl_webview_action action, void *user,
     struct slot *slot = make_slot(w, NULL, user, owner);
     if (!slot) return WEBVIEW_ERROR_UNSPECIFIED;
     slot->action = action;
-    uintptr_t serial = publish(slot);
-    if (!serial) {
-        release_slot(slot);
-        return WEBVIEW_ERROR_UNSPECIFIED;
-    }
-    int status = webview_dispatch(w, on_dispatch, (void *)serial);
-    if (status != WEBVIEW_ERROR_OK) release_slot(take_slot(serial));
-    return status;
+    return post_action(slot);
 }
 
 static bool borrowed_reference(const void *context) { return context != NULL; }
@@ -343,12 +422,14 @@ XL_EXPORT int xl_webview_run_binding(void *w, const char *name, xl_webview_handl
     uintptr_t serial = 0;
     int status = bind_handler(w, name, call_synchronous, &binding, &borrowed_owner, &serial);
     if (status != WEBVIEW_ERROR_OK) return status;
-    int run_status = xl_webview_run(w);
+    // WebView2 can pump queued dispatches while installing a user script.
+    // If one closed this window, its quit message may already be consumed.
+    int run_status = webview_get_window(w) ? xl_webview_run(w) : WEBVIEW_ERROR_OK;
     // Detach even on native failure. No queued callback may use this stack
     // frame after return, and a replacement with the same name must survive.
     struct slot *original = take_slot(serial);
     if (!original) return run_status;
-    status = webview_unbind(w, name);
+    status = webview_get_window(w) ? remove_script(w, name) : WEBVIEW_ERROR_OK;
     release_slot(original);
     return run_status != WEBVIEW_ERROR_OK ? run_status : status;
 }
@@ -359,6 +440,7 @@ XL_EXPORT int xl_webview_run_binding(void *w, const char *name, xl_webview_handl
 struct webview_session {
     webview_t window;
     size_t users;
+    bool native_closed;
 #ifdef _WIN32
     DWORD owner;
 #else
@@ -415,14 +497,22 @@ XL_EXPORT void *xl_webview_session_create_detailed(int debug, void *host, xl_web
 XL_EXPORT void *xl_webview_session_window(void *opaque)
 {
     struct webview_session *s = opaque;
-    return s && session_owner(s) ? s->window : NULL;
+    if (!s || !session_owner(s) || !s->window || s->native_closed) return NULL;
+    if (webview_get_window(s->window)) return s->window;
+    // Both backends clear the UI window before destroying the C++ object.
+    // Publish that observation to workers, but keep the object for close().
+    lock_slots();
+    s->native_closed = true;
+    unlock_slots();
+    return NULL;
 }
 
-static webview_t session_enter(struct webview_session *s)
+static webview_t session_enter(struct webview_session *s, bool stopping)
 {
     if (!s) return NULL;
+    if (!stopping && session_owner(s) && !xl_webview_session_window(s)) return NULL;
     lock_slots();
-    webview_t window = s->window;
+    webview_t window = stopping || !s->native_closed ? s->window : NULL;
     if (window) ++s->users;
     unlock_slots();
     return window;
@@ -439,21 +529,21 @@ static int session_leave(struct webview_session *s, int status)
 XL_EXPORT int xl_webview_session_dispatch(void *opaque, xl_webview_action action, void *user,
                                            const xl_webview_callback_owner *owner)
 {
-    webview_t w = session_enter(opaque);
+    webview_t w = session_enter(opaque, false);
     if (!w) return WEBVIEW_ERROR_INVALID_STATE;
     return session_leave(opaque, xl_webview_dispatch(w, action, user, owner));
 }
 
 XL_EXPORT int xl_webview_session_stop(void *opaque)
 {
-    webview_t w = session_enter(opaque);
+    webview_t w = session_enter(opaque, true);
     if (!w) return WEBVIEW_ERROR_INVALID_STATE;
     return session_leave(opaque, xl_webview_stop(w));
 }
 
 XL_EXPORT int xl_webview_session_return(void *opaque, const char *id, int status, const char *json)
 {
-    webview_t w = session_enter(opaque);
+    webview_t w = session_enter(opaque, false);
     if (!w) return WEBVIEW_ERROR_INVALID_STATE;
     return session_leave(opaque, xl_webview_return(w, id, status, json));
 }
