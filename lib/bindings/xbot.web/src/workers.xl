@@ -1,0 +1,235 @@
+// The coordinator never shares a CDP connection between processes. Each
+// selected test has its own attempt history, even after a failed worker.
+class WorkerTask
+    int code = 2
+
+    async func run(Suite suite, RunConfig config, array<TestEntry> selected, string specification)
+        var plan = json.parse(specification)
+        string runId = string(plan["run"])
+        if not string.startsWith(runId, "run-") or path.name(runId) != runId then
+            throw ValueError "invalid worker run directory"
+        end
+        int number = int(plan["case"])
+        int index = int(plan["attempt"])
+        if index < 1 or index > config.retries + 1 then throw ValueError "invalid attempt" end
+        string root = path.join(config.outputDir, runId)
+        string id = "case-" + string(number) + "/" + string(index)
+        if not dir.exists(path.join(root, id)) then throw ValueError "worker directory missing" end
+        for item in selected
+            if item.number == number and item.name == plan["name"] then
+                auto attempt = Attempt(item.name, root, id, config)
+                try
+                    auto browser = await Browser.launch(config.executable, config.headless)
+                    attempt.product = browser.product
+                    try
+                        await suite.executeCase(browser, item, attempt, config)
+                    finally
+                        await browser.close()
+                    end
+                catch error
+                    attempt.cleanupError(error.message)
+                end
+                var result = attempt.result()
+                self.code = attempt.infrastructure ? 2 : (attempt.failure == "" ? 0 : 1)
+                return
+            end
+        end
+        throw ValueError "worker test selection differs from parent"
+    end
+end
+
+class WorkItem
+    TestEntry test
+    int attempt = 0
+    bool running = false
+    bool finished = false
+    var history = []
+
+    create(TestEntry test)
+        self.test = test
+    end
+
+    func id() as string
+        return "case-" + string(self.test.number) + "/" + string(self.attempt)
+    end
+
+    func accept(var result, int retries)
+        self.running = false
+        self.history.append(result)
+        self.finished = result["status"] == "passed" or self.attempt > retries
+    end
+
+    func finalResult() as var
+        var result = json.parse(json.stringify(self.history[self.history.length - 1]))
+        if self.attempt > 1 and result["status"] == "passed" then result["status"] = "flaky" end
+        result["attempts"] = self.history
+        return result
+    end
+end
+
+class WorkerProcess
+    WorkItem item
+    private Process child
+    private string work
+    private string folder
+    private int deadline
+    private bool closed = false
+
+    create(WorkItem item, string root, RunConfig config)
+        self.item = item
+        self.folder = path.join(root, item.id())
+        reportDirectory(self.folder)
+        // Keep the profile path short, independent of nested report paths.
+        self.work = dir.temp("", "xw-", "")
+        var args = os.args()
+        array<string> commandArgs = array[]
+        int index = 1
+        while index < args.length
+            commandArgs.append(string(args[index]))
+            index += 1
+        end
+        auto command = process.cmd(path.executable(), commandArgs)
+        var spec = {"run":path.name(root),"case":item.test.number,"name":item.test.name,"attempt":item.attempt}
+        command.env("XBOT_WEB_WORKER", json.stringify(spec))
+        command.env("TEMP", self.work)
+        command.env("TMP", self.work)
+        command.env("TMPDIR", self.work)
+        command.processGroup(true)
+        command.hideWindow(true)
+        command.stdio(process.stdin, process.stdioNull)
+        self.deadline = int(time.monotonic()) + config.testTimeoutMs + config.workerGraceMs
+        try
+            self.child = Process(command)
+        catch error
+            dir.delete(self.work)
+            throw IOError error.message
+        end
+        item.running = true
+    end
+
+    func ready() as bool
+        return not self.child.running or int(time.monotonic()) >= self.deadline
+    end
+
+    func close()
+        if self.closed then return end
+        if self.child.running then
+            self.child.killTree()
+            if self.child.wait(30000) == null then throw IOError "worker did not stop" end
+        end
+        int deadline = int(time.monotonic()) + 45000
+        while dir.exists(self.work)
+            try
+                if dir.clean(self.work) and dir.delete(self.work) then break end
+            catch error
+                // Descendant handles may retire after the worker exits.
+            end
+            if int(time.monotonic()) >= deadline then throw IOError "worker temporary directory not released" end
+            time.sleep(100)
+        end
+        self.closed = true
+    end
+
+    func collect() as var
+        if self.child.running then
+            self.close()
+            throw RuntimeError "worker deadline exceeded"
+        end
+        auto status = self.child.wait(0)
+        string filename = path.join(self.folder, "result.json")
+        string cleanup = ""
+        try
+            self.close()
+        catch error
+            cleanup = error.message
+        end
+        if status == null then throw IOError "worker status unavailable " + cleanup end
+        if not file.exists(filename) then throw IOError "worker exited without a report, exit " + string(status.code) end
+        var result = json.parse(file.readText(filename))
+        if result["attemptId"] != self.item.id() or result["name"] != self.item.test.name then
+            throw IOError "mismatched worker report"
+        end
+        int code = result["status"] == "passed" ? 0 : (result["status"] == "failed" ? 1 : 2)
+        if status.code != code then cleanup += " worker exit does not match report" end
+        if cleanup != "" then
+            result["cleanupError"] = string(result["cleanupError"]) + cleanup
+            result["status"] = "error"
+            reportText(filename, json.stringify(result, pretty=true))
+        end
+        return result
+    end
+end
+
+func failedWorker(WorkItem item, string root, RunConfig config, string errorText) as var
+    auto attempt = Attempt(item.test.name, root, item.id(), config)
+    reportDirectory(attempt.folder)
+    attempt.cleanupError(errorText)
+    attempt.screenshotError = "worker unavailable"
+    return attempt.result()
+end
+
+func closeWorkers(array<WorkerProcess> jobs)
+    for job in jobs
+        job.close()
+    end
+end
+
+func coordinateWorkers(RunConfig config, array<TestEntry> selected) as int
+    reportDirectory(config.outputDir)
+    string root = dir.temp(config.outputDir, "run-", "")
+    println("xbot.web " + root)
+    array<WorkItem> schedule = array[]
+    array<WorkerProcess> jobs = array[]
+    for entry in selected
+        schedule.append(WorkItem(entry))
+    end
+    try
+        bool pending = true
+        while pending
+            pending = false
+            for item in schedule
+                if not item.finished then
+                    pending = true
+                    if not item.running and jobs.length < config.workers then
+                        item.attempt += 1
+                        try
+                            jobs.append(WorkerProcess(item, root, config))
+                        catch error
+                            item.accept(failedWorker(item, root, config, error.message), config.retries)
+                        end
+                    end
+                end
+            end
+            array<WorkerProcess> active = array[]
+            for job in jobs
+                if job.ready() then
+                    var result = null
+                    try
+                        result = job.collect()
+                    catch error
+                        result = failedWorker(job.item, root, config, error.message)
+                    end
+                    job.item.accept(result, config.retries)
+                else
+                    active.append(job)
+                end
+            end
+            jobs = active
+            if jobs.length > 0 then time.sleep(25) end
+        end
+    finally
+        closeWorkers(jobs)
+    end
+    var results = []
+    int code = 0
+    string product = ""
+    for item in schedule
+        var finalCase = item.finalResult()
+        results.append(finalCase)
+        if finalCase["browser"] != null then product = string(finalCase["browser"]) end
+        if finalCase["status"] == "error" then code = 2 end
+        if finalCase["status"] == "failed" and code == 0 then code = 1 end
+        println(string(finalCase["status"]) + " " + item.test.name + " attempts " + string(item.attempt))
+    end
+    return publishRun(config, root, product, results, code, "")
+end

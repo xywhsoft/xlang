@@ -1,0 +1,32 @@
+from xbot.web import Suite, TestContext, expect
+
+// Both workers must be alive to cross the barrier. Retried work uses a
+// new context and does not need its original peer to still be running.
+async func rendezvous(TestContext t)
+    string root = path.dir(path.dir(t.outputDir))
+    string own = t.name == "group.left" ? "left" : "right"
+    string other = own == "left" ? "right" : "left"
+    if t.attemptNumber == 1 then
+        assert file.writeText(path.join(root, own), "ready")
+        while not file.exists(path.join(root, other))
+            if t.cancelled() then throw RuntimeError "no concurrent worker" end
+            time.sleep(50)
+        end
+    end
+    await t.page.goto("/")
+    var fresh = await t.page.evaluate("localStorage.getItem('attempt') === null")
+    if not bool(fresh) then throw RuntimeError "retry reused browser state" end
+    var stored = await t.page.evaluate("localStorage.setItem('attempt','used'); true")
+    if own == "right" and t.attemptNumber == 1 then throw RuntimeError "first attempt failed" end
+    await expect(t.page.getByRole("button", "Save")).toBeVisible()
+end
+
+func main(...) as int
+    string spec = env.get("XBOT_WEB_WORKER") ?? ""
+    if spec != "" and string.contains(spec, "lost.worker") then return 17 end
+    auto suite = Suite()
+    suite.add("group.left", rendezvous)
+    suite.add("group.right", rendezvous)
+    suite.add("lost.worker", rendezvous)
+    return suite.run(arg)
+end

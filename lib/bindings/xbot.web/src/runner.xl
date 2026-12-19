@@ -3,6 +3,7 @@ export class TestContext
     Page page
     string id
     string outputDir
+    int attemptNumber
     string name
 
     create(BrowserContext context, Page page, string folder, string name)
@@ -10,6 +11,7 @@ export class TestContext
         self.page = page
         self.id = context.scope.runId + "/" + context.scope.attemptId
         self.outputDir = folder
+        self.attemptNumber = int(path.name(folder))
         self.name = name
     end
 
@@ -42,6 +44,7 @@ class Attempt
     string cleanup = ""
     string attachment = ""
     string screenshotError = ""
+    string product = ""
     bool infrastructure = false
 
     create(string name, string root, string id, RunConfig config)
@@ -84,7 +87,7 @@ class Attempt
         var data = {"version":1,"runId":self.scope.runId,"attemptId":self.scope.attemptId,
             "name":self.name,"status":status,"durationMs":elapsed,"error":self.failure,
             "cleanupError":self.cleanup,"screenshot":self.attachment,"screenshotError":self.screenshotError,
-            "path":self.scope.lastPath,"truncated":self.scope.truncated}
+            "path":self.scope.lastPath,"truncated":self.scope.truncated,"browser":self.product}
         println(status + " " + self.name + " " + string(elapsed) + "ms")
         if self.failure != "" then println(self.failure) end
         if self.cleanup != "" then println(self.cleanup) end
@@ -184,6 +187,7 @@ export class Suite
             try
                 for item in selected
                     auto attempt = Attempt(item.name, folder, "case-" + string(item.number) + "/1", config)
+                    attempt.product = product
                     await self.executeCase(browser, item, attempt, config)
                     results.append(attempt.result())
                     if attempt.infrastructure then code = 2 end
@@ -217,6 +221,17 @@ export class Suite
                 return 3
             end
             self.exitCode = 2
+            if config.workers > 1 or config.retries > 0 then
+                string spec = env.get("XBOT_WEB_WORKER") ?? ""
+                if spec == "" then return coordinateWorkers(config, selected) end
+                auto worker = WorkerTask()
+                auto job = worker.run(self, config, selected, spec)
+                if not job.wait() then
+                    println(job.error())
+                    return 2
+                end
+                return worker.code
+            end
             auto task = self.execute(config, selected)
             if not task.wait() then
                 println(task.error())

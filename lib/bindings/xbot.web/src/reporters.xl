@@ -98,14 +98,22 @@ time{font-variant-numeric:tabular-nums}img{max-width:100%;max-height:420px;borde
     if summary["error"] != "" then html += "<pre>" + escapeMarkup(string(summary["error"])) + "</pre>" end
     array<string> cases = array[]
     for item in summary["results"]
-        cases.append(caseHtml(folder, item))
+        if item["attempts"] != null then
+            cases.append("<h2>" + escapeMarkup(string(item["name"])) + " · " + escapeMarkup(string(item["status"])) + "</h2>")
+            for previous in item["attempts"]
+                cases.append(caseHtml(folder, previous))
+            end
+        else
+            cases.append(caseHtml(folder, item))
+        end
     end
     return html + string.join(cases, "\n") + "</html>"
 end
 
 func publishRun(RunConfig config, string folder, string product, var results, int code, string issue) as int
     var summary = {"version":1,"runId":path.name(folder),"browser":product,"exitCode":code,
-        "shard":config.shard,"shardTotal":config.shardTotal,"results":results,"error":issue}
+        "shard":config.shard,"shardTotal":config.shardTotal,"results":results,"error":issue,
+        "workers":config.workers,"retries":config.retries}
     reportText(path.join(folder, "report.json"), json.stringify(summary, pretty=true))
     try
         reportText(path.join(folder, "junit.xml"), junitReport(summary))

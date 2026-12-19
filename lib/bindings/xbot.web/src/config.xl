@@ -39,6 +39,14 @@ class RunConfig
     int expectTimeoutMs = 5000
     int shard = 1
     int shardTotal = 1
+    int workers = 1
+    int retries = 0
+    int workerGraceMs = 150000
+
+    func workerCount(int count)
+        if count < 1 or count > 16 then throw ValueError "expected 1..16 workers" end
+        self.workers = count
+    end
 
     func setShard(string argument)
         auto parts = string.split(argument, "/")
@@ -88,9 +96,13 @@ class RunConfig
             elseif key == "shard" then
                 self.setShard(configText(value))
             elseif key == "workers" then
-                if value != 1 then throw ValueError "expected workers=1" end
+                if not (value is int) then throw ValueError "expected worker count" end
+                self.workerCount(int(value))
             elseif key == "retries" then
-                if value != 0 then throw ValueError "expected retries=0" end
+                if not (value is int) or int(value) < 0 or int(value) > 5 then throw ValueError "expected 0..5 retries" end
+                self.retries = int(value)
+            elseif key == "workerGraceMs" then
+                self.workerGraceMs = configTimeout(value)
             else
                 throw ValueError "unknown setting " + string(key)
             end
@@ -104,7 +116,7 @@ class RunConfig
         var values = {}
         while i < argv.length
             string flag = string(argv[i])
-            if flag != "--config" and flag != "--grep" and flag != "--output" and flag != "--browser" and flag != "--shard" then
+            if flag != "--config" and flag != "--grep" and flag != "--output" and flag != "--browser" and flag != "--shard" and flag != "--workers" and flag != "--retries" then
                 throw ValueError "unknown option " + flag
             end
             if values[flag] != null or i+1 >= argv.length then throw ValueError "duplicate or missing value for " + flag end
@@ -118,5 +130,7 @@ class RunConfig
         if values["--output"] != null then self.outputDir = string(values["--output"]) end
         if values["--browser"] != null then self.executable = string(values["--browser"]) end
         if values["--shard"] != null then self.setShard(string(values["--shard"])) end
+        if values["--workers"] != null then self.workerCount(parseIndex(string(values["--workers"]), 16)) end
+        if values["--retries"] != null then self.retries = parseIndex(string(values["--retries"]), 5) end
     end
 end

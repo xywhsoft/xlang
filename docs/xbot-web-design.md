@@ -2,7 +2,7 @@
 
 **开发中。** `xcdp` 是独立的协议客户端。浏览器自动化是 [xbot](xbot-redesign.md) 的一项能力，页面操作、断言、测试运行器和报告统一放入 `xbot.web`。下文描述目标设计和验收指标，当前可用接口见 [xcdp 源码包](../lib/bindings/xcdp/README.md)和 [xbot.web 源码包](../lib/bindings/xbot.web/README.md)。
 
-已接通本机端点发现、协议命令与事件、独立上下文、导航、脚本执行、截图、基础输入、定位、断言和接口响应观察。应用可将页面交给 `xbot.UseWeb(page)` 获得 `AutomationDevice`。内置串行运行器支持按名称筛选、每次执行独立上下文、钩子、JSON 报告和失败截图。协议层由连接调用者驱动分发，暂不支持多个线程同时驱动同一连接。源码候选与本机发布目录独立维护。
+已接通本机端点发现、协议命令与事件、独立上下文、导航、脚本执行、截图、输入、定位、断言、接口响应观察、网络模拟、弹窗和跨进程框架。应用可将页面交给 `xbot.UseWeb(page)` 获得 `AutomationDevice`。内置运行器支持按名称筛选、独立上下文、钩子、进程并行、重试、分片、JSON、JUnit、HTML 报告和失败截图。协议层由连接调用者驱动分发，暂不支持多个线程同时驱动同一连接。源码候选与本机发布目录独立维护。
 
 ## 1. 先验收一个会重绘的购物车
 
@@ -199,7 +199,7 @@ xl run main.xlp -- --config webtest.json --grep cart
 }
 ```
 
-示例假定本机已启动测试站点。配置按命令行、项目文件、默认值的顺序取值，路径相对配置文件解析。未知字段或当前版本不支持的配置立即报错。首版仅支持一个 worker 且不重跑。退出码建议为 0 全部通过，1 用例失败，2 配置或基础设施故障，3 未选中用例，避免空跑被误判为成功。
+示例假定本机已启动测试站点。配置按命令行、项目文件、默认值的顺序取值，路径相对配置文件解析。未知字段或当前版本不支持的配置立即报错。默认串行且不重跑。支持 `--workers 1` 到 `--workers 16`、`--retries 0` 到 `--retries 5` 和 `--shard 1/2` 等分片。退出码为 0 全部最终通过，1 用例失败，2 配置或基础设施故障，3 未选中用例。
 
 ### 资源和扩展点
 
@@ -209,7 +209,7 @@ xl run main.xlp -- --config webtest.json --grep cart
 | 一个 worker | 独立持有浏览器和网络引擎，后续可注册 worker 级 fixture | 退出或故障时回收。并行版由父进程监控并限时终止失去响应的自有 worker |
 | 一次用例尝试 | `TestContext` 提供独立上下文、页面、取消信号、输出目录和执行 ID。提供 `beforeEach`、`afterEach` | 每次尝试结束先采集失败现场，然后按逆序释放已成功创建的资源 |
 
-- **隔离用例状态**　浏览器上下文隔离客户端数据。数据库、队列等服务端状态需用 fixture 按执行 ID 初始化和回收。并行版按文件分配 worker，文件内顺序执行。失败后重试使用新 worker 和新上下文。首次失败后通过标为 `flaky`，保留每次尝试。写入型测试须有可重置夹具才开启整例重跑。参见 [Playwright fixtures](https://playwright.dev/docs/test-fixtures)、[并行执行](https://playwright.dev/docs/test-parallel)和[重试语义](https://playwright.dev/docs/test-retries)。
+- **隔离用例状态**　浏览器上下文隔离客户端数据。数据库、队列等服务端状态需用 fixture 按执行 ID 初始化和回收。并行版按筛选和分片后的用例分配进程，每次尝试都有新的浏览器与上下文。首次失败后通过标为 `flaky`，保留每次尝试。写入型测试须有可重置夹具才开启整例重跑。参见 [Playwright fixtures](https://playwright.dev/docs/test-fixtures)、[并行执行](https://playwright.dev/docs/test-parallel)和[重试语义](https://playwright.dev/docs/test-retries)。
 - **统一计算截止时间**　按[项目时间合同](time-milliseconds.md)使用 `time.monotonic()`。实际截止时间为用例截止与本次操作截止的较小值，查询、等待、输入共享同一期限。用例超时触发协作取消，清理另给有限预算。首版进程内执行无法强制中断任意死循环，CI 应另设外层超时。
 - **定义报告事件**　事件记录版本、运行 ID、尝试 ID、有序序号、相对时间、步骤、结果和附件引用。报告插件只接收脱敏快照，不持有活页面。内置控制台和 JSON。后续 IDE 面板、JUnit 和 HTML 共用事件。报告写入失败须明确显示，并保留原始用例错误。
 - **保留失败现场**　默认输出 `<run>/<case>/<attempt>/` 下的 `result.json`、`steps.jsonl` 和可用时的 `failure.png`。路径使用受控 ID。用例记录最后 URL 路径、定位链、等待原因、候选摘要及控制台和网络摘要。丢失截图或截断日志都要标注原因。默认省略请求体、认证头、Cookie、查询值和输入值。截图可关闭或配置遮罩，遮罩失败时跳过截图。
@@ -256,6 +256,7 @@ FAIL cart.add-one  5000 ms  ActionTimeout
 | `python tools/check_xbot_parity.py` | 同一 Chromium 实例下的 Playwright、JIT、AOT 三端对照。开发机的 Node 需能加载 `playwright` |
 | `python tools/check_xbot_runner.py --example` | 在本地测试站上运行购物车工程 |
 | `python tools/check_xbot_runner.py` | 运行器正反例、退出码、隔离与附件 |
+| `python tools/check_xbot_workers.py` | 并行、失败后重试、进程提前退出和多次尝试报告 |
 | `python tools/check_xbot_redesign.py` | Windows 上现有设备和图像能力的离线回归，包含模拟 ADB |
 
 以上脚本默认校验、直接运行、构建并运行独立程序。开发环境中的普通 Chrome 或 Edge 验证不能替代固定版本、跨平台和参考套件验收。
