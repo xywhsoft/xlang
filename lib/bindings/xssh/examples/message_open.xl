@@ -1,0 +1,27 @@
+import "xssh" as s
+
+func main(...) as int
+    // 发起端公布自己的编号和接收能力。这里用内存代替实际传输。
+    auto wire = Buffer(64)
+    assert wire.resize(64)
+    auto ready, pending = s.Core.openInit(7, 256, 32, 64)
+    assert ready
+    auto sent, size = s.ChannelMessage.writeOpen(wire, "session", 7, 256, 32, b"")
+    assert sent == s.XSSH_OK
+    s.WireRange part
+    part.Size = size
+    auto status, request = s.ChannelMessage.readOpen(wire, part)
+    assert status == s.XSSH_OK
+    println(request.Sender, request.Window, request.MaxPacket)
+
+    // 接收端把自己的编号 12 和额度写入确认消息。
+    auto replied, endAt = s.ChannelMessage.writeOpenConfirmation(wire, request.Sender, 12, 96, 16, b"")
+    assert replied == s.XSSH_OK
+    part.Size = endAt
+    auto code, reply = s.ChannelMessage.readOpenConfirmation(wire, part)
+    assert code == s.XSSH_OK
+    auto committed, live = s.Core.confirmationCommit(pending, reply.Recipient, reply.Sender, reply.Window, reply.MaxPacket)
+    assert committed == s.XSSH_OK
+    println(live.Remote, s.Core.sendLimit(live))
+    return 0
+end

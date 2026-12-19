@@ -1,0 +1,30 @@
+import "xssh" as s
+
+func main(...) as int
+    auto wire = Buffer(15)
+    assert wire.resize(15)
+    c_uint maximum = 4294967295
+    auto adjust, endAt = s.ChannelMessage.writeWindowAdjust(wire, 12, maximum)
+    assert adjust == s.XSSH_OK and endAt == 9
+    s.WireRange part
+    part.Size = endAt
+    auto consumed, credit = s.ChannelMessage.readWindowAdjust(wire, part)
+    assert consumed == s.XSSH_OK and credit.Recipient == 12 and credit.Bytes == maximum
+    auto surplus, none = s.ChannelMessage.readWindowAdjust(wire)
+    assert surplus == s.XSSH_ERROR_PROTOCOL and none.Bytes == 0
+    auto wrote, size = s.ChannelMessage.writeExtendedData(wire, maximum, 77, b"\x80\0")
+    assert wrote == s.XSSH_OK and size == 15
+    auto raw = wire.toBytes()
+    assert raw == b"\x5f\xff\xff\xff\xff\0\0\0\x4d\0\0\0\x02\x80\0"
+    auto status, message = s.ChannelMessage.readExtendedData(raw)
+    assert status == s.XSSH_OK and message.Recipient == maximum and message.Type == 77
+    assert message.Data.Offset == 13 and message.Data.Size == 2
+
+    auto previous = wire.toBytes()
+    auto failed, same = s.ChannelMessage.writeExtendedData(wire, 3, s.XSSH_CHANNEL_EXTENDED_DATA_STDERR, b"ab", 1)
+    assert failed == s.XSSH_ERROR_SPACE and same == 1 and wire.toBytes() == previous
+    auto invalid, unchanged = s.ChannelMessage.writeData(wire, 7, b"", 16)
+    assert invalid == s.XSSH_ERROR_ARGUMENT and unchanged == 16 and wire.toBytes() == previous
+    println("xssh window credit, typed binary data and writer rollback passed")
+    return 0
+end

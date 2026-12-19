@@ -1,0 +1,34 @@
+import "xssh" as s
+
+func main(...) as int
+    auto wire = Buffer(16)
+    assert wire.resize(16)
+    auto status, size = s.ChannelMessage.writeRequest(wire, 3, "demo", false, b"\xff\0")
+    assert status == s.XSSH_OK and size == 16
+    auto raw = wire.toBytes()
+    assert raw == b"\x62\0\0\0\x03\0\0\0\x04demo\0\xff\0"
+    auto ok, request = s.ChannelMessage.readRequest(raw)
+    assert ok == s.XSSH_OK and not request.WantReply and request.Recipient == 3
+    assert request.Type.Offset == 9 and request.Type.Size == 4
+    assert request.Fields.Offset == 14 and request.Fields.Size == 2
+    auto invalid, unchanged = s.ChannelMessage.writeRequest(wire, 3, "a,b", false, b"")
+    assert invalid == s.XSSH_ERROR_ARGUMENT and unchanged == 0 and raw == wire.toBytes()
+
+    auto sent, used = s.GlobalMessage.writeRequest(wire, "demo", true, b"x\0y", 3)
+    assert sent == s.XSSH_OK and used == 16
+    s.WireRange part
+    part.Offset = 3
+    part.Size = 13
+    auto read, globalRequest = s.GlobalMessage.readRequest(wire.toBytes(), part)
+    assert read == s.XSSH_OK and globalRequest.WantReply
+    assert globalRequest.Name.Offset == 8 and globalRequest.Name.Size == 4
+    assert globalRequest.Fields.Offset == 13 and globalRequest.Fields.Size == 3
+    auto wrong, none = s.GlobalMessage.readRequest(raw)
+    assert wrong == s.XSSH_ERROR_PROTOCOL and none.Fields.Size == 0
+    auto malformed, blank = s.GlobalMessage.readRequest(b"\x50\0\0\0\x03a,b\x01")
+    assert malformed == s.XSSH_ERROR_PROTOCOL and not blank.WantReply
+    auto bad, old = s.GlobalMessage.writeRequest(wire, "", true, b"", 3)
+    assert bad == s.XSSH_ERROR_ARGUMENT and old == 3
+    println("xssh channel and global request types, reply flags and opaque tails passed")
+    return 0
+end

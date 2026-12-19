@@ -1,0 +1,40 @@
+import "xssh" as s
+
+func main(...) as int
+    auto raw = b"xx\x5e\0\0\0\x07\0\0\0\x03A\0Byy"
+    s.WireRange part
+    part.Offset = 2
+    part.Size = 12
+    auto status, msg = s.ChannelMessage.readData(raw, part)
+    assert status == s.XSSH_OK and msg.Recipient == 7 and msg.Data.Offset == 11 and msg.Data.Size == 3
+    auto ok, first, pos = s.WireReader.readByte(raw, msg.Data.Offset)
+    assert ok == s.XSSH_OK and first == 65 and pos == 12
+    auto mismatch, other = s.ChannelMessage.readExtendedData(raw, part)
+    assert mismatch == s.XSSH_ERROR_PROTOCOL and other.Recipient == 0 and other.Type == 0
+    assert other.Data.Offset == 0 and other.Data.Size == 0
+
+    part.Size = 13
+    auto tail, unused = s.ChannelMessage.readData(raw, part)
+    assert tail == s.XSSH_ERROR_PROTOCOL and unused.Data.Size == 0 and unused.Recipient == 0
+    for i in range(12)
+        part.Size = c_size(i)
+        auto short, empty = s.ChannelMessage.readData(raw, part)
+        assert short == s.XSSH_NEED_MORE and empty.Data.Size == 0 and empty.Data.Offset == 0
+    end
+    part.Offset = 16
+    part.Size = 0
+    assert s.GlobalMessage.readFailure(raw, part) == s.XSSH_NEED_MORE
+    part.Size = 1
+    assert s.GlobalMessage.readFailure(raw, part) == s.XSSH_ERROR_ARGUMENT
+    part.Offset = c_size(uint64(18446744073709551615))
+    auto outside, missing = s.ChannelMessage.readEof(raw, part)
+    assert outside == s.XSSH_ERROR_ARGUMENT and missing == 0
+    part.Offset = 2
+    part.Size = c_size(uint64(18446744073709551615))
+    auto over, none = s.GlobalMessage.readRequest(raw, part)
+    assert over == s.XSSH_ERROR_ARGUMENT and not none.WantReply and none.Name.Size == 0
+    auto blank, zero = s.ChannelMessage.readData(b"\x5e\0\0\0\x01\0\0\0\0")
+    assert blank == s.XSSH_OK and zero.Recipient == 1 and zero.Data.Offset == 9 and zero.Data.Size == 0
+    println("xssh message absolute ranges, exact length and every short prefix passed")
+    return 0
+end

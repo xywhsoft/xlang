@@ -1,0 +1,32 @@
+import "xssh" as s
+
+func main(...) as int
+    auto wire = Buffer(7)
+    assert wire.resize(7)
+    auto rejected, at = s.GlobalMessage.writeFailure(wire)
+    assert rejected == s.XSSH_OK and at == 1
+    auto accepted, used = s.GlobalMessage.writeSuccess(wire, b"\x01\0xyz", at)
+    assert accepted == s.XSSH_OK and used == 7
+    auto input = wire.toBytes()
+    assert input == b"\x52\x51\x01\0xyz"
+    assert s.GlobalMessage.readFailure(wire) == s.XSSH_ERROR_PROTOCOL
+    assert s.GlobalMessage.readFailure(b"\x52") == s.XSSH_OK
+    assert s.GlobalMessage.readFailure(b"") == s.XSSH_NEED_MORE
+    s.WireRange part
+    part.Size = at
+    assert s.GlobalMessage.readFailure(input, part) == s.XSSH_OK
+    part.Offset = at
+    part.Size = used - at
+    auto ok, fields = s.GlobalMessage.readSuccess(input, part)
+    assert ok == s.XSSH_OK and fields.Offset == 2 and fields.Size == 5
+    auto status, view = s.GlobalMessage.readSuccess(wire, part)
+    assert status == s.XSSH_OK and view.Offset == fields.Offset and view.Size == fields.Size
+    auto blank, tail = s.GlobalMessage.readSuccess(b"\x51")
+    assert blank == s.XSSH_OK and tail.Size == 0 and tail.Offset == 1
+    auto wrong, missing = s.GlobalMessage.readSuccess(wire)
+    assert wrong == s.XSSH_ERROR_PROTOCOL and missing.Offset == 0 and missing.Size == 0
+    auto full, same = s.GlobalMessage.writeFailure(wire, used)
+    assert full == s.XSSH_ERROR_SPACE and same == used and input == wire.toBytes()
+    println("xssh global success tails and strict single byte failures passed")
+    return 0
+end

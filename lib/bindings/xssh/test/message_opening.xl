@@ -1,0 +1,46 @@
+import "xssh" as s
+
+func main(...) as int
+    auto wire = Buffer(48)
+    assert wire.resize(48)
+    auto head, at = s.WireWriter.writeByte(wire, 6)
+    assert head == s.XSSH_OK and at == 1
+    auto written, endAt = s.ChannelMessage.writeOpen(wire, "demo", 7, 128, 16, b"x\0y", at)
+    assert written == s.XSSH_OK and endAt == 25
+    s.WireRange part
+    part.Offset = at
+    part.Size = endAt - at
+    auto code, msg = s.ChannelMessage.readOpen(wire.toBytes(), part)
+    assert code == s.XSSH_OK and msg.Type.Offset == 6 and msg.Type.Size == 4
+    assert msg.Fields.Offset == 22 and msg.Fields.Size == 3
+    assert msg.Sender == 7 and msg.Window == 128 and msg.MaxPacket == 16
+
+    auto confirmed, size = s.ChannelMessage.writeOpenConfirmation(wire, 7, 8, 64, 32, b"")
+    assert confirmed == s.XSSH_OK and size == 17
+    part.Offset = 0
+    part.Size = size
+    auto ok, reply = s.ChannelMessage.readOpenConfirmation(wire, part)
+    assert ok == s.XSSH_OK and reply.Recipient == 7 and reply.Sender == 8
+    assert reply.Window == 64 and reply.MaxPacket == 32 and reply.Fields.Offset == 17 and reply.Fields.Size == 0
+    auto before = wire.toBytes()
+    auto badName, same = s.ChannelMessage.writeOpen(wire, "a,b", 1, 128, 8, b"")
+    assert badName == s.XSSH_ERROR_ARGUMENT and same == 0
+    auto badSize, next = s.ChannelMessage.writeOpenConfirmation(wire, 1, 2, 64, 0, b"", 1)
+    assert badSize == s.XSSH_ERROR_ARGUMENT and next == 1 and before == wire.toBytes()
+
+    auto failed, total = s.ChannelMessage.writeOpenFailure(wire, 7, 2, "失败", "zh")
+    assert failed == s.XSSH_OK and total == 25
+    part.Size = total
+    auto status, issue = s.ChannelMessage.readOpenFailure(wire.toBytes(), part)
+    assert status == s.XSSH_OK and issue.Reason == 2 and issue.Recipient == 7
+    assert issue.Description.Offset == 13 and issue.Description.Size == 6
+    assert issue.Language.Offset == 23 and issue.Language.Size == 2
+    auto visible, after = s.ChannelMessage.writeOpenFailure(wire, 7, 1, "x", "a,b", 2)
+    assert visible == s.XSSH_OK and after == 23
+    auto invalid, prev = s.ChannelMessage.writeOpenFailure(wire, 7, 1, "x", "a b", 2)
+    assert invalid == s.XSSH_ERROR_ARGUMENT and prev == 2
+    auto malformed, missing = s.ChannelMessage.readOpenFailure(b"\x5c\0\0\0\x07\0\0\0\x03\0\0\0\x01\xff\0\0\0\0")
+    assert malformed == s.XSSH_ERROR_PROTOCOL and missing.Reason == 0 and missing.Description.Size == 0
+    println("xssh open extensions, confirmation and UTF-8 failure fields passed")
+    return 0
+end

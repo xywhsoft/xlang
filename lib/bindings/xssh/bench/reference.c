@@ -316,3 +316,43 @@ int xsshCoreReference(size_t count, int scenario, SshSample* sample)
     sample->Reallocations -= before.Reallocations;
     return 1;
 }
+
+int xsshMessageReference(size_t count, int scenario, SshSample* sample)
+{
+    const uint8 raw[] = {94, 0, 0, 0, 7, 0, 0, 0, 3, 'A', 0, 'B'};
+    const uint8 failure[] = {82};
+    const xbytesview payload = {raw, sizeof(raw)};
+    const xbytesview body = {raw + 9, 3};
+    const xstrview name = {"demo", 4};
+    uint8 wire[24] = {0};
+    memcpy(wire + 2, raw, sizeof(raw));
+    SshSample before;
+    xsshSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        if (scenario == 0 || scenario == 1 || scenario == 6 || scenario == 7) {
+            xsshchanneldata msg;
+            xbytesview part = (scenario == 0 || scenario == 7) ? payload : (xbytesview){wire + 2, sizeof(raw)};
+            if (xrtSshChannelDataRead(part, &msg) != XSSH_OK || msg.Recipient != 7 ||
+                msg.Data.Data != part.Data + 9 || msg.Data.Size != 3) return 0;
+        } else if (scenario == 2) {
+            xsshwriter writer = {wire, sizeof(wire), 2};
+            if (xrtSshChannelDataWrite(&writer, 7, body) != XSSH_OK || writer.Size != 14) return 0;
+        } else if (scenario == 3) {
+            xsshwriter writer = {wire, sizeof(wire), 0};
+            xsshglobalrequest request;
+            if (xrtSshGlobalRequestWrite(&writer, name, true, body) != XSSH_OK || writer.Size != 13 ||
+                xrtSshGlobalRequestRead((xbytesview){wire, writer.Size}, &request) != XSSH_OK ||
+                !request.WantReply || request.Fields.Data != wire + 10 || request.Fields.Size != 3) return 0;
+        } else if (scenario == 4) {
+            uint32 id = 0;
+            if (xrtSshChannelEofRead(payload, &id) != XSSH_ERROR_PROTOCOL || id != 0) return 0;
+        } else if (xrtSshGlobalFailureRead((xbytesview){failure, 1}) != XSSH_OK) return 0;
+    }
+    double elapsed = xrtTimer() - start;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return 1;
+}

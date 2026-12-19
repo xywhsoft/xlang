@@ -1,0 +1,22 @@
+import "xssh" as s
+
+func main(...) as int
+    // 全局请求独立于通道，不带通道编号。
+    auto wire = Buffer(64)
+    assert wire.resize(64)
+    auto sent, size = s.GlobalMessage.writeRequest(wire, "demo", true, b"\x01\x02")
+    assert sent == s.XSSH_OK
+    s.WireRange part
+    part.Size = size
+    auto code, request = s.GlobalMessage.readRequest(wire, part)
+    assert code == s.XSSH_OK
+    println(request.Name.Size, request.WantReply, request.Fields.Size)
+
+    // 假设应用不识别该请求。全局失败消息只有一个字节。
+    auto rejected, used = s.GlobalMessage.writeFailure(wire)
+    assert rejected == s.XSSH_OK
+    part.Size = used
+    assert s.GlobalMessage.readFailure(wire, part) == s.XSSH_OK
+    println(used)
+    return 0
+end

@@ -47,11 +47,11 @@ class WireMapping(unittest.TestCase):
         functions = self.table["functions"]
         self.assertEqual(set(mapping), set(ssh.wire(functions) | ssh.packet(functions) | ssh.codec(functions) |
                                             ssh.channel(functions) | ssh.reply_queue(functions) |
-                                            ssh.channel_core(functions)))
-        self.assertEqual(len(mapping), 109)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 124)
+                                            ssh.channel_core(functions) | ssh.messages(functions)))
+        self.assertEqual(len(mapping), 137)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 194)
         self.assertEqual(sum(row["direct"] for row in mapping.values()), 26)
-        self.assertEqual(len(constants), 27)
+        self.assertEqual(len(constants), 46)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
 
     def test_codec_native_operation(self):
@@ -62,6 +62,32 @@ class WireMapping(unittest.TestCase):
 
     def test_codec_padding(self):
         self.reject("src/codec.xl", "@c_sync_callback(2,-1,0,", "@c_sync_callback(3,-1,0,")
+
+    def test_message_constants(self):
+        self.reject("src/messages.xl", "XSSH_MSG_CHANNEL_DATA = 94", "XSSH_MSG_CHANNEL_DATA = 95")
+
+    def test_message_width(self):
+        self.reject("src/messages.xl", "c_uint MaxPacket", "c_uchar MaxPacket")
+
+    def test_message_subrange(self):
+        self.reject("include/xlang_xssh_messages.h", "range->Size > length - range->Offset", "range->Size > length")
+
+    def test_message_field_base(self):
+        self.reject("include/xlang_xssh_messages.h", "xl6SshMessageRange(input, value.Type.Data",
+                    "xl6SshMessageRange(payload.Data, value.Type.Data")
+
+    def test_message_kind(self):
+        self.reject("include/xlang_xssh_messages.h", "xrtSshChannelCloseWrite", "xrtSshChannelEofWrite")
+
+    def test_message_whole(self):
+        self.reject("include/xlang_xssh_messages.h", "return xl6SshChannelEofRead(input",
+                    "return xl6SshChannelCloseRead(input")
+
+    def test_message_language_overload(self):
+        self.reject("src/messages.xl", "readRequest(Buffer input, WireRange range)", "readRequest(Buffer input)")
+
+    def test_message_output_reset(self):
+        self.reject("include/xlang_xssh_messages.h", "*result = (XL6SshGlobalRequestView){0};", "")
 
     def test_core_phase(self):
         self.reject("src/channel_core.xl", "XSSH_CHANNEL_CORE_OPEN = 2", "XSSH_CHANNEL_CORE_OPEN = 3")

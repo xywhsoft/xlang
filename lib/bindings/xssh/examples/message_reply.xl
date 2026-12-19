@@ -1,0 +1,31 @@
+import "xssh" as s
+
+func main(...) as int
+    // 传输层按顺序交付回复。应用用队列把回复关联到请求编号。
+    auto pending = s.ReplyQueue.open(1)
+    try
+        auto wire = Buffer(64)
+        assert wire.resize(64)
+        auto sent, size = s.ChannelMessage.writeRequest(wire, 12, "demo", true, b"xyz")
+        assert sent == s.XSSH_OK and pending.push(41) == s.XSSH_OK
+
+        s.WireRange part
+        part.Size = size
+        auto status, request = s.ChannelMessage.readRequest(wire, part)
+        assert status == s.XSSH_OK and request.WantReply
+        println(request.Recipient, request.Fields.Size)
+
+        // 这里假设对端认可 demo 请求，回复使用发起端的编号 7。
+        auto replied, used = s.ChannelMessage.writeSuccess(wire, 7)
+        assert replied == s.XSSH_OK
+        part.Size = used
+        auto read, recipient = s.ChannelMessage.readSuccess(wire, part)
+        assert read == s.XSSH_OK and recipient == 7
+        auto ok, id = pending.pop()
+        assert ok == s.XSSH_OK
+        println(id, pending.count)
+    finally
+        pending.close()
+    end
+    return 0
+end

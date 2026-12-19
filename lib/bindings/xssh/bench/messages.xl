@@ -1,0 +1,99 @@
+import "xssh" as s
+
+extern "SshSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xsshSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xsshMessageReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto raw = b"\x5e\0\0\0\x07\0\0\0\x03A\0B"
+    auto data = b"A\0B"
+    auto name = "demo"
+    auto fail = b"\x52"
+    auto wire = Buffer(24)
+    assert wire.resize(24)
+    auto initial, at = s.WireWriter.writeBytes(wire, raw, 2)
+    assert initial == s.XSSH_OK and at == 14
+    s.WireRange part
+    part.Offset = 2
+    part.Size = 12
+    s.WireRange request
+    request.Size = 13
+    auto clipped = wire.toBytes()
+    auto whole = Buffer(12)
+    assert whole.resize(12)
+    auto copied, used = s.WireWriter.writeBytes(whole, raw)
+    assert copied == s.XSSH_OK and used == 12
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            auto code, msg = s.ChannelMessage.readData(raw)
+            assert code == s.XSSH_OK and msg.Recipient == 7 and msg.Data.Offset == 9 and msg.Data.Size == 3
+        elseif scenario == 1 then
+            auto code, msg = s.ChannelMessage.readData(wire, part)
+            assert code == s.XSSH_OK and msg.Recipient == 7 and msg.Data.Offset == 11 and msg.Data.Size == 3
+        elseif scenario == 2 then
+            auto code, endAt = s.ChannelMessage.writeData(wire, 7, data, 2)
+            assert code == s.XSSH_OK and endAt == 14
+        elseif scenario == 3 then
+            auto sent, size = s.GlobalMessage.writeRequest(wire, name, true, data)
+            assert sent == s.XSSH_OK and size == 13
+            auto ok, msg = s.GlobalMessage.readRequest(wire, request)
+            assert ok == s.XSSH_OK and msg.WantReply and msg.Fields.Offset == 10 and msg.Fields.Size == 3
+        elseif scenario == 4 then
+            auto status, id = s.ChannelMessage.readEof(raw)
+            assert status == s.XSSH_ERROR_PROTOCOL and id == 0
+        elseif scenario == 6 then
+            auto code, msg = s.ChannelMessage.readData(clipped, part)
+            assert code == s.XSSH_OK and msg.Recipient == 7 and msg.Data.Offset == 11 and msg.Data.Size == 3
+        elseif scenario == 7 then
+            auto code, msg = s.ChannelMessage.readData(whole)
+            assert code == s.XSSH_OK and msg.Recipient == 7 and msg.Data.Offset == 9 and msg.Data.Size == 3
+        else
+            assert s.GlobalMessage.readFailure(fail) == s.XSSH_OK
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    c_int mode = 0
+    if name == "range" then
+        mode = 1
+    elseif name == "write" then
+        mode = 2
+    elseif name == "request" then
+        mode = 3
+    elseif name == "reject" then
+        mode = 4
+    elseif name == "failure" then
+        mode = 5
+    elseif name == "bytes_range" then
+        mode = 6
+    elseif name == "buffer" then
+        mode = 7
+    else
+        assert name == "read"
+    end
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

@@ -1,0 +1,16 @@
+import "xssh" as s
+
+func main(...) as int
+    // 展示 UTF-8 说明与语言标签。范围使用字节数。
+    auto wire = Buffer(64)
+    assert wire.resize(64)
+    auto reason = s.XSSH_CHANNEL_OPEN_RESOURCE_SHORTAGE
+    auto sent, size = s.ChannelMessage.writeOpenFailure(wire, 7, reason, "资源不足", "zh-CN")
+    assert sent == s.XSSH_OK
+    s.WireRange part
+    part.Size = size
+    auto status, problem = s.ChannelMessage.readOpenFailure(wire, part)
+    assert status == s.XSSH_OK
+    println(problem.Recipient, problem.Reason, problem.Description.Size, problem.Language.Size)
+    return 0
+end

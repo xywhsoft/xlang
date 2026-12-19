@@ -1,0 +1,147 @@
+export const c_uint XSSH_CHANNEL_EXTENDED_DATA_STDERR = 1
+export const c_uint XSSH_CHANNEL_OPEN_ADMINISTRATIVELY_PROHIBITED = 1
+export const c_uint XSSH_CHANNEL_OPEN_CONNECT_FAILED = 2
+export const c_uint XSSH_CHANNEL_OPEN_UNKNOWN_CHANNEL_TYPE = 3
+export const c_uint XSSH_CHANNEL_OPEN_RESOURCE_SHORTAGE = 4
+export const c_uint XSSH_MSG_GLOBAL_REQUEST = 80
+export const c_uint XSSH_MSG_REQUEST_SUCCESS = 81
+export const c_uint XSSH_MSG_REQUEST_FAILURE = 82
+export const c_uint XSSH_MSG_CHANNEL_OPEN = 90
+export const c_uint XSSH_MSG_CHANNEL_OPEN_CONFIRMATION = 91
+export const c_uint XSSH_MSG_CHANNEL_OPEN_FAILURE = 92
+export const c_uint XSSH_MSG_CHANNEL_WINDOW_ADJUST = 93
+export const c_uint XSSH_MSG_CHANNEL_DATA = 94
+export const c_uint XSSH_MSG_CHANNEL_EXTENDED_DATA = 95
+export const c_uint XSSH_MSG_CHANNEL_EOF = 96
+export const c_uint XSSH_MSG_CHANNEL_CLOSE = 97
+export const c_uint XSSH_MSG_CHANNEL_REQUEST = 98
+export const c_uint XSSH_MSG_CHANNEL_SUCCESS = 99
+export const c_uint XSSH_MSG_CHANNEL_FAILURE = 100
+
+export extern "XL6SshChannelOpenView" struct ChannelOpenView @header("xlang_xssh_messages.h")
+    WireRange Type
+    c_uint Sender
+    c_uint Window
+    c_uint MaxPacket
+    WireRange Fields
+end
+
+export extern "XL6SshChannelOpenConfirmationView" struct ChannelOpenConfirmationView @header("xlang_xssh_messages.h")
+    c_uint Recipient
+    c_uint Sender
+    c_uint Window
+    c_uint MaxPacket
+    WireRange Fields
+end
+
+export extern "XL6SshChannelOpenFailureView" struct ChannelOpenFailureView @header("xlang_xssh_messages.h")
+    c_uint Recipient
+    c_uint Reason
+    WireRange Description
+    WireRange Language
+end
+
+export extern "XL6SshChannelWindowAdjustView" struct ChannelWindowAdjustView @header("xlang_xssh_messages.h")
+    c_uint Recipient
+    c_uint Bytes
+end
+
+export extern "XL6SshChannelDataView" struct ChannelDataView @header("xlang_xssh_messages.h")
+    c_uint Recipient
+    WireRange Data
+end
+
+export extern "XL6SshChannelExtendedDataView" struct ChannelExtendedDataView @header("xlang_xssh_messages.h")
+    c_uint Recipient
+    c_uint Type
+    WireRange Data
+end
+
+export extern "XL6SshChannelRequestView" struct ChannelRequestView @header("xlang_xssh_messages.h")
+    c_uint Recipient
+    WireRange Type
+    bool WantReply
+    WireRange Fields
+end
+
+export extern "XL6SshGlobalRequestView" struct GlobalRequestView @header("xlang_xssh_messages.h")
+    WireRange Name
+    bool WantReply
+    WireRange Fields
+end
+
+export class ChannelMessage
+    static extern "xl6SshChannelOpenWrite" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"void*","size_t") @c_text_view(1) @c_bytes_view(5) @c_outputs(-1,8) func writeOpen(Buffer output, string kind, c_uint sender, c_uint window, c_uint maxPacket, bytes fields, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshChannelOpenReadAll" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readOpen(bytes input) as (c_int, ChannelOpenView)
+    static extern "xl6SshChannelOpenRead" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readOpen(bytes input, WireRange range) as (c_int, ChannelOpenView)
+    static extern "xl6SshChannelOpenReadAll" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readOpen(Buffer input) as (c_int, ChannelOpenView)
+    static extern "xl6SshChannelOpenRead" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readOpen(Buffer input, WireRange range) as (c_int, ChannelOpenView)
+    static extern "xl6SshChannelOpenConfirmationWrite" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"void*","size_t") @c_bytes_view(5) @c_outputs(-1,8) func writeOpenConfirmation(Buffer output, c_uint recipient, c_uint sender, c_uint window, c_uint maxPacket, bytes fields, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshChannelOpenConfirmationReadAll" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readOpenConfirmation(bytes input) as (c_int, ChannelOpenConfirmationView)
+    static extern "xl6SshChannelOpenConfirmationRead" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readOpenConfirmation(bytes input, WireRange range) as (c_int, ChannelOpenConfirmationView)
+    static extern "xl6SshChannelOpenConfirmationReadAll" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readOpenConfirmation(Buffer input) as (c_int, ChannelOpenConfirmationView)
+    static extern "xl6SshChannelOpenConfirmationRead" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readOpenConfirmation(Buffer input, WireRange range) as (c_int, ChannelOpenConfirmationView)
+    static extern "xl6SshChannelOpenFailureWrite" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"void*","size_t") @c_text_view(3) @c_text_view(4) @c_outputs(-1,7) func writeOpenFailure(Buffer output, c_uint recipient, c_uint reason, string description, string language, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshChannelOpenFailureReadAll" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readOpenFailure(bytes input) as (c_int, ChannelOpenFailureView)
+    static extern "xl6SshChannelOpenFailureRead" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readOpenFailure(bytes input, WireRange range) as (c_int, ChannelOpenFailureView)
+    static extern "xl6SshChannelOpenFailureReadAll" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readOpenFailure(Buffer input) as (c_int, ChannelOpenFailureView)
+    static extern "xl6SshChannelOpenFailureRead" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readOpenFailure(Buffer input, WireRange range) as (c_int, ChannelOpenFailureView)
+    static extern "xl6SshChannelWindowAdjustWrite" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,5) func writeWindowAdjust(Buffer output, c_uint recipient, c_uint amount, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshChannelWindowAdjustReadAll" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readWindowAdjust(bytes input) as (c_int, ChannelWindowAdjustView)
+    static extern "xl6SshChannelWindowAdjustRead" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readWindowAdjust(bytes input, WireRange range) as (c_int, ChannelWindowAdjustView)
+    static extern "xl6SshChannelWindowAdjustReadAll" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readWindowAdjust(Buffer input) as (c_int, ChannelWindowAdjustView)
+    static extern "xl6SshChannelWindowAdjustRead" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readWindowAdjust(Buffer input, WireRange range) as (c_int, ChannelWindowAdjustView)
+    static extern "xl6SshChannelDataWrite" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"void*","size_t") @c_bytes_view(2) @c_outputs(-1,5) func writeData(Buffer output, c_uint recipient, bytes payload, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshChannelDataReadAll" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readData(bytes input) as (c_int, ChannelDataView)
+    static extern "xl6SshChannelDataRead" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readData(bytes input, WireRange range) as (c_int, ChannelDataView)
+    static extern "xl6SshChannelDataReadAll" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readData(Buffer input) as (c_int, ChannelDataView)
+    static extern "xl6SshChannelDataRead" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readData(Buffer input, WireRange range) as (c_int, ChannelDataView)
+    static extern "xl6SshChannelExtendedDataWrite" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"void*","size_t") @c_bytes_view(3) @c_outputs(-1,6) func writeExtendedData(Buffer output, c_uint recipient, c_uint kind, bytes payload, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshChannelExtendedDataReadAll" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readExtendedData(bytes input) as (c_int, ChannelExtendedDataView)
+    static extern "xl6SshChannelExtendedDataRead" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readExtendedData(bytes input, WireRange range) as (c_int, ChannelExtendedDataView)
+    static extern "xl6SshChannelExtendedDataReadAll" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readExtendedData(Buffer input) as (c_int, ChannelExtendedDataView)
+    static extern "xl6SshChannelExtendedDataRead" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readExtendedData(Buffer input, WireRange range) as (c_int, ChannelExtendedDataView)
+    static extern "xl6SshChannelEofWrite" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,4) func writeEof(Buffer output, c_uint recipient, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshChannelEofReadAll" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readEof(bytes input) as (c_int, c_uint)
+    static extern "xl6SshChannelEofRead" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readEof(bytes input, WireRange range) as (c_int, c_uint)
+    static extern "xl6SshChannelEofReadAll" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readEof(Buffer input) as (c_int, c_uint)
+    static extern "xl6SshChannelEofRead" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readEof(Buffer input, WireRange range) as (c_int, c_uint)
+    static extern "xl6SshChannelCloseWrite" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,4) func writeClose(Buffer output, c_uint recipient, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshChannelCloseReadAll" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readClose(bytes input) as (c_int, c_uint)
+    static extern "xl6SshChannelCloseRead" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readClose(bytes input, WireRange range) as (c_int, c_uint)
+    static extern "xl6SshChannelCloseReadAll" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readClose(Buffer input) as (c_int, c_uint)
+    static extern "xl6SshChannelCloseRead" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readClose(Buffer input, WireRange range) as (c_int, c_uint)
+    static extern "xl6SshChannelRequestWrite" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"void*","size_t") @c_text_view(2) @c_bytes_view(4) @c_outputs(-1,7) func writeRequest(Buffer output, c_uint recipient, string kind, bool wantReply, bytes fields, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshChannelRequestReadAll" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readRequest(bytes input) as (c_int, ChannelRequestView)
+    static extern "xl6SshChannelRequestRead" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readRequest(bytes input, WireRange range) as (c_int, ChannelRequestView)
+    static extern "xl6SshChannelRequestReadAll" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readRequest(Buffer input) as (c_int, ChannelRequestView)
+    static extern "xl6SshChannelRequestRead" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readRequest(Buffer input, WireRange range) as (c_int, ChannelRequestView)
+    static extern "xl6SshChannelSuccessWrite" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,4) func writeSuccess(Buffer output, c_uint recipient, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshChannelSuccessReadAll" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readSuccess(bytes input) as (c_int, c_uint)
+    static extern "xl6SshChannelSuccessRead" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readSuccess(bytes input, WireRange range) as (c_int, c_uint)
+    static extern "xl6SshChannelSuccessReadAll" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readSuccess(Buffer input) as (c_int, c_uint)
+    static extern "xl6SshChannelSuccessRead" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readSuccess(Buffer input, WireRange range) as (c_int, c_uint)
+    static extern "xl6SshChannelFailureWrite" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,4) func writeFailure(Buffer output, c_uint recipient, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshChannelFailureReadAll" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readFailure(bytes input) as (c_int, c_uint)
+    static extern "xl6SshChannelFailureRead" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readFailure(bytes input, WireRange range) as (c_int, c_uint)
+    static extern "xl6SshChannelFailureReadAll" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readFailure(Buffer input) as (c_int, c_uint)
+    static extern "xl6SshChannelFailureRead" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readFailure(Buffer input, WireRange range) as (c_int, c_uint)
+end
+
+export class GlobalMessage
+    static extern "xl6SshGlobalRequestWrite" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"void*","size_t") @c_text_view(1) @c_bytes_view(3) @c_outputs(-1,6) func writeRequest(Buffer output, string name, bool wantReply, bytes fields, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshGlobalRequestReadAll" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readRequest(bytes input) as (c_int, GlobalRequestView)
+    static extern "xl6SshGlobalRequestRead" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readRequest(bytes input, WireRange range) as (c_int, GlobalRequestView)
+    static extern "xl6SshGlobalRequestReadAll" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readRequest(Buffer input) as (c_int, GlobalRequestView)
+    static extern "xl6SshGlobalRequestRead" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readRequest(Buffer input, WireRange range) as (c_int, GlobalRequestView)
+    static extern "xl6SshGlobalSuccessWrite" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"void*","size_t") @c_bytes_view(1) @c_outputs(-1,4) func writeSuccess(Buffer output, bytes fields, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshGlobalSuccessReadAll" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readSuccess(bytes input) as (c_int, WireRange)
+    static extern "xl6SshGlobalSuccessRead" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readSuccess(bytes input, WireRange range) as (c_int, WireRange)
+    static extern "xl6SshGlobalSuccessReadAll" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readSuccess(Buffer input) as (c_int, WireRange)
+    static extern "xl6SshGlobalSuccessRead" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readSuccess(Buffer input, WireRange range) as (c_int, WireRange)
+    static extern "xl6SshGlobalFailureWrite" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func writeFailure(Buffer output, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshGlobalFailureReadAll" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") func readFailure(bytes input) as c_int
+    static extern "xl6SshGlobalFailureRead" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) func readFailure(bytes input, WireRange range) as c_int
+    static extern "xl6SshGlobalFailureReadAll" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") func readFailure(Buffer input) as c_int
+    static extern "xl6SshGlobalFailureRead" @header("xlang_xssh_messages.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) func readFailure(Buffer input, WireRange range) as c_int
+end

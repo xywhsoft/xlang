@@ -1,0 +1,24 @@
+import "xssh" as s
+
+func main(...) as int
+    // 将一条二进制数据消息装入普通报文。
+    auto body = Buffer(12)
+    assert body.resize(12)
+    auto code, size = s.ChannelMessage.writeData(body, 5, b"A\0B")
+    assert code == s.XSSH_OK and size == 12
+    auto packet = Buffer(32)
+    assert packet.resize(32)
+    auto wrote, sequence, used = s.Packet.writeSecure(packet, body.toBytes())
+    assert wrote == s.XSSH_OK
+
+    // 直接把报文提供的正文范围交给消息读取器，无需复制子区间。
+    auto read, view, after, position = s.Packet.read(packet)
+    assert read == s.XSSH_OK and position == used
+    auto ok, message = s.ChannelMessage.readData(packet, view.Payload)
+    assert ok == s.XSSH_OK
+    println(view.Payload.Offset, message.Data.Offset, message.Data.Size)
+    auto found, value, next = s.WireReader.readByte(packet, message.Data.Offset)
+    assert found == s.XSSH_OK
+    println(value)
+    return 0
+end

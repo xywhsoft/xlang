@@ -1,0 +1,32 @@
+import "xssh" as s
+
+func main(...) as int
+    auto wire = Buffer(20)
+    assert wire.resize(20)
+    auto a, first = s.ChannelMessage.writeEof(wire, 1)
+    auto b, second = s.ChannelMessage.writeClose(wire, 2, first)
+    auto c, third = s.ChannelMessage.writeSuccess(wire, 3, second)
+    auto d, total = s.ChannelMessage.writeFailure(wire, 4, third)
+    assert a == 0 and b == 0 and c == 0 and d == 0 and total == 20
+    auto raw = wire.toBytes()
+    assert raw == b"\x60\0\0\0\x01\x61\0\0\0\x02\x63\0\0\0\x03\x64\0\0\0\x04"
+    s.WireRange part
+    part.Size = 5
+    auto e, one = s.ChannelMessage.readEof(wire, part)
+    part.Offset = first
+    auto f, two = s.ChannelMessage.readClose(raw, part)
+    part.Offset = second
+    auto g, three = s.ChannelMessage.readSuccess(raw, part)
+    part.Offset = third
+    auto h, four = s.ChannelMessage.readFailure(wire, part)
+    assert e == 0 and f == 0 and g == 0 and h == 0
+    assert one == 1 and two == 2 and three == 3 and four == 4
+    auto wrong, noId = s.ChannelMessage.readSuccess(wire, part)
+    assert wrong == s.XSSH_ERROR_PROTOCOL and noId == 0
+    auto extra, missing = s.ChannelMessage.readEof(raw)
+    assert extra == s.XSSH_ERROR_PROTOCOL and missing == 0
+    auto small, id = s.ChannelMessage.readFailure(b"\x64\0\0\0")
+    assert small == s.XSSH_NEED_MORE and id == 0
+    println("xssh EOF, close and both reply tags preserve recipients and reject tails")
+    return 0
+end

@@ -7,6 +7,7 @@ from check_xssh import PACKAGE, check_installed
 WORKLOADS = {"wire": ("read", "buffer", "write", "literal", "truncated", "choose", "banner", "inputs", "negative", "init"),
              "reply_queue": ("open", "front", "cycle", "resize", "empty"),
              "channel_core": ("open", "limit", "credit", "reject", "close"),
+             "messages": ("read", "range", "write", "request", "reject", "failure", "bytes_range", "buffer"),
              "channel": ("limit", "send", "receive", "close", "reject"),
              "codec": ("open", "measure", "inspect", "read", "commit", "abort"),
              "packet": ("measure", "read", "buffer", "callback", "closure", "short", "reject", "random", "secure", "disabled")}

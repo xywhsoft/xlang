@@ -1,0 +1,24 @@
+import "xssh" as s
+
+func main(...) as int
+    // 两个消息共用缓冲区，第二个从第一个的结束位置开始。
+    auto wire = Buffer(17)
+    assert wire.resize(17)
+    auto code, first = s.ChannelMessage.writeData(wire, 6, b"a\0b")
+    assert code == s.XSSH_OK
+    auto done, total = s.ChannelMessage.writeEof(wire, 6, first)
+    assert done == s.XSSH_OK and total == 17
+
+    s.WireRange part
+    part.Offset = 0
+    part.Size = first
+    auto ok, message = s.ChannelMessage.readData(wire, part)
+    assert ok == s.XSSH_OK
+    println(message.Recipient, message.Data.Offset, message.Data.Size)
+    part.Offset = first
+    part.Size = total - first
+    auto status, recipient = s.ChannelMessage.readEof(wire, part)
+    assert status == s.XSSH_OK
+    println(recipient)
+    return 0
+end

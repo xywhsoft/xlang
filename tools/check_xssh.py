@@ -1,4 +1,4 @@
-"""Check XSSH's complete native ABI and run the typed wire and packet contracts with xl."""
+"""Check XSSH's complete native ABI and run the typed wire, packet and connection contracts with xl."""
 
 import argparse
 import hashlib
@@ -10,6 +10,7 @@ import subprocess
 
 from check_xhttp_client import BINDINGS, verify
 from check_xjwt import ROOT, run, sha256
+from check_xssh_messages import message_mapping, messages
 from inventory_xrt_extlibs import BASELINE, DEFAULT_OUT, inventory, render
 from snapshot_xrt_extlibs import read_blobs
 from stage_xjwt_dynamic import write_text, xrt_imports
@@ -19,6 +20,13 @@ from xrt_declaration_probe import declaration_probe, field_names
 PACKAGE = BINDINGS / "xssh"
 HOST = ROOT / "src/runtime/xl6_host_xrt_symbols.h"
 CONTRACTS = {
+    "message_ranges": "xssh message absolute ranges, exact length and every short prefix passed",
+    "message_window": "xssh window credit, typed binary data and writer rollback passed",
+    "message_opening": "xssh open extensions, confirmation and UTF-8 failure fields passed",
+    "message_fixed": "xssh EOF, close and both reply tags preserve recipients and reject tails",
+    "message_requests": "xssh channel and global request types, reply flags and opaque tails passed",
+    "message_global_reply": "xssh global success tails and strict single byte failures passed",
+    "message_allocations": "xssh prebuilt message views and writes passed without XRT allocations",
     "core_phases": "xssh channel open, rejection, failure snapshots and reset passed",
     "core_credit": "xssh channel recipient checks, send limits and partial window credit passed",
     "core_close": "xssh channel half close, recipient rollback and post-close drain passed",
@@ -46,6 +54,12 @@ CONTRACTS = {
     "wire_cursor": "xssh reader overloads, explicit array lengths and invalid cursor recovery passed",
 }
 EXAMPLES = {
+    "message_data": "6 9 3\n6",
+    "message_open": "7 256 32\n12 16",
+    "message_packet": "5 14 3\n65",
+    "message_reply": "12 3\n41 0",
+    "message_global": "4 true 2\n1",
+    "message_failure": "7 4 12 5",
     "core_open": "7 12 16\n84",
     "core_accept": "20 12\n32",
     "core_drain": "true 10\n0",
@@ -560,8 +574,9 @@ def language_mapping(table, manifest):
     packets, other = packet_mapping(table)
     codecs, values = codec_mapping(table)
     cores, phases = core_mapping(table)
-    return (mapping | packets | codecs | channel_mapping(table) | reply_mapping(table) | cores,
-            constants | other | values | phases)
+    payloads, tags = message_mapping(PACKAGE, table)
+    return (mapping | packets | codecs | channel_mapping(table) | reply_mapping(table) | cores | payloads,
+            constants | other | values | phases | tags)
 
 
 MANIFEST = {
@@ -573,7 +588,7 @@ MANIFEST = {
     "artifact": {
         "kind": "source",
         "cSources": ["native/xssh.c", "native/codec.c", "native/reply_queue.c"],
-        "xlSources": ["src/wire.xl", "src/packet.xl", "src/codec.xl", "src/channel.xl", "src/reply_queue.xl", "src/channel_core.xl"],
+        "xlSources": ["src/wire.xl", "src/packet.xl", "src/codec.xl", "src/channel.xl", "src/reply_queue.xl", "src/channel_core.xl", "src/messages.xl"],
         "includeDirs": ["include"],
         "xrtModules": [
             "XRT_MODULE_CORE",
@@ -656,7 +671,7 @@ def audit(xrt, sdk, out):
     unit = PACKAGE / "native/xssh.c"
     probe = out / "abi.c"
     write_text(probe, declaration_probe(probe_table(table), constants,
-               include='#include "../native/xssh.c"\n#include "xlang_xssh_packet.h"\n#include "xlang_xssh_channel_core.h"', api="XRT_API")
+               include='#include "../native/xssh.c"\n#include "xlang_xssh_packet.h"\n#include "xlang_xssh_channel_core.h"\n#include "xlang_xssh_messages.h"', api="XRT_API")
                + "SAME(sizeof(xsshchannelcorephase), sizeof(uint32));\n"
                + "TYPE(xsshcode, int); TYPE(uint8, unsigned char); TYPE(uint32, unsigned int);\n"
                + "SAME(sizeof(XL6SshRange), 2 * sizeof(size_t)); SAME(offsetof(XL6SshRange, Size), sizeof(size_t));\n")
@@ -683,7 +698,8 @@ def audit(xrt, sdk, out):
                              missing=[], objectSha256=sha256(obj)),
                   unmapped=sorted(table["functions"].keys() - mapping.keys()),
                   mappedRecords=sorted(wire(table["records"]) | packet(table["records"]) | codec(table["records"])
-                                       | channel(table["records"]) | channel_core(table["records"])),
+                                       | channel(table["records"]) | channel_core(table["records"])
+                                       | messages(table["records"])),
                   mappedCallbacks=sorted(packet(table["callbacks"])), mappedCallbackFields=[])
     write_text(out / "report.json", json.dumps(result, indent=2, sort_keys=True) + "\n")
     return result
