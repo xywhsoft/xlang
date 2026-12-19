@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "date": "2026-12-19",
+  "configuration": "Release",
+  "platform": "win_x64",
+  "scope": "CLI only. Added xl pm explain and retained the legacy spelling. Reused installed xlc.dll.",
+  "artifacts": {
+    "release/win_x64/xl.exe": {
+      "sha256": "072b6c7511f087f66bfaeb7b02c875ae06756f381b14ffe2206bd94ab3491b16",
+      "bytes": 204800
+    },
+    "release/win_x64/xlc.dll": {
+      "sha256": "25ec0ed083b174478dd72b62bc9a311591cec81bc39e4e6ee44e103e80250a9d",
+      "bytes": 26535424
+    }
+  },
+  "tests": [
+    "tools/test_xlpm.py",
+    "zip linux_x64 and android_arm64 transitive imports",
+    "sqlite win_x64 import",
+    "clipboard android_arm64 expected rejection"
+  ],
+  "externalPublishPerformed": false
+}

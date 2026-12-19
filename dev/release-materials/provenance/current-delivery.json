@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-19",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localXlpmCli": {
+    "date": "2026-12-19",
+    "configuration": "Release",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/xlang-xlpm-cli-20261219.json",
+    "provenanceSha256": "3926754ac5db3a1821c236efa20351d05032c13700428415539870916ef27d78",
+    "externalPublishPerformed": false
+  },
   "localClangGraphics": {
     "date": "2026-12-19",
     "configuration": "Release",

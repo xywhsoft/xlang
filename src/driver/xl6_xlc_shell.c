@@ -60,7 +60,7 @@ static void xlcShellPrintHelp(void)
     xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl dap   (Debug Adapter Protocol over stdio)\n");
     xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl dbg <file.xl|file.xlp> [--break [file:]line] [--stop-on-entry] [-- args...]\n");
     xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl build <file.xl|file.xlp> --debug [-o output]\n");
-    xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl sdk doctor --target name | xl pkg explain <package> [--target name]\n");
+    xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl sdk doctor --target name | xl pm explain <package> [--target name]\n");
     xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl check <input> --check-native | xl build <input> --plan-json <file> [--object-cache dir] [--profile cli|desktop|server|shared|activity]\n");
     xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl sdk list | install <target> [--clang path] [--sysroot dir] [--ndk dir] [--api-level N] [--extlibs dir]\n");
     xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl build <file.xl|project.xlp> [--target win_x64|linux_x64|android_arm64] [--cc tcc|clang] [-O0|-O1|-O2|-O3|-Os|-Oz] [-flto] [--strip] [--activity|--android-exe]\n");
@@ -2197,7 +2197,8 @@ int xlcShellMain(int argc, char** argv)
     }
     cmd = argv[1];
     if (!strcmp(cmd,"sdk")) return xlSdkCommand(argc,argv);
-    if (!strcmp(cmd,"pkg")) return xlcExplain(argc,argv);
+    /* Accept the original spelling for scripts written before xlpm. */
+    if (!strcmp(cmd,"pm") || !strcmp(cmd,"pkg")) return xlcPmCommand(argc,argv);
     if (!strcmp(cmd,"check") && xlcShellHasFlag(argc,argv,"--check-native")) return xlcNativeCheck(argc,argv);
     if ( xlcShellTextEquals(cmd, "help") || xlcShellTextEquals(cmd, "--help") || xlcShellTextEquals(cmd, "-h") ) {
         xlcShellPrintHelp();

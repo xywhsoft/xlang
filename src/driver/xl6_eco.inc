@@ -1,10 +1,15 @@
 /* Use the regular front end for explanation, including observed manifest
  * paths, graph diagnostics and local overrides. No package code is run. */
-static int xlcExplain(int argc,char** argv)
+static int xlcPmCommand(int argc,char** argv)
 {
+    const char* usage = "xl pm explain <package> [--target name] [--cc clang] [--extlibs dir]\n";
+    if (argc == 2 || (argc == 3 && (!strcmp(argv[2],"--help") || !strcmp(argv[2],"-h")))) {
+        xl6ConsolePuts(XL6_CONSOLE_STDOUT,usage);
+        return 0;
+    }
     if (argc<4 || strcmp(argv[2],"explain") || !*argv[3] || strlen(argv[3])>240 ||
         strspn(argv[3],"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.")!=strlen(argv[3])) {
-        xl6ConsolePuts(XL6_CONSOLE_STDERR,"xl pkg explain <package> [--target name] [--cc clang] [--extlibs dir]\n");
+        xl6ConsolePuts(XL6_CONSOLE_STDERR,usage);
         return 1;
     }
     char source[256];

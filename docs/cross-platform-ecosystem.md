@@ -182,12 +182,12 @@ release/win_x64/
 
 ```sh
 xl sdk doctor --target android_arm64
-xl pkg explain clipboard --target linux_x64
+xl pm explain clipboard --target linux_x64
 xl check game/project.xlp --target android_arm64 --check-native
 xl build game/project.xlp --target linux_x64 --plan-json build/linux-plan.json
 ```
 
-`xl pkg explain` 应显示所选目录、被拒绝的候选包、依赖路径和缺失项。例如在 Linux 无界面服务中使用剪贴板，诊断应定位到调用处并说明缺少桌面剪贴板服务，而非等到 C 编译时报缺少 Windows 头文件。
+`xl pm explain` 应显示所选目录、被拒绝的候选包、依赖路径和缺失项。例如在 Linux 无界面服务中使用剪贴板，诊断应定位到调用处并说明缺少桌面剪贴板服务，而非等到 C 编译时报缺少 Windows 头文件。
 
 IDE、LSP、CLI、预编译接口与命令目录读取同一份能力数据。切换目标或部署基线时重新检查受影响的文件。补全可以显示不可用接口与原因，提供切换目标、安装 SDK 或查看替代 API 的入口。保留 Windows 默认 F5 行为，跨目标构建成功与可在该设备运行或调试分别标识。
 
