@@ -1,0 +1,19 @@
+import sqlite
+import lz4
+import stb_image
+import zip
+
+func main(...) as int
+    auto db = sqlite.memory()
+    assert db.execute("create table test (id integer)")
+    assert db.execute("insert into test values (42)")
+    assert db.close() == 0
+    assert lz4.decompressText(lz4.compress("hello xlang")) == "hello xlang"
+    assert stb_image.available()
+    auto writer = zip.create("store", 0)
+    writer.add("内容.txt", "你好 ZIP")
+    auto reader = zip.open(writer.finish())
+    assert reader.count == 1
+    println("XLPM_NATIVE_OK")
+    return 0
+end
