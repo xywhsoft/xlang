@@ -8,7 +8,7 @@ async func prepare(TestContext t)
 end
 
 async func cleanup(TestContext t)
-    if string.contains(t.name, "cleanup") then throw RuntimeError "cleanup failed" end
+    if string.contains(t.name, "cleanup") then throw RuntimeError "cleanup failed <details> & more" end
     t.step("fixture released")
 end
 
@@ -19,6 +19,7 @@ async func save(TestContext t)
 end
 
 async func unchanged(TestContext t)
+    t.step("检查 <script> & 状态")
     await expect(t.page.locator("output")).toHaveText("0")
 end
 

@@ -1,0 +1,121 @@
+// Both formats use only the report snapshot and local, generated artifact names.
+func escapeMarkup(string input) as string
+    string text = string.replace(input, "&", "&amp;")
+    text = string.replace(text, "<", "&lt;")
+    text = string.replace(text, ">", "&gt;")
+    text = string.replace(text, "\"", "&quot;")
+    text = string.replace(text, "'", "&apos;")
+    return string.replace(text, "\0", "�")
+end
+
+func junitReport(var summary) as string
+    int failures = 0
+    int errors = 0
+    int total = 0
+    array<string> cases = array[]
+    for item in summary["results"]
+        string label = escapeMarkup(string(item["name"]))
+        string status = string(item["status"])
+        string detail = escapeMarkup(string(item["error"]) + "\n" + string(item["cleanupError"]))
+        int ms = int(item["durationMs"])
+        total += ms
+        string row = `<testcase classname="xbot.web" name="` + label + `" time="` + string(float(ms) / 1000.0) + `">`
+        if status == "failed" then
+            failures += 1
+            row += `<failure message="test failed">` + detail + "</failure>"
+        elseif status == "error" then
+            errors += 1
+            row += `<error message="test infrastructure failed">` + detail + "</error>"
+        elseif status == "flaky" then
+            row += "<system-out>passed on retry</system-out>"
+        end
+        cases.append(row + "</testcase>")
+    end
+    if summary["error"] != "" then
+        errors += 1
+        cases.append(`<testcase classname="xbot.web" name="runner"><error message="runner failed">` +
+            escapeMarkup(string(summary["error"])) + "</error></testcase>")
+    end
+    string header = `<?xml version="1.0" encoding="UTF-8"?><testsuite name="xbot.web" tests="` + string(cases.length)
+    header += `" failures="` + string(failures) + `" errors="` + string(errors) + `" time="` + string(float(total) / 1000.0) + `">`
+    return header + "\n" + string.join(cases, "\n") + "\n</testsuite>\n"
+end
+
+func caseTimeline(string folder, string id) as string
+    string filename = path.join(folder, id, "steps.jsonl")
+    if not file.exists(filename) then return "<p>步骤记录不可用</p>" end
+    array<string> rows = array[]
+    for line in string.splitLines(file.readText(filename))
+        if line != "" then
+            var entry = json.parse(line)
+            string item = "<li><time>" + string(int(entry["timeMs"])) + " ms</time>"
+            item += "<b>" + escapeMarkup(string(entry["operation"])) + "</b>"
+            rows.append(item + "<span>" + escapeMarkup(string(entry["detail"])) + "</span></li>")
+        end
+    end
+    return "<ol>" + string.join(rows, "") + "</ol>"
+end
+
+func caseHtml(string folder, var item) as string
+    string id = string(item["attemptId"])
+    string status = escapeMarkup(string(item["status"]))
+    string body = "<summary><strong class='" + status + "'>" + status + "</strong>"
+    body += "<b>" + escapeMarkup(string(item["name"])) + "</b>"
+    body += "<time>" + string(int(item["durationMs"])) + " ms</time></summary>"
+    string base = escapeMarkup(id) + "/"
+    body += "<article><nav><a href='" + base + "result.json'>用例数据</a>"
+    body += "<a href='" + base + "steps.jsonl'>步骤日志</a></nav>"
+    if item["error"] != "" then body += "<pre>" + escapeMarkup(string(item["error"])) + "</pre>" end
+    if item["cleanupError"] != "" then body += "<pre>" + escapeMarkup(string(item["cleanupError"])) + "</pre>" end
+    if item["screenshot"] == "failure.png" then
+        body += "<a href='" + base + "failure.png'><img alt='失败截图' src='" + base + "failure.png'></a>"
+    elseif item["screenshotError"] != "" then
+        body += "<p>截图不可用 · " + escapeMarkup(string(item["screenshotError"])) + "</p>"
+    end
+    body += caseTimeline(folder, id)
+    if item["truncated"] == true then body += "<p>步骤日志已截断</p>" end
+    string opening = status == "passed" ? "<details>" : "<details open>"
+    return opening + body + "</article></details>"
+end
+
+func htmlReport(string folder, var summary) as string
+    string html = `<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'">
+<title>xbot.web · 测试报告</title>
+<style>
+*{box-sizing:border-box}body{max-width:980px;margin:auto;padding:36px 5vw 90px;background:#f6f7f9;color:#142338;font:15px/1.6 system-ui,sans-serif}
+header{border-top:4px solid #145f67;padding:20px 0}h1{font-size:26px;margin:6px 0}header p,time,li span{color:#54677c}
+nav{display:flex;gap:18px}a{color:#125e70;text-underline-offset:4px}details{border:1px solid #d6dfe5;border-radius:9px;background:white;margin-bottom:12px}
+summary{cursor:pointer;display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:12px;align-items:center;padding:16px}summary b,li{overflow-wrap:anywhere}
+summary:before{content:none}strong{color:#a13222}.passed{color:#16644a}.flaky{color:#ad5a12}
+article{border-top:1px solid #d6dfe5;padding:16px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff1ed;color:#842b14;padding:12px}
+ol{padding:0;list-style:none}li{display:grid;grid-template-columns:6.5em minmax(0,1fr) minmax(0,2fr);gap:10px;padding:6px 0;border-top:1px solid #e9eef1}
+time{font-variant-numeric:tabular-nums}img{max-width:100%;max-height:420px;border:1px solid #d6dfe5}
+</style><header><b>XBOT.WEB</b><h1>浏览器测试报告</h1>`
+    html += "<p>" + escapeMarkup(string(summary["browser"])) + " · " + escapeMarkup(string(summary["runId"])) + "</p>"
+    html += "<nav><a href='report.json'>JSON</a><a href='junit.xml'>JUnit</a></nav></header>"
+    if summary["error"] != "" then html += "<pre>" + escapeMarkup(string(summary["error"])) + "</pre>" end
+    array<string> cases = array[]
+    for item in summary["results"]
+        cases.append(caseHtml(folder, item))
+    end
+    return html + string.join(cases, "\n") + "</html>"
+end
+
+func publishRun(RunConfig config, string folder, string product, var results, int code, string issue) as int
+    var summary = {"version":1,"runId":path.name(folder),"browser":product,"exitCode":code,
+        "shard":config.shard,"shardTotal":config.shardTotal,"results":results,"error":issue}
+    reportText(path.join(folder, "report.json"), json.stringify(summary, pretty=true))
+    try
+        reportText(path.join(folder, "junit.xml"), junitReport(summary))
+        reportText(path.join(folder, "index.html"), htmlReport(folder, summary))
+    catch error
+        println("report failure: " + error.message)
+        summary["exitCode"] = 2
+        summary["reportError"] = error.message
+        reportText(path.join(folder, "report.json"), json.stringify(summary, pretty=true))
+        return 2
+    end
+    return code
+end

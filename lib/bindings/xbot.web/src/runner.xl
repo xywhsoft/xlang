@@ -25,6 +25,7 @@ end
 
 class TestEntry
     string name
+    int number = 0
     func(TestContext) as future<null> callback
 
     create(string name, func(TestContext) as future<null> callback)
@@ -104,7 +105,9 @@ export class Suite
         for item in self.cases
             if item.name == name then throw ValueError "duplicate test name " + name end
         end
-        self.cases.append(TestEntry(name, body))
+        auto entry = TestEntry(name, body)
+        entry.number = self.cases.length + 1
+        self.cases.append(entry)
     end
 
     func beforeEach(func(TestContext) as future<null> hook)
@@ -179,10 +182,8 @@ export class Suite
             auto browser = await Browser.launch(config.executable, config.headless)
             product = browser.product
             try
-                int index = 0
                 for item in selected
-                    index += 1
-                    auto attempt = Attempt(item.name, folder, "case-" + string(index) + "/1", config)
+                    auto attempt = Attempt(item.name, folder, "case-" + string(item.number) + "/1", config)
                     await self.executeCase(browser, item, attempt, config)
                     results.append(attempt.result())
                     if attempt.infrastructure then code = 2 end
@@ -196,10 +197,7 @@ export class Suite
             println("infrastructure: " + issue)
             code = 2
         end
-        var summary = {"version":1,"runId":path.name(folder),"browser":product,"exitCode":code,
-            "results":results,"error":issue}
-        reportText(path.join(folder, "report.json"), json.stringify(summary, pretty=true))
-        self.exitCode = code
+        self.exitCode = publishRun(config, folder, product, results, code, issue)
     end
 
     func run(var argv = null) as int
@@ -207,8 +205,12 @@ export class Suite
             auto config = RunConfig()
             config.parse(argv)
             array<TestEntry> selected = array[]
+            int matches = 0
             for item in self.cases
-                if config.grep == "" or string.contains(item.name, config.grep) then selected.append(item) end
+                if config.grep == "" or string.contains(item.name, config.grep) then
+                    if matches % config.shardTotal == config.shard - 1 then selected.append(item) end
+                    matches += 1
+                end
             end
             if selected.length == 0 then
                 println("no tests selected")

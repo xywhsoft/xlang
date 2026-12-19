@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import xml.etree.ElementTree as ET
 
 from check_xbot_web import test_site
 from check_xcdp import BINDINGS, ROOT, XL, browser_path, workspace
@@ -26,20 +27,34 @@ def verify(command, work, env, smoke):
     config.write_text('{"unknown":true}', encoding="utf-8")
     run(["--config", config], 2)
     run(["--grep"], 2)
+    run(["--shard", "0/2"], 2)
+    run(["--shard", "3/2"], 2)
 
-    def suite(grep, expected, writes=0, **settings):
+    def suite(grep, expected, writes=0, shard=None, **settings):
         before = set(output.glob("run-*"))
         with test_site(writes) as origin:
             config.write_text(json.dumps(dict(browser="chromium", baseURL=origin + "/",
                                               outputDir="reports", **settings)), encoding="utf-8")
-            run(["--config", config, "--grep", grep], expected)
+            options = ["--config", config, "--grep", grep]
+            if shard:
+                options += ["--shard", shard]
+            run(options, expected)
         folder, = set(output.glob("run-*")) - before
         report = json.loads((folder / "report.json").read_text(encoding="utf-8"))
         assert report["runId"] == folder.name and report["exitCode"] == expected, report
+        junit = ET.parse(folder / "junit.xml").getroot()
+        assert int(junit.get("tests")) == len(report["results"]) + int(bool(report["error"]))
+        html = (folder / "index.html").read_text(encoding="utf-8")
+        assert "<script>" not in html and "url-not-for-report" not in html
+        assert int(junit.get("failures")) == sum(c["status"] == "failed" for c in report["results"])
+        assert int(junit.get("errors")) == sum(c["status"] == "error" for c in report["results"]) + int(bool(report["error"]))
         for case in report["results"]:
             attempt = folder / case["attemptId"]
             result = json.loads((attempt / "result.json").read_text(encoding="utf-8"))
             assert result == case
+            assert case["attemptId"] + "/steps.jsonl" in html
+            if case["name"] == "normal.read":
+                assert "检查 &lt;script&gt; &amp; 状态" in html
             trace = (attempt / "steps.jsonl").read_text(encoding="utf-8")
             assert "url-not-for-report" not in trace + json.dumps(result)
             events = [json.loads(line) for line in trace.splitlines()]
@@ -57,6 +72,9 @@ def verify(command, work, env, smoke):
     assert all(x["status"] == "passed" and not x["screenshot"] for x in normal)
     if smoke:
         return
+    left = suite("normal", 0, 1, shard="1/2")
+    right = suite("normal", 0, 0, shard="2/2")
+    assert [x["attemptId"] for x in left + right] == [x["attemptId"] for x in normal]
     failure, = suite("negative.assertion", 1)
     assert failure["screenshot"] == "failure.png" and "ActionTimeout" in failure["error"], failure
     broken, = suite("negative.cleanup", 2, artifacts="off")

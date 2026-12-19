@@ -153,6 +153,12 @@ end
 - 返回码为 0 全部通过、1 用例失败、2 配置或基础设施错误、3 无匹配。运行目录保存 `report.json`。每次尝试在 `case-N/1` 下写入 `result.json` 和 `steps.jsonl`。失败时先采集 `failure.png`，再清理资源。清理错误单独记录。日志不写入输入值、脚本源码和导航查询参数。自定义步骤名、异常和截图可能包含业务数据，敏感页面可用 `"artifacts": "off"` 关闭截图。
 - `python tools/check_xbot_runner.py` 验证过滤、无匹配、错误配置、独立上下文、超时、失败截图和清理失败。带 `--jit-only` 或 `--aot-only` 可单独跑一种模式。
 
+### CI 分片与报告
+
+多个 CI 作业可以分别指定 `--shard 1/2` 和 `--shard 2/2`。先应用 `--grep`，再按照注册顺序把选中的用例轮流分配到各片。所有作业应使用相同的用例列表和筛选条件。配置文件也支持 `"shard":"1/2"`。编号从 1 开始，空片返回 3。用例的目录编号始终使用原始注册序号。
+
+每次运行同时生成 `report.json`、`junit.xml` 和 `index.html`。CI 可读取 JUnit，HTML 可直接在本地打开并按用例展开步骤和失败截图。归档时保留整个运行目录，确保相对链接有效。报告静态生成，无需启动服务。
+
 ## 本地验证
 
 从仓库根目录执行 `python tools/check_xbot_web.py`。可用 `--browser` 指定浏览器，`--ocr` 额外验证已配置模型的内存 OCR，`--jit-only` 只检查和直接运行。测试使用本机临时浏览器和内联页面。运行单个示例时设置 `XLANG_PACKAGE_PATH` 为仓库 `lib/bindings` 的绝对路径，`XCDP_BROWSER` 为浏览器可执行文件绝对路径，运行 `release/win_x64/xl.exe run lib/bindings/xbot.web/examples/device.xl`。
