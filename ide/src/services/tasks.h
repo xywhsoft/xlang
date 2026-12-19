@@ -29,9 +29,12 @@ typedef struct xide_diagnostic {
 /* One owner/UI thread calls these APIs; workers own copied request data only.
    Queued requests execute serially. Duplicate outstanding requests coalesce. */
 xide_tasks* xideTasksCreate(void);
+void xideTasksSetBuildTarget(xide_tasks* tasks, int target);
 void xideTasksDestroy(xide_tasks* tasks);
 xide_toolchains* xideTasksToolchains(xide_tasks* tasks);
 int xideTaskToolchain(xide_task* task,xide_toolchain_profile* out);
+/* Shared project layout for build/run and debug. Caller frees both paths. */
+int xideTaskResolveTarget(const xide_workspace* ws,const xide_project* project,const xide_configuration* config,int singleFile,char** output,char** cwd);
 xide_task* xideTasksBuild(xide_tasks* tasks,const xide_project* project,const char* configurationId,const char* compiler,int run,xide_model_error* error);
 /* Copy named dirty-document paths before starting any worker. Those matching
    discovered inputs invalidate this request; unrelated documents are untouched. */

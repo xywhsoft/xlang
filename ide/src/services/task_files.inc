@@ -41,7 +41,7 @@ static int prepareBuildDirectory(xide_task* task)
     free(out);
     return okay;
 }
-static int resolveTaskTarget(const xide_workspace* ws,const xide_project* p,
+int xideTaskResolveTarget(const xide_workspace* ws,const xide_project* p,
                              const xide_configuration* c,int file,char** output,char** cwd)
 {
     const char* manifest=ws && ws->manifest ? ws->manifest : p->manifest;

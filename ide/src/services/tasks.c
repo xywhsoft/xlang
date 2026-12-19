@@ -19,6 +19,7 @@
 typedef struct ring { unsigned char* bytes; size_t start,count,capacity; uint64_t base; } ring;
 typedef struct input_file { char* path; unsigned char* baseline; size_t size; int required,reportedOnly; } input_file;
 struct xide_task {
+    int clangTarget;
     CRITICAL_SECTION lock;
     HANDLE worker;
     xide_process* process;
@@ -45,7 +46,7 @@ struct xide_task {
     uint64_t inputRevision,checkedInputRevision; size_t checkedChanges;
     ULONGLONG began;
 };
-struct xide_tasks { xide_toolchains* toolchains; xide_task** items; size_t count,capacity; uint64_t nextId,nextLease,holdToken; xide_task *active,*batchRoot; char* maintenanceRoots[64]; ULONGLONG maintenanceTimes[64]; size_t maintenanceCount; };
+struct xide_tasks { int clangTarget; xide_toolchains* toolchains; xide_task** items; size_t count,capacity; uint64_t nextId,nextLease,holdToken; xide_task *active,*batchRoot; char* maintenanceRoots[64]; ULONGLONG maintenanceTimes[64]; size_t maintenanceCount; };
 static char* copy(const char* text)
 {
     if(!text) return NULL;
@@ -236,11 +237,50 @@ static xvalue* listValue(const xide_strings* strings)
     return array;
 }
 #include "services/task_files.inc"
+/* The staged project lives in a private directory. Resolve target C files
+ * relative to the user's manifest before serializing that snapshot. */
+void xideTasksSetBuildTarget(xide_tasks* tasks,int target)
+{
+    if(tasks) tasks->clangTarget=target>=1 && target<=3?target:0;
+}
+static const char* taskTargetName(int target)
+{
+    return target==2?"linux_x64":target==3?"android_arm64":"win_x64";
+}
+static xvalue* taskPlatformOptions(xvalue* root,int target)
+{
+    xvalue* targets=xrtValueObjectGet(root,view("targetOptions"));
+    return targets ? xrtValueObjectGet(targets,view(taskTargetName(target))) : NULL;
+}
+static int taskTargetSources(xide_task* task)
+{
+    xvalue* platform=taskPlatformOptions(task->source,task->clangTarget);
+    xvalue* list=platform ? xrtValueObjectGet(platform,view("cSources")) : NULL;
+    if(!list)return 1;
+    if(xrtValueType(list)!=XVALUE_ARRAY)return 0;
+    for(size_t i=0;i<xrtValueCount(list);++i){
+        xstrview src={0};
+        if(!xrtValueGetString(xrtValueArrayGet(list,i),&src) || !src.Size || memchr(src.Data,0,src.Size))return 0;
+        char* file=xidePathResolve(task->directory,src.Data);
+        if(!file || !xidePathHasExtension(file,".c")){free(file);return 0;}
+        size_t j=0;
+        while(j<task->cSources.count && !xidePathEqual(task->cSources.items[j],file))++j;
+        if(j<task->cSources.count){free(file);continue;}
+        char** items=realloc(task->cSources.items,(j+1)*sizeof(char*));
+        if(!items){free(file);return 0;}
+        task->cSources.items=items;items[j]=file;
+        task->cSources.capacity=task->cSources.count=j+1;
+    }
+    return 1;
+}
 static int snapshotManifest(xide_task* task)
 {
     xvalue* root=xrtValueClone(task->source);
     int okay=root && setString(root,"format","xlang-project-1") && setString(root,"entry",task->entry) && setString(root,"kind",task->kind) &&
         xrtValueObjectSetNew(root,view("cSources"),listValue(&task->cSources)) && xrtValueObjectSetNew(root,view("resources"),listValue(&task->resources));
+    xvalue* platform=okay ? taskPlatformOptions(root,task->clangTarget) : NULL;
+    if(platform && xrtValueObjectGet(platform,view("cSources")))
+        okay=xrtValueObjectSetNew(platform,view("cSources"),xrtValueArray());
     size_t size=0; char* json=okay ? xrtJsonStringify(root,true,&size) : NULL;
     okay=json && xideIoWriteAtomic(task->snapshot,(xbytesview){(unsigned char*)json,size});
     xrtFree(json); xrtValueRelease(root); if(!okay) setFailure(task,"Unable to create compiler project snapshot"); return okay;
@@ -475,7 +515,10 @@ static DWORD WINAPI taskWorker(void* data)
     xide_toolchain_profile observed={0};
     if(!xideToolchainObserve(task->toolchains,task->compiler,task->directory,&stamp,probe,strlen(probe),&observed,&toolError)) { setFailure(task,"%s",toolError.message); goto finished; }
     EnterCriticalSection(&task->lock); task->toolchain=observed; ++task->info.revision; LeaveCriticalSection(&task->lock);
-    int report=!!(observed.options&XIDE_TOOL_BUILD_INPUT_REPORT);
+    if(task->clangTarget && (!strstr(probe,"--cc tcc|clang") || !strstr(probe,taskTargetName(task->clangTarget)))) {
+        setFailure(task,"当前编译器不支持此 Clang 目标，请更新 xl。"); goto finished;
+    }
+    int report=!task->clangTarget && !!(observed.options&XIDE_TOOL_BUILD_INPUT_REPORT);
     EnterCriticalSection(&task->lock); task->info.inputReport=report; LeaveCriticalSection(&task->lock);
     if(!(observed.commands&XIDE_TOOL_BUILD) || !(observed.options&XIDE_TOOL_OUTPUT)) { setFailure(task,"Configured executable does not expose the supported 'build ... -o ...' CLI"); goto finished; }
     if((task->includePaths.count && !(observed.options&XIDE_TOOL_INCLUDE)) || (task->libraryPaths.count && !(observed.options&XIDE_TOOL_LIBRARY)) || (task->linkLibraries.count && !(observed.options&XIDE_TOOL_LINK))) {
@@ -487,17 +530,29 @@ static DWORD WINAPI taskWorker(void* data)
         bool requested;
         if(setting && xrtValueType(setting)==XVALUE_BOOL && xrtValueGetBool(setting,&requested)) gcSections=requested;
     }
-    size_t count=4+2*(task->includePaths.count+task->libraryPaths.count+task->linkLibraries.count)+gcSections+(report ? 2 : 0);
+    size_t count=4+(task->clangTarget?5:0)+2*(task->includePaths.count+task->libraryPaths.count+task->linkLibraries.count)+gcSections+(report ? 2 : 0);
     const char** arguments=calloc(count+1,sizeof(*arguments)); if(!arguments) { setFailure(task,"Unable to allocate compiler arguments"); goto finished; }
     arguments[0]="build"; arguments[1]=task->snapshot; arguments[2]="-o"; arguments[3]=task->artifact; size_t cursor=4;
     const xide_strings* lists[]={&task->includePaths,&task->libraryPaths,&task->linkLibraries}; const char* options[]={"--inc-path","--lib-path","--link"};
     for(size_t i=0;i<3;++i) for(size_t j=0;j<lists[i]->count;++j) { arguments[cursor++]=options[i]; arguments[cursor++]=lists[i]->items[j]; }
+    if(task->clangTarget) {
+        const xvalue* platform=taskPlatformOptions(task->source,task->clangTarget);
+        const xvalue* setting=platform?xrtValueObjectGet(platform,view("optimization")):NULL;
+        xstrview opt={0};
+        if(setting && (!xrtValueGetString(setting,&opt) || opt.Size!=3 || memcmp(opt.Data,"-O",2) || !strchr("0123sz",opt.Data[2]))) {
+            free(arguments);setFailure(task,"优化级别应为 -O0、-O1、-O2、-O3、-Os 或 -Oz");goto finished;
+        }
+        arguments[cursor++]="--cc";arguments[cursor++]="clang";
+        arguments[cursor++]="--target";arguments[cursor++]=taskTargetName(task->clangTarget);
+        arguments[cursor++]=setting?opt.Data:"-O2";
+        logText(task,"[Clang] %s %s → %s\n",taskTargetName(task->clangTarget),arguments[cursor-1],task->output);
+    }
     if(gcSections) arguments[cursor++]="--gc-sections";
     if(report) { arguments[cursor++]="--input-report"; arguments[cursor++]=task->receipt; }
     if(!snapshotInvocation(task,arguments,count)) { free(arguments); goto finished; }
     request.arguments=arguments; request.argumentCount=count; request.logPath=*task->buildLog ? task->buildLog : NULL;
     xprocessenv buildEnvironment={"XLANG_PACKAGE_PATH",task->packagePath}; request.environment=&buildEnvironment; request.environmentCount=1;
-    logText(task,report ? "[Build input coverage] Actual compiler disk inputs and search candidates are required.\n" : "[Build input coverage] Compiler does not advertise --input-report; only direct/project/resource guards are available.\n");
+    logText(task,task->clangTarget ? "[Clang] Verifying project and direct inputs only. Native dependencies are not bundled.\n" : report ? "[Build input coverage] Actual compiler disk inputs and search candidates are required.\n" : "[Build input coverage] Compiler does not advertise --input-report; only direct/project/resource guards are available.\n");
     logText(task,"[Build] %s\n[Output] %s\n",task->manifest,task->output);
     char* exportFile=NULL;
     if(strcmp(task->kind,"exe")){
@@ -509,7 +564,7 @@ static DWORD WINAPI taskWorker(void* data)
         }
     }
     int built=runProcess(task,&request,XIDE_TASK_BUILD,NULL,0);
-    for(unsigned retry=0;!built && task->missingLibrary && !interrupted(task) && retry<8;++retry){
+    for(unsigned retry=0;!task->clangTarget && !built && task->missingLibrary && !interrupted(task) && retry<8;++retry){
         if(!restoreNativeFile(task)){
             setFailure(task,"扩展缺少 %s，未找到校验值一致的本地副本。请修复对应的 win_x64 扩展包。",
                        xidePathFilename(task->missingLibrary));break;
@@ -656,9 +711,32 @@ static xide_task* startTask(xide_tasks* tasks,const xide_workspace* owner,const 
     char *output=NULL,*working=NULL;
     if(!test && !xideBuildInputsPackagePath(&packagePath,error)) return NULL;
     if(test) { output=copy(""); working=copy(config->test.workingDirectory); }
-    else if(!resolveTaskTarget(owner,project,config,singleFile,&output,&working)) {
+    else if(!xideTaskResolveTarget(owner,project,config,singleFile,&output,&working)) {
         free(output);free(working);free(packagePath);
         fail(error,"无法确定输出位置，请检查工程名和发布目录。");return NULL;
+    }
+    int target=tasks->batchRoot?tasks->batchRoot->clangTarget:tasks->clangTarget;
+    if(target && !tasks->batchRoot) {
+        char* dir=xidePathDirectory(output);
+        /* Replace the standard native platform segment. Keep Clang's native
+         * release separate from F7 even if both use the same application name. */
+        int standard=dir && !_stricmp(xidePathFilename(dir),"win_x64");
+        char* parent=standard?xidePathDirectory(dir):NULL;
+        char* root=dir?xidePathResolveLexical(parent?parent:dir,taskTargetName(target)):NULL;
+        free(parent);
+        if(root && target==1) {
+            char* native=xidePathResolveLexical(root,"clang");
+            free(root);root=native;
+        }
+        char* leaf=copy(xidePathFilename(output));
+        char* dot=leaf?strrchr(leaf,'.'):NULL;
+        if(dot && target!=1) *dot=0;
+        const char* suffix=target==3 || (target==2 && strcmp(project->kind,"exe"))?".so":"";
+        char* name=leaf?malloc(strlen(leaf)+12):NULL;
+        if(name) sprintf(name,"%s%s%s",*suffix?"lib":"",leaf,suffix);
+        char* next=name && root?xidePathResolveLexical(root,name):NULL;
+        free(dir);free(root);free(name);free(leaf);free(output);output=next;
+        if(!output){free(working);free(packagePath);fail(error,"无法确定 Clang 输出位置");return NULL;}
     }
     if(tasks->batchRoot){
         char* dir=xidePathDirectory(tasks->batchRoot->output);
@@ -679,6 +757,7 @@ static xide_task* startTask(xide_tasks* tasks,const xide_workspace* owner,const 
     }
     if(pending>=XIDE_TASK_PENDING_LIMIT) { free(packagePath);free(output);free(working); fail(error,"Task queue is full (32 outstanding requests); wait or stop an existing task"); return NULL; }
     xide_task* task=calloc(1,sizeof(*task)); if(!task) { free(packagePath);free(output);free(working); fail(error,"Unable to allocate task"); return NULL; }
+    task->clangTarget=target;
     task->packagePath=packagePath;
     task->parent=tasks->batchRoot;
     InitializeCriticalSection(&task->lock); task->toolchains=tasks->toolchains; task->info.id=tasks->nextId++; task->info.state=XIDE_TASK_QUEUED; task->info.phase=XIDE_TASK_PREPARE; task->info.revision=1; task->run=!!run;
@@ -709,7 +788,8 @@ static xide_task* startTask(xide_tasks* tasks,const xide_workspace* owner,const 
     if(!stringsCopy(&task->cSources,&project->cSources) || !stringsCopy(&task->resources,&project->resources) || !stringsCopy(&task->includePaths,&config->includePaths) || !stringsCopy(&task->libraryPaths,&config->libraryPaths) || !stringsCopy(&task->linkLibraries,&config->linkLibraries) || !stringsCopy(&task->arguments,test ? &config->test.arguments : &config->arguments)) goto allocationFailure;
     if(pendingInputs && pendingInputs->count && (!stringsCopy(&task->changedPaths,pendingInputs) || !stringsCopy(&task->pendingInputs,pendingInputs))) goto allocationFailure;
     if(!addInput(task,project->manifest,1) || !addInput(task,project->entry,!test)) goto allocationFailure;
-    for(size_t i=0;i<project->cSources.count;++i) if(!addInput(task,project->cSources.items[i],!test)) goto allocationFailure;
+    if(!taskTargetSources(task)){fail(error,"Invalid target C sources");destroyTask(task);return NULL;}
+    for(size_t i=0;i<task->cSources.count;++i) if(!addInput(task,task->cSources.items[i],!test)) goto allocationFailure;
     for(size_t i=0;i<project->resources.count;++i) if(!addInput(task,project->resources.items[i],!test)) goto allocationFailure;
     for(size_t i=0;i<project->files.count;++i) if(!addInput(task,project->files.items[i].path,0)) goto allocationFailure;
     for(size_t i=0;i<task->inputCount;++i) if(!strcmp(task->inputs[i].path,task->output)) { fail(error,"Output would overwrite a project input"); destroyTask(task); return NULL; }
