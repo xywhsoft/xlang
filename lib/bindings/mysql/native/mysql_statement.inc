@@ -2,6 +2,7 @@
  * An execution borrows the native statement only during synchronous snapshotting. */
 typedef struct {
     int bound;
+    char indicator;
     void *owned;
     union {
         int64_t signed_value;
@@ -11,6 +12,15 @@ typedef struct {
         MYSQL_TIME temporal;
     } data;
 } MysqlParameter;
+
+typedef struct MysqlBatchRow MysqlBatchRow;
+typedef struct {
+    MysqlBatchRow *first, *last;
+    MYSQL_BIND *columns;
+    unsigned int count, included;
+} MysqlBatch;
+
+static void clear_batch(MysqlBatch *batch);
 
 struct MysqlStatement {
     MYSQL_STMT *stmt;
@@ -22,6 +32,7 @@ struct MysqlStatement {
     MysqlParameter *parameters;
     unsigned int count;
     int sending;
+    MysqlBatch batch;
     MysqlQuery diagnostic;
 };
 
@@ -56,6 +67,7 @@ API void xl_mysql_statement_close(void *handle)
     }
     detach_statement(s);
     for (unsigned int i = 0; i < s->count; ++i) free(s->parameters[i].owned);
+    clear_batch(&s->batch);
     free(s->parameters);
     free(s->bind);
     free(s);
@@ -169,6 +181,7 @@ static MYSQL_BIND *set_parameter(MysqlStatement *s, unsigned int i, enum enum_fi
     free(p->owned);
     p->owned = NULL;
     p->bound = 1;
+    p->indicator = STMT_INDICATOR_NONE;
     MYSQL_BIND *bind = &s->bind[i];
     memset(bind, 0, sizeof(*bind));
     bind->buffer_type = type;
@@ -270,6 +283,10 @@ API int xl_mysql_bind_time(void *s, unsigned int i, unsigned int h, unsigned int
 static int bind_inputs(MysqlStatement *s, MysqlQuery *query)
 {
     for (unsigned int i = 0; i < s->count; ++i) {
+        if (s->parameters[i].indicator != STMT_INDICATOR_NONE) {
+            copy_error(query, 1, "07006", "DEFAULT and IGNORE require MySQL batch execution");
+            return 0;
+        }
         if (!s->parameters[i].bound) {
             copy_error(query, 1, "07001", "An input parameter is not bound");
             return 0;
@@ -381,6 +398,7 @@ API void *xl_mysql_statement_execute(void *handle)
     return q;
 }
 
+#include "mysql_bulk.inc"
 #include "mysql_results.inc"
 
 /* The metadata wrapper borrows native fields. Drop it before next_result

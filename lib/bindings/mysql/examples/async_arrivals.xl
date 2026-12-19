@@ -1,0 +1,65 @@
+import mysql
+
+func connectDb() as mysql.AsyncConnection
+    return mysql.connectStart(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func finish(mysql.AsyncConnection db)
+    while db.pending()
+        db.wait(250)
+    end
+    if db.errorCode() != 0 then throw RuntimeError db.errorMessage() end
+end
+
+// A warehouse scanner sends one delivery as a single transaction.
+// Select the protocol up front. Never replay a failed write automatically.
+func main(...)
+    auto db = connectDb()
+    try
+        finish(db)
+        db.query("CREATE TEMPORARY TABLE xl_incoming(bin VARCHAR(12), quantity INT) ENGINE=InnoDB")
+        finish(db)
+        if not db.takeResult().ok() then throw RuntimeError "Cannot create delivery table" end
+        db.prepare("INSERT INTO xl_incoming VALUES(?,?)")
+        finish(db)
+        bool bulk = db.supportsBatch()
+        if (env.get("XLANG_MYSQL_REQUIRE_BATCH") ?? "") == "1" then assert bulk end
+        db.autocommit(false)
+        finish(db)
+        array<int> amounts = [7, 4, 9]
+        int index = 0
+        for bin in ["A", "B", "A"]
+            db.bindText(0, bin)
+            db.bindInt64(1, int64(amounts[index]))
+            if bulk then
+                if not db.addBatch() then throw RuntimeError db.errorMessage() end
+            else
+                db.execute()
+                finish(db)
+                if db.takeResult().affectedRows != 1 then throw RuntimeError "Unexpected delivery count" end
+            end
+            index += 1
+        end
+        if bulk then
+            db.executeBatch()
+            finish(db)
+            if db.takeResult().affectedRows != 3 then throw RuntimeError "Incomplete delivery" end
+            db.clearBatch()
+        end
+        db.commit()
+        finish(db)
+        db.query("SELECT bin, SUM(quantity) FROM xl_incoming GROUP BY bin ORDER BY bin")
+        finish(db)
+        auto result = db.takeResult()
+        for row in range(result.rowCount)
+            println(encoding.decodeUtf8(result.cell(row,0) ?? b"?"), encoding.decodeUtf8(result.cell(row,1) ?? b"?"))
+        end
+        db.startClose()
+        finish(db)
+    finally
+        // Disconnect rolls back an uncommitted delivery on the temporary InnoDB table.
+        db.close()
+    end
+end

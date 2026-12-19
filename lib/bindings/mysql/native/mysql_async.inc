@@ -13,7 +13,8 @@ typedef enum {
     ASYNC_NEXT, ASYNC_PING, ASYNC_COMMIT, ASYNC_ROLLBACK, ASYNC_AUTOCOMMIT,
     ASYNC_DATABASE, ASYNC_END, ASYNC_FETCH, ASYNC_DISCARD,
     ASYNC_PREPARE, ASYNC_EXECUTE, ASYNC_STMT_RESET, ASYNC_LONG_DATA, ASYNC_STMT_CLOSE,
-    ASYNC_STMT_STORE, ASYNC_STMT_NEXT, ASYNC_STMT_FETCH, ASYNC_STMT_FREE
+    ASYNC_STMT_STORE, ASYNC_STMT_NEXT, ASYNC_STMT_FETCH, ASYNC_STMT_FREE,
+    ASYNC_STMT_BATCH
 } MysqlAsyncOp;
 
 typedef struct {
@@ -34,6 +35,7 @@ typedef struct {
     MysqlQuery *result;
     int more;
     MysqlStatement *statement;
+    MysqlBatchBinding batch;
     unsigned parameter;
     int prepared_result, row_ready, end_after_stmt;
 } MysqlAsync;
@@ -397,6 +399,7 @@ API void xl_mysql_async_destroy(void *handle)
         if (a->op == ASYNC_END) a->client = NULL;
         if (a->op == ASYNC_DISCARD) a->result->rows = NULL;
         if (a->op == ASYNC_STMT_CLOSE) async_statement_release(a);
+        if (a->op == ASYNC_STMT_BATCH) restore_batch(a->statement, a->result, &a->batch);
     }
     xl_mysql_dispose(a->result);
     while (a->statement) {

@@ -5,6 +5,23 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 `examples/aggregate.xl` groups an orders collection by category.
 `examples/bson.xl` works offline.
 
+## 原子领取任务
+
+将 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB` 指向可写测试库，运行
+[领取任务](examples/claim_job.xl)。程序创建带随机 ObjectId 后缀的集合，插入两个任务，
+按优先级和编号领取并写入工位，最后删除本次创建的集合。预期 A 领取 pack，B 领取 print，C 空闲。
+
+`Collection.findAndModify` 直接接收 BSON 查询、可选排序、更新和投影，支持删除、upsert 和返回新值。
+缺少更新又未选择删除时返回失败的 `Reply`。该入口不支持会话。
+`findAndModifyWithOptions` 接受可重复使用的 `FindAndModifyOptions`。
+`setSort`、`setUpdate`、`setFields` 复制输入，三个读取方法以及 `extra()` 返回独立文档。
+`append` 合并额外选项，拒绝直接传入 `sessionId`。会话操作只在本次调用的副本上附加会话。
+设置标志可组合 `MONGOC_FIND_AND_MODIFY_*` 常量。超时以毫秒计，验证开关和超时沿用驱动语义。
+
+成功时检查响应中的 `value`。默认返回修改前的文档，没有匹配项时可能为 BSON null。
+失败时查看 `errorCode`、`errorMessage` 和可能存在的 `errorDocument`。即使客户端未收到响应，
+服务器也可能已经修改了文档，请勿直接重复领取。每次只原子地修改一个文档。
+
 ## 独立的数据库和集合
 
 设置 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB`，运行

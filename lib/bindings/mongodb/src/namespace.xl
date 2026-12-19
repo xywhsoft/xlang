@@ -359,6 +359,19 @@ export class Collection
         return _reply(result, c, null)
     end
 
+    func findAndModifyWithOptions(Document query, FindAndModifyOptions options) as Reply
+        point c = self.nativeHandle()
+        auto result = Reply()
+        return _reply(result, c, _modifyWithOptions(c, query.nativeHandle(), options.nativeHandle()))
+    end
+
+    func findAndModify(Document query, Document? sort=null, Document? update=null, Document? fields=null, bool remove=false, bool upsert=false, bool returnNew=false) as Reply
+        point c = self.nativeHandle()
+        auto result = Reply()
+        point body = _modify(c, query.nativeHandle(), _modifyDocument(sort), _modifyDocument(update), _modifyDocument(fields), remove, upsert, returnNew)
+        return _reply(result, c, body)
+    end
+
     func findOne(string filter = "{}") as Reply
         _validate(filter)
         point connection = self.nativeHandle()

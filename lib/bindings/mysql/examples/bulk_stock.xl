@@ -1,0 +1,62 @@
+import mysql
+
+// Import one shipment in a transaction. Check the server capability before
+// the first write. Never replay a failed batch as individual inserts.
+func importStock(mysql.Connection db, array<string> codes, array<int> counts)
+    if codes.length != counts.length then throw ValueError "Missing stock count" end
+    if codes.length == 0 then return end
+    auto put = db.prepare("INSERT INTO arrivals(sku,quantity) VALUES(?,?)")
+    try
+        if not put.ready() then throw RuntimeError put.errorMessage() end
+        bool bulk = put.supportsBatch()
+        if not db.query("START TRANSACTION").ok() then throw RuntimeError db.errorMessage() end
+        bool committed = false
+        try
+            int index = 0
+            for code in codes
+                put.bindText(0, code)
+                put.bindInt64(1, int64(counts[index]))
+                if bulk then
+                    if not put.addBatch() then throw RuntimeError put.errorMessage() end
+                else
+                    if not put.execute().ok() then throw RuntimeError put.errorMessage() end
+                end
+                index += 1
+            end
+            if bulk then
+                if not put.executeBatch().ok() then throw RuntimeError put.errorMessage() end
+                put.clearBatch()
+            end
+            if not db.commit() then throw RuntimeError db.errorMessage() end
+            committed = true
+        finally
+            if not committed then db.rollback() end
+        end
+    finally
+        put.close()
+    end
+end
+
+func main(...) as int
+    mysql.Connection db = mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+    try
+        if not db.query("CREATE TEMPORARY TABLE arrivals(sku VARCHAR(16),quantity INT) ENGINE=InnoDB").ok() then
+            throw RuntimeError db.errorMessage()
+        end
+        array<string> codes = ["pens", "clips", "pens"]
+        array<int> counts = [12, 50, 6]
+        importStock(db, codes, counts)
+        auto totals = db.query("SELECT sku, SUM(quantity) FROM arrivals GROUP BY sku ORDER BY sku")
+        if not totals.ok() then throw RuntimeError db.errorMessage() end
+        int i = 0
+        while i < totals.rowCount
+            println(encoding.decodeUtf8(totals.cell(i, 0) ?? b""), encoding.decodeUtf8(totals.cell(i, 1) ?? b""))
+            i += 1
+        end
+    finally
+        db.close()
+    end
+    return 0
+end

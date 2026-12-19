@@ -51,6 +51,18 @@ typedef struct RabbitConfirmationNode {
     struct RabbitConfirmationNode *next;
 } RabbitConfirmationNode;
 
+/* A close shortstr is bounded by one length octet. Keep it before any
+ * drain, acknowledgement or teardown can recycle the SDK's frame pool. */
+typedef struct {
+    int response;
+    int library_error;
+    uint32_t close_method;
+    uint32_t failed_method;
+    uint16_t reply_code;
+    uint8_t length;
+    unsigned char text[UINT8_MAX];
+} RabbitFailure;
+
 typedef struct RabbitChannel {
     RabbitConnection *client;
     struct RabbitChannel *next;
@@ -65,6 +77,7 @@ typedef struct RabbitChannel {
     amqp_channel_t number;
     int open;
     int confirming;
+    RabbitFailure failure;
     char error[256];
 } RabbitChannel;
 
@@ -74,6 +87,7 @@ struct RabbitConnection {
     RabbitChannel *channels;
     unsigned int references;
     unsigned int maximum;
+    RabbitFailure failure;
     char error[256];
 };
 
@@ -194,8 +208,37 @@ static void clear_confirmations(RabbitChannel *channel)
     while (take_confirmation(channel, &discarded)) {}
 }
 
+static void remember_close(RabbitFailure *failure, uint32_t method, uint16_t code, amqp_bytes_t text,
+                           uint16_t class_id, uint16_t method_id)
+{
+    if (failure->response) return;
+    failure->response = AMQP_RESPONSE_SERVER_EXCEPTION;
+    failure->close_method = method;
+    failure->reply_code = code;
+    failure->failed_method = ((uint32_t)class_id << 16) | method_id;
+    failure->length = (uint8_t)(text.len > UINT8_MAX ? UINT8_MAX : text.len);
+    if (failure->length) memcpy(failure->text, text.bytes, failure->length);
+}
+
+API void xl_rabbit_failure(void *handle, int *response, int *library_error, unsigned int *close_method,
+                          unsigned short *reply_code, unsigned int *failed_method, xbytesview *text)
+{
+    RabbitChannel *channel = handle;
+    const RabbitFailure *failure = channel->failure.response ? &channel->failure : &channel->client->failure;
+    *library_error = failure->library_error;
+    *close_method = failure->close_method;
+    *reply_code = failure->reply_code;
+    *failed_method = failure->failed_method;
+    *text = (xbytesview){failure->text, failure->length};
+    *response = failure->response;
+}
+
 static int transport_error(RabbitConnection *client, int status)
 {
+    if (!client->failure.response) {
+        client->failure.response = AMQP_RESPONSE_LIBRARY_EXCEPTION;
+        client->failure.library_error = status;
+    }
     snprintf(client->error, sizeof(client->error), "%s", amqp_error_string2(status));
     disconnect(client);
     return 0;
@@ -212,6 +255,8 @@ static int handle_reply(RabbitConnection *client, RabbitChannel *channel, amqp_r
     }
     if (reply.reply_type == AMQP_RESPONSE_SERVER_EXCEPTION && reply.reply.id == AMQP_CHANNEL_CLOSE_METHOD && channel) {
         const amqp_channel_close_t *closed = reply.reply.decoded;
+        remember_close(&channel->failure, reply.reply.id, closed->reply_code, closed->reply_text,
+                       closed->class_id, closed->method_id);
         int used = (int)(closed->reply_text.len < 180 ? closed->reply_text.len : 180);
         const char *text = used ? closed->reply_text.bytes : "";
         snprintf(channel->error, sizeof(channel->error), "AMQP channel error %u: %.*s",
@@ -225,6 +270,8 @@ static int handle_reply(RabbitConnection *client, RabbitChannel *channel, amqp_r
         return 0;
     } else if (reply.reply_type == AMQP_RESPONSE_SERVER_EXCEPTION && reply.reply.id == AMQP_CONNECTION_CLOSE_METHOD) {
         const amqp_connection_close_t *closed = reply.reply.decoded;
+        remember_close(&client->failure, reply.reply.id, closed->reply_code, closed->reply_text,
+                       closed->class_id, closed->method_id);
         int used = (int)(closed->reply_text.len < 180 ? closed->reply_text.len : 180);
         const char *text = used ? closed->reply_text.bytes : "";
         snprintf(client->error, sizeof(client->error), "AMQP connection error %u: %.*s",

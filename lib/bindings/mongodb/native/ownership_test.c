@@ -25,6 +25,7 @@ static void *test_calloc(size_t n, size_t size)
 #include "mongodb_stream.c"
 #include "mongodb_monitor.c"
 #include "mongodb_namespace.c"
+#include "mongodb_modify.c"
 #undef calloc
 
 typedef struct {
@@ -119,6 +120,45 @@ static void test_event_lifetime(void)
     pthread_barrier_destroy(&test.gate);
 }
 
+static void test_modify_options(MongoConnection *client, const char *database)
+{
+    fail_next = 1;
+    assert(!xl_mongo_modify_options());
+    ModifyOptions *source = xl_mongo_modify_options();
+    ModifyOptions *copy = xl_mongo_modify_options();
+    bson_t empty = BSON_INITIALIZER;
+    bson_t changes = BSON_INITIALIZER;
+    assert(source && copy);
+    assert(BSON_APPEND_DOCUMENT(&changes, "$set", &empty));
+    assert(xl_mongo_modify_set(source, 0, &empty));
+    assert(xl_mongo_modify_set(source, 1, &changes));
+    bson_destroy(&changes);
+    MongoConnection *session = xl_mongo_session(client);
+    assert(session && session->session);
+    MongoConnection *db = xl_mongo_database(session, database);
+    assert(db);
+    MongoConnection *target = xl_mongo_collection(db, "items", false, "{}");
+    assert(target && target->session == session->session);
+    fail_next = 1;
+    assert(!xl_mongo_modify_with_opts(target, &empty, source));
+    assert(!fail_next && target->error.code && !target->failure);
+    assert(modify_session(target, source, copy));
+    assert(copy->present == 3 && source->present == 3);
+    bson_t original, extra;
+    assert(modify_read(source, 3, &original) && bson_empty(&original));
+    assert(modify_read(copy, 3, &extra) && bson_has_field(&extra, "sessionId"));
+    bson_destroy(&original);
+    bson_destroy(&extra);
+    xl_mongo_close(session);
+    xl_mongo_close(db);
+    xl_mongo_close(target);
+    xl_mongo_modify_free(source);
+    assert(xl_mongo_modify_get(copy, 1, &empty));
+    assert(bson_has_field(&empty, "$set"));
+    bson_destroy(&empty);
+    xl_mongo_modify_free(copy);
+}
+
 int mongo_test_ownership(void)
 {
     test_event_lifetime();
@@ -188,6 +228,8 @@ int mongo_test_ownership(void)
         xl_mongo_server_destroy(description);
         fail_next = 1;
         assert(!xl_mongo_session(c) && c->references == 1);
+        test_modify_options(c, db);
+        assert(c->references == 1);
         fail_next = 1;
         assert(!xl_mongo_bulk_new(c) && c->references == 1);
         MongoBulk *bulk = xl_mongo_bulk_new(NULL);

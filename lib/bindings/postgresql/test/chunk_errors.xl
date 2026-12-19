@@ -1,0 +1,115 @@
+import postgresql
+
+func one(postgresql.QueryResult batch) as bool
+    return false
+end
+
+func reusable(postgresql.Connection db)
+    assert db.transactionStatus() == postgresql.PQTRANS_IDLE
+    assert (db.query("SELECT 42").cell(0, 0) ?? "") == "42"
+end
+
+func refused(postgresql.Connection db)
+    bool rejected = false
+    try
+        db.visitChunks("SELECT 1", 2, one)
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
+end
+
+func main(...)
+    auto db = postgresql.connect(env.get("XLANG_PG_CONNINFO") ?? "")
+    string rows = "SELECT generate_series(1, 1000)"
+    try
+        bool invalid = false
+        try
+            db.visitChunks(rows, 0, one)
+        catch ValueError error
+            invalid = true
+        end
+        assert invalid
+        assert db.setNonblocking(true) == 0
+        refused(db)
+        assert db.setNonblocking(false) == 0
+        assert db.enterPipeline()
+        refused(db)
+        assert db.exitPipeline()
+        assert db.sendQuery("SELECT 13")
+        refused(db)
+        auto waiting = db.getResult()
+        if waiting == null then throw RuntimeError "Pending query was lost" end
+        assert (waiting.cell(0, 0) ?? "") == "13" and db.getResult() == null
+        waiting.close()
+
+        int calls = 0
+        int guards = 0
+        auto allRows, result = db.visitChunks(rows, 7, func(postgresql.QueryResult part) as bool
+            calls += 1
+            assert part.rowCount() == 7
+            try
+                db.close()
+            catch RuntimeError error
+                guards += 1
+            end
+            try
+                db.getResult()
+            catch RuntimeError error
+                guards += 1
+            end
+            refused(db)
+            part.close()
+            return false
+        end)
+        assert not allRows and calls == 1 and guards == 2 and result.status() == postgresql.TUPLES_OK
+        result.close()
+        reusable(db)
+
+        bool raised = false
+        try
+            db.visitChunks(rows, 3, func(postgresql.QueryResult part) as bool
+                calls += 1
+                throw ValueError "Invalid stock row"
+            end)
+        catch ValueError error
+            raised = true
+        end
+        assert raised and calls == 2
+        reusable(db)
+
+        // Stopping after one chunk cannot hide an error in the remainder.
+        auto complete, failure = db.visitChunks("SELECT 10 / (5-i) FROM generate_series(1, 7) i", 2, one)
+        assert not complete and failure.status() == postgresql.FATAL_ERROR
+        assert (failure.diagnostic(postgresql.PG_DIAG_SQLSTATE) ?? "") == "22012"
+        failure.close()
+        reusable(db)
+
+        auto sent, many = db.visitChunks("SELECT 1; SELECT 2", 2, one)
+        assert sent and many.status() == postgresql.FATAL_ERROR
+        assert (many.diagnostic(postgresql.PG_DIAG_SQLSTATE) ?? "") == "42601"
+        many.close()
+        reusable(db)
+        refusedCopy(db)
+    finally
+        db.close()
+    end
+    println("PostgreSQL chunk cleanup and diagnostics ok")
+end
+
+func refusedCopy(postgresql.Connection db)
+    bool failed = false
+    try
+        db.visitChunks("COPY (SELECT 1) TO STDOUT", 2, one)
+    catch RuntimeError error
+        failed = true
+    end
+    assert failed
+    bool closed = false
+    try
+        db.status()
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+end

@@ -1,0 +1,75 @@
+import rabbitmq
+
+func missing(rabbitmq.Channel channel, string name) as rabbitmq.Failure
+    assert channel.terminalFailure() == null
+    try
+        channel.declareQueue(name, true)
+    catch RuntimeError err
+        auto failure = channel.terminalFailure()
+        if failure == null then throw RuntimeError "Expected queue.declare failure" end
+        assert failure.responseType == rabbitmq.AMQP_RESPONSE_SERVER_EXCEPTION
+        assert failure.libraryError == rabbitmq.AMQP_STATUS_OK
+        assert failure.replyCode == rabbitmq.AMQP_NOT_FOUND
+        assert failure.closeMethod == rabbitmq.AMQP_CHANNEL_CLOSE_METHOD
+        assert failure.failedMethod == rabbitmq.AMQP_QUEUE_DECLARE_METHOD
+        assert failure.replyText.length > 180
+        assert not channel.isOpen()
+        auto copied = channel.terminalFailure()
+        assert copied != null and copied.replyText == failure.replyText
+        return failure
+    end
+    throw RuntimeError "Unexpected queue"
+end
+
+func main(...)
+    auto db = rabbitmq.connect("127.0.0.1", int(env.get("XLANG_RABBIT_PORT") ?? "5672"),
+        env.get("XLANG_RABBIT_USER") ?? "guest", env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+    string stem = env.get("XLANG_RABBIT_QUEUE") ?? "xlang-diagnostic"
+    while string.byteLen(stem) < 187
+        stem += "x"
+    end
+    auto channel = db.openChannel(2)
+    auto first = missing(channel, stem)
+    assert db.isOpen() and db.terminalFailure() == null
+    channel.close()
+    bool closed = false
+    try
+        channel.terminalFailure()
+    catch RuntimeError err
+        closed = true
+    end
+    assert closed
+    auto next = db.openChannel(2)
+    assert next.terminalFailure() == null
+    // A server-generated name is reserved. Passive inspection is allowed,
+    // while attempting to redeclare it explicitly must fail on RabbitMQ.
+    auto generated = db.declareQueue("", false, false, true, true)
+    bool reserved = false
+    try
+        next.declareQueue(generated.name, false, false, true, false)
+    catch RuntimeError err
+        auto denial = next.terminalFailure()
+        reserved = denial != null and denial.replyCode == rabbitmq.AMQP_ACCESS_REFUSED
+    end
+    assert reserved and db.isOpen()
+    next.close()
+    next = db.openChannel(2)
+    assert next.terminalFailure() == null
+    auto queue = db.declareQueue(stem + "-temp", false, false, true, true)
+    bool rejected = false
+    try
+        next.declareQueue(queue.name, false, false, true, false)
+    catch RuntimeError err
+        rejected = true
+    end
+    auto second = next.terminalFailure()
+    if second == null then throw RuntimeError "Missing precondition failure" end
+    assert rejected and second.replyCode == rabbitmq.AMQP_PRECONDITION_FAILED
+    assert second.failedMethod == rabbitmq.AMQP_QUEUE_DECLARE_METHOD
+    next.close()
+    assert db.isOpen() and db.terminalFailure() == null
+    db.close()
+    assert first.replyCode == rabbitmq.AMQP_NOT_FOUND and first.replyText.length > 180
+    assert second.replyText != first.replyText
+    println("RabbitMQ terminal failure snapshots ok")
+end

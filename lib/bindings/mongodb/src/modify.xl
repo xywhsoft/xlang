@@ -1,0 +1,112 @@
+extern "xl_mongo_modify_options" @no_raise func _modifyOptions() as point
+extern "xl_mongo_modify_free" @no_raise func _modifyFree(point options)
+extern "xl_mongo_modify_set" @no_raise func _modifySet(point options, c_int field, point doc) as bool
+extern "xl_mongo_modify_get" @no_raise func _modifyGet(point options, c_int field, point doc) as bool
+extern "xl_mongo_modify_flags_set" @no_raise func _modifyFlagsSet(point options, c_int flags) as bool
+extern "xl_mongo_modify_flags" @no_raise func _modifyFlags(point options) as c_int
+extern "xl_mongo_modify_bypass_set" @no_raise func _modifyBypassSet(point options, bool bypass) as bool
+extern "xl_mongo_modify_bypass" @no_raise func _modifyBypass(point options) as bool
+extern "xl_mongo_modify_time_set" @no_raise func _modifyTimeSet(point options, c_uint milliseconds) as bool
+extern "xl_mongo_modify_time" @no_raise func _modifyTime(point options) as c_uint
+extern "xl_mongo_modify_with_opts" @no_raise func _modifyWithOptions(point owner, point query, point options) as point
+extern "xl_mongo_modify" @no_raise func _modify(point owner, point query, point sort, point update, point fields, bool remove, bool upsert, bool returnNew) as point
+
+export const int MONGOC_FIND_AND_MODIFY_NONE = 0
+export const int MONGOC_FIND_AND_MODIFY_REMOVE = 1
+export const int MONGOC_FIND_AND_MODIFY_UPSERT = 2
+export const int MONGOC_FIND_AND_MODIFY_RETURN_NEW = 4
+
+func _modifyDocument(Document? document) as point
+    if document == null then return null end
+    return document.nativeHandle()
+end
+
+export class FindAndModifyOptions
+    private point handle
+
+    create()
+        self.handle = _modifyOptions()
+        if self.handle == null then throw RuntimeError "Cannot allocate MongoDB findAndModify options" end
+    end
+
+    destroy()
+        _modifyFree(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _modifyFree(old)
+    end
+
+    func nativeHandle() as point
+        if self.handle == null then throw RuntimeError "MongoDB findAndModify options are closed" end
+        return self.handle
+    end
+
+    private func readDocument(c_int field) as Document
+        point options = self.nativeHandle()
+        auto target = Document()
+        if not _modifyGet(options, field, target.nativeHandle()) then
+            throw RuntimeError "Cannot copy MongoDB findAndModify document"
+        end
+        return target
+    end
+
+    func setSort(Document sort) as bool
+        return _modifySet(self.nativeHandle(), 0, sort.nativeHandle())
+    end
+
+    func sort() as Document
+        return self.readDocument(0)
+    end
+
+    func setUpdate(Document update) as bool
+        return _modifySet(self.nativeHandle(), 1, update.nativeHandle())
+    end
+
+    func update() as Document
+        return self.readDocument(1)
+    end
+
+    func setFields(Document fields) as bool
+        return _modifySet(self.nativeHandle(), 2, fields.nativeHandle())
+    end
+
+    func fields() as Document
+        return self.readDocument(2)
+    end
+
+    func append(Document extra) as bool
+        return _modifySet(self.nativeHandle(), 3, extra.nativeHandle())
+    end
+
+    func extra() as Document
+        return self.readDocument(3)
+    end
+
+    func flags() as c_int
+        return _modifyFlags(self.nativeHandle())
+    end
+
+    func setFlags(int flags) as bool
+        if flags < -2147483648 or flags > 2147483647 then throw ValueError "Flags do not fit a C int" end
+        return _modifyFlagsSet(self.nativeHandle(), c_int(flags))
+    end
+
+    func setBypassDocumentValidation(bool bypass) as bool
+        return _modifyBypassSet(self.nativeHandle(), bypass)
+    end
+
+    func bypassDocumentValidation() as bool
+        return _modifyBypass(self.nativeHandle())
+    end
+
+    func maxTimeMs() as c_uint
+        return _modifyTime(self.nativeHandle())
+    end
+
+    func setMaxTimeMs(c_uint milliseconds) as bool
+        return _modifyTimeSet(self.nativeHandle(), milliseconds)
+    end
+end

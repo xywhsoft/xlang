@@ -1,0 +1,30 @@
+import postgresql
+
+// Scan a stock ledger one page at a time and retain only totals for the buyer.
+func main(...)
+    string options = env.get("XLANG_PG_CONNINFO") ?? ""
+    if options == "" then throw ValueError "Set XLANG_PG_CONNINFO for a test database" end
+    auto db = postgresql.connect(options)
+    try
+        string sql = "SELECT sku, ($1::int - units) AS missing FROM (VALUES ('ink',3), ('paper',12), ('pen',7), ('tape',1)) AS stock(sku,units) WHERE units < $1::int ORDER BY sku"
+        array<postgresql.Parameter> target = [postgresql.Parameter("10")]
+        int total = 0
+        int items = 0
+        auto complete, finish = db.visitChunks(sql, 2, func(postgresql.QueryResult page) as bool
+            for i in range(int(page.rowCount()))
+                total += int(page.cell(c_int(i), 1) ?? "0")
+                items += 1
+            end
+            return true
+        end, target)
+        try
+            if finish.status() != postgresql.TUPLES_OK then throw RuntimeError finish.errorMessage() end
+            if not complete then throw RuntimeError "Incomplete stock ledger" end
+            println("Replenish", items, "items with", total, "units")
+        finally
+            finish.close()
+        end
+    finally
+        db.close()
+    end
+end

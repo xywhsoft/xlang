@@ -151,6 +151,11 @@ export class Channel
         return _ready(self.handle) != 0
     end
 
+    // No socket reads. A broker-closed channel still owns the copied reply.
+    func terminalFailure() as Failure?
+        return _terminalFailure(self.present())
+    end
+
     func number() as int
         return self.channelNumber
     end

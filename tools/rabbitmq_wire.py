@@ -14,6 +14,26 @@ TYPES = {
 }
 
 
+def constant_checks(folder, generated):
+    """Compile every numeric SDK constant against the headers used to build the bridge."""
+    source = '\n'.join([generated, *(p.read_text(encoding='utf-8') for p in sorted(folder.glob('*.xl')))])
+    values = re.findall(r'^export const (?:c_u?int|uint16) (AMQP_\w+) = (-?\d+)$', source, re.M)
+    constants = dict(values)
+    # A private decoder discriminator has no public header name.
+    if constants.pop('AMQP_PSEUDOFRAME_PROTOCOL_HEADER', None) != '65':
+        raise ValueError('Unexpected protocol header discriminator')
+    if len(constants) != 186 or len(constants) + 1 != len(values):
+        raise ValueError(f'Unexpected number of numeric rabbitmq-c constants: {len(constants)}')
+    checks = ['#ifdef XL_RABBITMQ_TLS', '#include <rabbitmq-c/ssl_socket.h>']
+    for tls in (True, False):
+        for name, value in sorted(constants.items()):
+            if name.startswith('AMQP_TLS') == tls:
+                checks.append(f'_Static_assert({name} == ({value}), "{name}");')
+        if tls:
+            checks.append('#endif')
+    return '\n'.join(checks) + '\n'
+
+
 def generate(header):
     text = header.read_text(encoding='utf-8')
     if hashlib.sha256(text.encode()).hexdigest() != FRAMING_SHA256:

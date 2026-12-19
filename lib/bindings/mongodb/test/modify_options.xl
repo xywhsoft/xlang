@@ -1,0 +1,38 @@
+import mongodb
+
+func main(...)
+    auto settings = mongodb.FindAndModifyOptions()
+    assert settings.flags() == mongodb.MONGOC_FIND_AND_MODIFY_NONE
+    assert settings.maxTimeMs() == 0 and not settings.bypassDocumentValidation()
+    assert settings.sort().size() == 0 and settings.fields().size() == 0
+    assert settings.update().size() == 0 and settings.extra().size() == 0
+    auto source = mongodb.Document("{\"priority\":-1}")
+    assert settings.setSort(source)
+    source.close()
+    auto retained = settings.sort()
+    assert settings.setSort(mongodb.Document("{\"_id\":1}"))
+    assert settings.sort().has("_id") and not settings.sort().has("priority")
+    assert settings.setFields(mongodb.Document("{\"item\":1}"))
+    assert settings.fields().requireField("item").asInt32() == 1
+    assert settings.setUpdate(mongodb.Document("{\"$inc\":{\"reserved\":1}}"))
+    assert settings.update().requireField("$inc").asDocument().has("reserved")
+    assert settings.append(mongodb.Document("{\"comment\":\"reorder\"}"))
+    assert settings.append(mongodb.Document("{\"hint\":{\"_id\":1}}"))
+    assert not settings.append(mongodb.Document("{\"sessionId\":1}"))
+    assert settings.extra().size() == 2 and settings.extra().has("comment")
+    assert settings.setFlags(mongodb.MONGOC_FIND_AND_MODIFY_RETURN_NEW | mongodb.MONGOC_FIND_AND_MODIFY_UPSERT)
+    assert settings.flags() == 6
+    assert settings.setMaxTimeMs(32456) and settings.maxTimeMs() == 32456
+    assert settings.setBypassDocumentValidation(true) and settings.bypassDocumentValidation()
+    settings.close()
+    settings.close()
+    assert retained.requireField("priority").asInt32() == -1
+    bool rejected = false
+    try
+        settings.flags()
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
+    println("MongoDB findAndModify options ok")
+end

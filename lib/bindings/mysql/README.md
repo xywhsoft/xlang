@@ -80,6 +80,29 @@ stmt.close()
 语句保留连接会话。显式关闭连接会立即关闭全部子语句，再次执行会抛出 `RuntimeError`。
 连接和语句均可重复关闭。关闭后已有结果和字段仍可读取。
 
+## 异步批量入库
+
+[入库范例](examples/async_arrivals.xl) 在临时表中按库位汇总三张到货单。库位 A 共 16 件，B 共 4 件。
+连接完成后用 `db.supportsBatch()` 检查服务端能力。不支持时可在发送数据前选择逐行执行。
+
+1. 用 `prepare` 或 `prepareNamed` 准备写入语句，等待完成。每条命名语句有独立的批次。
+2. 绑定参数并用 `addBatch()` 保存一行。它只复制数据。失败时立即读取连接的 `sqlState()` 和 `errorMessage()`。
+3. 调用 `executeBatch()` 后，按 `pending()` 驱动等待。即使参数错误或服务器不支持而立即结束，也须用 `takeResult()` 取走结果。等待期间或有未领取结果时，不能清空批次或切换语句。
+4. 执行成功或失败后仍可查询 `batchSize()`。用 `clearBatch()` 清空行，或用 `execute()` 执行最后一次单行绑定。分块长数据需要先完成单行执行或 `resetStatement()`。
+5. 用事务保护多行写入。断开连接不会告知客户端服务器是否已经提交，不能凭通信错误自动重发。取消等待时关闭整个异步连接。
+
+## 批量入库
+
+[入库范例](examples/bulk_stock.xl) 使用临时 InnoDB 表，按货号汇总为 `clips 50` 和 `pens 18`。用本节前面的连接环境变量运行 `xl run examples/bulk_stock.xl`，账号需要在示例数据库中建临时表的权限。
+
+1. 为不返回结果列的 INSERT、UPDATE 或 DELETE 创建同步 `Statement`。先查 `supportsBatch()`。仅支持 MariaDB 批量协议的服务端能够执行 `executeBatch()`，不支持时返回 SQLSTATE `HYC00`。范例在事务开始前选择批量或逐行方式，不会重放报错的批次。
+2. 为每个参数绑定值，调用 `addBatch()` 保存这一行。它返回布尔值，失败时查看 `sqlState()` 和 `errorMessage()`。之后可以只修改发生变化的参数。每列第一次绑定实际值后，其类型和有无符号必须保持一致。首行缺参数返回 `07001`，类型冲突返回 `07006`。失败不改变已有队列。
+3. `bindNull(i)` 写入 SQL NULL，`bindDefault(i)` 请求列默认值，`bindIgnore(i)` 用于更新时保留原字段。`addBatch(true)` 记录一条整行跳过标记，计入 `batchSize()`。只有跳过标记的队列不能执行。默认值与忽略标记仅适用于批量操作。分块长数据未完成时请先执行单行或 `reset()`。
+4. `executeBatch()` 使用 Connector/C 的数组大小和原生参数回调发送一次批量请求。所有行都由语句持有，文本和二进制按长度复制，执行期间不调用 xlang 代码。检查返回的 `Result`。提交与回滚由调用方管理，受影响行数可能与输入行数不同。
+5. 队列在执行成功、失败或 `reset()` 后仍保留。用 `clearBatch()` 释放所有行，或直接关闭语句。清空队列不会清除当前单行绑定。大批量导入时分批清理，避免长时间保留全部数据。
+
+`test/bulk.xl`、`test/bulk_errors.xl` 在普通 MySQL 上核对不支持分支。在 MariaDB 上设置 `XLANG_MYSQL_REQUIRE_BATCH=1` 以强制验证协议路径。可用 `tools/check_native_extlib.py mysql --mysql-bulk-only` 单独运行六项批量验收，自动设置该变量。原生测试程序加 `--bulk-only` 可单独核对批量路径和分配失败，默认仍运行完整原生回归。
+
 ## 非阻塞连接
 
 `connectStart(host, port, user, password, ...)` 返回 `AsyncConnection`。参数与 `connect` 相同，

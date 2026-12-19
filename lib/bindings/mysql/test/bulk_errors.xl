@@ -1,0 +1,74 @@
+import mysql
+
+func main(...) as int
+    mysql.Connection db = mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+    assert db.query("CREATE TEMPORARY TABLE xl_limits(id INT PRIMARY KEY, n INT, label VARCHAR(12)) ENGINE=InnoDB").ok()
+    auto insert = db.prepare("INSERT INTO xl_limits VALUES(?,?,?)")
+    if (env.get("XLANG_MYSQL_REQUIRE_BATCH") ?? "") == "1" then assert insert.supportsBatch() end
+    assert insert.ready()
+    insert.bindInt64(0, int64(1))
+    insert.bindInt64(1, int64(7))
+    insert.bindText(2, "first")
+    assert insert.addBatch()
+    insert.bindUInt64(1, uint64(9))
+    assert not insert.addBatch() and insert.sqlState() == "07006"
+    insert.bindText(1, "9")
+    assert not insert.addBatch() and insert.batchSize() == 1
+    insert.bindInt64(1, int64(9))
+    assert insert.addBatch() and insert.batchSize() == 2
+    assert insert.sendLongData(2, b"temporary")
+    assert not insert.addBatch() and insert.sqlState() == "HY010"
+    assert insert.executeBatch().sqlState == "HY010"
+    assert insert.reset() and insert.batchSize() == 2
+    auto failed = insert.executeBatch()
+    assert not failed.ok() and insert.batchSize() == 2
+    if insert.supportsBatch() then
+        assert failed.sqlState == "23000" and insert.errorCode() == 1062
+    else
+        assert failed.sqlState == "HYC00"
+    end
+    insert.clearBatch()
+    assert db.query("SELECT * FROM xl_limits").rowCount == 0
+    assert insert.execute().ok()
+    insert.bindInt64(0, int64(2))
+    assert insert.execute().ok()
+    auto change = db.prepare("UPDATE xl_limits SET n=?, label=? WHERE id=?")
+    change.bindIgnore(0)
+    change.bindText(1, "edited")
+    change.bindInt64(2, int64(1))
+    assert change.addBatch()
+    change.bindInt64(0, int64(45))
+    change.bindIgnore(1)
+    change.bindInt64(2, int64(2))
+    assert change.addBatch()
+    if change.supportsBatch() then
+        auto updated = change.executeBatch()
+        assert updated.ok() and updated.affectedRows == uint64(2)
+        auto rows = db.query("SELECT n,label FROM xl_limits ORDER BY id")
+        assert rows.ok() and rows.rowCount == 2
+        assert (rows.cell(0, 0) ?? b"") == b"9" and (rows.cell(0, 1) ?? b"") == b"edited"
+        assert (rows.cell(1, 0) ?? b"") == b"45" and (rows.cell(1, 1) ?? b"") == b"first"
+    end
+    auto read = db.prepare("SELECT ?")
+    read.bindInt64(0, int64(1))
+    assert read.addBatch() and read.executeBatch().sqlState == "HYC00"
+    assert read.execute().ok()
+    auto empty = db.prepare("SELECT 1")
+    assert not empty.addBatch() and empty.sqlState() == "07001"
+    db.close()
+    bool blocked = false
+    try
+        change.executeBatch()
+    catch RuntimeError err
+        blocked = true
+    end
+    assert blocked
+    insert.close()
+    change.close()
+    read.close()
+    empty.close()
+    println("MySQL bulk recovery ok")
+    return 0
+end

@@ -1,0 +1,42 @@
+import rabbitmq
+
+// Probe without creating or modifying a queue. A missing name closes only
+// the probe channel, leaving the main connection available for other work.
+func exists(rabbitmq.Connection client, string queue) as bool
+    auto probe = client.openChannel()
+    try
+        probe.declareQueue(queue, true)
+        return true
+    catch RuntimeError error
+        auto failure = probe.terminalFailure()
+        if failure != null and failure.closeMethod == rabbitmq.AMQP_CHANNEL_CLOSE_METHOD and failure.replyCode == rabbitmq.AMQP_NOT_FOUND then
+            return false
+        end
+        throw
+    finally
+        probe.close()
+    end
+end
+
+func main(...)
+    auto db = rabbitmq.connect("127.0.0.1", int(env.get("XLANG_RABBIT_PORT") ?? "5672"),
+        env.get("XLANG_RABBIT_USER") ?? "guest", env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+    try
+        string name = env.get("XLANG_RABBIT_HEALTH_QUEUE") ?? ""
+        if name == "" then
+            // Self-contained demonstration using a server-named temporary queue.
+            name = db.declareQueue("", false, false, true, true).name
+            assert exists(db, name)
+            db.deleteQueue(name)
+            assert not exists(db, name)
+            assert db.isOpen()
+            println("Queue created and removed, connection available")
+        elseif exists(db, name) then
+            println("Queue available")
+        else
+            println("Queue missing")
+        end
+    finally
+        db.close()
+    end
+end

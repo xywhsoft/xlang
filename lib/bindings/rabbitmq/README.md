@@ -4,6 +4,18 @@
 
 `get(queue)` 在队列无消息时返回 `null`，有消息时返回 `Delivery`。`ack(delivery.tag)` 在该连接的频道确认消息。取回的消息内容具有独立所有权。一次 `publish()` 完成意味着客户端已提交发送，broker publisher confirm 属于独立能力。
 
+## 终止原因与队列健康检查
+
+使用 `xl run examples/queue_health.xl` 检查队列。指定 `XLANG_RABBIT_HEALTH_QUEUE` 时，仅在独立频道上被动声明目标队列，不改变它的配置。未设置时会创建、检查并删除一个服务端命名的临时队列，分别演示存在和缺失。只有 404 会转为“队列不存在”，权限拒绝和连接错误继续抛出。服务地址和测试环境见下方范例说明。
+
+服务端关闭频道或连接时，先捕获 `RuntimeError`，在主动 `close()` 前读取 `Channel.terminalFailure()`。此方法仅检查已处理的错误，不从套接字读取数据。没有记录时返回 `null`。返回的 `Failure` 是独立副本，可在连接销毁后继续读取。
+
+- `AMQP_RESPONSE_SERVER_EXCEPTION` 保留 `closeMethod`、`replyCode` 和完整的 `replyText` 字节。用 `failedMethod` 与 `AMQP_QUEUE_DECLARE_METHOD` 等方法号比较。服务端未指出相关方法时其值为 0。
+- `AMQP_RESPONSE_LIBRARY_EXCEPTION` 保留 `libraryError`，可传入 `errorString(int(code))`。旧式正数状态码用 `errorString(code, true)`。不接受超出有符号 32 位范围的参数及不能安全取反的最小负数。
+- 独立频道自己的关闭原因优先于稍后的连接错误。连接错误可在其余频道查询。主动关闭后该句柄不可再查询。构造失败、参数校验、应用主动关闭和手动处理的协议帧没有此快照。
+
+新增 SDK 同名枚举和协议常量。版本可用 `versionCode(0, 18, 1, 1)` 合成，四个分量均为 0 至 255。启用 TLS 时会在编译适配层时核对 186 个 SDK 数值，未启用时跳过 5 个 TLS 枚举。
+
 ## 分步登录、频道流控和批量字段表
 
 [临时收件箱](examples/protocol_inbox.xl)在本机测试代理上先建立 TCP 连接，再登录并请求独占队列。

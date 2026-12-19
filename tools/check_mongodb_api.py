@@ -65,7 +65,7 @@ def main():
     assertions = ['#include "mongodb_binding.c"', '#include "mongodb_operations.c"',
                   '#include "mongodb_bson.c"', '#include "mongodb_gridfs.c"', '#include "mongodb_bulk.c"',
                   '#include "mongodb_policy.c"', '#include "mongodb_stream.c"', '#include "mongodb_monitor.c"',
-                  '#include "mongodb_namespace.c"',
+                  '#include "mongodb_namespace.c"', '#include "mongodb_modify.c"',
                   '_Static_assert(sizeof(void *) == 8, "x64 only");']
     checked = set()
     direct = set()
@@ -87,7 +87,10 @@ def main():
         raise ValueError('Incomplete native signature inventory')
     policies = dict(re.findall(r'^export const int (MONGOC_\w+) = (-?\d+)$', source, re.M))
     if 'src/policy.xl' in metadata['artifact']['xlSources']:
-        if len(policies) != 11:
+        modify_flags = {k for k in policies if k.startswith('MONGOC_FIND_AND_MODIFY_')}
+        if 'src/modify.xl' in metadata['artifact']['xlSources'] and len(modify_flags) != 4:
+            raise ValueError('Incomplete findAndModify flags')
+        if len(policies) - len(modify_flags) != 11:
             raise ValueError('Incomplete MongoDB policy constants')
         for name, value in policies.items():
             assertions.append(f'_Static_assert({name} == ({value}), "{name}");')
@@ -147,8 +150,15 @@ def main():
         imports = {key for key in driver if key.startswith(groups)}
         pending = {f'mongoc_database_{suffix}' for suffix in ('add_user', 'remove_user', 'remove_all_users')}
         pending.update(f'mongoc_collection_{suffix}' for suffix in
-                       ('insert', 'update', 'remove', 'create_bulk_operation_with_opts',
-                        'find_and_modify', 'find_and_modify_with_opts'))
+                       ('insert', 'update', 'remove', 'create_bulk_operation_with_opts'))
+        if 'src/modify.xl' in sources:
+            options = {key for key in names if key.startswith('mongoc_find_and_modify_opts_')}
+            linked = {key for key in driver if key.startswith('mongoc_find_and_modify_opts_')}
+            if len(options) != 16 or options != linked:
+                raise ValueError(f'findAndModify option imports differ: {sorted(options ^ linked)}')
+            report.update(findAndModifyImports=sorted(linked), findAndModifyFlags=sorted(modify_flags))
+        else:
+            pending.update(('mongoc_collection_find_and_modify', 'mongoc_collection_find_and_modify_with_opts'))
         if len(expected) != 69 or expected - pending != imports:
             raise ValueError(f'Namespace import mismatch: {sorted((expected - pending) ^ imports)}')
         report.update(namespaceImports=sorted(imports), namespaceNotImported=sorted(expected - imports))

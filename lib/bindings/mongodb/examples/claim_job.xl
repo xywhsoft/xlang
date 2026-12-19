@@ -1,0 +1,50 @@
+import mongodb
+
+// Pick and mark the highest-priority waiting job in one server operation.
+func claim(mongodb.Collection jobs, string worker) as string?
+    auto options = mongodb.FindAndModifyOptions()
+    try
+        auto assignment = mongodb.Document()
+        assignment.appendString("worker", worker)
+        assignment.appendString("state", "busy")
+        auto update = mongodb.Document()
+        update.appendDocument("$set", assignment)
+        assert options.setUpdate(update)
+        assert options.setSort(mongodb.Document("{\"priority\":-1,\"_id\":1}"))
+        assert options.setFields(mongodb.Document("{\"_id\":0,\"job\":1}"))
+        assert options.setFlags(mongodb.MONGOC_FIND_AND_MODIFY_RETURN_NEW)
+        auto reply = jobs.findAndModifyWithOptions(mongodb.Document("{\"state\":\"waiting\"}"), options)
+        if not reply.ok() then throw RuntimeError reply.errorMessage end
+        auto value = mongodb.Document(reply.document ?? "{}").requireField("value")
+        if value.kind() == mongodb.BSON_TYPE_NULL then return null end
+        return value.asDocument().requireField("job").asString()
+    finally
+        options.close()
+    end
+end
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    if uri == "" or name == "" then throw ValueError "Provide an isolated MongoDB test database" end
+    auto client = mongodb.connect(uri)
+    try
+        auto id = mongodb.Document()
+        id.appendObjectId("id")
+        auto db = client.database(name)
+        auto jobs = db.createCollection("xlang_jobs_" + id.requireField("id").asObjectId())
+        try
+            auto setup = jobs.insertMany("[{\"job\":\"print\",\"priority\":1,\"state\":\"waiting\"},{\"job\":\"pack\",\"priority\":5,\"state\":\"waiting\"}]")
+            if not setup.ok() then throw RuntimeError setup.errorMessage end
+            println("Station A", claim(jobs, "A") ?? "idle")
+            println("Station B", claim(jobs, "B") ?? "idle")
+            println("Station C", claim(jobs, "C") ?? "idle")
+        finally
+            auto cleanup = jobs.drop()
+            jobs.close()
+            if not cleanup.ok() then throw RuntimeError cleanup.errorMessage end
+        end
+    finally
+        client.close()
+    end
+end

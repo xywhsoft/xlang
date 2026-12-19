@@ -39,6 +39,17 @@
 接收 socket 上的数据。取消请求使用独立的 `CancelRequest`，支持阻塞派发、
 非阻塞轮询和复用。取消是否生效由被取消查询的结果确认。
 
+## 按批读取查询结果
+
+[补货范例](examples/replenishment.xl)用参数指定目标库存，每批只处理两行。设置测试库的 `XLANG_PG_CONNINFO` 后运行，结果为三种商品补货 19 件。数据来自查询中的固定记录，无需建表。
+
+`Connection.visitChunks(sql, chunkSize, visitor, parameters=[], resultFormat=TEXT_FORMAT)` 使用扩展查询协议发送一条语句。请使用没有待取结果的阻塞连接，退出管线和托管事务。批大小必须为正，限制的是每个结果的行数，单行数据仍可能很大。二进制格式用 `cellBytes` 读取。
+
+- 回调接收短期有效的 `QueryResult`。退出回调时自动关闭，需跨批保留时在回调内调用 `copy()`，用完关闭副本。回调中不能关闭或再次操作本连接。
+- 返回值的第一项表示回调是否始终允许继续，第二项是调用者拥有的最终 `QueryResult`。即使收到了数据，仍须检查最终的 `status()`，出错时可用 `diagnostic(PG_DIAG_SQLSTATE)` 和 `errorMessage()`。用完关闭最终结果。
+- 返回 false 停止投递，仍读完后续结果，后续 SQL 错误会保留在最终结果中。回调抛出异常时也先清理响应再传出异常。两者都可能等待服务器执行结束，不会取消语句或回滚已产生的副作用。
+- 请使用专门的 COPY 方法处理 COPY。误传 COPY 或发送后无法启用分批模式时，为避免遗留未完成的协议状态会断开连接。
+
 ## Large Object、连接选项与转义
 
 在显式事务中用 `createLargeObject()`、`openLargeObject()` 和

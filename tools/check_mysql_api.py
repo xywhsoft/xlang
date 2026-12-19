@@ -21,7 +21,7 @@ def check(sdk, includes, compiler, target, catalog):
     """Use the SDK's own typedefs and calling convention. No server connection is required."""
     source = '\n'.join(p.read_text(encoding='utf-8') for p in sorted((MYSQL / 'src').glob('*.xl')))
     bridge = '\n'.join((MYSQL / 'native' / file).read_text(encoding='utf-8')
-                       for file in ('mysql_binding.c', 'mysql_statement.inc', 'mysql_results.inc',
+                       for file in ('mysql_binding.c', 'mysql_statement.inc', 'mysql_bulk.inc', 'mysql_results.inc',
                                     'mysql_async.inc', 'mysql_async_statement.inc'))
     options = [value for path in includes for value in ('-I', str(path))]
     if target:
@@ -61,7 +61,7 @@ def check(sdk, includes, compiler, target, catalog):
     subprocess.run([compiler, '-std=c11', '-x', 'c', '-fsyntax-only', '-I', sdk, *options, '-'],
                    input='\n'.join(lines) + '\n', text=True, check=True)
 
-    calls = set(re.findall(r'\b(mysql_\w+)\s*\(', bridge))
+    calls = set(re.findall(r'\b((?:mysql|mariadb)_\w+)\s*\(', bridge))
     if 'mysql_library_init' in calls:
         calls.remove('mysql_library_init')
         calls.add('mysql_server_init')

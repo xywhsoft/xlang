@@ -1,0 +1,73 @@
+import postgresql
+
+class State
+    int rows
+    int pages
+    postgresql.QueryResult? borrowed
+    postgresql.QueryResult? retained
+end
+
+func reusable(postgresql.Connection db)
+    assert db.transactionStatus() == postgresql.PQTRANS_IDLE
+    assert (db.query("SELECT 42").cell(0, 0) ?? "") == "42"
+end
+
+func main(...)
+    auto db = postgresql.connect(env.get("XLANG_PG_CONNINFO") ?? "")
+    auto seen = State()
+    try
+        array<postgresql.Parameter> args = [postgresql.Parameter("7", 23)]
+        auto done, result = db.visitChunks("SELECT i AS item, null::text AS note FROM generate_series(1, $1) i", 3, func(postgresql.QueryResult part) as bool
+            assert part.status() == postgresql.TUPLES_CHUNK
+            assert part.rowCount() == (seen.pages < 2 ? 3 : 1)
+            assert part.columnName(0) == "item"
+            if seen.pages == 0 then
+                seen.borrowed = part
+                seen.retained = part.copy()
+            end
+            seen.pages += 1
+            for i in range(int(part.rowCount()))
+                seen.rows += 1
+                assert (part.cell(c_int(i), 0) ?? "") == string(seen.rows)
+                assert part.cell(c_int(i), 1) == null
+            end
+            return true
+        end, args)
+        assert done and seen.pages == 3 and seen.rows == 7
+        assert result.status() == postgresql.TUPLES_OK and result.rowCount() == 0
+        result.close()
+        auto old = seen.borrowed
+        if old == null then throw RuntimeError "Expected a borrowed result" end
+        bool expired = false
+        try
+            old.status()
+        catch RuntimeError error
+            expired = true
+        end
+        assert expired
+        reusable(db)
+
+        auto empty, none = db.visitChunks("SELECT 1 WHERE false", 1, func(postgresql.QueryResult part) as bool
+            throw ValueError "Unexpected page"
+        end)
+        assert empty and none.status() == postgresql.TUPLES_OK
+        none.close()
+        array<postgresql.Parameter> binary = [postgresql.Parameter.binary(b"a\0b\xff", 17)]
+        auto read, bytesDone = db.visitChunks("SELECT $1::bytea, null::bytea", 2, func(postgresql.QueryResult part) as bool
+            assert part.binaryTuples() and part.rowCount() == 1
+            assert (part.cellBytes(0, 0) ?? b"") == b"a\0b\xff"
+            assert part.cellBytes(0, 1) == null
+            return true
+        end, binary, postgresql.BINARY_FORMAT)
+        assert read and bytesDone.status() == postgresql.TUPLES_OK
+        bytesDone.close()
+        reusable(db)
+    finally
+        db.close()
+    end
+    auto copy = seen.retained
+    if copy == null then throw RuntimeError "Expected a copied result" end
+    assert copy.rowCount() == 3 and (copy.cell(2, 0) ?? "") == "3"
+    copy.close()
+    println("PostgreSQL chunk data and ownership ok")
+end

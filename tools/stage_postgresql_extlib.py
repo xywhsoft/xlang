@@ -105,7 +105,7 @@ def main():
         for original, file in zip(args.notice, notices):
             shutil.copy2(file, destination / 'notices' / original.name)
     manifest = {
-        'format': 'xlang-package-1', 'name': 'postgresql', 'version': '2.12.0',
+        'format': 'xlang-package-1', 'name': 'postgresql', 'version': '2.13.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': ['src/postgresql.xl', 'src/execution.xl',
                                                     'src/large_object.xl', 'src/options.xl',
@@ -126,6 +126,7 @@ def main():
                                               'examples/thread_lock.xl', 'test/thread_lock.xl',
                                               'examples/fast_path.xl', 'test/fast_path.xl',
                                               'examples/transactions.xl', 'test/transactions.xl',
+                                              'examples/replenishment.xl', 'test/chunks.xl', 'test/chunk_errors.xl',
                                               'test/constants.xl']},
         'links': [f'native/{client}', f'native/{bridge}'],
         'loadlibs': [f'native/{client}', f'native/{bridge}'], 'dependencies': [],

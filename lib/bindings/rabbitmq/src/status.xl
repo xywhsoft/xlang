@@ -1,0 +1,113 @@
+export const c_int AMQP_RESPONSE_NONE = 0
+export const c_int AMQP_RESPONSE_NORMAL = 1
+export const c_int AMQP_RESPONSE_LIBRARY_EXCEPTION = 2
+export const c_int AMQP_RESPONSE_SERVER_EXCEPTION = 3
+export const c_int AMQP_SASL_METHOD_UNDEFINED = -1
+export const c_int AMQP_SASL_METHOD_PLAIN = 0
+export const c_int AMQP_SASL_METHOD_EXTERNAL = 1
+export const c_int AMQP_STATUS_OK = 0
+export const c_int AMQP_STATUS_NO_MEMORY = -1
+export const c_int AMQP_STATUS_BAD_AMQP_DATA = -2
+export const c_int AMQP_STATUS_UNKNOWN_CLASS = -3
+export const c_int AMQP_STATUS_UNKNOWN_METHOD = -4
+export const c_int AMQP_STATUS_HOSTNAME_RESOLUTION_FAILED = -5
+export const c_int AMQP_STATUS_INCOMPATIBLE_AMQP_VERSION = -6
+export const c_int AMQP_STATUS_CONNECTION_CLOSED = -7
+export const c_int AMQP_STATUS_SOCKET_ERROR = -9
+export const c_int AMQP_STATUS_INVALID_PARAMETER = -10
+export const c_int AMQP_STATUS_TABLE_TOO_BIG = -11
+export const c_int AMQP_STATUS_WRONG_METHOD = -12
+export const c_int AMQP_STATUS_TIMEOUT = -13
+export const c_int AMQP_STATUS_TIMER_FAILURE = -14
+export const c_int AMQP_STATUS_HEARTBEAT_TIMEOUT = -15
+export const c_int AMQP_STATUS_UNEXPECTED_STATE = -16
+export const c_int AMQP_STATUS_SOCKET_CLOSED = -17
+export const c_int AMQP_STATUS_SOCKET_INUSE = -18
+export const c_int AMQP_STATUS_BROKER_UNSUPPORTED_SASL_METHOD = -19
+export const c_int AMQP_STATUS_UNSUPPORTED = -20
+export const c_int AMQP_STATUS_TCP_ERROR = -256
+export const c_int AMQP_STATUS_TCP_SOCKETLIB_INIT_ERROR = -257
+export const c_int AMQP_STATUS_SSL_ERROR = -512
+export const c_int AMQP_STATUS_SSL_HOSTNAME_VERIFY_FAILED = -513
+export const c_int AMQP_STATUS_SSL_PEER_VERIFY_FAILED = -514
+export const c_int AMQP_STATUS_SSL_CONNECTION_FAILED = -515
+export const c_int AMQP_STATUS_SSL_SET_ENGINE_FAILED = -516
+export const c_int AMQP_STATUS_SSL_UNIMPLEMENTED = -517
+export const c_int AMQP_DELIVERY_NONPERSISTENT = 1
+export const c_int AMQP_DELIVERY_PERSISTENT = 2
+export const c_int AMQP_VERSION_MAJOR = 0
+export const c_int AMQP_VERSION_MINOR = 18
+export const c_int AMQP_VERSION_PATCH = 1
+export const c_int AMQP_VERSION_IS_RELEASE = 1
+export const c_int AMQP_DEFAULT_FRAME_SIZE = 131072
+export const c_int AMQP_DEFAULT_MAX_CHANNELS = 2047
+export const c_int AMQP_DEFAULT_HEARTBEAT = 0
+export const c_int AMQP_TLSv1 = 1
+export const c_int AMQP_TLSv1_1 = 2
+export const c_int AMQP_TLSv1_2 = 3
+export const c_int AMQP_TLSv1_3 = 4
+export const c_int AMQP_TLSvLATEST = 65535
+export const c_int AMQP_PROTOCOL_VERSION_MAJOR = 0
+export const c_int AMQP_PROTOCOL_VERSION_MINOR = 9
+export const c_int AMQP_PROTOCOL_VERSION_REVISION = 1
+export const c_int AMQP_PROTOCOL_PORT = 5672
+export const c_int AMQP_CONTENT_TOO_LARGE = 311
+export const c_int AMQP_ACCESS_REFUSED = 403
+export const c_int AMQP_NOT_FOUND = 404
+export const c_int AMQP_RESOURCE_LOCKED = 405
+export const c_int AMQP_PRECONDITION_FAILED = 406
+export const c_int AMQP_CONNECTION_FORCED = 320
+export const c_int AMQP_INVALID_PATH = 402
+export const c_int AMQP_FRAME_ERROR = 501
+export const c_int AMQP_SYNTAX_ERROR = 502
+export const c_int AMQP_COMMAND_INVALID = 503
+export const c_int AMQP_CHANNEL_ERROR = 504
+export const c_int AMQP_UNEXPECTED_FRAME = 505
+export const c_int AMQP_RESOURCE_ERROR = 506
+export const c_int AMQP_NOT_ALLOWED = 530
+export const c_int AMQP_NOT_IMPLEMENTED = 540
+export const c_int AMQP_INTERNAL_ERROR = 541
+export const c_uint AMQP_VERSION = 1179905
+export const string AMQP_VERSION_STRING = "0.18.1"
+export const string AMQP_DEFAULT_VHOST = "/"
+
+extern "xl_rabbit_failure" @header("rabbitmq_binding_abi.h") @no_raise @c_outputs(1,2,3,4,5,6) @c_output_view(6,"bytes") func _failure(point channel) as (c_int,c_int,c_uint,c_ushort,c_uint,bytes)
+
+export class Failure
+    c_int responseType
+    c_int libraryError
+    c_uint closeMethod
+    uint16 replyCode
+    c_uint failedMethod
+    bytes replyText
+end
+
+func _terminalFailure(point channel) as Failure?
+    auto kind, status, closed, code, method, text = _failure(channel)
+    if kind == AMQP_RESPONSE_NONE then return null end
+    auto failure = Failure()
+    failure.responseType = kind
+    failure.libraryError = status
+    failure.closeMethod = closed
+    failure.replyCode = code
+    failure.failedMethod = method
+    failure.replyText = text
+    return failure
+end
+
+// The deprecated amqp_error_string also accepts positive status magnitudes.
+// Use the same lookup with a language-owned copy and no cross-CRT free.
+export func errorString(int status, bool legacy=false) as string
+    if status <= -2147483648 or status > 2147483647 then
+        throw ValueError "RabbitMQ status out of range"
+    end
+    if legacy and status > 0 then status = -status end
+    return _fieldError(c_int(status))
+end
+
+export func versionCode(int major, int minor, int patch, int release) as c_uint
+    for part in [major, minor, patch, release]
+        if part < 0 or part > 255 then throw ValueError "RabbitMQ version component out of range" end
+    end
+    return c_uint((major << 24) | (minor << 16) | (patch << 8) | release)
+end

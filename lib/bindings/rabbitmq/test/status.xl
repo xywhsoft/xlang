@@ -1,0 +1,33 @@
+import rabbitmq
+
+func main(...)
+    assert rabbitmq.versionNumber() == rabbitmq.AMQP_VERSION
+    assert rabbitmq.version() == rabbitmq.AMQP_VERSION_STRING
+    assert rabbitmq.versionCode(int(rabbitmq.AMQP_VERSION_MAJOR), int(rabbitmq.AMQP_VERSION_MINOR),
+        int(rabbitmq.AMQP_VERSION_PATCH), int(rabbitmq.AMQP_VERSION_IS_RELEASE)) == rabbitmq.AMQP_VERSION
+    assert rabbitmq.versionCode(255, 255, 255, 255) == c_uint(4294967295)
+    assert rabbitmq.AMQP_DEFAULT_VHOST == "/" and rabbitmq.AMQP_PROTOCOL_PORT == 5672
+    assert rabbitmq.AMQP_SASL_METHOD_PLAIN == rabbitmq.SASL_PLAIN
+    assert rabbitmq.AMQP_TLSv1_2 == rabbitmq.TLS_1_2
+    assert rabbitmq.AMQP_DELIVERY_PERSISTENT == 2
+    assert rabbitmq.errorString(int(rabbitmq.AMQP_STATUS_TIMEOUT)) == "request timed out"
+    assert rabbitmq.errorString(13) == "(unknown error)"
+    assert rabbitmq.errorString(13, true) == "request timed out"
+    assert rabbitmq.errorString(-13, true) == "request timed out"
+    assert rabbitmq.errorString(-999) == "(unknown error)"
+    int errors = 0
+    for invalid in [-2147483648, 2147483648]
+        try
+            rabbitmq.errorString(invalid)
+        catch ValueError error
+            errors += 1
+        end
+        try
+            rabbitmq.versionCode(0, 18, 1, invalid)
+        catch ValueError error
+            errors += 1
+        end
+    end
+    assert errors == 4
+    println("RabbitMQ status and version ok")
+end

@@ -3,6 +3,13 @@ extern "xl_mysql_statement_close" @no_raise func _statementClose(point statement
 extern "xl_mysql_statement_ready" @no_raise func _statementReady(point statement) as c_int
 extern "xl_mysql_statement_status" @no_raise func _statementStatus(point statement) as point
 extern "xl_mysql_parameter_count" @no_raise func _parameterCount(point statement) as c_uint
+extern "xl_mysql_supports_batch" @no_raise func _supportsBatch(point statement) as c_int
+extern "xl_mysql_add_batch" @no_raise func _addBatch(point statement, c_int skip) as c_int
+extern "xl_mysql_clear_batch" @no_raise func _clearBatch(point statement)
+extern "xl_mysql_batch_size" @no_raise func _batchSize(point statement) as c_uint
+extern "xl_mysql_execute_batch" @no_raise func _executeBatch(point statement) as point
+extern "xl_mysql_bind_default" @no_raise func _bindDefault(point statement, c_uint index) as c_int
+extern "xl_mysql_bind_ignore" @no_raise func _bindIgnore(point statement, c_uint index) as c_int
 extern "xl_mysql_statement_execute" @no_raise func _statementExecute(point statement) as point
 extern "xl_mysql_statement_reset" @no_raise func _statementReset(point statement) as c_int
 extern "xl_mysql_set_update_length" @no_raise func _setUpdateLength(point statement, c_int enabled) as c_int
@@ -175,6 +182,37 @@ export class Statement
         _checkTime(hour, minute, second, micros, 838)
         _bound(_bindTime(self.handle, self.position(index), c_uint(hour), c_uint(minute), c_uint(second),
             c_uint(micros), c_int(int(negative))))
+    end
+
+    // MariaDB's bulk protocol supports DEFAULT and IGNORE per field.
+    func bindDefault(int index)
+        _bound(_bindDefault(self.handle, self.position(index)))
+    end
+
+    func bindIgnore(int index)
+        _bound(_bindIgnore(self.handle, self.position(index)))
+    end
+
+    func supportsBatch() as bool
+        return _supportsBatch(self.checked()) != 0
+    end
+
+    // Copy all inputs. Rebinding only affects subsequent rows.
+    func addBatch(bool ignoreRow=false) as bool
+        return _addBatch(self.checked(), c_int(int(ignoreRow))) != 0
+    end
+
+    func batchSize() as int
+        return int(_batchSize(self.checked()))
+    end
+
+    func clearBatch()
+        _clearBatch(self.checked())
+    end
+
+    // Retain the batch on success and failure until clearBatch() or close().
+    func executeBatch() as Result
+        return _snapshot(_executeBatch(self.checked()))
     end
 
     func sendLongData(int index, bytes data) as bool

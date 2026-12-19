@@ -1,3 +1,5 @@
+extern "xl_mysql_async_supports_batch" @no_raise func _asyncSupportsBatch(point connection) as c_int
+extern "xl_mysql_async_add_batch" @no_raise func _asyncAddBatch(point connection, c_int skip) as c_int
 extern "xl_mysql_async_statement_name" @header("mysql_binding_abi.h") @no_raise @c_result("cstring") func _asyncStatementName(point connection) as string?
 extern "xl_mysql_async_statement_count" @header("mysql_binding_abi.h") @no_raise func _asyncStatementCount(point connection) as c_int
 extern "xl_mysql_async_select_statement" @header("mysql_binding_abi.h") @no_raise @c_cstr(1) func _asyncSelectStatement(point connection, string name) as c_int
@@ -221,6 +223,38 @@ export class AsyncConnection
 
     func parameterCount() as int
         return int(_parameterCount(self.statement()))
+    end
+
+    func supportsBatch() as bool
+        int available = int(_asyncSupportsBatch(self.checked()))
+        if available < 0 then throw RuntimeError "MySQL connection must be idle to inspect batch support" end
+        return available != 0
+    end
+
+    func bindDefault(int index)
+        _bound(_bindDefault(self.statement(), self.position(index)))
+    end
+
+    func bindIgnore(int index)
+        _bound(_bindIgnore(self.statement(), self.position(index)))
+    end
+
+    func addBatch(bool ignoreRow=false) as bool
+        int result = int(_asyncAddBatch(self.checked(), c_int(int(ignoreRow))))
+        if result < 0 then throw RuntimeError "No idle prepared MySQL statement" end
+        return result != 0
+    end
+
+    func batchSize() as int
+        return int(_batchSize(self.statement()))
+    end
+
+    func clearBatch()
+        _clearBatch(self.statement())
+    end
+
+    func executeBatch()
+        self.statementStart(23)
     end
 
     func execute(bool buffered=true)

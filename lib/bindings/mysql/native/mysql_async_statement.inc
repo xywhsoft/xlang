@@ -58,6 +58,7 @@ static int async_statement_call(MysqlAsync *a, int events)
         return events ? mysql_stmt_prepare_cont(&a->rc, stmt, events)
                       : mysql_stmt_prepare_start(&a->rc, stmt, a->input, a->length);
     case ASYNC_EXECUTE:
+    case ASYNC_STMT_BATCH:
         return events ? mysql_stmt_execute_cont(&a->rc, stmt, events)
                       : mysql_stmt_execute_start(&a->rc, stmt);
     case ASYNC_STMT_RESET:
@@ -140,6 +141,16 @@ static int async_statement_finish(MysqlAsync *a)
         a->more = a->ready && mysql_stmt_more_results(stmt);
         return 0;
     }
+    if (a->op == ASYNC_STMT_BATCH) {
+        // Preserve the original server diagnostic before restoring bindings.
+        if (a->rc) statement_error(q, stmt);
+        restore_batch(s, q, &a->batch);
+        if (q->error_code) {
+            async_copy_error(&a->status, q);
+            if (mysql_get_socket(a->client) == (my_socket)-1) a->ready = 0;
+            return 0;
+        }
+    }
     if (a->rc || a->flag) {
         statement_error(&a->status, stmt);
         if (q) async_copy_error(q, &a->status);
@@ -185,10 +196,27 @@ API void *xl_mysql_async_statement(void *handle)
     return async_idle(a) ? a->statement : NULL;
 }
 
+API int xl_mysql_async_supports_batch(void *handle)
+{
+    MysqlAsync *a = handle;
+    return async_idle(a) ? supports_batch(a->client) : -1;
+}
+
+API int xl_mysql_async_add_batch(void *handle, int skip)
+{
+    MysqlAsync *a = handle;
+    if (!async_idle(a) || !a->statement) return -1;
+    memset(&a->status, 0, sizeof(a->status));
+    if (xl_mysql_add_batch(a->statement, skip)) return 1;
+    async_copy_error(&a->status, &a->statement->diagnostic);
+    return 0;
+}
+
 static int start_statement(MysqlAsync *a, int command, const char *data, size_t size, unsigned index,
                            const char *name)
 {
-    if (!async_idle(a) || command < ASYNC_PREPARE || command > ASYNC_STMT_CLOSE) return 0;
+    if (!async_idle(a) || command < ASYNC_PREPARE ||
+        (command > ASYNC_STMT_CLOSE && command != ASYNC_STMT_BATCH)) return 0;
     MysqlStatement *s = a->statement;
     size_t length = 0;
     if (command == ASYNC_PREPARE) {
@@ -216,10 +244,10 @@ static int start_statement(MysqlAsync *a, int command, const char *data, size_t 
         s = &entry->base;
         s->next = a->statement;
         a->statement = s;
-    } else if (command == ASYNC_EXECUTE) {
+    } else if (command == ASYNC_EXECUTE || command == ASYNC_STMT_BATCH) {
         a->result = calloc(1, sizeof(*a->result));
         if (!a->result) return -1;
-        a->result->buffered = !index;
+        a->result->buffered = command == ASYNC_STMT_BATCH || !index;
         a->prepared_result = 1;
     }
     memset(&a->status, 0, sizeof(a->status));
@@ -235,6 +263,11 @@ static int start_statement(MysqlAsync *a, int command, const char *data, size_t 
             return 1;
         }
         a->parameter = index;
+    } else if (command == ASYNC_STMT_BATCH) {
+        if (!bind_batch(s, a->result, a->client, &a->batch)) {
+            async_copy_error(&a->status, a->result);
+            return 1;
+        }
     } else if (command == ASYNC_EXECUTE) {
         if (!s->sending && !bind_inputs(s, &a->status)) {
             async_copy_error(a->result, &a->status);

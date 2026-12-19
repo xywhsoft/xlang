@@ -1,0 +1,99 @@
+import mysql
+
+func connectDb() as mysql.AsyncConnection
+    return mysql.connectStart(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func finish(mysql.AsyncConnection db)
+    while db.pending()
+        db.wait(250)
+    end
+    if db.errorCode() != 0 then throw RuntimeError db.errorMessage() end
+end
+
+func settle(mysql.AsyncConnection db)
+    while db.pending()
+        int events = db.pollEvents(50)
+        if events != 0 then db.resume(events) end
+    end
+end
+
+func main(...)
+    auto db = connectDb()
+    try
+        finish(db)
+        bool supported = db.supportsBatch()
+        if (env.get("XLANG_MYSQL_REQUIRE_BATCH") ?? "") == "1" then assert supported end
+        db.query("CREATE TEMPORARY TABLE xl_batch(k INT PRIMARY KEY, n INT DEFAULT 11, v VARBINARY(40)) ENGINE=InnoDB")
+        finish(db)
+        assert db.takeResult().ok()
+        db.prepareNamed("add", "INSERT INTO xl_batch VALUES(?,?,?)")
+        finish(db)
+        db.bindInt64(0, int64(1))
+        db.bindDefault(1)
+        db.bindBytes(2, b"A\0B")
+        assert db.addBatch()
+        db.bindInt64(0, int64(2))
+        db.bindInt64(1, int64(22))
+        db.bindNull(2)
+        assert db.addBatch()
+        assert db.addBatch(ignoreRow=true)
+        db.bindInt64(0, int64(3))
+        db.bindBytes(2, b"single")
+        db.prepareNamed("list", "SELECT k, n, v FROM xl_batch ORDER BY k")
+        finish(db)
+        assert db.batchSize() == 0
+        db.selectStatement("add")
+        assert db.batchSize() == 3
+        db.executeBatch()
+        int blocked = 0
+        try
+            db.clearBatch()
+        catch RuntimeError error
+            blocked += 1
+        end
+        try
+            db.addBatch()
+        catch RuntimeError error
+            blocked += 1
+        end
+        settle(db)
+        try
+            db.selectStatement("list")
+        catch RuntimeError error
+            blocked += 1
+        end
+        assert blocked == 3
+        auto saved = db.takeResult()
+        assert db.batchSize() == 3
+        if supported then
+            assert saved.ok() and saved.affectedRows == 2
+        else
+            assert saved.sqlState == "HYC00" and db.sqlState() == "HYC00"
+        end
+        // The previous single-row bindings must still point to the rebinding.
+        db.execute()
+        finish(db)
+        assert db.takeResult().affectedRows == 1
+        db.clearBatch()
+        db.selectStatement("list")
+        db.execute()
+        finish(db)
+        auto rows = db.takeResult()
+        if supported then
+            assert rows.rowCount == 3
+            assert (rows.cell(0,1) ?? b"") == b"11" and (rows.cell(0,2) ?? b"") == b"A\0B"
+            assert (rows.cell(1,1) ?? b"") == b"22" and rows.cell(1,2) == null
+        else
+            assert rows.rowCount == 1
+        end
+        assert (rows.cell(rows.rowCount-1,2) ?? b"") == b"single"
+        db.startClose()
+        finish(db)
+    finally
+        db.close()
+    end
+    println("MySQL async bulk parameters ok")
+end

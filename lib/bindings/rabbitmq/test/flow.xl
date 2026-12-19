@@ -26,6 +26,11 @@ func main(...)
     end
     if unsupported then
         assert not db.isOpen()
+        auto failure = db.terminalFailure()
+        if failure == null then throw RuntimeError "Missing flow failure" end
+        assert failure.closeMethod == rabbitmq.AMQP_CONNECTION_CLOSE_METHOD
+        assert failure.replyCode == rabbitmq.AMQP_NOT_IMPLEMENTED
+        assert failure.failedMethod == rabbitmq.AMQP_CHANNEL_FLOW_METHOD
     else
         db.shutdown()
     end

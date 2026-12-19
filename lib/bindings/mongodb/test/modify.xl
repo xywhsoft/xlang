@@ -1,0 +1,70 @@
+import mongodb
+
+func value(mongodb.Reply reply) as mongodb.Document
+    if not reply.ok() then throw RuntimeError reply.errorMessage end
+    return mongodb.Document(reply.document ?? "{}").requireField("value").asDocument()
+end
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Expected isolated MongoDB settings" end
+    auto client = mongodb.connect(uri)
+    auto db = client.database(name)
+    auto coll = db.createCollection(table)
+    try
+        assert coll.insertMany("[{\"_id\":1,\"qty\":3},{\"_id\":2,\"qty\":7}]").ok()
+        auto query = mongodb.Document()
+        auto sort = mongodb.Document("{\"qty\":-1}")
+        auto update = mongodb.Document("{\"$inc\":{\"qty\":1}}")
+        auto fields = mongodb.Document("{\"qty\":1,\"_id\":0}")
+        assert not coll.findAndModify(query).ok()
+        auto old = value(coll.findAndModify(query, sort, update, fields))
+        assert old.size() == 1 and old.requireField("qty").asInt32() == 7
+        auto current = value(coll.findAndModify(query, sort, update, returnNew=true))
+        assert current.requireField("qty").asInt32() == 9
+        auto removed = value(coll.findAndModify(query, sort, remove=true))
+        assert removed.requireField("_id").asInt32() == 2 and coll.countDocuments().count == 1
+
+        auto options = mongodb.FindAndModifyOptions()
+        assert options.setUpdate(update) and options.setSort(sort) and options.setFields(fields)
+        assert options.setMaxTimeMs(30000)
+        assert options.setFlags(mongodb.MONGOC_FIND_AND_MODIFY_RETURN_NEW | mongodb.MONGOC_FIND_AND_MODIFY_UPSERT)
+        assert options.append(mongodb.Document("{\"comment\":\"stock\"}"))
+        auto key = mongodb.Document("{\"_id\":5}")
+        auto added = value(coll.findAndModifyWithOptions(key, options))
+        assert added.requireField("qty").asInt32() == 1 and added.size() == 1
+        auto session = client.startSession()
+        auto target = session.database(name).collection(table)
+        assert not target.findAndModify(key, update=update).ok()
+        assert session.startTransaction().ok()
+        auto changed = value(target.findAndModifyWithOptions(key, options))
+        assert changed.requireField("qty").asInt32() == 2
+        assert session.abortTransaction().ok()
+        assert coll.countDocuments("{\"_id\":5,\"qty\":1}").count == 1
+        assert options.extra().size() == 1 and not options.extra().has("sessionId")
+        target.close()
+        session.close()
+        auto again = value(coll.findAndModifyWithOptions(key, options))
+        assert again.requireField("qty").asInt32() == 2
+
+        assert options.setUpdate(mongodb.Document("{\"$set\":{\"_id\":8}}"))
+        auto denied = coll.findAndModifyWithOptions(key, options)
+        assert not denied.ok() and denied.errorCode == 66 and denied.errorDocument != null
+        options.close()
+        auto erase = mongodb.FindAndModifyOptions()
+        assert erase.setFlags(mongodb.MONGOC_FIND_AND_MODIFY_REMOVE)
+        auto discarded = value(coll.findAndModifyWithOptions(key, erase))
+        assert discarded.requireField("qty").asInt32() == 2
+        auto missing = coll.findAndModifyWithOptions(key, erase)
+        assert missing.ok() and mongodb.Document(missing.document ?? "{}").requireField("value").kind() == mongodb.BSON_TYPE_NULL
+        erase.close()
+    finally
+        assert coll.drop().ok()
+        coll.close()
+        db.close()
+        client.close()
+    end
+    println("MongoDB atomic updates and rollback ok")
+end
