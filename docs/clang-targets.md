@@ -1,0 +1,110 @@
+# xlang 跨平台构建
+
+`xl` 在 Windows x64 或 Linux x64 上运行。默认的本机构建、脚本运行、调试和性能分析继续使用 TCC。显式选择 `--cc clang`、指定优化选项或构建其他平台时启用 Clang。先在命令行运行 `xl sdk list` 检查本机的工具路径。
+
+## 构建同一个工程
+
+从仓库根目录进入。可将下列命令中的 `xl` 换成 `release\win_x64\xl.exe`。用 [混编测试工程](../test/cross/app.xlp) 可以同时验证目标宏和 C 类型宽度。
+
+```sh
+xl sdk list
+xl build test/cross/app.xlp --target win_x64 --cc clang -O2 -o app.exe
+xl build test/cross/app.xlp --target linux_x64 -O2 -o app-linux
+xl build test/cross/app.xlp --target android_arm64 -O2 -o libapp.so
+xl build test/cross/app.xlp --target android_arm64 --android-exe -o app-android
+```
+
+Windows 版输出 `win_x64` 和 `439`，Linux 版输出 `linux_x64` 和 `870`。Android 版预期输出 `android_arm64` 和 `881`。跨平台传输可执行文件后可能需要在目标设备执行 `chmod +x`。Linux 目标使用 glibc，部署时要检查动态加载器、系统库版本和项目依赖。
+
+- `xl run`、调试和性能分析仅运行宿主程序。使用 `xl build` 生成目标产物，再部署到相应系统。
+- `-O0`、`-O1`、`-O2`、`-O3`、`-Os`、`-Oz` 选择优化级别，Clang 默认 `-O2`。`-flto` 启用链接时优化，`--strip` 在最终链接时去掉符号。链接由 Clang 调用 LLD。
+- 生成库时使用 `-shared` 或 `--static`。静态库输出名必须以 `.a` 结尾，使用 Clang 同目录的 `llvm-ar`。沿用现有无状态 C ABI 导出限制，例见 [library.xl](../test/cross/library.xl)。示例命令为 `xl build test/cross/library.xl --target linux_x64 --cc clang --static -o libsum.a`。
+- 保持 `--inc-path`、`--lib-path`、`--link` 的用法。只传入为目标平台构建的文件。项目中的 C 文件按目标编译。启用跨目标构建时，编译器仍优先读取工程中的包，然后使用指定的目标扩展库目录，跳过宿主全局扩展库。
+- 无法在 Clang 构建中使用 `--debug`、`--xrt-cc`、`--loadlib`、TCC 的资源文件、嵌入式编译器和 `--input-report`。依赖宿主 TCC、系统 API 或预编译库的工程需要适配。默认 TCC 路径不依赖 Clang。
+
+## 随 Windows 版携带工具链
+
+复制整个 `release\win_x64` 目录后，在新位置执行 `.\xl.exe sdk list`。未单独登记 SDK 时，`xl.exe` 会从自身所在目录查找以下组件，不需要把它们加到 PATH。
+
+| 相对目录 | 用途 |
+| --- | --- |
+| `toolchains/llvm` | 三个目标共用的 Clang、LLD、llvm-ar、编译器资源和运行库 |
+| `toolchains/targets/win_x64/sysroot` | Windows x64 的 MinGW-w64 头文件、启动对象和导入库 |
+| `toolchains/targets/linux_x64/sysroot` | Linux x64 的 glibc 2.36 开发环境和链接运行库 |
+| `toolchains/targets/android_arm64/sysroot` | Android ARM64 的 NDK r27d 头文件和平台库 |
+| `toolchains/apk` | 可选调试 APK 打包工具，包括 Android SDK 子集、Java 和独立 Python 运行环境 |
+
+只需编译三个平台时，可省去整个 `toolchains/apk`。这些组件为 xlang 的 C 后端选取，未包含完整 NDK 的其他架构、调试器或 Android Studio。需要完整 NDK 的项目可以使用 `--ndk`。复制时保留工具链内的许可文件和组件元数据。
+
+## 注册本地 SDK
+
+`xl sdk install` 登记已经解压的工具链，不负责下载。配置写在用户主目录的 `.xlang/toolchains/<宿主>/<目标>/target.json`。设置 `XLANG_SDK_ROOT` 可替换 `.xlang/toolchains` 这一层。重复登记同一目标会覆盖该目标配置。构建命令可传同名参数作本次覆盖。
+
+```sh
+xl sdk install win_x64 --clang /opt/llvm-mingw/bin/clang --sysroot /opt/llvm-mingw
+xl sdk install linux_x64 --clang /opt/llvm/bin/clang --sysroot /opt/sysroots/linux-x64
+xl sdk install android_arm64 --ndk /opt/android-ndk --api-level 24
+```
+
+路径按实际主机修改。Windows 需使用 Windows 版工具，例如 `D:\sdk\llvm\bin\clang.exe`。各平台所需内容如下。
+
+| 目标 | 编译目标 | 需要的 SDK |
+| --- | --- | --- |
+| win_x64 | x86_64-w64-windows-gnu | LLVM-MinGW 或带 Windows compiler-rt、LLD 的 Clang 加 MinGW-w64 头文件、启动对象和导入库 |
+| linux_x64 | x86_64-linux-gnu | Clang、LLD、与部署基线匹配的 glibc sysroot、CRT 和工具链运行库 |
+| android_arm64 | aarch64-linux-android 加 API 级别 | Android NDK，使用自带的 Clang、LLD 和 sysroot。默认 API 24，可用 `--api-level` 调整 |
+
+命令行指定的工具和已登记的 SDK 优先于随附工具链。未登记 Android SDK 时，`ANDROID_NDK_HOME` 或 `ANDROID_NDK_ROOT` 指定的 NDK 也优先于随附版本。桌面平台缺少随附 Clang 时会查找 `XLANG_CLANG`。在 Windows 上使用外部 Clang 构建 Linux 目标时须提供对应的 sysroot。安装时可附加 `--extlibs <目录>`。登记成功只意味着基础路径有效，需要执行实际链接和运行测试才能确认工具链和平台库匹配。
+
+## 目标选择与 IDE
+
+```xl
+#if XL_OS_ANDROID && XL_ARCH_ARM64
+    println("Android")
+#elseif XL_OS_WINDOWS && XL_ARCH_X64
+    println("Windows")
+#elseif XL_OS_LINUX && XL_ARCH_X64
+    println("Linux")
+#end
+```
+
+`xl pp test/cross/app.xlp --target android_arm64 --dump-macros` 可在没有 NDK 时预览分支。`check`、`ir` 和 `cgen` 也接受已登记的目标名。编译器按目标选择 C 的 long 和 wchar_t 宽度、char 和 wchar_t 符号规则。预处理预览、语义检查都不能替代目标链接。
+
+在 IDE 的“构建”菜单选择 Windows x64、Linux x64 或 Android ARM64。三个命令只构建，不会自动启动目标。单文件需要已保存的 .xl 文件。默认输出按平台分目录，Windows Clang 使用 win_x64 下的 clang 子目录，避免覆盖普通 F7 的程序。IDE 的 Clang 任务校验工程与直接输入，尚不具备 TCC 的完整输入回执和 DLL 自动收集。目标动态依赖需随产物另行部署。
+
+可在 .xlp 的 targetOptions 中按目标设置以下字段。命令行传入的优化级别优先。
+
+```json
+{
+  "targetOptions": {
+    "linux_x64": {"xlDefines": ["WORKERS=8"], "cSources": ["linux.c"], "optimization": "-O3"},
+    "android_arm64": {"xlDefines": ["WORKERS=2"], "cSources": ["android.c"], "optimization": "-Oz"}
+  }
+}
+```
+
+## Android 调试 APK
+
+Android 默认生成共享库。带程序入口时导出 `xl_android_main`。自有 Android 宿主可自行调用这个入口或显式导出的 C 接口。用 `--android-exe` 可生成命令行 ELF。用 `--activity` 增加一个 NativeActivity 入口，首次创建时在独立线程执行一次脚本，并将退出码写入 logcat 的 xlang 标签。
+
+带有 `toolchains/apk` 的 Windows 版可直接从仓库根目录执行下列命令。输出路径必须是新文件。
+
+```powershell
+.\release\win_x64\toolchains\apk\build.cmd test/cross/app.xlp --application-id org.example.xlangprobe -o probe.apk
+```
+
+也可以使用 Python 3.10+ 运行仓库脚本。脚本优先使用显式参数或环境变量 `JAVA_HOME`、`ANDROID_HOME`、`ANDROID_SDK_ROOT`，否则查找 xl 同目录下的随附工具。外部 SDK 需提供 Java、Android SDK Platform 35 和 Build Tools 35.0.1。
+
+```sh
+python tools/build_android_apk.py test/cross/app.xlp --application-id org.example.xlangprobe -o probe.apk
+```
+
+可传 `--assets`、`--label`、`--ndk`、`--android-jar`、`--build-tools`、`--java-home`。脚本只生成调试 APK，验证对齐和签名。默认临时调试证书每次不同。若需要覆盖安装，请通过 `--debug-keystore` 指定同一份专用 Android 调试密钥库。不要提供发布密钥。
+
+简易入口适合验证程序启动与原生运算，不提供交互界面、权限管理、生命周期重建、资源路径转换或 XGE 游戏循环。图形程序需接入对应的 Android 宿主。APK 的签名与 ELF 结构测试不能替代真机启动验证。
+
+## 验证
+
+`python tools/check_cross.py --bundled` 忽略个人 SDK 登记和外部 Clang、NDK 配置，在 Windows 上将子进程 PATH 限制为系统目录，检查每个目标都使用 xl 旁边的编译器和 sysroot。可追加 `--xl <新位置的 xl.exe>` 测试搬移后的副本。
+
+`python tools/check_cross.py` 测试三个 SDK 的预处理、错误路径、产物格式、C 混编、静态库、LTO、strip 和本机执行。可使用 `--target linux_x64` 限定平台，`--quick` 跳过较慢的完整构建。开发树构建会运行 `tools/stage_clang_headers.py`，让磁盘头文件匹配编译器内置的运行库源文件。生产部署应将 xl、xlc、include 和工具链版本一起校验。
