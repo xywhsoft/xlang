@@ -130,7 +130,7 @@ func (c Options) catalog() []Record {
 func (c Options) choose(name, v string) Record {
 	var best Record
 	for _, m := range c.catalog() {
-		if m.Name != name || !in(strings.Split(m.Targets, ","), c.Target) || v != "" && m.Version != v || v == "" && !c.Pre && strings.Contains(m.Version, "-") {
+		if m.Name != name || !in(strings.Split(m.Targets, ","), c.Target) || !accepts(v, m.Version, c.Pre) {
 			continue
 		}
 		if best.Version == "" || newer(m.Version, best.Version) {
@@ -245,6 +245,9 @@ func (c Options) registry() any {
 		return sorted(c.blocked())
 	case "info", "download":
 		n, v := parts(c.Arg)
+		if c.Command == "download" {
+			c.policy.checkSource(n, c.Source)
+		}
 		m := c.choose(n, v)
 		if c.Command == "info" || c.Dry {
 			return m

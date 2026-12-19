@@ -38,6 +38,11 @@ class PackageCommands(unittest.TestCase):
             self.assertNotIn("packageReferences", json.loads(project.read_bytes()))
             run("pm", "add", package)
             self.assertEqual(json.loads(project.read_bytes())["custom"], 7)
+            run("pm", "add", "aurora.wave@>=0.1.0 <0.2.0", "--source", base)
+            direct = json.loads(project.read_bytes())["packageReferences"][0]
+            self.assertEqual(direct["version"], ">=0.1.0 <0.2.0")
+            locked = json.loads((app / "demo.xlp.lock.json").read_bytes())
+            self.assertEqual(locked["targets"][target]["aurora.wave"]["version"], "0.1.0")
             self.assertEqual(run("run", "demo.xlp").strip(), b"42")
             snapshot = base / "request.xlp"
             captured = dict(json.loads(project.read_bytes()), entry=str(app / "main.xl"))

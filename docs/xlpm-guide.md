@@ -29,9 +29,26 @@ xl check app.xlp
 
 在线用 `xl pm search 波形 --target linux_x64` 查询。可以在[公开目录](https://xge.xywhsoft.com/xlpm)复制安装命令。例如作者发布 `aurora.wave` 后，可用 `xl pm info aurora.wave`、`xl pm add aurora.wave@0.1.0`、`xl pm outdated`、`xl pm update aurora.wave` 和 `xl pm remove aurora.wave`。示例名只用于说明。没有显式版本时选可用的最新稳定版，`--pre` 允许预发行版。用 `--json` 获取机器可读结果。
 
+## 给直接依赖指定版本范围
+
+在 PowerShell 中用引号括起整个包名和范围，避免重定向符被外壳解释。下面的示例任选一条添加命令。
+
+```text
+xl pm add "aurora.wave@^1.2.3"
+xl pm add "aurora.wave@~1.2.3"
+xl pm add "aurora.wave@>=1.2.3 <2.0.0" --source ../packages
+xl pm outdated --source ../packages
+xl pm update aurora.wave --source ../packages
+```
+
+- `^1.2.3` 允许同一主版本内从 1.2.3 起的升级。`^0.2.3` 保持在 0.2 系列，`^0.0.3` 只接受 0.0.3。`~1.2.3` 允许从 1.2.3 起的 1.2 系列补丁。
+- 比较式支持 `>`、`>=`、`<`、`<=`、`=`。用空格连接最多四个条件，所有条件需同时满足。范围边界使用完整的稳定版本号。默认跳过预发布版。
+- 范围保存在项目的直接引用中。包清单中的传递依赖、锁定结果和 ABI 仍为确切值。正常恢复优先沿用符合条件的锁，`update 包名` 在已有范围内更新。若希望改写范围，显式传入 `包名@新范围`。
+- 每个平台单独解析，遇到依赖版本冲突可尝试兼容的较早版本，最多组合 256 次。无法满足时根据错误中的两条依赖路径调整约束。校验或来源检查失败时直接停止。
+
 ## 锁与离线环境
 
-- 直接依赖记录在 `app.xlp` 的 `packageReferences`，各平台的确切版本、来源、ABI、依赖和摘要写入 `app.xlp.lock.json`。两份文件一起提交。暂不支持版本范围或一个图内同名多版本。
+- 直接依赖记录在 `app.xlp` 的 `packageReferences`，各平台的确切版本、来源、ABI、依赖和摘要写入 `app.xlp.lock.json`。两份文件一起提交。同一个目标的依赖图中只允许同名包的一个版本。
 - 安装内容放在 `.xlang/pm/app.xlp/<target>/`，应在工程里忽略 `.xlang/pm/`。缓存默认位于用户缓存目录的 `xlang/xlpm`，可用 `XLPM_CACHE` 指定独立缓存。`xl check`、`xl run` 和 `xl build` 读取本地目录并校验，缺包不会自动联网。
 - 如果写入被强制中断，先确认其他客户端已结束，然后执行 `xl pm restore --project app.xlp`。该命令会处理未完成的目录切换和锁文件写入。请保留 `.busy` 中的事务记录和备份。`.mutex` 文件可长期存在，进程退出时系统自动释放写锁。
 - 新目标用 `xl pm restore --target linux_x64` 增补锁。CI 使用 `--locked`，缺少目标或直接依赖已变更会失败。确切归档可以来自缓存、SDK、网络或离线包集。首次从本地目录添加可使用 `xl pm add aurora.wave --source ../packages`。明确指定本地原生包需要先检查内容，再传入 `--allow-native`。

@@ -34,6 +34,7 @@ const lockVersion = "xlpm-lock-1"
 type solver struct {
 	Options
 	old, graph Graph
+	chains     map[string]string
 	contents   Files
 	active     map[string]bool
 	singleton  map[string]string
@@ -85,7 +86,9 @@ func (s *solver) load(r Reference, previous Node) (Node, []byte) {
 		case "xlang-official":
 			require(!s.Offline || s.Mirror != "", "offline cache miss: %s", r.Name)
 			if !locked {
-				m := s.choose(r.Name, r.Version)
+				opt := s.Options
+				opt.Source = "xlang-official"
+				m := opt.choose(r.Name, r.Version)
 				node.ID = m.ID
 				node.Digest = m.Digest
 				node.Signature = m.Signature
@@ -111,7 +114,9 @@ func (s *solver) visit(r Reference, chain string) {
 	path := chain + " -> " + name
 	require(!s.active[name], "dependency cycle: %s", path)
 	if n, found := s.graph[name]; found {
-		require(n.Version == r.Version && n.ABI == r.ABI && n.Source == r.Source, "conflicting dependencies: %s needs %s#abi%s, selected %s#abi%s", path, r.Version, r.ABI, n.Version, n.ABI)
+		if n.Version != r.Version || n.ABI != r.ABI || n.Source != r.Source {
+			panic(resolutionConflict(fmt.Sprintf("conflicting dependencies: %s needs %s#abi%s from %s, %s selected %s#abi%s from %s", path, r.Version, r.ABI, r.Source, s.chains[name], n.Version, n.ABI, n.Source)))
+		}
 		return
 	}
 	require(len(s.graph) < 256 && len(s.active) < 64, "dependency graph too large")
@@ -153,6 +158,7 @@ func (s *solver) visit(r Reference, chain string) {
 		require(bytes.Equal(pretty(previous), pretty(node)), "%s would change locked package", path)
 	}
 	s.graph[name] = node
+	s.chains[name] = path
 	s.contents[node.Digest+".xlpkg"] = raw
 	for _, dep := range pkg.Dependencies {
 		dep.Source = r.Source
@@ -199,6 +205,7 @@ func (c Options) find(spec string) Reference {
 		require(root != "", "no SDK implementation for %s on %s", name, c.Target)
 		parse(read(filepath.Join(root, manifest)), &pkg)
 	case "xlang-official":
+		c.policy.checkSource(name, src)
 		m := c.choose(name, version)
 		return Reference{Name: m.Name, Version: m.Version, ABI: m.ABI, Source: src}
 	default:
@@ -209,8 +216,12 @@ func (c Options) find(spec string) Reference {
 				file := item.Name()
 				if strings.HasPrefix(file, name+"-") && isArchive(file) {
 					v := strings.TrimSuffix(strings.TrimPrefix(file, name+"-"), filepath.Ext(file))
-					if verRE.MatchString(v) && (version == "" || v == version) && (version != "" || c.Pre || !strings.Contains(v, "-")) && (pkg.Version == "" || newer(v, pkg.Version)) {
-						pkg.Version = v
+					if verRE.MatchString(v) && accepts(version, v, c.Pre) && (pkg.Version == "" || newer(v, pkg.Version)) {
+						candidate := inspect(unzip(c.readArchive(filepath.Join(src, file)), maxBytes))
+						require(candidate.Name == name && candidate.Version == v, "local identity mismatch: %s", file)
+						if supports(candidate.Targets, c.Target) {
+							pkg.Version = v
+						}
 					}
 				}
 			}
@@ -220,7 +231,7 @@ func (c Options) find(spec string) Reference {
 		pkg = inspect(unzip(c.readArchive(src), maxBytes))
 		src = "local"
 	}
-	require((name == "" || pkg.Name == name) && (version == "" || pkg.Version == version), "package does not match %s", spec)
+	require((name == "" || pkg.Name == name) && (version == "" || accepts(version, pkg.Version, c.Pre)), "package does not match %s", spec)
 	return Reference{Name: pkg.Name, Version: pkg.Version, ABI: pkg.ABI, Source: src}
 }
 
@@ -340,8 +351,16 @@ func (c Options) project() any {
 			if r.Source == "local" && c.Source == "" {
 				continue
 			}
-			v := f.find(r.Name)
-			if newer(v.Version, r.Version) {
+			spec := r.Name
+			if ranged(r.Version) {
+				spec += "@" + r.Version
+			}
+			if r.Source == "xlang-official" {
+				f.Source = r.Source
+			}
+			v := f.find(spec)
+			current := l.Targets[c.Target][r.Name].Version
+			if current != "" && newer(v.Version, current) && r.ABI == v.ABI {
 				changes[r.Name] = v.Version
 			}
 		}
@@ -374,7 +393,22 @@ func (c Options) project() any {
 					}
 				}
 			}
-			r = c.find(c.Arg)
+			spec := c.Arg
+			if !isArchive(spec) && c.Command == "update" && !strings.Contains(spec, "@") {
+				for _, oldRef := range refs {
+					if oldRef.Name == spec && ranged(oldRef.Version) {
+						spec += "@" + oldRef.Version
+						break
+					}
+				}
+			}
+			r = c.find(spec)
+			if !isArchive(spec) {
+				_, v := parts(spec)
+				if ranged(v) {
+					r.Version = v
+				}
+			}
 		} else {
 			r.Name = c.Arg
 		}
@@ -398,7 +432,7 @@ func (c Options) project() any {
 	}
 	seen := map[string]bool{}
 	for i, r := range refs {
-		checkRef(r)
+		checkRequest(r)
 		require(!seen[strings.ToLower(r.Name)], "duplicate reference %s", r.Name)
 		seen[strings.ToLower(r.Name)] = true
 		if r.Source == "" {
@@ -459,11 +493,7 @@ func (c Options) project() any {
 		s := solver{Options: c, old: l.Targets[t], graph: Graph{}, contents: contents, active: map[string]bool{}, singleton: map[string]string{}}
 		s.Target = t
 		s.sets = sets
-		for _, r := range refs {
-			if supports(r.Targets, t) {
-				s.visit(r, "project")
-			}
-		}
+		s.resolve(refs)
 		if c.Locked {
 			require(bytes.Equal(pretty(s.graph), pretty(l.Targets[t])), "unexpected entries in lock")
 		}

@@ -157,7 +157,11 @@ func parts(spec string) (string, string) {
 	name, v, explicit := strings.Cut(spec, "@")
 	checkID(name)
 	if explicit {
-		require(verRE.MatchString(v) || legacyRE.MatchString(v), "expected name@version")
+		if ranged(v) {
+			rangeTerms(v)
+		} else {
+			require(verRE.MatchString(v) || legacyRE.MatchString(v), "expected name@version")
+		}
 	}
 	return name, v
 }

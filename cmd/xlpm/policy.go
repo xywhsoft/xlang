@@ -39,7 +39,10 @@ func (c *Options) loadPolicy() {
 	require(filepath.IsAbs(config), "XLPM_POLICY must be an absolute path")
 	d := json.NewDecoder(bytes.NewReader(read(config)))
 	d.DisallowUnknownFields()
-	must(d.Decode(&c.policy))
+	var policy *sourcePolicy
+	must(d.Decode(&policy))
+	require(policy != nil, "invalid policy")
+	c.policy = *policy
 	require(d.Decode(new(any)) == io.EOF, "invalid policy")
 	for _, src := range c.policy.Sources {
 		require(in(knownSources, src), "unknown source %s", src)

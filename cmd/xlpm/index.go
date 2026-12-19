@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"time"
 )
 
@@ -42,7 +43,7 @@ func trustedSigner(signer, cert string) string {
 	return signer
 }
 func verifyRelease(signature, digest, signer, cert string) {
-	require(len(digest) == 64, "invalid package digest")
+	require(len(digest) == 64 && strings.Trim(digest, "0123456789abcdef") == "", "invalid package digest")
 	verifyText(trustedSigner(signer, cert), signature, digest)
 }
 
@@ -184,6 +185,7 @@ func (c Options) mirror() any {
 		if m.Status == "blocked" {
 			continue
 		}
+		c.policy.checkSource(m.Name, "xlang-official")
 		c.allowed(m.Digest)
 		file := filepath.Join(c.Out, "objects", m.Digest+".xlpkg")
 		if b := optional(file); b != nil && hash(b) == m.Digest {
