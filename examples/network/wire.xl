@@ -45,3 +45,14 @@ export func responseHead(TlsStream peer) as Http1Head
         return peer.recv(count, 5000)
     end)
 end
+
+export func expect(NetEngine engine, int port, bytes request, int code, bytes body)
+    auto peer = TcpStream(engine, NetAddress.loopback(4, port))
+    try
+        assert peer.send(request) == NetStatus.ok
+        assert responseHead(peer).statusCode == code
+        if body.length > 0 then assert take(peer, body.length) == body end
+    finally
+        peer.close()
+    end
+end

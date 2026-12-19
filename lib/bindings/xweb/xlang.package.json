@@ -1,0 +1,27 @@
+{
+  "format": "xlang-package-1",
+  "name": "xweb",
+  "version": "1.0.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source",
+    "xlSources": [
+      "src/web.xl"
+    ]
+  },
+  "links": [],
+  "loadlibs": [],
+  "dependencies": [
+    {
+      "name": "xhttp",
+      "version": "1.0.0",
+      "abiVersion": "1"
+    },
+    {
+      "name": "xhttp-server",
+      "version": "1.0.0",
+      "abiVersion": "1"
+    }
+  ]
+}

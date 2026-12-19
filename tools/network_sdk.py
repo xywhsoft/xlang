@@ -9,12 +9,14 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKAGES = ["xhttp", "xhttp-server", "xws", "xws-server"]
-CHECKS = [("transport.xl", [], "N01 N02 N03 N04 OK"),
+PACKAGES = ["xweb", "xhttp", "xhttp-server", "xws", "xws-server"]
+CHECKS = [("web.xlp", ["check"], "H04 W01 W02 W03 OK"),
+          ("transport.xl", [], "N01 N02 N03 N04 OK"),
           ("http.xlp", ["check"], "H01 H02 H03 H05 H07 OK")]
 
 
-PROJECTS = {"http.xlp": PACKAGES}
+PROJECTS = {"web.xlp": ["xweb","xhttp","xhttp-server"],
+            "http.xlp": ["xhttp", "xhttp-server", "xws", "xws-server"]}
 
 
 def prepare(work, sdk):

@@ -78,23 +78,12 @@ func joinRoom(NetEngine engine, int port, string path, int expected)
     end
 end
 
-func expect(NetEngine engine, int port, bytes request, int code, bytes body)
-    auto peer = TcpStream(engine, NetAddress.loopback(4, port))
-    try
-        assert peer.send(request) == NetStatus.ok
-        assert wire.responseHead(peer).statusCode == code
-        if body.length > 0 then assert wire.take(peer, body.length) == body end
-    finally
-        peer.close()
-    end
-end
-
 func checkRoutes(NetEngine engine, int port)
-    expect(engine, port, b"GET / HTTP/1.1\r\nHost: localhost\r\n\r\n", 200, b"hello xlang")
-    expect(engine, port, b"GET /colors/blue HTTP/1.1\r\nHost: localhost\r\n\r\n", 200, b"blue")
-    expect(engine, port, b"GET /colors HTTP/1.1\r\nHost: localhost\r\n\r\n", 404, b"")
-    expect(engine, port, b"POST /colors/blue HTTP/1.1\r\nHost: localhost\r\nContent-Length: 0\r\n\r\n", 405, b"")
-    expect(engine, port, b"POST /upload/note HTTP/1.1\r\nHost: localhost\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nhe\r\n3\r\nllo\r\n0\r\n\r\n", 200, b"streamed 5")
+    wire.expect(engine, port, b"GET / HTTP/1.1\r\nHost: localhost\r\n\r\n", 200, b"hello xlang")
+    wire.expect(engine, port, b"GET /colors/blue HTTP/1.1\r\nHost: localhost\r\n\r\n", 200, b"blue")
+    wire.expect(engine, port, b"GET /colors HTTP/1.1\r\nHost: localhost\r\n\r\n", 404, b"")
+    wire.expect(engine, port, b"POST /colors/blue HTTP/1.1\r\nHost: localhost\r\nContent-Length: 0\r\n\r\n", 405, b"")
+    wire.expect(engine, port, b"POST /upload/note HTTP/1.1\r\nHost: localhost\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nhe\r\n3\r\nllo\r\n0\r\n\r\n", 200, b"streamed 5")
     joinRoom(engine, port, "/rooms/private", 403)
     joinRoom(engine, port, "/rooms/public", 101)
 end

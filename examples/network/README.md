@@ -35,3 +35,14 @@
 * H07 在本机 HTTP 页的浏览器控制台运行 `new WebSocket("ws://127.0.0.1:8080/rooms/public","chat").onmessage=e=>console.log(e.data)`，得到 ready。改成 private 后握手返回 403。
 
 检查入口打印 `H01 H02 H03 H05 H07 OK`。如端口占用，运行时追加 `-- http 8088`。如果出现导入错误，请打开带锁文件的工程，保留同目录的 .xlang 依赖，避免直接运行依赖旧版全局包的单文件。
+
+## H04、W01–W03 用 xweb 写页面和接口
+
+打开 web.xlp 或运行 `./xl.exe run examples/network/web.xlp`。浏览器访问 http://127.0.0.1:8080/ 查看转义后的页面。试试 /colors/a%2Fb、/search?tag=tea&tag=coffee 和 /v1/ready。与 http.xl 对照，观察每个处理器省去了哪些资源管理代码。运行时追加 `-- serve 8088` 可选择端口。
+
+* H04 使用 `curl.exe -d name=tea http://127.0.0.1:8080/form` 获得 JSON。向 /json POST 一份 JSON 文档可读取解析后的响应。
+* W01 修改 /colors/{name}，比较相同请求在两个工程中的结果。
+* W02 访问 /blocked、/failure 和 /double，观察日志中的 403、500 和 500。检查客户端只收到一个响应。
+* W03 修改模板标题中的特殊字符并查看 HTML 源码。默认模板变量按 HTML 文本转义。
+
+按回车停止服务。运行 `./xl.exe run examples/network/web.xlp -- check` 验收全部接口，最后一行应为 H04 W01 W02 W03 OK。

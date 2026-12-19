@@ -1,0 +1,84 @@
+// W01–W03, H04. Browser and automated client share the same routes.
+import xweb
+import "./wire.xl" as wire
+
+func routes(xweb.App app)
+    app.use(func(xweb.Context ctx)
+        ctx.header("X-Lesson", "web")
+        if ctx.target == "/blocked" then ctx.text("blocked", 403) end
+    end, func(xweb.Context ctx)
+        println(ctx.method, ctx.target, ctx.status)
+    end)
+    app.get("/", func(xweb.Context ctx)
+        ctx.render("<h1>{$title}</h1>", {"title": "Tea & cake"})
+    end)
+    app.get("/colors/{name}", func(xweb.Context ctx)
+        ctx.text(ctx.param("name"))
+    end)
+    app.get("/search", func(xweb.Context ctx)
+        ctx.text(ctx.query("tag", 1))
+    end)
+    app.post("/form", func(xweb.Context ctx)
+        ctx.json({"name": ctx.form("name")})
+    end)
+    app.post("/json", func(xweb.Context ctx)
+        ctx.json(json.parse(encoding.decodeUtf8(ctx.body)))
+    end)
+    app.group("/v1", func(xweb.App api)
+        api.get("/ready", func(xweb.Context ctx)
+            ctx.text("ready")
+        end)
+    end)
+    app.get("/blocked", func(xweb.Context ctx)
+        ctx.text("should never run")
+    end)
+    app.get("/failure", func(xweb.Context ctx)
+        throw RuntimeError "internal diagnostic"
+    end)
+    app.get("/double", func(xweb.Context ctx)
+        ctx.text("one")
+        ctx.text("two")
+    end)
+end
+
+func checkApp(NetEngine engine, int port)
+    wire.expect(engine, port, b"GET /v1/ready HTTP/1.1\r\nHost: localhost\r\n\r\n", 200, b"ready")
+    wire.expect(engine, port, b"GET / HTTP/1.1\r\nHost: localhost\r\n\r\n", 200, b"<h1>Tea &amp; cake</h1>")
+    wire.expect(engine, port, b"GET /colors/blue HTTP/1.1\r\nHost: localhost\r\n\r\n", 200, b"blue")
+    wire.expect(engine, port, b"GET /colors/a%2Fb HTTP/1.1\r\nHost: localhost\r\n\r\n", 200, b"a/b")
+    wire.expect(engine, port, b"GET /search?tag=tea&tag=coffee HTTP/1.1\r\nHost: localhost\r\n\r\n", 200, b"coffee")
+    wire.expect(engine, port, b"GET /blocked HTTP/1.1\r\nHost: localhost\r\n\r\n", 403, b"blocked")
+    wire.expect(engine, port, b"GET /failure HTTP/1.1\r\nHost: localhost\r\n\r\n", 500, b"internal error")
+    wire.expect(engine, port, b"GET /double HTTP/1.1\r\nHost: localhost\r\n\r\n", 500, b"internal error")
+    wire.expect(engine, port, b"POST /form HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: 8\r\n\r\nname=tea", 200, b"{\"name\":\"tea\"}")
+    wire.expect(engine, port, b"POST /json HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 7\r\n\r\n{\"a\":1}", 200, b"{\"a\":1}")
+end
+
+func main(...) as int
+    auto app = xweb.App()
+    routes(app)
+    int port = 8080
+    bool test = arg.length > 1 and string(arg[1]) == "check"
+    if test then port = 0 end
+    if arg.length > 2 then port = int(string(arg[2])) end
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto service = app.start(engine, port)
+        try
+            if test then
+                checkApp(engine, int(service.localPort()))
+                println("H04 W01 W02 W03 OK")
+            else
+                println(f"http://127.0.0.1:{port}/ (Enter to stop)")
+                console.readLine(8)
+            end
+        finally
+            xweb.stop(service)
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

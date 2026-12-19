@@ -1,0 +1,275 @@
+// The context owns the application data. It never stores callback-only views.
+import "xhttp-server" as http
+import xhttp
+
+export class Context
+    string method = ""
+    string target = ""
+    bytes body = b""
+    string host = ""
+    string cookie = ""
+    string contentType = ""
+    string range = ""
+    string origin = ""
+    string csrf = ""
+    dict<bytes> params = {}
+    int status = 0
+    string mime = "text/plain; charset=utf-8"
+    bytes output = b""
+    string headers = ""
+
+    func param(string key) as string
+        if not (key in self.params) then throw ValueError "missing parameter" end
+        return encoding.decodeUtf8(codec.percentDecode(encoding.decodeUtf8(self.params[key])))
+    end
+
+    func query(string key, int index=0) as string
+        int first = string.indexOf(self.target, "?")
+        if first < 0 or index < 0 then return "" end
+        string queryText = string.slice(self.target, first + 1, string.len(self.target) - first - 1)
+        c_size cursor = 0
+        int seen = 0
+        while true
+            auto state, next, name, value = xhttp.Query.next(queryText, cursor)
+            if state != xhttp.XQUERY_NEXT_ITEM then return "" end
+            if xhttp.FormCodec.decodeText(encoding.decodeUtf8(name ?? b"")) == key then
+                if seen == index then return xhttp.FormCodec.decodeText(encoding.decodeUtf8(value ?? b"")) end
+                seen += 1
+            end
+            cursor = next
+        end
+        return ""
+    end
+
+    func form(string key) as string
+        if not string.startsWith(self.contentType, "application/x-www-form-urlencoded") then
+            throw ValueError "expected a form"
+        end
+        auto fields = xhttp.FormCodec.parse(encoding.decodeUtf8(self.body))
+        try
+            for index in range(int(fields.count))
+                auto found, name, value = fields.at(c_size(index))
+                if name != null and name == encoding.encodeUtf8(key) then
+                    return encoding.decodeUtf8(value ?? b"")
+                end
+            end
+            return ""
+        finally
+            fields.close()
+        end
+    end
+
+    func header(string name, string value)
+        if string.contains(name, "\r") or string.contains(name, "\n") or string.contains(name, ":") or string.contains(value, "\r") or string.contains(value, "\n") then
+            throw ValueError "invalid HTTP field"
+        end
+        self.headers += name + ": " + value + "\r\n"
+    end
+
+    func send(int code, string media, bytes data)
+        if self.status != 0 then throw RuntimeError "response already set" end
+        if code < 200 or code > 599 or string.contains(media, "\r") or string.contains(media, "\n") then
+            throw ValueError "invalid response"
+        end
+        self.status = code
+        self.mime = media
+        self.output = data
+    end
+
+    func text(string value, int code=200)
+        self.send(code, "text/plain; charset=utf-8", encoding.encodeUtf8(value))
+    end
+
+    func json(var value, int code=200)
+        self.send(code, "application/json", encoding.encodeUtf8(json.stringify(value)))
+    end
+
+    func render(string layout, var data)
+        auto options = TemplateRenderOptions()
+        options.escapeHtml = true
+        self.send(200, "text/html; charset=utf-8", encoding.encodeUtf8(template.render(layout, data, options)))
+    end
+end
+
+export typedef Handler = func(Context)
+
+class Filter
+    Handler before
+    Handler after
+
+    create(Handler enter, Handler leave)
+        self.before = enter
+        self.after = leave
+    end
+end
+
+// Unwind even when an earlier middleware answered or the handler failed.
+class Endpoint
+    string method
+    string pattern
+    Handler action
+    array<Filter> filters = []
+
+    create(string verb, string path, Handler handler, array<Filter> stack)
+        self.method = verb
+        self.pattern = path
+        self.action = handler
+        self.filters = stack
+    end
+
+    func invoke(Context ctx, int index)
+        if index == self.filters.length then
+            try
+                self.action(ctx)
+                if ctx.status == 0 then ctx.text("missing response", 500) end
+            catch ValueError invalid
+                ctx.status = 0
+                ctx.headers = ""
+                ctx.text("bad request", 400)
+            catch error
+                ctx.status = 0
+                ctx.headers = ""
+                ctx.text("internal error", 500)
+            end
+            return
+        end
+        auto layer = self.filters[index]
+        try
+            layer.before(ctx)
+            if ctx.status == 0 then self.invoke(ctx, index + 1) end
+        finally
+            layer.after(ctx)
+        end
+    end
+
+    func bind(http.HttpServerRouter router)
+        auto endpoint = self
+        router.route(self.method, self.pattern, func(http.HttpServerControl server, http.HttpConnection conn,
+                     http.HttpRequestView req, http.HttpRouteParams args)
+            auto ctx = Context()
+            try
+                ctx.method = req.method()
+                ctx.target = encoding.decodeUtf8(req.target())
+                ctx.host = encoding.decodeUtf8(req.header("Host") ?? b"")
+                ctx.cookie = encoding.decodeUtf8(req.header("Cookie") ?? b"")
+                ctx.contentType = encoding.decodeUtf8(req.header("Content-Type") ?? b"")
+                ctx.range = encoding.decodeUtf8(req.header("Range") ?? b"")
+                ctx.origin = encoding.decodeUtf8(req.header("Origin") ?? b"")
+                ctx.csrf = encoding.decodeUtf8(req.header("X-CSRF-Token") ?? b"")
+                ctx.body = req.body() ?? b""
+                for i in range(int(args.count))
+                    string name = encoding.decodeUtf8(args.nameAt(c_size(i)) ?? b"")
+                    ctx.params[name] = args.valueAt(c_size(i)) ?? b""
+                end
+                endpoint.invoke(ctx, 0)
+                if ctx.status == 0 then ctx.text("missing response", 500) end
+            catch ValueError invalid
+                ctx = Context()
+                ctx.text("bad request", 400)
+            catch error
+                ctx = Context()
+                ctx.text("internal error", 500)
+            end
+            if conn.reply(c_ushort(ctx.status), ctx.mime, ctx.output, ctx.headers + "\r\n") != http.XNET_RESULT_OK then
+                conn.abort()
+            end
+        end)
+    end
+end
+
+export class App
+    private array<Filter> filters = []
+    private array<Endpoint> endpoints = []
+
+    func use(Handler before, Handler after)
+        self.filters.push(Filter(before, after))
+    end
+
+    func route(string method, string pattern, Handler action)
+        for entry in self.endpoints
+            if entry.method == method and entry.pattern == pattern then
+                throw ValueError f"Duplicate route {method} {pattern}"
+            end
+        end
+        array<Filter> stack = []
+        for layer in self.filters
+            stack.push(layer)
+        end
+        self.endpoints.push(Endpoint(method, pattern, action, stack))
+    end
+
+    func get(string path, Handler action)
+        self.route("GET", path, action)
+    end
+
+    func post(string path, Handler action)
+        self.route("POST", path, action)
+    end
+
+    func group(string prefix, func(App) setup)
+        auto child = App()
+        for item in self.filters
+            child.filters.push(item)
+        end
+        setup(child)
+        for endpoint in child.endpoints
+            string path = prefix + endpoint.pattern
+            for old in self.endpoints
+                if old.method == endpoint.method and old.pattern == path then throw ValueError "duplicate group route" end
+            end
+            self.endpoints.push(Endpoint(endpoint.method, path, endpoint.action, endpoint.filters))
+        end
+    end
+
+    func register(http.HttpServerRouter router)
+        for item in self.endpoints
+            item.bind(router)
+        end
+    end
+
+    func listen(int port=8080)
+        auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+        engine.start()
+        try
+            auto service = self.start(engine, port)
+            try
+                println(f"http://127.0.0.1:{service.localPort()}/ (Enter to stop)")
+                console.readLine(8)
+            finally
+                stop(service)
+            end
+        finally
+            engine.close()
+            assert engine.wait(10000)
+        end
+    end
+
+    func start(NetEngine engine, int port) as http.HttpServer
+        auto router = http.HttpServerRouter.open(http.HttpServerRouter.defaults())
+        try
+            self.register(router)
+            router.freeze()
+            return router.start(engine, NetAddress.loopback(4, port), http.HttpServer.defaults())
+        finally
+            router.close()
+        end
+    end
+end
+
+export func stop(http.HttpServer service)
+    try
+        service.drain()
+        auto done = service.waitAsync()
+        try
+            if done.waitFor(5000) != http.XWAIT_OK then
+                service.abort()
+                if done.waitFor(5000) != http.XWAIT_OK then throw RuntimeError "server stop timeout" end
+            end
+            done.raiseCause()
+        finally
+            done.close()
+        end
+    finally
+        service.close()
+    end
+end
