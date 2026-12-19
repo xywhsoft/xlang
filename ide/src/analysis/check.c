@@ -1,3 +1,4 @@
+#include "src/preprocess/xl6_preprocess.h"
 #include "analysis/dependency_capture.h"
 #include "analysis/function_unit_internal.h"
 #include "analysis/check.h"
@@ -141,6 +142,8 @@ static int parseImportHeader(xls_semantic_check* r,int (*cancelled)(void*),void*
 {
     const XL6_SourceOverlayItem* item=NULL;
     if(xlsFrontendOverlayLookup(&r->overlay,r->path,&item)!=1 || !item)return 0;
+    /* A header cut through a conditional group is not independently parseable. */
+    if(xl6PpNeeded(item->text))return xl6SourceOverlayParse(&r->overlay,r->path,&r->parse);
     XL6_Lexer lexer={0};
     if(!xl6LexerOpen(&lexer,item->text))return 0;
     size_t end=0;

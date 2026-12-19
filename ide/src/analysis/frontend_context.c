@@ -49,7 +49,7 @@ int xlsFrontendContextValid(const xls_context* context,const char* entry,char* e
         return fail(error,capacity,"unsupported native context target kind");
     /* Members define index scope, not implicit imports. The current checker
      * must not pretend it applied C/resource/include/link build settings. */
-    for(size_t i=1;i<XLS_CONTEXT_LIST_COUNT;++i) if(spec->lists[i].count)
+    for(size_t i=1;i<XLS_CONTEXT_LIST_COUNT;++i) if(i!=XLS_CONTEXT_XL_DEFINES && spec->lists[i].count)
         return fail(error,capacity,"native context build options require additional frontend support");
     return 1;
 }

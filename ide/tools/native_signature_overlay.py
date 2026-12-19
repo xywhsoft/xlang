@@ -121,6 +121,16 @@ def parser(frontend: Path, output: Path) -> tuple[Path, Path, dict]:
     }.items():
         assert source.count(old) == 1, old
         source = source.replace(old,new)
+    # Keep the pinned parser and its cursor recovery. Only the input stream
+    # and physical qualified-type spelling change for expanded xlang files.
+    source = '#include "src/preprocess/xl6_preprocess.h"\n' + source
+    seam = 'if ( !xl6LexerOpen(&lexer, source) ) {'
+    if source.count(seam) != 1:
+        raise ValueError('audit macro lexer entry point')
+    source = source.replace(seam, 'if ( !xl6LexerOpenInput(&lexer,source,fileName,&result->diags) ) {\n'
+                                  '        if (result->diags.count) return 0;')
+    source = source.replace('token.len = last->endOffset - token.startOffset;',
+                            'token.len = (size_t)(last->text - token.text) + last->len;')
     compiled = output / 'frontend/xl6_parser_api.c'
     compiled.write_text(source+'\n#include "analysis/frontend_call_context.inc"\n',encoding='utf8',newline='\n')
     return original, compiled, dict(source=str(original), sourceSha256=expected,

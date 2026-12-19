@@ -1084,11 +1084,28 @@ def main() -> None:
     sources = [(generated_stack if path == original_stack else path, owned) for path, owned in sources]
     scoped_sources = {Path(row['source']): Path(row['compiledSource']) for row in context_overlays}
     sources = [(scoped_sources.get(path, path), owned) for path, owned in sources]
+    # The historical grammar, scanner and XRT remain an audited set. Stage
+    # just the shared preprocessor and lexer API before dependency discovery.
+    pp = output / 'pp'
+    engine = ide.parent
+    generator = engine / 'tools/generate_product_version.py'
+    pp_inputs = {str(f): sha(f) for f in (generator, ide / 'data/version.json')}
+    subprocess.run([sys.executable, str(generator), str(pp / 'include/xl_version.h')], check=True)
+    for item in [engine / 'src/lexer/xl6_lexer_api.h', engine / 'src/lexer/xl6_lexer_api.c',
+                 engine / 'src/common/xl6_compiler_tls.h', *sorted((engine / 'src/preprocess').glob('xl6_*'))]:
+        target = pp / item.relative_to(engine)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        pp_inputs[str(item)] = sha(item)
+        target.write_bytes(item.read_bytes())
+        if sha(target) != pp_inputs[str(item)]:
+            raise ValueError('preprocessor input changed: ' + str(item))
+    sources = [(pp / 'src/lexer/xl6_lexer_api.c' if path == frontend / 'src/lexer/xl6_lexer_api.c'
+                else path, owned) for path, owned in sources]
     env = dict(os.environ)
     env["PATH"] = str(cc.parent) + os.pathsep + env.get("PATH", "")
     common = ["-std=c11", "-ffunction-sections", "-fdata-sections", "-DXRT_MODULE_ALL=", "-DXLS_COMPILER_XRT=1",
               "-finput-charset=UTF-8", "-fexec-charset=UTF-8",
-              "-I" + str(ide / "src"), "-I" + str(output / "native_fields"),
+              "-I" + str(ide / "src"), "-I" + str(pp), "-I" + str(output / "native_fields"),
               "-I" + str(output / "native_qualified_types"), "-I" + str(output / "native_identifier"),
               "-I" + str(output / "frontend"), "-I" + str(frontend),
               "-I" + str(frontend / "src/ir"),
@@ -1135,6 +1152,7 @@ def main() -> None:
         str(original_completion): completion_overlay["sourceSha256"],
         str(original_types): types_overlay["sourceSha256"]}, {}, [], {}
     source_overlays = [index_overlay, ir_overlay, sem_overlay, completion_overlay, stdlib_overlay, types_overlay, ast_overlay, parser_overlay, lexer_overlay, stack_overlay, *context_overlays, *owner_overlays]
+    inputs.update(pp_inputs)
     inputs.update(unified_materials)
     inputs.update(frontend_materials['originalInputs'])
     inputs.update(coordinate_inputs)

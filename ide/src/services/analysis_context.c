@@ -60,7 +60,25 @@ xls_context* xideAnalysisProjectContext(const xide_project* project,const char* 
         spec.lists[XLS_CONTEXT_C_DEFINES]=strings(&chosen->cAnalysis.defines);
         spec.lists[XLS_CONTEXT_C_UNDEFINES]=strings(&chosen->cAnalysis.undefines);
     }
+    const xvalue* targets=project->source ? xrtValueObjectGet(project->source,(xstrview){"targetOptions",13}) : NULL;
+    const xvalue* platform=targets ? xrtValueObjectGet(targets,(xstrview){"win_x64",7}) : NULL;
+    const xvalue* layers[]={project->source,platform};
+    const char* defines[1024];size_t count=0;
+    for(size_t k=0;k<2;++k) {
+        const xvalue* list=layers[k] ? xrtValueObjectGet(layers[k],(xstrview){"xlDefines",9}) : NULL;
+        if(!list)continue;
+        if(xrtValueType(list)!=XVALUE_ARRAY || xrtValueCount(list)>1024-count)goto badDefines;
+        for(size_t j=0;j<xrtValueCount(list);++j) {
+            xstrview value={0};
+            if(!xrtValueGetString(xrtValueArrayGet(list,j),&value) || !value.Size || memchr(value.Data,0,value.Size))goto badDefines;
+            defines[count++]=value.Data;
+        }
+    }
+    spec.lists[XLS_CONTEXT_XL_DEFINES]=(xls_context_strings){defines,count};
     xls_context* result=create(&spec,error); xrtFree(members); free(directory); return result;
+badDefines:
+    xrtFree(members);free(directory);
+    return contextFail(error,XIDE_MODEL_INVALID,"Invalid project xlDefines array.");
 }
 xls_context* xideAnalysisFileContext(const char* path,const char* base,
     const char* profile,const char* packagePath,xide_model_error* error)

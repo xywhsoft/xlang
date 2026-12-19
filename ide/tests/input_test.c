@@ -98,6 +98,12 @@ static int verify(void* user)
               post(XGE_EVENT_TEXT,0,0,'z',NULL,0) && pump(&app));
         CHECK(xuiGetFocusWidget(app.context)==target->editor && !strcmp(xuiCodeEditGetText(target->editor),"z") && xuiCodeDocumentGetVersion(targetCore)>before);
         CHECK(chord('Z',XGE_KEY_MOD_CTRL) && pump(&app) && !*xuiCodeEditGetText(target->editor));
+        /* A Chinese macro name must be edited on a codepoint boundary in both languages. */
+        CHECK(post(XGE_EVENT_IME_START,0,0,0,NULL,0) && post(XGE_EVENT_IME_COMMIT,0,0,0,"#define 类型",0) &&
+              post(XGE_EVENT_IME_END,0,0,0,NULL,0) && pump(&app));
+        CHECK(chord(XGE_KEY_BACKSPACE,0) && pump(&app) && !strcmp(xuiCodeEditGetText(target->editor),"#define 类"));
+        CHECK(chord('Z',XGE_KEY_MOD_CTRL) && pump(&app) && !strcmp(xuiCodeEditGetText(target->editor),"#define 类型"));
+        CHECK(chord('Z',XGE_KEY_MOD_CTRL) && pump(&app) && !*xuiCodeEditGetText(target->editor));
         const int enterKeys[]={XGE_KEY_ENTER,XGE_KEY_KP_ENTER};
         for(size_t k=0;k<sizeof(enterKeys)/sizeof(enterKeys[0]);++k) {
             CHECK(chord(enterKeys[k],0) && pump(&app) && !strcmp(xuiCodeEditGetText(target->editor),"\n"));

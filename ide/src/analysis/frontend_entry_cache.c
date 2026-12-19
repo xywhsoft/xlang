@@ -1,3 +1,4 @@
+#include "src/preprocess/xl6_preprocess.h"
 #include "analysis/signature_internal.h"
 #include "analysis/frontend_entry_cache.h"
 #include "analysis/frontend_raw_body.h"
@@ -248,7 +249,7 @@ int xlsFrontendEntryParse(const char* text,const char* path,XL6_ParseResult* res
         }
         scope->cursorFailed=1;return 0;
     }
-    if(!scope || !scope->cache || !text || !path || !result || result->root || result->diags.count ||
+    if(!scope || !scope->cache || !text || xl6PpNeeded(text) || !path || !result || result->root || result->diags.count ||
        !scope->entry || (query && xl6CompletionTarget(query,path)))
         return xl6ParseSourceWithCompletion(text,path,result,query);
     if(strcmp(path,scope->entry) && (!scope->canonicalEntry || strcmp(path,scope->canonicalEntry)))

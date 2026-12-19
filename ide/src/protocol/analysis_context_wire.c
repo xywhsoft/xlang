@@ -1,7 +1,7 @@
 #include "protocol/analysis_context_wire.h"
 #include <stdio.h>
 #include <string.h>
-static const char* fields[XLS_CONTEXT_LIST_COUNT]={"members","cSources","resources","includes","libraryPaths","linkLibraries","cSystemIncludes","cForcedIncludes","cDefines","cUndefines"};
+static const char* fields[XLS_CONTEXT_LIST_COUNT]={"members","cSources","resources","includes","libraryPaths","linkLibraries","cSystemIncludes","cForcedIncludes","cDefines","cUndefines","xlDefines"};
 static const char* nativeSelections[]={"auto-jit","static","dynamic","auto-aot"};
 static xstrview sv(const char* s) { return (xstrview){s,strlen(s)}; }
 static const xvalue* get(const xvalue* v,const char* name) { return v && xrtValueType(v)==XVALUE_OBJECT ? xrtValueObjectGet(v,sv(name)) : NULL; }
@@ -16,7 +16,7 @@ xls_context* xideAnalysisContextRead(const xvalue* value,char* error,size_t capa
  int64 schema=0;const char* kind=text(get(value,"kind"));const xvalue* lists=get(value,"lists"),*package=get(value,"packagePath");
  if(xrtValueType(value)!=XVALUE_OBJECT || !xrtValueGetInt(get(value,"schema"),&schema) ||
     (schema!=1 && schema!=2) || xrtValueCount(value)!=(schema==1 ? 10u : 11u) || !kind ||
-    xrtValueType(lists)!=XVALUE_OBJECT || xrtValueCount(lists)!=XLS_CONTEXT_LIST_COUNT || !package)
+    xrtValueType(lists)!=XVALUE_OBJECT || xrtValueCount(lists)!=XLS_CONTEXT_LIST_COUNT-(get(lists,"xlDefines")?0:1) || !package)
   return fail(error,capacity,"Invalid analysis context schema.");
  xls_context_spec spec={.kind=!strcmp(kind,"project") ? XLS_CONTEXT_PROJECT : !strcmp(kind,"xlang") ? XLS_CONTEXT_XLANG : !strcmp(kind,"c") ? XLS_CONTEXT_C : 0,
   .project=text(get(value,"project")),.configuration=text(get(value,"configuration")),.entry=text(get(value,"entry")),
@@ -33,6 +33,7 @@ xls_context* xideAnalysisContextRead(const xvalue* value,char* error,size_t capa
  const char** pointers[XLS_CONTEXT_LIST_COUNT]={0};size_t total=0;xls_context* result=NULL;
  for(size_t i=0;i<XLS_CONTEXT_LIST_COUNT;++i) {
   const xvalue* list=get(lists,fields[i]);size_t count=xrtValueCount(list);
+  if(!list && i==XLS_CONTEXT_XL_DEFINES)continue;
   if(xrtValueType(list)!=XVALUE_ARRAY || count>65536-total) goto invalid;
   total+=count;
   if(count && !(pointers[i]=xrtCalloc(count,sizeof(char*)))) goto memory;
@@ -58,6 +59,7 @@ xvalue* xideAnalysisContextWrite(const xls_context* context)
   put(root,"packagePath",s->packagePath ? xrtValueString(sv(s->packagePath)) : xrtValueNull());
  if(okay && s->nativeSelection) okay=put(root,"nativeSelection",xrtValueString(sv(nativeSelections[s->nativeSelection])));
  for(size_t i=0;okay && i<XLS_CONTEXT_LIST_COUNT;++i) {
+  if(i==XLS_CONTEXT_XL_DEFINES && !s->lists[i].count)continue;
   xvalue* list=xrtValueArray();okay=list!=NULL;
   for(size_t j=0;okay && j<s->lists[i].count;++j) {xvalue* item=xrtValueString(sv(s->lists[i].items[j]));okay=item && xrtValueArrayAppend(list,item);xrtValueRelease(item);}
   if(okay) {okay=put(lists,fields[i],list);list=NULL;}xrtValueRelease(list);

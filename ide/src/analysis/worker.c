@@ -82,7 +82,7 @@ xfuture* xlsWorkerRetireEditorsThrough(xls_worker* worker,uint64_t through)
     if(!future)freeRetirement(task,NULL);
     return future;
 }
-static xtaskoutcome execute(xcancel* cancel,void* value,xtaskvalue* output)
+static xtaskoutcome executeBound(xcancel* cancel,void* value,xtaskvalue* output)
 {
     query_input* input=value; xls_session* session=input->worker->session;
     if(xrtCancelRequested(cancel) ||
@@ -121,6 +121,32 @@ static xtaskoutcome execute(xcancel* cancel,void* value,xtaskvalue* output)
     xlsSessionStats(session,&result->stats); result->threadId=xrtThreadCurrentId();
     if(xrtCancelRequested(cancel)) { freeResult(result,NULL); return XTASK_CANCELLED; }
     *output=(xtaskvalue){result,freeResult,NULL}; return XTASK_SUCCESS;
+}
+#include "src/preprocess/xl6_preprocess.h"
+/* Bind immutable project settings for the duration of this worker query. */
+static xtaskoutcome execute(xcancel* cancel,void* value,xtaskvalue* output)
+{
+    query_input* input=value;
+    const xls_context_spec* spec=input->context ? xlsContextSpec(input->context) : NULL;
+    XL6_PpOptions pp={.quiet=1};
+    const XL6_PpOptions* saved=xl6PpCurrent();
+    xtaskoutcome result=XTASK_FAILED;
+    if(spec){
+        xls_context_strings list=spec->lists[XLS_CONTEXT_XL_DEFINES];
+        for(size_t i=0;i<list.count;++i){
+            const char* item=list.items[i];size_t n=strcspn(item,"=");
+            char name[513];if(n>512)goto finished;
+            memcpy(name,item,n);name[n]=0;
+            if(!xl6PpSet(&pp,name,item[n]?item+n+1:"1"))goto finished;
+        }
+    }
+    if(xl6PpBind(&pp)){
+        result=executeBound(cancel,value,output);
+        xl6PpBind(saved);
+    }
+finished:
+    xl6PpClear(&pp);
+    return result;
 }
 xls_worker* xlsWorkerCreateWithCache(const xls_session_limits* limits,size_t queueLimit,const xls_worker_cache_limits* cache)
 {

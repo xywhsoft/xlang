@@ -7,6 +7,7 @@
 #include "analysis/frontend_cancel.h"
 #include "analysis/frontend_completion_path.h"
 #include "src/lexer/xl6_lexer_api.h"
+#include "src/preprocess/xl6_preprocess.h"
 #include "src/sem/xl6_completion.h"
 #include <limits.h>
 #include <string.h>
@@ -218,6 +219,7 @@ failed:xlsSyntaxRelease(s);return NULL;
 static xls_syntax* incremental(const char* path,xls_text* text,const xls_syntax* old,
     XL6_CompletionQuery* query,xls_parse_work* work,int mode,xls_syntax_parse_fn parser,void* user)
 {
+    if(xl6PpNeeded(xlsTextData(text)) || (old && xl6PpNeeded(xlsTextData(old->text))))return NULL;
     if(!old || !old->accepted || !old->incremental || old->cursor!=(query ? mode : 0) ||
        strcmp(path,old->path) || bom(text)!=bom(old->text)) return NULL;
     xls_text_edit edit; if(xlsTextDiff(old->text,text,&edit)!=1) return NULL;
@@ -317,7 +319,7 @@ static xls_syntax* build(const char* path,xls_text* text,const xls_syntax* previ
     if(!path || !*path || !text || !work) return NULL;
     xls_syntax* s=incremental(path,text,previous,query,work,1,NULL,NULL); if(s) return s;
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
-    if(!query && (s=incrementalMultiple(path,text,previous,work)))return s;
+    if(!query && !xl6PpNeeded(xlsTextData(text)) && (!previous || !xl6PpNeeded(xlsTextData(previous->text))) && (s=incrementalMultiple(path,text,previous,work)))return s;
 #endif
     s=allocate(path,text); if(!s) return NULL;
     ++work->full; work->bytes+=xlsTextSize(text);

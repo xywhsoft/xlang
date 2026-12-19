@@ -1,3 +1,4 @@
+#include "src/preprocess/xl6_preprocess.h"
 /* Appended to the audited shared parser TU: reuse its exact type matcher. */
 #include "analysis/call_context.h"
 #include "src/lexer/xl6_literal_span.h"
@@ -82,7 +83,7 @@ xls_call_context* xlsCallContextCreate(xls_text* text,size_t limit,int (*cancell
     if(cancelled && cancelled(user))goto cancel;
     result=xrtCalloc(1,sizeof(*result));if(!result)goto failed;xrtAtomic32Init(&result->references,1);
     result->text=xlsTextRetain(text);result->bom=bom;result->size=xlsTextSize(text)-bom;source+=bom;
-    if(!xl6LexerOpen(&lexer,source))goto failed;
+    if(!xl6LexerOpenInput(&lexer,source,"<signature>",NULL))goto failed;
     for(;;){
         if(cancelled && cancelled(user))goto cancel;
         if(tokens.count==tokens.capacity){

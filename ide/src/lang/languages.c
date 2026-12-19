@@ -148,6 +148,18 @@ static int xlangScan(const char* text,int length,int from,int rangeStart,int ran
             i = (int)span.end;
             if (i <= start) i = start + 1;
             kind = span.error ? XUI_CODE_TOKEN_ERROR : opening.close == '\'' ? XUI_CODE_TOKEN_CHAR : XUI_CODE_TOKEN_STRING;
+        } else if (c == '#' && (i==0 || text[i-1]=='\r' || text[i-1]=='\n' || isspace((unsigned char)text[i-1]))) {
+            int name=i+1;
+            while(name<length && (text[name]==' ' || text[name]=='\t'))++name;
+            if(name<length && identStart((unsigned char)text[name])){
+                i=name+1;
+                while(i<length && ident((unsigned char)text[i]))++i;
+                kind=XUI_CODE_TOKEN_PREPROCESSOR;
+            }else{
+                ++i;while(i<length && text[i]!='#' && text[i]!='\r' && text[i]!='\n')++i;
+                if(i<length && text[i]=='#'){++i;kind=XUI_CODE_TOKEN_NUMBER;}
+                else kind=XUI_CODE_TOKEN_ERROR;
+            }
         } else if (c == '#') {
             ++i; while (i < length && text[i] != '#' && text[i] != '\r' && text[i] != '\n') ++i;
             if (i < length && text[i] == '#') { ++i; kind = XUI_CODE_TOKEN_NUMBER; }
@@ -214,6 +226,12 @@ static int xlangFoldWord(const char* text,const xui_code_token_t* token)
     static const char* const blocks[] = {"func", "class", "protocol", "enum", "union", "if", "while", "for", "try", "match", "get", "let"};
     static const char* const modifiers[] = {"async", "public", "private", "protected", "static", "virtual", "override", "final", "export"};
     int start=token->iStartOffset,end=token->iEndOffset;
+    if(token->iKind==XUI_CODE_TOKEN_PREPROCESSOR){
+        ++start;while(start<end && isspace((unsigned char)text[start]))++start;
+        if(word(text,start,end,"if") || word(text,start,end,"ifdef") || word(text,start,end,"ifndef"))return FOLD_OPEN;
+        if(word(text,start,end,"end") || word(text,start,end,"endif"))return FOLD_CLOSE;
+        return FOLD_NONE;
+    }
     if(word(text,start,end,"end"))return FOLD_CLOSE;
     if(wordIn(text,start,end,blocks,sizeof(blocks)/sizeof(*blocks)))return FOLD_OPEN;
     if(wordIn(text,start,end,modifiers,sizeof(modifiers)/sizeof(*modifiers)))return FOLD_MODIFIER;
