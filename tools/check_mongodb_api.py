@@ -99,7 +99,15 @@ def main():
         modify_flags = {k for k in policies if k.startswith('MONGOC_FIND_AND_MODIFY_')}
         if 'src/modify.xl' in metadata['artifact']['xlSources'] and len(modify_flags) != 4:
             raise ValueError('Incomplete findAndModify flags')
-        if len(policies) - len(modify_flags) != 11:
+        write_flags = {k for k in policies if k.startswith(('MONGOC_INSERT_', 'MONGOC_UPDATE_', 'MONGOC_REMOVE_'))}
+        if 'xl_mongo_insert_flags' in checked:
+            required_flags = {f'MONGOC_{op}_{suffix}' for op, suffixes in (
+                ('INSERT', ('NONE', 'CONTINUE_ON_ERROR', 'NO_VALIDATE')),
+                ('UPDATE', ('NONE', 'UPSERT', 'MULTI_UPDATE', 'NO_VALIDATE')),
+                ('REMOVE', ('NONE', 'SINGLE_REMOVE'))) for suffix in suffixes}
+            if write_flags != required_flags:
+                raise ValueError('Incomplete MongoDB write flags')
+        if len(policies) - len(modify_flags) - len(write_flags) != 11:
             raise ValueError('Incomplete MongoDB policy constants')
         for name, value in policies.items():
             assertions.append(f'_Static_assert({name} == ({value}), "{name}");')
@@ -171,6 +179,12 @@ def main():
         pending = {f'mongoc_database_{suffix}' for suffix in ('add_user', 'remove_user', 'remove_all_users')}
         pending.update(f'mongoc_collection_{suffix}' for suffix in
                        ('insert', 'update', 'remove', 'create_bulk_operation_with_opts'))
+        if 'xl_mongo_insert_flags' in checked:
+            for op in ('insert', 'update', 'remove'):
+                if f'xl_mongo_{op}_flags' not in checked:
+                    raise ValueError(f'Missing flag-based {op}')
+                pending.remove(f'mongoc_collection_{op}')
+            report['writeFlags'] = sorted(write_flags)
         if 'xl_collection_bulk_new' in checked:
             pending.remove('mongoc_collection_create_bulk_operation_with_opts')
             operations = {key for key in names if key.startswith('mongoc_bulk_operation_')}

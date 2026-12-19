@@ -1,0 +1,60 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Expected isolated MongoDB settings" end
+    auto client = mongodb.connect(uri)
+    auto coll = client.database(name).createCollection(table)
+    try
+        auto doc = mongodb.Document("{\"_id\":1,\"n\":1}")
+        auto nextDoc = mongodb.Document("{\"_id\":2}")
+        auto all = mongodb.Document()
+        auto update = mongodb.Document("{\"$inc\":{\"n\":1}}")
+        assert coll.insertWithFlags(doc).ok()
+        auto duplicate = coll.insertWithFlags(doc)
+        assert not duplicate.ok() and duplicate.errorCode == 11000 and duplicate.errorMessage != ""
+        assert not coll.insertWithFlags(nextDoc, 2).ok()
+        assert not coll.updateWithFlags(all, update, 4).ok()
+        assert not coll.removeWithFlags(all, 2).ok()
+        bool rejected = false
+        try
+            coll.removeWithFlags(all, 4294967296)
+        catch ValueError error
+            rejected = true
+        end
+        assert rejected
+        rejected = false
+        try
+            coll.updateWithFlags(all, update, -1)
+        catch ValueError error
+            rejected = true
+        end
+        assert rejected
+        auto invalid = mongodb.ClientPolicy()
+        invalid.setWriteCount(0)
+        invalid.setJournal(true)
+        assert not invalid.valid()
+        assert not coll.insertWithFlags(nextDoc, 0, invalid).ok()
+        invalid.close()
+        auto session = client.startSession()
+        auto scoped = session.database(name).collection(table)
+        assert not scoped.insertWithFlags(nextDoc).ok()
+        assert session.startTransaction().ok()
+        assert not scoped.insertWithFlags(nextDoc).ok()
+        assert not scoped.updateWithFlags(all, update).ok()
+        assert not scoped.removeWithFlags(all).ok()
+        assert session.abortTransaction().ok()
+        scoped.close()
+        session.close()
+        assert coll.countDocuments().count == 1
+        assert coll.countDocuments("{\"n\":1}").count == 1
+        assert coll.insertWithFlags(nextDoc).ok() and duplicate.errorCode == 11000
+    finally
+        assert coll.drop().ok()
+        coll.close()
+        client.close()
+    end
+    println("MongoDB flag errors ok")
+end

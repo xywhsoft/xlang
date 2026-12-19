@@ -1,0 +1,41 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Expected isolated MongoDB settings" end
+    auto client = mongodb.connect(uri)
+    auto coll = client.database(name).createCollection(table)
+    try
+        auto policy = mongodb.ClientPolicy()
+        policy.setMajority()
+        auto first = mongodb.Document("{\"_id\":1,\"n\":1}")
+        auto second = mongodb.Document("{\"_id\":2,\"n\":2}")
+        int mode = mongodb.MONGOC_INSERT_CONTINUE_ON_ERROR + mongodb.MONGOC_INSERT_NO_VALIDATE
+        auto added = coll.insertWithFlags(first, mode, policy)
+        assert added.ok() and added.document == null
+        assert coll.insertWithFlags(second).ok()
+        auto third = mongodb.Document("{\"_id\":3}")
+        auto inc = mongodb.Document("{\"$inc\":{\"n\":1}}")
+        assert coll.updateWithFlags(third, inc, mongodb.MONGOC_UPDATE_UPSERT, policy).ok()
+        assert coll.countDocuments("{\"n\":1}").count == 2
+        auto all = mongodb.Document()
+        mode = mongodb.MONGOC_UPDATE_NO_VALIDATE + mongodb.MONGOC_UPDATE_MULTI_UPDATE
+        assert coll.updateWithFlags(all, inc, mode).ok()
+        assert coll.countDocuments("{\"n\":2}").count == 2
+        assert coll.updateWithFlags(third, mongodb.Document("{\"color\":\"red\"}")).ok()
+        assert coll.countDocuments("{\"color\":\"red\"}").count == 1
+        assert coll.countDocuments("{\"n\":2}").count == 1
+        assert coll.removeWithFlags(all, mongodb.MONGOC_REMOVE_SINGLE_REMOVE, policy).ok()
+        policy.close()
+        assert coll.countDocuments().count == 2
+        assert coll.removeWithFlags(all).ok()
+        assert coll.countDocuments().count == 0
+    finally
+        assert coll.drop().ok()
+        coll.close()
+        client.close()
+    end
+    println("MongoDB flag writes ok")
+end

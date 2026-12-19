@@ -1,0 +1,33 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Expected isolated MongoDB settings" end
+    auto client = mongodb.connect(uri)
+    auto coll = client.database(name).createCollection(table)
+    try
+        // Import three labels from a warehouse and retire the old revision.
+        assert coll.insertWithFlags(mongodb.Document("{\"_id\":\"A1\",\"rev\":1}")).ok()
+        assert coll.insertWithFlags(mongodb.Document("{\"_id\":\"A2\",\"rev\":1}")).ok()
+        assert coll.insertWithFlags(mongodb.Document("{\"_id\":\"B1\",\"rev\":2}")).ok()
+        auto obsolete = mongodb.Document("{\"rev\":{\"$lt\":2}}")
+        auto mark = mongodb.Document("{\"$set\":{\"retired\":true}}")
+        auto outcome = coll.updateWithFlags(obsolete, mark, mongodb.MONGOC_UPDATE_MULTI_UPDATE)
+        if not outcome.ok() then throw RuntimeError outcome.errorMessage end
+        string retired = "{\"retired\":true}"
+        auto before = coll.countDocuments(retired)
+        assert before.ok() and before.count == 2
+        auto removed = coll.removeWithFlags(mongodb.Document(retired))
+        if not removed.ok() then throw RuntimeError removed.errorMessage end
+        auto active = coll.countDocuments()
+        assert active.ok() and active.count == 1
+        assert coll.countDocuments("{\"_id\":\"B1\"}").count == 1
+        println(string(before.count) + " retired, " + string(active.count) + " active")
+    finally
+        assert coll.drop().ok()
+        coll.close()
+        client.close()
+    end
+end

@@ -197,6 +197,10 @@ def main():
                           'test/monitor.xl': 'MongoDB command monitor ok',
                           'test/monitor_pool.xl': 'MongoDB pool monitor ok',
                           'test/monitor_lifetime.xl': 'MongoDB monitor lifetime ok'})
+        if 'test/write_flags.xl' in metadata['coverage']['tests']:
+            cases.update({'test/write_flags.xl': 'MongoDB flag writes ok',
+                          'test/write_flag_errors.xl': 'MongoDB flag errors ok',
+                          'examples/retire_labels.xl': '2 retired, 1 active'})
         if 'test/collection_bulk.xl' in metadata['coverage']['tests']:
             cases.update({'test/collection_bulk.xl': 'MongoDB collection bulk options ok',
                           'test/collection_bulk_errors.xl': 'MongoDB ordered and unordered errors ok',

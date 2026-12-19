@@ -3,6 +3,9 @@ extern "xl_mongo_collection" @no_raise func _collection(point owner, string name
 extern "xl_mongo_scope_copy" @no_raise func _scopeCopy(point owner) as point
 extern "xl_mongo_scope_name" @no_raise func _scopeName(point owner) as string
 extern "xl_mongo_scope_command" @no_raise func _scopeCommand(point owner, c_int kind, string command, string options) as point
+extern "xl_mongo_insert_flags" @no_raise func _insertFlags(point collection, c_uint flags, point document, point policy)
+extern "xl_mongo_update_flags" @no_raise func _updateFlags(point collection, c_uint flags, point selector, point update, point policy)
+extern "xl_mongo_remove_flags" @no_raise func _removeFlags(point collection, c_uint flags, point selector, point policy)
 extern "xl_mongo_scope_drop" @no_raise func _scopeDrop(point owner, string options) as c_int
 extern "xl_mongo_scope_list" @no_raise func _scopeList(point owner, string options) as point
 extern "xl_mongo_database_pipeline" @no_raise func _databasePipeline(point owner, string pipeline, string options, bool watch) as point
@@ -20,6 +23,26 @@ export func indexName(Document keys) as string
     point name = _indexName(keys.nativeHandle())
     if name == null then throw RuntimeError "Unable to generate MongoDB index name" end
     return cstring.take(name, _free)
+end
+
+export const int MONGOC_INSERT_NONE = 0
+export const int MONGOC_INSERT_CONTINUE_ON_ERROR = 1
+export const int MONGOC_INSERT_NO_VALIDATE = 2147483648
+export const int MONGOC_UPDATE_NONE = 0
+export const int MONGOC_UPDATE_UPSERT = 1
+export const int MONGOC_UPDATE_MULTI_UPDATE = 2
+export const int MONGOC_UPDATE_NO_VALIDATE = 2147483648
+export const int MONGOC_REMOVE_NONE = 0
+export const int MONGOC_REMOVE_SINGLE_REMOVE = 1
+
+func _writeFlags(int flags) as c_uint
+    if flags < 0 or flags > 4294967295 then throw ValueError "Flags do not fit a C unsigned int" end
+    return c_uint(flags)
+end
+
+func _writePolicy(ClientPolicy? policy) as point
+    if policy == null then return null end
+    return policy.nativeHandle()
 end
 
 func _namespaceName(string name)
@@ -279,6 +302,27 @@ export class Collection
 
     // The native request copies this handle. The legacy database and
     // collection name arguments are unused for a bound collection.
+    func insertWithFlags(Document document, int flags=0, ClientPolicy? policy=null) as Reply
+        point c = self.nativeHandle()
+        auto result = Reply()
+        _insertFlags(c, _writeFlags(flags), document.nativeHandle(), _writePolicy(policy))
+        return _reply(result, c, null)
+    end
+
+    func updateWithFlags(Document selector, Document update, int flags=0, ClientPolicy? policy=null) as Reply
+        point c = self.nativeHandle()
+        auto result = Reply()
+        _updateFlags(c, _writeFlags(flags), selector.nativeHandle(), update.nativeHandle(), _writePolicy(policy))
+        return _reply(result, c, null)
+    end
+
+    func removeWithFlags(Document selector, int flags=0, ClientPolicy? policy=null) as Reply
+        point c = self.nativeHandle()
+        auto result = Reply()
+        _removeFlags(c, _writeFlags(flags), selector.nativeHandle(), _writePolicy(policy))
+        return _reply(result, c, null)
+    end
+
     func insertOne(string document, string options="{}") as Reply
         _validate(document)
         _validate(options)

@@ -248,6 +248,14 @@ retrying. See `test/gridfs_ids.xl` and `test/gridfs_conflicts.xl`.
 驱动会尝试删除该编号下的所有分块。这个行为与上面逐次 `write` 失败后的保护不同。
 最终保存失败时可能仍有孤立分块。多写者场景优先使用自动生成的编号。
 
+## 按标志位写入集合
+
+[清退旧标签](examples/retire_labels.xl) 用临时集合把旧版货架标签标为停用，核对数量后只移除停用记录。
+
+- `Collection.insertWithFlags(document, flags, policy)`、`updateWithFlags(selector, update, flags, policy)` 和 `removeWithFlags(selector, flags, policy)` 使用 BSON `Document`。默认标志为 0，可传入 `ClientPolicy` 单次指定写关注。结果提供 `ok()` 和错误信息，驱动这三个入口不返回计数文档。写关注要求确认时才能据此判断服务器是否接受写入。
+- 默认更新一条。可组合 `MONGOC_UPDATE_UPSERT` 和 `MONGOC_UPDATE_MULTI_UPDATE`。默认删除**所有匹配项**，仅删一条请传 `MONGOC_REMOVE_SINGLE_REMOVE`。传入 `MONGOC_INSERT_CONTINUE_ON_ERROR` 仍只会插入一份文档。
+- `MONGOC_INSERT_NO_VALIDATE` 和 `MONGOC_UPDATE_NO_VALIDATE` 对应驱动的本地校验开关，保留无符号最高位。服务端仍会校验写入。标志超出 32 位无符号整数范围时抛出 `ValueError`。未知标志、无效写关注或会话上的调用返回失败，且不会发出写入。事务中请使用 `insertOne`、`updateMany` 等支持会话的方法。
+
 ## 单集合批量写入
 
 [盘点补货](examples/reconcile_stock.xl) 在新建的临时集合中修正茶叶数量，补录牛奶。该范例使用 `XLANG_MONGODB_URI`、`XLANG_MONGODB_TEST_DB` 和 `XLANG_MONGODB_TEST_COLLECTION`，要求使用全新的测试集合，最后删除该集合。

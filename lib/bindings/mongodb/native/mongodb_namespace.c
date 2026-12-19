@@ -246,6 +246,56 @@ cleanup:
     return json;
 }
 
+/* These three SDK entries have no session or reply parameter. Never let a
+ * write silently escape its caller's session, even outside a transaction. */
+static bool flag_write_ready(MongoConnection *c, unsigned flags, unsigned allowed,
+                             const mongoc_write_concern_t *wc)
+{
+    mongo_clear(c);
+    if (c->session)
+        mongo_report(c, "Flag-based writes cannot carry a MongoDB session");
+    else if (flags & ~allowed)
+        mongo_report(c, "Unsupported MongoDB write flags");
+    else if (wc && !mongoc_write_concern_is_valid(wc))
+        mongo_report(c, "Invalid MongoDB write concern");
+    else
+        return true;
+    return false;
+}
+
+static void finish_flag_write(MongoConnection *c, bool ok)
+{
+    if (!ok && !c->error.code) mongo_report(c, "MongoDB write failed without a driver code");
+}
+
+API void xl_mongo_insert_flags(void *handle, unsigned flags, void *document, void *policy)
+{
+    MongoConnection *c = handle;
+    const mongoc_write_concern_t *wc = mongo_policy_write(policy);
+    if (!flag_write_ready(c, flags, MONGOC_INSERT_CONTINUE_ON_ERROR | MONGOC_INSERT_NO_VALIDATE, wc)) return;
+    finish_flag_write(c, mongoc_collection_insert(c->collection, (mongoc_insert_flags_t)flags,
+                                                   document, wc, &c->error));
+}
+
+API void xl_mongo_update_flags(void *handle, unsigned flags, void *selector, void *update, void *policy)
+{
+    MongoConnection *c = handle;
+    const mongoc_write_concern_t *wc = mongo_policy_write(policy);
+    const unsigned allowed = MONGOC_UPDATE_UPSERT | MONGOC_UPDATE_MULTI_UPDATE | MONGOC_UPDATE_NO_VALIDATE;
+    if (!flag_write_ready(c, flags, allowed, wc)) return;
+    finish_flag_write(c, mongoc_collection_update(c->collection, (mongoc_update_flags_t)flags,
+                                                   selector, update, wc, &c->error));
+}
+
+API void xl_mongo_remove_flags(void *handle, unsigned flags, void *selector, void *policy)
+{
+    MongoConnection *c = handle;
+    const mongoc_write_concern_t *wc = mongo_policy_write(policy);
+    if (!flag_write_ready(c, flags, MONGOC_REMOVE_SINGLE_REMOVE, wc)) return;
+    finish_flag_write(c, mongoc_collection_remove(c->collection, (mongoc_remove_flags_t)flags,
+                                                   selector, wc, &c->error));
+}
+
 API int xl_mongo_drop_index(void *handle, const char *name, const char *options)
 {
     MongoConnection *c = handle;
