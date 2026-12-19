@@ -1,0 +1,36 @@
+import xcdp
+
+async func verify(int port)
+    auto client = await xcdp.connect(port)
+    try
+        var version = await client.send("Browser.getVersion")
+        println(version["product"])
+        var created = await client.send("Target.createBrowserContext", {"disposeOnDetach": true})
+        string contextId = string(created["browserContextId"])
+        var target = await client.send("Target.createTarget", {"url": "about:blank", "browserContextId": contextId})
+        var attached = await client.send("Target.attachToTarget", {"targetId": target["targetId"], "flatten": true})
+        string sid = string(attached["sessionId"])
+        auto session = xcdp.CdpSession(client, sid)
+        var enabled = await session.send("Page.enable")
+        auto watch = session.watch("Page.loadEventFired")
+        var nav = await session.send("Page.navigate", {"url": "data:text/html,<title>xcdp</title><p>ok</p>"})
+        assert client.waitEvent(watch).method == "Page.loadEventFired"
+        watch.cancel()
+        auto first = await client.begin("Runtime.evaluate", {"expression": "document.title"}, sid)
+        auto second = await client.begin("Page.captureScreenshot", {"format": "png"}, sid)
+        var shot = client.finish(second)
+        assert string.startsWith(string(shot["data"]), "iVBOR")
+        var title = client.finish(first)
+        assert string(title["result"]["value"]) == "xcdp"
+        var disposed = await client.send("Target.disposeBrowserContext", {"browserContextId": contextId})
+        println("xcdp browser ok")
+        if (env.get("XCDP_TEST_OWNED") ?? "") == "yes" then
+            var shutdown = await client.send("Browser.close")
+        end
+    finally
+        client.close()
+        client.close()
+    end
+end
+
+await verify(int(env.get("XCDP_TEST_PORT") ?? "0"))

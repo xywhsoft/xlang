@@ -1,0 +1,89 @@
+import concurrent
+
+// Keep discovery and Upgrade on the same loopback port.
+func browserPath(NetEngine engine, int port, int timeoutMs) as string
+    string host = "127.0.0.1:" + string(port)
+    auto tcp = TcpStream(engine, NetAddress.loopback(4, port))
+    try
+        if tcp.wait(TcpWait.open, timeoutMs) != NetStatus.ok then throw IOError "CDP discovery connect failed" end
+        auto headers = HttpHeaders()
+        headers.add("Host", host)
+        headers.add("Connection", "close")
+        if tcp.send(Http1.requestHead("GET", "/json/version", headers)) != NetStatus.ok then
+            throw IOError "CDP discovery write failed"
+        end
+        auto http = Http1TcpTransport(tcp, Http1Limits(65536, 8192, 8192, 100, 65536))
+        auto head = http.readResponseHead("GET", timeoutMs)
+        if head == null or head.statusCode != 200 then throw IOError "CDP discovery failed" end
+        auto body = Buffer()
+        http.readBodyAllInto(body, timeoutMs)
+        var info = json.parse(body.text(), {"duplicate": 0, "maxInputBytes": 65536})
+        string url = string(info["webSocketDebuggerUrl"])
+        string prefix = "ws://" + host
+        if not string.startsWith(url, prefix + "/devtools/browser/") then
+            throw ValueError "CDP discovery returned a different endpoint"
+        end
+        return string.slice(url, prefix.length, string.byteLen(url) - prefix.length)
+    finally
+        tcp.close()
+    end
+end
+
+// Attach to a dedicated local browser. The transport never owns its process.
+export func connect(int port, string target = "", int timeoutMs = 5000) as future<CdpConnection>
+    return connectBrowser(port, target, timeoutMs)
+end
+
+async func connectBrowser(int port, string target, int timeoutMs) as CdpConnection
+    if port <= 0 or port > 65535 or timeoutMs <= 0 then throw ValueError "invalid CDP port or timeout" end
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    bool attached = false
+    channel<bytes> inbox = channel::<bytes>(512)
+    try
+        string path = target
+        if path == "" then path = browserPath(engine, port, timeoutMs) end
+        if not string.startsWith(path, "/devtools/browser/") or path.length > 512 or string.contains(path, "\r") or string.contains(path, "\n") then
+            throw ValueError "expected a browser WebSocket path"
+        end
+        auto tcp = TcpStream(engine, NetAddress.loopback(4, port))
+        if tcp.wait(TcpWait.open, timeoutMs) != NetStatus.ok then throw IOError "CDP connect failed" end
+        auto opening = WsUpgrade.client("127.0.0.1:" + string(port))
+        if tcp.send(Http1.requestHead("GET", path, opening.headers())) != NetStatus.ok then
+            throw IOError "CDP Upgrade write failed"
+        end
+        auto http = Http1TcpTransport(tcp)
+        auto head = http.readResponseHead("GET", timeoutMs)
+        if head == null then throw IOError "CDP Upgrade missing response" end
+        auto upgrade = opening.checkResponse(head)
+        auto body = Buffer()
+        auto queued = AtomicInt32(0)
+        auto options = WsStreamOptions(33554432, uint64(33554432))
+        auto socket = await http.detach().webSocketAsync(upgrade, options, func(WsEvent event) as bool
+            if event.kind == WsEventKind.messageBegin and event.opcode != WsOpcode.text then
+                inbox.close()
+                return false
+            elseif event.kind == WsEventKind.messageData then
+                body.append(event.data)
+            elseif event.kind == WsEventKind.messageEnd then
+                if queued.fetchAdd(body.length) + body.length > 67108864 or not inbox.trySend(body.toBytes()) then
+                    inbox.close()
+                    return false
+                end
+                body.clear()
+            elseif event.kind == WsEventKind.close or event.kind == WsEventKind.error then
+                inbox.close()
+            end
+            return true
+        end)
+        auto connection = CdpConnection(engine, socket, inbox, queued)
+        attached = true
+        return connection
+    finally
+        if not attached then
+            inbox.close()
+            engine.close()
+            engine.wait(5000)
+        end
+    end
+end

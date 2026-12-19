@@ -1,0 +1,29 @@
+# xcdp
+
+独立的 xlang 源码包。通过内建 HTTP 和 WebSocket 连接专用的本机 Chromium 测试实例。调试端口由测试启动器提供。库不读取日常浏览器配置，不启动或接管进程。
+
+```xlang
+import xcdp
+
+auto client = await xcdp.connect(port)
+try
+    var version = await client.send("Browser.getVersion")
+    println(version["product"])
+finally
+    client.close()
+end
+```
+
+## 使用约定
+
+- `connect(port, target="", timeoutMs=5000)` 只连接 IPv4 回环地址。默认从同一端口的 `/json/version` 发现浏览器端点，也可传入启动器取得的 `/devtools/browser/...` 路径。连接超时按阶段计算。
+- `await client.send(method, params, sessionId, timeoutMs)` 返回 CDP 的 result。扁平会话可使用 `CdpSession(client, sessionId)`。协议错误含方法名、错误码和消息。传输中断后不会自动重发。
+- 同一连接由一个调用者驱动。要并发发出命令，依次 `await client.begin(...)` 取得票据，再按任意顺序 `client.finish(ticket)`。会话和命令 ID 共同匹配响应。票据仅交还原连接。`cancel(ticket)` 放弃等待，已送达的操作仍可能生效。
+- 操作前先用 `client.watch(method, sessionId)` 或 `session.watch(method)` 登记。`client.waitEvent(watch, timeoutMs)` 等待下一条事件，`watch.take()` 仅取已分发事件。用 `watch.cancel()` 解除订阅。通配方法 `*` 仅覆盖指定会话。
+- `finish`、`waitEvent` 和 `poll(timeoutMs)` 在调用者线程分发消息。禁止多个线程同时驱动一个连接。长时间空闲且有事件时应定期 poll。最多 256 条待完成命令，单条入站消息 32 MiB，待分发上限 512 条或 64 MiB，订阅缓存最多 1024 条。超限报告错误。主动调用 `close()` 回收网络引擎，可重复关闭。
+
+## 验证
+
+在仓库根目录运行 `python tools/check_xcdp.py --offline`。本地对端验证乱序回应、跨会话隔离、事件、拆分 UTF-8、超时、取消、协议错误、迟到响应和断线。去掉 `--offline` 将另行启动临时无头浏览器，在独立上下文中检查导航、标题和截图。可用 `--browser` 指定路径。默认执行 check、JIT 与独立编译验证。测试启动器使用 Python 标准库，运行包只依赖 xlang。
+
+[版本示例](examples/version.xl) 从环境变量 `XCDP_TEST_PORT` 取得端口，仅查询版本并断开。

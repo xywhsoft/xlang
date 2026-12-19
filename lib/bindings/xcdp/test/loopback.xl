@@ -1,0 +1,90 @@
+import xcdp
+
+func wire(string text) as bytes
+    bytes data = encoding.encodeUtf8(text)
+    return WsFrame.make(WsOpcode.text, uint64(data.length)).toBytes() + data
+end
+
+// A local peer chooses the exact wire order, including a split UTF-8 scalar.
+async func exercise(TcpListener listener)
+    auto connecting = xcdp.connect(listener.localAddress().port, "/devtools/browser/fixture")
+    auto peer = await listener.acceptAsync()
+    auto reader = Http1TcpTransport(peer)
+    auto request = reader.readRequestHead(5000)
+    if request == null then throw RuntimeError "missing Upgrade" end
+    auto upgrade = WsUpgrade.server(request)
+    assert peer.send(Http1.responseHead(101, "Switching Protocols", upgrade.headers())) == NetStatus.ok
+    auto client = await connecting
+    try
+        auto watch = client.watch("Page.ready", "a")
+        auto first = await client.begin("One", null, "a")
+        auto second = await client.begin("Two", null, "b")
+        bytes prefix = b"{\"method\":\"Page.ready\",\"sessionId\":\"a\",\"params\":{\"text\":\"\xe8"
+        bytes tail = b"\x8c\xb6\"}}"
+        bytes frame = WsFrame.make(WsOpcode.text, uint64(prefix.length + tail.length)).toBytes()
+        assert peer.send(frame + prefix) == NetStatus.ok
+        assert peer.send(tail + wire(`{"id":2,"sessionId":"b","result":{"order":2}}`)) == NetStatus.ok
+        assert peer.send(wire(`{"id":1,"sessionId":"b","result":{"order":0}}`)) == NetStatus.ok
+        assert peer.send(wire(`{"id":1,"sessionId":"a","result":{"order":1}}`)) == NetStatus.ok
+        var one = client.finish(first)
+        var two = client.finish(second)
+        assert int(one["order"]) == 1 and int(two["order"]) == 2
+        auto event = watch.take()
+        if event == null then throw RuntimeError "early event lost" end
+        assert string(event.params["text"]) == "茶"
+        watch.cancel()
+
+        auto slow = await client.begin("Late", null, "", 50)
+        bool failed = false
+        try
+            var ignored = client.finish(slow)
+        catch error
+            failed = string.contains(error.message, "timeout")
+        end
+        assert failed
+        auto cancelled = await client.begin("Cancelled")
+        client.cancel(cancelled)
+        auto rejected = await client.begin("Fail")
+        assert peer.send(wire(`{"id":3,"result":{}}`) + wire(`{"id":4,"result":{}}`) + wire(`{"id":5,"error":{"code":-32000,"message":"fixture"}}`)) == NetStatus.ok
+        failed = false
+        try
+            var ignoreError = client.finish(rejected)
+        catch error
+            failed = string.contains(error.message, "fixture")
+        end
+        assert failed and cancelled.failure != "" and slow.failure != ""
+        auto a = await client.begin("Pending", null, "a")
+        auto b = await client.begin("Pending", null, "b")
+        assert peer.send(wire(`{"method":"Target.detachedFromTarget","params":{"sessionId":"a"}}`)) == NetStatus.ok
+        assert client.poll(2000) and a.done and not b.done
+        peer.close()
+        failed = false
+        try
+            var ignoredClosed = client.finish(b)
+        catch error
+            failed = true
+        end
+        assert failed and client.closed and b.done
+        println("xcdp loopback ok")
+    finally
+        client.close()
+    end
+end
+
+async func test()
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            await exercise(listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+end
+
+await test()

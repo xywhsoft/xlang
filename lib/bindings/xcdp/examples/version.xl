@@ -1,0 +1,14 @@
+// XCDP_TEST_PORT selects a dedicated, local Chromium debugging endpoint.
+import xcdp
+
+async func inspectVersion(int port)
+    auto client = await xcdp.connect(port)
+    try
+        var version = await client.send("Browser.getVersion")
+        println(version["product"], version["protocolVersion"])
+    finally
+        client.close()
+    end
+end
+
+await inspectVersion(int(env.get("XCDP_TEST_PORT") ?? "0"))
