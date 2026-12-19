@@ -1,0 +1,55 @@
+import pdf
+
+// Render a check mark and count opaque and translucent stamp pixels.
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "stamp.pdf"
+    auto output = pdf.create(path, "Approval stamp proof")
+    auto opacity = [
+        0,   0,   0,   0,   0, 100, 255,
+        0,   0,   0,   0, 100, 255,   0,
+      255, 100,   0, 100, 255,   0,   0,
+        0, 255, 100, 255, 100,   0,   0,
+        0, 100, 255, 100,   0,   0,   0
+    ]
+    auto stamp = Buffer()
+    assert stamp.resize(4 * opacity.length)
+    for i in range(opacity.length)
+        assert stamp.setByte(4 * i, 20)
+        assert stamp.setByte(4 * i + 1, 120)
+        assert stamp.setByte(4 * i + 2, 88)
+        assert stamp.setByte(4 * i + 3, opacity[i])
+    end
+    auto mark = output.createImage(stamp.toBytes(), 7, 5, 3, null, true)
+    int id = mark.number()
+    auto properties = output.createDictionary()
+    properties.setRectangle("MediaBox", pdf.Rectangle(0, 0, 216, 72))
+    properties.addImage("Check", mark)
+    properties.addFont("Label", output.createBaseFont("Helvetica-Bold"))
+    auto page = output.createPage(properties)
+    page.setFillColorDeviceRGB(0.93, 0.98, 0.95)
+    page.rectangle(0, 0, 216, 72)
+    page.fill()
+    page.drawImage("Check", 22, 21, 42, 30)
+    page.setFillColorDeviceRGB(0.06, 0.32, 0.24)
+    page.beginText()
+    page.setTextFont("Label", 18)
+    page.moveTextTo(80, 29)
+    page.showText("APPROVED")
+    page.endText()
+    page.close()
+    output.close()
+
+    auto file = pdf.open(path)
+    auto image = file.findObject(id)
+    if image == null then throw RuntimeError "Missing stamp" end
+    auto rgba = image.readImageRgba8(1024 * 1024)
+    file.close()
+    int opaque = 0
+    int translucent = 0
+    for pixel in range(rgba.length / 4)
+        int alpha = int(rgba[pixel * 4 + 3])
+        if alpha == 255 then opaque += 1 end
+        if alpha > 0 and alpha < 255 then translucent += 1 end
+    end
+    println("Stamp opaque", opaque, "translucent", translucent)
+end

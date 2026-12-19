@@ -555,6 +555,10 @@ def main():
         cases = {**cases, 'test/checked_reads.xl': 'PDF checked token reads and diagnostics ok',
                  'test/read_limits.xl': 'PDF bounded stream reads ok',
                  'examples/content_audit.xl': 'Page 1 text operators 1\nPage 2 text operators 1\nPDF page content audit ok'}
+    if args.name == 'pdf' and 'test/image_rgba.xl' in metadata.get('coverage', {}).get('tests', []):
+        cases.update({'test/image_rgba.xl': 'PDF RGBA samples and soft masks ok',
+                      'test/image_rgba_errors.xl': 'PDF malformed image planes rejected',
+                      'examples/stamp_coverage.xl': 'Stamp opaque 7 translucent 8'})
     if args.name == 'pdf' and 'test/image_rows.xl' in metadata.get('coverage', {}).get('tests', []):
         cases.update({'test/image_rows.xl': 'PDF complete image rows ok',
                       'test/image_row_errors.xl': 'PDF image error recovery ok',

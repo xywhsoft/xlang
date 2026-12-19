@@ -320,7 +320,7 @@ def main():
 
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
-    default_versions = {'freetype': '2.20.0', 'libusb': '2.18.0', 'pdf': '2.12.0', 'rabbitmq': '2.15.0',
+    default_versions = {'freetype': '2.20.0', 'libusb': '2.18.0', 'pdf': '2.13.0', 'rabbitmq': '2.15.0',
                         'sciter': '2.22.0', 'webview': '2.8.0', 'mysql': '2.8.0', 'glad': '2.1.0',
                         'imgui': '2.8.0', 'mongodb': '2.13.0', 'jieba': '2.8.0'}
     if args.name == 'glad' and glad_version == '4.6':
@@ -489,7 +489,9 @@ def main():
                                              'test/dictionary_visit.xl', 'test/output.xl', 'test/document_io.xl',
                                              'test/format.xl', 'test/format_errors.xl', 'test/checked_reads.xl',
                                              'test/read_limits.xl', 'examples/content_audit.xl',
-                                             'test/image_rows.xl', 'test/image_row_errors.xl', 'examples/scan_rows.xl'))
+                                             'test/image_rows.xl', 'test/image_row_errors.xl', 'examples/scan_rows.xl',
+                                             'test/image_rgba.xl', 'test/image_rgba_errors.xl',
+                                             'examples/stamp_coverage.xl'))
         vendor_link = f'native/{args.library[0].name}'
         manifest['links'].append(vendor_link)
         manifest['loadlibs'].append(vendor_link)

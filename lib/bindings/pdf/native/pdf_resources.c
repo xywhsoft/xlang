@@ -1,6 +1,7 @@
 #include "../include/pdf_resource_abi.h"
 
 #include <limits.h>
+#include <stdlib.h>
 #include <string.h>
 
 #ifdef XL_SERVICE_BUILD_DLL
@@ -50,6 +51,25 @@ static int image_integer(pdfio_dict_t *dictionary, const char *key)
     if (!(value >= INT_MIN && value <= INT_MAX)) return 0;
     int integer = (int)value;
     return value == integer ? integer : 0;
+}
+
+// Expand grayscale or copy RGB while preserving unassociated color channels.
+XL_EXPORT void *xl_pdf_pack_rgba(const void *samples, size_t length, const void *mask, size_t mask_length,
+                                 size_t colors)
+{
+    if (!samples || !length || (colors != 1 && colors != 3) || length % colors) return NULL;
+    size_t pixels = length / colors;
+    if (pixels > INT_MAX / 4 || (mask_length && (!mask || mask_length != pixels))) return NULL;
+    const unsigned char *src = samples, *alpha = mask;
+    unsigned char *out = malloc(4 * pixels);
+    if (!out) return NULL;
+    for (size_t i = 0; i < pixels; ++i, src += colors) {
+        out[4 * i] = src[0];
+        out[4 * i + 1] = colors == 1 ? src[0] : src[1];
+        out[4 * i + 2] = colors == 1 ? src[0] : src[2];
+        out[4 * i + 3] = mask_length ? alpha[i] : 255;
+    }
+    return out;
 }
 
 XL_EXPORT size_t xl_pdf_image_row_bytes(pdfio_obj_t *image)

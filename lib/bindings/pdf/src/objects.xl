@@ -164,10 +164,7 @@ export class PdfObject
         return _imageRowBytes(self.checked())
     end
 
-    // Visit the main sample stream only. A soft mask is a separate image.
-    // Stop on false, counting the row just delivered. Never probe past Height.
-    func visitImageRows(int maxRowBytes, ImageRowVisitor visit) as int
-        self.owner._checkReadStream()
+    private func imageHeader() as (int,int,Dictionary)
         auto info = self.dictionary()
         if info == null or (info.name("Subtype") ?? "") != "Image" then
             throw ValueError "Expected a PDF image object"
@@ -183,6 +180,14 @@ export class PdfObject
         if c_double(int(width)) != width or c_double(int(height)) != height then
             throw ValueError "PDF image dimensions must be integers"
         end
+        return int(width), int(height), info
+    end
+
+    // Visit the main sample stream only. A soft mask is a separate image.
+    // Stop on false, counting the row just delivered. Never probe past Height.
+    func visitImageRows(int maxRowBytes, ImageRowVisitor visit) as int
+        self.owner._checkReadStream()
+        auto width, height, info = self.imageHeader()
         c_size stride = self.imageRowBytes()
         if maxRowBytes < 1 or stride == 0 or stride > c_size(maxRowBytes) then
             throw ValueError "Invalid PDF image row size or row exceeds byte limit"
@@ -190,7 +195,7 @@ export class PdfObject
         int delivered = 0
         auto stream = self.openStream()
         try
-            while delivered < int(height)
+            while delivered < height
                 auto row = stream.readChecked(int(stride))
                 if row.length != int(stride) then throw RuntimeError "Incomplete PDF image row" end
                 bool more = self.owner._visitImageRow(visit, delivered, row)
@@ -201,6 +206,79 @@ export class PdfObject
             stream.close()
         end
         return delivered
+    end
+
+    // PDFio permits one active stream per document. Close each plane before
+    // opening the next one and never return a partially assembled image.
+    private func readPlane(int stride, int height) as bytes
+        auto stream = self.openStream()
+        try
+            auto samples = Buffer()
+            for y in range(height)
+                auto row = stream.readChecked(stride)
+                if row.length != stride then throw RuntimeError "Incomplete PDF image samples" end
+                if not samples.append(row) then throw RuntimeError "Unable to store PDF image samples" end
+            end
+            // A PNG predictor may require a whole scanline even at EOF.
+            // A one-byte peek uses PDFio's small internal buffer on wide rows.
+            if stream.readChecked(stride) != b"" then throw ValueError "Excess PDF image samples" end
+            return samples.toBytes()
+        finally
+            stream.close()
+        end
+    end
+
+    private func imagePlane(bool mask) as (int,int,int,Dictionary)
+        auto width, height, info = self.imageHeader()
+        bool remapped = info.typeAt("Decode") != VALUE_NONE or info.typeAt("Matte") != VALUE_NONE
+        bool stencil = info.typeAt("Mask") != VALUE_NONE
+        if info.typeAt("ImageMask") != VALUE_NONE and (info.boolean("ImageMask") ?? true) then stencil = true end
+        if remapped or stencil or (mask and info.typeAt("SMask") != VALUE_NONE) then
+            throw ValueError "Unsupported PDF image mapping or mask"
+        end
+        string space = info.name("ColorSpace") ?? ""
+        int colors = 1
+        if not mask and space == "DeviceRGB" then
+            colors = 3
+        elseif space != "DeviceGray" then
+            throw ValueError "Expected DeviceGray samples or a DeviceRGB image"
+        end
+        if (info.number("BitsPerComponent") ?? 0.0) != 8 then
+            throw ValueError "Expected 8-bit PDF samples"
+        end
+        if info.typeAt("DecodeParms") != VALUE_NONE then
+            auto params = info.dictionary("DecodeParms")
+            if params == null then throw ValueError "Expected PDF image decode options" end
+            bool badWidth = params.typeAt("Columns") != VALUE_NONE and (params.number("Columns") ?? 0.0) != width
+            bool badColors = params.typeAt("Colors") != VALUE_NONE and (params.number("Colors") ?? 0.0) != colors
+            bool badDepth = params.typeAt("BitsPerComponent") != VALUE_NONE and (params.number("BitsPerComponent") ?? 0.0) != 8
+            if badWidth or badColors or badDepth then
+                throw ValueError "Inconsistent PDF image decode options"
+            end
+        end
+        if self.imageRowBytes() != c_size(width * colors) then throw ValueError "Inconsistent PDF image stride" end
+        return width, height, colors, info
+    end
+
+    func readImageRgba8(int maxBytes) as cbytes
+        self.owner._checkReadStream()
+        auto width, height, colors, info = self.imagePlane(false)
+        int limit = maxBytes
+        if limit > 2147483647 then limit = 2147483647 end
+        if limit < 4 or width > limit / 4 / height then throw ValueError "PDF image exceeds RGBA output limit" end
+        int count = width * height
+        bytes alpha = b""
+        if info.typeAt("SMask") != VALUE_NONE then
+            auto mask = info.objectValue("SMask")
+            if mask == null then throw ValueError "Expected a PDF soft mask object" end
+            auto mw, mh, channels, details = mask.imagePlane(true)
+            if mw != width or mh != height then throw ValueError "PDF soft mask dimensions differ" end
+            alpha = mask.readPlane(width, height)
+        end
+        auto samples = self.readPlane(width * colors, height)
+        point result = _packRgba(samples, alpha, c_size(colors))
+        if result == null then throw RuntimeError "Unable to allocate PDF image pixels" end
+        return cbytes.take(result, count * 4, _freePdfBytes)
     end
 
     func dictionary() as Dictionary?

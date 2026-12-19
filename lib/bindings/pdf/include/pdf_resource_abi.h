@@ -21,6 +21,8 @@ pdfio_obj_t *xl_pdf_icc_data(pdfio_file_t *file, const void *data, size_t length
 void xl_pdf_output_intent(pdfio_file_t *file, const XlPdfOutputIntent *intent, pdfio_obj_t *profile);
 int xl_pdf_image_data(pdfio_file_t *file, const void *data, size_t length, size_t width, size_t height,
                       size_t components, pdfio_array_t *color, bool alpha, bool interpolate, pdfio_obj_t **image);
+void *xl_pdf_pack_rgba(const void *samples, size_t length, const void *mask, size_t mask_length,
+                       size_t colors);
 size_t xl_pdf_image_row_bytes(pdfio_obj_t *image);
 
 #endif

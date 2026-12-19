@@ -104,6 +104,16 @@ or the final peek raise RuntimeError. Close the stream after an error.
 Use whole scanlines with `read(int(image.imageRowBytes()))` for decoded
 image streams that require row alignment.
 
+## 读取带透明度的图像
+
+[印章范例](examples/stamp_coverage.xl)把带透明边缘的勾号画在浅绿色底色上，重新打开 PDF，核对 7 个不透明像素和 8 个半透明像素。运行时可用 `XLANG_PDF_FIXTURE` 指定输出文件。
+
+`image.readImageRgba8(maxBytes)` 返回按行紧密排列的 RGBA 字节，每个像素 4 字节。灰度值复制到三个颜色通道。没有软蒙版时透明度为 255，有软蒙版时保留原始颜色和独立的透明度，不预乘颜色。返回的数据在文档关闭后仍可读取。
+
+- 主图支持 8 位 `DeviceGray` 和 `DeviceRGB` 样本。可选的 `SMask` 必须是同尺寸的 8 位灰度图。两者可分别使用未过滤的流或单个 `FlateDecode` 过滤器。
+- `maxBytes` 限制最终像素数据大小，最大为 2147483647 字节。合并时还会暂存主图样本和蒙版。文档一次只打开一个流，读取时不要保留其他打开的流。只需检查主图时可使用逐行接口。
+- 过滤器、颜色空间、位深、尺寸或显式映射不受支持，解码后多出数据，或输出超过上限时会抛出 `ValueError`。样本截断或解码器报告错误时会抛出 `RuntimeError`。额外数据检查受 PDFio 解码结果限制，不检查压缩流内部被解码器忽略的字节。
+
 ## 按扫描行检查图像
 
 [灰度统计范例](examples/scan_rows.xl) 创建一页带图像的 PDF，重新打开后逐行统计亮度小于 128 的样本。默认输出每行 2、0、3 个暗像素，合计 5 个。可通过 `XLANG_PDF_FIXTURE` 指定临时文件路径。

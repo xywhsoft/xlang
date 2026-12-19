@@ -1,0 +1,78 @@
+import pdf
+
+func image(pdf.Document writer, bytes samples, int width, string space, pdf.PdfObject? mask=null, string option="") as pdf.PdfObject
+    auto info = writer.createDictionary()
+    info.setName("Type", "XObject")
+    info.setName("Subtype", "Image")
+    info.setNumber("Width", c_double(width))
+    info.setNumber("Height", 1)
+    info.setNumber("BitsPerComponent", 8)
+    info.setName("ColorSpace", space)
+    if mask != null then info.setObject("SMask", mask) end
+    if option == "mismatch" then
+        auto params = writer.createDictionary()
+        params.setNumber("Columns", 4)
+        info.setDictionary("DecodeParms", params)
+    elseif option == "invalid" then
+        info.setName("SMask", "Missing")
+    elseif option == "matte" then
+        info.setArray("Matte", writer.createArray())
+    elseif option == "depth" then
+        info.setNumber("BitsPerComponent", 4)
+    end
+    auto object = writer.createObject(info)
+    auto stream = object.createStream()
+    stream.write(samples)
+    stream.close()
+    return object
+end
+
+func rejected(pdf.Document doc, int id, bool truncated=false)
+    auto object = doc.findObject(id)
+    if object == null then throw RuntimeError "Missing malformed sample" end
+    bool failed = false
+    try
+        object.readImageRgba8(32)
+    catch ValueError error
+        failed = not truncated
+    catch RuntimeError error
+        failed = truncated
+    end
+    assert failed
+end
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "rgba-errors.pdf"
+    auto writer = pdf.create(path)
+    auto gray = image(writer, b"xy", 2, "DeviceGray")
+    auto partial = image(writer, b"a", 2, "DeviceGray")
+    auto longer = image(writer, b"abc", 2, "DeviceGray")
+    auto rgb = image(writer, b"abcdef", 2, "DeviceRGB")
+    int a = image(writer, b"ab", 2, "DeviceGray", partial).number()
+    int b = image(writer, b"ab", 2, "DeviceGray", longer).number()
+    int c = image(writer, b"X", 1, "DeviceGray", gray).number()
+    int d = image(writer, b"ab", 2, "DeviceGray", rgb).number()
+    int e = image(writer, b"ab", 2, "DeviceGray", null, "invalid").number()
+    int f = image(writer, b"ab", 2, "DeviceGray", null, "mismatch").number()
+    int g = image(writer, b"ab", 2, "DeviceGray", null, "depth").number()
+    int h = image(writer, b"abcd", 1, "DeviceCMYK").number()
+    auto matte = image(writer, b"ab", 2, "DeviceGray", null, "matte")
+    int i = image(writer, b"ab", 2, "DeviceGray", matte).number()
+    int j = image(writer, b"abc", 2, "DeviceGray", gray).number()
+    int k = image(writer, b"abcdef", 2, "DeviceRGB", gray).number()
+    int extra = longer.number()
+    int small = partial.number()
+    writer.addTextPage("Invalid image samples")
+    writer.close()
+    auto document = pdf.open(path)
+    rejected(document, a, true)
+    rejected(document, small, true)
+    for id in [b, c, d, e, f, g, h, i, j, extra]
+        rejected(document, id)
+    end
+    auto usable = document.findObject(k)
+    if usable == null then throw RuntimeError "Missing valid reference" end
+    assert usable.readImageRgba8(8) == b"abcxdefy"
+    document.close()
+    println("PDF malformed image planes rejected")
+end
