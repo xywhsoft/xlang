@@ -150,7 +150,7 @@ static void xl6IrCgenEmitRetireSteps(XL6_Output* out, const XL6_IrModule* module
  * never inferred from declarations by this artifact boundary. */
 static int xl6IrCgenEmitHostBindings(
     XL6_Output* out, const XL6_IrModule* module,
-    int emitScriptEntry, int emitMainWrapper,
+    int emitScriptEntry, int emitMainWrapper, int debugMode, int profile,
     int emitErrorKind, const XL6_IrCgenEntryContractV1* entry, XL6_DiagList* diags)
 {
     if ( module->abi.entryKind == XL6_IR_MODULE_ENTRY_NONE &&
@@ -206,8 +206,9 @@ static int xl6IrCgenEmitHostBindings(
         "}\n\n"
         "XLIR_C_API void xl_script_clear_error(void)\n"
         "{ xrtClearError(); }\n\n"
-        "XLIR_C_API void xl_script_error_unit(void)\n"
-        "{ xrtClearError(); }\n\n"
+        "XLIR_C_API void xl_script_error_unit(void)\n",out);
+    xl6OutputPuts(profile?"{ xpr_finish(); xrtClearError(); }\n\n":debugMode?"{ xld_disconnect(); xrtClearError(); }\n\n":"{ xrtClearError(); }\n\n",out);
+    xl6OutputPuts(
         "static int xlir_script_module_init(xvalue* arg)\n"
         "{\n"
         "    int ok; (void)arg; ok = xlir_module_init();\n"
@@ -296,7 +297,7 @@ static int xl6IrCgenEmitHostBindings(
         "}\n"
         "#endif\n\n", out);
     if ( emitMainWrapper ) {
-        if(entry->managed)return xl6IrCgenEmitStaticEntry(out,module,entry);
+        if(entry->managed)return xl6IrCgenEmitStaticEntry(out,module,entry,profile);
         int takesArgument = module->abi.entryArgumentAbi == XL6_IR_C_ABI_RUNTIME_XVALUE_PTR;
         if ( takesArgument ) {
             const XL6_IrType* argument=xl6IrTypeGet(&module->types,module->abi.entryArgumentType);
@@ -306,6 +307,7 @@ static int xl6IrCgenEmitHostBindings(
                 (unsigned long long)argument->typeValueId,(unsigned long long)module->abi.entryArgumentElementIdentity);
             xl6OutputPuts("    if (!arg) return 1;\n",out);
         } else xl6OutputPuts("int main(void)\n{\n",out);
+        if (profile) xl6OutputPuts("    if (!xpr_start()) return 2; if (XPR_PREVIEW) { xpr_finish();return 0; }\n",out);
         xl6OutputPuts(
             "    xl6_error_scope cleanup = {0}; xl6_error_result outcome;\n"
             "    int code, ok;\n",out);
@@ -317,7 +319,9 @@ static int xl6IrCgenEmitHostBindings(
         if ( takesArgument ) xl6OutputPuts("    xrtValueRelease(arg);\n"
             "    if (xrtGetError() != NULL) xl6ErrorScopeCaptureFailure(&cleanup);\n",out);
         xl6OutputPuts(
-            "    if (!xl_script_module_unit_checked()) xl6ErrorScopeCaptureFailure(&cleanup);\n"
+            "    if (!xl_script_module_unit_checked()) xl6ErrorScopeCaptureFailure(&cleanup);\n",out);
+        if (profile) xl6OutputPuts("    xpr_finish();\n",out);
+        xl6OutputPuts(
             "    outcome = xl6ErrorScopeEnd(&cleanup);\n"
             "    xrtSetErrorTake(outcome.error);\n"
             "    if (!outcome.ok) {\n"

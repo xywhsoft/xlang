@@ -1455,8 +1455,10 @@ static int xl6IrCgenEmitFunction(
     const XL6_IrClosureTarget* closure = (function->kind == XL6_IR_FUNCTION_MODULE_INIT ||
                                          function->kind == XL6_IR_FUNCTION_MODULE_FINI)
         ? NULL : xl6IrCgenClosureTargetGet(module, function->symbol);
+    const unsigned prof=xl6ProfileFunction(options,module,function);
     const XL6_IrInstruction* forwarding = !rawEntry && !closure && !(options && options->debugMode)
         ? xl6IrDirectCForwardingCall(module, function) : NULL;
+    if (forwarding && (prof || xl6ProfileNative(options,module,forwarding))) forwarding=NULL;
     if (forwarding && xl6IrCallTargetGet(module,forwarding->targetSymbol)->foreignOperationAbi==XL6_IR_FOREIGN_OPERATION_FIELD_CALL)forwarding=NULL;
     if (forwarding) {
         const XL6_IrCallTarget* target = xl6IrCallTargetGet(module, forwarding->targetSymbol);
@@ -1521,6 +1523,8 @@ static int xl6IrCgenEmitFunction(
         xl6OutputPuts(module->abi.continuationAbi != XL6_IR_MODULE_CONTINUATION_NONE
             ? "static int xlir_module_init_body(void)\n{\n"
             : "static int xlir_module_init(void)\n{\n", out);
+        if (options && options->profile && !options->emitMainWrapper)
+            xl6OutputPuts("    if (!xpr_start()) return 0;\n",out);
         if (module->abi.codeOwnerAbi == XL6_IR_MODULE_CODE_OWNER_BIND_BEFORE_INIT)
             xl6OutputPuts("    xlir_code_owner_sealed = 1;\n", out);
         if ( module->abi.finalizerFunction != 0 )
@@ -1744,6 +1748,15 @@ static int xl6IrCgenEmitFunction(
     if (readBlocks || needsQueues) xl6OutputPuts("    XL6_ForeignReadLoopQueuesV1 native_read_queues = {0};\n",out);
     if (writes) xl6IrCgenEmitWriteLocals(out,&writeLocals);
     int ok=1;
+    const bool debug = options && options->debugMode &&
+        function->kind != XL6_IR_FUNCTION_MODULE_FINI && function->kind != XL6_IR_FUNCTION_CLASS_FINI;
+    if (prof) xl6OutputPrintf(out,"    xpr_scope xpr_self=xpr_enter(%u);\n",prof);
+    unsigned char* visitedSites = NULL;
+    if (debug) {
+        visitedSites = calloc(module->debugSiteCount+1, 1);
+        if (!visitedSites) ok=0;
+        else xl6IrCgenDebugMachineEnter(out,module,function,options,NULL,NULL,NULL);
+    }
     const XL6_IrInstruction* arrayBackedge=NULL;
     XL6_IrCgenUnwind unwindBlocks[XL6_CGEN_UNWIND_BUCKETS]={0};
     xl6OutputPrintf(out, "    goto b%u;\n", (unsigned int)function->entryBlock);
@@ -1758,7 +1771,6 @@ static int xl6IrCgenEmitFunction(
         if (boundedReadBlocks && xl6IrCgenActiveValues)
             xl6IrCgenActiveValues->boundedRead=continuation ? &raw->expression : NULL;
         size_t j;
-        int lastDebugLine = 0;
         if ( block->instructionCount == 0 && (XL6_IrBlockId)(i + 1) != function->entryBlock &&
              !xl6IrCgenBlockReferenced(module, function, (XL6_IrBlockId)(i + 1)) ) continue;
         /* A label must precede a statement in C11. The first IR operation
@@ -1941,13 +1953,10 @@ static int xl6IrCgenEmitFunction(
                     continue;
                 }
             }
-            if ( options != NULL && options->debugMode &&
-                 instruction->sourceSpan.line > 0 &&
-                 instruction->sourceSpan.line != lastDebugLine ) {
-                if ( !xl6IrCgenEmitDebugProbe(
-                        out, function, instruction, options) ) { ok=0;break; }
-                lastDebugLine = instruction->sourceSpan.line;
-            }
+            if (prof && (instruction->kind==XL6_IR_INSTR_RETURN || instruction->kind==XL6_IR_INSTR_THROW))
+                xl6OutputPrintf(out,"    xpr_leave(&xpr_self,%d);\n",instruction->kind==XL6_IR_INSTR_THROW);
+            if (debug && visitedSites)
+                xl6IrCgenDebugBefore(out,module,instruction,visitedSites);
             if (localAccess && instruction->kind==XL6_IR_INSTR_RUNTIME_CALL &&
                 remaining==2 && instruction->result && instruction[1].kind==XL6_IR_INSTR_ERROR_TEST &&
                 module->operands[instruction[1].firstOperand]==instruction->result &&
@@ -1962,16 +1971,24 @@ static int xl6IrCgenEmitFunction(
                 if (next->kind==XL6_IR_INSTR_ERROR_TEST &&
                     module->operands[next->firstOperand]==instruction->result) leafSuccess=next->trueTarget;
             }
+            unsigned nativeSite=xl6ProfileNative(options,module,instruction);
+            if (nativeSite) {
+                leafSuccess=0;
+                xl6OutputPrintf(out,"    xpr_scope xpr_call_%lu=xpr_enter(%u);\n",(unsigned long)j,nativeSite);
+            }
             if ( !xl6IrCgenEmitInstruction(
                     out, module, function, instruction, closure, j, diags,
                     (readFlags&XL6_CGEN_READ_CALL) &&
                     j+2==block->firstInstruction+block->instructionCount,leafSuccess,&localOwner,shortTextViews,
                     localTransfers) ) { ok=0;break; }
+            if (nativeSite) xl6OutputPrintf(out,"    xpr_leave(&xpr_call_%lu,0);\n",(unsigned long)j);
+            if (debug) xl6IrCgenDebugAfter(out,instruction);
         }
         if (writes && writes[blockOffset].boundedTarget) xl6OutputPuts("#endif\n",out);
     }
     xl6OutputPuts("}\n\n", out);
     if (boundedReadBlocks && xl6IrCgenActiveValues) xl6IrCgenActiveValues->boundedRead=NULL;
+    free(visitedSites);
     free(writes);
     free(boundedReadBlocks);
     free(readBlocks);

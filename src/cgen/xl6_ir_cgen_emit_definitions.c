@@ -349,7 +349,7 @@ static int xl6IrCgenEmitModuleDefinitions(
     for ( i = 0; i < module->callTargetCount; ++i ) {
         if ( module->callTargets[i].reachability != XL6_IR_REACHABILITY_UNREACHABLE &&
              module->callTargets[i].kind == XL6_IR_CALL_TARGET_INTERNAL_ASYNC &&
-             (!xl6IrCgenEmitAsyncLauncher(out, module, &module->callTargets[i], needs->privateReadyPayloads, diags) ||
+             (!xl6IrCgenEmitAsyncLauncher(out, module, &module->callTargets[i], needs->privateReadyPayloads, options, diags) ||
               !xl6IrCgenEmitLaunchOutcomeBoundary(out, module, &module->callTargets[i], diags)) ) return 0;
     }
     for ( i = 0; i < module->callTargetCount; ++i ) {
@@ -358,7 +358,7 @@ static int xl6IrCgenEmitModuleDefinitions(
              module->callTargets[i].kind ==
                  XL6_IR_CALL_TARGET_INTERNAL_GENERATOR &&
              (!xl6IrCgenEmitGeneratorMachine(
-                 out, module, &module->callTargets[i], diags) ||
+                 out, module, &module->callTargets[i], options, diags) ||
               !xl6IrCgenEmitLaunchOutcomeBoundary(out, module, &module->callTargets[i], diags)) ) return 0;
     }
     if ( !xl6IrCgenEmitVirtualDispatchers(out, module, diags) ||

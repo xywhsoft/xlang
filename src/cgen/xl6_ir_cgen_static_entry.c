@@ -25,7 +25,7 @@ static int xl6IrCgenVerifyEntryContract(const XL6_IrModule* module,XL6_DiagList*
     }
     return 1;
 }
-static int xl6IrCgenEmitStaticEntry(XL6_Output* out,const XL6_IrModule* module,const XL6_IrCgenEntryContractV1* entry)
+static int xl6IrCgenEmitStaticEntry(XL6_Output* out,const XL6_IrModule* module,const XL6_IrCgenEntryContractV1* entry,int profile)
 {
     xl6OutputPuts("#include <__xl_runtime/xl6_static_module.h>\n"
         "#include <__xl_runtime/xl6_ownership_catalog.h>\n"
@@ -46,6 +46,7 @@ static int xl6IrCgenEmitStaticEntry(XL6_Output* out,const XL6_IrModule* module,c
     if ( takesArgument ) xl6OutputPuts("int main(int argc, char** argv)\n{\n"
         "    xvalue* arg = NULL;\n",out);
     else xl6OutputPuts("int main(void)\n{\n",out);
+    if (profile) xl6OutputPuts("    if (!xpr_start()) return 2; if (XPR_PREVIEW) { xpr_finish();return 0; }\n",out);
     xl6OutputPuts("    int code = 1, ok = 0;\n"
         "    xl6_error_scope cleanup = {0}; xl6_error_result outcome;\n",out);
     if(entry->domainCount){
@@ -98,6 +99,7 @@ static int xl6IrCgenEmitStaticEntry(XL6_Output* out,const XL6_IrModule* module,c
         "    }\n",out);
     if(module->abi.retirementAbi==XL6_IR_MODULE_RETIREMENT_RETRYABLE_SERVICES_V4)
         xl6OutputPuts("entry_cleanup_done:;\n",out);
+    if (profile) xl6OutputPuts("    xpr_finish();\n",out);
     xl6OutputPuts(
         "    if (!xlir_entry_module) { xl6OwnershipCatalogDestroyV1(xlir_entry_catalog); xlir_entry_catalog = NULL; }\n"
         "    outcome = xl6ErrorScopeEnd(&cleanup); xrtSetErrorTake(outcome.error);\n"

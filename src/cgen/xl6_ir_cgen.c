@@ -61,6 +61,12 @@
 #include "src/cgen/xl6_ir_cgen_generator_consumer.c"
 #include "src/cgen/xl6_ir_cgen_async_contract.c"
 #include "src/cgen/xl6_ir_cgen_async_instruction.c"
+static void xl6IrCgenDebugMachineEnter(XL6_Output*,const XL6_IrModule*,const XL6_IrFunction*,
+    const XL6_IrCgenOptions*,const XL6_IrAsyncMachine*,const XL6_IrGeneratorMachine*,const unsigned char*);
+static void xl6IrCgenDebugMachineStep(XL6_Output*,const XL6_IrModule*,const XL6_IrFunction*,size_t);
+static void xl6IrCgenDebugAfter(XL6_Output*,const XL6_IrInstruction*);
+static unsigned xl6ProfileFunction(const XL6_IrCgenOptions*,const XL6_IrModule*,const XL6_IrFunction*);
+static unsigned xl6ProfileNative(const XL6_IrCgenOptions*,const XL6_IrModule*,const XL6_IrInstruction*);
 #include "src/cgen/xl6_ir_cgen_async_machine.c"
 #include "src/cgen/xl6_ir_cgen_generator.c"
 #include "src/cgen/xl6_ir_cgen_static_entry.c"
@@ -73,6 +79,7 @@
 #include "src/cgen/xl6_ir_cgen_stack_array.c"
 #include "src/cgen/xl6_ir_cgen_instruction_emit.c"
 #include "src/cgen/xl6_ir_cgen_debug.c"
+#include "src/cgen/xl6_ir_cgen_profile.c"
 #include "src/cgen/xl6_ir_cgen_function_emit.c"
 #include "src/cgen/xl6_ir_cgen_dispatch_persistence.c"
 #include "src/cgen/xl6_ir_cgen_persistence_project.c"

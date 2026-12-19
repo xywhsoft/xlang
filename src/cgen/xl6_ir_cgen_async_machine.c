@@ -102,8 +102,9 @@ static int xl6IrCgenEmitAsyncSourceLeaseRelease(
 
 static int xl6IrCgenEmitAsyncMachine(
     XL6_Output* out, const XL6_IrModule* module, const XL6_IrCallTarget* target,
-    const XL6_IrAsyncMachine* machine, XL6_DiagList* diags, int* emitted)
+    const XL6_IrAsyncMachine* machine, const XL6_IrCgenOptions* options, XL6_DiagList* diags, int* emitted)
 {
+    const bool debug=options && options->debugMode;
     const XL6_IrFunction* function;
     const XL6_IrAsyncMachineEntry* launchEntry;
     unsigned char* launchBlocks = NULL;
@@ -195,6 +196,10 @@ static int xl6IrCgenEmitAsyncMachine(
     }
     for ( local = 0; local < machine->initBitCount; ++local )
         xl6OutputPrintf(out, "    unsigned char i%lu;\n", (unsigned long)local);
+    unsigned prof=xl6ProfileFunction(options,module,function);
+    if (prof) xl6OutputPuts("    xpr_task xpr_job;\n",out);
+    if (debug) xl6OutputPrintf(out,"    xld_task xld_task; unsigned char xld_init[%lu];\n",
+        (unsigned long)machine->frameSlotCount+1);
     xl6OutputPuts("    xpromise* outer; xfuture* source; xfuturewatch watch;\n"
                   "    XL6_ContinuationTicket ticket;\n", out);
     xl6OutputPrintf(out, "} xlir_async_machine_frame_%u;\n", (unsigned int)target->symbol);
@@ -241,6 +246,20 @@ static int xl6IrCgenEmitAsyncMachine(
         const XL6_IrAsyncSuspension* suspension = &module->asyncSuspensions[machine->firstSuspension + state];
         xl6OutputPrintf(out, "static void xlir_async_machine_handoff_%u_%lu(xlir_async_machine_frame_%u* frame, xlir_async_machine_frame_%u* next)\n{\n",
             (unsigned int)target->symbol, (unsigned long)state, (unsigned int)target->symbol, (unsigned int)target->symbol);
+        if (prof) xl6OutputPuts("    next->xpr_job=frame->xpr_job;\n",out);
+        if (debug) {
+            xl6OutputPuts("    next->xld_task=frame->xld_task; memcpy(next->xld_init,frame->xld_init,sizeof(next->xld_init));\n",out);
+            /* A dead scalar can otherwise disappear from the continuation
+             * transfer plan. Preserve its debug value without copying owners. */
+            for (size_t j=0;j<machine->frameSlotCount;++j) {
+                const XL6_IrAsyncMachineFrameSlot* field=module->asyncMachineFrameSlots+machine->firstFrameSlot+j;
+                if (field->source!=XL6_IR_ASYNC_SPILL_SOURCE_STORAGE ||
+                    field->destroyAbi!=XL6_IR_ASYNC_FRAME_DESTROY_NONE) continue;
+                if (field->parameter==SIZE_MAX) xl6OutputPrintf(out,"    if (frame->xld_init[%lu]) ",(unsigned long)j);
+                xl6OutputPrintf(out,"    memcpy(&next->f%lu,&frame->f%lu,sizeof(next->f%lu));\n",
+                    (unsigned long)j,(unsigned long)j,(unsigned long)j);
+            }
+        }
         if (!xl6IrCgenEmitAsyncFrameHandoff(out, module, machine,
                 suspension->firstHandoffAction, suspension->handoffActionCount, 0)) goto done;
         xl6OutputPuts("}\n", out);
@@ -285,7 +304,14 @@ static int xl6IrCgenEmitAsyncMachine(
     /* Entrypoints select verified XLIR blocks, not copies of their reachable
      * suffixes. In particular, shared exceptional cleanup is emitted once.
      * Frame handoff, Watch admission and completion barriers are unchanged. */
-    xl6OutputPrintf(out,
+    if (debug) xl6OutputPrintf(out,
+        "static void xlir_async_body_%u(xlir_async_machine_frame_%u* frame, const xfutureresult* input, xpromise* output, size_t entry, xld_frame* xld_activation)\n"
+        "{\n    xpromise* destination = output;\n",
+        (unsigned)target->symbol,(unsigned)target->symbol);
+    else if (prof) xl6OutputPrintf(out,
+        "static void xlir_async_profile_body_%u(xlir_async_machine_frame_%u* frame, const xfutureresult* input, xpromise* output, size_t entry)\n"
+        "{\n    xpromise* destination = output;\n",(unsigned)target->symbol,(unsigned)target->symbol);
+    else xl6OutputPrintf(out,
         "static void xlir_async_machine_program_%u(xlir_async_machine_frame_%u* frame, const xfutureresult* input, xpromise* output, size_t entry)\n"
         "{\n    xpromise* destination = output;\n",
         (unsigned int)target->symbol, (unsigned int)target->symbol);
@@ -293,7 +319,9 @@ static int xl6IrCgenEmitAsyncMachine(
     xl6IrCgenDeclareUnwindScope(out, module, function);
     if (!xl6IrCgenAsyncDeclareMachineProgramValues(out, module, machine, function, programBlocks, diags) ||
         !xl6IrCgenAsyncDeclareMachineProgramStorages(out, module, machine, function, programBlocks, diags)) goto done;
-    xl6OutputPuts("    if (frame == NULL) { (void)xrtPromiseClose(output); return; }\n    switch (entry) {\n", out);
+    xl6OutputPuts("    if (frame == NULL) { (void)xrtPromiseClose(output); return; }\n",out);
+    if (debug) xl6IrCgenDebugMachineEnter(out,module,function,options,machine,NULL,programBlocks);
+    xl6OutputPuts("    switch (entry) {\n",out);
     xl6OutputPrintf(out, "    case 0: goto ap%lu;\n", (unsigned long)launchEntry->programBlock);
     for ( state = 0; state < machine->suspensionCount; ++state ) {
         const XL6_IrAsyncMachineEntry* resumeEntry =
@@ -332,12 +360,27 @@ static int xl6IrCgenEmitAsyncMachine(
         xl6OutputPrintf(out, "ap%lu:;\n", (unsigned long)(machine->firstBlock + local));
         for ( instructionIndex = block->firstInstruction;
               instructionIndex < block->firstInstruction + block->instructionCount;
-              ++instructionIndex )
+              ++instructionIndex ) {
+            if (debug) xl6IrCgenDebugMachineStep(out,module,function,instructionIndex);
+            unsigned nativeSite=xl6ProfileNative(options,module,&module->instructions[instructionIndex]);
+            if (nativeSite) xl6OutputPrintf(out,"    xpr_scope xpr_call_%lu=xpr_enter(%u);\n",
+                (unsigned long)instructionIndex,nativeSite);
             if ( !xl6IrCgenEmitAsyncMachineInstruction(
                     out, module, target, machine, function, block,
                     &module->instructions[instructionIndex], diags) ) goto done;
+            if (nativeSite) xl6OutputPrintf(out,"    xpr_leave(&xpr_call_%lu,0);\n",(unsigned long)instructionIndex);
+            if (debug) xl6IrCgenDebugAfter(out,&module->instructions[instructionIndex]);
+        }
     }
     xl6OutputPuts("}\n", out);
+    if (prof) xl6OutputPrintf(out,
+        "static void xlir_async_machine_program_%u(xlir_async_machine_frame_%u* frame,const xfutureresult* input,xpromise* output,size_t entry)\n"
+        "{ xpr_scope p=xpr_resume(%u,frame?&frame->xpr_job:NULL,1); xlir_async_profile_body_%u(frame,input,output,entry); xpr_leave(&p,0); }\n",
+        (unsigned)target->symbol,(unsigned)target->symbol,prof,(unsigned)target->symbol);
+    if (debug) xl6OutputPrintf(out,
+        "#undef xld_current\nstatic void xlir_async_machine_program_%u(xlir_async_machine_frame_%u* frame,const xfutureresult* input,xpromise* output,size_t entry)\n"
+        "{ xld_frame activation={0}; xlir_async_body_%u(frame,input,output,entry,&activation); xld_leave(&activation,0); }\n",
+        (unsigned)target->symbol,(unsigned)target->symbol,(unsigned)target->symbol);
     for (state = 0; state < machine->suspensionCount; ++state) {
         xl6OutputPrintf(out,
             "static void xlir_async_machine_resume_%u_%lu(const xfutureresult* input, xpromise* output, void* data)\n"
@@ -373,6 +416,8 @@ static int xl6IrCgenEmitAsyncMachine(
         (unsigned int)target->symbol, (unsigned int)target->symbol);
     if (!xl6IrCgenEmitActivationInputRollback(out, module, target, diags)) goto done;
     xl6OutputPuts("    return NULL; }\n", out);
+    if (prof) xl6OutputPuts("    frame->xpr_job=xpr_capture();\n",out);
+    if (debug) xl6OutputPuts("    xld_capture(&frame->xld_task,1); memset(frame->xld_init,0,sizeof(frame->xld_init));\n",out);
     for ( local = 0; local < machine->prologueActionCount; ++local ) {
         const XL6_IrAsyncFrameAction* prologue =
             &module->asyncFrameActions[machine->firstPrologueAction + local];
@@ -415,7 +460,7 @@ done:
  * There is no implicit blocking-pool fallback for a language async body. */
 static int xl6IrCgenEmitAsyncLauncher(
     XL6_Output* out, const XL6_IrModule* module, const XL6_IrCallTarget* target,
-    unsigned privateReadyPayloads, XL6_DiagList* diags)
+    unsigned privateReadyPayloads, const XL6_IrCgenOptions* options, XL6_DiagList* diags)
 {
     const XL6_IrType* worker;
     const XL6_IrAsyncMachine* machine;
@@ -453,7 +498,7 @@ static int xl6IrCgenEmitAsyncLauncher(
     if ( machine != NULL ) {
         int machineEmitted = 0;
         if ( !xl6IrCgenEmitAsyncMachine(
-                out, module, target, machine, diags, &machineEmitted) ) return 0;
+                out, module, target, machine, options, diags, &machineEmitted) ) return 0;
         if ( !machineEmitted )
             return xl6IrCgenDiag(diags, module, target->declaration,
                                  "XLIR verified async machine produced no C program");

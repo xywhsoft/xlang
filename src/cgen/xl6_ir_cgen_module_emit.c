@@ -542,9 +542,11 @@ static int xl6IrCgenEmitIndexedModule(XL6_Output* out, const XL6_IrModule* modul
                    "#define xlir_literal_view(literal) ((xlir_string_view){ (literal), sizeof(literal) - 1u })\n"
                    "typedef struct xlir_closure xlir_closure;\n"
                    "typedef struct xlir_generator xlir_generator;\n", out);
+    if (options && options->profile && !xl6ProfileEmit(out,module,options,diags,
+            (unsigned char*)options->profileSites)) return 0;
     if ( options != NULL && options->debugMode ) {
         xl6OutputPuts("#include <string.h>\n", out);
-        if ( !xl6IrCgenEmitDebugRuntime(out) ) return 0;
+        if ( !xl6IrCgenEmitDebugRuntime(out, module, options) ) return 0;
     }
     if ( !xl6IrCgenEmitUnionTypes(out, module, NULL, diags, NULL, NULL) ) return 0;
     if ( !xl6IrCgenEmitProductTypes(out, module, NULL, diags) ) return 0;
@@ -591,6 +593,8 @@ static int xl6IrCgenEmitIndexedModule(XL6_Output* out, const XL6_IrModule* modul
     return xl6IrCgenEmitHostBindings(out, module,
         options != NULL && options->emitScriptEntry,
         options != NULL && options->emitMainWrapper,
+        options != NULL && options->debugMode,
+        options != NULL && options->profile,
         needs.needsErrorRuntime,
         options!=NULL ? options->entryContract : NULL,
         diags);
@@ -604,7 +608,7 @@ int xl6IrCgenEmitCEx(XL6_Output* out,const XL6_IrModule* module,
         xl6IrCgenEmitPrepared(out,&plan,diags);
 }
 
-int xl6IrCgenEmitPrepared(XL6_Output* out, const XL6_IrCgenPlan* plan, XL6_DiagList* diags)
+static int xl6IrCgenEmitSelected(XL6_Output* out, const XL6_IrCgenPlan* plan, XL6_DiagList* diags)
 {
     if (!out || !plan || !plan->module) return 0;
     const XL6_IrModule* module = plan->module;
@@ -626,4 +630,19 @@ int xl6IrCgenEmitPrepared(XL6_Output* out, const XL6_IrCgenPlan* plan, XL6_DiagL
 int xl6IrCgenEmitC(XL6_Output* out, const XL6_IrModule* module, XL6_DiagList* diags)
 {
     return xl6IrCgenEmitCEx(out, module, diags, NULL);
+}
+
+
+int xl6IrCgenEmitPrepared(XL6_Output* out, const XL6_IrCgenPlan* plan, XL6_DiagList* diags)
+{
+    if (!plan || !plan->module || !plan->options.profile)
+        return xl6IrCgenEmitSelected(out,plan,diags);
+    XL6_IrCgenPlan selected=*plan;
+    size_t n=plan->module->functionCount+plan->module->callTargetCount;
+    unsigned char* mask=calloc(n+1,1);
+    if (!mask) return 0;
+    selected.options.profileSites=mask;
+    int ok=xl6IrCgenEmitSelected(out,&selected,diags);
+    free(mask);
+    return ok;
 }

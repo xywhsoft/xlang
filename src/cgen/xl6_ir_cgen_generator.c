@@ -716,8 +716,9 @@ static int xl6IrCgenPrivateGenerators(const XL6_IrModule* module)
 
 static int xl6IrCgenEmitGeneratorMachine(
     XL6_Output* out, const XL6_IrModule* module,
-    const XL6_IrCallTarget* target, XL6_DiagList* diags)
+    const XL6_IrCallTarget* target,const XL6_IrCgenOptions* options, XL6_DiagList* diags)
 {
+    const bool debug=options && options->debugMode;
     const XL6_IrGeneratorMachine* machine =
         xl6IrCgenGeneratorMachine(module, target);
     const XL6_IrFunction* function;
@@ -767,6 +768,10 @@ static int xl6IrCgenEmitGeneratorMachine(
             xl6OutputPrintf(out, " unsigned char i%lu;", (unsigned long)frame->initBit);
         xl6OutputPuts("\n", out);
     }
+    unsigned prof=xl6ProfileFunction(options,module,function);
+    if (prof) xl6OutputPuts("    xpr_task xpr_job;\n",out);
+    if (debug) xl6OutputPrintf(out,"    xld_task xld_task; unsigned char xld_init[%lu];\n",
+        (unsigned long)machine->frameSlotCount+1);
     if ( machine->frameSlotCount == 0 ) xl6OutputPuts("    unsigned char empty;\n", out);
     xl6OutputPrintf(out, "} xlir_generator_frame_%u;\n",
                     (unsigned int)target->symbol);
@@ -781,7 +786,13 @@ static int xl6IrCgenEmitGeneratorMachine(
         "static const XL6_CaptureLayoutV2 xlir_generator_item_layout_%u = {sizeof(XL6_CaptureLayoutV2), sizeof(%s), 1, &xlir_generator_item_slot_%u};\n",
         (unsigned int)target->symbol, itemKind, xl6IrCgenType(module, machine->itemType),nativeItem?nativeItem->captureProfileSymbol:"NULL",
         (unsigned int)target->symbol, xl6IrCgenType(module, machine->itemType), (unsigned int)target->symbol);
-    xl6OutputPrintf(out,
+    if (debug) xl6OutputPrintf(out,
+        "static bool xlir_generator_body_%u(xlir_generator* generator,xld_frame* xld_activation)\n{\n"
+        "    xlir_generator_frame_%u* frame = (xlir_generator_frame_%u*)generator->frame;\n",
+        (unsigned)target->symbol,(unsigned)target->symbol,(unsigned)target->symbol);
+    else xl6OutputPrintf(out,prof?
+        "static bool xlir_generator_profile_body_%u(xlir_generator* generator)\n{\n"
+        "    xlir_generator_frame_%u* frame = (xlir_generator_frame_%u*)generator->frame;\n":
         "static bool xlir_generator_resume_%u(xlir_generator* generator)\n{\n"
         "    xlir_generator_frame_%u* frame = (xlir_generator_frame_%u*)generator->frame;\n",
         (unsigned int)target->symbol, (unsigned int)target->symbol,
@@ -822,6 +833,7 @@ static int xl6IrCgenEmitGeneratorMachine(
                 ? "    %s s%u = NULL;\n" : "    %s s%u;\n",
                 cType, (unsigned int)storage->symbol);
     }
+    if (debug) xl6IrCgenDebugMachineEnter(out,module,function,options,NULL,machine,NULL);
     xl6OutputPuts("    switch (generator->state) {\n", out);
     for ( local = 0; local < machine->entryCount; ++local ) {
         const XL6_IrGeneratorMachineEntry* entry =
@@ -859,11 +871,25 @@ static int xl6IrCgenEmitGeneratorMachine(
                         (unsigned long)(machine->firstBlock + local));
         for ( instructionIndex = block->firstInstruction;
               instructionIndex < block->firstInstruction + block->instructionCount;
-              ++instructionIndex )
+              ++instructionIndex ) {
+            if (debug) xl6IrCgenDebugMachineStep(out,module,function,instructionIndex);
+            unsigned nativeSite=xl6ProfileNative(options,module,&module->instructions[instructionIndex]);
+            if (nativeSite) xl6OutputPrintf(out,"    xpr_scope xpr_call_%lu=xpr_enter(%u);\n",
+                (unsigned long)instructionIndex,nativeSite);
             if ( !xl6IrCgenEmitGeneratorInstruction(out, module, target, machine,
                     function, block, &module->instructions[instructionIndex], diags) ) return 0;
+            if (nativeSite) xl6OutputPrintf(out,"    xpr_leave(&xpr_call_%lu,0);\n",(unsigned long)instructionIndex);
+            if (debug) xl6IrCgenDebugAfter(out,&module->instructions[instructionIndex]);
+        }
     }
     xl6OutputPuts("    xlir_generator_finish(generator); return false;\n}\n", out);
+    if (prof) xl6OutputPrintf(out,"static bool xlir_generator_resume_%u(xlir_generator* generator)\n"
+        "{ xlir_generator_frame_%u* f=(xlir_generator_frame_%u*)generator->frame; xpr_scope p=xpr_resume(%u,f?&f->xpr_job:NULL,2);"
+        " bool yielded=xlir_generator_profile_body_%u(generator); xpr_leave(&p,yielded?2:0); return yielded; }\n",
+        (unsigned)target->symbol,(unsigned)target->symbol,(unsigned)target->symbol,prof,(unsigned)target->symbol);
+    if (debug) xl6OutputPrintf(out,"#undef xld_current\nstatic bool xlir_generator_resume_%u(xlir_generator* generator)\n"
+        "{ xld_frame activation={0}; bool yielded=xlir_generator_body_%u(generator,&activation); xld_leave(&activation,0); return yielded; }\n",
+        (unsigned)target->symbol,(unsigned)target->symbol);
     xl6OutputPrintf(out, "static xlir_generator* xlir_generator_start_raw_%u(",
                     (unsigned int)target->symbol);
     if ( target->parameterCount == 0 ) xl6OutputPuts("void", out);
@@ -879,6 +905,8 @@ static int xl6IrCgenEmitGeneratorMachine(
         (unsigned int)target->symbol, (unsigned int)target->symbol, (unsigned int)target->symbol);
     if (!xl6IrCgenEmitActivationInputRollback(out, module, target, diags)) return 0;
     xl6OutputPuts("    return NULL; }\n", out);
+    if (prof) xl6OutputPuts("    frame->xpr_job=xpr_capture();\n",out);
+    if (debug) xl6OutputPuts("    xld_capture(&frame->xld_task,2); memset(frame->xld_init,0,sizeof(frame->xld_init));\n",out);
     for ( local = 0; local < machine->frameSlotCount; ++local ) {
         const XL6_IrContinuationFrameSlot* frame =
             &module->generatorFrameSlots[machine->firstFrameSlot + local];

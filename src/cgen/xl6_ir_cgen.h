@@ -12,6 +12,15 @@ typedef struct XL6_IrCgenArrayScope {
 } XL6_IrCgenArrayScope;
 void xl6IrCgenEndArrayScope(XL6_IrCgenArrayScope* scope);
 bool xl6IrCgenStorageReachable(const XL6_IrModule* module, const XL6_IrStorage* storage);
+/* Borrowed immutable settings. Only instrumented modules carry these. */
+typedef struct XL6_ProfileConfig {
+    const char *output,*root,*frame,*configuration;
+    const char *include[256],*exclude[256];
+    const char* ranges[64];
+    size_t includeCount,excludeCount,rangeCount;
+    int method,subtree,manual,delayMs,durationMs,intervalMs,maxEvents,preview,followTasks;
+} XL6_ProfileConfig;
+
 typedef struct XL6_IrCgenOptions {
     /* Emit the stable xlang host/module entry even when the source consists
      * only of executable top-level statements. */
@@ -21,6 +30,8 @@ typedef struct XL6_IrCgenOptions {
     /* Emit source-location probes from lowered XLIR spans. */
     int debugMode;
     const char* debugSourcePath;
+    const char* debugSourceText;
+    const struct XL6_SourceReport* debugReport;
     /* Deployment metadata is supplied by the verified compiler plan. Not
      * language inference, AST recovery or a scan of generated C. */
     const struct XL6_IrCgenEntryContractV1* entryContract;
@@ -34,6 +45,8 @@ typedef struct XL6_IrCgenOptions {
     /* Derived by Prepare only. All live closures are local, fixed calls. */
     bool directNamedCalls;
     XL6_IrCgenArrayScope* arrayScope;
+    const XL6_ProfileConfig* profile;
+    const unsigned char* profileSites;
 } XL6_IrCgenOptions;
 typedef struct XL6_IrCgenEntryContractV1 {
     size_t size;
