@@ -1,0 +1,30 @@
+import mobile
+
+// The plain NativeActivity runs this entry on a worker thread.
+// XGE programs should poll once per frame instead of sleeping.
+func main(...) as int
+    if not mobile.available()
+        println("Android mobile services are unavailable")
+        return 0
+    end
+    auto ticket = mobile.pickFile("text/plain", 1048576)
+    if ticket == 0
+        println("No request accepted")
+        return 1
+    end
+    while mobile.status(ticket) == "pending"
+        time.sleep(30)
+    end
+    auto result = mobile.status(ticket)
+    println(result)
+    if result == "selected"
+        try
+            auto filename = mobile.filePath(ticket)
+            println(file.info(filename).size)
+        catch e
+            println("Could not open the private copy")
+        end
+    end
+    assert mobile.release(ticket)
+    return 0
+end

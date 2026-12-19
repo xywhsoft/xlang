@@ -1,0 +1,15 @@
+{
+  "format": "xlang-package-1",
+  "name": "mobile",
+  "version": "1.0.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source",
+    "xlSources": ["src/mobile.xl"],
+    "cSources": ["native/mobile.c"]
+  },
+  "links": [],
+  "loadlibs": [],
+  "dependencies": []
+}

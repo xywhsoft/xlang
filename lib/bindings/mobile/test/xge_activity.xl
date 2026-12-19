@@ -1,0 +1,34 @@
+import xge
+import mobile
+
+int subscription = 0
+int permission = 0
+
+// This fixture uses the normal INTERNET permission. It opens no network connection.
+func main(...) as int
+    assert mobile.available()
+    subscription = mobile.subscribeLifecycle()
+    assert subscription > 0
+    permission = mobile.requestPermission("android.permission.INTERNET")
+    assert permission > 0
+    xge.init(320, 200, "Mobile services")
+    xge.run(func() as c_int
+        auto state = mobile.nextLifecycle(subscription)
+        while state != ""
+            println(state)
+            state = mobile.nextLifecycle(subscription)
+        end
+        assert xge.begin() == 0
+        assert xge.nativeEnd() == 0
+        auto status = mobile.status(permission)
+        if status == "pending"
+            return c_int(0)
+        end
+        assert status == "granted" and app.hasPermission("android.permission.INTERNET")
+        assert mobile.release(permission)
+        assert mobile.unsubscribeLifecycle(subscription)
+        println("MOBILE_XGE_OK")
+        return c_int(1)
+    end)
+    return 0
+end

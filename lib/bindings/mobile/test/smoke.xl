@@ -1,0 +1,46 @@
+import mobile
+
+func main(...) as int
+    assert mobile.status(0) == "unknown"
+    assert not mobile.release(0)
+    assert not mobile.cancel(0)
+    assert mobile.filePath(0) == ""
+    assert mobile.nextLifecycle(0) == ""
+    assert not mobile.unsubscribeLifecycle(0)
+#ifdef XL_OS_ANDROID
+    assert mobile.available()
+    auto subscription = mobile.subscribeLifecycle()
+    assert subscription > 0
+    assert mobile.nextLifecycle(subscription) != ""
+    assert mobile.unsubscribeLifecycle(subscription)
+#else
+    assert not mobile.available()
+    assert mobile.subscribeLifecycle() == 0
+    assert mobile.requestPermission("android.permission.CAMERA") == 0
+    assert mobile.pickFile() == 0
+#end
+    bool invalid = false
+    try
+        auto pathValue = mobile.resourcePath("../escape")
+    catch e
+        invalid = true
+    end
+    assert invalid
+    assert mobile.resourcePath("missing.xl-test") == ""
+    invalid = false
+    try
+        auto tooBig = mobile.pickFile("*/*", 67108865)
+    catch e
+        invalid = true
+    end
+    assert invalid
+    invalid = false
+    try
+        auto nulPath = mobile.resourcePath("short\0name")
+    catch e
+        invalid = true
+    end
+    assert invalid
+    println("MOBILE_OK")
+    return 0
+end

@@ -1,0 +1,19 @@
+import mobile
+
+func main(...) as int
+    auto name = "资料/示例.txt"
+    assert path.isAbs(mobile.resourcePath(name))
+    assert mobile.readResourceText(name) == "xlang 中文 😀"
+    assert mobile.readResource(name) == file.readBytes(mobile.resourcePath(name))
+    assert mobile.resourcePath("资料") == ""
+    assert mobile.resourcePath("资料/不存在.txt") == ""
+    bool rejected = false
+    try
+        auto data = mobile.readResource(name, 1)
+    catch e
+        rejected = true
+    end
+    assert rejected
+    println("MOBILE_ASSETS_OK")
+    return 0
+end

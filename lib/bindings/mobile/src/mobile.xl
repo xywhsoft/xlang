@@ -1,0 +1,137 @@
+extern "xl_mobile_command_v1" @no_raise func __mobileCommand(int op, int ticket, string argument) as int
+extern "xl_mobile_path_v1" @no_raise func __mobilePath(int ticket) as string
+
+func __mobileValid(string text) as bool
+    return text != "" and string.byteLen(text) <= 4095 and string.indexOf(text, "\0", false, string.byteLen(text), 1) < 0
+end
+
+// True when the Android Activity has attached the asynchronous service.
+export func available() as bool
+    return __mobileCommand(1, 0, "") == 1
+end
+
+// The returned ticket is positive. Zero means no request was accepted.
+export func requestPermission(string name) as int
+    if not __mobileValid(name)
+        throw ValueError "Invalid permission name"
+    end
+    return __mobileCommand(2, 0, name)
+end
+
+export func pickFile(string mime = "*/*", int maxBytes = 67108864) as int
+    if not __mobileValid(mime) or maxBytes < 1 or maxBytes > 67108864
+        throw ValueError "Invalid document filter or byte limit"
+    end
+    return __mobileCommand(3, maxBytes, mime)
+end
+
+export func status(int ticket) as string
+    auto code = __mobileCommand(4, ticket, "")
+    if code == 1
+        return "pending"
+    elseif code == 2
+        return "granted"
+    elseif code == 3
+        return "denied"
+    elseif code == 4
+        return "selected"
+    elseif code == 5
+        return "cancelled"
+    elseif code == 6
+        return "failed"
+    elseif code == 7
+        return "tooLarge"
+    elseif code == 8
+        return "undeclared"
+    end
+    return "unknown"
+end
+
+// The private copy belongs to the ticket. Copy it elsewhere before release to keep it.
+export func filePath(int ticket) as string
+    return __mobilePath(ticket)
+end
+
+export func release(int ticket) as bool
+    return __mobileCommand(5, ticket, "") == 1
+end
+
+export func cancel(int ticket) as bool
+    return __mobileCommand(10, ticket, "") == 1
+end
+
+// Each subscriber receives its own initial state and ordered transitions.
+export func subscribeLifecycle() as int
+    return __mobileCommand(6, 0, "")
+end
+
+export func nextLifecycle(int subscription) as string
+    auto eventCode = __mobileCommand(7, subscription, "")
+    if eventCode == 1
+        return "created"
+    elseif eventCode == 2
+        return "started"
+    elseif eventCode == 3
+        return "active"
+    elseif eventCode == 4
+        return "paused"
+    elseif eventCode == 5
+        return "stopped"
+    elseif eventCode == 6
+        return "destroyed"
+    elseif eventCode == 7
+        return "overflow"
+    end
+    return ""
+end
+
+export func unsubscribeLifecycle(int subscription) as bool
+    return __mobileCommand(8, subscription, "") == 1
+end
+
+// Resource names use slash-separated relative paths on every platform.
+export func resourcePath(string name) as string
+    if not __mobileValid(name) or string.contains(name, "\\") or string.contains(name, ":") or string.startsWith(name, "/") or string.endsWith(name, "/") or string.contains(name, "//")
+        throw ValueError "Expected a relative resource name"
+    end
+    auto resolved = app.resourceDir()
+    int kind = 0
+    for segment in string.split(name, "/")
+        if segment == "" or segment == "." or segment == ".." or string.endsWith(segment, ".") or string.endsWith(segment, " ")
+            throw ValueError "Invalid resource component"
+        end
+        resolved = path.join(resolved, segment)
+        if not path.exists(resolved)
+            return ""
+        end
+        kind = file.info(resolved, false).type
+        if kind != 1 and kind != 2
+            return ""
+        end
+    end
+#ifdef XL_OS_ANDROID
+    if __mobileCommand(9, 0, name) == 0
+        return ""
+    end
+#end
+    if kind != 1
+        return ""
+    end
+    return resolved
+end
+
+export func readResource(string name, int maxBytes = 67108864) as bytes
+    auto filename = resourcePath(name)
+    if filename == "" or maxBytes < 1
+        throw ValueError "Missing resource or invalid byte limit"
+    end
+    return file.readBytes(filename, maxBytes)
+end
+
+export func readResourceText(string name, int maxBytes = 67108864) as string
+    auto filename = resourcePath(name)
+    if filename == "" or maxBytes < 1
+        throw ValueError "Missing resource or invalid byte limit"
+    end
+    return file.readText(filename, 0, 0, maxBytes)
+end
