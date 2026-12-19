@@ -32,6 +32,16 @@
 - CLI 参数解析。
 - 交互式调试器。
 
+### CLI 与 SDK 的边界
+
+`XL6_CLI_API` 与 `XL_API` 使用相同的二进制导出约定。前者用于匹配版本的工具链内部调用，包括构建输入报告、静态库输出、链接优化和运行时退出诊断。接口声明保留在内部头文件。宿主使用 `xl.h`、`xlc.h` 中声明的接口。
+
+### 嵌入式脚本调试
+
+编译器上下文可通过 `xlcSetProfile(ctx, settingsJson)` 启用[函数性能分析](xlang-profile.md)。配置是 UTF-8 JSON，至少包含绝对路径 `out`。传 NULL 关闭。每个上下文单独配置，不能同时打开调试模式。宿主在卸载模块前应先结束对模块的调用。函数计时、限时追踪与 CPU 采样的生命周期由生成代码管理。此接口由编译器库提供。
+
+编译器上下文通过 `xlcSetDebugMode(ctx, 1)` 为后续即时编译启用源码探针，传 `0` 关闭。切换会使该上下文的编译缓存失效。`xlcEmitDebugC` 和 `xlcEmitDebugExe` 可显式生成带探针的产物。精简运行库不提供这些入口。调试会话由独立的 `xl dap` 管理，参见[附加与动态脚本](xlang-dap.md#附加嵌入与动态脚本)和[宿主示例](../tools/debugger_embedded_host.py)。
+
 ## 公共头文件
 
 公共头文件为：
@@ -50,6 +60,8 @@ void xlRuntimeUnit(void);
 XL_Context* xlCreateContext(const XL_ContextOptions* options);
 void xlDestroyContext(XL_Context* ctx);
 
+int xlSetMacro(XL_Context* ctx, const char* name, const char* value);
+void xlClearMacros(XL_Context* ctx);
 int xlSetWorkDir(XL_Context* ctx, const char* path);
 int xlSetTempDir(XL_Context* ctx, const char* path);
 int xlSetSaveTemps(XL_Context* ctx, int enabled);
@@ -117,6 +129,12 @@ XLC_ContextOptions xlcDefaultContextOptions(void);
 XLC_Context* xlcCreateContext(const XLC_ContextOptions* options);
 void xlcDestroyContext(XLC_Context* ctx);
 
+int xlcSetNativeLinkage(XLC_Context* ctx, XLC_NativeLinkage linkage);
+int xlcSetMacro(XLC_Context* ctx, const char* name, const char* value);
+void xlcClearMacros(XLC_Context* ctx);
+int xlcPreprocess(XLC_Context* ctx, const char* output, int target, int dumpMacros, int json);
+int xlcSetDebugMode(XLC_Context* ctx, int enabled);
+int xlcSetProfile(XLC_Context* ctx, const char* settingsJson);
 int xlcSetWorkDir(XLC_Context* ctx, const char* path);
 int xlcSetTempDir(XLC_Context* ctx, const char* path);
 int xlcSetSaveTemps(XLC_Context* ctx, int enabled);

@@ -32,6 +32,8 @@ XL_API int xlLastErrorWasReportedV1(const XL_Context* ctx);
 XL_API XL_RuntimeDrainResult xlRuntimeDrainRetiringReportV1(long long milliseconds, const char** reason);
 
 struct XLC_Context;
+struct XL6_ClangOptions;
+int xlcSelectTargetV1(struct XLC_Context* ctx, int target, const struct XL6_ClangOptions* options);
 
 typedef enum XLC_Backend {
     XLC_BACKEND_XLIR = 0
@@ -77,6 +79,8 @@ int xlcEmitIr(struct XLC_Context* ctx, const char* outputPath, int jsonOutput);
 int xlcEmitLoweredIr(struct XLC_Context* ctx, const char* outputPath, int jsonOutput);
 int xlcEmitC(struct XLC_Context* ctx, const char* outputPath);
 int xlcEmitXlirC(struct XLC_Context* ctx, const char* outputPath);
+int xlcSetProfile(struct XLC_Context* ctx,const char* settingsJson);
+int xlcSetDebugMode(struct XLC_Context* ctx,int enabled);
 int xlcEmitDebugC(struct XLC_Context* ctx, const char* outputPath, const char* debugSourcePath);
 int xlcEmitHeader(struct XLC_Context* ctx, const char* outputPath, const char* guardName);
 int xlcEmitAbi(struct XLC_Context* ctx, const char* outputPath, int jsonOutput);

@@ -905,6 +905,8 @@ static int xlVisitDefaultTccApiSymbols(XL_ApiSymbolVisit visit, void* user)
          !visit(user, "xlcEmitHeader", (const void*)xlcEmitHeader) ||
          !visit(user, "xlcEmitAbi", (const void*)xlcEmitAbi) ||
          !visit(user, "xlcEmitExe", (const void*)xlcEmitExe) ||
+         !visit(user, "xlcSetProfile", (const void*)xlcSetProfile) ||
+         !visit(user, "xlcSetDebugMode", (const void*)xlcSetDebugMode) ||
          !visit(user, "xlcEmitDebugExe", (const void*)xlcEmitDebugExe) ||
          !visit(user, "xlcRuntimeContext", (const void*)xlcRuntimeContext) ||
          !visit(user, "xlcRelocateModule", (const void*)xlcRelocateModule) ||

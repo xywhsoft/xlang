@@ -27,6 +27,8 @@ if not exist "%XL6_BUILD_TMP%" mkdir "%XL6_BUILD_TMP%"
 
 python tools\stage_xrt_sdk_headers.py release\win_x64\include
 if errorlevel 1 exit /b 1
+python tools\stage_preprocess_api.py release\win_x64\include
+if errorlevel 1 exit /b 1
 python tools\stage_clang_headers.py release\win_x64\include
 if errorlevel 1 exit /b 1
 python tools\generate_product_version.py release\win_x64\include\xl_version.h
@@ -547,6 +549,10 @@ if not exist "%XL6_RELEASE_DIR%\include\__xl_runtime" mkdir "%XL6_RELEASE_DIR%\i
 copy /y "src\runtime\xl6_ownership_scope.h" "%XL6_RELEASE_DIR%\include\__xl_runtime\xl6_ownership_scope.h" >nul
 if errorlevel 1 exit /b 1
 copy /y "src\runtime\xl6_error_text.h" "%XL6_RELEASE_DIR%\include\__xl_runtime\xl6_error_text.h" >nul
+if errorlevel 1 exit /b 1
+copy /y "src\runtime\xl6_profile_*.h" "%XL6_RELEASE_DIR%\include\__xl_runtime\" >nul
+if errorlevel 1 exit /b 1
+copy /y "src\runtime\xl6_debug_*.h" "%XL6_RELEASE_DIR%\include\__xl_runtime\" >nul
 if errorlevel 1 exit /b 1
 copy /y "src\api\xl_foreign_error.h" "%XL6_RELEASE_DIR%\include\__xl_runtime\xl_foreign_error.h" >nul
 if errorlevel 1 exit /b 1

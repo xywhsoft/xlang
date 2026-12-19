@@ -60,6 +60,9 @@
 #include "src/diag/xl6_diag.h"
 #include "src/ir/xl6_ir_dump.h"
 #include "src/lexer/xl6_lexer_api.h"
+#include "src/preprocess/xl6_preprocess.h"
+#include "src/backend/xl6_target.h"
+#include "include/xl_version.h"
 #include "src/resource/xl6_win_resource.h"
 
 #include <stdio.h>
@@ -127,6 +130,7 @@ typedef struct XL_LoadedLibrary {
 } XL_LoadedLibrary;
 
 struct XL_Context {
+    XL6_PpOptions preprocessor;
     /* Owning fields are native configuration/OS resources only. The resident
      * xl6XlangContextHandlePolicyV1Get publishes that exact leaf contract.
      * Calls own compile units/modules on their stack, not in this record.
@@ -141,6 +145,7 @@ struct XL_Context {
     char* tccWinapiIncludePath;
     char* tccLibSearchPath;
     char* tccLibtcc1Path;
+    const XL6_ClangOptions* clangOptions;
     char* aotXrtCompiler;
     char* aotXrtSupport;
     int saveTemps;
@@ -177,6 +182,10 @@ typedef XL_ContextOptions XLC_ContextOptions;
 typedef struct XLC_Context {
     XL_Context* runtime;
     XLC_SourceKind sourceKind;
+    int debugMode;
+    XL6_ProfileConfig* profile;
+    xvalue* profileSettings;
+    XL6_SourceReport debugSources;
     char* sourcePath;
     char* sourceText;
     char* virtualPath;
@@ -195,10 +204,10 @@ XL_API void xlcDestroyContext(XLC_Context* ctx);
 XL_API int xlcSetWorkDir(XLC_Context* ctx, const char* path);
 XL_API int xlcSetTempDir(XLC_Context* ctx, const char* path);
 XL_API int xlcSetSaveTemps(XLC_Context* ctx, int enabled);
-XL_API int xlcSetAotXrtCompiler(XLC_Context* ctx, const char* compiler, const char* support);
+XL6_CLI_API int xlcSetAotXrtCompiler(XLC_Context* ctx, const char* compiler, const char* support);
 XL_API int xlcSetBackend(XLC_Context* ctx, XLC_Backend backend);
 XL_API int xlcSetNativeLinkage(XLC_Context* ctx, XLC_NativeLinkage linkage);
-XL_API int xlcSetGcSections(XLC_Context* ctx, int enabled);
+XL6_CLI_API int xlcSetGcSections(XLC_Context* ctx, int enabled);
 XL_API int xlcAddIncludePath(XLC_Context* ctx, const char* path);
 XL_API int xlcAddLibraryPath(XLC_Context* ctx, const char* path);
 XL_API int xlcAddLinkLibrary(XLC_Context* ctx, const char* nameOrPath);
@@ -232,7 +241,7 @@ XL_API int xlcEmitAbi(XLC_Context* ctx, const char* outputPath, int jsonOutput);
 XL_API int xlcEmitExe(XLC_Context* ctx, const char* outputExe);
 XL_API int xlcEmitDebugExe(XLC_Context* ctx, const char* outputExe, const char* debugSourcePath);
 XL_API int xlcEmitSharedLibrary(XLC_Context* ctx, const char* outputDll);
-XL_API int xlcEmitStaticLibrary(XLC_Context* ctx, const char* outputArchive,
+XL6_CLI_API int xlcEmitStaticLibrary(XLC_Context* ctx, const char* outputArchive,
                                 const char* outputHeader, const char* guardName);
 XL_API XL_Context* xlcRuntimeContext(XLC_Context* ctx);
 XL_API XL_Module* xlcRelocateModule(XLC_Context* ctx);
@@ -1492,6 +1501,25 @@ static int xlNativeSelection(const XL_Context* ctx, int aot)
         aot ? XL6_NATIVE_SELECT_AUTO_AOT : XL6_NATIVE_SELECT_AUTO_JIT;
 }
 
+/* Hash the effective sorted configuration, including empty replacement
+ * lists. Original source hashes still describe exactly the bytes read. */
+static void xlRecordPreprocessor(const XL_Context *ctx,const XL6_SourceOverlay *overlay)
+{
+    if(!overlay || !overlay->report)return;
+    xsha256 hash;
+    const int id=ctx->preprocessor.preview ? ctx->preprocessor.preview : XL6_HOST_TARGET;
+    char target[128];
+    snprintf(target,sizeof(target),"xl-pp-v1/%s/%s",xl6TargetName(id),XL_VERSION_TEXT);
+    xrtSha256Init(&hash);
+    int ok=xrtSha256Update(&hash,target,strlen(target)+1);
+    for(XL6_PpDefine *d=ctx->preprocessor.defines;d && ok;d=d->next){
+        ok=xrtSha256Update(&hash,d->name,strlen(d->name)+1) &&
+           xrtSha256Update(&hash,d->value,strlen(d->value)+1);
+    }
+    if(!ok || !xrtSha256Final(&hash,overlay->report->preprocessSha256))
+        xl6SourceReportInvalidate(overlay->report,NULL,"cannot hash preprocessor configuration");
+}
+
 static int xlLoadUnitFromSource(XL_Context* ctx, XL6_CompileUnit* unit, const char* source, const char* virtualPath, const XL6_SourceOverlay* overlay, int nativeSelection)
 {
     xl6CompileUnitInit(unit);
@@ -1502,7 +1530,12 @@ static int xlLoadUnitFromSource(XL_Context* ctx, XL6_CompileUnit* unit, const ch
         xlSetError(ctx, "script source is empty");
         return 0;
     }
-    if ( !xl6CompileUnitLoadSource(unit, source, virtualPath, 1) ) {
+    xlRecordPreprocessor(ctx,overlay);
+    const XL6_PpOptions *saved=xl6PpCurrent();
+    if(!xl6PpBind(&ctx->preprocessor)){xlSetError(ctx,"cannot bind preprocessor");return 0;}
+    int loaded=xl6CompileUnitLoadSource(unit, source, virtualPath, 1);
+    xl6PpBind(saved);
+    if ( !loaded ) {
         xlSetCompileDiagError(ctx, unit);
         return 0;
     }
@@ -1519,7 +1552,12 @@ static int xlLoadUnitFromFile(XL_Context* ctx, XL6_CompileUnit* unit, const char
         xlSetError(ctx, "script file path is empty");
         return 0;
     }
-    if ( !xl6CompileUnitLoadFile(unit, path, 1) ) {
+    xlRecordPreprocessor(ctx,overlay);
+    const XL6_PpOptions *saved=xl6PpCurrent();
+    if(!xl6PpBind(&ctx->preprocessor)){xlSetError(ctx,"cannot bind preprocessor");return 0;}
+    int loaded=xl6CompileUnitLoadFile(unit, path, 1);
+    xl6PpBind(saved);
+    if ( !loaded ) {
         xlSetCompileDiagError(ctx, unit);
         return 0;
     }
@@ -2585,6 +2623,7 @@ static int xlTccPrepareNativeSources(XL_Context* ctx, TCCState* state,
 
 #if XL_ENABLE_EXE_COMPILER
 static int xlCompileUnitHasExecutableEntry(XL_Context* ctx, XL6_CompileUnit* unit);
+static int xlCompileUnitHasUserExecutableEntry(XL_Context* ctx, XL6_CompileUnit* unit);
 
 static void xlFreeStaticImportDefinitions(XL_StaticImportDefinition* definitions, size_t count)
 {
@@ -2737,6 +2776,8 @@ static bool xlHasOpaqueExecutableNativeDependencies(const XL_Context* ctx, const
         ctx->linkLibraries.count || ctx->loadedLibraryCount || ctx->symbolCount;
 }
 
+#include "src/api/xl_clang.inc"
+
 static int xlCompileUnitToExternalOutputWithC(
     XL_Context* ctx,
     XL6_CompileUnit* unit,
@@ -2775,7 +2816,9 @@ static int xlCompileUnitToExternalOutputWithC(
     if ( requestedOptions != NULL ) options = *requestedOptions;
     options.emitScriptEntry = 1;
     /* 显式混编 C 且没有语言入口时，由 C 提供 main；纯脚本仍可只执行全局初始化。 */
-    options.emitMainWrapper = outputType == TCC_OUTPUT_EXE &&
+    options.emitMainWrapper = (outputType == TCC_OUTPUT_EXE ||
+        (ctx->clangOptions && ctx->clangOptions->target==XL6_TARGET_ANDROID &&
+         xlCompileUnitHasUserExecutableEntry(ctx, unit)>0)) &&
         (cSourceFiles == NULL || cSourceFiles->count == 0 ||
          xlCompileUnitHasExecutableEntry(ctx, unit) > 0);
     options.exactExecutableNativeModules = options.emitMainWrapper && !options.debugMode &&
@@ -2783,7 +2826,7 @@ static int xlCompileUnitToExternalOutputWithC(
     ok = 0;
     xlTccDynamicVfsClear();
     if (!xlEnsureUnitXlirLowered(ctx, unit)) goto cleanup;
-    options.staticNativeReadLoops = options.emitMainWrapper && !options.debugMode &&
+    options.staticNativeReadLoops = !ctx->clangOptions && options.emitMainWrapper && !options.debugMode &&
         xlCanOptimizeStaticNative(ctx, unit, &definitions);
     options.arrayScope=options.exactExecutableNativeModules ? &arrays : NULL;
     if (!xl6ArtifactPrepareEmission(&unit->ir, options.emitMainWrapper
@@ -2797,7 +2840,7 @@ static int xlCompileUnitToExternalOutputWithC(
         xlSetError(ctx,"package declares an unknown resident runtime symbol");goto cleanup;
     }
 #if defined(_WIN32)
-    if (outputType==TCC_OUTPUT_DLL) {
+    if (outputType==TCC_OUTPUT_DLL && (!ctx->clangOptions || ctx->clangOptions->target==XL6_TARGET_WIN)) {
         const char* retirement[] = {"xl6BorrowedFlsRetireV1"};
         if (!xl6ArtifactRuntimeRequireSymbols(&artifactRuntime,retirement,1)) {
             xlSetError(ctx,"cannot select DLL runtime retirement support");goto cleanup;
@@ -2824,6 +2867,10 @@ static int xlCompileUnitToExternalOutputWithC(
     if(!xlEmitCgenMemory(ctx,unit,&cText,&emission))goto cleanup;
     xl6IrCgenEndArrayScope(&arrays);
     if ( !xlSaveTempTextByName(ctx, "module.c", cText) ) {
+        goto cleanup;
+    }
+    if (ctx->clangOptions) {
+        ok=xlClangEmit(ctx,unit,cSourceFiles,&artifactRuntime,&emission,cText,outputType,outputPath);
         goto cleanup;
     }
     s = xlCreateTccState(ctx, outputType);
@@ -3115,6 +3162,10 @@ static int xlCompileUnitToStaticLibraryWithC(
     if (!xlLoweredUnitToCMemory(ctx, unit, &generated, &options) ||
         !xlSaveTempTextByName(ctx, "module.c", generated))
         goto cleanup;
+    if (ctx->clangOptions) {
+        ok=xlClangEmit(ctx,unit,cSourceFiles,NULL,NULL,generated,TCC_OUTPUT_OBJ,outputPath);
+        goto cleanup;
+    }
     state = xlCreateTccState(ctx, TCC_OUTPUT_OBJ);
     if (state == NULL) goto cleanup;
     if (xl__tcc.tcc_set_options(state, "-Wl,--oformat=archive") != 0) {
@@ -3145,7 +3196,7 @@ static int xlCompileUnitToSharedLibraryWithC(
     if ( hasEntry < 0 ) {
         return 0;
     }
-    if ( hasEntry ) {
+    if ( hasEntry && (!ctx->clangOptions || ctx->clangOptions->target!=XL6_TARGET_ANDROID) ) {
         xlSetError(ctx, "shared build cannot contain xlang main or top-level executable statements");
         return 0;
     }
@@ -3831,7 +3882,7 @@ static void xlCollectRetiringModulesUnlocked(void)
 XL_RuntimeDrainResult xlRuntimeDrainRetiringChecked(long long milliseconds)
 { return xlRuntimeDrainRetiringReportV1(milliseconds,NULL); }
 
-XL_API XL_RuntimeDrainResult xlRuntimeDrainRetiringReportV1(long long milliseconds,const char** reason)
+XL6_CLI_API XL_RuntimeDrainResult xlRuntimeDrainRetiringReportV1(long long milliseconds,const char** reason)
 {
     if(reason)*reason="retirement has not reached a safe boundary";
     xl6_error_scope scope={0};bool ready=false;
@@ -4551,14 +4602,18 @@ static int xlcParseSourceUnlocked(XLC_Context* ctx, XL6_ParseResult* result)
     if ( ctx == NULL || ctx->runtime == NULL ) {
         return 0;
     }
+    const XL6_PpOptions *saved=xl6PpCurrent();
+    if(!xl6PpBind(&ctx->runtime->preprocessor))return 0;
     if ( ctx->sourceKind == XLC_SOURCE_FILE ) {
         ok = xl6SourceOverlayParse(&ctx->sourceOverlay, ctx->sourcePath, result);
     } else if ( ctx->sourceKind == XLC_SOURCE_STRING ) {
         ok = xl6ParseSource(ctx->sourceText, ctx->virtualPath, result);
     } else {
+        xl6PpBind(saved);
         xlSetError(ctx->runtime, "compiler source is empty");
         return 0;
     }
+    xl6PpBind(saved);
     if ( !ok ) {
         if ( result->diags.count > 0 ) {
             char text[1200];
@@ -4605,6 +4660,7 @@ static void xlDestroyContextUnlocked(XL_Context* ctx)
     xlStringListFree(&ctx->resourceFiles);
     xlFreeSymbols(ctx);
     xlLoadedLibrariesFree(ctx);
+    xl6PpClear(&ctx->preprocessor);
     xrtFree(ctx);
     xlRuntimeReleaseContextUnlocked();
 }
@@ -4706,6 +4762,22 @@ void xlDestroyContext(XL_Context* ctx)
     xlApiLock();
     xlContextRequestDestroyUnlocked(ctx);
     xlApiUnlock();
+}
+
+XL_API int xlSetMacro(XL_Context *ctx,const char *name,const char *value)
+{
+    if(!ctx)return 0;
+    xlApiLock();
+    int ok=xl6PpSet(&ctx->preprocessor,name,value);
+    if(!ok)xlSetError(ctx,"invalid or reserved macro name, value or allocation failure");
+    xlApiUnlock();
+    return ok;
+}
+
+XL_API void xlClearMacros(XL_Context *ctx)
+{
+    if(!ctx)return;
+    xlApiLock();xl6PpClear(&ctx->preprocessor);xlApiUnlock();
 }
 
 int xlSetWorkDir(XL_Context* ctx, const char* path)
@@ -5541,6 +5613,7 @@ static void xlcClearUnitUnlocked(XLC_Context* ctx)
     }
     memset(&ctx->unit, 0, sizeof(ctx->unit));
     ctx->unitReady = 0;
+    xl6SourceReportFree(&ctx->debugSources);
 }
 
 static void xlcClearSourceUnlocked(XLC_Context* ctx)
@@ -5568,14 +5641,21 @@ static int xlcCompileTargetUnlocked(XLC_Context* ctx, int aot)
     int selection = xlNativeSelection(ctx->runtime, aot);
     if (ctx->unitReady && ctx->unit.importDeps.nativeSelection != selection) xlcClearUnitUnlocked(ctx);
     if (ctx->unitReady) return 1;
+    XL6_SourceReport* prior=ctx->sourceOverlay.report;
+    if ((ctx->debugMode || ctx->profile) && !prior) {
+        xl6SourceReportFree(&ctx->debugSources);
+        xl6SourceReportInit(&ctx->debugSources);
+        ctx->sourceOverlay.report=&ctx->debugSources;
+    }
     if ( ctx->sourceKind == XLC_SOURCE_FILE ) {
         ok = xlLoadUnitFromFile(ctx->runtime, &ctx->unit, ctx->sourcePath, &ctx->sourceOverlay, selection);
     } else if ( ctx->sourceKind == XLC_SOURCE_STRING ) {
         ok = xlLoadUnitFromSource(ctx->runtime, &ctx->unit, ctx->sourceText, ctx->virtualPath, &ctx->sourceOverlay, selection);
     } else {
         xlSetError(ctx->runtime, "compiler source is empty");
-        return 0;
+        ok=0;
     }
+    ctx->sourceOverlay.report=prior;
     if ( !ok ) {
         xl6CompileUnitFree(&ctx->unit);
         memset(&ctx->unit, 0, sizeof(ctx->unit));
@@ -5656,6 +5736,8 @@ static void xlcDestroyContextUnlocked(XLC_Context* ctx)
     runtime = ctx->runtime;
     ctx->runtime = NULL;
     xlcClearSourceUnlocked(ctx);
+    xrtFree(ctx->profile);
+    xrtValueRelease(ctx->profileSettings);
     xlStringListFree(&ctx->cSourceFiles);
     xl6SourceOverlayClear(&ctx->sourceOverlay);
     runtime->buildInputs=NULL;
@@ -5690,6 +5772,7 @@ XL_API void xlcDestroyContext(XLC_Context* ctx)
         return;
     }
     xlApiLock();
+    if (ctx->runtime && xl6PpCurrent()==&ctx->runtime->preprocessor) xl6PpBind(NULL);
     if ( !ctx->destroyRequested ) {
         ctx->destroyRequested = 1;
         if ( ctx->activeCalls == 0 ) {
@@ -5738,7 +5821,7 @@ XL_API int xlcSetNativeLinkage(XLC_Context* ctx, XLC_NativeLinkage linkage)
     return 1;
 }
 
-XL_API int xlcSetGcSections(XLC_Context* ctx, int enabled)
+XL6_CLI_API int xlcSetGcSections(XLC_Context* ctx, int enabled)
 {
     if (!ctx || !ctx->runtime) return 0;
     xlApiLock();
@@ -5747,7 +5830,18 @@ XL_API int xlcSetGcSections(XLC_Context* ctx, int enabled)
     return 1;
 }
 
-XL_API int xlcSetAotXrtCompiler(XLC_Context* ctx, const char* compiler, const char* support)
+/* CLI-only, set once before loading any source or resolving package paths. */
+XL6_CLI_API int xlcSelectTargetV1(XLC_Context* ctx, int target, const XL6_ClangOptions* options)
+{
+    if (!ctx || !ctx->runtime || !xl6TargetName(target) ||
+        (options && (options->target!=target || !options->compiler))) return 0;
+    ctx->runtime->preprocessor.preview=target;
+    ctx->runtime->preprocessor.targetExtensions=options?options->extensions:NULL;
+    ctx->runtime->clangOptions=options;
+    return target==XL6_HOST_TARGET || xl6PpBind(&ctx->runtime->preprocessor);
+}
+
+XL6_CLI_API int xlcSetAotXrtCompiler(XLC_Context* ctx, const char* compiler, const char* support)
 {
     if (!ctx || !ctx->runtime) return 0;
     XL_Context* runtime = ctx->runtime;
@@ -5910,6 +6004,48 @@ XL_API int xlcAddSourceString(XLC_Context* ctx, const char* virtualPath, const c
     ctx->sourceText = sourceCopy;
     xlApiUnlock();
     return 1;
+}
+
+XL_API int xlcSetDebugMode(XLC_Context* ctx,int enabled)
+{
+    if (!ctx || !ctx->runtime) return 0;
+    xlApiLock();
+    if (enabled && ctx->profile) { xlSetError(ctx->runtime,"Debug and profile are mutually exclusive"); xlApiUnlock(); return 0; }
+    if (ctx->debugMode!=(enabled!=0)) xlcClearUnitUnlocked(ctx);
+    ctx->debugMode=enabled!=0;
+    xlApiUnlock();
+    return 1;
+}
+
+#include "src/api/xl_profile_options.inc"
+
+XL_API int xlcSetProfile(XLC_Context* ctx,const char* settingsJson)
+{
+    if (!ctx || !ctx->runtime) return 0;
+    xlApiLock();
+    int ok=xlProfileConfigure(ctx,settingsJson);
+    xlApiUnlock();
+    return ok;
+}
+
+XL_API int xlcSetMacro(XLC_Context *ctx,const char *name,const char *value)
+{
+    if(!ctx || !ctx->runtime)return 0;
+    xlApiLock();
+    int ok=xl6PpSet(&ctx->runtime->preprocessor,name,value);
+    if(ok)xlcClearUnitUnlocked(ctx);
+    else xlSetError(ctx->runtime,"invalid or reserved macro name, value or allocation failure");
+    xlApiUnlock();
+    return ok;
+}
+
+XL_API void xlcClearMacros(XLC_Context *ctx)
+{
+    if(!ctx || !ctx->runtime)return;
+    xlApiLock();
+    xl6PpClear(&ctx->runtime->preprocessor);
+    xlcClearUnitUnlocked(ctx);
+    xlApiUnlock();
 }
 
 XL_API int xlcSetSourceOverlay(XLC_Context* ctx, const char* path, const char* source, size_t size)
@@ -6306,6 +6442,53 @@ XL_API int xlcComplete(XLC_Context* ctx,const char* queryPath,size_t byteOffset,
     xlLeaveWorkDir(&cwd);xlApiUnlock();return ok&&available;
 }
 
+XL_API int xlcPreprocess(XLC_Context *ctx,const char *outputPath,int target,int dump,int json)
+{
+    if(!ctx || !ctx->runtime || target<0 || target>3 || (dump && json))return 0;
+    XL_CwdScope cwd;
+    XL6_Output out;
+    XL6_DiagList diags;
+    int ok=0;
+    xlApiLock();
+    xlClearLastErrorUnlocked(ctx->runtime);
+    if(xlEnterWorkDir(ctx->runtime,&cwd)){
+        const char *path=xlcSourceLabel(ctx),*source=ctx->sourceText;
+        const XL6_SourceOverlayItem *item=NULL;
+        char *owned=NULL;size_t size=0;
+        if(ctx->sourceKind==XLC_SOURCE_FILE){
+            int status=xl6SourceOverlayLookup(&ctx->sourceOverlay,path,&item);
+            if(status>=0)source=item?item->text:(owned=xrtFileReadText(path,XENCODING_UTF8,XUTF_STRICT,&size));
+        }
+        if(!source)xlSetError(ctx->runtime,"cannot read preprocessor input");
+        else if(xlcOutputOpen(ctx->runtime,&out,outputPath,"cannot open preprocessor output")){
+            XL6_PpOptions options=ctx->runtime->preprocessor;
+            options.preview=target;
+            const XL6_PpOptions *saved=xl6PpCurrent();
+            xl6DiagInit(&diags);
+            ok=xl6PpBind(&options) && xl6PpPrint(&out,source,path,dump,json,&diags);
+            xl6PpBind(saved);
+            if(ok)ok=xlcOutputClose(ctx->runtime,&out,"cannot write preprocessor output");
+            else{
+                if(json && diags.count){
+                    xl6DiagPrintJson(&out,&diags,path,"pp",0);
+                    xlcOutputClose(ctx->runtime,&out,"cannot write preprocessor diagnostic");
+                }else xl6OutputDiscard(&out);
+                if(diags.count){
+                    const XL6_Diag *d=diags.items;
+                    char error[1536];
+                    snprintf(error,sizeof(error),"%s:%d:%d: [pp] %s",path,d->line,d->column,d->message);
+                    xlSetError(ctx->runtime,error);
+                }else xlSetError(ctx->runtime,"cannot preprocess input");
+            }
+            xl6DiagFree(&diags);
+        }
+        xrtFree(owned);
+        xlLeaveWorkDir(&cwd);
+    }
+    xlApiUnlock();
+    return ok;
+}
+
 XL_API int xlcEmitTokens(XLC_Context* ctx, const char* outputPath, int jsonOutput)
 {
     XL_CwdScope cwd;
@@ -6334,8 +6517,13 @@ XL_API int xlcEmitTokens(XLC_Context* ctx, const char* outputPath, int jsonOutpu
         if (status < 0) {
             xl6OutputDiscard(&out); ok = 0; rc = 1;
             xlSetError(ctx->runtime, "cannot resolve token source overlay identity");
-        } else rc = item ? xl6LexerDumpSourceTo(&out, item->text, jsonOutput) :
-                         xl6LexerDumpFileTo(&out, ctx->sourcePath, jsonOutput);
+        } else {
+            const XL6_PpOptions *saved=xl6PpCurrent();
+            rc=!xl6PpBind(&ctx->runtime->preprocessor) ? 1 :
+                item ? xl6LexerDumpInputTo(&out,item->text,ctx->sourcePath,jsonOutput) :
+                xl6LexerDumpFileTo(&out,ctx->sourcePath,jsonOutput);
+            xl6PpBind(saved);
+        }
     } else rc = 1;
     if ( ok ) {
         ok = xlcOutputClose(ctx->runtime, &out, "cannot write token output");
@@ -6469,8 +6657,12 @@ XL_API int xlcEmitC(XLC_Context* ctx, const char* outputPath)
         xlApiUnlock();
         return 0;
     }
-    ok = xlcCompileTargetUnlocked(ctx, 1) &&
-         xlEmitUnitCToFile(ctx->runtime, &ctx->unit, outputPath, NULL);
+    XL6_IrCgenOptions options = {0};
+    ok = xlcCompileTargetUnlocked(ctx, 1);
+    if (ok) {
+        xlProfileOptions(ctx, &options);
+        ok = xlEmitUnitCToFile(ctx->runtime, &ctx->unit, outputPath, ctx->profile ? &options : NULL);
+    }
     xlLeaveWorkDir(&cwd);
     xlApiUnlock();
     return ok;
@@ -6487,6 +6679,12 @@ XL_API int xlcEmitDebugC(XLC_Context* ctx, const char* outputPath, const char* d
     xlApiLock();
     xlClearLastErrorUnlocked(ctx->runtime);
     if ( !xlEnterWorkDir(ctx->runtime, &cwd) ) {
+        xlApiUnlock();
+        return 0;
+    }
+    if (ctx->profile) {
+        xlSetError(ctx->runtime,"Debug and profile are mutually exclusive");
+        xlLeaveWorkDir(&cwd);
         xlApiUnlock();
         return 0;
     }
@@ -6562,9 +6760,11 @@ XL_API int xlcEmitExe(XLC_Context* ctx, const char* outputExe)
         return 0;
     }
     if(!xlBeginBuildInputs(ctx->runtime,&previous)) { xlLeaveWorkDir(&cwd); xlApiUnlock(); return 0; }
+    XL6_IrCgenOptions profile={0};
+    xlProfileOptions(ctx,&profile);
     ok = xlcCompileTargetUnlocked(ctx, 1) &&
          xlCompileUnitToExternalOutputWithC(ctx->runtime, &ctx->unit,
-             outputExe, TCC_OUTPUT_EXE, "exe", NULL,
+             outputExe, TCC_OUTPUT_EXE, "exe", ctx->profile?&profile:NULL,
              &ctx->cSourceFiles);
     ok=xlEndBuildInputs(ctx->runtime,previous,ok,outputExe);
     xlLeaveWorkDir(&cwd);
@@ -6575,6 +6775,7 @@ XL_API int xlcEmitExe(XLC_Context* ctx, const char* outputExe)
 XL_API int xlcEmitDebugExe(XLC_Context* ctx, const char* outputExe, const char* debugSourcePath)
 {
     XL_CwdScope cwd;
+    XL6_BuildInputs* previous;
     int ok;
 
     if ( ctx == NULL || ctx->runtime == NULL ) {
@@ -6586,17 +6787,29 @@ XL_API int xlcEmitDebugExe(XLC_Context* ctx, const char* outputExe, const char* 
         xlApiUnlock();
         return 0;
     }
+    if(!xlBeginBuildInputs(ctx->runtime,&previous)) { xlLeaveWorkDir(&cwd); xlApiUnlock(); return 0; }
+    if (ctx->profile) {
+        xlSetError(ctx->runtime,"Debug and profile are mutually exclusive");
+        xlEndBuildInputs(ctx->runtime,previous,0,outputExe);
+        xlLeaveWorkDir(&cwd);xlApiUnlock();return 0;
+    }
+    int priorDebug=ctx->debugMode;
+    ctx->debugMode=1;
     if ( xlcCompileTargetUnlocked(ctx, 1) ) {
         XL6_IrCgenOptions options;
         memset(&options, 0, sizeof(options));
         options.debugMode = 1;
         options.debugSourcePath = debugSourcePath;
+        options.debugSourceText = ctx->sourceText;
+        options.debugReport=ctx->buildInputs?&ctx->buildInputs->sources:&ctx->debugSources;
         ok = xlCompileUnitToExternalOutputWithC(ctx->runtime, &ctx->unit,
             outputExe, TCC_OUTPUT_EXE, "debug exe", &options,
             &ctx->cSourceFiles);
     } else {
         ok = 0;
     }
+    ctx->debugMode=priorDebug;
+    ok=xlEndBuildInputs(ctx->runtime,previous,ok,outputExe);
     xlLeaveWorkDir(&cwd);
     xlApiUnlock();
     return ok;
@@ -6626,7 +6839,7 @@ XL_API int xlcEmitSharedLibrary(XLC_Context* ctx, const char* outputDll)
     return ok;
 }
 
-XL_API int xlcEmitStaticLibrary(XLC_Context* ctx, const char* outputArchive,
+XL6_CLI_API int xlcEmitStaticLibrary(XLC_Context* ctx, const char* outputArchive,
                                 const char* outputHeader, const char* guardName)
 {
     XL_CwdScope cwd;
@@ -6679,8 +6892,16 @@ XL_API XL_Module* xlcRelocateModule(XLC_Context* ctx)
         xlApiUnlock();
         return NULL;
     }
+    XL6_IrCgenOptions debug={0};
+    xlProfileOptions(ctx,&debug);
+    if (ctx->debugMode) {
+        debug.debugMode=1;
+        debug.debugSourcePath=ctx->sourceText?ctx->virtualPath:ctx->sourcePath;
+        debug.debugSourceText=ctx->sourceText;
+        debug.debugReport=ctx->buildInputs?&ctx->buildInputs->sources:&ctx->debugSources;
+    }
     module = xlcCompileUnlocked(ctx) ? xlCompileUnitToModuleWithC(
-        ctx->runtime, &ctx->unit, NULL, &ctx->cSourceFiles) : NULL;
+        ctx->runtime, &ctx->unit, (ctx->debugMode||ctx->profile)?&debug:NULL, &ctx->cSourceFiles) : NULL;
     xlLeaveWorkDir(&cwd);
     xlApiUnlock();
     return module;
@@ -6714,8 +6935,16 @@ XL_API int xlcRun(XLC_Context* ctx, int argc, char** argv)
         xlApiUnlock();
         return 0;
     }
+    XL6_IrCgenOptions debug={0};
+    xlProfileOptions(ctx,&debug);
+    if (ctx->debugMode) {
+        debug.debugMode=1;
+        debug.debugSourcePath=ctx->sourceText?ctx->virtualPath:ctx->sourcePath;
+        debug.debugSourceText=ctx->sourceText;
+        debug.debugReport=ctx->buildInputs?&ctx->buildInputs->sources:&ctx->debugSources;
+    }
     module = xlcCompileUnlocked(ctx) ? xlCompileUnitToModuleWithC(
-        ctx->runtime, &ctx->unit, NULL, &ctx->cSourceFiles) : NULL;
+        ctx->runtime, &ctx->unit, (ctx->debugMode||ctx->profile)?&debug:NULL, &ctx->cSourceFiles) : NULL;
     ok = module != NULL && xlRunModuleMainUnlocked(ctx->runtime, module, NULL, argc > 0 ? argc : 0, argv);
     xlDestroyModuleUnlocked(module);
     xlLeaveWorkDir(&cwd);
@@ -6798,7 +7027,7 @@ XL_API int xlcGetLastExitCode(XLC_Context* ctx)
 }
 #endif
 
-XL_API int xlLastErrorWasReportedV1(const XL_Context* ctx)
+XL6_CLI_API int xlLastErrorWasReportedV1(const XL_Context* ctx)
 { return ctx != NULL && ctx->lastErrorReported; }
 
 const char* xlGetLastError(XL_Context* ctx)

@@ -57,6 +57,15 @@ static void xlcShellPrintHelp(void)
 {
     xl6ConsolePuts(XL6_CONSOLE_STDOUT, "Usage:\n");
     xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl --version [--json]\n");
+    xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl dap   (Debug Adapter Protocol over stdio)\n");
+    xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl dbg <file.xl|file.xlp> [--break [file:]line] [--stop-on-entry] [-- args...]\n");
+    xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl build <file.xl|file.xlp> --debug [-o output]\n");
+    xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl sdk list | install <target> [--clang path] [--sysroot dir] [--ndk dir] [--api-level N] [--extlibs dir]\n");
+    xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl build <file.xl|project.xlp> [--target win_x64|linux_x64|android_arm64] [--cc tcc|clang] [-O0|-O1|-O2|-O3|-Os|-Oz] [-flto] [--strip] [--activity|--android-exe]\n");
+    xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl pp <file.xl|file.xlp> [--target win_x64|linux_x64|android_arm64] [--dump-macros|--json] [--emit file]\n");
+    xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xlang inputs accept -DNAME[=value] and -UNAME before --\n");
+    xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl profile <file.xl|project.xlp> [--method timing|trace|sample] [--out report.xlprof] [--jit]\n"
+        "  xl profile report|diff|start|stop ... (xl profile --help)\n");
     xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl lex <file.xl> [--format text|json] [--emit output.tokens]\n");
     xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl parse <file.xl> [--format tree|json] [--source-ranges --json] [--emit output.ast]\n");
     xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl check <file.xl> [--json [--source-report] [--semantic-index] [--completion-at source.xl byteOffset]] [--source-overlay source.xl snapshot.utf8 ...]\n");
@@ -489,6 +498,9 @@ typedef struct XLC_ShellProject {
     char dir[512];
     XLC_ShellStringList cSources;
     XLC_ShellStringList resources;
+    XLC_ShellStringList defines, targetDefines, targetSources;
+    char optimization[4];
+    int hasTargets,hasDefines;
 } XLC_ShellProject;
 
 static char* xlcShellDupText(const char* text)
@@ -564,6 +576,9 @@ static void xlcShellProjectFree(XLC_ShellProject* project)
     xrtFree(project->nativeLinkage);
     xlcShellStringListFree(&project->cSources);
     xlcShellStringListFree(&project->resources);
+    xlcShellStringListFree(&project->defines);
+    xlcShellStringListFree(&project->targetDefines);
+    xlcShellStringListFree(&project->targetSources);
     memset(project, 0, sizeof(*project));
 }
 
@@ -793,6 +808,78 @@ static int xlcShellJsonReadStringArray(XLC_ShellJson* json, XLC_ShellStringList*
     }
 }
 
+#ifdef _WIN32
+#define XLC_NATIVE_TARGET "win_x64"
+#else
+#define XLC_NATIVE_TARGET "linux_x64"
+#endif
+static const char *xlcShellTarget=XLC_NATIVE_TARGET;
+
+static int xlcShellTargets(XLC_ShellJson *json,XLC_ShellProject *project)
+{
+    int selected=0;
+    if(!xlcShellJsonConsume(json,'{'))return 0;
+    if(xlcShellJsonConsume(json,'}'))return 1;
+    for(;;){
+        char *target=xlcShellJsonReadString(json);
+        if(!target)return 0;
+        int match=!strcmp(target,xlcShellTarget);
+        xrtFree(target);
+        if(!xlcShellJsonConsume(json,':'))return 0;
+        if(!match){
+            if(!xlcShellJsonSkipValue(json))return 0;
+        }else{
+            int defs=0,sources=0;
+            if(selected++ || !xlcShellJsonConsume(json,'{'))return 0;
+            if(!xlcShellJsonConsume(json,'}'))for(;;){
+                char *key=xlcShellJsonReadString(json);
+                if(!key)return 0;
+                int ok=xlcShellJsonConsume(json,':');
+                if(ok && !strcmp(key,"xlDefines"))ok=!defs++ && xlcShellJsonReadStringArray(json,&project->targetDefines);
+                else if(ok && !strcmp(key,"cSources"))ok=!sources++ && xlcShellJsonReadStringArray(json,&project->targetSources);
+                else if(ok && !strcmp(key,"optimization")) {
+                    char* value=xlcShellJsonReadString(json);
+                    ok=!project->optimization[0] && value && strlen(value)==3 &&
+                        !strncmp(value,"-O",2) && strchr("0123sz",value[2]);
+                    if(ok) memcpy(project->optimization,value,4);
+                    xrtFree(value);
+                }
+                else if(ok)ok=xlcShellJsonSkipValue(json);
+                xrtFree(key);
+                if(!ok)return 0;
+                if(xlcShellJsonConsume(json,'}'))break;
+                if(!xlcShellJsonConsume(json,','))return 0;
+            }
+        }
+        if(xlcShellJsonConsume(json,'}'))return 1;
+        if(!xlcShellJsonConsume(json,','))return 0;
+    }
+}
+
+static int xlcShellDefine(XLC_Context *ctx,const char *entry,int undef)
+{
+    const char *eq=strchr(entry,'=');
+    size_t n=eq?(size_t)(eq-entry):strlen(entry);
+    char name[513];
+    if(!n || n>512 || (undef && eq))return 0;
+    memcpy(name,entry,n);name[n]=0;
+    return xlcSetMacro(ctx,name,undef?NULL:(eq?eq+1:"1"));
+}
+
+static int xlcShellDefines(XLC_Context *ctx,const XLC_ShellStringList *entries)
+{
+    for(size_t i=0;i<entries->count;++i){
+        const char *entry=entries->items[i];
+        size_t n=strcspn(entry,"=");
+        for(size_t j=0;j<i;++j){
+            const char *previous=entries->items[j];
+            if(n==strcspn(previous,"=") && !memcmp(previous,entry,n))return 0;
+        }
+        if(!xlcShellDefine(ctx,entry,0))return 0;
+    }
+    return 1;
+}
+
 static int xlcShellProjectParseRoot(XLC_ShellJson* json, XLC_ShellProject* project)
 {
     if ( !xlcShellJsonConsume(json, '{') ) {
@@ -826,6 +913,10 @@ static int xlcShellProjectParseRoot(XLC_ShellJson* json, XLC_ShellProject* proje
         } else if ( strcmp(key, "entry") == 0 ) {
             xrtFree(project->entry);
             project->entry = xlcShellJsonReadString(json);
+        } else if (!strcmp(key,"xlDefines")) {
+            if(project->hasDefines++ || !xlcShellJsonReadStringArray(json,&project->defines)){xrtFree(key);return 0;}
+        } else if (!strcmp(key,"targetOptions")) {
+            if(project->hasTargets++ || !xlcShellTargets(json,project)){xrtFree(key);return 0;}
         } else if ( strcmp(key, "cSources") == 0 ) {
             if ( !xlcShellJsonReadStringArray(json, &project->cSources) ) {
                 xrtFree(key);
@@ -945,6 +1036,16 @@ static int xlcShellProjectLoad(XLC_Context* ctx, const char* path, XLC_ShellProj
         json.pos = 3;
     }
     ok = xlcShellProjectParseRoot(&json, project);
+    if(ok && (!xlcShellDefines(ctx,&project->defines) || !xlcShellDefines(ctx,&project->targetDefines))){
+        xl6ConsolePuts(XL6_CONSOLE_STDERR,"invalid, duplicate or reserved xlDefines entry\n");
+        ok=0;
+    }
+    for(size_t i=0;ok && i<project->targetSources.count;++i){
+        const char *item=project->targetSources.items[i];
+        size_t j=0;
+        while(j<project->cSources.count && strcmp(project->cSources.items[j],item))++j;
+        if(j==project->cSources.count)ok=xlcShellStringListAppend(&project->cSources,item);
+    }
     xrtFree(text);
     if ( !ok || !xlcShellProjectValidate(path, project) ) {
         if ( ok ) {
@@ -1099,7 +1200,11 @@ static int xlcShellDefaultBuildOutput(char* out, size_t outSize, const char* inp
 
 static int xlcShellOptionTakesValue(const char* arg)
 {
-    return xlcShellTextEquals(arg, "--input-report") ||
+    return xlcShellTextEquals(arg,"--cc") || xlcShellTextEquals(arg,"--clang") ||
+           xlcShellTextEquals(arg,"--api-level") || xlcShellTextEquals(arg,"--sysroot") ||
+           xlcShellTextEquals(arg,"--ndk") || xlcShellTextEquals(arg,"--extlibs") ||
+           xlcShellTextEquals(arg,"--target") || xlcShellTextEquals(arg,"-D") ||
+           xlcShellTextEquals(arg,"-U") || xlcShellTextEquals(arg, "--input-report") ||
            xlcShellTextEquals(arg, "--emit") ||
            xlcShellTextEquals(arg, "--backend") ||
            xlcShellTextEquals(arg, "--native-linkage") ||
@@ -1190,6 +1295,8 @@ static int xlcShellParseNativeLinkage(const char* text, XLC_NativeLinkage* value
     return 1;
 }
 
+#include "src/driver/xl6_sdk.inc"
+
 static int xlcShellApplyContextOptions(XLC_Context* ctx, int argc, char** argv)
 {
     const char* backend;
@@ -1203,6 +1310,8 @@ static int xlcShellApplyContextOptions(XLC_Context* ctx, int argc, char** argv)
             return 0;
         }
     }
+    if (!xlChooseTool(argc,argv) ||
+        !xlcSelectTargetV1(ctx,xlSelectedTarget,xlTool.compiler?&xlTool:NULL)) return 0;
     backend = xlcShellFindValue(argc, argv, "--backend", 3);
     if ( backend != NULL ) {
         if ( xlcShellTextEquals(backend, "xlir") ) {
@@ -1287,10 +1396,6 @@ static int xlcShellApplyContextOptions(XLC_Context* ctx, int argc, char** argv)
                 return 0;
             }
             if (!xlcSetGcSections(ctx, 1)) return 0;
-        } else if (xlcShellTextEquals(argv[1], "build") && strncmp(argv[i], "-O", 2) == 0) {
-            xl6ConsolePrintf(XL6_CONSOLE_STDERR,
-                "xl build does not support optimization flag '%s'\n", argv[i]);
-            return 0;
         } else if ( argv[i] != NULL && argv[i][0] != '-' ) {
             /* Extra C sources are wrapped with the generated module header; other paths stay link inputs. */
             if ( xlcShellIsCSourcePath(argv[i]) ) {
@@ -1307,6 +1412,8 @@ static int xlcShellApplyContextOptions(XLC_Context* ctx, int argc, char** argv)
     return 1;
 }
 
+/* Non-NULL only inside the short-lived profile compiler child. */
+static const char* xlProfileSettings;
 static XLC_Context* xlcShellCreateContext(int argc, char** argv)
 {
     XLC_ContextOptions options;
@@ -1350,7 +1457,8 @@ static XLC_Context* xlcShellCreateContext(int argc, char** argv)
     if (xlcShellFindValue(argc,argv,"--input-report",3) && !xlcBeginInputReport(ctx)) {
         xl6ConsolePrintf(XL6_CONSOLE_STDERR,"%s\n",xlcGetLastError(ctx)); xlcDestroyContext(ctx); return NULL;
     }
-    if ((xrtCompiler && !xlcSetAotXrtCompiler(ctx, xrtCompiler, xrtSupport)) ||
+    if ((xlProfileSettings && !xlcSetProfile(ctx,xlProfileSettings)) ||
+        (xrtCompiler && !xlcSetAotXrtCompiler(ctx, xrtCompiler, xrtSupport)) ||
         !xlcShellApplyContextOptions(ctx, argc, argv)) {
         xl6ConsolePrintf(XL6_CONSOLE_STDERR, "%s\n", xlcGetLastError(ctx));
         xlcDestroyContext(ctx);
@@ -1394,6 +1502,10 @@ static int xlcShellAddProject(XLC_Context* ctx, const char* file)
         return 0;
     }
     ok = 1;
+    if (xlTool.compiler && project.optimization[0] && !xlOptimizationExplicit) {
+        memcpy(xlProjectOptimization,project.optimization,4);
+        xlTool.optimization=xlProjectOptimization;
+    }
     if (project.nativeLinkage) {
         XLC_NativeLinkage linkage;
         if (!xlcShellParseNativeLinkage(project.nativeLinkage, &linkage)) {
@@ -1441,6 +1553,34 @@ static int xlcShellAddInputFile(XLC_Context* ctx, const char* file)
     return xlcShellAddFile(ctx, file);
 }
 
+/* Apply overrides only after the entry project's defaults have been read. */
+static int xlcShellOverrides(XLC_Context *ctx,int argc,char **argv)
+{
+    for(int i=3;i<argc;++i){
+        const char *a=argv[i];
+        if(!strcmp(a,"--"))break;
+        if(!strcmp(a,"--source-overlay") || !strcmp(a,"--completion-at")){i+=2;continue;}
+        if(a[0]=='-' && (a[1]=='D' || a[1]=='U')){
+            const char *value=a[2]?a+2:(++i<argc?argv[i]:NULL);
+            if(!value || !xlcShellDefine(ctx,value,a[1]=='U')){
+                xl6ConsolePrintf(XL6_CONSOLE_STDERR,"invalid or reserved macro: %s\n",value?value:a);
+                return 0;
+            }
+        }else if(xlcShellOptionTakesValue(a))++i;
+    }
+    return 1;
+}
+
+static int xlcShellDoPp(XLC_Context *ctx,int argc,char **argv)
+{
+    int dump=xlcShellHasFlag(argc,argv,"--dump-macros");
+    if(dump && xlcShellHasJson(argc,argv)){
+        xl6ConsolePuts(XL6_CONSOLE_STDERR,"--dump-macros and --json are exclusive\n");return 0;
+    }
+    return xlcPreprocess(ctx,xlcShellFindValue(argc,argv,"--emit",3),
+        xlSelectedTarget,dump,xlcShellHasJson(argc,argv));
+}
+
 static int xlcShellRunWithFileEx(int argc, char** argv, int (*proc)(XLC_Context*, int, char**), int printLastError)
 {
     XLC_Context* ctx;
@@ -1450,7 +1590,7 @@ static int xlcShellRunWithFileEx(int argc, char** argv, int (*proc)(XLC_Context*
     if ( ctx == NULL ) {
         return 1;
     }
-    if ( !xlcShellAddInputFile(ctx, xlcShellFileArg(argc, argv)) ) {
+    if ( !xlcShellAddInputFile(ctx, xlcShellFileArg(argc, argv)) || !xlcShellOverrides(ctx,argc,argv) ) {
         xlcDestroyContext(ctx);
         return 1;
     }
@@ -1462,6 +1602,7 @@ static int xlcShellRunWithFileEx(int argc, char** argv, int (*proc)(XLC_Context*
         }
     }
     xlcDestroyContext(ctx);
+    xlToolClear();
     return rc;
 }
 
@@ -1588,6 +1729,7 @@ static int xlcShellDoRun(XLC_Context* ctx, int argc, char** argv)
         }
         runArgs[runArgCount++] = argv[i];
     }
+    if (xlcShellHasFlag(argc,argv,"--debug") && !xlcSetDebugMode(ctx,1)) return 0;
     return xlcRun(ctx, runArgCount, runArgs);
 }
 
@@ -1601,7 +1743,7 @@ static int xlcShellRunRunCommand(int argc, char** argv)
     if ( ctx == NULL ) {
         return 1;
     }
-    if ( !xlcShellAddInputFile(ctx, xlcShellFileArg(argc, argv)) ) {
+    if ( !xlcShellAddInputFile(ctx, xlcShellFileArg(argc, argv)) || !xlcShellOverrides(ctx,argc,argv) ) {
         xlcDestroyContext(ctx);
         return 1;
     }
@@ -1801,11 +1943,28 @@ static int xlcShellDoBuild(XLC_Context* ctx, int argc, char** argv)
     int ok;
 
     if (!xlcShellSelectSharedOutput(argc, argv, &buildShared)) return 0;
+    if (xlSelectedTarget==XL6_TARGET_ANDROID && !buildStatic) {
+        if (xlcShellHasFlag(argc,argv,"--android-exe") && buildShared) return 0;
+        buildShared=!xlcShellHasFlag(argc,argv,"--android-exe");
+    }
+    int debug = xlcShellHasFlag(argc,argv,"--debug");
+    if (debug && (buildStatic || buildShared)) {
+        xl6ConsolePuts(XL6_CONSOLE_STDERR, "--debug requires executable output\n");
+        return 0;
+    }
     if (buildStatic && buildShared) {
         xl6ConsolePuts(XL6_CONSOLE_STDERR, "--static conflicts with shared library output\n");
         return 0;
     }
     output = xlcShellFindValue(argc, argv, "-o", 3);
+    if (output==NULL && xlTool.compiler && !buildStatic) {
+        char base[256];
+        xlcShellBaseNoExt(base,sizeof(base),xlcShellFileArg(argc,argv));
+        snprintf(defaultOutput,sizeof(defaultOutput),"%s%s%s",
+            buildShared && xlSelectedTarget!=XL6_TARGET_WIN?"lib":"",base,
+            xlSelectedTarget==XL6_TARGET_WIN?(buildShared?".dll":".exe"):(buildShared?".so":""));
+        output=defaultOutput;
+    }
     if ( output == NULL ) {
         if ( buildStatic || buildShared ) {
             xl6ConsolePuts(XL6_CONSOLE_STDERR, "library build requires -o <output>\n");
@@ -1827,7 +1986,7 @@ static int xlcShellDoBuild(XLC_Context* ctx, int argc, char** argv)
     } else if ( buildShared ) {
         ok = xlcEmitSharedLibrary(ctx, output);
     } else {
-        ok = xlcEmitExe(ctx, output);
+        ok = debug ? xlcEmitDebugExe(ctx,output,xlcShellFileArg(argc,argv)) : xlcEmitExe(ctx, output);
     }
     if (ok && xlcShellFindValue(argc,argv,"--input-report",3))
         ok=xlcWriteInputReport(ctx,output,xlcShellFindValue(argc,argv,"--input-report",3));
@@ -1870,6 +2029,14 @@ static int xlcShellBuildC(int argc, char** argv)
     if ( ctx == NULL ) {
         return 1;
     }
+    if (xlTool.compiler) {
+        xlcShellProjectKind[0]=0;
+        int success=xlcAddSourceString(ctx,"__xl_native_entry.xl","\n") &&
+            xlcAddCSourceFile(ctx,cInputs[0]) && xlcShellDoBuild(ctx,argc,argv);
+        if (!success && xlcGetLastError(ctx)) xl6ConsolePrintf(XL6_CONSOLE_STDERR,"%s\n",xlcGetLastError(ctx));
+        xlcDestroyContext(ctx);
+        return success?0:1;
+    }
     runtime = xlcRuntimeContext(ctx);
     if ( buildShared ) {
         ok = runtime != NULL && xlCompileCSourceFilesToSharedLibrary(runtime, cInputs, cInputCount, output);
@@ -1910,8 +2077,26 @@ static int xlcShellImpdef(int argc, char** argv)
 #define XLC_SHELL_MAX_RUN_ARGS 128
 #define XLC_SHELL_MAX_ENV_ITEMS 4
 
+#include "src/debug/xld_session.inc"
+#include "src/debug/xld_cli.inc"
+#include "src/debug/xld_dap.inc"
+#include "src/profile/xlp_cli.inc"
+
 int xlcShellMain(int argc, char** argv)
 {
+    if (argc>=2 && !strcmp(argv[1],"profile")) return xlpCli(argc,argv);
+    if (argc>=5 && !strcmp(argv[1],"__profile_compile")) {
+        size_t len=0;
+        char* json=xrtFileReadTextLimit(argv[2],XENCODING_UTF8,XUTF_STRICT,1024*1024,&len);
+        if (!json || !len || (strcmp(argv[3],"build") && strcmp(argv[3],"run"))) { xrtFree(json);return 2; }
+        xlProfileSettings=json;
+        int code=xlcShellMain(argc-2,argv+2);
+        xlProfileSettings=NULL;
+        xrtFree(json);
+        return code;
+    }
+    if (argc==2 && !strcmp(argv[1],"dap")) return xldDap();
+    if (argc>=2 && !strcmp(argv[1],"dbg")) return xldCli(argc,argv);
     const char* cmd;
     if (argc >= 2 && xlcShellTextEquals(argv[1], "--version")) {
         if (argc == 2) {
@@ -1982,6 +2167,7 @@ int xlcShellMain(int argc, char** argv)
         return 0;
     }
     cmd = argv[1];
+    if (!strcmp(cmd,"sdk")) return xlSdkCommand(argc,argv);
     if ( xlcShellTextEquals(cmd, "help") || xlcShellTextEquals(cmd, "--help") || xlcShellTextEquals(cmd, "-h") ) {
         xlcShellPrintHelp();
         return 0;
@@ -1989,6 +2175,7 @@ int xlcShellMain(int argc, char** argv)
     if ( xlcShellTextEquals(cmd, "impdef") ) {
         return xlcShellImpdef(argc, argv);
     }
+    if (xlcShellTextEquals(cmd,"pp"))return xlcShellRunWithFile(argc,argv,xlcShellDoPp);
     if ( xlcShellTextEquals(cmd, "lex") ) {
         return xlcShellRunWithFile(argc, argv, xlcShellDoLex);
     }
