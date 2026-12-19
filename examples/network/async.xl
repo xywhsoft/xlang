@@ -41,7 +41,7 @@ func main(...) as int
         end)
         router.freeze()
         auto config = http.HttpServer.defaults()
-        config.RequestTimeout = 5000
+        config.RequestTimeout = 3000
         auto service = router.start(engine, NetAddress.loopback(4, 0), config)
         try
             int port = int(service.localPort())
@@ -57,10 +57,14 @@ func main(...) as int
                 try
                     assert job.data() == "work" and not job.cancelled
                     wire.expect(engine, port, b"GET /ready HTTP/1.1\r\nHost: localhost\r\n\r\n", 200, b"ok")
+                    // Pipeline another request while this connection is still waiting.
+                    assert first.send(b"GET /ready HTTP/1.1\r\nHost: localhost\r\n\r\n") == NetStatus.ok
                     assert job.reply(200, "text/plain", b"done")
                     assert not job.reply(200, "text/plain", b"again")
                     assert wire.responseHead(first).statusCode == 200
                     assert wire.take(first, 4) == b"done"
+                    assert wire.responseHead(first).statusCode == 200
+                    assert wire.take(first, 2) == b"ok"
                 finally
                     job.close()
                 end
@@ -103,6 +107,36 @@ func main(...) as int
                 assert not cancelled.reply(200, "text/plain", b"late")
             finally
                 cancelled.close()
+            end
+
+            // A connected peer can also time out while the application is busy.
+            auto waiting = openClient(engine, port, "/slow")
+            auto expired = takeJob(queue)
+            try
+                assert wire.responseHead(waiting).statusCode == 504
+                for n in range(200)
+                    if expired.cancelled then break end
+                    time.sleep(10)
+                end
+                assert expired.cancelled
+                assert not expired.reply(200, "text/plain", b"late")
+            finally
+                expired.close()
+                waiting.close()
+            end
+
+            // Stop accepting connections with one response still in flight.
+            auto last = openClient(engine, port, "/slow")
+            auto finalJob = takeJob(queue)
+            try
+                assert service.drain()
+                assert finalJob.reply(200, "text/plain", b"last")
+                assert wire.responseHead(last).statusCode == 200
+                assert wire.take(last, 4) == b"last"
+                assert queue.count == c_size(0)
+            finally
+                finalJob.close()
+                last.close()
             end
         finally
             xweb.stop(service)

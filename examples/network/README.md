@@ -2,7 +2,7 @@
 
 先在 Windows SDK 目录打开终端。每个工程的正常入口可供浏览器或另一个终端连接，检查入口使用随机回环端口，完成断言后自动关闭。教学服务只绑定本机。源码仓库维护者先在仓库根目录运行 `python tools/network_sdk.py --check`，随后进入 `release/win_x64`。工具给示例工程安装私有依赖并记录摘要，保留旧项目使用的全局库。可用 `--out` 指定全新目录。
 
-## N01–N04 传输
+## N01–N05 传输
 
 ```powershell
 ./xl.exe run examples/network/transport.xl
@@ -50,7 +50,7 @@
 ## N05–N08、H06、H08 与任务清单
 
 * N05 在 transport.xl 的 broadcast 中，两个 TCP 客户端共享一条广播。修改接收顺序，观察每个流独立收取的内容。
-* N06–N08 运行 `./xl.exe run examples/network/async.xlp`。有意占满一个队列槽，再访问慢接口得到 503，健康检查仍能及时返回。客户断开后迟到的响应被拒绝，退出前等待引擎关闭。
+* N06–N08 运行 `./xl.exe run examples/network/async.xlp`。有意占满一个队列槽，再访问慢接口得到 503，健康检查仍能及时返回。同一连接连续发送慢请求与健康检查，响应按请求顺序送达。客户端断开或超时收到 504 后，迟到的提交都会被拒绝。最后一次测试在请求处理过程中开始排空，收到完整回复后才等待引擎退出。
 * H08 同一工程通过真实 HTTP/1.1 连接接收两个 SSE 事件。第一个事件读取成功后才生产第二个。预期输出 N06 N07 N08 H08 OK。
 * H06 运行 `./xl.exe run examples/network/tasks.xlp`，另开终端执行 `curl.exe -i -H "Range: bytes=2-4" http://127.0.0.1:8082/download`。应返回 206 和 234。练习请求超出文件长度的区间。
 * W04–W05 任务服务使用当前工作目录的 tasks.sqlite。测试入口 `./xl.exe run examples/network/tasks.xlp -- check` 使用独立内存库，成功打印 H06 W04 W05 OK。交互模式按 Ctrl+C 请求退出。
