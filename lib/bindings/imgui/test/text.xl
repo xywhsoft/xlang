@@ -1,0 +1,43 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    auto other = imgui.Context()
+    int calls = 0
+    imgui.TextFilter filter = func(c_int code) as c_int
+        calls += 1
+        other.makeCurrent()
+        if code == 33 then return 0 end
+        if code == 97 then return 65 end
+        return code
+    end
+    string value = ""
+    int frame = 0
+    while frame < 5
+        if frame == 2 then ui.addText("a!蓝") end
+        if frame == 3 then ui.addText("红") end
+        if frame == 4 then ui.addText("b") end
+        ui.newFrame(640, 480)
+        ui.beginWindow("Edit")
+        if frame == 0 then imgui.ImGui_SetKeyboardFocusHere() end
+        auto edited = ui.inputText("Name", value, 5, "enter", 0, filter)
+        value = edited.value
+        if frame == 2 then assert edited.accepted and value == "A蓝" end
+        if frame == 3 then assert not edited.accepted and value == "A蓝" end
+        ui.endWindow()
+        ui.render()
+        frame += 1
+    end
+    assert value == "A蓝b" and calls == 5
+    ui.newFrame(640, 480)
+    ui.beginWindow("Edit")
+    auto simple = ui.inputText("Simple", "Z", 1)
+    auto note = ui.inputTextMultiline("Notes", "Line\n行", 8, 130, 60, imgui.ImGuiInputTextFlags_WordWrap)
+    ui.endWindow()
+    ui.render()
+    other.close()
+    ui.close()
+    assert not simple.accepted and simple.value == "Z"
+    assert not note.accepted and note.value == "Line\n行"
+    print("ImGui text input ok")
+end

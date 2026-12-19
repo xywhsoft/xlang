@@ -1,0 +1,99 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    auto other = imgui.Context()
+    auto columns = [imgui.TableColumn("Count", 41)]
+    int rejected = 0
+    imgui.TableCell simple = func(int row, int col)
+        ui.text(string(row))
+    end
+    try
+        ui.table("outside", columns, 1, simple)
+    catch RuntimeError e
+        rejected += 1
+    end
+    ui.newFrame(640, 480)
+    ui.beginWindow("Bounds", 400, 280)
+    try
+        ui.table("columns", [], 1, simple)
+    catch ValueError e
+        rejected += 1
+    end
+    try
+        ui.table("limit", columns, 2147483647, simple)
+    catch ValueError e
+        rejected += 1
+    end
+    try
+        ui.table("hidden", columns, 1, simple, includeRow=1)
+    catch ValueError e
+        rejected += 1
+    end
+    try
+        ui.table("NUL", [imgui.TableColumn("a\0b")], 1, simple)
+    catch ValueError e
+        rejected += 1
+    end
+    assert rejected == 5
+    ui.cancelFrame()
+    int attempts = 0
+    imgui.TableSort sort = func(array<imgui.SortKey> keys)
+        attempts += 1
+        assert keys.length == 1 and keys[0].id == 41
+        other.makeCurrent()
+        if attempts == 1 then throw ValueError "Data not ready" end
+    end
+    imgui.TableCell bad = func(int row, int col)
+        try
+            ui.close()
+        catch RuntimeError e
+            rejected += 1
+        end
+        try
+            ui.cancelFrame()
+        catch RuntimeError e
+            rejected += 1
+        end
+        try
+            ui.endWindow()
+        catch RuntimeError e
+            rejected += 1
+        end
+        try
+            ui.beginWindow("invalid")
+        catch RuntimeError e
+            rejected += 1
+        end
+        try
+            ui.table("invalid", columns, 1, simple)
+        catch RuntimeError e
+            rejected += 1
+        end
+        ui.text("partial")
+        other.makeCurrent()
+        throw ValueError "Stop this row"
+    end
+    for i in range(4)
+        ui.newFrame(640, 480)
+        ui.beginWindow("Grid", 380, 360)
+        try
+            if i < 2 then
+                ui.table("items", columns, 10000, bad, sort, 125)
+                assert false
+            else
+                assert ui.table("items", columns, 10000, simple, sort, 125)
+            end
+        catch ValueError e
+            rejected += 1
+        end
+        ui.text("Still usable")
+        assert ui.table("summary", columns, 1, simple, height=60)
+        ui.endWindow()
+        ui.render()
+    end
+    assert attempts == 2 and rejected == 12
+    ui.close()
+    other.close()
+    print("ImGui table lifetime ok")
+end

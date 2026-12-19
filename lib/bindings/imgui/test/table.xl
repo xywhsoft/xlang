@@ -1,0 +1,52 @@
+import imgui
+
+class State
+    array<imgui.SortKey> keys = []
+end
+
+func main(...)
+    auto ui = imgui.Context()
+    auto other = imgui.Context()
+    auto columns = [imgui.TableColumn("Name", 19, true), imgui.TableColumn("Units", 22, true, true)]
+    auto saved = State()
+    int visits = 0
+    int calls = 0
+    int forced = 0
+    int last = -1
+    imgui.TableSort sort = func(array<imgui.SortKey> keys)
+        calls += 1
+        saved.keys = keys
+        other.makeCurrent()
+    end
+    imgui.TableCell cell = func(int row, int col)
+        assert imgui.ImGui_TableGetColumnIndex() == c_int(col)
+        if col == 0 then
+            assert row > last
+            last = row
+            visits += 1
+            if row == 5555 then forced += 1 end
+        end
+        ui.text(string(row))
+        other.makeCurrent()
+    end
+    for i in range(4)
+        ui.newFrame(640, 480)
+        ui.beginWindow("Inventory", 480, 350)
+        last = -1
+        assert ui.table("stock", columns, 100000, cell, sort, 160, 5555, true)
+        assert calls == 1
+        assert saved.keys.length == 2
+        assert saved.keys[0].id == 19 and saved.keys[0].order == 0 and saved.keys[0].column == 0
+        assert saved.keys[0].direction == imgui.ImGuiSortDirection_Ascending
+        assert saved.keys[1].id == 22 and saved.keys[1].order == 1 and saved.keys[1].column == 1
+        assert saved.keys[1].direction == imgui.ImGuiSortDirection_Descending
+        assert ui.table("empty", [imgui.TableColumn("Item")], 0, cell, height=50)
+        ui.endWindow()
+        assert ui.render().vertices > 0
+    end
+    ui.close()
+    other.close()
+    assert saved.keys[1].direction == imgui.ImGuiSortDirection_Descending
+    assert visits > 4 and visits < 100 and forced == 4
+    print("ImGui clipped table ok")
+end

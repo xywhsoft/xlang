@@ -1,14 +1,101 @@
 # imgui
 
 The package embeds Dear ImGui 1.92.5 and Dear Bindings 0.29. It produces CPU
-draw data. The host supplies the platform and renderer. Use a single GUI
-thread and keep the same allocator throughout each context's lifetime.
+draw data. The core build uses a host-supplied platform and renderer.
+The desktop build also bundles the upstream GLFW and OpenGL3 backends.
+Use the main GUI thread and keep the allocator fixed throughout the lifetime
+of the context.
 
 Run `xl run examples/frame.xl` for the minimal frame or
 `xl run examples/widgets.xl` for plots, checkboxes, sliders and color editing.
 Both examples work without a display. Widgets return the new value. Save it
 for the next frame. Use `imgui.ImGui_IsItemEdited()` immediately after the
 widget to query edits.
+
+## Edit UTF-8 text
+
+Run `xl run examples/command.xl` to replay a command box without a display.
+Use its `CommandBox.draw(ui)` inside an open window in your own frame loop.
+Tab completes a prefix, Up recalls the previous command, Down restores the
+draft and Enter submits it.
+
+```xl
+auto edit = ui.inputText("Name", name, 80, "Display name")
+name = edit.value
+notes = ui.inputTextMultiline("Notes", notes, 2048, 0, 100).value
+```
+
+Always retain the returned value for the next frame. `accepted` is the native
+widget result. It reports changes by default and submission when using
+`ImGuiInputTextFlags_EnterReturnsTrue`. Keep the same byte limit while editing.
+The limit excludes the trailing NUL. The default limits are 256 and 4096 bytes.
+The input must fit and contain no embedded NUL. Each call uses a private buffer
+and copies out the result.
+
+When a business limit is unnecessary, use the growing editors. The methods
+own the resize callback. Do not supply the CallbackResize flag. The label,
+hint, filter and handler work like their fixed-size counterparts.
+
+```xl
+title = ui.inputTextDynamic("Title", title, "New item").value
+notes = ui.inputTextMultilineDynamic("Notes", notes, 380, 125).value
+```
+
+In `examples/work_note.xl`, typing `ship` and pressing Tab expands a Chinese
+packing checklist. `TextEvent.resizable` identifies a growing editor.
+`maxBytes` reports the limit for an initial or replacement string, 536870910
+bytes, to leave room for the SDK's signed size calculations. The adapter
+allocates space for the current value and grows it on request. An allocation
+failure raises a RuntimeError. Keep the previous value if that happens.
+The native fixture `test/text_storage.cpp` tests adapter allocations with the
+pinned `dcimgui.h`. Failures in Dear ImGui's internal allocator are separate.
+
+Pass a `TextFilter` to map each input character to a replacement or return zero
+to discard it. This SDK uses 16-bit ImWchar. Values outside 1..65535 and isolated
+surrogates are rejected. Pass a `TextHandler` with one or more of the CallbackEdit,
+CallbackAlways, CallbackCompletion or CallbackHistory flags. The last two require
+Tab and arrow keys respectively, so completion conflicts with AllowTabInput and
+history is unavailable for multiline fields. A filter enables CallbackCharFilter
+automatically.
+
+The handler receives a `TextEvent` snapshot. Inspect `kind`, `key` and `maxBytes`.
+Use `replace(text)` to move the caret and both selection endpoints to the end,
+or set `value`, `cursor`, `selectionStart` and `selectionEnd` directly. Offsets
+are zero-based UTF-8 byte boundaries. Changes apply only on successful return.
+Read-only fields reject text replacement. Later changes to a retained snapshot
+have no effect. Callbacks may switch to another context. Do not reenter or close
+the active context from a callback. Exceptions propagate to the caller.
+
+## Run the desktop example
+
+Use a desktop package and a display with OpenGL 3.3 core. Run
+`xl run examples/desktop.xl` to render two hidden frames. For the interactive
+color editor set `XLANG_IMGUI_DEMO=1` before launching. The editor lets you
+change the background, restore its initial color and request window closure.
+
+Call `openDesktop(width, height, title, visible)` before the first frame.
+The desktop backend owns GLFW from initialization to shutdown. Use one
+desktop context per process and keep other GLFW owners, including managed
+GLAD windows, out of this lifetime. Other CPU contexts can coexist.
+The renderer manages dynamic font atlas textures. A context that has started
+a CPU frame, including a cancelled frame, cannot switch to desktop rendering.
+
+1. Loop while `desktopFrame()` returns true. It polls events and starts a
+   frame with the current window size, input and frame interval.
+2. Submit balanced widgets, then call `drawDesktop(red, green, blue)`.
+   This ends the frame, clears the framebuffer and draws the UI.
+3. Before `presentDesktop()` swaps buffers, `desktopPixel(x, y)` returns
+   24-bit RGB at a framebuffer coordinate measured from the top left.
+4. Call `requestClose()` to exit at the next iteration. Always close the
+   context in a `finally` block. Closing it cancels unfinished managed scopes
+   and releases the GPU objects before destroying the window.
+
+To build, append `--imgui-desktop --headers <glfw-include> --library <glfw-runtime>
+--notice <glfw-LICENSE>` to the core staging command, keeping the ImGui include
+directory first and its original `backends/` directory intact. Use the pinned
+`glfw3.dll` or `libglfw.so.3`. Linux builds require the X11, XRandR and OpenGL
+development headers. The desktop tests can run under Xvfb with Mesa.
+The original seven core cases remain display-independent.
 
 ## Context and frames
 
@@ -29,6 +116,27 @@ or destroy functions to manage an object owned by `Context`.
 An exception propagates after the native call returns. Closing or reentering
 the same managed context from a sampler raises `RuntimeError`.
 
+## 可排序的长表格
+
+桌面包的 `examples/replenishment.xl` 展示 2,000 个商品的补货清单。默认按缺货量降序，
+正数表示需要补货。设置 `XLANG_IMGUI_DEMO=1` 可滚动表格，单击表头排序，
+按住 Shift 再单击其他列可添加次要排序条件。不设置时自动绘制三帧并核对数据。
+
+`beginWindow(name, width=280, height=160)` 只在首次使用时设置窗口大小。
+宽高同时传 0 时保留应用通过 `ImGui_SetNextWindowSize` 指定的尺寸。
+在窗口内调用 `table(name, columns, count, cell, sort=null, height=180,
+includeRow=-1, multiple=false, tristate=false)`。表格不可见时返回 false。
+每个 `TableColumn(label, id=0, defaultSort=false, descending=false)` 声明一列。
+原生排序要求变化时，`sort(keys)` 接收有序的 `SortKey` 快照，包括列 ID、原始列索引、
+排序优先级和方向。启用三态排序时空数组表示取消排序。回调成功后才清除排序请求。
+排序回调只更新数据，在 `cell(row, column)` 中提交控件。行列索引从 0 开始。
+
+每个单元格可放一行文字或一个普通高度的控件。行裁剪依赖等高行。
+`includeRow` 可额外提交指定行，便于定位选中项，不会自动滚动。
+托管表格会为每个单元格压入行列 ID，并在成功或抛错时恢复上下文和释放裁剪器。
+回调期间不要结束窗口、切换帧、关闭当前上下文或嵌套托管表格。
+自行打开的原生作用域须在回调返回前配对结束。变高行和自定义表头请使用原生 API。
+
 ## Generated API
 
 `src/binding.xl` lists the active C functions, constants, scalar aliases and
@@ -44,8 +152,7 @@ false. Append `Raw` to a function with C string arguments or results to use
 borrowed `CString?` pointers, including nullable and explicit end pointers.
 Use stable native storage for any retained string. Keep callback code,
 callback data and retained input buffers alive for the documented C lifetime.
-Native callback types accept matching function pointers. Only the managed
-plot helpers adapt xlang closures.
+Native callback types accept matching function pointers. Managed plots, text edits and tables support xlang closures.
 
 A native handle only borrows its address. Use the matching native release
 function for allocations you own. Never free an IO, style, font, vector or

@@ -2,6 +2,13 @@ import imgui
 
 func main(...)
     auto ui = imgui.Context()
+    bool early = false
+    try
+        ui.drawData()
+    catch RuntimeError error
+        early = true
+    end
+    assert early
     auto other = imgui.Context()
     int rejected = 0
     try

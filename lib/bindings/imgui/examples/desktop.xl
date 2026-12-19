@@ -1,0 +1,31 @@
+import imgui
+
+// Set XLANG_IMGUI_DEMO=1 for the interactive window. Automated runs draw two hidden frames.
+func main(...)
+    bool interactive = (env.get("XLANG_IMGUI_DEMO") ?? "") == "1"
+    auto ui = imgui.Context()
+    auto color = imgui.vec4(0.12, 0.25, 0.42, 1)
+    int frames = 0
+    try
+        ui.openDesktop(640, 400, "Background color", interactive)
+        while ui.desktopFrame()
+            if ui.beginWindow("Settings") then
+                ui.text("Edit the background color")
+                color = ui.editColor("RGB", color)
+                if ui.button("Reset") then color = imgui.vec4(0.12, 0.25, 0.42, 1) end
+                ui.sameLine()
+                if ui.button("Close") then ui.requestClose() end
+            end
+            ui.endWindow()
+            auto stats = ui.drawDesktop(color.x, color.y, color.z)
+            if not interactive then assert stats.vertices > 0 end
+            ui.presentDesktop()
+            frames += 1
+            if not interactive and frames == 2 then ui.requestClose() end
+        end
+        if not interactive then assert frames == 2 end
+    finally
+        ui.close()
+    end
+    print("ImGui desktop ok")
+end

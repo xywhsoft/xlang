@@ -109,7 +109,8 @@ def main():
             raise RuntimeError(result.stdout)
         executable = work / ('abi.exe' if os.name == 'nt' else 'abi')
         subprocess.run([cli, 'build', probe, '-o', executable], env=env, cwd=work, check=True)
-        shutil.copy2(library, work)
+        for dependency in (pkg / "native").iterdir():
+            shutil.copy2(dependency, work)
         env.pop('XLANG_PACKAGE_PATH')
         env[path] = str(work)
         if subprocess.check_output([executable], env=env, cwd=work, text=True).strip() != 'ImGui ABI ok':

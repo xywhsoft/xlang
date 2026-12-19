@@ -4,7 +4,6 @@ extern "xl_imgui_version" @no_raise func _version() as string
 extern "xl_imgui_frame" @no_raise func _frame(point handle, c_float width, c_float height, c_float seconds) as c_int
 extern "xl_imgui_mouse" @no_raise func _mouse(point handle, c_float x, c_float y)
 extern "xl_imgui_mouse_button" @no_raise func _mouseButton(point handle, c_int button, c_int down)
-extern "xl_imgui_begin" @no_raise func _begin(point handle, string name) as c_int
 extern "xl_imgui_text" @no_raise func _text(point handle, string value)
 extern "xl_imgui_button" @no_raise func _button(point handle, string label) as c_int
 extern "xl_imgui_end" @no_raise func _end(point handle)
@@ -17,6 +16,84 @@ extern "xl_imgui_checkbox" @header("imgui_widgets.h") @no_raise func _checkbox(s
 extern "xl_imgui_slider_int" @header("imgui_widgets.h") @no_raise func _sliderInt(string label, c_int value, c_int low, c_int high) as c_int
 extern "xl_imgui_slider_float" @header("imgui_widgets.h") @no_raise func _sliderFloat(string label, c_float value, c_float low, c_float high) as c_float
 extern "xl_imgui_edit_color" @header("imgui_widgets.h") @no_raise func _editColor(string label, ImVec4 value) as ImVec4
+export typedef TextFilter = func(c_int) as c_int
+extern "xl_imgui_text_copy" @no_raise func _textCopy(string source, c_int capacity) as point
+extern "xl_imgui_text_free" @no_raise func _textFree(point buffer)
+extern "xl_imgui_text_value" @header("imgui_widgets.h") @no_raise func _textValue(point buffer) as string
+extern "xl_imgui_edit" @header("imgui_widgets.h") @no_raise func _edit(string label, string hint, point buffer, c_int capacity, bool multiline, ImVec2 size, c_int flags) as bool
+extern "xl_imgui_event_text" @header("imgui_widgets.h") @no_raise func _eventText(point data) as string
+extern "xl_imgui_apply_event" @header("imgui_widgets.h") @no_raise func _applyEvent(point data, string value, c_int length, c_int caret, c_int first, c_int last) as bool
+typedef NativeHandler = func(point) as c_int
+extern "xl_imgui_edit_events" @header("imgui_widgets.h") @c_sync_callback(7,-1,0,"first","imgui_widgets.h") func _editEvents(string label, string hint, point buffer, c_int capacity, bool multiline, ImVec2 size, c_int flags, NativeHandler callback) as bool
+
+extern "xl_imgui_dynamic_new" @no_raise func _dynamicNew(string source) as point
+extern "xl_imgui_dynamic_value" @no_raise func _dynamicValue(point storage) as string
+extern "xl_imgui_dynamic_free" @no_raise func _dynamicFree(point storage)
+extern "xl_imgui_edit_dynamic" @header("imgui_widgets.h") @c_sync_callback(6,-1,0,"first","imgui_widgets.h") func _editDynamic(string label, string hint, point storage, bool multiline, ImVec2 size, c_int flags, NativeHandler callback) as c_int
+
+// Dear ImGui computes four times the inserted byte count in a signed int.
+const int dynamicTextLimit = 536870910
+
+export class TextEdit
+    string value
+    bool accepted
+end
+
+// Managed snapshots can be kept after the callback. Only changes made before
+// the handler returns are applied to the active widget.
+export class TextEvent
+    c_int kind
+    c_int key
+    string value
+    int cursor
+    int selectionStart
+    int selectionEnd
+    int maxBytes
+    bool resizable
+
+    func replace(string text)
+        self.value = text
+        self.cursor = string.byteLen(text)
+        self.selectionStart = self.cursor
+        self.selectionEnd = self.cursor
+    end
+end
+
+export typedef TextHandler = func(TextEvent)
+
+func dispatchText(point data, TextFilter? filter, TextHandler? handler) as c_int
+    auto native = ImGuiInputTextCallbackData(data)
+    if native.EventFlag == ImGuiInputTextFlags_CallbackCharFilter then
+        if filter == null then return 0 end
+        return filter(c_int(native.EventChar))
+    end
+    if handler == null then throw RuntimeError "Missing ImGui edit handler" end
+    auto event = TextEvent()
+    event.kind = native.EventFlag
+    event.key = native.EventKey
+    event.value = _eventText(data)
+    event.cursor = int(native.CursorPos)
+    event.selectionStart = int(native.SelectionStart)
+    event.selectionEnd = int(native.SelectionEnd)
+    bool resizable = (native.Flags & ImGuiInputTextFlags_CallbackResize) != 0
+    int limit = int(native.BufSize) - 1
+    if resizable then limit = dynamicTextLimit end
+    event.maxBytes = limit
+    event.resizable = resizable
+    handler(event)
+    int length = string.byteLen(cstring(event.value))
+    if length > limit or event.cursor < 0 or event.cursor > length then
+        throw ValueError "ImGui text or cursor exceeds the buffer"
+    end
+    if event.selectionStart < 0 or event.selectionStart > length or event.selectionEnd < 0 or event.selectionEnd > length then
+        throw ValueError "Selection outside ImGui text"
+    end
+    if not _applyEvent(data, event.value, c_int(length), c_int(event.cursor), c_int(event.selectionStart), c_int(event.selectionEnd)) then
+        throw ValueError "Read-only ImGui text or non-UTF-8 cursor boundary"
+    end
+    return 0
+end
+
 export typedef Sample = func(c_int) as c_float
 extern "xl_imgui_plot_lines" @header("imgui_widgets.h") @c_sync_callback(1,-1,0,"first","imgui_widgets.h") func _plotLines(string label, Sample sample, c_int count)
 extern "xl_imgui_plot_histogram" @header("imgui_widgets.h") @c_sync_callback(1,-1,0,"first","imgui_widgets.h") func _plotHistogram(string label, Sample sample, c_int count)
@@ -46,6 +123,58 @@ export func vec4(c_float x, c_float y, c_float z, c_float w) as ImVec4
     return result
 end
 
+extern "xl_imgui_new_clipper" @no_raise func _newClipper() as point
+extern "xl_imgui_delete_clipper" @no_raise func _deleteClipper(point handle)
+extern "xl_imgui_sort_key" @c_const(0) @header("imgui_widgets.h") @no_raise @c_outputs(-1,2,3,4,5) func _sortKey(ImGuiTableSortSpecs specs, c_int index) as (c_int,c_uint,c_int,c_int,c_int)
+
+export class TableColumn
+    string label
+    c_uint id
+    bool defaultSort
+    bool descending
+
+    create(string label, c_uint id=0, bool defaultSort=false, bool descending=false)
+        self.label = label
+        self.id = id
+        self.defaultSort = defaultSort
+        self.descending = descending
+    end
+end
+
+export class SortKey
+    c_uint id
+    int column
+    int order
+    c_int direction
+end
+
+export typedef TableSort = func(array<SortKey>)
+export typedef TableCell = func(int, int)
+
+// Acknowledge the sort only after the application has successfully applied it.
+func applyTableSort(ImGuiContext owner, TableSort sort)
+    auto specs = ImGui_TableGetSortSpecs()
+    if specs == null then return end
+    if not specs.SpecsDirty then return end
+    array<SortKey> keys = []
+    for i in range(int(specs.SpecsCount))
+        auto ok, id, column, order, direction = _sortKey(specs, c_int(i))
+        if ok == 0 then throw RuntimeError "Invalid ImGui sort specification" end
+        auto key = SortKey()
+        key.id = id
+        key.column = int(column)
+        key.order = int(order)
+        key.direction = direction
+        keys.append(key)
+    end
+    try
+        sort(keys)
+    finally
+        ImGui_SetCurrentContext(owner)
+    end
+    specs.SpecsDirty = false
+end
+
 export class DrawStats
     int lists
     int vertices
@@ -56,20 +185,27 @@ export class Context
     private point handle
     private point draw
     private bool active
-    private bool plotting
+    private bool inCallback
+    private bool inTable
     private int windows
 
+    // Optional desktop backend
+
     create()
+        self.draw = null
         self.handle = _create()
         if self.handle == null then throw RuntimeError "Unable to create ImGui context" end
     end
 
     destroy()
+        if self.active then self.cancelFrame() end
         _destroy(self.handle)
     end
 
     func close()
-        if self.plotting then throw RuntimeError "Cannot close ImGui from a sample callback" end
+        if self.inTable then throw RuntimeError "Cannot change ImGui scopes during a table callback" end
+        if self.inCallback then throw RuntimeError "Cannot close ImGui from a widget callback" end
+        if self.active then self.cancelFrame() end
         point old = self.handle
         self.handle = null
         self.draw = null
@@ -79,7 +215,7 @@ export class Context
     end
 
     private func checked() as point
-        if self.plotting then throw RuntimeError "Cannot reenter ImGui from a sample callback" end
+        if self.inCallback then throw RuntimeError "Cannot reenter ImGui from a widget callback" end
         if self.handle == null then throw RuntimeError "ImGui context is closed" end
         return self.handle
     end
@@ -131,18 +267,29 @@ export class Context
     func newFrame(c_float width, c_float height, c_float seconds=0.016666667)
         point handle = self.checked()
         if self.active then throw RuntimeError "Render the current ImGui frame first" end
+        // Desktop frame guard
         if _frame(handle, width, height, seconds) == 0 then
             throw ValueError "Invalid ImGui frame dimensions or delta time"
         end
+        // Record the first CPU frame
         self.draw = null
         self.active = true
     end
 
-    func beginWindow(string name) as bool
+    func beginWindow(string name, c_float width=280, c_float height=160) as bool
+        if self.inTable then throw RuntimeError "Cannot change ImGui scopes during a table callback" end
         point handle = self.checked()
         if not self.active then throw RuntimeError "Start an ImGui frame first" end
         if name == "" then throw ValueError "ImGui window name is empty" end
-        bool visible = _begin(handle, cstring(name)) != 0
+        finite(width)
+        finite(height)
+        if width < 0 or height < 0 then throw ValueError "Invalid ImGui window dimensions" end
+        cstring(name)
+        ImGui_SetCurrentContext(ImGuiContext(handle))
+        if width != 0 or height != 0 then
+            ImGui_SetNextWindowSize(vec2(width, height), ImGuiCond_FirstUseEver)
+        end
+        bool visible = ImGui_Begin(name, null, 0)
         self.windows += 1
         return visible
     end
@@ -175,6 +322,89 @@ export class Context
         ImGui_Separator()
     end
 
+    private func editText(string label, string value, int maxBytes, string hint, bool multiline, ImVec2 size, c_int flags, TextFilter? filter, TextHandler? handler, bool grow=false) as TextEdit
+        self.selectWindow()
+        cstring(label)
+        cstring(hint)
+        cstring(value)
+        if maxBytes < 1 or maxBytes > 2147483646 or string.byteLen(value) > maxBytes then
+            throw ValueError "Invalid ImGui text byte limit"
+        end
+        // The dynamic path installs its own resize callback.
+        c_int allowed = (ImGuiInputTextFlags_ParseEmptyRefVal - 1) | ImGuiInputTextFlags_NoHorizontalScroll | ImGuiInputTextFlags_NoUndoRedo
+        if multiline then
+            finite(size.x)
+            finite(size.y)
+            if (flags & ImGuiInputTextFlags_Password) == 0 then allowed = allowed | ImGuiInputTextFlags_WordWrap end
+        else
+            allowed = allowed | ImGuiInputTextFlags_ElideLeft
+        end
+        if handler != null then
+            c_int events = ImGuiInputTextFlags_CallbackAlways | ImGuiInputTextFlags_CallbackEdit
+            if not multiline then events = events | ImGuiInputTextFlags_CallbackHistory end
+            if (flags & ImGuiInputTextFlags_AllowTabInput) == 0 then events = events | ImGuiInputTextFlags_CallbackCompletion end
+            if (flags & events) == 0 then throw ValueError "Select an ImGui text callback event" end
+            allowed = allowed | events
+        end
+        if (flags & allowed) != flags then throw ValueError "Unsupported ImGui text flags for this input" end
+        c_int capacity = c_int(maxBytes + 1)
+        auto result = TextEdit()
+        if grow then
+            point storage = _dynamicNew(value)
+            if storage == null then throw RuntimeError "Unable to allocate ImGui edit buffer" end
+            try
+                self.inCallback = true
+                if filter != null then flags = flags | ImGuiInputTextFlags_CallbackCharFilter end
+                NativeHandler dispatch = func(point data) as c_int
+                    return dispatchText(data, filter, handler)
+                end
+                auto status = _editDynamic(label, hint, storage, multiline, size, flags, dispatch)
+                if status < 0 then throw RuntimeError "Unable to resize ImGui edit buffer" end
+                result.accepted = status != 0
+                result.value = _dynamicValue(storage)
+            finally
+                self.inCallback = false
+                _dynamicFree(storage)
+            end
+            return result
+        end
+        point buffer = _textCopy(value, capacity)
+        if buffer == null then throw RuntimeError "Unable to allocate ImGui edit buffer" end
+        try
+            if filter == null and handler == null then
+                result.accepted = _edit(label, hint, buffer, capacity, multiline, size, flags)
+            else
+                self.inCallback = true
+                if filter != null then flags = flags | ImGuiInputTextFlags_CallbackCharFilter end
+                NativeHandler callback = func(point data) as c_int
+                    return dispatchText(data, filter, handler)
+                end
+                result.accepted = _editEvents(label, hint, buffer, capacity, multiline, size, flags, callback)
+            end
+            result.value = _textValue(buffer)
+        finally
+            self.inCallback = false
+            _textFree(buffer)
+        end
+        return result
+    end
+
+    func inputTextDynamic(string label, string value, string hint="", c_int flags=0, TextFilter? filter=null, TextHandler? handler=null) as TextEdit
+        return self.editText(label, value, dynamicTextLimit, hint, false, vec2(0, 0), flags, filter, handler, true)
+    end
+
+    func inputTextMultilineDynamic(string label, string value, c_float width=0, c_float height=0, c_int flags=0, TextFilter? filter=null, TextHandler? handler=null) as TextEdit
+        return self.editText(label, value, dynamicTextLimit, "", true, vec2(width, height), flags, filter, handler, true)
+    end
+
+    func inputText(string label, string value, int maxBytes=256, string hint="", c_int flags=0, TextFilter? filter=null, TextHandler? handler=null) as TextEdit
+        return self.editText(label, value, maxBytes, hint, false, vec2(0, 0), flags, filter, handler)
+    end
+
+    func inputTextMultiline(string label, string value, int maxBytes=4096, c_float width=0, c_float height=0, c_int flags=0, TextFilter? filter=null, TextHandler? handler=null) as TextEdit
+        return self.editText(label, value, maxBytes, "", true, vec2(width, height), flags, filter, handler)
+    end
+
     func checkbox(string label, bool value) as bool
         self.selectWindow()
         return _checkbox(cstring(label), value)
@@ -205,31 +435,110 @@ export class Context
     func plotLines(string label, Sample sample, c_int count)
         self.selectWindow()
         if count < 1 then throw ValueError "Expected a positive sample count" end
-        self.plotting = true
+        self.inCallback = true
         try
             _plotLines(cstring(label), sample, count)
         finally
-            self.plotting = false
+            self.inCallback = false
         end
     end
 
     func histogram(string label, Sample sample, c_int count)
         self.selectWindow()
         if count < 1 then throw ValueError "Expected a positive sample count" end
-        self.plotting = true
+        self.inCallback = true
         try
             _plotHistogram(cstring(label), sample, count)
         finally
-            self.plotting = false
+            self.inCallback = false
         end
     end
 
+    // One fixed-height row per item. The clipper owns no user data.
+    private func clippedCells(ImGuiContext owner, int count, int width, TableCell cell, int includeRow)
+        c_float rowHeight = ImGui_GetFrameHeight() + c_float(2) * ImGui_GetStyle().CellPadding.y
+        point storage = _newClipper()
+        if storage == null then throw RuntimeError "Unable to allocate ImGui list clipper" end
+        try
+            auto clipper = ImGuiListClipper(storage)
+            ImGuiListClipper_Begin(clipper, c_int(count), rowHeight)
+            if includeRow >= 0 then ImGuiListClipper_IncludeItemByIndex(clipper, c_int(includeRow)) end
+            while ImGuiListClipper_Step(clipper)
+                for row in range(int(clipper.DisplayStart), int(clipper.DisplayEnd))
+                    ImGui_TableNextRowEx(0, rowHeight)
+                    for col in range(width)
+                        if ImGui_TableSetColumnIndex(c_int(col)) then
+                            ImGui_PushIDInt(c_int(row))
+                            ImGui_PushIDInt(c_int(col))
+                            try
+                                cell(row, col)
+                            finally
+                                ImGui_SetCurrentContext(owner)
+                                ImGui_PopID()
+                                ImGui_PopID()
+                            end
+                        end
+                    end
+                end
+            end
+        finally
+            _deleteClipper(storage)
+        end
+    end
+
+    func table(string name, array<TableColumn> columns, int count, TableCell cell, TableSort? sort=null, c_float height=180, int includeRow=-1, bool multiple=false, bool tristate=false) as bool
+        self.selectWindow()
+        if self.inTable then throw RuntimeError "Cannot nest managed ImGui tables" end
+        int width = columns.length
+        if width < 1 or width > 512 then throw ValueError "Expected 1 to 512 ImGui columns" end
+        if count < 0 or count >= 2147483647 then throw ValueError "Invalid ImGui row count" end
+        if includeRow < -1 or includeRow >= count then throw ValueError "Invalid included row" end
+        finite(height)
+        if height <= 0 or cstring(name) == "" then throw ValueError "Expected a table name and positive height" end
+        int defaults = 0
+        for item in columns
+            if cstring(item.label) == "" then throw ValueError "Empty table column label" end
+            if item.defaultSort then defaults += 1 end
+        end
+        if not multiple and defaults > 1 then throw ValueError "Multiple default sort keys require multi-sort" end
+        c_int flags = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY
+        if sort != null then
+            flags = flags | ImGuiTableFlags_Sortable
+            if multiple then flags = flags | ImGuiTableFlags_SortMulti end
+            if tristate then flags = flags | ImGuiTableFlags_SortTristate end
+        end
+        auto owner = self.makeCurrent()
+        if not ImGui_BeginTableEx(name, c_int(width), flags, vec2(0, height), 0) then return false end
+        self.inTable = true
+        try
+            ImGui_TableSetupScrollFreeze(0, 1)
+            for item in columns
+                c_int mode = 0
+                if sort != null then
+                    if item.defaultSort then mode = mode | ImGuiTableColumnFlags_DefaultSort end
+                    if item.descending then mode = mode | ImGuiTableColumnFlags_PreferSortDescending end
+                end
+                ImGui_TableSetupColumnEx(item.label, mode, 0, item.id)
+            end
+            ImGui_TableHeadersRow()
+            if sort != null then applyTableSort(owner, sort) end
+            self.clippedCells(owner, count, width, cell, includeRow)
+        finally
+            ImGui_SetCurrentContext(owner)
+            ImGui_EndTable()
+            self.inTable = false
+        end
+        return true
+    end
+
     func endWindow()
+        if self.inTable then throw RuntimeError "Cannot change ImGui scopes during a table callback" end
         _end(self.widgetWindow())
         self.windows -= 1
     end
 
     func cancelFrame()
+        if self.inTable then throw RuntimeError "Cannot change ImGui scopes during a table callback" end
         self.makeCurrent()
         if not self.active then throw RuntimeError "No ImGui frame to cancel" end
         while self.windows > 0

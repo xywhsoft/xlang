@@ -1,0 +1,76 @@
+import imgui
+
+// Example inventory. Keep the stock data independent from the sorted view.
+func stock(int sku) as int
+    return (sku * 31) % 120
+end
+
+func target(int sku) as int
+    return 30 + (sku * 13) % 50
+end
+
+func field(int sku, int column) as int
+    if column == 1 then return stock(sku) end
+    if column == 2 then return target(sku) end
+    if column == 3 then return target(sku) - stock(sku) end
+    return sku
+end
+
+func main(...)
+    bool interactive = (env.get("XLANG_IMGUI_DEMO") ?? "") == "1"
+    auto ui = imgui.Context()
+    array<int> items = []
+    for sku in range(10000, 12000)
+        items.append(sku)
+    end
+    auto columns = [imgui.TableColumn("SKU", 1), imgui.TableColumn("On hand", 2),
+                    imgui.TableColumn("Target", 3), imgui.TableColumn("Shortfall", 4, true, true)]
+    imgui.TableSort sort = func(array<imgui.SortKey> keys)
+        array.sort::<int>(items, func(int a, int b) as int
+            for key in keys
+                int difference = field(a, key.column) - field(b, key.column)
+                if difference != 0 then
+                    if key.direction == imgui.ImGuiSortDirection_Descending then return -difference end
+                    return difference
+                end
+            end
+            return a - b
+        end)
+    end
+    int visited = 0
+    imgui.TableCell cell = func(int row, int col)
+        if col == 0 then visited += 1 end
+        int value = field(items[row], col)
+        if col == 3 and value > 0 then
+            imgui.ImGui_TextColored(imgui.vec4(1, 0.62, 0.28, 1), "+%d", c_int(value))
+        else
+            ui.text(string(value))
+        end
+    end
+    int frames = 0
+    try
+        ui.openDesktop(720, 480, "Stock planning", interactive)
+        while ui.desktopFrame()
+            if ui.beginWindow("Replenishment", 590, 375) then
+                ui.text("2,000 SKUs   |   Positive shortfall = order quantity")
+                ui.text("Click a heading to sort. Shift-click to add another key.")
+                ui.table("stock", columns, items.length, cell, sort, 255, multiple=true)
+                if ui.button("Close") then ui.requestClose() end
+            end
+            ui.endWindow()
+            ui.drawDesktop(0.09, 0.13, 0.18)
+            ui.presentDesktop()
+            frames += 1
+            if not interactive and frames == 3 then ui.requestClose() end
+        end
+        if not interactive then
+            assert visited > 0 and visited < 100
+            for i in range(1, items.length)
+                assert field(items[i-1], 3) >= field(items[i], 3)
+            end
+        end
+    finally
+        ui.close()
+    end
+    print("ImGui replenishment ok")
+end

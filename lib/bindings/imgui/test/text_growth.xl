@@ -1,0 +1,49 @@
+import imgui
+
+func exercise(bool multi)
+    auto ui = imgui.Context()
+    string value = ""
+    string expected = ""
+    for frame in range(9)
+        if frame >= 2 then
+            string part = "第" + string(frame) + "步"
+            ui.addText(part)
+            expected += part
+        end
+        ui.newFrame(640, 480)
+        ui.beginWindow("Grow")
+        if frame == 0 then imgui.ImGui_SetKeyboardFocusHere() end
+        if multi then
+            value = ui.inputTextMultilineDynamic("Note", value, 220, 100).value
+        else
+            value = ui.inputTextDynamic("Note", value).value
+        end
+        assert value == expected
+        ui.endWindow()
+        ui.render()
+    end
+    ui.newFrame(640, 480)
+    ui.beginWindow("Checks")
+    int invalid = 0
+    try
+        ui.inputTextDynamic("Manual", "", "", imgui.ImGuiInputTextFlags_CallbackResize)
+    catch ValueError error
+        invalid += 1
+    end
+    try
+        ui.inputTextMultilineDynamic("Binary", "a\0b")
+    catch ValueError error
+        invalid += 1
+    end
+    assert invalid == 2
+    ui.endWindow()
+    ui.render()
+    ui.close()
+    assert value == expected
+end
+
+func main(...)
+    exercise(false)
+    exercise(true)
+    print("ImGui automatic text growth ok")
+end

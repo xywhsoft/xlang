@@ -1,0 +1,70 @@
+extern "xl_imgui_desktop_open" @no_raise func _desktopOpen(point context, c_int width, c_int height, string title, c_int visible) as c_int
+extern "xl_imgui_desktop_frame" @no_raise func _desktopFrame(point context) as c_int
+extern "xl_imgui_desktop_draw" @no_raise func _desktopDraw(point context, c_float red, c_float green, c_float blue) as c_int
+extern "xl_imgui_desktop_pixel" @no_raise func _desktopPixel(point context, c_int x, c_int y) as c_int
+extern "xl_imgui_desktop_swap" @no_raise func _desktopSwap(point context) as c_int
+extern "xl_imgui_desktop_request_close" @no_raise func _desktopRequestClose(point context)
+
+// Context members
+    private bool cpuStarted
+    private bool desktop
+    private bool backBuffer
+
+    func openDesktop(int width, int height, string title="Dear ImGui", bool visible=true)
+        point handle = self.checked()
+        if self.desktop or self.cpuStarted then throw RuntimeError "Open the desktop on an unused ImGui context" end
+        if width < 1 or height < 1 or width > 2147483647 or height > 2147483647 then throw ValueError "Invalid desktop size" end
+        if _desktopOpen(handle, c_int(width), c_int(height), cstring(title), c_int(int(visible))) == 0 then
+            throw RuntimeError "Unable to open ImGui desktop, check the display, OpenGL 3.3 and existing desktop owner"
+        end
+        self.desktop = true
+    end
+
+    private func desktopHandle() as point
+        point handle = self.checked()
+        if not self.desktop then throw RuntimeError "Open an ImGui desktop first" end
+        return handle
+    end
+
+    func desktopFrame() as bool
+        point handle = self.desktopHandle()
+        if self.active then throw RuntimeError "Render or cancel the current frame first" end
+        c_int result = _desktopFrame(handle)
+        if result < 0 then throw RuntimeError "Unable to make ImGui desktop current" end
+        if result == 0 then return false end
+        self.backBuffer = false
+        self.draw = null
+        self.active = true
+        return true
+    end
+
+    func drawDesktop(c_float red=0.1, c_float green=0.1, c_float blue=0.1) as DrawStats
+        point handle = self.desktopHandle()
+        finite(red)
+        finite(green)
+        finite(blue)
+        auto stats = self.render()
+        if _desktopDraw(handle, red, green, blue) == 0 then throw RuntimeError "ImGui rendering failed" end
+        self.backBuffer = true
+        return stats
+    end
+
+    func desktopPixel(int x, int y) as int
+        point handle = self.desktopHandle()
+        if not self.backBuffer then throw RuntimeError "Read pixels after drawing and before presentation" end
+        if x < 0 or y < 0 or x > 2147483647 or y > 2147483647 then throw ValueError "Invalid desktop pixel coordinates" end
+        int rgb = int(_desktopPixel(handle, c_int(x), c_int(y)))
+        if rgb < 0 then throw ValueError "Desktop pixel unavailable" end
+        return rgb
+    end
+
+    func presentDesktop()
+        point handle = self.desktopHandle()
+        if not self.backBuffer then throw RuntimeError "Draw the ImGui desktop first" end
+        if _desktopSwap(handle) == 0 then throw RuntimeError "ImGui presentation failed" end
+        self.backBuffer = false
+    end
+
+    func requestClose()
+        _desktopRequestClose(self.desktopHandle())
+    end

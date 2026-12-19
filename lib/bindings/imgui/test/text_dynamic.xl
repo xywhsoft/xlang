@@ -1,0 +1,69 @@
+import imgui
+
+class Archive
+    int current
+    imgui.TextEvent saved = imgui.TextEvent()
+end
+
+func main(...)
+    auto ui = imgui.Context()
+    auto other = imgui.Context()
+    string paragraph = ""
+    for n in range(150)
+        paragraph += "零件/part-1234 "
+    end
+    auto memory = Archive()
+    int edits = 0
+    int rejected = 0
+    int frame = 0
+    string value = ""
+    imgui.TextFilter filter = func(c_int code) as c_int
+        if code == 33 then return 0 end
+        if code == 97 then return 65 end
+        return code
+    end
+    imgui.TextHandler handler = func(imgui.TextEvent event)
+        assert event.resizable and event.maxBytes > string.byteLen(paragraph)
+        if event.kind == imgui.ImGuiInputTextFlags_CallbackEdit then
+            edits += 1
+            assert event.value == "A蓝"
+            other.makeCurrent()
+            event.replace(paragraph)
+            memory.saved = event
+        elseif memory.current == 3 then
+            assert event.value == paragraph
+            event.cursor = 1
+        elseif memory.current == 4 then
+            event.replace("abandoned")
+            throw ValueError "interrupt"
+        elseif memory.current == 5 then
+            assert event.value == paragraph
+            event.replace("蓝")
+        end
+    end
+    c_int flags = imgui.ImGuiInputTextFlags_CallbackAlways | imgui.ImGuiInputTextFlags_CallbackEdit
+    while frame < 7
+        memory.current = frame
+        if frame == 2 then ui.addText("a!蓝") end
+        ui.newFrame(640, 480)
+        ui.beginWindow("Dynamic")
+        if frame == 0 then imgui.ImGui_SetKeyboardFocusHere() end
+        try
+            auto edit = ui.inputTextDynamic("Label", value, "type", flags, filter, handler)
+            value = edit.value
+        catch ValueError error
+            assert frame == 3 or frame == 4
+            rejected += 1
+        end
+        if frame >= 2 and frame <= 4 then assert value == paragraph end
+        assert imgui.ImGui_GetIO().DisplaySize.x == 640
+        ui.endWindow()
+        ui.render()
+        frame += 1
+    end
+    other.close()
+    ui.close()
+    assert value == "蓝" and edits == 1 and rejected == 2
+    assert memory.saved.value == paragraph and memory.saved.cursor == string.byteLen(paragraph)
+    print("ImGui dynamic edit events ok")
+end

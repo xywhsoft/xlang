@@ -1,0 +1,57 @@
+import imgui
+
+// A command box for a host renderer. TAB completes a prefix and Up/Down
+// switch between the last command and the current draft. Enter submits.
+class CommandBox
+    string value = ""
+    string previous = "help"
+    string draft = ""
+
+    func draw(imgui.Context ui) as bool
+        imgui.TextHandler onEdit = func(imgui.TextEvent event)
+            if event.key == imgui.ImGuiKey_Tab and event.value == "st" then
+                event.replace("status")
+            elseif event.key == imgui.ImGuiKey_UpArrow and event.value != self.previous then
+                self.draft = event.value
+                event.replace(self.previous)
+            elseif event.key == imgui.ImGuiKey_DownArrow then
+                event.replace(self.draft)
+            end
+        end
+        c_int flags = imgui.ImGuiInputTextFlags_CallbackCompletion | imgui.ImGuiInputTextFlags_CallbackHistory | imgui.ImGuiInputTextFlags_EnterReturnsTrue
+        auto edit = ui.inputText("Command", self.value, 120, "Type st and press Tab", flags, null, onEdit)
+        self.value = edit.value
+        if not edit.accepted or self.value == "" then return false end
+        self.previous = self.value
+        self.value = ""
+        return true
+    end
+end
+
+// Replay user input without requiring a display.
+func main(...)
+    auto box = CommandBox()
+    auto ui = imgui.Context()
+    int frame = 0
+    bool submitted = false
+    while frame < 10
+        if frame == 2 then ui.addText("st") end
+        if frame == 3 or frame == 4 then ui.key(imgui.ImGuiKey_Tab, frame == 3) end
+        if frame == 5 or frame == 6 then ui.key(imgui.ImGuiKey_UpArrow, frame == 5) end
+        if frame == 7 or frame == 8 then ui.key(imgui.ImGuiKey_DownArrow, frame == 7) end
+        if frame == 9 then ui.key(imgui.ImGuiKey_Enter, true) end
+        ui.newFrame(640, 480)
+        ui.beginWindow("Console")
+        if frame == 0 then imgui.ImGui_SetKeyboardFocusHere() end
+        submitted = box.draw(ui)
+        if frame == 3 then assert box.value == "status" end
+        if frame == 5 then assert box.value == "help" end
+        if frame == 7 then assert box.value == "status" end
+        ui.endWindow()
+        ui.render()
+        frame += 1
+    end
+    ui.close()
+    assert submitted and box.value == ""
+    print("Command", box.previous)
+end

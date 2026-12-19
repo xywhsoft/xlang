@@ -32,6 +32,47 @@ MACROS = {
 }
 
 
+DESKTOP_FILES = {
+    'imgui_impl_glfw.cpp': '55ca44134b8e917e21eddd3326ca45131b26e7c5cacedd3da58c0e75a97fc7e8',
+    'imgui_impl_glfw.h': '188b64887c7bd933b821b5d2082c1dfbdb1e2797a8521be033ff8f23c6a747ac',
+    'imgui_impl_opengl3.cpp': '50f73906f253bd2c4f1bfbd57e6e6b8be5207b82aac67be237e382f93f7e2ba8',
+    'imgui_impl_opengl3.h': 'd70bf0cfe8254b06574ec20ae2353bd7517c2650a366248f73b71b1c1a5f925f',
+    'imgui_impl_opengl3_loader.h': '450794ebfe16264d6e9026f7be923fe460f3c4e668b6ce7e0f70c5eda46358b8',
+}
+
+
+def desktop_sources(root: Path, glfw: Path, runtime: Path, windows: bool):
+    dependencies = {root / 'backends' / name: digest for name, digest in DESKTOP_FILES.items()}
+    if windows:
+        expected = ('glfw3.dll', '534ab15c88593f5846f819a6cf9b32b3592477bf40ca207188efe08a90c5b270',
+                    '95ecc16e4875bca18cff863232d5dbb623f3457b05f07efd26fe8bc8a06345b6',
+                    'd301085c2a998345c0f80127d8e67d4394f1c7b12ca9c2cf3b73b7fa15c804ae')
+    else:
+        expected = ('libglfw.so.3', 'a31afcf6e9e56275a60b411f66c77fb6ee19d3272e35727bbc49c2d5128337ec',
+                    'aa370985f6b493bbe0358a36ab49f5780a6397c0209c6d98a62143dea595b73c',
+                    '40035881fdc02a9ab265c2086338f749a0411e1c15b68fada678fa34e8bd8958')
+    if runtime.name != expected[0]:
+        raise ValueError(f'Expected GLFW runtime named {expected[0]}')
+    dependencies.update({runtime: expected[1], glfw / 'GLFW/glfw3.h': expected[2],
+                         glfw / 'GLFW/glfw3native.h': expected[3]})
+    for path, digest in dependencies.items():
+        if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            raise ValueError(f'Unexpected ImGui desktop SDK input: {path}')
+    return [source for source in dependencies if source.suffix == '.cpp']
+
+
+def desktop_module(source: Path) -> str:
+    module = (source / 'src/imgui.xl').read_text(encoding='utf-8')
+    template = (source / 'native/desktop.xl.in').read_text(encoding='utf-8')
+    declarations, methods = template.split('// Context members\n')
+    if module.count('    // Optional desktop backend') != 1 or module.count('    // Desktop frame guard') != 1:
+        raise ValueError('Missing or ambiguous ImGui desktop insertion point')
+    module = module.replace('    // Optional desktop backend', methods.rstrip())
+    module = module.replace('    // Desktop frame guard',
+                            '    if self.desktop then throw RuntimeError "Use desktopFrame" end')
+    return declarations + module.replace('    // Record the first CPU frame', '    self.cpuStarted = true')
+
+
 def read_sdk(root: Path) -> dict:
     expected = json.loads(LOCK.read_text(encoding='utf-8'))['generatedInputs']['DearBindings']
     for name, digest in expected.items():

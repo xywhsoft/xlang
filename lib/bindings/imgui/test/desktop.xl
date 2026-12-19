@@ -1,0 +1,74 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    auto other = imgui.Context()
+    int rejected = 0
+    try
+        ui.openDesktop(0, 32, "Invalid", false)
+    catch ValueError error
+        rejected += 1
+    end
+    ui.openDesktop(320, 240, "Readback", false)
+    try
+        other.openDesktop(64, 64, "Busy", false)
+    catch RuntimeError error
+        rejected += 1
+    end
+    try
+        ui.newFrame(640, 480)
+    catch RuntimeError error
+        rejected += 1
+    end
+    other.newFrame(100, 100)
+    assert ui.desktopFrame()
+    ui.beginWindow("Cancelled")
+    ui.cancelFrame()
+    try
+        ui.drawDesktop()
+    catch RuntimeError error
+        rejected += 1
+    end
+    other.cancelFrame()
+    assert ui.desktopFrame()
+    auto fg = imgui.ImGui_GetForegroundDrawList()
+    if fg == null then throw RuntimeError "Missing foreground list" end
+    auto green = imgui.ImGui_ColorConvertFloat4ToU32(imgui.vec4(0, 1, 0, 1))
+    imgui.ImDrawList_AddRectFilled(fg, imgui.vec2(8, 8), imgui.vec2(120, 96), green)
+    auto stats = ui.drawDesktop(0, 0, 1)
+    assert stats.vertices == 4 and stats.indices == 6
+    assert ui.desktopPixel(48, 48) == 65280 and ui.desktopPixel(2, 2) == 255
+    try
+        ui.desktopPixel(2147483647, 1)
+    catch ValueError error
+        rejected += 1
+    end
+    ui.presentDesktop()
+    try
+        ui.desktopPixel(0, 0)
+    catch RuntimeError error
+        rejected += 1
+    end
+    ui.requestClose()
+    assert not ui.desktopFrame()
+    ui.close()
+    ui.close()
+    try
+        ui.desktopFrame()
+    catch RuntimeError error
+        rejected += 1
+    end
+    try
+        other.openDesktop(100, 100, "CPU mode", false)
+    catch RuntimeError error
+        rejected += 1
+    end
+    assert rejected == 8
+    other.close()
+    other = imgui.Context()
+    other.openDesktop(100, 100, "Reopen", false)
+    assert other.desktopFrame()
+    other.beginWindow("Close during a frame")
+    other.close()
+    print("ImGui desktop lifecycle ok")
+end

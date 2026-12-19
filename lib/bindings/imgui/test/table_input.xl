@@ -1,0 +1,50 @@
+import imgui
+
+// Replay three clicks on the second heading, then scroll inside the table.
+func main(...)
+    auto ui = imgui.Context()
+    ui.focus(true)
+    auto columns = [imgui.TableColumn("Code", 7), imgui.TableColumn("Price", 8)]
+    int changes = 0
+    int last = 0
+    int bottom = 0
+    imgui.TableSort sort = func(array<imgui.SortKey> keys)
+        changes += 1
+        if keys.length == 0 then
+            last = 0
+        else
+            assert keys.length == 1 and keys[0].id == 8
+            last = int(keys[0].direction)
+        end
+    end
+    imgui.TableCell cell = func(int row, int col)
+        if row > bottom then bottom = row end
+        ui.text(string(row))
+    end
+    c_float x = 0
+    c_float y = 0
+    int before = 0
+    for frame in range(18)
+        if frame == 2 then ui.mousePosition(x, y) end
+        if frame == 3 or frame == 6 or frame == 9 then ui.mouseButton(0, true) end
+        if frame == 4 or frame == 7 or frame == 10 then ui.mouseButton(0, false) end
+        if frame == 12 then ui.mousePosition(x, y + 60) end
+        if frame == 13 then ui.mouseWheel(0, -5) end
+        ui.newFrame(640, 480)
+        ui.beginWindow("Orders", 420, 300)
+        auto origin = imgui.ImGui_GetCursorScreenPos()
+        x = origin.x + 276
+        y = origin.y + 8
+        assert ui.table("prices", columns, 6000, cell, sort, 180, tristate=true)
+        ui.endWindow()
+        ui.render()
+        if frame == 2 then assert changes == 1 and last == 0 end
+        if frame == 5 then assert changes == 2 and last == 1 end
+        if frame == 8 then assert changes == 3 and last == 2 end
+        if frame >= 11 then assert changes == 4 and last == 0 end
+        if frame == 12 then before = bottom end
+    end
+    assert bottom > before and bottom < 100
+    ui.close()
+    print("ImGui table input ok")
+end

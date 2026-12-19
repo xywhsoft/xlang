@@ -1,0 +1,85 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    int rejected = 0
+    try
+        ui.inputText("Inactive", "")
+    catch RuntimeError error
+        rejected += 1
+    end
+    ui.newFrame(640, 480)
+    ui.beginWindow("Limits")
+    try
+        ui.inputText("Too long", "字", 2)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        ui.inputText("Embedded", "a\0b", 4)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        ui.inputText("Hint", "", 4, "a\0b")
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        ui.inputText("Resize", "", 4, "", imgui.ImGuiInputTextFlags_CallbackResize)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        ui.inputText("Wrap", "", 4, "", imgui.ImGuiInputTextFlags_WordWrap)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        ui.inputTextMultiline("Trim", "", 4, 0, 0, imgui.ImGuiInputTextFlags_ElideLeft)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        ui.inputTextMultiline("Password", "", 4, 0, 0, imgui.ImGuiInputTextFlags_Password | imgui.ImGuiInputTextFlags_WordWrap)
+    catch ValueError error
+        rejected += 1
+    end
+    assert rejected == 8
+    ui.endWindow()
+    ui.render()
+    imgui.TextFilter failing = func(c_int code) as c_int
+        if code == 120 then throw ValueError "reject x" end
+        ui.close()
+        return code
+    end
+    int frame = 0
+    string value = ""
+    while frame < 5
+        if frame == 2 then ui.addText("x") end
+        if frame == 3 then ui.addText("y") end
+        if frame == 4 then ui.addText("z") end
+        ui.newFrame(640, 480)
+        ui.beginWindow("Notes")
+        if frame == 0 then imgui.ImGui_SetKeyboardFocusHere() end
+        try
+            if frame < 4 then
+                value = ui.inputTextMultiline("Comment", value, 12, 0, 60, 0, failing).value
+            else
+                value = ui.inputTextMultiline("Comment", value, 12, 0, 60).value
+            end
+        catch ValueError error
+            assert frame == 2
+            rejected += 1
+        catch RuntimeError error
+            assert frame == 3
+            rejected += 1
+        end
+        ui.endWindow()
+        ui.render()
+        frame += 1
+    end
+    ui.close()
+    assert rejected == 10 and value == "z"
+    print("ImGui text lifetime ok")
+end

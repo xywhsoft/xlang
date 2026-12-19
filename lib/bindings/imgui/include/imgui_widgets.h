@@ -1,6 +1,19 @@
 #ifndef XL_IMGUI_WIDGETS_H
 #define XL_IMGUI_WIDGETS_H
 #include "dcimgui.h"
+#include <string.h>
+
+/* Copy each key while the current table still owns its sorted array. */
+static inline int xl_imgui_sort_key(const ImGuiTableSortSpecs *specs, int i,
+                                     unsigned *id, int *column, int *order, int *direction) {
+    if (!specs || !specs->Specs || i < 0 || i >= specs->SpecsCount) return false;
+    const ImGuiTableColumnSortSpecs *key = &specs->Specs[i];
+    *id = key->ColumnUserID;
+    *column = key->ColumnIndex;
+    *order = key->SortOrder;
+    *direction = key->SortDirection;
+    return true;
+}
 
 /* Keep scalar widget storage on the stack for the duration of the call. */
 static inline bool xl_imgui_checkbox(const char *label, bool value) {
@@ -48,5 +61,92 @@ static inline void xl_imgui_plot_lines(const char *label, XlImGuiSample fn, void
 static inline void xl_imgui_plot_histogram(const char *label, XlImGuiSample fn, void *data, int count) {
     XlImGuiSeries series = {fn, data, ImGui_GetCurrentContext()};
     ImGui_PlotHistogramCallback(label, xl_imgui_sample, &series, count);
+}
+
+typedef int (*XlImGuiHandler)(void *, void *);
+typedef struct {
+    XlImGuiHandler callback;
+    void *data;
+    ImGuiContext *owner;
+} XlImGuiInput;
+
+static inline int xl_imgui_input_event(ImGuiInputTextCallbackData *event) {
+    XlImGuiInput *input = (XlImGuiInput *)event->UserData;
+    int code = input->callback(input->data, event);
+    if (ImGui_GetCurrentContext() != input->owner) ImGui_SetCurrentContext(input->owner);
+    if (event->EventFlag == ImGuiInputTextFlags_CallbackCharFilter) {
+        if (code <= 0 || code > 0xffff || (code >= 0xd800 && code <= 0xdfff)) return 1;
+        event->EventChar = (ImWchar)code;
+    }
+    return 0;
+}
+
+static inline const char *xl_imgui_event_text(void *data) {
+    return ((ImGuiInputTextCallbackData *)data)->Buf;
+}
+
+static inline bool xl_imgui_boundary(const char *text, int len, int pos) {
+    return pos >= 0 && pos <= len && (pos == len || (text[pos] & 0xc0) != 0x80);
+}
+
+/* Validate the entire replacement before touching ImGui's internal text or undo state. */
+static inline bool xl_imgui_apply_event(void *data, const char *text, int len, int caret, int start, int end) {
+    ImGuiInputTextCallbackData *event = (ImGuiInputTextCallbackData *)data;
+    bool dynamic = (event->Flags & ImGuiInputTextFlags_CallbackResize) != 0;
+    if (len < 0 || (!dynamic && len >= event->BufSize) || strlen(text) != (size_t)len ||
+        !xl_imgui_boundary(text, len, caret) || !xl_imgui_boundary(text, len, start) ||
+        !xl_imgui_boundary(text, len, end)) return false;
+    if (len != event->BufTextLen || memcmp(event->Buf, text, (size_t)len)) {
+        if (event->Flags & ImGuiInputTextFlags_ReadOnly) return false;
+        if (ImGui_GetCurrentContext() != event->Ctx) ImGui_SetCurrentContext(event->Ctx);
+        if (event->BufTextLen) ImGuiInputTextCallbackData_DeleteChars(event, 0, event->BufTextLen);
+        if (len) ImGuiInputTextCallbackData_InsertChars(event, 0, text, text + len);
+    }
+    event->CursorPos = caret;
+    event->SelectionStart = start;
+    event->SelectionEnd = end;
+    return true;
+}
+
+static inline const char *xl_imgui_text_value(void *buffer) {
+    return (const char *)buffer;
+}
+
+static inline bool xl_imgui_input_callback(const char *label, const char *hint, void *buffer, int capacity,
+                                           bool multiline, ImVec2 size, int flags,
+                                           ImGuiInputTextCallback callback, void *user) {
+    if (multiline)
+        return ImGui_InputTextMultilineEx(label, (char *)buffer, capacity, size, flags, callback, user);
+    if (*hint)
+        return ImGui_InputTextWithHintEx(label, hint, (char *)buffer, capacity, flags, callback, user);
+    return ImGui_InputTextEx(label, (char *)buffer, capacity, flags, callback, user);
+}
+
+static inline bool xl_imgui_input(const char *label, const char *hint, void *buffer, int capacity,
+                                  bool multiline, ImVec2 size, int flags, XlImGuiInput *user) {
+    ImGuiInputTextCallback callback = NULL;
+    if (user) callback = xl_imgui_input_event;
+    return xl_imgui_input_callback(label, hint, buffer, capacity, multiline, size, flags, callback, user);
+}
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+int xl_imgui_edit_dynamic(const char *label, const char *hint, void *storage, bool multiline,
+                          ImVec2 size, int flags, XlImGuiHandler fn, void *data);
+#ifdef __cplusplus
+}
+#endif
+
+static inline bool xl_imgui_edit(const char *label, const char *hint, void *buffer, int capacity,
+                                 bool multiline, ImVec2 size, int flags) {
+    return xl_imgui_input(label, hint, buffer, capacity, multiline, size, flags, NULL);
+}
+
+static inline bool xl_imgui_edit_events(const char *label, const char *hint, void *buffer, int capacity,
+                                          bool multiline, ImVec2 size, int flags,
+                                          XlImGuiHandler fn, void *data) {
+    XlImGuiInput input = {fn, data, ImGui_GetCurrentContext()};
+    return xl_imgui_input(label, hint, buffer, capacity, multiline, size, flags, &input);
 }
 #endif

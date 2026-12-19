@@ -1,0 +1,39 @@
+import imgui
+
+// Keep the returned text between frames. Tab expands the shipping shortcut.
+class WorkNote
+    string draft = ""
+    string shipping = "装箱检查\n- 核对商品和数量\n- 记录承运商和运单号\n- 复查收件地址"
+
+    func draw(imgui.Context ui)
+        imgui.TextHandler complete = func(imgui.TextEvent event)
+            if event.key == imgui.ImGuiKey_Tab and event.value == "ship" then
+                event.replace(self.shipping)
+            end
+        end
+        c_int flags = imgui.ImGuiInputTextFlags_CallbackCompletion | imgui.ImGuiInputTextFlags_WordWrap
+        self.draft = ui.inputTextMultilineDynamic("Checklist", self.draft, 380, 125, flags, null, complete).value
+    end
+end
+
+func main(...)
+    auto ui = imgui.Context()
+    auto note = WorkNote()
+    try
+        for frame in range(6)
+            if frame == 2 then ui.addText("ship") end
+            if frame == 3 or frame == 4 then ui.key(imgui.ImGuiKey_Tab, frame == 3) end
+            ui.newFrame(640, 480)
+            ui.beginWindow("Packing")
+            if frame == 0 then imgui.ImGui_SetKeyboardFocusHere() end
+            note.draw(ui)
+            ui.endWindow()
+            ui.render()
+            if frame == 2 then assert note.draft == "ship" end
+        end
+    finally
+        ui.close()
+    end
+    assert note.draft == note.shipping
+    print("Packing checklist expanded")
+end

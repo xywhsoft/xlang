@@ -1,0 +1,93 @@
+import imgui
+
+class Saved
+    int current
+    imgui.TextEvent snapshot = imgui.TextEvent()
+end
+
+func main(...)
+    auto ui = imgui.Context()
+    auto other = imgui.Context()
+    int invalid = 0
+    int frame = 0
+    int edits = 0
+    string value = ""
+    auto saved = Saved()
+    imgui.TextFilter filter = func(c_int code) as c_int
+        if code == 97 then return 65 end
+        return code
+    end
+    imgui.TextHandler handler = func(imgui.TextEvent event)
+        assert event.maxBytes == 6
+        other.makeCurrent()
+        if event.kind == imgui.ImGuiInputTextFlags_CallbackEdit then
+            edits += 1
+            assert event.value == "A" and event.cursor == 1
+            event.replace("蓝")
+            saved.snapshot = event
+        elseif saved.current == 3 then
+            event.cursor = 1
+        elseif saved.current == 4 then
+            event.replace("1234567")
+        elseif saved.current == 5 then
+            event.selectionEnd = 2
+        elseif saved.current == 6 then
+            event.replace("stop")
+            throw ValueError "discard this edit"
+        elseif saved.current == 7 then
+            assert event.value == "蓝"
+            event.replace("蓝图")
+            event.selectionStart = 0
+            event.selectionEnd = 3
+        elseif saved.current == 8 then
+            assert event.value == "蓝图" and event.selectionStart == 0 and event.selectionEnd == 3
+        end
+    end
+    c_int flags = imgui.ImGuiInputTextFlags_CallbackEdit | imgui.ImGuiInputTextFlags_CallbackAlways
+    while frame < 9
+        saved.current = frame
+        if frame == 2 then ui.addText("a") end
+        ui.newFrame(640, 480)
+        ui.beginWindow("Events")
+        if frame == 0 then imgui.ImGui_SetKeyboardFocusHere() end
+        try
+            value = ui.inputText("Name", value, 6, "", flags, filter, handler).value
+        catch ValueError error
+            assert frame >= 3 and frame <= 6
+            invalid += 1
+        end
+        if frame >= 2 and frame <= 6 then assert value == "蓝" end
+        assert imgui.ImGui_GetIO().DisplaySize.x == 640
+        ui.endWindow()
+        ui.render()
+        frame += 1
+    end
+    assert edits == 1 and invalid == 4
+    ui.newFrame(640, 480)
+    ui.beginWindow("Flags")
+    try
+        ui.inputTextMultiline("History", "", 5, 0, 0, imgui.ImGuiInputTextFlags_CallbackHistory, null, handler)
+    catch ValueError error
+        invalid += 1
+    end
+    try
+        c_int tab = imgui.ImGuiInputTextFlags_CallbackCompletion | imgui.ImGuiInputTextFlags_AllowTabInput
+        ui.inputText("Tab", "", 5, "", tab, null, handler)
+    catch ValueError error
+        invalid += 1
+    end
+    try
+        ui.inputText("No callback", "", 5, "", imgui.ImGuiInputTextFlags_CallbackEdit)
+    catch ValueError error
+        invalid += 1
+    end
+    ui.endWindow()
+    ui.render()
+    ui.close()
+    other.close()
+    assert invalid == 7 and value == "蓝图"
+    assert saved.snapshot.value == "蓝" and saved.snapshot.cursor == 3
+    saved.snapshot.replace("late")
+    assert value == "蓝图"
+    print("ImGui text events ok")
+end
