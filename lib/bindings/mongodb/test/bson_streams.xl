@@ -1,0 +1,41 @@
+import mongodb
+
+func main(...)
+    auto one = mongodb.Document()
+    one.appendString("name", "甲\0乙")
+    one.appendBinary("data", b"a\0\xff")
+    auto empty = mongodb.Document()
+    auto batch = mongodb.BsonWriter(one.toBytes().length + 5)
+    assert batch.tryAppend(one)
+    bytes saved = batch.toBytes()
+    assert not batch.tryAppend(one) and batch.toBytes() == saved
+    assert batch.tryAppend(empty)
+    assert not batch.tryAppend(empty)
+    assert batch.length() == saved.length + 5
+    auto input = mongodb.BsonReader(batch.toBytes())
+    batch.reset()
+    assert batch.length() == 0 and batch.tryAppend(empty)
+    batch.close()
+    batch.close()
+    assert input.tell() == 0
+    auto first = input.next()
+    assert first != null and first.equal(one)
+    assert input.tell() == saved.length
+    auto second = input.next()
+    assert second != null and second.equal(empty)
+    assert input.next() == null and input.next() == null
+    assert input.tell() == saved.length + 5
+    input.reset()
+    assert input.tell() == 0
+    auto copy = input.next()
+    input.close()
+    assert copy != null and copy.toBytes() == saved
+    auto prefixed = mongodb.BsonWriter(8, b"X\0Y")
+    assert prefixed.length() == 3 and prefixed.tryAppend(empty)
+    assert prefixed.toBytes() == b"X\0Y\x05\0\0\0\0"
+    prefixed.reset()
+    assert prefixed.toBytes() == b"X\0Y"
+    auto blank = mongodb.BsonReader(b"")
+    assert blank.next() == null
+    println("MongoDB BSON streams ok")
+end

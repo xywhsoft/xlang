@@ -1,0 +1,280 @@
+extern "xl_mongo_policy_destroy" @no_raise func _policyDestroy(point handle)
+extern "xl_mongo_policy_new" @no_raise func _policyNew(point connection, point source) as point
+extern "xl_mongo_policy_valid" @no_raise func _policyValid(point handle) as bool
+extern "xl_mongo_policy_apply" @no_raise func _policyApply(point connection, point handle) as bool
+extern "xl_mongo_policy_mode" @no_raise func _policyMode(point handle) as c_int
+extern "xl_mongo_policy_set_mode" @no_raise func _policySetMode(point handle, c_int mode) as bool
+extern "xl_mongo_policy_add_tag" @no_raise func _policyAddTag(point handle, point tag)
+extern "xl_mongo_policy_clear_tags" @no_raise func _policyClearTags(point handle)
+extern "xl_mongo_policy_tags" @no_raise func _policyTags(point handle) as point
+extern "xl_mongo_policy_set_hedge" @no_raise func _policySetHedge(point handle, point document)
+extern "xl_mongo_policy_hedge" @no_raise func _policyHedge(point handle) as point
+extern "xl_mongo_policy_set_staleness" @no_raise func _policySetStaleness(point handle, int64 seconds)
+extern "xl_mongo_policy_staleness" @no_raise func _policyStaleness(point handle) as int64
+extern "xl_mongo_policy_level" @no_raise @c_result("cstring") func _policyLevel(point handle) as string?
+extern "xl_mongo_policy_set_level" @no_raise func _policySetLevel(point handle, string level) as bool
+extern "xl_mongo_policy_default_read" @no_raise func _policyDefaultRead(point handle) as bool
+extern "xl_mongo_policy_default_write" @no_raise func _policyDefaultWrite(point handle) as bool
+extern "xl_mongo_policy_reset_write" @no_raise func _policyResetWrite(point handle)
+extern "xl_mongo_policy_w" @no_raise func _policyW(point handle) as c_int
+extern "xl_mongo_policy_set_w" @no_raise func _policySetW(point handle, c_int w)
+extern "xl_mongo_policy_set_majority" @no_raise func _policySetMajority(point handle, c_int timeout)
+extern "xl_mongo_policy_majority" @no_raise func _policyMajority(point handle) as bool
+extern "xl_mongo_policy_write_tag" @no_raise @c_result("cstring") func _policyWriteTag(point handle) as string?
+extern "xl_mongo_policy_set_write_tag" @no_raise func _policySetWriteTag(point handle, string tag)
+extern "xl_mongo_policy_journal" @no_raise func _policyJournal(point handle) as c_int
+extern "xl_mongo_policy_set_journal" @no_raise func _policySetJournal(point handle, bool journal)
+extern "xl_mongo_policy_set_timeout" @no_raise func _policySetTimeout(point handle, int64 ms)
+extern "xl_mongo_policy_timeout32" @no_raise func _policyTimeout32(point handle) as c_int
+extern "xl_mongo_policy_timeout" @no_raise func _policyTimeout(point handle) as int64
+extern "xl_mongo_policy_acknowledged" @no_raise func _policyAcknowledged(point handle) as bool
+extern "xl_mongo_policy_append" @no_raise func _policyAppend(point handle, point document, bool forWrites) as bool
+extern "xl_mongo_servers" @no_raise func _servers(point connection) as point
+extern "xl_mongo_servers_destroy" @no_raise func _serversDestroy(point handle)
+extern "xl_mongo_servers_count" @no_raise func _serversCount(point handle) as int64
+extern "xl_mongo_servers_copy" @no_raise func _serversCopy(point handle, int64 index) as point
+extern "xl_mongo_server_by_id" @no_raise func _serverById(point connection, c_uint id) as point
+extern "xl_mongo_server_select" @no_raise func _serverSelect(point connection, bool forWrites, point policy) as point
+extern "xl_mongo_server_destroy" @no_raise func _serverDestroy(point handle)
+extern "xl_mongo_server_id" @no_raise func _serverId(point handle) as c_uint
+extern "xl_mongo_server_type" @no_raise func _serverType(point handle) as string
+extern "xl_mongo_server_host" @no_raise func _serverHost(point handle) as string
+extern "xl_mongo_server_address" @no_raise func _serverAddress(point handle) as string
+extern "xl_mongo_server_port" @no_raise func _serverPort(point handle) as c_int
+extern "xl_mongo_server_family" @no_raise func _serverFamily(point handle) as c_int
+extern "xl_mongo_server_update" @no_raise func _serverUpdate(point handle) as int64
+extern "xl_mongo_server_rtt" @no_raise func _serverRtt(point handle) as int64
+extern "xl_mongo_server_compressor" @no_raise func _serverCompressor(point handle) as c_int
+extern "xl_mongo_server_hello" @no_raise func _serverHello(point handle) as point
+
+export const int MONGOC_READ_PRIMARY = 1
+export const int MONGOC_READ_SECONDARY = 2
+export const int MONGOC_READ_PRIMARY_PREFERRED = 5
+export const int MONGOC_READ_SECONDARY_PREFERRED = 6
+export const int MONGOC_READ_NEAREST = 10
+export const int MONGOC_NO_MAX_STALENESS = -1
+export const int MONGOC_SMALLEST_MAX_STALENESS_SECONDS = 90
+export const int MONGOC_WRITE_CONCERN_W_UNACKNOWLEDGED = 0
+export const int MONGOC_WRITE_CONCERN_W_DEFAULT = -2
+export const int MONGOC_WRITE_CONCERN_W_MAJORITY = -3
+export const int MONGOC_WRITE_CONCERN_W_TAG = -4
+
+func _policyJson(point json) as string
+    if json == null then throw RuntimeError "Unable to encode MongoDB policy or server description" end
+    return cstring.take(json, _free)
+end
+
+// An owned snapshot. Changes take effect only on applyPolicy.
+export class ClientPolicy
+    private point handle
+
+    create(Connection? client=null, ClientPolicy? source=null, Database? database=null, Collection? collection=null)
+        point conn = null
+        point original = null
+        if client != null then conn = client.nativeHandle() end
+        if database != null then
+            if conn != null then throw ValueError "Provide only one MongoDB policy source" end
+            conn = database.nativeHandle()
+        end
+        if collection != null then
+            if conn != null then throw ValueError "Provide only one MongoDB policy source" end
+            conn = collection.nativeHandle()
+        end
+        if source != null then
+            if conn != null then throw ValueError "Provide only one MongoDB policy source" end
+            original = source.nativeHandle()
+        end
+        self.handle = _policyNew(conn, original)
+        if self.handle == null then throw RuntimeError "Unable to create MongoDB policy" end
+    end
+
+    destroy()
+        _policyDestroy(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _policyDestroy(old)
+    end
+
+    func nativeHandle() as point
+        if self.handle == null then throw RuntimeError "MongoDB policy is closed" end
+        return self.handle
+    end
+
+    func copy() as ClientPolicy
+        return ClientPolicy(source=self)
+    end
+
+    func valid() as bool
+        return _policyValid(self.nativeHandle())
+    end
+
+    func readMode() as int
+        return int(_policyMode(self.nativeHandle()))
+    end
+
+    func setReadMode(int mode)
+        if mode < 1 or mode > MONGOC_READ_NEAREST or not _policySetMode(self.nativeHandle(), c_int(mode)) then
+            throw ValueError "Invalid MongoDB read mode"
+        end
+    end
+
+    func addTag(Document tag)
+        _policyAddTag(self.nativeHandle(), tag.nativeHandle())
+    end
+
+    func clearTags()
+        _policyClearTags(self.nativeHandle())
+    end
+
+    func tagsJson() as string
+        return _policyJson(_policyTags(self.nativeHandle()))
+    end
+
+    func maxStalenessSeconds() as int
+        return int(_policyStaleness(self.nativeHandle()))
+    end
+
+    func setMaxStalenessSeconds(int seconds)
+        if seconds != MONGOC_NO_MAX_STALENESS and seconds < MONGOC_SMALLEST_MAX_STALENESS_SECONDS then
+            throw ValueError "MongoDB max staleness must be -1 or at least 90 seconds"
+        end
+        _policySetStaleness(self.nativeHandle(), int64(seconds))
+    end
+
+    // Compatibility with older servers. Hedged reads are deprecated in MongoDB 8.
+    func setHedge(Document? hedge)
+        point doc = null
+        if hedge != null then doc = hedge.nativeHandle() end
+        _policySetHedge(self.nativeHandle(), doc)
+    end
+
+    func hedgeJson() as string
+        return _policyJson(_policyHedge(self.nativeHandle()))
+    end
+
+    func readLevel() as string?
+        return _policyLevel(self.nativeHandle())
+    end
+
+    func setReadLevel(string level)
+        _validate(level)
+        if not _policySetLevel(self.nativeHandle(), level) then throw ValueError "Invalid MongoDB read level" end
+    end
+
+    func defaultReadConcern() as bool
+        return _policyDefaultRead(self.nativeHandle())
+    end
+
+    func defaultWriteConcern() as bool
+        return _policyDefaultWrite(self.nativeHandle())
+    end
+
+    func resetWriteConcern()
+        _policyResetWrite(self.nativeHandle())
+    end
+
+    func writeCount() as int
+        return int(_policyW(self.nativeHandle()))
+    end
+
+    func setWriteCount(int n)
+        if n < 0 or n > 2147483647 then throw ValueError "Invalid MongoDB write count" end
+        _policySetW(self.nativeHandle(), c_int(n))
+    end
+
+    func setMajority(int timeoutMs = 0)
+        if timeoutMs < 0 or timeoutMs > 2147483647 then throw ValueError "Invalid MongoDB majority timeout" end
+        _policySetMajority(self.nativeHandle(), c_int(timeoutMs))
+    end
+
+    func majority() as bool
+        return _policyMajority(self.nativeHandle())
+    end
+
+    func writeTag() as string?
+        return _policyWriteTag(self.nativeHandle())
+    end
+
+    func setWriteTag(string tag)
+        _validate(tag)
+        if tag == "" then throw ValueError "Empty MongoDB write tag" end
+        _policySetWriteTag(self.nativeHandle(), tag)
+    end
+
+    func journal() as bool?
+        int value = int(_policyJournal(self.nativeHandle()))
+        if value < 0 then return null end
+        return value != 0
+    end
+
+    func setJournal(bool journal)
+        _policySetJournal(self.nativeHandle(), journal)
+    end
+
+    // Compatibility accessor. Legacy 32-bit callers see a narrowed value.
+    func writeTimeoutMs32() as int
+        return int(_policyTimeout32(self.nativeHandle()))
+    end
+
+    func writeTimeoutMs() as int
+        return int(_policyTimeout(self.nativeHandle()))
+    end
+
+    func setWriteTimeoutMs(int ms)
+        if ms < 0 then throw ValueError "Negative MongoDB write timeout" end
+        _policySetTimeout(self.nativeHandle(), int64(ms))
+    end
+
+    func acknowledged() as bool
+        return _policyAcknowledged(self.nativeHandle())
+    end
+
+    func appendReadConcern(Document target)
+        if not _policyAppend(self.nativeHandle(), target.nativeHandle(), false) then
+            throw RuntimeError "Cannot append MongoDB readConcern"
+        end
+    end
+
+    func appendWriteConcern(Document target)
+        if not _policyAppend(self.nativeHandle(), target.nativeHandle(), true) then
+            throw RuntimeError "Cannot append MongoDB writeConcern"
+        end
+    end
+end
+
+// Descriptions contain copied values, independent of the driver's topology.
+export class ServerDescription
+    int id
+    string host
+    int port
+    string address
+    int family
+    string serverType
+    int64 lastUpdateUs
+    int64 roundTripMs
+    int compressorId
+    string helloJson
+end
+
+func _serverSnapshot(point server) as ServerDescription
+    if server == null then throw RuntimeError "Unable to copy MongoDB server description" end
+    try
+        auto result = ServerDescription()
+        result.id = int(_serverId(server))
+        result.host = _serverHost(server)
+        result.address = _serverAddress(server)
+        result.port = int(_serverPort(server))
+        result.family = int(_serverFamily(server))
+        result.serverType = _serverType(server)
+        result.lastUpdateUs = _serverUpdate(server)
+        result.roundTripMs = _serverRtt(server)
+        result.compressorId = int(_serverCompressor(server))
+        result.helloJson = _policyJson(_serverHello(server))
+        return result
+    finally
+        _serverDestroy(server)
+    end
+end

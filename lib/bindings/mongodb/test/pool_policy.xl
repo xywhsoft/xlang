@@ -1,0 +1,56 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    if uri == "" or name == "" then throw ValueError "Set the MongoDB URI and test database" end
+    auto pool = mongodb.Pool(uri)
+    pool.maxSize(1)
+    auto db = pool.tryAcquire()
+    if db == null then throw RuntimeError "Expected a pooled client" end
+    auto original = db.policy()
+    auto policy = original.copy()
+    policy.setReadMode(mongodb.MONGOC_READ_PRIMARY)
+    policy.addTag(mongodb.Document())
+    bool failed = false
+    try
+        db.applyPolicy(policy)
+    catch RuntimeError error
+        failed = true
+    end
+    assert failed
+    policy.clearTags()
+    policy.setReadLevel("majority")
+    policy.setMajority(4000)
+    db.applyPolicy(policy)
+    policy.setWriteTimeoutMs(8000)
+    assert db.policy().writeTimeoutMs() == 4000
+    db.applyPolicy(policy)
+    policy.close()
+    auto current = db.policy()
+    assert current.writeTimeoutMs() == 8000 and current.majority()
+    assert (current.readLevel() ?? "") == "majority"
+    auto cursor = db.find(name, "policy_probe")
+    failed = false
+    try
+        db.applyPolicy(original)
+    catch RuntimeError error
+        failed = true
+    end
+    assert failed
+    db.close()
+    assert pool.tryAcquire() == null
+    assert cursor.next().ok()
+    cursor.close()
+    auto second = pool.tryAcquire()
+    if second == null then throw RuntimeError "Missing restored MongoDB client" end
+    auto after = second.policy()
+    assert after.readMode() == original.readMode()
+    assert (after.readLevel() ?? "") == (original.readLevel() ?? "")
+    assert after.writeTimeoutMs() == original.writeTimeoutMs()
+    assert after.writeCount() == original.writeCount()
+    second.close()
+    pool.close()
+    assert current.writeTimeoutMs() == 8000
+    println("MongoDB pooled settings restored")
+end

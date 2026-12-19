@@ -1,0 +1,41 @@
+import mongodb
+
+// Report low stock from an existing inventory without modifying its documents.
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    if uri == "" or name == "" then throw ValueError "Set the MongoDB URI and database" end
+    auto client = mongodb.connect(uri)
+    auto db = client.database(name)
+    auto stock = db.collection("inventory")
+    auto audit = stock.copy()
+    try
+        auto settings = audit.policy()
+        settings.setReadMode(mongodb.MONGOC_READ_PRIMARY)
+        settings.setReadLevel("majority")
+        audit.applyPolicy(settings)
+        settings.close()
+        auto count = audit.countDocuments("{\"quantity\":{\"$lt\":5}}")
+        if not count.ok() then throw RuntimeError count.errorMessage end
+        auto rows = audit.find("{\"quantity\":{\"$lt\":5}}",
+            "{\"projection\":{\"sku\":1,\"quantity\":1,\"_id\":0},\"sort\":{\"quantity\":1,\"sku\":1},\"limit\":10}")
+        bool quiet = (env.get("XLANG_MONGODB_QUIET_REPORT") ?? "") == "1"
+        try
+            if not quiet then println("Low-stock items", count.count) end
+            while true
+                auto row = rows.next()
+                if not row.ok() then throw RuntimeError row.errorMessage end
+                if row.document == null then break end
+                if not quiet then println(row.document ?? "") end
+            end
+        finally
+            rows.close()
+        end
+    finally
+        audit.close()
+        stock.close()
+        db.close()
+        client.close()
+    end
+    println("MongoDB low stock audit ok")
+end

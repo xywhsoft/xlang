@@ -1,0 +1,69 @@
+import mongodb
+
+func main(...)
+    auto p = mongodb.ClientPolicy()
+    assert p.valid() and p.defaultReadConcern() and p.defaultWriteConcern()
+    assert p.readLevel() == null and p.writeTag() == null and p.journal() == null
+    assert p.readMode() == mongodb.MONGOC_READ_PRIMARY
+    assert p.maxStalenessSeconds() == mongodb.MONGOC_NO_MAX_STALENESS
+    assert p.writeCount() == mongodb.MONGOC_WRITE_CONCERN_W_DEFAULT
+    auto east = mongodb.Document("{\"region\":\"east\"}")
+    p.addTag(east)
+    east.close()
+    assert not p.valid()
+    p.setReadMode(mongodb.MONGOC_READ_SECONDARY_PREFERRED)
+    p.addTag(mongodb.Document())
+    p.setMaxStalenessSeconds(120)
+    p.setHedge(mongodb.Document("{\"enabled\":true}"))
+    p.setReadLevel("majority")
+    p.setWriteTag("twoZones")
+    p.setJournal(false)
+    p.setWriteTimeoutMs(4294967301)
+    assert p.valid() and p.acknowledged() and not p.majority()
+    assert p.writeCount() == mongodb.MONGOC_WRITE_CONCERN_W_TAG
+    assert p.writeTimeoutMs32() == 5 and p.writeTimeoutMs() == 4294967301
+    auto snapshot = p.copy()
+    p.clearTags()
+    p.setMaxStalenessSeconds(-1)
+    p.setHedge(null)
+    p.setReadMode(mongodb.MONGOC_READ_PRIMARY)
+    p.setReadLevel("")
+    p.resetWriteConcern()
+    assert p.valid() and p.defaultReadConcern() and p.defaultWriteConcern()
+    p.close()
+    p.close()
+    assert (snapshot.readLevel() ?? "") == "majority"
+    assert (snapshot.writeTag() ?? "") == "twoZones"
+    assert not (snapshot.journal() ?? true)
+    assert snapshot.maxStalenessSeconds() == 120 and snapshot.writeTimeoutMs() == 4294967301
+    assert string.indexOf(snapshot.hedgeJson(), "enabled") >= 0
+    assert string.indexOf(snapshot.tagsJson(), "east") >= 0
+    snapshot.setWriteCount(0)
+    assert not snapshot.acknowledged()
+    snapshot.setJournal(true)
+    assert not snapshot.valid()
+    snapshot.setMajority(2500)
+    assert snapshot.valid() and snapshot.acknowledged() and snapshot.majority()
+    assert snapshot.writeCount() == mongodb.MONGOC_WRITE_CONCERN_W_MAJORITY
+    assert snapshot.writeTimeoutMs() == 2500 and snapshot.writeTag() == null
+    auto command = mongodb.Document()
+    snapshot.appendReadConcern(command)
+    snapshot.appendWriteConcern(command)
+    string text = command.toJson()
+    assert string.indexOf(text, "readConcern") >= 0 and string.indexOf(text, "writeConcern") >= 0
+    bool invalid = false
+    try
+        snapshot.setReadMode(4)
+    catch ValueError error
+        invalid = true
+    end
+    assert invalid
+    invalid = false
+    try
+        snapshot.setMaxStalenessSeconds(89)
+    catch ValueError error
+        invalid = true
+    end
+    assert invalid
+    println("MongoDB policy roundtrip ok")
+end

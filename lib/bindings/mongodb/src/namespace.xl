@@ -1,0 +1,384 @@
+extern "xl_mongo_database" @no_raise func _database(point owner, string name) as point
+extern "xl_mongo_collection" @no_raise func _collection(point owner, string name, bool createOnServer, string options) as point
+extern "xl_mongo_scope_copy" @no_raise func _scopeCopy(point owner) as point
+extern "xl_mongo_scope_name" @no_raise func _scopeName(point owner) as string
+extern "xl_mongo_scope_command" @no_raise func _scopeCommand(point owner, c_int kind, string command, string options) as point
+extern "xl_mongo_scope_drop" @no_raise func _scopeDrop(point owner, string options) as c_int
+extern "xl_mongo_scope_list" @no_raise func _scopeList(point owner, string options) as point
+extern "xl_mongo_database_pipeline" @no_raise func _databasePipeline(point owner, string pipeline, string options, bool watch) as point
+
+extern "xl_mongo_has_collection" @no_raise func _hasCollection(point owner, string name) as c_int
+extern "xl_mongo_collection_names" @no_raise func _collectionNames(point owner, string options) as point
+extern "xl_mongo_collection_name_at" @no_raise @c_result("cstring") func _collectionNameAt(point names, int64 index) as string?
+extern "xl_mongo_collection_names_free" @no_raise func _namesFree(point names)
+extern "xl_mongo_index_name" @no_raise func _indexName(point keys) as point
+extern "xl_mongo_create_indexes" @no_raise func _createIndexes(point owner, string models, string options) as point
+extern "xl_mongo_drop_index" @no_raise func _dropIndex(point owner, string name, string options) as c_int
+extern "xl_mongo_rename" @no_raise func _renameCollection(point owner, string database, string name, bool replace, string options) as c_int
+
+export func indexName(Document keys) as string
+    point name = _indexName(keys.nativeHandle())
+    if name == null then throw RuntimeError "Unable to generate MongoDB index name" end
+    return cstring.take(name, _free)
+end
+
+func _namespaceName(string name)
+    _validate(name)
+    if name == "" then throw ValueError "Empty MongoDB namespace" end
+end
+
+func _scopeReply(point owner, c_int kind, string command, string options) as Reply
+    _validate(command)
+    _validate(options)
+    auto result = Reply()
+    return _reply(result, owner, _scopeCommand(owner, kind, command, options))
+end
+
+func _dropScope(point owner, string options) as Reply
+    _validate(options)
+    auto result = Reply()
+    _scopeDrop(owner, options)
+    return _reply(result, owner, null)
+end
+
+export class Database
+    private point handle
+
+    private create()
+    end
+
+    static func open(Connection connection, string name) as Database
+        _namespaceName(name)
+        point client = connection.nativeHandle()
+        auto db = Database()
+        db.handle = _database(client, name)
+        if db.handle == null then throw RuntimeError _message(client) end
+        return db
+    end
+
+    func collection(string name) as Collection
+        return Collection.open(self, name)
+    end
+
+    func createCollection(string name, string options="{}") as Collection
+        return Collection.open(self, name, true, options)
+    end
+
+    func hasCollection(string name) as bool
+        _namespaceName(name)
+        point db = self.nativeHandle()
+        auto found = _hasCollection(db, name)
+        if found < 0 then throw RuntimeError _message(db) end
+        return found != 0
+    end
+
+    func collectionNames(string options="{}") as array<string>
+        _validate(options)
+        point db = self.nativeHandle()
+        point names = _collectionNames(db, options)
+        if names == null then throw RuntimeError _message(db) end
+        try
+            array<string> result = []
+            while true
+                auto name = _collectionNameAt(names, int64(result.length))
+                if name == null then break end
+                result.append(name)
+            end
+            return result
+        finally
+            _namesFree(names)
+        end
+    end
+
+    func listCollections(string options="{}") as Cursor
+        return Cursor.collections(self, options)
+    end
+
+    func aggregate(string pipeline, string options="{}") as Cursor
+        return Cursor.databasePipeline(self, pipeline, options, false)
+    end
+
+    func watch(string pipeline="[]", string options="{}") as Cursor
+        return Cursor.databasePipeline(self, pipeline, options, true)
+    end
+
+    destroy()
+        _close(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _close(old)
+    end
+
+    func nativeHandle() as point
+        if self.handle == null then throw RuntimeError "MongoDB database is closed" end
+        return self.handle
+    end
+
+    func name() as string
+        return _scopeName(self.nativeHandle())
+    end
+
+    func copy() as Database
+        point current = self.nativeHandle()
+        auto other = Database()
+        other.handle = _scopeCopy(current)
+        if other.handle == null then throw RuntimeError _message(current) end
+        return other
+    end
+
+    func policy() as ClientPolicy
+        return ClientPolicy(null, null, self)
+    end
+
+    func applyPolicy(ClientPolicy policy)
+        point current = self.nativeHandle()
+        if not _policyApply(current, policy.nativeHandle()) then throw RuntimeError _message(current) end
+    end
+
+    func command(string document, string options="{}") as Reply
+        return _scopeReply(self.nativeHandle(), 0, document, options)
+    end
+
+    func simpleCommand(string document) as Reply
+        return _scopeReply(self.nativeHandle(), 4, document, "{}")
+    end
+
+    func readCommand(string document, string options="{}") as Reply
+        return _scopeReply(self.nativeHandle(), 1, document, options)
+    end
+
+    func writeCommand(string document, string options="{}") as Reply
+        return _scopeReply(self.nativeHandle(), 2, document, options)
+    end
+
+    func readWriteCommand(string document, string options="{}") as Reply
+        return _scopeReply(self.nativeHandle(), 3, document, options)
+    end
+
+    // This issues a server operation. close() only releases the local handle.
+    func drop(string options="{}") as Reply
+        return _dropScope(self.nativeHandle(), options)
+    end
+end
+
+export class Collection
+    private point handle
+
+    private create()
+    end
+
+    static func open(Database database, string name, bool createOnServer=false, string options="{}") as Collection
+        _namespaceName(name)
+        _validate(options)
+        if not createOnServer and options != "{}" then throw ValueError "Options require createCollection" end
+        point db = database.nativeHandle()
+        auto result = Collection()
+        result.handle = _collection(db, name, createOnServer, options)
+        if result.handle == null then throw RuntimeError _message(db) end
+        return result
+    end
+
+    func rename(string database, string name, bool replace=false, string options="{}") as Reply
+        _namespaceName(database)
+        _namespaceName(name)
+        _validate(options)
+        point current = self.nativeHandle()
+        auto result = Reply()
+        _renameCollection(current, database, name, replace, options)
+        return _reply(result, current, null)
+    end
+
+    func createIndexes(string models, string options="{}") as Reply
+        _validate(models)
+        _validate(options)
+        point current = self.nativeHandle()
+        auto result = Reply()
+        return _reply(result, current, _createIndexes(current, models, options))
+    end
+
+    func dropIndex(string name, string options="{}") as Reply
+        _namespaceName(name)
+        _validate(options)
+        point current = self.nativeHandle()
+        auto result = Reply()
+        _dropIndex(current, name, options)
+        return _reply(result, current, null)
+    end
+
+    func listIndexes(string options="{}") as Cursor
+        return Cursor.indexes(self, options)
+    end
+
+    destroy()
+        _close(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _close(old)
+    end
+
+    func nativeHandle() as point
+        if self.handle == null then throw RuntimeError "MongoDB collection is closed" end
+        return self.handle
+    end
+
+    func name() as string
+        return _scopeName(self.nativeHandle())
+    end
+
+    func copy() as Collection
+        point current = self.nativeHandle()
+        auto other = Collection()
+        other.handle = _scopeCopy(current)
+        if other.handle == null then throw RuntimeError _message(current) end
+        return other
+    end
+
+    func policy() as ClientPolicy
+        return ClientPolicy(null, null, null, self)
+    end
+
+    func applyPolicy(ClientPolicy policy)
+        point current = self.nativeHandle()
+        if not _policyApply(current, policy.nativeHandle()) then throw RuntimeError _message(current) end
+    end
+
+    func command(string document, string options="{}") as Reply
+        return _scopeReply(self.nativeHandle(), 0, document, options)
+    end
+
+    func simpleCommand(string document) as Reply
+        return _scopeReply(self.nativeHandle(), 4, document, "{}")
+    end
+
+    func readCommand(string document, string options="{}") as Reply
+        return _scopeReply(self.nativeHandle(), 1, document, options)
+    end
+
+    func writeCommand(string document, string options="{}") as Reply
+        return _scopeReply(self.nativeHandle(), 2, document, options)
+    end
+
+    func readWriteCommand(string document, string options="{}") as Reply
+        return _scopeReply(self.nativeHandle(), 3, document, options)
+    end
+
+    // This issues a server operation. close() only releases the local handle.
+    func drop(string options="{}") as Reply
+        return _dropScope(self.nativeHandle(), options)
+    end
+
+    // The native request copies this handle. The legacy database and
+    // collection name arguments are unused for a bound collection.
+    func insertOne(string document, string options="{}") as Reply
+        _validate(document)
+        _validate(options)
+        point c = self.nativeHandle()
+        auto result = Reply()
+        return _reply(result, c, _insert(c, "", "", document, options))
+    end
+
+    func insertDocument(Document document, string options="{}") as Reply
+        _validate(options)
+        point c = self.nativeHandle()
+        point doc = document.nativeHandle()
+        auto result = Reply()
+        return _reply(result, c, _insertDocument(c, "", "", doc, options))
+    end
+
+    func insertMany(string documents, string options="{}") as Reply
+        _validate(documents)
+        _validate(options)
+        point c = self.nativeHandle()
+        auto result = Reply()
+        return _reply(result, c, _insertMany(c, "", "", documents, options))
+    end
+
+    func updateOne(string filter, string document, string options="{}") as Reply
+        _validate(filter)
+        _validate(options)
+        _validate(document)
+        point c = self.nativeHandle()
+        auto result = Reply()
+        return _reply(result, c, _updateOne(c, "", "", filter, document, options))
+    end
+
+    func updateMany(string filter, string document, string options="{}") as Reply
+        _validate(filter)
+        _validate(options)
+        _validate(document)
+        point c = self.nativeHandle()
+        auto result = Reply()
+        return _reply(result, c, _updateMany(c, "", "", filter, document, options))
+    end
+
+    func replaceOne(string filter, string document, string options="{}") as Reply
+        _validate(filter)
+        _validate(options)
+        _validate(document)
+        point c = self.nativeHandle()
+        auto result = Reply()
+        return _reply(result, c, _replaceOne(c, "", "", filter, document, options))
+    end
+
+    func deleteOne(string filter, string options="{}") as Reply
+        _validate(filter)
+        _validate(options)
+        point c = self.nativeHandle()
+        auto result = Reply()
+        return _reply(result, c, _deleteOne(c, "", "", filter, options))
+    end
+
+    func deleteMany(string filter, string options="{}") as Reply
+        _validate(filter)
+        _validate(options)
+        point c = self.nativeHandle()
+        auto result = Reply()
+        return _reply(result, c, _deleteMany(c, "", "", filter, options))
+    end
+
+    func countDocuments(string filter="{}", string options="{}") as Reply
+        _validate(filter)
+        _validate(options)
+        point c = self.nativeHandle()
+        auto result = Reply()
+        result.count = _count(c, "", "", filter, options)
+        return _reply(result, c, null)
+    end
+
+    func estimatedDocumentCount(string options="{}") as Reply
+        _validate(options)
+        point c = self.nativeHandle()
+        auto result = Reply()
+        result.count = _estimate(c, "", "", options)
+        return _reply(result, c, null)
+    end
+
+    func findOne(string filter = "{}") as Reply
+        _validate(filter)
+        point connection = self.nativeHandle()
+        Reply result = Reply()
+        return _reply(result, connection, _find(connection, "", "", filter))
+    end
+
+    func find(string filter="{}", string options="{}") as Cursor
+        return Cursor.findIn(self, filter, options)
+    end
+
+    func findDocuments(Document filter, string options="{}") as Cursor
+        return Cursor.documentsIn(self, filter, options)
+    end
+
+    func aggregate(string pipeline, string options="{}") as Cursor
+        return Cursor.collectionPipeline(self, pipeline, options, false)
+    end
+
+    func watch(string pipeline="[]", string options="{}") as Cursor
+        return Cursor.collectionPipeline(self, pipeline, options, true)
+    end
+end

@@ -1,0 +1,49 @@
+import mongodb
+
+// Make small BSON batches for a bounded downstream queue. A real sink can
+// save each byte sequence as a .bson file or pass it to the next worker.
+func inspect(bytes batch) as int
+    auto input = mongodb.BsonReader(batch)
+    int count = 0
+    try
+        while true
+            auto item = input.next()
+            if item == null then break end
+            assert item.has("sku") and item.has("stock")
+            count += 1
+            item.close()
+        end
+        assert input.tell() == batch.length
+        return count
+    finally
+        input.close()
+    end
+end
+
+func main(...)
+    auto output = mongodb.BsonWriter(64)
+    int batches = 0
+    int records = 0
+    try
+        for sku in ["A101", "B205", "C204", "D008", "E013"]
+            auto item = mongodb.Document()
+            item.appendString("sku", sku)
+            item.appendInt32("stock", 12)
+            if not output.tryAppend(item) then
+                if output.length() == 0 then throw ValueError "Item exceeds the batch size" end
+                records += inspect(output.toBytes())
+                batches += 1
+                output.reset()
+                if not output.tryAppend(item) then throw ValueError "Item exceeds the batch size" end
+            end
+            item.close()
+        end
+        if output.length() > 0 then
+            records += inspect(output.toBytes())
+            batches += 1
+        end
+    finally
+        output.close()
+    end
+    println(records, "records in", batches, "batches")
+end

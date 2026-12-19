@@ -1,0 +1,53 @@
+import mongodb
+
+func expectRow(mongodb.Cursor rows)
+    try
+        auto row = rows.next()
+        if not row.ok() then throw RuntimeError row.errorMessage end
+        assert row.document != null
+    finally
+        rows.close()
+    end
+end
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Expected isolated MongoDB settings" end
+    auto client = mongodb.connect(uri)
+    auto db = client.database(name)
+    assert db.command("{\"ping\":1}").ok()
+    assert not db.command("bad").ok() and not db.command("{}", "{\"sessionId\":0}").ok()
+    assert db.writeCommand("{\"create\":\"" + table + "\"}").ok()
+    auto coll = db.collection(table)
+    assert db.simpleCommand("{\"ping\":1}").ok() and coll.simpleCommand("{\"ping\":1}").ok()
+    expectRow(db.listCollections("{\"filter\":{\"name\":\"" + table + "\"}}"))
+    expectRow(coll.listIndexes())
+    expectRow(db.aggregate("[{\"$documents\":[{\"qty\":2}]}]"))
+    assert coll.insertMany("[{\"_id\":1},{\"_id\":2}]").ok()
+    assert coll.insertDocument(mongodb.Document("{\"_id\":3}")).ok()
+    auto duplicate = coll.insertOne("{\"_id\":3}")
+    assert not duplicate.ok() and duplicate.errorCode == 11000
+    assert coll.updateMany("{}", "{\"$set\":{\"qty\":2}}").ok()
+    assert coll.updateOne("{\"_id\":2}", "{\"$inc\":{\"qty\":3}}").ok()
+    assert coll.replaceOne("{\"_id\":3}", "{\"qty\":5}").ok()
+    assert coll.countDocuments("{\"qty\":5}").count == 2
+    assert coll.estimatedDocumentCount().count == 3
+    assert db.readCommand("{\"count\":\"" + table + "\"}").ok()
+    expectRow(coll.findDocuments(mongodb.Document("{\"qty\":5}")))
+    expectRow(coll.aggregate("[{\"$match\":{\"qty\":5}},{\"$count\":\"total\"}]"))
+    auto allChanges = db.watch("[]", "{\"maxAwaitTimeMS\":2000}")
+    auto changes = coll.watch("[]", "{\"maxAwaitTimeMS\":2000}")
+    assert db.readWriteCommand("{\"findAndModify\":\"" + table + "\",\"query\":{\"_id\":3},\"remove\":true}").ok()
+    expectRow(changes)
+    expectRow(allChanges)
+    assert coll.deleteOne("{\"_id\":2}").ok() and coll.deleteMany("{}").ok()
+    assert coll.countDocuments().count == 0
+    assert not coll.drop("{\"sessionId\":1}").ok()
+    assert coll.drop().ok()
+    coll.close()
+    db.close()
+    client.close()
+    println("MongoDB scoped operations ok")
+end

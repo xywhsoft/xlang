@@ -1,0 +1,72 @@
+import mongodb
+
+func sent(mongodb.Monitor events) as mongodb.Document
+    auto start = events.next()
+    auto done = events.next()
+    if start == null or done == null then throw RuntimeError "Expected a command pair" end
+    assert start.requireField("kind").asString() == "commandStarted"
+    assert done.requireField("kind").asString() == "commandSucceeded"
+    return start.requireField("command").asDocument()
+end
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Expected isolated MongoDB settings" end
+    auto client = mongodb.connect(uri)
+    auto events = client.monitor(documents=true)
+    auto base = client.policy()
+    auto db = client.database(name)
+    auto before = db.copy()
+    assert db.name() == name and before.name() == name
+    auto settings = db.policy()
+    settings.setReadLevel("majority")
+    settings.setReadMode(mongodb.MONGOC_READ_PRIMARY_PREFERRED)
+    settings.setMajority(5000)
+    db.applyPolicy(settings)
+    settings.close()
+    assert (before.policy().readLevel() ?? "") == (base.readLevel() ?? "")
+    assert (client.policy().readLevel() ?? "") == (base.readLevel() ?? "")
+    auto coll = db.createCollection(table)
+    assert sent(events).has("create")
+    assert coll.name() == table and coll.policy().writeTimeoutMs() == 5000
+    assert coll.policy().readMode() == mongodb.MONGOC_READ_PRIMARY_PREFERRED
+    auto local = coll.copy()
+    auto changed = local.policy()
+    changed.setReadMode(mongodb.MONGOC_READ_PRIMARY)
+    changed.setReadLevel("local")
+    changed.setWriteCount(1)
+    local.applyPolicy(changed)
+    changed.close()
+    assert (coll.policy().readLevel() ?? "") == "majority"
+    assert (local.policy().readLevel() ?? "") == "local"
+    assert db.policy().writeCount() == mongodb.MONGOC_WRITE_CONCERN_W_MAJORITY
+    db.applyPolicy(base)
+    assert (coll.policy().readLevel() ?? "") == "majority"
+    assert (db.collection(table).policy().readLevel() ?? "") == (base.readLevel() ?? "")
+    assert coll.insertOne("{\"_id\":1,\"count\":3}").ok()
+    auto insert = sent(events)
+    assert insert.requireField("writeConcern").asDocument().requireField("w").asString() == "majority"
+    assert coll.findOne("{}").document != null
+    assert sent(events).requireField("readConcern").asDocument().requireField("level").asString() == "majority"
+    assert local.findOne("{}").document != null
+    assert sent(events).requireField("readConcern").asDocument().requireField("level").asString() == "local"
+    assert local.command("{\"ping\":1}").ok()
+    auto raw = sent(events)
+    assert not raw.has("readConcern") and not raw.has("writeConcern")
+    assert local.readCommand("{\"count\":\"" + table + "\"}").ok()
+    assert sent(events).has("readConcern")
+    assert local.writeCommand("{\"insert\":\"" + table + "\",\"documents\":[{\"_id\":2}]}").ok()
+    assert sent(events).has("writeConcern")
+    assert local.readWriteCommand("{\"findAndModify\":\"" + table + "\",\"query\":{\"_id\":2},\"remove\":true}").ok()
+    assert sent(events).has("writeConcern")
+    assert local.drop().ok()
+    events.close()
+    local.close()
+    coll.close()
+    db.close()
+    before.close()
+    client.close()
+    println("MongoDB namespace policies ok")
+end

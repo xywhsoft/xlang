@@ -110,6 +110,10 @@ export class Pool
         return client
     end
 
+    func monitor(c_int events=APM_COMMANDS, int capacity=256, int maxBytes=4194304, bool documents=false) as Monitor
+        return Monitor(null, self, events, capacity, maxBytes, documents)
+    end
+
     func maxSize(int size)
         if size < 1 or size > 4294967295 then throw ValueError "Invalid MongoDB pool size" end
         _poolMaxSize(self.nativeHandle(), c_uint(size))
@@ -159,6 +163,53 @@ export class Connection
     func nativeHandle() as point
         if not self.isOpen() then throw RuntimeError "MongoDB connection is closed" end
         return self.handle
+    end
+
+    func monitor(c_int events=APM_COMMANDS, int capacity=256, int maxBytes=4194304, bool documents=false) as Monitor
+        return Monitor(self, null, events, capacity, maxBytes, documents)
+    end
+
+    func policy() as ClientPolicy
+        return ClientPolicy(self)
+    end
+
+    func applyPolicy(ClientPolicy policy)
+        point c = self.nativeHandle()
+        if not _policyApply(c, policy.nativeHandle()) then throw RuntimeError _message(c) end
+    end
+
+    func selectServer(bool forWrites=false, ClientPolicy? policy=null) as ServerDescription
+        point c = self.nativeHandle()
+        point p = null
+        if policy != null then p = policy.nativeHandle() end
+        point server = _serverSelect(c, forWrites, p)
+        if server == null then throw RuntimeError _message(c) end
+        return _serverSnapshot(server)
+    end
+
+    func serverById(int id) as ServerDescription?
+        if id < 1 or id > 4294967295 then throw ValueError "Invalid MongoDB server ID" end
+        point server = _serverById(self.nativeHandle(), c_uint(id))
+        if server == null then return null end
+        return _serverSnapshot(server)
+    end
+
+    func servers() as array<ServerDescription>
+        point list = _servers(self.nativeHandle())
+        if list == null then throw RuntimeError "Unable to allocate MongoDB server list" end
+        try
+            array<ServerDescription> servers = []
+            for i in range(int(_serversCount(list)))
+                servers.append(_serverSnapshot(_serversCopy(list, int64(i))))
+            end
+            return servers
+        finally
+            _serversDestroy(list)
+        end
+    end
+
+    func database(string name) as Database
+        return Database.open(self, name)
     end
 
     func command(string database, string document, string options="{}") as Reply
@@ -261,6 +312,10 @@ export class Connection
 
     func watch(string database, string collection, string pipeline="[]", string options="{}") as Cursor
         return Cursor.watch(self, database, collection, pipeline, options)
+    end
+
+    func bulkWrite() as BulkWrite
+        return BulkWrite(self)
     end
 
     func startSession() as Connection

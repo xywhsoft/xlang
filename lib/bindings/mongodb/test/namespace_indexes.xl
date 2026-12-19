@@ -1,0 +1,62 @@
+import mongodb
+
+func indexCount(mongodb.Collection collection) as int
+    auto indexes = collection.listIndexes()
+    int count = 0
+    try
+        while true
+            auto row = indexes.next()
+            if not row.ok() then throw RuntimeError row.errorMessage end
+            if row.document == null then break end
+            count += 1
+        end
+        return count
+    finally
+        indexes.close()
+    end
+end
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Expected isolated MongoDB settings" end
+    auto client = mongodb.connect(uri)
+    auto db = client.database(name)
+    assert not db.hasCollection(table)
+    auto coll = db.createCollection(table)
+    auto old = coll.copy()
+    assert db.hasCollection(table)
+    auto names = db.collectionNames("{\"filter\":{\"name\":\"" + table + "\"}}")
+    assert names.length == 1 and names[0] == table
+    auto key = mongodb.Document("{\"aisle\":1,\"qty\":-1}")
+    assert mongodb.indexName(key) == "aisle_1_qty_-1"
+    assert not coll.createIndexes("[]").ok()
+    assert not coll.createIndexes("[{\"key\":{\"sku\":1}}, {\"key\":{}}]").ok()
+    assert not coll.createIndexes("[{\"key\":1}]").ok()
+    assert not coll.createIndexes("[{\"key\":{\"sku\":1}}]", "{\"sessionId\":0}").ok()
+    assert indexCount(coll) == 1
+    auto created = coll.createIndexes("[{\"key\":{\"aisle\":1,\"qty\":-1}},{\"key\":{\"sku\":1},\"unique\":true,\"name\":\"unique_sku\"}]")
+    if not created.ok() then throw RuntimeError created.errorMessage end
+    assert indexCount(coll) == 3
+    assert coll.insertOne("{\"sku\":\"A\"}").ok()
+    assert coll.insertOne("{\"sku\":\"A\"}").errorCode == 11000
+    assert coll.dropIndex("unique_sku", "{\"maxTimeMS\":15000}").ok()
+    assert not coll.dropIndex("unique_sku").ok()
+    assert coll.insertOne("{\"sku\":\"A\"}").ok()
+    assert coll.dropIndex(mongodb.indexName(key)).ok() and indexCount(coll) == 1
+    string nextName = table + "_renamed"
+    assert coll.rename(name, nextName).ok()
+    assert old.name() == table and coll.name() == nextName
+    assert not db.hasCollection(table) and db.hasCollection(nextName)
+    assert coll.countDocuments().count == 2
+    assert coll.rename(name, table, false, "{\"maxTimeMS\":15000}").ok()
+    assert coll.name() == table
+    assert coll.drop("{\"writeConcern\":{\"w\":1}}").ok()
+    old.close()
+    coll.close()
+    db.close()
+    client.close()
+    assert names[0] == table
+    println("MongoDB indexes and rename ok")
+end

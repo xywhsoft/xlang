@@ -11,8 +11,7 @@ int main(void) { return mongo_test_ownership(); }
 static int fail_next;
 static void *test_calloc(size_t n, size_t size)
 {
-    if (!fail_next) return calloc(n, size);
-    fail_next = 0;
+    if (fail_next <= 0 || --fail_next != 0) return calloc(n, size);
     return NULL;
 }
 
@@ -21,10 +20,109 @@ static void *test_calloc(size_t n, size_t size)
 #include "mongodb_operations.c"
 #include "mongodb_bson.c"
 #include "mongodb_gridfs.c"
+#include "mongodb_bulk.c"
+#include "mongodb_policy.c"
+#include "mongodb_stream.c"
+#include "mongodb_monitor.c"
+#include "mongodb_namespace.c"
 #undef calloc
+
+typedef struct {
+    const uint8_t *bytes;
+    size_t remaining;
+} TestBsonFeed;
+
+static int chunked_bson(void *data, void *target, int requested)
+{
+    TestBsonFeed *feed = data;
+    size_t count = (size_t)requested;
+    if (count > 97) count = 97;
+    if (count > feed->remaining) count = feed->remaining;
+    if (count) memcpy(target, feed->bytes, count);
+    feed->remaining -= count;
+    feed->bytes += count;
+    return (int)count;
+}
+
+static void test_binary_streams(void)
+{
+    xbytesview empty = {0};
+    fail_next = 1;
+    assert(!xl_bson_reader_open(empty, 0, 4096));
+    fail_next = 1;
+    assert(!xl_bson_writer_open(4096, empty));
+    bson_t doc = BSON_INITIALIZER;
+    uint8_t bytes[3300] = {1, 0, 2};
+    assert(BSON_APPEND_BINARY(&doc, "payload", BSON_SUBTYPE_BINARY, bytes, sizeof(bytes)));
+    void *writer = xl_bson_writer_open((int)doc.len + 5, empty);
+    assert(writer && xl_bson_writer_append(writer, &doc));
+    assert(!xl_bson_writer_append(writer, &doc));
+    bson_t dst = BSON_INITIALIZER;
+    assert(xl_bson_writer_append(writer, &dst));
+    assert(!xl_bson_writer_append(writer, &dst));
+    xbytesview batch = xl_bson_writer_view(writer);
+    assert(batch.Size == doc.len + 5);
+    void *source = xl_bson_reader_open(empty, 1, 4096);
+    TestBsonFeed feed = {batch.Data, batch.Size};
+    assert(xl_bson_reader_next(source, &dst, chunked_bson, &feed) == 1);
+    assert(bson_equal(&doc, &dst) && xl_bson_reader_tell(source) == doc.len);
+    bson_reinit(&dst);
+    assert(xl_bson_reader_next(source, &dst, chunked_bson, &feed) == 1);
+    assert(xl_bson_reader_next(source, &dst, chunked_bson, &feed) == 0);
+    assert(!feed.remaining && !xl_bson_reader_reset(source));
+    xl_bson_reader_close(source);
+    source = xl_bson_reader_open(batch, 0, 4096);
+    assert(xl_bson_writer_reset(writer));
+    xl_bson_writer_close(writer);
+    assert(xl_bson_reader_next(source, &dst, NULL, NULL) == 1);
+    xl_bson_reader_close(source);
+    assert(bson_equal(&doc, &dst));
+    bson_destroy(&doc);
+    bson_destroy(&dst);
+}
+
+typedef struct {
+    Monitor *monitor;
+    pthread_barrier_t gate;
+} TestEvent;
+
+// Pause between the callback's early check and submission. The application
+// closes its end while the driver still owns the callback context.
+static void *test_late_event(void *arg)
+{
+    TestEvent *test = arg;
+    assert(monitor_listening(test->monitor));
+    bson_t doc = BSON_INITIALIZER;
+    assert(BSON_APPEND_UTF8(&doc, "kind", "late"));
+    pthread_barrier_wait(&test->gate);
+    pthread_barrier_wait(&test->gate);
+    monitor_send(test->monitor, &doc, true);
+    assert(!monitor_listening(test->monitor));
+    mongo_monitor_detach(test->monitor);
+    return NULL;
+}
+
+static void test_event_lifetime(void)
+{
+    fail_next = 1;
+    assert(!monitor_create(4, 512, false));
+    fail_next = 2;
+    assert(!monitor_create(4, 512, false));
+    TestEvent test = {.monitor = monitor_create(4, 512, false)};
+    assert(test.monitor && !pthread_barrier_init(&test.gate, NULL, 2));
+    pthread_t producer;
+    assert(!pthread_create(&producer, NULL, test_late_event, &test));
+    pthread_barrier_wait(&test.gate);
+    xl_mongo_monitor_close(test.monitor);
+    pthread_barrier_wait(&test.gate);
+    assert(!pthread_join(producer, NULL));
+    pthread_barrier_destroy(&test.gate);
+}
 
 int mongo_test_ownership(void)
 {
+    test_event_lifetime();
+    test_binary_streams();
     const char *uri = getenv("XLANG_MONGODB_URI");
     const char *db = getenv("XLANG_MONGODB_TEST_DB");
     assert(uri && db && *db);
@@ -34,6 +132,10 @@ int mongo_test_ownership(void)
     assert(!xl_mongo_pool_open(uri));
     MongoPool *pool = xl_mongo_pool_open(uri);
     assert(pool && !xl_mongo_pool_error(pool));
+    fail_next = 2;
+    assert(!xl_mongo_monitor(NULL, pool, 7, 256, 1048576, 1) && !pool->monitor);
+    Monitor *events = xl_mongo_monitor(NULL, pool, 7, 256, 1048576, 1);
+    assert(events && pool->monitor == events);
     xl_mongo_pool_max_size(pool, 1);
     fail_next = 1;
     assert(!xl_mongo_try_pop(pool) && pool->references == 1);
@@ -42,7 +144,61 @@ int mongo_test_ownership(void)
         MongoConnection *c = xl_mongo_try_pop(pool);
         assert(xl_mongo_ready(c) && pool->references == 2);
         fail_next = 1;
+        assert(!xl_mongo_policy_new(c, NULL));
+        MongoPolicy *settings = xl_mongo_policy_new(c, NULL);
+        assert(settings && !c->pool_defaults);
+        xl_mongo_policy_set_majority(settings, 7280);
+        fail_next = 1;
+        assert(!xl_mongo_policy_apply(c, settings) && !c->pool_defaults);
+        assert(xl_mongo_policy_apply(c, settings) && c->pool_defaults);
+        xl_mongo_policy_destroy(settings);
+        fail_next = 1;
+        assert(!xl_mongo_servers(c));
+
+        fail_next = 1;
+        assert(!xl_mongo_database(c, "scope_test") && c->references == 1);
+        MongoConnection *scope_database = xl_mongo_database(c, "scope_test");
+        assert(scope_database && c->references == 2);
+        fail_next = 1;
+        assert(!xl_mongo_collection(scope_database, "items", false, "{}") && c->references == 2);
+        MongoConnection *collection = xl_mongo_collection(scope_database, "items", false, "{}");
+        assert(collection && c->references == 3);
+        fail_next = 1;
+        assert(!xl_mongo_scope_copy(collection) && c->references == 3);
+        MongoConnection *snapshot = xl_mongo_scope_copy(collection);
+        assert(snapshot && c->references == 4);
+        xl_mongo_close(collection);
+        xl_mongo_close(scope_database);
+        assert(c->references == 2 && !strcmp(xl_mongo_scope_name(snapshot), "items"));
+        fail_next = 1;
+        assert(!xl_mongo_create_indexes(snapshot, "[{\"key\":{\"sku\":1}}]", "{}"));
+        assert(!fail_next && snapshot->error.code);
+        assert(!xl_mongo_create_indexes(snapshot, "[{\"key\":{\"sku\":1}},{}]", "{}"));
+        assert(snapshot->error.code && c->references == 2);
+        xl_mongo_close(snapshot);
+        assert(c->references == 1);
+        void *chosen = xl_mongo_server_select(c, true, NULL);
+        assert(chosen && xl_mongo_server_id(chosen));
+        xl_mongo_server_destroy(chosen);
+        MongoServers *list = xl_mongo_servers(c);
+        assert(list && list->count > 0 && !xl_mongo_servers_copy(list, -1));
+        void *description = xl_mongo_servers_copy(list, 0);
+        xl_mongo_servers_destroy(list);
+        assert(description && *xl_mongo_server_host(description));
+        xl_mongo_server_destroy(description);
+        fail_next = 1;
         assert(!xl_mongo_session(c) && c->references == 1);
+        fail_next = 1;
+        assert(!xl_mongo_bulk_new(c) && c->references == 1);
+        MongoBulk *bulk = xl_mongo_bulk_new(NULL);
+        assert(bulk && xl_mongo_bulk_bind(bulk, c) && c->references == 2);
+        assert(!xl_mongo_bulk_bind(bulk, c) && c->references == 2);
+        assert(!xl_mongo_bulk_append(bulk, UPDATE_ONE, "db.test", "{}", "{", "{}"));
+        assert(!xl_mongo_bulk_append(bulk, DELETE_ONE, "db.test", "{}", "", "{\"hint\":\"x\",\"bad\":1}"));
+        assert(xl_mongo_bulk_append(bulk, INSERT_ONE, "db.test", "{}", "", "{}"));
+        assert(!xl_mongo_bulk_execute(bulk, "{\"writeConcern\":{\"w\":0,\"j\":true}}"));
+        xl_mongo_bulk_close(bulk);
+        assert(c->references == 1);
         fail_next = 1;
         assert(!xl_mongo_query(c, db, "lifetime", "{}", "{}") && c->references == 1);
         fail_next = 1;
@@ -87,6 +243,13 @@ int mongo_test_ownership(void)
     assert(json);
     xl_mongo_free(json);
     xl_mongo_close(last);
+    assert(!xl_mongo_monitor_stat(events, 3) && xl_mongo_monitor_stat(events, 0) > 0);
+    bson_t first = BSON_INITIALIZER;
+    assert(xl_mongo_monitor_next(events, &first) == 1);
+    xl_mongo_monitor_close(events);
+    assert(bson_has_field(&first, "kind"));
+    bson_destroy(&first);
+    puts("MongoDB monitor ownership ok");
     puts("MongoDB native ownership ok");
     return 0;
 }

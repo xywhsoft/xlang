@@ -1,0 +1,50 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Expected isolated MongoDB test settings" end
+    auto db = mongodb.connect(uri)
+    assert db.command(name, "{\"create\":\"" + table + "\"}").ok()
+    auto batch = mongodb.BulkWrite()
+    batch.insertOne(name, table, "{\"_id\":1,\"a\":[1,2]}")
+    batch.insertOne(name, table, "{\"_id\":2}")
+    batch.insertOne(name, table, "{\"_id\":3}")
+    batch.updateOne(name, table, "{\"_id\":1}", "{\"$inc\":{\"a.$[n]\":1}}",
+        "{\"arrayFilters\":[{\"n\":{\"$gt\":1}}],\"hint\":\"_id_\"}")
+    batch.updateMany(name, table, "{}", "[{\"$set\":{\"v\":\"$$units\"}}]", "{\"hint\":{\"_id\":1}}")
+    batch.replaceOne(name, table, "{\"_id\":2}", "{\"v\":9}", "{\"sort\":{\"_id\":1},\"upsert\":false}")
+    batch.updateOne(name, table, "{\"v\":5}", "{\"$set\":{\"tag\":\"first\"}}", "{\"sort\":{\"_id\":1}}")
+    batch.bind(db)
+    auto result = batch.execute("{\"let\":{\"units\":5},\"verboseResults\":true,\"bypassDocumentValidation\":false,\"writeConcern\":{\"wtimeout\":12000,\"w\":\"majority\",\"j\":true},\"extra\":{\"maxTimeMS\":30000}}")
+    assert result.ok() and result.hasResult and result.acknowledgementKnown and result.acknowledged
+    assert result.insertedCount == 3 and result.matchedCount == 6 and result.modifiedCount == 6
+    assert result.serverId > 0 and result.resultServerId == result.serverId
+    assert result.writeErrors == null and result.insertResults != null
+    assert db.countDocuments(name, table, "{\"_id\":1,\"tag\":\"first\",\"a\":[1,3]}").count == 1
+    auto more = db.bulkWrite()
+    more.insertOne(name, table, "{\"_id\":4}")
+    more.insertOne(name, table, "{\"_id\":1}")
+    more.insertOne(name, table, "{\"_id\":5}")
+    auto partial = more.execute("{\"ordered\":false,\"verboseResults\":true,\"serverId\":" + string(result.serverId) + "}")
+    assert not partial.ok() and partial.hasResult and partial.insertedCount == 2
+    assert string.indexOf(partial.writeErrors ?? "", "11000") >= 0
+    assert partial.errorCode == 0 and partial.writeConcernErrors != null
+    auto stop = db.bulkWrite()
+    stop.insertOne(name, table, "{\"_id\":1}")
+    stop.insertOne(name, table, "{\"_id\":99}")
+    auto duplicate = stop.execute()
+    assert not duplicate.ok() and not duplicate.hasResult
+    assert db.countDocuments(name, table).count == 5
+    auto clean = db.bulkWrite()
+    clean.deleteOne(name, table, "{\"_id\":2}", "{\"collation\":{\"locale\":\"simple\"},\"hint\":\"_id_\"}")
+    clean.deleteMany(name, table, "{}", "{\"hint\":{\"_id\":1}}")
+    auto deleted = clean.execute("{\"verboseResults\":true}")
+    assert deleted.ok() and deleted.deletedCount == 5 and deleted.deleteResults != null
+    assert db.countDocuments(name, table).count == 0
+    assert db.command(name, "{\"drop\":\"" + table + "\"}").ok()
+    db.close()
+    assert string.indexOf(partial.insertResults ?? "", "insertedId") >= 0
+    println("MongoDB cross-collection models ok")
+end

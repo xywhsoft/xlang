@@ -169,6 +169,16 @@ export class Document
         return Fields(self)
     end
 
+    // A positioned iterator owns a snapshot and can outlive this document.
+    func requireField(string key) as Fields
+        _validate(key)
+        auto cursor = self.fields()
+        while cursor.next()
+            if cursor.key() == key then return cursor end
+        end
+        throw ValueError "Missing BSON field " + key
+    end
+
     func appendInt32(string key, c_int value)
         _validate(key)
         _appended(_addInt32(self.checked(), key, -1, value))

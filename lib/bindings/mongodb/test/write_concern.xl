@@ -1,0 +1,35 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Expected isolated MongoDB test settings" end
+    auto db = mongodb.connect(uri)
+    auto initial = db.policy()
+    assert db.command(name, "{\"create\":\"" + table + "\"}").ok()
+    try
+        auto settings = initial.copy()
+        settings.setWriteTag("xlangUnconfiguredReplicaPolicy")
+        settings.setWriteTimeoutMs(1000)
+        db.applyPolicy(settings)
+        auto uncertain = db.insertOne(name, table, "{\"_id\":1}")
+        assert uncertain.errorCode == 79 and uncertain.errorDomain != 0
+        string details = uncertain.errorDocument ?? ""
+        assert string.indexOf(details, "writeConcernErrors") >= 0
+        assert string.indexOf(details, "UnknownReplWriteConcern") >= 0
+        assert string.indexOf(details, "insertedId") >= 0
+        settings.setMajority(10000)
+        settings.setReadLevel("majority")
+        db.applyPolicy(settings)
+        auto write = db.insertOne(name, table, "{\"_id\":2}")
+        assert write.ok()
+        // The server accepted the first insert even though acknowledgement failed.
+        assert db.countDocuments(name, table).count == 2
+    finally
+        db.applyPolicy(initial)
+        assert db.command(name, "{\"drop\":\"" + table + "\"}").ok()
+        db.close()
+    end
+    println("MongoDB write concern diagnostics ok")
+end

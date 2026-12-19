@@ -234,6 +234,41 @@ API void *xl_mongo_watch(void *handle, const char *db, const char *name, const c
     return retain_cursor(handle, NULL, stream);
 }
 
+API void *xl_mongo_scope_list(void *handle, const char *options)
+{
+    MongoConnection *c = handle;
+    mongo_clear(c);
+    bson_t *opts = mongo_options(c, options);
+    if (!opts) return NULL;
+    mongoc_cursor_t *cursor = c->database
+        ? mongoc_database_find_collections_with_opts(c->database, opts)
+        : mongoc_collection_find_indexes_with_opts(c->collection, opts);
+    bson_destroy(opts);
+    return retain_cursor(c, cursor, NULL);
+}
+
+API void *xl_mongo_database_pipeline(void *handle, const char *pipeline, const char *options, bool watch)
+{
+    MongoConnection *c = handle;
+    mongo_clear(c);
+    bson_t *filter = mongo_parse(c, pipeline);
+    if (!filter) return NULL;
+    bson_t *opts = mongo_options(c, options);
+    void *view = NULL;
+    if (opts) {
+        if (watch) {
+            mongoc_change_stream_t *stream = mongoc_database_watch(c->database, filter, opts);
+            view = retain_cursor(c, NULL, stream);
+        } else {
+            mongoc_cursor_t *cursor = mongoc_database_aggregate(c->database, filter, opts, NULL);
+            view = retain_cursor(c, cursor, NULL);
+        }
+        bson_destroy(opts);
+    }
+    bson_destroy(filter);
+    return view;
+}
+
 API void xl_mongo_cursor_close(void *handle)
 {
     MongoCursor *view = handle;

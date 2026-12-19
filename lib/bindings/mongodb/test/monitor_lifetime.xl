@@ -1,0 +1,71 @@
+import mongodb
+
+func ping(mongodb.Connection db)
+    assert db.command("admin", "{\"ping\":1}").ok()
+end
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    if uri == "" then throw ValueError "Set the MongoDB URI" end
+    auto db = mongodb.connect(uri)
+    int refused = 0
+    try
+        db.monitor(events=8)
+    catch ValueError e
+        refused += 1
+    end
+    try
+        db.monitor(capacity=0)
+    catch ValueError e
+        refused += 1
+    end
+    auto small = db.monitor(maxBytes=32)
+    ping(db)
+    assert small.dropped() == 2 and small.pending() == 0 and small.queuedBytes() == 0
+    small.close()
+    ping(db)
+    auto fifo = db.monitor(capacity=3)
+    ping(db)
+    ping(db)
+    assert fifo.dropped() == 1 and fifo.pending() == 3
+    assert fifo.drain(func(mongodb.Document doc)
+        assert doc.requireField("kind").asString() == "commandStarted"
+        ping(db)
+    end, 1) == 1
+    assert fifo.pending() == 3 and fifo.dropped() == 2
+    try
+        fifo.drain(func(mongodb.Document doc)
+            assert doc.requireField("kind").asString() == "commandSucceeded"
+            throw ValueError "Stop this batch"
+        end)
+    catch ValueError e
+        refused += 1
+    end
+    assert fifo.pending() == 2
+    assert fifo.drain(func(mongodb.Document doc)
+        try
+            fifo.next()
+        catch RuntimeError e
+            refused += 1
+        end
+        fifo.close()
+    end) == 1
+    fifo.close()
+    try
+        fifo.pending()
+    catch RuntimeError e
+        refused += 1
+    end
+    ping(db)
+    assert refused == 5
+    auto nextBatch = db.monitor()
+    ping(db)
+    assert nextBatch.drain(func(mongodb.Document doc)
+        ping(db)
+    end) == 2
+    assert nextBatch.pending() == 4
+    db.close()
+    assert not nextBatch.attached()
+    nextBatch.close()
+    print("MongoDB monitor lifetime ok")
+end

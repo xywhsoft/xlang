@@ -20,6 +20,8 @@
 
 typedef struct {
     mongoc_client_pool_t *pool;
+    struct MongoMonitor *monitor;
+    bool used;
     bson_error_t error;
     size_t references;
 } MongoPool;
@@ -28,14 +30,22 @@ typedef struct {
  * created. A cursor retains its connection until the cursor is destroyed. */
 typedef struct MongoConnection {
     mongoc_client_t *client;
+    struct MongoMonitor *monitor;
     bson_error_t error;
     bson_t *failure;
     size_t references;
     MongoPool *pool;
+    struct MongoPolicy *pool_defaults;
     struct MongoConnection *parent;
     mongoc_client_session_t *session;
+    /* Scoped handles own their SDK object and retain the root connection
+     * or session. The client and optional session are borrowed from it. */
+    mongoc_database_t *database;
+    mongoc_collection_t *collection;
 } MongoConnection;
 
+void mongo_monitor_detach(struct MongoMonitor *monitor);
+void mongo_restore_policy(MongoConnection *connection);
 void xl_mongo_close(void *handle);
 bool mongo_initialize(void);
 void *mongo_cursor(MongoConnection *connection, mongoc_cursor_t *cursor);

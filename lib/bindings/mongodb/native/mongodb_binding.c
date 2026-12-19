@@ -127,6 +127,7 @@ API void xl_mongo_pool_close(void *handle)
     MongoPool *pool = handle;
     if (!pool || --pool->references) return;
     if (pool->pool) mongoc_client_pool_destroy(pool->pool);
+    mongo_monitor_detach(pool->monitor);
     free(pool);
 }
 
@@ -135,6 +136,7 @@ API void *xl_mongo_try_pop(void *handle)
     MongoPool *pool = handle;
     MongoConnection *c = new_connection();
     if (!c) return NULL;
+    pool->used = true;
     c->client = mongoc_client_pool_try_pop(pool->pool);
     if (c->client) {
         ++pool->references;
@@ -176,14 +178,20 @@ API void xl_mongo_close(void *handle)
 {
     MongoConnection *c = handle;
     if (!c || --c->references) return;
-    if (c->session) {
+    if (c->database || c->collection) {
+        if (c->database) mongoc_database_destroy(c->database);
+        if (c->collection) mongoc_collection_destroy(c->collection);
+        xl_mongo_close(c->parent);
+    } else if (c->session) {
         mongoc_client_session_destroy(c->session);
         xl_mongo_close(c->parent);
     } else if (c->pool) {
+        mongo_restore_policy(c);
         mongoc_client_pool_push(c->pool->pool, c->client);
         xl_mongo_pool_close(c->pool);
     } else if (c->client) {
         mongoc_client_destroy(c->client);
+        mongo_monitor_detach(c->monitor);
     }
     bson_destroy(c->failure);
     free(c);
@@ -231,7 +239,9 @@ bson_t *mongo_options(MongoConnection *c, const char *text)
 
 mongoc_collection_t *mongo_collection(MongoConnection *c, const char *db, const char *name)
 {
-    mongoc_collection_t *collection = mongoc_client_get_collection(c->client, db, name);
+    mongoc_collection_t *collection = c->collection
+        ? mongoc_collection_copy(c->collection)
+        : mongoc_client_get_collection(c->client, db, name);
     if (!collection) mongo_report(c, "Unable to allocate MongoDB collection");
     return collection;
 }

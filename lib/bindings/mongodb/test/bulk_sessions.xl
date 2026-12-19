@@ -1,0 +1,37 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string db = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or db == "" or table == "" then throw ValueError "Expected isolated MongoDB test settings" end
+    auto observer = mongodb.connect(uri)
+    assert observer.command(db, "{\"create\":\"" + table + "\"}").ok()
+    auto parent = mongodb.connect(uri)
+    auto session = parent.startSession()
+    parent.close()
+    assert session.startTransaction().ok()
+    auto rollback = session.bulkWrite()
+    rollback.insertOne(db, table, "{\"_id\":1}")
+    assert rollback.execute().ok()
+    assert session.countDocuments(db, table).count == 1
+    assert observer.countDocuments(db, table).count == 0
+    assert session.abortTransaction().ok()
+    assert observer.countDocuments(db, table).count == 0
+    assert session.startTransaction().ok()
+    auto commit = mongodb.BulkWrite()
+    commit.insertOne(db, table, "{\"_id\":2}")
+    commit.bind(session)
+    assert commit.execute().insertedCount == 1
+    assert session.commitTransaction().ok()
+    assert observer.countDocuments(db, table).count == 1
+    assert session.startTransaction().ok()
+    auto retained = session.bulkWrite()
+    retained.insertOne(db, table, "{\"_id\":3}")
+    session.close()
+    assert retained.execute().ok()
+    assert observer.countDocuments(db, table).count == 1
+    assert observer.command(db, "{\"drop\":\"" + table + "\"}").ok()
+    observer.close()
+    println("MongoDB bulk transactions ok")
+end

@@ -5,6 +5,106 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 `examples/aggregate.xl` groups an orders collection by category.
 `examples/bson.xl` works offline.
 
+## 独立的数据库和集合
+
+设置 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB`，运行
+`xl run examples/stock_audit.xl`。范例只读已有的 `inventory` 集合。
+它为审计查询复制集合对象，要求从主节点读取多数确认的数据，统计
+`quantity < 5` 的商品，再按库存和 SKU 展示最多十项。计数和列表是两次查询，
+并发写入会改变结果。需要一致快照时请使用合适的事务。
+
+```xl
+auto db = client.database("warehouse")
+auto inventory = db.collection("inventory")
+auto audit = inventory.copy()
+auto settings = audit.policy()
+settings.setReadLevel("majority")
+audit.applyPolicy(settings)
+settings.close()
+```
+
+- `database` 和 `collection` 获取本地句柄，`createCollection` 会向服务器发送创建请求。
+  `name()` 读取当前名称。新对象复制来源的读偏好、读关注和写关注。
+  `copy()` 之后修改策略或重命名不会改动其他句柄。旧句柄继续使用旧名称。
+- 数据库有 `collectionNames`、`hasCollection`、`listCollections`、`aggregate`
+  和 `watch`。集合有 `find`、`findOne`、`findDocuments`、批量及单条增删改、
+  计数、聚合和变更流。集合调用省略客户端方法中的数据库名与集合名。
+  两类对象均支持 `command`、`simpleCommand`、`readCommand`、`writeCommand`
+  和 `readWriteCommand`。请按命令类型选择接口，原始命令不会自动附加读写关注。
+- 会话通过 `session.database(name)` 访问，作用域保留原会话。
+  `simpleCommand` 和 `hasCollection` 的原生入口没有会话选项，因此会话中请用
+  `command` 和 `listCollections`。前者失败时返回错误回复，后者的创建失败会抛出异常。
+- 用 `createIndexes` 一次提交非空 JSON 数组。每项必须有一个非空的 `key` 文档，
+  可同时指定 `name` 和 `unique` 等字段。所有模型通过本地结构检查后才发送。
+  `mongodb.indexName(keys)` 生成默认名称，`listIndexes` 返回游标。
+  `dropIndex` 删除服务端索引。批处理仍可能因服务端检查失败，请读取错误回复。
+- `rename(database, name)` 默认保留同名目标，显式开启 `replace` 会覆盖目标。
+  `drop()` 删除服务器上的数据库或集合。**释放本地对象请调用 `close()`**。
+  游标持有所需对象，父对象可以先关闭。连接池要等最后一个使用者关闭后才能收回连接。
+  同一客户端及其所有派生对象应在同一线程中使用。请在创建游标前设置策略。
+  运行写入测试时应使用临时数据库和唯一的集合名称。
+
+## 命令耗时和驱动事件
+
+设置 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB` 后，运行
+`xl run examples/command_latency.xl`。它查询五次 inventory，报告驱动记录的
+`find` 平均和最大耗时（微秒）。这项时间包含驱动与服务器之间的命令往返。
+它与 xlang 函数耗时、服务器内部执行时间的计量范围不同。
+
+通过 `connection.monitor()` 或 `pool.monitor()` 取得监视器。默认只订阅命令。
+`events` 参数接受以下位标志，可用 `|` 合并，`APM_ALL` 订阅全部。
+用 `next()` 依次读取独立的 BSON `Document`，空队列返回 null。
+例如 `event.requireField("kind").asString()` 返回事件名称。
+`requireField` 缺少字段时抛出 ValueError，可先用 `has` 检查可选字段。
+
+| 组 | kind | 字段 |
+| --- | --- | --- |
+| APM_COMMANDS | commandStarted、commandSucceeded、commandFailed | commandName、database、requestId、operationId、serverId、serverConnectionId，可选 serviceId。结束事件有 durationUs |
+| APM_TOPOLOGY | serverOpening、serverChanged、serverClosed、topologyOpening、topologyChanged、topologyClosed | topologyId。变化事件含 previous 和 current 快照，拓扑中含已知服务器数组 |
+| APM_HEARTBEATS | heartbeatStarted、heartbeatSucceeded、heartbeatFailed | awaited，结束事件含 durationUs |
+
+存在主机信息时附 host、port、family、address。失败事件附 errorDomain 和 errorCode。
+默认不复制请求和回复。显式开启 `documents=true` 才会保留驱动提供的 command、reply、
+hello 和 errorMessage，内容可能包含业务数据，避免直接写日志。
+后台线程只复制原生事件。队列上限为 `capacity` 条和 `maxBytes` 字节 BSON，
+默认 256 条、4 MiB，达到任一限制时丢弃新事件。用 `pending()`、`queuedBytes()` 和
+`dropped()` 观察积压和损失。有丢失时请求与回复可能无法配对。
+
+`drain(handler, limit=-1)` 在调用线程消费开始时已有的事件。处理函数可以执行新命令、
+保存文档或关闭监视器。递归取事件会抛错，处理函数异常原样传播，当前事件已消费。
+关闭监视器会丢弃积压事件并停止收集。关闭客户端后可以继续读取队列。
+`attached()` 反映驱动是否还持有监视器，会话和游标可能延后客户端的释放。
+独立连接可重新安装监视器，旧队列保留。连接池只能在首次借出前注册一次，所有借出的
+客户端共用它。不要在借出的客户端或会话上另行注册。请将 xlang 端的读取及关闭操作串行化。
+
+## BSON streams
+
+Run `xl run examples/bson_batches.xl` offline to batch records. The example writes
+five inventory records into three 64-byte buffers and reads them back. The wire
+format is a sequence of BSON documents with no array or JSON envelope.
+
+- `BsonWriter(maxBytes, prefix=b"")` reserves a fixed byte buffer. `length()`
+  includes any prefix. `tryAppend(document)` returns false when a whole record
+  does not fit. Previous records remain intact. Flush with `toBytes()`, reset
+  and retry the same document. Handle records larger than an empty batch.
+  `reset()` retains the prefix. Remove any application-specific prefix before
+  passing a batch to the reader.
+- `BsonReader(data)` copies a byte sequence of up to 2,147,483,647 bytes.
+  `reset()` rewinds it after success or failure. `BsonReader(null, input)`
+  reads from a function receiving an upper bound and returning bytes.
+  Return at most that many bytes, possibly fewer, and return empty bytes
+  only at EOF. The reader asks for the four-byte length first. It never
+  closes the caller's input. Callback readers cannot rewind.
+- `next()` returns an independent document or null at a clean EOF. Malformed
+  BSON, truncated records, excessive lengths and oversized chunks raise
+  ValueError. Exceptions from the input function propagate. Do not call
+  back into the same reader. After a failure reset it or close it.
+  `tell()` gives the byte position following the last valid document.
+  `maxDocumentBytes` defaults to 16 MiB and accepts 5 bytes through 1 GiB.
+  The upper bound keeps the driver's power-of-two growth within a signed
+  32-bit length. Close readers and writers when finished. Retained results
+  and byte snapshots stay valid.
+
 ## Documents
 
 `Document()` creates an empty BSON document. Pass Extended JSON to
@@ -84,6 +184,78 @@ to `download` or `deleteFile`. Downloads return up to the requested size as
 bytes. Empty bytes indicate end of file. Streams retain their bucket.
 See `test/gridfs.xl` for chunk boundaries, cancellation and cleanup.
 
+## Client bulk writes
+
+MongoDB Server 8.0 or later supports a client bulk write across multiple
+collections and databases. See [the inventory example](examples/bulk_inventory.xl).
+Create a batch with `client.bulkWrite()` or start with `mongodb.BulkWrite()`
+and call `bind(client)` once. A bound batch retains its client and any session
+even if the corresponding xlang wrapper closes. Call `close()` to discard an
+unused batch. An ordered batch stops on the first write error. Use a session
+and a transaction if changes must commit atomically.
+
+Each method takes a database and collection, then Extended JSON arguments.
+The driver copies each accepted model into the batch.
+
+| Method | Required data | Optional model fields |
+| --- | --- | --- |
+| `insertOne` | Document | None |
+| `updateOne` | Filter, update document or pipeline | `upsert`, `arrayFilters`, `collation`, `hint`, `sort` |
+| `updateMany` | Filter, update document or pipeline | `upsert`, `arrayFilters`, `collation`, `hint` |
+| `replaceOne` | Filter and replacement | `upsert`, `collation`, `hint`, `sort` |
+| `deleteOne`, `deleteMany` | Filter | `collation`, `hint` |
+
+`execute(options)` accepts `ordered`, `verboseResults`, `bypassDocumentValidation`,
+`let`, `comment`, `writeConcern` (`w`, `j`, `wtimeout` in milliseconds),
+`serverId` and `extra`. Supply model and execution options as Extended JSON
+documents. Omitted options retain the driver defaults. Validation errors
+before submission leave the batch usable. Execution consumes the batch,
+even on a server error. A batch cannot be rebound or reused after execution.
+
+Check `BulkResult.ok()` and `hasResult` separately. The driver can return
+both aggregate counts and an exception for partial success. `errorCode`,
+`errorDomain` and `errorMessage` describe a top-level failure only.
+`writeErrors`, `writeConcernErrors` and `errorReply` hold separate canonical
+Extended JSON snapshots. Per-operation `insertResults`, `updateResults`
+and `deleteResults` require verbose output. For an unacknowledged write
+the client does not know the counts. Check `acknowledgementKnown` before
+reading `acknowledged`. `serverId` is zero when unavailable. See
+[test/bulk.xl](test/bulk.xl) and [test/bulk_sessions.xl](test/bulk_sessions.xl).
+
+## Read and write policies
+
+`db.policy()` copies a client's read preferences, read concern and write concern.
+`mongodb.ClientPolicy()` starts with driver defaults. Edit the snapshot, call
+`valid()` to check the driver constraints and use `db.applyPolicy(settings)`
+to install copies. Call this before creating a database, cursor, transaction session,
+GridFS bucket or attached bulk writer. A session cannot change the shared
+client's policy. Returning a client to its pool restores its original settings
+after the last dependent object closes.
+
+The [replica report](examples/replica_report.xl) chooses a preferred reader
+and performs a majority read. `selectServer()` uses the client's read
+preferences, or an explicit policy. `selectServer(true)` selects a writer.
+`servers()` reports discovered nodes and `serverById(id)` returns null for an
+unknown node. All results own their strings. `lastUpdateUs` is monotonic time
+in microseconds, `roundTripMs` is the driver's measured latency in milliseconds.
+
+- Use `setReadMode`, `addTag`, `clearTags`, `setMaxStalenessSeconds` and
+  `setReadLevel`. An empty level removes the read concern level. Use -1 for
+  unlimited staleness. Primary mode cannot use tags, a staleness bound or
+  hedged reads. `setHedge` supports older servers. MongoDB 8 deprecates it.
+- Use `setWriteCount`, `setWriteTag` or `setMajority`. `journal()` distinguishes
+  an unset preference from false. `resetWriteConcern()` restores defaults.
+  `writeTimeoutMs()` preserves the 64-bit timeout. The compatibility getter
+  `writeTimeoutMs32()` truncates to the signed 32-bit value used by the SDK.
+- Use `appendReadConcern` or `appendWriteConcern` for explicit BSON options.
+  Collection operations inherit the client settings. Generic commands follow
+  the driver's command-specific rules. Supply explicit concerns where needed.
+
+The [write concern test](test/write_concern.xl) requires an isolated replica
+set without a custom mode named `xlangUnconfiguredReplicaPolicy`. It demonstrates
+a write accepted by the server with failed acknowledgement. Inspect both
+`errorCode` and `errorDocument` and reconcile the document before retrying.
+
 ## Verification
 
 Use a fresh writable database for integration testing. Set
@@ -91,7 +263,8 @@ Use a fresh writable database for integration testing. Set
 `XLANG_MONGODB_TEST_COLLECTION` to a new alphanumeric collection name.
 Tests create and drop their own collections. The repository checker assigns
 a unique collection. Set `XLANG_MONGODB_REPLICA_SET=1` to include the session
-and change stream tests on a replica set.
+and change stream tests on a replica set. The complete suite includes bulk
+writes and requires a MongoDB 8.0 or newer test server.
 
 The bridge stays resident to preserve libmongoc's process-wide lifetime.
 The shipped driver uses Schannel on Windows and system OpenSSL on Linux.

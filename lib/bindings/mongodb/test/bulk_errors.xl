@@ -1,0 +1,94 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string db = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or db == "" or table == "" then throw ValueError "Expected isolated MongoDB test settings" end
+    auto pool = mongodb.Pool(uri)
+    pool.maxSize(1)
+    auto client = pool.tryAcquire()
+    if client == null then throw RuntimeError "Expected a MongoDB client" end
+    assert client.command(db, "{\"create\":\"" + table + "\"}").ok()
+    auto batch = mongodb.BulkWrite()
+    bool detached = false
+    try
+        batch.execute()
+    catch RuntimeError error
+        detached = true
+    end
+    assert detached
+    batch.bind(client)
+    bool rebound = false
+    try
+        batch.bind(client)
+    catch RuntimeError error
+        rebound = true
+    end
+    assert rebound
+    client.close()
+    assert pool.tryAcquire() == null
+    for opts in ["{\"sort\":{}}", "{\"upsert\":1}", "{\"arrayFilters\":{}}", "{\"hint\":3}", "[]"]
+        bool invalid = false
+        try
+            batch.updateMany(db, table, "{}", "{\"$set\":{\"x\":2}}", opts)
+        catch ValueError error
+            invalid = true
+        end
+        assert invalid
+    end
+    bool badUpdate = false
+    try
+        batch.updateOne(db, table, "{}", "{\"x\":1}")
+    catch ValueError error
+        badUpdate = true
+    end
+    assert badUpdate
+    for doc in ["[]", "{", "{\"x\":\"\0\"}"]
+        bool rejected = false
+        try
+            batch.insertOne(db, table, doc)
+        catch ValueError error
+            rejected = true
+        end
+        assert rejected
+    end
+    batch.insertOne(db, table, "{\"_id\":1}")
+    for opts in ["{\"writeConcern\":{\"w\":0,\"j\":true}}", "{\"writeConcern\":{\"w\":-4}}",
+                 "{\"writeConcern\":{\"wtimeout\":-1}}", "{\"unknown\":1}", "{\"serverId\":-1}",
+                 "{\"let\":[]}", "{\"extra\":{\"sessionId\":1}}", "{\"ordered\":1}"]
+        bool invalidOption = false
+        try
+            batch.execute(opts)
+        catch ValueError error
+            invalidOption = true
+        end
+        assert invalidOption
+    end
+    auto result = batch.execute()
+    assert result.ok() and result.insertedCount == 1 and result.insertResults == null
+    bool repeated = false
+    try
+        batch.execute()
+    catch RuntimeError error
+        repeated = true
+    end
+    assert repeated
+    batch.close()
+    auto check = pool.tryAcquire()
+    if check == null then throw RuntimeError "Bulk did not release the client" end
+    pool.close()
+    assert check.countDocuments(db, table).count == 1
+    auto empty = check.bulkWrite()
+    auto failed = empty.execute()
+    assert not failed.ok() and not failed.hasResult and failed.errorCode != 0 and failed.errorMessage != ""
+    assert not failed.acknowledgementKnown
+    auto noAck = check.bulkWrite()
+    noAck.insertOne(db, table, "{\"_id\":2}")
+    auto sent = noAck.execute("{\"ordered\":false,\"writeConcern\":{\"w\":0}}")
+    assert sent.ok() and sent.acknowledgementKnown and not sent.acknowledged and not sent.hasResult
+    assert check.countDocuments(db, table).count == 2
+    assert check.command(db, "{\"drop\":\"" + table + "\"}").ok()
+    check.close()
+    println("MongoDB bulk validation and lifetime ok")
+end

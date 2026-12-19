@@ -13,11 +13,14 @@ BINDING = ROOT / 'lib/bindings/mongodb'
 DECL = re.compile(r'^extern "(\w+)" (.*?)func \w+\(([^)]*)\)(?: as (.+))?$', re.M)
 TYPES = {'c_int': 'int', 'c_uint': 'unsigned int', 'int64': 'int64_t', 'c_double': 'double',
          'string': 'const char*', 'bool': 'bool', 'point': 'void*', '_Bson': 'bson_t*',
-         '_Iter': 'bson_iter_t*', 'bytes': 'xbytesview', '': 'void'}
+         '_Iter': 'bson_iter_t*', 'bytes': 'xbytesview', '_BsonRead': 'XlBsonRead', '': 'void'}
 
 
 def signature(attributes, inputs, result):
     params = [TYPES[x.split()[0].rstrip('?')] for x in inputs.split(',') if x]
+    if '@c_sync_callback(2,-1,0,"first","mongodb_binding_abi.h")' in attributes:
+        assert params == ['void*', 'void*', 'XlBsonRead']
+        params.append('void*')
     for index in re.findall(r'@c_const\((\d+)\)', attributes):
         params[int(index)] = 'const ' + params[int(index)]
     for index in re.findall(r'@c_span\((\d+),"const char\*","size_t"\)', attributes):
@@ -60,7 +63,9 @@ def main():
     bridge = ctypes.CDLL(str(native / metadata['native']['loadName']))
     bson = ctypes.CDLL(str(next(native.glob('libbson2.*'))))
     assertions = ['#include "mongodb_binding.c"', '#include "mongodb_operations.c"',
-                  '#include "mongodb_bson.c"', '#include "mongodb_gridfs.c"',
+                  '#include "mongodb_bson.c"', '#include "mongodb_gridfs.c"', '#include "mongodb_bulk.c"',
+                  '#include "mongodb_policy.c"', '#include "mongodb_stream.c"', '#include "mongodb_monitor.c"',
+                  '#include "mongodb_namespace.c"',
                   '_Static_assert(sizeof(void *) == 8, "x64 only");']
     checked = set()
     direct = set()
@@ -80,6 +85,12 @@ def main():
         assertions.append(f'_Static_assert(__builtin_types_compatible_p(__typeof__(&{name}), {expected}), "{name}");')
     if not checked or checked != set(re.findall(r'^extern "(\w+)" .*?func ', source, re.M)):
         raise ValueError('Incomplete native signature inventory')
+    policies = dict(re.findall(r'^export const int (MONGOC_\w+) = (-?\d+)$', source, re.M))
+    if 'src/policy.xl' in metadata['artifact']['xlSources']:
+        if len(policies) != 11:
+            raise ValueError('Incomplete MongoDB policy constants')
+        for name, value in policies.items():
+            assertions.append(f'_Static_assert({name} == ({value}), "{name}");')
     values = dict(re.findall(r'^export const c_uint (BSON_TYPE_\w+) = (\d+)$', source, re.M))
     if not values or constants != set(values):
         raise ValueError(f'BSON type mismatch: {sorted(constants ^ set(values))}')
@@ -95,6 +106,60 @@ def main():
                   catalog_function_names=len(names), direct=sorted(direct), bridge=sorted(checked - direct),
                   bson_type_constants=len(values), checked_signatures=len(checked),
                   native_sha256={p.name: sha(p) for p in sorted(native.iterdir())})
+    sources = metadata['artifact']['xlSources']
+    if 'src/bulk.xl' in sources or 'src/policy.xl' in sources:
+        # Cross-check the catalog with the actual DLL/ELF imports, including
+        # the setters expanded by the model option macros in the bridge.
+        command = ['objdump', '-p'] if os.name == 'nt' else ['nm', '-D', '--undefined-only']
+        symbols = subprocess.check_output([*command, native / metadata['native']['loadName']])
+        driver = set(re.findall(r'\bmongoc_\w+', symbols.decode('utf-8', 'replace')))
+    if 'src/bulk.xl' in sources:
+        imports = {key for key in driver if key.startswith(('mongoc_bulkwrite', 'mongoc_client_bulkwrite'))}
+        expected = {key for key in names if key.startswith(('mongoc_bulkwrite', 'mongoc_client_bulkwrite'))}
+        if len(expected) != 68 or imports != expected:
+            raise ValueError(f'Bulk write inventory difference: {sorted(expected ^ imports)}')
+        report['clientBulkWriteImports'] = sorted(imports)
+    if 'src/policy.xl' in metadata['artifact']['xlSources']:
+        groups = ('mongoc_read_prefs_', 'mongoc_read_concern_', 'mongoc_write_concern_',
+                  'mongoc_server_description_')
+        expected = {key for key in names if key.startswith(groups)}
+        policy_calls = {f'mongoc_client_{operation}_{item}' for operation in ('get', 'set')
+                        for item in ('read_prefs', 'read_concern', 'write_concern')}
+        policy_calls.update(('mongoc_client_select_server', 'mongoc_client_get_server_description',
+                             'mongoc_client_get_server_descriptions', 'mongoc_server_descriptions_destroy_all'))
+        if len(expected) != 49 or not policy_calls <= names:
+            raise ValueError('Unexpected MongoDB policy SDK inventory')
+        missing = (policy_calls | expected) - driver
+        if missing:
+            raise ValueError(f'Missing policy/server imports: {sorted(missing)}')
+        report.update(policyAndServerImports=sorted(policy_calls | expected), policyConstants=policies)
+    if 'src/monitor.xl' in sources:
+        expected = {key for key in names if key.startswith('mongoc_apm_')}
+        imports = {key for key in driver if key.startswith('mongoc_apm_')}
+        installers = {'mongoc_client_set_apm_callbacks', 'mongoc_client_pool_set_apm_callbacks'}
+        if len(expected) != 79 or expected != imports or not installers <= (names & driver):
+            raise ValueError(f'Monitoring imports differ: {sorted(expected ^ imports)}, '
+                             f'missing installers: {sorted(installers - (names & driver))}')
+        report['apmImports'] = sorted(imports | installers)
+    if 'src/namespace.xl' in sources:
+        groups = ('mongoc_database_', 'mongoc_collection_', 'mongoc_index_model_')
+        expected = {key for key in names if key.startswith(groups)}
+        imports = {key for key in driver if key.startswith(groups)}
+        pending = {f'mongoc_database_{suffix}' for suffix in ('add_user', 'remove_user', 'remove_all_users')}
+        pending.update(f'mongoc_collection_{suffix}' for suffix in
+                       ('insert', 'update', 'remove', 'create_bulk_operation_with_opts',
+                        'find_and_modify', 'find_and_modify_with_opts'))
+        if len(expected) != 69 or expected - pending != imports:
+            raise ValueError(f'Namespace import mismatch: {sorted((expected - pending) ^ imports)}')
+        report.update(namespaceImports=sorted(imports), namespaceNotImported=sorted(expected - imports))
+    if 'src/streams.xl' in sources:
+        required = {'bson_' + suffix for suffix in (
+            'reader_new_from_data reader_new_from_handle reader_read reader_reset reader_tell reader_destroy '
+            'writer_new writer_begin writer_end writer_rollback writer_get_length writer_destroy').split()}
+        available = set(re.findall(r'\bbson_(?:reader|writer)_\w+', symbols.decode('utf-8', 'replace')))
+        if not required <= (names & available):
+            raise ValueError(f'BSON stream import mismatch: {sorted(required - (names & available))}')
+        report['streamImports'] = sorted(required)
     if args.receipt:
         args.receipt.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
     print(f'{len(checked)} signatures and exports, {len(direct)} direct, {len(values)} BSON types')

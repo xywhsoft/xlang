@@ -64,6 +64,68 @@ export class Cursor
         return cursor
     end
 
+    static func collections(Database database, string options) as Cursor
+        _validate(options)
+        point owner = database.nativeHandle()
+        auto cursor = Cursor()
+        cursor.handle = _scopeList(owner, options)
+        if cursor.handle == null then throw RuntimeError _message(owner) end
+        return cursor
+    end
+
+    static func indexes(Collection collection, string options) as Cursor
+        _validate(options)
+        point owner = collection.nativeHandle()
+        auto cursor = Cursor()
+        cursor.handle = _scopeList(owner, options)
+        if cursor.handle == null then throw RuntimeError _message(owner) end
+        return cursor
+    end
+
+    static func databasePipeline(Database database, string pipeline, string options, bool watch) as Cursor
+        _validate(pipeline)
+        _validate(options)
+        point owner = database.nativeHandle()
+        auto cursor = Cursor()
+        cursor.handle = _databasePipeline(owner, pipeline, options, watch)
+        if cursor.handle == null then throw RuntimeError _message(owner) end
+        return cursor
+    end
+
+    static func findIn(Collection collection, string filter, string options) as Cursor
+        _validate(filter)
+        _validate(options)
+        point owner = collection.nativeHandle()
+        auto cursor = Cursor()
+        cursor.handle = _query(owner, "", "", filter, options)
+        if cursor.handle == null then throw RuntimeError _message(owner) end
+        return cursor
+    end
+
+    static func documentsIn(Collection collection, Document filter, string options) as Cursor
+        _validate(options)
+        point owner = collection.nativeHandle()
+        point query = filter.nativeHandle()
+        auto cursor = Cursor()
+        cursor.handle = _queryDocument(owner, "", "", query, options)
+        if cursor.handle == null then throw RuntimeError _message(owner) end
+        return cursor
+    end
+
+    static func collectionPipeline(Collection collection, string pipeline, string options, bool watch) as Cursor
+        _validate(pipeline)
+        _validate(options)
+        point owner = collection.nativeHandle()
+        auto cursor = Cursor()
+        if watch then
+            cursor.handle = _watch(owner, "", "", pipeline, options)
+        else
+            cursor.handle = _aggregate(owner, "", "", pipeline, options)
+        end
+        if cursor.handle == null then throw RuntimeError _message(owner) end
+        return cursor
+    end
+
     destroy()
         _cursorClose(self.handle)
     end

@@ -1,0 +1,33 @@
+import mongodb
+
+// Receive stock and write an audit entry in one ordered bulk request.
+// Use a transaction when all collections must commit together.
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string db = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or db == "" or table == "" then throw ValueError "Set the URI, test database and a fresh collection name" end
+    auto client = mongodb.connect(uri)
+    string logTable = table + "_receipts"
+    if not client.command(db, "{\"create\":\"" + table + "\"}").ok() then throw RuntimeError "Expected a fresh inventory" end
+    try
+        if not client.command(db, "{\"create\":\"" + logTable + "\"}").ok() then throw RuntimeError "Expected a fresh receipt log" end
+        try
+            auto batch = client.bulkWrite()
+            batch.updateOne(db, table, "{\"_id\":\"pen\"}", "{\"$inc\":{\"stock\":12}}", "{\"upsert\":true}")
+            batch.insertOne(db, logTable, "{\"sku\":\"pen\",\"quantity\":12}")
+            auto result = batch.execute("{\"verboseResults\":true,\"comment\":\"receive stock\"}")
+            assert result.ok() and result.acknowledged and result.hasResult
+            assert result.insertedCount == 1 and result.upsertedCount == 1
+            assert result.insertResults != null and result.updateResults != null
+            assert client.countDocuments(db, table, "{\"stock\":12}").count == 1
+            assert client.countDocuments(db, logTable, "{\"sku\":\"pen\"}").count == 1
+        finally
+            client.command(db, "{\"drop\":\"" + logTable + "\"}")
+        end
+    finally
+        client.command(db, "{\"drop\":\"" + table + "\"}")
+        client.close()
+    end
+    println("MongoDB inventory bulk ok")
+end

@@ -1,0 +1,44 @@
+import mongodb
+
+// Measure server commands issued by a small inventory lookup. Include only
+// metadata and process the samples before closing the connection.
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    if uri == "" or name == "" then throw ValueError "Set the MongoDB URI and test database" end
+    bool quiet = (env.get("XLANG_MONGODB_QUIET_REPORT") ?? "") == "1"
+    auto db = mongodb.connect(uri)
+    try
+        auto events = db.monitor()
+        try
+            for i in range(5)
+                auto reply = db.findOne(name, "inventory")
+                if not reply.ok() then throw RuntimeError reply.errorMessage end
+            end
+            int samples = 0
+            int total = 0
+            int slowest = 0
+            events.drain(func(mongodb.Document event)
+                if event.requireField("kind").asString() == "commandSucceeded" then
+                    if event.requireField("commandName").asString() == "find" then
+                        int elapsed = int(event.requireField("durationUs").asInt64())
+                        total += elapsed
+                        samples += 1
+                        if elapsed > slowest then slowest = elapsed end
+                    end
+                end
+            end)
+            assert samples == 5 and events.dropped() == 0
+            if not quiet then
+                println("inventory.find", samples, "calls")
+                println("Mean", float(total) / float(samples), "us")
+                println("Slowest", slowest, "us")
+            end
+        finally
+            events.close()
+        end
+    finally
+        db.close()
+    end
+    print("MongoDB command latency ok")
+end

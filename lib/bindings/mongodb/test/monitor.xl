@@ -1,0 +1,55 @@
+import mongodb
+
+func take(mongodb.Monitor events, string kind) as mongodb.Document
+    auto doc = events.next()
+    if doc == null then throw RuntimeError "Missing MongoDB event" end
+    assert doc.requireField("kind").asString() == kind
+    return doc
+end
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    if uri == "" or name == "" then throw ValueError "Set the MongoDB URI and test database" end
+    auto db = mongodb.connect(uri)
+    auto events = db.monitor()
+    assert events.attached() and events.next() == null
+    assert db.command(name, "{\"ping\":1}").ok()
+    assert events.pending() == 2 and events.queuedBytes() > 0
+    auto sent = take(events, "commandStarted")
+    auto done = take(events, "commandSucceeded")
+    assert sent.requireField("commandName").asString() == "ping"
+    assert sent.requireField("database").asString() == name
+    assert sent.requireField("requestId").asInt64() == done.requireField("requestId").asInt64()
+    assert sent.requireField("operationId").asInt64() == done.requireField("operationId").asInt64()
+    assert sent.requireField("serverId").asInt64() > 0 and done.has("serverConnectionId")
+    assert not sent.has("command") and not done.has("reply")
+    assert done.requireField("durationUs").asInt64() >= 0
+    assert events.queuedBytes() == 0
+    auto result = db.command(name, "{\"unknownDemoRequest\":1}")
+    assert not result.ok() and result.errorCode == 59
+    auto full = db.monitor(documents=true)
+    assert not events.attached() and events.pending() == 2
+    auto request = take(events, "commandStarted")
+    auto failure = take(events, "commandFailed")
+    assert failure.requireField("requestId").asInt64() == request.requireField("requestId").asInt64()
+    assert failure.requireField("errorCode").asInt64() == result.errorCode
+    assert not failure.has("errorMessage") and not failure.has("reply")
+    assert events.dropped() == 0 and events.pending() == 0
+    events.close()
+
+    assert db.command(name, "{\"ping\":1,\"comment\":\"午班\"}").ok()
+    assert not db.command(name, "{\"unknownDemoRequest\":1}").ok()
+    db.close()
+    assert not full.attached()
+    auto command = take(full, "commandStarted").requireField("command").asDocument()
+    auto reply = take(full, "commandSucceeded").requireField("reply").asDocument()
+    assert take(full, "commandStarted").has("command")
+    auto error = take(full, "commandFailed")
+    full.close()
+    assert command.requireField("comment").asString() == "午班"
+    assert reply.has("ok")
+    assert error.requireField("errorMessage").asString() != ""
+    assert error.requireField("reply").asDocument().has("errmsg")
+    print("MongoDB command monitor ok")
+end

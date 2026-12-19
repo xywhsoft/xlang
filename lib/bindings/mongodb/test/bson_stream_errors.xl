@@ -1,0 +1,100 @@
+import mongodb
+
+func malformed(bytes wire, int maxSize=1024)
+    auto input = mongodb.BsonReader(wire, null, maxSize)
+    for attempt in range(2)
+        bool rejected = false
+        try
+            input.next()
+        catch ValueError error
+            rejected = true
+        end
+        assert rejected and input.tell() == 0
+        input.reset()
+    end
+end
+
+class Owner
+    mongodb.BsonReader? reader
+    int attempts
+end
+
+func main(...)
+    malformed(b"\x05\0\0")
+    malformed(b"\x04\0\0\0\0")
+    malformed(b"\x05\0\0\0\x01")
+    malformed(b"\x06\0\0\0\xff\0")
+    malformed(b"\x08\0\0\0\x0a" + b"x\0\0", 7)
+    auto owner = Owner()
+    int count = 0
+    owner.reader = mongodb.BsonReader(null, func(int capacity) as bytes
+        auto reader = owner.reader
+        if reader == null then throw RuntimeError "missing owner" end
+        try
+            reader.close()
+        catch RuntimeError error
+            owner.attempts += 1
+        end
+        try
+            reader.next()
+        catch RuntimeError error
+            owner.attempts += 1
+        end
+        count += 1
+        if count == 1 then return b"\x05" end
+        if count <= 5 then return b"\0" end
+        if count == 6 then return b"\x05\0\0\0" end
+        return b""
+    end)
+    auto reader = owner.reader
+    if reader == null then throw RuntimeError "missing reader" end
+    auto doc = reader.next()
+    assert doc != null and doc.size() == 0 and reader.tell() == 5
+    bool truncated = false
+    try
+        reader.next()
+    catch ValueError error
+        truncated = true
+    end
+    assert truncated and reader.tell() == 5 and owner.attempts == 14
+    bool latched = false
+    try
+        reader.next()
+    catch RuntimeError error
+        latched = true
+    end
+    assert latched
+    reader.close()
+    auto faulty = mongodb.BsonReader(null, func(int capacity) as bytes
+        throw RuntimeError "I/O failed"
+    end)
+    bool failed = false
+    try
+        faulty.next()
+    catch RuntimeError error
+        failed = true
+    end
+    assert failed
+    faulty.close()
+    auto excess = mongodb.BsonReader(null, func(int capacity) as bytes
+        return b"\x05\0\0\0\0"
+    end)
+    bool oversized = false
+    try
+        excess.next()
+    catch ValueError error
+        oversized = true
+    end
+    assert oversized
+    auto huge = mongodb.BsonReader(null, func(int capacity) as bytes
+        return b"\xff\xff\xff\x7f"
+    end)
+    bool limited = false
+    try
+        huge.next()
+    catch ValueError error
+        limited = true
+    end
+    assert limited
+    println("MongoDB BSON stream errors ok")
+end

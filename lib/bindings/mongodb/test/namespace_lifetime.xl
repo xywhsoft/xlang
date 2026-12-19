@@ -1,0 +1,80 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Expected isolated MongoDB settings" end
+    auto pool = mongodb.Pool(uri)
+    pool.maxSize(1)
+    auto client = pool.tryAcquire()
+    if client == null then throw RuntimeError "Expected a pooled client" end
+    bool failed = false
+    try
+        client.database("bad\0name")
+    catch ValueError err
+        failed = true
+    end
+    assert failed
+    auto observer = mongodb.connect(uri)
+    auto db = observer.database(name)
+    auto coll = db.createCollection(table)
+    failed = false
+    try
+        db.createCollection(table, "{\"capped\":true,\"size\":4096}")
+    catch RuntimeError err
+        failed = true
+    end
+    assert failed
+    auto session = client.startSession()
+    assert session.startTransaction().ok()
+    auto parent = session.database(name)
+    auto target = parent.collection(table)
+    assert not target.simpleCommand("{\"ping\":1}").ok()
+    failed = false
+    try
+        parent.hasCollection(table)
+    catch RuntimeError err
+        failed = true
+    end
+    assert failed
+    auto copy = target.copy()
+    target.close()
+    parent.close()
+    assert copy.insertOne("{\"_id\":1}").ok()
+    assert copy.countDocuments().count == 1 and coll.countDocuments().count == 0
+    assert session.abortTransaction().ok() and coll.countDocuments().count == 0
+    assert session.startTransaction().ok()
+    assert copy.insertOne("{\"_id\":2}").ok()
+    assert session.commitTransaction().ok() and coll.countDocuments().count == 1
+    auto rows = copy.find()
+    failed = false
+    try
+        copy.applyPolicy(copy.policy())
+    catch RuntimeError err
+        failed = true
+    end
+    assert failed
+    copy.close()
+    copy.close()
+    session.close()
+    client.close()
+    assert pool.tryAcquire() == null
+    assert rows.next().document != null
+    rows.close()
+    auto restored = pool.tryAcquire()
+    if restored == null then throw RuntimeError "Scoped cursor kept its client" end
+    restored.close()
+    pool.close()
+    failed = false
+    try
+        copy.name()
+    catch RuntimeError err
+        failed = true
+    end
+    assert failed and coll.drop().ok()
+    coll.close()
+    db.close()
+    observer.close()
+    println("MongoDB scoped lifetime ok")
+end

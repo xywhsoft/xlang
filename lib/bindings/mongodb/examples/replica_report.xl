@@ -1,0 +1,30 @@
+import mongodb
+
+// Snapshot discovered servers before opening the report cursor.
+func main(...) as int
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    if uri == "" or name == "" then throw ValueError "Set the MongoDB URI and test database" end
+    bool quiet = (env.get("XLANG_MONGODB_QUIET_REPORT") ?? "") == "1"
+    auto db = mongodb.connect(uri)
+    try
+        auto policy = db.policy()
+        policy.setReadMode(mongodb.MONGOC_READ_PRIMARY_PREFERRED)
+        policy.setReadLevel("majority")
+        db.applyPolicy(policy)
+        auto selected = db.selectServer()
+        assert selected.id > 0 and selected.address != ""
+        if not quiet then println("Selected reader", selected.address) end
+        for server in db.servers()
+            assert server.address != "" and server.serverType != ""
+            if not quiet then println(server.address, server.serverType, server.roundTripMs, "ms") end
+        end
+        auto report = db.findOne(name, "inventory")
+        if not report.ok() then throw RuntimeError report.errorMessage end
+        if not quiet then println(report.document ?? "No inventory documents yet") end
+    finally
+        db.close()
+    end
+    println("MongoDB replica report ok")
+    return 0
+end

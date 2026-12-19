@@ -1,0 +1,30 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    if uri == "" then throw ValueError "Set the MongoDB URI" end
+    auto db = mongodb.connect(uri)
+    auto writer = db.selectServer(true)
+    assert writer.id > 0 and writer.host != "" and writer.port > 0
+    auto description = db.serverById(writer.id)
+    if description == null then throw RuntimeError "Selected server not found" end
+    assert description.address == writer.address and writer.lastUpdateUs > 0
+    assert db.serverById(4294967295) == null
+    auto servers = db.servers()
+    assert servers.length > 0
+    bool failed = false
+    try
+        db.selectServer(true, db.policy())
+    catch RuntimeError error
+        failed = true
+    end
+    assert failed
+    auto read = db.policy()
+    read.setReadMode(mongodb.MONGOC_READ_PRIMARY_PREFERRED)
+    auto reader = db.selectServer(false, read)
+    db.close()
+    assert reader.id > 0 and reader.serverType != ""
+    assert servers[0].host != "" and string.byteLen(servers[0].helloJson) > 2
+    assert writer.helloJson != "" and writer.serverType != ""
+    println("MongoDB server descriptions ok")
+end

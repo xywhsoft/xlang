@@ -1,0 +1,97 @@
+export const c_int APM_COMMANDS = 1
+export const c_int APM_TOPOLOGY = 2
+export const c_int APM_HEARTBEATS = 4
+export const c_int APM_ALL = 7
+export typedef EventHandler = func(Document)
+
+extern "xl_mongo_monitor" @no_raise func _monitor(point connection, point pool, c_int events, c_int capacity, c_int limit, c_int documents) as point
+extern "xl_mongo_monitor_close" @no_raise func _monitorClose(point handle)
+extern "xl_mongo_monitor_stat" @no_raise func _monitorStat(point handle, c_int field) as int64
+extern "xl_mongo_monitor_next" @no_raise func _monitorNext(point handle, point document) as c_int
+
+export class Monitor
+    private point handle
+    private bool draining
+
+    create(Connection? connection=null, Pool? pool=null, c_int events=APM_COMMANDS, int capacity=256, int maxBytes=4194304, bool documents=false)
+        if events < 1 or events > APM_ALL then throw ValueError "Select a MongoDB event group" end
+        if capacity < 1 or capacity > 65536 or maxBytes < 1 or maxBytes > 2147483647 then
+            throw ValueError "Invalid MongoDB monitor queue limits"
+        end
+        point client = null
+        point owner = null
+        if connection != null then client = connection.nativeHandle() end
+        if pool != null then owner = pool.nativeHandle() end
+        if (client == null) == (owner == null) then throw ValueError "Select one MongoDB event source" end
+        self.handle = _monitor(client, owner, events, c_int(capacity), c_int(maxBytes), c_int(int(documents)))
+        if self.handle == null then
+            throw RuntimeError "Cannot install MongoDB monitor. Use a standalone client or a fresh pool before the first checkout"
+        end
+    end
+
+    destroy()
+        _monitorClose(self.handle)
+    end
+
+    func close()
+        point handle = self.handle
+        self.handle = null
+        _monitorClose(handle)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "MongoDB monitor is closed" end
+        return self.handle
+    end
+
+    func pending() as int
+        return int(_monitorStat(self.checked(), 0))
+    end
+
+    func dropped() as int
+        return int(_monitorStat(self.checked(), 1))
+    end
+
+    func queuedBytes() as int
+        return int(_monitorStat(self.checked(), 2))
+    end
+
+    func attached() as bool
+        return _monitorStat(self.checked(), 3) != 0
+    end
+
+    private func take() as Document?
+        auto doc = Document()
+        c_int status = _monitorNext(self.checked(), doc.nativeHandle())
+        if status < 0 then throw RuntimeError "Cannot copy MongoDB event" end
+        if status == 0 then return null end
+        return doc
+    end
+
+    func next() as Document?
+        if self.draining then throw RuntimeError "Already draining MongoDB events" end
+        return self.take()
+    end
+
+    // Deliver at most the events already queued. A handler may run commands
+    // or close the monitor without touching a live driver stack frame.
+    func drain(EventHandler handler, int limit=-1) as int
+        if self.draining then throw RuntimeError "Already draining MongoDB events" end
+        if limit < -1 then throw ValueError "Invalid MongoDB event count" end
+        int count = self.pending()
+        if limit >= 0 and limit < count then count = limit end
+        int done = 0
+        self.draining = true
+        try
+            while done < count and self.handle != null
+                auto doc = self.take()
+                if doc == null then break end
+                handler(doc)
+                done += 1
+            end
+        finally
+            self.draining = false
+        end
+        return done
+    end
+end

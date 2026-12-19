@@ -1,0 +1,79 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    if uri == "" then throw ValueError "Set the MongoDB URI" end
+    auto pool = mongodb.Pool(uri)
+    auto events = pool.monitor(mongodb.APM_ALL, documents=true)
+    int rejected = 0
+    try
+        pool.monitor()
+    catch RuntimeError e
+        rejected += 1
+    end
+    auto client = pool.tryAcquire()
+    if client == null then throw RuntimeError "No MongoDB client" end
+    try
+        client.monitor()
+    catch RuntimeError e
+        rejected += 1
+    end
+    pool.close()
+    assert events.attached()
+    assert client.command("admin", "{\"ping\":1}").ok()
+    client.close()
+    assert not events.attached() and events.dropped() == 0
+    string topology = ""
+    int observed = 0
+    while events.pending() > 0
+        auto doc = events.next()
+        if doc == null then throw RuntimeError "Lost event" end
+        string kind = doc.requireField("kind").asString()
+        if kind == "topologyOpening" then
+            topology = doc.requireField("topologyId").asObjectId()
+            observed = observed | 1
+        elseif kind == "topologyChanged" then
+            assert doc.requireField("current").asDocument().has("servers")
+            assert doc.requireField("previous").asDocument().has("type")
+            observed = observed | 2
+        elseif kind == "serverOpening" then
+            assert doc.requireField("address").asString() != ""
+            observed = observed | 4
+        elseif kind == "serverChanged" then
+            auto server = doc.requireField("current").asDocument()
+            assert server.has("type") and server.has("roundTripMs")
+            observed = observed | 8
+        elseif kind == "heartbeatStarted" then
+            assert doc.has("awaited")
+            observed = observed | 16
+        elseif kind == "heartbeatSucceeded" then
+            assert doc.requireField("reply").asDocument().has("ok")
+            assert doc.requireField("durationUs").asInt64() >= 0
+            observed = observed | 32
+        elseif kind == "heartbeatFailed" then
+            assert doc.has("errorDomain") and doc.has("errorCode") and doc.has("durationUs")
+        elseif kind == "serverClosed" then
+            observed = observed | 64
+        elseif kind == "topologyClosed" then
+            observed = observed | 128
+        elseif kind == "commandSucceeded" then
+            if doc.requireField("commandName").asString() == "ping" then observed = observed | 256 end
+        end
+        if doc.has("topologyId") then assert doc.requireField("topologyId").asObjectId() == topology end
+    end
+    assert topology != "" and observed == 511
+    events.close()
+
+    auto used = mongodb.Pool(uri)
+    auto db = used.tryAcquire()
+    if db == null then throw RuntimeError "Missing MongoDB client" end
+    db.close()
+    try
+        used.monitor()
+    catch RuntimeError e
+        rejected += 1
+    end
+    used.close()
+    assert rejected == 3
+    print("MongoDB pool monitor ok")
+end

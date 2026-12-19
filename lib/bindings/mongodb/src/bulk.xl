@@ -1,0 +1,145 @@
+extern "xl_mongo_bulk_new" @no_raise func _bulkNew(point client) as point
+extern "xl_mongo_bulk_bind" @no_raise func _bulkBind(point bulk, point client) as bool
+extern "xl_mongo_bulk_close" @no_raise func _bulkClose(point bulk)
+extern "xl_mongo_bulk_append" @no_raise func _bulkAppend(point bulk, c_int kind, string ns, string first, string second, string options) as bool
+extern "xl_mongo_bulk_execute" @no_raise func _bulkExecute(point bulk, string options) as bool
+extern "xl_mongo_bulk_number" @no_raise func _bulkNumber(point bulk, c_int kind) as int64
+extern "xl_mongo_bulk_message" @no_raise func _bulkMessage(point bulk) as string
+extern "xl_mongo_bulk_document" @no_raise func _bulkDocument(point bulk, c_int kind) as point
+
+func _bulkJson(point handle, c_int kind) as string?
+    point json = _bulkDocument(handle, kind)
+    if json == null then return null end
+    return cstring.take(json, _free)
+end
+
+// A bulk may have both successful writes and a write exception.
+export class BulkResult
+    bool hasResult
+    bool hasException
+    int errorDomain
+    int errorCode
+    string errorMessage
+    bool acknowledgementKnown
+    bool acknowledged
+    int serverId
+    int resultServerId
+    int64 insertedCount
+    int64 matchedCount
+    int64 modifiedCount
+    int64 upsertedCount
+    int64 deletedCount
+    string? insertResults
+    string? updateResults
+    string? deleteResults
+    string? writeErrors
+    string? writeConcernErrors
+    string? errorReply
+
+    func ok() as bool
+        return not self.hasException
+    end
+end
+
+export class BulkWrite
+    private point handle
+    private bool bound
+
+    create(Connection? client = null)
+        point connection = null
+        if client != null then
+            connection = client.nativeHandle()
+            self.bound = true
+        end
+        self.handle = _bulkNew(connection)
+        if self.handle == null then throw RuntimeError "Unable to create MongoDB bulk write" end
+    end
+
+    destroy()
+        _bulkClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _bulkClose(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "MongoDB bulk is closed or already executed" end
+        return self.handle
+    end
+
+    func bind(Connection client)
+        if not _bulkBind(self.checked(), client.nativeHandle()) then throw RuntimeError "MongoDB bulk already bound" end
+        self.bound = true
+    end
+
+    private func append(c_int kind, string database, string collection, string first, string second, string options)
+        point bulk = self.checked()
+        _request(database, collection, first, options)
+        _validate(second)
+        if string.indexOf(database, ".") >= 0 then throw ValueError "Invalid MongoDB database name" end
+        if not _bulkAppend(bulk, kind, database + "." + collection, first, second, options) then
+            throw ValueError _bulkMessage(bulk)
+        end
+    end
+
+    func insertOne(string database, string collection, string document)
+        self.append(0, database, collection, document, "", "{}")
+    end
+
+    func updateOne(string database, string collection, string filter, string update, string options = "{}")
+        self.append(1, database, collection, filter, update, options)
+    end
+
+    func updateMany(string database, string collection, string filter, string update, string options = "{}")
+        self.append(2, database, collection, filter, update, options)
+    end
+
+    func replaceOne(string database, string collection, string filter, string replacement, string options = "{}")
+        self.append(3, database, collection, filter, replacement, options)
+    end
+
+    func deleteOne(string database, string collection, string filter, string options = "{}")
+        self.append(4, database, collection, filter, "", options)
+    end
+
+    func deleteMany(string database, string collection, string filter, string options = "{}")
+        self.append(5, database, collection, filter, "", options)
+    end
+
+    func execute(string options = "{}") as BulkResult
+        point bulk = self.checked()
+        if not self.bound then throw RuntimeError "Bind a MongoDB client before executing" end
+        _validate(options)
+        if not _bulkExecute(bulk, options) then throw ValueError _bulkMessage(bulk) end
+        try
+            auto result = BulkResult()
+            result.hasResult = _bulkNumber(bulk, 0) != 0
+            result.hasException = _bulkNumber(bulk, 1) != 0
+            result.errorDomain = int(_bulkNumber(bulk, 2))
+            result.errorCode = int(_bulkNumber(bulk, 3))
+            result.errorMessage = _bulkMessage(bulk)
+            int64 ack = _bulkNumber(bulk, 4)
+            result.acknowledgementKnown = ack >= 0
+            result.acknowledged = ack == 1
+            result.serverId = int(_bulkNumber(bulk, 5))
+            result.insertedCount = _bulkNumber(bulk, 6)
+            result.matchedCount = _bulkNumber(bulk, 7)
+            result.modifiedCount = _bulkNumber(bulk, 8)
+            result.upsertedCount = _bulkNumber(bulk, 9)
+            result.deletedCount = _bulkNumber(bulk, 10)
+            result.resultServerId = int(_bulkNumber(bulk, 11))
+            result.insertResults = _bulkJson(bulk, 0)
+            result.updateResults = _bulkJson(bulk, 1)
+            result.deleteResults = _bulkJson(bulk, 2)
+            result.writeErrors = _bulkJson(bulk, 3)
+            result.writeConcernErrors = _bulkJson(bulk, 4)
+            result.errorReply = _bulkJson(bulk, 5)
+            return result
+        finally
+            self.close()
+        end
+    end
+end
