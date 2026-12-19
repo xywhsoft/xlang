@@ -360,3 +360,207 @@ API void *xl_mongo_bulk_document(void *handle, int kind)
     }
     return doc ? bson_as_canonical_extended_json(doc, NULL) : NULL;
 }
+
+/* Single-collection writes use a different driver API and wire reply from
+ * the client-level BulkWrite. Both paths retain the exact session chain. */
+typedef struct {
+    MongoConnection *owner;
+    mongoc_bulk_operation_t *operation;
+    bool started;
+    bool executed;
+} MongoCollectionBulk;
+
+API void *xl_collection_bulk_new(void *owner, const char *options)
+{
+    MongoConnection *c = owner;
+    mongo_clear(c);
+    if (!c->collection) {
+        mongo_report(c, "Expected a MongoDB collection");
+        return NULL;
+    }
+    bson_t *opts = mongo_options(c, options);
+    if (!opts) return NULL;
+    MongoCollectionBulk *batch = calloc(1, sizeof(*batch));
+    if (batch) batch->operation = mongoc_collection_create_bulk_operation_with_opts(c->collection, opts);
+    bson_destroy(opts);
+    if (!batch || !batch->operation) {
+        free(batch);
+        mongo_report(c, "Unable to allocate collection bulk");
+        return NULL;
+    }
+    ++c->references;
+    batch->owner = c;
+    return batch;
+}
+
+API void *xl_collection_bulk_named(void *owner, const char *database, const char *collection, bool ordered)
+{
+    MongoConnection *c = owner;
+    mongo_clear(c);
+    MongoCollectionBulk *batch = calloc(1, sizeof(*batch));
+    if (!batch || !(batch->operation = mongoc_bulk_operation_new(ordered))) {
+        free(batch);
+        mongo_report(c, "Unable to allocate named bulk");
+        return NULL;
+    }
+    mongoc_bulk_operation_t *op = batch->operation;
+    mongoc_bulk_operation_set_client(op, c->client);
+    mongoc_bulk_operation_set_database(op, database);
+    mongoc_bulk_operation_set_collection(op, collection);
+    if (c->session) mongoc_bulk_operation_set_client_session(op, c->session);
+    if (!c->session || !mongoc_client_session_in_transaction(c->session))
+        mongoc_bulk_operation_set_write_concern(op, mongoc_client_get_write_concern(c->client));
+    ++c->references;
+    batch->owner = c;
+    return batch;
+}
+
+API void xl_collection_bulk_close(void *handle)
+{
+    MongoCollectionBulk *batch = handle;
+    if (!batch) return;
+    mongoc_bulk_operation_destroy(batch->operation);
+    xl_mongo_close(batch->owner);
+    free(batch);
+}
+
+API void *xl_collection_bulk_owner(void *handle)
+{
+    return ((MongoCollectionBulk *)handle)->owner;
+}
+
+API const char *xl_collection_bulk_name(void *handle, bool database)
+{
+    mongoc_bulk_operation_t *op = ((MongoCollectionBulk *)handle)->operation;
+    return database ? mongoc_bulk_operation_get_database(op) : mongoc_bulk_operation_get_collection(op);
+}
+
+API unsigned int xl_collection_bulk_server(void *handle)
+{
+    return mongoc_bulk_operation_get_server_id(((MongoCollectionBulk *)handle)->operation);
+}
+
+API bool xl_collection_bulk_bypass(void *handle)
+{
+    return mongoc_bulk_operation_get_bypass_document_validation(((MongoCollectionBulk *)handle)->operation);
+}
+
+API bool xl_collection_bulk_configure(void *handle, int kind, unsigned int number, void *value)
+{
+    MongoCollectionBulk *batch = handle;
+    /* Some setters assert if a command has already been built. */
+    if (batch->started || batch->executed) return false;
+    mongoc_bulk_operation_t *op = batch->operation;
+    switch (kind) {
+    case 0: mongoc_bulk_operation_set_server_id(op, number); break;
+    case 1: mongoc_bulk_operation_set_bypass_document_validation(op, number != 0); break;
+    case 2:
+        if (!value) return false;
+        mongoc_bulk_operation_set_let(op, value);
+        break;
+    case 3: {
+        const bson_value_t *comment = value ? bson_iter_value(value) : NULL;
+        if (!comment || comment->value_type == BSON_TYPE_EOD) return false;
+        mongoc_bulk_operation_set_comment(op, comment);
+        break;
+    }
+    case 4: {
+        MongoConnection *owner = batch->owner;
+        if (owner->session && mongoc_client_session_in_transaction(owner->session)) return false;
+        const mongoc_write_concern_t *wc = mongo_policy_write(value);
+        if (!wc || !mongoc_write_concern_is_valid(wc)) return false;
+        mongoc_bulk_operation_set_write_concern(op, wc);
+        break;
+    }
+    default: return false;
+    }
+    return true;
+}
+
+/* Return independent BSON snapshots. A comment may be any BSON value,
+ * so wrap it in a single-field document. */
+API int xl_collection_bulk_snapshot(void *handle, int kind, void *document)
+{
+    mongoc_bulk_operation_t *op = ((MongoCollectionBulk *)handle)->operation;
+    if (kind == 2) return bson_concat(document, mongoc_bulk_operation_get_let(op)) ? 1 : -1;
+    if (kind == 3) {
+        const bson_value_t *comment = mongoc_bulk_operation_get_comment(op);
+        if (!comment || comment->value_type == BSON_TYPE_EOD) return 0;
+        return bson_append_value(document, "comment", -1, comment) ? 1 : -1;
+    }
+    if (kind == 4) {
+        const mongoc_write_concern_t *wc = mongoc_bulk_operation_get_write_concern(op);
+        if (!wc) return 0;
+        mongoc_write_concern_t *copy = mongoc_write_concern_copy(wc);
+        if (!copy) return -1;
+        bool ok = mongoc_write_concern_append(copy, document);
+        mongoc_write_concern_destroy(copy);
+        return ok ? 1 : -1;
+    }
+    return -1;
+}
+
+API bool xl_collection_bulk_add(void *handle, int kind, void *first, void *second, const char *options,
+                                 bool defer, bool upsert)
+{
+    MongoCollectionBulk *batch = handle;
+    MongoConnection *c = batch->owner;
+    mongoc_bulk_operation_t *op = batch->operation;
+    mongo_clear(c);
+    if (batch->executed || !first || kind < 0 || kind > 5 || (kind >= 1 && kind <= 3 && !second)) {
+        mongo_report(c, "Invalid or already executed collection bulk");
+        return false;
+    }
+    if (defer) {
+        /* The void SDK calls latch errors inside the bulk until execute. */
+        switch (kind) {
+        case 0: mongoc_bulk_operation_insert(op, first); break;
+        case 1: mongoc_bulk_operation_update_one(op, first, second, upsert); break;
+        case 2: mongoc_bulk_operation_update(op, first, second, upsert); break;
+        case 3: mongoc_bulk_operation_replace_one(op, first, second, upsert); break;
+        case 4: mongoc_bulk_operation_remove_one(op, first); break;
+        case 5: mongoc_bulk_operation_remove(op, first); break;
+        }
+        batch->started = true;
+        return true;
+    }
+
+    /* The session is attached to the operation, not to individual models. */
+    bson_t *opts = mongo_parse(c, options);
+    if (!opts) return false;
+    if (bson_has_field(opts, "sessionId")) {
+        bson_destroy(opts);
+        mongo_report(c, "Bind a session when creating the collection bulk");
+        return false;
+    }
+    bool ok = false;
+    switch (kind) {
+    case 0: ok = mongoc_bulk_operation_insert_with_opts(op, first, opts, &c->error); break;
+    case 1: ok = mongoc_bulk_operation_update_one_with_opts(op, first, second, opts, &c->error); break;
+    case 2: ok = mongoc_bulk_operation_update_many_with_opts(op, first, second, opts, &c->error); break;
+    case 3: ok = mongoc_bulk_operation_replace_one_with_opts(op, first, second, opts, &c->error); break;
+    case 4: ok = mongoc_bulk_operation_remove_one_with_opts(op, first, opts, &c->error); break;
+    case 5: ok = mongoc_bulk_operation_remove_many_with_opts(op, first, opts, &c->error); break;
+    }
+    bson_destroy(opts);
+    if (ok) batch->started = true;
+    else if (!c->error.code) mongo_report(c, "Cannot append collection bulk operation");
+    return ok;
+}
+
+API void *xl_collection_bulk_execute(void *handle)
+{
+    MongoCollectionBulk *batch = handle;
+    MongoConnection *c = batch->owner;
+    mongo_clear(c);
+    if (batch->executed) {
+        mongo_report(c, "Collection bulk already executed");
+        return NULL;
+    }
+    batch->executed = true;
+    bson_t reply;
+    uint32_t server = mongoc_bulk_operation_execute(batch->operation, &reply, &c->error);
+    void *json = mongo_result(c, server != 0, &reply);
+    bson_destroy(&reply);
+    return json;
+}

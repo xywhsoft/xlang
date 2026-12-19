@@ -1,0 +1,61 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Expected isolated MongoDB settings" end
+    auto client = mongodb.connect(uri)
+    auto coll = client.database(name).createCollection(table)
+    try
+        auto session = client.startSession()
+        auto other = session.database(name).collection(table)
+        assert session.startTransaction().ok()
+        auto batch = other.bulk()
+        other.close()
+        bool blocked = false
+        try
+            batch.setWriteConcern(mongodb.ClientPolicy())
+        catch ValueError error
+            blocked = true
+        end
+        assert blocked
+        auto key = mongodb.Document("{\"_id\":1}")
+        auto all = mongodb.Document()
+        auto inc = mongodb.Document("{\"$inc\":{\"n\":1}}")
+        batch.queueInsertOne(mongodb.Document("{\"_id\":1,\"n\":5}"))
+        batch.queueInsertOne(mongodb.Document("{\"_id\":2}"))
+        batch.queueUpdateOne(key, inc)
+        batch.queueUpdateMany(all, inc)
+        batch.queueReplaceOne(key, mongodb.Document("{\"n\":7}"))
+        batch.queueDeleteOne(mongodb.Document("{\"_id\":2}"))
+        batch.queueDeleteMany(mongodb.Document("{\"n\":0}"))
+        assert batch.execute().ok()
+        assert session.countDocuments(name, table, "{\"n\":7}").count == 1
+        assert coll.countDocuments().count == 0
+        auto named = mongodb.CollectionBulk(session, name, table)
+        named.updateOne(key, inc)
+        assert named.execute().ok()
+        assert session.countDocuments(name, table, "{\"n\":8}").count == 1
+        assert session.abortTransaction().ok()
+        session.close()
+        batch.close()
+        named.close()
+        assert coll.countDocuments().count == 0
+        auto transient = mongodb.connect(uri)
+        auto tempDb = transient.database(name)
+        auto temp = tempDb.collection(table)
+        auto held = temp.bulk()
+        temp.close()
+        tempDb.close()
+        transient.close()
+        held.insertOne(key)
+        assert held.execute().ok()
+        held.close()
+        assert coll.countDocuments().count == 1
+    finally
+        assert coll.drop().ok()
+        client.close()
+    end
+    println("MongoDB collection bulk sessions ok")
+end

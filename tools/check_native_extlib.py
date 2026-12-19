@@ -197,6 +197,11 @@ def main():
                           'test/monitor.xl': 'MongoDB command monitor ok',
                           'test/monitor_pool.xl': 'MongoDB pool monitor ok',
                           'test/monitor_lifetime.xl': 'MongoDB monitor lifetime ok'})
+        if 'test/collection_bulk.xl' in metadata['coverage']['tests']:
+            cases.update({'test/collection_bulk.xl': 'MongoDB collection bulk options ok',
+                          'test/collection_bulk_errors.xl': 'MongoDB ordered and unordered errors ok',
+                          'test/collection_bulk_session.xl': 'MongoDB collection bulk sessions ok',
+                          'examples/reconcile_stock.xl': '1 updated, 1 added'})
         if 'test/json_reader.xl' in metadata['coverage']['tests']:
             cases.update({'test/json_reader.xl': 'MongoDB JSON sequence ok',
                           'test/json_errors.xl': 'MongoDB JSON stream errors ok',

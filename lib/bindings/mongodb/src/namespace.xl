@@ -181,6 +181,10 @@ export class Collection
         return result
     end
 
+    func bulk(string options="{}") as CollectionBulk
+        return CollectionBulk(self, options)
+    end
+
     func rename(string database, string name, bool replace=false, string options="{}") as Reply
         _namespaceName(database)
         _namespaceName(name)

@@ -248,6 +248,16 @@ retrying. See `test/gridfs_ids.xl` and `test/gridfs_conflicts.xl`.
 驱动会尝试删除该编号下的所有分块。这个行为与上面逐次 `write` 失败后的保护不同。
 最终保存失败时可能仍有孤立分块。多写者场景优先使用自动生成的编号。
 
+## 单集合批量写入
+
+[盘点补货](examples/reconcile_stock.xl) 在新建的临时集合中修正茶叶数量，补录牛奶。该范例使用 `XLANG_MONGODB_URI`、`XLANG_MONGODB_TEST_DB` 和 `XLANG_MONGODB_TEST_COLLECTION`，要求使用全新的测试集合，最后删除该集合。
+
+- `collection.bulk(options)` 使用当前集合、会话及写关注设置。`CollectionBulk(client, db, name, ordered)` 用客户端或会话指定单个目标。跨库、跨集合的请求可使用下节的 `BulkWrite`。
+- 加入请求前可以设置 `setServerId`、`setBypassValidation`、`setWriteConcern`、`setLet` 和 `setComment`。注释接受一个已定位的 BSON 字段，读取时返回包含 `comment` 字段的独立文档。`variables()` 和 `writeConcern()` 同样返回快照。事务内不能覆盖写关注。
+- `insertOne`、`updateOne`、`updateMany`、`replaceOne`、`deleteOne` 和 `deleteMany` 接受 BSON 文档及可选的 JSON 参数，参数错误会抛出 `ValueError`。带 `queue` 前缀的六个方法保留旧版入口的延迟报错行为。例如 `queueUpdateOne` 的无效更新可使整批在执行时失败，驱动也可能记录警告。
+- `execute()` 只能调用一次。成功时从 `Reply.document` 读取计数，失败时检查 `errorCode`、`errorMessage` 和可选的 `errorDocument`。重复键错误可能伴随成功的写入。检查 `writeErrors` 中从零开始的 `index` 和 `nInserted`，避免直接重放整批。有序模式遇错停止，无序模式下其他请求仍可能成功。
+- 每个批次保留原生连接和会话至 `close()`，加入的文档和设置会被驱动复制。应在事务结束前执行该事务内创建的批次。通过 `serverId()` 可查看选择的服务器。关闭批次后仍可读取已保存的回复和快照。
+
 ## Client bulk writes
 
 MongoDB Server 8.0 or later supports a client bulk write across multiple

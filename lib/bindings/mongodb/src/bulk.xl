@@ -143,3 +143,192 @@ export class BulkWrite
         end
     end
 end
+
+extern "xl_collection_bulk_new" @no_raise func _batchNew(point collection, string options) as point
+extern "xl_collection_bulk_named" @no_raise func _batchNamed(point client, string database, string name, bool ordered) as point
+extern "xl_collection_bulk_close" @no_raise func _batchClose(point batch)
+extern "xl_collection_bulk_owner" @no_raise func _batchOwner(point batch) as point
+extern "xl_collection_bulk_name" @no_raise func _batchName(point batch, bool database) as string
+extern "xl_collection_bulk_server" @no_raise func _batchServer(point batch) as c_uint
+extern "xl_collection_bulk_bypass" @no_raise func _batchBypass(point batch) as bool
+extern "xl_collection_bulk_configure" @no_raise func _batchConfigure(point batch, c_int kind, c_uint number, point value) as bool
+extern "xl_collection_bulk_snapshot" @no_raise func _batchSnapshot(point batch, c_int kind, point document) as c_int
+extern "xl_collection_bulk_add" @no_raise func _batchAdd(point batch, c_int kind, point first, point second, string options, bool deferError, bool upsert) as bool
+extern "xl_collection_bulk_execute" @no_raise func _batchExecute(point batch) as point
+
+// The legacy single-collection API returns an aggregate reply. Keep the
+// operation alive for inspecting its selected server until explicit close.
+export class CollectionBulk
+    private point handle
+    private bool executed
+    private bool started
+
+    create(Collection collection, string options="{}")
+        _validate(options)
+        point owner = collection.nativeHandle()
+        self.handle = _batchNew(owner, options)
+        if self.handle == null then throw ValueError _message(owner) end
+    end
+
+    create(Connection client, string database, string name, bool ordered=true)
+        _namespaceName(database)
+        _namespaceName(name)
+        point owner = client.nativeHandle()
+        self.handle = _batchNamed(owner, database, name, ordered)
+        if self.handle == null then throw RuntimeError _message(owner) end
+    end
+
+    destroy()
+        _batchClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _batchClose(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "MongoDB collection bulk is closed" end
+        return self.handle
+    end
+
+    private func pending() as point
+        if self.executed then throw RuntimeError "MongoDB collection bulk already executed" end
+        return self.checked()
+    end
+
+    func databaseName() as string
+        return _batchName(self.checked(), true)
+    end
+
+    func collectionName() as string
+        return _batchName(self.checked(), false)
+    end
+
+    func serverId() as int
+        return int(_batchServer(self.checked()))
+    end
+
+    func bypassValidation() as bool
+        return _batchBypass(self.checked())
+    end
+
+    private func configure(c_int kind, c_uint number, point value)
+        if self.started then throw RuntimeError "Configure collection bulk before adding operations" end
+        if not _batchConfigure(self.pending(), kind, number, value) then
+            throw ValueError "Invalid collection bulk option or transaction write concern"
+        end
+    end
+
+    func setServerId(int id)
+        if id < 0 or id > 4294967295 then throw ValueError "Invalid MongoDB server ID" end
+        self.configure(0, c_uint(id), null)
+    end
+
+    func setBypassValidation(bool bypass)
+        self.configure(1, c_uint(int(bypass)), null)
+    end
+
+    func setLet(Document variables)
+        self.configure(2, 0, variables.nativeHandle())
+    end
+
+    func setComment(Fields value)
+        self.configure(3, 0, value.nativeHandle())
+    end
+
+    func setWriteConcern(ClientPolicy policy)
+        self.configure(4, 0, policy.nativeHandle())
+    end
+
+    private func snapshot(c_int kind) as Document?
+        auto doc = Document()
+        c_int status = _batchSnapshot(self.checked(), kind, doc.nativeHandle())
+        if status < 0 then throw RuntimeError "Cannot copy collection bulk settings" end
+        if status == 0 then return null end
+        return doc
+    end
+
+    func variables() as Document
+        auto values = self.snapshot(2)
+        if values == null then throw RuntimeError "Cannot read collection bulk variables" end
+        return values
+    end
+
+    func comment() as Document?
+        return self.snapshot(3)
+    end
+
+    func writeConcern() as Document?
+        return self.snapshot(4)
+    end
+
+    private func add(c_int kind, Document first, Document? second, string options, bool deferError, bool upsert)
+        _validate(options)
+        point batch = self.pending()
+        point extra = null
+        if second != null then extra = second.nativeHandle() end
+        if not _batchAdd(batch, kind, first.nativeHandle(), extra, options, deferError, upsert) then
+            throw ValueError _message(_batchOwner(batch))
+        end
+        self.started = true
+    end
+
+    func insertOne(Document document, string options="{}")
+        self.add(0, document, null, options, false, false)
+    end
+
+    func updateOne(Document filter, Document update, string options="{}")
+        self.add(1, filter, update, options, false, false)
+    end
+
+    func updateMany(Document filter, Document update, string options="{}")
+        self.add(2, filter, update, options, false, false)
+    end
+
+    func replaceOne(Document filter, Document replacement, string options="{}")
+        self.add(3, filter, replacement, options, false, false)
+    end
+
+    func deleteOne(Document filter, string options="{}")
+        self.add(4, filter, null, options, false, false)
+    end
+
+    func deleteMany(Document filter, string options="{}")
+        self.add(5, filter, null, options, false, false)
+    end
+
+    // The original void SDK methods report invalid writes when executing.
+
+    func queueInsertOne(Document document)
+        self.add(0, document, null, "{}", true, false)
+    end
+
+    func queueUpdateOne(Document filter, Document update, bool upsert=false)
+        self.add(1, filter, update, "{}", true, upsert)
+    end
+
+    func queueUpdateMany(Document filter, Document update, bool upsert=false)
+        self.add(2, filter, update, "{}", true, upsert)
+    end
+
+    func queueReplaceOne(Document filter, Document replacement, bool upsert=false)
+        self.add(3, filter, replacement, "{}", true, upsert)
+    end
+
+    func queueDeleteOne(Document filter)
+        self.add(4, filter, null, "{}", true, false)
+    end
+
+    func queueDeleteMany(Document filter)
+        self.add(5, filter, null, "{}", true, false)
+    end
+
+    func execute() as Reply
+        point batch = self.pending()
+        auto result = Reply()
+        self.executed = true
+        return _reply(result, _batchOwner(batch), _batchExecute(batch))
+    end
+end

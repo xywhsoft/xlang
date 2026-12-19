@@ -1,0 +1,28 @@
+import mongodb
+
+// Reconcile two stock counts in a new scratch collection, then remove it.
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string db = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or db == "" or name == "" then throw ValueError "Expected isolated MongoDB settings" end
+    auto client = mongodb.connect(uri)
+    auto stock = client.database(db).createCollection(name)
+    try
+        assert stock.insertOne("{\"_id\":\"tea\",\"quantity\":6}").ok()
+        auto changes = stock.bulk("{\"ordered\":false,\"comment\":\"cycle count\"}")
+        changes.updateOne(mongodb.Document("{\"_id\":\"tea\"}"), mongodb.Document("{\"$set\":{\"quantity\":8}}"))
+        changes.updateOne(mongodb.Document("{\"_id\":\"milk\"}"), mongodb.Document("{\"$set\":{\"quantity\":3}}"), "{\"upsert\":true}")
+        auto result = changes.execute()
+        changes.close()
+        if not result.ok() then throw RuntimeError result.errorMessage end
+        auto stats = mongodb.Document(result.document ?? "{}")
+        int updated = int(stats.requireField("nModified").asInt32())
+        int added = int(stats.requireField("nUpserted").asInt32())
+        assert updated == 1 and added == 1 and stock.countDocuments().count == 2
+        println(updated, "updated,", added, "added")
+    finally
+        assert stock.drop().ok()
+        client.close()
+    end
+end

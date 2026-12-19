@@ -1,0 +1,64 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Expected isolated MongoDB settings" end
+    auto client = mongodb.connect(uri)
+    auto db = client.database(name)
+    auto coll = db.createCollection(table)
+    try
+        auto batch = coll.bulk()
+        assert batch.databaseName() == name and batch.collectionName() == table
+        assert not batch.bypassValidation() and batch.comment() == null
+        batch.setBypassValidation(true)
+        assert batch.bypassValidation()
+        batch.setBypassValidation(false)
+        int server = client.selectServer(true).id
+        batch.setServerId(server)
+        auto policy = mongodb.ClientPolicy()
+        policy.setMajority()
+        batch.setWriteConcern(policy)
+        policy.close()
+        auto comment = mongodb.Document("{\"msg\":{\"batch\":7}}")
+        batch.setComment(comment.requireField("msg"))
+        comment.close()
+        auto vars = mongodb.Document("{\"threshold\":2}")
+        batch.setLet(vars)
+        vars.close()
+        auto settings = batch.writeConcern()
+        auto annotation = batch.comment()
+        auto snapshot = batch.variables()
+        auto original = mongodb.Document("{\"_id\":1,\"n\":2}")
+        batch.insertOne(original)
+        original.close()
+        batch.insertOne(mongodb.Document("{\"_id\":2,\"n\":3}"))
+        batch.insertOne(mongodb.Document("{\"_id\":3,\"n\":0}"))
+        batch.insertOne(mongodb.Document("{\"_id\":4,\"n\":0}"))
+        auto id = mongodb.Document("{\"_id\":1}")
+        batch.updateOne(id, mongodb.Document("{\"$inc\":{\"n\":1}}"))
+        auto keep = mongodb.Document("{\"$expr\":{\"$gt\":[\"$n\",\"$$threshold\"]}}")
+        batch.updateMany(keep, mongodb.Document("{\"$set\":{\"checked\":true}}"))
+        batch.replaceOne(id, mongodb.Document("{\"n\":10}"))
+        batch.deleteOne(mongodb.Document("{\"_id\":3}"))
+        batch.deleteMany(mongodb.Document("{\"n\":0}"))
+        auto result = batch.execute()
+        if not result.ok() then throw RuntimeError result.errorMessage end
+        assert batch.serverId() == server
+        batch.close()
+        assert settings != null and settings.has("writeConcern")
+        assert annotation != null and annotation.requireField("comment").asDocument().requireField("batch").asInt32() == 7
+        assert snapshot.requireField("threshold").asInt32() == 2
+        auto reply = mongodb.Document(result.document ?? "{}")
+        assert reply.requireField("nInserted").asInt32() == 4
+        assert reply.requireField("nRemoved").asInt32() == 2
+        assert coll.countDocuments().count == 2
+        assert coll.countDocuments("{\"checked\":true}").count == 1
+        assert coll.countDocuments("{\"n\":10}").count == 1
+    finally
+        assert coll.drop().ok()
+        client.close()
+    end
+    println("MongoDB collection bulk options ok")
+end

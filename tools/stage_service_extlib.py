@@ -322,7 +322,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.19.0', 'libusb': '2.18.0', 'pdf': '2.12.0', 'rabbitmq': '2.15.0',
                         'sciter': '2.20.0', 'webview': '2.8.0', 'mysql': '2.8.0', 'glad': '2.1.0',
-                        'imgui': '2.8.0', 'mongodb': '2.10.0', 'jieba': '2.8.0'}
+                        'imgui': '2.8.0', 'mongodb': '2.11.0', 'jieba': '2.8.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.5.0' if len(glad_extensions) == 619 else
                                     '2.4.0' if glad_extensions else '2.3.0')
@@ -379,7 +379,9 @@ def main():
                                               'examples/shipping_labels.xl', 'test/gridfs_transfer.xl',
                                               'test/gridfs_transfer_errors.xl', 'examples/dispatch_archive.xl',
                                               'test/json_reader.xl', 'test/json_errors.xl',
-                                              'test/json_files.xl', 'examples/receiving.xl'))
+                                              'test/json_files.xl', 'examples/receiving.xl',
+                                              'test/collection_bulk.xl', 'test/collection_bulk_errors.xl',
+                                              'test/collection_bulk_session.xl', 'examples/reconcile_stock.xl'))
     if args.name == 'imgui':
         manifest['artifact']['xlSources'].append('src/binding.xl')
         manifest['coverage']['tests'].extend(('examples/widgets.xl', 'test/abi.xl',

@@ -171,6 +171,13 @@ def main():
         pending = {f'mongoc_database_{suffix}' for suffix in ('add_user', 'remove_user', 'remove_all_users')}
         pending.update(f'mongoc_collection_{suffix}' for suffix in
                        ('insert', 'update', 'remove', 'create_bulk_operation_with_opts'))
+        if 'xl_collection_bulk_new' in checked:
+            pending.remove('mongoc_collection_create_bulk_operation_with_opts')
+            operations = {key for key in names if key.startswith('mongoc_bulk_operation_')}
+            linked = {key for key in driver if key.startswith('mongoc_bulk_operation_')}
+            if len(operations) != 31 or operations != linked:
+                raise ValueError(f'Collection bulk imports differ: {sorted(operations ^ linked)}')
+            report['collectionBulkImports'] = sorted(linked)
         if 'src/modify.xl' in sources:
             options = {key for key in names if key.startswith('mongoc_find_and_modify_opts_')}
             linked = {key for key in driver if key.startswith('mongoc_find_and_modify_opts_')}

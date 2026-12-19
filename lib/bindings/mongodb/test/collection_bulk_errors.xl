@@ -1,0 +1,88 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Expected isolated MongoDB settings" end
+    auto client = mongodb.connect(uri)
+    auto coll = client.database(name).createCollection(table)
+    try
+        auto first = mongodb.Document("{\"_id\":1}")
+        auto last = mongodb.Document("{\"_id\":2}")
+        for ordered in [true, false]
+            auto batch = mongodb.CollectionBulk(client, name, table, ordered)
+            batch.insertOne(first)
+            batch.insertOne(first)
+            batch.insertOne(last)
+            auto result = batch.execute()
+            batch.close()
+            assert not result.ok() and result.errorCode == 11000
+            auto detail = mongodb.Document(result.errorDocument ?? "{}")
+            auto errors = detail.requireField("writeErrors").asDocument()
+            assert errors.size() == 1
+            auto error = errors.requireField("0").asDocument()
+            assert error.requireField("index").asInt32() == 1
+            assert error.requireField("code").asInt32() == 11000
+            int expected = 2
+            if ordered then expected = 1 end
+            assert detail.requireField("nInserted").asInt32() == expected
+            assert coll.countDocuments().count == expected
+            assert coll.deleteMany("{}").ok()
+        end
+        int failures = 0
+        try
+            coll.bulk("{\"sessionId\":7}")
+        catch ValueError err
+            failures += 1
+        end
+        auto batch = coll.bulk()
+        try
+            batch.updateOne(first, mongodb.Document("{\"n\":2}"))
+        catch ValueError err
+            failures += 1
+        end
+        try
+            batch.insertOne(first, "{\"sessionId\":3}")
+        catch ValueError err
+            failures += 1
+        end
+        batch.insertOne(first)
+        try
+            batch.setLet(mongodb.Document())
+        catch RuntimeError err
+            failures += 1
+        end
+        assert batch.execute().ok()
+        try
+            batch.execute()
+        catch RuntimeError err
+            failures += 1
+        end
+        try
+            batch.deleteMany(first)
+        catch RuntimeError err
+            failures += 1
+        end
+        batch.close()
+        batch.close()
+        try
+            batch.serverId()
+        catch RuntimeError err
+            failures += 1
+        end
+        assert failures == 7
+        assert not coll.bulk().execute().ok()
+        auto delayed = coll.bulk()
+        delayed.queueUpdateOne(first, mongodb.Document("{\"n\":2}"))
+        delayed.queueInsertOne(last)
+        auto rejected = delayed.execute()
+        assert not rejected.ok() and rejected.errorMessage != ""
+        delayed.close()
+        assert coll.countDocuments().count == 1
+    finally
+        assert coll.drop().ok()
+        client.close()
+    end
+    println("MongoDB ordered and unordered errors ok")
+end
