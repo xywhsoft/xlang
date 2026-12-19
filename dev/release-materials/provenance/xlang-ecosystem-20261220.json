@@ -1,0 +1,777 @@
+{
+  "schema": 1,
+  "date": "2026-12-20",
+  "platform": "win_x64",
+  "configuration": "Release",
+  "externalPublishPerformed": false,
+  "scope": "Second portable SDK group, native module propagation, async runtime header lookup and behavior checks",
+  "sourceRevisions": {
+    "compiler": "c62c658cc778dc10a5c62e75dca45470fb69951f",
+    "compilerDll": "72c83cad1000fb9e28881eb922b3b260fba32185",
+    "portable": "acf58e9deb596881998c73394d81f39c02e90e7b",
+    "checks": "fd2266cfeae16850b597486905c9a4cf4894c4aa",
+    "catalog": "4af0b097858bd23dbef09d1a97b9c2916c1ea7f0"
+  },
+  "artifacts": {
+    "release/win_x64/xl.exe": {
+      "sha256": "43a6753947b486d75b81a56fd9d261e2b35079e20d61001e1058aefdb5443d42",
+      "bytes": 207872
+    },
+    "release/win_x64/xl.dll": {
+      "sha256": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+      "bytes": 17949184
+    },
+    "release/win_x64/xlc.dll": {
+      "sha256": "95b7fc69f7e64a888269303d92e52f8391bf667b08cc477214720e1764def4b5",
+      "bytes": 26539008
+    },
+    "release/win_x64/xl.def": {
+      "sha256": "6674b3da278ef1d0626e5e4fb400d6dd3bb3e0f7364f1f5e8458b956cd07b2a9",
+      "bytes": 248056
+    },
+    "release/win_x64/xlc.def": {
+      "sha256": "3ad360a4df305a63a17e0a1f85a86c665314894d0d8b828e05e7ec24ed11fe44",
+      "bytes": 249223
+    },
+    "release/win_x64/xlang_ide.exe": {
+      "sha256": "abbf1a04924b73b722731cfc26050d7313129eee74ad84967fec671b695070e7",
+      "bytes": 5455804
+    },
+    "release/win_x64/xlangs.exe": {
+      "sha256": "61990386b406f9f43c7bc6d0533358686867cfae6b9b2742a3cd3ac977e2a7b8",
+      "bytes": 11778419
+    },
+    "release/win_x64/data/commands.json": {
+      "sha256": "fe8d4089acbcd0be1a975661a6a7281a9cef415cfad4986a8dd6b0dcb3efd6fe",
+      "bytes": 22990074
+    },
+    "release/win_x64/data/catalog-sources/index.json": {
+      "sha256": "553c88c09f52041ef0331094278d58af871f78aa909adcae28eaf3cd5ebceb14",
+      "bytes": 131291
+    },
+    "release/win_x64/include/__xl_compiler/src/api/xl_clang.inc": {
+      "sha256": "fe436777e3b9d830df1f4a0fef9290212697be2ac0699cedb3bff51f4362e3cc",
+      "bytes": 16788
+    },
+    "release/win_x64/toolchains/apk/build_android_apk.py": {
+      "sha256": "2a28022496315e1d50d5a3a581f0f55672ed8d6f1a725da9668db177ca176c83",
+      "bytes": 12371
+    },
+    "release/win_x64/toolchains/packages/common/portable.lock.json": {
+      "sha256": "26ad2ad41db50fdb698c4b83b05ea26496f051b456ed5e6d6862a6d408130bc2",
+      "bytes": 16007
+    },
+    "release/win_x64/toolchains/packages/common/unavailable.json": {
+      "sha256": "c78eedeef65c93cea7a4a23a3c02a36c73021567e20d02e1ccf24545d5bf9daf",
+      "bytes": 428
+    }
+  },
+  "localEvidence": {
+    "build/eco2/r7/compiler.json": {
+      "sha256": "3ef6975e61b3052f6893c921ddac6025c1537c712161dab09144317d6483263b",
+      "bytes": 1049
+    },
+    "build/eco2/r7/freeze.json": {
+      "sha256": "32cc4987ce5f8f496f3be477f06e9bb92cf3cd62d7d3d0f2ea53f3c40cb9701a",
+      "bytes": 306667
+    },
+    "build/eco2/r7/sdk.json": {
+      "sha256": "944094b8ff967406fe4826dbd003986d538fc09fae0994d5d074af4faf6f2466",
+      "bytes": 281643
+    },
+    "build/eco2/catalog-coverage7.json": {
+      "sha256": "2185535b75272b70b88c47e2f4046db6e220d73089473fe92c104a4af932024c",
+      "bytes": 361
+    },
+    "build/eco2/checks-final.log": {
+      "sha256": "9da101696b21376760d0f572ff9f9ec48ad21ad4a48cb8cf7a6313310e28e6f0",
+      "bytes": 526
+    },
+    "build/eco2/ide-tests.json": {
+      "sha256": "3f1f3e9468a08c178d5828f5a03756e05478383959b836eca43cc8c106fe9b83",
+      "bytes": 17
+    },
+    "build/eco2/final/gate.json": {
+      "sha256": "d7cb4764c41c7c6449880a7ce7498b945cc35dd847775da66daa56cf0d8fed8a",
+      "bytes": 15587
+    },
+    "build/eco2/inventory7.json": {
+      "sha256": "39a5b63417088cf5ce4cfc6872a09c66f74442ed10b38db06f8d8e2ef3d62dfb",
+      "bytes": 1974315
+    },
+    "build/eco2/final/dashboard.html": {
+      "sha256": "74257489b67e85bdd3b119f8e444617e17b64d8f58f3d5c080a6219a815ff5ed",
+      "bytes": 935534
+    },
+    "build/eco2/independent7.json": {
+      "sha256": "12e36499ecc76cff96c1aae71601f94e658d26e5484214ed24137b80c2e10756",
+      "bytes": 860
+    },
+    "build/eco2/apk7.log": {
+      "sha256": "602605b56ca685aa72fd28eb4f59654a04ed5a56919fe4681a97dca050da3eae",
+      "bytes": 557
+    },
+    "build/eco2/debian12.py": {
+      "sha256": "77e2d608ba56551e2110c3136e639cd80ab3329afa17ffb96603bd0193c2e4a2",
+      "bytes": 1711
+    },
+    "build/eco2/debian12-first.py": {
+      "sha256": "db7ba4d3b4cb1e92998ddbadf57b19391b6b7dbbe8459f7b8bbc244a2d6c931c",
+      "bytes": 1445
+    },
+    "build/eco2/guest-ioapic.log": {
+      "sha256": "249cdd32beb63dc2cf24404f9ed773daf2ddcb0b439b174716095513b06d1cbf",
+      "bytes": 988
+    },
+    "build/eco2/qualified/linux_x64/utility.vm.log": {
+      "sha256": "cfae0c7721bbd3e74b355ea48a58b765ee8c1d91df59abbb11979d0f73fa04bc",
+      "bytes": 107
+    },
+    "build/eco2/gate7.log": {
+      "sha256": "3489817423d8ac596bc1b366c4c63bace3cfe9cc27f4a3e11200a131915bfc21",
+      "bytes": 790
+    },
+    "build/eco2/final/linux_x64/app.vm.log": {
+      "sha256": "6d745db8d33c090a8b027e2f88568dfbede2d030922404636a6cdbc5fa517cde",
+      "bytes": 147
+    },
+    "build/eco2/final/linux_x64/archive.vm.log": {
+      "sha256": "40f73ad57b408b9587445593bc54a268759f1d097c3e056e2f11bf049882681a",
+      "bytes": 142
+    },
+    "build/eco2/final/linux_x64/host.vm.log": {
+      "sha256": "3cf1fc0791f090f85f3168bf4fec0a8b2ad9c2c6edcd26075c10ae7678ab12bf",
+      "bytes": 143
+    },
+    "build/eco2/final/linux_x64/http.vm.log": {
+      "sha256": "25653da5f1ac9916941e6da3e53480207d0183d5a2400613332e7fe25b0bb99f",
+      "bytes": 139
+    },
+    "build/eco2/final/linux_x64/markup.vm.log": {
+      "sha256": "90381871fff2adb825c8cfe7950bbd56b3b9ce3371424d1b2e0aa945b309873f",
+      "bytes": 141
+    },
+    "build/eco2/final/linux_x64/media.vm.log": {
+      "sha256": "bd18726a98b1a5ffbe2dca51677016ef6bc6d289f27a0594d65a151738c081f1",
+      "bytes": 140
+    },
+    "build/eco2/final/linux_x64/portable.vm.log": {
+      "sha256": "c1f18cdd274dceb82f6c0b562599f99717dfdd882ccfba586d555f72f0775587",
+      "bytes": 178
+    },
+    "build/eco2/final/linux_x64/stdlib.vm.log": {
+      "sha256": "f877eafd98b225f774807166d0634e83a15569a6db40d0fcdc61d3ceb5c159eb",
+      "bytes": 200
+    },
+    "build/eco2/final/linux_x64/utility.vm.log": {
+      "sha256": "ef69b9cf463ad0343d75d32eb24b58259154c842a7df79c4015d187546c229b1",
+      "bytes": 142
+    }
+  },
+  "offlineSourceGroup": {
+    "path": "build/eco2/xlang-portable-20261220.zip",
+    "sha256": "5d1a13dc4684f1f8a1322f5e14c3559225f5535400cb965a7b0b8f3e3df56df4",
+    "bytes": 7560067,
+    "verified": "Extracted, installed in a clean directory and compared with the SDK common directory digest."
+  },
+  "guestRetry": "An earlier QEMU boot failed (IO-APIC timer); a later VM failed to reserve 1.5 GiB. Repeated on a separate Windows SDK copy, with one virtual CPU, noapic, reduced guest memory and retries for pre-boot failures.",
+  "installed": {
+    "roots": [
+      "brotli",
+      "bson",
+      "bz2",
+      "cbor",
+      "color",
+      "crc32",
+      "csv",
+      "diff",
+      "dotenv",
+      "fuzzy",
+      "geohash",
+      "gzip",
+      "ini",
+      "json.patch",
+      "json5",
+      "lz4",
+      "lzma",
+      "miniz",
+      "money",
+      "msgpack",
+      "pkg.math",
+      "qr",
+      "semver",
+      "shellwords",
+      "slugify",
+      "snappy",
+      "sqlite",
+      "statistics",
+      "stb_image",
+      "stb_image_resize2",
+      "stb_image_write",
+      "stb_truetype",
+      "tar",
+      "toml",
+      "units",
+      "xhttp.body",
+      "xhttp.body_async",
+      "xhttp.body_codec",
+      "xhttp.body_decode",
+      "xhttp.body_stream",
+      "xhttp.form_data",
+      "xhttp.multipart",
+      "xhttp.protocol",
+      "xml.dom",
+      "xml.etree",
+      "xml.sax",
+      "xregex",
+      "xxhash",
+      "zip",
+      "zstd"
+    ],
+    "privateDependencies": [
+      "_bzip2",
+      "_expat",
+      "_libzip",
+      "_tomlc17",
+      "_zlib"
+    ],
+    "commonDigest": "11fc29623254b6287c91fed1a69e6c297f1284fa145bfcb14da655184da6d482",
+    "commonBytes": 27069067,
+    "packageLock": "dev/extlibs/portable.lock.json",
+    "packageManifests": 215,
+    "public": 209,
+    "stdlibRegistryEntriesIncludingFragments": 4866,
+    "registryGroups": {
+      "unreviewed": 4813,
+      "embedded.tcc": 48,
+      "application": 5
+    },
+    "probes": {
+      "native": {
+        "untested": 7,
+        "L1": 204,
+        "failed": 4
+      },
+      "win_x64": {
+        "untested": 7,
+        "L1": 203,
+        "failed": 5
+      },
+      "linux_x64": {
+        "untested": 7,
+        "missing": 150,
+        "L1": 52,
+        "unsupported": 6
+      },
+      "android_arm64": {
+        "untested": 7,
+        "missing": 150,
+        "L1": 52,
+        "unsupported": 6
+      }
+    },
+    "importFailures": {
+      "native": [
+        "xge_shape_ex",
+        "xhttp.body_file",
+        "xhttp.client",
+        "xws"
+      ],
+      "win_x64": [
+        "xge3d",
+        "xge_shape_ex",
+        "xhttp.body_file",
+        "xhttp.client",
+        "xws"
+      ],
+      "linux_x64": [],
+      "android_arm64": []
+    },
+    "checks": [
+      "Eight tool regressions, matching 55-package clean install and lock regeneration",
+      "XML subset re-export and verification including the Android Expat configuration",
+      "Standalone native links in addition to behavior groups"
+    ]
+  },
+  "independentLinks": {
+    "android_arm64": [
+      "xhttp.body_decode",
+      "xhttp.body_stream",
+      "xregex",
+      "xml.sax"
+    ],
+    "linux_x64": [
+      "xhttp.body_decode",
+      "xhttp.body_stream",
+      "xregex",
+      "xml.sax"
+    ],
+    "win_x64": [
+      "xhttp.body_decode",
+      "xhttp.body_stream",
+      "xregex",
+      "xml.sax"
+    ]
+  },
+  "gate": {
+    "format": "xlang-eco-gate-1",
+    "date": "2026-12-20",
+    "host": "Windows-10-10.0.19045-SP0",
+    "hashes": {
+      "xl.exe": "43a6753947b486d75b81a56fd9d261e2b35079e20d61001e1058aefdb5443d42",
+      "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+      "xlc.dll": "95b7fc69f7e64a888269303d92e52f8391bf667b08cc477214720e1764def4b5",
+      "clang.exe": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef",
+      "xrt.h": "df3339a5bf2d22c6690ae0e81f95376231586133771f42aaab1f4e61ce11bf0d",
+      "portable.lock.json": "26ad2ad41db50fdb698c4b83b05ea26496f051b456ed5e6d6862a6d408130bc2",
+      "unavailable.json": "c78eedeef65c93cea7a4a23a3c02a36c73021567e20d02e1ccf24545d5bf9daf",
+      "host.c": "45f9ed0ce6fe80efcc3429bec65ce1b283352f2ae0ec7ddacdcc1e162b863e7f",
+      "app.xl": "f7c5de66309a0932208fdec753cd295233dc29ab1042c9d9e02d0746a585cad5",
+      "host.xl": "8f2b8e20906c83efbd71cb12450fd338b2e5159bb464ae8cdee4ef06d3f521c4",
+      "stdlib.xl": "3d8e9ac3fc6b76e844048beef51bc3f61a448559781b63889aaa7957ddd30d44",
+      "portable.xl": "b0b392505fa9c058fb7cd8680148fc4c5fb7aaab6b9fc5ce58ebe9de82fe7df5",
+      "markup.xl": "27a1cfe0384d7b68e3bd655239daf579c0615afa663d7d7430717c4305bff876",
+      "media.xl": "b9d9aa972da97c63f7bac37fb08a24ac7ff3eabf140dd6129d6868acd8598019",
+      "http.xl": "4c491e2ae87ef64164a71eeaa3c6c5f17a453d14e73ba9021864d24d8018f4c9",
+      "utility.xl": "ec8231953331c7cf74c0d79b6788a9b3cfffbea69d4562eec9044eca207c0a33",
+      "archive.xl": "242e6357ce510f47e648339007297271674c82b4196c5f858902afc81678822d"
+    },
+    "matrix": [
+      {
+        "target": "win_x64",
+        "backend": "tcc",
+        "tests": {
+          "app": {
+            "level": "L5",
+            "behavior": "APP_SERVICES_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "host": {
+            "level": "L5",
+            "behavior": "APP_HOST_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "stdlib": {
+            "level": "L5",
+            "behavior": "STDLIB_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "portable": {
+            "level": "L5",
+            "behavior": "PORTABLE_PACKAGES_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "markup": {
+            "level": "L5",
+            "behavior": "MARKUP_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "media": {
+            "level": "L5",
+            "behavior": "MEDIA_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "http": {
+            "level": "L5",
+            "behavior": "HTTP_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "utility": {
+            "level": "L5",
+            "behavior": "UTILITY_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "archive": {
+            "level": "L5",
+            "behavior": "ARCHIVE_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          }
+        }
+      },
+      {
+        "target": "win_x64",
+        "backend": "clang",
+        "tests": {
+          "app": {
+            "level": "L5",
+            "seconds": 16.27,
+            "artifact": "d094c19f1dd2807798401fbe7724c1aa755cf3ef472249ef927736d39f76e40e",
+            "source": "f7c5de66309a0932208fdec753cd295233dc29ab1042c9d9e02d0746a585cad5",
+            "triple": "x86_64-w64-windows-gnu",
+            "api": 0,
+            "behavior": "APP_SERVICES_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "host": {
+            "level": "L5",
+            "seconds": 31.39,
+            "artifact": "1cce29465ac6a2a5259971564a6cafaba60e819a2359e05928032399136796d5",
+            "source": "8f2b8e20906c83efbd71cb12450fd338b2e5159bb464ae8cdee4ef06d3f521c4",
+            "triple": "x86_64-w64-windows-gnu",
+            "api": 0,
+            "behavior": "APP_HOST_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "stdlib": {
+            "level": "L5",
+            "seconds": 129.64,
+            "artifact": "e0ce73883ac8948e20930e18be7e522c1dc7c1c142396691b6772d31ee36e9cd",
+            "source": "3d8e9ac3fc6b76e844048beef51bc3f61a448559781b63889aaa7957ddd30d44",
+            "triple": "x86_64-w64-windows-gnu",
+            "api": 0,
+            "behavior": "STDLIB_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "portable": {
+            "level": "L5",
+            "seconds": 334.77,
+            "artifact": "c3fc7a2092a7bd1b1d28433ba497f6c8f3087af1210d84ee99cf12d648ad5c8e",
+            "source": "b0b392505fa9c058fb7cd8680148fc4c5fb7aaab6b9fc5ce58ebe9de82fe7df5",
+            "triple": "x86_64-w64-windows-gnu",
+            "api": 0,
+            "behavior": "PORTABLE_PACKAGES_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "markup": {
+            "level": "L5",
+            "seconds": 93.33,
+            "artifact": "69c5d4df2bc74a1de5ecb59fa932a0d212d1292a353a9d56cd77ab402e3b341e",
+            "source": "27a1cfe0384d7b68e3bd655239daf579c0615afa663d7d7430717c4305bff876",
+            "triple": "x86_64-w64-windows-gnu",
+            "api": 0,
+            "behavior": "MARKUP_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "media": {
+            "level": "L5",
+            "seconds": 49.31,
+            "artifact": "400fbac210ba4f66943af3b7caf0dd3f64f051f03d55b1470cb6a07f566a6b42",
+            "source": "b9d9aa972da97c63f7bac37fb08a24ac7ff3eabf140dd6129d6868acd8598019",
+            "triple": "x86_64-w64-windows-gnu",
+            "api": 0,
+            "behavior": "MEDIA_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "http": {
+            "level": "L5",
+            "seconds": 104.59,
+            "artifact": "75f92eb17c97f69cd9df1f74625c0c92f3c7fd5e5fe2c123c4efb800774304c0",
+            "source": "4c491e2ae87ef64164a71eeaa3c6c5f17a453d14e73ba9021864d24d8018f4c9",
+            "triple": "x86_64-w64-windows-gnu",
+            "api": 0,
+            "behavior": "HTTP_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "utility": {
+            "level": "L5",
+            "seconds": 142.91,
+            "artifact": "6e286a89a22c26db063dcbbb179bfba7bb77609944e5f7be92e733336edb64e7",
+            "source": "ec8231953331c7cf74c0d79b6788a9b3cfffbea69d4562eec9044eca207c0a33",
+            "triple": "x86_64-w64-windows-gnu",
+            "api": 0,
+            "behavior": "UTILITY_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "archive": {
+            "level": "L5",
+            "seconds": 198.38,
+            "artifact": "89e3a16ae862bb2b4966fdaae13ce74217f1441e3ed55de68b1b2d593ea6da58",
+            "source": "242e6357ce510f47e648339007297271674c82b4196c5f858902afc81678822d",
+            "triple": "x86_64-w64-windows-gnu",
+            "api": 0,
+            "behavior": "ARCHIVE_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          }
+        },
+        "diagnostics": "passed",
+        "independentLinks": []
+      },
+      {
+        "target": "linux_x64",
+        "backend": "clang",
+        "tests": {
+          "app": {
+            "level": "L5",
+            "seconds": 12.08,
+            "artifact": "3f180586a4a503b741a098d49a2a8dbe57666cbb8eee9ab92d9a2a3937ffa1bf",
+            "source": "f7c5de66309a0932208fdec753cd295233dc29ab1042c9d9e02d0746a585cad5",
+            "triple": "x86_64-linux-gnu",
+            "api": 0,
+            "behavior": "APP_SERVICES_OK",
+            "environment": "Debian 12 x86_64, QEMU TCG (noapic)"
+          },
+          "host": {
+            "level": "L5",
+            "seconds": 25.5,
+            "artifact": "376fff686dde56e36a85f3b4785929f8426935d8cb8560319626cff06348a38c",
+            "source": "8f2b8e20906c83efbd71cb12450fd338b2e5159bb464ae8cdee4ef06d3f521c4",
+            "triple": "x86_64-linux-gnu",
+            "api": 0,
+            "behavior": "APP_HOST_OK",
+            "environment": "Debian 12 x86_64, QEMU TCG (noapic)"
+          },
+          "stdlib": {
+            "level": "L5",
+            "seconds": 122.67,
+            "artifact": "d5c159cb2de114d9582e72adfd64210154a991aaafa34ba911a2018189dc891f",
+            "source": "3d8e9ac3fc6b76e844048beef51bc3f61a448559781b63889aaa7957ddd30d44",
+            "triple": "x86_64-linux-gnu",
+            "api": 0,
+            "behavior": "STDLIB_OK",
+            "environment": "Debian 12 x86_64, QEMU TCG (noapic)"
+          },
+          "portable": {
+            "level": "L5",
+            "seconds": 280.62,
+            "artifact": "820eac2d55df0fa118e0022f32380d85ea0009e24d8d6d80175de75154d3bc25",
+            "source": "b0b392505fa9c058fb7cd8680148fc4c5fb7aaab6b9fc5ce58ebe9de82fe7df5",
+            "triple": "x86_64-linux-gnu",
+            "api": 0,
+            "behavior": "PORTABLE_PACKAGES_OK",
+            "environment": "Debian 12 x86_64, QEMU TCG (noapic)"
+          },
+          "markup": {
+            "level": "L5",
+            "seconds": 102.73,
+            "artifact": "a9806ae8eafa8b0eb12bcf5bc1e331db908d3ac1a40c0a582e0e9eda466651f7",
+            "source": "27a1cfe0384d7b68e3bd655239daf579c0615afa663d7d7430717c4305bff876",
+            "triple": "x86_64-linux-gnu",
+            "api": 0,
+            "behavior": "MARKUP_OK",
+            "environment": "Debian 12 x86_64, QEMU TCG (noapic)"
+          },
+          "media": {
+            "level": "L5",
+            "seconds": 63.22,
+            "artifact": "d7f34d799cb3ec62ba09a11bd0291708edc2e81e1ca709acbbb4e712c9345119",
+            "source": "b9d9aa972da97c63f7bac37fb08a24ac7ff3eabf140dd6129d6868acd8598019",
+            "triple": "x86_64-linux-gnu",
+            "api": 0,
+            "behavior": "MEDIA_OK",
+            "environment": "Debian 12 x86_64, QEMU TCG (noapic)"
+          },
+          "http": {
+            "level": "L5",
+            "seconds": 65.03,
+            "artifact": "fee477967f04ab6f39e26efd11f8d3ac83c9791fa34035660a3d0f92590fcd4d",
+            "source": "4c491e2ae87ef64164a71eeaa3c6c5f17a453d14e73ba9021864d24d8018f4c9",
+            "triple": "x86_64-linux-gnu",
+            "api": 0,
+            "behavior": "HTTP_OK",
+            "environment": "Debian 12 x86_64, QEMU TCG (noapic)"
+          },
+          "utility": {
+            "level": "L5",
+            "seconds": 63.34,
+            "artifact": "05651d4148ac99773560fd5f7df808e4e840e68acf6b30ed05bc9e11e0e90e3d",
+            "source": "ec8231953331c7cf74c0d79b6788a9b3cfffbea69d4562eec9044eca207c0a33",
+            "triple": "x86_64-linux-gnu",
+            "api": 0,
+            "behavior": "UTILITY_OK",
+            "environment": "Debian 12 x86_64, QEMU TCG (noapic)"
+          },
+          "archive": {
+            "level": "L5",
+            "seconds": 102.56,
+            "artifact": "408fac2d30ba9942151fddb4a8c41d4566008ccadea2ffd3f4c69ed332fb3b63",
+            "source": "242e6357ce510f47e648339007297271674c82b4196c5f858902afc81678822d",
+            "triple": "x86_64-linux-gnu",
+            "api": 0,
+            "behavior": "ARCHIVE_OK",
+            "environment": "Debian 12 x86_64, QEMU TCG (noapic)"
+          }
+        },
+        "diagnostics": "passed",
+        "independentLinks": []
+      },
+      {
+        "target": "android_arm64",
+        "backend": "clang",
+        "tests": {
+          "app": {
+            "level": "L3",
+            "seconds": 12.98,
+            "artifact": "2e52fd5c9e988d45f797f695cfed1e22fbd1c906576c2b3c3cc29675c4ee1d17",
+            "source": "f7c5de66309a0932208fdec753cd295233dc29ab1042c9d9e02d0746a585cad5",
+            "triple": "aarch64-linux-android24",
+            "api": 24
+          },
+          "host": {
+            "level": "L3",
+            "seconds": 28.44,
+            "artifact": "2bbab2a07ec61f6482db8264a55c3610594b5a3e76b9718df6fa7f9f7449560a",
+            "source": "8f2b8e20906c83efbd71cb12450fd338b2e5159bb464ae8cdee4ef06d3f521c4",
+            "triple": "aarch64-linux-android24",
+            "api": 24
+          },
+          "stdlib": {
+            "level": "L3",
+            "seconds": 114.19,
+            "artifact": "67890b205eca72a0cd37a74febc14066a4986200afdf79001ffb417f4abd30b2",
+            "source": "3d8e9ac3fc6b76e844048beef51bc3f61a448559781b63889aaa7957ddd30d44",
+            "triple": "aarch64-linux-android24",
+            "api": 24
+          },
+          "portable": {
+            "level": "L3",
+            "seconds": 330.08,
+            "artifact": "3c1a084f378e1f15bd353bdf3a014fa3b4a70569de6e0d7077ca13a3edb622f1",
+            "source": "b0b392505fa9c058fb7cd8680148fc4c5fb7aaab6b9fc5ce58ebe9de82fe7df5",
+            "triple": "aarch64-linux-android24",
+            "api": 24
+          },
+          "markup": {
+            "level": "L3",
+            "seconds": 91.91,
+            "artifact": "35403c6429f8784d2bad251bb97636adc31c943ac1122227be336c5b1a43a3de",
+            "source": "27a1cfe0384d7b68e3bd655239daf579c0615afa663d7d7430717c4305bff876",
+            "triple": "aarch64-linux-android24",
+            "api": 24
+          },
+          "media": {
+            "level": "L3",
+            "seconds": 32.06,
+            "artifact": "7ad320215827d685d849868e9c9fdefba33ffcdc6575d49899ff97e8818c6b84",
+            "source": "b9d9aa972da97c63f7bac37fb08a24ac7ff3eabf140dd6129d6868acd8598019",
+            "triple": "aarch64-linux-android24",
+            "api": 24
+          },
+          "http": {
+            "level": "L3",
+            "seconds": 104.53,
+            "artifact": "0fc75d867e1365a38e11701f287e4f87262b7cdd64a5c736e757c0a5ddf46603",
+            "source": "4c491e2ae87ef64164a71eeaa3c6c5f17a453d14e73ba9021864d24d8018f4c9",
+            "triple": "aarch64-linux-android24",
+            "api": 24
+          },
+          "utility": {
+            "level": "L3",
+            "seconds": 80.86,
+            "artifact": "ed52fe6042ebf70ef1af8be68e1192d1b3108ff2675f9e4412f4e270a4cab486",
+            "source": "ec8231953331c7cf74c0d79b6788a9b3cfffbea69d4562eec9044eca207c0a33",
+            "triple": "aarch64-linux-android24",
+            "api": 24
+          },
+          "archive": {
+            "level": "L3",
+            "seconds": 219.8,
+            "artifact": "b2416d0c4085e07ffe38953674c4549bbfc1bd61b8f4ed7f646a1a93955be797",
+            "source": "242e6357ce510f47e648339007297271674c82b4196c5f858902afc81678822d",
+            "triple": "aarch64-linux-android24",
+            "api": 24
+          }
+        },
+        "diagnostics": "passed",
+        "independentLinks": []
+      }
+    ],
+    "cacheHitsMisses": [
+      [
+        0,
+        2
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    "groups": {
+      "portable": [
+        "pkg.math",
+        "sqlite",
+        "lz4",
+        "stb_image",
+        "csv",
+        "cbor",
+        "toml",
+        "zstd",
+        "crc32",
+        "xxhash",
+        "zip"
+      ],
+      "markup": [
+        "xml.dom",
+        "xml.etree",
+        "xml.sax",
+        "ini",
+        "json5",
+        "json.patch",
+        "bson",
+        "msgpack"
+      ],
+      "archive": [
+        "tar",
+        "gzip",
+        "bz2",
+        "lzma",
+        "snappy",
+        "brotli",
+        "miniz"
+      ],
+      "media": [
+        "stb_image",
+        "stb_image_resize2",
+        "stb_image_write",
+        "stb_truetype",
+        "color",
+        "qr"
+      ],
+      "http": [
+        "xhttp.body",
+        "xhttp.body_async",
+        "xhttp.protocol",
+        "xhttp.multipart",
+        "xhttp.form_data",
+        "xhttp.body_stream",
+        "xhttp.body_codec",
+        "xhttp.body_decode"
+      ],
+      "utility": [
+        "semver",
+        "units",
+        "money",
+        "statistics",
+        "diff",
+        "dotenv",
+        "xregex",
+        "slugify",
+        "shellwords",
+        "geohash",
+        "fuzzy"
+      ]
+    },
+    "hostZipGlobals": "untested"
+  },
+  "ide": {
+    "commands": 25214,
+    "sourceSnapshots": 700,
+    "checks": [
+      "Catalog source and compiler correspondence",
+      "LSP preprocessor regression",
+      "Release GUI hidden open of stdlib.xl with separate settings"
+    ]
+  },
+  "debugApk": {
+    "compilerCliSha256": "43a6753947b486d75b81a56fd9d261e2b35079e20d61001e1058aefdb5443d42",
+    "path": "build/eco2/xlang-stdlib-debug.apk",
+    "sha256": "2a7e6e9ffdf65a9013beaa374bcad08eb74ccfbb1c60aced71a6923a9d4a29e6",
+    "bytes": 1806692,
+    "target": "android_arm64",
+    "api": 24,
+    "signature": [
+      "v2",
+      "v3"
+    ],
+    "deviceRun": false
+  },
+  "limits": [
+    "Android Activity linked. Debug APK packaged and signature checked. Device behavior unverified.",
+    "Only named assertions in the nine test programs are qualified. HTTP tests have no network peer.",
+    "ZIP static global retirement is outside the default suite and remains an open issue from the first round.",
+    "No qualification implied for other packages or all 4866 registry entries."
+  ]
+}
