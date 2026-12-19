@@ -1,0 +1,67 @@
+import xcdp
+from xbot.web import Browser, expect
+
+async func verify()
+    auto browser = await Browser.connect(int(env.get("XCDP_TEST_PORT") ?? "0"))
+    try
+        auto context = await browser.newContext()
+        auto page = await context.newPage(800, 600)
+        string origin = env.get("XBOT_WEB_ORIGIN") ?? ""
+        await page.goto(origin + "/cart")
+        auto save = page.watchResponse("POST", "/api/save")
+        await page.getByRole("button", "加入购物车").click()
+        auto response = await save.wait()
+        auto output = page.getByTestId("cart-count")
+        await expect(output).toHaveText("1")
+        string count = await output.textContent()
+
+        string html = file.readText("lib/bindings/xbot.web/test/cart.html")
+        await page.goto("data:text/html;base64," + codec.base64Encode(encoding.encodeUtf8(html)))
+        var start = await page.evaluate("prepareCart(); globalThis.edits = 0; document.querySelector('#user').oninput = () => edits++; true")
+        auto button = page.getByRole("button", "加入购物车")
+        await button.click()
+        await expect(output).toHaveText("1")
+        await page.getByLabel("姓名").fill("中文 xbot")
+        await page.getByRole("checkbox", "确认").check()
+        string strict = ""
+        try
+            await page.locator("input").click()
+        catch error
+            if string.contains(error.message, "StrictModeViolation") then strict = "strict" end
+        end
+        var masked = await page.evaluate("document.querySelector('.loading-mask').hidden=false")
+        string mask = ""
+        try
+            await button.click(1800)
+        catch error
+            if string.contains(error.message, "obscured") then mask = "obscured" end
+        end
+        string missing = ""
+        try
+            await page.locator(".absent").click(1200)
+        catch error
+            if string.contains(error.message, "no matching element") then missing = "absent" end
+        end
+        var result = await page.evaluate("({title:document.title,clicks:changes,edits,value:document.querySelector('#user').value,checked:document.querySelector('[type=checkbox]').checked,width:innerWidth,height:innerHeight})")
+        result["shadow"] = await page.getByTestId("shadow").textContent()
+        result["strict"] = strict
+        result["mask"] = mask
+        result["missing"] = missing
+        result["count"] = count
+        result["status"] = response.status
+        result["browser"] = browser.product
+        assert file.writeText(env.get("XBOT_WEB_RESULT") ?? "", json.stringify(result))
+    finally
+        await browser.close()
+    end
+    if (env.get("XCDP_TEST_OWNED") ?? "") == "yes" then
+        auto owner = await xcdp.connect(int(env.get("XCDP_TEST_PORT") ?? "0"))
+        try
+            var done = await owner.send("Browser.close")
+        finally
+            owner.close()
+        end
+    end
+end
+
+await verify()

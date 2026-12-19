@@ -252,8 +252,23 @@ FAIL cart.add-one  5000 ms  ActionTimeout
 | `python tools/check_xcdp.py` | 协议模拟服务、真实浏览器、页面标题与 PNG |
 | `python tools/check_xbot_web.py --ocr` | 浏览器、定位、网络、统一设备和本机模型 OCR |
 | `python tools/check_xbot_web.py --case network --repeat 100` | 无重试，按序号确定遮挡时间，逐次核对 DOM、响应体与服务端 POST 次数 |
+| `python tools/check_xbot_web.py --case lifecycle --repeat 100` | 外部连接的初始标签、独立上下文存储和资源计数 |
+| `python tools/check_xbot_parity.py` | 同一 Chromium 实例下的 Playwright、JIT、AOT 三端对照。开发机的 Node 需能加载 `playwright` |
 | `python tools/check_xbot_runner.py --example` | 在本地测试站上运行购物车工程 |
 | `python tools/check_xbot_runner.py` | 运行器正反例、退出码、隔离与附件 |
 | `python tools/check_xbot_redesign.py` | Windows 上现有设备和图像能力的离线回归，包含模拟 ADB |
 
 以上脚本默认校验、直接运行、构建并运行独立程序。开发环境中的普通 Chrome 或 Edge 验证不能替代固定版本、跨平台和参考套件验收。
+
+### 首轮对照结果
+
+Windows x64 使用 [Chrome for Testing](https://developer.chrome.com/docs/automation-and-testing/chrome-for-testing) 159.0.8154.112，视口 800 × 600，DPR 1。将 `XCDP_BROWSER` 指向该版本的可执行文件。Playwright 1.62.1、xbot.web JIT 和 AOT 各自在新上下文中打开相同内容的本地测试站。三端各有一次服务端写入，以下 13 个字段均与预期一致。
+
+| 检查 | 三端结果 |
+|---|---|
+| 保存后的计数、响应码、页面标题 | `1`、`201`、`Shopping cart` |
+| 购物车点击次数、输入事件次数、文本框值、复选框、Shadow DOM 文本 | `1`、`1`、`中文 xbot`、已勾选、`ready` |
+| 视口宽、高 | `800`、`600` |
+| 多元素、永久遮挡、缺少节点 | 分别归为严格匹配失败、遮挡超时、零匹配超时 |
+
+两端错误类型和文本不同，参考脚本按原因归类，再比较最终结果。此测试未覆盖完整可访问名称算法和所有输入类型。完成核对后由测试工具关闭自有浏览器，本轮关闭超出宽限期后通过专用进程组回收，临时目录清理成功。两种 xlang 模式另各完成 100 轮上下文隔离验证并保留外部标签。运行包不依赖 Node 或 Playwright。
