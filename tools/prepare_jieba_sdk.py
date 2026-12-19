@@ -18,6 +18,7 @@ PATCHES = {
     'cppjieba-5.6.7-textrank.patch': ('TextRankExtractor.hpp',),
     'cppjieba-5.6.7-trie.patch': ('Trie.hpp', 'DictTrie.hpp'),
     'cppjieba-5.6.7-keywords.patch': ('KeywordExtractor.hpp',),
+    'cppjieba-5.6.7-crlf.patch': ('DictTrie.hpp', 'KeywordExtractor.hpp', 'TextRankExtractor.hpp'),
 }
 
 
@@ -47,8 +48,9 @@ def main():
                 path = sdk / 'include/cppjieba' / header
                 # Normalize text so the pinned patch applies on either host.
                 path.write_text(path.read_text(encoding='utf-8'), encoding='utf-8', newline='\n')
-            subprocess.run(['git', 'apply', '--unidiff-zero', str(ROOT / 'lib/bindings/jieba/native' / patch)],
-                           cwd=sdk, check=True)
+            # A Windows checkout may convert the patch itself to CRLF as well.
+            diff = (ROOT / 'lib/bindings/jieba/native' / patch).read_bytes().replace(b'\r\n', b'\n')
+            subprocess.run(['git', 'apply', '--unidiff-zero', '-'], input=diff, cwd=sdk, check=True)
         sdk.rename(output)
     print(output)
 

@@ -1,44 +1,44 @@
 extern "xl_jieba_open" @no_raise func _open(string path) as point
 extern "xl_jieba_open_files" @no_raise func _openFiles(string dictionary, string model, string user, string idf, string stopWords) as point
 extern "xl_jieba_close" @no_raise func _close(point handle)
-extern "xl_jieba_cut_precise" @no_raise func _cut(point handle, string text, c_int hmm) as point
-extern "xl_jieba_cut_all" @no_raise func _cutAll(point handle, string text) as point
-extern "xl_jieba_cut_search" @no_raise func _cutSearch(point handle, string text, c_int hmm) as point
-extern "xl_jieba_cut_hmm" @no_raise func _cutHmm(point handle, string text) as point
-extern "xl_jieba_cut_small" @no_raise func _cutSmall(point handle, string text, c_size limit) as point
+extern "xl_jieba_cut_precise_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _cut(point handle, string text, c_int hmm) as point
+extern "xl_jieba_cut_all_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _cutAll(point handle, string text) as point
+extern "xl_jieba_cut_search_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _cutSearch(point handle, string text, c_int hmm) as point
+extern "xl_jieba_cut_hmm_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _cutHmm(point handle, string text) as point
+extern "xl_jieba_cut_small_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _cutSmall(point handle, string text, c_size limit) as point
 extern "xl_jieba_words_free" @no_raise func _free(point words)
 extern "xl_jieba_words_count" @no_raise func _count(point words) as c_size
 extern "xl_jieba_word" @no_raise func _word(point words, c_size index) as string
 extern "xl_jieba_offset" @no_raise func _offset(point words, c_size index) as c_size
 extern "xl_jieba_rune_offset" @no_raise func _runeOffset(point words, c_size index) as c_size
 extern "xl_jieba_rune_length" @no_raise func _runeLength(point words, c_size index) as c_size
-extern "xl_jieba_tag" @no_raise func _tag(point handle, string text) as point
+extern "xl_jieba_tag_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _tag(point handle, string text) as point
 extern "xl_jieba_tags_free" @no_raise func _freeTags(point tags)
 extern "xl_jieba_tags_count" @no_raise func _tagsCount(point tags) as c_size
-extern "xl_jieba_tag_text" @no_raise func _tagText(point tags, c_size index) as string
-extern "xl_jieba_tag_name" @no_raise func _tagName(point tags, c_size index) as string
-extern "xl_jieba_lookup_tag" @no_raise func _lookupTag(point handle, string text) as point
-extern "xl_jieba_string_data" @no_raise func _stringData(point text) as string
+extern "xl_jieba_tag_text_view" @header("jieba_binding_abi.h") @no_raise @c_result("text_view") func _tagText(point tags, c_size index) as string
+extern "xl_jieba_tag_name_view" @header("jieba_binding_abi.h") @no_raise @c_result("text_view") func _tagName(point tags, c_size index) as string
+extern "xl_jieba_lookup_tag_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _lookupTag(point handle, string text) as point
+extern "xl_jieba_string_data_view" @header("jieba_binding_abi.h") @no_raise @c_result("text_view") func _stringData(point text) as string
 extern "xl_jieba_string_free" @no_raise func _freeString(point text)
-extern "xl_jieba_extract" @no_raise func _extract(point handle, string text, c_size limit) as point
+extern "xl_jieba_extract_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _extract(point handle, string text, c_size limit) as point
 extern "xl_jieba_keywords_free" @no_raise func _freeKeywords(point words)
 extern "xl_jieba_keywords_count" @no_raise func _keywordsCount(point words) as c_size
-extern "xl_jieba_keyword" @no_raise func _keyword(point words, c_size index) as string
+extern "xl_jieba_keyword_view" @header("jieba_binding_abi.h") @no_raise @c_result("text_view") func _keyword(point words, c_size index) as string
 extern "xl_jieba_keyword_weight" @no_raise func _keywordWeight(point words, c_size index) as c_double
 extern "xl_jieba_keyword_count" @no_raise func _keywordCount(point words, c_size index) as c_size
 extern "xl_jieba_keyword_offset" @no_raise func _keywordOffset(point words, c_size index, c_size occurrence) as c_size
-extern "xl_jieba_find" @no_raise func _find(point handle, string word) as c_int
-extern "xl_jieba_insert" @no_raise func _insert(point handle, string word, c_int frequency, string tag) as c_int
-extern "xl_jieba_delete" @no_raise func _delete(point handle, string word, string tag) as c_int
+extern "xl_jieba_find_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _find(point handle, string word) as c_int
+extern "xl_jieba_insert_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) @c_text_view(3) func _insert(point handle, string word, c_int frequency, string tag) as c_int
+extern "xl_jieba_delete_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) @c_text_view(2) func _delete(point handle, string word, string tag) as c_int
 extern "xl_jieba_load_user_dict" @no_raise func _loadUserDict(point handle, string path) as c_int
 extern "xl_jieba_load_words" @header("jieba_binding_abi.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const char* const*","c_string") func _loadWords(point handle, array<string> words, int count=-1) as c_int
-extern "xl_jieba_reset_separators" @no_raise func _resetSeparators(point handle, string separators) as c_int
+extern "xl_jieba_reset_separators_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _resetSeparators(point handle, string separators) as c_int
 extern "xl_jieba_start_prob" @no_raise func _startProb(point handle, c_int state) as c_double
 extern "xl_jieba_trans_prob" @no_raise func _transProb(point handle, c_int from, c_int to) as c_double
 extern "xl_jieba_emit_prob" @no_raise func _emitProb(point handle, c_int state, c_uint scalar, c_double fallback) as c_double
 extern "xl_jieba_text_rank_open" @no_raise func _rankOpen(string dictionary, string model, string stopWords, string user) as point
 extern "xl_jieba_text_rank_close" @no_raise func _rankClose(point handle)
-extern "xl_jieba_text_rank_extract" @no_raise func _rankExtract(point handle, string text, c_size limit, c_size span, c_size rounds) as point
+extern "xl_jieba_text_rank_extract_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _rankExtract(point handle, string text, c_size limit, c_size span, c_size rounds) as point
 
 export const int HMM_BEGIN = 0
 export const int HMM_END = 1
@@ -222,50 +222,50 @@ export class Segmenter
     end
 
     func cut(string text, bool hmm=true) as array<Token>
-        return readWords(_cut(self.checked(), checkedText(text), c_int(int(hmm))))
+        return readWords(_cut(self.checked(), text, c_int(int(hmm))))
     end
 
     func cutAll(string text) as array<Token>
-        return readWords(_cutAll(self.checked(), checkedText(text)))
+        return readWords(_cutAll(self.checked(), text))
     end
 
     func cutForSearch(string text, bool hmm=true) as array<Token>
-        return readWords(_cutSearch(self.checked(), checkedText(text), c_int(int(hmm))))
+        return readWords(_cutSearch(self.checked(), text, c_int(int(hmm))))
     end
 
     func cutHMM(string text) as array<Token>
-        return readWords(_cutHmm(self.checked(), checkedText(text)))
+        return readWords(_cutHmm(self.checked(), text))
     end
 
     func cutSmall(string text, int maxWordLength) as array<Token>
         if maxWordLength < 1 then throw ValueError "Jieba word length must be positive" end
-        return readWords(_cutSmall(self.checked(), checkedText(text), c_size(maxWordLength)))
+        return readWords(_cutSmall(self.checked(), text, c_size(maxWordLength)))
     end
 
     func tag(string text) as array<TaggedWord>
-        return readTags(_tag(self.checked(), checkedText(text)))
+        return readTags(_tag(self.checked(), text))
     end
 
     func lookupTag(string text) as string
-        return readTag(_lookupTag(self.checked(), checkedText(text)))
+        return readTag(_lookupTag(self.checked(), text))
     end
 
     func extractKeywords(string text, int limit=20) as array<Keyword>
         if limit < 0 then throw ValueError "Invalid Jieba keyword limit" end
-        return readKeywords(_extract(self.checked(), checkedText(text), c_size(limit)))
+        return readKeywords(_extract(self.checked(), text, c_size(limit)))
     end
 
     func find(string word) as bool
-        return checkedDictionary(_find(self.checked(), checkedText(word)))
+        return checkedDictionary(_find(self.checked(), word))
     end
 
     func insertUserWord(string word, int frequency=0, string tag="") as bool
         if frequency < 0 or frequency > 2147483647 then throw ValueError "Invalid Jieba word frequency" end
-        return checkedDictionary(_insert(self.checked(), checkedText(word), c_int(frequency), checkedText(tag)))
+        return checkedDictionary(_insert(self.checked(), word, c_int(frequency), tag))
     end
 
     func deleteUserWord(string word, string tag="") as bool
-        return checkedDictionary(_delete(self.checked(), checkedText(word), checkedText(tag)))
+        return checkedDictionary(_delete(self.checked(), word, tag))
     end
 
     func loadUserDictionary(string path)
@@ -288,7 +288,7 @@ export class Segmenter
     end
 
     func lookup(string word) as DictionaryEntry?
-        return readEntry(_segmenterTrie(self.checked()), checkedText(word))
+        return readEntry(_segmenterTrie(self.checked()), word)
     end
 
     func minimumWeight() as c_double
@@ -300,11 +300,11 @@ export class Segmenter
     end
 
     func graph(string text, int maxWordLength=MAX_WORD_LENGTH) as array<DictionaryNode>
-        return readGraph(_segmenterTrie(self.checked()), checkedText(text), maxWordLength)
+        return readGraph(_segmenterTrie(self.checked()), text, maxWordLength)
     end
 
     func resetSeparators(string separators)
-        if not checkedDictionary(_resetSeparators(self.checked(), checkedText(separators))) then
+        if not checkedDictionary(_resetSeparators(self.checked(), separators)) then
             throw ValueError "Invalid or repeated Jieba separator"
         end
     end
@@ -359,6 +359,6 @@ export class TextRank
     func extract(string text, int limit=20, int span=5, int rounds=10) as array<Keyword>
         if self.handle == null then throw RuntimeError "Jieba TextRank is closed" end
         if limit < 0 or span < 1 or rounds < 0 then throw ValueError "Invalid Jieba TextRank parameters" end
-        return readKeywords(_rankExtract(self.handle, checkedText(text), c_size(limit), c_size(span), c_size(rounds)))
+        return readKeywords(_rankExtract(self.handle, text, c_size(limit), c_size(span), c_size(rounds)))
     end
 end

@@ -1,0 +1,21 @@
+import jieba
+
+// Build the posting list for a search term in a pair of NUL-separated fields.
+func postings(jieba.Segmenter engine, string fields, string term) as array<int>
+    array<int> offsets = []
+    for token in engine.cutForSearch(fields, false)
+        if token.text == term then offsets.push(token.byteOffset) end
+    end
+    return offsets
+end
+
+func main(...)
+    auto engine = jieba.Segmenter(env.get("XLANG_JIEBA_DICT") ?? "")
+    string title = "南京市"
+    string body = "长江大桥 南京市"
+    auto offsets = postings(engine, title + "\0" + body, "南京市")
+    engine.close()
+    assert offsets.length == 2 and offsets[0] == 0
+    assert offsets[1] == string.byteLen(title) + 1 + string.byteLen("长江大桥 ")
+    print("Jieba indexing ok")
+end

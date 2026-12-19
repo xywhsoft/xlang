@@ -1,10 +1,10 @@
 extern "xl_jieba_trie_create" @no_raise func _trieCreate() as point
 extern "xl_jieba_trie_close" @no_raise func _trieClose(point handle)
-extern "xl_jieba_trie_insert" @no_raise func _trieInsert(point handle, string key, string text, c_double weight, string tag) as c_int
-extern "xl_jieba_trie_delete" @no_raise func _trieDelete(point handle, string key) as c_int
-extern "xl_jieba_trie_lookup" @no_raise @c_outputs(-1,2) func _trieLookup(point handle, string key) as (c_int,point)
-extern "xl_jieba_trie_graph" @no_raise func _trieGraph(point handle, string text, c_size limit) as point
-extern "xl_jieba_trie_text" @no_raise func _trieText(point entry) as string
+extern "xl_jieba_trie_insert_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) @c_text_view(2) @c_text_view(4) func _trieInsert(point handle, string key, string text, c_double weight, string tag) as c_int
+extern "xl_jieba_trie_delete_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _trieDelete(point handle, string key) as c_int
+extern "xl_jieba_trie_lookup_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) @c_outputs(-1,2) func _trieLookup(point handle, string key) as (c_int,point)
+extern "xl_jieba_trie_graph_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _trieGraph(point handle, string text, c_size limit) as point
+extern "xl_jieba_trie_text_view" @header("jieba_binding_abi.h") @no_raise @c_result("text_view") func _trieText(point entry) as string
 
 export class Trie
     private point handle
@@ -41,17 +41,17 @@ export class Trie
 
     func insert(string key, c_double weight, string tag="", string? text=null)
         if key == "" then throw ValueError "Jieba trie key is empty" end
-        auto status = _trieInsert(self.checked(), checkedText(key), checkedText(text ?? key), weight, checkedText(tag))
+        auto status = _trieInsert(self.checked(), key, text ?? key, weight, tag)
         if status < 0 then throw RuntimeError "Unable to insert Jieba trie entry" end
         if status == 0 then throw ValueError "Invalid Jieba trie key or value" end
     end
 
     func remove(string key) as bool
-        return checkedDictionary(_trieDelete(self.checked(), checkedText(key)))
+        return checkedDictionary(_trieDelete(self.checked(), key))
     end
 
     func lookup(string key) as DictionaryEntry?
-        auto status, entry = _trieLookup(self.checked(), checkedText(key))
+        auto status, entry = _trieLookup(self.checked(), key)
         if status < 0 then throw RuntimeError "Jieba trie lookup failed" end
         if entry == null then return null end
         return copyEntry(entry, _trieText(entry))
@@ -59,6 +59,6 @@ export class Trie
 
     func graph(string text, int maxWordLength=MAX_WORD_LENGTH) as array<DictionaryNode>
         if maxWordLength < 1 then throw ValueError "Jieba word length must be positive" end
-        return copyGraph(_trieGraph(self.checked(), checkedText(text), c_size(maxWordLength)), text, true)
+        return copyGraph(_trieGraph(self.checked(), text, c_size(maxWordLength)), text, true)
     end
 end

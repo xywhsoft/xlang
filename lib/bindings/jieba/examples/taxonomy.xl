@@ -1,0 +1,24 @@
+import jieba
+
+// Normalize the same token differently in two product categories.
+// Boundaries are part of the key. A match never crosses categories.
+func lookup(jieba.Trie terms, string category, string word) as string
+    auto entry = terms.lookup(category + "\0" + word)
+    if entry == null then return word end
+    return entry.text
+end
+
+func main(...)
+    auto terms = jieba.Trie()
+    try
+        terms.insert("食品\0苹果", 1, "fruit", "鲜苹果")
+        terms.insert("数码\0苹果", 1, "brand", "Apple")
+        terms.insert("数码\0主机", 1, "computer", "台式机")
+        println(lookup(terms, "食品", "苹果"))
+        println(lookup(terms, "数码", "苹果"))
+        println(lookup(terms, "数码", "主机"))
+        assert lookup(terms, "食品", "主机") == "主机"
+    finally
+        terms.close()
+    end
+end

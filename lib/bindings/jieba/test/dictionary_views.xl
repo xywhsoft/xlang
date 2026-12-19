@@ -1,0 +1,69 @@
+import jieba
+
+func verify(array<jieba.DictionaryNode> graph, string word, string label)
+    assert graph.length == 5 and graph[0].byteOffset == 0
+    assert graph[1].scalar == 0 and graph[1].byteOffset == 4
+    assert graph[2].byteOffset == 5 and graph[4].scalar == 0
+    bool found = false
+    for edge in graph[1].edges
+        if edge.last == 4 then
+            auto entry = edge.entry
+            if entry == null then throw RuntimeError "Missing dictionary item" end
+            assert entry.text == word and entry.tag == label
+            found = true
+        end
+    end
+    assert found
+end
+
+func main(...)
+    string directory = env.get("XLANG_JIEBA_DICT") ?? ""
+    string word = "\0新站\0"
+    string label = "place\0key"
+    auto trie = jieba.Trie()
+    trie.insert("\0", -1.0, "nul")
+    trie.insert(word, -2.0, label, "城\0市")
+    auto old = trie.lookup(word)
+    auto graph = trie.graph("😀" + word)
+    trie.insert(word, -3.0, "replacement")
+    assert trie.remove("\0") and trie.lookup("\0") == null
+    assert trie.lookup(word) != null and trie.remove(word)
+    trie.close()
+    assert old != null and old.text == "城\0市" and old.tag == label
+    verify(graph, "城\0市", label)
+
+    auto dict = jieba.Dictionary(directory + "/jieba.dict.utf8")
+    assert dict.insertUserWord(word, 2000000, label)
+    assert dict.find(word) and not dict.find("\0新站")
+    auto item = dict.lookup(word)
+    assert item != null and item.text == word and item.tag == label
+    assert dict.lookupTag(word) == label
+    auto tagged = dict.tag(word)
+    assert tagged.length == 1 and tagged[0].text == word and tagged[0].tag == label
+    assert dict.cut(word)[0].text == word
+    auto fromDictionary = dict.graph("😀" + word)
+    dict.resetSeparators("\0")
+    auto split = dict.cut(word)
+    assert split.length >= 3 and split[0].text == "\0"
+    assert dict.cutAll(word)[0].text == "\0"
+    bool repeated = false
+    try
+        dict.resetSeparators("\0|\0")
+    catch ValueError error
+        repeated = true
+    end
+    assert repeated and dict.cut(word)[0].text == "\0"
+    assert dict.deleteUserWord(word, label)
+    dict.close()
+    verify(fromDictionary, word, label)
+
+    auto engine = jieba.Segmenter(directory)
+    assert engine.insertUserWord(word, 2000000, label) and engine.find(word)
+    verify(engine.graph("😀" + word), word, label)
+    assert engine.lookupTag(word) == label
+    engine.resetSeparators("|\0")
+    assert engine.cut(word, false)[0].text == "\0"
+    assert engine.deleteUserWord(word, label) and not engine.find(word)
+    engine.close()
+    print("Jieba counted dictionary ok")
+end

@@ -228,7 +228,7 @@ def main():
     pkg = root / 'jieba'
     sdk = args.headers.resolve(strict=True)
     limonp = args.limonp.resolve(strict=True)
-    sdk_hash = headers(sdk / 'cppjieba', '735ac27b88a9c0c4bd1c4bfe41e9819e24590a59d09fe55067d1de7aec84730b')
+    sdk_hash = headers(sdk / 'cppjieba', 'd9f16e329219bb3fe40d9a507975dd3f255e54d7cf102ece8eb566397d080831')
     dep_hash = headers(limonp / 'limonp', '1645fdb94108032c740c5865a9ecdaa42f062d23a599b813877d0489fd6fe6e4')
     manifest = pkg / 'xlang.package.json'
     meta = json.loads(manifest.read_bytes())
@@ -238,8 +238,24 @@ def main():
     if digest(bridge) != meta['native']['sha256']:
         raise ValueError('Bridge hash does not match manifest')
     exports = symbols(bridge)
-    if exports != names | {'xl_jieba_cut'}:
-        raise ValueError(f'Jieba bridge exports differ: {sorted(exports ^ names)}')
+    legacy = {'xl_jieba_cut'}
+    if 'xl_jieba_cut_precise_view' in names:
+        # Up to 2.4.0 these methods consumed or returned NUL-terminated strings.
+        replaced = ('cut_precise cut_all cut_search cut_hmm cut_small tag tag_text lookup_tag extract keyword '
+                    'text_rank_extract mp_cut mp_tag mp_lookup full_cut hmm_cut mix_cut mix_tag mix_lookup '
+                    'query_cut tfidf_extract').split()
+        if 'xl_jieba_trie_insert_view' in names:
+            replaced.extend((
+                'find insert delete reset_separators tag_name string_data dict_find dict_insert dict_delete '
+                'dict_separators dict_cut dict_full dict_tag dict_lookup_tag lookup entry_tag graph '
+                'trie_insert trie_delete trie_lookup trie_graph trie_text mp_reset full_reset hmm_reset '
+                'mix_reset query_reset'
+            ).split())
+        legacy.update('xl_jieba_' + name for name in replaced)
+        if any('xl_jieba_' + name + '_view' not in names for name in replaced):
+            raise ValueError('Missing a counted-text replacement')
+    if exports != names | legacy:
+        raise ValueError(f'Jieba bridge exports differ: {sorted(exports ^ (names | legacy))}')
     cases = ['examples/cut.xl', *meta['coverage']['tests']]
     if len(cases) != len(set(cases)):
         raise ValueError('Duplicate test path')
@@ -259,7 +275,7 @@ def main():
     report = {'platform': meta['native']['platform'], 'cppjiebaHash': sdk_hash, 'limonpHash': dep_hash,
               'bridgeSha256': digest(bridge), 'manifestSha256': digest(manifest), 'cliSha256': digest(cli),
               'compileProbeSha256': probe, 'contracts': checks, 'constants': constants,
-              'legacy': ['xl_jieba_cut'], 'standalone': imports, 'declarations': sorted(names)}
+              'legacy': sorted(legacy), 'standalone': imports, 'declarations': sorted(names)}
     args.receipt.write_text(json.dumps(report, indent=2) + '\n', encoding='utf8')
     print(f'{len(checks)} C++ checks, {len(constants)} constants, {len(used)} imports across {len(cases)} cases')
 

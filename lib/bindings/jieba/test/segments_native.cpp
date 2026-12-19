@@ -39,6 +39,30 @@ static size_t insertion_failures()
     return failures;
 }
 
+static void verify_counted_keys()
+{
+    auto *trie = xl_jieba_trie_create();
+    assert(trie);
+    xstrview key{"prefix\0binary-name", 18}, value{"a\0b", 3}, tag{"x\0y", 3};
+    assert(xl_jieba_trie_insert_view(trie, key, value, 0.5, tag) == 1);
+    void *entry = nullptr;
+    assert(xl_jieba_trie_lookup(trie, "prefix", &entry) == 1 && !entry);
+    assert(xl_jieba_trie_lookup_view(trie, key, &entry) == 1 && entry);
+    const auto alias = xl_jieba_trie_text_view(entry);
+    const auto label = xl_jieba_entry_tag_view(entry);
+    assert(alias.Size == 3 && !memcmp(alias.Data, value.Data, 3));
+    assert(label.Size == 3 && !memcmp(label.Data, tag.Data, 3));
+    assert(xl_jieba_trie_lookup_view(trie, {nullptr, 1}, &entry) == -1 && !entry);
+    assert(!xl_jieba_trie_graph_view(trie, {nullptr, 1}, 12));
+    // Inject failure when allocating the counted key on replacement.
+    fail_at = 1;
+    assert(xl_jieba_trie_insert_view(trie, key, tag, -4.0, value) == -1 && !fail_at);
+    assert(xl_jieba_trie_lookup_view(trie, key, &entry) == 1 && entry);
+    assert(xl_jieba_entry_weight(static_cast<cppjieba::DictUnit *>(entry)) == 0.5);
+    assert(xl_jieba_trie_delete_view(trie, key) == 1);
+    xl_jieba_trie_close(trie);
+}
+
 static size_t share_failures(Dictionary *dict, Model *model)
 {
     size_t failures = 0;
@@ -62,6 +86,7 @@ static size_t share_failures(Dictionary *dict, Model *model)
 int main(int argc, char **argv)
 {
     assert(argc == 4);
+    verify_counted_keys();
     const auto inserts = insertion_failures();
     auto *dict = xl_jieba_dict_open(argv[1], "", 1);
     auto *model = xl_jieba_model_open(argv[2]);
@@ -95,6 +120,20 @@ int main(int argc, char **argv)
     xl_jieba_dict_close(dict);
     xl_jieba_model_close(model);
     Words expected;
+    const std::string binary = text + std::string("\0x\0", 3) + text;
+    xstrview view{binary.data(), binary.size()};
+    search.Cut(binary, expected, true);
+    auto *counted = static_cast<Words *>(xl_jieba_query_cut_view(query, view, 1));
+    assert(counted);
+    compare(*counted, expected);
+    xl_jieba_words_free(counted);
+    assert(!xl_jieba_query_cut_view(query, {nullptr, 5}, 1));
+    assert(!xl_jieba_query_cut_view(query, {binary.data(), size_t(UINT32_MAX) + 1}, 1));
+    // Fail the output object and the counted std::string copy independently.
+    for (size_t index = 1; index <= 2; ++index) {
+        fail_at = index;
+        assert(!xl_jieba_query_cut_view(query, view, 1) && !fail_at);
+    }
     search.Cut(text, expected, true);
     auto *terms = xl_jieba_query_cut(query, text.c_str(), 1);
     xl_jieba_query_close(query);

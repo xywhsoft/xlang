@@ -2,25 +2,25 @@ extern "xl_jieba_dict_open" @no_raise func _dictOpen(string path, string user, c
 extern "xl_jieba_dict_close" @no_raise func _dictClose(point handle)
 extern "xl_jieba_dict_trie" @no_raise func _dictTrie(point handle) as point
 extern "xl_jieba_segmenter_trie" @no_raise func _segmenterTrie(point handle) as point
-extern "xl_jieba_dict_find" @no_raise func _dictFind(point handle, string word) as c_int
-extern "xl_jieba_dict_insert" @no_raise func _dictInsert(point handle, string word, c_int frequency, string tag) as c_int
-extern "xl_jieba_dict_delete" @no_raise func _dictDelete(point handle, string word, string tag) as c_int
+extern "xl_jieba_dict_find_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _dictFind(point handle, string word) as c_int
+extern "xl_jieba_dict_insert_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) @c_text_view(3) func _dictInsert(point handle, string word, c_int frequency, string tag) as c_int
+extern "xl_jieba_dict_delete_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) @c_text_view(2) func _dictDelete(point handle, string word, string tag) as c_int
 extern "xl_jieba_dict_load_file" @no_raise func _dictLoadFile(point handle, string path) as c_int
 extern "xl_jieba_dict_load_line" @no_raise func _dictLoadLine(point handle, string line) as c_int
 extern "xl_jieba_dict_load_words" @header("jieba_binding_abi.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const char* const*","c_string") func _dictLoadWords(point handle, array<string> words, int count=-1) as c_int
 extern "xl_jieba_dict_load_set" @header("jieba_binding_abi.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const char* const*","c_string") func _dictLoadSet(point handle, array<string> words, int count=-1) as c_int
 extern "xl_jieba_load_set" @header("jieba_binding_abi.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const char* const*","c_string") func _loadSet(point handle, array<string> words, int count=-1) as c_int
-extern "xl_jieba_dict_separators" @no_raise func _dictSeparators(point handle, string separators) as c_int
-extern "xl_jieba_dict_cut" @no_raise func _dictCut(point handle, string text, c_size limit) as point
-extern "xl_jieba_dict_full" @no_raise func _dictFull(point handle, string text) as point
-extern "xl_jieba_dict_tag" @no_raise func _dictTag(point handle, string text) as point
-extern "xl_jieba_dict_lookup_tag" @no_raise func _dictLookupTag(point handle, string text) as point
+extern "xl_jieba_dict_separators_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _dictSeparators(point handle, string separators) as c_int
+extern "xl_jieba_dict_cut_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _dictCut(point handle, string text, c_size limit) as point
+extern "xl_jieba_dict_full_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _dictFull(point handle, string text) as point
+extern "xl_jieba_dict_tag_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _dictTag(point handle, string text) as point
+extern "xl_jieba_dict_lookup_tag_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _dictLookupTag(point handle, string text) as point
 extern "xl_jieba_min_weight" @no_raise func _minimumWeight(point trie) as c_double
 extern "xl_jieba_user_scalar" @no_raise func _userScalar(point trie, c_uint scalar) as c_int
-extern "xl_jieba_lookup" @no_raise @c_outputs(-1,2) func _lookup(point trie, string text) as (c_int,point)
-extern "xl_jieba_entry_tag" @no_raise func _entryTag(point item) as string
+extern "xl_jieba_lookup_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) @c_outputs(-1,2) func _lookup(point trie, string text) as (c_int,point)
+extern "xl_jieba_entry_tag_view" @header("jieba_binding_abi.h") @no_raise @c_result("text_view") func _entryTag(point item) as string
 extern "xl_jieba_entry_weight" @no_raise func _entryWeight(point item) as c_double
-extern "xl_jieba_graph" @no_raise func _graph(point trie, string text, c_size limit) as point
+extern "xl_jieba_graph_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _graph(point trie, string text, c_size limit) as point
 extern "xl_jieba_graph_close" @no_raise func _graphClose(point graph)
 extern "xl_jieba_graph_size" @no_raise func _graphSize(point graph) as c_size
 extern "xl_jieba_graph_weight" @no_raise func _graphWeight(point graph, c_size index) as c_double
@@ -162,11 +162,11 @@ export class Dictionary
     end
 
     func find(string word) as bool
-        return checkedDictionary(_dictFind(self.checked(), checkedText(word)))
+        return checkedDictionary(_dictFind(self.checked(), word))
     end
 
     func lookup(string word) as DictionaryEntry?
-        return readEntry(_dictTrie(self.checked()), checkedText(word))
+        return readEntry(_dictTrie(self.checked()), word)
     end
 
     func minimumWeight() as c_double
@@ -178,16 +178,16 @@ export class Dictionary
     end
 
     func graph(string text, int maxWordLength=MAX_WORD_LENGTH) as array<DictionaryNode>
-        return readGraph(_dictTrie(self.checked()), checkedText(text), maxWordLength)
+        return readGraph(_dictTrie(self.checked()), text, maxWordLength)
     end
 
     func insertUserWord(string word, int frequency=0, string tag="") as bool
         if frequency < 0 or frequency > 2147483647 then throw ValueError "Invalid Jieba word frequency" end
-        return checkedDictionary(_dictInsert(self.checked(), checkedText(word), c_int(frequency), checkedText(tag)))
+        return checkedDictionary(_dictInsert(self.checked(), word, c_int(frequency), tag))
     end
 
     func deleteUserWord(string word, string tag="") as bool
-        return checkedDictionary(_dictDelete(self.checked(), checkedText(word), checkedText(tag)))
+        return checkedDictionary(_dictDelete(self.checked(), word, tag))
     end
 
     func loadUserDictionary(string path)
@@ -213,25 +213,25 @@ export class Dictionary
     end
 
     func resetSeparators(string separators)
-        if not checkedDictionary(_dictSeparators(self.checked(), checkedText(separators))) then
+        if not checkedDictionary(_dictSeparators(self.checked(), separators)) then
             throw ValueError "Invalid or repeated Jieba separator"
         end
     end
 
     func cut(string text, int maxWordLength=MAX_WORD_LENGTH) as array<Token>
         if maxWordLength < 1 then throw ValueError "Jieba word length must be positive" end
-        return readWords(_dictCut(self.checked(), checkedText(text), c_size(maxWordLength)))
+        return readWords(_dictCut(self.checked(), text, c_size(maxWordLength)))
     end
 
     func cutAll(string text) as array<Token>
-        return readWords(_dictFull(self.checked(), checkedText(text)))
+        return readWords(_dictFull(self.checked(), text))
     end
 
     func tag(string text) as array<TaggedWord>
-        return readTags(_dictTag(self.checked(), checkedText(text)))
+        return readTags(_dictTag(self.checked(), text))
     end
 
     func lookupTag(string text) as string
-        return readTag(_dictLookupTag(self.checked(), checkedText(text)))
+        return readTag(_dictLookupTag(self.checked(), text))
     end
 end

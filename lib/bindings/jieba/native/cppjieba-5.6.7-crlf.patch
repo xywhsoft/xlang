@@ -1,0 +1,26 @@
+--- a/include/cppjieba/DictTrie.hpp
++++ b/include/cppjieba/DictTrie.hpp
+@@ -172,2 +172,3 @@
+       while(getline(ifs, line)) {
++        if (!ifs.eof() && !line.empty() && line.back() == '\r') line.pop_back();
+         if (line.size() == 0) {
+@@ -258,2 +259,3 @@
+     while (getline(ifs, line)) {
++      if (!ifs.eof() && !line.empty() && line.back() == '\r') line.pop_back();
+       limonp::Split(line, buf, " ");
+--- a/include/cppjieba/KeywordExtractor.hpp
++++ b/include/cppjieba/KeywordExtractor.hpp
+@@ -103,2 +103,3 @@
+     for (; getline(ifs, line); lineno++) {
++      if (!ifs.eof() && !line.empty() && line.back() == '\r') line.pop_back();
+       buf.clear();
+@@ -129,2 +130,3 @@
+     while (getline(ifs, line)) {
++      if (!ifs.eof() && !line.empty() && line.back() == '\r') line.pop_back();
+       stopWords_.insert(line);
+--- a/include/cppjieba/TextRankExtractor.hpp
++++ b/include/cppjieba/TextRankExtractor.hpp
+@@ -173,2 +173,3 @@
+       while (getline(ifs, line)) {
++        if (!ifs.eof() && !line.empty() && line.back() == '\r') line.pop_back();
+         stopWords_.insert(line);

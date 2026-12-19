@@ -1,48 +1,48 @@
 extern "xl_jieba_mp_open" @no_raise func _mpOpen(string dictionary, string user) as point
 extern "xl_jieba_mp_share" @no_raise func _mpShare(point dictionary) as point
 extern "xl_jieba_mp_close" @no_raise func _mpClose(point handle)
-extern "xl_jieba_mp_reset" @no_raise func _mpReset(point handle, string separators) as c_int
-extern "xl_jieba_mp_cut" @no_raise func _mpCut(point handle, string text, c_size maxLength) as point
+extern "xl_jieba_mp_reset_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _mpReset(point handle, string separators) as c_int
+extern "xl_jieba_mp_cut_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _mpCut(point handle, string text, c_size maxLength) as point
 extern "xl_jieba_mp_range" @no_raise func _mpRange(point handle, point text, c_size first, c_size limit, c_size maxLength) as point
-extern "xl_jieba_mp_tag" @no_raise func _mpTag(point handle, string text) as point
-extern "xl_jieba_mp_lookup" @no_raise func _mpLookup(point handle, string text) as point
+extern "xl_jieba_mp_tag_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _mpTag(point handle, string text) as point
+extern "xl_jieba_mp_lookup_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _mpLookup(point handle, string text) as point
 extern "xl_jieba_mp_trie" @no_raise func _mpTrie(point handle) as point
 extern "xl_jieba_mp_user_scalar" @no_raise func _mpUserScalar(point handle, c_uint scalar) as c_int
 
 extern "xl_jieba_full_open" @no_raise func _fullOpen(string dictionary) as point
 extern "xl_jieba_full_share" @no_raise func _fullShare(point dictionary) as point
 extern "xl_jieba_full_close" @no_raise func _fullClose(point handle)
-extern "xl_jieba_full_reset" @no_raise func _fullReset(point handle, string separators) as c_int
-extern "xl_jieba_full_cut" @no_raise func _fullCut(point handle, string text) as point
+extern "xl_jieba_full_reset_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _fullReset(point handle, string separators) as c_int
+extern "xl_jieba_full_cut_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _fullCut(point handle, string text) as point
 extern "xl_jieba_full_range" @no_raise func _fullRange(point handle, point text, c_size first, c_size limit) as point
 
 extern "xl_jieba_hmm_open" @no_raise func _hmmOpen(string model) as point
 extern "xl_jieba_hmm_share" @no_raise func _hmmShare(point model) as point
 extern "xl_jieba_hmm_close" @no_raise func _hmmClose(point handle)
-extern "xl_jieba_hmm_reset" @no_raise func _hmmReset(point handle, string separators) as c_int
-extern "xl_jieba_hmm_cut" @no_raise func _hmmCut(point handle, string text) as point
+extern "xl_jieba_hmm_reset_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _hmmReset(point handle, string separators) as c_int
+extern "xl_jieba_hmm_cut_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _hmmCut(point handle, string text) as point
 extern "xl_jieba_hmm_range" @no_raise func _hmmRange(point handle, point text, c_size first, c_size limit) as point
 
 extern "xl_jieba_mix_open" @no_raise func _mixOpen(string dictionary, string model, string user) as point
 extern "xl_jieba_mix_share" @no_raise func _mixShare(point dictionary, point model) as point
 extern "xl_jieba_mix_close" @no_raise func _mixClose(point handle)
-extern "xl_jieba_mix_reset" @no_raise func _mixReset(point handle, string separators) as c_int
-extern "xl_jieba_mix_cut" @no_raise func _mixCut(point handle, string text, c_int hmm) as point
+extern "xl_jieba_mix_reset_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _mixReset(point handle, string separators) as c_int
+extern "xl_jieba_mix_cut_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _mixCut(point handle, string text, c_int hmm) as point
 extern "xl_jieba_mix_range" @no_raise func _mixRange(point handle, point text, c_size first, c_size limit, c_int hmm) as point
-extern "xl_jieba_mix_tag" @no_raise func _mixTag(point handle, string text) as point
-extern "xl_jieba_mix_lookup" @no_raise func _mixLookup(point handle, string text) as point
+extern "xl_jieba_mix_tag_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _mixTag(point handle, string text) as point
+extern "xl_jieba_mix_lookup_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _mixLookup(point handle, string text) as point
 extern "xl_jieba_mix_trie" @no_raise func _mixTrie(point handle) as point
 
 extern "xl_jieba_query_open" @no_raise func _queryOpen(string dictionary, string model, string user) as point
 extern "xl_jieba_query_share" @no_raise func _queryShare(point dictionary, point model) as point
 extern "xl_jieba_query_close" @no_raise func _queryClose(point handle)
-extern "xl_jieba_query_reset" @no_raise func _queryReset(point handle, string separators) as c_int
-extern "xl_jieba_query_cut" @no_raise func _queryCut(point handle, string text, c_int hmm) as point
+extern "xl_jieba_query_reset_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _queryReset(point handle, string separators) as c_int
+extern "xl_jieba_query_cut_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _queryCut(point handle, string text, c_int hmm) as point
 extern "xl_jieba_query_range" @no_raise func _queryRange(point handle, point text, c_size first, c_size limit, c_int hmm) as point
 extern "xl_jieba_tfidf_open" @no_raise func _tfidfOpen(string dictionary, string model, string idf, string stopWords, string user) as point
 extern "xl_jieba_tfidf_share" @no_raise func _tfidfShare(point dictionary, point model, string idf, string stopWords) as point
 extern "xl_jieba_tfidf_close" @no_raise func _tfidfClose(point handle)
-extern "xl_jieba_tfidf_extract" @no_raise func _tfidfExtract(point handle, string text, c_size limit) as point
+extern "xl_jieba_tfidf_extract_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _tfidfExtract(point handle, string text, c_size limit) as point
 extern "xl_jieba_text_rank_share" @no_raise func _rankShare(point dictionary, point model, string stopWords) as point
 extern "xl_jieba_text_rank_from_segmenter" @no_raise func _rankFromSegmenter(point owner, string stopWords) as point
 
@@ -80,12 +80,12 @@ export class MPSegment
     end
 
     func resetSeparators(string separators)
-        checkSeparators(_mpReset(self.checked(), checkedText(separators)))
+        checkSeparators(_mpReset(self.checked(), separators))
     end
 
     func cut(string text, int maxWordLength=MAX_WORD_LENGTH) as array<Token>
         if maxWordLength < 1 then throw ValueError "Jieba word length must be positive" end
-        return readWords(_mpCut(self.checked(), checkedText(text), c_size(maxWordLength)))
+        return readWords(_mpCut(self.checked(), text, c_size(maxWordLength)))
     end
 
     func cutRange(RuneText text, int first, int limit, int maxWordLength=MAX_WORD_LENGTH) as array<Token>
@@ -94,19 +94,19 @@ export class MPSegment
     end
 
     func tag(string text) as array<TaggedWord>
-        return readTags(_mpTag(self.checked(), checkedText(text)))
+        return readTags(_mpTag(self.checked(), text))
     end
 
     func lookupTag(string text) as string
-        return readTag(_mpLookup(self.checked(), checkedText(text)))
+        return readTag(_mpLookup(self.checked(), text))
     end
 
     func lookup(string word) as DictionaryEntry?
-        return readEntry(_mpTrie(self.checked()), checkedText(word))
+        return readEntry(_mpTrie(self.checked()), word)
     end
 
     func graph(string text, int maxWordLength=MAX_WORD_LENGTH) as array<DictionaryNode>
-        return readGraph(_mpTrie(self.checked()), checkedText(text), maxWordLength)
+        return readGraph(_mpTrie(self.checked()), text, maxWordLength)
     end
 
     func minimumWeight() as c_double
@@ -147,11 +147,11 @@ export class FullSegment
     end
 
     func resetSeparators(string separators)
-        checkSeparators(_fullReset(self.checked(), checkedText(separators)))
+        checkSeparators(_fullReset(self.checked(), separators))
     end
 
     func cut(string text) as array<Token>
-        return readWords(_fullCut(self.checked(), checkedText(text)))
+        return readWords(_fullCut(self.checked(), text))
     end
 
     func cutRange(RuneText text, int first, int limit) as array<Token>
@@ -188,11 +188,11 @@ export class HMMSegment
     end
 
     func resetSeparators(string separators)
-        checkSeparators(_hmmReset(self.checked(), checkedText(separators)))
+        checkSeparators(_hmmReset(self.checked(), separators))
     end
 
     func cut(string text) as array<Token>
-        return readWords(_hmmCut(self.checked(), checkedText(text)))
+        return readWords(_hmmCut(self.checked(), text))
     end
 
     func cutRange(RuneText text, int first, int limit) as array<Token>
@@ -229,11 +229,11 @@ export class MixSegment
     end
 
     func resetSeparators(string separators)
-        checkSeparators(_mixReset(self.checked(), checkedText(separators)))
+        checkSeparators(_mixReset(self.checked(), separators))
     end
 
     func cut(string text, bool hmm=true) as array<Token>
-        return readWords(_mixCut(self.checked(), checkedText(text), c_int(int(hmm))))
+        return readWords(_mixCut(self.checked(), text, c_int(int(hmm))))
     end
 
     func cutRange(RuneText text, int first, int limit, bool hmm=true) as array<Token>
@@ -241,19 +241,19 @@ export class MixSegment
     end
 
     func tag(string text) as array<TaggedWord>
-        return readTags(_mixTag(self.checked(), checkedText(text)))
+        return readTags(_mixTag(self.checked(), text))
     end
 
     func lookupTag(string text) as string
-        return readTag(_mixLookup(self.checked(), checkedText(text)))
+        return readTag(_mixLookup(self.checked(), text))
     end
 
     func lookup(string word) as DictionaryEntry?
-        return readEntry(_mixTrie(self.checked()), checkedText(word))
+        return readEntry(_mixTrie(self.checked()), word)
     end
 
     func graph(string text, int maxWordLength=MAX_WORD_LENGTH) as array<DictionaryNode>
-        return readGraph(_mixTrie(self.checked()), checkedText(text), maxWordLength)
+        return readGraph(_mixTrie(self.checked()), text, maxWordLength)
     end
 
     func minimumWeight() as c_double
@@ -294,11 +294,11 @@ export class QuerySegment
     end
 
     func resetSeparators(string separators)
-        checkSeparators(_queryReset(self.checked(), checkedText(separators)))
+        checkSeparators(_queryReset(self.checked(), separators))
     end
 
     func cut(string text, bool hmm=true) as array<Token>
-        return readWords(_queryCut(self.checked(), checkedText(text), c_int(int(hmm))))
+        return readWords(_queryCut(self.checked(), text, c_int(int(hmm))))
     end
 
     func cutRange(RuneText text, int first, int limit, bool hmm=true) as array<Token>
@@ -332,6 +332,6 @@ export class KeywordExtractor
     func extract(string text, int limit=20) as array<Keyword>
         if self.handle == null then throw RuntimeError "Jieba keyword extractor is closed" end
         if limit < 0 then throw ValueError "Invalid Jieba keyword limit" end
-        return readKeywords(_tfidfExtract(self.handle, checkedText(text), c_size(limit)))
+        return readKeywords(_tfidfExtract(self.handle, text, c_size(limit)))
     end
 end

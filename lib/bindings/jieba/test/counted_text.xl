@@ -1,0 +1,82 @@
+import jieba
+
+func verify(array<jieba.Token> words, string text)
+    string joined = ""
+    int runes = 0
+    for token in words
+        assert token.byteOffset == string.byteLen(joined)
+        assert token.runeOffset == runes
+        joined += token.text
+        runes += token.runeLength
+    end
+    assert joined == text and string.byteLen(joined) == string.byteLen(text)
+end
+
+func verifyTags(array<jieba.TaggedWord> tags, string text)
+    string joined = ""
+    for item in tags
+        joined += item.text
+    end
+    assert joined == text and string.byteLen(joined) == string.byteLen(text)
+end
+
+func offsets(array<jieba.Keyword> words)
+    bool found = false
+    for word in words
+        if word.text == "南京市" then
+            assert word.byteOffsets.length == 2
+            assert word.byteOffsets[0] == 0 and word.byteOffsets[1] == 10
+            found = true
+        end
+    end
+    assert found
+end
+
+func main(...)
+    auto files = jieba.DictionaryFiles(env.get("XLANG_JIEBA_DICT") ?? "")
+    auto engine = jieba.Segmenter(files)
+    string fixtures = env.get("XLANG_JIEBA_FIXTURES") ?? ""
+    engine.loadUserDictionary(fixtures + "/crlf-words.utf8")
+    assert engine.lookupTag("紫晶航星站") == "station"
+    assert engine.lookupTag("青空星港") == "harbor"
+    string text = "\0南京市\0😀\0x\0"
+    auto words = engine.cut(text)
+    verify(engine.cut(text, false), text)
+    verify(engine.cutSmall(text, 2), text)
+    verify(engine.cutHMM(text), text)
+    verifyTags(engine.tag(text), text)
+    assert engine.cut("").length == 0
+    assert engine.cutAll("甲\0乙").length == 3
+    assert engine.cutForSearch("甲\0乙").length == 3
+    string sentence = "南京市\0南京市 长江大桥"
+    offsets(engine.extractKeywords(sentence))
+    auto rank = jieba.TextRank(engine, files.stopWords)
+    engine.close()
+    verify(words, text)
+    offsets(rank.extract(sentence))
+    rank.close()
+
+    auto dict = jieba.Dictionary(files.dictionary)
+    auto model = jieba.HMMModel(files.model)
+    auto mp = jieba.MPSegment(dict)
+    auto hmm = jieba.HMMSegment(model)
+    auto full = jieba.FullSegment(dict)
+    auto mix = jieba.MixSegment(dict, model)
+    auto query = jieba.QuerySegment(dict, model)
+    auto tfidf = jieba.KeywordExtractor(dict, model, files.idf, files.stopWords)
+    auto filtered = jieba.KeywordExtractor(dict, model, files.idf, fixtures + "/crlf-stop.utf8")
+    auto ranked = jieba.TextRank(dict, model, fixtures + "/crlf-stop.utf8")
+    assert filtered.extract("南京市").length == 0
+    assert ranked.extract("南京市").length == 0
+    dict.close()
+    model.close()
+    verify(mp.cut(text), text)
+    verify(hmm.cut(text), text)
+    verify(mix.cut(text), text)
+    verifyTags(mp.tag(text), text)
+    verifyTags(mix.tag(text), text)
+    assert full.cut("甲\0乙").length == 3 and query.cut("甲\0乙").length == 3
+    assert mp.lookupTag("南京市\0乙") == mix.lookupTag("南京市\0乙")
+    offsets(tfidf.extract(sentence))
+    print("Jieba counted text ok")
+end

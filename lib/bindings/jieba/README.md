@@ -9,6 +9,24 @@ UTF-8 byte offsets and Unicode scalar positions relative to the source string.
 Use the optional HMM parameter to choose dictionary-only segmentation in the
 normal and search modes.
 
+Segmentation, part-of-speech tagging, tag lookup, TF-IDF and TextRank now
+pass the complete UTF-8 string to the SDK, including embedded NUL. Each
+byte offset is relative to the start of the original input. Paths, word
+dictionary operations, word graphs and separator configuration retain their
+C-string restrictions. The old native exports still accept NUL-terminated
+text for existing binaries. Use the counted declarations for new programs.
+
+With `XLANG_JIEBA_DICT` set, run `examples/index_text.xl` to build a search
+posting list for a title and body joined by a NUL byte. The example checks
+both locations after closing the segmenter. `test/counted_text.xl` verifies
+leading, trailing and internal NULs, supplementary characters, repeated
+keyword positions and shared models.
+
+The pinned SDK patch also handles Windows CRLF endings in dictionary,
+IDF and stop word files on Linux. Model lines already use the SDK trim
+operation. The staged CRLF fixtures exercise user tags, TF-IDF and TextRank
+regardless of Git checkout settings.
+
 `tag` adds part-of-speech tags and `lookupTag` looks up a token directly.
 `extractKeywords` returns TF-IDF weights and UTF-8 byte offsets for each
 occurrence. Use `find`, `insertUserWord`, `deleteUserWord`, and
@@ -112,8 +130,13 @@ The limit is exclusive. Range cuts bypass separator splitting, preserve
 the original offsets and allow empty ranges. A single word or ASCII test
 requires a nonempty range. `PreFilter` iterates runs and individual
 separators. At exhaustion, `next()` returns null. Text views for these
-operations support embedded NUL. Regular dictionary and full-text string
-arguments use C strings and reject embedded NUL.
+operations and the full-text APIs accept embedded NUL. The same applies
+to lookups, inserted keys and tags, trie replacements, word graphs and
+custom separators. For example, a zero byte can separate a category from a
+product name in a trie key. Run `xl run examples/taxonomy.xl` to see how the
+category changes the normalization of a term. File paths, dictionary
+lines, bulk dictionary records and model configuration lines still reject
+embedded NUL. Use `insertUserWord` for a length-delimited key and tag.
 
 `decodeRune(bytes)` returns the first scalar and consumed byte count from
 CppJieba. Zero bytes consumed means no rune was decoded. `isSingleWord`
