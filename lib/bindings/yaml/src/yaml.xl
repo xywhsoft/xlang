@@ -24,6 +24,9 @@ extern "xl_yaml_scalar_length" @header("yaml_tree_abi.h") @no_raise func _scalar
 extern "xl_yaml_copy_scalar" @header("yaml_tree_abi.h") @no_raise func _copyScalar(_NativeNode? node) as point
 extern "xl_yaml_free" @no_raise func _free(point result)
 extern "xl_yaml_empty" @no_raise func _empty() as point
+extern "xl_yaml_root_value" @header("yaml_tree_abi.h") @no_raise func _rootValue(point document, c_int kind, string text, c_size length) as c_int
+extern "xl_yaml_sequence_value" @header("yaml_tree_abi.h") @no_raise func _sequenceValue(point document, _NativeNode? sequence, c_int index, c_int kind, string text, c_size length) as c_int
+extern "xl_yaml_mapping_value" @header("yaml_tree_abi.h") @no_raise func _mappingValue(point document, _NativeNode? mapping, string key, c_size keyLength, c_int kind, string text, c_size length, c_int first) as c_int
 extern "xl_yaml_replace_root" @no_raise func _replaceRoot(point document, string source, c_size length) as c_int
 extern "xl_yaml_sequence_insert" @header("yaml_tree_abi.h") @no_raise func _sequenceInsert(point document, _NativeNode? sequence, c_int index, string source, c_size length) as c_int
 extern "xl_yaml_sequence_remove" @header("yaml_tree_abi.h") @no_raise func _sequenceRemove(_NativeNode? sequence, c_int index) as c_int
@@ -50,6 +53,37 @@ end
 func adoptYamlText(point text) as cstring?
     if text == null then return null end
     return cstring.take(text, _free)
+end
+
+// A reusable value description. Every insertion creates a new owned node.
+export class Value
+    private int typeId
+    private string data
+
+    private create(int kind, string text)
+        self.typeId = kind
+        self.data = text
+    end
+
+    static func text(string content) as Value
+        return Value(SCALAR, content)
+    end
+
+    static func sequence() as Value
+        return Value(SEQUENCE, "")
+    end
+
+    static func mapping() as Value
+        return Value(MAPPING, "")
+    end
+
+    func kind() as int
+        return self.typeId
+    end
+
+    func content() as string
+        return self.data
+    end
 end
 
 // Paths use libfyaml's slash syntax. An empty path denotes the document root.
@@ -425,6 +459,44 @@ export class Document
 
     func replaceRootNode(Node source)
         self.editFrom("", source, 3, 0)
+    end
+
+    func replaceRootValue(Value value)
+        self._editable()
+        string text = value.content()
+        if _rootValue(self.handle, c_int(value.kind()), text, c_size(string.byteLen(text))) != 0 then
+            throw ValueError "Unable to construct the YAML root"
+        end
+        self.revision += 1
+    end
+
+    private func insertAt(string path, c_int index, Value value)
+        self._editable()
+        string text = value.content()
+        if _sequenceValue(self.handle, self.nodeAt(path), index, c_int(value.kind()), text, c_size(string.byteLen(text))) != 0 then
+            throw ValueError "Unable to construct the YAML sequence item"
+        end
+        self.revision += 1
+    end
+
+    func insertValue(string path, int index, Value value)
+        self.insertAt(path, yamlIndex(index), value)
+    end
+
+    func appendValue(string path, Value value)
+        self.insertAt(path, -1, value)
+    end
+
+    func addEntry(string path, string key, Value value, bool first=false)
+        self._editable()
+        string text = value.content()
+        c_int prepend = 0
+        if first then prepend = 1 end
+        c_int status = _mappingValue(self.handle, self.nodeAt(path), key, c_size(string.byteLen(key)),
+                                     c_int(value.kind()), text, c_size(string.byteLen(text)), prepend)
+        if status == -2 then throw ValueError "Duplicate YAML mapping key" end
+        if status != 0 then throw ValueError "Unable to construct the YAML mapping entry" end
+        self.revision += 1
     end
 
     func replaceRoot(string source)

@@ -1,0 +1,23 @@
+import yaml
+
+// Keep user-entered labels and command arguments as text, including YAML punctuation.
+func main(...)
+    auto doc = yaml.Document()
+    doc.replaceRootValue(yaml.Value.mapping())
+    doc.addEntry("", "args", yaml.Value.sequence())
+    doc.addEntry("", "name", yaml.Value.text("nightly: west"), true)
+    doc.appendValue("/args", yaml.Value.text("--label"))
+    doc.appendValue("/args", yaml.Value.text("[blue, green]"))
+    doc.addEntry("", "env", yaml.Value.mapping())
+    doc.addEntry("/env", "DRY_RUN", yaml.Value.text("false"))
+    doc.addEntry("/env", "BATCH", yaml.Value.text("0042"))
+    string output = doc.emit()
+    doc.close()
+
+    auto check = yaml.parse(output)
+    assert check.requireNode("/args/1").compareText("[blue, green]")
+    assert check.style("/env/DRY_RUN") == yaml.STYLE_DOUBLE_QUOTED
+    assert check.requireNode("/env/BATCH").compareText("0042")
+    check.close()
+    println(output)
+end

@@ -1,0 +1,84 @@
+import yaml
+
+func main(...)
+    auto doc = yaml.parse("{items: [start], flag: true}")
+    auto original = doc.requireNode("/items/0")
+    auto text = yaml.Value.text("x")
+    int errors = 0
+    try
+        doc.addEntry("", "flag", text)
+    catch ValueError error
+        errors += 1
+    end
+    try
+        doc.addEntry("/items", "bad", text)
+    catch ValueError error
+        errors += 1
+    end
+    try
+        doc.addEntry("", "nul\0key", text)
+    catch ValueError error
+        errors += 1
+    end
+    try
+        doc.addEntry("", "bad", yaml.Value.text("a\0b"))
+    catch ValueError error
+        errors += 1
+    end
+    try
+        doc.appendValue("/flag", text)
+    catch ValueError error
+        errors += 1
+    end
+    try
+        doc.appendValue("/absent", text)
+    catch ValueError error
+        errors += 1
+    end
+    try
+        doc.insertValue("/items", -1, text)
+    catch ValueError error
+        errors += 1
+    end
+    try
+        doc.insertValue("/items", 2, text)
+    catch ValueError error
+        errors += 1
+    end
+    try
+        doc.replaceRootValue(yaml.Value.text("\0"))
+    catch ValueError error
+        errors += 1
+    end
+    assert errors == 9 and doc.count() == 2 and doc.count("/items") == 1
+    assert original.compareText("start")
+    bool blocked = false
+    try
+        doc.walkNodes(func(yaml.Node node) as bool
+            doc.appendValue("/items", text)
+            return true
+        end)
+    catch RuntimeError error
+        blocked = true
+    end
+    assert blocked and original.compareText("start")
+    doc.addEntry("", "values", yaml.Value.sequence())
+    bool expired = false
+    try
+        original.scalar()
+    catch RuntimeError error
+        expired = true
+    end
+    assert expired
+    doc.appendValue("/values", text)
+    assert doc.requireNode("/values/0").compareText("x")
+    doc.close()
+    bool closed = false
+    try
+        doc.replaceRootValue(text)
+    catch ValueError error
+        closed = true
+    end
+    assert closed
+    println("YAML value errors ok")
+end

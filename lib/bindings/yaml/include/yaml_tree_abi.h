@@ -73,6 +73,11 @@ int xl_yaml_kind(struct fy_node *node);
 int xl_yaml_count(struct fy_node *node);
 struct fy_node *xl_yaml_node(void *document, const char *path, size_t length);
 size_t xl_yaml_scalar_length(struct fy_node *node);
+int xl_yaml_root_value(void *handle, int kind, const char *text, size_t length);
+int xl_yaml_sequence_value(void *handle, struct fy_node *sequence, int index,
+                           int kind, const char *text, size_t length);
+int xl_yaml_mapping_value(void *handle, struct fy_node *mapping, const char *key, size_t key_length,
+                          int kind, const char *text, size_t length, int first);
 int xl_yaml_sequence_insert(void *handle, struct fy_node *sequence,
                             int index, const char *text, size_t length);
 int xl_yaml_sequence_remove(struct fy_node *sequence, int index);

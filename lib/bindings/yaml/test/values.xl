@@ -1,0 +1,57 @@
+import yaml
+
+func named(yaml.Node? key, string name) as bool
+    if key == null then return false end
+    return key.compareText(name)
+end
+
+func main(...)
+    auto doc = yaml.Document()
+    doc.replaceRootValue(yaml.Value.sequence())
+    auto group = yaml.Value.mapping()
+    doc.appendValue("", group)
+    doc.appendValue("", group)
+    doc.addEntry("/1", "list", yaml.Value.sequence())
+    doc.addEntry("/1", "enabled", yaml.Value.text("true"), true)
+    assert doc.count("/0") == 0 and doc.count("/1") == 2
+    assert named(doc.requireNode("/1").entries()[0].key, "enabled")
+    doc.appendValue("/1/list", yaml.Value.text("c"))
+    doc.insertValue("/1/list", 0, yaml.Value.text("a"))
+    doc.insertValue("/1/list", 1, yaml.Value.text("b"))
+    doc.insertValue("/1/list", 3, yaml.Value.text("d"))
+    auto b = doc.requireNode("/1/list/1")
+    assert b.compareText("b") and b.attached()
+    auto list = b.parent()
+    if list == null then throw RuntimeError "Missing list" end
+    assert list.count() == 4 and list.path() == "/1/list"
+    auto parent = list.parent()
+    assert parent != null and parent.kind() == yaml.MAPPING
+    assert doc.requireNode("/1/list/2").compareText("c")
+
+    array<string> data = ["", "null", "true", "001", "x: y", "中文\nline", "[a,b]", "*ref", "&anchor",
+                          "# text", "a\"b", "a\\b", " x ", "\t", "\r\n", "---", "!\n", "💡", "{x: y}"]
+    for item in data
+        doc.appendValue("/1/list", yaml.Value.text(item))
+    end
+    doc.addEntry("/0", "a: b", yaml.Value.text("null"))
+    doc.addEntry("/0", "[a,b]", yaml.Value.text("[]"))
+    auto separate = doc.copy()
+    doc.replaceRootValue(yaml.Value.text("key: value\nnext: true"))
+    assert doc.kind() == yaml.SCALAR
+    assert yaml.parse(doc.emit()).requireNode().compareText("key: value\nnext: true")
+    doc.close()
+    auto loaded = yaml.parse(separate.emit())
+    separate.close()
+    assert named(loaded.requireNode("/0").entries()[0].key, "a: b")
+    assert named(loaded.requireNode("/0").entries()[1].key, "[a,b]")
+    auto all = loaded.requireNode("/1/list").items()
+    assert all.length == data.length + 4
+    for i in range(data.length)
+        auto item = all[i + 4]
+        assert item.kind() == yaml.SCALAR and item.style() == yaml.STYLE_DOUBLE_QUOTED
+        assert item.byteLength() == string.byteLen(data[i])
+        assert (item.scalar() ?? "<absent>") == data[i]
+    end
+    loaded.close()
+    println("YAML owned values ok")
+end

@@ -2,6 +2,25 @@
 
 `yaml` 使用 [libfyaml 0.9.6](https://github.com/pantoniou/libfyaml/releases/tag/v0.9.6) 的 YAML 1.2 文档解析器和输出器。`tools/stage_yaml_extlib.py` 固定源码归档的 SHA-256，并保留上游 MIT 许可。
 
+## 从应用数据生成配置
+
+[任务配置](examples/job_manifest.xl) 把参数和环境变量写入新文档，再解析生成结果。运行 `xl run examples/job_manifest.xl` 可以看到 `BATCH` 的前导零、`DRY_RUN` 的文本类型和带方括号的单个参数都保留下来。
+
+```xl
+auto doc = yaml.Document()
+doc.replaceRootValue(yaml.Value.mapping())
+doc.addEntry("", "args", yaml.Value.sequence())
+doc.appendValue("/args", yaml.Value.text("[blue, green]"))
+doc.insertValue("/args", 0, yaml.Value.text("--label"))
+doc.addEntry("", "name", yaml.Value.text("nightly: west"), true)
+println(doc.emit())
+doc.close()
+```
+
+`Value.text`、`Value.mapping` 和 `Value.sequence` 是可重复使用的构造参数。每次写入都创建独立节点。文本键和值按字节复制，使用双引号样式，单项上限为 16 MiB，拒绝内嵌 NUL。`addEntry` 默认添加到映射末尾，末参 `true` 表示插到开头。重名键抛出 `ValueError`。序列位置从 0 起，可以插到当前长度处。写入成功后需重新获取节点引用，失败时原引用仍然有效。
+
+需要解析 YAML 片段或替换已有键时，使用 `replaceRoot`、`append`、`insert` 和 `setEntry`。例如把 `[a, b]` 作为片段传给 `append` 会得到子序列，把同样的内容传给 `Value.text` 会得到一项字符串。
+
 ## 预读与回退
 
 [分配工位](examples/workers.xl) 用 `itemCount()` 计算一层任务的个数。映射按键值对计数。

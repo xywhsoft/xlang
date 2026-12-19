@@ -543,8 +543,35 @@ static void checkpoint_lifetime(void)
     }
 }
 
+static void check_value_ownership(void)
+{
+    void *doc = xl_yaml_open("{}", 2);
+    void *other = xl_yaml_open("[]", 2);
+    assert(xl_yaml_valid(doc) && xl_yaml_valid(other));
+    struct fy_node *root = xl_yaml_node(doc, "", 0);
+    struct fy_node *foreign = xl_yaml_node(other, "", 0);
+    assert(xl_yaml_sequence_value(doc, foreign, -1, FYNT_SCALAR, "x", 1) < 0);
+    assert(xl_yaml_mapping_value(other, root, "items", 5, FYNT_SEQUENCE, "", 0, 0) < 0);
+    assert(xl_yaml_mapping_value(doc, root, "invalid", 7, 99, "", 0, 1) < 0);
+    assert(!xl_yaml_count(root) && !xl_yaml_count(foreign));
+    assert(!xl_yaml_mapping_value(doc, root, "items", 5, FYNT_SEQUENCE, "", 0, 0));
+    assert(xl_yaml_mapping_value(doc, root, "items", 5, FYNT_MAPPING, "", 0, 1) == -2);
+    struct fy_node *items = xl_yaml_node(doc, "/items", 6);
+    char text[] = {'x', ':', ' ', 'y'};
+    assert(!xl_yaml_sequence_value(doc, items, 0, FYNT_SCALAR, text, sizeof(text)));
+    memset(text, 0, sizeof(text));
+    assert(fy_node_compare_text(xl_yaml_node(doc, "/items/0", 8), "x: y", 4));
+    assert(xl_yaml_sequence_value(doc, items, 0, FYNT_SCALAR, text, sizeof(text)) < 0);
+    assert(xl_yaml_root_value(doc, FYNT_SCALAR, "a\0b", 3) < 0);
+    assert(xl_yaml_count(items) == 1 && xl_yaml_count(root) == 1);
+    assert(!xl_yaml_root_value(doc, FYNT_MAPPING, "", 0));
+    xl_yaml_close(other);
+    xl_yaml_close(doc);
+}
+
 int main(void)
 {
+    check_value_ownership();
     checkpoint_lifetime();
     const char source[] = "key: value\n";
     for (fail_allocation = 1; fail_allocation <= 2; ++fail_allocation) {

@@ -576,6 +576,86 @@ XL_YAML_API int xl_yaml_replace_root(XlYamlDocument *document, const char *text,
     return finish_edit(document, node, source, fy_document_set_root(document->document, node));
 }
 
+/* Build owned nodes from data, without interpreting either the value or
+ * the key as a YAML fragment. Quoting keeps strings such as "null" textual. */
+static struct fy_node *text_node(struct fy_document *doc, const char *text, size_t length)
+{
+    if (!text || length > 16777216 || memchr(text, 0, length)) return NULL;
+    struct fy_node *node = fy_node_create_scalar_copy(doc, text, length);
+    if (!node) return NULL;
+    size_t size = 0;
+    const char *data = fy_node_get_scalar(node, &size);
+    if (data && size == length && !memcmp(text, data, size) &&
+        fy_node_set_style(node, FYNS_DOUBLE_QUOTED) == FYNS_DOUBLE_QUOTED) return node;
+    fy_node_free(node);
+    return NULL;
+}
+
+static struct fy_node *value_node(struct fy_document *doc, int kind, const char *text, size_t length)
+{
+    switch (kind) {
+    case FYNT_SCALAR: return text_node(doc, text, length);
+    case FYNT_SEQUENCE: return fy_node_create_sequence(doc);
+    case FYNT_MAPPING: return fy_node_create_mapping(doc);
+    default: return NULL;
+    }
+}
+
+XL_YAML_API int xl_yaml_root_value(void *handle, int kind, const char *text, size_t length)
+{
+    XlYamlDocument *owner = handle;
+    if (!xl_yaml_valid(owner)) return -1;
+    struct fy_node *node = value_node(owner->document, kind, text, length);
+    if (!node) return -1;
+    int rc = fy_document_set_root(owner->document, node);
+    if (rc) fy_node_free(node);
+    return rc;
+}
+
+XL_YAML_API int xl_yaml_sequence_value(void *handle, struct fy_node *sequence, int index,
+                                       int kind, const char *text, size_t length)
+{
+    XlYamlDocument *owner = handle;
+    if (!xl_yaml_valid(owner) || !fy_node_is_sequence(sequence) ||
+        fy_node_document(sequence) != owner->document) return -1;
+    int count = fy_node_sequence_item_count(sequence);
+    if (index == -1) index = count;
+    if (index < 0 || index > count) return -1;
+    struct fy_node *node = value_node(owner->document, kind, text, length);
+    if (!node) return -1;
+    int rc;
+    if (index == count) rc = fy_node_sequence_append(sequence, node);
+    else if (!index) rc = fy_node_sequence_prepend(sequence, node);
+    else rc = fy_node_sequence_insert_after(sequence, fy_node_sequence_get_by_index(sequence, index - 1), node);
+    if (rc) fy_node_free(node);
+    return rc;
+}
+
+XL_YAML_API int xl_yaml_mapping_value(void *handle, struct fy_node *mapping, const char *key, size_t key_length,
+                                      int kind, const char *text, size_t length, int first)
+{
+    XlYamlDocument *owner = handle;
+    if (!xl_yaml_valid(owner) || !fy_node_is_mapping(mapping) ||
+        fy_node_document(mapping) != owner->document) return -1;
+    struct fy_node *name = text_node(owner->document, key, key_length);
+    if (!name) return -1;
+    if (fy_node_mapping_lookup_pair(mapping, name)) {
+        fy_node_free(name);
+        return -2;
+    }
+    struct fy_node *value = value_node(owner->document, kind, text, length);
+    if (!value) {
+        fy_node_free(name);
+        return -1;
+    }
+    int rc = first ? fy_node_mapping_prepend(mapping, name, value) : fy_node_mapping_append(mapping, name, value);
+    if (rc) {
+        fy_node_free(name);
+        fy_node_free(value);
+    }
+    return rc;
+}
+
 XL_YAML_API int xl_yaml_sequence_insert(void *handle, struct fy_node *sequence, int index,
                                       const char *text, size_t length)
 {
