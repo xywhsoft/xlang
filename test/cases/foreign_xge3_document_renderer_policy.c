@@ -40,7 +40,7 @@ static void pureWait(bool oom)
     assert(p.paintDrops==p.shapes);
     assert(xuiDocumentSnapshotReleaseChecked(snapshot)==XUI_OK && xuiDocumentReleaseChecked(document)==XUI_OK);
     assert(xuiDestroyChecked(p.context)==XUI_OK && xuiFontReleaseChecked(font)==XUI_OK && p.fontDrops==1);
-    assert(xuiProxyReleaseChecked(p.proxy)==XUI_OK && drop(&p.owner));
+    assert(xuiInternalGroupReleaseChecked(p.group)==XUI_OK && drop(&p.owner));
 }
 static void externalInvalidation(void)
 {
@@ -77,7 +77,7 @@ static void externalInvalidation(void)
     assert(xl6ForeignViewCloseV1(view));
     assert(xl6ForeignViewReleaseV1(view) && xl6ForeignViewDrainV1());
     assert(xuiFontReleaseChecked(font)==XUI_OK && p.fontDrops==1);
-    assert(xuiProxyReleaseChecked(p.proxy)==XUI_OK && drop(&p.owner));
+    assert(xuiInternalGroupReleaseChecked(p.group)==XUI_OK && drop(&p.owner));
 }
 int main(void)
 {

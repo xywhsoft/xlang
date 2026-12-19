@@ -95,6 +95,10 @@ def prepare(native, build, packages, output):
                 exports = work / "record.def"
                 exports.write_text("EXPORTS\n  xuiTestRecorderInit\n  xuiTestCreate\n"
                                    "  xuiTestContextHooks\n  xuiTestGroupHooks\n"
+                                   "  xuiInternalFontGroup\n  xuiFontCreateOwned\n"
+                                   "  xuiSurfaceCreateOwned\n  xuiDrawCreateOwnedEx\n"
+                                   "  xuiInternalGroupReleaseChecked\n  xuiTestGroupCreate\n"
+                                   "  xuiTestGroupContext\n"
                                    "  xuiInternalSurfaceGroup\n", encoding="ascii")
                 objects.append(str(exports))
             rsp.write_text("\n".join(map(json.dumps, objects)), encoding="utf-8")
