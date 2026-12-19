@@ -1,0 +1,61 @@
+import imgui
+
+// Feed the same mouse sequence to a matching target and to an unrelated one.
+func transfer(bytes data, string accepted, bool inspect)
+    auto ui = imgui.Context()
+    ui.focus(true)
+    c_float x = 0
+    c_float y = 0
+    c_float target = 0
+    int previews = 0
+    int deliveries = 0
+    int started = 0
+    imgui.Drop? saved = null
+    for frame in range(11)
+        if frame == 2 then ui.mousePosition(x, y) end
+        if frame == 3 then ui.mouseButton(0, true) end
+        if frame == 4 then ui.mousePosition(x, target) end
+        if frame == 7 then ui.mouseButton(0, false) end
+        ui.newFrame(640, 480)
+        ui.beginWindow("Packing", 320, 260)
+        ui.button("Parcel A")
+        auto sourcePos = imgui.ImGui_GetItemRectMin()
+        x = sourcePos.x + 6
+        y = sourcePos.y + 6
+        auto id = imgui.ImGui_GetItemID()
+        if ui.dragSource("XL_PACK", data, "Parcel") then started += 1 end
+        ui.button("Dispatch")
+        target = imgui.ImGui_GetItemRectMin().y + 6
+        auto item = ui.dropTarget(accepted, inspect)
+        if item != null then
+            assert accepted == "XL_PACK" and item.sourceId == id
+            assert item.data == data
+            if item.delivery then
+                assert frame == 7
+                deliveries += 1
+                saved = item
+            else
+                assert inspect and frame < 7
+                if item.preview then previews += 1 end
+            end
+        end
+        ui.endWindow()
+        ui.render()
+    end
+    ui.close()
+    assert started > 0
+    if accepted == "XL_PACK" then
+        assert deliveries == 1 and saved != null and saved.data == data
+        if inspect then assert previews > 0 end
+    else
+        assert saved == null and deliveries == 0 and previews == 0
+    end
+end
+
+func main(...)
+    transfer(b"A\0B", "XL_PACK", true)
+    transfer(b"", "XL_PACK", false)
+    transfer(string.bytes("零号运输箱 012345678901234567890123456789"), "XL_PACK", false)
+    transfer(b"A\0B", "XL_OTHER", true)
+    println("ImGui drop delivery ok")
+end

@@ -1,0 +1,51 @@
+import imgui
+
+// Drag a parcel to either departure. Update the manifest only on release.
+func main(...)
+    bool interactive = (env.get("XLANG_IMGUI_DEMO") ?? "") == "1"
+    auto ui = imgui.Context()
+    array<string> parcels = ["AV-21", "CB-15", "FT-32"]
+    array<string> departures = ["North 09:00", "South 10:30"]
+    array<string> assigned = ["Unassigned", "Unassigned", "Unassigned"]
+    int frames = 0
+    try
+        ui.openDesktop(720, 480, "Dispatch board", interactive)
+        while ui.desktopFrame()
+            if ui.beginWindow("Drag parcels onto a departure", 460, 320) then
+                for i in range(parcels.length)
+                    ui.button(parcels[i])
+                    ui.dragSource("XL_PARCEL", string.bytes(parcels[i]), "Assign " + parcels[i])
+                    ui.sameLine()
+                    ui.text(assigned[i])
+                end
+                ui.separator()
+                for route in departures
+                    ui.button(route)
+                    auto drop = ui.dropTarget("XL_PARCEL", true)
+                    if drop != null then
+                        string code = encoding.decodeUtf8(drop.data)
+                        if drop.delivery then
+                            for i in range(parcels.length)
+                                if parcels[i] == code then assigned[i] = route end
+                            end
+                        elseif drop.preview then
+                            ui.sameLine()
+                            ui.text("Release to assign " + code)
+                        end
+                    end
+                end
+                if ui.button("Done") then ui.requestClose() end
+            end
+            ui.endWindow()
+            auto stats = ui.drawDesktop(0, 0, 1)
+            if not interactive then assert stats.vertices > 0 and ui.desktopPixel(1, 1) == 255 end
+            ui.presentDesktop()
+            frames += 1
+            if not interactive and frames == 3 then ui.requestClose() end
+        end
+        if not interactive then assert frames == 3 end
+    finally
+        ui.close()
+    end
+    println("ImGui dispatch board ok")
+end

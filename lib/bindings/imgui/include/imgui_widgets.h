@@ -3,6 +3,51 @@
 #include "dcimgui.h"
 #include <string.h>
 #include <stdlib.h>
+#include <limits.h>
+
+/* SetDragDropPayload copies the bytes. Its return flag means a target
+ * accepted the type, not whether BeginDragDropSource opened a scope. */
+static inline bool xl_imgui_drag(const char *tag, const char *data, size_t length, const char *preview) {
+    if (!ImGui_GetItemID() || length > INT_MAX) return false;
+    if (!ImGui_BeginDragDropSource(*preview ? 0 : ImGuiDragDropFlags_SourceNoPreviewTooltip)) return false;
+    ImGui_SetDragDropPayload(tag, length ? data : NULL, length, ImGuiCond_Always);
+    if (*preview) ImGui_TextUnformatted(preview);
+    ImGui_EndDragDropSource();
+    return true;
+}
+
+static inline int xl_imgui_copy_drop(const ImGuiPayload *payload, void **out, size_t *size, unsigned *source) {
+    if (!payload) return 0;
+    if (payload->DataSize < 0 || (payload->DataSize && !payload->Data)) return -1;
+    if (payload->DataSize) {
+        void *copy = malloc((size_t)payload->DataSize);
+        if (!copy) return -1;
+        memcpy(copy, payload->Data, (size_t)payload->DataSize);
+        *out = copy;
+    }
+    *size = (size_t)payload->DataSize;
+    *source = payload->SourceId;
+    return 1 | (payload->Preview ? 2 : 0) | (payload->Delivery ? 4 : 0);
+}
+
+static inline int xl_imgui_drop(const char *tag, bool preview, void **out, size_t *size, unsigned *source) {
+    *out = NULL;
+    *size = 0;
+    *source = 0;
+    if (!ImGui_BeginDragDropTarget()) return 0;
+    const ImGuiPayload *payload = ImGui_AcceptDragDropPayload(tag,
+        preview ? ImGuiDragDropFlags_AcceptBeforeDelivery : 0);
+    int result = xl_imgui_copy_drop(payload, out, size, source);
+    ImGui_EndDragDropTarget();
+    return result;
+}
+
+/* TCC needs an out-of-line body when the address is used by cbytes.take. */
+#ifdef __TINYC__
+static void xl_imgui_drop_free(void *copy) { free(copy); }
+#else
+static inline void xl_imgui_drop_free(void *copy) { free(copy); }
+#endif
 
 /* Copy each key while the current table still owns its sorted array. */
 static inline int xl_imgui_sort_key(const ImGuiTableSortSpecs *specs, int i,

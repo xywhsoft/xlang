@@ -208,6 +208,24 @@ func applyTableSort(ImGuiContext owner, TableSort sort)
     specs.SpecsDirty = false
 end
 
+extern "xl_imgui_drag" @header("imgui_widgets.h") @no_raise @c_span(1,"const char*","size_t") func _drag(string tag, bytes data, string preview) as bool
+extern "xl_imgui_drop" @header("imgui_widgets.h") @no_raise @c_outputs(-1,2,3,4) func _drop(string tag, bool preview) as (c_int,point,c_size,c_uint)
+extern "xl_imgui_drop_free" @header("imgui_widgets.h") @no_raise func _dropFree(point copy)
+
+func dragType(string tag) as string
+    if tag == "" or string.byteLen(tag) > 32 or string.indexOf(tag, "_") == 0 then
+        throw ValueError "ImGui drag types need 1..32 bytes and cannot start with an underscore"
+    end
+    return cstring(tag)
+end
+
+export class Drop
+    bytes data
+    c_uint sourceId
+    bool preview
+    bool delivery
+end
+
 export class DrawStats
     int lists
     int vertices
@@ -386,6 +404,27 @@ export class Context
 
     private func selectWindow()
         ImGui_SetCurrentContext(ImGuiContext(self.widgetWindow()))
+    end
+
+    func dragSource(string tag, bytes data, string preview="") as bool
+        self.selectWindow()
+        if data.length > 2147483647 then throw ValueError "ImGui drag data exceeds INT_MAX" end
+        return _drag(dragType(tag), data, cstring(preview))
+    end
+
+    func dropTarget(string tag, bool preview=false) as Drop?
+        self.selectWindow()
+        auto flags, copy, length, id = _drop(dragType(tag), preview)
+        if flags == 0 then return null end
+        if flags < 0 then throw RuntimeError "Unable to copy ImGui drop payload" end
+        bytes data = b""
+        if copy != null then data = cbytes.take(copy, int(length), _dropFree) end
+        auto result = Drop()
+        result.data = data
+        result.sourceId = id
+        result.preview = (flags & 2) != 0
+        result.delivery = (flags & 4) != 0
+        return result
     end
 
     func sameLine()

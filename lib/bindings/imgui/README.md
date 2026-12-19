@@ -166,6 +166,15 @@ the same managed context from a sampler raises `RuntimeError`.
 - `rows` 控制下拉框最大行数或列表框高度，传正数或默认值 `-1`。`ItemLabel` 接受 `c_int` 行号并返回不含零字节的字符串。临时字符串按调用复制，当前控件结束即释放缓存。ImGui 可能请求预览、可见行、选中行或重复请求同一行。避免在回调里依赖调用顺序或进行耗时操作。
 - 回调中禁止重入同一托管上下文。切换其他上下文后，绑定会恢复原上下文。异常发生后不再请求后续标签，控件结束时重新抛出异常。
 
+## 在控件之间拖放数据
+
+桌面包中的[包裹分配](examples/dispatch_board.xl)支持把包裹拖到发车班次上。设置 `XLANG_IMGUI_DEMO=1` 可交互操作。默认隐藏窗口并检查三帧的绘制结果。`test/drag_input.xl` 通过 ImGuiIO 发送鼠标事件，两个包都能运行。
+
+- 在有 ID 的按钮之后调用 `ui.dragSource(tag, data, preview)`。类型名按 UTF-8 计 1 到 32 字节，不可含零字节或以下划线开头。`data` 为原始字节，允许空内容和内嵌零。预览文字可省略。返回 true 表示本帧拖动处于活动状态。
+- 在接收控件之后调用 `ui.dropTarget(tag)`。默认只返回已经交付的数据，类型不匹配或没有交付时返回 null。传入第二个参数 true 可提前检查候选数据。刚进入时 `preview` 和 `delivery` 可能同时为 false。
+- 只在 `delivery` 为 true 时更新业务数据。`preview` 表示上一帧确认了该目标。结果保存 `sourceId` 和独立的 `data` 副本，下一帧和关闭上下文后都可读取。
+- 这两个方法负责配对 ImGui 的 Begin 和 End 调用。不要在手写的原生拖放作用域内嵌套调用。这里的拖放只在同一个 ImGui 上下文内生效。
+
 ## 可排序的长表格
 
 桌面包的 `examples/replenishment.xl` 展示 2,000 个商品的补货清单。默认按缺货量降序，

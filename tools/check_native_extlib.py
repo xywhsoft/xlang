@@ -277,6 +277,11 @@ def main():
                           'test/choice_input.xl': 'ImGui choice input ok',
                           'test/choice_lifetime.xl': 'ImGui choice recovery ok',
                           'examples/product_picker.xl': 'Lighting-10042'})
+        if 'test/drag_input.xl' in metadata['coverage']['tests']:
+            cases.update({'test/drag_input.xl': 'ImGui drop delivery ok',
+                          'test/drag_lifetime.xl': 'ImGui drop recovery ok'})
+        if 'examples/dispatch_board.xl' in metadata['coverage']['tests']:
+            cases['examples/dispatch_board.xl'] = 'ImGui dispatch board ok'
         if 'examples/dispatch.xl' in metadata['coverage']['tests']:
             cases['examples/dispatch.xl'] = 'ImGui dispatch ok'
         if 'test/constraints.xl' in metadata['coverage']['tests']:

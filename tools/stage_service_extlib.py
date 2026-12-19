@@ -275,7 +275,7 @@ def main():
             (package / 'src/imgui.xl').write_text(imgui_module, encoding='utf-8', newline='\n')
         else:
             for path in ('examples/desktop.xl', 'test/desktop.xl', 'examples/replenishment.xl', 'examples/palette.xl',
-                         'examples/dispatch.xl'):
+                         'examples/dispatch.xl', 'examples/dispatch_board.xl'):
                 (package / path).unlink()
         (package / 'src/binding.xl').write_text(imgui_api, encoding='utf-8', newline='\n')
         (package / 'include').mkdir(exist_ok=True)
@@ -322,7 +322,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.20.0', 'libusb': '2.18.0', 'pdf': '2.13.0', 'rabbitmq': '2.15.0',
                         'sciter': '2.23.0', 'webview': '2.8.0', 'mysql': '2.9.0', 'glad': '2.1.0',
-                        'imgui': '2.8.0', 'mongodb': '2.14.0', 'jieba': '2.9.0'}
+                        'imgui': '2.9.0', 'mongodb': '2.14.0', 'jieba': '2.9.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.5.0' if len(glad_extensions) == 619 else
                                     '2.4.0' if glad_extensions else '2.3.0')
@@ -399,11 +399,12 @@ def main():
                                               'test/clipboard.xl', 'test/clipboard_keys.xl', 'examples/paste_order.xl',
                                               'test/constraints.xl', 'test/constraint_lifetime.xl',
                                               'examples/preview_size.xl', 'test/choices.xl', 'test/choice_input.xl',
-                                              'test/choice_lifetime.xl', 'examples/product_picker.xl'))
+                                              'test/choice_lifetime.xl', 'examples/product_picker.xl',
+                                              'test/drag_input.xl', 'test/drag_lifetime.xl'))
         if args.imgui_desktop:
             manifest['coverage']['tests'].extend(('examples/desktop.xl', 'test/desktop.xl',
                                                   'examples/replenishment.xl', 'examples/palette.xl',
-                                                  'examples/dispatch.xl'))
+                                                  'examples/dispatch.xl', 'examples/dispatch_board.xl'))
         manifest['native']['imgui'] = imgui_stats
     if args.name == 'glad':
         manifest['artifact']['xlSources'].extend(('src/core.xl', 'src/memory.xl'))

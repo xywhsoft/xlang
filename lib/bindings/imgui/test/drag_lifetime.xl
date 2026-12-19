@@ -1,0 +1,46 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    int refused = 0
+    try
+        ui.dragSource("BOX", b"A")
+    catch RuntimeError error
+        refused += 1
+    end
+    ui.newFrame(640, 480)
+    ui.beginWindow("Packing")
+    ui.button("Parcel A")
+    string limit = "01234567890123456789012345678901"
+    array<string> invalid = ["", "_RESERVED", "A\0B", limit + "X", "一二三四五六七八九十百"]
+    for tag in invalid
+        try
+            ui.dragSource(tag, b"")
+        catch ValueError error
+            refused += 1
+        end
+        try
+            ui.dropTarget(tag)
+        catch ValueError error
+            refused += 1
+        end
+    end
+    try
+        ui.dragSource(limit, b"data", "a\0b")
+    catch ValueError error
+        refused += 1
+    end
+    assert not ui.dragSource(limit, b"")
+    ui.button("Dispatch")
+    assert ui.dropTarget(limit) == null
+    ui.endWindow()
+    ui.render()
+    ui.close()
+    try
+        ui.dropTarget("BOX")
+    catch RuntimeError error
+        refused += 1
+    end
+    assert refused == 13
+    println("ImGui drop recovery ok")
+end

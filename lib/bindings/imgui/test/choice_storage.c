@@ -59,7 +59,30 @@ static int provide(void *user, void *request) {
     return ok;
 }
 
+static void check_drops(void) {
+    ImGuiPayload payload = {0};
+    void *copy = NULL;
+    size_t size = 0;
+    unsigned source = 0;
+    payload.SourceId = 42;
+    assert(xl_imgui_copy_drop(&payload, &copy, &size, &source) == 1 && !copy && !size && source == 42);
+    char bytes[] = "A\0B";
+    payload.DataSize = 3;
+    assert(xl_imgui_copy_drop(&payload, &copy, &size, &source) < 0);
+    payload.Data = bytes;
+    payload.Preview = true;
+    fail_at = 1;
+    assert(xl_imgui_copy_drop(&payload, &copy, &size, &source) < 0 && !copy);
+    payload.Delivery = true;
+    assert(xl_imgui_copy_drop(&payload, &copy, &size, &source) == 7);
+    bytes[0] = 'Z';
+    assert(size == 3 && !memcmp(copy, "A\0B", 3));
+    xl_imgui_drop_free(copy);
+    assert(allocations == 2 && releases == 1);
+}
+
 int main(void) {
+    check_drops();
     static max_align_t contexts[2];
     owner = active = (ImGuiContext *)&contexts[0];
     other = (ImGuiContext *)&contexts[1];
