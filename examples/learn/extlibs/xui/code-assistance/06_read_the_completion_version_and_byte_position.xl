@@ -7,7 +7,7 @@
 import xui
 from "./fixture.xl" import EditorLesson
 
-EditorLesson.run(func(xui.Context ui, xui.CodeEdit editor, xui.Proxy proxy)
+EditorLesson.run(func(xui.Context ui, xui.CodeEdit editor)
     assert editor.setText("中😀 su") == xui.XUI_OK
     assert editor.editSetSelection(10, 10) == xui.XUI_OK
     auto revision, offset = editor.getCompletionPosition()

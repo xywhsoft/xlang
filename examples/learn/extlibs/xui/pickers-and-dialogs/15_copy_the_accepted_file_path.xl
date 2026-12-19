@@ -10,7 +10,7 @@ import xge
 from "./graphics_fixture.xl" import PickerFrame
 from "./file_fixture.xl" import FileLesson
 
-PickerFrame.run(func(xui.Context ui, xui.Proxy proxy)
+PickerFrame.run(func(xui.Context ui)
     FileLesson.inSampleDirectory(func(string sample)
         assert ui.setRootWidget(ui.widget()) == xui.XUI_OK
         auto dialog = xui.createFileDialog(ui, directory=sample, filterPattern="文本|*.txt")

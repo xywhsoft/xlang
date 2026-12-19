@@ -7,7 +7,7 @@
 import xui
 from "./fixture.xl" import TipLesson
 
-TipLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+TipLesson.run(func(xui.Context ui, xui.Widget root)
     auto link = ui.hyperlinkNative()
     TipLesson.attach(root, link)
     link.setText("打开详情")

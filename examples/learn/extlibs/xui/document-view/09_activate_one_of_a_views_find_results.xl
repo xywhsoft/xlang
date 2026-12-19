@@ -6,7 +6,7 @@
 import xui
 from "./view_fixture.xl" import ViewFixture
 
-ViewFixture.run("Tea and tea.\n", func(xui.Proxy proxy, xui.Context ui, xui.Document document)
+ViewFixture.run("Tea and tea.\n", func(xui.Context ui, xui.Document document)
     auto view = xui.createDocumentView(ui, document)
     ViewFixture.attach(ui, view)
     view.setFindQueryEx("tea", c_uint(xui.XUI_DOC_FIND_IGNORE_CASE))

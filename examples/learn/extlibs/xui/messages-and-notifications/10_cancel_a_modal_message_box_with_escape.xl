@@ -9,7 +9,7 @@ from "./fixture.xl" import NoticeLesson
 import xge
 from "./graphics_fixture.xl" import NoticeFrame
 
-NoticeFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+NoticeFrame.run(func(xui.Context ui, xui.Widget root)
     auto box = xui.createMsgBox(ui, "应用修改", "接受本次修改？", buttons=xui.XUI_MSGBOX_BUTTON_OK_CANCEL)
     try
         box.setOpen(1)

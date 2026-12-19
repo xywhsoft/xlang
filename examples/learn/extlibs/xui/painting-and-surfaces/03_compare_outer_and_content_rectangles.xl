@@ -7,7 +7,7 @@
 import xui
 from "./fixture.xl" import PaintLesson
 
-PaintLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+PaintLesson.run(func(xui.Context ui, xui.Widget root)
     auto child = ui.widget()
     PaintLesson.place(root, child, 20, 20, 140, 90)
     xui.Thickness padding

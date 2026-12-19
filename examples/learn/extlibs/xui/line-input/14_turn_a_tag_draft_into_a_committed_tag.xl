@@ -7,7 +7,7 @@
 import xui
 from "./fixture.xl" import InputLesson
 
-InputLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+InputLesson.run(func(xui.Context ui, xui.Widget root)
     auto tags = ui.tagInputNative()
     tags.setTags(["起点"])
     assert tags.setText("港口") == xui.XUI_OK

@@ -9,18 +9,18 @@ from "./fixture.xl" import TextStudy
 import xge
 from "./graphics_fixture.xl" import TextFrame
 
-TextFrame.draw(func(xui.Context ui, xui.Proxy proxy, xui.Font font)
+TextFrame.draw(func(xui.Context ui, xui.Font font)
     auto layout = xui.createTextLayout(ui, font, "AV")
     try
-        auto surface = proxy.createSurfaceRGBA(128, 64, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+        auto surface = ui.createSurfaceRGBA(128, 64, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
         try
-            proxy.clearSurface(surface, c_uint(0xFFFFFFFF))
-            string before = TextFrame.pixelHex(proxy, surface)
+            ui.clearSurface(surface, c_uint(0xFFFFFFFF))
+            string before = TextFrame.pixelHex(surface)
             bool drawText = true
             if drawText then
                 layout.draw(surface, TextStudy.rect(8, 8, 80, 40), c_uint(0x284C78FF))
             end
-            println(TextFrame.pixelHex(proxy, surface) != before)
+            println(TextFrame.pixelHex(surface) != before)
         finally
             surface.close()
         end

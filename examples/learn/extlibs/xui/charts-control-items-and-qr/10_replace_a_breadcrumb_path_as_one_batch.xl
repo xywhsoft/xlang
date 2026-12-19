@@ -7,7 +7,7 @@
 import xui
 from "./fixture.xl" import DataStudy
 
-DataStudy.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+DataStudy.run(func(xui.Context ui, xui.Widget root)
     auto pathBar = ui.breadcrumbNative()
     pathBar.setItemsColumns(["Home", "Inbox"], [1, 0], [10, 25])
     pathBar.setItemsColumns(["Saved"], [0], [74])

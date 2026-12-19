@@ -6,7 +6,7 @@
 import xui
 from "./image_fixture.xl" import ImageFixture
 
-ImageFixture.run(func(xui.Proxy proxy, xui.Context ui)
+ImageFixture.run(func(xui.Context ui)
     bytes encoded = file.readBytes(ImageFixture.badgePath())
     auto request = xui.loadDocumentImageMemoryAsync(ui, "badge", encoded)
     try

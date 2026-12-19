@@ -8,36 +8,31 @@ import xui
 from "./viewport_fixture.xl" import LayoutLesson
 
 func readMark()
-    auto proxy = xui.createProxy()
+    auto ui = xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
     try
-        auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+        auto canvas = ui.canvas()
+        canvas.setCanvasSize(16, 16)
+        assert canvas.setRect(LayoutLesson.rect(0, 0, 16, 16)) == xui.XUI_OK
+        assert ui.setRootWidget(canvas) == xui.XUI_OK
+        ui.setViewportSize(16, 16)
+        assert ui.layout() == xui.XUI_OK
+        assert canvas.clear(c_uint(0x000000FF)) == xui.XUI_OK
+        assert canvas.drawRectFill(LayoutLesson.rect(4, 4, 8, 8), c_uint(0xFF0000FF)) == xui.XUI_OK
+        assert xge.flush() == xge.XGE_OK
+        // getSurface 取得一份对画布表面的引用，读取后关闭。
+        auto surface = canvas.getSurface()
         try
-            auto canvas = ui.canvas()
-            canvas.setCanvasSize(16, 16)
-            assert canvas.setRect(LayoutLesson.rect(0, 0, 16, 16)) == xui.XUI_OK
-            assert ui.setRootWidget(canvas) == xui.XUI_OK
-            ui.setViewportSize(16, 16)
-            assert ui.layout() == xui.XUI_OK
-            assert canvas.clear(c_uint(0x000000FF)) == xui.XUI_OK
-            assert canvas.drawRectFill(LayoutLesson.rect(4, 4, 8, 8), c_uint(0xFF0000FF)) == xui.XUI_OK
-            assert xge.flush() == xge.XGE_OK
-            // getSurface 取得一份对画布表面的引用，读取后关闭。
-            auto surface = canvas.getSurface()
-            try
-                auto rgba = Buffer()
-                assert rgba.resize(16 * 16 * 4)
-                proxy.readSurfaceRGBA(surface, rgba)
-                string pixels = codec.hexEncode(rgba.toBytes())
-                println(string.slice(pixels, (8 * 16 + 6) * 8, 8))
-                println(string.slice(pixels, (8 * 16 + 2) * 8, 8))
-            finally
-                surface.close()
-            end
+            auto rgba = Buffer()
+            assert rgba.resize(16 * 16 * 4)
+            xui.readSurfaceRGBA(surface, rgba)
+            string pixels = codec.hexEncode(rgba.toBytes())
+            println(string.slice(pixels, (8 * 16 + 6) * 8, 8))
+            println(string.slice(pixels, (8 * 16 + 2) * 8, 8))
         finally
-            ui.close()
+            surface.close()
         end
     finally
-        proxy.close()
+        ui.close()
     end
 end
 

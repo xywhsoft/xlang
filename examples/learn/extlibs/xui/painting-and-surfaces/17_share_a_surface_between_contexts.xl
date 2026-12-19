@@ -1,0 +1,17 @@
+// 输出 32。共享上下文的缩放不会改变表面的逻辑宽度。
+import xui
+from "./graphics_fixture.xl" import PaintFrame
+
+func main(...) as int
+    PaintFrame.run(func(xui.Context ui,xui.Widget root)
+        auto second=xui.createShared(ui,xui.XUI_SYSTEM_FONT_DISABLED)
+        second.setRenderScale(1.5)
+        assert ui.getRenderScale()==1.5
+        auto surface=second.createSurfaceRGBA(32,16,flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+        second.close()
+        ui.clearSurface(surface,0x208050FF)
+        println(int(xui.surfaceDesc(surface).iWidth))
+        surface.close()
+    end)
+    return 0
+end

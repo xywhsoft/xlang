@@ -10,9 +10,9 @@ from xui import Surface
 import xge
 from "./graphics_fixture.xl" import InputFrame
 
-InputFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+InputFrame.run(func(xui.Context ui, xui.Widget root)
     auto input = ui.inputNative()
-    auto surface = proxy.createSurfaceRGBA(12, 8, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+    auto surface = ui.createSurfaceRGBA(12, 8, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
     auto decoration = input.decorationAdd(xui.XUI_INPUT_DECORATION_SIDE_LEADING,
         xui.XUI_INPUT_DECORATION_TEXTURE, width=16, surface=surface)
     surface.close()
@@ -20,7 +20,7 @@ InputFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
     assert retained != null
     auto texture = retained as Surface
     try
-        auto dimensions = proxy.surfaceDesc(texture)
+        auto dimensions = xui.surfaceDesc(texture)
         println(int(dimensions.iWidth), int(dimensions.iHeight))
         println(int(width))
     finally

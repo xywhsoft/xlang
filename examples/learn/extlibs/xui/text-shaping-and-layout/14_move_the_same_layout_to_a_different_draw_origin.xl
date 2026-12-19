@@ -9,16 +9,16 @@ from "./fixture.xl" import TextStudy
 import xge
 from "./graphics_fixture.xl" import TextFrame
 
-TextFrame.draw(func(xui.Context ui, xui.Proxy proxy, xui.Font font)
+TextFrame.draw(func(xui.Context ui, xui.Font font)
     auto layout = xui.createTextLayout(ui, font, "AV")
     try
-        auto surface = proxy.createSurfaceRGBA(128, 64, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+        auto surface = ui.createSurfaceRGBA(128, 64, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
         try
-            proxy.clearSurface(surface, c_uint(0xFFFFFFFF))
-            string before = TextFrame.pixelHex(proxy, surface)
+            ui.clearSurface(surface, c_uint(0xFFFFFFFF))
+            string before = TextFrame.pixelHex(surface)
             int left = 8
             layout.draw(surface, TextStudy.rect(c_int(left), 8, 48, 40), c_uint(0x284C78FF))
-            string after = TextFrame.pixelHex(proxy, surface)
+            string after = TextFrame.pixelHex(surface)
             bool leftChanged = false
             bool rightChanged = false
             for y in range(64)

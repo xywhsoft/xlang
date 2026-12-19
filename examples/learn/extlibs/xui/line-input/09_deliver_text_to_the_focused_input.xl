@@ -7,7 +7,7 @@
 import xui
 from "./fixture.xl" import InputLesson
 
-InputLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+InputLesson.run(func(xui.Context ui, xui.Widget root)
     auto first = ui.inputNative()
     auto second = ui.inputNative()
     InputLesson.place(root, first)

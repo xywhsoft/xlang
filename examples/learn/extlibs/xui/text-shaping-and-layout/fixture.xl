@@ -1,29 +1,24 @@
 import xui
 
-export typedef TextBody = func(xui.Context, xui.Proxy, xui.Font)
+export typedef TextBody = func(xui.Context, xui.Font)
 
 export class TextStudy
     static func withFont(TextBody body)
-        auto proxy = xui.createProxy()
+        auto ui = xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
         try
-            auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+            string filename = "font_fixture.ttf"
+            if not file.exists(filename) then
+                filename = "examples/learn/extlibs/xui/text-shaping-and-layout/font_fixture.ttf"
+            end
+            auto font = ui.loadFont(path.abs(filename), c_float(16), c_uint(xui.XUI_FONT_FORMAT_TTF))
             try
-                string filename = "font_fixture.ttf"
-                if not file.exists(filename) then
-                    filename = "examples/learn/extlibs/xui/text-shaping-and-layout/font_fixture.ttf"
-                end
-                auto font = proxy.loadFont(path.abs(filename), c_float(16), c_uint(xui.XUI_FONT_FORMAT_TTF))
-                try
-                    ui.setDefaultFont(font)
-                    body(ui, proxy, font)
-                finally
-                    font.close()
-                end
+                ui.setDefaultFont(font)
+                body(ui, font)
             finally
-                ui.close()
+                font.close()
             end
         finally
-            proxy.close()
+            ui.close()
         end
     end
 

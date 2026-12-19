@@ -9,11 +9,11 @@ from "./fixture.xl" import PaintLesson
 import xge
 from "./graphics_fixture.xl" import PaintFrame
 
-PaintFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
-    auto surface = proxy.createSurfaceRGBA(16, 16, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+PaintFrame.run(func(xui.Context ui, xui.Widget root)
+    auto surface = ui.createSurfaceRGBA(16, 16, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
     try
-        proxy.clearSurface(surface, c_uint(0x202020FF))
-        auto draw = proxy.beginDraw(surface)
+        ui.clearSurface(surface, c_uint(0x202020FF))
+        auto draw = xui.beginDraw(surface)
         try
             auto shape = xge.createShape()
             try
@@ -30,7 +30,7 @@ PaintFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
             draw.close()
         end
         assert xge.flush() == xge.XGE_OK
-        string rgba = PaintLesson.rgba(proxy, surface)
+        string rgba = PaintLesson.rgba(surface)
         println(PaintLesson.pixel(rgba, 16, 0, 0))
         println(PaintLesson.pixel(rgba, 16, 8, 8))
     finally

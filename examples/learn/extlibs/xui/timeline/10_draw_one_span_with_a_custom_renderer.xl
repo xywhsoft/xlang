@@ -6,56 +6,51 @@ import xge
 import xui
 
 func renderSpans()
-    auto proxy = xui.createProxy()
+    auto ui = xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
     try
-        auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+        auto timeline = ui.timeLineViewNative()
+        xui.Rect bounds
+        bounds.fW = 240
+        bounds.fH = 100
+        assert timeline.setRect(bounds) == xui.XUI_OK
+        timeline.setMetrics(40, 12, 24, 20)
+        assert timeline.setFrameCount(30) == xui.XUI_OK
+        auto layer = timeline.addLayer("画面")
+        auto first = timeline.addSpan(layer, 2, 5, xui.XUI_TIMELINE_SPAN_MOTION, "准备")
+        auto second = timeline.addSpan(layer, 8, 12, xui.XUI_TIMELINE_SPAN_MOTION, "移动")
+
+        // 默认绘制器使用每段指定的颜色。回调只接管高亮段。
+        timeline.setSpanColor(first, c_uint(0x4B5563FF))
+        timeline.setSpanColor(second, c_uint(0x4B5563FF))
+        c_int highlighted = second
+        timeline.setRenderers(span=func(xui.CallbackWidget sender, c_int layerIndex, c_int id,
+                xui.CallbackTimelineSpan span, xui.CallbackDrawContext draw, xui.Rect rectangle,
+                c_int state) as c_int
+            if id != highlighted then return c_int(0) end
+            xui.fillRect(draw, rectangle, c_uint(0x3B82F6FF))
+            return c_int(1)
+        end)
+
+        assert ui.setRootWidget(timeline) == xui.XUI_OK
+        ui.setViewportSize(240, 100)
+        assert ui.layout() == xui.XUI_OK
+        auto surface = ui.createSurfaceRGBA(240, 100, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
         try
-            auto timeline = ui.timeLineViewNative()
-            xui.Rect bounds
-            bounds.fW = 240
-            bounds.fH = 100
-            assert timeline.setRect(bounds) == xui.XUI_OK
-            timeline.setMetrics(40, 12, 24, 20)
-            assert timeline.setFrameCount(30) == xui.XUI_OK
-            auto layer = timeline.addLayer("画面")
-            auto first = timeline.addSpan(layer, 2, 5, xui.XUI_TIMELINE_SPAN_MOTION, "准备")
-            auto second = timeline.addSpan(layer, 8, 12, xui.XUI_TIMELINE_SPAN_MOTION, "移动")
-
-            // 默认绘制器使用每段指定的颜色。回调只接管高亮段。
-            timeline.setSpanColor(first, c_uint(0x4B5563FF))
-            timeline.setSpanColor(second, c_uint(0x4B5563FF))
-            c_int highlighted = second
-            timeline.setRenderers(span=func(xui.CallbackWidget sender, c_int layerIndex, c_int id,
-                    xui.CallbackTimelineSpan span, xui.CallbackDrawContext draw, xui.Rect rectangle,
-                    c_int state) as c_int
-                if id != highlighted then return c_int(0) end
-                proxy.fillRect(draw, rectangle, c_uint(0x3B82F6FF))
-                return c_int(1)
-            end)
-
-            assert ui.setRootWidget(timeline) == xui.XUI_OK
-            ui.setViewportSize(240, 100)
-            assert ui.layout() == xui.XUI_OK
-            auto surface = proxy.createSurfaceRGBA(240, 100, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
-            try
-                proxy.clearSurface(surface, c_uint(0xFFFFFFFF))
-                ui.render(surface)
-                assert xge.flush() == xge.XGE_OK
-                auto pixels = Buffer()
-                assert pixels.resize(240 * 100 * 4)
-                proxy.readSurfaceRGBA(surface, pixels)
-                string rgba = codec.hexEncode(pixels.toBytes())
-                // 每像素四字节。取两个区间内部同一行的像素。
-                println(string.slice(rgba, (32 * 240 + 80) * 8, 8))
-                println(string.slice(rgba, (32 * 240 + 160) * 8, 8))
-            finally
-                surface.close()
-            end
+            ui.clearSurface(surface, c_uint(0xFFFFFFFF))
+            ui.render(surface)
+            assert xge.flush() == xge.XGE_OK
+            auto pixels = Buffer()
+            assert pixels.resize(240 * 100 * 4)
+            xui.readSurfaceRGBA(surface, pixels)
+            string rgba = codec.hexEncode(pixels.toBytes())
+            // 每像素四字节。取两个区间内部同一行的像素。
+            println(string.slice(rgba, (32 * 240 + 80) * 8, 8))
+            println(string.slice(rgba, (32 * 240 + 160) * 8, 8))
         finally
-            ui.close()
+            surface.close()
         end
     finally
-        proxy.close()
+        ui.close()
     end
 end
 

@@ -7,7 +7,7 @@
 import xui
 from "./fixture.xl" import DataStudy
 
-DataStudy.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+DataStudy.run(func(xui.Context ui, xui.Widget root)
     auto pathBar = ui.breadcrumbNative()
     int limit = 3
     pathBar.setItemsColumns(["Home", "Project", "xlang"], [1, 1, 0], [10, 20, 30], size=limit)

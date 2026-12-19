@@ -9,11 +9,11 @@ export class NoticeFrame
             xge.run(func() as c_int
                 assert xge.begin() == xge.XGE_OK
                 try
-                    NoticeLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
-                        auto font = proxy.loadSystemFont(14)
+                    NoticeLesson.run(func(xui.Context ui, xui.Widget root)
+                        auto font = ui.loadSystemFont(14)
                         try
                             ui.setDefaultFont(font)
-                            body(ui, root, proxy)
+                            body(ui, root)
                         finally
                             font.close()
                         end

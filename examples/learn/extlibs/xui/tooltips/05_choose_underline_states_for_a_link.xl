@@ -7,7 +7,7 @@
 import xui
 from "./fixture.xl" import TipLesson
 
-TipLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+TipLesson.run(func(xui.Context ui, xui.Widget root)
     auto link = ui.hyperlinkNative()
     link.setText("查看详情")
     // 三个值依次对应普通、悬停和按下状态。

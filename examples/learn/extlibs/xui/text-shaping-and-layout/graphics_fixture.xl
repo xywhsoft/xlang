@@ -21,12 +21,12 @@ export class TextFrame
         end
     end
 
-    static func pixelHex(xui.Proxy proxy, xui.Surface surface) as string
+    static func pixelHex(xui.Surface surface) as string
         assert xge.flush() == xge.XGE_OK
-        auto size = proxy.surfaceDesc(surface)
+        auto size = xui.surfaceDesc(surface)
         auto pixels = Buffer()
         assert pixels.resize(int(size.iWidth) * int(size.iHeight) * 4)
-        proxy.readSurfaceRGBA(surface, pixels)
+        xui.readSurfaceRGBA(surface, pixels)
         return pixels.hex()
     end
 end

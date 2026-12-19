@@ -7,7 +7,7 @@
 import xui
 from "./fixture.xl" import TipLesson
 
-TipLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+TipLesson.run(func(xui.Context ui, xui.Widget root)
     auto button = ui.buttonNative()
     auto placement = xui.tooltipPlacementDefault()
     placement.iAnchor = xui.XUI_TOOLTIP_ANCHOR_WIDGET_RIGHT

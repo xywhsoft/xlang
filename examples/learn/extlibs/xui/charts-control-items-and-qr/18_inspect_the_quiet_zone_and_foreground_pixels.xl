@@ -9,7 +9,7 @@ from "./fixture.xl" import DataStudy
 import xge
 from "./graphics_fixture.xl" import DataFrame
 
-DataFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+DataFrame.run(func(xui.Context ui, xui.Widget root)
     auto code = ui.qrCodeNative()
     code.setVersionRange(1, 1)
     code.setValue("Example")
@@ -18,13 +18,13 @@ DataFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
     code.setPadding(c_float(16))
     DataStudy.place(root, code, 24, 24, 116, 116)
     assert ui.layout() == xui.XUI_OK
-    auto surface = proxy.createSurfaceRGBA(360, 240, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+    auto surface = ui.createSurfaceRGBA(360, 240, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
     try
         ui.render(surface)
         assert xge.flush() == xge.XGE_OK
         auto pixels = Buffer()
         assert pixels.resize(360 * 240 * 4)
-        proxy.readSurfaceRGBA(surface, pixels)
+        xui.readSurfaceRGBA(surface, pixels)
         string rgba = pixels.hex()
         // 留白中心 (32, 32)，左上定位图案第一个模块的中心 (42, 42)。
         println(string.slice(rgba, (32 * 360 + 32) * 8, 8))

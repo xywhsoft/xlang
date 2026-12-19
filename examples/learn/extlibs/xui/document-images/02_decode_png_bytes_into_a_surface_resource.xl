@@ -7,7 +7,7 @@ import xui
 from xui import Resource, Surface
 from "./image_fixture.xl" import ImageFixture
 
-ImageFixture.run(func(xui.Proxy proxy, xui.Context ui)
+ImageFixture.run(func(xui.Context ui)
     bytes encoded = file.readBytes(ImageFixture.badgePath())
     auto entry = xui.loadDocumentImageMemoryResource(ui, "badge", encoded) as Resource
     println(entry.name)
@@ -16,7 +16,7 @@ ImageFixture.run(func(xui.Proxy proxy, xui.Context ui)
     // PNG 解码器读出尺寸。调用方持有 surface() 返回的引用。
     auto surface = entry.surface() as Surface
     try
-        auto dimensions = proxy.surfaceDesc(surface)
+        auto dimensions = xui.surfaceDesc(surface)
         println(dimensions.iWidth)
         println(dimensions.iHeight)
     finally

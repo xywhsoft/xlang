@@ -8,7 +8,7 @@ import xui
 from xui import Widget
 from "./fixture.xl" import PaintLesson
 
-PaintLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+PaintLesson.run(func(xui.Context ui, xui.Widget root)
     auto left = ui.widget()
     auto right = ui.widget()
     PaintLesson.place(root, left, 20, 20, 40, 24)

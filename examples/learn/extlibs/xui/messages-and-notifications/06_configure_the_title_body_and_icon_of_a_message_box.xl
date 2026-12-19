@@ -7,7 +7,7 @@
 import xui
 from "./fixture.xl" import NoticeLesson
 
-NoticeLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+NoticeLesson.run(func(xui.Context ui, xui.Widget root)
     auto box = xui.createMsgBox(ui)
     try
         box.setText("发布确认", "构建通过")

@@ -7,7 +7,7 @@
 import xui
 from "./fixture.xl" import DataStudy
 
-DataStudy.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+DataStudy.run(func(xui.Context ui, xui.Widget root)
     auto bar = ui.statusBarNative()
     auto item = bar.addProgress(xui.XUI_STATUSBAR_SECTION_RIGHT, 0, 100, 65, 120)
     println(int(bar.getProgress(item)))

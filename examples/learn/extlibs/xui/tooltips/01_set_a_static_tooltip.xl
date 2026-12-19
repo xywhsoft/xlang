@@ -7,7 +7,7 @@
 import xui
 from "./fixture.xl" import TipLesson
 
-TipLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+TipLesson.run(func(xui.Context ui, xui.Widget root)
     auto button = ui.buttonNative()
     assert button.setTooltipText("保存当前草稿") == xui.XUI_OK
     auto kind, text, placement = button.tooltipInfo()

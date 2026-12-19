@@ -9,7 +9,7 @@ from "./fixture.xl" import EditorLesson
 import xge
 from "./graphics_fixture.xl" import EditorFrame
 
-EditorFrame.run(func(xui.Context ui, xui.CodeEdit editor, xui.Proxy proxy)
+EditorFrame.run(func(xui.Context ui, xui.CodeEdit editor)
     assert editor.setLanguage("c") == xui.XUI_OK
     string source = "int value = 42;"
     assert editor.setText(source) == xui.XUI_OK
@@ -23,7 +23,7 @@ EditorFrame.run(func(xui.Context ui, xui.CodeEdit editor, xui.Proxy proxy)
         finish = int(token.endOffset)
         return xui.XUI_OK
     end)
-    auto target = proxy.createSurfaceRGBA(320, 180, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+    auto target = ui.createSurfaceRGBA(320, 180, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
     try
         assert ui.update(0) == xui.XUI_OK
         ui.render(target)

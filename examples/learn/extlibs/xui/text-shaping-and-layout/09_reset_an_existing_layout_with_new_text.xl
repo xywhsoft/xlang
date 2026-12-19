@@ -7,7 +7,7 @@
 import xui
 from "./fixture.xl" import TextStudy
 
-TextStudy.withFont(func(xui.Context ui, xui.Proxy proxy, xui.Font font)
+TextStudy.withFont(func(xui.Context ui, xui.Font font)
     auto layout = xui.createTextLayout(ui, font, "AV")
     try
         println(layout.getText())

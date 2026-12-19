@@ -7,7 +7,7 @@
 import xui
 from "./fixture.xl" import PickerLesson
 
-PickerLesson.run(func(xui.Context ui, xui.Proxy proxy)
+PickerLesson.run(func(xui.Context ui)
     auto picker = ui.colorPickerNative()
     picker.setAlphaEnabled(1)
     assert picker.setHex("#3c9ae880") == xui.XUI_OK

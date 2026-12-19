@@ -9,7 +9,7 @@ from "./fixture.xl" import PaintLesson
 import xge
 from "./graphics_fixture.xl" import PaintFrame
 
-PaintFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+PaintFrame.run(func(xui.Context ui, xui.Widget root)
     auto chart = ui.chartNative()
     chart.setFont(ui.getDefaultFont())
     PaintLesson.place(root, chart, 20, 20, 340, 220)

@@ -1,0 +1,15 @@
+// 输出 0 和 8。圆角只改变控件的绘制。
+import xui
+from "./fixture.xl" import PaintLesson
+
+func main(...) as int
+    PaintLesson.run(func(xui.Context ui,xui.Widget root)
+        auto button=ui.buttonNative()
+        PaintLesson.place(root,button,12,12,120,32)
+        println(int(button.getRadius()))
+        button.setRadius(8)
+        println(int(button.getRadius()))
+        assert button.getRect().fW==120
+    end)
+    return 0
+end

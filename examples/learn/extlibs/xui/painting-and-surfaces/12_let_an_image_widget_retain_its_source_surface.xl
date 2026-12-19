@@ -9,11 +9,11 @@ from "./fixture.xl" import PaintLesson
 import xge
 from "./graphics_fixture.xl" import PaintFrame
 
-PaintFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+PaintFrame.run(func(xui.Context ui, xui.Widget root)
     auto image = ui.imageNative()
     // 每种颜色占两列，使中心采样落在同色像素之间。
     bytes stripes = b"\x24\x76\xb8\xff\x24\x76\xb8\xff\x32\x88\x5f\xff\x32\x88\x5f\xff"
-    auto original = proxy.createSurfaceRGBA(4, 1, stripes)
+    auto original = ui.createSurfaceRGBA(4, 1, stripes)
     try
         image.setSurface(original)
     finally
@@ -23,11 +23,11 @@ PaintFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
     assert image.setSource(PaintLesson.rect(2, 0, 2, 1)) == xui.XUI_OK
     PaintLesson.place(root, image, 20, 20, 24, 24)
     assert ui.layout() == xui.XUI_OK
-    auto target = proxy.createSurfaceRGBA(400, 280, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+    auto target = ui.createSurfaceRGBA(400, 280, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
     try
         ui.render(target)
         assert xge.flush() == xge.XGE_OK
-        println(PaintLesson.pixel(PaintLesson.rgba(proxy, target), 400, 32, 32))
+        println(PaintLesson.pixel(PaintLesson.rgba(target), 400, 32, 32))
     finally
         target.close()
     end

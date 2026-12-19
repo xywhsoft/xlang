@@ -9,7 +9,7 @@ from "./fixture.xl" import NoticeLesson
 import xge
 from "./graphics_fixture.xl" import NoticeFrame
 
-NoticeFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+NoticeFrame.run(func(xui.Context ui, xui.Widget root)
     auto toast = xui.createToast(ui)
     try
         c_int activated = -1

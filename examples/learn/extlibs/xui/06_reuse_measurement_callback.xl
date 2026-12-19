@@ -6,38 +6,33 @@ import xui
 from xui import WidgetCallbackSnapshot
 
 func main(...) as int
-    auto proxy = xui.createProxy()
+    auto ui = xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
     try
-        auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+        auto source = ui.widget()
+        auto target = ui.widget()
+        source.setContentMeasureCallback(func(xui.Widget widget, xui.Vec2 limit, xui.CallbackVec2 result) as c_int
+            result.fX = c_float(64)
+            result.fY = c_float(20)
+            return xui.XUI_OK
+        end)
+        auto snapshot = source.captureContentMeasureCallback()
+        assert snapshot != null
+        auto saved = snapshot as WidgetCallbackSnapshot
+        // 快照使回调能跨过原控件的生命周期。
         try
-            auto source = ui.widget()
-            auto target = ui.widget()
-            source.setContentMeasureCallback(func(xui.Widget widget, xui.Vec2 limit, xui.CallbackVec2 result) as c_int
-                result.fX = c_float(64)
-                result.fY = c_float(20)
-                return xui.XUI_OK
-            end)
-            auto snapshot = source.captureContentMeasureCallback()
-            assert snapshot != null
-            auto saved = snapshot as WidgetCallbackSnapshot
-            // 快照使回调能跨过原控件的生命周期。
-            try
-                source.close()
-                saved.install(target)
-            finally
-                saved.close()
-            end
-            xui.Vec2 available
-            available.fX = c_float(100)
-            available.fY = c_float(100)
-            auto size = target.measureContent(available)
-            println(int(size.fX))
-            println(int(size.fY))
+            source.close()
+            saved.install(target)
         finally
-            ui.close()
+            saved.close()
         end
+        xui.Vec2 available
+        available.fX = c_float(100)
+        available.fY = c_float(100)
+        auto size = target.measureContent(available)
+        println(int(size.fX))
+        println(int(size.fY))
     finally
-        proxy.close()
+        ui.close()
     end
     return 0
 end

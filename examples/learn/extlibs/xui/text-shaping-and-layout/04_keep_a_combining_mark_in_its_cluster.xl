@@ -7,7 +7,7 @@
 import xui
 from "./fixture.xl" import TextStudy
 
-TextStudy.withFont(func(xui.Context ui, xui.Proxy proxy, xui.Font font)
+TextStudy.withFont(func(xui.Context ui, xui.Font font)
     // 字符串开头依次是 U+0061 和 U+0301。
     auto shape = ui.shapeText(font, "áA")
     try

@@ -7,7 +7,7 @@
 import xui
 from "./fixture.xl" import DataStudy
 
-DataStudy.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+DataStudy.run(func(xui.Context ui, xui.Widget root)
     auto code = ui.qrCodeNative()
     c_int version = 2
     code.setVersionRange(version, version)

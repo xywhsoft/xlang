@@ -7,13 +7,13 @@
 import xui
 from "./fixture.xl" import PaintLesson
 
-PaintLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
-    auto source = proxy.createSurfaceRGBA(1, 1, b"\x24\x76\xb8\xff")
+PaintLesson.run(func(xui.Context ui, xui.Widget root)
+    auto source = ui.createSurfaceRGBA(1, 1, b"\x24\x76\xb8\xff")
     try
         auto retained = source.share()
         try
             source.close()
-            println(PaintLesson.rgba(proxy, retained))
+            println(PaintLesson.rgba(retained))
         finally
             retained.close()
         end

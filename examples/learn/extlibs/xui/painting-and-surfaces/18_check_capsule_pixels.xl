@@ -1,0 +1,23 @@
+// 输出透明的角点和蓝色的中心像素。
+import xui
+from "./graphics_fixture.xl" import PaintFrame
+from "./fixture.xl" import PaintLesson
+
+func main(...) as int
+    PaintFrame.run(func(xui.Context ui,xui.Widget root)
+        auto surface=ui.createSurfaceRGBA(32,16,flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+        ui.clearSurface(surface,0)
+        auto draw=xui.beginDraw(surface)
+        try
+            xui.drawBox(draw,PaintLesson.rect(0,0,32,16),xui.XUI_RADIUS_CAPSULE,0x2563EBFF)
+            draw.finish()
+        finally
+            draw.close()
+        end
+        auto rgba=PaintLesson.rgba(surface)
+        println(PaintLesson.pixel(rgba,32,0,0))
+        println(PaintLesson.pixel(rgba,32,16,8))
+        surface.close()
+    end)
+    return 0
+end

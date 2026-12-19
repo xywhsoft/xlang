@@ -7,7 +7,7 @@ import xui
 from xui import Resource, Surface
 from "./image_fixture.xl" import ImageFixture
 
-ImageFixture.run(func(xui.Proxy proxy, xui.Context ui)
+ImageFixture.run(func(xui.Context ui)
     auto entry = xui.loadDocumentImageFileResource(ui, "badge", ImageFixture.badgePath()) as Resource
     auto surface = entry.surface() as Surface
     auto image = ui.imageNative()
@@ -27,7 +27,7 @@ ImageFixture.run(func(xui.Proxy proxy, xui.Context ui)
     if retained != null then
         auto current = retained as Surface
         try
-            println(proxy.surfaceDesc(current).iWidth)
+            println(xui.surfaceDesc(current).iWidth)
         finally
             current.close()
         end

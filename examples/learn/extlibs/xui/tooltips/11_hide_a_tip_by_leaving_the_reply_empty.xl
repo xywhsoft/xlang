@@ -9,7 +9,7 @@ from "./fixture.xl" import TipLesson
 import xge
 from "./graphics_fixture.xl" import TipFrame
 
-TipFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+TipFrame.run(func(xui.Context ui, xui.Widget root)
     auto button = ui.buttonNative()
     TipLesson.attach(root, button)
     auto placement = xui.tooltipPlacementDefault()

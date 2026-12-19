@@ -10,7 +10,7 @@ from "./fixture.xl" import NoticeLesson
 import xge
 from "./graphics_fixture.xl" import NoticeFrame
 
-NoticeFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+NoticeFrame.run(func(xui.Context ui, xui.Widget root)
     auto list = ui.messageListNative()
     list.addNode("first", "核对配置", sender="Lin")
     list.addNode("second", "更新完毕", sender="Rui", type=xui.XUI_MESSAGE_NODE_OTHER)

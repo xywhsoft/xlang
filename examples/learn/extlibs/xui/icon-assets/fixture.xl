@@ -1,20 +1,15 @@
 import xui
 
-export typedef IconBody = func(xui.Context, xui.Proxy)
+export typedef IconBody = func(xui.Context)
 
 export class IconLesson
     static func run(IconBody body)
-        auto proxy = xui.createProxy()
+        auto ui = xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
         try
-            auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
-            try
-                ui.setViewportSize(480, 320)
-                body(ui, proxy)
-            finally
-                ui.close()
-            end
+            ui.setViewportSize(480, 320)
+            body(ui)
         finally
-            proxy.close()
+            ui.close()
         end
     end
 

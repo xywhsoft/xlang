@@ -8,7 +8,7 @@ import xui
 from xui import Icon
 from "./fixture.xl" import IconLesson
 
-IconLesson.run(func(xui.Context ui, xui.Proxy proxy)
+IconLesson.run(func(xui.Context ui)
     auto category = xui.createIconCategory(ui, "markers", xui.iconCategoryDescDefault())
     bytes svg = b"<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16'><circle cx='8' cy='8' r='6' fill='#2a86b9'/></svg>"
     category.addSvgMemoryWithMetadata("dot", svg, displayName="蓝色圆点")

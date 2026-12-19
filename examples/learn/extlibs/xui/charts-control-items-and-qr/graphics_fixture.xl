@@ -9,21 +9,21 @@ export class DataFrame
             xge.run(func() as c_int
                 assert xge.begin() == xge.XGE_OK
                 try
-                    DataStudy.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+                    DataStudy.run(func(xui.Context ui, xui.Widget root)
                         if useFont then
                             string filename = "font_fixture.ttf"
                             if not file.exists(filename) then
                                 filename = "examples/learn/extlibs/xui/charts-control-items-and-qr/font_fixture.ttf"
                             end
-                            auto font = proxy.loadFont(path.abs(filename), c_float(16), c_uint(xui.XUI_FONT_FORMAT_TTF))
+                            auto font = ui.loadFont(path.abs(filename), c_float(16), c_uint(xui.XUI_FONT_FORMAT_TTF))
                             try
                                 ui.setDefaultFont(font)
-                                body(ui, root, proxy)
+                                body(ui, root)
                             finally
                                 font.close()
                             end
                         else
-                            body(ui, root, proxy)
+                            body(ui, root)
                         end
                     end)
                 finally

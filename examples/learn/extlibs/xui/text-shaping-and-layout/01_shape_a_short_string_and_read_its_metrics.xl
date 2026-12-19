@@ -7,7 +7,7 @@
 import xui
 from "./fixture.xl" import TextStudy
 
-TextStudy.withFont(func(xui.Context ui, xui.Proxy proxy, xui.Font font)
+TextStudy.withFont(func(xui.Context ui, xui.Font font)
     auto shape = ui.shapeText(font, "AA")
     try
         println(shape.textSize)

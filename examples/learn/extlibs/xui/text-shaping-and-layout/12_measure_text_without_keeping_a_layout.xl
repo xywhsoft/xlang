@@ -7,7 +7,7 @@
 import xui
 from "./fixture.xl" import TextStudy
 
-TextStudy.withFont(func(xui.Context ui, xui.Proxy proxy, xui.Font font)
+TextStudy.withFont(func(xui.Context ui, xui.Font font)
     auto one = xui.measureTextLayout(ui, font, "A")
     auto text = xui.measureTextLayout(ui, font, "AAAA")
     println(text.fX > one.fX, text.fY == one.fY)

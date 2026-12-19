@@ -9,24 +9,24 @@ from "./fixture.xl" import TextStudy
 import xge
 from "./graphics_fixture.xl" import TextFrame
 
-TextFrame.draw(func(xui.Context ui, xui.Proxy proxy, xui.Font font)
+TextFrame.draw(func(xui.Context ui, xui.Font font)
     auto document = xui.createDocument()
     try
         auto view = TextStudy.selectionView(ui, document)
-        auto surface = proxy.createSurfaceRGBA(128, 64, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+        auto surface = ui.createSurfaceRGBA(128, 64, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
         try
-            proxy.clearSurface(surface, c_uint(0xFFFFFFFF))
+            ui.clearSurface(surface, c_uint(0xFFFFFFFF))
             ui.render(surface)
-            string before = TextFrame.pixelHex(proxy, surface)
+            string before = TextFrame.pixelHex(surface)
 
             bool addText = true
             if addText then
                 TextStudy.addSpans(document, "fi", true)
                 assert ui.update(0) == xui.XUI_OK
             end
-            proxy.clearSurface(surface, c_uint(0xFFFFFFFF))
+            ui.clearSurface(surface, c_uint(0xFFFFFFFF))
             ui.render(surface)
-            println(TextFrame.pixelHex(proxy, surface) != before)
+            println(TextFrame.pixelHex(surface) != before)
         finally
             surface.close()
         end

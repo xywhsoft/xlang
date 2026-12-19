@@ -9,7 +9,7 @@ from "./fixture.xl" import NoticeLesson
 import xge
 from "./graphics_fixture.xl" import NoticeFrame
 
-NoticeFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+NoticeFrame.run(func(xui.Context ui, xui.Widget root)
     auto list = ui.messageListNative()
     list.addNode("normal", "普通记录")
     list.addNode("system", "系统记录", type=xui.XUI_MESSAGE_NODE_SYSTEM)
@@ -18,7 +18,7 @@ NoticeFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
     list.setNodeRenderer(func(xui.CallbackWidget sender, c_int index, xui.CallbackConstMessageNode node,
             xui.CallbackDrawContext draw, xui.Rect bounds, c_int state) as c_int
         if node.kind != xui.XUI_MESSAGE_NODE_SYSTEM then return 0 end
-        proxy.fillRect(draw, bounds, c_uint(0x3B82F6FF))
+        xui.fillRect(draw, bounds, c_uint(0x3B82F6FF))
         painted = true
         return 1
     end)
@@ -27,14 +27,14 @@ NoticeFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
     auto world = list.getWorldRect()
     int x = int(world.fX + row.fX + row.fW / 2)
     int y = int(world.fY + row.fY + row.fH / 2)
-    auto target = proxy.createSurfaceRGBA(480, 320, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+    auto target = ui.createSurfaceRGBA(480, 320, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
     try
-        proxy.clearSurface(target, c_uint(0xFFFFFFFF))
+        ui.clearSurface(target, c_uint(0xFFFFFFFF))
         ui.render(target)
         assert xge.flush() == xge.XGE_OK
         Buffer pixels = Buffer()
         assert pixels.resize(480 * 320 * 4)
-        proxy.readSurfaceRGBA(target, pixels)
+        xui.readSurfaceRGBA(target, pixels)
         println(painted)
         println(string.slice(codec.hexEncode(pixels.toBytes()), (y * 480 + x) * 8, 8))
     finally

@@ -7,7 +7,7 @@
 import xui
 from "./fixture.xl" import EditorLesson
 
-EditorLesson.run(func(xui.Context ui, xui.CodeEdit editor, xui.Proxy proxy)
+EditorLesson.run(func(xui.Context ui, xui.CodeEdit editor)
     assert editor.setLanguage("c") == xui.XUI_OK
     assert editor.setText("return (1 + 2);") == xui.XUI_OK
     editor.setBracketMatching(1)

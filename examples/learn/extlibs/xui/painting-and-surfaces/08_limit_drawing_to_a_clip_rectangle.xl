@@ -9,25 +9,25 @@ from "./fixture.xl" import PaintLesson
 import xge
 from "./graphics_fixture.xl" import PaintFrame
 
-PaintFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
-    auto surface = proxy.createSurfaceRGBA(2, 1, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+PaintFrame.run(func(xui.Context ui, xui.Widget root)
+    auto surface = ui.createSurfaceRGBA(2, 1, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
     try
-        proxy.clearSurface(surface, c_uint(0x202020FF))
-        auto draw = proxy.beginDraw(surface)
+        ui.clearSurface(surface, c_uint(0x202020FF))
+        auto draw = xui.beginDraw(surface)
         try
-            proxy.setClip(draw, PaintLesson.rect(0, 0, 1, 1))
-            auto region, clipped = proxy.clip(draw)
+            xui.setClip(draw, PaintLesson.rect(0, 0, 1, 1))
+            auto region, clipped = xui.clip(draw)
             println(clipped != 0)
-            proxy.fillRect(draw, PaintLesson.rect(0, 0, 2, 1), c_uint(0x2476B8FF))
-            proxy.clearClip(draw)
-            auto restored, enabled = proxy.clip(draw)
+            xui.fillRect(draw, PaintLesson.rect(0, 0, 2, 1), c_uint(0x2476B8FF))
+            xui.clearClip(draw)
+            auto restored, enabled = xui.clip(draw)
             println(enabled != 0)
             draw.finish()
         finally
             draw.close()
         end
         assert xge.flush() == xge.XGE_OK
-        println(PaintLesson.rgba(proxy, surface))
+        println(PaintLesson.rgba(surface))
     finally
         surface.close()
     end

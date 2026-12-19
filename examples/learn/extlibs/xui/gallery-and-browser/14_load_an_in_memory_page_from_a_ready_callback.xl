@@ -38,7 +38,7 @@ GalleryFrame.run(func(xui.Context ui, xui.Widget root) as c_int
         deadline = time.monotonic() + uint64(12000)
     end
 
-    assert ui.proxyXgePumpInput() == xui.XUI_OK
+    assert ui.pumpInput() == xui.XUI_OK
     assert ui.dispatchPendingEvents() == xui.XUI_OK
     assert ui.update(c_float(xge.getDelta())) == xui.XUI_OK
     ticks += 1

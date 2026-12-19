@@ -7,7 +7,7 @@ import xui
 from xui import Resource, Surface
 from "./image_fixture.xl" import ImageFixture
 
-ImageFixture.run(func(xui.Proxy proxy, xui.Context ui)
+ImageFixture.run(func(xui.Context ui)
     auto request = xui.loadDocumentImageFileAsync(ui, "badge", ImageFixture.badgePath())
     try
         auto status = ImageFixture.complete(request)
@@ -18,7 +18,7 @@ ImageFixture.run(func(xui.Proxy proxy, xui.Context ui)
         println(entry.name)
         auto surface = entry.surface() as Surface
         try
-            println(proxy.surfaceDesc(surface).iHeight)
+            println(xui.surfaceDesc(surface).iHeight)
         finally
             surface.close()
             entry.remove()

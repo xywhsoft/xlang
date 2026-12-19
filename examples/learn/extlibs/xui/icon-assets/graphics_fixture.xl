@@ -9,11 +9,11 @@ export class IconFrame
             xge.run(func() as c_int
                 assert xge.begin() == xge.XGE_OK
                 try
-                    IconLesson.run(func(xui.Context ui, xui.Proxy proxy)
-                        auto font = proxy.loadSystemFont(14)
+                    IconLesson.run(func(xui.Context ui)
+                        auto font = ui.loadSystemFont(14)
                         try
                             ui.setDefaultFont(font)
-                            body(ui, proxy)
+                            body(ui)
                         finally
                             font.close()
                         end

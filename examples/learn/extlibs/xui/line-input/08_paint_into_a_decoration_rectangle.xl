@@ -9,7 +9,7 @@ from "./fixture.xl" import InputLesson
 import xge
 from "./graphics_fixture.xl" import InputFrame
 
-InputFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+InputFrame.run(func(xui.Context ui, xui.Widget root)
     auto input = ui.inputNative()
     InputLesson.place(root, input)
     int paintedWidth = 0
@@ -17,7 +17,7 @@ InputFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
         xui.XUI_INPUT_DECORATION_CUSTOM_PAINT, width=18,
         paint=func(xui.CallbackWidget sender, xui.CallbackInputDecoration item, xui.CallbackDrawContext draw, xui.Rect area, c_uint state) as c_int
             paintedWidth = int(area.fW)
-            proxy.fillRect(draw, area, c_uint(0x279E67FF))
+            xui.fillRect(draw, area, c_uint(0x279E67FF))
             return xui.XUI_OK
         end)
     assert ui.layout() == xui.XUI_OK
@@ -26,15 +26,15 @@ InputFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
     auto world = input.getWorldRect()
     int sampleX = int(world.fX + bounds.fX + bounds.fW / 2)
     int sampleY = int(world.fY + bounds.fY + bounds.fH / 2)
-    auto target = proxy.createSurfaceRGBA(240, 120, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+    auto target = ui.createSurfaceRGBA(240, 120, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
     try
-        proxy.clearSurface(target, c_uint(0x000000FF))
+        ui.clearSurface(target, c_uint(0x000000FF))
         assert ui.invalidateAll() == xui.XUI_OK
         ui.render(target)
         assert xge.flush() == xge.XGE_OK
         auto rgba = Buffer()
         assert rgba.resize(240 * 120 * 4)
-        proxy.readSurfaceRGBA(target, rgba)
+        xui.readSurfaceRGBA(target, rgba)
         println(paintedWidth)
         println(string.slice(codec.hexEncode(rgba.toBytes()), (sampleY * 240 + sampleX) * 8, 8))
     finally

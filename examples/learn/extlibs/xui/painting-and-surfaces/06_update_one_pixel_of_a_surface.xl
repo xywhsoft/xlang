@@ -7,16 +7,16 @@
 import xui
 from "./fixture.xl" import PaintLesson
 
-PaintLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
-    auto surface = proxy.createSurfaceRGBA(2, 1, b"\x24\x76\xb8\xff\xaa\x33\x22\xff")
+PaintLesson.run(func(xui.Context ui, xui.Widget root)
+    auto surface = ui.createSurfaceRGBA(2, 1, b"\x24\x76\xb8\xff\xaa\x33\x22\xff")
     try
         xui.RectI region
         region.iX = 1
         region.iY = 0
         region.iW = 1
         region.iH = 1
-        proxy.updateSurfaceRGBA(surface, region, b"\x32\x88\x5f\xff")
-        println(PaintLesson.rgba(proxy, surface))
+        xui.updateSurfaceRGBA(surface, region, b"\x32\x88\x5f\xff")
+        println(PaintLesson.rgba(surface))
     finally
         surface.close()
     end

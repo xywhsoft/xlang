@@ -9,7 +9,7 @@ from "./fixture.xl" import DataStudy
 import xge
 from "./graphics_fixture.xl" import DataFrame
 
-DataFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+DataFrame.run(func(xui.Context ui, xui.Widget root)
     auto xs = [c_double(2), c_double(5), c_double(8)]
     auto ys = [c_double(2), c_double(6), c_double(9)]
     auto chart = DataStudy.plot(ui, root, xs, ys)
@@ -26,7 +26,7 @@ DataFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
     assert ui.inputPointerMove(c_int(int(world.fX) + int(point.fX + 0.5)),
         c_int(int(world.fY) + int(point.fY + 0.5)), c_uint(0)) == xui.XUI_OK
     assert ui.dispatchPendingEvents() == xui.XUI_OK
-    auto surface = proxy.createSurfaceRGBA(360, 240, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+    auto surface = ui.createSurfaceRGBA(360, 240, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
     try
         ui.render(surface)
         println(lastTip)

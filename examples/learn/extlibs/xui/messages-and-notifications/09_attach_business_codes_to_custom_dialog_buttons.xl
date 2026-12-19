@@ -10,7 +10,7 @@ from "./fixture.xl" import NoticeLesson
 import xge
 from "./graphics_fixture.xl" import NoticeFrame
 
-NoticeFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+NoticeFrame.run(func(xui.Context ui, xui.Widget root)
     auto box = xui.createMsgBox(ui, "保存方式", "选择要保存到的位置。")
     try
         array<c_int> codes = [90, 91]

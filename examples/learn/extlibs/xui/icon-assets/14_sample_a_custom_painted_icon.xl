@@ -9,7 +9,7 @@ from "./fixture.xl" import IconLesson
 import xge
 from "./graphics_fixture.xl" import IconFrame
 
-IconFrame.run(func(xui.Context ui, xui.Proxy proxy)
+IconFrame.run(func(xui.Context ui)
     auto category = xui.createIconCategory(ui, "markers", xui.iconCategoryDescDefault())
     bool drawn = false
     auto icon = category.addCustom("square", func(xui.CallbackIcon item, xui.CallbackPainter painter,
@@ -18,9 +18,9 @@ IconFrame.run(func(xui.Context ui, xui.Proxy proxy)
         drawn = true
         return xui.XUI_OK
     end)
-    auto target = proxy.createSurfaceRGBA(16, 16, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+    auto target = ui.createSurfaceRGBA(16, 16, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
     try
-        auto draw = proxy.beginDraw(target)
+        auto draw = xui.beginDraw(target)
         try
             ui.withPainter(draw, func(xui.CallbackPainter painter) as c_int
                 painter.drawIcon(icon, IconLesson.rect(0, 0, 16, 16), xui.iconDrawDescDefault())
@@ -33,7 +33,7 @@ IconFrame.run(func(xui.Context ui, xui.Proxy proxy)
         assert xge.flush() == xge.XGE_OK
         Buffer rgba = Buffer()
         assert rgba.resize(16 * 16 * 4)
-        proxy.readSurfaceRGBA(target, rgba)
+        xui.readSurfaceRGBA(target, rgba)
         println(drawn)
         println(string.slice(codec.hexEncode(rgba.toBytes()), (8 * 16 + 8) * 8, 8))
     finally

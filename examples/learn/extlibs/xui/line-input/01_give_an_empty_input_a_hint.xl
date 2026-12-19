@@ -7,7 +7,7 @@
 import xui
 from "./fixture.xl" import InputLesson
 
-InputLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+InputLesson.run(func(xui.Context ui, xui.Widget root)
     auto input = ui.inputNative()
     assert input.setPlaceholder("先输入城市") == xui.XUI_OK
     println(input.getPlaceholder() ?? "")

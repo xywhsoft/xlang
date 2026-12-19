@@ -7,7 +7,7 @@
 import xui
 from "./fixture.xl" import EditorLesson
 
-EditorLesson.run(func(xui.Context ui, xui.CodeEdit editor, xui.Proxy proxy)
+EditorLesson.run(func(xui.Context ui, xui.CodeEdit editor)
     assert editor.setText("int a;\nint b;\nint c;") == xui.XUI_OK
     assert editor.setMinimap(1, 72) == xui.XUI_OK
     assert ui.layout() == xui.XUI_OK

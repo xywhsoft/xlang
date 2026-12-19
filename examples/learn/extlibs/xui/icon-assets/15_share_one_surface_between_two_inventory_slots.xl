@@ -8,11 +8,11 @@ import xui
 from xui import Surface
 from "./fixture.xl" import IconLesson
 
-IconLesson.run(func(xui.Context ui, xui.Proxy proxy)
+IconLesson.run(func(xui.Context ui)
     auto grid = ui.inventoryGridNative()
     grid.setSlotCount(2)
     auto bounds = IconLesson.rect(0, 0, 1, 1)
-    auto surface = proxy.createSurfaceRGBA(1, 1, b"\x2a\x86\xb9\xff")
+    auto surface = ui.createSurfaceRGBA(1, 1, b"\x2a\x86\xb9\xff")
     try
         grid.setSlotIcon(0, surface, bounds)
         grid.setSlotIcon(1, surface, bounds)
@@ -32,7 +32,7 @@ IconLesson.run(func(xui.Context ui, xui.Proxy proxy)
     auto held = second as Surface
     try
         Buffer pixel = Buffer(b"\0\0\0\0")
-        proxy.readSurfaceRGBA(held, pixel)
+        xui.readSurfaceRGBA(held, pixel)
         println(hasFirst)
         println(codec.hexEncode(pixel.toBytes()))
     finally

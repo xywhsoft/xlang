@@ -237,7 +237,7 @@
 
 | 原版脚本 | 逐课入口 | 原版重点 |
 | --- | --- | --- |
-| `custom_proxy_rgba.xl` | [创建一个 RGBA 像素并读回四个通道](document-images/01_round_trip_one_pixel_in_memory.xl) | 原版用一个像素解释内存后端的 RGBA 读写回调。 |
+| `surface_pixels.xl` | [创建一个 RGBA 像素并读回四个通道](document-images/01_round_trip_one_pixel_in_memory.xl) | 原版更新第二个像素并读取完整表面。 |
 | `document_image_resource.xl` | [从 PNG 字节建立一个有名称的表面资源](document-images/02_decode_png_bytes_into_a_surface_resource.xl)、[加载本地图片，再通过名称查询登记表](document-images/03_look_up_a_document_image_loaded_from_disk.xl)、[从 Markdown 图片节点读取资源名并在上下文中查询](document-images/04_resolve_a_markdown_image_name_in_the_context.xl) | 原版把本地文件登记为命名图片，再由 Markdown 引用。 |
 | `named_resources.xl` | [加载本地图片，再通过名称查询登记表](document-images/03_look_up_a_document_image_loaded_from_disk.xl)、[登记同名新图片时保留原来的表面引用](document-images/05_keep_the_old_surface_when_a_resource_is_replaced.xl) | 原版用登记表中的表面为图标选择器提供图片。 |
 | `resource_reservation.xl` | [观察临时保留如何改变资源引用计数](document-images/06_observe_a_scoped_resource_reservation.xl) | 原版展示显式引用和回调作用域中的临时保留。 |

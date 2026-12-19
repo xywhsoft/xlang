@@ -7,7 +7,7 @@ import xui
 from xui import Resource
 from "./image_fixture.xl" import ImageFixture
 
-ImageFixture.run(func(xui.Proxy proxy, xui.Context ui)
+ImageFixture.run(func(xui.Context ui)
     string asset = ImageFixture.badgePath()
     // 传入由调用方选定的本地路径。后续查询使用资源名。
     xui.loadDocumentImageFile(ui, "badge", asset)

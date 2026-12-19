@@ -10,7 +10,7 @@ from "./fixture.xl" import PickerLesson
 import xge
 from "./graphics_fixture.xl" import PickerFrame
 
-PickerFrame.run(func(xui.Context ui, xui.Proxy proxy)
+PickerFrame.run(func(xui.Context ui)
     auto picker = ui.colorPickerNative()
     assert picker.setColor(c_uint(0x3C9AE8FF)) == xui.XUI_OK
     picker.setPalette(Buffer(b"\xff\xe8\x9a\x3c\xff\x55\x88\x22"))

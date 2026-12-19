@@ -9,7 +9,7 @@ from "./fixture.xl" import EditorLesson
 import xge
 from "./graphics_fixture.xl" import EditorFrame
 
-EditorFrame.run(func(xui.Context ui, xui.CodeEdit editor, xui.Proxy proxy)
+EditorFrame.run(func(xui.Context ui, xui.CodeEdit editor)
     int before = -1
     int after = -1
     editor.setInputHandler(func(xui.CallbackWidget widget, xui.CallbackConstCodeInputEvent event,

@@ -10,7 +10,7 @@ import xge
 from "./graphics_fixture.xl" import IconFrame
 from "./file_fixture.xl" import IconFileLesson
 
-IconFrame.run(func(xui.Context ui, xui.Proxy proxy)
+IconFrame.run(func(xui.Context ui)
     auto category = xui.createIconCategory(ui, "badges", xui.iconCategoryDescDefault())
     bytes png = IconFileLesson.samplePng()
     IconFileLesson.withFile("strip.png", png, func(string filename)

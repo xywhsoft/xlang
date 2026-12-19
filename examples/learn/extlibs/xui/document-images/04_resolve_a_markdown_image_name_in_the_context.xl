@@ -7,7 +7,7 @@ import xui
 from xui import Resource
 from "./image_fixture.xl" import ImageFixture
 
-ImageFixture.run(func(xui.Proxy proxy, xui.Context ui)
+ImageFixture.run(func(xui.Context ui)
     auto badge = xui.loadDocumentImageFileResource(ui, "lesson-badge", ImageFixture.badgePath()) as Resource
     try
         auto document = xui.createDocument(profile=c_uint(xui.XUI_DOCUMENT_MARKDOWN))

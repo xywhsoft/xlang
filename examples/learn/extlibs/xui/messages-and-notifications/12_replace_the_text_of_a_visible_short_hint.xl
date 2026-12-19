@@ -7,7 +7,7 @@
 import xui
 from "./fixture.xl" import NoticeLesson
 
-NoticeLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+NoticeLesson.run(func(xui.Context ui, xui.Widget root)
     auto tip = xui.createMsgTip(ui)
     try
         tip.show(xui.XUI_MSGTIP_ICON_INFO, "正在保存", 2)

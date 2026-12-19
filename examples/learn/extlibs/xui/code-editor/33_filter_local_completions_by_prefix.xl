@@ -6,42 +6,37 @@
 import xui
 
 func main(...) as int
-    auto proxy = xui.createProxy()
+    auto ui = xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
     try
-        auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+        auto editor = ui.codeEditNative()
+        auto providers = xui.createCodeProviderSet()
         try
-            auto editor = ui.codeEditNative()
-            auto providers = xui.createCodeProviderSet()
-            try
-                providers.setCompletionProvider(func(xui.CallbackWidget widget, c_int offset,
-                    xui.CodeCompletionReply reply) as c_int
-                    if reply.prefix() == "pr" then
-                        reply.add("print", insertText = "print()")
-                        reply.add("println", insertText = "println()")
-                    end
-                    return xui.XUI_OK
-                end)
+            providers.setCompletionProvider(func(xui.CallbackWidget widget, c_int offset,
+                xui.CodeCompletionReply reply) as c_int
+                if reply.prefix() == "pr" then
+                    reply.add("print", insertText = "print()")
+                    reply.add("println", insertText = "println()")
+                end
+                return xui.XUI_OK
+            end)
 
-                string prefix = "pr"
-                auto saved = providers.requestCompletion(editor, c_int(string.byteLen(prefix)), prefix, 8)
-                try
-                    println(int(saved.count()))
-                    for index in range(int(saved.count()))
-                        auto label, insertion, _, _, _, _, _, _, _, _, _ = saved.item(c_int(index))
-                        println(label)
-                        println(insertion ?? "")
-                    end
-                finally
-                    saved.close()
+            string prefix = "pr"
+            auto saved = providers.requestCompletion(editor, c_int(string.byteLen(prefix)), prefix, 8)
+            try
+                println(int(saved.count()))
+                for index in range(int(saved.count()))
+                    auto label, insertion, _, _, _, _, _, _, _, _, _ = saved.item(c_int(index))
+                    println(label)
+                    println(insertion ?? "")
                 end
             finally
-                providers.close()
+                saved.close()
             end
         finally
-            ui.close()
+            providers.close()
         end
     finally
-        proxy.close()
+        ui.close()
     end
     return 0
 end

@@ -9,7 +9,7 @@ from "./fixture.xl" import PickerLesson
 import xge
 from "./graphics_fixture.xl" import PickerFrame
 
-PickerFrame.run(func(xui.Context ui, xui.Proxy proxy)
+PickerFrame.run(func(xui.Context ui)
     auto picker = ui.datePickerNative()
     picker.setMode(xui.XUI_DATE_PICKER_MODE_DATE)
     picker.setValue(time.parse("2024-02-15 00:00:00"))

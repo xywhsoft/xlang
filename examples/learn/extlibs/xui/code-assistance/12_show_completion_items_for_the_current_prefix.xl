@@ -9,7 +9,7 @@ from "./fixture.xl" import EditorLesson
 import xge
 from "./graphics_fixture.xl" import EditorFrame
 
-EditorFrame.run(func(xui.Context ui, xui.CodeEdit editor, xui.Proxy proxy)
+EditorFrame.run(func(xui.Context ui, xui.CodeEdit editor)
     assert editor.setText("su") == xui.XUI_OK
     assert editor.editSetSelection(2, 2) == xui.XUI_OK
     auto revision, offset = editor.getCompletionPosition()

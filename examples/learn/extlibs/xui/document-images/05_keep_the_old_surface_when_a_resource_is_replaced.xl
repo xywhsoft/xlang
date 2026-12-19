@@ -7,7 +7,7 @@ import xui
 from xui import Resource, Surface
 from "./image_fixture.xl" import ImageFixture
 
-ImageFixture.run(func(xui.Proxy proxy, xui.Context ui)
+ImageFixture.run(func(xui.Context ui)
     auto first = xui.loadDocumentImageFileResource(ui, "badge", ImageFixture.badgePath()) as Resource
     c_uint generation = first.generation
     auto oldSurface = first.surface() as Surface
@@ -17,7 +17,7 @@ ImageFixture.run(func(xui.Proxy proxy, xui.Context ui)
         for column in range(replacementWidth)
             pixels.append(b"\xff\x80\0\xff")
         end
-        auto replacement = proxy.createSurfaceRGBA(c_int(replacementWidth), 1, pixels)
+        auto replacement = ui.createSurfaceRGBA(c_int(replacementWidth), 1, pixels)
         try
             ui.setSurfaceResource("badge", replacement)
         finally
@@ -27,8 +27,8 @@ ImageFixture.run(func(xui.Proxy proxy, xui.Context ui)
         auto active = current.surface() as Surface
         try
             println(current.generation != generation)
-            println(proxy.surfaceDesc(oldSurface).iWidth)
-            println(proxy.surfaceDesc(active).iWidth)
+            println(xui.surfaceDesc(oldSurface).iWidth)
+            println(xui.surfaceDesc(active).iWidth)
         finally
             active.close()
             current.remove()

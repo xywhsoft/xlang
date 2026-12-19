@@ -7,7 +7,7 @@
 import xui
 from "./fixture.xl" import NoticeLesson
 
-NoticeLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+NoticeLesson.run(func(xui.Context ui, xui.Widget root)
     auto toast = xui.createToast(ui)
     try
         c_int expired = -1

@@ -1,12 +1,12 @@
 # XUI 几何、自定义绘制与表面
 
-先用路径和控件矩形理解坐标，再把图形画到表面并读回像素。最后用自绘控件和自定义后端观察状态、回调及资源所有权。
+先用路径和控件矩形理解坐标，再把图形画到表面并读回像素。最后用自绘控件和共享上下文观察状态、像素覆盖及资源所有权。
 
 初次使用 XUI 可以先[建立一条无窗口路径](../01_headless_path.xl)，再[读取布局后的控件世界坐标](../02_read_widget_world_position.xl)。
 
 ## 运行条件
 
-所有课程使用 xlang 0.6.2 和 XUI 3.0.0（ABI 2）。第 04、07–15 课还需要同版本的 XGE 图形后端。Linux 上可用 X11 会话或 Xvfb，第 04、15 课还需要可用的系统字体。课程读取固定布局和像素，执行结束后自行退出。
+所有课程使用 xlang 0.6.2 和 XUI 3.0.0（ABI 2）。第 04、07–15、17–18 课还需要同版本的 XGE 图形后端。Linux 上可用 X11 会话或 Xvfb，第 04、15 课还需要可用的系统字体。课程读取固定布局和像素，执行结束后自行退出。
 
 从对应发行根目录运行，保留同目录下的 `fixture.xl` 和 `graphics_fixture.xl`。
 
@@ -42,16 +42,16 @@
 | [把路径从视图框映射到表面](11_map_a_vector_path_from_view_box_to_surface.xl) | 用 XUI 打开绘制会话，在目标表面绘制经 XGE 缩放的矢量路径。 |
 | [让图像控件保留绑定的源表面](12_let_an_image_widget_retain_its_source_surface.xl) | 释放调用方句柄后，通过控件绘制验证它持有的源表面。 |
 
-## 控件自绘与后端回调
+## 控件自绘与像素验证
 
 | 课程 | 观察点 |
 | --- | --- |
 | [共享绘制函数并读取各自的控件状态](13_paint_two_widgets_from_their_own_state.xl) | 从回调实参取得当前实例的颜色。 |
 | [修改状态后刷新控件的绘制缓存](14_invalidate_a_widget_after_updating_its_state.xl) | 使绘制结果失效后再次采样同一点。 |
 | [用自绘回调接管树节点的预留图标](15_paint_the_reserved_icon_of_each_tree_node.xl) | 用节点标识核对进入图标回调的节点。 |
-| [在自定义后端接收下一帧请求](16_observe_a_frame_request_in_a_custom_proxy.xl) | 在无窗口后端读取调度所用的等待时间。 |
-| [在表面创建回调中保留请求尺寸](17_attach_requested_dimensions_to_a_mock_surface.xl) | 通过表面后端值读回创建时保存的数据。 |
-| [在绘制会话结束回调中取回后端数据](18_carry_a_backend_value_to_the_draw_end_callback.xl) | 在开始回调中绑定数据，再在结束回调中读回。 |
+| [设置按钮圆角](16_choose_a_button_radius.xl) | 比较默认半径和修改后的半径，验证布局宽度保持不变。 |
+| [在两个上下文间共享表面](17_share_a_surface_between_contexts.xl) | 查看共享缩放和独立的资源引用。 |
+| [验证胶囊像素](18_check_capsule_pixels.xl) | 读取胶囊角点与中心的 RGBA 值。 |
 
 先练习绘图坐标、目标、裁剪和状态范围，再学习控件重绘。课程编排参考 [Qt QPainter](https://doc.qt.io/qt-6/qpainter.html) 与 [Godot CanvasItem](https://docs.godotengine.org/en/stable/classes/class_canvasitem.html)。
 

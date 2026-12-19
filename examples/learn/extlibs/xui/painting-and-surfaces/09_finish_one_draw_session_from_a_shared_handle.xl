@@ -9,10 +9,10 @@ from "./fixture.xl" import PaintLesson
 import xge
 from "./graphics_fixture.xl" import PaintFrame
 
-PaintFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
-    auto surface = proxy.createSurfaceRGBA(1, 1, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+PaintFrame.run(func(xui.Context ui, xui.Widget root)
+    auto surface = ui.createSurfaceRGBA(1, 1, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
     try
-        auto draw = proxy.beginDraw(surface)
+        auto draw = xui.beginDraw(surface)
         try
             auto retained = draw.share()
             try

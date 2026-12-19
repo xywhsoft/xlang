@@ -7,7 +7,7 @@ import xui
 from xui import WidgetType
 from "./view_fixture.xl" import ViewFixture
 
-ViewFixture.run("Tea\n", func(xui.Proxy proxy, xui.Context ui, xui.Document document)
+ViewFixture.run("Tea\n", func(xui.Context ui, xui.Document document)
     auto editor = xui.createDocumentEditor(ui, document)
     ViewFixture.attach(ui, editor)
     auto view = xui.createDocumentView(ui, document)

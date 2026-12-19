@@ -1,6 +1,6 @@
 import xui
 
-export typedef PaintBody = func(xui.Context, xui.Widget, xui.Proxy)
+export typedef PaintBody = func(xui.Context, xui.Widget)
 
 export class PaintLesson
     static func rect(c_int x, c_int y, c_int width, c_int height) as xui.Rect
@@ -18,28 +18,23 @@ export class PaintLesson
     end
 
     static func run(PaintBody body)
-        auto proxy = xui.createProxy()
+        auto ui = xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
         try
-            auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
-            try
-                auto root = ui.widget()
-                assert root.setRect(PaintLesson.rect(0, 0, 400, 280)) == xui.XUI_OK
-                assert ui.setRootWidget(root) == xui.XUI_OK
-                ui.setViewportSize(400, 280)
-                body(ui, root, proxy)
-            finally
-                ui.close()
-            end
+            auto root = ui.widget()
+            assert root.setRect(PaintLesson.rect(0, 0, 400, 280)) == xui.XUI_OK
+            assert ui.setRootWidget(root) == xui.XUI_OK
+            ui.setViewportSize(400, 280)
+            body(ui, root)
         finally
-            proxy.close()
+            ui.close()
         end
     end
 
-    static func rgba(xui.Proxy proxy, xui.Surface surface) as string
-        auto info = proxy.surfaceDesc(surface)
+    static func rgba(xui.Surface surface) as string
+        auto info = xui.surfaceDesc(surface)
         Buffer pixels = Buffer()
         assert pixels.resize(int(info.iWidth) * int(info.iHeight) * 4)
-        proxy.readSurfaceRGBA(surface, pixels)
+        xui.readSurfaceRGBA(surface, pixels)
         return codec.hexEncode(pixels.toBytes())
     end
 

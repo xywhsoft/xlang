@@ -7,7 +7,7 @@
 import xui
 from "./fixture.xl" import EditorLesson
 
-EditorLesson.run(func(xui.Context ui, xui.CodeEdit editor, xui.Proxy proxy)
+EditorLesson.run(func(xui.Context ui, xui.CodeEdit editor)
     assert editor.setText("\treturn 0;") == xui.XUI_OK
     assert editor.setTabColumns(4) == xui.XUI_OK
     println(int(editor.getTabColumns()))

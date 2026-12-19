@@ -10,7 +10,7 @@ from "./fixture.xl" import IconLesson
 import xge
 from "./graphics_fixture.xl" import IconFrame
 
-IconFrame.run(func(xui.Context ui, xui.Proxy proxy)
+IconFrame.run(func(xui.Context ui)
     auto category = xui.createIconCategory(ui, "shapes", xui.iconCategoryDescDefault())
     auto box = IconLesson.rect(0, 0, 16, 16)
     auto square = category.addSvgPath("square", "M0 0 H16 V16 H0 Z", box)

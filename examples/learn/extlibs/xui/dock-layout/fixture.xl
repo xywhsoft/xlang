@@ -19,24 +19,19 @@ export class DockLesson
     end
 
     static func run(DockBody body)
-        auto proxy = xui.createProxy()
+        auto ui = xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
         try
-            auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
-            try
-                auto root = ui.widget()
-                auto dock = ui.dockPanelNative()
-                root.setFlowMode(xui.XUI_FLOW_ABSOLUTE)
-                assert root.setRect(DockLesson.rect(0, 0, 800, 600)) == xui.XUI_OK
-                assert dock.setRect(DockLesson.rect(20, 30, 600, 400)) == xui.XUI_OK
-                assert root.addChild(dock) == xui.XUI_OK
-                assert ui.setRootWidget(root) == xui.XUI_OK
-                ui.setViewportSize(800, 600)
-                body(ui, dock)
-            finally
-                ui.close()
-            end
+            auto root = ui.widget()
+            auto dock = ui.dockPanelNative()
+            root.setFlowMode(xui.XUI_FLOW_ABSOLUTE)
+            assert root.setRect(DockLesson.rect(0, 0, 800, 600)) == xui.XUI_OK
+            assert dock.setRect(DockLesson.rect(20, 30, 600, 400)) == xui.XUI_OK
+            assert root.addChild(dock) == xui.XUI_OK
+            assert ui.setRootWidget(root) == xui.XUI_OK
+            ui.setViewportSize(800, 600)
+            body(ui, dock)
         finally
-            proxy.close()
+            ui.close()
         end
     end
 end

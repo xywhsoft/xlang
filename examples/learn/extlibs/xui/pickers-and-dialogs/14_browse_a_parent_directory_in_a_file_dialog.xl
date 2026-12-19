@@ -8,7 +8,7 @@ import xui
 from "./fixture.xl" import PickerLesson
 from "./file_fixture.xl" import FileLesson
 
-PickerLesson.run(func(xui.Context ui, xui.Proxy proxy)
+PickerLesson.run(func(xui.Context ui)
     FileLesson.inSampleDirectory(func(string sample)
         string drafts = path.join(sample, "drafts")
         assert dir.create(drafts)

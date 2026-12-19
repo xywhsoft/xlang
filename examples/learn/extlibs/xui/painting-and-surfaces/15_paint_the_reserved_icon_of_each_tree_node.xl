@@ -9,7 +9,7 @@ from "./fixture.xl" import PaintLesson
 import xge
 from "./graphics_fixture.xl" import PaintFrame
 
-PaintFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+PaintFrame.run(func(xui.Context ui, xui.Widget root)
     auto tree = ui.treeViewNative()
     PaintLesson.place(root, tree, 20, 20, 280, 150)
     xui.TreeNodeState folder
@@ -30,15 +30,15 @@ PaintFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
             xui.Rect area, c_int state) as c_int
         if id == 1 then
             paintedFolder = area.fW > 0
-            proxy.fillRect(draw, area, c_uint(0xD19232FF))
+            xui.fillRect(draw, area, c_uint(0xD19232FF))
         else
             paintedChild = area.fW > 0
-            proxy.fillRect(draw, area, c_uint(0x32885FFF))
+            xui.fillRect(draw, area, c_uint(0x32885FFF))
         end
         return 1
     end)
     assert ui.layout() == xui.XUI_OK
-    auto target = proxy.createSurfaceRGBA(400, 280, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+    auto target = ui.createSurfaceRGBA(400, 280, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
     try
         ui.render(target)
         println(paintedFolder)

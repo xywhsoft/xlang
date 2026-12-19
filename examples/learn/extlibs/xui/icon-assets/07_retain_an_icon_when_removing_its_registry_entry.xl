@@ -7,7 +7,7 @@
 import xui
 from "./fixture.xl" import IconLesson
 
-IconLesson.run(func(xui.Context ui, xui.Proxy proxy)
+IconLesson.run(func(xui.Context ui)
     auto category = xui.createIconCategory(ui, "actions", xui.iconCategoryDescDefault())
     auto icon = category.addSvgPath("open", "M0 2 H16 V14 H0 Z", IconLesson.rect(0, 0, 16, 16))
     auto reference = icon.retain()

@@ -8,7 +8,7 @@ import xui
 from "./fixture.xl" import DataStudy
 from xui import Menu
 
-DataStudy.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+DataStudy.run(func(xui.Context ui, xui.Widget root)
     auto fileMenu = ui.menuNative()
     fileMenu.addItem("Open", value=1)
     auto helpMenu = ui.menuNative()

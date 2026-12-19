@@ -7,7 +7,7 @@
 import xui
 from "./fixture.xl" import TextStudy
 
-TextStudy.withFont(func(xui.Context ui, xui.Proxy proxy, xui.Font font)
+TextStudy.withFont(func(xui.Context ui, xui.Font font)
     auto word = xui.measureTextLayout(ui, font, "AA ")
     auto layout = xui.createTextLayout(ui, font, "AA AA", c_float(word.fX + 1), 0, xui.XUI_TEXT_WRAP_WORD)
     try

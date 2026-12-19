@@ -9,7 +9,7 @@ from "./fixture.xl" import IconLesson
 import xge
 from "./graphics_fixture.xl" import IconFrame
 
-IconFrame.run(func(xui.Context ui, xui.Proxy proxy)
+IconFrame.run(func(xui.Context ui)
     auto category = xui.createIconCategory(ui, "shapes", xui.iconCategoryDescDefault())
     auto triangle = category.addSvgPathWithMetadata("triangle", "M0 0 L16 0 L8 16 Z",
         IconLesson.rect(0, 0, 16, 16), displayName="三角形")
@@ -23,7 +23,7 @@ IconFrame.run(func(xui.Context ui, xui.Proxy proxy)
         return label
     end)
     IconLesson.place(ui, picker)
-    auto target = proxy.createSurfaceRGBA(480, 320, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+    auto target = ui.createSurfaceRGBA(480, 320, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
     try
         ui.render(target)
         println(label)

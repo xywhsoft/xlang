@@ -5,16 +5,11 @@ export typedef EditLessonBody = func(Context)
 
 export class EditLesson
     static func run(EditLessonBody body)
-        auto proxy = xui.createProxy()
+        auto ui = xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
         try
-            auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
-            try
-                body(ui)
-            finally
-                ui.close()
-            end
+            body(ui)
         finally
-            proxy.close()
+            ui.close()
         end
     end
 end

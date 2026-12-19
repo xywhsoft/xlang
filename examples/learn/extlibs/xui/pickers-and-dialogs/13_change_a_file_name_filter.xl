@@ -8,7 +8,7 @@ import xui
 from "./fixture.xl" import PickerLesson
 from "./file_fixture.xl" import FileLesson
 
-PickerLesson.run(func(xui.Context ui, xui.Proxy proxy)
+PickerLesson.run(func(xui.Context ui)
     FileLesson.inSampleDirectory(func(string sample)
         // 筛选字符串由显示名称和通配符组成，中间用竖线分隔。
         auto dialog = xui.createFileDialog(ui, directory=sample, filterPattern="文本|*.txt")

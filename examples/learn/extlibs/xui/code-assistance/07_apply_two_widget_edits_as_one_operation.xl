@@ -7,7 +7,7 @@
 import xui
 from "./fixture.xl" import EditorLesson
 
-EditorLesson.run(func(xui.Context ui, xui.CodeEdit editor, xui.Proxy proxy)
+EditorLesson.run(func(xui.Context ui, xui.CodeEdit editor)
     assert editor.setText("left and right") == xui.XUI_OK
     auto edits = [EditorLesson.rangeAt(0, 4), EditorLesson.rangeAt(9, 14)]
     assert editor.applyTextEdits(edits, ["A", "B"], selectionAnchor=1, selectionCaret=1) == xui.XUI_OK

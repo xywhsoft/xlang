@@ -9,7 +9,7 @@ from "./fixture.xl" import DataStudy
 import xge
 from "./graphics_fixture.xl" import DataFrame
 
-DataFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+DataFrame.run(func(xui.Context ui, xui.Widget root)
     auto xs = [c_double(2), c_double(5), c_double(8)]
     auto ys = [c_double(2), c_double(6), c_double(9)]
     auto chart = DataStudy.plot(ui, root, xs, ys)
