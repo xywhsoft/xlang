@@ -147,7 +147,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-[XSSH 接入更新策略后](#2026-12-19-xssh-更新策略)，25 个源码包共有 539 个范例、791 个测试、142 个性能测试和 147 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
+[XSSH 接入传输对象后](#2026-12-19-xssh-传输对象)，25 个源码包共有 543 个范例、800 个测试、143 个性能测试和 148 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
@@ -173,7 +173,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 4 | `xredis` | | 已映射 215 个函数、297 个常量、568 个字段和 12 种回调。双平台候选覆盖命令、回复、发布订阅、订阅恢复与自动重连、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING、自动补连、客户端缓存跟踪、ROLE、Sentinel 发现、主节点连接池与切换订阅、集群拓扑、逐次路由、节点连接池、地图刷新与托管集群客户端。工作线程回调退出问题、旧包退役和正式交付待解决。[客户端回执](../dev/release-materials/provenance/xrt-xredis-cluster-client-candidate-20261215.json) |
 | 4 | `xrpc` | | 已映射 63/63 个函数、108 个常量和 170 个字段，提供 18 个范例。方法索引可独立保留，回调按分派传入。创建和保留索引的额外分配待优化。[方法表验收记录](../dev/release-materials/provenance/xrt-rpc-methods-candidate-20261219.json) |
 | 4 | `xrudp` | | 双端候选覆盖 220/220 个函数，含端点、Peer、异步 Future 和 35 个示例。Windows 共享模块一次卸载中断的原因、Cipher 移交成本和正式交付仍待处理。[端点回执摘要](../dev/release-materials/xrudp-endpoint-20261215-index.json) |
-| 4 | `xssh` | | 已核对 586 个原生函数，语言层覆盖线格式、编解码、通道管理、回复队列、消息、收发、终端参数、通道请求、多通道集合、传输层消息、KEXINIT、传输状态和更新策略的 256 个函数、190 个常量，提供 57 个范例。其余 330 个入口、旧包替换和交付待完成。[更新策略验收记录](../dev/release-materials/provenance/xrt-ssh-rekey-candidate-20261219.json) |
+| 4 | `xssh` | | 已核对 586 个原生函数，语言层覆盖线格式、编解码、通道管理、回复队列、消息、收发、终端参数、通道请求、多通道集合、传输层消息、KEXINIT、传输状态、更新策略和传输对象的 277 个函数、194 个常量，提供 61 个范例。其余 309 个入口、旧包替换和交付待完成。[传输对象验收记录](../dev/release-materials/provenance/xrt-ssh-flow-candidate-20261219.json) |
 | 4 | `xtp` | `xws`, `xrudp` | 已映射 42/42 个原生函数、6 个内联函数、72 个常量，提供 26 个范例。TCP、TLS、WebSocket、XRUDP 写入均已有用例。TLS 的网络线程切换成本仍待优化。[双平台候选记录](../dev/release-materials/provenance/xrt-xtp-tls-candidate-20261219.json) |
 | 5 | `xllm` | | 离线及本机回环候选，71/71 有语言入口，支持同步与异步请求、取消、响应、配置、工具、借用、兼容历史、六种生命周期钩子和七种模型事件。外部引擎、证书存储和完整 Future 访问待接入。[四十三个范例](../lib/bindings/xllm/README.md) |
 | 5 | `xllm-session` | `xllm` | 离线及本机回环候选，97/97 有语言入口，含历史、分支、复制和借用请求、快照、持久化、压缩策略、模型调度、串行工具循环、渲染、事件钩子、离线驱动和逐轮模型事件。两项同名估算只计入 xllm。[五十七个范例](../lib/bindings/xllm-session/README.md) |
@@ -3392,3 +3392,22 @@ Linux x64 首次在模拟器里构建原生包时 GCC 超过 120 秒，日志保
 | 更新发送方向 | 0.022 | 0.234 | 0.023 | 0.236 |
 
 6 项均未观察到额外 XRT 分配。禁止 XRT 分配后，登记、请求和切换计数操作仍能完成。快照返回等路径还有耗时差异，未达到完整零桥接开销标准，未安装到正式运行目录。
+
+## 2026-12-19 XSSH 传输对象
+
+新增 21 个原生入口和 4 个常量，累计 277/586，核对 437 个语言签名。`TransportCore` 持有传输状态、编解码器与计数器，调用者控制提交时机并能读取独立快照。范例覆盖[入队前撤销与重试](../lib/bindings/xssh/examples/transport_retry.xl)、[读取有前缀的输入](../lib/bindings/xssh/examples/transport_read.xl)、[时限和关闭](../lib/bindings/xssh/examples/transport_policy.xl)与[两端交换初始提案](../lib/bindings/xssh/examples/transport_exchange.xl)。测试还覆盖跨线程访问、关闭后的别名、回调重入、逐次分配失败清理、切换读写模式与工作区偏移。双端测试使用本地固定数据，未连接外部主机或执行实际密钥交换。
+
+[验收记录](../dev/release-materials/provenance/xrt-ssh-flow-candidate-20261219.json)对应 `build/xrt25/ssh19/v14/`。Windows 228 项工具测试通过。完整源码包 159 项，安装包及绑定检查 160 项，合计 JIT 638 次、独立 AOT 637 次。9 个新测试、4 个新范例与 2 个传输状态回归程序按 4 种模式各重复 6 次，360/360 通过。22 套上游测试覆盖静态与动态，JIT 和独立 AOT 各 44 次。全部 543 个范例通过编译检查，每包抽取一个程序运行 JIT 和独立 AOT，25/25 通过。Linux x64 专项 31 项，合计 JIT 62 次、独立 AOT 61 次。两平台分别用回调和双端测试验证静态、动态共享模块各调用两次并物理卸载。
+
+[手写 C 对照](../lib/bindings/xssh/bench/transport_core.xl)在 Windows 并行构建期间运行，每项 9 对样本，每次预热计时 1,000 轮。表中为每轮中位耗时，单位为微秒。
+
+| 操作 | 静态 C | 静态 xlang | 动态 C | 动态 xlang |
+| --- | ---: | ---: | ---: | ---: |
+| 创建与释放 | 5.253 | 14.719 | 5.588 | 17.457 |
+| 应用消息许可 | 0.004 | 0.495 | 0.010 | 0.533 |
+| 更新时间阈值检查 | 0.007 | 0.315 | 0.017 | 0.575 |
+| 读取传输状态 | 0.013 | 0.464 | 0.018 | 0.609 |
+| 输入不足 | 0.021 | 1.790 | 0.023 | 1.878 |
+| 拒绝无待发包的提交 | 0.010 | 0.525 | 0.011 | 0.551 |
+
+创建与释放一项中，手写 C 在栈上初始化原生结构，xlang 创建独立持有的对象，每轮多 3 次 XRT 分配。预建对象后的 5 项操作没有额外 XRT 分配，耗时仍有差异。尚未满足完整零桥接开销标准，未安装到正式运行目录。

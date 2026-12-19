@@ -69,7 +69,7 @@ def configure(table):
         kind, key = field.split()
         if kind != "xstrview":
             raise ValueError("review XSSH selection fields")
-        members.append(f"        !xl6SshTransportName(a, base, selection->{key}, &chosen.{key})")
+        members.append(f"        !xl6SshTransportName(a, base, selection->{key}, &chosen->{key})")
     condition = " ||\n".join(members).lstrip()
     return """static inline bool xl6SshTransportName(xbytesview input, size_t base, XL6SshRange field, xstrview* result)
 {
@@ -84,23 +84,34 @@ def configure(table):
     return true;
 }
 
+static inline int xl6SshTransportProposals(
+    const void* client, size_t clientSize, const XL6SshRange* clientRange,
+    const void* server, size_t serverSize, const XL6SshRange* serverRange,
+    const XL6SshKexSelection* selection, xsshkexinit* left, xsshkexinit* right, xsshkexnegotiation* chosen)
+{
+    xbytesview a, b;
+    if (!xl6SshMessagePayload(client, clientSize, clientRange, &a) ||
+        !xl6SshMessagePayload(server, serverSize, serverRange, &b)) return XSSH_ERROR_ARGUMENT;
+    int code = xrtSshKexInitRead(a, left);
+    if (code != XSSH_OK) return code;
+    code = xrtSshKexInitRead(b, right);
+    if (code != XSSH_OK) return code;
+    const size_t base = clientRange ? clientRange->Offset : 0;
+    if (""" + condition + """) return XSSH_ERROR_ARGUMENT;
+    return XSSH_OK;
+}
+
 static inline int xl6SshTransportKexConfigure(
     const xsshtransportstate* state, const void* client, size_t clientSize, const XL6SshRange* clientRange,
     const void* server, size_t serverSize, const XL6SshRange* serverRange,
     const XL6SshKexSelection* selection, const xsshtransportkexrules* rules, xsshtransportstate* result)
 {
     *result = *state;
-    xbytesview a, b;
-    if (!xl6SshMessagePayload(client, clientSize, clientRange, &a) ||
-        !xl6SshMessagePayload(server, serverSize, serverRange, &b)) return XSSH_ERROR_ARGUMENT;
     xsshkexinit left, right;
-    int code = xrtSshKexInitRead(a, &left);
-    if (code != XSSH_OK) return code;
-    code = xrtSshKexInitRead(b, &right);
-    if (code != XSSH_OK) return code;
-    const size_t base = clientRange ? clientRange->Offset : 0;
     xsshkexnegotiation chosen;
-    if (""" + condition + """) return XSSH_ERROR_ARGUMENT;
+    int code = xl6SshTransportProposals(client, clientSize, clientRange, server, serverSize, serverRange,
+                                       selection, &left, &right, &chosen);
+    if (code != XSSH_OK) return code;
     const bool localClient = state->Role == XSSH_ROLE_CLIENT;
     return xrtSshTransportKexConfigure(result, localClient ? &left : &right, localClient ? &right : &left,
                                        &chosen, rules);

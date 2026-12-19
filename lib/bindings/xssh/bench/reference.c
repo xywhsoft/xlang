@@ -796,3 +796,45 @@ int xsshRekeyReference(size_t count, int scenario, SshSample* sample)
     sample->Reallocations -= before.Reallocations;
     return 1;
 }
+
+int xsshTransportCoreReference(size_t count, int scenario, SshSample* sample)
+{
+    xsshtransportcore core;
+    if (!xrtSshTransportCoreInit(&core, XSSH_ROLE_CLIENT, 0, NULL, 1.0) ||
+        xrtSshTransportCoreIdentificationCommit(&core, XSSH_TRANSPORT_LOCAL) != XSSH_OK ||
+        xrtSshTransportCoreIdentificationCommit(&core, XSSH_TRANSPORT_PEER) != XSSH_OK) return 0;
+    uint8 input[2] = {0};
+    SshSample before;
+    xsshSampleHeap(&before);
+    double started = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        xsshrekeydecision decision = XSSH_REKEY_NONE;
+        if (scenario == 0) {
+            xsshtransportcore fresh;
+            if (!xrtSshTransportCoreInit(&fresh, XSSH_ROLE_CLIENT, 0, NULL, 1.0)) return 0;
+            xrtSshTransportCoreClear(&fresh);
+        } else if (scenario == 1) {
+            if (xrtSshTransportCoreCanApplication(&core, XSSH_TRANSPORT_LOCAL)) return 0;
+        } else if (scenario == 2) {
+            if (xrtSshTransportCoreRekeyCheck(&core, 3601.0, &decision) != XSSH_OK ||
+                decision != XSSH_REKEY_RECOMMENDED) return 0;
+        } else if (scenario == 3) {
+            xsshtransportstate state = core.State;
+            if (state.Role != XSSH_ROLE_CLIENT || state.LocalKexInit) return 0;
+        } else if (scenario == 4) {
+            xsshreader reader = {{input, sizeof(input)}, 0};
+            xsshpacketneed need;
+            if (xrtSshTransportCoreInspect(&core, &reader, &need) != XSSH_NEED_MORE) return 0;
+        } else {
+            if (xrtSshTransportCoreWriteCommit(&core, 1.0, &decision) != XSSH_ERROR_STATE ||
+                decision != XSSH_REKEY_NONE) return 0;
+        }
+    }
+    double elapsed = xrtTimer() - started;
+    xsshSampleHeap(sample);
+    xrtSshTransportCoreClear(&core);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return 1;
+}

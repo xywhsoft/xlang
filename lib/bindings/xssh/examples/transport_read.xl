@@ -1,0 +1,35 @@
+import "xssh" as s
+
+func main(...) as int
+    auto core = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    try
+        assert core.identificationCommit(s.XSSH_TRANSPORT_LOCAL) == 0
+        assert core.identificationCommit(s.XSSH_TRANSPORT_PEER) == 0
+        // 从带两个前缀字节的缓冲区检查第一包。
+        auto data = Buffer(512)
+        assert data.resize(512)
+        auto built, size = s.KexInit.writeSecure(data, s.XSSH_ROLE_SERVER)
+        assert built == 0 and data.resize(int(size))
+        auto payload = data.toBytes()
+        auto wire = Buffer(1024)
+        assert wire.resize(1024)
+        auto codec = s.PacketCodec.open()
+        auto prepared, endAt = codec.write(wire, payload, 2)
+        codec.close()
+        assert prepared == 0 and wire.resize(int(endAt))
+        auto raw = wire.toBytes()
+        auto plain = Buffer()
+        auto code, need = core.inspect(raw, 2)
+        assert code == 0 and need.WireSize == endAt - 2
+        auto read, packet, next, workspace = core.readPrepare(raw, plain, 1.0, 2)
+        assert read == 0 and next == endAt and not workspace
+        auto status, offer = s.KexInit.read(raw, packet.Payload)
+        assert status == 0
+        auto accepted, decision = core.readCommit(1.0)
+        assert accepted == 0
+        println(offer.Cookie.Size, core.kexReplyNeeded(), core.readSequence)
+    finally
+        core.close()
+    end
+    return 0
+end

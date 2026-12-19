@@ -1,0 +1,25 @@
+import "xssh" as s
+
+func main(...) as int
+    auto policy = s.Rekey.policyInit()
+    policy.TimeLimitMs = 250
+    auto core = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 2.0, policy)
+    try
+        assert core.identificationCommit(s.XSSH_TRANSPORT_LOCAL) == 0
+        assert core.identificationCommit(s.XSSH_TRANSPORT_PEER) == 0
+        auto a, early = core.rekeyCheck(2.125)
+        auto b, late = core.rekeyCheck(2.25)
+        assert a == 0 and early == 0 and b == 0 and late == s.XSSH_REKEY_RECOMMENDED
+        auto before = core.budget()
+        assert core.rekeyRequest()
+        auto c, wanted = core.rekeyCheck(2.125)
+        assert c == 0 and wanted == s.XSSH_REKEY_RECOMMENDED
+        assert core.budget().Requested and not before.Requested
+        auto invalid, missing = core.rekeyCheck(-1.0)
+        assert invalid == s.XSSH_ERROR_ARGUMENT and missing == 0
+        println("xssh core timer units, explicit request and budget snapshots passed")
+    finally
+        core.close()
+    end
+    return 0
+end

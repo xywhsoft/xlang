@@ -139,6 +139,7 @@
 !/dev/release-materials/provenance/xrt-ssh-kexinit-candidate-20261219.json
 !/dev/release-materials/provenance/xrt-ssh-state-candidate-20261219.json
 !/dev/release-materials/provenance/xrt-ssh-rekey-candidate-20261219.json
+!/dev/release-materials/provenance/xrt-ssh-flow-candidate-20261219.json
 !/dev/release-materials/provenance/xlang-preprocessor-20261217.json
 !/dev/release-materials/provenance/xlang-debugger-20261218.json
 !/dev/release-materials/provenance/xlang-profiler-20261218.json

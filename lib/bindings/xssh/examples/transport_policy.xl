@@ -1,0 +1,19 @@
+import "xssh" as s
+
+func main(...) as int
+    // 只查询预算，无需构造网络报文。
+    auto policy = s.Rekey.policyInit()
+    policy.TimeLimitMs = 250
+    auto core = s.TransportCore.init(s.XSSH_ROLE_SERVER, 1.0, policy)
+    try
+        auto a, before = core.rekeyCheck(1.125)
+        auto b, after = core.rekeyCheck(1.25)
+        assert a == 0 and b == 0
+        println(before, after)
+        core.shutdown()
+        println(core.snapshot().Phase == s.XSSH_TRANSPORT_CLOSED)
+    finally
+        core.close()
+    end
+    return 0
+end

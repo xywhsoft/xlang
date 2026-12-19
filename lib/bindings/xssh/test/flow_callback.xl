@@ -1,0 +1,43 @@
+import "xssh" as s
+
+func main(...) as int
+    auto core = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    try
+        assert core.identificationCommit(s.XSSH_TRANSPORT_LOCAL) == 0
+        assert core.identificationCommit(s.XSSH_TRANSPORT_PEER) == 0
+        auto data = Buffer(512)
+        assert data.resize(512)
+        auto built, size = s.KexInit.writeSecure(data, s.XSSH_ROLE_CLIENT)
+        assert built == 0 and data.resize(int(size))
+        auto payload = data.toBytes()
+        auto wire = Buffer(1024)
+        assert wire.resize(1024)
+        auto reenter = func(s.Padding padding) as bool
+            core.clear()
+            return false
+        end
+        bool blocked = false
+        try
+            auto a, failed = core.writePrepareWithPadding(wire, payload, 1.0, reenter)
+        catch Error
+            blocked = true
+        end
+        assert blocked and not core.writeInfo().Active and core.writeSequence == 0
+        auto shortFill = func(s.Padding output) as bool
+            return output.write(b"1")
+        end
+        auto b, none = core.writePrepareWithPadding(wire, payload, 1.5, shortFill)
+        assert b == s.XSSH_ERROR_CALLBACK and none == 0 and not core.writeInfo().Active
+        auto fill = func(s.Padding output) as bool
+            auto data = Buffer(int(output.size))
+            return data.resize(int(output.size)) and output.write(data)
+        end
+        auto c, used = core.writePrepareWithPadding(wire, payload, 2.0, fill)
+        assert c == 0 and used > size and core.writeInfo().Active
+        assert core.writeAbort() == 0 and core.writeSequence == 0
+        println("xssh core callback reentry, short fill rollback and subsequent write passed")
+    finally
+        core.close()
+    end
+    return 0
+end

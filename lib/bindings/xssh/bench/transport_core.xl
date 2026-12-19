@@ -1,0 +1,63 @@
+import "xssh" as s
+
+extern "SshSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xsshSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xsshTransportCoreReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto core = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 1.0)
+    assert core.identificationCommit(s.XSSH_TRANSPORT_LOCAL) == 0
+    assert core.identificationCommit(s.XSSH_TRANSPORT_PEER) == 0
+    auto input = Buffer(2)
+    assert input.resize(2)
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            auto fresh = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 1.0)
+            fresh.close()
+        elseif scenario == 1 then
+            assert not core.canApplication(s.XSSH_TRANSPORT_LOCAL)
+        elseif scenario == 2 then
+            auto code, decision = core.rekeyCheck(3601.0)
+            assert code == 0 and decision == s.XSSH_REKEY_RECOMMENDED
+        elseif scenario == 3 then
+            auto state = core.snapshot()
+            assert state.Role == s.XSSH_ROLE_CLIENT and not state.LocalKexInit
+        elseif scenario == 4 then
+            auto code, need = core.inspect(input)
+            assert code == s.XSSH_NEED_MORE
+        else
+            auto code, decision = core.writeCommit(1.0)
+            assert code == s.XSSH_ERROR_STATE and decision == s.XSSH_REKEY_NONE
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    core.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "lifetime" or name == "gate" or name == "timer" or name == "state" or name == "inspect" or name == "reject"
+    auto mode = c_int(name == "lifetime" ? 0 : (name == "gate" ? 1 : (name == "timer" ? 2 : (name == "state" ? 3 : (name == "inspect" ? 4 : 5)))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

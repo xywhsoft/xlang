@@ -1,0 +1,54 @@
+export const c_uint XSSH_TRANSPORT_PACKET_MESSAGE = 0
+export const c_uint XSSH_TRANSPORT_PACKET_KEXINIT = 1
+export const c_uint XSSH_TRANSPORT_PACKET_NEWKEYS = 2
+export const c_uint XSSH_TRANSPORT_PACKET_AUTH_SUCCESS = 3
+
+export extern "xsshtransportpending" struct TransportPending @header("xlang_xssh_transport_core.h")
+    uint64 WireBytes
+    uint64 CipherBlocks
+    c_uint Kind
+    c_uchar Message
+    bool FirstKexPacketFollows
+    bool Active
+end
+
+extern "xl6SshTransportCoreDrop" @header("xlang_xssh_transport_core.h") @no_raise func _dropTransportCore(TransportCore value)
+
+export extern "XL6SshTransportCore*" class TransportCore @header("xlang_xssh_transport_core.h") @lifetime("owned") @policy("xl6SshTransportCorePolicy") @scope("XL6SshTransportScope")
+    native point handle
+    static extern "xl6SshTransportCoreDefault" @no_raise @c_result("owned_view") @factory(3,0,_dropTransportCore) func init(c_uint role, c_double timerSeconds, c_uint maxPacketSize=0) as TransportCore
+    static extern "xl6SshTransportCoreCreate" @no_raise @c_ref(2) @c_result("owned_view") @factory(4,0,_dropTransportCore) func init(c_uint role, c_double timerSeconds, RekeyPolicy policy, c_uint maxPacketSize=0) as TransportCore
+    extern "xl6SshTransportCoreWritePrepare" @no_raise @c_span(0,"void*","size_t") @c_bytes_view(1) @c_outputs(-1,6) func writePrepare(Buffer output, bytes payload, c_double timerSeconds, c_size size=0) as (c_int, c_size)
+    extern "xl6SshTransportCoreWritePrepareWithPadding" @no_raise @c_span(0,"void*","size_t") @c_bytes_view(1) @c_sync_callback(3,-1,0,"last","xlang_xssh_packet.h") @c_outputs(-1,8) func writePrepareWithPadding(Buffer output, bytes payload, c_double timerSeconds, func(Padding) as bool padding, c_size size=0) as (c_int, c_size)
+    extern "xl6SshTransportCoreInspect" @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,4) func inspect(bytes input, c_size position=0) as (c_int, PacketNeed)
+    extern "xl6SshTransportCoreReadPrepare" @no_raise @c_span(0,"const void*","size_t") @c_span(1,"void*","size_t") @c_outputs(-1,7,8,9) func readPrepare(bytes input, Buffer plain, c_double timerSeconds, c_size position=0) as (c_int, PacketView, c_size, bool)
+    extern "xl6SshTransportCoreKexConfigureAll" @no_raise @c_span(0,"const void*","size_t") @c_span(1,"const void*","size_t") @c_ref(2) @c_ref(3) func kexConfigure(bytes client, bytes server, KexSelection selection, KexRules rules) as c_int
+    extern "xl6SshTransportCoreKexConfigure" @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_span(2,"const void*","size_t") @c_ref(3) @c_ref(4) @c_ref(5) func kexConfigure(bytes client, WireRange clientRange, bytes server, WireRange serverRange, KexSelection selection, KexRules rules) as c_int
+    extern "xl6SshTransportCoreInspect" @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,4) func inspect(Buffer input, c_size position=0) as (c_int, PacketNeed)
+    extern "xl6SshTransportCoreReadPrepare" @no_raise @c_span(0,"const void*","size_t") @c_span(1,"void*","size_t") @c_outputs(-1,7,8,9) func readPrepare(Buffer input, Buffer plain, c_double timerSeconds, c_size position=0) as (c_int, PacketView, c_size, bool)
+    extern "xl6SshTransportCoreKexConfigureAll" @no_raise @c_span(0,"const void*","size_t") @c_span(1,"const void*","size_t") @c_ref(2) @c_ref(3) func kexConfigure(Buffer client, Buffer server, KexSelection selection, KexRules rules) as c_int
+    extern "xl6SshTransportCoreKexConfigure" @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_span(2,"const void*","size_t") @c_ref(3) @c_ref(4) @c_ref(5) func kexConfigure(Buffer client, WireRange clientRange, Buffer server, WireRange serverRange, KexSelection selection, KexRules rules) as c_int
+    extern "xl6SshTransportCoreReadCommit" @no_raise @c_outputs(-1,2) func readCommit(c_double timerSeconds) as (c_int, c_uint)
+    extern "xl6SshTransportCoreWriteCommit" @no_raise @c_outputs(-1,2) func writeCommit(c_double timerSeconds) as (c_int, c_uint)
+    extern "xl6SshTransportCoreRekeyCheck" @no_raise @c_outputs(-1,2) func rekeyCheck(c_double timerSeconds) as (c_int, c_uint)
+    extern "xl6SshTransportCoreClear" @no_raise func clear()
+    extern "xl6SshTransportCoreClose" @no_raise func shutdown()
+    extern "xl6SshTransportCoreIdentificationCommit" @no_raise func identificationCommit(c_uint direction) as c_int
+    extern "xl6SshTransportCoreCanApplication" @no_raise func canApplication(c_uint direction) as bool
+    extern "xl6SshTransportCoreKexReplyNeeded" @no_raise func kexReplyNeeded() as bool
+    extern "xl6SshTransportCoreKexComplete" @no_raise func kexComplete() as bool
+    extern "xl6SshTransportCoreReadKeysPending" @no_raise func readKeysPending() as bool
+    extern "xl6SshTransportCoreWriteKeysPending" @no_raise func writeKeysPending() as bool
+    extern "xl6SshTransportCoreRekeyRequest" @no_raise func rekeyRequest() as bool
+    extern "xl6SshTransportCoreReadAbort" @no_raise func readAbort() as c_int
+    extern "xl6SshTransportCoreWriteAbort" @no_raise func writeAbort() as c_int
+    extern "xl6SshTransportCoreSetReadAesGcm" @no_raise @c_bytes_view(0) @c_bytes_view(1) func setReadAesGcm(bytes key, bytes initialIv, c_double timerSeconds) as c_int
+    extern "xl6SshTransportCoreSetWriteAesGcm" @no_raise @c_bytes_view(0) @c_bytes_view(1) func setWriteAesGcm(bytes key, bytes initialIv, c_double timerSeconds) as c_int
+    extern "xl6SshTransportCoreSnapshot" @no_raise @c_output(1) func snapshot() as TransportState
+    extern "xl6SshTransportCoreBudget" @no_raise @c_output(1) func budget() as RekeyState
+    extern "xl6SshTransportCoreWriteInfo" @no_raise @c_output(1) func writeInfo() as TransportPending
+    extern "xl6SshTransportCoreReadInfo" @no_raise @c_output(1) func readInfo() as TransportPending
+    extern "xl6SshTransportCoreWriteSequence" @no_raise get writeSequence() as c_uint
+    extern "xl6SshTransportCoreReadSequence" @no_raise get readSequence() as c_uint
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

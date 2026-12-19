@@ -1,0 +1,47 @@
+import "xssh" as s
+
+func main(...) as int
+    auto core = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    try
+        assert core.identificationCommit(s.XSSH_TRANSPORT_LOCAL) == 0
+        assert core.identificationCommit(s.XSSH_TRANSPORT_PEER) == 0
+        auto data = Buffer(512)
+        assert data.resize(512)
+        auto built, size = s.KexInit.writeSecure(data, s.XSSH_ROLE_SERVER)
+        assert built == 0 and data.resize(int(size))
+        auto payload = data.toBytes()
+        auto wire = Buffer(1024)
+        assert wire.resize(1024)
+        auto codec = s.PacketCodec.open()
+        auto prepared, endAt = codec.write(wire, payload, 2)
+        codec.close()
+        assert prepared == 0 and wire.resize(int(endAt))
+        auto raw = wire.toBytes()
+        auto plain = Buffer()
+        auto status, needed = core.inspect(wire, 2)
+        assert status == 0 and needed.WireSize == endAt - 2 and needed.PlainSize == 0
+        auto bad, zero = core.inspect(raw, endAt + 1)
+        assert bad == s.XSSH_ERROR_ARGUMENT and zero.WireSize == 0
+        assert wire.resize(int(endAt) - 1)
+        auto partial, empty, unchanged, a = core.readPrepare(wire, plain, 1.0, 2)
+        assert partial == s.XSSH_NEED_MORE and empty.Payload.Size == 0 and unchanged == 2 and not a
+        assert not core.readInfo().Active and core.readSequence == 0
+        auto read, view, next, b = core.readPrepare(raw, plain, 1.0, 2)
+        assert read == 0 and view.Payload.Offset == 7 and view.Payload.Size == size and next == endAt and not b
+        auto pending = core.readInfo()
+        assert pending.Active and pending.Kind == s.XSSH_TRANSPORT_PACKET_KEXINIT and pending.WireBytes == endAt - 2
+        assert not core.snapshot().PeerKexInit and core.budget().Received.Packets == 0
+        auto again, none = core.inspect(raw, 2)
+        assert again == s.XSSH_ERROR_STATE and none.WireSize == 0
+        auto c, ignored = core.readCommit(-1.0)
+        assert c == s.XSSH_ERROR_ARGUMENT and ignored == 0 and core.readInfo().Active
+        auto d, decision = core.readCommit(1.0)
+        assert d == 0 and decision == 0 and core.snapshot().PeerKexInit and core.kexReplyNeeded()
+        assert core.budget().Received.Bytes == endAt - 2 and core.readSequence == 1 and not core.readInfo().Active
+        assert core.readAbort() == s.XSSH_ERROR_STATE
+        println("xssh core short read retry, original payload offset and commit accounting passed")
+    finally
+        core.close()
+    end
+    return 0
+end

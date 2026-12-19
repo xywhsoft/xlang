@@ -15,6 +15,7 @@ WORKLOADS = {"wire": ("read", "buffer", "write", "literal", "truncated", "choose
              "kexinit": ("defaults", "write", "bytes", "buffer", "selection", "features"),
              "state": ("init", "rule", "check", "commit", "reject", "close"),
              "rekey": ("policy", "init", "check", "send", "receive", "reset"),
+             "transport_core": ("lifetime", "gate", "timer", "state", "inspect", "reject"),
              "messages": ("read", "range", "write", "request", "reject", "failure", "bytes_range", "buffer"),
              "channel": ("limit", "send", "receive", "close", "reject"),
              "codec": ("open", "measure", "inspect", "read", "commit", "abort"),

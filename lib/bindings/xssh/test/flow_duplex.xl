@@ -1,0 +1,98 @@
+import "xssh" as s
+
+func identify(s.TransportCore core)
+    assert core.identificationCommit(s.XSSH_TRANSPORT_LOCAL) == 0
+    assert core.identificationCommit(s.XSSH_TRANSPORT_PEER) == 0
+end
+
+func proposal(c_uint role) as bytes
+    auto data = Buffer(512)
+    assert data.resize(512)
+    auto code, size = s.KexInit.writeSecure(data, role)
+    assert code == 0 and data.resize(int(size))
+    return data.toBytes()
+end
+
+func transfer(s.TransportCore sender, s.TransportCore receiver, bytes payload)
+    auto wire = Buffer(1024)
+    assert wire.resize(1024)
+    auto a, used = sender.writePrepare(wire, payload, 1.0)
+    assert a == 0 and wire.resize(int(used))
+    auto b, sent = sender.writeCommit(1.0)
+    assert b == 0 and sent == s.XSSH_REKEY_NONE
+    auto c, need = receiver.inspect(wire)
+    assert c == 0 and need.WireSize == used
+    auto work = Buffer(int(need.PlainSize))
+    assert work.resize(int(need.PlainSize))
+    auto d, packet, endAt, workspace = receiver.readPrepare(wire, work, 1.0)
+    assert d == 0 and endAt == used
+    auto e, received = receiver.readCommit(1.0)
+    assert e == 0 and received == s.XSSH_REKEY_NONE
+end
+
+func main(...) as int
+    auto client = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    auto server = s.TransportCore.init(s.XSSH_ROLE_SERVER, 0.0)
+    try
+        identify(client)
+        identify(server)
+        auto left = proposal(s.XSSH_ROLE_CLIENT)
+        auto right = proposal(s.XSSH_ROLE_SERVER)
+        transfer(client, server, left)
+        assert server.kexReplyNeeded()
+        transfer(server, client, right)
+        assert not server.kexReplyNeeded()
+        auto selected, choice = s.KexInit.negotiate(left, right)
+        auto ok, empty = s.Transport.kexRulesInit()
+        auto a, c1 = s.Transport.kexRuleSet(empty, s.XSSH_TRANSPORT_LOCAL, 30, 1)
+        auto b, c2 = s.Transport.kexRuleSet(c1, s.XSSH_TRANSPORT_PEER, 31, 1)
+        auto c, s1 = s.Transport.kexRuleSet(empty, s.XSSH_TRANSPORT_PEER, 30, 1)
+        auto d, s2 = s.Transport.kexRuleSet(s1, s.XSSH_TRANSPORT_LOCAL, 31, 1)
+        assert selected == 0 and ok and a and b and c and d
+        assert client.kexConfigure(left, right, choice, c2) == 0
+        assert server.kexConfigure(left, right, choice, s2) == 0
+        // 只使用方法消息标签模拟已完成的上层操作。
+        transfer(client, server, b"\x1e")
+        transfer(server, client, b"\x1f")
+        transfer(client, server, b"\x15")
+        transfer(server, client, b"\x15")
+        assert client.writeKeysPending() and client.readKeysPending() and not client.kexComplete()
+        assert server.readKeysPending() and server.writeKeysPending() and not server.kexComplete()
+        // 离线互操作测试向量，仅用于这对临时实例。
+        auto first = b"0123456789abcdef"
+        auto second = b"fedcba9876543210"
+        auto sendIv = b"0123456789ab"
+        auto readIv = b"ab9876543210"
+        assert client.setWriteAesGcm(first, sendIv, 1.0) == 0
+        assert server.setReadAesGcm(first, sendIv, 1.0) == 0
+        assert not client.writeKeysPending() and client.readKeysPending()
+        assert not client.kexComplete()
+        assert client.setReadAesGcm(second, readIv, 1.0) == 0
+        assert server.setWriteAesGcm(second, readIv, 1.0) == 0
+        assert client.kexComplete() and server.kexComplete()
+        assert client.writeSequence == 0 and server.readSequence == 0
+        assert client.canApplication(s.XSSH_TRANSPORT_LOCAL)
+        auto payload = b"\x02\0\0\0\x03a\0b"
+        auto wire = Buffer(128)
+        assert wire.resize(128)
+        auto wrote, used = client.writePrepare(wire, payload, 2.0)
+        auto sent, decision = client.writeCommit(2.0)
+        assert wrote == 0 and sent == 0 and decision == 0 and wire.resize(int(used))
+        auto inspected, need = server.inspect(wire)
+        assert inspected == 0 and need.PlainSize > 0
+        auto plain = Buffer(int(need.PlainSize))
+        assert plain.resize(int(need.PlainSize))
+        auto read, packet, endAt, workspace = server.readPrepare(wire, plain, 2.0)
+        assert read == 0 and workspace and packet.Sequence == 0 and endAt == used
+        auto decoded, view = s.TransportMessage.readIgnore(plain, packet.Payload)
+        assert decoded == 0 and view.Data.Size == 3
+        auto accepted, next = server.readCommit(2.0)
+        assert accepted == 0 and next == 0
+        assert client.writeSequence == 1 and server.readSequence == 1
+        println("xssh paired core mode activation and workspace payload interoperability passed")
+    finally
+        server.close()
+        client.close()
+    end
+    return 0
+end

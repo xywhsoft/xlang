@@ -1,0 +1,28 @@
+import "xssh" as s
+
+import concurrent
+
+func main(...) as int
+    auto core = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    auto worker = thread(func() as int
+        try
+            auto status = core.identificationCommit(s.XSSH_TRANSPORT_LOCAL)
+        catch Error
+            return 3
+        end
+        return 1
+    end)
+    assert worker.waitTimeout(30000) and worker.wait() and worker.exitCode() == 3
+    assert not core.snapshot().LocalIdentification
+    auto alias = core
+    core.close()
+    bool stale = false
+    try
+        auto old = alias.snapshot()
+    catch Error
+        stale = true
+    end
+    assert stale
+    println("xssh core foreign thread rejection and closed aliases passed")
+    return 0
+end

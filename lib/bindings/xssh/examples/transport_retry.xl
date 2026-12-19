@@ -1,0 +1,33 @@
+import "xssh" as s
+
+func main(...) as int
+    auto core = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    try
+        assert core.identificationCommit(s.XSSH_TRANSPORT_LOCAL) == 0
+        assert core.identificationCommit(s.XSSH_TRANSPORT_PEER) == 0
+        auto data = Buffer(512)
+        assert data.resize(512)
+        auto built, size = s.KexInit.writeSecure(data, s.XSSH_ROLE_CLIENT)
+        assert built == 0 and data.resize(int(size))
+        auto payload = data.toBytes()
+        auto wire = Buffer(1024)
+        assert wire.resize(1024)
+
+        // 准备后尚未提交。放弃本次输出不会消耗序号。
+        auto a, first = core.writePrepare(wire, payload, 1.0)
+        assert a == 0 and first > size
+        println(core.writeInfo().Active, core.writeSequence)
+        assert core.writeAbort() == 0
+        println(core.writeInfo().Active, core.writeSequence)
+
+        // 再次准备，模拟发送队列已接收，随后提交。
+        auto b, used = core.writePrepare(wire, payload, 1.25)
+        assert b == 0 and used > size
+        auto code, decision = core.writeCommit(1.25)
+        assert code == 0 and decision == s.XSSH_REKEY_NONE
+        println(core.writeInfo().Active, core.writeSequence)
+    finally
+        core.close()
+    end
+    return 0
+end

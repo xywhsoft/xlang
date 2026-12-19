@@ -1,0 +1,42 @@
+import "xssh" as s
+
+func main(...) as int
+    auto core = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    try
+        assert core.identificationCommit(s.XSSH_TRANSPORT_LOCAL) == 0
+        assert core.identificationCommit(s.XSSH_TRANSPORT_PEER) == 0
+        auto data = Buffer(512)
+        assert data.resize(512)
+        auto built, size = s.KexInit.writeSecure(data, s.XSSH_ROLE_CLIENT)
+        assert built == 0 and data.resize(int(size))
+        auto payload = data.toBytes()
+        auto wire = Buffer(1024)
+        assert wire.resize(1024)
+        auto small, same = core.writePrepare(wire, payload, 0.5, 1023)
+        assert small == s.XSSH_ERROR_SPACE and same == 1023
+        assert not core.writeInfo().Active and core.writeSequence == 0
+        auto before = core.snapshot()
+        auto a, size1 = core.writePrepare(wire, payload, 1.0, 3)
+        assert a == 0 and size1 > size
+        auto draft = core.writeInfo()
+        assert draft.Active and draft.Kind == s.XSSH_TRANSPORT_PACKET_KEXINIT
+        assert draft.Message == s.XSSH_MSG_KEXINIT and draft.WireBytes == size1 - 3
+        assert not core.snapshot().LocalKexInit and core.budget().Sent.Packets == 0
+        auto duplicate, pos = core.writePrepare(wire, payload, 1.0, 3)
+        assert duplicate == s.XSSH_ERROR_STATE and pos == 3
+        auto bad, ignored = core.writeCommit(-1.0)
+        assert bad == s.XSSH_ERROR_ARGUMENT and ignored == 0 and core.writeInfo().Active
+        assert core.writeAbort() == 0 and core.writeSequence == 0 and core.writeAbort() == s.XSSH_ERROR_STATE
+        auto b, size2 = core.writePrepare(wire, payload, 1.5, 3)
+        auto c, status = core.writeCommit(1.5)
+        assert b == 0 and c == 0 and status == 0 and size2 == size1
+        assert core.snapshot().LocalKexInit and not before.LocalKexInit and core.writeSequence == 1
+        assert core.budget().Sent.Bytes == size2 - 3 and core.budget().Sent.Packets == 1
+        auto twice, empty = core.writeCommit(1.5)
+        assert twice == s.XSSH_ERROR_STATE and empty == 0
+        println("xssh core send prepare, rollback, commit and stable value snapshots passed")
+    finally
+        core.close()
+    end
+    return 0
+end

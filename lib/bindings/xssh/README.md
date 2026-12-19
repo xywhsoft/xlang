@@ -1,6 +1,6 @@
 # xssh 线格式与报文编解码
 
-这个候选包采用 XRT 的 xssh 合并头。原生层含 586 个公开函数，当前面向 xlang 的接口覆盖线格式、报文编解码、通道窗口、关闭状态、回复队列、单通道管理、通道消息、全局消息、通道收发、终端参数、通道请求、多通道管理、传输层消息、KEXINIT 协商消息、传输状态和更新策略的 256 个函数。其他模块仍在接入。只需本机数据即可运行以下示例。
+这个候选包采用 XRT 的 xssh 合并头。原生层含 586 个公开函数，当前面向 xlang 的接口覆盖线格式、报文编解码、通道窗口、关闭状态、回复队列、单通道管理、通道消息、全局消息、通道收发、终端参数、通道请求、多通道管理、传输层消息、KEXINIT 协商消息、传输状态、更新策略和传输对象的 277 个函数。其他模块仍在接入。只需本机数据即可运行以下示例。
 
 | 顺序 | 运行命令 | 观察结果 |
 | --- | --- | --- |
@@ -61,6 +61,10 @@
 | 55 | `xl run examples/rekey_budget.xl` | 观察最后一个允许的包和被拒绝的下一包，计数停在 3 |
 | 56 | `xl run examples/rekey_directions.xl` | 仅更新发送方向，接收字节数保持 48 |
 | 57 | `xl run examples/rekey_request.xl` | 两个方向分开更新，完成后才清除主动请求标记 |
+| 58 | `xl run examples/transport_retry.xl` | 撤销尚未入队的写入并重试，提交后序号才增加 |
+| 59 | `xl run examples/transport_read.xl` | 从带前缀的输入中检查、读取并提交一个协商包 |
+| 60 | `xl run examples/transport_policy.xl` | 使用自定义时限查询更新建议，关闭协议后检查状态 |
+| 61 | `xl run examples/transport_exchange.xl` | 在内存中传递两端的初始提案，检查双方所处的阶段 |
 
 安装匹配的包后进入其目录执行命令。在源码目录试用时把 `XLANG_PACKAGE_PATH` 设为仓库的 `lib/bindings` 绝对路径。
 
@@ -182,6 +186,17 @@
 - `XSSH_REKEY_REQUIRED` 表示额度已耗尽，未登记当前包。此时即使状态码为 `XSSH_OK`，也不能再用原密钥处理该包。
 
 `check` 只查询当前建议。实际切换写入或读取密钥时分别调用 `resetSend`、`resetReceive`，双方都生效后用 `complete` 清除请求标记。只有两个方向同时切换时才用 `reset`。这些操作都返回新快照。
+
+## 传输对象
+
+`TransportCore.init(role, timerSeconds)` 创建每条连接独占的传输对象。可以在时间后传入 `RekeyPolicy` 和包长上限。时钟读数用秒。对象管理传输状态、编解码器和计数器。应用负责网络读写与身份校验。教学范例只在内存中传递提案。
+
+1. 交换版本行后分别调用 `identificationCommit` 确认本端和对端。通过 `snapshot()`、`budget()`、`writeInfo()` 和 `readInfo()` 获取独立快照。
+2. 准备输出时调用 `writePrepare`，它使用上游默认的安全随机填充。成功后将有效字节加入发送队列，再调用 `writeCommit`。如未入队可调用 `writeAbort` 并丢弃这次输出。使用 `writePrepareWithPadding` 时，填充回调只能同步访问传入的临时区域，不能在其中重入或关闭该对象。
+3. 调用 `inspect` 检查输入需求。`readPrepare` 返回状态码、报文视图、下一位置和工作区标志。成功时，标志为真表示字段偏移相对于明文工作区，否则相对于原始输入。使用视图期间保持对应字节不变。若输入不足，补齐后从原位置重试。处理成功后调用 `readCommit`。对已消费的包调用 `readAbort` 会关闭传输。
+4. 调用 `kexConfigure` 时始终先传客户端提案再传服务端提案，选择结果的偏移应对应同一对输入。分方向提交密钥切换，并核对 `readKeysPending` 和 `writeKeysPending`。用 `canApplication` 检查对应方向能否传应用消息。
+
+所有操作都在对象所属线程执行。`shutdown()` 结束协议，`clear()` 清理原生状态。无论中途是否发生错误，都要在 `finally` 中调用 `close()` 释放对象。释放后所有别名失效。
 
 ## 验收
 

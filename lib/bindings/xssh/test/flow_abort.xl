@@ -1,0 +1,37 @@
+import "xssh" as s
+
+func main(...) as int
+    auto core = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    try
+        assert core.identificationCommit(s.XSSH_TRANSPORT_LOCAL) == 0
+        assert core.identificationCommit(s.XSSH_TRANSPORT_PEER) == 0
+        auto data = Buffer(512)
+        assert data.resize(512)
+        auto built, size = s.KexInit.writeSecure(data, s.XSSH_ROLE_SERVER)
+        assert built == 0 and data.resize(int(size))
+        auto payload = data.toBytes()
+        auto wire = Buffer(1024)
+        assert wire.resize(1024)
+        auto codec = s.PacketCodec.open()
+        auto prepared, endAt = codec.write(wire, payload, 2)
+        codec.close()
+        assert prepared == 0 and wire.resize(int(endAt))
+        auto raw = wire.toBytes()
+        auto plain = Buffer()
+        auto read, view, next, workspace = core.readPrepare(wire, plain, 1.0, 2)
+        assert read == 0 and not workspace and next == endAt and core.readInfo().Active
+        assert core.readSequence == 1 and core.readAbort() == 0
+        assert core.snapshot().Phase == s.XSSH_TRANSPORT_CLOSED
+        assert core.readSequence == 1 and not core.readInfo().Active
+        assert core.budget().Received.Packets == 0 and not core.canApplication(s.XSSH_TRANSPORT_PEER)
+        auto again, decision = core.readCommit(2.0)
+        assert again == s.XSSH_ERROR_STATE and decision == 0
+        core.shutdown()
+        core.clear()
+        assert core.snapshot().Guard == 0
+        println("xssh core abandoned consumed packet closes protocol state without sequence rollback passed")
+    finally
+        core.close()
+    end
+    return 0
+end

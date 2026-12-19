@@ -54,11 +54,11 @@ class WireMapping(unittest.TestCase):
                                             ssh.channel_io(functions) | ssh.pty(functions) | ssh.requests(functions) |
                                             ssh.channels(functions) | ssh.transport_messages(functions) |
                                             ssh.kexinit(functions) | ssh.transport_state(functions) |
-                                            ssh.rekey(functions)))
-        self.assertEqual(len(mapping), 256)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 409)
+                                            ssh.rekey(functions) | ssh.transport_core(functions)))
+        self.assertEqual(len(mapping), 277)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 437)
         self.assertEqual(sum(row["direct"] for row in mapping.values()), 36)
-        self.assertEqual(len(constants), 190)
+        self.assertEqual(len(constants), 194)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
 
     def test_io_stream_width(self):
@@ -165,6 +165,54 @@ class WireMapping(unittest.TestCase):
 
     def test_request_status(self):
         self.reject("include/xlang_xssh_requests.h", "xrtSshChannelExitStatusRead(&request, &value)", "xrtSshChannelBreakRead(&request, &value)")
+
+    def test_flow_kind(self):
+        self.reject("src/transport_core.xl", "XSSH_TRANSPORT_PACKET_NEWKEYS = 2", "XSSH_TRANSPORT_PACKET_NEWKEYS = 1")
+
+    def test_flow_owned(self):
+        self.reject("src/transport_core.xl", "@lifetime(\"owned\")", "@lifetime(\"borrowed\")")
+
+    def test_flow_factory(self):
+        self.reject("src/transport_core.xl", "@factory(4,0,_dropTransportCore)", "@factory(3,0,_dropTransportCore)")
+
+    def test_flow_order(self):
+        self.reject("src/transport_core.xl", "@c_outputs(-1,7,8,9)", "@c_outputs(-1,8,7,9)")
+
+    def test_flow_seconds(self):
+        self.reject("src/transport_core.xl", "c_double timerSeconds", "c_uint timerMs")
+
+    def test_flow_padding(self):
+        self.reject("include/xlang_xssh_transport_core.h", "xrtSshSecurePadding, NULL", "NULL, NULL")
+
+    def test_flow_offset(self):
+        self.reject("include/xlang_xssh_transport_core.h", "useWorkspace ? plain : data", "data")
+
+    def test_flow_bounds(self):
+        self.reject("include/xlang_xssh_transport_core.h", "position > length", "position >= length")
+
+    def test_flow_pending(self):
+        self.reject("include/xlang_xssh_transport_core.h", "*result = core->value.Read;", "*result = core->value.Write;")
+
+    def test_flow_activate(self):
+        self.reject("include/xlang_xssh_transport_core.h", "xrtSshTransportCoreSetWriteAesGcm", "xrtSshTransportCoreSetReadAesGcm")
+
+    def test_flow_proposal(self):
+        self.reject("include/xlang_xssh_transport_core.h", "serverSize, serverRange,", "serverSize, NULL,")
+
+    def test_flow_reentry(self):
+        self.reject("native/transport_core.c", "if (core->active)", "if (false)")
+
+    def test_flow_drop(self):
+        self.reject("native/transport_core.c", "xrtSshTransportCoreClear(&core->value);", "")
+
+    def test_flow_busy(self):
+        self.reject("native/transport_core.c", ".Busy = busyTransportCore", ".Busy = NULL")
+
+    def test_flow_reset(self):
+        self.reject("native/transport_core.c", "(*(XL6SshTransportCore**)scope)->active = false;", "")
+
+    def test_flow_adoption(self):
+        self.reject("native/transport_core.c", ".DestroyUnadopted = destroyTransportCore", ".DestroyUnadopted = NULL")
 
     def test_rekey_inventory_order(self):
         from check_xssh_rekey import render
