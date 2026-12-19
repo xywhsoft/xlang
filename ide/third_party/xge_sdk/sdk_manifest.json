@@ -65,10 +65,13 @@
     "xuiCodeDocumentBatchCommitChecked",
     "xuiCodeEditGetVisibleLineRanges",
     "xuiCodeEditApplyInlayHints",
-    "xuiCodeEditGetVisibleLineRanges",
-    "xuiCodeEditApplyInlayHints",
-    "xuiCodeEditGetVisibleLineRanges",
-    "xuiCodeEditApplyInlayHints",
+    "xuiSetRenderScale",
+    "xuiSurfaceReadPixels",
+    "xuiCreateShared",
+    "xuiDrawText",
+    "xuiDrawSurface",
+    "xuiContextXgeDrawSurface",
+    "xuiFontGetPixelMetrics",
     "xrtBase64Encode",
     "xrtMalloc",
     "xrtFree",
@@ -78,22 +81,20 @@
     "xrtProcessKillTree",
     "xrtHexEncode",
     "xrtHexDecode",
-    "xrtSha256Init",
-    "xuiCodeEditGetVisibleLineRanges",
-    "xuiCodeEditApplyInlayHints"
+    "xrtSha256Init"
   ],
   "privateCandidate": false,
   "formalRelease": false,
   "provenance": {
-    "sourceCommit": "413fcc7ebb97a9dd7be7a66b392851d2d527638f",
+    "sourceCommit": "c1857a091548e89afdfa0d2a147929b5a42580e1",
     "sourceWorktreeDirty": false,
-    "sourceFreeze": "provenance/xge3-aed318f2708c-2d0a5dccd203-38de0884/source-freeze.json",
-    "sourceFreezeSha256": "aed318f2708c815c6aa76782e67523a804410e6efbdd2e04ad1ab18075339945",
-    "sourceBuildReport": "provenance/xge3-aed318f2708c-2d0a5dccd203-38de0884/source-build-report.json",
-    "sourceBuildReportSha256": "2d0a5dccd203f22d0a18fdb9515da4205df00398c9d505e430be35d76e3ed2b9",
-    "proxyVersion": 18,
+    "sourceFreeze": "provenance/xge3-98e96b14d310-ec4094423bb6-c4114fc2/source-freeze.json",
+    "sourceFreezeSha256": "98e96b14d3102cdb1acf5c4ba0a4a995746576e39bb0229ebf704d69b817b1f0",
+    "sourceBuildReport": "provenance/xge3-98e96b14d310-ec4094423bb6-c4114fc2/source-build-report.json",
+    "sourceBuildReportSha256": "ec4094423bb690755d701fb90b01ebd0f555a317dcca6db7576957a5fc795dcf",
+    "xuiVersionMajor": 3,
     "publicAbiSchema": 2,
-    "publicAbiFingerprint": "a6989ae3c9047d75",
+    "publicAbiFingerprint": "7312e91c3f45ade4",
     "xrt": {
       "source_repository": "D:\\GIT\\xrt",
       "source_branch": "master",
@@ -1847,6 +1848,22 @@
       "sha256": "893bc8c18a52d6e1894c81b6270c971254ce8ad3a5604b56e8e7fb221d4da159"
     },
     {
+      "path": "provenance/xge3-98e96b14d310-ec4094423bb6-c4114fc2/parent-sdk-manifest.json",
+      "sha256": "c4114fc2dbd0d17240fb745f8e88b59691d0e04e6d43060f9a5f205de8d82d00"
+    },
+    {
+      "path": "provenance/xge3-98e96b14d310-ec4094423bb6-c4114fc2/parent-xge-source-files.json",
+      "sha256": "15216a8967e4747be5aa30f69ba88ffc6d90e329f76e0765c431158fd03cc6e4"
+    },
+    {
+      "path": "provenance/xge3-98e96b14d310-ec4094423bb6-c4114fc2/source-build-report.json",
+      "sha256": "ec4094423bb690755d701fb90b01ebd0f555a317dcca6db7576957a5fc795dcf"
+    },
+    {
+      "path": "provenance/xge3-98e96b14d310-ec4094423bb6-c4114fc2/source-freeze.json",
+      "sha256": "98e96b14d3102cdb1acf5c4ba0a4a995746576e39bb0229ebf704d69b817b1f0"
+    },
+    {
       "path": "provenance/xge3-a0219d2e10c2-ea089919cee8-f72cd6c7/parent-sdk-manifest.json",
       "sha256": "f72cd6c7d5add77c0438e8ec3f189deb6ea9364e3b696f19b13d583d4d298f8d"
     },
@@ -2044,11 +2061,11 @@
     },
     {
       "path": "xge-source-files.json",
-      "sha256": "15216a8967e4747be5aa30f69ba88ffc6d90e329f76e0765c431158fd03cc6e4"
+      "sha256": "7e9ba990f0f5ec4a9b1e471e81d712eea772ef415747b921ad00f1168966c819"
     },
     {
       "path": "xge.dll",
-      "sha256": "087fab41c31a91417ca8605bb804db592696efca4021590353749297bc86a8e4"
+      "sha256": "9c56feb4d521b167b229068284d1f9207d43d9f6b00bbb410f32236ef0eaf80f"
     },
     {
       "path": "xge.h",
@@ -2056,15 +2073,15 @@
     },
     {
       "path": "xge.lib",
-      "sha256": "b8ed8950425ceaaad043a0a7e6dd250d8c864a41699d30b73d7df2efc2f6bb43"
+      "sha256": "6d3196fe2111f923874c0805b724f4c352f1a753ef4f136a406514c7d61eec9b"
     },
     {
       "path": "xge_build_config.h",
-      "sha256": "5cb58e40993ca5fb14ea1de643e2d3382b6f2d8d62049d18c50eea8773b349fa"
+      "sha256": "f9fe1cffccc0dd30c457314683378a1f2065d31843f3c55c5e10b03ec96b33f3"
     },
     {
       "path": "xge_config.h",
-      "sha256": "4c812ea0173e6dde0eb2bbd28fa3d5422b1611a5b5090150573ccb1c382de1f5"
+      "sha256": "e2a2be3d624949e9693f07558b031657264c2b6da3f32b4777080325204afb53"
     },
     {
       "path": "xge_host_xrt.h",
@@ -2076,7 +2093,7 @@
     },
     {
       "path": "xui.h",
-      "sha256": "d6f463eee098d0dccc1e4b909af60a8c466c7deb118fed7c3b5152d2f7d5cebd"
+      "sha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
     },
     {
       "path": "xui_config.h",
@@ -2088,7 +2105,7 @@
     },
     {
       "path": "xui_document_ui.h",
-      "sha256": "88dde459708afe5ed3990d87845e0b9e9d3933beb5feef252b29e7ed64adb534"
+      "sha256": "cbcbda06291a30576f5aa1f8cc8bbcb10d23f3f463ed9dbd17daeb88aaf262fb"
     }
   ]
 }

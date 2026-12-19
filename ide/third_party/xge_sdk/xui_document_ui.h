@@ -14,7 +14,7 @@ typedef struct xui_doc_web_provider_t* xui_doc_web_provider;
  * record or keep its borrowed backend identity after its callback period. */
 typedef struct xui_doc_font_output_t {
     xui_font _pFont;
-    xui_proxy _pProxy;
+    void* _pResourceGroup;
     uint64_t _iCreatorThread;
     uint32_t _iMagic;
 } xui_doc_font_output_t;
@@ -34,7 +34,7 @@ typedef struct xui_doc_font_set_t {
 typedef xui_font (*xui_doc_font_proc)(xui_context, const char* family, uint32_t marks, float size, void* user);
 typedef int (*xui_doc_object_measure_proc)(xui_document_snapshot, xui_doc_node_id, float width, float zoom,
     xui_vec2_t* size, float* baseline, void* user);
-typedef int (*xui_doc_object_draw_proc)(xui_document_snapshot, xui_doc_node_id, xui_proxy, xui_draw_context,
+typedef int (*xui_doc_object_draw_proc)(xui_document_snapshot, xui_doc_node_id, xui_draw_context,
     xui_rect_t bounds, void* user);
 typedef struct xui_doc_renderer_desc_t {
     uint32_t iSize;
@@ -171,14 +171,14 @@ typedef struct xui_doc_image_async_stats_t {
 XUI_API int xuiDocumentImageResourceGetAsyncStats(xui_context context, xui_doc_image_async_stats_t* stats);
 
 /* Unique renderer; no RC wrapper. Owned Context backends retain their actual
- * proxy/font/paint resources. Context expiry rejects further operations while
+ * group/font/paint resources. Context expiry rejects further operations while
  * the unique owner can still release those resources. Legacy raw C callbacks
  * keep their explicit caller-borrowed userdata contract. */
 XUI_API int xuiDocumentRendererCreate(xui_context context, const xui_doc_renderer_desc_t* desc, xui_document_renderer* out);
 /* Initialize fresh callback-output storage, with no font selected, on the
- * renderer's creator thread. Requires a renderer backed by an owned Proxy. */
+ * renderer's creator thread. Requires a renderer backed by an XGE resource group. */
 XUI_API int xuiDocumentFontOutputInit(xui_document_renderer renderer,xui_doc_font_output_t* output);
-/* Retain an owned Font compatible with the output's Proxy, without consuming
+/* Retain an owned Font compatible with the output's resource group, without consuming
  * the caller's reference. NULL clears the selection. A refused release of
  * the old Font keeps it selected; cleanup failure after consumption does not
  * roll back the replacement. Use on the output's creator thread. */
@@ -197,7 +197,7 @@ XUI_API int xuiDocumentFontOutputDisposeChecked(xui_doc_font_output_t* output);
 XUI_API int xuiDocumentRendererSetFontResolverOwned(xui_document_renderer renderer,
     xui_doc_font_owned_proc callback,void* user,const xui_callback_owner_t* owner);
 /* Replace the independent measure callback, retaining its supplied owner.
- * Requires an owned Proxy and no descriptor measure callback or attached
+ * Requires an XGE resource group and no descriptor measure callback or attached
  * Web provider for installation. NULL callback with NULL owner clears it.
  * Return XUI_OK with size and baseline, XUI_ERROR_UNSUPPORTED for built-in
  * fallback, or another error to fail layout. InvalidateObjects remeasures
@@ -205,7 +205,7 @@ XUI_API int xuiDocumentRendererSetFontResolverOwned(xui_document_renderer render
 XUI_API int xuiDocumentRendererSetObjectMeasureOwned(xui_document_renderer renderer,
     xui_doc_object_measure_owned_proc callback,void* user,const xui_callback_owner_t* owner);
 /* Replace the independent draw callback, retaining its supplied owner.
- * Requires an owned Proxy and no descriptor draw callback or attached Web
+ * Requires an XGE resource group and no descriptor draw callback or attached Web
  * provider for installation. NULL callback with NULL owner clears it.
  * The draw session is borrowed for the call. Return XUI_OK if drawn,
  * XUI_ERROR_UNSUPPORTED for built-in fallback, or another error to fail Draw. */
@@ -433,7 +433,7 @@ XUI_API int xuiDocumentWebProviderMeasureObject(xui_doc_web_provider provider,
     xui_document_snapshot snapshot, xui_doc_node_id node, float width, float zoom,
     bool* ready, xui_vec2_t* size, float* baseline);
 /* Draw a cached object through an active owned draw session from the same
- * Proxy. A cache miss or unsupported object returns XUI_OK with drawn=false. */
+ * group. A cache miss or unsupported object returns XUI_OK with drawn=false. */
 XUI_API int xuiDocumentWebProviderDrawObject(xui_doc_web_provider provider,
     xui_document_snapshot snapshot, xui_doc_node_id node, xui_draw_context draw,
     xui_rect_t bounds, bool* drawn);
@@ -443,7 +443,7 @@ XUI_API int xuiDocumentWebObjectMeasure(xui_document_snapshot snapshot,
     float* baseline, void* provider);
 /* Draw a cached browser-backed object surface. */
 XUI_API int xuiDocumentWebObjectDraw(xui_document_snapshot snapshot,
-    xui_doc_node_id node, xui_proxy proxy, xui_draw_context draw,
+    xui_doc_node_id node, xui_draw_context draw,
     xui_rect_t bounds, void* provider);
 #endif
 

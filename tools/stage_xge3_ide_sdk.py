@@ -95,7 +95,9 @@ def main():
         sourceManifestSha256=sha(source_manifest),fullSourceTreeNotIncludedInConsumerSdk=True)
     (out/'xge-source-files.json').write_text(json.dumps(descriptor,indent=2)+'\n',encoding='utf-8')
     files=[dict(path=p.relative_to(out).as_posix(),sha256=sha(p)) for p in sorted(out.rglob('*')) if p.is_file()]
-    exports=original['requiredExports']
+    assert re.search(r'^#define\s+XUI_VERSION_MAJOR\s+3\b', (out/'xui.h').read_text(encoding='utf-8'),re.M)
+    exports=original['requiredExports'] + ['xuiSetRenderScale','xuiSurfaceReadPixels','xuiCreateShared',
+        'xuiDrawText','xuiDrawSurface','xuiContextXgeDrawSurface','xuiFontGetPixelMetrics']
     if args.standard:
         exports=[name for name in exports if not name.startswith('xrt')]
         exports+=['xrtBase64Encode','xrtMalloc','xrtFree','xrtValueRelease','xrtFileReadAll',
@@ -106,11 +108,11 @@ def main():
         xrtDeclarationMode='upstream',
         configurationHeader='xge_build_config.h',requiredXrtModules=['XRT_MODULE_CODEC_BASE64','XRT_MODULE_JSON','XRT_MODULE_VALUE','XRT_MODULE_FILE_WHOLE',
             'XRT_MODULE_PROCESS','XRT_MODULE_CRYPTO_SHA256','XRT_MODULE_CODEC_HEX'] if args.standard else original['requiredXrtModules'],
-        requiredExports=exports,privateCandidate=not args.standard,formalRelease=False,
+        requiredExports=list(dict.fromkeys(exports)),privateCandidate=not args.standard,formalRelease=False,
         provenance=dict(sourceCommit=frozen['baseHEAD'],sourceWorktreeDirty=bool(frozen['overlay']),
             sourceFreeze=evidence+'source-freeze.json',sourceFreezeSha256=sha(source_manifest),
             sourceBuildReport=evidence+'source-build-report.json',sourceBuildReportSha256=sha(build/'build-report.json'),
-            proxyVersion=18,publicAbiSchema=2,publicAbiFingerprint=actual,xrt=upstream),files=files)
+            xuiVersionMajor=3,publicAbiSchema=2,publicAbiFingerprint=actual,xrt=upstream),files=files)
     (out/'sdk_manifest.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf-8')
     assert all(sha(path)==digest for path,digest in inputs.items()),'A staging input changed'
     receipt=dict(complete=True,passed=True,shippingDelivery=False,testsRun=False,inputsUnchanged=True,

@@ -64,7 +64,7 @@ def stage(args):
     header = (source / 'include/xge.h').read_text(encoding='utf8')
     version = '.'.join(re.search(r'#define\s+XGE_VERSION_' + n + r'\s+(\d+)', header)[1]
                        for n in ('MAJOR', 'MINOR', 'PATCH'))
-    proxy_version = int(re.search(r'#define\s+XUI_PROXY_VERSION\s+(\d+)',
+    xui_major = int(re.search(r'#define\s+XUI_VERSION_MAJOR\s+(\d+)',
                                  (source / 'include/xui.h').read_text(encoding='utf8'))[1])
     patch_info = read(args.patch_manifest) if args.patch_manifest else None
     patches = {r['path']: r for r in patch_info['files']} if patch_info else {}
@@ -246,7 +246,7 @@ def stage(args):
                         sourceBuildManifest=evidence_root + '/source-build-manifest.json',
                         sourceRepository='https://gitee.com/xywhsoft/xge', sourceCommit=args.commit,
                         sourceWorktreeDirty=bool(patches), upstreamArchiveClean=True,
-                        version=version, proxyVersion=proxy_version, compatibilityPatchFiles=patch_materials,
+                        version=version, xuiVersionMajor=xui_major, compatibilityPatchFiles=patch_materials,
                         compiler=build_info['compiler'], xrt=read(source / 'extlibs/xrt/upstream.json'),
                         sourceBuildReportSha256=sha(sdk / evidence_root / 'source-build-report.json'),
                         sourceBuildManifestSha256=sha(sdk / evidence_root / 'source-build-manifest.json')))

@@ -19,11 +19,10 @@
 extern "C" {
 #endif
 
-#define XUI_VERSION_MAJOR	2
+#define XUI_VERSION_MAJOR	3
 #define XUI_VERSION_MINOR	0
 #define XUI_VERSION_PATCH	0
 
-#define XUI_PROXY_VERSION	18
 
 typedef enum xui_result_t {
 /* 成功。 */
@@ -42,7 +41,7 @@ typedef enum xui_result_t {
 	XUI_ERROR_OUT_OF_MEMORY = -5,
 /* 文件不存在。 */
 	XUI_ERROR_FILE_NOT_FOUND = -6,
-/* 能力或代理后端不支持。 */
+/* 当前构建不支持该操作。 */
 	XUI_ERROR_UNSUPPORTED = -7,
 /* 渲染后端操作失败。 */
 	XUI_ERROR_BACKEND_FAILED = -8,
@@ -250,7 +249,7 @@ typedef struct xui_language_text_view_t {
 #define XUI_SURFACE_USAGE_TARGET	0x0100
 /* Optional creation/load policy. Zero defaults to exact, low-cost packing.
  * Render targets remain writable RGBA8. Proxies without this optimization
- * may keep RGBA8; no additional proxy callbacks or shader contract are needed. */
+ * may keep RGBA8; no additional callbacks or shader contract are needed. */
 #define XUI_SURFACE_COMPRESS_LOSSLESS 0x00000000u
 #define XUI_SURFACE_COMPRESS_NONE     0x10000000u
 #define XUI_SURFACE_COMPRESS_LOSSY    0x20000000u
@@ -265,32 +264,6 @@ typedef struct xui_language_text_view_t {
 
 #define XUI_SURFACE_WRAP_CLAMP		1
 #define XUI_SURFACE_WRAP_REPEAT		2
-
-#define XUI_PROXY_CAP_SURFACE_TARGET	0x00000001u
-#define XUI_PROXY_CAP_SURFACE_READ	0x00000002u
-#define XUI_PROXY_CAP_SURFACE_QUAD	0x00000004u
-#define XUI_PROXY_CAP_SURFACE_CLEAR_RECT	0x00000008u
-#define XUI_PROXY_CAP_SURFACE_SAMPLER	0x00000010u
-#define XUI_PROXY_CAP_DRAW_CONTEXT	0x00000020u
-#define XUI_PROXY_CAP_SHAPE		0x00000040u
-#define XUI_PROXY_CAP_FONT_TTF		0x00000080u
-#define XUI_PROXY_CAP_FONT_XRF		0x00000100u
-#define XUI_PROXY_CAP_TEXT		0x00000200u
-#define XUI_PROXY_CAP_MESH_TRIANGLES	0x00000400u
-#define XUI_PROXY_CAP_PATH_FILL		0x00000800u
-#define XUI_PROXY_CAP_PATH_STROKE	0x00001000u
-#define XUI_PROXY_CAP_PATH_DASH		0x00002000u
-#define XUI_PROXY_CAP_PATH_AA		0x00004000u
-#define XUI_PROXY_CAP_SVG_SURFACE	0x00008000u
-/* Optional text-input capabilities apply equally to shaping, measurement
- * and all three drawing callbacks. Their absence never permits dropping
- * an explicitly requested language, script, context or RTL direction.
- * A context without textShape uses isolated measurement and reports none. */
-#define XUI_PROXY_CAP_TEXT_CONTEXT	0x00010000u
-#define XUI_PROXY_CAP_TEXT_SCRIPT		0x00020000u
-#define XUI_PROXY_CAP_TEXT_LANGUAGE	0x00040000u
-#define XUI_PROXY_CAP_TEXT_RANGE		0x00100000u /* Whole-item shaping with a selected glyph range. */
-#define XUI_PROXY_CAP_TEXT_RTL		0x00080000u
 
 #define XUI_FONT_FORMAT_TTF		0x0001
 #define XUI_FONT_FORMAT_XRF		0x0002
@@ -772,6 +745,9 @@ typedef struct xui_language_text_view_t {
 #define XUI_NUMERIC_INPUT_BUTTON_NONE	0
 #define XUI_NUMERIC_INPUT_BUTTON_UP	1
 #define XUI_NUMERIC_INPUT_BUTTON_DOWN	2
+
+/* 控件底板半径。0 为直角，正数为像素半径，胶囊形自动取绘制短边的一半。 */
+#define XUI_RADIUS_CAPSULE		(-1.0f)
 
 #define XUI_BUTTON_SEMANTIC_DEFAULT	0
 #define XUI_BUTTON_SEMANTIC_PRIMARY	1
@@ -1767,7 +1743,7 @@ typedef struct xui_table_track_t {
 	float fShrink;
 } xui_table_track_t;
 
-/* surface 创建描述（代理后端消费）。 */
+/* surface 创建描述（由 XGE 使用）。 */
 typedef struct xui_surface_desc_t {
 	int iKind;
 	int iFormat;
@@ -1817,13 +1793,6 @@ typedef struct xui_surface_sampler_t {
 	int iWrapT;
 } xui_surface_sampler_t;
 
-typedef struct xui_proxy_caps_t {
-	uint32_t iSize;
-	uint32_t iCaps;
-	int iSurfaceFormat;
-	int iInternalAlpha;
-	xui_surface_sampler_t tDefaultSampler;
-} xui_proxy_caps_t;
 
 typedef struct xui_font_metrics_t {
 	float fSize;
@@ -2034,12 +2003,10 @@ typedef struct xui_breadcrumb_desc_t {
 	float fPaddingY;
 } xui_breadcrumb_desc_t;
 
-/* Font/Surface ownership terminology below describes legacy xuiCreate
- * contexts. A context created by xuiCreateOwned retains compatible resources
- * in its native slots; see that constructor's ownership contract. This does
- * not grant ownership to unrelated raw userdata, arrays or callbacks. */
-/* 图片创建描述（surface/源区/适配模式）。pSurface 为借用资源，调用方须保证
- * 其生命周期覆盖 Image 对它的使用期。 */
+/* Font/Surface inputs are borrowed for the call. Native slots retain
+ * compatible handles until replacement or destruction. Getters borrow the
+ * stored handles. Raw user data, arrays and callbacks retain their own rules. */
+/* 图片控件保存 pSurface 的引用，替换或销毁时释放。 */
 typedef struct xui_image_desc_t {
 	uint32_t iSize;
 	struct xui_surface_t* pSurface;
@@ -2196,8 +2163,6 @@ typedef struct xui_code_command_context_t xui_code_command_context_t;
 typedef struct xui_code_theme_t xui_code_theme_t;
 typedef struct xui_code_command_map_t xui_code_command_map_t;
 typedef struct xui_code_find_scope_t xui_code_find_scope_t;
-struct xui_proxy_capability_t;
-typedef struct xui_proxy_t xui_proxy_t;
 typedef struct xui_code_annotation_store_t xui_code_annotation_store_t;
 typedef struct xui_code_language_registry_t xui_code_language_registry_t;
 typedef struct xui_code_token_buffer_t xui_code_token_buffer_t;
@@ -2577,8 +2542,8 @@ typedef struct xui_nine_patch_t {
 	int iMode;
 } xui_nine_patch_t;
 
-/* 进度条创建描述。sText 会被复制；pFont 与 nine-patch surface 按 Context
- * 资源规则保存：xuiCreateOwned 上下文持有，旧式上下文借用。nine-patch 的源矩形
+/* 进度条创建描述。sText 会被复制；控件持有 pFont 与 nine-patch surface 引用。
+ * nine-patch 的源矩形
  * 与切片均使用整数像素；源区域宽高必须同时为 0（整图）或同时为正，
  * 尺寸及切片不得为负，组合几何不得超过 XUI_LAYOUT_UNBOUNDED。 */
 typedef struct xui_progress_desc_t {
@@ -3100,7 +3065,7 @@ struct xui_code_key_binding_t {
 struct xui_code_command_context_t {
 	uint32_t iSize; /* 0 或至少为 sizeof(xui_code_command_context_t)。 */
 	xui_widget_t* pWidget;
-	xui_proxy_t* pProxy;
+	xui_context_t* pContext; /* 剪贴板命令需要有效上下文。 */
 	xui_code_document_t* pDocument;
 	xui_code_selection_model_t* pSelection;
 	xui_code_fold_state_t* pFoldState;
@@ -5969,7 +5934,6 @@ typedef xui_input_decoration_t* xui_input_decoration;
 typedef xui_surface_t* xui_surface;
 typedef xui_font_t* xui_font;
 typedef xui_draw_context_t* xui_draw_context;
-typedef xui_proxy_t* xui_proxy;
 typedef xui_text_layout_t* xui_text_layout;
 typedef xui_painter_t* xui_painter;
 typedef xui_resource_t* xui_resource;
@@ -6449,11 +6413,6 @@ typedef struct xui_widget_type_desc_t {
 	xui_cache_policy_t tCachePolicy;
 } xui_widget_type_desc_t;
 
-typedef int (*xui_proxy_get_caps_proc)(xui_proxy pProxy, xui_proxy_caps_t* pCaps);
-typedef int (*xui_clipboard_set_text_proc)(xui_proxy pProxy, const char* sText);
-/* Returns the complete UTF-8 byte length excluding the terminator, even when
- * iCapacity is too small and the copied text must be truncated. */
-typedef int (*xui_clipboard_get_text_proc)(xui_proxy pProxy, char* sText, int iCapacity);
 typedef struct xui_clipboard_item_t {
 	const char* sFormat;
 	const void* pData;
@@ -6466,186 +6425,11 @@ typedef struct xui_clipboard_item_t {
 #define XUI_CLIPBOARD_FORMAT_RICH_DOCUMENT "application/x-xui-rich-document+json;version=1"
 #define XUI_CLIPBOARD_FORMAT_DOCUMENT_FRAGMENT "application/x-xui-document-fragment;version=1"
 
-/* Replaces the clipboard atomically with every supplied representation. */
-typedef int (*xui_clipboard_set_items_proc)(xui_proxy pProxy,
-	const xui_clipboard_item_t* pItems, int iItemCount);
-/* Cold, synchronous services; the provider must not store this borrowed record. */
-typedef int (*xui_clipboard_set_items_with_transfer_proc)(xui_proxy proxy,
-    const xui_clipboard_item_t* items,int count,const xn_transfer_services_v1* services);
-/* Returns the complete byte size. pData may be NULL when iCapacity is zero. */
-typedef int (*xui_clipboard_get_data_proc)(xui_proxy pProxy, const char* sFormat,
-	void* pData, size_t iCapacity);
-typedef int (*xui_ime_get_enabled_proc)(xui_proxy pProxy);
-typedef int (*xui_ime_set_enabled_proc)(xui_proxy pProxy, int bEnabled);
-typedef int (*xui_ime_set_candidate_rect_proc)(xui_proxy pProxy, xui_rect_t tRect);
-typedef int (*xui_surface_create_proc)(xui_proxy pProxy, xui_surface* ppSurface, const xui_surface_desc_t* pDesc);
-typedef int (*xui_surface_create_rgba_proc)(xui_proxy pProxy, xui_surface* ppSurface, int iWidth, int iHeight, const void* pPixels, int iStride, uint32_t iFlags);
-typedef int (*xui_surface_load_file_proc)(xui_proxy pProxy, xui_surface* ppSurface, const char* sPath, uint32_t iFlags);
-typedef int (*xui_surface_load_memory_proc)(xui_proxy pProxy, xui_surface* ppSurface, const void* pData, int iSize, uint32_t iFlags);
-typedef int (*xui_surface_load_svg_file_proc)(xui_proxy pProxy, xui_surface* ppSurface, const char* sPath, int iWidth, int iHeight, uint32_t iFlags);
-typedef int (*xui_surface_load_svg_memory_proc)(xui_proxy pProxy, xui_surface* ppSurface, const void* pData, int iSize, int iWidth, int iHeight, uint32_t iFlags);
-typedef int (*xui_surface_update_rgba_proc)(xui_proxy pProxy, xui_surface pSurface, xui_rect_i_t tRect, const void* pPixels, int iStride);
-typedef int (*xui_surface_read_rgba_proc)(xui_proxy pProxy, xui_surface pSurface, void* pPixels, int iStride);
-typedef int (*xui_surface_get_desc_proc)(xui_proxy pProxy, xui_surface pSurface, xui_surface_desc_t* pDesc);
-typedef int (*xui_surface_draw_proc)(xui_proxy pProxy, xui_surface pSurface, xui_rect_t tSrc, xui_rect_t tDst, uint32_t iColor, uint32_t iFlags);
-typedef int (*xui_surface_clear_proc)(xui_proxy pProxy, xui_surface pTarget, uint32_t iColor);
-typedef int (*xui_surface_clear_rect_proc)(xui_proxy pProxy, xui_surface pTarget, xui_rect_t tRect, uint32_t iColor);
-typedef int (*xui_surface_draw_to_proc)(xui_proxy pProxy, xui_surface pTarget, xui_surface pSurface, xui_rect_t tSrc, xui_rect_t tDst, uint32_t iColor, uint32_t iFlags);
-typedef int (*xui_surface_draw_quad_proc)(xui_proxy pProxy, xui_surface pSurface, const xui_surface_vertex_t* pVertices, uint32_t iFlags);
-typedef int (*xui_surface_draw_quad_to_proc)(xui_proxy pProxy, xui_surface pTarget, xui_surface pSurface, const xui_surface_vertex_t* pVertices, uint32_t iFlags);
-typedef int (*xui_surface_get_sampler_proc)(xui_proxy pProxy, xui_surface pSurface, xui_surface_sampler_t* pSampler);
-typedef int (*xui_surface_set_sampler_proc)(xui_proxy pProxy, xui_surface pSurface, const xui_surface_sampler_t* pSampler);
-typedef int (*xui_surface_get_generation_proc)(xui_proxy pProxy, xui_surface pSurface, uint32_t* pGeneration);
-typedef void (*xui_surface_destroy_proc)(xui_proxy pProxy, xui_surface pSurface);
-typedef int (*xui_shape_point_proc)(xui_proxy pProxy, xui_surface pTarget, float fX, float fY, float fSize, uint32_t iColor);
-typedef int (*xui_shape_line_proc)(xui_proxy pProxy, xui_surface pTarget, float fX0, float fY0, float fX1, float fY1, float fWidth, uint32_t iColor);
-typedef int (*xui_shape_triangle_fill_proc)(xui_proxy pProxy, xui_surface pTarget, xui_vec2_t tA, xui_vec2_t tB, xui_vec2_t tC, uint32_t iColor);
-typedef int (*xui_shape_triangle_stroke_proc)(xui_proxy pProxy, xui_surface pTarget, xui_vec2_t tA, xui_vec2_t tB, xui_vec2_t tC, float fWidth, uint32_t iColor);
-typedef int (*xui_shape_rect_fill_proc)(xui_proxy pProxy, xui_surface pTarget, xui_rect_t tRect, uint32_t iColor);
-typedef int (*xui_shape_rect_stroke_proc)(xui_proxy pProxy, xui_surface pTarget, xui_rect_t tRect, float fWidth, uint32_t iColor);
-typedef int (*xui_shape_circle_fill_proc)(xui_proxy pProxy, xui_surface pTarget, float fX, float fY, float fRadius, uint32_t iColor);
-typedef int (*xui_shape_circle_stroke_proc)(xui_proxy pProxy, xui_surface pTarget, float fX, float fY, float fRadius, float fWidth, uint32_t iColor);
-typedef int (*xui_font_load_file_proc)(xui_proxy pProxy, xui_font* ppFont, const char* sPath, float fSize, uint32_t iFlags);
-typedef int (*xui_font_load_memory_proc)(xui_proxy pProxy, xui_font* ppFont, const void* pData, int iSize, float fSize, uint32_t iFlags);
 typedef struct xui_system_font_desc_t {
 	uint32_t iSize;
 	float fSize; /* Zero selects the platform-configured UI font size. */
 	uint32_t iFlags; /* Reserved; must be zero. */
 } xui_system_font_desc_t;
-typedef int (*xui_font_load_system_proc)(xui_proxy pProxy, xui_font* ppFont, const xui_system_font_desc_t* pDesc);
-typedef int (*xui_font_get_metrics_proc)(xui_proxy pProxy, xui_font pFont, xui_font_metrics_t* pMetrics);
-typedef void (*xui_font_destroy_proc)(xui_proxy pProxy, xui_font pFont);
-typedef int (*xui_font_create_sized_proc)(xui_proxy pProxy, xui_font* ppFont, xui_font pSource, float fSize);
-typedef int (*xui_text_measure_proc)(xui_proxy pProxy, const xui_text_item_t* pTextItem, xui_vec2_t* pSize);
-typedef int (*xui_text_draw_proc)(xui_proxy pProxy, xui_surface pTarget, const xui_text_item_t* pTextItem, xui_rect_t tRect, uint32_t iColor, uint32_t iFlags);
-typedef int (*xui_draw_begin_proc)(xui_proxy pProxy, xui_draw_context* ppDraw, xui_surface pTarget);
-typedef int (*xui_draw_end_proc)(xui_proxy pProxy, xui_draw_context pDraw);
-typedef int (*xui_draw_clear_rect_proc)(xui_proxy pProxy, xui_draw_context pDraw, xui_rect_t tRect, uint32_t iColor);
-typedef int (*xui_draw_surface_proc)(xui_proxy pProxy, xui_draw_context pDraw, xui_surface pSurface, xui_rect_t tSrc, xui_rect_t tDst, uint32_t iColor, uint32_t iFlags);
-typedef int (*xui_draw_surface_quad_proc)(xui_proxy pProxy, xui_draw_context pDraw, xui_surface pSurface, const xui_surface_vertex_t* pVertices, uint32_t iFlags);
-typedef int (*xui_draw_mesh_triangles_proc)(xui_proxy pProxy, xui_draw_context pDraw, const xui_mesh_vertex_t* pVertices, int iVertexCount, const uint32_t* pIndices, int iIndexCount, uint32_t iFlags);
-typedef int (*xui_draw_path_proc)(xui_proxy pProxy, xui_draw_context pDraw, const xui_path_command_t* pCommands, int iCommandCount, const xui_path_style_t* pStyle, float fTolerance);
-typedef int (*xui_draw_svg_path_proc)(xui_proxy pProxy, xui_draw_context pDraw, const char* sPath, xui_rect_t tViewBox, xui_rect_t tTarget, const xui_path_style_t* pStyle, float fTolerance);
-typedef int (*xui_draw_point_proc)(xui_proxy pProxy, xui_draw_context pDraw, float fX, float fY, float fSize, uint32_t iColor);
-typedef int (*xui_draw_line_proc)(xui_proxy pProxy, xui_draw_context pDraw, float fX0, float fY0, float fX1, float fY1, float fWidth, uint32_t iColor);
-typedef int (*xui_draw_triangle_fill_proc)(xui_proxy pProxy, xui_draw_context pDraw, xui_vec2_t tA, xui_vec2_t tB, xui_vec2_t tC, uint32_t iColor);
-typedef int (*xui_draw_triangle_stroke_proc)(xui_proxy pProxy, xui_draw_context pDraw, xui_vec2_t tA, xui_vec2_t tB, xui_vec2_t tC, float fWidth, uint32_t iColor);
-typedef int (*xui_draw_rect_fill_proc)(xui_proxy pProxy, xui_draw_context pDraw, xui_rect_t tRect, uint32_t iColor);
-typedef int (*xui_draw_rect_stroke_proc)(xui_proxy pProxy, xui_draw_context pDraw, xui_rect_t tRect, float fWidth, uint32_t iColor);
-typedef int (*xui_draw_circle_fill_proc)(xui_proxy pProxy, xui_draw_context pDraw, float fX, float fY, float fRadius, uint32_t iColor);
-typedef int (*xui_draw_circle_stroke_proc)(xui_proxy pProxy, xui_draw_context pDraw, float fX, float fY, float fRadius, float fWidth, uint32_t iColor);
-typedef int (*xui_draw_text_proc)(xui_proxy pProxy, xui_draw_context pDraw, const xui_text_item_t* pTextItem, xui_rect_t tRect, uint32_t iColor, uint32_t iFlags);
-typedef int (*xui_draw_text_spans_proc)(xui_proxy pProxy, xui_draw_context pDraw, const xui_text_item_t* pTextItem, xui_rect_t tRect, uint32_t iColor, uint32_t iFlags,
-	const xui_text_paint_span_t* pSpans, int iSpanCount);
-typedef int (*xui_draw_clip_get_proc)(xui_proxy pProxy, xui_draw_context pDraw, xui_rect_t* pRect, int* pHasClip);
-typedef int (*xui_draw_clip_set_proc)(xui_proxy pProxy, xui_draw_context pDraw, xui_rect_t tRect);
-typedef int (*xui_draw_clip_clear_proc)(xui_proxy pProxy, xui_draw_context pDraw);
-typedef int (*xui_text_shape_proc)(xui_proxy pProxy, const xui_text_item_t* pTextItem, xui_text_shape_t* pShape);
-/* Paint an intact cluster range from a retained shape, without reshaping.
- * Byte offsets refer to the original shape input. UNSUPPORTED must paint
- * nothing (e.g. a cut inside a ligature); callers can use normal text drawing.
- * This minimal contract accepts left/top placement, CLIP and UNDERLINE. */
-typedef int (*xui_draw_text_shape_range_proc)(xui_proxy pProxy, xui_draw_context pDraw,
-	const xui_text_shape_t* pShape, int iStart, int iEnd, xui_rect_t tRect,
-	uint32_t iColor, uint32_t iFlags);
-/* Query an intact retained cluster range without drawing. fX is ink/advance
- * width, fY is height. Native RTL subsets rebase the selected cluster origin.
- * UNSUPPORTED leaves output zero and selects reshaping. */
-typedef int (*xui_text_shape_range_measure_proc)(xui_proxy pProxy,
-	const xui_text_shape_t* pShape, int iStart, int iEnd, xui_vec2_t* pSize);
-/* Retained range painting with subpixel X and colour spans. Span offsets are
- * in the complete original shape input, not rebased to the range. The offset
- * is finite in [-0.5,0.5]. Unsupported requests submit no pixels. This callback
- * can support colour independently of the ordinary string span callback. */
-typedef int (*xui_draw_text_shape_range_spans_proc)(xui_proxy pProxy, xui_draw_context pDraw,
-	const xui_text_shape_t* pShape, int iStart, int iEnd, xui_rect_t tRect,
-	uint32_t iColor, uint32_t iFlags, float fDrawOffsetX,
-	const xui_text_paint_span_t* pSpans, int iSpanCount);
-typedef int (*xui_zstd_decompress_proc)(xui_proxy pProxy, void* pOutput, int iOutputCapacity,
-	const void* pInput, int iInputSize, int* pOutputSize);
-typedef double (*xui_clock_seconds_proc)(xui_proxy pProxy);
-typedef void (*xui_request_frame_proc)(xui_proxy pProxy, float fDelaySeconds);
-
-struct xui_proxy_t {
-	uint32_t iSize;
-	uint32_t iVersion;
-	void* pUser;
-	xui_proxy_get_caps_proc getCaps;
-	xui_clipboard_set_text_proc clipboardSetText;
-	xui_clipboard_get_text_proc clipboardGetText;
-	xui_ime_get_enabled_proc imeGetEnabled;
-	xui_ime_set_enabled_proc imeSetEnabled;
-	xui_ime_set_candidate_rect_proc imeSetCandidateRect;
-	xui_surface_create_proc surfaceCreate;
-	xui_surface_create_rgba_proc surfaceCreateRGBA;
-	xui_surface_load_file_proc surfaceLoadFile;
-	xui_surface_load_memory_proc surfaceLoadMemory;
-	xui_surface_load_svg_file_proc surfaceLoadSvgFile;
-	xui_surface_load_svg_memory_proc surfaceLoadSvgMemory;
-	xui_surface_update_rgba_proc surfaceUpdateRGBA;
-	xui_surface_read_rgba_proc surfaceReadRGBA;
-	xui_surface_get_desc_proc surfaceGetDesc;
-	xui_surface_draw_proc surfaceDraw;
-	xui_surface_clear_proc surfaceClear;
-	xui_surface_clear_rect_proc surfaceClearRect;
-	xui_surface_draw_to_proc surfaceDrawTo;
-	xui_surface_draw_quad_proc surfaceDrawQuad;
-	xui_surface_draw_quad_to_proc surfaceDrawQuadTo;
-	xui_surface_get_sampler_proc surfaceGetSampler;
-	xui_surface_set_sampler_proc surfaceSetSampler;
-	xui_surface_get_generation_proc surfaceGetGeneration;
-	xui_surface_destroy_proc surfaceDestroy;
-	xui_shape_point_proc shapePoint;
-	xui_shape_line_proc shapeLine;
-	xui_shape_triangle_fill_proc shapeTriangleFill;
-	xui_shape_triangle_stroke_proc shapeTriangleStroke;
-	xui_shape_rect_fill_proc shapeRectFill;
-	xui_shape_rect_stroke_proc shapeRectStroke;
-	xui_shape_circle_fill_proc shapeCircleFill;
-	xui_shape_circle_stroke_proc shapeCircleStroke;
-	xui_font_load_file_proc fontLoadFile;
-	xui_font_load_memory_proc fontLoadMemory;
-	xui_font_get_metrics_proc fontGetMetrics;
-	xui_font_destroy_proc fontDestroy;
-	xui_text_measure_proc textMeasure;
-	xui_text_draw_proc textDraw;
-	xui_draw_begin_proc drawBegin;
-	xui_draw_end_proc drawEnd;
-	xui_draw_clear_rect_proc drawClearRect;
-	xui_draw_surface_proc drawSurface;
-	xui_draw_surface_quad_proc drawSurfaceQuad;
-	xui_draw_mesh_triangles_proc drawMeshTriangles;
-	xui_draw_path_proc drawPath;
-	xui_draw_svg_path_proc drawSvgPath;
-	xui_draw_point_proc drawPoint;
-	xui_draw_line_proc drawLine;
-	xui_draw_triangle_fill_proc drawTriangleFill;
-	xui_draw_triangle_stroke_proc drawTriangleStroke;
-	xui_draw_rect_fill_proc drawRectFill;
-	xui_draw_rect_stroke_proc drawRectStroke;
-	xui_draw_circle_fill_proc drawCircleFill;
-	xui_draw_circle_stroke_proc drawCircleStroke;
-	xui_draw_text_proc drawText;
-	xui_draw_text_spans_proc drawTextSpans;
-	xui_draw_clip_get_proc drawClipGet;
-	xui_draw_clip_set_proc drawClipSet;
-	xui_draw_clip_clear_proc drawClipClear;
-	xui_text_shape_proc textShape;
-	xui_draw_text_shape_range_proc drawTextShapeRange;
-	xui_text_shape_range_measure_proc textShapeRangeMeasure;
-	xui_draw_text_shape_range_spans_proc drawTextShapeRangeSpans;
-	xui_clipboard_set_items_proc clipboardSetItems;
-	xui_clipboard_get_data_proc clipboardGetData;
-	xui_font_create_sized_proc fontCreateSized;
-	xui_zstd_decompress_proc zstdDecompress;
-	xui_clock_seconds_proc clockSeconds;
-	xui_request_frame_proc requestFrame;
-    struct xui_proxy_capability_t* _pCapability; /* Private immutable owned backend capability. */
-    /* Optional cold capability; all earlier Proxy field offsets are preserved. */
-    xui_clipboard_set_items_with_transfer_proc clipboardSetItemsWithTransfer;
-    /* Optional platform UI font resolver. Appended for source/ABI prefix compatibility. */
-    xui_font_load_system_proc fontLoadSystem;
-};
 
 typedef struct xui_context_desc_t {
 	uint32_t iSize;
@@ -6656,42 +6440,102 @@ typedef struct xui_context_desc_t {
 	uint32_t iFlags; /* Reserved; must be zero. */
 } xui_context_desc_t;
 
-/* 创建 XUI 上下文（根与覆盖根就绪；渲染前需 xuiSetProxy 绑定后端）。 */
 #if XGE_ENABLE_XUI
 XUI_API void xuiContextDescDefault(xui_context_desc_t* pDesc);
-/* 使用默认配置创建上下文及根节点；渲染前需用 xuiSetProxy 绑定后端。 */
+/* Create a context with its own XGE resource group and a lazy system font. */
 XUI_API int xuiCreate(xui_context* ppContext);
-/* Extended constructor. The legacy constructor is equivalent to a default
- * descriptor (AUTO system font, loaded lazily after a proxy is bound). */
+/* The descriptor controls the system font policy and default size. */
 XUI_API int xuiCreateEx(const xui_context_desc_t* pDesc, xui_context* ppContext);
-/* Managed contexts require and retain an owned Proxy before publication.
- * The backend binding is immutable. Font/Surface slots retain actual native
- * references and reject resources from another backend; replacement/teardown
- * releases those references after active operations and drawing sessions end.
- * The legacy constructor and unowned handles remain explicit C interop.
- * Raw userdata/array/provider pointers and raw callbacks are not made owning
- * by this constructor; use their documented Owned registrations where present. */
-XUI_API int xuiCreateOwned(xui_proxy pProxy, xui_context* ppContext);
 /* Default XGE Context. SVG document loading is selected by the icon factory. */
 XUI_API int xuiCreateXge(xui_context* ppContext);
-/* Loads a font file through the context's default XGE proxy. Clears *ppFont on failure. */
+/* 使用指定字体策略创建直接使用 XGE 的托管上下文。 */
+XUI_API int xuiCreateXgeEx(const xui_context_desc_t* pDesc, xui_context* ppContext);
+/* 将 XGE 窗口输入映射到 UI 视口。每帧选择一个入口调用。 */
+XUI_API int xuiPumpInput(xui_context pContext);
+XUI_API int xuiPumpInputRect(xui_context pContext, xui_rect_t tWindowRect);
+XUI_API int xuiPumpKeyboard(xui_context pContext);
+/* 读取当前上下文的 RGBA 图像，行跨度以字节计。 */
+XUI_API int xuiContextXgeReadSurfaceRGBA(xui_context pContext, xui_surface pSurface, void* pPixels, int iStride);
+/* Loads a font file through the context's XGE resource group. Clears *ppFont on failure. */
 XUI_API int xuiContextXgeLoadFont(xui_context pContext, xui_font* ppFont, const char* sPath, float fSize, uint32_t iFlags);
-/* Creates a surface owned by the default XGE proxy, optionally uploading RGBA pixels with a byte stride. */
+/* Creates a surface owned by the XGE resource group, optionally uploading RGBA pixels with a byte stride. */
 XUI_API int xuiContextXgeCreateSurfaceRGBA(xui_context pContext, xui_surface* ppSurface, int iWidth, int iHeight,
     const void* pPixels, int iStride, uint32_t iFlags);
-/* Clears a render-target surface created by the context's default XGE proxy. */
+/* Clears a render-target surface created by the context's XGE resource group. */
 XUI_API int xuiContextXgeClearSurface(xui_context pContext, xui_surface pTarget, uint32_t iColor);
-/* Draws a region of a surface from the context's default XGE proxy into the active XGE pass. */
+/* Draws a region of a surface from the context's XGE resource group into the active XGE pass. */
 XUI_API int xuiContextXgeDrawSurface(xui_context pContext, xui_surface pSurface, xui_rect_t tSrc,
     xui_rect_t tDst, uint32_t iColor, uint32_t iFlags);
-/* Managed-context variant with an explicit system-font policy descriptor. */
-XUI_API int xuiCreateOwnedEx(xui_proxy pProxy, const xui_context_desc_t* pDesc, xui_context* ppContext);
-/* Borrows the Context's managed Proxy without adding a reference. Returns
- * NULL if none is installed or the Context is invalid or closing. */
-XUI_API xui_proxy xuiGetProxyOwned(xui_context pContext);
+XUI_API int xuiContextXgeDrawSurfaceQuad(xui_context pContext, xui_surface pSurface, const xui_surface_vertex_t* pVertices, uint32_t iFlags);
+/* 创建独立的控件树，与已有上下文共享字体和图像。两个上下文可独立销毁。 */
+XUI_API int xuiCreateShared(xui_context pSource, const xui_context_desc_t* pDesc, xui_context* ppContext);
+
+/* 图像由创建它的资源组持有。使用 xuiSurfaceReleaseChecked 释放应用的引用。 */
+XUI_API int xuiSurfaceCreate(xui_context pContext, xui_surface* ppSurface, const xui_surface_desc_t* pDesc);
+XUI_API int xuiSurfaceLoadFile(xui_context pContext, xui_surface* ppSurface, const char* sPath, uint32_t iFlags);
+XUI_API int xuiSurfaceLoadMemory(xui_context pContext, xui_surface* ppSurface, const void* pData, int iSize, uint32_t iFlags);
+XUI_API int xuiSurfaceLoadSvgFile(xui_context pContext, xui_surface* ppSurface, const char* sPath, int iWidth, int iHeight, uint32_t iFlags);
+XUI_API int xuiSurfaceLoadSvgMemory(xui_context pContext, xui_surface* ppSurface, const void* pData, int iSize, int iWidth, int iHeight, uint32_t iFlags);
+XUI_API int xuiSurfaceGetDesc(xui_surface pSurface, xui_surface_desc_t* pDesc);
+XUI_API int xuiSurfaceGetGeneration(xui_surface pSurface, uint32_t* pGeneration);
+XUI_API int xuiSurfaceGetSampler(xui_surface pSurface, xui_surface_sampler_t* pSampler);
+XUI_API int xuiSurfaceSetSampler(xui_surface pSurface, const xui_surface_sampler_t* pSampler);
+XUI_API int xuiSurfaceReadRGBA(xui_surface pSurface, void* pPixels, int iStride);
+XUI_API int xuiSurfaceUpdateRGBA(xui_surface pSurface, xui_rect_i_t tRect, const void* pPixels, int iStride);
+XUI_API int xuiSurfaceClear(xui_surface pTarget, uint32_t iColor);
+XUI_API int xuiSurfaceClearRect(xui_surface pTarget, xui_rect_t tRect, uint32_t iColor);
+
+/* 字体和字形测量保留原有上下文及 UTF-8 字节范围。 */
+XUI_API int xuiFontLoadMemory(xui_context pContext, xui_font* ppFont, const void* pData, int iSize, float fSize, uint32_t iFlags);
+XUI_API int xuiFontLoadSystem(xui_context pContext, xui_font* ppFont, const xui_system_font_desc_t* pDesc);
+XUI_API int xuiFontCreateSized(xui_font pSource, xui_font* ppFont, float fSize);
+XUI_API int xuiFontGetMetrics(xui_font pFont, xui_font_metrics_t* pMetrics);
+XUI_API int xuiTextMeasure(const xui_text_item_t* pTextItem, xui_vec2_t* pSize);
+
+/* 手动绘制使用 xuiDrawReleaseChecked 归还本次获取的引用。控件回调收到的 Draw 仅借用。 */
+XUI_API int xuiDrawBegin(xui_surface pTarget, xui_draw_context* ppDraw);
+/* 可在控件回调或手动 Draw 中调用。坐标、裁剪均相对于当前目标，调用不会结束 Pass。 */
+XUI_API int xuiDrawPoint(xui_draw_context pDraw, float fX, float fY, float fSize, uint32_t iColor);
+XUI_API int xuiDrawLine(xui_draw_context pDraw, float fX0, float fY0, float fX1, float fY1, float fWidth, uint32_t iColor);
+XUI_API int xuiDrawTriangleFill(xui_draw_context pDraw, xui_vec2_t tA, xui_vec2_t tB, xui_vec2_t tC, uint32_t iColor);
+XUI_API int xuiDrawTriangleStroke(xui_draw_context pDraw, xui_vec2_t tA, xui_vec2_t tB, xui_vec2_t tC, float fWidth, uint32_t iColor);
+XUI_API int xuiDrawRectFill(xui_draw_context pDraw, xui_rect_t tRect, uint32_t iColor);
+XUI_API int xuiDrawRectStroke(xui_draw_context pDraw, xui_rect_t tRect, float fWidth, uint32_t iColor);
+XUI_API int xuiDrawCircleFill(xui_draw_context pDraw, float fX, float fY, float fRadius, uint32_t iColor);
+XUI_API int xuiDrawCircleStroke(xui_draw_context pDraw, float fX, float fY, float fRadius, float fWidth, uint32_t iColor);
+XUI_API int xuiDrawMeshTriangles(xui_draw_context pDraw, const xui_mesh_vertex_t* pVertices, int iVertexCount, const uint32_t* pIndices, int iIndexCount, uint32_t iFlags);
+XUI_API int xuiDrawTextSpans(xui_draw_context pDraw, const xui_text_item_t* pTextItem, xui_rect_t tRect, uint32_t iColor, uint32_t iFlags, const xui_text_paint_span_t* pSpans, int iSpanCount);
+XUI_API int xuiDrawClipGet(xui_draw_context pDraw, xui_rect_t* pRect, int* pHasClip);
+XUI_API int xuiDrawClipSet(xui_draw_context pDraw, xui_rect_t tRect);
+XUI_API int xuiDrawClipClear(xui_draw_context pDraw);
+XUI_API int xuiDrawClearRect(xui_draw_context pDraw, xui_rect_t tRect, uint32_t iColor);
+XUI_API int xuiDrawSurface(xui_draw_context pDraw, xui_surface pSurface, xui_rect_t tSrc, xui_rect_t tDst, uint32_t iColor, uint32_t iFlags);
+XUI_API int xuiDrawSurfaceQuad(xui_draw_context pDraw, xui_surface pSurface, const xui_surface_vertex_t* pVertices, uint32_t iFlags);
+XUI_API int xuiDrawText(xui_draw_context pDraw, const xui_text_item_t* pTextItem, xui_rect_t tRect, uint32_t iColor, uint32_t iFlags);
+XUI_API int xuiSurfaceDrawText(xui_surface target, const xui_text_item_t* item, xui_rect_t rect, uint32_t color, uint32_t flags);
+/* 区间使用 UTF-8 字节偏移 [start, end)，要求整形时保留绘制记录。 */
+XUI_API int xuiTextShapeRangeMeasure(const xui_text_shape_t* shape, int start, int end, xui_vec2_t* size);
+XUI_API int xuiDrawTextShapeRangeSpans(xui_draw_context draw, const xui_text_shape_t* shape,
+	int start, int end, xui_rect_t rect, uint32_t color, uint32_t flags,
+	float offset, const xui_text_paint_span_t* spans, int count);
+XUI_API int xuiDrawTextShapeRange(xui_draw_context draw, const xui_text_shape_t* shape,
+	int start, int end, xui_rect_t rect, uint32_t color, uint32_t flags);
+/* 回调可直接使用当前 XGE Pass。离开时恢复相机、视口和裁剪。
+ * 回调应配对结束自己开启的 Pass，不能结束借用的 Pass 或将其带出回调。 */
+typedef int (*xui_draw_xge_visit_proc)(xui_draw_context pDraw, void* pUser);
+XUI_API int xuiDrawVisitXge(xui_draw_context pDraw, xui_draw_xge_visit_proc onDraw, void* pUser);
+
 /* Request is logical only; the caller still owns the Context until its
  * checked destructor consumes it after active calls and retained data end. */
 XUI_API int xuiRequestClose(xui_context pContext);
+/* 写入 UTF-8 文本。系统剪贴板拒绝写入时返回错误，调用方不得继续剪切。 */
+XUI_API int xuiClipboardSetText(xui_context context, const char* text);
+/* 返回完整 UTF-8 字节数，不含结尾零。输出缓冲区至少需一个字节。 */
+XUI_API int xuiClipboardGetText(xui_context context, char* text, int capacity);
+/* 获取指定格式的数据，传入空缓冲区和零容量可查询所需大小。 */
+XUI_API int xuiClipboardGetData(xui_context context, const char* format, void* data, size_t capacity);
+/* 同时发布文档片段、图像和纯文本等多种格式。 */
+XUI_API int xuiClipboardSetItems(xui_context context, const xui_clipboard_item_t* items, int count);
 /* Unsupported when the optional backend capability is absent. Items are
  * prepared as one complete snapshot before the backend is called once;
  * text-only backends must reject multiple formats before publication.
@@ -6739,8 +6583,8 @@ XUI_API void xuiLifetimeUnwatch(xui_lifetime_link_t* pLink);
  * It may physically destroy the context. Cleanup receipts retain their exact
  * first status and diagnostic (which may be NULL). The entry diagnostic is
  * isolated and restored on success; a new failure replaces it even with NULL.
- * Balanced tokens may end out of order. Owned contexts admit only their Proxy
- * creator thread. Diagnostic references require no allocation. End on an empty token
+ * Balanced tokens may end out of order. Contexts admit only their resource
+ * group creator thread. Diagnostic references require no allocation. End on an empty token
  * is a no-op. Balance every successful Begin on all exits; End executes user
  * code and rejects reentry on the same ending token. */
 XUI_API int xuiCallScopeBegin(xui_context pContext, xui_call_scope_t* pScope);
@@ -6822,136 +6666,17 @@ XUI_API int xuiCreateLanguageOwned(xui_context pContext, const char* sCode,
     const char* sName, int iFallbackLanguageId, xui_language* pLanguage);
 /* 按文本 id 取当前语言译文（无翻译回落默认语言）。 */
 XUI_API const char* xuiTranslate(xui_context pContext, int iTextId);
-/* 绑定渲染代理（xuiCreate 后、渲染前调用；引擎适配见 xuiProxyXge）。 */
-XUI_API int xuiSetProxy(xui_context pContext, const xui_proxy_t* pProxy);
-/* Safe shared capability/resource protocol; legacy by-value proxies stay caller-managed. */
-/* Owned custom proxy providers borrow memory/text/descriptor inputs only for
- * the physical call, including nested borrowed pointers. They must not store
- * or silently own those pointers. Persistent use requires a native copy or an
- * explicit retain of an owned Font/Surface/Proxy resource. Default-backend
- * synchronous copying does not imply that arbitrary custom providers copy. */
-/* Called at most once. Every return semantically consumes the backend payload;
- * a nonzero status reports failure and must never request a second finalization. */
-typedef int (*xui_proxy_payload_finalize_proc)(xui_proxy pProxy, void* pPayload);
-typedef bool (*xui_proxy_payload_ready_proc)(const void* pPayload);
-/* Explicit provider promise: every resource/payload/backend-owner finalizer
- * can run on any thread. This does not make ordinary UI calls thread-safe. */
-#define XUI_PROXY_OWNED_ANYTHREAD_FINALIZE UINT32_C(1)
-/* Snapshot an unowned, current-version table and retain its backend owner
- * before publication. Only the flag above is accepted; with zero flags,
- * finalization is creator-thread-bound. Failure leaves *ppProxy unchanged. */
-XUI_API int xuiProxyCreateOwnedEx(const xui_proxy_t* pSource, const xui_callback_owner_t* pBackendOwner, uint32_t iFlags, xui_proxy* ppProxy);
-/* CreateOwnedEx with zero flags. A real retainable backend owner is
- * required; pSource->pUser alone does not keep provider state alive. */
-XUI_API int xuiProxyCreateOwned(const xui_proxy_t* pSource, const xui_callback_owner_t* pBackendOwner, xui_proxy* ppProxy);
-/* The three destruction slots in pSource are semantic hooks for this
- * Proxy's value-owned resources. The published table's corresponding slots
- * consume the native owner, deferring a busy dependency to the Proxy queue.
- * Hooks run once on the creator thread, with the backend value still live. */
-XUI_API int xuiProxyCreateCustomOwned(const xui_proxy_t* pSource, const xui_callback_owner_t* pBackendOwner, xui_proxy* ppProxy);
-/* Stable dimensions for the pointer-only RGBA read ABI of a custom
- * value-owned Surface. The first successful descriptor fixes the extent;
- * subsequent conflicting descriptors fail before any pixels are accessed. */
+/* Pixel dimensions to use when allocating an RGBA readback buffer. */
 typedef struct xui_surface_read_extent_t {
 	int iWidth;
 	int iHeight;
 } xui_surface_read_extent_t;
-/* Query the fixed RGBA extent of a matching custom value-owned Surface on
- * its creator thread. The first query may call surfaceGetDesc; reentrant
- * first queries are busy. Failure leaves *pExtent unchanged. */
-XUI_API int xuiProxyGetSurfaceReadExtent(xui_proxy pProxy, xui_surface pSurface, xui_surface_read_extent_t* pExtent);
-/* Create one owned default XGE capability and pin XGE graphics lifetime
- * until its storage is freed. *ppProxy is NULL on failure. */
-XUI_API int xuiProxyXgeCreate(xui_proxy* ppProxy);
-/* Acquire one additional owner of the same capability; a claimed or
- * retiring capability does not admit new owners. */
-XUI_API int xuiProxyAddRef(xui_proxy pProxy);
-/* Share APIs transfer one independent owner on the resource's creator
- * thread. The output is NULL on failure. */
-XUI_API int xuiProxyShareOwned(xui_proxy pProxy, xui_proxy* ppShared);
-/* Release one owner. Required *pConsumed reports whether that reference was
- * consumed, independently of cleanup status. A wrong-thread final release
- * can refuse without consumption; never retry a consumed reference. */
-XUI_API int xuiProxyReleaseOwnerChecked(xui_proxy pProxy, bool* pConsumed);
-/* Borrow the capability's XRT ownership identity without retaining it.
- * Returns an empty reference for an unowned table. */
-XUI_API xrtownershipref xuiProxyOwnership(xui_proxy pProxy);
-/* Test for an owned capability on a valid live table. This neither retains
- * the Proxy nor checks readiness or thread admission. */
-XUI_API bool xuiProxyIsOwned(const xui_proxy_t* pProxy);
-/* Existing xuiSetProxy/by-value xuiProxyXge remain explicit caller-managed C. */
-XUI_API int xuiSetProxyOwned(xui_context pContext, xui_proxy pProxy);
-/* One allocation: common header + zeroed backend payload. Finalize runs
- * outside graph freeze, never frees the common header, never repeats on failure. */
-XUI_API int xuiFontCreateOwned(xui_proxy pProxy, size_t iPayloadSize, xui_proxy_payload_finalize_proc onFinalize, xui_font* ppFont, void** ppPayload);
-/* Retain the Proxy and allocate a Surface with zeroed inline payload.
- * onFinalize is required and consumes the payload once, even on failure.
- * Both outputs are written only on success; do not free the payload separately. */
-XUI_API int xuiSurfaceCreateOwned(xui_proxy pProxy, size_t iPayloadSize, xui_proxy_payload_finalize_proc onFinalize, xui_surface* ppSurface, void** ppPayload);
-/* A session owns its proxy/target. End semantically consumes its drawing
- * payload at most once; the RC carrier can remain alive for checked cleanup. */
+XUI_API int xuiSurfaceGetReadExtent(xui_surface pSurface, xui_surface_read_extent_t* pExtent);
+/* A draw scope keeps the session alive through reentrant calls. */
 typedef struct xui_draw_scope_t {const void* _pSelf; xui_draw_context _pDraw;} xui_draw_scope_t;
-/* CreateOwnedEx without a payload readiness probe. Retains the Proxy and
- * any non-NULL target from that same capability. */
-XUI_API int xuiDrawCreateOwned(xui_proxy pProxy, xui_surface pTarget, size_t iPayloadSize, xui_proxy_payload_finalize_proc onEnd, xui_draw_context* ppDraw, void** ppPayload);
-/* Allocate a session and zeroed inline payload; write outputs only on
- * success. onEnd is required and runs at most once. Optional onCanEnd is
- * a pure, nonblocking, non-reentrant probe; false defers retirement. */
-XUI_API int xuiDrawCreateOwnedEx(xui_proxy pProxy, xui_surface pTarget, size_t iPayloadSize, xui_proxy_payload_finalize_proc onEnd, xui_proxy_payload_ready_proc onCanEnd, xui_draw_context* ppDraw, void** ppPayload);
-/* Custom providers can store one retained XRT value in the same resource
- * allocation. The value is a real ownership edge and is released on semantic
- * retirement. These resources confine value access and retirement to the
- * creating thread. Get transfers an independent reference, possibly NULL. */
-XUI_API int xuiSurfaceCreateWithValueOwned(xui_proxy pProxy, const xvalue* pValue, xui_surface* ppSurface);
-/* On the Proxy's creator thread, create one Font owner and retain pValue
- * by identity. NULL or XVALUE_NULL means no value. *ppFont is NULL on failure. */
-XUI_API int xuiFontCreateWithValueOwned(xui_proxy pProxy, const xvalue* pValue, xui_font* ppFont);
-/* Create one Draw owner on the Proxy's creator thread. Retains a nonempty
- * pValue by identity and any target from the same capability. *ppDraw is
- * NULL on failure. */
-XUI_API int xuiDrawCreateWithValueOwned(xui_proxy pProxy, const xvalue* pValue, xui_surface pTarget, xui_draw_context* ppDraw);
-/* These setters initialize an empty callback output slot. On successful
- * publication the caller takes the usual owner. Before publication, Rollback
- * consumes that owner on the creator thread, even if retirement must wait.
- * Drain retries one pending batch on a live, independently owned Proxy.
- * A C owner must drain before releasing its last external Proxy reference. */
-XUI_API int xuiSurfaceStageCallbackOutput(xui_surface* ppSurface, xui_proxy pProxy, const xvalue* pValue);
-/* Stage one value-owned Font in an empty callback slot on the creator
- * thread. May retry prior rollbacks; discard an unpublished result with
- * xuiFontRollbackCallbackOutput. */
-XUI_API int xuiFontStageCallbackOutput(xui_font* ppFont, xui_proxy pProxy, const xvalue* pValue);
-/* Stage one value-owned Draw in an empty callback slot on the creator
- * thread. A non-NULL target must use the same Proxy. Roll back the staged
- * Draw if the callback output is not published. */
-XUI_API int xuiDrawStageCallbackOutput(xui_draw_context* ppDraw, xui_proxy pProxy, const xvalue* pValue, xui_surface pTarget);
-/* Discard an unpublished staged Surface on its creator thread. Transfers
- * its owner to the Proxy queue if immediate retirement cannot consume it. */
-XUI_API void xuiSurfaceRollbackCallbackOutput(xui_surface pSurface);
-/* Discard an unpublished staged Font on its creator thread. The Proxy
- * takes the reference for retry if immediate cleanup refuses it. */
-XUI_API void xuiFontRollbackCallbackOutput(xui_font pFont);
-/* Discard an unpublished staged Draw on its creator thread. If cleanup
- * cannot consume the reference, including a busy target, the Proxy queues it. */
-XUI_API void xuiDrawRollbackCallbackOutput(xui_draw_context pDraw);
-/* Drain one batch on the creator thread while holding an independent Proxy
- * owner. A batch that cannot finish returns BUSY unless cleanup supplied
- * a failure. Work queued during callbacks is left for a later drain. */
-XUI_API int xuiProxyDrainCallbackRollbacks(xui_proxy pProxy);
-/* Retain the Surface's backend value on the creator thread, including during
- * its custom retirement hook. *ppValue is NULL for no value or failure;
- * a raw payload Surface is unsupported. Release any returned value. */
-XUI_API int xuiSurfaceGetValueOwned(xui_surface pSurface, xvalue** ppValue);
-/* Retain the Font's backend value on the creator thread, including during
- * its custom retirement hook. Release any returned value; *ppValue is
- * NULL on failure or when the value slot is empty. */
-XUI_API int xuiFontGetValueOwned(xui_font pFont, xvalue** ppValue);
-/* Retain the Draw's backend value on the creator thread. Allowed during
- * its custom End hook, not after retirement. *ppValue is NULL on failure
- * or when empty; release any value returned. */
-XUI_API int xuiDrawGetValueOwned(xui_draw_context pDraw, xvalue** ppValue);
 /* Request semantic End without releasing the caller's owner. A successful
  * request can defer End until the last call scope exits. End runs at most
- * once, before releasing the target and Proxy, even if cleanup needs a retry. */
+ * once, before releasing the target and group, even if cleanup needs a retry. */
 XUI_API int xuiDrawEndChecked(xui_draw_context pDraw);
 /* Acquire one owner of the same session, not a separate draw. A session
  * with End requested does not admit new owners. */
@@ -6974,9 +6699,6 @@ XUI_API int xuiDrawCallScopeEnd(xui_draw_scope_t* pScope);
 /* Report whether semantic finalization has begun, not whether a request is
  * pending or all dependent releases have completed. */
 XUI_API bool xuiDrawEnded(xui_draw_context pDraw);
-/* Borrow the held Proxy without adding a reference. Once End detaches the
- * owning edges it returns NULL; a deferred End request alone need not. */
-XUI_API xui_proxy xuiDrawGetProxy(xui_draw_context pDraw); /* borrowed; NULL after End */
 /* Borrow the target without adding a reference. NULL for targetless sessions
  * or after End detaches the target. */
 XUI_API xui_surface xuiDrawGetTarget(xui_draw_context pDraw); /* borrowed; NULL after End */
@@ -6992,9 +6714,6 @@ XUI_API int xuiFontShareOwned(xui_font pFont, xui_font* ppShared);
 /* Release one owner. Required *pConsumed distinguishes a refused release
  * from a cleanup failure after consumption; retry only if it is false. */
 XUI_API int xuiFontReleaseOwnerChecked(xui_font pFont, bool* pConsumed);
-/* Borrow the exact owning capability without retaining it. Returns NULL
- * for an unmanaged Font or after its Proxy edge is cleared. */
-XUI_API xui_proxy xuiFontGetProxy(xui_font pFont); /* borrowed, exact capability */
 /* Borrow the Font's XRT ownership identity without retaining it; unmanaged
  * Fonts yield an empty reference. */
 XUI_API xrtownershipref xuiFontOwnership(xui_font pFont);
@@ -7007,36 +6726,30 @@ XUI_API int xuiSurfaceShareOwned(xui_surface pSurface, xui_surface* ppShared);
 /* Release one owner. Required *pConsumed is independent of cleanup status;
  * a busy value can leave the owner intact. Retry only if not consumed. */
 XUI_API int xuiSurfaceReleaseOwnerChecked(xui_surface pSurface, bool* pConsumed);
-/* Borrow the exact owning capability without retaining it. Returns NULL
- * for an unmanaged Surface or after its Proxy edge is cleared. */
-XUI_API xui_proxy xuiSurfaceGetProxy(xui_surface pSurface);
 /* Borrow the Surface's XRT ownership identity without retaining it;
  * unmanaged Surfaces yield an empty reference. */
 XUI_API xrtownershipref xuiSurfaceOwnership(xui_surface pSurface);
 /* Exact no-hook/no-allocation NativeOps admission, including busy participants. */
-XUI_API const xrtownershipadapterv1* xuiProxyResourceOwnershipAdapterV1(xrtownershipref ref);
+XUI_API const xrtownershipadapterv1* xuiResourceOwnershipAdapterV1(xrtownershipref ref);
 /* Resolve the static preparation descriptor for an exact resource reference,
  * otherwise NULL. Its Prepare can End a claimed Draw before dependency
  * finalization; run Prepare outside ownership freeze. */
-XUI_API const xrtownershippreparationv1* xuiProxyResourceOwnershipPreparationV1(xrtownershipref ref);
+XUI_API const xrtownershippreparationv1* xuiResourceOwnershipPreparationV1(xrtownershipref ref);
 /* Resolve the static V1 descriptor for an exact resource reference, otherwise
  * NULL. Step runs outside freeze after Clear and can report incomplete cleanup. */
-XUI_API const xrtownershipfinishv1* xuiProxyResourceOwnershipCompletionV1(xrtownershipref ref);
+XUI_API const xrtownershipfinishv1* xuiResourceOwnershipCompletionV1(xrtownershipref ref);
 /* Resolve the static V2 descriptor for an exact resource reference, otherwise
  * NULL. Adds DropReady preflight and DropChecked, which reports a failed
  * snapshot drop even without a diagnostic. Do not also call V1's void Drop. */
-XUI_API const xrtownershipfinishv2* xuiProxyResourceOwnershipCompletionV2(xrtownershipref ref);
+XUI_API const xrtownershipfinishv2* xuiResourceOwnershipCompletionV2(xrtownershipref ref);
 /* Resolve the static quiescence descriptor for an exact resource reference,
  * otherwise NULL. Use its Busy hook under XRT ownership freeze. */
-XUI_API const xrtownershipquiescencev1* xuiProxyResourceOwnershipQuiescenceV1(xrtownershipref ref);
+XUI_API const xrtownershipquiescencev1* xuiResourceOwnershipQuiescenceV1(xrtownershipref ref);
 /* Probe quiescence under ownership freeze. Unknown references, active pins,
  * pending rollbacks or blocked retirement are busy; false is not ownership
  * graph admission by itself. */
-XUI_API bool xuiProxyResourceOwnershipBusy(xrtownershipref ref);
+XUI_API bool xuiResourceOwnershipBusy(xrtownershipref ref);
 
-/* Release a Proxy owner without reporting consumption. Use
- * xuiProxyReleaseOwnerChecked when a failure may require retry. */
-XUI_API int xuiProxyReleaseChecked(xui_proxy pProxy);
 /* Release a Font owner without reporting consumption. Use
  * xuiFontReleaseOwnerChecked to tell whether the reference remains yours. */
 XUI_API int xuiFontReleaseChecked(xui_font pFont);
@@ -7044,10 +6757,6 @@ XUI_API int xuiFontReleaseChecked(xui_font pFont);
  * xuiSurfaceReleaseOwnerChecked to distinguish refusal from cleanup failure. */
 XUI_API int xuiSurfaceReleaseChecked(xui_surface pSurface);
 
-/* 输出当前渲染代理函数表。 */
-XUI_API int xuiGetProxy(xui_context pContext, xui_proxy_t* pProxy);
-/* 输出代理能力位。 */
-XUI_API int xuiGetProxyCaps(xui_context pContext, xui_proxy_caps_t* pCaps);
 /* 创建多格式数据对象（拖放载荷）。 */
 XUI_API int xuiDataObjectCreate(xui_data_object* ppData);
 /* 数据对象引用计数加一。 */
@@ -7135,6 +6844,17 @@ XUI_API xui_rect_t xuiRectFromFloatNearest(float fX, float fY, float fWidth, flo
 XUI_API int xuiSetVirtualDpi(xui_context pContext, float fDpiScale);
 /* 读取虚拟 DPI 缩放。 */
 XUI_API float xuiGetVirtualDpi(xui_context pContext);
+/* Optional target density for a resource group (default 1, range 0.5 to 8).
+ * Set between frames. Layout, measurements, RGBA transfers and the virtual
+ * DPI remain in logical units. A target is resized and its previous contents
+ * discarded on its next write. Repaint application-owned targets in full.
+ * Recreate retained text paint when the target density changes. Raw XGE
+ * commands in xuiDrawVisitXge continue to use physical pixels. */
+XUI_API int xuiSetRenderScale(xui_context pContext, float fScale);
+XUI_API float xuiGetRenderScale(xui_context pContext);
+/* Read the current physical pixels. Pass NULL for a size query. */
+XUI_API int xuiSurfaceReadPixels(xui_surface pSurface, void* pPixels, int iStride, xui_surface_read_extent_t* pExtent);
+XUI_API int xuiFontGetPixelMetrics(xui_font pFont, xui_font_metrics_t* pMetrics);
 /* 输出默认交互策略。 */
 XUI_API void xuiInteractionPolicyDefault(xui_interaction_policy_t* pPolicy);
 /* 设置交互策略。 */
@@ -7155,7 +6875,7 @@ XUI_API void xuiClearDamage(xui_context pContext);
 XUI_API int xuiRenderPrepare(xui_context pContext);
 /* 输出渲染统计（绘制/缓存命中/帧耗时）。 */
 XUI_API int xuiGetRenderStats(xui_context pContext, xui_render_stats_t* pStats);
-/* 渲染上下文到代理目标（构建渲染树，按损伤列表合成）。 */
+/* 渲染上下文到 XGE 目标（构建渲染树，按损伤列表合成）。 */
 XUI_API int xuiRender(xui_context pContext, xui_surface pTarget, const xui_rect_i_t* pRects, int iRectCount);
 /* 强制全树布局（正常由渲染准备驱动）。 */
 XUI_API int xuiLayout(xui_context pContext);
@@ -7481,11 +7201,14 @@ XUI_API int xuiPainterBegin(xui_context pContext, xui_surface pTarget, xui_paint
 /* 结束绘制会话并冲刷批命令。 */
 XUI_API int xuiPainterEnd(xui_painter pPainter);
 /* Visit a painter for an active owned Draw and its Context on the creator
- * thread. Both must use the same Proxy. The Painter is valid only during
+ * thread. Both must use the same resource group. The Painter is valid only during
  * the visitor. The caller keeps its ownership of the Draw. */
 typedef int (*xui_painter_visit_proc)(xui_painter pPainter, void* pUser);
-/* 用与上下文同一代理的绘制上下文同步调用 onPaint；画笔仅在回调中有效，pDraw 仍归调用方。 */
+/* 用与上下文同一资源组的绘制上下文同步调用 onPaint；画笔仅在回调中有效，pDraw 仍归调用方。 */
 XUI_API int xuiPainterVisit(xui_context pContext, xui_draw_context pDraw, xui_painter_visit_proc onPaint, void* pUser);
+/* 在 xuiCreateXge 系列上下文的绘制回调中绘制底板。透明色可省略填充或描边。 */
+XUI_API int xuiDrawBox(xui_draw_context pDraw, xui_rect_t tRect, float fRadius,
+	uint32_t iFillColor, float fBorderWidth, uint32_t iBorderColor);
 /* 取绘制上下文（命令式绘图入口）。 */
 XUI_API xui_draw_context xuiPainterGetDrawContext(xui_painter pPainter);
 /* 以颜色清除矩形区域。 */
@@ -7705,13 +7428,11 @@ XUI_API int xuiTextLayoutGetTruncated(xui_text_layout pLayout);
 XUI_API int xuiTextLayoutDraw(xui_text_layout pLayout, xui_surface pTarget, xui_rect_t tRect, uint32_t iColor, uint32_t iFlags);
 /* 按描述测量文本尺寸（不建布局对象）。 */
 XUI_API int xuiTextMeasureLayout(xui_context pContext, const xui_text_layout_desc_t* pDesc, xui_vec2_t* pSize);
-/* 经引擎代理整形文本（字形序列，供自绘）。 */
+/* 使用 XGE 整形文本（字形序列，供自绘）。 */
 XUI_API int xuiTextShape(xui_context pContext, const xui_text_item_t* pTextItem, xui_text_shape_t* pShape);
 /* These lifetime APIs accept only the owned factory's record handle.
  * Raw stack records continue to use xuiTextShapeFreeChecked. */
-XUI_API int xuiTextShapeCreateOwned(xui_proxy pProxy, const xui_text_item_t* pTextItem, const xui_text_shape_t** ppShape);
-/* Shapes with the Context's bound Proxy and cached capabilities. A non-NULL
- * output owns a shape reference even if the Context scope reports an error. */
+/* An owned result keeps its resources alive after context destruction. */
 XUI_API int xuiContextTextShapeCreateOwned(xui_context pContext, const xui_text_item_t* pTextItem,
     const xui_text_shape_t** ppShape);
 /* 为托管整形结果增加一个所有者引用；不适用于 xuiTextShape 填充的普通结构体。 */
@@ -7722,8 +7443,6 @@ XUI_API int xuiTextShapeShareOwned(const xui_text_shape_t* pShape, const xui_tex
 XUI_API int xuiTextShapeReleaseOwnerChecked(const xui_text_shape_t* pShape, bool* pConsumed);
 /* 释放一个托管整形结果引用；若需区分清理失败与引用未释放，请用 xuiTextShapeReleaseOwnerChecked。 */
 XUI_API int xuiTextShapeReleaseChecked(const xui_text_shape_t* pShape);
-/* 借用托管整形结果所属的代理，不增加代理引用。 */
-XUI_API xui_proxy xuiTextShapeGetProxy(const xui_text_shape_t* pShape);
 /* 取得托管整形结果在所有权图中的引用，不增加引用计数。 */
 XUI_API xrtownershipref xuiTextShapeOwnership(const xui_text_shape_t* pShape);
 /* Borrowed native arrays remain valid while the immutable Shape is owned. */
@@ -8182,6 +7901,10 @@ XUI_API uint32_t xuiProgressGetFillTextColor(xui_widget pWidget);
 XUI_API int xuiProgressSetTextFlags(xui_widget pWidget, uint32_t iTextFlags);
 /* 读取文本标志。 */
 XUI_API uint32_t xuiProgressGetTextFlags(xui_widget pWidget);
+/* 设置进度条轨道及填充半径，默认 0。只改变内置外观，保留矩形布局和命中区域。 */
+XUI_API int xuiProgressSetTrackRadius(xui_widget pWidget, float fRadius);
+/* 读取实例设置的半径，未应用样式覆盖和尺寸限制。 */
+XUI_API float xuiProgressGetTrackRadius(xui_widget pWidget);
 /* 设置轨道与填充色。 */
 XUI_API int xuiProgressSetColors(xui_widget pWidget, uint32_t iTrack, uint32_t iFill);
 /* 读取轨道色。 */
@@ -8361,7 +8084,7 @@ XUI_API int xuiChartSetSeriesData(xui_widget pWidget, int iSeries, const xui_cha
 XUI_API int xuiChartSetSeriesColor(xui_widget pWidget, int iSeries, uint32_t iColor);
 /* 读取序列颜色。 */
 XUI_API uint32_t xuiChartGetSeriesColor(xui_widget pWidget, int iSeries);
-/* 设置折线下方面积填充。 */
+/* 设置折线下方面积填充。数值 X 轴的数据需按 X 单调排列，折返时返回 XUI_ERROR_UNSUPPORTED。 */
 XUI_API int xuiChartSetSeriesAreaFill(xui_widget pWidget, int iSeries, int bEnabled, uint32_t iColor);
 /* 输出面积填充色与开关。 */
 XUI_API int xuiChartGetSeriesAreaFill(xui_widget pWidget, int iSeries, uint32_t* pColor);
@@ -9909,6 +9632,10 @@ XUI_API int xuiInputGetErrorColors(xui_widget pWidget, uint32_t* pBackground, ui
 XUI_API int xuiInputSetExtendedColors(xui_widget pWidget, uint32_t iPlaceholder, uint32_t iDisabledText, uint32_t iHoverBackground, uint32_t iDisabledBackground, uint32_t iHoverBorder, uint32_t iSelection, uint32_t iCursor);
 /* 批量输出七处扩展色。 */
 XUI_API int xuiInputGetExtendedColors(xui_widget pWidget, uint32_t* pPlaceholder, uint32_t* pDisabledText, uint32_t* pHoverBackground, uint32_t* pDisabledBackground, uint32_t* pHoverBorder, uint32_t* pSelection, uint32_t* pCursor);
+/* 设置输入框半径，默认 0。只改变内置外观，保留矩形布局和命中区域。 */
+XUI_API int xuiInputSetRadius(xui_widget pWidget, float fRadius);
+/* 读取实例设置的半径，未应用样式覆盖和尺寸限制。 */
+XUI_API float xuiInputGetRadius(xui_widget pWidget);
 /* 设置边框宽度。 */
 XUI_API int xuiInputSetBorderWidth(xui_widget pWidget, float fBorderWidth);
 /* 读取边框宽度。 */
@@ -10103,6 +9830,10 @@ XUI_API int xuiNumericInputGetColors(xui_widget pWidget, uint32_t* pBackground, 
 XUI_API int xuiNumericInputSetExtendedColors(xui_widget pWidget, uint32_t iPlaceholder, uint32_t iDisabledText, uint32_t iHoverBackground, uint32_t iDisabledBackground, uint32_t iHoverBorder, uint32_t iErrorBackground, uint32_t iErrorBorder, uint32_t iSelection, uint32_t iCursor);
 /* 批量输出九处扩展色。 */
 XUI_API int xuiNumericInputGetExtendedColors(xui_widget pWidget, uint32_t* pPlaceholder, uint32_t* pDisabledText, uint32_t* pHoverBackground, uint32_t* pDisabledBackground, uint32_t* pHoverBorder, uint32_t* pErrorBackground, uint32_t* pErrorBorder, uint32_t* pSelection, uint32_t* pCursor);
+/* 设置数字输入框半径，默认 0。只改变内置外观，保留矩形布局和命中区域。 */
+XUI_API int xuiNumericInputSetRadius(xui_widget pWidget, float fRadius);
+/* 读取实例设置的半径，未应用样式覆盖和尺寸限制。 */
+XUI_API float xuiNumericInputGetRadius(xui_widget pWidget);
 /* 设置边框宽度。 */
 XUI_API int xuiNumericInputSetBorderWidth(xui_widget pWidget, float fBorderWidth);
 /* 读取边框宽度。 */
@@ -10343,6 +10074,10 @@ XUI_API int xuiButtonSetColors(xui_widget pWidget, uint32_t iNormal, uint32_t iH
 XUI_API int xuiButtonSetStateVisual(xui_widget pWidget, uint32_t iState, uint32_t iFill, float fBorderWidth, uint32_t iBorderColor);
 /* 输出指定状态视觉。 */
 XUI_API int xuiButtonGetStateVisual(xui_widget pWidget, uint32_t iState, uint32_t* pFill, float* pBorderWidth, uint32_t* pBorderColor);
+/* 设置按钮半径，默认 0。只改变内置外观，保留矩形布局和命中区域。 */
+XUI_API int xuiButtonSetRadius(xui_widget pWidget, float fRadius);
+/* 读取实例设置的半径，未应用样式覆盖和尺寸限制。 */
+XUI_API float xuiButtonGetRadius(xui_widget pWidget);
 /* 设置边框宽度与颜色。 */
 XUI_API int xuiButtonSetBorder(xui_widget pWidget, float fBorderWidth, uint32_t iBorderColor);
 /* 为指定状态设置九宫格贴图（其中 surface 为借用资源）。 */
@@ -10428,6 +10163,10 @@ XUI_API float xuiCheckBoxGetIndicatorSize(xui_widget pWidget);
 XUI_API int xuiCheckBoxSetGap(xui_widget pWidget, float fGap);
 /* 读取间距。 */
 XUI_API float xuiCheckBoxGetGap(xui_widget pWidget);
+/* 设置勾选框半径，默认 0。只改变内置外观，保留矩形布局和命中区域。 */
+XUI_API int xuiCheckBoxSetRadius(xui_widget pWidget, float fRadius);
+/* 读取实例设置的半径，未应用样式覆盖和尺寸限制。 */
+XUI_API float xuiCheckBoxGetRadius(xui_widget pWidget);
 /* 批量设置四色（强调/边框/悬停边框/聚焦）。 */
 XUI_API int xuiCheckBoxSetColors(xui_widget pWidget, uint32_t iAccent, uint32_t iBorder, uint32_t iHoverBorder, uint32_t iFocus);
 /* 批量输出四色。 */
@@ -10635,6 +10374,10 @@ XUI_API uint32_t xuiToggleGetTextColor(xui_widget pWidget);
 XUI_API int xuiToggleSetDisabledTextColor(xui_widget pWidget, uint32_t iColor);
 /* 读取禁用态文字色。 */
 XUI_API uint32_t xuiToggleGetDisabledTextColor(xui_widget pWidget);
+/* 设置开关轨道及滑块半径，默认 XUI_RADIUS_CAPSULE。只改变内置外观，保留矩形布局和命中区域。 */
+XUI_API int xuiToggleSetTrackRadius(xui_widget pWidget, float fRadius);
+/* 读取实例设置的半径，未应用样式覆盖和尺寸限制。 */
+XUI_API float xuiToggleGetTrackRadius(xui_widget pWidget);
 /* 设置轨道尺寸（滑块按高度推导）。 */
 XUI_API int xuiToggleSetTrackSize(xui_widget pWidget, float fWidth, float fHeight);
 /* 读取轨道宽。 */
@@ -10832,6 +10575,10 @@ XUI_API int xuiRangeSliderGetIntervalLimits(xui_widget pWidget, float* pMinInter
 XUI_API int xuiRangeSliderSetOrientation(xui_widget pWidget, int iOrientation);
 /* 读取方向。 */
 XUI_API int xuiRangeSliderGetOrientation(xui_widget pWidget);
+/* 设置范围滑块轨道半径，默认 0。只改变内置外观，保留矩形布局和命中区域。 */
+XUI_API int xuiRangeSliderSetTrackRadius(xui_widget pWidget, float fRadius);
+/* 读取实例设置的半径，未应用样式覆盖和尺寸限制。 */
+XUI_API float xuiRangeSliderGetTrackRadius(xui_widget pWidget);
 /* 设置度量（轨道粗/滑块尺寸）。 */
 XUI_API int xuiRangeSliderSetMetrics(xui_widget pWidget, float fTrackSize, float fKnobSize);
 /* 输出度量。 */
@@ -11065,7 +10812,7 @@ XUI_API int xuiInventoryGridGetSlotContent(xui_widget pWidget, int iSlot, xui_in
 XUI_API int xuiInventoryGridSetSlotDescriptor(xui_widget pWidget, int iSlot, const xui_inventory_slot_desc_t* pDesc);
 /* 须先填写 iSize；输出的文本、热键和图标借用至下次槽位修改或网格销毁。 */
 XUI_API int xuiInventoryGridGetSlotDescriptor(xui_widget pWidget, int iSlot, xui_inventory_slot_desc_t* pDesc);
-/* 绑定拥有式 Proxy 的网格保留图标引用；旧式借用 Proxy 的网格沿用 C 借用规则。 */
+/* The slot retains a reference to the icon surface. */
 XUI_API int xuiInventoryGridSetSlotIcon(xui_widget pWidget, int iSlot, xui_surface pIcon, xui_rect_t tSource, uint32_t iTint);
 /* 输出图标由网格借出。需要独立使用时调用 xuiSurfaceAddRef。 */
 XUI_API int xuiInventoryGridGetSlotIcon(xui_widget pWidget, int iSlot, xui_surface* pIcon, xui_rect_t* pSource, uint32_t* pTint);
@@ -14486,6 +14233,10 @@ XUI_API int xuiComboBoxGetMetrics(xui_widget pWidget, float* pItemHeight, float*
 XUI_API int xuiComboBoxSetColors(xui_widget pWidget, uint32_t iText, uint32_t iDisabledText, uint32_t iBackground, uint32_t iHoverBackground, uint32_t iOpenBackground, uint32_t iDisabledBackground);
 /* 批量输出主体六色。 */
 XUI_API int xuiComboBoxGetColors(xui_widget pWidget, uint32_t* pText, uint32_t* pDisabledText, uint32_t* pBackground, uint32_t* pHoverBackground, uint32_t* pOpenBackground, uint32_t* pDisabledBackground);
+/* 设置组合框半径，默认 0。只改变内置外观，保留矩形布局和命中区域。 */
+XUI_API int xuiComboBoxSetRadius(xui_widget pWidget, float fRadius);
+/* 读取实例设置的半径，未应用样式覆盖和尺寸限制。 */
+XUI_API float xuiComboBoxGetRadius(xui_widget pWidget);
 /* 设置边框三色。 */
 XUI_API int xuiComboBoxSetBorderColors(xui_widget pWidget, uint32_t iBorder, uint32_t iHoverBorder, uint32_t iFocusBorder);
 /* 输出边框三色。 */
@@ -16043,17 +15794,6 @@ XUI_API int xuiWorkflowGetNodeRunState(xui_workflow pWorkflow, const char* sNode
 XUI_API int xuiWorkflowSetEdgeRunState(xui_workflow pWorkflow, const xui_workflow_edge_run_state_t* pState);
 /* 输出连线运行态。 */
 XUI_API int xuiWorkflowGetEdgeRunState(xui_workflow pWorkflow, const char* sEdgeId, xui_workflow_edge_run_state_t* pState);
-#endif
-
-/* 取 XGE 引擎适配的渲染代理函数表（默认后端）。 */
-#if XGE_ENABLE_XUI
-XUI_API xui_proxy_t xuiProxyXge(void);
-/* Pumps keyboard, text and IME events without changing pointer state. */
-XUI_API int xuiProxyXgePumpKeyboard(xui_context pContext);
-/* 从引擎泵全部输入进框架（每帧调用）。 */
-XUI_API int xuiProxyXgePumpInput(xui_context pContext);
-/* 泵输入并按窗口矩形换算坐标（视口变换）。 */
-XUI_API int xuiProxyXgePumpInputRect(xui_context pContext, xui_rect_t tWindowRect);
 #endif
 
 /* 通用网页控件。Windows WebView2 后端须在构建时显式启用；普通构建
