@@ -67,6 +67,8 @@ def diagnostics(xl, target, work):
     usage = invoke([xl, "--help"], work)
     command = "pm" if "xl pm explain" in usage else "pkg"
     invoke([xl, command, "explain", "sqlite", *opts], work, marker="sqlite")
+    invoke([xl, command, "explain", "xws-client", *opts], work, marker="xws-client")
+    invoke([xl, command, "explain", "bad--name", *opts], work, reject="explain <package>")
     source = work / "diagnostic.xl"
 
     def check(text, expected=None, extra=()):

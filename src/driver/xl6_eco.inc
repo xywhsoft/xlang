@@ -1,3 +1,22 @@
+/* Keep package components consistent with xlpm. The name is inserted
+ * into an in-memory import, so path syntax and escapes are invalid. */
+static int xlcPmValidName(const char* name)
+{
+    int first=1;
+    if (!name || strlen(name)>240) return 0;
+    for (const char* p=name; *p; ++p) {
+        char c=*p;
+        if (!first && (c=='.' || c=='-')) {
+            first=1;
+            continue;
+        }
+        if (!(c=='_' || (c>='A' && c<='Z') || (c>='a' && c<='z') ||
+              (!first && c>='0' && c<='9'))) return 0;
+        first=0;
+    }
+    return !first;
+}
+
 /* Use the regular front end for explanation, including observed manifest
  * paths, graph diagnostics and local overrides. No package code is run. */
 static int xlcPmCommand(int argc,char** argv)
@@ -23,13 +42,15 @@ static int xlcPmCommand(int argc,char** argv)
         if (!strcmp(argv[2],commands[i])) return xlPmExec((const char**)argv+2,(size_t)argc-2);
     if (!strcmp(argv[2],"explain") && xlcShellHasFlag(argc,argv,"--project"))
         return xlPmExec((const char**)argv+2,(size_t)argc-2);
-    if (argc<4 || strcmp(argv[2],"explain") || !*argv[3] || strlen(argv[3])>240 ||
-        strspn(argv[3],"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.")!=strlen(argv[3])) {
+    if (argc<4 || strcmp(argv[2],"explain") || !xlcPmValidName(argv[3])) {
         xl6ConsolePuts(XL6_CONSOLE_STDERR,usage);
         return 1;
     }
-    char source[256];
-    snprintf(source,sizeof(source),"import %s\n",argv[3]);
+    char source[288];
+    if (strchr(argv[3],'-'))
+        snprintf(source,sizeof(source),"import \"%s\" as xl_package_probe\n",argv[3]);
+    else
+        snprintf(source,sizeof(source),"import %s\n",argv[3]);
     char** args=xrtMalloc((size_t)argc*sizeof(char*));
     if (!args) return 1;
     args[0]=argv[0];args[1]="check";args[2]="__explain__.xl";
