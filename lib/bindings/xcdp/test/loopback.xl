@@ -42,9 +42,13 @@ async func exercise(TcpListener listener)
         auto second = await client.begin("Two", null, "b")
         bytes prefix = b"{\"method\":\"Page.ready\",\"sessionId\":\"a\",\"params\":{\"text\":\"\xe8"
         bytes tail = b"\x8c\xb6\"}}"
-        bytes frame = WsFrame.make(WsOpcode.text, uint64(prefix.length + tail.length)).toBytes()
+        // FIN=0, text, 58 unmasked payload bytes. The continuation begins
+        // inside the three-byte encoding of the same Unicode scalar.
+        assert prefix.length == 58
+        bytes frame = b"\x01\x3a"
+        bytes continuation = WsFrame.make(WsOpcode.continuation, uint64(tail.length)).toBytes()
         assert peer.send(frame + prefix) == NetStatus.ok
-        assert peer.send(tail + wire(`{"id":2,"sessionId":"b","result":{"order":2}}`)) == NetStatus.ok
+        assert peer.send(continuation + tail + wire(`{"id":2,"sessionId":"b","result":{"order":2}}`)) == NetStatus.ok
         assert peer.send(wire(`{"id":1,"sessionId":"b","result":{"order":0}}`)) == NetStatus.ok
         assert peer.send(wire(`{"id":1,"sessionId":"a","result":{"order":1}}`)) == NetStatus.ok
         var one = client.finish(first)
@@ -120,6 +124,35 @@ async func exercise(TcpListener listener)
     end
 end
 
+// Reject an over-limit message on the length header, without buffering a body.
+async func oversized(TcpListener listener)
+    auto connecting = xcdp.connect(listener.localAddress().port, "/devtools/browser/size-limit")
+    auto peer = await listener.acceptAsync()
+    auto reader = Http1TcpTransport(peer)
+    auto request = reader.readRequestHead(5000)
+    if request == null then throw RuntimeError "missing Upgrade" end
+    auto upgrade = WsUpgrade.server(request)
+    assert peer.send(Http1.responseHead(101, "Switching Protocols", upgrade.headers())) == NetStatus.ok
+    auto client = await connecting
+    try
+        auto pending = await client.begin("Pending")
+        // 64-bit network length 0x02000001, one byte over the 32 MiB cap.
+        bytes header = b"\x81\x7f\x00\x00\x00\x00\x02\x00\x00\x01"
+        assert peer.send(header) == NetStatus.ok
+        bool rejected = false
+        try
+            await client.pollAsync(5000)
+        catch error
+            rejected = client.closed
+        end
+        assert rejected and pending.done and client.pendingCount() == 0
+        println("xcdp oversized message rejected")
+    finally
+        client.close()
+        peer.close()
+    end
+end
+
 async func test()
     auto stream = xcdp.CdpWatch("Tick", "")
     auto event = xcdp.CdpEvent("Tick", "", null)
@@ -139,6 +172,7 @@ async func test()
         auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
         try
             await exercise(listener)
+            await oversized(listener)
         finally
             listener.close()
         end
