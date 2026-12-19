@@ -39,7 +39,7 @@
 #include <string.h>
 enum requirement { WORKBENCH, FROM_SCRIPT, BUILT_TASK, WORKSPACE_VIEW, WORKSPACE, RECENT, IMPORT_VIEW, PROJECT, AVAILABLE_PROJECT, REFERENCES, RESOURCES, NEW_RESOURCE, ADD_FILE, REMOVE_FILE, RENAME_SELECTED_FILE, MIGRATE_PROJECT, PROPERTIES,
     DOCUMENTS, DOCUMENT, NAMED_DOCUMENT, RENAME_DOCUMENT, DIRTY_DOCUMENTS, UNDO, REDO, WRITABLE_DOCUMENT, SELECTED_TEXT, WRITABLE_SELECTION, NONEMPTY_DOCUMENT, LINE_COMMENT, COMPLETION, SIGNATURE, GOTO_VIEW, BUILD, RUN, BUILD_FILE, TEST, STOP, INPUT, TASK_VIEW, FONT_VIEW, RECOVERY_VIEW, CHANGES_VIEW, TOOLCHAIN_VIEW, SAVED_CHECK, CURRENT_CHECK, CANCEL_CHECK, DEFINITION, TYPE_DEFINITION, IMPLEMENTATION, HOVER, SOURCE_DECLARATION, SOURCE_DOCUMENT, FIND_REFERENCES, WORKSPACE_SYMBOLS, CALL_HIERARCHY, TYPE_HIERARCHY };
-enum check_kind { NO_CHECK, THEME_CHECK, LANGUAGE_CHECK, STARTUP_CHECK, GENERATED_CHECK, WINDOW_CHECK, LAYOUT_CHECK, FORM_CHECK };
+enum check_kind { NO_CHECK, THEME_CHECK, LANGUAGE_CHECK, STARTUP_CHECK, GENERATED_CHECK, WINDOW_CHECK, LAYOUT_CHECK, FORM_CHECK, ANALYSIS_CHECK };
 typedef struct action_def { xide_action_info info; enum requirement need; enum check_kind check; int (*execute)(xide_app*,int); } action_def;
 static int fontAction(xide_app* a,int id) { return xideSettingsViewAction(a,id); }
 static int recoveryAction(xide_app* a,int id) { (void)id; return xideRecoveryViewOpen(a); }
@@ -198,6 +198,10 @@ static const action_def definitions[]={
     A(XIDE_ACTION_EDITOR_GOTO,"editor.gotoLine","跳转到行…",NULL,"Ctrl+G",'G',XUI_MOD_CTRL,XIDE_SHORTCUT_EDITOR,XUI_CODE_COMMAND_GOTO_LINE,GOTO_VIEW,NO_CHECK,gotoAction),
     E(XIDE_ACTION_EDITOR_COMPLETE,"editor.complete","代码补全","Ctrl+Space",XUI_KEY_SPACE,XUI_MOD_CTRL,COMPLETION,XIDE_SHORTCUT_EDITOR,0),
     A(XIDE_ACTION_SIGNATURE,"language.signatureHelp","参数提示",NULL,"Ctrl+Shift+Space",XUI_KEY_SPACE,XUI_MOD_CTRL|XUI_MOD_SHIFT,XIDE_SHORTCUT_EDITOR,0,SIGNATURE,NO_CHECK,xideSignatureViewAction),
+    A(XIDE_ACTION_ANALYSIS_PROJECT,"analysis.project","分析目标 · 跟随工程",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKSPACE,ANALYSIS_CHECK,xideTaskViewAction),
+    A(XIDE_ACTION_ANALYSIS_WIN,"analysis.win","分析目标 · Windows x64 Clang",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKSPACE,ANALYSIS_CHECK,xideTaskViewAction),
+    A(XIDE_ACTION_ANALYSIS_LINUX,"analysis.linux","分析目标 · Linux x64",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKSPACE,ANALYSIS_CHECK,xideTaskViewAction),
+    A(XIDE_ACTION_ANALYSIS_ANDROID,"analysis.android","分析目标 · Android ARM64",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKSPACE,ANALYSIS_CHECK,xideTaskViewAction),
     A(XIDE_ACTION_CLANG_WIN,"task.clangWin","构建 Windows x64 · Clang",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,BUILD,NO_CHECK,xideTaskViewAction),
     A(XIDE_ACTION_CLANG_LINUX,"task.clangLinux","构建 Linux x64 · Clang",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,BUILD,NO_CHECK,xideTaskViewAction),
     A(XIDE_ACTION_CLANG_ANDROID,"task.clangAndroid","构建 Android ARM64 · NDK",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,BUILD,NO_CHECK,xideTaskViewAction),
@@ -300,6 +304,7 @@ xide_action_state xideActionQuery(xide_app* a,int id)
     else if(d->check==GENERATED_CHECK)state.checked=xideWorkspaceViewShowsGenerated(a);
     else if(d->check==WINDOW_CHECK) state.checked=windowState>0;
     else if(d->check==LAYOUT_CHECK) state.checked=a->workbenchPreference==id-XIDE_ACTION_LAYOUT_AUTO;
+    else if(d->check==ANALYSIS_CHECK) state.checked=xideExecutionAnalysisTarget(a)==id-XIDE_ACTION_ANALYSIS_PROJECT;
     else if(d->check==FORM_CHECK) state.checked=xideFormActionChecked(a,id);
     int templateCreate=id==XIDE_ACTION_TEMPLATE_CREATE && xideTemplateViewIsOpen(a) && !xideMessageBusy(a) && !xideFileDialogBusy(a);
     if(!xideSymbolRenameAllowsAction(a,id)){state.reason="符号修改正在应用或等待恢复；收尾后可继续保存、文件操作和构建";return state;}

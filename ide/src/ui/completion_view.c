@@ -3,7 +3,7 @@
 #include "ui/task_view.h"
 #include "services/language_client.h"
 #include "services/language_check.h"
-#include "services/analysis_configuration.h"
+#include "services/execution_target.h"
 #include "services/sync_plan.h"
 #include "services/completion_result.h"
 #include "services/signature_result.h"
@@ -179,7 +179,7 @@ static int cvstartClient(xide_completion_view* v)
  if(ok) v->client=xideLanguageClientStart(program,v->compiler,v->directory,NULL);
  free(program); if(!v->client || !xideLanguageClientSetReceiver(v->client,cvreceiveOwned,v)) { cvstopClient(v); return 0; }
  xideLanguageClientSetWake(v->client,cvwake,v->app); v->nextId=1;
- xvalue* configuration=xideAnalysisConfigurationPacket(&v->app->workspaceModel,v->app->selectedProject,v->app->configurationId,v->package,1,NULL);
+ xvalue* configuration=xideExecutionAnalysisPacket(v->app,v->package,1,NULL);
  xvalue *p=xrtValueObject(),*options=xrtValueObject();
  if(!configuration || !p || !options) {xrtValueRelease(configuration);xrtValueRelease(p);xrtValueRelease(options);cvstopClient(v);return 0;}
  /* This cursor-only connection shares the IDE's documents/configuration but

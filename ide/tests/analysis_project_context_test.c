@@ -1,4 +1,6 @@
 #include "services/analysis_context.h"
+#include "services/execution_target.h"
+#include "app/xide_app.h"
 #include "platform/path.h"
 #include <windows.h>
 #include <stdio.h>
@@ -35,6 +37,29 @@ int main(int argc,char** argv)
     CHECK(v->lists[XLS_CONTEXT_INCLUDES].count==2 && !strcmp(v->lists[XLS_CONTEXT_INCLUDES].items[0],project.configurations[0].includePaths.items[0]));
     xls_context* b=xideAnalysisProjectContext(&project,"dev","native-profile-sha","captured-build-package",&error); CHECK(b && xlsContextEqual(a,b));
     CHECK(v->nativeSelection==XLS_NATIVE_AUTO_JIT);
+    /* Exercise session overrides through the same packet used by live
+       diagnostics, edits and completion. No change may reach project.source. */
+    static xide_app app;
+    xide_project attached=project;
+    attached.id="sample";
+    app.workspaceModel.projects=&attached;app.workspaceModel.projectCount=1;
+    CHECK(!xideExecutionSelectAnalysisTarget(&app,4));
+    for(int i=3;i>=0;--i) {
+        CHECK(xideExecutionSelectAnalysisTarget(&app,i) && xideExecutionAnalysisTarget(&app)==i);
+        xvalue* snapshot=xideExecutionCapture(&app);
+        xideExecutionReset(&app);
+        CHECK(snapshot && xideExecutionRestore(&app,snapshot) && xideExecutionAnalysisTarget(&app)==i);
+        xrtValueRelease(snapshot);
+        xvalue* packet=xideExecutionAnalysisPacket(&app,NULL,1,&error);
+        CHECK(packet && !xrtValueObjectGet(project.source,xrtStrView("analysisTarget")));
+        const xvalue* catalog=xrtValueObjectGet(packet,xrtStrView("catalog"));
+        const xvalue* row=xrtValueArrayGet(xrtValueObjectGet(catalog,xrtStrView("projects")),0);
+        const xvalue* target=xrtValueObjectGet(row,xrtStrView("clangTarget"));
+        int64 actual=0;
+        CHECK(row && (i ? (target && xrtValueGetInt(target,&actual) && actual==i) : !target));
+        xrtValueRelease(packet);
+    }
+    xideExecutionReset(&app);
     xvalue* original=project.source;project.source=xrtValueClone(original);CHECK(project.source);
     CHECK(xrtValueObjectSetNew(project.source,xrtStrView("analysisTarget"),xrtValueString(xrtStrView("android_arm64"))));
     xls_context* android=xideAnalysisProjectContext(&project,"dev","native-profile-sha","captured-build-package",&error);

@@ -310,6 +310,15 @@ int xideTaskViewCanBuildFile(xide_app* app)
 }
 int xideTaskViewAction(xide_app* app,int action)
 {
+    if(action>=XIDE_ACTION_ANALYSIS_PROJECT && action<=XIDE_ACTION_ANALYSIS_ANDROID) {
+        if(!xideExecutionSelectAnalysisTarget(app,action-XIDE_ACTION_ANALYSIS_PROJECT)) {
+            report(app,"无法切换工程分析目标。");return 1;
+        }
+        xideLanguageViewConfigurationChanged(app);
+        xideCompletionViewConfigurationChanged(app);
+        xgeRenderRequest();
+        return 1;
+    }
     if(action==XIDE_ACTION_OUTPUT_FOLDER || action==XIDE_ACTION_OUTPUT_CONTENTS) {
         xide_task* task=xideTaskViewSelected(app);
         xide_task_info info={0};xideTaskInfo(task,&info);

@@ -26,18 +26,61 @@ const char* xideExecutionConfiguration(xide_app* app,const xide_project* p)
     if(!id)id=p->activeConfiguration;
     return id && *id ? id : p->configurationCount ? p->configurations[0].id : NULL;
 }
+/* Session-level override for project diagnostics and completion. The model
+ * and its serialized project documents remain untouched. */
+static const char* analysisTargets[]={"project","win_x64","linux_x64","android_arm64"};
+static int analysisTarget(const xvalue* state)
+{
+    const xvalue* field=get(state,"analysisTarget");
+    if(!field)return 0;
+    const char* name=text(field);
+    for(int i=0;name && i<4;++i)if(!strcmp(name,analysisTargets[i]))return i;
+    return -1;
+}
+int xideExecutionAnalysisTarget(xide_app* app)
+{ return analysisTarget(app->executionTarget); }
+int xideExecutionSelectAnalysisTarget(xide_app* app,int target)
+{
+    if(target<0 || target>3)return 0;
+    xvalue* next=xideExecutionCapture(app);
+    if(!next || !xrtValueObjectSetNew(next,sv("analysisTarget"),xrtValueString(sv(analysisTargets[target])))) {
+        xrtValueRelease(next);return 0;
+    }
+    xrtValueRelease(app->executionTarget);app->executionTarget=next;
+    ++app->executionRevision;return 1;
+}
 xvalue* xideExecutionAnalysisPacket(xide_app* app,const char* package,int64_t epoch,xide_model_error* error)
 {
     xide_workspace view=app->workspaceModel;
     if(view.projectCount>SIZE_MAX/sizeof(*view.projects))return NULL;
     view.projects=view.projectCount ? malloc(view.projectCount*sizeof(*view.projects)) : NULL;
     if(view.projectCount && !view.projects) { if(error) { error->code=XIDE_MODEL_MEMORY;snprintf(error->message,sizeof(error->message),"无法捕获分析配置。"); }return NULL; }
-    for(size_t i=0;i<view.projectCount;++i) { view.projects[i]=app->workspaceModel.projects[i];view.projects[i].activeConfiguration=(char*)xideExecutionConfiguration(app,&view.projects[i]); }
-    xvalue* result=xideAnalysisConfigurationPacket(&view,app->selectedProject,NULL,package,epoch,error);free(view.projects);return result;
+    int target=xideExecutionAnalysisTarget(app);
+    size_t owned=0;
+    xvalue* result=NULL;
+    if(target<0)goto done;
+    for(size_t i=0;i<view.projectCount;++i) {
+        xide_project* p=&view.projects[i];
+        *p=app->workspaceModel.projects[i];
+        p->activeConfiguration=(char*)xideExecutionConfiguration(app,p);
+        if(target) {
+            p->source=p->source ? xrtValueClone(p->source) : xrtValueObject();
+            ++owned;
+            if(!p->source || !xrtValueObjectSetNew(p->source,sv("analysisTarget"),xrtValueString(sv(analysisTargets[target])))) {
+                if(error){error->code=XIDE_MODEL_MEMORY;snprintf(error->message,sizeof(error->message),"无法设置分析目标。");}
+                goto done;
+            }
+        }
+    }
+    result=xideAnalysisConfigurationPacket(&view,app->selectedProject,NULL,package,epoch,error);
+done:
+    for(size_t i=0;i<owned;++i)xrtValueRelease(view.projects[i].source);
+    free(view.projects);return result;
 }
 int xideExecutionValid(const xvalue* v)
 {
     if(!v)return 1;
+    if(analysisTarget(v)<0)return 0;
     const char* mode=text(get(v,"mode"));const xvalue* configs=get(v,"configurations");
     if(!xrtValueIs(v,XVALUE_OBJECT) || !mode || !text(get(v,"project")) || !xrtValueIs(configs,XVALUE_OBJECT) || xrtValueCount(configs)>4096)return 0;
     int found=0;for(int i=0;i<4;++i)if(!strcmp(mode,modes[i]))found=1;

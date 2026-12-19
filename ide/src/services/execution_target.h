@@ -22,6 +22,8 @@ const char* xideExecutionConfiguration(xide_app* app,const xide_project* project
 xvalue* xideExecutionAnalysisPacket(xide_app* app,const char* package,int64_t epoch,xide_model_error* error);
 int xideExecutionSelect(xide_app* app,int mode,const char* project);
 int xideExecutionSelectConfiguration(xide_app* app,const char* project,const char* configuration);
+int xideExecutionAnalysisTarget(xide_app* app);
+int xideExecutionSelectAnalysisTarget(xide_app* app,int target);
 int xideExecutionValid(const xvalue* state);
 xvalue* xideExecutionCapture(xide_app* app);
 int xideExecutionRestore(xide_app* app,const xvalue* state);
