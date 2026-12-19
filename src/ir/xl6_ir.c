@@ -2697,6 +2697,9 @@ void xl6IrModuleFree(XL6_IrModule* module)
     for (i = 0; i < module->errorSourcePathCount; ++i)
         xrtFree(module->errorSourcePaths[i]);
     xrtFree(module->errorSourcePaths);
+    for (i = 0; i < module->debugNameCount; ++i) xrtFree(module->debugNames[i]);
+    xrtFree(module->debugNames);
+    xrtFree(module->debugSites);
     for ( i = 0; i < module->nodeCount; ++i ) {
         xrtFree(module->nodes[i].text);
         xrtFree(module->nodes[i].compiledPackageLink);
@@ -4841,7 +4844,7 @@ static const XL6_AstNode* xl6IrDeclaredStorageType(const XL6_AstNode* node)
 
 static XL6_IrNodeId xl6IrBuildAstNode(
     XL6_IrModule* module, const XL6_IrAstTypes* types, const XL6_AstNode* source,
-    const XL6_AstNode* parent, size_t childIndex, XL6_DiagList* diags, int* ok)
+    const XL6_AstNode* parent, size_t childIndex, uint32 enclosingSite, XL6_DiagList* diags, int* ok)
 {
     XL6_IrNodeId id;
     XL6_IrNode* node;
@@ -5101,7 +5104,14 @@ static XL6_IrNodeId xl6IrBuildAstNode(
     node->ownership = xl6IrOwnershipFromSemantic(source->semanticOwnership);
     node->ownershipPlanned = source->semanticOwnership != XL6_SEM_OWNERSHIP_NONE;
     node->span.line = source->line; node->span.column = source->column;
-    if (source->kind == XL6_AST_ASSERT || source->kind == XL6_AST_THROW || source->kind == XL6_AST_CALL ||
+    bool entry = source->kind == XL6_AST_FUNC || source->kind == XL6_AST_ASYNC_FUNC || source->kind == XL6_AST_EXPORT_FUNC ||
+        source->kind == XL6_AST_ANON_FUNC || source->kind == XL6_AST_CREATE;
+    bool newSite = (source->line > 0 || source->range.known) && (entry ||
+        (parent && parent->kind == XL6_AST_EXPR_STMT && !enclosingSite) ||
+        (parent && (parent->kind == XL6_AST_BLOCK ||
+        parent->kind == XL6_AST_MODULE)) || source->kind == XL6_AST_ELSEIF ||
+        source->kind == XL6_AST_CATCH);
+    if (newSite || source->kind == XL6_AST_ASSERT || source->kind == XL6_AST_THROW || source->kind == XL6_AST_CALL ||
         (source->kind == XL6_AST_BINARY && source->text &&
          (!strcmp(source->text,"<<") || !strcmp(source->text,">>")))) {
         const char* path = xl6AstSourcePath(source);
@@ -5121,6 +5131,33 @@ static XL6_IrNodeId xl6IrBuildAstNode(
             }
             node->errorSourcePath = module->errorSourcePaths[i];
         }
+    }
+    if (newSite) {
+        if (module->debugSiteCount >= UINT32_MAX ||
+            !xl6IrGrow((void**)&module->debugSites, &module->debugSiteCapacity,
+                       module->debugSiteCount, sizeof(*module->debugSites))) {
+            xl6DiagAdd(diags,source->line,source->column,"cannot allocate XLIR debug sites");
+            *ok = 0; return XL6_IR_NODE_INVALID;
+        }
+        XL6_IrDebugSite* site = &module->debugSites[module->debugSiteCount++];
+        site->path = node->errorSourcePath;
+        site->line = source->range.known && source->range.startLine > 0 ? source->range.startLine : source->line;
+        site->column = source->range.known && source->range.startColumn > 0 ? source->range.startColumn : source->column;
+        site->scopeEnd = parent && parent->kind == XL6_AST_BLOCK && parent->range.known ? parent->range.endLine : 0;
+        site->loop = node->kind == XL6_IR_NODE_LOOP;
+        site->functionEntry = entry;
+        enclosingSite = (uint32)module->debugSiteCount;
+    }
+    node->span.debugSite = enclosingSite;
+    if (source->diagnosticName && (node->kind == XL6_IR_NODE_VALUE_DECL ||
+            (source->kind == XL6_AST_NAME && childIndex == 0))) {
+        if (!xl6IrGrow((void**)&module->debugNames,&module->debugNameCapacity,
+                module->debugNameCount,sizeof(*module->debugNames)) ||
+            !(module->debugNames[module->debugNameCount] = xrtStrDup(source->diagnosticName))) {
+            xl6DiagAdd(diags,source->line,source->column,"cannot retain XLIR source spelling");
+            *ok = 0; return XL6_IR_NODE_INVALID;
+        }
+        node->debugSpelling = module->debugNames[module->debugNameCount++];
     }
     if ( source->text != NULL && (node->text = xrtStrDupN(source->text, strlen(source->text))) == NULL ) {
         xl6DiagAdd(diags, source->line, source->column, "typed XLIR text arena is out of memory"); *ok = 0; return XL6_IR_NODE_INVALID;
@@ -5225,7 +5262,7 @@ static XL6_IrNodeId xl6IrBuildAstNode(
         xl6DiagAdd(diags, source->line, source->column, "typed XLIR child list is out of memory"); *ok = 0;
     }
     for ( i = 0; children != NULL && i < sourceChildCount; ++i ) {
-        children[i] = xl6IrBuildAstNode(module, types, source->children[i], source, i, diags, ok);
+        children[i] = xl6IrBuildAstNode(module, types, source->children[i], source, i, enclosingSite, diags, ok);
         if ( children[i] != XL6_IR_NODE_INVALID ) {
             XL6_IrNode* child = (XL6_IrNode*)xl6IrNodeGet(module, children[i]);
             if ( child != NULL ) child->parent = id;
@@ -22489,7 +22526,7 @@ int xl6IrBuildModuleFromAst(XL6_IrModule* module, const XL6_AstNode* root, XL6_D
             xl6DiagAdd(diags, 0, 0, "cannot allocate XLIR type declaration index");
             ok = 0;
         } else {
-            module->root = xl6IrBuildAstNode(module, &types, root, NULL, 0, diags, &ok);
+            module->root = xl6IrBuildAstNode(module, &types, root, NULL, 0, 0, diags, &ok);
         }
         if ( types.indexed ) {
             xrtMapUnit(&types.byName);
@@ -24205,8 +24242,8 @@ static int xl6IrForeignSignedIntegerResult(const XL6_IrType* type)
     case XL6_IR_C_ABI_C_SCHAR:case XL6_IR_C_ABI_C_SHORT:case XL6_IR_C_ABI_C_INT:
     case XL6_IR_C_ABI_C_LONG:case XL6_IR_C_ABI_C_LONGLONG:case XL6_IR_C_ABI_C_SSIZE:
     case XL6_IR_C_ABI_C_PTRDIFF:case XL6_IR_C_ABI_C_INTPTR:return 1;
-    case XL6_IR_C_ABI_C_CHAR:return CHAR_MIN<0;
-    case XL6_IR_C_ABI_C_WCHAR:return (wchar_t)-1<(wchar_t)0;
+    case XL6_IR_C_ABI_C_CHAR:return xl6AbiCharSigned();
+    case XL6_IR_C_ABI_C_WCHAR:return xl6AbiWcharSigned();
     default:return 0;
     }
 }

@@ -3059,9 +3059,20 @@ typedef enum XL6_IrGeneratorYieldAbi {
     XL6_IR_GENERATOR_YIELD_MOVE_NATIVE_VALUE
 } XL6_IrGeneratorYieldAbi;
 
+/* Immutable source-level execution metadata. IDs are one-based, zero
+ * denotes synthetic work. Cgen never consults the AST or symbol spelling. */
+typedef struct XL6_IrDebugSite {
+    const char* path;
+    int line, column;
+    int scopeEnd;
+    bool loop;
+    bool functionEntry;
+} XL6_IrDebugSite;
+
 typedef struct XL6_IrSpan {
     int line;
     int column;
+    uint32 debugSite;
 } XL6_IrSpan;
 
 /* Some source NAME expressions denote a value through the active instance
@@ -3549,6 +3560,7 @@ typedef struct XL6_IrNode {
     size_t childCount;
     XL6_IrSpan span;
     const char* errorSourcePath; /* Interned in this module. */
+    const char* debugSpelling; /* Original, before qualified import rewriting. */
 } XL6_IrNode;
 
 /* The lowered form uses CFG blocks and SSA-like result values.  These are
@@ -3747,6 +3759,8 @@ typedef struct XL6_IrFunction {
      * (or a static synthetic name); backends must not recover a source name
      * by walking declaration nodes. */
     const char* debugName;
+    uint32 debugEntry;
+    const char* debugOwner; /* Borrowed declaring class spelling, when present. */
     XL6_IrTypeId returnType;
     XL6_IrErrorAbi errorAbi;
     XL6_IrBlockId entryBlock;
@@ -6247,6 +6261,9 @@ typedef struct XL6_IrStorage {
      * as continuation frames. Other storage and Typed IR keep INVALID.
      * OPAQUE is an explicit inspection refusal, never a guessed leaf. */
     XL6_IrContinuationFrameTraceAbi moduleTraceAbi;
+    const char* debugName;
+    uint32 debugSite;
+    bool debugReadOnly;
 } XL6_IrStorage;
 
 /* A source union is an untagged, nominal, trivially-copyable value.  Typed
@@ -6955,6 +6972,10 @@ typedef struct XL6_IrModule {
     char** errorSourcePaths;
     size_t errorSourcePathCount;
     size_t errorSourcePathCapacity;
+    XL6_IrDebugSite* debugSites;
+    size_t debugSiteCount, debugSiteCapacity;
+    char** debugNames;
+    size_t debugNameCount, debugNameCapacity;
     XL6_IrCompiledPackage* compiledPackages;
     size_t compiledPackageCount;
     XL6_IrStage stage;

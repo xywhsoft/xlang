@@ -2990,7 +2990,6 @@ static int xl6IrLowerIntrinsicCheckedIntegerConvert(
     firstOwner = ctx->evaluationOwnerCount;
     operand = xl6IrLowerNamePhysicalStorageValue(ctx, id, sourceId, source);
     if ( operand == XL6_IR_VALUE_INVALID ) return 1;
-    firstOwner = ctx->evaluationOwnerCount;
     operand = xl6IrLowerProtectOwnedBorrow(ctx, id, operand);
     if (operand == XL6_IR_VALUE_INVALID) return 1;
     if ( result != NULL ) {
@@ -10019,6 +10018,22 @@ static int xl6IrLowerRegisterStorage(
     module->storages[module->storageCount].type = type;
     module->storages[module->storageCount].declaration = declaration;
     module->storages[module->storageCount].owner = owner;
+    if (kind != XL6_IR_STORAGE_TEMPORARY) {
+        const XL6_IrNode* source = xl6IrNodeGet(module, declaration);
+        if (source) {
+            const XL6_IrNode* name = source;
+            if ((source->sourceKind == XL6_AST_EXPORT_VAR || source->sourceKind == XL6_AST_EXPORT_CONST)
+                && source->childCount) {
+                const XL6_IrNode* binding = xl6IrNodeGet(module, module->children[source->firstChild]);
+                if (binding && binding->kind == XL6_IR_NODE_NAME) name = binding;
+            }
+            module->storages[module->storageCount].debugReadOnly =
+                source->sourceKind == XL6_AST_CONST_DECL || source->sourceKind == XL6_AST_EXPORT_CONST;
+            module->storages[module->storageCount].debugName =
+                name->debugSpelling ? name->debugSpelling : name->text;
+            module->storages[module->storageCount].debugSite = source->span.debugSite;
+        }
+    }
     module->storageCount += 1;
     if (kind == XL6_IR_STORAGE_LOCAL) {
         const XL6_IrNode* source = xl6IrNodeGet(module, declaration);
@@ -12451,6 +12466,12 @@ static int xl6IrLowerBeginFunction(
     function->kind = kind;
     function->symbol = node->symbol;
     function->declaration = declaration;
+    function->debugEntry = node->span.debugSite;
+    XL6_IrNodeId ownerId = xl6IrLowerEnclosingClass(module, declaration);
+    if (ownerId != XL6_IR_NODE_INVALID) {
+        const XL6_IrNode* owner = xl6IrNodeGet(module, ownerId);
+        if (owner) function->debugOwner = owner->debugSpelling ? owner->debugSpelling : owner->text;
+    }
     if ( kind == XL6_IR_FUNCTION_MODULE_INIT ||
          kind == XL6_IR_FUNCTION_MODULE_FINI ) {
         function->debugName = "<top-level>";
@@ -12463,7 +12484,7 @@ static int xl6IrLowerBeginFunction(
             module, module->children[node->firstChild]);
         function->debugName = name != NULL && name->text != NULL &&
                 name->text[0] != '\0'
-            ? name->text
+            ? (name->debugSpelling ? name->debugSpelling : name->text)
             : (kind == XL6_IR_FUNCTION_CLASS_FINI
                 ? "<class-finalizer>" : "<function>");
     } else {
