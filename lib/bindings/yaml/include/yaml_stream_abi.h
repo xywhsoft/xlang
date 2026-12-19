@@ -2,6 +2,8 @@
 
 #include <stddef.h>
 
+int xl_yaml_cursor_block(void *cursor, int operation, size_t count, void **data, size_t *length);
+void xl_yaml_reader_diagnostic(void *reader, void *previous, void **cursor, void **diagnostic);
 void xl_yaml_token_snapshot(void *token, void **data, size_t *size);
 const char *xl_yaml_token_comment(void *token, int placement);
 const char *xl_yaml_token_comments(void *token);

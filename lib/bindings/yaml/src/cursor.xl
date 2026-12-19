@@ -1,0 +1,204 @@
+extern "xl_yaml_reader_pinned" @no_raise func _readerPinned(point reader) as c_int
+extern "xl_yaml_reader_reset" @no_raise func _readerReset(point reader, string source, c_size size) as c_int
+extern "xl_yaml_reader_reset_input" @header("yaml_io_abi.h") @no_raise @c_owned_callback(1,-1,"XlYamlOwner",-1) func _readerResetInput(point reader, _NativeInput callback) as c_int
+extern "xl_yaml_reader_diagnostic" @header("yaml_stream_abi.h") @no_raise @c_outputs(2,3) func _nextDiagnostic(point reader, point previous) as (point,point)
+extern "xl_yaml_diag_field" @no_raise func _diagField(point error, c_int field) as c_int
+extern "xl_yaml_diag_text" @no_raise @c_result("cstring") func _diagText(point error, c_int filename) as string?
+extern "xl_yaml_diag_token" @no_raise func _diagToken(point error) as point
+extern "xl_yaml_cursor_open" @no_raise func _cursorOpen(point reader) as point
+extern "xl_yaml_cursor_close" @no_raise func _cursorClose(point cursor)
+extern "xl_yaml_cursor_rewind" @no_raise func _cursorRewind(point cursor)
+extern "xl_yaml_cursor_unit" @no_raise func _cursorUnit(point cursor, c_int operation, c_int value) as c_int
+extern "xl_yaml_cursor_block" @header("yaml_stream_abi.h") @no_raise @c_outputs(-1,3,4) func _cursorBlock(point cursor, c_int operation, c_size count) as (c_int,point,c_size)
+
+export class Diagnostic
+    int severity
+    int moduleId
+    int line
+    int column
+    string? message
+    string? filename
+    Mark? startMark
+    Mark? endMark
+    bool fromAdapter
+
+    func copy() as Diagnostic
+        auto item = Diagnostic()
+        item.severity = self.severity
+        item.moduleId = self.moduleId
+        item.line = self.line
+        item.column = self.column
+        item.message = self.message
+        item.filename = self.filename
+        item.startMark = copyPosition(self.startMark)
+        item.endMark = copyPosition(self.endMark)
+        item.fromAdapter = self.fromAdapter
+        return item
+    end
+end
+
+func readDiagnostic(point record) as Diagnostic
+    auto item = Diagnostic()
+    item.severity = int(_diagField(record, 0))
+    item.moduleId = int(_diagField(record, 1))
+    item.line = int(_diagField(record, 2))
+    item.column = int(_diagField(record, 3))
+    item.message = _diagText(record, 0)
+    item.filename = _diagText(record, 1)
+    point token = _diagToken(record)
+    if token != null then
+        item.startMark = streamMark(_tokenStart(token))
+        item.endMark = streamMark(_tokenEnd(token))
+    end
+    return item
+end
+
+func streamDiagnostics(point reader) as array<Diagnostic>
+    array<Diagnostic> result = []
+    point previous = null
+    while true
+        auto cursor, record = _nextDiagnostic(reader, previous)
+        if record == null then break end
+        result.append(readDiagnostic(record))
+        previous = cursor
+    end
+    return result
+end
+
+class _ScannerToken
+    point reader
+    point token
+    bool comments
+
+    create(point reader, point token, bool comments)
+        self.reader = reader
+        self.token = token
+        self.comments = comments
+    end
+end
+
+// One cursor owns the reader's current scanner token until close().
+export class TokenCursor
+    private point handle
+    private point token
+    private bool comments
+    private int mode
+    int kind
+    Mark? startMark
+    Mark? endMark
+
+    private create()
+        self.handle = null
+    end
+
+    static func acquire(_ScannerToken source) as TokenCursor
+        point native = source.token
+        auto cursor = TokenCursor()
+        cursor.kind = int(_tokenType(native))
+        cursor.startMark = streamMark(_tokenStart(native))
+        cursor.endMark = streamMark(_tokenEnd(native))
+        cursor.comments = source.comments
+        cursor.token = native
+        cursor.handle = _cursorOpen(source.reader)
+        if cursor.handle == null then throw RuntimeError "Unable to start the YAML token iterator" end
+        return cursor
+    end
+
+    destroy()
+        _cursorClose(self.handle)
+    end
+
+    func close()
+        auto old = self.handle
+        self.handle = null
+        self.token = null
+        _cursorClose(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "YAML token cursor is closed" end
+        return self.handle
+    end
+
+    func snapshot() as Token?
+        self.checked()
+        return streamToken(self.token, self.comments)
+    end
+
+    func rewind()
+        _cursorRewind(self.checked())
+        self.mode = 0
+    end
+
+    private func block(c_int operation, int size) as bytes?
+        self.checked()
+        if self.mode == 2 then throw ValueError "Rewind before switching from code points to bytes" end
+        self.mode = 1
+        auto rc, data, length = _cursorBlock(self.handle, operation, c_size(size))
+        if rc == -2 then throw ValueError "Consume the pushed byte before a block operation" end
+        if rc < 0 then throw RuntimeError "Unable to read the YAML token" end
+        if rc == 0 then return null end
+        return cbytes.take(data, length, _free)
+    end
+
+    func peekChunk() as bytes?
+        return self.block(0, 0)
+    end
+
+    func nextChunk() as bytes?
+        return self.block(1, 0)
+    end
+
+    func read(int count) as bytes
+        if count < 0 or count > 2147483647 then throw ValueError "Invalid YAML token read size" end
+        return self.block(2, count) ?? b""
+    end
+
+    func advance(int count) as int
+        self.checked()
+        if count < 0 then throw ValueError "Negative YAML token advance" end
+        if self.mode == 2 then throw ValueError "Rewind before switching from code points to bytes" end
+        self.mode = 1
+        auto rc, data, length = _cursorBlock(self.handle, 3, c_size(count))
+        if rc == -2 then throw ValueError "Consume the pushed byte before advancing" end
+        if rc < 0 then throw RuntimeError "Unable to advance through the YAML token" end
+        return int(length)
+    end
+
+    private func unit(int mode, c_int operation, int value=0) as int
+        self.checked()
+        if self.mode != 0 and self.mode != mode then throw ValueError "Rewind before changing YAML token read units" end
+        self.mode = mode
+        int result = int(_cursorUnit(self.handle, operation, c_int(value)))
+        if result < -1 then throw RuntimeError "Unable to decode the YAML token" end
+        return result
+    end
+
+    func getByte() as int
+        return self.unit(1, 0)
+    end
+
+    func peekByte() as int
+        return self.unit(1, 1)
+    end
+
+    func ungetByte(int octet) as bool
+        if octet < 0 or octet > 127 then throw ValueError "libfyaml byte pushback requires ASCII" end
+        return self.unit(1, 2, octet) >= 0
+    end
+
+    func getCodePoint() as int
+        return self.unit(2, 3)
+    end
+
+    func peekCodePoint() as int
+        return self.unit(2, 4)
+    end
+
+    func ungetCodePoint(int code) as bool
+        if code < 0 or code > 1114111 or (code >= 55296 and code <= 57343) then
+            throw ValueError "Invalid Unicode code point"
+        end
+        return self.unit(2, 5, code) >= 0
+    end
+end

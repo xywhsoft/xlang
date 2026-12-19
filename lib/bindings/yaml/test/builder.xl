@@ -1,0 +1,76 @@
+import yaml
+
+func step(yaml.Reader reader) as yaml.Event
+    auto event = reader.stepDocument()
+    if event == null then throw RuntimeError "missing YAML event" end
+    return event
+end
+
+func main(...) as int
+    auto reader = yaml.Reader("---\nbase: &item {id: !!str 042}\nlink: *item\n...\n--- [one, two]\n--- ignored\n--- {kept: 蓝}\n")
+    assert not reader.buildingDocument() and not reader.documentReady()
+    assert step(reader).kind == yaml.EVENT_STREAM_START
+    assert step(reader).kind == yaml.EVENT_DOCUMENT_START and reader.buildingDocument()
+    bool early = false
+    try
+        reader.takeDocument()
+    catch RuntimeError err
+        early = true
+    end
+    assert early
+    bool mixed = false
+    try
+        reader.nextDocument()
+    catch ValueError err
+        mixed = true
+    end
+    assert mixed
+    int aliases = 0
+    while not reader.documentReady()
+        assert reader.buildingDocument()
+        if step(reader).kind == yaml.EVENT_ALIAS then aliases += 1 end
+    end
+    assert aliases == 1 and not reader.buildingDocument()
+    bool blocked = false
+    try
+        reader.stepDocument()
+    catch RuntimeError err
+        blocked = true
+    end
+    assert blocked and reader.documentReady()
+    auto doc = reader.takeDocument()
+    bool twice = false
+    try
+        reader.takeDocument()
+    catch RuntimeError err
+        twice = true
+    end
+    assert twice
+    assert step(reader).kind == yaml.EVENT_DOCUMENT_START
+    assert step(reader).kind == yaml.EVENT_SEQUENCE_START
+    auto item = step(reader)
+    reader.skipDocument()
+    while not reader.documentReady()
+        step(reader)
+    end
+    reader.skipDocument()
+    assert step(reader).kind == yaml.EVENT_DOCUMENT_START
+    auto kept = reader.finishDocument()
+    if kept == null then throw RuntimeError "missing selected document" end
+    assert step(reader).kind == yaml.EVENT_STREAM_END
+    assert reader.stepDocument() == null and reader.finishDocument() == null
+    reader.reset("first\n--- second\n")
+    auto first = reader.finishDocument()
+    auto second = reader.finishDocument()
+    assert reader.finishDocument() == null and reader.finishDocument() == null
+    reader.close()
+    assert (item.text ?? "") == "one"
+    assert (doc.aliasPath("/link") ?? "") == "/base"
+    assert (doc.requireNode("/base/id").tag() ?? "") == "tag:yaml.org,2002:str"
+    assert doc.requireNode("/base/id").compareText("042")
+    assert kept.requireNode("/kept").compareText("蓝")
+    assert first != null and first.requireNode("").compareText("first")
+    assert second != null and second.requireNode("").compareText("second")
+    println("YAML document builder ok")
+    return 0
+end

@@ -1,6 +1,7 @@
 """Qualify a staged YAML package with C, xlang JIT and source-free AOT consumers."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -32,9 +33,10 @@ def check_constants(package, headers, work, compiler, env):
     prefixes = {'EVENT_': 'FYET_', 'TOKEN_': 'FYTT_', 'STYLE_': 'FYNS_', 'SCALAR_STYLE_': 'FYSS_',
                 'COLLECTION_STYLE_': 'FYCS_', 'PARSE_': 'FYPCF_', 'WRITE_': 'fyewt_',
                 'EMIT_': 'FYECF_', 'EXTRA_': 'FYEXCF_', 'WALK_': 'FYNWF_', 'COMMENT_': 'fycp_',
-                'PATH_PARSE_': 'FYPPCF_', 'PATH_EXEC_': 'FYPXCF_', 'DIAG_': 'FYET_'}
+                'PATH_PARSE_': 'FYPPCF_', 'PATH_EXEC_': 'FYPXCF_', 'DIAG_': 'FYET_', 'REPLAY_': 'FYDICF_WANT_',
+                'FYET_': 'FYET_', 'FYEM_': 'FYEM_'}
     checks = []
-    for unit in ('options', 'stream', 'tree', 'path'):
+    for unit in ('options', 'stream', 'tree', 'path', 'walk', 'diagnostics'):
         source = (package / f'src/{unit}.xl').read_text(encoding='utf-8')
         for line in source.splitlines():
             if not line.startswith('export const '):
@@ -46,11 +48,14 @@ def check_constants(package, headers, work, compiler, env):
             key = next(prefix for prefix in prefixes if name.startswith(prefix))
             suffix = name.removeprefix(key)
             symbol = prefixes[key] + (suffix.lower() if key in ('WRITE_', 'COMMENT_') else suffix)
+            if key == 'REPLAY_':
+                symbol += {'BODY': '_EVENTS', 'DOCUMENT': '_BODY_EVENTS',
+                           'STREAM': '_DOCUMENT_BODY_EVENTS'}[suffix]
             if name == 'PARSE_COMMENTS':
                 symbol = 'FYPCF_PARSE_COMMENTS'
             checks.append(f'_Static_assert({symbol} == ({value}), "{name}");')
-    if len(checks) != 185:
-        raise ValueError(f'Expected 185 stream, path and tree constants, found {len(checks)}')
+    if len(checks) != 208:
+        raise ValueError(f'Expected 208 stream, path, tree and diagnostic constants, found {len(checks)}')
     probe = work / 'yaml_constants.c'
     probe.write_text('#include <libfyaml.h>\n' + '\n'.join(checks) + '\n', encoding='ascii')
     run([*compiler, '-isystem', headers, '-fsyntax-only', probe], work, env)
@@ -74,11 +79,22 @@ def check_bindings(package, manifest, binary, source_root, windows, work, env):
     header = (package / 'include/libfyaml/libfyaml-path-exec.h').read_text(encoding='utf-8')
     declared = set(re.findall(r'^(fy_path_\w+)\([^;]*?\)\s*FY_EXPORT;', header, re.M))
     native = '\n'.join((source_root / f'native/{unit}.c').read_text(encoding='utf-8')
-                       for unit in ('yaml_binding', 'yaml_path'))
+                       for unit in ('yaml_binding', 'yaml_path', 'yaml_stream'))
     called = set(re.findall(r'\b(fy_path_\w+)\(', native))
     if len(declared) != 13 or declared != called:
         raise ValueError(f'YPath function inventory mismatch: {sorted(declared ^ called)}')
-    return {'case': 'bindings', 'direct': sorted(direct), 'inline': inline,
+    dociter = (package / 'include/libfyaml/libfyaml-dociter.h').read_text(encoding='utf-8')
+    iterator_names = set(re.findall(r'^(fy_\w+)\([^;]*?\)\s*FY_EXPORT;', dociter, re.M))
+    iterator_calls = direct | set(inline.values()) | set(re.findall(r'\b(fy_\w+)\(', native))
+    if len(iterator_names) != 16 or iterator_names - iterator_calls:
+        raise ValueError(f'Document iterator API mismatch: {sorted(iterator_names - iterator_calls)}')
+    composer = (package / 'include/libfyaml/libfyaml-composer.h').read_text(encoding='utf-8')
+    composer = re.sub(r'/\*.*?\*/|//[^\n]*|^\s*#define[^\n]*', '', composer, flags=re.S | re.M)
+    path_names = set(re.findall(r'\b(fy_(?:composer_\w+|path_\w+|parse_compose))\(', composer))
+    path_calls = set(re.findall(r'\b(fy_\w+)\(', (source_root / 'native/yaml_compose.inc').read_text(encoding='utf-8')))
+    if len(path_names) != 41 or path_names - path_calls:
+        raise ValueError(f'Composer API mismatch: {sorted(path_names - path_calls)}')
+    return {'composer_header_calls': sorted(path_names), 'dociter_header_calls': sorted(iterator_names), 'case': 'bindings', 'direct': sorted(direct), 'inline': inline,
             'bridge_imports': len(bridge), 'path_header_calls': sorted(declared)}
 
 
@@ -88,7 +104,10 @@ def main():
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--native-work', type=Path, help='Run bridge allocation faults against this upstream build')
     parser.add_argument('--receipt', type=Path)
+    parser.add_argument('--jobs', type=int, default=1, help='Number of independent xlang cases to run concurrently')
     args = parser.parse_args()
+    if args.jobs < 1:
+        parser.error('--jobs must be positive')
     cli = args.cli.resolve(strict=True)
     package_root = args.package_root.resolve(strict=True)
     package = package_root / 'yaml'
@@ -106,11 +125,24 @@ def main():
                 'test/edit.xl': 'YAML editing ok', 'test/metadata.xl': 'YAML metadata ok',
                 'test/io_lifetime.xl': 'YAML I/O lifetime ok', 'test/io_failures.xl': 'YAML I/O failures ok',
                 'test/tree.xl': 'YAML tree ok', 'test/pointers.xl': 'YAML pointers ok',
-                'test/ypath.xl': 'YAML YPath ok', 'test/tree_lifetime.xl': 'YAML tree lifetime ok'}
+                'test/ypath.xl': 'YAML YPath ok', 'test/tree_lifetime.xl': 'YAML tree lifetime ok',
+                'test/copy_merge.xl': 'YAML copy and merge ok', 'test/sort.xl': 'YAML sorting ok',
+                'test/cursor.xl': 'YAML token cursors ok', 'test/reset.xl': 'YAML parser reuse ok',
+                'test/documents.xl': 'YAML multi-document reader ok', 'test/walk.xl': 'YAML node traversal ok',
+                'test/replay.xl': 'YAML event replay ok', 'test/builder.xl': 'YAML document builder ok',
+                'test/builder_reset.xl': 'YAML builder recovery ok',
+                'test/diagnostics.xl': 'YAML diagnostic snapshots ok', 'test/report.xl': 'YAML diagnostic output ok',
+                'test/compose.xl': 'YAML path snapshots ok', 'test/compose_alias.xl': 'YAML path alias resolution ok',
+                'test/compose_lifetime.xl': 'YAML path callback lifetime ok'}
     if sorted(manifest['coverage']['tests']) != sorted(expected):
         raise ValueError('Incomplete or unexpected YAML test manifest')
     cases = [('examples/document.xl', 'YAML document ok'), ('examples/callbacks.xl', 'YAML callbacks ok'),
-             ('examples/query.xl', 'YAML query ok')]
+             ('examples/query.xl', 'YAML query ok'), ('examples/overlay.xl', 'localhost:8080 [http, metrics]'),
+             ('examples/sort.xl', 'primary,backup,archive'), ('examples/lengths.xl', '6 scalars, longest 9 bytes'),
+             ('examples/manifests.xl', 'api app:2\napi metrics:1\nworker jobs:3\n2 services, 3 images'),
+             ('examples/validate_stock.xl', 'YAML stock validation ok'),
+             ('examples/replicas.xl', 'Document 1 /services/1/replicas has 1\nDocument 2 /services/0/replicas has 0\n2 services below the minimum'),
+             ('examples/select_manifest.xl', 'api app:2\nworker jobs:3')]
     cases.extend((case, expected[case]) for case in manifest['coverage']['tests'])
     inputs = [cli, *(cli.with_name(name) for name in runtime_names), manifest_path, binary,
               *(package / source for source in manifest['artifact']['xlSources']),
@@ -121,11 +153,14 @@ def main():
         archive = upstream / f"libfyaml-{manifest['native']['platform']}/libfyaml_static.a"
         headers = upstream / f"libfyaml-{manifest['native']['version']}/include"
         inputs += [archive, source_root / 'native/yaml_binding.c', source_root / 'native/yaml_stream.c',
-                   source_root / 'native/yaml_binding.h', source_root / 'include/yaml_stream_abi.h',
+                   source_root / 'native/yaml_binding.h', source_root / 'native/yaml_cursor.inc',
+                   source_root / 'native/yaml_compose.inc', source_root / 'include/yaml_compose_abi.h',
+                   source_root / 'include/yaml_stream_abi.h',
                    source_root / 'include/yaml_io_abi.h', source_root / 'test/allocation_failures.c',
                    source_root / 'include/yaml_tree_abi.h', source_root / 'native/yaml_path.c',
                    cli.parent / 'include/__xl_runtime/xrt_decl.h']
-        for header in ('libfyaml-core.h', 'libfyaml-util.h', 'libfyaml-path-exec.h'):
+        for header in ('libfyaml-core.h', 'libfyaml-util.h', 'libfyaml-path-exec.h', 'libfyaml-dociter.h',
+                       'libfyaml-composer.h'):
             sdk_header = headers / 'libfyaml' / header
             if sha256(sdk_header) != sha256(package / 'include/libfyaml' / header):
                 raise ValueError(f'Modified public header {header}')
@@ -143,14 +178,19 @@ def main():
         shutil.copy2(binary, deployed)
         if not windows:
             artifact_env['LD_LIBRARY_PATH'] = str(deployed)
-        for relative, output in cases:
+
+        def verify_case(case):
+            relative, output = case
             source = package / relative
-            executable = deployed / (source.stem + executable_suffix)
+            executable = deployed / (source.parent.name + '_' + source.stem + executable_suffix)
             run([cli, 'check', source], cli.parent, compiler_env)
             run([cli, 'run', source], cli.parent, compiler_env, output)
             run([cli, 'build', source, '-o', executable], cli.parent, compiler_env)
             run([executable], deployed, artifact_env, output)
-            results.append({'case': relative, 'check': True, 'jit': True, 'aot': True})
+            return {'case': relative, 'check': True, 'jit': True, 'aot': True}
+
+        with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+            results.extend(pool.map(verify_case, cases))
 
         native = deployed / ('native-test' + executable_suffix)
         link = [binary] if windows else [f'-L{binary.parent}', f'-l:{binary.name}']

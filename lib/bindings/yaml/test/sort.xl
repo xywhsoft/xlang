@@ -1,0 +1,84 @@
+import yaml
+
+func hasKey(yaml.MappingEntry pair, string expected) as bool
+    auto key = pair.key
+    if key == null then return false end
+    return key.compareText(expected)
+end
+
+func main(...) as int
+    auto doc = yaml.parse("{nested: {z: end, b: long, a: one}, list: [aa, b, cc, dd]}")
+    doc.sortMappings("", false)
+    assert hasKey(doc.requireNode().entries()[0], "list")
+    auto nested = doc.requireNode("/nested")
+    assert hasKey(nested.entries()[0], "z")
+    doc.sortMappings()
+    auto ordered = doc.requireNode("/nested").entries()
+    assert hasKey(ordered[0], "a")
+    int calls = 0
+    doc.sortMapping("/nested", func(yaml.MappingEntry a, yaml.MappingEntry b) as int
+        calls += 1
+        auto l = a.value
+        auto r = b.value
+        if l == null or r == null then throw ValueError "missing value" end
+        return r.byteLength() - l.byteLength()
+    end)
+    assert calls > 0
+    auto entries = doc.requireNode("/nested").entries()
+    assert hasKey(entries[0], "b")
+    assert hasKey(entries[1], "a")
+    auto list = doc.requireNode("/list")
+    auto head = list.item(0)
+    if head == null then throw RuntimeError "empty" end
+    int rejected = 0
+    try
+        doc.sortSequence("/list", func(yaml.Node a, yaml.Node b) as int
+            doc.close()
+            return 0
+        end)
+    catch RuntimeError err
+        rejected += 1
+    end
+    try
+        doc.sortSequence("/list", func(yaml.Node a, yaml.Node b) as int
+            doc.append("/list", "illegal")
+            return 0
+        end)
+    catch RuntimeError err
+        rejected += 1
+    end
+    try
+        doc.sortSequence("/list", func(yaml.Node a, yaml.Node b) as int
+            a.setStyle(yaml.STYLE_FLOW)
+            return 0
+        end)
+    catch RuntimeError err
+        rejected += 1
+    end
+    int comparisons = 0
+    try
+        doc.sortSequence("/list", func(yaml.Node a, yaml.Node b) as int
+            comparisons += 1
+            if comparisons > 1 then throw ValueError "stop" end
+            return a.byteLength() - b.byteLength()
+        end)
+    catch ValueError err
+        rejected += 1
+    end
+    assert rejected == 4 and comparisons == 2
+    assert list.count() == 4 and head.compareText("aa")
+    auto other = yaml.parse("[xxx, y]")
+    doc.sortSequence("/list", func(yaml.Node a, yaml.Node b) as int
+        other.sortSequence("", func(yaml.Node x, yaml.Node y) as int
+            return x.byteLength() - y.byteLength()
+        end)
+        return a.byteLength() - b.byteLength()
+    end)
+    assert other.requireNode("/0").compareText("y")
+    assert doc.requireNode("/list/0").compareText("b")
+    assert doc.requireNode("/list/1").compareText("aa")
+    assert doc.requireNode("/list/2").compareText("cc")
+    assert doc.requireNode("/list/3").compareText("dd")
+    println("YAML sorting ok")
+    return 0
+end

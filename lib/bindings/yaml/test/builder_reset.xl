@@ -1,0 +1,73 @@
+import yaml
+
+func main(...) as int
+    auto reader = yaml.Reader("")
+    assert reader.finishDocument() == null
+    bool absent = false
+    try
+        reader.skipDocument()
+    catch RuntimeError err
+        absent = true
+    end
+    assert absent
+    reader.reset("nested: [one, {two: three}]\n")
+    while true
+        auto event = reader.stepDocument()
+        if event == null then throw RuntimeError "no key" end
+        if (event.text ?? "") == "two" then break end
+    end
+    reader.reset("--- {key: 1, key: 2}\n")
+    bool duplicate = false
+    try
+        while reader.stepDocument() != null
+        end
+    catch ValueError err
+        duplicate = true
+    end
+    assert duplicate and reader.diagnostics().length > 0
+    bool latched = false
+    try
+        reader.finishDocument()
+    catch ValueError err
+        latched = true
+    end
+    assert latched
+    reader.reset("---\nkey: [broken")
+    assert reader.diagnostics().length == 0
+    reader.stepDocument()
+    reader.stepDocument()
+    bool malformed = false
+    try
+        reader.skipDocument()
+    catch ValueError err
+        malformed = true
+    end
+    assert malformed and reader.diagnostics().length > 0
+    int pieces = 0
+    reader.reset(func(int size) as bytes
+        pieces += 1
+        if pieces == 1 then return b"---\nname: wo" end
+        if pieces == 2 then return b"rker\n---\nunread\n" end
+        return b""
+    end)
+    reader.stepDocument()
+    reader.stepDocument()
+    reader.stepDocument()
+    auto doc = reader.finishDocument()
+    reader.reset(func(int size) as bytes
+        throw RuntimeError "source failed"
+    end)
+    bool failed = false
+    try
+        reader.finishDocument()
+    catch RuntimeError err
+        failed = true
+    end
+    assert failed
+    reader.reset("--- [again]")
+    assert reader.nextEvent() != null
+    reader.close()
+    assert doc != null and doc.requireNode("/name").compareText("worker")
+    println("YAML builder recovery ok")
+    return 0
+end

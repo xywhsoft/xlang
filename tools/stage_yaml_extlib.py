@@ -53,7 +53,7 @@ def main():
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--jobs', type=int, default=4)
     parser.add_argument('--runtime-include', type=Path, help='xlang SDK include root for the callback owner ABI')
-    parser.add_argument('--package-version', default='2.3.0')
+    parser.add_argument('--package-version', default='2.9.0')
     args = parser.parse_args()
     host = platform.system()
     if host not in ('Windows', 'Linux') or platform.machine().lower() not in ('x86_64', 'amd64'):
@@ -77,8 +77,8 @@ def main():
     output = work / library
     options = (['-DXL_YAML_BUILD_DLL', '-static-libgcc'] if windows else
                ['-D_POSIX_C_SOURCE=200809L', '-fPIC', '-pthread', '-Wl,-z,defs'])
-    sources = ['src/yaml.xl', 'src/stream.xl', 'src/metadata.xl', 'src/options.xl',
-               'src/tree.xl', 'src/path.xl']
+    sources = ['src/yaml.xl', 'src/stream.xl', 'src/cursor.xl', 'src/diagnostics.xl', 'src/metadata.xl', 'src/options.xl',
+               'src/tree.xl', 'src/path.xl', 'src/walk.xl', 'src/compose.xl']
     if windows:
         # The static upstream archive does not mark its API for PE export.
         direct = {name for unit in sources for name in
@@ -98,12 +98,16 @@ def main():
     shutil.copytree(BINDING / 'include', destination / 'include')
     public_headers = destination / 'include/libfyaml'
     public_headers.mkdir()
-    for header in ('libfyaml-core.h', 'libfyaml-path-exec.h', 'libfyaml-util.h'):
+    for header in ('libfyaml-core.h', 'libfyaml-path-exec.h', 'libfyaml-util.h', 'libfyaml-dociter.h',
+                   'libfyaml-composer.h'):
         shutil.copy2(source / 'include/libfyaml' / header, public_headers)
     shutil.copytree(BINDING / 'examples', destination / 'examples')
     tests = ['test/boundaries.xl', 'test/stream.xl', 'test/edit.xl', 'test/metadata.xl',
              'test/io_lifetime.xl', 'test/io_failures.xl', 'test/tree.xl', 'test/pointers.xl',
-             'test/ypath.xl', 'test/tree_lifetime.xl']
+             'test/ypath.xl', 'test/tree_lifetime.xl', 'test/copy_merge.xl', 'test/sort.xl',
+             'test/cursor.xl', 'test/reset.xl', 'test/documents.xl', 'test/walk.xl', 'test/replay.xl',
+             'test/builder.xl', 'test/builder_reset.xl', 'test/diagnostics.xl', 'test/report.xl',
+             'test/compose.xl', 'test/compose_lifetime.xl', 'test/compose_alias.xl']
     (destination / 'test').mkdir()
     for test in tests:
         shutil.copy2(BINDING / test, destination / 'test')

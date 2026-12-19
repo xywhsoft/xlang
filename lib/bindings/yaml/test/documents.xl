@@ -1,0 +1,67 @@
+import yaml
+
+func take(yaml.Reader reader) as yaml.Document
+    auto result = reader.nextDocument()
+    if result == null then throw RuntimeError "missing document" end
+    return result
+end
+
+func main(...) as int
+    auto reader = yaml.Reader("---\nservice: 蓝\n...\n---\nservice: 绿\n")
+    auto blue = take(reader)
+    bool blocked = false
+    try
+        reader.nextEvent()
+    catch ValueError err
+        blocked = true
+    end
+    assert blocked
+    auto green = take(reader)
+    assert reader.nextDocument() == null and reader.nextDocument() == null
+    reader.reset("--- {name: first}\n--- [unterminated")
+    auto first = take(reader)
+    bool malformed = false
+    try
+        reader.nextDocument()
+    catch ValueError err
+        malformed = true
+    end
+    assert malformed and reader.diagnostics().length > 0
+    reader.reset("")
+    assert reader.nextDocument() == null
+    int pieces = 0
+    reader.reset(func(int size) as bytes
+        pieces += 1
+        if pieces == 1 then return b"---\nkey: read" end
+        if pieces == 2 then return b"er\n---\nmore\n" end
+        return b""
+    end)
+    auto callbackDoc = take(reader)
+    reader.reset(func(int size) as bytes
+        throw RuntimeError "source failed"
+    end)
+    bool failed = false
+    try
+        reader.nextDocument()
+    catch RuntimeError err
+        failed = true
+    end
+    assert failed
+    reader.close()
+    assert callbackDoc.requireNode("/key").compareText("reader")
+    assert first.requireNode("/name").compareText("first")
+    blue.setEntry("", "port", "8090")
+    auto clone = green.copy()
+    green.close()
+    assert blue.requireNode("/service").compareText("蓝")
+    blue.close()
+    assert clone.requireNode("/service").compareText("绿")
+    auto recursive = yaml.Reader("--- [one]\n--- [two]\n", yaml.PARSE_PREFER_RECURSIVE)
+    auto one = take(recursive)
+    auto two = take(recursive)
+    assert recursive.nextDocument() == null
+    recursive.close()
+    assert one.requireNode("/0").compareText("one") and two.requireNode("/0").compareText("two")
+    println("YAML multi-document reader ok")
+    return 0
+end

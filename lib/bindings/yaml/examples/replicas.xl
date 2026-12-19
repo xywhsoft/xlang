@@ -1,0 +1,28 @@
+import yaml
+
+// Find services with too few replicas across a stream of deployment manifests.
+// A document number distinguishes identical paths in different manifests.
+func main(...)
+    string input = "---\nservices:\n  - {name: api, replicas: 3}\n  - {name: search, replicas: 1}\n---\nservices:\n  - {name: sync, replicas: 0}\n"
+    auto reader = yaml.Reader(input)
+    int document = 0
+    int warnings = 0
+    try
+        reader.compose(func(yaml.PathEvent p, yaml.PathContext ctx) as bool
+            if p.event.kind == yaml.EVENT_DOCUMENT_START then
+                document += 1
+            end
+            if p.event.kind == yaml.EVENT_SCALAR and p.inValue and p.outerPath == null and (p.key?.text ?? "") == "replicas" then
+                string count = p.event.text ?? ""
+                if int(count) < 2 then
+                    println("Document", document, p.text, "has", count)
+                    warnings += 1
+                end
+            end
+            return true
+        end)
+    finally
+        reader.close()
+    end
+    println(warnings, "services below the minimum")
+end

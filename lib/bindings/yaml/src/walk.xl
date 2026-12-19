@@ -1,0 +1,59 @@
+export typedef NodeVisitor = func(Node) as bool
+export typedef EventVisitor = func(Event) as bool
+
+export const int REPLAY_BODY = 0
+export const int REPLAY_DOCUMENT = 1
+export const int REPLAY_STREAM = 2
+
+extern "struct fy_document_iterator*" class _Walk @header("yaml_tree_abi.h") @lifetime("caller")
+    native point handle
+end
+
+extern "fy_document_iterator_create" @header("yaml_tree_abi.h") @no_raise func _newWalk() as _Walk?
+extern "fy_document_iterator_destroy" @header("yaml_tree_abi.h") @no_raise func _freeWalk(_Walk walk)
+extern "fy_document_iterator_get_error" @header("yaml_tree_abi.h") @no_raise func _walkFailed(_Walk walk) as bool
+extern "fy_document_iterator_node_start" @header("yaml_tree_abi.h") @no_raise func _walkStart(_Walk walk, _NativeNode node)
+extern "fy_document_iterator_node_next" @header("yaml_tree_abi.h") @no_raise func _walkNode(_Walk walk) as _NativeNode?
+extern "xl_yaml_events" @header("yaml_tree_abi.h") @no_raise func _walkEvents(_Tree tree, _NativeNode? root, c_int scope) as _Walk?
+extern "xl_yaml_drop_event" @header("yaml_tree_abi.h") @no_raise func _dropEvent(_Walk walk, point native)
+extern "xly_generate_next" @header("yaml_tree_abi.h") @no_raise func _walkNext(_Walk walk) as point
+extern "xly_stream_start" @header("yaml_tree_abi.h") @no_raise func _streamBegin(_Walk walk) as point
+extern "xly_stream_end" @header("yaml_tree_abi.h") @no_raise func _streamEnd(_Walk walk) as point
+extern "xly_document_start" @header("yaml_tree_abi.h") @no_raise func _documentBegin(_Walk walk, _Tree tree) as point
+extern "xly_document_end" @header("yaml_tree_abi.h") @no_raise func _documentEnd(_Walk walk) as point
+extern "xly_body_next" @header("yaml_tree_abi.h") @no_raise func _bodyNext(_Walk walk) as point
+
+extern "xl_yaml_walk_write" @header("yaml_io_abi.h") @no_raise @c_sync_callback(3,-1,-1,"last","yaml_io_abi.h") @c_callback_span(3,1,"const char*","size_t") func _writeWalk(_Walk walk, c_uint flags, c_uint extra, Output callback) as c_int
+
+func requireWalk(_Walk? walk) as _Walk
+    if walk == null then throw RuntimeError "Unable to allocate YAML iterator" end
+    return walk
+end
+
+func visitEvent(_Walk walk, point native, EventVisitor visit) as bool
+    if native == null then throw RuntimeError "Unable to replay a YAML event" end
+    try
+        return visit(streamEvent(native, true))
+    finally
+        _dropEvent(walk, native)
+    end
+end
+
+func visitEvents(_Walk walk, EventVisitor visit, bool bodyOnly) as bool
+    while true
+        point native = null
+        if bodyOnly then
+            native = _bodyNext(walk)
+        else
+            native = _walkNext(walk)
+        end
+        if native == null then break end
+        if not visitEvent(walk, native, visit) then return false end
+    end
+    if _walkFailed(walk) then throw RuntimeError "Unable to traverse YAML events" end
+    return true
+end
+
+export func walkStream(array<Document> documents, EventVisitor visit) as bool
+    return Document._walkStream(documents, visit)
+end

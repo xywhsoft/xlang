@@ -1,5 +1,6 @@
 #include "../native/yaml_binding.h"
 #include "../include/yaml_io_abi.h"
+#include "../include/yaml_compose_abi.h"
 #include "../include/yaml_stream_abi.h"
 #include "../include/yaml_tree_abi.h"
 
@@ -51,6 +52,51 @@ static int complete_output(int kind, const char *text, size_t length, void *cont
 {
     assert(kind >= 0 && text && context == &references && references == 1);
     return (int)length;
+}
+
+static void check_cursor(void)
+{
+    XlYamlOwner owner = {.reference = {.Data = &references}, .Hold = hold, .Drop = drop};
+    struct XlYamlReader *reader = xl_yaml_reader_open("\"a\\0b\\nc\"", 9, 0);
+    assert(reader && xl_yaml_reader_token(reader));
+    can_hold = false;
+    assert(xl_yaml_reader_reset_input(reader, empty_input, &references, &owner) == -1);
+    can_hold = true;
+    fail_allocation = call_count + 1;
+    assert(xl_yaml_reader_reset_input(reader, empty_input, &references, &owner) == -1);
+    assert(!references);
+    for (int step = 1; step <= 2; ++step) {
+        fail_allocation = call_count + step;
+        assert(xl_yaml_reader_reset(reader, "valid", 5) == -1);
+    }
+    fail_allocation = 0;
+    assert(xl_yaml_reader_token(reader));
+    void *cursor = xl_yaml_cursor_open(reader);
+    assert(cursor && xl_yaml_reader_pinned(reader));
+    assert(!xl_yaml_cursor_open(reader) && !xl_yaml_reader_token(reader));
+    assert(xl_yaml_reader_reset(reader, "", 0) == -1);
+    void *data = reader;
+    size_t length = 123;
+    for (int mode = 0; mode <= 2; ++mode) {
+        fail_allocation = call_count + 1;
+        assert(xl_yaml_cursor_block(cursor, mode, 12, &data, &length) == -1);
+        assert(!data && !length);
+    }
+    fail_allocation = 0;
+    assert(xl_yaml_cursor_block(cursor, 2, 12, &data, &length) == 1);
+    assert(length == 5 && !memcmp(data, "a\0b\nc", 5));
+    xl_yaml_free(data);
+    xl_yaml_cursor_close(cursor);
+    assert(!xl_yaml_reader_pinned(reader));
+    assert(!xl_yaml_reader_reset_input(reader, empty_input, &references, &owner));
+    assert(references == 1 && xl_yaml_reader_token(reader));
+    cursor = xl_yaml_cursor_open(reader);
+    assert(cursor);
+    xl_yaml_reader_close(reader);
+    assert(references == 1);
+    xl_yaml_cursor_rewind(cursor);
+    xl_yaml_cursor_close(cursor);
+    assert(!references);
 }
 
 static void check_callbacks(void)
@@ -147,6 +193,245 @@ static void check_path(void)
     xl_yaml_close(tree);
 }
 
+static int descending(int a, int b, void *context)
+{
+    int *calls = context;
+    ++*calls;
+    return (b > a) - (b < a);
+}
+
+static void check_sort_faults(void)
+{
+    const char text[] = "[alpha, beta, gamma]";
+    int hits = 0;
+    void *doc = xl_yaml_open(text, sizeof(text) - 1);
+    struct fy_node *node = xl_yaml_node(doc, "", 0);
+    assert(node);
+    for (int i = 1; i <= 2; ++i) {
+        fail_allocation = call_count + i;
+        assert(xl_yaml_sort_custom(node, descending, &hits) < 0 && !hits);
+        assert(fy_node_compare_text(xl_yaml_node(doc, "/0", 2), "alpha", 5));
+    }
+    fail_allocation = 0;
+    assert(!xl_yaml_sort_custom(node, descending, &hits) && hits);
+    assert(fy_node_compare_text(xl_yaml_node(doc, "/0", 2), "gamma", 5));
+    xl_yaml_close(doc);
+}
+
+static void check_copy_faults(void)
+{
+    const char left[] = "{key: value, items: []}";
+    const char right[] = "{items: [one, two]}";
+    int offset;
+    for (offset = 1; offset < 30; ++offset) {
+        call_count = fail_allocation = 0;
+        void *dest = xl_yaml_open(left, sizeof(left) - 1);
+        void *donor = xl_yaml_open(right, sizeof(right) - 1);
+        assert(xl_yaml_valid(dest) && xl_yaml_valid(donor));
+        assert(!xl_yaml_mapping_set(dest, xl_yaml_node(dest, "", 0), "new", 3, "text", 4));
+        struct fy_node *key = xl_yaml_node(dest, "/key", 4);
+        struct fy_node *root = xl_yaml_node(donor, "", 0);
+        assert(key && root);
+        assert(!xl_yaml_clone(donor, key));
+        assert(xl_yaml_edit_node(dest, "", 0, donor, key, 0, 0) < 0);
+        fail_allocation = call_count + offset;
+        int status = xl_yaml_edit_node(dest, "", 0, donor, root, 0, 0);
+        int hit = call_count >= fail_allocation;
+        fail_allocation = 0;
+        assert(root == xl_yaml_node(donor, "", 0));
+        if (hit) {
+            assert(status < 0 && xl_yaml_node(dest, "/key", 4) == key);
+            assert(xl_yaml_count(xl_yaml_node(dest, "/items", 6)) == 0);
+            assert(!xl_yaml_edit_node(dest, "", 0, donor, root, 0, 0));
+        } else {
+            assert(!status);
+        }
+        /* Re-importing A into B must not introduce an ownership cycle. */
+        assert(!xl_yaml_edit_node(donor, "", 0, dest, xl_yaml_node(dest, "", 0), 0, 0));
+        assert(xl_yaml_count(xl_yaml_node(donor, "/items", 6)) == 4);
+        xl_yaml_close(donor);
+        void *copy = xl_yaml_clone(dest, NULL);
+        xl_yaml_close(dest);
+        assert(copy);
+        assert(fy_node_compare_text(xl_yaml_node(copy, "/items/1", 8), "two", 3));
+        assert(fy_node_compare_text(xl_yaml_node(copy, "/new", 4), "text", 4));
+        xl_yaml_close(copy);
+        if (!hit) break;
+    }
+    assert(offset > 5 && offset < 30);
+}
+
+static void check_builder(void)
+{
+    const char input[] = "--- {first: [alpha, {inner: right}]}\n--- {second: beta}\n";
+    struct XlYamlReader *reader = xl_yaml_reader_open(input, sizeof(input) - 1, 0);
+    assert(reader && xl_yaml_builder_skip(reader) == 0);
+    /* Tear down at every boundary, including an unattached mapping key,
+     * a completed root before DOC_END and a ready but unclaimed document. */
+    for (int stop = 1; ; stop++) {
+        assert(stop < 20);
+        assert(!xl_yaml_reader_reset(reader, input, sizeof(input) - 1));
+        for (int j = 0; j < stop; ++j) assert(xl_yaml_builder_step(reader));
+        if (xl_yaml_builder_state(reader) == 3) break;
+    }
+    assert(!xl_yaml_builder_step(reader));
+    assert(xl_yaml_builder_skip(reader) == 1);
+    void *tree = xl_yaml_builder_load(reader);
+    assert(tree && !xl_yaml_builder_load(reader) && !xl_yaml_reader_failed(reader));
+    for (int i = 1; i <= 5; ++i) {
+        assert(!xl_yaml_reader_reset(reader, input, sizeof(input) - 1));
+        while (xl_yaml_builder_state(reader) != 3) assert(xl_yaml_builder_step(reader));
+        fail_allocation = call_count + i;
+        assert(!xl_yaml_builder_load(reader) && xl_yaml_reader_failed(reader));
+        fail_allocation = 0;
+    }
+    const char duplicate[] = "{key: 1, key: 2}";
+    assert(!xl_yaml_reader_reset(reader, duplicate, sizeof(duplicate) - 1));
+    while (xl_yaml_builder_step(reader)) {}
+    assert(xl_yaml_reader_failed(reader));
+    xl_yaml_reader_close(reader);
+    char *text = xl_yaml_emit(tree);
+    assert(text && strstr(text, "beta"));
+    xl_yaml_free(text);
+    xl_yaml_close(tree);
+}
+
+static void check_documents(void)
+{
+    const char input[] = "--- {first: alpha}\n--- {second: beta}\n";
+    for (int index = 1; index <= 5; index++) {
+        struct XlYamlReader *reader = xl_yaml_reader_open(input, sizeof(input) - 1, 0);
+        assert(reader);
+        fail_allocation = call_count + index;
+        assert(!xl_yaml_reader_document(reader) && xl_yaml_reader_failed(reader));
+        fail_allocation = 0;
+        assert(!xl_yaml_reader_reset(reader, input, sizeof(input) - 1));
+        void *first = xl_yaml_reader_document(reader);
+        assert(first && xl_yaml_valid(first));
+        fail_allocation = call_count + 2; /* sharing the bank with the next tree */
+        assert(!xl_yaml_reader_document(reader) && xl_yaml_reader_failed(reader));
+        fail_allocation = 0;
+        xl_yaml_reader_close(reader);
+        void *copy = xl_yaml_clone(first, NULL);
+        assert(copy);
+        xl_yaml_close(first);
+        char *text = xl_yaml_emit(copy);
+        assert(text && strstr(text, "alpha"));
+        xl_yaml_free(text);
+        xl_yaml_close(copy);
+    }
+
+    struct XlYamlReader *reader = xl_yaml_reader_open(input, sizeof(input) - 1, 0);
+    void *first = xl_yaml_reader_document(reader);
+    void *second = xl_yaml_reader_document(reader);
+    assert(first && second && !xl_yaml_reader_document(reader) && !xl_yaml_reader_failed(reader));
+    xl_yaml_reader_close(reader);
+    xl_yaml_close(first);
+    struct fy_document_iterator *walk = xl_yaml_events(xl_yaml_tree(second), NULL, FYDICF_WANT_STREAM_DOCUMENT_BODY_EVENTS);
+    assert(walk);
+    int count = 0;
+    struct fy_event *event;
+    while ((event = fy_document_iterator_generate_next(walk))) {
+        count++;
+        fy_document_iterator_event_free(walk, event);
+    }
+    assert(count == 8 && !fy_document_iterator_get_error(walk));
+    fy_document_iterator_destroy(walk);
+    walk = fy_document_iterator_create_on_document(xl_yaml_tree(second));
+    assert(walk);
+    fail_allocation = call_count + 1;
+    assert(xl_yaml_walk_write(walk, 0, 0, complete_output, &references) == -1);
+    fail_allocation = 0;
+    references = 1;
+    assert(!xl_yaml_walk_write(walk, 0, 0, complete_output, &references));
+    references = 0;
+    fy_document_iterator_destroy(walk);
+    xl_yaml_close(second);
+}
+
+static int collect_report(const char *data, size_t length, void *user)
+{
+    assert(data && length);
+    int *count = user;
+    ++*count;
+    return 0;
+}
+
+static void check_reports(void)
+{
+    const char text[] = "a: 1\na: 2\n";
+    for (int i = 0; i < 3; ++i) {
+        fail_allocation = call_count + i + 1;
+        void *doc = xl_yaml_open_reports(text, sizeof(text) - 1, 0);
+        fail_allocation = 0;
+        if (i < 2) { assert(!doc); continue; }
+        assert(doc && !xl_yaml_valid(doc));
+        void *cursor = NULL, *record = NULL;
+        xl_yaml_document_diagnostic(doc, NULL, &cursor, &record);
+        assert(cursor && record);
+        struct fy_diag_error *error = record;
+        assert(error->type == FYET_ERROR && error->line == 2 && error->column == 1);
+        xl_yaml_finish_reports(doc);
+        xl_yaml_document_diagnostic(doc, NULL, &cursor, &record);
+        assert(!record);
+        xl_yaml_close(doc);
+    }
+    for (int i = 0; i < FYEM_MAX; ++i) {
+        const char *name = xl_yaml_diag_name(1, i);
+        assert(name && xl_yaml_diag_number(1, name, strlen(name)) == i);
+    }
+    void *doc = xl_yaml_open("key: value", 10);
+    assert(doc && xl_yaml_valid(doc));
+    struct fy_node *node = xl_yaml_node(doc, "/key", 4);
+    assert(node);
+    int calls = 0;
+    const char bytes[] = {'%', 'd', '!', 'x'};
+    assert(!xl_yaml_node_report(node, FYET_ERROR, bytes, 3, "file", 4, 1, 3, 0, collect_report, &calls));
+    assert(calls == 1);
+    xl_yaml_close(doc);
+}
+
+struct ComposeProbe {
+    struct XlYamlReader *reader;
+    int count, stop, complex;
+};
+
+static int visit_path(void *event, void *key, void *tag, const XlYamlPath *path, void *userdata)
+{
+    struct ComposeProbe *probe = userdata;
+    (void)key;
+    (void)tag;
+    assert(event && path->text && xl_yaml_reader_busy(probe->reader));
+    assert(xl_yaml_reader_reset(probe->reader, "abc", 3) < 0);
+    assert(xl_yaml_compose(probe->reader, visit_path, probe) < 0);
+    if (path->complex) {
+        assert(path->value && path->component && !strcmp(path->component, "[x, y]"));
+        probe->complex++;
+    }
+    if (++probe->count == probe->stop) return 0;
+    return 1;
+}
+
+static void check_composition(void)
+{
+    static const char source[] = "? [x, y]\n: hello\ntags: [a, b]\n";
+    for (int mode = 0; mode < 2; mode++) {
+        struct ComposeProbe probe = {0};
+        probe.reader = xl_yaml_reader_open(source, sizeof(source) - 1, mode ? FYPCF_RESOLVE_DOCUMENT : 0);
+        assert(probe.reader && xl_yaml_compose(probe.reader, visit_path, &probe) == 0);
+        assert(probe.complex == 1 && probe.count > 10);
+        const int count = probe.count;
+        for (int i = 1; i <= count; i++) {
+            assert(!xl_yaml_reader_reset(probe.reader, source, sizeof(source) - 1));
+            probe.count = 0;
+            probe.stop = i;
+            assert(xl_yaml_compose(probe.reader, visit_path, &probe) == 1);
+            assert(probe.count == i && !xl_yaml_reader_busy(probe.reader));
+        }
+        xl_yaml_reader_close(probe.reader);
+    }
+}
+
 int main(void)
 {
     const char source[] = "key: value\n";
@@ -206,8 +491,15 @@ int main(void)
     assert(text);
     xl_yaml_reader_close(reader);
     xl_yaml_free(text);
+    check_reports();
     check_callbacks();
+    check_cursor();
+    check_documents();
+    check_builder();
+    check_composition();
     check_path();
+    check_copy_faults();
+    check_sort_faults();
     puts("YAML binding allocation failures ok");
     return 0;
 }

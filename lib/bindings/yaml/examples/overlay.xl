@@ -1,0 +1,19 @@
+import yaml
+
+// Combine a deployment overlay with defaults, preserving the original configuration.
+func main(...) as int
+    auto defaults = yaml.parse("{server: {host: localhost, port: 80}, modules: [http]}")
+    auto local = yaml.parse("{server: {port: 8080}, modules: [metrics]}")
+    auto config = defaults.copy()
+    config.mergeAt("", local.requireNode())
+    local.close()
+    assert defaults.requireNode("/server/port").compareText("80")
+    defaults.close()
+
+    string host = config.requireNode("/server/host").scalar() ?? ""
+    string port = config.requireNode("/server/port").scalar() ?? ""
+    string first = config.requireNode("/modules/0").scalar() ?? ""
+    string second = config.requireNode("/modules/1").scalar() ?? ""
+    println(host + ":" + port + " [" + first + ", " + second + "]")
+    return 0
+end

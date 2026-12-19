@@ -10,7 +10,7 @@ extern "struct fy_node_pair*" class _NativePair @header("yaml_tree_abi.h") @life
     native point handle
 end
 
-extern "xl_yaml_open_flags" @header("yaml_tree_abi.h") @no_raise func _openFlags(string source, c_size length, c_uint flags) as point
+extern "xl_yaml_open_reports" @header("yaml_tree_abi.h") @no_raise func _openFlags(string source, c_size length, c_uint flags) as point
 extern "xl_yaml_tree" @header("yaml_tree_abi.h") @no_raise func _tree(point document) as _Tree
 extern "xl_yaml_json_pointer" @header("yaml_tree_abi.h") @no_raise @c_span(1,"const char*","size_t") func _jsonPointer(_NativeNode node, string path, bool relative, bool uriEncoded) as _NativeNode?
 extern "fy_document_root" @header("yaml_tree_abi.h") @no_raise func _root(_Tree tree) as _NativeNode?
@@ -137,6 +137,30 @@ export class Node
         return self.handle
     end
 
+    func _document() as Document
+        return self.owner
+    end
+
+    func _sourceNode() as _NativeNode
+        return self.checked()
+    end
+
+    func walkNodes(NodeVisitor visit) as bool
+        return self.owner.walkNodes(visit, self)
+    end
+
+    func walkEvents(EventVisitor visit, int scope=REPLAY_BODY) as bool
+        return self.owner.walkEvents(visit, scope, self)
+    end
+
+    func emitTo(Output output, c_uint emitterFlags=0, c_uint extraFlags=0)
+        self.owner.emitTo(output, emitterFlags, extraFlags, self)
+    end
+
+    func copyDocument() as Document
+        return Document(self)
+    end
+
     private func sameTree(Node other) as _NativeNode
         if self.owner != other.owner then throw ValueError "Different YAML documents" end
         return other.checked()
@@ -155,6 +179,7 @@ export class Node
     end
 
     func setStyle(int style) as int
+        self.owner._editable()
         if style < STYLE_ANY or style > STYLE_ALIAS then throw ValueError "Invalid YAML node style" end
         return int(_setStyle(self.checked(), c_int(style)))
     end
@@ -205,6 +230,7 @@ export class Node
     end
 
     func removeTag()
+        self.owner._editable()
         if _removeTag(self.checked()) != 0 then throw ValueError "Unable to remove YAML tag" end
     end
 
@@ -213,6 +239,7 @@ export class Node
     end
 
     func removeAnchor()
+        self.owner._editable()
         if _removeAnchor(self.checked()) != 0 then throw ValueError "Unable to remove YAML anchor" end
     end
 
@@ -239,10 +266,12 @@ export class Node
     end
 
     func setMarker(int marker) as bool
+        self.owner._editable()
         return _setMarker(self.checked(), checkMarker(marker))
     end
 
     func clearMarker(int marker) as bool
+        self.owner._editable()
         return _clearMarker(self.checked(), checkMarker(marker))
     end
 

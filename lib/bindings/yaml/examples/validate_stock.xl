@@ -1,0 +1,36 @@
+import yaml
+
+class Report
+    bytes content = b""
+end
+
+func stockPosition(yaml.Node node) as yaml.Mark
+    auto token = node.scalarToken()
+    if token == null then throw RuntimeError "No source token" end
+    auto mark = token.startMark
+    if mark != null then return mark end
+    throw RuntimeError "No location"
+end
+
+// Attach a business rule violation to a scalar and capture the annotated source line.
+func main(...)
+    auto catalog = yaml.parse("warehouse: east\nstock: 12\nreorder: 20\n")
+    auto stock = catalog.requireNode("/stock")
+    auto threshold = catalog.requireNode("/reorder")
+    auto report = Report()
+    string current = stock.scalar() ?? "0"
+    string limit = threshold.scalar() ?? "0"
+    if int(current) < int(limit) then
+        auto position = stockPosition(stock)
+        bool complete = catalog.report(stock, "Below reorder level", func(yaml.OutputChunk chunk) as c_int
+            report.content = report.content + chunk.copy
+            return 1
+        end, yaml.DIAG_WARNING, "stock.yaml", position.line + 1, position.column + 1)
+        assert complete
+    end
+    catalog.close()
+    assert report.content.length > 0
+    string output = env.get("XLANG_YAML_REPORT") ?? ""
+    if output != "" and not file.writeBytes(output, report.content) then throw RuntimeError "Cannot save stock diagnostics" end
+    println("YAML stock validation ok")
+end

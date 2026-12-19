@@ -5,6 +5,10 @@ extern "xl_yaml_reader_failed" @no_raise func _readerFailed(point reader) as c_i
 extern "xl_yaml_reader_error" @no_raise func _readerError(point reader) as string
 extern "xl_yaml_reader_error_line" @no_raise func _readerErrorLine(point reader) as c_int
 extern "xl_yaml_reader_error_column" @no_raise func _readerErrorColumn(point reader) as c_int
+extern "xl_yaml_builder_step" @no_raise func _builderStep(point reader) as point
+extern "xl_yaml_builder_load" @no_raise func _builderLoad(point reader) as point
+extern "xl_yaml_builder_skip" @no_raise func _builderSkip(point reader) as c_int
+extern "xl_yaml_builder_state" @no_raise func _builderState(point reader) as c_int
 extern "xl_yaml_reader_event" @no_raise func _readerEvent(point reader) as point
 extern "xl_yaml_reader_token" @no_raise func _readerToken(point reader) as point
 extern "xl_yaml_event_type" @no_raise func _eventType(point event) as c_int
@@ -216,6 +220,30 @@ export func libraryVersion() as string
     return _libraryVersion()
 end
 
+func streamEvent(point native, bool comments) as Event
+    Event event = Event()
+    event.kind = int(_eventType(native))
+    event.style = int(_eventStyle(native))
+    event.implicit = _eventImplicit(native) != 0
+    event.startMark = streamMark(_eventStart(native))
+    event.endMark = streamMark(_eventEnd(native))
+    event.styleStartMark = streamMark(_eventStyleStart(native))
+    event.styleEndMark = streamMark(_eventStyleEnd(native))
+    event.tagImplicit = _eventTagImplicit(native) != 0
+    event.token = streamToken(_eventToken(native), comments)
+    event.anchorToken = streamToken(_eventAnchor(native), comments)
+    event.tagToken = streamToken(_eventTag(native), comments)
+    event.text = event.token?.text
+    event.anchor = event.anchorToken?.text
+    event.tag = event.tagToken?.text
+    event.documentState = streamState(_eventState(native))
+    point version = _eventVersion(native)
+    if version != null then event.version = streamVersion(version) end
+    return event
+end
+
+extern "xl_yaml_reader_document" @no_raise func _readerDocument(point reader) as point
+
 export class Reader
     private point handle
     private int mode
@@ -248,9 +276,42 @@ export class Reader
         _readerClose(old)
     end
 
-    private func checked(int requestedMode) as point
+    private func available() as point
         if self.handle == null then throw RuntimeError "YAML stream is closed" end
         if _readerBusy(self.handle) != 0 then throw RuntimeError "Cannot reenter a YAML reader" end
+        if _readerPinned(self.handle) != 0 then throw RuntimeError "Close the current YAML token cursor first" end
+        return self.handle
+    end
+
+    private func replaced(c_int status)
+        if status == -1 then throw RuntimeError "Unable to prepare the new YAML input" end
+        self.mode = 0
+        self.finished = false
+        if status != 0 then throw RuntimeError _readerError(self.handle) end
+    end
+
+    func reset(string source)
+        point reader = self.available()
+        int length = string.byteLen(source)
+        if string.indexOf(source, "\0", false, length, 1) >= 0 then
+            throw ValueError "YAML source contains an embedded NUL"
+        end
+        self.replaced(_readerReset(reader, source, c_size(length)))
+    end
+
+    func reset(Input input)
+        point reader = self.available()
+        self.replaced(_readerResetInput(reader, streamInput(input)))
+    end
+
+    func diagnostics() as array<Diagnostic>
+        if self.handle == null then throw RuntimeError "YAML stream is closed" end
+        if _readerBusy(self.handle) != 0 then throw RuntimeError "Cannot reenter a YAML reader" end
+        return streamDiagnostics(self.handle)
+    end
+
+    private func checked(int requestedMode) as point
+        self.available()
         if self.mode != 0 and self.mode != requestedMode then
             throw ValueError "Use one read mode per YAML stream"
         end
@@ -274,6 +335,79 @@ export class Reader
         return int(_readerErrorColumn(self.handle))
     end
 
+    func nextDocument() as Document?
+        point reader = self.checked(4)
+        if self.finished then return null end
+        auto result = Document._read(self)
+        if result == null then
+            self.checkError(reader)
+            self.finished = true
+        end
+        return result
+    end
+
+    // Incremental reads stop at document boundaries until the caller takes or skips the tree.
+    func buildingDocument() as bool
+        return _builderState(self.available()) == 2
+    end
+
+    func documentReady() as bool
+        return _builderState(self.available()) == 3
+    end
+
+    func stepDocument() as Event?
+        point reader = self.checked(5)
+        if self.finished then return null end
+        self.checkError(reader)
+        if self.documentReady() then throw RuntimeError "Take or skip the completed YAML document first" end
+        point native = _builderStep(reader)
+        if native == null then
+            self.checkError(reader)
+            self.finished = true
+            return null
+        end
+        auto event = streamEvent(native, self.comments)
+        if event.kind == EVENT_STREAM_END then self.finished = true end
+        return event
+    end
+
+    func finishDocument() as Document?
+        point reader = self.checked(5)
+        if self.finished then return null end
+        self.checkError(reader)
+        auto result = Document._read(self)
+        if result == null then
+            self.checkError(reader)
+            self.finished = true
+        end
+        return result
+    end
+
+    func takeDocument() as Document
+        if not self.documentReady() then throw RuntimeError "No completed YAML document" end
+        auto result = self.finishDocument()
+        if result == null then throw RuntimeError "Unable to take YAML document" end
+        return result
+    end
+
+    func skipDocument()
+        point reader = self.checked(5)
+        if _builderSkip(reader) != 1 then
+            self.checkError(reader)
+            throw RuntimeError "No current YAML document"
+        end
+    end
+
+    func _takeTree() as point
+        if self.mode == 5 then
+            if self.finished then return null end
+            return _builderLoad(self.checked(5))
+        end
+        point reader = self.checked(4)
+        if self.finished then return null end
+        return _readerDocument(reader)
+    end
+
     func nextEvent() as Event?
         point reader = self.checked(1)
         if self.finished then return null end
@@ -283,26 +417,23 @@ export class Reader
             self.finished = true
             return null
         end
-        Event event = Event()
-        event.kind = int(_eventType(native))
-        event.style = int(_eventStyle(native))
-        event.implicit = _eventImplicit(native) != 0
-        event.startMark = streamMark(_eventStart(native))
-        event.endMark = streamMark(_eventEnd(native))
-        event.styleStartMark = streamMark(_eventStyleStart(native))
-        event.styleEndMark = streamMark(_eventStyleEnd(native))
-        event.tagImplicit = _eventTagImplicit(native) != 0
-        event.token = streamToken(_eventToken(native), self.comments)
-        event.anchorToken = streamToken(_eventAnchor(native), self.comments)
-        event.tagToken = streamToken(_eventTag(native), self.comments)
-        event.text = event.token?.text
-        event.anchor = event.anchorToken?.text
-        event.tag = event.tagToken?.text
-        event.documentState = streamState(_eventState(native))
-        point version = _eventVersion(native)
-        if version != null then event.version = streamVersion(version) end
+        auto event = streamEvent(native, self.comments)
         if event.kind == EVENT_STREAM_END then self.finished = true end
         return event
+    end
+
+    func nextTokenCursor() as TokenCursor?
+        point reader = self.checked(2)
+        if self.finished then return null end
+        point native = _readerToken(reader)
+        if native == null then
+            self.checkError(reader)
+            self.finished = true
+            return null
+        end
+        auto cursor = TokenCursor.acquire(_ScannerToken(reader, native, self.comments))
+        if cursor.kind == TOKEN_STREAM_END then self.finished = true end
+        return cursor
     end
 
     func nextToken() as Token?
@@ -317,6 +448,18 @@ export class Reader
         auto token = streamToken(native, self.comments)
         if token != null and token.kind == TOKEN_STREAM_END then self.finished = true end
         return token
+    end
+
+    func compose(PathVisitor visit) as bool
+        point reader = self.checked(6)
+        if self.finished then throw RuntimeError "Reset the YAML reader before composing again" end
+        self.finished = true
+        auto rc = _compose(reader, composeVisit(visit, self.comments))
+        if rc < 0 then
+            self.checkError(reader)
+            throw ValueError "Unable to compose YAML paths"
+        end
+        return rc == 0
     end
 
     func formatTo(Output output, c_uint emitterFlags=0, c_uint extraFlags=0)

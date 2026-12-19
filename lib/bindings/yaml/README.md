@@ -2,6 +2,57 @@
 
 `yaml` 使用 [libfyaml 0.9.6](https://github.com/pantoniou/libfyaml/releases/tag/v0.9.6) 的 YAML 1.2 文档解析器和输出器。`tools/stage_yaml_extlib.py` 固定源码归档的 SHA-256，并保留上游 MIT 许可。
 
+## 按路径读取事件
+
+运行 `xl run examples/replicas.xl`，检查两份部署清单中低于最少副本数的服务。示例按文档序号和路径定位，
+会输出第 1 份的 `/services/1/replicas` 和第 2 份的 `/services/0/replicas`。输入中的副本数应为整数字符串。
+
+`Reader.compose(visit)` 同步调用 `func(PathEvent, PathContext) as bool`。返回 `true` 继续，返回 `false` 立即停止并使
+`compose` 返回 `false`。读完返回 `true`。语法错误或不能表示路径时抛出 `ValueError`，回调异常传回调用者。
+结束、停止或失败后，再读前须 `reset()`。禁止在回调中关闭、重置或递归读取同一个读取器，可使用另一个读取器。
+
+- `PathEvent` 是可保存的快照。`event` 是当前事件，`key` 和 `keyTag` 保存映射键及其标签令牌。`text` 是 SDK 路径文本，
+  `component` 是当前值的键文本或下标，`index` 从零开始，非序列成员为 -1。`depth` 包括集合本身。
+- `inKey`、`inValue`、`inMapping`、`inSequence`、`atRoot`、`collectionRoot` 分别判断键、值、映射、序列、根和集合边界。
+  例如 `/.key(name)` 是读键，`/name` 是读值。集合边界可能以斜杠结尾。复杂键内部的 `outerPath` 指向外层路径，
+  该键对应的值会标记 `complexKey`，`component` 保存流式 YAML 表示。路径供显示，含斜杠或空键时不可用作唯一 ID。
+  SDK 文本接口无法表达转义的零字节键，这时请用 `nextEvent()` 获取完整令牌。
+- `PathContext` 只在这一次回调中有效。`rootData()` 对应整个流，`lastData()` 对应最内层集合，`ownerData()` 对应
+  包含当前成员的集合，`parentData()` 在根处回退到流数据，`keyData()` 对应映射键值对。用 `setRootData()`、
+  `setLastData()`、`setOwnerData()`、`setParentData()` 和 `setKeyData()` 存入有符号 32 位整数。
+  无对应槽时读取为 0、写入无效。新集合与新键从 0 开始，可用整数索引回调自己持有的数据。
+- 默认使用流式事件，保留别名，只为复杂键构造临时文档。设置 `PARSE_RESOLVE_DOCUMENT` 时，SDK 逐份建树，
+  解析别名并回放文档，内存开销和发现错误的时机相应变化。锁定版本没有实现跳过子树的返回码，适配层仅开放继续和停止。
+
+## 逐事件筛选文档
+
+`examples/select_manifest.xl` 读取约定首键为 `stage` 的部署清单，遇到非生产环境就跳过余下内容，只为生产环境服务读取完整文档。输入结构没有固定首键时，可用 `nextDocument()` 逐份查询。
+
+- `Reader.stepDocument()` 消费一个原生事件，同时构造当前文档，返回可独立保存的事件快照。流结束事件之后再读返回 `null`。每个输入只使用一种读取模式，切换前请 `reset()`。
+- `buildingDocument()` 表示已经开始但尚未结束。`documentReady()` 在文档结束事件之后变为真。此时必须取走或跳过文档才能继续逐步读取。`takeDocument()` 只接收完整的树，不能重复领取。
+- `finishDocument()` 可以从头读、接着当前进度读完或取走已完成的文档。到达流末尾返回 `null`。所得树可在读取器重置或关闭后继续使用，使用完请关闭。
+- `skipDocument()` 丢弃已构建部分并扫描到文档结束。尾部仍检查语法和输入错误，但不再建树或检查重复键等依赖树的约束。无当前文档时抛出 `RuntimeError`。解析失败后可用 `diagnostics()` 检查原因，重置输入后再读。
+
+## 多文档清单与遍历
+
+`examples/manifests.xl` 逐份读取服务配置，输出各服务使用的镜像，并统计服务和镜像数量。输入既可以是字符串，也可以是按需返回字节的回调。
+
+- `Reader.nextDocument()` 在流结束时返回 `null`。当前文档格式错误时抛出 `ValueError`，可查看 `diagnostics()`。读取文档、读取事件、扫描令牌和直接格式化各自使用独立模式，调用 `reset` 后可以切换。读取器重置或关闭后，已返回的文档仍可修改、复制和发射。字符串输入会保留到最后一个共享其内容的文档或副本关闭。对大文件应及时关闭处理完的文档。
+- `Document.walkNodes(visit)` 和 `Node.walkNodes(visit)` 按前序访问根、集合、键和值。别名节点只访问一次。回调返回 `true` 继续，返回 `false` 提前停止，外层调用相应返回是否遍历完成。保留的节点遵循普通节点的失效规则。
+- `walkEvents(visit, scope)` 从当前树回放事件快照。文档默认使用 `REPLAY_STREAM`，含流和文档边界。子树默认使用 `REPLAY_BODY`，只含节点事件。也可指定 `REPLAY_DOCUMENT`，包含文档起止。树上重新生成的事件不保证保留读入时的全部位置和排版。要获取原始标记请用 `Reader.nextEvent()`。
+- `yaml.walkStream([first, second], visit)` 为多份文档生成一组流边界。进入回调前固定文档列表。遍历期间可以递归只读访问，编辑或关闭参与遍历的文档会抛出 `RuntimeError`。回调异常向上传递，并释放当前事件及迭代器。
+- `Document.emitTo(output)` 和 `Node.emitTo(output)` 将回放事件交给解析器和输出器，按块调用下方的 `Output` 回调。输出失败前的已写字节可能留在接收方。
+
+## 逐个令牌读取与复用
+
+`Reader.nextTokenCursor()` 在扫描模式下读取一个令牌。与 `nextToken()` 可交替使用。游标有 `kind`、`startMark` 和 `endMark`。`snapshot()` 按需复制完整令牌。扫描下一项或重置前先 `close()` 当前游标。提前关闭读取器时，当前游标继续有效，最后一个游标关闭后释放输入和原生解析器。
+
+- `peekChunk()` 查看当前解码片段，`nextChunk()` 读取并前进，到末尾返回 `null`。`read(n)` 最多读取 n 个字节，结束时返回空字节串。`advance(n)` 返回实际跳过的字节数。这些长度按解码后的内容计算，可能跨过转义、折行及多个 UTF-8 字节。`examples/lengths.xl` 只用固定大小的缓冲区统计最长标量。
+- `getByte()`、`peekByte()` 和 `ungetByte()` 操作字节。上游只允许回推一个 ASCII 字节。先读出回推或预读的字节，再用分块接口。`getCodePoint()`、`peekCodePoint()` 和 `ungetCodePoint()` 操作 Unicode 码点。末尾返回 `-1`，已有回推值时再次回推返回 `false`。在字节与码点间切换前调用 `rewind()`。
+- `Reader.reset(source)` 或 `reset(input)` 保留解析选项，清除上一次输入、诊断和读模式。完整流结束后复用原生解析器，中断或出错后重新建立解析器，避免未闭合的流式集合影响下一份输入。`diagnostics()` 复制 libfyaml 收集的级别、模块、消息、文件名、行列和可选令牌位置。读取回调抛出的异常仍由调用者捕获。
+
+## 文档操作
+
 - `yaml.parse(source)` 解析一个文档。解析失败抛出 `ValueError`。
 - `yaml.Document(source)` 保留解析结果。`valid()` 为假时可读取 `errorMessage()`、`errorLine()` 和 `errorColumn()`。
 - `kind(path)`、`count(path)` 和 `scalar(path)` 按上游路径语法读取节点。空路径表示根节点。`scalar` 返回长度明确的 UTF-8 文本，路径不存在或节点类型不匹配时返回 `null`。
@@ -12,6 +63,28 @@
 `removeAt` 和 `removeEntry` 删除已有项，项不存在时返回 `false`。
 `style`、`tag`、`anchor` 和 `aliasPath` 读取节点元数据。
 `setTag` 和 `setAnchor` 设置元数据，`resolve` 展开别名和合并键。
+
+## 复制、合并与排序
+
+[overlay.xl](examples/overlay.xl) 用一份部署配置覆盖默认配置，保留原始文档。
+[sort.xl](examples/sort.xl) 将首选服务移到前面，按原顺序保留备选服务。
+
+```xl
+auto defaults = yaml.parse("{server: {port: 80}, modules: [http]}")
+auto changes = yaml.parse("{server: {port: 8080}, modules: [metrics]}")
+auto result = defaults.copy()
+result.mergeAt("", changes.requireNode())
+changes.close()
+assert result.requireNode("/server/port").compareText("8080")
+assert result.count("/modules") == 2
+```
+
+- `Document.copy()` 建立独立的可编辑副本，`Node.copyDocument()` 将子树作为新文档的根。关闭原文档后仍可读取副本。子树外的锚点不会被带入副本，复制前可调用 `resolve()` 展开别名。
+- `mergeAt(path, node)` 在目标路径递归合并映射，拼接序列，替换标量或类型不同的节点。空路径可以初始化空文档。`replaceRootNode(node)` 总是替换根节点。`insertNode(path, index, node)` 和 `appendNode(path, node)` 将整个节点作为一个序列项插入。`deleteAt(path)` 删除目标节点，空路径清空根。
+- 路径使用 libfyaml 语法。源节点可以来自同一文档。找不到路径、索引越界或标签指令冲突时抛出 `ValueError`，原树及其已有节点仍然可用。成功的结构修改或排序会使目标文档之前借出的节点失效，请重新查询。
+- `sortMappings(path="", recursive=true)` 使用上游的默认映射顺序。传 `false` 只排列当前映射。`sortMapping(path, compare)` 的回调接收两个 `MappingEntry`，`sortSequence(path, compare)` 的回调接收两个 `Node`。返回负数表示左侧优先，零表示保留相对顺序，正数表示右侧优先。
+- 比较期间可以读取文档。尝试修改、再次排序或关闭同一文档会抛出 `RuntimeError`。不同文档可以嵌套排序。比较回调抛出异常时不会改变原顺序。跨线程访问文档或相关副本时由调用者串行化。
+- 复制与合并使用临时树，额外内存与树大小相关。令牌引用的输入和片段按需共享，在最后一份关联文档释放时回收。反复合并长寿命文档时需考虑被保留的输入量。
 
 ## 节点和路径查询
 
@@ -118,8 +191,44 @@ $env:XLANG_PACKAGE_PATH = (Resolve-Path build/yaml-packages).Path
 release/win_x64/xl.exe run lib/bindings/yaml/examples/document.xl
 release/win_x64/xl.exe run lib/bindings/yaml/examples/callbacks.xl
 release/win_x64/xl.exe run lib/bindings/yaml/examples/query.xl
+release/win_x64/xl.exe run lib/bindings/yaml/examples/overlay.xl
+release/win_x64/xl.exe run lib/bindings/yaml/examples/sort.xl
+release/win_x64/xl.exe run lib/bindings/yaml/examples/lengths.xl
+release/win_x64/xl.exe run lib/bindings/yaml/examples/manifests.xl
 ```
 
 Linux x86_64 使用 `python3` 构建，并通过 `XLANG_PACKAGE_PATH="$PWD/build/yaml-packages" release/linux_x64/xl run lib/bindings/yaml/examples/document.xl` 执行范例。预期输出 `YAML document ok`。
 
 `python tools/check_yaml_extlib.py --cli release/win_x64/xl.exe --package-root build/yaml-packages --native-work build/yaml-native` 运行原生 C 边界和桥接分配失败用例，以及 xlang 语义检查、JIT 和独立 AOT 测试。Linux 将 `--cli` 改为 `release/linux_x64/xl`。AOT 程序随附原生库，Windows 将 DLL 放在程序同级，Linux 通过 `LD_LIBRARY_PATH` 指定同批 `.so` 的目录。
+
+## YAML diagnostics and source annotations
+
+`Document(source).diagnostics()` copies all diagnostics collected while
+opening a single document. `Reader.diagnostics()` reports on the current
+stream. Each record has severity and module numbers, a message, filename,
+one-based line and column where available, and optional zero-based token
+marks. A document failure with no SDK record (for example, a second
+document) gets a fallback record with `fromAdapter` set. Original document
+reports are independent of edits and remain readable after close. Use
+`Document(source)` when inspecting invalid input. `parse` raises on failure.
+
+`severityName`, `severityNumber`, `moduleName` and `moduleNumber` map
+libfyaml labels and constants. Unknown numbers return null and unknown
+labels return FYET_MAX or FYEM_MAX. The SDK accepts decimal severity prefixes.
+The binding supplies the missing name for FYEM_REFLECTION in 0.9.6.
+
+[Validate stock](examples/validate_stock.xl) annotates a low inventory
+value and writes the report when XLANG_YAML_REPORT names an output file.
+Call `document.report(node, message, output, severity, filename, line,
+column, colorize)` to annotate a node. Omit the location for the SDK's
+in-memory source name and token position. An override requires a filename
+and positive line and column. Filename and message limits are 1024 and
+4096 UTF-8 bytes respectively. The SDK formats these strings on the stack.
+Messages are literal, including percent signs. Neither string may contain
+a zero byte. A node must belong to the document and still be valid.
+
+The output callback receives a borrowed OutputChunk. Store `chunk.copy`
+to keep bytes. Return 1 to continue or 0 to suppress remaining output and
+make `report` return false. Exceptions propagate. The document cannot be
+edited or closed while a callback is active. An annotation does not modify
+the original parse diagnostics.

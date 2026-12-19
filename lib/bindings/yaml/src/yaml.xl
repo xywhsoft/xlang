@@ -1,3 +1,17 @@
+export typedef MappingOrder = func(MappingEntry, MappingEntry) as int
+export typedef SequenceOrder = func(Node, Node) as int
+typedef _IndexOrder = func(c_int, c_int) as c_int
+extern "xl_yaml_sort_custom" @header("yaml_tree_abi.h") @no_raise @c_sync_callback(1,-1,-2,"last","yaml_tree_abi.h") func _sortCustom(_NativeNode node, _IndexOrder compare) as c_int
+extern "xl_yaml_sort_default" @header("yaml_tree_abi.h") @no_raise func _sortDefault(point document, string path, c_size length, bool recursive) as c_int
+
+func orderSign(int order) as c_int
+    if order < 0 then return -1 end
+    if order > 0 then return 1 end
+    return 0
+end
+
+extern "xl_yaml_clone" @header("yaml_tree_abi.h") @no_raise func _cloneTree(point owner, _NativeNode? root) as point
+extern "xl_yaml_edit_node" @header("yaml_tree_abi.h") @no_raise func _editNode(point document, string path, c_size length, point owner, _NativeNode? source, c_int operation, c_int index) as c_int
 extern "xl_yaml_close" @no_raise func _close(point document)
 extern "xl_yaml_valid" @no_raise func _valid(point document) as c_int
 extern "xl_yaml_error" @no_raise func _error(point document) as string
@@ -42,6 +56,9 @@ end
 export class Document
     private point handle
     private int revision
+    private bool sorting
+    private int walks
+    private array<Diagnostic> reports = []
 
     create()
         self.handle = _empty()
@@ -56,6 +73,7 @@ export class Document
         if self.handle == null then
             throw RuntimeError "Unable to allocate YAML document"
         end
+        self.reports = initialDiagnostics(self.handle)
     end
 
     create(PathExpression expression)
@@ -63,11 +81,38 @@ export class Document
         if self.handle == null then throw RuntimeError "Unable to convert YPath expression to YAML" end
     end
 
+    private create(Reader reader)
+        self.handle = reader._takeTree()
+    end
+
+    static func _read(Reader reader) as Document?
+        auto result = Document(reader)
+        if result.handle == null then return null end
+        return result
+    end
+
+    private create(Document source)
+        if not source.valid() then throw ValueError "Cannot copy a closed or invalid YAML document" end
+        self.handle = _cloneTree(source.handle, null)
+        if self.handle == null then throw RuntimeError "Unable to copy YAML document" end
+    end
+
+    func copy() as Document
+        return Document(self)
+    end
+
+    create(Node root)
+        auto source = root._document()
+        self.handle = _cloneTree(source.handle, root._sourceNode())
+        if self.handle == null then throw RuntimeError "Unable to copy YAML subtree" end
+    end
+
     destroy()
         _close(self.handle)
     end
 
     func close()
+        self._editable()
         point old = self.handle
         self.handle = null
         _close(old)
@@ -75,6 +120,34 @@ export class Document
 
     func valid() as bool
         return _valid(self.handle) != 0
+    end
+
+    // Snapshot of the original parse. Edits do not alter this list.
+    func diagnostics() as array<Diagnostic>
+        array<Diagnostic> snapshots = []
+        for entry in self.reports
+            snapshots.append(entry.copy())
+        end
+        return snapshots
+    end
+
+    func report(Node node, string message, DiagnosticOutput output, int severity=FYET_ERROR,
+        string filename="", int line=0, int column=0, bool colorize=false) as bool
+        if node._document() != self then throw ValueError "Different YAML documents" end
+        if severity < 0 or severity >= FYET_MAX or line < 0 or line > 2147483647 or column < 0 or column > 2147483647 then
+            throw ValueError "Invalid YAML diagnostic location or severity"
+        end
+        auto source = node._sourceNode()
+        self.walks += 1
+        try
+            c_int status = _nodeReport(source, c_int(severity), message, c_size(string.byteLen(message)),
+                filename, c_size(string.byteLen(filename)), c_int(line), c_int(column), c_int(int(colorize)), output)
+            if status == -2 then throw ValueError "Invalid YAML diagnostic message or location" end
+            if status < 0 then throw RuntimeError "Unable to write YAML diagnostic" end
+            return status != 0
+        finally
+            self.walks -= 1
+        end
     end
 
     func errorMessage() as string
@@ -131,6 +204,7 @@ export class Document
     end
 
     func addDirective(TagDirective directive)
+        self._editable()
         if directive.handle == "" or directive.prefix == "" then throw ValueError "Empty YAML directive" end
         if _addDirective(self.tree(), yamlSymbol(directive.handle), yamlSymbol(directive.prefix)) != 0 then
             throw ValueError "Unable to add YAML directive"
@@ -138,6 +212,7 @@ export class Document
     end
 
     func removeDirective(string handle)
+        self._editable()
         if _removeDirective(self.tree(), yamlSymbol(handle)) != 0 then throw ValueError "Unable to remove YAML directive" end
     end
 
@@ -190,7 +265,166 @@ export class Document
         return takeText(_emitTree(self.tree(), flags))
     end
 
+    private func walkRoot(Node? start) as _NativeNode?
+        if start == null then return null end
+        if start._document() != self then throw ValueError "Different YAML documents" end
+        return start._sourceNode()
+    end
+
+    func walkNodes(NodeVisitor visit, Node? start=null) as bool
+        auto doc = self.tree()
+        auto root = self.walkRoot(start)
+        if root == null then root = _root(doc) end
+        if root == null then return true end
+        auto walk = requireWalk(_newWalk())
+        self.walks += 1
+        try
+            _walkStart(walk, root)
+            while true
+                auto item = Node._borrow(self, _walkNode(walk))
+                if item == null then break end
+                if not visit(item) then return false end
+            end
+            if _walkFailed(walk) then throw RuntimeError "Unable to traverse YAML nodes" end
+            return true
+        finally
+            _freeWalk(walk)
+            self.walks -= 1
+        end
+    end
+
+    func walkEvents(EventVisitor visit, int scope=REPLAY_STREAM, Node? start=null) as bool
+        if scope < REPLAY_BODY or scope > REPLAY_STREAM then throw ValueError "Unknown YAML event scope" end
+        auto walk = requireWalk(_walkEvents(self.tree(), self.walkRoot(start), c_int(scope)))
+        self.walks += 1
+        try
+            return visitEvents(walk, visit, false)
+        finally
+            _freeWalk(walk)
+            self.walks -= 1
+        end
+    end
+
+    func emitTo(Output output, c_uint emitterFlags=0, c_uint extraFlags=0, Node? start=null)
+        auto walk = requireWalk(_walkEvents(self.tree(), self.walkRoot(start), c_int(REPLAY_STREAM)))
+        self.walks += 1
+        try
+            auto rc = _writeWalk(walk, emitterFlags, extraFlags, output)
+            if rc == -2 then throw ValueError "YAML output callback failed or wrote a partial chunk" end
+            if rc != 0 or _walkFailed(walk) then throw ValueError "Unable to emit YAML tree" end
+        finally
+            _freeWalk(walk)
+            self.walks -= 1
+        end
+    end
+
+    private static func releaseWalks(array<Document> held)
+        for doc in held
+            doc.walks -= 1
+        end
+    end
+
+    static func _walkStream(array<Document> documents, EventVisitor visit) as bool
+        // Capture both the sequence and its roots before invoking user code.
+        array<Document> held = []
+        for doc in documents
+            doc.tree()
+            held.push(doc)
+        end
+        auto walk = requireWalk(_newWalk())
+        for doc in held
+            doc.walks += 1
+        end
+        try
+            if not visitEvent(walk, _streamBegin(walk), visit) then return false end
+            for doc in held
+                if not visitEvent(walk, _documentBegin(walk, doc.tree()), visit) then return false end
+                if not visitEvents(walk, visit, true) then return false end
+                if not visitEvent(walk, _documentEnd(walk), visit) then return false end
+            end
+            return visitEvent(walk, _streamEnd(walk), visit)
+        finally
+            _freeWalk(walk)
+            Document.releaseWalks(held)
+        end
+    end
+
+    func _editable()
+        if self.walks > 0 then throw RuntimeError "Cannot edit a YAML tree during traversal" end
+        if self.sorting then throw RuntimeError "Cannot change a YAML document during a sort callback" end
+    end
+
+    private func reorder(Node node, _IndexOrder compare)
+        self._editable()
+        self.sorting = true
+        try
+            if _sortCustom(node._sourceNode(), compare) != 0 then throw RuntimeError "YAML sort failed" end
+            self.revision += 1
+        finally
+            self.sorting = false
+        end
+    end
+
+    func sortMapping(string path, MappingOrder compare)
+        auto node = self.requireNode(path)
+        auto entries = node.entries()
+        self.reorder(node, func(c_int a, c_int b) as c_int
+            return orderSign(compare(entries[int(a)], entries[int(b)]))
+        end)
+    end
+
+    func sortSequence(string path, SequenceOrder compare)
+        auto node = self.requireNode(path)
+        auto items = node.items()
+        self.reorder(node, func(c_int a, c_int b) as c_int
+            return orderSign(compare(items[int(a)], items[int(b)]))
+        end)
+    end
+
+    func sortMappings(string path="", bool recursive=true)
+        self._editable()
+        if _sortDefault(self.handle, path, c_size(string.byteLen(path)), recursive) != 0 then
+            throw ValueError "Unable to sort YAML mappings"
+        end
+        self.revision += 1
+    end
+
+    private func editFrom(string path, Node source, int operation, int index)
+        self._editable()
+        auto owner = source._document()
+        if _editNode(self.handle, path, c_size(string.byteLen(path)), owner.handle, source._sourceNode(), c_int(operation), yamlIndex(index)) != 0 then
+            throw ValueError "Unable to insert YAML node at " + path
+        end
+        self.revision += 1
+    end
+
+    // Merge mappings recursively, concatenate sequences and replace all other targets.
+    func mergeAt(string path, Node source)
+        self.editFrom(path, source, 0, 0)
+    end
+
+    func deleteAt(string path)
+        self._editable()
+        if _editNode(self.handle, path, c_size(string.byteLen(path)), null, null, 1, 0) != 0 then
+            throw ValueError "Unable to delete YAML node at " + path
+        end
+        self.revision += 1
+    end
+
+    func insertNode(string path, int index, Node source)
+        self.editFrom(path, source, 2, index)
+    end
+
+    func appendNode(string path, Node source)
+        self.insertNode(path, self.count(path), source)
+    end
+
+    func replaceRootNode(Node source)
+        self.editFrom("", source, 3, 0)
+    end
+
     func replaceRoot(string source)
+        self._editable()
         if not self.valid() then throw ValueError self.errorMessage() end
         if _replaceRoot(self.handle, source, c_size(string.byteLen(source))) != 0 then
             throw ValueError "Unable to replace the YAML root"
@@ -199,6 +433,7 @@ export class Document
     end
 
     func insert(string path, int index, string source)
+        self._editable()
         if _sequenceInsert(self.handle, self.nodeAt(path), yamlIndex(index), source, c_size(string.byteLen(source))) != 0 then
             throw ValueError "Unable to insert the YAML sequence item"
         end
@@ -206,6 +441,7 @@ export class Document
     end
 
     func append(string path, string source)
+        self._editable()
         auto sequence = self.nodeAt(path)
         int size = int(_count(sequence))
         if size < 0 or _sequenceInsert(self.handle, sequence, c_int(size), source, c_size(string.byteLen(source))) != 0 then
@@ -215,6 +451,7 @@ export class Document
     end
 
     func removeAt(string path, int index) as bool
+        self._editable()
         c_int status = _sequenceRemove(self.nodeAt(path), yamlIndex(index))
         if status < 0 then throw ValueError "Unable to remove the YAML sequence item" end
         if status > 0 then self.revision += 1 end
@@ -222,6 +459,7 @@ export class Document
     end
 
     func setEntry(string path, string key, string source)
+        self._editable()
         if _mappingSet(self.handle, self.nodeAt(path), key, c_size(string.byteLen(key)), source, c_size(string.byteLen(source))) != 0 then
             throw ValueError "Unable to set the YAML mapping entry"
         end
@@ -229,6 +467,7 @@ export class Document
     end
 
     func removeEntry(string path, string key) as bool
+        self._editable()
         c_int status = _mappingRemove(self.handle, self.nodeAt(path), key, c_size(string.byteLen(key)))
         if status < 0 then throw ValueError "Unable to remove the YAML mapping entry" end
         if status > 0 then self.revision += 1 end
@@ -244,6 +483,7 @@ export class Document
     end
 
     func setTag(string path, string tag)
+        self._editable()
         if _nodeSetTag(self.handle, self.nodeAt(path), tag, c_size(string.byteLen(tag))) != 0 then
             throw ValueError "Unable to set the YAML tag"
         end
@@ -254,6 +494,7 @@ export class Document
     end
 
     func setAnchor(string path, string name)
+        self._editable()
         if _nodeSetAnchor(self.nodeAt(path), name, c_size(string.byteLen(name))) != 0 then
             throw ValueError "Unable to set the YAML anchor"
         end
@@ -264,6 +505,7 @@ export class Document
     end
 
     func resolve()
+        self._editable()
         if _resolve(self.handle) != 0 then throw ValueError "Unable to resolve the YAML document" end
         self.revision += 1
     end

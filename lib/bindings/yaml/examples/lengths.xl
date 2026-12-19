@@ -1,0 +1,32 @@
+import yaml
+
+// Measure decoded keys and values without keeping a full scalar or building a tree.
+func main(...) as int
+    auto reader = yaml.Reader("name: 工作台\nport: 8080\nmode: debug\n")
+    int scalars = 0
+    int longest = 0
+    try
+        while true
+            auto token = reader.nextTokenCursor()
+            if token == null then break end
+            try
+                if token.kind == yaml.TOKEN_SCALAR then
+                    scalars += 1
+                    int length = 0
+                    while true
+                        bytes part = token.read(4096)
+                        if part.length == 0 then break end
+                        length += part.length
+                    end
+                    if length > longest then longest = length end
+                end
+            finally
+                token.close()
+            end
+        end
+    finally
+        reader.close()
+    end
+    println(scalars, "scalars, longest", longest, "bytes")
+    return 0
+end

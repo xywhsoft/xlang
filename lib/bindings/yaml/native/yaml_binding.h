@@ -14,6 +14,17 @@
 struct XlYamlDocument;
 struct XlYamlReader;
 struct fy_node;
+struct fy_document;
+/* On success the bank owns source. The receiver always consumes the tree. */
+void *xl_yaml_source_bank(char *source);
+void *xl_yaml_receive_tree(struct fy_document *tree, void *bank);
+XL_YAML_API void *xl_yaml_reader_document(struct XlYamlReader *reader);
+XL_YAML_API int xl_yaml_reader_failed(struct XlYamlReader *reader);
+struct fy_event;
+XL_YAML_API int xl_yaml_builder_state(struct XlYamlReader *reader);
+XL_YAML_API struct fy_event *xl_yaml_builder_step(struct XlYamlReader *reader);
+XL_YAML_API void *xl_yaml_builder_load(struct XlYamlReader *reader);
+XL_YAML_API int xl_yaml_builder_skip(struct XlYamlReader *reader);
 struct fy_token;
 struct fy_emitter;
 
@@ -39,6 +50,11 @@ XL_YAML_API int xl_yaml_node_set_tag(void *handle, struct fy_node *node,
 XL_YAML_API void *xl_yaml_node_tag(struct fy_node *node);
 XL_YAML_API struct XlYamlReader *xl_yaml_reader_open(const char *source, size_t size, unsigned flags);
 XL_YAML_API void xl_yaml_reader_close(struct XlYamlReader *reader);
+XL_YAML_API int xl_yaml_reader_reset(void *reader, const char *source, size_t size);
+XL_YAML_API int xl_yaml_reader_pinned(void *reader);
+XL_YAML_API void *xl_yaml_cursor_open(struct XlYamlReader *reader);
+XL_YAML_API void xl_yaml_cursor_close(struct XlYamlReader *reader);
+XL_YAML_API void xl_yaml_cursor_rewind(struct XlYamlReader *reader);
 XL_YAML_API struct fy_token *xl_yaml_reader_token(struct XlYamlReader *reader);
 XL_YAML_API char *xl_yaml_token_copy(struct fy_token *token);
 XL_YAML_API void xl_yaml_writer_close(struct fy_emitter *emitter);

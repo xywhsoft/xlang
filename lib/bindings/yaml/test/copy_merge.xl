@@ -1,0 +1,106 @@
+import yaml
+
+func expired(yaml.Node node)
+    bool rejected = false
+    try
+        node.kind()
+    catch RuntimeError err
+        rejected = true
+    end
+    assert rejected
+end
+
+func main(...) as int
+    auto original = yaml.parse("{base: &base [one, two], ref: *base, list: [], port: 80}")
+    original.setEntry("", "mode", "fast")
+    original.setTag("/mode", "!!str")
+    auto copy = original.copy()
+    copy.addDirective(yaml.TagDirective("!c!", "tag:copy.example,2026:"))
+    assert original.directive("!c!") == null
+    auto part = original.requireNode("/base").copyDocument()
+    original.close()
+    assert copy.requireNode().attached()
+    auto alias = copy.requireNode("/ref").resolveAlias()
+    if alias == null then throw RuntimeError "missing alias" end
+    assert alias.count() == 2
+    assert copy.requireNode("/mode").compareText("fast")
+    assert (copy.requireNode("/mode").tag() ?? "") == "tag:yaml.org,2002:str"
+    assert part.requireNode("/1").compareText("two")
+
+    auto local = yaml.parse("{port: 8080, extra: [alpha, beta]}")
+    auto oldPort = copy.requireNode("/port")
+    auto newPort = local.requireNode("/port")
+    copy.mergeAt("", local.requireNode())
+    expired(oldPort)
+    assert newPort.compareText("8080")
+    copy.appendNode("/list", local.requireNode("/extra"))
+    copy.insertNode("/list", 0, newPort)
+    local.close()
+    assert copy.requireNode("/port").attached()
+    assert copy.requireNode("/list/0").compareText("8080")
+    assert copy.requireNode("/list/1/1").compareText("beta")
+    assert copy.requireNode("/extra/0").compareText("alpha")
+    auto before = copy.requireNode("/list")
+    int failed = 0
+    try
+        copy.mergeAt("/missing", part.requireNode())
+    catch ValueError err
+        failed += 1
+    end
+    try
+        copy.insertNode("/list", 5, part.requireNode())
+    catch ValueError err
+        failed += 1
+    end
+    try
+        copy.deleteAt("/missing")
+    catch ValueError err
+        failed += 1
+    end
+    assert failed == 3 and before.count() == 2
+    copy.mergeAt("/list", before)
+    expired(before)
+    assert copy.count("/list") == 4
+    copy.deleteAt("/list/2")
+    copy.deleteAt("/extra")
+    assert copy.count("/list") == 3 and copy.node("/extra") == null
+    copy.mergeAt("/port", part.requireNode())
+    assert copy.requireNode("/port/1").compareText("two")
+    copy.replaceRootNode(copy.requireNode("/port"))
+    assert copy.requireNode("/0").compareText("one")
+    copy.deleteAt("")
+    assert copy.node() == null and copy.copy().node() == null
+    copy.mergeAt("", part.requireNode())
+    part.close()
+    assert copy.requireNode("/1").compareText("two")
+    auto tagged = yaml.parse("%TAG !a! tag:a.example,2026:\n---\nitem: !a!text hello\n")
+    auto conflict = yaml.parse("%TAG !a! tag:b.example,2026:\n---\nother: !a!text changed\n")
+    auto item = tagged.requireNode("/item")
+    bool rejected = false
+    try
+        tagged.mergeAt("", conflict.requireNode())
+    catch ValueError err
+        rejected = true
+    end
+    assert rejected and item.compareText("hello") and tagged.node("/other") == null
+    auto retained = tagged.copy()
+    bool inUse = false
+    try
+        retained.removeDirective("!a!")
+    catch ValueError err
+        inUse = true
+    end
+    assert inUse
+    auto merged = yaml.parse("{ok: yes}")
+    merged.mergeAt("", tagged.requireNode())
+    merged.close()
+    assert (tagged.requireNode("/item").tag() ?? "") == "tag:a.example,2026:text"
+    tagged.close()
+    assert (retained.requireNode("/item").tag() ?? "") == "tag:a.example,2026:text"
+    assert retained.requireNode("/item").compareText("hello")
+    retained.requireNode("/item").removeTag()
+    retained.removeDirective("!a!")
+    assert retained.directive("!a!") == null
+    println("YAML copy and merge ok")
+    return 0
+end

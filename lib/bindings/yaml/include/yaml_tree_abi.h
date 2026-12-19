@@ -1,14 +1,65 @@
 #pragma once
 
 #include <libfyaml/libfyaml-path-exec.h>
+#include <libfyaml/libfyaml-dociter.h>
+
+/* Opaque event loans are only live until the snapshot has been taken. */
+struct fy_document_iterator *xl_yaml_events(struct fy_document *doc, struct fy_node *root, int scope);
+void xl_yaml_drop_event(struct fy_document_iterator *walk, void *event);
+
+static inline void *xly_generate_next(struct fy_document_iterator *walk)
+{
+    return fy_document_iterator_generate_next(walk);
+}
+
+static inline void *xly_stream_start(struct fy_document_iterator *walk)
+{
+    return fy_document_iterator_stream_start(walk);
+}
+
+static inline void *xly_stream_end(struct fy_document_iterator *walk)
+{
+    return fy_document_iterator_stream_end(walk);
+}
+
+static inline void *xly_document_start(struct fy_document_iterator *walk, struct fy_document *doc)
+{
+    return fy_document_iterator_document_start(walk, doc);
+}
+
+static inline void *xly_document_end(struct fy_document_iterator *walk)
+{
+    return fy_document_iterator_document_end(walk);
+}
+
+static inline void *xly_body_next(struct fy_document_iterator *walk)
+{
+    return fy_document_iterator_body_next(walk);
+}
 
 struct XlYamlParser;
 struct XlYamlDocument;
 struct XlYamlExpression;
 struct XlYamlExecutor;
 
+typedef int (*XlYamlCompare)(int left, int right, void *user);
+int xl_yaml_sort_custom(struct fy_node *node, XlYamlCompare compare, void *user);
+int xl_yaml_sort_default(void *handle, const char *path, size_t length, bool recursive);
+void *xl_yaml_open_reports(const char *input, size_t length, unsigned flags);
+void xl_yaml_document_diagnostic(void *document, void *previous, void **cursor, void **diagnostic);
+void xl_yaml_finish_reports(void *document);
+
+typedef int (*XlYamlDiagnosticOutput)(const char *data, size_t length, void *user);
+int xl_yaml_node_report(struct fy_node *node, int severity, const char *message, size_t size,
+                        const char *filename, size_t length, int line, int column, int color,
+                        XlYamlDiagnosticOutput output, void *user);
+const char *xl_yaml_diag_name(int module, int value);
+int xl_yaml_diag_number(int module, const char *text, size_t length);
 void *xl_yaml_open_flags(const char *input, size_t length, unsigned flags);
 struct fy_document *xl_yaml_tree(void *handle);
+void *xl_yaml_clone(void *handle, struct fy_node *root);
+int xl_yaml_edit_node(void *handle, const char *path, size_t length, void *owner,
+                      struct fy_node *source, int operation, int index);
 struct fy_node *xl_yaml_json_pointer(struct fy_node *node, const char *path, size_t length,
                                      bool relative, bool uri_encoded);
 void *xl_yaml_expression_document(struct XlYamlExpression *expression);

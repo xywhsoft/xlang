@@ -10,8 +10,11 @@
 
 typedef struct XlYamlReader {
     struct fy_parser *parser;
+    struct fy_document_builder *builder;
+    bool builder_failed;
     struct fy_diag *diag;
     char *source;
+    void *source_bank;
     struct fy_event *event;
     struct fy_token *token;
     XlYamlInput input;
@@ -19,6 +22,9 @@ typedef struct XlYamlReader {
     XlYamlOwner owner;
     bool busy;
     const char *input_error;
+    struct fy_token_iter *cursor;
+    bool retired;
+    bool pushed;
 } XlYamlReader;
 
 static bool hold_callback(XlYamlOwner *storage, const XlYamlOwner *owner)
@@ -51,11 +57,17 @@ static const char *reader_error(XlYamlReader *reader, int *line, int *column)
 XL_YAML_API void xl_yaml_reader_close(XlYamlReader *reader)
 {
     if (!reader) return;
+    if (reader->cursor) {
+        reader->retired = true;
+        return;
+    }
+    fy_document_builder_destroy(reader->builder);
     if (reader->event) fy_parser_event_free(reader->parser, reader->event);
     if (reader->token) fy_scan_token_free(reader->parser, reader->token);
     if (reader->parser) fy_parser_destroy(reader->parser);
     if (reader->diag) fy_diag_destroy(reader->diag);
     if (reader->owner.Drop) reader->owner.Drop(reader->owner.reference.Data);
+    xl_yaml_close(reader->source_bank);
     free(reader->source);
     free(reader);
 }
@@ -134,9 +146,11 @@ XL_YAML_API void *xl_yaml_reader_input(unsigned flags, XlYamlInput input, void *
     return reader;
 }
 
+#include "yaml_cursor.inc"
+
 XL_YAML_API int xl_yaml_reader_failed(XlYamlReader *reader)
 {
-    return reader->input_error || fy_parser_get_stream_error(reader->parser);
+    return reader->input_error || reader->builder_failed || fy_parser_get_stream_error(reader->parser);
 }
 
 XL_YAML_API const char *xl_yaml_reader_error(XlYamlReader *reader)
@@ -158,15 +172,131 @@ XL_YAML_API int xl_yaml_reader_error_column(XlYamlReader *reader)
     return column;
 }
 
+static bool retain_input(XlYamlReader *reader)
+{
+    /* String inputs are borrowed by the SDK. Callback buffers are already
+     * refcounted by fy_input, so they need no extra lifetime management. */
+    if (reader->source) {
+        reader->source_bank = xl_yaml_source_bank(reader->source);
+        if (!reader->source_bank) {
+            reader->input_error = "Unable to retain YAML input";
+            return false;
+        }
+        reader->source = NULL;
+    }
+    return true;
+}
+
+static void *receive_document(XlYamlReader *reader, struct fy_document *tree)
+{
+    if (!tree) return NULL;
+    if (xl_yaml_reader_failed(reader)) {
+        fy_document_destroy(tree);
+        return NULL;
+    }
+    void *result = xl_yaml_receive_tree(tree, reader->source_bank);
+    if (!result) reader->input_error = "Unable to retain YAML document";
+    return result;
+}
+
+XL_YAML_API void *xl_yaml_reader_document(XlYamlReader *reader)
+{
+    if (!reader || reader->busy || reader->cursor || reader->builder ||
+        xl_yaml_reader_failed(reader) || !retain_input(reader)) return NULL;
+    return receive_document(reader, fy_parse_load_document(reader->parser));
+}
+
 XL_YAML_API struct fy_event *xl_yaml_reader_event(XlYamlReader *reader)
 {
+    if (reader->cursor) return NULL;
     if (reader->event) fy_parser_event_free(reader->parser, reader->event);
     reader->event = reader->input_error ? NULL : fy_parser_parse(reader->parser);
     return reader->input_error ? NULL : reader->event;
 }
 
+#include "yaml_compose.inc"
+
+/* A builder consumes only events produced by this parser. In particular,
+ * do not pass reconstructed xlang event snapshots back to libfyaml. */
+static struct fy_document_builder *reader_builder(XlYamlReader *reader)
+{
+    if (!reader || reader->busy || reader->cursor || xl_yaml_reader_failed(reader)) return NULL;
+    if (!reader->builder) {
+        struct fy_document_builder_cfg cfg = {
+            .parse_cfg = *fy_parser_get_cfg(reader->parser),
+            .diag = fy_diag_ref(reader->diag)
+        };
+        reader->builder = fy_document_builder_create(&cfg);
+        if (!reader->builder) {
+            fy_diag_unref(cfg.diag);
+            reader->input_error = "Unable to allocate YAML document builder";
+        }
+    }
+    return reader->builder;
+}
+
+XL_YAML_API int xl_yaml_builder_state(XlYamlReader *reader)
+{
+    struct fy_document_builder *builder = reader ? reader->builder : NULL;
+    if (!builder) return 0;
+    if (fy_document_builder_is_document_complete(builder)) return 3;
+    if (fy_document_builder_is_in_document(builder)) return 2;
+    return fy_document_builder_is_in_stream(builder) ? 1 : 0;
+}
+
+XL_YAML_API struct fy_event *xl_yaml_builder_step(XlYamlReader *reader)
+{
+    struct fy_document_builder *builder = reader_builder(reader);
+    if (!builder || fy_document_builder_is_document_complete(builder)) return NULL;
+    struct fy_event *event = xl_yaml_reader_event(reader);
+    if (!event) return NULL;
+    if (fy_document_builder_process_event(builder, event) < 0) {
+        reader->builder_failed = true;
+        return NULL;
+    }
+    return event;
+}
+
+XL_YAML_API void *xl_yaml_builder_load(XlYamlReader *reader)
+{
+    struct fy_document_builder *builder = reader_builder(reader);
+    if (!builder || !retain_input(reader)) return NULL;
+    struct fy_document *tree;
+    if (fy_document_builder_is_document_complete(builder)) {
+        tree = fy_document_builder_take_document(builder);
+    } else {
+        if (reader->event) fy_parser_event_free(reader->parser, reader->event);
+        reader->event = NULL;
+        tree = fy_document_builder_load_document(builder, reader->parser);
+    }
+    return receive_document(reader, tree);
+}
+
+XL_YAML_API int xl_yaml_builder_skip(XlYamlReader *reader)
+{
+    if (!reader || reader->busy || xl_yaml_reader_failed(reader)) return -1;
+    struct fy_document_builder *builder = reader->builder;
+    if (!builder || !fy_document_builder_get_document(builder)) return 0;
+    bool complete = fy_document_builder_is_document_complete(builder);
+    /* Drop partial nodes before scanning the rest. No tree is constructed for
+     * the skipped tail. Parser syntax and input errors are still reported. */
+    fy_document_builder_set_in_stream(builder);
+    if (!complete) {
+        struct fy_event *event;
+        do {
+            event = xl_yaml_reader_event(reader);
+            if (!event || fy_event_get_type(event) == FYET_STREAM_END) {
+                if (!xl_yaml_reader_failed(reader)) reader->input_error = "Missing YAML document end";
+                return -1;
+            }
+        } while (fy_event_get_type(event) != FYET_DOCUMENT_END);
+    }
+    return 1;
+}
+
 XL_YAML_API struct fy_token *xl_yaml_reader_token(XlYamlReader *reader)
 {
+    if (reader->cursor) return NULL;
     if (reader->token) fy_scan_token_free(reader->parser, reader->token);
     reader->token = reader->input_error ? NULL : fy_scan(reader->parser);
     return reader->input_error ? NULL : reader->token;
@@ -360,6 +490,21 @@ XL_YAML_API int xl_yaml_reader_write(void *handle, unsigned flags, unsigned extr
     fy_emitter_destroy(emitter);
     reader->busy = false;
     return sink.failed ? -2 : ok ? 0 : -1;
+}
+
+/* The parser borrows the iterator and must go away before the tree is
+ * unpinned. Using the parser here also reuses stream output error handling. */
+XL_YAML_API int xl_yaml_walk_write(struct fy_document_iterator *walk, unsigned flags, unsigned extra,
+                                   XlYamlOutput output, void *context)
+{
+    if (!walk || !output) return -1;
+    XlYamlReader *reader = new_reader(0);
+    if (!reader) return -1;
+    int status = -1;
+    if (!fy_parser_set_document_iterator(reader->parser, FYPEGF_GENERATE_ALL_EVENTS, walk))
+        status = xl_yaml_reader_write(reader, flags, extra, output, context);
+    xl_yaml_reader_close(reader);
+    return status;
 }
 
 XL_YAML_API char *xl_yaml_reader_format(XlYamlReader *reader, unsigned flags)

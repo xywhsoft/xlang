@@ -1,0 +1,32 @@
+import yaml
+
+// List images used by all services in a multi-document deployment file.
+func main(...) as int
+    string manifests = "---\nname: api\ncontainers:\n  - image: app:2\n  - image: metrics:1\n---\nname: worker\ncontainers:\n  - image: jobs:3\n"
+    auto reader = yaml.Reader(manifests)
+    int services = 0
+    int images = 0
+    try
+        while true
+            auto service = reader.nextDocument()
+            if service == null then break end
+            try
+                auto name = service.requireNode("/name").scalar() ?? ""
+                services += 1
+                service.requireNode("/containers").walkNodes(func(yaml.Node node) as bool
+                    if node.kind() == yaml.SCALAR and (node.parentAddress() ?? "") == "image" then
+                        println(name, node.scalar() ?? "")
+                        images += 1
+                    end
+                    return true
+                end)
+            finally
+                service.close()
+            end
+        end
+    finally
+        reader.close()
+    end
+    println(services, "services,", images, "images")
+    return 0
+end

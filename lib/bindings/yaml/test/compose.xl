@@ -1,0 +1,85 @@
+import yaml
+
+class Saved
+    yaml.PathEvent? item
+end
+
+func main(...)
+    auto reader = yaml.Reader("people: [{!!str name: 张三}, {name: Joe}]\n? [abc, 123]\n: hello\n\"\": empty\n")
+    auto result = Saved()
+    int names = 0
+    int items = 0
+    int complex = 0
+    int roots = 0
+    int empty = 0
+    bool ok = reader.compose(func(yaml.PathEvent p, yaml.PathContext ctx) as bool
+        if p.event.kind == yaml.EVENT_STREAM_START then
+            assert p.atRoot and not p.collectionRoot and p.depth == 0
+            assert p.text == "/" and p.index == -1 and ctx.rootData() == 0
+            ctx.setRootData(-31)
+        end
+        assert ctx.rootData() == -31
+        if p.event.kind == yaml.EVENT_MAPPING_START then
+            assert p.collectionRoot and ctx.lastData() == 0
+            if p.atRoot then
+                assert ctx.parentData() == -31 and ctx.ownerData() == 0
+                ctx.setParentData(-31)
+                ctx.setLastData(22)
+                roots += 1
+            else
+                assert p.inSequence and p.index == items and p.depth == 3
+                assert ctx.parentData() == 43 and ctx.ownerData() == 43
+                ctx.setLastData(c_int(100 + items))
+                items += 1
+            end
+        end
+        if p.inKey and p.event.kind == yaml.EVENT_SCALAR then
+            assert p.inMapping and not p.inValue and p.component == null
+            assert ctx.keyData() == 0
+            ctx.setKeyData(12)
+            if (p.event.text ?? "missing") == "people" then
+                assert p.text == "/.key(people)" and ctx.ownerData() == 22
+                ctx.setOwnerData(23)
+            end
+        end
+        if p.text == "/people/" and p.event.kind == yaml.EVENT_SEQUENCE_START then
+            assert p.inValue and (p.component ?? "missing") == "people" and (p.key?.text ?? "missing") == "people"
+            assert ctx.keyData() == 12 and ctx.parentData() == 23
+            ctx.setLastData(43)
+        end
+        if p.inValue and (p.key?.text ?? "missing") == "name" then
+            assert ctx.keyData() == 12 and ctx.ownerData() == 100 + names
+            assert (p.component ?? "missing") == "name" and p.event.kind == yaml.EVENT_SCALAR
+            if names == 0 then
+                assert p.text == "/people/0/name" and (p.keyTag?.tagSuffix ?? "missing") == "str"
+                result.item = p
+            else
+                assert p.text == "/people/1/name" and p.keyTag == null
+            end
+            names += 1
+        end
+        if (p.event.text ?? "missing") == "abc" then
+            assert (p.outerPath ?? "missing") == "/" and p.index == 0 and p.inSequence
+            ctx.setOwnerData(42)
+            assert ctx.lastData() == 42
+        end
+        if p.complexKey then
+            assert p.inValue and (p.component ?? "missing") == "[abc, 123]" and p.text == "/[abc, 123]"
+            assert (p.event.text ?? "missing") == "hello" and p.key == null and p.outerPath == null
+            complex += 1
+        end
+        if (p.event.text ?? "missing") == "empty" then
+            assert (p.component ?? "missing") == "" and (p.key?.text ?? "missing") == ""
+            empty += 1
+        end
+        return true
+    end)
+    assert ok and roots == 1 and items == 2 and names == 2 and complex == 1 and empty == 1
+    reader.reset("changed")
+    reader.close()
+    auto saved = result.item
+    if saved == null then throw RuntimeError "missing snapshot" end
+    assert saved.text == "/people/0/name" and (saved.event.text ?? "missing") == "张三"
+    assert (saved.key?.text ?? "missing") == "name" and (saved.keyTag?.tagSuffix ?? "missing") == "str"
+    println("YAML path snapshots ok")
+end

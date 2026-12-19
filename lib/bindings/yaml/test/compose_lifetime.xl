@@ -1,0 +1,121 @@
+import yaml
+
+func accept(yaml.PathEvent p, yaml.PathContext ctx) as bool
+    return true
+end
+
+func main(...)
+    auto r = yaml.Reader("? [a, b, c]\n: complete\n")
+    yaml.PathContext? escaped = null
+    int allowed = 0
+    int rejected = 0
+    bool done = r.compose(func(yaml.PathEvent p, yaml.PathContext ctx) as bool
+        if (p.event.text ?? "") == "b" then
+            escaped = ctx
+            try
+                r.close()
+            catch RuntimeError err
+                rejected += 1
+            end
+            try
+                r.reset("other")
+            catch RuntimeError err
+                rejected += 1
+            end
+            try
+                r.nextEvent()
+            catch RuntimeError err
+                rejected += 1
+            end
+            try
+                r.compose(accept)
+            catch RuntimeError err
+                rejected += 1
+            end
+            auto other = yaml.Reader("x: 1")
+            assert other.compose(accept)
+            other.close()
+            return false
+        end
+        allowed += 1
+        return true
+    end)
+    assert not done and allowed == 5 and rejected == 4
+    int stale = 0
+    try
+        auto ctx = escaped
+        if ctx != null then ctx.setRootData(17) end
+    catch RuntimeError err
+        stale += 1
+    end
+    try
+        auto ctx = escaped
+        if ctx != null then
+            auto name = ctx.text
+        end
+    catch RuntimeError err
+        stale += 1
+    end
+    try
+        r.compose(accept)
+    catch RuntimeError err
+        stale += 1
+    end
+    assert stale == 3
+    r.reset("x: 1")
+    bool thrown = false
+    try
+        r.compose(func(yaml.PathEvent p, yaml.PathContext ctx) as bool
+            if p.inKey then throw RuntimeError "cancel at key" end
+            return true
+        end)
+    catch RuntimeError err
+        thrown = true
+    end
+    assert thrown
+    r.reset("next: [1,")
+    bool invalid = false
+    try
+        r.compose(accept)
+    catch ValueError err
+        invalid = true
+    end
+    assert invalid and r.diagnostics().length > 0
+    r.reset("\"a\\0b\": value")
+    bool truncated = false
+    try
+        r.compose(accept)
+    catch ValueError err
+        truncated = true
+    end
+    assert truncated
+    r.reset("\"a\\0b\": value")
+    bool whole = false
+    while true
+        auto event = r.nextEvent()
+        if event == null then break end
+        if (event.text ?? "") == "a\0b" then whole = true end
+    end
+    assert whole
+    bool mixed = false
+    try
+        r.compose(accept)
+    catch ValueError err
+        mixed = true
+    end
+    assert mixed
+    r.reset(func(int capacity) as bytes
+        throw RuntimeError "source unavailable"
+    end)
+    bool failed = false
+    try
+        r.compose(accept)
+    catch RuntimeError err
+        failed = true
+    end
+    assert failed
+    r.reset("final: [test]")
+    assert r.compose(accept)
+    r.close()
+    println("YAML path callback lifetime ok")
+end

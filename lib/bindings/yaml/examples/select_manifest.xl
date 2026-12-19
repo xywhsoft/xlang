@@ -1,0 +1,42 @@
+import yaml
+
+// Each manifest starts with a top-level "stage" key. Only build the rest for production.
+func listImages(yaml.Reader reader, string target)
+    while true
+        auto event = reader.stepDocument()
+        if event == null then break end
+        if event.kind != yaml.EVENT_DOCUMENT_START then continue end
+        auto mapping = reader.stepDocument()
+        if mapping == null or mapping.kind != yaml.EVENT_MAPPING_START then throw ValueError "Expected a mapping" end
+        auto key = reader.stepDocument()
+        if key == null or key.kind != yaml.EVENT_SCALAR or (key.text ?? "") != "stage" then
+            throw ValueError "Expected a manifest starting with stage"
+        end
+        auto stage = reader.stepDocument()
+        if stage == null or stage.kind != yaml.EVENT_SCALAR then
+            throw ValueError "Expected a scalar stage"
+        end
+        if (stage.text ?? "") != target then
+            reader.skipDocument()
+            continue
+        end
+        auto service = reader.finishDocument()
+        if service == null then throw ValueError "Unfinished manifest" end
+        try
+            println(service.requireNode("/name").scalar() ?? "", service.requireNode("/image").scalar() ?? "")
+        finally
+            service.close()
+        end
+    end
+end
+
+func main(...) as int
+    string data = "---\nstage: prod\nname: api\nimage: app:2\n---\nstage: dev\njobs: [lint, test]\n---\nstage: prod\nname: worker\nimage: jobs:3\n"
+    auto reader = yaml.Reader(data)
+    try
+        listImages(reader, "prod")
+    finally
+        reader.close()
+    end
+    return 0
+end

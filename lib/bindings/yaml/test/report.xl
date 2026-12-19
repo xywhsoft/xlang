@@ -1,0 +1,76 @@
+import yaml
+
+class Collector
+    int calls
+    int closed
+    bytes text = b""
+end
+
+func main(...)
+    auto doc = yaml.parse("item: one\n")
+    auto value = doc.requireNode("/item")
+    auto result = Collector()
+    yaml.OutputChunk? expired = null
+    auto written = doc.report(value, "100% 通过", func(yaml.OutputChunk chunk) as c_int
+        expired = chunk
+        result.text = result.text + chunk.copy
+        try
+            doc.close()
+        catch RuntimeError err
+            result.closed += 1
+        end
+        result.calls += 1
+        return 1
+    end, yaml.FYET_WARNING, "input.yml", 2, 7)
+    assert written and result.closed == result.calls and result.calls > 0
+    assert result.text == string.bytes("input.yml:2:7: warning: 100% 通过\nitem: one\n      ^~~\n")
+    bool stale = false
+    try
+        auto late = expired
+        if late != null then
+            auto data = late.copy
+        end
+    catch RuntimeError err
+        stale = true
+    end
+    assert stale
+
+    auto stopped = Collector()
+    assert not doc.report(value, "stop", func(yaml.OutputChunk chunk) as c_int
+        stopped.calls += 1
+        return 0
+    end)
+    assert stopped.calls == 1
+    bool failed = false
+    try
+        doc.report(value, "raise", func(yaml.OutputChunk chunk) as c_int
+            throw ValueError "report rejected"
+        end)
+    catch ValueError err
+        failed = true
+    end
+    assert failed
+    yaml.DiagnosticOutput sink = func(yaml.OutputChunk chunk) as c_int
+        return 1
+    end
+    int invalid = 0
+    try
+        doc.report(value, "bad\0message", sink)
+    catch ValueError err
+        invalid += 1
+    end
+    try
+        doc.report(value, "bad", sink, filename="input.yml")
+    catch ValueError err
+        invalid += 1
+    end
+    try
+        doc.report(value, "bad", sink, yaml.FYET_MAX)
+    catch ValueError err
+        invalid += 1
+    end
+    assert invalid == 3 and doc.diagnostics().length == 0
+    assert doc.report(value, "restored", sink, colorize=true)
+    doc.close()
+    println("YAML diagnostic output ok")
+end

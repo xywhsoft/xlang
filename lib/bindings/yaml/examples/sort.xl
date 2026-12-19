@@ -1,0 +1,18 @@
+import yaml
+
+// Promote the primary endpoint without changing the fallback order.
+func main(...) as int
+    auto config = yaml.parse("endpoints: [backup, primary, archive]")
+    string preferred = "primary"
+    config.sortSequence("/endpoints", func(yaml.Node left, yaml.Node right) as int
+        if left.compareText(preferred) == right.compareText(preferred) then return 0 end
+        if left.compareText(preferred) then return -1 end
+        return 1
+    end)
+    auto items = config.requireNode("/endpoints").items()
+    string first = items[0].scalar() ?? ""
+    string second = items[1].scalar() ?? ""
+    string third = items[2].scalar() ?? ""
+    println(first + "," + second + "," + third)
+    return 0
+end

@@ -1,0 +1,62 @@
+import yaml
+
+func verify(c_uint flags, bool resolved)
+    string input = "k: &p {a: value}\nx: *p\n---\nsecond: true\n"
+    int calls = 0
+    auto reader = yaml.Reader("", flags, func(int capacity) as bytes
+        calls += 1
+        if calls == 1 then return string.bytes(input) end
+        return b""
+    end)
+    int aliases = 0
+    int copies = 0
+    int documents = 0
+    bool done = reader.compose(func(yaml.PathEvent p, yaml.PathContext ctx) as bool
+        if p.event.kind == yaml.EVENT_DOCUMENT_START then
+            documents += 1
+            ctx.setRootData(c_int(documents))
+        end
+        if p.event.kind == yaml.EVENT_ALIAS then
+            assert p.text == "/x" and (p.event.text ?? "") == "p"
+            aliases += 1
+        end
+        if p.text == "/x/a" then
+            assert p.inValue and (p.event.text ?? "") == "value"
+            copies += 1
+        end
+        if p.text == "/second" then assert ctx.rootData() == 2 end
+        return true
+    end)
+    assert documents == 2 and done and calls >= 2
+    if resolved then
+        assert copies == 1 and aliases == 0
+    else
+        assert copies == 0 and aliases == 1
+    end
+    reader.reset(input)
+    assert not reader.compose(func(yaml.PathEvent p, yaml.PathContext ctx) as bool
+        return p.text != "/k/a"
+    end)
+    reader.reset("x: *missing")
+    bool failed = false
+    try
+        assert reader.compose(func(yaml.PathEvent p, yaml.PathContext ctx) as bool
+            return true
+        end)
+    catch ValueError err
+        failed = true
+    end
+    assert failed == resolved
+    if failed then assert reader.diagnostics().length > 0 end
+    reader.reset("last: value")
+    assert reader.compose(func(yaml.PathEvent p, yaml.PathContext ctx) as bool
+        return true
+    end)
+    reader.close()
+end
+
+func main(...)
+    verify(0, false)
+    verify(yaml.PARSE_RESOLVE_DOCUMENT, true)
+    println("YAML path alias resolution ok")
+end

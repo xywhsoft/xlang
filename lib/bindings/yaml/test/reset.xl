@@ -1,0 +1,70 @@
+import yaml
+
+func readOne(yaml.Reader reader) as string
+    string text = ""
+    while true
+        auto event = reader.nextEvent()
+        if event == null then break end
+        if event.kind == yaml.EVENT_SCALAR then text = event.text ?? "" end
+    end
+    return text
+end
+
+func main(...) as int
+    auto reader = yaml.Reader("x: [1, 2")
+    bool failed = false
+    try
+        readOne(reader)
+    catch ValueError error
+        failed = true
+    end
+    auto errors = reader.diagnostics()
+    assert failed and errors.length > 0
+    assert errors[0].severity == yaml.DIAG_ERROR and errors[0].line == reader.errorLine()
+    assert errors[0].column == reader.errorColumn()
+    reader.reset("name: 绿色\n")
+    assert reader.diagnostics().length == 0
+    assert readOne(reader) == "绿色"
+    reader.reset("a: [1,2,3]\n")
+    assert reader.nextToken() != null
+    assert reader.nextToken() != null
+    reader.reset("second")
+    assert readOne(reader) == "second"
+    int calls = 0
+    bool rejected = false
+    reader.reset(func(int capacity) as bytes
+        calls += 1
+        if calls == 1 then
+            try
+                reader.reset("invalid")
+            catch RuntimeError error
+                rejected = true
+            end
+            return b"third"
+        end
+        return b""
+    end)
+    assert readOne(reader) == "third" and rejected
+    reader.reset(func(int capacity) as bytes
+        throw RuntimeError "read failure"
+    end)
+    failed = false
+    try
+        readOne(reader)
+    catch RuntimeError error
+        failed = true
+    end
+    assert failed
+    reader.reset("final")
+    failed = false
+    try
+        reader.reset("no\0text")
+    catch ValueError error
+        failed = true
+    end
+    assert failed and readOne(reader) == "final"
+    reader.close()
+    assert (errors[0].message ?? "") != ""
+    println("YAML parser reuse ok")
+    return 0
+end

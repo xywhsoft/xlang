@@ -1,0 +1,46 @@
+import yaml
+
+func main(...)
+    for level in range(yaml.FYET_MAX)
+        string label = yaml.severityName(level) ?? ""
+        assert label != "" and yaml.severityNumber(label) == level
+    end
+    for id in range(yaml.FYEM_MAX)
+        string label = yaml.moduleName(id) ?? ""
+        assert label != "" and yaml.moduleNumber(label) == id
+    end
+    assert yaml.moduleNumber("reflection") == yaml.FYEM_REFLECTION
+    assert yaml.moduleNumber("doc\0x") == yaml.FYEM_MAX
+    assert yaml.moduleNumber("none") == yaml.FYEM_MAX
+    assert yaml.severityNumber("0004!") == yaml.DIAG_ERROR
+    assert yaml.severityName(-1) == null and yaml.moduleName(90000) == null
+
+    auto duplicate = yaml.Document("key: one\nkey: two\n")
+    assert not duplicate.valid()
+    auto issues = duplicate.diagnostics()
+    assert issues.length > 0
+    auto error = issues[0]
+    assert error.line == 2 and error.column == 1 and error.severity == yaml.FYET_ERROR
+    assert not error.fromAdapter and (error.message ?? "") == duplicate.errorMessage()
+    auto start = error.startMark
+    if start == null then throw RuntimeError "Missing diagnostic position" end
+    assert start.line == 1 and start.column == 0 and start.byteOffset == 9
+    start.line = 77
+    error.message = "changed"
+    duplicate.close()
+    auto original = duplicate.diagnostics()[0]
+    auto mark = original.startMark
+    if mark == null then throw RuntimeError "Lost token" end
+    assert mark.line == 1 and (original.message ?? "") != "changed"
+    auto many = yaml.Document("one\n---\ntwo\n")
+    auto multiple = many.diagnostics()
+    many.close()
+    assert multiple.length == 1 and multiple[0].fromAdapter
+    auto nul = yaml.Document("invalid\0input")
+    assert nul.diagnostics()[0].fromAdapter and nul.diagnostics()[0].startMark == null
+    nul.close()
+    auto valid = yaml.Document("ok: true")
+    assert valid.valid() and valid.diagnostics().length == 0
+    valid.close()
+    println("YAML diagnostic snapshots ok")
+end

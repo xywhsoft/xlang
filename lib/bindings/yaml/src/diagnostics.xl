@@ -1,0 +1,79 @@
+export const int FYET_DEBUG = 0
+export const int FYET_INFO = 1
+export const int FYET_NOTICE = 2
+export const int FYET_WARNING = 3
+export const int FYET_ERROR = 4
+export const int FYET_MAX = 5
+export const int FYEM_UNKNOWN = 0
+export const int FYEM_ATOM = 1
+export const int FYEM_SCAN = 2
+export const int FYEM_PARSE = 3
+export const int FYEM_DOC = 4
+export const int FYEM_BUILD = 5
+export const int FYEM_INTERNAL = 6
+export const int FYEM_SYSTEM = 7
+export const int FYEM_EMIT = 8
+export const int FYEM_TYPESET = 9
+export const int FYEM_DECODE = 10
+export const int FYEM_ENCODE = 11
+export const int FYEM_REFLECTION = 12
+export const int FYEM_MAX = 13
+
+export typedef DiagnosticOutput = func(OutputChunk) as c_int
+extern "xl_yaml_node_report" @header("yaml_tree_abi.h") @no_raise @c_sync_callback(9,-1,-1,"last","yaml_tree_abi.h") @c_callback_span(9,0,"const char*","size_t") func _nodeReport(_NativeNode node, c_int severity, string message, c_size size, string filename, c_size length, c_int line, c_int column, c_int color, DiagnosticOutput output) as c_int
+extern "xl_yaml_diag_name" @header("yaml_tree_abi.h") @no_raise @c_result("cstring") func _diagName(c_int moduleId, c_int value) as string?
+extern "xl_yaml_diag_number" @header("yaml_tree_abi.h") @no_raise func _diagNumber(c_int moduleId, string text, c_size size) as c_int
+extern "xl_yaml_document_diagnostic" @header("yaml_tree_abi.h") @no_raise @c_outputs(2,3) func _documentDiagnostic(point document, point previous) as (point,point)
+extern "xl_yaml_finish_reports" @header("yaml_tree_abi.h") @no_raise func _finishReports(point document)
+
+export func severityName(int value) as string?
+    if value < 0 or value >= FYET_MAX then return null end
+    return _diagName(0, c_int(value))
+end
+
+export func moduleName(int value) as string?
+    if value < 0 or value >= FYEM_MAX then return null end
+    return _diagName(1, c_int(value))
+end
+
+export func severityNumber(string name) as int
+    return int(_diagNumber(0, name, c_size(string.byteLen(name))))
+end
+
+export func moduleNumber(string name) as int
+    return int(_diagNumber(1, name, c_size(string.byteLen(name))))
+end
+
+func copyPosition(Mark? mark) as Mark?
+    if mark == null then return null end
+    auto result = Mark()
+    result.byteOffset = mark.byteOffset
+    result.line = mark.line
+    result.column = mark.column
+    return result
+end
+
+func initialDiagnostics(point document) as array<Diagnostic>
+    array<Diagnostic> result = []
+    point previous = null
+    try
+        while true
+            auto cursor, record = _documentDiagnostic(document, previous)
+            if record == null then break end
+            result.append(readDiagnostic(record))
+            previous = cursor
+        end
+        if result.length == 0 and _valid(document) == 0 then
+            auto item = Diagnostic()
+            item.severity = FYET_ERROR
+            item.message = _error(document)
+            item.line = int(_errorLine(document))
+            item.column = int(_errorColumn(document))
+            item.fromAdapter = true
+            result.append(item)
+        end
+        return result
+    finally
+        _finishReports(document)
+    end
+end

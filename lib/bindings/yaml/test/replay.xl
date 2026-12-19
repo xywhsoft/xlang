@@ -1,0 +1,93 @@
+import yaml
+
+func main(...) as int
+    auto doc = yaml.parse("item: &list [one, two]\ncopy: *list\n")
+    auto sub = doc.requireNode("/item")
+    array<yaml.Event> events = []
+    yaml.EventVisitor collect = func(yaml.Event event) as bool
+        events.push(event)
+        return true
+    end
+    assert sub.walkEvents(collect)
+    assert events.length == 4 and events[0].kind == yaml.EVENT_SEQUENCE_START
+    assert (events[1].text ?? "") == "one" and events[3].kind == yaml.EVENT_SEQUENCE_END
+    assert sub.walkEvents(collect, yaml.REPLAY_DOCUMENT)
+    assert events.length == 10 and events[4].kind == yaml.EVENT_DOCUMENT_START
+    assert events[9].kind == yaml.EVENT_DOCUMENT_END
+    assert sub.walkEvents(collect, yaml.REPLAY_STREAM)
+    assert events.length == 18 and events[10].kind == yaml.EVENT_STREAM_START
+    assert events[17].kind == yaml.EVENT_STREAM_END
+    assert doc.walkEvents(collect)
+    assert events.length == 31 and events[27].kind == yaml.EVENT_ALIAS
+    auto next = yaml.parse("final")
+    int starts = 0
+    int streams = 0
+    int nested = 0
+    bool ok = yaml.walkStream([doc, next], func(yaml.Event event) as bool
+        if event.kind == yaml.EVENT_STREAM_START then streams += 1 end
+        if event.kind == yaml.EVENT_DOCUMENT_START then
+            starts += 1
+            next.walkNodes(func(yaml.Node node) as bool
+                nested += 1
+                return true
+            end)
+        end
+        return true
+    end)
+    assert ok and streams == 1 and starts == 2 and nested == 2
+    bool blocked = false
+    try
+        yaml.walkStream([doc, next], func(yaml.Event event) as bool
+            next.close()
+            return true
+        end)
+    catch RuntimeError err
+        blocked = true
+    end
+    assert blocked
+    assert not doc.walkEvents(func(yaml.Event event) as bool
+        return event.kind != yaml.EVENT_SEQUENCE_START
+    end)
+    bytes scalars = b""
+    sub.emitTo(func(c_int kind, yaml.OutputChunk chunk) as c_int
+        if kind == yaml.WRITE_PLAIN_SCALAR then scalars = scalars + chunk.copy end
+        return c_int(chunk.length)
+    end)
+    assert scalars == b"onetwo"
+    bool shortWrite = false
+    try
+        doc.emitTo(func(c_int kind, yaml.OutputChunk chunk) as c_int
+            return 0
+        end)
+    catch ValueError err
+        shortWrite = true
+    end
+    assert shortWrite
+    bool threw = false
+    try
+        doc.emitTo(func(c_int kind, yaml.OutputChunk chunk) as c_int
+            throw RuntimeError "stop writing"
+        end)
+    catch RuntimeError err
+        threw = true
+    end
+    assert threw
+    auto empty = yaml.Document()
+    int blank = 0
+    assert empty.walkEvents(func(yaml.Event event) as bool
+        blank += 1
+        return true
+    end)
+    assert blank == 4
+    assert yaml.walkStream([], func(yaml.Event event) as bool
+        blank += 1
+        return true
+    end)
+    assert blank == 6
+    empty.close()
+    doc.close()
+    next.close()
+    assert (events[1].text ?? "") == "one" and (events[0].anchor ?? "") == "list"
+    println("YAML event replay ok")
+    return 0
+end

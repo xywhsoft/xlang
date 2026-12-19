@@ -1,0 +1,55 @@
+import yaml
+
+func main(...) as int
+    auto doc = yaml.parse("{tasks: [build, test], mode: release}")
+    array<yaml.Node> nodes = []
+    bool all = doc.walkNodes(func(yaml.Node node) as bool
+        nodes.push(node)
+        return true
+    end)
+    assert all and nodes.length == 7
+    assert nodes[0].kind() == yaml.MAPPING and nodes[1].compareText("tasks")
+    assert nodes[2].kind() == yaml.SEQUENCE and nodes[3].compareText("build")
+    assert nodes[4].compareText("test") and nodes[5].compareText("mode") and nodes[6].compareText("release")
+    int seen = 0
+    bool full = nodes[2].walkNodes(func(yaml.Node node) as bool
+        seen += 1
+        return seen < 2
+    end)
+    assert not full and seen == 2
+    bool stopped = false
+    try
+        doc.walkNodes(func(yaml.Node node) as bool
+            doc.setEntry("", "name", "unsafe")
+            return true
+        end)
+    catch RuntimeError err
+        stopped = true
+    end
+    assert stopped
+    auto other = yaml.Document()
+    assert other.walkNodes(func(yaml.Node node) as bool
+        return false
+    end)
+    bool wrong = false
+    try
+        other.walkNodes(func(yaml.Node node) as bool
+            return true
+        end, nodes[0])
+    catch ValueError err
+        wrong = true
+    end
+    assert wrong
+    doc.setEntry("", "new", "value")
+    bool expired = false
+    try
+        nodes[0].walkNodes(func(yaml.Node node) as bool
+            return true
+        end)
+    catch RuntimeError err
+        expired = true
+    end
+    assert expired
+    println("YAML node traversal ok")
+    return 0
+end

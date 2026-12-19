@@ -5,6 +5,7 @@
 #include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -13,11 +14,27 @@ typedef struct FragmentSource {
     char bytes[];
 } FragmentSource;
 
+/* A copied token retains its fy_input, but that input borrows our bytes.
+ * Freeze each batch on first sharing. No document owns another document,
+ * even when A imports from B and B subsequently imports from A. */
+typedef struct SourceBank {
+    atomic_size_t references;
+    char *input;
+    FragmentSource *fragments;
+} SourceBank;
+
+typedef struct SourceLink {
+    struct SourceLink *next;
+    SourceBank *bank;
+} SourceLink;
+
 typedef struct XlYamlDocument {
+    SourceLink *shared;
     char *input;
     FragmentSource *fragments;
     struct fy_document *document;
     struct fy_diag *diag;
+    struct fy_diag *parse_diag;
     int line;
     int column;
     char error[512];
@@ -51,7 +68,7 @@ static void parse_error(XlYamlDocument *result, struct fy_diag *diag,
     snprintf(result->error, sizeof(result->error), "%s", fallback);
 }
 
-XL_YAML_API void *xl_yaml_open_flags(const char *input, size_t length, unsigned flags)
+static void *open_document(const char *input, size_t length, unsigned flags, bool preserve)
 {
     XlYamlDocument *result = calloc(1, sizeof(*result));
     if (!result) return NULL;
@@ -96,8 +113,108 @@ XL_YAML_API void *xl_yaml_open_flags(const char *input, size_t length, unsigned 
         parse_error(result, diag, "Expected one valid YAML document");
     }
     fy_parser_destroy(parser);
-    fy_diag_reset_error(diag);
+    if (!preserve) fy_diag_reset_error(diag);
     return result;
+}
+
+XL_YAML_API void *xl_yaml_open_flags(const char *input, size_t length, unsigned flags)
+{
+    return open_document(input, length, flags, false);
+}
+
+XL_YAML_API void *xl_yaml_open_reports(const char *input, size_t length, unsigned flags)
+{
+    return open_document(input, length, flags, true);
+}
+
+XL_YAML_API void xl_yaml_document_diagnostic(void *handle, void *previous, void **cursor, void **diagnostic)
+{
+    XlYamlDocument *doc = handle;
+    *cursor = previous;
+    *diagnostic = doc && doc->diag ? fy_diag_errors_iterate(doc->diag, cursor) : NULL;
+}
+
+XL_YAML_API void xl_yaml_finish_reports(void *handle)
+{
+    XlYamlDocument *doc = handle;
+    if (doc && doc->diag) fy_diag_reset_error(doc->diag);
+}
+
+XL_YAML_API const char *xl_yaml_diag_name(int module, int value)
+{
+    if (value < 0 || value >= (module ? (int)FYEM_MAX : (int)FYET_MAX)) return NULL;
+    // 0.9.6 declares FYEM_REFLECTION but its name table stops at FYEM_ENCODE.
+    if (module && value == FYEM_REFLECTION) return "reflection";
+    return module ? fy_error_module_to_string((enum fy_error_module)value)
+                  : fy_error_type_to_string((enum fy_error_type)value);
+}
+
+XL_YAML_API int xl_yaml_diag_number(int module, const char *text, size_t length)
+{
+    int invalid = module ? (int)FYEM_MAX : (int)FYET_MAX;
+    if (!text || !length || memchr(text, 0, length)) return invalid;
+    if (!module && *text >= '0' && *text <= '9') {
+        // The SDK accepts a decimal prefix. Bound the conversion before
+        // the next multiplication, including strings of leading zeroes.
+        int n = 0;
+        for (size_t i = 0; i < length && text[i] >= '0' && text[i] <= '9'; ++i) {
+            n = n * 10 + text[i] - '0';
+            if (n >= FYET_MAX) return invalid;
+        }
+        return n;
+    }
+    for (int i = 0; i < invalid; ++i) {
+        const char *name = xl_yaml_diag_name(module, i);
+        if (!name || strlen(name) != length || memcmp(name, text, length)) continue;
+        if (module && i == FYEM_REFLECTION) return i;
+        return module ? (int)fy_string_to_error_module(name) : (int)fy_string_to_error_type(name);
+    }
+    return invalid;
+}
+
+typedef struct {
+    XlYamlDiagnosticOutput output;
+    void *user;
+    int status;
+} DiagnosticSink;
+
+static void diagnostic_output(struct fy_diag *diag, void *opaque, const char *data, size_t length)
+{
+    DiagnosticSink *sink = opaque;
+    (void)diag;
+    if (sink->status > 0 && length) sink->status = sink->output(data, length, sink->user);
+}
+
+XL_YAML_API int xl_yaml_node_report(struct fy_node *node, int severity, const char *message, size_t size,
+                                    const char *filename, size_t length, int line, int column, int color,
+                                    XlYamlDiagnosticOutput output, void *user)
+{
+    // The SDK formats reports on the stack. Limit individual user-supplied
+    // strings and always use a literal format, including for percent signs.
+    if (!node || !output || severity < 0 || severity >= FYET_MAX || !message || !size ||
+        size > 4096 || memchr(message, 0, size) || length > 1024 ||
+        (length && (!filename || memchr(filename, 0, length) || line < 1 || column < 1)) ||
+        (!length && (line || column))) return -2;
+    DiagnosticSink sink = {output, user, 1};
+    struct fy_diag_cfg cfg;
+    fy_diag_cfg_default(&cfg);
+    cfg.fp = NULL;
+    cfg.output_fn = diagnostic_output;
+    cfg.user = &sink;
+    cfg.level = FYET_DEBUG;
+    cfg.colorize = color != 0;
+    struct fy_diag *diag = fy_diag_create(&cfg);
+    if (!diag) return -1;
+    if (length) {
+        char file[1025];
+        memcpy(file, filename, length);
+        file[length] = '\0';
+        fy_diag_node_override_report(diag, node, severity, file, line, column, "%.*s", (int)size, message);
+    } else {
+        fy_diag_node_report(diag, node, severity, "%.*s", (int)size, message);
+    }
+    fy_diag_destroy(diag);
+    return sink.status;
 }
 
 void *xl_yaml_open(const char *input, size_t length)
@@ -172,17 +289,115 @@ fail:
     return NULL;
 }
 
+static void free_sources(char *input, FragmentSource *head)
+{
+    free(input);
+    while (head) {
+        FragmentSource *next = head->next;
+        free(head);
+        head = next;
+    }
+}
+
+static int share_sources(XlYamlDocument *target, XlYamlDocument *source)
+{
+    if (source->input || source->fragments) {
+        SourceLink *link = malloc(sizeof(*link));
+        if (!link) return -1;
+        SourceBank *bank = malloc(sizeof(*bank));
+        if (!bank) {
+            free(link);
+            return -1;
+        }
+        atomic_init(&bank->references, 1);
+        bank->input = source->input;
+        bank->fragments = source->fragments;
+        source->input = NULL;
+        source->fragments = NULL;
+        *link = (SourceLink){source->shared, bank};
+        source->shared = link;
+    }
+    SourceLink *existing = target->shared;
+    for (SourceLink *item = source->shared; item; item = item->next) {
+        SourceLink *old = existing;
+        while (old && old->bank != item->bank) old = old->next;
+        if (old) continue;
+        SourceLink *copy = malloc(sizeof(*copy));
+        if (!copy) return -1;
+        atomic_fetch_add_explicit(&item->bank->references, 1, memory_order_relaxed);
+        *copy = (SourceLink){target->shared, item->bank};
+        target->shared = copy;
+    }
+    return 0;
+}
+
+XL_YAML_API struct fy_document_iterator *xl_yaml_events(struct fy_document *doc,
+                                                       struct fy_node *root, int scope)
+{
+    if (scope == FYDICF_WANT_STREAM_DOCUMENT_BODY_EVENTS) {
+        if (root) return fy_document_iterator_create_on_node(root);
+        return fy_document_iterator_create_on_document(doc);
+    }
+    if (scope != FYDICF_WANT_BODY_EVENTS && scope != FYDICF_WANT_DOCUMENT_BODY_EVENTS)
+        return NULL;
+    struct fy_document_iterator_cfg cfg = {0};
+    cfg.flags = (enum fy_document_iterator_cfg_flags)scope;
+    cfg.fyd = doc;
+    cfg.iterate_root = root ? root : fy_document_root(doc);
+    return fy_document_iterator_create_cfg(&cfg);
+}
+
+XL_YAML_API void xl_yaml_drop_event(struct fy_document_iterator *walk, void *event)
+{
+    fy_document_iterator_event_free(walk, (struct fy_event *)event);
+}
+
+void *xl_yaml_source_bank(char *source)
+{
+    XlYamlDocument *bank = calloc(1, sizeof(*bank));
+    if (bank) bank->input = source;
+    return bank;
+}
+
+void *xl_yaml_receive_tree(struct fy_document *tree, void *bank)
+{
+    if (!tree) return NULL;
+    XlYamlDocument *result = calloc(1, sizeof(*result));
+    if (!result) {
+        fy_document_destroy(tree);
+        return NULL;
+    }
+    result->document = tree;
+    /* set_diag changes the live diagnostic, not the original parse_cfg.
+     * Keep both references valid when the reader goes away before the tree. */
+    result->parse_diag = fy_diag_ref(fy_document_get_cfg(tree)->diag);
+    result->diag = fy_diag_create(NULL);
+    if (!result->diag || fy_document_set_diag(tree, result->diag) ||
+        (bank && share_sources(result, bank))) {
+        xl_yaml_close(result);
+        return NULL;
+    }
+    fy_diag_set_collect_errors(result->diag, true);
+    return result;
+}
+
 void xl_yaml_close(void *handle)
 {
     XlYamlDocument *document = handle;
     if (!document) return;
     fy_document_destroy(document->document);
     fy_diag_destroy(document->diag);
-    free(document->input);
-    while (document->fragments) {
-        FragmentSource *source = document->fragments;
-        document->fragments = source->next;
-        free(source);
+    fy_diag_unref(document->parse_diag);
+    free_sources(document->input, document->fragments);
+    while (document->shared) {
+        SourceLink *link = document->shared;
+        document->shared = link->next;
+        SourceBank *bank = link->bank;
+        if (atomic_fetch_sub_explicit(&bank->references, 1, memory_order_acq_rel) == 1) {
+            free_sources(bank->input, bank->fragments);
+            free(bank);
+        }
+        free(link);
     }
     free(document);
 }
@@ -440,17 +655,268 @@ XL_YAML_API void *xl_yaml_alias_path(struct fy_node *node)
     return target ? fy_node_get_path(target) : NULL;
 }
 
+/* libfyaml 0.9.6 fy_document_clone shares tag directives, and leaves
+ * the copied root detached. Use the state copier from the pinned static
+ * archive, the public state setter and fy_document_set_root instead. */
+struct fy_document_state *fy_document_state_copy(struct fy_document_state *);
+void fy_document_state_unref(struct fy_document_state *);
+int fy_document_state_merge(struct fy_document_state *, struct fy_document_state *);
+
+struct fy_atom;
+struct fy_atom *fy_token_atom(struct fy_token *);
+const char *fy_atom_data(const struct fy_atom *);
+
+/* A copied tag would otherwise retain the original document's directive.
+ * Reparse its exact spelling (including percent escapes) against the new
+ * state. Input and fragment bytes are retained by share_sources(). */
+static int bind_tags(struct fy_node *node)
+{
+    if (!node) return 0;
+    struct fy_token *tag = fy_node_get_tag_token(node);
+    if (tag) {
+        const struct fy_mark *start = fy_token_start_mark(tag), *end = fy_token_end_mark(tag);
+        const char *text = fy_atom_data(fy_token_atom(tag));
+        if (!text || !start || !end || end->input_pos <= start->input_pos ||
+            fy_node_set_tag(node, text, end->input_pos - start->input_pos)) return -1;
+    }
+    void *pos = NULL;
+    if (fy_node_is_mapping(node)) {
+        struct fy_node_pair *pair;
+        while ((pair = fy_node_mapping_iterate(node, &pos))) {
+            if (bind_tags(fy_node_pair_key(pair)) || bind_tags(fy_node_pair_value(pair))) return -1;
+        }
+    } else if (fy_node_is_sequence(node)) {
+        struct fy_node *item;
+        while ((item = fy_node_sequence_iterate(node, &pos))) if (bind_tags(item)) return -1;
+    }
+    return 0;
+}
+
+static int set_copied_root(struct fy_document *dest, struct fy_node *root)
+{
+    struct fy_node *copy = fy_node_copy(dest, root);
+    if (!copy) return -1;
+    if (!bind_tags(copy) && !fy_document_set_root(dest, copy)) return 0;
+    fy_node_free(copy);
+    return -1;
+}
+
+XL_YAML_API void *xl_yaml_clone(void *handle, struct fy_node *root)
+{
+    XlYamlDocument *source = handle;
+    if (!xl_yaml_valid(source) || (root && fy_node_document(root) != source->document)) return NULL;
+    XlYamlDocument *copy = calloc(1, sizeof(*copy));
+    if (!copy) return NULL;
+    if (share_sources(copy, source)) goto fail;
+    copy->diag = fy_diag_create(NULL);
+    if (!copy->diag) goto fail;
+    fy_diag_set_collect_errors(copy->diag, true);
+    struct fy_parse_cfg cfg = *fy_document_get_cfg(source->document);
+    cfg.diag = copy->diag;
+    copy->document = fy_document_create(&cfg);
+    if (!copy->document) goto fail;
+    struct fy_document_state *state = fy_document_state_copy(fy_document_get_document_state(source->document));
+    if (!state) goto fail;
+    int rc = fy_document_set_document_state(copy->document, state);
+    fy_document_state_unref(state);
+    if (rc) goto fail;
+    if (!root) root = fy_document_root(source->document);
+    if (root && set_copied_root(copy->document, root)) goto fail;
+    return copy;
+fail:
+    xl_yaml_close(copy);
+    return NULL;
+}
+
+static void commit_copy(XlYamlDocument *target, XlYamlDocument *copy)
+{
+    XlYamlDocument prior = *target;
+    *target = *copy;
+    *copy = prior;
+    xl_yaml_close(copy);
+}
+
+static int insert_copy(struct fy_document *doc, struct fy_node *sequence, int index,
+                       struct fy_node *source)
+{
+    if (!fy_node_is_sequence(sequence)) return -1;
+    int count = fy_node_sequence_item_count(sequence);
+    if (index < 0 || index > count) return -1;
+    struct fy_node *copy = fy_node_copy(doc, source);
+    if (!copy) return -1;
+    if (bind_tags(copy)) {
+        fy_node_free(copy);
+        return -1;
+    }
+    int status = index == count ? fy_node_sequence_append(sequence, copy) :
+        fy_node_sequence_insert_before(sequence, fy_node_sequence_get_by_index(sequence, index), copy);
+    if (status) fy_node_free(copy);
+    return status;
+}
+
+/* Work on a separate tree even for self-insertion. An upstream merge can
+ * fail after appending several keys. A failed edit must preserve ALL loans. */
+XL_YAML_API int xl_yaml_edit_node(void *handle, const char *path, size_t length, void *owner,
+                                  struct fy_node *source, int operation, int index)
+{
+    enum { MERGE, DELETE_NODE, INSERT_ITEM, REPLACE_ROOT };
+    XlYamlDocument *dest = handle, *other = owner;
+    if (!xl_yaml_valid(dest) || !path || length == SIZE_MAX || memchr(path, 0, length)) return -1;
+    if (operation < MERGE || operation > REPLACE_ROOT) return -1;
+    if (operation != DELETE_NODE && (!xl_yaml_valid(other) || !source ||
+                                    fy_node_document(source) != other->document)) return -1;
+    if (operation == DELETE_NODE && (source || owner)) return -1;
+    XlYamlDocument *draft = xl_yaml_clone(dest, NULL);
+    if (!draft) return -1;
+    struct fy_node *target = xl_yaml_node(draft, path, length);
+    if (!target && length) goto fail;
+    if (operation == DELETE_NODE) {
+        if (!target || fy_node_delete(target)) goto fail;
+    } else {
+        if (dest != other && (share_sources(draft, other) ||
+            fy_document_state_merge(fy_document_get_document_state(draft->document),
+                                    fy_document_get_document_state(other->document)))) goto fail;
+        if (operation == INSERT_ITEM) {
+            if (!target || insert_copy(draft->document, target, index, source)) goto fail;
+        } else if (!target || operation == REPLACE_ROOT) {
+            if (fy_document_set_root(draft->document, NULL) || set_copied_root(draft->document, source)) goto fail;
+        } else {
+            /* fy_document_insert_at consumes its input. Never give it a borrowed
+             * node. Insert directly, then rebuild parent and attached flags:
+             * 0.9.6 skips them in its scalar / unlike-type replacement branch. */
+            /* Merge rewrites shared tag tokens. Give it an isolated donor. */
+            XlYamlDocument *donor = xl_yaml_clone(other, source);
+            if (!donor) goto fail;
+            int rc = fy_node_insert(target, fy_document_root(donor->document));
+            xl_yaml_close(donor);
+            if (rc) goto fail;
+            XlYamlDocument *fixed = xl_yaml_clone(draft, NULL);
+            if (!fixed) goto fail;
+            xl_yaml_close(draft);
+            draft = fixed;
+        }
+    }
+    commit_copy(dest, draft);
+    return 0;
+fail:
+    xl_yaml_close(draft);
+    return -1;
+}
+
+/* libfyaml's Windows fallback stores the active qsort context globally.
+ * Never call user code from that comparator. Compute a stable permutation
+ * first. If a callback fails the original YAML list is still untouched. */
+typedef struct {
+    const void *key;
+    int rank;
+} SortSlot;
+
+typedef struct {
+    SortSlot *slots;
+    size_t mask;
+} SortOrder;
+
+static SortSlot *sort_slot(SortOrder *order, const void *key)
+{
+    size_t i = ((uintptr_t)key >> 3) * 2654435761u;
+    while (order->slots[i & order->mask].key && order->slots[i & order->mask].key != key) ++i;
+    return &order->slots[i & order->mask];
+}
+
+static int compare_pairs(const struct fy_node_pair *left, const struct fy_node_pair *right, void *arg)
+{
+    return sort_slot(arg, left)->rank - sort_slot(arg, right)->rank;
+}
+
+static int compare_items(struct fy_node *left, struct fy_node *right, void *arg)
+{
+    return sort_slot(arg, left)->rank - sort_slot(arg, right)->rank;
+}
+
+static int order_indices(int *ids, int *tmp, int start, int end, XlYamlCompare compare, void *user)
+{
+    if (end - start <= 1) return 0;
+    int mid = start + (end - start) / 2;
+    if (order_indices(ids, tmp, start, mid, compare, user) ||
+        order_indices(ids, tmp, mid, end, compare, user)) return -1;
+    int l = start, r = mid;
+    for (int out = start; out < end; ++out) {
+        if (l == mid) tmp[out] = ids[r++];
+        else if (r == end) tmp[out] = ids[l++];
+        else {
+            int result = compare(ids[l], ids[r], user);
+            if (result < -1 || result > 1) return -1;
+            tmp[out] = result <= 0 ? ids[l++] : ids[r++];
+        }
+    }
+    memcpy(ids + start, tmp + start, (size_t)(end - start) * sizeof(*ids));
+    return 0;
+}
+
+static atomic_flag sorting = ATOMIC_FLAG_INIT;
+
+XL_YAML_API int xl_yaml_sort_custom(struct fy_node *node, XlYamlCompare compare, void *user)
+{
+    bool mapping = fy_node_is_mapping(node);
+    if (!compare || (!mapping && !fy_node_is_sequence(node))) return -1;
+    int n = mapping ? fy_node_mapping_item_count(node) : fy_node_sequence_item_count(node);
+    if (n <= 1) return n < 0 ? -1 : 0;
+    size_t cap = 4;
+    while (cap < 2 * (size_t)n) cap *= 2;
+    int *ids = malloc(2 * (size_t)n * sizeof(*ids));
+    if (!ids) return -1;
+    SortOrder order = {calloc(cap, sizeof(SortSlot)), cap - 1};
+    int result = -1;
+    if (!order.slots) goto done;
+    for (int i = 0; i < n; ++i) ids[i] = i;
+    if (order_indices(ids, ids + n, 0, n, compare, user)) {
+        result = -2;
+        goto done;
+    }
+    int *ranks = ids + n;
+    for (int i = 0; i < n; ++i) ranks[ids[i]] = i;
+    void *cursor = NULL;
+    for (int i = 0; i < n; ++i) {
+        void *key = mapping ? (void *)fy_node_mapping_iterate(node, &cursor) :
+                              (void *)fy_node_sequence_iterate(node, &cursor);
+        if (!key) goto done;
+        *sort_slot(&order, key) = (SortSlot){key, ranks[i]};
+    }
+    if (atomic_flag_test_and_set(&sorting)) goto done;
+    result = mapping ? fy_node_mapping_sort(node, compare_pairs, &order) :
+                       fy_node_sequence_sort(node, compare_items, &order);
+    atomic_flag_clear(&sorting);
+done:
+    free(order.slots);
+    free(ids);
+    return result;
+}
+
+XL_YAML_API int xl_yaml_sort_default(void *handle, const char *path, size_t length, bool recursive)
+{
+    XlYamlDocument *copy = xl_yaml_clone(handle, NULL);
+    if (!copy) return -1;
+    struct fy_node *node = xl_yaml_node(copy, path, length);
+    int result = -1;
+    if (node && (recursive || fy_node_is_mapping(node)) && !atomic_flag_test_and_set(&sorting)) {
+        result = recursive ? fy_node_sort(node, NULL, NULL) : fy_node_mapping_sort(node, NULL, NULL);
+        atomic_flag_clear(&sorting);
+    }
+    if (result) xl_yaml_close(copy);
+    else commit_copy(handle, copy);
+    return result;
+}
+
 XL_YAML_API int xl_yaml_resolve(XlYamlDocument *document)
 {
     if (!xl_yaml_valid(document)) return -1;
-    struct fy_document *copy = fy_document_clone(document->document);
+    XlYamlDocument *copy = xl_yaml_clone(document, NULL);
     if (!copy) return -1;
-    if (fy_document_resolve(copy)) {
-        fy_document_destroy(copy);
+    if (fy_document_resolve(copy->document)) {
+        xl_yaml_close(copy);
         return -1;
     }
-    fy_document_destroy(document->document);
-    document->document = copy;
+    commit_copy(document, copy);
     return 0;
 }
 

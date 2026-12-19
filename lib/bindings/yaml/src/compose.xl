@@ -1,0 +1,71 @@
+// The SDK path and its user-data slots expire at callback return.
+export extern "const XlYamlPath*" class PathContext @header("yaml_compose_abi.h") @lifetime("callback")
+    native point handle
+    extern "text" @c_field @c_result("cstring") get text() as string
+    extern "component" @c_field @c_result("cstring") get component() as string?
+    extern "parent" @c_field @c_result("cstring") get outerPath() as string?
+    extern "depth" @c_field get depth() as c_int
+    extern "index" @c_field get index() as c_int
+    extern "root" @c_field get atRoot() as bool
+    extern "mapping" @c_field get inMapping() as bool
+    extern "sequence" @c_field get inSequence() as bool
+    extern "key" @c_field get inKey() as bool
+    extern "value" @c_field get inValue() as bool
+    extern "collection" @c_field get collectionRoot() as bool
+    extern "complex" @c_field get complexKey() as bool
+    extern "xl_yaml_path_root" @no_raise func rootData() as c_int
+    extern "xl_yaml_path_set_root" @no_raise func setRootData(c_int data)
+    extern "xl_yaml_path_last" @no_raise func lastData() as c_int
+    extern "xl_yaml_path_set_last" @no_raise func setLastData(c_int data)
+    extern "xl_yaml_path_parent" @no_raise func parentData() as c_int
+    extern "xl_yaml_path_set_parent" @no_raise func setParentData(c_int data)
+    extern "xl_yaml_path_key" @no_raise func keyData() as c_int
+    extern "xl_yaml_path_set_key" @no_raise func setKeyData(c_int data)
+    extern "xl_yaml_path_owner" @no_raise func ownerData() as c_int
+    extern "xl_yaml_path_set_owner" @no_raise func setOwnerData(c_int data)
+end
+
+export class PathEvent
+    Event event
+    string text
+    string? component
+    string? outerPath
+    int depth
+    int index
+    bool atRoot
+    bool inMapping
+    bool inSequence
+    bool inKey
+    bool inValue
+    bool collectionRoot
+    bool complexKey
+    Token? key
+    Token? keyTag
+end
+
+export typedef PathVisitor = func(PathEvent, PathContext) as bool
+typedef _ComposeVisit = func(point, point, point, PathContext) as c_int
+extern "xl_yaml_compose" @header("yaml_compose_abi.h") @no_raise @c_sync_callback(1,-1,-1,"last","yaml_compose_abi.h") func _compose(point reader, _ComposeVisit visit) as c_int
+
+func composeVisit(PathVisitor visit, bool comments) as _ComposeVisit
+    return func(point native, point key, point tag, PathContext path) as c_int
+        auto info = PathEvent()
+        info.event = streamEvent(native, comments)
+        info.key = streamToken(key, comments)
+        info.keyTag = streamToken(tag, comments)
+        info.text = path.text
+        info.component = path.component
+        info.outerPath = path.outerPath
+        info.depth = int(path.depth)
+        info.index = int(path.index)
+        info.atRoot = path.atRoot
+        info.inMapping = path.inMapping
+        info.inSequence = path.inSequence
+        info.inKey = path.inKey
+        info.inValue = path.inValue
+        info.collectionRoot = path.collectionRoot
+        info.complexKey = path.complexKey
+        if not visit(info, path) then return 0 end
+        return 1
+    end
+end

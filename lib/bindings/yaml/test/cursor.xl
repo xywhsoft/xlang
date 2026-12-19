@@ -1,0 +1,101 @@
+import yaml
+
+func scalar(yaml.Reader reader) as yaml.TokenCursor
+    while true
+        auto cursor = reader.nextTokenCursor()
+        if cursor == null then throw RuntimeError "Missing scalar" end
+        if cursor.kind == yaml.TOKEN_SCALAR then return cursor end
+        cursor.close()
+    end
+    throw RuntimeError "Missing scalar"
+end
+
+func checkChunks(string source, bytes expected)
+    auto reader = yaml.Reader(source)
+    auto cursor = scalar(reader)
+    bytes collected = b""
+    while true
+        auto first = cursor.peekChunk()
+        auto part = cursor.nextChunk()
+        if part == null then
+            assert first == null
+            break
+        end
+        assert first != null and first == part
+        collected = collected + part
+    end
+    assert collected == expected
+    cursor.rewind()
+    assert cursor.read(0) == b""
+    collected = b""
+    while true
+        auto part = cursor.read(2)
+        if part.length == 0 then break end
+        collected = collected + part
+    end
+    assert collected == expected
+    cursor.rewind()
+    assert cursor.advance(999) == expected.length
+    assert cursor.nextChunk() == null
+    cursor.close()
+    reader.close()
+end
+
+func main(...) as int
+    checkChunks("simple", b"simple")
+    checkChunks("\"a\\0b\\n\\u4e2d\"", b"a\0b\n" + string.bytes("中"))
+    checkChunks("|-\n  α\n  β\n", string.bytes("α\nβ"))
+    checkChunks(">-\n  a\n  b\n", b"a b")
+    checkChunks("''", b"")
+    auto reader = yaml.Reader("A中🚀")
+    auto cursor = scalar(reader)
+    assert cursor.peekByte() == 65 and cursor.peekByte() == 65
+    assert cursor.getByte() == 65 and cursor.ungetByte(66)
+    assert not cursor.ungetByte(67)
+    bool blocked = false
+    try
+        cursor.read(1)
+    catch ValueError error
+        blocked = true
+    end
+    assert blocked and cursor.getByte() == 66
+    assert cursor.peekByte() == 228 and cursor.getByte() == 228
+    assert cursor.advance(2) == 2 and cursor.read(4) == string.bytes("🚀")
+    assert cursor.getByte() == -1
+    cursor.rewind()
+    assert cursor.getCodePoint() == 65
+    assert cursor.peekCodePoint() == 20013 and cursor.getCodePoint() == 20013
+    assert cursor.ungetCodePoint(20013) and not cursor.ungetCodePoint(65)
+    assert cursor.getCodePoint() == 20013 and cursor.getCodePoint() == 128640
+    assert cursor.getCodePoint() == -1
+    blocked = false
+    try
+        reader.nextToken()
+    catch RuntimeError error
+        blocked = true
+    end
+    assert blocked
+    blocked = false
+    try
+        reader.reset("other")
+    catch RuntimeError error
+        blocked = true
+    end
+    assert blocked
+    reader.close()
+    cursor.rewind()
+    auto snapshot = cursor.snapshot()
+    assert cursor.read(30) == string.bytes("A中🚀")
+    cursor.close()
+    cursor.close()
+    assert snapshot != null and (snapshot.text ?? "") == "A中🚀"
+    blocked = false
+    try
+        cursor.rewind()
+    catch RuntimeError error
+        blocked = true
+    end
+    assert blocked
+    println("YAML token cursors ok")
+    return 0
+end
