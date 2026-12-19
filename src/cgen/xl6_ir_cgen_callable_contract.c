@@ -104,8 +104,8 @@ static int xl6IrCgenRuntimeCallableAdapterDirectlyNeeded(
         const XL6_IrInstruction* instruction = &module->instructions[i];
         XL6_IrTypeId signatureType;
         int aggregateClosure;
-        if ( !xl6IrCgenInstructionIsReachable(module, i) ||
-             instruction->kind != XL6_IR_INSTR_RUNTIME_CALL ) continue;
+        if ( instruction->kind != XL6_IR_INSTR_RUNTIME_CALL ||
+             !xl6IrCgenInstructionIsReachable(module, i) ) continue;
         XL6_IrTypeId channelId=xl6IrChannelInstructionType(module,instruction);
         if (channelId) {
             XL6_IrChannelValuePlan message={0};
@@ -235,7 +235,7 @@ static int xl6IrCgenProductDropDirectlyNeeded(
     if ( module == NULL ) return 0;
     for ( i = 0; i < module->instructionCount; ++i ) {
         const XL6_IrInstruction* instruction = &module->instructions[i];
-        if (!xl6IrCgenInstructionIsReachable(module, i) || instruction->type != type) continue;
+        if (instruction->type != type || !xl6IrCgenInstructionIsReachable(module, i)) continue;
         if (instruction->kind == XL6_IR_INSTR_RELEASE) return 1;
         /* Checked native results may own a received prefix even on failure.
          * STATUS_OUTPUT empties that result before the language error edge,

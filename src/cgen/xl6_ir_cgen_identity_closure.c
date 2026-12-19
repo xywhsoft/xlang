@@ -3,6 +3,19 @@ static const XL6_IrFunction* xl6IrCgenInstructionOwner(
 {
     size_t i;
     if ( module == NULL ) return NULL;
+    /* Lowered IR has disjoint instruction ranges, normally in function
+     * order. Only return on an exact hit. A reordered module can miss
+     * the binary search, so keep the general scan for that case. */
+    if ( module->functionCount >= 16 ) {
+        size_t first = 0, limit = module->functionCount;
+        while ( first < limit ) {
+            size_t mid = first + (limit - first) / 2;
+            const XL6_IrFunction* function = &module->functions[mid];
+            if ( instructionIndex < function->firstInstruction ) limit = mid;
+            else if ( instructionIndex - function->firstInstruction < function->instructionCount ) return function;
+            else first = mid + 1;
+        }
+    }
     for ( i = 0; i < module->functionCount; ++i ) {
         const XL6_IrFunction* function = &module->functions[i];
         if ( instructionIndex >= function->firstInstruction &&
@@ -62,8 +75,8 @@ static int xl6IrCgenNominalIdentitySetUsed(
           instructionIndex < module->instructionCount; ++instructionIndex ) {
         const XL6_IrInstruction* instruction =
             &module->instructions[instructionIndex];
-        if ( !xl6IrCgenInstructionIsReachable(module, instructionIndex) ||
-             instruction->kind != XL6_IR_INSTR_RUNTIME_CALL ) continue;
+        if ( instruction->kind != XL6_IR_INSTR_RUNTIME_CALL ||
+             !xl6IrCgenInstructionIsReachable(module, instructionIndex) ) continue;
         if (instruction->runtimeOp==XL6_IR_RUNTIME_XVALUE_COLLECTION_CHECKED_REBIND &&
             instruction->collectionAdmissionAbi==XL6_IR_COLLECTION_ADMISSION_NOMINAL &&
             instruction->collectionAdmissionIdentitySet==(size_t)(set-module->nominalIdentitySets)+1) return 1;
@@ -217,8 +230,8 @@ static int xl6IrCgenEmitTaggedNullableXValueRuntime(
             const XL6_IrInstruction* instruction =
                 &module->instructions[instructionIndex];
             const XL6_IrInstruction* operand;
-            if ( !xl6IrCgenInstructionIsReachable(module, instructionIndex) ||
-                 instruction->kind != XL6_IR_INSTR_RUNTIME_CALL ) continue;
+            if ( instruction->kind != XL6_IR_INSTR_RUNTIME_CALL ||
+                 !xl6IrCgenInstructionIsReachable(module, instructionIndex) ) continue;
             operand = instruction->operandCount == 1
                 ? xl6IrCgenValueDefinition(module,
                     module->operands[instruction->firstOperand], NULL) : NULL;
