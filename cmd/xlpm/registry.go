@@ -32,6 +32,8 @@ type Record struct {
 	Status      string `json:"status"`
 	Bytes       int    `json:"bytes"`
 	Downloads   int    `json:"downloads"`
+	Native      int    `json:"native,omitempty"`
+	Validation  string `json:"validation,omitempty"`
 }
 type Response struct {
 	Code    int
@@ -187,13 +189,14 @@ func (c Options) registry() any {
 	case "publish":
 		require(!(c.Submit && c.Draft), "choose either --draft or --submit")
 		b := read(c.Arg)
-		pkg := inspect(unzip(b, 1<<20))
+		files := unzip(b, 1<<20)
+		pkg := inspect(files)
+		require(verRE.MatchString(pkg.Version) && pkg.License != "" && pkg.Description != "" && len(pkg.Targets) > 0, "submissions need SemVer, license, description and targets")
+		checkRegistryPackage(pkg, files)
 		require(c.Expect == "" || hash(b) == c.Expect, "archive changed after preview")
 		if c.Preview {
-			require(!pkg.native() && verRE.MatchString(pkg.Version) && pkg.License != "" && pkg.Description != "" && len(pkg.Targets) > 0, "expected a pure xlang package with license, description and targets")
-			return map[string]any{"fingerprint": hash(b), "name": pkg.Name, "version": pkg.Version, "license": pkg.License, "description": pkg.Description, "bytes": len(b)}
+			return map[string]any{"fingerprint": hash(b), "name": pkg.Name, "version": pkg.Version, "license": pkg.License, "description": pkg.Description, "bytes": len(b), "native": pkg.native()}
 		}
-		require(!pkg.native() && verRE.MatchString(pkg.Version) && pkg.License != "" && pkg.Description != "" && len(pkg.Targets) > 0, "online submissions require pure xlang, SemVer, license, description and targets")
 		if c.Dry {
 			return pkg
 		}
@@ -236,8 +239,10 @@ func (c Options) registry() any {
 		c.allowed(m.Digest)
 		b := c.fetch(m.ID)
 		require(hash(b) == m.Digest, "download checksum mismatch")
-		p := inspect(unzip(b, maxBytes))
-		require(p.Name == n && p.Version == m.Version && p.ABI == m.ABI && !p.native(), "archive identity mismatch")
+		files := unzip(b, 1<<20)
+		p := inspect(files)
+		checkRegistryPackage(p, files)
+		require(p.Name == n && p.Version == m.Version && p.ABI == m.ABI && supports(p.Targets, c.Target), "archive identity mismatch")
 		if c.Out == "" {
 			c.Out = m.Name + "-" + m.Version + ".xlpkg"
 		}

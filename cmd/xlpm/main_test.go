@@ -48,6 +48,21 @@ func TestXadminInterop(t *testing.T) {
 	c.Locked = true
 	c.Command = "restore"
 	c.run()
+	if os.Getenv("XLPM_TEST_NATIVE") == "1" {
+		native := projectFixture(t)
+		native.Source = ""
+		native.Command = "add"
+		native.Arg = "author.native"
+		rejects(t, "--allow-native", func() { native.run() })
+		native.Native = true
+		native.run()
+		native.Command = "review"
+		native.Arg = ""
+		rows := native.run().(map[string]any)["packages"].([]any)
+		if len(rows) != 1 || rows[0].(map[string]any)["licenseEvidence"] != "declared-with-notice" {
+			t.Fatal("expected license and C source evidence")
+		}
+	}
 }
 
 func rejects(t *testing.T, part string, fn func()) {

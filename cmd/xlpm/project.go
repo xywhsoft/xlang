@@ -114,12 +114,13 @@ func (s *solver) visit(r Reference, chain string) {
 	defer delete(s.active, name)
 	previous := s.old[name]
 	node, raw := s.load(r, previous)
-	pkg := inspect(unzip(raw, maxBytes))
+	files := unzip(raw, maxBytes)
+	pkg := inspect(files)
 	if r.Source == "local" && pkg.native() {
 		require(len(pkg.Targets) > 0, "%s: native archive requires explicit targets", path)
 	}
 	if r.Source == "xlang-official" {
-		require(!pkg.native(), "%s: only pure xlang packages are accepted from the registry", path)
+		checkRegistryPackage(pkg, files)
 	}
 	require(pkg.Name == name && pkg.Version == r.Version && pkg.ABI == r.ABI, "%s: identity or ABI mismatch", path)
 	require(supports(pkg.Targets, s.Target), "%s unsupported on %s", path, s.Target)
