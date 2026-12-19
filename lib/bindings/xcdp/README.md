@@ -17,6 +17,7 @@ end
 ## 使用约定
 
 - `connect(port, target="", timeoutMs=5000)` 只连接 IPv4 回环地址。默认从同一端口的 `/json/version` 发现浏览器端点，也可传入启动器取得的 `/devtools/browser/...` 路径。连接超时按阶段计算。
+- `connectEndpoint(endpoint, timeoutMs=5000)` 接受本机 HTTP 源地址（例如 `http://127.0.0.1:9222`）或完整的 `ws://localhost:端口/devtools/browser/浏览器ID`。只接受字面值 `127.0.0.1` 或 `localhost` 加显式端口，均连接 IPv4 回环。页面级 WebSocket 地址会被拒绝。
 - `await client.send(method, params, sessionId, timeoutMs)` 返回 CDP 的 result。扁平会话可使用 `CdpSession(client, sessionId)`。协议错误含方法名、错误码和消息。传输中断后不会自动重发。
 - 同一连接由一个调用者驱动。要并发发出命令，依次 `await client.begin(...)` 取得票据，再按任意顺序 `client.finish(ticket)`。会话和命令 ID 共同匹配响应。票据仅交还原连接。`cancel(ticket)` 放弃等待，已送达的操作仍可能生效。
 - 操作前先用 `client.watch(method, sessionId)` 或 `session.watch(method)` 登记。异步函数使用 `await client.waitEventAsync(watch, timeoutMs)` 等待下一条事件，或 `await client.pollAsync(timeoutMs)` 处理一条消息。同步调用可用 `waitEvent` 或 `poll`。`watch.take()` 仅取已分发事件。用 `watch.cancel()` 解除订阅。通配方法 `*` 仅覆盖指定会话。

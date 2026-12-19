@@ -1,7 +1,7 @@
 import xcdp
 
 async func verify(int port)
-    auto client = await xcdp.connect(port)
+    auto client = await xcdp.connectEndpoint("http://localhost:" + string(port) + "/")
     try
         var version = await client.send("Browser.getVersion")
         println(version["product"])

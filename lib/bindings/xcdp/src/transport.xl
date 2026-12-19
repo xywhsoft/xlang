@@ -34,6 +34,36 @@ export func connect(int port, string target = "", int timeoutMs = 5000) as futur
     return connectBrowser(port, target, timeoutMs)
 end
 
+// Accept local HTTP origins or complete browser WebSocket endpoints. Host
+// names are matched literally. The transport always dials IPv4 loopback.
+export func connectEndpoint(string endpoint, int timeoutMs = 5000) as future<CdpConnection>
+    auto parts = string.split(endpoint, "/")
+    if parts.length < 3 or parts[1] != "" then throw ValueError "expected a local browser endpoint" end
+    auto authority = string.split(parts[2], ":")
+    if authority.length != 2 or (authority[0] != "127.0.0.1" and authority[0] != "localhost") then
+        throw ValueError "expected a local test instance and explicit port"
+    end
+    string value = authority[1]
+    if value.length < 1 or value.length > 5 then throw ValueError "invalid CDP port" end
+    for i in range(value.length)
+        if not string.contains("0123456789", string.mid(value, i, 1)) then throw ValueError "invalid CDP port" end
+    end
+    if parts[0] == "http:" and (parts.length == 3 or (parts.length == 4 and parts[3] == "")) then
+        return connect(int(value), "", timeoutMs)
+    end
+    if parts[0] == "ws:" and parts.length == 6 and parts[3] == "devtools" and parts[4] == "browser" then
+        string id = parts[5]
+        if id.length < 1 or id.length > 256 then throw ValueError "invalid browser endpoint id" end
+        for i in range(id.length)
+            if not string.contains("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._", string.mid(id, i, 1)) then
+                throw ValueError "invalid browser endpoint id"
+            end
+        end
+        return connect(int(value), "/devtools/browser/" + id, timeoutMs)
+    end
+    throw ValueError "expected an HTTP origin or browser WebSocket endpoint"
+end
+
 async func connectBrowser(int port, string target, int timeoutMs) as CdpConnection
     if port <= 0 or port > 65535 or timeoutMs <= 0 then throw ValueError "invalid CDP port or timeout" end
     auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))

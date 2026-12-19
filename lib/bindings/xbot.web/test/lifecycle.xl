@@ -15,7 +15,7 @@ async func verify()
         assert original != ""
         var before = await observer.send("Target.getBrowserContexts")
         int baseline = before["browserContextIds"].length
-        auto browser = await Browser.connect(port)
+        auto browser = await Browser.connectEndpoint("http://127.0.0.1:" + string(port))
         println(browser.product)
         try
             for i in range(runs)

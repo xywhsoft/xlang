@@ -28,7 +28,7 @@ end
 
 // A local peer chooses the exact wire order, including a split UTF-8 scalar.
 async func exercise(TcpListener listener)
-    auto connecting = xcdp.connect(listener.localAddress().port, "/devtools/browser/fixture")
+    auto connecting = xcdp.connectEndpoint("ws://127.0.0.1:" + string(listener.localAddress().port) + "/devtools/browser/fixture")
     auto peer = await listener.acceptAsync()
     auto reader = Http1TcpTransport(peer)
     auto request = reader.readRequestHead(5000)
@@ -154,6 +154,17 @@ async func oversized(TcpListener listener)
 end
 
 async func test()
+    array<string> invalid = ["ws://localhost:9000/devtools/page/1","http://example.invalid:1234",
+        "http://localhost:abc","ws://127.0.0.1:9000/devtools/browser/","http://localhost:9000/other"]
+    for address in invalid
+        bool refused = false
+        try
+            auto unexpected = xcdp.connectEndpoint(address)
+        catch error
+            refused = true
+        end
+        assert refused
+    end
     auto stream = xcdp.CdpWatch("Tick", "")
     auto event = xcdp.CdpEvent("Tick", "", null)
     stream.enqueue(event)
