@@ -2,7 +2,6 @@
 import argparse
 import concurrent.futures
 import datetime
-import html
 import json
 import os
 from pathlib import Path
@@ -12,12 +11,41 @@ import tempfile
 import time
 
 from check_cross import NATIVE, check_binary
-from eco_inventory import ROOT, TARGETS, probe_identity, read, sha
-from eco_packages import DEFAULT, make_lock
+from eco_dashboard import dashboard
+from eco_inventory import ROOT, TARGETS, closure, probe_identity, read, sha
+from eco_packages import DEFAULT, GROUPS, make_lock
 from runtime_layout import runtime_directory
 
 
-CASES = (("app", "APP_SERVICES_OK"), ("host", "APP_HOST_OK"), ("portable", "PORTABLE_PACKAGES_OK"))
+CASES = (("app", "APP_SERVICES_OK"), ("host", "APP_HOST_OK"), ("stdlib", "STDLIB_OK"),
+         ("portable", "PORTABLE_PACKAGES_OK"), ("markup", "MARKUP_OK"), ("media", "MEDIA_OK"),
+         ("http", "HTTP_OK"), ("utility", "UTILITY_OK"), ("archive", "ARCHIVE_OK"))
+
+
+def test_graph(lock):
+    # A lock includes transitive private packages. Require each suite to
+    # resolve exactly its own closure, even when the rest is installed.
+    records = {name: dict(row, abiVersion=row["abi"]) for name, row in lock["packages"].items()}
+    graph = {case: set(closure(records, roots)) for case, roots in GROUPS.items()}
+    if set(GROUPS) - dict(CASES).keys() or {n for group in GROUPS.values() for n in group} != set(lock["roots"]):
+        raise ValueError("not every public package has a behavior fixture")
+    if set.union(*graph.values()) != set(records):
+        raise ValueError("unreachable locked package")
+    return graph
+
+
+def validate_graph(plan, case, graph, lock, sdk):
+    selected = {p["name"]: p for p in plan["packages"]}
+    if len(selected) != len(plan["packages"]) or set(selected) != graph.get(case, set()):
+        raise ValueError(f"{case} resolved the wrong package graph {list(selected)}")
+    for name, pkg in selected.items():
+        expected = lock["packages"][name]
+        if Path(pkg["dir"]).resolve() != (sdk / "toolchains/packages/common" / name).resolve():
+            raise ValueError(f"non-portable fallback {pkg}")
+        if (pkg["version"], pkg["abiVersion"]) != (expected["version"], expected["abi"]):
+            raise ValueError(f"wrong version or ABI for {name}")
+        if set(pkg["dependencies"]) != {d["name"] for d in expected["dependencies"]}:
+            raise ValueError(f"wrong dependency edges for {name}")
 
 
 def invoke(argv, work, reject=None, marker=None):
@@ -88,10 +116,25 @@ def check_cache(xl, work):
     return observations
 
 
-def run_target(xl, work, target, lock, runner, environment=None):
+def link_individually(xl, work, target, names):
+    work.mkdir(exist_ok=True, parents=True)
+    linked = []
+    for name in names:
+        with tempfile.TemporaryDirectory(dir=work) as tmp:
+            src = Path(tmp, "probe.xl")
+            src.write_text(f"import {name}\nprintln(1)\n", encoding="utf8")
+            invoke([xl, "check", src, "--cc", "clang", "--target", target, "--check-native", "-O0"], Path(tmp))
+            linked.append(name)
+            print(target, "independent link", name, flush=True)
+    return linked
+
+
+def run_target(xl, work, target, lock, runner, environment=None, isolate=()):
     work.mkdir(exist_ok=True, parents=True)
     source = ROOT / "test/eco"
-    row = dict(target=target, backend="clang", tests={}, diagnostics=diagnostics(xl, target, work))
+    graph = test_graph(lock)
+    row = dict(target=target, backend="clang", tests={}, diagnostics=diagnostics(xl, target, work),
+               independentLinks=link_individually(xl, work, target, isolate))
     for case, marker in CASES:
         output = work / (case + {"win_x64": ".exe", "linux_x64": "", "android_arm64": ".so"}[target])
         plan = work / (case + ".json")
@@ -104,15 +147,7 @@ def run_target(xl, work, target, lock, runner, environment=None):
         data = read(plan)
         if data["target"] != target or data["backend"] != "clang":
             raise ValueError("wrong build plan")
-        if case == "portable":
-            selected = {p["name"]: p for p in data["packages"]}
-            if set(selected) != set(lock["packages"]):
-                raise ValueError(f"wrong dependency graph {list(selected)}")
-            for name, pkg in selected.items():
-                if Path(pkg["dir"]).resolve() != (xl.parent / "toolchains/packages/common" / name).resolve():
-                    raise ValueError(f"non-portable fallback {pkg}")
-                if pkg["version"] != lock["packages"][name]["version"]:
-                    raise ValueError(f"wrong package version {pkg}")
+        validate_graph(data, case, graph, lock, xl.parent)
         test = dict(level="L3", seconds=round(time.monotonic() - start, 2), artifact=sha(output),
                     source=sha(source / (case + ".xl")), triple=data["triple"], api=data["apiLevel"])
         row["tests"][case] = test
@@ -124,46 +159,14 @@ def run_target(xl, work, target, lock, runner, environment=None):
     return row
 
 
-def dashboard(report, inventory, dest):
-    esc = html.escape
-    head = "<!doctype html><meta charset=utf-8><title>xlang 兼容性</title><style>body{font:16px system-ui;margin:4% auto;width:92%;color:#163444}table{border-collapse:collapse;width:100%}td,th{padding:8px;text-align:left;border-bottom:1px solid #dce6ea}th{background:#eef5fa;position:sticky;top:0}b{color:#06745d}input{padding:10px;width:38%}small{color:#657b89}</style>"
-    lines = [head, "<h1>xlang 跨平台兼容性</h1>", esc(report["date"]),
-             "<p>L1 导入检查　L2 编译　L3 链接　L4 运行　L5 指定行为通过。空白表示未测。</p>"]
-    for row in report["matrix"]:
-        tests = " · ".join(k + " " + v["level"] for k, v in row["tests"].items())
-        lines.append(f'<p><b>{esc(row["target"])} {row["backend"]}</b>　{esc(tests)}</p>')
-    globals_status = "通过" if report.get("hostZipGlobals") == "passed" else "本轮未纳入"
-    lines.append(f"<p>app 检查默认目录，host 检查自定义服务，portable 检查函数内的读写与格式转换。"
-                 f"宿主 ZIP 全局对象退出检查为{globals_status}。</p>")
-    if inventory:
-        lines.append("<p>missing 未安装目标包　unsupported 当前目标无实现　failed 导入失败。悬停查看原始诊断。</p>")
-        lines += [f'<h2>安装检查 · {len(inventory["packages"])} 个包</h2>',
-                  '<input placeholder="筛选包、依赖或平台" oninput="for(const r of document.querySelectorAll(\'tbody tr\'))r.hidden=!r.textContent.toLowerCase().includes(this.value.toLowerCase())">',
-                  "<table><thead><tr><th>包<th>版本<th>本机 TCC<th>Windows<th>Linux<th>Android<th>依赖与迁移</tr></thead><tbody>"]
-        for name, p in inventory["packages"].items():
-            cells = []
-            for t in ("native", *TARGETS):
-                evidence = p["evidence"][t]
-                state = evidence["state"]
-                if state == "untested":
-                    state = ""
-                cells.append(f'<td title="{esc(evidence.get("diagnostic",""))}">{esc(state)}')
-            desc = p.get("dependencyError") or ", ".join(p.get("closure", []))
-            lines.append(f'<tr><td>{esc(name)}<td>{esc(p["version"])}' + "".join(cells) + "<td>" + esc(desc))
-        lines.append("</tbody></table>")
-        lines.append(f'<h2>标准库 · {len(inventory["stdlib"])} 条登记</h2><table><thead><tr><th>种类<th>签名<th>能力<th>原生符号</tr></thead><tbody>')
-        for p in inventory["stdlib"]:
-            lines.append("<tr><td>" + "<td>".join(esc(s) for s in (p["kind"], p["signature"], p["capability"], ", ".join(p["symbols"]))))
-        lines.append("</tbody></table>")
-    dest.write_text("\n".join(lines), encoding="utf8")
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sdk", type=Path, default=runtime_directory(ROOT))
     parser.add_argument("--out", type=Path, default=ROOT / "build/eco/gate")
     parser.add_argument("--jobs", type=int, default=2)
     parser.add_argument("--inventory", type=Path)
+    parser.add_argument("--isolate", action="append", default=[], metavar="PACKAGE",
+                        help="also link a standalone import of this locked package for each target")
     parser.add_argument("--linux-environment", help="name of the guest or device used by the runner")
     parser.add_argument("--require-zip-globals", action="store_true",
                         help="also require clean exit from the ZIP package global lifecycle test on the host")
@@ -175,6 +178,9 @@ def main():
     xl = sdk / ("xl.exe" if os.name == "nt" else "xl")
     common = sdk / "toolchains/packages/common"
     lock = read(DEFAULT)
+    test_graph(lock)
+    if set(args.isolate) - set(lock["roots"]):
+        parser.error("--isolate needs a locked public package")
     if make_lock(common, lock["roots"]) != lock or read(common / "portable.lock.json") != lock or \
             read(common / "unavailable.json") != lock["unavailable"]:
         raise ValueError("package drift")
@@ -186,10 +192,15 @@ def main():
     rng = [xl, sdk / ("xl.dll" if os.name == "nt" else "libxl.so"), sdk / ("xlc.dll" if os.name == "nt" else "libxlc.so"),
            sdk / "toolchains/llvm/bin" / ("clang.exe" if os.name == "nt" else "clang"),
            sdk / "include/__xl_runtime/xrt.h", DEFAULT]
-    rng += [common / "unavailable.json", ROOT / "test/eco/app.xl", ROOT / "test/eco/portable.xl",
-            ROOT / "test/eco/host.xl", ROOT / "test/eco/host.c"]
+    rng += [common / "unavailable.json", ROOT / "test/eco/host.c"]
+    rng += [ROOT / f"test/eco/{case}.xl" for case, _ in CASES]
     hashes = {f.name: sha(f) for f in rng}
     matrix = []
+    if inventory:
+        for name in lock["roots"]:
+            package = inventory["packages"].get(name)
+            if not package or any(package["evidence"][t]["state"] != "L1" for t in ("native", *TARGETS)):
+                raise ValueError(f"missing or failed public import {name}")
     with tempfile.TemporaryDirectory(dir=base) as tmp:
         row = dict(target=NATIVE, backend="tcc", tests={})
         for case, marker in CASES:
@@ -204,12 +215,12 @@ def main():
             invoke([xl, "build", case, "--target", NATIVE, "--cc", "clang", "-O0", "-o", program], folder)
             invoke([program], folder, marker="zip globals: PASS")
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
-        matrix.extend(pool.map(lambda t: run_target(xl, base / t, t, lock, args.linux_runner, args.linux_environment), TARGETS))
+        matrix.extend(pool.map(lambda t: run_target(xl, base / t, t, lock, args.linux_runner, args.linux_environment, args.isolate), TARGETS))
     if hashes != {f.name: sha(f) for f in rng} or make_lock(common, lock["roots"]) != lock or \
             (inventory and inventory["identity"] != probe_identity(sdk)):
         raise ValueError("SDK changed while testing")
     report = dict(format="xlang-eco-gate-1", date=datetime.date.today().isoformat(),
-                  host=platform.platform(), hashes=hashes, matrix=matrix, cacheHitsMisses=cache,
+                  host=platform.platform(), hashes=hashes, matrix=matrix, cacheHitsMisses=cache, groups=GROUPS,
                   hostZipGlobals="passed" if args.require_zip_globals else "untested")
     (base / "gate.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf8")
     dashboard(report, inventory, base / "dashboard.html")
