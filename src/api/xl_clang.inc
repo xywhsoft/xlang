@@ -9,7 +9,7 @@ typedef struct XLClangJob {
     XL_StringList objects;
     const char **args;
     size_t count, capacity;
-    int shared;
+    int shared, xgeActivity;
 } XLClangJob;
 
 static int xlClangArg(XLClangJob *job, const char* value)
@@ -102,6 +102,7 @@ static int xlClangCompileArgs(XLClangJob* job,const char* source,const char* obj
      * supported targets. Expose the same contract as xlVisitNativeLink. */
     if (job->unit->importDeps.nativeLinkFlags) XC_ARG("-DXL6_NATIVE_LINK_SCHEMA=1");
     if (job->shared) XC_ARG("-DXL6_BUILD_SHARED");
+    if (job->xgeActivity) XC_ARG("-DXL_ANDROID_XGE");
     if (job->cfg->target==XL6_TARGET_ANDROID && job->shared && !job->objects.count)
         XC_ARG("-Dmain=xl_android_main");
     if (job->cfg->target==XL6_TARGET_WIN) {
@@ -161,6 +162,7 @@ static int xlClangLinkArgs(XLClangJob* job,const char* output)
     if (job->cfg->target==XL6_TARGET_ANDROID) {
         XC_ARG("-Wl,-z,max-page-size=16384");
         if (job->cfg->activity) XC_ARG("-Wl,-soname,libmain.so");
+        if (job->xgeActivity) XC_ARG("-Wl,-u,ANativeActivity_onCreate");
     }
     for (size_t i=0;i<job->objects.count;i++) XC_ARG(job->objects.items[i]);
     for (size_t i=0;i<job->ctx->libraryPaths.count;i++) {
@@ -262,6 +264,10 @@ static int xlClangEmit(XL_Context* ctx, XL6_CompileUnit* unit,const XL_StringLis
     else strcpy(j.triple,cfg->target==XL6_TARGET_WIN?"--target=x86_64-w64-windows-gnu":"--target=x86_64-linux-gnu");
     if (cfg->sysroot && *cfg->sysroot &&
         snprintf(j.sysroot,sizeof(j.sysroot),"--sysroot=%s",cfg->sysroot)>=(int)sizeof(j.sysroot)) goto done;
+    if (cfg->activity) {
+        for (size_t i=0;i<unit->importDeps.packageInfoCount;i++)
+            if (!strcmp(unit->importDeps.packageInfos[i].name,"_xge_native")) j.xgeActivity=1;
+    }
     if (!xlClangObject(&j,"module.c",module,0)) goto done;
     if (cfg->activity) {
         if (!j.shared || !emission->options.emitMainWrapper) {
@@ -281,6 +287,8 @@ static int xlClangEmit(XL_Context* ctx, XL6_CompileUnit* unit,const XL_StringLis
             "else __android_log_write(ANDROID_LOG_ERROR,\"xlang\",\"cannot create script thread\");}\n"
             "void ANativeActivity_onCreate(ANativeActivity* a,void* p,size_t n){static pthread_once_t once=PTHREAD_ONCE_INIT;"
             "pthread_once(&once,launch);}\n";
+        /* Sokol owns ANativeActivity_onCreate and all lifecycle events. */
+        if (j.xgeActivity) activity="#include <__xl_runtime/xl_android_xge.h>\n";
         if (!xlClangObject(&j,"activity.c",activity,
             unit->ir.abi.entryArgumentAbi==XL6_IR_C_ABI_RUNTIME_XVALUE_PTR?4:0)) goto done;
     }

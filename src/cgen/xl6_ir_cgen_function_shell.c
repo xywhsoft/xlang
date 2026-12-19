@@ -315,6 +315,7 @@ static int xl6IrCgenEmitHostBindings(
         else if ( module->abi.entryKind == XL6_IR_MODULE_ENTRY_XLANG_MAIN )
             xl6OutputPuts("    ok = xl_script_main_noargs_checked_v1(&code);\n",out);
         else xl6OutputPuts("    ok = xl_script_main_checked(NULL, &code);\n",out);
+        xl6IrCgenAndroidReturn(out,takesArgument);
         xl6OutputPuts("    if (!xl6ErrorScopeBeginCleanup(&cleanup, !ok)) abort();\n",out);
         if ( takesArgument ) xl6OutputPuts("    xrtValueRelease(arg);\n"
             "    if (xrtGetError() != NULL) xl6ErrorScopeCaptureFailure(&cleanup);\n",out);

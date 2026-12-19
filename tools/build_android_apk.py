@@ -30,6 +30,26 @@ def run(*args, cwd=None):
     subprocess.run(list(map(str, args)), cwd=cwd, check=True, timeout=600)
 
 
+def add_assets(apk, folder, work):
+    folder = folder.resolve(strict=True)
+    if not folder.is_dir():
+        raise ValueError("Expected a directory of APK resources")
+    names = []
+    for path in sorted(folder.rglob("*")):
+        if path.is_symlink() or getattr(path, "is_junction", lambda: False)():
+            raise ValueError(f"Asset links are unsupported: {path}")
+        if not path.is_file() or path.resolve().is_relative_to(work):
+            continue
+        name = path.relative_to(folder).as_posix()
+        if (not path.resolve().is_relative_to(folder) or name == "xl-assets-v1.txt"
+                or ".xl-part" in name.split("/") or len(name.encode()) >= 4096
+                or any(c in name for c in "\n\r\\")):
+            raise ValueError(f"Invalid APK asset path: {name!r}")
+        apk.write(path, "assets/" + name, compress_type=zipfile.ZIP_DEFLATED)
+        names.append(name + "\n")
+    apk.writestr("assets/xl-assets-v1.txt", "".join(names).encode("utf-8"))
+
+
 def build(args):
     bundled = args.xl.resolve().parent / "toolchains" / "apk"
     sdk = args.sdk or bundled / "android-sdk"
@@ -51,12 +71,15 @@ def build(args):
     with tempfile.TemporaryDirectory(dir=args.output.parent, prefix="xl-apk-") as folder:
         work = Path(folder).resolve()
         manifest = work / "AndroidManifest.xml"
+        feature = '<uses-feature android:glEsVersion="0x00030000" android:required="true"/>' if args.graphics else ""
         manifest.write_text(f"""<manifest xmlns:android="http://schemas.android.com/apk/res/android"
  package="{args.application_id}" android:versionCode="1" android:versionName="1.0">
  <uses-sdk android:minSdkVersion="{args.api_level}" android:targetSdkVersion="35"/>
+ {feature}
  <application android:label={quoteattr(args.label or args.source.stem)} android:hasCode="false"
      android:debuggable="true" android:allowBackup="false">
-  <activity android:name="android.app.NativeActivity" android:exported="true">
+  <activity android:name="android.app.NativeActivity" android:exported="true"
+      android:configChanges="keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|density">
    <meta-data android:name="android.app.lib_name" android:value="main"/>
    <intent-filter>
     <action android:name="android.intent.action.MAIN"/>
@@ -81,9 +104,7 @@ def build(args):
         with zipfile.ZipFile(raw, "a") as apk:
             apk.write(lib, "lib/arm64-v8a/libmain.so", compress_type=zipfile.ZIP_STORED)
             if args.assets:
-                for path in sorted(args.assets.rglob("*")):
-                    if path.is_file() and path.resolve().is_relative_to(args.assets.resolve()) and not path.resolve().is_relative_to(work):
-                        apk.write(path, "assets/" + path.relative_to(args.assets).as_posix(), compress_type=zipfile.ZIP_DEFLATED)
+                add_assets(apk, args.assets, work)
         run(align, "-P", "16", "4", raw.name, aligned.name, cwd=work)
         # This tool never opens a release signing identity. Use a disposable
         # debug certificate or an explicitly selected reusable debug key.
@@ -115,5 +136,6 @@ if __name__ == "__main__":
     parser.add_argument("--label")
     parser.add_argument("--debug-keystore", type=Path)
     parser.add_argument("--assets", type=Path)
+    parser.add_argument("--graphics", action="store_true", help="Require OpenGL ES 3 for XGE")
     parser.add_argument("-o", "--output", type=Path, required=True)
     build(parser.parse_args())

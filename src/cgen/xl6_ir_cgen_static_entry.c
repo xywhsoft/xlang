@@ -25,6 +25,20 @@ static int xl6IrCgenVerifyEntryContract(const XL6_IrModule* module,XL6_DiagList*
     }
     return 1;
 }
+/* NativeActivity returns from main after frame registration. Preserve the
+ * checked entry outcome until the engine releases all application callbacks. */
+static void xl6IrCgenAndroidReturn(XL6_Output* out,int takesArgument)
+{
+    xl6OutputPuts("#ifdef XL_ANDROID_XGE\n",out);
+    if(takesArgument)xl6OutputPuts("    xrtValueRelease(arg);\n",out);
+    xl6OutputPuts("    return ok && !xrtGetError() ? code : 1;\n}\n"
+        "int xl_android_finalize(int ok)\n{\n"
+        "    xl6_error_scope cleanup = {0}; xl6_error_result outcome;\n"
+        "    int code = 0;\n",out);
+    if(takesArgument)xl6OutputPuts("    xvalue* arg = NULL;\n",out);
+    xl6OutputPuts("#endif\n",out);
+}
+
 static int xl6IrCgenEmitStaticEntry(XL6_Output* out,const XL6_IrModule* module,const XL6_IrCgenEntryContractV1* entry,int profile)
 {
     xl6OutputPuts("#include <__xl_runtime/xl6_static_module.h>\n"
@@ -79,8 +93,9 @@ static int xl6IrCgenEmitStaticEntry(XL6_Output* out,const XL6_IrModule* module,c
     } else if ( module->abi.entryKind == XL6_IR_MODULE_ENTRY_XLANG_MAIN )
         xl6OutputPuts("    ok = xl_script_main_noargs_checked_v1(&code);\n",out);
     else xl6OutputPuts("    ok = xl_script_main_checked(NULL, &code);\n",out);
-    xl6OutputPuts("entry_cleanup:\n"
-        "    if (!xl6ErrorScopeBeginCleanup(&cleanup, !ok)) return 1;\n",out);
+    xl6OutputPuts("entry_cleanup:\n",out);
+    xl6IrCgenAndroidReturn(out,takesArgument);
+    xl6OutputPuts("    if (!xl6ErrorScopeBeginCleanup(&cleanup, !ok)) return 1;\n",out);
     if ( takesArgument ) xl6OutputPuts("    xrtValueRelease(arg);\n"
         "    if (xrtGetError()) xl6ErrorScopeCaptureFailure(&cleanup);\n",out);
     xl6OutputPuts("    if (xlir_entry_module) {\n",out);
