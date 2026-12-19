@@ -1,0 +1,41 @@
+import yaml
+
+func main(...)
+    auto doc = yaml.parse("{items: [{old: [x, y]}, {before: a, old: &parts [x, y], after: z}], ref: *parts}")
+    auto previous = doc.requireNode("/items/1/old")
+    assert not doc.renameEntry("/items/1", "missing", "new")
+    assert not doc.renameEntry("/items/1", "old", "old")
+    assert previous.count() == 2
+    assert doc.renameEntry("/items/1", "old", "new")
+    bool invalidated = false
+    try
+        previous.count()
+    catch RuntimeError error
+        invalidated = true
+    end
+    assert invalidated
+    assert doc.requireNode("/items/0/old").count() == 2
+    auto changed = doc.requireNode("/items/1/new/1")
+    assert changed.compareText("y") and changed.path() == "/items/1/new/1"
+    auto key = doc.requireNode("/items/1").entries()[1].key
+    if key == null then throw RuntimeError "Missing renamed key" end
+    auto parent = key.documentParent()
+    assert parent != null and parent.path() == "/items/1"
+    assert doc.renameEntry("/items/1", "new", "重命名: #1")
+    auto renamed = doc.requireNode("/items/1").entries()[1].key
+    assert renamed != null and renamed.compareText("重命名: #1")
+    doc.replaceKeyAt("/items/1", 1, "[east, 42]")
+    auto check = yaml.parse(doc.emit())
+    doc.close()
+    auto fields = check.requireNode("/items/1")
+    auto complex = fields.lookup("[east, 42]")
+    if complex == null then throw RuntimeError "Missing compound key" end
+    auto values = complex.value
+    assert values != null and values.count() == 2
+    auto link = check.requireNode("/ref").resolveAlias()
+    assert link != null and link.count() == 2
+    check.replaceKeyAt("/items/1", 1, "back")
+    assert check.requireNode("/items/1/back/0").compareText("x")
+    check.close()
+    println("YAML renamed keys ok")
+end

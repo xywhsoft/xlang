@@ -1,0 +1,60 @@
+import yaml
+
+func main(...)
+    auto doc = yaml.parse("{two: {a: one, b: two}, seq: [x, y]}")
+    auto saved = doc.requireNode("/two/a")
+    saved.setMetadata("owner")
+    int refused = 0
+    try
+        doc.renameEntry("/two", "a", "b")
+    catch ValueError error
+        refused += 1
+    end
+    try
+        doc.renameEntry("/two", "a", "x\0y")
+    catch ValueError error
+        refused += 1
+    end
+    try
+        doc.replaceKeyAt("/two", 1, "a")
+    catch ValueError error
+        refused += 1
+    end
+    try
+        doc.replaceKeyAt("/two", 0, "[invalid")
+    catch ValueError error
+        refused += 1
+    end
+    try
+        doc.replaceKeyAt("/two", 2, "c")
+    catch ValueError error
+        refused += 1
+    end
+    try
+        doc.replaceKeyAt("/seq", 0, "c")
+    catch ValueError error
+        refused += 1
+    end
+    try
+        doc.replaceKeyAt("/two", 0, "[&pin red, blue]")
+    catch ValueError error
+        refused += 1
+    end
+    assert refused == 7
+    assert saved.compareText("one") and (saved.metadata() ?? "") == "owner"
+    assert doc.requireNode("/two/b").compareText("two")
+    assert doc.renameEntry("/two", "a", "c")
+    assert doc.requireNode("/two/c").compareText("one")
+    doc.close()
+    auto keyed = yaml.parse("{&saved original: value, alias: *saved}")
+    try
+        keyed.renameEntry("", "original", "other")
+    catch ValueError error
+        refused += 1
+    end
+    assert refused == 8
+    auto alias = keyed.requireNode("/alias").resolveAlias()
+    assert alias != null and alias.compareText("original")
+    keyed.close()
+    println("YAML key rollback ok")
+end

@@ -61,6 +61,10 @@ XL_YAML_API void *xl_yaml_copy_scalar(struct fy_node *node);
 XL_YAML_API void *xl_yaml_emit(void *handle);
 XL_YAML_API void xl_yaml_free(void *output);
 XL_YAML_API int xl_yaml_replace_root(struct XlYamlDocument *document, const char *text, size_t length);
+XL_YAML_API int xl_yaml_mapping_replace_key(void *handle, struct fy_node *mapping, int index,
+                                            const char *source, size_t length);
+XL_YAML_API int xl_yaml_mapping_rename(void *handle, struct fy_node *mapping,
+                                      const char *from, size_t from_length, const char *to, size_t to_length);
 XL_YAML_API int xl_yaml_mapping_set(void *handle, struct fy_node *mapping,
                                   const char *key, size_t key_length, const char *value, size_t value_length);
 XL_YAML_API int xl_yaml_node_set_tag(void *handle, struct fy_node *node,

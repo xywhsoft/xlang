@@ -1,0 +1,16 @@
+import yaml
+
+// Rename a setting without changing its place in a service configuration.
+func main(...)
+    auto config = yaml.parse("{http: {host: localhost, port: 8080, retries: 3}}")
+    if config.renameEntry("/http", "port", "listenPort") then
+        auto listener = config.requireNode("/http/listenPort")
+        println(listener.path(), listener.scalar() ?? "")
+    end
+    assert not config.renameEntry("/http", "port", "listenPort")
+    auto check = yaml.parse(config.emit())
+    auto key = check.requireNode("/http").entries()[1].key
+    assert key != null and key.compareText("listenPort")
+    check.close()
+    config.close()
+end

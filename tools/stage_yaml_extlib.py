@@ -53,7 +53,7 @@ def main():
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--jobs', type=int, default=4)
     parser.add_argument('--runtime-include', type=Path, help='xlang SDK include root for the callback owner ABI')
-    parser.add_argument('--package-version', default='2.17.0')
+    parser.add_argument('--package-version', default='2.18.0')
     args = parser.parse_args()
     host = platform.system()
     if host not in ('Windows', 'Linux') or platform.machine().lower() not in ('x86_64', 'amd64'):
@@ -113,7 +113,8 @@ def main():
              'test/write_comments.xl', 'test/write_comment_errors.xl',
              'test/values.xl', 'test/value_errors.xl', 'test/replace_values.xl', 'test/replace_errors.xl',
              'test/references.xl', 'test/reference_errors.xl',
-             'test/node_metadata.xl', 'test/metadata_lifetime.xl']
+             'test/node_metadata.xl', 'test/metadata_lifetime.xl',
+             'test/rename_keys.xl', 'test/rename_errors.xl']
     (destination / 'test').mkdir()
     for test in tests:
         shutil.copy2(BINDING / test, destination / 'test')

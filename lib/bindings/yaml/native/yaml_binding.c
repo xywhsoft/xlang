@@ -1053,6 +1053,85 @@ fail:
     return -1;
 }
 
+/* Replacing an anchored key would silently break references outside the
+ * mapping. A fragment may have anchors on its children as well. */
+static bool independent_key(struct fy_node *key)
+{
+    if (!key) return false;
+    struct fy_document_iterator *it = fy_document_iterator_create();
+    if (!it) return false;
+    fy_document_iterator_node_start(it, key);
+    struct fy_node *item;
+    bool visited = false;
+    while ((item = fy_document_iterator_node_next(it))) {
+        if (fy_node_is_alias(item) || fy_node_get_anchor(item)) break;
+        visited = true;
+    }
+    fy_document_iterator_destroy(it);
+    return visited && !item;
+}
+
+/* Like set_value, fy_node_pair_set_key in 0.9.6 attaches a node but does
+ * not set its parent. Rebuild the links and the key index before publishing. */
+static int replace_key(XlYamlDocument *document, struct fy_node *mapping, int index,
+                       const char *text, size_t length, bool fragment)
+{
+    if (!xl_yaml_valid(document) || !fy_node_is_mapping(mapping) ||
+        fy_node_document(mapping) != document->document || index < 0) return -1;
+    struct fy_node_pair *original = fy_node_mapping_get_by_index(mapping, index);
+    if (!original || !independent_key(fy_node_pair_key(original))) return -1;
+    XlYamlDocument *draft = xl_yaml_clone(document, NULL);
+    if (!draft) return -1;
+    struct fy_node *target = matching_node(mapping, draft->document);
+    if (!fy_node_is_mapping(target)) goto fail;
+    struct fy_node_pair *slot = fy_node_mapping_get_by_index(target, index);
+    if (!slot) goto fail;
+    FragmentSource *source = NULL;
+    struct fy_node *key = fragment ? build_fragment(draft, text, length, &source)
+                                   : text_node(draft->document, text, length);
+    if (!key) {
+        if (draft->error[0]) {
+            memcpy(document->error, draft->error, sizeof(document->error));
+            document->line = draft->line;
+            document->column = draft->column;
+        }
+        goto fail;
+    }
+    int status = independent_key(key) ? fy_node_pair_set_key(slot, key) : -1;
+    if (finish_edit(draft, key, source, status)) goto fail;
+    XlYamlDocument *fixed = xl_yaml_clone(draft, NULL);
+    if (!fixed) goto fail;
+    xl_yaml_close(draft);
+    commit_copy(document, fixed);
+    return 0;
+fail:
+    xl_yaml_close(draft);
+    return -1;
+}
+
+XL_YAML_API int xl_yaml_mapping_replace_key(void *handle, struct fy_node *mapping, int index,
+                                            const char *source, size_t length)
+{
+    return replace_key(handle, mapping, index, source, length, true);
+}
+
+XL_YAML_API int xl_yaml_mapping_rename(void *handle, struct fy_node *mapping,
+                                      const char *from, size_t from_length, const char *to, size_t to_length)
+{
+    XlYamlDocument *document = handle;
+    if (!xl_yaml_valid(document) || !fy_node_is_mapping(mapping) ||
+        fy_node_document(mapping) != document->document) return -1;
+    if (!to || to_length > YAML_INPUT_LIMIT || memchr(to, 0, to_length)) return -1;
+    struct fy_node *key = text_node(document->document, from, from_length);
+    if (!key) return -1;
+    struct fy_node_pair *pair = fy_node_mapping_lookup_pair(mapping, key);
+    fy_node_free(key);
+    if (!pair) return 0;
+    if (from_length == to_length && !memcmp(from, to, from_length)) return 0;
+    int index = fy_node_mapping_get_pair_index(mapping, pair);
+    return replace_key(document, mapping, index, to, to_length, false) ? -1 : 1;
+}
+
 static int insert_copy(struct fy_document *doc, struct fy_node *sequence, int index,
                        struct fy_node *source)
 {

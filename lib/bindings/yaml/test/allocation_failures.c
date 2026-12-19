@@ -543,6 +543,40 @@ static void checkpoint_lifetime(void)
     }
 }
 
+static void check_key_faults(bool fragment)
+{
+    const char input[] = "{tasks: [{name: old}, {name: old}]}";
+    int offset;
+    for (offset = 1; offset < 32; ++offset) {
+        call_count = fail_allocation = 0;
+        void *doc = xl_yaml_open(input, sizeof(input) - 1);
+        assert(xl_yaml_valid(doc));
+        struct fy_node *mapping = xl_yaml_node(doc, "/tasks/1", 8);
+        struct fy_node *before = xl_yaml_node(doc, "/tasks/1/name", 13);
+        assert(before && mapping && fy_node_get_parent(before) == mapping);
+        fail_allocation = call_count + offset;
+        int status = fragment ? xl_yaml_mapping_replace_key(doc, mapping, 0, "code", 4)
+                              : xl_yaml_mapping_rename(doc, mapping, "name", 4, "code", 4);
+        bool failed = call_count >= fail_allocation;
+        fail_allocation = 0;
+        if (failed) {
+            assert(status < 0);
+            assert(xl_yaml_node(doc, "/tasks/1/name", 13) == before);
+            assert(fy_node_get_parent(before) == mapping);
+            assert(xl_yaml_mapping_rename(doc, mapping, "name", 4, "code", 4) == 1);
+        } else {
+            assert(status == (fragment ? 0 : 1));
+        }
+        struct fy_node *updated = xl_yaml_node(doc, "/tasks/1/code", 13);
+        assert(fy_node_compare_text(updated, "old", 3));
+        assert(fy_node_get_parent(updated) == xl_yaml_node(doc, "/tasks/1", 8));
+        assert(fy_node_compare_text(xl_yaml_node(doc, "/tasks/0/name", 13), "old", 3));
+        xl_yaml_close(doc);
+        if (!failed) break;
+    }
+    assert(offset > 5 && offset < 32);
+}
+
 static void check_replace_faults(bool fragment)
 {
     const char input[] = "{tasks: [{name: old}, {name: old}]}";
@@ -668,6 +702,8 @@ static void check_value_ownership(void)
 
 int main(void)
 {
+    check_key_faults(true);
+    check_key_faults(false);
     check_replace_faults(true);
     check_replace_faults(false);
     check_value_ownership();

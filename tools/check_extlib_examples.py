@@ -138,6 +138,7 @@ OFFLINE = {
         'callbacks': 'YAML callbacks ok',
         'document': 'YAML document ok',
         'lengths': '6 scalars, longest 9 bytes',
+        'migrate_config': '/http/listenPort 8080',
         'route_owners': '/routes/0 platform\n/routes/2 billing',
         'share_retry': 'api 3 attempts\nworker 3 attempts',
         'deploy_override': '/deploy/targets/1 east\nReady 2026.12 # stable',

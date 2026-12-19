@@ -31,6 +31,8 @@ extern "xl_yaml_mapping_value" @header("yaml_tree_abi.h") @no_raise func _mappin
 extern "xl_yaml_replace_root" @no_raise func _replaceRoot(point document, string source, c_size length) as c_int
 extern "xl_yaml_sequence_insert" @header("yaml_tree_abi.h") @no_raise func _sequenceInsert(point document, _NativeNode? sequence, c_int index, string source, c_size length) as c_int
 extern "xl_yaml_sequence_remove" @header("yaml_tree_abi.h") @no_raise func _sequenceRemove(_NativeNode? sequence, c_int index) as c_int
+extern "xl_yaml_mapping_replace_key" @header("yaml_tree_abi.h") @no_raise func _mappingReplaceKey(point document, _NativeNode? mapping, c_int index, string source, c_size length) as c_int
+extern "xl_yaml_mapping_rename" @header("yaml_tree_abi.h") @no_raise func _mappingRename(point document, _NativeNode? mapping, string oldKey, c_size oldLength, string newKey, c_size newLength) as c_int
 extern "xl_yaml_mapping_set" @header("yaml_tree_abi.h") @no_raise func _mappingSet(point document, _NativeNode? mapping, string key, c_size keyLength, string source, c_size length) as c_int
 extern "xl_yaml_mapping_remove" @header("yaml_tree_abi.h") @no_raise func _mappingRemove(point document, _NativeNode? mapping, string key, c_size length) as c_int
 extern "xl_yaml_node_style" @header("yaml_tree_abi.h") @no_raise func _nodeStyle(_NativeNode? node) as c_int
@@ -568,6 +570,22 @@ export class Document
         self._editable()
         if _mappingSet(self.handle, self.nodeAt(path), key, c_size(string.byteLen(key)), source, c_size(string.byteLen(source))) != 0 then
             throw ValueError "Unable to set the YAML mapping entry"
+        end
+        self.revision += 1
+    end
+
+    func renameEntry(string path, string oldKey, string newKey) as bool
+        self._editable()
+        c_int status = _mappingRename(self.handle, self.nodeAt(path), oldKey, c_size(string.byteLen(oldKey)), newKey, c_size(string.byteLen(newKey)))
+        if status < 0 then throw ValueError "Unable to rename the YAML mapping key" end
+        if status > 0 then self.revision += 1 end
+        return status > 0
+    end
+
+    func replaceKeyAt(string path, int index, string source)
+        self._editable()
+        if _mappingReplaceKey(self.handle, self.nodeAt(path), yamlIndex(index), source, c_size(string.byteLen(source))) != 0 then
+            throw ValueError "Unable to replace the YAML mapping key"
         end
         self.revision += 1
     end

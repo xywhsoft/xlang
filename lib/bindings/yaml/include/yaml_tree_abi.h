@@ -83,6 +83,10 @@ int xl_yaml_mapping_value(void *handle, struct fy_node *mapping, const char *key
 int xl_yaml_sequence_insert(void *handle, struct fy_node *sequence,
                             int index, const char *text, size_t length);
 int xl_yaml_sequence_remove(struct fy_node *sequence, int index);
+int xl_yaml_mapping_replace_key(void *handle, struct fy_node *mapping, int index,
+                                            const char *source, size_t length);
+int xl_yaml_mapping_rename(void *handle, struct fy_node *mapping,
+                                      const char *from, size_t from_length, const char *to, size_t to_length);
 int xl_yaml_mapping_set(void *handle, struct fy_node *mapping,
                         const char *key, size_t key_length, const char *text, size_t length);
 int xl_yaml_mapping_remove(void *handle, struct fy_node *mapping, const char *key, size_t length);

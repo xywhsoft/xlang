@@ -40,6 +40,10 @@ doc.close()
 
 ## 更新映射与父节点
 
+[迁移配置](examples/migrate_config.xl) 用 `renameEntry(path, oldKey, newKey)` 把 `port` 改成 `listenPort`，保留原位置和值。两个键按文本处理，空格、冒号和井号会保留。旧键不存在或新旧名称相同时返回 false，原来的节点仍可读取。
+
+`replaceKeyAt(path, index, source)` 按从零开始的位置替换映射键，`source` 是 YAML 片段，可用 `[east, 42]` 等复合键。两种操作均拒绝重复键以及键内含有锚或别名的替换，失败时抛出 `ValueError`。替换键时旧键上的标签、样式和注释不会转移到新键。libfyaml 0.9.6 的 `fy_node_pair_set_key` 不设置新键的父节点，因此成功时会复制整棵树以重建父子关系。请重新查询节点。原生节点的元数据不会复制。
+
 [更新部署目标](examples/deploy_override.xl) 使用 `setValue(path, key, value)` 保存版本标签，标签中的 `#` 按原文保留。使用 `setEntry(path, key, source)` 解析部署区域列表，读取第二个区域的路径 `/deploy/targets/1`。
 
 `setValue` 把键当作文本。键存在时替换原位置的值，键缺失时追加。`setEntry` 接受 YAML 片段，也支持复合键。成功后请重新获取节点，旧引用将失效。两种方式都可以用来替换已有值。
