@@ -25,7 +25,8 @@ int main(void) {
 #endif
     for (size_t i=0; i<xl6StdlibFuncCount; ++i) {
         const XL6_StdlibFunc* f=&xl6StdlibFuncs[i];
-        if (f->ns[0]=='_') continue;
+        if (!XL_INVENTORY && f->ns[0]=='_') continue;
+        if (XL_INVENTORY) printf("S\t%s\n", f->cSymbol ? f->cSymbol : "");
         printf("F\t%s\t%s\t%s\t%s\t%zu\n", f->ns, f->name,
             f->internalName, f->returnType ? f->returnType : "", f->paramCount);
         for (size_t j=0; j<f->paramCount; ++j)
@@ -36,27 +37,42 @@ int main(void) {
     }
     for (size_t i=0; i<xl6StdlibConstCount; ++i) {
         const XL6_StdlibConst* c=&xl6StdlibConsts[i];
-        if (c->ns[0]!='_') printf("C\t%s\t%s\t%s\n", c->ns, c->name, c->value);
+        if (XL_INVENTORY || c->ns[0]!='_') printf("C\t%s\t%s\t%s\n", c->ns, c->name, c->value);
     }
     return ferror(stdout) ? 1 : 0;
 }
 '''
 
 
-def registry(root, cc):
+def registry(root, cc, fragments=None):
     import io
     with tempfile.TemporaryDirectory(prefix="xl-stdlib-reference-") as temporary:
         temporary = Path(temporary)
         source = temporary / "registry.c"
         binary = temporary / ("registry.exe" if os.name == "nt" else "registry")
-        source.write_text(PRODUCER, encoding="utf-8")
+        producer = "#define XL_INVENTORY %d\n" % (fragments is not None) + PRODUCER
+        if fragments is not None:
+            dumps = ['extern const char* %s; printf("X\\t%s\\t%%zu\\n",strlen(%s)); '
+                     'fwrite(%s,1,strlen(%s),stdout); putchar(10);' % ((name,) * 5)
+                     for name in fragments]
+            producer = producer.replace("return ferror", "\n".join(dumps) + "\nreturn ferror")
+        source.write_text(producer, encoding="utf-8")
         subprocess.run([cc, "-std=c11", "-I.", "-I" + str(runtime_directory(root)), "-Isrc", str(source),
                         "src/stdlib/xl6_stdlib_data.c", "-o", str(binary)],
                        cwd=root, check=True)
         stream = io.BytesIO(subprocess.check_output([str(binary)]))
-    functions, constants = [], []
+    functions, constants, classes = [], [], []
+    symbol = ""
     while line := stream.readline():
         fields = line.decode("utf-8").rstrip("\n").split("\t")
+        if fields[0] == "S":
+            symbol = fields[1]
+            continue
+        if fields[0] == "X":
+            classes.append((fields[1], stream.read(int(fields[2])).decode("utf8")))
+            if stream.read(1) != b"\n":
+                raise ValueError("truncated class source")
+            continue
         if fields[0] == "C":
             constants.append(fields[1:])
             continue
@@ -69,7 +85,10 @@ def registry(root, cc):
         body = stream.read(size).decode("utf-8")
         if stream.read(1) != b"\n":
             raise ValueError("truncated declaration record")
-        functions.append((ns, name, internal, result, parameters, body))
+        entry = (ns, name, internal, result, parameters, body)
+        functions.append(entry if fragments is None else (*entry, symbol))
+    if fragments is not None:
+        return functions, constants, classes
     return functions, constants
 
 
