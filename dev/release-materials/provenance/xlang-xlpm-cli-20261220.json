@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "date": "2026-12-20",
+  "configuration": "Release",
+  "platform": "win_x64",
+  "scope": "Local Windows CLI and companion. XGE registry deployed separately through the home repository. No public SDK upload.",
+  "artifacts": {
+    "release/win_x64/xl.exe": {
+      "sha256": "ff961302dd37e4a7cc1d0b2814386016a215854ed4e2236e4bf7effcdc46502e",
+      "bytes": 207360
+    },
+    "release/win_x64/xlpm.exe": {
+      "sha256": "cc2b463442d7f3c6f7a04929cffef11267fb1f8469b94f736c2b572efb50db1b",
+      "bytes": 6945280
+    },
+    "release/win_x64/xlc.dll": {
+      "sha256": "95b7fc69f7e64a888269303d92e52f8391bf667b08cc477214720e1764def4b5",
+      "bytes": 26539008
+    }
+  },
+  "client": "Go 1.26.12, standard library only, CGO disabled, trimpath, -s -w",
+  "linkTimeXlcDllSha256": "25ec0ed083b174478dd72b62bc9a311591cec81bc39e4e6ee44e103e80250a9d",
+  "validationXlcNote": "A concurrent portable SDK update replaced xlc.dll after the CLI link. The recorded validation artifacts and isolated delivery check use the newer installed library.",
+  "websiteCommit": "49ac2d5f14eec3c283cf0094e469fa564e5d7297",
+  "tests": [
+    "go test ./... from cmd/xlpm",
+    "tools/test_xlpm.py (4 tests including project JIT, file integrity, offline restoration and SDK graphs)",
+    "home/tools/test-xge-xlpm.py with TestXadminInterop on disposable xs",
+    "xl pm search and sync against the production HTTPS registry",
+    "zip -> _libzip -> _zlib restored and xl check on win_x64, linux_x64 and android_arm64. Windows JIT executed. No device or Linux execution claimed.",
+    "tools/check_release_delivery.py with isolated companion discovery and unchanged inputs"
+  ],
+  "deliveryChecks": 18,
+  "externalPublishPerformed": false
+}
