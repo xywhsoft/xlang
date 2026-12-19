@@ -41,6 +41,24 @@ await expect(count).toHaveText("1")
 
 点击前检查启用状态、可见范围、遮挡和两帧稳定性。支持普通文本控件的 `fill`、复选框的 `check` 和 `uncheck`。`expect(locator)` 提供文本、数量、值、可见、隐藏、启用、已勾选断言。`count` 和 `isVisible` 即时读取。参见[购物车回归](test/locators.xl)，使用 `--case locators --repeat 100` 可运行重绘与遮挡重复测试。
 
+## 观察接口响应
+
+```xlang
+auto save = page.watchResponse("POST", "/api/save")
+try
+    await page.getByRole("button", "Save").click()
+    auto reply = await save.wait(5000)
+    assert reply.status == 201
+    var result = json.parse(await reply.text())
+finally
+    save.cancel()
+end
+```
+
+触发操作前同步注册观察器，按页面会话、HTTP 方法、精确路径和请求 ID 匹配。路径不含域名、查询和片段。重定向返回匹配请求本身的状态，响应体能否读取取决于浏览器是否仍保留内容。一次 `wait` 无论成功或失败都会注销，触发动作本身失败时用 `finally` 清理。观察器不会重新发送请求。
+
+运行 `python tools/check_xbot_web.py --case network --repeat 100` 验证不同延迟的遮挡、按钮重绘、响应早于等待、客户端存储隔离和服务端写入次数。测试站只监听回环地址。
+
 ## 本地验证
 
 从仓库根目录执行 `python tools/check_xbot_web.py`。可用 `--browser` 指定浏览器，`--ocr` 额外验证已配置模型的内存 OCR，`--jit-only` 只检查和直接运行。测试使用本机临时浏览器和内联页面。运行单个示例时设置 `XLANG_PACKAGE_PATH` 为仓库 `lib/bindings` 的绝对路径，`XCDP_BROWSER` 为浏览器可执行文件绝对路径，运行 `release/win_x64/xl.exe run lib/bindings/xbot.web/examples/device.xl`。

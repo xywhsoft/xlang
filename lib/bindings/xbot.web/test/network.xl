@@ -1,0 +1,55 @@
+from xbot.web import Browser, expect
+
+async func verify()
+    string origin = env.get("XBOT_WEB_ORIGIN") ?? ""
+    auto browser = await Browser.launch(env.get("XCDP_BROWSER") ?? "")
+    try
+        auto context = await browser.newContext()
+        auto page = await context.newPage()
+        auto documents = page.watchResponse("GET", "/")
+        await page.goto(origin + "/")
+        auto document = await documents.wait()
+        assert document.ok() and document.status == 200
+        int runs = int(env.get("XBOT_WEB_REPEAT") ?? "2")
+        int count = 0
+        while count < runs
+            auto save = page.watchResponse("POST", "/api/save")
+            auto unrelated = page.watchResponse("GET", "/api/save")
+            try
+                count += 1
+                await page.getByRole("button", "Save").click()
+                await expect(page.locator("output")).toHaveText(string(count))
+                auto response = await save.wait()
+                assert response.status == 201
+                var data = json.parse(await response.text())
+                assert int(data["count"]) == count
+                if count == 1 then
+                    bool expired = false
+                    try
+                        auto wrong = await unrelated.wait(250)
+                    catch error
+                        expired = string.contains(error.message, "timeout")
+                    end
+                    assert expired
+                end
+            finally
+                save.cancel()
+                unrelated.cancel()
+            end
+        end
+        var stored = await page.evaluate("localStorage.setItem('case','one'); document.cookie='case=one'; true")
+        auto second = await browser.newContext()
+        auto another = await second.newPage()
+        await another.goto(origin + "/")
+        var isolated = await another.evaluate("localStorage.getItem('case') === null && document.cookie === ''")
+        assert bool(isolated)
+        await second.close()
+        var stillHere = await page.evaluate("localStorage.getItem('case')")
+        assert string(stillHere) == "one"
+        println("xbot.web network and isolation ok")
+    finally
+        await browser.close()
+    end
+end
+
+await verify()

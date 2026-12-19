@@ -41,6 +41,11 @@ export class Page
         return Locator(self, "role", role, name)
     end
 
+    func watchResponse(string method, string path) as ResponseWatch
+        self.requireOpen()
+        return ResponseWatch(self.session, method, path)
+    end
+
     async func initialize(int width, int height)
         var enabled = await self.session.send("Page.enable")
         var events = await self.session.send("Page.setLifecycleEventsEnabled", {"enabled":true})
@@ -75,7 +80,7 @@ export class Page
             if result["loaderId"] == null or waitUntil == "commit" then return end
             string expected = waitUntil == "load" ? "load" : "DOMContentLoaded"
             while true
-                auto event = self.session.connection.waitEvent(lifecycle, deadline - int(time.monotonic()))
+                auto event = await self.session.connection.waitEventAsync(lifecycle, deadline - int(time.monotonic()))
                 var state = event.params
                 if string(state["loaderId"]) == string(result["loaderId"]) and string(state["frameId"]) == string(result["frameId"]) and string(state["name"]) == expected then
                     return

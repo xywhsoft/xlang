@@ -1,10 +1,76 @@
 """Check xbot.web source packages and real disposable Chromium profiles."""
 import argparse
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
 import os
 from pathlib import Path
 import subprocess
+import threading
 
 from check_xcdp import BINDINGS, ROOT, XL, browser_path, workspace
+
+
+@contextmanager
+def test_site(expected_writes):
+    lock = threading.Lock()
+
+    class Site(BaseHTTPRequestHandler):
+        def reply(self, status, body, mime):
+            self.send_response(status)
+            self.send_header("Content-Type", mime)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):
+            if self.path == "/":
+                self.reply(200, b"""<!doctype html><meta charset=utf-8>
+                    <div id=form></div><output>0</output>
+                    <script>
+                    const panel = document.querySelector('#form');
+                    function render(count) {
+                      panel.innerHTML = '<button>Save</button><div style="position:fixed;inset:0"></div>';
+                      const mask = panel.lastChild;
+                      setTimeout(() => panel.firstChild.replaceWith(panel.firstChild.cloneNode(true)), 10);
+                      setTimeout(() => mask.remove(), 25 + (count * 37 % 90));
+                    }
+                    render(0);
+                    panel.onclick = async (event) => {
+                      if (!event.target.matches('button')) return;
+                      const result = await fetch('/api/save?from=button', {method: 'POST'});
+                      const data = await result.json();
+                      render(data.count);
+                      document.querySelector('output').textContent = data.count;
+                    }
+                    </script>""", "text/html")
+            else:
+                self.reply(404, b"missing", "text/plain")
+
+        def do_POST(self):
+            if self.path != "/api/save?from=button":
+                self.reply(404, b"missing", "text/plain")
+                return
+            with lock:
+                self.server.writes += 1
+                count = self.server.writes
+            self.reply(201, json.dumps(dict(count=count)).encode(), "application/json")
+
+        def log_message(self, *args):
+            pass
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Site) as server:
+        server.writes = 0
+        worker = threading.Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+        try:
+            yield f"http://127.0.0.1:{server.server_port}"
+        finally:
+            server.shutdown()
+            worker.join()
+        if server.writes != expected_writes:
+            raise AssertionError(f"expected {expected_writes} writes, received {server.writes}")
+        print(f"server verified {server.writes} writes", flush=True)
 
 
 def main():
@@ -14,12 +80,12 @@ def main():
     parser.add_argument("--jit-only", action="store_true")
     parser.add_argument("--ocr", action="store_true")
     parser.add_argument("--repeat", type=int, default=2, help="cart iterations, no retries")
-    parser.add_argument("--case", choices=["browser", "device", "ocr", "locators"])
+    parser.add_argument("--case", choices=["browser", "device", "ocr", "locators", "network"])
     options = parser.parse_args()
     if not 1 <= options.repeat <= 1000:
         parser.error("--repeat must be in 1..1000")
     browser = options.browser or browser_path()
-    cases = ["browser", "device", "locators"]
+    cases = ["browser", "device", "locators", "network"]
     if options.ocr:
         cases.append("ocr")
     if options.case:
@@ -32,7 +98,12 @@ def main():
 
         def run(*args):
             print("+", *args, flush=True)
-            subprocess.run(args, cwd=ROOT, env=env, check=True, timeout=180 + 10 * options.repeat)
+            if case == "network" and (len(args) == 1 or args[1] == "run"):
+                with test_site(options.repeat) as origin:
+                    subprocess.run(args, cwd=ROOT, env=dict(env, XBOT_WEB_ORIGIN=origin),
+                                   check=True, timeout=180 + 10 * options.repeat)
+            else:
+                subprocess.run(args, cwd=ROOT, env=env, check=True, timeout=180 + 10 * options.repeat)
             pending = list(work.glob("xbot-web-*"))
             if pending:
                 raise RuntimeError(f"browser profiles not released: {pending}")

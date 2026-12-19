@@ -1,0 +1,94 @@
+import xcdp
+
+// HTTP(S) paths exclude the authority, query and fragment. CDP delivers
+// canonical URLs, so an exact path does not accidentally match a prefix.
+func requestPath(string url) as string
+    int scheme = string.indexOf(url, "://")
+    if scheme < 0 then return "" end
+    string address = string.slice(url, scheme + 3, string.byteLen(url) - scheme - 3)
+    int slash = string.indexOf(address, "/")
+    if slash < 0 then return "/" end
+    string target = string.slice(address, slash, string.byteLen(address) - slash)
+    return string.split(string.split(target, "?")[0], "#")[0]
+end
+
+export class Response
+    int status
+    string url
+    string mimeType
+    string requestId
+    private xcdp.CdpSession session
+
+    create(xcdp.CdpSession session, string requestId, var data)
+        self.session = session
+        self.requestId = requestId
+        self.status = int(data["status"])
+        self.url = string(data["url"])
+        self.mimeType = string(data["mimeType"])
+    end
+
+    func ok() as bool
+        return self.status >= 200 and self.status < 300
+    end
+
+    async func body(int timeoutMs = 5000) as bytes
+        var result = await self.session.send("Network.getResponseBody", {"requestId":self.requestId}, timeoutMs)
+        string value = string(result["body"])
+        if bool(result["base64Encoded"]) then return codec.base64Decode(value) end
+        return encoding.encodeUtf8(value)
+    end
+
+    async func text(int timeoutMs = 5000) as string
+        bytes content = await self.body(timeoutMs)
+        return encoding.decodeUtf8(content)
+    end
+end
+
+// The watch is registered synchronously. Match a request and its reply on
+// the same session, even if both events arrive before the triggering click returns.
+export class ResponseWatch
+    private xcdp.CdpSession session
+    private xcdp.CdpWatch events
+    private string method
+    private string path
+
+    create(xcdp.CdpSession session, string method, string path)
+        if method == "" or not string.startsWith(path, "/") then throw ValueError "expected an HTTP method and path" end
+        self.session = session
+        self.method = method
+        self.path = path
+        self.events = session.watch("*")
+    end
+
+    func cancel()
+        self.events.cancel()
+    end
+
+    async func wait(int timeoutMs = 5000) as Response
+        int deadline = int(time.monotonic()) + timeoutMs
+        var matching = {}
+        try
+            while true
+                auto event = await self.session.connection.waitEventAsync(self.events, timeLeft(deadline))
+                var data = event.params
+                if event.method == "Network.requestWillBeSent" then
+                    string id = string(data["requestId"])
+                    if data["redirectResponse"] != null and matching[id] == true then
+                        return Response(self.session, id, data["redirectResponse"])
+                    end
+                    var request = data["request"]
+                    matching[id] = string(request["method"]) == self.method and requestPath(string(request["url"])) == self.path
+                elseif event.method == "Network.responseReceived" or event.method == "Network.loadingFailed" then
+                    string id = string(data["requestId"])
+                    if matching[id] == true then
+                        if event.method == "Network.loadingFailed" then throw IOError string(data["errorText"]) end
+                        return Response(self.session, id, data["response"])
+                    end
+                end
+            end
+        finally
+            self.cancel()
+        end
+        throw RuntimeError "response unavailable"
+    end
+end
