@@ -34,7 +34,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 511 个、Linux x64 有 509 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 512 个、Linux x64 有 510 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -55,7 +55,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | Jieba | [2.8.0](../dev/release-materials/provenance/extlib-api-parity-jieba-ranges-20261219.json) | 23 | 23 |
 | PDF | [2.12.0](../dev/release-materials/provenance/extlib-api-parity-pdf-scanlines-20261219.json) | 31 | 31 |
 | Sciter | [2.20.0](../dev/release-materials/provenance/extlib-api-parity-sciter-variables-20261219.json) | 58 | 58 |
-| 独立 WebView | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-webview-reentrant-20261219.json) | 18 | 18 |
+| 独立 WebView | [2.8.0](../dev/release-materials/provenance/extlib-api-parity-webview-native-close-20261220.json) | 19 | 19 |
 | libusb | [2.18.0](../dev/release-materials/provenance/extlib-api-parity-libusb-wait-20261219.json) | 19 | 19 |
 
 运行 [`python tools/check_extlib_parity_progress.py`](../tools/check_extlib_parity_progress.py)
@@ -927,6 +927,12 @@ Windows x64 和 Linux x64 各通过 25 个静态检查、JIT 和独立 AOT 用�
 沿用 C API 常量。状态宏对应 `succeeded()` 和 `failed()`。
 绑定和调度持有各自闭包，原生排队回调保存标识。窗口销毁时清理注册和
 等待调度的闭包。解绑时正在执行的回调持有独立的调用期引用。
+
+### 独立 WebView 2.8.0 系统关闭和脚本注册期间的投递
+
+[装箱单范例](../lib/bindings/webview/examples/order_preview.xl)在更新另一窗口前检查 `isOpen()`。GUI 线程确认顶层窗口已关闭后拒绝新的页面操作，保留底层对象到显式释放。WebView2 注册脚本时会处理队列消息，应用回调延后到注册完成再按序投递。
+
+[双端各 19 项验收](../dev/release-materials/provenance/extlib-api-parity-webview-native-close-20261220.json)用 Win32 关闭消息和 GTK 销毁信号验证共享循环、迟到回调和最后一个窗口关闭。修复前在注册脚本时关闭窗口两次超时。修复后 Windows 增强版主套件另一次双窗口初始化失败，沿用原包单独指定浏览器数据目录后全套通过，原因未定。Windows 原版后端同样通过 19 项。仍待验证人工关闭与后台线程重叠的其他情形。
 
 ### 独立 WebView 2.7.0 回调保留期间解绑
 
