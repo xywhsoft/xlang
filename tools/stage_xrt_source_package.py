@@ -72,7 +72,8 @@ def stage(name, root):
     if target.exists() or target.is_symlink():
         raise ValueError(f"use a fresh package slot: {target} already exists")
     with TemporaryDirectory(prefix=f".{name}-", dir=root) as scratch:
-        staging = Path(scratch) / name
+        # Match the resolved inputs even for relative roots and Windows short paths.
+        staging = Path(scratch).resolve() / name
         staging.mkdir()
         shutil.copy2(manifest_file, staging)
         shutil.copy2(source / "README.md", staging)
@@ -98,10 +99,12 @@ def stage(name, root):
             encoding="utf-8", newline="\n",
         )
         artifact = manifest["artifact"]
-        for part in ("cSources", "xlSources", "includeDirs"):
-            for entry in artifact.get(part, []):
+        sources = [*artifact.get("cSources", []), *artifact.get("xlSources", [])]
+        sources.extend(group["source"] for group in artifact.get("cSourceGroups", []))
+        for entries, check in ((sources, Path.is_file), (artifact.get("includeDirs", []), Path.is_dir)):
+            for entry in entries:
                 path = (staging / entry).resolve()
-                if not path.is_relative_to(staging) or not path.exists():
+                if not path.is_relative_to(staging) or not check(path):
                     raise ValueError(f"{name} declares an unavailable package input: {entry}")
         staging.rename(target)
     return target
