@@ -114,20 +114,25 @@ def main():
         parser.error('Set CC or put GCC on PATH.')
     include_recipe = xge / 'config/includes.rsp'
     fixture = ROOT / 'ide/tests/lsp_native_viewport.c'
-    proxy = xge / 'tests/xui/xui_test_proxy.c'
+    config = sdk / 'xge_build_config.h'
+    font = Path(os.environ.get('XIDE_VIEWPORT_FONT') or
+                (Path(os.environ['WINDIR']) / 'Fonts/consola.ttf' if windows else
+                 '/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf'))
+    if not font.is_file():
+        parser.error('Set XIDE_VIEWPORT_FONT to the path of a TrueType font.')
     image = sdk / ('xge.dll' if windows else 'libxge.so')
     library = sdk / 'xge.lib' if windows else image
     ide_source = ROOT / 'ide/src'
     xrt_config = xge / 'extlibs/xrt/xrt_config.h'
     paint_sources = (ide_source / 'editor/lsp_coordinates.c', ide_source / 'platform/text_utf.c') if args.paint else ()
     paint_headers = (*[path.with_suffix('.h') for path in paint_sources], xrt_config) if args.paint else ()
-    inputs = (fixture, proxy, proxy.with_suffix('.h'), include_recipe, xge / 'include/xui.h',
+    inputs = (fixture, config, font, include_recipe, xge / 'include/xui.h',
               image, library, server, *paint_sources, *paint_headers)
     protected = {str(path): digest(path) for path in inputs}
     out.mkdir()
     tmp = out / 'tmp'
     tmp.mkdir()
-    env = dict(os.environ, TEMP=str(tmp), TMP=str(tmp), TMPDIR=str(tmp))
+    env = dict(os.environ, XIDE_VIEWPORT_FONT=str(font.resolve()), TEMP=str(tmp), TMP=str(tmp), TMPDIR=str(tmp))
     lib_path = 'PATH' if windows else 'LD_LIBRARY_PATH'
     env[lib_path] = str(sdk) + os.pathsep + env.get(lib_path, '')
     libraries = (['-lws2_32', '-liphlpapi', '-lgdi32', '-luser32', '-lshell32', '-lopengl32',
@@ -137,7 +142,7 @@ def main():
     command = [compiler, '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-Wno-unused-parameter',
                '-Wno-unused-function', '-Wno-cast-function-type', '-DXGE_DLL', '-DXUI_DLL', '-DXGE_DEBUGMODE=0',
                *([] if windows else ['-D_GNU_SOURCE=1']), *shlex.split(include_recipe.read_text(encoding='utf-8')),
-               *paint_flags, '-I' + str(proxy.parent), str(fixture), str(proxy), *map(str, paint_sources),
+               '-include', str(config), *paint_flags, str(fixture), *map(str, paint_sources),
                str(library), '-lm', *libraries, '-o', str(executable)]
     proof = dict(status='failed', protected=protected, compile=command, viewports=[])
     try:

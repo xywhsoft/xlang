@@ -1,5 +1,6 @@
 #include "xui.h"
-#include "xui_test_proxy.h"
+#include "xge.h"
+#include <stdlib.h>
 
 #include <stdio.h>
 #include <string.h>
@@ -32,26 +33,18 @@ static int capture(xui_widget editor, const char* scene)
 
 #if defined(XIDE_TEST_NATIVE_INLAY)
 enum { HINT_CAPACITY = 64, LABEL_CAPACITY = 128 };
-static xui_draw_text_proc baseDraw;
-static char painted[HINT_CAPACITY][LABEL_CAPACITY];
-static int paintedCount;
+static xui_surface target;
+typedef unsigned char frame[480][640][4];
+static frame baseline, actual;
 
-static int collectLabel(xui_proxy proxy, xui_draw_context draw,
-    const xui_text_item_t* item, xui_rect_t box, uint32_t color, uint32_t flags)
+static int paint(xui_context context, xui_widget editor, frame pixels)
 {
-    if (item && item->sText && item->iTextSize >= 2 && !memcmp(item->sText, ": ", 2)) {
-        if (paintedCount >= HINT_CAPACITY || item->iTextSize >= LABEL_CAPACITY) return XUI_ERROR_LIMIT_EXCEEDED;
-        memcpy(painted[paintedCount], item->sText, (size_t)item->iTextSize);
-        painted[paintedCount++][item->iTextSize] = '\0';
-    }
-    return baseDraw(proxy, draw, item, box, color, flags);
-}
-
-static int paint(xui_context context, xui_widget editor)
-{
-    paintedCount = 0;
-    int status = xuiWidgetInvalidate(editor, XUI_WIDGET_DIRTY_RENDER | XUI_WIDGET_DIRTY_CACHE);
-    return status == XUI_OK ? xuiRenderPrepare(context) : status;
+    xui_rect_i_t full = {0,0,640,480};
+    CHECK(OK(xuiLayout(context)));
+    CHECK(OK(xuiWidgetInvalidate(editor, XUI_WIDGET_DIRTY_RENDER | XUI_WIDGET_DIRTY_CACHE)));
+    CHECK(OK(xuiSurfaceClear(target, 0)) && OK(xuiRender(context, target, &full, 1)));
+    CHECK(OK(xuiSurfaceReadRGBA(target, pixels, 640 * 4)));
+    return 0;
 }
 
 static int applyAndPaint(xui_context context, xui_widget editor, FILE* batches, const char* scene)
@@ -77,9 +70,24 @@ static int applyAndPaint(xui_context context, xui_widget editor, FILE* batches, 
         CHECK(xideCodeDocumentLspToOffset(document, row, column, &offset));
         hints[i] = (xui_code_inlay_hint_t){sizeof(hints[i]), offset, labels[i] + prefix + 1};
     }
+    /* Prove that each server label contributes pixels. Substitute one label
+     * at a time, keeping document version, fold state and viewport fixed. */
     CHECK(OK(xuiCodeEditApplyInlayHints(editor, version, hints, count)));
-    CHECK(OK(paint(context, editor)) && paintedCount == count);
-    for (int i = 0; i < count; ++i) CHECK(!strcmp(painted[i], hints[i].sLabel));
+    CHECK(!paint(context, editor, actual));
+    CHECK(!paint(context, editor, baseline));
+    for (int i = 0; i < count; ++i) {
+        const char* saved = hints[i].sLabel;
+        hints[i].sLabel = ": WWWW";
+        CHECK(OK(xuiCodeEditApplyInlayHints(editor, version, hints, count)));
+        CHECK(!paint(context, editor, actual));
+        if (!memcmp(actual, baseline, sizeof(actual))) {
+            fprintf(stderr,"hint %d (%s) has no visible pixels in %s\n",i,saved,scene);
+            return 1;
+        }
+        hints[i].sLabel = saved;
+    }
+    CHECK(OK(xuiCodeEditApplyInlayHints(editor, version, hints, count)));
+    CHECK(!paint(context, editor, actual) && !memcmp(actual, baseline, sizeof(actual)));
     printf("{\"scene\":\"%s\",\"version\":%u,\"painted\":%d}\n", scene, version, count);
     return 0;
 }
@@ -103,18 +111,21 @@ int main(int argc, char** argv)
     CHECK(complete && size > 0);
     source[size] = '\0';
 
-    xui_test_proxy_state_t proxy;
-    xuiTestProxyInit(&proxy);
-#if defined(XIDE_TEST_NATIVE_INLAY)
-    baseDraw = proxy.tProxy.drawText;
-    if (batches != NULL) proxy.tProxy.drawText = collectLabel;
-#endif
+    xge_desc_t app = {.iWidth=640,.iHeight=480,.iRunMode=XGE_RUN_MANUAL,.iFlags=XGE_INIT_OFFSCREEN};
+    xge_graphics_context graphics = NULL;
+    CHECK(xgeInit(&app)==XGE_OK);
+    CHECK(xgeGraphicsContextCreateOffscreenOwned(&graphics,640,480,NULL)==XGE_OK);
+    CHECK(xgeBegin()==XGE_OK);
     xui_context context = NULL;
     xui_widget root = NULL, editor = NULL;
     xui_font font = NULL;
-    CHECK(OK(xuiCreate(&context)) && OK(xuiSetProxy(context, &proxy.tProxy)));
+    CHECK(OK(xuiCreate(&context)));
     CHECK(OK(xuiInputViewport(context, 640, 480)));
-    CHECK(OK(proxy.tProxy.fontLoadFile(&proxy.tProxy, &font, "Viewport.ttf", 16, 0)));
+    CHECK(OK(xuiContextXgeLoadFont(context, &font, getenv("XIDE_VIEWPORT_FONT"), 16, XUI_FONT_FORMAT_TTF)));
+#if defined(XIDE_TEST_NATIVE_INLAY)
+    xui_surface_desc_t spec = {.iWidth=640,.iHeight=480,.iFlags=XUI_SURFACE_USAGE_TARGET};
+    CHECK(OK(xuiSurfaceCreate(context, &target, &spec)));
+#endif
     CHECK(OK(xuiWidgetCreate(context, &root)) && OK(xuiSetRootWidget(context, root)));
     CHECK(OK(xuiWidgetSetLayoutType(root, XUI_LAYOUT_MANUAL)));
     xui_code_edit_desc_t desc = {.iSize = sizeof(desc), .pFont = font, .sText = source};
@@ -154,7 +165,9 @@ int main(int argc, char** argv)
         xui_code_inlay_hint_t stale = {sizeof(stale), 0, ": stale"};
         uint32_t version = xuiCodeDocumentGetVersion(document);
         CHECK(xuiCodeEditApplyInlayHints(editor, version - 1, &stale, 1) == XUI_ERROR_INVALID_STATE);
-        CHECK(OK(paint(context, editor)) && paintedCount == 0);
+        CHECK(!paint(context, editor, baseline));
+        CHECK(OK(xuiCodeEditApplyInlayHints(editor, version, NULL, 0)));
+        CHECK(!paint(context, editor, actual) && !memcmp(actual, baseline, sizeof(actual)));
     }
 #endif
     CHECK(SCENE("edited") == 0);
@@ -166,7 +179,12 @@ int main(int argc, char** argv)
     }
 #endif
 
-    xuiDestroy(context);
-    proxy.tProxy.fontDestroy(&proxy.tProxy, font);
+#if defined(XIDE_TEST_NATIVE_INLAY)
+    CHECK(OK(xuiSurfaceReleaseChecked(target)));
+#endif
+    CHECK(OK(xuiDestroyChecked(context)));
+    CHECK(OK(xuiFontReleaseChecked(font)));
+    CHECK(xgeEnd()==XGE_OK && xgeGraphicsContextReleaseChecked(graphics)==XGE_OK);
+    CHECK(xgeUnitChecked()==XGE_OK);
     return 0;
 }
