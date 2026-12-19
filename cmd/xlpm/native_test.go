@@ -47,6 +47,11 @@ func TestNativeSet(t *testing.T) {
 	c.Dry = true
 	c.Preview = true
 	preview := c.run().(map[string]any)
+	changes := preview["nativeChanges"].([]map[string]string)
+	if len(changes) != 1 || changes[0]["target"] != "win_x64" || changes[0]["name"] != "demo.wave" || changes[0]["license"] != "MIT" ||
+		changes[0]["sha256"] != hash(selectArchive(set, "win_x64")) {
+		t.Fatalf("incorrect native consent scope: %#v", changes)
+	}
 	c.Expect = preview["fingerprint"].(string)
 	c.Dry = false
 	c.Preview = false
@@ -59,6 +64,12 @@ func TestNativeSet(t *testing.T) {
 	c.Arg = ""
 	c.Offline = true
 	must(os.Remove(pack.Out))
+	c.Dry, c.Preview, c.Native = true, true, false
+	changes = c.run().(map[string]any)["nativeChanges"].([]map[string]string)
+	if len(changes) != 1 || changes[0]["target"] != "linux_x64" || changes[0]["sha256"] != hash(selectArchive(set, "linux_x64")) {
+		t.Fatalf("already locked target requested approval again: %#v", changes)
+	}
+	c.Dry, c.Preview, c.Native = false, false, true
 	l := c.run().(Lock)
 	left, right := l.Targets["win_x64"]["demo.wave"], l.Targets["linux_x64"]["demo.wave"]
 	if left.SetDigest != hash(set) || right.SetDigest != left.SetDigest || left.Digest == right.Digest {

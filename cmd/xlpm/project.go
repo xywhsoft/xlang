@@ -36,6 +36,7 @@ type solver struct {
 	active     map[string]bool
 	singleton  map[string]string
 	sets       map[string]string
+	changes    []map[string]string
 }
 
 func (c Options) sdkRoot(name string) string {
@@ -134,8 +135,14 @@ func (s *solver) visit(r Reference, chain string) {
 	node.Native = pkg.native()
 	node.Bytes = len(raw)
 	node.Depends = pkg.Dependencies
-	if node.Native && node.Source != "sdk" && node.Digest != previous.Digest && !s.Native && !s.Dry {
-		panic(fmt.Errorf("%s contains native code. Review with --dry-run and explicitly pass --allow-native", path))
+	if node.Native && node.Source != "sdk" && node.Digest != previous.Digest {
+		require(s.Native || s.Dry, "%s contains native code. Review with --dry-run and explicitly pass --allow-native", path)
+		if s.Preview {
+			s.changes = append(s.changes, map[string]string{
+				"target": s.Target, "name": name, "version": node.Version, "source": node.Source,
+				"sha256": node.Digest, "license": strings.Join(strings.Fields(pkg.License), " "),
+			})
+		}
 	}
 	if s.Locked {
 		require(bytes.Equal(pretty(previous), pretty(node)), "%s would change locked package", path)
@@ -438,6 +445,7 @@ func (c Options) project() any {
 			sets[key] = n.SetDigest
 		}
 	}
+	changes := []map[string]string{}
 	for _, t := range sorted(l.Targets) {
 		validateTargets([]string{t})
 		if c.Locked && t != c.Target && c.Command != "export" {
@@ -455,6 +463,7 @@ func (c Options) project() any {
 			require(bytes.Equal(pretty(s.graph), pretty(l.Targets[t])), "unexpected entries in lock")
 		}
 		l.Targets[t] = s.graph
+		changes = append(changes, s.changes...)
 		s.bindSupport(store, &l, contents)
 		for name := range s.graph {
 			require(!exists(filepath.Join(dir, name, manifest)), "project folder shadows locked package: %s", name)
@@ -479,7 +488,7 @@ func (c Options) project() any {
 		digest := hash(pretty([]any{file, c.Command, c.Target, hash(raw), hash(old), refs, l}))
 		require(c.Expect == "" || digest == c.Expect, "project, lock or resolved packages changed after preview")
 		if c.Preview {
-			return map[string]any{"fingerprint": digest, "direct": refs, "lock": l}
+			return map[string]any{"fingerprint": digest, "direct": refs, "lock": l, "nativeChanges": changes}
 		}
 	}
 	if c.Dry {
