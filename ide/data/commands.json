@@ -1,6 +1,6 @@
 {
   "format": "xlang-command-catalog-1",
-  "compilerSha256": "cd59315734a67bc7b5be410b12a572c5f02279729eb08da54b294dd2881ed11e",
+  "compilerSha256": "1e5f267558e5b198ea521ac9a8974056d423106c70334e14c47d8b464adeedac",
   "sources": [
     {
       "path": "docs/HTTP标准库实施与验收.md",
@@ -705910,13 +705910,13 @@
     }
   ],
   "binding": {
-    "sourceRevision": "68db1316d44d475192c9f84ab258f130fb3153cf",
+    "sourceRevision": "8b913a94c7d1225f8d87c330134fdf71b43b5da3",
     "compilerFiles": {
-      "xl.exe": "cd59315734a67bc7b5be410b12a572c5f02279729eb08da54b294dd2881ed11e",
+      "xl.exe": "1e5f267558e5b198ea521ac9a8974056d423106c70334e14c47d8b464adeedac",
       "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
       "xlc.dll": "1a9b9d0d4d9ff73f7f65d30064012db8b1b054c17a71048c20b1d9cbe01152ea"
     },
-    "releaseReportSha256": "ea74497338545e0148a823df19f7dbc3d4ddbe7fe9fe70d4bcaf26d489451521"
+    "releaseReportSha256": "cfe42feeee0ebcad43de9937a0d77279f04b2c579d78782421bd819667841d71"
   },
   "apiInventory": {
     "functions": [
