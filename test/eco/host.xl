@@ -1,0 +1,24 @@
+extern "install_test_host" @no_raise func installHost() as int
+extern "test_uri_calls" @no_raise func uriCalls() as int
+
+func main(...) as int
+    assert installHost() == 1
+    assert app.hasService("openUri")
+    assert not app.hasService("no.such.service")
+    assert app.openUri("https://example.invalid/test")
+    assert uriCalls() == 1
+    assert not app.openUri("https://example.invalid/rejected")
+    assert uriCalls() == 2
+    bool invalid = false
+    try
+        app.openUri("file:///tmp")
+    catch e
+        invalid = true
+    end
+    assert invalid and uriCalls() == 2
+    assert path.isAbs(app.resourceDir())
+    assert app.dataDir() == app.dataDir(true)
+    assert app.dataDir() != app.cacheDir()
+    println("APP_HOST_OK")
+    return 0
+end

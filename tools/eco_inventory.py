@@ -134,7 +134,18 @@ def probe(task):
         return name, target, dict(state=state, diagnostic=msg[:600] if proc.returncode else "")
 
 
+def probe_identity(sdk):
+    paths = ["xl.exe", "xl.dll", "xlc.dll"] if os.name == "nt" else ["xl", "libxl.so", "libxlc.so"]
+    roots = [Path("extlibs"), Path("toolchains/packages/common")]
+    roots.extend(Path("toolchains/targets") / t / "extlibs" for t in TARGETS)
+    manifests = {p.relative_to(sdk).as_posix(): sha(p)
+                 for base in roots for p in (sdk / base).glob("*/" + MANIFEST)}
+    return dict(compiler={name: sha(sdk / name) for name in paths if (sdk / name).is_file()},
+                manifests=hashlib.sha256(json.dumps(manifests, sort_keys=True).encode()).hexdigest())
+
+
 def inventory(sdk, cc, mode, jobs):
+    identity = probe_identity(sdk)
     base = sdk / "extlibs"
     packages = installed(base)
     common = installed(sdk / "toolchains/packages/common")
@@ -160,9 +171,16 @@ def inventory(sdk, cc, mode, jobs):
                 tasks.append((sdk, name, t, mode == "candidate" and t != "native"))
     with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
         for name, target, evidence in pool.map(probe, tasks):
+            if mode == "installed" and target in ("linux_x64", "android_arm64") and \
+                    not records[name]["installed"][target] and evidence["state"] == "failed" and \
+                    f"cannot resolve import '{name}'" in evidence["diagnostic"]:
+                evidence["state"] = "missing"
             records[name]["evidence"][target] = evidence
+    registry = registry_rows(cc)
+    if identity != probe_identity(sdk):
+        raise ValueError("SDK changed during probe")
     return dict(format="xlang-inventory-1", date=datetime.date.today().isoformat(),
-                host=os.name, probe=mode, packages=records, stdlib=registry_rows(cc))
+                host=os.name, probe=mode, identity=identity, packages=records, stdlib=registry)
 
 
 if __name__ == "__main__":
