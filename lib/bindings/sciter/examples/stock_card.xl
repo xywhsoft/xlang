@@ -1,0 +1,68 @@
+import sciter
+
+class Inventory
+    bool waiting
+    bytes record
+
+    func serve(sciter.ResourceView view)
+        if view.code() != sciter.SC_LOAD_DATA then return end
+        auto code, uri = sciter.resourceUri(view)
+        if code == 0 and uri != null then
+            if string.indexOf(uri, "sciter:") == 0 then return end
+            if uri == "app://warehouse/av21.bin" then
+                // Two little-endian counts, 42 on hand and 9 reserved.
+                assert view.supply(b"\x2a\x00\x09\x00") == sciter.REQUEST_OK
+                return
+            end
+        end
+        view.discard()
+    end
+
+    func receive(sciter.EventView view)
+        auto rc, uri = sciter.arrivalUri(view)
+        if rc != 0 or uri == null or uri != "app://warehouse/av21.bin" then return end
+        auto status, kind, response, size = view.arrival()
+        if status != 0 or (response != 0 and response != 200) or size != 4 then return end
+        auto read, data = sciter.arrivalBytes(view)
+        if read == 0 and data != null then self.record = data end
+    end
+end
+
+func main(...)
+    auto engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto window = sciter.Window(sciter.enginePath(engines))
+    auto stock = Inventory()
+    stock.record = b""
+    try
+        assert window.loadHtml("<body>Checking AV-21 inventory...</body>") == sciter.HV_OK
+        assert window.onResource(func(sciter.ResourceView view)
+            stock.serve(view)
+        end) == sciter.REQUEST_OK
+        auto rc, root = window.rootElement()
+        if rc != 0 or root == null then throw RuntimeError "Missing inventory page" end
+        auto listen, sub = root.subscribe(func(sciter.EventView view) as c_int
+            if view.group() == sciter.HANDLE_DATA_ARRIVED then
+                stock.receive(view)
+                if stock.waiting then window.close() end
+            elseif view.group() == sciter.HANDLE_TIMER then
+                window.close()
+            end
+            return 0
+        end, sciter.HANDLE_DATA_ARRIVED | sciter.HANDLE_TIMER)
+        if listen != 0 or sub == null then throw RuntimeError "Cannot listen for stock data" end
+        assert root.requestData("app://warehouse/av21.bin") == sciter.SCDOM_OK
+        // Some engines deliver the record before requestData returns.
+        if stock.record.length == 0 then
+            stock.waiting = true
+            assert root.setTimer(5000, 1) == sciter.SCDOM_OK
+            window.run()
+        end
+    finally
+        window.close()
+    end
+
+    auto data = stock.record
+    if data.length != 4 then throw RuntimeError "Missing stock record" end
+    int available = int(data[0]) + 256 * int(data[1]) - int(data[2]) - 256 * int(data[3])
+    println("AV-21 available", available)
+end

@@ -106,6 +106,35 @@ XL_EXPORT int xl_sciter_event_behavior_name(const xl_sciter_event_view *view, vo
     return view ? view->ops->behavior_name(view, data, length) : XL_SCITER_CLOSED;
 }
 
+XL_EXPORT int xl_sciter_event_arrival(const xl_sciter_event_view *view, unsigned *type, unsigned *status, unsigned *size)
+{
+    *type = *status = *size = 0;
+    return view ? view->ops->arrival(view, type, status, size) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_event_arrival_uri(const xl_sciter_event_view *view, void **data, size_t *length)
+{
+    *data = nullptr;
+    *length = 0;
+    return view ? view->ops->arrival_uri(view, data, length) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_event_arrival_bytes(const xl_sciter_event_view *view, void **data, size_t *length, int *present)
+{
+    *data = nullptr;
+    *length = 0;
+    *present = 0;
+    return view ? view->ops->arrival_bytes(view, data, length, present) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_event_request_data(void *element, const char *url, size_t length, unsigned type, void *source)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    auto *origin = static_cast<SciterDomHandle *>(source);
+    if (wrapped && origin && wrapped->ops != origin->ops) return XL_SCITER_WRONG_ENGINE;
+    return wrapped ? wrapped->ops->events->request_data(element, url, length, type, source) : XL_SCITER_CLOSED;
+}
+
 XL_EXPORT int xl_sciter_event_set_timer(void *element, unsigned milliseconds, uintptr_t timer_id)
 {
     auto *wrapped = static_cast<SciterDomHandle *>(element);

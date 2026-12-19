@@ -1,0 +1,6 @@
+import "./arrival_fixture" as fixture
+
+func main(...)
+    fixture.checkArrival(true)
+    println("Sciter classic data arrival ok")
+end

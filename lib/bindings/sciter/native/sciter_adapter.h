@@ -27,6 +27,10 @@ struct SciterEventOperations {
     int (*source)(const xl_sciter_event_view *view, void **result);
     int (*copy_data)(const xl_sciter_event_view *view, SciterValue **result);
     int (*behavior_name)(const xl_sciter_event_view *view, void **data, size_t *length);
+    int (*arrival)(const xl_sciter_event_view *view, unsigned *type, unsigned *status, unsigned *size);
+    int (*arrival_uri)(const xl_sciter_event_view *view, void **data, size_t *length);
+    int (*arrival_bytes)(const xl_sciter_event_view *view, void **data, size_t *length, int *present);
+    int (*request_data)(void *element, const char *url, size_t length, unsigned type, void *source);
     int (*set_timer)(void *element, unsigned milliseconds, uintptr_t timer_id);
     int (*send)(void *element, unsigned command, void *source, uintptr_t reason, int *handled);
     int (*post)(void *element, unsigned command, void *source, uintptr_t reason);

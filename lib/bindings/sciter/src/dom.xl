@@ -563,6 +563,15 @@ export class Element
         return Value._script(null, self.handle, 3, source, null)
     end
 
+    func requestData(string url, c_uint kind=RT_DATA_RAW, Element? initiator=null) as c_int
+        _DomHandle? origin = null
+        if initiator != null then
+            origin = initiator.handle
+            if origin == null then return CLOSED end
+        end
+        return _requestData(self.handle, url, kind, origin)
+    end
+
     func setTimer(c_uint milliseconds, c_uintptr timerId=0) as c_int
         return _setElementTimer(self.handle, milliseconds, timerId)
     end

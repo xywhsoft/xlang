@@ -305,6 +305,7 @@ int event_source(const xl_sciter_event_view *view, void **result)
 {
     HELEMENT source;
     if (const auto *event = behavior_payload(view)) source = event->he;
+    else if (const auto *arrival = event_payload<HANDLE_DATA_ARRIVED, DATA_ARRIVED_PARAMS>(view)) source = arrival->initiator;
     else if (const auto *exchange = event_payload<HANDLE_EXCHANGE, EXCHANGE_PARAMS>(view)) source = exchange->source;
     else return SCDOM_INVALID_PARAMETER;
     return hold_dom(static_cast<Window *>(view->window), source, result);
@@ -351,6 +352,49 @@ int send_to_element(void *opaque, void *source, Action send)
     });
 }
 
+int event_arrival(const xl_sciter_event_view *view, unsigned *type, unsigned *status, unsigned *size)
+{
+    const auto *event = event_payload<HANDLE_DATA_ARRIVED, DATA_ARRIVED_PARAMS>(view);
+    if (!event) return SCDOM_INVALID_PARAMETER;
+    *type = event->dataType;
+    *status = event->status;
+    *size = event->dataSize;
+    return SCDOM_OK;
+}
+
+int event_arrival_uri(const xl_sciter_event_view *view, void **data, size_t *length)
+{
+    const auto *event = event_payload<HANDLE_DATA_ARRIVED, DATA_ARRIVED_PARAMS>(view);
+    if (!event) return SCDOM_INVALID_PARAMETER;
+    if (!event->uri) return SCDOM_OK_NOT_HANDLED;
+    size_t count = std::char_traits<WCHAR>::length(event->uri);
+    if (count > (std::numeric_limits<UINT>::max)()) return XL_SCITER_BAD_INPUT;
+    return copy_utf16(event->uri, static_cast<UINT>(count), data, length);
+}
+
+int event_arrival_bytes(const xl_sciter_event_view *view, void **data, size_t *length, int *present)
+{
+    const auto *event = event_payload<HANDLE_DATA_ARRIVED, DATA_ARRIVED_PARAMS>(view);
+    if (!event) return SCDOM_INVALID_PARAMETER;
+    if (!event->data) return event->dataSize ? int(XL_SCITER_BAD_INPUT) : int(SCDOM_OK);
+    DomText copy;
+    DomText::byte_text(event->data, event->dataSize, &copy);
+    return copy.take(data, length, present);
+}
+
+int event_request_data(void *opaque, const char *url, size_t length, unsigned type, void *source)
+{
+    if (!url || !length || length > (std::numeric_limits<UINT>::max)() || std::memchr(url, 0, length))
+        return XL_SCITER_BAD_INPUT;
+    std::basic_string<WCHAR> text;
+    int status = wide_value_input(url, length, text);
+    if (status != HV_OK) return status;
+    return send_to_element(opaque, source, [&](Window *window, HELEMENT element, HELEMENT origin) -> int {
+        if (!window->api->SciterRequestElementData) return XL_SCITER_UNSUPPORTED;
+        return window->api->SciterRequestElementData(element, text.c_str(), type, origin);
+    });
+}
+
 int event_send(void *opaque, unsigned command, void *source, uintptr_t reason, int *handled)
 {
     return send_to_element(opaque, source, [&](Window *window, HELEMENT element, HELEMENT origin) {
@@ -387,6 +431,10 @@ const SciterEventOperations event_operations = {
     event_source,
     event_copy_data,
     event_behavior_name,
+    event_arrival,
+    event_arrival_uri,
+    event_arrival_bytes,
+    event_request_data,
     event_set_timer,
     event_send,
     event_post,

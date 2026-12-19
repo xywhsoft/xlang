@@ -1,0 +1,33 @@
+import sciter
+
+func main(...)
+    auto engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto first = sciter.Window(sciter.enginePath(engines))
+    auto other = sciter.Window(sciter.enginePath(engines))
+    auto classic = sciter.Window(sciter.enginePath(engines, true), true)
+    try
+        assert first.loadHtml("<body>Receiver</body>") == 0
+        assert other.loadHtml("<body>Other</body>") == 0
+        assert classic.loadHtml("<body>Classic</body>") == 0
+        auto a, root = first.rootElement()
+        auto b, foreign = other.rootElement()
+        auto c, legacy = classic.rootElement()
+        if a != 0 or b != 0 or c != 0 or root == null or foreign == null or legacy == null then
+            throw RuntimeError "Cannot prepare documents"
+        end
+        string url = "app://desk/stock.bin"
+        assert root.requestData(url, sciter.RT_DATA_RAW, foreign) == sciter.SCDOM_INVALID_PARAMETER
+        assert root.requestData(url, sciter.RT_DATA_RAW, legacy) == sciter.WRONG_ENGINE
+        foreign.close()
+        assert root.requestData(url, sciter.RT_DATA_RAW, foreign) == sciter.CLOSED
+        first.close()
+        assert root.requestData(url) == sciter.CLOSED
+        root.close()
+        legacy.close()
+    finally
+        classic.close()
+        other.close()
+        first.close()
+    end
+    println("Sciter request boundaries ok")
+end

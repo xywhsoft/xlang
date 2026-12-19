@@ -61,6 +61,7 @@ export extern "const xl_sciter_event_view*" class EventView @header("sciter_even
     extern "xl_sciter_event_group" @no_raise func group() as c_uint
     extern "xl_sciter_event_initialization" @no_raise @c_outputs(-1,1) func initialization() as (c_int,c_uint)
     extern "xl_sciter_event_behavior" @no_raise @c_outputs(-1,1,2) func behavior() as (c_int,c_uint,c_uintptr)
+    extern "xl_sciter_event_arrival" @no_raise @c_outputs(-1,1,2,3) func arrival() as (c_int,c_uint,c_uint,c_uint)
     extern "xl_sciter_event_timer_id" @no_raise @c_outputs(-1,1) func timerId() as (c_int,c_uintptr)
     extern "xl_sciter_event_mouse" @no_raise @c_outputs(-1,1) func mouse() as (c_int,MouseEvent)
     extern "xl_sciter_event_key" @no_raise @c_outputs(-1,1) func key() as (c_int,KeyEvent)
@@ -88,6 +89,9 @@ extern "xl_sciter_event_target" @header("sciter_events_abi.h") @no_raise @c_outp
 extern "xl_sciter_event_source" @header("sciter_events_abi.h") @no_raise @c_outputs(-1,1) func _eventSource(EventView view) as (c_int,_DomHandle?)
 extern "xl_sciter_event_copy_data" @header("sciter_events_abi.h") @no_raise @c_outputs(-1,1) func _eventData(EventView view) as (c_int,point)
 extern "xl_sciter_event_behavior_name" @header("sciter_events_abi.h") @no_raise @c_outputs(-1,1,2) func _eventName(EventView view) as (c_int,point,c_size)
+extern "xl_sciter_event_arrival_uri" @header("sciter_events_abi.h") @no_raise @c_outputs(-1,1,2) func _arrivalUri(EventView view) as (c_int,point,c_size)
+extern "xl_sciter_event_arrival_bytes" @header("sciter_events_abi.h") @no_raise @c_outputs(-1,1,2,3) func _arrivalBytes(EventView view) as (c_int,point,c_size,c_int)
+extern "xl_sciter_event_request_data" @header("sciter_events_abi.h") @no_raise @c_span(1,"const char*","size_t") func _requestData(_DomHandle? element, string url, c_uint kind, _DomHandle? source) as c_int
 extern "xl_sciter_event_set_timer" @header("sciter_events_abi.h") @no_raise func _setElementTimer(_DomHandle? element, c_uint milliseconds, c_uintptr timerId) as c_int
 extern "xl_sciter_event_send" @header("sciter_events_abi.h") @no_raise @c_outputs(-1,4) func _sendElementEvent(_DomHandle? element, c_uint sequence, _DomHandle? source, c_uintptr reason) as (c_int,c_int)
 extern "xl_sciter_event_post" @header("sciter_events_abi.h") @no_raise func _postElementEvent(_DomHandle? element, c_uint sequence, _DomHandle? source, c_uintptr reason) as c_int
@@ -357,6 +361,18 @@ export const c_uint BY_UNDO_REDO = 4
 export func eventName(EventView view) as (c_int,string?)
     auto status, data, length = _eventName(view)
     return domText(status, data, length)
+end
+
+export func arrivalUri(EventView view) as (c_int,string?)
+    auto status, data, length = _arrivalUri(view)
+    return domText(status, data, length)
+end
+
+export func arrivalBytes(EventView view) as (c_int,bytes?)
+    auto status, data, length, present = _arrivalBytes(view)
+    if status != SCDOM_OK or present == 0 then return status, null end
+    if data == null then return status, b"" end
+    return status, cbytes.take(data, length, _free)
 end
 
 export class EventSubscription

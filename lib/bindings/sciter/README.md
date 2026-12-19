@@ -173,6 +173,39 @@ remain available after the original page is gone. The native comparison in
 `test/graphics_native.cpp` checks text metrics before and after setting the
 box and checks the snapshot result against the matching SDK.
 
+## Element data delivery
+
+[The inventory card](examples/stock_card.xl) reads a four-byte stock record
+from an in-memory application resource, then calculates the available
+quantity after the window closes. Set `XLANG_SCITER_ENGINES` to the package's
+absolute resources directory. The standard engine can briefly show its window
+while waiting for the record.
+
+Subscribe to `HANDLE_DATA_ARRIVED` on the receiving element **before** calling
+`element.requestData(url, kind=RT_DATA_RAW, initiator=null)`. Keep the
+subscription alive through delivery. Request submission returns a DOM status.
+The callback can run inside the request or later in the GUI loop. Keep a
+timer or another cancellation path for requests that never deliver. Use
+`Window.onResource` to serve application URLs locally. The initiator must
+belong to the same window. Empty URLs and embedded NULs are rejected.
+
+Inside the callback, `view.arrival()` returns the accessor status, resource
+type, response status and byte count. The response is the engine's raw value.
+A local response can have status zero with nonempty bytes. On the pinned
+Windows engines the same local raw request produced type 1 on classic and
+type 5 on standard. Check the URI and payload before interpreting a record.
+
+- `arrivalUri(view)` returns the status and a UTF-8 copy. A missing URI gives
+  `SCDOM_OK_NOT_HANDLED`.
+- `arrivalBytes(view)` returns the status and an owned binary copy. A missing
+  buffer yields null and a present zero-length buffer yields empty bytes.
+- `Element.fromEventSource(view)` retains the initiator if supplied. Close that
+  handle independently. The event view itself expires on return.
+
+Compile `test/arrival_native.cpp` once per engine using the same options as
+`test/variables_native.cpp`. Pass the engine file and output log. This calls
+the SDK directly and compares the notification fields with the accessors.
+
 ## Host resources and request ownership
 
 `Window.onResource(handler)` installs one GUI-thread handler for both `SC_LOAD_DATA`

@@ -1,0 +1,84 @@
+import sciter
+
+class Receipt
+    int requests
+    int deliveries
+    bool waiting
+    bool timedOut
+    c_uint returnedType
+    c_uint response
+    c_uint size
+    string uri
+    bytes content
+end
+
+export func checkArrival(bool classic)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto window = sciter.Window(sciter.enginePath(engines, classic), classic)
+    assert window.loadHtml("<html><body>Stock</body></html>") == sciter.HV_OK
+    auto receipt = Receipt()
+    auto rc, root = window.rootElement()
+    if rc != 0 or root == null then throw RuntimeError "Missing document" end
+    auto idStatus, uid = root.uid()
+    assert idStatus == 0
+    assert window.onResource(func(sciter.ResourceView view)
+        if view.code() != sciter.SC_LOAD_DATA then return end
+        auto status, uri = sciter.resourceUri(view)
+        if status == 0 and uri != null and uri == "app://desk/stock.bin" then
+            receipt.requests += 1
+            assert view.dataType() == sciter.RT_DATA_RAW
+            assert view.supply(b"A\0B") == sciter.REQUEST_OK
+        end
+    end) == sciter.REQUEST_OK
+    auto attached, sub = root.subscribe(func(sciter.EventView view) as c_int
+        if view.group() == sciter.HANDLE_DATA_ARRIVED then
+            auto status, kind, response, size = view.arrival()
+            auto uriStatus, uri = sciter.arrivalUri(view)
+            auto read, content = sciter.arrivalBytes(view)
+            assert status == 0 and uriStatus == 0 and read == 0
+            receipt.returnedType = kind
+            receipt.response = response
+            receipt.size = size
+            receipt.uri = uri ?? ""
+            receipt.content = content ?? b""
+            auto acquired, source = sciter.Element.fromEventSource(view)
+            if acquired != 0 or source == null then throw RuntimeError "Missing request initiator" end
+            auto checked, sender = source.uid()
+            assert checked == 0 and sender == uid
+            source.close()
+            receipt.deliveries += 1
+            root.close()
+            if receipt.waiting then window.close() end
+        elseif view.group() == sciter.HANDLE_TIMER then
+            receipt.timedOut = true
+            window.close()
+        elseif view.group() == sciter.HANDLE_INITIALIZATION then
+            auto bad, a, b, c = view.arrival()
+            auto badUri, absent = sciter.arrivalUri(view)
+            auto badData, missing = sciter.arrivalBytes(view)
+            assert bad == sciter.SCDOM_INVALID_PARAMETER and a == 0 and b == 0 and c == 0
+            assert badUri == bad and badData == bad and absent == null and missing == null
+        end
+        return 0
+    end, sciter.HANDLE_DATA_ARRIVED | sciter.HANDLE_TIMER)
+    if attached != 0 or sub == null then throw RuntimeError "Missing data subscription" end
+    assert root.requestData("") == sciter.BAD_INPUT
+    assert root.requestData("app://desk/stock.bin\0tail") == sciter.BAD_INPUT
+    assert root.requestData("app://desk/stock.bin", sciter.RT_DATA_RAW, root) == sciter.SCDOM_OK
+    if receipt.deliveries == 0 then
+        receipt.waiting = true
+        assert root.setTimer(5000, 1) == sciter.SCDOM_OK
+        window.run()
+    end
+    window.close()
+    assert not receipt.timedOut and receipt.requests == 1 and receipt.deliveries == 1
+    assert not sub.active() and root.requestData("app://desk/stock.bin") == sciter.CLOSED
+    assert receipt.uri == "app://desk/stock.bin"
+    assert receipt.size == 3 and receipt.content == b"A\0B"
+    assert receipt.response == 0
+    if classic then
+        assert receipt.returnedType == 1 or receipt.returnedType == sciter.RT_DATA_RAW
+    else
+        assert receipt.returnedType == sciter.RT_DATA_RAW
+    end
+end
