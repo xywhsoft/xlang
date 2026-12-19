@@ -1,9 +1,10 @@
 from xbot.web import Browser
 
 async func verify()
-    auto browser = await Browser.launch(env.get("XCDP_BROWSER") ?? "")
+    bool headless = (env.get("XBOT_WEB_HEADED") ?? "") != "1"
+    auto browser = await Browser.launch(env.get("XCDP_BROWSER") ?? "", headless)
     try
-        println(browser.product)
+        println(browser.product, "headless", headless)
         auto context = await browser.newContext()
         auto page = await context.newPage(640, 480)
         await page.goto("data:text/html,<title>hello</title><button>hi</button>")

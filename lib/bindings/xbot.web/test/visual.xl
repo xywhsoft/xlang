@@ -1,0 +1,47 @@
+from xbot.web import Browser, expect
+
+async func verify()
+    auto browser = await Browser.launch(env.get("XCDP_BROWSER") ?? "")
+    try
+        auto context = await browser.newContext()
+        auto page = await context.newPage(320, 240)
+        string html = `<!doctype html><style>body{margin:0;font:16px Arial}div{width:20px;height:10px;background:rgb(20,50,80)}</style><div></div><p>fixture</p>`
+        await page.goto("data:text/html;base64," + codec.base64Encode(encoding.encodeUtf8(html)))
+        var ready = await page.evaluate("document.fonts.ready.then(()=>devicePixelRatio)")
+        assert int(ready) == 1
+        bytes baseline = await page.screenshot()
+        bytes masked = await page.maskedScreenshot("div")
+        await expect(page).toMatchScreenshot(baseline)
+        var change = await page.evaluate("document.querySelector('div').style.background='rgb(30,50,80)'")
+        auto result = await page.compareScreenshot(baseline)
+        assert result.width == 320 and result.height == 240
+        assert result.changedPixels == 200 and result.diff.length > 100
+        assert not result.matches(199) and result.matches(200)
+        await expect(page).toMatchScreenshot(baseline, 10)
+        await expect(page).toMatchScreenshot(masked, 0, 0, "div")
+        bool refused = false
+        try
+            bytes image = await page.maskedScreenshot(".missing")
+        catch error
+            refused = string.contains(error.message, "ScreenshotMaskError")
+        end
+        assert refused
+        await page.setViewportSize(321, 240)
+        bool resized = false
+        try
+            auto diff = await page.compareScreenshot(baseline)
+        catch error
+            resized = string.contains(error.message, "VisualSizeMismatch")
+        end
+        assert resized
+        println(browser.product, "visual diff ok", result.changedPixels)
+    finally
+        await browser.close()
+    end
+end
+
+auto test = verify()
+if not test.wait() then
+    println(test.error())
+    throw RuntimeError "visual regression failed"
+end

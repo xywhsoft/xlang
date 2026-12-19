@@ -118,10 +118,13 @@ def main():
     parser.add_argument("--xl", type=Path, default=XL)
     parser.add_argument("--jit-only", action="store_true")
     parser.add_argument("--ocr", action="store_true")
+    parser.add_argument("--headed", action="store_true", help="exercise the launch probe with a visible window")
     parser.add_argument("--repeat", type=int, default=2, help="cart or context iterations, no retries")
-    defaults = ["disconnect", "browser", "device", "locators", "network", "lifecycle", "routing", "frames", "popup"]
+    defaults = ["disconnect", "browser", "device", "locators", "network", "lifecycle", "routing", "frames", "popup", "visual"]
     parser.add_argument("--case", choices=defaults + ["ocr"])
     options = parser.parse_args()
+    if options.headed and options.case not in (None, "browser"):
+        parser.error("--headed applies to --case browser")
     if not 1 <= options.repeat <= 1000:
         parser.error("--repeat must be in 1..1000")
     browser = None if options.case == "disconnect" else options.browser or browser_path()
@@ -134,7 +137,8 @@ def main():
     with workspace() as work:
         env = dict(os.environ, XLANG_PACKAGE_PATH=str(BINDINGS),
                    XCDP_BROWSER=str(browser.resolve()) if browser else "", TEMP=str(work), TMP=str(work),
-                   TMPDIR=str(work), XBOT_WEB_REPEAT=str(options.repeat))
+                   TMPDIR=str(work), XBOT_WEB_REPEAT=str(options.repeat),
+                   XBOT_WEB_HEADED="1" if options.headed else "0")
 
         def run(*args):
             print("+", *args, flush=True)

@@ -127,6 +127,24 @@ end
 
 运行 `python tools/check_xbot_web.py --case routing` 检查模拟返回、中止、异常与恢复真实请求。用 `--case disconnect` 可完全离线验证鼠标释放回执丢失时返回 `ActionOutcomeUnknown`，不会重新发送鼠标动作。
 
+## 截图与视觉回归
+
+```xlang
+bytes baseline = file.readBytes("cart.png")
+auto result = await page.compareScreenshot(baseline, 2)
+if not result.matches(10) then
+    assert file.writeBytes("actual.png", result.actual)
+    assert file.writeBytes("diff.png", result.diff)
+end
+await expect(page).toMatchScreenshot(baseline, 2, 10)
+```
+
+先固定浏览器、字体、视口与 DPR，等待字体和数据就绪，再用 `page.screenshot()` 生成并人工确认基准 PNG。每次比较读取一帧，在隔离环境比较 RGBA。任一通道绝对差大于 `tolerance`（0 到 255）计为一个变化像素。返回宽、高、`changedPixels`、实测图和红色标出变化的差异图。断言的第三个参数 `maxDiffPixels` 限制变化总数。两种容差默认均为零。尺寸不同抛出 `VisualSizeMismatch`。
+
+要忽略固定区域，以 `await page.maskedScreenshot(".clock")` 制作基准，再用 `await expect(page).toMatchScreenshot(baseline, 0, 0, ".clock")`。CSS 只作用于主文档，矩形按视口坐标覆盖为洋红色。元素缺失、无尺寸或采集前后坐标变化时抛错，不返回原始截图。对运动、溢出内容或跨框架敏感信息应禁用截图。统一设备始终读取原始视口。
+
+`python tools/check_xbot_web.py --case visual` 验证固定视口下的 200 个变化像素、容差、遮罩和尺寸错误。`--case browser --headed` 单独验证有窗口的浏览器启动和截图。
+
 ## 用例运行器
 
 [购物车工程](examples/cart/main.xl) 展示了同一个包内的 `Suite`。每个用例接收一个 `TestContext`，包含 `page`、`context`、`name`、`id` 和 `outputDir`。用 `t.step("加入购物车")` 标记业务步骤。每次执行独立创建上下文和页面，`beforeEach` 按注册顺序执行，`afterEach` 逆序执行。测试站的数据库、队列等需要用例自行隔离。

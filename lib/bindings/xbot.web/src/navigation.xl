@@ -86,6 +86,13 @@ export class PageExpectation
         await self.page.waitForURL(expected, self.page.scope.remaining(timeoutMs, self.page.scope.expectMs))
     end
 
+    async func toMatchScreenshot(bytes expected, int tolerance = 0, int maxDiffPixels = 0, string mask = "", int timeoutMs = 15000)
+        auto comparison = await self.page.compareScreenshot(expected, tolerance, mask, timeoutMs)
+        if not comparison.matches(maxDiffPixels) then
+            throw RuntimeError "VisualMismatch: changed pixels " + string(comparison.changedPixels)
+        end
+    end
+
     async func toHaveTitle(string expected, int timeoutMs = -1)
         int deadline = int(time.monotonic()) + self.page.scope.remaining(timeoutMs, self.page.scope.expectMs)
         while true

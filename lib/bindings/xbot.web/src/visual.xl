@@ -1,0 +1,124 @@
+// Image data stays in the test browser and the local CDP client. The isolated
+// world has its own builtins. Never change the page to draw a mask or diff.
+export class VisualDiff
+    int width
+    int height
+    int changedPixels
+    bytes actual
+    bytes diff
+
+    create(bytes actual, var result)
+        self.width = int(result["width"])
+        self.height = int(result["height"])
+        self.changedPixels = int(result["changed"])
+        self.actual = actual
+        self.diff = codec.base64Decode(string(result["png"]))
+    end
+
+    func matches(int maxDiffPixels = 0) as bool
+        if maxDiffPixels < 0 then throw ValueError "negative pixel tolerance" end
+        return self.changedPixels <= maxDiffPixels
+    end
+end
+
+// A single world id binds all parts of an operation to the same document.
+// Navigation during a masked capture must fail instead of exposing raw bytes.
+async func toolWorld(Page page, int deadline) as int
+    page.requireOpen()
+    var tree = await page.session.send("Page.getFrameTree", null, timeLeft(deadline))
+    var frame = tree["frameTree"]["frame"]["id"]
+    var world = await page.session.send("Page.createIsolatedWorld",
+        {"frameId":frame,"worldName":"xbot.web.tools"}, timeLeft(deadline))
+    return int(world["executionContextId"])
+end
+
+async func toolCall(Page page, int world, string script, var argument, int deadline) as var
+    var reply = await page.session.send("Runtime.callFunctionOn", {"executionContextId":world,
+        "functionDeclaration":script,"arguments":[{"value":argument}],
+        "awaitPromise":true,"returnByValue":true}, timeLeft(deadline))
+    if reply["exceptionDetails"] != null then throw RuntimeError "browser helper failed" end
+    var value = reply["result"]["value"]
+    if value["error"] != null then throw RuntimeError string(value["error"]) end
+    return value
+end
+
+func visualScript() as string
+    return `async function(input) {
+        function regions(selector) {
+            const boxes = Array.from(document.querySelectorAll(selector), node => {
+                const b = node.getBoundingClientRect();
+                const x = Math.floor(b.left), y = Math.floor(b.top);
+                return [x,y,Math.ceil(b.right)-x,Math.ceil(b.bottom)-y];
+            });
+            if (!boxes.length || boxes.some(b => b[2]<=0 || b[3]<=0)) return null;
+            return boxes;
+        }
+        const boxes = input.mask ? regions(input.mask) : [];
+        if (!boxes) return {error:'ScreenshotMaskError: no nonempty match'};
+        if (!input.actual) return {boxes};
+        if (input.mask && JSON.stringify(boxes)!==JSON.stringify(input.boxes))
+            return {error:'ScreenshotMaskError: target moved'};
+        const {width,height} = input;
+        const canvas = document.createElement('canvas');
+        canvas.width=width; canvas.height=height;
+        const ctx = canvas.getContext('2d',{willReadFrequently:true});
+        const png = () => canvas.toDataURL('image/png').split(',')[1];
+        async function draw(encoded) {
+            const data = Uint8Array.from(atob(encoded), c=>c.charCodeAt(0));
+            const header = new DataView(data.buffer);
+            if (data.length<24 || header.getUint32(0)!==0x89504e47 || header.getUint32(4)!==0x0d0a1a0a)
+                return 'VisualError: expected PNG';
+            if (header.getUint32(16)!==width || header.getUint32(20)!==height)
+                return 'VisualSizeMismatch: PNG dimensions differ from viewport';
+            const bitmap = await createImageBitmap(new Blob([data],{type:'image/png'}));
+            ctx.clearRect(0,0,width,height);
+            ctx.drawImage(bitmap,0,0);
+            bitmap.close();
+        }
+        const invalid = await draw(input.actual);
+        if (invalid) return {error:invalid};
+        if (input.mask) {
+            ctx.fillStyle='#ff00ff';
+            for (const box of boxes) ctx.fillRect(...box);
+            return {png:png()};
+        }
+        const actual = ctx.getImageData(0,0,width,height);
+        const mismatch = await draw(input.expected);
+        if (mismatch) return {error:mismatch};
+        const a = actual.data, b = ctx.getImageData(0,0,width,height).data;
+        let changed=0;
+        for (let i=0;i<a.length;i+=4) {
+            const delta = Math.max(Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),
+                Math.abs(a[i+2]-b[i+2]),Math.abs(a[i+3]-b[i+3]));
+            if (delta>input.tolerance) {
+                changed++;
+                a[i]=227; a[i+1]=24; a[i+2]=66;
+            } else {
+                const shade=172+(a[i]+a[i+1]+a[i+2])/10;
+                a[i]=a[i+1]=a[i+2]=shade;
+            }
+            a[i+3]=255;
+        }
+        ctx.putImageData(actual,0,0);
+        return {width,height,changed,png:png()};
+    }`
+end
+
+async func captureMasked(Page page, string mask, int deadline) as bytes
+    if mask == "" then return await page.screenshot(timeLeft(deadline)) end
+    int world = await toolWorld(page, deadline)
+    var before = await toolCall(page, world, visualScript(), {"mask":mask}, deadline)
+    bytes image = await page.screenshot(timeLeft(deadline))
+    var result = await toolCall(page, world, visualScript(), {"mask":mask,"boxes":before["boxes"],
+        "actual":codec.base64Encode(image),"width":page.width,"height":page.height}, deadline)
+    return codec.base64Decode(string(result["png"]))
+end
+
+async func compareViewport(Page page, bytes expected, int tolerance, string mask, int deadline) as VisualDiff
+    if tolerance < 0 or tolerance > 255 then throw ValueError "channel tolerance must be 0..255" end
+    int world = await toolWorld(page, deadline)
+    bytes actual = await captureMasked(page, mask, deadline)
+    var result = await toolCall(page, world, visualScript(), {"width":page.width,"height":page.height,
+        "tolerance":tolerance,"expected":codec.base64Encode(expected),"actual":codec.base64Encode(actual)}, deadline)
+    return VisualDiff(actual, result)
+end
