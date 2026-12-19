@@ -26,6 +26,7 @@ extern "xl_yaml_free" @no_raise func _free(point result)
 extern "xl_yaml_empty" @no_raise func _empty() as point
 extern "xl_yaml_root_value" @header("yaml_tree_abi.h") @no_raise func _rootValue(point document, c_int kind, string text, c_size length) as c_int
 extern "xl_yaml_sequence_value" @header("yaml_tree_abi.h") @no_raise func _sequenceValue(point document, _NativeNode? sequence, c_int index, c_int kind, string text, c_size length) as c_int
+extern "xl_yaml_mapping_put" @header("yaml_tree_abi.h") @no_raise func _mappingPut(point document, _NativeNode? mapping, string key, c_size keyLength, c_int kind, string text, c_size length) as c_int
 extern "xl_yaml_mapping_value" @header("yaml_tree_abi.h") @no_raise func _mappingValue(point document, _NativeNode? mapping, string key, c_size keyLength, c_int kind, string text, c_size length, c_int first) as c_int
 extern "xl_yaml_replace_root" @no_raise func _replaceRoot(point document, string source, c_size length) as c_int
 extern "xl_yaml_sequence_insert" @header("yaml_tree_abi.h") @no_raise func _sequenceInsert(point document, _NativeNode? sequence, c_int index, string source, c_size length) as c_int
@@ -496,6 +497,17 @@ export class Document
                                      c_int(value.kind()), text, c_size(string.byteLen(text)), prepend)
         if status == -2 then throw ValueError "Duplicate YAML mapping key" end
         if status != 0 then throw ValueError "Unable to construct the YAML mapping entry" end
+        self.revision += 1
+    end
+
+    // Insert a new text key or replace its value in the existing slot.
+    func setValue(string path, string key, Value value)
+        self._editable()
+        string text = value.content()
+        if _mappingPut(self.handle, self.nodeAt(path), key, c_size(string.byteLen(key)),
+                       c_int(value.kind()), text, c_size(string.byteLen(text))) != 0 then
+            throw ValueError "Unable to set the YAML mapping value"
+        end
         self.revision += 1
     end
 

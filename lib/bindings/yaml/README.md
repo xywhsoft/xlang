@@ -21,6 +21,14 @@ doc.close()
 
 需要解析 YAML 片段或替换已有键时，使用 `replaceRoot`、`append`、`insert` 和 `setEntry`。例如把 `[a, b]` 作为片段传给 `append` 会得到子序列，把同样的内容传给 `Value.text` 会得到一项字符串。
 
+## 更新映射与父节点
+
+[更新部署目标](examples/deploy_override.xl) 使用 `setValue(path, key, value)` 保存版本标签，标签中的 `#` 按原文保留。使用 `setEntry(path, key, source)` 解析部署区域列表，读取第二个区域的路径 `/deploy/targets/1`。
+
+`setValue` 把键当作文本。键存在时替换原位置的值，键缺失时追加。`setEntry` 接受 YAML 片段，也支持复合键。成功后请重新获取节点，旧引用将失效。两种方式都可以用来替换已有值。
+
+在 libfyaml 0.9.6 中，`fy_node_pair_set_value` 不会为替换节点设置父节点。绑定先修改副本，再复制一次来恢复各级父节点，两个步骤都成功后才切换文档。这使替换已有值所需的时间和临时内存随整棵树增大。批量构造新配置时，可用 `addEntry` 添加新键，或使用 `Writer` 依次输出事件。
+
 ## 预读与回退
 
 [分配工位](examples/workers.xl) 用 `itemCount()` 计算一层任务的个数。映射按键值对计数。

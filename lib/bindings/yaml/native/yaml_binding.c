@@ -558,7 +558,7 @@ static struct fy_node *build_fragment(XlYamlDocument *document, const char *text
 static int finish_edit(XlYamlDocument *document, struct fy_node *node, FragmentSource *source, int status)
 {
     if (status == 0) {
-        retain_source(document, source);
+        if (source) retain_source(document, source);
     } else {
         fy_node_free(node);
         fy_diag_reset_error(document->diag);
@@ -580,7 +580,7 @@ XL_YAML_API int xl_yaml_replace_root(XlYamlDocument *document, const char *text,
  * the key as a YAML fragment. Quoting keeps strings such as "null" textual. */
 static struct fy_node *text_node(struct fy_document *doc, const char *text, size_t length)
 {
-    if (!text || length > 16777216 || memchr(text, 0, length)) return NULL;
+    if (!text || length > YAML_INPUT_LIMIT || memchr(text, 0, length)) return NULL;
     struct fy_node *node = fy_node_create_scalar_copy(doc, text, length);
     if (!node) return NULL;
     size_t size = 0;
@@ -631,17 +631,24 @@ XL_YAML_API int xl_yaml_sequence_value(void *handle, struct fy_node *sequence, i
     return rc;
 }
 
-XL_YAML_API int xl_yaml_mapping_value(void *handle, struct fy_node *mapping, const char *key, size_t key_length,
-                                      int kind, const char *text, size_t length, int first)
+enum { YAML_FRAGMENT = -1 };
+static int replace_pair(XlYamlDocument *document, struct fy_node *mapping, struct fy_node_pair *pair,
+                        int kind, const char *text, size_t length);
+
+static int mapping_value(void *handle, struct fy_node *mapping, const char *key, size_t key_length,
+                         int kind, const char *text, size_t length, bool first, bool replace)
 {
     XlYamlDocument *owner = handle;
     if (!xl_yaml_valid(owner) || !fy_node_is_mapping(mapping) ||
         fy_node_document(mapping) != owner->document) return -1;
     struct fy_node *name = text_node(owner->document, key, key_length);
     if (!name) return -1;
-    if (fy_node_mapping_lookup_pair(mapping, name)) {
+    struct fy_node_pair *pair = fy_node_mapping_lookup_pair(mapping, name);
+    if (pair) {
         fy_node_free(name);
-        return -2;
+        if (!replace) return -2;
+        if (kind == YAML_FRAGMENT) return -1;
+        return replace_pair(owner, mapping, pair, kind, text, length);
     }
     struct fy_node *value = value_node(owner->document, kind, text, length);
     if (!value) {
@@ -654,6 +661,18 @@ XL_YAML_API int xl_yaml_mapping_value(void *handle, struct fy_node *mapping, con
         fy_node_free(value);
     }
     return rc;
+}
+
+XL_YAML_API int xl_yaml_mapping_value(void *handle, struct fy_node *mapping, const char *key, size_t key_length,
+                                      int kind, const char *text, size_t length, int first)
+{
+    return mapping_value(handle, mapping, key, key_length, kind, text, length, first != 0, false);
+}
+
+XL_YAML_API int xl_yaml_mapping_put(void *handle, struct fy_node *mapping, const char *key, size_t key_length,
+                                    int kind, const char *text, size_t length)
+{
+    return mapping_value(handle, mapping, key, key_length, kind, text, length, false, true);
 }
 
 XL_YAML_API int xl_yaml_sequence_insert(void *handle, struct fy_node *sequence, int index,
@@ -686,18 +705,19 @@ XL_YAML_API int xl_yaml_mapping_set(void *handle, struct fy_node *mapping,
                                   const char *key_text, size_t key_length, const char *value_text, size_t value_length)
 {
     XlYamlDocument *document = handle;
-    if (!xl_yaml_valid(document) || !fy_node_is_mapping(mapping)) return -1;
+    if (!xl_yaml_valid(document) || !fy_node_is_mapping(mapping) ||
+        fy_node_document(mapping) != document->document) return -1;
     FragmentSource *key_source;
     struct fy_node *key = build_fragment(document, key_text, key_length, &key_source);
     if (!key) return -1;
-    FragmentSource *value_source;
-    struct fy_node *value = build_fragment(document, value_text, value_length, &value_source);
-    if (!value) return finish_edit(document, key, key_source, -1);
     struct fy_node_pair *pair = fy_node_mapping_lookup_pair(mapping, key);
     if (pair) {
         finish_edit(document, key, key_source, -1);
-        return finish_edit(document, value, value_source, fy_node_pair_set_value(pair, value));
+        return replace_pair(document, mapping, pair, YAML_FRAGMENT, value_text, value_length);
     }
+    FragmentSource *value_source;
+    struct fy_node *value = build_fragment(document, value_text, value_length, &value_source);
+    if (!value) return finish_edit(document, key, key_source, -1);
     int status = fy_node_mapping_append(mapping, key, value);
     finish_edit(document, key, key_source, status);
     return finish_edit(document, value, value_source, status);
@@ -845,6 +865,66 @@ static void commit_copy(XlYamlDocument *target, XlYamlDocument *copy)
     *target = *copy;
     *copy = prior;
     xl_yaml_close(copy);
+}
+
+/* Match nodes by document order. Paths can be ambiguous for compound keys
+ * or identical subtrees. Both trees have the same shape until the edit. */
+static struct fy_node *matching_node(struct fy_node *target, struct fy_document *copy)
+{
+    struct fy_node *original = fy_document_root(fy_node_document(target));
+    struct fy_node *cloned = fy_document_root(copy);
+    if (original == target) return cloned;
+    struct fy_document_iterator *left = fy_document_iterator_create();
+    struct fy_document_iterator *right = fy_document_iterator_create();
+    struct fy_node *match = NULL;
+    if (left && right) {
+        fy_document_iterator_node_start(left, original);
+        fy_document_iterator_node_start(right, cloned);
+        struct fy_node *a, *b;
+        while ((a = fy_document_iterator_node_next(left)) && (b = fy_document_iterator_node_next(right))) {
+            if (a == target) {
+                match = b;
+                break;
+            }
+        }
+    }
+    if (left) fy_document_iterator_destroy(left);
+    if (right) fy_document_iterator_destroy(right);
+    return match;
+}
+
+/* In 0.9.6 fy_node_pair_set_value attaches the replacement without assigning
+ * its parent. Copying the edited tree rebuilds all parent links. Only commit
+ * once both copies and the replacement have succeeded. */
+static int replace_pair(XlYamlDocument *document, struct fy_node *mapping, struct fy_node_pair *pair,
+                        int kind, const char *text, size_t length)
+{
+    XlYamlDocument *draft = xl_yaml_clone(document, NULL);
+    if (!draft) return -1;
+    struct fy_node *target = matching_node(mapping, draft->document);
+    if (!fy_node_is_mapping(target)) goto fail;
+    struct fy_node_pair *slot = fy_node_mapping_lookup_pair(target, fy_node_pair_key(pair));
+    if (!slot) goto fail;
+    FragmentSource *source = NULL;
+    struct fy_node *value = kind == YAML_FRAGMENT ? build_fragment(draft, text, length, &source)
+                                                  : value_node(draft->document, kind, text, length);
+    if (!value) {
+        if (draft->error[0]) {
+            memcpy(document->error, draft->error, sizeof(document->error));
+            document->line = draft->line;
+            document->column = draft->column;
+        }
+        goto fail;
+    }
+    if (finish_edit(draft, value, source, fy_node_pair_set_value(slot, value))) goto fail;
+    XlYamlDocument *fixed = xl_yaml_clone(draft, NULL);
+    if (!fixed) goto fail;
+    xl_yaml_close(draft);
+    commit_copy(document, fixed);
+    return 0;
+fail:
+    xl_yaml_close(draft);
+    return -1;
 }
 
 static int insert_copy(struct fy_document *doc, struct fy_node *sequence, int index,

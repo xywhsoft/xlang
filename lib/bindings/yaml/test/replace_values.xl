@@ -1,0 +1,40 @@
+import yaml
+
+func main(...)
+    auto doc = yaml.parse("{base: &base [red, blue], link: *base, jobs: [{next: 1}, {next: 1, flag: yes}], limit: 7}")
+    doc.setTag("/limit", "!!str")
+    doc.setEntry("/jobs/1", "next", "{id: 12, args: [a, b]}")
+    auto value = doc.requireNode("/jobs/1/next")
+    auto item = doc.requireNode("/jobs/1/next/args/1")
+    assert value.attached() and value.path() == "/jobs/1/next"
+    assert item.path() == "/jobs/1/next/args/1"
+    auto parent = value.parent()
+    assert parent != null and parent.path() == "/jobs/1"
+    assert doc.requireNode("/jobs/0/next").compareText("1")
+    doc.setValue("/jobs/1/next", "args", yaml.Value.sequence())
+    doc.appendValue("/jobs/1/next/args", yaml.Value.text("[fast]"))
+    assert doc.requireNode("/jobs/1/next/args/0").path() == "/jobs/1/next/args/0"
+    doc.setValue("/jobs/1", "flag", yaml.Value.text("false"))
+    doc.setValue("/jobs/1", "extra", yaml.Value.mapping())
+    doc.setValue("/jobs/1/extra", "path", yaml.Value.text("C:\\new\\job"))
+    doc.setValue("/jobs/1", "extra", yaml.Value.mapping())
+    assert doc.count("/jobs/1/extra") == 0
+    assert doc.count("/jobs/1") == 3
+    auto first = doc.requireNode("/jobs/1").entries()[0].key
+    assert first != null and first.compareText("next")
+    doc.setValue("", "new: item", yaml.Value.text("original"))
+    doc.setValue("", "new: item", yaml.Value.text("null"))
+    auto check = yaml.parse(doc.emit())
+    doc.close()
+    assert check.count() == 5
+    assert check.requireNode("/jobs/1/next/args/0").compareText("[fast]")
+    assert check.requireNode("/jobs/1/flag").compareText("false")
+    assert check.style("/jobs/1/flag") == yaml.STYLE_DOUBLE_QUOTED
+    assert (check.tag("/limit") ?? "") == "tag:yaml.org,2002:str"
+    auto link = check.requireNode("/link").resolveAlias()
+    assert link != null and link.count() == 2
+    auto latest = check.requireNode().entries()[4].value
+    assert latest != null and latest.compareText("null") and latest.style() == yaml.STYLE_DOUBLE_QUOTED
+    check.close()
+    println("YAML replacement parent links ok")
+end

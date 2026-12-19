@@ -1,0 +1,20 @@
+import yaml
+
+// Apply an external release label as text, and a trusted YAML fragment as a list.
+func prepare(string template, string label) as string
+    auto doc = yaml.parse(template)
+    doc.setValue("/deploy", "release", yaml.Value.text(label))
+    doc.setEntry("/deploy", "targets", "[west, east]")
+    auto second = doc.requireNode("/deploy/targets/1")
+    println(second.path(), second.scalar() ?? "")
+    return doc.emit()
+end
+
+func main(...)
+    string template = "deploy:\n  release: dev\n  targets: [test]\n"
+    string label = "2026.12 # stable"
+    auto rendered = yaml.parse(prepare(template, label))
+    assert rendered.requireNode("/deploy/release").compareText(label)
+    assert rendered.count("/deploy/targets") == 2
+    println("Ready", rendered.scalar("/deploy/release") ?? "")
+end

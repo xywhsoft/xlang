@@ -1,0 +1,53 @@
+import yaml
+
+func main(...)
+    auto doc = yaml.parse("{stages: [{config: {code: old}}, {config: {code: old}}]}")
+    auto previous = doc.requireNode("/stages/1/config/code")
+    int errors = 0
+    try
+        doc.setValue("/stages/1/config", "code", yaml.Value.text("a\0b"))
+    catch ValueError error
+        errors += 1
+    end
+    try
+        doc.setEntry("/stages/1", "config", "[invalid")
+    catch ValueError error
+        errors += 1
+    end
+    try
+        doc.setValue("/stages", "config", yaml.Value.text("bad"))
+    catch ValueError error
+        errors += 1
+    end
+    try
+        doc.walkNodes(func(yaml.Node node) as bool
+            doc.setValue("/stages/1/config", "code", yaml.Value.text("blocked"))
+            return true
+        end)
+    catch RuntimeError error
+        errors += 1
+    end
+    assert errors == 4 and previous.compareText("old") and previous.path() == "/stages/1/config/code"
+    auto independent = doc.copy()
+    doc.setValue("/stages/1/config", "code", yaml.Value.text("fixed"))
+    bool stale = false
+    try
+        previous.path()
+    catch RuntimeError error
+        stale = true
+    end
+    assert stale
+    assert independent.requireNode("/stages/1/config/code").compareText("old")
+    independent.close()
+    assert doc.requireNode("/stages/1/config/code").compareText("fixed")
+    assert doc.requireNode("/stages/0/config/code").compareText("old")
+    auto compound = yaml.parse("{pairs: {[a, b]: old, other: same}}")
+    compound.setEntry("/pairs", "[a, b]", "{updated: yes}")
+    auto entry = compound.requireNode("/pairs").entries()[0].value
+    if entry == null then throw RuntimeError "Expected replacement" end
+    auto parent = entry.parent()
+    assert parent != null and parent.path() == "/pairs"
+    assert entry.kind() == yaml.MAPPING
+    assert compound.requireNode("/pairs/other").compareText("same")
+    println("YAML replacement rollback ok")
+end
