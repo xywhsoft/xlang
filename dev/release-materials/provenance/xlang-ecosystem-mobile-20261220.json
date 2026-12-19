@@ -1,0 +1,386 @@
+{
+  "schema": 1,
+  "date": "2026-12-20",
+  "platform": "win_x64",
+  "configuration": "Release",
+  "externalPublishPerformed": false,
+  "scope": "Optional mobile package for native Android and XGE Activity, portable resources and direct IDE use",
+  "sourceRevisions": {
+    "mobile": "afadb67f5c99ace50180b2480e97977387eda511",
+    "packaging": "3519bf85d5ab684c40ccd6955b3433dda560f1b0",
+    "trim": "7faf5c738dc8a6fec517edfe4de24a9d50354f91",
+    "acceptance": "8fee0e7ca7c08a8998267f19dc4736a0359f5f78",
+    "catalog": "5196184b11c734a5f248ce21c232ac8dcd2866d8"
+  },
+  "artifacts": [
+    {
+      "path": "release/win_x64/extlibs/mobile/README.md",
+      "bytes": 3279,
+      "sha256": "efb8a3ed91683c31d34062b5783d9e25717f8690f12d1754ece5c5ea957c179d"
+    },
+    {
+      "path": "release/win_x64/extlibs/mobile/examples/pick_text.xl",
+      "bytes": 835,
+      "sha256": "ee818cf593315363088d229619be20232230ece48d7f0fa63af5188f0b380d8b"
+    },
+    {
+      "path": "release/win_x64/extlibs/mobile/native/mobile.c",
+      "bytes": 3466,
+      "sha256": "2bd4894cb6b5df0241c3ec99b697b00e4274e48494d551804cb601999e8fea80"
+    },
+    {
+      "path": "release/win_x64/extlibs/mobile/src/mobile.xl",
+      "bytes": 4266,
+      "sha256": "6842280fbdb161812ddb324decfba31952cd7c5f19a4b7d7347d8d76b9746055"
+    },
+    {
+      "path": "release/win_x64/extlibs/mobile/test/resources.xl",
+      "bytes": 572,
+      "sha256": "ca5dd59a48f5c5d42dc421721adb1f3d4311d5d0d258a499664d7c75e3c0f2c8"
+    },
+    {
+      "path": "release/win_x64/extlibs/mobile/test/smoke.xl",
+      "bytes": 1239,
+      "sha256": "d3f6b14ba66bd05e8c366dbcb63f5fc92e0b42bb2bd09d23cf35467c9378087a"
+    },
+    {
+      "path": "release/win_x64/extlibs/mobile/test/xge_activity.xl",
+      "bytes": 1081,
+      "sha256": "f9c4ef2e1b516e744f20754eeaeadf283901e6a099be67627936d90119c6f3c2"
+    },
+    {
+      "path": "release/win_x64/extlibs/mobile/xlang.package.json",
+      "bytes": 315,
+      "sha256": "b4a42772125cfcc7d5f0b2c2fa5236d086eb37aff99a3349846deea319875e99"
+    },
+    {
+      "path": "release/win_x64/toolchains/apk/build_android_apk.py",
+      "bytes": 13912,
+      "sha256": "2f0821a3a2ac2c1f4bbf418794e7f5be6deb0224d652556a3824eaf5e608aa70"
+    },
+    {
+      "path": "release/win_x64/toolchains/apk/mobile-v1/classes.dex",
+      "bytes": 12272,
+      "sha256": "97ba6b23dae7bbe8bdff602efb69979ac595f96e0c014e6629f06d8c2d956863"
+    },
+    {
+      "path": "release/win_x64/toolchains/apk/mobile-v1/runtime.json",
+      "bytes": 207,
+      "sha256": "a30fe15d37f12c93ee4c4fe66a1c542419648d2a88a8e6d9dbd288613072ec13"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/mobile/README.md",
+      "bytes": 3279,
+      "sha256": "efb8a3ed91683c31d34062b5783d9e25717f8690f12d1754ece5c5ea957c179d"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/mobile/examples/pick_text.xl",
+      "bytes": 835,
+      "sha256": "ee818cf593315363088d229619be20232230ece48d7f0fa63af5188f0b380d8b"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/mobile/native/mobile.c",
+      "bytes": 3466,
+      "sha256": "2bd4894cb6b5df0241c3ec99b697b00e4274e48494d551804cb601999e8fea80"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/mobile/src/mobile.xl",
+      "bytes": 4266,
+      "sha256": "6842280fbdb161812ddb324decfba31952cd7c5f19a4b7d7347d8d76b9746055"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/mobile/test/resources.xl",
+      "bytes": 572,
+      "sha256": "ca5dd59a48f5c5d42dc421721adb1f3d4311d5d0d258a499664d7c75e3c0f2c8"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/mobile/test/smoke.xl",
+      "bytes": 1239,
+      "sha256": "d3f6b14ba66bd05e8c366dbcb63f5fc92e0b42bb2bd09d23cf35467c9378087a"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/mobile/test/xge_activity.xl",
+      "bytes": 1081,
+      "sha256": "f9c4ef2e1b516e744f20754eeaeadf283901e6a099be67627936d90119c6f3c2"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/mobile/xlang.package.json",
+      "bytes": 315,
+      "sha256": "b4a42772125cfcc7d5f0b2c2fa5236d086eb37aff99a3349846deea319875e99"
+    },
+    {
+      "path": "release/win_x64/xl.exe",
+      "bytes": 208384,
+      "sha256": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b"
+    },
+    {
+      "path": "release/win_x64/xlc.dll",
+      "bytes": 26550784,
+      "sha256": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+    },
+    {
+      "path": "release/win_x64/xl.dll",
+      "bytes": 17959936,
+      "sha256": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd"
+    },
+    {
+      "path": "release/win_x64/xlpm.exe",
+      "bytes": 7078912,
+      "sha256": "1a9d7cd98b3ff8771c9bc95b4caeb75dcef140b1e1ec8ff10626029c895fbc0b"
+    },
+    {
+      "path": "release/win_x64/xlangs.exe",
+      "bytes": 11780738,
+      "sha256": "60662dfcdf64094693e4a46f0fa19000788e1229cbfad8fc2cd8a2aaf1e718e1"
+    },
+    {
+      "path": "release/win_x64/xlang_ide.exe",
+      "bytes": 5457340,
+      "sha256": "e70cfad7e7fab811b533b10388d07eba4567c7e5a050984fb7382706e4377b6b"
+    },
+    {
+      "path": "release/win_x64/data/commands.json",
+      "bytes": 23010711,
+      "sha256": "9930928ca2b6e1d1aabd9e400059d6b1fb04ad281590e3938da458f16eca7b52"
+    },
+    {
+      "path": "release/win_x64/data/catalog-sources/index.json",
+      "bytes": 131850,
+      "sha256": "1f1199f03d583b13754d7576300cc9ff08abf3bece046c82ec094078a8769d20"
+    }
+  ],
+  "localEvidence": [
+    {
+      "path": "build/eco6/host-jni.log",
+      "bytes": 7326,
+      "sha256": "467d2f0db3faf5f3c0075c05a02eec5cfe493ed8a10bf208bb9a5b98564dfc73"
+    },
+    {
+      "path": "build/eco6/unit-apk.log",
+      "bytes": 357,
+      "sha256": "b9244ab0a62fdb486ba6003a8346f90f93ebf0d8d2ffe3375865e3f6d0be3624"
+    },
+    {
+      "path": "build/eco6/gate-final.log",
+      "bytes": 184,
+      "sha256": "281e522d6494abd3456ef48bb43ab0a276a122466dacbcd28281b25aec98a6b0"
+    },
+    {
+      "path": "build/eco6/coverage-ready.json",
+      "bytes": 361,
+      "sha256": "25b55892130afbfa2adabdae5b83224610b3d873a7a72fee9919bd950b2f5036"
+    },
+    {
+      "path": "build/eco6/editor.json",
+      "bytes": 182,
+      "sha256": "45eac1f298b831f2fbcb401149eb0fca1af80f4a7bae163290ab4f2752393e53"
+    },
+    {
+      "path": "build/eco6/ide-smoke.log",
+      "bytes": 129,
+      "sha256": "d0ff4e07874f5b7eb2447e14588ccf1ed42ba721c51537a206fad41e2b005d64"
+    },
+    {
+      "path": "build/eco6/budget.json",
+      "bytes": 228,
+      "sha256": "6574ca6129c0f0e2ea9282afa3a22e28cd812ce1fffa962f5483bac04c9d1dfc"
+    },
+    {
+      "path": "build/eco6/resource-check-tcc.log",
+      "bytes": 17,
+      "sha256": "839ee570371e6c2c5d6eaf648a255569a5daed5d732ba6e85195f158fd9fa9ac"
+    },
+    {
+      "path": "build/eco6/recat-1797723163279957300/generation-report.json",
+      "bytes": 652,
+      "sha256": "3f37b55fb0a86540562f01a3989e012f688be19e1a142e2bda44474a35fb5b7e"
+    },
+    {
+      "path": "build/eco6/gate-final/linux_x64/guest.log",
+      "bytes": 79,
+      "sha256": "17e3c35cbae9e02ba492906feb8837a4169c037648e2ec5815ccb12bf8f55caf"
+    },
+    {
+      "path": "build/eco6/gate-final/win_x64/tcc.log",
+      "bytes": 10,
+      "sha256": "fa31689dcf714df3547c181ecbdeb3ef14d2f34c727f9f8e597f86f3553b91f6"
+    },
+    {
+      "path": "build/eco6/gate-final/win_x64/resources-run.log",
+      "bytes": 17,
+      "sha256": "839ee570371e6c2c5d6eaf648a255569a5daed5d732ba6e85195f158fd9fa9ac"
+    },
+    {
+      "path": "build/eco6/gate-final/win_x64/smoke-run.log",
+      "bytes": 10,
+      "sha256": "fa31689dcf714df3547c181ecbdeb3ef14d2f34c727f9f8e597f86f3553b91f6"
+    },
+    {
+      "path": "build/eco6/gate-final/win_x64/app.xlp.lock.json",
+      "bytes": 526,
+      "sha256": "0ea9c1a38920e89b51ce6d41a7b80148737e279506314756422187c27559c796"
+    },
+    {
+      "path": "build/eco6/gate-final/linux_x64/app.xlp.lock.json",
+      "bytes": 530,
+      "sha256": "7053137a8a828cb4a3b163849e82658f7d89ca9ee859632e9e06d0fb94e978b7"
+    },
+    {
+      "path": "build/eco6/gate-final/android_arm64/app.xlp.lock.json",
+      "bytes": 538,
+      "sha256": "aff8e092b95d6173a3901dda9105d7eb88282d52542c9c15d42ed3e646e8cb19"
+    },
+    {
+      "path": "build/eco6/gate-final/plain/manifest.log",
+      "bytes": 1688,
+      "sha256": "ae5494115edf228889eb5a05fe0be92d0d60b728f512b6a9c3091c8417cb5826"
+    },
+    {
+      "path": "build/eco6/gate-final/plain/build.log",
+      "bytes": 561,
+      "sha256": "a8c60a4dfcb2d8cac9c1205ef81aa3c362ef6b91e6db8c88428bf53ffe1d2c76"
+    },
+    {
+      "path": "build/eco6/gate-final/picker/manifest.log",
+      "bytes": 1719,
+      "sha256": "de493ad089bf6d16e4d8cde549eeec230fc95395d6053413de4f14c5a64d64b2"
+    },
+    {
+      "path": "build/eco6/gate-final/picker/build.log",
+      "bytes": 563,
+      "sha256": "946237d3f5e39d45426f9b65fec286c90e23bbf286438ac21c5d648072cdc4e6"
+    },
+    {
+      "path": "build/eco6/gate-final/assets/manifest.log",
+      "bytes": 1719,
+      "sha256": "787e6ac6df4194891be233ed4adfe3fa06479fa56c6034bf41e474670d0c8a33"
+    },
+    {
+      "path": "build/eco6/gate-final/assets/build.log",
+      "bytes": 563,
+      "sha256": "0d001dd9a2732c4a83c0ad11ca75a72204e8562438f8da2ee0c2f2911464c130"
+    },
+    {
+      "path": "build/eco6/gate-final/xge/manifest.log",
+      "bytes": 2006,
+      "sha256": "6611665ae55e33dbafc405598c08d60605f069a7116e036f6ff7470b664806c8"
+    },
+    {
+      "path": "build/eco6/gate-final/xge/build.log",
+      "bytes": 557,
+      "sha256": "741b732df2203fa27d5036bd36513737e65f5657e38c87c227ea6cbfc43497c7"
+    }
+  ],
+  "buildInputs": {
+    "ecjVersion": "3.39.0",
+    "ecj": {
+      "path": "build/eco6/ecj.jar",
+      "bytes": 3296560,
+      "sha256": "01f5a92ac19bb2b3bf85e295a68f2c73c264369109158b566ce9b490af982948"
+    },
+    "d8": {
+      "path": "build/cross/android-sdk/android-15/lib/d8.jar",
+      "bytes": 16614740,
+      "sha256": "305622ad00535684534eb8f742cbf5e628a9abc09d8ea4d39d1babb95bf0cee5"
+    },
+    "androidJar": {
+      "path": "release/win_x64/toolchains/apk/android-sdk/platforms/android-35/android.jar",
+      "bytes": 27092450,
+      "sha256": "4566663c3876e022b4fa4ced8c8697c4ab1688267f090114fd92d027b32e619b"
+    },
+    "runtime": {
+      "format": "xlang-mobile-1",
+      "dexSha256": "97ba6b23dae7bbe8bdff602efb69979ac595f96e0c014e6629f06d8c2d956863",
+      "bridgeSha256": "2bd4894cb6b5df0241c3ec99b697b00e4274e48494d551804cb601999e8fea80"
+    }
+  },
+  "android": {
+    "abi": "arm64-v8a",
+    "minApi": 24,
+    "targetApi": 35,
+    "apkKind": "debug",
+    "signatures": [
+      "v2",
+      "v3"
+    ],
+    "nativeLoadAlignment": 16384,
+    "deviceTest": false,
+    "packages": {
+      "plain": {
+        "path": "build/eco6/gate-final/plain/plain.apk",
+        "bytes": 315748,
+        "sha256": "6aa1f6a6ca70747e55a296109ff710b2000d09d2c3871cb85598cc282883b3ea",
+        "activity": "android.app.NativeActivity",
+        "nativeBytes": 292656,
+        "beforeTrimBytes": 315748,
+        "permissions": []
+      },
+      "picker": {
+        "path": "build/eco6/gate-final/picker/picker.apk",
+        "bytes": 967069,
+        "sha256": "ea5c39c2ca803781e713ad75370a895684303bb0cde6dbefad23112d62a5ad86",
+        "activity": "org.xlang.mobile.MobileActivity",
+        "nativeBytes": 934920,
+        "beforeTrimBytes": 4542877,
+        "permissions": []
+      },
+      "assets": {
+        "path": "build/eco6/gate-final/assets/assets.apk",
+        "bytes": 959016,
+        "sha256": "365a58e8d7a3776aa502c64bff1c1b9664a8ee58e542db28c37c05446ddfae00",
+        "activity": "org.xlang.mobile.MobileActivity",
+        "nativeBytes": 926216,
+        "beforeTrimBytes": 4526632,
+        "permissions": []
+      },
+      "xge": {
+        "path": "build/eco6/gate-final/xge/xge.apk",
+        "bytes": 10019229,
+        "sha256": "b39b1ad000e186efc6cefc619d4178a798a9be1bdc5fec46461f6ebe1b36db5b",
+        "activity": "org.xlang.mobile.MobileActivity",
+        "nativeBytes": 9987408,
+        "beforeTrimBytes": 13320605,
+        "permissions": [
+          "android.permission.INTERNET"
+        ]
+      }
+    }
+  },
+  "checks": {
+    "windows": [
+      "TCC",
+      "Clang x64",
+      "UTF-8 and binary resource access"
+    ],
+    "linux": "Clang x64 and executable tests in offline QEMU with Unicode asset paths",
+    "sdkTargets": [
+      "win_x64",
+      "linux_x64",
+      "android_arm64"
+    ],
+    "packages": "SDK add, locked offline restore and project check for each target",
+    "callbackTests": [
+      "Actual JNI and Activity code with Android framework substitutes on the bundled JVM",
+      "permission grant, denial, cancellation, absent declaration, pre-23 behavior",
+      "byte limit, exact-boundary binary file, invalid scheme, read failure, deletion and stale result",
+      "independent subscriptions, bounded overflow, Activity replacement, late destruction"
+    ],
+    "ide": {
+      "commandCount": 25235,
+      "addedMethods": 13,
+      "namespace": "mobile",
+      "nativeServerTargets": [
+        "win_x64",
+        "linux_x64",
+        "android_arm64"
+      ],
+      "openedCommand": "mobile.requestPermission",
+      "hiddenStartup": true
+    }
+  },
+  "limitations": [
+    "No Android device or emulator was used. Real system prompt behavior, cloud document providers and lifecycle transitions remain unverified.",
+    "The bundled JVM emitted local-reference warnings in java.net.NetworkInterface while initializing temporary files before the native test loaded. No JNI check warnings occurred in the Activity exercise. The IDE emitted a libpng color profile warning.",
+    "APK sizes refer to the included debug fixtures only. Test packages and development tools stay outside the runtime."
+  ]
+}
