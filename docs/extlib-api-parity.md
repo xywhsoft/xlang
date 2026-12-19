@@ -32,7 +32,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 496 个、Linux x64 有 494 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 499 个、Linux x64 有 497 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -50,7 +50,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | FreeType | [2.19.0](../dev/release-materials/provenance/extlib-api-parity-freetype-pfr-20261219.json) | 45 | 45 |
 | GLAD | [2.4.0](../dev/release-materials/provenance/extlib-api-parity-glad-extensions-20261219.json) | 16 | 16 |
 | ImGui | [2.6.0](../dev/release-materials/provenance/extlib-api-parity-imgui-clipboard-20261219.json) | 23 | 23 |
-| Jieba | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-jieba-input-20261219.json) | 20 | 20 |
+| Jieba | [2.8.0](../dev/release-materials/provenance/extlib-api-parity-jieba-ranges-20261219.json) | 23 | 23 |
 | PDF | [2.12.0](../dev/release-materials/provenance/extlib-api-parity-pdf-scanlines-20261219.json) | 31 | 31 |
 | Sciter | [2.20.0](../dev/release-materials/provenance/extlib-api-parity-sciter-variables-20261219.json) | 58 | 58 |
 | 独立 WebView | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-webview-reentrant-20261219.json) | 18 | 18 |
@@ -1545,6 +1545,12 @@ HMM 模型。最大概率、全模式和 HMM 分词器也可以单独构造。�
 C++ 分配失败点。Linux 同时启用 ASan、UBSan 和泄漏检测。尚未覆盖 limonp 的
 全部分配失败路径。原始节点指针、诊断流与平台文件辅助接口也没有逐项独立暴露。
 上游宽松的数字和 UTF-8 解码规则及 C 字符串对内嵌零字节的限制见[验收记录](../dev/release-materials/provenance/extlib-api-parity-jieba-segments-20261215.json)。
+
+### Jieba 2.8.0 批量解码和搜索高亮
+
+[高亮范例](../lib/bindings/jieba/examples/highlights.xl) 使用 `RuneText.words` 按排名提取重叠命中，`stringsFromWords` 返回显示文字。`WordRange` 采用左闭右开的字符范围，保留原始字节和字符偏移。`decodeRunes` 区分空输入成功和截断失败。上游接受部分不合法的 UTF-8 序列，不宜用作编码验证。
+
+[双端各 23 项验收](../dev/release-materials/provenance/extlib-api-parity-jieba-ranges-20261219.json)包括 167 个调用入口、分配失败、空数组、区间越界及关闭后读取副本。Windows 另将 2.7.0 的 20 个独立程序分别配合新旧动态库运行，核对输出一致。
 
 ### Jieba 2.7.0 逐行检查用户词典
 
