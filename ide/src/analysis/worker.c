@@ -145,6 +145,23 @@ static xtaskoutcome execute(xcancel* cancel,void* value,xtaskvalue* output)
             pp.targetExtensions=target;pp.commonExtensions=common;
             pp.profile=spec->activity?"activity":spec->clangTarget==3?"shared":"cli";
         }
+        if(spec->packageRevision) {
+#ifdef _WIN32
+            const char* native="win_x64";
+#else
+            const char* native="linux_x64";
+#endif
+            const char* names[]={native,"win_x64","linux_x64","android_arm64"};
+            char* name=xrtPathName(spec->project);
+            char* relative=name?xrtFormat(".xlang/pm/%s/%s",name,names[spec->clangTarget]):NULL;
+            xrtFree(name);xrtFree(target);
+            target=relative ? xrtPathJoin(spec->directory,relative) : NULL;
+            xrtFree(relative);
+            if(!target)goto finished;
+            /* Missing target packages must produce unresolved imports, even
+             * when the corresponding host SDK contains another version. */
+            pp.targetExtensions=target;pp.commonExtensions=NULL;pp.isolated=1;
+        }
         xls_context_strings list=spec->lists[XLS_CONTEXT_XL_DEFINES];
         for(size_t i=0;i<list.count;++i){
             const char* item=list.items[i];size_t n=strcspn(item,"=");

@@ -38,6 +38,18 @@ xls_context* xideAnalysisProjectContext(const xide_project* project,const char* 
     for(size_t i=0;i<project->files.count;++i) members[i]=project->files.items[i].path;
     xls_context_spec spec={.kind=XLS_CONTEXT_PROJECT,.project=project->manifest,.configuration=chosen ? chosen->id : "",
         .entry=project->entry,.directory=directory,.analysisProfile=profile,.targetKind=project->kind,.packagePath=packagePath};
+    const xvalue* packages=project->source ? xrtValueObjectGet(project->source,xrtStrView("packageReferences")) : NULL;
+    if(packages && xrtValueType(packages)!=XVALUE_ARRAY) {
+        xrtFree(members);free(directory);
+        return contextFail(error,XIDE_MODEL_INVALID,"Invalid packageReferences array.");
+    }
+    if(packages && xrtValueCount(packages)) {
+        size_t size=0;
+        char* json=xrtJsonStringify(packages,false,&size);
+        if(!json) {xrtFree(members);free(directory);return contextFail(error,XIDE_MODEL_MEMORY,"Cannot capture package references.");}
+        spec.packageRevision=(xrtHash64(json,size)&INT64_MAX)|1;
+        xrtFree(json);
+    }
     /* Reuse the retained project snapshot; nativeLinkage is a compiler-level
      * project field, independent of IDE run environment and configuration UI. */
     const xvalue* linkage=project->source ? xrtValueObjectGet(project->source,(xstrview){"nativeLinkage",13}) : NULL;

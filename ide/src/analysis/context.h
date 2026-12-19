@@ -23,6 +23,8 @@ typedef struct xls_context_spec {
     /* NULL means absent; an explicit empty environment value remains distinct. */
     const char* packagePath;
     xls_context_strings lists[XLS_CONTEXT_LIST_COUNT];
+    /* Nonzero for an xlpm project. Part of the session/cache identity. */
+    uint64_t packageRevision;
 } xls_context_spec;
 enum xls_context_error { XLS_CONTEXT_OK, XLS_CONTEXT_ARGUMENT, XLS_CONTEXT_ENCODING, XLS_CONTEXT_LIMIT, XLS_CONTEXT_MEMORY };
 

@@ -1121,6 +1121,9 @@ static int runSnapshotCompiler(xide_language_check* q,xide_toolchain_stamp* stam
  char apiLevel[12];
  if(q->context && !q->nativeBridge) {
   const xls_context_spec* ctx=xlsContextSpec(q->context);
+  if(ctx->packageRevision) {
+   args[count++]="--pm-project";args[count++]=ctx->project;
+  }
   if(ctx->clangTarget) {
    args[count++]="--target";
    args[count++]=ctx->clangTarget==1?"win_x64":ctx->clangTarget==2?"linux_x64":"android_arm64";

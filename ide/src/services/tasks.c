@@ -475,6 +475,12 @@ static void finishStage(xide_task* task)
     free(root); free(paths);
 }
 static int compileProjectReferences(xide_task* root);
+static int hasPackageReferences(const xide_task* task)
+{
+    const xvalue* refs=task->source?xrtValueObjectGet(task->source,view("packageReferences")):NULL;
+    return refs && xrtValueType(refs)==XVALUE_ARRAY && xrtValueCount(refs)>0;
+}
+
 static DWORD WINAPI taskWorker(void* data)
 {
     xide_task* task=data; char probe[65536]={0}; int success=0; size_t pendingNotices=0;
@@ -530,9 +536,11 @@ static DWORD WINAPI taskWorker(void* data)
         bool requested;
         if(setting && xrtValueType(setting)==XVALUE_BOOL && xrtValueGetBool(setting,&requested)) gcSections=requested;
     }
-    size_t count=4+(task->clangTarget?5:0)+2*(task->includePaths.count+task->libraryPaths.count+task->linkLibraries.count)+gcSections+(report ? 2 : 0);
+    int managed=!task->singleFile && hasPackageReferences(task);
+    size_t count=4+(managed?2:0)+(task->clangTarget?5:0)+2*(task->includePaths.count+task->libraryPaths.count+task->linkLibraries.count)+gcSections+(report ? 2 : 0);
     const char** arguments=calloc(count+1,sizeof(*arguments)); if(!arguments) { setFailure(task,"Unable to allocate compiler arguments"); goto finished; }
     arguments[0]="build"; arguments[1]=task->snapshot; arguments[2]="-o"; arguments[3]=task->artifact; size_t cursor=4;
+    if(managed){arguments[cursor++]="--pm-project";arguments[cursor++]=task->manifest;}
     const xide_strings* lists[]={&task->includePaths,&task->libraryPaths,&task->linkLibraries}; const char* options[]={"--inc-path","--lib-path","--link"};
     for(size_t i=0;i<3;++i) for(size_t j=0;j<lists[i]->count;++j) { arguments[cursor++]=options[i]; arguments[cursor++]=lists[i]->items[j]; }
     if(task->clangTarget) {
@@ -788,6 +796,12 @@ static xide_task* startTask(xide_tasks* tasks,const xide_workspace* owner,const 
     if(!stringsCopy(&task->cSources,&project->cSources) || !stringsCopy(&task->resources,&project->resources) || !stringsCopy(&task->includePaths,&config->includePaths) || !stringsCopy(&task->libraryPaths,&config->libraryPaths) || !stringsCopy(&task->linkLibraries,&config->linkLibraries) || !stringsCopy(&task->arguments,test ? &config->test.arguments : &config->arguments)) goto allocationFailure;
     if(pendingInputs && pendingInputs->count && (!stringsCopy(&task->changedPaths,pendingInputs) || !stringsCopy(&task->pendingInputs,pendingInputs))) goto allocationFailure;
     if(!addInput(task,project->manifest,1) || !addInput(task,project->entry,!test)) goto allocationFailure;
+    if(!test && !singleFile && hasPackageReferences(task)) {
+        char* lock=xrtFormat("%s.lock.json",project->manifest);
+        int added=lock && addInput(task,lock,1);
+        xrtFree(lock);
+        if(!added) goto allocationFailure;
+    }
     if(!taskTargetSources(task)){fail(error,"Invalid target C sources");destroyTask(task);return NULL;}
     for(size_t i=0;i<task->cSources.count;++i) if(!addInput(task,task->cSources.items[i],!test)) goto allocationFailure;
     for(size_t i=0;i<project->resources.count;++i) if(!addInput(task,project->resources.items[i],!test)) goto allocationFailure;

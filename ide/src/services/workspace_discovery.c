@@ -38,7 +38,7 @@ static int sameFile(const xfileinfo* a,const xfileinfo* b)
  (a->Available&fields)==(b->Available&fields) && a->Size==b->Size && (!(a->Available&XFILE_INFO_MODIFY_TIME)||a->Modified==b->Modified) && (!(a->Available&XFILE_INFO_CHANGE_TIME)||a->Changed==b->Changed);}
 static int ignored(xstrview name)
 {
- static const char* const names[]={".git",".hg",".svn","extlibs","node_modules","build","release","release-materials",".xlang-ide",".xlang-update","update_info",".cache"};
+ static const char* const names[]={".git",".hg",".svn","extlibs","node_modules","build","release","release-materials",".xlang",".xlang-ide",".xlang-update","update_info",".cache"};
  for(size_t i=0;i<sizeof(names)/sizeof(*names);++i)if(xrtStrCaseEqual(name,xrtStrView(names[i])))return 1;
  return 0;
 }

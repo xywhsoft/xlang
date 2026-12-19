@@ -15,16 +15,22 @@ xls_context* xideAnalysisContextRead(const xvalue* value,char* error,size_t capa
  if(error && capacity) *error=0;
  int64 schema=0;const char* kind=text(get(value,"kind"));const xvalue* lists=get(value,"lists"),*package=get(value,"packagePath");
  if(xrtValueType(value)!=XVALUE_OBJECT || !xrtValueGetInt(get(value,"schema"),&schema) ||
-    (schema<1 || schema>3) || xrtValueCount(value)!=(schema==1 ? 10u : schema==2 ? 11u : 14u) || !kind ||
+    (schema<1 || schema>4) || xrtValueCount(value)!=(schema==1 ? 10u : schema==2 ? 11u : schema==3 ? 14u : 15u) || !kind ||
     xrtValueType(lists)!=XVALUE_OBJECT || xrtValueCount(lists)!=XLS_CONTEXT_LIST_COUNT-(get(lists,"xlDefines")?0:1) || !package)
   return fail(error,capacity,"Invalid analysis context schema.");
  xls_context_spec spec={.kind=!strcmp(kind,"project") ? XLS_CONTEXT_PROJECT : !strcmp(kind,"xlang") ? XLS_CONTEXT_XLANG : !strcmp(kind,"c") ? XLS_CONTEXT_C : 0,
   .project=text(get(value,"project")),.configuration=text(get(value,"configuration")),.entry=text(get(value,"entry")),
   .directory=text(get(value,"directory")),.analysisProfile=text(get(value,"analysisProfile")),.targetKind=text(get(value,"targetKind")),
   .packagePath=xrtValueType(package)==XVALUE_NULL ? NULL : text(package)};
- if(schema==3) {
+ if(schema==4) {
+  int64 revision=0;
+  if(!xrtValueGetInt(get(value,"packageRevision"),&revision) || revision<=0 || spec.kind!=XLS_CONTEXT_PROJECT)
+   return fail(error,capacity,"Invalid project dependency context.");
+  spec.packageRevision=(uint64_t)revision;
+ }
+ if(schema>=3) {
   int64 target=0,api=0,activity=0;
-  if(!xrtValueGetInt(get(value,"clangTarget"),&target) || target<1 || target>3 ||
+  if(!xrtValueGetInt(get(value,"clangTarget"),&target) || target<(schema==4?0:1) || target>3 ||
      !xrtValueGetInt(get(value,"apiLevel"),&api) || api<0 || api>99 ||
      !xrtValueGetInt(get(value,"activity"),&activity) || activity<0 || activity>1)
    return fail(error,capacity,"Invalid target context.");
@@ -60,14 +66,15 @@ xvalue* xideAnalysisContextWrite(const xls_context* context)
  if(!context) return NULL;
  const xls_context_spec* s=xlsContextSpec(context);xvalue *root=xrtValueObject(),*lists=xrtValueObject();
  const char* kind=s->kind==XLS_CONTEXT_PROJECT ? "project" : s->kind==XLS_CONTEXT_XLANG ? "xlang" : "c";
- int okay=root && lists && put(root,"schema",xrtValueInt(s->clangTarget ? 3 : s->nativeSelection ? 2 : 1)) && put(root,"kind",xrtValueString(sv(kind))) &&
+ int okay=root && lists && put(root,"schema",xrtValueInt(s->packageRevision ? 4 : s->clangTarget ? 3 : s->nativeSelection ? 2 : 1)) && put(root,"kind",xrtValueString(sv(kind))) &&
   put(root,"project",xrtValueString(sv(s->project))) && put(root,"configuration",xrtValueString(sv(s->configuration))) &&
   put(root,"entry",xrtValueString(sv(s->entry))) && put(root,"directory",xrtValueString(sv(s->directory))) &&
   put(root,"analysisProfile",xrtValueString(sv(s->analysisProfile))) && put(root,"targetKind",xrtValueString(sv(s->targetKind))) &&
   put(root,"packagePath",s->packagePath ? xrtValueString(sv(s->packagePath)) : xrtValueNull());
- if(okay && s->clangTarget) okay=put(root,"clangTarget",xrtValueInt(s->clangTarget)) &&
+ if(okay && s->packageRevision) okay=put(root,"packageRevision",xrtValueInt((int64)s->packageRevision));
+ if(okay && (s->clangTarget || s->packageRevision)) okay=put(root,"clangTarget",xrtValueInt(s->clangTarget)) &&
   put(root,"apiLevel",xrtValueInt(s->apiLevel)) && put(root,"activity",xrtValueInt(s->activity));
- if(okay && (s->nativeSelection || s->clangTarget)) okay=put(root,"nativeSelection",xrtValueString(sv(nativeSelections[s->nativeSelection])));
+ if(okay && (s->nativeSelection || s->clangTarget || s->packageRevision)) okay=put(root,"nativeSelection",xrtValueString(sv(nativeSelections[s->nativeSelection])));
  for(size_t i=0;okay && i<XLS_CONTEXT_LIST_COUNT;++i) {
   if(i==XLS_CONTEXT_XL_DEFINES && !s->lists[i].count)continue;
   xvalue* list=xrtValueArray();okay=list!=NULL;
