@@ -1,9 +1,11 @@
 # XGE/XUI declarative package initialization
 
 The `xge` and `xui` packages share the private `_xge_native` package. All three
-package versions are `3.0.0`, with package ABI `2`. This is the generation of
-the language binding; the current upstream XUI header still reports native
-XUI version 2. The native XGE API reports version 3.
+package versions are `3.0.0`, with package ABI `2`. The current native XGE and XUI headers both
+report major version 3. Match the headers, engine, XRT and managed
+declarations together. Older language packages with the same package
+version may refer to XUI 2 and cannot load against the current engine.
+See the [XUI guide](../lib/bindings/xui/README.md).
 
 ## Optional profiles in the local runtime
 
@@ -212,32 +214,17 @@ separate from staging. Source snapshots belong in
 `dev/release-materials/sources/`; acceptance and delivery reports belong in
 `dev/release-materials/provenance/`.
 
-## Shared native proxy resources
+## Shared native resources
 
-The next native ABI adds an immutable RC proxy capability, with Font and
-Surface payloads in the same allocations as their common owning headers.
-The private `xl6Xui3OwnershipDomainV1` capability resolves both Cell and proxy
-resources by exact native Ops identity and admits authoritative FinishV2
-descriptors only after checking size, tag, adapter and checked-Drop pointer.
-It is attached to actual ForeignView roots; it is not a permanent global
-registry or a flattened replacement for native participant nodes.
+Use `xui.create()` for an independent XGE context and
+`xui.createShared(ui)` when multiple contexts share fonts and textures.
+Close manual draws before changing targets. The shared native group
+outlives its creating context while any resource still owns it.
+`xl6Xui3OwnershipDomainV1` identifies native participants by their
+operations and checks the retirement descriptor. A group has no
+application-supplied renderer table or callback environment.
 
-`foreign_xge3_package_proxy_plan_check.py` compiles the pinned common native
-component into a program using the independently verified resident planner.
-The policy case in `foreign_xge3_package_cell_check.py` instead links the
-matched native engine and real private package source. Its
-`--checked-plan-evidence` and `--checked-plan-source` options verify and reuse
-the six accepted lifecycle objects and immutable declaration snapshot, while
-retaining the full source cohort's remaining objects. Reports mark this as
-an explicit partial runtime overlay, not a new complete compiler build.
-
-These CPU gates cover actual native RC, checked consumed failures with NULL
-diagnostics/OOM, cold domain discovery and callback/closure/view cycles.
-Default-backend CPU tests additionally load a font, retain glyph paint and
-release the original owners while the paint still protects its real Font
-reference. Ordinary calls still invoke native functions or function-pointer
-fields directly. The new native owning protocol has real RC, header and
-readiness costs shared with handwritten C; direct declarations do not make
-those native costs zero. Full Context/Widget/cache graphs, public Proxy field
-declarations, final matched compiler/package delivery and hardware behavior
-require their separate acceptance gates.
+The [recording test guide](../test/interop/xui3/README.md) covers the
+isolated host, lifetime and callback tests and the XUI 2 test history.
+Keep the private recording host out of all deliveries. Staging, static
+link acceptance and deployment of a normal runtime remain separate steps.
