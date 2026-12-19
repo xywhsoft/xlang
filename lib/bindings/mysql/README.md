@@ -20,6 +20,16 @@
 字段类型和标志见 `src/fields.xl`。Windows 的 3.4.11 SDK 提供 `MYSQL_TYPE_VECTOR`，Linux 的 3.4.9 缺少该枚举。
 这三个方法调用存储过程时只返回首组结果，后续结果自动清理。后续错误会使整个快照失败并丢弃数据行。
 
+## 检查库表和导入列
+
+[导入检查](examples/check_import.xl)创建一张临时发货表，读取必填列、数量类型和计量单位默认值，关闭连接后再核对导入约束。
+
+- `Connection.listDatabases(pattern="%")` 和 `listTables(pattern="%")` 返回当前账号可见的数据库和所选数据库的表。用 `Result.cell(i, 0)` 读取名称。列表受到账号权限和服务器对临时表的可见性规则影响。
+- `listFields(table, pattern="")` 请求当前库中表的列，结果在 `fields` 和 `columnNames` 中，行数为零。服务器未提供默认值时 `Field.defaultValue` 为 null，空字符串对应长度为零的字节串。返回值不一定是建表时显式指定的值。例如测试用的 MySQL 8.4 对未写 DEFAULT 的整型主键返回文本 0，同时设置 `NO_DEFAULT_VALUE_FLAG`。驱动通过以零结尾的文本传递默认值，无法还原嵌入的零字节。一般查询不返回列默认值。
+- `Field.typeName`、`formatName` 是 MariaDB 额外返回的类型和格式名称，缺失时为 null。它们是独立的字节副本。通用类型仍读取 `fieldType`。
+- 模式支持 `%` 和 `_`。库名和表名模式分别最多 232、235 字节，不接受单引号和反斜线。字段查询要求表名非空，表名加模式最多 126 字节。所有参数拒绝零字节。超出锁定驱动的输入范围会抛出 `ValueError`。
+- 请先关闭活动行游标。连接已关闭或游标占用时抛出 `RuntimeError`，服务端查询错误通过 `Result.ok()`、`errorCode`、`sqlState` 和 `errorMessage` 检查。Connector/C 已将库表枚举函数标为过时，依赖这些函数的代码应保留对应版本的驱动。
+
 ## 多结果集
 
 `db.queryAll(sql)`、`db.executePreparedAll(sql, parameters)` 和 `stmt.executeAll()` 按服务器返回顺序

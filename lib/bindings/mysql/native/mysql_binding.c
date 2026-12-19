@@ -170,6 +170,54 @@ API const char *xl_mysql_connection_error(void *handle)
     return connection && connection->error[0] ? connection->error : "Unable to allocate MySQL connection";
 }
 
+// db/table listings use a 255-byte SQL buffer in the pinned Connector/C.
+// A field listing sends table + NUL + pattern in a 128-byte protocol buffer.
+API void *xl_mysql_list(void *handle, int kind, const char *table, const char *pattern)
+{
+    MysqlConnection *session = handle;
+    MysqlQuery *q = calloc(1, sizeof(*q));
+    if (!q) return NULL;
+    if (!session || !session->connected || session->active || !table || !pattern ||
+        kind < 0 || kind > 2 ||
+        (kind == 2 && (!*table || strlen(table) > 126 || strlen(pattern) > 126 - strlen(table))) ||
+        (kind != 2 && (strpbrk(pattern, "'\\") || strlen(pattern) > (kind == 0 ? 232u : 235u)))) {
+        copy_error(q, 1, "HY000", "Invalid MySQL catalog request");
+        return q;
+    }
+    MYSQL *client = session->client;
+    if (kind == 0) q->rows = mysql_list_dbs(client, pattern);
+    else if (kind == 1) q->rows = mysql_list_tables(client, pattern);
+    else q->rows = mysql_list_fields(client, table, pattern);
+    if (!q->rows) copy_error(q, mysql_errno(client), mysql_sqlstate(client), mysql_error(client));
+    else q->warnings = mysql_warning_count(client);
+    return q;
+}
+
+// Copy immediately while MYSQL_FIELD is owned by the result. Defaults
+// are C strings (Connector/C deliberately sets def_length to zero).
+API int xl_mysql_field_data(void *handle, int kind, void **data, size_t *size)
+{
+    MYSQL_FIELD *field = handle;
+    MARIADB_CONST_STRING value = {0};
+    *data = NULL;
+    *size = 0;
+    if (!field || kind < 0 || kind > 2) return -1;
+    if (kind == 0) {
+        if (!field->def) return 0;
+        value.str = field->def;
+        value.length = strlen(value.str);
+    } else {
+        enum mariadb_field_attr_t type = kind == 1 ? MARIADB_FIELD_ATTR_DATA_TYPE_NAME : MARIADB_FIELD_ATTR_FORMAT_NAME;
+        if (mariadb_field_attr(&value, field, type) || !value.str) return 0;
+    }
+    void *copy = malloc(value.length ? value.length : 1);
+    if (!copy) return -1;
+    memcpy(copy, value.str, value.length);
+    *data = copy;
+    *size = value.length;
+    return 1;
+}
+
 API void *xl_mysql_query(void *handle, const char *sql, size_t length)
 {
     MYSQL *client = ((MysqlConnection *)handle)->client;

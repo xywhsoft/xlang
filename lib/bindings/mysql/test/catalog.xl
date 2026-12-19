@@ -1,0 +1,31 @@
+import mysql
+
+func main(...) as int
+    auto db = mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+    auto schemas = db.listDatabases("mysql")
+    assert schemas.ok() and schemas.rowCount == 1 and (schemas.cell(0, 0) ?? b"") == b"mysql"
+    auto tables = db.listTables("xl_missing_table_789012")
+    assert tables.ok() and tables.rowCount == 0
+    assert db.listTables().ok() and db.listDatabases().ok()
+    assert db.query("CREATE TEMPORARY TABLE xl_columns(id INT PRIMARY KEY, item VARCHAR(10) DEFAULT 'blue', code VARCHAR(8) DEFAULT '', qty INT DEFAULT 0)").ok()
+    auto columns = db.listFields("xl_columns")
+    assert columns.ok() and columns.rowCount == 0 and columns.fields.length == 4
+    assert columns.columnNames[1] == "item"
+    // The fixture server supplies an implicit zero even without a DEFAULT clause.
+    assert (columns.fields[0].flags & mysql.NO_DEFAULT_VALUE_FLAG) != 0
+    assert (columns.fields[0].defaultValue ?? b"") == b"0"
+    assert columns.fields[2].defaultValue != null and (columns.fields[2].defaultValue ?? b"missing") == b""
+    auto selected = db.listFields("xl_columns", "i%")
+    assert selected.ok() and selected.fields.length == 2
+    assert selected.fields[0].name == "id" and selected.fields[1].name == "item"
+    auto ordinary = db.query("SELECT item FROM xl_columns")
+    assert ordinary.ok() and ordinary.fields[0].defaultValue == null
+    db.close()
+    assert (selected.fields[1].defaultValue ?? b"") == b"blue"
+    assert (columns.fields[3].defaultValue ?? b"") == b"0"
+    assert (schemas.cell(0, 0) ?? b"") == b"mysql"
+    println("MySQL catalog snapshots ok")
+    return 0
+end

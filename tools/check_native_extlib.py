@@ -353,6 +353,10 @@ def main():
             cases.update({'test/async_named.xl': 'MySQL named statements ok',
                           'test/async_named_results.xl': 'MySQL named result switching ok',
                           'examples/async_pick.xl': 'Reserved 7\nRemaining 3\nInsufficient stock for 5\nRemaining 3'})
+        if 'test/catalog.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/check_import.xl': 'Default shipping unit box',
+                          'test/catalog.xl': 'MySQL catalog snapshots ok',
+                          'test/catalog_errors.xl': 'MySQL catalog errors ok'})
         public_headers = [package / 'include/mysql_binding_abi.h']
         if os.environ.get('XLANG_MYSQL_PROCEDURES') == '1':
             cases = {**cases, 'test/procedures.xl': 'MySQL stored procedure results ok'}

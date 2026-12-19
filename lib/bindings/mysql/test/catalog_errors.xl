@@ -1,0 +1,62 @@
+import mysql
+
+func main(...) as int
+    auto db = mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+    auto missing = db.listFields("xl_no_such_inventory_202612")
+    assert not missing.ok() and missing.errorCode != 0 and missing.errorMessage != ""
+    assert missing.fields.length == 0 and db.ping()
+    int refused = 0
+    try
+        db.listDatabases("a'b")
+    catch ValueError error
+        refused += 1
+    end
+    try
+        db.listTables("a\\b")
+    catch ValueError error
+        refused += 1
+    end
+    try
+        db.listFields("", "%")
+    catch ValueError error
+        refused += 1
+    end
+    try
+        db.listFields("x", "a\0b")
+    catch ValueError error
+        refused += 1
+    end
+    string pattern = ""
+    for i in range(42)
+        pattern += "笔"
+    end
+    try
+        db.listFields("x", pattern)
+    catch ValueError error
+        refused += 1
+    end
+    try
+        db.listTables(pattern + pattern)
+    catch ValueError error
+        refused += 1
+    end
+    auto rows = db.rows("SELECT 1")
+    try
+        db.listDatabases()
+    catch RuntimeError error
+        refused += 1
+    end
+    rows.close()
+    assert db.query("SELECT 1").ok()
+    db.close()
+    try
+        db.listFields("closed")
+    catch RuntimeError error
+        refused += 1
+    end
+    assert refused == 8 and missing.errorMessage != ""
+    println("MySQL catalog errors ok")
+    return 0
+end

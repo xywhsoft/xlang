@@ -1,0 +1,24 @@
+import mysql
+
+func main(...) as int
+    auto db = mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+    // Check a shipment's column names and find the fallback for a missing unit.
+    auto table = db.query("CREATE TEMPORARY TABLE xl_shipment(sku VARCHAR(24) NOT NULL, units INT NOT NULL, unit VARCHAR(8) DEFAULT 'box')")
+    if not table.ok() then throw RuntimeError table.errorMessage end
+    auto fields = db.listFields("xl_shipment")
+    db.close()
+    if not fields.ok() then throw RuntimeError fields.errorMessage end
+    bool sku = false
+    bool units = false
+    string unit = ""
+    for field in fields.fields
+        if field.name == "sku" then sku = (field.flags & mysql.NOT_NULL_FLAG) != 0 end
+        if field.name == "units" then units = field.fieldType == mysql.MYSQL_TYPE_LONG end
+        if field.name == "unit" then unit = encoding.decodeUtf8(field.defaultValue ?? b"") end
+    end
+    if not sku or not units or unit == "" then throw ValueError "Incompatible shipment schema" end
+    println("Default shipping unit " + unit)
+    return 0
+end

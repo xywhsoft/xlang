@@ -407,6 +407,73 @@ static void test_bulk(void *db, int required)
     assert(live == base);
 }
 
+static void test_catalog(void *db)
+{
+    size_t before = live;
+    fail_after = 1;
+    assert(!xl_mysql_list(db, 0, "", "%") && !fail_after);
+    MYSQL_FIELD field = {0};
+    field.def = "blue";
+    void *copy = &field;
+    size_t size = 1;
+    fail_after = 1;
+    assert(xl_mysql_field_data(&field, 0, &copy, &size) == -1 && !fail_after);
+    assert(!copy && !size);
+    assert(xl_mysql_field_data(&field, 0, &copy, &size) == 1);
+    assert(size == 4 && !memcmp(copy, "blue", 4));
+    xl_mysql_free(copy);
+    assert(!xl_mysql_field_data(&field, 1, &copy, &size) && !copy && !size);
+    assert(!xl_mysql_field_data(&field, 2, &copy, &size) && !copy && !size);
+    char pattern[237];
+    memset(pattern, 'q', sizeof(pattern));
+    for (int kind = 0; kind < 3; ++kind) {
+        int max = kind == 0 ? 232 : kind == 1 ? 235 : 125;
+        pattern[max + 1] = 0;
+        MysqlQuery *q = xl_mysql_list(db, kind, "x", pattern);
+        assert(q && q->error_code && !strcmp(q->error, "Invalid MySQL catalog request"));
+        xl_mysql_dispose(q);
+        pattern[max + 1] = 'q';
+    }
+    MysqlQuery *items = xl_mysql_list(db, 0, "", "mysql");
+    assert(items && !items->error_code && xl_mysql_columns(items) == 1);
+    assert(xl_mysql_next(items) && xl_mysql_length(items, 0) == 5);
+    xl_mysql_dispose(items);
+
+    // A server can supply an implicit default even without a DEFAULT clause.
+    // Compare the actual protocol response with the copy for every column.
+    MYSQL *client = xl_mysql_client(db);
+    assert(!mysql_query(client, "CREATE TEMPORARY TABLE xl_probe_default("
+        "id INT PRIMARY KEY, item VARCHAR(10) DEFAULT 'blue', code VARCHAR(8) DEFAULT '', qty INT DEFAULT 0)"));
+    MYSQL_RES *raw = mysql_list_fields(client, "xl_probe_default", "");
+    assert(raw && mysql_num_fields(raw) == 4);
+    MysqlQuery *columns = xl_mysql_list(db, 2, "xl_probe_default", "");
+    assert(columns && !columns->error_code && xl_mysql_columns(columns) == 4);
+    for (unsigned int i = 0; i < 4; ++i) {
+        const MYSQL_FIELD *source = mysql_fetch_field_direct(raw, i);
+        assert(!strcmp(source->name, xl_mysql_column(columns, i)));
+        void *actual = xl_mysql_field(columns, i);
+        for (int kind = 0; kind < 3; ++kind) {
+            MARIADB_CONST_STRING value = {0};
+            if (!kind) {
+                value.str = source->def;
+                value.length = value.str ? strlen(value.str) : 0;
+            } else {
+                mariadb_field_attr(&value, source, kind == 1 ? MARIADB_FIELD_ATTR_DATA_TYPE_NAME :
+                                                            MARIADB_FIELD_ATTR_FORMAT_NAME);
+            }
+            int found = xl_mysql_field_data(actual, kind, &copy, &size);
+            assert(found == (value.str != NULL) && size == value.length);
+            if (found) {
+                assert(copy && !memcmp(copy, value.str, size));
+                xl_mysql_free(copy);
+            } else assert(!copy);
+        }
+    }
+    xl_mysql_dispose(columns);
+    mysql_free_result(raw);
+    assert(live == before);
+}
+
 int main(int argc, char **argv)
 {
     const char *user = getenv("XLANG_MYSQL_USER");
@@ -419,6 +486,7 @@ int main(int argc, char **argv)
     assert(xl_mysql_ready(db));
     int bulk_only = argc == 2 && !strcmp(argv[1], "--bulk-only");
     assert(argc == 1 || bulk_only);
+    if (!bulk_only) test_catalog(db);
     test_bulk(db, bulk_only);
     test_async_batch(bulk_only);
     if (bulk_only) {
