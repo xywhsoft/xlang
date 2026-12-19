@@ -2111,6 +2111,12 @@ BOS 先复制通用记录，调用者选择类型化解码时才调用匹配版�
 [libusb 1.0.29 设备查询](https://github.com/libusb/libusb/blob/v1.0.29/libusb/core.c) ·
 [libusb 1.0.30 设备字符串](https://github.com/libusb/libusb/blob/v1.0.30/libusb/descriptor.c)
 
+### libusb 2.18.0 只读虚拟存储专项
+
+[查询设备信息](../lib/bindings/libusb/examples/storage_inquiry.xl)在 Linux 隔离客户机内匹配总线、地址、厂商、产品、序列号和未绑定的接口，向只读虚拟盘发送 31 字节查询命令。异步批量读取请求 64 字节，实际收到 36 字节。关闭异步传输后仍能核对厂商信息，并检查 13 字节状态回复中的标识、剩余长度和状态。
+
+[验收记录](../dev/release-materials/provenance/extlib-api-parity-libusb-storage-20261219.json)覆盖静态检查、JIT、独立 AOT 和同一客户机内的数位板拔插回归。Windows 仅验证无设备时的保护分支。未接入物理磁盘或外部 USB 设备。沿用原包，专项不重复计入主表。协议和设备实现参见 [USB Mass Storage Bulk-Only Transport 第 5 节](https://www.usb.org/sites/default/files/usbmassbulk_10.pdf)、[QEMU USB 存储](https://github.com/qemu/qemu/blob/master/hw/usb/dev-storage.c)和 [SCSI 响应](https://github.com/qemu/qemu/blob/master/hw/scsi/scsi-disk.c)。
+
 ### libusb 2.18.0 虚拟设备热拔插专项
 
 [Linux 专项记录](../dev/release-materials/provenance/extlib-api-parity-libusb-hotplug-20261219.json)沿用原候选包的动态库和清单。只在虚拟机工作副本中加入[热拔插测试](../lib/bindings/libusb/test/qemu_hotplug.xl)。

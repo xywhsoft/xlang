@@ -1,0 +1,217 @@
+{
+  "schema": 1,
+  "date": "2026-12-19",
+  "package": "libusb",
+  "version": "2.18.0",
+  "status": "supplemental",
+  "platform": "linux_x64",
+  "previousCandidate": "extlib-api-parity-libusb-hotplug-20261219.json",
+  "baseRevision": "f5eece8bccd203c5e1334cf1d19c2ed187212747",
+  "scope": "The previously qualified Linux runtime and SDK are unchanged. Added examples/storage_inquiry.xl only to a guest work copy. No extra main suite cases.",
+  "setup": "QEMU x86_64 TCG, two vCPUs. Private xHCI with one synthetic USB tablet on port 1, one usb-storage backed by a read-only 16 MiB null-co block device. No host disk, external network or USB passthrough. Linux usbcore, xhci-pci and systemd-udevd with no tablet input driver.",
+  "guestSha256": {
+    "release/linux_x64/xl": "eab35312936d5cbede6e5d76ebac82f9fff7544588383dbe5fe566a8e451202f",
+    "tools/check_libusb_qemu.py": "75f2e9234bfbf7b5236dd396c3210c5ef5a216b70eba7495bb9a16b1cd47a1a1",
+    "tools/check_native_extlib.py": "0237cbf154400f528056e406b9833f3bc4171926ea5a752ba0b7f04d8b73f591"
+  },
+  "guestArchiveSha256": "c31a2507b2ca169514a33813706f7998290b091cc6da0b60894ab9133bb9506c",
+  "hostDriverNormalizedLf": "9ad598593c51286e8b6cea1df7f27d8e8b13cdfec7904c5c7a4935669f266aa8",
+  "winGuard": {
+    "check": true,
+    "jit": true,
+    "aot": true,
+    "output": "Run in the isolated check_libusb_qemu.py --storage guest",
+    "sha256": {
+      "storage_inquiry.xl": "8e768a6fee24e434415b94006ffe5934fd14296e77079490294f8e0b532d9cbf",
+      "xl.exe": "88366405f82dc8af9866fb662dbde5535e77b716e67f8177f6f334792285c6df",
+      "inquiry.exe": "16055a574d05453eb78110339858c338881202ea7af51ec2071e532733fa03c5",
+      "libusb-1.0.dll": "bc18f430b2639c2f63961a51724adb910ac8ed4a045ad2dcfd504e67ea52c460",
+      "xlang_libusb.dll": "c4526cbcc396e660c989295d6bb5e4f1f10e3e18c579d1dc164b908c752f0f0d"
+    },
+    "scope": "Guard path only. XLANG_QEMU_STORAGE unset. No USB access."
+  },
+  "references": [
+    "https://www.usb.org/sites/default/files/usbmassbulk_10.pdf",
+    "https://github.com/qemu/qemu/blob/master/hw/usb/dev-storage.c",
+    "https://github.com/qemu/qemu/blob/master/hw/scsi/scsi-disk.c"
+  ],
+  "linuxPackages": {
+    "libacl1": {
+      "Version": "2.3.2-2+b1",
+      "Filename": "pool/main/a/acl/libacl1_2.3.2-2+b1_amd64.deb",
+      "SHA256": "08074f01e384bc07c0c2d79a58cf4a6523f71cf75d1808101c79617656c9a39d"
+    },
+    "libaudit1": {
+      "Version": "1:4.0.2-2+deb13u1",
+      "Filename": "pool/main/a/audit/libaudit1_4.0.2-2+deb13u1_amd64.deb",
+      "SHA256": "3d1dd3f031a56f01b747e2acc0e14575212580e6fa63d800c44cb0a31f1edfd7"
+    },
+    "libkmod2": {
+      "Version": "34.2-2",
+      "Filename": "pool/main/k/kmod/libkmod2_34.2-2_amd64.deb",
+      "SHA256": "ee6c50ebac79aa9795e8bf9aa01d94c99984d09d22598c66be0f8ba917b62179"
+    },
+    "libcap-ng0": {
+      "Version": "0.8.5-4+b1",
+      "Filename": "pool/main/libc/libcap-ng/libcap-ng0_0.8.5-4+b1_amd64.deb",
+      "SHA256": "20a9e4b0619a3eb2566338223bed135dde5a601eaa2f8fdd5f20b94506addcac"
+    },
+    "libcap2": {
+      "Version": "1:2.75-10+deb13u1+b3",
+      "Filename": "pool/main/libc/libcap2/libcap2_2.75-10+deb13u1+b3_amd64.deb",
+      "SHA256": "89fc4d34fc7a28ad6f0fcd0c561ab253b9dedf6f77f5a000b47c276c8295bf67"
+    },
+    "libseccomp2": {
+      "Version": "2.6.0-2",
+      "Filename": "pool/main/libs/libseccomp/libseccomp2_2.6.0-2_amd64.deb",
+      "SHA256": "89d5138e05fb6a86b9afd8b54dc0fb4b14f4c27c05e6c5f767c2132bdf808531"
+    },
+    "libselinux1": {
+      "Version": "3.8.1-1",
+      "Filename": "pool/main/libs/libselinux/libselinux1_3.8.1-1_amd64.deb",
+      "SHA256": "68bb8d32bd8d6d7d2f5952a169db03d1484b46ae1e52abccdec42a19dccea5d5"
+    },
+    "libcrypt1": {
+      "Version": "1:4.4.38-1",
+      "Filename": "pool/main/libx/libxcrypt/libcrypt1_4.4.38-1_amd64.deb",
+      "SHA256": "0ebc144d662e3197982d1bf3a7b8b35ca845e54c68811de0328b1f0d7c67585c"
+    },
+    "libssl3t64": {
+      "Version": "3.5.9-1~deb13u1",
+      "Filename": "pool/main/o/openssl/libssl3t64_3.5.9-1~deb13u1_amd64.deb",
+      "SHA256": "ffefb9af363e0e4592251b2533eb06453c8e470f7772e40263c4b2129251a6d5"
+    },
+    "libpam0g": {
+      "Version": "1.7.0-5",
+      "Filename": "pool/main/p/pam/libpam0g_1.7.0-5_amd64.deb",
+      "SHA256": "4f5bde27d8df2de6ea8990319b42d9974f56a3ba9907ce7296fd0f8964fc9fb1"
+    },
+    "libpcre2-8-0": {
+      "Version": "10.46-1~deb13u3",
+      "Filename": "pool/main/p/pcre2/libpcre2-8-0_10.46-1~deb13u3_amd64.deb",
+      "SHA256": "e226f661d918f04daf38cdbc4806b7ed7d6ef95c7eb0ade692fc350e31970040"
+    },
+    "libsystemd-shared": {
+      "Version": "257.13-1~deb13u1",
+      "Filename": "pool/main/s/systemd/libsystemd-shared_257.13-1~deb13u1_amd64.deb",
+      "SHA256": "2d349824e57f88507e2a33360610d8afc143a4ad5e80ee4bf8f37b826d6f37f9"
+    },
+    "udev": {
+      "Version": "257.13-1~deb13u1",
+      "Filename": "pool/main/s/systemd/udev_257.13-1~deb13u1_amd64.deb",
+      "SHA256": "a9d751b4d73a489120ef68a21caedf0b58fba80598fb22a17f85060f308bfe7e"
+    },
+    "libblkid1": {
+      "Version": "2.41.5-0+deb13u1",
+      "Filename": "pool/main/u/util-linux/libblkid1_2.41.5-0+deb13u1_amd64.deb",
+      "SHA256": "81535f3c2c0efc732965907c8749103a0a26377c761622c9ce39b4c92dcde52f"
+    },
+    "libmount1": {
+      "Version": "2.41.5-0+deb13u1",
+      "Filename": "pool/main/u/util-linux/libmount1_2.41.5-0+deb13u1_amd64.deb",
+      "SHA256": "6d00f45f2e80e078e906e3eedecd3ba6913e39fef49bff361ee583f17f00ec05"
+    }
+  },
+  "qemu": {
+    "aot": true,
+    "cases": [
+      "examples/descriptor_deadline.xl",
+      "test/qemu_tablet.xl",
+      "test/qemu_hotplug.xl",
+      "examples/storage_inquiry.xl"
+    ],
+    "check": true,
+    "device": {
+      "busnum": "1",
+      "devnum": "2",
+      "idProduct": "0001",
+      "idVendor": "0627",
+      "product": "QEMU USB Tablet",
+      "speed": "480"
+    },
+    "hotplug": [
+      {
+        "after": {
+          "busnum": "1",
+          "devnum": "3",
+          "idProduct": "0001",
+          "idVendor": "0627",
+          "product": "QEMU USB Tablet",
+          "speed": "480"
+        },
+        "before": {
+          "busnum": "1",
+          "devnum": "2",
+          "idProduct": "0001",
+          "idVendor": "0627",
+          "product": "QEMU USB Tablet",
+          "speed": "480"
+        },
+        "mode": "jit",
+        "requests": [
+          "remove",
+          "replace"
+        ],
+        "result": "libusb QEMU disconnect and reconnect ok"
+      },
+      {
+        "after": {
+          "busnum": "1",
+          "devnum": "4",
+          "idProduct": "0001",
+          "idVendor": "0627",
+          "product": "QEMU USB Tablet",
+          "speed": "480"
+        },
+        "before": {
+          "busnum": "1",
+          "devnum": "3",
+          "idProduct": "0001",
+          "idVendor": "0627",
+          "product": "QEMU USB Tablet",
+          "speed": "480"
+        },
+        "mode": "aot",
+        "requests": [
+          "remove",
+          "replace"
+        ],
+        "result": "libusb QEMU disconnect and reconnect ok"
+      }
+    ],
+    "jit": true,
+    "kernel": "6.1.0-50-amd64",
+    "sha256": {
+      "examples/descriptor_deadline.xl": "8e6809e807e8b563d57c3ab49419f886544dc8695517e5d8c5aad5a30cd04130",
+      "examples/storage_inquiry.xl": "8e768a6fee24e434415b94006ffe5934fd14296e77079490294f8e0b532d9cbf",
+      "native/libusb-1.0.so.0": "e422dc361a501e8175a94e16228704de7ca6376037fc29a0e7272e8fe2c8edc1",
+      "native/libxlang_libusb.so": "64a5a2a533edbba13b539a63f7f649caa3e5eeba8d0f49dd7c6632936a12eafb",
+      "test/qemu_hotplug.xl": "23c4fbb96650362ecae00061a2a8a01cb7acb17650579100cc1a3a39ebbc507f",
+      "test/qemu_tablet.xl": "dda11c6e74c4ad35f2739ce0054ec92f19fa4abd9e9bb8954f6aa7409e757743",
+      "xlang.package.json": "9cc7dcd7279307cc973528f9cb5adf8e1ab6b93fc8ec5b6c0d3b440551a3ce09"
+    },
+    "storage": {
+      "busnum": "2",
+      "devnum": "2",
+      "idProduct": "0001",
+      "idVendor": "46f4",
+      "product": "QEMU USB HARDDRIVE",
+      "serial": "XLANG-LAB-01",
+      "speed": "5000"
+    }
+  },
+  "checks": [
+    "Match the bus, address, unbound interface, vendor, product and serial of the synthetic drive. Send the 31-byte command wrapper, receive a short 36-byte reply from an asynchronous 64-byte bulk read and check all 13 status bytes including tag and residue.",
+    "Read the QEMU vendor field in the copied response after closing the completed transfer. The guest uses no block read or sector write commands.",
+    "A pending interrupt read is completed once with TRANSFER_NO_DEVICE on removal. Re-submit returns ERROR_NO_DEVICE. Retain a descriptor after disconnect.",
+    "One departure and one arrival on the same port per process, automatic deregistration, a new device address and a successful product-name transfer from the replacement.",
+    "Repeated existing descriptor deadline and interrupt cancellation cases before the hotplug case. Serial handshake issues only the four expected requests."
+  ],
+  "remaining": [
+    "No physical USB device or passthrough. No Windows disconnect, physical timing, platform driver or isochronous claims."
+  ],
+  "distribution": {
+    "installedReleaseReplaced": false,
+    "published": false
+  }
+}
