@@ -60,6 +60,8 @@ static void xlcShellPrintHelp(void)
     xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl dap   (Debug Adapter Protocol over stdio)\n");
     xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl dbg <file.xl|file.xlp> [--break [file:]line] [--stop-on-entry] [-- args...]\n");
     xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl build <file.xl|file.xlp> --debug [-o output]\n");
+    xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl sdk doctor --target name | xl pkg explain <package> [--target name]\n");
+    xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl check <input> --check-native | xl build <input> --plan-json <file> [--object-cache dir] [--profile cli|desktop|server|shared|activity]\n");
     xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl sdk list | install <target> [--clang path] [--sysroot dir] [--ndk dir] [--api-level N] [--extlibs dir]\n");
     xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl build <file.xl|project.xlp> [--target win_x64|linux_x64|android_arm64] [--cc tcc|clang] [-O0|-O1|-O2|-O3|-Os|-Oz] [-flto] [--strip] [--activity|--android-exe]\n");
     xl6ConsolePuts(XL6_CONSOLE_STDOUT, "  xl pp <file.xl|file.xlp> [--target win_x64|linux_x64|android_arm64] [--dump-macros|--json] [--emit file]\n");
@@ -1210,7 +1212,8 @@ static int xlcShellDefaultBuildOutput(char* out, size_t outSize, const char* inp
 
 static int xlcShellOptionTakesValue(const char* arg)
 {
-    return xlcShellTextEquals(arg,"--cc") || xlcShellTextEquals(arg,"--clang") ||
+    return xlcShellTextEquals(arg,"--object-cache") || xlcShellTextEquals(arg,"--plan-json") || xlcShellTextEquals(arg,"--profile") ||
+           xlcShellTextEquals(arg,"--cc") || xlcShellTextEquals(arg,"--clang") ||
            xlcShellTextEquals(arg,"--api-level") || xlcShellTextEquals(arg,"--sysroot") ||
            xlcShellTextEquals(arg,"--ndk") || xlcShellTextEquals(arg,"--extlibs") ||
            xlcShellTextEquals(arg,"--target") || xlcShellTextEquals(arg,"-D") ||
@@ -1321,9 +1324,7 @@ static int xlcShellApplyContextOptions(XLC_Context* ctx, int argc, char** argv)
         }
     }
     if (!xlChooseTool(argc,argv) ||
-        !xlcSelectTargetV1(ctx,xlSelectedTarget,(xlTool.compiler||xlTool.extensions)?&xlTool:NULL)) return 0;
-    if ((xlTool.compiler || xlAnalyzeClang) &&
-        !xlcSetMacro(ctx,"XL_BACKEND_CLANG","1")) return 0;
+        !xlcSelectTargetV1(ctx,xlSelectedTarget,&xlTool)) return 0;
     backend = xlcShellFindValue(argc, argv, "--backend", 3);
     if ( backend != NULL ) {
         if ( xlcShellTextEquals(backend, "xlir") ) {
@@ -1514,7 +1515,11 @@ static int xlcShellAddProject(XLC_Context* ctx, const char* file)
         return 0;
     }
     ok = 1;
-    if (xlActivityAllowed && project.activity) xlTool.activity=1;
+    if (xlActivityAllowed && project.activity) {
+        xlTool.activity=1;
+        xlTool.profile="activity";
+        ok=xlcSelectTargetV1(ctx,xlSelectedTarget,&xlTool);
+    }
     if (xlTool.compiler && project.optimization[0] && !xlOptimizationExplicit) {
         memcpy(xlProjectOptimization,project.optimization,4);
         xlTool.optimization=xlProjectOptimization;
@@ -2104,6 +2109,8 @@ static int xlcShellImpdef(int argc, char** argv)
 #include "src/debug/xld_dap.inc"
 #include "src/profile/xlp_cli.inc"
 
+#include "src/driver/xl6_eco.inc"
+
 int xlcShellMain(int argc, char** argv)
 {
     if (argc>=2 && !strcmp(argv[1],"profile")) return xlpCli(argc,argv);
@@ -2190,6 +2197,8 @@ int xlcShellMain(int argc, char** argv)
     }
     cmd = argv[1];
     if (!strcmp(cmd,"sdk")) return xlSdkCommand(argc,argv);
+    if (!strcmp(cmd,"pkg")) return xlcExplain(argc,argv);
+    if (!strcmp(cmd,"check") && xlcShellHasFlag(argc,argv,"--check-native")) return xlcNativeCheck(argc,argv);
     if ( xlcShellTextEquals(cmd, "help") || xlcShellTextEquals(cmd, "--help") || xlcShellTextEquals(cmd, "-h") ) {
         xlcShellPrintHelp();
         return 0;

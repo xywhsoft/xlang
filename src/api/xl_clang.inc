@@ -10,6 +10,8 @@ typedef struct XLClangJob {
     const char **args;
     size_t count, capacity;
     int shared, xgeActivity;
+    int cacheReady, cacheHits, cacheMisses;
+    unsigned char compilerHash[32];
 } XLClangJob;
 
 static int xlClangArg(XLClangJob *job, const char* value)
@@ -129,6 +131,8 @@ static int xlClangCompileArgs(XLClangJob* job,const char* source,const char* obj
     return 1;
 }
 
+#include "src/api/xl_clang_cache.inc"
+
 static int xlClangObject(XLClangJob *job,const char* name,const char* text,int typed)
 {
     char relative[64];
@@ -136,7 +140,8 @@ static int xlClangObject(XLClangJob *job,const char* name,const char* text,int t
     char *source=xrtPathJoin(text?job->dir:job->internal,name);
     char *obj=xrtPathJoin(job->dir,relative);
     int ok=source && obj && (!text || xlWriteTempTextFile(job->ctx,source,text)) &&
-        xlClangCompileArgs(job,source,obj,typed) && xlClangRun(job,job->cfg->compiler,obj);
+        xlClangCompileArgs(job,source,obj,typed) &&
+        (!strncmp(name,"csrc_",5)?xlClangCachedObject(job,source,obj):xlClangRun(job,job->cfg->compiler,obj));
     if (ok) {
         char** items=xrtRealloc(job->objects.items,(job->objects.count+1)*sizeof(char*));
         if (!items) ok=0;
@@ -182,7 +187,7 @@ static int xlClangLinkArgs(XLClangJob* job,const char* output)
         XC_ARG("-ladvapi32");XC_ARG("-luser32");XC_ARG("-lbcrypt");
     } else {
         if (job->cfg->target==XL6_TARGET_LINUX) XC_ARG("-pthread");
-        else XC_ARG("-llog");
+        else { XC_ARG("-llog"); if (job->cfg->activity) XC_ARG("-landroid"); }
         XC_ARG("-ldl"); XC_ARG("-lm");
     }
     XC_ARG("-o");XC_ARG(output);
@@ -220,6 +225,8 @@ static int xlClangTyped(const XL6_ArtifactRuntimePlan* plan,const char* path)
     }
     return 0;
 }
+
+#include "src/api/xl_clang_plan.inc"
 
 static int xlClangEmit(XL_Context* ctx, XL6_CompileUnit* unit,const XL_StringList* extra,
     const XL6_ArtifactRuntimePlan* plan,const XL6_IrCgenPlan* emission,
@@ -266,7 +273,9 @@ static int xlClangEmit(XL_Context* ctx, XL6_CompileUnit* unit,const XL_StringLis
         snprintf(j.sysroot,sizeof(j.sysroot),"--sysroot=%s",cfg->sysroot)>=(int)sizeof(j.sysroot)) goto done;
     if (cfg->activity) {
         for (size_t i=0;i<unit->importDeps.packageInfoCount;i++)
-            if (!strcmp(unit->importDeps.packageInfos[i].name,"_xge_native")) j.xgeActivity=1;
+            if (unit->importDeps.packageInfos[i].activityProvider ||
+                /* Compatibility with the first shipped Android SDK. */
+                !strcmp(unit->importDeps.packageInfos[i].name,"_xge_native")) j.xgeActivity=1;
     }
     if (!xlClangObject(&j,"module.c",module,0)) goto done;
     if (cfg->activity) {
@@ -278,7 +287,7 @@ static int xlClangEmit(XL_Context* ctx, XL6_CompileUnit* unit,const XL_StringLis
          * pointer or blocks Android's lifecycle thread. A custom engine can
          * supply its own lifecycle instead by omitting --activity. */
         const char* activity=
-            "#include <android/native_activity.h>\n#include <android/log.h>\n#include <pthread.h>\n"
+            "#include <__xl_runtime/xl_android_assets.h>\n#include <pthread.h>\n"
             "#ifdef XL_ANDROID_ARGV\nextern int xl_android_main(int,char**);\n"
             "static int run(void){char name[]=\"xlang\";char* argv[]={name,0};return xl_android_main(1,argv);}\n"
             "#else\nextern int xl_android_main(void);\nstatic int run(void){return xl_android_main();}\n#endif\n"
@@ -286,7 +295,7 @@ static int xlClangEmit(XL_Context* ctx, XL6_CompileUnit* unit,const XL_StringLis
             "static void launch(void){pthread_t t;if(!pthread_create(&t,0,worker,0))pthread_detach(t);"
             "else __android_log_write(ANDROID_LOG_ERROR,\"xlang\",\"cannot create script thread\");}\n"
             "void ANativeActivity_onCreate(ANativeActivity* a,void* p,size_t n){static pthread_once_t once=PTHREAD_ONCE_INIT;"
-            "pthread_once(&once,launch);}\n";
+            "if(xlAssetSetup(a))pthread_once(&once,launch);else ANativeActivity_finish(a);}\n";
         /* Sokol owns ANativeActivity_onCreate and all lifecycle events. */
         if (j.xgeActivity) activity="#include <__xl_runtime/xl_android_xge.h>\n";
         if (!xlClangObject(&j,"activity.c",activity,
@@ -305,6 +314,7 @@ static int xlClangEmit(XL_Context* ctx, XL6_CompileUnit* unit,const XL_StringLis
         xrtFree(body);
         if (!built) goto done;
     }
+    if (!xlClangPlan(&j,extra,output)) goto done;
     if (outputType==TCC_OUTPUT_OBJ) {
         if (!xlClangArchive(&j,product)) goto done;
         goto publish;

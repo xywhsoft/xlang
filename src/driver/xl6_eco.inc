@@ -1,0 +1,54 @@
+/* Use the regular front end for explanation, including observed manifest
+ * paths, graph diagnostics and local overrides. No package code is run. */
+static int xlcExplain(int argc,char** argv)
+{
+    if (argc<4 || strcmp(argv[2],"explain") || !*argv[3] || strlen(argv[3])>240 ||
+        strspn(argv[3],"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.")!=strlen(argv[3])) {
+        xl6ConsolePuts(XL6_CONSOLE_STDERR,"xl pkg explain <package> [--target name] [--cc clang] [--extlibs dir]\n");
+        return 1;
+    }
+    char source[256];
+    snprintf(source,sizeof(source),"import %s\n",argv[3]);
+    char** args=xrtMalloc((size_t)argc*sizeof(char*));
+    if (!args) return 1;
+    args[0]=argv[0];args[1]="check";args[2]="__explain__.xl";
+    for (int i=4;i<argc;i++) args[i-1]=argv[i];
+    args[argc-1]=NULL;
+    XLC_Context* ctx=xlcShellCreateContext(argc-1,args);
+    int ok=ctx && xlcAddSourceString(ctx,args[2],source) && xlcCheckWithSources(ctx,NULL);
+    if (ctx) xlcDestroyContext(ctx);
+    xlToolClear();
+    xrtFree(args);
+    return ok?0:1;
+}
+
+/* Full native check in a private output directory. No installed binary is
+ * replaced and no target entry point is invoked, including on native hosts. */
+static int xlcNativeCheck(int argc,char** argv)
+{
+    if (argc<4 || xlcShellHasFlag(argc,argv,"--json") || xlcShellHasFlag(argc,argv,"-o") ||
+        xlcShellHasFlag(argc,argv,"--emit-header") || xlcShellHasFlag(argc,argv,"--static") ||
+        xlcShellHasFlag(argc,argv,"--debug") || xlcShellHasFlag(argc,argv,"--plan-json")) {
+        xl6ConsolePuts(XL6_CONSOLE_STDERR,"--check-native requires a Clang build input without output or JSON options\n");
+        return 1;
+    }
+    char *base=xrtPathTemp(),*dir=base?xrtDirTemp(base,"xl-check-",NULL):NULL;
+    char *output=dir?xrtPathJoin(dir,"checked.bin"):NULL;
+    char **args=xrtMalloc((size_t)(argc+5)*sizeof(char*));
+    int rc=1;
+    if (args && output) {
+        int n=0;
+        args[n++]=argv[0];args[n++]="build";args[n++]=argv[2];
+        args[n++]="-o";args[n++]=output;
+        if (!xlcShellHasFlag(argc,argv,"--cc")) { args[n++]="--cc";args[n++]="clang"; }
+        for (int i=3;i<argc;i++) if (strcmp(argv[i],"--check-native")) args[n++]=argv[i];
+        args[n]=NULL;
+        const char* cc=xlcShellFindValue(n,args,"--cc",3);
+        if (cc && !strcmp(cc,"clang"))
+            rc=xlcShellRunWithFile(n,args,xlcShellDoBuild);
+        if (!rc) xl6ConsolePuts(XL6_CONSOLE_STDOUT,"native link OK (not run)\n");
+    }
+    xrtFree(args);xrtFree(output);xrtFree(base);
+    if (dir) { xrtDirRemoveAll(dir);xrtFree(dir); }
+    return rc;
+}

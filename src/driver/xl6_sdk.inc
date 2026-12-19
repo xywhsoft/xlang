@@ -25,6 +25,7 @@ static void xlToolClear(void)
     xrtFree((char*)xlTool.sysroot);
     xrtFree((char*)xlTool.include);
     xrtFree((char*)xlTool.extensions);
+    xrtFree((char*)xlTool.common);
     memset(&xlTool,0,sizeof(xlTool));
 }
 
@@ -77,6 +78,9 @@ static int xlToolRead(int id,int argc,char** argv,int purpose)
         xlTool.apiLevel=(int)n;
     }
     xlTool.include=xrtPathJoin(app,"include");
+    xlTool.isolated=ext!=NULL;
+    if (!ext && !install && (purpose==XL_TOOL_BUILD || xlAnalyzeClang))
+        xlTool.common=xrtPathJoin(app,"toolchains/packages/common");
     xlTool.extensions=ext?xrtPathAbs(ext):xlToolField(saved,"extensions");
     if (!xlTool.extensions && id!=XL6_HOST_TARGET && dir) {
         char* legacy=xrtPathJoin(dir,"extlibs");
@@ -148,6 +152,23 @@ finish:
 
 static int xlSdkCommand(int argc,char** argv)
 {
+    if (argc>=3 && !strcmp(argv[2],"doctor")) {
+        int id=xlTargetId(xlcShellFindValue(argc,argv,"--target",3));
+        if (!id) return 1;
+        int ready=xlToolRead(id,argc,argv,XL_TOOL_BUILD);
+        char* runtime=xlTool.include?xrtPathJoin(xlTool.include,"__xl_runtime/xrt.h"):NULL;
+        int headers=runtime && xrtFileExists(runtime);
+        int ext=xlTool.extensions && xrtDirExists(xlTool.extensions);
+        int common=xlTool.common && xrtDirExists(xlTool.common);
+        xl6ConsolePrintf(XL6_CONSOLE_STDOUT,
+            "%s Clang=%s\nsysroot=%s\nheaders=%s\nextlibs=%s\ncommon=%s\napiLevel=%d\n",
+            xl6TargetName(id),ready?xlTool.compiler:"unavailable",xlTool.sysroot?xlTool.sysroot:"default",
+            headers?runtime:"missing",ext?xlTool.extensions:"missing",common?xlTool.common:"none",
+            id==XL6_TARGET_ANDROID?xlTool.apiLevel:0);
+        xrtFree(runtime);
+        xlToolClear();
+        return ready && headers && ext?0:1;
+    }
     int install=argc>=4 && !strcmp(argv[2],"install");
     int id=install?xlTargetId(argv[3]):0;
     if ((!install && (argc!=3 || strcmp(argv[2],"list"))) || (install && !id)) {
@@ -198,7 +219,7 @@ static int xlChooseTool(int argc,char** argv)
         else if (!strcmp(arg,"--strip")) strip=1;
         else if (!strcmp(arg,"--clang") || !strcmp(arg,"--sysroot") ||
                  !strcmp(arg,"--ndk") || !strcmp(arg,"--api-level") || !strcmp(arg,"--extlibs")) {
-            if (build || strcmp(arg,"--extlibs")) explicitTool=1;
+            if (build || (strcmp(arg,"--extlibs") && strcmp(arg,"--api-level"))) explicitTool=1;
             if (++i>=argc) goto bad;
         } else if (xlcShellOptionTakesValue(arg)) i++;
     }
@@ -206,7 +227,12 @@ static int xlChooseTool(int argc,char** argv)
     if (!xlSelectedTarget || (cc && strcmp(cc,"clang") && strcmp(cc,"tcc"))) goto bad;
     xlcShellTarget=xl6TargetName(xlSelectedTarget);
     int cross=xlSelectedTarget!=XL6_HOST_TARGET;
-    int clang=opt || lto || strip || explicitTool || (cc && !strcmp(cc,"clang")) || (cross && build);
+    const char* cache=xlcShellFindValue(argc,argv,"--object-cache",3);
+    const char* plan=xlcShellFindValue(argc,argv,"--plan-json",3);
+    if ((xlcShellHasFlag(argc,argv,"--object-cache") && (!cache || !*cache)) ||
+        (xlcShellHasFlag(argc,argv,"--plan-json") && (!plan || !*plan)) ||
+        (!build && (plan || cache))) goto bad;
+    int clang=plan || cache || opt || lto || strip || explicitTool || (cc && !strcmp(cc,"clang")) || (cross && build);
     int analysis=!strcmp(argv[1],"pp") || !strcmp(argv[1],"cgen") ||
         !strcmp(argv[1],"check") || !strcmp(argv[1],"ir");
     if (!build && (opt || lto || strip || explicitTool || ((cc || cross) && !analysis) ||
@@ -214,11 +240,12 @@ static int xlChooseTool(int argc,char** argv)
     xlAnalyzeClang=analysis && (cross || clang);
     int activity=xlcShellHasFlag(argc,argv,"--activity");
     int executable=xlcShellHasFlag(argc,argv,"--android-exe");
-    if ((activity || executable) && (!build || xlSelectedTarget!=XL6_TARGET_ANDROID ||
+    if ((activity || executable) && ((!build && !analysis) || xlSelectedTarget!=XL6_TARGET_ANDROID ||
         (executable && (activity || xlcShellHasFlag(argc,argv,"--shared") || xlcShellHasFlag(argc,argv,"-shared"))))) goto bad;
+    if (!build && xlcShellFindValue(argc,argv,"--api-level",3) && xlSelectedTarget!=XL6_TARGET_ANDROID) goto bad;
     if (!build && (xlAnalyzeClang || xlcShellFindValue(argc,argv,"--extlibs",3)) &&
         !xlToolRead(xlSelectedTarget,argc,argv,XL_TOOL_ANALYZE)) goto bad;
-    xlActivityAllowed=build && xlSelectedTarget==XL6_TARGET_ANDROID && !executable &&
+    xlActivityAllowed=(build || analysis) && xlSelectedTarget==XL6_TARGET_ANDROID && !executable &&
         !xlcShellHasFlag(argc,argv,"--static");
     if (clang && build) {
         if ((cc && !strcmp(cc,"tcc")) || xlcShellHasFlag(argc,argv,"--debug") ||
@@ -233,6 +260,20 @@ static int xlChooseTool(int argc,char** argv)
         xlOptimizationExplicit=opt!=NULL;
         xlTool.optimization=opt?opt:"-O2";xlTool.lto=lto;xlTool.strip=strip;xlTool.activity=activity;
     }
+    xlTool.target=xlSelectedTarget;
+    xlTool.analyzeClang=xlAnalyzeClang;
+    xlTool.plan=plan;
+    xlTool.cache=cache;
+    xlTool.profile=xlcShellFindValue(argc,argv,"--profile",3);
+    if (xlTool.profile && strcmp(xlTool.profile,"cli") && strcmp(xlTool.profile,"desktop") &&
+        strcmp(xlTool.profile,"server") && strcmp(xlTool.profile,"shared") && strcmp(xlTool.profile,"activity")) goto bad;
+    if (activity) xlTool.profile="activity";
+    if (xlTool.profile && !strcmp(xlTool.profile,"activity")) {
+        if (!xlActivityAllowed) goto bad;
+        xlTool.activity=1;
+    }
+    if (!xlTool.profile) xlTool.profile=xlcShellHasFlag(argc,argv,"--shared") ||
+        (xlSelectedTarget==XL6_TARGET_ANDROID && !executable)?"shared":"cli";
     return 1;
 bad:
     xl6ConsolePuts(XL6_CONSOLE_STDERR,"invalid compiler, optimization or target combination. Cross builds require Clang AOT, run/debug require native TCC\n");

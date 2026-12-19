@@ -187,6 +187,12 @@ static PpMap *ppProcess(const char *s,const char *path,XL6_DiagList *diags,XL6_O
 #endif
     if(o && o->preview)p.windows=o->preview==1;
     int android=o && o->preview==3;
+#ifdef _WIN32
+    int cross=o && o->preview && o->preview!=1;
+#else
+    int cross=o && o->preview && o->preview!=2;
+#endif
+    ppBuiltin(&p,cross || (o && o->clang)?"XL_BACKEND_CLANG":"XL_HAS_EMBEDDED_TCC","1");
     ppBuiltin(&p,android?"XL_OS_ANDROID":p.windows?"XL_OS_WINDOWS":"XL_OS_LINUX","1");
     ppBuiltin(&p,android?"XL_ARCH_ARM64":"XL_ARCH_X64","1");ppBuiltin(&p,"XL_PTR_BITS","64");
     char version[32];snprintf(version,sizeof(version),"0x%08x",(unsigned)XL_VERSION_CODE);

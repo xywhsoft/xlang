@@ -185,6 +185,7 @@ void xl6PackageManifestFree(XL6_PackageManifest* manifest)
     xrtFree(manifest->dependencies);
     xrtFree(manifest->nativeInfo.loadName);
     xrtFree(manifest->nativeInfo.version);
+    xrtFree(manifest->nativeInfo.profile);
     xrtFree(manifest->nativeInfo.staticManifest);
     xrtFree(manifest->nativeInfo.dynamicManifest);
     xl6PackageStringListFree(&manifest->nativeInfo.features);
@@ -501,6 +502,22 @@ static int xl6PackageValueReadNative(const xvalue* root, XL6_PackageManifest* ma
             if (!strcmp(platform,xl6TargetName(i))) manifest->nativeInfo.target=i;
         xrtFree(platform);
         if (!manifest->nativeInfo.target) return 0;
+    }
+    if (xl6PackageValueHasField(native, "minApi")) {
+        int64 n=0;
+        if (manifest->nativeInfo.target!=XL6_TARGET_ANDROID ||
+            !xrtValueGetInt(xl6PackageValueField(native,"minApi"),&n) || n<21 || n>99) return 0;
+        manifest->nativeInfo.minApi=(int)n;
+    }
+    if (xl6PackageValueHasField(native,"profile") &&
+        !xl6PackageValueReadText(native,"profile",&manifest->nativeInfo.profile,1)) return 0;
+    if (xl6PackageValueHasField(native,"activityProvider")) {
+        char* name=NULL;
+        if (!xl6PackageValueReadText(native,"activityProvider",&name,1)) return 0;
+        int valid=manifest->nativeInfo.target==XL6_TARGET_ANDROID && !strcmp(name,"xge-v1");
+        xrtFree(name);
+        if (!valid) return 0;
+        manifest->nativeInfo.activityProvider=1;
     }
     if (xl6PackageValueHasField(native, "linkage")) {
         char* linkage = NULL;
@@ -872,6 +889,9 @@ static int xl6PackageTryNamedPackage(XL6_PackageResolveResult* result, const cha
     const XL6_PpOptions *opts=xl6PpCurrent();
     if (opts && opts->targetExtensions &&
         xl6PackageTryNamedPackageInBase(result,opts->targetExtensions,target)) return 1;
+    if (opts && opts->isolated) return 0;
+    if (opts && opts->commonExtensions &&
+        xl6PackageTryNamedPackageInBase(result,opts->commonExtensions,target)) return 1;
     /* Host extension directories can contain DLLs, .def files and native
      * wrappers. Never silently select one for a different target. */
     if (xl6AbiTarget()!=XL6_HOST_TARGET) return 0;

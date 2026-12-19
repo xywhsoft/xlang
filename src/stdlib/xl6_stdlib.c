@@ -1,4 +1,5 @@
 #include "src/stdlib/xl6_stdlib.h"
+#include "src/backend/xl6_target_abi.h"
 #include "src/stdlib/xl6_stdlib_data.h"
 
 #include "src/common/xl6_common.h"
@@ -703,6 +704,14 @@ static int xl6StdlibRewriteRefsScoped(
         return 1;
     }
 
+    if ((node->kind==XL6_AST_TYPE || node->kind==XL6_AST_NAME) && node->text &&
+        (!strcmp(node->text,"TccContext") || !strcmp(node->text,"XLangContext") ||
+         !strcmp(node->text,"TccHandler") || !strcmp(node->text,"XLangHandler")) &&
+        !xl6StdlibScopeContains(scope,node->text) && xl6TargetClang()) {
+        if (diags) xl6DiagAddFile(diags,xl6AstSourcePath(node),node->line,node->column,
+            "embedded compiler type unavailable on Clang AOT. Guard with XL_HAS_EMBEDDED_TCC");
+        return 0;
+    }
     const XL6_StdlibFunc* count = xl6StdlibTextPieceCount(node, scope);
     if (count) {
         /* The array result is observed only as its length. Keep the original
@@ -885,6 +894,17 @@ static int xl6StdlibRewriteRefsScoped(
             }
             const XL6_StdlibFunc* func = xl6StdlibFindFunc(ns, node->text, &index);
             if ( func != NULL ) {
+                const char* requirement=NULL;
+                if ((!strcmp(ns,"tcc") || !strcmp(ns,"xlang")) && xl6TargetClang())
+                    requirement="requires the embedded compiler. Use native TCC or guard with XL_HAS_EMBEDDED_TCC";
+                if (xl6AbiTarget()==XL6_TARGET_ANDROID && !strcmp(func->internalName,"__xl_std_process_open"))
+                    requirement="requires a desktop launcher. Use app.openUri with an application host";
+                if (requirement) {
+                    char message[512];
+                    snprintf(message,sizeof(message),"%s.%s unsupported on %s: %s",ns,node->text,xl6TargetName(xl6AbiTarget()),requirement);
+                    if (diags) xl6DiagAddFile(diags,xl6AstSourcePath(node),node->line,node->column,message);
+                    return 0;
+                }
                 xl6StdlibMarkFuncUsed(used, ns, node->text);
                 xl6StdlibRewriteMemberToName(node, func->internalName);
                 return node->text != NULL;

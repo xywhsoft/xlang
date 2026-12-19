@@ -642,12 +642,42 @@ static int xl6ImportsCollectEffectiveManifestDeps(
         xl6DiagAdd(diags,importNode?importNode->line:0,importNode?importNode->column:0,message);
         return 0;
     }
+    const XL6_PpOptions* context=xl6PpCurrent();
+    const char* profile=context && context->profile?context->profile:"cli";
+    char reason[512]={0};
+    if (manifest->nativeInfo.minApi>xl6TargetApiLevel())
+        snprintf(reason,sizeof(reason),"package %s requires Android API %d, selected API %d. Choose another implementation or set --api-level",
+            manifest->name,manifest->nativeInfo.minApi,xl6TargetApiLevel());
+    else if (manifest->nativeInfo.profile && strcmp(profile,manifest->nativeInfo.profile))
+        snprintf(reason,sizeof(reason),"package %s requires profile %s, selected %s",manifest->name,manifest->nativeInfo.profile,profile);
+    else if (xl6AbiTarget()!=XL6_TARGET_WIN && !manifest->nativeInfo.target) {
+        for (size_t k=0;k<manifest->links.count;k++) {
+            const char* link=manifest->links.items[k];
+            if (!strcmp(link,"user32") || !strcmp(link,"ole32") || !strcmp(link,"gdi32") || !strcmp(link,"oleaut32")) {
+                snprintf(reason,sizeof(reason),"package %s unsupported on %s: requires Win32 library %s",manifest->name,xl6TargetName(xl6AbiTarget()),link);
+                break;
+            }
+        }
+    }
+    if (*reason) {
+        xl6DiagAddFile(diags,importNode?xl6AstSourcePath(importNode):NULL,importNode?importNode->line:0,
+                       importNode?importNode->column:0,reason);
+        return 0;
+    }
     if (manifest->nativeInfo.linkage || manifest->links.count)
         deps->selectedNativeLinkage |= 1u << manifest->nativeInfo.linkage;
     size_t packageIndex = xl6ImportsPackageIndex(deps, manifest->name);
     int newPackage = packageIndex == deps->packageInfoCount;
     if (newPackage) {
         XL6_ImportPackageInfo info = {0};
+        info.activityProvider=manifest->nativeInfo.activityProvider;
+        info.minApi=manifest->nativeInfo.minApi;
+        if (info.activityProvider) for (size_t k=0;k<deps->packageInfoCount;k++) {
+            if (deps->packageInfos[k].activityProvider) {
+                xl6DiagAdd(diags,importNode?importNode->line:0,importNode?importNode->column:0,"multiple Android activity providers");
+                return 0;
+            }
+        }
         info.name = xrtStrDup(manifest->name); info.version = xrtStrDup(manifest->version);
         info.abiVersion = xrtStrDup(manifest->abiVersion); info.dir = xrtPathAbs(manifest->dir);
         int copied = info.name && info.version && info.abiVersion && info.dir;
@@ -2648,6 +2678,12 @@ static int xl6ImportsLoadOne(
         return 0;
     }
 
+    if (xl6TargetClang() && (!strcmp(target,"tcc") || !strcmp(target,"xlang") || !strcmp(target,"xlang.compiler"))) {
+        xl6DiagAddFile(diags,xl6AstSourcePath(importNode),importNode->line,importNode->column,
+                       "embedded compiler unavailable on Clang AOT. Use native TCC or guard this import with XL_HAS_EMBEDDED_TCC");
+        xrtFree(target);
+        return 0;
+    }
     if ( xl6ImportsTryBuiltinFeatureImport(target, deps) ) {
         if ( outNamespace != NULL ) {
             *outNamespace = xl6ImportsDupText(target);
@@ -2843,11 +2879,20 @@ static int xl6ImportsLoadOne(
             工作目录中编译脚本，只有这两个信息才能可靠地区分路径、包和
             VFS 边界问题。
         */
-        snprintf(message,
+        const XL6_PpOptions *pp=xl6PpCurrent();
+        char* file=pp && pp->commonExtensions?xrtPathJoin(pp->commonExtensions,"unavailable.json"):NULL;
+        xvalue* catalog=file && xrtFileExists(file)?xrtJsonParseFile(file):NULL;
+        xstrview why;
+        if (catalog && xl6AbiTarget()!=XL6_TARGET_WIN &&
+            xrtValueGetString(xrtValueObjectGet(catalog,xrtStrView(target)),&why))
+            snprintf(message,sizeof(message),"package %s unsupported on %s: %.*s",target,xl6TargetName(xl6AbiTarget()),(int)why.Size,why.Data);
+        else snprintf(message,
                  sizeof(message),
                  "cannot resolve import '%s' from '%s'",
                  target,
                  sourcePath != NULL && sourcePath[0] != '\0' ? sourcePath : "<source>");
+        xrtFree(file);
+        xrtValueRelease(catalog);
         xl6DiagAddFile(diags, xl6AstSourcePath(importNode),
                            importNode != NULL ? importNode->line : 1,
                    importNode != NULL ? importNode->column : 1,

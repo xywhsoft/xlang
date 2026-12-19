@@ -128,7 +128,9 @@ def main():
     manifest['native'].update(loadName='xge-static-api3',platform=metadata['platform'],linkage='static',sha256=sha(archive))
     if clang:
         manifest['native']['compiler']='clang'
-        if metadata.get('android_api'):manifest['native']['minApi']=metadata['android_api']
+        if metadata.get('android_api'):
+            manifest['native']['minApi']=metadata['android_api']
+            manifest['native']['activityProvider']='xge-v1'
     manifest['native']['features']=sorted(set(metadata['features'])|({'XGE_HAS_DEBUGMODE'}if metadata['debug_api']else set())|({'XUI_ENABLE_WEBVIEW2'}if browser is not None else set()))
     manifest['native'].pop('variants',None)
     if a.dynamic_variant:manifest['native']['variants']={'dynamic':a.dynamic_variant}

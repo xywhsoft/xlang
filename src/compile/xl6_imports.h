@@ -26,6 +26,7 @@ typedef struct XL6_ImportPackageInfo {
     XL6_PackageStringList providedNativeFeatures;
     char* featureSource;
     int featureLine, featureColumn;
+    int activityProvider, minApi;
     int compiledRoot;
 } XL6_ImportPackageInfo;
 

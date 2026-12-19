@@ -10,6 +10,18 @@ static inline int xl6AbiTarget(void)
     const XL6_PpOptions *pp=xl6PpCurrent();
     return pp && pp->preview?pp->preview:XL6_HOST_TARGET;
 }
+static inline int xl6TargetClang(void)
+{
+    const XL6_PpOptions *pp=xl6PpCurrent();
+    return (pp && pp->clang) || xl6AbiTarget()!=XL6_HOST_TARGET;
+}
+
+static inline int xl6TargetApiLevel(void)
+{
+    const XL6_PpOptions *pp=xl6PpCurrent();
+    return pp && pp->apiLevel ? pp->apiLevel : 24;
+}
+
 static inline int xl6AbiLongBytes(void) { return xl6AbiTarget()==XL6_TARGET_WIN?4:8; }
 static inline int xl6AbiWcharBytes(void) { return xl6AbiTarget()==XL6_TARGET_WIN?2:4; }
 static inline int xl6AbiWcharSigned(void) { return xl6AbiTarget()==XL6_TARGET_LINUX; }

@@ -14,6 +14,8 @@ typedef struct XL6_PpOptions {
     XL6_PpDefine *defines;
     int preview; /* 0 native, 1 win_x64, 2 linux_x64, 3 android_arm64 */
     int quiet;
+    int clang, apiLevel, isolated;
+    const char *commonExtensions, *profile;
     const char* targetExtensions; /* CLI-owned for the duration of one compilation */
 } XL6_PpOptions;
 

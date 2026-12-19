@@ -23,6 +23,8 @@ static const char* xl6TargetName(int target)
 /* Private CLI handoff. The caller owns the strings for the scope of the build. */
 typedef struct XL6_ClangOptions {
     int target, apiLevel, lto, strip, activity;
+    int analyzeClang, isolated;
+    const char *common, *plan, *profile, *cache;
     const char *compiler, *sysroot, *optimization, *include, *extensions;
 } XL6_ClangOptions;
 #endif

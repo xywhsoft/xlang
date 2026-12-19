@@ -76,6 +76,7 @@ static int ppEat(PpText *t,char c)
 static int ppReserved(PpText n)
 {
     return (n.n>=6 && !memcmp(n.s,"XL_OS_",6)) || (n.n>=8 && !memcmp(n.s,"XL_ARCH_",8)) ||
+           ppIs(n,"XL_BACKEND_CLANG") || ppIs(n,"XL_HAS_EMBEDDED_TCC") ||
            ppIs(n,"XL_PTR_BITS") || ppIs(n,"XL_VERSION_CODE") || ppIs(n,"__LINE__") ||
            ppIs(n,"__FILE__") || ppIs(n,"defined");
 }
@@ -178,7 +179,8 @@ static int ppKnown(PpState *p,PpText name)
 {
     if(ppIs(name,"__FILE__") || ppIs(name,"__LINE__"))return 1;
     if(*ppFind(p,name))return 1;
-    if(ppReserved(name) && !ppIs(name,"XL_OS_WINDOWS") && !ppIs(name,"XL_OS_LINUX") &&
+    if(ppReserved(name) && !ppIs(name,"XL_BACKEND_CLANG") && !ppIs(name,"XL_HAS_EMBEDDED_TCC") &&
+       !ppIs(name,"XL_OS_WINDOWS") && !ppIs(name,"XL_OS_LINUX") &&
        !ppIs(name,"XL_OS_ANDROID") && !ppIs(name,"XL_ARCH_ARM64") && !ppIs(name,"XL_ARCH_X64"))
         ppFail(p,"unknown reserved macro '%.*s'",(int)name.n,name.s);
     return 0;
