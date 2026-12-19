@@ -14,8 +14,9 @@ export class Locator
     private string name
     private int index
     private FrameLocator? frame = null
+    private var parent = null
 
-    create(Page page, string kind, string query, string name = "", int index = -1, FrameLocator? frame = null)
+    create(Page page, string kind, string query, string name = "", int index = -1, FrameLocator? frame = null, var parent = null)
         if query == "" then throw ValueError "empty locator" end
         self.page = page
         self.kind = kind
@@ -23,11 +24,44 @@ export class Locator
         self.name = name
         self.index = index
         self.frame = frame
+        self.parent = parent
+    end
+
+    private func specification() as var
+        return {"kind":self.kind,"query":self.query,"name":self.name,"index":self.index,"parent":self.parent}
+    end
+
+    func locator(string css) as Locator
+        return Locator(self.page, "css", css, "", -1, self.frame, self.specification())
+    end
+
+    func getByRole(string role, string name = "") as Locator
+        return Locator(self.page, "role", role, name, -1, self.frame, self.specification())
+    end
+
+    func getByTestId(string id) as Locator
+        return Locator(self.page, "id", id, "", -1, self.frame, self.specification())
+    end
+
+    func getByLabel(string label) as Locator
+        return Locator(self.page, "label", label, "", -1, self.frame, self.specification())
+    end
+
+    func getByPlaceholder(string text) as Locator
+        return Locator(self.page, "placeholder", text, "", -1, self.frame, self.specification())
+    end
+
+    func getByText(string text) as Locator
+        return Locator(self.page, "text", text, "", -1, self.frame, self.specification())
+    end
+
+    func filter(string hasText) as Locator
+        return Locator(self.page, "filter", hasText, "", -1, self.frame, self.specification())
     end
 
     func nth(int index) as Locator
         if index < 0 then throw ValueError "negative locator index" end
-        return Locator(self.page, self.kind, self.query, self.name, index, self.frame)
+        return Locator(self.page, self.kind, self.query, self.name, index, self.frame, self.parent)
     end
 
     func first() as Locator
@@ -39,7 +73,7 @@ export class Locator
         timeoutMs = self.page.scope.remaining(timeoutMs, self.page.scope.actionMs)
         self.page.scope.record(operation, self.kind)
         int deadline = int(time.monotonic()) + timeoutMs
-        var spec = {"kind":self.kind, "query":self.query, "name":self.name, "index":self.index}
+        var spec = self.specification()
         var args = [{"value":spec},{"value":operation},{"value":expected},{"value":timeoutMs}]
         auto frame = self.frame
         var reply = null
@@ -63,6 +97,31 @@ export class Locator
         int deadline = int(time.monotonic()) + timeoutMs
         var pointInfo = await self.inspect("click", null, timeoutMs)
         await self.page.clickAt(int(pointInfo["x"]), int(pointInfo["y"]), timeLeft(deadline))
+    end
+
+    async func hover(int timeoutMs = -1)
+        int deadline = int(time.monotonic()) + self.page.scope.remaining(timeoutMs, self.page.scope.actionMs)
+        var pointInfo = await self.inspect("hover", null, timeLeft(deadline))
+        var sent = await self.page.session.send("Input.dispatchMouseEvent",
+            {"type":"mouseMoved","x":pointInfo["x"],"y":pointInfo["y"]}, timeLeft(deadline))
+    end
+
+    async func focus(int timeoutMs = -1)
+        var focused = await self.inspect("focus", null, timeoutMs)
+    end
+
+    async func press(int virtualKey, int timeoutMs = -1)
+        int deadline = int(time.monotonic()) + self.page.scope.remaining(timeoutMs, self.page.scope.actionMs)
+        await self.focus(timeLeft(deadline))
+        await self.page.pressKey(virtualKey, timeLeft(deadline))
+    end
+
+    async func selectOption(string value, int timeoutMs = -1)
+        var selected = await self.inspect("select", value, timeoutMs)
+    end
+
+    async func clear(int timeoutMs = -1)
+        await self.fill("", timeoutMs)
     end
 
     async func fill(string value, int timeoutMs = -1)
@@ -113,6 +172,12 @@ export class Locator
         var reply = await self.inspect("value")
         return string(reply["value"])
     end
+
+    async func getAttribute(string name) as string?
+        var reply = await self.inspect("attribute", name)
+        if reply["value"] == null then return null end
+        return string(reply["value"])
+    end
 end
 
 export class LocatorExpectation
@@ -130,6 +195,16 @@ export class LocatorExpectation
     async func toHaveValue(string value, int timeoutMs = -1)
         timeoutMs = self.target.page.scope.remaining(timeoutMs, self.target.page.scope.expectMs)
         var observed = await self.target.inspect("valueIs", value, timeoutMs)
+    end
+
+    async func toContainText(string text, int timeoutMs = -1)
+        timeoutMs = self.target.page.scope.remaining(timeoutMs, self.target.page.scope.expectMs)
+        var observed = await self.target.inspect("contains", text, timeoutMs)
+    end
+
+    async func toBeDisabled(int timeoutMs = -1)
+        timeoutMs = self.target.page.scope.remaining(timeoutMs, self.target.page.scope.expectMs)
+        var observed = await self.target.inspect("disabled", null, timeoutMs)
     end
 
     async func toHaveCount(int count, int timeoutMs = -1)

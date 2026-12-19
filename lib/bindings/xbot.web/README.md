@@ -56,6 +56,18 @@ await expect(count).toHaveText("1")
 
 点击前检查启用状态、可见范围、遮挡和两帧稳定性。支持普通文本控件的 `fill`、复选框的 `check` 和 `uncheck`。`expect(locator)` 提供文本、数量、值、可见、隐藏、启用、已勾选断言。`count` 和 `isVisible` 即时读取。参见[购物车回归](test/locators.xl)，使用 `--case locators --repeat 100` 可运行重绘与遮挡重复测试。
 
+### 在父元素内继续定位
+
+```xlang
+auto row = page.locator("li").filter("Orange")
+auto save = row.getByRole("button", "Save")
+await save.hover()
+await save.click()
+await expect(row).toContainText("Saved")
+```
+
+每次操作都会从当前文档重新查找整条定位链。`filter(hasText)` 按折叠空白后的大小写敏感子串筛选已有元素。子查询可继续使用 `locator` 和各个 `getBy` 方法。支持 `focus()`、`press(13)`（虚拟键码）、`clear()`、`selectOption("value")`、可空的 `getAttribute`，以及 `toBeDisabled` 和 `toContainText`。下拉框按值选择一个启用的选项并派发 input、change 事件。`python tools/check_xbot_web.py --case controls` 验证父节点重绘后的范围、同名按钮、焦点、按键、选择和嵌套 Shadow DOM 查询。
+
 ## 嵌套框架
 
 ```xlang

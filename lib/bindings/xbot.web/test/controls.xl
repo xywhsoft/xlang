@@ -1,0 +1,50 @@
+from xbot.web import Browser, expect
+
+async func verify()
+    auto browser = await Browser.launch(env.get("XCDP_BROWSER") ?? "")
+    try
+        auto context = await browser.newContext()
+        auto page = await context.newPage(800, 600)
+        string html = `<!doctype html><meta charset="utf-8">
+        <ul><li>Apple <button>Save</button></li>
+        <li>Orange <button data-key="42" onmouseenter="this.title='entered'" onclick="this.textContent='Saved'">Save</button></li></ul>
+        <section><label>Item<input value="old" onkeydown="this.title=event.key"></label>
+        <select onchange="this.title=this.value"><option>First</option><option value="2">Second</option></select>
+        <button disabled>Blocked</button></section><div id="host"></div>
+        <script>document.getElementById("host").attachShadow({mode:"open"}).innerHTML='<b data-testid="note">Ready</b>'</script>`
+        await page.goto("data:text/html;base64," + codec.base64Encode(encoding.encodeUtf8(html)))
+        auto fruits = page.locator("ul").locator("li")
+        auto orange = fruits.filter("Orange").getByRole("button", "Save")
+        await expect(fruits).toHaveCount(2)
+        await expect(fruits.nth(1)).toContainText("Orange")
+        var replaced = await page.evaluate("document.querySelector('ul').outerHTML=document.querySelector('ul').outerHTML")
+        assert ((await orange.getAttribute("data-key")) ?? "") == "42"
+        assert (await orange.getAttribute("missing")) == null
+        await orange.hover()
+        assert ((await orange.getAttribute("title")) ?? "") == "entered"
+        await orange.click()
+        await expect(fruits.nth(1).getByText("Saved")).toBeVisible()
+        await expect(fruits.first().getByText("Save")).toBeVisible()
+        auto section = page.locator("section")
+        await expect(section.getByRole("button", "Blocked")).toBeDisabled()
+        auto item = section.getByLabel("Item")
+        await item.clear()
+        await item.press(13)
+        assert ((await item.getAttribute("title")) ?? "") == "Enter"
+        await expect(item).toHaveValue("")
+        auto selection = section.getByRole("combobox")
+        await selection.selectOption("2")
+        await expect(selection).toHaveValue("2")
+        assert ((await selection.getAttribute("title")) ?? "") == "2"
+        await expect(page.locator("#host").getByTestId("note")).toHaveText("Ready")
+        println("xbot.web chained locators and controls ok")
+    finally
+        await browser.close()
+    end
+end
+
+auto operation = verify()
+if not operation.wait() then
+    println(operation.error())
+    throw RuntimeError "controls failed"
+end

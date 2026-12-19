@@ -120,7 +120,7 @@ def main():
     parser.add_argument("--ocr", action="store_true")
     parser.add_argument("--headed", action="store_true", help="exercise the launch probe with a visible window")
     parser.add_argument("--repeat", type=int, default=2, help="cart or context iterations, no retries")
-    defaults = ["disconnect", "browser", "device", "locators", "network", "lifecycle", "routing", "frames", "popup", "visual"]
+    defaults = ["disconnect", "browser", "device", "locators", "network", "lifecycle", "routing", "frames", "popup", "visual", "controls"]
     parser.add_argument("--case", choices=defaults + ["ocr"])
     options = parser.parse_args()
     if options.headed and options.case not in (None, "browser"):

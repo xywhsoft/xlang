@@ -168,7 +168,7 @@ export class FrameLocator
         string frameId = string(tree["frameTree"]["frame"]["id"])
         array<FrameOwner> owners = array[]
         string operation = string(args[1]["value"])
-        bool scroll = operation == "click" or operation == "toggle" or operation == "fill"
+        bool scroll = operation == "click" or operation == "toggle" or operation == "fill" or operation == "hover"
         var reply = null
         try
             for selector in self.chain

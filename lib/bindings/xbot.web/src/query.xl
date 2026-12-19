@@ -42,18 +42,23 @@ func queryFunction() as string
         const box = el.getBoundingClientRect();
         return box.width > 0 && box.height > 0 && getComputedStyle(el).visibility === 'visible';
     };
-    function query() {
-        const roots = [document];
+    function query(part = spec) {
+        const roots = part.parent ? query(part.parent) : [document];
+        if (part.kind === 'filter') {
+            const filtered = roots.filter(e => normal(e.textContent).includes(normal(part.query)));
+            return part.index < 0 ? filtered : filtered.slice(part.index, part.index + 1);
+        }
         const all = [];
         for (const root of roots) {
+            if (root.shadowRoot) roots.push(root.shadowRoot);
             for (const el of root.querySelectorAll('*')) {
                 if (el.shadowRoot) roots.push(el.shadowRoot);
                 if (!['SCRIPT','STYLE','NOSCRIPT','HEAD','TITLE'].includes(el.tagName)) all.push(el);
             }
         }
-        const q = spec.query;
+        const q = part.query;
         let items;
-        switch (spec.kind) {
+        switch (part.kind) {
             case 'css': items = roots.flatMap(root => Array.from(root.querySelectorAll(q))); break;
             case 'id': items = all.filter(e => e.getAttribute('data-testid') === q); break;
             case 'placeholder': items = all.filter(e => e.getAttribute('placeholder') === q); break;
@@ -61,7 +66,7 @@ func queryFunction() as string
             case 'role':
                 items = all.filter(e => roleOf(e) === q && !e.closest('[aria-hidden=true],[hidden]') &&
                     getComputedStyle(e).visibility !== 'hidden' && e.getClientRects().length &&
-                    (!spec.name || nameOf(e) === normal(spec.name)));
+                    (!part.name || nameOf(e) === normal(part.name)));
                 break;
             case 'text': {
                 const matches = all.filter(e => normal(e.textContent) === normal(q));
@@ -70,7 +75,8 @@ func queryFunction() as string
             }
             default: throw Error('unknown locator kind');
         }
-        return spec.index < 0 ? items : items.slice(spec.index, spec.index + 1);
+        if (roots.length>1) items = Array.from(new Set(items));
+        return part.index < 0 ? items : items.slice(part.index, part.index + 1);
     }
     const tick = () => new Promise(resolve => setTimeout(resolve, 20));
     const raf = () => new Promise(resolve => requestAnimationFrame(resolve));
@@ -97,6 +103,9 @@ func queryFunction() as string
                 const shown = visible(el);
                 if (op === 'text') return {value:el.textContent};
                 if (op === 'value') return {value:el.value};
+                if (op === 'attribute') return {value:el.getAttribute(expected)};
+                if (op === 'disabled' && !enabled) return {value:true};
+                if (op === 'contains' && normal(el.textContent).includes(normal(expected))) return {value:true};
                 if (op === 'visible' && shown || op === 'enabled' && enabled) return {value:true};
                 if (op === 'textIs' && normal(el.textContent) === normal(expected)) return {value:true};
                 if (op === 'valueIs' && el.value === expected) return {value:true};
@@ -109,7 +118,21 @@ func queryFunction() as string
                 else if (op === 'hidden') reason = 'still visible';
                 else if (!shown) reason = 'hidden or empty bounds';
                 else if (!enabled) reason = 'disabled or inert';
-                else if (op === 'fill') {
+                else if (op === 'focus') {
+                    el.focus();
+                    if (el.matches(':focus')) return {value:true};
+                    reason = 'not focusable';
+                } else if (op === 'select') {
+                    if (el.tagName !== 'SELECT') return {error:'expected a select control'};
+                    const option = Array.from(el.options).find(o => o.value===expected && !o.matches(':disabled'));
+                    if (!option) reason = 'no enabled option with this value';
+                    else {
+                        el.selectedIndex = option.index;
+                        el.dispatchEvent(new Event('input',{bubbles:true,composed:true}));
+                        el.dispatchEvent(new Event('change',{bubbles:true}));
+                        return {value:true};
+                    }
+                } else if (op === 'fill') {
                     if (el.readOnly || el.closest('[aria-readonly=true]')) reason = 'read only';
                     else if (!el.isContentEditable && !['INPUT','TEXTAREA'].includes(el.tagName))
                         return {error:'expected editable text control'};
@@ -129,7 +152,7 @@ func queryFunction() as string
                         }
                         return {editable:el.isContentEditable};
                     }
-                } else if (op === 'click' || op === 'toggle') {
+                } else if (op === 'click' || op === 'toggle' || op === 'hover') {
                     el.scrollIntoView({block:'center', inline:'center', behavior:'instant'});
                     await raf();
                     const before = el.getBoundingClientRect();
