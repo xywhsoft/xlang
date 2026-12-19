@@ -12,6 +12,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import zipfile
 
 from check_cross import check_binary
 
@@ -24,10 +25,16 @@ def emit(stream, number, name, content):
     stream.write(content+b"\0"*((-len(content))%4))
 
 
-def run(vm, program, output):
+def run(vm, program, output, client=None, variants=None):
     program = program.resolve(strict=True)
     check_binary(program,"linux_x64")
     payload = program.read_bytes()
+    if bool(client) != bool(variants):
+        raise ValueError("supply both a Linux --client and a trusted --variants set")
+    if client:
+        check_binary(client, "linux_x64")
+        with zipfile.ZipFile(variants) as archive:
+            member = sha256(archive.read("linux_x64.xlpkg")).hexdigest()
     qemu = vm/"QEMU"/("qemu-system-x86_64.exe" if os.name=="nt" else "qemu-system-x86_64")
     output.mkdir(parents=True,exist_ok=False)
     boot = b"""#!/bin/bash
@@ -41,8 +48,22 @@ cd /tmp
 echo XLPM_BOOT
 (ulimit -c 0 -f 8192 -t 120 -v 393216; /xlpm-test </dev/null)
 echo XLPM_EXIT=$?
-/bin/busybox poweroff -f
 """
+    if client:
+        boot += b"""(
+set -e
+echo '{"format":"xlang-project-1","kind":"exe","entry":"main.xl"}' > app.xlp
+echo 'println(1)' > main.xl
+/xlpm add /variants.xlset --offline --preview --json
+if /xlpm add /variants.xlset --offline >/dev/null 2>&1; then exit 4; fi
+test ! -e app.xlp.lock.json
+/xlpm add /variants.xlset --offline --allow-native --json >/dev/null
+/xlpm restore --locked --offline --json >/dev/null
+/xlpm review --offline --json
+)
+echo XLPM_CLIENT_EXIT=$?
+"""
+    boot += b"/bin/busybox poweroff -f\n"
     with tempfile.TemporaryDirectory(dir=output) as tmp:
         init = Path(tmp)/"initramfs"
         with init.open("wb") as stream:
@@ -52,7 +73,10 @@ echo XLPM_EXIT=$?
             stream.write(bytes(-stream.tell()%4))
             emit(stream,1,"xlpm-init",boot)
             emit(stream,2,"xlpm-test",payload)
-            emit(stream,3,"TRAILER!!!",b"")
+            if client:
+                emit(stream,3,"xlpm",client.read_bytes())
+                emit(stream,4,"variants.xlset",variants.read_bytes())
+            emit(stream,5,"TRAILER!!!",b"")
         cmd=[qemu,"-L",vm/"QEMU/share","-machine","q35","-accel","tcg,thread=single",
              "-cpu","max","-smp","1","-m","1024","-kernel",vm/"linux","-initrd",init,
              "-append","noapic quiet console=ttyS0 rdinit=/xlpm-init panic=1 nokaslr random.trust_cpu=on",
@@ -68,11 +92,23 @@ echo XLPM_EXIT=$?
                 break
     print(data[-700:], flush=True)
     expected={"XLPM_BOOT","XLPM_NATIVE_OK","XLPM_EXIT=0"}
+    if client:
+        expected.add("XLPM_CLIENT_EXIT=0")
     if proc.returncode or not expected.issubset(data.splitlines()):
         raise RuntimeError("guest did not complete the behavior test")
     report=dict(target="linux_x64",environment="Debian amd64 / QEMU TCG",network=False,ran=True,
                 artifact=sha256(payload).hexdigest(),behavior="XLPM_NATIVE_OK",log=sha256(log.read_bytes()).hexdigest(),
                 guest={n:sha256((vm/n).read_bytes()).hexdigest() for n in ("linux","initrd.gz","user.gz")})
+    if client:
+        preview, review = [json.loads(line)["data"] for line in data.splitlines() if line.startswith('{"data":')]
+        [change] = preview["nativeChanges"]
+        [installed] = review["packages"]
+        if (change["target"]!="linux_x64" or change["sha256"]!=member or installed["sha256"]!=member
+                or not installed["native"] or review["target"]!="linux_x64"):
+            raise ValueError("Linux did not use the expected native member")
+        report["packageManager"] = dict(client=sha256(client.read_bytes()).hexdigest(),
+            archive=sha256(variants.read_bytes()).hexdigest(), package=installed["name"], member=member,
+            checks=["preview","reject-unapproved","add","restore-locked","review"])
     (output/"guest.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf8")
 
 
@@ -81,5 +117,7 @@ if __name__=="__main__":
     parser.add_argument("--vm",type=Path,required=True)
     parser.add_argument("--output",type=Path,required=True)
     parser.add_argument("program",type=Path)
+    parser.add_argument("--client",type=Path)
+    parser.add_argument("--variants",type=Path)
     options=parser.parse_args()
-    run(options.vm.resolve(),options.program,options.output.resolve())
+    run(options.vm.resolve(),options.program,options.output.resolve(),options.client,options.variants)
