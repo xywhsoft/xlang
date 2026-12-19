@@ -1,0 +1,58 @@
+func main(...) as int
+    assert not app.hasService("not-a-service")
+    assert not app.hasPermission("")
+    bool rejected = false
+    try
+        app.openUri("file:///tmp")
+    catch e
+        rejected = true
+    end
+    assert rejected
+#ifdef XL_OS_ANDROID
+    assert app.hasService("lifecycleState")
+    assert app.hasService("configDir") and app.hasService("tempDir")
+    assert path.isAbs(app.configDir()) and path.isAbs(app.tempDir())
+    assert app.configDir() == app.dataDir()
+    assert app.tempDir() == app.cacheDir()
+    assert app.lifecycleState() != "unknown"
+    assert not app.hasService("pickFile")
+    assert app.hasPermission("android.permission.INTERNET")
+    assert not app.hasPermission("org.xlang.invalid.permission")
+#else
+    assert app.hasService("configDir") and app.hasService("tempDir")
+    assert path.isAbs(app.configDir()) and path.isAbs(app.tempDir())
+    assert app.lifecycleState() == "unknown"
+    assert not app.hasService("hasPermission")
+    assert not app.hasPermission("android.permission.INTERNET")
+#ifdef XL_OS_WINDOWS
+    assert app.hasService("clipboardText") and app.hasService("setClipboardText")
+    assert app.hasService("pickFile")
+#else
+    if (env.get("XL_TEST_DESKTOP") ?? "") == "1"
+        assert app.hasService("pickFile")
+        assert app.hasService("clipboardText") and app.hasService("setClipboardText")
+        assert app.setClipboardText("剪贴板\n$HOME $(touch /tmp/side-effect) ' 😀\n")
+        assert app.clipboardText() == "剪贴板\n$HOME $(touch /tmp/side-effect) ' 😀\n"
+        if (env.get("XL_TEST_CANCEL") ?? "") == "1"
+            assert app.pickFile() == ""
+        else
+            assert app.pickFile() == "/tmp/中文 文档.txt"
+        end
+        assert not file.exists("/tmp/side-effect")
+        assert path.parent(app.configDir()) == "/tmp/preferences"
+    else
+        if not app.hasService("clipboardText")
+            bool unavailable = false
+            try
+                auto value = app.clipboardText()
+            catch e
+                unavailable = true
+            end
+            assert unavailable
+        end
+    end
+#end
+#end
+    println("APP_PLATFORM_OK")
+    return 0
+end

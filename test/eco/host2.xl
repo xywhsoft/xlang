@@ -1,0 +1,37 @@
+extern "install_services" @no_raise func installServices() as int
+extern "service_writes" @no_raise func writes() as int
+
+func main(...) as int
+    assert installServices() == 1
+    assert app.hasService("clipboardText")
+    assert app.hasService("pickFile")
+    assert not app.hasService("openUri")
+    assert not app.openUri("https://example.invalid")
+    assert app.hasPermission("test.granted")
+    assert not app.hasPermission("test.denied")
+    assert app.lifecycleState() == "paused"
+    assert path.name(app.configDir()) == "config"
+    assert path.name(app.tempDir()) == "temp"
+    assert app.setClipboardText("配置 😀\n")
+    auto first = app.clipboardText()
+    assert app.setClipboardText("")
+    assert first == "配置 😀\n" and app.clipboardText() == ""
+    bool rejected = false
+    try
+        app.setClipboardText("a\0b")
+    catch e
+        rejected = true
+    end
+    assert rejected and writes() == 2
+    assert path.name(app.pickFile()) == "chosen.txt"
+    assert app.pickFile() == ""
+    rejected = false
+    try
+        auto invalid = app.pickFile()
+    catch e
+        rejected = true
+    end
+    assert rejected
+    println("APP_HOST_V2_OK")
+    return 0
+end

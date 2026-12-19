@@ -1,0 +1,13 @@
+import xge
+
+func main(...) as int
+    assert app.hasService("lifecycleState")
+    assert app.lifecycleState() == "active"
+    xge.init(64, 64, "xlang app services")
+    xge.run(func() as c_int
+        assert xge.begin() == 0
+        assert xge.nativeEnd() == 0
+        return c_int(1)
+    end)
+    return 0
+end

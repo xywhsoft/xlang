@@ -1,0 +1,16 @@
+// Run only under the isolated window station created by check_app_services.py.
+func main(...) as int
+    if (env.get("XL_APP_ISOLATED_STATION") ?? "") != "1"
+        return 2
+    end
+    assert app.clipboardText() == "before"
+    assert app.setClipboardText("跨平台剪贴板 😀\n第二行")
+    auto retained = app.clipboardText()
+    assert retained == "跨平台剪贴板 😀\n第二行"
+    assert app.setClipboardText("")
+    assert app.clipboardText() == ""
+    assert app.setClipboardText("after")
+    assert retained == "跨平台剪贴板 😀\n第二行"
+    println("CLIPBOARD_WIN_OK")
+    return 0
+end
