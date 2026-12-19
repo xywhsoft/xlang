@@ -40,6 +40,7 @@ XlPdfIO *xl_pdf_io_create(XlPdfWrite write, void *sink, const XlPdfOwner *write_
                            XlPdfError error, void *handler, const XlPdfOwner *error_owner);
 bool xl_pdf_io_active(XlPdfIO *io);
 bool xl_pdf_io_failed(XlPdfIO *io);
+size_t xl_pdf_io_diagnostics(XlPdfIO *io);
 bool xl_pdf_io_finish(XlPdfIO *io);
 pdfio_file_t *xl_pdf_open_io(const char *path, XlPdfIO *io, XlPdfPasswordProvider provider, void *context);
 pdfio_file_t *xl_pdf_create_io(XlPdfIO *io, const XlPdfBoxes *boxes, const XlPdfDestination *dest);

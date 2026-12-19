@@ -2,7 +2,6 @@ export const string VERSION = "1.6.6"
 export const c_int VERSION_MAJOR = 1
 export const c_int VERSION_MINOR = 6
 
-extern "xl_pdf_open" @header("pdf_bridge.h") @no_raise func _open(string path) as _NativePdfFile?
 extern "xl_pdf_create" @header("pdf_bridge.h") @no_raise func _create(string path, string title) as _NativePdfFile?
 extern "xl_pdf_close" @header("pdf_bridge.h") @no_raise func _close(_NativePdfFile file) as c_int
 extern "xl_pdf_pages" @header("pdf_bridge.h") @no_raise func _pages(_NativePdfFile file) as c_size
@@ -40,7 +39,7 @@ export class Document
         if write and passwordProvider != null then throw ValueError "PDF password provider requires a document opened for reading" end
         self.writing = write
         _PdfIO? io = null
-        if sink != null or onError != null then io = documentCallbacks(sink, onError) end
+        if not write or sink != null or onError != null then io = documentCallbacks(sink, onError) end
         try
             _NativePdfFile? handle = null
             if write then
@@ -50,13 +49,11 @@ export class Document
                 else
                     handle = createConfigured(io, path, title, options, sink != null)
                 end
-            elseif path != null then
+            elseif path != null and io != null then
                 if passwordProvider != null then
                     handle = openPasswordDocument(path, passwordProvider, io)
-                elseif io != null then
-                    handle = _openIO(path, io, null)
                 else
-                    handle = _open(path)
+                    handle = _openIO(path, io, null)
                 end
             end
             if io != null and _ioFailed(io) then throw RuntimeError "PDF callback failed while opening document" end
@@ -203,6 +200,12 @@ export class Document
         bool closed = _streamClose(lease.handle)
         if not closed and self.writing then self._failWrite() end
         return closed
+    end
+
+    func _readDiagnostics() as c_size
+        auto io = self.callbacks
+        if io == null then throw RuntimeError "PDF reader is closed" end
+        return _ioDiagnostics(io)
     end
 
     func _checkStream(_PdfStreamLease lease)

@@ -1,0 +1,54 @@
+import pdf
+
+// Inspect page-level text operators. Inline images have a binary payload
+// that cannot be scanned as tokens. Mark that stream as partial and stop.
+func audit(pdf.PdfObject page) as (int, bool)
+    int shows = 0
+    bool complete = true
+    for index in range(page.streamCount())
+        auto content = page.openPageStream(index)
+        try
+            while true
+                auto token = content.nextTokenChecked()
+                if token == null then break end
+                if token == b"BI" then
+                    complete = false
+                    break
+                end
+                if token == b"Tj" or token == b"TJ" or token == b"'" or token == b"\"" then
+                    shows += 1
+                end
+            end
+        finally
+            content.close()
+        end
+    end
+    return shows, complete
+end
+
+func main(...)
+    auto source = env.get("XLANG_PDF_INPUT")
+    string path = source ?? env.get("XLANG_PDF_FIXTURE") ?? "content-audit.pdf"
+    if source == null then
+        auto writer = pdf.create(path, "Text audit")
+        writer.addTextPage("First page")
+        writer.addTextPage("Second page")
+        writer.close()
+    end
+
+    auto reader = pdf.open(path)
+    try
+        for index in range(reader.pageCount())
+            auto page = reader.page(index)
+            if page == null then throw RuntimeError "Missing page" end
+            auto shows, complete = audit(page)
+            string line = "Page " + string(index + 1) + " text operators " + string(shows)
+            if not complete then line += " (partial, inline image)" end
+            println(line)
+            if source == null then assert shows == 1 and complete end
+        end
+    finally
+        reader.close()
+    end
+    println("PDF page content audit ok")
+end

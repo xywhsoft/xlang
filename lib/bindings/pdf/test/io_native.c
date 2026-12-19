@@ -124,7 +124,13 @@ int main(void)
     errors.reject = false;
     errors.io = xl_pdf_io_create(NULL, NULL, NULL, on_error, &errors, &owner);
     assert(errors.io && !xl_pdf_open_io("pdf-io-missing/test.pdf", errors.io, NULL, NULL));
+    assert(xl_pdf_io_diagnostics(errors.io) == 1);
     assert(xl_pdf_io_finish(errors.io));
+    XlPdfIO *quiet = xl_pdf_io_create(NULL, NULL, NULL, NULL, NULL, NULL);
+    assert(quiet && !xl_pdf_io_diagnostics(quiet));
+    assert(!xl_pdf_open_io("pdf-io-missing/quiet.pdf", quiet, NULL, NULL));
+    assert(xl_pdf_io_diagnostics(quiet) == 1);
+    assert(!xl_pdf_io_failed(quiet) && xl_pdf_io_finish(quiet));
     assert(errors.calls == 1 && errors.holds == 1 && errors.drops == 1);
 
     compressed_failure();

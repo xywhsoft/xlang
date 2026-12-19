@@ -1,0 +1,90 @@
+import pdf
+
+func contents(pdf.Document doc, int index) as pdf.ReadStream
+    auto page = doc.page(index)
+    if page == null then throw RuntimeError "Missing test page" end
+    return page.openPageStream(0)
+end
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "checked-reads.pdf"
+    auto output = pdf.create(path)
+    auto first = output.createPage()
+    first.writeText("q /LongName Q\n")
+    first.close()
+    auto second = output.createPage()
+    second.writeText("(unfinished")
+    second.close()
+    output.close()
+
+    auto doc = pdf.open(path)
+    auto page = contents(doc, 0)
+    assert (page.nextTokenChecked() ?? b"") == b"q"
+    bool rejected = false
+    try
+        page.nextTokenChecked(4)
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
+    page.close()
+    auto broken = contents(doc, 1)
+    rejected = false
+    try
+        broken.nextTokenChecked()
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
+    broken.close()
+
+    auto tokens = contents(doc, 0)
+    assert (tokens.nextTokenChecked(3) ?? b"") == b"q"
+    auto kept = tokens.nextTokenChecked()
+    assert (tokens.nextTokenChecked() ?? b"") == b"Q"
+    assert tokens.nextTokenChecked() == null and tokens.nextTokenChecked() == null
+    tokens.close()
+    doc.close()
+    assert (kept ?? b"") == b"/LongName"
+
+    int messages = 0
+    auto handled = pdf.open(path, func(string name, string message) as bool
+        assert name == path and message != ""
+        messages += 1
+        return true
+    end)
+    auto legacy = contents(handled, 1)
+    assert legacy.nextToken() == null and messages == 1
+    legacy.close()
+    auto checked = contents(handled, 1)
+    rejected = false
+    try
+        checked.nextTokenChecked()
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected and messages == 2
+    handled.close()
+
+    auto interrupted = pdf.open(path, func(string name, string message) as bool
+        throw ValueError "Stopped by reader"
+    end)
+    auto stream = contents(interrupted, 1)
+    bool propagated = false
+    try
+        stream.nextTokenChecked()
+    catch ValueError error
+        propagated = true
+    end
+    assert propagated
+    stream.close()
+    bool closeFailed = false
+    try
+        interrupted.close()
+    catch RuntimeError error
+        closeFailed = true
+    end
+    assert closeFailed
+    interrupted.close()
+    println("PDF checked token reads and diagnostics ok")
+end

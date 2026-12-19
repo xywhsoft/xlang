@@ -1,0 +1,95 @@
+import pdf
+
+func checkPayload(pdf.Document doc, int number)
+    auto payload = doc.findObject(number)
+    if payload == null then throw RuntimeError "Missing binary stream" end
+    auto stream = payload.openStream()
+    int rejected = 0
+    try
+        stream.readAll(-1)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        stream.readAll(0)
+    catch ValueError error
+        rejected += 1
+    end
+    assert stream.read(3) == b"\x00\xffA"
+    try
+        stream.readAll(32768)
+    catch ValueError error
+        rejected += 1
+    end
+    assert rejected == 3
+    assert stream.peek(1) == b"B"
+    assert stream.readAll(3) == b"B\0C"
+    assert stream.readAll(0) == b"" and stream.readAll(1) == b""
+    stream.close()
+
+    auto all = payload.openStream()
+    auto bytesRead = all.readAll(32774)
+    all.close()
+    assert bytesRead.length == 32774
+    auto expected = Buffer(b"\x00\xffA")
+    assert expected.append(string.repeat("x", 32768)) and expected.append(b"B\0C")
+    assert bytesRead == expected.toBytes()
+    bool closed = false
+    try
+        all.readAll(100)
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+end
+
+func addPayload(pdf.Document doc, c_int filter) as int
+    auto payload = doc.createObject(doc.createDictionary())
+    int number = payload.number()
+    auto stream = payload.createStream(filter)
+    stream.write(b"\x00\xffA")
+    stream.writeText(string.repeat("x", 32768))
+    stream.write(b"B\0C")
+    stream.close()
+    return number
+end
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "read-limits.pdf"
+    auto writer = pdf.create(path)
+    int raw = addPayload(writer, pdf.FILTER_NONE)
+    int compressed = addPayload(writer, pdf.FILTER_FLATE)
+    auto properties = writer.createDictionary()
+    properties.setName("Filter", "FlateDecode")
+    auto invalid = writer.createObject(properties)
+    int broken = invalid.number()
+    auto bad = invalid.createStream()
+    bad.writeText("Uncompressed data")
+    bad.close()
+    writer.addTextPage("Text with spaces")
+    writer.close()
+    auto input = pdf.open(path)
+    checkPayload(input, raw)
+    checkPayload(input, compressed)
+    auto invalidObject = input.findObject(broken)
+    if invalidObject == null then throw RuntimeError "Missing invalid stream" end
+    auto plain = invalidObject.openStream(false)
+    assert plain.readAll(100) == b"Uncompressed data"
+    plain.close()
+    auto decoded = invalidObject.openStream()
+    bool rejected = false
+    try
+        decoded.readAll(100)
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
+    decoded.close()
+    auto page = input.page(0)
+    if page == null then throw RuntimeError "Missing page" end
+    auto text = page.openPageStream(0)
+    auto data = text.readAll(10000)
+    input.close()
+    assert string.indexOf(encoding.decodeUtf8(data), "Text with spaces") >= 0
+    println("PDF bounded stream reads ok")
+end

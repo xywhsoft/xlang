@@ -87,6 +87,28 @@ must hold at least three bytes. PDFio uses the same false result for EOF and
 parse errors (including insufficient capacity), so both return `null`.
 The stream may have advanced after a failed token read.
 
+Use `nextTokenChecked(bufferSize = 8192)` to raise a RuntimeError when
+PDFio reports a diagnostic during that call. A clean EOF returns null.
+The document counts diagnostics even without an error handler. A handler
+can still see the original message and throw its own exception. Returning
+true from the handler does not suppress the checked operation's error.
+Earlier diagnostics do not affect the next call. A silent EOF in PDFio
+cannot be distinguished from a silent failure by this mechanism.
+
+`readAll(maxBytes)` reads the remaining raw or decoded bytes of a general
+content stream into owned storage. Supply a nonnegative limit in bytes.
+The limit applies after decoding if the stream was opened with decode
+enabled. On overflow the call consumes the allowed prefix, raises ValueError
+and leaves the first excess byte available. PDFio diagnostics during reads
+or the final peek raise RuntimeError. Close the stream after an error.
+Use whole scanlines with `read(int(image.imageRowBytes()))` for decoded
+image streams that require row alignment.
+
+范例 `examples/content_audit.xl` 逐页统计内容流里的文本显示指令数。
+默认生成两页演示文件，也可以把 `XLANG_PDF_INPUT` 设为已有 PDF 路径进行只读检查。
+遇到内联图片时，该流仅统计图片之前的指令，输出会标明结果不完整。
+不递归进入表单对象，计数不能用来判断页面实际显示了多少字符。
+
 `examples/inspect.xl` reads a page's media box and its decoded stream.
 `test/object_graph.xl` creates a PDF with a cross-reference table and exercises
 the graph, binary values and stream ownership.

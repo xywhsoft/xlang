@@ -53,7 +53,7 @@ BRIDGES = {
     'pdfioFileGetNumPages': 'xl_pdf_pages',
     'pdfioFileGetPermissions': 'xl_pdf_permissions',
     'pdfioFileGetVersion': 'xl_pdf_version',
-    'pdfioFileOpen': 'xl_pdf_open',
+    'pdfioFileOpen': 'xl_pdf_open_io',
     'pdfioFileSetCreationDate': 'xl_pdf_set_creation_date',
     'pdfioFileSetLanguage': 'xl_pdf_set_language',
     'pdfioFileSetModificationDate': 'xl_pdf_set_modification_date',

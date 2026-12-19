@@ -38,8 +38,10 @@ def main():
                 sources.extractall(work, filter='data')
             sdk = Path(work) / 'pdfio-1.6.6'
             for name in PATCHES:
-                subprocess.run(['git', '-c', 'core.autocrlf=false', 'apply', '--unidiff-zero',
-                                str(NATIVE / name)], cwd=sdk, check=True)
+                # The pinned archive uses LF even on a Windows checkout.
+                patch = (NATIVE / name).read_bytes().replace(b'\r\n', b'\n')
+                subprocess.run(['git', '-c', 'core.autocrlf=false', 'apply', '--unidiff-zero', '-'],
+                               cwd=sdk, input=patch, check=True)
             shutil.copyfile(NATIVE / 'pdfio_info_text.h', sdk / 'pdfio_info_text.h')
             sdk.rename(output)
     print(output)

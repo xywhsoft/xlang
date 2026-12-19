@@ -33,6 +33,7 @@ struct XlPdfIO {
     XlPdfError error;
     void *handler;
     XlPdfOwner error_owner;
+    size_t diagnostics;
     bool active, failed, failure_reported;
 };
 
@@ -76,6 +77,7 @@ XL_EXPORT xbytesview xl_pdf_chunk_prefix(const xbytesview *data, size_t limit)
 }
 XL_EXPORT bool xl_pdf_io_active(XlPdfIO *io) { return io->active; }
 XL_EXPORT bool xl_pdf_io_failed(XlPdfIO *io) { return io->failed; }
+XL_EXPORT size_t xl_pdf_io_diagnostics(XlPdfIO *io) { return io->diagnostics; }
 
 XL_EXPORT bool xl_pdf_io_finish(XlPdfIO *io)
 {
@@ -91,7 +93,11 @@ XL_EXPORT bool xl_pdf_io_finish(XlPdfIO *io)
 static bool report_error(pdfio_file_t *file, const char *message, void *data)
 {
     XlPdfIO *io = data;
-    if (!io || !io->error || io->active || io->failure_reported) return false;
+    if (!io) return false;
+    // Token and stream reads can report EOF for a parse or decoder error.
+    // Count diagnostics even without a handler, before any callback runs.
+    io->diagnostics++;
+    if (!io->error || io->active || io->failure_reported) return false;
     const char *name = pdfioFileGetName(file);
     io->active = true;
     int result = io->error(name ? name : "", message, io->handler);
