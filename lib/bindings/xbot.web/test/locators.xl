@@ -1,0 +1,78 @@
+from xbot.web import Browser, Page, expect
+
+async func exercise(Page page)
+    string source = file.readText("lib/bindings/xbot.web/test/cart.html")
+    await page.goto("data:text/html;base64," + codec.base64Encode(encoding.encodeUtf8(source)))
+    auto button = page.getByRole("button", "加入购物车")
+    auto count = page.getByTestId("cart-count")
+    int runs = int(env.get("XBOT_WEB_REPEAT") ?? "2")
+    int i = 0
+    while i < runs
+        var started = await page.evaluate("prepareCart()")
+        await expect(count).toHaveText("0")
+        await button.click()
+        await expect(count).toHaveText("1")
+        var changes = await page.evaluate("changes")
+        assert int(changes) == 1
+        i += 1
+        if i % 10 == 0 then println("cart progress", i) end
+    end
+    println("cart repetitions", i)
+
+    await expect(page.getByTestId("shadow")).toBeVisible()
+    await expect(page.getByText("加入购物车")).toBeEnabled()
+    auto name = page.getByLabel("姓名")
+    await name.fill("xbot 输入")
+    await expect(page.getByPlaceholder("请输入姓名")).toHaveValue("xbot 输入")
+    await name.fill("")
+    assert (await name.inputValue()) == ""
+    auto consent = page.getByRole("checkbox", "确认")
+    await consent.check()
+    await consent.check()
+    await expect(consent).toBeChecked()
+    await consent.uncheck()
+    await expect(page.locator("input")).toHaveCount(2)
+    assert (await page.locator("input").count()) == 2
+    assert (await page.locator("input").first().isVisible())
+
+    bool strict = false
+    try
+        await page.locator("input").click()
+    catch error
+        strict = string.contains(error.message, "StrictModeViolation")
+    end
+    assert strict
+    var shown = await page.evaluate("document.querySelector('.loading-mask').hidden=false")
+    bool obscured = false
+    try
+        await button.click(750)
+    catch error
+        println(error.message)
+        obscured = string.contains(error.message, "obscured")
+    end
+    assert obscured
+    var total = await page.evaluate("changes")
+    assert int(total) == 1
+    await expect(page.getByTestId("missing")).toBeHidden()
+    bool missing = false
+    try
+        await page.getByTestId("missing").click(500)
+    catch error
+        missing = string.contains(error.message, "no matching element")
+    end
+    assert missing
+    println("xbot.web locators ok")
+end
+
+async func verify()
+    auto browser = await Browser.launch(env.get("XCDP_BROWSER") ?? "")
+    try
+        auto context = await browser.newContext()
+        auto page = await context.newPage()
+        await exercise(page)
+    finally
+        await browser.close()
+    end
+end
+
+await verify()

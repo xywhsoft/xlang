@@ -1,0 +1,163 @@
+// Executed in the current document's isolated world. Selector values are
+// Runtime.callFunctionOn arguments, never interpolated into this function.
+func queryFunction() as string
+    return `async function(spec, op, expected, budget) {
+    const until = performance.now() + budget;
+    const normal = x => String(x ?? '').replace(/\s+/g,' ').trim();
+    const roleOf = el => {
+        const role = el.getAttribute('role');
+        if (role) return role.split(' ')[0];
+        switch (el.localName) {
+            case 'button': return 'button';
+            case 'a': return el.hasAttribute('href') ? 'link' : '';
+            case 'img': return 'img';
+            case 'textarea': return 'textbox';
+            case 'select': return el.multiple || el.size > 1 ? 'listbox' : 'combobox';
+            case 'option': return 'option';
+            case 'h1': case 'h2': case 'h3': case 'h4': case 'h5': case 'h6': return 'heading';
+            case 'input':
+                if (['button','submit','reset','image'].includes(el.type)) return 'button';
+                if (['checkbox','radio'].includes(el.type)) return el.type;
+                if (['text','email','tel','url'].includes(el.type)) return 'textbox';
+                if (el.type === 'search') return 'searchbox';
+                if (el.type === 'number') return 'spinbutton';
+                if (el.type === 'range') return 'slider';
+        }
+        return '';
+    };
+    function label(el) {
+        const refs = el.getAttribute('aria-labelledby');
+        if (refs) {
+            const named = normal(refs.split(/\s+/).map(id => el.getRootNode().getElementById(id)?.textContent).join(' '));
+            if (named) return named;
+        }
+        return normal(el.getAttribute('aria-label')) ||
+            normal(Array.from(el.labels || [], n => n.textContent).join(' '));
+    }
+    function nameOf(el) {
+        return label(el) || normal(el.alt) || normal(el.localName === 'input' ? el.value : el.innerText) ||
+            normal(el.getAttribute('title'));
+    }
+    const visible = el => {
+        const box = el.getBoundingClientRect();
+        return box.width > 0 && box.height > 0 && getComputedStyle(el).visibility === 'visible';
+    };
+    function query() {
+        const roots = [document];
+        const all = [];
+        for (const root of roots) {
+            for (const el of root.querySelectorAll('*')) {
+                if (el.shadowRoot) roots.push(el.shadowRoot);
+                if (!['SCRIPT','STYLE','NOSCRIPT','HEAD','TITLE'].includes(el.tagName)) all.push(el);
+            }
+        }
+        const q = spec.query;
+        let items;
+        switch (spec.kind) {
+            case 'css': items = roots.flatMap(root => Array.from(root.querySelectorAll(q))); break;
+            case 'id': items = all.filter(e => e.getAttribute('data-testid') === q); break;
+            case 'placeholder': items = all.filter(e => e.getAttribute('placeholder') === q); break;
+            case 'label': items = all.filter(e => label(e) === normal(q)); break;
+            case 'role':
+                items = all.filter(e => roleOf(e) === q && !e.closest('[aria-hidden=true],[hidden]') &&
+                    getComputedStyle(e).visibility !== 'hidden' && e.getClientRects().length &&
+                    (!spec.name || nameOf(e) === normal(spec.name)));
+                break;
+            case 'text': {
+                const matches = all.filter(e => normal(e.textContent) === normal(q));
+                items = matches.filter(el => !matches.some(other => el !== other && el.contains(other)));
+                break;
+            }
+            default: throw Error('unknown locator kind');
+        }
+        return spec.index < 0 ? items : items.slice(spec.index, spec.index + 1);
+    }
+    const tick = () => new Promise(resolve => setTimeout(resolve, 20));
+    const raf = () => new Promise(resolve => requestAnimationFrame(resolve));
+    let reason = 'no matching element', checks = 0;
+    do {
+        checks++;
+        let matches;
+        try { matches = query(); }
+        catch (error) { return {error: 'InvalidSelector: ' + error.message}; }
+        const count = matches.length;
+        if (op === 'count') return {value:count};
+        if (op === 'countIs') {
+            if (count === expected) return {value:true};
+            reason = 'matched ' + count;
+        } else {
+            if (count > 1) return {error:'StrictModeViolation: matched ' + count + ' elements'};
+            const el = matches[0];
+            if (op === 'visibleNow') return {value:!!el && visible(el)};
+            if (op === 'hidden' && (!el || !visible(el))) return {value:true};
+            if (!el) {
+                reason = 'no matching element';
+            } else {
+                const enabled = !el.matches(':disabled') && !el.closest('[aria-disabled=true],[inert]');
+                const shown = visible(el);
+                if (op === 'text') return {value:el.textContent};
+                if (op === 'value') return {value:el.value};
+                if (op === 'visible' && shown || op === 'enabled' && enabled) return {value:true};
+                if (op === 'textIs' && normal(el.textContent) === normal(expected)) return {value:true};
+                if (op === 'valueIs' && el.value === expected) return {value:true};
+                if (op === 'checked' && el.checked === true) return {value:true};
+                if (op === 'unchecked' && el.checked === false) return {value:true};
+                if (op === 'toggle' && typeof el.checked !== 'boolean') return {error:'expected checkbox or radio'};
+                if (op === 'toggle' && el.checked === expected) return {skip:true};
+                if (op === 'textIs') reason = 'last text ' + normal(el.textContent).slice(0,120);
+                else if (op === 'valueIs') reason = 'value mismatch';
+                else if (op === 'hidden') reason = 'still visible';
+                else if (!shown) reason = 'hidden or empty bounds';
+                else if (!enabled) reason = 'disabled or inert';
+                else if (op === 'fill') {
+                    if (el.readOnly || el.closest('[aria-readonly=true]')) reason = 'read only';
+                    else if (!el.isContentEditable && !['INPUT','TEXTAREA'].includes(el.tagName))
+                        return {error:'expected editable text control'};
+                    else {
+                        el.focus();
+                        if (!el.matches(':focus')) return {error:'could not focus control'};
+                        if (el.isContentEditable) {
+                            const range = document.createRange();
+                            range.selectNodeContents(el);
+                            const selection = getSelection();
+                            selection.removeAllRanges();
+                            selection.addRange(range);
+                        } else {
+                            if (el.tagName === 'INPUT' && !['text','search','url','tel','password','email'].includes(el.type))
+                                return {error:'unsupported input type'};
+                            el.select();
+                        }
+                        return {editable:el.isContentEditable};
+                    }
+                } else if (op === 'click' || op === 'toggle') {
+                    el.scrollIntoView({block:'center', inline:'center', behavior:'instant'});
+                    await raf();
+                    const before = el.getBoundingClientRect();
+                    await raf();
+                    const box = el.getBoundingClientRect();
+                    if (!el.isConnected || query()[0] !== el) reason = 'element replaced';
+                    else if (before.x !== box.x || before.y !== box.y || before.width !== box.width || before.height !== box.height)
+                        reason = 'element moving';
+                    else if (!visible(el) || el.matches(':disabled') || el.closest('[aria-disabled=true],[inert]'))
+                        reason = 'element state changed';
+                    else {
+                        const x = Math.floor((Math.max(0,box.left) + Math.min(innerWidth,box.right))/2);
+                        const y = Math.floor((Math.max(0,box.top) + Math.min(innerHeight,box.bottom))/2);
+                        let hit = document.elementFromPoint(x,y);
+                        while (hit?.shadowRoot) {
+                            const deeper = hit.shadowRoot.elementFromPoint(x,y);
+                            if (!deeper || deeper === hit) break;
+                            hit = deeper;
+                        }
+                        if (hit && (hit === el || el.contains(hit))) return {x,y};
+                        reason = hit ? 'obscured by ' + hit.tagName + '.' + hit.className : 'outside viewport';
+                    }
+                } else reason = 'state mismatch';
+            }
+        }
+        if (performance.now() >= until) break;
+        await tick();
+    } while (performance.now() < until);
+    return {error:'ActionTimeout: ' + reason + ' (' + checks + ' checks)'};
+}`
+end

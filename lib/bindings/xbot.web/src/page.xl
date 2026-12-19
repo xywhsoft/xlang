@@ -6,6 +6,7 @@ export class Page
     bool closed = false
     int width = 0
     int height = 0
+    private int queryWorld = 0
 
     create(xcdp.CdpSession session, string targetId)
         self.session = session
@@ -14,6 +15,30 @@ export class Page
 
     func requireOpen()
         if self.closed or self.session.connection.closed then throw IOError "page closed" end
+    end
+
+    func locator(string css) as Locator
+        return Locator(self, "css", css)
+    end
+
+    func getByTestId(string id) as Locator
+        return Locator(self, "id", id)
+    end
+
+    func getByText(string text) as Locator
+        return Locator(self, "text", text)
+    end
+
+    func getByLabel(string label) as Locator
+        return Locator(self, "label", label)
+    end
+
+    func getByPlaceholder(string text) as Locator
+        return Locator(self, "placeholder", text)
+    end
+
+    func getByRole(string role, string name = "") as Locator
+        return Locator(self, "role", role, name)
     end
 
     async func initialize(int width, int height)
@@ -38,6 +63,7 @@ export class Page
     // satisfy the wait, even if its final load event arrives after navigate.
     async func goto(string url, string waitUntil = "load", int timeoutMs = 15000)
         self.requireOpen()
+        self.queryWorld = 0
         if waitUntil != "load" and waitUntil != "domcontentloaded" and waitUntil != "commit" then
             throw ValueError "unsupported navigation wait"
         end
@@ -58,6 +84,39 @@ export class Page
         finally
             lifecycle.cancel()
         end
+    end
+
+    // The isolated world is scoped to a document. An implicit navigation
+    // can invalidate it even without a call to goto().
+    async func queryDocument(var args, int deadline) as var
+        int attempt = 0
+        while attempt < 2
+            attempt += 1
+            if self.queryWorld == 0 then
+                var tree = await self.session.send("Page.getFrameTree", null, timeLeft(deadline))
+                string frame = string(tree["frameTree"]["frame"]["id"])
+                var world = await self.session.send("Page.createIsolatedWorld",
+                    {"frameId":frame, "worldName":"xbot.web"}, timeLeft(deadline))
+                int worldId = int(world["executionContextId"])
+                var install = await self.session.send("Runtime.evaluate",
+                    {"contextId":worldId,"expression":"globalThis.xbotQuery = (" + queryFunction() + "); true"}, timeLeft(deadline))
+                if install["exceptionDetails"] != null then throw RuntimeError "locator initialization failed" end
+                self.queryWorld = worldId
+            end
+            int remaining = timeLeft(deadline)
+            args[3] = {"value":remaining}
+            try
+                return await self.session.send("Runtime.callFunctionOn", {"executionContextId":self.queryWorld,
+                    "functionDeclaration":"function(...a) { return globalThis.xbotQuery(...a) }",
+                    "arguments":args,"returnByValue":true,"awaitPromise":true}, remaining + 500)
+            catch error
+                if attempt == 2 or not string.contains(error.message, "Cannot find context") then
+                    throw RuntimeError error.message
+                end
+                self.queryWorld = 0
+            end
+        end
+        throw RuntimeError "document unavailable"
     end
 
     async func evaluate(string expression, int timeoutMs = 5000) as var
@@ -82,29 +141,38 @@ export class Page
     end
 
     // Coordinates are CSS pixels in the emulated viewport, never desktop coordinates.
-    async func clickAt(int x, int y)
+    async func clickAt(int x, int y, int timeoutMs = 5000)
         self.requireOpen()
         if x < 0 or y < 0 or x >= self.width or y >= self.height then
             throw ValueError "point outside viewport"
         end
-        var down = await self.session.send("Input.dispatchMouseEvent",
-            {"type":"mousePressed","x":x,"y":y,"button":"left","buttons":1,"clickCount":1})
-        var up = await self.session.send("Input.dispatchMouseEvent",
-            {"type":"mouseReleased","x":x,"y":y,"button":"left","buttons":0,"clickCount":1})
+        int deadline = int(time.monotonic()) + timeoutMs
+        try
+            var down = await self.session.send("Input.dispatchMouseEvent",
+                {"type":"mousePressed","x":x,"y":y,"button":"left","buttons":1,"clickCount":1}, timeoutMs)
+            // Always release after a confirmed press, even at the timeout boundary.
+            int remaining = deadline - int(time.monotonic())
+            var up = await self.session.send("Input.dispatchMouseEvent",
+                {"type":"mouseReleased","x":x,"y":y,"button":"left","buttons":0,"clickCount":1}, remaining > 0 ? remaining : 100)
+        catch error
+            throw IOError "ActionOutcomeUnknown: " + error.message
+        end
     end
 
-    async func insertText(string text)
+    async func insertText(string text, int timeoutMs = 5000)
         self.requireOpen()
-        var reply = await self.session.send("Input.insertText", {"text":text})
+        var reply = await self.session.send("Input.insertText", {"text":text}, timeoutMs)
     end
 
-    async func pressKey(int code)
+    async func pressKey(int code, int timeoutMs = 5000)
         self.requireOpen()
         string key = keyName(code)
+        int deadline = int(time.monotonic()) + timeoutMs
         var down = await self.session.send("Input.dispatchKeyEvent",
-            {"type":"keyDown","key":key,"windowsVirtualKeyCode":code})
+            {"type":"keyDown","key":key,"windowsVirtualKeyCode":code}, timeoutMs)
+        int remaining = deadline - int(time.monotonic())
         var up = await self.session.send("Input.dispatchKeyEvent",
-            {"type":"keyUp","key":key,"windowsVirtualKeyCode":code})
+            {"type":"keyUp","key":key,"windowsVirtualKeyCode":code}, remaining > 0 ? remaining : 100)
     end
 
     // Structural xbot browser adapter. A synchronous device operation waits

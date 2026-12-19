@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Shopping cart</title>
+<label for="user">姓名</label><input id="user" placeholder="请输入姓名">
+<label><input type="checkbox">确认</label>
+<button type="button" disabled>加入购物车</button>
+<output data-testid="cart-count">0</output>
+<div id="host"></div>
+<div class="loading-mask" style="position:fixed;inset:0;z-index:1000;background:white"></div>
+<script>
+const host = document.querySelector('#host');
+host.attachShadow({mode:'open'}).innerHTML = '<span data-testid="shadow">ready</span>';
+let changes = 0;
+function prepareCart() {
+  changes = 0;
+  const mask = document.querySelector('.loading-mask');
+  mask.hidden = false;
+  const button = document.querySelector('button');
+  button.disabled = true;
+  document.querySelector('output').textContent = '0';
+  setTimeout(() => {
+    const fresh = button.cloneNode(true);
+    fresh.disabled = false;
+    fresh.onclick = () => {
+      changes++;
+      setTimeout(() => {
+        const updated = document.querySelector('output').cloneNode();
+        updated.textContent = String(changes);
+        document.querySelector('output').replaceWith(updated);
+      }, 45);
+    };
+    button.replaceWith(fresh);
+  }, 50);
+  setTimeout(() => {mask.hidden = true}, 140);
+}
+</script>

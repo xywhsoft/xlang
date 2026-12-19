@@ -27,6 +27,20 @@ end
 
 [完整示例](examples/device.xl) 使用 `xbot.UseWeb(page)` 得到 `AutomationDevice`。设备截图和区域取色使用视口坐标。键盘入口接受常用 Windows 虚拟键码，任意中文内容使用 `Text`。网页设备不接管桌面焦点。关闭绑定后仍可操作页面，关闭上下文后该页面不能再发送操作。
 
+## 定位与断言
+
+```xlang
+from xbot.web import expect
+
+auto count = page.getByTestId("cart-count")
+await page.getByRole("button", "加入购物车").click()
+await expect(count).toHaveText("1")
+```
+
+支持 CSS、`getByTestId`、`getByText`、`getByLabel`、`getByPlaceholder` 与 `getByRole`。按当前文档重新查询，包含开放 Shadow DOM。文本和名称按折叠空白后的精确值匹配。角色支持常见表单控件、链接、标题、图片和显式角色，名称计算是常用子集。重复匹配时单元素操作会报错，可显式使用 `first()` 或 `nth(i)`。
+
+点击前检查启用状态、可见范围、遮挡和两帧稳定性。支持普通文本控件的 `fill`、复选框的 `check` 和 `uncheck`。`expect(locator)` 提供文本、数量、值、可见、隐藏、启用、已勾选断言。`count` 和 `isVisible` 即时读取。参见[购物车回归](test/locators.xl)，使用 `--case locators --repeat 100` 可运行重绘与遮挡重复测试。
+
 ## 本地验证
 
 从仓库根目录执行 `python tools/check_xbot_web.py`。可用 `--browser` 指定浏览器，`--ocr` 额外验证已配置模型的内存 OCR，`--jit-only` 只检查和直接运行。测试使用本机临时浏览器和内联页面。运行单个示例时设置 `XLANG_PACKAGE_PATH` 为仓库 `lib/bindings` 的绝对路径，`XCDP_BROWSER` 为浏览器可执行文件绝对路径，运行 `release/win_x64/xl.exe run lib/bindings/xbot.web/examples/device.xl`。
