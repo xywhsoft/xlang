@@ -345,7 +345,8 @@ def expand_constant_macros(expression,macros):
     raise ValueError('recursive constant macro')
 
 def is_build_macro(name):
-    # CLOSE_API is a public reason code, not an import/export decoration.
+    # This fixed ABI marker is independent of the build profile.
+    if name=='XUI_HAS_TOAST_PREVIEW_WIDGET':return False
     return name in ('XGE_API','XUI_API','XGE_DEBUG','XGE_RELEASE','XGE_DEBUGMODE','XGE_XRT_HOST') or bool(re.match(r'^X(?:GE|UI)(?:3D)?_(?:ENABLE|HAS|BUILD)_',name))
 
 def c_text_constant(expression):
@@ -573,6 +574,7 @@ def generate(root,data):
                 if isinstance(value,str):typ='string';literal=json.dumps(value,ensure_ascii=False)
                 elif isinstance(value,float):typ='c_float' if re.search(r'(?:\d\.|\.\d|[eE][+-]?\d).*?[fF]\b',expression) else 'c_double';literal=repr(value)
                 else:typ='uint64' if value>0xffffffff else 'uint32' if value>0x7fffffff else 'int64' if value < -0x80000000 else 'c_int';literal=str(value)
+                if typ=='c_float' and literal.startswith('-'):literal='c_float('+(str(int(value)) if value.is_integer() else literal)+')'
                 constants.append('export const '+typ+' '+c['name']+' = '+literal)
             if len(next_remaining)==len(remaining):break
             remaining=next_remaining
@@ -664,7 +666,7 @@ def generate(root,data):
         for f in header['functions']:
             if f['name'] in mapped:f.update(state='direct-declaration',language=mapped[f['name']])
         (src/'bootstrap.xl').write_text('// Normal module import executes the shared native initializer once.\nimport "_xge_native"\n',encoding='utf8')
-        manifest={'format':'xlang-package-1','name':package,'version':'3.0.0','abiVersion':'2','kind':'xlang-extlib','artifact':{'kind':'source','cSources':[],'xlSources':['src/bootstrap.xl','src/records.xl','src/constants.xl']+(['src/functions.xl','src/resources.xl','src/audio_resources.xl','src/callbacks.xl','src/shapes.xl','src/data_object.xl'] if package=='xge' else ['src/managed.xl','src/cell.xl','src/proxy.xl','src/draw.xl','src/text_shape.xl','src/text_layout.xl','src/code_document.xl','src/code_models.xl','src/managers.xl','src/document_records.xl','src/document.xl','src/document_ui_records.xl','src/document_ui.xl'])},'links':[],'loadlibs':[],'dependencies':[{'name':'_xge_native','version':'3.0.0','abiVersion':'2'}],'native':{'singleton':False,'loadName':'','version':''}}
+        manifest={'format':'xlang-package-1','name':package,'version':'3.0.0','abiVersion':'2','kind':'xlang-extlib','artifact':{'kind':'source','cSources':[],'xlSources':['src/bootstrap.xl','src/records.xl','src/constants.xl']+(['src/functions.xl','src/resources.xl','src/audio_resources.xl','src/callbacks.xl','src/shapes.xl','src/data_object.xl'] if package=='xge' else ['src/managed.xl','src/cell.xl','src/rendering.xl','src/draw.xl','src/text_shape.xl','src/text_layout.xl','src/code_document.xl','src/code_models.xl','src/managers.xl','src/document_records.xl','src/document.xl','src/document_ui_records.xl','src/document_ui.xl'])},'links':[],'loadlibs':[],'dependencies':[{'name':'_xge_native','version':'3.0.0','abiVersion':'2'}],'native':{'singleton':False,'loadName':'','version':''}}
         if package=='xge':manifest['artifact']['includeDirs']=['include']
         write_binding_manifest(folder/'xlang.package.json',manifest)
     annotate_existing_bindings(root,data,strict_storage=True,generated=True)
@@ -908,11 +910,20 @@ def generate_xge_objects(root,header,records,types,primitive,param,reserved,revi
     mapped={};methods={n:[] for n,_,_,_ in families.values()};factories=[]
     shape_extra,snapshot_lines,snapshot_targets=shape_snapshot_bindings()
     export='xgeShapeExExportSvgPathData'
-    shape_extra['xgeShapeExGetSvgPathData']=[
-        f' extern "{export}" @no_raise @c_output_{kind}(1,2,"char*","size_t","xrt",0) '
+    shape_extra['xgeShapeExGetSvgPathSize']=[
+        f' extern "{export}" @no_raise @c_output_{kind}(1,2,"char*","size_t","xrt",0{encoding}) '
         f'func {name}() as {result}'
-        for kind,name,result in (('text','exportSvgPath','string'),('bytes','exportSvgPathBytes','bytes'))
+        for kind,name,result,encoding in (('text','exportSvgPath','string',',utf8'),('bytes','exportSvgPathBytes','bytes',''))
     ]
+    # Preserve the reviewed execution modes of existing XGE methods when
+    # regenerating both packages. Never infer leaf or local from the C type.
+    execution_modes={
+        'xgeShapeExId': ('@c_result("status",0)', '@nonblocking @c_result("status",0,local_leaf)'),
+        'xgeShapeExIdGet': ('@c_output(1,0)', '@pure @nonblocking @c_output(1,0,leaf)'),
+        'xgeShapeExMoveTo': ('@c_result("status",0)', '@c_result("status",0,local)'),
+        'xgeShapeExLineTo': ('@c_result("status",0)', '@c_result("status",0,local)'),
+        'xgeShapeExGetBounds': ('@c_output(2,0)', '@nonblocking @c_output(2,0,read)'),
+    }
     known={f['name'] for f in header['functions']}
     shares={
         'xgeShapeExShareOwned': 'int xgeShapeExShareOwned(xge_shape_ex pShape, xge_shape_ex* ppShared)',
@@ -970,6 +981,10 @@ def generate_xge_objects(root,header,records,types,primitive,param,reserved,revi
                 attrs.append('@c_output('+str(outputs[0])+',0)' if len(outputs)==1 else '@c_outputs('+','.join(map(str,outputs))+') @c_status(0)')
                 result=values[0] if len(values)==1 else '('+','.join(values)+')'
             else:attrs.append('@c_result("status",0)');result=None
+            if f['name'] in execution_modes:
+                expected,mode=execution_modes[f['name']]
+                if attrs!=[expected]:raise RuntimeError('Shape result changed: '+f['name'])
+                attrs=[mode]
             name=f['name'][len(owner[2]):];name=name[:1].lower()+name[1:]
             if f['name'] in shares:name='share'
             if name=='close':name='closePath'
@@ -1003,14 +1018,14 @@ def generate_xge_objects(root,header,records,types,primitive,param,reserved,revi
     for native,(name,policy,prefix,destroy) in families.items():
         lines+=['export extern "'+native+'" class '+name+' @header("xge3_runtime.h") @lifetime("owned") @policy("'+policy+'")',' native point handle',*methods[name],
                 ' extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()','end',
-                'extern "'+destroy+'" @no_raise func rollback'+name+'('+name+' value)']
+                'extern "'+destroy+'" @no_raise '+('@nonblocking @c_result("local_drop") ' if name=='Shape' else '')+'func rollback'+name+'('+name+' value)']
         if name in retain_helpers:
             helper=retain_helpers[name]
             lines.append(f'extern "{helper}" @no_raise func retain{name}({name} value) as c_int')
             mapped[helper]='xge.retain'+name
         if name in ('Shape','ShapeScene'):
             cname=prefix+'Create';public='create'+name
-            lines+=['export extern "'+cname+'" @no_raise @c_result("owned_view") @factory(0,0,rollback'+name+') func '+public+'() as '+name];mapped[cname]='xge.'+public
+            lines+=['export extern "'+cname+'" @no_raise @c_result("owned_view") @factory(0,0,'+('fresh,' if name=='Shape' else '')+'rollback'+name+') func '+public+'() as '+name];mapped[cname]='xge.'+public
     lines+=['export extern "xgeShapeExPathMeasureCreate" @no_raise @c_ref(1) @c_result("owned_view") @factory(0,0,rollbackPathMeasure) func measurePath(Shape shape,ShapeExMatrix matrix,c_float tolerance) as PathMeasure']
     mapped['xgeShapeExPathMeasureCreate']='xge.measurePath'
     lines+=snapshot_lines
@@ -1131,7 +1146,6 @@ def generate_xui(root,header,records,types,primitive,param,reserved,reviewed_spa
         if widget(t):return 'Widget'+('?' if result else ''),[]
         if same(t,'xui_context'):return 'Context'+('?' if result else ''),[]
         if same(t,'xui_font'):return 'Font'+('?' if result else ''),[]
-        if same(t,'xui_proxy'):return 'Proxy'+('?' if result else ''),[]
         if same(t,'xui_surface'):
             if current_function not in surface_allowed:raise ValueError('Surface ownership/consumer contract not reviewed')
             return 'Surface'+('?' if result and current_function!='xuiCanvasGetSurface' else ''),[]
@@ -1322,7 +1336,7 @@ def generate_xui(root,header,records,types,primitive,param,reserved,reviewed_spa
             if not p or not widget(p[0]['type']) or [spelling(a['type']) for a in p[1:]]!=expected or spelling(f['type']['returns'])!='int':
                 raise ValueError('NinePatch authoritative physical signature changed: '+f['name'])
             classes[owner].append(declaration);mapped[f['name']]='xui.'+owner+'.'+member;f['sourceContract']=source_contract(f);continue
-        if f.get('state') in ('requires-owned-pinned-storage','requires-native-lifecycle-acceptance') or f['name'] in constructors or f['name'] in ('xuiCreate','xuiCreateOwned','xuiGetProxyOwned','xuiSetProxyOwned','xuiDestroy','xuiWidgetDestroy','xuiWidgetDestroyChecked','xuiContextLifetimeWatch','xuiContextRetirementWatch','xuiWidgetLifetimeWatch'):continue
+        if f.get('state') in ('requires-owned-pinned-storage','requires-native-lifecycle-acceptance') or f['name'] in constructors or f['name'] in ('xuiCreate','xuiDestroy','xuiWidgetDestroy','xuiWidgetDestroyChecked','xuiContextLifetimeWatch','xuiContextRetirementWatch','xuiWidgetLifetimeWatch'):continue
         current_function=f['name']
         p=f['type']['parameters'];sig=f['type'];receiver=False;owner=None;prefix='xui'
         if p and same(p[0]['type'],'xui_context'):owner='Context';receiver=True
@@ -1393,7 +1407,7 @@ def generate_xui(root,header,records,types,primitive,param,reserved,reviewed_spa
                 ret=returns[0] if len(returns)==1 else '('+','.join(returns)+')'
             # Literal XUI_OK guarantees the native int is a status, not a count.
             # Never infer this from a Set/Get spelling alone.
-            elif ret=='c_int' and (callback_seen or f['name'] in ('xuiTableViewGetCellOwned','xuiSetDefaultFont','xuiRegisterFont','xuiSetProxyOwned') or contract.get('statusZero') and not re.search(r'Get|Count|Index|Find|Hit|Query|Is|Has|Contains|Compare',f['name'])):
+            elif ret=='c_int' and (callback_seen or f['name'] in ('xuiTableViewGetCellOwned','xuiSetDefaultFont','xuiRegisterFont') or contract.get('statusZero') and not re.search(r'Get|Count|Index|Find|Hit|Query|Is|Has|Contains|Compare',f['name'])):
                 attrs.append('@c_result("status",0)');ret=None
             name=f['name'][len(prefix):];name=name[:1].lower()+name[1:]
             if name.endswith('Owned'):name=name[:-5]
@@ -1471,7 +1485,7 @@ def generate_xui(root,header,records,types,primitive,param,reserved,reviewed_spa
     lines=['// Managed owner graph and direct native methods. Generated; no per-method C wrappers.']
     for c,n in sorted(raw.items()):lines+=['// Explicit C-interop-only descriptor pointer; this does not own the pointed-to data.','export extern "'+c+'" class '+n+' @header("xge3_runtime.h") @lifetime("caller")',' native point handle','end']
     lines+=callback_declarations
-    lines+=['export extern "xui_context_t*" class Context @header("xge3_runtime.h") @lifetime("owned") @policy("xl6Xui3ContextPolicy") @scope("xui_call_scope_t") @watch("xui_lifetime_link_t") @domain("xl6Xui3OwnershipDomainV1")',' native point handle',*context,' extern "xuiGetProxyOwned" @no_raise @c_result("retained_view") @c_retain(retainProxy,"zero",rollbackProxy) func proxy() as Proxy',' extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()','end']
+    lines+=['export extern "xui_context_t*" class Context @header("xge3_runtime.h") @lifetime("owned") @policy("xl6Xui3ContextPolicy") @scope("xui_call_scope_t") @watch("xui_lifetime_link_t") @domain("xl6Xui3OwnershipDomainV1")',' native point handle',*context,' extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()','end']
     for group,methods in classes.items():
         base='FlowCanvas' if group=='FlowGraphWidget' else 'Widget'
         extends=' extends '+base if group!='Widget' else ''
@@ -1484,7 +1498,6 @@ def generate_xui(root,header,records,types,primitive,param,reserved,reviewed_spa
         lines+=['end']
     lines+=['extern "xuiDestroy" @no_raise func rollback(Context value)']
     lines+=['extern "xuiWidgetDestroyChecked" @no_raise @c_result("status",0) func rollback'+group+'('+group+' value)' for group in classes if group!='FlowCanvas']
-    lines+=['export extern "xuiCreateOwned" @no_raise @c_result("owned_view") @factory(1,0,rollback) func create(Proxy proxy) as Context']
     lines+=free
     (src/'managed.xl').write_text('\n\n'.join(lines)+'\n',encoding='utf8')
     print('xui managed',len(mapped),'functions',len(classes),'classes',len(callbacks),'callbacks',len(views),'callback views')

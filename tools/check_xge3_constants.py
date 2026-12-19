@@ -16,7 +16,6 @@ from foreign_compiler_cohort import load_compiler_cohort
 NATIVE_ONLY = {
     'XGE3D_TRANSFORM_IDENTITY': 'C aggregate initializer; requires a value-construction contract, not a scalar constant',
     'XUI_TEXT_PAINT_OWNERSHIP_V1_TAG': 'native text-painter ownership protocol tag',
-    'XUI_PROXY_OWNED_ANYTHREAD_FINALIZE': 'native proxy retirement capability; cannot confer language thread safety',
     'XUI_DOCUMENT_EXPORT_XRT_ALLOCATOR': 'native export allocator ABI marker; not a user-selected allocator',
 }
 
@@ -66,7 +65,9 @@ def collect(root, native, out):
         line = path.read_text(encoding='utf-8-sig').splitlines()[binding['line']-1]
         match = re.fullmatch(r'export const (\w+) '+name+r'\s*=\s*(.+)', line)
         assert match, line
-        typ, expression = match.groups(); value = ast.literal_eval(expression)
+        typ, expression = match.groups()
+        cast=re.fullmatch(r'c_float\((-?\d+(?:\.\d+)?)\)',expression) if typ=='c_float' else None
+        value = ast.literal_eval(cast[1] if cast else expression)
         if typ == 'string':
             assert isinstance(value, str); group = 'text'
         elif typ in ('c_float', 'c_double'):
@@ -80,7 +81,7 @@ def collect(root, native, out):
     # corrected declaration, in addition to the independent compiled C oracle.
     repaired=('XGE_GLSL_MATERIAL_UV','XGE_STATUS_DEFERRED','XGE_ERROR_BUSY',
               'XUI_TOAST_CLOSE_API','XUI_CODE_TOKEN_STYLE_RESOLVER',
-              'XUI_CODE_DOCUMENT_BATCH','XUI_STATUS_DEFERRED','XUI_PROXY_VERSION')
+              'XUI_CODE_DOCUMENT_BATCH','XUI_STATUS_DEFERRED','XUI_RADIUS_CAPSULE')
     values={row['name']:row['value'] for row in declarations}
     macros={row['name']:row for header in data['headers'] for row in header['functionMacros']}
     for name in repaired:

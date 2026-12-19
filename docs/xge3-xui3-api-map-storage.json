@@ -14,7 +14,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_numeric_input.c",
-          "lfSha256": "11892a43701c7b9492b831ef8e1dbab22618dbb5bd2df8927d0b313118da207c"
+          "lfSha256": "d20854cde8eb4f48b2fb0e37e4fecb14871632c2aa6a73f0e82ca0467a92da25"
         },
         {
           "sourceFile": "src/xui/core/xui_callback_owned.c",
@@ -32,7 +32,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_toolbar.c",
-          "lfSha256": "44024b9c1ec9f09d5add39f6cec1db88ec97ec992f859c0e04a9e755e7be432c"
+          "lfSha256": "b9a2f584419897aa2cd439c3f03916db4d3305de740f54429834565ecf994149"
         },
         {
           "sourceFile": "src/xui/core/xui_callback_owned.c",
@@ -68,7 +68,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_message_list.c",
-          "lfSha256": "06adbce2876f28eead5672e972bb52dc7f173f02ca7a57f28fd766e477ba955a"
+          "lfSha256": "82414a7e087b9bd25f67bb0973518a5613cd3a8e82eddab33320b3e5e0bf2e4e"
         }
       ]
     },
@@ -82,7 +82,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_message_list.c",
-          "lfSha256": "06adbce2876f28eead5672e972bb52dc7f173f02ca7a57f28fd766e477ba955a"
+          "lfSha256": "82414a7e087b9bd25f67bb0973518a5613cd3a8e82eddab33320b3e5e0bf2e4e"
         }
       ]
     },
@@ -96,7 +96,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_message_list.c",
-          "lfSha256": "06adbce2876f28eead5672e972bb52dc7f173f02ca7a57f28fd766e477ba955a"
+          "lfSha256": "82414a7e087b9bd25f67bb0973518a5613cd3a8e82eddab33320b3e5e0bf2e4e"
         }
       ]
     },
@@ -110,7 +110,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_timeline_view.c",
-          "lfSha256": "e63103f65a7ff900183d1ca6ca70afa952f89b77a30f54a6693dff329e12c04c"
+          "lfSha256": "63ce72eba11c9e97b1e56ab47441d5cc9d56becde637c75fcbb58922084edc78"
         }
       ]
     },
@@ -124,7 +124,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_timeline_view.c",
-          "lfSha256": "e63103f65a7ff900183d1ca6ca70afa952f89b77a30f54a6693dff329e12c04c"
+          "lfSha256": "63ce72eba11c9e97b1e56ab47441d5cc9d56becde637c75fcbb58922084edc78"
         }
       ]
     },
@@ -138,7 +138,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_timeline_view.c",
-          "lfSha256": "e63103f65a7ff900183d1ca6ca70afa952f89b77a30f54a6693dff329e12c04c"
+          "lfSha256": "63ce72eba11c9e97b1e56ab47441d5cc9d56becde637c75fcbb58922084edc78"
         }
       ]
     },
@@ -152,7 +152,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_combobox.c",
-          "lfSha256": "3ce02e8afd09c9dafd018b6c5f3e1a5a247fd52f74c7f2fa06fd64d4c9c76666"
+          "lfSha256": "9f8efadde3bc7188471cd2490d5732042777c4a2990ad3cdef40d3d9a5f921bc"
         }
       ]
     },
@@ -166,7 +166,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_combobox.c",
-          "lfSha256": "3ce02e8afd09c9dafd018b6c5f3e1a5a247fd52f74c7f2fa06fd64d4c9c76666"
+          "lfSha256": "9f8efadde3bc7188471cd2490d5732042777c4a2990ad3cdef40d3d9a5f921bc"
         }
       ]
     },
@@ -180,7 +180,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xge/render/xge_shape_ex.c",
-          "lfSha256": "bca04e3c07c851bd3b4a262fabdb5e3ddff23bc29fce45f043214414c7ae7824"
+          "lfSha256": "302765975ab98a66c0e0f0195f29a453b26b62985e924604869c17fca9c9f3fe"
         }
       ]
     },
@@ -194,7 +194,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xge/render/xge_shape_ex.c",
-          "lfSha256": "bca04e3c07c851bd3b4a262fabdb5e3ddff23bc29fce45f043214414c7ae7824"
+          "lfSha256": "302765975ab98a66c0e0f0195f29a453b26b62985e924604869c17fca9c9f3fe"
         }
       ]
     },
@@ -208,7 +208,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xge/render/xge_shape_ex.c",
-          "lfSha256": "bca04e3c07c851bd3b4a262fabdb5e3ddff23bc29fce45f043214414c7ae7824"
+          "lfSha256": "302765975ab98a66c0e0f0195f29a453b26b62985e924604869c17fca9c9f3fe"
         }
       ]
     },
@@ -222,7 +222,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xge/render/xge_shape_ex.c",
-          "lfSha256": "bca04e3c07c851bd3b4a262fabdb5e3ddff23bc29fce45f043214414c7ae7824"
+          "lfSha256": "302765975ab98a66c0e0f0195f29a453b26b62985e924604869c17fca9c9f3fe"
         }
       ]
     },
@@ -236,7 +236,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xge/render/xge_shape_ex.c",
-          "lfSha256": "bca04e3c07c851bd3b4a262fabdb5e3ddff23bc29fce45f043214414c7ae7824"
+          "lfSha256": "302765975ab98a66c0e0f0195f29a453b26b62985e924604869c17fca9c9f3fe"
         }
       ]
     },
@@ -250,7 +250,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xge/render/xge_shape_ex.c",
-          "lfSha256": "bca04e3c07c851bd3b4a262fabdb5e3ddff23bc29fce45f043214414c7ae7824"
+          "lfSha256": "302765975ab98a66c0e0f0195f29a453b26b62985e924604869c17fca9c9f3fe"
         }
       ]
     },
@@ -264,7 +264,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xge/render/xge_shape_ex.c",
-          "lfSha256": "bca04e3c07c851bd3b4a262fabdb5e3ddff23bc29fce45f043214414c7ae7824"
+          "lfSha256": "302765975ab98a66c0e0f0195f29a453b26b62985e924604869c17fca9c9f3fe"
         }
       ]
     },
@@ -278,7 +278,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xge/render/xge_shape_ex.c",
-          "lfSha256": "bca04e3c07c851bd3b4a262fabdb5e3ddff23bc29fce45f043214414c7ae7824"
+          "lfSha256": "302765975ab98a66c0e0f0195f29a453b26b62985e924604869c17fca9c9f3fe"
         }
       ]
     },
@@ -292,7 +292,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xge/render/xge_shape_ex.c",
-          "lfSha256": "bca04e3c07c851bd3b4a262fabdb5e3ddff23bc29fce45f043214414c7ae7824"
+          "lfSha256": "302765975ab98a66c0e0f0195f29a453b26b62985e924604869c17fca9c9f3fe"
         }
       ]
     },
@@ -306,7 +306,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xge/render/xge_shape_ex.c",
-          "lfSha256": "bca04e3c07c851bd3b4a262fabdb5e3ddff23bc29fce45f043214414c7ae7824"
+          "lfSha256": "302765975ab98a66c0e0f0195f29a453b26b62985e924604869c17fca9c9f3fe"
         }
       ]
     },
@@ -320,7 +320,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xge/render/xge_shape_ex.c",
-          "lfSha256": "bca04e3c07c851bd3b4a262fabdb5e3ddff23bc29fce45f043214414c7ae7824"
+          "lfSha256": "302765975ab98a66c0e0f0195f29a453b26b62985e924604869c17fca9c9f3fe"
         }
       ]
     },
@@ -334,7 +334,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/code/xui_code_edit.c",
-          "lfSha256": "8af778ab88aafe3522a7b951024321910f79a50f176cc920fbfb6f3b2b6e08e0"
+          "lfSha256": "dda6317cbb303cfb8391e577d29b272db502a980d62447551a2d94d8eb7ccfad"
         }
       ]
     },
@@ -348,7 +348,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/code/xui_code_edit.c",
-          "lfSha256": "8af778ab88aafe3522a7b951024321910f79a50f176cc920fbfb6f3b2b6e08e0"
+          "lfSha256": "dda6317cbb303cfb8391e577d29b272db502a980d62447551a2d94d8eb7ccfad"
         }
       ]
     },
@@ -362,7 +362,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/code/xui_code_edit.c",
-          "lfSha256": "8af778ab88aafe3522a7b951024321910f79a50f176cc920fbfb6f3b2b6e08e0"
+          "lfSha256": "dda6317cbb303cfb8391e577d29b272db502a980d62447551a2d94d8eb7ccfad"
         }
       ]
     },
@@ -376,7 +376,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/code/xui_code_edit.c",
-          "lfSha256": "8af778ab88aafe3522a7b951024321910f79a50f176cc920fbfb6f3b2b6e08e0"
+          "lfSha256": "dda6317cbb303cfb8391e577d29b272db502a980d62447551a2d94d8eb7ccfad"
         }
       ]
     },
@@ -390,7 +390,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/code/xui_code_edit.c",
-          "lfSha256": "8af778ab88aafe3522a7b951024321910f79a50f176cc920fbfb6f3b2b6e08e0"
+          "lfSha256": "dda6317cbb303cfb8391e577d29b272db502a980d62447551a2d94d8eb7ccfad"
         }
       ]
     },
@@ -404,7 +404,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_tree_view.c",
-          "lfSha256": "a5fd94e8a0379273cd40fd0f486e8261ade55615d8bf4bfa0889ca9366dffee5"
+          "lfSha256": "5d0ca73023fe82d5c06f85709d35d99032e4204f0ca28ed1362d0fd235a07828"
         }
       ]
     },
@@ -418,7 +418,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_tree_view.c",
-          "lfSha256": "a5fd94e8a0379273cd40fd0f486e8261ade55615d8bf4bfa0889ca9366dffee5"
+          "lfSha256": "5d0ca73023fe82d5c06f85709d35d99032e4204f0ca28ed1362d0fd235a07828"
         }
       ]
     },
@@ -432,7 +432,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_tree_view.c",
-          "lfSha256": "a5fd94e8a0379273cd40fd0f486e8261ade55615d8bf4bfa0889ca9366dffee5"
+          "lfSha256": "5d0ca73023fe82d5c06f85709d35d99032e4204f0ca28ed1362d0fd235a07828"
         }
       ]
     },
@@ -446,7 +446,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_tree_view.c",
-          "lfSha256": "a5fd94e8a0379273cd40fd0f486e8261ade55615d8bf4bfa0889ca9366dffee5"
+          "lfSha256": "5d0ca73023fe82d5c06f85709d35d99032e4204f0ca28ed1362d0fd235a07828"
         }
       ]
     },
@@ -460,7 +460,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_table_view.c",
-          "lfSha256": "f3cf245a1f89ecc75c65a22994799a31937eec5dcbd78682a20b4627e5139bd7"
+          "lfSha256": "2cf0123ca431ed75ac1468d2faefa7e7faedd7bd668c27c0916bf5dcf76dbfc0"
         }
       ]
     },
@@ -474,7 +474,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_table_view.c",
-          "lfSha256": "f3cf245a1f89ecc75c65a22994799a31937eec5dcbd78682a20b4627e5139bd7"
+          "lfSha256": "2cf0123ca431ed75ac1468d2faefa7e7faedd7bd668c27c0916bf5dcf76dbfc0"
         }
       ]
     },
@@ -488,11 +488,11 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_table_grid.c",
-          "lfSha256": "2be8a3877fb4ac48d88f49a7ff80bd5002165bc8ec19f7f3638e3bec11ebdc56"
+          "lfSha256": "dcd6125993d13d1429d9c5fbfbcdd2757fbf39e748e9ba34174368c8a3a1c25f"
         },
         {
           "sourceFile": "src/xui/controls/xui_table_view.c",
-          "lfSha256": "f3cf245a1f89ecc75c65a22994799a31937eec5dcbd78682a20b4627e5139bd7"
+          "lfSha256": "2cf0123ca431ed75ac1468d2faefa7e7faedd7bd668c27c0916bf5dcf76dbfc0"
         }
       ]
     },
@@ -506,11 +506,11 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_table_grid.c",
-          "lfSha256": "2be8a3877fb4ac48d88f49a7ff80bd5002165bc8ec19f7f3638e3bec11ebdc56"
+          "lfSha256": "dcd6125993d13d1429d9c5fbfbcdd2757fbf39e748e9ba34174368c8a3a1c25f"
         },
         {
           "sourceFile": "src/xui/controls/xui_table_view.c",
-          "lfSha256": "f3cf245a1f89ecc75c65a22994799a31937eec5dcbd78682a20b4627e5139bd7"
+          "lfSha256": "2cf0123ca431ed75ac1468d2faefa7e7faedd7bd668c27c0916bf5dcf76dbfc0"
         }
       ]
     },
@@ -558,11 +558,11 @@
       "dependencies": [
         {
           "sourceFile": "src/xge/text/xge_ime_win32_tsf.c",
-          "lfSha256": "596885b640bb3beaede367f5647b74671c8c9be7c70f766cbe67c71ac033a315"
+          "lfSha256": "ccabbb1b96b827c931167d98846a72945bce0f33fb52b723d1a1d7d788c8710a"
         },
         {
           "sourceFile": "include/xge.h",
-          "lfSha256": "71e9b32fae9739115b66f9777a47644c9eff9baa15bea3c62076c8f6925f6e09"
+          "lfSha256": "310eb764f0faa4c5f11813fe2080f7728e95bd3d9a46089a18a7d1b2ab0ebc6c"
         }
       ]
     },
@@ -582,7 +582,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xge/input/xge_input.c",
-          "lfSha256": "9ceb27b7511cdb4a23fe6c6e4e48365bb9ecc3fd81590f36ec8e2269dad923d1"
+          "lfSha256": "46a8a7286dc40a08cf9dd06b6d1aaba78ac813ea27b06d22ccf957527aa9ef11"
         }
       ]
     },
@@ -622,7 +622,7 @@
       "dependencies": [
         {
           "sourceFile": "include/xge.h",
-          "lfSha256": "71e9b32fae9739115b66f9777a47644c9eff9baa15bea3c62076c8f6925f6e09"
+          "lfSha256": "310eb764f0faa4c5f11813fe2080f7728e95bd3d9a46089a18a7d1b2ab0ebc6c"
         }
       ]
     },
@@ -642,7 +642,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xge/text/xge_font.c",
-          "lfSha256": "77cf8addea3b702e7a2c84c36ba723356fc0a1a20890023123173fb2205f574f"
+          "lfSha256": "26d92908191ba869a800bebc7bee8e1f26724df381d0fa7be4550fe554e8f685"
         }
       ]
     },
@@ -688,7 +688,7 @@
       "dependencies": [
         {
           "sourceFile": "include/xge.h",
-          "lfSha256": "71e9b32fae9739115b66f9777a47644c9eff9baa15bea3c62076c8f6925f6e09"
+          "lfSha256": "310eb764f0faa4c5f11813fe2080f7728e95bd3d9a46089a18a7d1b2ab0ebc6c"
         },
         {
           "sourceFile": "src/xge/render/xge_render.c",
@@ -737,7 +737,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xge/text/xge_font.c",
-          "lfSha256": "77cf8addea3b702e7a2c84c36ba723356fc0a1a20890023123173fb2205f574f"
+          "lfSha256": "26d92908191ba869a800bebc7bee8e1f26724df381d0fa7be4550fe554e8f685"
         }
       ]
     },
@@ -1022,8 +1022,14 @@
       "declaration": "extern \"xuiTabsSetEnabledItems\" @no_raise @c_span(0,\"const int*\",\"int\") @c_result(\"status\",0) func setEnabledItems(Buffer arrEnabled)",
       "storage": "native-copy-or-synchronous-read",
       "sourceFile": "src/xui/controls/xui_tabs.c",
-      "line": 2717,
-      "functionSha256": "484a8ce86349aa83df6ffd5011c7f6c9dbc13d4ce4b817c90fc2656310d00767"
+      "line": 3169,
+      "functionSha256": "b954b48e2f2587fff8e48e12aaaeb80d009752fc06b3da18d9444a1460480156",
+      "dependencies": [
+        {
+          "sourceFile": "src/xui/controls/xui_tabs.c",
+          "lfSha256": "579364cf188077acb826f19fbf36608196a1e7f532a1fd7a190ffc788bece5f2"
+        }
+      ]
     },
     "xuiTabsSetDirtyItems": {
       "bindingFile": "lib\\bindings\\xui\\src\\managed.xl",
@@ -1052,12 +1058,12 @@
       "declaration": "extern \"xuiListViewSetEnabledItems\" @no_raise @c_array_group(1,0,1,\"int\",1) @c_array_input(1,0,\"const int*\",\"value\") @c_result(\"status\",0) func setEnabledItems(array<c_int> enabled,int size=-1)",
       "storage": "native-copy-or-synchronous-read",
       "sourceFile": "src/xui/controls/xui_list_view.c",
-      "line": 2414,
-      "functionSha256": "69ed3bc842f4f142701a1fb2a6321ef92614ad2d2bdef81b040c895cb1830579",
+      "line": 2600,
+      "functionSha256": "b2c9d9c9c635a0936e7100226daeb57418468646efa2d0382a4ca44320cf5d95",
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_list_view.c",
-          "lfSha256": "32aebdbd0ed1689c15777ed919ad67dd689f1630f6e1760d34832fdfc3ec24d6"
+          "lfSha256": "3f63c26361f24b02cebaa91c7fb0926f130a5a6a1c3843413bd0c5858b95d1d2"
         },
         {
           "sourceFile": "src/xui/core/xui_callback_owned.c",
@@ -1065,7 +1071,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -1118,8 +1124,8 @@
       "declaration": "extern \"xuiComboBoxSetEnabledItems\" @no_raise @c_span(0,\"const int*\",\"int\") @c_result(\"status\",0) func setEnabledItems(Buffer arrEnabled)",
       "storage": "native-copy-or-synchronous-read",
       "sourceFile": "src/xui/controls/xui_combobox.c",
-      "line": 1906,
-      "functionSha256": "e8baf481cb0df5c62401bc45f6148a9a5e307c5f9793a71135e179fa673b6690"
+      "line": 2282,
+      "functionSha256": "76567a78d5f327cb293c2be79e93fbfabc930fd56a1c4c16999d3758e8c4ab8b"
     },
     "xuiMenuGetItemDescriptor": {
       "bindingFile": "lib\\bindings\\xui\\src\\managed.xl",
@@ -1131,7 +1137,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_menu.c",
-          "lfSha256": "8cbecc764c4a8440b6ad3c264e5b9e544af517a102e50f9559311293f5403c6e"
+          "lfSha256": "eb342eedb6f87a7201a94256f4ca5da8ef624651df5d692c52f13770bf00f994"
         }
       ]
     },
@@ -1145,7 +1151,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_menubar.c",
-          "lfSha256": "65940dda1ae8c8d1e18ce5d358f5e9f3be23d735f1ab3fa010ab2c78e8a7f5f8"
+          "lfSha256": "49c5bfdbbaeb78c5ff5412b0d122c426db5f63b437ed7c5a339fa9742740fd60"
         }
       ]
     },
@@ -1159,7 +1165,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_toolbar.c",
-          "lfSha256": "44024b9c1ec9f09d5add39f6cec1db88ec97ec992f859c0e04a9e755e7be432c"
+          "lfSha256": "b9a2f584419897aa2cd439c3f03916db4d3305de740f54429834565ecf994149"
         }
       ]
     },
@@ -1173,7 +1179,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_statusbar.c",
-          "lfSha256": "f2aab1fa74a3e376b6b8ae9b86e4ad3eab3300e7054f3b49b4dc791b6b33c170"
+          "lfSha256": "6f6ea88a70a50f49479b399fbb5ecd98b1f2b76c1d9b1a01122220ddc31315b9"
         }
       ]
     },
@@ -1187,7 +1193,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_cascader.c",
-          "lfSha256": "80b493b93c3badc19575cdd29715195332d2e31556c6e103fad4da3b14842977"
+          "lfSha256": "06a893aefc092462d0f3a5c5224eee2cb49e54d761777df3c9360ee6f2251da6"
         }
       ]
     },
@@ -1201,7 +1207,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_cascader.c",
-          "lfSha256": "80b493b93c3badc19575cdd29715195332d2e31556c6e103fad4da3b14842977"
+          "lfSha256": "06a893aefc092462d0f3a5c5224eee2cb49e54d761777df3c9360ee6f2251da6"
         }
       ]
     },
@@ -1215,7 +1221,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_cascader.c",
-          "lfSha256": "80b493b93c3badc19575cdd29715195332d2e31556c6e103fad4da3b14842977"
+          "lfSha256": "06a893aefc092462d0f3a5c5224eee2cb49e54d761777df3c9360ee6f2251da6"
         }
       ]
     },
@@ -1229,7 +1235,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_cascader.c",
-          "lfSha256": "80b493b93c3badc19575cdd29715195332d2e31556c6e103fad4da3b14842977"
+          "lfSha256": "06a893aefc092462d0f3a5c5224eee2cb49e54d761777df3c9360ee6f2251da6"
         }
       ]
     },
@@ -1238,8 +1244,8 @@
       "declaration": "extern \"xuiColorPickerSetPalette\" @no_raise @c_span(0,\"const uint32_t*\",\"int\") @c_result(\"status\",0) func setPalette(Buffer arrColors)",
       "storage": "native-copy-or-synchronous-read",
       "sourceFile": "src/xui/controls/xui_color_picker.c",
-      "line": 2918,
-      "functionSha256": "43b10e0a1faffa5f35dc1bc5b3df3e3e1149aaef45cb913839e1739f4579b9f7"
+      "line": 3295,
+      "functionSha256": "23b61a7611f73781a1b62e4abd5eb06c471da1cd421bbc3cdd55f4193e49cdd3"
     },
     "xuiWebViewLoadHtml": {
       "bindingFile": "lib\\bindings\\xui\\src\\managed.xl",
@@ -1259,7 +1265,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_property_grid.c",
-          "lfSha256": "d3f9bb0833b4bb0a232935f54719d27f8b8b23d7d679d50953571083684f2a2d"
+          "lfSha256": "3a90d674f4710c1a0477bfd8080c494152fe9941b4ad727f00df54ca629a545d"
         }
       ],
       "note": "Copies enum option text, palette and optional strings before publishing. The language pack supplies only copied arrays, scalar configuration and text. Raw user pointers and redundant legacy enum arrays stay unset. Clearing passes an exact typed NULL."
@@ -1290,7 +1296,7 @@
       "dependencies": [
         {
           "sourceFile": "include/xge.h",
-          "lfSha256": "71e9b32fae9739115b66f9777a47644c9eff9baa15bea3c62076c8f6925f6e09"
+          "lfSha256": "310eb764f0faa4c5f11813fe2080f7728e95bd3d9a46089a18a7d1b2ab0ebc6c"
         },
         {
           "sourceFile": "src/xge/core/xge_debug.c",
@@ -1327,7 +1333,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ],
       "note": "Copies extensions, regex records and their text before publication. Both callbacks use one retained and traced owner, and invocation views are scoped. Regex-only registration holds no owner."
@@ -1356,7 +1362,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/code/xui_code_edit.c",
-          "lfSha256": "8af778ab88aafe3522a7b951024321910f79a50f176cc920fbfb6f3b2b6e08e0"
+          "lfSha256": "dda6317cbb303cfb8391e577d29b272db502a980d62447551a2d94d8eb7ccfad"
         },
         {
           "sourceFile": "src/xui/code/xui_code_search.c",
@@ -1403,7 +1409,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xge/render/xge_shape_ex.c",
-          "lfSha256": "bca04e3c07c851bd3b4a262fabdb5e3ddff23bc29fce45f043214414c7ae7824"
+          "lfSha256": "302765975ab98a66c0e0f0195f29a453b26b62985e924604869c17fca9c9f3fe"
         },
         {
           "sourceFile": "src/xge/render/xge_pass.inl",
@@ -1421,7 +1427,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_tree_view.c",
-          "lfSha256": "a5fd94e8a0379273cd40fd0f486e8261ade55615d8bf4bfa0889ca9366dffee5"
+          "lfSha256": "5d0ca73023fe82d5c06f85709d35d99032e4204f0ca28ed1362d0fd235a07828"
         },
         {
           "sourceFile": "src/xui/core/xui_callback_owned.c",
@@ -1429,7 +1435,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -1443,7 +1449,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_tree_view.c",
-          "lfSha256": "a5fd94e8a0379273cd40fd0f486e8261ade55615d8bf4bfa0889ca9366dffee5"
+          "lfSha256": "5d0ca73023fe82d5c06f85709d35d99032e4204f0ca28ed1362d0fd235a07828"
         },
         {
           "sourceFile": "src/xui/core/xui_callback_owned.c",
@@ -1451,7 +1457,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -1465,7 +1471,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_list_view.c",
-          "lfSha256": "32aebdbd0ed1689c15777ed919ad67dd689f1630f6e1760d34832fdfc3ec24d6"
+          "lfSha256": "3f63c26361f24b02cebaa91c7fb0926f130a5a6a1c3843413bd0c5858b95d1d2"
         },
         {
           "sourceFile": "src/xui/core/xui_callback_owned.c",
@@ -1473,7 +1479,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -1487,7 +1493,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_list_view.c",
-          "lfSha256": "32aebdbd0ed1689c15777ed919ad67dd689f1630f6e1760d34832fdfc3ec24d6"
+          "lfSha256": "3f63c26361f24b02cebaa91c7fb0926f130a5a6a1c3843413bd0c5858b95d1d2"
         },
         {
           "sourceFile": "src/xui/core/xui_callback_owned.c",
@@ -1495,7 +1501,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -1509,7 +1515,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_list_view.c",
-          "lfSha256": "32aebdbd0ed1689c15777ed919ad67dd689f1630f6e1760d34832fdfc3ec24d6"
+          "lfSha256": "3f63c26361f24b02cebaa91c7fb0926f130a5a6a1c3843413bd0c5858b95d1d2"
         },
         {
           "sourceFile": "src/xui/core/xui_callback_owned.c",
@@ -1517,7 +1523,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -1531,7 +1537,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_chart.c",
-          "lfSha256": "ea0f0210c0e57293041e54df965b3d31a875ed58eeb966741d1cb3aac4f82cdd"
+          "lfSha256": "cf8d5d549a1655fb2bf0eca977cf50c5f3a4056eca26d93673defa779639651e"
         },
         {
           "sourceFile": "src/xui/core/xui_callback_owned.c",
@@ -1539,7 +1545,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -1548,12 +1554,12 @@
       "declaration": "extern \"xuiChartSetContextMenuOwned\" @no_raise @c_owned_callback(0,0,\"xui_callback_owner_t\",-16) @c_result(\"status\",0) func setContextMenu(ChartContextProc? callback)",
       "storage": "owned-callback",
       "sourceFile": "src/xui/controls/xui_chart.c",
-      "line": 3540,
-      "functionSha256": "8eeab0a302c91fd6a2a30b9a965a5a33bba82e1b3637b530bc745fef4358d4b5",
+      "line": 3828,
+      "functionSha256": "00f29ac6df2ff85a7d830173c9bf56ac7fa70903fb185632590ed2ddf28e59ff",
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_chart.c",
-          "lfSha256": "ea0f0210c0e57293041e54df965b3d31a875ed58eeb966741d1cb3aac4f82cdd"
+          "lfSha256": "cf8d5d549a1655fb2bf0eca977cf50c5f3a4056eca26d93673defa779639651e"
         },
         {
           "sourceFile": "src/xui/core/xui_callback_owned.c",
@@ -1561,7 +1567,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -1575,15 +1581,15 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_inventory_grid.c",
-          "lfSha256": "675930668b5b27802b80a5b7a81351b826a01e0128caf74214900e523f628946"
+          "lfSha256": "82db060f73d63cb48152b35c22a1a929d7e98323d4482f7ded475350f1c16b25"
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "8689e486ad3c6bb69a04e45577f1ba7a2e3ab163405feb924053bdd89de8a682"
+          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -1597,15 +1603,15 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_inventory_grid.c",
-          "lfSha256": "675930668b5b27802b80a5b7a81351b826a01e0128caf74214900e523f628946"
+          "lfSha256": "82db060f73d63cb48152b35c22a1a929d7e98323d4482f7ded475350f1c16b25"
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "8689e486ad3c6bb69a04e45577f1ba7a2e3ab163405feb924053bdd89de8a682"
+          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -1619,15 +1625,15 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_inventory_grid.c",
-          "lfSha256": "675930668b5b27802b80a5b7a81351b826a01e0128caf74214900e523f628946"
+          "lfSha256": "82db060f73d63cb48152b35c22a1a929d7e98323d4482f7ded475350f1c16b25"
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "8689e486ad3c6bb69a04e45577f1ba7a2e3ab163405feb924053bdd89de8a682"
+          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -1641,15 +1647,15 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_inventory_grid.c",
-          "lfSha256": "675930668b5b27802b80a5b7a81351b826a01e0128caf74214900e523f628946"
+          "lfSha256": "82db060f73d63cb48152b35c22a1a929d7e98323d4482f7ded475350f1c16b25"
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "8689e486ad3c6bb69a04e45577f1ba7a2e3ab163405feb924053bdd89de8a682"
+          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -1663,11 +1669,11 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_inventory_grid.c",
-          "lfSha256": "675930668b5b27802b80a5b7a81351b826a01e0128caf74214900e523f628946"
+          "lfSha256": "82db060f73d63cb48152b35c22a1a929d7e98323d4482f7ded475350f1c16b25"
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "8689e486ad3c6bb69a04e45577f1ba7a2e3ab163405feb924053bdd89de8a682"
+          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
         },
         {
           "sourceFile": "src/xui/core/xui_callback_owned.c",
@@ -1675,7 +1681,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -1689,11 +1695,11 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_inventory_grid.c",
-          "lfSha256": "675930668b5b27802b80a5b7a81351b826a01e0128caf74214900e523f628946"
+          "lfSha256": "82db060f73d63cb48152b35c22a1a929d7e98323d4482f7ded475350f1c16b25"
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "8689e486ad3c6bb69a04e45577f1ba7a2e3ab163405feb924053bdd89de8a682"
+          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
         },
         {
           "sourceFile": "src/xui/core/xui_callback_owned.c",
@@ -1701,7 +1707,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -1715,11 +1721,11 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_inventory_grid.c",
-          "lfSha256": "675930668b5b27802b80a5b7a81351b826a01e0128caf74214900e523f628946"
+          "lfSha256": "82db060f73d63cb48152b35c22a1a929d7e98323d4482f7ded475350f1c16b25"
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "8689e486ad3c6bb69a04e45577f1ba7a2e3ab163405feb924053bdd89de8a682"
+          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
         },
         {
           "sourceFile": "src/xui/core/xui_callback_owned.c",
@@ -1727,7 +1733,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -1741,11 +1747,11 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_inventory_grid.c",
-          "lfSha256": "675930668b5b27802b80a5b7a81351b826a01e0128caf74214900e523f628946"
+          "lfSha256": "82db060f73d63cb48152b35c22a1a929d7e98323d4482f7ded475350f1c16b25"
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "8689e486ad3c6bb69a04e45577f1ba7a2e3ab163405feb924053bdd89de8a682"
+          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
         },
         {
           "sourceFile": "src/xui/core/xui_callback_owned.c",
@@ -1753,7 +1759,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -1767,11 +1773,11 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_inventory_grid.c",
-          "lfSha256": "675930668b5b27802b80a5b7a81351b826a01e0128caf74214900e523f628946"
+          "lfSha256": "82db060f73d63cb48152b35c22a1a929d7e98323d4482f7ded475350f1c16b25"
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "8689e486ad3c6bb69a04e45577f1ba7a2e3ab163405feb924053bdd89de8a682"
+          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
         },
         {
           "sourceFile": "src/xui/core/xui_callback_owned.c",
@@ -1779,7 +1785,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -1793,23 +1799,23 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_inventory_grid.c",
-          "lfSha256": "675930668b5b27802b80a5b7a81351b826a01e0128caf74214900e523f628946"
+          "lfSha256": "82db060f73d63cb48152b35c22a1a929d7e98323d4482f7ded475350f1c16b25"
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "8689e486ad3c6bb69a04e45577f1ba7a2e3ab163405feb924053bdd89de8a682"
+          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
         },
         {
           "sourceFile": "src/xui/core/xui_owned_resource_slots.c",
-          "lfSha256": "3e58b861b12483f814042459215e7f8dd29fedb9c2b94009197f6c13f50bdd70"
+          "lfSha256": "709132889126cb090d34d146efa87f349ef9783f9c22efa00f8be76f3d003c0c"
         },
         {
-          "sourceFile": "src/xui/core/xui_proxy_resource.c",
-          "lfSha256": "9130fcfa88ce6469b4360408f888833650956349695147ae7670ee8765e12dc8"
+          "sourceFile": "src/xui/core/xui_resource_group.c",
+          "lfSha256": "17a50f22ad9362904234b83471ba24acce5b544d61857d3f6ebeaaf0b7ce5156"
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -1823,23 +1829,23 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_inventory_grid.c",
-          "lfSha256": "675930668b5b27802b80a5b7a81351b826a01e0128caf74214900e523f628946"
+          "lfSha256": "82db060f73d63cb48152b35c22a1a929d7e98323d4482f7ded475350f1c16b25"
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "8689e486ad3c6bb69a04e45577f1ba7a2e3ab163405feb924053bdd89de8a682"
+          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
         },
         {
           "sourceFile": "src/xui/core/xui_owned_resource_slots.c",
-          "lfSha256": "3e58b861b12483f814042459215e7f8dd29fedb9c2b94009197f6c13f50bdd70"
+          "lfSha256": "709132889126cb090d34d146efa87f349ef9783f9c22efa00f8be76f3d003c0c"
         },
         {
-          "sourceFile": "src/xui/core/xui_proxy_resource.c",
-          "lfSha256": "9130fcfa88ce6469b4360408f888833650956349695147ae7670ee8765e12dc8"
+          "sourceFile": "src/xui/core/xui_resource_group.c",
+          "lfSha256": "17a50f22ad9362904234b83471ba24acce5b544d61857d3f6ebeaaf0b7ce5156"
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -1853,11 +1859,11 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_inventory_grid.c",
-          "lfSha256": "675930668b5b27802b80a5b7a81351b826a01e0128caf74214900e523f628946"
+          "lfSha256": "82db060f73d63cb48152b35c22a1a929d7e98323d4482f7ded475350f1c16b25"
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "8689e486ad3c6bb69a04e45577f1ba7a2e3ab163405feb924053bdd89de8a682"
+          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
         },
         {
           "sourceFile": "src/xui/core/xui_scroll_model.c",
@@ -1865,7 +1871,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -1879,11 +1885,11 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/code/xui_code_edit.c",
-          "lfSha256": "8af778ab88aafe3522a7b951024321910f79a50f176cc920fbfb6f3b2b6e08e0"
+          "lfSha256": "dda6317cbb303cfb8391e577d29b272db502a980d62447551a2d94d8eb7ccfad"
         },
         {
           "sourceFile": "src/xui/core/xui_core.c",
-          "lfSha256": "c9a141aba9d32118500e8464f12bbf37c93f42fc899d5878d8b00b8f668739e4"
+          "lfSha256": "bc12beb816606d544437b87c97dee557561659d6ffc628246122b554815b863d"
         },
         {
           "sourceFile": "src/xui/core/xui_scroll_model.c",
@@ -1891,7 +1897,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -1905,11 +1911,11 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/core/xui_text_edit.c",
-          "lfSha256": "df1ad4388896b1e99f27dedd2c4544cbea77b7bac1401585f1d7ac7be2580a79"
+          "lfSha256": "c13138879779b54da855f4e01aa4468a3c24310918d55163073b27f663e104fb"
         },
         {
           "sourceFile": "src/xui/core/xui_core.c",
-          "lfSha256": "c9a141aba9d32118500e8464f12bbf37c93f42fc899d5878d8b00b8f668739e4"
+          "lfSha256": "bc12beb816606d544437b87c97dee557561659d6ffc628246122b554815b863d"
         },
         {
           "sourceFile": "src/xui/core/xui_scroll_model.c",
@@ -1917,7 +1923,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -1931,11 +1937,11 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_terminal.c",
-          "lfSha256": "9b4cf75640180a50ca7ff42b0fef214f912d20c3c2d25fe5eabca4443ff71a3e"
+          "lfSha256": "c00aeff424c0c04ff5007251a1286a0ec0b4536fd856a7b8e126f5ddf458abc3"
         },
         {
           "sourceFile": "src/xui/core/xui_core.c",
-          "lfSha256": "c9a141aba9d32118500e8464f12bbf37c93f42fc899d5878d8b00b8f668739e4"
+          "lfSha256": "bc12beb816606d544437b87c97dee557561659d6ffc628246122b554815b863d"
         },
         {
           "sourceFile": "src/xui/core/xui_scroll_model.c",
@@ -1943,7 +1949,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -1957,15 +1963,15 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_scroll_frame.c",
-          "lfSha256": "bba7cc41cb67fde957a494f7bd4894bdcf8b38c9af14a7973a2020cbf4717e73"
+          "lfSha256": "767506ef358d72885e29dfef03189cc51f29ee38fc07e42416ca1fa2959e7eac"
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "8689e486ad3c6bb69a04e45577f1ba7a2e3ab163405feb924053bdd89de8a682"
+          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -1979,19 +1985,19 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_scroll_view.c",
-          "lfSha256": "c0618404d9e0520400069e4c24bcb7bb0146736b83c4a7deeb98a1898fcd5303"
+          "lfSha256": "27d9bb3ac5a98efd929bb855567b69ba8710e4c18fa9ff68a543543cc0f5129d"
         },
         {
           "sourceFile": "src/xui/controls/xui_scroll_frame.c",
-          "lfSha256": "bba7cc41cb67fde957a494f7bd4894bdcf8b38c9af14a7973a2020cbf4717e73"
+          "lfSha256": "767506ef358d72885e29dfef03189cc51f29ee38fc07e42416ca1fa2959e7eac"
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "8689e486ad3c6bb69a04e45577f1ba7a2e3ab163405feb924053bdd89de8a682"
+          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -2009,7 +2015,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -2027,7 +2033,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -2045,7 +2051,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -2063,7 +2069,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -2081,7 +2087,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -2095,11 +2101,11 @@
       "dependencies": [
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "8689e486ad3c6bb69a04e45577f1ba7a2e3ab163405feb924053bdd89de8a682"
+          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
         }
       ]
     },
@@ -2113,11 +2119,11 @@
       "dependencies": [
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "8689e486ad3c6bb69a04e45577f1ba7a2e3ab163405feb924053bdd89de8a682"
+          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
         }
       ]
     },
@@ -2131,19 +2137,19 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_inventory_grid.c",
-          "lfSha256": "675930668b5b27802b80a5b7a81351b826a01e0128caf74214900e523f628946"
+          "lfSha256": "82db060f73d63cb48152b35c22a1a929d7e98323d4482f7ded475350f1c16b25"
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "8689e486ad3c6bb69a04e45577f1ba7a2e3ab163405feb924053bdd89de8a682"
+          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
         },
         {
           "sourceFile": "src/xui/core/xui_owned_resource_slots.c",
-          "lfSha256": "3e58b861b12483f814042459215e7f8dd29fedb9c2b94009197f6c13f50bdd70"
+          "lfSha256": "709132889126cb090d34d146efa87f349ef9783f9c22efa00f8be76f3d003c0c"
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -2157,19 +2163,19 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_inventory_grid.c",
-          "lfSha256": "675930668b5b27802b80a5b7a81351b826a01e0128caf74214900e523f628946"
+          "lfSha256": "82db060f73d63cb48152b35c22a1a929d7e98323d4482f7ded475350f1c16b25"
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "8689e486ad3c6bb69a04e45577f1ba7a2e3ab163405feb924053bdd89de8a682"
+          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
         },
         {
           "sourceFile": "src/xui/core/xui_owned_resource_slots.c",
-          "lfSha256": "3e58b861b12483f814042459215e7f8dd29fedb9c2b94009197f6c13f50bdd70"
+          "lfSha256": "709132889126cb090d34d146efa87f349ef9783f9c22efa00f8be76f3d003c0c"
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -2183,7 +2189,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_inventory_grid.c",
-          "lfSha256": "675930668b5b27802b80a5b7a81351b826a01e0128caf74214900e523f628946"
+          "lfSha256": "82db060f73d63cb48152b35c22a1a929d7e98323d4482f7ded475350f1c16b25"
         },
         {
           "sourceFile": "src/xui/core/xui_callback_owned.c",
@@ -2191,11 +2197,11 @@
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "8689e486ad3c6bb69a04e45577f1ba7a2e3ab163405feb924053bdd89de8a682"
+          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         }
       ]
     },
@@ -2209,197 +2215,393 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_tree_view.c",
-          "lfSha256": "a5fd94e8a0379273cd40fd0f486e8261ade55615d8bf4bfa0889ca9366dffee5"
+          "lfSha256": "5d0ca73023fe82d5c06f85709d35d99032e4204f0ca28ed1362d0fd235a07828"
         }
       ]
-    }
-  },
-  "fieldEntries": {
-    "xui_proxy_t.clipboardGetText": {
-      "sourceFile": "src/xui/core/xui_proxy_xge.c",
-      "nativeHelper": "__xuiProxyXgeClipboardGetText",
-      "functionSha256": "8904d003bf1820b3ebcc53ff4a51d52ec94cfde348bb626a572ad5e48e9b9137",
-      "sourceHeaderSha256": "c49a12c58faf79592ef22081f773ae635f58f35c0646625473f219e11d1f833d",
-      "storage": "bounded-synchronous-output",
-      "note": "Default provider consumes the scoped storage synchronously; no caller data pointer is retained"
     },
-    "xui_proxy_t.clipboardGetData": {
-      "sourceFile": "src/xui/core/xui_proxy_xge.c",
-      "nativeHelper": "__xuiProxyXgeClipboardGetData",
-      "functionSha256": "a432ddf7a484afb99be9546cc5ecfef839ca5e9b7ed6bb015246c46ff32c5634",
-      "sourceHeaderSha256": "c49a12c58faf79592ef22081f773ae635f58f35c0646625473f219e11d1f833d",
+    "xuiClipboardGetText": {
+      "bindingFile": "lib\\bindings\\xui\\src\\managed.xl",
+      "declaration": "extern \"xuiClipboardGetText\" @no_raise @c_span(0,\"char*\",\"int\") func getClipboardText(Buffer output) as c_int",
       "storage": "bounded-synchronous-output",
-      "note": "The default provider calls the synchronous XGE caller-buffer reader and retains no destination pointer. It preserves returned byte counts and translates NOT_FOUND and BUFFER_TOO_SMALL to their XUI status codes.",
+      "sourceFile": "src/xui/core/xui_xge.c",
+      "line": 1656,
+      "functionSha256": "d55ea6a36a156e81f5426a8c0aa96540b67c9380979ee2e19dfa243a47f991c3",
       "dependencies": [
+        {
+          "sourceFile": "include/xui.h",
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge.c",
+          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_resources.inl",
+          "lfSha256": "b45aaea2da63cee225a12b485d898d17d214dfec2ee88de333af52364393e200"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_scale.inl",
+          "lfSha256": "a2385f403d563893e979b43505e663aac7a948b1089b8dd490dadf8f14a8ab5c"
+        }
+      ]
+    },
+    "xuiClipboardGetData": {
+      "bindingFile": "lib\\bindings\\xui\\src\\managed.xl",
+      "declaration": "extern \"xuiClipboardGetData\" @no_raise @c_cstr(0) @c_span(1,\"void*\",\"size_t\") func getClipboardData(string format,Buffer output) as c_int",
+      "storage": "bounded-synchronous-output",
+      "sourceFile": "src/xui/core/xui_xge.c",
+      "line": 1662,
+      "functionSha256": "c946d036643de02a16f7ca629914fc0ab490a95a7d6fb780c3b44e19560687e4",
+      "dependencies": [
+        {
+          "sourceFile": "include/xui.h",
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge.c",
+          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_resources.inl",
+          "lfSha256": "b45aaea2da63cee225a12b485d898d17d214dfec2ee88de333af52364393e200"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_scale.inl",
+          "lfSha256": "a2385f403d563893e979b43505e663aac7a948b1089b8dd490dadf8f14a8ab5c"
+        },
         {
           "sourceFile": "include/xge.h",
-          "lfSha256": "71e9b32fae9739115b66f9777a47644c9eff9baa15bea3c62076c8f6925f6e09"
-        },
-        {
-          "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "310eb764f0faa4c5f11813fe2080f7728e95bd3d9a46089a18a7d1b2ab0ebc6c"
         },
         {
           "sourceFile": "src/xge/render/xge_render.c",
           "lfSha256": "714fe0d4d2e1d1bb63503668f3b4a80b24b0ca73ab294c8e2c146d96f49ce667"
-        },
-        {
-          "sourceFile": "src/xui/core/xui_proxy_xge.c",
-          "lfSha256": "14495673618d0b40b18bf19bd1e80637f831a7a346875c143c5e891edaf96f96"
         }
       ]
     },
-    "xui_proxy_t.surfaceCreateRGBA": {
-      "sourceFile": "src/xui/core/xui_proxy_xge.c",
-      "nativeHelper": "__xuiProxyXgeSurfaceCreateRGBA",
-      "functionSha256": "d0022e14b2ffb9ee59eeb6dd2409853ec7ffb552bff704d5eef09e38c6503817",
-      "sourceHeaderSha256": "c49a12c58faf79592ef22081f773ae635f58f35c0646625473f219e11d1f833d",
+    "xuiContextXgeCreateSurfaceRGBA": {
+      "bindingFile": "lib\\bindings\\xui\\src\\managed.xl",
+      "declaration": "extern \"xuiContextXgeCreateSurfaceRGBA\" @no_raise @c_result(\"owned_view\") @factory(1,0,rollbackSurface) @c_region(4,\"read\",\"2\",\"3\",\"5\",4,\"nullable\") func createSurfaceRGBA(c_int width,c_int height,Buffer? pixels,c_int stride=0,c_uint flags=0) as Surface",
       "storage": "native-copy-or-synchronous-read",
-      "note": "NULL is explicit blank surface creation; present RGBA uses checked bounded row reads"
-    },
-    "xui_proxy_t.surfaceLoadMemory": {
-      "sourceFile": "src/xui/core/xui_proxy_xge.c",
-      "nativeHelper": "__xuiProxyXgeSurfaceLoadMemory",
-      "functionSha256": "c1ed4c0eeee73115469ae2787015e3eb112493da729f19d81d0c4b1acf18d81a",
-      "sourceHeaderSha256": "c49a12c58faf79592ef22081f773ae635f58f35c0646625473f219e11d1f833d",
-      "storage": "native-copy-or-synchronous-read",
-      "note": "TextureLoadMemoryEx decodes owned image pixels before source scope ends"
-    },
-    "xui_proxy_t.surfaceLoadSvgMemory": {
-      "sourceFile": "src/xui/core/xui_proxy_xge.c",
-      "nativeHelper": "__xuiProxyXgeSurfaceLoadSvgMemory",
-      "functionSha256": "a61cb74e0c6ed463bc190be300f286856a306493136b8706422a47c31b0028bd",
-      "sourceHeaderSha256": "c49a12c58faf79592ef22081f773ae635f58f35c0646625473f219e11d1f833d",
-      "storage": "native-copy-or-synchronous-read",
-      "note": "SvgTextureLoadMemoryEx rasterizes synchronously into independent texture"
-    },
-    "xui_proxy_t.surfaceUpdateRGBA": {
-      "sourceFile": "src/xui/core/xui_proxy_xge.c",
-      "nativeHelper": "__xuiProxyXgeSurfaceUpdateRGBA",
-      "functionSha256": "6364675868a688ed0d72e6e6225c8d60977f3e1ef217f59caea2c33ca738ec1b",
-      "sourceHeaderSha256": "c49a12c58faf79592ef22081f773ae635f58f35c0646625473f219e11d1f833d",
-      "storage": "native-copy-or-synchronous-read",
-      "note": "Checked strided RGBA input; default backend copies rows into texture storage"
-    },
-    "xui_proxy_t.surfaceReadRGBA": {
-      "sourceFile": "src/xui/core/xui_proxy_xge.c",
-      "nativeHelper": "__xuiProxyXgeSurfaceReadRGBA",
-      "functionSha256": "2334cd915d5dffb4544e797735e079773d40934fe655b6bebdb7ba59a70d223c",
-      "sourceHeaderSha256": "c49a12c58faf79592ef22081f773ae635f58f35c0646625473f219e11d1f833d",
-      "storage": "bounded-synchronous-output",
-      "note": "SurfaceGetDesc typed query plus checked row region; initialized Buffer size is unchanged"
-    },
-    "xui_proxy_t.surfaceDrawQuad": {
-      "sourceFile": "src/xui/core/xui_proxy_xge.c",
-      "nativeHelper": "__xuiProxyXgeSurfaceDrawQuad",
-      "functionSha256": "d32d80a155209e9c7bb500ac49b7f52e661725f1957f832ef85ea6f7164d7f54",
-      "sourceHeaderSha256": "c49a12c58faf79592ef22081f773ae635f58f35c0646625473f219e11d1f833d",
-      "storage": "native-copy-or-synchronous-read",
-      "note": "Default provider consumes the scoped storage synchronously; no caller data pointer is retained"
-    },
-    "xui_proxy_t.surfaceDrawQuadTo": {
-      "sourceFile": "src/xui/core/xui_proxy_xge.c",
-      "nativeHelper": "__xuiProxyXgeSurfaceDrawQuadTo",
-      "functionSha256": "ff1835db6ca7567696d98946109f71af95dd05a682fa14764260a220091c3f8d",
-      "sourceHeaderSha256": "c49a12c58faf79592ef22081f773ae635f58f35c0646625473f219e11d1f833d",
-      "storage": "native-copy-or-synchronous-read",
-      "note": "Default provider consumes the scoped storage synchronously; no caller data pointer is retained"
-    },
-    "xui_proxy_t.fontLoadMemory": {
-      "sourceFile": "src/xui/core/xui_proxy_xge.c",
-      "nativeHelper": "__xuiProxyXgeFontLoadMemory",
-      "functionSha256": "9477bc701e4738c8ada394cebf056bec032a5f6dcec6f574c757bb01cc16b9bf",
-      "sourceHeaderSha256": "c49a12c58faf79592ef22081f773ae635f58f35c0646625473f219e11d1f833d",
-      "storage": "native-copy-or-synchronous-read",
-      "note": "xgeFontFaceLoadMemory allocates/copies input; XRF decoder similarly finishes before return"
-    },
-    "xui_proxy_t.zstdDecompress": {
-      "sourceFile": "src/xui/core/xui_proxy_xge.c",
-      "nativeHelper": "__xuiProxyXgeZstdDecompress",
-      "functionSha256": "3c923f1f3a545c8fd6d5a0b2f8490fb31761bc01520c16d3a039880ab06e1dd2",
-      "sourceHeaderSha256": "c49a12c58faf79592ef22081f773ae635f58f35c0646625473f219e11d1f833d",
-      "storage": "bounded-synchronous-output",
-      "note": "Default provider consumes the scoped storage synchronously; no caller data pointer is retained"
-    },
-    "xui_proxy_t.drawSurfaceQuad": {
-      "sourceFile": "src/xui/core/xui_proxy_xge.c",
-      "nativeHelper": "__xuiProxyXgeDrawSurfaceQuad",
-      "functionSha256": "cd55f39db5026028ebac7de6943c514031b80477d80e8e8bbd84cead663ada53",
-      "sourceHeaderSha256": "c49a12c58faf79592ef22081f773ae635f58f35c0646625473f219e11d1f833d",
-      "storage": "native-copy-or-synchronous-read",
-      "note": "Default provider consumes the scoped storage synchronously; no caller data pointer is retained"
-    },
-    "xui_proxy_t.drawMeshTriangles": {
-      "sourceFile": "src/xui/core/xui_proxy_xge.c",
-      "nativeHelper": "__xuiProxyXgeDrawMeshTriangles",
-      "functionSha256": "285d1f791b7a96181425f31e2f7f4d8eac91f8589254630f5decfbe0441f8cd2",
-      "sourceHeaderSha256": "c49a12c58faf79592ef22081f773ae635f58f35c0646625473f219e11d1f833d",
-      "storage": "native-copy-or-synchronous-read",
-      "note": "Default proxy converts vertices to local stack/heap; ShapeMeshFill copies vertices and indices into native auto-batch arrays before return"
-    },
-    "xui_proxy_t.textMeasure": {
-      "sourceFile": "src/xui/core/xui_proxy_xge.c",
-      "nativeHelper": "__xuiProxyXgeTextMeasure",
-      "functionSha256": "02a42918b7de19f9ddfbc2954c25d5e42f7cf8d3bda325ad6b708c8c698b1dda",
-      "sourceHeaderSha256": "c49a12c58faf79592ef22081f773ae635f58f35c0646625473f219e11d1f833d",
-      "storage": "native-copy-or-synchronous-read",
-      "note": "TextItem/font/text/context/language borrowed synchronously; temporary glyph run is freed before return. Managed Font stays pinned through the whole call."
-    },
-    "xui_proxy_t.textDraw": {
-      "sourceFile": "src/xui/core/xui_proxy_xge.c",
-      "nativeHelper": "__xuiProxyXgeTextDraw",
-      "functionSha256": "d518c2d14bd35a0140ba3b188a5736e15e2e165866d11a90cd463c0337f8003d",
-      "sourceHeaderSha256": "827b97a8b44e72ac9337986f98e0ead6c32a8d0cf122473d77d571e28ab5501d",
-      "storage": "native-copy-or-synchronous-read",
-      "note": "Text, context, language and span buffers are consumed synchronously in both ordinary and RANGE branches. Managed Font/Surface/optional TextShape remain scoped through the call. RANGE either borrows a retained Shape or frees a local owned Shape before return. Shaping clears source-pointer caches before publishing; renderer commands copy draw records and retain real texture references, never input text/span pointers. Whole-file dependency witnesses seal the reviewed helper paths; they are change detection, not ABI/runtime qualification.",
+      "sourceFile": "src/xui/core/xui_xge.c",
+      "line": 3541,
+      "functionSha256": "59ff40ca00902dce5c2cd2d0492864bb47487f798adf43e8f6ddb8e1580f1060",
       "dependencies": [
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         },
         {
-          "sourceFile": "src/xui/core/xui_proxy_xge.c",
-          "lfSha256": "14495673618d0b40b18bf19bd1e80637f831a7a346875c143c5e891edaf96f96"
+          "sourceFile": "src/xui/core/xui_xge.c",
+          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_resources.inl",
+          "lfSha256": "b45aaea2da63cee225a12b485d898d17d214dfec2ee88de333af52364393e200"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_scale.inl",
+          "lfSha256": "a2385f403d563893e979b43505e663aac7a948b1089b8dd490dadf8f14a8ab5c"
+        }
+      ]
+    },
+    "xuiSurfaceLoadMemory": {
+      "bindingFile": "lib\\bindings\\xui\\src\\managed.xl",
+      "declaration": "extern \"xuiSurfaceLoadMemory\" @no_raise @c_span(0,\"const void*\",\"int\") @c_result(\"owned_view\") @factory(1,0,rollbackSurface) func loadSurfaceMemory(bytes data,c_uint flags=0) as Surface",
+      "storage": "native-copy-or-synchronous-read",
+      "sourceFile": "src/xui/core/xui_xge_resources.inl",
+      "line": 30,
+      "functionSha256": "2d0e7726f51cfbb1bd9957248c067c8bd4606231d9f7c14784a9c43080c4f4f9",
+      "dependencies": [
+        {
+          "sourceFile": "include/xui.h",
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge.c",
+          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_resources.inl",
+          "lfSha256": "b45aaea2da63cee225a12b485d898d17d214dfec2ee88de333af52364393e200"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_scale.inl",
+          "lfSha256": "a2385f403d563893e979b43505e663aac7a948b1089b8dd490dadf8f14a8ab5c"
+        }
+      ]
+    },
+    "xuiSurfaceLoadSvgMemory": {
+      "bindingFile": "lib\\bindings\\xui\\src\\managed.xl",
+      "declaration": "extern \"xuiSurfaceLoadSvgMemory\" @no_raise @c_span(0,\"const void*\",\"int\") @c_result(\"owned_view\") @factory(1,0,rollbackSurface) func loadSvgSurfaceMemory(bytes data,c_int width,c_int height,c_uint flags=0) as Surface",
+      "storage": "native-copy-or-synchronous-read",
+      "sourceFile": "src/xui/core/xui_xge_resources.inl",
+      "line": 53,
+      "functionSha256": "6ab32edf7d72e00347e9a92bda263dbe415c287927a8141b37bdc442dca920ec",
+      "dependencies": [
+        {
+          "sourceFile": "include/xui.h",
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge.c",
+          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_resources.inl",
+          "lfSha256": "b45aaea2da63cee225a12b485d898d17d214dfec2ee88de333af52364393e200"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_scale.inl",
+          "lfSha256": "a2385f403d563893e979b43505e663aac7a948b1089b8dd490dadf8f14a8ab5c"
+        }
+      ]
+    },
+    "xuiSurfaceUpdateRGBA": {
+      "bindingFile": "lib\\bindings\\xui\\src\\rendering.xl",
+      "declaration": "export extern \"xuiSurfaceUpdateRGBA\" @header(\"xge3_runtime.h\") @no_raise @c_result(\"status\",0) @c_region(2,\"read\",\"1.iW\",\"1.iH\",\"3\",4) func updateSurfaceRGBA(Surface surface,RectI rectangle,bytes pixels,c_int stride=0)",
+      "storage": "native-copy-or-synchronous-read",
+      "sourceFile": "src/xui/core/xui_xge_resources.inl",
+      "line": 134,
+      "functionSha256": "41c3c5be6c61ed23497ab463993bfb87807c561df9dc1e235aec1d4b7cb57602",
+      "dependencies": [
+        {
+          "sourceFile": "include/xui.h",
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge.c",
+          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_resources.inl",
+          "lfSha256": "b45aaea2da63cee225a12b485d898d17d214dfec2ee88de333af52364393e200"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_scale.inl",
+          "lfSha256": "a2385f403d563893e979b43505e663aac7a948b1089b8dd490dadf8f14a8ab5c"
+        }
+      ]
+    },
+    "xuiSurfaceReadRGBA": {
+      "bindingFile": "lib\\bindings\\xui\\src\\rendering.xl",
+      "declaration": "export extern \"xuiSurfaceReadRGBA\" @header(\"xge3_runtime.h\") @no_raise @c_result(\"status\",0) @c_region(1,\"write\",\"observer.iWidth\",\"observer.iHeight\",\"2\",4) @c_region_observer(1,surfaceDesc,0) func readSurfaceRGBA(Surface surface,Buffer pixels,c_int stride=0)",
+      "storage": "bounded-synchronous-output",
+      "sourceFile": "src/xui/core/xui_xge_resources.inl",
+      "line": 127,
+      "functionSha256": "76b845318f3b38f098cf16b9b9d9b0d821cf744a2564de828eae43bfe93a1d3d",
+      "dependencies": [
+        {
+          "sourceFile": "include/xui.h",
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge.c",
+          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_resources.inl",
+          "lfSha256": "b45aaea2da63cee225a12b485d898d17d214dfec2ee88de333af52364393e200"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_scale.inl",
+          "lfSha256": "a2385f403d563893e979b43505e663aac7a948b1089b8dd490dadf8f14a8ab5c"
+        }
+      ]
+    },
+    "xuiContextXgeDrawSurfaceQuad": {
+      "bindingFile": "lib\\bindings\\xui\\src\\managed.xl",
+      "declaration": "extern \"xuiContextXgeDrawSurfaceQuad\" @no_raise @c_ref(1) @c_result(\"status\",0) func drawSurfaceQuad(Surface surface,SurfaceVertex[4] vertices,c_uint flags=0)",
+      "storage": "native-copy-or-synchronous-read",
+      "sourceFile": "src/xui/core/xui_xge_resources.inl",
+      "line": 391,
+      "functionSha256": "c91091b17ca41652c09163e586cd4c98ef6b4bb6a08e2d1df22fb6e794107bd3",
+      "dependencies": [
+        {
+          "sourceFile": "include/xui.h",
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge.c",
+          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_resources.inl",
+          "lfSha256": "b45aaea2da63cee225a12b485d898d17d214dfec2ee88de333af52364393e200"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_scale.inl",
+          "lfSha256": "a2385f403d563893e979b43505e663aac7a948b1089b8dd490dadf8f14a8ab5c"
+        }
+      ]
+    },
+    "xuiFontLoadMemory": {
+      "bindingFile": "lib\\bindings\\xui\\src\\managed.xl",
+      "declaration": "extern \"xuiFontLoadMemory\" @no_raise @c_span(0,\"const void*\",\"int\") @c_result(\"owned_view\") @factory(1,0,rollbackFont) func loadFontMemory(bytes data,c_float size,c_uint flags=0) as Font",
+      "storage": "native-copy-or-synchronous-read",
+      "sourceFile": "src/xui/core/xui_xge_resources.inl",
+      "line": 67,
+      "functionSha256": "78155477aaf31cd31df346449de4ee63f0fd51beafea46f18f595b91cd5a73ec",
+      "dependencies": [
+        {
+          "sourceFile": "include/xui.h",
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge.c",
+          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_resources.inl",
+          "lfSha256": "b45aaea2da63cee225a12b485d898d17d214dfec2ee88de333af52364393e200"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_scale.inl",
+          "lfSha256": "a2385f403d563893e979b43505e663aac7a948b1089b8dd490dadf8f14a8ab5c"
+        }
+      ]
+    },
+    "xuiDrawSurfaceQuad": {
+      "bindingFile": "lib\\bindings\\xui\\src\\rendering.xl",
+      "declaration": "export extern \"xuiDrawSurfaceQuad\" @header(\"xge3_runtime.h\") @no_raise @c_ref(2) @c_result(\"status\",0) func drawSurfaceQuad(DrawContext draw,Surface surface,SurfaceVertex[4] vertices,c_uint flags=0)",
+      "storage": "native-copy-or-synchronous-read",
+      "sourceFile": "src/xui/core/xui_xge_resources.inl",
+      "line": 378,
+      "functionSha256": "b08e8241b5792c1130e9d28b598cbc66a4a4f10c8efbddcbf626ec19920976b2",
+      "dependencies": [
+        {
+          "sourceFile": "include/xui.h",
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge.c",
+          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_resources.inl",
+          "lfSha256": "b45aaea2da63cee225a12b485d898d17d214dfec2ee88de333af52364393e200"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_scale.inl",
+          "lfSha256": "a2385f403d563893e979b43505e663aac7a948b1089b8dd490dadf8f14a8ab5c"
+        }
+      ]
+    },
+    "xuiDrawMeshTriangles": {
+      "bindingFile": "lib\\bindings\\xui\\src\\rendering.xl",
+      "declaration": "export extern \"xuiDrawMeshTriangles\" @header(\"xge3_runtime.h\") @no_raise @c_span(1,\"const xui_mesh_vertex_t*\",\"int\") @c_span(2,\"const uint32_t*\",\"int\") @c_result(\"status\",0) func drawMeshTriangles(DrawContext draw,Buffer vertices,Buffer indices,c_uint flags=0)",
+      "storage": "native-copy-or-synchronous-read",
+      "sourceFile": "src/xui/core/xui_xge_resources.inl",
+      "line": 305,
+      "functionSha256": "45f817c2563f5001d3b8335793558e38ae717707fc66752fcff9b3cd06389556",
+      "dependencies": [
+        {
+          "sourceFile": "include/xui.h",
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge.c",
+          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_resources.inl",
+          "lfSha256": "b45aaea2da63cee225a12b485d898d17d214dfec2ee88de333af52364393e200"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_scale.inl",
+          "lfSha256": "a2385f403d563893e979b43505e663aac7a948b1089b8dd490dadf8f14a8ab5c"
+        }
+      ]
+    },
+    "xuiTextMeasure": {
+      "bindingFile": "lib\\bindings\\xui\\src\\rendering.xl",
+      "declaration": "export extern \"xuiTextMeasure\" @header(\"xge3_runtime.h\") @no_raise @c_output(1,0) @c_pack(0,\"xui_text_item_t\",0,12) @c_pack_size(0,\"iSize\",\"uint32_t\") @c_pack_field(0,\"pFont\",0,\"view_raw\") @c_pack_field(0,\"sText\",1,\"text_data\") @c_pack_field(0,\"iTextSize\",1,\"text_size\",\"int\") @c_pack_field(0,\"pPaintSpans\",2,\"span_data\") @c_pack_field(0,\"iPaintSpanCount\",2,\"span_count\") @c_pack_field(0,\"iFlags\",3,\"value\") @c_pack_field(0,\"sContext\",4,\"text_data\") @c_pack_field(0,\"iContextSize\",4,\"text_size\",\"int\") @c_pack_field(0,\"iContextOffset\",5,\"value\") @c_pack_field(0,\"iScript\",6,\"value\") @c_pack_field(0,\"sLanguage\",7,\"c_string\") @c_pack_field(0,\"fDrawOffsetX\",8,\"value\") @c_pack_field(0,\"iRangeStart\",9,\"value\") @c_pack_field(0,\"iRangeEnd\",10,\"value\") @c_span(2,\"const xui_text_paint_span_t*\",\"int\") @c_pack_field(0,\"pShape\",11,\"view_raw\") func measureText(Font font,string text,bytes paintSpans=b\"\",c_uint shapingFlags=0,string? context=null,c_int contextOffset=0,c_uint script=0,string? language=null,c_float drawOffsetX=0,c_int rangeStart=0,c_int rangeEnd=0,TextShape? shape=null) as Vec2",
+      "storage": "native-copy-or-synchronous-read",
+      "sourceFile": "src/xui/core/xui_xge_resources.inl",
+      "line": 181,
+      "functionSha256": "6431f0976b85c995871f72903339495f917c065aaf853ea2c9de1d8ef594e5b9",
+      "dependencies": [
+        {
+          "sourceFile": "include/xui.h",
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge.c",
+          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_resources.inl",
+          "lfSha256": "b45aaea2da63cee225a12b485d898d17d214dfec2ee88de333af52364393e200"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_scale.inl",
+          "lfSha256": "a2385f403d563893e979b43505e663aac7a948b1089b8dd490dadf8f14a8ab5c"
+        }
+      ]
+    },
+    "xuiSurfaceDrawText": {
+      "bindingFile": "lib\\bindings\\xui\\src\\rendering.xl",
+      "declaration": "export extern \"xuiSurfaceDrawText\" @header(\"xge3_runtime.h\") @no_raise @c_result(\"status\",0) @c_pack(1,\"xui_text_item_t\",1,12) @c_pack_size(1,\"iSize\",\"uint32_t\") @c_pack_field(1,\"pFont\",1,\"view_raw\") @c_pack_field(1,\"sText\",2,\"text_data\") @c_pack_field(1,\"iTextSize\",2,\"text_size\",\"int\") @c_pack_field(1,\"pPaintSpans\",3,\"span_data\") @c_pack_field(1,\"iPaintSpanCount\",3,\"span_count\") @c_pack_field(1,\"iFlags\",4,\"value\") @c_pack_field(1,\"sContext\",5,\"text_data\") @c_pack_field(1,\"iContextSize\",5,\"text_size\",\"int\") @c_pack_field(1,\"iContextOffset\",6,\"value\") @c_pack_field(1,\"iScript\",7,\"value\") @c_pack_field(1,\"sLanguage\",8,\"c_string\") @c_pack_field(1,\"fDrawOffsetX\",9,\"value\") @c_pack_field(1,\"iRangeStart\",10,\"value\") @c_pack_field(1,\"iRangeEnd\",11,\"value\") @c_span(3,\"const xui_text_paint_span_t*\",\"int\") @c_pack_field(1,\"pShape\",12,\"view_raw\") func drawText(Surface target,Font font,string text,bytes paintSpans=b\"\",c_uint shapingFlags=0,string? context=null,c_int contextOffset=0,c_uint script=0,string? language=null,c_float drawOffsetX=0,c_int rangeStart=0,c_int rangeEnd=0,TextShape? shape=null,Rect rectangle=Rect(),c_uint color=0xFFFFFFFF,c_uint flags=0)",
+      "storage": "native-copy-or-synchronous-read",
+      "sourceFile": "src/xui/core/xui_xge_resources.inl",
+      "line": 413,
+      "functionSha256": "11a8a9b2b5ae61e0a53ac866e20f4ee27386915c1eed6e4f08a1cab49728324f",
+      "dependencies": [
+        {
+          "sourceFile": "include/xui.h",
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge.c",
+          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_resources.inl",
+          "lfSha256": "b45aaea2da63cee225a12b485d898d17d214dfec2ee88de333af52364393e200"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_scale.inl",
+          "lfSha256": "a2385f403d563893e979b43505e663aac7a948b1089b8dd490dadf8f14a8ab5c"
         },
         {
           "sourceFile": "src/xui/core/xui_text_item_internal.h",
-          "sha256": "7e32bc471a541a8bb5a8634b40b1487bf5ebb66d14931a7cb517a86fee7a598c"
+          "lfSha256": "df58004e4583658334ad792919672ba79664fa22787d921bfdc0a39ce8f0c4f8"
         },
         {
-          "sourceFile": "src/xui/core/xui_proxy_xge_text_range.inl",
-          "sha256": "e0803a772b8abade53a6b008486bb9079636d148a096522162101b806c0fd32a"
+          "sourceFile": "src/xui/core/xui_xge_text_range.inl",
+          "lfSha256": "5aeec183047c961907bcb33fe792c856274584806ae8a41aba2b2e28455a06ac"
         },
         {
-          "sourceFile": "src/xui/core/xui_proxy_xge_shape_paint.inl",
-          "sha256": "0908441dda122388f8194f72f20c165c1c7619b9097131d32389e081dd974e4c"
+          "sourceFile": "src/xui/core/xui_xge_shape_paint.inl",
+          "lfSha256": "1a512b61630f6594b0370c0c044697b201da5428c5e9d30bb275644812a4080c"
         },
         {
           "sourceFile": "src/xge/text/xge_text_run.c",
-          "sha256": "d89407ad6625d8e5e7e86c0d631929cd4654c2242f25cf2274e429a8ce7ce3b4"
+          "lfSha256": "d89407ad6625d8e5e7e86c0d631929cd4654c2242f25cf2274e429a8ce7ce3b4"
         },
         {
           "sourceFile": "src/xge/text/xge_text_context.h",
-          "sha256": "17760e8342bbc6ca384e20424715216213751dc3bde042c41e303a1595ad36b7"
+          "lfSha256": "17760e8342bbc6ca384e20424715216213751dc3bde042c41e303a1595ad36b7"
         },
         {
           "sourceFile": "src/xge/text/xge_text_input.h",
-          "sha256": "bbc47d2de71ebe39892252fbfdad0bb1bd37e46c047f35f0934166b715b572d7"
+          "lfSha256": "bbc47d2de71ebe39892252fbfdad0bb1bd37e46c047f35f0934166b715b572d7"
         },
         {
           "sourceFile": "src/xge/text/xge_text_opentype.c",
-          "sha256": "d5e474f7b5f388655ab2468216bb2c6daae0a0609be13f17d2efeca4beb5e5af"
+          "lfSha256": "d5e474f7b5f388655ab2468216bb2c6daae0a0609be13f17d2efeca4beb5e5af"
         },
         {
           "sourceFile": "src/xge/text/xge_text_opentype_fallback.inl",
-          "sha256": "49ef91a2a4c6eee0695305f00ffe435405732917f1bbe60c1e20beac2e617e34"
+          "lfSha256": "49ef91a2a4c6eee0695305f00ffe435405732917f1bbe60c1e20beac2e617e34"
         },
         {
           "sourceFile": "src/xge/text/xge_text_opentype_caret_validation.inl",
-          "sha256": "cf969661406d5f54abd8383d73a5b02c455b9717e82476a83e3c2b4ffb9e778c"
+          "lfSha256": "cf969661406d5f54abd8383d73a5b02c455b9717e82476a83e3c2b4ffb9e778c"
         },
         {
           "sourceFile": "src/xge/text/xge_text_opentype_carets.inl",
-          "sha256": "f5a4e27d023b3a29298ad163563b36cb3ceadbf68d74ef729c2b86bf2cd77f40"
+          "lfSha256": "f5a4e27d023b3a29298ad163563b36cb3ceadbf68d74ef729c2b86bf2cd77f40"
         },
         {
           "sourceFile": "src/xge/core/xge_command.c",
@@ -2411,93 +2613,121 @@
         }
       ]
     },
-    "xui_proxy_t.drawText": {
-      "sourceFile": "src/xui/core/xui_proxy_xge.c",
-      "nativeHelper": "__xuiProxyXgeDrawText",
-      "functionSha256": "aa86643469da0532c035c57f4695b8c92e71efd685cc2e595d8e8b7016a47a53",
-      "sourceHeaderSha256": "c49a12c58faf79592ef22081f773ae635f58f35c0646625473f219e11d1f833d",
+    "xuiDrawText": {
+      "bindingFile": "lib\\bindings\\xui\\src\\rendering.xl",
+      "declaration": "export extern \"xuiDrawText\" @header(\"xge3_runtime.h\") @no_raise @c_result(\"status\",0) @c_pack(1,\"xui_text_item_t\",1,12) @c_pack_size(1,\"iSize\",\"uint32_t\") @c_pack_field(1,\"pFont\",1,\"view_raw\") @c_pack_field(1,\"sText\",2,\"text_data\") @c_pack_field(1,\"iTextSize\",2,\"text_size\",\"int\") @c_pack_field(1,\"pPaintSpans\",3,\"span_data\") @c_pack_field(1,\"iPaintSpanCount\",3,\"span_count\") @c_pack_field(1,\"iFlags\",4,\"value\") @c_pack_field(1,\"sContext\",5,\"text_data\") @c_pack_field(1,\"iContextSize\",5,\"text_size\",\"int\") @c_pack_field(1,\"iContextOffset\",6,\"value\") @c_pack_field(1,\"iScript\",7,\"value\") @c_pack_field(1,\"sLanguage\",8,\"c_string\") @c_pack_field(1,\"fDrawOffsetX\",9,\"value\") @c_pack_field(1,\"iRangeStart\",10,\"value\") @c_pack_field(1,\"iRangeEnd\",11,\"value\") @c_span(3,\"const xui_text_paint_span_t*\",\"int\") @c_pack_field(1,\"pShape\",12,\"view_raw\") func drawText(DrawContext draw,Font font,string text,bytes paintSpans=b\"\",c_uint shapingFlags=0,string? context=null,c_int contextOffset=0,c_uint script=0,string? language=null,c_float drawOffsetX=0,c_int rangeStart=0,c_int rangeEnd=0,TextShape? shape=null,Rect rectangle=Rect(),c_uint color=0xFFFFFFFF,c_uint flags=0)",
       "storage": "native-copy-or-synchronous-read",
-      "note": "Descriptor and text/context/language/spans consumed synchronously; managed Font pinned through the call. Deferred backend resources require Native owning references."
-    },
-    "xui_proxy_t.drawPath": {
-      "sourceFile": "src/xui/core/xui_proxy_xge.c",
-      "nativeHelper": "__xuiProxyXgeDrawPath",
-      "functionSha256": "ed417a5a0b6092909819bb1e936a08640680a9dc6d43abd8de6ff5b6acf3030f",
-      "sourceHeaderSha256": "c49a12c58faf79592ef22081f773ae635f58f35c0646625473f219e11d1f833d",
-      "storage": "native-copy-or-synchronous-read",
-      "note": "Path commands copied into temporary Shape, dash pattern copied by ShapeExStrokeDash, then temporary Shape destroyed before return."
-    },
-    "xui_proxy_t.drawSvgPath": {
-      "sourceFile": "src/xui/core/xui_proxy_xge.c",
-      "nativeHelper": "__xuiProxyXgeDrawSvgPath",
-      "functionSha256": "ef468dc37cc342850286f6f38a22dcc6e181efca62df94f4329318746945173d",
-      "sourceHeaderSha256": "c49a12c58faf79592ef22081f773ae635f58f35c0646625473f219e11d1f833d",
-      "storage": "native-copy-or-synchronous-read",
-      "note": "SVG CString parsed synchronously into temporary Shape; dash pattern copied; temporary Shape destroyed before return."
-    },
-    "xui_proxy_t.drawTextSpans": {
-      "sourceFile": "src/xui/core/xui_proxy_xge.c",
-      "nativeHelper": "__xuiProxyXgeDrawTextSpans",
-      "functionSha256": "7560159ca2129101773c7fecf863f0e6225dd166a469624e2f745d257136b818",
-      "sourceHeaderSha256": "c49a12c58faf79592ef22081f773ae635f58f35c0646625473f219e11d1f833d",
-      "storage": "native-copy-or-synchronous-read",
-      "note": "Explicit paint spans borrowed only during synchronous Native draw; managed Font pinned through the call. Native backend owns any deferred drawing resources."
-    },
-    "xui_proxy_t.drawTextShapeRangeSpans": {
-      "sourceFile": "src/xui/core/xui_proxy_xge_shape_paint.inl",
-      "nativeHelper": "__xuiProxyXgeDrawTextShapeRangeSpans",
-      "functionSha256": "503f3a405baf88c0c140b35292eb8e8730b48e5e405cbecb214b721cd8c9bbc6",
-      "sourceHeaderSha256": "827b97a8b44e72ac9337986f98e0ead6c32a8d0cf122473d77d571e28ab5501d",
-      "storage": "native-copy-or-synchronous-read",
-      "note": "Retained TextShape and DrawContext are scoped through the call. The range helper borrows glyphs/carets, copies spans to stack or temporary storage, restores clip and frees temporary spans before return. Render commands own texture references and contain copied quads, not Shape, span or input text pointers. This entry and shared implementation dependency witnesses record a manual storage review, not ABI/runtime qualification.",
+      "sourceFile": "src/xui/core/xui_xge_resources.inl",
+      "line": 398,
+      "functionSha256": "94cafcf8b220a0411986f616405d99020bda371200d7f4ebdfd4c1213fc097e4",
       "dependencies": [
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "8c779a9a85f2e1566845836d69d4661342082751b7a689240e1b4c8cff380eae"
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
         },
         {
-          "sourceFile": "src/xui/core/xui_proxy_xge.c",
-          "lfSha256": "14495673618d0b40b18bf19bd1e80637f831a7a346875c143c5e891edaf96f96"
+          "sourceFile": "src/xui/core/xui_xge.c",
+          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_resources.inl",
+          "lfSha256": "b45aaea2da63cee225a12b485d898d17d214dfec2ee88de333af52364393e200"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_scale.inl",
+          "lfSha256": "a2385f403d563893e979b43505e663aac7a948b1089b8dd490dadf8f14a8ab5c"
+        }
+      ]
+    },
+    "xuiDrawTextSpans": {
+      "bindingFile": "lib\\bindings\\xui\\src\\rendering.xl",
+      "declaration": "export extern \"xuiDrawTextSpans\" @header(\"xge3_runtime.h\") @no_raise @c_result(\"status\",0) @c_span(15,\"const xui_text_paint_span_t*\",\"int\") @c_pack(1,\"xui_text_item_t\",1,11) @c_pack_size(1,\"iSize\",\"uint32_t\") @c_pack_field(1,\"pFont\",1,\"view_raw\") @c_pack_field(1,\"sText\",2,\"text_data\") @c_pack_field(1,\"iTextSize\",2,\"text_size\",\"int\") @c_pack_field(1,\"iFlags\",3,\"value\") @c_pack_field(1,\"sContext\",4,\"text_data\") @c_pack_field(1,\"iContextSize\",4,\"text_size\",\"int\") @c_pack_field(1,\"iContextOffset\",5,\"value\") @c_pack_field(1,\"iScript\",6,\"value\") @c_pack_field(1,\"sLanguage\",7,\"c_string\") @c_pack_field(1,\"fDrawOffsetX\",8,\"value\") @c_pack_field(1,\"iRangeStart\",9,\"value\") @c_pack_field(1,\"iRangeEnd\",10,\"value\") @c_pack_field(1,\"pShape\",11,\"view_raw\") func drawTextSpans(DrawContext draw,Font font,string text,c_uint shapingFlags=0,string? context=null,c_int contextOffset=0,c_uint script=0,string? language=null,c_float drawOffsetX=0,c_int rangeStart=0,c_int rangeEnd=0,TextShape? shape=null,Rect rectangle=Rect(),c_uint color=0xFFFFFFFF,c_uint flags=0,bytes spans=b\"\")",
+      "storage": "native-copy-or-synchronous-read",
+      "sourceFile": "src/xui/core/xui_xge_resources.inl",
+      "line": 314,
+      "functionSha256": "7e40ae297a61e19844c5dfd9bbc68d6dbd384a4ed38000db8cf116ceea4a6e55",
+      "dependencies": [
+        {
+          "sourceFile": "include/xui.h",
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge.c",
+          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_resources.inl",
+          "lfSha256": "b45aaea2da63cee225a12b485d898d17d214dfec2ee88de333af52364393e200"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_scale.inl",
+          "lfSha256": "a2385f403d563893e979b43505e663aac7a948b1089b8dd490dadf8f14a8ab5c"
+        }
+      ]
+    },
+    "xuiDrawTextShapeRangeSpans": {
+      "bindingFile": "lib\\bindings\\xui\\src\\rendering.xl",
+      "declaration": "export extern \"xuiDrawTextShapeRangeSpans\" @header(\"xge3_runtime.h\") @no_raise @c_result(\"status\",0) @c_span(8,\"const xui_text_paint_span_t*\",\"int\") func drawShapeRangeSpans(DrawContext draw,TextShape shape,c_int startIndex,c_int endIndex,Rect rectangle,c_uint color=0xFFFFFFFF,c_uint flags=0,c_float drawOffsetX=0,bytes spans=b\"\")",
+      "storage": "native-copy-or-synchronous-read",
+      "sourceFile": "src/xui/core/xui_xge_resources.inl",
+      "line": 439,
+      "functionSha256": "8e52851e445a3058cbfb213feb2f2fcba3e4c18badf459738a8f1bb452b375b6",
+      "dependencies": [
+        {
+          "sourceFile": "include/xui.h",
+          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge.c",
+          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_resources.inl",
+          "lfSha256": "b45aaea2da63cee225a12b485d898d17d214dfec2ee88de333af52364393e200"
+        },
+        {
+          "sourceFile": "src/xui/core/xui_xge_scale.inl",
+          "lfSha256": "a2385f403d563893e979b43505e663aac7a948b1089b8dd490dadf8f14a8ab5c"
         },
         {
           "sourceFile": "src/xui/core/xui_text_item_internal.h",
-          "sha256": "7e32bc471a541a8bb5a8634b40b1487bf5ebb66d14931a7cb517a86fee7a598c"
+          "lfSha256": "df58004e4583658334ad792919672ba79664fa22787d921bfdc0a39ce8f0c4f8"
         },
         {
-          "sourceFile": "src/xui/core/xui_proxy_xge_text_range.inl",
-          "sha256": "e0803a772b8abade53a6b008486bb9079636d148a096522162101b806c0fd32a"
+          "sourceFile": "src/xui/core/xui_xge_text_range.inl",
+          "lfSha256": "5aeec183047c961907bcb33fe792c856274584806ae8a41aba2b2e28455a06ac"
         },
         {
-          "sourceFile": "src/xui/core/xui_proxy_xge_shape_paint.inl",
-          "sha256": "0908441dda122388f8194f72f20c165c1c7619b9097131d32389e081dd974e4c"
+          "sourceFile": "src/xui/core/xui_xge_shape_paint.inl",
+          "lfSha256": "1a512b61630f6594b0370c0c044697b201da5428c5e9d30bb275644812a4080c"
         },
         {
           "sourceFile": "src/xge/text/xge_text_run.c",
-          "sha256": "d89407ad6625d8e5e7e86c0d631929cd4654c2242f25cf2274e429a8ce7ce3b4"
+          "lfSha256": "d89407ad6625d8e5e7e86c0d631929cd4654c2242f25cf2274e429a8ce7ce3b4"
         },
         {
           "sourceFile": "src/xge/text/xge_text_context.h",
-          "sha256": "17760e8342bbc6ca384e20424715216213751dc3bde042c41e303a1595ad36b7"
+          "lfSha256": "17760e8342bbc6ca384e20424715216213751dc3bde042c41e303a1595ad36b7"
         },
         {
           "sourceFile": "src/xge/text/xge_text_input.h",
-          "sha256": "bbc47d2de71ebe39892252fbfdad0bb1bd37e46c047f35f0934166b715b572d7"
+          "lfSha256": "bbc47d2de71ebe39892252fbfdad0bb1bd37e46c047f35f0934166b715b572d7"
         },
         {
           "sourceFile": "src/xge/text/xge_text_opentype.c",
-          "sha256": "d5e474f7b5f388655ab2468216bb2c6daae0a0609be13f17d2efeca4beb5e5af"
+          "lfSha256": "d5e474f7b5f388655ab2468216bb2c6daae0a0609be13f17d2efeca4beb5e5af"
         },
         {
           "sourceFile": "src/xge/text/xge_text_opentype_fallback.inl",
-          "sha256": "49ef91a2a4c6eee0695305f00ffe435405732917f1bbe60c1e20beac2e617e34"
+          "lfSha256": "49ef91a2a4c6eee0695305f00ffe435405732917f1bbe60c1e20beac2e617e34"
         },
         {
           "sourceFile": "src/xge/text/xge_text_opentype_caret_validation.inl",
-          "sha256": "cf969661406d5f54abd8383d73a5b02c455b9717e82476a83e3c2b4ffb9e778c"
+          "lfSha256": "cf969661406d5f54abd8383d73a5b02c455b9717e82476a83e3c2b4ffb9e778c"
         },
         {
           "sourceFile": "src/xge/text/xge_text_opentype_carets.inl",
-          "sha256": "f5a4e27d023b3a29298ad163563b36cb3ceadbf68d74ef729c2b86bf2cd77f40"
+          "lfSha256": "f5a4e27d023b3a29298ad163563b36cb3ceadbf68d74ef729c2b86bf2cd77f40"
         },
         {
           "sourceFile": "src/xge/core/xge_command.c",
@@ -2510,6 +2740,7 @@
       ]
     }
   },
+  "fieldEntries": {},
   "fixedOutputEntries": {
     "xgeShapeExGetOBB": {
       "storage": "bounded-synchronous-output",
@@ -2522,11 +2753,11 @@
       "dependencies": [
         {
           "sourceFile": "include/xge.h",
-          "lfSha256": "71e9b32fae9739115b66f9777a47644c9eff9baa15bea3c62076c8f6925f6e09"
+          "lfSha256": "310eb764f0faa4c5f11813fe2080f7728e95bd3d9a46089a18a7d1b2ab0ebc6c"
         },
         {
           "sourceFile": "src/xge/render/xge_shape_ex.c",
-          "sha256": "bca04e3c07c851bd3b4a262fabdb5e3ddff23bc29fce45f043214414c7ae7824"
+          "sha256": "302765975ab98a66c0e0f0195f29a453b26b62985e924604869c17fca9c9f3fe"
         }
       ],
       "note": "Exactly four contiguous corners written synchronously through RectToOBB; failure may leave temporary output partial/zero but checked language result is not published. Pointer syntax alone does not encode cardinality. Existing qualified language result remains Vec2[4]."
@@ -2542,11 +2773,11 @@
       "dependencies": [
         {
           "sourceFile": "include/xge.h",
-          "lfSha256": "71e9b32fae9739115b66f9777a47644c9eff9baa15bea3c62076c8f6925f6e09"
+          "lfSha256": "310eb764f0faa4c5f11813fe2080f7728e95bd3d9a46089a18a7d1b2ab0ebc6c"
         },
         {
           "sourceFile": "src/xge/render/xge_shape_ex.c",
-          "sha256": "bca04e3c07c851bd3b4a262fabdb5e3ddff23bc29fce45f043214414c7ae7824"
+          "sha256": "302765975ab98a66c0e0f0195f29a453b26b62985e924604869c17fca9c9f3fe"
         }
       ],
       "note": "Exactly four contiguous corners written synchronously through RectToOBB; failure may leave temporary output partial/zero but checked language result is not published. Pointer syntax alone does not encode cardinality. Existing qualified language result remains Vec2[4]."

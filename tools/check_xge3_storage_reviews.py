@@ -161,9 +161,9 @@ def main():
         check('authored-registry-rejects-source-escape',reject_registry);manifest.write_bytes(old)
         synthetic=dict(functionMacros=[],constants=[dict(name='AXES',expression='8'),dict(name='AXES_ALIAS',expression='AXES'),dict(name='TEXT',expression='"8"'),dict(name='CYCLE1',expression='CYCLE2'),dict(name='CYCLE2',expression='CYCLE1')])
         check('record-extents-resolve-integers-not-text-or-cycles',lambda:require(record_extent_constants(synthetic)=={'AXES':8,'AXES_ALIAS':8}))
-        # The current reviewed entry, all 14 dependencies and each independent
+        # The current reviewed entry, all its dependencies and each independent
         # mutation are tested against the exact native source cohort.
-        actual=reviews['fieldEntries']['xui_proxy_t.textDraw']
+        actual=dict(reviews['entries']['xuiSurfaceDrawText'],nativeHelper='xuiSurfaceDrawText')
         for table in tables:
             for name,item in reviews.get(table,{}).items():
                 def verify_live_review():

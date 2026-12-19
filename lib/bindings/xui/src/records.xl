@@ -1222,3 +1222,8 @@ export extern "xui_code_document_batch_source_t" struct CodeDocumentBatchSource 
  c_int iLength
  c_int iUndoCount
 end
+
+export extern "xui_surface_read_extent_t" struct SurfaceReadExtent @header("xge3_runtime.h")
+ c_int iWidth
+ c_int iHeight
+end
