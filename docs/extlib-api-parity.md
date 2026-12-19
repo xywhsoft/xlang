@@ -60,6 +60,13 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 可从表中链接的历史记录复核候选版本、逐项结果和总数。加上 `--json` 可查看每个库的
 用例数及各平台独有的用例路径。此命令只读取验收记录，未重新执行测试。
 
+## 2026-12-19 第七批本地候选包
+
+[第七批归档记录](../dev/release-materials/provenance/extlib-api-parity-candidates-20261219-07.json)对应 Windows 493 项、Linux 491 项。
+两个 ZIP 和各自的 `EXAMPLES.md` 位于 `build/ext15/candidates-20261219-07/`，每端有 179 个范例，已核对各 194 个链接和归档摘要。
+Windows 目录中的 179 个范例通过静态检查，其中 91 个离线范例通过 JIT 和独立 AOT，输出符合预期。运行前后归档校验均通过。
+本批更新了 Sciter 2.20.0、MongoDB 2.7.0、PostgreSQL 2.13.0 和 YAML 2.11.0。后续候选版本单独存放，未替换安装目录。
+
 ## 2026-12-19 第六批本地候选包
 
 [第六批归档记录](../dev/release-materials/provenance/extlib-api-parity-candidates-20261219-06.json)对应 Windows 480 项、Linux 478 项。
