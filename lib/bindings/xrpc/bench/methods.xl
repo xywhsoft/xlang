@@ -1,0 +1,72 @@
+import "xrpc" as rpc
+
+extern "RpcSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xrpcSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xrpcSampleMethodsReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    array<string> names = ["status", "ping"]
+    auto config = rpc.Methods.configInit()
+    auto methods = rpc.Methods.open(names, 2, config)
+    string name = "\"p\\u0069ng\""
+    string miss = "\"Ping\""
+    string call = "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"p\\u0069ng\"}"
+    auto dispatcher = rpc.Dispatcher.allocate(c_size(1))
+    string value = "true"
+    auto handler = func(c_size index, rpc.Request req, rpc.Reply reply) as c_int
+        reply.result(value)
+        return rpc.HANDLED
+    end
+    auto emit = func(rpc.Outgoing item, bool batch, c_size bytes) as bool
+        return bytes > 0
+    end
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            auto fresh = rpc.Methods.open(names, 2, config)
+            fresh.close()
+        elseif scenario == 1 then
+            assert methods.find(name) == 1
+        elseif scenario == 2 then
+            assert methods.find(miss) == -1
+        elseif scenario == 3 then
+            auto other = methods.retain()
+            other.close()
+        elseif scenario == 4 then
+            methods.dispatch(dispatcher, call, handler, emit)
+        else
+            assert methods.info().Methods == 2
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    if scenario == 4 then assert dispatcher.info().Replies == 1 end
+    dispatcher.close()
+    methods.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "open" or name == "find" or name == "miss" or name == "retain" or name == "dispatch" or name == "info"
+    auto mode = c_int(name == "open" ? 0 : (name == "find" ? 1 : (name == "miss" ? 2 : (name == "retain" ? 3 : (name == "dispatch" ? 4 : 5)))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

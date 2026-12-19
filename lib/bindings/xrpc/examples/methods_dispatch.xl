@@ -1,0 +1,31 @@
+import "xrpc" as rpc
+
+func handle(c_size index, rpc.Request request, rpc.Reply reply) as c_int
+    if index == 0 then
+        reply.result("\"ready\"")
+        return rpc.HANDLED
+    end
+    reply.result("\"pong\"")
+    return rpc.HANDLED
+end
+
+func main(...) as int
+    string input = "{\"jsonrpc\":\"2.0\",\"method\":\"p\\u0069ng\",\"id\":42}"
+    // 索引按输入顺序编号。回调只在 dispatch 调用中有效。
+    array<string> names = ["status", "ping"]
+    auto methods = rpc.Methods.open(names, names.length, rpc.Methods.configInit())
+    auto dispatcher = rpc.Dispatcher.allocate(c_size(1))
+    try
+        // 输出对象只在回调里有效。把编码好的字节保存在自己的缓冲区。
+        auto output = Buffer(128)
+        methods.dispatch(dispatcher, input, handle, func(rpc.Outgoing item, bool batch, c_size bytes) as bool
+            if not output.resize(int(bytes)) then return false end
+            return item.write(output) == bytes
+        end)
+        println(output.text(int(dispatcher.info().OutputBytes)))
+    finally
+        dispatcher.close()
+        methods.close()
+    end
+    return 0
+end

@@ -1,0 +1,28 @@
+import concurrent
+import "xrpc" as rpc
+
+func main(...) as int
+    array<string> names = ["second", "first"]
+    auto table = rpc.Methods.open(names, names.length, rpc.Methods.configInit())
+    auto snapshot = table.retain()
+    auto worker = thread(func() as int
+        auto another = snapshot.retain()
+        snapshot.close()
+        int i = 0
+        while i < 250
+            if another.find("\"first\"") != 1 then return 1 end
+            i += 1
+        end
+        another.close()
+        return 7
+    end)
+    int i = 0
+    while i < 250
+        assert table.find("\"second\"") == 0
+        i += 1
+    end
+    table.close()
+    assert worker.waitTimeout(30000) and worker.wait() and worker.exitCode() == 7
+    println("xrpc independent method references across threads passed")
+    return 0
+end

@@ -1,0 +1,18 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    // 建表时用原始名称，查找时传入含引号的 JSON 字符串。
+    array<string> names = ["status", "ping", "温度"]
+    auto table = rpc.Methods.open(names, names.length, rpc.Methods.configInit())
+    auto snapshot = table.retain()
+    table.close()
+    try
+        println(snapshot.info().Methods)
+        println(snapshot.find("\"p\\u0069ng\""))
+        println(snapshot.find("\"温度\""))
+        println(snapshot.find("\"Ping\""))
+    finally
+        snapshot.close()
+    end
+    return 0
+end

@@ -1,0 +1,68 @@
+import "xrpc" as rpc
+
+func accept(rpc.Outgoing item, bool batch, c_size bytes) as bool
+    return true
+end
+
+func main(...) as int
+    array<string> names = ["skip", "ping"]
+    auto methods = rpc.Methods.open(names, 2, rpc.Methods.configInit())
+    auto host = rpc.Dispatcher.allocate(c_size(3))
+    auto nested = rpc.Dispatcher.allocate(c_size(1))
+    string call = "{\"jsonrpc\":\"2.0\",\"method\":\"p\\u0069ng\",\"id\":2}"
+    string missing = "{\"jsonrpc\":\"2.0\",\"method\":\"unknown\",\"id\":3}"
+    string note = "{\"jsonrpc\":\"2.0\",\"method\":\"skip\"}"
+    int seen = 0
+    int replies = 0
+    rpc.Request? saved = null
+    methods.dispatch(host, "[" + note + "," + missing + "," + call + "]", rpc.Dispatcher.configInit(),
+        func(c_size index, rpc.Request request, rpc.Reply reply) as c_int
+            seen += 1
+            if index == 0 then
+                assert request.method() == "\"skip\""
+                return rpc.HANDLED
+            end
+            assert index == 1
+            saved = request
+            methods.dispatch(nested, call, func(c_size inner, rpc.Request req, rpc.Reply answer) as c_int
+                assert inner == 1 and req.id() != null
+                answer.result("true")
+                return rpc.HANDLED
+            end, accept)
+            assert nested.info().Replies == 1
+            reply.result("42")
+            return rpc.HANDLED
+        end, func(rpc.Outgoing item, bool batch, c_size bytes) as bool
+            replies += 1
+            return true
+        end)
+    assert seen == 2 and replies == 2 and host.info().Notifications == 1
+    auto old = saved
+    if old == null then throw RuntimeError "missing request" end
+    bool denied = false
+    try
+        old.method()
+    catch Error
+        denied = true
+    end
+    assert denied
+    denied = false
+    try
+        methods.dispatch(host, call, func(c_size index, rpc.Request request, rpc.Reply reply) as c_int
+            throw RuntimeError "method failure"
+        end, accept)
+    catch Error e
+        denied = e.message == "method failure"
+    end
+    assert denied
+    methods.dispatch(host, call, func(c_size index, rpc.Request request, rpc.Reply reply) as c_int
+        reply.result("true")
+        return rpc.HANDLED
+    end, accept)
+    assert host.info().Replies == 1
+    nested.close()
+    host.close()
+    methods.close()
+    println("xrpc method dispatch, nested calls and callback expiry passed")
+    return 0
+end

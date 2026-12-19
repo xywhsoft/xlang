@@ -7,6 +7,7 @@ from check_xrpc import PACKAGE, check_installed
 WORKLOADS = {"pending": ("size", "write", "create", "match", "batch", "indexed"),
              "receive": ("decode", "read", "retain", "receive", "text", "invalid"),
              "encode": ("size", "write", "escape", "vector", "batch", "capacity"),
+             "methods": ("open", "find", "miss", "retain", "dispatch", "info"),
              "dispatch": ("unknown", "notify", "reply", "write", "batch", "sink", "allocate"),
              "call": ("poll", "state", "result", "responses", "close", "notify", "batch", "cancel", "invalid"),
              "duplex": ("idle", "info", "wire", "retain", "notify", "sender", "batch", "incoming", "invalid", "create")}

@@ -9,7 +9,7 @@ def build(package, sdk, host_include, repository, out):
             "xrpcpendingerror": [], "xrpciderror": [], "xrpccodecerror": [], "xrpcdecodemode": [],
             "xrpcdecodestatus": [], "xrpcinvalidreason": [], "xrpcmessagekind": [], "xrpcvaluekind": [],
             "xrpcresponseerror": [], "xrpcresponsestatus": [], "xrpcreceiveerror": [],
-            "xrpcdispatcherror": [], "xrpccallstatus": [], "xrpcdelivery": [], "xrpccallfinish": [],
+            "xrpcdispatcherror": [], "xrpcmethodserror": [], "xrpcmethodsstatus": [], "xrpccallstatus": [], "xrpcdelivery": [], "xrpccallfinish": [],
             "xrpccallerror": [], "xrpcduplexadmission": [], "xrpcduplexerror": []}
     return build_provider(package, sdk, host_include, repository, out, product="xrpc", audit=audit, core_records=core)
 

@@ -384,3 +384,52 @@ int xrpcSampleDuplexReference(size_t count, int scenario, RpcSample* sample)
     return xrpcDuplexClose(endpoint, XRPC_CALL_CLOSED) && xrpcDuplexDestroy(endpoint) &&
            xrpcDuplexClose(host, XRPC_CALL_CLOSED) && xrpcDuplexDestroy(host) && ok;
 }
+
+int xrpcSampleMethodsReference(size_t count, int scenario, RpcSample* sample)
+{
+    xstrview value = XRT_STR_LITERAL("true");
+    xrpcmethod entries[] = {
+        {XRT_STR_LITERAL("status"), answer, &value},
+        {XRT_STR_LITERAL("ping"), answer, &value}
+    };
+    xrpcmethodsconfig config;
+    xrpcmethods* methods = NULL;
+    if (!xrpcMethodsConfigInit(&config) || !xrpcMethodsCreate(entries, 2, &config, &methods)) return 0;
+    xstrview name = XRT_STR_LITERAL("\"p\\u0069ng\"");
+    xstrview miss = XRT_STR_LITERAL("\"Ping\"");
+    xstrview call = XRT_STR_LITERAL("{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"p\\u0069ng\"}");
+    xrpcmessage scratch[1];
+    xrpcdispatchinfo info = {.Size = sizeof(info)};
+    bool ok = true;
+    RpcSample before;
+    xrpcSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count && ok; ++i) {
+        if (scenario == 0) {
+            xrpcmethods* copy = NULL;
+            ok = xrpcMethodsCreate(entries, 2, &config, &copy);
+            xrpcMethodsRelease(copy);
+        } else if (scenario == 1) {
+            xrpcmethod result;
+            ok = xrpcMethodsFind(methods, name, &result) == XRPC_METHODS_FOUND && result.Name.Size == 4;
+        } else if (scenario == 2) {
+            xrpcmethod result;
+            ok = xrpcMethodsFind(methods, miss, &result) == XRPC_METHODS_NOT_FOUND;
+        } else if (scenario == 3) {
+            ok = xrpcMethodsRetain(methods);
+            if (ok) xrpcMethodsRelease(methods);
+        } else if (scenario == 4) {
+            ok = xrpcDispatch(call, NULL, scratch, 1, xrpcMethodsCall, methods, acceptItem, NULL, &info);
+        } else {
+            xrpcmethodsinfo sizes = {.Size = sizeof(sizes)};
+            ok = xrpcMethodsInfo(methods, &sizes) && sizes.Methods == 2;
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xrpcSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    xrpcMethodsRelease(methods);
+    return ok && (scenario != 4 || info.Replies == 1);
+}

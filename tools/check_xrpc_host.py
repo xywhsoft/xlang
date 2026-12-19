@@ -17,6 +17,8 @@ from stage_xjwt_dynamic import write_text
 DUPLEX_FILES = ("extlibs/xrpc/examples/duplex/app_dispatch.h", "extlibs/xrpc/include/xrpc/duplex.h",
                 "include/xrt/thread.h", "include/xrt/json.h")
 CASES = {
+    "methods": ("[PASS] xrpc methods: immutable-copy/all-Unicode-scalars/escape/collision/4096-unsorted/"
+                "dispatch/local-abort/limits/zero-heap/OOM/concurrent-lifetime"),
     "duplex": ("[PASS] xrpc duplex: APP reply tokens, wire/backpressure, exact IDs, typed stops, OOM, "
                "producers, lifetime and deadlines"),
     "call": ("[PASS] xrpc call: typed-Future/delivery/cancel-deadline/retained-payload/cause/"

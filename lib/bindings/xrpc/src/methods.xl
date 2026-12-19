@@ -1,0 +1,40 @@
+export const c_int XRPC_METHODS_ARGUMENT = 3001
+export const c_int XRPC_METHODS_LIMIT = 3002
+export const c_int XRPC_METHODS_VALUE = 3003
+export const c_int XRPC_METHODS_DUPLICATE = 3004
+export const c_int XRPC_METHODS_MEMORY = 3005
+export const c_int XRPC_METHODS_ERROR = -1
+export const c_int XRPC_METHODS_NOT_FOUND = 0
+export const c_int XRPC_METHODS_FOUND = 1
+
+export extern "xrpcmethodsconfig" struct MethodsConfig @header("xlang_xrpc_methods.h")
+    c_size Size
+    c_size MaxMethods
+    c_size MaxNameBytes
+    c_size MaxRawNameBytes
+    c_size MaxTotalNameBytes
+    c_size MaxOwnedBytes
+end
+
+export extern "xrpcmethodsinfo" struct MethodsInfo @header("xlang_xrpc_methods.h")
+    c_size Size
+    c_size Methods
+    c_size NameBytes
+    c_size OwnedBytes
+end
+
+export typedef MethodCall = func(c_size, Request, Reply) as c_int
+
+extern "xrpcMethodsRelease" @header("xlang_xrpc_methods.h") @no_raise @nonblocking @c_result("local_drop") func _releaseMethods(Methods methods)
+
+export extern "xrpcmethods*" class Methods @header("xlang_xrpc_methods.h") @lifetime("owned") @policy("xl6RpcMethodsPolicy")
+    native point handle
+    static extern "xl6RpcMethodsConfigInit" @no_raise @c_output(0,1) func configInit() as MethodsConfig
+    static extern "xl6RpcMethodsCreate" @no_raise @c_array_group(0,0,1,"size_t",1) @c_array_record(0,"xstrview") @c_array_span_field(0,"Data","Size",0,"const char*","size_t") @c_ref(2) @c_result("owned_view") @factory(3,0,_releaseMethods) func open(array<string> names, int count, MethodsConfig config) as Methods
+    extern "xl6RpcMethodsRetain" @no_raise @c_result("owned_view") @factory(1,0,_releaseMethods) func retain() as Methods
+    extern "xl6RpcMethodsInfo" @no_raise @c_const(0) @c_output(1,1) func info() as MethodsInfo
+    extern "xl6RpcMethodsFind" @no_raise @c_const(0) @c_text_view(0) @c_output(2,1) func find(string rawMethod) as int64
+    extern "xl6RpcMethodsDispatch" @no_raise @c_text_view(1) @c_null(3,"const xrpcdispatchconfig*") @c_sync_callback(2,-1,-1,"last","xlang_xrpc_methods.h") @c_sync_callback(3,-1,0,"last","xlang_xrpc_dispatch.h") @c_result("bool_status") func dispatch(Dispatcher dispatcher, string input, MethodCall call, DispatchEmit emit)
+    extern "xl6RpcMethodsDispatch" @no_raise @c_text_view(1) @c_ref(2) @c_sync_callback(3,-1,-1,"last","xlang_xrpc_methods.h") @c_sync_callback(4,-1,0,"last","xlang_xrpc_dispatch.h") @c_result("bool_status") func dispatch(Dispatcher dispatcher, string input, DispatchConfig config, MethodCall call, DispatchEmit emit)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

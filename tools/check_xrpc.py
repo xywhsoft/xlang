@@ -58,6 +58,9 @@ CONTRACTS = {
     "encode_failures": "xrpc invalid raw tokens, batch shape, limits and unchanged wire passed",
     "encode_allocations": "xrpc prepared single encode without heap and vector preflight rollback passed",
     "encode_fields": "xrpc all eight scalar field projections passed",
+    "methods": "xrpc immutable methods, exact lookup and limits passed",
+    "methods_routing": "xrpc method dispatch, nested calls and callback expiry passed",
+    "methods_threads": "xrpc independent method references across threads passed",
     "dispatch_contract": "xrpc typed dispatch with exact ID passed",
     "dispatch_exceptions": "xrpc handler exceptions, sink exceptions and abort ownership passed",
     "dispatch_limits": "xrpc untouched admission info, output limits, rejection and sticky reply failure passed",
@@ -80,10 +83,12 @@ EXAMPLES = {
     "receive_reply": "still pending 1\nmatched user 7",
     "encode_call": "{\"jsonrpc\":\"2.0\",\"method\":\"add\",\"params\":[2,3],\"id\":42}",
     "encode_requests": "messages 2\nnotification \"log\"",
+    "methods_dispatch": "{\"jsonrpc\":\"2.0\",\"result\":\"pong\",\"id\":42}",
+    "methods_lookup": "3\n1\n2\n-1",
     "dispatch_reply": "{\"jsonrpc\":\"2.0\",\"result\":\"pong\",\"id\":42}",
     "dispatch_batch": "notifications 1 replies 1\n[{\"jsonrpc\":\"2.0\",\"result\":true,\"id\":1}]",
 }
-MODULES = ("ID", "PENDING", "DECODE", "RESPONSE", "RECEIVE", "ENCODE", "DISPATCH", "CALL", "DUPLEX")
+MODULES = ("ID", "PENDING", "DECODE", "RESPONSE", "RECEIVE", "ENCODE", "DISPATCH", "METHODS", "CALL", "DUPLEX")
 
 
 def lock_inputs(xrt, out):
@@ -144,6 +149,8 @@ OPERATIONS = {
 }
 
 RECORDS = {
+    "xrpcmethodsconfig": ("MethodsConfig", "c_size c_size c_size c_size c_size c_size"),
+    "xrpcmethodsinfo": ("MethodsInfo", "c_size c_size c_size c_size"),
     "xrpcduplexinfo": ("DuplexInfo", "c_size bool bool bool bool c_uint c_size c_size c_size c_size c_size c_size c_size c_size c_size c_size c_size c_size c_size uint64 uint64 uint64 uint64 uint64 uint64 uint64 uint64 uint64 c_double bool"),
     "xrpcdispatchconfig": ("DispatchConfig", "c_size DecodeConfig EncodeConfig c_size c_size"),
     "xrpcdispatchinfo": ("DispatchInfo", "c_size bool bool c_size c_size c_size c_size c_size c_size"),
@@ -382,10 +389,62 @@ def check_duplex(language, records, fields):
     return {"xrpcDuplex" + key: row[0] for key, row in DUPLEX_API.items()}
 
 
+def check_methods(language, records, fields):
+    fields["xrpcmethod"] = list(field_names(records["xrpcmethod"][0]["fieldDeclarations"]))
+    if fields["xrpcmethod"] != ["Name", "Call", "User"]:
+        raise ValueError("review the native method record")
+    adapter = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in
+                        ("include/xlang_xrpc_methods.h", "native/methods.c"))
+    # MethodRequest embeds the input as its first member. This depends on
+    # the pinned native adapter forwarding that same address to the handler.
+    vendor = (PACKAGE / "vendor/xrpc.h").read_text(encoding="utf8")
+    if vendor.count("return Status == XRPC_METHODS_FOUND ? Binding.Call(Request, Reply, Binding.User) : false;") != 1:
+        raise ValueError("review xrpcMethodsCall request forwarding")
+    contracts = {
+        "ConfigInit": ("configInit", "xrpcMethodsConfigInit(config)", 1),
+        "Create": ("open", "xrpcMethodsCreate(count ? entries : NULL, count, config, output)", 1),
+        "Retain": ("retain", "xrpcMethodsRetain(methods)", 1),
+        "Info": ("info", "xrpcMethodsInfo(methods, info)", 1),
+        "Find": ("find", "xrpcMethodsFind(methods, raw, &binding)", 1),
+        "Call": ("dispatch", "xrpcMethodsCall(&request.Message, reply, route->Methods)", 2),
+    }
+    block, = re.findall(r'^export extern "xrpcmethods\*" class Methods .*?\n(.*?)^end$', language, re.M | re.S)
+    mapping = {"xrpcMethodsRelease": "Methods.close"}
+    for suffix, (method, expr, count) in contracts.items():
+        target = "Dispatch" if suffix == "Call" else suffix
+        entries = [row for row in block.splitlines() if f" func {method}(" in row]
+        if (len(entries) != count or any(f'extern "xl6RpcMethods{target}"' not in line for line in entries)
+                or adapter.count(expr) != 1):
+            raise ValueError(f"review RPC method binding {suffix}")
+        mapping["xrpcMethods" + suffix] = "Methods." + method
+    for token in ('@policy("xl6RpcMethodsPolicy")', 'extern "xrpcMethodsRelease"',
+                  '@factory(3,0,_releaseMethods)', '@factory(1,0,_releaseMethods)',
+                  '@c_array_group(0,0,1,"size_t",1) @c_array_record(0,"xstrview")',
+                  '@c_array_span_field(0,"Data","Size",0,"const char*","size_t") @c_ref(2)',
+                  'export typedef MethodCall = func(c_size, Request, Reply) as c_int',
+                  '@c_sync_callback(2,-1,-1,"last","xlang_xrpc_methods.h")',
+                  '@c_sync_callback(3,-1,-1,"last","xlang_xrpc_methods.h")'):
+        if token not in language:
+            raise ValueError("review RPC method declaration " + token)
+    for token in ('xrpcMethodsRelease(raw);', '.Destroy = dropMethods',
+                  '.flags = XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF',
+                  'xrpcmessage Message; const MethodRoute* Route;', 'MethodRequest request = {*message, route};',
+                  'names[i], invoke, (void*)(uintptr_t)i', 'if (entries != local) xrtFree(entries);',
+                  'route->Call((size_t)(uintptr_t)slot, message, reply, route->User)',
+                  'if (status < 0) return xrpcReplyAbort(reply, NULL);',
+                  'MethodRoute route = {methods, call, user};',
+                  'if (status == XRPC_METHODS_ERROR) return 0;',
+                  'status == XRPC_METHODS_FOUND ? (int64)(uintptr_t)binding.User : -1;',
+                  'xl6RpcDispatch(dispatcher, input, config, routeMessage, &route, emit, emitUser)'):
+        if token not in " ".join(adapter.split()):
+            raise ValueError("review RPC method lifetime or routing " + token)
+    return mapping
+
+
 def language_mapping(table, manifest):
     artifact = manifest["artifact"]
-    if (artifact["xlSources"] != ["src/id.xl", "src/pending.xl", "src/decode.xl", "src/encode.xl", "src/dispatch.xl", "src/call.xl", "src/duplex.xl"]
-            or artifact["cSources"] != ["native/xrpc.c", "native/pending.c", "native/decode.c", "native/dispatch.c", "native/call.c", "native/duplex.c"]
+    if (artifact["xlSources"] != ["src/id.xl", "src/pending.xl", "src/decode.xl", "src/encode.xl", "src/dispatch.xl", "src/methods.xl", "src/call.xl", "src/duplex.xl"]
+            or artifact["cSources"] != ["native/xrpc.c", "native/pending.c", "native/decode.c", "native/dispatch.c", "native/methods.c", "native/call.c", "native/duplex.c"]
             or artifact["xrtModules"] != ["XRT_MODULE_CORE", "XRT_MODULE_JSON_READ", "XRT_MODULE_UNICODE", "XRT_MODULE_ATOMIC", "XRT_MODULE_JSON_ESCAPE", "XRT_MODULE_FUTURE", "XRT_MODULE_TIME", "XRT_MODULE_EVENT", "XRT_MODULE_MUTEX"]):
         raise ValueError("review the xrpc module selection")
     language = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in artifact["xlSources"])
@@ -414,6 +473,7 @@ def language_mapping(table, manifest):
             raise ValueError(f"review xrpc record {name}")
     calls = check_calls(language, records, selected(table["callbackFields"]), fields)
     duplex = check_duplex(language, records, fields)
+    methods = check_methods(language, records, fields)
     if set(fields) != {n for n, (row,) in records.items() if row["kind"] != "enum"}:
         raise ValueError("incomplete RPC record coverage")
     constants = {}
@@ -449,6 +509,7 @@ def language_mapping(table, manifest):
                "xrpcReplyError": "Reply.error", "xrpcReplyAbort": "Reply.abort"}
     mapping.update(calls)
     mapping.update(duplex)
+    mapping.update(methods)
     for suffix, (method, args) in OPERATIONS.items():
         symbol = "xrpc" + suffix
         owner, operation = method.split(".")

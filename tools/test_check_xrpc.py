@@ -38,9 +38,9 @@ class RpcMappingTests(unittest.TestCase):
 
     def test_profile(self):
         mapping, constants, fields = self.audit()
-        self.assertEqual(len(mapping), 56)
-        self.assertEqual(len(constants), 100)
-        self.assertEqual(sum(map(len, fields.values())), 157)
+        self.assertEqual(len(mapping), 63)
+        self.assertEqual(len(constants), 108)
+        self.assertEqual(sum(map(len, fields.values())), 170)
         self.assertEqual(mapping["xrpcPendingTakeBatch"], "Pending.takeBatch")
 
     def test_broader_sources_need_review(self):
@@ -320,6 +320,18 @@ class RpcMappingTests(unittest.TestCase):
 
     def test_dispatch_sink(self):
         self.reject("src/dispatch.xl", "@c_sync_callback(3,-1,0", "@c_sync_callback(3,-1,1")
+
+    def test_method_forwarding(self):
+        self.reject("native/methods.c", "routeMessage, &route", "routeMessage, NULL")
+
+    def test_method_lifetime(self):
+        self.reject("native/methods.c", "xrpcMethodsRetain(methods)", "methods != NULL")
+
+    def test_method_slot(self):
+        self.reject("native/methods.c", "(void*)(uintptr_t)i", "NULL")
+
+    def test_method_lookup_error(self):
+        self.reject("native/methods.c", "XRPC_METHODS_ERROR) return 0", "XRPC_METHODS_ERROR) return 1")
 
     def test_dispatch_method(self):
         self.reject("src/dispatch.xl", "xrpcReplyResult\"", "xrpcReplyAbort\"")

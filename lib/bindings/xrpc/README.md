@@ -1,6 +1,6 @@
 # xrpc 的请求、响应和精确 ID
 
-这十六个例子不需要网络、服务端或外部凭据。使用 `import "xrpc" as rpc` 导入。当前候选支持 ID 比较、待处理请求登记、消息编解码、同步分派、响应接收、单次及批量调用和双向端点。方法表仍待接入。
+这十八个例子不需要网络、服务端或外部凭据。使用 `import "xrpc" as rpc` 导入。当前候选支持 ID 比较、待处理请求登记、消息编解码、方法表、同步分派、响应接收、单次及批量调用和双向端点。
 
 1. [比较 ID](examples/id_keys.xl) 分别比较数字、字符串和转义写法。预期输出为 `equal numbers true`、`same as text false`、`escaped text true`。尝试将例子里的数字换成 9007199254740992 和 9007199254740993，观察精确十进制比较。
 2. [匹配单条回复](examples/pending_reply.xl) 用数字 42 登记调用，收到 42.0 后按 ID 取出。此时旧令牌不能再次取消它。观察 `reply matched 100` 和 `still pending 0`。
@@ -18,6 +18,8 @@
 14. [发送一条通知](examples/duplex_notify.xl) 观察提交、推进、选择、开始和完成五个步骤。输出 `{"jsonrpc":"2.0","method":"tick","params":[1]}` 和 `sent true`。
 15. [内存中的两端收发](examples/duplex_exchange.xl) 让客户端发出 ping，服务端离开处理函数后再回复。观察两条消息中的字符串 ID `"1"` 和最后的 `replied true`。将回复 ID 改成数字 1，检查原始 ID 匹配。
 16. [唤醒创建线程](examples/duplex_wake.xl) 工作线程先提交再取消。等待线程退出后推进端点，输出 `cancelled true` 和 `not sent true`。尝试去掉取消操作，观察结果何时才能读取。
+17. [查找方法](examples/methods_lookup.xl) 将名称登记成方法表，保留一份独立引用并关闭原对象。分别查找带转义的英文、中文和大小写不同的名称，依次输出 `3`、`1`、`2`、`-1`。调整名称数组的顺序，观察返回的下标。
+18. [按名称分派](examples/methods_dispatch.xl) 处理原文为 `"p\u0069ng"` 的方法名，回复 `"pong"`。把请求中的方法改成 `status` 会收到 `"ready"`。改成未登记的方法即可观察标准的未找到错误。
 
 在仓库根目录运行源码示例。已安装候选包时，用相同目录下的 xl 运行包内示例即可。
 
@@ -41,6 +43,8 @@ try {
     ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/duplex_notify.xl
     ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/duplex_exchange.xl
     ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/duplex_wake.xl
+    ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/methods_lookup.xl
+    ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/methods_dispatch.xl
 } finally {
     $env:XLANG_PACKAGE_PATH = $previous
 }
@@ -114,6 +118,16 @@ try {
 语法错误会生成一条 Parse error，批内无效项生成 Invalid Request。独立的本地错误可调用 `reply.abort()`，也可传入由 `Diagnostic.state(domain, code, message)` 创建的诊断，或直接传入 catch 捕获的错误。abort 返回 false，分派结束时抛错。传入的诊断仍由调用者关闭。处理函数抛异常也会中止分派，保留原异常。
 
 用 `dispatcher.info()` 检查统计。输入容量、配置或回复数量在处理前被拒绝时，前一次统计保持不变。开始处理后即使失败，统计仍保留实际进度。Invoked 是已调用的处理函数次数，Visited 是已完成的消息数，Replies 和 OutputBytes 只计算接收端已确认的输出，包含批次分隔符。失败时丢弃未完成的输出，已执行的业务操作可能生效，请勿盲目重放。
+
+## 使用方法表
+
+1. 调用 `Methods.configInit()` 获取限制。默认允许 4,096 个方法，单个名称解码后最多 4,096 字节，查找时 JSON 原文最多 24,578 字节。`MaxTotalNameBytes` 和 `MaxOwnedBytes` 分别限制所有名称的总长度和原生索引占用。
+2. 调用 `Methods.open(names, names.length, config)` 复制名称。传入解码后的字符串，允许空名和内嵌零字节。重复名称和保留前缀 `rpc.` 将触发错误。建表后修改原数组不影响索引。`info()` 可查看方法数、名称字节数和原生分配字节数。
+3. `find(rawMethod)` 接受带引号的完整 JSON 字符串，例如 `request.method()`。匹配时返回原数组从 0 开始的下标，未找到时返回 `-1`，格式错误或超限时抛出异常。查找会解码转义，区分大小写，不进行 Unicode 规范化。这里的返回值是下标，不能与 C 的 `XRPC_METHODS_*` 状态枚举比较。
+4. `methods.dispatch(dispatcher, input, handle, emit)` 只为命中的方法调用 `handle(index, request, reply)`。也可以在 `input` 后加一个 `DispatchConfig`。处理器和输出回调只在本次分派中有效。未找到的方法由分派器生成协议错误，未找到的通知不会产生回复。嵌套分派需要另一个 `Dispatcher`。
+5. 多个线程可以通过 `retain()` 各自持有同一份只读索引。每个线程单独创建分派器、设置回调并在使用后关闭自己的方法表引用。回调或借用视图不保存在索引里。
+
+在仓库根目录使用 `python tools/check_xrpc_bench.py --xl <xl路径> --out <新目录> --workload methods --linkage static --pairs 9 --warm 1000` 对照建表、查找、未命中、保留引用、分派和读取信息。改用 `dynamic` 和新的输出目录可验证动态链接。
 
 ## 管理一次调用
 

@@ -1,0 +1,67 @@
+import "xrpc" as rpc
+
+func rejected(array<string> names, rpc.MethodsConfig config)
+    bool caught = false
+    try
+        auto bad = rpc.Methods.open(names, names.length, config)
+        bad.close()
+    catch Error
+        caught = true
+    end
+    assert caught
+end
+
+func main(...) as int
+    auto cfg = rpc.Methods.configInit()
+    assert cfg.MaxMethods == 4096 and cfg.MaxNameBytes == 4096
+    array<string> noNames = []
+    auto empty = rpc.Methods.open(noNames, 0, cfg)
+    assert empty.info().Methods == 0 and empty.find("\"\"") == -1
+    empty.close()
+
+    array<string> names = ["last", "é", "", "ab\x00cd", "🌟", "é"]
+    auto methods = rpc.Methods.open(names, names.length, cfg)
+    auto other = methods.retain()
+    names[0] = "first"
+    methods.close()
+    assert other.info().Methods == 6 and other.info().OwnedBytes > other.info().NameBytes
+    assert other.find("\"first\"") == -1 and other.find("\"last\"") == 0
+    assert other.find("  \"\\u00e9\"\n") == 1 and other.find("\"e\\u0301\"") == 5
+    assert other.find("\"\"") == 2 and other.find("\"ab\\u0000cd\"") == 3
+    assert other.find("\"\\ud83c\\udf1f\"") == 4
+    assert other.find("\"LAST\"") == -1
+    bool failed = false
+    try
+        other.find("null")
+    catch Error
+        failed = true
+    end
+    assert failed and other.find("\"last\"") == 0
+    other.close()
+    failed = false
+    try
+        other.info()
+    catch Error
+        failed = true
+    end
+    assert failed
+
+    rejected(["dup", "dup"], cfg)
+    rejected(["rpc.private"], cfg)
+    cfg.MaxMethods = 1
+    rejected(["a", "b"], cfg)
+    cfg.MaxNameBytes = 1
+    rejected(["é"], cfg)
+    cfg = rpc.Methods.configInit()
+    array<string> many = []
+    for i in range(48)
+        many.push("name" + string(i))
+    end
+    auto full = rpc.Methods.open(many, many.length, cfg)
+    assert full.find("\"name32\"") == 32
+    full.close()
+    many[32] = many[0]
+    rejected(many, cfg)
+    println("xrpc immutable methods, exact lookup and limits passed")
+    return 0
+end

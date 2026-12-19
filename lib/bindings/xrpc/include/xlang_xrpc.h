@@ -4,6 +4,7 @@
 #include <xrt.h>
 #define XRPC_MODULE_XRPC_RECEIVE
 #define XRPC_MODULE_XRPC_DISPATCH
+#define XRPC_MODULE_XRPC_METHODS
 #define XRPC_MODULE_XRPC_DUPLEX
 #include "../vendor/xrpc.h"
 
