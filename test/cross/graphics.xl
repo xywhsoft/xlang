@@ -1,0 +1,27 @@
+// Link the real XUI ownership bridge as well as the XGE drawing loop.
+import xge
+import xui
+
+func main(...) as int
+    xge.init(480, 320, "xlang graphics", xge.XGE_INIT_VSYNC)
+    auto context = xui.create()
+    auto root = context.widget()
+    assert context.setRootWidget(root) == 0
+    context.close()
+    xge.run(func() as c_int
+        assert xge.begin() == 0
+        assert xge.nativeEnd() == 0
+        return c_int(1)
+    end)
+#ifndef XL_OS_ANDROID
+    xge.setFrameCallback(null)
+    xge.unit()
+#end
+    return 0
+end
+
+#ifdef XL_OS_ANDROID
+export "xl_android_shutdown" func shutdownActivity()
+    xge.setFrameCallback(null)
+end
+#end

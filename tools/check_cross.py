@@ -34,6 +34,7 @@ def main():
     parser.add_argument("--xl", type=Path, default=ROOT/"release"/NATIVE/("xl.exe" if WINDOWS else "xl"))
     parser.add_argument("--target", choices=TARGETS, action="append")
     parser.add_argument("--quick", action="store_true")
+    parser.add_argument("--graphics", action="store_true", help="Require matching XGE and XUI SDKs")
     parser.add_argument("--bundled", action="store_true", help="Ignore host registrations and require the adjacent toolchains")
     args = parser.parse_args()
     env = os.environ.copy()
@@ -90,6 +91,25 @@ def main():
             library = work / (target + ".a")
             xl("build", ROOT / "test/cross/library.xl", *opts, "--static", "-o", library)
             assert library.read_bytes().startswith(b"!<arch>\n")
+            if args.graphics:
+                graphics = ROOT / "test/cross/graphics.xl"
+                xl("check", graphics, *opts)
+                assert "XL_BACKEND_CLANG 1" in xl("pp", graphics, *opts, "--dump-macros")
+                assert "xl6Xge3RunOwned" in xl("cgen", graphics, *opts)
+                if args.bundled:
+                    other = "linux_x64" if target != "linux_x64" else "android_arm64"
+                    foreign = bundled / "targets" / other / "extlibs"
+                    if foreign.is_dir():
+                        error = xl("check", graphics, *opts, "--extlibs", foreign, fails=True)
+                        assert "expected " + target in error, error
+                activity = ["--activity"] if target == "android_arm64" else []
+                xl("build", graphics, *opts, *activity, "-O0", "-o", path)
+                check_binary(path, target)
+                if activity:
+                    binary = path.read_bytes()
+                    for symbol in [b"ANativeActivity_onCreate", b"xl_android_shutdown", b"xl_android_finalize"]:
+                        assert symbol + b"\0" in binary
+                print(f"{target} XGE and XUI linked", flush=True)
             if args.quick:
                 continue
             if target == "android_arm64":
