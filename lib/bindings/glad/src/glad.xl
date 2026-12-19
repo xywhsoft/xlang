@@ -1,4 +1,4 @@
-extern "xl_gl_create_shared" @no_raise func _create(c_int width, c_int height, string title, c_int visible, point shared) as point
+extern "xl_gl_create_version" @no_raise func _create(c_int width, c_int height, string title, c_int visible, point shared, c_int major, c_int minor, c_int debug) as point
 extern "xl_gl_destroy" @no_raise func _destroy(point context)
 extern "xl_gl_current" @no_raise func _current(point context)
 extern "xl_gl_version" @no_raise func _version(point context) as c_int
@@ -12,6 +12,7 @@ extern "xl_gl_should_close" @no_raise func _shouldClose(point context) as c_int
 
 extern "xl_gl_empty" @no_raise func _empty() as point
 extern "xl_gl_table" @no_raise func _table(point context) as point
+extern "xl_gl_has_command" @no_raise func _hasCommand(point table, string name) as c_int
 extern "xl_gl_feature" @no_raise func _feature(point table, c_int version) as c_int
 extern "xl_gl_userptr" @no_raise func _userPtr(point table) as point
 extern "xl_gl_set_userptr" @no_raise func _setUserPtr(point table, point user)
@@ -21,6 +22,7 @@ extern "xl_gl_load_native" @no_raise func _loadNative(point context, point resol
 extern "xl_gl_load_native_user" @no_raise func _loadNativeUser(point context, point resolver, point user) as c_int
 extern "xl_gl_string" @no_raise @c_result("cstring") func _string(point table, c_uint name) as string?
 extern "xl_gl_string_i" @no_raise @c_result("cstring") func _stringI(point table, c_uint name, c_uint index) as string?
+extern "xl_gl_loaded_extension" @no_raise func _loadedExtension(point table, string name) as c_int
 extern "xl_gl_has_extension" @no_raise func _hasExtension(point table, string name) as c_int
 extern "xl_gl_shader_source" @header("glad_binding_abi.h") @no_raise @c_span(2,"const char*","size_t") func _shaderSource(point table, c_uint shader, string source)
 
@@ -56,17 +58,40 @@ class _State
     end
 end
 
+extern "xl_gl_debug_start" @header("glad_binding_abi.h") @no_raise func _debugStart(point context, c_int capacity, c_int width, c_int synchronous) as c_int
+extern "xl_gl_debug_stop" @header("glad_binding_abi.h") @no_raise func _debugStop(point context)
+extern "xl_gl_debug_count" @header("glad_binding_abi.h") @no_raise func _debugCount(point context, c_int dropped) as uint64
+extern "xl_gl_debug_pop" @header("glad_binding_abi.h") @no_raise @c_outputs(1,2,3,4,5,6,7) func _debugPop(point context) as (point,c_uint,c_uint,c_uint,c_uint,c_int,c_int)
+
+export class DebugMessage
+    c_uint source
+    c_uint kind
+    c_uint id
+    c_uint severity
+    int originalLength
+    bytes data
+
+    func truncated() as bool
+        return self.data.length < self.originalLength
+    end
+end
+
+export typedef DebugHandler = func(DebugMessage)
+
 export class Context
     private _State state
 
-    create(int width, int height, string title="OpenGL", bool visible=true, Context? shared=null)
+    create(int width, int height, string title="OpenGL", bool visible=true, Context? shared=null, int major=3, int minor=3, bool debug=false)
         if width < 1 or width > 2147483647 or height < 1 or height > 2147483647 or string.indexOf(title, "\0", false, string.byteLen(title), 1) >= 0 then
             throw ValueError "Invalid OpenGL window dimensions or title"
         end
+        if not ((major == 3 and minor == 3) or (major == 4 and minor >= 0 and minor <= 6)) or major * 10000 + minor > GLAD_CORE_VERSION then
+            throw ValueError "Unsupported OpenGL core version"
+        end
         point other = null
         if shared != null then other = shared.checked() end
-        point window = _create(c_int(width), c_int(height), title, c_int(int(visible)), other)
-        if window == null then throw RuntimeError "Unable to load an OpenGL 3.3 core context" end
+        point window = _create(c_int(width), c_int(height), title, c_int(int(visible)), other, c_int(major), c_int(minor), c_int(int(debug)))
+        if window == null then throw RuntimeError "Unable to load requested OpenGL core context" end
         try
             self.state = _State()
             self.state.handle = window
@@ -87,6 +112,57 @@ export class Context
     func api() as GL
         self.checked()
         return GL(self.state)
+    end
+
+    func startDebug(int capacity=128, int bytesPerMessage=4096, bool synchronous=true)
+        if capacity < 1 or capacity > 65536 or bytesPerMessage < 1 or bytesPerMessage > 1048576 or capacity * bytesPerMessage > 67108864 then
+            throw ValueError "Invalid OpenGL debug queue capacity or message size"
+        end
+        int result = int(_debugStart(self.checked(), c_int(capacity), c_int(bytesPerMessage), c_int(int(synchronous))))
+        if result == -1 then throw RuntimeError "Debug callbacks require OpenGL 4.3 or loaded GL_KHR_debug" end
+        if result == -2 then throw RuntimeError "OpenGL context already has a debug callback" end
+        if result != 1 then throw RuntimeError "Unable to allocate OpenGL debug queue" end
+    end
+
+    func stopDebug()
+        _debugStop(self.checked())
+    end
+
+    func debugPending() as int
+        return int(_debugCount(self.checked(), 0))
+    end
+
+    func debugDropped() as uint64
+        return _debugCount(self.checked(), 1)
+    end
+
+    func readDebug() as DebugMessage?
+        auto data, source, kind, id, severity, size, length = _debugPop(self.checked())
+        if length < 0 then throw RuntimeError "Unable to copy OpenGL debug message" end
+        if data == null then return null end
+        bytes text = cbytes.take(data, int(length), _free)
+        auto message = DebugMessage()
+        message.source = source
+        message.kind = kind
+        message.id = id
+        message.severity = severity
+        message.originalLength = int(size)
+        message.data = text
+        return message
+    end
+
+    // Only the owner thread enters user code, outside the queue lock.
+    func drainDebug(DebugHandler handler, int limit=128) as int
+        if limit < 0 then throw ValueError "Negative OpenGL debug message limit" end
+        int count = 0
+        int available = self.debugPending()
+        while count < limit and count < available and self.state.handle != null
+            auto message = self.readDebug()
+            if message == null then break end
+            handler(message)
+            count += 1
+        end
+        return count
     end
 
     func makeCurrent()
@@ -185,8 +261,30 @@ export class GL
         _setUserPtr(self.checked(), user)
     end
 
+    private func requireVersion(c_int version, string message) as point
+        point table = self.checked()
+        if _feature(table, version) == 0 then throw RuntimeError message end
+        return table
+    end
+
+    private func requireCommand(string name) as point
+        point table = self.checked()
+        if _hasCommand(table, name) == 0 then throw RuntimeError "OpenGL command unavailable: " + name end
+        return table
+    end
+
+    func loadedExtension(string name) as bool
+        _validateName(name)
+        return _loadedExtension(self.checked(), name) != 0
+    end
+
+    func hasCommand(string name) as bool
+        _validateName(name)
+        return _hasCommand(self.checked(), name) != 0
+    end
+
     func hasVersion(int major, int minor) as bool
-        if major < 1 or major > 3 or minor < 0 or minor > 9 then return false end
+        if major < 1 or major > 4 or minor < 0 or minor > 9 then return false end
         return _feature(self.checked(), c_int(major * 10000 + minor)) != 0
     end
 

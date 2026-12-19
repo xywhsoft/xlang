@@ -1,0 +1,49 @@
+import glad
+
+// Square four integers in place using one work group and a storage buffer.
+func square(glad.GL gl, glad.Memory data)
+    auto id = glad.Memory(4)
+    auto status = glad.Memory(4)
+    c_uint shader = gl.glCreateShader(glad.GL_COMPUTE_SHADER)
+    c_uint program = gl.glCreateProgram()
+    gl.glGenBuffers(1, id.pointer())
+    try
+        gl.shaderSource(shader, "#version 430 core\nlayout(local_size_x=4) in;\nlayout(std430,binding=0) buffer Values { int v[]; };\nvoid main() { uint i=gl_GlobalInvocationID.x; v[i]*=v[i]; }")
+        gl.glCompileShader(shader)
+        gl.glGetShaderiv(shader, glad.GL_COMPILE_STATUS, status.pointer())
+        if status.readInt() == 0 then throw RuntimeError "Compute shader compilation failed" end
+        gl.glAttachShader(program, shader)
+        gl.glLinkProgram(program)
+        gl.glGetProgramiv(program, glad.GL_LINK_STATUS, status.pointer())
+        if status.readInt() == 0 then throw RuntimeError "Compute program link failed" end
+        gl.glUseProgram(program)
+        gl.glBindBufferBase(glad.GL_SHADER_STORAGE_BUFFER, 0, id.readUInt())
+        gl.glBufferData(glad.GL_SHADER_STORAGE_BUFFER, c_ssize(16), data.pointer(), glad.GL_DYNAMIC_COPY)
+        gl.glDispatchCompute(1, 1, 1)
+        gl.glMemoryBarrier(glad.GL_BUFFER_UPDATE_BARRIER_BIT)
+        gl.glGetBufferSubData(glad.GL_SHADER_STORAGE_BUFFER, c_intptr(0), c_ssize(16), data.pointer())
+        assert gl.glGetError() == glad.GL_NO_ERROR
+    finally
+        gl.glUseProgram(0)
+        gl.glDeleteBuffers(1, id.pointer())
+        gl.glDeleteProgram(program)
+        gl.glDeleteShader(shader)
+    end
+end
+
+func main(...)
+    auto window = glad.Context(32, 32, "Compute", false, null, 4, 3)
+    try
+        auto data = glad.Memory(16)
+        data.writeInt(0, -9)
+        data.writeInt(4, 4)
+        data.writeInt(8, 0)
+        data.writeInt(12, 17)
+        square(window.api(), data)
+        assert data.readInt() == 81 and data.readInt(4) == 16
+        assert data.readInt(8) == 0 and data.readInt(12) == 289
+        print("GLAD compute ok")
+    finally
+        window.close()
+    end
+end

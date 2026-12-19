@@ -1,0 +1,48 @@
+import glad
+
+func invalid(int major, int minor)
+    bool failed = false
+    try
+        glad.Context(16, 16, "Invalid", false, null, major, minor)
+    catch ValueError error
+        failed = true
+    end
+    assert failed
+end
+
+func main(...)
+    invalid(3, 2)
+    invalid(3, 4)
+    invalid(4, -1)
+    invalid(4, 7)
+    invalid(5, 0)
+    auto window = glad.Context(16, 16, "Versions", false)
+    auto gl = window.api()
+    assert glad.GLAD_CORE_VERSION == 40006
+    assert gl.hasVersion(3, 3)
+    assert gl.hasCommand("glClearBufferData") == gl.hasVersion(4, 3)
+    if gl.hasVersion(4, 5) then assert gl.hasCommand("glCreateBuffers") end
+    assert gl.hasCommand("glSpecializeShader") == gl.hasVersion(4, 6)
+    if gl.hasCommand("glCreateBuffers") and gl.hasCommand("glNamedBufferStorage") and gl.hasCommand("glGetNamedBufferSubData") then
+        auto id = glad.Memory(4)
+        gl.glCreateBuffers(1, id.pointer())
+        auto data = glad.Memory(8)
+        data.writeInt64(0, int64(123456789012))
+        gl.glNamedBufferStorage(id.readUInt(), c_ssize(8), data.pointer(), 0)
+        data.writeInt64(0, int64(0))
+        gl.glGetNamedBufferSubData(id.readUInt(), c_intptr(0), c_ssize(8), data.pointer())
+        assert data.readInt64() == int64(123456789012)
+        gl.glDeleteBuffers(1, id.pointer())
+    elseif not gl.hasCommand("glCreateBuffers") then
+        bool unavailable = false
+        try
+            gl.glCreateBuffers(0, null)
+        catch RuntimeError error
+            unavailable = true
+        end
+        assert unavailable
+    end
+    assert gl.glGetError() == glad.GL_NO_ERROR
+    window.close()
+    print("GLAD core versions ok")
+end

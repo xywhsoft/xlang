@@ -10,10 +10,10 @@ import tempfile
 
 if __package__:
     from .check_native_extlib import check_output, run, sha256
-    from .generate_glad_binding import parse, xl_type
+    from .generate_glad_binding import extension_flags, parse, profile, xl_type
 else:
     from check_native_extlib import check_output, run, sha256
-    from generate_glad_binding import parse, xl_type
+    from generate_glad_binding import extension_flags, parse, profile, xl_type
 
 
 def sample(native, index):
@@ -30,7 +30,7 @@ def sample(native, index):
     return f'({native})({number}{suffix})', f'{kind}({number})'
 
 
-def fixture(commands, constants):
+def fixture(commands, flags, constants, extensions=()):
     c = ["""#include <glad/gl.h>
 #include <string.h>
 #ifdef _WIN32
@@ -42,6 +42,12 @@ static unsigned long long addresses[16];
 static unsigned int called;
 static int active;
 static unsigned int failure;
+static const char *driver;
+static int incomplete;
+API void probe_set(int version, int missing) {
+    static const char *versions[] = {"3.3", "4.0", "4.1", "4.2", "4.3", "4.4", "4.5", "4.6"};
+    driver = versions[version]; incomplete = missing;
+}
 API void *probe_address(int i) { return &addresses[i]; }
 API void probe_start(void) { active = 1; called = 0; }
 API unsigned int probe_finish(void) { active = 0; return failure ? 0 : called; }
@@ -52,6 +58,9 @@ API unsigned int probe_finish(void) { active = 0; return failure ? 0 : called; }
           'extern "probe_finish" @no_raise func probeFinish() as c_uint',
           'extern "probe_loader" @no_raise func probeLoader() as point',
           'extern "probe_user_loader" @no_raise func probeUserLoader() as point']
+    xl.append('extern "probe_set" @no_raise func probeSet(c_int version, c_int missing)')
+    if extensions:
+        c.append('static const char *extensions[] = {' + ', '.join(f'"GL_{e}"' for e in extensions) + '};')
     lookups = []
     blocks = []
     for i, cmd in enumerate(commands):
@@ -59,11 +68,13 @@ API unsigned int probe_finish(void) { active = 0; return failure ? 0 : called; }
             blocks.append([])
         params = ', '.join(f'{native} v{n}' for n, (native, _) in enumerate(cmd.args)) or 'void'
         c.append(f'static {cmd.result} GLAD_API_PTR check_{cmd.name}({params}) {{')
-        # The loader itself only needs a version and an empty extension list.
+        # Keep the synthetic extension list empty for the core-version tests.
         if cmd.name == 'GetString':
-            c.append('    if (!active) return (const GLubyte *)"3.3 test";')
+            c.append('    if (!active) return (const GLubyte *)driver;')
         if cmd.name == 'GetIntegerv':
-            c.append('    if (!active) { *v1 = 0; return; }')
+            c.append(f'    if (!active) {{ *v1 = incomplete >= 2 ? {len(extensions)} : 0; return; }}')
+        if cmd.name == 'GetStringi' and extensions:
+            c.append(f'    if (!active) return v1 < {len(extensions)} ? (const GLubyte *)extensions[v1] : NULL;')
         c.append(f'    if (!active || called++ != {i}) failure = 1;')
         args = []
         for j, (native, _) in enumerate(cmd.args):
@@ -81,7 +92,9 @@ API unsigned int probe_finish(void) { active = 0; return failure ? 0 : called; }
         lookups.append(f'    if (!strcmp(name, "gl{cmd.name}")) {{ {cmd.pfn} fn = check_{cmd.name}; '
                        'return (GLADapiproc)fn; }')
         blocks[-1].append(invocation)
-    c.extend(['static GLADapiproc load(const char *name) {', *lookups, '    return NULL;', '}', """
+    c.extend(['static GLADapiproc load(const char *name) {', '    if (incomplete == 1 && !strcmp(name, "glSpecializeShader")) return NULL;',
+              '    if (incomplete == 3 && (!strcmp(name, "glCreateBuffers") || !strcmp(name, "glGetTextureHandleARB"))) return NULL;',
+              *lookups, '    return NULL;', '}', """
 static GLADapiproc load_user(void *data, const char *name)
 {
     if (data != probe_address(15)) failure = 1;
@@ -100,7 +113,44 @@ API void *probe_user_loader(void) { return (void *)load_user; }
     xl.extend(['func verify(glad.GL gl)', '    probeStart()',
                *(f'    part{i}(gl)' for i in range(len(blocks))),
                f'    assert probeFinish() == {len(commands)}', '    gl.close()', 'end',
-               'func main(...)', '    verify(glad.loadGLNative(probeLoader()))',
+               'func main(...)'])
+    if profile(flags) == '4.6':
+        for i, command in enumerate(('BlendEquationi', 'ProgramUniform1i', 'BindImageTexture',
+                                     'DispatchCompute', 'BufferStorage', 'CreateBuffers', 'SpecializeShader')):
+            xl.extend([f'    probeSet({i}, 0)',
+                       f'    auto gl{i} = glad.loadGLNative(probeLoader())',
+                       f'    assert gl{i}.hasVersion(3, 3) and not gl{i}.hasVersion(4, {i})',
+                       f'    assert gl{i}.hasCommand("glClear") and not gl{i}.hasCommand("gl{command}")',
+                       f'    bool unavailable{i} = false', '    try', f'        gl{i}.glCreateBuffers(0, null)'
+                       if i < 6 else f'        gl{i}.glSpecializeShader(0, null, 0, null, null)',
+                       '    catch RuntimeError error', f'        unavailable{i} = true', '    end',
+                       f'    assert unavailable{i}', f'    gl{i}.close()'])
+        xl.extend(['    probeSet(7, 1)', '    bool missing = false', '    try',
+                   '        glad.loadGLNative(probeLoader())', '    catch RuntimeError error',
+                   '        missing = true', '    end', '    assert missing'])
+    if extensions:
+        xl.extend(['    probeSet(0, 0)', '    auto plain = glad.loadGLNative(probeLoader())',
+                   '    assert not plain.loadedExtension("GL_KHR_debug")',
+                   '    assert not plain.hasCommand("glMaxShaderCompilerThreadsKHR")',
+                   '    bool refused = false', '    try', '        plain.glMaxShaderCompilerThreadsKHR(0)',
+                   '    catch RuntimeError error', '        refused = true', '    end',
+                   '    assert refused', '    plain.close()', '    probeSet(0, 2)',
+                   '    auto extra = glad.loadGLNative(probeLoader())',
+                   '    assert not extra.hasVersion(4, 3) and extra.hasCommand("glDispatchCompute")',
+                   '    assert extra.hasCommand("glCreateBuffers") and extra.hasCommand("glDebugMessageInsert")',
+                   '    assert extra.hasCommand("glGetTextureHandleARB")',
+                   '    assert extra.hasCommand("glSpecializeShaderARB") and not extra.hasCommand("glSpecializeShader")',
+                   *(f'    assert extra.loadedExtension("GL_{e}") and extra.hasExtension("GL_{e}")'
+                     for e in extensions),
+                   '    extra.close()', '    probeSet(0, 3)',
+                   '    auto partial = glad.loadGLUserPtr(probeUserLoader(), probeAddress(15))',
+                   '    assert partial.loadedExtension("GL_ARB_direct_state_access")',
+                   '    assert not partial.hasCommand("glGetTextureHandleARB")',
+                   '    assert not partial.hasCommand("glCreateBuffers")',
+                   '    refused = false', '    try', '        partial.glCreateBuffers(0, null)',
+                   '    catch RuntimeError error', '        refused = true', '    end',
+                   '    assert refused', '    partial.close()'])
+    xl.extend([f'    probeSet({len(flags) - 12}, {2 if extensions else 0})', '    verify(glad.loadGLNative(probeLoader()))',
                '    verify(glad.loadGLUserPtr(probeUserLoader(), probeAddress(15)))',
                '    print("GLAD dispatch ABI ok")', 'end'])
     return '\n'.join(c) + '\n', '\n'.join(xl) + '\n'
@@ -110,8 +160,13 @@ def check(cli, package, timeout):
     windows = os.name == 'nt'
     library = 'glad_probe.dll' if windows else 'libglad_probe.so'
     header = package / 'include/glad/gl.h'
-    commands, flags, constants = parse(header.read_text(encoding='utf-8'))
-    c, xl = fixture(commands, constants)
+    text = header.read_text(encoding='utf-8')
+    commands, flags, constants = parse(text)
+    extensions = extension_flags(text)
+    config = json.loads((package / 'xlang.package.json').read_text(encoding='utf-8'))['native']['glad']
+    if config['extensions'] != ['GL_' + flag for flag in extensions]:
+        raise ValueError('GLAD extension flags do not match the staged manifest')
+    c, xl = fixture(commands, flags, constants, extensions)
     inputs = [header, package / 'xlang.package.json', *sorted((package / 'src').glob('*.xl')),
               *sorted((package / 'native').iterdir())]
     hashes = {path: sha256(path) for path in inputs}
@@ -147,8 +202,10 @@ def check(cli, package, timeout):
         raise RuntimeError('GLAD candidate changed during the test')
     return {'commands': len(commands), 'argument_slots': sum(len(cmd.args) for cmd in commands),
             'constants': len(constants), 'version_fields': len(flags),
+            'extensions': config['extensions'],
             'loaders': ['GLADloadfunc', 'GLADuserptrloadfunc'],
             'fixture': 'typed test entry points, no real driver',
+            'tested_versions': [profile(flags[:n]) for n in range(12, len(flags) + 1)],
             'check': True, 'jit': True, 'standalone_aot': True,
             'inputs': {p.relative_to(package).as_posix(): h for p, h in hashes.items()}}
 

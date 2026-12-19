@@ -1,8 +1,33 @@
 # glad
 
-The package uses GLAD 2.0.8 with OpenGL 3.3 core and a separate dispatch
-table for each context. The pinned MX configuration provides 344 typed
-commands and 830 constants. No optional extensions were selected.
+The package uses GLAD 2.0.8 with a separate MX dispatch table per context.
+The extended OpenGL 4.6 profile provides 676 typed commands and 1,408
+constants. The core-only 4.6 build provides 657 commands and 1,386 constants.
+The original 3.3 build provides 344 commands and 830 constants.
+The package manifest identifies the selected API and extensions.
+
+## 选择扩展
+
+`gl.hasExtension(name)` 查询驱动报告的完整扩展列表。
+`gl.loadedExtension(name)` 查询当前绑定选中的扩展在本次加载时是否由驱动提供。
+某些扩展只定义常量。调用函数前请用 `gl.hasCommand("glCreateBuffers")`
+检查入口。即使驱动版本低于 4.5，也可能通过 GL_ARB_direct_state_access
+提供同名函数。若驱动宣称支持扩展却缺少可选入口，其他功能仍可用，
+调用缺失的入口会抛出 RuntimeError。缺少当前版本必需的核心入口会导致加载失败。
+
+[纹理过滤范例](examples/texture_quality.xl)读取硬件支持的最大各向异性级别，
+按目标画质设置并读回参数。不支持此功能时保留三线性过滤。
+`test/extensions.xl` 比较扩展标志并在支持时测试并行着色器编译。
+`test/residency.xl` 验证无绑定纹理和图像句柄的驻留与取消。
+在不提供相应入口的驱动上，它会改为检查调用拒绝行为。
+设置 `XLANG_GLAD_REPORT=1` 可显示这些程序实际运行的分支。
+
+使用锁定的 GLAD 2.0.8 生成带 13 个扩展的 MX 配置。以下参数作为一条命令运行。
+核心配置不包含依赖扩展的范例。生成器只接受已核对的三组头文件和加载器。
+
+```sh
+python -m glad --reproducible --api gl:core=4.6 --extensions GL_ARB_bindless_texture,GL_ARB_buffer_storage,GL_ARB_compute_shader,GL_ARB_direct_state_access,GL_ARB_gl_spirv,GL_ARB_multi_draw_indirect,GL_ARB_parallel_shader_compile,GL_ARB_shader_storage_buffer_object,GL_ARB_texture_filter_anisotropic,GL_ARB_texture_storage,GL_EXT_texture_filter_anisotropic,GL_KHR_debug,GL_KHR_parallel_shader_compile --out-path gl46ext c --mx
+```
 
 ## Draw with a GLFW window
 
@@ -32,7 +57,13 @@ the host owns GLFW initialization and shutdown.
 `gl.version()` reports the driver version. Use `glad.makeVersion`,
 `glad.versionMajor` and `glad.versionMinor` for the GLAD version encoding.
 `gl.hasVersion(major, minor)` reads the generated feature flags through
-3.3. `gl.hasExtension(name)` checks exact driver extension names. Use
+the compiled profile (`glad.GLAD_CORE_VERSION`). The default minimum context
+is still 3.3. Request a debug context with e.g.
+`glad.Context(32, 32, "Debug", false, null, 4, 3, true)`. Unsupported
+version numbers raise `ValueError`. A driver that cannot create the requested
+context raises `RuntimeError`. Use `gl.hasCommand("glDispatchCompute")`
+before calling an optional command. A method requires a core version or
+a selected extension that supplies the command, and a valid address. `gl.hasExtension(name)` checks exact driver extension names. Use
 `window.procedure(name)` for a raw address with a separately declared ABI.
 Keep that window alive and current while using the address.
 
@@ -45,7 +76,8 @@ the host context current and alive. Callback exceptions propagate.
 `glad.loadGLNative(address)` accepts GLADloadfunc and
 `glad.loadGLUserPtr(address, user)` accepts GLADuserptrloadfunc.
 The loader retains the resolved function pointers. It releases callback
-state when loading returns. A missing core entry rejects the whole table.
+state when loading returns. A missing entry required by
+both the driver version and the selected core profile rejects the table.
 Closing an external table leaves the host context untouched. The separate
 `setUserPtr` and `userPtr` methods store a borrowed pointer in GladGLContext.
 
@@ -66,10 +98,51 @@ follow the OpenGL unmap or deletion rules.
 `glGetString` and `glGetStringi` methods return borrowed pointers.
 Check `glGetError()` and the relevant info log after driver errors.
 
+The 4.6 profile exposes `glDebugMessageCallback` with a native GLDEBUGPROC
+address and a borrowed user pointer. The driver may invoke it from another
+thread. Keep both valid until it is unregistered and outstanding calls finish.
+For xlang code use the pull model in `examples/debug_log.xl`. It retrieves
+counted messages from a debug context on the calling thread without retaining
+any xlang callback.
+
+## Debug messages
+
+The 4.6 package can capture messages from a GLFW `Context` with loaded
+GL_KHR_debug or OpenGL 4.3 or later. Request a debug context and use `glDebugMessageControl` to
+choose the sources, kinds and severities. See [frame markers](examples/debug_events.xl).
+
+`window.startDebug(capacity=128, bytesPerMessage=4096, synchronous=true)`
+installs a native callback and enables debug output. It rejects an existing
+callback. The queue holds at most 65,536 records and 64 MiB of payload space,
+with a limit of 1 MiB per message. A full queue discards newly arriving
+messages and increments `debugDropped()`. `debugPending()` counts unread
+records. Each `DebugMessage` owns its bytes, original length, source, kind,
+ID and severity. Check `truncated()` before decoding a partial message.
+
+Only the context owner should call these operations. `readDebug()` returns
+one message or null. `drainDebug(handler, limit=128)` removes messages
+before calling the handler and returns the count. At most the initial
+pending count is processed. A handler may make GL calls, close the window,
+or raise an error. An error propagates without replaying that message.
+With asynchronous delivery the driver decides when messages arrive.
+The native callback never invokes xlang on driver threads.
+
+`stopDebug()` discards queued messages and restores the two enable flags
+if the registration is still owned by this queue. The window also detaches
+it on close. Message filters remain under caller control. Do not mix
+manual callback replacement with managed capture. After activation,
+the native provider remains mapped until process exit to tolerate delayed
+driver calls. A detached registration cannot deliver to a replacement.
+
+The development fixture `native/debug_queue_test.c` builds separately with
+the 4.6 header and C11 (add `-pthread` on Linux). It simulates installation
+failures and concurrent delivery during teardown and re-registration.
+
 ## Build and verify
 
 Generate GLAD from the pinned archive with
-`python -m glad --reproducible --api=gl:core=3.3 --extensions="" --out-path <sdk> c --mx`.
+`python -m glad --reproducible --api=gl:core=4.6 --extensions="" --out-path <sdk> c --mx`.
+For the smaller profile replace `4.6` with `3.3`. Use LF line endings.
 Run `tools/stage_service_extlib.py glad` with the generated include root,
 the GLFW headers, `--source <sdk>/src/gl.c`, one GLFW library and both
 license notices. The staging tool verifies the generated SDK hashes and
@@ -77,6 +150,9 @@ derives the methods and constants from the same table as the C compiler.
 
 Run `examples/context.xl` and `examples/triangle.xl` with an OpenGL 3.3
 display. The latter compiles and links shaders and checks rendered pixels.
+For the 4.6 package, `examples/compute.xl` uses a compute shader to square
+integers in a storage buffer and verifies the readback after a memory barrier.
+The compute and debug log examples require a 4.3-capable driver.
 `tools/check_native_extlib.py glad` exercises the examples and tests.
 Linux can use Mesa with `xvfb-run -a`.
 `tools/check_glad_api.py --cli <xl> --package-root <root> --receipt <json>`

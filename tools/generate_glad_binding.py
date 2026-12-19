@@ -1,6 +1,6 @@
 """Derive the per-context xlang API from GLAD's reproducible MX output."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import hashlib
 import json
 from pathlib import Path
@@ -9,13 +9,27 @@ import re
 
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE = ROOT / 'dev/release-materials/provenance/desktop-extlibs-upstream-20261203.json'
+# Same GLAD registry as the delivery, generated with --api=gl:core=4.6
+# --extensions="" c --mx. Match complete profiles, never mix header/source.
+CORE_46 = {
+    'gl.h': '8b5345bbe642a2f7b8cabe42bb94c23bd8577672d68076e8b6b555c0a89371ad',
+    'gl.c': 'd1fd3f1ad4567c39b198c8e2773e8286221a2682e3505746ba0f70dc29f4f973',
+    'khrplatform.h': '7b1e01aaa7ad8f6fc34b5c7bdf79ebf5189bb09e2c4d2e79fc5d350623d11e83',
+}
+# gl:core=4.6 with the extension list in the package README. The
+# reproducible generator writes platform newlines to gl.h and gl.c.
+EXTENDED_46_LF = {
+    'gl.h': 'aa5399fdf6ca2f1ea432dc001e06a0028bbfc556d8656d4e6b01340f4c3d3091',
+    'gl.c': '8897b6965375e89089525d0e3eb4b243c50856792f029e01a5ddba7b34c2d208',
+    'khrplatform.h': CORE_46['khrplatform.h'],
+}
 SCALARS = {
     'void': '', 'GLboolean': 'c_uchar', 'GLbyte': 'c_schar', 'GLubyte': 'c_uchar',
     'GLshort': 'c_short', 'GLushort': 'c_ushort', 'GLchar': 'c_char',
     'GLint': 'c_int', 'GLsizei': 'c_int', 'GLuint': 'c_uint', 'GLbitfield': 'c_uint',
     'GLenum': 'c_uint', 'GLfloat': 'c_float', 'GLdouble': 'c_double',
     'GLintptr': 'c_intptr', 'GLsizeiptr': 'c_ssize', 'GLint64': 'int64',
-    'GLuint64': 'uint64', 'GLsync': 'point',
+    'GLuint64': 'uint64', 'GLuint64EXT': 'uint64', 'GLsync': 'point', 'GLDEBUGPROC': 'point',
 }
 MARKER = '    // Generated GLAD MX methods'
 
@@ -30,6 +44,13 @@ class Command:
     result: str
     args: tuple
     pfn: str
+    since: str = ''
+    extensions: tuple = ()
+
+
+def extension_flags(header):
+    table = header.split('typedef struct GladGLContext {', 1)[1].split('} GladGLContext;', 1)[0]
+    return re.findall(r'^    int ((?:ARB|KHR|EXT)_\w+);$', table, re.M)
 
 
 def parse(header):
@@ -53,35 +74,83 @@ def parse(header):
         commands.append(Command(name, result, args, pfn))
     flags = re.findall(r'^    int (VERSION_\d+_\d+);$', table, re.M)
     constants = re.findall(r'^#define (GL_\w+) (0x[\dA-Fa-f]+|\d+)$', header, re.M)
-    if types or len(commands) != 344 or len(flags) != 12 or len(dict(constants)) != 830:
-        raise ValueError('Incomplete GLAD OpenGL 3.3 core MX input')
+    counts = (len(commands), len(flags), len(dict(constants)))
+    if types or counts not in ((344, 12, 830), (657, 19, 1386), (676, 19, 1408)):
+        raise ValueError(f'Unsupported GLAD core MX input: {counts}')
     return commands, flags, constants
 
 
 def read_sdk(include, source):
     record = json.loads(BASELINE.read_text(encoding='utf-8'))['generatedInputs']['GLAD']
-    for path in [include / 'glad/gl.h', include / 'KHR/khrplatform.h', source]:
-        if hashlib.sha256(path.read_bytes()).hexdigest() != record['files'].get(path.name):
-            raise ValueError(f'Unexpected GLAD 2.0.8 generated input: {path}')
-    return parse((include / 'glad/gl.h').read_text(encoding='utf-8'))
+    paths = [include / 'glad/gl.h', include / 'KHR/khrplatform.h', source]
+    hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
+    if hashes not in (record['files'], CORE_46):
+        lf = {p.name: hashlib.sha256(p.read_bytes().replace(b'\r\n', b'\n')).hexdigest() for p in paths}
+        if lf != EXTENDED_46_LF:
+            raise ValueError(f'Unexpected GLAD 2.0.8 generated input: {hashes}')
+    header = paths[0].read_text(encoding='utf-8')
+    commands, flags, constants = parse(header)
+    extensions = extension_flags(header)
+    # A promoted command may appear in both core and extension loaders.
+    # Some extensions only define constants and do not have a loader.
+    loaders = re.findall(r'^static void glad_gl_load_GL_(\w+)\([^\n]+\n(.*?)^}',
+                         source.read_text(encoding='utf-8'), re.M | re.S)
+    since, providers = {}, {}
+    for flag, block in loaders:
+        if flag not in flags and flag not in extensions:
+            raise ValueError(f'Unknown GLAD loader: {flag}')
+        for name in re.findall(r'^    context->(\w+) = ', block, re.M):
+            if flag in flags:
+                since.setdefault(name, flag)
+            else:
+                providers.setdefault(name, []).append(flag)
+    if ([name for name, _ in loaders if name in flags] != flags or
+            since.keys() | providers.keys() != {cmd.name for cmd in commands}):
+        raise ValueError('GLAD loaders disagree with the dispatch table')
+    commands = [replace(cmd, since=since.get(cmd.name, ''), extensions=tuple(providers.get(cmd.name, ())))
+                for cmd in commands]
+    return commands, flags, constants, extensions
+
+
+def command_available(cmd):
+    sources = ([cmd.since] if cmd.since else []) + list(cmd.extensions)
+    condition = ' || '.join(f'gl->{source}' for source in sources)
+    return f'({condition}) && gl->{cmd.name}'
+
+
+def profile(flags):
+    return '.'.join(flags[-1].split('_')[1:])
 
 
 def generate(sdk, template):
-    commands, flags, constants = sdk
-    c = ['/* Generated from glad/gl.h, OpenGL 3.3 core MX. */',
+    commands, flags, constants, extensions = sdk
+    version = profile(flags)
+    c = [f'/* Generated from glad/gl.h, OpenGL {version} core MX. */',
          '_Static_assert(sizeof(GLintptr) == sizeof(intptr_t), "GLintptr");',
          '_Static_assert(sizeof(GLsizeiptr) == sizeof(ptrdiff_t), "GLsizeiptr");',
          '_Static_assert(sizeof(GLuint64) == 8, "GLuint64");',
          'static const char *missing_command(const GladGLContext *gl)', '{']
-    c.extend(f'    if (!gl->{cmd.name}) return "gl{cmd.name}";' for cmd in commands)
+    c.extend(f'    if (gl->{cmd.since} && !gl->{cmd.name}) return "gl{cmd.name}";' for cmd in commands if cmd.since)
     c.extend(['    return NULL;', '}', '', 'XL_EXPORT int xl_gl_feature(void *table, int version)', '{',
               '    const GladGLContext *gl = table;', '    switch (version) {'])
     for flag in flags:
         _, major, minor = flag.split('_')
         c.append(f'    case {int(major) * 10000 + int(minor)}: return gl->{flag};')
     c.extend(['    default: return 0;', '    }', '}', ''])
-    xl = ['// Generated from GLAD 2.0.8 gl:core=3.3 --mx.']
-    xl.extend(f'export typedef {name} = {kind}' for name, kind in SCALARS.items() if kind)
+    c.extend(['XL_EXPORT int xl_gl_loaded_extension(void *table, const char *name)', '{',
+              '    const GladGLContext *gl = table;', '    (void)gl;', '    (void)name;'])
+    c.extend(f'    if (!strcmp(name, "GL_{flag}")) return gl->{flag};' for flag in extensions)
+    c.extend(['    return 0;', '}', ''])
+    c.extend(['XL_EXPORT int xl_gl_has_command(const GladGLContext *gl, const char *name)', '{'])
+    c.extend(f'    if (!strcmp(name, "gl{cmd.name}")) return {command_available(cmd)};'
+             for cmd in commands)
+    c.extend(['    return 0;', '}', ''])
+    major, minor = version.split('.')
+    xl = [f'// Generated from GLAD 2.0.8 gl:core={version} --mx.',
+          f'export const int GLAD_CORE_VERSION = {major}000{minor}']
+    xl.extend(f'export typedef {name} = {kind}' for name, kind in SCALARS.items()
+              if kind and (name != 'GLDEBUGPROC' or version == '4.6')
+              and (name != 'GLuint64EXT' or extensions))
     xl.append('')
     for name, value in constants:
         number = int(value, 0)
@@ -111,13 +180,22 @@ def generate(sdk, template):
         prefix = 'return ' if ret else ''
         cast = '(void *)' if ret == 'point' else ''
         params = ', '.join(['void *table', *c_args])
-        c.extend([f'XL_EXPORT {c_ret} xl_gl_call_{cmd.name}({params})', '{',
-                  f'    {prefix}{cast}((GladGLContext *)table)->{cmd.name}({", ".join(arguments)});',
+        _, major, minor = (cmd.since or 'VERSION_0_0').split('_')
+        checked = 'self.checked()'
+        c.extend([f'XL_EXPORT {c_ret} xl_gl_call_{cmd.name}({params})', '{'])
+        if cmd.extensions or int(major) >= 4:
+            if cmd.extensions:
+                checked = f'self.requireCommand("gl{cmd.name}")'
+            else:
+                checked = f'self.requireVersion({major}000{minor}, "gl{cmd.name} requires OpenGL {major}.{minor}")'
+            fallback = 'return 0;' if ret else 'return;'
+            c.append(f'    if (!((GladGLContext *)table)->{cmd.name}) {fallback}')
+        c.extend([f'    {prefix}{cast}((GladGLContext *)table)->{cmd.name}({", ".join(arguments)});',
                   '}', ''])
         suffix = f' as {ret}' if ret else ''
         xl_params = ', '.join(['point table', *xl_args])
         xl.append(f'extern "xl_gl_call_{cmd.name}" @no_raise func _gl{cmd.name}({xl_params}){suffix}')
-        actuals = ', '.join(['self.checked()', *names])
+        actuals = ', '.join([checked, *names])
         methods.extend([f'    func gl{cmd.name}({", ".join(xl_args)}){suffix}',
                         f'        {prefix}_gl{cmd.name}({actuals})', '    end', ''])
     if template.count(MARKER) != 1:

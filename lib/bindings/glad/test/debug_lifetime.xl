@@ -1,0 +1,60 @@
+import glad
+
+func markers(glad.GL gl)
+    gl.glDebugMessageControl(glad.GL_DONT_CARE, glad.GL_DONT_CARE, glad.GL_DONT_CARE, 0, null, glad.GL_FALSE)
+    gl.glDebugMessageControl(glad.GL_DEBUG_SOURCE_APPLICATION, glad.GL_DEBUG_TYPE_MARKER, glad.GL_DONT_CARE, 0, null, glad.GL_TRUE)
+end
+
+func mark(glad.GL gl, c_uint id, bytes text)
+    auto buffer = glad.Memory(text.length)
+    buffer.write(0, text)
+    gl.glDebugMessageInsert(glad.GL_DEBUG_SOURCE_APPLICATION, glad.GL_DEBUG_TYPE_MARKER, id,
+        glad.GL_DEBUG_SEVERITY_NOTIFICATION, c_int(text.length), buffer.pointer())
+    buffer.close()
+end
+
+func main(...)
+    auto a = glad.Context(32, 32, "A", false, null, 4, 3, true)
+    auto b = glad.Context(32, 32, "B", false, a, 4, 3, true)
+    auto left = a.api()
+    auto right = b.api()
+    markers(left)
+    markers(right)
+    a.startDebug()
+    b.startDebug()
+    mark(left, 1, b"left")
+    mark(right, 2, b"right")
+    assert a.debugPending() == 1 and b.debugPending() == 1
+    glad.DebugHandler again = func(glad.DebugMessage message)
+        assert message.id == 1
+        mark(left, 3, b"reenter")
+    end
+    assert a.drainDebug(again, 0) == 0
+    assert a.drainDebug(again) == 1
+    assert a.debugPending() == 1
+    glad.DebugHandler failed = func(glad.DebugMessage message)
+        assert message.data == b"reenter"
+        throw ValueError "debug handler"
+    end
+    bool caught = false
+    try
+        a.drainDebug(failed)
+    catch ValueError error
+        caught = true
+    end
+    assert caught and a.debugPending() == 0
+    mark(left, 4, b"after")
+    mark(left, 5, b"unused")
+    glad.DebugHandler shutdown = func(glad.DebugMessage message)
+        a.close()
+        assert message.id == 4 and message.data == b"after"
+    end
+    assert a.drainDebug(shutdown) == 1
+    auto saved = b.readDebug()
+    if saved == null then throw RuntimeError "Lost second context message" end
+    assert saved.data == b"right" and saved.id == 2
+    assert right.glGetError() == glad.GL_NO_ERROR
+    b.close()
+    b.close()
+    print("GLAD debug lifetime ok")
+end

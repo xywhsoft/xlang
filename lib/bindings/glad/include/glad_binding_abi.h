@@ -2,11 +2,18 @@
 #define XL_GLAD_BINDING_ABI_H
 
 #include <stddef.h>
+#include <stdint.h>
 
 typedef void *(*xl_gl_resolver)(void *user, const char *name);
 const char *xl_gl_proc_name(const char *name);
 int xl_gl_load(void *handle, xl_gl_resolver resolver, void *user);
 void xl_gl_shader_source(void *table, unsigned int shader, const char *text, size_t length);
 void xl_gl_write(void *destination, const char *bytes, size_t length);
+
+int xl_gl_debug_start(void *handle, int capacity, int width, int synchronous);
+void xl_gl_debug_stop(void *handle);
+uint64_t xl_gl_debug_count(void *handle, int dropped);
+void xl_gl_debug_pop(void *handle, void **data, unsigned int *source, unsigned int *type,
+                     unsigned int *id, unsigned int *severity, int *size, int *length);
 
 #endif

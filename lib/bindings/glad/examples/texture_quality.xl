@@ -1,0 +1,45 @@
+import glad
+
+// Cap anisotropy at the driver's limit. A core 3.3 context without the
+// optional feature still gets trilinear mipmap filtering.
+func setQuality(glad.GL gl, c_float requested) as c_float
+    gl.glTexParameteri(glad.GL_TEXTURE_2D, glad.GL_TEXTURE_MIN_FILTER, c_int(glad.GL_LINEAR_MIPMAP_LINEAR))
+    gl.glTexParameteri(glad.GL_TEXTURE_2D, glad.GL_TEXTURE_MAG_FILTER, c_int(glad.GL_LINEAR))
+    bool supported = gl.hasVersion(4, 6) or gl.loadedExtension("GL_EXT_texture_filter_anisotropic") or gl.loadedExtension("GL_ARB_texture_filter_anisotropic")
+    if not supported then return 1 end
+    auto value = glad.Memory(4)
+    gl.glGetFloatv(glad.GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, value.pointer())
+    c_float limit = value.readFloat()
+    assert limit >= 1
+    c_float level = requested
+    if level < 1 then level = 1 end
+    if level > limit then level = limit end
+    gl.glTexParameterf(glad.GL_TEXTURE_2D, glad.GL_TEXTURE_MAX_ANISOTROPY_EXT, level)
+    gl.glGetTexParameterfv(glad.GL_TEXTURE_2D, glad.GL_TEXTURE_MAX_ANISOTROPY_EXT, value.pointer())
+    assert value.readFloat() == level
+    return level
+end
+
+func main(...)
+    auto window = glad.Context(32, 32, "Texture settings", false)
+    try
+        auto gl = window.api()
+        auto id = glad.Memory(4)
+        gl.glGenTextures(1, id.pointer())
+        try
+            gl.glBindTexture(glad.GL_TEXTURE_2D, id.readUInt())
+            gl.glTexImage2D(glad.GL_TEXTURE_2D, 0, c_int(glad.GL_RGBA8), 128, 128, 0, glad.GL_RGBA, glad.GL_UNSIGNED_BYTE, null)
+            gl.glGenerateMipmap(glad.GL_TEXTURE_2D)
+            assert setQuality(gl, 0) == 1
+            c_float quality = setQuality(gl, 8)
+            if (env.get("XLANG_GLAD_REPORT") ?? "") == "1" then println("Anisotropy", quality) end
+            assert quality >= 1 and quality <= 8
+        finally
+            gl.glDeleteTextures(1, id.pointer())
+        end
+        assert gl.glGetError() == glad.GL_NO_ERROR
+    finally
+        window.close()
+    end
+    print("GLAD texture quality ok")
+end

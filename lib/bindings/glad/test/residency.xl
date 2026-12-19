@@ -1,0 +1,61 @@
+import glad
+
+func textures(glad.GL gl, c_uint texture)
+    uint64 handle = gl.glGetTextureHandleARB(texture)
+    assert handle != uint64(0)
+    assert gl.glGetTextureHandleARB(texture) == handle
+    assert gl.glIsTextureHandleResidentARB(handle) == glad.GL_FALSE
+    gl.glMakeTextureHandleResidentARB(handle)
+    try
+        assert gl.glIsTextureHandleResidentARB(handle) == glad.GL_TRUE
+    finally
+        gl.glMakeTextureHandleNonResidentARB(handle)
+    end
+    assert gl.glIsTextureHandleResidentARB(handle) == glad.GL_FALSE
+end
+
+func images(glad.GL gl, c_uint texture)
+    uint64 handle = gl.glGetImageHandleARB(texture, 0, glad.GL_FALSE, 0, glad.GL_RGBA8)
+    assert handle != uint64(0)
+    assert gl.glIsImageHandleResidentARB(handle) == glad.GL_FALSE
+    gl.glMakeImageHandleResidentARB(handle, glad.GL_READ_ONLY)
+    try
+        assert gl.glIsImageHandleResidentARB(handle) == glad.GL_TRUE
+    finally
+        gl.glMakeImageHandleNonResidentARB(handle)
+    end
+    assert gl.glIsImageHandleResidentARB(handle) == glad.GL_FALSE
+end
+
+func main(...)
+    auto window = glad.Context(32, 32, "Bindless textures", false)
+    auto gl = window.api()
+    bool report = (env.get("XLANG_GLAD_REPORT") ?? "") == "1"
+    if gl.hasCommand("glGetTextureHandleARB") then
+        assert gl.loadedExtension("GL_ARB_bindless_texture")
+        auto id = glad.Memory(4)
+        gl.glGenTextures(1, id.pointer())
+        try
+            gl.glBindTexture(glad.GL_TEXTURE_2D, id.readUInt())
+            gl.glTexParameteri(glad.GL_TEXTURE_2D, glad.GL_TEXTURE_MIN_FILTER, c_int(glad.GL_LINEAR))
+            gl.glTexImage2D(glad.GL_TEXTURE_2D, 0, c_int(glad.GL_RGBA8), 4, 4, 0, glad.GL_RGBA, glad.GL_UNSIGNED_BYTE, null)
+            textures(gl, id.readUInt())
+            images(gl, id.readUInt())
+            if report then println("Resident texture and image verified") end
+        finally
+            gl.glDeleteTextures(1, id.pointer())
+        end
+    else
+        bool refused = false
+        try
+            gl.glGetTextureHandleARB(0)
+        catch RuntimeError e
+            refused = true
+        end
+        assert refused
+        if report then println("Unsupported texture handle rejected") end
+    end
+    assert gl.glGetError() == glad.GL_NO_ERROR
+    window.close()
+    print("GLAD bindless availability ok")
+end

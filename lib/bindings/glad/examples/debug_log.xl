@@ -1,0 +1,31 @@
+import glad
+
+// Read an application marker on the same thread that owns the context.
+func main(...)
+    auto window = glad.Context(32, 32, "Debug log", false, null, 4, 3, true)
+    try
+        auto gl = window.api()
+        auto field = glad.Memory(16)
+        gl.glGetIntegerv(glad.GL_MAX_DEBUG_MESSAGE_LENGTH, field.pointer())
+        auto message = glad.Memory(int(field.readInt()))
+        gl.glEnable(glad.GL_DEBUG_OUTPUT)
+        gl.glEnable(glad.GL_DEBUG_OUTPUT_SYNCHRONOUS)
+        gl.glDebugMessageControl(glad.GL_DONT_CARE, glad.GL_DONT_CARE, glad.GL_DONT_CARE, 0, null, glad.GL_FALSE)
+        gl.glDebugMessageControl(glad.GL_DEBUG_SOURCE_APPLICATION, glad.GL_DEBUG_TYPE_MARKER, glad.GL_DONT_CARE, 0, null, glad.GL_TRUE)
+
+        // Drain earlier driver diagnostics before inserting our marker.
+        while gl.glGetDebugMessageLog(1, c_int(message.size()), null, null, null, null, null, message.pointer()) != 0
+        end
+        message.write(0, b"pass 1")
+        gl.glDebugMessageInsert(glad.GL_DEBUG_SOURCE_APPLICATION, glad.GL_DEBUG_TYPE_MARKER, 42, glad.GL_DEBUG_SEVERITY_NOTIFICATION, 6, message.pointer())
+        message.write(0, b"------")
+        assert gl.glGetDebugMessageLog(1, c_int(message.size()), field.pointer(), field.pointer(4), field.pointer(8), null, field.pointer(12), message.pointer()) == 1
+        assert field.readUInt() == glad.GL_DEBUG_SOURCE_APPLICATION
+        assert field.readUInt(4) == glad.GL_DEBUG_TYPE_MARKER and field.readUInt(8) == 42
+        assert field.readInt(12) == 7 and message.read(0, 7) == b"pass 1\0"
+        assert gl.glGetError() == glad.GL_NO_ERROR
+        print("GLAD debug log ok")
+    finally
+        window.close()
+    end
+end

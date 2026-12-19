@@ -1,0 +1,52 @@
+import glad
+
+func main(...)
+    auto window = glad.Context(24, 24, "Extension loader", false)
+    auto gl = window.api()
+    bool report = (env.get("XLANG_GLAD_REPORT") ?? "") == "1"
+    for feature in ["GL_ARB_bindless_texture",
+                    "GL_ARB_buffer_storage",
+                    "GL_ARB_compute_shader",
+                    "GL_ARB_direct_state_access",
+                    "GL_ARB_gl_spirv",
+                    "GL_ARB_multi_draw_indirect",
+                    "GL_ARB_parallel_shader_compile",
+                    "GL_ARB_shader_storage_buffer_object",
+                    "GL_ARB_texture_filter_anisotropic",
+                    "GL_ARB_texture_storage",
+                    "GL_EXT_texture_filter_anisotropic",
+                    "GL_KHR_debug",
+                    "GL_KHR_parallel_shader_compile"]
+        assert gl.loadedExtension(feature) == gl.hasExtension(feature)
+        if report and gl.loadedExtension(feature) then println(feature) end
+    end
+    assert not gl.loadedExtension("GL_EXAMPLE_missing")
+    assert not gl.loadedExtension("KHR_debug")
+    bool khr = gl.hasCommand("glMaxShaderCompilerThreadsKHR")
+    bool arb = gl.hasCommand("glMaxShaderCompilerThreadsARB")
+    if khr or arb then
+        if khr then
+            assert gl.loadedExtension("GL_KHR_parallel_shader_compile")
+            gl.glMaxShaderCompilerThreadsKHR(2)
+        end
+        if arb then
+            assert gl.loadedExtension("GL_ARB_parallel_shader_compile")
+            gl.glMaxShaderCompilerThreadsARB(2)
+        end
+        c_uint shader = gl.glCreateShader(glad.GL_VERTEX_SHADER)
+        gl.shaderSource(shader, "#version 330 core\nvoid main() { gl_Position = vec4(0.0, 0.0, 0.0, 1.0); }")
+        gl.glCompileShader(shader)
+        auto status = glad.Memory(4)
+        gl.glGetShaderiv(shader, glad.GL_COMPLETION_STATUS_KHR, status.pointer())
+        assert status.readInt() == 0 or status.readInt() == 1
+        gl.glGetShaderiv(shader, glad.GL_COMPILE_STATUS, status.pointer())
+        assert status.readInt() == 1
+        gl.glGetShaderiv(shader, glad.GL_COMPLETION_STATUS_KHR, status.pointer())
+        assert status.readInt() == 1
+        gl.glDeleteShader(shader)
+        if report then println("Shader compiler", khr, arb) end
+    end
+    assert gl.glGetError() == glad.GL_NO_ERROR
+    window.close()
+    print("GLAD extensions ok")
+end

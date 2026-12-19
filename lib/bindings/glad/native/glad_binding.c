@@ -1,3 +1,10 @@
+#ifndef _WIN32
+#define _GNU_SOURCE
+#include <dlfcn.h>
+#else
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
 #include <glad/gl.h>
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
@@ -18,6 +25,7 @@ typedef struct {
     GLFWwindow *window;
     GladGLContext gl;
     int version;
+    struct xl_debug_queue *debug;
 } xl_gl_context;
 
 static unsigned int windows;
@@ -26,14 +34,15 @@ XL_EXPORT void xl_gl_destroy(xl_gl_context *context)
 {
     if (!context) return;
     if (context->window) {
+        xl_gl_debug_stop(context);
         glfwDestroyWindow(context->window);
         if (--windows == 0) glfwTerminate();
     }
     free(context);
 }
 
-XL_EXPORT xl_gl_context *xl_gl_create_shared(int width, int height, const char *title, int visible,
-                                             xl_gl_context *shared)
+XL_EXPORT xl_gl_context *xl_gl_create_version(int width, int height, const char *title, int visible,
+                                              xl_gl_context *shared, int major, int minor, int debug)
 {
     xl_gl_context *context = calloc(1, sizeof(*context));
     if (!context) return NULL;
@@ -42,9 +51,10 @@ XL_EXPORT xl_gl_context *xl_gl_create_shared(int width, int height, const char *
         return NULL;
     }
     glfwDefaultWindowHints();
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, major);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, minor);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+    glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, debug ? GLFW_TRUE : GLFW_FALSE);
     glfwWindowHint(GLFW_VISIBLE, visible ? GLFW_TRUE : GLFW_FALSE);
     GLFWwindow *previous = glfwGetCurrentContext();
     context->window = glfwCreateWindow(width, height, title, NULL, shared ? shared->window : NULL);
@@ -57,12 +67,18 @@ XL_EXPORT xl_gl_context *xl_gl_create_shared(int width, int height, const char *
     glfwMakeContextCurrent(context->window);
     if (glfwGetCurrentContext() == context->window)
         context->version = gladLoadGLContext(&context->gl, glfwGetProcAddress);
-    if (!context->version || !context->gl.VERSION_3_3 || missing_command(&context->gl)) {
+    if (context->version < GLAD_MAKE_VERSION(major, minor) || !context->gl.VERSION_3_3 || missing_command(&context->gl)) {
         xl_gl_destroy(context);
         if (previous && windows) glfwMakeContextCurrent(previous);
         return NULL;
     }
     return context;
+}
+
+XL_EXPORT xl_gl_context *xl_gl_create_shared(int width, int height, const char *title, int visible,
+                                             xl_gl_context *shared)
+{
+    return xl_gl_create_version(width, height, title, visible, shared, 3, 3, 0);
 }
 
 XL_EXPORT xl_gl_context *xl_gl_create(int width, int height, const char *title, int visible)
@@ -123,6 +139,29 @@ XL_EXPORT void *xl_gl_table(xl_gl_context *context)
     }
     return &context->gl;
 }
+
+#ifdef GL_VERSION_4_3
+/* A driver can already have queued a call on a worker thread at detach.
+ * Leave callback code mapped if an embedded host retires the extension. */
+static int pin_debug_provider(void)
+{
+    static const char anchor;
+#ifdef _WIN32
+    HMODULE module;
+    return GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
+                              (LPCSTR)&anchor, &module) != 0;
+#else
+    Dl_info info;
+    if (!dladdr(&anchor, &info)) return 0;
+    void *provider = dlopen(info.dli_fname, RTLD_NOW | RTLD_LOCAL | RTLD_NODELETE);
+    if (!provider) return 0;
+    dlclose(provider);
+    return 1;
+#endif
+}
+#endif
+
+#include "glad_debug.inc"
 
 static GladGLContext *current(xl_gl_context *context)
 {

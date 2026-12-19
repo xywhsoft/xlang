@@ -1,0 +1,42 @@
+import glad
+
+func markers(glad.GL gl)
+    gl.glDebugMessageControl(glad.GL_DONT_CARE, glad.GL_DONT_CARE, glad.GL_DONT_CARE, 0, null, glad.GL_FALSE)
+    gl.glDebugMessageControl(glad.GL_DEBUG_SOURCE_APPLICATION, glad.GL_DEBUG_TYPE_MARKER, glad.GL_DONT_CARE, 0, null, glad.GL_TRUE)
+end
+
+func mark(glad.GL gl, c_uint id, bytes text)
+    auto buffer = glad.Memory(text.length)
+    buffer.write(0, text)
+    gl.glDebugMessageInsert(glad.GL_DEBUG_SOURCE_APPLICATION, glad.GL_DEBUG_TYPE_MARKER, id,
+        glad.GL_DEBUG_SEVERITY_NOTIFICATION, c_int(text.length), buffer.pointer())
+    buffer.close()
+end
+
+// Tag a frame and handle captured driver messages on the rendering thread.
+func main(...)
+    auto window = glad.Context(64, 64, "Frame markers", false, null, 4, 3, true)
+    try
+        auto gl = window.api()
+        markers(gl)
+        window.startDebug()
+        mark(gl, 41, b"begin frame")
+        gl.glClearColor(0.1, 0.2, 0.3, 1.0)
+        gl.glClear(glad.GL_COLOR_BUFFER_BIT)
+        mark(gl, 42, b"end frame")
+        glad.DebugHandler checkFrame = func(glad.DebugMessage event)
+            assert event.source == glad.GL_DEBUG_SOURCE_APPLICATION
+            assert event.kind == glad.GL_DEBUG_TYPE_MARKER and not event.truncated()
+            if event.id == 41 then
+                assert event.data == b"begin frame"
+            else
+                assert event.id == 42 and event.data == b"end frame"
+            end
+        end
+        assert window.drainDebug(checkFrame) == 2 and window.debugDropped() == 0
+        window.stopDebug()
+        print("GLAD debug events ok")
+    finally
+        window.close()
+    end
+end

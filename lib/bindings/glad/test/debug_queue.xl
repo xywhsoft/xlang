@@ -1,0 +1,70 @@
+import glad
+
+func markers(glad.GL gl)
+    gl.glDebugMessageControl(glad.GL_DONT_CARE, glad.GL_DONT_CARE, glad.GL_DONT_CARE, 0, null, glad.GL_FALSE)
+    gl.glDebugMessageControl(glad.GL_DEBUG_SOURCE_APPLICATION, glad.GL_DEBUG_TYPE_MARKER, glad.GL_DONT_CARE, 0, null, glad.GL_TRUE)
+end
+
+func mark(glad.GL gl, c_uint id, bytes text)
+    auto buffer = glad.Memory(text.length)
+    buffer.write(0, text)
+    gl.glDebugMessageInsert(glad.GL_DEBUG_SOURCE_APPLICATION, glad.GL_DEBUG_TYPE_MARKER, id,
+        glad.GL_DEBUG_SEVERITY_NOTIFICATION, c_int(text.length), buffer.pointer())
+    buffer.close()
+end
+
+func main(...)
+    auto w = glad.Context(24, 24, "Queue", false, null, 4, 3, true)
+    auto gl = w.api()
+    markers(gl)
+    gl.glDisable(glad.GL_DEBUG_OUTPUT)
+    gl.glDisable(glad.GL_DEBUG_OUTPUT_SYNCHRONOUS)
+    bool rejected = false
+    try
+        w.startDebug(0)
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+    w.startDebug(2, 4)
+    assert gl.glIsEnabled(glad.GL_DEBUG_OUTPUT) != 0
+    assert gl.glIsEnabled(glad.GL_DEBUG_OUTPUT_SYNCHRONOUS) != 0
+    rejected = false
+    try
+        w.startDebug()
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
+    mark(gl, 1, b"alpha")
+    mark(gl, 2, b"beta")
+    mark(gl, 3, b"gamma")
+    assert w.debugPending() == 2 and w.debugDropped() == 1
+    auto first = w.readDebug()
+    if first == null then throw RuntimeError "Expected first GL message" end
+    assert first.id == 1 and first.data == b"alph" and first.truncated()
+    assert first.originalLength == 5 and first.severity == glad.GL_DEBUG_SEVERITY_NOTIFICATION
+    mark(gl, 4, b"next")
+    auto second = w.readDebug()
+    if second == null then throw RuntimeError "Expected second GL message" end
+    assert second.id == 2 and second.data == b"beta" and not second.truncated()
+    auto third = w.readDebug()
+    if third == null then throw RuntimeError "Expected wrapped GL message" end
+    assert third.id == 4 and third.data == b"next" and w.debugDropped() == 1
+    assert w.readDebug() == null
+    w.stopDebug()
+    w.stopDebug()
+    assert gl.glIsEnabled(glad.GL_DEBUG_OUTPUT) == 0
+    assert gl.glIsEnabled(glad.GL_DEBUG_OUTPUT_SYNCHRONOUS) == 0
+    assert gl.glGetError() == glad.GL_NO_ERROR
+    w.startDebug(4, 128, false)
+    assert gl.glIsEnabled(glad.GL_DEBUG_OUTPUT_SYNCHRONOUS) == 0
+    mark(gl, 5, b"async")
+    gl.glFinish()
+    w.stopDebug()
+    w.startDebug()
+    assert w.debugPending() == 0 and w.debugDropped() == 0
+    w.close()
+    assert first.data == b"alph"
+    print("GLAD debug queue ok")
+end
