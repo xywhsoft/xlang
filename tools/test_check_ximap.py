@@ -17,12 +17,12 @@ class ImapMapping(unittest.TestCase):
 
     def test_wire_scope(self):
         mapping, constants = language_mapping(self.source, self.header, self.table)
-        self.assertEqual(len(mapping), 33)
-        self.assertEqual(sum(len(item["overloads"]) for item in mapping.values()), 94)
+        self.assertEqual(len(mapping), 36)
+        self.assertEqual(sum(len(item["overloads"]) for item in mapping.values()), 101)
         self.assertEqual(sum(sig["direct"] for item in mapping.values() for sig in item["overloads"]), 3)
-        self.assertNotIn("xrtImapStringWrite", mapping)
-        self.assertNotIn("xrtImapQuoteWrite", mapping)
-        self.assertNotIn("xrtImapCommandWrite", mapping)
+        self.assertIn("xrtImapStringWrite", mapping)
+        self.assertIn("xrtImapQuoteWrite", mapping)
+        self.assertIn("xrtImapCommandWrite", mapping)
         self.assertEqual(len(constants), 54)
 
     def test_reject_source_drift(self):

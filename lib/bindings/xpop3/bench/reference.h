@@ -11,5 +11,6 @@ typedef struct Pop3Sample {
 
 void xpop3SampleHeap(Pop3Sample* sample);
 int xpop3Reference(size_t count, int scenario, Pop3Sample* sample);
+int xpop3BufferReference(size_t count, bool query, Pop3Sample* sample);
 
 #endif

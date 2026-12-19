@@ -154,4 +154,62 @@ static inline int xl6MailDotLine(xbytesview line, int* status, xbytesview* data)
     return 0;
 }
 
+static inline int xl6MailWordEncodeWrite(xstrview text, uint32 encoding, void* output, size_t capacity, size_t* length)
+{
+    return xrtMailWordEncodeWrite(text, (xmailwordencoding)encoding, output, capacity, length);
+}
+
+static inline int xl6MailWordDecodeWrite(xstrview text, uint32 flags, void* output, size_t capacity, size_t* length)
+{
+    return xrtMailWordDecodeWrite(text, flags, output, capacity, length);
+}
+
+static inline int xl6MailAddressWrite(xstrview name, xstrview address, uint32 encoding, uint32 flags,
+    void* output, size_t capacity, size_t* length)
+{
+    return xrtMailAddressWrite(name, address, (xmailwordencoding)encoding, flags, output, capacity, length);
+}
+
+static inline int xl6MailAddressListWrite(const xmailaddress* list, size_t count, uint32 encoding, uint32 flags,
+    void* output, size_t capacity, size_t* length)
+{
+    return xrtMailAddressListWrite(list, count, (xmailwordencoding)encoding, flags, output, capacity, length);
+}
+
+static inline int xl6MailDateWrite(int64 time, int offset, void* output, size_t capacity, size_t* length)
+{
+    return xrtMailDateWrite(time, offset, output, capacity, length);
+}
+
+static inline int xl6MailMessageIdWrite(xstrview right, void* output, size_t capacity, size_t* length)
+{
+    return xrtMailMessageIdWrite(right, output, capacity, length);
+}
+
+static inline int xl6MailBoundaryWrite(void* output, size_t capacity, size_t* length)
+{
+    return xrtMailBoundaryWrite(output, capacity, length);
+}
+
+static inline int xl6MailParamWrite(xstrview name, xstrview value, uint32 encoding, void* output, size_t capacity, size_t* length)
+{
+    return xrtMailParamWrite(name, value, (xmailparamencoding)encoding, output, capacity, length);
+}
+
+static inline int xl6MailDotWrite(xbytesview data, bool terminate, void* output, size_t capacity, size_t* length)
+{
+    return xrtMailDotWrite(xl6MailAsText(data), terminate, output, capacity, length);
+}
+
+static inline int xl6MailDotDecodeWrite(xbytesview data, bool requireTerminator, void* output, size_t capacity, size_t* length)
+{
+    return xrtMailDotDecodeWrite(xl6MailAsText(data), requireTerminator, output, capacity, length);
+}
+
+static inline int xl6MailMultipartMarkWrite(xstrview boundary, uint32 mark,
+    void* output, size_t capacity, size_t* length)
+{
+    return xrtMailMultipartMarkWrite(boundary, (xmailmultipartmark)mark, output, capacity, length);
+}
+
 #endif

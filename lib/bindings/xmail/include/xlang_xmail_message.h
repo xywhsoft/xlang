@@ -316,4 +316,41 @@ static inline bool xl6MailMultipartClosed(const XL6MailMultipartCursor* owner)
     return owner->Cursor.Closed;
 }
 
+static inline int xl6MailMessageBodyWrite(const xmailmessageview* message, uint32 transfer, uint32 flags,
+    void* output, size_t capacity, size_t* length)
+{
+    return xrtMailMessageBodyWrite(message, (xmailtransfer)transfer, flags, output, capacity, length);
+}
+
+/* The section is borrowed from the cursor. Before next() and after END
+ * there is no current parameter. Use the native invalid-input path. */
+static inline int xl6MailParamDecodeWrite(const XL6MailParamCursor* owner,
+    void* output, size_t capacity, size_t* length, xbytesview* charset, xbytesview* language)
+{
+    xstrview cs = {0}, lang = {0};
+    const xmailparamview* part = owner->Current.Source.Data ? &owner->Current : NULL;
+    if (!xrtMailParamDecodeWrite(part, output, capacity, length, &cs, &lang)) return 0;
+    *charset = xl6MailAsBytes(cs);
+    *language = xl6MailAsBytes(lang);
+    return 1;
+}
+
+/* END is a normal lookup miss. The upstream API only writes its output
+ * size and metadata for an item, so initialize the empty return explicitly. */
+static inline int xl6MailParamFindWrite(xbytesview parameters, xstrview name,
+    void* output, size_t capacity, int* status, size_t* length, xbytesview* charset,
+    xbytesview* language, size_t* sections, bool* extended, bool* continued)
+{
+    xmailparaminfo info = {0};
+    *length = 0;
+    *status = xrtMailParamFindWrite(xl6MailAsText(parameters), name, output, capacity, length, &info);
+    if (*status == XMAIL_NEXT_ERROR) return -1;
+    *charset = xl6MailAsBytes(info.Charset);
+    *language = xl6MailAsBytes(info.Language);
+    *sections = info.Sections;
+    *extended = info.Extended;
+    *continued = info.Continued;
+    return 0;
+}
+
 #endif

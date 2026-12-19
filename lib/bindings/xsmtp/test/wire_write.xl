@@ -1,0 +1,54 @@
+import "xsmtp" as p
+
+func main(...) as int
+    auto n = p.Smtp.commandWrite("EXT", b"\xff")
+    assert n == c_size(7)
+    auto out = Buffer(513)
+    for size in [0, 7]
+        assert out.resize(size)
+        for i in range(size)
+            assert out.setByte(i, 33)
+        end
+        bool failed = false
+        try
+            p.Smtp.commandWrite("EXT", b"\xff", out)
+        catch Error
+            failed = true
+        end
+        assert failed
+        auto saved = out.toBytes()
+        for i in range(size)
+            assert saved[i] == 33
+        end
+    end
+    assert out.resize(8)
+    assert p.Smtp.commandWrite("EXT", b"\xff", out) == n
+    assert out.toBytes() == b"EXT \xff\r\n\x00"
+    assert p.Smtp.commandWrite("NOOP") == c_size(6)
+    assert p.Smtp.commandWrite("NOOP", "", out) == c_size(6)
+    assert out.resize(7) and out.toBytes() == b"NOOP\r\n\x00"
+
+    auto argument = Buffer(508)
+    assert argument.resize(508) and out.resize(513)
+    for i in range(508)
+        assert argument.setByte(i, 65)
+    end
+    assert p.Smtp.commandWrite("X", argument.toBytes(), out) == c_size(512)
+    bytes wire = out.toBytes()
+    assert wire[510] == 13 and wire[511] == 10 and wire[512] == 0
+    for trial in range(2)
+        bool denied = false
+        try
+            if trial == 0 then
+                p.Smtp.commandWrite("XX", argument.toBytes(), out)
+            else
+                p.Smtp.commandWrite("NOOP", "x\r\ny", out)
+            end
+        catch Error
+            denied = true
+        end
+        assert denied and out.toBytes() == wire
+    end
+    println("xsmtp caller buffer, wire limits and retry passed")
+    return 0
+end

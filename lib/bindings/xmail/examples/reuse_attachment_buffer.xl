@@ -1,0 +1,21 @@
+import "xmail" as mail
+
+func main(...) as int
+    // 文本输出需要额外一个字节保存结尾的零。查询返回有效内容的字节数。
+    bytes payload = b"A\x00B\xff"
+    auto count = mail.base64Write(payload, c_size(0))
+    auto scratch = Buffer(int(count) + 1)
+    assert scratch.resize(int(count) + 1)
+    assert mail.base64Write(payload, c_size(0), scratch) == count
+    assert scratch.resize(int(count))
+    auto encoded = encoding.decodeUtf8(scratch.toBytes())
+    assert encoded == "QQBC/w==\r\n"
+
+    // 解码得到二进制数据，允许嵌入零，不需要额外的结尾字节。
+    auto needed = mail.base64DecodeWrite(encoded)
+    assert scratch.resize(int(needed))
+    assert mail.base64DecodeWrite(encoded, scratch) == needed
+    assert scratch.toBytes() == payload
+    println("encoded", int(count), "decoded", int(needed))
+    return 0
+end

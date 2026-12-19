@@ -8,7 +8,9 @@ import subprocess
 from check_xhttp_client import BINDINGS, verify
 
 
-CONTRACTS = {"content_contract": "xmail content passed",
+CONTRACTS = {
+    "write_buffer": "xmail 22 buffer writers and parameter metadata passed",
+    "content_contract": "xmail content passed",
              "content_failures": "xmail errors and allocation recovery passed",
              "fields_contract": "xmail fields, addresses, MIME parameters and wire passed",
              "message_contract": "xmail message, independent cursors and binary parts passed",
@@ -24,7 +26,10 @@ CONTRACTS = {"content_contract": "xmail content passed",
              "stream_failures": "xmail stream callback errors, retry, reentry and close passed",
              "stream_allocations": "xmail stream callback allocation recovery passed"}
 NATIVE_CONTROLS = {"write_controls": ("write_peer.c", "mail native write controls passed")}
-EXAMPLES = {"compose_header": "Weekly report",
+EXAMPLES = {
+    "reuse_attachment_buffer": "encoded 10 decoded 4",
+    "write_filename": "café.txt sections 2",
+    "compose_header": "Weekly report",
             "encode_attachment": "attachment bytes 4 encoded bytes 10",
             "convert_body": "café",
             "read_parameter": "café.txt",

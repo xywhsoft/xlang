@@ -132,3 +132,24 @@ int ximapReference(size_t count, int scenario, ImapSample* sample)
     sample->Reallocations -= before.Reallocations;
     return 1;
 }
+
+int ximapBufferReference(size_t count, bool query, ImapSample* sample)
+{
+    const xstrview verb = {"SELECT", 6}, arguments = {"INBOX", 5};
+    const xstrview tag = {"A1", 2};
+    char storage[64];
+    char* output = query ? NULL : storage;
+    size_t capacity = query ? 0 : sizeof(storage);
+    ImapSample before, after;
+    ximapSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        size_t length = 0;
+        if (!xrtImapCommandWrite(tag, verb, arguments, 0, output, capacity, &length) || length != 17) return 0;
+    }
+    sample->Elapsed = xrtTimer() - start;
+    ximapSampleHeap(&after);
+    sample->Allocations = after.Allocations - before.Allocations;
+    sample->Reallocations = after.Reallocations - before.Reallocations;
+    return 1;
+}

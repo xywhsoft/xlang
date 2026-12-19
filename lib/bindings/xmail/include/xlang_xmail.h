@@ -57,4 +57,45 @@ static inline int xl6MailHeader(xstrview name, xstrview value, size_t lineSize, 
     return *output ? 0 : -1;
 }
 
+static inline int xl6MailCrlfWrite(xstrview text, void* output, size_t capacity, size_t* length)
+{
+    return xrtMailCrlfWrite(text, output, capacity, length);
+}
+
+static inline int xl6MailCharsetToUtf8Write(xstrview charset, xbytesview source, void* output, size_t capacity, size_t* length)
+{
+    return xrtMailCharsetToUtf8Write(charset, source, output, capacity, length);
+}
+
+static inline int xl6MailBase64Write(const void* data, size_t size, size_t lineSize, void* output, size_t capacity, size_t* length)
+{
+    return xrtMailBase64Write(data, size, lineSize, output, capacity, length);
+}
+
+static inline int xl6MailBase64DecodeWrite(xstrview text, void* output, size_t capacity, size_t* length)
+{
+    return xrtMailBase64DecodeWrite(text, output, capacity, length);
+}
+
+static inline int xl6MailQpWrite(const void* data, size_t size, size_t lineSize, uint32 flags,
+    void* output, size_t capacity, size_t* length)
+{
+    return xrtMailQpWrite(data, size, lineSize, flags, output, capacity, length);
+}
+
+static inline int xl6MailQpDecodeWrite(xstrview text, uint32 flags, void* output, size_t capacity, size_t* length)
+{
+    return xrtMailQpDecodeWrite(text, flags, output, capacity, length);
+}
+
+static inline int xl6MailHeaderUnfoldWrite(xstrview value, void* output, size_t capacity, size_t* length)
+{
+    return xrtMailHeaderUnfoldWrite(value, output, capacity, length);
+}
+
+static inline int xl6MailHeaderWrite(xstrview name, xstrview value, size_t lineSize, void* output, size_t capacity, size_t* length)
+{
+    return xrtMailHeaderWrite(name, value, lineSize, output, capacity, length);
+}
+
 #endif

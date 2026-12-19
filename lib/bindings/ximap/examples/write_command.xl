@@ -1,0 +1,18 @@
+import "ximap" as imap
+
+func main(...) as int
+    // 将含空格和双引号的邮箱名转成 IMAP 参数。
+    auto output = Buffer(128)
+    assert output.resize(128)
+    auto n = imap.Imap.quoteWrite("Tea \"A\"", output)
+    assert output.resize(int(n))
+    bytes mailbox = output.toBytes()
+
+    // 参数已保存为不可变字节，可以复用缓冲区组装整行。
+    assert output.resize(128)
+    auto size = imap.Imap.commandWrite("A1", "SELECT", mailbox, c_size(0), output)
+    assert output.resize(int(size))
+    assert output.toBytes() == b"A1 SELECT \"Tea \\\"A\\\"\"\r\n"
+    print(encoding.decodeUtf8(output.toBytes()))
+    return 0
+end

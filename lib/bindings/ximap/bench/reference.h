@@ -11,5 +11,6 @@ typedef struct ImapSample {
 
 void ximapSampleHeap(ImapSample* sample);
 int ximapReference(size_t count, int scenario, ImapSample* sample);
+int ximapBufferReference(size_t count, bool query, ImapSample* sample);
 
 #endif

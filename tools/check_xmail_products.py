@@ -238,7 +238,13 @@ def language_mapping(table):
                 calls = shared[1]
             if not re.search(rf"\b{name}\(", calls):
                 raise ValueError(f"wrong native function for {member}")
-            if "@c_output_text" in line or "@c_output_bytes" in line:
+            if name.endswith("Write") and "Buffer? output" in line:
+                if ('Buffer? output=null)' not in line or not re.search(r'@c_span\(\d+,"void\*","size_t"\)', line)
+                        or not re.search(rf"\b{name}\([^;]*\boutput, capacity, length\b", calls)
+                        or not ("@c_output(" in line or "@c_outputs(" in line)):
+                    raise ValueError(f"invalid caller buffer binding for {member}")
+                kind = "optional writable span and checked output length"
+            elif "@c_output_text" in line or "@c_output_bytes" in line:
                 kind = "pointer and length to owned output"
             elif name == "xrtMailTreeParse":
                 kind = "owned tree containing upstream source copy and parts"

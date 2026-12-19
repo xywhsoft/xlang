@@ -1,0 +1,128 @@
+import "xmail" as mail
+
+// Mirror the raw C capacity probes through the public language bindings.
+func produce(int index, Buffer? output) as c_size
+    if index == 0 then return mail.crlfWrite("a\nb", output) end
+    if index == 1 then return mail.charsetToUtf8Write("utf-8", b"body", output) end
+    if index == 2 then return mail.qpWrite(b"A\x00", c_size(0), mail.XMAIL_QP_BINARY, output) end
+    if index == 3 then return mail.qpDecodeWrite("A=00", mail.XMAIL_QP_BINARY, output) end
+    if index == 4 then return mail.base64Write(b"A", c_size(0), output) end
+    if index == 5 then return mail.base64DecodeWrite("QQA=\r\n", output) end
+    if index == 6 then return mail.headerUnfoldWrite("A\r\n B", output) end
+    if index == 7 then return mail.headerWrite("Subject", "A", c_size(0), output) end
+    if index == 8 then return mail.wordEncodeWrite("A", mail.XMAIL_WORD_BASE64, output) end
+    if index == 9 then return mail.wordDecodeWrite("=?UTF-8?B?QQ==?=", mail.XMAIL_WORD_STRICT, output) end
+    if index == 10 then return mail.addressWrite("Alice", "alice@example.org", mail.XMAIL_WORD_Q, mail.XMAIL_ADDRESS_DEFAULT, output) end
+    if index == 11 then
+        array<string> names = ["Alice"]
+        array<string> addresses = ["alice@example.org"]
+        return mail.addressListWrite(names, addresses, -1, mail.XMAIL_WORD_Q, mail.XMAIL_ADDRESS_DEFAULT, output)
+    end
+    if index == 12 then return mail.dateWrite(int64(63839732645000), c_int(28800), output) end
+    if index == 13 then return mail.messageIdWrite("example.org", output) end
+    if index == 14 then return mail.boundaryWrite(output) end
+    bytes params = b"; name*=utf-8'en'caf%C3%A9.txt"
+    if index == 15 then
+        auto cursor = mail.ParamCursor.open(params)
+        try
+            assert cursor.next() == mail.XMAIL_NEXT_ITEM
+            auto n, charset, language = cursor.decodeWrite(output)
+            assert (charset ?? b"") == b"utf-8" and (language ?? b"") == b"en"
+            return n
+        finally
+            cursor.close()
+        end
+    end
+    if index == 16 then
+        auto status, size, cs, lang, sections, extended, continued = mail.Param.findWrite(params, "name", output)
+        assert status == mail.XMAIL_NEXT_ITEM and extended and not continued and sections == c_size(1)
+        assert (cs ?? b"") == b"utf-8" and (lang ?? b"") == b"en"
+        return size
+    end
+    if index == 17 then return mail.paramWrite("name", "file.txt", mail.XMAIL_PARAM_ENCODING_AUTO, output) end
+    if index == 18 then return mail.multipartMarkWrite("Part", mail.XMAIL_MULTIPART_CLOSE, output) end
+    if index == 19 then return mail.dotWrite(b".A\r\n", true, output) end
+    if index == 20 then return mail.dotDecodeWrite(b"..A\r\n.\r\n", true, output) end
+    auto message = mail.MessageView.parse(b"Subject: A\r\n\r\nQQA=\r\n")
+    try
+        return message.bodyWrite(mail.XMAIL_TRANSFER_BASE64, c_uint(0), output)
+    finally
+        message.close()
+    end
+end
+
+func capacity(int index, bytes expected, bool text)
+    int needed = index == 13 ? 46 : (index == 14 ? 44 : expected.length)
+    assert int(produce(index, null)) == needed
+    int exact = needed + (text ? 1 : 0)
+    auto scratch = Buffer(exact + 1)
+    for step in range(4)
+        int size = step == 0 ? 0 : exact + step - 2
+        assert scratch.resize(size)
+        for k in range(size)
+            assert scratch.setByte(k, 33)
+        end
+        if step < 2 then
+            bool failed = false
+            try
+                produce(index, scratch)
+            catch Error e
+                failed = e.domain == "xrt.mail" or e.domain == "xrt.core"
+            end
+            assert failed
+            auto original = scratch.toBytes()
+            for k in range(size)
+                assert original[k] == 33
+            end
+        else
+            assert int(produce(index, scratch)) == needed
+            auto written = scratch.toBytes()
+            if text then assert written[needed] == 0 end
+            if size > exact then assert written[exact] == 33 end
+            assert scratch.resize(needed)
+            auto payload = scratch.toBytes()
+            if index == 13 then
+                auto token, left, right = mail.messageIdParse(encoding.decodeUtf8(payload), mail.XMAIL_ID_DEFAULT)
+                assert left.length > 0 and right == "example.org"
+            elseif index == 14 then
+                assert mail.boundaryValid(encoding.decodeUtf8(payload))
+            else
+                assert payload == expected
+            end
+        end
+    end
+end
+
+func main(...) as int
+    array<bytes> expected = [
+        b"a\r\nb", b"body", b"A=00", b"A\x00", b"QQ==\r\n", b"A\x00", b"A B", b"Subject: A\r\n",
+        b"A", b"A", b"Alice <alice@example.org>", b"Alice <alice@example.org>",
+        b"Tue, 02 Jan 2024 03:04:05 +0800", b"", b"", b"caf\xc3\xa9.txt", b"caf\xc3\xa9.txt",
+        b"; name=file.txt", b"\r\n--Part--\r\n", b"..A\r\n.\r\n", b".A\r\n", b"A\x00"]
+    for index in range(expected.length)
+        capacity(index, expected[index], index != 3 and index != 5 and index < 19)
+    end
+    auto status, size, cs, lang, parts, extended, continued = mail.Param.findWrite(b"; key=value", "missing")
+    assert status == mail.XMAIL_NEXT_END and size == 0 and cs == null and lang == null
+    assert parts == 0 and not extended and not continued
+    auto cursor = mail.ParamCursor.open(b"; key=value")
+    try
+        for step in range(2)
+            if step == 1 then
+                assert cursor.next() == mail.XMAIL_NEXT_ITEM
+                assert cursor.next() == mail.XMAIL_NEXT_END
+            end
+            bool rejected = false
+            try
+                cursor.decodeWrite()
+            catch Error
+                rejected = true
+            end
+            assert rejected
+        end
+    finally
+        cursor.close()
+    end
+    println("xmail 22 buffer writers and parameter metadata passed")
+    return 0
+end

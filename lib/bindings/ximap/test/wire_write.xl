@@ -1,0 +1,60 @@
+import "ximap" as p
+
+func main(...) as int
+    auto output = Buffer(32)
+    assert output.resize(32)
+    assert p.Imap.commandWrite("A", "NOOP") == c_size(8)
+    assert p.Imap.commandWrite("A", "NOOP", "", c_size(8), output) == c_size(8)
+    assert output.resize(9) and output.toBytes() == b"A NOOP\r\n\x00"
+    assert p.Imap.quoteWrite("a\"b") == c_size(6)
+    assert p.Imap.quoteWrite(b"a\"b", output) == c_size(6)
+    assert output.resize(7) and output.toBytes() == b"\"a\\\"b\"\x00"
+
+    bytes token = b"\"a\\\"b\""
+    auto cursor = p.Imap.dataCursorInit(token)
+    auto status, next, value = p.Imap.dataNext(cursor, token)
+    assert status == 1 and p.Imap.stringWrite(value, token) == c_size(3)
+    assert output.resize(4)
+    assert p.Imap.stringWrite(value, "\"a\\\"b\"", output) == c_size(3)
+    assert output.toBytes() == b"a\"b\x00"
+    auto input = Buffer(8)
+    assert input.append(token)
+    assert p.Imap.stringWrite(value, input, output) == c_size(3)
+    auto bad = value
+    bad.Value.Offset = c_size(4294967296)
+    for trial in range(8)
+        assert output.resize(trial == 0 ? 0 : 3)
+        auto before = output.toBytes()
+        bool failed = false
+        try
+            if trial < 2 then p.Imap.stringWrite(value, token, output) end
+            if trial == 2 then p.Imap.stringWrite(bad, token) end
+            if trial == 3 then p.Imap.stringWrite(value, b"x") end
+            if trial == 4 then p.Imap.stringWrite(value, input, input) end
+            if trial == 5 then p.Imap.commandWrite("A", "NOOP", "", c_size(7)) end
+            if trial == 6 then p.Imap.quoteWrite("xx", output) end
+            if trial == 7 then p.Imap.commandWrite("A", "NOOP", b"", c_size(8), output) end
+        catch Error
+            failed = true
+        end
+        assert failed and output.toBytes() == before and input.toBytes() == token
+    end
+    auto data = b"NIL ATOM 42"
+    auto first, a, nilValue = p.Imap.dataNext(p.Imap.dataCursorInit(data), data)
+    auto second, b, atom = p.Imap.dataNext(a, data)
+    auto third, c, num = p.Imap.dataNext(b, data)
+    assert first == 1 and second == 1 and third == 1
+    assert output.resize(1) and p.Imap.stringWrite(nilValue, data, output) == c_size(0)
+    assert output.toBytes() == b"\x00"
+    assert output.resize(5) and p.Imap.stringWrite(atom, data, output) == c_size(4)
+    assert output.toBytes() == b"ATOM\x00"
+    bool denied = false
+    try
+        p.Imap.stringWrite(num, data)
+    catch Error
+        denied = true
+    end
+    assert denied
+    println("ximap caller buffers, checked slices and string kinds passed")
+    return 0
+end

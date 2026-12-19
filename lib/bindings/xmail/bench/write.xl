@@ -1,0 +1,48 @@
+import "xmail" as p
+
+extern "MailSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "MailHeap" struct Heap @header("reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xmailBenchHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xmailBufferReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, bool query) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, bool query)
+    if native then
+        auto sample = reference(c_size(count), query)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    bytes data = b"A\x00B\xff"
+    auto scratch = Buffer(64)
+    assert scratch.resize(64)
+    Buffer? output = query ? null : scratch
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        assert p.base64Write(data, c_size(0), output) == c_size(10)
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 1000
+    assert args[3] == "query" or args[3] == "reuse"
+    bool query = args[3] == "query"
+    measure(args[1] == "c", 1, query)
+    measure(args[1] == "c", count, query)
+    return 0
+end

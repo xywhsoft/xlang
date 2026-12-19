@@ -89,3 +89,23 @@ bool xmailBenchMultipart(xbytesview source, xbytesview boundary)
     while ((status = xrtMailMultipartNext(&cursor, &part)) == XMAIL_NEXT_ITEM) ++count;
     return status == XMAIL_NEXT_END && cursor.Done && count == 2;
 }
+
+int xmailBufferReference(size_t count, bool query, MailSample* sample)
+{
+    const unsigned char data[] = {65, 0, 66, 255};
+    char storage[64];
+    char* output = query ? NULL : storage;
+    size_t capacity = query ? 0 : sizeof(storage);
+    MailHeap before, after;
+    xmailBenchHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        size_t length = 0;
+        if (!xrtMailBase64Write(data, sizeof(data), 0, output, capacity, &length) || length != 10) return 0;
+    }
+    sample->Elapsed = xrtTimer() - start;
+    xmailBenchHeap(&after);
+    sample->Allocations = after.Allocations - before.Allocations;
+    sample->Reallocations = after.Reallocations - before.Reallocations;
+    return 1;
+}

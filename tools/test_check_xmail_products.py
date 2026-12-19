@@ -31,7 +31,7 @@ class MailSurfaceTests(unittest.TestCase):
 
     def test_coverage_counts_upstream_names_once(self):
         mapping, constants, fields, callbacks, inputs = mail.language_mapping(self.table)
-        self.assertEqual((len(self.table["functions"]), len(mapping), len(constants)), (89, 65, 57))
+        self.assertEqual((len(self.table["functions"]), len(mapping), len(constants)), (89, 87, 57))
         self.assertEqual(len(inputs), 34)
         self.assertEqual(inputs["Attachments[].Data"], "attachmentData")
         self.assertEqual(inputs["To[].Address"], "toAddresses")
@@ -56,7 +56,10 @@ class MailSurfaceTests(unittest.TestCase):
         for kind in ("Header", "Multipart"):
             actual = set(mapping["xrtMail" + kind + "CursorInit"]["members"])
             self.assertEqual(actual, {kind + "Cursor.open", "MessageView." + kind.lower() + "Cursor"})
-        self.assertFalse(mapping.keys() & mail.NETWORK)
+        self.assertEqual(self.table["functions"].keys() - mapping.keys(), mail.NETWORK)
+        for entry, method in (("MessageBody", "MessageView.bodyWrite"), ("ParamDecode", "ParamCursor.decodeWrite"),
+                              ("ParamFind", "Param.findWrite"), ("MultipartMark", "multipartMarkWrite")):
+            self.assertIn(method, mapping["xrtMail" + entry + "Write"]["members"])
 
     def test_wrong_call_in_shared_initializer(self):
         self.mutate("native/message.c", "xrtMailHeaderCursorInit(", "xrtMailParamCursorInit(")

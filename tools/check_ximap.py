@@ -8,6 +8,7 @@ import check_xmail_wire as protocol
 PACKAGE = BINDINGS / "ximap"
 PEERS = ("xmail", "ximap")
 CONTRACTS = {
+    "wire_write": "ximap caller buffers, checked slices and string kinds passed",
     "wire_contract": "ximap atom and sequence limits, reply kinds and status fields passed",
     "wire_metadata": "ximap literal, code and number optional views and integer boundaries passed",
     "wire_capabilities": "ximap all 31 capability flags, atom traversal and repeated end passed",
@@ -26,6 +27,8 @@ CONTRACTS = {
     "data_allocations": "ximap allocation-free data and body reads with reusable buffers passed"
 }
 EXAMPLES = {
+    "write_command": "A1 SELECT \"Tea \\\"A\\\"\"",
+    "unquote_mailbox": "Tea \"A\"",
     "reply_line": "2 6 4",
     "message_count": "23",
     "literal_marker": "12 6",
@@ -106,6 +109,13 @@ def expected_api():
                 else:
                     signature = f"{borrow} @c_output(3,1) func {method}({args}) as {result}"
             yield name, False, signature
+    yield "CommandWrite", False, '@c_text_view(0) @c_text_view(1) @c_span(2,"const char*","size_t") @c_span(4,"void*","size_t") @c_output(7,1) func commandWrite(string tag, string verb, string arguments="", c_size maxLine=0, Buffer? output=null) as c_size'
+    yield "CommandWrite", False, '@c_text_view(0) @c_text_view(1) @c_span(2,"const char*","size_t") @c_span(4,"void*","size_t") @c_output(7,1) func commandWrite(string tag, string verb, bytes arguments, c_size maxLine=0, Buffer? output=null) as c_size'
+    yield "QuoteWrite", False, '@c_span(0,"const char*","size_t") @c_span(1,"void*","size_t") @c_output(4,1) func quoteWrite(string text, Buffer? output=null) as c_size'
+    yield "QuoteWrite", False, '@c_span(0,"const char*","size_t") @c_span(1,"void*","size_t") @c_output(4,1) func quoteWrite(bytes text, Buffer? output=null) as c_size'
+    yield "StringWrite", False, '@c_ref(0) @c_span(1,"const char*","size_t") @c_span(2,"void*","size_t") @c_output(5,1) func stringWrite(DataView value, bytes text, Buffer? output=null) as c_size'
+    yield "StringWrite", False, '@c_ref(0) @c_span(1,"const char*","size_t") @c_span(2,"void*","size_t") @c_output(5,1) func stringWrite(DataView value, Buffer text, Buffer? output=null) as c_size'
+    yield "StringWrite", False, '@c_ref(0) @c_span(1,"const char*","size_t") @c_span(2,"void*","size_t") @c_output(5,1) func stringWrite(DataView value, string text, Buffer? output=null) as c_size'
 
 
 def language_mapping(source, header, table):
@@ -126,7 +136,7 @@ def language_mapping(source, header, table):
     body = source.split("export class Imap\n")[1]
     if [s for s in body.splitlines() if s.strip()] != [*expected, "end"]:
         raise ValueError("unexpected IMAP signature or ownership mapping")
-    if set(mapping) | {"xrtImapQuoteWrite", "xrtImapCommandWrite", "xrtImapStringWrite"} != wire(table["functions"]).keys():
+    if set(mapping) != wire(table["functions"]).keys():
         raise ValueError("IMAP wire coverage changed")
     values = re.findall(r"^export const (c_uint|uint64|c_int) (\w+) = (\d+)$", source, re.M)
     enums = wire(table["enumerators"])

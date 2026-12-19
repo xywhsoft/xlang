@@ -59,3 +59,23 @@ int xsmtpReference(size_t count, int scenario, SmtpSample* sample)
     sample->Reallocations -= before.Reallocations;
     return 1;
 }
+
+int xsmtpBufferReference(size_t count, bool query, SmtpSample* sample)
+{
+    const xstrview verb = {"NOOP", 4}, arguments = {"42", 2};
+    char storage[64];
+    char* output = query ? NULL : storage;
+    size_t capacity = query ? 0 : sizeof(storage);
+    SmtpSample before, after;
+    xsmtpSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        size_t length = 0;
+        if (!xrtSmtpCommandWrite(verb, arguments, output, capacity, &length) || length != 9) return 0;
+    }
+    sample->Elapsed = xrtTimer() - start;
+    xsmtpSampleHeap(&after);
+    sample->Allocations = after.Allocations - before.Allocations;
+    sample->Reallocations = after.Reallocations - before.Reallocations;
+    return 1;
+}

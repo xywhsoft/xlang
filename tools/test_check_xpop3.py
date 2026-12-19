@@ -22,10 +22,10 @@ class Pop3Mapping(unittest.TestCase):
 
     def test_wire_scope(self):
         mapping, constants = language_mapping(self.source, self.header, self.table)
-        self.assertEqual(len(mapping), 8)
-        self.assertEqual(sum(len(item["overloads"]) for item in mapping.values()), 19)
+        self.assertEqual(len(mapping), 9)
+        self.assertEqual(sum(len(item["overloads"]) for item in mapping.values()), 21)
         self.assertEqual(sum(item["direct"] for item in mapping.values()), 2)
-        self.assertNotIn("xrtPop3CommandWrite", mapping)
+        self.assertIn("xrtPop3CommandWrite", mapping)
         self.assertEqual(len(constants), 16)
 
     def test_reject_source_drift(self):

@@ -1,0 +1,16 @@
+import "ximap" as imap
+
+func main(...) as int
+    // DataView 只保存范围。解码时传入同一份原始字节。
+    bytes token = b"\"Tea \\\"A\\\"\""
+    auto start = imap.Imap.dataCursorInit(token)
+    auto status, after, value = imap.Imap.dataNext(start, token)
+    assert status == 1 and value.Kind == imap.XIMAP_DATA_QUOTED
+    auto n = imap.Imap.stringWrite(value, token)
+    auto output = Buffer(int(n) + 1)
+    assert output.resize(int(n) + 1)
+    assert imap.Imap.stringWrite(value, token, output) == n
+    assert output.resize(int(n))
+    println(encoding.decodeUtf8(output.toBytes()))
+    return 0
+end

@@ -1,0 +1,13 @@
+import "xsmtp" as smtp
+
+func main(...) as int
+    // 先查询含 CRLF 的命令长度，再为本地结尾零多留一个字节。
+    auto n = smtp.Smtp.commandWrite("EHLO", "example.org")
+    auto line = Buffer(int(n) + 1)
+    assert line.resize(int(n) + 1)
+    assert smtp.Smtp.commandWrite("EHLO", "example.org", line) == n
+    assert line.resize(int(n))
+    assert line.toBytes() == b"EHLO example.org\r\n"
+    println("wire bytes", int(n))
+    return 0
+end

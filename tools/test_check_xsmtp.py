@@ -17,10 +17,10 @@ class SmtpMapping(unittest.TestCase):
 
     def test_wire_scope(self):
         mapping, constants = language_mapping(self.source, self.header, self.table)
-        self.assertEqual(len(mapping), 8)
-        self.assertEqual(sum(len(item["overloads"]) for item in mapping.values()), 18)
+        self.assertEqual(len(mapping), 9)
+        self.assertEqual(sum(len(item["overloads"]) for item in mapping.values()), 20)
         self.assertEqual(sum(sig["direct"] for item in mapping.values() for sig in item["overloads"]), 2)
-        self.assertNotIn("xrtSmtpCommandWrite", mapping)
+        self.assertIn("xrtSmtpCommandWrite", mapping)
         self.assertEqual(len(constants), 16)
 
     def test_reject_source_drift(self):

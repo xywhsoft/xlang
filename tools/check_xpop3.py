@@ -8,6 +8,7 @@ import check_xmail_wire as protocol
 PACKAGE = BINDINGS / "xpop3"
 PEERS = ("xmail", "xpop3")
 CONTRACTS = {
+    "wire_write": "xpop3 caller buffer, wire limits and retry passed",
     "wire_contract": "xpop3 line ranges, 64-bit counts and capability lookup passed",
     "wire_buffer": "xpop3 buffer borrows release on success and error",
     "wire_command": "xpop3 owned lines, binary arguments and 512-byte bound passed",
@@ -15,6 +16,7 @@ CONTRACTS = {
     "wire_allocations": "xpop3 allocation-free reads and command failure recovery passed"
 }
 EXAMPLES = {
+    "write_command": "LIST 1\nLIST 2",
     "reply_line": "4 5",
     "mailbox_size": "12 4096",
     "capability_line": "4 3",
@@ -37,6 +39,8 @@ def expected_api():
     prefix = '@c_text_view(0) @c_span(1,"const char*","size_t") @c_output_'
     yield "Command", prefix + 'text(3,4,"char*","size_t","xrt",0,utf8) func command(string verb, string arguments="") as string'
     yield "Command", prefix + 'bytes(3,4,"char*","size_t","xrt",0) func command(string verb, bytes arguments) as bytes'
+    yield "CommandWrite", '@c_text_view(0) @c_span(1,"const char*","size_t") @c_span(2,"void*","size_t") @c_output(5,1) func commandWrite(string verb, string arguments="", Buffer? output=null) as c_size'
+    yield "CommandWrite", '@c_text_view(0) @c_span(1,"const char*","size_t") @c_span(2,"void*","size_t") @c_output(5,1) func commandWrite(string verb, bytes arguments, Buffer? output=null) as c_size'
 
 
 def language_mapping(source, header, table):
@@ -58,7 +62,7 @@ def language_mapping(source, header, table):
     body = source.split("export class Pop3\n")[1]
     if [s for s in body.splitlines() if s.strip()] != [*expected, "end"]:
         raise ValueError("unexpected Pop3 signature or ownership mapping")
-    if set(mapping) | {"xrtPop3CommandWrite"} != wire(table["functions"]).keys():
+    if set(mapping) != wire(table["functions"]).keys():
         raise ValueError("POP3 wire coverage changed")
     values = re.findall(r"^export const c_uint (\w+) = (\d+)$", source, re.M)
     constants = {k: int(v) for k, v in values}

@@ -8,6 +8,12 @@ typedef struct MailHeap {
     uint64 Reallocations;
 } MailHeap;
 
+typedef struct MailSample {
+    double Elapsed;
+    uint64 Allocations;
+    uint64 Reallocations;
+} MailSample;
+
 void xmailBenchHeap(MailHeap* output);
 size_t xmailBenchEncodedSize(const void* data, size_t size, size_t lineSize);
 size_t xmailBenchDecodedSize(xstrview text);
@@ -16,5 +22,6 @@ bool xmailBenchLookup(xbytesview source, xstrview name);
 bool xmailBenchReuse(xbytesview source, xstrview name, int count);
 bool xmailBenchOwned(xbytesview source, xstrview name, int count);
 bool xmailBenchMultipart(xbytesview source, xbytesview boundary);
+int xmailBufferReference(size_t count, bool query, MailSample* sample);
 
 #endif

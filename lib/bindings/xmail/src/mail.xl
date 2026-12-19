@@ -34,3 +34,13 @@ export extern "xl6MailQpDecode" @header("xlang_xmail.h") @no_raise @c_text_view(
 export extern "xl6MailHeaderUnfold" @header("xlang_xmail.h") @no_raise @c_text_view(0) @c_output_text(1,2,"char*","size_t","xrt",0) func headerUnfold(string value) as string
 
 export extern "xl6MailHeader" @header("xlang_xmail.h") @no_raise @c_text_view(0) @c_text_view(1) @c_output_text(3,4,"char*","size_t","xrt",0) func header(string name, string value, c_size lineSize) as string
+
+// 省略输出缓冲区时查询字节数。写入时使用 Buffer 当前长度。
+export extern "xl6MailCrlfWrite" @header("xlang_xmail.h") @no_raise @c_text_view(0) @c_span(1,"void*","size_t") @c_output(3,1) func crlfWrite(string text, Buffer? output=null) as c_size
+export extern "xl6MailCharsetToUtf8Write" @header("xlang_xmail.h") @no_raise @c_text_view(0) @c_bytes_view(1) @c_span(2,"void*","size_t") @c_output(4,1) func charsetToUtf8Write(string charset, bytes source, Buffer? output=null) as c_size
+export extern "xl6MailBase64Write" @header("xlang_xmail.h") @no_raise @c_span(0,"const void*","size_t") @c_span(2,"void*","size_t") @c_output(5,1) func base64Write(bytes data, c_size lineSize, Buffer? output=null) as c_size
+export extern "xl6MailBase64DecodeWrite" @header("xlang_xmail.h") @no_raise @c_text_view(0) @c_span(1,"void*","size_t") @c_output(3,1) func base64DecodeWrite(string text, Buffer? output=null) as c_size
+export extern "xl6MailQpWrite" @header("xlang_xmail.h") @no_raise @c_span(0,"const void*","size_t") @c_span(3,"void*","size_t") @c_output(6,1) func qpWrite(bytes data, c_size lineSize, c_uint flags, Buffer? output=null) as c_size
+export extern "xl6MailQpDecodeWrite" @header("xlang_xmail.h") @no_raise @c_text_view(0) @c_span(2,"void*","size_t") @c_output(4,1) func qpDecodeWrite(string text, c_uint flags, Buffer? output=null) as c_size
+export extern "xl6MailHeaderUnfoldWrite" @header("xlang_xmail.h") @no_raise @c_text_view(0) @c_span(1,"void*","size_t") @c_output(3,1) func headerUnfoldWrite(string value, Buffer? output=null) as c_size
+export extern "xl6MailHeaderWrite" @header("xlang_xmail.h") @no_raise @c_text_view(0) @c_text_view(1) @c_span(3,"void*","size_t") @c_output(5,1) func headerWrite(string name, string value, c_size lineSize, Buffer? output=null) as c_size

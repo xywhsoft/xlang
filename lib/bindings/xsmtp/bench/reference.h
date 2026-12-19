@@ -11,5 +11,6 @@ typedef struct SmtpSample {
 
 void xsmtpSampleHeap(SmtpSample* sample);
 int xsmtpReference(size_t count, int scenario, SmtpSample* sample);
+int xsmtpBufferReference(size_t count, bool query, SmtpSample* sample);
 
 #endif

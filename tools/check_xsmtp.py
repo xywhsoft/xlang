@@ -8,6 +8,7 @@ import check_xmail_wire as protocol
 PACKAGE = BINDINGS / "xsmtp"
 PEERS = ("xmail", "xsmtp")
 CONTRACTS = {
+    "wire_write": "xsmtp caller buffer, wire limits and retry passed",
     "wire_contract": "xsmtp paths, three-digit replies and state transitions passed",
     "wire_capabilities": "xsmtp capability spans, unknown entries and 64-bit size limits passed",
     "wire_buffer": "xsmtp buffer bounds, release on error and state reuse passed",
@@ -16,6 +17,7 @@ CONTRACTS = {
     "wire_allocations": "xsmtp allocation-free reads and command failure recovery passed"
 }
 EXAMPLES = {
+    "write_command": "wire bytes 18",
     "reply_line": "250 4 5",
     "reply_sequence": "250 2",
     "capabilities": "4096",
@@ -47,6 +49,8 @@ def expected_api():
     prefix = '@c_text_view(0) @c_span(1,"const char*","size_t") @c_output_'
     yield "Command", False, prefix + 'text(3,4,"char*","size_t","xrt",0,utf8) func command(string verb, string arguments="") as string'
     yield "Command", False, prefix + 'bytes(3,4,"char*","size_t","xrt",0) func command(string verb, bytes arguments) as bytes'
+    yield "CommandWrite", False, '@c_text_view(0) @c_span(1,"const char*","size_t") @c_span(2,"void*","size_t") @c_output(5,1) func commandWrite(string verb, string arguments="", Buffer? output=null) as c_size'
+    yield "CommandWrite", False, '@c_text_view(0) @c_span(1,"const char*","size_t") @c_span(2,"void*","size_t") @c_output(5,1) func commandWrite(string verb, bytes arguments, Buffer? output=null) as c_size'
 
 
 def language_mapping(source, header, table):
@@ -67,7 +71,7 @@ def language_mapping(source, header, table):
     body = source.split("export class Smtp\n")[1]
     if [s for s in body.splitlines() if s.strip()] != [*expected, "end"]:
         raise ValueError("unexpected SMTP signature or ownership mapping")
-    if set(mapping) | {"xrtSmtpCommandWrite"} != wire(table["functions"]).keys():
+    if set(mapping) != wire(table["functions"]).keys():
         raise ValueError("SMTP wire coverage changed")
     values = re.findall(r"^export const (c_uint|uint64) (\w+) = (\d+)$", source, re.M)
     for typ, key, _ in values:

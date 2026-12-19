@@ -1,0 +1,15 @@
+import "xmail" as mail
+
+func main(...) as int
+    // 将两个 RFC 2231 分段合并到一块已有的缓冲区。
+    bytes fields = b"; filename*0*=UTF-8'en'caf%C3; filename*1*=%A9.txt"
+    auto scratch = Buffer(128)
+    assert scratch.resize(128)
+    auto status, n, charset, lang, parts, extended, continued = mail.Param.findWrite(fields, "filename", scratch)
+    if status == mail.XMAIL_NEXT_END then return 1 end
+    assert parts == c_size(2) and extended and continued
+    assert (charset ?? b"") == b"UTF-8" and (lang ?? b"") == b"en"
+    assert scratch.resize(int(n))
+    println(encoding.decodeUtf8(scratch.toBytes()), "sections", int(parts))
+    return 0
+end

@@ -56,3 +56,23 @@ int xpop3Reference(size_t count, int scenario, Pop3Sample* sample)
     sample->Reallocations -= before.Reallocations;
     return 1;
 }
+
+int xpop3BufferReference(size_t count, bool query, Pop3Sample* sample)
+{
+    const xstrview verb = {"LIST", 4}, arguments = {"42", 2};
+    char storage[64];
+    char* output = query ? NULL : storage;
+    size_t capacity = query ? 0 : sizeof(storage);
+    Pop3Sample before, after;
+    xpop3SampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        size_t length = 0;
+        if (!xrtPop3CommandWrite(verb, arguments, output, capacity, &length) || length != 9) return 0;
+    }
+    sample->Elapsed = xrtTimer() - start;
+    xpop3SampleHeap(&after);
+    sample->Allocations = after.Allocations - before.Allocations;
+    sample->Reallocations = after.Reallocations - before.Reallocations;
+    return 1;
+}
