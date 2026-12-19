@@ -1,0 +1,30 @@
+{
+  "scope": "Replace only the listed bindings fields of each exact receipt. The three independently stored ABI reports agree. Historical files and runtime results are unchanged.",
+  "corrections": {
+    "xrt-ssh-reply-queue-candidate-20261219.json": {
+      "receiptSha256": "5ccb0cace450c092e8a01678e0a7691361de6ca68662c9b361863234ec74ed00",
+      "replace": {
+        "functions": 83,
+        "unmapped": 503
+      },
+      "audits": {
+        "v3/all-native/audit/report.json": "343e810fe0243ba2ab4c3acbaca62475e90c18dcfb95e6b4857e1afd0d31b8c0",
+        "v3/all-source/audit/report.json": "343e810fe0243ba2ab4c3acbaca62475e90c18dcfb95e6b4857e1afd0d31b8c0",
+        "v3/stage/audit/report.json": "425ef33dc5ce1e5bb3ca7feac62d69dbcdb453ec46a5649a5ab044aa4a4621fa"
+      }
+    },
+    "xrt-ssh-channel-core-candidate-20261219.json": {
+      "receiptSha256": "bf573d2b9d4cec210a4cc879dbdbfccf32e01c3e4cd136923521b3f0e7f3e886",
+      "replace": {
+        "functions": 109,
+        "unmapped": 477,
+        "constants": 27
+      },
+      "audits": {
+        "v4/all-native/audit/report.json": "507219f4b96c6de50a2308ef090f18f14a41afa016478bbc554d8de4d98ff4b0",
+        "v4/all-source/audit/report.json": "507219f4b96c6de50a2308ef090f18f14a41afa016478bbc554d8de4d98ff4b0",
+        "v4/stage/audit/report.json": "45ca58d33bfe8e396fafd9a6411d2552c32b226a7b248279f16b9b44698c52a9"
+      }
+    }
+  }
+}

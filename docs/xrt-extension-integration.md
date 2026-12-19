@@ -3176,6 +3176,8 @@ Linux x64 首次在模拟器里构建原生包时 GCC 超过 120 秒，日志保
 
 ## 2026-12-19 XSSH 回复队列
 
+此批原始 JSON 的部分映射统计沿用了通道窗口批次的数字。见[计数更正](../dev/release-materials/provenance/xrt-ssh-binding-corrections-20261219.json)。保留原始报告，使用 `python tools/check_xssh_evidence.py` 从暂存、源码包和原生包三份审计复核下列数字。
+
 新增 6 个原生入口，累计 83/586，核对 98 个语言签名。[按序匹配](../lib/bindings/xssh/examples/reply_queue.xl)演示查看与消费请求编号，[扩容重试](../lib/bindings/xssh/examples/reply_resize.xl)演示容量用尽后的处理。队列拥有可替换的存储，只供创建线程使用，关闭后所有别名失效。覆盖零容量、64 位最大编号、重复编号、环形回绕、缩小容量、分配失败和恢复顺序。扩容失败抛出 `MemoryError` 后仍能取出原编号。重复故障注入未观察到存活分配增长。
 
 [验收记录](../dev/release-materials/provenance/xrt-ssh-reply-queue-candidate-20261219.json)对应 `build/xrt25/ssh19/v3/`。Windows 95 项工具测试通过，完整 XSSH 源码包 35 项、原生包及绑定检查 36 项，合计 JIT 142 次、独立 AOT 141 次。5 个新增程序按 4 种模式各重复 6 次，120/120 通过。上游回复队列测试分别在静态和动态包的 JIT 与独立 AOT 运行。25 个包共 495 个范例全部通过检查，每包抽取一个范例运行 JIT 和独立 AOT。Linux x64 专项 11 项，合计 JIT 22 次、独立 AOT 21 次。两平台均在静态、动态共享模块内各运行两次线程及生命周期检查，确认物理卸载。
@@ -3191,6 +3193,8 @@ Linux x64 首次在模拟器里构建原生包时 GCC 超过 120 秒，日志保
 | 空队列取出 | 0.021 | 0.664 | 0.012 | 0.426 |
 
 ## 2026-12-19 XSSH 单通道管理
+
+此批原始 JSON 的部分映射统计沿用了通道窗口批次的数字。见[计数更正](../dev/release-materials/provenance/xrt-ssh-binding-corrections-20261219.json)。保留原始报告，使用 `python tools/check_xssh_evidence.py` 从暂存、源码包和原生包三份审计复核下列数字。
 
 新增 26 个原生入口和 5 个阶段常量，累计 109/586，核对 124 个语言签名。[本端发起](../lib/bindings/xssh/examples/core_open.xl)区分本端和对端通道编号，[接收请求](../lib/bindings/xssh/examples/core_accept.xl)展示按消费量返还额度，[关闭后取走数据](../lib/bindings/xssh/examples/core_drain.xl)保留关闭前已接收的字节计数。`ChannelCore` 以值记录持有窗口和状态，只接收已解析消息中需要的编号、额度和原因，不持有网络或应用缓冲区。
 
