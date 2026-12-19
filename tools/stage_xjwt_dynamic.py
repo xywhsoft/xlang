@@ -15,6 +15,14 @@ from xrt_native_archive import native_archive
 from stage_xrt_source_package import stage
 
 
+def undefined_symbols(output):
+    """Read strong undefined references from nm -u after run() strips stdout."""
+    # The first line can start with U at column zero. Ignore weak references
+    # and never join a malformed row to a symbol on a subsequent line.
+    return {fields[1] for line in output.splitlines()
+            if len(fields := line.split()) == 2 and fields[0] == "U"}
+
+
 def xrt_imports(obj, cwd, env):
     symbols = run(["nm", "-u", obj], cwd, env)
     return sorted(set(re.findall(r"\b(?:__imp_)?((?:__)?xrt[A-Z]\w+)\s*$", symbols, re.M)))

@@ -10,7 +10,7 @@ import subprocess
 from check_xjwt import ROOT, run, sha256
 from inventory_xrt_extlibs import BASELINE, DEFAULT_OUT, inventory, render
 from snapshot_xrt_extlibs import read_blobs
-from stage_xjwt_dynamic import write_text, xrt_imports
+from stage_xjwt_dynamic import undefined_symbols, write_text, xrt_imports
 from xrt_declaration_probe import declaration_probe, field_layout, single
 
 
@@ -1997,7 +1997,7 @@ def audit(xrt, sdk, out, *, name):
             raise ValueError("review XLLM private engine retirement")
     if missing := set(resident) - host:
         raise ValueError(f"missing {name} host symbols: {sorted(missing)}")
-    imports = set(re.findall(r"^\s+U\s+(\S+)$", run(["nm", "-u", obj], out, env), re.M))
+    imports = undefined_symbols(run(["nm", "-u", obj], out, env))
     peers = {k for k in imports if k.startswith("xllm")}
     if session:
         if not SHARED.issubset(peers) or peers - base.keys():

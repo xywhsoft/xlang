@@ -12,7 +12,7 @@ from tempfile import TemporaryDirectory
 
 from check_xjwt import ROOT, run, sha256
 from xrt_native_archive import native_archive
-from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
+from stage_xjwt_dynamic import exports_from_binary, undefined_symbols, write_text, xrt_imports
 from stage_xrt_source_package import stage
 
 
@@ -118,7 +118,7 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
         raise ValueError("missing native dependency")
 
     def undefined(obj):
-        return set(re.findall(r"^\s+U\s+(\S+)$", run(["nm", "-u", obj], out, env), re.M))
+        return undefined_symbols(run(["nm", "-u", obj], out, env))
 
     # HTTP functions use the xrt prefix too. Use the exact audited sets,
     # never a package-name prefix, to select peer vs host imports.
