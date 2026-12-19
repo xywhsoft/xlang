@@ -1,0 +1,29 @@
+import mongodb
+
+// Sum a sequence of Extended JSON receipts without connecting to a server.
+func main(...)
+    string items = "{\"sku\":\"A\",\"qty\":{\"$numberLong\":\"12\"}}\n"
+    items += "{\"sku\":\"B\",\"qty\":{\"$numberLong\":\"5\"}}\n"
+    items += "{\"sku\":\"A\",\"qty\":{\"$numberLong\":\"3\"}}\n"
+    auto reader = mongodb.JsonReader(items)
+    int receipts = 0
+    int units = 0
+    try
+        while true
+            auto doc = reader.next()
+            if doc == null then break end
+            auto fields = doc.fields()
+            while fields.next()
+                if fields.key() == "qty" then
+                    units += int(fields.asInt64())
+                    receipts += 1
+                end
+            end
+            fields.close()
+            doc.close()
+        end
+    finally
+        reader.close()
+    end
+    println(receipts, "receipts,", units, "units")
+end

@@ -1,0 +1,85 @@
+import mongodb
+
+class InputState
+    mongodb.JsonReader? owner
+    int calls
+end
+
+func main(...)
+    int failures = 0
+    auto invalid = mongodb.JsonReader("{\"a\":1}\n{\"x\":[")
+    for pass in range(2)
+        assert invalid.next() != null
+        try
+            invalid.next()
+        catch ValueError error
+            failures += 1
+        end
+        auto domain, code = invalid.errorCodes()
+        assert domain != 0 and code != 0 and invalid.errorMessage() != ""
+        try
+            invalid.next()
+        catch RuntimeError error
+            failures += 1
+        end
+        invalid.reset()
+        assert invalid.errorMessage() == ""
+    end
+    invalid.close()
+    try
+        invalid.next()
+    catch RuntimeError error
+        failures += 1
+    end
+    auto tooLong = mongodb.JsonReader(null, func(int count) as bytes
+        return b"{}"
+    end, 1)
+    try
+        tooLong.next()
+    catch ValueError error
+        failures += 1
+    end
+    try
+        tooLong.reset()
+    catch RuntimeError error
+        failures += 1
+    end
+    auto state = InputState()
+    auto stream = mongodb.JsonReader(null, func(int count) as bytes
+        state.calls += 1
+        auto owner = state.owner
+        if owner == null then throw ValueError "Missing reader" end
+        try
+            owner.next()
+        catch RuntimeError error
+            failures += 1
+        end
+        try
+            owner.close()
+        catch RuntimeError error
+            failures += 1
+        end
+        throw ValueError "Source stopped"
+    end)
+    state.owner = stream
+    try
+        stream.next()
+    catch ValueError error
+        failures += 1
+    end
+    try
+        stream.next()
+    catch RuntimeError error
+        failures += 1
+    end
+    assert state.calls == 1 and failures == 11
+    stream.close()
+    state.owner = null
+    try
+        mongodb.JsonReader("{}", null, 0)
+    catch ValueError error
+        failures += 1
+    end
+    assert failures == 12
+    println("MongoDB JSON stream errors ok")
+end

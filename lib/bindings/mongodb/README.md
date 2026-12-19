@@ -94,6 +94,15 @@ hello 和 errorMessage，内容可能包含业务数据，避免直接写日志�
 独立连接可重新安装监视器，旧队列保留。连接池只能在首次借出前注册一次，所有借出的
 客户端共用它。不要在借出的客户端或会话上另行注册。请将 xlang 端的读取及关闭操作串行化。
 
+## 连续读取 Extended JSON
+
+[入库单汇总](examples/receiving.xl) 在本机读取三条带有 `$numberLong` 的入库记录，按 BSON 的 64 位整数类型取出数量，得到 20 件。无需连接数据库。
+
+- `JsonReader(text)` 复制 UTF-8 输入。`JsonReader.fromFile(path)` 打开文件并在关闭时释放文件句柄。Windows 上，非 ASCII 文件名由适配层以宽字符打开，避免将一个 C 运行库的文件描述符传给另一个运行库。
+- `JsonReader(null, input, bufferSize)` 通过同步回调按需取字节。容量为 1 字节到 16 MiB，默认 4096。允许短读、跨块的 UTF-8 字符和长于缓冲区的记录。空字节串表示输入结束，之后不会再次调用。输入源由调用者管理。缓冲区大小不限制单份文档的总长度。
+- `next()` 依次返回独立的 `Document`，结束后返回 `null`。以连续的 JSON 对象为输入，例如每行一份对象。libbson 2.5.10 会预读到下一份对象的开头或流结束，因此最后一份对象可能等待后续输入。顶层数组不会自动拆成多份文档。驱动在这个版本中忽略 `allow_multiple` 参数。
+- 解析失败时抛出 `ValueError`，`errorCodes()` 返回驱动的错误域与错误码，`errorMessage()` 返回诊断文本。回调异常原样传递。输入回调不能重入或关闭同一读取器。失败后应关闭读取器，字符串输入还可以用 `reset()` 重新读取。重置时重新构造解析器，丢弃已预读的字节和旧诊断。关闭读取器不影响已返回的文档。
+
 ## BSON streams
 
 Run `xl run examples/bson_batches.xl` offline to batch records. The example writes

@@ -93,6 +93,109 @@ export class BsonReader
     end
 end
 
+extern "xl_json_reader_open" @header("mongodb_binding_abi.h") @no_raise @c_span(0,"const char*","size_t") func _jsonReaderOpen(string text, bool streaming, c_int capacity) as point
+extern "xl_json_reader_file" @header("mongodb_binding_abi.h") @no_raise func _jsonReaderFile(string path) as point
+extern "xl_json_reader_close" @header("mongodb_binding_abi.h") @no_raise func _jsonReaderClose(point reader)
+extern "xl_json_reader_reset" @header("mongodb_binding_abi.h") @no_raise func _jsonReaderReset(point reader) as bool
+extern "xl_json_reader_next" @header("mongodb_binding_abi.h") @c_sync_callback(2,-1,-1,"first","mongodb_binding_abi.h") func _jsonReaderNext(point reader, point target, _BsonRead callback) as c_int
+extern "xl_json_reader_message" @header("mongodb_binding_abi.h") @no_raise func _jsonReaderMessage(point reader) as string
+extern "xl_json_reader_codes" @header("mongodb_binding_abi.h") @no_raise @c_outputs(1,2) func _jsonReaderCodes(point reader) as (c_uint,c_uint)
+
+// The driver reads ahead to the start of the next object or EOF. Each call
+// writes into a separate initialized BSON document owned by the caller.
+export class JsonReader
+    private point handle
+    private BsonInput? input
+    private bool active
+    private bool failed
+    private bool ended
+
+    create(string? source=null, BsonInput? input=null, int bufferSize=4096)
+        if (source == null) == (input == null) then throw ValueError "Provide exactly one JSON input" end
+        if bufferSize < 1 or bufferSize > 16777216 then throw ValueError "Invalid JSON read buffer size" end
+        self.input = input
+        if source != null then
+            if string.byteLen(source) > 2147483647 then throw ValueError "Use a streaming input for large JSON sequences" end
+            self.handle = _jsonReaderOpen(source, false, c_int(bufferSize))
+        else
+            self.handle = _jsonReaderOpen("", true, c_int(bufferSize))
+        end
+        if self.handle == null then throw RuntimeError "Unable to allocate JSON reader" end
+    end
+
+    private create(string path, bool fileSource)
+        _validate(path)
+        if not fileSource or path == "" then throw ValueError "Expected a JSON input file" end
+        self.handle = _jsonReaderFile(path)
+        if self.handle == null then throw RuntimeError "Cannot open JSON input file" end
+    end
+
+    static func fromFile(string path) as JsonReader
+        return JsonReader(path, true)
+    end
+
+    destroy()
+        _jsonReaderClose(self.handle)
+    end
+
+    func close()
+        if self.active then throw RuntimeError "Cannot close JSON reader in an input callback" end
+        point old = self.handle
+        self.handle = null
+        self.input = null
+        _jsonReaderClose(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "JSON reader is closed" end
+        if self.active then throw RuntimeError "Cannot reenter JSON reader" end
+        return self.handle
+    end
+
+    func reset()
+        if not _jsonReaderReset(self.checked()) then throw RuntimeError "Only string JSON readers can rewind" end
+        self.ended = false
+        self.failed = false
+    end
+
+    func errorCodes() as (c_uint,c_uint)
+        return _jsonReaderCodes(self.checked())
+    end
+
+    func errorMessage() as string
+        return _jsonReaderMessage(self.checked())
+    end
+
+    func next() as Document?
+        point reader = self.checked()
+        if self.failed then throw RuntimeError "JSON reader failed, reset or close it" end
+        if self.ended then return null end
+        auto document = Document()
+        auto input = self.input
+        _BsonRead read = func(point data, c_int count) as c_int
+            if input == null then return -1 end
+            return _readerCopy(data, count, input(int(count)))
+        end
+        self.active = true
+        try
+            c_int status = _jsonReaderNext(reader, document.nativeHandle(), read)
+            if status == 1 then return document end
+            if status == 0 then
+                self.ended = true
+                return null
+            end
+            if status == -2 then throw ValueError "Invalid JSON input chunk length" end
+            if status == -3 then throw RuntimeError _jsonReaderMessage(reader) end
+            throw ValueError _jsonReaderMessage(reader)
+        catch error
+            self.failed = true
+            throw
+        finally
+            self.active = false
+        end
+    end
+end
+
 export class BsonWriter
     private point handle
 

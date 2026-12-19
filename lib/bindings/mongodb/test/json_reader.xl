@@ -1,0 +1,49 @@
+import mongodb
+
+func main(...)
+    string first = "{\"sku\":\"甲\\u0000乙\",\"qty\":{\"$numberLong\":\"4294967296\"}}"
+    string second = "{\"sku\":\"B\",\"tags\":[1,2],\"valid\":true}"
+    for capacity in [1, 2, 5, 128]
+        auto reader = mongodb.JsonReader(first + "\n" + second + "\n", null, capacity)
+        auto a = reader.next()
+        if a == null then throw RuntimeError "Missing first item" end
+        auto fields = a.fields()
+        assert fields.next() and fields.asString() == "甲\0乙"
+        assert fields.next() and fields.asInt64() == 4294967296
+        fields.close()
+        reader.reset()
+        auto again = reader.next()
+        assert again != null and a.equal(again)
+        auto b = reader.next()
+        assert b != null and b.equal(mongodb.Document(second))
+        assert reader.next() == null and reader.next() == null
+        auto domain, code = reader.errorCodes()
+        assert domain == 0 and code == 0 and reader.errorMessage() == ""
+        reader.reset()
+        auto saved = reader.next()
+        reader.close()
+        reader.close()
+        assert saved != null and a.equal(saved)
+    end
+    auto blank = mongodb.JsonReader("")
+    assert blank.next() == null
+    int calls = 0
+    auto stream = mongodb.JsonReader(null, func(int count) as bytes
+        assert count == 16
+        calls += 1
+        if calls == 1 then return b"{\"name\":\"\xe7" end
+        if calls == 2 then return b"\x94\xb2\"}\n{\"x\":" end
+        if calls == 3 then return b"2}" end
+        return b""
+    end, 16)
+    auto one = stream.next()
+    assert one != null and one.equal(mongodb.Document("{\"name\":\"甲\"}"))
+    assert calls == 2
+    auto two = stream.next()
+    assert two != null and two.equal(mongodb.Document("{\"x\":2}"))
+    assert calls == 4
+    assert stream.next() == null and stream.next() == null
+    assert calls == 4
+    stream.close()
+    println("MongoDB JSON sequence ok")
+end

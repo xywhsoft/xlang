@@ -197,6 +197,11 @@ def main():
                           'test/monitor.xl': 'MongoDB command monitor ok',
                           'test/monitor_pool.xl': 'MongoDB pool monitor ok',
                           'test/monitor_lifetime.xl': 'MongoDB monitor lifetime ok'})
+        if 'test/json_reader.xl' in metadata['coverage']['tests']:
+            cases.update({'test/json_reader.xl': 'MongoDB JSON sequence ok',
+                          'test/json_errors.xl': 'MongoDB JSON stream errors ok',
+                          'test/json_files.xl': 'MongoDB JSON files ok',
+                          'examples/receiving.xl': '3 receipts, 20 units'})
         if 'test/gridfs_transfer.xl' in metadata['coverage']['tests']:
             cases.update({'test/gridfs_transfer.xl': 'MongoDB GridFS streaming transfer ok',
                           'test/gridfs_transfer_errors.xl': 'MongoDB GridFS streaming errors ok',
@@ -1043,6 +1048,10 @@ def main():
         deploy_env = environ.copy()
         deploy_env.pop('XLANG_PACKAGE_PATH', None)
         deploy_env[library_path] = str(work)
+        if args.name == 'mongodb' and 'test/json_files.xl' in cases:
+            for name in ('items.json', '入库单.json'):
+                (work / name).write_text('{"sku":"甲"}\n{"sku":"B"}\n', encoding='utf-8')
+            environ['XLANG_MONGODB_JSON_FIXTURES'] = deploy_env['XLANG_MONGODB_JSON_FIXTURES'] = str(work)
         if windows and args.name == 'pdf' and 'test/format.xl' in cases:
             temporary = work / '临时目录'
             temporary.mkdir()

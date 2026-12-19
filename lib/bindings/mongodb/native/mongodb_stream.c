@@ -1,6 +1,9 @@
 #include "mongodb_internal.h"
 #include "../include/mongodb_binding_abi.h"
 #include <limits.h>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 typedef struct {
     bson_reader_t *reader;
@@ -129,6 +132,146 @@ API bool xl_bson_reader_reset(void *handle)
     input->consumed = 0;
     input->error = 0;
     return true;
+}
+
+typedef struct {
+    bson_json_reader_t *reader;
+    char *owned;
+    size_t size;
+    int capacity;
+    XlBsonRead read;
+    void *user;
+    bool bad_chunk, eof;
+    bson_error_t error;
+#ifdef _WIN32
+    FILE *file;
+#endif
+} MongoJsonInput;
+
+/* The producer pointer survives across reads, but the xlang closure is
+ * bound only for one synchronous bson_json_reader_read call. */
+static ssize_t BSON_CALL mongo_json_fill(void *handle, uint8_t *buffer, size_t count)
+{
+    MongoJsonInput *input = handle;
+    if (input->eof) return 0;
+    if (!input->read || count > INT_MAX) return -1;
+    int got = input->read(input->user, buffer, (int)count);
+    if (got < 0 || (size_t)got > count) {
+        input->bad_chunk = true;
+        return -1;
+    }
+    if (!got) input->eof = true;
+    return got;
+}
+
+API void xl_json_reader_close(void *handle)
+{
+    MongoJsonInput *input = handle;
+    if (!input) return;
+    if (input->reader) bson_json_reader_destroy(input->reader);
+#ifdef _WIN32
+    if (input->file) fclose(input->file);
+#endif
+    free(input->owned);
+    free(input);
+}
+
+API bool xl_json_reader_reset(void *handle)
+{
+    MongoJsonInput *input = handle;
+    if (!input || !input->owned) return false;
+    // Ingest alone would leave the parser and any read-ahead bytes intact.
+    bson_json_reader_t *reader = bson_json_data_reader_new(true, (size_t)input->capacity);
+    if (!reader) return false;
+    bson_json_data_reader_ingest(reader, (const uint8_t *)input->owned, input->size);
+    if (input->reader) bson_json_reader_destroy(input->reader);
+    input->reader = reader;
+    memset(&input->error, 0, sizeof(input->error));
+    return true;
+}
+
+API void *xl_json_reader_open(const char *text, size_t size, bool streaming, int capacity)
+{
+    if (capacity < 1 || capacity > 16777216 || size > INT_MAX || (size && (!text || streaming))) return NULL;
+    MongoJsonInput *input = calloc(1, sizeof(*input));
+    if (!input) return NULL;
+    input->capacity = capacity;
+    if (streaming) {
+        input->reader = bson_json_reader_new(input, mongo_json_fill, NULL, true, (size_t)capacity);
+    } else {
+        input->owned = malloc(size ? size : 1);
+        if (input->owned) {
+            if (size) memcpy(input->owned, text, size);
+            input->size = size;
+            xl_json_reader_reset(input);
+        }
+    }
+    if (input->reader) return input;
+    xl_json_reader_close(input);
+    return NULL;
+}
+
+#ifdef _WIN32
+static ssize_t BSON_CALL mongo_json_file_read(void *handle, uint8_t *buffer, size_t count)
+{
+    FILE *file = handle;
+    size_t read = fread(buffer, 1, count, file);
+    return !read && ferror(file) ? -1 : (ssize_t)read;
+}
+#endif
+
+API void *xl_json_reader_file(const char *path)
+{
+    if (!path || !*path) return NULL;
+    MongoJsonInput *input = calloc(1, sizeof(*input));
+    if (!input) return NULL;
+#ifdef _WIN32
+    // The pinned Windows driver uses narrow _sopen_s. Open Unicode paths
+    // locally, without sharing a CRT file descriptor with another DLL.
+    const unsigned char *p = (const unsigned char *)path;
+    while (*p && *p < 128) ++p;
+    if (*p) {
+        int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, NULL, 0);
+        wchar_t *wide = length > 0 ? malloc((size_t)length * sizeof(*wide)) : NULL;
+        if (wide && MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, wide, length))
+            input->file = _wfopen(wide, L"rb");
+        free(wide);
+        if (input->file)
+            input->reader = bson_json_reader_new(input->file, mongo_json_file_read, NULL, true, 0);
+    } else
+#endif
+    {
+        input->reader = bson_json_reader_new_from_file(path, &input->error);
+    }
+    if (input->reader) return input;
+    xl_json_reader_close(input);
+    return NULL;
+}
+
+API int xl_json_reader_next(void *handle, void *target, XlBsonRead read, void *user)
+{
+    MongoJsonInput *input = handle;
+    if (!input || !target || input->error.domain) return -1;
+    input->read = read;
+    input->user = user;
+    int status = bson_json_reader_read(input->reader, target, &input->error);
+    input->read = NULL;
+    input->user = NULL;
+    if (input->bad_chunk) return -2;
+    if (status < 0 && input->error.code == BSON_JSON_ERROR_READ_CB_FAILURE) return -3;
+    return status;
+}
+
+API const char *xl_json_reader_message(void *handle)
+{
+    return ((MongoJsonInput *)handle)->error.message;
+}
+
+API void xl_json_reader_codes(void *handle, unsigned int *domain, unsigned int *code)
+{
+    MongoJsonInput *input = handle;
+    *domain = input->error.domain;
+    *code = input->error.code;
 }
 
 typedef struct {

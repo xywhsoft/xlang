@@ -1,0 +1,33 @@
+import mongodb
+
+func main(...)
+    string folder = env.get("XLANG_MONGODB_JSON_FIXTURES") ?? ""
+    if folder == "" then throw RuntimeError "Expected JSON fixture directory" end
+    int failures = 0
+    for name in ["items.json", "入库单.json"]
+        auto reader = mongodb.JsonReader.fromFile(folder + "/" + name)
+        auto first = reader.next()
+        auto second = reader.next()
+        assert reader.next() == null
+        try
+            reader.reset()
+        catch RuntimeError error
+            failures += 1
+        end
+        reader.close()
+        assert first != null and first.equal(mongodb.Document("{\"sku\":\"甲\"}"))
+        assert second != null and second.equal(mongodb.Document("{\"sku\":\"B\"}"))
+    end
+    try
+        mongodb.JsonReader.fromFile(folder + "/missing.json")
+    catch RuntimeError error
+        failures += 1
+    end
+    try
+        mongodb.JsonReader.fromFile(folder + "/items.json\0suffix")
+    catch ValueError error
+        failures += 1
+    end
+    assert failures == 4
+    println("MongoDB JSON files ok")
+end

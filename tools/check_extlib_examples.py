@@ -83,6 +83,7 @@ OFFLINE = {
     'mongodb': {
         'bson': 'MongoDB BSON example ok',
         'bson_batches': '5 records in 3 batches',
+        'receiving': '3 receipts, 20 units',
     },
     'pdf': {
         'compose': 'PDF composition example ok',

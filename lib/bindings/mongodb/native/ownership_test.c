@@ -85,6 +85,41 @@ static void test_grid_callbacks(void)
     puts("MongoDB GridFS adapter ok");
 }
 
+static void test_json_streams(void)
+{
+    char text[] = "{\"item\":1}\n{\"item\":2}";
+    size_t size = sizeof(text) - 1;
+    fail_next = 1;
+    assert(!xl_json_reader_open(text, size, false, 32));
+    assert(!xl_json_reader_open(text, size, true, 1));
+    assert(!xl_json_reader_open(text, size, false, 0));
+    MongoJsonInput *reader = xl_json_reader_open("", 0, true, 3);
+    TestBsonFeed feed = {(const uint8_t *)text, size};
+    bson_t first = BSON_INITIALIZER, second = BSON_INITIALIZER;
+    assert(reader && !xl_json_reader_reset(reader));
+    assert(xl_json_reader_next(reader, &first, chunked_bson, &feed) == 1);
+    assert(!reader->user && !reader->read && feed.remaining > 0);
+    assert(xl_json_reader_next(reader, &second, chunked_bson, &feed) == 1);
+    assert(!reader->user && !reader->read && reader->eof && !feed.remaining);
+    xl_json_reader_close(reader);
+    reader = xl_json_reader_open(text, size, false, 32);
+    memset(text, 0, sizeof(text));
+    bson_t copy = BSON_INITIALIZER;
+    assert(reader && xl_json_reader_next(reader, &copy, NULL, NULL) == 1);
+    assert(bson_equal(&first, &copy) && !bson_equal(&first, &second));
+    assert(xl_json_reader_reset(reader));
+    bson_reinit(&copy);
+    assert(xl_json_reader_next(reader, &copy, NULL, NULL) == 1 && bson_equal(&first, &copy));
+    bson_reinit(&copy);
+    assert(xl_json_reader_next(reader, &copy, NULL, NULL) == 1);
+    xl_json_reader_close(reader);
+    assert(bson_equal(&second, &copy));
+    bson_destroy(&copy);
+    bson_destroy(&second);
+    bson_destroy(&first);
+    puts("MongoDB JSON adapter ok");
+}
+
 static void test_binary_streams(void)
 {
     xbytesview empty = {0};
@@ -202,6 +237,7 @@ static void test_modify_options(MongoConnection *client, const char *database)
 int mongo_test_ownership(void)
 {
     test_event_lifetime();
+    test_json_streams();
     test_binary_streams();
     test_grid_callbacks();
     const char *uri = getenv("XLANG_MONGODB_URI");

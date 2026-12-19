@@ -25,8 +25,10 @@ def signature(attributes, inputs, result):
         assert params == ['void*', 'void*', 'const char*', 'const char*', 'XlBsonRead']
         params.append('void*')
     if '@c_sync_callback(2,-1,-1,"first","mongodb_binding_abi.h")' in attributes:
-        assert params == ['void*', 'void*', 'XlGridWrite']
-        assert '@c_callback_span(2,0,"const uint8_t*","int")' in attributes
+        if params == ['void*', 'void*', 'XlGridWrite']:
+            assert '@c_callback_span(2,0,"const uint8_t*","int")' in attributes
+        else:
+            assert params == ['void*', 'void*', 'XlBsonRead']
         params.append('void*')
     for index in re.findall(r'@c_const\((\d+)\)', attributes):
         params[int(index)] = 'const ' + params[int(index)]
@@ -188,6 +190,13 @@ def main():
         if not required <= (names & available):
             raise ValueError(f'BSON stream import mismatch: {sorted(required - (names & available))}')
         report['streamImports'] = sorted(required)
+    if 'xl_json_reader_next' in checked:
+        required = {'bson_json_' + suffix for suffix in (
+            'reader_new reader_new_from_file reader_read reader_destroy data_reader_new data_reader_ingest').split()}
+        available = set(re.findall(r'\bbson_json_\w+', symbols.decode('utf-8', 'replace')))
+        if not required <= (names & available):
+            raise ValueError(f'JSON stream import mismatch: {sorted(required - (names & available))}')
+        report['jsonStreamImports'] = sorted(required)
     if args.receipt:
         args.receipt.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
     print(f'{len(checked)} signatures and exports, {len(direct)} direct, {len(values)} BSON types')
