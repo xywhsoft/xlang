@@ -1,0 +1,110 @@
+import "xssh" as s
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func identify(s.TransportCore core)
+    assert core.identificationCommit(s.XSSH_TRANSPORT_LOCAL) == 0
+    assert core.identificationCommit(s.XSSH_TRANSPORT_PEER) == 0
+end
+
+func proposal(c_uint role) as bytes
+    auto data = Buffer(512)
+    assert data.resize(512)
+    auto code, size = s.KexInit.writeSecure(data, role)
+    assert code == 0 and data.resize(int(size))
+    return data.toBytes()
+end
+
+func transfer(s.TransportCore sender, s.TransportCore receiver, bytes payload)
+    auto wire = Buffer(1024)
+    assert wire.resize(1024)
+    auto a, used = sender.writePrepare(wire, payload, 1.0)
+    assert a == 0 and wire.resize(int(used))
+    auto b, sent = sender.writeCommit(1.0)
+    assert b == 0 and sent == s.XSSH_REKEY_NONE
+    auto c, need = receiver.inspect(wire)
+    assert c == 0 and need.WireSize == used
+    auto work = Buffer(int(need.PlainSize))
+    assert work.resize(int(need.PlainSize))
+    auto d, packet, endAt, workspace = receiver.readPrepare(wire, work, 1.0)
+    assert d == 0 and endAt == used
+    auto e, received = receiver.readCommit(1.0)
+    assert e == 0 and received == s.XSSH_REKEY_NONE
+end
+
+func main(...) as int
+    auto client = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    auto server = s.TransportCore.init(s.XSSH_ROLE_SERVER, 0.0)
+    try
+        identify(client)
+        identify(server)
+        auto left = proposal(s.XSSH_ROLE_CLIENT)
+        auto right = proposal(s.XSSH_ROLE_SERVER)
+        transfer(client, server, left)
+        assert server.kexReplyNeeded()
+        transfer(server, client, right)
+        assert not server.kexReplyNeeded()
+        auto session = s.KexSession.init(s.XSSH_ROLE_CLIENT)
+        try
+            assert session.nextEvent() == s.XSSH_KEX_EVENT_NONE and session.phase == s.XSSH_KEX_SESSION_IDLE
+            auto key = Buffer(b"\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f\x20")
+            auto small = Buffer(36)
+            auto output = Buffer(64)
+            assert small.resize(36) and output.resize(64)
+            auto cv = b"SSH-2.0-test"
+            auto empty = b""
+            bool injected = false
+            assert failAfter(uint64(0))
+            try
+                assert session.beginWithPrivate(client, cv, cv, left, right, empty, key) == 0
+                auto status, choice = session.negotiation()
+                assert status == 0 and choice.KexAlgorithm.Size > 0
+                auto a, unchanged = session.ecdhInitPrepare(small)
+                assert a == s.XSSH_ERROR_SPACE and unchanged == 0
+                for i in range(16)
+                    auto b, size = session.ecdhInitPrepare(output, 5)
+                    assert b == 0 and size == 42 and session.writePending == s.XSSH_KEX_PACKET_ECDH_INIT
+                    assert session.writeAbort() == 0
+                end
+            finally
+                injected = failureTriggered()
+                clearFailure()
+                s.KexMethod.wipe(key)
+            end
+            assert not injected and session.nextEvent() == s.XSSH_KEX_EVENT_WRITE_ECDH_INIT
+            println("xssh KEX compact transcript, short writer and rollback without allocations passed")
+        finally
+            session.close()
+        end
+    finally
+        server.close()
+        client.close()
+    end
+    return 0
+end

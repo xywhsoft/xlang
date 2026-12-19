@@ -975,3 +975,64 @@ int xsshKexMethodReference(size_t count, int scenario, SshSample* sample)
     sample->Reallocations -= before.Reallocations;
     return 1;
 }
+
+static int sessionProposal(xsshrole role, uint8* data, size_t length, xbytesview* view)
+{
+    xsshkexinitconfig settings;
+    xsshwriter writer = {data, length, 0};
+    if (!xrtSshKexInitConfigInit(&settings, role, true) ||
+        xrtSshKexInitWriteSecure(&writer, &settings) != XSSH_OK) return 0;
+    *view = (xbytesview){data, writer.Size};
+    return 1;
+}
+
+int xsshKexSessionReference(size_t count, int scenario, SshSample* sample)
+{
+    uint8 left[512], right[512], output[37];
+    xsshkextranscript transcript = {
+        {(const uint8*)"SSH-2.0-client", 14}, {(const uint8*)"SSH-2.0-server", 14}, {0}, {0}
+    };
+    xsshtransportcore core;
+    xsshkexsession session;
+    if (!sessionProposal(XSSH_ROLE_CLIENT, left, sizeof(left), &transcript.ClientKexInit) ||
+        !sessionProposal(XSSH_ROLE_SERVER, right, sizeof(right), &transcript.ServerKexInit) ||
+        !xrtSshTransportCoreInit(&core, XSSH_ROLE_CLIENT, 0, NULL, 0.0) ||
+        xrtSshTransportCoreIdentificationCommit(&core, XSSH_TRANSPORT_LOCAL) != XSSH_OK ||
+        xrtSshTransportCoreIdentificationCommit(&core, XSSH_TRANSPORT_PEER) != XSSH_OK ||
+        xrtSshTransportKexInitCommit(&core.State, XSSH_TRANSPORT_LOCAL, false) != XSSH_OK ||
+        xrtSshTransportKexInitCommit(&core.State, XSSH_TRANSPORT_PEER, false) != XSSH_OK ||
+        !xrtSshKexSessionInit(&session, XSSH_ROLE_CLIENT)) return 0;
+    int ok = 0;
+    if (xrtSshKexSessionBegin(&session, &core, &transcript, (xbytesview){0}) != XSSH_OK) goto cleanup;
+    SshSample before;
+    xsshSampleHeap(&before);
+    double started = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        if (scenario == 0) {
+            xsshkexsession fresh;
+            if (!xrtSshKexSessionInit(&fresh, XSSH_ROLE_CLIENT)) goto cleanup;
+            xrtSshKexSessionClear(&fresh);
+        } else if (scenario == 1) {
+            if (xrtSshKexSessionEvent(&session) != XSSH_KEX_EVENT_WRITE_ECDH_INIT) goto cleanup;
+        } else if (scenario == 2) {
+            xsshkexnegotiation result;
+            if (xrtSshKexSessionNegotiation(&session, &result) != XSSH_OK || !result.KexAlgorithm.Size) goto cleanup;
+        } else if (scenario == 3) {
+            xsshwriter writer = {output, sizeof(output), 0};
+            if (xrtSshKexSessionEcdhInitPrepare(&session, &writer) != XSSH_OK || writer.Size != 37 ||
+                xrtSshKexSessionWriteAbort(&session) != XSSH_OK) goto cleanup;
+        } else if (scenario == 4) {
+            if (xrtSshKexSessionComplete(&session, &core)) goto cleanup;
+        } else if (xrtSshKexSessionReadAbort(&session) != XSSH_ERROR_STATE) goto cleanup;
+    }
+    double elapsed = xrtTimer() - started;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    ok = 1;
+cleanup:
+    xrtSshKexSessionClear(&session);
+    xrtSshTransportCoreClear(&core);
+    return ok;
+}

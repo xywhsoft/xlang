@@ -1,0 +1,16 @@
+import "xssh" as s
+
+func main(...) as int
+    // 尚未接收握手数据时，会话处于空闲状态。
+    auto session = s.KexSession.init(s.XSSH_ROLE_CLIENT)
+    try
+        assert session.phase == s.XSSH_KEX_SESSION_IDLE
+        println(session.nextEvent() == s.XSSH_KEX_EVENT_NONE)
+        // 上层决定终止这一代交换，临时秘密随之清除。
+        session.fail()
+        println(session.nextEvent() == s.XSSH_KEX_EVENT_FAILED)
+    finally
+        session.close()
+    end
+    return 0
+end

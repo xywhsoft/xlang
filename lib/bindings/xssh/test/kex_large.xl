@@ -1,0 +1,119 @@
+import "xssh" as s
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func identify(s.TransportCore core)
+    assert core.identificationCommit(s.XSSH_TRANSPORT_LOCAL) == 0
+    assert core.identificationCommit(s.XSSH_TRANSPORT_PEER) == 0
+end
+
+func proposal(c_uint role) as bytes
+    auto data = Buffer(512)
+    assert data.resize(512)
+    auto code, size = s.KexInit.writeSecure(data, role)
+    assert code == 0 and data.resize(int(size))
+    return data.toBytes()
+end
+
+func transfer(s.TransportCore sender, s.TransportCore receiver, bytes payload)
+    auto wire = Buffer(1024)
+    assert wire.resize(1024)
+    auto a, used = sender.writePrepare(wire, payload, 1.0)
+    assert a == 0 and wire.resize(int(used))
+    auto b, sent = sender.writeCommit(1.0)
+    assert b == 0 and sent == s.XSSH_REKEY_NONE
+    auto c, need = receiver.inspect(wire)
+    assert c == 0 and need.WireSize == used
+    auto work = Buffer(int(need.PlainSize))
+    assert work.resize(int(need.PlainSize))
+    auto d, packet, endAt, workspace = receiver.readPrepare(wire, work, 1.0)
+    assert d == 0 and endAt == used
+    auto e, received = receiver.readCommit(1.0)
+    assert e == 0 and received == s.XSSH_REKEY_NONE
+end
+
+func attempt()
+    auto client = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    auto server = s.TransportCore.init(s.XSSH_ROLE_SERVER, 0.0)
+    try
+        identify(client)
+        identify(server)
+        auto left = proposal(s.XSSH_ROLE_CLIENT)
+        auto right = proposal(s.XSSH_ROLE_SERVER)
+        transfer(client, server, left)
+        assert server.kexReplyNeeded()
+        transfer(server, client, right)
+        assert not server.kexReplyNeeded()
+        auto session = s.KexSession.init(s.XSSH_ROLE_CLIENT)
+        try
+            assert session.nextEvent() == s.XSSH_KEX_EVENT_NONE and session.phase == s.XSSH_KEX_SESSION_IDLE
+            // 两条合法的长版本标识使记录超出内联存储。
+            auto version = b"SSH-2.0-vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"
+            auto host = b""
+            bool failed = false
+            c_int code = 0
+            bool injected = false
+            assert failAfter(uint64(0))
+            try
+                code = session.begin(client, version, version, left, right, host)
+            catch MemoryError
+                failed = true
+            finally
+                injected = failureTriggered()
+                clearFailure()
+            end
+            assert injected and (failed or code == s.XSSH_ERROR_SPACE)
+            assert not client.snapshot().KexConfigured and session.phase == s.XSSH_KEX_SESSION_IDLE
+            assert session.begin(client, version, version, left, right, host) == 0
+            assert session.begin(client, version, version, left, right, host) == s.XSSH_ERROR_STATE
+            auto ok, choice = session.negotiation()
+            assert ok == 0 and choice.KexAlgorithm.Size > 0
+            session.clear()
+            session.clear()
+        finally
+            session.close()
+        end
+    finally
+        server.close()
+        client.close()
+    end
+end
+
+func main(...) as int
+    attempt()
+    auto before = heapSnapshot()
+    for i in range(4)
+        attempt()
+    end
+    auto after = heapSnapshot()
+    assert before.Enabled and before.LiveCount == after.LiveCount and before.LiveBytes == after.LiveBytes
+    assert before.InvalidFreeCount == after.InvalidFreeCount and before.DoubleFreeCount == after.DoubleFreeCount
+    println("xssh KEX large transcript allocation failure, retry and release passed")
+    return 0
+end

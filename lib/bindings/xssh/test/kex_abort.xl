@@ -1,0 +1,82 @@
+import "xssh" as s
+
+func identify(s.TransportCore core)
+    assert core.identificationCommit(s.XSSH_TRANSPORT_LOCAL) == 0
+    assert core.identificationCommit(s.XSSH_TRANSPORT_PEER) == 0
+end
+
+func proposal(c_uint role) as bytes
+    auto data = Buffer(512)
+    assert data.resize(512)
+    auto code, size = s.KexInit.writeSecure(data, role)
+    assert code == 0 and data.resize(int(size))
+    return data.toBytes()
+end
+
+func transfer(s.TransportCore sender, s.TransportCore receiver, bytes payload)
+    auto wire = Buffer(1024)
+    assert wire.resize(1024)
+    auto a, used = sender.writePrepare(wire, payload, 1.0)
+    assert a == 0 and wire.resize(int(used))
+    auto b, sent = sender.writeCommit(1.0)
+    assert b == 0 and sent == s.XSSH_REKEY_NONE
+    auto c, need = receiver.inspect(wire)
+    assert c == 0 and need.WireSize == used
+    auto work = Buffer(int(need.PlainSize))
+    assert work.resize(int(need.PlainSize))
+    auto d, packet, endAt, workspace = receiver.readPrepare(wire, work, 1.0)
+    assert d == 0 and endAt == used
+    auto e, received = receiver.readCommit(1.0)
+    assert e == 0 and received == s.XSSH_REKEY_NONE
+end
+
+func main(...) as int
+    auto client = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    auto server = s.TransportCore.init(s.XSSH_ROLE_SERVER, 0.0)
+    try
+        identify(client)
+        identify(server)
+        auto left = proposal(s.XSSH_ROLE_CLIENT)
+        auto right = proposal(s.XSSH_ROLE_SERVER)
+        transfer(client, server, left)
+        assert server.kexReplyNeeded()
+        transfer(server, client, right)
+        assert not server.kexReplyNeeded()
+        auto host = Buffer(51)
+        assert host.resize(51)
+        auto code, len1 = s.HostKey.writeEd25519PublicKey(host, b"\xda\x29\xe9\x5b\x02\xe0\x0f\xfa\x15\x64\x57\x75\xfb\x1d\x2b\xa2\x22\xa1\x94\x33\x95\xee\xa0\x6b\x94\xe2\xc0\x57\xb7\xbe\x69\xd0")
+        assert code == 0 and len1 == 51
+        auto session = s.KexSession.init(s.XSSH_ROLE_SERVER)
+        auto tx = s.KexSession.init(s.XSSH_ROLE_CLIENT)
+        try
+            auto ready = session.begin(server, b"SSH-2.0-client", b"SSH-2.0-server", left, right, host.toBytes())
+            assert ready == 0 and session.nextEvent() == s.XSSH_KEX_EVENT_READ_ECDH_INIT
+            assert tx.begin(client, b"SSH-2.0-client", b"SSH-2.0-server", left, right, b"") == 0
+            auto payload = Buffer(37)
+            assert payload.resize(37)
+            auto sent, count = tx.ecdhInitPrepare(payload)
+            assert sent == 0 and count == 37
+            auto wire = Buffer(512)
+            assert wire.resize(512)
+            auto a, n = client.writePrepare(wire, payload.toBytes(), 1.0)
+            assert a == 0 and wire.resize(int(n))
+            auto b, action = client.writeCommit(1.0)
+            assert b == 0 and tx.writeCommit(client) == 0
+            auto c, packet, size, workspace = server.readPrepare(wire, host, 1.0)
+            assert c == 0 and size == n and not workspace
+            auto d, need = session.readPrepare(server, payload)
+            assert d == 0 and session.readPending == s.XSSH_KEX_PACKET_ECDH_INIT
+            assert session.readAbort() == 0 and session.phase == s.XSSH_KEX_SESSION_FAILED
+            assert server.readAbort() == 0 and session.readCommit(server) != 0
+            assert session.nextEvent() == s.XSSH_KEX_EVENT_FAILED
+            println("xssh KEX server prepared read abort terminates generation passed")
+        finally
+            tx.close()
+            session.close()
+        end
+    finally
+        server.close()
+        client.close()
+    end
+    return 0
+end

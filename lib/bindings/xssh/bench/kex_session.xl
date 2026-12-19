@@ -1,0 +1,103 @@
+import "xssh" as s
+
+extern "SshSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xsshSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xsshKexSessionReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func identify(s.TransportCore core)
+    assert core.identificationCommit(s.XSSH_TRANSPORT_LOCAL) == 0
+    assert core.identificationCommit(s.XSSH_TRANSPORT_PEER) == 0
+end
+
+func proposal(c_uint role) as bytes
+    auto data = Buffer(512)
+    assert data.resize(512)
+    auto code, size = s.KexInit.writeSecure(data, role)
+    assert code == 0 and data.resize(int(size))
+    return data.toBytes()
+end
+
+func transfer(s.TransportCore sender, s.TransportCore receiver, bytes payload)
+    auto wire = Buffer(1024)
+    assert wire.resize(1024)
+    auto a, used = sender.writePrepare(wire, payload, 1.0)
+    assert a == 0 and wire.resize(int(used))
+    auto b, sent = sender.writeCommit(1.0)
+    assert b == 0 and sent == s.XSSH_REKEY_NONE
+    auto c, need = receiver.inspect(wire)
+    assert c == 0 and need.WireSize == used
+    auto work = Buffer(int(need.PlainSize))
+    assert work.resize(int(need.PlainSize))
+    auto d, packet, endAt, workspace = receiver.readPrepare(wire, work, 1.0)
+    assert d == 0 and endAt == used
+    auto e, received = receiver.readCommit(1.0)
+    assert e == 0 and received == s.XSSH_REKEY_NONE
+end
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto client = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    auto server = s.TransportCore.init(s.XSSH_ROLE_SERVER, 0.0)
+    auto session = s.KexSession.init(s.XSSH_ROLE_CLIENT)
+    try
+        identify(client)
+        identify(server)
+        auto left = proposal(s.XSSH_ROLE_CLIENT)
+        auto right = proposal(s.XSSH_ROLE_SERVER)
+        transfer(client, server, left)
+        transfer(server, client, right)
+        assert session.begin(client, b"SSH-2.0-client", b"SSH-2.0-server", left, right, b"") == 0
+        auto payload = Buffer(37)
+        assert payload.resize(37)
+        auto before = heap()
+        auto start = now()
+        for i in range(count)
+            if scenario == 0 then
+                auto fresh = s.KexSession.init(s.XSSH_ROLE_CLIENT)
+                fresh.close()
+            elseif scenario == 1 then
+                assert session.nextEvent() == s.XSSH_KEX_EVENT_WRITE_ECDH_INIT
+            elseif scenario == 2 then
+                auto status, choice = session.negotiation()
+                assert status == 0 and choice.KexAlgorithm.Size > 0
+            elseif scenario == 3 then
+                auto status, n = session.ecdhInitPrepare(payload)
+                assert status == 0 and n == 37 and session.writeAbort() == 0
+            elseif scenario == 4 then
+                assert not session.complete(client)
+            else
+                assert session.readAbort() == s.XSSH_ERROR_STATE
+            end
+        end
+        auto elapsed = now() - start
+        auto after = heap()
+        println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    finally
+        session.close()
+        server.close()
+        client.close()
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "lifetime" or name == "event" or name == "negotiation" or name == "prepare" or name == "complete" or name == "reject"
+    auto mode = c_int(name == "lifetime" ? 0 : (name == "event" ? 1 : (name == "negotiation" ? 2 : (name == "prepare" ? 3 : (name == "complete" ? 4 : 5)))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

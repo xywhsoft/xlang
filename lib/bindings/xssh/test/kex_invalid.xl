@@ -1,0 +1,35 @@
+import "xssh" as s
+
+func identify(s.TransportCore core)
+    assert core.identificationCommit(s.XSSH_TRANSPORT_LOCAL) == 0
+    assert core.identificationCommit(s.XSSH_TRANSPORT_PEER) == 0
+end
+
+func main(...) as int
+    auto core = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    auto session = s.KexSession.init(s.XSSH_ROLE_CLIENT)
+    try
+        auto output = Buffer(b"keep")
+        auto a, n = session.exchangeHash(output)
+        auto b, m = session.hostKey(output)
+        auto c, k = session.sessionId(output)
+        assert a != 0 and b != 0 and c != 0 and n == 0 and m == 0 and k == 0
+        assert output.toBytes() == b"keep"
+        auto d, choice = session.negotiation()
+        assert d != 0 and choice.KexAlgorithm.Size == 0
+        auto wrong = session.beginWithPrivate(core, b"x", b"y", b"z", b"x", b"", output)
+        assert wrong == s.XSSH_ERROR_ARGUMENT
+        assert session.acceptHostKey() != 0 and session.readAbort() != 0 and session.writeAbort() != 0
+        assert session.activateRead(core, 1.0) == s.XSSH_ERROR_STATE and not session.complete(core)
+        auto e, size = session.readPrepare(core, b"")
+        auto f, need = session.readPrepare(core, output)
+        assert e != 0 and f != 0 and size == 0 and need == 0
+        auto g, endAt = session.newKeysPrepare(output)
+        assert g != 0 and endAt == 0 and output.toBytes() == b"keep"
+        println("xssh KEX idle and invalid calls preserve outputs and report no views passed")
+    finally
+        session.close()
+        core.close()
+    end
+    return 0
+end

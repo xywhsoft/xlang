@@ -31,5 +31,6 @@ int xsshTransportCoreReference(size_t count, int scenario, SshSample* sample);
 int xsshHostKeyReference(size_t count, int scenario, SshSample* sample);
 int xsshKnownHostsReference(size_t count, int scenario, SshSample* sample);
 int xsshKexMethodReference(size_t count, int scenario, SshSample* sample);
+int xsshKexSessionReference(size_t count, int scenario, SshSample* sample);
 
 #endif

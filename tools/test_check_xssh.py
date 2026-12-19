@@ -1,5 +1,6 @@
 """Exercise XSSH ABI and language checks without an installed package."""
 
+import ast
 from copy import deepcopy
 import json
 from pathlib import Path
@@ -45,6 +46,17 @@ class WireMapping(unittest.TestCase):
     def test_case_names_are_distinct(self):
         self.assertFalse(ssh.CONTRACTS.keys() & ssh.EXAMPLES.keys())
 
+    def test_case_tables_preserve_every_declaration(self):
+        # A repeated literal key disappears before a runtime set comparison.
+        tree = ast.parse(Path(ssh.__file__).read_text(encoding="utf8"))
+        tables = {n.targets[0].id: n.value for n in tree.body if isinstance(n, ast.Assign)
+                  and isinstance(n.targets[0], ast.Name) and n.targets[0].id in {"EXAMPLES", "CONTRACTS"}}
+        for key, folder in (("EXAMPLES", "examples"), ("CONTRACTS", "test")):
+            names = [ast.literal_eval(k) for k in tables[key].keys]
+            self.assertCountEqual(names, getattr(ssh, key).keys())
+            on_disk = [f.stem for f in (self.package / folder).glob("*.xl") if f.stem != "native_binding_contract"]
+            self.assertCountEqual(names, on_disk)
+
     def test_inventory(self):
         mapping, constants = self.audit()
         functions = self.table["functions"]
@@ -56,11 +68,11 @@ class WireMapping(unittest.TestCase):
                                             ssh.kexinit(functions) | ssh.transport_state(functions) |
                                             ssh.rekey(functions) | ssh.transport_core(functions) |
                                             ssh.hostkey(functions) | ssh.known_hosts(functions) |
-                                            ssh.kex_method(functions)))
-        self.assertEqual(len(mapping), 314)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 501)
+                                            ssh.kex_method(functions) | ssh.kex_session(functions)))
+        self.assertEqual(len(mapping), 336)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 526)
         self.assertEqual(sum(row["direct"] for row in mapping.values()), 36)
-        self.assertEqual(len(constants), 222)
+        self.assertEqual(len(constants), 246)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
 
     def test_io_stream_width(self):
@@ -167,6 +179,72 @@ class WireMapping(unittest.TestCase):
 
     def test_request_status(self):
         self.reject("include/xlang_xssh_requests.h", "xrtSshChannelExitStatusRead(&request, &value)", "xrtSshChannelBreakRead(&request, &value)")
+
+    def test_session_ownership(self):
+        self.reject("src/kex_session.xl", "@lifetime(\"owned\")", "@lifetime(\"borrowed\")")
+
+    def test_session_constructor(self):
+        self.reject("src/kex_session.xl", "@factory(1,0,_dropKexSession)", "@factory(0,0,_dropKexSession)")
+
+    def test_session_secret(self):
+        self.reject("src/kex_session.xl", "@c_span(6,", "@c_span(5,")
+
+    def test_session_read_range(self):
+        self.reject("src/kex_session.xl", "@c_ref(2)", "@c_ref(1)")
+
+    def test_session_event(self):
+        self.reject("src/kex_session.xl", "XSSH_KEX_EVENT_COMPLETE = 10", "XSSH_KEX_EVENT_COMPLETE = 9")
+
+    def test_session_role(self):
+        self.reject("native/kex_session.c", "xrtSshKexSessionInit(&self->value, (xsshrole)role)", "xrtSshKexSessionInit(&self->value, XSSH_ROLE_SERVER)")
+
+    def test_session_drop(self):
+        self.reject("native/kex_session.c", ".DestroyUnadopted = destroyKexSession", ".DestroyUnadopted = NULL")
+
+    def test_session_clear(self):
+        self.reject("native/kex_session.c", "xrtSshKexSessionClear(&self->value);", "")
+
+    def test_session_size_overflow(self):
+        self.reject("native/kex_session.c", "SIZE_MAX - size", "SIZE_MAX + size")
+
+    def test_session_storage(self):
+        self.reject("native/kex_session.c", "self->backing == self->local[0]", "self->backing != self->local[0]")
+
+    def test_session_server_key(self):
+        self.reject("native/kex_session.c", "host.Data = next + size", "host.Data = next")
+
+    def test_session_transcript(self):
+        self.reject("native/kex_session.c", "&packed, host, *key", "&original, host, *key")
+
+    def test_session_failure(self):
+        self.reject("native/kex_session.c", "releaseTranscript(self, next);", "releaseTranscript(self, self->backing);")
+
+    def test_session_peer(self):
+        self.reject("native/kex_session.c", "sizeof(self->peer)", "sizeof(self)")
+
+    def test_session_length(self):
+        self.reject("native/kex_session.c", "length != XSSH_CURVE25519_PRIVATE_SIZE", "length == XSSH_CURVE25519_PRIVATE_SIZE")
+
+    def test_session_short(self):
+        self.reject("include/xlang_xssh_kex_session.h", "length < view->Size", "length > view->Size")
+
+    def test_session_selection(self):
+        self.reject("include/xlang_xssh_kex_session.h", "value.CipherServerToClient.Data", "value.CipherClientToServer.Data")
+
+    def test_session_method(self):
+        self.reject("include/xlang_xssh_kex_session.h", "xrtSshKexSessionActivateRead", "xrtSshKexSessionActivateWrite")
+
+    def test_session_diagnostics(self):
+        self.reject("include/xlang_xssh_kex_session.h", "xrtSetErrorTake(prior)", "xrtClearError()")
+
+    def test_session_session_id(self):
+        self.reject("include/xlang_xssh_kex_session.h", "xrtSshKexSessionId", "xrtSshKexSessionExchangeHash")
+
+    def test_session_complete(self):
+        self.reject("include/xlang_xssh_kex_session.h", "xrtSshKexSessionComplete", "xrtSshKexSessionEvent")
+
+    def test_session_pending(self):
+        self.reject("include/xlang_xssh_kex_session.h", "return self->value.ReadPending", "return self->value.WritePending")
 
     def test_kex_method_inventory_order(self):
         from check_xssh_kex_method import render

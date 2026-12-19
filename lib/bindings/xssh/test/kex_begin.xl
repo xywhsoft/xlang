@@ -1,0 +1,74 @@
+import "xssh" as s
+
+func identify(s.TransportCore core)
+    assert core.identificationCommit(s.XSSH_TRANSPORT_LOCAL) == 0
+    assert core.identificationCommit(s.XSSH_TRANSPORT_PEER) == 0
+end
+
+func proposal(c_uint role) as bytes
+    auto data = Buffer(512)
+    assert data.resize(512)
+    auto code, size = s.KexInit.writeSecure(data, role)
+    assert code == 0 and data.resize(int(size))
+    return data.toBytes()
+end
+
+func transfer(s.TransportCore sender, s.TransportCore receiver, bytes payload)
+    auto wire = Buffer(1024)
+    assert wire.resize(1024)
+    auto a, used = sender.writePrepare(wire, payload, 1.0)
+    assert a == 0 and wire.resize(int(used))
+    auto b, sent = sender.writeCommit(1.0)
+    assert b == 0 and sent == s.XSSH_REKEY_NONE
+    auto c, need = receiver.inspect(wire)
+    assert c == 0 and need.WireSize == used
+    auto work = Buffer(int(need.PlainSize))
+    assert work.resize(int(need.PlainSize))
+    auto d, packet, endAt, workspace = receiver.readPrepare(wire, work, 1.0)
+    assert d == 0 and endAt == used
+    auto e, received = receiver.readCommit(1.0)
+    assert e == 0 and received == s.XSSH_REKEY_NONE
+end
+
+func main(...) as int
+    auto client = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    auto server = s.TransportCore.init(s.XSSH_ROLE_SERVER, 0.0)
+    try
+        identify(client)
+        identify(server)
+        auto left = proposal(s.XSSH_ROLE_CLIENT)
+        auto right = proposal(s.XSSH_ROLE_SERVER)
+        transfer(client, server, left)
+        assert server.kexReplyNeeded()
+        transfer(server, client, right)
+        assert not server.kexReplyNeeded()
+        auto session = s.KexSession.init(s.XSSH_ROLE_CLIENT)
+        try
+            assert session.nextEvent() == s.XSSH_KEX_EVENT_NONE and session.phase == s.XSSH_KEX_SESSION_IDLE
+            auto code = session.begin(client, b"SSH-2.0-left", b"SSH-2.0-right", left, right, b"")
+            assert code == s.XSSH_OK
+            assert session.nextEvent() == s.XSSH_KEX_EVENT_WRITE_ECDH_INIT and session.phase == s.XSSH_KEX_SESSION_METHOD
+            auto ok, choice = session.negotiation()
+            auto decision, expected = s.KexInit.negotiate(left, right)
+            assert ok == 0 and decision == 0 and choice.KexAlgorithm.Size == expected.KexAlgorithm.Size
+            assert choice.KexAlgorithm.Offset == expected.KexAlgorithm.Offset
+            auto output = Buffer(64)
+            assert output.resize(64)
+            auto result, length = session.ecdhInitPrepare(output)
+            assert result == 0 and length == 37 and session.writePending == s.XSSH_KEX_PACKET_ECDH_INIT
+            assert session.writeAbort() == 0 and session.nextEvent() == s.XSSH_KEX_EVENT_WRITE_ECDH_INIT
+            assert not session.complete(client)
+            session.fail()
+            assert session.nextEvent() == s.XSSH_KEX_EVENT_FAILED
+            session.clear()
+            assert session.nextEvent() == s.XSSH_KEX_EVENT_NONE
+            println("xssh random KEX start, negotiated ranges and rollback passed")
+        finally
+            session.close()
+        end
+    finally
+        server.close()
+        client.close()
+    end
+    return 0
+end

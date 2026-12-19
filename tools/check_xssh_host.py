@@ -19,10 +19,13 @@ CASES = {name: f"xssh upstream {name} checks passed" for name in (
     "channel_window", "channel_state", "reply_queue", "channel_core", "channel_message", "connection_message", "channel_io", "channel_pty",
     "channel_request", "channels", "transport_message", "kexinit", "kexinit_random", "transport_state", "transport_rekey", "transport_core",
     "hostkey", "hostkey_ed25519", "key_text", "fingerprint", "known_host", "known_host_hash", "known_host_db",
-    "kex_ecdh", "kex_sha256", "kex_curve25519", "kex_curve25519_random")}
+    "kex_ecdh", "kex_sha256", "kex_curve25519", "kex_curve25519_random", "kex_session", "kex_session_random")}
 
 # The upstream fixture prints its native x64 layout and default capacity.
 CASES["channel_io"] = "channel-io=480 default-limit=2097152\n" + CASES["channel_io"]
+
+CASES["kex_session"] = "kex-session=528 transcript=580 session-id=32\n" + CASES["kex_session"]
+CASES["kex_session_random"] = "ssh KEX session secure ephemeral key enabled\n" + CASES["kex_session_random"]
 
 
 def fixture(case):

@@ -1,0 +1,59 @@
+export const c_uint XSSH_KEX_SESSION_KEY_MAX = 32
+export const c_uint XSSH_KEX_SESSION_IDLE = 0
+export const c_uint XSSH_KEX_SESSION_METHOD = 1
+export const c_uint XSSH_KEX_SESSION_HOST_KEY = 2
+export const c_uint XSSH_KEX_SESSION_NEW_KEYS = 3
+export const c_uint XSSH_KEX_SESSION_COMPLETE = 4
+export const c_uint XSSH_KEX_SESSION_FAILED = 5
+export const c_uint XSSH_KEX_EVENT_NONE = 0
+export const c_uint XSSH_KEX_EVENT_WRITE_ECDH_INIT = 1
+export const c_uint XSSH_KEX_EVENT_READ_ECDH_INIT = 2
+export const c_uint XSSH_KEX_EVENT_WRITE_ECDH_REPLY = 3
+export const c_uint XSSH_KEX_EVENT_READ_ECDH_REPLY = 4
+export const c_uint XSSH_KEX_EVENT_VERIFY_HOST_KEY = 5
+export const c_uint XSSH_KEX_EVENT_WRITE_NEWKEYS = 6
+export const c_uint XSSH_KEX_EVENT_READ_NEWKEYS = 7
+export const c_uint XSSH_KEX_EVENT_ACTIVATE_WRITE = 8
+export const c_uint XSSH_KEX_EVENT_ACTIVATE_READ = 9
+export const c_uint XSSH_KEX_EVENT_COMPLETE = 10
+export const c_uint XSSH_KEX_EVENT_FAILED = 11
+export const c_uint XSSH_KEX_PACKET_NONE = 0
+export const c_uint XSSH_KEX_PACKET_DISCARD = 1
+export const c_uint XSSH_KEX_PACKET_ECDH_INIT = 2
+export const c_uint XSSH_KEX_PACKET_ECDH_REPLY = 3
+export const c_uint XSSH_KEX_PACKET_NEWKEYS = 4
+
+extern "xl6SshKexSessionDrop" @header("xlang_xssh_kex_session.h") @no_raise func _dropKexSession(KexSession value)
+
+export extern "XL6SshKexSession*" class KexSession @header("xlang_xssh_kex_session.h") @lifetime("owned") @policy("xl6SshKexSessionPolicy")
+    native point handle
+    static extern "xl6SshKexSessionInit" @no_raise @c_result("owned_view") @factory(1,0,_dropKexSession) func init(c_uint role) as KexSession
+    extern "xl6SshKexSessionClear" @no_raise func clear()
+    extern "xl6SshKexSessionBegin" @no_raise @c_bytes_view(1) @c_bytes_view(2) @c_bytes_view(3) @c_bytes_view(4) @c_bytes_view(5) func begin(TransportCore core, bytes clientVersion, bytes serverVersion, bytes clientKexInit, bytes serverKexInit, bytes serverHostKey) as c_int
+    extern "xl6SshKexSessionBeginWithPrivate" @no_raise @c_bytes_view(1) @c_bytes_view(2) @c_bytes_view(3) @c_bytes_view(4) @c_bytes_view(5) @c_span(6,"const void*","size_t") func beginWithPrivate(TransportCore core, bytes clientVersion, bytes serverVersion, bytes clientKexInit, bytes serverKexInit, bytes serverHostKey, Buffer privateKey) as c_int
+    extern "xl6SshKexSessionEvent" @no_raise func nextEvent() as c_uint
+    extern "xl6SshKexSessionNegotiation" @no_raise @c_outputs(-1,1) func negotiation() as (c_int, KexSelection)
+    extern "xl6SshKexSessionExchangeHash" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func exchangeHash(Buffer output) as (c_int, c_size)
+    extern "xl6SshKexSessionId" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func sessionId(Buffer output) as (c_int, c_size)
+    extern "xl6SshKexSessionHostKey" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func hostKey(Buffer output) as (c_int, c_size)
+    extern "xl6SshKexSessionHostKeyAccept" @no_raise func acceptHostKey() as c_int
+    extern "xl6SshKexSessionFail" @no_raise func fail()
+    extern "xl6SshKexSessionEcdhInitPrepare" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,4) func ecdhInitPrepare(Buffer output, c_size size=0) as (c_int, c_size)
+    extern "xl6SshKexSessionEcdhReplyPrepare" @no_raise @c_span(0,"void*","size_t") @c_bytes_view(1) @c_outputs(-1,5) func ecdhReplyPrepare(Buffer output, bytes signature, c_size size=0) as (c_int, c_size)
+    extern "xl6SshKexSessionNewKeysPrepare" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,4) func newKeysPrepare(Buffer output, c_size size=0) as (c_int, c_size)
+    extern "xl6SshKexSessionReadPrepareAll" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,4) func readPrepare(TransportCore core, Buffer input) as (c_int, c_size)
+    extern "xl6SshKexSessionReadPrepare" @no_raise @c_span(1,"const void*","size_t") @c_ref(2) @c_outputs(-1,5) func readPrepare(TransportCore core, Buffer input, WireRange range) as (c_int, c_size)
+    extern "xl6SshKexSessionReadPrepareAll" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,4) func readPrepare(TransportCore core, bytes input) as (c_int, c_size)
+    extern "xl6SshKexSessionReadPrepare" @no_raise @c_span(1,"const void*","size_t") @c_ref(2) @c_outputs(-1,5) func readPrepare(TransportCore core, bytes input, WireRange range) as (c_int, c_size)
+    extern "xl6SshKexSessionWriteCommit" @no_raise func writeCommit(TransportCore core) as c_int
+    extern "xl6SshKexSessionWriteAbort" @no_raise func writeAbort() as c_int
+    extern "xl6SshKexSessionActivateWrite" @no_raise func activateWrite(TransportCore core, c_double timerSeconds) as c_int
+    extern "xl6SshKexSessionReadCommit" @no_raise func readCommit(TransportCore core) as c_int
+    extern "xl6SshKexSessionReadAbort" @no_raise func readAbort() as c_int
+    extern "xl6SshKexSessionActivateRead" @no_raise func activateRead(TransportCore core, c_double timerSeconds) as c_int
+    extern "xl6SshKexSessionComplete" @no_raise func complete(TransportCore core) as bool
+    extern "xl6SshKexSessionPhase" @no_raise get phase() as c_uint
+    extern "xl6SshKexSessionReadPending" @no_raise get readPending() as c_uint
+    extern "xl6SshKexSessionWritePending" @no_raise get writePending() as c_uint
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
