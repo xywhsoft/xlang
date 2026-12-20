@@ -138,12 +138,18 @@ def main():
     parser.add_argument("--browser", type=Path)
     parser.add_argument("--xl", type=Path, default=XL)
     parser.add_argument("--jit-only", action="store_true")
+    parser.add_argument("--sdk", action="store_true", help="check the installed SDK without a source search path")
     parser.add_argument("--offline", action="store_true")
     parser.add_argument("--linux-guest", type=Path, help="cross-link both packages and run loopback in an offline Debian guest")
     options = parser.parse_args()
     env = dict(os.environ, XLANG_PACKAGE_PATH=str(BINDINGS))
     with workspace() as work:
         case = BINDINGS / "xcdp/test/loopback.xl"
+        if options.sdk:
+            if options.linux_guest:
+                parser.error("--sdk tests the local SDK, not the cross-compiled guest")
+            env.pop("XLANG_PACKAGE_PATH", None)
+            case = Path(shutil.copyfile(case, work / case.name))
         if options.linux_guest:
             from xlpm_linux_guest import run as run_linux
             from check_cross import check_binary
@@ -167,6 +173,8 @@ def main():
             return
         browser = options.browser or browser_path()
         script = BINDINGS / "xcdp/test/browser.xl"
+        if options.sdk:
+            script = Path(shutil.copyfile(script, work / script.name))
         run([options.xl, "check", script], env)
         profile = work / "profile"
         exe = work / ("probe.exe" if os.name == "nt" else "probe")

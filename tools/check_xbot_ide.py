@@ -14,19 +14,24 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--browser", type=Path)
     parser.add_argument("--ide", type=Path, default=XL.with_name("xlang_ide.exe"))
+    parser.add_argument("--sdk", action="store_true", help="use the cart example and packages shipped with the IDE")
     args = parser.parse_args()
     ide = args.ide.resolve(strict=True)
-    example = BINDINGS / "xbot.web/examples/cart"
+    example = (ide.parent / "extlibs" if args.sdk else BINDINGS) / "xbot.web/examples/cart"
     project = json.loads((example / "main.xlp").read_text(encoding="utf-8"))
     config = json.loads((example / "webtest.json").read_text(encoding="utf-8"))
     test = project["ide"]["configurations"][0]["test"]
     # Relocate only repository-relative paths for the scratch copy. The real
     # IDE resolves the project and launches the unmodified test arguments.
     program = (example / test["program"]).resolve(strict=True)
-    packages = (example / test["environment"]["XLANG_PACKAGE_PATH"]).resolve(strict=True)
-    assert program == XL.resolve() and packages == BINDINGS.resolve()
+    if args.sdk:
+        assert program == (ide.parent / "xl.exe").resolve()
+        assert "XLANG_PACKAGE_PATH" not in test.get("environment", {})
+    else:
+        packages = (example / test["environment"]["XLANG_PACKAGE_PATH"]).resolve(strict=True)
+        assert program == XL.resolve() and packages == BINDINGS.resolve()
+        test["environment"]["XLANG_PACKAGE_PATH"] = str(packages)
     test["program"] = str(program)
-    test["environment"]["XLANG_PACKAGE_PATH"] = str(packages)
     with workspace() as work:
         shutil.copyfile(example / "main.xl", work / "main.xl")
         manifest = work / "main.xlp"

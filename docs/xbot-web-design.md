@@ -1,10 +1,28 @@
 # xbot.web 浏览器自动化测试设计
 
-**本地源码候选 0.1.0。** `xcdp` 是独立的协议客户端。浏览器自动化是 [xbot](xbot-redesign.md) 的一项能力，页面操作、断言、测试运行器和报告统一放入 `xbot.web`。下文描述目标设计和验收指标，当前可用接口见 [xcdp 源码包](../lib/bindings/xcdp/README.md) 和 [xbot.web 源码包](../lib/bindings/xbot.web/README.md)。
+**Windows x64 SDK 已内置 xbot.web 0.1.1、xcdp 0.1.0 和 xbot 0.1.0。** `xcdp` 是独立的协议客户端。浏览器自动化是 [xbot](xbot-redesign.md) 的一项能力，页面操作、断言、测试运行器和报告统一放入 `xbot.web`。下文描述目标设计和验收指标，当前可用接口见 [xcdp 源码包](../lib/bindings/xcdp/README.md) 和 [xbot.web 源码包](../lib/bindings/xbot.web/README.md)。
 
-已接通本机端点发现、协议命令与事件、独立上下文、导航、脚本执行、截图、输入、定位、断言、接口响应观察、网络模拟、弹窗和跨进程框架。应用可将页面交给 `xbot.UseWeb(page)` 获得 `AutomationDevice`。内置运行器支持按名称筛选、独立上下文、钩子、进程并行、重试、分片、JSON、JUnit、HTML 报告和失败截图。协议层由连接调用者驱动分发，暂不支持多个线程同时驱动同一连接。源码候选与本机发布目录独立维护。
+已接通本机端点发现、协议命令与事件、独立上下文、导航、脚本执行、截图、输入、定位、断言、接口响应观察、网络模拟、弹窗和跨进程框架。应用可将页面交给 `xbot.UseWeb(page)` 获得 `AutomationDevice`。内置运行器支持按名称筛选、独立上下文、钩子、进程并行、重试、分片、JSON、JUnit、HTML 报告和失败截图。协议层由连接调用者驱动分发，暂不支持多个线程同时驱动同一连接。
 
-调试支持可选的步骤快照、结构化 DOM 摘要、控制台与网络摘要、截图遮罩、视觉差异图和单文档操作录制。购物车工程接入 IDE 测试任务。当前发布目录与本地源码独立，请用源码搜索路径或本地归档复验。文中后续目标是长期路线，实际范围以包说明和末尾的验证记录为准。
+调试支持可选的步骤快照、结构化 DOM 摘要、控制台与网络摘要、截图遮罩、视觉差异图和单文档操作录制。购物车工程接入 IDE 测试任务。文中后续目标是长期路线，实际范围以包说明和末尾的验证记录为准。
+
+## Windows x64 SDK 使用与复验
+
+在 `release/win_x64` 下设置 `XCDP_BROWSER` 指向本机 Chromium 系浏览器，使用 `xl.exe run extlibs/xbot.web/examples/device.xl`。SDK 内的购物车工程 `extlibs/xbot.web/examples/cart/main.xlp` 通过相对路径调用同目录树的编译器。将 `webtest.json` 的 `baseURL` 指向测试站后，即可运行 IDE 测试任务。两个入口都无需设置源码搜索路径。
+
+本次补充了单点触控、鼠标拖动、内存文件选择、下载、JavaScript 对话框和页面离线模拟。拖动要求起点与终点同时可见。上传测试使用合成的文件选择事件。下载只允许在自有测试浏览器中开启，等待当前页面主框架发起的首个下载。详见[接口示例与限制](../lib/bindings/xbot.web/README.md)。
+
+可在仓库根目录运行下列命令。第一条只生成待安装内容和哈希清单，输出目录需尚不存在。后续命令直接检查已安装 SDK。设备测试包括旧类型之外的真实截图、点击、中文输入和按键，交互测试还会读取落盘的下载文件。
+
+```powershell
+python tools/stage_xbot_sdk.py --out build/web-sdk-stage
+python tools/check_xcdp.py --sdk
+python tools/check_xbot_web.py --sdk --case interactions
+python tools/check_xbot_web.py --sdk --case device
+python tools/check_xbot_ide.py --sdk
+```
+
+已安装的 SDK 可直接通过 `xl pm add xbot.web --source sdk --offline` 获取依赖。需要设备能力时再执行 `xl pm add xbot --source sdk --offline`。归档验证工具显式选择三个本地包，避免已内置的协议包代替待验归档。
 
 ## 1. 先验收一个会重绘的购物车
 

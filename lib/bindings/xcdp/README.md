@@ -29,6 +29,8 @@ end
 
 ## 验证
 
+配套的 Windows x64 SDK 已内置此包，直接使用 `import xcdp`。在源码仓库执行 `python tools/check_xcdp.py --sdk` 可在不指定源码搜索路径的临时目录验证当前 SDK。
+
 在仓库根目录运行 `python tools/check_xcdp.py --offline`。本地对端验证乱序回应、跨会话隔离、事件、跨 WebSocket 帧拆分 UTF-8、超时、取消、协议错误、迟到响应和断线。超过 32 MiB 的测试消息只发送长度头，验证接收端立即断开并终止待处理命令。去掉 `--offline` 将另行启动临时无头浏览器，在独立上下文中检查导航、标题和截图。可用 `--browser` 指定路径。默认执行 check、JIT 与独立编译验证。测试启动器使用 Python 标准库，运行包只依赖 xlang。
 
 [版本示例](examples/version.xl) 从环境变量 `XCDP_TEST_PORT` 取得端口，仅查询版本并断开。

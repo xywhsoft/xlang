@@ -1,6 +1,6 @@
-# xbot 重设计源码候选（实施中）
+# xbot 统一设备与视觉
 
-设计合同见 [xbot 设计](../../../docs/xbot-redesign.md)。本目录维护源码候选，发布目录单独交付。当前包提供基础坐标类型、RGBA 图像解码、取色、模板匹配和统一设备对象，覆盖 Windows 桌面、窗口、DXGI、ADB 与浏览器页面。通过 [xbot.web](../xbot.web/README.md) 使用网页定位、输入和断言。OCR、VLX 等能力由可选子包提供，具体限制见下文。
+配套的 Windows x64 SDK 已内置本包。旧的基础类型接口仍可使用。当前包提供基础坐标类型、RGBA 图像解码、取色、模板匹配和统一设备对象，覆盖 Windows 桌面、窗口、DXGI、ADB 与浏览器页面。通过 [xbot.web](../xbot.web/README.md) 使用网页定位、输入和断言。OCR、VLX 等能力由可选子包提供，具体限制见下文。
 
 ## 当前公开图像接口
 

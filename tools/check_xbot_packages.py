@@ -49,6 +49,9 @@ def main():
             "format": "xlang-project-1", "kind": "exe", "entry": "main.xl"
         }), encoding="utf-8")
         shutil.copyfile(BINDINGS / "xbot.web/examples/device.xl", project / "main.xl")
+        # Pin the protocol package explicitly. Otherwise an SDK that already
+        # ships xcdp can satisfy the transitive dependency instead of the archive.
+        run(xl, "pm", "add", "xcdp", "--source", catalog, "--offline")
         run(xl, "pm", "add", "xbot.web", "--source", catalog, "--offline")
         # This native package was just built from the repository's xbot sources.
         run(xl, "pm", "add", "xbot", "--source", catalog, "--offline", "--allow-native")
