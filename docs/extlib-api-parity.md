@@ -61,7 +61,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 576 个、Linux x64 有 574 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 582 个、Linux x64 有 580 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -80,7 +80,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | GLAD | [2.5.0](../dev/release-materials/provenance/extlib-api-parity-glad-registry-20261220.json) | 19 | 19 |
 | ImGui | [2.8.0](../dev/release-materials/provenance/extlib-api-parity-imgui-choices-20261220.json) | 32 | 32 |
 | Jieba | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-jieba-idf-20261221.json) | 31 | 31 |
-| PDF | [2.12.0](../dev/release-materials/provenance/extlib-api-parity-pdf-scanlines-20261219.json) | 31 | 31 |
+| PDF | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-pdf-indexed-20261221.json) | 37 | 37 |
 | Sciter | [2.20.0](../dev/release-materials/provenance/extlib-api-parity-sciter-variables-20261219.json) | 58 | 58 |
 | 独立 WebView | [2.8.0](../dev/release-materials/provenance/extlib-api-parity-webview-native-close-20261220.json) | 19 | 19 |
 | libusb | [2.19.0](../dev/release-materials/provenance/extlib-api-parity-libusb-isochronous-20261220.json) | 21 | 21 |
@@ -1107,6 +1107,14 @@ Linux 的回调生命周期原生测试另通过 ASan、UBSan 和泄漏检测。
 上游 C 接口在创建失败时仅返回空指针。C++ 异常原因链、缺少 WebView2 安装的真实环境、
 macOS 与非 x64 平台未在本次验收中验证。复现命令见[包说明](../lib/bindings/webview/README.md)。
 [2.3.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-webview-lifecycle-20261215.json)
+
+## PDF 2.14.0 调色板图像读写
+
+[仓库热力图](../lib/bindings/pdf/examples/stock_heatmap.xl)按库存写入 32 个货架的索引图，读回后逐像素核对并统计 4 个空货架、6 个低库存和 22 个库存充足的货架。写入接口接收每像素一个字节，按调色板大小自动打包。
+
+[双端各 37 项验收](../dev/release-materials/provenance/extlib-api-parity-pdf-indexed-20261221.json)覆盖 1、2、4、8 位的原始行字节、跨行填充、索引 255、独立软蒙版、间接压缩灰度表、无效输入、错误恢复和分配失败。读取限定直接 Indexed 数组、灰度或 RGB 基色及指定过滤器。其他色彩空间、自定义颜色映射和完整解码异常仍需验证。
+
+本次验收还覆盖灰度、RGB 与独立软蒙版。这些用例在 2.14.0 的完整套件中运行，中间版本没有单独计入双平台验收。
 
 ## PDF 2.12.0 图像逐行读取及流错误
 
