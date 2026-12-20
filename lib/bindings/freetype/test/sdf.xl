@@ -1,0 +1,67 @@
+import freetype
+
+func render(freetype.Face face, bool raster) as freetype.GlyphBitmap
+    assert face.loadChar(65, freetype.FT_LOAD_NO_BITMAP) == 0
+    if raster then assert face.renderGlyph(freetype.FT_RENDER_MODE_NORMAL) == 0 end
+    assert face.renderGlyph(freetype.FT_RENDER_MODE_SDF) == 0
+    auto bitmap = face.glyphBitmap()
+    if bitmap == null then throw RuntimeError "Missing SDF glyph" end
+    assert bitmap.width > 0 and bitmap.rows > 0
+    return bitmap
+end
+
+func main(...)
+    auto status, library = freetype.Library.open()
+    if status != 0 or library == null then throw RuntimeError "Cannot open FreeType" end
+    auto loaded, face = library.openFace(env.get("XLANG_FONT_FIXTURE") ?? "")
+    if loaded != 0 or face == null then throw RuntimeError "Missing SDF test font" end
+    face.setPixelSize(40)
+    // Shear the fixture's rectangular A to distinguish the top from the bottom.
+    assert face.charIndex(65) != 0
+    auto tilt = freetype.GlyphMatrix()
+    tilt.xx = c_long(65536)
+    tilt.yy = c_long(65536)
+    tilt.xy = c_long(16384)
+    face.setTransform(tilt, freetype.GlyphVector())
+    for raster in [false, true]
+        assert library.setSdfSpread(3, raster) == 0
+        auto small = render(face, raster)
+        assert library.setSdfSpread(7, raster) == 0
+        auto large = render(face, raster)
+        assert int(large.width) == int(small.width) + 8
+        assert int(large.rows) == int(small.rows) + 8
+        assert int(large.left) == int(small.left) - 4 and int(large.top) == int(small.top) + 4
+        assert library.setSdfFlipSign(true, raster) == 0
+        auto inverted = render(face, raster)
+        assert int(large.pixels[0]) < 16 and int(inverted.pixels[0]) > 239
+        assert library.setSdfFlipSign(false, raster) == 0
+        assert library.setSdfFlipY(true, raster) == 0
+        auto flipped = render(face, raster)
+        assert flipped.width == large.width and flipped.rows == large.rows
+        int same = 0
+        int mirror = 0
+        int reverse = 0
+        for y in range(int(large.rows))
+            for x in range(int(large.width))
+                int index = y * int(large.pitch) + x
+                int src = int(large.pixels[index])
+                int offset = (int(large.rows) - 1 - y) * int(flipped.pitch) + x
+                int shifted = int(flipped.pixels[offset])
+                int opposite = int(inverted.pixels[index])
+                if src == int(flipped.pixels[index]) then same += 1 end
+                if src == shifted then mirror += 1 end
+                if src + opposite >= 254 and src + opposite <= 257 then reverse += 1 end
+            end
+        end
+        int total = int(large.width) * int(large.rows)
+        assert same < total and mirror == total and reverse == total
+        assert library.setSdfFlipY(false, raster) == 0
+        assert library.setSdfOverlaps(true, raster) == 0
+        auto overlap = render(face, raster)
+        assert overlap.width == large.width and overlap.rows == large.rows
+        assert library.setSdfOverlaps(false, raster) == 0
+    end
+    face.close()
+    library.close()
+    println("FreeType SDF rendering ok")
+end

@@ -31,5 +31,7 @@ extern "xl_ft_autofit_set_darkening" @header("freetype_native_abi.h") @no_raise 
 extern "xl_ft_autofit_x_height" @header("freetype_native_abi.h") @no_raise @c_outputs(-1,1) func _xHeightLimit(_NativeFace face) as (c_int,c_uint)
 extern "xl_ft_autofit_set_x_height" @header("freetype_native_abi.h") @no_raise func _setXHeightLimit(_NativeFace face, c_uint limit) as c_int
 extern "xl_ft_autofit_entry" @header("freetype_native_abi.h") @no_raise @c_outputs(-1,4) func _autoHintEntry(_NativeFace face, c_uint source, c_uint target, c_int copy) as (c_int,c_uint)
+extern "xl_ft_sdf_get" @header("freetype_native_abi.h") @no_raise @c_outputs(-1,3) func _sdfGet(_NativeLibrary library, c_int bitmap, c_int field) as (c_int,c_int)
+extern "xl_ft_sdf_set" @header("freetype_native_abi.h") @no_raise func _sdfSet(_NativeLibrary library, c_int bitmap, c_int field, c_int value) as c_int
 extern "xl_ft_interpreter_version" @header("freetype_native_abi.h") @no_raise @c_outputs(-1,1) func _interpreterVersion(_NativeLibrary library) as (c_int,c_uint)
 extern "xl_ft_set_interpreter_version" @header("freetype_native_abi.h") @no_raise func _setInterpreterVersion(_NativeLibrary library, c_uint value) as c_int

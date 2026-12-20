@@ -687,6 +687,36 @@ to inventory the SDK exports, C bridge imports, xlang declarations and
 inline adapters. Use `tools/check_native_extlib.py freetype` for runtime
 regression tests. Symbol references alone do not prove runtime behavior.
 
+## Signed distance fields for a glyph atlas
+
+[The atlas stroke example](examples/atlas_stroke.xl) renders a glyph at 48 pixels and
+counts the pixels in a two-pixel outer stroke. Set `XLANG_FONT_FIXTURE` to the
+packaged font. To print the fill and stroke counts, also set `XLANG_FONT_REPORT=1`.
+
+Call `library.setSdfSpread(8)` before rendering an outline with
+`face.renderGlyph(freetype.FT_RENDER_MODE_SDF)`. To start with a bitmap,
+render in normal mode first, configure the bitmap module with
+`library.setSdfSpread(8, true)`, then render in SDF mode. The two renderers
+have separate settings. Check each returned FreeType error code.
+
+| Getter | Setter | Meaning |
+| --- | --- | --- |
+| `sdfSpread` | `setSdfSpread` | Distance from the contour to the edge of the field, in pixels. The pinned builds accept 2 through 32. |
+| `sdfFlipSign` | `setSdfFlipSign` | Reverse the sign of the distance values. |
+| `sdfFlipY` | `setSdfFlipY` | Reverse the order of rows. |
+| `sdfOverlaps` | `setSdfOverlaps` | Set the renderer's overlap option. This does not guarantee correct output for arbitrary self-intersecting outlines. |
+
+The last argument of each method selects the bitmap module when true and
+defaults to the outline module. Getters return an error code and a value.
+These are library-wide properties. Serialize changes with rendering and
+restore settings before returning a shared library to another user.
+
+With the default sign, the contour is near 128. A spread of 8 represents
+about 16 sample levels per pixel, so values from 96 through 127 give a
+two-pixel band outside the contour. [Rendering checks](test/sdf.xl)
+compare the full mirrored field using a sheared glyph. [Bounds tests](test/sdf_bounds.xl)
+also check rejected spread settings and independent library instances.
+
 ## Small text and auto-hinting
 
 Run [price_label.xl](examples/price_label.xl) with `XLANG_FONT_FIXTURE`

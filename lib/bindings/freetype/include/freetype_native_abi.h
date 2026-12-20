@@ -161,6 +161,39 @@ static inline FT_Error xl_ft_autofit_entry(FT_Face face, FT_UInt source, FT_UInt
     return 0;
 }
 
+/* The sdf and bsdf modules use FT_Int storage for these four properties.
+ * Keep the property names and output sizes inside this typed boundary. */
+static inline const char *xl_ft_sdf_property(int field)
+{
+    switch (field) {
+        case 0: return "spread";
+        case 1: return "flip_sign";
+        case 2: return "flip_y";
+        case 3: return "overlaps";
+        default: return NULL;
+    }
+}
+
+static inline FT_Error xl_ft_sdf_get(FT_Library library, int bitmap, int field, int *value)
+{
+    const char *name = xl_ft_sdf_property(field);
+    FT_Int setting = 0;
+    if (!value) return FT_Err_Invalid_Argument;
+    *value = 0;
+    if (!name) return FT_Err_Invalid_Argument;
+    FT_Error error = FT_Property_Get(library, bitmap ? "bsdf" : "sdf", name, &setting);
+    if (!error) *value = setting;
+    return error;
+}
+
+static inline FT_Error xl_ft_sdf_set(FT_Library library, int bitmap, int field, int value)
+{
+    const char *name = xl_ft_sdf_property(field);
+    if (!name || (field && value != 0 && value != 1)) return FT_Err_Invalid_Argument;
+    FT_Int setting = value;
+    return FT_Property_Set(library, bitmap ? "bsdf" : "sdf", name, &setting);
+}
+
 static inline FT_Error xl_ft_interpreter_version(FT_Library library, FT_UInt *value)
 {
     return FT_Property_Get(library, "truetype", "interpreter-version", value);

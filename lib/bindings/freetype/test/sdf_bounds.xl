@@ -1,0 +1,41 @@
+import freetype
+
+func main(...)
+    auto status, library = freetype.Library.open()
+    if status != 0 or library == null then throw RuntimeError "Cannot open FreeType" end
+    auto otherStatus, other = freetype.Library.open()
+    if otherStatus != 0 or other == null then throw RuntimeError "Cannot open second FreeType library" end
+    for raster in [false, true]
+        auto got, original = library.sdfSpread(raster)
+        assert got == 0 and original == 8
+        assert library.setSdfSpread(2, raster) == 0
+        assert library.setSdfSpread(32, raster) == 0
+        for invalid in [-1, 0, 1, 33]
+            assert library.setSdfSpread(c_int(invalid), raster) != 0
+            auto currentStatus, current = library.sdfSpread(raster)
+            assert currentStatus == 0 and current == 32
+        end
+        auto untouched, originalValue = other.sdfSpread(raster)
+        assert untouched == 0 and originalValue == 8
+        for value in [true, false]
+            assert library.setSdfFlipSign(value, raster) == 0
+            assert library.setSdfFlipY(value, raster) == 0
+            assert library.setSdfOverlaps(value, raster) == 0
+            auto a, sign = library.sdfFlipSign(raster)
+            auto b, flip = library.sdfFlipY(raster)
+            auto c, overlaps = library.sdfOverlaps(raster)
+            assert a == 0 and b == 0 and c == 0
+            assert sign == value and flip == value and overlaps == value
+        end
+    end
+    other.close()
+    library.close()
+    bool closed = false
+    try
+        library.sdfSpread()
+    catch RuntimeError err
+        closed = true
+    end
+    assert closed
+    println("FreeType SDF settings and bounds ok")
+end

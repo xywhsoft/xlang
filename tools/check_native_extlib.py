@@ -847,6 +847,10 @@ def main():
         if 'test/pfr.xl' in metadata['coverage']['tests']:
             cases.update({'examples/label_spacing.xl': 'AV fits with kerning: 41 px -> 38 px',
                           'test/pfr.xl': 'FreeType PFR spacing and outlines ok'})
+        if 'test/sdf.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/atlas_stroke.xl': 'FreeType two-pixel atlas stroke ready',
+                          'test/sdf.xl': 'FreeType SDF rendering ok',
+                          'test/sdf_bounds.xl': 'FreeType SDF settings and bounds ok'})
         if 'test/auto_hint.xl' in metadata['coverage']['tests']:
             cases.update({'examples/price_label.xl': 'FreeType measured four label sizes',
                           'test/auto_hint.xl': 'FreeType auto-hint properties ok',

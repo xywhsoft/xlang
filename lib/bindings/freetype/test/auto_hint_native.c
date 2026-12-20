@@ -2,12 +2,36 @@
 #include <assert.h>
 #include <stdio.h>
 
+static void check_distance_properties(FT_Library library)
+{
+    const char *names[] = {"spread", "flip_sign", "flip_y", "overlaps"};
+    int value = 123;
+    assert(xl_ft_sdf_get(library, 0, 4, &value) == FT_Err_Invalid_Argument && value == 0);
+    assert(xl_ft_sdf_set(library, 1, -1, 1) == FT_Err_Invalid_Argument);
+    assert(xl_ft_sdf_set(library, 1, 2, 2) == FT_Err_Invalid_Argument);
+    for (int bitmap = 0; bitmap < 2; ++bitmap) {
+        const char *module = bitmap ? "bsdf" : "sdf";
+        for (int i = 0; i < 4; ++i) {
+            FT_Int original = 0, current = 0;
+            assert(!FT_Property_Get(library, module, names[i], &original));
+            assert(!xl_ft_sdf_get(library, bitmap, i, &value) && value == original);
+            int next = i ? !original : 12;
+            assert(!xl_ft_sdf_set(library, bitmap, i, next));
+            assert(!FT_Property_Get(library, module, names[i], &current) && current == next);
+            assert(!FT_Property_Set(library, module, names[i], &original));
+            assert(!xl_ft_sdf_get(library, bitmap, i, &value) && value == original);
+        }
+    }
+    puts("FreeType outline and bitmap SDF properties ok");
+}
+
 int main(int argc, char **argv)
 {
     assert(argc == 2);
     FT_Library library;
     FT_Face face;
     assert(!FT_Init_FreeType(&library));
+    check_distance_properties(library);
     assert(!FT_New_Face(library, argv[1], 0, &face));
     FT_Bool original = 0;
     FT_Int disabled = 0;

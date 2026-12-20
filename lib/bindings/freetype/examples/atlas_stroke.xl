@@ -1,0 +1,38 @@
+import freetype
+
+// Generate one glyph for an atlas and measure the outside band of a two-pixel stroke.
+func main(...)
+    auto status, library = freetype.Library.open()
+    if status != 0 or library == null then throw RuntimeError "Cannot open FreeType" end
+    try
+        auto loaded, face = library.openFace(env.get("XLANG_FONT_FIXTURE") ?? "")
+        if loaded != 0 or face == null then throw RuntimeError "Missing atlas font" end
+        try
+            face.setPixelSize(48)
+            if library.setSdfSpread(8) != 0 then throw RuntimeError "SDF renderer unavailable" end
+            if face.loadChar(65, freetype.FT_LOAD_NO_BITMAP) != 0 then throw RuntimeError "Missing letter A" end
+            if face.renderGlyph(freetype.FT_RENDER_MODE_SDF) != 0 then throw RuntimeError "Cannot build distance field" end
+            auto glyph = face.glyphBitmap()
+            if glyph == null then throw RuntimeError "Missing distance field" end
+            int stroke = 0
+            int fill = 0
+            for y in range(int(glyph.rows))
+                for x in range(int(glyph.width))
+                    int sample = int(glyph.pixels[y * int(glyph.pitch) + x])
+                    if sample >= 128 then
+                        fill += 1
+                    elseif sample >= 96 then
+                        stroke += 1
+                    end
+                end
+            end
+            assert stroke > 0 and fill > 0
+            if (env.get("XLANG_FONT_REPORT") ?? "") == "1" then println("Fill", fill, "Stroke", stroke) end
+            println("FreeType two-pixel atlas stroke ready")
+        finally
+            face.close()
+        end
+    finally
+        library.close()
+    end
+end
