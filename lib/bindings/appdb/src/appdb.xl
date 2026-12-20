@@ -1,0 +1,157 @@
+import appstorage
+import sqlite
+
+extern "xl_appdb_protect" @no_raise func __protect(point handle) as c_int
+extern "xl_appdb_control" @no_raise func __control(point handle, string sql) as c_int
+extern "xl_appdb_active" @no_raise func __active(point handle) as c_int
+
+func __key(string key)
+    if not path.isSafeEntry(key) or string.contains(key, "/")
+        throw ValueError "Expected a single application database name"
+    end
+end
+
+export func pathFor(string name) as string
+    __key(name)
+    return appstorage.pathFor("appdb/" + name + "/main.sqlite3")
+end
+
+export class Database
+    private string name
+    private point handle
+    private sqlite.Database db
+    private int depth = 0
+
+    create(string name, int busyMs = 3000, bool wal = true)
+        __key(name)
+        if busyMs < 0 or busyMs > 2147483647 then throw ValueError "Invalid SQLite busy timeout" end
+        self.name = name
+        string filename = appstorage.pathFor("appdb/" + name + "/main.sqlite3", "data", true)
+        self.handle = sqlite.sqlite3_open(filename)
+        self.db = sqlite.Database(self.handle)
+        if not self.db.busy_timeout(busyMs) or not self.db.execute("PRAGMA foreign_keys = ON")
+            throw RuntimeError self.db.last_error()
+        end
+        if wal
+            var modes = self.db.query("PRAGMA journal_mode = WAL")
+            if modes.length != 1 or modes[0]["journal_mode"] != "wal"
+                throw RuntimeError "WAL is unavailable on this filesystem"
+            end
+        end
+        if __protect(self.handle) != 0 then throw RuntimeError "Cannot protect database" end
+    end
+
+    private func check()
+        if not self.db.valid() then throw RuntimeError "Database is closed" end
+        if self.depth != 0 and __active(self.handle) == 0 then throw RuntimeError "Transaction aborted" end
+    end
+
+    func execute(string sql)
+        self.check()
+        if not self.db.execute(sql) then throw RuntimeError self.db.last_error() end
+    end
+
+    func query(string sql) as var
+        self.check()
+        return self.db.query(sql)
+    end
+
+    func prepare(string sql) as sqlite.Statement
+        self.check()
+        return self.db.prepare(sql)
+    end
+
+    // Application SQL cannot commit the outer scope or change the schema version.
+    private func control(string sql)
+        if __control(self.handle, sql) != sqlite.SQLITE_OK then throw RuntimeError self.db.last_error() end
+    end
+
+    private func beginScope()
+        self.check()
+        if self.depth == 0
+            self.control("BEGIN IMMEDIATE")
+        else
+            self.control("SAVEPOINT appdb_nested")
+        end
+        self.depth += 1
+    end
+
+    private func endScope(bool success)
+        self.depth -= 1
+        bool outer = self.depth == 0
+        bool committed = false
+        try
+            if success
+                if __active(self.handle) == 0 then throw RuntimeError "Transaction aborted" end
+                if outer
+                    self.control("COMMIT")
+                else
+                    self.control("RELEASE appdb_nested")
+                end
+                committed = true
+            end
+        finally
+            // COMMIT itself can fail, e.g. for a deferred foreign key.
+            if not committed and __active(self.handle) != 0
+                if outer
+                    self.control("ROLLBACK")
+                else
+                    self.control("ROLLBACK TO appdb_nested; RELEASE appdb_nested")
+                end
+            end
+        end
+    end
+
+    func transaction(func(Database) action)
+        self.beginScope()
+        bool success = false
+        try
+            action(self)
+            success = true
+        finally
+            self.endScope(success)
+        end
+    end
+
+    func version() as int
+        self.check()
+        auto stmt = self.db.prepare("PRAGMA user_version")
+        try
+            if not stmt.row_ready() then throw RuntimeError "Missing schema version" end
+            return stmt.column_int(0)
+        finally
+            stmt.finalize()
+        end
+    end
+
+    // One script per version. The write lock is acquired before reading user_version.
+    func migrate(array<string> steps) as int
+        self.beginScope()
+        bool success = false
+        try
+            int current = self.version()
+            if current < 0 or current > steps.length then throw ValueError "Unsupported database version" end
+            while current < steps.length
+                string script = steps[current]
+                if string.trim(script) == "" then throw ValueError "Empty database migration" end
+                self.execute(script)
+                current += 1
+                self.control("PRAGMA user_version = " + string(current))
+            end
+            success = true
+            return current
+        finally
+            self.endScope(success)
+        end
+    end
+
+    func close()
+        if self.depth != 0 then throw RuntimeError "Transaction is active" end
+        if self.db.close() != sqlite.SQLITE_OK then throw RuntimeError "Database has unfinished statements" end
+        self.handle = null
+    end
+end
+
+export func open(string name, int busyMs = 3000, bool wal = true) as Database
+    return Database(name, busyMs, wal)
+end

@@ -1,0 +1,136 @@
+import appdb
+import sqlite
+
+func checkMigrations(appdb.Database db)
+    array<string> steps = ["CREATE TABLE settings (id INTEGER PRIMARY KEY, value TEXT UNIQUE); INSERT INTO settings VALUES(1, 'A')", "ALTER TABLE settings ADD COLUMN enabled INTEGER DEFAULT 1"]
+    assert db.version() == 0
+    assert db.migrate(steps) == 2
+    assert db.migrate(steps) == 2
+    assert db.query("SELECT enabled FROM settings")[0]["enabled"] == 1
+    bool failed = false
+    try
+        db.migrate(["", "", "CREATE TABLE incomplete(id INTEGER)", "INSERT INTO settings VALUES(2,'A',1)"])
+    catch e
+        failed = true
+    end
+    assert failed and db.version() == 2
+    assert db.query("SELECT name FROM sqlite_master WHERE name = 'incomplete'").length == 0
+    for sql in ["COMMIT", "PRAGMA user_version = 9", "SAVEPOINT escape"]
+        failed = false
+        try
+            db.migrate(["", "", "INSERT INTO settings VALUES(3,'C',0); " + sql])
+        catch e
+            failed = true
+        end
+        assert failed and db.version() == 2
+        assert db.query("SELECT id FROM settings").length == 1
+    end
+    failed = false
+    try
+        db.migrate(["SELECT 1"])
+    catch e
+        failed = true
+    end
+    assert failed and db.version() == 2
+    println("APPDB_MIGRATIONS_OK")
+end
+
+func checkTransactions(appdb.Database db)
+    db.transaction(func(appdb.Database tx)
+        tx.execute("INSERT INTO settings VALUES(2, 'B', 1)")
+        bool failed = false
+        try
+            tx.transaction(func(appdb.Database nested)
+                nested.execute("DELETE FROM settings")
+                throw ValueError "Cancel this savepoint"
+            end)
+        catch e
+            failed = true
+        end
+        assert failed and tx.query("SELECT id FROM settings").length == 2
+    end)
+    assert db.query("SELECT id FROM settings").length == 2
+    db.execute("CREATE TABLE item(owner INTEGER REFERENCES settings(id) DEFERRABLE INITIALLY DEFERRED)")
+    bool failed = false
+    try
+        db.transaction(func(appdb.Database tx)
+            tx.execute("INSERT INTO item VALUES(404)")
+        end)
+    catch e
+        failed = true
+    end
+    assert failed and db.query("SELECT owner FROM item").length == 0
+    db.transaction(func(appdb.Database tx)
+        tx.execute("INSERT INTO item VALUES(1)")
+    end)
+    assert db.query("SELECT owner FROM item").length == 1
+    println("APPDB_TX_OK")
+end
+
+func checkLocks(appdb.Database db, string name)
+    auto reader = appdb.open(name, 0)
+    try
+        db.transaction(func(appdb.Database writer)
+            writer.execute("UPDATE settings SET value = 'new' WHERE id = 1")
+            assert reader.query("SELECT value FROM settings WHERE id = 1")[0]["value"] == "A"
+            bool busy = false
+            try
+                reader.execute("UPDATE settings SET value = 'blocked' WHERE id = 1")
+            catch e
+                busy = true
+            end
+            assert busy
+        end)
+        assert reader.query("SELECT value FROM settings WHERE id = 1")[0]["value"] == "new"
+        reader.execute("UPDATE settings SET value = 'available' WHERE id = 1")
+    finally
+        reader.close()
+    end
+    bool busy = false
+    auto stmt = db.prepare("SELECT id FROM settings")
+    try
+        db.close()
+    catch e
+        busy = true
+    end
+    assert busy and stmt.row_ready()
+    assert stmt.finalize() == sqlite.SQLITE_OK
+    println("APPDB_LOCKS_OK")
+end
+
+func checkInvalidNames()
+    for name in ["", "..", "bad/name", "x\\y", "c:drive", "a\0b", "NUL", "a."]
+        bool invalid = false
+        try
+            auto unused = appdb.pathFor(name)
+        catch e
+            invalid = true
+        end
+        assert invalid
+    end
+end
+
+func main(...) as int
+    checkInvalidNames()
+    string name = "存档 1-" + string(time.clock())
+    auto db = appdb.open(name, 0)
+    db.execute("CREATE TABLE score (id INTEGER PRIMARY KEY, value TEXT)")
+    auto insert = db.prepare("INSERT INTO score VALUES (1, ?)")
+    assert insert.bind(1, "中文") == sqlite.SQLITE_OK
+    assert insert.done()
+    assert insert.finalize() == sqlite.SQLITE_OK
+    assert db.query("SELECT value FROM score")[0]["value"] == "中文"
+    assert db.query("PRAGMA journal_mode")[0]["journal_mode"] == "wal"
+    checkMigrations(db)
+    checkTransactions(db)
+    checkLocks(db, name)
+    db.close()
+    auto reopened = appdb.open(name)
+    assert reopened.query("SELECT value FROM score")[0]["value"] == "中文"
+    assert reopened.version() == 2
+    reopened.close()
+    assert file.delete(appdb.pathFor(name))
+    assert dir.remove(path.dir(appdb.pathFor(name)))
+    println("APPDB_OK")
+    return 0
+end
