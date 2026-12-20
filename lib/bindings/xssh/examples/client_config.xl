@@ -1,0 +1,13 @@
+import "xssh" as s
+
+// 超时单位为毫秒，传 0 可关闭就绪计时。通道和回复按需申请。
+func main(...) as int
+    auto ok, config = s.Client.configInit()
+    assert ok
+    println(config.ReadyTimeout, config.ControlInitial)
+    config.ReadyTimeout = 5000
+    config.GlobalReplyLimit = 8
+    config.Channels.MaxChannels = 4
+    println(config.ReadyTimeout, config.GlobalReplyLimit, config.Channels.MaxChannels)
+    return 0
+end

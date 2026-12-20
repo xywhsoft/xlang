@@ -1691,7 +1691,7 @@ cleanup:
  * thread signalling or output occurs in the timed region. */
 int xsshStreamReference(XL6SshStreamEvent* event, size_t count, int scenario, SshSample* sample)
 {
-    xsshsessionstream* stream = &event->stream->session;
+    xsshsessionstream* stream = event->stream->session;
     unsigned char output[12];
     SshSample before;
     xsshSampleHeap(&before);
@@ -1721,4 +1721,38 @@ int xsshStreamReference(XL6SshStreamEvent* event, size_t count, int scenario, Ss
     sample->Allocations -= before.Allocations;
     sample->Reallocations -= before.Reallocations;
     return scenario != 4 || (output[0] == 'S' && output[11] == 'r');
+}
+
+#include "xlang_xssh_client.h"
+
+int xsshClientReference(XL6SshClientEvent* event, size_t count, int scenario, SshSample* sample)
+{
+    xsshclient* client = &event->client->value;
+    if (xrtSshClientGlobalReplyReserve(client, 8) != XSSH_OK) return 0;
+    SshSample before;
+    xsshSampleHeap(&before);
+    double started = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        if (scenario == 0) {
+            if (xrtSshClientState(client) != XSSH_CLIENT_HANDSHAKE) return 0;
+        } else if (scenario == 1) {
+            if (!xrtSshClientIsCurrent(client)) return 0;
+        } else if (scenario == 2) {
+            xsshsessiontcp* session = xrtSshClientSession(client);
+            if (!session || xrtSshSessionTcpPhase(session) != XSSH_SESSION_IDENTIFICATION) return 0;
+        } else if (scenario == 3) {
+            xsshchannels* channels = xrtSshClientChannels(client);
+            if (!channels || xrtSshChannelsCount(channels)) return 0;
+        } else if (scenario == 4) {
+            if (xrtSshReplyQueueCount(xrtSshClientGlobalReplies(client))) return 0;
+        } else {
+            if (xrtSshClientGlobalReplyReserve(client, 8) != XSSH_OK) return 0;
+        }
+    }
+    double elapsed = xrtTimer() - started;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return 1;
 }

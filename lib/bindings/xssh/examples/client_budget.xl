@@ -1,0 +1,37 @@
+import "xssh" as s
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto ok, config = s.Client.configInit()
+    assert ok and config.ReadyTimeout == 30000 and config.Core.ProbeNone
+    // 在客户端所属工作线程预留回复槽。容量和实际待回复数量相互独立。
+    config.GlobalReplyLimit = 8
+    auto ready = sem(0, 1)
+    auto handler = func(s.ClientEvent e)
+        if e.kind == s.CLIENT_OPEN then
+            assert e.reserveGlobal(4) == 0 and e.globalReplies == 0
+            assert e.reserveGlobal(9) == s.XSSH_ERROR_SPACE
+            assert ready.post()
+        end
+    end
+    auto port = c_ushort(listener.localAddress().port)
+    auto client = s.Client.connect(engine, config, "demo", "127.0.0.1", port, handler, 1)
+    try
+        auto peer = listener.accept(15000)
+        try
+            assert ready.waitTimeout(15000)
+            assert client.stop() and client.wait(15000) == 0
+            println(client.finished, config.GlobalReplyLimit)
+        finally
+            peer.close()
+        end
+    finally
+        client.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+    return 0
+end

@@ -1,0 +1,80 @@
+import "xssh" as s
+
+extern "SshSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xsshSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xsshClientReference" @header("reference.h") @no_raise @c_output(3,1) func reference(s.ClientEvent event, c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(s.ClientEvent event, bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(event, c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    assert event.reserveGlobal(8) == 0
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            assert event.state == s.XSSH_CLIENT_HANDSHAKE
+        elseif scenario == 1 then
+            assert event.current
+        elseif scenario == 2 then
+            assert event.phase == s.XSSH_SESSION_IDENTIFICATION
+        elseif scenario == 3 then
+            assert event.channels == 0
+        elseif scenario == 4 then
+            assert event.globalReplies == 0
+        else
+            assert event.reserveGlobal(8) == 0
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    bool useC = args[1] == "c"
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "state" or name == "current" or name == "phase" or name == "channels" or name == "replies" or name == "reserve"
+    auto mode = c_int(name == "state" ? 0 : (name == "current" ? 1 : (name == "phase" ? 2 : (name == "channels" ? 3 : (name == "replies" ? 4 : 5)))))
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto ok, config = s.Client.configInit()
+    assert ok
+    auto ready = sem(0, 1)
+    auto handler = func(s.ClientEvent e)
+        if e.kind == s.CLIENT_OPEN then
+            measure(e, useC, 1, mode)
+            measure(e, useC, count, mode)
+            assert ready.post()
+        end
+    end
+    auto stream = s.Client.connect(engine, config, "demo", "127.0.0.1", c_ushort(listener.localAddress().port), handler, 1)
+    try
+        auto peer = listener.accept(15000)
+        try
+            assert ready.waitTimeout(15000)
+            assert stream.stop() and stream.wait(15000) == 0
+        finally
+            peer.close()
+        end
+    finally
+        stream.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+    return 0
+end

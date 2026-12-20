@@ -11,6 +11,7 @@ import unittest
 from unittest.mock import patch
 
 import check_xssh as ssh
+from check_xssh_client import PENDING
 from inventory_xrt_extlibs import inventory
 import stage_xrt_source_package as staging
 
@@ -70,12 +71,98 @@ class WireMapping(unittest.TestCase):
                                             ssh.hostkey(functions) | ssh.known_hosts(functions) |
                                             ssh.kex_method(functions) | ssh.kex_session(functions) | ssh.kex_exchange(functions) |
                                             ssh.auth_wire(functions) | ssh.auth_session(functions) | ssh.forward_wire(functions) |
-                                            ssh.connection_session(functions) | ssh.session_core(functions) | ssh.transport_tcp(functions) | ssh.session_tcp(functions) | ssh.session_reader(functions) | ssh.identity(functions) | ssh.client_core(functions) | ssh.session_stream(functions)))
-        self.assertEqual(len(mapping), 535)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 835)
+                                            ssh.connection_session(functions) | ssh.session_core(functions) | ssh.transport_tcp(functions) | ssh.session_tcp(functions) | ssh.session_reader(functions) | ssh.identity(functions) | ssh.client_core(functions) | ssh.session_stream(functions) |
+                                            {key: value for key, value in ssh.client(functions).items()
+                                             if key.removeprefix("xrtSshClient") not in PENDING}))
+        self.assertEqual(len(mapping), 555)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 856)
         self.assertEqual(sum(row["direct"] for row in mapping.values()), 38)
-        self.assertEqual(len(constants), 421)
+        self.assertEqual(len(constants), 443)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
+
+    def test_managed_client_scope(self):
+        self.reject("src/client.xl", "@lifetime(\"callback\")", "@lifetime(\"owned\")")
+
+    def test_managed_client_handler(self):
+        self.reject("src/client.xl", "@c_owned_callback(5", "@c_owned_callback(6")
+
+    def test_managed_client_view(self):
+        self.reject("src/client.xl", "@c_ref(1) func ed25519", "@c_ref(0) func ed25519")
+
+    def test_managed_client_width(self):
+        self.reject("src/client.xl", "int64 ReadyTimeout", "c_uint ReadyTimeout")
+
+    def test_managed_client_prefix(self):
+        self.reject("include/xlang_xssh_client.h", "XL6SshStream link;", "void* link;")
+
+    def test_managed_client_registration(self):
+        self.reject("native/client.c", "clientHigh, clientLow", "clientLow, clientHigh")
+
+    def test_managed_client_callback_error(self):
+        self.reject("native/client.c", "self->link.failed = true", "self->link.failed = false")
+
+    def test_managed_client_defer(self):
+        self.reject("native/client.c", "return XSSH_CLIENT_HOST_DEFER", "return 0")
+
+    def test_managed_client_length(self):
+        self.reject("native/client.c", "user.Size > SIZE_MAX", "user.Size < SIZE_MAX")
+
+    def test_managed_client_user(self):
+        self.reject("native/client.c", "memcpy(storage, user.Data, user.Size)", "(void)user")
+
+    def test_managed_client_version(self):
+        self.reject("native/client.c", "memcpy(storage + user.Size, version.Data, version.Size)", "(void)version")
+
+    def test_managed_client_dispatch(self):
+        self.reject("native/client.c", "link->dispatchData = xrtSshClientNetData(&self->value)", "link->dispatchData = NULL")
+
+    def test_managed_client_drop(self):
+        self.reject("native/client.c", "xl6SshStreamDrop(link)", "(void)link")
+
+    def test_managed_client_release(self):
+        self.reject("native/client.c", "self->link.session = NULL", "(void)self")
+
+    def test_managed_client_current(self):
+        self.reject("native/client.c", "xrtSshClientIsCurrent(&self->value)", "true")
+
+    def test_managed_client_limit(self):
+        self.reject("native/client.c", "capacity > event->client->value.Config.GlobalReplyLimit", "false")
+
+    def test_managed_client_pin(self):
+        self.reject("native/client.c", "view.Size > capacity", "false")
+
+    def test_managed_client_reject(self):
+        self.reject("native/client.c", "xrtSshClientHostKeyReject", "xrtSshClientHostKeyAccept")
+
+    def test_managed_client_nested(self):
+        self.reject("native/client.c", "code != XSSH_ERROR_SPACE", "false")
+
+    def test_managed_client_auth_guard(self):
+        self.reject("native/client.c", "!self->value.AuthNotified && !self->retryAuth", "false")
+
+    def test_managed_client_reset_auth(self):
+        self.reject("native/client.c", "core->Config.AuthenticateData = NULL", "(void)core")
+
+    def test_managed_client_wipe(self):
+        self.reject("native/client.c", "xrtSecureZero(core->Output, core->OutputCapacity)", "(void)core")
+
+    def test_managed_client_identity(self):
+        self.reject("native/client.c", "xl6SshIdentityFields(input, length, view, &identity)", "true")
+
+    def test_managed_client_methods(self):
+        self.reject("native/client.c", "methods.Size > capacity", "false")
+
+    def test_managed_client_packet(self):
+        self.reject("native/client.c", "*size > capacity", "false")
+
+    def test_managed_client_decision(self):
+        self.reject("native/client.c", "decision > XSSH_SESSION_STREAM_ABORT", "false")
+
+    def test_managed_client_retry(self):
+        self.reject("native/client.c", "xrtSshClientPacketRetry", "xrtSshClientPacketReject")
+
+    def test_managed_client_abort(self):
+        self.reject("native/client.c", "event->kind == CLIENT_CLOSE) return false", "false) return false")
 
     def test_io_stream_width(self):
         self.reject("src/channel_io.xl", "readable(c_uint stream)", "readable(c_uchar stream)")
@@ -276,16 +363,16 @@ class WireMapping(unittest.TestCase):
         self.reject("native/stream.c", "xrtNetStreamSetEventsOwnedV1(peer, self, &streamPolicy)", "true")
 
     def test_session_listener_inbound(self):
-        self.reject("native/stream.c", "xrtSshSessionStreamAttach(&self->session, peer)", "true")
+        self.reject("native/stream.c", "xrtSshSessionStreamAttach(self->session, peer)", "true")
 
     def test_session_listener_acquired(self):
         self.reject("native/stream.c", "xrtAtomicPtrStore(&self->accepted, peer, XMEMORY_SEQ_CST)", "(void)peer")
 
     def test_session_listener_fallback(self):
-        self.reject("native/stream.c", "XNET_RESULT_CANCELLED, NULL, &self->session", "XNET_RESULT_OK, NULL, &self->session")
+        self.reject("native/stream.c", "XNET_RESULT_CANCELLED, NULL, self->session", "XNET_RESULT_OK, NULL, self->session")
 
     def test_session_listener_unbound(self):
-        self.reject("native/stream.c", "if (self->session.Stream == peer)", "if (false)")
+        self.reject("native/stream.c", "if (self->session->Stream == peer)", "if (false)")
 
     def test_session_listener_assigned(self):
         self.reject("native/stream.c", "self->affinity = xrtNetWorkerIndex(xrtNetStreamWorker(peer))", "self->affinity = 0")
@@ -384,10 +471,10 @@ class WireMapping(unittest.TestCase):
         self.reject("native/stream.c", "xrtOwnershipRefRetain(&self->refs)", "1")
 
     def test_session_stream_dispatch(self):
-        self.reject("native/stream.c", "xrtSshSessionStreamNetEvents()->Drain", "xrtSshSessionStreamNetEvents()->End")
+        self.reject("native/stream.c", "self->dispatch->Drain", "self->dispatch->End")
 
     def test_session_stream_reject(self):
-        self.reject("native/stream.c", "xrtSshSessionStreamReject(&event->stream->session)", "xrtSshSessionStreamAccept(&event->stream->session)")
+        self.reject("native/stream.c", "xrtSshSessionStreamReject(event->stream->session)", "xrtSshSessionStreamAccept(event->stream->session)")
 
     def test_session_stream_payload(self):
         self.reject("native/stream.c", "session->Session.WritePayload = (xbytesview){0};", "(void)session;")

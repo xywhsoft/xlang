@@ -1,0 +1,47 @@
+import "xssh" as s
+
+// 回调阻塞在信号量上时丢弃语言层句柄。网络层仍需持有回调及其上下文。
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto entered = sem(0, 1)
+    auto resume = sem(0, 1)
+    auto ended = sem(0, 1)
+    auto closed = AtomicInt32()
+    auto ok, config = s.Client.configInit()
+    assert ok
+    auto handler = func(s.ClientEvent event)
+        if event.kind == s.CLIENT_OPEN then
+            assert entered.post() and resume.waitTimeout(15000)
+            assert event.current
+        elseif event.kind == s.CLIENT_CLOSE then
+            closed.fetchAdd(1)
+            assert ended.post()
+        end
+    end
+    auto stream = s.Client.connect(engine, config, "test", "127.0.0.1", c_ushort(listener.localAddress().port), handler, 1)
+    auto alias = stream
+    try
+        assert entered.waitTimeout(15000)
+        assert stream.wait(0) == 1
+        assert stream.wake() and stream.wake()
+        stream.close()
+        bool expired = false
+        try
+            auto state = alias.finished
+        catch Error
+            expired = true
+        end
+        assert expired
+        assert resume.post() and ended.waitTimeout(15000)
+        assert closed.load() == 1
+    finally
+        stream.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+    println("xssh client deferred close, queued wake ownership and alias expiry passed")
+    return 0
+end

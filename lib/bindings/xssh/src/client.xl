@@ -1,0 +1,90 @@
+export const c_uint XSSH_CLIENT_CREATED = 0
+export const c_uint XSSH_CLIENT_HANDSHAKE = 1
+export const c_uint XSSH_CLIENT_READY = 2
+export const c_uint XSSH_CLIENT_CLOSING = 3
+export const c_uint XSSH_CLIENT_CLOSED = 4
+export const c_uint XSSH_CLIENT_INVALID = 5
+export const c_uint XSSH_CLIENT_CHANNEL_NONE = 0
+export const c_uint XSSH_CLIENT_CHANNEL_ACCEPT = 1
+export const c_uint XSSH_CLIENT_CHANNEL_REJECT = 2
+export const c_uint XSSH_CLIENT_CHANNEL_EVENT_OPENED = 0
+export const c_uint XSSH_CLIENT_CHANNEL_EVENT_OPEN_FAILED = 1
+export const c_uint XSSH_CLIENT_CHANNEL_EVENT_WRITABLE = 2
+export const c_uint XSSH_CLIENT_CHANNEL_EVENT_REQUEST_SUCCESS = 3
+export const c_uint XSSH_CLIENT_CHANNEL_EVENT_REQUEST_FAILURE = 4
+export const c_uint XSSH_CLIENT_CHANNEL_EVENT_EOF = 5
+export const c_uint XSSH_CLIENT_CHANNEL_EVENT_CLOSED = 6
+export const c_uint XSSH_CLIENT_GLOBAL_EVENT_REQUEST_SUCCESS = 0
+export const c_uint XSSH_CLIENT_GLOBAL_EVENT_REQUEST_FAILURE = 1
+export const c_uint XSSH_CLIENT_CONTROL_INITIAL_DEFAULT = 4096
+export const c_uint XSSH_CLIENT_CONTROL_LIMIT_DEFAULT = 1048576
+export const c_uint XSSH_CLIENT_GLOBAL_REPLY_LIMIT_DEFAULT = 64
+export const int64 XSSH_CLIENT_READY_TIMEOUT_DEFAULT = 30000
+
+export const c_uint CLIENT_OPEN = 1
+export const c_uint CLIENT_READY = 2
+export const c_uint CLIENT_HOST_KEY = 3
+export const c_uint CLIENT_AUTHENTICATE = 4
+export const c_uint CLIENT_PACKET = 5
+export const c_uint CLIENT_DATA = 6
+export const c_uint CLIENT_REKEY = 7
+export const c_uint CLIENT_ERROR = 8
+export const c_uint CLIENT_END = 9
+export const c_uint CLIENT_HIGH_WATER = 10
+export const c_uint CLIENT_LOW_WATER = 11
+export const c_uint CLIENT_DRAIN = 12
+export const c_uint CLIENT_CLOSE = 13
+export const c_uint CLIENT_CHANNEL = 14
+export const c_uint CLIENT_GLOBAL = 15
+export const c_uint CLIENT_WAKE = 16
+
+export extern "XL6SshClientConfig" struct ClientConfig @header("xlang_xssh_client.h")
+    ClientCoreConfig Core
+    ChannelsConfig Channels
+    int64 ReadyTimeout
+    c_size ControlInitial
+    c_size ControlLimit
+    c_size GlobalReplyLimit
+end
+
+export extern "XL6SshClientEvent*" class ClientEvent @header("xlang_xssh_client.h") @lifetime("callback")
+    native point handle
+    extern "xl6SshClientKind" @no_raise get kind() as c_uint
+    extern "xl6SshClientValue" @no_raise get value() as c_int
+    extern "xl6SshClientQueued" @no_raise get queued() as c_size
+    extern "xl6SshClientState" @no_raise get state() as c_uint
+    extern "xl6SshClientIsCurrent" @no_raise get current() as bool
+    extern "xl6SshClientStream" @no_raise get streamState() as c_uint
+    extern "xl6SshClientSession" @no_raise get phase() as c_uint
+    extern "xl6SshClientReader" @no_raise get readerState() as c_uint
+    extern "xl6SshClientChannels" @no_raise get channels() as c_size
+    extern "xl6SshClientGlobalReplies" @no_raise get globalReplies() as c_size
+    extern "xl6SshClientGlobalReplyReserve" @no_raise func reserveGlobal(c_size capacity) as c_int
+    extern "xl6SshClientHostKey" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func hostKey(Buffer output) as (c_int, c_size)
+    extern "xl6SshClientHostKeyAccept" @no_raise func acceptHostKey() as c_int
+    extern "xl6SshClientHostKeyReject" @no_raise func rejectHostKey() as c_int
+    extern "xl6SshClientMethods" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3,4) func methods(Buffer output) as (c_int, c_size, bool)
+    extern "xl6SshClientPassword" @no_raise @c_span(0,"const void*","size_t") func password(Buffer password) as c_int
+    extern "xl6SshClientIdentity" @no_raise @c_span(0,"const void*","size_t") @c_ref(1) func ed25519(Buffer input, Ed25519IdentityView key) as c_int
+    extern "xl6SshClientPacket" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3,4) func packet(Buffer output) as (c_int, c_uint, c_size)
+    extern "xl6SshClientDecide" @no_raise func decide(c_uint decision) as bool
+    extern "xl6SshClientPacketAccept" @no_raise func acceptPacket() as c_int
+    extern "xl6SshClientPacketReject" @no_raise func rejectPacket() as c_int
+    extern "xl6SshClientPacketRetry" @no_raise func retryPacket() as c_int
+    extern "xl6SshClientAbort" @no_raise func abort() as bool
+end
+
+export typedef ClientHandler = func(ClientEvent)
+
+extern "xl6SshClientDrop" @header("xlang_xssh_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropClient(Client value)
+
+export extern "XL6SshClient*" class Client @header("xlang_xssh_client.h") @lifetime("owned") @policy("xl6SshStreamPolicy")
+    native point handle
+    static extern "xl6SshClientConfigInit" @no_raise @c_outputs(0,1) func configInit() as (bool, ClientConfig)
+    static extern "xl6SshClientConnect" @no_raise @c_ref(1) @c_text_view(2) @c_text_view(3) @c_owned_callback(5,-1,"XL6SshStreamOwner",0) @c_text_view(7) @c_result("owned_view") @factory(10,0,_dropClient) func connect(NetEngine engine, ClientConfig config, string user, string address, c_ushort port, ClientHandler handler, uint64 affinity=0, string version="SSH-2.0-xssh") as Client
+    extern "xl6SshClientWake" @no_raise func wake() as bool
+    extern "xl6SshClientStop" @no_raise func stop() as bool
+    extern "xl6SshClientWait" @no_raise func wait(int64 timeoutMs) as c_int
+    extern "xl6SshClientFinished" @no_raise get finished() as bool
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

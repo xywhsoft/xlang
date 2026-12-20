@@ -1,0 +1,38 @@
+import "xssh" as s
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto ok, config = s.Client.configInit()
+    assert ok
+    config.ReadyTimeout = 200
+    auto errors = AtomicInt32()
+    auto closed = AtomicInt32()
+    auto handler = func(s.ClientEvent e)
+        if e.kind == s.CLIENT_ERROR then
+            assert e.value == s.XSSH_ERROR_TIMEOUT
+            errors.fetchAdd(1)
+        elseif e.kind == s.CLIENT_CLOSE then
+            closed.fetchAdd(1)
+        end
+    end
+    auto port = c_ushort(listener.localAddress().port)
+    auto client = s.Client.connect(engine, config, "demo", "127.0.0.1", port, handler)
+    try
+        auto peer = listener.accept(15000)
+        try
+            assert client.wait(15000) == 0 and client.finished
+            assert errors.load() == 1 and closed.load() == 1
+        finally
+            peer.close()
+        end
+    finally
+        client.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+    println("xssh client handshake deadline and close notification passed")
+    return 0
+end

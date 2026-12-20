@@ -1,4 +1,4 @@
-#include "xlang_xssh_stream.h"
+#include "xlang_xssh_client.h"
 #include <xl_foreign_net.h>
 #include <__xl_runtime/xl6_callback_failure.h>
 #include <__xl_runtime/xl_foreign_error.h>
@@ -31,7 +31,8 @@ static void releaseStream(XL6SshStream* self)
     xerror* saved = xrtTakeError();
     xnetstream* accepted = xrtAtomicPtrLoad(&self->accepted, XMEMORY_ACQUIRE);
     if (accepted) xrtNetStreamDestroy(accepted);
-    (void)xrtSshSessionStreamClear(&self->session);
+    if (self->client) xl6SshClientRelease((XL6SshClient*)self);
+    else if (self->session) (void)xrtSshSessionStreamClear(self->session);
     (void)xrtEventUnit(&self->done);
     (void)self->owner.Drop(self->owner.reference.Data);
     xrtFree(self);
@@ -54,7 +55,7 @@ static xsshsessionstreamdecision streamNotify(XL6SshStream* self, uint32 kind, i
     if (!result.ok) {
         self->failed = true;
         if (kind != STREAM_VERSION && kind != STREAM_PACKET && kind != STREAM_CLOSE)
-            (void)xrtSshSessionStreamAbort(&self->session);
+            (void)xrtSshSessionStreamAbort(self->session);
         xl6CallbackFailureRecordV1(result);
         return XSSH_SESSION_STREAM_ABORT;
     }
@@ -138,37 +139,45 @@ static const xsshsessionstreamevents sshEvents = {
  * every network event to the upstream driver, with its expected argument. */
 static void netOpen(xnetstream* peer, void* raw)
 {
-    xrtSshSessionStreamNetEvents()->Open(peer, &((XL6SshStream*)raw)->session);
+    XL6SshStream* self = raw;
+    self->dispatch->Open(peer, self->dispatchData);
 }
 
 static void netRead(xnetstream* peer, xnetbuf* input, void* raw)
 {
-    xrtSshSessionStreamNetEvents()->Read(peer, input, &((XL6SshStream*)raw)->session);
+    XL6SshStream* self = raw;
+    self->dispatch->Read(peer, input, self->dispatchData);
 }
 
 static void netEnd(xnetstream* peer, void* raw)
 {
-    xrtSshSessionStreamNetEvents()->End(peer, &((XL6SshStream*)raw)->session);
+    XL6SshStream* self = raw;
+    self->dispatch->End(peer, self->dispatchData);
 }
 
 static void netHigh(xnetstream* peer, size_t queued, void* raw)
 {
-    xrtSshSessionStreamNetEvents()->HighWater(peer, queued, &((XL6SshStream*)raw)->session);
+    XL6SshStream* self = raw;
+    self->dispatch->HighWater(peer, queued, self->dispatchData);
 }
 
 static void netLow(xnetstream* peer, size_t queued, void* raw)
 {
-    xrtSshSessionStreamNetEvents()->LowWater(peer, queued, &((XL6SshStream*)raw)->session);
+    XL6SshStream* self = raw;
+    self->dispatch->LowWater(peer, queued, self->dispatchData);
 }
 
 static void netDrain(xnetstream* peer, void* raw)
 {
-    xrtSshSessionStreamNetEvents()->Drain(peer, &((XL6SshStream*)raw)->session);
+    XL6SshStream* self = raw;
+    self->dispatch->Drain(peer, self->dispatchData);
 }
 
 static void netClose(xnetstream* peer, xnetresult result, const xerror* error, void* raw)
 {
-    xrtSshSessionStreamNetEvents()->Close(peer, result, error, &((XL6SshStream*)raw)->session);
+    XL6SshStream* self = raw;
+    self->dispatch->Close(peer, result, error, self->dispatchData);
+    if (self->client) xl6SshClientRelease((XL6SshClient*)self);
 }
 
 static void netDropped(const void* raw)
@@ -225,12 +234,12 @@ static bool acceptStream(xnetlistener* listener, xnetstream* peer, void* raw)
     (void)xrtNetListenerClose(listener);
     self->affinity = xrtNetWorkerIndex(xrtNetStreamWorker(peer));
     xrtAtomic32Store(&self->claimed, 2, XMEMORY_RELEASE);
-    if (!xrtSshSessionStreamAttach(&self->session, peer) ||
+    if (!xrtSshSessionStreamAttach(self->session, peer) ||
         !xrtNetStreamSetEventsOwnedV1(peer, self, &streamPolicy)) {
         /* Rejected accepts have their callbacks discarded by XRT. Finish
          * any synchronous Open here, before the worker releases the peer. */
-        if (self->session.Stream == peer)
-            xrtSshSessionStreamNetEvents()->Close(peer, XNET_RESULT_CANCELLED, NULL, &self->session);
+        if (self->session->Stream == peer)
+            xrtSshSessionStreamNetEvents()->Close(peer, XNET_RESULT_CANCELLED, NULL, self->session);
         netDropped(self);
         return false;
     }
@@ -271,53 +280,80 @@ static bool startListener(xnetengine* engine, const struct xtlsclientconfig* tls
     return true;
 }
 
-static int createStream(bool listen, xvalue* engine, const xsshtransporttcpconfig* config, xstrview address, uint16 port,
-    XL6SshStreamHandler handler, void* data, const XL6SshStreamOwner* owner, uint64 affinity, XL6SshStream** output)
+typedef struct XL6SshStreamRoot {
+    XL6SshStream link;
+    xsshsessionstream driver;
+    XL6SshSessionCore bridge;
+} XL6SshStreamRoot;
+
+XL6SshStream* xl6SshStreamAllocate(size_t size, void* data, const XL6SshStreamOwner* owner, uint64 affinity)
 {
-    *output = NULL;
-    XL6SshConnect call = {0};
-    if ((!listen && !port) || (listen && config->Role != XSSH_ROLE_SERVER) || !handler || !owner || !xrtNetAddrTryParse(&call.target, address, port) ||
-        (config->Role != XSSH_ROLE_CLIENT && config->Role != XSSH_ROLE_SERVER)) {
-        xrtSetErrorKind(XERR_ARGUMENT);
-        return -1;
-    }
-    const xvalue* handle = xrtValueObjectGet(engine, XRT_STR_LITERAL("handle"));
-    if (!handle) return -1;
-    XL6SshStream* self = xrtCalloc(1, sizeof(*self));
-    if (!self) return -1;
+    XL6SshStream* self = xrtCalloc(1, size);
+    if (!self) return NULL;
     if (!xrtEventInit(&self->done, true, false)) {
         xrtFree(self);
-        return -1;
+        return NULL;
     }
     if (!owner->Hold(owner->reference.Data)) {
         (void)xrtEventUnit(&self->done);
         xrtFree(self);
-        return -1;
+        return NULL;
     }
     self->refs = 1;
     self->owner = *owner;
-    self->handler = handler;
     self->data = data;
     self->affinity = affinity;
     xrtAtomic32Init(&self->finished, 0);
     xrtAtomicPtrInit(&self->accepted, NULL);
     xrtAtomic32Init(&self->claimed, 0);
     xrtAtomic32Init(&self->stopped, 0);
-    xsshsessiontcpconfig setup = {.Transport = *config};
-    if (!xrtSshSessionStreamInit(&self->session, &setup, &sshEvents, self)) {
+    return self;
+}
+
+int xl6SshStreamSubmit(XL6SshStream* self, xvalue* engine, xnetaddr target, bool listen)
+{
+    XL6SshConnect call = {self, target};
+    const xvalue* handle = xrtValueObjectGet(engine, XRT_STR_LITERAL("handle"));
+    if (!handle) {
         releaseStream(self);
-        xrtSetErrorKind(XERR_ARGUMENT);
         return -1;
     }
     /* Connect can finish on another thread before it returns. Publish the
      * network credit before posting, and undo it only if submission fails. */
     self->refs = 2;
-    call.self = self;
     if (!xl6ForeignNetClientVisitV1(handle, NULL, listen ? startListener : startStream, &call)) {
         if (!self->peer && !self->listener) releaseStream(self);
         xl6SshStreamDrop(self);
         return -1;
     }
+    return 0;
+}
+
+static int createStream(bool listen, xvalue* engine, const xsshtransporttcpconfig* config, xstrview address, uint16 port,
+    XL6SshStreamHandler handler, void* data, const XL6SshStreamOwner* owner, uint64 affinity, XL6SshStream** output)
+{
+    *output = NULL;
+    xnetaddr target;
+    if ((!listen && !port) || (listen && config->Role != XSSH_ROLE_SERVER) || !handler || !owner || !xrtNetAddrTryParse(&target, address, port) ||
+        (config->Role != XSSH_ROLE_CLIENT && config->Role != XSSH_ROLE_SERVER)) {
+        xrtSetErrorKind(XERR_ARGUMENT);
+        return -1;
+    }
+    XL6SshStream* self = xl6SshStreamAllocate(sizeof(XL6SshStreamRoot), data, owner, affinity);
+    if (!self) return -1;
+    XL6SshStreamRoot* root = (XL6SshStreamRoot*)self;
+    self->handler = handler;
+    self->session = &root->driver;
+    self->bridge = &root->bridge;
+    self->dispatch = xrtSshSessionStreamNetEvents();
+    self->dispatchData = self->session;
+    xsshsessiontcpconfig setup = {.Transport = *config};
+    if (!xrtSshSessionStreamInit(self->session, &setup, &sshEvents, self)) {
+        releaseStream(self);
+        xrtSetErrorKind(XERR_ARGUMENT);
+        return -1;
+    }
+    if (xl6SshStreamSubmit(self, engine, target, listen) != 0) return -1;
     *output = self;
     return 0;
 }
@@ -386,8 +422,10 @@ static void streamWakeTask(xnetworker* worker, void* raw)
 {
     XL6SshStream* self = raw;
     if (xrtNetWorkerIsCurrent(worker) && !xl6SshStreamFinished(self) &&
-        xrtSshSessionStreamState(&self->session) < XSSH_SESSION_STREAM_CLOSING)
-        streamNotify(self, STREAM_WAKE, 0, 0, (xstrview){0}, NULL);
+        self->session && xrtSshSessionStreamState(self->session) < XSSH_SESSION_STREAM_CLOSING) {
+        if (self->client) xl6SshClientWakeNotify((XL6SshClient*)self);
+        else streamNotify(self, STREAM_WAKE, 0, 0, (xstrview){0}, NULL);
+    }
 }
 
 static void streamWakeDrop(void* raw)
@@ -448,35 +486,35 @@ size_t xl6SshStreamQueued(XL6SshStreamEvent* event)
 
 uint32 xl6SshStreamState(XL6SshStreamEvent* event)
 {
-    return xrtSshSessionStreamState(&event->stream->session);
+    return xrtSshSessionStreamState(event->stream->session);
 }
 
 bool xl6SshStreamTcp(XL6SshStreamEvent* event)
 {
-    return xrtSshSessionStreamTcp(&event->stream->session) != NULL;
+    return xrtSshSessionStreamTcp(event->stream->session) != NULL;
 }
 
 uint32 xl6SshStreamSession(XL6SshStreamEvent* event)
 {
-    xsshsessiontcp* session = xrtSshSessionStreamSession(&event->stream->session);
+    xsshsessiontcp* session = xrtSshSessionStreamSession(event->stream->session);
     return session ? xrtSshSessionTcpPhase(session) : XSSH_SESSION_FAILED;
 }
 
 uint32 xl6SshStreamAction(XL6SshStreamEvent* event)
 {
-    xsshsessiontcp* session = xrtSshSessionStreamSession(&event->stream->session);
+    xsshsessiontcp* session = xrtSshSessionStreamSession(event->stream->session);
     return session ? xrtSshSessionTcpAction(session) : XSSH_SESSION_ACTION_FAILED;
 }
 
 uint32 xl6SshStreamReader(XL6SshStreamEvent* event)
 {
-    xsshsessionreader* reader = xrtSshSessionStreamReader(&event->stream->session);
+    xsshsessionreader* reader = xrtSshSessionStreamReader(event->stream->session);
     return reader ? xrtSshSessionReaderState(reader) : XSSH_SESSION_READER_INVALID;
 }
 
 int xl6SshStreamVersion(XL6SshStreamEvent* event, void* output, size_t capacity, size_t* size)
 {
-    xstrview version = event->kind == STREAM_VERSION ? event->version : xrtSshSessionStreamVersion(&event->stream->session);
+    xstrview version = event->kind == STREAM_VERSION ? event->version : xrtSshSessionStreamVersion(event->stream->session);
     *size = version.Size;
     if (!version.Data) return XSSH_ERROR_STATE;
     if (version.Size > capacity) return XSSH_ERROR_SPACE;
@@ -486,7 +524,7 @@ int xl6SshStreamVersion(XL6SshStreamEvent* event, void* output, size_t capacity,
 
 int xl6SshStreamPacket(XL6SshStreamEvent* event, void* output, size_t capacity, uint32* kind, size_t* size)
 {
-    const xsshsessiontcppacket* packet = event->packet ? event->packet : xrtSshSessionStreamPacket(&event->stream->session);
+    const xsshsessiontcppacket* packet = event->packet ? event->packet : xrtSshSessionStreamPacket(event->stream->session);
     *kind = XSSH_SESSION_PACKET_NONE;
     *size = 0;
     if (!packet) return XSSH_ERROR_STATE;
@@ -505,14 +543,14 @@ static bool streamWritable(XL6SshStreamEvent* event)
 
 int xl6SshStreamIdentify(XL6SshStreamEvent* event, xstrview version)
 {
-    xsshsessiontcp* session = xrtSshSessionStreamSession(&event->stream->session);
+    xsshsessiontcp* session = xrtSshSessionStreamSession(event->stream->session);
     if (!session || !streamWritable(event)) return XSSH_ERROR_STATE;
     return xrtSshSessionTcpIdentificationWritePrepare(session, version);
 }
 
 int xl6SshStreamPrepare(XL6SshStreamEvent* event, const void* data, size_t length, const XL6SshRange* range)
 {
-    xsshsessiontcp* session = xrtSshSessionStreamSession(&event->stream->session);
+    xsshsessiontcp* session = xrtSshSessionStreamSession(event->stream->session);
     xsshsessionpacketkind kind;
     xbytesview payload;
     if (!session || !streamWritable(event)) return XSSH_ERROR_STATE;
@@ -524,8 +562,8 @@ int xl6SshStreamPrepare(XL6SshStreamEvent* event, const void* data, size_t lengt
 
 int xl6SshStreamKexBegin(XL6SshStreamEvent* event, xbytesview host)
 {
-    xsshsessiontcp* session = xrtSshSessionStreamSession(&event->stream->session);
-    XL6SshSessionCore* bridge = &event->stream->bridge;
+    xsshsessiontcp* session = xrtSshSessionStreamSession(event->stream->session);
+    XL6SshSessionCore* bridge = event->stream->bridge;
     unsigned next = bridge->slot ^ 1u;
     if (!session || !streamWritable(event)) return XSSH_ERROR_STATE;
     if (host.Size > sizeof(bridge->host[next])) return XSSH_ERROR_ARGUMENT;
@@ -540,10 +578,10 @@ int xl6SshStreamKexBegin(XL6SshStreamEvent* event, xbytesview host)
 
 bool xl6SshStreamKex(XL6SshStreamEvent* event, XL6SshKexVisit visit, void* context)
 {
-    xsshsessiontcp* session = xrtSshSessionStreamSession(&event->stream->session);
+    xsshsessiontcp* session = xrtSshSessionStreamSession(event->stream->session);
     if (!session || !streamWritable(event) || session->Transport.ReadPending || session->Transport.WritePending)
         return false;
-    XL6SshSessionCore* bridge = &event->stream->bridge;
+    XL6SshSessionCore* bridge = event->stream->bridge;
     bridge->state = xrtSshSessionTcpCore(session);
     event->visiting = true;
     bool ok = bridge->state && xl6SshSessionCoreKex(bridge, visit, context);
@@ -553,9 +591,9 @@ bool xl6SshStreamKex(XL6SshStreamEvent* event, XL6SshKexVisit visit, void* conte
 
 bool xl6SshStreamKexConst(XL6SshStreamEvent* event, XL6SshKexInspect inspect, void* context)
 {
-    xsshsessiontcp* session = xrtSshSessionStreamSession(&event->stream->session);
+    xsshsessiontcp* session = xrtSshSessionStreamSession(event->stream->session);
     if (!session || event->visiting) return false;
-    XL6SshSessionCore* bridge = &event->stream->bridge;
+    XL6SshSessionCore* bridge = event->stream->bridge;
     bridge->state = xrtSshSessionTcpCore(session);
     event->visiting = true;
     bool ok = bridge->state && xl6SshSessionCoreKexConst(bridge, inspect, context);
@@ -565,7 +603,7 @@ bool xl6SshStreamKexConst(XL6SshStreamEvent* event, XL6SshKexInspect inspect, vo
 
 int xl6SshStreamHostKey(XL6SshStreamEvent* event, void* output, size_t capacity, size_t* size)
 {
-    xsshsessionreader* reader = xrtSshSessionStreamReader(&event->stream->session);
+    xsshsessionreader* reader = xrtSshSessionStreamReader(event->stream->session);
     *size = 0;
     if (!reader || (reader->State != XSSH_SESSION_READER_IDLE && reader->State != XSSH_SESSION_READER_READY))
         return XSSH_ERROR_STATE;
@@ -578,7 +616,7 @@ int xl6SshStreamHostKey(XL6SshStreamEvent* event, void* output, size_t capacity,
 
 int xl6SshStreamAuthBegin(XL6SshStreamEvent* event, const xsshauthguardpolicy* policy)
 {
-    xsshsessiontcp* session = xrtSshSessionStreamSession(&event->stream->session);
+    xsshsessiontcp* session = xrtSshSessionStreamSession(event->stream->session);
     if (!session || !streamWritable(event)) return XSSH_ERROR_STATE;
     return xrtSshSessionTcpAuthBegin(session, policy, xrtTimer());
 }
@@ -599,23 +637,23 @@ bool xl6SshStreamDecide(XL6SshStreamEvent* event, uint32 decision)
 int xl6SshStreamDrive(XL6SshStreamEvent* event)
 {
     if (event->visiting || event->kind != STREAM_WAKE) return XSSH_ERROR_STATE;
-    return xrtSshSessionStreamDrive(&event->stream->session);
+    return xrtSshSessionStreamDrive(event->stream->session);
 }
 
 int xl6SshStreamAccept(XL6SshStreamEvent* event)
 {
     if (event->visiting || event->kind != STREAM_WAKE) return XSSH_ERROR_STATE;
-    return xrtSshSessionStreamAccept(&event->stream->session);
+    return xrtSshSessionStreamAccept(event->stream->session);
 }
 
 int xl6SshStreamReject(XL6SshStreamEvent* event)
 {
     if (event->visiting || event->kind != STREAM_WAKE) return XSSH_ERROR_STATE;
-    return xrtSshSessionStreamReject(&event->stream->session);
+    return xrtSshSessionStreamReject(event->stream->session);
 }
 
 bool xl6SshStreamAbort(XL6SshStreamEvent* event)
 {
     if (event->visiting || event->kind == STREAM_PACKET || event->kind == STREAM_VERSION || event->kind == STREAM_CLOSE) return false;
-    return xrtSshSessionStreamAbort(&event->stream->session);
+    return xrtSshSessionStreamAbort(event->stream->session);
 }

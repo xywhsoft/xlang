@@ -1,0 +1,77 @@
+import "xssh" as s
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto ok, config = s.Client.configInit()
+    assert ok and config.ReadyTimeout == 30000 and config.Core.ProbeNone
+    auto opened = AtomicInt32()
+    auto closed = AtomicInt32()
+    auto handler = func(s.ClientEvent event)
+        if event.kind == s.CLIENT_OPEN then
+            assert event.current and event.state == s.XSSH_CLIENT_HANDSHAKE
+            assert event.streamState == s.XSSH_SESSION_STREAM_OPEN
+            assert event.phase == s.XSSH_SESSION_IDENTIFICATION
+            assert event.readerState == s.XSSH_SESSION_READER_IDLE
+            assert event.channels == 0 and event.globalReplies == 0
+            assert event.reserveGlobal(65) == s.XSSH_ERROR_SPACE
+            bool failed = false
+            bool triggered = false
+            assert failAfter(uint64(0))
+            try
+                auto status = event.reserveGlobal(8)
+                failed = status == s.XSSH_ERROR_SPACE
+            catch MemoryError
+                failed = true
+            finally
+                triggered = failureTriggered()
+                clearFailure()
+            end
+            assert triggered and failed and event.globalReplies == 0
+            assert event.reserveGlobal(8) == 0 and event.reserveGlobal(4) == 0
+            assert event.globalReplies == 0
+            assert event.acceptHostKey() == s.XSSH_ERROR_STATE
+            assert event.rejectHostKey() == s.XSSH_ERROR_STATE
+            assert event.acceptPacket() == s.XSSH_ERROR_STATE
+            assert not event.decide(0)
+            opened.fetchAdd(1)
+        elseif event.kind == s.CLIENT_WAKE then
+            assert event.current and event.abort()
+        elseif event.kind == s.CLIENT_CLOSE then
+            assert event.state == s.XSSH_CLIENT_CLOSED and not event.abort()
+            closed.fetchAdd(1)
+        end
+    end
+    auto port = c_ushort(listener.localAddress().port)
+    auto client = s.Client.connect(engine, config, "demo", "127.0.0.1", port, handler, 1)
+    try
+        auto peer = listener.accept(15000)
+        try
+            int remaining = 14
+            auto input = Buffer(14)
+            while remaining > 0
+                auto bytesIn = peer.recv(remaining, 15000)
+                assert bytesIn.length > 0 and input.append(bytesIn)
+                remaining -= bytesIn.length
+            end
+            assert input.toBytes() == b"SSH-2.0-xssh\r\n"
+            assert client.wait(0) == 1 and client.wake()
+            assert client.wait(15000) == 0 and client.finished and not client.wake()
+            assert opened.load() == 1 and closed.load() == 1
+        finally
+            peer.close()
+        end
+    finally
+        client.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+    println("xssh client reply reservation allocation failure and retry passed")
+    return 0
+end

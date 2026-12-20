@@ -1,0 +1,44 @@
+import "xssh" as s
+
+func denied(NetEngine engine, s.ClientConfig config, string user, string address, c_ushort port, string banner) as bool
+    try
+        auto client = s.Client.connect(engine, config, user, address, port, func(s.ClientEvent event)
+            assert false
+        end, 1, banner)
+        client.close()
+    catch Error
+        return true
+    end
+    return false
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto ok, config = s.Client.configInit()
+    assert ok
+    try
+        assert denied(engine, config, "", "127.0.0.1", 1, "SSH-2.0-test")
+        assert denied(engine, config, "test", "127.0.0.1", 1, "")
+        assert denied(engine, config, "test", "not-an-address", 1, "SSH-2.0-test")
+        assert denied(engine, config, "test", "127.0.0.1", 0, "SSH-2.0-test")
+        auto invalid = config
+        invalid.ControlLimit = 0
+        assert denied(engine, invalid, "test", "127.0.0.1", 1, "SSH-2.0-test")
+        invalid = config
+        invalid.GlobalReplyLimit = 0
+        assert denied(engine, invalid, "test", "127.0.0.1", 1, "SSH-2.0-test")
+        invalid = config
+        invalid.ReadyTimeout = -1
+        assert denied(engine, invalid, "test", "127.0.0.1", 1, "SSH-2.0-test")
+        invalid = config
+        invalid.Core.OutputLimit = 1
+        assert denied(engine, invalid, "test", "127.0.0.1", 1, "SSH-2.0-test")
+    finally
+        engine.close()
+        assert engine.wait(15000)
+    end
+    assert denied(engine, config, "test", "127.0.0.1", 1, "SSH-2.0-test")
+    println("xssh client invalid arguments, budgets and retired engine passed")
+    return 0
+end

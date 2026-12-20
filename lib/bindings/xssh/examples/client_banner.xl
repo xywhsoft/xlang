@@ -1,0 +1,39 @@
+import "xssh" as s
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto ok, config = s.Client.configInit()
+    assert ok and config.ReadyTimeout == 30000 and config.Core.ProbeNone
+    // 客户端会自动写出版本行。实际连接需要在 CLIENT_HOST_KEY 中核对公钥。
+    auto handler = func(s.ClientEvent e)
+        if e.kind == s.CLIENT_HOST_KEY then
+            assert e.rejectHostKey() == 0
+        end
+    end
+    auto port = c_ushort(listener.localAddress().port)
+    auto client = s.Client.connect(engine, config, "demo", "127.0.0.1", port, handler, 1)
+    try
+        auto peer = listener.accept(15000)
+        try
+            int remaining = 14
+            auto input = Buffer(14)
+            while remaining > 0
+                auto bytesIn = peer.recv(remaining, 15000)
+                assert bytesIn.length > 0 and input.append(bytesIn)
+                remaining -= bytesIn.length
+            end
+            println(input.length, input.toBytes() == b"SSH-2.0-xssh\r\n")
+            assert client.stop() and client.wait(15000) == 0
+        finally
+            peer.close()
+        end
+    finally
+        client.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+    return 0
+end

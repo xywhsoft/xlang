@@ -15,8 +15,11 @@ typedef void (*XL6SshStreamHandler)(XL6SshStreamEvent*, void*);
 /* The language shell, the network callback registration and each queued
  * wake own separate credits. Only the stream's Worker touches session. */
 struct XL6SshStream {
-    xsshsessionstream session;
-    XL6SshSessionCore bridge;
+    xsshsessionstream* session;
+    XL6SshSessionCore* bridge;
+    const xnetstreamevents* dispatch;
+    void* dispatchData;
+    bool client;
     XL6SshStreamHandler handler;
     XL6SshStreamOwner owner;
     void* data;
@@ -44,6 +47,10 @@ struct XL6SshStreamEvent {
     bool visiting;
 };
 
+/* The returned allocation has one shell credit. Submission consumes it
+ * on failure. The driver and callback are initialized before submission. */
+XL6SshStream* xl6SshStreamAllocate(size_t size, void* data, const XL6SshStreamOwner* owner, uint64 affinity);
+int xl6SshStreamSubmit(XL6SshStream* self, xvalue* engine, xnetaddr target, bool listen);
 extern const XL6_ForeignViewDescriptorV1 xl6SshStreamPolicy;
 int xl6SshStreamConnect(xvalue* engine, const xsshtransporttcpconfig* config, xstrview address, uint16 port,
     XL6SshStreamHandler handler, void* data, const XL6SshStreamOwner* owner, uint64 affinity, XL6SshStream** output);
