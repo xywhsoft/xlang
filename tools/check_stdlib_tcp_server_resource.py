@@ -5,6 +5,7 @@ endpoint, DNS or network-security tests. Not public-language or shipping DLL
 acceptance: the selected resident closure is compiled independently.
 """
 from pathlib import Path
+from runtime_layout import runtime_directory
 import argparse,hashlib,json,os,shutil,subprocess
 
 
@@ -19,10 +20,11 @@ def main():
     compilers=[Path(shutil.which(cc) or cc).resolve() for cc in args.compiler]
     gcc=next(cc for cc in compilers if cc.stem!='tcc')
     sha=lambda path:hashlib.sha256(Path(path).read_bytes()).hexdigest()
-    files={Path(__file__).resolve(),*compilers,*[root/('test/support/'+name+'.c')
+    files={Path(__file__).resolve(),root/'tools/runtime_layout.py',*compilers,*[root/('test/support/'+name+'.c')
         for name in ('net_engine_plan','executor_catalog_plan','tcp_server_execution_resource','tcp_server_poll_runtime',
             'net_bytes_runtime','tcp_send_owned_runtime','tcp_recv_owned_runtime','tcp_send_refs_runtime','tcp_chain_move_runtime','net_buffer_ref_graph')]}
-    for area in ('src','lib/xrt','lib/xruntime','release/include'):
+    sdk=runtime_directory(root)
+    for area in ('src','lib/xrt','lib/xruntime',sdk/'include'):
         files.update(path for path in (root/area).rglob('*') if path.is_file() and path.suffix in ('.c','.h','.inc'))
     inputs={str(path):sha(path) for path in sorted(files)};out.mkdir(parents=True)
     rows=[];products=[];failures=[]
@@ -50,7 +52,7 @@ def main():
         return text
     def flags(cc,mode):
         result=[cc,'-std=c11','-Wall','-Wextra','-Werror',*mode,'-I'+str(root),
-            '-I'+str(root/'release'),'-I'+str(root/'release/include'),'-I'+str(out)]
+            '-I'+str(sdk),'-I'+str(sdk/'include'),'-I'+str(out)]
         if os.name!='nt':result+=['-D_GNU_SOURCE']
         return result
     ext='.exe' if os.name=='nt' else ''

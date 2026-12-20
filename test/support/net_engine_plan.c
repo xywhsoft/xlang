@@ -35,6 +35,8 @@ static XL6_ArtifactOwnershipPlan plan(const char* choice)
     if(!strcmp(choice,"tcp-owned")){
         assert(xl6ComponentSetAdd(roots.words,XL6_ARTIFACT_RUNTIME_COUNT,XL6_ARTIFACT_TCP_SEND_REF));
         assert(xl6ComponentSetAdd(roots.words,XL6_ARTIFACT_RUNTIME_COUNT,XL6_ARTIFACT_TCP_SEND_MOVE));
+        /* The fixture wraps the source Buffer in its own managed handle. */
+        assert(xl6ComponentSetAdd(roots.words,XL6_ARTIFACT_RUNTIME_COUNT,XL6_ARTIFACT_BUFFER_CORE_POLICY));
         assert(xl6ComponentSetAdd(roots.words,XL6_ARTIFACT_RUNTIME_COUNT,XL6_ARTIFACT_NET_BYTES_BUFFER));
     }
     if(!strcmp(choice,"tcp-recv-owned")){

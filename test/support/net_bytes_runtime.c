@@ -46,6 +46,41 @@ static void graph(void* raw)
         if(node.Reference.Data==native){assert(node.Reference.Ops==xrtNetBytesOwnership(native).Ops);seen=true;}}
     assert(seen);xrtOwnershipSnapshotDestroy(proof);assert(xrtOwnershipScopeEnd(&frozen));xrtValueRelease(handle);
 }
+/* NetRef binds storage, not a caller-owned span. Simulate rejection,
+ * immediate native release and the last asynchronous release in that order. */
+static void transportRefs(void)
+{
+    xmemdebugsnapshot start,before,after;
+    xrtMemDebugSnapshot(&start);
+    const uint8 data[]={1,0,2,255};
+    xvalue* value=xrtValueBytes((xbytesview){data,sizeof(data)});
+    xbytesview view={0};
+    assert(value&&xrtValueGetBytes(value,&view));
+    xnetref rejected={0},immediate={0},pending={0};
+    xrtMemDebugSnapshot(&before);
+    assert(xl6NetRefFromBytesV1(value,&rejected));
+    rejected.Release(rejected.Context,rejected.Data,rejected.Size);
+    assert(xl6NetRefFromBytesV1(value,&immediate));
+    assert(xl6NetRefFromBytesV1(value,&pending));
+    immediate.Release(immediate.Context,immediate.Data,immediate.Size);
+    xrtValueRelease(value);
+    xrtMemDebugSnapshot(&after);
+    assert(after.AllocCount==before.AllocCount&&after.FreeCount==before.FreeCount);
+    assert(pending.Data==view.Data&&pending.Size==sizeof(data));
+    assert(!memcmp(pending.Data,data,sizeof(data)));
+    pending.Release(pending.Context,pending.Data,pending.Size);
+    balanced(&start);
+
+    xvalue* empty=xrtValueBytes((xbytesview){0});
+    assert(empty&&!xl6NetRefFromBytesV1(empty,&pending)&&xrtGetError());
+    assert(!pending.Data&&!pending.Size&&!pending.Context&&!pending.Release);
+    xrtClearError();
+    assert(!xl6NetRefFromBytesV1(empty,NULL)&&xrtGetError());
+    xrtClearError();
+    xrtValueRelease(empty);
+    assert(!xl6NetRefFromBytesV1(xrtValueNull(),&pending)&&xrtGetError());
+    balanced(&start);
+}
 int main(void)
 {
     assert(xrtMemDebugEnable(true));xl6_error_scope initial={0};assert(xl6ErrorScopeBegin(&initial));
@@ -53,6 +88,7 @@ int main(void)
     const XL6_OwnershipDomainV1* domains[]={xl6OwnershipDomainNetBytesV1Get(),xl6OwnershipDomainNetBufferNativeV1Get()};
     catalog=xl6OwnershipCatalogCreateV1(domains,2);assert(catalog);
     xmemdebugsnapshot before;xrtMemDebugSnapshot(&before);
+    transportRefs();
     const char data[]={'a',0,'b',(char)255};
     void* raw=xl6NetBytesFromTextV1((xstrview){data,4},20);assert(raw&&xl6NetBytesLengthV1(raw)==4);
     assert(xl6NetBytesByteAtV1(raw,3)==255);

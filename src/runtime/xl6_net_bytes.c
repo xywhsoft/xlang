@@ -23,6 +23,27 @@ void* xl6NetBytesFromBytesV1(const xvalue* value,int64_t size)
     if(!xl6BufferBytesInput(value,size,&view)){xl6NetBytesFailedV1();return NULL;}
     return copy(view,-1);
 }
+/* Only immutable, nonempty bytes can escape into the transport. The
+ * consumer may release on another thread after the calling module retires.
+ * Both this function and the reference it drops belong to the runtime. */
+static void releaseNetRef(ptr owner,cbytes data,size_t size)
+{
+    (void)data;
+    (void)size;
+    xrtValueRelease(owner);
+}
+bool xl6NetRefFromBytesV1(const xvalue* value,xnetref* output)
+{
+    if(!output){xrtSetErrorKind(XERR_ARGUMENT);return false;}
+    *output=(xnetref){0};
+    xbytesview view={0};
+    if(!xrtValueGetBytes(value,&view))return false;
+    if(!view.Size){xrtSetErrorKind(XERR_ARGUMENT);return false;}
+    xvalue* owner=xrtValueRetain(value);
+    if(!owner)return false;
+    *output=(xnetref){view.Data,view.Size,releaseNetRef,owner};
+    return true;
+}
 void xl6NetBytesDestroyV1(void* raw){xrtNetBytesDestroy(raw);}
 int64_t xl6NetBytesLengthV1(const void* raw){return (int64_t)xrtNetBytesView(raw).Size;}
 int64_t xl6NetBytesByteAtV1(const void* raw,int64_t index)
