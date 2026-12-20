@@ -55,4 +55,6 @@ int xsshWriterReference(size_t count, int scenario, SshSample* sample);
 
 int xsshSessionRequestReference(struct XL6SshClientEvent* event, unsigned int local, size_t count, int scenario, SshSample* sample);
 
+int xsshFutureReference(struct XL6SshClientEvent* event, size_t count, int scenario, SshSample* sample);
+
 #endif

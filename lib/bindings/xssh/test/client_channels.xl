@@ -1,5 +1,34 @@
 import "xssh" as s
 
+class Signals
+    uint64 ready = 0
+    uint64 reply = 0
+    uint64 opened = 0
+    uint64 data = 0
+end
+
+func verifySignal(s.Client client, uint64 ticket, bool failed)
+    auto future = client.takeFuture(ticket)
+    try
+        assert future.waitFor(15000) == 0
+        if failed then
+            assert future.state == s.XFUTURE_FAILED
+            bool caught = false
+            try
+                future.raiseCause()
+            catch Error
+                caught = true
+            end
+            assert caught
+        else
+            assert future.state == s.XFUTURE_RESOLVED
+            future.raiseCause()
+        end
+    finally
+        future.close()
+    end
+end
+
 func dataBlock(int n) as Buffer
     auto data = Buffer(n)
     assert data.resize(n)
@@ -84,6 +113,7 @@ func pair(int mode)
     auto opened = sem(0, 1)
     auto local = AtomicInt32()
     auto step = AtomicInt32()
+    auto waits = Signals()
     auto handler = func(s.ClientEvent event)
         if event.kind == s.CLIENT_HOST_KEY then
             auto key = dataBlock(51)
@@ -95,6 +125,7 @@ func pair(int mode)
             assert event.ed25519(binary, identity) == 0
         elseif event.kind == s.CLIENT_READY then
             assert event.state == s.XSSH_CLIENT_READY and event.channels == 0
+            waits.ready = event.waitAsync(s.XSSH_CLIENT_WAIT_READY)
             ready.fetchAdd(1)
             assert done.post()
         elseif event.kind == s.CLIENT_WAKE then
@@ -104,11 +135,16 @@ func pair(int mode)
                 assert failed == s.XSSH_ERROR_CALLBACK and invalid == 0 and event.channels == 0
                 auto code, number = event.openChannel(openSession)
                 assert code == 0 and event.ownsChannel(number) and event.channels == 1
+                waits.opened = event.channelWaitAsync(number, s.XSSH_CLIENT_CHANNEL_WAIT_OPEN)
                 local.store(int(number))
             elseif step.load() == 1 then
                 assert event.write(index, b"abc") == 0 and event.pending(index) == 3
                 assert event.flush(index) == 0
             elseif step.load() == 2 then
+                auto output = dataBlock(5)
+                auto status, count = event.read(index, output)
+                assert status == 0 and count == 5 and output.toBytes() == b"HELLO"
+                assert event.readable(index) == 0
                 assert event.pending(index) == 0 and event.adjust(index) == 0
             elseif step.load() == 3 then
                 assert event.eof(index) == 0
@@ -124,16 +160,14 @@ func pair(int mode)
                 assert found and state.Core.Local == info.Local and state.Core.Initialized
                 assert event.reserveReplies(info.Local, 4) == 0
                 assert event.adjust(info.Local) == s.XSSH_NEED_MORE
+                waits.data = event.channelReadAsync(info.Local)
                 assert opened.post()
             end
         elseif event.kind == s.CLIENT_DATA then
             auto info = event.notice()
             assert info.HasChannel and info.Local == c_uint(local.load()) and event.value == s.XSSH_CHANNEL_IO_DATA
-            auto output = dataBlock(5)
-            assert event.readable(info.Local) == 5
-            auto status, count = event.read(info.Local, output)
-            assert status == 0 and count == 5 and output.toBytes() == b"HELLO"
-            assert event.readable(info.Local) == 0 and received.post()
+            // 原生可读等待在通知返回时检查缓冲区。等 Future 就绪后再唤醒读取。
+            assert event.readable(info.Local) == 5 and received.post()
         elseif event.kind == s.CLIENT_CLOSE then
             closed.fetchAdd(1)
         end
@@ -193,6 +227,7 @@ func pair(int mode)
         assert success == 0
         send(de, server, data, size)
         assert done.waitTimeout(15000) and ready.load() == 1 and verified.load() == 1
+        verifySignal(client, waits.ready, false)
         assert client.wake()
         auto request = receive(de, server, s.XSSH_CONNECTION_PACKET_CHANNEL_OPEN)
         auto admitted, own = de.acceptChannel(request)
@@ -203,6 +238,7 @@ func pair(int mode)
         assert okOpen == 0
         send(de, server, data, sizeOpen, own)
         assert opened.waitTimeout(15000)
+        verifySignal(client, waits.opened, false)
         step.store(1)
         assert client.wake()
         auto incoming = receive(de, server, s.XSSH_CONNECTION_PACKET_CHANNEL_DATA)
@@ -211,6 +247,7 @@ func pair(int mode)
         assert okData == 0
         send(de, server, data, bytesOut, own)
         assert received.waitTimeout(15000)
+        verifySignal(client, waits.data, false)
         step.store(2)
         assert client.wake()
         auto updateMessage = receive(de, server, s.XSSH_CONNECTION_PACKET_CHANNEL_ADJUST)
@@ -230,8 +267,8 @@ func pair(int mode)
         assert engine.wait(15000)
         s.KexMethod.wipe(binary)
         s.KexMethod.wipe(text)
-        assert closed.load() == 1
     end
+    assert closed.load() == 1
 end
 
 func main(...) as int

@@ -1837,3 +1837,27 @@ int xsshSessionRequestReference(struct XL6SshClientEvent* event, uint32 local, s
     sample->Reallocations -= before.Reallocations;
     return 1;
 }
+
+int xsshFutureReference(struct XL6SshClientEvent* event, size_t count, int scenario, SshSample* sample)
+{
+    xsshclient* client = &event->client->value;
+    SshSample before;
+    xsshSampleHeap(&before);
+    double started = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        xfuture* future;
+        if (scenario == 0) future = xrtSshClientWaitAsync(client, XSSH_CLIENT_WAIT_READY);
+        else if (scenario == 1) future = xrtSshClientWaitAsync(client, XSSH_CLIENT_WAIT_DRAIN);
+        else if (scenario == 2) future = xrtSshClientWaitAsync(client, XSSH_CLIENT_WAIT_CLOSE);
+        else future = xrtSshClientGlobalReplyAsync(client, 11u);
+        if (!future) return 0;
+        if (xrtFutureState(future) == XFUTURE_PENDING) (void)xrtFutureCancel(future);
+        xrtFutureDestroy(future);
+    }
+    double elapsed = xrtTimer() - started;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return 1;
+}

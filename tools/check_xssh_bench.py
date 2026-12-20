@@ -22,6 +22,7 @@ WORKLOADS = {"wire": ("read", "buffer", "write", "literal", "truncated", "choose
              "methods": ("name", "prompt", "reply", "signed", "parsekey", "host"),
              "stream": ("state", "attached", "phase", "reader", "copy", "empty"),
              "listener": ("state", "attached", "phase", "reader", "copy", "empty"),
+             "client_future": ("ready", "drain", "close", "global"),
              "client_session": ("resize", "break", "request", "reuse"),
              "client_writer": ("exact", "short", "open", "default"),
              "client": ("state", "current", "phase", "channels", "replies", "reserve"),

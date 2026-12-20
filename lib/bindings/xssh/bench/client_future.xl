@@ -1,0 +1,85 @@
+import "xssh" as s
+
+extern "SshSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xsshSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xsshFutureReference" @header("reference.h") @no_raise @c_output(3,1) func reference(s.ClientEvent event, c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(s.ClientEvent event, bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(event, c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        uint64 ticket = 0
+        if scenario == 0 then
+            ticket = event.waitAsync(s.XSSH_CLIENT_WAIT_READY)
+        elseif scenario == 1 then
+            ticket = event.waitAsync(s.XSSH_CLIENT_WAIT_DRAIN)
+        elseif scenario == 2 then
+            ticket = event.waitAsync(s.XSSH_CLIENT_WAIT_CLOSE)
+        else
+            ticket = event.globalReplyAsync(11)
+        end
+        assert ticket != 0 and event.discardWait(ticket)
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    bool useC = args[1] == "c"
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "ready" or name == "drain" or name == "close" or name == "global"
+    auto mode = c_int(name == "ready" ? 0 : (name == "drain" ? 1 : (name == "close" ? 2 : 3)))
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto ok, config = s.Client.configInit()
+    assert ok
+    auto ready = sem(0, 1)
+    auto handler = func(s.ClientEvent e)
+        if e.kind == s.CLIENT_WAKE then
+            measure(e, useC, 1, mode)
+            measure(e, useC, count, mode)
+            assert ready.post()
+        end
+    end
+    auto stream = s.Client.connect(engine, config, "demo", "127.0.0.1", c_ushort(listener.localAddress().port), handler, 1)
+    try
+        auto peer = listener.accept(15000)
+        try
+            // 先读完版本行，再把测量投递到原工作线程，减少接收连接产生的并发分配。
+            int remaining = 14
+            while remaining > 0
+                auto part = peer.recv(remaining, 15000)
+                assert part.length > 0
+                remaining -= part.length
+            end
+            assert stream.wake()
+            assert ready.waitTimeout(15000)
+            assert stream.stop() and stream.wait(15000) == 0
+        finally
+            peer.close()
+        end
+    finally
+        stream.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+    return 0
+end

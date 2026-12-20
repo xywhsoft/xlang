@@ -11,7 +11,7 @@ PENDING = {"Attach"}
 
 
 def client(items):
-    features = {"if defined(XSSH_FEATURE_CLIENT" + suffix + ")" for suffix in ("", "_SESSION", "_PTY", "_FORWARD")}
+    features = {"if defined(XSSH_FEATURE_CLIENT" + suffix + ")" for suffix in ("", "_SESSION", "_PTY", "_FORWARD", "_FUTURE")}
     return {name: rows for name, rows in items.items() if features.intersection(rows[0]["guards"])}
 
 
@@ -19,7 +19,7 @@ def client_api(table):
     records = client(table["records"])
     if set(records) != {"xsshclient", "xsshclientconfig", "xsshclientevents", "xsshclientstate",
                         "xsshclientchanneldecision", "xsshclientchannelevent", "xsshclientglobalevent",
-                        "xsshclientchannelnotice", "xsshclientglobalnotice"}:
+                        "xsshclientchannelnotice", "xsshclientglobalnotice", "xsshclientwait", "xsshclientchannelwait"}:
         raise ValueError("review XSSH client records")
     fields = records["xsshclientevents"][0]["fieldDeclarations"]
     if [re.search(r"\(\*(\w+)\)", field)[1] for field in fields] != EVENTS:
@@ -43,10 +43,15 @@ def client_api(table):
     for name, (row,) in macros.items():
         value = row["declaration"].split()[-1]
         tags[name] = int(value.removeprefix("INT64_C(").removesuffix(")").removesuffix("u"))
-    if len(tags) != 22:
+    waits = {k: v for k, v in tags.items() if k.startswith(("XSSH_CLIENT_WAIT_", "XSSH_CLIENT_CHANNEL_WAIT_"))}
+    if len(waits) != 7 or any(f"export const c_uint {k} = {v}" not in DECLARATIONS.splitlines() for k, v in waits.items()):
+        raise ValueError("review XSSH client wait conditions")
+    if len(tags) != 29:
         raise ValueError("review XSSH client constants")
     source = []
     for name, value in tags.items():
+        if name in waits:
+            continue
         kind = "int64" if name == "XSSH_CLIENT_READY_TIMEOUT_DEFAULT" else "c_uint"
         source.append(f"export const {kind} {name} = {value}")
     value = tags["XSSH_CHANNEL_TYPE_SESSION"] = json.loads(session_type["declaration"].split()[-1])
@@ -55,6 +60,8 @@ def client_api(table):
         "ConfigInit": "ConfigInit", "Init": "Connect", "Clear": "Close", "NetEvents": "Connect", "NetData": "Connect",
         "State": "State", "IsCurrent": "IsCurrent", "Stream": "Stream", "Session": "Session", "Reader": "Reader",
         "Channels": "Channels", "GlobalReplies": "GlobalReplies", "GlobalReplyReserve": "GlobalReplyReserve",
+        "WaitAsync": "WaitAsync", "ChannelWaitAsync": "ChannelWaitAsync", "ChannelReadAsync": "ChannelReadAsync",
+        "ChannelReplyAsync": "ChannelReplyAsync", "GlobalReplyAsync": "GlobalReplyAsync",
         "Send": "Send", "Build": "Build", "ChannelOpen": "ChannelOpen", "ChannelAccept": "ChannelAccept",
         "ChannelReject": "ChannelReject", "OwnsChannel": "OwnsChannel Lookup", "ChannelFlush": "ChannelFlush",
         "ChannelAdjust": "ChannelAdjust", "ChannelEof": "ChannelEof", "ChannelClose": "ChannelClose",
@@ -188,6 +195,29 @@ def client_mapping(package, table):
     for suffix in ("TcpipForward", "TcpipForwardCancel"):
         check("xl6SshClient" + suffix, "!clientWritable(event)", "port > UINT16_MAX",
               "xrtSshClient" + suffix + "(&event->client->value, address, port, token)")
+    check("requestFutureClose", "xrtFutureState(future) == XFUTURE_PENDING", "xrtFutureCancel(future)")
+    check("xl6SshClientFutureDrop", "requestFutureClose(future)", "xrtFutureDestroy(future)")
+    check("traceClientFuture", "xrtFutureOwnership(raw)")
+    check("xl6SshClientTraceWaits", "block->slots[i].future", "visit(xrtFutureOwnership(block->slots[i].future), context)")
+    check("xl6SshClientDropWaits", "xl6SshClientFutureDrop(block->slots[i].future)", "block != &self->waits", "xrtFree(block)")
+    check("publishWait", "xrtOwnershipMutationBegin(&scope)", "lockWaits(self)", "findWait(self, 0)",
+          "unlockWaits(self)", "xrtCalloc(1, sizeof(*extra))", "lockWaits(self)", "findWait(self, 0)",
+          "xrtAtomic64FetchAdd(&nextWaitId, 1, XMEMORY_RELAXED)", "slot->future = future", "slot->id = id",
+          "unlockWaits(self)", "xrtOwnershipScopeEnd(&scope)", "if (!id)", "xl6SshClientFutureDrop(future)")
+    check("claimWait", "if (!id) return NULL", "xrtOwnershipMutationBegin(&scope)", "lockWaits(self)",
+          "findWait(self, id)", "result = slot->future", "*slot = (XL6SshWaitSlot){0}",
+          "unlockWaits(self)", "xrtOwnershipScopeEnd(&scope)")
+    check("xl6SshClientTakeFuture", "xrtNetEngineCurrent(self->link.engine)", "claimWait(self, id)", "if (*output) return 0")
+    check("xl6SshClientDiscardWait", "claimWait(event->client, id)", "xl6SshClientFutureDrop(future)")
+    check("clientCanWait", "!event->client->building", "xrtSshClientIsCurrent(&event->client->value)")
+    for suffix in ("WaitAsync", "ChannelWaitAsync", "ChannelReadAsync", "ChannelReplyAsync", "GlobalReplyAsync"):
+        check("xl6SshClient" + suffix, "if (!clientCanWait(event))", "publishWait(event->client, xrtSshClient" + suffix)
+    if ".RequestClose = requestFutureClose" not in impl or ".TraceRaw = traceClientFuture" not in impl:
+        raise ValueError("review XSSH client Future ownership and cancellation")
+    stream = (package / "native/stream.c").read_text(encoding="utf8")
+    if ("xl6SshClientDropWaits((XL6SshClient*)self)" not in stream or
+            "!xl6SshClientTraceWaits((const XL6SshClient*)self, visit, context)" not in stream):
+        raise ValueError("review unclaimed client waits")
     return mapping, tags
 
 
@@ -239,6 +269,30 @@ export extern "XL6SshClientWriter*" class ClientWriter @header("xlang_xssh_clien
 end
 
 export typedef ClientBuild = func(ClientWriter) as bool
+
+export const c_uint XSSH_CLIENT_WAIT_READY = 0
+export const c_uint XSSH_CLIENT_WAIT_DRAIN = 1
+export const c_uint XSSH_CLIENT_WAIT_CLOSE = 2
+export const c_uint XSSH_CLIENT_CHANNEL_WAIT_OPEN = 0
+export const c_uint XSSH_CLIENT_CHANNEL_WAIT_WRITE = 1
+export const c_uint XSSH_CLIENT_CHANNEL_WAIT_EOF = 2
+export const c_uint XSSH_CLIENT_CHANNEL_WAIT_CLOSE = 3
+export const c_int XFUTURE_PENDING = 0
+export const c_int XFUTURE_RESOLVED = 1
+export const c_int XFUTURE_FAILED = 2
+export const c_int XFUTURE_CANCELLED = 3
+export const c_int XFUTURE_CLOSED = 4
+
+extern "xl6SshClientFutureDrop" @header("xlang_xssh_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropSshClientFuture(ClientFuture value)
+
+export extern "xfuture*" class ClientFuture @header("xlang_xssh_client.h") @lifetime("owned") @policy("xl6SshClientFuturePolicy")
+    native point handle
+    extern "xl6SshClientFutureState" @no_raise get state() as c_int
+    extern "xl6SshClientFutureWait" @no_raise func waitFor(int64 timeoutMs) as c_int
+    extern "xl6SshClientFutureCancel" @no_raise func cancel() as bool
+    extern "xl6SshClientFutureError" @no_raise @c_result("bool_status") func raiseCause()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
 
 export extern "XL6SshClientEvent*" class ClientEvent @header("xlang_xssh_client.h") @lifetime("callback")
     native point handle
@@ -295,6 +349,12 @@ export extern "XL6SshClientEvent*" class ClientEvent @header("xlang_xssh_client.
     extern "xl6SshClientForwardedTcpipAccept" @no_raise @c_outputs(-1,1,2) func acceptForwarded() as (c_int, c_uint, TcpipOpen)
     extern "xl6SshClientTcpipForward" @no_raise @c_bytes_view(0) func requestForward(bytes address, c_uint port, uint64 token) as c_int
     extern "xl6SshClientTcpipForwardCancel" @no_raise @c_bytes_view(0) func cancelForward(bytes address, c_uint port, uint64 token) as c_int
+    extern "xl6SshClientWaitAsync" @no_raise func waitAsync(c_uint condition) as uint64
+    extern "xl6SshClientChannelWaitAsync" @no_raise func channelWaitAsync(c_uint local, c_uint condition) as uint64
+    extern "xl6SshClientChannelReadAsync" @no_raise func channelReadAsync(c_uint local, c_uint stream=0) as uint64
+    extern "xl6SshClientChannelReplyAsync" @no_raise func channelReplyAsync(c_uint local, uint64 token) as uint64
+    extern "xl6SshClientGlobalReplyAsync" @no_raise func globalReplyAsync(uint64 token) as uint64
+    extern "xl6SshClientDiscardWait" @no_raise func discardWait(uint64 ticket) as bool
     extern "xl6SshClientAbort" @no_raise func abort() as bool
 end
 
@@ -306,6 +366,7 @@ export extern "XL6SshClient*" class Client @header("xlang_xssh_client.h") @lifet
     native point handle
     static extern "xl6SshClientConfigInit" @no_raise @c_outputs(0,1) func configInit() as (bool, ClientConfig)
     static extern "xl6SshClientConnect" @no_raise @c_ref(1) @c_text_view(2) @c_text_view(3) @c_owned_callback(5,-1,"XL6SshStreamOwner",0) @c_text_view(7) @c_result("owned_view") @factory(10,0,_dropClient) func connect(NetEngine engine, ClientConfig config, string user, string address, c_ushort port, ClientHandler handler, uint64 affinity=0, string version="SSH-2.0-xssh") as Client
+    extern "xl6SshClientTakeFuture" @no_raise @c_result("owned_view") @factory(2,0,_dropSshClientFuture) func takeFuture(uint64 ticket) as ClientFuture
     extern "xl6SshClientWake" @no_raise func wake() as bool
     extern "xl6SshClientStop" @no_raise func stop() as bool
     extern "xl6SshClientWait" @no_raise func wait(int64 timeoutMs) as c_int

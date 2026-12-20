@@ -1,0 +1,84 @@
+import "xssh" as s
+
+class Slot
+    uint64 ticket = 0
+    bool discarded = false
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto ok, config = s.Client.configInit()
+    assert ok
+    auto slot = Slot()
+    auto opened = sem(0, 1)
+    auto published = sem(0, 1)
+    auto resume = sem(0, 1)
+    auto checked = sem(0, 1)
+    auto next = sem(0, 1)
+    auto handler = func(s.ClientEvent event)
+        if event.kind == s.CLIENT_OPEN then
+            assert opened.post()
+        elseif event.kind == s.CLIENT_WAKE then
+            for i in range(18)
+                slot.ticket = event.globalReplyAsync(uint64(i))
+                assert slot.ticket != 0
+                if i == 0 then
+                    slot.discarded = event.discardWait(slot.ticket)
+                end
+                assert published.post() and resume.waitTimeout(15000)
+                if i != 0 then
+                    slot.discarded = event.discardWait(slot.ticket)
+                end
+                assert not event.discardWait(slot.ticket)
+                assert checked.post() and next.waitTimeout(15000)
+            end
+        end
+    end
+    auto port = c_ushort(listener.localAddress().port)
+    auto client = s.Client.connect(engine, config, "demo", "127.0.0.1", port, handler, 1)
+    try
+        auto peer = listener.accept(15000)
+        try
+            // 对端 accept 成功时，客户端可能还未在所属工作线程上处理 Open。
+            assert opened.waitTimeout(15000)
+            assert client.wake()
+            for i in range(18)
+                assert published.waitTimeout(15000)
+                if i != 1 then
+                    assert resume.post()
+                end
+                bool claimed = false
+                try
+                    auto result = client.takeFuture(slot.ticket)
+                    claimed = true
+                    result.close()
+                catch Error
+                    assert not claimed
+                end
+                if i == 1 then
+                    assert resume.post()
+                end
+                assert checked.waitTimeout(15000)
+                assert claimed != slot.discarded
+                if i == 0 then
+                    assert slot.discarded
+                elseif i == 1 then
+                    assert claimed
+                end
+                assert next.post()
+            end
+            assert client.stop() and client.wait(15000) == 0
+        finally
+            peer.close()
+        end
+    finally
+        client.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+    println("xssh future handoff and discard have a single winner passed")
+    return 0
+end

@@ -74,10 +74,10 @@ class WireMapping(unittest.TestCase):
                                             ssh.connection_session(functions) | ssh.session_core(functions) | ssh.transport_tcp(functions) | ssh.session_tcp(functions) | ssh.session_reader(functions) | ssh.identity(functions) | ssh.client_core(functions) | ssh.session_stream(functions) |
                                             {key: value for key, value in ssh.client(functions).items()
                                              if key.removeprefix("xrtSshClient") not in PENDING}))
-        self.assertEqual(len(mapping), 579)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 881)
+        self.assertEqual(len(mapping), 584)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 886)
         self.assertEqual(sum(row["direct"] for row in mapping.values()), 38)
-        self.assertEqual(len(constants), 444)
+        self.assertEqual(len(constants), 451)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
 
     def test_managed_client_scope(self):
@@ -295,6 +295,78 @@ class WireMapping(unittest.TestCase):
 
     def test_client_service_request(self):
         self.reject("native/client.c", "xrtSshClientTcpipForward(&event->client->value, address, port, token)", "xrtSshClientTcpipForward(&event->client->value, address, port, 0)")
+
+    def test_client_wait_token(self):
+        self.reject("src/client.xl", "func channelReplyAsync(c_uint local, uint64 token)", "func channelReplyAsync(c_uint local, c_uint token)")
+
+    def test_client_wait_result(self):
+        self.reject("src/client.xl", "func takeFuture(uint64 ticket) as ClientFuture", "func takeFuture(uint64 ticket) as Client")
+
+    def test_client_wait_read(self):
+        self.reject("src/client.xl", "func channelReadAsync(c_uint local, c_uint stream=0)", "func channelReadAsync(c_uint local, c_uint stream=1)")
+
+    def test_client_wait_policy(self):
+        self.reject("native/client.c", ".RequestClose = requestFutureClose", ".RequestClose = NULL")
+
+    def test_client_wait_trace(self):
+        self.reject("native/client.c", ".TraceRaw = traceClientFuture", ".TraceRaw = NULL")
+
+    def test_client_wait_cancel(self):
+        self.reject("native/client.c", "(void)xrtFutureCancel(future);", "xrtFutureState(future);")
+
+    def test_client_wait_future_release(self):
+        self.reject("native/client.c", "xrtFutureDestroy(future)", "xrtFutureState(future)")
+
+    def test_client_wait_owner(self):
+        self.reject("native/client.c", "visit(xrtFutureOwnership(raw), context)", "true")
+
+    def test_client_wait_slot_owner(self):
+        self.reject("native/client.c", "visit(xrtFutureOwnership(block->slots[i].future), context)", "true")
+
+    def test_client_wait_release_extra(self):
+        self.reject("native/client.c", "block != &self->waits", "false")
+
+    def test_client_wait_extra(self):
+        self.reject("native/client.c", "xrtCalloc(1, sizeof(*extra))", "NULL")
+
+    def test_client_wait_id(self):
+        self.reject("native/client.c", "xrtAtomic64FetchAdd(&nextWaitId, 1, XMEMORY_RELAXED)", "0")
+
+    def test_client_wait_publish(self):
+        self.reject("native/client.c", "slot->future = future", "slot->future = NULL")
+
+    def test_client_wait_move(self):
+        self.reject("native/client.c", "*slot = (XL6SshWaitSlot){0}", "slot->id = id")
+
+    def test_client_wait_take(self):
+        self.reject("native/client.c", "if (xrtNetEngineCurrent(self->link.engine))", "if (false)")
+
+    def test_client_wait_drop(self):
+        self.reject("native/client.c", "claimWait(event->client, id)", "NULL")
+
+    def test_client_wait_current(self):
+        self.reject("native/client.c", "!event->client->building && xrtSshClientIsCurrent(&event->client->value)", "true")
+
+    def test_client_wait_wait(self):
+        self.reject("native/client.c", "publishWait(event->client, xrtSshClientWaitAsync", "publishWait(NULL, xrtSshClientWaitAsync")
+
+    def test_client_wait_channel(self):
+        self.reject("native/client.c", "publishWait(event->client, xrtSshClientChannelWaitAsync", "publishWait(NULL, xrtSshClientChannelWaitAsync")
+
+    def test_client_wait_reply(self):
+        self.reject("native/client.c", "publishWait(event->client, xrtSshClientChannelReplyAsync", "publishWait(NULL, xrtSshClientChannelReplyAsync")
+
+    def test_client_wait_global(self):
+        self.reject("native/client.c", "publishWait(event->client, xrtSshClientGlobalReplyAsync", "publishWait(NULL, xrtSshClientGlobalReplyAsync")
+
+    def test_client_wait_bytes(self):
+        self.reject("native/client.c", "publishWait(event->client, xrtSshClientChannelReadAsync", "publishWait(NULL, xrtSshClientChannelReadAsync")
+
+    def test_client_wait_credit(self):
+        self.reject("native/stream.c", "xl6SshClientDropWaits((XL6SshClient*)self)", "(void)self")
+
+    def test_client_wait_walk(self):
+        self.reject("native/stream.c", "!xl6SshClientTraceWaits((const XL6SshClient*)self, visit, context)", "false")
 
     def test_io_stream_width(self):
         self.reject("src/channel_io.xl", "readable(c_uint stream)", "readable(c_uchar stream)")

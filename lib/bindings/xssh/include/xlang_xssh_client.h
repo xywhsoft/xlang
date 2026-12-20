@@ -31,6 +31,17 @@ typedef struct XL6SshClientWriter {
 
 typedef bool (*XL6SshClientBuild)(XL6SshClientWriter*, void*);
 
+#define XL6_SSH_WAIT_BLOCK_SIZE 4
+typedef struct XL6SshWaitSlot {
+    uint64 id;
+    xfuture* future;
+} XL6SshWaitSlot;
+
+typedef struct XL6SshWaitBlock {
+    XL6SshWaitSlot slots[XL6_SSH_WAIT_BLOCK_SIZE];
+    struct XL6SshWaitBlock* next;
+} XL6SshWaitBlock;
+
 struct XL6SshClient {
     XL6SshStream link;
     xsshclient value;
@@ -38,6 +49,8 @@ struct XL6SshClient {
     bool authenticating;
     bool retryAuth;
     bool building;
+    xatomic32 waitLock;
+    XL6SshWaitBlock waits;
 };
 
 struct XL6SshClientEvent {
@@ -126,5 +139,21 @@ int xl6SshClientDirectTcpipOpen(XL6SshClientEvent* event, xbytesview host, uint3
 int xl6SshClientForwardedTcpipAccept(XL6SshClientEvent* event, uint32* local, XL6SshTcpipOpen* result);
 int xl6SshClientTcpipForward(XL6SshClientEvent* event, xbytesview address, uint32 port, uint64 token);
 int xl6SshClientTcpipForwardCancel(XL6SshClientEvent* event, xbytesview address, uint32 port, uint64 token);
+
+extern const XL6_ForeignViewDescriptorV1 xl6SshClientFuturePolicy;
+void xl6SshClientFutureDrop(xfuture* future);
+int xl6SshClientFutureState(xfuture* future);
+int xl6SshClientFutureWait(xfuture* future, int64 timeout);
+bool xl6SshClientFutureCancel(xfuture* future);
+bool xl6SshClientFutureError(xfuture* future);
+bool xl6SshClientTraceWaits(const XL6SshClient* self, xrtownershipvisitor visit, void* context);
+void xl6SshClientDropWaits(XL6SshClient* self);
+int xl6SshClientTakeFuture(XL6SshClient* self, uint64 id, xfuture** output);
+bool xl6SshClientDiscardWait(XL6SshClientEvent* event, uint64 id);
+uint64 xl6SshClientWaitAsync(XL6SshClientEvent* event, uint32 condition);
+uint64 xl6SshClientGlobalReplyAsync(XL6SshClientEvent* event, uint64 token);
+uint64 xl6SshClientChannelWaitAsync(XL6SshClientEvent* event, uint32 local, uint32 condition);
+uint64 xl6SshClientChannelReadAsync(XL6SshClientEvent* event, uint32 local, uint32 stream);
+uint64 xl6SshClientChannelReplyAsync(XL6SshClientEvent* event, uint32 local, uint64 token);
 
 #endif

@@ -1,0 +1,46 @@
+import "xssh" as s
+
+class Pending
+    uint64 ticket = 0
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto ok, config = s.Client.configInit()
+    assert ok
+    auto entered = sem(0, 1)
+    auto signal = Pending()
+    auto handler = func(s.ClientEvent event)
+        if event.kind == s.CLIENT_OPEN then
+            // 回调只发布登记号，阻塞等待由主线程执行。
+            signal.ticket = event.waitAsync(s.XSSH_CLIENT_WAIT_CLOSE)
+            assert signal.ticket != 0 and entered.post()
+        end
+    end
+    auto port = c_ushort(listener.localAddress().port)
+    auto client = s.Client.connect(engine, config, "demo", "127.0.0.1", port, handler, 1)
+    try
+        auto peer = listener.accept(15000)
+        try
+            assert entered.waitTimeout(15000)
+            auto done = client.takeFuture(signal.ticket)
+            try
+                println(done.waitFor(0) == 1, done.state == s.XFUTURE_PENDING)
+                assert client.stop() and client.wait(15000) == 0
+                println(done.waitFor(15000) == 0, done.state == s.XFUTURE_RESOLVED)
+            finally
+                done.close()
+            end
+        finally
+            peer.close()
+        end
+    finally
+        client.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+    return 0
+end

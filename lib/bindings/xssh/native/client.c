@@ -833,3 +833,226 @@ int xl6SshClientTcpipForwardCancel(XL6SshClientEvent* event, xbytesview address,
     if (port > UINT16_MAX) return XSSH_ERROR_ARGUMENT;
     return xrtSshClientTcpipForwardCancel(&event->client->value, address, port, token);
 }
+
+/* Create native waits on the owning Worker. Hand off each result once to
+ * a language handle on the thread that will actually use it. No event or
+ * channel pointer crosses the callback boundary. */
+static xatomic64 nextWaitId;
+
+static void lockWaits(XL6SshClient* self)
+{
+    while (xrtAtomic32Exchange(&self->waitLock, 1, XMEMORY_ACQUIRE)) xrtThreadYield();
+}
+
+static void unlockWaits(XL6SshClient* self)
+{
+    xrtAtomic32Store(&self->waitLock, 0, XMEMORY_RELEASE);
+}
+
+static bool requestFutureClose(void* raw)
+{
+    xfuture* future = raw;
+    if (xrtFutureState(future) == XFUTURE_PENDING) (void)xrtFutureCancel(future);
+    return true;
+}
+
+void xl6SshClientFutureDrop(xfuture* future)
+{
+    if (!future) return;
+    (void)requestFutureClose(future);
+    xrtFutureDestroy(future);
+}
+
+static bool destroyClientFuture(void* raw)
+{
+    xl6SshClientFutureDrop(raw);
+    return true;
+}
+
+static bool traceClientFuture(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
+{
+    return visit(xrtFutureOwnership(raw), context);
+}
+
+const XL6_ForeignViewDescriptorV1 xl6SshClientFuturePolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xssh.client.future", .watchAlignment = 1, .callAlignment = 1,
+    .TraceRaw = traceClientFuture, .RequestClose = requestFutureClose,
+    .Destroy = destroyClientFuture, .DestroyUnadopted = destroyClientFuture
+};
+
+int xl6SshClientFutureState(xfuture* future)
+{
+    return xrtFutureState(future);
+}
+
+int xl6SshClientFutureWait(xfuture* future, int64 timeout)
+{
+    if (timeout < -1) return XWAIT_ERROR;
+    return xrtFutureWaitFor(future, timeout);
+}
+
+bool xl6SshClientFutureCancel(xfuture* future)
+{
+    return xrtFutureCancel(future);
+}
+
+bool xl6SshClientFutureError(xfuture* future)
+{
+    const xerror* cause = xrtFutureError(future);
+    if (!cause) return true;
+    xrtSetError(cause);
+    return false;
+}
+
+/* Ownership traversal already excludes concurrent mutation. */
+bool xl6SshClientTraceWaits(const XL6SshClient* self, xrtownershipvisitor visit, void* context)
+{
+    for (const XL6SshWaitBlock* block = &self->waits; block; block = block->next)
+        for (size_t i = 0; i < XL6_SSH_WAIT_BLOCK_SIZE; ++i)
+            if (block->slots[i].future && !visit(xrtFutureOwnership(block->slots[i].future), context)) return false;
+    return true;
+}
+
+/* Called with the last stream credit. Leave completed results available
+ * through network Close until the application retires the client shell. */
+void xl6SshClientDropWaits(XL6SshClient* self)
+{
+    XL6SshWaitBlock* block = &self->waits;
+    while (block) {
+        XL6SshWaitBlock* next = block->next;
+        for (size_t i = 0; i < XL6_SSH_WAIT_BLOCK_SIZE; ++i) xl6SshClientFutureDrop(block->slots[i].future);
+        if (block != &self->waits) xrtFree(block);
+        block = next;
+    }
+}
+
+static XL6SshWaitSlot* findWait(XL6SshClient* self, uint64 id)
+{
+    for (XL6SshWaitBlock* block = &self->waits; block; block = block->next)
+        for (size_t i = 0; i < XL6_SSH_WAIT_BLOCK_SIZE; ++i)
+            if (block->slots[i].id == id) return &block->slots[i];
+    return NULL;
+}
+
+static uint64 publishWait(XL6SshClient* self, xfuture* future)
+{
+    if (!future) return 0;
+    xrtownershipscope scope = {0};
+    if (!xrtOwnershipMutationBegin(&scope)) {
+        xl6SshClientFutureDrop(future);
+        return 0;
+    }
+    uint64 id = 0;
+    lockWaits(self);
+    XL6SshWaitSlot* slot = findWait(self, 0);
+    XL6SshWaitBlock* extra = NULL;
+    if (!slot) {
+        /* Only the Worker publishes. A consumer may free a slot while
+         * we allocate, so check again before installing another block. */
+        unlockWaits(self);
+        extra = xrtCalloc(1, sizeof(*extra));
+        lockWaits(self);
+        if (extra) {
+            slot = findWait(self, 0);
+            if (!slot) {
+                extra->next = self->waits.next;
+                self->waits.next = extra;
+                slot = &extra->slots[0];
+                extra = NULL;
+            }
+        }
+    }
+    if (slot) {
+        do { id = xrtAtomic64FetchAdd(&nextWaitId, 1, XMEMORY_RELAXED) + 1; } while (!id);
+        slot->future = future;
+        slot->id = id;
+    }
+    unlockWaits(self);
+    if (extra) xrtFree(extra);
+    if (!xrtOwnershipScopeEnd(&scope)) abort();
+    if (!id) {
+        xerror* saved = xrtTakeError();
+        xl6SshClientFutureDrop(future);
+        xrtSetErrorTake(saved);
+    }
+    return id;
+}
+
+static xfuture* claimWait(XL6SshClient* self, uint64 id)
+{
+    xfuture* result = NULL;
+    if (!id) return NULL;
+    xrtownershipscope scope = {0};
+    if (!xrtOwnershipMutationBegin(&scope)) return NULL;
+    lockWaits(self);
+    XL6SshWaitSlot* slot = findWait(self, id);
+    if (slot) {
+        result = slot->future;
+        *slot = (XL6SshWaitSlot){0};
+    }
+    unlockWaits(self);
+    if (!xrtOwnershipScopeEnd(&scope)) abort();
+    return result;
+}
+
+int xl6SshClientTakeFuture(XL6SshClient* self, uint64 id, xfuture** output)
+{
+    *output = NULL;
+    if (xrtNetEngineCurrent(self->link.engine)) {
+        xrtSetErrorKind(XERR_STATE);
+        return -1;
+    }
+    *output = claimWait(self, id);
+    if (*output) return 0;
+    xrtSetErrorKind(XERR_ARGUMENT);
+    return -1;
+}
+
+bool xl6SshClientDiscardWait(XL6SshClientEvent* event, uint64 id)
+{
+    xfuture* future = claimWait(event->client, id);
+    if (!future) return false;
+    xl6SshClientFutureDrop(future);
+    return true;
+}
+
+static bool clientCanWait(XL6SshClientEvent* event)
+{
+    if (!event->client->building && xrtSshClientIsCurrent(&event->client->value)) return true;
+    xrtSetErrorKind(XERR_STATE);
+    return false;
+}
+
+uint64 xl6SshClientWaitAsync(XL6SshClientEvent* event, uint32 condition)
+{
+    if (!clientCanWait(event)) return 0;
+    return publishWait(event->client, xrtSshClientWaitAsync(&event->client->value, condition));
+}
+
+uint64 xl6SshClientGlobalReplyAsync(XL6SshClientEvent* event, uint64 token)
+{
+    if (!clientCanWait(event)) return 0;
+    return publishWait(event->client, xrtSshClientGlobalReplyAsync(&event->client->value, token));
+}
+
+uint64 xl6SshClientChannelWaitAsync(XL6SshClientEvent* event, uint32 local, uint32 condition)
+{
+    if (!clientCanWait(event)) return 0;
+    xsshchannel* channel = clientChannelAt(event, local);
+    return publishWait(event->client, xrtSshClientChannelWaitAsync(&event->client->value, channel, condition));
+}
+
+uint64 xl6SshClientChannelReadAsync(XL6SshClientEvent* event, uint32 local, uint32 stream)
+{
+    if (!clientCanWait(event)) return 0;
+    xsshchannel* channel = clientChannelAt(event, local);
+    return publishWait(event->client, xrtSshClientChannelReadAsync(&event->client->value, channel, stream));
+}
+
+uint64 xl6SshClientChannelReplyAsync(XL6SshClientEvent* event, uint32 local, uint64 token)
+{
+    if (!clientCanWait(event)) return 0;
+    xsshchannel* channel = clientChannelAt(event, local);
+    return publishWait(event->client, xrtSshClientChannelReplyAsync(&event->client->value, channel, token));
+}

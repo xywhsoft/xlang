@@ -20,6 +20,7 @@ static bool streamTrace(const void* raw, xrtownershipvisitor visit, void* contex
     const XL6SshStream* self = raw;
     xnetstream* accepted = xrtAtomicPtrLoad(&self->accepted, XMEMORY_ACQUIRE);
     if (accepted && !visit(xrtNetStreamOwnership(accepted), context)) return false;
+    if (self->client && !xl6SshClientTraceWaits((const XL6SshClient*)self, visit, context)) return false;
     return visit(self->owner.reference, context);
 }
 
@@ -31,8 +32,10 @@ static void releaseStream(XL6SshStream* self)
     xerror* saved = xrtTakeError();
     xnetstream* accepted = xrtAtomicPtrLoad(&self->accepted, XMEMORY_ACQUIRE);
     if (accepted) xrtNetStreamDestroy(accepted);
-    if (self->client) xl6SshClientRelease((XL6SshClient*)self);
-    else if (self->session) (void)xrtSshSessionStreamClear(self->session);
+    if (self->client) {
+        xl6SshClientRelease((XL6SshClient*)self);
+        xl6SshClientDropWaits((XL6SshClient*)self);
+    } else if (self->session) (void)xrtSshSessionStreamClear(self->session);
     (void)xrtEventUnit(&self->done);
     (void)self->owner.Drop(self->owner.reference.Data);
     xrtFree(self);

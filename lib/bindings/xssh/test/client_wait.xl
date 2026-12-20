@@ -1,0 +1,85 @@
+import "xssh" as s
+
+class Waiters
+    uint64 ready = 0
+    uint64 closed = 0
+    uint64 cancelled = 0
+    uint64 late = 0
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto ok, config = s.Client.configInit()
+    assert ok
+    auto entered = sem(0, 1)
+    auto saved = Waiters()
+    auto handler = func(s.ClientEvent event)
+        if event.kind == s.CLIENT_OPEN then
+            auto ready = event.waitAsync(s.XSSH_CLIENT_WAIT_READY)
+            assert ready != 0
+            saved.ready = ready
+            saved.closed = event.waitAsync(s.XSSH_CLIENT_WAIT_CLOSE)
+            saved.cancelled = event.globalReplyAsync(123)
+            // 保留几项不领取的等待，覆盖内联空间用满后的扩容与整批清理。
+            for i in range(12)
+                auto ignored = event.globalReplyAsync(uint64(1000 + i))
+                assert ignored != 0
+            end
+            saved.late = event.waitAsync(s.XSSH_CLIENT_WAIT_CLOSE)
+            assert entered.post()
+        end
+    end
+    auto port = c_ushort(listener.localAddress().port)
+    auto client = s.Client.connect(engine, config, "demo", "127.0.0.1", port, handler, 1)
+    try
+        auto peer = listener.accept(15000)
+        try
+            assert entered.waitTimeout(15000)
+            auto pending = client.takeFuture(saved.ready)
+            auto done = client.takeFuture(saved.closed)
+            auto cancelled = client.takeFuture(saved.cancelled)
+            bool duplicate = false
+            try
+                auto other = client.takeFuture(saved.ready)
+                other.close()
+            catch Error
+                duplicate = true
+            end
+            assert duplicate
+            assert pending.waitFor(-2) == -1 and pending.waitFor(0) == 1
+            assert pending.waitFor(1) == 1 and pending.state == s.XFUTURE_PENDING
+            assert cancelled.cancel()
+            assert cancelled.waitFor(15000) == 0 and cancelled.state == s.XFUTURE_CANCELLED
+            assert client.stop() and client.wait(15000) == 0
+            auto late = client.takeFuture(saved.late)
+            client.close()
+            assert late.state == s.XFUTURE_RESOLVED
+            late.close()
+            assert done.waitFor(15000) == 0 and done.state == s.XFUTURE_RESOLVED
+            assert pending.waitFor(15000) == 0 and pending.state == s.XFUTURE_CLOSED
+            done.raiseCause()
+            auto alias = done
+            done.close()
+            bool expired = false
+            try
+                auto status = alias.state
+            catch Error
+                expired = true
+            end
+            assert expired
+            pending.close()
+            cancelled.close()
+        finally
+            peer.close()
+        end
+    finally
+        client.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+    println("xssh future handoff, outside cancellation, close and alias expiry passed")
+    return 0
+end
