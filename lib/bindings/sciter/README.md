@@ -292,6 +292,27 @@ remote delivery, redirects, proxies or TLS.
 - 用 `test/sort_native.cpp` 检查获取第二个元素失败时的引用释放、重入和 SDK 错误码。
   ABI 10 的测试编译需定义 `XL_SCITER_TEST_STANDARD`。
 
+## 在值列表中保留元素和节点
+
+[库存选择](examples/stock_selection.xl)把选中的行放入 `Value` 列表，随后恢复该行并读取商品编号。
+与配送表单使用相同的引擎目录和图形桌面。运行 `xl run examples/stock_selection.xl`，
+预期输出 `Selected SKU P-42`。
+
+- `Element.asValue()` 和 `DomNode.asValue()` 返回状态与可空的 `Value`，保存对原对象的引用。
+  用 `Value.asElement()` 或 `Value.asNode()` 重新取得独立持有的句柄。取得成功后可以关闭值。
+  对不匹配的值先检查状态和空结果。不要将这些引用持久化或传给其他窗口。
+- 文本节点可以直接调用 `text()`。在两套 Windows 引擎上，元素节点的 `text()` 返回
+  `SCDOM_OK_NOT_HANDLED` 和空值。要读它的文字，先用 `asElement()` 再读取。
+- 关闭所属窗口后，未释放的值和句柄均失效。子树移到其他窗口后，如果引擎报告了不同的
+  根窗口，尝试从旧值取回句柄会返回 `SCDOM_INVALID_PARAMETER`。应在目标窗口重新取得引用。
+- `Element.expando(forceCreation=false)` 访问关联的脚本对象。两套锁定引擎的返回类型不同。
+  classic 的元素脚本对象可以转回元素，standard 的对象在此操作上返回
+  `SCDOM_OPERATION_FAILED`。需要稳定往返时请直接使用 `asValue()`。
+- `Window.viewExpando()` 获取窗口脚本对象。classic 支持这一入口，当前 standard 函数表中
+  没有该入口，返回 `UNSUPPORTED`。调用失败时不返回部分初始化的值。
+  `test/envelope_native.cpp` 覆盖缺失入口、写入后失败、获取引用失败和跨窗口清理。
+  ABI 10 的测试编译需定义 `XL_SCITER_TEST_STANDARD`。
+
 ## Host resources and request ownership
 
 `Window.onResource(handler)` installs one GUI-thread handler for both `SC_LOAD_DATA`

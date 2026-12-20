@@ -126,6 +126,12 @@ struct SciterDomOperations {
     int (*create_comment_node)(void *window, const char *text, size_t length, void **result);
     int (*insert_node)(void *node, unsigned where, void *child);
     int (*remove_node)(void *node, int finalize);
+    int (*element_wrap)(void *element, SciterValue **result);
+    int (*node_wrap)(void *node, SciterValue **result);
+    int (*element_unwrap)(SciterValue *value, void **result);
+    int (*node_unwrap)(SciterValue *value, void **result);
+    int (*element_expando)(void *element, int force, SciterValue **result);
+    int (*view_expando)(void *window, SciterValue **result);
     int (*control_type)(void *element, unsigned *result);
     int (*control_get)(void *element, SciterValue **result);
     int (*control_set)(void *element, SciterValue *value);

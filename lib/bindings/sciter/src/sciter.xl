@@ -301,6 +301,40 @@ export class Value
         return _setVariable(window, name, value.handle)
     end
 
+    static func _fromDom(_DomHandle? source, bool node) as (c_int,Value?)
+        auto value = Value()
+        auto status, handle = _domWrap(source, c_int(int(node)))
+        value.handle = handle
+        if handle == null then return status, null end
+        return status, value
+    end
+
+    func asElement() as (c_int,Element?)
+        if self.handle == null then return CLOSED, null end
+        return Element._fromValue(_DomValue(self.handle))
+    end
+
+    func asNode() as (c_int,DomNode?)
+        if self.handle == null then return CLOSED, null end
+        return DomNode._fromValue(_DomValue(self.handle))
+    end
+
+    static func _elementExpando(_DomHandle? element, bool force) as (c_int,Value?)
+        auto value = Value()
+        auto status, handle = _domExpando(element, c_int(int(force)))
+        value.handle = handle
+        if handle == null then return status, null end
+        return status, value
+    end
+
+    static func _viewExpando(_WindowHandle? window) as (c_int,Value?)
+        auto value = Value()
+        auto status, handle = _getViewExpando(window)
+        value.handle = handle
+        if handle == null then return status, null end
+        return status, value
+    end
+
     static func _readControl(_DomHandle? element) as (c_int,Value?)
         auto value = Value()
         auto status, handle = _domControlGet(element)
@@ -736,6 +770,10 @@ export class Window
 
     func setVariable(string name, Value value) as c_int
         return Value._writeVariable(self.handle, name, value)
+    end
+
+    func viewExpando() as (c_int,Value?)
+        return Value._viewExpando(self.handle)
     end
 
     func getVariable(string name) as (c_int,Value?)

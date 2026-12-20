@@ -1,0 +1,38 @@
+import sciter
+
+func main(...)
+    string directory = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto ui = sciter.Window(sciter.enginePath(directory))
+    try
+        ui.html("<html><head></head><body><div data-sku='P-42'>Parcel</div></body></html>")
+        auto rootStatus, root = ui.rootElement()
+        if rootStatus != 0 or root == null then throw RuntimeError "No page" end
+        auto listStatus, list = root.child(1)
+        if listStatus != 0 or list == null then throw RuntimeError "No list" end
+        auto itemStatus, item = list.child(0)
+        if itemStatus != 0 or item == null then throw RuntimeError "No stock item" end
+
+        // The selection stores a reference to the live row.
+        auto init, selection = ui.newValue()
+        auto wrap, selected = item.asValue()
+        if init != 0 or wrap != 0 or selection == null or selected == null then
+            throw RuntimeError "Cannot capture selection"
+        end
+        if selection.setItem(0, selected) != 0 then throw RuntimeError "Cannot store selection" end
+        item.close()
+        selected.close()
+
+        auto status, first = selection.item(0)
+        if status != 0 or first == null then throw RuntimeError "Empty selection" end
+        auto read, row = first.asElement()
+        if read != 0 or row == null then throw RuntimeError "Expected a stock row" end
+        first.close()
+        selection.close()
+        auto attr, sku = row.attribute("data-sku")
+        if attr != 0 or sku == null then throw RuntimeError "No product code" end
+        println("Selected SKU " + sku)
+        row.close()
+    finally
+        ui.close()
+    end
+end

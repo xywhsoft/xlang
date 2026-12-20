@@ -1,0 +1,6 @@
+import "./envelope_fixture" as fixture
+
+func main(...)
+    fixture.checkEnvelope(true)
+    print("Sciter classic DOM values ok")
+end

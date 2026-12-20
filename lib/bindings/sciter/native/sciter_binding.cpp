@@ -1008,6 +1008,53 @@ XL_EXPORT int xl_sciter_dom_remove_node(void *node, int finalize)
     return wrapped ? wrapped->ops->remove_node(node, finalize) : XL_SCITER_CLOSED;
 }
 
+XL_EXPORT int xl_sciter_dom_wrap(void *source, int node, void **result)
+{
+    if (!result) return XL_SCITER_BAD_INPUT;
+    *result = nullptr;
+    auto *wrapped = static_cast<SciterDomHandle *>(source);
+    if (!wrapped) return XL_SCITER_CLOSED;
+    SciterValue *value = nullptr;
+    auto wrap = node ? wrapped->ops->node_wrap : wrapped->ops->element_wrap;
+    int status = wrap(source, &value);
+    *result = value;
+    return status;
+}
+
+XL_EXPORT int xl_sciter_dom_unwrap(void *source, int node, void **result)
+{
+    if (!result) return XL_SCITER_BAD_INPUT;
+    *result = nullptr;
+    auto *value = static_cast<SciterValue *>(source);
+    if (!value) return XL_SCITER_CLOSED;
+    const auto *ops = value->ops->dom;
+    return node ? ops->node_unwrap(value, result) : ops->element_unwrap(value, result);
+}
+
+XL_EXPORT int xl_sciter_dom_expando(void *element, int force, void **result)
+{
+    if (!result) return XL_SCITER_BAD_INPUT;
+    *result = nullptr;
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    if (!wrapped) return XL_SCITER_CLOSED;
+    SciterValue *value = nullptr;
+    int status = wrapped->ops->element_expando(element, force, &value);
+    *result = value;
+    return status;
+}
+
+XL_EXPORT int xl_sciter_view_expando(void *opaque, void **result)
+{
+    if (!result) return XL_SCITER_BAD_INPUT;
+    *result = nullptr;
+    auto *window = static_cast<SciterWindow *>(opaque);
+    if (!window) return XL_SCITER_CLOSED;
+    SciterValue *value = nullptr;
+    int status = window->ops->dom->view_expando(window->object, &value);
+    *result = value;
+    return status;
+}
+
 XL_EXPORT int xl_sciter_dom_control_type(void *element, unsigned *result)
 {
     if (!result) return XL_SCITER_BAD_INPUT;

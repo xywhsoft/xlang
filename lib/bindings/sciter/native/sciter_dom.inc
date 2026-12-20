@@ -917,6 +917,83 @@ int dom_set_highlighted(void *opaque, void *target)
 int element_image(void *, void **);
 int text_open(void *, const char *, size_t, const char *, size_t, int, void **);
 
+template<typename Native, auto operation>
+int dom_wrap(void *opaque, SciterValue **result)
+{
+    return with_dom<Native>(opaque, [&](Window *window, Native native) -> int {
+        auto wrap = window->api->*operation;
+        if (!wrap) return XL_SCITER_UNSUPPORTED;
+        return create_value(window, result, [&](VALUE *out) { return wrap(out, native); });
+    });
+}
+
+int element_expando(void *opaque, int force, SciterValue **result)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) -> int {
+        if (!window->api->SciterGetExpando) return XL_SCITER_UNSUPPORTED;
+        return create_value(window, result, [&](VALUE *out) {
+            return window->api->SciterGetExpando(element, out, force != 0);
+        });
+    });
+}
+
+int view_expando(void *opaque, SciterValue **result)
+{
+    auto *window = static_cast<Window *>(opaque);
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    if (!window->api->SciterGetViewExpando) return XL_SCITER_UNSUPPORTED;
+    return create_value(window, result, [&](VALUE *out) -> int {
+        if (!window->api->SciterGetViewExpando(window->handle, out)) return XL_SCITER_REJECTED;
+        return HV_OK;
+    });
+}
+
+template<typename Native, auto operation>
+int dom_unwrap(SciterValue *opaque, void **result)
+{
+    auto *value = static_cast<Value *>(opaque);
+    int status = value_status(value);
+    if (status != HV_OK) return status;
+    Window *window = value->owner;
+    if (window->sorting) return XL_SCITER_BUSY;
+    const auto *api = window->api;
+    auto unwrap = api->*operation;
+    if (!unwrap) return XL_SCITER_UNSUPPORTED;
+    DomCall call(window);
+    ValuePin pin(value);
+    Native native = nullptr;
+    status = static_cast<int>(unwrap(&value->data, &native));
+    if (status != SCDOM_OK || !native) return status;
+
+    // Unwrap returns a borrowed reference. Secure an independent hold before
+    // releasing the VALUE, then reject a subtree moved to another window.
+    void *held = nullptr;
+    status = hold_dom(window, native, &held);
+    if (status != SCDOM_OK) return status;
+    HELEMENT element = nullptr;
+    if constexpr (std::is_same_v<Native, HELEMENT>) {
+        element = native;
+    } else {
+        if (api->SciterNodeCastToElement && api->SciterNodeCastToElement(native, &element) != SCDOM_OK)
+            element = nullptr;
+        if (!element && api->SciterNodeParent && api->SciterNodeParent(native, &element) != SCDOM_OK)
+            element = nullptr;
+    }
+    if (element && api->SciterGetElementHwnd) {
+        HWINDOW actual = nullptr;
+        if (api->SciterGetElementHwnd(element, &actual, true) == SCDOM_OK && actual && actual != window->handle) {
+            dom_close(held);
+            return SCDOM_INVALID_PARAMETER;
+        }
+    }
+    if (!window_accepts_values(window)) {
+        dom_close(held);
+        return XL_SCITER_CLOSED;
+    }
+    *result = held;
+    return SCDOM_OK;
+}
+
 int dom_control_type(void *opaque, unsigned *result)
 {
     return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) -> int {
@@ -1017,6 +1094,12 @@ const SciterDomOperations dom_operations = {
     dom_create_node<&ISciterAPI::SciterCreateCommentNode>,
     dom_insert_node,
     dom_remove_node,
+    dom_wrap<HELEMENT, &ISciterAPI::SciterElementWrap>,
+    dom_wrap<HNODE, &ISciterAPI::SciterNodeWrap>,
+    dom_unwrap<HELEMENT, &ISciterAPI::SciterElementUnwrap>,
+    dom_unwrap<HNODE, &ISciterAPI::SciterNodeUnwrap>,
+    element_expando,
+    view_expando,
     dom_control_type,
     dom_control_get,
     dom_control_set,
