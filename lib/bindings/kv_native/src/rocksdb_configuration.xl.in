@@ -246,6 +246,10 @@ extern "xl_rocksdb_wal_dir" @header("rocksdb_configuration_abi.h") @no_raise fun
         _setUniversal(self._handle(), options._handle())
     end
 
+    func setMergeOperator(MergeOperator operatorValue)
+        operatorValue._attach(self._handle())
+    end
+
     func setUint64AddMergeOperator()
         _setUint64Add(self._handle())
     end

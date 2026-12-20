@@ -1,0 +1,40 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    auto settings = rocksdb.Options()
+    auto operation = rocksdb.MergeOperator(rocksdb.MERGE_APPEND, b"\0,")
+    settings.setMergeOperator(operation)
+    settings.setCreateIfMissing(true)
+    settings.setErrorIfExists(true)
+    auto db = rocksdb.openWith(path, settings)
+    settings.setErrorIfExists(false)
+    settings.setCreateIfMissing(false)
+    db.merge(b"k\0", b"A")
+    db.merge(b"k\0", b"")
+    db.merge(b"k\0", b"B\0C")
+    assert (db.get(b"k\0") ?? b"") == b"A\0,\0,B\0C"
+    db.put(b"empty", b"")
+    db.merge(b"empty", b"end")
+    assert (db.get(b"empty") ?? b"") == b"\0,end"
+    db.flush()
+    db.merge(b"k\0", b"D")
+    db.flush()
+    db.compact()
+    assert (db.get(b"k\0") ?? b"") == b"A\0,\0,B\0C\0,D"
+    db.merge(b"empty", b"")
+    db.close()
+    auto reopened = rocksdb.openWith(path, settings)
+    assert (reopened.get(b"empty") ?? b"") == b"\0,end\0,"
+    assert (reopened.get(b"k\0") ?? b"") == b"A\0,\0,B\0C\0,D"
+    reopened.remove(b"k\0")
+    reopened.merge(b"k\0", b"after")
+    assert (reopened.get(b"k\0") ?? b"") == b"after"
+    reopened.close()
+    settings.close()
+    auto stats = operation.stats()
+    assert stats.full > 0 and stats.failures == 0
+    operation.close()
+    println("RocksDB binary merge and reopen ok")
+end

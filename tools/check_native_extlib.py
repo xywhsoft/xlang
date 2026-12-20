@@ -518,6 +518,10 @@ def main():
                           'test/rocksdb_secondary.xl': 'RocksDB secondary catch up ok',
                           'test/rocksdb_secondary_columns.xl': 'RocksDB secondary column families ok',
                           'test/rocksdb_ttl_columns.xl': 'RocksDB TTL column families ok'})
+        if 'test/rocksdb_merge_values.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/parcel_route.xl': 'Parcel 17 received > sorted > shipped',
+                          'test/rocksdb_merge_values.xl': 'RocksDB binary merge and reopen ok',
+                          'test/rocksdb_merge_lifetime.xl': 'RocksDB merge snapshots and option lifetimes ok'})
         if 'test/rocksdb_admin.xl' in metadata['coverage']['tests']:
             cases.update({'examples/closing_stock.xl': 'Closing stock 24, current stock 21',
                           'test/rocksdb_admin.xl': 'RocksDB isolated checkpoint repair ok',
@@ -1077,6 +1081,8 @@ def main():
             test_fixtures.append(package / 'test/rocksdb_sst_native.c')
         if 'test/rocksdb_options.xl' in cases:
             test_fixtures.append(package / 'test/rocksdb_options_native.c')
+        if 'test/rocksdb_merge_values.xl' in cases:
+            test_fixtures.append(package / 'test/rocksdb_merge_native.cc')
         if 'test/rocksdb_filter.xl' in cases:
             test_fixtures.append(package / 'test/rocksdb_filter_native.cc')
         if 'test/rocksdb_events.xl' in cases:

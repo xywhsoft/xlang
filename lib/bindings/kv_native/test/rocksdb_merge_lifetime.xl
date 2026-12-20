@@ -1,0 +1,77 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    auto db = rocksdb.Database(path, exclusive=true)
+    auto high = rocksdb.MergeOperator(rocksdb.MERGE_BYTE_MAX)
+    auto low = rocksdb.MergeOperator(rocksdb.MERGE_BYTE_MIN)
+    auto latest = rocksdb.MergeOperator(rocksdb.MERGE_LATEST)
+    auto options = rocksdb.Options()
+    options.setMergeOperator(high)
+    auto copy = options.copy()
+    options.setMergeOperator(low)
+    auto minimum = db.createColumnFamily("low", options)
+    auto maximum = db.createColumnFamily("high", copy)
+    options.setMergeOperator(latest)
+    auto last = db.createColumnFamily("now", options)
+    options.setMergeOperator(high)
+    auto second = db.createColumnFamily("peak", options)
+    options.close()
+    copy.close()
+    high.close()
+    low.close()
+    latest.close()
+    latest.close()
+
+    minimum.merge(b"name", b"aa")
+    maximum.merge(b"name", b"aa")
+    last.merge(b"name", b"aa")
+    auto saved = db.snapshot()
+    for value in [b"a", b"\xff", b"a\0Z"]
+        minimum.merge(b"name", value)
+        maximum.merge(b"name", value)
+        last.merge(b"name", value)
+        second.merge(b"name", value)
+    end
+    assert (minimum.get(b"name", saved) ?? b"") == b"aa"
+    assert (maximum.get(b"name", saved) ?? b"") == b"aa"
+    saved.close()
+    db.flush(family=last)
+    db.compact(family=last)
+    assert (minimum.get(b"name") ?? b"") == b"a"
+    assert (maximum.get(b"name") ?? b"") == b"\xff"
+    assert (second.get(b"name") ?? b"") == b"\xff"
+    assert (last.get(b"name") ?? b"") == b"a\0Z"
+    minimum.merge(b"name", b"")
+    assert (minimum.get(b"name") ?? b"missing") == b""
+    minimum.close()
+    maximum.close()
+    second.close()
+    last.close()
+    db.close()
+
+    int invalid = 0
+    try
+        rocksdb.MergeOperator(rocksdb.MERGE_LATEST, b",")
+    catch ValueError
+        invalid += 1
+    end
+    try
+        rocksdb.MergeOperator(4294967296)
+    catch ValueError
+        invalid += 1
+    end
+    try
+        high.stats()
+    catch RuntimeError
+        invalid += 1
+    end
+    try
+        rocksdb.Options().setMergeOperator(high)
+    catch RuntimeError
+        invalid += 1
+    end
+    assert invalid == 4
+    println("RocksDB merge snapshots and option lifetimes ok")
+end

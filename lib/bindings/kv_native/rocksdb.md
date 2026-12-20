@@ -1,4 +1,20 @@
 
+## 追加包裹轨迹和合并二进制值
+
+[包裹轨迹](examples/parcel_route.xl) 在全新的 `XLANG_KV_PATH` 上注册 `MergeOperator(MERGE_APPEND, b" > ")`。每次扫描只调用 `db.merge` 写入本次状态。读取 17 号包裹时得到 `received > sorted > shipped`，中间刷盘不会改变记录顺序。
+
+用 `options.setMergeOperator(operation)` 为数据库或列族指定合并规则。数据库重新打开时应提供相同的规则和分隔符。向已有数据库更换规则可能使历史操作数按不同含义解释。
+
+| 规则 | 合并行为 |
+| --- | --- |
+| `MERGE_APPEND` | 按操作数顺序拼接。默认分隔符为空。已有值即使为空也占一项，键不存在时不会在开头添加分隔符。 |
+| `MERGE_LATEST` | 保留最后一个操作数，包括空字节串。 |
+| `MERGE_BYTE_MIN`、`MERGE_BYTE_MAX` | 在已有值和新操作数之间逐字节比较，前缀相同时较短的值排在前面。用于数值时应先转换为能保留排序的编码。 |
+
+- 原生回调可以由读操作或后台压缩触发。部分合并先合并相邻的操作数，完整合并再纳入已有值。固定规则在原生线程上执行，不调用托管闭包。需要对八字节小端计数器求和时可继续使用 `setUint64AddMergeOperator()`。
+- 同一规则可以赋给多份选项。关闭应用持有的规则或一份选项，不会让仍被数据库引用的规则失效。主动重新配置和关闭应由调用方串行进行。
+- `operation.stats()` 返回所有使用该规则的原生完整合并、部分合并和失败次数。一次读取也可能触发合并，不能用调用次数统计写入记录数。另见[二进制与重开](test/rocksdb_merge_values.xl)和[快照与列族](test/rocksdb_merge_lifetime.xl)。
+
 ## 日结检查点和离线维护
 
 [日结库存](examples/closing_stock.xl) 使用新的 `XLANG_KV_PATH` 创建业务库。先复用一份 `FlushOptions` 同步刷盘，再把检查点放进同级的 `-reports/closing` 目录。原库库存从 24 减至 21 后，日结副本仍读到 24。范例保留两个目录供核对。

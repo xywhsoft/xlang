@@ -127,6 +127,7 @@ OFFLINE = {
         'basic': 'rocksdb persistence ok',
         'batches': 'RocksDB write batch example ok',
         'cache': 'RocksDB shared cache example ok',
+        'parcel_route': 'Parcel 17 received > sorted > shipped',
         'closing_stock': 'Closing stock 24, current stock 21',
         'prune_catalog': 'Catalog 2 active, 1 expired, 1 price updated',
         'stock_events': 'Stock 18, flushes 3, compaction observed',

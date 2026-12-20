@@ -1,0 +1,29 @@
+import rocksdb
+
+// Record package scans in write order without a read-modify-write loop.
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    auto options = rocksdb.Options()
+    auto scans = rocksdb.MergeOperator(rocksdb.MERGE_APPEND, b" > ")
+    try
+        options.setMergeOperator(scans)
+        options.setCreateIfMissing(true)
+        options.setErrorIfExists(true)
+        auto db = rocksdb.openWith(path, options)
+        try
+            db.merge(b"parcel/17", b"received")
+            db.merge(b"parcel/17", b"sorted")
+            db.flush()
+            db.merge(b"parcel/17", b"shipped")
+            auto route = db.get(b"parcel/17")
+            if route == null then throw RuntimeError "No tracking record" end
+            println("Parcel 17", encoding.decodeUtf8(route))
+        finally
+            db.close()
+        end
+    finally
+        scans.close()
+        options.close()
+    end
+end
