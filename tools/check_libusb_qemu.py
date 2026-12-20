@@ -1,4 +1,4 @@
-"""Validate a staged Linux package against guest-only QEMU USB devices on xHCI."""
+"""Validate QEMU USB devices in a Linux guest or check the storage example startup guard."""
 
 import argparse
 import json
@@ -96,6 +96,40 @@ def hotplug_run(command, env, cwd, control, mode, timeout):
     return {'mode': mode, 'before': before, 'after': after, 'requests': sequence, 'result': message}
 
 
+def check_storage_guard(cli, package, timeout):
+    """Check the opt-in guard without enumerating or opening any USB devices."""
+    case = 'examples/storage_inquiry.xl'
+    source = package / case
+    expected = 'Run in the isolated check_libusb_qemu.py --storage guest'
+    libraries = list((package / 'native').iterdir())
+    inputs = [source, package / 'xlang.package.json', *libraries, *(package / 'src').glob('*.xl')]
+    hashes = {p: sha256(p) for p in inputs}
+    clean = {k: v for k, v in os.environ.items() if not k.upper().startswith('XLANG_')}
+    jit = dict(clean, XLANG_PACKAGE_PATH=str(package.parent))
+    with tempfile.TemporaryDirectory(prefix='xlang-storage-guard-') as directory:
+        work = Path(directory)
+        exe = work / ('guard.exe' if os.name == 'nt' else 'guard')
+        run([cli, 'check', source], jit, cli.parent, timeout=timeout)
+        check_output([cli, 'run', source], jit, work, expected, timeout)
+        run([cli, 'build', source, '-o', exe], jit, cli.parent, timeout=timeout)
+        for library in libraries:
+            shutil.copy2(library, work)
+        clean['PATH' if os.name == 'nt' else 'LD_LIBRARY_PATH'] = directory
+        check_output([exe], clean, work, expected, timeout)
+    if hashes != {p: sha256(p) for p in inputs}:
+        raise RuntimeError('USB guard inputs changed during the check')
+    return dict(scope='storage-startup-only', cases=[case], check=True, jit=True, aot=True,
+                expected=expected, cliSha256=sha256(cli), toolSha256=sha256(Path(__file__)),
+                sha256={p.relative_to(package).as_posix(): h for p, h in hashes.items()})
+
+
+def output_receipt(out, receipt):
+    text = json.dumps(out, indent=2, sort_keys=True) + '\n'
+    if receipt:
+        receipt.write_text(text, encoding='utf-8')
+    print(text, end='')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--cli', type=Path, required=True)
@@ -108,14 +142,21 @@ def main():
                         help='Also query a read-only QEMU usb-storage disk with serial XLANG-LAB-01')
     parser.add_argument('--audio', action='store_true',
                         help='Send silent ISO packets to the isolated QEMU USB audio device')
+    parser.add_argument('--storage-guard', action='store_true',
+                        help='Only check the storage example exit without a guest or device access')
     args = parser.parse_args()
     if args.timeout < 1:
         parser.error('--timeout must be positive')
+    cli = args.cli.resolve(strict=True)
+    package = args.package_root.resolve(strict=True) / 'libusb'
+    if args.storage_guard:
+        if args.storage or args.hotplug or args.audio:
+            parser.error('--storage-guard cannot be combined with guest device checks')
+        output_receipt(check_storage_guard(cli, package, args.timeout), args.receipt)
+        return
     if platform.system() != 'Linux':
         parser.error('Run this check inside the Linux QEMU guest')
     device = find_tablet()
-    cli = args.cli.resolve(strict=True)
-    package = args.package_root.resolve(strict=True) / 'libusb'
     manifest = package / 'xlang.package.json'
     native = package / 'native'
     bridge, vendor = native / 'libxlang_libusb.so', native / 'libusb-1.0.so.0'
@@ -188,10 +229,7 @@ def main():
         out['cases'].append(audio_case)
         out['audio'] = audio
         out['isochronous'] = {'endpoint': 1, 'packets': 8, 'bytesPerPacket': 192, 'bytes': 1536}
-    text = json.dumps(out, indent=2, sort_keys=True) + '\n'
-    if args.receipt:
-        args.receipt.write_text(text, encoding='utf-8')
-    print(text, end='')
+    output_receipt(out, args.receipt)
 
 
 if __name__ == '__main__':

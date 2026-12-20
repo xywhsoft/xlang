@@ -108,19 +108,38 @@ def verified_hashes(name, platform, entry, report, files, read):
         for member, expected in fixture['source_sha256'].items():
             if hashes.setdefault(member, expected) != expected:
                 raise ValueError(f'Conflicting simulated USB hash for {member}')
+        if 'storageGuard' in suite:
+            guard = suite['storageGuard']
+            storage_case = 'examples/storage_inquiry.xl'
+            if (platform != 'win_x64' or guard['scope'] != 'storage-startup-only' or
+                    guard['cases'] != [storage_case] or
+                    not all(guard[mode] is True for mode in ('check', 'jit', 'aot'))):
+                raise ValueError('Incomplete Windows USB storage startup check')
+            required = {storage_case, 'xlang.package.json', 'native/xlang_libusb.dll', 'native/libusb-1.0.dll'}
+            guest = report['qualification']['linux_x64'].get('qemu', {})
+            if (not required <= guard['sha256'].keys() or storage_case not in guest.get('cases', []) or
+                    guest.get('storage', {}).get('serial') != 'XLANG-LAB-01' or
+                    not all(guest.get(mode) is True for mode in ('check', 'jit', 'aot')) or
+                    guard['sha256'][storage_case] != guest.get('sha256', {}).get(storage_case)):
+                raise ValueError('Missing matching Linux USB storage inquiry evidence')
+            for member, expected in guard['sha256'].items():
+                if member != storage_case and hashes.get(member) != expected:
+                    raise ValueError(f'Conflicting USB storage startup hash for {member}')
+                if hashes.setdefault(member, expected) != expected:
+                    raise ValueError(f'Conflicting USB storage example hash for {member}')
         if 'qemu' in suite:
             guest = suite['qemu']
             guest_cases = guest['cases']
             if platform != 'linux_x64' or not all(guest[mode] is True for mode in ('check', 'jit', 'aot')):
-                raise ValueError('Incomplete Linux USB tablet tests')
+                raise ValueError('Incomplete Linux QEMU USB tests')
             if not guest_cases or len(guest_cases) != len(set(guest_cases)):
-                raise ValueError('Missing or duplicate USB tablet cases')
+                raise ValueError('Missing or duplicate QEMU USB cases')
             required = set(guest_cases) | {'xlang.package.json', 'native/libxlang_libusb.so', 'native/libusb-1.0.so.0'}
             if not required <= guest['sha256'].keys():
-                raise ValueError('Missing USB tablet input hashes')
+                raise ValueError('Missing QEMU USB input hashes')
             for member, expected in guest['sha256'].items():
                 if hashes.setdefault(member, expected) != expected:
-                    raise ValueError(f'Conflicting USB tablet hash for {member}')
+                    raise ValueError(f'Conflicting QEMU USB hash for {member}')
     covered = set(manifest['artifact']['xlSources'] + manifest['links'] + manifest['loadlibs'])
     covered.update(member for member in files if member.startswith(('src/', 'include/', 'native/', 'resources/')))
     if covered - hashes.keys():
@@ -134,21 +153,29 @@ def verified_hashes(name, platform, entry, report, files, read):
 def examples_for(name, platform, report, members, checked, read):
     main = xlang_cases(report, name, platform)
     simulated = set()
-    tablet = set()
+    guest = set()
+    startup = set()
     if name == 'libusb':
         usb = report['qualification'][platform]
         simulated.update(usb['fixture']['cases'])
-        tablet.update(usb.get('qemu', {}).get('cases', []))
+        guest.update(usb.get('qemu', {}).get('cases', []))
+        startup.update(usb.get('storageGuard', {}).get('cases', []))
     examples = {}
     for path in sorted(members):
         if not PurePosixPath(path).match('examples/*.xl'):
             continue
-        if path not in checked or path not in main | simulated | tablet:
+        if path not in checked or path not in main | simulated | guest | startup:
             raise ValueError(f'Example missing test evidence for {name}/{path}')
         text = read(path).decode('utf-8-sig')
         suite = 'main' if path in main else 'simulated-usb'
-        if path in tablet:
+        if path in guest:
             suite = 'simulated-usb+qemu' if path in simulated else 'qemu'
+            if path == 'examples/storage_inquiry.xl':
+                if usb['qemu'].get('storage', {}).get('serial') != 'XLANG-LAB-01':
+                    raise ValueError('Missing isolated QEMU storage fixture')
+                suite = 'qemu-storage'
+        elif path in startup:
+            suite = 'storage-startup-only'
         examples[path] = {
             'suite': suite,
             'environment': sorted(set(re.findall(r'\benv\.get\(\s*"([A-Za-z0-9_]+)"', text))),
@@ -175,6 +202,8 @@ def example_index(path, platform, packages):
                       '| 范例 | 验收套件 | 环境变量 |', '| --- | --- | --- |'])
         for relative, info in examples.items():
             suite = {'main': '主套件', 'simulated-usb': 'USB 模拟设备', 'qemu': 'QEMU 数位板',
+                     'qemu-storage': 'QEMU 只读磁盘查询',
+                     'storage-startup-only': '仅验证未指定 QEMU 时退出，磁盘查询见 Linux 包',
                      'simulated-usb+qemu': 'USB 模拟设备及 QEMU 数位板'}[info['suite']]
             variables = '、'.join(f'\x60{key}\x60' for key in info['environment']) or '—'
             lines.append(f'| [{PurePosixPath(relative).stem}](extlibs/{name}/{relative}) | {suite} | {variables} |')
@@ -273,6 +302,8 @@ def assemble(inputs, destination):
                         record[platform] = {'manifestSha256': checked['xlang.package.json'],
                                             'files': len(members), 'checkedAgainstReport': len(checked),
                                             'exampleCount': len(examples[name]),
+                                            'startupOnly': sum(e['suite'] == 'storage-startup-only'
+                                                               for e in examples[name].values()),
                                             'simulatorOnly': sum(e['suite'] == 'simulated-usb'
                                                                  for e in examples[name].values())}
                 guide = stage / platform / 'EXAMPLES.md'
