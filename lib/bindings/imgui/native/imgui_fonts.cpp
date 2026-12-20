@@ -84,3 +84,26 @@ XL_EXPORT unsigned int xl_imgui_load_font(const char* data, size_t length, int p
                                                float(pixels), &config);
     return font ? font->FontId : 0;
 }
+
+// Merge only while constructing a named font, before any glyphs are baked.
+// DstFont keeps the choice explicit even with other fonts in the same atlas.
+XL_EXPORT int xl_imgui_merge_font(unsigned int id, int pixels, const char* data, size_t length, int builtin)
+{
+    ImFontAtlas* atlas = ImGui::GetIO().Fonts;
+    if (atlas->Locked || !id || pixels < 8 || pixels > 64) return 0;
+    auto* target = static_cast<ImFont*>(xl_imgui_find_font(id, pixels));
+    if (!target) return 0;
+    ImFontConfig config;
+    config.MergeMode = true;
+    config.DstFont = target;
+    config.SizePixels = float(pixels);
+    if (builtin) {
+        config.OversampleH = config.OversampleV = 1;
+        config.PixelSnapH = true;
+        return atlas->AddFontDefault(&config) == target;
+    }
+    if (!has_font_directory(reinterpret_cast<const unsigned char*>(data), length)) return 0;
+    config.FontDataOwnedByAtlas = false;
+    return atlas->AddFontFromMemoryTTF(const_cast<char*>(data), int(length),
+                                       float(pixels), &config) == target;
+}

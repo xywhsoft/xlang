@@ -1,0 +1,27 @@
+import imgui
+
+// The primary font covers A. Use the second font for B and C, and the
+// built-in font for D, the hyphen and the digits in each shelf code.
+func main(...)
+    auto ctx = imgui.Context()
+    try
+        auto primary = file.readBytes(env.get("XLANG_IMGUI_PRIMARY") ?? "")
+        auto zones = file.readBytes(env.get("XLANG_IMGUI_FONT") ?? "")
+        ctx.loadTrustedFontStack("shelf", [primary, zones], 28, true)
+        for code in [65, 66, 67, 68, 45, 49, 55]
+            if not ctx.fontHasGlyph("shelf", code) then throw RuntimeError "Missing label glyph" end
+        end
+        ctx.newFrame(440, 280)
+        ctx.beginWindow("Shelf labels", 360, 230)
+        ctx.withNamedFont("shelf", func()
+            for label in ["A-17", "B-17", "C-17", "D-17"]
+                ctx.text(label)
+            end
+        end)
+        ctx.endWindow()
+        assert ctx.render().vertices > 0
+        println("Shelf labels A-17 through D-17 ready")
+    finally
+        ctx.close()
+    end
+end

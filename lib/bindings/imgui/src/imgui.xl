@@ -24,6 +24,8 @@ extern "xl_imgui_prepare_font" @no_raise func _prepareFont(c_int pixels) as c_ui
 extern "xl_imgui_find_font" @no_raise func _findFont(c_uint id, c_int pixels) as point
 extern "xl_imgui_load_font" @no_raise @c_span(0,"const char*","size_t") func _loadFont(bytes data, c_int pixels) as c_uint
 
+extern "xl_imgui_merge_font" @no_raise @c_span(2,"const char*","size_t") func _mergeFont(c_uint id, c_int pixels, bytes data, c_int builtin) as c_int
+
 class NamedFont
     string name
     c_uint id
@@ -488,6 +490,30 @@ export class Context
         entry.id = id
         entry.pixels = pixels
         self.draw = null
+    end
+
+    // Sources are searched in order. The whole stack is owned by a single
+    // atlas entry, so a failed merge can retire all sources together.
+    func loadTrustedFontStack(string name, array<bytes> sources, int pixels, bool includeDefault=false)
+        if sources.length == 0 then throw ValueError "Expected a primary ImGui font" end
+        self.loadTrustedFont(name, sources[0], pixels)
+        bool ready = false
+        try
+            auto entry = self.namedFont(name)
+            int i = 1
+            while i < sources.length
+                if _mergeFont(entry.id, c_int(pixels), sources[i], 0) == 0 then
+                    throw ValueError "Unable to load ImGui fallback font"
+                end
+                i += 1
+            end
+            if includeDefault and _mergeFont(entry.id, c_int(pixels), b"", 1) == 0 then
+                throw RuntimeError "Unable to add ImGui default fallback"
+            end
+            ready = true
+        finally
+            if not ready then self.removeFont(name) end
+        end
     end
 
     func removeFont(string name) as bool

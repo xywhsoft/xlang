@@ -1,0 +1,60 @@
+import imgui
+
+func invalid(imgui.FontAction action)
+    bool caught = false
+    try
+        action()
+    catch ValueError error
+        caught = true
+    end
+    assert caught
+end
+
+func blocked(imgui.FontAction action)
+    bool caught = false
+    try
+        action()
+    catch RuntimeError error
+        caught = true
+    end
+    assert caught
+end
+
+func main(...)
+    auto ctx = imgui.Context()
+    auto first = file.readBytes(env.get("XLANG_IMGUI_PRIMARY") ?? "")
+    auto second = file.readBytes(env.get("XLANG_IMGUI_FONT") ?? "")
+    try
+        array<bytes> empty = []
+        invalid(func()
+            ctx.loadTrustedFontStack("bins", empty, 16)
+        end)
+        ctx.loadTrustedFont("keep", first, 30)
+        for i in range(5)
+            invalid(func()
+                ctx.loadTrustedFontStack("bins", [first, second, b"not a font"], 20, true)
+            end)
+            assert not ctx.removeFont("bins") and ctx.fontHasGlyph("keep", 65)
+        end
+        ctx.loadTrustedFontStack("bins", [first], 20, true)
+        assert ctx.fontHasGlyph("bins", 68)
+        invalid(func()
+            ctx.loadTrustedFontStack("bins", [second], 20)
+        end)
+        assert ctx.fontHasGlyph("bins", 68)
+        ctx.newFrame(380, 220)
+        blocked(func()
+            ctx.loadTrustedFontStack("late", [first, second], 16)
+        end)
+        ctx.beginWindow("Bins", 310, 160)
+        ctx.withNamedFont("bins", func()
+            ctx.text("A-17")
+        end)
+        ctx.endWindow()
+        assert ctx.render().vertices > 0
+        assert ctx.removeFont("bins") and not ctx.removeFont("late")
+    finally
+        ctx.close()
+    end
+    println("ImGui font stack rollback ok")
+end

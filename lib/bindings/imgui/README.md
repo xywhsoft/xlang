@@ -142,6 +142,23 @@ ctx.render()
 - 在已打开的窗口中调用 `withFont` 和 `measureText`。测量值是当前样式缩放后的布局尺寸。字号作用域允许嵌套，回调抛错或切换上下文都会恢复原上下文和字号。请在回调结束后再开关窗口、取消帧或关闭上下文。
 - 字体由当前上下文的图集持有。底层接口移除字体后，请重新准备相应字号。请勿在回调中直接改动底层字体栈或销毁图集。内置字体适合拉丁字母和数字，需要其他字符时可加载包含相应字形的可信字体。
 
+## 为货架编号补齐缺字
+
+[货架编号](examples/bin_label.xl)在同一行使用多份字体。将 `XLANG_IMGUI_PRIMARY` 指向
+包内的 `test/fixtures/metadata_cid.otf`，将 `XLANG_IMGUI_FONT` 指向
+`test/fixtures/metrics_fixture.ttf`，然后运行 `xl run examples/bin_label.xl`。
+第一份字体含 A，第二份补 B 和 C，内置字体补 D、连字符和数字。
+范例检查所需字形，再生成 A-17 到 D-17 四行标签的绘制数据。
+
+- 在帧外调用 `ctx.loadTrustedFontStack(name, sources, pixels, includeDefault=false)`。
+  `sources` 是按优先级排列的非空字节串数组，只能传入可信字体。字号范围为 8 到 64 像素。
+  设置 `includeDefault=true` 后会把内置字体排在最后。
+- 合并后只有一个图集条目。同一字符存在于多个来源时，使用第一个能提供它的来源。
+  用 `fontHasGlyph` 检查覆盖范围，`withNamedFont` 选择该条目。未覆盖的字符仍可能显示占位符。
+- 字节由图集复制。任一后备字体加载失败时，会移除本次新建的条目，原有条目保持可用。
+  `removeFont(name)` 一次释放整组。需要调整顺序时，在帧之间移除并重新加载。
+- 这条接口按字形选择来源，复杂文字排版、集合字体中的字体索引以及手动排除字符范围仍需单独处理。
+
 ## 检查标签字体的字形
 
 [货区标签](examples/zone_font.xl) 读取包中由 FreeType 测试生成器创建的微型字体。将环境变量 `XLANG_IMGUI_FONT` 指向包内 `test/fixtures/metrics_fixture.ttf`。A、B、C 使用货区字体，缺少的 D 单独用默认字体提示。业务代码可传入自己的可信字体文件。

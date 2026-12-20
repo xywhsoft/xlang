@@ -1,0 +1,39 @@
+import imgui
+
+func load(imgui.Context ctx)
+    auto first = file.readBytes(env.get("XLANG_IMGUI_PRIMARY") ?? "")
+    auto second = file.readBytes(env.get("XLANG_IMGUI_FONT") ?? "")
+    ctx.loadTrustedFont("single", first, 32)
+    ctx.loadTrustedFontStack("pair", [first, second], 32)
+    ctx.loadTrustedFontStack("all", [first, second], 32, true)
+end
+
+func main(...)
+    auto ctx = imgui.Context()
+    try
+        load(ctx)
+        assert ctx.fontHasGlyph("single", 65) and not ctx.fontHasGlyph("single", 66)
+        assert ctx.fontHasGlyph("pair", 65) and ctx.fontHasGlyph("pair", 66)
+        assert ctx.fontHasGlyph("pair", 67) and not ctx.fontHasGlyph("pair", 68)
+        assert ctx.fontHasGlyph("all", 68) and not ctx.fontHasGlyph("all", 20013)
+        assert ctx.removeFont("pair") and not ctx.removeFont("pair")
+        assert not ctx.fontHasGlyph("single", 66)
+        for frame in range(3)
+            ctx.newFrame(480, 260)
+            ctx.beginWindow("Bins", 340, 180)
+            ctx.withNamedFont("all", func()
+                assert ctx.measureText("B").x > ctx.measureText("A").x
+                assert ctx.measureText("ABCD").y == 32
+                ctx.text("ABCD")
+            end)
+            ctx.endWindow()
+            assert ctx.render().vertices > 0
+        end
+        assert ctx.removeFont("all") and ctx.removeFont("single")
+        load(ctx)
+        assert ctx.fontHasGlyph("all", 68)
+    finally
+        ctx.close()
+    end
+    println("ImGui ordered font sources ok")
+end
