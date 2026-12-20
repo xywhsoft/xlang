@@ -249,6 +249,28 @@ remote delivery, redirects, proxies or TLS.
 `stock/labels.bin` 包含字节 `00 41 FF 42 00`。用 `test/archive_native.cpp` 单独验证
 借用指针的有效期、关闭失败和异常返回值。ABI 10 编译时定义 `XL_SCITER_TEST_STANDARD`。
 
+## 读取和回填表单控件
+
+[恢复配送路线](examples/dispatch_form.xl)在标准引擎上打开一个包含文本框的页面，
+把草稿中的路线写回控件，提交前读取当前内容。设置 `XLANG_SCITER_ENGINES` 为包内
+`resources` 的绝对路径，在图形桌面运行 `xl run examples/dispatch_form.xl`，
+预期输出 `Dispatch route NW-08`。
+
+- `Element.controlType()` 返回状态和引擎原始控件编号。两个版本通用的类型可直接用
+  `CTL_EDIT`、`CTL_CHECKBOX` 等常量比较。classic 的 `CLASSIC_CTL_HTMLAREA` 为 12，
+  `CLASSIC_CTL_RICHTEXT` 为 20。standard 的 `STANDARD_CTL_HTML_SELECTION` 为 12，
+  `STANDARD_CTL_HTMLAREA` 为 20。请按窗口使用的引擎选择。
+- `controlValue()` 返回状态和可空的 `Value`。读取的是控件当前值，初始 HTML 的
+  `value` 属性可能仍是旧值。读取成功后用对应类型的方法取值，再调用 `close()`。
+  关闭元素不会撤销已取出的值。关闭所属窗口后，值和元素都返回 `CLOSED`。
+- `setControlValue(value)` 在调用期间保留一份 SDK 值，调用者仍负责关闭传入值。
+  这沿用 SDK 的 `ValueCopy` 语义，对象可能共享底层数据。请传入同一窗口创建的值。
+  跨窗口返回 `HV_BAD_PARAMETER`，跨引擎返回 `WRONG_ENGINE`。
+- 三个接口均在窗口线程上调用。状态为零表示成功。缺少函数表入口时返回
+  `UNSUPPORTED`，其余 SDK 失败码原样返回。请先检查状态再使用输出。
+  `test/control_native.cpp` 覆盖读取失败清理、复制失败和写入回调内释放元素和值。
+  ABI 10 的测试编译需定义 `XL_SCITER_TEST_STANDARD`。
+
 ## Host resources and request ownership
 
 `Window.onResource(handler)` installs one GUI-thread handler for both `SC_LOAD_DATA`

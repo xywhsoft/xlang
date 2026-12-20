@@ -838,6 +838,49 @@ int dom_set_highlighted(void *opaque, void *target)
 int element_image(void *, void **);
 int text_open(void *, const char *, size_t, const char *, size_t, int, void **);
 
+int dom_control_type(void *opaque, unsigned *result)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) -> int {
+        if (!window->api->SciterControlGetType) return XL_SCITER_UNSUPPORTED;
+        UINT type = 0;
+        int status = window->api->SciterControlGetType(element, &type);
+        if (status != SCDOM_OK) return status;
+        if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+        *result = type;
+        return SCDOM_OK;
+    });
+}
+
+int dom_control_get(void *opaque, SciterValue **result)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) -> int {
+        if (!window->api->SciterGetValue) return XL_SCITER_UNSUPPORTED;
+        return create_value(window, result, [&](VALUE *out) {
+            return window->api->SciterGetValue(element, out);
+        });
+    });
+}
+
+int dom_control_set(void *opaque, SciterValue *source)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) -> int {
+        auto *value = static_cast<Value *>(source);
+        int status = value_status(value);
+        if (status != HV_OK) return status;
+        if (value->owner != window) return HV_BAD_PARAMETER;
+        if (!window->api->SciterSetValue) return XL_SCITER_UNSUPPORTED;
+
+        // A control's setter may call script and release or replace the input.
+        ValuePin pin(value);
+        Value snapshot(window->api);
+        status = copy_to_stack(snapshot, &value->data);
+        if (status != HV_OK) return status;
+        status = window->api->SciterSetValue(element, &snapshot.data);
+        if (status == SCDOM_OK && !window_accepts_values(window)) return XL_SCITER_CLOSED;
+        return status;
+    });
+}
+
 const SciterDomOperations dom_operations = {
     window_dom_root<&ISciterAPI::SciterGetRootElement>,
     window_dom_root<&ISciterAPI::SciterGetFocusElement>,
@@ -893,6 +936,9 @@ const SciterDomOperations dom_operations = {
     dom_create_node<&ISciterAPI::SciterCreateCommentNode>,
     dom_insert_node,
     dom_remove_node,
+    dom_control_type,
+    dom_control_get,
+    dom_control_set,
     dom_number<HELEMENT, &ISciterAPI::SciterGetElementState>,
     dom_set_state,
     dom_element_flag<&ISciterAPI::SciterIsElementVisible>,

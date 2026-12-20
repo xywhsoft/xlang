@@ -301,6 +301,18 @@ export class Value
         return _setVariable(window, name, value.handle)
     end
 
+    static func _readControl(_DomHandle? element) as (c_int,Value?)
+        auto value = Value()
+        auto status, handle = _domControlGet(element)
+        value.handle = handle
+        if handle == null then return status, null end
+        return status, value
+    end
+
+    static func _writeControl(_DomHandle? element, Value value) as c_int
+        return _domControlSet(element, value.handle)
+    end
+
     static func _script(_WindowHandle? window, _DomHandle? element, c_int mode, string text, Value? arguments) as (c_int,Value?)
         point args = null
         if arguments != null then

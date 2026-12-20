@@ -78,6 +78,9 @@ extern "xl_sciter_dom_create_text_node" @header("sciter_dom_abi.h") @no_raise @c
 extern "xl_sciter_dom_create_comment_node" @header("sciter_dom_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_outputs(-1,3) func _domCreateCommentNode(_WindowHandle? window, string text) as (c_int,_DomHandle?)
 extern "xl_sciter_dom_insert_node" @header("sciter_dom_abi.h") @no_raise func _domInsertNode(_DomHandle? node, c_uint where, _DomHandle? inserted) as c_int
 extern "xl_sciter_dom_remove_node" @header("sciter_dom_abi.h") @no_raise func _domRemoveNode(_DomHandle? node, c_int finalize) as c_int
+extern "xl_sciter_dom_control_type" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domControlType(_DomHandle? element) as (c_int,c_uint)
+extern "xl_sciter_dom_control_get" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domControlGet(_DomHandle? element) as (c_int,point)
+extern "xl_sciter_dom_control_set" @header("sciter_dom_abi.h") @no_raise func _domControlSet(_DomHandle? element, point value) as c_int
 extern "xl_sciter_dom_element_state" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domState(_DomHandle? element) as (c_int,c_uint)
 extern "xl_sciter_dom_element_set_state" @header("sciter_dom_abi.h") @no_raise func _domSetState(_DomHandle? element, c_uint setBits, c_uint clearBits, c_int updateView) as c_int
 extern "xl_sciter_dom_element_visible" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domVisible(_DomHandle? element) as (c_int,c_int)
@@ -135,6 +138,53 @@ export const c_uint AS_PPX = 0x8000
 
 export const c_uint SCROLL_TO_TOP = 0x01
 export const c_uint SCROLL_SMOOTH = 0x10
+
+export const c_uint CTL_NO = 0
+export const c_uint CTL_UNKNOWN = 1
+export const c_uint CTL_EDIT = 2
+export const c_uint CTL_NUMERIC = 3
+export const c_uint CTL_CLICKABLE = 4
+export const c_uint CTL_BUTTON = 5
+export const c_uint CTL_CHECKBOX = 6
+export const c_uint CTL_RADIO = 7
+export const c_uint CTL_SELECT_SINGLE = 8
+export const c_uint CTL_SELECT_MULTIPLE = 9
+export const c_uint CTL_DD_SELECT = 10
+export const c_uint CTL_TEXTAREA = 11
+export const c_uint CTL_PASSWORD = 13
+export const c_uint CTL_PROGRESS = 14
+export const c_uint CTL_SLIDER = 15
+export const c_uint CTL_DECIMAL = 16
+export const c_uint CTL_CURRENCY = 17
+export const c_uint CTL_SCROLLBAR = 18
+export const c_uint CTL_LIST = 19
+export const c_uint CTL_CALENDAR = 21
+export const c_uint CTL_DATE = 22
+export const c_uint CTL_TIME = 23
+export const c_uint CTL_FILE = 24
+export const c_uint CTL_PATH = 25
+export const c_uint CTL_HYPERLINK = 26
+export const c_uint CTL_FORM = 27
+export const c_uint CTL_MENUBAR = 28
+export const c_uint CTL_MENU = 29
+export const c_uint CTL_MENUBUTTON = 30
+export const c_uint CTL_FRAME = 31
+export const c_uint CTL_FRAMESET = 32
+export const c_uint CTL_TOOLTIP = 33
+export const c_uint CTL_HIDDEN = 34
+export const c_uint CTL_URL = 35
+export const c_uint CTL_TOOLBAR = 36
+export const c_uint CTL_WINDOW = 37
+export const c_uint CTL_LABEL = 38
+export const c_uint CTL_IMAGE = 39
+export const c_uint CTL_PLAINTEXT = 40
+export const c_uint CLASSIC_CTL_HTMLAREA = 12
+export const c_uint CLASSIC_CTL_RICHTEXT = 20
+export const c_uint CLASSIC_CTL_LAST_INPUT = 26
+export const c_uint STANDARD_CTL_HTML_SELECTION = 12
+export const c_uint STANDARD_CTL_HTMLAREA = 20
+export const c_uint STANDARD_CTL_SELECT_TREE = 41
+export const c_uint STANDARD_CTL_SWITCH = 42
 
 export const c_uint STATE_LINK = 0x00000001
 export const c_uint STATE_HOVER = 0x00000002
@@ -498,6 +548,18 @@ export class Element
 
     func deleteElement() as c_int
         return _domDeleteElement(self.handle)
+    end
+
+    func controlType() as (c_int,c_uint)
+        return _domControlType(self.handle)
+    end
+
+    func controlValue() as (c_int,Value?)
+        return Value._readControl(self.handle)
+    end
+
+    func setControlValue(Value value) as c_int
+        return Value._writeControl(self.handle, value)
     end
 
     func state() as (c_int,c_uint)

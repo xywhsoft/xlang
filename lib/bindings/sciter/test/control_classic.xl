@@ -1,0 +1,6 @@
+import "./control_fixture" as fixture
+
+func main(...)
+    fixture.checkControls(true)
+    print("Sciter classic form controls ok")
+end

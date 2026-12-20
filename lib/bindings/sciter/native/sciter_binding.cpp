@@ -993,6 +993,35 @@ XL_EXPORT int xl_sciter_dom_remove_node(void *node, int finalize)
     return wrapped ? wrapped->ops->remove_node(node, finalize) : XL_SCITER_CLOSED;
 }
 
+XL_EXPORT int xl_sciter_dom_control_type(void *element, unsigned *result)
+{
+    if (!result) return XL_SCITER_BAD_INPUT;
+    *result = 0;
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    return wrapped ? wrapped->ops->control_type(element, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_control_get(void *element, void **result)
+{
+    if (!result) return XL_SCITER_BAD_INPUT;
+    *result = nullptr;
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    if (!wrapped) return XL_SCITER_CLOSED;
+    SciterValue *value = nullptr;
+    int status = wrapped->ops->control_get(element, &value);
+    *result = value;
+    return status;
+}
+
+XL_EXPORT int xl_sciter_dom_control_set(void *element, void *source)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    auto *value = static_cast<SciterValue *>(source);
+    if (!wrapped || !value) return XL_SCITER_CLOSED;
+    if (wrapped->ops->events->engine != value->ops) return XL_SCITER_WRONG_ENGINE;
+    return wrapped->ops->control_set(element, value);
+}
+
 XL_EXPORT int xl_sciter_dom_element_state(void *element, unsigned *result)
 {
     auto *wrapped = static_cast<SciterDomHandle *>(element);

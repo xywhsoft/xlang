@@ -1,0 +1,33 @@
+import sciter
+
+func main(...)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto ui = sciter.Window(sciter.enginePath(engines))
+    try
+        ui.html("<html><head></head><body><input type='text' name='route' value='NW-01'></body></html>")
+        auto rootStatus, root = ui.rootElement()
+        if rootStatus != 0 or root == null then throw RuntimeError "No document" end
+        auto bodyStatus, body = root.child(1)
+        if bodyStatus != 0 or body == null then throw RuntimeError "No form" end
+        auto routeStatus, route = body.child(0)
+        if routeStatus != 0 or route == null then throw RuntimeError "No route field" end
+        auto typeStatus, kind = route.controlType()
+        if typeStatus != 0 or kind != sciter.CTL_EDIT then throw RuntimeError "Expected a route editor" end
+
+        // Restore the draft, then read the live field when preparing the dispatch.
+        auto init, draft = ui.newValue()
+        if init != 0 or draft == null then throw RuntimeError "Cannot prepare route" end
+        if draft.setText("NW-08") != 0 or route.setControlValue(draft) != 0 then
+            throw RuntimeError "Cannot restore route"
+        end
+        draft.close()
+        auto read, current = route.controlValue()
+        if read != 0 or current == null then throw RuntimeError "Cannot read route" end
+        auto status, code = current.text()
+        if status != 0 or code == null or code == "" then throw RuntimeError "Route required" end
+        println("Dispatch route " + code)
+        current.close()
+    finally
+        ui.close()
+    end
+end

@@ -80,6 +80,9 @@ typedef struct {
     int32_t contentHeight;
 } xl_sciter_scroll_info;
 
+int xl_sciter_dom_control_type(void *element, unsigned *result);
+int xl_sciter_dom_control_get(void *element, void **result);
+int xl_sciter_dom_control_set(void *element, void *source);
 int xl_sciter_dom_element_state(void *element, unsigned *result);
 int xl_sciter_dom_element_set_state(void *element, unsigned set, unsigned clear, int update);
 int xl_sciter_dom_element_visible(void *element, int *result);
