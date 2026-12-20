@@ -2,6 +2,16 @@
 
 `yaml` 使用 [libfyaml 0.9.6](https://github.com/pantoniou/libfyaml/releases/tag/v0.9.6) 的 YAML 1.2 文档解析器和输出器。`tools/stage_yaml_extlib.py` 固定源码归档的 SHA-256，并保留上游 MIT 许可。
 
+## 导出配送计划
+
+将 `XLANG_YAML_OUTPUT` 设为新文件路径，运行 `xl run examples/dispatch_plan.xl`。
+[配送计划](examples/dispatch_plan.xl)把路线写入订单，导出后重新打开文件，确认三处站点并输出 `Dispatch D-17 via west`。
+
+- `doc.emitFile(path, flags=EMIT_DEFAULT, overwrite=false)` 直接写出文档，默认以独占创建方式打开文件。若文件已存在，打开失败，原文件保持不变。
+- 路径必须非空且不能包含 NUL。Windows 使用 UTF-8 路径和宽字符文件接口。两端均使用二进制写入。可以传入和 `emit` 相同的普通格式选项，例如 `EMIT_DEFAULT | EMIT_MODE_JSON_COMPACT`。
+- 指定 `overwrite=true` 会在打开已有文件时截断它。打开失败、写入失败、刷新或关闭失败会抛出 `RuntimeError`。写入中断可能留下部分内容，需要原子替换时应先写到新文件。
+- 输出不会接管文档或使已借用的节点失效。文档关闭后无法继续写出。需要自己管理输出位置时可用 `emitTo` 接收字节块。
+
 ## 从文件读取多份文档
 
 [路线清单](examples/route_files.xl)逐份读取[两条路线](examples/route_files.yaml)。把 `XLANG_YAML_ROUTES` 设为该 YAML 文件的路径，运行范例会输出每个分区的停靠点数和总计 `Routes 2 stops 5`。不需要把完整文件读入 xlang 字符串。

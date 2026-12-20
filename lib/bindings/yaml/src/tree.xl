@@ -26,6 +26,7 @@ extern "fy_document_tag_directive_add" @header("yaml_tree_abi.h") @no_raise func
 extern "fy_document_tag_directive_remove" @header("yaml_tree_abi.h") @no_raise func _removeDirective(_Tree tree, string handle) as c_int
 extern "xly_emit_document_to_buffer" @header("yaml_tree_abi.h") @no_raise @c_span(2,"void*","size_t") func _emitTreeBuffer(_Tree tree, c_uint flags, Buffer target) as c_int
 extern "xly_emit_node_to_buffer" @header("yaml_tree_abi.h") @no_raise @c_span(2,"void*","size_t") func _emitNodeBuffer(_NativeNode node, c_uint flags, Buffer target) as c_int
+extern "xl_yaml_emit_file" @header("yaml_tree_abi.h") @no_raise func _emitFile(_Tree tree, string path, c_uint flags, c_int overwrite) as c_int
 extern "xly_emit_document_to_string" @header("yaml_tree_abi.h") @no_raise func _emitTree(_Tree tree, c_uint flags) as point
 extern "xly_emit_node_to_string" @header("yaml_tree_abi.h") @no_raise func _emitNode(_NativeNode node, c_uint flags) as point
 

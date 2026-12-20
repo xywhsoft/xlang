@@ -169,6 +169,8 @@ def main():
                 'test/cursor.xl': 'YAML token cursors ok', 'test/reset.xl': 'YAML parser reuse ok',
                 'test/documents.xl': 'YAML multi-document reader ok', 'test/walk.xl': 'YAML node traversal ok',
                 'test/replay.xl': 'YAML event replay ok', 'test/builder.xl': 'YAML document builder ok',
+                'test/file_output.xl': 'YAML file round trip ok',
+                'test/file_output_errors.xl': 'YAML file output guards ok',
                 'test/file_input.xl': 'YAML file lifetime and reset ok',
                 'test/file_errors.xl': 'YAML file diagnostics and recovery ok',
                 'test/parser_log.xl': 'YAML parser diagnostic sharing ok',
@@ -220,6 +222,7 @@ def main():
              ('examples/manifests.xl', 'api app:2\napi metrics:1\nworker jobs:3\n2 services, 3 images'),
              ('examples/validate_stock.xl', 'YAML stock validation ok'),
              ('examples/lint_port.xl', 'service.yml:2:7: error: Expected port 1 to 65535\nport: 70000\n      ^~~~~'),
+             ('examples/dispatch_plan.xl', 'Dispatch D-17 via west'),
              ('examples/route_files.xl', 'north 2\nwest 3\nRoutes 2 stops 5'),
              ('examples/inspect_shipments.xl', 'Rejected shipment forms 1'),
              ('examples/route_preview.xl', 'east ships milk and bread'),
@@ -258,6 +261,7 @@ def main():
                    source_root / 'native/yaml_size.inc',
                    source_root / 'native/yaml_compose.inc', source_root / 'include/yaml_compose_abi.h',
                    source_root / 'include/yaml_stream_abi.h',
+                   source_root / 'test/file_failures.h',
                    source_root / 'include/yaml_io_abi.h', source_root / 'test/allocation_failures.c',
                    source_root / 'include/yaml_tree_abi.h', source_root / 'native/yaml_path.c',
                    cli.parent / 'include/__xl_runtime/xrt_decl.h']
@@ -295,9 +299,18 @@ def main():
             source = package / relative
             executable = deployed / (source.parent.name + '_' + source.stem + executable_suffix)
             run([cli, 'check', source], cli.parent, compiler_env, timeout=args.timeout)
-            run([cli, 'run', source], cli.parent, compiler_env, output, timeout=args.timeout)
+            target = work / (source.stem + '-线路 #2.yaml')
+            jit = dict(compiler_env, XLANG_YAML_OUTPUT=str(target))
+            aot = dict(artifact_env, XLANG_YAML_OUTPUT=str(target.with_suffix('.aot.yaml')))
+            run([cli, 'run', source], cli.parent, jit, output, timeout=args.timeout)
             run([cli, 'build', source, '-o', executable], cli.parent, compiler_env, timeout=args.timeout)
-            run([executable], deployed, artifact_env, output, timeout=args.timeout)
+            run([executable], deployed, aot, output, timeout=args.timeout)
+            if relative in ('test/file_output.xl', 'test/file_output_errors.xl', 'examples/dispatch_plan.xl'):
+                data = Path(jit['XLANG_YAML_OUTPUT']).read_bytes()
+                if not data or data != Path(aot['XLANG_YAML_OUTPUT']).read_bytes():
+                    raise ValueError(f'Inconsistent JIT and AOT file output for {relative}')
+                if relative == 'test/file_output.xl' and data != b'{"count": 3}\n':
+                    raise ValueError('Unexpected JSON output or trailing bytes after replacement')
             return {'case': relative, 'check': True, 'jit': True, 'aot': True}
 
         with ThreadPoolExecutor(max_workers=args.jobs) as pool:
@@ -322,15 +335,18 @@ def main():
                                for arg in ('-isystem', headers.parent / 'src' / part)]
             for unit in ('yaml_binding', 'yaml_stream', 'yaml_path', 'yaml_preview'):
                 bridge = work / f'{unit}-alloc.o'
+                shim = ['-include', source_root / 'test/file_failures.h'] if unit == 'yaml_stream' else []
                 run([*common, '-isystem', headers, *private_headers, '-isystem', archive.parent,
-                     '-Dmalloc=xl_yaml_test_malloc',
+                     *shim, '-Dmalloc=xl_yaml_test_malloc',
                      '-Dcalloc=xl_yaml_test_calloc', '-c', source_root / 'native' / f'{unit}.c',
                      '-o', bridge], work, compiler_env)
                 objects.append(bridge)
-            run([*common, '-isystem', headers, source_root / 'test/allocation_failures.c', *objects, archive, '-lm',
+            run([*common, '-isystem', headers, '-DXL_YAML_TEST_FILE_FAILURES',
+                 source_root / 'test/allocation_failures.c', *objects, archive, '-lm',
                  '-o', faults], work, compiler_env)
             run([faults], work, artifact_env, 'YAML binding allocation failures ok')
-            results.append({'case': 'test/allocation_failures.c', 'bridge_allocation_faults': True})
+            results.append({'case': 'test/allocation_failures.c', 'bridge_allocation_faults': True,
+                            'file_flush_and_close_faults': True})
         version = run([cli, '--version'], cli.parent, compiler_env)
 
     for path, before in input_hashes.items():

@@ -344,7 +344,7 @@ extern "xl_yaml_reader_log" @no_raise func _readerLog(point reader) as point
 extern "xl_yaml_writer_set_log" @no_raise func _writerSetLog(point writer, point log) as c_int
 extern "xl_yaml_writer_log" @no_raise func _writerLog(point writer) as point
 
-func checkInputFile(string path)
+func checkYamlFilename(string path)
     if path == "" or string.indexOf(path, "\0", false, string.byteLen(path), 1) >= 0 then
         throw ValueError "Expected a nonempty YAML filename without NUL"
     end
@@ -360,7 +360,7 @@ export class Reader
         self.comments = (parserFlags & PARSE_COMMENTS) != 0
         if filename != null then
             if source != "" or input != null then throw ValueError "Specify only one YAML input" end
-            checkInputFile(filename)
+            checkYamlFilename(filename)
             self.handle = _readerFile(filename, parserFlags)
             if self.handle == null then throw RuntimeError "Unable to open the YAML file" end
         elseif input != null then
@@ -418,7 +418,7 @@ export class Reader
 
     func resetFile(string path)
         point reader = self.available()
-        checkInputFile(path)
+        checkYamlFilename(path)
         self.replaced(_readerResetFile(reader, path))
     end
 

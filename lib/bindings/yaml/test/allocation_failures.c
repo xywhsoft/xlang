@@ -55,6 +55,58 @@ static int complete_output(int kind, const char *text, size_t length, void *cont
     return (int)length;
 }
 
+#ifdef XL_YAML_TEST_FILE_FAILURES
+static int fail_io, flushes, closes;
+
+int xl_yaml_test_flush(FILE *file)
+{
+    ++flushes;
+    int rc = fflush(file);
+    return fail_io == 1 ? EOF : rc;
+}
+
+int xl_yaml_test_close(FILE *file)
+{
+    ++closes;
+    int rc = fclose(file);
+    return fail_io == 2 ? EOF : rc;
+}
+#endif
+
+static void check_file_output(void)
+{
+    const char source[] = "count: 3";
+    void *doc = xl_yaml_open(source, sizeof(source) - 1);
+    assert(doc);
+    struct fy_document *tree = xl_yaml_tree(doc);
+    assert(tree && xl_yaml_emit_file(tree, NULL, FYECF_DEFAULT, 0) == -1);
+    assert(xl_yaml_emit_file(tree, "", FYECF_DEFAULT, 0) == -1);
+    assert(xl_yaml_emit_file(NULL, __FILE__, FYECF_DEFAULT, 0) == -1);
+    assert(xl_yaml_emit_file(tree, __FILE__, FYECF_EXTENDED_CFG, 0) == -1);
+#ifdef _WIN32
+    fail_allocation = call_count + 1;
+    assert(xl_yaml_emit_file(tree, __FILE__, FYECF_DEFAULT, 0) == -2);
+    assert(call_count == fail_allocation);
+    fail_allocation = 0;
+#endif
+#ifdef XL_YAML_TEST_FILE_FAILURES
+    // Run in the test runner's private working directory. The real streams
+    // are flushed and closed even when the simulated result is EOF.
+    const char *outputs[] = {"ok.yaml", "flush.yaml", "close.yaml"};
+    for (int mode = 0; mode < 3; ++mode) {
+        fail_io = mode;
+        flushes = closes = 0;
+        int result = xl_yaml_emit_file(tree, outputs[mode], FYECF_DEFAULT, 0);
+        assert(result == (mode ? -3 : 0));
+        assert(flushes == 1 && closes == 1);
+    }
+    fail_io = 0;
+#endif
+    assert(xl_yaml_emit_file(tree, __FILE__, FYECF_DEFAULT, 0) == -2);
+    assert(xl_yaml_valid(doc));
+    xl_yaml_close(doc);
+}
+
 static void check_file_input(void)
 {
     // Open this translation unit without parsing it. It is present at build time.
@@ -1139,6 +1191,7 @@ int main(void)
     check_log_capture();
     check_reports();
     check_callbacks();
+    check_file_output();
     check_file_input();
     check_cursor();
     check_documents();

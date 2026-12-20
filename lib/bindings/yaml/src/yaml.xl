@@ -369,6 +369,14 @@ export class Document
         return _emitTreeBuffer(self.tree(), flags, target)
     end
 
+    func emitFile(string path, c_uint flags=EMIT_DEFAULT, bool overwrite=false)
+        checkYamlFilename(path)
+        c_int status = _emitFile(self.tree(), path, flags, c_int(int(overwrite)))
+        if status == -1 then throw ValueError "Invalid YAML output arguments" end
+        if status == -2 then throw RuntimeError "Unable to open YAML output file" end
+        if status != 0 then throw RuntimeError "Unable to write or close YAML output file" end
+    end
+
     func emit(c_uint flags=EMIT_DEFAULT) as cstring
         return takeText(_emitTree(self.tree(), flags))
     end

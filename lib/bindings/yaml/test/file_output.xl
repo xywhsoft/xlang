@@ -1,0 +1,40 @@
+import yaml
+
+func main(...)
+    string path = env.get("XLANG_YAML_OUTPUT") ?? ""
+    auto doc = yaml.parse("zone: 西区\nstops: [W3, W5, W6]\nnote: long description\n")
+    try
+        auto borrowed = doc.requireNode("/stops/1")
+        doc.emitFile(path)
+        assert (borrowed.scalar() ?? "") == "W5"
+        auto reader = yaml.Reader.fromFile(path)
+        try
+            auto first = reader.nextDocument()
+            if first == null then throw RuntimeError "Missing first plan" end
+            assert (first.scalar("/zone") ?? "") == "西区"
+            assert first.count("/stops") == 3 and reader.nextDocument() == null
+            first.close()
+        finally
+            reader.close()
+        end
+    finally
+        doc.close()
+    end
+    auto brief = yaml.parse("count: 3")
+    try
+        brief.emitFile(path, yaml.EMIT_DEFAULT | yaml.EMIT_MODE_JSON_COMPACT, true)
+    finally
+        brief.close()
+    end
+    auto check = yaml.Reader.fromFile(path)
+    try
+        auto result = check.nextDocument()
+        if result == null then throw RuntimeError "Missing replacement" end
+        assert result.count() == 1 and (result.scalar("/count") ?? "") == "3"
+        assert check.nextDocument() == null
+        result.close()
+    finally
+        check.close()
+    end
+    print("YAML file round trip ok")
+end

@@ -9,6 +9,9 @@
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <fcntl.h>
+#include <io.h>
+#include <sys/stat.h>
 #endif
 #include <stdint.h>
 #include <stdlib.h>
@@ -142,7 +145,9 @@ fail:
     return NULL;
 }
 
-static FILE *open_input_file(const char *path)
+enum yaml_file_mode { YAML_READ, YAML_CREATE, YAML_REPLACE };
+
+static FILE *open_yaml_file(const char *path, enum yaml_file_mode mode)
 {
 #ifdef _WIN32
     int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, NULL, 0);
@@ -150,13 +155,36 @@ static FILE *open_input_file(const char *path)
     wchar_t *wide = malloc((size_t)length * sizeof(*wide));
     if (!wide) return NULL;
     FILE *file = NULL;
-    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, wide, length))
-        file = _wfopen(wide, L"rb");
+    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, wide, length)) {
+        if (mode == YAML_CREATE) {
+            // Request exclusive creation in the open itself, without a separate existence check.
+            int fd = _wopen(wide, _O_CREAT | _O_EXCL | _O_WRONLY | _O_BINARY | _O_NOINHERIT,
+                            _S_IREAD | _S_IWRITE);
+            if (fd >= 0) {
+                file = _wfdopen(fd, L"wb");
+                if (!file) _close(fd);
+            }
+        } else {
+            file = _wfopen(wide, mode == YAML_READ ? L"rb" : L"wb");
+        }
+    }
     free(wide);
     return file;
 #else
-    return fopen(path, "rb");
+    return fopen(path, mode == YAML_READ ? "rb" : mode == YAML_CREATE ? "wbx" : "wb");
 #endif
+}
+
+XL_YAML_API int xl_yaml_emit_file(struct fy_document *doc, const char *path, unsigned flags, int overwrite)
+{
+    if (!doc || !path || !*path || (flags & FYECF_EXTENDED_CFG)) return -1;
+    FILE *file = open_yaml_file(path, overwrite ? YAML_REPLACE : YAML_CREATE);
+    if (!file) return -2;
+    int rc = fy_emit_document_to_fp(doc, flags, file);
+    // The SDK borrows the stream. A buffered write may only fail at flush or close.
+    if (fflush(file) || ferror(file)) rc = -1;
+    if (fclose(file)) rc = -1;
+    return rc ? -3 : 0;
 }
 
 XL_YAML_API XlYamlReader *xl_yaml_reader_file(const char *path, unsigned flags)
@@ -166,7 +194,7 @@ XL_YAML_API XlYamlReader *xl_yaml_reader_file(const char *path, unsigned flags)
     if (!reader) return NULL;
     // libfyaml duplicates the input name and borrows the FILE. Both sides
     // are compiled into this module, so no CRT stream crosses the ABI.
-    reader->file = open_input_file(path);
+    reader->file = open_yaml_file(path, YAML_READ);
     if (!reader->file || fy_parser_set_input_fp(reader->parser, path, reader->file)) {
         xl_yaml_reader_close(reader);
         return NULL;

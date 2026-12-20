@@ -166,6 +166,7 @@ OFFLINE = {
         'document': 'YAML document ok',
         'lengths': '6 scalars, longest 9 bytes',
         'check_headers': 'Connection changed to close',
+        'dispatch_plan': 'Dispatch D-17 via west',
         'route_files': 'north 2\nwest 3\nRoutes 2 stops 5',
         'inspect_shipments': 'Rejected shipment forms 1',
         'route_preview': 'east ships milk and bread',
@@ -295,6 +296,8 @@ def run_offline(cli, root, timeout, selected=None):
             for mode, env in (('jit', jit), ('aot', aot)):
                 if name in ('leveldb', 'rocksdb'):
                     env['XLANG_KV_PATH'] = str(work / (mode + '-db'))
+                if name == 'yaml' and stem == 'dispatch_plan':
+                    env['XLANG_YAML_OUTPUT'] = str(work / (mode + '.yaml'))
                 if name == 'pdf':
                     env['XLANG_PDF_FIXTURE'] = str(work / (mode + '.pdf'))
             exe = work / (stem + ('.exe' if os.name == 'nt' else ''))

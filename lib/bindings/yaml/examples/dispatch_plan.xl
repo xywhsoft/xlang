@@ -1,0 +1,29 @@
+import yaml
+
+// Select the route, save the dispatch plan and reopen it for the next shift.
+func main(...)
+    string path = env.get("XLANG_YAML_OUTPUT") ?? ""
+    if path == "" then throw ValueError "Set XLANG_YAML_OUTPUT to a new file" end
+    auto plan = yaml.parse("order: D-17\nstops: [W3, W5, W6]\n")
+    try
+        plan.addEntry("", "route", yaml.Value.text("west"))
+        plan.emitFile(path, yaml.EMIT_DEFAULT | yaml.EMIT_MODE_BLOCK)
+    finally
+        plan.close()
+    end
+    auto input = yaml.Reader.fromFile(path)
+    try
+        auto saved = input.nextDocument()
+        if saved == null then throw RuntimeError "Dispatch plan not found" end
+        try
+            string order = saved.requireNode("/order").scalar() ?? ""
+            string route = saved.requireNode("/route").scalar() ?? ""
+            if saved.count("/stops") != 3 then throw RuntimeError "Incomplete plan" end
+            println("Dispatch " + order + " via " + route)
+        finally
+            saved.close()
+        end
+    finally
+        input.close()
+    end
+end

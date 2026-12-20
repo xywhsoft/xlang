@@ -1,0 +1,57 @@
+import yaml
+
+func main(...)
+    string path = env.get("XLANG_YAML_OUTPUT") ?? ""
+    auto source = yaml.parse("state: original")
+    auto edit = yaml.parse("state: edited")
+    try
+        source.emitFile(path)
+        for invalid in ["", path + "\0other"]
+            bool refused = false
+            try
+                edit.emitFile(invalid, overwrite=true)
+            catch ValueError err
+                refused = true
+            end
+            assert refused
+        end
+        bool extended = false
+        try
+            edit.emitFile(path, 128, true)
+        catch ValueError err
+            extended = true
+        end
+        assert extended
+        for unavailable in [path, path + "/invalid.yaml"]
+            bool failed = false
+            try
+                edit.emitFile(unavailable)
+            catch RuntimeError err
+                failed = true
+            end
+            assert failed
+        end
+        assert (edit.scalar("/state") ?? "") == "edited"
+        edit.close()
+        bool closed = false
+        try
+            edit.emitFile(path, overwrite=true)
+        catch ValueError err
+            closed = true
+        end
+        assert closed
+    finally
+        source.close()
+        edit.close()
+    end
+    auto reader = yaml.Reader.fromFile(path)
+    try
+        auto original = reader.nextDocument()
+        if original == null then throw RuntimeError "Lost original" end
+        assert (original.scalar("/state") ?? "") == "original"
+        original.close()
+    finally
+        reader.close()
+    end
+    print("YAML file output guards ok")
+end
