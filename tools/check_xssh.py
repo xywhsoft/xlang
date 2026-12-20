@@ -205,6 +205,10 @@ CONTRACTS = {
     "client_core_threads": "xssh client core foreign thread and closed alias control passed",
     "client_core_memory": "xssh client core failed attachment retry and pending write teardown passed",
     "client_core_duplex": "xssh client core loopback, deferred host verification, methods retry and two local builders passed",
+    "client_channels": "xssh managed client channel open, data, window, eof and close passed",
+    "client_replies": "xssh managed client global replies, incoming accept and deferred rejection passed",
+    "client_guards": "xssh client channel operations before ready and suppressed callbacks passed",
+    "client_writer": "xssh client builder exact space, callback failure, closure and open context passed",
     "client_start": "xssh client identification, worker, reply budget and wake abort passed",
     "client_invalid": "xssh client invalid arguments, budgets and retired engine passed",
     "client_race": "xssh client deferred close, queued wake ownership and alias expiry passed",
@@ -391,6 +395,8 @@ EXAMPLES = {
     "client_core_start": "true 14\ntrue true",
     "client_core_config": "2 false true",
     "client_core_offer": "true true\ntrue true true",
+    "client_message": "true 0\ntrue 19",
+    "client_open": "true 7 24",
     "client_config": "30000 4096\n5000 8 4",
     "client_banner": "14 true",
     "client_budget": "true 8",
@@ -1107,7 +1113,8 @@ def audit(xrt, sdk, out):
                                        | client(table["records"])
                                        | {"xsshchannelsconfig": table["records"]["xsshchannelsconfig"]}
                                        | {k: v for k, v in channel_io(table["records"]).items() if k != "xsshchannelio"}),
-                  mappedCallbacks=sorted(packet(table["callbacks"]) | channels(table["callbacks"])), mappedCallbackFields=EVENT_FIELDS + CLIENT_FIELDS)
+                  mappedCallbacks=sorted(packet(table["callbacks"]) | channels(table["callbacks"]) | client(table["callbacks"])),
+                  mappedCallbackFields=EVENT_FIELDS + CLIENT_FIELDS)
     write_text(out / "report.json", json.dumps(result, indent=2, sort_keys=True) + "\n")
     return result
 

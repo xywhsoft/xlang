@@ -47,6 +47,29 @@ export extern "XL6SshClientConfig" struct ClientConfig @header("xlang_xssh_clien
     c_size GlobalReplyLimit
 end
 
+export extern "XL6SshClientNotice" struct ClientNotice @header("xlang_xssh_client.h")
+    uint64 ReplyToken
+    c_uint Local
+    c_uint Reason
+    bool HasChannel
+    bool HasReplyToken
+    bool Incoming
+end
+
+export extern "XL6SshClientWriter*" class ClientWriter @header("xlang_xssh_client.h") @lifetime("callback")
+    native point handle
+    static extern "xl6SshClientMeasure" @no_raise @c_sync_callback(0,-1,0,"last","xlang_xssh_client.h") @c_outputs(-1,3) func measure(func(ClientWriter) as bool write, c_size limit=4096) as (c_int, c_size)
+    static extern "xl6SshClientMeasureOpen" @no_raise @c_ref(0) @c_sync_callback(1,-1,0,"last","xlang_xssh_client.h") @c_outputs(-1,4) func measureOpen(ChannelCore channel, func(ClientWriter) as bool write, c_size limit=4096) as (c_int, c_size)
+    extern "xl6SshClientWriterSpace" @no_raise get remaining() as c_size
+    extern "xl6SshClientWriterByte" @no_raise func putByte(c_uchar value) as bool
+    extern "xl6SshClientWriterU32" @no_raise func putU32(c_uint value) as bool
+    extern "xl6SshClientWriterString" @no_raise @c_bytes_view(0) func putString(bytes value) as bool
+    extern "xl6SshClientWriterBytes" @no_raise @c_bytes_view(0) func putBytes(bytes value) as bool
+    extern "xl6SshClientWriterOpen" @no_raise @c_text_view(0) @c_bytes_view(1) func open(string kind, bytes fields) as bool
+end
+
+export typedef ClientBuild = func(ClientWriter) as bool
+
 export extern "XL6SshClientEvent*" class ClientEvent @header("xlang_xssh_client.h") @lifetime("callback")
     native point handle
     extern "xl6SshClientKind" @no_raise get kind() as c_uint
@@ -71,6 +94,23 @@ export extern "XL6SshClientEvent*" class ClientEvent @header("xlang_xssh_client.
     extern "xl6SshClientPacketAccept" @no_raise func acceptPacket() as c_int
     extern "xl6SshClientPacketReject" @no_raise func rejectPacket() as c_int
     extern "xl6SshClientPacketRetry" @no_raise func retryPacket() as c_int
+    extern "xl6SshClientNotice" @no_raise @c_output(1) func notice() as ClientNotice
+    extern "xl6SshClientOwnsChannel" @no_raise func ownsChannel(c_uint local) as bool
+    extern "xl6SshClientLookup" @no_raise @c_outputs(2,3) func lookup(c_uint local) as (bool, ChannelInfo)
+    extern "xl6SshClientReserve" @no_raise func reserveReplies(c_uint local, c_size capacity) as c_int
+    extern "xl6SshClientSend" @no_raise @c_bytes_view(0) func send(bytes payload, int64 local=-1, bool channelReply=false, uint64 token=0) as c_int
+    extern "xl6SshClientBuild" @no_raise @c_sync_callback(0,-1,0,"last","xlang_xssh_client.h") func build(ClientBuild write, int64 local=-1, bool channelReply=false, uint64 token=0) as c_int
+    extern "xl6SshClientChannelOpen" @no_raise @c_sync_callback(0,-1,0,"last","xlang_xssh_client.h") @c_outputs(-1,3) func openChannel(ClientBuild write) as (c_int, c_uint)
+    extern "xl6SshClientChannelAccept" @no_raise @c_outputs(-1,1) func acceptChannel() as (c_int, c_uint)
+    extern "xl6SshClientChannelReject" @no_raise func rejectChannel(c_uint reason) as c_int
+    extern "xl6SshClientReadable" @no_raise func readable(c_uint local, c_uint stream=0) as c_size
+    extern "xl6SshClientRead" @no_raise @c_span(1,"void*","size_t") @c_outputs(-1,5) func read(c_uint local, Buffer output, c_uint stream=0) as (c_int, c_size)
+    extern "xl6SshClientWrite" @no_raise @c_bytes_view(1) func write(c_uint local, bytes input, c_uint stream=0) as c_int
+    extern "xl6SshClientPending" @no_raise func pending(c_uint local, c_uint stream=0) as c_size
+    extern "xl6SshClientChannelFlush" @no_raise func flush(c_uint local, c_uint stream=0) as c_int
+    extern "xl6SshClientChannelAdjust" @no_raise func adjust(c_uint local) as c_int
+    extern "xl6SshClientChannelEof" @no_raise func eof(c_uint local) as c_int
+    extern "xl6SshClientChannelClose" @no_raise func closeChannel(c_uint local) as c_int
     extern "xl6SshClientAbort" @no_raise func abort() as bool
 end
 

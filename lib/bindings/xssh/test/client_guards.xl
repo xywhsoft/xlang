@@ -1,0 +1,72 @@
+import "xssh" as s
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto ok, config = s.Client.configInit()
+    assert ok and config.ReadyTimeout == 30000 and config.Core.ProbeNone
+    auto calls = AtomicInt32()
+    auto builder = func(s.ClientWriter writer) as bool
+        calls.fetchAdd(1)
+        return writer.open("session", b"")
+    end
+    auto checked = AtomicInt32()
+    auto handler = func(s.ClientEvent event)
+        if event.kind == s.CLIENT_OPEN then
+            auto notice = event.notice()
+            assert not notice.HasChannel and not notice.HasReplyToken
+            assert not event.ownsChannel(0)
+            auto found, snapshot = event.lookup(0)
+            assert not found and not snapshot.Core.Initialized
+            assert event.reserveReplies(0, 1) == s.XSSH_ERROR_STATE
+            assert event.pending(0) == 0 and event.readable(0) == 0
+            auto output = Buffer(8)
+            assert output.resize(8)
+            auto read, size = event.read(0, output)
+            assert read == s.XSSH_ERROR_STATE and size == 0
+            assert event.write(0, b"abc") == s.XSSH_ERROR_STATE
+            assert event.flush(0) == s.XSSH_ERROR_STATE
+            assert event.adjust(0) == s.XSSH_ERROR_STATE
+            assert event.eof(0) == s.XSSH_ERROR_STATE and event.closeChannel(0) == s.XSSH_ERROR_STATE
+            assert event.send(b"") == s.XSSH_ERROR_STATE
+            assert event.build(builder) == s.XSSH_ERROR_STATE
+            auto code, local = event.openChannel(builder)
+            assert code == s.XSSH_ERROR_STATE and local == 0
+            auto accepted, invalid = event.acceptChannel()
+            assert accepted == s.XSSH_ERROR_STATE and invalid == 0
+            assert event.rejectChannel(1) == s.XSSH_ERROR_STATE
+            assert calls.load() == 0
+            checked.fetchAdd(1)
+        elseif event.kind == s.CLIENT_WAKE then
+            assert event.abort()
+        end
+    end
+    auto port = c_ushort(listener.localAddress().port)
+    auto client = s.Client.connect(engine, config, "demo", "127.0.0.1", port, handler, 1)
+    try
+        auto peer = listener.accept(15000)
+        try
+            int remaining = 14
+            auto input = Buffer(14)
+            while remaining > 0
+                auto bytesIn = peer.recv(remaining, 15000)
+                assert bytesIn.length > 0 and input.append(bytesIn)
+                remaining -= bytesIn.length
+            end
+            assert input.toBytes() == b"SSH-2.0-xssh\r\n"
+            assert client.wait(0) == 1 and client.wake()
+            assert client.wait(15000) == 0 and client.finished and not client.wake()
+            assert checked.load() == 1 and calls.load() == 0
+        finally
+            peer.close()
+        end
+    finally
+        client.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+    println("xssh client channel operations before ready and suppressed callbacks passed")
+    return 0
+end

@@ -1,0 +1,62 @@
+import "xssh" as s
+
+extern "SshSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xsshSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xsshWriterReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func message(s.ClientWriter writer) as bool
+    return writer.putByte(80) and writer.putString(b"test") and writer.putByte(1) and writer.putU32(7) and writer.putBytes(b"abc")
+end
+
+func session(s.ClientWriter writer) as bool
+    return writer.open("session", b"")
+end
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto valid, channel = s.Core.openInit(2, 128, 64, 16)
+    assert valid
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 2 then
+            auto code, size = s.ClientWriter.measureOpen(channel, session, 24)
+            assert code == 0 and size == 24
+        else
+            auto limit = c_size(scenario == 0 ? 17 : (scenario == 1 ? 16 : 4096))
+            auto status, length = s.ClientWriter.measure(message, limit)
+            if scenario == 1 then
+                assert status == s.XSSH_ERROR_SPACE and length == 0
+            else
+                assert status == 0 and length == 17
+            end
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    bool useC = args[1] == "c"
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "exact" or name == "short" or name == "open" or name == "default"
+    auto mode = c_int(name == "exact" ? 0 : (name == "short" ? 1 : (name == "open" ? 2 : 3)))
+    measure(useC, 1, mode)
+    measure(useC, count, mode)
+    return 0
+end

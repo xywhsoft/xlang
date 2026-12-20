@@ -55,7 +55,7 @@ func main(...) as int
     assert ok
     auto ready = sem(0, 1)
     auto handler = func(s.ClientEvent e)
-        if e.kind == s.CLIENT_OPEN then
+        if e.kind == s.CLIENT_WAKE then
             measure(e, useC, 1, mode)
             measure(e, useC, count, mode)
             assert ready.post()
@@ -65,6 +65,14 @@ func main(...) as int
     try
         auto peer = listener.accept(15000)
         try
+            // 先读完版本行，再把测量投递到原工作线程，减少接收连接产生的并发分配。
+            int remaining = 14
+            while remaining > 0
+                auto part = peer.recv(remaining, 15000)
+                assert part.length > 0
+                remaining -= part.length
+            end
+            assert stream.wake()
             assert ready.waitTimeout(15000)
             assert stream.stop() and stream.wait(15000) == 0
         finally

@@ -1756,3 +1756,55 @@ int xsshClientReference(XL6SshClientEvent* event, size_t count, int scenario, Ss
     sample->Reallocations -= before.Reallocations;
     return 1;
 }
+
+static xsshcode xsshWriterMessage(xsshwriter* writer, void* context)
+{
+    (void)context;
+    xsshcode code = xrtSshWriteByte(writer, 80);
+    if (code == XSSH_OK) code = xrtSshWriteString(writer, (xbytesview){(const uint8*)"test", 4});
+    if (code == XSSH_OK) code = xrtSshWriteByte(writer, 1);
+    if (code == XSSH_OK) code = xrtSshWriteU32(writer, 7);
+    if (code == XSSH_OK) code = xrtSshWriteBytes(writer, (xbytesview){(const uint8*)"abc", 3});
+    return code;
+}
+
+static xsshcode xsshWriterOpen(xsshwriter* writer, const xsshchannelcore* channel, void* context)
+{
+    (void)context;
+    return xrtSshChannelOpenWrite(writer, (xstrview){"session", 7}, channel->Local,
+        channel->Window.ReceiveWindow, channel->Window.ReceiveMaxPacket, (xbytesview){0});
+}
+
+int xsshWriterReference(size_t count, int scenario, SshSample* sample)
+{
+    xsshchannelcore core;
+    if (!xrtSshChannelCoreOpenInit(&core, 2, 128, 64, 16)) return 0;
+    xsshclientbuildproc message = xsshWriterMessage;
+    xsshclientchannelopenproc open = xsshWriterOpen;
+    SshSample before;
+    xsshSampleHeap(&before);
+    double started = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        uint8 scratch[XSSH_CLIENT_CONTROL_INITIAL_DEFAULT];
+        size_t limit = scenario == 0 ? 17 : (scenario == 1 ? 16 : (scenario == 2 ? 24 : sizeof(scratch)));
+        xsshwriter writer;
+        if (!xrtSshWriterInit(&writer, scratch, limit)) return 0;
+        xsshcode code;
+        if (scenario == 2) {
+            if (xrtSshChannelCorePhase(&core) != XSSH_CHANNEL_CORE_OPENING) return 0;
+            code = open(&writer, &core, NULL);
+        } else {
+            code = message(&writer, NULL);
+        }
+        xrtSecureZero(scratch, limit);
+        if (scenario == 1) {
+            if (code != XSSH_ERROR_SPACE) return 0;
+        } else if (code != XSSH_OK || writer.Size != (scenario == 2 ? 24u : 17u)) return 0;
+    }
+    double elapsed = xrtTimer() - started;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return 1;
+}

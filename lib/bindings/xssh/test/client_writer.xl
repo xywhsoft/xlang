@@ -1,0 +1,34 @@
+import "xssh" as s
+
+func main(...) as int
+    auto valid, channel = s.Core.openInit(2, 128, 64, 16)
+    assert valid
+    auto calls = AtomicInt32()
+    auto build = func(s.ClientWriter writer) as bool
+        calls.fetchAdd(1)
+        return writer.putByte(80) and writer.putString(b"test") and writer.putByte(1) and writer.putU32(7) and writer.putBytes(b"abc")
+    end
+    for budget in range(1, 17)
+        auto code, size = s.ClientWriter.measure(build, c_size(budget))
+        assert code == s.XSSH_ERROR_SPACE and size == 0
+    end
+    auto ok, exact = s.ClientWriter.measure(build, 17)
+    assert ok == 0 and exact == 17
+    auto bad, nothing = s.ClientWriter.measure(build, 4097)
+    assert bad == s.XSSH_ERROR_ARGUMENT and nothing == 0
+    auto zero, unused = s.ClientWriter.measure(build, 0)
+    assert zero == s.XSSH_ERROR_ARGUMENT and unused == 0 and calls.load() == 17
+    auto open = func(s.ClientWriter writer) as bool
+        return writer.open("session", b"")
+    end
+    auto wrong, count = s.ClientWriter.measure(open)
+    assert wrong == s.XSSH_ERROR_STATE and count == 0
+    auto validOpen, length = s.ClientWriter.measureOpen(channel, open, 24)
+    assert validOpen == 0 and length == 24
+    auto aborted, ignored = s.ClientWriter.measure(func(s.ClientWriter writer) as bool
+        return false
+    end)
+    assert aborted == s.XSSH_ERROR_CALLBACK and ignored == 0
+    println("xssh client builder exact space, callback failure, closure and open context passed")
+    return 0
+end

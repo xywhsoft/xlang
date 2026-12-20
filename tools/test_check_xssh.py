@@ -74,8 +74,8 @@ class WireMapping(unittest.TestCase):
                                             ssh.connection_session(functions) | ssh.session_core(functions) | ssh.transport_tcp(functions) | ssh.session_tcp(functions) | ssh.session_reader(functions) | ssh.identity(functions) | ssh.client_core(functions) | ssh.session_stream(functions) |
                                             {key: value for key, value in ssh.client(functions).items()
                                              if key.removeprefix("xrtSshClient") not in PENDING}))
-        self.assertEqual(len(mapping), 555)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 856)
+        self.assertEqual(len(mapping), 565)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 867)
         self.assertEqual(sum(row["direct"] for row in mapping.values()), 38)
         self.assertEqual(len(constants), 443)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
@@ -163,6 +163,84 @@ class WireMapping(unittest.TestCase):
 
     def test_managed_client_abort(self):
         self.reject("native/client.c", "event->kind == CLIENT_CLOSE) return false", "false) return false")
+
+    def test_client_channel_writer_scope(self):
+        self.reject("src/client.xl", "class ClientWriter @header(\"xlang_xssh_client.h\") @lifetime(\"callback\")", "class ClientWriter @header(\"xlang_xssh_client.h\") @lifetime(\"owned\")")
+
+    def test_client_channel_writer_binding(self):
+        self.reject("src/client.xl", "@c_sync_callback(1,-1", "@c_sync_callback(0,-1")
+
+    def test_client_channel_channel_size(self):
+        self.reject("src/client.xl", "int64 local=-1", "c_uint local=0")
+
+    def test_client_channel_builder(self):
+        self.reject("src/client.xl", "@c_outputs(-1,3) func openChannel", "@c_outputs(-1,2) func openChannel")
+
+    def test_client_channel_notice_id(self):
+        self.reject("native/client.c", "notice->Channel ? notice->Channel->Core.Local : 0", "0")
+
+    def test_client_channel_notification(self):
+        self.reject("native/client.c", "notice->HasReplyToken", "true")
+
+    def test_client_channel_ready(self):
+        self.reject("native/client.c", "!event->client->building &&", "true &&")
+
+    def test_client_channel_owner(self):
+        self.reject("native/client.c", "xrtSshClientOwnsChannel(client, channel)", "true")
+
+    def test_client_channel_channel_get(self):
+        self.reject("native/client.c", "xrtSshChannelsGet(channels, local)", "NULL")
+
+    def test_client_channel_callback(self):
+        self.reject("native/client.c", "builder->client->building = true", "builder->client->building = false")
+
+    def test_client_channel_callback_err(self):
+        self.reject("native/client.c", "wrapper.code != XSSH_OK", "false")
+
+    def test_client_channel_callback_ret(self):
+        self.reject("native/client.c", "return ok ? XSSH_OK : XSSH_ERROR_CALLBACK", "return XSSH_OK")
+
+    def test_client_channel_budget(self):
+        self.reject("native/client.c", "limit > sizeof(scratch)", "false")
+
+    def test_client_channel_wipe(self):
+        self.reject("native/client.c", "xrtSecureZero(scratch, limit)", "(void)limit")
+
+    def test_client_channel_snapshot(self):
+        self.reject("native/client.c", "measureClient(&snapshot", "measureClient(channel")
+
+    def test_client_channel_truncation(self):
+        self.reject("native/client.c", "local > UINT32_MAX", "false")
+
+    def test_client_channel_missing_id(self):
+        self.reject("native/client.c", "local >= 0 && !channel", "false")
+
+    def test_client_channel_global_queue(self):
+        self.reject("native/client.c", "channelReply ? &channel->Replies : NULL", "&channel->Replies")
+
+    def test_client_channel_payload(self):
+        self.reject("native/client.c", "client->Stream.Session.Session.WritePayload = (xbytesview){0}", "(void)client")
+
+    def test_client_channel_open(self):
+        self.reject("native/client.c", "xrtSshClientChannelOpen(&event->client->value", "xrtSshClientChannelAccept(&event->client->value")
+
+    def test_client_channel_kind(self):
+        self.reject("native/client.c", "XSSH_CONNECTION_PACKET_CHANNEL_OPEN", "0")
+
+    def test_client_channel_reject(self):
+        self.reject("native/client.c", "xrtSshClientChannelReject", "xrtSshClientChannelAccept")
+
+    def test_client_channel_window(self):
+        self.reject("native/client.c", "channel->Window.ReceiveWindow, channel->Window.ReceiveMaxPacket", "0, 0")
+
+    def test_client_channel_first_error(self):
+        self.reject("native/client.c", "target->code = xrtSshWriteByte(", "xrtSshWriteByte(")
+
+    def test_client_channel_data_read(self):
+        self.reject("native/client.c", "xrtSshChannelIoRead(&channel->Io, stream, output, capacity, read)", "XSSH_OK")
+
+    def test_client_channel_data_write(self):
+        self.reject("native/client.c", "xrtSshChannelIoWrite(&channel->Io, stream, payload.Data, payload.Size)", "XSSH_OK")
 
     def test_io_stream_width(self):
         self.reject("src/channel_io.xl", "readable(c_uint stream)", "readable(c_uchar stream)")

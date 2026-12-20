@@ -65,7 +65,7 @@ static void clientData(xsshclient* client, xsshchannel* channel, xsshchanneliost
 {
     (void)client;
     clientNotify((XL6SshClientEvent){.client = raw, .kind = CLIENT_DATA,
-        .channel = channel, .value = (int)stream});
+        .notice = {.HasChannel = true, .Local = channel->Core.Local}, .value = (int)stream});
 }
 
 static void clientRekey(xsshclient* client, xsshrekeydecision decision, void* raw)
@@ -121,14 +121,17 @@ static void clientChannel(xsshclient* client, const xsshclientchannelnotice* not
 {
     (void)client;
     clientNotify((XL6SshClientEvent){.client = raw, .kind = CLIENT_CHANNEL,
-        .notice = notice, .channel = notice->Channel, .value = (int)notice->Event});
+        .notice = {.Local = notice->Channel ? notice->Channel->Core.Local : 0,
+                   .Reason = notice->Reason, .ReplyToken = notice->ReplyToken, .Incoming = notice->Incoming,
+                   .HasChannel = notice->Channel != NULL, .HasReplyToken = notice->HasReplyToken},
+        .value = (int)notice->Event});
 }
 
 static void clientGlobal(xsshclient* client, const xsshclientglobalnotice* notice, void* raw)
 {
     (void)client;
     clientNotify((XL6SshClientEvent){.client = raw, .kind = CLIENT_GLOBAL,
-        .global = notice, .value = (int)notice->Event});
+        .notice = {.HasReplyToken = true, .ReplyToken = notice->ReplyToken}, .value = (int)notice->Event});
 }
 
 static const xsshclientevents clientEvents = {
@@ -246,6 +249,7 @@ bool xl6SshClientFinished(XL6SshClient* self)
     return xl6SshStreamFinished(&self->link);
 }
 
+
 uint32 xl6SshClientKind(XL6SshClientEvent* event)
 {
     return event->kind;
@@ -301,7 +305,7 @@ size_t xl6SshClientGlobalReplies(XL6SshClientEvent* event)
 
 int xl6SshClientGlobalReplyReserve(XL6SshClientEvent* event, size_t capacity)
 {
-    if (event->kind == CLIENT_PACKET || event->kind == CLIENT_CLOSE) return XSSH_ERROR_STATE;
+    if (event->client->building || event->kind == CLIENT_PACKET || event->kind == CLIENT_CLOSE) return XSSH_ERROR_STATE;
     if (capacity > event->client->value.Config.GlobalReplyLimit) return XSSH_ERROR_SPACE;
     return xrtSshClientGlobalReplyReserve(&event->client->value, capacity);
 }
@@ -415,24 +419,283 @@ bool xl6SshClientDecide(XL6SshClientEvent* event, uint32 decision)
 
 int xl6SshClientPacketAccept(XL6SshClientEvent* event)
 {
-    if (event->kind != CLIENT_WAKE) return XSSH_ERROR_STATE;
+    if (event->client->building || event->kind != CLIENT_WAKE) return XSSH_ERROR_STATE;
     return xrtSshClientPacketAccept(&event->client->value);
 }
 
 int xl6SshClientPacketReject(XL6SshClientEvent* event)
 {
-    if (event->kind != CLIENT_WAKE) return XSSH_ERROR_STATE;
+    if (event->client->building || event->kind != CLIENT_WAKE) return XSSH_ERROR_STATE;
     return xrtSshClientPacketReject(&event->client->value);
 }
 
 int xl6SshClientPacketRetry(XL6SshClientEvent* event)
 {
-    if (event->kind != CLIENT_WAKE) return XSSH_ERROR_STATE;
+    if (event->client->building || event->kind != CLIENT_WAKE) return XSSH_ERROR_STATE;
     return xrtSshClientPacketRetry(&event->client->value);
 }
 
 bool xl6SshClientAbort(XL6SshClientEvent* event)
 {
-    if (event->kind == CLIENT_PACKET || event->kind == CLIENT_CLOSE) return false;
+    if (event->client->building || event->kind == CLIENT_PACKET || event->kind == CLIENT_CLOSE) return false;
     return xrtSshClientAbort(&event->client->value);
+}
+
+/* Copy notice fields before user code can advance the driver. Channel
+ * numbers are always resolved against the client on its owning worker. */
+void xl6SshClientNotice(XL6SshClientEvent* event, XL6SshClientNotice* result)
+{
+    *result = event->notice;
+}
+
+static bool clientWritable(XL6SshClientEvent* event)
+{
+    return !event->client->building && xrtSshClientState(&event->client->value) == XSSH_CLIENT_READY &&
+        (event->kind == CLIENT_READY || event->kind == CLIENT_WAKE || event->kind == CLIENT_CHANNEL ||
+         event->kind == CLIENT_GLOBAL || event->kind == CLIENT_DATA || event->kind == CLIENT_DRAIN ||
+         event->kind == CLIENT_LOW_WATER);
+}
+
+static xsshchannel* clientChannelAt(XL6SshClientEvent* event, uint32 local)
+{
+    xsshclient* client = &event->client->value;
+    xsshchannels* channels = xrtSshClientChannels(client);
+    xsshchannel* channel = channels ? xrtSshChannelsGet(channels, local) : NULL;
+    return channel && xrtSshClientOwnsChannel(client, channel) ? channel : NULL;
+}
+
+bool xl6SshClientOwnsChannel(XL6SshClientEvent* event, uint32 local)
+{
+    return clientChannelAt(event, local) != NULL;
+}
+
+void xl6SshClientLookup(XL6SshClientEvent* event, uint32 local, bool* found, XL6SshChannelInfo* snapshot)
+{
+    xsshchannel* channel = clientChannelAt(event, local);
+    *snapshot = (XL6SshChannelInfo){0};
+    *found = channel && xl6SshChannelInfo(channel, snapshot) == 0;
+}
+
+int xl6SshClientReserve(XL6SshClientEvent* event, uint32 local, size_t capacity)
+{
+    if (!clientWritable(event)) return XSSH_ERROR_STATE;
+    xsshchannel* channel = clientChannelAt(event, local);
+    return channel ? xrtSshChannelReplyReserve(channel, capacity) : XSSH_ERROR_ARGUMENT;
+}
+
+size_t xl6SshClientWriterSpace(XL6SshClientWriter* target)
+{
+    return xrtSshWriterRemaining(target->writer);
+}
+
+bool xl6SshClientWriterByte(XL6SshClientWriter* target, uint8 value)
+{
+    if (target->code == XSSH_OK) target->code = xrtSshWriteByte(target->writer, value);
+    return target->code == XSSH_OK;
+}
+
+bool xl6SshClientWriterU32(XL6SshClientWriter* target, uint32 value)
+{
+    if (target->code == XSSH_OK) target->code = xrtSshWriteU32(target->writer, value);
+    return target->code == XSSH_OK;
+}
+
+bool xl6SshClientWriterString(XL6SshClientWriter* target, xbytesview value)
+{
+    if (target->code == XSSH_OK) target->code = xrtSshWriteString(target->writer, value);
+    return target->code == XSSH_OK;
+}
+
+bool xl6SshClientWriterBytes(XL6SshClientWriter* target, xbytesview value)
+{
+    if (target->code == XSSH_OK) target->code = xrtSshWriteBytes(target->writer, value);
+    return target->code == XSSH_OK;
+}
+
+bool xl6SshClientWriterOpen(XL6SshClientWriter* target, xstrview type, xbytesview fields)
+{
+    const xsshchannelcore* channel = target->channel;
+    if (target->code == XSSH_OK) {
+        target->code = channel ? xrtSshChannelOpenWrite(target->writer, type, channel->Local,
+            channel->Window.ReceiveWindow, channel->Window.ReceiveMaxPacket, fields) : XSSH_ERROR_STATE;
+    }
+    return target->code == XSSH_OK;
+}
+
+typedef struct XL6SshClientBuilder {
+    XL6SshClient* client;
+    XL6SshClientBuild write;
+    void* data;
+} XL6SshClientBuilder;
+
+static xsshcode buildClientOpen(xsshwriter* writer, const xsshchannelcore* channel, void* raw)
+{
+    XL6SshClientBuilder* builder = raw;
+    XL6SshClientWriter wrapper = {writer, channel, XSSH_OK};
+    if (builder->client) builder->client->building = true;
+    bool ok = builder->write(&wrapper, builder->data);
+    if (builder->client) builder->client->building = false;
+    if (wrapper.code != XSSH_OK) return wrapper.code;
+    return ok ? XSSH_OK : XSSH_ERROR_CALLBACK;
+}
+
+static xsshcode buildClientMessage(xsshwriter* writer, void* raw)
+{
+    return buildClientOpen(writer, NULL, raw);
+}
+
+static int clientOutput(XL6SshClientEvent* event, xbytesview payload, XL6SshClientBuilder* builder,
+    int64 local, bool channelReply, uint64 token)
+{
+    if (!clientWritable(event)) return XSSH_ERROR_STATE;
+    if (local < -1 || local > UINT32_MAX) return XSSH_ERROR_ARGUMENT;
+    xsshclient* client = &event->client->value;
+    xsshchannel* channel = local < 0 ? NULL : clientChannelAt(event, (uint32)local);
+    if (local >= 0 && !channel) return XSSH_ERROR_ARGUMENT;
+    /* Session owns the global queue. Only channel requests supply an explicit one. */
+    if (channelReply && !channel) return XSSH_ERROR_ARGUMENT;
+    xsshreplyqueue* replies = channelReply ? &channel->Replies : NULL;
+    if (builder) return xrtSshClientBuild(client, buildClientMessage, builder, channel, replies, token);
+    int code = xrtSshClientSend(client, payload, channel, replies, token);
+    /* The transport owns the bound packet. Do not retain a caller view
+     * across backpressure, even if WriteCommit will only clear the view. */
+    if (code == XSSH_OK && client->Stream.Session.Session.WriteBound)
+        client->Stream.Session.Session.WritePayload = (xbytesview){0};
+    return code;
+}
+
+int xl6SshClientSend(XL6SshClientEvent* event, xbytesview payload, int64 local, bool channelReply, uint64 token)
+{
+    return clientOutput(event, payload, NULL, local, channelReply, token);
+}
+
+int xl6SshClientBuild(XL6SshClientEvent* event, XL6SshClientBuild write, void* data, int64 local, bool channelReply, uint64 token)
+{
+    if (!write) return XSSH_ERROR_ARGUMENT;
+    XL6SshClientBuilder builder = {event->client, write, data};
+    return clientOutput(event, (xbytesview){0}, &builder, local, channelReply, token);
+}
+
+int xl6SshClientChannelOpen(XL6SshClientEvent* event, XL6SshClientBuild write, void* data, uint32* local)
+{
+    *local = 0;
+    if (!clientWritable(event)) return XSSH_ERROR_STATE;
+    if (!write) return XSSH_ERROR_ARGUMENT;
+    XL6SshClientBuilder builder = {event->client, write, data};
+    xsshchannel* channel = NULL;
+    int code = xrtSshClientChannelOpen(&event->client->value, buildClientOpen, &builder, &channel);
+    if (code == XSSH_OK) *local = channel->Core.Local;
+    return code;
+}
+
+static const xsshchannelopen* clientIncoming(XL6SshClientEvent* event)
+{
+    if (event->client->building) return NULL;
+    if (event->kind == CLIENT_PACKET) return event->client->value.OpenCurrent;
+    if (event->kind != CLIENT_WAKE) return NULL;
+    const xsshsessiontcppacket* packet = xrtSshSessionStreamPacket(xrtSshClientStream(&event->client->value));
+    if (!packet || packet->Session.Kind != XSSH_SESSION_PACKET_CONNECTION ||
+        packet->Session.Message.Connection.Kind != XSSH_CONNECTION_PACKET_CHANNEL_OPEN) return NULL;
+    return &packet->Session.Message.Connection.Message.ChannelOpen;
+}
+
+int xl6SshClientChannelAccept(XL6SshClientEvent* event, uint32* local)
+{
+    *local = 0;
+    const xsshchannelopen* incoming = clientIncoming(event);
+    if (!incoming) return XSSH_ERROR_STATE;
+    xsshchannel* channel = NULL;
+    int code = xrtSshClientChannelAccept(&event->client->value, incoming, &channel);
+    if (code == XSSH_OK) *local = channel->Core.Local;
+    return code;
+}
+
+int xl6SshClientChannelReject(XL6SshClientEvent* event, uint32 reason)
+{
+    const xsshchannelopen* incoming = clientIncoming(event);
+    return incoming ? xrtSshClientChannelReject(&event->client->value, incoming, reason) : XSSH_ERROR_STATE;
+}
+
+/* Try a builder against a bounded local window. A partial payload is
+ * neither returned nor exposed across the synchronous callback. */
+static int measureClient(const xsshchannelcore* channel, XL6SshClientBuild write, void* data, size_t limit, size_t* size)
+{
+    uint8 scratch[XSSH_CLIENT_CONTROL_INITIAL_DEFAULT];
+    xsshwriter writer;
+    *size = 0;
+    if (!write || !limit || limit > sizeof(scratch) || !xrtSshWriterInit(&writer, scratch, limit))
+        return XSSH_ERROR_ARGUMENT;
+    XL6SshClientBuilder builder = {NULL, write, data};
+    int code = buildClientOpen(&writer, channel, &builder);
+    xrtSecureZero(scratch, limit);
+    if (code == XSSH_OK) *size = writer.Size;
+    return code;
+}
+
+int xl6SshClientMeasure(XL6SshClientBuild write, void* data, size_t limit, size_t* size)
+{
+    return measureClient(NULL, write, data, limit, size);
+}
+
+int xl6SshClientMeasureOpen(const xsshchannelcore* channel, XL6SshClientBuild write, void* data, size_t limit, size_t* size)
+{
+    *size = 0;
+    if (!channel || xrtSshChannelCorePhase(channel) != XSSH_CHANNEL_CORE_OPENING) return XSSH_ERROR_STATE;
+    xsshchannelcore snapshot = *channel;
+    return measureClient(&snapshot, write, data, limit, size);
+}
+
+size_t xl6SshClientReadable(XL6SshClientEvent* event, uint32 local, uint32 stream)
+{
+    xsshchannel* channel = clientChannelAt(event, local);
+    return channel ? xrtSshChannelIoReadable(&channel->Io, stream) : 0;
+}
+
+int xl6SshClientRead(XL6SshClientEvent* event, uint32 local, void* output, size_t capacity, uint32 stream, size_t* read)
+{
+    *read = 0;
+    if (!clientWritable(event)) return XSSH_ERROR_STATE;
+    xsshchannel* channel = clientChannelAt(event, local);
+    return channel ? xrtSshChannelIoRead(&channel->Io, stream, output, capacity, read) : XSSH_ERROR_ARGUMENT;
+}
+
+int xl6SshClientWrite(XL6SshClientEvent* event, uint32 local, xbytesview payload, uint32 stream)
+{
+    if (!clientWritable(event)) return XSSH_ERROR_STATE;
+    xsshchannel* channel = clientChannelAt(event, local);
+    return channel ? xrtSshChannelIoWrite(&channel->Io, stream, payload.Data, payload.Size) : XSSH_ERROR_ARGUMENT;
+}
+
+size_t xl6SshClientPending(XL6SshClientEvent* event, uint32 local, uint32 stream)
+{
+    xsshchannel* channel = clientChannelAt(event, local);
+    return channel ? xrtSshChannelIoQueued(&channel->Io, stream) : 0;
+}
+
+int xl6SshClientChannelFlush(XL6SshClientEvent* event, uint32 local, uint32 stream)
+{
+    if (!clientWritable(event)) return XSSH_ERROR_STATE;
+    xsshchannel* channel = clientChannelAt(event, local);
+    return channel ? xrtSshClientChannelFlush(&event->client->value, channel, stream) : XSSH_ERROR_ARGUMENT;
+}
+
+int xl6SshClientChannelAdjust(XL6SshClientEvent* event, uint32 local)
+{
+    if (!clientWritable(event)) return XSSH_ERROR_STATE;
+    xsshchannel* channel = clientChannelAt(event, local);
+    return channel ? xrtSshClientChannelAdjust(&event->client->value, channel) : XSSH_ERROR_ARGUMENT;
+}
+
+int xl6SshClientChannelEof(XL6SshClientEvent* event, uint32 local)
+{
+    if (!clientWritable(event)) return XSSH_ERROR_STATE;
+    xsshchannel* channel = clientChannelAt(event, local);
+    return channel ? xrtSshClientChannelEof(&event->client->value, channel) : XSSH_ERROR_ARGUMENT;
+}
+
+int xl6SshClientChannelClose(XL6SshClientEvent* event, uint32 local)
+{
+    if (!clientWritable(event)) return XSSH_ERROR_STATE;
+    xsshchannel* channel = clientChannelAt(event, local);
+    return channel ? xrtSshClientChannelClose(&event->client->value, channel) : XSSH_ERROR_ARGUMENT;
 }

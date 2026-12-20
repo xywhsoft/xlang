@@ -1,0 +1,15 @@
+import "xssh" as s
+
+// 同一个函数也可以交给已就绪客户端的 event.build。
+func buildRequest(s.ClientWriter writer) as bool
+    return writer.putByte(80) and writer.putString(b"example@local") and writer.putByte(1)
+end
+
+func main(...) as int
+    // 先用小窗口演示空间不足。失败时不会返回半条报文的长度。
+    auto small, used = s.ClientWriter.measure(buildRequest, 8)
+    println(small == s.XSSH_ERROR_SPACE, used)
+    auto status, length = s.ClientWriter.measure(buildRequest)
+    println(status == 0, length)
+    return 0
+end

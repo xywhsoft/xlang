@@ -16,12 +16,27 @@ typedef struct XL6SshClientConfig {
     size_t GlobalReplyLimit;
 } XL6SshClientConfig;
 
+typedef struct XL6SshClientNotice {
+    uint64 ReplyToken;
+    uint32 Local, Reason;
+    bool HasChannel, HasReplyToken, Incoming;
+} XL6SshClientNotice;
+
+typedef struct XL6SshClientWriter {
+    xsshwriter* writer;
+    const xsshchannelcore* channel;
+    xsshcode code;
+} XL6SshClientWriter;
+
+typedef bool (*XL6SshClientBuild)(XL6SshClientWriter*, void*);
+
 struct XL6SshClient {
     XL6SshStream link;
     xsshclient value;
     XL6SshClientHandler handler;
     bool authenticating;
     bool retryAuth;
+    bool building;
 };
 
 struct XL6SshClientEvent {
@@ -31,9 +46,7 @@ struct XL6SshClientEvent {
     size_t queued;
     const xsshsessiontcppacket* packet;
     xsshsessionstreamdecision decision;
-    xsshchannel* channel;
-    const xsshclientchannelnotice* notice;
-    const xsshclientglobalnotice* global;
+    XL6SshClientNotice notice;
 };
 
 void xl6SshClientConfigInit(bool* ok, XL6SshClientConfig* output);
@@ -71,5 +84,31 @@ int xl6SshClientPacketAccept(XL6SshClientEvent* event);
 int xl6SshClientPacketReject(XL6SshClientEvent* event);
 int xl6SshClientPacketRetry(XL6SshClientEvent* event);
 bool xl6SshClientAbort(XL6SshClientEvent* event);
+
+void xl6SshClientNotice(XL6SshClientEvent* event, XL6SshClientNotice* result);
+bool xl6SshClientOwnsChannel(XL6SshClientEvent* event, uint32 local);
+void xl6SshClientLookup(XL6SshClientEvent* event, uint32 local, bool* found, XL6SshChannelInfo* snapshot);
+int xl6SshClientReserve(XL6SshClientEvent* event, uint32 local, size_t capacity);
+size_t xl6SshClientWriterSpace(XL6SshClientWriter* target);
+bool xl6SshClientWriterByte(XL6SshClientWriter* target, uint8 value);
+bool xl6SshClientWriterU32(XL6SshClientWriter* target, uint32 value);
+bool xl6SshClientWriterString(XL6SshClientWriter* target, xbytesview value);
+bool xl6SshClientWriterBytes(XL6SshClientWriter* target, xbytesview value);
+bool xl6SshClientWriterOpen(XL6SshClientWriter* target, xstrview type, xbytesview fields);
+int xl6SshClientSend(XL6SshClientEvent* event, xbytesview payload, int64 local, bool channelReply, uint64 token);
+int xl6SshClientBuild(XL6SshClientEvent* event, XL6SshClientBuild write, void* data, int64 local, bool channelReply, uint64 token);
+int xl6SshClientChannelOpen(XL6SshClientEvent* event, XL6SshClientBuild write, void* data, uint32* local);
+int xl6SshClientChannelAccept(XL6SshClientEvent* event, uint32* local);
+int xl6SshClientChannelReject(XL6SshClientEvent* event, uint32 reason);
+int xl6SshClientMeasure(XL6SshClientBuild write, void* data, size_t limit, size_t* size);
+int xl6SshClientMeasureOpen(const xsshchannelcore* channel, XL6SshClientBuild write, void* data, size_t limit, size_t* size);
+size_t xl6SshClientReadable(XL6SshClientEvent* event, uint32 local, uint32 stream);
+int xl6SshClientRead(XL6SshClientEvent* event, uint32 local, void* output, size_t capacity, uint32 stream, size_t* read);
+int xl6SshClientWrite(XL6SshClientEvent* event, uint32 local, xbytesview payload, uint32 stream);
+size_t xl6SshClientPending(XL6SshClientEvent* event, uint32 local, uint32 stream);
+int xl6SshClientChannelFlush(XL6SshClientEvent* event, uint32 local, uint32 stream);
+int xl6SshClientChannelAdjust(XL6SshClientEvent* event, uint32 local);
+int xl6SshClientChannelEof(XL6SshClientEvent* event, uint32 local);
+int xl6SshClientChannelClose(XL6SshClientEvent* event, uint32 local);
 
 #endif

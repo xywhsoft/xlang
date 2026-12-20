@@ -6,8 +6,7 @@ import re
 EVENTS = ["Open", "Ready", "HostKey", "Authenticate", "Packet", "Data", "Rekey", "Error", "End",
           "HighWater", "LowWater", "Drain", "Close", "Channel", "Global"]
 CLIENT_FIELDS = ["xsshclientevents." + name for name in EVENTS]
-PENDING = {"Attach", "OwnsChannel", "ChannelAccept", "ChannelReject", "Send", "Build", "ChannelOpen",
-           "ChannelFlush", "ChannelAdjust", "ChannelEof", "ChannelClose"}
+PENDING = {"Attach"}
 
 
 def client(items):
@@ -27,6 +26,15 @@ def client_api(table):
     if layout != ("xsshclientcoreconfig Core, xsshchannelsconfig Channels, int64 ReadyTimeout, "
                   "size_t ControlInitial, size_t ControlLimit, size_t GlobalReplyLimit"):
         raise ValueError("review XSSH client config layout")
+    callbacks = client(table["callbacks"])
+    if set(callbacks) != {"xsshclientbuildproc", "xsshclientchannelopenproc"}:
+        raise ValueError("review XSSH client builder callbacks")
+    for name, layout in (
+            ("xsshclientchannelnotice", "xsshchannel* Channel, uint64 ReplyToken, uint32 Reason, "
+             "xsshclientchannelevent Event, bool HasReplyToken, bool Incoming"),
+            ("xsshclientglobalnotice", "uint64 ReplyToken, xsshclientglobalevent Event")):
+        if ", ".join(records[name][0]["fieldDeclarations"]) != layout:
+            raise ValueError("review XSSH client notice layout")
     tags = {name: int(row["declaration"].split()[-1]) for name, (row,) in client(table["enumerators"]).items()}
     for name, (row,) in client(table["macros"]).items():
         value = row["declaration"].split()[-1]
@@ -42,6 +50,9 @@ def client_api(table):
         "ConfigInit": "ConfigInit", "Init": "Connect", "Clear": "Close", "NetEvents": "Connect", "NetData": "Connect",
         "State": "State", "IsCurrent": "IsCurrent", "Stream": "Stream", "Session": "Session", "Reader": "Reader",
         "Channels": "Channels", "GlobalReplies": "GlobalReplies", "GlobalReplyReserve": "GlobalReplyReserve",
+        "Send": "Send", "Build": "Build", "ChannelOpen": "ChannelOpen", "ChannelAccept": "ChannelAccept",
+        "ChannelReject": "ChannelReject", "OwnsChannel": "OwnsChannel Lookup", "ChannelFlush": "ChannelFlush",
+        "ChannelAdjust": "ChannelAdjust", "ChannelEof": "ChannelEof", "ChannelClose": "ChannelClose",
         "Continue": "Password Identity", "HostKeyAccept": "HostKeyAccept", "HostKeyReject": "HostKeyReject",
         "PacketAccept": "PacketAccept", "PacketReject": "PacketReject", "PacketRetry": "PacketRetry", "Abort": "Abort",
     }
@@ -75,7 +86,7 @@ def client_mapping(package, table):
         raise ValueError("review XSSH client event dispatch")
 
     def check(fn, *fragments):
-        group = re.search(r"\n(?:static )?\w+\*? " + fn + r"\(.*?\n\}", impl, re.S)
+        group = re.search(r"\n(?:static )?(?:const )?\w+\*? " + fn + r"\(.*?\n\}", impl, re.S)
         method = " ".join(group[0].split()) if group else ""
         position = 0
         for fragment in fragments:
@@ -121,6 +132,36 @@ def client_mapping(package, table):
     for action in ("Accept", "Reject", "Retry"):
         check("xl6SshClientPacket" + action, "event->kind != CLIENT_WAKE", "xrtSshClientPacket" + action)
     check("xl6SshClientAbort", "event->kind == CLIENT_PACKET || event->kind == CLIENT_CLOSE", "xrtSshClientAbort(")
+    check("clientChannel", "notice->Channel ? notice->Channel->Core.Local : 0", ".Reason = notice->Reason",
+          ".ReplyToken = notice->ReplyToken", ".HasReplyToken = notice->HasReplyToken")
+    check("clientGlobal", ".HasReplyToken = true", ".ReplyToken = notice->ReplyToken")
+    check("clientWritable", "!event->client->building", "== XSSH_CLIENT_READY", "event->kind == CLIENT_WAKE")
+    check("clientChannelAt", "xrtSshChannelsGet(channels, local)", "xrtSshClientOwnsChannel(client, channel)")
+    check("buildClientOpen", "builder->client->building = true", "builder->write(&wrapper, builder->data)",
+          "builder->client->building = false", "wrapper.code != XSSH_OK", "XSSH_ERROR_CALLBACK")
+    check("measureClient", "!limit || limit > sizeof(scratch)", "buildClientOpen(&writer, channel, &builder)",
+          "xrtSecureZero(scratch, limit)", "if (code == XSSH_OK) *size = writer.Size")
+    check("xl6SshClientMeasureOpen", "xrtSshChannelCorePhase(channel) != XSSH_CHANNEL_CORE_OPENING",
+          "xsshchannelcore snapshot = *channel", "measureClient(&snapshot")
+    check("clientOutput", "!clientWritable(event)", "local < -1 || local > UINT32_MAX",
+          "local >= 0 && !channel", "channelReply && !channel", "channelReply ? &channel->Replies : NULL",
+          "xrtSshClientBuild(client, buildClientMessage, builder", "xrtSshClientSend(client, payload",
+          "code == XSSH_OK && client->Stream.Session.Session.WriteBound",
+          "client->Stream.Session.Session.WritePayload = (xbytesview){0}")
+    check("xl6SshClientChannelOpen", "!clientWritable(event)", "xrtSshClientChannelOpen(",
+          "if (code == XSSH_OK) *local = channel->Core.Local")
+    check("clientIncoming", "if (event->client->building)", "event->client->value.OpenCurrent",
+          "event->kind != CLIENT_WAKE", "XSSH_SESSION_PACKET_CONNECTION", "XSSH_CONNECTION_PACKET_CHANNEL_OPEN")
+    for action in ("Accept", "Reject"):
+        check("xl6SshClientChannel" + action, "clientIncoming(event)", "xrtSshClientChannel" + action)
+    for action in ("ChannelFlush", "ChannelEof", "ChannelClose", "ChannelAdjust", "Write", "Read", "Reserve"):
+        check("xl6SshClient" + action, "!clientWritable(event)", "clientChannelAt(event, local)")
+    check("xl6SshClientRead", "*read = 0", "xrtSshChannelIoRead(&channel->Io, stream, output, capacity, read)")
+    check("xl6SshClientWrite", "xrtSshChannelIoWrite(&channel->Io, stream, payload.Data, payload.Size)")
+    for method in ("String", "Bytes", "U32", "Byte"):
+        check("xl6SshClientWriter" + method, "target->code == XSSH_OK", "target->code = xrtSshWrite" + method)
+    check("xl6SshClientWriterOpen", "channel ? xrtSshChannelOpenWrite", "channel->Local",
+          "channel->Window.ReceiveWindow, channel->Window.ReceiveMaxPacket", "XSSH_ERROR_STATE")
     return mapping, tags
 
 
@@ -150,6 +191,29 @@ export extern "XL6SshClientConfig" struct ClientConfig @header("xlang_xssh_clien
     c_size GlobalReplyLimit
 end
 
+export extern "XL6SshClientNotice" struct ClientNotice @header("xlang_xssh_client.h")
+    uint64 ReplyToken
+    c_uint Local
+    c_uint Reason
+    bool HasChannel
+    bool HasReplyToken
+    bool Incoming
+end
+
+export extern "XL6SshClientWriter*" class ClientWriter @header("xlang_xssh_client.h") @lifetime("callback")
+    native point handle
+    static extern "xl6SshClientMeasure" @no_raise @c_sync_callback(0,-1,0,"last","xlang_xssh_client.h") @c_outputs(-1,3) func measure(func(ClientWriter) as bool write, c_size limit=4096) as (c_int, c_size)
+    static extern "xl6SshClientMeasureOpen" @no_raise @c_ref(0) @c_sync_callback(1,-1,0,"last","xlang_xssh_client.h") @c_outputs(-1,4) func measureOpen(ChannelCore channel, func(ClientWriter) as bool write, c_size limit=4096) as (c_int, c_size)
+    extern "xl6SshClientWriterSpace" @no_raise get remaining() as c_size
+    extern "xl6SshClientWriterByte" @no_raise func putByte(c_uchar value) as bool
+    extern "xl6SshClientWriterU32" @no_raise func putU32(c_uint value) as bool
+    extern "xl6SshClientWriterString" @no_raise @c_bytes_view(0) func putString(bytes value) as bool
+    extern "xl6SshClientWriterBytes" @no_raise @c_bytes_view(0) func putBytes(bytes value) as bool
+    extern "xl6SshClientWriterOpen" @no_raise @c_text_view(0) @c_bytes_view(1) func open(string kind, bytes fields) as bool
+end
+
+export typedef ClientBuild = func(ClientWriter) as bool
+
 export extern "XL6SshClientEvent*" class ClientEvent @header("xlang_xssh_client.h") @lifetime("callback")
     native point handle
     extern "xl6SshClientKind" @no_raise get kind() as c_uint
@@ -174,6 +238,23 @@ export extern "XL6SshClientEvent*" class ClientEvent @header("xlang_xssh_client.
     extern "xl6SshClientPacketAccept" @no_raise func acceptPacket() as c_int
     extern "xl6SshClientPacketReject" @no_raise func rejectPacket() as c_int
     extern "xl6SshClientPacketRetry" @no_raise func retryPacket() as c_int
+    extern "xl6SshClientNotice" @no_raise @c_output(1) func notice() as ClientNotice
+    extern "xl6SshClientOwnsChannel" @no_raise func ownsChannel(c_uint local) as bool
+    extern "xl6SshClientLookup" @no_raise @c_outputs(2,3) func lookup(c_uint local) as (bool, ChannelInfo)
+    extern "xl6SshClientReserve" @no_raise func reserveReplies(c_uint local, c_size capacity) as c_int
+    extern "xl6SshClientSend" @no_raise @c_bytes_view(0) func send(bytes payload, int64 local=-1, bool channelReply=false, uint64 token=0) as c_int
+    extern "xl6SshClientBuild" @no_raise @c_sync_callback(0,-1,0,"last","xlang_xssh_client.h") func build(ClientBuild write, int64 local=-1, bool channelReply=false, uint64 token=0) as c_int
+    extern "xl6SshClientChannelOpen" @no_raise @c_sync_callback(0,-1,0,"last","xlang_xssh_client.h") @c_outputs(-1,3) func openChannel(ClientBuild write) as (c_int, c_uint)
+    extern "xl6SshClientChannelAccept" @no_raise @c_outputs(-1,1) func acceptChannel() as (c_int, c_uint)
+    extern "xl6SshClientChannelReject" @no_raise func rejectChannel(c_uint reason) as c_int
+    extern "xl6SshClientReadable" @no_raise func readable(c_uint local, c_uint stream=0) as c_size
+    extern "xl6SshClientRead" @no_raise @c_span(1,"void*","size_t") @c_outputs(-1,5) func read(c_uint local, Buffer output, c_uint stream=0) as (c_int, c_size)
+    extern "xl6SshClientWrite" @no_raise @c_bytes_view(1) func write(c_uint local, bytes input, c_uint stream=0) as c_int
+    extern "xl6SshClientPending" @no_raise func pending(c_uint local, c_uint stream=0) as c_size
+    extern "xl6SshClientChannelFlush" @no_raise func flush(c_uint local, c_uint stream=0) as c_int
+    extern "xl6SshClientChannelAdjust" @no_raise func adjust(c_uint local) as c_int
+    extern "xl6SshClientChannelEof" @no_raise func eof(c_uint local) as c_int
+    extern "xl6SshClientChannelClose" @no_raise func closeChannel(c_uint local) as c_int
     extern "xl6SshClientAbort" @no_raise func abort() as bool
 end
 

@@ -1,0 +1,14 @@
+import "xssh" as s
+
+// 由通道对象提供本地编号和接收窗口。event.openChannel 可直接使用这个回调。
+func session(s.ClientWriter writer) as bool
+    return writer.open("session", b"")
+end
+
+func main(...) as int
+    auto valid, channel = s.Core.openInit(7, 65536, 4096, 32768)
+    assert valid
+    auto code, length = s.ClientWriter.measureOpen(channel, session)
+    println(code == 0, channel.Local, length)
+    return 0
+end

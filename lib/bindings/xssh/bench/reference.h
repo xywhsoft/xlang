@@ -51,4 +51,6 @@ int xsshStreamReference(struct XL6SshStreamEvent* event, size_t count, int scena
 struct XL6SshClientEvent;
 int xsshClientReference(struct XL6SshClientEvent* event, size_t count, int scenario, SshSample* sample);
 
+int xsshWriterReference(size_t count, int scenario, SshSample* sample);
+
 #endif
