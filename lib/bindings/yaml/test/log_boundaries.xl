@@ -1,0 +1,39 @@
+import yaml
+
+func main(...)
+    auto log = yaml.DiagnosticLog()
+    auto options = log.format()
+    options.positionWidth = 257
+    bool blocked = false
+    try
+        log.configure(options)
+    catch ValueError err
+        blocked = true
+    end
+    assert blocked and log.format().positionWidth == 10
+    for index in [0, 1, 2, 3, 4, 5, 6]
+        bool invalid = false
+        try
+            if index == 0 then log.setLevel(yaml.FYET_MAX) end
+            if index == 1 then log.write("negative", -1) end
+            if index == 2 then log.write("module", yaml.FYET_INFO, yaml.FYEM_MAX) end
+            if index == 3 then log.write("partial", yaml.FYET_INFO, yaml.FYEM_DOC, 2) end
+            if index == 4 then log.raw("prefix\0suffix") end
+            if index == 5 then log.write("nul", yaml.FYET_INFO, yaml.FYEM_DOC, 2, 3, "a\0b") end
+            if index == 6 then log.write("large", yaml.FYET_INFO, yaml.FYEM_DOC, 2147483648, 3) end
+        catch ValueError err
+            invalid = true
+        end
+        assert invalid
+    end
+    assert not log.hasError()
+    log.close()
+    bool closed = false
+    try
+        log.format()
+    catch RuntimeError err
+        closed = true
+    end
+    assert closed
+    print("YAML log boundaries ok")
+end

@@ -338,6 +338,16 @@ libfyaml 0.9.6 的流式发射器会忽略映射值上方的注释，也可能�
 - 默认级别为 `FYET_ERROR`，默认无颜色。输出回调只在调用期间借用字节，保留数据请使用 `chunk.copy`。返回 0 会停止转发并使报告方法返回 `false`。不能在回调中重入同一读取器，也不能在游标未关闭时报告。两种报告均不写入 `Reader.diagnostics()`。
 - `isValidToken`、`isYamlToken`、`isContentToken`、`isPathToken`、`isScalarExpressionToken` 按 libfyaml 0.9.6 的分类函数判断类型。路径和标量表达式的 `METHOD` 类型不在对应谓词的范围内。
 
+## 配置检查日志
+
+[上线检查](examples/deploy_check.xl)找到生产配置中误开的调试选项，将值所在的行、列和修正建议合并为一条消息。
+`DiagnosticLog` 独立于解析器和文档，适合应用自己的配置规则。解析错误仍可用 `Reader.diagnostics()` 读取。
+
+- `format()` 返回当前设置的副本。修改后调用 `configure(settings)` 才会生效。可以调整级别、模块掩码、颜色以及来源、位置、级别、模块四栏的显示和宽度。开关使用 0 或 1，宽度范围是 −256 到 256。初始设置使用 SDK 的默认值并关闭颜色。
+- `write(message, severity, moduleId, line, column, source, sourceLine, functionName)` 返回格式化字符串，被过滤时返回 `null`。行和列原样显示，默认都为 −1 时省略。源码路径和函数名用于定位检查器。文档中的位置请用令牌提供的行列，显示给用户时可将两者各加一。
+- `setLevel` 和 `setColorize` 可以单独修改设置。`raw(text)` 忽略过滤和格式，按原样写入文本，包括百分号。每条消息最多 4096 字节，源码路径和函数名分别最多 1024 和 256 字节，三者都不能包含 NUL。
+- libfyaml 0.9.6 即使按模块过滤掉第一条错误，也会设置错误标志。后续错误降为调试级别。用 `hasError()` 读取，`setError(bool)` 主动设置，`reset()` 清除错误并保留格式。输出字符串归调用者所有，关闭日志后仍能使用。
+
 ## YAML diagnostics and source annotations
 
 `Document(source).diagnostics()` copies all diagnostics collected while

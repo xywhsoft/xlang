@@ -785,6 +785,33 @@ static void check_value_ownership(void)
     xl_yaml_close(doc);
 }
 
+static void check_log_capture(void)
+{
+    fail_allocation = call_count + 1;
+    assert(!xl_yaml_log_create());
+    fail_allocation = 0;
+    void *log = xl_yaml_log_create();
+    assert(log);
+    XlYamlLogFormat cfg;
+    assert(!xl_yaml_log_format(log, &cfg));
+    cfg.showType = 0;
+    assert(!xl_yaml_log_configure(log, cfg));
+    void *output = log;
+    size_t length = 42;
+    fail_allocation = call_count + 1;
+    assert(xl_yaml_log_write(log, "lost", 4, FYET_ERROR, FYEM_DOC, -1, -1, "", 0, "",
+                             &output, &length) == -1);
+    assert(!output && !length && xl_yaml_log_error(log));
+    fail_allocation = 0;
+    xl_yaml_log_reset(log);
+    assert(xl_yaml_log_write(log, "retry", 5, FYET_INFO, FYEM_DOC, -1, -1, "", 0, "",
+                             &output, &length) == 1);
+    assert(length == 6 && !memcmp(output, "retry\n", 6));
+    xl_yaml_log_close(log);
+    assert(!memcmp(output, "retry\n", 6));
+    xl_yaml_free(output);
+}
+
 int main(void)
 {
     check_key_faults(true);
@@ -852,6 +879,7 @@ int main(void)
     assert(text);
     xl_yaml_reader_close(reader);
     xl_yaml_free(text);
+    check_log_capture();
     check_reports();
     check_callbacks();
     check_cursor();

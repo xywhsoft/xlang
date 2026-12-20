@@ -23,6 +23,117 @@ export const int FYEP_VALUE = 0
 export const int FYEP_TAG = 1
 export const int FYEP_ANCHOR = 2
 
+export extern "XlYamlLogFormat" struct DiagnosticFormat @header("yaml_tree_abi.h")
+    c_int level
+    c_uint moduleMask
+    c_int colorize
+    c_int showSource
+    c_int showPosition
+    c_int showType
+    c_int showModule
+    c_int sourceWidth
+    c_int positionWidth
+    c_int typeWidth
+    c_int moduleWidth
+end
+
+extern "xl_yaml_log_create" @no_raise func _logCreate() as point
+extern "xl_yaml_log_close" @no_raise func _logClose(point log)
+extern "xl_yaml_log_format" @header("yaml_tree_abi.h") @no_raise @c_outputs(-1,1) func _logFormat(point log) as (c_int,DiagnosticFormat)
+extern "xl_yaml_log_configure" @header("yaml_tree_abi.h") @no_raise func _logConfigure(point log, DiagnosticFormat settings) as c_int
+extern "xl_yaml_log_level" @no_raise func _logLevel(point log, c_int level) as c_int
+extern "xl_yaml_log_color" @no_raise func _logColor(point log, c_int color)
+extern "xl_yaml_log_error" @no_raise func _logError(point log) as c_int
+extern "xl_yaml_log_set_error" @no_raise func _logSetError(point log, c_int error)
+extern "xl_yaml_log_reset" @no_raise func _logReset(point log)
+extern "xl_yaml_log_write" @header("yaml_tree_abi.h") @no_raise @c_outputs(-1,10,11) func _logWrite(point log, string message, c_size size, c_int severity, c_int moduleId, c_int line, c_int column, string source, c_int sourceLine, string functionName) as (c_int,point,c_size)
+
+export class DiagnosticLog
+    private point handle
+
+    create()
+        self.handle = _logCreate()
+        if self.handle == null then throw RuntimeError "Cannot create YAML diagnostic log" end
+    end
+
+    destroy()
+        _logClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _logClose(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "YAML diagnostic log is closed" end
+        return self.handle
+    end
+
+    func format() as DiagnosticFormat
+        auto status, result = _logFormat(self.checked())
+        if status != 0 then throw RuntimeError "Cannot read YAML diagnostic settings" end
+        return result
+    end
+
+    func configure(DiagnosticFormat settings)
+        if _logConfigure(self.checked(), settings) != 0 then throw ValueError "Invalid YAML diagnostic settings" end
+    end
+
+    func setLevel(int severity)
+        if severity < 0 or severity >= FYET_MAX then throw ValueError "Invalid YAML log level" end
+        if _logLevel(self.checked(), c_int(severity)) != 0 then throw ValueError "Invalid YAML log level" end
+    end
+
+    func setColorize(bool enabled)
+        _logColor(self.checked(), c_int(int(enabled)))
+    end
+
+    func hasError() as bool
+        return _logError(self.checked()) != 0
+    end
+
+    func setError(bool enabled)
+        _logSetError(self.checked(), c_int(int(enabled)))
+    end
+
+    func reset()
+        _logReset(self.checked())
+    end
+
+    private func render(string message, int severity, int moduleId, int line, int column,
+                        string source, int sourceLine, string functionName) as string?
+        bool invalidKind = severity < -1 or severity >= FYET_MAX or moduleId < 0 or moduleId >= FYEM_MAX
+        bool invalidLocation = line < -1 or line > 2147483647 or column < -1 or column > 2147483647
+        if invalidKind or invalidLocation or sourceLine < 0 or sourceLine > 2147483647 then
+            throw ValueError "Invalid YAML diagnostic location or severity"
+        end
+        bool invalidSource = string.indexOf(source, "\0", false, string.byteLen(source), 1) >= 0
+        if invalidSource or string.indexOf(functionName, "\0", false, string.byteLen(functionName), 1) >= 0 then
+            throw ValueError "Invalid YAML diagnostic source"
+        end
+        auto status, data, size = _logWrite(self.checked(), message, c_size(string.byteLen(message)),
+            c_int(severity), c_int(moduleId), c_int(line), c_int(column), source, c_int(sourceLine), functionName)
+        if status == -2 then throw ValueError "Invalid YAML diagnostic parameters" end
+        if status < 0 then throw RuntimeError "Cannot format YAML diagnostic" end
+        if status == 0 then return null end
+        return cstring.take(data, int(size), _free)
+    end
+
+    func write(string message, int severity=FYET_INFO, int moduleId=FYEM_UNKNOWN, int line=-1,
+               int column=-1, string source="", int sourceLine=0, string functionName="") as string?
+        if severity < 0 then throw ValueError "Invalid YAML diagnostic severity" end
+        return self.render(message, severity, moduleId, line, column, source, sourceLine, functionName)
+    end
+
+    func raw(string text) as string
+        auto result = self.render(text, -1, FYEM_UNKNOWN, -1, -1, "", 0, "")
+        if result == null then throw RuntimeError "No YAML output" end
+        return result
+    end
+end
+
 export typedef DiagnosticOutput = func(OutputChunk) as c_int
 extern "xl_yaml_reader_report" @header("yaml_tree_abi.h") @no_raise @c_sync_callback(10,-1,-1,"last","yaml_tree_abi.h") @c_callback_span(10,0,"const char*","size_t") func _readerReport(point reader, c_int part, c_int severity, string message, c_size size, string filename, c_size length, c_int line, c_int column, c_int color, DiagnosticOutput output) as c_int
 

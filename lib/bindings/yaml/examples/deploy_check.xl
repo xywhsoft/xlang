@@ -1,0 +1,26 @@
+import yaml
+
+// Flag an accidental debug setting before deploying a production configuration.
+func main(...)
+    auto doc = yaml.parse("service:\n  target: production\n  debug: true\n")
+    auto log = yaml.DiagnosticLog()
+    try
+        auto style = log.format()
+        style.showPosition = 1
+        style.level = c_int(yaml.FYET_WARNING)
+        style.moduleMask = c_uint(1 << yaml.FYEM_DOC)
+        log.configure(style)
+        assert log.write("Reading service", yaml.FYET_INFO, yaml.FYEM_DOC) == null
+        if (doc.scalar("/service/target") ?? "") == "production" and (doc.scalar("/service/debug") ?? "") == "true" then
+            auto mark = doc.requireNode("/service/debug").startToken()?.startMark
+            if mark == null then throw RuntimeError "Missing source position" end
+            auto message = log.write("Disable debug for production", yaml.FYET_ERROR, yaml.FYEM_DOC, mark.line + 1, mark.column + 1)
+            if message == null then throw RuntimeError "Missing deployment diagnostic" end
+            print(message)
+        end
+        assert log.hasError()
+    finally
+        log.close()
+        doc.close()
+    end
+end

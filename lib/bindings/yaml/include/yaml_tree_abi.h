@@ -69,6 +69,26 @@ int xl_yaml_reader_report(void *reader, int part, int severity, const char *mess
 int xl_yaml_node_report(struct fy_node *node, int severity, const char *message, size_t size,
                         const char *filename, size_t length, int line, int column, int color,
                         XlYamlDiagnosticOutput output, void *user);
+typedef struct XlYamlLogFormat {
+    int level;
+    unsigned moduleMask;
+    int colorize, showSource, showPosition, showType, showModule;
+    int sourceWidth, positionWidth, typeWidth, moduleWidth;
+} XlYamlLogFormat;
+
+void *xl_yaml_log_create(void);
+void xl_yaml_log_close(void *log);
+int xl_yaml_log_format(void *log, XlYamlLogFormat *format);
+int xl_yaml_log_configure(void *log, XlYamlLogFormat format);
+int xl_yaml_log_level(void *log, int level);
+void xl_yaml_log_color(void *log, int color);
+int xl_yaml_log_error(void *log);
+void xl_yaml_log_set_error(void *log, int error);
+void xl_yaml_log_reset(void *log);
+int xl_yaml_log_write(void *log, const char *text, size_t size, int severity, int module,
+                      int line, int column, const char *source, int source_line, const char *function,
+                      void **data, size_t *length);
+
 const char *xl_yaml_diag_name(int module, int value);
 int xl_yaml_diag_number(int module, const char *text, size_t length);
 void *xl_yaml_open_flags(const char *input, size_t length, unsigned flags);

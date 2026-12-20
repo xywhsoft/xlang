@@ -141,6 +141,162 @@ XL_YAML_API void xl_yaml_finish_reports(void *handle)
     if (doc && doc->diag) fy_diag_reset_error(doc->diag);
 }
 
+/* libfyaml owns the formatted buffer for the duration of output_fn only.
+ * No xlang callback or borrowed input is stored between writes. */
+typedef struct {
+    struct fy_diag *diag;
+    char *text;
+    size_t length;
+    bool failed;
+} YamlLog;
+
+static void log_capture(struct fy_diag *diag, void *opaque, const char *data, size_t length)
+{
+    YamlLog *log = opaque;
+    (void)diag;
+    /* The pinned fy_diag_printf and fy_diagf each issue a single write. */
+    if (log->text || log->failed || !(log->text = copy_bytes(data, length))) {
+        log->failed = true;
+        return;
+    }
+    log->length = length;
+}
+
+XL_YAML_API void *xl_yaml_log_create(void)
+{
+    YamlLog *log = calloc(1, sizeof(*log));
+    if (!log) return NULL;
+    struct fy_diag_cfg cfg;
+    fy_diag_cfg_default(&cfg);
+    cfg.fp = NULL;
+    cfg.output_fn = log_capture;
+    cfg.user = log;
+    cfg.colorize = false;
+    log->diag = fy_diag_create(&cfg);
+    if (!log->diag) {
+        free(log);
+        return NULL;
+    }
+    return log;
+}
+
+XL_YAML_API void xl_yaml_log_close(void *opaque)
+{
+    YamlLog *log = opaque;
+    if (!log) return;
+    fy_diag_destroy(log->diag);
+    free(log->text);
+    free(log);
+}
+
+XL_YAML_API int xl_yaml_log_format(void *opaque, XlYamlLogFormat *result)
+{
+    YamlLog *log = opaque;
+    if (!log || !result) return -2;
+    const struct fy_diag_cfg *cfg = fy_diag_get_cfg(log->diag);
+    *result = (XlYamlLogFormat){cfg->level, cfg->module_mask, cfg->colorize, cfg->show_source,
+        cfg->show_position, cfg->show_type, cfg->show_module, cfg->source_width, cfg->position_width,
+        cfg->type_width, cfg->module_width};
+    return 0;
+}
+
+static bool log_width_valid(int width)
+{
+    return width >= -256 && width <= 256;
+}
+
+XL_YAML_API int xl_yaml_log_configure(void *opaque, XlYamlLogFormat format)
+{
+    YamlLog *log = opaque;
+    if (!log || (unsigned)format.level >= FYET_MAX || format.moduleMask >= (1U << FYEM_MAX) ||
+        (unsigned)format.colorize > 1 || (unsigned)format.showSource > 1 ||
+        (unsigned)format.showPosition > 1 || (unsigned)format.showType > 1 ||
+        (unsigned)format.showModule > 1 || !log_width_valid(format.sourceWidth) ||
+        !log_width_valid(format.positionWidth) || !log_width_valid(format.typeWidth) ||
+        !log_width_valid(format.moduleWidth)) return -2;
+    struct fy_diag_cfg cfg = *fy_diag_get_cfg(log->diag);
+    cfg.level = format.level;
+    cfg.module_mask = format.moduleMask;
+    cfg.colorize = format.colorize;
+    cfg.show_source = format.showSource;
+    cfg.show_position = format.showPosition;
+    cfg.show_type = format.showType;
+    cfg.show_module = format.showModule;
+    cfg.source_width = format.sourceWidth;
+    cfg.position_width = format.positionWidth;
+    cfg.type_width = format.typeWidth;
+    cfg.module_width = format.moduleWidth;
+    fy_diag_set_cfg(log->diag, &cfg);
+    return 0;
+}
+
+XL_YAML_API int xl_yaml_log_level(void *opaque, int level)
+{
+    YamlLog *log = opaque;
+    if (!log || (unsigned)level >= FYET_MAX) return -2;
+    fy_diag_set_level(log->diag, level);
+    return 0;
+}
+
+XL_YAML_API void xl_yaml_log_color(void *opaque, int color)
+{
+    YamlLog *log = opaque;
+    if (log) fy_diag_set_colorize(log->diag, color != 0);
+}
+
+XL_YAML_API int xl_yaml_log_error(void *opaque)
+{
+    YamlLog *log = opaque;
+    return log && fy_diag_got_error(log->diag);
+}
+
+XL_YAML_API void xl_yaml_log_set_error(void *opaque, int error)
+{
+    YamlLog *log = opaque;
+    if (log) fy_diag_set_error(log->diag, error != 0);
+}
+
+XL_YAML_API void xl_yaml_log_reset(void *opaque)
+{
+    YamlLog *log = opaque;
+    if (log) fy_diag_reset_error(log->diag);
+}
+
+XL_YAML_API int xl_yaml_log_write(void *opaque, const char *text, size_t size, int severity, int module,
+                                  int line, int column, const char *source, int source_line, const char *function,
+                                  void **data, size_t *length)
+{
+    YamlLog *log = opaque;
+    *data = NULL;
+    *length = 0;
+    if (!log || !text || size > 4096 || memchr(text, 0, size) ||
+        severity < -1 || severity >= FYET_MAX || (unsigned)module >= FYEM_MAX ||
+        line < -1 || column < -1 || (line == -1) != (column == -1) ||
+        !source || !function || source_line < 0 || strlen(source) > 1024 || strlen(function) > 256)
+        return -2;
+    struct fy_diag_ctx context = {
+        .level = severity == -1 ? FYET_DEBUG : (enum fy_error_type)severity,
+        .module = module, .source_file = source, .source_func = function, .source_line = source_line,
+        .line = line, .column = column
+    };
+    log->failed = false;
+    log->length = 0;
+    /* The SDK returns a different count for formatted calls. The callback
+     * supplies the actual length, including trailing newlines and escapes. */
+    int rc = severity == -1 ? fy_diag_printf(log->diag, "%.*s", (int)size, text)
+                            : fy_diagf(log->diag, &context, "%.*s", (int)size, text);
+    if (rc < 0 || log->failed) {
+        free(log->text);
+        log->text = NULL;
+        return -1;
+    }
+    if (!log->text) return 0;
+    *data = log->text;
+    *length = log->length;
+    log->text = NULL;
+    return 1;
+}
+
 XL_YAML_API const char *xl_yaml_diag_name(int module, int value)
 {
     if (value < 0 || value >= (module ? (int)FYEM_MAX : (int)FYET_MAX)) return NULL;

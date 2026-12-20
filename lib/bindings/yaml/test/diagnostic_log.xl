@@ -1,0 +1,47 @@
+import yaml
+
+func main(...)
+    auto log = yaml.DiagnosticLog()
+    auto settings = log.format()
+    assert settings.level == yaml.FYET_INFO and settings.moduleMask == 8191
+    assert settings.showType == 1 and settings.showPosition == 0 and settings.colorize == 0
+    settings.showType = 0
+    settings.showPosition = 1
+    settings.showModule = 1
+    settings.showSource = 1
+    settings.sourceWidth = -10
+    settings.moduleMask = c_uint(1 << yaml.FYEM_DOC)
+    assert log.format().showType == 1
+    log.configure(settings)
+    assert log.format().sourceWidth == -10
+    auto line = log.write("容量 90%\n", yaml.FYET_WARNING, yaml.FYEM_DOC, 4, 7, "ci/worker.xl", 18, "audit")
+    if line == null then throw RuntimeError "Missing formatted message" end
+    assert string.indexOf(line, "worker.xl:18 @audit()") >= 0
+    assert string.indexOf(line, "ci/") < 0
+    assert string.indexOf(line, "<  4: 7>") >= 0
+    assert string.indexOf(line, "容量 90%\n") >= 0
+    assert log.write("hidden", yaml.FYET_WARNING, yaml.FYEM_PARSE) == null
+    assert log.write("filtered", yaml.FYET_ERROR, yaml.FYEM_PARSE) == null
+    assert log.hasError()
+    assert log.write("duplicate", yaml.FYET_ERROR, yaml.FYEM_DOC) == null
+    log.reset()
+    assert not log.hasError() and log.format().moduleMask == settings.moduleMask
+    log.setColorize(true)
+    log.setLevel(yaml.FYET_ERROR)
+    assert log.format().level == yaml.FYET_ERROR and log.format().colorize == 1
+    auto error = log.write("first", yaml.FYET_ERROR, yaml.FYEM_DOC)
+    if error == null then throw RuntimeError "Missing first error" end
+    assert string.indexOf(error, "[31;1m") >= 0
+    assert log.hasError() and log.write("second", yaml.FYET_ERROR, yaml.FYEM_DOC) == null
+    log.setLevel(yaml.FYET_DEBUG)
+    assert log.write("visible", yaml.FYET_ERROR, yaml.FYEM_DOC) != null
+    log.setError(false)
+    assert not log.hasError()
+    log.setError(true)
+    assert log.hasError()
+    assert log.raw("") == "" and log.raw("%s\n100%") == "%s\n100%"
+    log.close()
+    log.close()
+    assert string.indexOf(line, "容量 90%") >= 0
+    print("YAML diagnostic log ok")
+end
