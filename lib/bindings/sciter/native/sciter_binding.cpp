@@ -863,6 +863,21 @@ XL_EXPORT int xl_sciter_dom_set_style(void *element, const char *name, size_t na
     return dom ? dom->ops->set_style(element, name, name_length, value, value_length, has_value) : XL_SCITER_CLOSED;
 }
 
+XL_EXPORT int xl_sciter_dom_sort(void *element, unsigned first, unsigned end, xl_sciter_element_comparator compare, void *user)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    return wrapped ? wrapped->ops->sort(element, first, end, compare, user) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_swap(void *element, void *peer)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    auto *other = static_cast<SciterDomHandle *>(peer);
+    if (!wrapped || !other) return XL_SCITER_CLOSED;
+    if (wrapped->ops != other->ops) return XL_SCITER_WRONG_ENGINE;
+    return wrapped->ops->swap(element, peer);
+}
+
 XL_EXPORT int xl_sciter_dom_select_w(void *element, const char *selector, size_t length, xl_sciter_element_visitor visit, void *user)
 {
     auto *dom = static_cast<SciterDomHandle *>(element);

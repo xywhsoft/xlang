@@ -1,0 +1,159 @@
+import sciter
+
+func required(c_int status, sciter.Element? value) as sciter.Element
+    if status != sciter.SCDOM_OK or value == null then throw RuntimeError "Expected DOM element" end
+    return value
+end
+
+func child(sciter.Element parent, c_uint position) as sciter.Element
+    auto status, element = parent.child(position)
+    return required(status, element)
+end
+
+func bodyOf(sciter.Window window) as sciter.Element
+    auto status, element = window.rootElement()
+    auto root = required(status, element)
+    auto countStatus, count = root.childCount()
+    assert countStatus == sciter.SCDOM_OK
+    c_uint position = 0
+    while position < count
+        auto item = child(root, position)
+        auto tagStatus, tag = item.tag()
+        assert tagStatus == sciter.SCDOM_OK
+        if (tag ?? "") == "body" then return item end
+        position += 1
+    end
+    throw RuntimeError "Expected document body"
+end
+
+class Observed
+    int calls
+    sciter.ElementView? first
+    sciter.ElementView? second
+    sciter.Element? kept
+end
+
+func label(sciter.Element row) as string
+    auto status, text = row.text()
+    if status != 0 or text == null then throw RuntimeError "Expected row" end
+    return text
+end
+
+func compare(sciter.ElementView left, sciter.ElementView right) as c_int
+    auto sa, a = sciter.viewElementAttribute(left, "data-order")
+    auto sb, b = sciter.viewElementAttribute(right, "data-order")
+    if sa != 0 or sb != 0 or a == null or b == null then throw RuntimeError "Missing order" end
+    if a < b then return -1 end
+    if a > b then return 1 end
+    return 0
+end
+
+func checkExpired(sciter.ElementView? view)
+    if view == null then throw RuntimeError "No callback" end
+    bool expired = false
+    try
+        view.uid()
+    catch RuntimeError e
+        expired = true
+    end
+    assert expired
+end
+
+func checkRange(sciter.Element list)
+    assert list.sortChildren(3, 2, compare) == sciter.SCDOM_INVALID_PARAMETER
+    assert list.sortChildren(1, 6, compare) == sciter.SCDOM_INVALID_PARAMETER
+    assert list.sortChildren(5, 5, compare) == 0
+    assert list.sortChildren(1, 2, compare) == 0
+    auto seen = Observed()
+    auto status = list.sortChildren(1, 4, func(sciter.ElementView a, sciter.ElementView b) as c_int
+        if seen.calls == 0 then
+            seen.first = a
+            seen.second = b
+            auto keptStatus, kept = sciter.Element.retain(a)
+            assert keptStatus == 0 and kept != null
+            seen.kept = kept
+            assert list.sortChildren(1, 4, compare) == sciter.BUSY
+        end
+        seen.calls += 1
+        return compare(a, b)
+    end)
+    assert status == 0 and seen.calls > 0
+    checkExpired(seen.first)
+    checkExpired(seen.second)
+    auto saved = seen.kept
+    if saved == null then throw RuntimeError "No retained element" end
+    assert label(saved) != ""
+    saved.close()
+    assert label(child(list, 0)) == "Heading"
+    assert label(child(list, 1)) == "A"
+    assert label(child(list, 2)) == "B"
+    assert label(child(list, 3)) == "C"
+    assert label(child(list, 4)) == "Total"
+end
+
+func checkSwap(sciter.Element list, sciter.Element reserve)
+    auto first = child(list, 1)
+    auto last = child(list, 3)
+    assert first.swapWith(first) == 0
+    assert first.swapWith(list) == sciter.SCDOM_INVALID_PARAMETER
+    assert list.swapWith(first) == sciter.SCDOM_INVALID_PARAMETER
+    assert first.swapWith(last) == 0
+    assert label(child(list, 1)) == "C" and label(child(list, 3)) == "A"
+    auto extra = child(reserve, 0)
+    assert first.swapWith(extra) == 0
+    assert label(child(list, 3)) == "D" and label(child(reserve, 0)) == "A"
+    assert label(first) == "A" and label(extra) == "D"
+    assert extra.swapWith(first) == 0
+    first.close()
+    assert last.swapWith(first) == sciter.CLOSED
+end
+
+func checkFailure(sciter.Element list)
+    auto seen = Observed()
+    bool raised = false
+    try
+        list.sortChildren(1, 4, func(sciter.ElementView left, sciter.ElementView right) as c_int
+            seen.calls += 1
+            throw RuntimeError "Comparator failed"
+        end)
+    catch RuntimeError e
+        raised = e.message == "Comparator failed"
+    end
+    assert raised and seen.calls == 1
+    assert list.sortChildren(1, 4, compare) == 0
+    assert label(child(list, 1)) == "A"
+end
+
+export func checkSort(bool legacy)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto ui = sciter.Window(sciter.enginePath(engines, legacy), legacy)
+    auto peer = sciter.Window(sciter.enginePath(engines, legacy), legacy)
+    auto other = sciter.Window(sciter.enginePath(engines, not legacy), not legacy)
+    try
+        ui.html("<html><body><div><div>Heading</div><div data-order='3'>C</div><div data-order='1'>A</div><div data-order='2'>B</div><div>Total</div></div><div><div data-order='4'>D</div></div></body></html>")
+        peer.html("<html><body>Peer</body></html>")
+        other.html("<html><body>Other</body></html>")
+        auto body = bodyOf(ui)
+        auto list = child(body, 0)
+        assert list.swapWith(bodyOf(peer)) == sciter.SCDOM_INVALID_PARAMETER
+        assert list.swapWith(bodyOf(other)) == sciter.WRONG_ENGINE
+        checkRange(list)
+        checkSwap(list, child(body, 1))
+        checkFailure(list)
+        auto seen = Observed()
+        auto stopped = list.sortChildren(1, 4, func(sciter.ElementView a, sciter.ElementView b) as c_int
+            seen.calls += 1
+            list.close()
+            ui.close()
+            auto status, uid = a.uid()
+            assert status == sciter.CLOSED
+            return 0
+        end)
+        assert stopped == sciter.CLOSED and seen.calls == 1
+        assert list.sortChildren(1, 4, compare) == sciter.CLOSED
+    finally
+        ui.close()
+        peer.close()
+        other.close()
+    end
+end

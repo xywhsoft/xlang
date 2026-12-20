@@ -900,6 +900,10 @@ def main():
                           'test/graphic_values.xl': 'Sciter graphic values ok',
                           'test/text_values.xl': 'Sciter text values ok',
                           'test/canvas_values.xl': 'Sciter canvas values ok'})
+        if 'test/sort_standard.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/shipping_queue.xl': 'Priority queue Air Rail Road',
+                          'test/sort_classic.xl': 'Sciter classic element sort ok',
+                          'test/sort_standard.xl': 'Sciter standard element sort ok'})
         if 'test/control_standard.xl' in metadata['coverage']['tests']:
             cases.update({'examples/dispatch_form.xl': 'Dispatch route NW-08',
                           'test/control_classic.xl': 'Sciter classic form controls ok',
@@ -1179,6 +1183,8 @@ def main():
                               sciter_fixtures / 'stock.sar.hex', sciter_fixtures / 'stock.sar'))
     if args.name == 'sciter' and 'test/control_standard.xl' in cases:
         test_fixtures.extend((package / 'test/control_fixture.xl', package / 'test/control_native.cpp'))
+    if args.name == 'sciter' and 'test/sort_standard.xl' in cases:
+        test_fixtures.extend((package / 'test/sort_fixture.xl', package / 'test/sort_native.cpp'))
     if args.name == 'sciter' and 'test/arrival_standard.xl' in cases:
         test_fixtures.extend((package / 'test/arrival_fixture.xl', package / 'test/arrival_native.cpp'))
     if args.name == 'sciter' and 'test/http_standard.xl' in cases:
@@ -1187,6 +1193,16 @@ def main():
         test_fixtures.append(package / 'test/dom_event_loop_fixture.xl')
     if args.name == 'sciter' and 'test/resource_handler.xl' in cases:
         test_fixtures.extend((package / 'test/resource_delayed_fixture.xl', package / 'test/resources_native.cpp'))
+    if args.name == 'sciter':
+        # A new example can be packaged but omitted from both the manifest and the case table.
+        entry_points = {source.relative_to(package).as_posix()
+                        for folder in ('examples', 'test')
+                        for source in (package / folder).glob('*.xl')
+                        if re.search(r'(?m)^[ \t]*(?:export[ \t]+)?func[ \t]+main\s*\(',
+                                     source.read_text(encoding='utf-8-sig'))}
+        missing = entry_points - cases.keys()
+        if missing:
+            raise SystemExit(f"Sciter entry points missing from verification: {sorted(missing)}")
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),
              *sorted(file for file in (package / 'resources').glob('**/*') if file.is_file()),
              *test_fixtures, *public_headers,

@@ -45,6 +45,9 @@ int xl_sciter_dom_set_style(void *element, const char *name, size_t name_length,
 typedef struct xl_sciter_element_view xl_sciter_element_view;
 /* The view is valid only for this callback. Return nonzero to stop selection. */
 typedef int (*xl_sciter_element_visitor)(const xl_sciter_element_view *view, void *user);
+typedef int (*xl_sciter_element_comparator)(const xl_sciter_element_view *first, const xl_sciter_element_view *second, void *user);
+int xl_sciter_dom_sort(void *element, unsigned first, unsigned end, xl_sciter_element_comparator compare, void *user);
+int xl_sciter_dom_swap(void *element, void *peer);
 int xl_sciter_dom_select_w(void *element, const char *selector, size_t length, xl_sciter_element_visitor visit, void *user);
 int xl_sciter_dom_select_n(void *element, const char *selector, size_t length, xl_sciter_element_visitor visit, void *user);
 int xl_sciter_dom_select_parent_w(void *element, const char *selector, size_t length, unsigned depth, void **result);

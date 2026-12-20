@@ -1,0 +1,6 @@
+import "./sort_fixture" as fixture
+
+func main(...)
+    fixture.checkSort(false)
+    print("Sciter standard element sort ok")
+end

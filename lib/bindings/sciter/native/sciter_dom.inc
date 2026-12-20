@@ -158,6 +158,7 @@ int with_dom(void *opaque, Action act)
     DomHandle *handle = dom_handle(opaque);
     Window *window = handle->owner;
     if (handle->retiring || !window_accepts_values(window)) return XL_SCITER_CLOSED;
+    if (window->sorting) return XL_SCITER_BUSY;
     if (handle->element != std::is_same_v<Native, HELEMENT>) return SCDOM_INVALID_HANDLE;
     DomCall call(window, handle);
     return act(window, static_cast<Native>(handle->native));
@@ -565,6 +566,84 @@ int with_dom_pair(void *first, void *second, Action act)
     });
 }
 
+struct ElementSort {
+    Window *window;
+    xl_sciter_element_comparator compare;
+    void *user;
+    int status = SCDOM_OK;
+};
+
+INT SC_CALLBACK compare_elements(HELEMENT first, HELEMENT second, LPVOID user)
+{
+    auto &sort = *static_cast<ElementSort *>(user);
+    Window *window = sort.window;
+    if (sort.status != SCDOM_OK || !window_accepts_values(window)) return 0;
+
+    const auto *api = window->api;
+    int order = 0;
+    sort.status = api->Sciter_UseElement(first);
+    if (sort.status != SCDOM_OK) return 0;
+    sort.status = api->Sciter_UseElement(second);
+    if (sort.status == SCDOM_OK) {
+        const xl_sciter_element_view a{&dom_operations, window, first};
+        const xl_sciter_element_view b{&dom_operations, window, second};
+        order = sort.compare(&a, &b, sort.user);
+        api->Sciter_UnuseElement(second);
+    }
+    api->Sciter_UnuseElement(first);
+    if (!window_accepts_values(window)) return 0;
+    return (order > 0) - (order < 0);
+}
+
+int dom_sort(void *opaque, unsigned first, unsigned end, xl_sciter_element_comparator compare, void *user)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT parent) -> int {
+        if (!compare || first > end) return SCDOM_INVALID_PARAMETER;
+        const auto *api = window->api;
+        if (!api->SciterSortElements || !api->SciterGetChildrenCount ||
+            !api->Sciter_UseElement || !api->Sciter_UnuseElement) return XL_SCITER_UNSUPPORTED;
+        UINT count = 0;
+        int status = api->SciterGetChildrenCount(parent, &count);
+        if (status != SCDOM_OK) return status;
+        if (end > count) return SCDOM_INVALID_PARAMETER;
+        if (end - first < 2) return SCDOM_OK;
+
+        // Only the borrowed views are available for inspecting this DOM during a sort.
+        ElementSort sort{window, compare, user};
+        window->sorting = true;
+        status = api->SciterSortElements(parent, first, end, compare_elements, &sort);
+        window->sorting = false;
+        if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+        return status == SCDOM_OK ? sort.status : status;
+    });
+}
+
+int dom_swap(void *first, void *second)
+{
+    return with_dom_pair<HELEMENT>(first, second, [](Window *window, HELEMENT a, Window *other, HELEMENT b) -> int {
+        if (window != other) return SCDOM_INVALID_PARAMETER;
+        const auto *api = window->api;
+        if (!api->SciterSwapElements || !api->SciterGetParentElement || !api->Sciter_UseElement ||
+            !api->Sciter_UnuseElement) return XL_SCITER_UNSUPPORTED;
+        if (a == b) return SCDOM_OK;
+        // An ancestor cannot be exchanged with its own descendant.
+        for (HELEMENT child : {a, b}) {
+            HELEMENT current = child;
+            do {
+                int status = api->Sciter_UseElement(current);
+                if (status != SCDOM_OK) return status;
+                HELEMENT parent = nullptr;
+                status = api->SciterGetParentElement(current, &parent);
+                api->Sciter_UnuseElement(current);
+                if (status != SCDOM_OK) return status;
+                if (parent == a || parent == b || (!parent && current == child)) return SCDOM_INVALID_PARAMETER;
+                current = parent;
+            } while (current);
+        }
+        return api->SciterSwapElements(a, b);
+    });
+}
+
 bool in_element_subtree(const ISciterAPI *api, HELEMENT current, HELEMENT root)
 {
     while (current) {
@@ -917,6 +996,8 @@ const SciterDomOperations dom_operations = {
     dom_clear_attributes,
     dom_get_attribute<&ISciterAPI::SciterGetStyleAttributeCB>,
     dom_set_attribute<&ISciterAPI::SciterSetStyleAttribute>,
+    dom_sort,
+    dom_swap,
     dom_select<WCHAR, &ISciterAPI::SciterSelectElementsW>,
     dom_select<char, &ISciterAPI::SciterSelectElements>,
     dom_select_parent<WCHAR, &ISciterAPI::SciterSelectParentW>,

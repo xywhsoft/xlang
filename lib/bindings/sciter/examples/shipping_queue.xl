@@ -1,0 +1,41 @@
+import sciter
+
+func priority(sciter.ElementView view) as string
+    auto status, key = sciter.viewElementAttribute(view, "data-priority")
+    if status != 0 or key == null then throw RuntimeError "No shipping priority" end
+    return key
+end
+
+func main(...)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto ui = sciter.Window(sciter.enginePath(engines))
+    try
+        ui.html("<html><head></head><body><div>Service</div><div data-priority='3'>Road</div><div data-priority='1'>Air</div><div data-priority='2'>Rail</div><div>Total 3</div></body></html>")
+        auto rootStatus, root = ui.rootElement()
+        if rootStatus != 0 or root == null then throw RuntimeError "Missing document" end
+        auto read, rows = root.child(1)
+        if read != 0 or rows == null then throw RuntimeError "Missing rows" end
+        // Keep the heading and total in place. Only sort the three services.
+        auto status = rows.sortChildren(1, 4, func(sciter.ElementView a, sciter.ElementView b) as c_int
+            auto left = priority(a)
+            auto right = priority(b)
+            if left < right then return -1 end
+            if left > right then return 1 end
+            return 0
+        end)
+        if status != 0 then throw RuntimeError "Cannot reorder services" end
+        string result = "Priority queue"
+        c_uint position = 1
+        while position < 4
+            auto selected, row = rows.child(position)
+            if selected != 0 or row == null then throw RuntimeError "Missing service" end
+            auto code, label = row.text()
+            if code != 0 or label == null then throw RuntimeError "Missing label" end
+            result += " " + label
+            position += 1
+        end
+        println(result)
+    finally
+        ui.close()
+    end
+end

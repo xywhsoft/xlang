@@ -271,6 +271,27 @@ remote delivery, redirects, proxies or TLS.
   `test/control_native.cpp` 覆盖读取失败清理、复制失败和写入回调内释放元素和值。
   ABI 10 的测试编译需定义 `XL_SCITER_TEST_STANDARD`。
 
+## 局部排序和交换元素
+
+[配送队列](examples/shipping_queue.xl)按单个数字的优先级排列服务，保留表头和合计行。
+与配送表单使用相同的引擎目录和图形桌面。运行 `xl run examples/shipping_queue.xl`，
+预期输出 `Priority queue Air Rail Road`。
+
+- `parent.sortChildren(first, pastLast, compare)` 使用从零开始的半开区间。
+  例如 `sortChildren(1, 4, compare)` 只排下标 1、2、3。空区间和单元素区间直接成功。
+  区间逆序或越界返回 `SCDOM_INVALID_PARAMETER`。
+- 比较器接收两个只在本次回调有效的 `ElementView`。按小于、等于、大于的顺序返回
+  -1、0、1。用 `viewElementAttribute` 或 `viewElementText` 读排序键。
+  需要在排序后访问元素时，在回调内调用 `Element.retain`，使用结束后关闭所得元素。
+- 比较期间避免修改 DOM、执行脚本或启动事件循环。对同一窗口的普通元素和节点操作
+  返回 `BUSY`，仍可读取回调视图。比较器抛错时异常会传回调用者，已经发生的重排
+  不会回滚。关闭窗口会停止后续用户比较并返回 `CLOSED`。
+- `element.swapWith(other)` 可以交换同一窗口中不同父元素下的两个位置。交换后已有
+  引用仍指向原元素。拒绝跨窗口、祖先与后代互换，以及与无父节点的元素互换。
+  同一元素和自己交换直接成功。
+- 用 `test/sort_native.cpp` 检查获取第二个元素失败时的引用释放、重入和 SDK 错误码。
+  ABI 10 的测试编译需定义 `XL_SCITER_TEST_STANDARD`。
+
 ## Host resources and request ownership
 
 `Window.onResource(handler)` installs one GUI-thread handler for both `SC_LOAD_DATA`
