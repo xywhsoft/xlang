@@ -1,0 +1,50 @@
+import rocksdb
+
+func compact(string path, rocksdb.CompactionService queue, bool closeFirst)
+    auto options = rocksdb.Options()
+    options.setCreateIfMissing(true)
+    options.setDisableAutoCompactions(true)
+    options.setCompactionService(queue)
+    auto db = rocksdb.openWith(path, options)
+    options.close()
+    try
+        if closeFirst then queue.close() end
+        for revision in range(3)
+            db.put(b"A", string.bytes(string(revision)))
+            db.put(b"B", b"10")
+            db.flush()
+        end
+        db.compact()
+        assert (db.get(b"A") ?? b"") == b"2"
+    finally
+        db.close()
+    end
+end
+
+func main(...)
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    if root == "" then throw ValueError "Provide a fresh database path" end
+    int invalid = 0
+    for value in [-1, 2147483648]
+        try
+            auto bad = rocksdb.CompactionService(4, 4096, value)
+            bad.close()
+        catch ValueError error
+            invalid += 1
+        end
+    end
+    assert invalid == 2
+    auto late = rocksdb.CompactionService(2, 1048576, 10)
+    compact(root, late, false)
+    auto stats = late.stats()
+    assert stats.timedOut > 0 and stats.queued == 0 and stats.dropped == 0
+    assert late.take() == null
+    late.close()
+    auto small = rocksdb.CompactionService(1, 1)
+    compact(root + "-small", small, false)
+    assert small.stats().dropped > 0 and small.take() == null
+    small.close()
+    auto closed = rocksdb.CompactionService(1, 1048576, 30000)
+    compact(root + "-closed", closed, true)
+    println("RocksDB service fallback and close ok")
+end

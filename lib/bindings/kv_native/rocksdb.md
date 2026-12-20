@@ -1,4 +1,15 @@
 
+## 把压缩任务交给工作线程
+
+先用[库存压缩范例](examples/compaction_plan.xl)了解数据库发出的手动压缩请求。将 `XLANG_KV_PATH` 指向尚未创建的数据库目录。范例刷盘三次，触发压缩，检查最新库存为 18，关闭数据库后再统计请求的输入字节数。这些字节是调度信息，不能据此估算 SST 文件大小。
+
+- 打开数据库前调用 `options.setCompactionService(service)`。同一服务只能挂接一次，复制配置后各副本共享调度队列。RocksDB 后台线程只操作原生队列。使用者在自己的线程上调用 `service.take()`，空队列返回 `null`。取出的元数据和二进制输入在任务关闭后仍可读取。
+- `CompactionService(capacity=32, maxBytes=1048576, waitMs=0)` 默认记录请求并立即交给 RocksDB 本地处理。容量限制排队和待答的任务数，字节限制按单个请求的输入、库路径、标识和列族名称合计。超限时交回本地并增加 `stats().dropped`。
+- 设置正的 `waitMs` 后，数据库操作可能阻塞。请在独立线程中取出任务并应答，见[实际生成、安装和失败回退](test/rocksdb_service_worker.xl)。`job.useLocal()` 交回本地，`job.fail()` 报告失败。关闭未作答的任务或服务会交回本地。超过期限后应答返回 `false`，等待超时由 `timedOut` 记录。重叠操作前应确保同一任务只有一名使用者，关闭服务前先退出取任务的线程。
+- `job.compact(outputDirectory, options)` 调用上游 `OpenAndCompact`。请为每个任务创建独立的空目录，使用与原库和列族匹配的配置副本，保留比较器、表格式及合并规则。Windows 11.1.1 使用空白覆盖配置时曾触发访问异常。不要把数据库目录、其别名或其他任务的输出目录传给工作线程。原生执行失败会请求本地处理并抛出异常，`workerError` 保留返回的原始诊断字节。非 UTF-8 部分在异常文本中使用替换字符。
+- 已有独立工作进程时，可用 `job.complete(result)` 交回该任务在相同 SDK 和匹配配置下生成的原始非空结果。结果引用的文件必须对原库可见，直至安装结束。应答返回 `true` 只表示调度器已接收。压缩结束后查看 `installed` 和 `failedInstallations`，这两项只统计上游发出的安装通知。
+- Windows 11.1.1 提供列族、输入层、输出层及可选的 `allowResumption`。Linux 9.11.2 使用匹配的 C++ 接口，`hasColumnInfo` 为假，层号为 -1，开启恢复会抛出异常。任务中的原因、优先级按所在 SDK 的枚举解释。
+
 ## 按分隔符扫描变长前缀
 
 [分仓出货清单](examples/warehouse_scan.xl)在新库写入四件货物，查询 `west/` 只得到两件。`westlake/` 属于另一个仓库。把 `XLANG_KV_PATH` 指向尚未创建的数据库目录。

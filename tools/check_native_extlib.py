@@ -608,6 +608,11 @@ def main():
             cases.update({'examples/prune_catalog.xl': 'Catalog 2 active, 1 expired, 1 price updated',
                           'test/rocksdb_filter.xl': 'RocksDB compaction filter rules ok',
                           'test/rocksdb_filter_lifetime.xl': 'RocksDB compaction filter ownership ok'})
+        if 'test/rocksdb_service.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/compaction_plan.xl': 'Local compaction retained stock 18',
+                          'test/rocksdb_service_worker.xl': 'RocksDB worker output and local fallback verified',
+                          'test/rocksdb_service.xl': 'RocksDB compaction service snapshots ok',
+                          'test/rocksdb_service_timeout.xl': 'RocksDB service fallback and close ok'})
         if 'test/rocksdb_events.xl' in metadata['coverage']['tests']:
             cases.update({'examples/stock_events.xl': 'Stock 18, flushes 3, compaction observed',
                           'test/rocksdb_events.xl': 'RocksDB storage events ok',
@@ -1213,6 +1218,8 @@ def main():
             test_fixtures.append(package / 'test/rocksdb_merge_native.cc')
         if 'test/rocksdb_filter.xl' in cases:
             test_fixtures.append(package / 'test/rocksdb_filter_native.cc')
+        if 'test/rocksdb_service.xl' in cases:
+            test_fixtures.append(package / 'test/rocksdb_service_native.cc')
         if 'test/rocksdb_events.xl' in cases:
             test_fixtures.append(package / 'test/rocksdb_events_native.cc')
         if 'test/rocksdb_log.xl' in cases:

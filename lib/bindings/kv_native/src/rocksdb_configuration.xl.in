@@ -197,6 +197,10 @@ extern "xl_rocksdb_wal_dir" @header("rocksdb_configuration_abi.h") @no_raise fun
         if _filterAttach(null, self._handle()) != 1 then throw RuntimeError "Unable to clear RocksDB filter" end
     end
 
+    func setCompactionService(CompactionService service)
+        service._attach(self._handle())
+    end
+
     func addEventListener(EventListener listener)
         listener._attach(self._handle())
     end

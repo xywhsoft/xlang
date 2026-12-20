@@ -141,6 +141,7 @@ OFFLINE = {
         'parcel_route': 'Parcel 17 received > sorted > shipped',
         'closing_stock': 'Closing stock 24, current stock 21',
         'prune_catalog': 'Catalog 2 active, 1 expired, 1 price updated',
+        'compaction_plan': 'Local compaction retained stock 18',
         'stock_events': 'Stock 18, flushes 3, compaction observed',
         'import_log': 'Imported 100 orders, retained error messages 0',
         'label_buffer': 'Labels 3 bytes 11 missing 1\nBuffer capacity 8',

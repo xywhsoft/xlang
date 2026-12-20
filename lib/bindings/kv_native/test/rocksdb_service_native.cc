@@ -1,0 +1,152 @@
+// Exercise worker replies independently of the scheduling policy, then force
+// a real compaction through the pinned engine and answer from a second thread.
+#include "../native/rocksdb_service.cc"
+#include <cassert>
+#include <cstdio>
+#include <thread>
+#ifndef _WIN32
+#include <sys/stat.h>
+#endif
+
+static void test_queue() {
+    auto *holder = static_cast<Queue *>(xl_rocksdb_service_new(1, 32, 5000));
+    assert(holder);
+    Queue queue = *holder;
+    char input[] = "a\0b";
+    auto submit = [&] { return queue->schedule(input, 3, [](Job &job) { job.family = "cf"; }); };
+    auto job = submit();
+    assert(job && !submit() && queue->dropped == 1);
+    auto *task = static_cast<Task *>(xl_rocksdb_service_take(holder));
+    assert(task && !submit() && queue->dropped == 2);
+    input[0] = 'x';
+    assert((*task)->input == std::string("a\0b", 3));
+    assert(xl_rocksdb_task_reply(task, 2, nullptr, 1) == -1);
+    char answer[] = "r\0x";
+    assert(xl_rocksdb_task_reply(task, 2, answer, 3) == 1);
+    answer[0] = 'y';
+    assert(xl_rocksdb_task_reply(task, 0, nullptr, 0) == 0);
+    xl_rocksdb_task_close(task);
+    std::string result;
+    assert(queue->wait(job->ticket, result) == success && result == std::string("r\0x", 3));
+    assert(queue->wait("missing", result) == local);
+    job = submit();
+    task = static_cast<Task *>(xl_rocksdb_service_take(holder));
+    assert(xl_rocksdb_task_reply(task, 1, nullptr, 0) == 1);
+    assert(queue->wait(job->ticket, result) == failure);
+    xl_rocksdb_task_close(task);
+    job = submit();
+    xl_rocksdb_task_close(xl_rocksdb_service_take(holder));
+    assert(queue->wait(job->ticket, result) == local);
+    job = submit();
+    job->deadline = Clock::now();
+    assert(queue->wait(job->ticket, result) == local && queue->timeouts == 1);
+    assert(queue->ready.empty() && queue->pending.empty());
+    job = submit();
+    task = static_cast<Task *>(xl_rocksdb_service_take(holder));
+    queue->cancel(false);
+    assert(!xl_rocksdb_task_reply(task, 1, nullptr, 0));
+    xl_rocksdb_task_close(task);
+    assert(queue->wait(job->ticket, result) == local);
+    job = submit();
+    task = static_cast<Task *>(xl_rocksdb_service_take(holder));
+    std::thread waiter([&] { assert(queue->wait(job->ticket, result) == local); });
+    xl_rocksdb_service_close(holder);
+    waiter.join();
+    assert(!submit() && !xl_rocksdb_task_reply(task, 1, nullptr, 0));
+    xl_rocksdb_task_close(task);
+}
+
+static void test_compaction(const char *path, bool process) {
+    void *service = xl_rocksdb_service_new(8, 1024 * 1024, 30000);
+    auto *options = rocksdb_options_create();
+    rocksdb_options_set_create_if_missing(options, 1);
+    rocksdb_options_set_error_if_exists(options, 1);
+    rocksdb_options_set_disable_auto_compactions(options, 1);
+    assert(xl_rocksdb_service_attach(service, options) == 1);
+    assert(xl_rocksdb_service_attach(service, options) == 0);
+    char *error = nullptr;
+    auto *db = rocksdb_open(options, path, &error);
+    assert(db && !error);
+    if (!process) rocksdb_options_destroy(options);
+    auto *write = rocksdb_writeoptions_create();
+    auto *flush = rocksdb_flushoptions_create();
+    rocksdb_flushoptions_set_wait(flush, 1);
+    for (char value : {'1', '2', '3'}) {
+        rocksdb_put(db, write, "a", 1, &value, 1, &error);
+        assert(!error);
+        rocksdb_put(db, write, "b", 1, "end", 3, &error);
+        assert(!error);
+        rocksdb_flush(db, flush, &error);
+        assert(!error);
+    }
+    rocksdb_flushoptions_destroy(flush);
+    rocksdb_writeoptions_destroy(write);
+
+    std::atomic<bool> done{false};
+    unsigned received = 0;
+    std::thread worker([&] {
+        while (!done.load()) {
+            auto *task = static_cast<Task *>(xl_rocksdb_service_take(service));
+            if (!task) {
+#ifdef _WIN32
+                Sleep(1);
+#else
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+#endif
+                continue;
+            }
+            const Job &job = **task;
+            assert(job.db == path && !job.identity.empty() && !job.session.empty());
+            assert(job.manual && !job.input.empty());
+#ifdef _WIN32
+            assert(job.has_columns && job.family == "default" && job.base == 0 && job.output > 0);
+#else
+            assert(!job.has_columns && job.family.empty() && job.base == -1 && job.output == -1);
+#endif
+            if (process) {
+                std::string dest = std::string(path) + "-output-" + job.ticket;
+#ifdef _WIN32
+                assert(CreateDirectoryA(dest.c_str(), nullptr));
+#else
+                assert(mkdir(dest.c_str(), 0700) == 0);
+#endif
+                assert(xl_rocksdb_task_compact(task, options, path, 0) == -1);
+                xbytesview message{};
+                assert(xl_rocksdb_task_compact(task, options, dest.c_str(), 0) == 1);
+                xl_rocksdb_task_error(task, &message);
+                assert(!message.Size);
+                assert(xl_rocksdb_task_compact(task, options, dest.c_str(), 0) == 0);
+            } else {
+                assert(xl_rocksdb_task_reply(task, 0, nullptr, 0) == 1);
+            }
+            assert(xl_rocksdb_task_reply(task, 1, nullptr, 0) == 0);
+            xl_rocksdb_task_close(task);
+            ++received;
+        }
+    });
+    rocksdb_compact_range(db, nullptr, 0, nullptr, 0);
+    done = true;
+    worker.join();
+    assert(received > 0);
+    if (process) {
+        assert((**static_cast<Queue *>(service)).installed == received);
+        rocksdb_options_destroy(options);
+    }
+    xl_rocksdb_service_close(service);
+    auto *read = rocksdb_readoptions_create();
+    size_t bytes = 0;
+    char *value = rocksdb_get(db, read, "a", 1, &bytes, &error);
+    assert(!error && value && bytes == 1 && *value == '3');
+    rocksdb_free(value);
+    rocksdb_readoptions_destroy(read);
+    rocksdb_close(db);
+}
+
+int main() {
+    test_queue();
+    const char *path = std::getenv("XLANG_KV_PATH");
+    assert(path && *path);
+    test_compaction(path, false);
+    test_compaction((std::string(path) + "-work").c_str(), true);
+    std::puts("RocksDB compaction scheduling and worker ownership ok");
+}

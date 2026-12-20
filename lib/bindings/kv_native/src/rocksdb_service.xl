@@ -1,0 +1,173 @@
+extern "xl_rocksdb_service_new" @header("rocksdb_service_abi.h") @no_raise func _serviceNew(c_size capacity, c_size maxBytes, c_int waitMs) as point
+extern "xl_rocksdb_service_close" @header("rocksdb_service_abi.h") @no_raise func _serviceClose(point handle)
+extern "xl_rocksdb_service_attach" @header("rocksdb_service_abi.h") @no_raise func _serviceAttach(point handle, _OptionsNative options) as c_int
+extern "xl_rocksdb_service_stats" @header("rocksdb_service_abi.h") @no_raise @c_outputs(1,2,3,4,5) func _serviceStats(point handle) as (c_size,uint64,uint64,uint64,uint64)
+extern "xl_rocksdb_service_take" @header("rocksdb_service_abi.h") @no_raise func _serviceTake(point handle) as point
+extern "xl_rocksdb_task_close" @header("rocksdb_service_abi.h") @no_raise func _taskClose(point task)
+extern "xl_rocksdb_task_strings" @header("rocksdb_service_abi.h") @no_raise @c_outputs(1,2,3,4,5) @c_output_view(1,"bytes") @c_output_view(2,"bytes") @c_output_view(3,"bytes") @c_output_view(4,"bytes") @c_output_view(5,"bytes") func _taskStrings(point task) as (bytes,bytes,bytes,bytes,bytes)
+extern "xl_rocksdb_task_info" @header("rocksdb_service_abi.h") @no_raise @c_outputs(1,2,3,4,5,6,7) func _taskInfo(point task) as (uint64,c_uint,c_int,c_int,c_int,c_int,c_int)
+extern "xl_rocksdb_task_error" @header("rocksdb_service_abi.h") @no_raise @c_output(1) @c_output_view(1,"bytes") func _taskError(point task) as bytes
+extern "xl_rocksdb_task_compact" @header("rocksdb_service_abi.h") @no_raise func _taskCompact(point task, _OptionsNative options, string directory, c_int resume) as c_int
+extern "xl_rocksdb_task_reply" @header("rocksdb_service_abi.h") @no_raise @c_span(2,"const char*","size_t") func _taskReply(point task, c_int decision, bytes data) as c_int
+
+export class CompactionServiceStats
+    int queued
+    uint64 dropped
+    uint64 timedOut
+    uint64 installed
+    uint64 failedInstallations
+end
+
+// The copied metadata survives both job close and database close.
+export class CompactionJob
+    private point native
+    uint64 jobId
+    bytes database
+    bytes databaseId
+    bytes sessionId
+    bytes input
+    bytes workerError = b""
+    int priority
+    int reason
+    bool full
+    bool manual
+    bool bottommost
+    bool hasColumnInfo
+    c_uint familyId
+    bytes familyName
+    int baseLevel
+    int outputLevel
+
+    private create()
+        self.native = null
+    end
+
+    static func _take(point service) as CompactionJob?
+        auto job = CompactionJob()
+        point task = _serviceTake(service)
+        if task == null then return null end
+        try
+            auto db, identity, session, family, data = _taskStrings(task)
+            auto id, cf, priority, reason, base, output, flags = _taskInfo(task)
+            job.database = db
+            job.databaseId = identity
+            job.sessionId = session
+            job.familyName = family
+            job.input = data
+            job.jobId = id
+            job.familyId = cf
+            job.priority = int(priority)
+            job.reason = int(reason)
+            job.baseLevel = int(base)
+            job.outputLevel = int(output)
+            job.full = (flags & 1) != 0
+            job.manual = (flags & 2) != 0
+            job.bottommost = (flags & 4) != 0
+            job.hasColumnInfo = (flags & 8) != 0
+            job.native = task
+            task = null
+            return job
+        finally
+            _taskClose(task)
+        end
+    end
+
+    destroy()
+        _taskClose(self.native)
+    end
+
+    func close()
+        point old = self.native
+        self.native = null
+        _taskClose(old)
+    end
+
+    private func answer(c_int decision, bytes data) as bool
+        if self.native == null then throw RuntimeError "Compaction job is closed" end
+        c_int result = _taskReply(self.native, decision, data)
+        if result < 0 then throw RuntimeError "Unable to copy compaction response" end
+        return result == 1
+    end
+
+    func useLocal() as bool
+        return self.answer(0, b"")
+    end
+
+    func fail() as bool
+        return self.answer(1, b"")
+    end
+
+    // A result accepted by the scheduler is not yet installed. Inspect stats()
+    // after compaction completes to see installation notifications.
+    func compact(string outputDirectory, Options options, bool allowResumption=false) as bool
+        if self.native == null then throw RuntimeError "Compaction job is closed" end
+        if outputDirectory == "" or string.indexOf(outputDirectory, "\0", false, string.byteLen(outputDirectory), 1) >= 0 then
+            throw ValueError "Provide a dedicated RocksDB worker directory"
+        end
+#if XL_OS_LINUX
+        if allowResumption then throw ValueError "RocksDB 9.11 does not support worker resumption" end
+#end
+        c_int status = _taskCompact(self.native, options._handle(), outputDirectory, c_int(int(allowResumption)))
+        if status < 0 then
+            // Filesystem diagnostics may contain bytes in the OS code page.
+            self.workerError = _taskError(self.native)
+            if self.workerError.length != 0 then throw RuntimeError encoding.decodeUtf8(self.workerError, 1) end
+            throw RuntimeError "Unable to run RocksDB compaction worker"
+        end
+        return status == 1
+    end
+
+    // Only pass the exact OpenAndCompact output for this task and SDK.
+    func complete(bytes result) as bool
+        if result.length == 0 then throw ValueError "Missing compaction result" end
+        return self.answer(2, result)
+    end
+end
+
+export class CompactionService
+    private point native
+
+    create(int capacity=32, int maxBytes=1048576, int waitMs=0)
+        if capacity < 1 or maxBytes < 1 or waitMs < 0 or waitMs > 2147483647 then
+            throw ValueError "Invalid RocksDB compaction queue settings"
+        end
+        self.native = _serviceNew(c_size(capacity), c_size(maxBytes), c_int(waitMs))
+        if self.native == null then throw RuntimeError "Unable to create RocksDB compaction service" end
+    end
+
+    destroy()
+        _serviceClose(self.native)
+    end
+
+    func close()
+        point old = self.native
+        self.native = null
+        _serviceClose(old)
+    end
+
+    private func checked() as point
+        if self.native == null then throw RuntimeError "Compaction service is closed" end
+        return self.native
+    end
+
+    func _attach(_OptionsNative options)
+        c_int status = _serviceAttach(self.checked(), options)
+        if status == 0 then throw RuntimeError "Compaction service already attached" end
+        if status < 0 then throw RuntimeError "Cannot attach RocksDB compaction service" end
+    end
+
+    func take() as CompactionJob?
+        return CompactionJob._take(self.checked())
+    end
+
+    func stats() as CompactionServiceStats
+        auto queued, dropped, timedOut, installed, failed = _serviceStats(self.checked())
+        auto summary = CompactionServiceStats()
+        summary.queued = int(queued)
+        summary.dropped = dropped
+        summary.timedOut = timedOut
+        summary.installed = installed
+        summary.failedInstallations = failed
+        return summary
+    end
+end

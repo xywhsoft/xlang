@@ -1,0 +1,39 @@
+import rocksdb
+
+// Estimate compaction demand before enabling a separate worker.
+// With waitMs=0 the database never waits for a consumer.
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    auto jobs = rocksdb.CompactionService()
+    auto options = rocksdb.Options()
+    try
+        options.setCreateIfMissing(true)
+        options.setDisableAutoCompactions(true)
+        options.setCompactionService(jobs)
+        auto db = rocksdb.openWith(path, options)
+        try
+            for count in [25, 20, 18]
+                db.put(b"stock/2048", string.bytes(string(count)))
+                db.put(b"stock/4096", b"12")
+                db.flush()
+            end
+            db.compact()
+            assert (db.get(b"stock/2048") ?? b"") == b"18"
+        finally
+            db.close()
+        end
+        int demand = 0
+        while true
+            auto job = jobs.take()
+            if job == null then break end
+            if job.manual then demand += job.input.length end
+            job.close()
+        end
+        if jobs.stats().dropped != 0 or demand == 0 then throw RuntimeError "Missing compaction statistics" end
+        println("Local compaction retained stock 18")
+    finally
+        jobs.close()
+        options.close()
+    end
+end

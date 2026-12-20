@@ -1,0 +1,551 @@
+// Keep callbacks on the RocksDB side of the ABI. An xlang consumer pulls
+// immutable copies and can answer on a different thread from the DB operation.
+#include "../include/rocksdb_service_abi.h"
+#include <atomic>
+#include <chrono>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include "kv_windows_text.h"
+#else
+#include <condition_variable>
+#endif
+#include <cstring>
+#include <cstdlib>
+#include <new>
+#include <utility>
+#include <deque>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <stdexcept>
+#include <unordered_map>
+
+#ifndef _WIN32
+#include <rocksdb/db.h>
+#include <rocksdb/options.h>
+#include <rocksdb/version.h>
+static_assert(ROCKSDB_MAJOR == 9 && ROCKSDB_MINOR == 11 && ROCKSDB_PATCH == 2,
+              "Recheck the options wrapper against db/c.cc");
+struct rocksdb_options_t { ROCKSDB_NAMESPACE::Options rep; };
+#endif
+
+namespace {
+using Clock = std::chrono::steady_clock;
+
+#ifdef _WIN32
+constexpr int success = rocksdb_compactionservice_jobstatus_success;
+constexpr int failure = rocksdb_compactionservice_jobstatus_failure;
+constexpr int local = rocksdb_compactionservice_jobstatus_use_local;
+#else
+using namespace ROCKSDB_NAMESPACE;
+constexpr int success = static_cast<int>(CompactionServiceJobStatus::kSuccess);
+constexpr int failure = static_cast<int>(CompactionServiceJobStatus::kFailure);
+constexpr int local = static_cast<int>(CompactionServiceJobStatus::kUseLocal);
+#endif
+
+struct Job {
+    std::string db, identity, session, family, input, ticket;
+    uint64_t id = 0;
+    unsigned cf = 0;
+    int priority = 0, reason = 0, base = -1, output = -1;
+    bool full = false, manual = false, bottom = false, has_columns = false;
+    Clock::time_point deadline;
+    std::mutex mutex;
+#ifdef _WIN32
+    // The matched DLL has pthread_cond_timedwait but not the compiler's
+    // pthread_cond_timedwait64 ABI. Keep timed waits on the Windows API.
+    std::string db_utf8;
+    HANDLE changed = nullptr;
+    ~Job() {
+        if (changed) CloseHandle(changed);
+        if (canceled) rocksdb_open_and_compact_canceled_destroy(canceled);
+    }
+#else
+    std::condition_variable changed;
+#endif
+    bool waiting = false;
+    int status = local;
+    std::string result, error;
+    bool running = false;
+#ifdef _WIN32
+    unsigned char *canceled = nullptr;
+#else
+    std::atomic<bool> canceled{false};
+#endif
+
+    const std::string &path() const {
+#ifdef _WIN32
+        if (!db_utf8.empty()) return db_utf8;
+#endif
+        return db;
+    }
+
+    void cancel_worker() {
+#ifdef _WIN32
+        if (canceled) rocksdb_open_and_compact_canceled_set(canceled, 1);
+#else
+        canceled.store(true);
+#endif
+    }
+
+    bool answer(int decision, const char *data = nullptr, size_t length = 0) {
+        std::lock_guard<std::mutex> guard(mutex);
+        if (!waiting || Clock::now() >= deadline) return false;
+        if (decision == success) result.assign(data, length);
+        if (decision != success) cancel_worker();
+        status = decision;
+        waiting = false;
+#ifdef _WIN32
+        SetEvent(changed);
+#else
+        changed.notify_all();
+#endif
+        return true;
+    }
+};
+using Task = std::shared_ptr<Job>;
+
+struct Inbox {
+    const size_t capacity, max_bytes;
+    const int wait_ms;
+    std::mutex mutex;
+    bool closed = false, attached = false;
+    uint64_t serial = 0;
+    std::deque<Task> ready;
+    std::unordered_map<std::string, Task> pending;
+    std::atomic<uint64_t> dropped{0}, timeouts{0}, installed{0}, failed{0};
+
+    Inbox(size_t count, size_t bytes, int wait) : capacity(count), max_bytes(bytes), wait_ms(wait) {}
+
+    // A zero timeout records the decision and immediately lets RocksDB do
+    // its own compaction. A full queue must never block the engine.
+    template<class Fill>
+    Task schedule(const char *data, size_t length, Fill fill) {
+        std::lock_guard<std::mutex> guard(mutex);
+        if (closed) return {};
+        if (ready.size() >= capacity || pending.size() >= capacity || length > max_bytes) {
+            ++dropped;
+            return {};
+        }
+        Task job = std::make_shared<Job>();
+        fill(*job);
+        size_t remaining = max_bytes - length;
+        const std::string *fields[] = {&job->path(), &job->identity, &job->session, &job->family};
+        for (auto *value : fields) {
+            if (value->size() > remaining) {
+                ++dropped;
+                return {};
+            }
+            remaining -= value->size();
+        }
+        if (length) job->input.assign(data, length);
+        if (wait_ms) {
+#ifdef _WIN32
+            job->changed = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+            if (!job->changed) throw std::bad_alloc();
+#endif
+            job->ticket = std::to_string(++serial);
+            job->deadline = Clock::now() + std::chrono::milliseconds(wait_ms);
+            job->waiting = true;
+        }
+        ready.push_back(job);
+        if (wait_ms) {
+            try {
+                pending.emplace(job->ticket, job);
+            } catch (...) {
+                ready.pop_back();
+                throw;
+            }
+        }
+        return job;
+    }
+
+    void remove(const std::string &ticket) {
+        std::lock_guard<std::mutex> guard(mutex);
+        pending.erase(ticket);
+        for (auto it = ready.begin(); it != ready.end(); ++it) {
+            if ((*it)->ticket == ticket) {
+                ready.erase(it);
+                break;
+            }
+        }
+    }
+
+    int wait(const std::string &ticket, std::string &result) {
+        Task job;
+        {
+            std::lock_guard<std::mutex> guard(mutex);
+            auto it = pending.find(ticket);
+            if (it == pending.end()) return local;
+            job = it->second;
+        }
+        int status;
+        {
+            std::unique_lock<std::mutex> guard(job->mutex);
+#ifdef _WIN32
+            if (job->waiting) {
+                auto delay = std::chrono::ceil<std::chrono::milliseconds>(job->deadline - Clock::now());
+                guard.unlock();
+                if (delay.count() > 0) WaitForSingleObject(job->changed, static_cast<DWORD>(delay.count()));
+                guard.lock();
+            }
+#else
+            job->changed.wait_until(guard, job->deadline, [&] { return !job->waiting; });
+#endif
+            if (job->waiting) {
+                job->waiting = false;
+                job->cancel_worker();
+                ++timeouts;
+            }
+            status = job->status;
+            result.swap(job->result);
+        }
+        remove(ticket);
+        return status;
+    }
+
+    void cancel(bool close) {
+        std::lock_guard<std::mutex> guard(mutex);
+        if (close) closed = true;
+        for (auto &entry : pending) entry.second->answer(local);
+        pending.clear();
+        if (close || wait_ms) ready.clear();
+    }
+
+    void installation(int status) {
+        if (status == success) ++installed;
+        else ++failed;
+    }
+};
+
+using Queue = std::shared_ptr<Inbox>;
+
+#ifdef _WIN32
+using Info = rocksdb_compactionservice_jobinfo_t;
+using Response = rocksdb_compactionservice_scheduleresponse_t;
+
+static Inbox &inbox(void *state) { return **static_cast<Queue *>(state); }
+static void release_queue(void *state) { delete static_cast<Queue *>(state); }
+
+static Response *schedule(void *state, const Info *info, const char *data, size_t length) noexcept {
+    auto &q = inbox(state);
+    Task job;
+    try {
+        job = q.schedule(data, length, [info](Job &j) {
+            size_t n = 0;
+            const char *value = rocksdb_compactionservice_jobinfo_t_get_db_name(info, &n);
+            j.db.assign(value, n);
+            // OpenAndCompact needs the original native path. Expose the same
+            // UTF-8 path that the caller passed to the database constructor.
+            UINT page = file_code_page();
+            if (page != CP_UTF8) {
+                std::unique_ptr<char, decltype(&std::free)> utf8(
+                    convert_text(j.db.c_str(), page, CP_UTF8), std::free);
+                if (!utf8) throw std::runtime_error("Unrepresentable RocksDB database path");
+                j.db_utf8 = utf8.get();
+            }
+            value = rocksdb_compactionservice_jobinfo_t_get_db_id(info, &n);
+            j.identity.assign(value, n);
+            value = rocksdb_compactionservice_jobinfo_t_get_db_session_id(info, &n);
+            j.session.assign(value, n);
+            value = rocksdb_compactionservice_jobinfo_t_get_cf_name(info, &n);
+            j.family.assign(value, n);
+            j.cf = rocksdb_compactionservice_jobinfo_t_get_cf_id(info);
+            j.id = rocksdb_compactionservice_jobinfo_t_get_job_id(info);
+            j.priority = rocksdb_compactionservice_jobinfo_t_get_priority(info);
+            j.reason = rocksdb_compactionservice_jobinfo_t_get_compaction_reason(info);
+            j.base = rocksdb_compactionservice_jobinfo_t_get_base_input_level(info);
+            j.output = rocksdb_compactionservice_jobinfo_t_get_output_level(info);
+            j.full = rocksdb_compactionservice_jobinfo_t_is_full_compaction(info);
+            j.manual = rocksdb_compactionservice_jobinfo_t_is_manual_compaction(info);
+            j.bottom = rocksdb_compactionservice_jobinfo_t_is_bottommost_level(info);
+            j.has_columns = true;
+        });
+        // Schedule consumes a returned response, including its job ID.
+        if (job && !job->ticket.empty()) {
+            char *error = nullptr;
+            auto *reply = rocksdb_compactionservice_scheduleresponse_create(job->ticket.c_str(), success, &error);
+            if (error) rocksdb_free(error);
+            if (reply) {
+                // A mismatched ID would leave Wait unable to find its pending task.
+                size_t n = 0;
+                const char *id = rocksdb_compactionservice_scheduleresponse_get_scheduled_job_id(reply, &n);
+                if (rocksdb_compactionservice_scheduleresponse_getstatus(reply) == success &&
+                    n == job->ticket.size() && id && !std::memcmp(id, job->ticket.data(), n))
+                    return reply;
+                rocksdb_compactionservice_scheduleresponse_t_destroy(reply);
+            }
+            q.remove(job->ticket);
+            ++q.dropped;
+        }
+    } catch (...) {
+        if (job && !job->ticket.empty()) q.remove(job->ticket);
+        ++q.dropped;
+    }
+    try {
+        char *error = nullptr;
+        auto *reply = rocksdb_compactionservice_scheduleresponse_create_with_status(local, &error);
+        if (error) rocksdb_free(error);
+        return reply;
+    } catch (...) {
+        return nullptr;
+    }
+}
+
+static int wait_job(void *state, const char *ticket, char **out, size_t *size) noexcept {
+    *out = nullptr;
+    *size = 0;
+    try {
+        std::string result;
+        int status = inbox(state).wait(ticket, result);
+        if (status != success) return status;
+        // The pinned 11.1.1 callback frees this exact buffer with UCRT free().
+        char *copy = static_cast<char *>(std::malloc(result.size()));
+        if (!copy) return failure;
+        std::memcpy(copy, result.data(), result.size());
+        *out = copy;
+        *size = result.size();
+        return success;
+    } catch (...) {
+        return failure;
+    }
+}
+
+static void cancel_jobs(void *state) { inbox(state).cancel(false); }
+static void installed(void *state, const char *, int status) { inbox(state).installation(status); }
+#else
+class Adapter final : public CompactionService {
+    Queue queue;
+public:
+    explicit Adapter(Queue q) : queue(std::move(q)) {}
+    const char *Name() const override { return "xlang.CompactionService"; }
+
+    CompactionServiceScheduleResponse Schedule(const CompactionServiceJobInfo &info,
+                                               const std::string &input) override {
+        Task job;
+        try {
+            job = queue->schedule(input.data(), input.size(), [&info](Job &j) {
+                j.db = info.db_name;
+                j.identity = info.db_id;
+                j.session = info.db_session_id;
+                j.id = info.job_id;
+                j.priority = static_cast<int>(info.priority);
+                j.reason = static_cast<int>(info.compaction_reason);
+                j.full = info.is_full_compaction;
+                j.manual = info.is_manual_compaction;
+                j.bottom = info.bottommost_level;
+            });
+            if (job && !job->ticket.empty())
+                return CompactionServiceScheduleResponse(job->ticket, CompactionServiceJobStatus::kSuccess);
+        } catch (...) {
+            if (job && !job->ticket.empty()) queue->remove(job->ticket);
+            ++queue->dropped;
+        }
+        return CompactionServiceScheduleResponse(CompactionServiceJobStatus::kUseLocal);
+    }
+
+    CompactionServiceJobStatus Wait(const std::string &ticket, std::string *result) override {
+        std::string ignored;
+        return static_cast<CompactionServiceJobStatus>(queue->wait(ticket, result ? *result : ignored));
+    }
+    void CancelAwaitingJobs() override { queue->cancel(false); }
+    void OnInstallation(const std::string &, CompactionServiceJobStatus status) override {
+        queue->installation(static_cast<int>(status));
+    }
+};
+#endif
+
+static xbytesview view(const std::string &s) {
+    return {reinterpret_cast<const unsigned char *>(s.c_str()), s.size()};
+}
+}  // namespace
+
+void *xl_rocksdb_service_new(size_t capacity, size_t bytes, int wait_ms) {
+    if (!capacity || !bytes || wait_ms < 0) return nullptr;
+    try {
+        return new Queue(std::make_shared<Inbox>(capacity, bytes, wait_ms));
+    } catch (...) {
+        return nullptr;
+    }
+}
+
+void xl_rocksdb_service_close(void *service) {
+    auto *q = static_cast<Queue *>(service);
+    if (!q) return;
+    (*q)->cancel(true);
+    delete q;
+}
+
+int xl_rocksdb_service_attach(void *service, rocksdb_options_t *options) {
+    if (!service || !options) return -1;
+    auto &q = *static_cast<Queue *>(service);
+    if (q->attached) return 0;
+    try {
+#ifdef _WIN32
+        auto holder = std::make_unique<Queue>(q);
+        auto *adapter = rocksdb_compactionservice_create(holder.get(), release_queue, schedule,
+            "xlang.CompactionService", wait_job, cancel_jobs, installed);
+        if (!adapter) return -1;
+        holder.release();
+        // The setter takes ownership. Options copies share this single service.
+        rocksdb_options_set_compaction_service(options, adapter);
+#else
+        options->rep.compaction_service = std::make_shared<Adapter>(q);
+#endif
+        q->attached = true;
+        return 1;
+    } catch (...) {
+        return -1;
+    }
+}
+
+void xl_rocksdb_service_stats(void *service, size_t *queued, uint64_t *dropped,
+                              uint64_t *timeouts, uint64_t *installed_count, uint64_t *failed) {
+    auto &q = **static_cast<Queue *>(service);
+    std::lock_guard<std::mutex> guard(q.mutex);
+    *queued = q.ready.size();
+    *dropped = q.dropped.load();
+    *timeouts = q.timeouts.load();
+    *installed_count = q.installed.load();
+    *failed = q.failed.load();
+}
+
+void *xl_rocksdb_service_take(void *service) {
+    auto &q = **static_cast<Queue *>(service);
+    std::lock_guard<std::mutex> guard(q.mutex);
+    if (q.ready.empty()) return nullptr;
+    auto *task = new (std::nothrow) Task(q.ready.front());
+    if (task) q.ready.pop_front();
+    return task;
+}
+
+void xl_rocksdb_task_close(void *opaque) {
+    auto *task = static_cast<Task *>(opaque);
+    if (!task) return;
+    (*task)->answer(local);
+    delete task;
+}
+
+void xl_rocksdb_task_strings(void *opaque, xbytesview *db, xbytesview *identity,
+                             xbytesview *session, xbytesview *family, xbytesview *input) {
+    const auto &job = **static_cast<Task *>(opaque);
+    *db = view(job.path());
+    *identity = view(job.identity);
+    *session = view(job.session);
+    *family = view(job.family);
+    *input = view(job.input);
+}
+
+void xl_rocksdb_task_info(void *opaque, uint64_t *id, unsigned *cf, int *priority,
+                          int *reason, int *base, int *output, int *flags) {
+    const auto &j = **static_cast<Task *>(opaque);
+    *id = j.id;
+    *cf = j.cf;
+    *priority = j.priority;
+    *reason = j.reason;
+    *base = j.base;
+    *output = j.output;
+    *flags = j.full | (j.manual << 1) | (j.bottom << 2) | (j.has_columns << 3);
+}
+
+int xl_rocksdb_task_reply(void *opaque, int decision, const char *data, size_t size) {
+    if (!opaque || decision < 0 || decision > 2 || (decision == 2 && (!size || !data))) return -1;
+    try {
+        auto &job = **static_cast<Task *>(opaque);
+        return job.answer(decision == 0 ? local : decision == 1 ? failure : success, data, size) ? 1 : 0;
+    } catch (...) {
+        return -1;
+    }
+}
+
+void xl_rocksdb_task_error(void *opaque, xbytesview *message) {
+    *message = view((**static_cast<Task *>(opaque)).error);
+}
+
+// Use the matched primary options. In particular a newly constructed empty
+// override need not have a table factory. Never use it for real work.
+int xl_rocksdb_task_compact(void *opaque, rocksdb_options_t *options, const char *directory,
+                           int resume) {
+    if (!opaque || !options || !directory || !*directory) return -1;
+    Task job = *static_cast<Task *>(opaque);
+    try {
+#ifdef _WIN32
+        std::unique_ptr<char, decltype(&std::free)> native(nullptr, std::free);
+#endif
+        {
+            std::lock_guard<std::mutex> guard(job->mutex);
+            if (!job->waiting || Clock::now() >= job->deadline) return 0;
+            if (job->running) return -1;
+            job->error.clear();
+#ifdef _WIN32
+            UINT page = file_code_page();
+            if (page != CP_UTF8) {
+                native.reset(convert_text(directory, CP_UTF8, page));
+                if (!native) {
+                    job->error = "Worker path cannot be represented in the active Windows file code page";
+                    return -1;
+                }
+                directory = native.get();
+            }
+#endif
+            if (job->db == directory) return -1;
+#ifdef _WIN32
+            job->canceled = rocksdb_open_and_compact_canceled_create();
+            if (!job->canceled) return -1;
+#else
+            if (resume) return -1;
+#endif
+            job->running = true;
+        }
+        std::string result;
+#ifdef _WIN32
+        auto drop_settings = rocksdb_open_and_compact_options_destroy;
+        auto drop_config = rocksdb_compaction_service_options_override_destroy;
+        std::unique_ptr<rocksdb_open_and_compact_options_t, decltype(drop_settings)>
+            settings(rocksdb_open_and_compact_options_create(), drop_settings);
+        std::unique_ptr<rocksdb_compaction_service_options_override_t, decltype(drop_config)>
+            config(rocksdb_compaction_service_options_override_create_from_options(options), drop_config);
+        if (!settings || !config) throw std::bad_alloc();
+        rocksdb_open_and_compact_options_set_canceled(settings.get(), job->canceled);
+        rocksdb_open_and_compact_options_set_allow_resumption(settings.get(), resume != 0);
+        size_t size = 0;
+        char *err = nullptr;
+        auto release = rocksdb_free;
+        std::unique_ptr<char, decltype(release)> output(
+            rocksdb_open_and_compact_with_options(settings.get(), job->db.c_str(), directory,
+                job->input.data(), job->input.size(), &size, config.get(), &err), release);
+        std::unique_ptr<char, decltype(release)> message(err, release);
+        if (message) job->error = message.get();
+        else if (output) result.assign(output.get(), size);
+#else
+        OpenAndCompactOptions settings;
+        settings.canceled = &job->canceled;
+        CompactionServiceOptionsOverride config;
+        const auto &src = options->rep;
+        config.env = src.env;
+        config.file_checksum_gen_factory = src.file_checksum_gen_factory;
+        config.comparator = src.comparator;
+        config.merge_operator = src.merge_operator;
+        config.compaction_filter = src.compaction_filter;
+        config.compaction_filter_factory = src.compaction_filter_factory;
+        config.prefix_extractor = src.prefix_extractor;
+        config.table_factory = src.table_factory;
+        config.sst_partitioner_factory = src.sst_partitioner_factory;
+        config.listeners = src.listeners;
+        config.statistics = src.statistics;
+        config.table_properties_collector_factories = src.table_properties_collector_factories;
+        auto status = DB::OpenAndCompact(settings, job->db, directory, job->input, &result, config);
+        if (!status.ok()) job->error = status.ToString();
+#endif
+        if (!job->error.empty() || result.empty()) {
+            job->answer(local);
+            return -1;
+        }
+        return job->answer(success, result.data(), result.size()) ? 1 : 0;
+    } catch (...) {
+        job->answer(local);
+        return -1;
+    }
+}

@@ -1,0 +1,74 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    auto options = rocksdb.Options()
+    auto service = rocksdb.CompactionService(1)
+    options.setCreateIfMissing(true)
+    options.setDisableAutoCompactions(true)
+    options.setCompactionService(service)
+    bool rejected = false
+    try
+        options.setCompactionService(service)
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
+    auto copy = options.copy()
+    options.close()
+    auto db = rocksdb.openWith(path, copy)
+    copy.close()
+    try
+        for round in range(2)
+            for n in range(3)
+                db.put(b"a", string.bytes(string(round * 3 + n)))
+                db.put(b"b", b"stock")
+                db.flush()
+            end
+            db.compact()
+        end
+        assert (db.get(b"a") ?? b"") == b"5"
+    finally
+        db.close()
+    end
+    auto report = service.stats()
+    assert report.queued == 1 and report.dropped > 0 and report.timedOut == 0
+    auto job = service.take()
+    if job == null then throw RuntimeError "Expected a compaction request" end
+    assert service.take() == null
+    service.close()
+    service.close()
+    assert not job.useLocal() and not job.fail()
+    bool empty = false
+    try
+        job.complete(b"")
+    catch ValueError error
+        empty = true
+    end
+    assert empty
+    job.close()
+    job.close()
+    assert job.manual and job.database == string.bytes(path)
+    assert job.input.length > 0 and job.databaseId.length > 0 and job.sessionId.length > 0
+#if XL_OS_WINDOWS
+    assert job.hasColumnInfo and job.familyName == b"default" and job.familyId == 0
+    assert job.baseLevel == 0 and job.outputLevel > 0
+#else
+    assert not job.hasColumnInfo and job.familyName.length == 0
+    assert job.baseLevel == -1 and job.outputLevel == -1
+#end
+    int closed = 0
+    try
+        job.useLocal()
+    catch RuntimeError error
+        closed += 1
+    end
+    try
+        service.take()
+    catch RuntimeError error
+        closed += 1
+    end
+    assert closed == 2
+    println("RocksDB compaction service snapshots ok")
+end
