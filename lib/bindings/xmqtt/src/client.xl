@@ -49,7 +49,7 @@ export extern "xmqttauthconfig" struct ClientAuthConfig @header("xlang_xmqtt_cli
     int64 ResponseTimeout
 end
 
-export extern "xtlsstreamconfig" struct ClientTlsStreamConfig @header("xlang_xmqtt_client.h")
+export extern "XL6XmqttTlsStreamConfig" struct ClientTlsStreamConfig @header("xlang_xmqtt_client.h")
     int64 HandshakeTimeout
     int64 CloseTimeout
     c_size AsyncBytesLimit
@@ -111,7 +111,7 @@ export extern "XL6XmqttWsOptions" struct WsOptions @header("xlang_xmqtt_ws.h")
     c_size KeepStagedBytes
 end
 
-export extern "xhttp1limits" struct WsHeadLimits @header("xlang_xmqtt_ws.h")
+export extern "XL6XmqttHeadLimits" struct WsHeadLimits @header("xlang_xmqtt_ws.h")
     c_size MaxHead
     c_size MaxStartLine
     c_size MaxFieldLine

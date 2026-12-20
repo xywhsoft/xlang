@@ -105,7 +105,13 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
             raise ValueError("the staged WebSocket example differs from its source")
         if (example.parent / peer.name).read_bytes() != peer.read_bytes():
             raise ValueError("the staged loopback WebSocket peer differs from its source")
+        handoff = package / "examples/attach_after_upgrade.xl"
+        if handoff.read_bytes() != (PACKAGE / "hosted/examples" / handoff.name).read_bytes():
+            raise ValueError("the staged MQTT handoff example differs from its source")
         cases.update({
+            "ws-handoff": (test / "ws_handoff_contract.xl", [],
+                           "xmqtt WS and WSS handoff, rollback, session and alias exclusion passed"),
+            "ws-handoff-example": (handoff, [], "WS CONNACK\nWSS CONNACK"),
             "ws-contract": (test / "ws_client_contract.xl", [], "xmqtt WebSocket and secure URI routes passed"),
             "ws-store": (test / "ws_store_contract.xl", [], "xmqtt WebSocket durable upgrade, proof and journal passed"),
             "ws-example": (example, [], "upgraded /mqtt?room=tea\npeer acknowledged tea"),

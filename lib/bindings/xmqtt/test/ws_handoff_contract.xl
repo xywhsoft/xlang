@@ -1,0 +1,199 @@
+import xmqtt
+from "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+func connectPacket() as xmqtt.Packet
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+    packet.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions options
+    options.CleanStart = true
+    packet.setConnect(options, b"meter")
+    return packet
+end
+
+func waitForBroker(xmqtt.Client client)
+    auto ready = client.ready()
+    try
+        assert ready.waitFor(int64(30000)) == xmqtt.XMQTT_WAIT_OK
+        ready.raiseCause()
+        auto present, status = ready.poll()
+        assert present == 1 and status.Status == xmqtt.XMQTT_STATUS_OK
+    finally
+        ready.close()
+    end
+end
+
+class Observer
+    AtomicInt64 calls = AtomicInt64()
+end
+
+func checkTcp(NetEngine engine, int port)
+    auto stream = TcpStream(engine, NetAddress.loopback(4, port))
+    auto client = xmqtt.Client.allocate()
+    auto other = xmqtt.Client.allocate()
+    auto packet = connectPacket()
+    auto session = xmqtt.Session.withClientId(xmqtt.Session.defaults(), b"meter")
+    auto props = xmqtt.Properties.open(c_size(1))
+    props.addNumber(xmqtt.XMQTT_PROPERTY_SESSION_EXPIRY, xmqtt.XMQTT_PROPERTY_UINT32, c_uint(60))
+    auto events = Observer()
+    xmqtt.ClientNotify notify = func(xmqtt.ClientEvent event)
+        event.info()
+        events.calls.fetchAdd(1)
+    end
+    try
+        assert stream.wait(TcpWait.open, 30000) == NetStatus.ok
+        auto opening = WsUpgrade.client("localhost:" + string(port), WsClientOptions("mqtt"))
+        auto head = Http1.requestHead("GET", "/mqtt", opening.headers())
+        assert stream.send(head) == NetStatus.ok
+        auto transport = Http1TcpTransport(stream)
+        auto response = transport.readResponseHead("GET", 30000)
+        if response == null then throw IOError "missing WebSocket response" end
+        auto verified = opening.checkResponse(response)
+        auto wire = transport.detach()
+        auto alias = wire.stream
+        auto config = xmqtt.Client.defaults()
+        auto options = xmqtt.WsHandoff.defaults()
+        bool refused = false
+        try
+            xmqtt.WsHandoff.attachTcp(client, wire, opening, config, options, packet)
+        catch ValueError
+            refused = true
+        end
+        assert refused, "unverified upgrade"
+
+        // Force rejection on the owner Worker after the session and callback
+        // have been claimed. The unread prefix and the stream must survive.
+        auto invalid = xmqtt.WsHandoff.defaults()
+        invalid.WebSocket.MaxStagedBytes = c_size(0)
+        wire.buffered.append(b"pending")
+        refused = false
+        try
+            xmqtt.WsHandoff.attachTcp(client, wire, verified, config, invalid, packet, session, props, null, notify)
+        catch Error
+            refused = true
+        end
+        assert refused and wire.buffered.length == 7 and events.calls.load() == 0
+        assert not session.info().Connected
+        wire.buffered.clear()
+
+        xmqtt.WsHandoff.attachTcp(client, wire, verified, config, options, packet, session, props, null, notify)
+        auto again = Http1TcpTransportHandoff(alias, NetBuffer(), false)
+        refused = false
+        try
+            xmqtt.WsHandoff.attachTcp(other, again, verified, config, options, packet)
+        catch Error
+            refused = true
+        end
+        assert refused, "second handoff via stream alias"
+        packet.close()
+        props.close()
+        waitForBroker(client)
+        client.abort()
+        assert client.waitFor(int64(30000)) == xmqtt.XMQTT_WAIT_OK
+        assert events.calls.load() > 0
+    finally
+        other.close()
+        client.close()
+        session.close()
+        props.close()
+        packet.close()
+    end
+end
+
+func checkTls(NetEngine engine, int port)
+    auto stream = tls.connect(engine, NetAddress.loopback(4, port), lessonClientContext(), "localhost")
+    auto client = xmqtt.Client.allocate()
+    auto other = xmqtt.Client.allocate()
+    auto packet = connectPacket()
+    auto session = xmqtt.Session.withClientId(xmqtt.Session.defaults(), b"meter")
+    auto props = xmqtt.Properties.open(c_size(1))
+    props.addNumber(xmqtt.XMQTT_PROPERTY_SESSION_EXPIRY, xmqtt.XMQTT_PROPERTY_UINT32, c_uint(60))
+    auto events = Observer()
+    xmqtt.ClientNotify notify = func(xmqtt.ClientEvent event)
+        event.info()
+        events.calls.fetchAdd(1)
+    end
+    try
+        assert stream.waitOpen(30000)
+        auto opening = WsUpgrade.client("localhost:" + string(port), WsClientOptions("mqtt"))
+        auto head = Http1.requestHead("GET", "/mqtt", opening.headers())
+        assert stream.send(head, -1, 30000) == head.length
+        auto transport = Http1TlsTransport(stream)
+        auto response = transport.readResponseHead("GET", 30000)
+        if response == null then throw IOError "missing WebSocket response" end
+        auto verified = opening.checkResponse(response)
+        auto wire = transport.detach()
+        auto alias = wire.stream
+        auto config = xmqtt.Client.defaults()
+        auto options = xmqtt.WsHandoff.defaults()
+        bool refused = false
+        try
+            xmqtt.WsHandoff.attachTls(client, wire, opening, config, options, packet)
+        catch ValueError
+            refused = true
+        end
+        assert refused, "unverified upgrade"
+
+        // Force rejection on the owner Worker after the session and callback
+        // have been claimed. The unread prefix and the stream must survive.
+        auto invalid = xmqtt.WsHandoff.defaults()
+        invalid.WebSocket.MaxStagedBytes = c_size(0)
+        wire.buffered.append(b"pending")
+        refused = false
+        try
+            xmqtt.WsHandoff.attachTls(client, wire, verified, config, invalid, packet, session, props, null, notify)
+        catch Error
+            refused = true
+        end
+        assert refused and wire.buffered.length == 7 and events.calls.load() == 0
+        assert not session.info().Connected
+        wire.buffered.clear()
+
+        xmqtt.WsHandoff.attachTls(client, wire, verified, config, options, packet, session, props, null, notify)
+        auto again = Http1TlsTransportHandoff(alias, NetBuffer(), false)
+        refused = false
+        try
+            xmqtt.WsHandoff.attachTls(other, again, verified, config, options, packet)
+        catch Error
+            refused = true
+        end
+        assert refused, "second handoff via stream alias"
+        packet.close()
+        props.close()
+        waitForBroker(client)
+        client.abort()
+        assert client.waitFor(int64(30000)) == xmqtt.XMQTT_WAIT_OK
+        assert events.calls.load() > 0
+    finally
+        other.close()
+        client.close()
+        session.close()
+        props.close()
+        packet.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto broker = xmqtt.Server.allocate()
+        broker.start(engine, xmqtt.Server.defaults())
+        try
+            auto address = NetAddress.loopback(4, 0)
+            auto plain = broker.listenWs(address, xmqtt.Server.listenDefaults())
+            auto secure = broker.listenWss(address, xmqtt.Server.listenDefaults(), lessonServerContext(),
+                TlsStreamOptions().withTimeoutsMillis(-1, 5000), "/mqtt")
+            checkTcp(engine, int(plain))
+            checkTls(engine, int(secure))
+        finally
+            broker.stop()
+            assert broker.waitFor(int64(30000)) == xmqtt.XMQTT_WAIT_OK
+            broker.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(30000)
+    end
+    println("xmqtt WS and WSS handoff, rollback, session and alias exclusion passed")
+    return 0
+end

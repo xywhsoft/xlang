@@ -228,6 +228,12 @@ def build_variants(package, sdk, work, static_clang=None):
     runtime["xlSources"] += ["src/journal_worker.xl", "src/store_writer.xl", "src/store_slot.xl",
                              "src/online_checkpoint.xl", "src/client.xl", "src/reconnect.xl",
                              "src/reconnect_subscriptions.xl", "src/server.xl", "src/server_transactions.xl", "src/host_bootstrap.xl"]
+    runtime["xlSources"].append("src/attach.xl")
+    runtime["cSourceGroups"] = [{
+        "source": "native/ws_handoff.c",
+        "providedSymbols": ["xl6XmqttAttachWsTcp", "xl6XmqttAttachWsTls"],
+        "requiredSymbols": ["xl6ForeignTcpHandoffV1", "xl6ForeignTlsHandoffV1"],
+    }]
     static = deepcopy(manifest)
     static_dir = package / "native/static"
     static_dir.mkdir()
@@ -236,6 +242,10 @@ def build_variants(package, sdk, work, static_clang=None):
     shutil.copy2(HOSTED / "static_bootstrap.c", static_dir / "bootstrap.c")
     static_runtime = static["artifact"]
     static_runtime["cSources"] = [f"../../{path}" for path in runtime["cSources"]] + ["bootstrap.c"]
+    for group in static_runtime["cSourceGroups"]:
+        source = package / group["source"]
+        shutil.copy2(source, static_dir / source.name)
+        group["source"] = source.name
     static_runtime["includeDirs"] = ["../../include"]
     static_runtime["nativeLink"] = {"functionSections": True, "dataSections": True, "gcSections": True}
     static["links"] = [f"./{archive.name}"]

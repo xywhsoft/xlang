@@ -151,7 +151,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-[XHTTP-Server 接入协议升级后](#2026-12-21-xhttp-server-协议升级)，25 个源码包共有 686 个范例、1018 个测试、177 个性能测试和 179 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
+[XMQTT 支持流移交后](#2026-12-21-xmqtt-客户端接管已升级的连接)，25 个源码包共有 686 个范例、1019 个测试、178 个性能测试和 180 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
@@ -173,7 +173,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 3 | `xpop3` | `xmail` | 候选映射 47/47 个函数，含 8 个范例。支持直接 TLS、STLS、登录、列表、多行响应、流式收信和 MIME 树。性能、外部互通和交付待验收。[会话复验](#2026-12-19-xpop3-会话与收信) |
 | 3 | `xsmtp` | `xmail` | 候选映射 43/43 个函数，含 8 个范例。已接入直接 TLS、STARTTLS、认证、DATA、BDAT 和 XMAIL 消息提交。性能、外部互通和交付待验收。[会话复验](#2026-12-19-xsmtp-会话与提交) |
 | 4 | `xcron` | | 已映射 16/16 个函数，含 7 个调度器入口和 9 个教学范例。Windows 源码、静态和动态包及 Linux 虚拟机源码验证通过。每次调度器注册、移除和关闭仍比 C 多 7 次分配。旧 `crontab` 时区和描述能力待迁移 |
-| 4 | `xmqtt` | | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。客户端已升级流移交以及旧 `mqtt` 迁移继续处理。历史 Inbox 恢复沿用原生离线接口 |
+| 4 | `xmqtt` | | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。[已升级的 WS 和 WSS 流](../dev/release-materials/provenance/xrt-xmqtt-handoff-candidate-20261221.json)可独占移交给 MQTT 客户端。原生函数中可追踪 227 个调用路径，另有 1 个等价入口。旧 `mqtt` 迁移待验证。历史 Inbox 恢复沿用原生离线接口 |
 | 4 | `xredis` | | 已映射 215 个函数、297 个常量、568 个字段和 12 种回调。双平台候选覆盖命令、回复、发布订阅、订阅恢复与自动重连、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING、自动补连、客户端缓存跟踪、ROLE、Sentinel 发现、主节点连接池与切换订阅、集群拓扑、逐次路由、节点连接池、地图刷新与托管集群客户端。工作线程回调退出问题、旧包退役和正式交付待解决。[客户端回执](../dev/release-materials/provenance/xrt-xredis-cluster-client-candidate-20261215.json) |
 | 4 | `xrpc` | | 已映射 63/63 个函数、108 个常量和 170 个字段，提供 18 个范例。方法索引可独立保留，回调按分派传入。创建和保留索引的额外分配待优化。[方法表验收记录](../dev/release-materials/provenance/xrt-rpc-methods-candidate-20261219.json) |
 | 4 | `xrudp` | | 双端候选覆盖 220/220 个函数，含端点、Peer、异步 Future 和 35 个示例。Windows 共享模块一次卸载中断的原因、Cipher 移交成本和正式交付仍待处理。[端点回执摘要](../dev/release-materials/xrudp-endpoint-20261215-index.json) |
@@ -4058,3 +4058,13 @@ XHTTP-Server 静态站点测试曾在回环请求成功后卡在 JIT 模块卸�
 [验收记录](../dev/release-materials/provenance/xrt-xhttp-server-tunnel-candidate-20261221.json)按 141 个原生函数统计，77 个已映射，53 个有使用限制，3 个仅供内部调用，另有 8 个通过等价路径实现。Windows 覆盖 51 个程序和原生绑定探针，共 206 次 JIT、205 次独立 AOT。Linux x64 QEMU 复验两份契约和两份范例，合计 16 次 JIT、16 次独立 AOT。两平台各通过 4 次共享模块卸载。Windows 检查 686 个范例文件，25 个包各取一个程序通过 JIT 和独立 AOT。
 
 [对照测试](../lib/bindings/xhttp-server/bench/tunnel_workload.xl)在已升级的空闲 TCP 流上读取可用字节数及尝试空读取。预热后两项均无额外 XRT 分配。Windows 静态和动态链接下，空读取耗时中位数比手写 C 每次多约 2.7～2.9 微秒。计时不含升级、事件派发或 TLS 握手。
+
+## 2026-12-21 XMQTT 客户端接管已升级的连接
+
+[本机 WS 和 WSS 范例](../lib/bindings/xmqtt/hosted/examples/attach_after_upgrade.xl)演示标准库握手、检查响应、移交流及预读数据，再等待 MQTT 代理的 CONNACK。原生候选包的 hosted/examples 另有 22 个独立程序和 1 个辅助文件，单独统计。拒绝接管后可重试，接管成功后原流的所有别名失效。[契约](../lib/bindings/xmqtt/test/ws_handoff_contract.xl)同时检查会话、错误配置和回调。接管适配器按需编译，旧程序无需引入该单元。
+
+[回执](../dev/release-materials/provenance/xrt-xmqtt-handoff-candidate-20261221.json)核对 228 个原生函数。227 个可从语言入口追踪，CompleteSessionReset 由上游等价转发到 CompleteSessionCommit。Windows 上 38 个程序及 1 项原生 ABI 检查共通过 77 次 JIT 和 114 次独立 AOT。Linux x64 QEMU 上两份新程序和原有消息转发范例通过 6 次 JIT、12 次独立 AOT。两平台的移交契约均在静态和动态链接下连续调用两次并卸载。
+
+另行检查旧服务端会话事务程序时，Windows 动态模块未通过回收检查。导出函数异常返回时也给出 0，诊断确认进入回收前就有错误。140 次带行号的运行中，23 次在等待关闭时与 Worker 同时读取计数器数组而失败。该批次保留失败记录。
+
+[性能对照](../lib/bindings/xmqtt/bench/handoff_workload.xl)仅测两份默认配置的初始化。预热后 128 次调用两侧均无 XRT 分配。Windows JIT 每次比 C 多约 0.44～0.47 微秒，独立 AOT 多约 1.08～1.09 微秒。握手、移交和通知开销仍需另外测量。

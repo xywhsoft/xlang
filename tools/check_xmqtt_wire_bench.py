@@ -22,7 +22,7 @@ JOURNAL = ("journal_info", "journal_append_sync", "journal_replay", "journal_ini
 
 
 def bench(xl, out, timeout, properties=False, codecs=False, negotiation=False, session=False, image=False,
-          journal=False):
+          journal=False, handoff=False):
     baseline = json.loads(BASELINE.read_bytes())
     package = xl.parent / "extlibs/xmqtt"
     header = package / "vendor/xmqtt.h"
@@ -32,7 +32,13 @@ def bench(xl, out, timeout, properties=False, codecs=False, negotiation=False, s
     env.pop("XLANG_PACKAGE_PATH", None)
     run_command = partial(run, timeout=timeout)
     source = PACKAGE / "bench"
-    if journal:
+    if handoff:
+        sources = [source / "handoff_workload.xl", source / "reference.c", source / "handoff_reference.c"]
+        workloads = ("ws_handoff_defaults",)
+        group_sizes = (20000,)
+        library_path = "PATH" if os.name == "nt" else "LD_LIBRARY_PATH"
+        env[library_path] = os.pathsep.join(filter(None, (str(package / "native"), env.get(library_path))))
+    elif journal:
         sources = [source / "journal_workload.xl", source / "reference.c", source / "journal_reference.c"]
         workloads = JOURNAL
         group_sizes = (5000, 64, 128, 32)
@@ -68,6 +74,8 @@ def bench(xl, out, timeout, properties=False, codecs=False, negotiation=False, s
     inputs = json.loads(input_report.read_bytes())
     paths = {Path(item["path"]).resolve() for item in inputs["files"]}
     required = {header, package / "xlang.package.json", source / "reference.c"}
+    if handoff:
+        required.update((*sources, package / "src/attach.xl", package / "native/client.c"))
     if properties:
         required.update((package / "native/properties.c", source / "property_reference.c"))
     if codecs:
@@ -107,6 +115,7 @@ def main():
     group.add_argument("--negotiation", action="store_true", help="measure negotiation and outbound constraint checks")
     group.add_argument("--session", action="store_true", help="measure connection lifecycle and QoS state changes")
     group.add_argument("--image", action="store_true", help="measure writing and restoring session checkpoints")
+    group.add_argument("--handoff", action="store_true", help="measure native WS handoff configuration defaults")
     group.add_argument("--journal", action="store_true", help="measure file-backed transaction journals")
     parser.add_argument("--timeout", type=int, default=120)
     args = parser.parse_args()
@@ -116,7 +125,7 @@ def main():
         out = args.out.resolve()
         result = bench(args.xl.resolve(), out, args.timeout, properties=args.properties,
                        codecs=args.codecs, negotiation=args.negotiation, session=args.session, image=args.image,
-                       journal=args.journal)
+                       journal=args.journal, handoff=args.handoff)
         report = out / "summary.json"
         report.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         print(report)

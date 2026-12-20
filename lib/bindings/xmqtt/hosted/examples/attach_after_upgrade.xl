@@ -1,0 +1,96 @@
+// 使用配套原生包。预期依次输出 WS CONNACK 和 WSS CONNACK。
+import xmqtt
+from "./tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+func connectPacket() as xmqtt.Packet
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+    packet.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions options
+    options.CleanStart = true
+    packet.setConnect(options, b"thermometer")
+    return packet
+end
+
+func waitForBroker(xmqtt.Client sensor, string transport)
+    auto ready = sensor.ready()
+    try
+        assert ready.waitFor(int64(30000)) == xmqtt.XMQTT_WAIT_OK
+        ready.raiseCause()
+        auto present, status = ready.poll()
+        assert present == 1 and status.Status == xmqtt.XMQTT_STATUS_OK
+        println(transport, "CONNACK")
+    finally
+        ready.close()
+    end
+    sensor.abort()
+    assert sensor.waitFor(int64(30000)) == xmqtt.XMQTT_WAIT_OK
+end
+
+func useTcp(NetEngine engine, int port)
+    auto tcp = TcpStream(engine, NetAddress.loopback(4, port))
+    auto sensor = xmqtt.Client.allocate()
+    auto packet = connectPacket()
+    try
+        assert tcp.wait(TcpWait.open, 30000) == NetStatus.ok
+        auto opening = WsUpgrade.client("localhost:" + string(port), WsClientOptions("mqtt"))
+        assert tcp.send(Http1.requestHead("GET", "/mqtt", opening.headers())) == NetStatus.ok
+        auto transport = Http1TcpTransport(tcp)
+        auto response = transport.readResponseHead("GET", 30000)
+        if response == null then throw IOError "missing WebSocket response" end
+
+        // 检查本次握手，再把流及响应头后已收到的字节一起交给 MQTT。
+        auto verified = opening.checkResponse(response)
+        xmqtt.WsHandoff.attachTcp(sensor, transport.detach(), verified, xmqtt.Client.defaults(), xmqtt.WsHandoff.defaults(), packet)
+        waitForBroker(sensor, "WS")
+    finally
+        packet.close()
+        sensor.close()
+    end
+end
+
+func useTls(NetEngine engine, int port)
+    // 由标准库建立受管 TLS 连接，使用本机教学证书校验服务器名称。
+    auto stream = tls.connect(engine, NetAddress.loopback(4, port), lessonClientContext(), "localhost")
+    auto sensor = xmqtt.Client.allocate()
+    auto packet = connectPacket()
+    try
+        assert stream.waitOpen(30000)
+        auto opening = WsUpgrade.client("localhost:" + string(port), WsClientOptions("mqtt"))
+        auto head = Http1.requestHead("GET", "/mqtt", opening.headers())
+        assert stream.send(head, -1, 30000) == head.length
+        auto transport = Http1TlsTransport(stream)
+        auto response = transport.readResponseHead("GET", 30000)
+        if response == null then throw IOError "missing secure WebSocket response" end
+        auto verified = opening.checkResponse(response)
+        xmqtt.WsHandoff.attachTls(sensor, transport.detach(), verified, xmqtt.Client.defaults(), xmqtt.WsHandoff.defaults(), packet)
+        waitForBroker(sensor, "WSS")
+    finally
+        packet.close()
+        sensor.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto broker = xmqtt.Server.allocate()
+        broker.start(engine, xmqtt.Server.defaults())
+        try
+            auto address = NetAddress.loopback(4, 0)
+            auto plain = broker.listenWs(address, xmqtt.Server.listenDefaults())
+            auto secure = broker.listenWss(address, xmqtt.Server.listenDefaults(), lessonServerContext(),
+                TlsStreamOptions().withTimeoutsMillis(-1, 5000), "/mqtt")
+            useTcp(engine, int(plain))
+            useTls(engine, int(secure))
+        finally
+            broker.stop()
+            assert broker.waitFor(int64(30000)) == xmqtt.XMQTT_WAIT_OK
+            broker.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(30000)
+    end
+    return 0
+end

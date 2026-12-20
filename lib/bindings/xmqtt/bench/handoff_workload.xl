@@ -1,0 +1,48 @@
+import xmqtt
+
+extern "xmqttBenchTicks" @header("reference.h") @no_raise func ticks() as uint64
+extern "xmqttBenchFrequency" @header("reference.h") @no_raise func frequency() as uint64
+extern "xmqttHandoffBenchDefaults" @header("handoff_reference.h") @no_raise func nativeDefaults(c_int count) as int64
+extern "xmqttBenchStartCounts" @header("reference.h") @no_raise func startCounts()
+extern "xmqttBenchPrintCounts" @header("reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
+
+func run(c_int mode, c_int count) as int64
+    if mode == 0 then return nativeDefaults(count) end
+    int64 passed = 0
+    for unused in range(int(count))
+        auto options = xmqtt.WsHandoff.defaults()
+        bool bounded = uint64(options.WebSocket.MaxStagedBytes) >= options.WebSocket.FrameLimit
+        if bounded and options.WebSocket.KeepStagedBytes <= options.WebSocket.MaxStagedBytes and options.Auth.MaxRounds > c_size(0) then
+            passed += 1
+        end
+    end
+    return passed
+end
+
+func sample(c_int mode, c_int count, int trial)
+    uint64 start = ticks()
+    int64 result = run(mode, count)
+    uint64 elapsed = ticks() - start
+    assert result == count
+    println("sample", 0, mode, trial, count, elapsed, frequency(), result)
+end
+
+func main(...) as int
+    assert arg.length == 3 and int(arg[2]) == 0
+    c_int firstMode = c_int(int(arg[1]))
+    assert firstMode == 0 or firstMode == 1
+    sample(firstMode, c_int(1), -1)
+    sample(c_int(1 - firstMode), c_int(1), -1)
+    for trial in range(7)
+        c_int first = c_int((trial + firstMode) % 2)
+        sample(first, c_int(20000), trial)
+        sample(c_int(1 - first), c_int(20000), trial)
+    end
+    for mode in range(2)
+        startCounts()
+        int64 result = run(c_int(mode), c_int(128))
+        printCounts(c_int(0), c_int(mode), c_int(128))
+        assert result == 128
+    end
+    return 0
+end

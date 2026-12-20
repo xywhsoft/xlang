@@ -1,24 +1,8 @@
-#include "xmqtt_reconnect_internal.h"
-#include "xmqtt_session_internal.h"
-#include "xmqtt_store_writer_internal.h"
+#include "xmqtt_client_internal.h"
 #include "xmqtt_worker_internal.h"
-#include <__xl_runtime/xl6_execution_resource.h>
 #include <__xl_runtime/xl6_native_handle.h>
 #include <xl_foreign_net.h>
 #include <string.h>
-
-struct XL6XmqttClient {
-    bool active;
-    xmqttclient* native;
-    XL6XmqttClientCallbackOwner owner;
-    XL6XmqttSession* session;
-    XL6XmqttStoreWriter* writer;
-    XL6_ForeignView *sessionView, *writerView;
-    XL6XmqttClientCallbackOwner clockOwner;
-    XL6XmqttStoreClock clock;
-    void* clockData;
-    XL6_ExecutionResourceV1* resolverOwner;
-};
 
 typedef struct ClientTlsInput {
     const XL6XmqttClientTlsOptions* options;
@@ -128,7 +112,7 @@ void xl6XmqttDropCallback(XL6XmqttClientCallbackOwner* slot)
     if (previous) xrtSetErrorTake(previous);
 }
 
-static void releaseDependencies(XL6XmqttClient* client)
+void xl6XmqttReleaseDependencies(XL6XmqttClient* client)
 {
     xerror* previous = xrtTakeError();
     xl6XmqttDropCallback(&client->clockOwner);
@@ -158,7 +142,7 @@ static bool destroy(void* raw)
     XL6XmqttClient* client = raw;
     if (!xmqttClientDestroy(client->native)) return false;
     xl6XmqttDropCallback(&client->owner);
-    releaseDependencies(client);
+    xl6XmqttReleaseDependencies(client);
     xl6XmqttClientRollback(client);
     return true;
 }
@@ -378,7 +362,7 @@ bool xl6XmqttClientConnect(XL6XmqttClient* client, xvalue* engine, xvalue* remot
     return connectTcp(client, engine, &target, affinity, config, packet, properties, will, notify, data, owner, NULL, NULL);
 }
 
-static xmqttsession* claimSession(XL6XmqttClient* client, XL6_ForeignView* view)
+xmqttsession* xl6XmqttClaimSession(XL6XmqttClient* client, XL6_ForeignView* view)
 {
     XL6_ForeignViewCallV1 call = {0};
     if (!xl6ForeignViewCallBeginV1(view, &call, NULL, 0)) return NULL;
@@ -397,10 +381,10 @@ static bool connectSession(XL6XmqttClient* client, xvalue* engine, const ClientE
     const XL6XmqttClientCallbackOwner* owner)
 {
     if (client->native) return clientError("MQTT client already owns a connection");
-    xmqttsession* session = claimSession(client, sessionView);
+    xmqttsession* session = xl6XmqttClaimSession(client, sessionView);
     bool connected = session && connectTcp(client, engine, target, affinity, config, packet, properties, will,
         notify, data, owner, session, NULL);
-    if (!client->native) releaseDependencies(client);
+    if (!client->native) xl6XmqttReleaseDependencies(client);
     return connected;
 }
 
@@ -418,7 +402,7 @@ static bool connectStore(XL6XmqttClient* client, xvalue* engine, const ClientEnd
 {
     if (client->native) return clientError("MQTT client already owns a connection");
     if (!clock) return clientError("MQTT store connection requires a clock");
-    xmqttsession* session = claimSession(client, sessionView);
+    xmqttsession* session = xl6XmqttClaimSession(client, sessionView);
     XL6_ForeignViewCallV1 call = {0};
     XL6XmqttCallScope storage;
     bool connected = false;
@@ -437,7 +421,7 @@ static bool connectStore(XL6XmqttClient* client, xvalue* engine, const ClientEnd
         }
         if (!xl6ForeignViewCallEndV1(&call)) connected = false;
     }
-    if (!client->native) releaseDependencies(client);
+    if (!client->native) xl6XmqttReleaseDependencies(client);
     return connected;
 }
 
@@ -470,7 +454,7 @@ bool xl6XmqttClientDial(XL6XmqttClient* client, xvalue* engine, xvalue* resolver
     const ClientEndpoint target = {.value = resolver, .dial = dial, .host = host, .port = port, .hostname = true, .auth = NULL};
     bool connected = connectTcp(client, engine, &target, affinity, config, packet, properties, will,
         notify, data, owner, NULL, NULL);
-    if (!client->native) releaseDependencies(client);
+    if (!client->native) xl6XmqttReleaseDependencies(client);
     return connected;
 }
 
@@ -561,7 +545,7 @@ bool xl6XmqttClientDialAuth(XL6XmqttClient* client, xvalue* engine, xvalue* reso
     const ClientEndpoint target = {.value = resolver, .dial = dial, .host = host, .port = port, .hostname = true, .auth = auth};
     bool connected = connectTcp(client, engine, &target, affinity, config, packet, properties, will,
         notify, data, owner, NULL, NULL);
-    if (!client->native) releaseDependencies(client);
+    if (!client->native) xl6XmqttReleaseDependencies(client);
     return connected;
 }
 
@@ -695,25 +679,37 @@ static bool submitTls(const ClientAdmission* call, const xtlsclientconfig* sessi
     return dispatchTls(call, &native, address, resolver, engine, config, request);
 }
 
+xmqttclientwsconfig xl6XmqttWsSettings(const XL6XmqttWsOptions* stream, xmqttsession* session,
+    const xmqttauthconfig* auth)
+{
+    return (xmqttclientwsconfig){
+        .Size = sizeof(xmqttclientwsconfig),
+        .Stream = {
+            .Role = XWS_ROLE_CLIENT, .Protocol = XRT_STR_LITERAL("mqtt"), .MessageLimit = stream->MessageLimit,
+            .FrameLimit = stream->FrameLimit, .SendLimit = stream->SendLimit, .ControlReserve = stream->ControlReserve,
+            .CloseTimeout = stream->CloseTimeout, .AutoPong = stream->AutoPong
+        },
+        .MaxStagedBytes = stream->MaxStagedBytes, .KeepStagedBytes = stream->KeepStagedBytes,
+        .Session = session, .Auth = auth
+    };
+}
+
+int xl6XmqttWsAttachDefaults(XL6XmqttWsAttachOptions* output)
+{
+    *output = (XL6XmqttWsAttachOptions){0};
+    return xl6XmqttWsOptionsInit(&output->WebSocket) && xmqttAuthConfigInit(&output->Auth);
+}
+
 static bool submitWs(const ClientAdmission* call, const xtlsclientconfig* sessionOptions, void* address,
     xnetresolver* resolver, xnetengine* engine, const xmqttclientconfig* config, const xmqttpacket* request)
 {
     const ClientEndpoint* target = call->target;
     const ClientWsInput* ws = target->ws;
     const XL6XmqttWsConnectOptions* options = ws->options;
-    const XL6XmqttWsOptions* stream = &options->WebSocket;
     xmqttclientwsconnectconfig native = {
         .Size = sizeof(native),
-        .WebSocket = {
-            .Size = sizeof(xmqttclientwsconfig),
-            .Stream = {
-                .Role = XWS_ROLE_CLIENT, .Protocol = XRT_STR_LITERAL("mqtt"), .MessageLimit = stream->MessageLimit,
-                .FrameLimit = stream->FrameLimit, .SendLimit = stream->SendLimit, .ControlReserve = stream->ControlReserve,
-                .CloseTimeout = stream->CloseTimeout, .AutoPong = stream->AutoPong
-            },
-            .MaxStagedBytes = stream->MaxStagedBytes, .KeepStagedBytes = stream->KeepStagedBytes,
-            .Session = call->store ? NULL : call->session, .Auth = options->EnhancedAuth ? &options->Auth : NULL
-        },
+        .WebSocket = xl6XmqttWsSettings(&options->WebSocket, call->store ? NULL : call->session,
+            options->EnhancedAuth ? &options->Auth : NULL),
         .Dial = options->Dial, .Head = options->Head, .MaxWriteBytes = options->MaxWriteBytes,
         .MaxInformationalResponses = options->MaxInformationalResponses, .Host = ws->httpHost,
         .Target = ws->target, .Origin = ws->origin, .Fields = ws->fields, .FieldCount = ws->fieldCount
@@ -1124,7 +1120,7 @@ bool xl6XmqttClientTlsDial(XL6XmqttClient* client, xvalue* engine, xvalue* resol
         .tls = &input};
     bool connected = connectTcp(client, engine, &target, affinity, config, packet, properties, will, notify, data, owner, NULL,
         NULL);
-    if (!client->native) releaseDependencies(client);
+    if (!client->native) xl6XmqttReleaseDependencies(client);
     return connected;
 }
 
@@ -1139,7 +1135,7 @@ bool xl6XmqttClientTlsDialAuth(XL6XmqttClient* client, xvalue* engine, xvalue* r
         .auth = auth, .tls = &input};
     bool connected = connectTcp(client, engine, &target, affinity, config, packet, properties, will, notify, data, owner, NULL,
         NULL);
-    if (!client->native) releaseDependencies(client);
+    if (!client->native) xl6XmqttReleaseDependencies(client);
     return connected;
 }
 
@@ -1278,7 +1274,7 @@ static bool connectWsClient(XL6XmqttClient* client, xvalue* engine, const Client
         will, notify, data, owner);
     bool connected = connectTcp(client, engine, target, affinity, config, packet, properties, will, notify,
         data, owner, NULL, NULL);
-    if (!client->native) releaseDependencies(client);
+    if (!client->native) xl6XmqttReleaseDependencies(client);
     return connected;
 }
 

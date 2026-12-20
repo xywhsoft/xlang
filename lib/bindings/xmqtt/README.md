@@ -315,7 +315,7 @@ CRC 用于检测损坏。调用方负责存储防篡改、避免回退、保存�
 ./xl.exe run extlibs/xmqtt/examples/publish_over_websocket.xl --native-linkage dynamic
 ```
 
-从配套候选包运行。Linux 使用 `./xl`。示例以标准库搭建回环对端，输出 `upgraded /mqtt?room=tea` 和 `peer acknowledged tea`。原生 `xmqttClientWsAttachTcp` 和 `xmqttClientWsAttachTls` 仍需要在所属 Worker 上独占移交已升级流及预读缓冲，语言层的所有权交接待接入。 [WebSocket 验收与成对基准](../../../dev/release-materials/provenance/xrt-xmqtt-websocket-client-candidate-20261205.json)
+从配套候选包运行。Linux 使用 `./xl`。示例以标准库搭建回环对端，输出 `upgraded /mqtt?room=tea` 和 `peer acknowledged tea`。如果已用标准库完成握手，可以直接移交连接，见下文。 [WebSocket 验收与成对基准](../../../dev/release-materials/provenance/xrt-xmqtt-websocket-client-candidate-20261205.json)
 
 ### 自动重连与连接租约
 
@@ -449,6 +449,17 @@ Linux 使用 `./xl`。示例只允许一条待提交记录，将票据交给应�
 
 Linux 使用 `./xl`。示例先持久化一个会话，再校验同一会话标识并保存 `weather/+` 订阅。它使用两次真实 MQTT 操作验证文件提交前连接和订阅仍在等待，成功输出 `acknowledged weather/+ after the session file commit`。 [在线会话事务候选回执](../../../dev/release-materials/provenance/xrt-xmqtt-server-transactions-candidate-20261205.json)
 
-## 当前范围
+## 移交已经升级的 WS 和 WSS 连接
 
-接下来的范围包括已升级流的所有权交接、应用层确认相关接口核查、服务端的 WS/WSS，以及旧 `mqtt` 包迁移。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)
+[回环范例](hosted/examples/attach_after_upgrade.xl)先后连接同一个本机消息代理的 WS 和 WSS 端口，两次均等待 MQTT 的 CONNACK。需要配套的原生包和带有流移交接口的 SDK。此适配器按需编译。
+
+1. 用 `WsUpgrade.client(host, WsClientOptions("mqtt"))` 发起握手。WSS 使用标准库建立并校验证书的受管 TLS 流。
+2. 用 `Http1TcpTransport` 或 `Http1TlsTransport` 读取响应头，调用本次握手的 `checkResponse`，确认服务端接受了 `mqtt` 子协议。启用压缩、握手未完成或已到达文件尾时不能移交。
+3. 保存 `transport.detach()` 的结果，让连接与响应头之后已经读取的字节一起转交。用 `Client.allocate()` 创建空客户端，准备 CONNECT 包。以 TCP 为例，调用 `WsHandoff.attachTcp(client, detached, verified, Client.defaults(), WsHandoff.defaults(), packet)`。TLS 对应 `attachTls`。还可传入会话、连接属性、遗嘱属性和事件回调。
+4. 原生接收函数在连接所属的 Worker 上执行。成功后只能通过客户端继续操作，原流的所有别名均失效。接管成功和 MQTT 登录完成是两个步骤，后者需等待 `client.ready()`。拒绝接管时，分离出来的流和预读数据仍归调用方，可更正设置后重试。
+
+[契约测试](test/ws_handoff_contract.xl)检查移交失败的回滚、重复移交和回调。[对照程序](bench/handoff_workload.xl)测量创建默认配置的成本，计时不含网络和握手。
+
+## 迁移范围
+
+旧 `mqtt` 运行包仍提供原有接口和 TCP 握手，迁移待独立验证。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)

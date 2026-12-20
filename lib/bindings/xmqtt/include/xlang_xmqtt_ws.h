@@ -3,6 +3,11 @@
 
 #include "xlang_xmqtt.h"
 
+/* Give MQTT's public record projections their own foreign type names.
+ * Host programs can also import xhttp and xhttp-client projections. */
+typedef xhttp1limits XL6XmqttHeadLimits;
+typedef xtlsstreamconfig XL6XmqttTlsStreamConfig;
+
 /* MQTT fixes the role, subprotocol and compression policy. Only independent
  * resource and liveness limits need a language field. */
 typedef struct XL6XmqttWsOptions {

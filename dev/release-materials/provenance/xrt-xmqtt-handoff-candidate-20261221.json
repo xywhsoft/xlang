@@ -1,0 +1,413 @@
+{
+  "packages": [
+    "xmqtt"
+  ],
+  "status": "candidate",
+  "revision": "68c06d543ba4a255ca9e7e2e27d712ed1070fc2b",
+  "sdkSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+  "runtimeProofSha256": "bc6d086f3d871b2a0e9d620f1913d70639afecc0b0489905b85be1eb243939c6",
+  "sourceSha256": {
+    "lib/bindings/xmqtt/README.md": "28207f53efcde66db4417a7ad4c3d65f72210dbb9e0cd8bdc98a9dfde235ccc7",
+    "lib/bindings/xmqtt/bench/handoff_reference.c": "7ca029396b1e10a5b819248f1cc8de196ca25ebe3354f3e6318c7b253002f5b4",
+    "lib/bindings/xmqtt/bench/handoff_reference.h": "10d60dfc07ec0754ce04b0583985398755b45980ac5de2eb85c7de2f20e253c6",
+    "lib/bindings/xmqtt/bench/handoff_workload.xl": "185ef7da6a1a8b555dbb5b70ad26de42386a9aa830b70d1fb9e27fa3004b895d",
+    "lib/bindings/xmqtt/hosted/examples/attach_after_upgrade.xl": "356f7cf827f6dc82e28992d2d3029de4c904077a6c96ccf1013033f17bd7802e",
+    "lib/bindings/xmqtt/include/xlang_xmqtt_client.h": "87df6a822c52573af0cf1cdaf53e544bf9f165c6ff591393fc43d4becfc4e0c3",
+    "lib/bindings/xmqtt/include/xlang_xmqtt_ws.h": "97d904dd8ede50de03374d1b4ac5fcfdf6ffe85a3ad60858a51cba65d6f81d2e",
+    "lib/bindings/xmqtt/native/client.c": "5a6fbed802af9c7dd9f062b0a89c65f30356dc61f1f252bcd10626c4f3a1f24f",
+    "lib/bindings/xmqtt/native/ws_handoff.c": "f7188792050ad55de679eedb535686f8bfb347564ed66a936abf5a16fe5924c1",
+    "lib/bindings/xmqtt/native/xmqtt_client_internal.h": "3727560bcb9040fffd6eb2079678c5cc47f667e99501d7deb2d89122da8a3730",
+    "lib/bindings/xmqtt/src/attach.xl": "2a49e46eef5802b6e3deb8001bbd002c6c35df44305bd81b6ad7a70ce81553b2",
+    "lib/bindings/xmqtt/src/client.xl": "5b2f39912c733562ee0176d65abe6f9f8e21ed8d693d0f42d7e9c4b1fe774638",
+    "lib/bindings/xmqtt/test/ws_handoff_contract.xl": "e69aee8d10dee2f29214773952fd12d15e740342a3315d5d23ab3e26255d8272",
+    "tools/check_xmqtt_surface.py": "cffc58f5ffbf0a92189425eac70daecc3e06010bbb1f00ddf86815967c849c3f",
+    "tools/check_xmqtt_tcp_client.py": "cd3e4b254dd345498b0d9486e5cdc29e1cf1d71dd5662ca3d12ee1e8715c1ce9",
+    "tools/check_xmqtt_wire_bench.py": "b360c70dcd40da1355fff771899e93e507cf797074a5fe3c424101847f22164e",
+    "tools/stage_xmqtt_native.py": "f26230fe123ca2f34f5621016ad9e6eb971084b2294bfeba0e393b6150f7ae23",
+    "tools/test_check_xmqtt_surface.py": "4b2a07e8a95e1ec75110956c7374b75c08af70afd17d4cc36f67e191f9514a2b"
+  },
+  "evidenceRoot": "build/xrt25/mqtt21",
+  "runtimeEvidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61",
+  "surface": {
+    "declarations": 228,
+    "reachable": 227,
+    "equivalent": {
+      "xmqttServerCompleteSessionReset": "xmqttServerCompleteSessionCommit"
+    },
+    "paths": {
+      "xmqttClientWsAttachTcp": [
+        "WsHandoff.attachTcp",
+        "takeWsTcp",
+        "xl6XmqttAttachWsTcp",
+        "native/ws_handoff.c:attachTcp",
+        "xmqttClientWsAttachTcp"
+      ],
+      "xmqttClientWsAttachTls": [
+        "WsHandoff.attachTls",
+        "takeWsTls",
+        "xl6XmqttAttachWsTls",
+        "native/ws_handoff.c:attachTls",
+        "xmqttClientWsAttachTls"
+      ]
+    },
+    "negativeTests": 6
+  },
+  "windows": {
+    "toolchain": {
+      "xl.dll": "88bf275488d7e5209548d6f9322c37ab3251f0ad5cf580d7381f9667cbcc162d",
+      "xlc.dll": "d892813ad78fa9dc11f78b62bf7b9a1ca9fa6736776e02c9ac3b53d43eac4d9f"
+    },
+    "compilerSha256": "d4e5ab758d4aa000f2558753c0ac4f1b97e753c610039130cc4676f69692c33b",
+    "providers": {
+      "static": "9706d5bbf60bf39dd4224cd51fc9b1336d5e3e657a2604f14083e270c9945301",
+      "shared": "a326977cd49bf3fc55cee7339da96541227be413b5cefa9fcf79873b67d81e1b"
+    },
+    "handoffUnloads": 2,
+    "bench": {
+      "aot-c-first": {
+        "ws_handoff_defaults": {
+          "c": {
+            "initialNs": 30700.0,
+            "measuredFirst": true,
+            "medianWarmNs": 74.97,
+            "heapFor128WarmCalls": {
+              "allocations": 0,
+              "frees": 0,
+              "reallocations": 0
+            }
+          },
+          "xlang": {
+            "initialNs": 2300.0,
+            "measuredFirst": false,
+            "medianWarmNs": 1155.35,
+            "heapFor128WarmCalls": {
+              "allocations": 0,
+              "frees": 0,
+              "reallocations": 0
+            }
+          }
+        }
+      },
+      "aot-xlang-first": {
+        "ws_handoff_defaults": {
+          "c": {
+            "initialNs": 2100.0,
+            "measuredFirst": false,
+            "medianWarmNs": 78.31,
+            "heapFor128WarmCalls": {
+              "allocations": 0,
+              "frees": 0,
+              "reallocations": 0
+            }
+          },
+          "xlang": {
+            "initialNs": 12500.0,
+            "measuredFirst": true,
+            "medianWarmNs": 1169.05,
+            "heapFor128WarmCalls": {
+              "allocations": 0,
+              "frees": 0,
+              "reallocations": 0
+            }
+          }
+        }
+      },
+      "jit-c-first": {
+        "ws_handoff_defaults": {
+          "c": {
+            "initialNs": 8900.0,
+            "measuredFirst": true,
+            "medianWarmNs": 49.52,
+            "heapFor128WarmCalls": {
+              "allocations": 0,
+              "frees": 0,
+              "reallocations": 0
+            }
+          },
+          "xlang": {
+            "initialNs": 1700.0,
+            "measuredFirst": false,
+            "medianWarmNs": 516.5,
+            "heapFor128WarmCalls": {
+              "allocations": 0,
+              "frees": 0,
+              "reallocations": 0
+            }
+          }
+        }
+      },
+      "jit-xlang-first": {
+        "ws_handoff_defaults": {
+          "c": {
+            "initialNs": 300.0,
+            "measuredFirst": false,
+            "medianWarmNs": 45.525,
+            "heapFor128WarmCalls": {
+              "allocations": 0,
+              "frees": 0,
+              "reallocations": 0
+            }
+          },
+          "xlang": {
+            "initialNs": 7000.0,
+            "measuredFirst": true,
+            "medianWarmNs": 484.64,
+            "heapFor128WarmCalls": {
+              "allocations": 0,
+              "frees": 0,
+              "reallocations": 0
+            }
+          }
+        }
+      }
+    },
+    "initialRuns": {
+      "programs": 38,
+      "hostAbiRejection": 1,
+      "jit": 77,
+      "standalone": 114,
+      "artifactsAndReportsSha256": "9b6be34d64dd1dac0ed5d9ab4be014850c52c1107968f14f9d2ceeb48259ec84",
+      "lastStep": "server_session_hooks_contract dynamic module retirement failed after export returned 0 without its success marker"
+    },
+    "sessionTransactionRetirement": {
+      "prior": {
+        "static": {
+          "samples": 40,
+          "failures": 0
+        },
+        "dynamic": {
+          "samples": 40,
+          "failures": 1
+        }
+      },
+      "observe": {
+        "static": {
+          "samples": 100,
+          "failures": 2
+        },
+        "dynamic": {
+          "samples": 100,
+          "failures": 9
+        }
+      },
+      "instrumented": {
+        "trials": 140,
+        "failures": 23,
+        "lastStatement": "waitFor(evidence.counts[int(xmqtt.XMQTT_SERVER_SESSION_CLOSE) - 1], 1)",
+        "sourceSha256": "ca71fc4fbf6b1d2e5c4b228c11049221b26951ed68b2af8e9161b7165f0a5706",
+        "errorBeforeRetirement": true
+      }
+    }
+  },
+  "linuxQemu": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "6cd1ad1bc7aa211633c3cbc7def45cf4bc4cdcb1272c0ceb01f4b5475111d11f",
+      "libxl.so": "daf1fbb66dd2fdda5e611ff478a9ccf4be8f02a1d85c2526b1a6a3bf2a65e327"
+    },
+    "providers": {
+      "static": "bd5d8bbd1da115d1fa76f34001999b2a7107f9a4add83fea9bb7a9e72cb64446",
+      "shared": "5e7fae483eed5e976f9c445e6d0f7fed973fd8f2a7bf2ab7368b5562bd8a89b1"
+    },
+    "handoffUnloads": 2,
+    "unloadReportSha256": "5a1829a4fbdd07b7b3523c6c47f3580bd64402957b8b73cd926123c5d6411844",
+    "benchInputsSha256": "4a13bdc943eb6083c7813fd292e14805f9f9d251a18cb8a78fac03db27254561",
+    "cases": {
+      "attach_after_upgrade": {
+        "static": {
+          "imageSha256": "b8910db2bb7277651e0ab61ef3c13e5d2765d10b623be318b007bbec8f70d77e",
+          "inputsSha256": "be318e128ed9d9128214d6ebd8b0b7f8197e6d2cd2609f567f53ff99928b0c6e"
+        },
+        "dynamic": {
+          "imageSha256": "cdf1bd268a884b89979e90ff66d2bae5206d80464b5275e8e95dd61c961f09b1",
+          "inputsSha256": "77026724449598ab118c427551a90f5c22d7f88bfcdb348a6b42e22f93421831"
+        }
+      },
+      "ws_handoff_contract": {
+        "static": {
+          "imageSha256": "877d5759b10e6cdf3b09631ceed93d15197cfefcb69ae78324c3780be1e6d481",
+          "inputsSha256": "7090dbbe6a81a8950854e3f19fcc6f487059ae18c77b0c43b5403a7aecc7bcfa"
+        },
+        "dynamic": {
+          "imageSha256": "d571027e3ab399e6431150f1d7bcba6852599be6e4fc091761bcbe3ad823f18d",
+          "inputsSha256": "e113d9fd0bf4f86c0a75e2585ffd6dfcb2712d331691e056fd4165ceae69e98c"
+        }
+      },
+      "forward_a_local_mqtt_message": {
+        "static": {
+          "imageSha256": "516a9e9b1afbd35484b33696f79deceae97c5194605e05b924e167ca1345300a",
+          "inputsSha256": "8b7de0345a4e7de0ac68293a08657af369f00d9f5b8c6ed0e6e18acbfd4ba8b2"
+        },
+        "dynamic": {
+          "imageSha256": "fa66eb7c9705e0e334fc93783f61d851cc5e1b506ae4feb933d1c02ec8759170",
+          "inputsSha256": "c240a00d7495467506aa8861d91f36a69ba42b511b1aa36d961b57728f568bf2"
+        }
+      }
+    },
+    "jit": 6,
+    "standalone": 12,
+    "bench": {
+      "aot-c-first": {
+        "ws_handoff_defaults": {
+          "c": {
+            "initialNs": 538800.0,
+            "measuredFirst": true,
+            "medianWarmNs": 736.145,
+            "heapFor128WarmCalls": {
+              "allocations": 0,
+              "frees": 0,
+              "reallocations": 0
+            }
+          },
+          "xlang": {
+            "initialNs": 557200.0,
+            "measuredFirst": false,
+            "medianWarmNs": 9305.245,
+            "heapFor128WarmCalls": {
+              "allocations": 0,
+              "frees": 0,
+              "reallocations": 0
+            }
+          }
+        }
+      },
+      "aot-xlang-first": {
+        "ws_handoff_defaults": {
+          "c": {
+            "initialNs": 7900.0,
+            "measuredFirst": false,
+            "medianWarmNs": 807.53,
+            "heapFor128WarmCalls": {
+              "allocations": 0,
+              "frees": 0,
+              "reallocations": 0
+            }
+          },
+          "xlang": {
+            "initialNs": 38800.0,
+            "measuredFirst": true,
+            "medianWarmNs": 9423.68,
+            "heapFor128WarmCalls": {
+              "allocations": 0,
+              "frees": 0,
+              "reallocations": 0
+            }
+          }
+        }
+      },
+      "jit-c-first": {
+        "ws_handoff_defaults": {
+          "c": {
+            "initialNs": 822900.0,
+            "measuredFirst": true,
+            "medianWarmNs": 913.94,
+            "heapFor128WarmCalls": {
+              "allocations": 0,
+              "frees": 0,
+              "reallocations": 0
+            }
+          },
+          "xlang": {
+            "initialNs": 1691100.0,
+            "measuredFirst": false,
+            "medianWarmNs": 11646.61,
+            "heapFor128WarmCalls": {
+              "allocations": 0,
+              "frees": 0,
+              "reallocations": 0
+            }
+          }
+        }
+      },
+      "jit-xlang-first": {
+        "ws_handoff_defaults": {
+          "c": {
+            "initialNs": 97900.0,
+            "measuredFirst": false,
+            "medianWarmNs": 816.575,
+            "heapFor128WarmCalls": {
+              "allocations": 0,
+              "frees": 0,
+              "reallocations": 0
+            }
+          },
+          "xlang": {
+            "initialNs": 1082800.0,
+            "measuredFirst": true,
+            "medianWarmNs": 10809.175,
+            "heapFor128WarmCalls": {
+              "allocations": 0,
+              "frees": 0,
+              "reallocations": 0
+            }
+          }
+        }
+      }
+    }
+  },
+  "hostedExamples": {
+    "files": 23,
+    "programs": 22
+  },
+  "scope": [
+    "WS and WSS attach through managed standard transports only. Transfer succeeds independently of MQTT CONNACK.",
+    "The default settings benchmark covers two configuration initializers, not transport or callbacks.",
+    "The original server transaction fixture reads its array on multiple threads and can fail before module retirement. No full suite pass claimed for this candidate.",
+    "No legacy mqtt replacement or runtime installation."
+  ],
+  "integration": {
+    "xlFiles": {
+      "examples": 686,
+      "test": 1019,
+      "bench": 178,
+      "src": 180
+    },
+    "checkedExamples": 686,
+    "sampleJitAndStandalone": 25
+  },
+  "evidenceSha256": {
+    "s62-paths.json": "dc0cbc6e6591e768b68ed3a5d7718d46d737647684bae37bfc192ce79a584e3d",
+    "win4-full.log": "d1d43d6925c94e0fb04b1b41021107714cc010894cc0a6122a57615ca25c2334",
+    "win4-test.log": "9606be32641a40c8fbea731460538e43d77a2d286172481461e191f8fee8f8e2"
+  },
+  "runtimeEvidenceSha256": {
+    "examples62/final2-examples.log": "3b178f80e3e1915f56efb4cf249b4e39a97f39db20a795f338c769a5acf53ccc",
+    "examples62/final2-packages/report.json": "8248a8e4114b4a4f52d98a47f6ecfb28789d74ea0e9cfeb93a4958ea318d87f3",
+    "examples62/final2-samples/report.json": "daabde2683b3ad84212f7cf4b8b05d0165dc90138f58e13949d84facea425ee5",
+    "examples62/final2-samples.log": "ee33b7a4c55fb357f23f0acc6de02248cc4b9301f3c746350f4e1582dc352db9",
+    "guest62/boot.py": "4d605217530aec746d3bc38390b85566f09285c9252f6ef81d45aab09cdcd53a",
+    "guest62/image.py": "1fc72c8bd0524380f1471f941b86fb9b7fa5b1931c7828f1414fffc04a157f96",
+    "guest62/qualify.py": "541155dbdcc7aae72e9bf5c7e32bca1a0587aa7ca2c4941c75825a1ea7cdf408",
+    "guest62/vm.log": "9d9efcf6f7072f911a46d85fceae21dca3f775adcfa1871b6cd283fb7576f885",
+    "mqtt/win4/d65/observe2.py": "c0935e07681cddc380f6837fee0c3085df1dc4b6e40177732f0434b7ce79b244",
+    "mqtt/win4/full/export.xl": "ca71fc4fbf6b1d2e5c4b228c11049221b26951ed68b2af8e9161b7165f0a5706",
+    "mqtt/win4/full/host.py": "0d43e7242674dc08047a7c19ec54cd9e84740d3cf1e951bc71eaad4ac5c82a99",
+    "mqtt/win4/full/observe.py": "2216beb6a6ac44de4629f33ff56a89c3263ed95840b9853d4bf20210364faccb",
+    "mqtt/win4/obs65.log": "b8a4eb0f4116c91c92250e95feaea6d6d4534d41296bbf1508f6fb55d19a9b07",
+    "mqtt/win4/observe.log": "ec0f8541270c1a9724c1daf2c29cca774a97c7b944e2704a5033f139c2d6d50f",
+    "mqtt/win4/paths1.json": "4407b45872fe891a75db3c1b45a2d7f633ceea8eae20e23c52c39617ef7e0543",
+    "mqtt/win4/paths2.json": "4407b45872fe891a75db3c1b45a2d7f633ceea8eae20e23c52c39617ef7e0543",
+    "mqtt/win4/perf2/aot-c-first.log": "27d825c9e2790341149130026c6009a23f91c27d16f4764f6409e02b09bfc169",
+    "mqtt/win4/perf2/aot-xlang-first.log": "796887a08a7c9f0652e8fa4a1d4ab479082541b77016a1eb35be78505b477f69",
+    "mqtt/win4/perf2/jit-c-first.log": "8eaf42b95318d526fc8ac803b854eb86cf82327d7f9bd81ed54979006a9f4c63",
+    "mqtt/win4/perf2/jit-xlang-first.log": "a8b34686b3aa6cc7fb488c70d88d8eb7fda2fe38330490b0eaf1b2808ece5402",
+    "mqtt/win4/perf2/summary.json": "9615a4e12cd9eb6cea4d084df4b8b4afbd110d9d66d1a881faf750976b639117",
+    "mqtt/win4/points.json": "81f2912d65cc4c7b64199ec4eb63c22376ba6bc3c4b2948f7e999475a8052c80",
+    "mqtt/win4/prior.log": "dea0c51c33cc64e568866a6fffab3d5daa467a48646bbd5209ca0c5b7bc9f9a1",
+    "mqtt/win4/shared/report.json": "2e39d60d72b3c9ea98dfb0aa9af925b2df16280abbe34fb790b42ea08fe814e0",
+    "mqtt/win4/stage/build.json": "29d995f46a9789f8640d843a65e6f3384c203ce3550518886aeb377990caf9c7",
+    "mqtt/win4/steps2/export.xl": "58c92a2adaab4de065e95e11b4da2f2729e1d3e7fbca358b5a85d8c7ea3ff0f0",
+    "mqtt/win4/steps2.log": "98c3034229e7780794234edf581c20516996e5e3f98465de895c6573b669a9a2",
+    "mqtt/win4/stress.py": "e954b3e252223285f9f79126da5fe1e8e00d9eb20606e945e7a6597844b525be",
+    "mqtt/win4/stress2.py": "0bcb1071df781f127eda8b55e1109689e4439fcd3609d499cce583d871950f4c",
+    "mqtt/win4/stress3.py": "6dd08f3ffd5f1e793f76922b037ed1dcc6c642a4bdb6420f20aed280534348f4"
+  },
+  "xlFiles": {
+    "xmqtt": {
+      "examples": 19,
+      "test": 57,
+      "bench": 27,
+      "src": 20
+    }
+  }
+}

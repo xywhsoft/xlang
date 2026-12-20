@@ -401,4 +401,18 @@ xbytesview xl6XmqttMessageWire(const xmqttmessage* value);
 xbytesview xl6XmqttMessageTopic(const xmqttmessage* value);
 xbytesview xl6XmqttMessagePayload(const xmqttmessage* value);
 xbytesview xl6XmqttMessageReasons(const xmqttmessage* value);
+
+typedef struct XL6XmqttWsAttachOptions {
+    XL6XmqttWsOptions WebSocket;
+    bool EnhancedAuth;
+    xmqttauthconfig Auth;
+} XL6XmqttWsAttachOptions;
+
+int xl6XmqttWsAttachDefaults(XL6XmqttWsAttachOptions*);
+bool xl6XmqttAttachWsTcp(XL6XmqttClient*, xvalue*, xvalue*, const XL6XmqttClientConfig*,
+    const XL6XmqttWsAttachOptions*, XL6XmqttPacket*, XL6_ForeignView*, XL6XmqttProperties*, XL6XmqttProperties*,
+    xmqttclientnotify, void*, const XL6XmqttClientCallbackOwner*);
+bool xl6XmqttAttachWsTls(XL6XmqttClient*, xvalue*, xvalue*, const XL6XmqttClientConfig*,
+    const XL6XmqttWsAttachOptions*, XL6XmqttPacket*, XL6_ForeignView*, XL6XmqttProperties*, XL6XmqttProperties*,
+    xmqttclientnotify, void*, const XL6XmqttClientCallbackOwner*);
 #endif

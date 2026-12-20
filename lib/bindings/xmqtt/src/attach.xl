@@ -1,0 +1,32 @@
+export extern "XL6XmqttWsAttachOptions" struct WsAttachOptions @header("xlang_xmqtt_client.h")
+    WsOptions WebSocket
+    bool EnhancedAuth
+    ClientAuthConfig Auth
+end
+
+func checkMqttUpgrade(WsUpgrade upgrade, bool ended)
+    if ended then throw IOError "MQTT upgrade reached EOF" end
+    if not upgrade.ready or upgrade.role != WsRole.client or upgrade.protocol != "mqtt" or upgrade.deflateEnabled then
+        throw ValueError "expected a completed client handshake for mqtt without compression"
+    end
+end
+
+extern "xl6XmqttAttachWsTcp" @header("xlang_xmqtt_client.h") @no_raise @c_ref(3) @c_ref(4) @c_control(6) @c_owned_callback(9,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func takeWsTcp(Client client, TcpStream stream, NetBuffer buffered, ClientConfig config, WsAttachOptions options, Packet packet, Session? session, Properties? properties, Properties? will, ClientNotify? notify)
+
+extern "xl6XmqttAttachWsTls" @header("xlang_xmqtt_client.h") @no_raise @c_ref(3) @c_ref(4) @c_control(6) @c_owned_callback(9,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func takeWsTls(Client client, TlsStream stream, NetBuffer buffered, ClientConfig config, WsAttachOptions options, Packet packet, Session? session, Properties? properties, Properties? will, ClientNotify? notify)
+
+export class WsHandoff
+    static extern "xl6XmqttWsAttachDefaults" @header("xlang_xmqtt_client.h") @no_raise @c_output(0,1) func defaults() as WsAttachOptions
+
+    // A successful call moves the stream and all bytes following the HTTP response.
+    static func attachTcp(Client client, Http1TcpTransportHandoff transport, WsUpgrade upgrade, ClientConfig config, WsAttachOptions options, Packet packet, Session? session=null, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
+        checkMqttUpgrade(upgrade, transport.endOfStream)
+        takeWsTcp(client, transport.stream, transport.buffered, config, options, packet, session, properties, will, notify)
+    end
+
+    // A successful call moves the stream and all bytes following the HTTP response.
+    static func attachTls(Client client, Http1TlsTransportHandoff transport, WsUpgrade upgrade, ClientConfig config, WsAttachOptions options, Packet packet, Session? session=null, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
+        checkMqttUpgrade(upgrade, transport.endOfStream)
+        takeWsTls(client, transport.stream, transport.buffered, config, options, packet, session, properties, will, notify)
+    end
+end
