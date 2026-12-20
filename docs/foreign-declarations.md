@@ -1716,6 +1716,23 @@ C 提供方包含 `xl_foreign_net.h`，使用 `xl6ForeignTcpVisitV1(owner,visit,
 不能阻塞，也不能回调 xlang。外层的会话、写入预算、部分进度和语言回调仍由调用线程
 处理。同步投递的耗时须单独测量，回环测试中写入成功只表示本地接受了这些字节。
 
+## 向原生协议移交受管流和预读数据
+
+接收方要在调用结束后继续持有连接时，可在原生适配器中使用
+`xl6ForeignTcpHandoffV1` 或 `xl6ForeignTlsHandoffV1`。两个入口都声明在
+`<__xl_runtime/xl6_foreign_resource.h>`，在包清单的运行时符号列表或按需源组中登记。
+依次传入标准库流的句柄、NetBuffer 的句柄、对应类型的接收函数和本次调用的上下文。
+
+运行时固定两个句柄，独占流，将接收函数调度到该连接的 Worker 上。已有调用、
+错误的句柄类型、同一引擎的其他 Worker 发起的同步移交，以及失效的流都会被拒绝。
+接收函数不能阻塞或回调 xlang。它返回 true 时必须同时接管原生流、移走预读数据，
+并承担关闭和销毁的责任。原流的所有语言别名随即失效。返回 false 时必须保留两者
+原状，可设置错误说明拒绝原因。不能保留传入的缓冲区指针或本次调用的上下文。
+
+[回环测试](../test/fixtures/stream_handoff/run.xl)使用 `test/fixtures` 作为
+`XLANG_PACKAGE_PATH`。在[双平台记录](../dev/release-materials/provenance/xrt-foreign-stream-handoff-20261221.json)中可核对类型拒绝、错误传递、
+保留三字节前缀、普通访问与移交互斥，以及移交后再次使用旧别名的结果。
+
 ### Complete Linux checked C integer cohort
 
 The complete Linux r22 O2 compiler, TinyCC, XRT, fixed objects, VFS and embedded

@@ -1,0 +1,42 @@
+// Use test/fixtures as XLANG_PACKAGE_PATH.
+import stream_handoff as probe
+from "../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        auto server = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)), lessonServerContext())
+        try
+            auto buffer = NetBuffer()
+            auto tcp = TcpStream(engine, listener.localAddress())
+            auto plain = listener.accept(30000)
+            assert tcp.wait(TcpWait.open, 30000) == NetStatus.ok
+            auto alias = tcp
+            buffer.append(b"abc")
+            assert probe.tcp(tcp, buffer, c_int(0)) and buffer.length == 3
+            assert probe.tcp(tcp, buffer, c_int(1)) and buffer.length == 0
+            assert probe.tcp(alias, buffer, c_int(2))
+            plain.close()
+
+            auto stream = tls.connect(engine, server.local(), lessonClientContext(), "localhost")
+            assert stream.waitOpen(30000)
+            auto peer = server.accept(30000)
+            auto secureAlias = stream
+            buffer.append(b"def")
+            assert probe.secure(stream, buffer, c_int(0)) and buffer.length == 3
+            assert probe.secure(stream, buffer, c_int(1)) and buffer.length == 0
+            assert probe.secure(secureAlias, buffer, c_int(2))
+            peer.close()
+        finally
+            server.close()
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(30000)
+    end
+    println("exclusive TCP and TLS handoff passed")
+    return 0
+end

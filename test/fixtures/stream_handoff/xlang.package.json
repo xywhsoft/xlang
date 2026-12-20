@@ -1,0 +1,18 @@
+{
+  "format": "xlang-package-1",
+  "name": "stream_handoff",
+  "version": "1.0.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source",
+    "xlSources": ["probe.xl"],
+    "cSources": ["probe.c"],
+    "includeDirs": ["."],
+    "xrtModules": ["XRT_MODULE_NET_TCP", "XRT_MODULE_TLS_STREAM", "XRT_MODULE_NET_BUFFER"],
+    "runtimeSymbols": ["xl6ForeignTcpHandoffV1", "xl6ForeignTlsHandoffV1", "xl6ForeignTcpVisitV1"]
+  },
+  "dependencies": [],
+  "links": [],
+  "loadlibs": []
+}

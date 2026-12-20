@@ -478,7 +478,7 @@ static int xl6IrCgenEmitIndexedModule(XL6_Output* out, const XL6_IrModule* modul
             XL6_ArtifactRuntimeId owner=module->callTargets[t].foreignOperationAbi==XL6_IR_FOREIGN_OPERATION_CALL ?
                 xl6ArtifactRuntimeSymbolOwner(module->callTargets[t].cName) : XL6_ARTIFACT_RUNTIME_COUNT;
             foreign |= owner==XL6_ARTIFACT_FOREIGN_RESOURCE || owner==XL6_ARTIFACT_FOREIGN_NET || owner==XL6_ARTIFACT_FOREIGN_TCP ||
-                owner==XL6_ARTIFACT_FOREIGN_TLS_STREAM;
+                owner==XL6_ARTIFACT_FOREIGN_TLS_STREAM || owner==XL6_ARTIFACT_FOREIGN_STREAM_HANDOFF;
             copy |= owner==XL6_ARTIFACT_VALUE_COPY_COLLECTIONS;
         }
         if(foreign)xl6OutputPuts("#include <__xl_runtime/xl6_foreign_resource.h>\n",out);

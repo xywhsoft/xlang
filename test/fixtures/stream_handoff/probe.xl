@@ -1,0 +1,2 @@
+export extern "tryTcpMove" @header("probe.h") @no_raise func tcp(TcpStream stream, NetBuffer pending, c_int mode) as bool
+export extern "tryTlsMove" @header("probe.h") @no_raise func secure(TlsStream stream, NetBuffer pending, c_int mode) as bool

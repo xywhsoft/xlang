@@ -34,4 +34,16 @@ struct xtlsstream;
 typedef bool (*XL6_ForeignTlsStreamVisitV1)(struct xtlsstream*,void*);
 XL6_TEXT_API bool xl6ForeignTlsStreamVisitV1(xvalue* owner,XL6_ForeignTlsStreamVisitV1 visit,void* data);
 
+/* Exclusive handoff for a protocol adapter. The consumer is called at most once on
+ * the stream Worker and must not block or enter xlang. It either takes the
+ * stream and moves the pending buffer's contents together, or returns false
+ * leaving both unchanged. On success all stream aliases become unusable.
+ * Neither the buffer pointer nor the call context may escape the call. */
+struct xnetstream;
+struct xnetbuf;
+typedef bool (*XL6_ForeignTcpConsumerV1)(struct xnetstream*,struct xnetbuf*,void*);
+typedef bool (*XL6_ForeignTlsConsumerV1)(struct xtlsstream*,struct xnetbuf*,void*);
+XL6_TEXT_API bool xl6ForeignTcpHandoffV1(xvalue*,xvalue*,XL6_ForeignTcpConsumerV1,void*);
+XL6_TEXT_API bool xl6ForeignTlsHandoffV1(xvalue*,xvalue*,XL6_ForeignTlsConsumerV1,void*);
+
 #endif

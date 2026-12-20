@@ -1,0 +1,81 @@
+{
+  "status": "candidate",
+  "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+  "sdkSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+  "runtimeEvidenceRoot": "C:\\Users\\Administrator\\AppData\\Local\\xlang-dev-materials\\xrt25\\ssh19\\core61",
+  "sourceSha256": {
+    "src/runtime/xl6_foreign_resource.h": "df03a02a264e7fe667d5ded07e88ee62f9658ffef115da3e254f9e0a4130a4d6",
+    "src/runtime/xl6_text_symbols.inc": "cacda0ec0609c0f48d41c974ee8ba53050e6e1b563a764796565269f070762cf",
+    "src/compile/xl6_compile_unit.c": "04b1335cfe21ad7ef0b3c652b879b52d7a7e630460f94b0af4396a81d0228ac9",
+    "src/cgen/xl6_ir_cgen_module_emit.c": "f7ad149d201bc8db72f1b2bd8aab2a76f65e8cfac1fc73fe46ccffa54b65470b",
+    "tools/runtime_dll.rsp.in": "1cf0d4c41624a7c3b07cbdd5b909df49064a8280d7483aaa2bd03e895d2420e9",
+    "tools/compiler_dll.rsp.in": "f152f8799f8e53a41cda16c45611f7357611b48137a7768c22e2dd2926c0321f",
+    "src/compile/xl6_artifact_runtime.h": "774b865209d6722b1dde8f0e3a0a87ba12dbdf013f078e40243c18d7e8ab1dd4",
+    "src/runtime/xl6_foreign_stream_handoff.c": "9f7b1a38d4eaa88b2c672a41d2a73ff9d97dca483fa26f182f432dd098b69efb",
+    "test/fixtures/stream_handoff/probe.c": "f3990be943286294b686b3bd43b8ed79c9528b2db69259ba4dc4de7ebc50711e",
+    "test/fixtures/stream_handoff/probe.h": "47fa749ce9873b21b93bb340b7dcfe702a67fd15ee15816dd62aed031f3ec2e4",
+    "test/fixtures/stream_handoff/probe.xl": "3d56855710121a1253006c9d7dc57b636de01eb198a033cc8a50d1a3b692872f",
+    "test/fixtures/stream_handoff/run.xl": "3438a788ceace710122e34bcbb3a051f909aa46bf6b0d45c992a7f548e477f93",
+    "test/fixtures/stream_handoff/xlang.package.json": "7ca779464d0c7d50dee7842f1ba51325b6013ed29f39370e05972c8e9b60ee5d"
+  },
+  "priorEvidenceSha256": "1f251256cfe958780b089eabe7d192eef6a175998a19269c1e2b2cf5d6f3ef6a",
+  "tlsLessonSha256": "065ac2258efb219c7a2de85f7edb0474da5677d9b0cf98c01529f1924df96ed2",
+  "windows": {
+    "precompiled": 1663,
+    "objectCount": 1537,
+    "rebuilt": 15,
+    "jit": 4,
+    "standalone": 4,
+    "imageSha256": "cbdfbcea9cef06e7eae11b94e983cfe20d2db84854d55c687dd219d1d5c59dd2",
+    "toolchain": {
+      "xl.exe": "d4e5ab758d4aa000f2558753c0ac4f1b97e753c610039130cc4676f69692c33b",
+      "xl.dll": "88bf275488d7e5209548d6f9322c37ab3251f0ad5cf580d7381f9667cbcc162d",
+      "xlc.dll": "d892813ad78fa9dc11f78b62bf7b9a1ca9fa6736776e02c9ac3b53d43eac4d9f"
+    }
+  },
+  "linuxQemu": {
+    "prepared": 3186,
+    "runtime": 1522,
+    "jit": 3,
+    "standalone": 3,
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "6cd1ad1bc7aa211633c3cbc7def45cf4bc4cdcb1272c0ceb01f4b5475111d11f",
+      "libxl.so": "daf1fbb66dd2fdda5e611ff478a9ccf4be8f02a1d85c2526b1a6a3bf2a65e327"
+    },
+    "inputsSha256": "1c2ce720c0232faa330ee8a797a437276a81c51edf29692caf5d466993b37c09",
+    "imageSha256": "279bf1da2a9561e32f216247f6081dbdc74f2ef62400ada118e68d13aed93104"
+  },
+  "evidenceSha256": {
+    "case1/aot.log": "4366278f7a0d8d45800608a03788bc59215a59ef2154dcd67e6411cac2ba7a8f",
+    "case1/inputs.json": "11d19bf3597cbe99c8cf94061e985fc814cba59c229647c54f4c69f3f470fb9d",
+    "case1/jit.log": "4366278f7a0d8d45800608a03788bc59215a59ef2154dcd67e6411cac2ba7a8f",
+    "case1/repeat.log": "1061925d3fcc23720285a27a480cc64846134f097650a26b91138cce34f1bd69",
+    "full-src/build/opt/build.py": "6c425298fd79a98999ab16ef8b1e996b09b963ca2badc6d577fe5cc8d17d0b41",
+    "full-src/build/tmp/precompiled/manifest.json": "bea90320e41a4d3f0ab3cd7abf7c1730a372c0d28f6ae3f6fcaf36477739b2a0",
+    "guest63/boot.py": "4d605217530aec746d3bc38390b85566f09285c9252f6ef81d45aab09cdcd53a",
+    "guest63/image.py": "ec9ad3a8238ea19deaa96bf6c8788bd1dc1cb5687828a0218baf2de74988dbcc",
+    "guest63/qualify.py": "b35cabe7057cfc87d1d6ed51af0c539a038ef279cd3ca2a659e4b1e18f416a84",
+    "guest63/vm.log": "de3c14171e8e307770521fc3249fd1900ac4794a61defb231ce9e63550a5abe1",
+    "link.log": "fc6e0579caae2b53dadaa5b59a832e1d94b825b0e49328ccf06963d6858a999e",
+    "linux/cross.py": "83d68f10ba42b61fb3453adbff6c9595882e479cb4f877c1fa33dca2e0c5e922",
+    "linux/prepare.py": "e355552486baa46788bbb304279a2afa2da7a2dc8d17acb4a5fea887f600d274",
+    "linux/runtime.py": "12c67a501f525c98d000dd5e0480804c761e549253e56244ba8b5e8f1dd8f639",
+    "linux/vfs/manifest.json": "05acaaa3d2ea347fe5677602549cae1319dc11170d09d7dd51aa24374181a506",
+    "linux/vfs/tcc/tccdefs_.h": "944e5631039a11a4d948274650fdea3b76ec88424b0473d992450eec014509ac",
+    "linux61.py": "88cc305734eef9d1ccf54180a1dd71c34faec233d3308bd9962efd1e22034f98",
+    "pre.log": "7bf66ed91ec39bccfdff2d82061eb061c95a83e81a535056032da46320d9556b",
+    "prepare.log": "1102b4ab532bbaa8a5efe75beb485cc4c927fd16f5c1394df3681d64f0b823a6",
+    "prepare2.log": "3959ecc6c91902019bf7f71ee3826c15be39e8e4bd1e7702f55bf8e994fd2d01",
+    "runtime.log": "2bd38149200bbc43bd272b89aae593a0ecb1b5a5e11a0b7f5fc8d0432f71166a",
+    "symbol-check.log": "740a6b2345d686e30828590189708e04fec212a2d9ea6faeb74b64bb2d5e1e12",
+    "vfs2-runtime.log": "6708b41c080167d2d54f50f01d1c609c045b6016a692bfef8b030a401ad53508",
+    "vfs2-xlc.log": "a62716f17c7cf64563930a78217e41155717e446fdd3cdd4be191df7cc1848f1",
+    "vfs2.py": "d34a8d14a7d7b63917c2c5c70472b64e615db8114a80918cc31aad17c6b02ef0"
+  },
+  "scope": [
+    "Checked exclusive stream control, exact handle and callback types, rejection during an existing TCP visit, protocol errors preserved from the Worker, rollback of a three-byte prefix and rejection of a second transfer from aliases.",
+    "Test consumers clear the prefix and abort the stream on its Worker. Acceptance moves the creator credit once. MQTT protocol coverage is a separate package check.",
+    "Isolated builds derived from the retirement test source tree. Linux first prepared all objects, then needed the prior generated tccdefs_.h to finish compiling the TCC driver. Inputs and both logs retained. No runtime installation."
+  ]
+}

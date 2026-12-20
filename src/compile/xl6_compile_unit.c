@@ -1147,6 +1147,9 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/runtime/xl6_crypto_hmac_sha512_stream_policy.c", D(R(CRYPTO_HMAC_SHA512_STREAM),R(NATIVE_HANDLE)), {NULL}},
     {"src/runtime/xl6_collection_admission.c", D(R(VALUE_ADMISSION)), {"XRT_MODULE_VALUE_CONTAINER"}},
     {"src/runtime/xl6_foreign_tls_stream.c", D(R(TLS_STREAM_LANGUAGE),R(NATIVE_HANDLE_ACCESS)), {"XRT_MODULE_TLS_STREAM","XRT_MODULE_EVENT"}},
+    {"src/runtime/xl6_foreign_stream_handoff.c",
+        D(R(TCP_LANGUAGE),R(TLS_STREAM_LANGUAGE),R(NATIVE_HANDLE_ACCESS),R(NET_BUFFER_CORE),R(CALLBACK_FAILURE)),
+        {"XRT_MODULE_NET_TCP","XRT_MODULE_TLS_STREAM","XRT_MODULE_EVENT"}},
 };
 _Static_assert(sizeof(xl6ArtifactComponents)/sizeof(xl6ArtifactComponents[0]) == XL6_ARTIFACT_RUNTIME_COUNT,
     "Every resident component needs one dependency descriptor");
