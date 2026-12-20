@@ -1,0 +1,22 @@
+import mysql
+
+func main(...) as int
+    auto db = mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+    // Round-trip one text literal on the same connection. Use parameters for
+    // ordinary inserts and lookups, especially for binary data.
+    try
+        assert db.setCharacterSet("utf8mb4")
+        string label = "O'Brien \\ 机架 7"
+        string escaped = encoding.decodeUtf8(db.escape(string.bytes(label)))
+        auto result = db.query("SELECT '" + escaped + "' AS label")
+        assert result.ok() and result.rowCount == 1
+        auto returned = encoding.decodeUtf8(result.cell(0, 0) ?? b"")
+        assert returned == label
+        println(returned)
+    finally
+        db.close()
+    end
+    return 0
+end

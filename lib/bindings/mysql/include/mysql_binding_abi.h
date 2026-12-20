@@ -18,6 +18,9 @@ void xl_mysql_character_set_info(void *client, const char *lookup, unsigned numb
                                 unsigned *id, unsigned *state, unsigned *min_bytes, unsigned *max_bytes,
                                 unsigned *code_page, const char **name, const char **collation,
                                 const char **directory, const char **encoding, const char **comment);
+int xl_mysql_convert(const char *data, size_t length, const char *source, const char *target,
+                     size_t capacity, void **output, size_t *written, size_t *consumed, int *code);
+int xl_mysql_escape(void *client, const char *data, size_t length, void **output, size_t *written);
 void *xl_mysql_hex_string(const char *data, size_t length);
 const char *xl_mysql_last_info(void *client);
 const char *xl_mysql_tls_cipher(void *client);

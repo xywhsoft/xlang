@@ -2,6 +2,25 @@
 
 使用 [MariaDB Connector/C](https://mariadb.com/docs/connectors/mariadb-connector-c) 连接 MySQL。连接默认使用 `utf8mb4`。一个连接同一时刻只允许一个调用。首次打开连接时，绑定会串行初始化 Connector/C。
 
+## 在不同字符集和 SQL 模式下处理标签
+
+[回读标签](examples/print_label.xl)在同一个连接中设置 utf8mb4、处理单引号和反斜杠，
+再从服务器读取原文 `O'Brien \ 机架 7`。运行条件和下方查询范例相同。
+
+- `db.escape(bytes)` 使用当前连接的字符集和服务器返回的 SQL 模式，不添加外围引号。
+  切换 `NO_BACKSLASH_ESCAPES` 后，单引号会写成两个单引号，零字节仍是零字节。
+  结果按长度复制。保持同一连接及设置，并通过 `setCharacterSet` 切换字符集。
+  普通用户输入和含零字节的二进制列建议直接用预处理参数。标识符不适用此接口。
+- `mysql.escapeDefault(bytes)` 对应独立于连接的 `mysql_escape_string`，
+  只适合复现驱动默认转义规则，不能据此推断会话的转义结果。
+- `mysql.convertCharset(data, source, target, capacity)` 离线调用一次
+  `mariadb_convert_string`。例如，`mysql.convertCharset(b"Caf\xe9", "latin1", "utf8mb4", 5)`。
+  容量、返回的 `consumed` 和 `data.length` 均以字节计。成功时 `ok` 为 true。
+  失败时保留已转换的前缀及原始 `errorCode`。若 `outputFull` 为 true，可扩大容量后用原输入重试。
+  字符集名未知、内含零字节或容量为负会抛出 `ValueError`。
+- 当前 Windows 驱动没有启用 iconv，返回 `unsupported=true`。需要处理这种情况并保留原始数据。
+  启用 iconv 的构建沿用上游目标编码的转写规则，转换成功也可能损失原信息。
+
 ## 给连接标记应用和批次
 
 运行 [batch_tags.xl](examples/batch_tags.xl) 可离线准备两批标签，分别输出 `Receiving B-14` 和 `Packing B-15`。传给已有的连接代码时，可使用以下写法。

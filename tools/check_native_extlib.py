@@ -150,6 +150,8 @@ def main():
     parser.add_argument('--rocksdb-imports', action='store_true',
                         help='Record direct RocksDB option imports of the standalone option tests')
     mysql_subset = parser.add_mutually_exclusive_group()
+    mysql_subset.add_argument('--mysql-encoding-only', action='store_true',
+                              help='Run byte conversion and session escaping cases')
     mysql_subset.add_argument('--mysql-attributes-only', action='store_true',
                               help='Run connection attribute checks without stored procedures')
     mysql_subset.add_argument('--mysql-local-only', action='store_true',
@@ -168,6 +170,8 @@ def main():
     option_imports = {}
     configuration_imports = {}
     storage_imports = {}
+    if args.mysql_encoding_only and args.name != 'mysql':
+        parser.error('--mysql-encoding-only only applies to MySQL')
     if args.mysql_attributes_only and args.name != 'mysql':
         parser.error('--mysql-attributes-only only applies to MySQL')
     if args.mysql_local_only and args.name != 'mysql':
@@ -471,6 +475,11 @@ def main():
             cases.update({'examples/check_import.xl': 'Default shipping unit box',
                           'test/catalog.xl': 'MySQL catalog snapshots ok',
                           'test/catalog_errors.xl': 'MySQL catalog errors ok'})
+        if 'test/conversion.xl' in metadata['coverage']['tests']:
+            cases.update({'test/conversion.xl': 'MySQL charset conversion and default escapes ok',
+                          'test/conversion_errors.xl': 'MySQL charset conversion errors ok',
+                          'test/escape_mode.xl': 'MySQL session escape modes ok',
+                          'examples/print_label.xl': "O'Brien \\ 机架 7"})
         if 'test/charsets.xl' in metadata['coverage']['tests']:
             cases.update({'test/charsets.xl': 'MySQL character sets ok',
                           'test/session_info.xl': 'MySQL session info ok',
@@ -529,6 +538,12 @@ def main():
                 cases['test/async_stream_groups.xl'] = 'MySQL async stream groups ok'
             if 'test/async_statement.xl' in metadata['coverage']['tests']:
                 cases['test/async_statement_groups.xl'] = 'MySQL async statement groups ok'
+    if args.mysql_encoding_only:
+        names = ('test/conversion.xl', 'test/conversion_errors.xl',
+                 'test/escape_mode.xl', 'examples/print_label.xl')
+        if not set(names) <= cases.keys():
+            parser.error('This package does not include the charset conversion cases')
+        cases = {key: cases[key] for key in names}
     if args.mysql_attributes_only:
         names = ('test/connection_attributes.xl', 'test/attribute_errors.xl',
                  'test/attribute_sessions.xl', 'examples/batch_tags.xl')
@@ -1639,6 +1654,8 @@ def main():
             report['storage_imports'] = storage_imports
     if args.mysql_bulk_only:
         report['mysql_bulk_required'] = True
+    if args.mysql_encoding_only:
+        report['mysql_encoding_only'] = True
     if args.mysql_attributes_only:
         report['mysql_attributes_only'] = True
     if args.mysql_local_only:

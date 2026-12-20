@@ -1,0 +1,27 @@
+import mysql
+
+func main(...)
+    int refused = 0
+    for name in ["", "missing-charset", "latin1\0more"]
+        try
+            mysql.convertCharset(b"item", name, "utf8mb4", 8)
+        catch ValueError error
+            refused += 1
+        end
+        try
+            mysql.convertCharset(b"item", "utf8mb4", name, 8)
+        catch ValueError error
+            refused += 1
+        end
+    end
+    try
+        mysql.convertCharset(b"item", "utf8mb4", "latin1", -1)
+    catch ValueError error
+        refused += 1
+    end
+    assert refused == 7
+    auto zero = mysql.convertCharset(b"item", "utf8mb4", "latin1", 0)
+    assert not zero.ok and (zero.unsupported or zero.outputFull)
+    assert zero.consumed == 0 and zero.data.length == 0 and zero.errorCode != 0
+    println("MySQL charset conversion errors ok")
+end

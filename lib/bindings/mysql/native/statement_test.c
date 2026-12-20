@@ -568,6 +568,33 @@ static void test_catalog(void *db)
     assert(live == before);
 }
 
+static void check_charset_buffers(void)
+{
+    size_t before = live, written, consumed;
+    void *buffer = NULL;
+    int code;
+    assert(xl_mysql_escape(NULL, NULL, 1, &buffer, &written) == -2);
+    assert(xl_mysql_escape(NULL, "x", SIZE_MAX, &buffer, &written) == -2);
+    assert(xl_mysql_escape(NULL, "x", (size_t)ULONG_MAX / 2 + 1, &buffer, &written) == -2);
+    fail_after = 1;
+    assert(xl_mysql_escape(NULL, "x", 1, &buffer, &written) == -1 && !buffer && !written);
+    assert(!xl_mysql_escape(NULL, NULL, 0, &buffer, &written) && !written && buffer);
+    xl_mysql_free(buffer);
+    assert(!xl_mysql_escape(NULL, "\0'\n", 3, &buffer, &written));
+    assert(written == 6 && !memcmp(buffer, "\\0\\'\\n", 6));
+    xl_mysql_free(buffer);
+    assert(xl_mysql_convert(NULL, 1, "latin1", "utf8mb4", 8, &buffer, &written, &consumed, &code) == -2);
+    assert(xl_mysql_convert(NULL, 0, "", "utf8mb4", 8, &buffer, &written, &consumed, &code) == -2);
+    fail_after = 1;
+    assert(xl_mysql_convert("x", 1, "latin1", "utf8mb4", 8, &buffer, &written, &consumed, &code) == -1);
+    assert(!buffer && !written && !consumed && !code);
+    int status = xl_mysql_convert("A\0\xe9", 3, "latin1", "utf8mb4", 4, &buffer, &written, &consumed, &code);
+    if (status == 2) assert(code == ENOTSUP && !consumed && !written);
+    else assert(!status && !code && consumed == 3 && written == 4 && !memcmp(buffer, "A\0\xc3\xa9", 4));
+    xl_mysql_free(buffer);
+    assert(live == before);
+}
+
 static void check_hex_string(void)
 {
     size_t before = live;
@@ -724,6 +751,7 @@ static void test_direct(void *db)
 
 int main(int argc, char **argv)
 {
+    check_charset_buffers();
     check_hex_string();
     const char *user = getenv("XLANG_MYSQL_USER");
     assert(user && *user);

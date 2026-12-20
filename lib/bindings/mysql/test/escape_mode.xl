@@ -1,0 +1,41 @@
+import mysql
+
+func main(...) as int
+    auto db = mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+    int refused = 0
+    try
+        assert db.setCharacterSet("utf8mb4")
+        assert db.query("SET SESSION sql_mode = ''").ok()
+        auto data = b"A'\0\\\n"
+        auto regular = db.escape(data)
+        assert regular == mysql.escapeDefault(data)
+        assert mysql.hexString(regular) == "415C275C305C5C5C6E"
+        assert db.query("SET SESSION sql_mode = 'NO_BACKSLASH_ESCAPES'").ok()
+        auto quoted = db.escape(data)
+        assert quoted == b"A''\0\\\n" and quoted.length == 6
+        assert db.escape(b"") == b""
+        assert db.escape(string.bytes("一'号")) == string.bytes("一''号")
+        auto rows = db.rows("SELECT 1")
+        try
+            db.escape(data)
+        catch RuntimeError error
+            refused += 1
+        finally
+            rows.close()
+        end
+        assert db.query("SET SESSION sql_mode = ''").ok()
+        assert db.escape(data) == regular
+    finally
+        db.close()
+    end
+    try
+        db.escape(b"after")
+    catch RuntimeError error
+        refused += 1
+    end
+    assert refused == 2
+    println("MySQL session escape modes ok")
+    return 0
+end

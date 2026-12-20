@@ -1,0 +1,26 @@
+import mysql
+
+func main(...)
+    auto latin = b"A\0Caf\xe9"
+    auto converted = mysql.convertCharset(latin, "latin1", "utf8mb4", 7)
+    if converted.unsupported then
+        assert not converted.ok and converted.errorCode != 0 and not converted.outputFull
+        assert converted.data.length == 0 and converted.consumed == 0
+    else
+        assert converted.ok and converted.errorCode == 0
+        assert converted.data == string.bytes("A\0Café") and converted.consumed == 6
+        auto back = mysql.convertCharset(converted.data, "utf8mb4", "latin1", 6)
+        assert back.ok and back.data == latin and back.consumed == 7
+        auto empty = mysql.convertCharset(b"", "utf8mb4", "latin1", 0)
+        assert empty.ok and empty.data.length == 0 and empty.consumed == 0
+        auto prefix = mysql.convertCharset(latin, "latin1", "utf8mb4", 6)
+        assert prefix.outputFull and not prefix.ok and prefix.errorCode != 0
+        assert prefix.consumed == 5 and prefix.data == b"A\0Caf"
+        auto invalid = mysql.convertCharset(b"A\xc3", "utf8mb4", "latin1", 3)
+        assert not invalid.ok and invalid.errorCode != 0 and not invalid.outputFull
+        assert invalid.data == b"A" and invalid.consumed == 1
+    end
+    assert mysql.escapeDefault(b"") == b""
+    assert mysql.hexString(mysql.escapeDefault(b"\0\n\r\x1a'\"\\")) == "5C305C6E5C725C5A5C275C225C5C"
+    println("MySQL charset conversion and default escapes ok")
+end
