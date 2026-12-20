@@ -161,6 +161,27 @@ static void emitScrollExplicitStyles(source_buffer* source, const uid_document* 
 
 static int emitScalarControl(source_buffer* source, const uid_document* document, const uid_node_info* node)
 {
+#define ARG_NUMBER(FIELD, KEY, LABEL, GROUP, DEFAULT, MIN, MAX) \
+    append(source,"%sc_float(%.9g)",sep,numberValue(document,node->id,KEY,DEFAULT)); sep=",";
+#define ARG_INT(FIELD, KEY, LABEL, DEFAULT) \
+    append(source,"%sc_int(%d)",sep,(int)numberValue(document,node->id,KEY,DEFAULT)); sep=",";
+#define ARG_CHOICE(FIELD, KEY, LABEL, DEFAULT, CHOICES) ARG_INT(FIELD,KEY,LABEL,DEFAULT)
+#define ARG_TEXT(FIELD, KEY, LABEL, DEFAULT) \
+    append(source,"%s",sep); stringLiteral(source,textValue(document,node->id,KEY)); sep=",";
+#define CONTROL(TYPE, NAME, W, H, DESC, FIELDS, FONT) \
+    if (!strcmp(node->type, "xui." #NAME)) { \
+        const char *sep=""; \
+        append(source,"  self.control_%s=ui." #NAME "(",node->name); \
+        FIELDS(ARG_NUMBER, ARG_CHOICE, ARG_INT, ARG_TEXT) \
+        append(source,")\n"); \
+        return 1; \
+    }
+    UID_FACTORY_CONTROLS(CONTROL)
+#undef CONTROL
+#undef ARG_TEXT
+#undef ARG_CHOICE
+#undef ARG_INT
+#undef ARG_NUMBER
 #define SCALAR_NUMBER(FIELD, ID, NAME, GROUP, DEFAULT, MIN, MAX) \
     append(source, "  settings_%s.%s=c_float(%.9g)\n", node->name, #FIELD, numberValue(document, node->id, ID, DEFAULT));
 #define SCALAR_COLOR(FIELD, ID, NAME, DEFAULT) \

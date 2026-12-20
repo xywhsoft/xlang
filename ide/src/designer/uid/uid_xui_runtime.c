@@ -2795,6 +2795,21 @@ static xui_widget builtin_child(xui_widget w, const char *slot, void *u) {
 UID_SCALAR_CONTROLS(CONTROL)
 #undef CONTROL
 #define SCALAR_BOOL(FIELD, ID, NAME, DEFAULT) .FIELD = uid_num(document, id, ID, DEFAULT) != 0,
+#define FACTORY_TEXT(FIELD, ID, LABEL, VALUE) .FIELD = uid_text(document, id, ID, VALUE),
+#define WITH_FONT .pFont = font,
+#define NO_FONT
+#define CONTROL(TYPE, NAME, W, H, DESC, FIELDS, FONT) \
+    static int create##TYPE(xui_context xui, xui_font font, const uid_document *document, uid_id id, \
+                            xui_widget *out, void *user) { \
+        (void)font; (void)user; \
+        DESC desc = {.iSize=sizeof(desc), FONT FIELDS(SCALAR_NUMBER, SCALAR_CHOICE, SCALAR_BOOL, FACTORY_TEXT)}; \
+        return xui##TYPE##Create(xui, out, &desc); \
+    }
+UID_FACTORY_CONTROLS(CONTROL)
+#undef CONTROL
+#undef NO_FONT
+#undef WITH_FONT
+#undef FACTORY_TEXT
 #define CONTROL(TYPE, ID, LEGACY, NAME, DESC, CREATE, HOST, XL_HOST) \
     static int create##TYPE(xui_context xui, xui_font font, const uid_document *document, uid_id id, \
                             xui_widget *out, void *user) { \
@@ -2873,6 +2888,10 @@ int uidXuiRegisterBuiltins(uid_context *c) {
     UID_SCROLL_CONTROLS(CONTROL)
 #undef CONTROL
     const uid_xui_adapter displays[]={
+#define CONTROL(TYPE, NAME, W, H, DESC, FIELDS, FONT) \
+        {sizeof(a),"xui." #NAME,create##TYPE,builtin_apply,NULL,NULL,"",NULL},
+        UID_FACTORY_CONTROLS(CONTROL)
+#undef CONTROL
         {sizeof(a),"xui.progress",create_progress,builtin_apply,NULL,NULL,"",NULL},
         {sizeof(a),"xui.stepBar",create_step_bar,builtin_apply,NULL,NULL,"",NULL},
         {sizeof(a),"xui.qrCode",create_qr,builtin_apply,NULL,NULL,"",NULL},

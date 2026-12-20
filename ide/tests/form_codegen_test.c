@@ -19,6 +19,52 @@ static int writeSource(const char* directory, const char* basename, const char* 
     return fclose(file) == 0 && written;
 }
 
+static int testWidgetFactories(uid_context* context, const char* output)
+{
+    static const char* const names[] = {
+        "circularProgress", "loading", "hotKeyInput", "curveEditor", "treeGrid",
+        "transfer", "multiSelect", "treeSelect", "diffView"
+    };
+    uid_document *model=NULL, *copy=NULL;
+    uid_snapshot *snapshot=NULL;
+    xide_form_sources generated={0};
+    char *json=NULL;
+    size_t length=0;
+    int ok=uidDocumentCreate(context,"Controls",&model)==UID_OK;
+    for (size_t i=0; ok && i<sizeof(names)/sizeof(*names); ++i) {
+        char type[64];
+        uid_id id;
+        snprintf(type,sizeof(type),"xui.%s",names[i]);
+        ok=uidAddNode(model,type,uidDocumentRoot(model),"content",&id)==UID_OK;
+        if (ok && !strcmp(type,"xui.diffView"))
+            ok=uidSetProperty(model,id,"text.left",uidString("旧行\n\"内容\""))==UID_OK;
+        if (ok && !strcmp(type,"xui.treeGrid"))
+            ok=uidSetProperty(model,id,"behavior.cellSelection",uidBool(1))==UID_OK;
+    }
+    ok=ok && uidDocumentSerialize(model,&json,&length)==UID_OK &&
+       uidDocumentLoad(context,json,length,&copy)==UID_OK &&
+       uidSnapshotCreate(copy,&snapshot)==UID_OK &&
+       xideFormGenerate(snapshot,"Controls",&generated)==UID_OK;
+    for (size_t i=0; ok && i<sizeof(names)/sizeof(*names); ++i) {
+        char call[64];
+        snprintf(call,sizeof(call),"=ui.%s(",names[i]);
+        ok=strstr(generated.designer,call)!=NULL;
+    }
+    ok=ok && strstr(generated.designer,"ui.treeGrid(c_int(0),c_int(1))") &&
+       strstr(generated.designer,"旧行") && strstr(generated.designer,"内容");
+    if (ok && output)
+        ok=writeSource(output,"Controls.designer.xl",generated.designer) &&
+           writeSource(output,"Controls.events.g.xl",generated.events) &&
+           writeSource(output,"Controls.xform.json",json);
+    xideFormSourcesClear(&generated);
+    uidFree(json);
+    if (snapshot) uidSnapshotDestroy(snapshot);
+    if (copy) uidDocumentDestroy(copy);
+    if (model) uidDocumentDestroy(model);
+    if (!ok) fputs("form_codegen_test: XUI widget factory round-trip failed\n",stderr);
+    return ok;
+}
+
 static int testDockMoveTransaction(uid_context* context)
 {
     uid_document* model=NULL;
@@ -292,7 +338,8 @@ int main(int argc, char** argv)
     uidTreeItemsClear(&nodes);
     int okay =
         datesOkay && treeOkay && !strcmp(dateText,"2026-09-17") && uidContextCreate(&context) == UID_OK &&
-        uidRegisterBuiltins(context) == UID_OK && testDockMoveTransaction(context) && testLegacySiblingOrder(context) &&
+        uidRegisterBuiltins(context) == UID_OK && testWidgetFactories(context,argc==2 ? argv[1] : NULL) &&
+        testDockMoveTransaction(context) && testLegacySiblingOrder(context) &&
         testHistoryCheckpoints(context) && testLegacyGraphCollections(context) && testCollectionValidation(context) && testChartViewportTransaction(context) &&
         uidDocumentCreate(context, "MainForm", &document) == UID_OK &&
         uidAddNode(document, "xui.button", uidDocumentRoot(document), "content", &button) == UID_OK &&

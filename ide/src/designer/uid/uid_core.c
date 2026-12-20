@@ -2223,6 +2223,24 @@ static int register_scalar_controls(uid_context *c) {
     UID_ARTWORK_CROP(SCALAR_NUMBER,P) UID_ARTWORK_SLICES(SCALAR_NUMBER,P) \
     SCALAR_COLOR(tint,P ".color",LABEL "着色",0xFFFFFFFFu) \
     SCALAR_CHOICE(mode,P ".mode",LABEL "平铺模式",0,patchModes)
+    static const uid_choice loadingModes[]={{"圆弧",0},{"圆点",1}};
+    static const uid_choice hotKeyModes[]={{"文字",0},{"键帽",1}};
+    static const uid_choice curveModes[]={{"线性",0},{"阶梯",1},{"Hermite",2}};
+    static const uid_choice curvePresets[]={{"通用",0},{"粒子",1}};
+    static const uid_choice diffModes[]={{"并排",0},{"统一",1}};
+#define FACTORY_TEXT(FIELD, KEY, LABEL, VALUE) DISPLAY_TEXT(KEY,LABEL,"文字",VALUE,UID_MULTIEDIT)
+#define CONTROL(TYPE, NAME, W, H, DESC, FIELDS, FONT) \
+    { \
+        const uid_property_desc props[] = {BASE_PROPERTIES(W,H) \
+            FIELDS(SCALAR_NUMBER, SCALAR_CHOICE, SCALAR_BOOL, FACTORY_TEXT)}; \
+        const uid_control_desc control = {sizeof(control), UID_API_VERSION, "xui." #NAME, #TYPE, #NAME, "", \
+            0, props, SCALAR_COUNT(props), NULL, 0}; \
+        int result = register_builtin_control(c, &control); \
+        if (result != UID_OK) return result; \
+    }
+    UID_FACTORY_CONTROLS(CONTROL)
+#undef CONTROL
+#undef FACTORY_TEXT
     const uid_property_desc progress_properties[]={BASE_PROPERTIES(180,24)
         UID_PROGRESS_NUMBERS(SCALAR_NUMBER)
         UID_PROGRESS_COLORS(SCALAR_COLOR)

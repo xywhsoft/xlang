@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
-#define UID_CONTROLS 64
+#define UID_CONTROLS 96
 #define UID_HISTORY 32
 #define UID_HISTORY_BYTES (32u * 1024u * 1024u)
 #define UID_MAX_ARRAY_BYTES (512u * 1024u)

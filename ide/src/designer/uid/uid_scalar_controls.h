@@ -75,4 +75,53 @@
     CONTROL(RangeSlider, "xui.rangeSlider", "range_slider", "RangeSlider", "rangeSlider", 190, 30, \
             RangeSliderDesc, xui_range_slider_desc_t, rangeSlider, xuiRangeSliderCreate, UID_RANGE_SLIDER_FIELDS, 2)
 
+/* Field order matches the xui.Context factories. Native previews consume the
+   same values by descriptor field name. Font is supplied by the preview. */
+#define UID_CIRCULAR_FIELDS(NUMBER, CHOICE, BOOL_FIELD, TEXT) \
+    NUMBER(fMin, "value.min", "最小值", "数值", 0, -1e30, 1e30) \
+    NUMBER(fMax, "value.max", "最大值", "数值", 100, -1e30, 1e30) \
+    NUMBER(fValue, "value.current", "当前值", "数值", 50, -1e30, 1e30) \
+    TEXT(sText, "text.template", "文字模板", "{value}%")
+#define UID_LOADING_FIELDS(NUMBER, CHOICE, BOOL_FIELD, TEXT) \
+    CHOICE(iMode, "behavior.mode", "样式", 0, loadingModes) \
+    BOOL_FIELD(bPaused, "behavior.paused", "暂停动画", 0) \
+    NUMBER(fPeriod, "metrics.period", "周期（秒）", "外观", 0.95, 0.05, 120) \
+    NUMBER(fThickness, "metrics.thickness", "线宽", "外观", 2.5, 0, 4096)
+#define UID_HOTKEY_FIELDS(NUMBER, CHOICE, BOOL_FIELD, TEXT) \
+    CHOICE(iDisplayMode, "behavior.displayMode", "显示方式", 1, hotKeyModes) \
+    BOOL_FIELD(bRequireModifier, "behavior.requireModifier", "必须有修饰键", 0)
+#define UID_CURVE_FIELDS(NUMBER, CHOICE, BOOL_FIELD, TEXT) \
+    CHOICE(iInterpolation, "behavior.interpolation", "插值方式", 0, curveModes) \
+    CHOICE(iPreset, "behavior.preset", "预设", 0, curvePresets)
+#define UID_TREE_GRID_FIELDS(NUMBER, CHOICE, BOOL_FIELD, TEXT) \
+    BOOL_FIELD(bEditable, "behavior.editable", "可编辑", 0) \
+    BOOL_FIELD(bCellSelection, "behavior.cellSelection", "按单元格选择", 0)
+#define UID_TRANSFER_FIELDS(NUMBER, CHOICE, BOOL_FIELD, TEXT) \
+    TEXT(sSourceTitle, "text.sourceTitle", "源列表标题", "可选") \
+    TEXT(sTargetTitle, "text.targetTitle", "目标列表标题", "已选") \
+    BOOL_FIELD(bSearchable, "behavior.searchable", "允许搜索", 1)
+#define UID_MULTI_SELECT_FIELDS(NUMBER, CHOICE, BOOL_FIELD, TEXT) \
+    TEXT(sPlaceholder, "text.placeholder", "占位文字", "请选择") \
+    BOOL_FIELD(bSearchable, "behavior.searchable", "允许搜索", 1)
+#define UID_TREE_SELECT_FIELDS(NUMBER, CHOICE, BOOL_FIELD, TEXT) \
+    UID_MULTI_SELECT_FIELDS(NUMBER, CHOICE, BOOL_FIELD, TEXT) \
+    BOOL_FIELD(bLeafOnly, "behavior.leafOnly", "仅选叶节点", 0) \
+    BOOL_FIELD(bShowPath, "behavior.showPath", "显示完整路径", 1)
+#define UID_DIFF_FIELDS(NUMBER, CHOICE, BOOL_FIELD, TEXT) \
+    TEXT(sLeft, "text.left", "原文", "") \
+    TEXT(sRight, "text.right", "修改后", "") \
+    CHOICE(iMode, "behavior.mode", "显示方式", 0, diffModes) \
+    BOOL_FIELD(bIgnoreWhitespace, "behavior.ignoreWhitespace", "忽略空白", 0)
+
+#define UID_FACTORY_CONTROLS(CONTROL) \
+    CONTROL(CircularProgress, circularProgress, 96, 96, xui_circular_progress_desc_t, UID_CIRCULAR_FIELDS, WITH_FONT) \
+    CONTROL(Loading, loading, 40, 40, xui_loading_desc_t, UID_LOADING_FIELDS, NO_FONT) \
+    CONTROL(HotKeyInput, hotKeyInput, 180, 32, xui_hotkey_input_desc_t, UID_HOTKEY_FIELDS, WITH_FONT) \
+    CONTROL(CurveEditor, curveEditor, 320, 200, xui_curve_editor_desc_t, UID_CURVE_FIELDS, WITH_FONT) \
+    CONTROL(TreeGrid, treeGrid, 360, 240, xui_tree_grid_desc_t, UID_TREE_GRID_FIELDS, WITH_FONT) \
+    CONTROL(Transfer, transfer, 420, 240, xui_transfer_desc_t, UID_TRANSFER_FIELDS, WITH_FONT) \
+    CONTROL(MultiSelect, multiSelect, 220, 32, xui_multi_select_desc_t, UID_MULTI_SELECT_FIELDS, WITH_FONT) \
+    CONTROL(TreeSelect, treeSelect, 220, 32, xui_tree_select_desc_t, UID_TREE_SELECT_FIELDS, WITH_FONT) \
+    CONTROL(DiffView, diffView, 480, 240, xui_diff_view_desc_t, UID_DIFF_FIELDS, WITH_FONT)
+
 #endif

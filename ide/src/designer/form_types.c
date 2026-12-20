@@ -56,6 +56,10 @@ const xide_form_control* xideFormControl(const char* id)
         {"xui.tableView", "TableView", "tableViewNative", NULL, NULL, "selectionChanged", "setSelect", tableSelection, 0},
         {"xui.dockPanel", "DockPanel", "dockPanelNative", NULL, NULL, NULL, NULL, NULL, 1},
         {"xui.hyperlink", "Hyperlink", "hyperlinkNative", "setText", NULL, "click", "setClick", NULL, 0},
+#define CONTROL(TYPE, NAME, W, H, DESC, FIELDS, FONT) \
+        {"xui." #NAME, #TYPE, #NAME, NULL, NULL, NULL, NULL, NULL, 0},
+        UID_FACTORY_CONTROLS(CONTROL)
+#undef CONTROL
         {"xui.progress", "Progress", "progressNative", NULL, NULL, NULL, NULL, NULL, 0},
         {"xui.stepBar", "StepBar", "stepBarNative", NULL, NULL, NULL, NULL, NULL, 0},
         {"xui.qrCode", "QrCode", "qrCodeNative", NULL, NULL, NULL, NULL, NULL, 0},
