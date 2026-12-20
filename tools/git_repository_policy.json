@@ -4583,6 +4583,30 @@
     "6225e9436a177bc91e4acbf42165ec617e944ef2": {
       "bytes": 23972228,
       "path": "ide/data/commands.json"
+    },
+    "cb96c44752614588af5d7d7ae10d2d54bf8b2051": {
+      "bytes": 11042178,
+      "path": "ide/third_party/xge_sdk/xge.dll"
+    },
+    "4dd2383a64dbf5364867b0580c03813f33f76ad3": {
+      "bytes": 4697728,
+      "path": "ide/third_party/xge_sdk/xge.lib"
+    },
+    "e12aa24070b4f04c85a3330a963395e7544e69fd": {
+      "bytes": 24010913,
+      "path": "ide/data/commands.json"
+    },
+    "77ace6db01036f50f2ab95dfddc195122f3ade55": {
+      "bytes": 1331074,
+      "path": "docs/xge3-xui3-api-map-documents.json"
+    },
+    "69d4004a5b294be24f5358c7ad44627a27d98609": {
+      "bytes": 11826715,
+      "path": "docs/xge3-xui3-api-map-upstream.json"
+    },
+    "05979d396ea87286a8c94fd1f6307b4b632c19df": {
+      "bytes": 16307979,
+      "path": "docs/xge3-xui3-api-map.json"
     }
   }
 }
