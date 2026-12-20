@@ -3,6 +3,43 @@
 #include "xl6_native_class_borrow.h"
 #include "xl6_foreign_resource.h"
 #include "include/xl_foreign_net.h"
+#include "xl6_foreign_view.h"
+#include "xl6_callback_failure.h"
+#include <stdlib.h>
+
+/* A resident Worker task starts after dispatch has unwound. No publisher
+ * stack is live. Post storage belongs to the worker and is no longer in its
+ * queue when the task runs. Keep the flag through nested finalizers. */
+static void drainWorkerViews(xnetworker* worker,void* data)
+{
+    xerror* previous=xrtTakeError();
+    xrtNetWorkerFree(worker,data,sizeof(xnetpost));
+    if(!xl6ForeignViewDrainV1())
+        xl6CallbackFailureRecordV1((xl6_error_result){false,xrtTakeError()});
+    if(!xl6ForeignContextSetV1(XL6_FOREIGN_CONTEXT_VIEW_POSTED_V1,NULL))abort();
+    xrtClearError();
+    xrtSetErrorTake(previous);
+}
+void xl6ForeignNetDeferViewsV1(xnetworker* worker)
+{
+    if(!worker || !xrtNetWorkerIsCurrent(worker) ||
+       xl6ForeignContextTryGetV1(XL6_FOREIGN_CONTEXT_VIEW_POSTED_V1) ||
+       !xl6ForeignViewPendingV1(xrtThreadCurrentId()))return;
+
+    /* This acceleration is optional. Preserve the request outcome even on
+     * pool exhaustion or sealed shutdown. The work stays on the real queue
+     * until a checked drain actually takes it. */
+    xerror* previous=xrtTakeError();
+    xnetpost* post=xrtNetWorkerAlloc(worker,sizeof(*post));
+    if(post && xrtNetPostInit(post) && xl6ForeignContextReadyV1() &&
+       xl6ForeignContextSetV1(XL6_FOREIGN_CONTEXT_VIEW_POSTED_V1,(void*)(uintptr_t)1)){
+        if(xrtNetPost(worker,post,drainWorkerViews,post))post=NULL;
+        else if(!xl6ForeignContextSetV1(XL6_FOREIGN_CONTEXT_VIEW_POSTED_V1,NULL))abort();
+    }
+    if(post)xrtNetWorkerFree(worker,post,sizeof(*post));
+    xrtClearError();
+    xrtSetErrorTake(previous);
+}
 
 static void* exact(const xvalue* value,const XL6_NativeHandlePolicyV1* expected)
 {

@@ -1038,7 +1038,7 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/runtime/xl6_tcc_context_policy.c",D(R(NATIVE_HANDLE)),{NULL}},
     {"src/runtime/xl6_ownership_domain_tcc_context.c",D(R(OWNERSHIP_CATALOG),R(TCC_CONTEXT_POLICY)),{NULL}},
     {"src/runtime/xl6_ownership_domain_tcc_handler.c",D(R(OWNERSHIP_CATALOG),R(TCC_CONTEXT_POLICY)),{NULL}},
-    {"src/runtime/xl6_foreign_net.c",D(R(NET_ENGINE_LANGUAGE),R(TLS_CLIENT_CONTEXT)),{"XRT_MODULE_TLS_CLIENT"}},
+    {"src/runtime/xl6_foreign_net.c",D(R(NET_ENGINE_LANGUAGE),R(TLS_CLIENT_CONTEXT),R(FOREIGN_VIEW),R(CALLBACK_FAILURE)),{"XRT_MODULE_TLS_CLIENT","XRT_MODULE_NET_ENGINE"}},
     {"src/runtime/xl6_foreign_tcp.c",D(R(TCP_LANGUAGE)),{"XRT_MODULE_NET_TCP"}},
     {"src/runtime/xl6_fs_path_parts.c",D(),{"XRT_MODULE_PATH"}},
     {"src/runtime/xl6_ownership_domain_resource_fs_path_parts.c",D(R(OWNERSHIP_CATALOG),R(FS_PATH_PARTS_POLICY)),{NULL}},
@@ -1066,7 +1066,7 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
 #endif
         {"XRT_MODULE_ONCE","XRT_MODULE_ERROR","XRT_MODULE_THREAD"}},
     {"src/runtime/xl6_foreign_callback_scope.c",D(R(FOREIGN_CONTEXT),R(CODE_LEASE)),{"XRT_MODULE_THREAD","XRT_MODULE_ERROR"}},
-    {"src/runtime/xl6_foreign_view.c",D(R(FOREIGN_CALLBACK_SCOPE),R(CODE_LEASE),R(OWNERSHIP_CATALOG),R(FOREIGN_ERROR),R(FOREIGN_SCOPE_VIEW)),
+    {"src/runtime/xl6_foreign_view.c",D(R(THREAD_EXIT),R(FOREIGN_CALLBACK_SCOPE),R(CODE_LEASE),R(OWNERSHIP_CATALOG),R(FOREIGN_ERROR),R(FOREIGN_SCOPE_VIEW)),
         {"XRT_MODULE_MEMORY","XRT_MODULE_ATOMIC","XRT_MODULE_MAP","XRT_MODULE_THREAD"}},
     {"src/runtime/xl6_native_capture_graph.c",D(),{NULL}},
     {"src/runtime/xl6_foreign_view_capture.c",D(R(FOREIGN_VIEW),R(NATIVE_CAPTURE_GRAPH)),{NULL}},

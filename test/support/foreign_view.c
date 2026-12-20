@@ -1,5 +1,6 @@
 #include "foreign_view_native_fixture.h"
 #include "src/runtime/xl6_foreign_view_abi.h"
+#include "src/runtime/xl6_thread_exit.h"
 
 static void views_and_scopes(void)
 {
@@ -172,6 +173,29 @@ static void affinity(void)
     assert(nativeDestroyed==before && codeReferences==2);
     assert(xl6ForeignViewPendingV1(xrtThreadCurrentId())==1);
     assert(xl6ForeignViewDrainV1() && nativeDestroyed==before+1 && codeReferences==1);
+}
+static int32 exit_after_callback(void* unused)
+{
+    (void)unused;
+    unsigned before=nativeDestroyed;
+    XL6_ForeignCallbackScopeV1 callback={0};
+    assert(xl6ForeignCallbackEnterV1(&callback));
+    Native* raw=native_create();
+    XL6_ForeignView* view=xl6ForeignViewCreateRootV1(raw,&rootDescriptor,&codeOwner);
+    assert(view && xl6ForeignViewCloseV1(view) && xl6ForeignViewReleaseV1(view));
+    assert(xl6ForeignCallbackLeaveV1(&callback));
+    assert(nativeDestroyed==before && xl6ForeignViewPendingV1(xrtThreadCurrentId())==1);
+    assert(xl6ThreadExitCurrentV1());
+    assert(nativeDestroyed==before+1 && !xl6ForeignViewPendingV1(xrtThreadCurrentId()));
+    assert(xl6ThreadExitCurrentV1() && nativeDestroyed==before+1);
+    return 0;
+}
+static void worker_exit(void)
+{
+    unsigned before=nativeDestroyed;
+    xthread* thread=xrtThreadCreate(exit_after_callback,NULL,0); assert(thread);
+    assert(xrtThreadWait(thread)==XWAIT_OK); xrtThreadDestroy(thread);
+    assert(nativeDestroyed==before+1 && codeReferences==1);
 }
 static void checked_retry(void)
 {
@@ -362,7 +386,7 @@ int main(int argc,char** argv)
     xmemdebugsnapshot before,after; xrtMemDebugSnapshot(&before);
     const struct { const char* name; void (*run)(void); } cases[]={
         {"views",views_and_scopes},{"existing-root",existing_root},{"residency",native_stack_residency},
-        {"child-retirement",child_call_retirement},{"affinity",affinity},
+        {"child-retirement",child_call_retirement},{"affinity",affinity},{"worker-exit",worker_exit},
         {"retry",checked_retry},{"graph",graph_cycle},{"allocation",allocation_rollback},
         {"exclusive",exclusive_root},{"admission",metadata_and_admission},{"deferred",deferred_active_close}};
     bool found=argc==1;

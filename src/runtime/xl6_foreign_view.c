@@ -5,6 +5,7 @@
 #include "xl6_foreign_context.h"
 #include "xl6_ownership_finalization.h"
 #include "xl6_deferred_cleanup.h"
+#include "xl6_thread_exit.h"
 #include "src/api/xl_foreign_error.h"
 #include <stddef.h>
 #include <stdlib.h>
@@ -152,7 +153,14 @@ static bool viewReleaseRequested(XL6_ForeignView*,XL6_ForeignView*);
 /* Caller already holds a mutation and a real reference to the record. */
 static void viewEnqueue(XL6_ForeignView* view,unsigned flags)
 {
+    /* The global safe-point batch can be detached by a different thread.
+     * Check the actual work list on thread exit, independent of that batch. */
+    static bool exitRegistered;
     viewLockEnter();
+    if (!exitRegistered) {
+        if (!xl6ThreadExitRegisterViewsV1(xl6ForeignViewDrainV1)) abort();
+        exitRegistered=true;
+    }
     if (!view->work) {
         if (!viewHold(view)) abort();
         view->workNext=NULL; *viewWorkTail=view; viewWorkTail=&view->workNext;
@@ -1169,6 +1177,7 @@ bool xl6ForeignViewDrainV1(void)
 
 size_t xl6ForeignViewPendingV1(uint64_t thread)
 {
+    if (!VIEW_LOAD64(&viewQueued,XMEMORY_ACQUIRE)) return 0;
     size_t count=0;
     xrtownershipscope mutation={0}; viewMutationBegin(&mutation); viewLockEnter();
     for (XL6_ForeignView* item=viewWork; item; item=item->workNext)

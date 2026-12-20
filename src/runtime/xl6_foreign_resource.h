@@ -18,6 +18,11 @@ XL6_TEXT_API xvalue* xl6ForeignResourceCreateV1(void* raw,const xvalue* releaser
 XL6_TEXT_API void* xl6ForeignResourcePointerV1(const xvalue* token);
 XL6_CODE_LEASE_API const XL6_OwnershipDomainV1* xl6OwnershipDomainForeignResourceV1Get(void);
 #include "xl6_native_class_abi.h"
+/* Call on a managed NetEngine worker after invoking language code. This
+ * only schedules a resident host task. No publisher code or data is kept.
+ * Worker exit independently handles work left when posting is unavailable. */
+struct xnetworker;
+XL6_TEXT_API void xl6ForeignNetDeferViewsV1(struct xnetworker*);
 XL6_TEXT_API xvalue* xl6ForeignNetEngineOwnerV1(XL6_NativeClassFieldContextV1,const xvalue*);
 XL6_TEXT_API xvalue* xl6ForeignTlsClientOwnerV1(XL6_NativeClassFieldContextV1,const xvalue*);
 XL6_TEXT_API xvalue* xl6ForeignTcpOwnerV1(XL6_NativeClassFieldContextV1,const xvalue*);

@@ -7,7 +7,7 @@
  * Only this bounded pointer publication/copy is inside the gate; callback
  * execution and every semantic cleanup stay outside it. */
 static xatomic32 localExitGate;
-static XL6_ThreadLocalExitV1 localExit;
+static XL6_ThreadLocalExitV1 localExit,viewExit;
 static void lock(void)
 {
     for(;;){uint32 expected=0;
@@ -20,8 +20,18 @@ bool xl6ThreadExitRegisterLocalV1(XL6_ThreadLocalExitV1 callback)
     if(!callback)return false;
     lock();bool ok=!localExit||localExit==callback;if(ok)localExit=callback;unlock();return ok;
 }
+bool xl6ThreadExitRegisterViewsV1(XL6_ThreadLocalExitV1 callback)
+{
+    if(!callback)return false;
+    lock();bool ok=!viewExit||viewExit==callback;if(ok)viewExit=callback;unlock();return ok;
+}
 bool xl6ThreadExitCurrentV1(void)
 {
-    lock();XL6_ThreadLocalExitV1 callback=localExit;unlock();
-    return !callback || callback();
+    lock();XL6_ThreadLocalExitV1 local=localExit;unlock();
+    bool ok=!local || local();
+    /* Releasing thread locals can queue the first view. Read the hook after
+     * that release and run it even if local cleanup reported a failure. */
+    lock();XL6_ThreadLocalExitV1 views=viewExit;unlock();
+    if(views && !views())ok=false;
+    return ok;
 }
