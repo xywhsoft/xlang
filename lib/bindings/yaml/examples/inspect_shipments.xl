@@ -1,0 +1,32 @@
+import yaml
+
+// Keep the report after each input has been closed.
+func inspect(string source, yaml.DiagnosticLog log) as bool
+    auto reader = yaml.Reader(source)
+    try
+        log.reset()
+        reader.setDiagnosticLog(log)
+        while reader.nextEvent() != null
+        end
+        return not log.hasError()
+    catch ValueError err
+        return false
+    finally
+        reader.close()
+    end
+end
+
+func main(...)
+    auto log = yaml.DiagnosticLog()
+    try
+        int rejected = 0
+        for shipment in ["city: Suzhou\n", "cartons: [3, }\n", "city: Ningbo\n"]
+            if not inspect(shipment, log) then rejected += 1 end
+        end
+        string detail = log.takeOutput()
+        if string.indexOf(detail, "cartons:") < 0 then throw RuntimeError "No input excerpt" end
+        println("Rejected shipment forms", rejected)
+    finally
+        log.close()
+    end
+end

@@ -159,6 +159,7 @@ OFFLINE = {
         'document': 'YAML document ok',
         'lengths': '6 scalars, longest 9 bytes',
         'check_headers': 'Connection changed to close',
+        'inspect_shipments': 'Rejected shipment forms 1',
         'route_preview': 'east ships milk and bread',
         'scan_batch': '3 scans accepted, 2 repeats',
         'pick_batch': '2 pick tickets packed',

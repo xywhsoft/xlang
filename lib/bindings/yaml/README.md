@@ -2,6 +2,15 @@
 
 `yaml` 使用 [libfyaml 0.9.6](https://github.com/pantoniou/libfyaml/releases/tag/v0.9.6) 的 YAML 1.2 文档解析器和输出器。`tools/stage_yaml_extlib.py` 固定源码归档的 SHA-256，并保留上游 MIT 许可。
 
+## 在多份输入之间共用诊断日志
+
+[检查出货单](examples/inspect_shipments.xl)逐份读取三份 YAML，关闭每个读取器后仍可获取出错的行。第二份的箱数列表格式有误，最后报告一份退回。范例不需要外部文件。
+
+- `reader.setDiagnosticLog(log)` 将解析器的诊断发到 `DiagnosticLog`。这是 libfyaml 的格式化输出模式。位置、错误消息和原文可能分多次到达。需要 `reader.diagnostics()` 的结构化记录时请保留默认设置，或先调用 `reader.setDiagnosticLog(null)` 再重置输入。读入错误仍会抛出 `ValueError`。
+- `writer.setDiagnosticLog(log)` 让发射器使用相同设置。两个对象的 `diagnosticLog()` 在未绑定时返回空值，绑定后返回共享同一日志的独立句柄。当前句柄关闭、替换或解绑后，其他持有者仍可使用日志。读取器重置输入时保留绑定。
+- `log.takeOutput()` 取出并清空格式化文本。缓冲分配失败时丢弃不完整的文本并报告错误，下一批仍可继续。手动调用 `log.write()` 和 `log.raw()` 的返回值独立。处理下一份输入前调用 `log.reset()` 清除错误状态，尚未取出的文本仍保留。
+- 共享句柄使用相同的级别、模块过滤、错误标志和缓冲区。请顺序使用，不要从回调中重入同一个读取器或写入器。参见[读取器切换](test/parser_log.xl)和[写入器移交](test/emitter_log.xl)。
+
 ## 清单里的标签和行号
 
 [清单检查](examples/manifest_audit.xl) 检查显式文档边界和任务列表的完整标签，再用起止令牌定位任务所在的行。输出 `!ci!steps lines 3 through 7`。令牌记录的行、列从零开始，向读者展示时加一。

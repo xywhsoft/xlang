@@ -78,6 +78,8 @@ typedef struct XlYamlLogFormat {
 } XlYamlLogFormat;
 
 void *xl_yaml_log_create(void);
+void *xl_yaml_log_retain(void *log);
+int xl_yaml_log_take(void *log, void **data, size_t *length);
 void xl_yaml_log_close(void *log);
 int xl_yaml_log_format(void *log, XlYamlLogFormat *format);
 int xl_yaml_log_configure(void *log, XlYamlLogFormat format);

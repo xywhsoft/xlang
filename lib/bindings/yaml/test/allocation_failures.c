@@ -827,6 +827,39 @@ static void check_value_ownership(void)
     xl_yaml_close(doc);
 }
 
+static void check_shared_log(void)
+{
+    void *log = xl_yaml_log_create();
+    struct XlYamlReader *reader = xl_yaml_reader_open("x", 1, 0);
+    struct fy_emitter *writer = xl_yaml_writer_open(0);
+    assert(log && reader && writer);
+    assert(!xl_yaml_reader_log(reader) && !xl_yaml_writer_log(writer));
+    assert(!xl_yaml_reader_set_log(reader, log) && !xl_yaml_writer_set_log(writer, log));
+    assert(xl_yaml_reader_log(reader) == log && xl_yaml_writer_log(writer) == log);
+    assert(!xl_yaml_writer_set_log(writer, log));
+    xl_yaml_log_close(log);
+    /* The reader and writer are now the only two owners. */
+    xl_yaml_reader_close(reader);
+    log = xl_yaml_writer_log(writer);
+    assert(log);
+    void *data = NULL;
+    size_t size = 0;
+    struct fy_diag *diag = yaml_log_sink(log);
+    assert(fy_diag_printf(diag, "%s", "before") >= 0);
+    fail_allocation = call_count + 1;
+    assert(fy_diag_printf(diag, "%0300d", 1) >= 0);
+    fail_allocation = 0;
+    assert(xl_yaml_log_take(log, &data, &size) == -1 && !data && !size);
+    assert(fy_diag_printf(diag, "%s", "OK") >= 0);
+    assert(fy_diag_printf(diag, "%0300d", 1) >= 0);
+    assert(xl_yaml_log_take(log, &data, &size) == 1 && size == 302);
+    assert(!memcmp(data, "OK0", 3) && ((char *)data)[301] == '1' && !((char *)data)[302]);
+    free(data);
+    assert(xl_yaml_log_take(log, &data, &size) == 0 && !data && !size);
+    assert(!xl_yaml_writer_set_log(writer, NULL) && !xl_yaml_writer_log(writer));
+    xl_yaml_writer_close(writer);
+}
+
 static void check_log_capture(void)
 {
     fail_allocation = call_count + 1;
@@ -1082,6 +1115,7 @@ int main(void)
     check_linear_arena();
     check_size_codec();
     check_bounded_emission();
+    check_shared_log();
     check_log_capture();
     check_reports();
     check_callbacks();

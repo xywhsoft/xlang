@@ -337,6 +337,11 @@ export func modeIsYaml(int mode) as bool
     return _modeIsYaml(c_int(mode)) != 0
 end
 
+extern "xl_yaml_reader_set_log" @no_raise func _readerSetLog(point reader, point log) as c_int
+extern "xl_yaml_reader_log" @no_raise func _readerLog(point reader) as point
+extern "xl_yaml_writer_set_log" @no_raise func _writerSetLog(point writer, point log) as c_int
+extern "xl_yaml_writer_log" @no_raise func _writerLog(point writer) as point
+
 export class Reader
     private point handle
     private int mode
@@ -367,6 +372,17 @@ export class Reader
         point old = self.handle
         self.handle = null
         _readerClose(old)
+    end
+
+    func setDiagnosticLog(DiagnosticLog? log)
+        point source = self.available()
+        point sink = null
+        if log != null then sink = log._nativeLog() end
+        if _readerSetLog(source, sink) != 0 then throw RuntimeError "Cannot change YAML reader diagnostics" end
+    end
+
+    func diagnosticLog() as DiagnosticLog?
+        return DiagnosticLog._share(_readerLog(self.available()))
     end
 
     private func available() as point
@@ -799,6 +815,17 @@ export class Writer
         if self.streaming and _writerBusy(self.handle) != 0 then throw RuntimeError "Cannot reenter a YAML writer" end
         if self.broken then throw RuntimeError "YAML writer stopped after an emission error" end
         return self.handle
+    end
+
+    func setDiagnosticLog(DiagnosticLog? log)
+        point source = self.checked()
+        point sink = null
+        if log != null then sink = log._nativeLog() end
+        if _writerSetLog(source, sink) != 0 then throw RuntimeError "Cannot change YAML writer diagnostics" end
+    end
+
+    func diagnosticLog() as DiagnosticLog?
+        return DiagnosticLog._share(_writerLog(self.checked()))
     end
 
     private func status(c_int result)

@@ -13,6 +13,7 @@ typedef struct XlYamlReader {
     struct fy_parser *parser;
     struct fy_document_builder *builder;
     bool builder_failed;
+    void *shared_log;
     struct fy_diag *diag;
     char *source;
     void *source_bank;
@@ -87,10 +88,34 @@ XL_YAML_API void xl_yaml_reader_close(XlYamlReader *reader)
     if (reader->token) fy_scan_token_free(reader->parser, reader->token);
     if (reader->parser) fy_parser_destroy(reader->parser);
     if (reader->diag) fy_diag_destroy(reader->diag);
+    xl_yaml_log_close(reader->shared_log);
     if (reader->owner.Drop) reader->owner.Drop(reader->owner.reference.Data);
     xl_yaml_close(reader->source_bank);
     free(reader->source);
     free(reader);
+}
+
+XL_YAML_API void *xl_yaml_reader_log(XlYamlReader *reader)
+{
+    if (!reader || reader->busy || reader->retired) return NULL;
+    struct fy_diag *diag = fy_parser_get_diag(reader->parser);
+    void *owner = yaml_log_owner(diag);
+    if (diag) fy_diag_unref(diag);
+    return owner;
+}
+
+XL_YAML_API int xl_yaml_reader_set_log(XlYamlReader *reader, void *log)
+{
+    if (!reader || reader->busy || reader->cursor || reader->retired) return -1;
+    if (reader->shared_log == log) return 0;
+    if (log && !xl_yaml_log_retain(log)) return -1;
+    if (fy_parser_set_diag(reader->parser, log ? yaml_log_sink(log) : reader->diag)) {
+        xl_yaml_log_close(log);
+        return -1;
+    }
+    xl_yaml_log_close(reader->shared_log);
+    reader->shared_log = log;
+    return 0;
 }
 
 static XlYamlReader *new_reader(unsigned flags)
@@ -869,10 +894,36 @@ XL_YAML_API struct fy_emitter *xl_yaml_writer_open(unsigned flags)
     return emitter;
 }
 
+XL_YAML_API void *xl_yaml_writer_log(struct fy_emitter *emitter)
+{
+    if (!emitter) return NULL;
+    struct fy_diag *diag = fy_emitter_get_diag(emitter);
+    void *owner = yaml_log_owner(diag);
+    if (diag) fy_diag_unref(diag);
+    return owner;
+}
+
+XL_YAML_API int xl_yaml_writer_set_log(struct fy_emitter *emitter, void *log)
+{
+    if (!emitter) return -1;
+    void *old = xl_yaml_writer_log(emitter);
+    if (old == log) return 0;
+    if (log && !xl_yaml_log_retain(log)) return -1;
+    /* Passing NULL lets 0.9.6 create a diagnostic without releasing the
+     * constructor reference. Supply a fresh one and balance it explicitly. */
+    struct fy_diag *diag = log ? yaml_log_sink(log) : fy_diag_create(NULL);
+    int rc = diag ? fy_emitter_set_diag(emitter, diag) : -1;
+    if (!log && diag) fy_diag_unref(diag);
+    xl_yaml_log_close(rc ? log : old);
+    return rc;
+}
+
 XL_YAML_API void xl_yaml_writer_close(struct fy_emitter *emitter)
 {
     XlYamlSink *sink = writer_sink(emitter);
+    void *log = xl_yaml_writer_log(emitter);
     if (emitter) fy_emitter_destroy(emitter);
+    xl_yaml_log_close(log);
     if (sink) {
         sink->owner.Drop(sink->owner.reference.Data);
         free(sink);

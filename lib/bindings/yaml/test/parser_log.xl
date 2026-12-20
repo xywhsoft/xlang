@@ -1,0 +1,41 @@
+import yaml
+
+func malformed(yaml.Reader reader)
+    bool failed = false
+    try
+        while reader.nextEvent() != null
+        end
+    catch ValueError err
+        failed = true
+    end
+    assert failed
+end
+
+func main(...)
+    auto reader = yaml.Reader("orders: [east, }\n")
+    assert reader.diagnosticLog() == null
+    auto log = yaml.DiagnosticLog()
+    reader.setDiagnosticLog(log)
+    reader.setDiagnosticLog(log)
+    log.close()
+    auto shared = reader.diagnosticLog()
+    if shared == null then throw RuntimeError "missing parser log" end
+    malformed(reader)
+    assert shared.hasError()
+    assert shared.raw("order 71") == "order 71"
+    string first = shared.takeOutput()
+    assert string.indexOf(first, "orders:") >= 0 and shared.takeOutput() == ""
+    shared.reset()
+    reader.reset("west: [1, }\n")
+    malformed(reader)
+    assert shared.hasError() and string.indexOf(shared.takeOutput(), "west:") >= 0
+    reader.setDiagnosticLog(null)
+    assert reader.diagnosticLog() == null
+    reader.reset("next: [2, }\n")
+    malformed(reader)
+    assert reader.diagnostics().length > 0 and shared.takeOutput() == ""
+    reader.close()
+    shared.close()
+    assert string.indexOf(first, "east") >= 0
+    println("YAML parser diagnostic sharing ok")
+end

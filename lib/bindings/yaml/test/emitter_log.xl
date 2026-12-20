@@ -1,0 +1,41 @@
+import yaml
+
+func main(...)
+    auto log = yaml.DiagnosticLog()
+    auto writer = yaml.Writer()
+    auto reader = yaml.Reader("status: ready\n")
+    reader.setDiagnosticLog(log)
+    assert writer.diagnosticLog() == null
+    writer.setDiagnosticLog(log)
+    writer.setDiagnosticLog(log)
+    log.close()
+    auto first = writer.diagnosticLog()
+    auto second = reader.diagnosticLog()
+    if first == null or second == null then throw RuntimeError "missing shared log" end
+    first.setError(true)
+    assert second.hasError()
+    first.reset()
+    assert not second.hasError()
+    reader.close()
+    second.close()
+    auto replacement = yaml.DiagnosticLog()
+    writer.setDiagnosticLog(replacement)
+    auto attached = writer.diagnosticLog()
+    if attached == null then throw RuntimeError "missing replacement log" end
+    replacement.close()
+    attached.setError(true)
+    assert not first.hasError()
+    attached.reset()
+    writer.setDiagnosticLog(null)
+    assert writer.diagnosticLog() == null
+    writer.setDiagnosticLog(first)
+    writer.startDocument()
+    writer.scalar("sent")
+    writer.endDocument()
+    auto text = writer.finish()
+    assert string.indexOf(text, "sent") >= 0
+    assert first.takeOutput() == "" and attached.raw("after") == "after"
+    attached.close()
+    first.close()
+    println("YAML emitter diagnostic sharing ok")
+end

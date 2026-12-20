@@ -13,12 +13,18 @@
 
 struct XlYamlDocument;
 struct XlYamlReader;
+struct fy_diag;
+struct fy_diag *yaml_log_sink(void *opaque);
+void *yaml_log_owner(struct fy_diag *diag);
+
 struct fy_node;
 struct fy_document;
 /* On success the bank owns source. The receiver always consumes the tree. */
 void *xl_yaml_source_bank(char *source);
 void *xl_yaml_receive_tree(struct fy_document *tree, void *bank);
 XL_YAML_API void *xl_yaml_reader_document(struct XlYamlReader *reader);
+XL_YAML_API void *xl_yaml_reader_log(struct XlYamlReader *reader);
+XL_YAML_API int xl_yaml_reader_set_log(struct XlYamlReader *reader, void *log);
 XL_YAML_API int xl_yaml_reader_failed(struct XlYamlReader *reader);
 struct fy_token;
 struct fy_event;
@@ -90,6 +96,9 @@ XL_YAML_API char *xl_yaml_token_copy(struct fy_token *token);
 XL_YAML_API int xl_yaml_writer_annotated(struct fy_emitter *emitter, int style, const char *text,
                                         size_t length, const char *anchor, const char *tag,
                                         const char *above, size_t above_size, const char *right, size_t right_size);
+XL_YAML_API struct fy_emitter *xl_yaml_writer_open(unsigned flags);
+XL_YAML_API void *xl_yaml_writer_log(struct fy_emitter *emitter);
+XL_YAML_API int xl_yaml_writer_set_log(struct fy_emitter *emitter, void *log);
 XL_YAML_API void xl_yaml_writer_close(struct fy_emitter *emitter);
 
 #endif

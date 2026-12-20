@@ -148,12 +148,44 @@ typedef struct {
     char *text;
     size_t length;
     bool failed;
+    unsigned owners;
+    bool rendering;
+    char *pending;
+    size_t used, capacity;
+    bool lost;
 } YamlLog;
 
 static void log_capture(struct fy_diag *diag, void *opaque, const char *data, size_t length)
 {
     YamlLog *log = opaque;
     (void)diag;
+    if (!log->rendering) {
+        /* A parser diagnostic can write the location, message, input
+         * excerpt and caret separately. Keep those writes in order. */
+        if (log->lost || !length) return;
+        if (length > INT_MAX - log->used) {
+            log->lost = true;
+            return;
+        }
+        size_t needed = log->used + length + 1;
+        if (needed > log->capacity) {
+            size_t capacity = log->capacity ? log->capacity * 2 : 256;
+            if (capacity < needed) capacity = needed;
+            char *buffer = malloc(capacity);
+            if (!buffer) {
+                log->lost = true;
+                return;
+            }
+            if (log->used) memcpy(buffer, log->pending, log->used);
+            free(log->pending);
+            log->pending = buffer;
+            log->capacity = capacity;
+        }
+        memcpy(log->pending + log->used, data, length);
+        log->used += length;
+        log->pending[log->used] = 0;
+        return;
+    }
     /* The pinned fy_diag_printf and fy_diagf each issue a single write. */
     if (log->text || log->failed || !(log->text = copy_bytes(data, length))) {
         log->failed = true;
@@ -172,6 +204,7 @@ XL_YAML_API void *xl_yaml_log_create(void)
     cfg.output_fn = log_capture;
     cfg.user = log;
     cfg.colorize = false;
+    log->owners = 1;
     log->diag = fy_diag_create(&cfg);
     if (!log->diag) {
         free(log);
@@ -180,11 +213,54 @@ XL_YAML_API void *xl_yaml_log_create(void)
     return log;
 }
 
+/* A libfyaml reference protects fy_diag itself but not its callback data.
+ * Retain the complete owner on behalf of each attached reader or writer. */
+XL_YAML_API void *xl_yaml_log_retain(void *opaque)
+{
+    YamlLog *log = opaque;
+    if (!log || log->owners == UINT_MAX) return NULL;
+    ++log->owners;
+    return log;
+}
+
+struct fy_diag *yaml_log_sink(void *opaque)
+{
+    YamlLog *log = opaque;
+    return log ? log->diag : NULL;
+}
+
+void *yaml_log_owner(struct fy_diag *diag)
+{
+    if (!diag) return NULL;
+    const struct fy_diag_cfg *cfg = fy_diag_get_cfg(diag);
+    return cfg && cfg->output_fn == log_capture ? cfg->user : NULL;
+}
+
+XL_YAML_API int xl_yaml_log_take(void *opaque, void **data, size_t *length)
+{
+    YamlLog *log = opaque;
+    *data = NULL;
+    *length = 0;
+    if (!log) return -1;
+    bool failed = log->lost;
+    if (failed) {
+        free(log->pending);
+    } else {
+        *data = log->pending;
+        *length = log->used;
+    }
+    log->pending = NULL;
+    log->used = log->capacity = 0;
+    log->lost = false;
+    return failed ? -1 : *data ? 1 : 0;
+}
+
 XL_YAML_API void xl_yaml_log_close(void *opaque)
 {
     YamlLog *log = opaque;
-    if (!log) return;
+    if (!log || --log->owners) return;
     fy_diag_destroy(log->diag);
+    free(log->pending);
     free(log->text);
     free(log);
 }
@@ -283,8 +359,10 @@ XL_YAML_API int xl_yaml_log_write(void *opaque, const char *text, size_t size, i
     log->length = 0;
     /* The SDK returns a different count for formatted calls. The callback
      * supplies the actual length, including trailing newlines and escapes. */
+    log->rendering = true;
     int rc = severity == -1 ? fy_diag_printf(log->diag, "%.*s", (int)size, text)
                             : fy_diagf(log->diag, &context, "%.*s", (int)size, text);
+    log->rendering = false;
     if (rc < 0 || log->failed) {
         free(log->text);
         log->text = NULL;

@@ -46,6 +46,8 @@ extern "xl_yaml_log_color" @no_raise func _logColor(point log, c_int color)
 extern "xl_yaml_log_error" @no_raise func _logError(point log) as c_int
 extern "xl_yaml_log_set_error" @no_raise func _logSetError(point log, c_int error)
 extern "xl_yaml_log_reset" @no_raise func _logReset(point log)
+extern "xl_yaml_log_retain" @no_raise func _logRetain(point log) as point
+extern "xl_yaml_log_take" @header("yaml_tree_abi.h") @no_raise @c_outputs(-1,1,2) func _logTake(point log) as (c_int,point,c_size)
 extern "xl_yaml_log_write" @header("yaml_tree_abi.h") @no_raise @c_outputs(-1,10,11) func _logWrite(point log, string message, c_size size, c_int severity, c_int moduleId, c_int line, c_int column, string source, c_int sourceLine, string functionName) as (c_int,point,c_size)
 
 export class DiagnosticLog
@@ -69,6 +71,27 @@ export class DiagnosticLog
     private func checked() as point
         if self.handle == null then throw RuntimeError "YAML diagnostic log is closed" end
         return self.handle
+    end
+
+    func _nativeLog() as point
+        return self.checked()
+    end
+
+    static func _share(point handle) as DiagnosticLog?
+        if handle == null then return null end
+        auto log = DiagnosticLog()
+        log.close()
+        log.handle = _logRetain(handle)
+        if log.handle == null then throw RuntimeError "Cannot retain YAML diagnostic log" end
+        return log
+    end
+
+    // Return all pending parser/emitter text, independently of write() and raw().
+    func takeOutput() as string
+        auto status, data, size = _logTake(self.checked())
+        if status < 0 then throw RuntimeError "YAML diagnostic output could not be buffered" end
+        if status == 0 then return "" end
+        return cstring.take(data, int(size), _free)
     end
 
     func format() as DiagnosticFormat

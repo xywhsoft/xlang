@@ -17,6 +17,10 @@ static int reader_replace(XlYamlReader *reader, char *source, size_t size, XlYam
         ((reader->event && fy_event_get_type(reader->event) == FYET_STREAM_END) ||
          (reader->token && fy_token_get_type(reader->token) == FYTT_STREAM_END));
     XlYamlReader *fresh = complete ? NULL : new_reader(fy_parser_get_cfg(reader->parser)->flags);
+    if (fresh && reader->shared_log && fy_parser_set_diag(fresh->parser, yaml_log_sink(reader->shared_log))) {
+        xl_yaml_reader_close(fresh);
+        fresh = NULL;
+    }
     if (!complete && !fresh) {
         if (next.Drop) next.Drop(next.reference.Data);
         free(source);
