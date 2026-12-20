@@ -7,13 +7,13 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'build/ext15/joint19win18/extlibs').Path
+$packages = (Resolve-Path 'build/ext15/joint19win19r/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
 ```
 
-程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 12 个库的 126 个离线范例。
+程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 14 个库的 128 个离线范例。
 
 ```powershell
 python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-offline --jobs 2 --timeout 1200
@@ -72,6 +72,8 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | YAML 2.21.0 | [请求头核对](../lib/bindings/yaml/examples/check_headers.xl) | 忽略两项请求头配置的大小写和键顺序，检出连接策略变化，输出 Connection changed to close。 |
 | YAML 2.21.0 | [冷链分拣](../lib/bindings/yaml/examples/dispatch_zone.xl) | 用地区和温层组成的复合键选取运输路线，核对冷链月台编号为 3。 |
 | YAML 2.21.0 | [清单检查](../lib/bindings/yaml/examples/manifest_audit.xl) | 根据完整标签校验任务列表，再用起止令牌定位到第 3 至第 7 行。 |
+| GLAD 2.7.0 | [渲染模块预检](../lib/bindings/glad/examples/renderer_plan.xl) | 读取包内的命令和扩展，不创建窗口。设置 `XLANG_GLAD_REPORT=1` 可查看编译选项。 |
+| 独立 WebView 2.10.0 | [按重量报价](../lib/bindings/webview/examples/shipping_fee.xl) | 直接调用页面使用的 JSON 处理函数，核对续重边界和 1750 克包裹的 840 分运费。 |
 | MongoDB 2.18.0 | [分批读取 BSON](../lib/bindings/mongodb/examples/bson_batches.xl) | 在内存里把五条记录分成三批。 |
 | MongoDB 2.18.0 | [入库单汇总](../lib/bindings/mongodb/examples/receiving.xl) | 逐份读取 Extended JSON，输出 `3 receipts, 20 units`。 |
 | MongoDB 2.18.0 | [一周库存预测](../lib/bindings/mongodb/examples/demand_vector.xl) | 用浮点和压缩位向量查得一周内有 3 个缺货日。 |
@@ -99,6 +101,8 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | MySQL | 1 | 客户端字符集和标签净载荷预算 |
 | PostgreSQL | 2 | 结果构造和线程锁 |
 | libusb | 2 | 内置字符串描述符、等时音频丢包统计 |
+| GLAD | 1 | 查询渲染入口和编译宏 |
+| 独立 WebView | 1 | 页面 JSON 参数和报价计算 |
 
 ## 在本机模拟连接续期
 
@@ -125,11 +129,12 @@ python "$packages/rabbitmq/test/update_peer.py" worker $xl run "$packages/rabbit
 | ImGui 2.10.0 | [调色板](../lib/bindings/imgui/examples/palette.xl) | 需要 GLFW 和 OpenGL 3.3。默认核对三种布局和背景像素，设置 `XLANG_IMGUI_DEMO=1` 后可拖动右下角改变列数，单击颜色切换背景。 |
 | ImGui 2.10.0 | [分区发货](../lib/bindings/imgui/examples/dispatch.xl) | 需要 GLFW 和 OpenGL 3.3。默认验证三个画面的数量限制和背景像素。设置 `XLANG_IMGUI_DEMO=1` 可手动选择分区。 |
 | ImGui 2.10.0 | [拣货班次](../lib/bindings/imgui/examples/dispatch_board.xl) | 需要 GLFW 和 OpenGL 3.3。设置 XLANG_IMGUI_DEMO=1 后将包裹拖至目标班次，悬停时预览，松开后确认分配。默认检查隐藏窗口的渲染。 |
-| GLAD 2.6.0 | [纹理预算](../lib/bindings/glad/examples/texture_budget.xl) | 需要可创建 OpenGL 上下文的桌面。在隐藏窗口中比较两种纹理，设 `XLANG_GLAD_REPORT=1` 输出驱动选择的存储字节数。 |
-| GLAD 2.6.0 | [货架占用图](../lib/bindings/glad/examples/shelf_map.xl) | 在工作线程生成图像，在创建窗口的线程上传纹理。需要支持 OpenGL 的桌面，核对 256 格中有 136 格已占用。 |
-| Sciter 2.23.0 | [订单图标集](../lib/bindings/sciter/examples/icon_catalog.xl) | 设置 `XLANG_SCITER_ENGINES` 为包内 `sciter/resources` 的绝对路径。可用 `XLANG_SCITER_ICONS` 指定新的 PNG 输出文件。 |
-| 独立 WebView 2.9.0 | [交接班](../lib/bindings/webview/examples/shift_handover.xl) | 需要配套浏览器后端。在同一页面重新绑定处理函数，完成后自动退出并报告第 17 批共 84 件。 |
-| 独立 WebView 2.9.0 | [拣货单](../lib/bindings/webview/examples/pick_list.xl) | 使用系统浏览器后端，核对两条逆序回复。笔已预留 3 支，笔记本缺 2 本。 |
+| GLAD 2.7.0 | [纹理预算](../lib/bindings/glad/examples/texture_budget.xl) | 需要可创建 OpenGL 上下文的桌面。在隐藏窗口中比较两种纹理，设 `XLANG_GLAD_REPORT=1` 输出驱动选择的存储字节数。 |
+| GLAD 2.7.0 | [货架占用图](../lib/bindings/glad/examples/shelf_map.xl) | 在工作线程生成图像，在创建窗口的线程上传纹理。需要支持 OpenGL 的桌面，核对 256 格中有 136 格已占用。 |
+| Sciter 2.24.0 | [订单图标集](../lib/bindings/sciter/examples/icon_catalog.xl) | 设置 `XLANG_SCITER_ENGINES` 为包内 `sciter/resources` 的绝对路径。可用 `XLANG_SCITER_ICONS` 指定新的 PNG 输出文件。 |
+| Sciter 2.24.0 | [库存页面](../lib/bindings/sciter/examples/stock_bundle.xl) | 将 `XLANG_SCITER_WINDOW_FIXTURES` 指向包内 `test/fixtures`，设置引擎目录，读取归档，关闭后再显示页面。 |
+| 独立 WebView 2.10.0 | [交接班](../lib/bindings/webview/examples/shift_handover.xl) | 需要配套浏览器后端。在同一页面重新绑定处理函数，完成后自动退出并报告第 17 批共 84 件。 |
+| 独立 WebView 2.10.0 | [拣货单](../lib/bindings/webview/examples/pick_list.xl) | 使用系统浏览器后端，核对两条逆序回复。笔已预留 3 支，笔记本缺 2 本。 |
 
 ## 在 Linux 来宾查询虚拟磁盘
 
