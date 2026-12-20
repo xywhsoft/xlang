@@ -58,22 +58,33 @@ func requestWithFaults(redis.Client client, redis.Request request)
     array<bytes> ping = [b"PING"]
     int preflight = 0
     int nativeFailures = 0
-    for budget in range(128)
+    // Nine descriptors exceed the inline projection even on 32-bit targets.
+    // Inject the very first allocation before admission, then restart with
+    // the single argument and sweep the native allocation failures.
+    array<bytes> large = [b"n", b"a", b"b", b"c", b"d", b"e", b"f", b"g", b"h"]
+    for attempt in range(129)
+        auto args = ping
+        int budget = attempt - 1
+        if attempt == 0 then
+            args = large
+            budget = 0
+        end
         c_int result = redis.XREDIS_ADMISSION_ERROR
         bool failed = false
         bool injected = false
         assert failAfter(uint64(budget))
         try
-            result = client.callAsync(ping, -1, 5000, request)
+            result = client.callAsync(args, -1, 5000, request)
         catch Error
             failed = true
         finally
             injected = failureTriggered()
             clearFailure()
         end
+        if attempt == 0 then assert failed and injected end
         if result == redis.XREDIS_ADMISSION_ACCEPTED then
             assert not failed and not injected
-            assert preflight > 0 and nativeFailures > 0
+            assert preflight == 1 and nativeFailures > 0
             return
         end
         assert result == redis.XREDIS_ADMISSION_ERROR and injected

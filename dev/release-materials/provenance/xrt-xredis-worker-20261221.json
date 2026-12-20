@@ -1,0 +1,402 @@
+{
+  "packages": [
+    "xredis"
+  ],
+  "status": "candidate",
+  "revision": "68c06d543ba4a255ca9e7e2e27d712ed1070fc2b",
+  "sdkSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+  "runtimeProofSha256": "bc6d086f3d871b2a0e9d620f1913d70639afecc0b0489905b85be1eb243939c6",
+  "sourceSha256": {
+    "lib/bindings/xredis/README.md": "739b906d8d7c4539d45902b5c79bfcd339c5ff36c8fd54f8fb66c08b7eb3dbc4",
+    "lib/bindings/xredis/test/client_allocations.xl": "479213382fdb3b1f18da188e4e3409e7b90396ab1ebe014d5ed01c89dc5215bc",
+    "lib/bindings/xredis/test/subscriber_allocations.xl": "161bd142e4885d2bd1d3f79547f8eb20be49634671343b2b516ad17edbaab8f7",
+    "tools/check_xredis.py": "b834de0ce8771469418ebf2b002379f80fcf1d6072d926991f766caaa9de99ef"
+  },
+  "evidenceRoot": "build/xrt25/redis21",
+  "runtimeEvidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61",
+  "windows": {
+    "toolchain": {
+      "xl.exe": "d4e5ab758d4aa000f2558753c0ac4f1b97e753c610039130cc4676f69692c33b",
+      "xl.dll": "88bf275488d7e5209548d6f9322c37ab3251f0ad5cf580d7381f9667cbcc162d",
+      "xlc.dll": "d892813ad78fa9dc11f78b62bf7b9a1ca9fa6736776e02c9ac3b53d43eac4d9f"
+    },
+    "providers": {
+      "static": "c8900c56cf0c38bfd4c92aa84fa0d67c6f151fb0e0155cd840bf0f68f611a91a",
+      "dynamic": "beaecfaa160357a9b238a0fbe8fb14b904b0333635661ce5e7b8264203b66272"
+    },
+    "unloads": 2,
+    "clusterWorker": {
+      "controls": 16,
+      "repeatedJit": 20,
+      "repeatedStandalone": 120
+    },
+    "focusedSource": {
+      "programs": 2,
+      "jit": 2,
+      "standalone": 2
+    },
+    "focusedNative": {
+      "programs": 2,
+      "jit": 6,
+      "standalone": 6
+    },
+    "bench": {
+      "static": {
+        "async": {
+          "c": {
+            "samples": 9,
+            "medianMicroseconds": 13.174218793210457,
+            "microsecondsRange": [
+              11.328125083309715,
+              16.46796863497002
+            ],
+            "medianAllocations": 5.0,
+            "allocationRange": [
+              5.0,
+              5.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 9,
+            "medianMicroseconds": 15.661718862247653,
+            "microsecondsRange": [
+              12.358593721728539,
+              18.91328133751813
+            ],
+            "medianAllocations": 5.0,
+            "allocationRange": [
+              5.0,
+              5.0
+            ],
+            "medianReallocations": 0.0
+          }
+        },
+        "create": {
+          "c": {
+            "samples": 9,
+            "medianMicroseconds": 26.56093738551135,
+            "microsecondsRange": [
+              24.29531264169782,
+              31.381250209960854
+            ],
+            "medianAllocations": 10.0,
+            "allocationRange": [
+              10.0,
+              10.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 9,
+            "medianMicroseconds": 46.61718730858411,
+            "microsecondsRange": [
+              41.85468765172118,
+              57.04531258743373
+            ],
+            "medianAllocations": 19.9609375,
+            "allocationRange": [
+              19.84375,
+              20.0
+            ],
+            "medianReallocations": 0.0
+          }
+        },
+        "info": {
+          "c": {
+            "samples": 9,
+            "medianMicroseconds": 0.07343760444200598,
+            "microsecondsRange": [
+              0.057031229516724125,
+              0.09843756743066479
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 9,
+            "medianMicroseconds": 0.4468749921215931,
+            "microsecondsRange": [
+              0.35234370443504304,
+              0.6054688128642738
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          }
+        },
+        "sync": {
+          "c": {
+            "samples": 9,
+            "medianMicroseconds": 14.850781099084998,
+            "microsecondsRange": [
+              11.862500059578451,
+              16.99375002317538
+            ],
+            "medianAllocations": 5.0,
+            "allocationRange": [
+              5.0,
+              5.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 9,
+            "medianMicroseconds": 17.16718747957202,
+            "microsecondsRange": [
+              13.315624983079033,
+              21.257812477415428
+            ],
+            "medianAllocations": 5.0,
+            "allocationRange": [
+              5.0,
+              5.0
+            ],
+            "medianReallocations": 0.0
+          }
+        }
+      },
+      "dynamic": {
+        "async": {
+          "c": {
+            "samples": 9,
+            "medianMicroseconds": 13.117187336320058,
+            "microsecondsRange": [
+              11.211718629056122,
+              17.278906170759
+            ],
+            "medianAllocations": 5.0,
+            "allocationRange": [
+              5.0,
+              5.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 9,
+            "medianMicroseconds": 15.059375073178671,
+            "microsecondsRange": [
+              12.725000033242395,
+              17.592968561075395
+            ],
+            "medianAllocations": 5.0,
+            "allocationRange": [
+              5.0,
+              5.0
+            ],
+            "medianReallocations": 0.0
+          }
+        },
+        "create": {
+          "c": {
+            "samples": 9,
+            "medianMicroseconds": 25.923437533492688,
+            "microsecondsRange": [
+              23.977343744263635,
+              33.6140624312975
+            ],
+            "medianAllocations": 10.0,
+            "allocationRange": [
+              10.0,
+              10.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 9,
+            "medianMicroseconds": 45.858593921366264,
+            "microsecondsRange": [
+              42.69296869097161,
+              54.47890634968644
+            ],
+            "medianAllocations": 19.9609375,
+            "allocationRange": [
+              19.921875,
+              20.0078125
+            ],
+            "medianReallocations": 0.0
+          }
+        },
+        "info": {
+          "c": {
+            "samples": 9,
+            "medianMicroseconds": 0.06796858542656992,
+            "microsecondsRange": [
+              0.05937499736319296,
+              0.13749991012446117
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 9,
+            "medianMicroseconds": 0.4289063326723408,
+            "microsecondsRange": [
+              0.35781249607680365,
+              0.706249920767732
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          }
+        },
+        "sync": {
+          "c": {
+            "samples": 9,
+            "medianMicroseconds": 13.990624893267523,
+            "microsecondsRange": [
+              12.417968719091732,
+              15.954687569319503
+            ],
+            "medianAllocations": 5.0,
+            "allocationRange": [
+              5.0,
+              5.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 9,
+            "medianMicroseconds": 14.593749938285328,
+            "microsecondsRange": [
+              14.210937479219865,
+              15.862500049479422
+            ],
+            "medianAllocations": 5.0,
+            "allocationRange": [
+              5.0,
+              5.0
+            ],
+            "medianReallocations": 0.0
+          }
+        }
+      }
+    },
+    "source": {
+      "programs": 117,
+      "jit": 117,
+      "standalone": 117
+    },
+    "native": {
+      "programs": 118,
+      "jit": 353,
+      "standalone": 352
+    }
+  },
+  "mapping": {
+    "functions": 215,
+    "constants": 297,
+    "fields": 568,
+    "callbacks": 12
+  },
+  "sourceBaselineSha256": {
+    "lib/bindings/xredis/README.md": "ec8e1582877525b11de146cd7a0eb8713f0ba15ccbc6a15d7a6f90faa59f9bef",
+    "lib/bindings/xredis/test/client_allocations.xl": "45193fcd9c3c01f1c4c2d33248bfb81a90ac6159f283cadf83cb574e26b87e38",
+    "lib/bindings/xredis/test/subscriber_allocations.xl": "b276e8f84e4b50b91c9bd687931c982667a1bfa58f7b5502abc5f40b7a786e72",
+    "tools/check_xredis.py": "9d292b7e185a9d74b334b616cdfe72e1722565a1792898c8ec93cb2a15bd50d9"
+  },
+  "allocationTests": "A single descriptor uses inline projection and no longer triggers the prior preflight assertion. Exercise a nine-element array with a zero allocation budget, then sweep the single argument and require native rollback.",
+  "linuxQemu": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "6cd1ad1bc7aa211633c3cbc7def45cf4bc4cdcb1272c0ceb01f4b5475111d11f",
+      "libxl.so": "daf1fbb66dd2fdda5e611ff478a9ccf4be8f02a1d85c2526b1a6a3bf2a65e327"
+    },
+    "providers": {
+      "dynamic": "c5ce07aa65b6fa42b03c80d23ac377f4f7c0b85a14a579fbdfa272349125e267",
+      "static": "156aaf355c9efc8a96a2c97bd41094a7027fa01a59c9fb2d5ed222085413f479"
+    },
+    "clusterWorker": {
+      "controls": 16,
+      "repeatedStandalone": 48
+    },
+    "unloads": 2,
+    "source": {
+      "programs": 3,
+      "jit": 3,
+      "standalone": 3
+    },
+    "native": {
+      "programs": 4,
+      "jit": 11,
+      "standalone": 10
+    },
+    "reports": {
+      "CONTROLS": "24cfbcde9cedbee10e44f49460ed66f88ff9dfbd13399353a69a8a50c93ab20b",
+      "SHARED": "fbd54d463dc721c4ac115242d456c25a1ec41f72096772c9adaca675abfe085f",
+      "VERIFIED source": "de407f9faadbe2c1d8c0e79ffd420c0236a60944bf692d55096c016e0b5f39c9",
+      "VERIFIED native": "664b9c08a69328fdc07ef9bc54ba3d4fd84af0c1a01482a2bcbc5ad1c1100a5d"
+    },
+    "allocationScope": "Only the two Redis programs in guest66 are counted. The same VM logged two separate MQTT shared-host output ordering failures.",
+    "allocationSource": {
+      "jit": 2,
+      "standalone": 2,
+      "reportSha256": "0d0293ff0cacd51a745778ecb036d3fd910dfca7a7139087880d1ab28f0b1bb3"
+    }
+  },
+  "scope": [
+    "The lifecycle controls include actual process exit. Do not infer that a visible completion line alone proves retirement.",
+    "Managed Cluster cold and warm runs use a local fixture on Windows. No zero-cost claim for other operations or platforms.",
+    "No retirement of the legacy Redis package or installation into the normal runtime."
+  ],
+  "evidenceSha256": {
+    "s64-paths.json": "e7062c179726448a91eb7e8ef24f55284e9d8f0e6b770e51b1cb873829150a9e",
+    "verify.py": "c02cf8b338ab282979d54e55ba5a2a3655b31e759f058904d92632151a4340d5",
+    "verify3.py": "67632bce6704a527047df4d63c3ae4f68c35fb178fb8b57bf4798c3a94474956"
+  },
+  "runtimeEvidenceSha256": {
+    "guest64/boot.py": "4d605217530aec746d3bc38390b85566f09285c9252f6ef81d45aab09cdcd53a",
+    "guest64/image.py": "aaebec9097b6be52d35fcceb2c84e928f5e908f7391d080ab1126691c2d10355",
+    "guest64/qualify.py": "c76573d377c05a3cf7aa5222adc4945246845143f3832e3e68f0e856ada1cdb6",
+    "guest64/vm.log": "fc747a30ff5a07c549bd1030b2cc41039666f254132fe6a912447675f2d891e2",
+    "guest66/qualify.py": "be57257fce7cf34551a6eb2078dfc59ceaf2baf134380040439fcc29c3faa59e",
+    "guest66/vm.log": "a84bc0fe2131ae03db7b4eeadc7e40a163aa91dea060ada387fa3abfaf4178e1",
+    "redis/managed-dynamic.log": "78325e69e249c0467d4645862a9716ecbf0a46afc15ae0b29e04fb2b673bf0ca",
+    "redis/managed-static.log": "04da1fb7519e5aeebb9afc7d33a11e58fa15e02a682bcf2c7317b774c545b5a9",
+    "redis/repeat.log": "f0a4bf37296c8f0ded1a6b0c8610d1107e5e45c93f5257aa37c895640a6157c5",
+    "redis/repeat.py": "e816a7fba35c1e1f91d84102eebf6b7a8285596d9d8fe3a1a4ddd278acf78914",
+    "redis/shared-source-native.log": "711d929e06f0384bee8e0104a7308898f1c5b51421eb4cec67e9ca812eb44847",
+    "redis/smallsource-smallnative-source3-native3.log": "2e0a7ff9643d5a4fcb896fd179cc957330201a02af65f43f1229ceaa8422bb0d",
+    "redis/stage1.log": "9796ce37c9e24af1d05a9742477dbd42b69d2f8e3882f34f5de639092bac87fa",
+    "redis/win1/managed-dynamic/async/report.json": "3ed827e4a72479fdc05ed1c40caba35a5c329f1597d06e009cc27210ea193a8c",
+    "redis/win1/managed-dynamic/create/report.json": "48db652462a6abeb4aa765c9d02166e3ed3b125ecc16c47b55b90dbaf4d9ba98",
+    "redis/win1/managed-dynamic/info/report.json": "6053a073ba9983958b5a1a1b196f7c19024b7f97ebc5533cf6e0ea905e4edb77",
+    "redis/win1/managed-dynamic/sync/report.json": "85cf2798fa84c826e0d1e804b954eb78f4c38b0ff460fb34da2af75c16d9a7f1",
+    "redis/win1/managed-static/async/report.json": "84e9be84f9c2e0744ad845e099205dc15a107dee605c68dd7c2422d1648f32e4",
+    "redis/win1/managed-static/create/report.json": "35dd2bec349a5b408183217b7f9cd4777c7203e94c573e5e6761146497dc57c5",
+    "redis/win1/managed-static/info/report.json": "c316e1ae1e527cf7e99a66f109da479002eed809a31a131527a4e9cc3d56075d",
+    "redis/win1/managed-static/sync/report.json": "5c893630cad69c24e7d903ebeae41dd53e81b36ceb3cd3ff72525365a606deb4",
+    "redis/win1/native3/report.json": "9b26802b023e9e5aaf33c7314e552537f92fd64d2770c4c050342ff54894b180",
+    "redis/win1/repeat.json": "71ae57ec37e5a6f627758ef96fa2079b89899cda9edba24e4dd3dd8cb7b09a2c",
+    "redis/win1/shared/report.json": "a3886ea64b5a865319ba9b83ef259d24828d4a1be01bf9c795d52a13b99b49b4",
+    "redis/win1/smallnative/report.json": "f54e2bafa1766b678b975db9805e3c7322b703d2c7c9b317941133f3dc32d986",
+    "redis/win1/smallsource/report.json": "18fad8111e2f7c4fd544bfeac6e28ab7b31811c4ee0fcaeb9e292952dac60265",
+    "redis/win1/source3/report.json": "c4320abdca96b208449125d13a3e4aa61a5f3c944b2656226283e95a28c111f7",
+    "redis/win1/stage/audit/report.json": "3b3382e6b4a58c336c32587c120a2ec427d3865d48a3bcd78177f906812c2923",
+    "redis/win1/stage/build.json": "8fd4a657365907657b00886692dc402b2ee8307861c7816c69cf7a2e0729fe3f",
+    "redis/win1/worker/report.json": "e022415bd08bcaf6635b759c5f5b945c969407fd5fdfa318ad4b917916a5909a",
+    "redis/worker1.log": "f86c69bf01ac128b1774a03d12f5d0fe36ddffd7719deb26711152a27b915224"
+  },
+  "xlFiles": {
+    "xredis": {
+      "examples": 38,
+      "test": 89,
+      "bench": 18,
+      "src": 17
+    }
+  }
+}

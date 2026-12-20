@@ -18,7 +18,8 @@ from xrt_declaration_probe import declaration_probe, field_names
 
 PACKAGE = BINDINGS / "xredis"
 HOST = ROOT / "src/runtime/xl6_host_xrt_symbols.h"
-CONTRACTS = {"cluster_client_policy": "xredis managed Cluster admission, synchronous wait, cancellation and shutdown passed",
+CONTRACTS = {"cluster_client_worker": "xredis managed Cluster worker rejected a synchronous call before admission",
+             "cluster_client_policy": "xredis managed Cluster admission, synchronous wait, cancellation and shutdown passed",
              "cluster_client_redirects": "xredis managed Cluster transient ASK, MOVED refresh, copied input and retained results passed",
              "cluster_client_threads": "xredis managed Cluster concurrent sync callers and cross-engine close passed",
              "cluster_client_allocations": "xredis managed Cluster construction, async and sync rollback and occupied requests passed",

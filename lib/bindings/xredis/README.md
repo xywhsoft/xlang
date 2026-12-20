@@ -375,7 +375,9 @@ end
 5. 用 `request.poll()` 取得完成标记和结果。完成后先检查 `Status`，再根据 `RouteObserved` 和 `RefreshObserved` 读取路由与刷新状态。需要地址时调用 `hosts()`。业务回复用 `reply()`，ASKING 回复用 `controlReply()`。两条路径的错误分别用 `raiseCause()` 和 `raiseControlCause()` 检查。用 `resultFuture()` 取得最后一次原生操作。独立取得的回复、地图和等待句柄用完分别释放。
 6. 请求用完后用 `clear()` 复用，或用 `close()` 释放。关闭客户端前先取 `closed()`，调用 `client.close()` 后等待关闭信号。用 `release()` 释放客户端引用。节点池由使用方另行关闭，最后关闭网络引擎。
 
-当前工作线程回调存在退出限制。在授权回调中创建再关闭绑定创建线程的对象，例如 `ClusterClientRequest`，可能导致 JIT 在卸载时等待清理。请在调用线程创建并使用请求对象。独立[复现用例](test/cluster_client_worker.xl)应在有进程超时的测试环境下运行，直至运行时修复经过验证。
+在工作线程的授权回调中可以创建和关闭 `ClusterClientRequest`。当前运行时会在工作线程退出时清理所属的外部视图。请仍在创建请求的线程上使用并关闭它。对负责推进该客户端的 Worker 调用 `callSync` 会在受理前立即返回 `XREDIS_ADMISSION_ERROR`，可通过 `request.raiseAdmissionError()` 读取原因。需要等待同步结果时，请从其他线程发起。
+
+[回归测试](test/cluster_client_worker.xl)会确认命令未受理、两个引擎均已退出。检查旧版运行时时请使用带独立进程超时的 [Worker 测试工具](../../../tools/check_xredis_cluster_worker.py)，避免卸载阶段一直等待。
 
 ## 源码来源
 

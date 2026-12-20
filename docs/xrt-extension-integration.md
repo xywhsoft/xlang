@@ -174,7 +174,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 3 | `xsmtp` | `xmail` | 候选映射 43/43 个函数，含 8 个范例。已接入直接 TLS、STARTTLS、认证、DATA、BDAT 和 XMAIL 消息提交。性能、外部互通和交付待验收。[会话复验](#2026-12-19-xsmtp-会话与提交) |
 | 4 | `xcron` | | 已映射 16/16 个函数，含 7 个调度器入口和 9 个教学范例。Windows 源码、静态和动态包及 Linux 虚拟机源码验证通过。每次调度器注册、移除和关闭仍比 C 多 7 次分配。旧 `crontab` 时区和描述能力待迁移 |
 | 4 | `xmqtt` | | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。[已升级的 WS 和 WSS 流](../dev/release-materials/provenance/xrt-xmqtt-handoff-candidate-20261221.json)可独占移交给 MQTT 客户端。原生函数中可追踪 227 个调用路径，另有 1 个等价入口。旧 `mqtt` 迁移待验证。历史 Inbox 恢复沿用原生离线接口 |
-| 4 | `xredis` | | 已映射 215 个函数、297 个常量、568 个字段和 12 种回调。双平台候选覆盖命令、回复、发布订阅、订阅恢复与自动重连、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING、自动补连、客户端缓存跟踪、ROLE、Sentinel 发现、主节点连接池与切换订阅、集群拓扑、逐次路由、节点连接池、地图刷新与托管集群客户端。工作线程回调退出问题、旧包退役和正式交付待解决。[客户端回执](../dev/release-materials/provenance/xrt-xredis-cluster-client-candidate-20261215.json) |
+| 4 | `xredis` | | 已映射 215 个函数、297 个常量、568 个字段和 12 种回调。双平台候选覆盖命令、回复、发布订阅、订阅恢复与自动重连、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING、自动补连、客户端缓存跟踪、ROLE、Sentinel 发现、主节点连接池与切换订阅、集群拓扑、逐次路由、节点连接池、地图刷新与托管集群客户端。[工作线程退出](../dev/release-materials/provenance/xrt-xredis-worker-20261221.json)已通过双平台回归。旧包迁移、创建开销和正式交付待处理。[客户端回执](../dev/release-materials/provenance/xrt-xredis-cluster-client-candidate-20261215.json) |
 | 4 | `xrpc` | | 已映射 63/63 个函数、108 个常量和 170 个字段，提供 18 个范例。方法索引可独立保留，回调按分派传入。创建和保留索引的额外分配待优化。[方法表验收记录](../dev/release-materials/provenance/xrt-rpc-methods-candidate-20261219.json) |
 | 4 | `xrudp` | | 双端候选覆盖 220/220 个函数，含端点、Peer、异步 Future 和 35 个示例。Windows 共享模块一次卸载中断的原因、Cipher 移交成本和正式交付仍待处理。[端点回执摘要](../dev/release-materials/xrudp-endpoint-20261215-index.json) |
 | 4 | `xssh` | | 已核对 586 个原生函数，语言层覆盖线格式、编解码、通道管理、回复队列、消息、收发、终端参数、通道请求、多通道集合、传输层消息、KEXINIT、传输状态、更新策略、传输对象、公钥、指纹、主机记录检查、密钥交换、认证消息、资源限制、认证方法、认证会话、转发报文、连接会话、统一会话核心、TCP 传输、TCP 会话、会话读取器、OpenSSH 密钥容器、客户端核心、双向流式会话、事件驱动客户端、客户端通道、会话请求、异步等待、入站连接接管和主机名拨号的全部 586 个函数、451 个常量，提供 145 个范例。完整性能验证、旧包替换和正式交付待完成。[客户端拨号验收记录](../dev/release-materials/provenance/xrt-ssh-client-dial-candidate-20261220.json) |
@@ -4068,3 +4068,13 @@ XHTTP-Server 静态站点测试曾在回环请求成功后卡在 JIT 模块卸�
 另行检查旧服务端会话事务程序时，Windows 动态模块未通过回收检查。导出函数异常返回时也给出 0，诊断确认进入回收前就有错误。140 次带行号的运行中，23 次在等待关闭时与 Worker 同时读取计数器数组而失败。该批次保留失败记录。
 
 [性能对照](../lib/bindings/xmqtt/bench/handoff_workload.xl)仅测两份默认配置的初始化。预热后 128 次调用两侧均无 XRT 分配。Windows JIT 每次比 C 多约 0.44～0.47 微秒，独立 AOT 多约 1.08～1.09 微秒。握手、移交和通知开销仍需另外测量。
+
+## 2026-12-21 XREDIS 工作线程退出
+
+在[授权回调](../lib/bindings/xredis/test/cluster_client_worker.xl)中创建并关闭请求，确认负责推进客户端的线程不能同步等待自身。命令在受理前被拒绝，随后两个引擎正常退出。这项测试现已列入日常验收。早期版本会在打印成功后挂起，因此[独立检查](../tools/check_xredis_cluster_worker.py)还逐项核对退出码、超时、输出与构建输入。
+
+[回执](../dev/release-materials/provenance/xrt-xredis-worker-20261221.json)涵盖 Windows 和 Linux x64 QEMU 各 16 种组合与 2 种共享模块卸载。Windows 另外重复 20 次 JIT 和 120 次独立程序，Linux 另跑 48 次独立程序。Windows 的 117 个源码程序各通过一次 JIT 和独立 AOT。原生包增加绑定检查后为 118 个程序，共通过 353 次 JIT 和 352 次独立 AOT。Linux 另复核工作线程、并发调用和受理规则。
+
+单元素数组已使用内联描述符。原来的故障注入测试仍要求它在投影时申请堆内存，首次重跑在订阅测试失败。现在[普通命令](../lib/bindings/xredis/test/client_allocations.xl)和[订阅命令](../lib/bindings/xredis/test/subscriber_allocations.xl)先用九个参数验证进原生调用前的失败，再从零预算开始验证单参数命令在原生受理阶段的回滚。两端的 JIT 和独立程序均通过这两个用例。
+
+Windows 的托管集群对照使用 9 对进程和每轮 128 次预热调用。同步、异步和查询状态的 XRT 分配中位数与 C 相同，创建客户端每次多约 10 次分配、20 微秒。该结果限于本机对照环境。
