@@ -1,0 +1,25 @@
+import rabbitmq
+
+// The application owns a fresh TCP socket. Give the AMQP reader a duplicate.
+func handoff(int descriptor)
+    auto reader = rabbitmq.ProtocolConnection.fromTcp(descriptor)
+    try
+        reader.sendProtocolHeader()
+        auto first = reader.readFrame(5000)
+        if first == null then throw RuntimeError "Timed out waiting for connection.start" end
+        assert first.channel == 0 and first.methodId == rabbitmq.AMQP_CONNECTION_START_METHOD
+        println("Broker sent connection.start on channel 0")
+    finally
+        reader.close()
+    end
+end
+
+func main(...)
+    int port = int(env.get("XLANG_RABBIT_PORT") ?? "5672")
+    auto transport = rabbitmq.ProtocolConnection("127.0.0.1", port, 5000)
+    try
+        handoff(transport.socketDescriptor())
+    finally
+        transport.close()
+    end
+end

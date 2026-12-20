@@ -1,0 +1,42 @@
+import rabbitmq
+
+func main(...)
+    int errors = 0
+    for invalid in [-1, 2147483648]
+        try
+            rabbitmq.ProtocolConnection.fromTcp(invalid)
+        catch ValueError error
+            errors += 1
+        end
+    end
+    assert errors == 2
+    int port = int(env.get("XLANG_RABBIT_PORT") ?? "5672")
+    auto source = rabbitmq.ProtocolConnection("127.0.0.1", port)
+    int descriptor = source.socketDescriptor()
+    auto receiver = rabbitmq.ProtocolConnection.fromTcp(descriptor)
+    assert receiver.socketDescriptor() != descriptor
+    source.close()
+    source.close()
+    try
+        receiver.readFrame(0)
+    catch RuntimeError error
+        errors += 1
+    end
+    assert errors == 3
+    receiver.sendProtocolHeader()
+    auto start = receiver.readFrame()
+    if start == null then throw RuntimeError "Missing protocol header response" end
+    assert start.methodId == rabbitmq.AMQP_CONNECTION_START_METHOD
+    receiver.close()
+    receiver.close()
+
+    auto original = rabbitmq.ProtocolConnection("127.0.0.1", port)
+    auto copy = rabbitmq.ProtocolConnection.fromTcp(original.socketDescriptor())
+    copy.close()
+    original.sendProtocolHeader()
+    auto reply = original.readFrame()
+    original.close()
+    if reply == null then throw RuntimeError "Original socket closed with duplicate" end
+    assert reply.methodId == rabbitmq.AMQP_CONNECTION_START_METHOD
+    println("RabbitMQ TCP ownership ok")
+end

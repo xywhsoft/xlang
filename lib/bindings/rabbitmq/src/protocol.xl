@@ -1,4 +1,5 @@
 extern "xl_rabbit_tcp_open" @header("rabbitmq_connection_abi.h") @no_raise func _tcpOpen(string host, c_int port, c_int timeoutMs) as point
+extern "xl_rabbit_tcp_from_descriptor" @header("rabbitmq_connection_abi.h") @no_raise func _tcpFromDescriptor(c_int descriptor, c_int takeOwnership) as point
 extern "xl_rabbit_tcp_header" @header("rabbitmq_connection_abi.h") @no_raise func _tcpHeader(point primary) as c_int
 extern "xl_rabbit_tcp_login" @header("rabbitmq_connection_abi.h") @no_raise func _tcpLogin(point primary, string vhost, string user, string password, c_int handshake, c_int rpc, c_int channels, c_int frame, c_int heartbeat) as c_int
 extern "xl_rabbit_protocol_native" @header("rabbitmq_wire_abi.h") @no_raise func _protocolNative(point primary) as point
@@ -52,6 +53,28 @@ export class ProtocolConnection
         end
         self.primary = primary
         self.pending = true
+    end
+
+    private create(int descriptor, bool takeOwnership)
+        if descriptor < 0 or descriptor > 2147483647 then
+            throw ValueError "RabbitMQ TCP descriptor out of range"
+        end
+        self.reader = _FrameReader()
+        point primary = _tcpFromDescriptor(c_int(descriptor), c_int(takeOwnership))
+        if primary == null or _protocolNative(primary) == null then
+            try
+                throw RuntimeError _error(primary)
+            finally
+                _close(primary)
+            end
+        end
+        self.primary = primary
+        self.pending = true
+    end
+
+    // Only fresh, connected TCP streams. The caller stops doing I/O first.
+    static func fromTcp(int descriptor, bool takeOwnership=false) as ProtocolConnection
+        return ProtocolConnection(descriptor, takeOwnership)
     end
 
     private func requirePending()

@@ -26,6 +26,9 @@ typedef struct xl_rabbit_tls_options {
 } xl_rabbit_tls_options;
 
 void *xl_rabbit_tcp_open(const char *host, int port, int timeout_ms);
+/* On success take_ownership consumes the descriptor, otherwise the caller
+ * retains it. With take_ownership=0 the connection always uses a duplicate. */
+void *xl_rabbit_tcp_from_descriptor(int descriptor, int take_ownership);
 int xl_rabbit_tcp_header(void *handle);
 int xl_rabbit_tcp_login(void *handle, const char *vhost, const char *user, const char *password,
                         int handshake_ms, int rpc_ms, int channel_max, int frame_max, int heartbeat);

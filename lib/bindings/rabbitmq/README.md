@@ -16,6 +16,22 @@
 
 新增 SDK 同名枚举和协议常量。版本可用 `versionCode(0, 18, 1, 1)` 合成，四个分量均为 0 至 255。启用 TLS 时会在编译适配层时核对 186 个 SDK 数值，未启用时跳过 5 个 TLS 枚举。
 
+## 从已有 TCP 套接字开始握手
+
+[连接交接范例](examples/check_broker.xl) 使用回环地址的临时 RabbitMQ 服务。
+设置 `XLANG_RABBIT_PORT` 后运行。应用先建立 TCP 连接，交给协议读取器发送 AMQP 头，
+在 5 秒内接收频道 0 的 `connection.start`，最后分别关闭读取器和原始句柄。
+
+`ProtocolConnection.fromTcp(descriptor)` 接受已连通、尚未读写协议数据的 TCP 套接字。
+描述符须在 0 到 2147483647 之间。Windows 使用原生 SOCKET 值。不要传入 TLS、
+已登录的连接或还在读写的流。默认复制描述符，两个句柄共享字节流和非阻塞状态，
+不应分别发起握手。调用方仍负责关闭原句柄，关闭时不要对共享连接执行 shutdown。
+
+若拥有一个独立的原生句柄，可用 `fromTcp(descriptor, takeOwnership=true)` 直接移交。
+只有创建成功后才转移所有权，此后由连接在关闭或握手失败时释放。创建失败时仍由调用方负责。
+不要直接移交 `socketDescriptor()` 返回的借用句柄。绑定会在移交前分配连接与 TCP 包装对象，
+以替代上游分配失败时会终止进程的 `amqp_set_sockfd`。
+
 ## 分步登录、频道流控和批量字段表
 
 [临时收件箱](examples/protocol_inbox.xl)在本机测试代理上先建立 TCP 连接，再登录并请求独占队列。

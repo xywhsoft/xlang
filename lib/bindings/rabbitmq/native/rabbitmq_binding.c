@@ -1,8 +1,17 @@
+#if !defined(_WIN32) && !defined(_POSIX_C_SOURCE)
+#define _POSIX_C_SOURCE 200809L
+#endif
+
 #ifdef _WIN32
 #include <winsock2.h>
 #include <windows.h>
 #else
+#include <fcntl.h>
+#include <netinet/in.h>
+#include <netinet/tcp.h>
+#include <sys/socket.h>
 #include <sys/time.h>
+#include <unistd.h>
 #include <time.h>
 #endif
 
@@ -630,6 +639,96 @@ API void *xl_rabbit_tcp_open(const char *host, int port, int timeout_ms)
         int rc = amqp_socket_open_noblock(socket, host, port, &timeout);
         if (rc != AMQP_STATUS_OK) transport_error(client, rc);
     }
+    return primary;
+}
+
+/* Require a connected IP stream with TCP options. Merely being a valid
+ * descriptor is insufficient: pipes, UDP and listeners cannot speak AMQP. */
+static int is_connected_tcp(int fd)
+{
+    if (fd < 0) return 0;
+    struct sockaddr_storage peer;
+    int type, delay;
+#ifdef _WIN32
+    int length = sizeof(peer);
+#else
+    socklen_t length = sizeof(peer);
+#endif
+    if (getpeername(fd, (struct sockaddr *)&peer, &length) != 0 ||
+        (peer.ss_family != AF_INET && peer.ss_family != AF_INET6)) return 0;
+    length = sizeof(type);
+    if (getsockopt(fd, SOL_SOCKET, SO_TYPE, (char *)&type, &length) != 0 || type != SOCK_STREAM)
+        return 0;
+    length = sizeof(delay);
+    return getsockopt(fd, IPPROTO_TCP, TCP_NODELAY, (char *)&delay, &length) == 0;
+}
+
+/* A duplicate shares the stream and its nonblocking mode with the caller.
+ * Configure that mode last so failures leave the original socket usable. */
+static int prepare_tcp_descriptor(int fd, int take_ownership)
+{
+#ifdef _WIN32
+    SOCKET handle = (SOCKET)fd;
+    if (!take_ownership) {
+        WSAPROTOCOL_INFOW info;
+        if (WSADuplicateSocketW(handle, GetCurrentProcessId(), &info) != 0) return -1;
+        handle = WSASocketW(FROM_PROTOCOL_INFO, FROM_PROTOCOL_INFO, FROM_PROTOCOL_INFO,
+                            &info, 0, WSA_FLAG_OVERLAPPED | WSA_FLAG_NO_HANDLE_INHERIT);
+        if (handle == INVALID_SOCKET) return -1;
+        if (handle > INT_MAX) {
+            closesocket(handle);
+            return -1;
+        }
+    }
+    u_long on = 1;
+    if (ioctlsocket(handle, FIONBIO, &on) != 0) {
+        if (!take_ownership) closesocket(handle);
+        return -1;
+    }
+    return (int)handle;
+#else
+    int flags = fcntl(fd, F_GETFL);
+    if (flags == -1) return -1;
+    int old = 0;
+    if (take_ownership) {
+        old = fcntl(fd, F_GETFD);
+        if (old == -1 || fcntl(fd, F_SETFD, old | FD_CLOEXEC) == -1) return -1;
+    } else {
+#ifdef F_DUPFD_CLOEXEC
+        fd = fcntl(fd, F_DUPFD_CLOEXEC, 0);
+        if (fd == -1) return -1;
+#else
+        fd = dup(fd);
+        if (fd == -1) return -1;
+        if (fcntl(fd, F_SETFD, FD_CLOEXEC) == -1) {
+            close(fd);
+            return -1;
+        }
+#endif
+    }
+    if (fcntl(fd, F_SETFL, flags | O_NONBLOCK) == -1) {
+        if (take_ownership) (void)fcntl(fd, F_SETFD, old);
+        else close(fd);
+        return -1;
+    }
+    return fd;
+#endif
+}
+
+API void *xl_rabbit_tcp_from_descriptor(int descriptor, int take_ownership)
+{
+    RabbitChannel *primary = new_primary();
+    if (!primary || !primary->client->connection) return primary;
+    RabbitConnection *client = primary->client;
+    if (!is_connected_tcp(descriptor)) {
+        connection_setup_error(client, "connected TCP descriptor", AMQP_STATUS_INVALID_PARAMETER);
+        return primary;
+    }
+    amqp_socket_t *socket = make_socket(client, NULL, NULL, 0, NULL);
+    if (!socket) return primary;
+    int fd = prepare_tcp_descriptor(descriptor, take_ownership);
+    if (fd == -1) transport_error(client, AMQP_STATUS_SOCKET_ERROR);
+    else amqp_tcp_socket_set_sockfd(socket, fd);
     return primary;
 }
 
