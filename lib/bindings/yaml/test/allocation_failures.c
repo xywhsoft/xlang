@@ -813,6 +813,40 @@ static void check_log_capture(void)
     xl_yaml_free(output);
 }
 
+static void check_byte_set(void)
+{
+    assert(!xl_yaml_set_open(FY_DEDUP_ALLOCATOR_IN_PLACE_MIN_SIZE - 1));
+    assert(!xl_yaml_set_open(SIZE_MAX));
+    const uint8_t a[] = { 'A', 0, 'B' };
+    const size_t capacity = FY_DEDUP_ALLOCATOR_IN_PLACE_MIN_SIZE;
+    for (int i = 1; i <= 2; ++i) {
+        fail_allocation = call_count + i;
+        assert(!xl_yaml_set_open(capacity));
+        fail_allocation = 0;
+
+        void *set = xl_yaml_set_open(capacity);
+        assert(set && xl_yaml_set_count(set) == 0);
+        assert(xl_yaml_set_key(set, NULL, 1, a, 1, 1) == -1);
+        assert(xl_yaml_set_key(set, a, 1, NULL, 1, 1) == -1);
+        assert(xl_yaml_set_key(set, a, SIZE_MAX, a, 2, 1) == -1);
+        assert(xl_yaml_set_key(set, a, 2, a, SIZE_MAX, 0) == 0);
+        assert(xl_yaml_set_key(set, a, 2, a + 2, 1, 1) == 1);
+        assert(xl_yaml_set_key(set, a, 3, NULL, 0, 1) == 0);
+        assert(xl_yaml_set_key(set, NULL, 0, NULL, 0, 1) == 1);
+        fail_allocation = call_count + i;
+        assert(!xl_yaml_set_reset(set));
+        fail_allocation = 0;
+        assert(xl_yaml_set_count(set) == 2);
+        assert(xl_yaml_set_key(set, a, 1, a + 1, 2, 0) == 1);
+        assert(xl_yaml_set_key(set, NULL, 0, NULL, 0, 0) == 1);
+        assert(xl_yaml_set_reset(set) && !xl_yaml_set_count(set));
+        assert(!xl_yaml_set_key(set, a, 3, NULL, 0, 0));
+        assert(xl_yaml_set_key(set, a, 3, NULL, 0, 1) == 1);
+        xl_yaml_set_close(set);
+    }
+    xl_yaml_set_close(NULL);
+}
+
 static void check_linear_arena(void)
 {
     assert(xl_yaml_allocator_available("linear"));
@@ -1003,6 +1037,7 @@ int main(void)
     assert(text);
     xl_yaml_reader_close(reader);
     xl_yaml_free(text);
+    check_byte_set();
     check_linear_arena();
     check_size_codec();
     check_bounded_emission();

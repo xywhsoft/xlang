@@ -1,0 +1,64 @@
+extern "xl_yaml_set_open" @header("yaml_io_abi.h") @no_raise func _setOpen(c_size size) as point
+extern "xl_yaml_set_close" @header("yaml_io_abi.h") @no_raise func _setClose(point handle)
+extern "xl_yaml_set_caps" @header("yaml_io_abi.h") @no_raise func _setCaps(point handle) as c_uint
+extern "xl_yaml_set_count" @header("yaml_io_abi.h") @no_raise func _setCount(point handle) as c_size
+extern "xl_yaml_set_key" @header("yaml_io_abi.h") @no_raise @c_span(1,"const uint8_t*","size_t") @c_span(2,"const uint8_t*","size_t") func _setKey(point handle, bytes first, bytes second, c_int add) as c_int
+extern "xl_yaml_set_reset" @header("yaml_io_abi.h") @no_raise func _setReset(point handle) as c_int
+
+export const int FY_DEDUP_ALLOCATOR_IN_PLACE_MIN_SIZE = 4096
+
+// A pair is the concatenation of its two parts. Include a separator for compound keys.
+export class ByteSet
+    private point handle
+
+    create(int capacity=65536)
+        if capacity < FY_DEDUP_ALLOCATOR_IN_PLACE_MIN_SIZE then throw ValueError "YAML byte set requires at least 4096 bytes" end
+        self.handle = _setOpen(c_size(capacity))
+        if self.handle == null then throw RuntimeError "Unable to create a YAML byte set" end
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "YAML byte set is closed" end
+        return self.handle
+    end
+
+    destroy()
+        _setClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _setClose(old)
+    end
+
+    func capabilities() as c_uint
+        return _setCaps(self.checked())
+    end
+
+    func count() as int
+        return int(_setCount(self.checked()))
+    end
+
+    func contains(bytes key) as bool
+        return self.containsPair(key, b"")
+    end
+
+    func containsPair(bytes first, bytes second) as bool
+        return _setKey(self.checked(), first, second, 0) == 1
+    end
+
+    func add(bytes key) as bool
+        return self.addPair(key, b"")
+    end
+
+    func addPair(bytes first, bytes second) as bool
+        int result = int(_setKey(self.checked(), first, second, 1))
+        if result < 0 then throw RuntimeError "YAML byte set has insufficient storage" end
+        return result == 1
+    end
+
+    func reset()
+        if _setReset(self.checked()) == 0 then throw RuntimeError "Unable to reset YAML byte set" end
+    end
+end

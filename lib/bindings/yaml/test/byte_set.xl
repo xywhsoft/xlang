@@ -1,0 +1,28 @@
+import yaml
+
+func main(...)
+    assert yaml.allocatorAvailable("dedup")
+    auto seen = yaml.ByteSet()
+    auto caps = seen.capabilities()
+    assert (caps & yaml.FYACF_CAN_DEDUP) != 0
+    assert (caps & yaml.FYACF_CAN_LOOKUP) != 0
+    assert seen.count() == 0 and not seen.contains(b"")
+    assert seen.addPair(b"", b"") and not seen.add(b"")
+    assert seen.add(b"a\0b") and seen.containsPair(b"a", b"\0b")
+    assert seen.containsPair(b"", b"a\0b") and not seen.addPair(b"a\0", b"b")
+    assert seen.addPair(b"a", b"b") and seen.contains(b"ab")
+    assert not seen.containsPair(b"a", b"c") and not seen.contains(b"abc")
+    assert seen.count() == 3
+    for i in range(500)
+        auto key = string.bytes(string(i))
+        assert seen.addPair(b"id:", key)
+        assert seen.contains(string.bytes("id:" + string(i)))
+    end
+    assert seen.count() == 503
+    seen.reset()
+    assert seen.count() == 0 and not seen.contains(b"") and not seen.contains(b"id:499")
+    assert seen.add(b"id:499")
+    seen.close()
+    seen.close()
+    println("YAML byte set ok")
+end

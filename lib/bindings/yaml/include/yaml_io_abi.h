@@ -11,6 +11,13 @@ typedef struct {
 typedef int (*XlYamlInput)(void *buffer, int capacity, void *context);
 typedef int (*XlYamlOutput)(int kind, const char *text, size_t length, void *context);
 
+void *xl_yaml_set_open(size_t capacity);
+void xl_yaml_set_close(void *handle);
+unsigned xl_yaml_set_caps(void *handle);
+size_t xl_yaml_set_count(void *handle);
+int xl_yaml_set_key(void *handle, const uint8_t *a, size_t n, const uint8_t *b, size_t m, int add);
+int xl_yaml_set_reset(void *handle);
+
 const char *xl_yaml_allocator_next(const char *previous);
 int xl_yaml_allocator_available(const char *name);
 void *xl_yaml_arena_open(size_t capacity, int in_place);

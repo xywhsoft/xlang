@@ -116,7 +116,15 @@ def check_bindings(package, manifest, binary, source_root, windows, work, env):
     size_calls = set(re.findall(r'\b(fy_\w+)\(', size_source))
     if len(size_names) != 18 or size_names != size_calls:
         raise ValueError(f'Variable-length size API mismatch: {sorted(size_names ^ size_calls)}')
-    return {'size_header_calls': sorted(size_names), 'composer_header_calls': sorted(path_names), 'dociter_header_calls': sorted(iterator_names), 'case': 'bindings', 'direct': sorted(direct), 'inline': inline,
+    allocators = (package / 'include/libfyaml/libfyaml-allocator.h').read_text(encoding='utf-8')
+    allocator_names = set(re.findall(r'^(fy_\w+)\(', allocators, re.M))
+    arena_source = (source_root / 'native/yaml_arena.inc').read_text(encoding='utf-8')
+    allocator_calls = set(re.findall(r'\b(fy_\w+)\(', arena_source))
+    # Neither the fixed linear arena nor its deduplicating child supports individual frees.
+    if len(allocator_names) != 23 or allocator_names ^ allocator_calls != {'fy_allocator_free'}:
+        raise ValueError(f'Allocator API mismatch: {sorted(allocator_names ^ allocator_calls)}')
+    return {'allocator_header_calls': sorted(allocator_calls),
+            'size_header_calls': sorted(size_names), 'composer_header_calls': sorted(path_names), 'dociter_header_calls': sorted(iterator_names), 'case': 'bindings', 'direct': sorted(direct), 'inline': inline,
             'bridge_imports': len(bridge), 'callback_casts': casts, 'path_header_calls': sorted(declared)}
 
 
@@ -160,6 +168,8 @@ def main():
                 'test/write_comments.xl': 'YAML annotated template ok',
                 'test/values.xl': 'YAML owned values ok',
                 'test/node_metadata.xl': 'YAML metadata snapshots ok',
+                'test/byte_set.xl': 'YAML byte set ok',
+                'test/byte_set_limits.xl': 'YAML byte set limits ok',
                 'test/arena.xl': 'YAML linear storage ok',
                 'test/arena_limits.xl': 'YAML arena boundaries ok',
                 'test/size_codec.xl': 'YAML size codec ok',
@@ -198,6 +208,7 @@ def main():
              ('examples/manifests.xl', 'api app:2\napi metrics:1\nworker jobs:3\n2 services, 3 images'),
              ('examples/validate_stock.xl', 'YAML stock validation ok'),
              ('examples/lint_port.xl', 'service.yml:2:7: error: Expected port 1 to 65535\nport: 70000\n      ^~~~~'),
+             ('examples/scan_batch.xl', '3 scans accepted, 2 repeats'),
              ('examples/pick_batch.xl', '2 pick tickets packed'),
              ('examples/record_log.xl', 'Order 71 sent to 苏州'),
              ('examples/ticket_buffer.xl', 'Ticket fits in 64 bytes'),

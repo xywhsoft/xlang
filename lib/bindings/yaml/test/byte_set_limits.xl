@@ -1,0 +1,33 @@
+import yaml
+
+func main(...)
+    int errors = 0
+    try
+        auto bad = yaml.ByteSet(yaml.FY_DEDUP_ALLOCATOR_IN_PLACE_MIN_SIZE - 1)
+    catch ValueError err
+        errors += 1
+    end
+    auto seen = yaml.ByteSet(yaml.FY_DEDUP_ALLOCATOR_IN_PLACE_MIN_SIZE)
+    assert seen.add(b"first")
+    int inserted = 0
+    try
+        for i in range(4096)
+            if seen.add(string.bytes(string(i))) then inserted += 1 end
+        end
+    catch RuntimeError err
+        errors += 1
+    end
+    assert inserted > 0 and inserted < 4096 and seen.count() == inserted + 1
+    assert not seen.contains(string.bytes(string(inserted)))
+    assert seen.containsPair(b"fi", b"rst") and not seen.add(b"first")
+    seen.reset()
+    assert not seen.contains(b"first") and seen.add(b"first")
+    seen.close()
+    try
+        seen.add(b"late")
+    catch RuntimeError err
+        errors += 1
+    end
+    assert errors == 3
+    println("YAML byte set limits ok")
+end

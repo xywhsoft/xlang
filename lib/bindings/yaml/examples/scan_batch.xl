@@ -1,0 +1,25 @@
+import yaml
+
+// Reject repeated scans in the same warehouse, preserving a separate batch per location.
+func main(...)
+    auto scans = yaml.parse("east: [A71, A71, B20]\nwest: [A71, A71]\n")
+    auto seen = yaml.ByteSet(8192)
+    try
+        int duplicates = 0
+        for site in ["east", "west"]
+            auto prefix = string.bytes(site + "/")
+            int index = 0
+            while true
+                auto code = scans.scalar("/" + site + "/" + string(index))
+                if code == null then break end
+                if not seen.addPair(prefix, string.bytes(code)) then duplicates += 1 end
+                index += 1
+            end
+        end
+        assert seen.contains(b"east/A71") and seen.contains(b"west/A71")
+        println(string(seen.count()) + " scans accepted, " + string(duplicates) + " repeats")
+    finally
+        seen.close()
+        scans.close()
+    end
+end

@@ -161,3 +161,92 @@ XL_YAML_API void xl_yaml_arena_dump(void *handle)
     XlYamlArena *arena = handle;
     fy_allocator_dump(arena->allocator);
 }
+
+// Keep the index, descriptors and key bytes inside a single owned block.
+typedef struct {
+    struct fy_allocator *allocator;
+    int tag;
+    void *storage;
+    size_t capacity, count;
+} XlYamlSet;
+
+XL_YAML_API void xl_yaml_set_close(void *handle)
+{
+    XlYamlSet *set = handle;
+    if (!set) return;
+    if (set->allocator) {
+        if (set->tag >= 0) fy_allocator_release_tag(set->allocator, set->tag);
+        fy_allocator_destroy(set->allocator);
+    }
+    free(set->storage);
+    free(set);
+}
+
+XL_YAML_API void *xl_yaml_set_open(size_t capacity)
+{
+    if (capacity < FY_DEDUP_ALLOCATOR_IN_PLACE_MIN_SIZE || capacity > PTRDIFF_MAX) return NULL;
+    XlYamlSet *set = calloc(1, sizeof(*set));
+    if (!set) return NULL;
+    set->storage = calloc(1, capacity);
+    if (!set->storage) goto fail;
+    set->capacity = capacity;
+    set->allocator = fy_dedup_allocator_create_in_place(set->storage, capacity);
+    if (!set->allocator) goto fail;
+    set->tag = fy_allocator_get_tag(set->allocator);
+    if (set->tag < 0) goto fail;
+    return set;
+fail:
+    xl_yaml_set_close(set);
+    return NULL;
+}
+
+XL_YAML_API unsigned xl_yaml_set_caps(void *handle)
+{
+    XlYamlSet *set = handle;
+    return fy_allocator_get_caps(set->allocator);
+}
+
+XL_YAML_API size_t xl_yaml_set_count(void *handle)
+{
+    return ((XlYamlSet *)handle)->count;
+}
+
+// For lookup, return presence. For insertion, return whether a new key was stored.
+XL_YAML_API int xl_yaml_set_key(void *handle, const uint8_t *a, size_t n, const uint8_t *b, size_t m, int add)
+{
+    XlYamlSet *set = handle;
+    if ((!a && n) || (!b && m)) return -1;
+    if (n > set->capacity || m > set->capacity - n) return add ? -1 : 0;
+    struct fy_allocator *allocator = set->allocator;
+    int tag = set->tag;
+    const void *ptr;
+    if (n && m) {
+        struct iovec parts[] = { { (void *)a, n }, { (void *)b, m } };
+        ptr = fy_allocator_lookupv(allocator, tag, parts, 2, 1);
+        if (!add) return ptr != NULL;
+        if (ptr) return 0;
+        ptr = fy_allocator_storev(allocator, tag, parts, 2, 1);
+    } else {
+        const void *data = n ? (const void *)a : m ? (const void *)b : (const void *)"";
+        ptr = fy_allocator_lookup(allocator, tag, data, n + m, 1);
+        if (!add) return ptr != NULL;
+        if (ptr) return 0;
+        ptr = fy_allocator_store(allocator, tag, data, n + m, 1);
+    }
+    if (!ptr) return -1;
+    ++set->count;
+    return 1;
+}
+
+XL_YAML_API int xl_yaml_set_reset(void *handle)
+{
+    XlYamlSet *set = handle;
+    // The in-place parent cannot reset a dedup tag. Retain the original on failure.
+    XlYamlSet *next = xl_yaml_set_open(set->capacity);
+    if (!next) return 0;
+    XlYamlSet previous = *set;
+    *set = *next;
+    *next = previous;
+    xl_yaml_set_close(next);
+    return 1;
+}

@@ -276,6 +276,15 @@ reader 使用一种读取模式，支持多文档流。返回的快照可以在 
 `defaultVersion()` 返回默认版本，`supportedVersions()` 枚举可用版本。
 `Version.supported()` 和 `compare(other)` 使用上游的版本判断，每个分量范围为 0 至 255。
 
+## 同一批次扫码去重
+
+[仓库扫码](examples/scan_batch.xl)从 YAML 的各仓库列表读取货号，用 `ByteSet` 保存本批已见的键。东仓和西仓可以分别接收 A71，同一仓库再次扫描只计一次。五次扫码得到三条有效记录和两条重复记录。
+
+- `ByteSet(capacity=65536)` 持有一个原位去重分配器。容量单位为字节，至少 4096，包含索引和键的开销。可用 `capabilities()` 读取上游能力位。实例仅供单线程操作。
+- `add(key)` 首次接收返回 true，重复返回 false，容量不足抛出 `RuntimeError`。已保存的键仍可查询。`contains(key)` 只查询，`count()` 返回不同键的数量。空串、内嵌零字节和 UTF-8 按字节比较。
+- `addPair(first, second)` 和 `containsPair(first, second)` 使用两段字节连续拼接后的键。分段位置不属于键。范例用固定仓库名加斜杠区分来源。两段内容任意时应使用长度前缀。
+- `reset()` 先创建同容量的新区，成功后释放旧区。失败时原记录仍然有效。重置期间需为两块区域预留空间。`close()` 可重复调用。
+
 ## 批量打包拣货单
 
 [拣货批次](examples/pick_batch.xl)用 `ByteArena(4096)` 预留一个字节保存本批数量，用 `storePair` 一次写入单张拣货单的长度和 UTF-8 正文，最后回填数量。示例固定两条记录。超过 127 条时要为数量使用更宽的编码。
