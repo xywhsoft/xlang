@@ -286,6 +286,8 @@ API void *xl_mysql_query(void *handle, const char *sql, size_t length)
     return query;
 }
 
+#include "mysql_local_input.inc"
+
 static MysqlQuery *execute_text_parameters(void *handle, const char *sql, const char *const *parameters,
                                            int count, int direct)
 {

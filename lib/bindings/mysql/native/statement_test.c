@@ -386,6 +386,41 @@ static void test_async(void)
     puts("MySQL async allocation and cancellation ok");
 }
 
+static void test_local_input(void *db)
+{
+    const char data[] = "A\0BC";
+    MysqlLocalInput input = {.name = "rows.tsv", .data = data, .length = sizeof(data) - 1};
+    void *info = NULL;
+    char buffer[8] = {0};
+    assert(!local_input_init(&info, "rows.tsv", &input) && info == &input);
+    assert(local_input_read(info, buffer, 2) == 2);
+    assert(local_input_read(info, buffer + 2, 6) == 2);
+    assert(!memcmp(buffer, data, 4) && !local_input_read(info, buffer, 1));
+    local_input_end(info);
+    assert(local_input_read(info, buffer, 1) == -1);
+    assert(local_input_init(&info, "rows.tsv", &input));
+    assert(local_input_error(info, buffer, sizeof(buffer)) && buffer[7] == 0);
+    local_input_end(NULL);
+    assert(local_input_read(NULL, buffer, 1) == -1);
+
+    MYSQL *client = ((MysqlConnection *)db)->client;
+    const struct st_mysql_options previous = client->options;
+    mysql_set_local_infile_handler(client, local_input_init, local_input_read,
+                                   local_input_end, local_input_error, &input);
+    size_t baseline = live;
+    fail_after = 1;
+    assert(!xl_mysql_load_local(db, "SELECT 1", 8, "rows.tsv", data, sizeof(data) - 1));
+    assert(!fail_after && live == baseline);
+    assert(client->options.local_infile_init == local_input_init &&
+           client->options.local_infile_read == local_input_read &&
+           client->options.local_infile_end == local_input_end &&
+           client->options.local_infile_error == local_input_error &&
+           client->options.local_infile_userdata == &input);
+    mysql_set_local_infile_handler(client, previous.local_infile_init, previous.local_infile_read,
+                                   previous.local_infile_end, previous.local_infile_error,
+                                   previous.local_infile_userdata);
+}
+
 static void test_bulk(void *db, int required)
 {
     size_t base = live;
@@ -682,6 +717,7 @@ int main(int argc, char **argv)
     test_async_split();
     test_split_query(db);
     if (!bulk_only) test_catalog(db);
+    test_local_input(db);
     test_bulk(db, bulk_only);
     test_async_batch(bulk_only);
     if (bulk_only) {

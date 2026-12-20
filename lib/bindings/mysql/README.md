@@ -2,6 +2,15 @@
 
 使用 [MariaDB Connector/C](https://mariadb.com/docs/connectors/mariadb-connector-c) 连接 MySQL。连接默认使用 `utf8mb4`。一个连接同一时刻只允许一个调用。首次打开连接时，绑定会串行初始化 Connector/C。
 
+## 从内存导入到货记录
+
+[到货单 CSV 范例](examples/inbound_csv.xl)向会话临时表导入三行，再按货号求和，得到 AV-10 共 13 件、AV-12 共 4 件。运行前确认连接器和测试实例都允许 `LOAD DATA LOCAL INFILE`。范例使用现有连接参数，不改动服务端设置。
+
+- `db.localInputEnabled()` 查询客户端的本地输入开关。服务端仍可拒绝请求，执行结果以 `Result.ok()`、`errorCode` 和 `errorMessage` 为准。
+- `db.loadLocal(sql, name, data)` 同步执行一条由调用方提供的可信 `LOAD DATA LOCAL INFILE` 语句。把语句中的输入名称同时传入 `name`。例如语句中写 `'inbound.csv'`，第二个参数就是 `"inbound.csv"`。名称只用于按字节匹配。本次调用的读取回调只消费 `data`，不会根据名称打开文件。数据可为空、跨多个传输缓冲区，也可含有零字节。
+- 每次调用只接受一次名称匹配的请求。名称不符、重复请求或没有读取数据的普通语句会返回失败结果。不要混用多条语句，输入名称匹配只约束数据读取，不能撤销服务端已执行的 SQL。检查受影响行数和警告，按实际存储引擎和事务决定是否提交。
+- 先关闭尚未读完的结果。同一连接上的调用必须串行。读取回调和数据只在本次同步操作中有效，查询结束或失败都会恢复原来的回调和用户数据。异步接口和任意文件读取回调不在此接口的范围内。
+
 ## 异步分步查询
 
 [可发货数量](examples/async_warehouse.xl)用两个异步连接分别查询库存与预留数量。

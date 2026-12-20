@@ -1,0 +1,33 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func main(...)
+    auto db = connectDb()
+    string sql = "LOAD DATA LOCAL INFILE 'rows.bin' INTO TABLE xl_payload"
+    try
+        assert db.localInputEnabled()
+        assert db.query("CREATE TEMPORARY TABLE xl_payload(id INT, value_bytes VARBINARY(10000))").ok()
+        auto empty = db.loadLocal(sql, "rows.bin", b"")
+        assert empty.ok() and empty.affectedRows == 0
+        string payload = "abcd"
+        for i in range(11)
+            payload += payload
+        end
+        auto load = db.loadLocal(sql, "rows.bin", string.bytes("1\tA\0B\n2\t" + payload + "\n"))
+        assert load.ok() and load.affectedRows == 2
+        auto data = db.query("SELECT value_bytes FROM xl_payload ORDER BY id")
+        assert data.ok()
+        assert (data.cell(0, 0) ?? b"") == b"A\0B"
+        assert (data.cell(1, 0) ?? b"") == string.bytes(payload)
+        assert db.loadLocal(sql, "rows.bin", b"3\tnext\n").affectedRows == 1
+        assert (db.query("SELECT COUNT(*) FROM xl_payload").cell(0, 0) ?? b"") == b"3"
+    finally
+        db.close()
+    end
+    println("MySQL counted local input and reuse ok")
+end

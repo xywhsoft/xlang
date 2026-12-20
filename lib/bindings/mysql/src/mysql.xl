@@ -5,6 +5,8 @@ extern "xl_mysql_connection_error" @no_raise func _connectionError(point connect
 extern "xl_mysql_multi_statements" @header("mysql_binding_abi.h") @no_raise func _multiStatements(point client, c_int enabled) as c_int
 extern "xl_mysql_list" @header("mysql_binding_abi.h") @no_raise func _list(point connection, c_int kind, string table, string pattern) as point
 extern "xl_mysql_field_data" @header("mysql_binding_abi.h") @no_raise @c_outputs(-1,2,3) func _fieldData(point field, c_int kind) as (c_int,point,c_size)
+extern "xl_mysql_local_input_enabled" @header("mysql_binding_abi.h") @no_raise func _localInputEnabled(point connection) as c_int
+extern "xl_mysql_load_local" @header("mysql_binding_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(3,"const char*","size_t") func _loadLocal(point connection, string sql, string name, bytes data) as point
 extern "xl_mysql_query" @header("mysql_binding_abi.h") @no_raise @c_span(1,"const char*","size_t") func _query(point connection, string sql) as point
 extern "xl_mysql_execute_text" @header("mysql_binding_abi.h") @no_raise @c_array_group(2,2,1,"int",3) @c_array_input(2,0,"const char* const*","c_string") func _execute(point connection, string sql, array<string?> parameters, int count=-1) as point
 extern "xl_mysql_execute_direct" @header("mysql_binding_abi.h") @no_raise @c_array_group(2,2,1,"int",3) @c_array_input(2,0,"const char* const*","c_string") func _executeDirect(point connection, string sql, array<string?> parameters, int count=-1) as point
@@ -436,6 +438,21 @@ export class Connection
 
     func sendQuery(string sql) as PendingQuery
         return PendingQuery(self.session, sql)
+    end
+
+    func localInputEnabled() as bool
+        auto enabled = _localInputEnabled(self.session.checked())
+        if enabled < 0 then throw RuntimeError "Unable to inspect MySQL local input settings" end
+        return enabled != 0
+    end
+
+    // Use one trusted LOAD DATA LOCAL statement and supply its literal name.
+    // The driver reads the provided bytes synchronously and never opens that name.
+    func loadLocal(string sql, string name, bytes data) as Result
+        _text(sql)
+        _text(name)
+        if name == "" then throw ValueError "An input name is required" end
+        return _snapshot(_loadLocal(self.session.checked(), sql, name, data))
     end
 
     func query(string sql) as Result

@@ -1,0 +1,27 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func main(...)
+    auto db = connectDb()
+    try
+        if not db.localInputEnabled() then throw RuntimeError "This connector has local import disabled" end
+        assert db.query("CREATE TEMPORARY TABLE xl_inbound(sku VARCHAR(12), qty INT)").ok()
+        bytes csv = b"AV-10,8\nAV-12,4\nAV-10,5\n"
+        string sql = "LOAD DATA LOCAL INFILE 'inbound.csv' INTO TABLE xl_inbound FIELDS TERMINATED BY ','"
+        auto loaded = db.loadLocal(sql, "inbound.csv", csv)
+        if not loaded.ok() then throw RuntimeError loaded.errorMessage end
+        assert loaded.affectedRows == 3
+        auto totals = db.query("SELECT sku, SUM(qty) FROM xl_inbound GROUP BY sku ORDER BY sku")
+        assert totals.ok()
+        for row in range(2)
+            println(encoding.decodeUtf8(totals.cell(row, 0) ?? b""), encoding.decodeUtf8(totals.cell(row, 1) ?? b""))
+        end
+    finally
+        db.close()
+    end
+end

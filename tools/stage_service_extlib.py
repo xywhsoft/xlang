@@ -323,7 +323,7 @@ def main():
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.22.0', 'libusb': '2.19.0', 'pdf': '2.14.0', 'rabbitmq': '2.17.0',
-                        'sciter': '2.28.0', 'webview': '2.11.0', 'mysql': '2.16.0', 'glad': '2.1.2',
+                        'sciter': '2.28.0', 'webview': '2.11.0', 'mysql': '2.17.0', 'glad': '2.1.2',
                         'imgui': '2.13.0', 'mongodb': '2.21.0', 'jieba': '2.11.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.7.0' if len(glad_extensions) == 619 else
@@ -477,6 +477,8 @@ def main():
                                               'test/prepared_rows.xl', 'test/prepared_rows_lifetime.xl',
                                               'test/prepared_rows_groups.xl', 'examples/compare_offers.xl',
                                               'test/multi_switch.xl', 'test/async_multi_switch.xl',
+                                              'test/local_input.xl', 'test/local_input_errors.xl',
+                                              'examples/inbound_csv.xl',
                                               'test/async_catalog.xl', 'examples/delivery_columns.xl',
                                               'test/async_pending.xl', 'test/async_pending_groups.xl',
                                               'test/async_pending_close.xl', 'examples/async_warehouse.xl',

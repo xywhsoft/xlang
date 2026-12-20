@@ -1,0 +1,51 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func main(...)
+    auto db = connectDb()
+    string sql = "LOAD DATA LOCAL INFILE 'rows.tsv' INTO TABLE xl_arrivals"
+    int errors = 0
+    try
+        assert db.query("CREATE TEMPORARY TABLE xl_arrivals(id INT)").ok()
+        for bad in ["", "rows.tsv\0more"]
+            try
+                db.loadLocal(sql, bad, b"1\n")
+            catch ValueError
+                errors += 1
+            end
+        end
+        auto refused = db.loadLocal(sql, "other.tsv", b"9\n")
+        assert not refused.ok() and refused.errorMessage != ""
+        assert db.ping()
+        assert (db.query("SELECT COUNT(*) FROM xl_arrivals").cell(0, 0) ?? b"") == b"0"
+        auto absent = db.loadLocal("LOAD DATA LOCAL INFILE 'rows.tsv' INTO TABLE xl_absent_input", "rows.tsv", b"2\n")
+        assert not absent.ok()
+        auto unused = db.loadLocal("SELECT 1", "rows.tsv", b"2\n")
+        assert not unused.ok()
+        auto cursor = db.rows("SELECT 3")
+        try
+            db.loadLocal(sql, "rows.tsv", b"4\n")
+        catch RuntimeError
+            errors += 1
+        finally
+            cursor.close()
+        end
+        auto retry = db.loadLocal(sql, "rows.tsv", b"7\n")
+        assert retry.ok() and retry.affectedRows == 1
+        assert (db.query("SELECT SUM(id) FROM xl_arrivals").cell(0, 0) ?? b"") == b"7"
+    finally
+        db.close()
+    end
+    try
+        db.loadLocal(sql, "rows.tsv", b"8\n")
+    catch RuntimeError
+        errors += 1
+    end
+    assert errors == 4
+    println("MySQL local input rejection and recovery ok")
+end
