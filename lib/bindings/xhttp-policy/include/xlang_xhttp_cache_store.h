@@ -214,4 +214,99 @@ static inline int xl6XhttpCacheStats(xhttpcache* cache, xhttpcachestats* output)
     return xrtHttpCacheStats(cache, output);
 }
 
+enum {
+    XL6_CACHE_GET = 0,
+    XL6_CACHE_PUT = 1,
+    XL6_CACHE_INSERT = 2,
+    XL6_CACHE_REPLACE = 3,
+    XL6_CACHE_REMOVE_RECORD = 4,
+    XL6_CACHE_REMOVE = 5,
+    XL6_CACHE_REMOVE_URI = 6,
+    XL6_CACHE_CLEAR = 7,
+    XL6_CACHE_STATS = 8,
+    XL6_CACHE_CLOSE = 9
+};
+
+typedef struct XL6XhttpCacheOwner {
+    xrtownershipref reference;
+    bool (*Hold)(const void*);
+    bool (*Drop)(const void*);
+} XL6XhttpCacheOwner;
+
+typedef struct XL6XhttpCacheOperation {
+    int Kind;
+    xhttpcache* Storage;
+    const xhttpcachekey* Key;
+    const xhttpcacherecord* Expected;
+    xhttpcacherecord* Record;
+    bool Answered;
+    int Status;
+    xhttpcacherecord* Hit;
+    size_t Removed;
+    xhttpcachestats Stats;
+} XL6XhttpCacheOperation;
+
+typedef void (*XL6XhttpCacheHandler)(XL6XhttpCacheOperation*, void*);
+int xl6XhttpCacheCustom(XL6XhttpCacheHandler, void*, const XL6XhttpCacheOwner*, xhttpcache**);
+int xl6XhttpCacheWrap(const xhttpcache*, XL6XhttpCacheHandler, void*, const XL6XhttpCacheOwner*, xhttpcache**);
+bool xl6XhttpCacheForward(XL6XhttpCacheOperation*);
+bool xl6XhttpCacheHit(XL6XhttpCacheOperation*, const xhttpcacherecord*);
+bool xl6XhttpCacheMiss(XL6XhttpCacheOperation*);
+bool xl6XhttpCacheWritten(XL6XhttpCacheOperation*, int);
+bool xl6XhttpCacheChanged(XL6XhttpCacheOperation*, int);
+bool xl6XhttpCacheRemoved(XL6XhttpCacheOperation*, size_t);
+bool xl6XhttpCacheCleared(XL6XhttpCacheOperation*);
+bool xl6XhttpCacheReported(XL6XhttpCacheOperation*, const xhttpcachestats*);
+
+static inline bool xl6XhttpCacheRecordSame(const xhttpcacherecord* a, const xhttpcacherecord* b)
+{
+    return a == b;
+}
+
+static inline int xl6XhttpCacheOperationKind(XL6XhttpCacheOperation* op) { return op->Kind; }
+
+static inline void xl6XhttpCacheOperationKey(XL6XhttpCacheOperation* op, xbytesview* method,
+    xbytesview* uri, xbytesview* partition)
+{
+    *method = op->Key ? xl6XhttpPresentBytes(op->Key->Method) : (xbytesview){0};
+    *uri = op->Key ? xl6XhttpPresentBytes(op->Key->URI) : (xbytesview){0};
+    *partition = op->Key ? xl6XhttpPresentBytes(op->Key->Partition) : (xbytesview){0};
+}
+
+static inline size_t xl6XhttpCacheOperationCount(XL6XhttpCacheOperation* op)
+{
+    return op->Key ? op->Key->FieldCount : 0;
+}
+
+static inline void xl6XhttpCacheOperationFieldAt(XL6XhttpCacheOperation* op, size_t index,
+    xbytesview* name, xbytesview* value)
+{
+    xl6XhttpCacheCopyFieldViews(index < xl6XhttpCacheOperationCount(op) ? op->Key->Fields + index : NULL, name, value);
+}
+
+static inline bool xl6XhttpCacheOperationMatches(XL6XhttpCacheOperation* op, const xhttpcacherecord* record)
+{
+    return (op->Kind == XL6_CACHE_GET || op->Kind == XL6_CACHE_REMOVE) && xrtHttpCacheRecordMatches(record, op->Key);
+}
+
+static inline int xl6XhttpCacheOperationRecord(XL6XhttpCacheOperation* op, xhttpcacherecord** output)
+{
+    if (!op->Record) {
+        *output = NULL;
+        xrtSetErrorKind(XERR_STATE);
+        return -1;
+    }
+    return xl6XhttpCacheRecordRetain(op->Record, output);
+}
+
+static inline int xl6XhttpCacheOperationExpected(XL6XhttpCacheOperation* op, xhttpcacherecord** output)
+{
+    if (!op->Expected) {
+        *output = NULL;
+        xrtSetErrorKind(XERR_STATE);
+        return -1;
+    }
+    return xl6XhttpCacheRecordRetain(op->Expected, output);
+}
+
 #endif

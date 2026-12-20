@@ -9,9 +9,8 @@ func openRecord(bytes uri, bytes content) as policy.CacheRecord
     return policy.CacheRecord.openSingle(b"GET", uri, b"", null, input, b"OK", null, null, uint64(0), content)
 end
 
-func main(...) as int
+func exercise(policy.Cache cache)
     bytes uri = b"https://example.test/race"
-    auto cache = policy.Cache.open()
     auto expected = openRecord(uri, b"before")
     auto first = openRecord(uri, b"left")
     auto second = openRecord(uri, b"right")
@@ -26,7 +25,23 @@ func main(...) as int
         second.close()
         first.close()
         expected.close()
-        cache.close()
+    end
+end
+
+func main(...) as int
+    auto original = policy.Cache.open()
+    auto storage = policy.Cache.open()
+    auto forwarded = policy.Cache.custom(storage, func(policy.CacheOperation op)
+        if op.kind != policy.CACHE_OP_CLOSE then op.forward() end
+    end)
+    try
+        storage.close()
+        exercise(original)
+        exercise(forwarded)
+    finally
+        forwarded.close()
+        storage.close()
+        original.close()
     end
     println("xhttp-policy concurrent replacement commits one version")
     return 0

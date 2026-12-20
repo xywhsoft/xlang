@@ -1,0 +1,132 @@
+import "xhttp-policy" as policy
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+class Target
+    int closed = 0
+end
+
+func checkFailure(int mode, policy.CacheRecord record)
+    auto target = Target()
+    auto cache = policy.Cache.custom(func(policy.CacheOperation op)
+        if op.kind == policy.CACHE_OP_CLOSE then
+            target.closed += 1
+            throw RuntimeError "close failure"
+        end
+        if mode == 0 then return end
+        if mode == 1 then op.cleared() end
+        if mode == 2 then
+            op.hit(record)
+            throw RuntimeError "after hit"
+        end
+        if mode == 3 then
+            op.hit(record)
+            op.miss()
+        end
+        if mode == 4 then op.hit(record) end
+        if mode == 5 then
+            op.forward()
+        end
+        if mode == 6 then
+            auto invalid = op.expected()
+            invalid.close()
+        end
+    end)
+    auto copy = cache.retain()
+    bool failed = false
+    try
+        bytes uri = b"https://example.test/item"
+        if mode == 4 then uri = b"https://example.test/different" end
+        auto value = cache.get(b"GET", uri)
+        if value != null then value.close() end
+    catch Error
+        failed = true
+    finally
+        copy.close()
+        cache.close()
+    end
+    assert failed and target.closed == 1 and record.length == uint64(2)
+end
+
+func checkInvalidReplies(policy.CacheRecord record)
+    auto cache = policy.Cache.custom(func(policy.CacheOperation op)
+        if op.kind == policy.CACHE_OP_INSERT then op.written(policy.XHTTP_CACHE_PUT_REPLACED) end
+        if op.kind == policy.CACHE_OP_REPLACE then op.written(policy.XHTTP_CACHE_PUT_STORED) end
+        if op.kind == policy.CACHE_OP_PUT then op.written(policy.XHTTP_CACHE_PUT_CONFLICT) end
+        if op.kind == policy.CACHE_OP_REMOVE_RECORD then op.changed(c_int(17)) end
+    end)
+    try
+        int failures = 0
+        try
+            auto invalid = cache.put(record)
+        catch Error
+            failures += 1
+        end
+        try
+            auto invalid = cache.insert(record)
+        catch Error
+            failures += 1
+        end
+        try
+            auto invalid = cache.replace(record, record)
+        catch Error
+            failures += 1
+        end
+        try
+            auto invalid = cache.removeRecord(record)
+        catch Error
+            failures += 1
+        end
+        assert failures == 4
+    finally
+        cache.close()
+    end
+end
+
+func allocationFailures()
+    auto handler = func(policy.CacheOperation op)
+        if op.kind == policy.CACHE_OP_CLEAR then op.cleared() end
+    end
+    for budget in range(128)
+        policy.Cache? result = null
+        bool failed = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            result = policy.Cache.custom(handler)
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        if result != null then
+            result.clear()
+            result.close()
+        end
+        assert failed == injected
+        if not injected then return end
+    end
+    throw RuntimeError "allocation sweep did not reach success"
+end
+
+func main(...) as int
+    bytes uri = b"https://example.test/item"
+    auto input = policy.CacheRecord.input(b"GET", uri, c_ushort(200))
+    input.Flags = policy.XHTTP_CACHE_RECORD_HAS_LENGTH | policy.XHTTP_CACHE_RECORD_COMPLETE
+    input.Length = uint64(2)
+    auto record = policy.CacheRecord.openSingle(b"GET", uri, b"", null, input, b"OK", null, null, uint64(0), b"hi")
+    try
+        for mode in range(7)
+            checkFailure(mode, record)
+        end
+        checkInvalidReplies(record)
+        allocationFailures()
+    finally
+        record.close()
+    end
+    println("xhttp-policy custom cache failure and allocation recovery passed")
+    return 0
+end

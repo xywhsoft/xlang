@@ -66,6 +66,7 @@ int64 xhttpPolicyGuardBenchReference(int workload, int count, xbytesview input,
                     output, capacity, &used) && used == 64) ++sum;
             break;
         case 4:
+        case 5:
             if (xrtHttpCacheStats(cache, &snapshot) && snapshot.Entries == 0) ++sum;
             break;
         default:

@@ -94,10 +94,23 @@ func checkProxy(NetEngine engine, TcpListener listener)
     stop(explicit)
 end
 
-func checkPolicies(NetEngine engine, TcpListener listener, string origin)
+func openCache(bool custom) as policy.Cache
+    auto storage = policy.Cache.open()
+    if not custom then return storage end
+    auto cache = policy.Cache.custom(storage, func(policy.CacheOperation op)
+        if op.kind == policy.CACHE_OP_CLOSE then
+            return
+        end
+        op.forward()
+    end)
+    storage.close()
+    return cache
+end
+
+func checkPolicies(NetEngine engine, TcpListener listener, string origin, bool custom)
     bytes gzip = b"\x1f\x8b\x08\x00\x00\x00\x00\x00\x02\x0a\x2b\x49\x4d\x04\x00\xb2\xd7\x86\x8e\x03\x00\x00\x00"
     auto jar = policy.CookieJar.open()
-    auto cache = policy.Cache.open()
+    auto cache = openCache(custom)
     auto http = client.HttpClient.openConfigured(engine, client.HttpClient.defaults(), jar, cache)
     auto retainedJar = http.cookieJar()
     auto retainedCache = http.cache()
@@ -140,7 +153,8 @@ func main(...) as int
     auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
     try
         checkProxy(engine, listener)
-        checkPolicies(engine, listener, "http://127.0.0.1:" + string(listener.localAddress().port))
+        checkPolicies(engine, listener, "http://127.0.0.1:" + string(listener.localAddress().port), false)
+        checkPolicies(engine, listener, "http://127.0.0.1:" + string(listener.localAddress().port), true)
     finally
         listener.close()
         engine.close()

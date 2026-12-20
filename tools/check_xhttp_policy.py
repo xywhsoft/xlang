@@ -51,6 +51,11 @@ def check(xl, out, timeout):
     images = [policy_artifacts["dynamic"], peer_artifacts["dynamic"]]
     image_names = {file.name.lower() for file in images}
     cases = {
+        "custom-cache": (PACKAGE / "test/custom_cache_contract.xl", [],
+                         "xhttp-policy custom cache replies, versions and scope passed"),
+        "custom-cache-failures": (PACKAGE / "test/custom_cache_failures.xl", [],
+                                  "xhttp-policy custom cache failure and allocation recovery passed"),
+        "custom-cache-example": (package / "examples/custom_cache.xl", [], "stored public, skipped private"),
         "cache-readonly": (PACKAGE / "test/cache_read_only_contract.xl", [],
                            "xhttp-policy read-only backend, allocation and reference ownership passed"),
         "cache-readonly-example": (package / "examples/read_only_cache.xl", [],

@@ -1,0 +1,51 @@
+import "xhttp-policy" as policy
+
+// Only this partition may write into the backing store.
+// Keep conditional writes atomic by forwarding the original operation.
+func publicCache(policy.Cache storage) as policy.Cache
+    return policy.Cache.custom(storage, func(policy.CacheOperation op)
+        if op.kind == policy.CACHE_OP_CLOSE then
+            return
+        end
+        if op.kind == policy.CACHE_OP_PUT or op.kind == policy.CACHE_OP_INSERT or op.kind == policy.CACHE_OP_REPLACE then
+            auto method, uri, partition = op.key()
+            if partition == null then throw RuntimeError "missing cache key" end
+            if partition != b"public" then
+                op.written(policy.XHTTP_CACHE_PUT_REJECTED)
+                return
+            end
+        end
+        op.forward()
+    end)
+end
+
+func entry(bytes partition) as policy.CacheRecord
+    bytes uri = b"https://example.test/site"
+    auto input = policy.CacheRecord.input(b"GET", uri, c_ushort(200))
+    input.Flags = policy.XHTTP_CACHE_RECORD_HAS_LENGTH | policy.XHTTP_CACHE_RECORD_COMPLETE
+    input.Length = uint64(2)
+    return policy.CacheRecord.openSingle(b"GET", uri, partition, null, input, b"OK", null, null, uint64(0), b"hi")
+end
+
+func main(...) as int
+    auto storage = policy.Cache.open()
+    auto publicPage = entry(b"public")
+    auto privatePage = entry(b"private")
+    try
+        auto cache = publicCache(storage)
+        storage.close()
+        try
+            assert cache.insert(publicPage) == policy.XHTTP_CACHE_PUT_STORED
+            assert cache.insert(privatePage) == policy.XHTTP_CACHE_PUT_REJECTED
+            assert cache.stats().Entries == c_size(1)
+            println("stored public, skipped private")
+        finally
+            cache.close()
+        end
+    finally
+        privatePage.close()
+        publicPage.close()
+        storage.close()
+    end
+    return 0
+end

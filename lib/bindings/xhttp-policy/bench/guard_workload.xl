@@ -34,14 +34,14 @@ func language(c_int workload, c_int count, bytes wire, bytes nonce, bytes client
     return sum
 end
 
-func run(c_int workload, c_int mode, c_int count, bytes wire, bytes nonce, bytes client, Buffer output, policy.DigestReplay replay, policy.Cache cache) as int64
+func run(c_int workload, c_int mode, c_int count, bytes wire, bytes nonce, bytes client, Buffer output, policy.DigestReplay replay, policy.Cache cache, policy.Cache custom) as int64
     if mode == 0 then return reference(workload, count, wire, nonce, client, output, replay, cache) end
-    return language(workload, count, wire, nonce, client, output, replay, cache)
+    return language(workload, count, wire, nonce, client, output, replay, workload == 5 ? custom : cache)
 end
 
-func sample(c_int workload, c_int mode, c_int count, bytes wire, bytes nonce, bytes client, Buffer output, policy.DigestReplay replay, policy.Cache cache, int trial)
+func sample(c_int workload, c_int mode, c_int count, bytes wire, bytes nonce, bytes client, Buffer output, policy.DigestReplay replay, policy.Cache cache, policy.Cache custom, int trial)
     auto begin = ticks()
-    int64 result = run(workload, mode, count, wire, nonce, client, output, replay, cache)
+    int64 result = run(workload, mode, count, wire, nonce, client, output, replay, cache, custom)
     auto elapsed = ticks() - begin
     assert(result == count)
     println("sample", workload, mode, trial, count, elapsed, frequency(), result)
@@ -57,26 +57,32 @@ func main(...) as int
     auto replay = policy.DigestReplay.open()
     auto source = policy.Cache.open()
     auto cache = source.readOnly()
+    // Both forward Stats to the same backing store. The C side uses
+    // readOnly's native function table, the language side dispatches a closure.
+    auto custom = policy.Cache.custom(source, func(policy.CacheOperation op)
+        if op.kind != policy.CACHE_OP_CLOSE then op.forward() end
+    end)
     source.close()
     auto output = Buffer(64)
     assert output.resize(64)
-    for workload in range(5)
+    for workload in range(6)
         c_int kind = c_int(workload)
-        sample(kind, initial, 1, wire, nonce, client, output, replay, cache, -1)
-        sample(kind, c_int(1 - initial), 1, wire, nonce, client, output, replay, cache, -1)
-        c_int count = c_int(workload == 1 ? 5000 : 20000)
+        sample(kind, initial, 1, wire, nonce, client, output, replay, cache, custom, -1)
+        sample(kind, c_int(1 - initial), 1, wire, nonce, client, output, replay, cache, custom, -1)
+        c_int count = c_int(workload == 5 ? 2000 : (workload == 1 ? 5000 : 20000))
         for trial in range(7)
             c_int first = c_int((trial + initial) % 2)
-            sample(kind, first, count, wire, nonce, client, output, replay, cache, trial)
-            sample(kind, c_int(1 - first), count, wire, nonce, client, output, replay, cache, trial)
+            sample(kind, first, count, wire, nonce, client, output, replay, cache, custom, trial)
+            sample(kind, c_int(1 - first), count, wire, nonce, client, output, replay, cache, custom, trial)
         end
         for mode in range(2)
             startCounts()
-            int64 result = run(kind, c_int(mode), 128, wire, nonce, client, output, replay, cache)
+            int64 result = run(kind, c_int(mode), 128, wire, nonce, client, output, replay, cache, custom)
             printCounts(kind, c_int(mode), 128)
             assert(result == 128)
         end
     end
+    custom.close()
     cache.close()
     replay.close()
     return 0

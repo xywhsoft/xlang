@@ -84,7 +84,24 @@ xl run lib/bindings/xhttp-policy/examples/update_cached_version.xl
 
 ### 共享只读缓存
 
-调用 `Cache.readOnly()` 得到一个独立持有底层存储的只读句柄。读者可以看到写入者之后的更新。关闭写入句柄不会令读者失效。写入、插入和替换返回拒绝状态，删除和清空会抛出状态错误。只读转发使用原生回调表，任意 xlang 存储回调和公共后缀回调尚未开放。[关闭写入端后继续读取](examples/read_only_cache.xl)
+调用 `Cache.readOnly()` 得到一个独立持有底层存储的只读句柄。读者可以看到写入者之后的更新。关闭写入句柄不会令读者失效。写入、插入和替换返回拒绝状态，删除和清空会抛出状态错误。只读转发使用原生回调表。公共后缀回调尚未开放。[关闭写入端后继续读取](examples/read_only_cache.xl)
+
+### 自定义 HTTP 缓存
+
+[按分区决定是否写入](examples/custom_cache.xl) 使用 `Cache.custom(storage, handler)` 包装已有缓存。构造成功后可以关闭原来的句柄。回调调用 `op.forward()` 即可转发原操作，包括条件写入的版本比较。直接实现存储时使用 `Cache.custom(handler)`，此时没有可供转发的底层缓存。
+
+| `op.kind` | 回调要做的事 |
+| --- | --- |
+| `CACHE_OP_GET` | 用 `matches(record)` 核对变体，调用 `hit(record)` 或 `miss()` |
+| `CACHE_OP_PUT`、`CACHE_OP_INSERT`、`CACHE_OP_REPLACE` | 从 `record()` 取得新版本，用 `written(status)` 答复。普通写入不能返回冲突，插入不能返回已替换，替换不能返回首次存入 |
+| `CACHE_OP_REMOVE_RECORD` | 比较预期版本并删除，用 `changed(status)` 答复成功或冲突 |
+| `CACHE_OP_REMOVE`、`CACHE_OP_REMOVE_URI` | 删除并用 `removed(count)` 报告数量 |
+| `CACHE_OP_CLEAR`、`CACHE_OP_STATS` | 分别用 `cleared()`、`report(stats)` 答复 |
+| `CACHE_OP_CLOSE` | 最后一个原生引用释放时通知一次，无需应答。关闭通知抛错不会阻止释放 |
+
+`CacheOperation` 只在本次回调里有效。`key()` 的三个值是方法、URI、分区，`fieldAt(i)` 返回请求字段副本。`record()`、`expected()` 返回独立引用，由调用方关闭。`hit()` 会另取一个引用。对有返回值的操作应恰好应答一次，失败时抛出异常。转发已经生效的写入无法撤回。
+
+HTTP 客户端可从不同工作线程调用同一回调。不要在回调里使用绑定到其他线程的句柄，或让闭包持有它所属的缓存。自建存储需同步访问共享数据。插入、替换和按记录删除都要原子执行，替换或删除时用 `expected()` 和 `CacheRecord.sameVersion()` 比较不可变记录的身份。
 
 ## Digest
 

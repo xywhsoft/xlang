@@ -1,0 +1,647 @@
+{
+  "packages": [
+    "xhttp-policy",
+    "xhttp-client"
+  ],
+  "status": "candidate",
+  "revision": "68c06d543ba4a255ca9e7e2e27d712ed1070fc2b",
+  "sourceSha256": {
+    "lib/bindings/xhttp-client/test/client_policy_contract.xl": "f688c786b4113356eb0f8c2f05f8cc124654f2fcd9d268b0d42a6f1dae4ff92c",
+    "lib/bindings/xhttp-policy/README.md": "1fa27f24d904a44e53941240665c259fa300f1a99a8676f6c7e8d5e4f34e963c",
+    "lib/bindings/xhttp-policy/bench/guard_reference.c": "7a4dda0d8e2fe2e57ff7467df24d5092125ecbe760a11fe637be7029659639b3",
+    "lib/bindings/xhttp-policy/bench/guard_workload.xl": "020ebcb470d0d2f812b4540586fae058029020e61876cd2fc24368209f5dbf3f",
+    "lib/bindings/xhttp-policy/examples/custom_cache.xl": "3ff7db3e0cebe51a9920e2882ca4890622d49a8d2cad9cbb363ee3b7690ddb55",
+    "lib/bindings/xhttp-policy/include/xlang_xhttp_cache_store.h": "e045c9eabaf1cf19f10fcee37bccf75ac7ddde7dfddc7a36e9749b87e2543723",
+    "lib/bindings/xhttp-policy/native/cache_store.c": "01891945966ec9ff80494044a72d20b988bd993c5c3cbbafecd85ddb3bc63806",
+    "lib/bindings/xhttp-policy/src/cache_store.xl": "c719d8ac63d370b2f6cb25bb050e77646d13303e809863773b71f46c2b6f2b0e",
+    "lib/bindings/xhttp-policy/test/cache_store_race.xl": "19c00163288b7ffb8986b4e8ba760d40aa6c2a0def1a52e56aaf90fcc0536949",
+    "lib/bindings/xhttp-policy/test/custom_cache_contract.xl": "36ddd7741cabb5244aef0e3bb5971e151edb8cab26d4367db7e6f1c7696e728f",
+    "lib/bindings/xhttp-policy/test/custom_cache_failures.xl": "6ff2f16a0076e00470a458ec506494b24c676f5b7c43c38155ec300612030665",
+    "tools/check_xhttp_policy.py": "0b7154609f7adb787c8e24e314c7d069da0a1d05890e592bbba945b4c05278c6",
+    "tools/check_xhttp_policy_guard_bench.py": "7262d04c864dec689f4532f88b9633591202cf37e83b4b63cc0c08bc42708f41"
+  },
+  "runtimeEvidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "d4e5ab758d4aa000f2558753c0ac4f1b97e753c610039130cc4676f69692c33b",
+      "xl.dll": "88bf275488d7e5209548d6f9322c37ab3251f0ad5cf580d7381f9667cbcc162d",
+      "xlc.dll": "d892813ad78fa9dc11f78b62bf7b9a1ca9fa6736776e02c9ac3b53d43eac4d9f"
+    },
+    "providers": {
+      "xhttp": {
+        "static": "1947ab348c735807fa670bb2b0069bc4822e7673c79d6d6a8064ae63dec9c1a3",
+        "dynamic": "cab221612130fbc6d91b0113955751f38a4dc39a67819487eb45767574896fca"
+      },
+      "xhttp-policy": {
+        "static": "95353bd8206cd87f9485649ad6d201e09933757461ec452aa718b1d56d23230e",
+        "dynamic": "f494b9bf072f8e5ac0ed45dfc81257bd44a92490808ea886736dc78e4f232cb9"
+      },
+      "xhttp-client": {
+        "static": "0725fc06bcac4a3a41107e8d1920b9e0ff8d2e8c6950c4f4dfd4ef91715b2a5b",
+        "dynamic": "f00fb3a4e0b67368df79d61fd8fc959e51560136ee32f6499cccda248f7d50c5"
+      }
+    },
+    "focused": {
+      "custom_cache_contract": {
+        "sha256": "36ddd7741cabb5244aef0e3bb5971e151edb8cab26d4367db7e6f1c7696e728f",
+        "output": "xhttp-policy custom cache replies, versions and scope passed"
+      },
+      "custom_cache_failures": {
+        "sha256": "6ff2f16a0076e00470a458ec506494b24c676f5b7c43c38155ec300612030665",
+        "output": "xhttp-policy custom cache failure and allocation recovery passed"
+      },
+      "custom_cache": {
+        "sha256": "3ff7db3e0cebe51a9920e2882ca4890622d49a8d2cad9cbb363ee3b7690ddb55",
+        "output": "stored public, skipped private"
+      },
+      "cache_store_race": {
+        "sha256": "19c00163288b7ffb8986b4e8ba760d40aa6c2a0def1a52e56aaf90fcc0536949",
+        "output": "xhttp-policy concurrent replacement commits one version"
+      },
+      "client_policy_contract": {
+        "sha256": "f688c786b4113356eb0f8c2f05f8cc124654f2fcd9d268b0d42a6f1dae4ff92c",
+        "output": "xhttp-client proxy, cookies, response decoding and partitioned cache passed"
+      }
+    },
+    "counts": {
+      "jit": 20,
+      "standalone": 20,
+      "unloads": 6
+    },
+    "policyRegression": {
+      "checked": 40,
+      "jit": 119,
+      "standalone": 118
+    },
+    "cacheStats": {
+      "static": {
+        "aot-c-first": {
+          "cache_stats": {
+            "c": [
+              88.81,
+              0,
+              0
+            ],
+            "xlang": [
+              502.265,
+              0,
+              0
+            ]
+          },
+          "custom_cache_stats": {
+            "c": [
+              88.75,
+              0,
+              0
+            ],
+            "xlang": [
+              3607.75,
+              0,
+              0
+            ]
+          }
+        },
+        "aot-xlang-first": {
+          "cache_stats": {
+            "c": [
+              97.005,
+              0,
+              0
+            ],
+            "xlang": [
+              566.67,
+              0,
+              0
+            ]
+          },
+          "custom_cache_stats": {
+            "c": [
+              95.25,
+              0,
+              0
+            ],
+            "xlang": [
+              3702.95,
+              0,
+              0
+            ]
+          }
+        },
+        "jit-c-first": {
+          "cache_stats": {
+            "c": [
+              59.405,
+              0,
+              0
+            ],
+            "xlang": [
+              287.075,
+              0,
+              0
+            ]
+          },
+          "custom_cache_stats": {
+            "c": [
+              58.4,
+              0,
+              0
+            ],
+            "xlang": [
+              1402.85,
+              0,
+              0
+            ]
+          }
+        },
+        "jit-xlang-first": {
+          "cache_stats": {
+            "c": [
+              57.39,
+              0,
+              0
+            ],
+            "xlang": [
+              265.855,
+              0,
+              0
+            ]
+          },
+          "custom_cache_stats": {
+            "c": [
+              59.95,
+              0,
+              0
+            ],
+            "xlang": [
+              1359.95,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "dynamic": {
+        "aot-c-first": {
+          "cache_stats": {
+            "c": [
+              93.305,
+              0,
+              0
+            ],
+            "xlang": [
+              539.05,
+              0,
+              0
+            ]
+          },
+          "custom_cache_stats": {
+            "c": [
+              87.2,
+              0,
+              0
+            ],
+            "xlang": [
+              3355.3,
+              0,
+              0
+            ]
+          }
+        },
+        "aot-xlang-first": {
+          "cache_stats": {
+            "c": [
+              94.725,
+              0,
+              0
+            ],
+            "xlang": [
+              529.65,
+              0,
+              0
+            ]
+          },
+          "custom_cache_stats": {
+            "c": [
+              93.0,
+              0,
+              0
+            ],
+            "xlang": [
+              3607.9,
+              0,
+              0
+            ]
+          }
+        },
+        "jit-c-first": {
+          "cache_stats": {
+            "c": [
+              57.5,
+              0,
+              0
+            ],
+            "xlang": [
+              254.22,
+              0,
+              0
+            ]
+          },
+          "custom_cache_stats": {
+            "c": [
+              58.2,
+              0,
+              0
+            ],
+            "xlang": [
+              1322.35,
+              0,
+              0
+            ]
+          }
+        },
+        "jit-xlang-first": {
+          "cache_stats": {
+            "c": [
+              53.115,
+              0,
+              0
+            ],
+            "xlang": [
+              253.47,
+              0,
+              0
+            ]
+          },
+          "custom_cache_stats": {
+            "c": [
+              55.5,
+              0,
+              0
+            ],
+            "xlang": [
+              1318.05,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    }
+  },
+  "linuxQemu": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "6cd1ad1bc7aa211633c3cbc7def45cf4bc4cdcb1272c0ceb01f4b5475111d11f",
+      "libxl.so": "daf1fbb66dd2fdda5e611ff478a9ccf4be8f02a1d85c2526b1a6a3bf2a65e327"
+    },
+    "providers": {
+      "xhttp": {
+        "dynamic": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0"
+      },
+      "xhttp-policy": {
+        "dynamic": "575671f6c648879ff7d70b86d933cdd0bac704a3850cc1bfd9f26978c9353bfa",
+        "static": "c450da8a562161f45015069ac6213f343ec190a5ff4e4118320255abc9631658"
+      },
+      "xhttp-client": {
+        "dynamic": "045159f4cbb697825af6163f4cd66bd7f65902f8aac736391ac34d6f65c50d7d",
+        "static": "034bd71fe1ea2c1110b4b1a08eb121d20ccd48fd2f62dc402c87acf240e13e45"
+      }
+    },
+    "programs": {
+      "xhttp-policy": {
+        "source": "bc05028499c19a24ba1b7e93819e2dd8f272ff2cecb6ba68a79a44d1198d75b0",
+        "native": "397b5cb898a5c07525db246635a6cfd784f770a0f3543843d9484b694d97b759",
+        "shared": {
+          "custom_cache_contract": "b31d91538a1ae3c56cf1ed690956567452aeec7178f8312c8153315235b2b6e3",
+          "custom_cache_failures": "ac5f210f6b985abb3f809ac7b3dc5166d66b9fb07259290d7bf31f3267d43465"
+        }
+      },
+      "xhttp-client": {
+        "source": "4bc1d87ed66a50a435bcb4bd9375b4ef0c2cb2711a71df386b793ff96ad124b2",
+        "native": "472257c42049b22dce5f070e294572da05db6d97e20283ca5e1102c59e0cb932",
+        "shared": {
+          "client_policy_contract": "63e49e8a3b96090f4d69c38093e415bce4c604e6fbd4fc4641aecd80dabde64f"
+        }
+      }
+    },
+    "jit": 20,
+    "standalone": 20,
+    "unloads": 6,
+    "cacheStats": {
+      "static": {
+        "aot-c-first": {
+          "cache_stats": {
+            "c": [
+              1791.2,
+              0,
+              0
+            ],
+            "xlang": [
+              9723.075,
+              0,
+              0
+            ]
+          },
+          "custom_cache_stats": {
+            "c": [
+              1748.4,
+              0,
+              0
+            ],
+            "xlang": [
+              85255.7,
+              0,
+              0
+            ]
+          }
+        },
+        "aot-xlang-first": {
+          "cache_stats": {
+            "c": [
+              1601.25,
+              0,
+              0
+            ],
+            "xlang": [
+              10936.55,
+              0,
+              0
+            ]
+          },
+          "custom_cache_stats": {
+            "c": [
+              1695.3,
+              0,
+              0
+            ],
+            "xlang": [
+              75013.95,
+              0,
+              0
+            ]
+          }
+        },
+        "jit-c-first": {
+          "cache_stats": {
+            "c": [
+              1815.185,
+              0,
+              0
+            ],
+            "xlang": [
+              10460.49,
+              0,
+              0
+            ]
+          },
+          "custom_cache_stats": {
+            "c": [
+              1840.7,
+              0,
+              0
+            ],
+            "xlang": [
+              96476.55,
+              0,
+              0
+            ]
+          }
+        },
+        "jit-xlang-first": {
+          "cache_stats": {
+            "c": [
+              2118.645,
+              0,
+              0
+            ],
+            "xlang": [
+              11975.14,
+              0,
+              0
+            ]
+          },
+          "custom_cache_stats": {
+            "c": [
+              1713.65,
+              0,
+              0
+            ],
+            "xlang": [
+              119291.55,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "dynamic": {
+        "aot-c-first": {
+          "cache_stats": {
+            "c": [
+              1880.81,
+              0,
+              0
+            ],
+            "xlang": [
+              11066.45,
+              0,
+              0
+            ]
+          },
+          "custom_cache_stats": {
+            "c": [
+              1525.5,
+              0,
+              0
+            ],
+            "xlang": [
+              98077.0,
+              0,
+              0
+            ]
+          }
+        },
+        "aot-xlang-first": {
+          "cache_stats": {
+            "c": [
+              1981.43,
+              0,
+              0
+            ],
+            "xlang": [
+              13467.05,
+              0,
+              0
+            ]
+          },
+          "custom_cache_stats": {
+            "c": [
+              1557.85,
+              0,
+              0
+            ],
+            "xlang": [
+              104944.05,
+              0,
+              0
+            ]
+          }
+        },
+        "jit-c-first": {
+          "cache_stats": {
+            "c": [
+              1805.065,
+              0,
+              0
+            ],
+            "xlang": [
+              10965.385,
+              0,
+              0
+            ]
+          },
+          "custom_cache_stats": {
+            "c": [
+              1711.2,
+              0,
+              0
+            ],
+            "xlang": [
+              95846.9,
+              0,
+              0
+            ]
+          }
+        },
+        "jit-xlang-first": {
+          "cache_stats": {
+            "c": [
+              1852.385,
+              0,
+              0
+            ],
+            "xlang": [
+              12835.895,
+              0,
+              0
+            ]
+          },
+          "custom_cache_stats": {
+            "c": [
+              1777.1,
+              0,
+              0
+            ],
+            "xlang": [
+              98481.55,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "samples": {
+      "static": {
+        "aot-c-first": "9135e25ae8dbf2f50790e4218b803f478cee302badf1d225fe3feba8028f8a57",
+        "aot-xlang-first": "27afa844ebf96fec7fc1a1833d95abada2cbeaa6d2860745727dd1ca70c933c6",
+        "jit-c-first": "5a2f29121274517787b2c9f863aeb7ea80346cf92a9bb943c2e6e6d3e2487d25",
+        "jit-xlang-first": "c19ae186bb1dd738167473154b0fc5df6b218b60679e01db554138eda74a3324"
+      },
+      "dynamic": {
+        "aot-c-first": "bbc21432c6e45b2c7602e895e93975dcb1a49b480705566f0fa86cf40442c795",
+        "aot-xlang-first": "bcb2c16127bd4cc34bcce3f55398fe5b412c30193e608b6170201be197b90b81",
+        "jit-c-first": "87e145d3fdc7b6a954b19e3c06317647ea2b26b05ec6d3050bd41cb6eb1a94e3",
+        "jit-xlang-first": "8861a52a19c239223382dceb5d00e4a9f3dcfb1fa5e9fd2649a7dacd7de779f0"
+      }
+    }
+  },
+  "runtimeProofSha256": "bc6d086f3d871b2a0e9d620f1913d70639afecc0b0489905b85be1eb243939c6",
+  "surfaceTests": 12,
+  "coverage": {
+    "xhttp-policy": {
+      "reachable": 134,
+      "declared": 134
+    },
+    "xhttp-client": {
+      "reachable": 87,
+      "declared": 87
+    }
+  },
+  "measurements": "Median warm ns per call, allocations and reallocations per 128 calls. C uses a native read-only forwarding table. xlang uses a retained closure or the same native read-only handle. Seven rounds, 2000 operations per custom batch. Concurrent host load and emulation preclude a speed claim.",
+  "scope": "Custom cache backend, single-response validation, retained versions, atomic replace race on native threads, asynchronous client loopback. The public suffix prototype is excluded. No migration or release installation.",
+  "integration": {
+    "xlFiles": {
+      "examples": 692,
+      "test": 1026,
+      "bench": 179,
+      "src": 180
+    },
+    "checkedExamples": 692,
+    "sampleJitAndStandalone": 25
+  },
+  "evidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61/policy76",
+  "evidenceSha256": {
+    "full1.log": "4befe1e96ae98293186a9b7ac69ae454421d04f22e5150913409696ac2b405ea",
+    "paths.json": "b1930bdb119222d4d7df1397e0557e00f8fa5c24d6a229b31d6c8b66078f08af",
+    "perf1-dynamic.log": "7fd30d953385746acc8320fe05b76cc4992bb64d40df1bf707349491c0eb741b",
+    "perf1-static.log": "df7d72120d427f961eeef17d705869243c94f03483f212e4d6548b04f2e6af7d",
+    "run1.log": "e8903e3aa49177d97d0cb0772737efccd80cd77d316492ee015d97a22eded811",
+    "stage.py": "904c3e06bf175b4f24769083e49c57d6c5677e42df48fca218d976e82e2a4e3e",
+    "stage1.log": "0074896af6b2ab4c081f7aa75649367e68b64259ea015be027c6f7b92877717f",
+    "units.log": "df6daeb630aa6b774a8fd51e96a5364be51f48ef7602ba3526cda9c55869eb6f",
+    "verify.py": "5ede1375b8f3365525dd4dedebf0be15b35e4e211cc0316b37079b071bccb874",
+    "win1/native/xhttp-client/report.json": "038ac3c99e60212a5b10a088abf53107144f3f80d91f9409a86d6a61b6869172",
+    "win1/native/xhttp-policy/report.json": "d9f6623b892b5e873bea4e1433b16ffc49cbf256ec98a260d359ebeb1cd1ac3d",
+    "win1/perf1/dynamic/aot-c-first.log": "34504bf1506b93048b91e3132c9fceaa8fdb55bbd6758ef8aad56aee5c09fb22",
+    "win1/perf1/dynamic/aot-xlang-first.log": "4b52c8f4dd1f4ff13a37b2f1bb22993c63a018e4f5665ba734162c9fc658e946",
+    "win1/perf1/dynamic/jit-c-first.log": "030025ac62f4292ebb0fc4c7d6fc6d7647da8dc3d60387b94f93cb76a77eadcc",
+    "win1/perf1/dynamic/jit-xlang-first.log": "de8fb4c3cc02240d20ee5cf52e77ed8d20d98bad9d6423e187415381f3213815",
+    "win1/perf1/dynamic/summary.json": "2180f0ee218924243c5caa7c665dafbce314ec0f3d26e030a988cf755aaf810d",
+    "win1/perf1/static/aot-c-first.log": "df39f08a176a391cd93725e30fa968b6a1c418b5243d7670cc9252f89d8920fb",
+    "win1/perf1/static/aot-xlang-first.log": "95858190c9edd59cc6cc2202a157311a29151c3c2700185993050fb38820eb64",
+    "win1/perf1/static/jit-c-first.log": "b0e90de678cb71808e4121988d7a1851b41173d074e8cafb57a62b988f0a92a6",
+    "win1/perf1/static/jit-xlang-first.log": "5ea2d0d27c7360517d0fcfd656c25704a28b0c43726125f8df0e953cfdb607a0",
+    "win1/perf1/static/summary.json": "d492c836249672fc0a38ed3289a54949cd461d407e769b3b59faf757dd85ec99",
+    "win1/policy/report.json": "63e5c0057cc5aefcab337c114d96031bea8a338754d4055d29194fd9e2597c70",
+    "win1/shared/xhttp-client/client_policy_contract/report.json": "6eb4b97c6d803cc189a3a24afa4c26eabed9e56d16395c181506ec42f0b753fd",
+    "win1/shared/xhttp-policy/custom_cache_contract/report.json": "7cde64bb75207827df37b9810dbfa181ee14ab48c16137eef441bbebe3a33f62",
+    "win1/shared/xhttp-policy/custom_cache_failures/report.json": "2e0333826761b55a61225eb539c812a96b1b76463944b8819fb02757d2fbc36f",
+    "win1/source/xhttp-client/report.json": "e08ab3d54eb52a22e0b458c9055adffb676763fcbc6b41f855305753bacb6d61",
+    "win1/source/xhttp-policy/report.json": "c9d0b7fc00c8262ac6f1dc5464a9ef170e40b6bca37d4e6c802498d68440982c",
+    "win1/stage-http/build.json": "287f5aae028340f384b37826987219b26b5c7517ba9ef87798a24c27b9731a98",
+    "win1/stage-xhttp-client/build.json": "5bd6d65527f45e6c6738f050b8bea440750b3cd6b52030d87213d1c485b58bbb",
+    "win1/stage-xhttp-policy/build.json": "22e0b621f2fe920483a23bcb18ca120604e4dae90168228fb0095987d543b73a",
+    "xhttp-client-surface.json": "8b2da49a2065a228ddc57776dd82db504764cbc4654c7f852938579b6b63e9ad",
+    "xhttp-policy-surface.json": "a9f8d7c9e6da7f8e33e376911daf311727964b27e7f7ef1cbae78ab25f141a8c"
+  },
+  "runtimeEvidenceSha256": {
+    "examples76/final2-examples.log": "261514028e40fb2321785e80c08819a1cef884c1735bdb51a0306d104ec8d7aa",
+    "examples76/final2-packages/report.json": "c6e77a36371844c6cc878278a5c458b9177ad6453178965d0b1ba5abfac74dd4",
+    "examples76/final2-samples/report.json": "fce1eb1c7db183af197a2912e202e037705bc9fa862088df47fb1cf3d430335e",
+    "examples76/final2-samples.log": "8fe7a73295322408776183099a44395ecee905dbe717a6ea4f686c27ee9129ac",
+    "guest76/boot.py": "4d605217530aec746d3bc38390b85566f09285c9252f6ef81d45aab09cdcd53a",
+    "guest76/image.py": "1fe193d197934ed2bb5b04a9bca408347c52e211f7e8409cadeb1321120f8438",
+    "guest76/qualify.py": "8286a27b66cc591b861ee4b85ac056e1dfaf964c7529984e878d120cb60127b7",
+    "guest76/vm.log": "fb49b092a3759605f0c3825df2ba3b26bd06b84dbe13a190710d21625e9dce1e"
+  },
+  "xlFiles": {
+    "xhttp-policy": {
+      "examples": 18,
+      "test": 22,
+      "bench": 5,
+      "src": 10
+    },
+    "xhttp-client": {
+      "examples": 13,
+      "test": 22,
+      "bench": 7,
+      "src": 6
+    }
+  }
+}

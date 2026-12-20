@@ -1,0 +1,159 @@
+import xhttp
+import "xhttp-policy" as policy
+
+func openRecord(bytes content) as policy.CacheRecord
+    bytes uri = b"https://example.test/race"
+    auto input = policy.CacheRecord.input(b"GET", uri, c_ushort(200))
+    input.Flags = policy.XHTTP_CACHE_RECORD_HAS_LENGTH | policy.XHTTP_CACHE_RECORD_COMPLETE
+    input.Length = uint64(content.length)
+    return policy.CacheRecord.openSingle(b"GET", uri, b"page", null, input, b"OK", null, null, uint64(0), content)
+end
+
+class Seen
+    int closed = 0
+    int visits = 0
+    policy.CacheOperation? stale = null
+    policy.CacheRecord? held = null
+end
+
+func inspect(policy.Cache storage, Seen seen) as policy.Cache
+    return policy.Cache.custom(storage, func(policy.CacheOperation op)
+        if op.kind == policy.CACHE_OP_CLOSE then
+            seen.closed += 1
+            return
+        end
+        seen.visits += 1
+        if op.kind == policy.CACHE_OP_GET then
+            seen.stale = op
+            auto method, uri, partition = op.key()
+            if method == null then throw RuntimeError "missing method" end
+            if uri == null then throw RuntimeError "missing uri" end
+            if partition == null then throw RuntimeError "missing partition" end
+            assert method == b"GET" and uri == b"https://example.test/race" and partition == b"page"
+            assert op.fieldCount == c_size(1)
+            auto name, value = op.fieldAt(c_size(0))
+            if name == null then throw RuntimeError "missing name" end
+            if value == null then throw RuntimeError "missing value" end
+            assert name == b"Accept" and value == b"text/plain"
+            auto absent, missing = op.fieldAt(c_size(1))
+            assert absent == null and missing == null
+            auto current = seen.held
+            if current == null then throw RuntimeError "no stored record" end
+            assert op.matches(current)
+            op.hit(current)
+            return
+        end
+        if op.kind == policy.CACHE_OP_PUT then seen.held = op.record() end
+        if op.kind == policy.CACHE_OP_REPLACE then
+            auto before = op.expected()
+            auto after = op.record()
+            try
+                auto current = seen.held
+                if current == null then throw RuntimeError "no expected version" end
+                assert before.sameVersion(current) and not after.sameVersion(before)
+            finally
+                after.close()
+                before.close()
+            end
+        end
+        op.forward()
+    end)
+end
+
+func checkForward()
+    auto storage = policy.Cache.open()
+    auto seen = Seen()
+    auto cache = inspect(storage, seen)
+    auto alias = cache.retain()
+    auto reader = cache.readOnly()
+    auto request = xhttp.HttpHeaders.parse(b"Accept: text/plain\r\n\r\n")
+    auto first = openRecord(b"first")
+    auto second = openRecord(b"next")
+    try
+        cache.close()
+        assert alias.put(first) == policy.XHTTP_CACHE_PUT_STORED
+        first.close()
+        auto hit = reader.get(b"GET", b"https://example.test/race", b"page", request)
+        if hit == null then throw RuntimeError "missed" end
+        try
+            assert hit.length == uint64(5)
+            assert alias.insert(second) == policy.XHTTP_CACHE_PUT_CONFLICT
+            assert alias.replace(hit, second) == policy.XHTTP_CACHE_PUT_REPLACED
+            assert alias.replace(hit, second) == policy.XHTTP_CACHE_PUT_CONFLICT
+            assert alias.removeRecord(hit) == policy.XHTTP_CACHE_CHANGE_CONFLICT
+            assert alias.removeRecord(second) == policy.XHTTP_CACHE_CHANGE_APPLIED
+            assert alias.insert(second) == policy.XHTTP_CACHE_PUT_STORED
+            assert alias.remove(b"GET", b"https://example.test/race", b"page", request) == c_size(1)
+            assert alias.insert(second) == policy.XHTTP_CACHE_PUT_STORED
+            assert alias.removeUri(b"https://example.test/race", b"page") == c_size(1)
+            alias.clear()
+            assert alias.stats().Entries == c_size(0) and seen.visits == 13
+            auto old = seen.stale
+            if old == null then throw RuntimeError "missing operation" end
+            bool expired = false
+            try
+                old.miss()
+            catch Error
+                expired = true
+            end
+            assert expired
+            alias.close()
+            assert seen.closed == 0
+            reader.close()
+            assert seen.closed == 1 and hit.length == uint64(5)
+        finally
+            hit.close()
+        end
+    finally
+        cache.close()
+        alias.close()
+        reader.close()
+        auto stored = seen.held
+        if stored != null then stored.close() end
+        first.close()
+        second.close()
+        request.close()
+        storage.close()
+    end
+    assert seen.closed == 1
+end
+
+func checkReplies()
+    auto storage = policy.Cache.open()
+    auto snapshot = storage.stats()
+    snapshot.Lookups = uint64(22)
+    auto cache = policy.Cache.custom(func(policy.CacheOperation op)
+        if op.kind == policy.CACHE_OP_GET then op.miss() end
+        if op.kind == policy.CACHE_OP_INSERT then op.written(policy.XHTTP_CACHE_PUT_CONFLICT) end
+        if op.kind == policy.CACHE_OP_PUT then op.written(policy.XHTTP_CACHE_PUT_REJECTED) end
+        if op.kind == policy.CACHE_OP_REPLACE then op.written(policy.XHTTP_CACHE_PUT_CONFLICT) end
+        if op.kind == policy.CACHE_OP_REMOVE_RECORD then op.changed(policy.XHTTP_CACHE_CHANGE_CONFLICT) end
+        if op.kind == policy.CACHE_OP_REMOVE then op.removed(c_size(0)) end
+        if op.kind == policy.CACHE_OP_REMOVE_URI then op.removed(c_size(0)) end
+        if op.kind == policy.CACHE_OP_CLEAR then op.cleared() end
+        if op.kind == policy.CACHE_OP_STATS then op.report(snapshot) end
+    end)
+    auto record = openRecord(b"content")
+    try
+        assert cache.get(b"GET", b"https://example.test/race") == null
+        assert cache.insert(record) == policy.XHTTP_CACHE_PUT_CONFLICT
+        assert cache.put(record) == policy.XHTTP_CACHE_PUT_REJECTED
+        assert cache.replace(record, record) == policy.XHTTP_CACHE_PUT_CONFLICT
+        assert cache.removeRecord(record) == policy.XHTTP_CACHE_CHANGE_CONFLICT
+        assert cache.remove(b"GET", b"https://example.test/race") == c_size(0)
+        assert cache.removeUri(b"https://example.test/race") == c_size(0)
+        cache.clear()
+        assert cache.stats().Lookups == uint64(22)
+    finally
+        record.close()
+        cache.close()
+        storage.close()
+    end
+end
+
+func main(...) as int
+    checkForward()
+    checkReplies()
+    println("xhttp-policy custom cache replies, versions and scope passed")
+    return 0
+end
