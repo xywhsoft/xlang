@@ -142,9 +142,44 @@ python tools/check_http_transfer.py build/eco/example/transfer.exe --mib 72
 
 最后一条命令在 127.0.0.1 启动测试服务器，传输 3 MiB 后主动断开，核对续传位置、完整下载、上传内容与进程峰值内存。Linux 原生环境可以传入同一测试的 Linux 可执行文件。直接运行测试程序时只执行小文件回环与失败用例。
 
+### 应用数据库与存档
+
+[appdb](../lib/bindings/appdb/README.md) 使用应用私有数据目录中的 SQLite 文件。Windows x64、Linux x64 和 Android ARM64 共用代码。默认启用 WAL 和外键检查。游戏可以把二进制存档与关卡进度放在同一个事务里，未处理的异常会让本次操作整体回滚。
+
+```xl
+import appdb
+
+func main(...) as int
+    auto db = appdb.open("进度")
+    try
+        db.migrate(["CREATE TABLE levels (id INTEGER PRIMARY KEY, stars INTEGER NOT NULL)"])
+        db.transaction(func(appdb.Database tx)
+            tx.execute("INSERT OR REPLACE INTO levels VALUES (1, 3)")
+            tx.writeSave("自动存档", b"level-1")
+        end)
+        db.backup("升级前")
+    finally
+        db.close()
+    end
+    return 0
+end
+```
+
+版本升级时保留已发布脚本的顺序，在数组末尾追加迁移。恢复旧数据时先关闭所有语句，再在事务外执行 `db.restore("升级前")` 并重新运行迁移。备份和恢复支持进度回调及取消。它们同步执行，大型数据库应放在工作线程处理。
+
+```powershell
+& $xl pm add appdb --project app.xlp --source sdk --target android_arm64 --allow-native
+& $xl pm restore --project app.xlp --target android_arm64 --locked --offline --allow-native
+& $xl run test/eco/appdb.xl --extlibs release/win_x64/toolchains/packages/common
+& $xl build test/eco/appdb_recovery.xl --cc clang --target win_x64 -O0 -o build/eco/example/appdb_recovery.exe
+python tools/check_appdb_recovery.py build/eco/example/appdb_recovery.exe
+```
+
+[中断测试程序](../test/eco/appdb_recovery.xl) 只通过[测试脚本](../tools/check_appdb_recovery.py)启动。脚本为子进程创建隔离的应用数据目录，分别在写事务和数据库恢复途中结束它，再重启并检查已提交记录、存档和完整性。Linux 原生环境可以向脚本传入相应的 Linux 可执行文件。该用例模拟进程终止，未测试设备断电。
+
 ### 已安装的共享源码组
 
-当前 [锁文件](../dev/extlibs/portable.lock.json) 固定 81 个公开包和 5 个内部依赖的版本、ABI、依赖关系、内容摘要和随包声明。下表按可执行测试分组，`stb_image` 同时参与两个测试。安装源依赖本地交付的完整扩展目录或匹配的离线源码包，单独克隆 Git 仓库不包含这些字节。
+当前 [锁文件](../dev/extlibs/portable.lock.json) 固定 82 个公开包和 5 个内部依赖的版本、ABI、依赖关系、内容摘要和随包声明。下表按可执行测试分组，`stb_image` 同时参与两个测试。安装源依赖本地交付的完整扩展目录或匹配的离线源码包，单独克隆 Git 仓库不包含这些字节。
 
 | 用例 | 直接导入的包 | 主要断言 |
 | --- | --- | --- |
@@ -157,13 +192,14 @@ python tools/check_http_transfer.py build/eco/example/transfer.exe --mib 72
 | [storage](../test/eco/storage.xl) | `appstorage` | 数据、配置和缓存的隔离，中文路径、空文件与限量读取 |
 | [download](../test/eco/download.xl) | `xhttp-download`、`xhttp-client`、`appstorage` | 回环下载、分块、超时、截断、超限、取消、摘要不匹配与旧文件保护 |
 | [transfer](../test/eco/transfer.xl) | `xhttp-transfer`、`xhttp-client`、`appstorage` | 分块读写、断点校验、200 回退、错误范围、取消、PUT 与 POST |
+| [appdb](../test/eco/appdb.xl) | `appdb`、`sqlite` | 文件数据库、嵌套事务、迁移、锁冲突、二进制存档、备份与恢复 |
 | [network](../test/eco/network.xl) | `xhttp`、`xhttp-policy`、`xhttp-client`、`xws`、`xws-client`、`xws-group` | HTTP 200、重试策略、WebSocket 101 与子协议、握手后紧接首帧、中文双向消息、关闭及分组状态 |
 | [wire](../test/eco/wire.xl) | `dns`、`ntp`、`mqtt`、`coap`、`mdns`、`ftp`、`modbus`、`canbus` | 地址校验、时间偏移、请求报文、名称编解码、响应码与工业协议帧 |
 | [services](../test/eco/services.xl) | `redis`、`memcached`、`nsq`、`prometheus`、`influxdb`、`etcd` | 截断响应、含零字节数据、主题校验、指标与行协议格式、键值编码 |
 | [feed](../test/eco/feed.xl) | `rss`、`sitemap`、`html5`、`css`、`plist`、`ical`、`vcard`、`md4c` | 订阅识别、站点地图、文本转义、属性列表、日历和联系人、Markdown 渲染 |
 内部依赖为 `_bzip2`、`_expat`、`_libzip`、`_tomlc17` 和 `_zlib`。组装工具在已知版本的 Expat 配置副本中为 Android 启用上游的系统调用实现，以兼容 API 24。Linux 保留 libc 路径，原始宿主包保持不变。未知配置会中止组装。已适配的离线包可直接再次导出。
 
-从宿主源码组装时，网络组的六个包以及存储、下载和流式传输三个包取自 `lib/bindings`。另外十个协议包的旧 C 函数签名使用 `long long`，在 LP64 平台上可能与生成的 `int64_t` 声明冲突。[适配规则](../tools/eco_abi.py)只修改已审查版本的副本，并校验修改前后的摘要。
+从宿主源码组装时，网络组的六个包以及存储、下载、流式传输和数据库四个包取自 `lib/bindings`。另外十个协议包的旧 C 函数签名使用 `long long`，在 LP64 平台上可能与生成的 `int64_t` 声明冲突。[适配规则](../tools/eco_abi.py)只修改已审查版本的副本，并校验修改前后的摘要。
 
 扩展使用 XRT 时，在清单的 `artifact.xrtModules` 中声明需要的模块。Clang 编译生成的 `module.c` 和扩展的 C 文件时会采用与 TCC 相同的模块选择，混编项目需要完整运行库时也沿用同一规则。异步运行库按 SDK 根路径定位错误处理头文件。升级时同时更新编译器、私有头文件与公共包目录。
 

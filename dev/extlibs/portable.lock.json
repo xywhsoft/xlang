@@ -56,6 +56,24 @@
       "sha256": "d5686d7ba42a16cd301004fea84bb732e783495cffe0fdb0c3aa686e86dd973d",
       "version": "1.3.2"
     },
+    "appdb": {
+      "abi": "1",
+      "dependencies": [
+        {
+          "abiVersion": "1",
+          "name": "appstorage",
+          "version": "1.0.0"
+        },
+        {
+          "abiVersion": "1",
+          "name": "sqlite",
+          "version": "0.1.0"
+        }
+      ],
+      "notices": [],
+      "sha256": "16fc613314d06d32aba12d2cd8744e0ef4134fde1f4139084cf7a4a55082e47b",
+      "version": "1.0.0"
+    },
     "appstorage": {
       "abi": "1",
       "dependencies": [],
@@ -858,6 +876,7 @@
     }
   },
   "roots": [
+    "appdb",
     "appstorage",
     "brotli",
     "bson",
