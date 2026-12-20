@@ -1,0 +1,201 @@
+import "xhttp-client" as http
+import "xws-client" as websocket
+import "xws" as ws
+from "../examples/loopback_peer.xl" import requestHead, switchProtocol, receive
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+
+func consume(websocket.ConnectResult result) as ws.Connection
+    auto copy = result.retain()
+    auto info = copy.info()
+    assert info.HasConnection and info.ResponseStatus == 101
+    auto response = result.takeResponse()
+    if response == null then throw RuntimeError "missing response" end
+    assert copy.takeResponse() == null
+    assert copy.info().ResponseStatus == 0 and copy.info().HasConnection
+    auto connection = copy.takeConnection()
+    if connection == null then throw RuntimeError "missing connection" end
+    assert not result.info().HasConnection and result.takeConnection() == null
+    copy.close()
+    result.close()
+    try
+        assert response.status == 101 and (connection.protocol() ?? "") == "demo.v1"
+        auto sent = connection.textAsync("ready")
+        try
+            assert sent.waitFor(5000) == ws.XWAIT_OK
+            sent.raiseCause()
+            assert sent.state == ws.XFUTURE_RESOLVED
+        finally
+            sent.close()
+        end
+    finally
+        response.close()
+    end
+    return connection
+end
+
+func dispose(ws.Connection connection)
+    if connection.state != ws.XWS_CONN_CLOSED then connection.abort() end
+    connection.close()
+end
+
+func serve(TcpListener listener) as int
+    auto peer = listener.accept(5000)
+    try
+        auto request = requestHead(peer)
+        assert request.target == "/demo"
+        assert peer.send(switchProtocol(request, "demo.v1")) == NetStatus.ok
+        assert receive(peer, WsOpcode.text) == b"ready"
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func checkBlocking(http.HttpClient client, TcpListener listener, string url)
+    auto config = websocket.Client.defaults()
+    auto first = task.spawn(serve, listener)
+    auto a = consume(websocket.Client.connectSync(client, url, config, "demo.v1"))
+    try
+        assert first.wait()
+    finally
+        dispose(a)
+    end
+    auto second = task.spawn(serve, listener)
+    auto request = websocket.Client.request(url)
+    try
+        auto b = consume(websocket.Client.connectSync(client, request, config, "demo.v1"))
+        try
+            assert second.wait()
+        finally
+            dispose(b)
+        end
+    finally
+        request.close()
+    end
+end
+
+func checkRequest(http.HttpClient client, TcpListener listener, string url)
+    auto request = websocket.Client.request(url)
+    assert request.addHeader(b"X-Test", b"preserved")
+    auto future = websocket.Client.connectAsync(client, request, websocket.Client.defaults(), "demo.v1")
+    request.close()
+    auto peer = listener.accept(5000)
+    try
+        auto head = requestHead(peer)
+        assert future.state == http.XFUTURE_PENDING and future.result() == null
+        bool unavailable = false
+        try
+            future.info()
+        catch Error
+            unavailable = true
+        end
+        assert unavailable and future.waitFor(0) == http.XWAIT_TIMEOUT
+        assert peer.send(switchProtocol(head, "demo.v1")) == NetStatus.ok
+        assert future.waitFor(5000) == http.XWAIT_OK
+        future.raiseCause()
+        assert future.state == http.XFUTURE_RESOLVED
+        auto snapshot = future.info()
+        assert snapshot.ResponseStatus == 101 and snapshot.HasConnection
+        auto first = future.result()
+        auto second = future.result()
+        if first == null or second == null then throw RuntimeError "missing result" end
+        assert first.info().HasConnection
+        auto connection = consume(second)
+        assert not first.info().HasConnection and first.info().ResponseStatus == 0
+        assert not future.info().HasConnection and future.info().ResponseStatus == 0
+        assert snapshot.ResponseStatus == 101 and snapshot.HasConnection
+        future.close()
+        first.close()
+        try
+            assert receive(peer, WsOpcode.text) == b"ready"
+        finally
+            dispose(connection)
+        end
+    finally
+        peer.close()
+    end
+end
+
+func checkPending(http.HttpClient client, TcpListener listener, string url, bool cancel)
+    auto future = websocket.Client.connectAsync(client, url, websocket.Client.defaults())
+    try
+        auto peer = listener.accept(5000)
+        try
+            requestHead(peer)
+            if cancel then
+                assert future.cancel()
+                assert future.waitFor(5000) == http.XWAIT_OK
+                assert future.state == http.XFUTURE_CANCELLED
+            else
+                assert peer.send(b"HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n") == NetStatus.ok
+                assert future.waitFor(5000) == http.XWAIT_OK
+                assert future.state == http.XFUTURE_FAILED
+                bool raised = false
+                try
+                    future.raiseCause()
+                catch Error
+                    raised = true
+                end
+                assert raised
+            end
+            assert future.result() == null
+            bool unavailable = false
+            try
+                future.info()
+            catch Error
+                unavailable = true
+            end
+            assert unavailable
+        finally
+            peer.close()
+        end
+    finally
+        future.close()
+    end
+end
+
+func exchange(http.HttpClient httpClient, TcpListener listener)
+    string url = "ws://127.0.0.1:" + string(listener.localAddress().port) + "/demo"
+    checkBlocking(httpClient, listener, url)
+    checkRequest(httpClient, listener, url)
+    checkPending(httpClient, listener, url, true)
+    checkPending(httpClient, listener, url, false)
+    auto config = websocket.Client.defaults()
+    bool rejected = false
+    assert failAfter(uint64(0))
+    try
+        auto unexpected = websocket.Client.connectAsync(httpClient, url, config)
+        unexpected.cancel()
+        unexpected.close()
+    catch Error
+        rejected = true
+    finally
+        clearFailure()
+    end
+    assert rejected
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto httpClient = http.HttpClient.open(engine)
+            try
+                exchange(httpClient, listener)
+            finally
+                httpClient.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xws-client sync, Future, shared result, cancellation and failure passed")
+    return 0
+end

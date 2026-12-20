@@ -151,7 +151,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-[XHTTP-Client 补齐客户端接口后](#2026-12-20-xhttp-client-资源借用和流调用)，25 个源码包共有 663 个范例、996 个测试、168 个性能测试和 173 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
+[XWS-Client 补齐握手和 Future 后](#2026-12-20-xws-client-握手和-future)，25 个源码包共有 666 个范例、998 个测试、169 个性能测试和 173 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
@@ -165,7 +165,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 2 | `xhttp-client` | `xhttp`, `xhttp-policy` | 87/87 个原生函数可从公开语言接口静态追踪。13 个范例。覆盖 HTTP、HTTPS、连接池、重试、缓存、异步正文和响应、SSE、共享解析器、Worker 借用和升级后的 TCP/TLS 流调用。旧包迁移和完整性能验收待完成。[客户端验收记录](../dev/release-materials/provenance/xrt-xhttp-client-stream-candidate-20261220.json) |
 | 2 | `xhttp-server` | `xhttp` | Windows 和 Linux 的动态库和静态归档包含全部 141 个上游入口。[静态资源协议处理](../dev/release-materials/provenance/xrt-xhttp-static-response-candidate-20261216.json)已支持路径、范围计划和响应字段。[离线路由索引](../dev/release-materials/provenance/xrt-xhttp-router-index-candidate-20261216.json)已支持单模板匹配、参数捕获、方法查询和冻结索引。语言候选支持单端点 HTTP/HTTPS、缓冲请求、固定正文响应、请求引用移交、关停与统计。`HttpServerRouter` 已支持注册完整请求处理函数、读取原始路径参数、冻结和启动明文服务。`startTls` 以及 `routeEvents` 的请求头决策、正文分块、完整请求和释放回调已通过 Windows 和 Linux 验收。已验证默认 404、405、OPTIONS、异常响应和回调引用释放。复用连接的回环测试中，普通缓冲路由每个请求比分发到手写 C 处理函数多 3 次分配。多端点、`HttpReply` 提交、无路由的流式接收、路由中间件及自定义回退处理仍待接入。 [HTTPS 候选回执](../dev/release-materials/provenance/xrt-xhttp-server-tls-candidate-20261206.json) · [路由验收及 WebSocket 复核](../dev/release-materials/provenance/xrt-xhttp-server-router-candidate-20261214.json) · [HTTPS 与 WSS 路由回执](../dev/release-materials/provenance/xrt-xhttp-server-router-tls-candidate-20261214.json) · [流式路由回执](../dev/release-materials/provenance/xrt-xhttp-server-stream-routes-candidate-20261214.json) |
 | 2 | `xws` | | 双平台静态和动态候选含全部 68 个原生入口。语言层覆盖连接配置、消息与关闭回调视图、文本和二进制 Future、排空、关停、Worker 回调内的普通及压缩分片 Writer 和连续 `Buffer` 的所有权移交。原始传输接管、跨回调的 Writer 生命周期、`NetBytes` 引用发送与旧包替换继续推进。 [连接配置回执](../dev/release-materials/provenance/xrt-xws-native-config-candidate-20261206.json) · [分片 Writer 回执](../dev/release-materials/provenance/xrt-xws-writer-candidate-20261207.json) · [Buffer 移交回执](../dev/release-materials/provenance/xrt-xws-take-candidate-20261207.json) |
-| 2 | `xws-client` | `xws`, `xhttp-client` | 原生候选覆盖 17 个入口。语言层执行 URL 和自定义请求的 WS/WSS 握手、消息回调、取消与连接和响应移交。其余 Future 和握手检查接口继续推进。 [握手候选回执](../dev/release-materials/provenance/xrt-xws-client-connect-candidate-20261206.json) |
+| 2 | `xws-client` | `xws`, `xhttp-client` | 17/17 个原生函数可从公开语言接口静态追踪。6 个范例。支持 WS/WSS、URL 和自定义请求、握手校验、回调、Future、同步连接和连接与响应的独立移交。结果句柄有额外分配。[客户端验收记录](../dev/release-materials/provenance/xrt-xws-client-future-candidate-20261220.json) |
 | 2 | `xws-group` | `xws` | 双平台候选覆盖 38 个原生入口。类型化语言层覆盖组成员、稳定快照、复制广播、控制帧、逐槽结果、等待与取消。真实回环广播、部分拒绝和取消通过双平台 JIT 与独立 AOT，静态和动态示例通过恢复安装包后的复核。三项共享引用入口及下游模块退役继续验收。 [组管理候选回执](../dev/release-materials/provenance/xrt-xws-group-candidate-20261207.json) |
 | 2 | `xws-server` | `xws`, `xhttp-server`（传递依赖 `xhttp`） | 双平台候选提供 14 个原生入口。语言层已验证配置、握手检查、拒绝响应、回调式 Upgrade、预校验提交、附加响应头、101 Reply 和自定义压缩策略。回环验收覆盖早到帧、TLS、策略拒绝和异常，以及用修改后的窗口压缩和解压消息。候选编译器按包声明的依赖排列静态归档。Windows 和 Linux 的静态与动态 JIT 均实跑两种导入顺序，压缩窗口示例输出一致。上游清单中的 `xws-client` 供集成测试使用。`Server.upgradeAsync` 可在请求 Worker 提交，交给等待线程后只取走一次连接。两端已验证取消、结果丢弃和分配失败回滚。四组回环对照的稳态分配次数中位数比手写 C 多 6.46 至 6.71 次。`Server.route` 已对接 `HttpServerRouter`，支持 Origin、授权和连接事件。14 个原生函数中，12 个已有完整候选映射，2 个仍有范围限制。Future 暂未接入消息事件，`hasConnection` 仅报告连接是否可取。 [基础候选](../dev/release-materials/provenance/xrt-xws-server-candidate-20261207.json) · [预校验提交回执](../dev/release-materials/provenance/xrt-xws-server-accept-candidate-20261207.json) · [压缩策略回执](../dev/release-materials/provenance/xrt-xws-server-deflate-candidate-20261208.json) · [静态归档顺序回执](../dev/release-materials/provenance/xrt-xws-server-static-order-candidate-20261208.json) · [Future 接口、验收与性能回执](../dev/release-materials/provenance/xrt-xws-server-future-candidate-20261214.json) · [固定路由回执](../dev/release-materials/provenance/xrt-xws-server-routes-candidate-20261214.json) |
 | 3 | `xmail` | | 候选映射 89/89 个函数，含 21 个范例。已接入 22 个缓冲区写入接口及[网络配置初始化和校验](#2026-12-19-xmail-网络配置)。耗时、体积和交付仍待验收。[传输宿主已验证](#2026-12-19-邮件传输宿主) · [写入回执](../dev/release-materials/provenance/xrt-mail-writers-candidate-20261219.json) |
@@ -3976,3 +3976,11 @@ Windows 隔离环境重新编译 1,536 个 GCC 优化目标文件，核对编译
 另用 Core `a0423366` 从头构建 Windows 工具链，再配套编译 XHTTP、XHTTP-Policy 和 XHTTP-Client。11 个策略和 7 个客户端新增程序在源码、自动、静态及动态链接下共通过 72 次 JIT 和 72 次独立 AOT。三包 19 组成本对照复验的分配计数见回执 `windowsCoreRefresh`，包括小数组、字典、只读缓存和回调复用。
 
 [性能对照](../lib/bindings/xhttp-client/bench/borrow_workload.xl)比较直接调用 C 与 xlang 通过回调读取 Worker 数、引擎统计、响应状态码和字段数的成本。每轮都把函数名转换为回调时，四组在两平台每 128 次调用均多 256 次 XRT 分配。两平台将回调预先绑定后，四组额外 XRT 分配均降至零。读取默认配置也没有额外分配。堆计数不含系统分配，计时仍有差距。尚未通过全部零开销验收或安装至正式运行包。
+
+## 2026-12-20 XWS-Client 握手和 Future
+
+新增 [HTTP 升级校验](../lib/bindings/xws-client/examples/verify_upgrade.xl)、[Future 连接](../lib/bindings/xws-client/examples/connect_with_future.xl)和[同步连接](../lib/bindings/xws-client/examples/connect_synchronously.xl)。握手检查结果只能在本次访问内读取。连接和响应可以分别移交一次，所有保留的结果引用共享移交状态。同步和 Future 构造入口支持 URL 与自定义请求，需要消息事件时使用 `Client.connect`。
+
+[验收记录](../dev/release-materials/provenance/xrt-xws-client-future-candidate-20261220.json)对应 `build/xrt25/ws20/v3/`，使用 XRT Core `a0423366`。Windows 11 个源码用例、12 个原生用例共通过 46 次 JIT 和 45 次独立 AOT。Linux x64 QEMU 验证 3 个新增范例及 2 个契约，共 20 次 JIT 和 20 次独立 AOT。两个平台各有 2 个契约在静态和动态共享模块内调用两次并卸载。Windows 25 包联检检查 666 个范例文件，各包另选一个程序通过 JIT 和独立 AOT。
+
+[性能对照](../lib/bindings/xws-client/bench/future_workload.xl)在引擎停止后比较六组操作。两平台每 128 次获取或保留结果句柄均比手写 C 多 256 次 XRT 分配。仅需要状态时可以使用 `future.info()`。读取 Future 状态、结果快照、Future 快照和默认配置均未观察到额外 XRT 分配。计数不含系统分配，仍待完整性能验收和正式交付。

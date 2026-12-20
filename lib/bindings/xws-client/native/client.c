@@ -1,4 +1,4 @@
-#include "xlang_xws_client.h"
+#include "xlang_xws_client_future.h"
 #include <__xl_runtime/xl6_callback_failure.h>
 #include <__xl_runtime/xl_foreign_error.h>
 
@@ -213,10 +213,7 @@ static int connect(xhttpclient* client, xstrview url, const xhttprequest* reques
             .MessageEnd = handlers->MessageEnd ? messageEnd : NULL, .Close = closeConnection};
     }
 
-    xwsclientconfig native = {.Connection = xl6XwsNativeConfig(&config->Connection, (xstrview){0}),
-        .Protocols = protocols, .Deflate = config->Deflate, .EnableDeflate = config->EnableDeflate,
-        .RequireDeflate = config->RequireDeflate};
-    (void)xl6XhttpCallNativeOptions(&config->Http, (xstrview){0}, &native.Http);
+    xwsclientconfig native = xl6XwsClientOptions(config, protocols);
     const xwsconnevents* nativeEvents = callbacks->HasEvents ? &events : NULL;
     attempt->References = 2;
     xhttpcall* call = request

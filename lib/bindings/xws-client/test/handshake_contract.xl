@@ -1,0 +1,107 @@
+import xhttp
+import "xws-client" as websocket
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+
+func prepare()
+    auto config = websocket.Client.defaults()
+    string url = "wss://example.test/service"
+    auto source = websocket.Client.request(url)
+    try
+        assert source.addHeader(b"X-Test", b"unchanged")
+        auto clone = websocket.Client.prepare(source, config, "demo.v1, demo.v2")
+        try
+            assert (clone.header("Sec-WebSocket-Key") ?? b"").length == 24
+            assert (clone.header("X-Test") ?? b"") == b"unchanged"
+            assert source.header("Sec-WebSocket-Key") == null
+            assert source.header("Upgrade") == null
+        finally
+            clone.close()
+        end
+        int failures = 0
+        for i in range(64)
+            xhttp.HttpRequest? made = null
+            assert failAfter(uint64(i))
+            try
+                made = websocket.Client.prepare(source, config, "demo.v1")
+            catch Error
+                failures += 1
+            finally
+                clearFailure()
+            end
+            assert source.header("Sec-WebSocket-Key") == null
+            assert (source.header("X-Test") ?? b"") == b"unchanged"
+            if made != null then
+                made.close()
+                break
+            end
+        end
+        assert failures > 0 and failures < 64
+    finally
+        source.close()
+    end
+end
+
+// RFC 6455 example response. No network or clock is involved.
+func switching() as xhttp.HttpResponse
+    xhttp.HttpResponseInfo info
+    info.Version = xhttp.XHTTP_VERSION_1_1
+    info.Status = 101
+    auto headers = xhttp.HttpHeaders.open()
+    auto trailers = xhttp.HttpHeaders.open()
+    try
+        assert headers.add(b"Upgrade", b"websocket")
+        assert headers.add(b"Connection", b"Upgrade")
+        assert headers.add(b"Sec-WebSocket-Accept", b"s3pPLMBiTxaQ9kYGzzhZRbK+xOo=")
+        assert headers.add(b"Sec-WebSocket-Protocol", b"demo.v2")
+        return xhttp.HttpResponse.buffered(info, headers, trailers, b"", "https://example.test/service")
+    finally
+        trailers.close()
+        headers.close()
+    end
+end
+
+func main(...) as int
+    prepare()
+    auto response = switching()
+    auto config = websocket.Client.defaults()
+    bytes key = b"dGhlIHNhbXBsZSBub25jZQ=="
+    string chosen = ""
+    try
+        bool entered = false
+        bool rejected = false
+        try
+            websocket.Client.check(response, key, config, "demo.v1",
+                func(websocket.Handshake reply) as bool
+                    entered = true
+                    return true
+                end)
+        catch IOError
+            rejected = true
+        end
+        assert rejected and not entered
+        assert websocket.Client.check(response, key, config, "demo.v1, demo.v2",
+            func(websocket.Handshake reply) as bool
+                chosen = reply.protocol() ?? ""
+                auto deflate = reply.deflate()
+                assert not reply.compressed
+                return true
+            end)
+        bool raised = false
+        try
+            websocket.Client.check(response, key, config, "demo.v2",
+                func(websocket.Handshake reply) as bool
+                    throw RuntimeError "stop"
+                end)
+        catch RuntimeError
+            raised = true
+        end
+        assert raised
+    finally
+        response.close()
+    end
+    assert chosen == "demo.v2"
+    println("xws-client request cloning, handshake selection and rollback passed")
+    return 0
+end

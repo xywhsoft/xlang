@@ -1,0 +1,132 @@
+import "xws-client" as websocket
+import "xws" as ws
+from "../examples/loopback_peer.xl" import requestHead, switchProtocol
+import "xhttp-client" as client
+
+extern "xwsClientFutureBenchTicks" @header("future_reference.h") @no_raise func ticks() as uint64
+extern "xwsClientFutureBenchFrequency" @header("future_reference.h") @no_raise func frequency() as uint64
+extern "xwsClientFutureBenchReference" @header("future_reference.h") @no_raise func reference(c_int workload, c_int count, websocket.ConnectFuture pending, websocket.ConnectResult reply) as int64
+extern "xwsClientFutureBenchStartCounts" @header("future_reference.h") @no_raise func startCounts()
+extern "xwsClientFutureBenchPrintCounts" @header("future_reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
+
+func language(c_int workload, c_int count, websocket.ConnectFuture pending, websocket.ConnectResult reply) as int64
+    int64 sum = 0
+    if workload == 0 then
+        for unused in range(int(count))
+            if pending.state == client.XFUTURE_RESOLVED then sum += 1 end
+        end
+    elseif workload == 1 then
+        for unused in range(int(count))
+            auto copy = pending.result()
+            if copy != null then
+                sum += 1
+                copy.close()
+            end
+        end
+    elseif workload == 2 then
+        for unused in range(int(count))
+            auto info = reply.info()
+            if not info.HasConnection and info.ResponseStatus == 101 then sum += 1 end
+        end
+    elseif workload == 3 then
+        for unused in range(int(count))
+            auto copy = reply.retain()
+            sum += 1
+            copy.close()
+        end
+    elseif workload == 5 then
+        for unused in range(int(count))
+            auto info = pending.info()
+            if not info.HasConnection and info.ResponseStatus == 101 then sum += 1 end
+        end
+    else
+        for unused in range(int(count))
+            if not websocket.Client.defaults().RequireDeflate then sum += 1 end
+        end
+    end
+    return sum
+end
+
+func run(c_int workload, c_int mode, c_int count, websocket.ConnectFuture pending, websocket.ConnectResult reply) as int64
+    if mode == 0 then return reference(workload, count, pending, reply) end
+    return language(workload, count, pending, reply)
+end
+
+func sample(c_int workload, c_int mode, c_int count, websocket.ConnectFuture pending, websocket.ConnectResult reply, int trial)
+    auto begin = ticks()
+    int64 result = run(workload, mode, count, pending, reply)
+    auto elapsed = ticks() - begin
+    assert(result == count)
+    println("sample", workload, mode, trial, count, elapsed, frequency(), result)
+end
+
+func measure(websocket.ConnectFuture pending, websocket.ConnectResult reply, c_int initial)
+    for workload in range(6)
+        c_int kind = c_int(workload)
+        sample(kind, initial, 1, pending, reply, -1)
+        sample(kind, c_int(1 - initial), 1, pending, reply, -1)
+        c_int count = c_int(workload == 4 ? 5000 : 1000)
+        for trial in range(7)
+            c_int first = c_int((trial + initial) % 2)
+            sample(kind, first, count, pending, reply, trial)
+            sample(kind, c_int(1 - first), count, pending, reply, trial)
+        end
+        for mode in range(2)
+            startCounts()
+            int64 result = run(kind, c_int(mode), 128, pending, reply)
+            printCounts(kind, c_int(mode), 128)
+            assert(result == 128)
+        end
+    end
+end
+
+func main(...) as int
+    assert arg.length == 2
+    c_int initial = c_int(int(arg[1]))
+    assert initial == 0 or initial == 1
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto http = client.HttpClient.open(engine)
+    try
+        auto url = "ws://127.0.0.1:" + string(listener.localAddress().port) + "/bench"
+        auto pending = websocket.Client.connectAsync(http, url, websocket.Client.defaults(), "bench.v1")
+        try
+            auto peer = listener.accept(10000)
+            try
+                assert peer.send(switchProtocol(requestHead(peer), "bench.v1")) == NetStatus.ok
+                assert pending.waitFor(10000) == client.XWAIT_OK
+                pending.raiseCause()
+            finally
+                peer.close()
+            end
+            auto reply = pending.result()
+            if reply == null then throw RuntimeError "missing WebSocket result" end
+            try
+                auto connection = reply.takeConnection()
+                if connection == null then throw RuntimeError "missing connection" end
+                if connection.state != ws.XWS_CONN_CLOSED then connection.abort() end
+                connection.close()
+                listener.close()
+                assert http.drain()
+                auto stopped = http.waitAsync()
+                assert stopped.waitFor(10000) == client.XWAIT_OK
+                stopped.close()
+                http.close()
+                engine.close()
+                assert engine.wait(10000)
+                measure(pending, reply, initial)
+            finally
+                reply.close()
+            end
+        finally
+            pending.close()
+        end
+    finally
+        listener.close()
+        http.close()
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

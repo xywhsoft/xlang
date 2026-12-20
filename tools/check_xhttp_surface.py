@@ -1,4 +1,4 @@
-"""Trace XHTTP public xlang entry points to the pinned native declarations."""
+"""Trace XHTTP and WebSocket public xlang entry points to the pinned native declarations."""
 
 import argparse
 from collections import defaultdict, deque
@@ -138,6 +138,24 @@ CLIENT_ENTRIES = {
 }
 
 
+WS_CLIENT_ENTRIES = {
+    "xrtWsClientRequestCreate": "Client.prepare",
+    "xrtWsClientRequestClone": "Client.prepare",
+    "xrtWsClientCheck": "Client.check",
+    "xrtWsConnect": "Client.connect",
+    "xrtWsConnectRequest": "Client.connect",
+    "xrtWsConnectSync": "Client.connectSync",
+    "xrtWsConnectRequestSync": "Client.connectSync",
+    "xrtWsConnectAsync": "Client.connectAsync",
+    "xrtWsConnectRequestAsync": "Client.connectAsync",
+    "xrtWsClientResultRef": "ConnectFuture.result",
+    "xrtWsClientResultConnection": "ConnectResult.info",
+    "xrtWsClientResultResponse": "ConnectResult.info",
+    "xrtWsClientResultTakeConnection": "ConnectResult.takeConnection",
+    "xrtWsClientResultTakeResponse": "ConnectResult.takeResponse",
+}
+
+
 def shortest_paths(graph, public, expected):
     queue = deque()
     for label in sorted(public):
@@ -158,7 +176,7 @@ def shortest_paths(graph, public, expected):
     return mapping
 
 
-def trace(sources, code, expected, required=None):
+def trace(sources, code, expected, required=None, adapters=None):
     """Follow each native function from a public entry, checking specific overload families when requested."""
     graph = native_graph(code)
     public, methods = entries(sources)
@@ -169,7 +187,16 @@ def trace(sources, code, expected, required=None):
     for symbol, entry in (required or {}).items():
         if entry not in public or symbol not in expected:
             raise ValueError(f"missing public route for {symbol} through {entry}")
-        route = shortest_paths(graph, {entry}, expected).get(symbol)
+        # Overloads have a single xlang name. If a dispatcher routes by
+        # argument shape, insist on the matching C adapter for each path.
+        adapter = (adapters or {}).get(symbol)
+        if adapter:
+            if adapter not in methods[entry]:
+                raise ValueError(f"missing adapter {adapter} for {entry}")
+            tail = shortest_paths(graph, {adapter}, expected).get(symbol)
+            route = [entry, *tail] if tail else None
+        else:
+            route = shortest_paths(graph, {entry}, expected).get(symbol)
         if not route:
             raise ValueError(f"unreachable {symbol} through {entry}")
         mapping[symbol] = route
@@ -191,6 +218,9 @@ def audit(package, sdk, baseline=BASELINE):
         count, peers = 134, (package.parent / "xhttp",)
     elif name == "xhttp-client":
         count, peers = 87, (package.parent / "xhttp", package.parent / "xhttp-policy")
+    elif name == "xws-client":
+        count = 17
+        peers = tuple(package.parent / dep for dep in ("xhttp", "xhttp-policy", "xhttp-client", "xws"))
     else:
         raise ValueError(f"unsupported HTTP package {name}")
     module = name.replace("-", "_")
@@ -205,7 +235,10 @@ def audit(package, sdk, baseline=BASELINE):
         raise ValueError(f"unexpected {name} declaration boundary or count")
     sources = {path: (package / path).read_text("utf8") for path in artifact["xlSources"]}
     code = preprocess(package, artifact, sdk.resolve(), implementation=f"native/{module}.c", peers=peers)
-    mapping = trace(sources, code, expected, CLIENT_ENTRIES if name == "xhttp-client" else None)
+    required = {"xhttp-client": CLIENT_ENTRIES, "xws-client": WS_CLIENT_ENTRIES}
+    adapters = {"xrtWsConnect": "xl6XwsClientConnect",
+                "xrtWsConnectRequest": "xl6XwsClientConnectRequest"} if name == "xws-client" else None
+    mapping = trace(sources, code, expected, required.get(name), adapters)
     return dict(revision=lock["revision"], mapping=mapping, functions=len(mapping),
                 scope="Static source reachability including function references, callbacks and cleanup. "
                       "This does not establish behavior or runtime coverage.")

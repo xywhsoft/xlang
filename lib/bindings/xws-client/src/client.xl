@@ -15,7 +15,52 @@ extern "xl6XwsDropUnpublished" @header("xlang_xws_client.h") @no_raise @nonblock
 extern "xl6XwsClientResponseDrop" @header("xlang_xws_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropResponse(xhttp.HttpResponse response)
 extern "xl6XwsClientRequestDrop" @header("xlang_xws_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropRequest(xhttp.HttpRequest request)
 
+export extern "const xwsclienthandshake*" class Handshake @header("xlang_xws_client_future.h") @lifetime("callback")
+    native point handle
+    extern "xl6XwsNegotiatedProtocol" @no_raise @c_result("text_view") func protocol() as string?
+    extern "xl6XwsNegotiatedCompression" @no_raise get compressed() as bool
+    extern "xl6XwsNegotiatedDeflate" @no_raise @c_output(1) func deflate() as ws.DeflateNegotiation
+end
+
+export extern "XL6XwsResultInfo" struct ResultInfo @header("xlang_xws_client_future.h")
+    bool HasConnection
+    c_ushort ResponseStatus
+end
+
+extern "xl6XwsClientCancelUnpublished" @header("xlang_xws_client_future.h") @no_raise @nonblocking @c_result("local_drop") func _dropClientFuture(ConnectFuture future)
+extern "xrtWsClientResultDestroy" @header("xlang_xws_client_future.h") @no_raise @nonblocking @c_result("local_drop") func _dropClientResult(ConnectResult result)
+
+export extern "xfuture*" class ConnectFuture @header("xlang_xws_client_future.h") @lifetime("owned") @policy("xl6XwsClientFuturePolicy")
+    native point handle
+    extern "xl6XwsFutureState" @no_raise @c_const(0) get state() as c_int
+    extern "xl6XwsFutureWait" @no_raise func waitFor(int64 milliseconds=-1) as c_int
+    extern "xl6XwsFutureCancel" @no_raise func cancel() as bool
+    extern "xl6XwsRaiseFutureError" @no_raise @c_const(0) @c_result("bool_status") func raiseCause()
+    extern "xl6XwsConnectFutureInfo" @no_raise @c_const(0) @c_output(1,0) func info() as ResultInfo
+    extern "xl6XwsConnectFutureResult" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropClientResult) func result() as ConnectResult?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xwsclientresult*" class ConnectResult @header("xlang_xws_client_future.h") @lifetime("owned") @policy("xl6XwsClientResultPolicy")
+    native point handle
+    extern "xl6XwsClientResultRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropClientResult) func retain() as ConnectResult
+    extern "xl6XwsClientResultRead" @no_raise @c_const(0) @c_output(1,0) func info() as ResultInfo
+    extern "xl6XwsResultTakeConnection" @no_raise @c_result("owned_view") @factory(1,0,_dropConnection) func takeConnection() as ws.Connection?
+    extern "xl6XwsResultTakeResponse" @no_raise @c_result("owned_view") @factory(1,0,_dropResponse) func takeResponse() as xhttp.HttpResponse?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
 export class Client
+    static extern "xl6XwsVisitHandshake" @header("xlang_xws_client_future.h") @no_raise @c_const(0) @c_bytes_view(1) @c_ref(2) @c_text_view(3) @c_sync_callback(4,-1,0,"last","xlang_xws_client_future.h") func check(xhttp.HttpResponse response, bytes key, ClientConfig config, string protocols, func(Handshake) as bool visit) as bool
+    static extern "xl6XwsClientPrepare" @header("xlang_xws_client_future.h") @no_raise @c_text_view(0) @c_ref(1) @c_text_view(2) @c_result("owned_view") @factory(3,0,_dropRequest) func prepare(string url, ClientConfig config, string protocols="") as xhttp.HttpRequest
+    static extern "xl6XwsClientPrepareRequest" @header("xlang_xws_client_future.h") @no_raise @c_const(0) @c_ref(1) @c_text_view(2) @c_result("owned_view") @factory(3,0,_dropRequest) func prepare(xhttp.HttpRequest request, ClientConfig config, string protocols="") as xhttp.HttpRequest
+
+    static extern "xl6XwsConnectAsync" @header("xlang_xws_client_future.h") @no_raise @c_text_view(1) @c_ref(2) @c_text_view(3) @c_result("owned_view") @factory(4,0,_dropClientFuture) func connectAsync(http.HttpClient client, string url, ClientConfig config, string protocols="") as ConnectFuture
+    static extern "xl6XwsConnectRequestAsync" @header("xlang_xws_client_future.h") @no_raise @c_const(1) @c_ref(2) @c_text_view(3) @c_result("owned_view") @factory(4,0,_dropClientFuture) func connectAsync(http.HttpClient client, xhttp.HttpRequest request, ClientConfig config, string protocols="") as ConnectFuture
+
+    static extern "xl6XwsConnectSync" @header("xlang_xws_client_future.h") @no_raise @c_text_view(1) @c_ref(2) @c_text_view(3) @c_result("owned_view") @factory(4,0,_dropClientResult) func connectSync(http.HttpClient client, string url, ClientConfig config, string protocols="") as ConnectResult
+    static extern "xl6XwsConnectRequestSync" @header("xlang_xws_client_future.h") @no_raise @c_const(1) @c_ref(2) @c_text_view(3) @c_result("owned_view") @factory(4,0,_dropClientResult) func connectSync(http.HttpClient client, xhttp.HttpRequest request, ClientConfig config, string protocols="") as ConnectResult
+
     static extern "xl6XwsClientConfigInit" @header("xlang_xws_client.h") @no_raise @c_output(0) func defaults() as ClientConfig
     static extern "xl6XwsClientRequest" @header("xlang_xws_client.h") @no_raise @c_text_view(0) @c_result("owned_view") @factory(1,0,_dropRequest) func request(string url) as xhttp.HttpRequest
 

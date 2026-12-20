@@ -1,0 +1,68 @@
+// xl run lib/bindings/xws-client/examples/connect_synchronously.xl
+// 预期输出 online。把本机对端放到独立任务中，在主线程同步等待握手。
+import "xhttp-client" as http
+import "xws-client" as websocket
+import "xws" as ws
+from "loopback_peer.xl" import requestHead, switchProtocol, receive
+
+func serve(TcpListener listener) as int
+    auto peer = listener.accept(5000)
+    try
+        assert peer.send(switchProtocol(requestHead(peer), "events.v1")) == NetStatus.ok
+        assert receive(peer, WsOpcode.text) == b"online"
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func exchange(http.HttpClient client, TcpListener listener)
+    auto server = task.spawn(serve, listener)
+    string url = "ws://127.0.0.1:" + string(listener.localAddress().port) + "/events"
+    auto request = websocket.Client.request(url)
+    assert request.addHeader(b"X-Channel", b"events")
+    try
+        auto result = websocket.Client.connectSync(client, request, websocket.Client.defaults(), "events.v1")
+        auto connection = result.takeConnection()
+        result.close()
+        if connection == null then throw RuntimeError "missing connection" end
+        try
+            auto sent = connection.textAsync("online")
+            try
+                assert sent.waitFor(5000) == ws.XWAIT_OK
+                sent.raiseCause()
+            finally
+                sent.close()
+            end
+            assert server.wait()
+            println("online")
+        finally
+            if connection.state != ws.XWS_CONN_CLOSED then connection.abort() end
+            connection.close()
+        end
+    finally
+        request.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto httpClient = http.HttpClient.open(engine)
+            try
+                exchange(httpClient, listener)
+            finally
+                httpClient.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

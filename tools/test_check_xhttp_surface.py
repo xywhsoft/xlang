@@ -26,6 +26,29 @@ end
             with self.assertRaisesRegex(ValueError, "Slot.startTls"):
                 trace({"src/demo.xl": changed}, code, expected, required)
 
+    def test_websocket_overloads_use_distinct_adapters(self):
+        language = """
+export class Client
+    static extern "byUrl" func connect(string url)
+    static extern "byRequest" func connect(Request request)
+end
+"""
+        native = """
+void dispatch(void) { if (request) xrtWsConnectRequest(); else xrtWsConnect(); }
+void byUrl(void) { dispatch(); }
+void byRequest(void) { dispatch(); }
+"""
+        adapters = {"xrtWsConnect": "byUrl", "xrtWsConnectRequest": "byRequest"}
+        required = dict.fromkeys(adapters, "Client.connect")
+        routes = trace({"client": language}, native, set(adapters), required, adapters)
+        for symbol, adapter in adapters.items():
+            self.assertEqual(routes[symbol][1], adapter)
+            with self.assertRaisesRegex(ValueError, "missing adapter"):
+                trace({"client": language.replace(adapter, "other")}, native, set(adapters), required, adapters)
+        with self.assertRaisesRegex(ValueError, "unreachable"):
+            trace({"client": language}, native.replace("byUrl(void) { dispatch();", "byUrl(void) {"),
+                  set(adapters), required, adapters)
+
     def test_cache_callback_has_public_creator(self):
         language = """
 export extern "xhttpcache*" class Cache

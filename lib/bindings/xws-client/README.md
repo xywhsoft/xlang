@@ -17,3 +17,31 @@ xl run lib/bindings/xws-client/examples/send_fragments.xl
 ```
 
 示例输出 `hello, WebSocket`。客户端在消息结束回调内用 `xws.WriterView` 发送文本分片，回环对端检查首帧、Continuation 和 FIN 后再拼接正文。
+
+## 自行发送握手请求
+
+[检查升级响应](examples/verify_upgrade.xl)使用 `Client.prepare(url, config, protocols)` 生成完整请求，并从 `Sec-WebSocket-Key` 头取得核对响应所需的值。`Client.prepare(request, config, protocols)` 返回副本，保留原请求的自定义头。两种调用都由调用者关闭新请求。
+
+`Client.check(response, key, config, protocols, visit)` 使用发送时的配置核对状态码、Accept、子协议和扩展协商。检查未通过时抛出错误，不会进入回调。通过检查后，函数返回回调的布尔结果。回调内可读取 `Handshake.protocol()`、`compressed` 和 `deflate()`。要在回调外使用子协议，请保存返回的字符串。
+
+## 等待连接建立
+
+以下两个范例都使用回环端口。它们适合握手后主动发送数据的场景。需要接收消息或观察关闭事件时，使用上文带事件回调的 `Client.connect`，这样握手时已经到达的首帧也会交给消息处理函数。
+
+```powershell
+xl run lib/bindings/xws-client/examples/connect_with_future.xl
+xl run lib/bindings/xws-client/examples/connect_synchronously.xl
+```
+
+[异步连接](examples/connect_with_future.xl)输出 `101 ready`。`Client.connectAsync` 接受 URL 或自定义请求。调用 `waitFor` 等待结束，检查 `state` 并用 `raiseCause()` 取得失败原因。超时后仍可继续等待或显式调用 `cancel()`。关闭 Future 释放当前引用。需要取消挂起的握手时应先请求取消。
+
+[同步连接](examples/connect_synchronously.xl)输出 `online`。`Client.connectSync` 直接返回 `ConnectResult`。调用同步连接和阻塞等待时请避开网络 Worker。
+
+## 观察和取走资源
+
+- 成功后用 `future.info()` 取得当前快照，读取 `HasConnection` 和 `ResponseStatus`。尚未成功时该方法抛出错误。读取快照不创建结果句柄。
+- `future.result()` 在未完成、失败或已取消时返回 `null`。成功时每次调用产生一个需要关闭的结果引用。`result.retain()` 可增加独立引用。
+- 所有引用共享同一份连接和响应。分别调用 `takeConnection()`、`takeResponse()` 转移所有权，再次取走同一资源会得到 `null`。此后新快照的相应字段为 `false` 或 `0`，已有快照保持原值。
+- 取走的连接和响应需要调用者各自关闭。未取走的对象由最后一个结果引用释放，Future 自身也会持有结果。
+
+[性能范例](bench/future_workload.xl)在关闭网络引擎后，比较 Future 状态、结果获取、状态快照、结果保留和配置初始化。配套的 [C 对照](bench/future_reference.c) 和 [运行工具](../../../tools/check_xws_client_bench.py) 会核对两种执行顺序、静态与动态包选择、输出和堆计数。

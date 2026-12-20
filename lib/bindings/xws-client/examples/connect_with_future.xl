@@ -1,0 +1,66 @@
+// xl run lib/bindings/xws-client/examples/connect_with_future.xl
+// 预期输出 101 ready。Future 负责等待握手，取走连接后可独立发送。
+import "xhttp-client" as http
+import "xws-client" as websocket
+import "xws" as ws
+from "loopback_peer.xl" import requestHead, switchProtocol, receive
+
+func exchange(http.HttpClient client, TcpListener listener)
+    string url = "ws://127.0.0.1:" + string(listener.localAddress().port) + "/status"
+    auto future = websocket.Client.connectAsync(client, url, websocket.Client.defaults(), "status.v1")
+    try
+        auto peer = listener.accept(5000)
+        try
+            assert peer.send(switchProtocol(requestHead(peer), "status.v1")) == NetStatus.ok
+            assert future.waitFor(5000) == http.XWAIT_OK
+            future.raiseCause()
+            // 只读状态时直接取得快照。需要取走连接时才取得独立的结果引用。
+            auto info = future.info()
+            auto result = future.result()
+            if result == null then throw RuntimeError "missing connection result" end
+            auto connection = result.takeConnection()
+            result.close()
+            if connection == null then throw RuntimeError "missing connection" end
+            try
+                auto sent = connection.textAsync("ready")
+                try
+                    assert sent.waitFor(5000) == ws.XWAIT_OK
+                    sent.raiseCause()
+                    assert receive(peer, WsOpcode.text) == b"ready"
+                    println(info.ResponseStatus, "ready")
+                finally
+                    sent.close()
+                end
+            finally
+                connection.abort()
+                connection.close()
+            end
+        finally
+            peer.close()
+        end
+    finally
+        future.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto httpClient = http.HttpClient.open(engine)
+            try
+                exchange(httpClient, listener)
+            finally
+                httpClient.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end
