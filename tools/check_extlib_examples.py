@@ -60,6 +60,7 @@ OFFLINE = {
         'product_picker': 'Lighting-10042',
         'label_clip': 'Label clip 320x90 at 24,40',
         'price_fit': 'Price label $1,249.95 at 26 px',
+        'zone_sign': 'Signs A B C and aisle numbers ready',
         'bin_label': 'Shelf labels A-17 through D-17 ready',
         'zone_font': 'Zone font covers A B C, missing D',
         'shipping_labels': '3 orders, 6 labels',
@@ -243,6 +244,8 @@ def offline_cases(root, selected=None):
 def fixtures(folder, stem):
     if folder.name == 'yaml' and stem == 'route_files':
         yield 'YAML_ROUTES', folder / 'examples/route_files.yaml'
+    if folder.name == 'imgui' and stem == 'zone_sign':
+        yield 'IMGUI_COLLECTION', folder / 'test/fixtures/labels.ttc'
     if folder.name == 'imgui' and stem == 'bin_label':
         yield 'IMGUI_PRIMARY', folder / 'test/fixtures/metadata_cid.otf'
     if folder.name == 'imgui' and stem in ('zone_font', 'bin_label'):

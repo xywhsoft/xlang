@@ -26,6 +26,32 @@ extern "xl_imgui_load_font" @no_raise @c_span(0,"const char*","size_t") func _lo
 
 extern "xl_imgui_merge_font" @no_raise @c_span(2,"const char*","size_t") func _mergeFont(c_uint id, c_int pixels, bytes data, c_int builtin) as c_int
 
+extern "xl_imgui_attach_face" @header("imgui_widgets.h") @no_raise @c_array_group(3,3,1,"int",4) @c_array_input(3,0,"const int*","value") @c_span(5,"const char*","size_t") func _attachFace(c_uint id, c_int pixels, c_int face, array<c_int> ranges, int count, bytes data) as c_uint
+extern "xl_imgui_glyph_source" @no_raise func _glyphSource(point handle, c_ushort codepoint) as c_int
+
+export class FontSource
+    bytes data
+    c_int faceIndex
+    array<c_int> exclusions
+
+    create(bytes data, int faceIndex=0)
+        if faceIndex < 0 or faceIndex > 2147483647 then throw ValueError "Invalid ImGui face index" end
+        self.data = data
+        self.faceIndex = c_int(faceIndex)
+        self.exclusions = []
+    end
+
+    // Dear ImGui copies up to 32 inclusive pairs followed by a zero terminator.
+    func exclude(int first, int last)
+        if first < 1 or first > last or last > 65535 or (first <= 57343 and last >= 55296) then
+            throw ValueError "Invalid ImGui glyph exclusion"
+        end
+        if self.exclusions.length >= 64 then throw ValueError "Too many ImGui glyph exclusions" end
+        self.exclusions.append(c_int(first))
+        self.exclusions.append(c_int(last))
+    end
+end
+
 class NamedFont
     string name
     c_uint id
@@ -465,9 +491,8 @@ export class Context
         return self.namedFonts[i]
     end
 
-    // The caller must supply trusted TTF or OTF data. Each entry belongs to
-    // one context, and retains an atlas ID instead of a borrowed ImFont*.
-    func loadTrustedFont(string name, bytes data, int pixels)
+    // Reserve the managed slot before creating an atlas-owned object.
+    private func reserveFont(string name, int pixels) as NamedFont
         self.makeCurrent()
         if self.active then throw RuntimeError "Load fonts between ImGui frames" end
         if pixels < 8 or pixels > 64 then throw ValueError "Expected a font size of 8..64 pixels" end
@@ -483,13 +508,45 @@ export class Context
             slot = self.namedFonts.length
             self.namedFonts.append(NamedFont())
         end
-        auto entry = self.namedFonts[slot]
-        c_uint id = _loadFont(data, c_int(pixels))
+        return self.namedFonts[slot]
+    end
+
+    private func registerFont(NamedFont entry, string name, int pixels, c_uint id)
         if id == 0 then throw ValueError "Unable to load ImGui font data" end
         entry.name = name
         entry.id = id
         entry.pixels = pixels
         self.draw = null
+    end
+
+    // The caller must supply trusted TTF or OTF data. Each entry belongs to
+    // one context, and retains an atlas ID instead of a borrowed ImFont*.
+    func loadTrustedFont(string name, bytes data, int pixels)
+        auto entry = self.reserveFont(name, pixels)
+        self.registerFont(entry, name, pixels, _loadFont(data, c_int(pixels)))
+    end
+
+    func loadTrustedFaces(string name, array<FontSource> sources, int pixels, bool includeDefault=false)
+        if sources.length == 0 then throw ValueError "Expected a primary ImGui face" end
+        auto entry = self.reserveFont(name, pixels)
+        bool ready = false
+        try
+            for i in range(sources.length)
+                auto source = sources[i]
+                auto id = _attachFace(entry.id, c_int(pixels), source.faceIndex, source.exclusions, source.exclusions.length, source.data)
+                if i == 0 then
+                    self.registerFont(entry, name, pixels, id)
+                elseif id == 0 then
+                    throw ValueError "Unable to add ImGui fallback face"
+                end
+            end
+            if includeDefault and _mergeFont(entry.id, c_int(pixels), b"", 1) == 0 then
+                throw RuntimeError "Unable to add ImGui default fallback"
+            end
+            ready = true
+        finally
+            if not ready and entry.id != 0 then self.removeFont(name) end
+        end
     end
 
     // Sources are searched in order. The whole stack is owned by a single
@@ -532,13 +589,22 @@ export class Context
         return handle != null
     end
 
-    func fontHasGlyph(string name, int codepoint) as bool
+    private func glyphLookup(string name, int codepoint) as point
         self.makeCurrent()
         if codepoint < 0 or codepoint > 65535 or (codepoint >= 55296 and codepoint <= 57343) then
             throw ValueError "Expected a Unicode scalar in this ImGui build's 16-bit range"
         end
-        auto entry = self.namedFont(name)
-        return ImFont_IsGlyphInFont(ImFont(entry.checked()), c_ushort(codepoint))
+        return self.namedFont(name).checked()
+    end
+
+    func fontHasGlyph(string name, int codepoint) as bool
+        auto handle = self.glyphLookup(name, codepoint)
+        return ImFont_IsGlyphInFont(ImFont(handle), c_ushort(codepoint))
+    end
+
+    func fontGlyphSource(string name, int codepoint) as int
+        auto handle = self.glyphLookup(name, codepoint)
+        return _glyphSource(handle, c_ushort(codepoint))
     end
 
     func withNamedFont(string name, FontAction body)

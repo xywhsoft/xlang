@@ -45,6 +45,26 @@ def libusb_windows_heap(library):
     return None
 
 
+def imgui_collection(fixtures):
+    """Combine the two padded project fonts so face selection changes the outline of A."""
+    from struct import pack, pack_into, unpack_from
+
+    data = bytearray(pack('>4s4I', b'ttcf', 0x10000, 2, 0, 0))
+    for index, name in enumerate(('metadata_cid.otf', 'metrics_fixture.ttf')):
+        font = bytearray((fixtures / name).read_bytes())
+        base = len(data)
+        pack_into('>I', data, 12 + 4 * index, base)
+        for i in range(unpack_from('>H', font, 4)[0]):
+            entry = 12 + 16 * i
+            offset = unpack_from('>I', font, entry + 8)[0]
+            if font[entry:entry + 4] == b'head':
+                pack_into('>I', font, offset + 8, 0)  # No standalone font checksum inside a collection.
+            pack_into('>I', font, entry + 8, base + offset)
+        data.extend(font)
+        data.extend(bytes(-len(data) % 4))
+    (fixtures / 'labels.ttc').write_bytes(data)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('name', choices=('mongodb', 'mysql', 'rabbitmq', 'freetype',
@@ -324,7 +344,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.23.0', 'libusb': '2.19.0', 'pdf': '2.15.0', 'rabbitmq': '2.17.0',
                         'sciter': '2.29.0', 'webview': '2.11.0', 'mysql': '2.18.0', 'glad': '2.1.2',
-                        'imgui': '2.15.0', 'mongodb': '2.23.0', 'jieba': '2.12.0'}
+                        'imgui': '2.16.0', 'mongodb': '2.23.0', 'jieba': '2.12.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.7.0' if len(glad_extensions) == 619 else
                                     '2.4.2' if glad_extensions else '2.3.2')
@@ -424,6 +444,7 @@ def main():
         (package / 'test/fixtures').mkdir(exist_ok=True)
         shutil.copy2(fixture.with_name('metadata_cid.otf'), package / 'test/fixtures/metadata_cid.otf')
         shutil.copy2(fixture, package / 'test/fixtures/metrics_fixture.ttf')
+        imgui_collection(package / 'test/fixtures')
         manifest['artifact']['xlSources'].append('src/binding.xl')
         manifest['coverage']['tests'].extend(('examples/widgets.xl', 'test/abi.xl',
                                               'test/input.xl', 'test/lifetime.xl', 'test/draw.xl',
@@ -443,12 +464,13 @@ def main():
                                               'test/draw_bounds.xl', 'examples/label_clip.xl', 'test/fonts.xl',
                                               'test/font_lifetime.xl', 'test/font_remove.xl', 'examples/price_fit.xl',
                                               'test/font_stack.xl', 'test/font_stack_errors.xl',
-                                              'examples/bin_label.xl',
+                                              'examples/bin_label.xl', 'examples/zone_sign.xl',
+                                              'test/font_faces.xl', 'test/font_faces_errors.xl',
                                               'test/font_data.xl', 'test/font_data_errors.xl',
                                               'test/font_data_remove.xl', 'examples/zone_font.xl'))
         if args.imgui_desktop:
             manifest['coverage']['tests'].extend(('examples/desktop.xl', 'test/desktop.xl', 'test/desktop_clip.xl',
-                                                  'test/desktop_font_stack.xl',
+                                                  'test/desktop_font_stack.xl', 'test/desktop_font_faces.xl',
                                                   'test/desktop_fonts.xl', 'test/desktop_font_data.xl',
                                                   'examples/replenishment.xl',
                                                   'examples/palette.xl',

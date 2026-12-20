@@ -1,0 +1,56 @@
+import imgui
+
+// Measure the white area of a single glyph in a black square.
+func area(imgui.Context ctx, string font, string glyph) as int
+    assert ctx.desktopFrame()
+    ctx.beginWindow("Readback", 200, 130)
+    ctx.withNamedFont(font, func()
+        auto fg = imgui.ImGui_GetForegroundDrawList()
+        auto white = imgui.ImGui_ColorConvertFloat4ToU32(imgui.vec4(1, 1, 1, 1))
+        auto black = imgui.ImGui_ColorConvertFloat4ToU32(imgui.vec4(0, 0, 0, 1))
+        imgui.ImDrawList_AddRectFilled(fg, imgui.vec2(0, 0), imgui.vec2(80, 80), black)
+        imgui.ImDrawList_AddText(fg, imgui.vec2(10, 10), white, glyph)
+    end)
+    ctx.endWindow()
+    ctx.drawDesktop(0, 0, 0)
+    auto frame = ctx.drawSnapshot()
+    int pixels = 0
+    for y in range(28)
+        for x in range(24)
+            int sx = int((10.5 + x) * frame.scaleX)
+            int sy = int((10.5 + y) * frame.scaleY)
+            if ctx.desktopPixel(sx, sy) > 8421504 then pixels += 1 end
+        end
+    end
+    ctx.presentDesktop()
+    return pixels
+end
+
+func main(...)
+    auto ctx = imgui.Context()
+    try
+        auto primary = file.readBytes(env.get("XLANG_IMGUI_PRIMARY") ?? "")
+        auto secondary = file.readBytes(env.get("XLANG_IMGUI_FONT") ?? "")
+        ctx.openDesktop(320, 200, "Font sources", false)
+        ctx.loadTrustedFont("triangle", primary, 28)
+        ctx.loadTrustedFont("rectangle", secondary, 28)
+        int a = area(ctx, "triangle", "A")
+        int other = area(ctx, "rectangle", "A")
+        int b = area(ctx, "rectangle", "B")
+        assert a > 0 and other > a and b > 0
+        auto ttc = file.readBytes(env.get("XLANG_IMGUI_COLLECTION") ?? "")
+        auto regular = imgui.FontSource(ttc, 1)
+        auto mark = imgui.FontSource(ttc, 0)
+        ctx.loadTrustedFaces("both", [regular, mark], 28)
+        assert area(ctx, "both", "A") == other
+        regular.exclude(65, 65)
+        ctx.loadTrustedFaces("custom", [regular, mark], 28)
+        assert area(ctx, "custom", "A") == a
+        assert area(ctx, "custom", "B") == b
+        assert ctx.removeFont("custom")
+        assert area(ctx, "both", "A") == other
+    finally
+        ctx.close()
+    end
+    println("ImGui desktop collection pixels ok")
+end

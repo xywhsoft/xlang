@@ -1,0 +1,92 @@
+import imgui
+
+func invalid(imgui.FontAction action)
+    bool caught = false
+    try
+        action()
+    catch ValueError error
+        caught = true
+    end
+    assert caught
+end
+
+func blocked(imgui.FontAction action)
+    bool caught = false
+    try
+        action()
+    catch RuntimeError error
+        caught = true
+    end
+    assert caught
+end
+
+func main(...)
+    auto ctx = imgui.Context()
+    try
+        auto data = file.readBytes(env.get("XLANG_IMGUI_COLLECTION") ?? "")
+        auto single = file.readBytes(env.get("XLANG_IMGUI_FONT") ?? "")
+        auto keep = imgui.FontSource(data, 0)
+        auto second = imgui.FontSource(data, 1)
+        ctx.loadTrustedFaces("keep", [keep], 24)
+        array<imgui.FontSource> empty = []
+        invalid(func()
+            ctx.loadTrustedFaces("bad", empty, 24)
+        end)
+        invalid(func()
+            ctx.loadTrustedFont("bad", data, 24)
+        end)
+        invalid(func()
+            ctx.loadTrustedFaces("keep", [second], 24)
+        end)
+        invalid(func()
+            auto unused = imgui.FontSource(data, -1)
+        end)
+        auto truncated = string.bytes("ttcf\0\x01\0\0\0\0\0\x02" + string.repeat("x", 128))
+        for bad in [imgui.FontSource(data, 2), imgui.FontSource(single, 1), imgui.FontSource(truncated, 1)]
+            invalid(func()
+                ctx.loadTrustedFaces("bad", [bad], 24)
+            end)
+            invalid(func()
+                ctx.loadTrustedFaces("bad", [keep, second, bad], 24, true)
+            end)
+            assert not ctx.removeFont("bad") and ctx.fontGlyphSource("keep", 65) == 0
+        end
+        for start in [0, -1, 67, 65536]
+            invalid(func()
+                second.exclude(start, 66)
+            end)
+        end
+        invalid(func()
+            second.exclude(55295, 57344)
+        end)
+        invalid(func()
+            second.exclude(65, 65536)
+        end)
+        second.exclusions.append(c_int(65))
+        invalid(func()
+            ctx.loadTrustedFaces("bad", [second], 24)
+        end)
+        for i in range(32)
+            keep.exclude(1, 1)
+        end
+        invalid(func()
+            keep.exclude(2, 2)
+        end)
+        invalid(func()
+            ctx.fontGlyphSource("keep", 55296)
+        end)
+        ctx.loadTrustedFaces("bad", [keep], 24)
+        ctx.newFrame(320, 220)
+        blocked(func()
+            ctx.loadTrustedFaces("late", [keep], 24)
+        end)
+        ctx.render()
+        assert ctx.removeFont("bad")
+        blocked(func()
+            ctx.fontGlyphSource("bad", 65)
+        end)
+    finally
+        ctx.close()
+    end
+    println("ImGui collection rollback ok")
+end

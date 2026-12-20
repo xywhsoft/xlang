@@ -1,4 +1,5 @@
 #include <imgui.h>
+#include <imgui_internal.h>
 #include <climits>
 #include <cstdint>
 #include <cstring>
@@ -43,19 +44,32 @@ static uint32_t font_u32(const unsigned char* data)
            (uint32_t(data[2]) << 8) | uint32_t(data[3]);
 }
 
-// Catch accidental truncation before passing a trusted single-face SFNT to
-// stb_truetype. This directory check cannot validate individual glyphs.
-static bool has_font_directory(const unsigned char* data, size_t length)
+// This checks the selected directory, not individual glyphs. Tables in
+// a collection use absolute file offsets even when several faces share them.
+static bool has_font_directory(const unsigned char* data, size_t length, int face, bool collections)
 {
-    if (!data || length <= 100 || length > INT_MAX) return false;
-    uint32_t version = font_u32(data);
+    if (!data || length <= 100 || length > INT_MAX || face < 0) return false;
+    size_t start = 0;
+    if (!std::memcmp(data, "ttcf", 4)) {
+        if (!collections) return false;
+        uint32_t format = font_u32(data + 4);
+        if (format != 0x00010000 && format != 0x00020000) return false;
+        uint32_t faces = font_u32(data + 8);
+        if (faces > (length - 12) / 4 || unsigned(face) >= faces) return false;
+        start = font_u32(data + 12 + size_t(face) * 4);
+        if (start < 12 + faces * 4 || start > length - 12) return false;
+    } else if (face != 0) {
+        return false;
+    }
+    const unsigned char* directory = data + start;
+    uint32_t version = font_u32(directory);
     if (version != 0x00010000 && version != 0x74727565 && version != 0x4f54544f) return false;
-    unsigned count = unsigned(data[4]) * 256 + data[5];
-    if (count > (length - 12) / 16) return false;
+    unsigned count = unsigned(directory[4]) * 256 + directory[5];
+    if (count > (length - start - 12) / 16) return false;
     bool cmap = false, head = false, hhea = false, hmtx = false, maxp = false;
     bool glyf = false, loca = false, cff = false;
     for (unsigned i = 0; i < count; ++i) {
-        const unsigned char* table = data + 12 + i * 16;
+        const unsigned char* table = directory + 12 + i * 16;
         size_t offset = font_u32(table + 8), size = font_u32(table + 12);
         if (offset > length || size > length - offset) return false;
         if (!std::memcmp(table, "cmap", 4) && size >= 12) cmap = true;
@@ -70,40 +84,81 @@ static bool has_font_directory(const unsigned char* data, size_t length)
     return cmap && head && hhea && hmtx && maxp && (cff || (glyf && loca));
 }
 
-XL_EXPORT unsigned int xl_imgui_load_font(const char* data, size_t length, int pixels)
+// A zero id starts a new font. All other sources are attached before its
+// first use. Dear ImGui 1.92.5 duplicates both borrowed arrays in AddFont.
+static unsigned int attach_face(unsigned id, int pixels, int face, const int* ranges, int count,
+                                const char* data, size_t length, bool collections)
 {
     ImFontAtlas* atlas = ImGui::GetIO().Fonts;
-    if (atlas->Locked || pixels < 8 || pixels > 64 ||
-        !has_font_directory(reinterpret_cast<const unsigned char*>(data), length)) return 0;
+    if (atlas->Locked || pixels < 8 || pixels > 64 || count < 0 || count > 64 ||
+        (count % 2) || (count && !ranges) ||
+        !has_font_directory(reinterpret_cast<const unsigned char*>(data), length, face, collections)) return 0;
+    ImWchar exclude[65] = {};
+    for (int i = 0; i < count; i += 2) {
+        int first = ranges[i], last = ranges[i + 1];
+        if (first < 1 || last > 0xffff || first > last || (first <= 0xdfff && last >= 0xd800))
+            return 0;
+        exclude[i] = ImWchar(first);
+        exclude[i + 1] = ImWchar(last);
+    }
+    auto* target = id ? static_cast<ImFont*>(xl_imgui_find_font(id, pixels)) : nullptr;
+    if (id && !target) return 0;
     if (atlas->Fonts.empty() && !atlas->AddFontDefault()) return 0;
     ImFontConfig config;
-    // In 1.92.5 AddFont duplicates a borrowed buffer before initializing the
-    // loader. Only the copy allocated by ImGui may outlive this call.
+    config.FontNo = unsigned(face);
+    config.MergeMode = target != nullptr;
+    config.DstFont = target;
+    config.GlyphExcludeRanges = count ? exclude : nullptr;
     config.FontDataOwnedByAtlas = false;
     ImFont* font = atlas->AddFontFromMemoryTTF(const_cast<char*>(data), int(length),
                                                float(pixels), &config);
-    return font ? font->FontId : 0;
+    return font && (!target || target == font) ? font->FontId : 0;
 }
 
-// Merge only while constructing a named font, before any glyphs are baked.
-// DstFont keeps the choice explicit even with other fonts in the same atlas.
+XL_EXPORT unsigned int xl_imgui_attach_face(unsigned id, int pixels, int face,
+                                            const int* ranges, int count, const char* data, size_t length)
+{
+    return attach_face(id, pixels, face, ranges, count, data, length, true);
+}
+
+XL_EXPORT unsigned int xl_imgui_load_font(const char* data, size_t length, int pixels)
+{
+    return attach_face(0, pixels, 0, nullptr, 0, data, length, false);
+}
+
 XL_EXPORT int xl_imgui_merge_font(unsigned int id, int pixels, const char* data, size_t length, int builtin)
 {
+    if (!id) return 0;
+    if (!builtin) return attach_face(id, pixels, 0, nullptr, 0, data, length, false) == id;
     ImFontAtlas* atlas = ImGui::GetIO().Fonts;
-    if (atlas->Locked || !id || pixels < 8 || pixels > 64) return 0;
+    if (atlas->Locked || pixels < 8 || pixels > 64) return 0;
     auto* target = static_cast<ImFont*>(xl_imgui_find_font(id, pixels));
     if (!target) return 0;
     ImFontConfig config;
     config.MergeMode = true;
     config.DstFont = target;
     config.SizePixels = float(pixels);
-    if (builtin) {
-        config.OversampleH = config.OversampleV = 1;
-        config.PixelSnapH = true;
-        return atlas->AddFontDefault(&config) == target;
+    config.OversampleH = config.OversampleV = 1;
+    config.PixelSnapH = true;
+    return atlas->AddFontDefault(&config) == target;
+}
+
+// IsGlyphInFont checks unfiltered source coverage. Mirror the 1.92.5
+// loader order and exclusions without baking a glyph or using fallback.
+XL_EXPORT int xl_imgui_glyph_source(void* handle, unsigned short code)
+{
+    auto* font = static_cast<ImFont*>(handle);
+    auto* atlas = font->OwnerAtlas;
+    ImWchar c = ImWchar(font->RemapPairs.GetInt(code, code));
+    for (int i = 0; i < font->Sources.Size; ++i) {
+        ImFontConfig* src = font->Sources[i];
+        bool skip = false;
+        for (const ImWchar* p = src->GlyphExcludeRanges; p && *p; p += 2)
+            if (p[0] <= c && c <= p[1]) { skip = true; break; }
+        if (skip) continue;
+        const ImFontLoader* loader = src->FontLoader ? src->FontLoader : atlas->FontLoader;
+        if (loader && loader->FontSrcContainsGlyph && loader->FontSrcContainsGlyph(atlas, src, c))
+            return i;
     }
-    if (!has_font_directory(reinterpret_cast<const unsigned char*>(data), length)) return 0;
-    config.FontDataOwnedByAtlas = false;
-    return atlas->AddFontFromMemoryTTF(const_cast<char*>(data), int(length),
-                                       float(pixels), &config) == target;
+    return -1;
 }

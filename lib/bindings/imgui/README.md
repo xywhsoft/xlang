@@ -157,7 +157,32 @@ ctx.render()
   用 `fontHasGlyph` 检查覆盖范围，`withNamedFont` 选择该条目。未覆盖的字符仍可能显示占位符。
 - 字节由图集复制。任一后备字体加载失败时，会移除本次新建的条目，原有条目保持可用。
   `removeFont(name)` 一次释放整组。需要调整顺序时，在帧之间移除并重新加载。
-- 这条接口按字形选择来源，复杂文字排版、集合字体中的字体索引以及手动排除字符范围仍需单独处理。
+- 需要从集合中选择字体或调整部分字符的来源时，用下面的 `loadTrustedFaces`。
+
+## 从字体集合制作分区标牌
+
+[分区标牌](examples/zone_sign.xl)使用包内两个测试字体组成的 `test/fixtures/labels.ttc`。
+将 `XLANG_IMGUI_COLLECTION` 指向它的绝对路径，运行 `xl run examples/zone_sign.xl`。
+标牌用三角形区分 A 区，B 和 C 沿用常规字体，数字由内置字体补齐。测试字体使用简化轮廓。
+
+```xl
+auto regular = imgui.FontSource(data, 1)
+regular.exclude(65, 65)
+auto mark = imgui.FontSource(data, 0)
+ctx.loadTrustedFaces("signs", [regular, mark], 32, true)
+assert ctx.fontGlyphSource("signs", 65) == 1
+```
+
+- 只接受可信的字体数据。集合索引从 0 开始，独立 TTF 或 OTF 只能使用索引 0。
+  先检查所选字体的表目录，底层 stb_truetype 仍要求字形等内部结构有效。
+- `exclude(first, last)` 让当前来源跳过闭区间，最多 32 段。端点为 1 到 65535，
+  区间不能包含代理码点。0 是上游的终止符。请在加载前设置，加载后更改不会影响已有图集。
+- 在帧之间调用 `loadTrustedFaces(name, sources, pixels, includeDefault=false)`。
+  每个来源各复制一份字体数据，同一集合中的多个来源也会分别占用内存。加载失败时撤销整个新条目。
+- `fontGlyphSource(name, codepoint)` 返回排除后首个可提供该字形的来源下标，
+  内置后备字体排在数组末尾，找不到时返回 -1。它不计缺字占位符、自动合成的省略号和栅格化失败。
+  `fontHasGlyph` 保留上游的原始覆盖查询，即使某个字符被排除也可能返回 true。
+- 当前使用 16 位 ImWchar。此功能不提供可变轴调节、复杂文字排版或彩色字形合成。
 
 ## 检查标签字体的字形
 

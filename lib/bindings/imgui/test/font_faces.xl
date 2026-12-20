@@ -1,0 +1,56 @@
+import imgui
+
+func prepare(imgui.Context ctx)
+    auto data = file.readBytes(env.get("XLANG_IMGUI_COLLECTION") ?? "")
+    auto mark = imgui.FontSource(data)
+    auto regular = imgui.FontSource(data, 1)
+    ctx.loadTrustedFaces("mark", [mark], 24)
+    ctx.loadTrustedFaces("regular", [regular], 24)
+    regular.exclude(65, 66)
+    regular.exclude(68, 69)
+    ctx.loadTrustedFaces("mixed", [regular, mark], 24)
+    mark.exclude(65, 65)
+    regular.exclude(67, 67)
+    ctx.loadTrustedFaces("filtered", [regular, mark], 24, true)
+end
+
+func main(...)
+    auto ctx = imgui.Context()
+    try
+        prepare(ctx)
+        assert ctx.fontGlyphSource("mark", 65) == 0
+        assert ctx.fontGlyphSource("mark", 66) == -1
+        assert ctx.fontGlyphSource("regular", 66) == 0
+        assert ctx.fontGlyphSource("mixed", 65) == 1
+        // IsGlyphInFont sees B even though the loader skips it.
+        assert ctx.fontHasGlyph("mixed", 66)
+        assert ctx.fontGlyphSource("mixed", 66) == -1
+        assert ctx.fontGlyphSource("mixed", 67) == 0
+        for code in [65, 66, 67, 68, 69]
+            assert ctx.fontGlyphSource("filtered", code) == 2
+        end
+        assert ctx.fontGlyphSource("filtered", 20013) == -1
+        auto ttf = file.readBytes(env.get("XLANG_IMGUI_FONT") ?? "")
+        auto one = imgui.FontSource(ttf)
+        for i in range(32)
+            one.exclude(65 + i, 65 + i)
+        end
+        ctx.loadTrustedFaces("limit", [one], 24)
+        assert ctx.fontGlyphSource("limit", 65) == -1
+        ctx.loadTrustedFont("single", ttf, 24)
+        assert ctx.fontGlyphSource("single", 65) == 0
+        assert ctx.removeFont("mark") and ctx.removeFont("regular")
+        ctx.newFrame(420, 270)
+        ctx.beginWindow("Collections", 350, 210)
+        ctx.withNamedFont("mixed", func()
+            ctx.text("AC")
+        end)
+        ctx.endWindow()
+        assert ctx.render().vertices > 0
+        assert ctx.fontGlyphSource("mixed", 65) == 1
+        assert ctx.removeFont("mixed")
+    finally
+        ctx.close()
+    end
+    println("ImGui collection faces and exclusions ok")
+end

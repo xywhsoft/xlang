@@ -345,6 +345,12 @@ def main():
                           'test/font_lifetime.xl': 'ImGui font scope lifetime ok',
                           'test/font_remove.xl': 'ImGui font removal and rebuild ok',
                           'examples/price_fit.xl': 'Price label $1,249.95 at 26 px'})
+        if 'test/font_faces.xl' in metadata['coverage']['tests']:
+            cases.update({'test/font_faces.xl': 'ImGui collection faces and exclusions ok',
+                          'test/font_faces_errors.xl': 'ImGui collection rollback ok',
+                          'examples/zone_sign.xl': 'Signs A B C and aisle numbers ready'})
+        if 'test/desktop_font_faces.xl' in metadata['coverage']['tests']:
+            cases['test/desktop_font_faces.xl'] = 'ImGui desktop collection pixels ok'
         if 'test/font_stack.xl' in metadata['coverage']['tests']:
             cases.update({'test/font_stack.xl': 'ImGui ordered font sources ok',
                           'test/font_stack_errors.xl': 'ImGui font stack rollback ok',
@@ -1207,6 +1213,8 @@ def main():
             cases['examples/languages.xl'] = '1033: Sensor\n2052: 传感器'
     jieba_fixture = package / 'test' / 'extra-user-dict.utf8'
     test_fixtures = [jieba_fixture] if args.name == 'jieba' and jieba_fixture.is_file() else []
+    if args.name == 'imgui' and 'test/font_faces.xl' in cases:
+        test_fixtures.append(package / 'test/fixtures/labels.ttc')
     if args.name == 'imgui' and 'test/font_stack.xl' in cases:
         test_fixtures.append(package / 'test/fixtures/metadata_cid.otf')
     if args.name == 'imgui' and 'test/font_data.xl' in cases:
@@ -1406,6 +1414,8 @@ def main():
         environ['XLANG_MYSQL_REQUIRE_BATCH'] = '1'
     if args.name == 'imgui':
         environ.pop('XLANG_IMGUI_DEMO', None)
+        if 'test/font_faces.xl' in cases:
+            environ['XLANG_IMGUI_COLLECTION'] = str(package / 'test/fixtures/labels.ttc')
         if 'test/font_stack.xl' in cases:
             environ['XLANG_IMGUI_PRIMARY'] = str(package / 'test/fixtures/metadata_cid.otf')
         if 'test/font_data.xl' in cases:

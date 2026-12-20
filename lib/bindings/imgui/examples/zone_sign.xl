@@ -1,0 +1,30 @@
+import imgui
+
+// Use the triangular A as the mark for aisle A. Keep B and C in the
+// regular face and use the built-in font for each aisle number.
+func main(...)
+    auto ctx = imgui.Context()
+    try
+        auto data = file.readBytes(env.get("XLANG_IMGUI_COLLECTION") ?? "")
+        auto regular = imgui.FontSource(data, 1)
+        regular.exclude(65, 65)
+        auto mark = imgui.FontSource(data, 0)
+        ctx.loadTrustedFaces("signs", [regular, mark], 32, true)
+        assert ctx.fontGlyphSource("signs", 65) == 1
+        assert ctx.fontGlyphSource("signs", 66) == 0
+        assert ctx.fontGlyphSource("signs", 67) == 0
+        assert ctx.fontGlyphSource("signs", 49) == 2
+        ctx.newFrame(420, 260)
+        ctx.beginWindow("Aisles", 350, 220)
+        ctx.withNamedFont("signs", func()
+            for sign in ["A 11", "B 12", "C 13"]
+                ctx.text(sign)
+            end
+        end)
+        ctx.endWindow()
+        assert ctx.render().vertices > 0
+        println("Signs A B C and aisle numbers ready")
+    finally
+        ctx.close()
+    end
+end

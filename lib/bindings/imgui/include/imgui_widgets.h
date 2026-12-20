@@ -371,6 +371,8 @@ static inline bool xl_imgui_input(const char *label, const char *hint, void *buf
 #ifdef __cplusplus
 extern "C" {
 #endif
+unsigned int xl_imgui_attach_face(unsigned int id, int pixels, int face, const int *ranges,
+                                   int count, const char *data, size_t length);
 int xl_imgui_edit_dynamic(const char *label, const char *hint, void *storage, bool multiline,
                           ImVec2 size, int flags, XlImGuiHandler fn, void *data);
 #ifdef __cplusplus
