@@ -14,7 +14,8 @@ from check_xjwt import binary_imports, prepare_dynamic_deployment, run, sha256
 from check_xjwt_bench import MODES, summarize
 
 
-WORKLOADS = ("compile", "match_utc", "next_utc", "cursor_create_step_close", "scheduler_add_remove_close")
+WORKLOADS = ("compile", "match_utc", "next_utc", "cursor_create_step_close", "scheduler_add_remove_close",
+             "local_next", "local_describe")
 
 
 def bench(xl, out, timeout, linkage=None):
@@ -62,9 +63,9 @@ def bench(xl, out, timeout, linkage=None):
             name = f"{execution}-{label}-first"
             output = run_command([*command, str(first)], out, standalone if execution == "aot" else env)
             evidence["runs"][name] = summarize(output, first, workloads=WORKLOADS,
-                                               group_sizes=(20000, 20000, 20000, 5000, 500), checksums=(1, 1, 1, 1, 1))
+                                               group_sizes=(20000, 20000, 20000, 5000, 500, 500, 500), checksums=(1,) * 7)
             (out / f"{name}.log").write_text(output + "\n", encoding="utf-8")
-            print(f"{name}: 80 timing samples and 10 heap samples verified", flush=True)
+            print(f"{name}: 112 timing samples and 14 heap samples verified", flush=True)
     return evidence
 
 

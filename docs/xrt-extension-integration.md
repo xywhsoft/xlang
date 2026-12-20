@@ -151,7 +151,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-[本批验收](../dev/release-materials/provenance/xrt-xjwt-lessons-20261221.json)覆盖的 25 个源码包共有 696 个范例、1026 个测试、179 个性能测试和 180 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
+[本批验收](../dev/release-materials/provenance/xrt-xcron-local-20261221.json)覆盖的 25 个源码包共有 698 个范例、1029 个测试、179 个性能测试和 181 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
@@ -172,7 +172,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 3 | `ximap` | `xmail` | 候选映射 101/101 个函数，含 17 个范例。支持登录、TLS、邮箱操作、IDLE、正文、MIME 树、上传与压缩。[会话验收](#2026-12-19-ximap-会话与邮箱) · [写入回执](../dev/release-materials/provenance/xrt-mail-writers-candidate-20261219.json) |
 | 3 | `xpop3` | `xmail` | 候选映射 47/47 个函数，含 8 个范例。支持直接 TLS、STLS、登录、列表、多行响应、流式收信和 MIME 树。性能、外部互通和交付待验收。[会话复验](#2026-12-19-xpop3-会话与收信) |
 | 3 | `xsmtp` | `xmail` | 候选映射 43/43 个函数，含 8 个范例。已接入直接 TLS、STARTTLS、认证、DATA、BDAT 和 XMAIL 消息提交。性能、外部互通和交付待验收。[会话复验](#2026-12-19-xsmtp-会话与提交) |
-| 4 | `xcron` | | 已映射 16/16 个函数，含 7 个调度器入口和 9 个教学范例。Windows 源码、静态和动态包及 Linux 虚拟机源码验证通过。每次调度器注册、移除和关闭仍比 C 多 7 次分配。旧 `crontab` 时区和描述能力待迁移 |
+| 4 | `xcron` | | 已映射 16/16 个函数，含 7 个调度器入口和 11 个教学范例。已增加[本地时间与描述兼容入口](../dev/release-materials/provenance/xrt-xcron-local-20261221.json)。每次调度器注册、移除和关闭仍比 C 多 7 次分配。旧包退役及正式交付待验收 |
 | 4 | `xmqtt` | | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。[已升级的 WS 和 WSS 流](../dev/release-materials/provenance/xrt-xmqtt-handoff-candidate-20261221.json)可独占移交给 MQTT 客户端。原生函数中可追踪 227 个调用路径，另有 1 个等价入口。旧 `mqtt` 迁移待验证。历史 Inbox 恢复沿用原生离线接口 |
 | 4 | `xredis` | | 已映射 215 个函数、297 个常量、568 个字段和 12 种回调。双平台候选覆盖命令、回复、发布订阅、订阅恢复与自动重连、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING、自动补连、客户端缓存跟踪、ROLE、Sentinel 发现、主节点连接池与切换订阅、集群拓扑、逐次路由、节点连接池、地图刷新与托管集群客户端。[工作线程退出](../dev/release-materials/provenance/xrt-xredis-worker-20261221.json)已通过双平台回归。旧包迁移、创建开销和正式交付待处理。[客户端回执](../dev/release-materials/provenance/xrt-xredis-cluster-client-candidate-20261215.json) |
 | 4 | `xrpc` | | 已映射 63/63 个函数、108 个常量和 170 个字段，提供 18 个范例。方法索引可独立保留，回调按分派传入。创建和保留索引的额外分配待优化。[方法表验收记录](../dev/release-materials/provenance/xrt-rpc-methods-candidate-20261219.json) |
@@ -4136,3 +4136,9 @@ Cipher 的 13 项对照在 Windows 使用 9 对进程，Linux QEMU 使用 3 对�
 [范例表](../lib/bindings/xjwt/README.md)增加验证后读取头部、重现过期边界、读入定长缓冲区和复用声明模板。验收脚本核对安装目录中的范例与源码是否一致，每个范例都检查、运行 JIT、生成 C、构建独立程序并在单独目录运行。Windows 旧验收脚本直接打包 MinGW BigObj 后 TCC 无法链接。改为沿用正式提供库的归档工具，转换时核对节数量和外部符号。
 
 [回执](../dev/release-materials/provenance/xrt-xjwt-lessons-20261221.json)记录了 Windows 和 Linux x64 虚拟机各 44 次 JIT 和 44 次独立 AOT，另有静动态选择、共享模块和手写 C 对照。Windows 8 组测量中，每 128 次签名多 1 次 XRT 分配，每次解析并关闭一个公钥多 2 次。验证和读取头部未测到额外分配，仍需评估时间差。
+
+## 2026-12-21 XCRON 本地五字段规则迁移
+
+[迁移说明](../lib/bindings/xcron/README.md)中的 `import xcron as crontab` 保留原有调用名称。包级 `isValid`、`matches`、`next` 和 `describe` 按旧包的 Unix 秒、本地时区和数字字段工作。新适配代码复用 XRT 表达式编译和民用日历匹配，保留了旧步长写法、前导星号规则及描述原文。原有 UTC 毫秒和民用日历接口保持不变。
+
+[双平台回执](../dev/release-materials/provenance/xrt-xcron-local-20261221.json)记录了 38 条规则的旧包对照、分配失败和时间边界。Linux 虚拟机用 UTC、纽约和豪勋爵岛检验重复分钟、缺失分钟、半小时转换和历史秒级偏移。Windows 常规套件完成 62 次 JIT、61 次独立 AOT、8 次共享模块卸载。Linux 复用已核对的上游声明清单，重新构建库并运行本地规则专项。Windows 静态、动态包的本地搜索和描述都未测到比同一 C 接口更多的 XRT 分配。现有运行目录的 `crontab` 仍保留。

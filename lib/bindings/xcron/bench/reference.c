@@ -2,6 +2,8 @@
 #define _POSIX_C_SOURCE 200809L
 #endif
 #include "reference.h"
+#include "xlang_xcron_local.h"
+#include <string.h>
 #include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -88,6 +90,17 @@ int64 xcronBenchReference(int workload, int count, const xcronexpression* expres
             int state = xcronSchedulerPoll(scheduler, &report);
             sum += state == XCRON_SCHEDULE_IDLE && report.Count == 0 && !report.HasNext;
             if (!xcronSchedulerDestroy(scheduler)) abort();
+        }
+        break;
+    case 5:
+        for (int i = 0; i < count; ++i)
+            sum += xl6XcronLocalNext(rule, 1700000000) > 1700000000;
+        break;
+    case 6:
+        for (int i = 0; i < count; ++i) {
+            char* text = xl6XcronLocalDescribe(rule);
+            sum += text && strlen(text) == sizeof("minute=*/15; hour=*; day=*; month=*; weekday=*") - 1;
+            xrtFree(text);
         }
         break;
     default:

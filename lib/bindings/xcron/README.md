@@ -4,7 +4,7 @@
 
 ## 运行示例
 
-从[九个离线示例](examples/README.md)入手。从仓库根目录可直接选择源码包运行，已有同版本原生包时请清除 `XLANG_PACKAGE_PATH` 后从安装目录运行。
+从[十一个离线示例](examples/README.md)入手。从仓库根目录可直接选择源码包运行，已有同版本原生包时请清除 `XLANG_PACKAGE_PATH` 后从安装目录运行。
 
 ```powershell
 $env:XLANG_PACKAGE_PATH = (Resolve-Path lib/bindings).Path
@@ -50,9 +50,20 @@ scheduler.close()
 - `scheduler.wake()` 用于调度器本身。跨线程传递 `scheduler.wakeHandle()` 返回的独立句柄，工作线程调用 `signal()`。调度器关闭后，尚存的句柄会拒绝唤醒。先结束工作线程，再分别关闭句柄和调度器。
 - 注册会保留回调。任务移除、最后一次触发或调度器关闭时释放。容量不足、表达式不合法、旧任务编号等错误会通过异常报告。
 
-## 与现有 crontab 的合同差异
+## 迁移本地 crontab 规则
 
-`crontab` 的输入是本地 Unix 秒，`next` 严格晚于输入并按本地夏令时处理重复与缺失时刻，`describe` 返回人类可读文本。这个候选的 `Calendar` 使用 UTC 毫秒或无时区的民用时间标签，窗口和排他下界由调用方显式指定。系统本地时区的转换策略及文本描述仍需迁移验收，因此保留当前运行树中的 `crontab`。
+原来使用五字段本地表达式的程序可以把导入改为 `import xcron as crontab`。四个包级函数沿用旧接口的参数名和 Unix 秒单位。
+
+| 调用 | 语义 |
+| --- | --- |
+| `isValid(expr)` | 接受空格或制表符分隔的五个数字字段，最多 1024 字节。支持 `5/15`，不接受别名和命令文本 |
+| `matches(expr, timestamp)` | 按系统本地时区匹配到分钟，忽略秒 |
+| `next(expr, fromTimestamp)` | 从给定时刻之后查找最早的本地整分钟，跳过缺失的本地时间，保留重复时刻。无效或 8 × 366 天内没有匹配时返回 -1 |
+| `describe(expr)` | 保留原字段文本。全通配符返回 `every minute`，语法无效返回 `invalid` |
+
+[描述规则](examples/describe_local.xl)保留原来的调用名称。[连续查找](examples/local_schedule.xl)演示如何用上一次的结果继续查找。语法有效的规则也可能永远没有匹配日期，例如 `0 0 31 2 *`。
+
+`Cron.compile`、`Calendar` 和 `Scheduler` 仍遵循上游方言和原有时间单位。需要独立于系统时区的 UTC 毫秒搜索时使用 `Calendar.next`。兼容入口复用 XRT 的表达式编译、民用时间匹配和日历搜索，系统时区转换使用 `xrtTimeLocal`。
 
 ## 验收
 
@@ -61,6 +72,8 @@ python tools/check_xcron.py --xl release/win_x64/xl.exe --out build/xcron-verifi
 ```
 
 脚本核对原生快照、39 个 XCRON 常量及无限等待值，并用受控时钟验证最后一次回调的释放，以实际编译器运行合同、资源生命周期和分配失败用例，构建并运行独立 AOT。隔离运行树用 `--default-package` 验证源码归档。 [表达式与日历验收回执](../../../dev/release-materials/provenance/xrt-xcron-calendar-candidate-20261204.json)
+
+运行 `python tools/check_xcron_local.py --xl release/win_x64/xl.exe --legacy release/win_x64/extlibs/crontab --out build/xcron-local` 可对照旧包和新包。脚本为两个包分别启动独立进程，比较 38 条规则的输出和错误处理。只检查新包时可省略 `--legacy`。在安装了 IANA 时区数据库的 Linux 上，改用 Linux 的编译器路径并追加 `--zones`，验证 UTC、纽约和豪勋爵岛的本地时间边界。
 
 ## 静态和动态库
 
@@ -75,7 +88,7 @@ python -B tools/check_xcron_native.py --xl "$hostDir/xl.exe" --out build/xcron-s
 python -B tools/check_xcron_native.py --xl "$hostDir/xl.exe" --out build/xcron-native
 ```
 
-安装包检查包含错误 ABI、布局、头文件哈希、缺失符号及更换宿主时的拒绝行为。随后再次使用原实例。三个下游共享模块分别静态与动态链接，在同一次加载中连续调用两次并释放。
+安装包检查包含错误 ABI、布局、头文件哈希、缺失符号及更换宿主时的拒绝行为。随后再次使用原实例。四个下游共享模块分别静态与动态链接，在同一次加载中连续调用两次并释放。
 
 ## 手写 C 对照
 
@@ -92,3 +105,5 @@ python -B tools/check_xcron_native.py --xl "$hostDir/xl.exe" --out build/xcron-n
 
 
 调度器对照每次创建一个单槽调度器，注册同一条五字段规则，立即移除任务，确认轮询为空，最后销毁调度器。每轮执行 500 次，不计等待和回调执行时间。Windows x64 静态与动态包分别交替运行 C 和 xlang，JIT 与 AOT 每组 128 次均记录 384 和 1280 次 XRT 分配，全部归还。每次操作额外 7 次分配，仍需优化。测量时主机同时执行其他测试，不把本次计时作为性能阈值。
+
+本地兼容入口的两项对照分别查找下一次触发和生成五个字段的描述。C 与 xlang 使用相同的本地日历适配实现，在 128 次热调用后分别核对分配、释放和存活字节。此对照衡量调用和返回值管理的成本，不比较两套解析器。

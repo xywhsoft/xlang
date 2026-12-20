@@ -13,6 +13,8 @@ from check_xjwt import BASELINE, ROOT, binary_imports, run, sha256
 
 PACKAGE = ROOT / "lib/bindings/xcron"
 EXAMPLES = {
+    "local_schedule": "two local appointments",
+    "describe_local": "minute=5/15; hour=9-17; day=*; month=*; weekday=1-5",
     "schedule_job": "job ran\ndispatched 1",
     "wake_scheduler": "woken 0",
     "diagnose": "2\ntrue",
@@ -78,8 +80,10 @@ def verify(xl, sdk, out, default_package, timeout):
     result["schedulerClock"] = {"sourceSha256": sha256(clock_source), "binarySha256": sha256(clock_binary)}
     expected_sources = {package / relative for relative in (
         "xlang.package.json", "vendor/xcron.h", "src/calendar.xl", "native/xcron.c", "native/calendar.c",
+        "src/local.xl", "native/local.c", "include/xlang_xcron_local.h",
         "src/scheduler.xl", "native/scheduler.c", "include/xlang_xcron_scheduler.h")}
-    cases = {"scheduler_contract": "xcron scheduler contract checks passed",
+    cases = {"local_contract": "xcron local expression, description and time bounds passed",
+             "scheduler_contract": "xcron scheduler contract checks passed",
              "calendar_contract": "xcron calendar contract checks passed",
              "calendar_allocation_failures": "xcron calendar allocation checks passed"}
     for name, expected in cases.items():

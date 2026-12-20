@@ -1,0 +1,33 @@
+import xcron
+
+func due(string rule, int after, int expected)
+    auto instant = xcron.next(rule, after)
+    assert instant == expected and xcron.matches(rule, instant)
+end
+
+func main(...) as int
+    assert arg.length == 2
+    if arg[1] == "America/New_York" then
+        // Missing spring minute, both copies of the autumn minute, then
+        // second-resolution offsets and the 1883 transition to standard time.
+        due("30 2 * * *", 1710053940, 1710138600)
+        due("30 1 * * *", 1730609940, 1730611800)
+        due("30 1 * * *", 1730611800, 1730615400)
+        due("0 0 * * *", -2840123039, -2840123038)
+        due("0 12 * * *", -2717650858, -2717650800)
+    elseif arg[1] == "Australia/Lord_Howe" then
+        due("45 1 * * *", 1712414640, 1712414700)
+        due("45 1 * * *", 1712414700, 1712416500)
+        due("30 2 * * *", 1728142140, 1728142200)
+        due("15 2 * * *", 1728142140, 1728227700)
+    else
+        assert arg[1] == "UTC"
+        due("1/15 * * * *", 60, 960)
+        due("0 0 29 2 *", 1672531200, 1709164800)
+        due("0 0 * * 7", -1, 259200)
+        due("0 0 1,*/2 * 1", 0, 172800)
+        due("0 0 31 2 1", 1704067200, 1707091200)
+    end
+    println("xcron local zone passed", arg[1])
+    return 0
+end

@@ -118,7 +118,7 @@ def audit(xrt, sdk, out):
         raise ValueError("unexpected XCRON API")
     functions, constants = mapping(table)
     modules = manifest["artifact"]["xrtModules"]
-    if modules != ["XRT_MODULE_CORE", "XRT_MODULE_TIME", "XRT_MODULE_ATOMIC", "XRT_MODULE_WAIT", "XRT_MODULE_EVENT_WAITER"]:
+    if modules != ["XRT_MODULE_CORE", "XRT_MODULE_TIME", "XRT_MODULE_TIME_LOCAL", "XRT_MODULE_ATOMIC", "XRT_MODULE_WAIT", "XRT_MODULE_EVENT_WAITER"]:
         raise ValueError("unexpected XCRON modules")
     host = ROOT / "src/runtime/xl6_host_xrt_symbols.h"
     allowed = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$", host.read_text(encoding="utf8"), re.M))

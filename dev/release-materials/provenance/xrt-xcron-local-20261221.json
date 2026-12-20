@@ -1,0 +1,640 @@
+{
+  "packages": [
+    "xcron"
+  ],
+  "status": "candidate",
+  "revision": "68c06d543ba4a255ca9e7e2e27d712ed1070fc2b",
+  "sourceSha256": {
+    "lib/bindings/xcron/README.md": "928e9aed61f4d80d503df44d21fc6ad4892fb22c5a3dd0423cf2ef0a9fbcf802",
+    "lib/bindings/xcron/bench/reference.c": "22779d8765eead913e96eb63cf984694688588ee3865ddff2672aa885ebf692a",
+    "lib/bindings/xcron/bench/workload.xl": "ebae5fd49192445e9ad57dfef847cf77ee0ad2ab15c916bf50ec76deafe0046a",
+    "lib/bindings/xcron/examples/README.md": "32bdd826e59e1e01134ca6be47b3a277747bbd02913c67361ea21da84603f82d",
+    "lib/bindings/xcron/examples/describe_local.xl": "00b32a86e82a47b2254b7c0bfe0ccd6dddd2101078a4fcd505ea4ee1a9337eaf",
+    "lib/bindings/xcron/examples/local_schedule.xl": "f3f2e7e96ad2188cea2ad94b8356c3c59ff41891e0804fabb3cf131c19997780",
+    "lib/bindings/xcron/include/xlang_xcron_local.h": "1ebc5694ad5e7513d4762e5feaa514b0b8c31f4cbc0d29fb60c2f2285d6b076d",
+    "lib/bindings/xcron/native/local.c": "91079c852f3c53d81b6cf24a0968555f8adfad4e7d6798433920fc4511e7ae71",
+    "lib/bindings/xcron/src/local.xl": "25f1eb30bd6b4d9a9a15d8279e03254979fb6bda709f8ce1e9b2563b78af922b",
+    "lib/bindings/xcron/test/local_contract.xl": "d25fb28a5cbbe147f9dfd59bdd607637d5ecdc9b0ae22add1b2038ae722b8151",
+    "lib/bindings/xcron/test/local_timezone.xl": "8a06a403be4b49d01cf98d3bf377adb69da11aa7e597828731ddedb55bdc760e",
+    "lib/bindings/xcron/test/local_transcript.xl": "48c40d5ddaca3ccb7317819808c5b6f3f094878d8c73a960b47dc569502cddb2",
+    "lib/bindings/xcron/xlang.package.json": "abfbfbe58a9a5ff9d16ba281c4234a2704f6d0851ba292e4f1416f102fe95432",
+    "tools/check_xcron.py": "6cde26772f167fb0d81936b60b7b44ae7aa164f9fb6660fd18c51f8ff6ae4327",
+    "tools/check_xcron_bench.py": "3a5fbe3116d468073d57e5dd49bf9412049a5e3ca309983e837f0a389062cb8d",
+    "tools/check_xcron_local.py": "d9848bcb6c6c3074007117a6e0bc7f5fa47283b6921c31e7fbf86ffdf88c2dda",
+    "tools/check_xcron_native.py": "09619990b45f35ca57fc18036ce88284dd2f9326a0fb3d70a06681fc1a383592",
+    "tools/stage_xcron_native.py": "3eceda13385a64024dea1f9b02cbea61fd1cfddce377d46bef29e2ea31a18f54"
+  },
+  "runtimeEvidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "d4e5ab758d4aa000f2558753c0ac4f1b97e753c610039130cc4676f69692c33b",
+      "xl.dll": "88bf275488d7e5209548d6f9322c37ab3251f0ad5cf580d7381f9667cbcc162d",
+      "xlc.dll": "d892813ad78fa9dc11f78b62bf7b9a1ca9fa6736776e02c9ac3b53d43eac4d9f"
+    },
+    "provider": {
+      "dynamic": "722ee03230ab7e543271cd7630d0eb87e43075b74e75a63dd6da80dd44178cc4",
+      "static": "54778e333bd32380e140479053f452b4751605833b5dffb38fce4e41e3d1a9d8"
+    },
+    "sourceValidation": {
+      "checkedConstants": 39,
+      "cases": [
+        "calendar_allocation_failures",
+        "calendar_contract",
+        "local_contract",
+        "scheduler_contract"
+      ],
+      "examples": {
+        "local_schedule.xl": "two local appointments",
+        "describe_local.xl": "minute=5/15; hour=9-17; day=*; month=*; weekday=1-5",
+        "schedule_job.xl": "job ran\ndispatched 1",
+        "wake_scheduler.xl": "woken 0",
+        "diagnose.xl": "2\ntrue",
+        "next_utc.xl": "900000",
+        "seconds.xl": "true\nfalse",
+        "reset_cursor.xl": "60000\n120000",
+        "next_boundary.xl": "60000\n120000\ntrue",
+        "leap_day_civil.xl": "2104 2 29",
+        "month_budget.xl": "2104 2 29"
+      },
+      "schedulerClock": {
+        "sourceSha256": "ab6786250e035b3a829b3858da4d72ab925a964af50b9adccc6eaae74f2171f0",
+        "binarySha256": "938dcfdda9eff653c5ec153bfe2a34c1c79e391905b15fe97d5df1cfffce7de4"
+      }
+    },
+    "counts": {
+      "source": 15,
+      "native": 16,
+      "jit": 62,
+      "standalone": 61,
+      "unloads": 8
+    },
+    "legacyComparison": {
+      "local_transcript": {
+        "system": "6a4ff4945c3c44f797c549e9f7a66df93805de1367c35a303a06e8227c5fa771"
+      },
+      "local_contract": {
+        "system": "0bf27aa53a1fbaae370ad27081a9a759db0970586403247ae2b4bab4e47af0c3"
+      }
+    },
+    "measures": {
+      "static": {
+        "aot-c-first": {
+          "local_next": {
+            "c": [
+              4093.4,
+              0,
+              0
+            ],
+            "xlang": [
+              4120.6,
+              0,
+              0
+            ]
+          },
+          "local_describe": {
+            "c": [
+              1248.2,
+              128,
+              0
+            ],
+            "xlang": [
+              1442.0,
+              128,
+              0
+            ]
+          }
+        },
+        "aot-xlang-first": {
+          "local_next": {
+            "c": [
+              4125.6,
+              0,
+              0
+            ],
+            "xlang": [
+              4157.2,
+              0,
+              0
+            ]
+          },
+          "local_describe": {
+            "c": [
+              1212.0,
+              128,
+              0
+            ],
+            "xlang": [
+              1325.6,
+              128,
+              0
+            ]
+          }
+        },
+        "jit-c-first": {
+          "local_next": {
+            "c": [
+              3113.4,
+              0,
+              0
+            ],
+            "xlang": [
+              3060.4,
+              0,
+              0
+            ]
+          },
+          "local_describe": {
+            "c": [
+              769.8,
+              128,
+              0
+            ],
+            "xlang": [
+              881.0,
+              128,
+              0
+            ]
+          }
+        },
+        "jit-xlang-first": {
+          "local_next": {
+            "c": [
+              3120.4,
+              0,
+              0
+            ],
+            "xlang": [
+              3100.8,
+              0,
+              0
+            ]
+          },
+          "local_describe": {
+            "c": [
+              786.4,
+              128,
+              0
+            ],
+            "xlang": [
+              925.8,
+              128,
+              0
+            ]
+          }
+        }
+      },
+      "dynamic": {
+        "aot-c-first": {
+          "local_next": {
+            "c": [
+              4116.4,
+              0,
+              0
+            ],
+            "xlang": [
+              4183.8,
+              0,
+              0
+            ]
+          },
+          "local_describe": {
+            "c": [
+              1273.6,
+              128,
+              0
+            ],
+            "xlang": [
+              1455.8,
+              128,
+              0
+            ]
+          }
+        },
+        "aot-xlang-first": {
+          "local_next": {
+            "c": [
+              4095.2,
+              0,
+              0
+            ],
+            "xlang": [
+              4091.0,
+              0,
+              0
+            ]
+          },
+          "local_describe": {
+            "c": [
+              1266.2,
+              128,
+              0
+            ],
+            "xlang": [
+              1361.0,
+              128,
+              0
+            ]
+          }
+        },
+        "jit-c-first": {
+          "local_next": {
+            "c": [
+              3170.6,
+              0,
+              0
+            ],
+            "xlang": [
+              3235.4,
+              0,
+              0
+            ]
+          },
+          "local_describe": {
+            "c": [
+              725.0,
+              128,
+              0
+            ],
+            "xlang": [
+              843.8,
+              128,
+              0
+            ]
+          }
+        },
+        "jit-xlang-first": {
+          "local_next": {
+            "c": [
+              2952.6,
+              0,
+              0
+            ],
+            "xlang": [
+              2974.6,
+              0,
+              0
+            ]
+          },
+          "local_describe": {
+            "c": [
+              633.0,
+              128,
+              0
+            ],
+            "xlang": [
+              765.0,
+              128,
+              0
+            ]
+          }
+        }
+      }
+    }
+  },
+  "linuxQemu": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "6cd1ad1bc7aa211633c3cbc7def45cf4bc4cdcb1272c0ceb01f4b5475111d11f",
+      "libxl.so": "daf1fbb66dd2fdda5e611ff478a9ccf4be8f02a1d85c2526b1a6a3bf2a65e327"
+    },
+    "zoneinfo": {
+      "UTC": "fddce1e648a1732ac29afd9a16151b2973cdf082e7ec0c690f7e42be6b598b93",
+      "America/New_York": "d7f2206b3a45989fc9ad63d558922532fa7352280d5f87176bf1db79cb1d1fa9",
+      "Australia/Lord_Howe": "f368bd25659c0293d02bb79ec7dac7d5b73a92dffafce14b4dd2ffb8ba11aada"
+    },
+    "auditSource": "Reused the Windows upstream declaration audit after checking SDK and vendor hashes. Rebuilt and checked the compiled object and provider on Linux.",
+    "provider": {
+      "static": "4c6737ba111e97bf77039a8f73612bbb151b07f024f4aa6728a8b23484ff02b0",
+      "dynamic": "6a4204aa768d6c5d5ceda97f7f2f497ede34fb38594e240ea8872e00f152faf8"
+    },
+    "legacyComparison": {
+      "local_transcript": {
+        "system": "a029431e870264f7125d809e372487d67d0e911732c2d85f80d3cd5c1ff32309"
+      },
+      "local_contract": {
+        "system": "11018ce89a8e6a0a6e5b75aface85dbed930dfee03aaf37049f778889ea173e0"
+      },
+      "local_timezone": {
+        "UTC": "930b242e7be8c5d7de3246db9e0cddc132e354dbb1261014b3ba32228a8494e6",
+        "America-New_York": "3ca81225da0e85c7f9f84628f2d150b4dee9448e527c7d994509caeeafbd78f9",
+        "Australia-Lord_Howe": "0ed172ee19355a9068a06ca9a1184db147dd4695e5b60b9b3aff018678bb211e"
+      }
+    },
+    "jobs": {
+      "source": "75c7818c167964ecd1d625f61330bfb0b0d315c90ed2d56bf1c883d3123d2d8c",
+      "shared": "f9e99a693dccc8fceccc41f05b117644b7cede29f8d4096af1894125e3e081e0",
+      "native": "651057a6212977e0c3d8ec00b7214d2216f04736c7a52a612b5edb2b58dda3c7"
+    },
+    "jit": 12,
+    "standalone": 12,
+    "unloads": 2,
+    "measures": {
+      "static": {
+        "aot-c-first": {
+          "local_next": {
+            "c": [
+              22964.4,
+              0,
+              0
+            ],
+            "xlang": [
+              23003.4,
+              0,
+              0
+            ]
+          },
+          "local_describe": {
+            "c": [
+              16166.4,
+              128,
+              0
+            ],
+            "xlang": [
+              17781.2,
+              128,
+              0
+            ]
+          }
+        },
+        "aot-xlang-first": {
+          "local_next": {
+            "c": [
+              16872.0,
+              0,
+              0
+            ],
+            "xlang": [
+              16309.0,
+              0,
+              0
+            ]
+          },
+          "local_describe": {
+            "c": [
+              13497.6,
+              128,
+              0
+            ],
+            "xlang": [
+              15116.4,
+              128,
+              0
+            ]
+          }
+        },
+        "jit-c-first": {
+          "local_next": {
+            "c": [
+              24570.8,
+              0,
+              0
+            ],
+            "xlang": [
+              19500.2,
+              0,
+              0
+            ]
+          },
+          "local_describe": {
+            "c": [
+              15193.2,
+              128,
+              0
+            ],
+            "xlang": [
+              15641.6,
+              128,
+              0
+            ]
+          }
+        },
+        "jit-xlang-first": {
+          "local_next": {
+            "c": [
+              20787.8,
+              0,
+              0
+            ],
+            "xlang": [
+              21129.6,
+              0,
+              0
+            ]
+          },
+          "local_describe": {
+            "c": [
+              15734.0,
+              128,
+              0
+            ],
+            "xlang": [
+              16778.4,
+              128,
+              0
+            ]
+          }
+        }
+      },
+      "dynamic": {
+        "aot-c-first": {
+          "local_next": {
+            "c": [
+              15520.6,
+              0,
+              0
+            ],
+            "xlang": [
+              17919.8,
+              0,
+              0
+            ]
+          },
+          "local_describe": {
+            "c": [
+              15229.6,
+              128,
+              0
+            ],
+            "xlang": [
+              14285.4,
+              128,
+              0
+            ]
+          }
+        },
+        "aot-xlang-first": {
+          "local_next": {
+            "c": [
+              18660.0,
+              0,
+              0
+            ],
+            "xlang": [
+              19079.4,
+              0,
+              0
+            ]
+          },
+          "local_describe": {
+            "c": [
+              13407.0,
+              128,
+              0
+            ],
+            "xlang": [
+              15747.2,
+              128,
+              0
+            ]
+          }
+        },
+        "jit-c-first": {
+          "local_next": {
+            "c": [
+              20751.6,
+              0,
+              0
+            ],
+            "xlang": [
+              23702.2,
+              0,
+              0
+            ]
+          },
+          "local_describe": {
+            "c": [
+              12154.4,
+              128,
+              0
+            ],
+            "xlang": [
+              14223.2,
+              128,
+              0
+            ]
+          }
+        },
+        "jit-xlang-first": {
+          "local_next": {
+            "c": [
+              23431.6,
+              0,
+              0
+            ],
+            "xlang": [
+              23525.4,
+              0,
+              0
+            ]
+          },
+          "local_describe": {
+            "c": [
+              14048.6,
+              128,
+              0
+            ],
+            "xlang": [
+              17392.0,
+              128,
+              0
+            ]
+          }
+        }
+      }
+    }
+  },
+  "runtimeProofSha256": "bc6d086f3d871b2a0e9d620f1913d70639afecc0b0489905b85be1eb243939c6",
+  "audit": {
+    "functions": 16,
+    "negative": [
+      "bitmap",
+      "callback",
+      "cursor",
+      "macro",
+      "signature",
+      "status"
+    ],
+    "exports": 19
+  },
+  "legacyInputs": {
+    "xlang.package.json": "95e9295b0f69b395f316b3174070c060468fe0bfd7b59273cdcc6b480bb65b6d",
+    "crontab_native.c": "af23f08d3f16e32820d28e36c24c427b0aa6bad2f4ae812b549fbfebe87369c1",
+    "include/crontab_native.h": "ae02bba1c0464b5d9977a0ad138ecf75d5a56b10cb245a2583eb403f3cc32904",
+    "src/crontab.xl": "7177ee090420cfe108f89ea5d5780dea8fcf30acf6365866c3c4d26997300ab6"
+  },
+  "scope": "Offline local five-field syntax, Unix seconds, matches within a minute, next local minute, descriptions and legacy comparison. The compatibility API does not change Calendar or Scheduler semantics. README additions after Windows staging document the runner and workload. Installed crontab remains unchanged.",
+  "measurements": "Median warm ns, allocations and reallocations per 128 calls. Identical local adapter called from C or xlang. Host load and emulation preclude timing claims.",
+  "integration": {
+    "xlFiles": {
+      "examples": 698,
+      "test": 1029,
+      "bench": 179,
+      "src": 181
+    },
+    "checkedExamples": 698,
+    "sampleJitAndStandalone": 25
+  },
+  "evidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61/cron78",
+  "evidenceSha256": {
+    "compare1/crontab/local_contract-system.txt": "0bf27aa53a1fbaae370ad27081a9a759db0970586403247ae2b4bab4e47af0c3",
+    "compare1/crontab/local_transcript-system.txt": "6a4ff4945c3c44f797c549e9f7a66df93805de1367c35a303a06e8227c5fa771",
+    "compare1/report.json": "b1b8624e20977252044272863fee3ff4ce85175ff7dd1adbd13e0fe29beaafcb",
+    "compare1/xcron/local_contract-system.txt": "0bf27aa53a1fbaae370ad27081a9a759db0970586403247ae2b4bab4e47af0c3",
+    "compare1/xcron/local_transcript-system.txt": "6a4ff4945c3c44f797c549e9f7a66df93805de1367c35a303a06e8227c5fa771",
+    "compare1.log": "f28c52e8e0e576d43648e0ec9e4c27146204878499562340573d71b2f8a6a49b",
+    "local/lib/bindings/crontab/crontab_native.c": "af23f08d3f16e32820d28e36c24c427b0aa6bad2f4ae812b549fbfebe87369c1",
+    "local/lib/bindings/crontab/include/crontab_native.h": "ae02bba1c0464b5d9977a0ad138ecf75d5a56b10cb245a2583eb403f3cc32904",
+    "local/lib/bindings/crontab/src/crontab.xl": "7177ee090420cfe108f89ea5d5780dea8fcf30acf6365866c3c4d26997300ab6",
+    "local/lib/bindings/crontab/xlang.package.json": "95e9295b0f69b395f316b3174070c060468fe0bfd7b59273cdcc6b480bb65b6d",
+    "paths.json": "4cb5a8a2705eda5a95f15dae19ee6e333a7b0113aba3b8e94a8d0916171e4006",
+    "perf1-dynamic.log": "3d0af3dc0842bd3e0a029be395bd86e41068f393a8e980121c5a71410d023a13",
+    "perf1-static.log": "11e438ce7292640efc0277103391c26166154d956cf227fb33adb8486c173156",
+    "source2/checks.json": "73a9017cc21a074ba6528d5b6095532f489eb43fb3c8d6383eef4d6727eb0065",
+    "source2.log": "9c4ad2113c300361ff4016527481590ea9f556ededc9355db1a5de74acec40a0",
+    "win3/build/audit/report.json": "799e5d7a36e433fa6cf0b64e8106ed85d471a1d26d3476b4e223a07ecc276bd8",
+    "win3/build/build.json": "8363481a9b9cc300617246e092c757945d0b7b3e610b8e2b67ed1348ef6f1330",
+    "win3/build.log": "c6ce57b83832b3d222896781d01db7e112c35905ba63b0a74987bdefded12a8f",
+    "win3/native/report.json": "010a566a5df931f75c030be022b91f15f0cd0a42b236a9337634c33ded8bfc4b",
+    "win3/native/shared-calendar_allocation_failures/report.json": "7c1bf669e3621eb3c85ab5905171739b07c3fe1830025114fd983f25b4492c4d",
+    "win3/native/shared-calendar_contract/report.json": "dd37ae1dbdb64caba72e78519e0aca7894570f0c31f5ce9904eb0a61f5fcf9a7",
+    "win3/native/shared-local_contract/report.json": "57ebc1263ef72db9c757d79bcd91e5a6cd018a73bde18096e38753c1ba1eaf02",
+    "win3/native/shared-scheduler_contract/report.json": "9f3b9231cfe4e28e3b9385654cad7b4d6068adeb2d04c7416250786198cceb2f",
+    "win3/native.log": "111f152f4041a9f63e91b260b622b2b7bc4fe17bb83c8ea7b2d07d4fd66aeaba",
+    "win3/perf1/dynamic/aot-c-first.log": "24a96b4f6148f60262ffb7c08b1bf27be42b6d899fa9f29e01a510a058cc2300",
+    "win3/perf1/dynamic/aot-xlang-first.log": "010f9d5eebc4000d5bce71e9095f2b83ab4df07dcbbd67a08bdfbb33eb7e5d52",
+    "win3/perf1/dynamic/jit-c-first.log": "6b85f7411710218dc45c08454a91de2679817550016d6bf9cf4f9c6425aad2d0",
+    "win3/perf1/dynamic/jit-xlang-first.log": "c839a69fe5975fd07a6c158e8245252715a653efcba5208256831ae7023f0fe7",
+    "win3/perf1/dynamic/summary.json": "c929b8d03bc90ad57e2a1c6381e3fa9b77713e3a62fba43829688f962be62911",
+    "win3/perf1/static/aot-c-first.log": "d5c292cc2522112448f8017576c1c722f1574f4f5c2c341081b2298e71b1193d",
+    "win3/perf1/static/aot-xlang-first.log": "65adaf498825276dcbc3b7b7a9e4a31bd283e1863517458c322addd27f73bc72",
+    "win3/perf1/static/jit-c-first.log": "98a99fd4a57f5aa5079b3a9dc8b46f680f0fb085c0992f7580534316ed9bc6a1",
+    "win3/perf1/static/jit-xlang-first.log": "354fcada023a9131ac013ef909984cd9ad32f2af10fe92cb0fc93ca7c647750c",
+    "win3/perf1/static/summary.json": "f6f14fa0dd56a58e931ee84680aa2bdb6ca82e52a3eac92e0cb70141437735cb",
+    "win3/source/report.json": "727382ee1de3c9322af0df62da4d233f91f1796db1506f8c4310b0027aa51951",
+    "win3/source.log": "bc4aa4c9e7094b90a71abcc7f614c4894981911a41de92886aa14ddc0c1baf14"
+  },
+  "runtimeEvidenceSha256": {
+    "examples78/final2-examples.log": "8d45d2e41c77f423fc145dd02b0ff1c9aacb7d2290a351520b45014911f36c30",
+    "examples78/final2-packages/report.json": "5df005cabaad1f7604800cae2b85747029baa49b428ead7d18a66045e40ffad9",
+    "examples78/final2-samples/report.json": "9645e2a130a490fb4f1bb607b97e0df23f6645e6d8c8dbceb16cf1255e4afa1c",
+    "examples78/final2-samples.log": "e3a44b8c8a03f23878793f0eb7486d6d87e5284f536fdbda2481ed4c27a04281",
+    "guest78/boot.py": "4d605217530aec746d3bc38390b85566f09285c9252f6ef81d45aab09cdcd53a",
+    "guest78/image.log": "3d70efbe13c5cac2925215c8dbffee4af8e7801b3c1994716802a70d895566b9",
+    "guest78/image.py": "5866519a13ce46964da3a904fa95ae344cce6b90e6b938ce9e23b806169977c9",
+    "guest78/qualify.py": "fc38046c659d892ecb2b6dee8303b3c0798ad90b9526e105de8d48465ce5d2d0",
+    "guest78/vm.log": "14d0058e49445dd1fcd2dcc19f37d6471cf88866b16f518f3dd901f764d590de"
+  },
+  "xlFiles": {
+    "xcron": {
+      "examples": 11,
+      "test": 7,
+      "bench": 1,
+      "src": 3
+    }
+  }
+}

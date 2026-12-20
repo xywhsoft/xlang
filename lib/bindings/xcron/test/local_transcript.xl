@@ -1,0 +1,37 @@
+import xcron
+
+// The migration checker compares this transcript with the old package in a
+// separate process using the same system time zone.
+func show(string rule)
+    int after = 1700000001
+    int instant = xcron.next(rule, after)
+    println(xcron.isValid(rule), xcron.describe(rule), xcron.matches(rule, after), instant)
+    if instant != -1 then
+        assert instant > after
+        assert xcron.matches(rule, instant)
+    end
+end
+
+func main(...) as int
+    array<string> minutes = ["*", "1/5", "02-54/6", "0,*/3", "5,17/10", "59/2147483647",
+        "60", "0-59/0", "5/2/3", "2-1", "1,", "0/2147483648", "1/0", "*/", "/2", "1--7", "1,,3"]
+    for minute in minutes
+        show(minute + " * * * *")
+    end
+    array<string> rules = [" 1  2\t* * 0 ", "* * * * 7", "15 7 * * 1-5", "0 9 1,*/2 * 1",
+        "0 0 1 * 2,*/3", "0 0 1 * */3,2", "30 1 * * 5-7", "0 0 31 2 1", "0 0 29 2 *",
+        "0 0 31 2 *", "0 0 1/7 1/3 *", "* * * * * extra", "* * * * *\u0000",
+        "0 9 * JAN MON", "@daily", "0 0 * * 8", "0 0 0 * *", "0 0 * 0 *", "0 24 * * *"]
+    for rule in rules
+        show(rule)
+    end
+    string padded = "* * * * *"
+    for i in range(1015)
+        padded += " "
+    end
+    assert string.byteLen(padded) == 1024
+    assert xcron.isValid(padded) and not xcron.isValid(padded + " ")
+    show(padded)
+    show(padded + " ")
+    return 0
+end

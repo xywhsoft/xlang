@@ -1,0 +1,10 @@
+import xcron
+
+// These rules use the system time zone. Match and search take Unix seconds.
+string rule = "*/15 * * * *"
+int after = 1700000000
+int due = xcron.next(rule, after)
+assert due > after and xcron.matches(rule, due)
+int following = xcron.next(rule, due)
+assert following > due and xcron.matches(rule, following)
+println("two local appointments")

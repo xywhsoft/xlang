@@ -1,0 +1,5 @@
+// Local five-field crontab compatibility. All timestamps are Unix seconds.
+export extern "xl6XcronLocalValid" @header("xlang_xcron_local.h") @no_raise @c_text_view(0) func isValid(string expr) as bool
+export extern "xl6XcronLocalMatches" @header("xlang_xcron_local.h") @no_raise @c_text_view(0) func matches(string expr, int timestamp) as bool
+export extern "xl6XcronLocalNext" @header("xlang_xcron_local.h") @no_raise @c_text_view(0) func next(string expr, int fromTimestamp) as int
+export extern "xl6XcronLocalDescribe" @header("xlang_xcron_local.h") @owned @c_text_view(0) func describe(string expr) as string

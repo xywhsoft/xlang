@@ -1,0 +1,63 @@
+import xcron
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 count) as bool
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failed() as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func resetFailure()
+
+func invalid(string rule)
+    assert not xcron.isValid(rule)
+    assert not xcron.matches(rule, 1700000001)
+    assert xcron.next(rule, 1700000001) == -1
+    assert xcron.describe(rule) == "invalid"
+end
+
+func allocation(string rule, string expected)
+    bool caught = false
+    bool injected = false
+    assert failAfter(uint64(0))
+    try
+        auto text = xcron.describe(rule)
+    catch MemoryError
+        caught = true
+    finally
+        injected = failed()
+        resetFailure()
+    end
+    assert caught and injected
+    assert xcron.describe(rule) == expected
+end
+
+func main(...) as int
+    invalid("bad")
+    invalid("* * * *")
+    invalid("@hourly")
+    invalid("0 0 * JAN MON")
+    invalid("*/0 * * * *")
+    invalid("1,,2 * * * *")
+    invalid("0 0 * * 8")
+    invalid("0 0 * * 7/2147483648")
+    invalid("0 0 * * 6-0")
+    invalid("0 0 * * *\u0000")
+    invalid("0 0 * * *\n")
+    invalid("* * * * * command")
+
+    assert xcron.isValid("1/9,5 0-23/2 1,15 * 0,7")
+    assert xcron.isValid("0 0 * * 7/2147483647")
+    assert xcron.isValid("0 0 31 2 *")
+    assert xcron.next("0 0 31 2 *", 1700000000) == -1
+    int monday = xcron.next("0 0 31 2 1", 1700000000)
+    assert monday > 1700000000 and xcron.matches("0 0 31 2 1", monday)
+
+    int first = xcron.next("* * * * *", 1700000001)
+    assert first > 1700000001 and xcron.matches("* * * * *", first + 1)
+    int second = xcron.next("* * * * *", first)
+    assert second > first and xcron.matches("* * * * *", second)
+    assert xcron.next("* * * * *", 9223372036854775807) == -1
+    assert not xcron.matches("* * * * *", -9223372036854775807)
+    assert xcron.describe(" 01/5\t0,3   * * 7 ") == "minute=01/5; hour=0,3; day=*; month=*; weekday=7"
+    allocation(" * * * * * ", "every minute")
+    allocation("bad", "invalid")
+    allocation("*/5 * * * *", "minute=*/5; hour=*; day=*; month=*; weekday=*")
+    println("xcron local expression, description and time bounds passed")
+    return 0
+end
