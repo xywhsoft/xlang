@@ -15,7 +15,7 @@ ROUTES = {
     'Comparator': 'Comparator supports bytewise, C callbacks and CppComparatorProvider. C++ implementations supply both key shortening methods.',
     'DB': 'Database, Snapshot and OpenOptions. getStatus, putStatus, removeStatus and writeStatus preserve typed DB results. Open, repair and destroy expose typed statuses. Custom subclasses remain open.',
     'Range': 'Range, Range.fromSlices, Database.approximateRanges and Database.approximateSizes.',
-    'Env': 'Environment, dependent file handles and background work. No custom Env subclass.',
+    'Env': 'Environment, dependent files and background work. withProvider installs a native Env factory and retains its delegate. readOnly rejects file mutations.',
     'EnvWrapper': 'Environment.observe, target and activity. The wrapper records each public forwarding operation.',
     'FileLock': 'Environment.lockFile and FileLock.release.',
     'FilterPolicy': 'FilterPolicy, FilterProvider and CppFilterProvider expose createFilter and keyMayMatch. Only the C provider requires a nonempty key set.',

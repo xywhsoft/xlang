@@ -1,3 +1,7 @@
+export extern "const XlLevelCppEnvironment*" class CppEnvironmentProvider @header("leveldb_dependencies_abi.h") @lifetime("caller")
+    native point handle
+end
+
 export extern "const XlLevelCppComparator*" class CppComparatorProvider @header("leveldb_dependencies_abi.h") @lifetime("caller")
     native point handle
 end
@@ -87,6 +91,13 @@ func _newEnvironment(bool memory) as point
     return handle
 end
 
+extern "xl_leveldb_environment_lease" @header("leveldb_dependencies_abi.h") @no_raise func _envLease(point handle) as point
+
+func _environmentLease(Environment? environment) as point
+    if environment == null then return null end
+    return _envLease(environment.nativeHandle())
+end
+
 func _environmentHandle(Environment? environment) as point
     if environment == null then return null end
     return _dependencyNative(environment.nativeHandle())
@@ -117,19 +128,34 @@ end
 extern "xl_leveldb_environment_wrapper" @header("leveldb_dependencies_abi.h") @no_raise func _envWrapper(point delegate) as point
 extern "xl_leveldb_environment_view" @header("leveldb_dependencies_abi.h") @no_raise func _envView(point handle) as point
 extern "xl_leveldb_environment_target" @header("leveldb_dependencies_abi.h") @no_raise func _envTarget(point handle) as point
+extern "xl_leveldb_env_install" @header("leveldb_sst_abi.h") @no_raise func _envInstall(point view, CppEnvironmentProvider provider) as point
+extern "xl_leveldb_env_read_only" @header("leveldb_sst_abi.h") @no_raise func _envReadOnly() as CppEnvironmentProvider
 extern "xl_leveldb_env_observe" @header("leveldb_sst_abi.h") @no_raise func _envObserve(point view) as point
 extern "xl_leveldb_env_activity" @header("leveldb_sst_abi.h") @no_raise @c_outputs(-1,1) func _envActivity(point view) as (c_int,EnvironmentActivity)
 
-func _newEnvironmentAlias(point delegate, bool observe) as point
-    if not observe then return _dependencyRetain(delegate) end
+func _environmentWrapper(point delegate) as point
     point handle = _envWrapper(delegate)
     if handle == null then throw RuntimeError "Cannot allocate LevelDB wrapper" end
-    point failure = _envObserve(_envView(handle))
+    return handle
+end
+
+func _installedEnvironment(point handle, point failure) as point
     if failure != null then
         _dependencyRelease(handle)
         _cppThrow(failure)
     end
     return handle
+end
+
+func _newEnvironmentAlias(point delegate, bool observe) as point
+    if not observe then return _dependencyRetain(delegate) end
+    point handle = _environmentWrapper(delegate)
+    return _installedEnvironment(handle, _envObserve(_envView(handle)))
+end
+
+func _newCustomEnvironment(point delegate, CppEnvironmentProvider provider) as point
+    point handle = _environmentWrapper(delegate)
+    return _installedEnvironment(handle, _envInstall(_envView(handle), provider))
 end
 
 export class Environment extends _LevelResource
@@ -141,8 +167,20 @@ export class Environment extends _LevelResource
         base(_newEnvironmentAlias(delegate, observe))
     end
 
+    private create(point delegate, CppEnvironmentProvider provider)
+        base(_newCustomEnvironment(delegate, provider))
+    end
+
     func observe() as Environment
         return Environment(self.nativeHandle(), true)
+    end
+
+    func withProvider(CppEnvironmentProvider provider) as Environment
+        return Environment(self.nativeHandle(), provider)
+    end
+
+    func readOnly() as Environment
+        return self.withProvider(_envReadOnly())
     end
 
     func target() as Environment?
@@ -262,13 +300,13 @@ export class Environment extends _LevelResource
     end
 
     func schedule(BackgroundWork work, point argument = null)
-        if _envSchedule(_environmentHandle(self), argument, work) != STATUS_OK then
+        if _envSchedule(_environmentLease(self), argument, work) != STATUS_OK then
             throw RuntimeError "Unable to schedule LevelDB background work"
         end
     end
 
     func startThread(BackgroundWork work, point argument = null)
-        if _envStartThread(_environmentHandle(self), argument, work) != STATUS_OK then
+        if _envStartThread(_environmentLease(self), argument, work) != STATUS_OK then
             throw RuntimeError "Unable to start a LevelDB thread"
         end
     end

@@ -1,0 +1,46 @@
+import leveldb
+
+func main(...)
+    string work = env.get("XLANG_KV_PATH") ?? ""
+    if work == "" then throw ValueError "Set XLANG_KV_PATH to a new directory" end
+    auto fs = leveldb.Environment()
+    assert fs.createDir(work).ok()
+    string file = path.join(work, "ledger")
+    assert fs.writeFile(file, b"record").ok()
+    auto audit = fs.readOnly()
+    fs.close()
+    int blocked = 0
+    try
+        auto writer = audit.newWritableFile(file)
+    catch RuntimeError err
+        blocked += 1
+    end
+    try
+        auto writer = audit.newAppendableFile(file)
+    catch RuntimeError err
+        blocked += 1
+    end
+    try
+        auto lock = audit.lockFile(file)
+    catch RuntimeError err
+        blocked += 1
+    end
+    try
+        auto logger = audit.newLogger(file)
+    catch RuntimeError err
+        blocked += 1
+    end
+    assert blocked == 4
+    auto fileStatus, length = audit.fileSize(file)
+    assert fileStatus.ok() and length == uint64(6)
+    auto sequential = audit.newSequentialFile(file)
+    auto random = audit.newRandomAccessFile(file)
+    audit.close()
+    auto first, contents = sequential.read(c_size(10))
+    auto second, tail = random.read(uint64(2), c_size(4))
+    assert first.ok() and (contents ?? b"") == b"record"
+    assert second.ok() and (tail ?? b"") == b"cord"
+    sequential.close()
+    random.close()
+    println("leveldb read-only handles ok")
+end

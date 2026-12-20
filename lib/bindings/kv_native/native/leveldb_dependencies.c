@@ -122,7 +122,15 @@ static void destroy_environment(void *environment)
 void *xl_leveldb_environment_default(void)
 {
     XlLevelDependency *environment = create_dependency(destroy_environment);
-    return environment ? own_dependency(environment, leveldb_create_default_env()) : NULL;
+    if (!environment) return NULL;
+    environment = own_dependency(environment, leveldb_create_default_env());
+    if (environment) {
+        environment->wrapper.holder = environment->native;
+        environment->wrapper.owner = environment;
+        environment->wrapper.retain = xl_leveldb_dependency_retain;
+        environment->wrapper.release = xl_leveldb_dependency_release;
+    }
+    return environment;
 }
 
 void *xl_leveldb_environment_wrapper(void *target)
@@ -132,10 +140,16 @@ void *xl_leveldb_environment_wrapper(void *target)
     XlLevelDependency *resource = xl_leveldb_environment_default();
     if (!resource) return NULL;
     resource->wrapper.target = xl_leveldb_dependency_retain(delegate);
-    resource->wrapper.holder = resource->native;
     resource->wrapper.base = delegate->wrapper.base ? delegate->wrapper.base : delegate->native;
     resource->wrapper.delegate = delegate->native;
+    resource->wrapper.read_only = delegate->wrapper.read_only;
     return resource;
+}
+
+void *xl_leveldb_environment_lease(void *handle)
+{
+    XlLevelDependency *resource = handle;
+    return resource && resource->destroy == destroy_environment ? &resource->wrapper : NULL;
 }
 
 void *xl_leveldb_environment_view(void *handle)

@@ -407,6 +407,52 @@ Set `XLANG_KV_PATH` to a fresh directory path and run
 For staging outside the repository runtime layout, pass `--runtime-include`
 with the target xlang SDK's include directory so the callback ABI matches.
 
+## Read-only file inspection
+
+`Environment.readOnly()` returns a live view of its delegate. The
+[inventory audit](examples/inventory_audit.xl) example saves a count in
+a fresh directory specified by `XLANG_KV_PATH`. It closes the original
+environment, tries to replace the count through the view and reads the
+unchanged file. No external database is required.
+
+- File reads, size queries and directory listings use the delegate.
+  Creating or appending files, renaming, removing files, creating or removing
+  directories, obtaining locks, opening loggers and requesting a test directory
+  are refused. A test directory query can create a directory in some backends.
+- Status-returning calls report `isNotSupported()`. Constructors such as
+  `newWritableFile` propagate a `RuntimeError`. The wrapper does not implement
+  a read-only DB open. Opening a DB normally requires a lock and may write files.
+- Changes made through another handle remain visible. `target()` still returns
+  the underlying environment. Use this view to avoid accidental writes during
+  inspection, never as an access control boundary.
+
+## Supplying a C++ environment
+
+`Environment.withProvider(factory)` accepts a `CppEnvironmentProvider` from
+a native module built with the matching LevelDB 1.23 headers, C++ ABI and
+runtime. See [the compiled provider](test/leveldb_providers.cc) and
+[its xlang test](test/leveldb_providers.xl). Include
+`leveldb_dependencies_abi.h` in the provider and return a pointer to an
+`XlLevelCppEnvironment` descriptor.
+
+- The factory receives the descriptor's state and a borrowed `leveldb::Env *`.
+  The descriptor and state need to live through the synchronous call.
+  Return a newly allocated `Env` or `EnvWrapper` with a virtual destructor.
+  Returning null reports a construction failure. Never return a borrowed
+  environment, another live wrapper or a singleton. The bridge rejects the
+  immediate delegate, original backend and default environment.
+- The returned object owns any additional state it needs. Keep the provider
+  module loaded for the lifetime of those objects. Implement thread-safe
+  operations and report errors with LevelDB statuses. A factory exception
+  becomes a construction error. Methods called by LevelDB must not throw.
+- Closing the xlang handle releases one reference. Files, loggers, locks,
+  DB options and open databases retain their environment. Table iterators
+  retain their random access file even after both file and table handles close.
+  Queued work holds the environment through the callback. The last release
+  deletes the custom environment before releasing its delegate and can run
+  on a worker thread. A scheduler that needs its own resources after a callback
+  returns must manage that additional lifetime itself.
+
 ## Monitoring environment operations
 
 Use `Environment.observe()` to forward work through a LevelDB `EnvWrapper`.

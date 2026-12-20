@@ -1,3 +1,4 @@
+import concurrent
 import leveldb
 
 extern "XlLevelProviderStats" struct ProviderStats @header("leveldb_providers.h")
@@ -21,6 +22,116 @@ extern "xl_leveldb_fixture_cpp_comparator" @header("leveldb_providers.h") @no_ra
 extern "xl_leveldb_fixture_cpp_filter" @header("leveldb_providers.h") @no_raise func initials() as leveldb.CppFilterProvider
 extern "xl_leveldb_fixture_missing_cpp_comparator" @header("leveldb_providers.h") @no_raise func missingOrder() as leveldb.CppComparatorProvider
 extern "xl_leveldb_fixture_missing_cpp_filter" @header("leveldb_providers.h") @no_raise func missingFilter() as leveldb.CppFilterProvider
+
+extern "xl_leveldb_fixture_environment" @header("leveldb_providers.h") @no_raise func stockEnvironment(c_int mode) as leveldb.CppEnvironmentProvider
+extern "xl_leveldb_fixture_environment_stat" @header("leveldb_providers.h") @no_raise func stockStat(c_int index) as c_int
+
+func customEnvironment(string path)
+    auto root = leveldb.Environment(memory=true)
+    assert root.createDir("/lease").ok()
+    assert root.writeFile("/lease/marker", b"id").ok()
+    for mode in range(5)
+        bool rejected = false
+        try
+            auto invalid = root.withProvider(stockEnvironment(c_int(mode + 1)))
+        catch RuntimeError err
+            rejected = true
+        end
+        assert rejected and root.fileExists("/lease/marker")
+    end
+    assert stockStat(0) == 0 and stockStat(3) == 0
+    auto custom = root.withProvider(stockEnvironment(0))
+    root.close()
+    assert stockStat(0) == 1
+    assert (custom.testDirectory() ?? "") == "/lease"
+    auto stream = custom.newSequentialFile("/lease/marker")
+    auto options = leveldb.OpenOptions()
+    options.setCreateIfMissing(true)
+    options.setEnvironment(custom)
+    custom.close()
+    auto db = leveldb.open(path, options)
+    options.close()
+    db.put(b"key", b"value")
+    assert (db.get(b"key") ?? b"") == b"value"
+    assert stockStat(1) > 0 and stockStat(3) == 0
+    db.close()
+    assert stockStat(3) == 0
+    auto result, data = stream.read(c_size(2))
+    assert result.ok() and (data ?? b"") == b"id"
+    stream.close()
+    stream.close()
+    assert stockStat(2) == 1 and stockStat(3) == 1
+end
+
+// Each resource is the last remaining user of a different native environment.
+func customOwners()
+    auto root = leveldb.Environment(memory=true)
+    assert root.createDir("/lease").ok()
+    assert root.writeFile("/lease/marker", b"id").ok()
+    string tablePath = "/lease/stock.ldb"
+    auto output = root.withProvider(stockEnvironment(0))
+    auto writer = output.newWritableFile(tablePath)
+    output.close()
+    assert stockStat(3) == 1
+    auto builder = leveldb.TableBuilder(writer)
+    assert builder.add(b"bin", b"48").ok() and builder.finish().ok()
+    builder.close()
+    assert writer.close().ok() and stockStat(3) == 2
+
+    auto input = root.withProvider(stockEnvironment(0))
+    auto file = input.newRandomAccessFile(tablePath)
+    auto status, length = input.fileSize(tablePath)
+    assert status.ok()
+    auto table = leveldb.Table(file, length)
+    auto cursor = table.iterator()
+    file.close()
+    input.close()
+    table.close()
+    assert stockStat(3) == 2
+    cursor.seek(b"bin")
+    assert cursor.valid() and cursor.value() == b"48"
+    cursor.close()
+    assert stockStat(3) == 3
+
+    auto logging = root.withProvider(stockEnvironment(0))
+    auto log = logging.newLogger("/lease/log")
+    logging.close()
+    assert stockStat(3) == 3 and log.writeLine("count 48").ok()
+    log.close()
+    assert stockStat(3) == 4
+
+    auto locking = root.withProvider(stockEnvironment(0))
+    auto lock = locking.lockFile("/lease/lock")
+    locking.close()
+    assert stockStat(3) == 4 and lock.release().ok()
+    assert stockStat(3) == 5 and lock.release().ok()
+
+    auto scheduled = root.withProvider(stockEnvironment(0))
+    auto thread = root.withProvider(stockEnvironment(0))
+    auto release = Event(true)
+    auto queued = Event()
+    auto launched = Event()
+    scheduled.schedule(func(point p)
+        assert release.wait(30000)
+        queued.set()
+    end)
+    thread.startThread(func(point p)
+        assert release.wait(30000)
+        launched.set()
+    end)
+    scheduled.close()
+    thread.close()
+    assert stockStat(3) == 5
+    release.set()
+    assert queued.wait(30000) and launched.wait(30000)
+    int attempts = 0
+    while stockStat(3) != 7 and attempts < 5000
+        root.sleepForMicroseconds(2000)
+        attempts += 1
+    end
+    root.close()
+    assert stockStat(0) == 7 and stockStat(2) == 7 and stockStat(3) == 7
+end
 
 func cppPolicies(string path)
     bool rejected = false
@@ -222,6 +333,8 @@ func main(...) as int
     assert stats.log_calls > 0 and stats.worker_calls > 0
     assert stats.comparators_destroyed == 1 and stats.filters_destroyed == 1 and stats.loggers_destroyed == 1
     reverseTable(path + "-ordered.ldb")
+    customEnvironment(path + "-env")
+    customOwners()
     cppPolicies(path + "-cpp")
     println("leveldb native providers ok")
     return 0

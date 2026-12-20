@@ -17,8 +17,8 @@ extern "xl_leveldb_status_make" @header("leveldb_sst_abi.h") @no_raise @c_span(1
 extern "xl_leveldb_sst_free" @header("leveldb_sst_abi.h") @no_raise func _sstFree(point data)
 
 extern "xl_leveldb_sst_sequential_in" @header("leveldb_sst_abi.h") @no_raise @c_outputs(2,3) func _sequentialOpen(point environment, string path) as (point,point)
-extern "xl_leveldb_sst_random_in" @header("leveldb_sst_abi.h") @no_raise @c_outputs(2,3) func _randomOpen(point environment, string path) as (point,point)
-extern "xl_leveldb_sst_writable_in" @header("leveldb_sst_abi.h") @no_raise @c_outputs(3,4) func _writableOpen(point environment, string path, c_int append) as (point,point)
+extern "xl_leveldb_sst_random_owned" @header("leveldb_sst_abi.h") @no_raise @c_outputs(2,3) func _randomOpen(point environment, string path) as (point,point)
+extern "xl_leveldb_sst_writable_owned" @header("leveldb_sst_abi.h") @no_raise @c_outputs(3,4) func _writableOpen(point environment, string path, c_int append) as (point,point)
 extern "xl_leveldb_sst_sequential_drop" @header("leveldb_sst_abi.h") @no_raise func _sequentialDrop(point file)
 extern "xl_leveldb_sst_random_drop" @header("leveldb_sst_abi.h") @no_raise func _randomDrop(point file)
 extern "xl_leveldb_sst_writable_drop" @header("leveldb_sst_abi.h") @no_raise func _writableDrop(point file)
@@ -161,9 +161,13 @@ end
 
 export class SequentialFile
     private point handle = null
+    private _LevelResource? lease
 
     create(string path, Environment? environment=null)
         _checkPath(path)
+        if environment != null then
+            self.lease = _LevelResource(_dependencyRetain(environment.nativeHandle()))
+        end
         auto file, error = _sequentialOpen(_environmentHandle(environment), path)
         _cppThrow(error)
         try
@@ -182,6 +186,7 @@ export class SequentialFile
         point file = self.handle
         self.handle = null
         _sequentialDrop(file)
+        self.lease = null
     end
 
     private func checkedHandle() as point
@@ -205,7 +210,7 @@ export class RandomAccessFile
 
     create(string path, Environment? environment=null)
         _checkPath(path)
-        auto file, error = _randomOpen(_environmentHandle(environment), path)
+        auto file, error = _randomOpen(_environmentLease(environment), path)
         _cppThrow(error)
         try
             self.handle = file
@@ -242,7 +247,7 @@ export class WritableFile
 
     create(string path, bool append = false, Environment? environment=null)
         _checkPath(path)
-        auto file, error = _writableOpen(_environmentHandle(environment), path, c_int(append))
+        auto file, error = _writableOpen(_environmentLease(environment), path, c_int(append))
         _cppThrow(error)
         try
             self.handle = file

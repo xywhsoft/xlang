@@ -19,8 +19,8 @@ extern "xl_leveldb_env_sleep_in" @header("leveldb_sst_abi.h") @no_raise func _en
 extern "xl_leveldb_env_test_directory_in" @header("leveldb_sst_abi.h") @no_raise @c_outputs(1,2,3) func _envTestDirectory(point environment) as (point,c_size,point)
 
 export typedef BackgroundWork = func(point)
-extern "xl_leveldb_env_schedule_in" @header("leveldb_sst_abi.h") @no_raise @c_owned_callback(2,-1,"XlLevelCleanupOwner",0) func _envSchedule(point environment, point argument, BackgroundWork work) as c_int
-extern "xl_leveldb_env_start_thread_in" @header("leveldb_sst_abi.h") @no_raise @c_owned_callback(2,-1,"XlLevelCleanupOwner",0) func _envStartThread(point environment, point argument, BackgroundWork work) as c_int
+extern "xl_leveldb_env_schedule_owned" @header("leveldb_sst_abi.h") @no_raise @c_owned_callback(2,-1,"XlLevelCleanupOwner",0) func _envSchedule(point environment, point argument, BackgroundWork work) as c_int
+extern "xl_leveldb_env_start_thread_owned" @header("leveldb_sst_abi.h") @no_raise @c_owned_callback(2,-1,"XlLevelCleanupOwner",0) func _envStartThread(point environment, point argument, BackgroundWork work) as c_int
 
 func _directoryChildren(point environment, string path) as (Status,array<bytes>)
     array<bytes> names = []
@@ -64,15 +64,21 @@ export class FileLock
     end
 
     func release() as Status
-        return _cppStatus(_envUnlock(self.handle))
+        auto result = _cppStatus(_envUnlock(self.handle))
+        if result.ok() then self.lease = null end
+        return result
     end
 end
 
 export class FileLogger
     private point handle = null
+    private _LevelResource? lease
 
     create(string path, Environment? environment=null)
         _checkPath(path)
+        if environment != null then
+            self.lease = _LevelResource(_dependencyRetain(environment.nativeHandle()))
+        end
         auto logger, error = _envLogger(_environmentHandle(environment), path)
         _cppThrow(error)
         try
@@ -91,6 +97,7 @@ export class FileLogger
         point logger = self.handle
         self.handle = null
         _envLoggerDrop(logger)
+        self.lease = null
     end
 
     func writeLine(string message) as Status

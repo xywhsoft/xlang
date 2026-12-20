@@ -297,13 +297,37 @@ void release(T *object)
         delete object;
 }
 
+// These objects may outlive their language handles. Keep the factory and
+// delegate alive until after the native file or queued callback is destroyed.
+class EnvironmentLease {
+    XlLevelEnvWrapper *owner = nullptr;
+
+public:
+    EnvironmentLease() = default;
+    EnvironmentLease(const EnvironmentLease&) = delete;
+    EnvironmentLease& operator=(const EnvironmentLease&) = delete;
+    void hold(XlLevelEnvWrapper *view) {
+        if (view) view->retain(view->owner);
+        release();
+        owner = view;
+    }
+    void release() {
+        auto *old = owner;
+        owner = nullptr;
+        if (old) old->release(old->owner);
+    }
+    ~EnvironmentLease() { release(); }
+};
+
 struct RandomFile {
     std::atomic<size_t> references{1};
+    EnvironmentLease lease;
     std::unique_ptr<leveldb::RandomAccessFile> file;
 };
 
 struct WritableFile {
     std::atomic<size_t> references{1};
+    EnvironmentLease lease;
     std::unique_ptr<leveldb::WritableFile> file;
     bool building = false;
 };
@@ -528,6 +552,7 @@ struct IteratorCleanup {
 };
 
 struct BackgroundWork {
+    EnvironmentLease lease;
     XlLevelBackgroundWork function;
     void *argument;
     void *context;
@@ -568,13 +593,16 @@ bool keep_background_code_loaded()
 }
 
 int submit_work(SubmitWork submit, void *environment, void *argument, XlLevelBackgroundWork function,
-                void *context, const XlLevelCleanupOwner *owner)
+                void *context, const XlLevelCleanupOwner *owner, XlLevelEnvWrapper *view = nullptr)
 {
     if (!function || !valid_callback_owner(owner)) return invalid_argument;
     try {
         std::unique_ptr<BackgroundWork> work(new BackgroundWork(function, argument, context));
         if (!work->owner.hold(*owner)) return native_failure;
         if (!keep_background_code_loaded()) return native_failure;
+        EnvironmentLease submission;
+        submission.hold(view);
+        work->lease.hold(view);
         auto *env = selected_env(environment);
         // In 1.23 a submission can throw before publishing the pointer. A
         // worker may consume it immediately once published.
@@ -825,12 +853,81 @@ private:
     std::atomic<uint64_t> sleeps{0};
 };
 
+// All mutating file operations fail before opening the target path.
+// This is a file view, not a read-only database or a sandbox.
+class ReadOnlyEnv final : public leveldb::EnvWrapper {
+    static Status denied() { return Status::NotSupported("Read-only LevelDB environment"); }
+
+public:
+    explicit ReadOnlyEnv(leveldb::Env *delegate) : EnvWrapper(delegate) {}
+    Status NewWritableFile(const std::string&, leveldb::WritableFile **out) override {
+        *out = nullptr;
+        return denied();
+    }
+    Status NewAppendableFile(const std::string&, leveldb::WritableFile **out) override {
+        *out = nullptr;
+        return denied();
+    }
+    Status RemoveFile(const std::string&) override { return denied(); }
+    Status CreateDir(const std::string&) override { return denied(); }
+    Status RemoveDir(const std::string&) override { return denied(); }
+    Status RenameFile(const std::string&, const std::string&) override { return denied(); }
+    Status LockFile(const std::string&, leveldb::FileLock **out) override {
+        *out = nullptr;
+        return denied();
+    }
+    Status UnlockFile(leveldb::FileLock*) override { return denied(); }
+    Status NewLogger(const std::string&, leveldb::Logger **out) override {
+        *out = nullptr;
+        return denied();
+    }
+    // Some backends create a directory lazily during this query.
+    Status GetTestDirectory(std::string *out) override {
+        out->clear();
+        return denied();
+    }
+};
+
+static leveldb::Env *read_only_environment(void *, leveldb::Env *delegate)
+{
+    return new ReadOnlyEnv(delegate);
+}
+
+const XlLevelCppEnvironment *xl_leveldb_env_read_only(void)
+{
+    static const XlLevelCppEnvironment factory{nullptr, read_only_environment};
+    return &factory;
+}
+
+static bool unused_environment(const XlLevelEnvWrapper *wrapper)
+{
+    return wrapper && wrapper->holder && wrapper->holder->is_default &&
+           wrapper->delegate && wrapper->delegate->rep && !wrapper->tracker;
+}
+
+void *xl_leveldb_env_install(void *opaque, const XlLevelCppEnvironment *provider)
+{
+    return capture([&] {
+        auto *wrapper = static_cast<XlLevelEnvWrapper *>(opaque);
+        if (!unused_environment(wrapper) || !provider || !provider->create)
+            return Status::InvalidArgument("Expected an unused environment wrapper and a factory");
+        auto *delegate = wrapper->delegate->rep;
+        auto *env = provider->create(provider->state, delegate);
+        if (!env || env == delegate || env == leveldb::Env::Default() ||
+            (wrapper->base && env == wrapper->base->rep))
+            return Status::InvalidArgument("Environment factory must return a new owned Env");
+        wrapper->holder->rep = env;
+        wrapper->holder->is_default = false;
+        if (provider->create == read_only_environment) wrapper->read_only = 1;
+        return Status::OK();
+    });
+}
+
 void *xl_leveldb_env_observe(void *opaque)
 {
     return capture([&] {
         auto *wrapper = static_cast<XlLevelEnvWrapper *>(opaque);
-        if (!wrapper || !wrapper->holder || !wrapper->holder->is_default ||
-            !wrapper->delegate || !wrapper->delegate->rep || wrapper->tracker)
+        if (!unused_environment(wrapper))
             return Status::InvalidArgument("Expected an unused environment wrapper");
         auto *env = new ObservedEnv(wrapper->delegate->rep);
         wrapper->holder->rep = env;
@@ -931,7 +1028,8 @@ void *xl_leveldb_env_rename_with_base(void *environment, void *opaque, const cha
         return with_path(target, [&](const char *to) {
             // MemEnv removes the target before looking up the source again.
             // A self-rename would delete the live FileState.
-            if (base != leveldb::Env::Default() && std::strcmp(from, to) == 0)
+            if (base != leveldb::Env::Default() && (!wrapper || !wrapper->read_only) &&
+                std::strcmp(from, to) == 0)
                 return env->FileExists(from) ? Status::OK() : Status::IOError(from, "File not found");
             return env->RenameFile(from, to);
         });
@@ -1104,6 +1202,14 @@ int xl_leveldb_env_schedule(void *argument, XlLevelBackgroundWork function, void
     return xl_leveldb_env_schedule_in(nullptr, argument, function, context, owner);
 }
 
+int xl_leveldb_env_schedule_owned(void *lease, void *argument,
+    XlLevelBackgroundWork function, void *context, const XlLevelCleanupOwner *owner)
+{
+    auto *view = static_cast<XlLevelEnvWrapper *>(lease);
+    return submit_work(&leveldb::Env::Schedule, view ? view->holder : nullptr, argument,
+                       function, context, owner, view);
+}
+
 int xl_leveldb_env_schedule_in(void *environment, void *argument, XlLevelBackgroundWork function,
                                 void *context, const XlLevelCleanupOwner *owner)
 {
@@ -1114,6 +1220,14 @@ int xl_leveldb_env_start_thread(void *argument, XlLevelBackgroundWork function, 
                                 const XlLevelCleanupOwner *owner)
 {
     return xl_leveldb_env_start_thread_in(nullptr, argument, function, context, owner);
+}
+
+int xl_leveldb_env_start_thread_owned(void *lease, void *argument,
+    XlLevelBackgroundWork function, void *context, const XlLevelCleanupOwner *owner)
+{
+    auto *view = static_cast<XlLevelEnvWrapper *>(lease);
+    return submit_work(&leveldb::Env::StartThread, view ? view->holder : nullptr, argument,
+                       function, context, owner, view);
 }
 
 int xl_leveldb_env_start_thread_in(void *environment, void *argument, XlLevelBackgroundWork function,
@@ -1145,6 +1259,13 @@ void xl_leveldb_sst_random(const char *path, void **result, void **error)
     xl_leveldb_sst_random_in(nullptr, path, result, error);
 }
 
+void xl_leveldb_sst_random_owned(void *lease, const char *path, void **result, void **error)
+{
+    auto *view = static_cast<XlLevelEnvWrapper *>(lease);
+    xl_leveldb_sst_random_in(view ? view->holder : nullptr, path, result, error);
+    if (*result) static_cast<RandomFile *>(*result)->lease.hold(view);
+}
+
 void xl_leveldb_sst_random_in(void *environment, const char *path, void **result, void **error)
 {
     *result = nullptr;
@@ -1163,6 +1284,13 @@ void xl_leveldb_sst_random_in(void *environment, const char *path, void **result
 void xl_leveldb_sst_writable(const char *path, int append, void **result, void **error)
 {
     xl_leveldb_sst_writable_in(nullptr, path, append, result, error);
+}
+
+void xl_leveldb_sst_writable_owned(void *lease, const char *path, int append, void **result, void **error)
+{
+    auto *view = static_cast<XlLevelEnvWrapper *>(lease);
+    xl_leveldb_sst_writable_in(view ? view->holder : nullptr, path, append, result, error);
+    if (*result) static_cast<WritableFile *>(*result)->lease.hold(view);
 }
 
 void xl_leveldb_sst_writable_in(void *environment, const char *path, int append, void **result, void **error)
@@ -1242,7 +1370,10 @@ void *xl_leveldb_sst_writable_close(void *handle)
         const Status status = check_writable(writer);
         if (!status.ok()) return status;
         auto file = std::move(writer->file);
-        return file->Close();
+        Status closed = file->Close();
+        file.reset();
+        writer->lease.release();
+        return closed;
     });
 }
 

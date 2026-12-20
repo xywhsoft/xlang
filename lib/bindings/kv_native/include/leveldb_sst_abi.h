@@ -144,6 +144,9 @@ typedef struct XlLevelEnvActivity {
     uint64_t sleeps;
 } XlLevelEnvActivity;
 
+struct XlLevelCppEnvironment;
+XL_LEVELDB_SST_API void *xl_leveldb_env_install(void *wrapper, const struct XlLevelCppEnvironment *provider);
+XL_LEVELDB_SST_API const struct XlLevelCppEnvironment *xl_leveldb_env_read_only(void);
 XL_LEVELDB_SST_API void *xl_leveldb_env_observe(void *wrapper);
 XL_LEVELDB_SST_API int xl_leveldb_env_activity(void *wrapper, XlLevelEnvActivity *result);
 XL_LEVELDB_SST_API void *xl_leveldb_env_memory(void *environment);
@@ -161,7 +164,9 @@ XL_LEVELDB_SST_API void xl_leveldb_env_lock_in(void *environment, const char *pa
 XL_LEVELDB_SST_API void xl_leveldb_env_logger_in(void *environment, const char *path, void **result, void **error);
 XL_LEVELDB_SST_API void xl_leveldb_env_test_directory_in(void *environment, void **data, size_t *size, void **error);
 XL_LEVELDB_SST_API void xl_leveldb_sst_sequential_in(void *environment, const char *path, void **result, void **error);
+XL_LEVELDB_SST_API void xl_leveldb_sst_random_owned(void *lease, const char *path, void **result, void **error);
 XL_LEVELDB_SST_API void xl_leveldb_sst_random_in(void *environment, const char *path, void **result, void **error);
+XL_LEVELDB_SST_API void xl_leveldb_sst_writable_owned(void *lease, const char *path, int append, void **result, void **error);
 XL_LEVELDB_SST_API void xl_leveldb_sst_writable_in(void *environment, const char *path, int append, void **result, void **error);
 XL_LEVELDB_SST_API void xl_leveldb_sst_file_size_in(void *environment, const char *path, uint64_t *size, void **error);
 XL_LEVELDB_SST_API void *xl_leveldb_sst_dump_in(void *environment, const char *path, void *handle);
@@ -185,7 +190,11 @@ XL_LEVELDB_SST_API void *xl_leveldb_env_log_line(void *logger, const char *messa
 XL_LEVELDB_SST_API void xl_leveldb_env_logger_drop(void *logger);
 XL_LEVELDB_SST_API uint64_t xl_leveldb_env_now_in(void *environment);
 XL_LEVELDB_SST_API void xl_leveldb_env_sleep_in(void *environment, int microseconds);
+XL_LEVELDB_SST_API int xl_leveldb_env_schedule_owned(void *lease, void *argument,
+    XlLevelBackgroundWork function, void *context, const XlLevelCleanupOwner *owner);
 XL_LEVELDB_SST_API int xl_leveldb_env_schedule_in(void *environment, void *argument,
+    XlLevelBackgroundWork function, void *context, const XlLevelCleanupOwner *owner);
+XL_LEVELDB_SST_API int xl_leveldb_env_start_thread_owned(void *lease, void *argument,
     XlLevelBackgroundWork function, void *context, const XlLevelCleanupOwner *owner);
 XL_LEVELDB_SST_API int xl_leveldb_env_start_thread_in(void *environment, void *argument,
     XlLevelBackgroundWork function, void *context, const XlLevelCleanupOwner *owner);

@@ -1,0 +1,23 @@
+import leveldb
+
+// Check the saved count without letting the audit step replace the ledger.
+func main(...)
+    string work = env.get("XLANG_KV_PATH") ?? ""
+    auto warehouse = leveldb.Environment()
+    if work == "" or warehouse.fileExists(work) or not warehouse.createDir(work).ok() then
+        throw ValueError "Set XLANG_KV_PATH to a fresh directory"
+    end
+    string ledger = path.join(work, "A7")
+    if not warehouse.writeFile(ledger, b"48").ok() then throw RuntimeError "Cannot save inventory" end
+    auto audit = warehouse.readOnly()
+    warehouse.close()
+    try
+        auto attempt = audit.writeFile(ledger, b"0")
+        if not attempt.isNotSupported() then throw RuntimeError "Unexpected write status" end
+        auto status, data = audit.readFile(ledger)
+        if not status.ok() or (data ?? b"") != b"48" then throw RuntimeError "Unexpected bin count" end
+        println("Bin A7 held 48 units, edit refused")
+    finally
+        audit.close()
+    end
+end

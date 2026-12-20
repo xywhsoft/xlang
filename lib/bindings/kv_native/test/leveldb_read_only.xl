@@ -1,0 +1,46 @@
+import leveldb
+
+func main(...)
+    string work = env.get("XLANG_KV_PATH") ?? ""
+    if work == "" then throw ValueError "Set XLANG_KV_PATH to a new directory" end
+    auto disk = leveldb.Environment()
+    assert disk.createDir(work).ok()
+    auto fs = leveldb.Environment(memory=true)
+    auto tracked = fs.observe()
+    auto audit = tracked.readOnly()
+    auto monitor = audit.observe()
+    string name = work + "/a"
+    assert disk.writeFile(name, b"disk").ok()
+    assert fs.createDir(work).ok()
+    assert fs.writeFile(name, b"kept\0").ok()
+    fs.close()
+    audit.close()
+    assert monitor.fileExists(name)
+    assert monitor.writeFile(name, b"changed").isNotSupported()
+    assert monitor.writeFile(work + "/new", b"").isNotSupported()
+    assert monitor.renameFile(name, name).isNotSupported()
+    assert monitor.renameFile(name, work + "/new").isNotSupported()
+    assert monitor.removeFile(name).isNotSupported()
+    assert monitor.createDir(work + "/other").isNotSupported()
+    assert monitor.removeDir(work).isNotSupported()
+    auto dirStatus, testPath = monitor.testDirectoryStatus()
+    assert dirStatus.isNotSupported() and testPath == null
+    auto status, data = monitor.readFile(name)
+    assert status.ok() and (data ?? b"") == b"kept\0"
+    auto listStatus, names = monitor.children(work)
+    assert listStatus.ok() and names.length == 1 and names[0] == b"a"
+    assert monitor.activity().writableFiles == uint64(2)
+    assert tracked.activity().writableFiles == uint64(0)
+    assert tracked.activity().renames == uint64(0)
+    auto target = monitor.target()
+    monitor.close()
+    if target == null then throw RuntimeError "Expected read-only wrapper" end
+    assert target.removeFile(name).isNotSupported()
+    target.close()
+    assert tracked.writeFile(name, b"changed").ok()
+    tracked.close()
+    auto diskStatus, original = disk.readFile(name)
+    assert diskStatus.ok() and (original ?? b"") == b"disk"
+    disk.close()
+    println("leveldb read-only environment ok")
+end

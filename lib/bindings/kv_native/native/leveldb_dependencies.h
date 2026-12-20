@@ -13,6 +13,11 @@ typedef struct {
     leveldb_env_t *base;
     leveldb_env_t *delegate;
     void *tracker;
+    int read_only;
+    /* Cross-module reference used by native files and queued work. */
+    void *owner;
+    void *(*retain)(void *);
+    void (*release)(void *);
 } XlLevelEnvWrapper;
 
 enum {

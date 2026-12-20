@@ -46,6 +46,53 @@ struct ProviderOwner {
     int tag = 17;
 };
 
+static std::atomic<int> env_stats[4]{};
+
+class StockEnv final : public ProviderOwner, public leveldb::EnvWrapper {
+public:
+    explicit StockEnv(leveldb::Env *delegate) : EnvWrapper(delegate) { ++env_stats[0]; }
+    ~StockEnv() override {
+        if (target()->FileExists("/lease/marker")) ++env_stats[2];
+        ++env_stats[3];
+    }
+
+    leveldb::Status NewWritableFile(const std::string& path, leveldb::WritableFile **out) override {
+        ++env_stats[1];
+        return target()->NewWritableFile(path, out);
+    }
+
+    leveldb::Status GetTestDirectory(std::string *path) override {
+        *path = "/lease";
+        return leveldb::Status::OK();
+    }
+};
+
+static leveldb::Env *make_stock_env(void *state, leveldb::Env *delegate)
+{
+    switch (*static_cast<int *>(state)) {
+        case 1: return nullptr;
+        case 2: return delegate;
+        case 3: return leveldb::Env::Default();
+        case 4: throw std::bad_alloc();
+        default: return new StockEnv(delegate);
+    }
+}
+
+const XlLevelCppEnvironment *xl_leveldb_fixture_environment(int mode)
+{
+    static int modes[] = {0, 1, 2, 3, 4};
+    static const XlLevelCppEnvironment factories[] = {
+        {modes, make_stock_env}, {modes + 1, make_stock_env}, {modes + 2, make_stock_env},
+        {modes + 3, make_stock_env}, {modes + 4, make_stock_env}, {nullptr, nullptr}
+    };
+    return &factories[mode < 0 || mode > 5 ? 5 : mode];
+}
+
+int xl_leveldb_fixture_environment_stat(int index)
+{
+    return index >= 0 && index < 4 ? env_stats[index].load() : -1;
+}
+
 class ShelfOrder final : public ProviderOwner, public leveldb::Comparator {
 public:
     XlLevelCppComparator provider{};

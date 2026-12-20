@@ -28,6 +28,8 @@ typedef struct XlLevelProviderStats {
 extern "C" {
 #endif
 
+XL_PROVIDER_FIXTURE const XlLevelCppEnvironment *xl_leveldb_fixture_environment(int mode);
+XL_PROVIDER_FIXTURE int xl_leveldb_fixture_environment_stat(int index);
 XL_PROVIDER_FIXTURE const XlLevelCppComparator *xl_leveldb_fixture_cpp_comparator(void);
 XL_PROVIDER_FIXTURE const XlLevelCppFilter *xl_leveldb_fixture_cpp_filter(void);
 XL_PROVIDER_FIXTURE const XlLevelCppComparator *xl_leveldb_fixture_missing_cpp_comparator(void);
