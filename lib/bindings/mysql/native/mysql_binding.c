@@ -256,7 +256,8 @@ API void *xl_mysql_query(void *handle, const char *sql, size_t length)
     return query;
 }
 
-API void *xl_mysql_execute_text(void *handle, const char *sql, const char *const *parameters, int count)
+static MysqlQuery *execute_text_parameters(void *handle, const char *sql, const char *const *parameters,
+                                           int count, int direct)
 {
     MYSQL *client = ((MysqlConnection *)handle)->client;
     MysqlQuery *query = calloc(1, sizeof(*query));
@@ -273,10 +274,21 @@ API void *xl_mysql_execute_text(void *handle, const char *sql, const char *const
         copy_error(query, 1, "HY000", "MySQL query exceeds Connector/C length range");
         goto done;
     }
-    if (mysql_stmt_prepare(statement, sql, (unsigned long)length)) goto failed;
-    if ((unsigned long)count != mysql_stmt_param_count(statement)) {
-        copy_error(query, 1, "07001", "MySQL parameter count does not match the prepared statement");
+    if (count < 0 || count > 65535 || (count && !parameters)) {
+        copy_error(query, 1, "07001", "Invalid MySQL parameter list");
         goto done;
+    }
+    if (direct) {
+        /* The server has not described the placeholders yet. Connector/C
+         * needs the prebind count before mysql_stmt_bind_param. */
+        unsigned int n = (unsigned int)count;
+        if (mysql_stmt_attr_set(statement, STMT_ATTR_PREBIND_PARAMS, &n)) goto failed;
+    } else {
+        if (mysql_stmt_prepare(statement, sql, (unsigned long)length)) goto failed;
+        if ((unsigned long)count != mysql_stmt_param_count(statement)) {
+            copy_error(query, 1, "07001", "MySQL parameter count does not match the prepared statement");
+            goto done;
+        }
     }
     if (count) {
         bind = calloc((size_t)count, sizeof(*bind));
@@ -300,7 +312,14 @@ API void *xl_mysql_execute_text(void *handle, const char *sql, const char *const
         }
         if (mysql_stmt_bind_param(statement, bind)) goto failed;
     }
-    execute_bound(query, statement);
+    if (direct) {
+        if (mariadb_stmt_execute_direct(statement, sql, length)) goto failed;
+        query->stmt = statement;
+        query->executed = 1;
+        read_statement_result(query, statement);
+    } else {
+        execute_bound(query, statement);
+    }
     goto done;
 
 failed:
@@ -310,6 +329,16 @@ done:
     query->owns_stmt = 1;
     free(bind);
     return query;
+}
+
+API void *xl_mysql_execute_text(void *handle, const char *sql, const char *const *parameters, int count)
+{
+    return execute_text_parameters(handle, sql, parameters, count, 0);
+}
+
+API void *xl_mysql_execute_direct(void *handle, const char *sql, const char *const *parameters, int count)
+{
+    return execute_text_parameters(handle, sql, parameters, count, 1);
 }
 
 API unsigned int xl_mysql_code(void *handle) { return ((MysqlQuery *)handle)->error_code; }
@@ -334,6 +363,10 @@ API const char *xl_mysql_column(void *handle, unsigned int column)
 API void *xl_mysql_field(void *handle, unsigned int column)
 {
     MysqlQuery *query = handle;
+    if (query->stmt) {
+        MYSQL_FIELD *fields = mariadb_stmt_fetch_fields(query->stmt);
+        if (fields && column < mysql_stmt_field_count(query->stmt)) return fields + column;
+    }
     return mysql_fetch_field_direct(query->rows, column);
 }
 

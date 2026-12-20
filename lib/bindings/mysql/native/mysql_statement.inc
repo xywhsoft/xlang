@@ -331,6 +331,26 @@ API int xl_mysql_statement_reset(void *handle)
     return 1;
 }
 
+/* This descriptor does not execute the statement or own its field storage.
+ * The pinned Connector/C returns NULL for parameter metadata. Keep that
+ * distinct from a statement reporting zero result columns. */
+API void *xl_mysql_statement_metadata(void *handle, int parameters)
+{
+    MysqlStatement *s = handle;
+    MysqlQuery *q = calloc(1, sizeof(*q));
+    if (!q) return NULL;
+    if (!s->stmt || xl_mysql_statement_busy(s)) {
+        copy_error(q, 1, "HY010", "MySQL statement closed or result set active");
+    } else if (parameters) {
+        q->rows = mysql_stmt_param_metadata(s->stmt);
+    } else if (mysql_stmt_field_count(s->stmt)) {
+        q->stmt = s->stmt;
+        q->rows = mysql_stmt_result_metadata(s->stmt);
+        if (!q->rows) statement_error(q, s->stmt);
+    }
+    return q;
+}
+
 static void describe_statement_result(MysqlQuery *q, MYSQL_STMT *stmt)
 {
     q->insert_id = mysql_stmt_insert_id(stmt);

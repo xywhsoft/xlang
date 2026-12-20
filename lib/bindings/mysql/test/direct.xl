@@ -1,0 +1,43 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func main(...)
+    auto db = connectDb()
+    try
+        array<string?> values = ["茶", null, "", "A'B"]
+        auto data = db.executeDirect("SELECT ? AS sku, ? AS missing, ? AS blank, ? AS note", values)
+        assert data.ok() and data.rowCount == 1 and data.fields[0].name == "sku"
+        assert (data.cell(0, 0) ?? b"") == string.bytes("茶")
+        assert data.cell(0, 1) == null and data.cell(0, 2) != null
+        assert (data.cell(0, 2) ?? b"unexpected") == b""
+        assert (data.cell(0, 3) ?? b"") == b"A'B"
+        array<string?> none = []
+        assert db.executeDirect("CREATE TEMPORARY TABLE xl_direct(n INT PRIMARY KEY)", none).ok()
+        array<string?> one = ["12"]
+        auto inserted = db.executeDirect("INSERT INTO xl_direct VALUES (?)", one)
+        assert inserted.ok() and inserted.affectedRows == uint64(1)
+        auto duplicate = db.executeDirect("INSERT INTO xl_direct VALUES (?)", one)
+        assert duplicate.errorCode == 1062 and duplicate.sqlState == "23000" and db.ping()
+        auto syntax = db.executeDirect("SELECT FROM", none)
+        assert not syntax.ok() and syntax.errorCode != 0 and db.ping()
+        auto longColumn = db.executeDirect("SELECT REPEAT(?, 5000)", one)
+        assert (longColumn.cell(0, 0) ?? b"") == string.bytes(string.repeat("12", 5000))
+        array<string?> invalid = ["a\0b"]
+        bool blocked = false
+        try
+            db.executeDirect("SELECT ?", invalid)
+        catch ValueError error
+            blocked = true
+        end
+        assert blocked and db.ping()
+        assert db.executePrepared("SELECT ?", one).ok()
+    finally
+        db.close()
+    end
+    println("MySQL direct parameters and errors ok")
+end

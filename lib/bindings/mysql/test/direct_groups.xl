@@ -1,0 +1,26 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func main(...)
+    auto db = connectDb()
+    try
+        array<string?> values = ["41"]
+        auto results = db.executeDirectAll("CALL xl_mysql_fixture.two_sets(?)", values)
+        assert results.length == 3 and results[2].ok()
+        assert results[0].fields[0].name == "v1" and results[1].fields[0].name == "v2"
+        assert (results[0].cell(0, 0) ?? b"") == b"41" and (results[1].cell(0, 0) ?? b"") == b"42"
+        array<string?> none = []
+        auto group = db.executeDirectAll("CALL xl_mysql_fixture.late_error()", none)
+        assert group.length == 2 and group[0].ok() and group[1].errorCode == 1644
+        assert db.executeDirect("CALL xl_mysql_fixture.late_error()", none).sqlState == "45000"
+        assert db.ping()
+    finally
+        db.close()
+    end
+    println("MySQL direct result groups ok")
+end

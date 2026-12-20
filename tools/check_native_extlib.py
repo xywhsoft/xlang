@@ -149,8 +149,11 @@ def main():
     parser.add_argument('--receipt', type=Path)
     parser.add_argument('--rocksdb-imports', action='store_true',
                         help='Record direct RocksDB option imports of the standalone option tests')
-    parser.add_argument('--mysql-bulk-only', action='store_true',
-                        help='Require MariaDB bulk support and run only its dedicated cases')
+    mysql_subset = parser.add_mutually_exclusive_group()
+    mysql_subset.add_argument('--mysql-direct-only', action='store_true',
+                              help='Run direct statement and field cases without a stored procedure fixture')
+    mysql_subset.add_argument('--mysql-bulk-only', action='store_true',
+                              help='Require MariaDB bulk support and run only its dedicated cases')
     parser.add_argument('--timeout', type=int, default=180, help='maximum seconds for each check')
     parser.add_argument('--jobs', type=int, default=1, help='Concurrent FreeType, GLAD, Sciter or RocksDB cases in separate processes')
     args = parser.parse_args()
@@ -159,6 +162,8 @@ def main():
     option_imports = {}
     configuration_imports = {}
     storage_imports = {}
+    if args.mysql_direct_only and args.name != 'mysql':
+        parser.error('--mysql-direct-only only applies to MySQL')
     if args.mysql_bulk_only and args.name != 'mysql':
         parser.error('--mysql-bulk-only only applies to MySQL')
     if args.rocksdb_imports and args.name != 'rocksdb':
@@ -351,6 +356,7 @@ def main():
         public_headers = [package / 'include' / name
                           for name in ('glad_binding_abi.h', 'glad/gl.h', 'KHR/khrplatform.h')]
     bulk_cases = {}
+    direct_cases = {}
     if args.name == 'mysql' and 'test/prepared.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/prepared_query.xl': 'MySQL prepared query ok',
                  'test/prepared.xl': 'MySQL prepared parameters and results ok',
@@ -393,6 +399,11 @@ def main():
             cases.update({'test/charsets.xl': 'MySQL character sets ok',
                           'test/session_info.xl': 'MySQL session info ok',
                           'examples/label_payload.xl': '32 labels, 128 bytes each, marker 00E7AC94'})
+        if 'test/direct.xl' in metadata['coverage']['tests']:
+            direct_cases = {'test/direct.xl': 'MySQL direct parameters and errors ok',
+                            'test/statement_fields.xl': 'MySQL prepared result metadata ok',
+                            'examples/freight_quote.xl': 'West 4 parcels, freight 19'}
+            cases.update(direct_cases)
         if 'test/prepared_rows.xl' in metadata['coverage']['tests']:
             cases.update({'test/prepared_rows.xl': 'MySQL prepared row positioning ok',
                           'test/prepared_rows_lifetime.xl': 'MySQL prepared cursor ownership ok',
@@ -400,6 +411,8 @@ def main():
         public_headers = [package / 'include/mysql_binding_abi.h']
         if os.environ.get('XLANG_MYSQL_PROCEDURES') == '1':
             cases = {**cases, 'test/procedures.xl': 'MySQL stored procedure results ok'}
+            if 'test/direct_groups.xl' in metadata['coverage']['tests']:
+                cases['test/direct_groups.xl'] = 'MySQL direct result groups ok'
             if 'test/prepared_rows_groups.xl' in metadata['coverage']['tests']:
                 cases['test/prepared_rows_groups.xl'] = 'MySQL prepared cursor groups ok'
             if 'test/rows.xl' in metadata['coverage']['tests']:
@@ -410,6 +423,10 @@ def main():
                 cases['test/async_stream_groups.xl'] = 'MySQL async stream groups ok'
             if 'test/async_statement.xl' in metadata['coverage']['tests']:
                 cases['test/async_statement_groups.xl'] = 'MySQL async statement groups ok'
+    if args.mysql_direct_only:
+        if not direct_cases:
+            parser.error('The package has no MySQL direct cases')
+        cases = direct_cases
     if args.mysql_bulk_only:
         if not bulk_cases:
             parser.error('The package has no MySQL bulk cases')
@@ -1330,6 +1347,8 @@ def main():
             report['storage_imports'] = storage_imports
     if args.mysql_bulk_only:
         report['mysql_bulk_required'] = True
+    if args.mysql_direct_only:
+        report['mysql_direct_only'] = True
     result = json.dumps(report, indent=2) + '\n'
     if args.receipt:
         args.receipt.write_text(result, encoding='utf-8')

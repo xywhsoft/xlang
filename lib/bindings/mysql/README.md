@@ -2,6 +2,16 @@
 
 使用 [MariaDB Connector/C](https://mariadb.com/docs/connectors/mariadb-connector-c) 连接 MySQL。连接默认使用 `utf8mb4`。一个连接同一时刻只允许一个调用。首次打开连接时，绑定会串行初始化 Connector/C。
 
+## 直接执行和执行前检查
+
+[运费报价](examples/freight_quote.xl) 通过绑定参数查询临时费率表，西区四件包裹的运费为 19。只读取 SQL 内联数据，不创建业务表。运行时沿用本页的测试连接设置。
+
+- `db.executeDirect(sql, parameters)` 和 `executeDirectAll` 采用 Connector/C 的直接执行接口。数组中的元素依次绑定到占位符，可以是文本、空串或 SQL NULL。SQL 和文本都不能包含零字节。二进制数据请改用可重用语句的 `bindBytes`。
+- 驱动会根据服务器能力和连接配置决定是否合并准备与执行。不能假定每台服务器都能减少一次往返。调用前明确参数数量，逐项匹配占位符。需要复用时仍可通过 `prepare` 准备一次、多次执行。
+- `statement.resultFields()` 在执行前就能复制结果列的名称、原表、类型等信息。写入语句无结果列时返回空数组。只在没有活动游标时读取，副本可在语句关闭后继续使用。`parameterCount()` 返回占位符数量，锁定驱动没有返回参数描述的实现，`parameterFields()` 因此返回 `null`。
+- `executeDirectAll` 会保留前面已成功的结果以及随后发生的错误。`executeDirect` 读取首个结果，收尾时也会报告后续错误。[多结果集测试](test/direct_groups.xl) 需使用测试存储过程。
+- `tools/check_native_extlib.py mysql --mysql-direct-only` 可单独复测参数、结果列和报价范例，使用独立测试账户与临时表。它不依赖存储过程夹具。
+
 ## 字符集与连接信息
 
 [离线估算标签批次](examples/label_payload.xl) 根据客户端字符集的最大编码宽度，计算 4096 字节净载荷能容纳多少条最长 32 个字符的标签。范例保留二进制标记开头的零字节。实际入库时另计行格式、长度字段和协议开销。

@@ -1,0 +1,48 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func main(...)
+    auto db = connectDb()
+    assert db.query("CREATE TEMPORARY TABLE xl_schema(id INT PRIMARY KEY, title VARCHAR(64))").ok()
+    auto writer = db.prepare("INSERT INTO xl_schema VALUES (?, ?)")
+    assert writer.ready() and writer.parameterCount() == 2
+    assert writer.parameterFields() == null and writer.resultFields().length == 0
+    writer.bindInt64(0, int64(5))
+    writer.bindText(1, "tea")
+    assert writer.execute().ok()
+    writer.close()
+    auto read = db.prepare("SELECT title AS label, id FROM xl_schema WHERE id = ?")
+    assert read.ready() and read.parameterCount() == 1 and read.parameterFields() == null
+    auto expected = read.resultFields()
+    assert expected.length == 2 and expected[0].name == "label" and expected[0].originalName == "title"
+    assert expected[1].name == "id"
+    read.bindInt64(0, int64(5))
+    auto cursor = read.rows()
+    bool busy = false
+    try
+        read.resultFields()
+    catch RuntimeError error
+        busy = true
+    end
+    assert busy and cursor.finish().ok()
+    auto first = read.execute()
+    assert first.ok() and first.fields[1].fieldType == expected[1].fieldType
+    assert (first.cell(0, 0) ?? b"") == b"tea"
+    auto actual = read.resultFields()
+    read.close()
+    db.close()
+    assert expected[0].originalName == "title" and actual[0].name == "label"
+    bool closed = false
+    try
+        read.parameterFields()
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+    println("MySQL prepared result metadata ok")
+end

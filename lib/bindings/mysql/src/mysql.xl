@@ -6,6 +6,7 @@ extern "xl_mysql_list" @header("mysql_binding_abi.h") @no_raise func _list(point
 extern "xl_mysql_field_data" @header("mysql_binding_abi.h") @no_raise @c_outputs(-1,2,3) func _fieldData(point field, c_int kind) as (c_int,point,c_size)
 extern "xl_mysql_query" @header("mysql_binding_abi.h") @no_raise @c_span(1,"const char*","size_t") func _query(point connection, string sql) as point
 extern "xl_mysql_execute_text" @header("mysql_binding_abi.h") @no_raise @c_array_group(2,2,1,"int",3) @c_array_input(2,0,"const char* const*","c_string") func _execute(point connection, string sql, array<string?> parameters, int count=-1) as point
+extern "xl_mysql_execute_direct" @header("mysql_binding_abi.h") @no_raise @c_array_group(2,2,1,"int",3) @c_array_input(2,0,"const char* const*","c_string") func _executeDirect(point connection, string sql, array<string?> parameters, int count=-1) as point
 extern "xl_mysql_code" @no_raise func _code(point result) as c_uint
 extern "xl_mysql_affected" @no_raise func _affected(point result) as uint64
 extern "xl_mysql_insert_id" @no_raise func _insertId(point result) as uint64
@@ -252,6 +253,14 @@ func _validateConnection(string host, int port, string user, string password, st
     end
 end
 
+func _validateInputs(string sql, array<string?> parameters)
+    _text(sql)
+    if parameters.length > 65535 then throw ValueError "Too many MySQL parameters" end
+    for parameter in parameters
+        if parameter != null then _text(parameter) end
+    end
+end
+
 export class Connection
     private _Session session
 
@@ -416,21 +425,23 @@ export class Connection
         return _snapshotAll(_openRows(self.session.checked(), sql, 0))
     end
 
+    func executeDirectAll(string sql, array<string?> parameters) as array<Result>
+        _validateInputs(sql, parameters)
+        return _snapshotAll(_executeDirect(self.session.checked(), sql, parameters))
+    end
+
+    func executeDirect(string sql, array<string?> parameters) as Result
+        _validateInputs(sql, parameters)
+        return _snapshot(_executeDirect(self.session.checked(), sql, parameters))
+    end
+
     func executePreparedAll(string sql, array<string?> parameters) as array<Result>
-        _text(sql)
-        if parameters.length > 65535 then throw ValueError "Too many MySQL parameters" end
-        for parameter in parameters
-            if parameter != null then _text(parameter) end
-        end
+        _validateInputs(sql, parameters)
         return _snapshotAll(_execute(self.session.checked(), sql, parameters))
     end
 
     func executePrepared(string sql, array<string?> parameters) as Result
-        _text(sql)
-        if parameters.length > 65535 then throw ValueError "Too many MySQL parameters" end
-        for parameter in parameters
-            if parameter != null then _text(parameter) end
-        end
+        _validateInputs(sql, parameters)
         return _snapshot(_execute(self.session.checked(), sql, parameters))
     end
 end

@@ -1,3 +1,4 @@
+extern "xl_mysql_statement_metadata" @header("mysql_binding_abi.h") @no_raise func _statementMetadata(point statement, c_int parameters) as point
 extern "xl_mysql_prepare" @header("mysql_binding_abi.h") @no_raise @c_span(1,"const char*","size_t") func _prepare(point connection, string sql) as point
 extern "xl_mysql_statement_close" @no_raise func _statementClose(point statement)
 extern "xl_mysql_statement_ready" @no_raise func _statementReady(point statement) as c_int
@@ -103,6 +104,31 @@ export class Statement
 
     func parameterCount() as int
         return int(_parameterCount(self.checked()))
+    end
+
+    private func inspectFields(bool parameters) as array<Field>
+        point native = _statementMetadata(self.checked(), c_int(parameters))
+        if native == null then throw RuntimeError "Unable to allocate MySQL metadata" end
+        try
+            if _code(native) != 0 then throw RuntimeError _error(native) end
+            array<Field> fields = []
+            for index in range(int(_columns(native)))
+                fields.append(_metadata(native, c_uint(index)))
+            end
+            return fields
+        finally
+            _dispose(native)
+        end
+    end
+
+    func resultFields() as array<Field>
+        return self.inspectFields(false)
+    end
+
+    func parameterFields() as array<Field>?
+        auto fields = self.inspectFields(true)
+        if fields.length == 0 then return null end
+        return fields
     end
 
     func setUpdateMaxLength(bool enabled) as bool

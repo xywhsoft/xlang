@@ -491,6 +491,42 @@ static void check_hex_string(void)
     assert(live == before);
 }
 
+static void test_direct(void *db)
+{
+    size_t before = live;
+    const char *params[] = {"west", NULL};
+    /* Query, input array, output descriptors, and output cells. A failed
+     * allocation after execute must drain the result before the next call. */
+    for (unsigned int n = 1; n <= 4; ++n) {
+        fail_after = n;
+        MysqlQuery *q = xl_mysql_execute_direct(db, "SELECT ?, ?", params, 2);
+        assert(!fail_after && (n == 1 ? !q : q && q->error_code));
+        xl_mysql_dispose(q);
+        assert(live == before);
+    }
+    MysqlQuery *q = xl_mysql_execute_direct(db, "SELECT ? AS zone, ?", params, 2);
+    assert(q && !q->error_code && xl_mysql_columns(q) == 2);
+    assert(!strcmp(xl_mysql_column(q, 0), "zone") && xl_mysql_field(q, 0));
+    xl_mysql_dispose(q);
+    q = xl_mysql_execute_direct(db, "SELECT ?", NULL, 1);
+    assert(q && !strcmp(q->sqlstate, "07001"));
+    xl_mysql_dispose(q);
+    const char sql[] = "SELECT ? AS amount";
+    void *s = xl_mysql_prepare(db, sql, sizeof(sql) - 1);
+    assert(xl_mysql_statement_ready(s));
+    fail_after = 1;
+    assert(!xl_mysql_statement_metadata(s, 0) && !fail_after);
+    q = xl_mysql_statement_metadata(s, 0);
+    assert(q && xl_mysql_columns(q) == 1 && !strcmp(xl_mysql_column(q, 0), "amount"));
+    xl_mysql_dispose(q);
+    q = xl_mysql_statement_metadata(s, 1);
+    assert(q && !q->rows && !q->error_code);
+    xl_mysql_dispose(q);
+    xl_mysql_statement_close(s);
+    assert(live == before);
+    puts("MySQL direct and metadata allocation recovery ok");
+}
+
 int main(int argc, char **argv)
 {
     check_hex_string();
@@ -504,6 +540,7 @@ int main(int argc, char **argv)
     assert(xl_mysql_ready(db));
     int bulk_only = argc == 2 && !strcmp(argv[1], "--bulk-only");
     assert(argc == 1 || bulk_only);
+    test_direct(db);
     if (!bulk_only) test_catalog(db);
     test_bulk(db, bulk_only);
     test_async_batch(bulk_only);
