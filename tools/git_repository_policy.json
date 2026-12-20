@@ -4607,6 +4607,10 @@
     "05979d396ea87286a8c94fd1f6307b4b632c19df": {
       "bytes": 16307979,
       "path": "docs/xge3-xui3-api-map.json"
+    },
+    "0db5a1f1bdae94ed37ab88a378081fcfad38ffee": {
+      "bytes": 24491594,
+      "path": "ide/data/commands.json"
     }
   }
 }

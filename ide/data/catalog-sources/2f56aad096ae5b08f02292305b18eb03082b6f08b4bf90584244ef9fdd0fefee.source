@@ -1,0 +1,399 @@
+import xcdp
+
+export class Page
+    xcdp.CdpSession session
+    string targetId
+    bool closed = false
+    int width = 0
+    int height = 0
+    private int queryWorld = 0
+    private PageRoutes routes
+    private xcdp.CdpWatch? dialogs = null
+    private bool touch = false
+    RunScope scope = RunScope()
+    FrameSessions frames = FrameSessions()
+
+    create(xcdp.CdpSession session, string targetId)
+        self.session = session
+        self.targetId = targetId
+        self.routes = PageRoutes(session)
+    end
+
+    func requireOpen()
+        if self.closed or self.session.connection.closed then throw IOError "page closed" end
+    end
+
+    func locator(string css) as Locator
+        return Locator(self, "css", css)
+    end
+
+    func frameLocator(string css) as FrameLocator
+        return FrameLocator(self, css)
+    end
+
+    func getByTestId(string id) as Locator
+        return Locator(self, "id", id)
+    end
+
+    func getByText(string text) as Locator
+        return Locator(self, "text", text)
+    end
+
+    func getByLabel(string label) as Locator
+        return Locator(self, "label", label)
+    end
+
+    func getByPlaceholder(string text) as Locator
+        return Locator(self, "placeholder", text)
+    end
+
+    func getByRole(string role, string name = "") as Locator
+        return Locator(self, "role", role, name)
+    end
+
+    func watchResponse(string method, string path) as ResponseWatch
+        self.requireOpen()
+        return ResponseWatch(self.session, method, path, self.scope)
+    end
+
+    async func route(string method, string path, func(Route) handler)
+        self.requireOpen()
+        await self.routes.add(method, path, handler)
+    end
+
+    async func unrouteAll()
+        self.requireOpen()
+        await self.routes.clear()
+    end
+
+    func onDialog(func(Dialog) decide)
+        self.requireOpen()
+        self.clearDialogHandler()
+        auto handler = DialogHandler(self.session, decide)
+        self.dialogs = self.session.on("Page.javascriptDialogOpening", handler.opened)
+    end
+
+    func clearDialogHandler()
+        auto watch = self.dialogs
+        if watch != null then watch.cancel() end
+        self.dialogs = null
+    end
+
+    async func setOffline(bool offline, int timeoutMs = -1)
+        self.requireOpen()
+        self.scope.record("setOffline")
+        var result = await self.session.send("Network.emulateNetworkConditions",
+            {"offline":offline,"latency":0,"downloadThroughput":-1,"uploadThroughput":-1},
+            self.scope.remaining(timeoutMs, self.scope.actionMs))
+    end
+
+    async func setTouchEnabled(bool enabled, int timeoutMs = -1)
+        self.requireOpen()
+        self.scope.record("setTouchEnabled")
+        var result = await self.session.send("Emulation.setTouchEmulationEnabled",
+            {"enabled":enabled}, self.scope.remaining(timeoutMs, self.scope.actionMs))
+        self.touch = enabled
+    end
+
+    async func tapAt(int x, int y, int timeoutMs = -1)
+        self.requireOpen()
+        if not self.touch then throw ValueError "enable touch before tapping" end
+        if x < 0 or y < 0 or x >= self.width or y >= self.height then throw ValueError "point outside viewport" end
+        int budget = self.scope.remaining(timeoutMs, self.scope.actionMs)
+        int deadline = int(time.monotonic()) + budget
+        self.scope.record("tapAt")
+        try
+            var start = await self.session.send("Input.dispatchTouchEvent",
+                {"type":"touchStart","touchPoints":[{"x":x,"y":y}]}, budget)
+            int remaining = deadline - int(time.monotonic())
+            var finish = await self.session.send("Input.dispatchTouchEvent",
+                {"type":"touchEnd","touchPoints":[]}, remaining > 0 ? remaining : 100)
+        catch error
+            throw IOError "ActionOutcomeUnknown: " + error.message
+        end
+    end
+
+    async func initialize(int width, int height, int deadline)
+        var enabled = await self.session.send("Page.enable", null, timeLeft(deadline))
+        var events = await self.session.send("Page.setLifecycleEventsEnabled", {"enabled":true}, timeLeft(deadline))
+        var network = await self.session.send("Network.enable", null, timeLeft(deadline))
+        await self.setViewportSize(width, height, timeLeft(deadline))
+    end
+
+    async func setViewportSize(int width, int height, int timeoutMs = 5000)
+        self.requireOpen()
+        if width < 1 or height < 1 or width > 16384 or height > 16384 or width * height > 16777216 then
+            throw ValueError "invalid viewport"
+        end
+        var metrics = await self.session.send("Emulation.setDeviceMetricsOverride",
+            {"width":width, "height":height, "deviceScaleFactor":1, "mobile":false}, timeoutMs)
+        self.width = width
+        self.height = height
+    end
+
+    async func goto(string url, string waitUntil = "load", int timeoutMs = -1) as Response?
+        self.requireOpen()
+        self.queryWorld = 0
+        return await navigateDocument(self, url, false, waitUntil, timeoutMs)
+    end
+
+    async func reload(string waitUntil = "load", int timeoutMs = -1) as Response?
+        self.requireOpen()
+        self.queryWorld = 0
+        return await navigateDocument(self, "", true, waitUntil, timeoutMs)
+    end
+
+    async func url(int timeoutMs = -1) as string
+        self.requireOpen()
+        var tree = await self.session.send("Page.getFrameTree", null, self.scope.remaining(timeoutMs, self.scope.actionMs))
+        var frame = tree["frameTree"]["frame"]
+        string value = string(frame["url"])
+        if frame["urlFragment"] != null then value += string(frame["urlFragment"]) end
+        return value
+    end
+
+    async func waitForURL(string expected, int timeoutMs = -1)
+        self.requireOpen()
+        expected = resolveURL(self.scope, expected)
+        int deadline = int(time.monotonic()) + self.scope.remaining(timeoutMs, self.scope.navigationMs)
+        self.scope.record("waitForURL", requestPath(expected))
+        auto events = self.session.watch("*")
+        try
+            while true
+                if (await self.url(timeLeft(deadline))) == expected then return end
+                while true
+                    auto event = await self.session.connection.waitEventAsync(events, timeLeft(deadline))
+                    if event.method == "Page.frameNavigated" or event.method == "Page.navigatedWithinDocument" then break end
+                end
+            end
+        finally
+            events.cancel()
+        end
+    end
+
+    // The isolated world is scoped to a document. An implicit navigation
+    // can invalidate it even without a call to goto().
+    async func queryDocument(var args, int deadline) as var
+        int attempt = 0
+        while attempt < 2
+            attempt += 1
+            if self.queryWorld == 0 then
+                var tree = await self.session.send("Page.getFrameTree", null, timeLeft(deadline))
+                string frame = string(tree["frameTree"]["frame"]["id"])
+                var world = await self.session.send("Page.createIsolatedWorld",
+                    {"frameId":frame, "worldName":"xbot.web"}, timeLeft(deadline))
+                int worldId = int(world["executionContextId"])
+                var install = await self.session.send("Runtime.evaluate",
+                    {"contextId":worldId,"expression":"globalThis.xbotQuery = (" + queryFunction() + "); true"}, timeLeft(deadline))
+                if install["exceptionDetails"] != null then throw RuntimeError "locator initialization failed" end
+                self.queryWorld = worldId
+            end
+            int remaining = timeLeft(deadline)
+            args[3] = {"value":remaining}
+            try
+                return await self.session.send("Runtime.callFunctionOn", {"executionContextId":self.queryWorld,
+                    "functionDeclaration":"function(...a) { return globalThis.xbotQuery(...a) }",
+                    "arguments":args,"returnByValue":true,"awaitPromise":true}, remaining + 500)
+            catch error
+                if attempt == 2 or not string.contains(error.message, "Cannot find context") then
+                    throw RuntimeError "query " + string(args[1]["value"]) + ": " + error.message
+                end
+                self.queryWorld = 0
+            end
+        end
+        throw RuntimeError "document unavailable"
+    end
+
+    async func evaluate(string expression, int timeoutMs = -1) as var
+        self.requireOpen()
+        timeoutMs = self.scope.remaining(timeoutMs, self.scope.actionMs)
+        self.scope.record("evaluate")
+        var reply = await self.session.send("Runtime.evaluate", {"expression":expression, "awaitPromise":true, "returnByValue":true}, timeoutMs)
+        if reply["exceptionDetails"] != null then
+            var details = reply["exceptionDetails"]
+            throw RuntimeError "JavaScript: " + string(details["text"]) + " at " + string(details["lineNumber"])
+        end
+        return reply["result"]["value"]
+    end
+
+    // Keep data and executable code separate. Retain the main world's global
+    // object only for this call, including asynchronous function results.
+    async func evaluateFunction(string declaration, var argument, int timeoutMs = -1) as var
+        self.requireOpen()
+        int deadline = int(time.monotonic()) + self.scope.remaining(timeoutMs, self.scope.actionMs)
+        self.scope.record("evaluateFunction")
+        var global = await self.session.send("Runtime.evaluate", {"expression":"globalThis"}, timeLeft(deadline))
+        if global["result"]["objectId"] == null then throw RuntimeError "JavaScript: main world unavailable" end
+        string id = string(global["result"]["objectId"])
+        try
+            var result = await self.session.send("Runtime.callFunctionOn", {"objectId":id,
+                "functionDeclaration":declaration,"arguments":[{"value":argument}],
+                "awaitPromise":true,"returnByValue":true}, timeLeft(deadline))
+            if result["exceptionDetails"] != null then
+                var details = result["exceptionDetails"]
+                throw RuntimeError "JavaScript: " + string(details["text"]) + " at " + string(details["lineNumber"])
+            end
+            return result["result"]["value"]
+        finally
+            try
+                var released = await self.session.send("Runtime.releaseObject", {"objectId":id}, 1000)
+            catch error
+                // Navigation may have destroyed the whole world already.
+                self.scope.record("releaseError", "JavaScript object unavailable")
+            end
+        end
+    end
+
+    async func title() as string
+        var value = await self.evaluate("document.title")
+        return string(value)
+    end
+
+    async func screenshot(int timeoutMs = 15000) as bytes
+        self.requireOpen()
+        timeoutMs = self.scope.remaining(timeoutMs, 15000)
+        self.scope.record("screenshot")
+        var shot = await self.session.send("Page.captureScreenshot", {"format":"png", "fromSurface":true}, timeoutMs)
+        return codec.base64Decode(string(shot["data"]))
+    end
+
+    async func maskedScreenshot(string css, int timeoutMs = 15000) as bytes
+        if string.trim(css) == "" then throw ValueError "empty mask selector" end
+        int deadline = int(time.monotonic()) + self.scope.remaining(timeoutMs, 15000)
+        return await captureMasked(self, css, deadline)
+    end
+
+    async func startRecording() as Recorder
+        int deadline = int(time.monotonic()) + self.scope.remaining(-1, self.scope.actionMs)
+        int world = await toolWorld(self, deadline)
+        var result = await toolCall(self, world, recordingScript(), "start", deadline)
+        return Recorder(self, world)
+    end
+
+    async func compareScreenshot(bytes expected, int tolerance = 0, string mask = "", int timeoutMs = 15000) as VisualDiff
+        int deadline = int(time.monotonic()) + self.scope.remaining(timeoutMs, 15000)
+        return await compareViewport(self, expected, tolerance, mask, deadline)
+    end
+
+    // Coordinates are CSS pixels in the emulated viewport, never desktop coordinates.
+    async func clickAt(int x, int y, int timeoutMs = -1)
+        self.requireOpen()
+        timeoutMs = self.scope.remaining(timeoutMs, self.scope.actionMs)
+        self.scope.record("clickAt", string(x) + "," + string(y))
+        if x < 0 or y < 0 or x >= self.width or y >= self.height then
+            throw ValueError "point outside viewport"
+        end
+        int deadline = int(time.monotonic()) + timeoutMs
+        try
+            var down = await self.session.send("Input.dispatchMouseEvent",
+                {"type":"mousePressed","x":x,"y":y,"button":"left","buttons":1,"clickCount":1}, timeoutMs)
+            // Always release after a confirmed press, even at the timeout boundary.
+            int remaining = deadline - int(time.monotonic())
+            var up = await self.session.send("Input.dispatchMouseEvent",
+                {"type":"mouseReleased","x":x,"y":y,"button":"left","buttons":0,"clickCount":1}, remaining > 0 ? remaining : 100)
+        catch error
+            throw IOError "ActionOutcomeUnknown: " + error.message
+        end
+    end
+
+    async func insertText(string text, int timeoutMs = -1)
+        self.requireOpen()
+        timeoutMs = self.scope.remaining(timeoutMs, self.scope.actionMs)
+        self.scope.record("insertText")
+        var reply = await self.session.send("Input.insertText", {"text":text}, timeoutMs)
+    end
+
+    async func pressKey(int code, int timeoutMs = -1)
+        self.requireOpen()
+        timeoutMs = self.scope.remaining(timeoutMs, self.scope.actionMs)
+        self.scope.record("pressKey")
+        string key = keyName(code)
+        int deadline = int(time.monotonic()) + timeoutMs
+        var down = await self.session.send("Input.dispatchKeyEvent",
+            {"type":"keyDown","key":key,"windowsVirtualKeyCode":code}, timeoutMs)
+        int remaining = deadline - int(time.monotonic())
+        var up = await self.session.send("Input.dispatchKeyEvent",
+            {"type":"keyUp","key":key,"windowsVirtualKeyCode":code}, remaining > 0 ? remaining : 100)
+    end
+
+    // Structural xbot browser adapter. A synchronous device operation waits
+    // for completion so no background input can outlive its caller.
+    func deviceWidth() as int
+        self.requireOpen()
+        return self.width
+    end
+
+    func deviceHeight() as int
+        self.requireOpen()
+        return self.height
+    end
+
+    func deviceScreenshot(int timeoutMs) as bytes
+        self.requireOpen()
+        auto result = CaptureResult()
+        auto operation = result.capture(self, timeoutMs)
+        if not operation.wait() then throw IOError "web device screenshot failed" end
+        return result.png
+    end
+
+    func deviceClick(int x, int y) as int
+        self.requireOpen()
+        if x < 0 or y < 0 or x >= self.width or y >= self.height then return -1 end
+        return self.clickAt(x, y).wait() ? 0 : -2
+    end
+
+    func deviceKey(int key) as int
+        self.requireOpen()
+        if key <= 0 or key > 255 then return -1 end
+        return self.pressKey(key).wait() ? 0 : -2
+    end
+
+    func deviceText(string text) as int
+        self.requireOpen()
+        if text == "" then return -1 end
+        return self.insertText(text).wait() ? 0 : -2
+    end
+
+    func release()
+        if self.closed then return end
+        self.closed = true
+        self.clearDialogHandler()
+        self.frames.release()
+        self.session.connection.releaseSession(self.session.id)
+    end
+
+    async func close()
+        if self.closed then return end
+        self.release()
+        if not self.session.connection.closed then
+            var result = await self.session.connection.send("Target.closeTarget", {"targetId":self.targetId})
+        end
+    end
+end
+
+class CaptureResult
+    bytes png = b""
+
+    async func capture(Page page, int timeoutMs)
+        self.png = await page.screenshot(timeoutMs)
+    end
+end
+
+func keyName(int code) as string
+    if code == 8 then return "Backspace" end
+    if code == 9 then return "Tab" end
+    if code == 13 then return "Enter" end
+    if code == 27 then return "Escape" end
+    if code == 32 then return " " end
+    if code == 35 then return "End" end
+    if code == 36 then return "Home" end
+    if code == 37 then return "ArrowLeft" end
+    if code == 38 then return "ArrowUp" end
+    if code == 39 then return "ArrowRight" end
+    if code == 40 then return "ArrowDown" end
+    if code == 46 then return "Delete" end
+    if code >= 65 and code <= 90 then return string.slice("abcdefghijklmnopqrstuvwxyz", code - 65, 1) end
+    if code >= 48 and code <= 57 then return string(code - 48) end
+    if code >= 112 and code <= 123 then return "F" + string(code - 111) end
+    throw ValueError "unsupported virtual key"
+end

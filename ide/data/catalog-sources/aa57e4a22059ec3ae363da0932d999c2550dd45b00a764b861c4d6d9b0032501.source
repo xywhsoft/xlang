@@ -1,0 +1,14 @@
+{
+  "format": "xlang-package-1",
+  "name": "xcdp",
+  "version": "0.1.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source", "cSources": [],
+    "xlSources": ["src/connection.xl", "src/transport.xl", "src/handlers.xl"]
+  },
+  "links": [],
+  "loadlibs": [],
+  "dependencies": []
+}

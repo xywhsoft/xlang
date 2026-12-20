@@ -1,0 +1,64 @@
+// Standalone pages keep logging disabled. A suite installs one scope per attempt.
+class RunScope
+    string runId = ""
+    string attemptId = ""
+    string baseURL = ""
+    int started = 0
+    int deadline = 0
+    int actionMs = 5000
+    int expectMs = 5000
+    int navigationMs = 15000
+    int sequence = 0
+    string journal = ""
+    bool truncated = false
+    string lastPath = ""
+    string folder = ""
+    string source = ""
+    string mask = ""
+    bool trace = false
+    bool screenshots = false
+    int snapshots = 0
+    bool visual = false
+
+    func remaining(int requested, int fallback) as int
+        int ms = requested == -1 ? fallback : requested
+        if ms <= 0 or ms > 3600000 then throw ValueError "invalid operation timeout" end
+        if self.deadline == 0 then return ms end
+        int left = self.deadline - int(time.monotonic())
+        if left <= 0 then throw RuntimeError "TestTimeout: deadline exceeded" end
+        return ms < left ? ms : left
+    end
+
+    func record(string operation, string detail = "", int snapshot = 0)
+        if self.started == 0 then return end
+        if self.sequence >= 1024 then
+            self.truncated = true
+            return
+        end
+        self.sequence += 1
+        var event = {"version":1,"runId":self.runId,"attemptId":self.attemptId,
+            "seq":self.sequence,"timeMs":int(time.monotonic()) - self.started,
+            "operation":operation,"detail":detail}
+        if snapshot > 0 then event["snapshot"] = snapshot end
+        self.journal += json.stringify(event) + "\n"
+    end
+
+    func attachDiff(VisualDiff result)
+        if not self.screenshots or self.folder == "" then return end
+        try
+            if not file.writeBytes(path.join(self.folder, "actual.png"), result.actual) then throw IOError "cannot write actual PNG" end
+            if not file.writeBytes(path.join(self.folder, "diff.png"), result.diff) then throw IOError "cannot write diff PNG" end
+            self.visual = true
+        catch error
+            self.record("screenshotError", error.message)
+        end
+    end
+end
+
+func reportText(string filename, string data)
+    if not file.writeTextAtomic(filename, data) then throw IOError "cannot write " + filename end
+end
+
+func reportDirectory(string folder)
+    if not dir.exists(folder) and not dir.createAll(folder) then throw IOError "cannot create " + folder end
+end

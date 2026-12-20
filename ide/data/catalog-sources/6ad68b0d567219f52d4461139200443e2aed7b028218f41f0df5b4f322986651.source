@@ -1,0 +1,284 @@
+import xcdp
+import concurrent
+
+// Profile ownership stays private to a successful launch.
+class OwnedBrowser
+    private string profile
+    private Process child
+
+    create(string executable, bool headless)
+        if executable == "" or not file.exists(executable) then
+            throw ValueError "expected a Chromium executable path"
+        end
+        self.profile = dir.temp("", "xbot-web-", "")
+        try
+            array<string> args = ["--no-first-run", "--no-default-browser-check",
+                "--disable-background-networking", "--disable-background-mode",
+                "--disable-breakpad", "--noerrdialogs",
+                "--disable-gpu-shader-disk-cache", "--disable-sync", "--disable-extensions",
+                "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=0",
+                "--user-data-dir=" + self.profile]
+            if headless then args.append("--headless") end
+            args.append("about:blank")
+            auto command = process.cmd(executable, args)
+            command.stdio(process.stdin, process.stdioNull)
+            command.stdio(process.stdout, process.stdioNull)
+            command.stdio(process.stderr, process.stdioNull)
+            command.processGroup(true)
+            if headless then command.hideWindow(true) end
+            self.child = Process(command)
+        catch error
+            dir.delete(self.profile)
+            throw IOError error.message
+        end
+    end
+
+    func endpoint(int timeoutMs) as array<string>
+        string name = path.join(self.profile, "DevToolsActivePort")
+        int deadline = int(time.monotonic()) + timeoutMs
+        while int(time.monotonic()) < deadline
+            if not self.child.running then throw IOError "browser exited during startup" end
+            if file.exists(name) then
+                auto lines = string.splitLines(file.readText(name))
+                if lines.length >= 2 and string.startsWith(lines[1], "/devtools/browser/") then
+                    return lines
+                end
+            end
+            time.sleep(25)
+        end
+        throw IOError "browser startup timed out"
+    end
+
+    // Yield while the native waiter publishes process exit. A synchronous
+    // wait inside the protocol continuation can block the runtime for its
+    // entire timeout, even after the OS process has gone away.
+    private async func exited(int timeoutMs) as bool
+        int deadline = int(time.monotonic()) + timeoutMs
+        channel<int> tick = channel::<int>(1)
+        try
+            while self.child.running
+                int left = deadline - int(time.monotonic())
+                if left <= 0 then return false end
+                auto state = await tick.recvAsyncTimeout(left < 100 ? left : 100)
+            end
+            return true
+        finally
+            tick.close()
+        end
+    end
+
+    async func stop(bool graceful = true)
+        bool diagnose = (env.get("XBOT_WEB_DIAGNOSTICS") ?? "") == "1"
+        int started = int(time.monotonic())
+        if not (await self.exited(graceful ? 15000 : 0)) then
+            bool stopped = self.child.killTree()
+            if diagnose then println("browser shutdown: killTree", self.child.id, stopped, int(time.monotonic()) - started) end
+            if not stopped or not (await self.exited(30000)) then
+                if self.child.running then
+                    bool killed = self.child.kill()
+                    if diagnose then println("browser shutdown: kill", self.child.id, killed, int(time.monotonic()) - started) end
+                end
+                if not (await self.exited(30000)) then throw IOError "browser process still running: " + string(self.child.id) end
+            end
+        end
+        if diagnose then println("browser shutdown: exited", self.child.id, int(time.monotonic()) - started) end
+        int deadline = int(time.monotonic()) + 30000
+        while dir.exists(self.profile)
+            try
+                if dir.clean(self.profile) and dir.delete(self.profile) then return end
+            catch error
+                // Windows cache files may remain open briefly after child exit.
+            end
+            if int(time.monotonic()) >= deadline then throw IOError "browser profile cleanup failed" end
+            time.sleep(100)
+        end
+    end
+end
+
+export class BrowserContext
+    private xcdp.CdpConnection client
+    string id
+    bool closed = false
+    private ContextPages pages = ContextPages()
+    private PopupSlot slot
+    private PopupWatch? popup = null
+    private DownloadWatch? download = null
+    RunScope scope = RunScope()
+
+    create(xcdp.CdpConnection client, string id, PopupSlot slot)
+        self.client = client
+        self.id = id
+        self.slot = slot
+    end
+
+    async func newPage(int width = 1280, int height = 720, int timeoutMs = 20000) as Page
+        if self.closed then throw IOError "context closed" end
+        int deadline = int(time.monotonic()) + configTimeout(timeoutMs)
+        var target = await self.client.send("Target.createTarget", {"url":"about:blank", "browserContextId":self.id}, "", timeLeft(deadline))
+        string targetId = string(target["targetId"])
+        return await self.pages.attach(self.client, self.scope, targetId, width, height, deadline)
+    end
+
+    async func watchDownload(Page page, string folder) as DownloadWatch
+        if self.closed then throw IOError "context closed" end
+        if not self.slot.owned then throw ValueError "downloads require a test-owned browser" end
+        page.requireOpen()
+        bool found = false
+        for candidate in self.pages.items
+            if candidate == page then found = true end
+        end
+        if not found then throw ValueError "download page belongs to a different context" end
+        if folder == "" or not dir.exists(folder) then throw ValueError "provide an existing test download folder" end
+        auto prior = self.download
+        if prior != null and prior.active then throw RuntimeError "another download watch is active" end
+        auto watch = DownloadWatch(self.id, page, path.abs(folder))
+        self.download = watch
+        try
+            await watch.start()
+            return watch
+        catch error
+            await watch.cancel()
+            throw IOError error.message
+        end
+    end
+
+    async func watchPopup(Page opener, string firstPath = "") as PopupWatch
+        if self.closed then throw IOError "context closed" end
+        opener.requireOpen()
+        if self.slot.busy then throw RuntimeError "another popup watch is active" end
+        bool found = false
+        for page in self.pages.items
+            if page.targetId == opener.targetId then found = true end
+        end
+        if not found then throw ValueError "opener belongs to a different context" end
+        if firstPath != "" and not self.slot.owned then throw ValueError "first request needs an owned browser" end
+        if firstPath != "" and not string.startsWith(firstPath, "/") then throw ValueError "expected popup path" end
+        auto watcher = PopupWatch(self.id, self.pages, opener, self.slot, firstPath)
+        self.popup = watcher
+        self.slot.busy = true
+        try
+            await watcher.start()
+            return watcher
+        catch error
+            await watcher.cancel()
+            throw IOError error.message
+        end
+    end
+
+    async func close()
+        if self.closed then return end
+        auto download = self.download
+        if download != null then await download.cancel() end
+        self.download = null
+        auto popup = self.popup
+        if popup != null then await popup.cancel() end
+        self.popup = null
+        self.closed = true
+        for page in self.pages.items
+            page.release()
+        end
+        self.pages.items.clear()
+        if not self.client.closed then
+            var disposed = await self.client.send("Target.disposeBrowserContext", {"browserContextId":self.id}, "", 15000)
+        end
+    end
+end
+
+export class Browser
+    private xcdp.CdpConnection client
+    private OwnedBrowser? owner = null
+    private array<BrowserContext> contexts = array[]
+    private PopupSlot slot = PopupSlot()
+    bool closed = false
+    string product
+
+    create(xcdp.CdpConnection client, string product)
+        self.client = client
+        self.product = product
+    end
+
+    static func connect(int port) as future<Browser>
+        return attachBrowser(port, "")
+    end
+
+    static func connectEndpoint(string endpoint) as future<Browser>
+        return attachEndpoint(endpoint)
+    end
+
+    static func launch(string executable, bool headless = true, int timeoutMs = 20000) as future<Browser>
+        return launchBrowser(executable, headless, timeoutMs)
+    end
+
+    func retainOwner(OwnedBrowser owner)
+        self.owner = owner
+        self.slot.owned = true
+    end
+
+    async func newContext(int timeoutMs = 15000) as BrowserContext
+        if self.closed then throw IOError "browser closed" end
+        array<BrowserContext> openContexts = array[]
+        for existing in self.contexts
+            if not existing.closed then openContexts.append(existing) end
+        end
+        self.contexts = openContexts
+        var value = await self.client.send("Target.createBrowserContext", {"disposeOnDetach":true}, "", configTimeout(timeoutMs))
+        auto context = BrowserContext(self.client, string(value["browserContextId"]), self.slot)
+        self.contexts.append(context)
+        return context
+    end
+
+    async func close()
+        if self.closed then return end
+        self.closed = true
+        auto owned = self.owner
+        try
+            for context in self.contexts
+                await context.close()
+            end
+            if owned != null and not self.client.closed then
+                var ignored = await self.client.send("Browser.close")
+            end
+        finally
+            self.contexts.clear()
+            try
+                self.client.close()
+            finally
+                if owned != null then await owned.stop() end
+            end
+        end
+    end
+end
+
+async func attachBrowser(int port, string target) as Browser
+    auto client = await xcdp.connect(port, target)
+    return await identifyBrowser(client)
+end
+
+async func attachEndpoint(string endpoint) as Browser
+    auto client = await xcdp.connectEndpoint(endpoint)
+    return await identifyBrowser(client)
+end
+
+async func identifyBrowser(xcdp.CdpConnection client) as Browser
+    try
+        var info = await client.send("Browser.getVersion")
+        return Browser(client, string(info["product"]))
+    catch error
+        client.close()
+        throw IOError error.message
+    end
+end
+
+async func launchBrowser(string executable, bool headless, int timeoutMs) as Browser
+    if timeoutMs <= 0 then throw ValueError "invalid browser timeout" end
+    auto owner = OwnedBrowser(executable, headless)
+    try
+        auto lines = owner.endpoint(timeoutMs)
+        auto browser = await attachBrowser(int(lines[0]), lines[1])
+        browser.retainOwner(owner)
+        return browser
+    catch error
+        await owner.stop(false)
+        throw IOError error.message
+    end
+end

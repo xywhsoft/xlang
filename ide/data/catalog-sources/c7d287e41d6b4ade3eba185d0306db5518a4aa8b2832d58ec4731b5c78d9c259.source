@@ -1,0 +1,215 @@
+import xcdp
+
+// Retain flattened child sessions while their frame targets are alive.
+// Only attach after DOM.describeNode identified an owned frame element.
+class FrameSessions
+    private array<xcdp.CdpSession> sessions = array[]
+    private array<string> frames = array[]
+
+    func release()
+        for session in self.sessions
+            session.connection.releaseSession(session.id)
+        end
+        self.sessions.clear()
+        self.frames.clear()
+    end
+
+    async func forFrame(xcdp.CdpSession parent, string frameId, int deadline) as xcdp.CdpSession
+        var targets = await parent.connection.send("Target.getTargets", null, "", timeLeft(deadline))
+        for item in targets["targetInfos"]
+            if item["type"] == "iframe" and item["targetId"] == frameId then
+                for i in range(self.frames.length)
+                    if self.frames[i] == frameId then return self.sessions[i] end
+                end
+                var attached = await parent.connection.send("Target.attachToTarget",
+                    {"targetId":frameId,"flatten":true}, "", timeLeft(deadline))
+                auto session = xcdp.CdpSession(parent.connection, string(attached["sessionId"]))
+                self.frames.append(frameId)
+                self.sessions.append(session)
+                return session
+            end
+        end
+        return parent
+    end
+end
+
+func frameElementScript() as string
+    return `async function(css, budget, scroll) {
+        const until = performance.now() + budget;
+        do {
+            const matches = document.querySelectorAll(css);
+            if (matches.length > 1) throw Error("StrictModeViolation: multiple frames");
+            if (matches.length) {
+                const el = matches[0];
+                if (!(el instanceof HTMLIFrameElement || el instanceof HTMLFrameElement))
+                    throw Error("expected a frame element");
+                if (scroll) el.scrollIntoView({block:"center", inline:"center", behavior:"instant"});
+                return el;
+            }
+            await new Promise(resolve => setTimeout(resolve, 25));
+        } while (performance.now() < until);
+        throw Error("ActionTimeout: frame not found");
+    }`
+end
+
+// Translate one level at a time, including borders and axis-aligned CSS
+// scaling. Reject transforms for which a rectangular projection is unsafe.
+func projectFrameScript() as string
+    return `async function(x, y, budget) {
+        const until = performance.now() + budget;
+        const el = this;
+        for (let p=el; p; p=p.parentElement) {
+            const t=getComputedStyle(p).transform;
+            if (t !== "none") {
+                const m = new DOMMatrixReadOnly(t);
+                if (!m.is2D || m.b || m.c || m.a <= 0 || m.d <= 0)
+                    return {error:"unsupported frame transform"};
+            }
+        }
+        let reason = "outside parent viewport";
+        do {
+            if (!el.isConnected) return {error:"frame detached"};
+            const box = el.getBoundingClientRect();
+            const sx = box.width / el.offsetWidth, sy = box.height / el.offsetHeight;
+            const style = getComputedStyle(el);
+            const px = Math.floor(box.left + (x + el.clientLeft + parseFloat(style.paddingLeft))*sx);
+            const py = Math.floor(box.top + (y + el.clientTop + parseFloat(style.paddingTop))*sy);
+            const hit = document.elementFromPoint(px,py);
+            if (hit === el && !el.closest("[inert]")) return {x:px, y:py};
+            if (hit) reason = "frame obscured by " + hit.tagName + "." + hit.className;
+            await new Promise(resolve => setTimeout(resolve, 25));
+        } while (performance.now() < until);
+        return {error:"ActionTimeout: " + reason};
+    }`
+end
+
+class FrameOwner
+    xcdp.CdpSession session
+    string objectId
+
+    create(xcdp.CdpSession session, string objectId)
+        self.session = session
+        self.objectId = objectId
+    end
+
+    async func project(var point, int deadline) as var
+        int remaining = timeLeft(deadline)
+        var reply = await self.session.send("Runtime.callFunctionOn", {"objectId":self.objectId,
+            "functionDeclaration":projectFrameScript(),"awaitPromise":true,"returnByValue":true,
+            "arguments":[{"value":point["x"]},{"value":point["y"]},{"value":remaining}]}, remaining + 500)
+        if reply["exceptionDetails"] != null then throw RuntimeError "frame projection failed" end
+        var value = reply["result"]["value"]
+        if value["error"] != null then throw RuntimeError string(value["error"]) end
+        return value
+    end
+
+    async func dispose()
+        try
+            var released = await self.session.send("Runtime.releaseObject", {"objectId":self.objectId}, 1000)
+        catch error
+            // A detached frame or document has already released the object.
+        end
+    end
+end
+
+async func disposeFrameOwners(array<FrameOwner> owners)
+    for owner in owners
+        await owner.dispose()
+    end
+end
+
+export class FrameLocator
+    private Page page
+    private array<string> chain = array[]
+
+    create(Page page, string css)
+        if css == "" then throw ValueError "empty frame selector" end
+        self.page = page
+        self.chain.append(css)
+    end
+
+    func frameLocator(string css) as FrameLocator
+        auto inner = FrameLocator(self.page, css)
+        inner.chain.clear()
+        for item in self.chain
+            inner.chain.append(item)
+        end
+        inner.chain.append(css)
+        return inner
+    end
+
+    func locator(string css) as Locator
+        return Locator(self.page, "css", css, "", -1, self)
+    end
+
+    func getByTestId(string id) as Locator
+        return Locator(self.page, "id", id, "", -1, self)
+    end
+
+    func getByRole(string role, string name = "") as Locator
+        return Locator(self.page, "role", role, name, -1, self)
+    end
+
+    func getByText(string text) as Locator
+        return Locator(self.page, "text", text, "", -1, self)
+    end
+
+    func getByLabel(string label) as Locator
+        return Locator(self.page, "label", label, "", -1, self)
+    end
+
+    func getByPlaceholder(string text) as Locator
+        return Locator(self.page, "placeholder", text, "", -1, self)
+    end
+
+    async func queryDocument(var args, int deadline) as var
+        auto session = self.page.session
+        var tree = await session.send("Page.getFrameTree", null, timeLeft(deadline))
+        string frameId = string(tree["frameTree"]["frame"]["id"])
+        array<FrameOwner> owners = array[]
+        string operation = string(args[1]["value"])
+        bool scroll = operation == "click" or operation == "toggle" or operation == "fill" or operation == "hover"
+        var reply = null
+        try
+            for selector in self.chain
+                var context = await session.send("Page.createIsolatedWorld",
+                    {"frameId":frameId,"worldName":"xbot.web.frames"}, timeLeft(deadline))
+                int remaining = timeLeft(deadline)
+                var element = await session.send("Runtime.callFunctionOn", {
+                    "executionContextId":context["executionContextId"],"functionDeclaration":frameElementScript(),
+                    "arguments":[{"value":selector},{"value":remaining},{"value":scroll}],
+                    "awaitPromise":true}, remaining + 500)
+                if element["exceptionDetails"] != null then
+                    throw RuntimeError string(element["result"]["description"])
+                end
+                string id = string(element["result"]["objectId"])
+                owners.append(FrameOwner(session, id))
+                var node = await session.send("DOM.describeNode", {"objectId":id}, timeLeft(deadline))
+                if node["node"]["frameId"] == null then throw IOError "frame detached" end
+                frameId = string(node["node"]["frameId"])
+                session = await self.page.frames.forFrame(session, frameId, deadline)
+            end
+            var world = await session.send("Page.createIsolatedWorld",
+                {"frameId":frameId,"worldName":"xbot.web.frames"}, timeLeft(deadline))
+            int budget = timeLeft(deadline)
+            args[3] = {"value":budget}
+            reply = await session.send("Runtime.callFunctionOn", {
+                "executionContextId":world["executionContextId"],"functionDeclaration":queryFunction(),
+                "arguments":args,"returnByValue":true,"awaitPromise":true}, budget + 500)
+            if reply["exceptionDetails"] == null then
+                var value = reply["result"]["value"]
+                if value["x"] != null and value["y"] != null then
+                    int i = owners.length
+                    while i > 0
+                        i -= 1
+                        value = await owners[i].project(value, deadline)
+                    end
+                    reply["result"]["value"] = value
+                end
+            end
+        finally
+            await disposeFrameOwners(owners)
+        end
+        return reply
+    end
+end

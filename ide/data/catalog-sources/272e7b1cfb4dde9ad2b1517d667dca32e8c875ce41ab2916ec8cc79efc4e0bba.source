@@ -1,0 +1,113 @@
+import xcdp
+
+func resolveURL(RunScope scope, string url) as string
+    if not string.startsWith(url, "/") then return url end
+    if scope.baseURL == "" then throw ValueError "relative navigation requires baseURL" end
+    return scope.baseURL + url
+end
+
+// Register all observers before sending Page.navigate or Page.reload.
+// A frame can finish loading while the command reply is still in flight.
+async func navigateDocument(Page page, string url, bool reload, string waitUntil, int timeoutMs) as Response?
+    if waitUntil != "load" and waitUntil != "domcontentloaded" and waitUntil != "commit" then
+        throw ValueError "unsupported navigation wait"
+    end
+    auto session = page.session
+    int deadline = int(time.monotonic()) + page.scope.remaining(timeoutMs, page.scope.navigationMs)
+    string frameId = ""
+    string loaderId = ""
+    string previous = ""
+    if reload then
+        var tree = await session.send("Page.getFrameTree", null, timeLeft(deadline))
+        var frame = tree["frameTree"]["frame"]
+        frameId = string(frame["id"])
+        previous = string(frame["loaderId"])
+        url = string(frame["url"])
+    else
+        url = resolveURL(page.scope, url)
+    end
+    page.scope.lastPath = requestPath(url)
+    page.scope.record(reload ? "reload" : "goto", page.scope.lastPath)
+    auto lifecycle = session.watch("Page.lifecycleEvent")
+    auto navigation = session.watch("Page.frameNavigated")
+    auto responses = session.watch("Network.responseReceived")
+    try
+        if reload then
+            var reloaded = await session.send("Page.reload", {"loaderId":previous}, timeLeft(deadline))
+            while true
+                auto event = await session.connection.waitEventAsync(navigation, timeLeft(deadline))
+                var frame = event.params["frame"]
+                if string(frame["id"]) == frameId and string(frame["loaderId"]) != previous then
+                    loaderId = string(frame["loaderId"])
+                    break
+                end
+            end
+        else
+            var result = await session.send("Page.navigate", {"url":url}, timeLeft(deadline))
+            if result["errorText"] != null then throw IOError string(result["errorText"]) end
+            if result["loaderId"] == null then return null end
+            frameId = string(result["frameId"])
+            loaderId = string(result["loaderId"])
+        end
+        if waitUntil != "commit" then
+            string expected = waitUntil == "load" ? "load" : "DOMContentLoaded"
+            while true
+                auto event = await session.connection.waitEventAsync(lifecycle, timeLeft(deadline))
+                var state = event.params
+                if state["frameId"] == frameId and state["loaderId"] == loaderId and state["name"] == expected then break end
+            end
+        end
+        if not string.startsWith(url, "http://") and not string.startsWith(url, "https://") then return null end
+        while true
+            auto event = await session.connection.waitEventAsync(responses, timeLeft(deadline))
+            var data = event.params
+            if data["type"] == "Document" and data["frameId"] == frameId and data["loaderId"] == loaderId then
+                auto response = Response(session, string(data["requestId"]), data["response"])
+                page.scope.lastPath = requestPath(response.url)
+                return response
+            end
+        end
+    finally
+        lifecycle.cancel()
+        navigation.cancel()
+        responses.cancel()
+    end
+    return null
+end
+
+export class PageExpectation
+    private Page page
+
+    create(Page page)
+        self.page = page
+    end
+
+    async func toHaveURL(string expected, int timeoutMs = -1)
+        await self.page.waitForURL(expected, self.page.scope.remaining(timeoutMs, self.page.scope.expectMs))
+    end
+
+    async func toMatchScreenshot(bytes expected, int tolerance = 0, int maxDiffPixels = 0, string mask = "", int timeoutMs = 15000)
+        if self.page.scope.mask != "" then
+            if mask != "" and mask != self.page.scope.mask then throw ValueError "screenshotMask must match the project setting" end
+            mask = self.page.scope.mask
+        end
+        auto comparison = await self.page.compareScreenshot(expected, tolerance, mask, timeoutMs)
+        if not comparison.matches(maxDiffPixels) then
+            self.page.scope.attachDiff(comparison)
+            throw RuntimeError "VisualMismatch: changed pixels " + string(comparison.changedPixels)
+        end
+    end
+
+    async func toHaveTitle(string expected, int timeoutMs = -1)
+        int deadline = int(time.monotonic()) + self.page.scope.remaining(timeoutMs, self.page.scope.expectMs)
+        while true
+            var title = await self.page.evaluate("document.title", timeLeft(deadline))
+            if title == expected then return end
+            time.sleep(30)
+        end
+    end
+end
+
+export func expect(Page target) as PageExpectation
+    return PageExpectation(target)
+end

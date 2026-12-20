@@ -1,0 +1,79 @@
+// xbot 设备和视觉共享类型；坐标统一使用设备局部像素。
+export const string XBOT_VERSION = "0.1.2-dev"
+
+export class OpResult
+    bool success
+    string reply
+    string error
+    var data
+
+    create(bool ok, string message, string failure)
+        self.success = ok
+        self.reply = message
+        self.error = failure
+        self.data = null
+    end
+
+    func ok() as bool
+        return self.success
+    end
+
+    func fail() as bool
+        return not self.success
+    end
+end
+
+export class Size
+    int width
+    int height
+    create(int valueWidth, int valueHeight)
+        self.width = valueWidth
+        self.height = valueHeight
+    end
+end
+
+export class Pixel
+    float x
+    float y
+    create(float valueX, float valueY)
+        self.x = valueX
+        self.y = valueY
+    end
+end
+
+export class Ratio
+    float x
+    float y
+    create(float valueX, float valueY)
+        self.x = valueX
+        self.y = valueY
+    end
+end
+
+// 以左上角和宽高描述半开矩形。
+export class Rect
+    int x
+    int y
+    int width
+    int height
+    create(int left, int top, int valueWidth, int valueHeight)
+        if left < 0 or top < 0 or valueWidth <= 0 or valueHeight <= 0 then
+            throw ValueError "矩形坐标或尺寸无效"
+        end
+        self.x = left
+        self.y = top
+        self.width = valueWidth
+        self.height = valueHeight
+    end
+    func Contains(int px, int py) as bool
+        // 用差值避免 x + width 的整数溢出。
+        return px >= self.x and py >= self.y and px - self.x < self.width and py - self.y < self.height
+    end
+end
+
+// 比例 1.0 映射到最后一个有效像素，而不是越界的 width/height。
+export func ResolveRatio(Ratio ratio, Size size) as Pixel
+    if size.width <= 0 or size.height <= 0 then throw ValueError "设备尺寸必须为正数" end
+    if not (ratio.x >= 0.0 and ratio.x <= 1.0 and ratio.y >= 0.0 and ratio.y <= 1.0) then throw ValueError "比例坐标必须位于 0 到 1 之间" end
+    return Pixel(float(int(ratio.x * float(size.width - 1) + 0.5)), float(int(ratio.y * float(size.height - 1) + 0.5)))
+end

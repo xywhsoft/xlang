@@ -1,0 +1,258 @@
+// All checks in a single action share a monotonic deadline.
+func timeLeft(int deadline) as int
+    int remaining = deadline - int(time.monotonic())
+    if remaining <= 0 then throw RuntimeError "ActionTimeout: deadline exceeded" end
+    return remaining
+end
+
+// Locators retain a query, not a remote node. Navigation or redraw can
+// replace every DOM object between two actions.
+export class Locator
+    Page page
+    private string kind
+    private string query
+    private string name
+    private int index
+    private FrameLocator? frame = null
+    private var parent = null
+
+    create(Page page, string kind, string query, string name = "", int index = -1, FrameLocator? frame = null, var parent = null)
+        if query == "" then throw ValueError "empty locator" end
+        self.page = page
+        self.kind = kind
+        self.query = query
+        self.name = name
+        self.index = index
+        self.frame = frame
+        self.parent = parent
+    end
+
+    private func specification() as var
+        return {"kind":self.kind,"query":self.query,"name":self.name,"index":self.index,"parent":self.parent}
+    end
+
+    func locator(string css) as Locator
+        return Locator(self.page, "css", css, "", -1, self.frame, self.specification())
+    end
+
+    func getByRole(string role, string name = "") as Locator
+        return Locator(self.page, "role", role, name, -1, self.frame, self.specification())
+    end
+
+    func getByTestId(string id) as Locator
+        return Locator(self.page, "id", id, "", -1, self.frame, self.specification())
+    end
+
+    func getByLabel(string label) as Locator
+        return Locator(self.page, "label", label, "", -1, self.frame, self.specification())
+    end
+
+    func getByPlaceholder(string text) as Locator
+        return Locator(self.page, "placeholder", text, "", -1, self.frame, self.specification())
+    end
+
+    func getByText(string text) as Locator
+        return Locator(self.page, "text", text, "", -1, self.frame, self.specification())
+    end
+
+    func filter(string hasText) as Locator
+        return Locator(self.page, "filter", hasText, "", -1, self.frame, self.specification())
+    end
+
+    func nth(int index) as Locator
+        if index < 0 then throw ValueError "negative locator index" end
+        return Locator(self.page, self.kind, self.query, self.name, index, self.frame, self.parent)
+    end
+
+    func first() as Locator
+        return self.nth(0)
+    end
+
+    async func inspect(string operation, var expected = null, int timeoutMs = -1) as var
+        self.page.requireOpen()
+        timeoutMs = self.page.scope.remaining(timeoutMs, self.page.scope.actionMs)
+        self.page.scope.record(operation, self.kind)
+        int deadline = int(time.monotonic()) + timeoutMs
+        var spec = self.specification()
+        var args = [{"value":spec},{"value":operation},{"value":expected},{"value":timeoutMs}]
+        auto frame = self.frame
+        var reply = null
+        if frame == null then
+            reply = await self.page.queryDocument(args, deadline)
+        else
+            reply = await frame.queryDocument(args, deadline)
+        end
+        if reply["exceptionDetails"] != null then
+            throw RuntimeError "locator script failed: " + string(reply["exceptionDetails"]["text"])
+        end
+        var result = reply["result"]["value"]
+        if result["error"] != null then
+            throw RuntimeError string(result["error"]) + " [" + self.kind + "=" + self.query + "]"
+        end
+        return result
+    end
+
+    async func click(int timeoutMs = -1)
+        timeoutMs = self.page.scope.remaining(timeoutMs, self.page.scope.actionMs)
+        int deadline = int(time.monotonic()) + timeoutMs
+        var pointInfo = await self.inspect("click", null, timeoutMs)
+        await self.page.clickAt(int(pointInfo["x"]), int(pointInfo["y"]), timeLeft(deadline))
+    end
+
+    async func hover(int timeoutMs = -1)
+        int deadline = int(time.monotonic()) + self.page.scope.remaining(timeoutMs, self.page.scope.actionMs)
+        var pointInfo = await self.inspect("hover", null, timeLeft(deadline))
+        var sent = await self.page.session.send("Input.dispatchMouseEvent",
+            {"type":"mouseMoved","x":pointInfo["x"],"y":pointInfo["y"]}, timeLeft(deadline))
+    end
+
+    async func tap(int timeoutMs = -1)
+        int deadline = int(time.monotonic()) + self.page.scope.remaining(timeoutMs, self.page.scope.actionMs)
+        var pointInfo = await self.inspect("click", null, timeLeft(deadline))
+        await self.page.tapAt(int(pointInfo["x"]), int(pointInfo["y"]), timeLeft(deadline))
+    end
+
+    async func dragTo(Locator target, int steps = 12, int timeoutMs = -1)
+        if target.page != self.page then throw ValueError "drag requires the same page" end
+        if steps < 1 or steps > 256 then throw ValueError "drag steps must be between 1 and 256" end
+        int deadline = int(time.monotonic()) + self.page.scope.remaining(timeoutMs, self.page.scope.actionMs)
+        // Neither lookup may scroll the other endpoint out of the viewport.
+        var finish = await target.inspect("dragTarget", null, timeLeft(deadline))
+        var start = await self.inspect("dragSource", null, timeLeft(deadline))
+        await pointerDrag(self.page, start, finish, steps, deadline)
+    end
+
+    async func setInputFiles(array<WebFile> files, int timeoutMs = -1)
+        var applied = await self.inspect("files", filePayload(files), timeoutMs)
+    end
+
+    async func focus(int timeoutMs = -1)
+        var focused = await self.inspect("focus", null, timeoutMs)
+    end
+
+    async func press(int virtualKey, int timeoutMs = -1)
+        int deadline = int(time.monotonic()) + self.page.scope.remaining(timeoutMs, self.page.scope.actionMs)
+        await self.focus(timeLeft(deadline))
+        await self.page.pressKey(virtualKey, timeLeft(deadline))
+    end
+
+    async func selectOption(string value, int timeoutMs = -1)
+        var selected = await self.inspect("select", value, timeoutMs)
+    end
+
+    async func clear(int timeoutMs = -1)
+        await self.fill("", timeoutMs)
+    end
+
+    async func fill(string value, int timeoutMs = -1)
+        timeoutMs = self.page.scope.remaining(timeoutMs, self.page.scope.actionMs)
+        int deadline = int(time.monotonic()) + timeoutMs
+        var ready = await self.inspect("fill", null, timeoutMs)
+        if value == "" then
+            await self.page.pressKey(8, timeLeft(deadline))
+        else
+            await self.page.insertText(value, timeLeft(deadline))
+        end
+        var checked = await self.inspect(bool(ready["editable"]) ? "textIs" : "valueIs", value, timeLeft(deadline))
+    end
+
+    async func setChecked(bool value, int timeoutMs = -1)
+        timeoutMs = self.page.scope.remaining(timeoutMs, self.page.scope.actionMs)
+        int deadline = int(time.monotonic()) + timeoutMs
+        var info = await self.inspect("toggle", value, timeoutMs)
+        if info["skip"] != null then return end
+        await self.page.clickAt(int(info["x"]), int(info["y"]), timeLeft(deadline))
+        var checked = await self.inspect(value ? "checked" : "unchecked", null, timeLeft(deadline))
+    end
+
+    async func check(int timeoutMs = -1)
+        await self.setChecked(true, timeoutMs)
+    end
+
+    async func uncheck(int timeoutMs = -1)
+        await self.setChecked(false, timeoutMs)
+    end
+
+    async func count() as int
+        var reply = await self.inspect("count")
+        return int(reply["value"])
+    end
+
+    async func isVisible() as bool
+        var reply = await self.inspect("visibleNow")
+        return bool(reply["value"])
+    end
+
+    async func textContent() as string
+        var reply = await self.inspect("text")
+        return string(reply["value"])
+    end
+
+    async func inputValue() as string
+        var reply = await self.inspect("value")
+        return string(reply["value"])
+    end
+
+    async func getAttribute(string name) as string?
+        var reply = await self.inspect("attribute", name)
+        if reply["value"] == null then return null end
+        return string(reply["value"])
+    end
+end
+
+export class LocatorExpectation
+    private Locator target
+
+    create(Locator target)
+        self.target = target
+    end
+
+    async func toHaveText(string text, int timeoutMs = -1)
+        timeoutMs = self.target.page.scope.remaining(timeoutMs, self.target.page.scope.expectMs)
+        var observed = await self.target.inspect("textIs", text, timeoutMs)
+    end
+
+    async func toHaveValue(string value, int timeoutMs = -1)
+        timeoutMs = self.target.page.scope.remaining(timeoutMs, self.target.page.scope.expectMs)
+        var observed = await self.target.inspect("valueIs", value, timeoutMs)
+    end
+
+    async func toContainText(string text, int timeoutMs = -1)
+        timeoutMs = self.target.page.scope.remaining(timeoutMs, self.target.page.scope.expectMs)
+        var observed = await self.target.inspect("contains", text, timeoutMs)
+    end
+
+    async func toBeDisabled(int timeoutMs = -1)
+        timeoutMs = self.target.page.scope.remaining(timeoutMs, self.target.page.scope.expectMs)
+        var observed = await self.target.inspect("disabled", null, timeoutMs)
+    end
+
+    async func toHaveCount(int count, int timeoutMs = -1)
+        timeoutMs = self.target.page.scope.remaining(timeoutMs, self.target.page.scope.expectMs)
+        var observed = await self.target.inspect("countIs", count, timeoutMs)
+    end
+
+    async func toBeVisible(int timeoutMs = -1)
+        timeoutMs = self.target.page.scope.remaining(timeoutMs, self.target.page.scope.expectMs)
+        var observed = await self.target.inspect("visible", null, timeoutMs)
+    end
+
+    async func toBeHidden(int timeoutMs = -1)
+        timeoutMs = self.target.page.scope.remaining(timeoutMs, self.target.page.scope.expectMs)
+        var observed = await self.target.inspect("hidden", null, timeoutMs)
+    end
+
+    async func toBeEnabled(int timeoutMs = -1)
+        timeoutMs = self.target.page.scope.remaining(timeoutMs, self.target.page.scope.expectMs)
+        var observed = await self.target.inspect("enabled", null, timeoutMs)
+    end
+
+    async func toBeChecked(int timeoutMs = -1)
+        timeoutMs = self.target.page.scope.remaining(timeoutMs, self.target.page.scope.expectMs)
+        var observed = await self.target.inspect("checked", null, timeoutMs)
+    end
+end
+
+export func expect(Locator target) as LocatorExpectation
+    return LocatorExpectation(target)
+end

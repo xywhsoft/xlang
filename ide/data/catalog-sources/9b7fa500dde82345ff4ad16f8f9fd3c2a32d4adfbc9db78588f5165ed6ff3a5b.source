@@ -1,0 +1,132 @@
+// Recording is opt-in and document-scoped. Text events become input slots.
+// No input value or key sequence is copied out of the document.
+func recordingScript() as string
+    return `function(command) {
+        if (command === 'stop' || command === 'cancel') {
+            const current = globalThis.xbotRecording;
+            if (!current) return {error:'RecorderClosed'};
+            current.controller.abort();
+            delete globalThis.xbotRecording;
+            if (command === 'cancel') return {};
+            if (current.overflow) return {error:'RecorderLimit: more than 256 actions'};
+            return {steps:current.steps};
+        }
+        if (globalThis.xbotRecording) return {error:'RecorderBusy'};
+        const controller = new AbortController();
+        const state = globalThis.xbotRecording = {steps:[], controller};
+        const normalize = s => (s || '').trim().replace(/\s+/g,' ');
+        const text = node => normalize(node.getAttribute('aria-label') || node.innerText);
+        const byLabel = node => normalize(node.getAttribute('aria-label') ||
+            Array.from(node.labels || [], label => label.textContent).join(' '));
+        function selector(node) {
+            const id = node.getAttribute('data-testid');
+            if (id && Array.from(document.querySelectorAll('[data-testid]')).filter(
+                n => n.getAttribute('data-testid')===id).length===1) return ['id',id];
+            const label = byLabel(node);
+            if (label && Array.from(document.querySelectorAll('input,textarea,[aria-label]')).filter(
+                n => byLabel(n)===label).length===1) return ['label',label];
+            if (node.matches('button,[role=button],a[href]')) {
+                const role = node.matches('a[href]:not([role=button])') ? 'link' : 'button';
+                const name = text(node);
+                if (name && Array.from(document.querySelectorAll('button,[role=button],a[href]')).filter(
+                    n => text(n)===name).length===1) return ['role',role,name];
+            }
+            if (node.placeholder && Array.from(document.querySelectorAll('[placeholder]')).filter(
+                n => n.placeholder===node.placeholder).length===1) return ['placeholder',node.placeholder];
+            const parts = [];
+            for (let n=node; n && n.nodeType===1; n=n.parentElement) {
+                if (n.id && document.querySelectorAll('#'+CSS.escape(n.id)).length===1) {
+                    parts.unshift('#'+CSS.escape(n.id)); break;
+                }
+                let i=1;
+                for (let p=n.previousElementSibling;p;p=p.previousElementSibling) i++;
+                parts.unshift(':nth-child('+i+')');
+            }
+            return ['css',parts.join(' > ')];
+        }
+        function track(event) {
+            if (!event.isTrusted || state.overflow) return;
+            const node = event.target.closest('input,textarea,button,a[href],[role=button],[data-testid]') || event.target;
+            if (node.closest('[data-xbot-private],input[type=password],input[type=file]')) return;
+            let action;
+            if (event.type==='input') {
+                if (!node.matches('textarea,input[type=text],input:not([type]),input[type=search]')) return;
+                action='fill';
+            } else if (event.type==='change') {
+                if (!node.matches('input[type=checkbox],input[type=radio]')) return;
+                action=node.checked?'check':'uncheck';
+            } else {
+                if (node.matches('input,textarea,select,option,label') || node.closest('label')) return;
+                action='click';
+            }
+            const target = selector(node);
+            const last = state.steps[state.steps.length-1];
+            if (action==='fill' && last?.action===action && JSON.stringify(last.target)===JSON.stringify(target)) return;
+            if (state.steps.length>=256 || target.some(s=>s.length>1024)) {state.overflow=true;return;}
+            state.steps.push({action,target});
+        }
+        for (const type of ['click','input','change'])
+            document.addEventListener(type,track,{capture:true,signal:controller.signal});
+        return {};
+    }`
+end
+
+// The grammar is fixed here. Page-supplied strings are quoted data only.
+func recordedLocator(var query) as string
+    string value = json.stringify(query[1])
+    if query[0] == "id" then return "getByTestId(" + value + ")" end
+    if query[0] == "label" then return "getByLabel(" + value + ")" end
+    if query[0] == "placeholder" then return "getByPlaceholder(" + value + ")" end
+    if query[0] == "role" then return "getByRole(" + value + ", " + json.stringify(query[2]) + ")" end
+    if query[0] == "css" then return "locator(" + value + ")" end
+    throw ValueError "invalid recorded locator"
+end
+
+export class Recording
+    string source
+    int inputCount = 0
+    int actionCount = 0
+
+    create(var steps)
+        self.source = "async func replay(Page page, array<string> inputs)\n"
+        for step in steps
+            string operation = string(step["action"])
+            string argument = ""
+            if operation == "fill" then
+                argument = "inputs[" + string(self.inputCount) + "]"
+                self.inputCount += 1
+            elseif operation != "click" and operation != "check" and operation != "uncheck" then
+                throw ValueError "invalid recorded action"
+            end
+            self.actionCount += 1
+            self.source += "    await page." + recordedLocator(step["target"]) + "." + operation + "(" + argument + ")\n"
+        end
+        self.source += "end\n"
+    end
+end
+
+export class Recorder
+    private Page page
+    private int world
+    private bool active = true
+
+    create(Page page, int world)
+        self.page = page
+        self.world = world
+    end
+
+    async func stop() as Recording
+        if not self.active then throw RuntimeError "RecorderClosed" end
+        int deadline = int(time.monotonic()) + self.page.scope.remaining(-1, 5000)
+        var result = await toolCall(self.page, self.world, recordingScript(), "stop", deadline)
+        self.active = false
+        return Recording(result["steps"])
+    end
+
+    async func cancel()
+        if not self.active then return end
+        self.active = false
+        if self.page.closed or self.page.session.connection.closed then return end
+        var result = await toolCall(self.page, self.world, recordingScript(), "cancel", int(time.monotonic()) + 3000)
+    end
+end

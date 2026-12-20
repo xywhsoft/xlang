@@ -1,0 +1,19 @@
+{
+  "format": "xlang-package-1",
+  "name": "xbot",
+  "version": "0.1.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source",
+    "cSources": ["native/xbot_image.c", "native/xbot_image_bridge.c", "native/xbot_color_mask.c", "native/xbot_win.c", "native/xbot_win_dxgi.c", "native/xbot_win_find.c", "native/xbot_win_message.c", "native/xbot_win_print.c", "native/xbot_adb.c", "native/xbot_device_bridge.c"],
+    "xlSources": ["src/types.xl", "src/image.xl", "src/native_device.xl", "src/device.xl"],
+    "includeDirs": ["include"],
+    "xrtModules": ["XRT_MODULE_PROCESS_RUN", "XRT_MODULE_ATOMIC", "XRT_MODULE_UNICODE", "XRT_MODULE_CODEC_BASE64"]
+  },
+  "links": ["user32", "gdi32"],
+  "loadlibs": [],
+  "dependencies": [
+    {"name": "stb_image", "version": "0.1.0", "abiVersion": "1"}
+  ]
+}

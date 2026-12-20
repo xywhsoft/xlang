@@ -1,6 +1,6 @@
 {
   "format": "xlang-catalog-sources-1",
-  "catalogSha256": "8b15171af04f81e2e96d67b37bb356f89aef2f253f8b3dd04c6ecbd859530024",
+  "catalogSha256": "f68880253c9bf471896d547f4b1b954d781a49389ed1ea42d9b7bb0c6f2c9390",
   "entries": [
     {
       "path": "docs/HTTP标准库实施与验收.md",
@@ -2508,13 +2508,138 @@
       "state": "available"
     },
     {
-      "path": "release/win_x64/extlibs/xbot/src/xbot_core_types.xl",
-      "sha256": "00cbc87a9d52893e197a4eff8f6d53f6ee70be46fa00d0572745c445c49c19e9",
+      "path": "release/win_x64/extlibs/xbot.web/README.md",
+      "sha256": "13cd5d9cb84b587c047aebb19245ba89411f38d795c68dac9fb4248455ff1e6c",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xbot.web/src/browser.xl",
+      "sha256": "6ad68b0d567219f52d4461139200443e2aed7b028218f41f0df5b4f322986651",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xbot.web/src/config.xl",
+      "sha256": "ce456f45132261287a5202732d0ee09d10f5e4f9a70932548a8af1a0e62ce5a8",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xbot.web/src/download.xl",
+      "sha256": "81b6433e58f30d3d96f719e5b85087b01a8c8b6eebf00e0ae40c0fd1542f9129",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xbot.web/src/frame.xl",
+      "sha256": "c7d287e41d6b4ade3eba185d0306db5518a4aa8b2832d58ec4731b5c78d9c259",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xbot.web/src/interactions.xl",
+      "sha256": "f684cdcab75dcdd3e738f398fa41edf6e112ee13b566349cbd8cb2680abd448c",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xbot.web/src/locator.xl",
+      "sha256": "c5eaf97de3525497198604901d6e56dfc5692a4d3c0f76aa34546dfb7696cb5c",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xbot.web/src/navigation.xl",
+      "sha256": "272e7b1cfb4dde9ad2b1517d667dca32e8c875ce41ab2916ec8cc79efc4e0bba",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xbot.web/src/network.xl",
+      "sha256": "8ed70d4d380ab367ba579a4e24211aab304baa7783da156d047a5b3dc81f0095",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xbot.web/src/page.xl",
+      "sha256": "2f56aad096ae5b08f02292305b18eb03082b6f08b4bf90584244ef9fdd0fefee",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xbot.web/src/popup.xl",
+      "sha256": "ce0eeefebfd773d7abaa8870edc7645e5c0986cb73338c761c54cb9abfaf7cfd",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xbot.web/src/recorder.xl",
+      "sha256": "9b7fa500dde82345ff4ad16f8f9fd3c2a32d4adfbc9db78588f5165ed6ff3a5b",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xbot.web/src/report.xl",
+      "sha256": "655d151f3cd15db03ad0a3eb8266d7537ff72a48287c840d70a6e22b1ac815f1",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xbot.web/src/route.xl",
+      "sha256": "37c07047f3410c6e8d26cbe0cb01c15e9107e1a863862717ec7289e84c0b228c",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xbot.web/src/runner.xl",
+      "sha256": "b600799c775c2a6d2f45f7a76865fd39e7b080df28f61fa45946317061be85ad",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xbot.web/src/visual.xl",
+      "sha256": "3b165b777651da548f27d4a9ce834b5054ff6d470cd411058e22d8f2925e4fd0",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xbot.web/xlang.package.json",
+      "sha256": "0787d564ac5a9a9d34d9dcba3d18aef5eba94f9efd57158e3d9ea65efc743cd5",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xbot/README.md",
+      "sha256": "688ccf1b8ef905b46475b2e49b9480fda0f25b229bda80da37d9396e24bfac1f",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xbot/src/device.xl",
+      "sha256": "49a48b06d4d6431fe2d88149ec3dbdfb3385f4556110802a133c7ea6aaec331b",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xbot/src/image.xl",
+      "sha256": "d178621eb82c8a3cf55d1631a6971c60eeb22d8edad61feb91fd6e90f2467674",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xbot/src/native_device.xl",
+      "sha256": "64d22e99a0054279877c52785111af3cac4c3a01f42a867b69c83b37b8e8ae2a",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xbot/src/types.xl",
+      "sha256": "27bf36fd6e1db1d75f801cf4974ee12e6946265b5c9301212e0bdfaed9b608d1",
       "state": "available"
     },
     {
       "path": "release/win_x64/extlibs/xbot/xlang.package.json",
-      "sha256": "4dc44deb7fc9c0122100013425eac7143754b89636e32f8f92a06703e7d81d5e",
+      "sha256": "641127ecc3289ecc75df6a92755220894c47e45d6182cc89515050bb82a5675f",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xcdp/README.md",
+      "sha256": "21f2ea6a19f3ef60d6d76c6eb50894465145e36fba04fb6e5ed3de726e4e7aa6",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xcdp/src/connection.xl",
+      "sha256": "cdac3705571d4d5f45b278a66d2908227f8c92a050f1abe53d17c6eb99b8d43c",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xcdp/src/transport.xl",
+      "sha256": "3009d0de3e85729d80f1a92d7bbc8782e36c8c5352ed2cd689635d7a200a29c7",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xcdp/xlang.package.json",
+      "sha256": "aa57e4a22059ec3ae363da0932d999c2550dd45b00a764b861c4d6d9b0032501",
       "state": "available"
     },
     {

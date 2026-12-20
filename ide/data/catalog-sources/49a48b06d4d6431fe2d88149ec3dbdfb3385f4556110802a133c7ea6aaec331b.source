@@ -1,0 +1,333 @@
+// Devices own native state or a web binding. Close is idempotent.
+// Do not use a borrowed HWND after its window has been destroyed or recycled.
+// Statuses are backend-specific: 0 is success, -1 is bridge/state failure.
+// Nonzero input status may still mean partial/complete execution: never retry blindly.
+// Windows SendInput is foreground-only; desktop input affects the current focus.
+export const c_int XBOT_MOUSE_MOVE = 0
+export const c_int XBOT_MOUSE_LEFT_DOWN = 1
+export const c_int XBOT_MOUSE_LEFT_UP = 2
+export const c_int XBOT_MOUSE_RIGHT_DOWN = 3
+export const c_int XBOT_MOUSE_RIGHT_UP = 4
+export const c_int XBOT_MOUSE_MIDDLE_DOWN = 5
+export const c_int XBOT_MOUSE_MIDDLE_UP = 6
+export const c_int XBOT_MOUSE_WHEEL = 7
+export extern "XbotBounds" struct DeviceBounds @header("xbot_device_bridge.h")
+    c_int left
+    c_int top
+    c_int width
+    c_int height
+end
+
+// Structural protocol keeps this package independent of browser processes.
+export protocol WebPageDevice
+    func deviceWidth() as int
+    func deviceHeight() as int
+    func deviceScreenshot(int timeoutMs) as bytes
+    func deviceClick(int x, int y) as int
+    func deviceKey(int key) as int
+    func deviceText(string text) as int
+end
+
+// Other browser hosts can bind their existing callbacks directly.
+export class WebCallbacks
+    func() as int width
+    func() as int height
+    func(int) as bytes capture
+    func(int,int) as int click
+    func(int) as int key
+    func(string) as int text
+
+    create(func() as int width, func() as int height, func(int) as bytes capture, func(int,int) as int click, func(int) as int key, func(string) as int text)
+        self.width = width
+        self.height = height
+        self.capture = capture
+        self.click = click
+        self.key = key
+        self.text = text
+    end
+
+    func bind() as AutomationDevice
+        return UseWeb(self)
+    end
+
+    func deviceWidth() as int
+        return self.width()
+    end
+    func deviceHeight() as int
+        return self.height()
+    end
+    func deviceScreenshot(int timeoutMs) as bytes
+        return self.capture(timeoutMs)
+    end
+    func deviceClick(int x, int y) as int
+        return self.click(x, y)
+    end
+    func deviceKey(int key) as int
+        return self.key(key)
+    end
+    func deviceText(string text) as int
+        return self.text(text)
+    end
+end
+
+export const c_int XBOT_DEVICE_WEB = 4
+
+// Native handles keep their original foreign-view lifetime and serialization.
+// A web binding retains the page but never owns its context or process.
+export class AutomationDevice
+    private NativeDevice? backend = null
+    private WebPageDevice? page = null
+
+    create(NativeDevice device)
+        self.backend = device
+    end
+
+    create(WebPageDevice page)
+        self.page = page
+    end
+
+    private func nativeDevice() as NativeDevice
+        auto device = self.backend
+        if device == null then throw RuntimeError "xbot: device closed or operation unavailable" end
+        return device
+    end
+
+    func Close()
+        auto device = self.backend
+        if device != null then device.Close() end
+        self.backend = null
+        self.page = null
+    end
+
+    func WebSnapshot(int timeoutMs) as bytes
+        auto page = self.page
+        if page == null then throw RuntimeError "xbot: missing web page" end
+        return page.deviceScreenshot(timeoutMs)
+    end
+
+    func Bounds() as (c_int,DeviceBounds)
+        auto page = self.page
+        if page != null then
+            auto size = DeviceBounds()
+            size.width = c_int(page.deviceWidth())
+            size.height = c_int(page.deviceHeight())
+            return c_int(0), size
+        end
+        return self.nativeDevice().Bounds()
+    end
+
+    func DxgiBounds() as (c_int,DeviceBounds)
+        return self.nativeDevice().DxgiBounds()
+    end
+
+    func DxgiReset() as c_int
+        return self.nativeDevice().DxgiReset()
+    end
+
+    func DxgiCaptureRgba(c_int x, c_int y, c_int width, c_int height, c_uint timeoutMs) as bytes
+        return self.nativeDevice().DxgiCaptureRgba(x, y, width, height, timeoutMs)
+    end
+
+    func CaptureRgba(c_int x, c_int y, c_int width, c_int height) as bytes
+        if self.page != null then
+            auto image = DecodeImage(Buffer(self.WebSnapshot(15000)))
+            if x < 0 or y < 0 or width < 1 or height < 1 or int(width) > image.Width() - int(x) or int(height) > image.Height() - int(y) then
+                throw ValueError "xbot: invalid web capture region"
+            end
+            auto source = NetBytes(image.CopyRgba().toBytes())
+            auto result = Buffer()
+            int row = 0
+            while row < int(height)
+                int offset = (int(y) + row) * image.Stride() + int(x) * 4
+                if not result.append(source.toBytes(int(width) * 4, offset)) then throw RuntimeError "xbot: region copy failed" end
+                row += 1
+            end
+            return result.toBytes()
+        end
+        return self.nativeDevice().CaptureRgba(x, y, width, height)
+    end
+
+    func ScreenshotPng() as bytes
+        auto page = self.page
+        if page != null then return page.deviceScreenshot(15000) end
+        return self.nativeDevice().ScreenshotPng()
+    end
+
+    func Tap(c_int x, c_int y) as c_int
+        if self.page != null then return self.UnifiedClick(x, y, 0) end
+        return self.nativeDevice().Tap(x, y)
+    end
+
+    func Swipe(c_int x1, c_int y1, c_int x2, c_int y2, c_int ms) as c_int
+        return self.nativeDevice().Swipe(x1, y1, x2, y2, ms)
+    end
+
+    func Key(c_int keycode) as c_int
+        if self.page != null then return self.UnifiedKey(keycode, 0, 0) end
+        return self.nativeDevice().Key(keycode)
+    end
+
+    func Text(string text) as c_int
+        if self.page != null then return self.UnifiedText(text, 0) end
+        return self.nativeDevice().Text(text)
+    end
+
+    func TextUtf8(string ime, string text) as c_int
+        return self.nativeDevice().TextUtf8(ime, text)
+    end
+
+    func WindowState() as c_int
+        return self.nativeDevice().WindowState()
+    end
+
+    func Kind() as c_int
+        if self.page != null then return XBOT_DEVICE_WEB end
+        return self.nativeDevice().Kind()
+    end
+
+    func UnifiedClick(c_int x, c_int y, c_int mode) as c_int
+        auto page = self.page
+        if page != null then
+            if mode != 0 or x < 0 or y < 0 or int(x) >= page.deviceWidth() or int(y) >= page.deviceHeight() then return -1 end
+            return c_int(page.deviceClick(int(x), int(y)))
+        end
+        return self.nativeDevice().UnifiedClick(x, y, mode)
+    end
+
+    func UnifiedKey(c_int key, c_int mode, c_int extended) as c_int
+        auto page = self.page
+        if page != null then
+            if mode != 0 or extended != 0 or key <= 0 or key > 255 then return -1 end
+            return c_int(page.deviceKey(int(key)))
+        end
+        return self.nativeDevice().UnifiedKey(key, mode, extended)
+    end
+
+    func UnifiedText(string text, c_int mode) as c_int
+        auto page = self.page
+        if page != null then
+            if mode != 0 or text == "" then return -1 end
+            return c_int(page.deviceText(text))
+        end
+        return self.nativeDevice().UnifiedText(text, mode)
+    end
+
+    func Mouse(c_int x, c_int y, c_int action, c_int wheel=0) as c_int
+        return self.nativeDevice().Mouse(x, y, action, wheel)
+    end
+
+    func WinKey(c_uint key, c_int down, c_int extended=0) as c_int
+        return self.nativeDevice().WinKey(key, down, extended)
+    end
+
+    func MessageMouse(c_int x, c_int y, c_int action, c_int wheel=0) as c_int
+        return self.nativeDevice().MessageMouse(x, y, action, wheel)
+    end
+
+    func MessageKey(c_uint key, c_int down, c_int extended=0) as c_int
+        return self.nativeDevice().MessageKey(key, down, extended)
+    end
+
+    func MessageText(string text) as c_int
+        return self.nativeDevice().MessageText(text)
+    end
+
+    func CapturePrintRgba(c_int x, c_int y, c_int width, c_int height) as bytes
+        return self.nativeDevice().CapturePrintRgba(x, y, width, height)
+    end
+end
+
+// mode 0: bound window asynchronous messages; desktop foreground SendInput;
+// Android adb; browser CDP. mode 1: Windows foreground SendInput only. No implicit fallback,
+// activation or retry. Key uses native VK/Android codes; extended is Windows-only.
+// -2 means first event submitted and second failed; any failure can be uncertain.
+// Async message success only confirms posting. Do not mix held raw message state.
+export func Click(AutomationDevice device, c_int x, c_int y, c_int mode=0) as c_int
+    return device.UnifiedClick(x, y, mode)
+end
+export func Key(AutomationDevice device, c_int key, c_int mode=0, c_int extended=0) as c_int
+    return device.UnifiedKey(key, mode, extended)
+end
+export func Text(AutomationDevice device, string text, c_int mode=0) as c_int
+    return device.UnifiedText(text, mode)
+end
+
+// Snapshot is an independent frame. Its left/top map image (0,0) to the
+// desktop virtual origin (possibly negative), window client, Android screen or web viewport.
+// Windows bounds/capture can race resize, DPI changes, or window destruction;
+// pixels can be obscured/blank/stale. Android rotation may race later clicks.
+// DXGI uses physical output coordinates; timeout raises, never returns stale data.
+export class DeviceFrame
+    Image image
+    int left
+    int top
+    create(Image image, int left, int top)
+        self.image = image
+        self.left = left
+        self.top = top
+    end
+end
+export func Snapshot(AutomationDevice device) as DeviceFrame
+    if device.Kind() == XBOT_DEVICE_WEB then return Snapshot(device, 15000) end
+    return Snapshot(device, 100)
+end
+export func Snapshot(AutomationDevice device, c_uint timeoutMs) as DeviceFrame
+    c_int kind = device.Kind()
+    if kind == XBOT_DEVICE_WEB then
+        auto image = DecodeImage(Buffer(device.WebSnapshot(int(timeoutMs))))
+        return DeviceFrame(image, 0, 0)
+    end
+    if kind == 2 then
+        return DeviceFrame(AndroidFrame(device), 0, 0)
+    end
+    if kind == 3 then
+        auto status, bounds = device.DxgiBounds()
+        if status != 0 then throw ValueError "xbot: DXGI bounds unavailable" end
+        return DeviceFrame(CaptureDxgiRegion(device, bounds.left, bounds.top, bounds.width, bounds.height, timeoutMs), int(bounds.left), int(bounds.top))
+    end
+    if kind != 1 then throw ValueError "xbot: device unavailable" end
+    auto status, bounds = device.Bounds()
+    if status != 0 then throw ValueError "xbot: bounds unavailable" end
+    return DeviceFrame(CaptureRegion(device, bounds.left, bounds.top, bounds.width, bounds.height), int(bounds.left), int(bounds.top))
+end
+
+// A Windows bounds-space rectangle converted into an independently owned image.
+export func CaptureRegion(AutomationDevice device, c_int x, c_int y, c_int width, c_int height) as Image
+    return Image(Buffer(device.CaptureRgba(x, y, width, height)), int(width), int(height))
+end
+export func CapturePrintRegion(AutomationDevice device, c_int x, c_int y, c_int width, c_int height) as Image
+    return Image(Buffer(device.CapturePrintRgba(x, y, width, height)), int(width), int(height))
+end
+export func CaptureDxgiRegion(AutomationDevice device, c_int x, c_int y, c_int width, c_int height, c_uint timeoutMs=100) as Image
+    return Image(Buffer(device.DxgiCaptureRgba(x, y, width, height, timeoutMs)), int(width), int(height))
+end
+// ADB screenshot is decoded in memory; errors propagate rather than becoming no match.
+export func AndroidFrame(AutomationDevice device) as Image
+    return DecodeImage(Buffer(device.ScreenshotPng()))
+end
+
+// Exact, case-sensitive title/class matches; empty strings mean any. The first
+// matching HWND is a snapshot and must be revalidated when bound.
+export extern "xbotFindWindow" @header("xbot_device_bridge.h") @no_raise @c_cstr(0) @c_cstr(1) @c_outputs(-1,3) func FindWindow(string title, string className, c_uint pid=0) as (c_int,uint64)
+
+// Constructors only bind/configure; they never send input or contact adb.
+export func UseDesktop() as AutomationDevice
+    return AutomationDevice(bindDesktop())
+end
+
+export func UseWindow(uint64 hwnd) as AutomationDevice
+    return AutomationDevice(bindWindow(hwnd))
+end
+
+export func UseDxgi(c_uint adapter, c_uint output) as AutomationDevice
+    return AutomationDevice(bindDxgi(adapter, output))
+end
+
+export func UseAndroid(string adbPath, string serial, int64 timeoutMs=5000) as AutomationDevice
+    return AutomationDevice(bindAndroid(adbPath, serial, timeoutMs))
+end
+
+// Closing this binding leaves the caller's page available for browser-level actions.
+export func UseWeb(WebPageDevice page) as AutomationDevice
+    return AutomationDevice(page)
+end

@@ -1,0 +1,19 @@
+{
+  "format": "xlang-package-1",
+  "name": "xbot.web",
+  "version": "0.1.1",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source", "cSources": [],
+    "xlSources": [
+      "src/browser.xl", "src/page.xl", "src/query.xl", "src/locator.xl", "src/network.xl",
+      "src/config.xl", "src/report.xl", "src/runner.xl", "src/navigation.xl", "src/route.xl",
+      "src/frame.xl", "src/popup.xl", "src/reporters.xl", "src/workers.xl", "src/visual.xl",
+      "src/recorder.xl", "src/trace.xl", "src/interactions.xl", "src/download.xl"
+    ]
+  },
+  "links": [],
+  "loadlibs": [],
+  "dependencies": [{"name": "xcdp", "version": "0.1.0", "abiVersion": "1"}]
+}
