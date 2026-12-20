@@ -61,6 +61,28 @@
 方向不符时终止输入或读完输出。遇到双向复制或无法恢复的传输错误时关闭连接。
 非阻塞、流水线及复制协议需要单独管理，原有低层接口保持可用。
 
+## 成批提交多条参数化语句
+
+[到货批次](examples/order_batch.xl) 在连接的临时表里登记两箱货物，然后汇总库存。设置 `XLANG_PG_CONNINFO` 后运行，预期输出 `Received A-17 x 23`。账号需要建临时表的权限。
+
+```xl
+auto batch = db.runPipeline([
+    postgresql.PipelineQuery("SELECT $1::text", [postgresql.Parameter("A-17")]),
+    postgresql.PipelineQuery("SELECT 14 + 9")
+], 5000)
+try
+    if batch.ok() then println(batch.results[1].cell(0, 0) ?? "") end
+finally
+    batch.close()
+end
+```
+
+- 使用已读完结果的空闲连接。每个 `PipelineQuery(sql, parameters=[], resultFormat=TEXT_FORMAT)` 对应一条扩展协议语句，支持空值、二进制参数及 `BINARY_FORMAT`。空列表直接返回空批次。所有语句共用一个同步点，服务端通常在同一隐式事务中执行。
+- `results` 与请求顺序一致。失败语句保留错误和 SQLSTATE，后续被跳过的语句状态为 `PIPELINE_ABORTED`。即使之前的写入返回 `COMMAND_OK`，整批也可能回滚。提交时才发现的错误单独保留在 `syncError`，应先检查 `batch.ok()`。它只在没有同步错误且所有语句都返回命令或元组成功时为真。
+- 收到同步结果后恢复原先的阻塞模式。普通 SQL 错误仍会返回批次，连接可继续使用。各结果独立持有数据，连接关闭后仍可读取。`batch.close()` 关闭所有结果，包括已从数组取出并保留的同一对象。
+- `timeoutMs` 默认 30000，取值为 1 至 2147483647。发送与等待共用一个期限。超时、连接异常或协议中断会关闭连接并抛出异常。超时不保证服务端没有执行或提交，请先核对业务状态再决定是否重试。
+- 避免在批次中发送事务控制语句或 COPY。托管事务、已有管线或未读完的查询会在发送前被拒绝。需要多个同步点时直接使用底层接口。方法会同时保留全部结果，大结果集可使用 `visitChunks`。
+
 ## 按批读取查询结果
 
 [补货范例](examples/replenishment.xl)用参数指定目标库存，每批只处理两行。设置测试库的 `XLANG_PG_CONNINFO` 后运行，结果为三种商品补货 19 件。数据来自查询中的固定记录，无需建表。

@@ -1,0 +1,85 @@
+import postgresql
+
+func refused(postgresql.Connection db)
+    bool rejected = false
+    try
+        db.runPipeline([postgresql.PipelineQuery("SELECT 1")])
+    catch RuntimeError err
+        rejected = true
+    end
+    assert rejected
+end
+
+func managed(postgresql.Connection db) as bool
+    refused(db)
+    return true
+end
+
+func interrupted(string sql, int timeout)
+    auto db = postgresql.connect(env.get("XLANG_PG_CONNINFO") ?? "")
+    try
+        assert db.query("CREATE TEMP TABLE incoming(code text)").ok()
+        bool failed = false
+        try
+            db.runPipeline([postgresql.PipelineQuery(sql)], timeout)
+        catch RuntimeError err
+            failed = true
+        end
+        assert failed
+        bool closed = false
+        try
+            db.status()
+        catch RuntimeError err
+            closed = true
+        end
+        assert closed
+    finally
+        db.close()
+    end
+end
+
+func main(...)
+    auto db = postgresql.connect(env.get("XLANG_PG_CONNINFO") ?? "")
+    try
+        auto one = postgresql.PipelineQuery("SELECT 1")
+        for invalid in [postgresql.PipelineQuery("bad\0query"), postgresql.PipelineQuery("SELECT 2", [], 2)]
+            bool rejected = false
+            try
+                db.runPipeline([one, invalid])
+            catch ValueError err
+                rejected = true
+            end
+            assert rejected and db.query("SELECT 1").ok()
+        end
+        for timeout in [0, -1, 2147483648]
+            bool invalidTime = false
+            try
+                db.runPipeline([one], timeout)
+            catch ValueError err
+                invalidTime = true
+            end
+            assert invalidTime
+        end
+        assert db.withTransaction(managed)
+        assert db.query("BEGIN").ok()
+        refused(db)
+        assert db.query("ROLLBACK").ok()
+        assert db.enterPipeline()
+        refused(db)
+        assert db.exitPipeline()
+        assert db.sendQuery("SELECT 77")
+        refused(db)
+        auto pending = db.getResult()
+        if pending == null then throw RuntimeError "Pending query lost" end
+        assert (pending.cell(0, 0) ?? "") == "77" and db.getResult() == null
+        assert db.query("SELECT 1").ok()
+    finally
+        db.close()
+    end
+    refused(db)
+    interrupted("SELECT pg_sleep(1)", 10)
+    interrupted("COPY (SELECT 1) TO STDOUT", 30000)
+    interrupted("COPY incoming FROM STDIN", 30000)
+    interrupted("BEGIN", 30000)
+    println("PostgreSQL pipeline state and deadline guards ok")
+end

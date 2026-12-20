@@ -1,0 +1,45 @@
+import postgresql
+
+func main(...)
+    auto db = postgresql.connect(env.get("XLANG_PG_CONNINFO") ?? "")
+    try
+        assert not db.isNonblocking()
+        auto empty = db.runPipeline([])
+        assert empty.ok() and empty.results.length == 0
+        auto raw = postgresql.Parameter.binary(b"A\0B\xff", 17)
+        auto missing = postgresql.Parameter.binary(null, 17)
+        auto zero = postgresql.Parameter.binary(b"", 17)
+        auto mixed = db.runPipeline([
+            postgresql.PipelineQuery("SELECT $1::text", [postgresql.Parameter("库位 A")]),
+            postgresql.PipelineQuery("SELECT $1, $2, $3", [raw, missing, zero], postgresql.BINARY_FORMAT),
+            postgresql.PipelineQuery("SELECT 42")
+        ])
+        assert mixed.ok() and mixed.results.length == 3 and mixed.syncError == null
+        assert (mixed.results[0].cell(0, 0) ?? "") == "库位 A"
+        assert (mixed.results[1].cellBytes(0, 0) ?? b"") == b"A\0B\xff"
+        assert mixed.results[1].cellBytes(0, 1) == null
+        assert (mixed.results[1].cellBytes(0, 2) ?? b"missing") == b""
+        assert db.pipelineStatus() == postgresql.PIPELINE_OFF and not db.isNonblocking()
+        assert db.setNonblocking(true) == 0
+        string payload = string.repeat("abCD", 131072)
+        array<postgresql.PipelineQuery> jobs = []
+        for i in range(10)
+            jobs.append(postgresql.PipelineQuery("SELECT $1::text, $2::int", [postgresql.Parameter(payload), postgresql.Parameter(string(i))]))
+        end
+        auto large = db.runPipeline(jobs, 120000)
+        assert large.ok() and large.results.length == 10
+        for i in range(10)
+            assert (large.results[i].cell(0, 0) ?? "") == payload
+            assert (large.results[i].cell(0, 1) ?? "") == string(i)
+        end
+        assert db.isNonblocking() and db.pipelineStatus() == postgresql.PIPELINE_OFF
+        large.close()
+        large.close()
+        db.close()
+        assert (mixed.results[2].cell(0, 0) ?? "") == "42"
+        mixed.close()
+    finally
+        db.close()
+    end
+    println("PostgreSQL pipeline data and ownership ok")
+end

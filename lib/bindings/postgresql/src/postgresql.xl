@@ -650,6 +650,101 @@ export class Connection
         return _singleRowMode(self.checkedHandle()) != 0
     end
 
+    private func pipelineInput(bool writing, int64 deadline)
+        if clockMicroseconds() >= deadline then throw RuntimeError "PostgreSQL pipeline timed out" end
+        c_int ready = self.pollSocket(true, writing, deadline)
+        if ready == 0 then throw RuntimeError "PostgreSQL pipeline timed out" end
+        if ready < 0 then throw RuntimeError "PostgreSQL pipeline socket poll failed" end
+        if not self.consumeInput() then throw RuntimeError self.errorMessage() end
+    end
+
+    // A NULL between extended queries advances the queue. Sync itself has
+    // no separator, and can be preceded by an error at implicit commit.
+    private func pipelineReply(int64 deadline) as QueryResult?
+        if clockMicroseconds() >= deadline then throw RuntimeError "PostgreSQL pipeline timed out" end
+        while self.busy()
+            self.pipelineInput(false, deadline)
+        end
+        if self.status() != CONNECTION_OK then throw RuntimeError self.errorMessage() end
+        return self.getResult()
+    end
+
+    private func receivePipeline(int count, int64 deadline) as PipelineResult
+        auto batch = PipelineResult()
+        while true
+            auto result = self.pipelineReply(deadline)
+            if result == null then throw RuntimeError "PostgreSQL pipeline ended before Sync" end
+            int status = result.status()
+            if status == PGRES_PIPELINE_SYNC then
+                result.close()
+                if batch.results.length != count then throw RuntimeError "Incomplete PostgreSQL pipeline" end
+                return batch
+            end
+            if status == PGRES_COPY_IN or status == PGRES_COPY_OUT or status == PGRES_COPY_BOTH then
+                throw RuntimeError "Use the PostgreSQL streaming API for COPY"
+            end
+            if batch.results.length < count then
+                batch.results.append(result)
+            elseif status == PGRES_FATAL_ERROR and batch.syncError == null then
+                batch.syncError = result
+            else
+                throw RuntimeError "Unexpected PostgreSQL pipeline response"
+            end
+            if self.pipelineReply(deadline) != null then
+                throw RuntimeError "Missing PostgreSQL pipeline result separator"
+            end
+        end
+    end
+
+    // Send a single synchronization group. An interrupted exchange cannot
+    // return a connection with unknown protocol state to the caller.
+    func runPipeline(array<PipelineQuery> queries, int timeoutMs=30000) as PipelineResult
+        self.outsideTransaction()
+        if timeoutMs < 1 or timeoutMs > 2147483647 then throw ValueError "Invalid PostgreSQL pipeline timeout" end
+        for item in queries
+            _checkText(item.sql, "PostgreSQL query")
+            _checkCount(item.parameters.length)
+            if item.resultFormat != TEXT_FORMAT and item.resultFormat != BINARY_FORMAT then
+                throw ValueError "Invalid PostgreSQL pipeline result format"
+            end
+        end
+        if self.pipelineStatus() != PIPELINE_OFF or self.transactionStatus() != PQTRANS_IDLE then
+            throw RuntimeError "A PostgreSQL pipeline requires an idle connection"
+        end
+        if queries.length == 0 then return PipelineResult() end
+        bool nonblocking = self.isNonblocking()
+        int64 deadline = clockMicroseconds() + int64(timeoutMs) * 1000
+        if not self.enterPipeline() then throw RuntimeError self.errorMessage() end
+        bool complete = false
+        try
+            if not nonblocking and self.setNonblocking(true) != 0 then throw RuntimeError self.errorMessage() end
+            for item in queries
+                if clockMicroseconds() >= deadline then throw RuntimeError "PostgreSQL pipeline timed out" end
+                if not self.sendParams(item.sql, item.parameters, item.resultFormat) then
+                    throw RuntimeError self.errorMessage()
+                end
+            end
+            if not self.sendPipelineSync() then throw RuntimeError self.errorMessage() end
+            // Read responses while the server is still accepting request data.
+            c_int pending = self.flush()
+            while pending > 0
+                self.pipelineInput(true, deadline)
+                pending = self.flush()
+            end
+            if pending < 0 then throw RuntimeError self.errorMessage() end
+            auto batch = self.receivePipeline(queries.length, deadline)
+            if not self.exitPipeline() then throw RuntimeError self.errorMessage() end
+            if self.transactionStatus() != PQTRANS_IDLE then
+                throw RuntimeError "Do not open a transaction in a managed PostgreSQL pipeline"
+            end
+            if not nonblocking and self.setNonblocking(false) != 0 then throw RuntimeError self.errorMessage() end
+            complete = true
+            return batch
+        finally
+            if not complete then self.disconnect() end
+        end
+    end
+
     func enterPipeline() as bool
         self.outsideTransaction()
         return _enterPipeline(self.checkedHandle()) != 0

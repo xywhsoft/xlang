@@ -1,0 +1,40 @@
+import postgresql
+
+func main(...)
+    auto db = postgresql.connect(env.get("XLANG_PG_CONNINFO") ?? "")
+    try
+        assert db.query("CREATE TEMP TABLE receipts(id integer UNIQUE DEFERRABLE INITIALLY DEFERRED)").ok()
+        auto first = postgresql.PipelineQuery("INSERT INTO receipts VALUES (1)")
+        auto second = postgresql.PipelineQuery("INSERT INTO receipts VALUES (2)")
+        auto count = postgresql.PipelineQuery("SELECT count(*) FROM receipts")
+        auto failed = db.runPipeline([first, postgresql.PipelineQuery("SELECT 1/0"), second, count])
+        assert not failed.ok() and failed.results.length == 4 and failed.syncError == null
+        assert failed.results[0].status() == postgresql.COMMAND_OK
+        assert failed.results[1].status() == postgresql.FATAL_ERROR
+        assert (failed.results[1].diagnostic(postgresql.DIAG_SQLSTATE) ?? "") == "22012"
+        assert failed.results[2].status() == postgresql.PIPELINE_ABORTED
+        assert failed.results[3].status() == postgresql.PIPELINE_ABORTED
+        failed.close()
+        assert (db.query(count.sql).cell(0, 0) ?? "") == "0"
+
+        // All three queries succeed. The duplicate is only detected at Sync.
+        auto duplicate = db.runPipeline([first, first, count])
+        assert not duplicate.ok() and duplicate.results.length == 3
+        assert (duplicate.results[2].cell(0, 0) ?? "") == "2"
+        auto deferred = duplicate.syncError
+        if deferred == null then throw RuntimeError "Missing deferred constraint error" end
+        assert (deferred.diagnostic(postgresql.DIAG_SQLSTATE) ?? "") == "23505"
+        assert (db.query(count.sql).cell(0, 0) ?? "") == "0"
+        duplicate.close()
+
+        auto success = db.runPipeline([first, second, count])
+        assert success.ok() and success.results[1].affectedRows() == "1"
+        assert (success.results[2].cell(0, 0) ?? "") == "2"
+        assert db.pipelineStatus() == postgresql.PIPELINE_OFF and not db.isNonblocking()
+        assert (db.query(count.sql).cell(0, 0) ?? "") == "2"
+        success.close()
+    finally
+        db.close()
+    end
+    println("PostgreSQL pipeline abort and deferred errors ok")
+end

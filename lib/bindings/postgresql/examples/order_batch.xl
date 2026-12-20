@@ -1,0 +1,32 @@
+import postgresql
+
+// Two incoming cartons and a stock count in one implicit transaction.
+func main(...)
+    auto db = postgresql.connect(env.get("XLANG_PG_CONNINFO") ?? "")
+    try
+        assert db.query("CREATE TEMP TABLE arrivals(sku text, qty integer CHECK (qty > 0))").ok()
+        string insert = "INSERT INTO arrivals VALUES ($1, $2::int)"
+        array<postgresql.PipelineQuery> jobs = []
+        for quantity in ["14", "9"]
+            jobs.append(postgresql.PipelineQuery(insert, [postgresql.Parameter("A-17"), postgresql.Parameter(quantity)]))
+        end
+        jobs.append(postgresql.PipelineQuery("SELECT sku, sum(qty) FROM arrivals GROUP BY sku"))
+        auto batch = db.runPipeline(jobs)
+        try
+            if not batch.ok() then
+                for result in batch.results
+                    if result.status() == postgresql.FATAL_ERROR then throw RuntimeError result.errorMessage() end
+                end
+                auto failure = batch.syncError
+                if failure != null then throw RuntimeError failure.errorMessage() end
+                throw RuntimeError "Arrival batch failed"
+            end
+            auto total = batch.results[2]
+            println("Received " + (total.cell(0, 0) ?? "") + " x " + (total.cell(0, 1) ?? ""))
+        finally
+            batch.close()
+        end
+    finally
+        db.close()
+    end
+end

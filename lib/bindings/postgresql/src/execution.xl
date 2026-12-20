@@ -533,3 +533,39 @@ export class QueryResult
         return _cellBytes(self.checkedCell(row, column), row, column)
     end
 end
+
+// Each entry uses the extended query protocol, with exactly one statement.
+export class PipelineQuery
+    string sql
+    array<Parameter> parameters
+    c_int resultFormat
+
+    create(string sql, array<Parameter> parameters=[], c_int resultFormat=TEXT_FORMAT)
+        self.sql = sql
+        self.parameters = parameters
+        self.resultFormat = resultFormat
+    end
+end
+
+export class PipelineResult
+    array<QueryResult> results = []
+    QueryResult? syncError
+
+    // A deferred constraint may fail at Sync after all commands succeeded.
+    func ok() as bool
+        if self.syncError != null then return false end
+        for item in self.results
+            int status = item.status()
+            if status != PGRES_COMMAND_OK and status != PGRES_TUPLES_OK then return false end
+        end
+        return true
+    end
+
+    func close()
+        for item in self.results
+            item.close()
+        end
+        auto error = self.syncError
+        if error != null then error.close() end
+    end
+end
