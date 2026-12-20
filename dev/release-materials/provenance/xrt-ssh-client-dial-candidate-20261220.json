@@ -1,0 +1,1072 @@
+{
+  "scope": "XSSH Client.dial host resolution, TCP handoff and cancellation, full public function coverage and Windows regression.",
+  "revision": "0f39bb9388a6738b50f6d3b2c85fb361b9c1fc63",
+  "published": false,
+  "root": "build/xrt25/ssh19",
+  "hashFormat": "Raw local file SHA-256. Sources relative to repository, logs relative to root.",
+  "sourceSha256": {
+    "lib/bindings/xssh/README.md": "9a974d94a722cac59e31e875264c71b10b53b115ac3b920b7591ac4c55e45829",
+    "lib/bindings/xssh/bench/client.xl": "d30664304c2fcbbee58f0c54c423aba9444eadbc766dee92d41efb7d2b04e41d",
+    "lib/bindings/xssh/examples/client_dial_cancel.xl": "1b88daed0de69934d6d701810a43ab61c38e62e799ee0c735b829f333c3fdd4b",
+    "lib/bindings/xssh/examples/client_dial_local.xl": "9aa4ea754e6ffc562d79437fbed8d4dfd598821bd7e1740cd2d6fedbcffefb3c",
+    "lib/bindings/xssh/include/xlang_xssh_client.h": "3ac51f28d691f904fe399165b4bcbe7743a87a938942b6d76384e05067541839",
+    "lib/bindings/xssh/native/client.c": "db0a5ec366d019327ba90f234d785f23115b5ca72a694ac738f0b271373a8b2f",
+    "lib/bindings/xssh/native/stream.c": "8dd24908dc7385586c7c146545e0a0e9cddcae0e5afac83c723fd9636eda82ca",
+    "lib/bindings/xssh/src/client.xl": "7376085cdcc85049365a0244991bb6a728c31f6e6c0e04138a33586d1b8ce87f",
+    "lib/bindings/xssh/test/client_dial_invalid.xl": "a6caa9774150453e5eb06fdb32a40acc7a5c64e8e26beec2e89f4bebb96c6c1c",
+    "lib/bindings/xssh/test/client_dial_oom.xl": "26e8811cf7eeec5bd795f823274a380cec51b647e7dab2fd60c02eba9d90e3f6",
+    "lib/bindings/xssh/test/client_dial_race.xl": "03e775cf89294ae0dbc2a191eb5468e9cedbb8e1aa3b07c2cd2b686c40083d41",
+    "lib/bindings/xssh/test/client_dial_worker.xl": "515003e115164ca0b26ee9a6b0afb7de608f01a7743f8dc70c6d99abee42aa94",
+    "lib/bindings/xssh/test/client_duplex.xl": "676cc6207f74737e33094c9aae139c51ef9ed5f578f41f79daf571507e138e6f",
+    "lib/bindings/xssh/xlang.package.json": "11cbd0b7133a806f15c968353fdd1a7baec473f3f7f0151e5ea00e2f0888d799",
+    "tools/check_xssh.py": "aa137b0658671890f06ec6cdd33ac2cfff780eabd0ecadad7e32cbb13eb8d5c7",
+    "tools/check_xssh_bench.py": "7fec37dc4ce7f8d99f31e3e539d38ae91de0a6e4351c9a902f65c27639724ef1",
+    "tools/check_xssh_client.py": "f0ef1fde6b70dbe2696a5e1a9ddafd418bacb32218abd4c777feeeb2fb3d0a82",
+    "tools/check_xssh_host.py": "c2623b8e08b364280315d5bbee05ac99a035304ef1424006b552d5c2c70adddb",
+    "tools/check_xssh_stream.py": "680e16e4c06a4970e054db7155ae59017a6eed727b02f723379ce5d012312577",
+    "tools/test_check_xssh.py": "c75c7a19688a55147774f0c5fbd5de6320d2a307c3023b8cbdd1e02f55e0d155"
+  },
+  "windows": {
+    "toolTests": 829,
+    "toolchain": {
+      "xl.exe": "e4ccf8b6e8613ca3a244d0081d2898dad5879594f44454100ce2e6ad20ab4545",
+      "xlc.dll": "094211f03e438e59e94731672a545361c6ca6dbca80b9167ab651f9736157ee6",
+      "xl.dll": "24240c2e301a78e1a65523e2debef0704ef3d9f6c22310a60092769aea1b17e5"
+    },
+    "provider": {
+      "native/static/libxssh_native.a": "0fde104613396c37b5ea6bdba830a12d89b62e02db4093e2a0fea5d7919323b2",
+      "native/static/xlang.package.json": "af4679a945f15a6e1b00831125756b5070b8cf2ec72eb4b070f5f01fe7c92739",
+      "native/xssh_native.dll": "f78a080dc04c7db3737c9bd68f1e8a2205c0f912194163271db689519562a8a0",
+      "upstream.json": "d85700d9ce89f9219f19076d848eb2fd7720c813b0ae2fe20cbd7de962a134c8",
+      "xlang.package.json": "1a557f32cb8e1ff8c05f76d25916d900e36e9fe34e248742e218b32c3eebfb59"
+    },
+    "source": {
+      "cases": 14,
+      "jit": 14,
+      "standalone": 14
+    },
+    "native": {
+      "cases": 15,
+      "jit": 44,
+      "standalone": 43
+    },
+    "fullSource": {
+      "cases": 410,
+      "jit": 410,
+      "standalone": 410
+    },
+    "fullNative": {
+      "cases": 411,
+      "jit": 1232,
+      "standalone": 1231
+    },
+    "allUpstream": {
+      "suites": [
+        "auth_guard",
+        "auth_hostbased",
+        "auth_keyboard",
+        "auth_message",
+        "auth_password",
+        "auth_publickey",
+        "auth_session",
+        "channel_core",
+        "channel_io",
+        "channel_message",
+        "channel_pty",
+        "channel_request",
+        "channel_state",
+        "channel_window",
+        "channels",
+        "client",
+        "client_auth_ed25519",
+        "client_core",
+        "client_core_runtime",
+        "client_dial",
+        "client_forward",
+        "client_future",
+        "client_pty",
+        "client_session",
+        "connection_message",
+        "connection_session",
+        "fingerprint",
+        "forward_message",
+        "hostkey",
+        "hostkey_ed25519",
+        "kex_curve25519",
+        "kex_curve25519_random",
+        "kex_ecdh",
+        "kex_exchange",
+        "kex_exchange_random",
+        "kex_session",
+        "kex_session_random",
+        "kex_sha256",
+        "kexinit",
+        "kexinit_random",
+        "key_text",
+        "known_host",
+        "known_host_db",
+        "known_host_hash",
+        "packet",
+        "packet_aes_gcm",
+        "packet_codec",
+        "packet_codec_random",
+        "packet_random",
+        "private_key",
+        "private_key_ed25519",
+        "private_key_pem",
+        "reply_queue",
+        "session_core",
+        "session_core_random",
+        "session_reader",
+        "session_stream",
+        "session_tcp",
+        "session_tcp_random",
+        "transport_core",
+        "transport_message",
+        "transport_rekey",
+        "transport_state",
+        "transport_tcp",
+        "transport_tcp_random",
+        "wire"
+      ],
+      "linkages": [
+        "static",
+        "dynamic"
+      ],
+      "jit": 132,
+      "standalone": 132
+    },
+    "upstream": {
+      "suites": 1,
+      "linkages": [
+        "static",
+        "dynamic"
+      ],
+      "jit": 2,
+      "standalone": 2
+    },
+    "shared": {
+      "cases": [
+        "client_dial_race",
+        "client_dial_invalid"
+      ],
+      "callsPerVariant": 2,
+      "physicalUnloads": 4
+    },
+    "repeats": {
+      "cases": [
+        "client_dial_invalid",
+        "client_dial_oom",
+        "client_dial_race",
+        "client_dial_worker",
+        "client_duplex",
+        "client_race",
+        "client_attach_race",
+        "client_invalid",
+        "client_wait",
+        "client_timeout",
+        "client_attach_oom",
+        "stream_cancel",
+        "client_dial_local",
+        "client_dial_cancel"
+      ],
+      "variants": [
+        "source",
+        "static",
+        "dynamic",
+        "auto"
+      ],
+      "runsPerVariant": 6,
+      "passed": 336
+    },
+    "benchmarks": {
+      "scope": "Looped warm measurements, 9 pairs, 1000 operations each, Windows with concurrent builds. Direct handwritten C in the same image. Allocation figures count XRT allocators only.",
+      "client": {
+        "static": {
+          "state": {
+            "c": {
+              "medianMicroseconds": 0.0053000112529844046,
+              "microsecondsRange": [
+                0.0052000104915350676,
+                0.005600013537332416
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.3462999884504825,
+              "microsecondsRange": [
+                0.3183000080753118,
+                2.0493000047281384
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "current": {
+            "c": {
+              "medianMicroseconds": 0.02920001861639321,
+              "microsecondsRange": [
+                0.02859998494386673,
+                0.1260999997612089
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.37819999852217734,
+              "microsecondsRange": [
+                0.35440002102404833,
+                1.7177999834530056
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "phase": {
+            "c": {
+              "medianMicroseconds": 0.019800005247816443,
+              "microsecondsRange": [
+                0.01750001683831215,
+                0.02090001362375915
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.3859999997075647,
+              "microsecondsRange": [
+                0.35849999403581023,
+                0.5038999952375889
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "channels": {
+            "c": {
+              "medianMicroseconds": 0.033400021493434906,
+              "microsecondsRange": [
+                0.029399991035461426,
+                0.04279997665435076
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.39849997847341,
+              "microsecondsRange": [
+                0.3422000154387206,
+                0.6676000193692744
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "replies": {
+            "c": {
+              "medianMicroseconds": 0.011299998732283711,
+              "microsecondsRange": [
+                0.010299991117790341,
+                0.01209997572004795
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.34810000215657055,
+              "microsecondsRange": [
+                0.3377000102773309,
+                9.619599994039163
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "reserve": {
+            "c": {
+              "medianMicroseconds": 0.03429999924264848,
+              "microsecondsRange": [
+                0.029199989512562752,
+                0.03519997699186206
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.1745999907143414,
+              "microsecondsRange": [
+                0.142400007462129,
+                0.1956000050995499
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "attach_state": {
+            "c": {
+              "medianMicroseconds": 0.005400012014433742,
+              "microsecondsRange": [
+                0.0048999791033566,
+                0.005700014298781753
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.32380002085119486,
+              "microsecondsRange": [
+                0.2756000030785799,
+                0.3772999916691333
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "attach_current": {
+            "c": {
+              "medianMicroseconds": 0.026299996534362435,
+              "microsecondsRange": [
+                0.025599991204217076,
+                0.030499999411404133
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.35329998354427516,
+              "microsecondsRange": [
+                0.32320001628249884,
+                0.38789998507127166
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "dial_state": {
+            "c": {
+              "medianMicroseconds": 0.005299982149153948,
+              "microsecondsRange": [
+                0.0049000082071870565,
+                3.636999987065792
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.3437999985180795,
+              "microsecondsRange": [
+                0.3270000161137432,
+                3.809299989370629
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "dial_current": {
+            "c": {
+              "medianMicroseconds": 0.026699999580159783,
+              "microsecondsRange": [
+                0.025699991965666413,
+                0.02880001557059586
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.36249999538995326,
+              "microsecondsRange": [
+                0.33680000342428684,
+                0.8597999985795468
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          }
+        },
+        "dynamic": {
+          "state": {
+            "c": {
+              "medianMicroseconds": 0.005999987479299307,
+              "microsecondsRange": [
+                0.005299982149153948,
+                0.006200018106028438
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.3231999871786684,
+              "microsecondsRange": [
+                0.2862999972421676,
+                0.3471999953035265
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "current": {
+            "c": {
+              "medianMicroseconds": 0.03259998629800975,
+              "microsecondsRange": [
+                0.03200001083314419,
+                0.03339999238960445
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.3632000007200986,
+              "microsecondsRange": [
+                0.33519999124109745,
+                0.4830000107176602
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "phase": {
+            "c": {
+              "medianMicroseconds": 0.0219999928958714,
+              "microsecondsRange": [
+                0.02099998528137803,
+                0.02680000034160912
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.3684000112116337,
+              "microsecondsRange": [
+                0.3249000001233071,
+                0.398199976189062
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "channels": {
+            "c": {
+              "medianMicroseconds": 0.036699988413602114,
+              "microsecondsRange": [
+                0.030099996365606785,
+                0.03889997606165707
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.39179998566396534,
+              "microsecondsRange": [
+                0.36559998989105225,
+                0.6596000166609883
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "replies": {
+            "c": {
+              "medianMicroseconds": 0.013199984095990658,
+              "microsecondsRange": [
+                0.012500007869675756,
+                0.014599994756281376
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.37269998574629426,
+              "microsecondsRange": [
+                0.32839999767020345,
+                0.3829000052064657
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "reserve": {
+            "c": {
+              "medianMicroseconds": 0.039000005926936865,
+              "microsecondsRange": [
+                0.03680001827888191,
+                0.04040001658722758
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.19660001271404326,
+              "microsecondsRange": [
+                0.1674999948590994,
+                0.22950000129640102
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "attach_state": {
+            "c": {
+              "medianMicroseconds": 0.005700014298781753,
+              "microsecondsRange": [
+                0.005499983672052622,
+                0.005999987479299307
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.3108000091742724,
+              "microsecondsRange": [
+                0.2901999978348613,
+                0.3488000074867159
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "attach_current": {
+            "c": {
+              "medianMicroseconds": 0.032800016924738884,
+              "microsecondsRange": [
+                0.0315000070258975,
+                0.03329999162815511
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.38529999437741935,
+              "microsecondsRange": [
+                0.32449999707750976,
+                0.40580000495538116
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "dial_state": {
+            "c": {
+              "medianMicroseconds": 0.005600013537332416,
+              "microsecondsRange": [
+                0.0053000112529844046,
+                0.006200018106028438
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.3237999917473644,
+              "microsecondsRange": [
+                0.2902999985963106,
+                0.6353000062517822
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "dial_current": {
+            "c": {
+              "medianMicroseconds": 0.03179998020641506,
+              "microsecondsRange": [
+                0.030499999411404133,
+                0.03260001540184021
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.3829999768640846,
+              "microsecondsRange": [
+                0.3335000074002892,
+                0.6791999912820756
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          }
+        }
+      }
+    },
+    "suite": {
+      "xlFiles": {
+        "examples": 627,
+        "test": 967,
+        "bench": 165,
+        "src": 163
+      },
+      "checkedExamples": 627,
+      "sampleJitAndStandalone": 25
+    }
+  },
+  "bindings": {
+    "functions": 586,
+    "unmapped": 0,
+    "constants": 451,
+    "overloads": 898,
+    "records": [
+      "xsshaesgcm",
+      "xsshauthbanner",
+      "xsshauthevent",
+      "xsshauthexhaustion",
+      "xsshauthfailure",
+      "xsshauthguard",
+      "xsshauthguarddecision",
+      "xsshauthguardpolicy",
+      "xsshauthhostbased",
+      "xsshauthkeyboard",
+      "xsshauthkeyboardchallenge",
+      "xsshauthkeyboardprompt",
+      "xsshauthkeyboardresponses",
+      "xsshauthpassword",
+      "xsshauthpasswordprompt",
+      "xsshauthpublickey",
+      "xsshauthpublickeyok",
+      "xsshauthrequest",
+      "xsshauthsession",
+      "xsshauthsessionevent",
+      "xsshauthsessionpacket",
+      "xsshauthsessionphase",
+      "xsshchanneladjust",
+      "xsshchannelconfirmation",
+      "xsshchannelcore",
+      "xsshchannelcorephase",
+      "xsshchanneldata",
+      "xsshchannelenv",
+      "xsshchannelexitsignal",
+      "xsshchannelextendeddata",
+      "xsshchannelioconfig",
+      "xsshchanneliopending",
+      "xsshchanneliostream",
+      "xsshchannelopen",
+      "xsshchannelopenfailure",
+      "xsshchannelpty",
+      "xsshchannelrequest",
+      "xsshchannelsconfig",
+      "xsshchannelstate",
+      "xsshchannelwindow",
+      "xsshchannelwindowchange",
+      "xsshclient",
+      "xsshclientauth",
+      "xsshclientchanneldecision",
+      "xsshclientchannelevent",
+      "xsshclientchannelnotice",
+      "xsshclientchannelwait",
+      "xsshclientconfig",
+      "xsshclientcore",
+      "xsshclientcoreconfig",
+      "xsshclientevents",
+      "xsshclientglobalevent",
+      "xsshclientglobalnotice",
+      "xsshclienthost",
+      "xsshclienthostdecision",
+      "xsshclientnext",
+      "xsshclientnextkind",
+      "xsshclientstate",
+      "xsshclientwait",
+      "xsshcode",
+      "xsshconnectionmessage",
+      "xsshconnectionpacket",
+      "xsshconnectionpacketkind",
+      "xsshconnectionqueueaction",
+      "xsshconnectionsession",
+      "xsshdebug",
+      "xsshdisconnect",
+      "xsshdisconnectreason",
+      "xsshecdhinit",
+      "xsshecdhreply",
+      "xsshed25519identity",
+      "xsshextension",
+      "xsshextinfo",
+      "xsshglobalrequest",
+      "xsshignore",
+      "xsshkexexchange",
+      "xsshkexexchangepending",
+      "xsshkexexchangephase",
+      "xsshkexfeatures",
+      "xsshkexhashsha256",
+      "xsshkexinit",
+      "xsshkexinitconfig",
+      "xsshkexnegotiation",
+      "xsshkexsession",
+      "xsshkexsessionevent",
+      "xsshkexsessionpacket",
+      "xsshkexsessionphase",
+      "xsshkextranscript",
+      "xsshknownhostcheck",
+      "xsshknownhostdb",
+      "xsshknownhostdbflag",
+      "xsshknownhostentry",
+      "xsshknownhostline",
+      "xsshknownhostmarker",
+      "xsshknownhostmatch",
+      "xsshknownhosttrust",
+      "xsshopensshkeyline",
+      "xsshopensshprivatekey",
+      "xsshpacketcodec",
+      "xsshpacketmode",
+      "xsshpacketneed",
+      "xsshpacketview",
+      "xsshprivatekeypublics",
+      "xsshpublickey",
+      "xsshreader",
+      "xsshrekeycounter",
+      "xsshrekeydecision",
+      "xsshrekeypolicy",
+      "xsshrekeystate",
+      "xsshrole",
+      "xsshservice",
+      "xsshsessionaction",
+      "xsshsessioncore",
+      "xsshsessionmessage",
+      "xsshsessionpacket",
+      "xsshsessionpacketkind",
+      "xsshsessionphase",
+      "xsshsessionreader",
+      "xsshsessionreaderstate",
+      "xsshsessionstream",
+      "xsshsessionstreamdecision",
+      "xsshsessionstreamevents",
+      "xsshsessionstreamstate",
+      "xsshsessiontcp",
+      "xsshsessiontcpconfig",
+      "xsshsessiontcppacket",
+      "xsshsignature",
+      "xsshtcpipforward",
+      "xsshtcpipopen",
+      "xsshterminalmode",
+      "xsshterminalmodes",
+      "xsshtransportaction",
+      "xsshtransportcore",
+      "xsshtransportdirection",
+      "xsshtransportkexrules",
+      "xsshtransportpacketkind",
+      "xsshtransportpending",
+      "xsshtransportphase",
+      "xsshtransportstate",
+      "xsshtransporttcp",
+      "xsshtransporttcpconfig",
+      "xsshtransporttcppending",
+      "xsshwriter"
+    ]
+  },
+  "focusedAudits": {
+    "v38/focused-source/audit/report.json": "81c99d891d229abd7d9e2af81cc48ff8f1b131e1310761f5d69a3abfb208647e",
+    "v38/focused-native/audit/report.json": "81c99d891d229abd7d9e2af81cc48ff8f1b131e1310761f5d69a3abfb208647e"
+  },
+  "hostFix": {
+    "snapshot": "e7e1c81d7d1331f804d854dd0eef2165a4e6c9a7",
+    "upstreamMaster": "b6d49bf6658f6bf9ec7c9b914dd243e21764d600",
+    "xlangCommit": "6953dcd50",
+    "sdkSha256": "4bfe2a7912820005cde9117e37186e68a4c5be251a7498ff1abb497f79cc8f9c",
+    "oldSdkSha256": "df3339a5bf2d22c6690ae0e81f95376231586133771f42aaab1f4e61ce11bf0d",
+    "scope": "Defer synchronous close during TCP Open until publication of the dial result. Reproduced on Windows Select and IOCP and Linux before repair.",
+    "windows": {
+      "dial_edges": 16,
+      "dial_edges_iocp": 16,
+      "dial": 1,
+      "dial_iocp": 1,
+      "dial_sync": 1,
+      "dial_sync_iocp": 1,
+      "dial_stress": 1,
+      "dial_stress_iocp": 1,
+      "dial_future": 1,
+      "dial_future_iocp": 1,
+      "dial_ownership": 1,
+      "dial_oom": 1,
+      "ownership": 1,
+      "invalid": 1
+    },
+    "linux": [
+      "dial_edges",
+      "dial",
+      "dial_sync",
+      "dial_future",
+      "dial_ownership",
+      "dial_stress",
+      "dial_oom"
+    ],
+    "rawRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core38",
+    "notes": "Includes the original missing generated TCC header in the isolated Linux build and the matching-header resume step. The first Linux test guest had no loopback. The repeated run enabled loopback before testing."
+  },
+  "fixtureRevisions": {
+    "extlibs/xssh/tests/session/test_ssh_session_stream.c": "9bae69fc3df8a8444f0fde063612653aa6248c5d"
+  },
+  "linux": {
+    "tools": [
+      "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "207110dccb0d54ce165a72a46497d4a00267fde07073e82d2fd4f7cfa6bd7f18",
+      "5a81e30cc450ee56c99126f15de045373124dc11ef3aba3094957e6c9acc8dca"
+    ],
+    "providerManifestSha256": "48edb48a367c7a1f7a050a73d0b082d2533504154c04af39e1cbc333ef146882",
+    "cases": {
+      "source/client_dial_oom": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "8bc109fa3e601b22c8b84b9f64bc8211a6313d821493dc44154a0d0fdea2e71c"
+      },
+      "source/client_dial_invalid": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "564fa03655c3ddf7588b2e712031005811169a49c171d756a6a22ed1b8407886"
+      },
+      "source/client_dial_worker": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "0e79d381af45ac5fd7b8de8c6a5f88775664df04812ff6ebb116cffb2d2b5118"
+      },
+      "source/client_dial_race": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "65320d43e1c02fb004705122f3f7c680ae7909714545981342978026fb9c0a6f"
+      },
+      "source/client_duplex": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "0c49a80b94ead83d3b630124b3e7ae489f6a17f751c3d9e6dddaeb314501a583"
+      },
+      "source/client_race": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "da8f3aceec3af454247e0aac9a9b8f0eb31d969910448321e42384e010a83f4f"
+      },
+      "source/client_attach_race": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "ca3a33009daa2fddbc8580cb198273f0a1c9fe92d9055c32ade719e734ca5448"
+      },
+      "source/client_invalid": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "99b81391ce459aab02ad765b7e7b9094fe1d2e44fe5c197c98b1f89f82d0ba7a"
+      },
+      "source/client_wait": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "c787c419ad044ce63d72dfb231375c072ae979c1c74e1ddfd641c97ee1964aa1"
+      },
+      "source/client_attach_oom": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "9189cb2c85d920ae358604e96967b8714855e372faf3f7763121ddb97e51038e"
+      },
+      "source/client_timeout": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "8edce630cf54c7840bc5915896bc3480e20e0604fbe59b8c60f3e99781376fcb"
+      },
+      "source/client_dial_local": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "8dc539494187402309e297782f834249151c44d287600fd628bab303d673f671"
+      },
+      "source/stream_cancel": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "b8cc84e8b9b1e474ab00ac53d286b5121543e00ffae78ec7c297e1facc800857"
+      },
+      "source/client_dial_cancel": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "ee4a4d8c4adbe0e1aeb93d2c7d2094938b9d56907d8abf719a52294889325e83"
+      },
+      "native/client_dial_race": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "e921eb09ce21ed5606f7c3d0cac92e23dc790a3417d79072704792d5ee73055a"
+      },
+      "native/client_dial_oom": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "761cf00d8f46100a8ce68286e20fa52b0c9b834c530147b4814ce5ac7ad752f8"
+      },
+      "native/client_dial_invalid": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "131acddd67b46e8f024478fcb7dddc38d78ad21318e7f6e9784df0ff8167436d"
+      },
+      "native/client_dial_worker": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "64e634c7295b10a38e2bd7190149e9d59d52279b5b8720766328f832d3904c97"
+      },
+      "native/client_race": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "2e9eabb3709ad3ca8f2092ac7813a8578e86f16181e2e637c6d231312f56a83c"
+      },
+      "native/client_duplex": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "b8ad889432fdcce3446f34b817ef782201ee08ee39f505a0870ed26d12eb18b2"
+      },
+      "native/client_attach_race": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "a2fbc4c37a0c12ceafd31270531d663c885fd3f7e97a348d322df70238ba7df8"
+      },
+      "native/client_invalid": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "b8f0d0584b4856244f83b59534442e95e6d242ce6893c55dfabc03e7c06c57f9"
+      },
+      "native/client_wait": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "410562f2d6291a7bc4e0e3d491456fe8af4286c998c1dcd9f4f243a3147e251d"
+      },
+      "native/client_timeout": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "8b3ac038b22e10f42c5781673eee645e137d7b4d8e8e540123f1e6eee5585f94"
+      },
+      "native/client_attach_oom": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "d0944c0b7d236c9963e9de3a7893ecdea921f314487efcabfc35485158ebdf6a"
+      },
+      "native/stream_cancel": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "1abfdd3477d35b4ffd8368e12c2e3524f28bbe77717d28021e5b92c3897bb1ab"
+      },
+      "native/native_binding_contract": {
+        "jit": 2,
+        "standalone": 1,
+        "reportSha256": "f543c174fe720cf9596d24b5d4a1ae0c5a5c9e6ce8922c1a3cb9246277b2b6f5"
+      },
+      "native/client_dial_local": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "549b7cc3c7b46084f68f7a839ef98d721b1c796c3e676ff82b296c9965a3fc83"
+      },
+      "native/client_dial_cancel": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "6ea957cf9b07123188f4db7139c15d3afb1e135ae50094bf82be662acde89411"
+      }
+    },
+    "qualified": {
+      "jit": 58,
+      "standalone": 57
+    },
+    "shared": {
+      "physicalUnloads": 4,
+      "callsPerVariant": 2,
+      "reportSha256": {
+        "client_dial_race": "56d8c00878c3ff347397bc8d212b36a84625e3f5558070ccc6792107f75b86ab",
+        "client_dial_invalid": "1d6b129b9b6962bfbd8529fb103dc4b11b870bb732ed4d56fe864f99427f13ce"
+      }
+    }
+  },
+  "retry": "Before running the full source cases, the first toolchain identity check expected three XACME headers under __xl_compiler/release/extlibs omitted by staging. Verified the exact exclusion and all 2283 staged headers against the build directory.",
+  "evidenceSha256": {
+    "core38-evidence/fixed/results.json": "13da98968305221d7f67f93a7adbce347a616058cb8db1ee6597463a559dcfc5",
+    "core38-evidence/guest2/boot.py": "a79e69fff4c858d9a9e0e85333765d78673e1194f5424114697d106ef59d7f9b",
+    "core38-evidence/guest2/image.py": "fe3a9e6153ea872f91a2dfc269803ee902f7546e455f6332427726ec00ad27e4",
+    "core38-evidence/guest2/vm.log": "79ba412ff3bfc0ac05d0907cc5b5e88b89267648e8068f180751ea8500381f82",
+    "core38-evidence/linux/cross.py": "2e19532660438f049610688257d4ec01b3602e6c6658ec45a638e3510234ae26",
+    "core38-evidence/linux/prepare.log": "c20fb3e1c792d6ef77d6ec2f355ce4264f1386f9df21501c118b6334da036591",
+    "core38-evidence/linux/prepare.py": "fb7c9d50ff006d2c2e60b0cf125b51a9629629835750ee1d63dec17be03f302a",
+    "core38-evidence/linux/resume.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "core38-evidence/linux/resume.py": "bf5569e692c2a1adcd4c87fc4dee57387850208e3c56c41601c078f9b7ec18ba",
+    "core38-evidence/linux/runtime.log": "3d5c98941ae17a4f920da264bf5552b57b02580f438b3adfa70fa91fb38ba3b9",
+    "core38-evidence/linux/runtime.py": "1954ffe23aaca02d274f501cf96e89384d85b9cb687fdad77549b75cc5f07bba",
+    "core38-evidence/matrix/results.json": "0f9bdfd004c852862831fd5459c700bd3a20fac7e63ca01e8f24362338c5c3c2",
+    "core38-evidence/more.py": "ce3a6a14a852acc8fc2f9f8b7fdad9cd2189b28efbb319cfdad4c1cbbdb63542",
+    "core38-evidence/original/results.json": "66cb883fa26e364b4ebd6cdc1d2e878865c90630cf07172a770a002eb1488717",
+    "core38-evidence/sync-check.log": "9e1b48f65960ee18e0ce5ae7fe94b4d9a33d9435b97d494bf55bca387bdab35a",
+    "core38-evidence/test.py": "2b4fe9c229ebe1c456685a0be99d005a66b8c67ee8cf95c777723bfc6ee2648f",
+    "core38-evidence/win38.py": "54899a195907f89a7e8f4971c68ebe9c2b01e0c4f2e5dfb3a510e37a1e109b45",
+    "first-rolling38.py": "7a6fe1401e7c458c1770e9be85a83bd47e2705a7d6165f274232cb62b352aad1",
+    "focused_audit_38.py": "17b9a74975bd97980044c01fc5102cafb680c66a378c11aac5d7a6795035272e",
+    "host-driver38.py": "0a1d28dc2e2702c7270b4b07e2ba517052498f78eb20bbf992a4d20e802c0b44",
+    "qualify38.py": "f9282db1c69bd73c5bf76768a823f59479a985dbf5af5e3e839acd173dd41db0",
+    "repeat38.py": "006c67887e976971d128e62e773002301a1c4c570a22cfd4a0b10e20de5c8724",
+    "rolling38.py": "62cd18c182431263af6b5d99ac944a88177c55d590fcd99117554443708ccd95",
+    "stage38.py": "c3fc72879a4547556de1821e9e8c7080133785d821cc3ad9e97ca48d5df6708e",
+    "v38-bench-dynamic-client.log": "e4de9a69f0b058469c3917109601f151badfdfb25dc8013f01964c3adbd3ceaa",
+    "v38-bench-static-client.log": "4ce0bb7624fad2a78c4fd8c3d19c7b0324962779bd114c55fdfa57ac20d42f93",
+    "v38-host.log": "743db99b5b1e02799340a43f1b6be28d89e7a1284ea7de0be7e688710614c164",
+    "v38-native.log": "2f40db1940c424a42f508afe427deee0257cb35f91b19976c6fcdfca9b09f175",
+    "v38-shared.log": "05ed92ee25280ab583bd4b0142e04ffb87d3a6fceae1a54585574b54d5ff9d4f",
+    "v38-source.log": "2ba7d25d1cc83cc20a32bb5e51566d6df499eceb45c61c2a31ac717dfeb880d8",
+    "v38-stage.log": "ebfc44e12b5550189cfe4e4b621f78583413e48eeb26f06300208fc7d9c5b24b",
+    "v38-test.log": "8c38a3c649c2b37cd4d48755b282efb5b54b6fc082168a32703b1b9a5db2a5d7",
+    "v38/all-host.log": "a95d317bc6fe4db5f421351d30931da68bbd434d5e1518d66a73dbc0ff99b4ed",
+    "v38/all-host/report.json": "1ebdbc70e041853b0198d24b395a416c77197b84117249ee0c7becb5d76b510f",
+    "v38/all-native.log": "f5f6eda524350bd5ba828bc34e7c146d0f78974447ca803da3cb3acce43781bf",
+    "v38/all-native/audit/report.json": "81c99d891d229abd7d9e2af81cc48ff8f1b131e1310761f5d69a3abfb208647e",
+    "v38/all-native/runs/checkpoint/toolchain.json": "2a3a56341d3104cceea57bd65855e411ec62bb0e41c5de2899c5cd34dc00ce3a",
+    "v38/all-native/runs/report.json": "c6196cb36ec53a6eaad67a7bdb35b51bb081aba1690930d2061071fb2a6b53bb",
+    "v38/all-source-resume1.log": "8c0124b5129943eaad50b135b11296530d8e02e2c397b12e06c36e14cd1d7e24",
+    "v38/all-source.log": "23562ba2437a3d49f68326f1b666de1f76943fd0f68e41f20b3ef369c536f1d6",
+    "v38/all-source/audit/report.json": "81c99d891d229abd7d9e2af81cc48ff8f1b131e1310761f5d69a3abfb208647e",
+    "v38/all-source/runs/checkpoint/toolchain.json": "2a3a56341d3104cceea57bd65855e411ec62bb0e41c5de2899c5cd34dc00ce3a",
+    "v38/all-source/runs/report.json": "eca7d7fdd1e5e9565194fe3bcaea4efab89cdcd0d285721f0e6a698d97172ad1",
+    "v38/bench/client/dynamic/attach_current/report.json": "f8930d0fb540a231bbb7e9cd340bca4a80cbb48e4b5ef0d39f15e8ba9c09a055",
+    "v38/bench/client/dynamic/attach_current/samples.jsonl": "180c03852ab7e6a48a578da5c1704fe62131fdf7570d82768a028284a18e6081",
+    "v38/bench/client/dynamic/attach_state/report.json": "75be2a58975e057d0c907a7e932852d166a120f6f1daeb823270f01d3e5c411c",
+    "v38/bench/client/dynamic/attach_state/samples.jsonl": "15d88491b35a7e031717ea3f9c1c1f3b4fd1a8c82c616804100dc59c1f0e9373",
+    "v38/bench/client/dynamic/channels/report.json": "be56e5577fe36b3eeee94a9bbf3b5e17570a09aaafd75d4065a9d78afd480fbd",
+    "v38/bench/client/dynamic/channels/samples.jsonl": "8f300c0bf71cf2cca996cfbb5c046afbec624b2820662ff8ec578936ca4bd4a2",
+    "v38/bench/client/dynamic/current/report.json": "2f67242f647c4e83e95ad0f79730e9335623e1726842c85365cb5bebec8ab193",
+    "v38/bench/client/dynamic/current/samples.jsonl": "817eae62d646a16a9baf8a8df93ec9cc9a730b582b951920ff52dd9d89525d6b",
+    "v38/bench/client/dynamic/dial_current/report.json": "57487450041630b56500f24fb09d8e6fe72d05e3bca37cc685875b4e7a2d31b4",
+    "v38/bench/client/dynamic/dial_current/samples.jsonl": "93c553db2304e0a509e9beb79023c715f9d40bb8bbfb05bda9074f9453d52e23",
+    "v38/bench/client/dynamic/dial_state/report.json": "8df38d32e8700c9be4f3ba173aef08490a45fb2c46dbebe7003d2edf2ef6c17c",
+    "v38/bench/client/dynamic/dial_state/samples.jsonl": "4f67c30a95bb022645eac2fc0cbf0ddb8c0aa803cdcbd0eae38ef4ca8c70adf7",
+    "v38/bench/client/dynamic/inputs.json": "4018030b4c5aaf09d20a26ce261f0174e8ed63e28793fa230eae84beaf6be407",
+    "v38/bench/client/dynamic/phase/report.json": "c9455adf6d4c2e7a94637bc83b0e614620cff8e98c0d632344adceec3fe216bd",
+    "v38/bench/client/dynamic/phase/samples.jsonl": "bcc6e573444fe4e526b5e2c78a3825640679affcb1c27ba4a57370ea3301435d",
+    "v38/bench/client/dynamic/replies/report.json": "dea87edc977fd664d8f907401ebdfbf922f02af58e4cea4bd1cf1dfee3ba4a6b",
+    "v38/bench/client/dynamic/replies/samples.jsonl": "944514a5d879fca64fd612a9fce9a648edf79e740da05629f39ab32807ee4b58",
+    "v38/bench/client/dynamic/reserve/report.json": "fde0c9bf1e4e43882a6f83dcc4cdf0ee4f43921ddae582081ebc83a896937c2f",
+    "v38/bench/client/dynamic/reserve/samples.jsonl": "a7515b5df433aac92b167de0da9f4eaba16f88a197671e8d7d5b41e63fc2ca07",
+    "v38/bench/client/dynamic/state/report.json": "62015128a26237b46afc290137d6b81ce8914e92341944f4a0fee18f88043577",
+    "v38/bench/client/dynamic/state/samples.jsonl": "25d565a06e64a25ae140e360e4d792606cd0d42f53cfbe7481914374cff801a6",
+    "v38/bench/client/static/attach_current/report.json": "d1ab12694c0d58811cf79997df4af6727602083ac53842f6aae957cde69d82ec",
+    "v38/bench/client/static/attach_current/samples.jsonl": "a5df02918660630b19e99e3d78193dcc06881615bad680b9214c8e7f8106456f",
+    "v38/bench/client/static/attach_state/report.json": "43c0346ffbf0751a973e2ef8ad804918001a2e846f68e85a2a7820f8869985ef",
+    "v38/bench/client/static/attach_state/samples.jsonl": "4856a86f8fa600651ca36b869e01bc2feeda863e4a98434174655ab79f50c28b",
+    "v38/bench/client/static/channels/report.json": "e5ec950e6d05f060bfa66ff0f2b1d5faa3deb3d135b7d3a4bd767524b47c792d",
+    "v38/bench/client/static/channels/samples.jsonl": "d7021cf7ef56447b4b692e26bddc41ce875b74bee911af58b63dee65fcfa41cd",
+    "v38/bench/client/static/current/report.json": "5718896bef47e020daeb86b76173bec9ac65c5fd9e324ceeeec8becabb74a06f",
+    "v38/bench/client/static/current/samples.jsonl": "00cf67c470c00e38a49119027fbedefeb8d8a46352198a346c5fccfe1a8a4834",
+    "v38/bench/client/static/dial_current/report.json": "1e9de520f77aba49d9bdbd700eb6ef74b39e7e34d2e00c5cd8fd05b6f31bbb36",
+    "v38/bench/client/static/dial_current/samples.jsonl": "41f36a1edda0b37b12cd00427a1e354310f563f6fc25320883716f74236cf986",
+    "v38/bench/client/static/dial_state/report.json": "2abaaedd47c6f761b41d4d993f1d4739e2b6d9ae072a432214ffafc12ae3ca60",
+    "v38/bench/client/static/dial_state/samples.jsonl": "d77004ce7e8eee66f12a52b42e5f4c3a3756a0e62904e04c20a1fb404c5ef263",
+    "v38/bench/client/static/inputs.json": "91ba1a7dab2ba1ae84fc8bca45de0b90bbdb91cc6ee2d28ebad5b44a4f2d7cfa",
+    "v38/bench/client/static/phase/report.json": "a7febb06b9f8435e300bb39bbf14f2af0d7c777a9509d5fe12a6e20c9ff8dc0b",
+    "v38/bench/client/static/phase/samples.jsonl": "c1743ca3e28b43c87e94b5ea19166e06655a68c51ad73c3883f593715fcca944",
+    "v38/bench/client/static/replies/report.json": "6ef8807ea42468bf41ffca51296fda675b9bafc56af740e14be435e50399b00d",
+    "v38/bench/client/static/replies/samples.jsonl": "a6964fc3b0fd4b49706215aea5e1adfd75926d46e89f0eecf1602bc873d45daf",
+    "v38/bench/client/static/reserve/report.json": "eb7c8f73e763db51ac046c83a1cba22ea6ac3f4ae8d2f1a710dcbd1d5e452cc9",
+    "v38/bench/client/static/reserve/samples.jsonl": "9aad9367f1979f85653f94efc05b4f9f8a3d82d81c29ec88ec5761e2ab8b3aae",
+    "v38/bench/client/static/state/report.json": "ffe169d314776e991da145e2ce38f55c9cae60ae6db0848bd29b9c35b41468af",
+    "v38/bench/client/static/state/samples.jsonl": "913370737cb74674da3ad2440a26bb89a6978b393c438a9e393b0d8ae462608d",
+    "v38/final-examples.log": "e04b755dcb792a7201d9f86999f131324e79523cbc98b27dfcbfb267dab1c169",
+    "v38/final-packages/report.json": "9d5bb25bce8792a3a3e0fcb1ddd1fa4f95232e76319ce706e93f788131dc72bc",
+    "v38/final-samples.log": "ee33b7a4c55fb357f23f0acc6de02248cc4b9301f3c746350f4e1582dc352db9",
+    "v38/final-samples/report.json": "6b75fd46f21f816ed43f703e161048ece0f58e007dc28d3f12c1f1e5fffb7622",
+    "v38/focused-native-audit.log": "bfa454b631a43d9fd95739b3101a8503f81b5c3e3f87d5af0476e02103681231",
+    "v38/focused-source-audit.log": "3af7e614a9428e0943601ee525e5dbbbc40a53b09223a8b57b912b3117ce25b2",
+    "v38/host/report.json": "8882f4a8f56725710ad86f22cf30f6c159f7ea8a8c7be88a39d04c40919acb9e",
+    "v38/linux/boot.py": "4df2ef4e8820398f623919a5aa7efbce65639f23bae2763a97f1af968f1b3aba",
+    "v38/linux/image.py": "64185c6c32724daa3ed7dc3839355a8f2f76224bb4b7b85d82ca22a32bd8a3ad",
+    "v38/linux/qualify.py": "11228d9f20e728192c26b2e8ab04af3eabf61f837d6209b64f1dbe4582c98ef1",
+    "v38/linux/vm.log": "f66d44c049a2bc9f9fd6b11c3eac744e2d602ac5ac133b054422ca575f1913b9",
+    "v38/native/report.json": "43ad8ec4e41ebdd6b1784ff70042bb444496ba9606da01a0c2adf24e8eba1771",
+    "v38/repeat.log": "9cbd74630c4364464ac0d2be22d07f872c96dd190c792205acf163e69a3a3857",
+    "v38/shared/client_dial_invalid/report.json": "a300017576b8fa4bc9ebcf3981cae55a1c7425154d0fc99a1a63cc083fcdd4d2",
+    "v38/shared/client_dial_race/report.json": "ce025e488520bdd46b857e20b1a877031b3816cf8c7bae0fd2edf2d781e646d7",
+    "v38/source/report.json": "5895f78cc2bbb22d877ad80a6b67cc21b76caaa888a2cd2bd3e9673d1341b65c",
+    "v38/stage/audit/report.json": "81c99d891d229abd7d9e2af81cc48ff8f1b131e1310761f5d69a3abfb208647e"
+  },
+  "limits": [
+    "Full Windows XSSH suite on an isolated toolchain. Linux selected client and stream tests. Loopback only.",
+    "The dial factory waits until TCP handoff. SSH establishment proceeds via callbacks. Benchmark timing starts after TCP connection, resolver closure and version receipt.",
+    "XRT allocations only. No zero overhead claim or runtime delivery."
+  ]
+}

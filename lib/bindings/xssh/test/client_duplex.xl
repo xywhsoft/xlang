@@ -32,7 +32,7 @@ func readMessage(s.SessionTcp owner, TcpStream link, c_uint kind)
 end
 
 // 由模拟服务端连接进来时，SSH 两端的协议角色保持不变。
-func linkPair(NetEngine engine, s.ClientConfig config, s.ClientHandler handler, bool reverse) as (s.Client, TcpStream)
+func linkPair(NetEngine engine, s.ClientConfig config, s.ClientHandler handler, bool reverse, bool byName) as (s.Client, TcpStream)
     if reverse then
         auto client = s.Client.listenOnce(engine, config, "test", "127.0.0.1", 0, handler, 1)
         auto server = TcpStream(engine, NetAddress.loopback(4, int(client.localPort)))
@@ -40,6 +40,21 @@ func linkPair(NetEngine engine, s.ClientConfig config, s.ClientHandler handler, 
     end
     auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
     try
+        if byName then
+            auto resolver = NetResolver()
+            try
+                auto options = s.Client.dialConfigInit()
+                options.Family = 4
+                options.Affinity = 1
+                options.Timeout = 15000
+                auto client = s.Client.dial(engine, resolver, config, options, "test", "localhost", c_ushort(listener.localAddress().port), handler)
+                auto server = listener.accept(15000)
+                return client, server
+            finally
+                resolver.close()
+                assert resolver.wait(15000)
+            end
+        end
         auto client = s.Client.connect(engine, config, "test", "127.0.0.1", c_ushort(listener.localAddress().port), handler, 1)
         auto server = listener.accept(15000)
         return client, server
@@ -49,7 +64,7 @@ func linkPair(NetEngine engine, s.ClientConfig config, s.ClientHandler handler, 
 end
 
 // 仅用随包的公开测试身份。两端在同一进程内通过回环接口交换消息。
-func pair(int method, bool reverse=false)
+func pair(int method, bool reverse=false, bool byName=false)
     bytes pin = b"\x00\x00\x00\x0bssh-ed25519\x00\x00\x00 %C\xb9/\xf1\x09U\x11Gj\xdc\x83i\xdbm\xdc\x936e\xa1\x19x\xdd\xa1@N\xe1\x06l\xa9U\x9d"
     auto engine = NetEngine(NetEngineOptions().withWorkers(2))
     engine.start()
@@ -130,7 +145,7 @@ func pair(int method, bool reverse=false)
             closed.fetchAdd(1)
         end
     end
-    auto client, server = linkPair(engine, config, handler, reverse)
+    auto client, server = linkPair(engine, config, handler, reverse, byName)
     try
         assert de.readerInit()
         assert de.identificationWritePrepare("SSH-2.0-test") == 0
@@ -217,6 +232,7 @@ func main(...) as int
     pair(2)
     pair(-1, true)
     pair(1, true)
+    pair(1, false, true)
     println("xssh managed client held packets, explicit host pin, scoped auth and ready passed")
     return 0
 end

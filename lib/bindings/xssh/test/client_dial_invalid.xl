@@ -1,0 +1,89 @@
+import "xssh" as s
+
+func rejected(NetEngine engine, NetResolver resolver, s.DialConfig options, string name, c_ushort port, CancellationToken token) as bool
+    auto ok, config = s.Client.configInit()
+    assert ok
+    auto entered = AtomicInt32()
+    auto handler = func(s.ClientEvent e)
+        entered.fetchAdd(1)
+    end
+    try
+        auto client = s.Client.dial(engine, resolver, config, options, "demo", name, port, handler, token)
+        client.close()
+    catch Error
+        assert entered.load() == 0
+        return true
+    end
+    return false
+end
+
+// 退出独立引擎，保证监听端点已经完全退役。
+func releasedPort() as c_ushort
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto port = c_ushort(listener.localAddress().port)
+    listener.close()
+    engine.close()
+    assert engine.wait(15000)
+    return port
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto resolver = NetResolver()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto port = c_ushort(listener.localAddress().port)
+    auto options = s.Client.dialConfigInit()
+    options.Family = 4
+    options.Timeout = 15000
+    auto source = CancellationSource()
+    auto token = source.token
+    auto cancelled = CancellationSource()
+    assert cancelled.cancel()
+    try
+        assert rejected(engine, resolver, options, "127.0.0.1", port, cancelled.token)
+        assert rejected(engine, resolver, options, "", port, token)
+        assert rejected(engine, resolver, options, "127.0.0.1\x00.invalid", port, token)
+        assert rejected(engine, resolver, options, "127.0.0.1", 0, token)
+        auto invalid = options
+        invalid.MaxAttempts = 0
+        assert not s.Client.dialConfigValid(invalid)
+        assert rejected(engine, resolver, invalid, "127.0.0.1", port, token)
+        // 同一个引擎和解析器仍能建立连接，预取消没有占用监听队列。
+        auto ok, config = s.Client.configInit()
+        assert ok
+        auto opened = AtomicInt32()
+        auto handler = func(s.ClientEvent e)
+            if e.kind == s.CLIENT_OPEN then
+                opened.fetchAdd(1)
+            end
+        end
+        auto client = s.Client.dial(engine, resolver, config, options, "demo", "127.0.0.1", port, handler, token)
+        try
+            auto peer = listener.accept(15000)
+            try
+                assert opened.load() == 1 and source.cancel()
+                assert client.wait(0) == 1
+                assert client.stop() and client.wait(15000) == 0
+            finally
+                peer.close()
+            end
+        finally
+            client.close()
+        end
+        assert rejected(engine, resolver, options, "127.0.0.1", releasedPort(), CancellationSource().token)
+        resolver.close()
+        assert resolver.wait(15000)
+        assert rejected(engine, resolver, options, "127.0.0.1", port, CancellationSource().token)
+    finally
+        listener.close()
+        resolver.close()
+        assert resolver.wait(15000)
+        engine.close()
+        assert engine.wait(15000)
+    end
+    println("xssh dial validation, cancellation, refusal and resolver retirement passed")
+    return 0
+end

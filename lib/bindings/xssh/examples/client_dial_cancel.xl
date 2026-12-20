@@ -1,0 +1,34 @@
+import "xssh" as s
+
+// 取消只管解析和拨号。连接交接成功后请改用 client.stop()。
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto resolver = NetResolver()
+    auto source = CancellationSource()
+    auto options = s.Client.dialConfigInit()
+    options.Family = 4
+    options.Timeout = 15000
+    auto ok, config = s.Client.configInit()
+    assert ok
+    auto calls = AtomicInt32()
+    auto handler = func(s.ClientEvent event)
+        calls.fetchAdd(1)
+    end
+    try
+        assert source.cancel()
+        try
+            auto client = s.Client.dial(engine, resolver, config, options, "demo", "localhost", 2222, handler, source.token)
+            client.close()
+            assert false
+        catch CancelledError
+            println("cancelled", calls.load())
+        end
+    finally
+        resolver.close()
+        assert resolver.wait(15000)
+        engine.close()
+        assert engine.wait(15000)
+    end
+    return 0
+end

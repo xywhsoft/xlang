@@ -40,6 +40,29 @@ export const c_uint CLIENT_CHANNEL = 14
 export const c_uint CLIENT_GLOBAL = 15
 export const c_uint CLIENT_WAKE = 16
 
+export extern "xnetstreamconfig" struct StreamConfig @header("xlang_xssh_client.h")
+    c_size ReadSize
+    c_size ReadLimit
+    c_size WriteHighWater
+    c_size WriteLowWater
+    c_size WriteLimit
+    int64 ConnectTimeout
+    c_uint ReadMode
+    bool NoDelay
+    bool KeepAlive
+    c_int SendBuffer
+    c_int ReceiveBuffer
+end
+
+export extern "xnetdialconfig" struct DialConfig @header("xlang_xssh_client.h")
+    StreamConfig Stream
+    c_uint Family
+    uint64 Affinity
+    int64 Timeout
+    int64 FallbackDelay
+    c_uint MaxAttempts
+end
+
 export extern "XL6SshClientConfig" struct ClientConfig @header("xlang_xssh_client.h")
     ClientCoreConfig Core
     ChannelsConfig Channels
@@ -167,6 +190,10 @@ extern "xl6SshClientDrop" @header("xlang_xssh_client.h") @no_raise @nonblocking 
 export extern "XL6SshClient*" class Client @header("xlang_xssh_client.h") @lifetime("owned") @policy("xl6SshStreamPolicy")
     native point handle
     static extern "xl6SshClientConfigInit" @no_raise @c_outputs(0,1) func configInit() as (bool, ClientConfig)
+    static extern "xl6SshClientDialConfigInit" @no_raise @c_output(0) func dialConfigInit() as DialConfig
+    static extern "xl6SshClientDialConfigValid" @no_raise @c_ref(0) func dialConfigValid(DialConfig options) as bool
+    static extern "xl6SshClientDial" @no_raise @c_ref(2) @c_ref(3) @c_text_view(4) @c_text_view(5) @c_owned_callback(7,-1,"XL6SshStreamOwner",0) @c_text_view(8) @c_result("owned_view") @factory(11,0,_dropClient) func dial(NetEngine engine, NetResolver resolver, ClientConfig config, DialConfig options, string user, string host, c_ushort port, ClientHandler handler, string version="SSH-2.0-xssh") as Client
+    static extern "xl6SshClientDialCancel" @no_raise @c_ref(2) @c_ref(3) @c_text_view(4) @c_text_view(5) @c_owned_callback(7,-1,"XL6SshStreamOwner",0) @c_text_view(9) @c_result("owned_view") @factory(12,0,_dropClient) func dial(NetEngine engine, NetResolver resolver, ClientConfig config, DialConfig options, string user, string host, c_ushort port, ClientHandler handler, CancellationToken cancel, string version="SSH-2.0-xssh") as Client
     static extern "xl6SshClientConnect" @no_raise @c_ref(1) @c_text_view(2) @c_text_view(3) @c_owned_callback(5,-1,"XL6SshStreamOwner",0) @c_text_view(7) @c_result("owned_view") @factory(10,0,_dropClient) func connect(NetEngine engine, ClientConfig config, string user, string address, c_ushort port, ClientHandler handler, uint64 affinity=0, string version="SSH-2.0-xssh") as Client
     static extern "xl6SshClientListenOnce" @no_raise @c_ref(1) @c_text_view(2) @c_text_view(3) @c_owned_callback(5,-1,"XL6SshStreamOwner",0) @c_text_view(7) @c_result("owned_view") @factory(10,0,_dropClient) func listenOnce(NetEngine engine, ClientConfig config, string user, string address, c_ushort port, ClientHandler handler, uint64 affinity=0, string version="SSH-2.0-xssh") as Client
     extern "xl6SshClientPort" @no_raise get localPort() as c_ushort

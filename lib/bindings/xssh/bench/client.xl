@@ -39,8 +39,8 @@ func measure(s.ClientEvent event, bool native, int count, c_int scenario)
     println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
 end
 
-// 两种 TCP 建连方向共用同一条已连接客户端测量路径。
-func openPair(NetEngine engine, s.ClientConfig config, s.ClientHandler handler, bool reverse) as (s.Client, TcpStream)
+// 在测量前完成 TCP 建连。按地址、反向和按主机名建立的连接共用测量逻辑。
+func openPair(NetEngine engine, s.ClientConfig config, s.ClientHandler handler, bool reverse, bool byName) as (s.Client, TcpStream)
     if reverse then
         auto client = s.Client.listenOnce(engine, config, "demo", "127.0.0.1", 0, handler, 1)
         auto peer = TcpStream(engine, NetAddress.loopback(4, int(client.localPort)))
@@ -48,6 +48,21 @@ func openPair(NetEngine engine, s.ClientConfig config, s.ClientHandler handler, 
     end
     auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
     try
+        if byName then
+            auto resolver = NetResolver()
+            try
+                auto options = s.Client.dialConfigInit()
+                options.Family = 4
+                options.Affinity = 1
+                options.Timeout = 15000
+                auto client = s.Client.dial(engine, resolver, config, options, "demo", "localhost", c_ushort(listener.localAddress().port), handler)
+                auto server = listener.accept(15000)
+                return client, server
+            finally
+                resolver.close()
+                assert resolver.wait(15000)
+            end
+        end
         auto client = s.Client.connect(engine, config, "demo", "127.0.0.1", c_ushort(listener.localAddress().port), handler, 1)
         auto peer = listener.accept(15000)
         return client, peer
@@ -64,8 +79,9 @@ func main(...) as int
     assert count > 0 and count <= 100000
     auto name = args[3]
     bool reverse = name == "attach_state" or name == "attach_current"
-    if reverse then
-        name = name == "attach_state" ? "state" : "current"
+    bool byName = name == "dial_state" or name == "dial_current"
+    if reverse or byName then
+        name = (name == "attach_state" or name == "dial_state") ? "state" : "current"
     end
     assert name == "state" or name == "current" or name == "phase" or name == "channels" or name == "replies" or name == "reserve"
     auto mode = c_int(name == "state" ? 0 : (name == "current" ? 1 : (name == "phase" ? 2 : (name == "channels" ? 3 : (name == "replies" ? 4 : 5)))))
@@ -81,7 +97,7 @@ func main(...) as int
             assert ready.post()
         end
     end
-    auto stream, peer = openPair(engine, config, handler, reverse)
+    auto stream, peer = openPair(engine, config, handler, reverse, byName)
     try
         try
             // 先读完版本行，再把测量投递到原工作线程，减少接收连接产生的并发分配。

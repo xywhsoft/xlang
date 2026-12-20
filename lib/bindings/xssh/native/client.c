@@ -1,6 +1,9 @@
 #include "xlang_xssh_client.h"
 #include <__xl_runtime/xl6_callback_failure.h>
 #include <__xl_runtime/xl_foreign_error.h>
+#include <__xl_runtime/xl6_native_handle.h>
+#include <__xl_runtime/xl6_execution_resource.h>
+#include <xl_foreign_net.h>
 
 enum {
     CLIENT_OPEN = 1, CLIENT_READY, CLIENT_HOST_KEY, CLIENT_AUTHENTICATE, CLIENT_PACKET,
@@ -164,7 +167,148 @@ void xl6SshClientConfigInit(bool* ok, XL6SshClientConfig* output)
     output->GlobalReplyLimit = config.GlobalReplyLimit;
 }
 
-static int startClient(bool listen, xvalue* engine, const XL6SshClientConfig* config, xstrview user, xstrview address, uint16 port,
+/* The upstream Dial publishes the SSH Open callback before Dial completion.
+ * Keep the factory's shell credit through completion. Only the worker can
+ * replace borrowed events with a managed registration on the winning peer. */
+typedef struct XL6SshDial {
+    XL6SshClient* self;
+    xnetresolver* resolver;
+    const xnetdialconfig* options;
+    const char* host;
+    uint16 port;
+    xnetdial* operation;
+    xevent ready;
+    xatomic32 completed;
+    xnetstream* peer;
+    xerror* failure;
+    bool managed;
+} XL6SshDial;
+
+static void dialDone(xnetdial* dial, xnetresult result, xnetstream* peer, const xerror* error, void* raw)
+{
+    XL6SshDial* call = raw;
+    (void)dial;
+    call->peer = peer;
+    if (result == XNET_RESULT_OK && peer) {
+        call->managed = xl6SshStreamAdoptDial(&call->self->link, peer);
+        if (!call->managed) {
+            call->failure = xrtTakeError();
+            (void)xrtNetStreamAbort(peer);
+        }
+    } else if (error) {
+        call->failure = xrtErrorRef(error);
+    }
+    (void)xrtEventSet(&call->ready);
+    xrtAtomic32Store(&call->completed, 1, XMEMORY_RELEASE);
+}
+
+static bool submitDial(xnetengine* engine, const struct xtlsclientconfig* tls, void* raw)
+{
+    XL6SshDial* call = raw;
+    (void)tls;
+    if (xrtNetEngineCurrent(engine)) {
+        xrtSetErrorKind(XERR_STATE);
+        return false;
+    }
+    if (!xrtNetEnginePin(engine)) return false;
+    call->self->link.engine = engine;
+    call->operation = xrtSshClientDial(&call->self->value, engine, call->resolver, call->host, call->port,
+        call->options, dialDone, call);
+    return call->operation != NULL;
+}
+
+static bool visitResolver(xvalue* engine, xvalue* resolver, XL6SshDial* call)
+{
+    const xstrview handle = XRT_STR_LITERAL("handle");
+    XL6_NativeHandleAccessV1 access = {0};
+    if (!xl6NativeHandleAccessBeginV1(xrtValueObjectGet(resolver, handle), xl6NetResolverHandlePolicyV1Get(),
+            XL6_NATIVE_HANDLE_ACCESS_CALL_V1, &access)) return false;
+    XL6_ExecutionScopeV1 scope = {0};
+    bool entered = xl6ExecutionResourceEnterV1(access.raw, true, &scope);
+    bool ok = false;
+    if (entered) {
+        call->resolver = scope.resolver;
+        ok = xl6ForeignNetClientVisitV1(xrtValueObjectGet(engine, handle), NULL, submitDial, call);
+        call->resolver = NULL;
+    }
+    xerror* error = ok ? NULL : xrtTakeError();
+    if (entered) xl6ExecutionResourceLeaveV1(&scope);
+    if (!xl6NativeHandleAccessEndV1(&access)) ok = false;
+    if (error) xrtSetErrorTake(error);
+    return ok;
+}
+
+static void cancelDial(void* raw)
+{
+    (void)xrtNetDialCancel(raw);
+}
+
+static bool dialClient(XL6SshClient* self, xvalue* engine, xvalue* resolver, const xnetdialconfig* options,
+                       xstrview host, uint16 port, xcancel* cancel)
+{
+    if (!host.Size || host.Size == SIZE_MAX || memchr(host.Data, 0, host.Size)) {
+        xrtSetErrorKind(XERR_ARGUMENT);
+        return false;
+    }
+    char* name = xrtMalloc(host.Size + 1);
+    if (!name) return false;
+    memcpy(name, host.Data, host.Size);
+    name[host.Size] = 0;
+    XL6SshDial call = {.self = self, .options = options, .host = name, .port = port};
+    xrtAtomic32Init(&call.completed, 0);
+    if (!xrtEventInit(&call.ready, true, false)) {
+        xrtFree(name);
+        return false;
+    }
+    bool ok = visitResolver(engine, resolver, &call);
+    xrtFree(name);
+    if (call.operation) {
+        xcancelwatch* watch = NULL;
+        if (ok && cancel) {
+            watch = xrtCancelWatch(cancel, cancelDial, call.operation);
+            if (!watch) ok = false;
+        }
+        if (!ok) (void)xrtNetDialCancel(call.operation);
+        if (xrtEventWait(&call.ready) != XWAIT_OK) {
+            ok = false;
+            (void)xrtNetDialCancel(call.operation);
+        }
+        /* Wait out the physical Set call before disposing the stack event. */
+        while (!xrtAtomic32Load(&call.completed, XMEMORY_ACQUIRE)) xrtThreadYield();
+        /* Unwatch joins an in-flight cancellation before the last caller credit drops. */
+        if (watch && !xrtCancelUnwatchChecked(watch)) abort();
+        xrtNetDialDestroy(call.operation);
+        self->link.peer = call.peer;
+        if (call.peer && !call.managed) {
+            /* Failure to register an owner leaves the native callbacks
+             * borrowing self until Close and its reader cleanup return. */
+            (void)xrtNetStreamAbort(call.peer);
+            if (xrtNetStreamWaitRetired(call.peer, XRT_WAIT_FOREVER) != XWAIT_OK)
+                while (xrtNetStreamPollRetired(call.peer) != XWAIT_OK) xrtThreadYield();
+        }
+    }
+    (void)xrtEventUnit(&call.ready);
+    if (call.failure) xrtSetErrorTake(call.failure);
+    if (ok && call.managed) return true;
+    if (!xrtGetError()) xrtSetErrorKind(XERR_STATE);
+    return false;
+}
+
+void xl6SshClientDialConfigInit(xnetdialconfig* output)
+{
+    xrtNetDialConfigInit(output);
+}
+
+bool xl6SshClientDialConfigValid(const xnetdialconfig* options)
+{
+    xerror* saved = xrtTakeError();
+    bool valid = xrtNetDialConfigValid(options);
+    xrtSetErrorTake(saved);
+    return valid;
+}
+
+static int startClient(bool listen, xvalue* resolver, const xnetdialconfig* dial, xcancel* cancel,
+    xvalue* engine, const XL6SshClientConfig* config, xstrview user, xstrview address, uint16 port,
     XL6SshClientHandler handler, void* data, const XL6SshStreamOwner* owner, uint64 affinity, xstrview version,
     XL6SshClient** output)
 {
@@ -174,7 +318,7 @@ static int startClient(bool listen, xvalue* engine, const XL6SshClientConfig* co
     if ((!listen && !port) || !handler || !owner || !config || !user.Size || !version.Size ||
         version.Size > XSSH_IDENTIFICATION_MAX || user.Size > SIZE_MAX - sizeof(XL6SshClient) - version.Size ||
         config->ReadyTimeout < 0 || !config->Core.OutputInitial || config->Core.OutputInitial > config->Core.OutputLimit ||
-        !xrtNetAddrTryParse(&target, address, port) || !xrtSshClientConfigInit(&options)) {
+        (!dial && !xrtNetAddrTryParse(&target, address, port)) || !xrtSshClientConfigInit(&options)) {
         xrtSetErrorKind(XERR_ARGUMENT);
         return -1;
     }
@@ -206,23 +350,64 @@ static int startClient(bool listen, xvalue* engine, const XL6SshClientConfig* co
     link->session = xrtSshClientStream(&self->value);
     link->dispatch = xrtSshClientNetEvents();
     link->dispatchData = xrtSshClientNetData(&self->value);
-    if (xl6SshStreamSubmit(link, engine, target, listen) != 0) return -1;
+    if (dial) {
+        if (!dialClient(self, engine, resolver, dial, address, port, cancel)) {
+            xl6SshStreamDrop(link);
+            return -1;
+        }
+    } else if (xl6SshStreamSubmit(link, engine, target, listen) != 0) return -1;
     *output = self;
     return 0;
+}
+
+int xl6SshClientDial(xvalue* engine, xvalue* resolver, const XL6SshClientConfig* config, const xnetdialconfig* options,
+    xstrview user, xstrview host, uint16 port, XL6SshClientHandler handler, void* data,
+    const XL6SshStreamOwner* owner, xstrview version, XL6SshClient** output)
+{
+    *output = NULL;
+    if (!options || !resolver || !xrtNetDialConfigValid(options)) return -1;
+    return startClient(false, resolver, options, NULL, engine, config, user, host, port, handler, data, owner,
+        options->Affinity, version, output);
+}
+
+int xl6SshClientDialCancel(xvalue* engine, xvalue* resolver, const XL6SshClientConfig* config, const xnetdialconfig* options,
+    xstrview user, xstrview host, uint16 port, XL6SshClientHandler handler, void* data,
+    const XL6SshStreamOwner* owner, xvalue* token, xstrview version, XL6SshClient** output)
+{
+    *output = NULL;
+    if (!options || !resolver || !xrtNetDialConfigValid(options)) return -1;
+    XL6_NativeHandleAccessV1 access = {0};
+    if (!xl6NativeHandleAccessBeginV1(xrtValueObjectGet(token, XRT_STR_LITERAL("handle")),
+            xl6CancellationTokenHandlePolicyV1Get(), XL6_NATIVE_HANDLE_ACCESS_CALL_V1, &access)) return -1;
+    int status = -1;
+    if (xrtCancelRequested(access.raw)) {
+        xrtSetErrorKind(XERR_CANCELLED);
+    } else {
+        status = startClient(false, resolver, options, access.raw, engine, config, user, host, port, handler, data,
+            owner, options->Affinity, version, output);
+    }
+    xerror* saved = status ? xrtTakeError() : NULL;
+    if (!xl6NativeHandleAccessEndV1(&access)) {
+        xl6SshClientDrop(*output);
+        *output = NULL;
+        status = -1;
+    }
+    if (saved) xrtSetErrorTake(saved);
+    return status;
 }
 
 int xl6SshClientConnect(xvalue* engine, const XL6SshClientConfig* config, xstrview user, xstrview address, uint16 port,
     XL6SshClientHandler handler, void* data, const XL6SshStreamOwner* owner, uint64 affinity, xstrview version,
     XL6SshClient** output)
 {
-    return startClient(false, engine, config, user, address, port, handler, data, owner, affinity, version, output);
+    return startClient(false, NULL, NULL, NULL, engine, config, user, address, port, handler, data, owner, affinity, version, output);
 }
 
 int xl6SshClientListenOnce(xvalue* engine, const XL6SshClientConfig* config, xstrview user, xstrview address, uint16 port,
     XL6SshClientHandler handler, void* data, const XL6SshStreamOwner* owner, uint64 affinity, xstrview version,
     XL6SshClient** output)
 {
-    return startClient(true, engine, config, user, address, port, handler, data, owner, affinity, version, output);
+    return startClient(true, NULL, NULL, NULL, engine, config, user, address, port, handler, data, owner, affinity, version, output);
 }
 
 bool xl6SshClientAttach(XL6SshClient* self, xnetstream* peer)

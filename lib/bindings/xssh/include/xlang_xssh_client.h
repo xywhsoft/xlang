@@ -64,6 +64,15 @@ struct XL6SshClientEvent {
 };
 
 void xl6SshClientConfigInit(bool* ok, XL6SshClientConfig* output);
+bool xl6SshStreamAdoptDial(XL6SshStream* self, xnetstream* peer);
+void xl6SshClientDialConfigInit(xnetdialconfig* output);
+bool xl6SshClientDialConfigValid(const xnetdialconfig* options);
+int xl6SshClientDial(xvalue* engine, xvalue* resolver, const XL6SshClientConfig* config, const xnetdialconfig* options,
+    xstrview user, xstrview host, uint16 port, XL6SshClientHandler handler, void* data,
+    const XL6SshStreamOwner* owner, xstrview version, XL6SshClient** output);
+int xl6SshClientDialCancel(xvalue* engine, xvalue* resolver, const XL6SshClientConfig* config, const xnetdialconfig* options,
+    xstrview user, xstrview host, uint16 port, XL6SshClientHandler handler, void* data,
+    const XL6SshStreamOwner* owner, xvalue* token, xstrview version, XL6SshClient** output);
 int xl6SshClientConnect(xvalue* engine, const XL6SshClientConfig* config, xstrview user, xstrview address, uint16 port,
     XL6SshClientHandler handler, void* data, const XL6SshStreamOwner* owner, uint64 affinity, xstrview version,
     XL6SshClient** output);

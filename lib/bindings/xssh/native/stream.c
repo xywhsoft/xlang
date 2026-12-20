@@ -196,6 +196,14 @@ static const xnetstreameventsownershipv1 streamPolicy = {
     netDropped, &streamOps
 };
 
+bool xl6SshStreamAdoptDial(XL6SshStream* self, xnetstream* peer)
+{
+    if (xrtOwnershipRefRetain(&self->refs) <= 0) return false;
+    if (xrtNetStreamSetEventsOwnedV1(peer, self, &streamPolicy)) return true;
+    releaseStream(self);
+    return false;
+}
+
 typedef struct XL6SshConnect {
     XL6SshStream* self;
     xnetaddr target;

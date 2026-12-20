@@ -107,6 +107,8 @@ def stream_mapping(package, table):
           "self->handler(&event, self->data)", "xl6ErrorScopeEnd(&scope)", "self->failed = true;",
           "xl6CallbackFailureRecordV1(result)", "return XSSH_SESSION_STREAM_ABORT;")
     check("netDropped", "xrtAtomic32Store(&self->finished, 1, XMEMORY_RELEASE)", "xrtEventSet(&self->done)", "releaseStream(self)")
+    check("xl6SshStreamAdoptDial", "xrtOwnershipRefRetain(&self->refs)",
+          "xrtNetStreamSetEventsOwnedV1(peer, self, &streamPolicy)", "releaseStream(self)", "return false;")
     check("startStream", "xrtNetEnginePin(engine)", "xrtNetStreamConnectOwnedV1(engine, &call->target, self->affinity, NULL, self, &streamPolicy)",
           "xrtNetEngineUnpin(engine)")
     check("createStream", "!port", "xrtNetAddrTryParse(&target, address, port)",

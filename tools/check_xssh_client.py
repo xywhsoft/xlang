@@ -10,7 +10,7 @@ CLIENT_FIELDS = ["xsshclientevents." + name for name in EVENTS]
 
 
 def client(items):
-    features = {"if defined(XSSH_FEATURE_CLIENT" + suffix + ")" for suffix in ("", "_SESSION", "_PTY", "_FORWARD", "_FUTURE")}
+    features = {"if defined(XSSH_FEATURE_CLIENT" + suffix + ")" for suffix in ("", "_SESSION", "_PTY", "_FORWARD", "_FUTURE", "_DIAL")}
     return {name: rows for name, rows in items.items() if features.intersection(rows[0]["guards"])}
 
 
@@ -56,8 +56,9 @@ def client_api(table):
     value = tags["XSSH_CHANNEL_TYPE_SESSION"] = json.loads(session_type["declaration"].split()[-1])
     source.extend(["", f"export const string XSSH_CHANNEL_TYPE_SESSION = {json.dumps(value)}", "", *DECLARATIONS.splitlines()])
     groups = {
-        "ConfigInit": "ConfigInit", "Init": "Connect ListenOnce", "Clear": "Close", "Attach": "ListenOnce",
-        "NetEvents": "Connect ListenOnce", "NetData": "Connect ListenOnce",
+        "ConfigInit": "ConfigInit", "Init": "Connect ListenOnce Dial DialCancel", "Clear": "Close", "Attach": "ListenOnce",
+        "Dial": "Dial DialCancel",
+        "NetEvents": "Connect ListenOnce Dial DialCancel", "NetData": "Connect ListenOnce Dial DialCancel",
         "State": "State", "IsCurrent": "IsCurrent", "Stream": "Stream", "Session": "Session", "Reader": "Reader",
         "Channels": "Channels", "GlobalReplies": "GlobalReplies", "GlobalReplyReserve": "GlobalReplyReserve",
         "WaitAsync": "WaitAsync", "ChannelWaitAsync": "ChannelWaitAsync", "ChannelReadAsync": "ChannelReadAsync",
@@ -76,7 +77,7 @@ def client_api(table):
     for name, methods in groups.items():
         symbols = ["xl6SshClient" + part if part != "Close" else "xl6ForeignViewCloseV1" for part in methods.split()]
         lines = [next(line.strip() for line in source if f'extern "{op}"' in line) for op in symbols]
-        owner = "Client" if name in ("ConfigInit", "Init", "Clear", "NetEvents", "NetData", "Attach") else "ClientEvent"
+        owner = "Client" if name in ("ConfigInit", "Init", "Clear", "NetEvents", "NetData", "Attach", "Dial") else "ClientEvent"
         mapping["xrtSshClient" + name] = dict(owner=owner, direct=False, symbol=symbols[0], overloads=lines)
     if set(mapping) != set(client(table["functions"])):
         raise ValueError("review XSSH client function coverage")
@@ -123,9 +124,35 @@ def client_mapping(package, table):
           "xrtSshClientInit(&self->value, &options, &clientEvents, self)", "xl6SshStreamDrop(link)",
           "link->client = true", "link->session = xrtSshClientStream(&self->value)",
           "link->dispatch = xrtSshClientNetEvents()", "link->dispatchData = xrtSshClientNetData(&self->value)",
+          "dialClient(self, engine, resolver, dial, address, port, cancel)", "xl6SshStreamDrop(link)",
           "xl6SshStreamSubmit(link, engine, target, listen)")
     for name, listen in (("Connect", "false"), ("ListenOnce", "true")):
-        check("xl6SshClient" + name, "startClient(" + listen + ", engine, config, user, address, port, handler, data, owner, affinity, version, output)")
+        check("xl6SshClient" + name, "startClient(" + listen + ", NULL, NULL, NULL, engine, config, user, address, port, handler, data, owner, affinity, version, output)")
+    check("xl6SshClientDialConfigInit", "xrtNetDialConfigInit(output)")
+    check("xl6SshClientDialConfigValid", "xrtTakeError()", "xrtNetDialConfigValid(options)", "xrtSetErrorTake(saved)")
+    check("xl6SshClientDial", "xrtNetDialConfigValid(options)", "startClient(false, resolver, options, NULL, engine",
+          "options->Affinity, version, output)")
+    check("xl6SshClientDialCancel", "xl6CancellationTokenHandlePolicyV1Get()", "xrtCancelRequested(access.raw)",
+          "xrtSetErrorKind(XERR_CANCELLED)", "startClient(false, resolver, options, access.raw, engine",
+          "xl6NativeHandleAccessEndV1(&access)", "xl6SshClientDrop(*output)", "*output = NULL")
+    check("visitResolver", "xl6NetResolverHandlePolicyV1Get()", "XL6_NATIVE_HANDLE_ACCESS_CALL_V1",
+          "xl6ExecutionResourceEnterV1(access.raw, true, &scope)", "call->resolver = scope.resolver",
+          "xl6ForeignNetClientVisitV1(xrtValueObjectGet(engine, handle), NULL, submitDial, call)",
+          "call->resolver = NULL", "xl6ExecutionResourceLeaveV1(&scope)", "xl6NativeHandleAccessEndV1(&access)")
+    check("submitDial", "xrtNetEngineCurrent(engine)", "xrtNetEnginePin(engine)", "call->self->link.engine = engine",
+          "xrtSshClientDial(&call->self->value, engine, call->resolver, call->host, call->port, call->options, dialDone, call)")
+    check("dialDone", "call->peer = peer", "result == XNET_RESULT_OK && peer",
+          "xl6SshStreamAdoptDial(&call->self->link, peer)", "xrtNetStreamAbort(peer)", "xrtErrorRef(error)",
+          "xrtEventSet(&call->ready)", "xrtAtomic32Store(&call->completed, 1, XMEMORY_RELEASE)")
+    check("dialClient", "!host.Size", "host.Size == SIZE_MAX", "memchr(host.Data, 0, host.Size)",
+          "name[host.Size] = 0", "visitResolver(engine, resolver, &call)", "xrtFree(name)",
+          "xrtCancelWatch(cancel, cancelDial, call.operation)", "if (!ok) (void)xrtNetDialCancel(call.operation)",
+          "xrtEventWait(&call.ready)", "xrtAtomic32Load(&call.completed, XMEMORY_ACQUIRE)",
+          "xrtCancelUnwatchChecked(watch)", "xrtNetDialDestroy(call.operation)", "self->link.peer = call.peer",
+          "if (call.peer && !call.managed)", "xrtNetStreamAbort(call.peer)",
+          "xrtNetStreamWaitRetired(call.peer, XRT_WAIT_FOREVER)", "xrtNetStreamPollRetired(call.peer)",
+          "xrtEventUnit(&call.ready)", "if (ok && call.managed) return true")
+    check("cancelDial", "xrtNetDialCancel(raw)")
     check("xl6SshClientPort", "xl6SshStreamPort(&self->link)")
     check("xl6SshClientAttach", "xrtSshClientAttach(&self->value, peer)")
     check("xl6SshClientRelease", "self->link.session && xrtSshClientClear(&self->value)", "self->link.session = NULL")
@@ -241,6 +268,29 @@ export const c_uint CLIENT_CLOSE = 13
 export const c_uint CLIENT_CHANNEL = 14
 export const c_uint CLIENT_GLOBAL = 15
 export const c_uint CLIENT_WAKE = 16
+
+export extern "xnetstreamconfig" struct StreamConfig @header("xlang_xssh_client.h")
+    c_size ReadSize
+    c_size ReadLimit
+    c_size WriteHighWater
+    c_size WriteLowWater
+    c_size WriteLimit
+    int64 ConnectTimeout
+    c_uint ReadMode
+    bool NoDelay
+    bool KeepAlive
+    c_int SendBuffer
+    c_int ReceiveBuffer
+end
+
+export extern "xnetdialconfig" struct DialConfig @header("xlang_xssh_client.h")
+    StreamConfig Stream
+    c_uint Family
+    uint64 Affinity
+    int64 Timeout
+    int64 FallbackDelay
+    c_uint MaxAttempts
+end
 
 export extern "XL6SshClientConfig" struct ClientConfig @header("xlang_xssh_client.h")
     ClientCoreConfig Core
@@ -369,6 +419,10 @@ extern "xl6SshClientDrop" @header("xlang_xssh_client.h") @no_raise @nonblocking 
 export extern "XL6SshClient*" class Client @header("xlang_xssh_client.h") @lifetime("owned") @policy("xl6SshStreamPolicy")
     native point handle
     static extern "xl6SshClientConfigInit" @no_raise @c_outputs(0,1) func configInit() as (bool, ClientConfig)
+    static extern "xl6SshClientDialConfigInit" @no_raise @c_output(0) func dialConfigInit() as DialConfig
+    static extern "xl6SshClientDialConfigValid" @no_raise @c_ref(0) func dialConfigValid(DialConfig options) as bool
+    static extern "xl6SshClientDial" @no_raise @c_ref(2) @c_ref(3) @c_text_view(4) @c_text_view(5) @c_owned_callback(7,-1,"XL6SshStreamOwner",0) @c_text_view(8) @c_result("owned_view") @factory(11,0,_dropClient) func dial(NetEngine engine, NetResolver resolver, ClientConfig config, DialConfig options, string user, string host, c_ushort port, ClientHandler handler, string version="SSH-2.0-xssh") as Client
+    static extern "xl6SshClientDialCancel" @no_raise @c_ref(2) @c_ref(3) @c_text_view(4) @c_text_view(5) @c_owned_callback(7,-1,"XL6SshStreamOwner",0) @c_text_view(9) @c_result("owned_view") @factory(12,0,_dropClient) func dial(NetEngine engine, NetResolver resolver, ClientConfig config, DialConfig options, string user, string host, c_ushort port, ClientHandler handler, CancellationToken cancel, string version="SSH-2.0-xssh") as Client
     static extern "xl6SshClientConnect" @no_raise @c_ref(1) @c_text_view(2) @c_text_view(3) @c_owned_callback(5,-1,"XL6SshStreamOwner",0) @c_text_view(7) @c_result("owned_view") @factory(10,0,_dropClient) func connect(NetEngine engine, ClientConfig config, string user, string address, c_ushort port, ClientHandler handler, uint64 affinity=0, string version="SSH-2.0-xssh") as Client
     static extern "xl6SshClientListenOnce" @no_raise @c_ref(1) @c_text_view(2) @c_text_view(3) @c_owned_callback(5,-1,"XL6SshStreamOwner",0) @c_text_view(7) @c_result("owned_view") @factory(10,0,_dropClient) func listenOnce(NetEngine engine, ClientConfig config, string user, string address, c_ushort port, ClientHandler handler, uint64 affinity=0, string version="SSH-2.0-xssh") as Client
     extern "xl6SshClientPort" @no_raise get localPort() as c_ushort

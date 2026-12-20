@@ -1,0 +1,86 @@
+import "xssh" as s
+
+// 旧监听退出时立刻重新建连。对端可能在发送版本行的过程中同步关闭。
+func race(NetEngine engine, NetResolver resolver, s.ClientConfig config, s.DialConfig options)
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto port = c_ushort(listener.localAddress().port)
+    auto opened = AtomicInt32()
+    auto closed = AtomicInt32()
+    auto outOfOrder = AtomicInt32()
+    auto handler = func(s.ClientEvent e)
+        if closed.load() != 0 then
+            outOfOrder.fetchAdd(1)
+        end
+        if e.kind == s.CLIENT_OPEN then
+            opened.fetchAdd(1)
+        elseif e.kind == s.CLIENT_CLOSE then
+            closed.fetchAdd(1)
+        end
+    end
+    auto first = s.Client.dial(engine, resolver, config, options, "demo", "127.0.0.1", port, handler)
+    try
+        auto peer = listener.accept(15000)
+        try
+            assert first.stop() and first.wait(15000) == 0
+        finally
+            peer.close()
+        end
+    finally
+        first.close()
+        listener.close()
+    end
+    assert opened.load() == 1 and closed.load() == 1 and outOfOrder.load() == 0
+
+    auto attempts = AtomicInt32()
+    auto ended = AtomicInt32()
+    auto again = func(s.ClientEvent e)
+        if ended.load() != 0 then
+            outOfOrder.fetchAdd(1)
+        end
+        if e.kind == s.CLIENT_OPEN then
+            attempts.fetchAdd(1)
+        elseif e.kind == s.CLIENT_CLOSE then
+            ended.fetchAdd(1)
+        end
+    end
+    bool returned = false
+    try
+        auto client = s.Client.dial(engine, resolver, config, options, "demo", "127.0.0.1", port, again)
+        returned = true
+        try
+            client.stop()
+            assert client.wait(15000) == 0
+        finally
+            client.close()
+        end
+    catch Error
+        assert not returned
+    end
+    // 拒绝连接，或者建立后关闭。每次 Open 都必须有且仅有一个 Close。
+    assert attempts.load() <= 1 and attempts.load() == ended.load()
+    assert outOfOrder.load() == 0
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto resolver = NetResolver()
+    auto ok, config = s.Client.configInit()
+    assert ok
+    auto options = s.Client.dialConfigInit()
+    options.Family = 4
+    options.Timeout = 15000
+    try
+        for i in range(2)
+            options.Affinity = uint64(i)
+            race(engine, resolver, config, options)
+        end
+    finally
+        resolver.close()
+        assert resolver.wait(15000)
+        engine.close()
+        assert engine.wait(15000)
+    end
+    println("xssh dial fast peer close and callback order passed")
+    return 0
+end

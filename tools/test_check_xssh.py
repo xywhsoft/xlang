@@ -72,8 +72,8 @@ class WireMapping(unittest.TestCase):
                                             ssh.auth_wire(functions) | ssh.auth_session(functions) | ssh.forward_wire(functions) |
                                             ssh.connection_session(functions) | ssh.session_core(functions) | ssh.transport_tcp(functions) | ssh.session_tcp(functions) | ssh.session_reader(functions) | ssh.identity(functions) | ssh.client_core(functions) | ssh.session_stream(functions) |
                                             ssh.client(functions)))
-        self.assertEqual(len(mapping), 585)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 890)
+        self.assertEqual(len(mapping), 586)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 898)
         self.assertEqual(sum(row["direct"] for row in mapping.values()), 38)
         self.assertEqual(len(constants), 451)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
@@ -379,10 +379,10 @@ class WireMapping(unittest.TestCase):
         self.reject("native/client.c", "xl6SshStreamSubmit(link, engine, target, listen)", "xl6SshStreamSubmit(link, engine, target, false)")
 
     def test_client_listener_connect(self):
-        self.reject("native/client.c", "startClient(false, engine", "startClient(true, engine")
+        self.reject("native/client.c", "startClient(false, NULL, NULL, NULL, engine", "startClient(true, NULL, NULL, NULL, engine")
 
     def test_client_listener_listen(self):
-        self.reject("native/client.c", "startClient(true, engine", "startClient(false, engine")
+        self.reject("native/client.c", "startClient(true, NULL, NULL, NULL, engine", "startClient(false, NULL, NULL, NULL, engine")
 
     def test_client_listener_local(self):
         self.reject("native/client.c", "xl6SshStreamPort(&self->link)", "0")
@@ -398,6 +398,66 @@ class WireMapping(unittest.TestCase):
 
     def test_client_listener_close(self):
         self.reject("native/stream.c", "netClose(peer, XNET_RESULT_CANCELLED, NULL, self)", "(void)peer")
+
+    def test_client_dial_callback(self):
+        self.reject("src/client.xl", "@factory(11,0,_dropClient) func dial", "@factory(10,0,_dropClient) func dial")
+
+    def test_client_dial_cancel_callback(self):
+        self.reject("src/client.xl", "@factory(12,0,_dropClient) func dial", "@factory(11,0,_dropClient) func dial")
+
+    def test_client_dial_token(self):
+        self.reject("native/client.c", "xl6CancellationTokenHandlePolicyV1Get()", "NULL")
+
+    def test_client_dial_pre_cancel(self):
+        self.reject("native/client.c", "xrtCancelRequested(access.raw)", "false")
+
+    def test_client_dial_watch(self):
+        self.reject("native/client.c", "xrtCancelWatch(cancel, cancelDial, call.operation)", "NULL")
+
+    def test_client_dial_unwatch(self):
+        self.reject("native/client.c", "xrtCancelUnwatchChecked(watch)", "true")
+
+    def test_client_dial_resolver(self):
+        self.reject("native/client.c", "xl6NetResolverHandlePolicyV1Get()", "NULL")
+
+    def test_client_dial_resolver_scope(self):
+        self.reject("native/client.c", "xl6ExecutionResourceLeaveV1(&scope)", "(void)scope")
+
+    def test_client_dial_worker(self):
+        self.reject("native/client.c", "xrtNetEngineCurrent(engine)", "false")
+
+    def test_client_dial_pin(self):
+        self.reject("native/client.c", "xrtNetEnginePin(engine)", "true")
+
+    def test_client_dial_submit(self):
+        self.reject("native/client.c", "xrtSshClientDial(&call->self->value", "xrtSshClientDial(NULL")
+
+    def test_client_dial_name(self):
+        self.reject("native/client.c", "memchr(host.Data, 0, host.Size)", "false")
+
+    def test_client_dial_publish(self):
+        self.reject("native/client.c", "xrtAtomic32Store(&call->completed, 1, XMEMORY_RELEASE)", "(void)call")
+
+    def test_client_dial_join(self):
+        self.reject("native/client.c", "xrtAtomic32Load(&call.completed, XMEMORY_ACQUIRE)", "true")
+
+    def test_client_dial_owner(self):
+        self.reject("native/client.c", "xl6SshStreamAdoptDial(&call->self->link, peer)", "true")
+
+    def test_client_dial_adopt(self):
+        self.reject("native/stream.c", "if (xrtNetStreamSetEventsOwnedV1(peer, self, &streamPolicy)) return true;", "if (true) return true;")
+
+    def test_client_dial_retire(self):
+        self.reject("native/client.c", "xrtNetStreamWaitRetired(call.peer, XRT_WAIT_FOREVER)", "XWAIT_OK")
+
+    def test_client_dial_abort(self):
+        self.reject("native/client.c", "xrtNetStreamAbort(call.peer)", "true")
+
+    def test_client_dial_result(self):
+        self.reject("native/client.c", "if (ok && call.managed) return true", "if (ok) return true")
+
+    def test_client_dial_release(self):
+        self.reject("native/client.c", "xrtNetDialDestroy(call.operation)", "(void)0")
 
     def test_io_stream_width(self):
         self.reject("src/channel_io.xl", "readable(c_uint stream)", "readable(c_uchar stream)")
@@ -595,7 +655,7 @@ class WireMapping(unittest.TestCase):
         self.reject("native/stream.c", "listen && config->Role != XSSH_ROLE_SERVER", "false")
 
     def test_session_listener_owner_admit(self):
-        self.reject("native/stream.c", "xrtNetStreamSetEventsOwnedV1(peer, self, &streamPolicy)", "true")
+        self.reject("native/stream.c", "!attached || !xrtNetStreamSetEventsOwnedV1(peer, self, &streamPolicy)", "!attached || false")
 
     def test_session_listener_inbound(self):
         self.reject("native/stream.c", "xrtSshSessionStreamAttach(self->session, peer)", "true")

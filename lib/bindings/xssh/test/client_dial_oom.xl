@@ -1,0 +1,58 @@
+import "xssh" as s
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+// 在 Open 与拨号结果交接之间触发分配失败。两种交接结果均须完整退役。
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto resolver = NetResolver()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto ok, config = s.Client.configInit()
+    assert ok
+    auto options = s.Client.dialConfigInit()
+    options.Family = 4
+    options.Affinity = 1
+    options.Timeout = 15000
+    auto opened = AtomicInt32()
+    auto failed = AtomicInt32()
+    auto closed = AtomicInt32()
+    auto handler = func(s.ClientEvent e)
+        if e.kind == s.CLIENT_OPEN then
+            opened.fetchAdd(1)
+            assert failAfter(uint64(0))
+        elseif e.kind == s.CLIENT_CLOSE then
+            auto hit = failureTriggered()
+            clearFailure()
+            if hit then
+                failed.fetchAdd(1)
+            end
+            closed.fetchAdd(1)
+        end
+    end
+    try
+        try
+            auto port = c_ushort(listener.localAddress().port)
+            auto client = s.Client.dial(engine, resolver, config, options, "test", "127.0.0.1", port, handler)
+            try
+                assert client.wait(15000) == 0 and client.finished
+                assert not client.wake()
+            finally
+                client.close()
+            end
+        catch Error
+            assert opened.load() == 1
+        end
+    finally
+        listener.close()
+        resolver.close()
+        assert resolver.wait(15000)
+        engine.close()
+        assert engine.wait(15000)
+    end
+    assert opened.load() == 1 and failed.load() == 1 and closed.load() == 1
+    println("xssh client dial allocation failure during handoff passed")
+    return 0
+end

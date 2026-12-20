@@ -1,0 +1,55 @@
+import "xssh" as s
+
+// 从同一引擎的回调里同步等待建连会阻塞工作线程。即使只有一个线程也应立即拒绝。
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto resolver = NetResolver()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto port = c_ushort(listener.localAddress().port)
+    auto ok, config = s.Client.configInit()
+    assert ok
+    auto options = s.Client.dialConfigInit()
+    options.Family = 4
+    options.Timeout = 15000
+    auto refused = AtomicInt32()
+    auto closed = AtomicInt32()
+    auto handler = func(s.ClientEvent e)
+        if e.kind == s.CLIENT_OPEN then
+            auto nested = func(s.ClientEvent other)
+                assert false
+            end
+            try
+                auto next = s.Client.dial(engine, resolver, config, options, "demo", "localhost", port, nested)
+                next.close()
+            catch Error
+                refused.fetchAdd(1)
+            end
+        elseif e.kind == s.CLIENT_CLOSE then
+            closed.fetchAdd(1)
+        end
+    end
+    try
+        auto client = s.Client.dial(engine, resolver, config, options, "demo", "localhost", port, handler)
+        try
+            auto peer = listener.accept(15000)
+            try
+                assert refused.load() == 1
+                assert client.stop() and client.wait(15000) == 0
+            finally
+                peer.close()
+            end
+        finally
+            client.close()
+        end
+    finally
+        listener.close()
+        resolver.close()
+        assert resolver.wait(15000)
+        engine.close()
+        assert engine.wait(15000)
+    end
+    assert closed.load() == 1
+    println("xssh client dial rejects same engine waits without blocking passed")
+    return 0
+end

@@ -1,0 +1,46 @@
+import "xssh" as s
+
+// 通过本机名称建连。dial 在 TCP 建连完成后返回，SSH 握手由工作线程继续处理。
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto resolver = NetResolver()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto ok, config = s.Client.configInit()
+    assert ok
+    auto options = s.Client.dialConfigInit()
+    options.Family = 4
+    options.Affinity = 1
+    options.Timeout = 15000
+    assert s.Client.dialConfigValid(options)
+    auto opened = AtomicInt32()
+    auto handler = func(s.ClientEvent event)
+        if event.kind == s.CLIENT_OPEN then
+            assert event.current
+            opened.fetchAdd(1)
+        end
+    end
+    try
+        auto port = c_ushort(listener.localAddress().port)
+        auto client = s.Client.dial(engine, resolver, config, options, "demo", "localhost", port, handler)
+        try
+            auto peer = listener.accept(15000)
+            try
+                println(opened.load(), client.localPort > 0)
+                assert client.stop()
+                println(client.wait(15000) == 0, client.finished)
+            finally
+                peer.close()
+            end
+        finally
+            client.close()
+        end
+    finally
+        listener.close()
+        resolver.close()
+        assert resolver.wait(15000)
+        engine.close()
+        assert engine.wait(15000)
+    end
+    return 0
+end
