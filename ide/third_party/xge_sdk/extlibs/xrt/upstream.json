@@ -1,15 +1,18 @@
 {
   "source_repository": "D:\\git\\xrt",
   "source_branch": "master",
-  "source_commit": "fe5fd6d1f2feadbcd69bb373a5ffd9fc05672f9a",
+  "source_commit": "a04233666c22b2ad936eb785b99d6e65e5797aed",
   "source_worktree_dirty": false,
-  "source_snapshot_sha256": "8c5c84b892253e9e9dc8a99ffe65d36fc2b87281adcf591e9c716b7885d81ecd",
-  "header_sha256": "df3339a5bf2d22c6690ae0e81f95376231586133771f42aaab1f4e61ce11bf0d",
+  "source_snapshot_sha256": "1208161b600cb0356b129a61642acfb57173fbe5e5a4e859eaf19b3e891fb7c7",
+  "header_sha256": "66361744c6faf0f047f8b6d31afa2c8923702b9d3e0b4944bc0e9348f35f428b",
   "declaration_header_sha256": "450a0bcce01af2e99c02737d9afd0fc4d77cbe75080c2fa4936fd496c76ec398",
   "generation": "tools/amalgamate.py in isolated source snapshot",
   "text_eol": "lf",
   "snapshot_mode": "immutable_base_with_explicit_overlays",
-  "overlay_files": {},
+  "overlay_files": {
+    "src/third_party/bbre/bbre.c": "24f8a9a3ff4afb27171b86029e32e174b91681a5a853318d9b3d5dd5238089be"
+  },
+  "overlay_commit": "0c4698484441cf9422198cc74019e60bf9a26d26",
   "requested_extensions": [
     "xllm",
     "xllm-session",

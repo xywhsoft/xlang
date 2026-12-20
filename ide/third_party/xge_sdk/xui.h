@@ -1006,6 +1006,8 @@ typedef struct xui_language_text_view_t {
 #define XUI_SCROLLBAR_BUTTONS_AUTO	0
 #define XUI_SCROLLBAR_BUTTONS_ON	1
 #define XUI_SCROLLBAR_BUTTONS_OFF	2
+#define XUI_SCROLLBAR_ARROW_TRIANGLE	0
+#define XUI_SCROLLBAR_ARROW_CHEVRON	1
 #define XUI_SCROLLBAR_POLICY_AUTO	0
 #define XUI_SCROLLBAR_POLICY_ALWAYS	1
 #define XUI_SCROLLBAR_POLICY_HIDDEN	2
@@ -7742,6 +7744,9 @@ XUI_API int xuiQrCodeGetChangeCount(xui_widget pWidget);
 XUI_API xui_widget_type xuiPanelGetType(xui_context pContext);
 /* 创建面板（图标/标题/头部 + 内容容器）；失败时 *ppWidget 保证为 NULL。 */
 XUI_API int xuiPanelCreate(xui_context pContext, xui_widget* ppWidget, const xui_panel_desc_t* pDesc);
+/* 外框圆角（panel.radius）。0 为直角，XUI_RADIUS_CAPSULE 为胶囊。Getter 返回实例值。 */
+XUI_API int xuiPanelSetRadius(xui_widget pWidget, float fRadius);
+XUI_API float xuiPanelGetRadius(xui_widget pWidget);
 /* 取头部容器控件（借用句柄，由 Panel 所有，不得销毁）。 */
 XUI_API xui_widget xuiPanelGetHeaderWidget(xui_widget pWidget);
 /* 取图标子控件（借用句柄，由 Panel 所有，不得销毁）。 */
@@ -7851,6 +7856,230 @@ XUI_API int xuiSeparatorSetLineStyle(xui_widget pWidget, int iLineStyle);
 XUI_API int xuiSeparatorGetLineStyle(xui_widget pWidget);
 /* 读取线条矩形。 */
 XUI_API xui_rect_t xuiSeparatorGetLineRect(xui_widget pWidget);
+#endif
+
+#if XUI_ENABLE_CIRCULAR_PROGRESS
+/* 圆形进度。角度使用弧度，0 表示十二点，正角度沿顺时针旋转。
+ * 描述符全零时范围为 0..100、环宽 6、顺时针、平头。sText 按 Progress 模板复制。
+ * 颜色为 0 采用默认值，创建后可通过 SetColors 显式设置全透明。 */
+#define XUI_CIRCULAR_PROGRESS_RING 0
+#define XUI_CIRCULAR_PROGRESS_PIE 1
+#define XUI_CIRCULAR_PROGRESS_CAP_FLAT 0
+#define XUI_CIRCULAR_PROGRESS_CAP_ROUND 1
+
+typedef struct xui_circular_progress_desc_t {
+	uint32_t iSize;
+	float fMin, fMax, fValue;
+	float fThickness, fStartAngle;
+	int iMode, iCap, bCounterClockwise;
+	uint32_t iTrackColor, iFillColor, iTextColor;
+	xui_font pFont;
+	const char* sText;
+} xui_circular_progress_desc_t;
+
+XUI_API xui_widget_type xuiCircularProgressGetType(xui_context ctx);
+XUI_API int xuiCircularProgressCreate(xui_context ctx, xui_widget* out, const xui_circular_progress_desc_t* desc);
+XUI_API int xuiCircularProgressSetRange(xui_widget w, float min, float max);
+XUI_API int xuiCircularProgressGetRange(xui_widget w, float* min, float* max);
+XUI_API int xuiCircularProgressSetValue(xui_widget w, float value);
+XUI_API float xuiCircularProgressGetValue(xui_widget w);
+XUI_API float xuiCircularProgressGetRate(xui_widget w);
+XUI_API int xuiCircularProgressSetTextTemplate(xui_widget w, const char* text);
+XUI_API const char* xuiCircularProgressGetTextTemplate(xui_widget w);
+XUI_API const char* xuiCircularProgressGetDisplayText(xui_widget w);
+XUI_API int xuiCircularProgressSetFont(xui_widget w, xui_font font);
+XUI_API xui_font xuiCircularProgressGetFont(xui_widget w);
+XUI_API int xuiCircularProgressSetColors(xui_widget w, uint32_t track, uint32_t fill);
+XUI_API uint32_t xuiCircularProgressGetTrackColor(xui_widget w);
+XUI_API uint32_t xuiCircularProgressGetFillColor(xui_widget w);
+XUI_API int xuiCircularProgressSetTextColor(xui_widget widget, uint32_t value);
+XUI_API uint32_t xuiCircularProgressGetTextColor(xui_widget widget);
+XUI_API int xuiCircularProgressSetMode(xui_widget widget, int value);
+XUI_API int xuiCircularProgressGetMode(xui_widget widget);
+XUI_API int xuiCircularProgressSetCap(xui_widget widget, int value);
+XUI_API int xuiCircularProgressGetCap(xui_widget widget);
+XUI_API int xuiCircularProgressSetThickness(xui_widget widget, float value);
+XUI_API float xuiCircularProgressGetThickness(xui_widget widget);
+XUI_API int xuiCircularProgressSetStartAngle(xui_widget widget, float value);
+XUI_API float xuiCircularProgressGetStartAngle(xui_widget widget);
+XUI_API int xuiCircularProgressSetClockwise(xui_widget widget, int value);
+XUI_API int xuiCircularProgressGetClockwise(xui_widget widget);
+#endif
+
+#if XUI_ENABLE_LOADING
+/* 无进度值的忙碌指示器。默认 24×24、每圈 0.95 秒，隐藏或暂停时保留相位。
+ * 默认不获取焦点或命中指针。可将轨道色设置为透明。 */
+#define XUI_LOADING_ARC 0
+#define XUI_LOADING_DOTS 1
+
+typedef struct xui_loading_desc_t {
+	uint32_t iSize;
+	int iMode, bPaused;
+	float fPeriod, fThickness;
+	uint32_t iTrackColor, iFillColor;
+} xui_loading_desc_t;
+
+XUI_API xui_widget_type xuiLoadingGetType(xui_context ctx);
+XUI_API int xuiLoadingCreate(xui_context ctx, xui_widget* out, const xui_loading_desc_t* desc);
+XUI_API int xuiLoadingSetColors(xui_widget w, uint32_t track, uint32_t fill);
+XUI_API uint32_t xuiLoadingGetTrackColor(xui_widget w);
+XUI_API uint32_t xuiLoadingGetFillColor(xui_widget w);
+XUI_API int xuiLoadingSetRunning(xui_widget widget, int value);
+XUI_API int xuiLoadingGetRunning(xui_widget widget);
+XUI_API int xuiLoadingSetMode(xui_widget widget, int value);
+XUI_API int xuiLoadingGetMode(xui_widget widget);
+XUI_API int xuiLoadingSetPeriod(xui_widget widget, float value);
+XUI_API float xuiLoadingGetPeriod(xui_widget widget);
+XUI_API int xuiLoadingSetThickness(xui_widget widget, float value);
+XUI_API float xuiLoadingGetThickness(xui_widget widget);
+#endif
+
+#if XUI_ENABLE_HOTKEY_INPUT
+/* 单个逻辑主键和 XUI_MOD_*，{0,0} 表示未绑定。控件不注册或解除命令。
+ * 校验回调返回非零接受，拒绝时可写入以 NUL 结束的 UTF-8 原因。
+ * 只有用户操作会触发校验和变更回调。显示文本和错误文本由控件持有。 */
+#define XUI_HOTKEY_INPUT_TEXT 0
+#define XUI_HOTKEY_INPUT_KEYCAPS 1
+
+typedef struct xui_hotkey_value_t {
+	int iKey;
+	uint32_t iModifiers;
+} xui_hotkey_value_t;
+
+typedef int (*xui_hotkey_input_validator_proc)(xui_widget widget, xui_hotkey_value_t oldValue,
+	xui_hotkey_value_t candidate, char* reason, size_t capacity, void* user);
+typedef void (*xui_hotkey_input_change_proc)(xui_widget widget, xui_hotkey_value_t value, void* user);
+
+typedef struct xui_hotkey_input_desc_t {
+	uint32_t iSize;
+	xui_hotkey_value_t tValue;
+	xui_font pFont;
+	int iDisplayMode, bReadOnly, bDisallowClear, bRequireModifier;
+	float fRadius;
+	uint32_t iBackgroundColor, iTextColor, iBorderColor, iFocusColor, iErrorColor;
+} xui_hotkey_input_desc_t;
+
+XUI_API int xuiHotKeyInputBeginCapture(xui_widget w);
+XUI_API int xuiHotKeyInputCancelCapture(xui_widget w);
+XUI_API int xuiHotKeyInputIsCapturing(xui_widget w);
+XUI_API xui_widget_type xuiHotKeyInputGetType(xui_context ctx);
+XUI_API int xuiHotKeyInputCreate(xui_context ctx, xui_widget* out, const xui_hotkey_input_desc_t* desc);
+XUI_API int xuiHotKeyInputSetValue(xui_widget w, xui_hotkey_value_t value);
+XUI_API xui_hotkey_value_t xuiHotKeyInputGetValue(xui_widget w);
+XUI_API int xuiHotKeyInputClear(xui_widget w);
+XUI_API const char* xuiHotKeyInputGetDisplayText(xui_widget w);
+XUI_API const char* xuiHotKeyInputGetError(xui_widget w);
+XUI_API int xuiHotKeyInputSetFont(xui_widget w, xui_font font);
+XUI_API xui_font xuiHotKeyInputGetFont(xui_widget w);
+XUI_API int xuiHotKeyInputSetDisplayMode(xui_widget widget, int value);
+XUI_API int xuiHotKeyInputGetDisplayMode(xui_widget widget);
+XUI_API int xuiHotKeyInputSetRadius(xui_widget widget, float value);
+XUI_API float xuiHotKeyInputGetRadius(xui_widget widget);
+XUI_API int xuiHotKeyInputSetAllowClear(xui_widget widget, int value);
+XUI_API int xuiHotKeyInputGetAllowClear(xui_widget widget);
+XUI_API int xuiHotKeyInputSetRequireModifier(xui_widget widget, int value);
+XUI_API int xuiHotKeyInputGetRequireModifier(xui_widget widget);
+XUI_API int xuiHotKeyInputSetReadOnly(xui_widget widget, int value);
+XUI_API int xuiHotKeyInputGetReadOnly(xui_widget widget);
+XUI_API int xuiHotKeyInputSetValidatorOwned(xui_widget w, xui_hotkey_input_validator_proc callback,
+	void* user, const xui_callback_owner_t* owner);
+XUI_API int xuiHotKeyInputSetValidator(xui_widget w, xui_hotkey_input_validator_proc callback, void* user);
+XUI_API int xuiHotKeyInputSetOnChangedOwned(xui_widget w, xui_hotkey_input_change_proc callback,
+	void* user, const xui_callback_owner_t* owner);
+XUI_API int xuiHotKeyInputSetOnChanged(xui_widget w, xui_hotkey_input_change_proc callback, void* user);
+#endif
+
+#if XUI_ENABLE_CURVE_EDITOR
+/* 单通道曲线。时间严格递增，切线为 dy/dt。0 ID 在导入或添加时自动分配。
+ * 粒子预设限 8 点且时间在 [0,1]，不需要启用粒子模块。 */
+#define XUI_CURVE_LINEAR 0
+#define XUI_CURVE_STEP 1
+#define XUI_CURVE_HERMITE 2
+#define XUI_CURVE_PRESET_GENERAL 0
+#define XUI_CURVE_PRESET_PARTICLE 1
+#define XUI_CURVE_EDIT_BEGIN 1
+#define XUI_CURVE_EDIT_PREVIEW 2
+#define XUI_CURVE_EDIT_COMMIT 3
+#define XUI_CURVE_EDIT_CANCEL 4
+
+typedef struct xui_curve_key_t {
+	uint64_t iId;
+	float fTime, fValue, fInTangent, fOutTangent;
+} xui_curve_key_t;
+
+typedef struct xui_curve_view_t {
+	float fTimeMin, fTimeMax, fValueMin, fValueMax;
+} xui_curve_view_t;
+
+typedef struct xui_curve_limits_t {
+	xui_curve_view_t tBounds;
+	int iMaxKeys; /* 0 表示无额外限制。 */
+} xui_curve_limits_t;
+
+typedef struct xui_curve_colors_t {
+	uint32_t iBackground, iBorder, iGrid, iText, iCurve, iKey, iSelected, iTangent, iCursor;
+} xui_curve_colors_t;
+
+/* 用户编辑事件中的快照只在回调期间有效。新增时 before.iId 为 0，删除时 after.iId 为 0。
+ * 拖动有 BEGIN、PREVIEW、COMMIT 或 CANCEL。单步操作直接发送 COMMIT。程序修改静默。 */
+typedef struct xui_curve_edit_t {
+	int iPhase;
+	xui_curve_key_t before, after;
+} xui_curve_edit_t;
+typedef void (*xui_curve_edit_proc)(xui_widget widget, const xui_curve_edit_t* edit, void* user);
+
+typedef struct xui_curve_editor_desc_t {
+	uint32_t iSize;
+	int iInterpolation, iPreset, iCount;
+	const xui_curve_key_t* pKeys;
+	xui_font pFont;
+	float fRadius, fLineWidth, fTimeStep, fValueStep;
+	int bBrokenTangents, bReadOnly;
+} xui_curve_editor_desc_t;
+
+XUI_API xui_widget_type xuiCurveEditorGetType(xui_context ctx);
+XUI_API int xuiCurveEditorCreate(xui_context ctx, xui_widget* out, const xui_curve_editor_desc_t* desc);
+XUI_API int xuiCurveEditorSetReadOnly(xui_widget w, int readOnly);
+XUI_API int xuiCurveEditorGetReadOnly(xui_widget w);
+XUI_API float xuiCurveEditorEvaluate(xui_widget w, float time, float fallback);
+XUI_API int xuiCurveEditorSetKeys(xui_widget w, const xui_curve_key_t* keys, int count);
+XUI_API int xuiCurveEditorGetKeyCount(xui_widget w);
+XUI_API int xuiCurveEditorCopyKeys(xui_widget w, xui_curve_key_t* keys, int capacity, int* count);
+XUI_API int xuiCurveEditorGetKey(xui_widget w, uint64_t id, xui_curve_key_t* key);
+XUI_API int xuiCurveEditorAddKey(xui_widget w, const xui_curve_key_t* key, uint64_t* id);
+XUI_API int xuiCurveEditorRemoveKey(xui_widget w, uint64_t id);
+XUI_API int xuiCurveEditorSetKey(xui_widget w, const xui_curve_key_t* key);
+XUI_API uint64_t xuiCurveEditorGetSelectedKey(xui_widget w);
+XUI_API int xuiCurveEditorSetSelectedKey(xui_widget w, uint64_t id);
+XUI_API int xuiCurveEditorSetLimits(xui_widget w, xui_curve_limits_t limits);
+XUI_API int xuiCurveEditorGetLimits(xui_widget w, xui_curve_limits_t* out);
+XUI_API int xuiCurveEditorSetPreset(xui_widget w, int preset);
+XUI_API int xuiCurveEditorGetPreset(xui_widget w);
+XUI_API int xuiCurveEditorSetSnap(xui_widget w, float timeStep, float valueStep);
+XUI_API int xuiCurveEditorGetSnap(xui_widget w, float* timeStep, float* valueStep);
+XUI_API int xuiCurveEditorSetInterpolation(xui_widget w, int mode);
+XUI_API int xuiCurveEditorGetInterpolation(xui_widget w);
+XUI_API int xuiCurveEditorSetView(xui_widget w, xui_curve_view_t view);
+XUI_API int xuiCurveEditorGetView(xui_widget w, xui_curve_view_t* view);
+XUI_API int xuiCurveEditorFitView(xui_widget w);
+XUI_API int xuiCurveEditorSetCursorTime(xui_widget w, float time);
+XUI_API float xuiCurveEditorGetCursorTime(xui_widget w);
+XUI_API int xuiCurveEditorSetColors(xui_widget w, const xui_curve_colors_t* colors);
+XUI_API int xuiCurveEditorGetColors(xui_widget w, xui_curve_colors_t* colors);
+XUI_API int xuiCurveEditorSetFont(xui_widget w, xui_font font);
+XUI_API xui_font xuiCurveEditorGetFont(xui_widget w);
+XUI_API int xuiCurveEditorSetRadius(xui_widget widget, float value);
+XUI_API float xuiCurveEditorGetRadius(xui_widget widget);
+XUI_API int xuiCurveEditorSetLineWidth(xui_widget widget, float value);
+XUI_API float xuiCurveEditorGetLineWidth(xui_widget widget);
+XUI_API int xuiCurveEditorSetCursorVisible(xui_widget widget, int value);
+XUI_API int xuiCurveEditorGetCursorVisible(xui_widget widget);
+XUI_API int xuiCurveEditorSetLinkedTangents(xui_widget widget, int value);
+XUI_API int xuiCurveEditorGetLinkedTangents(xui_widget widget);
+XUI_API int xuiCurveEditorSetOnEditOwned(xui_widget w, xui_curve_edit_proc callback,
+	void* user, const xui_callback_owner_t* owner);
+XUI_API int xuiCurveEditorSetOnEdit(xui_widget w, xui_curve_edit_proc callback, void* user);
+XUI_API xui_rect_t xuiCurveEditorGetPlotRect(xui_widget w);
 #endif
 
 /* 取进度条控件类型。 */
@@ -9699,6 +9928,12 @@ XUI_API int xuiInputGetChangeCount(xui_widget pWidget);
 XUI_API xui_widget_type xuiTagInputGetType(xui_context pContext);
 /* 创建标签输入（标签块 + 内嵌输入框）；描述中的字符串均会复制，字体为借用。 */
 XUI_API int xuiTagInputCreate(xui_context pContext, xui_widget* ppWidget, const xui_tag_input_desc_t* pDesc);
+/* 外框圆角（taginput.radius）。0 为直角，XUI_RADIUS_CAPSULE 为胶囊。Getter 返回实例值。 */
+XUI_API int xuiTagInputSetRadius(xui_widget pWidget, float fRadius);
+XUI_API float xuiTagInputGetRadius(xui_widget pWidget);
+/* 标签圆角（taginput.tag.radius）。0 为直角，XUI_RADIUS_CAPSULE 为胶囊。Getter 返回实例值。 */
+XUI_API int xuiTagInputSetTagRadius(xui_widget pWidget, float fRadius);
+XUI_API float xuiTagInputGetTagRadius(xui_widget pWidget);
 /* 注册标签集变更回调；同步调用，回调可销毁控件或上下文。 */
 XUI_API int xuiTagInputSetChange(xui_widget pWidget, xui_tag_input_change_proc onChange, void* pUser);
 /* Retains the owner of the synchronous tag-set change callback until
@@ -10196,6 +10431,9 @@ XUI_API uint32_t xuiCheckBoxGetState(xui_widget pWidget);
 XUI_API xui_widget_type xuiCheckCardGetType(xui_context pContext);
 /* 创建勾选卡片（可选中卡片容器）。 */
 XUI_API int xuiCheckCardCreate(xui_context pContext, xui_widget* ppWidget, const xui_check_card_desc_t* pDesc);
+/* 外框圆角（checkcard.radius）。0 为直角，XUI_RADIUS_CAPSULE 为胶囊。Getter 返回实例值。 */
+XUI_API int xuiCheckCardSetRadius(xui_widget pWidget, float fRadius);
+XUI_API float xuiCheckCardGetRadius(xui_widget pWidget);
 /* 注册选中变更回调。 */
 XUI_API int xuiCheckCardSetChange(xui_widget pWidget, xui_check_card_change_proc onChange, void* pUser);
 /* 注册带所有者的卡片选中变更回调；传入本卡片的 bChecked，单选组切换时也可收到取消选中的通知。 */
@@ -10421,6 +10659,18 @@ XUI_API uint32_t xuiToggleGetState(xui_widget pWidget);
 XUI_API xui_widget_type xuiScrollBarGetType(xui_context pContext);
 /* 创建独立滚动条（含按钮长按重复）。 */
 XUI_API int xuiScrollBarCreate(xui_context pContext, xui_widget* ppWidget, const xui_scrollbar_desc_t* pDesc);
+/* 轨道圆角（scrollbar.track.radius）。0 为直角，XUI_RADIUS_CAPSULE 为胶囊。Getter 返回实例值。 */
+XUI_API int xuiScrollBarSetTrackRadius(xui_widget pWidget, float fRadius);
+XUI_API float xuiScrollBarGetTrackRadius(xui_widget pWidget);
+/* 滑块圆角（scrollbar.thumb.radius）。0 为直角，XUI_RADIUS_CAPSULE 为胶囊。Getter 返回实例值。 */
+XUI_API int xuiScrollBarSetThumbRadius(xui_widget pWidget, float fRadius);
+XUI_API float xuiScrollBarGetThumbRadius(xui_widget pWidget);
+/* 完整模式下两端按钮共用的圆角（scrollbar.button.radius）。默认 0，XUI_RADIUS_CAPSULE 绘制圆形。 */
+XUI_API int xuiScrollBarSetButtonRadius(xui_widget pWidget, float fRadius);
+XUI_API float xuiScrollBarGetButtonRadius(xui_widget pWidget);
+/* 两端箭头（scrollbar.arrow.style）。默认 TRIANGLE。CHEVRON 在按钮过小时回退为三角形。 */
+XUI_API int xuiScrollBarSetArrowStyle(xui_widget pWidget, int iArrowStyle);
+XUI_API int xuiScrollBarGetArrowStyle(xui_widget pWidget);
 /* 注册值变更回调；回调可销毁控件或上下文，返回后不得继续使用原控件。 */
 XUI_API int xuiScrollBarSetChange(xui_widget pWidget, xui_scrollbar_change_proc onChange, void* pUser);
 /* 注册带所有者的滚动条变更回调，传入钳制后的新值；xuiScrollBarSetValue 静默设置，不触发回调。 */
@@ -10676,6 +10926,9 @@ XUI_API int xuiPageGetChangeCount(xui_widget pWidget);
 XUI_API xui_widget_type xuiCarouselGetType(xui_context pContext);
 /* 创建轮播（分页滑动容器）。 */
 XUI_API int xuiCarouselCreate(xui_context pContext, xui_widget* ppWidget, const xui_carousel_desc_t* pDesc);
+/* 外框圆角（carousel.radius）。0 为直角，XUI_RADIUS_CAPSULE 为胶囊。Getter 返回实例值。 */
+XUI_API int xuiCarouselSetRadius(xui_widget pWidget, float fRadius);
+XUI_API float xuiCarouselGetRadius(xui_widget pWidget);
 /* 注册翻页回调。 */
 XUI_API int xuiCarouselSetChange(xui_widget pWidget, xui_carousel_change_proc onChange, void* pUser);
 /* 注册带所有者的轮播切换回调；页面同步后传入原索引和新索引，均从 0 起算。 */
@@ -11306,6 +11559,9 @@ XUI_API xui_widget_type xuiTabsGetType(xui_context pContext);
 /* 创建选项卡（页签条 + 页面容器）。页签自身聚焦时方向键/Home/End 切换，
  * Ctrl+Tab/Ctrl+Shift+Tab 也可从当前页面的子控件切换。 */
 XUI_API int xuiTabsCreate(xui_context pContext, xui_widget* ppWidget, const xui_tabs_desc_t* pDesc);
+/* 页签圆角（tabs.tab.radius）。0 为直角，XUI_RADIUS_CAPSULE 为胶囊。Getter 返回实例值。 */
+XUI_API int xuiTabsSetTabRadius(xui_widget pWidget, float fRadius);
+XUI_API float xuiTabsGetTabRadius(xui_widget pWidget);
 /* 注册页签切换回调。 */
 XUI_API int xuiTabsSetSelect(xui_widget pWidget, xui_tabs_select_proc onSelect, void* pUser);
 /* 注册带所有者的页签切换回调，页面同步后传入新索引；xuiTabsSetSelected 不触发通知。 */
@@ -11436,6 +11692,12 @@ XUI_API int xuiTabsGetCloseCount(xui_widget pWidget);
 XUI_API xui_widget_type xuiAccordionGetType(xui_context pContext);
 /* 创建手风琴（可折叠分区容器）。 */
 XUI_API int xuiAccordionCreate(xui_context pContext, xui_widget* ppWidget, const xui_accordion_desc_t* pDesc);
+/* 外框圆角（accordion.radius）。0 为直角，XUI_RADIUS_CAPSULE 为胶囊。Getter 返回实例值。 */
+XUI_API int xuiAccordionSetRadius(xui_widget pWidget, float fRadius);
+XUI_API float xuiAccordionGetRadius(xui_widget pWidget);
+/* 标题栏圆角（accordion.header.radius）。0 为直角，XUI_RADIUS_CAPSULE 为胶囊。Getter 返回实例值。 */
+XUI_API int xuiAccordionSetHeaderRadius(xui_widget pWidget, float fRadius);
+XUI_API float xuiAccordionGetHeaderRadius(xui_widget pWidget);
 /* 注册分区展开/收起回调。 */
 XUI_API int xuiAccordionSetSelect(xui_widget pWidget, xui_accordion_select_proc onSelect, void* pUser);
 /* 注册带所有者的分区展开或收起回调；传入分区索引和 iId，不传入展开状态。 */
@@ -11517,6 +11779,9 @@ XUI_API int xuiAccordionGetChangeCount(xui_widget pWidget);
 XUI_API xui_widget_type xuiWindowGetType(xui_context pContext);
 /* 创建 MDI 虚拟窗口（标题栏/拖动/缩放/折叠/最大化）。 */
 XUI_API int xuiWindowCreate(xui_context pContext, xui_widget* ppWidget, const xui_window_desc_t* pDesc);
+/* 外框圆角（window.radius）。0 为直角，XUI_RADIUS_CAPSULE 为胶囊。Getter 返回实例值。 */
+XUI_API int xuiWindowSetRadius(xui_widget pWidget, float fRadius);
+XUI_API float xuiWindowGetRadius(xui_widget pWidget);
 /* 注册关闭完成通知；回调在窗口隐藏后运行，可销毁窗口或其上下文。 */
 XUI_API int xuiWindowSetClose(xui_widget pWidget, xui_window_close_proc onClose, void* pUser);
 /* 注册带所有者的关闭完成通知；响应关闭请求并隐藏窗口后调用，回调可销毁窗口或上下文。 */
@@ -11654,6 +11919,9 @@ XUI_API int xuiWindowGetCloseCount(xui_widget pWidget);
 XUI_API xui_widget_type xuiDockPanelGetType(xui_context pContext);
 /* 创建停靠面板（窗槽/窗格/区域三级结构，MDI 布局宿主）。 */
 XUI_API int xuiDockPanelCreate(xui_context pContext, xui_widget* ppWidget, const xui_dock_panel_desc_t* pDesc);
+/* 外框圆角（dockpanel.radius）。0 为直角，XUI_RADIUS_CAPSULE 为胶囊。Getter 返回实例值。 */
+XUI_API int xuiDockPanelSetRadius(xui_widget pWidget, float fRadius);
+XUI_API float xuiDockPanelGetRadius(xui_widget pWidget);
 /* 清空全部停靠窗口与布局。 */
 XUI_API int xuiDockPanelClear(xui_widget pWidget);
 /* 添加停靠窗口；返回窗口句柄。标题会被复制，内容控件会重设父级到内部宿主，
@@ -11829,6 +12097,9 @@ XUI_API int xuiDockPanelGetWindowChangeCount(xui_widget pWidget);
 /* 创建消息框（模态对话框，内建四态图标）；失败时总会清空 *ppBox。 */
 #if XUI_ENABLE_MSGBOX
 XUI_API int xuiMsgBoxCreate(xui_context pContext, xui_msgbox* ppBox, const xui_msgbox_desc_t* pDesc);
+/* 外框圆角（window.radius）。0 为直角，XUI_RADIUS_CAPSULE 为胶囊。Getter 返回实例值。 */
+XUI_API int xuiMsgBoxSetRadius(xui_msgbox pBox, float fRadius);
+XUI_API float xuiMsgBoxGetRadius(xui_msgbox pBox);
 /* 创建或复用已关闭的消息框并显示。*ppBox 为 NULL 时创建；非 NULL 时必须属于
  * pContext。复用时仅更新描述中明确提供的文本、样式和模态字段，字体不可变。 */
 XUI_API int xuiMsgBoxShow(xui_context pContext, xui_msgbox* ppBox, const xui_msgbox_desc_t* pDesc);
@@ -12029,6 +12300,9 @@ XUI_API int xuiFileDialogEntryIsDir(xui_file_dialog pDialog, int iIndex);
 /* 创建轻提示（非控件句柄式，宿主坐标显示）；失败时总会清空 *ppTip。 */
 #if XUI_ENABLE_MSGTIP
 XUI_API int xuiMsgTipCreate(xui_context pContext, xui_msgtip* ppTip, const xui_msgtip_desc_t* pDesc);
+/* 外框圆角（msgtip.radius）。0 为直角，XUI_RADIUS_CAPSULE 为胶囊。Getter 返回实例值。 */
+XUI_API int xuiMsgTipSetRadius(xui_msgtip pTip, float fRadius);
+XUI_API float xuiMsgTipGetRadius(xui_msgtip pTip);
 /* 释放轻提示。 */
 XUI_API void xuiMsgTipDestroy(xui_msgtip pTip);
 /* 请求销毁轻提示，pConsumed 必填；本次受理时置真，已在等待销毁时返回 XUI_OK 且置假。 */
@@ -12096,6 +12370,9 @@ XUI_API int xuiMsgTipGetChangeCount(xui_msgtip pTip);
 /* 创建 Toast 通知中心（多实例排队，覆盖层显示）；失败时总会清空 *ppToast。 */
 #if XUI_ENABLE_TOAST
 XUI_API int xuiToastCreate(xui_context pContext, xui_toast* ppToast, const xui_toast_desc_t* pDesc);
+/* 外框圆角（toast.radius）。0 为直角，XUI_RADIUS_CAPSULE 为胶囊。Getter 返回实例值。 */
+XUI_API int xuiToastSetRadius(xui_toast pOwner, float fRadius);
+XUI_API float xuiToastGetRadius(xui_toast pOwner);
 #define XUI_HAS_TOAST_PREVIEW_WIDGET 1
 /* 创建普通的 toast-item 样式预览控件。调用方可设置绘制回调并按普通控件管理其生命周期。 */
 XUI_API int xuiToastCreatePreviewWidget(xui_context pContext, xui_widget* ppWidget);
@@ -13200,6 +13477,250 @@ XUI_API int xuiTableViewGetColumnResizeCount(xui_widget pWidget);
 XUI_API int xuiTableViewGetChangeCount(xui_widget pWidget);
 #endif
 
+/* 树形表格。节点 ID 非负且唯一，根的 iParent 为 -1，可按任意顺序导入。
+ * 列标题、列标识及单元格文本均复制。缺少的尾部单元格按空字符串处理。 */
+#if XUI_ENABLE_TREE_GRID
+typedef struct xui_tree_grid_node_t {
+	int iId, iParent;
+	const char* const* arrCells;
+	int iCellCount;
+	int bExpanded, bDisabled, bReadOnly;
+} xui_tree_grid_node_t;
+
+typedef struct xui_tree_grid_desc_t {
+	uint32_t iSize;
+	const xui_table_view_column_t* arrColumns;
+	int iColumnCount;
+	const xui_tree_grid_node_t* arrNodes;
+	int iNodeCount;
+	int iTreeColumn; /* Visible text column, defaults to 0. */
+	float fIndent, fRowHeight, fHeaderHeight;
+	xui_font pFont;
+	int bCellSelection; /* Default is row selection. */
+	int iScrollbarMode;
+	xui_table_view_colors_t tColors;
+	/* Optional TableGrid host. A display-only tree needs just TableView. */
+	int bEditable, iEditMode;
+} xui_tree_grid_desc_t;
+
+#define XUI_TREE_GRID_EVENT_SELECT 1
+#define XUI_TREE_GRID_EVENT_EXPAND 2
+#define XUI_TREE_GRID_EVENT_SORT   3
+#define XUI_TREE_GRID_EVENT_EDIT   4
+#define XUI_TREE_GRID_EVENT_ACTIVATE 5
+
+/* Notifications for user actions. Row selection uses column -1, sort uses
+ * node -1. bValue is expanded for EXPAND and descending for SORT. */
+typedef void (*xui_tree_grid_event_proc)(xui_widget pWidget, int iEvent, int iNodeId,
+	int iColumn, int bValue, void* pUser);
+
+XUI_API xui_widget_type xuiTreeGridGetType(xui_context pContext);
+XUI_API int xuiTreeGridCreate(xui_context pContext, xui_widget* ppWidget, const xui_tree_grid_desc_t* pDesc);
+/* Borrowed parts. The tree owns their data adapter, rows, sort and selection hooks. */
+XUI_API xui_widget xuiTreeGridGetTableView(xui_widget pWidget);
+XUI_API xui_widget xuiTreeGridGetTableGrid(xui_widget pWidget);
+XUI_API int xuiTreeGridSetColumns(xui_widget pWidget, const xui_table_view_column_t* arrColumns, int iCount, int iTreeColumn);
+XUI_API int xuiTreeGridSetNodes(xui_widget pWidget, const xui_tree_grid_node_t* arrNodes, int iCount);
+XUI_API int xuiTreeGridAddNode(xui_widget pWidget, const xui_tree_grid_node_t* pNode);
+/* Removes the entire subtree. Pass NULL, 0 to SetNodes to clear all nodes. */
+XUI_API int xuiTreeGridRemoveNode(xui_widget pWidget, int iNodeId);
+XUI_API int xuiTreeGridGetNodeCount(xui_widget pWidget);
+XUI_API int xuiTreeGridGetNodeState(xui_widget pWidget, int iNodeId, xui_tree_node_state_t* pState);
+XUI_API int xuiTreeGridGetVisibleCount(xui_widget pWidget);
+/* Index and ID queries return -1 for missing or hidden rows. */
+XUI_API int xuiTreeGridGetVisibleNode(xui_widget pWidget, int iRow);
+XUI_API int xuiTreeGridGetVisibleIndex(xui_widget pWidget, int iNodeId);
+XUI_API int xuiTreeGridSetExpanded(xui_widget pWidget, int iNodeId, int bExpanded);
+XUI_API int xuiTreeGridSetAllExpanded(xui_widget pWidget, int bExpanded);
+XUI_API int xuiTreeGridEnsureVisible(xui_widget pWidget, int iNodeId);
+/* -1 clears the selection. Selecting a hidden node also opens its ancestors. */
+XUI_API int xuiTreeGridSetSelected(xui_widget pWidget, int iNodeId, int iColumn);
+XUI_API int xuiTreeGridGetSelected(xui_widget pWidget, int* pColumn);
+/* Borrowed until the cell changes or its node is replaced/removed. */
+XUI_API const char* xuiTreeGridGetCellText(xui_widget pWidget, int iNodeId, int iColumn);
+XUI_API int xuiTreeGridSetCellText(xui_widget pWidget, int iNodeId, int iColumn, const char* sText);
+/* Stable sibling sort. Column -1 restores insertion order. */
+XUI_API int xuiTreeGridSetSort(xui_widget pWidget, int iColumn, int bDescending);
+XUI_API int xuiTreeGridSetIndent(xui_widget pWidget, float fIndent);
+/* Coordinates are local to TreeGrid. Misses return -1, -1, 0. */
+XUI_API int xuiTreeGridHitTest(xui_widget pWidget, float fX, float fY, int* pNodeId, int* pColumn, int* pExpander);
+XUI_API int xuiTreeGridGetCellRect(xui_widget pWidget, int iNodeId, int iColumn, xui_rect_t* pRect);
+XUI_API int xuiTreeGridSetOnEvent(xui_widget pWidget, xui_tree_grid_event_proc onEvent, void* pUser);
+XUI_API int xuiTreeGridSetOnEventOwned(xui_widget pWidget, xui_tree_grid_event_proc onEvent, void* pUser, const xui_callback_owner_t* pOwner);
+/* Like TableGrid, edit commands return 1 for accepted and 0 for refused. */
+XUI_API int xuiTreeGridBeginEdit(xui_widget pWidget, int iNodeId, int iColumn);
+XUI_API int xuiTreeGridEndEdit(xui_widget pWidget, int bCommit);
+#endif
+
+/* Selection controls copy all strings. IDs are non-negative, unique and
+ * independent of filtered positions. Disabled entries keep their initial state. */
+typedef struct xui_choice_item_t {
+	int iId;
+	const char* sText;
+	int bDisabled, bSelected;
+} xui_choice_item_t;
+
+typedef struct xui_choice_colors_t {
+	uint32_t iBackground, iText, iMuted, iBorder, iAccent, iHover, iSelected;
+} xui_choice_colors_t;
+
+/* Fires only for user changes. Query the current IDs inside the callback. */
+typedef void (*xui_choice_change_proc)(xui_widget pWidget, void* pUser);
+
+typedef struct xui_transfer_desc_t {
+	uint32_t iSize;
+	const xui_choice_item_t* arrItems;
+	int iItemCount;
+	const char* sSourceTitle;
+	const char* sTargetTitle;
+	xui_font pFont;
+	float fItemHeight, fRadius;
+	int bSearchable;
+	xui_choice_colors_t tColors;
+} xui_transfer_desc_t;
+
+typedef struct xui_multi_select_desc_t {
+	uint32_t iSize;
+	const xui_choice_item_t* arrItems;
+	int iItemCount;
+	int iMaxSelected; /* 0 = unlimited */
+	const char* sPlaceholder;
+	xui_font pFont;
+	float fItemHeight, fPopupHeight, fRadius;
+	int bSearchable;
+	xui_choice_colors_t tColors;
+} xui_multi_select_desc_t;
+
+typedef struct xui_tree_select_desc_t {
+	uint32_t iSize;
+	const xui_tree_node_desc_t* arrNodes; /* TreeView order, parents before children. */
+	int iNodeCount;
+	int bLeafOnly, bShowPath;
+	const char* sPlaceholder;
+	xui_font pFont;
+	float fItemHeight, fPopupHeight, fRadius;
+	int bSearchable;
+	xui_choice_colors_t tColors;
+} xui_tree_select_desc_t;
+
+#define XUI_DIFF_SIDE_BY_SIDE 0
+#define XUI_DIFF_UNIFIED 1
+#define XUI_DIFF_EQUAL 0
+#define XUI_DIFF_DELETE 1
+#define XUI_DIFF_INSERT 2
+#define XUI_DIFF_REPLACE 3
+
+typedef struct xui_diff_view_desc_t {
+	uint32_t iSize;
+	const char *sLeft, *sRight, *sLeftTitle, *sRightTitle;
+	xui_font pFont;
+	int iMode, bIgnoreWhitespace;
+	float fLineHeight;
+	xui_choice_colors_t tColors;
+	uint32_t iDeleteBackground, iInsertBackground, iDeleteText, iInsertText;
+} xui_diff_view_desc_t;
+
+/* Logical line numbers are 1-based. Zero and NULL indicate a missing side.
+ * Columns are UTF-8 byte offsets [start,end). Borrowed until the next rebuild. */
+typedef struct xui_diff_row_t {
+	int iKind, iLeftLine, iRightLine, iHunk;
+	const char *sLeft, *sRight;
+	int iLeftStart, iLeftEnd, iRightStart, iRightEnd;
+} xui_diff_row_t;
+
+typedef struct xui_diff_hunk_t {
+	int iFirstRow, iRowCount; /* indexed in the current mode */
+	int iLeftStart, iLeftCount, iRightStart, iRightCount;
+} xui_diff_hunk_t;
+
+/* Copy...Ids returns the total count, writing up to iCapacity in source order.
+ * Child handles are borrowed. Preserve their data sources and internal callbacks. */
+#if XUI_ENABLE_TRANSFER
+XUI_API xui_widget_type xuiTransferGetType(xui_context pContext);
+XUI_API int xuiTransferCreate(xui_context pContext, xui_widget* ppWidget, const xui_transfer_desc_t* pDesc);
+XUI_API xui_widget xuiTransferGetListView(xui_widget pWidget, int bTarget);
+XUI_API xui_widget xuiTransferGetSearchInput(xui_widget pWidget, int bTarget);
+XUI_API int xuiTransferSetFilter(xui_widget pWidget, int bTarget, const char* sFilter);
+XUI_API int xuiTransferSetMarked(xui_widget pWidget, int iId, int bMarked);
+XUI_API int xuiTransferIsMarked(xui_widget pWidget, int iId);
+XUI_API int xuiTransferMove(xui_widget pWidget, int bToTarget, int bAllVisible);
+XUI_API int xuiTransferSetTarget(xui_widget pWidget, int iId, int bTarget);
+XUI_API int xuiTransferIsTarget(xui_widget pWidget, int iId);
+XUI_API int xuiTransferGetTargetCount(xui_widget pWidget);
+XUI_API int xuiTransferCopyTargetIds(xui_widget pWidget, int* arrIds, int iCapacity);
+XUI_API int xuiTransferSetItems(xui_widget pWidget, const xui_choice_item_t* arrItems, int iCount);
+XUI_API int xuiTransferSetRadius(xui_widget pWidget, float fRadius);
+XUI_API float xuiTransferGetRadius(xui_widget pWidget);
+XUI_API int xuiTransferSetOnChange(xui_widget pWidget, xui_choice_change_proc onChange, void* pUser);
+XUI_API int xuiTransferSetOnChangeOwned(xui_widget pWidget, xui_choice_change_proc onChange, void* pUser, const xui_callback_owner_t* pOwner);
+#endif
+
+#if XUI_ENABLE_MULTI_SELECT
+XUI_API xui_widget_type xuiMultiSelectGetType(xui_context pContext);
+XUI_API int xuiMultiSelectCreate(xui_context pContext, xui_widget* ppWidget, const xui_multi_select_desc_t* pDesc);
+XUI_API xui_widget xuiMultiSelectGetListView(xui_widget pWidget);
+XUI_API int xuiMultiSelectSetSelected(xui_widget pWidget, int iId, int bSelected);
+XUI_API int xuiMultiSelectIsSelected(xui_widget pWidget, int iId);
+XUI_API int xuiMultiSelectGetSelectedCount(xui_widget pWidget);
+XUI_API int xuiMultiSelectCopySelectedIds(xui_widget pWidget, int* arrIds, int iCapacity);
+XUI_API int xuiMultiSelectSelectAllVisible(xui_widget pWidget, int bSelected);
+XUI_API int xuiMultiSelectClear(xui_widget pWidget);
+XUI_API int xuiMultiSelectSetItems(xui_widget pWidget, const xui_choice_item_t* arrItems, int iCount);
+XUI_API xui_widget xuiMultiSelectGetPopupWidget(xui_widget pWidget);
+XUI_API xui_widget xuiMultiSelectGetSearchInput(xui_widget pWidget);
+XUI_API int xuiMultiSelectSetFilter(xui_widget pWidget, const char* sFilter);
+XUI_API int xuiMultiSelectSetOpen(xui_widget pWidget, int bOpen);
+XUI_API int xuiMultiSelectIsOpen(xui_widget pWidget);
+XUI_API int xuiMultiSelectSetRadius(xui_widget pWidget, float fRadius);
+XUI_API float xuiMultiSelectGetRadius(xui_widget pWidget);
+XUI_API int xuiMultiSelectSetOnChange(xui_widget pWidget, xui_choice_change_proc onChange, void* pUser);
+XUI_API int xuiMultiSelectSetOnChangeOwned(xui_widget pWidget, xui_choice_change_proc onChange, void* pUser, const xui_callback_owner_t* pOwner);
+#endif
+
+#if XUI_ENABLE_TREE_SELECT
+XUI_API xui_widget_type xuiTreeSelectGetType(xui_context pContext);
+XUI_API int xuiTreeSelectCreate(xui_context pContext, xui_widget* ppWidget, const xui_tree_select_desc_t* pDesc);
+XUI_API xui_widget xuiTreeSelectGetTreeView(xui_widget pWidget);
+XUI_API int xuiTreeSelectSetNodes(xui_widget pWidget, const xui_tree_node_desc_t* arrNodes, int iCount);
+XUI_API int xuiTreeSelectSetSelected(xui_widget pWidget, int iId);
+XUI_API int xuiTreeSelectGetSelected(xui_widget pWidget);
+XUI_API const char* xuiTreeSelectGetDisplayText(xui_widget pWidget);
+XUI_API int xuiTreeSelectClear(xui_widget pWidget);
+XUI_API xui_widget xuiTreeSelectGetPopupWidget(xui_widget pWidget);
+XUI_API xui_widget xuiTreeSelectGetSearchInput(xui_widget pWidget);
+XUI_API int xuiTreeSelectSetFilter(xui_widget pWidget, const char* sFilter);
+XUI_API int xuiTreeSelectSetOpen(xui_widget pWidget, int bOpen);
+XUI_API int xuiTreeSelectIsOpen(xui_widget pWidget);
+XUI_API int xuiTreeSelectSetRadius(xui_widget pWidget, float fRadius);
+XUI_API float xuiTreeSelectGetRadius(xui_widget pWidget);
+XUI_API int xuiTreeSelectSetOnChange(xui_widget pWidget, xui_choice_change_proc onChange, void* pUser);
+XUI_API int xuiTreeSelectSetOnChangeOwned(xui_widget pWidget, xui_choice_change_proc onChange, void* pUser, const xui_callback_owner_t* pOwner);
+#endif
+
+#if XUI_ENABLE_DIFF_VIEW
+XUI_API xui_widget_type xuiDiffViewGetType(xui_context pContext);
+XUI_API int xuiDiffViewCreate(xui_context pContext, xui_widget* ppWidget, const xui_diff_view_desc_t* pDesc);
+XUI_API xui_widget xuiDiffViewGetListView(xui_widget pWidget);
+XUI_API int xuiDiffViewSetTexts(xui_widget pWidget, const char* sLeft, const char* sRight);
+XUI_API int xuiDiffViewSetMode(xui_widget pWidget, int iMode);
+XUI_API int xuiDiffViewGetMode(xui_widget pWidget);
+XUI_API int xuiDiffViewSetIgnoreWhitespace(xui_widget pWidget, int bIgnore);
+XUI_API int xuiDiffViewGetIgnoreWhitespace(xui_widget pWidget);
+XUI_API int xuiDiffViewGetRowCount(xui_widget pWidget);
+XUI_API int xuiDiffViewGetRow(xui_widget pWidget, int iRow, xui_diff_row_t* pRow);
+XUI_API int xuiDiffViewGetHunkCount(xui_widget pWidget);
+XUI_API int xuiDiffViewGetHunk(xui_widget pWidget, int iIndex, xui_diff_hunk_t* pHunk);
+XUI_API int xuiDiffViewGetCurrentHunk(xui_widget pWidget);
+XUI_API int xuiDiffViewGoToHunk(xui_widget pWidget, int iIndex);
+XUI_API int xuiDiffViewNextHunk(xui_widget pWidget, int bPrevious);
+XUI_API int xuiDiffViewGetSelectedRow(xui_widget pWidget);
+XUI_API int xuiDiffViewSetHorizontalOffset(xui_widget pWidget, float fOffset);
+XUI_API float xuiDiffViewGetHorizontalOffset(xui_widget pWidget);
+XUI_API int xuiDiffViewIsCoarse(xui_widget pWidget);
+XUI_API int xuiDiffViewSetOnChange(xui_widget pWidget, xui_choice_change_proc onChange, void* pUser);
+XUI_API int xuiDiffViewSetOnChangeOwned(xui_widget pWidget, xui_choice_change_proc onChange, void* pUser, const xui_callback_owner_t* pOwner);
+#endif
+
 /* 取数据网格控件类型。 */
 #if XUI_ENABLE_TABLE_GRID
 XUI_API xui_widget_type xuiTableGridGetType(xui_context pContext);
@@ -13710,6 +14231,9 @@ XUI_API int xuiPropertyGridGetToggleCount(xui_widget pWidget);
 XUI_API xui_widget_type xuiPopupGetType(xui_context pContext);
 /* 创建弹出层（锚定定位 + 关闭策略 + 焦点管理）；失败时 *ppWidget 置空。 */
 XUI_API int xuiPopupCreate(xui_context pContext, xui_widget* ppWidget, const xui_popup_desc_t* pDesc);
+/* 外框圆角（popup.radius）。0 为直角，XUI_RADIUS_CAPSULE 为胶囊。Getter 返回实例值。 */
+XUI_API int xuiPopupSetRadius(xui_widget pWidget, float fRadius);
+XUI_API float xuiPopupGetRadius(xui_widget pWidget);
 /* 注册开合变更回调；回调可销毁弹层或其上下文。 */
 XUI_API int xuiPopupSetChange(xui_widget pWidget, xui_popup_change_proc onChange, void* pUser);
 /* 注册带所有者的弹层开合回调，传入变更后的 bOpen；回调内可销毁弹层或其上下文。 */
@@ -13827,6 +14351,12 @@ XUI_API int xuiPopupGetChangeCount(xui_widget pWidget);
 XUI_API xui_widget_type xuiMenuGetType(xui_context pContext);
 /* 创建上下文菜单（支持子菜单/快捷键/勾选）；失败时将 *ppWidget 清空。 */
 XUI_API int xuiMenuCreate(xui_context pContext, xui_widget* ppWidget, const xui_menu_desc_t* pDesc);
+/* 外框圆角（menu.radius）。0 为直角，XUI_RADIUS_CAPSULE 为胶囊。Getter 返回实例值。 */
+XUI_API int xuiMenuSetRadius(xui_widget pWidget, float fRadius);
+XUI_API float xuiMenuGetRadius(xui_widget pWidget);
+/* 项目圆角（menu.item.radius）。0 为直角，XUI_RADIUS_CAPSULE 为胶囊。Getter 返回实例值。 */
+XUI_API int xuiMenuSetItemRadius(xui_widget pWidget, float fRadius);
+XUI_API float xuiMenuGetItemRadius(xui_widget pWidget);
 /* 批量设置菜单项；复制文字/快捷键，子菜单和 pUser 保持借用关系。 */
 XUI_API int xuiMenuSetItems(xui_widget pWidget, const xui_menu_item_t* pItems, int iCount);
 /* 追加菜单项；复制文字/快捷键，子菜单和 pUser 保持借用关系；运行中修改会取消当前按压并收起子菜单。 */
@@ -13959,6 +14489,9 @@ XUI_API int xuiMenuBarGetChangeCount(xui_widget pWidget);
 XUI_API xui_widget_type xuiToolbarGetType(xui_context pContext);
 /* 创建工具栏（按钮组 + 分隔线 + 溢出菜单）。 */
 XUI_API int xuiToolbarCreate(xui_context pContext, xui_widget* ppWidget, const xui_toolbar_desc_t* pDesc);
+/* 项目圆角（toolbar.item.radius）。0 为直角，XUI_RADIUS_CAPSULE 为胶囊。Getter 返回实例值。 */
+XUI_API int xuiToolbarSetItemRadius(xui_widget pWidget, float fRadius);
+XUI_API float xuiToolbarGetItemRadius(xui_widget pWidget);
 /* 注册按钮选择回调；回调可销毁 Toolbar 或其 Context。 */
 XUI_API int xuiToolbarSetSelect(xui_widget pWidget, xui_toolbar_select_proc onSelect, void* pUser);
 /* 注册带所有者的工具栏按钮选择回调，传入按钮索引和 iValue；切换型按钮先更新勾选态再通知。 */
@@ -14057,6 +14590,9 @@ XUI_API int xuiToolbarGetChangeCount(xui_widget pWidget);
 XUI_API xui_widget_type xuiStatusBarGetType(xui_context pContext);
 /* 创建状态栏（分区条目容器）。 */
 XUI_API int xuiStatusBarCreate(xui_context pContext, xui_widget* ppWidget, const xui_statusbar_desc_t* pDesc);
+/* 项目圆角（statusbar.item.radius）。0 为直角，XUI_RADIUS_CAPSULE 为胶囊。Getter 返回实例值。 */
+XUI_API int xuiStatusBarSetItemRadius(xui_widget pWidget, float fRadius);
+XUI_API float xuiStatusBarGetItemRadius(xui_widget pWidget);
 /* 注册条目点击回调。 */
 XUI_API int xuiStatusBarSetSelect(xui_widget pWidget, xui_statusbar_select_proc onSelect, void* pUser);
 /* 注册带所有者的状态栏激活回调，传入可交互条目的索引和 iValue；pUser 来自本次注册而非条目。 */
@@ -14280,6 +14816,12 @@ XUI_API xui_widget_type xuiCascaderGetType(xui_context pContext);
  * bSelectAnyLevel 时末项必须为叶子。弹层条目仅在同一项按下并抬起时提交；
  * 支持方向键、Home/End、PageUp/PageDown、F4 与 Alt+Up/Down。 */
 XUI_API int xuiCascaderCreate(xui_context pContext, xui_widget* ppWidget, const xui_cascader_desc_t* pDesc);
+/* 外框圆角（cascader.radius）。0 为直角，XUI_RADIUS_CAPSULE 为胶囊。Getter 返回实例值。 */
+XUI_API int xuiCascaderSetRadius(xui_widget pWidget, float fRadius);
+XUI_API float xuiCascaderGetRadius(xui_widget pWidget);
+/* 弹出面板圆角（cascader.popup.radius）。0 为直角，XUI_RADIUS_CAPSULE 为胶囊。Getter 返回实例值。 */
+XUI_API int xuiCascaderSetPopupRadius(xui_widget pWidget, float fRadius);
+XUI_API float xuiCascaderGetPopupRadius(xui_widget pWidget);
 /* 注册选择路径变更回调；回调在弹层关闭后触发，并允许销毁控件。 */
 XUI_API int xuiCascaderSetChange(xui_widget pWidget, xui_cascader_change_proc onChange, void* pUser);
 /* 注册带所有者的路径变更回调，传入叶节点索引、路径值数组和深度；数组仅在回调期间有效，深度为 0 时为 NULL。 */
@@ -14405,6 +14947,12 @@ XUI_API int xuiCascaderGetChangeCount(xui_widget pWidget);
 XUI_API xui_widget_type xuiColorPickerGetType(xui_context pContext);
 /* 创建颜色选择器（弹层面板含饱和度/色相/透明度/Hex/预设）。描述中的色板在创建时复制，字体为借用句柄。 */
 XUI_API int xuiColorPickerCreate(xui_context pContext, xui_widget* ppWidget, const xui_color_picker_desc_t* pDesc);
+/* 外框圆角（colorpicker.radius）。0 为直角，XUI_RADIUS_CAPSULE 为胶囊。Getter 返回实例值。 */
+XUI_API int xuiColorPickerSetRadius(xui_widget pWidget, float fRadius);
+XUI_API float xuiColorPickerGetRadius(xui_widget pWidget);
+/* 弹出面板圆角（colorpicker.popup.radius）。0 为直角，XUI_RADIUS_CAPSULE 为胶囊。Getter 返回实例值。 */
+XUI_API int xuiColorPickerSetPopupRadius(xui_widget pWidget, float fRadius);
+XUI_API float xuiColorPickerGetPopupRadius(xui_widget pWidget);
 /* 注册颜色变更回调；由用户交互触发，回调可销毁当前控件。 */
 XUI_API int xuiColorPickerSetChange(xui_widget pWidget, xui_color_picker_change_proc onChange, void* pUser);
 /* 注册带所有者的颜色变更回调，传入用户交互后的颜色值；xuiColorPickerSetColor 不触发通知。 */
@@ -14630,6 +15178,12 @@ XUI_API int xuiIconPickerGetChangeCount(xui_widget pWidget);
 XUI_API xui_widget_type xuiDatePickerGetType(xui_context pContext);
 /* 创建日期选择器（日历弹层，支持时刻与范围模式）。 */
 XUI_API int xuiDatePickerCreate(xui_context pContext, xui_widget* ppWidget, const xui_date_picker_desc_t* pDesc);
+/* 外框圆角（datepicker.radius）。0 为直角，XUI_RADIUS_CAPSULE 为胶囊。Getter 返回实例值。 */
+XUI_API int xuiDatePickerSetRadius(xui_widget pWidget, float fRadius);
+XUI_API float xuiDatePickerGetRadius(xui_widget pWidget);
+/* 弹出面板圆角（datepicker.popup.radius）。0 为直角，XUI_RADIUS_CAPSULE 为胶囊。Getter 返回实例值。 */
+XUI_API int xuiDatePickerSetPopupRadius(xui_widget pWidget, float fRadius);
+XUI_API float xuiDatePickerGetPopupRadius(xui_widget pWidget);
 /* 注册值调整中回调（翻页/选日未提交）；回调可销毁控件。 */
 XUI_API int xuiDatePickerSetChanging(xui_widget pWidget, xui_date_picker_proc onChanging, void* pUser);
 /* 注册带所有者的草稿调整回调，传入未提交的起止值和模式；单值模式的结束值为 0。 */
@@ -15578,6 +16132,9 @@ XUI_API int xuiFlowGraphGetEdgeDiagnosticCount(xui_flow_graph pGraph, const char
 XUI_API xui_widget_type xuiFlowGraphGetType(xui_context pContext);
 /* 创建流程图画布控件（渲染 + 交互）。 */
 XUI_API int xuiFlowGraphWidgetCreate(xui_context pContext, xui_widget* ppWidget, const xui_flow_graph_desc_t* pDesc);
+/* 节点圆角（flowgraph.node.radius）。0 为直角，XUI_RADIUS_CAPSULE 为胶囊。Getter 返回实例值。 */
+XUI_API int xuiFlowGraphWidgetSetNodeRadius(xui_widget pWidget, float fRadius);
+XUI_API float xuiFlowGraphWidgetGetNodeRadius(xui_widget pWidget);
 /* The canvas retains pGraph; NULL creates an owned model. bOwnGraph must be 0. */
 XUI_API int xuiFlowGraphWidgetCreateShared(xui_context pContext, xui_widget* ppWidget, const xui_flow_graph_desc_t* pDesc);
 /* 取绑定的流程图模型。 */
