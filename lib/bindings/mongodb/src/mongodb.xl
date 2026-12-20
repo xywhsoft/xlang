@@ -85,6 +85,17 @@ export class Pool
         else
             self.handle = _poolOpenApi(uri, api.nativeHandle())
         end
+        self.checkOpen()
+    end
+
+    create(Uri settings, ServerApi? api=null)
+        point version = null
+        if api != null then version = api.nativeHandle() end
+        self.handle = _uriPool(settings.nativeHandle(), version)
+        self.checkOpen()
+    end
+
+    private func checkOpen()
         string? error = _poolError(self.handle)
         if error != null then
             string message = error
@@ -153,7 +164,17 @@ export class Connection
                 connection = _openApi(uri, api.nativeHandle())
             end
         end
-        if connection == null or (pool == null and _ready(connection) == 0) then
+        self.adopt(connection, pool != null)
+    end
+
+    create(Uri settings, ServerApi? api=null)
+        point version = null
+        if api != null then version = api.nativeHandle() end
+        self.adopt(_uriConnect(settings.nativeHandle(), version), false)
+    end
+
+    private func adopt(point connection, bool pooled)
+        if connection == null or (not pooled and _ready(connection) == 0) then
             try
                 throw RuntimeError _message(connection)
             finally

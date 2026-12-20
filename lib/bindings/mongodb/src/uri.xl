@@ -1,0 +1,390 @@
+extern "xl_mongo_uri_parse" @header("mongodb_binding_abi.h") @no_raise @c_outputs(1,2,3) func _uriParse(string text) as (point,c_uint,c_uint)
+extern "xl_mongo_uri_default" @header("mongodb_binding_abi.h") @no_raise func _uriDefault() as point
+extern "xl_mongo_uri_host" @header("mongodb_binding_abi.h") @no_raise func _uriHost(string host, c_int port) as point
+extern "xl_mongo_uri_copy" @header("mongodb_binding_abi.h") @no_raise func _uriCopy(point handle) as point
+extern "xl_mongo_uri_destroy" @header("mongodb_binding_abi.h") @no_raise func _uriDestroy(point handle)
+extern "xl_mongo_uri_unescape" @header("mongodb_binding_abi.h") @no_raise func _uriUnescape(string text) as point
+extern "xl_mongo_uri_connect" @header("mongodb_binding_abi.h") @no_raise func _uriConnect(point handle, point api) as point
+extern "xl_mongo_uri_pool" @header("mongodb_binding_abi.h") @no_raise func _uriPool(point handle, point api) as point
+extern "xl_mongo_uri_policy" @header("mongodb_binding_abi.h") @no_raise func _uriPolicy(point handle) as point
+extern "xl_mongo_uri_apply_policy" @header("mongodb_binding_abi.h") @no_raise func _uriApplyPolicy(point handle, point policy) as bool
+extern "xl_mongo_uri_hosts" @header("mongodb_binding_abi.h") @no_raise func _uriHosts(point handle) as point
+extern "xl_mongo_uri_host_next" @header("mongodb_binding_abi.h") @no_raise func _uriHostNext(point item) as point
+extern "xl_mongo_uri_host_name" @header("mongodb_binding_abi.h") @no_raise func _uriHostName(point item) as string
+extern "xl_mongo_uri_host_address" @header("mongodb_binding_abi.h") @no_raise func _uriHostAddress(point item) as string
+extern "xl_mongo_uri_host_port" @header("mongodb_binding_abi.h") @no_raise func _uriHostPort(point item) as c_int
+extern "xl_mongo_uri_host_family" @header("mongodb_binding_abi.h") @no_raise func _uriHostFamily(point item) as c_int
+extern "xl_mongo_uri_get_database" @header("mongodb_binding_abi.h") @no_raise @c_result("cstring") func _uriGetDatabase(point handle) as string?
+extern "xl_mongo_uri_set_database" @header("mongodb_binding_abi.h") @no_raise func _uriSetDatabase(point handle, string value) as bool
+extern "xl_mongo_uri_get_username" @header("mongodb_binding_abi.h") @no_raise @c_result("cstring") func _uriGetUsername(point handle) as string?
+extern "xl_mongo_uri_set_username" @header("mongodb_binding_abi.h") @no_raise func _uriSetUsername(point handle, string value) as bool
+extern "xl_mongo_uri_get_password" @header("mongodb_binding_abi.h") @no_raise @c_result("cstring") func _uriGetPassword(point handle) as string?
+extern "xl_mongo_uri_set_password" @header("mongodb_binding_abi.h") @no_raise func _uriSetPassword(point handle, string value) as bool
+extern "xl_mongo_uri_get_auth_source" @header("mongodb_binding_abi.h") @no_raise @c_result("cstring") func _uriGetAuthSource(point handle) as string?
+extern "xl_mongo_uri_set_auth_source" @header("mongodb_binding_abi.h") @no_raise func _uriSetAuthSource(point handle, string value) as bool
+extern "xl_mongo_uri_get_auth_mechanism" @header("mongodb_binding_abi.h") @no_raise @c_result("cstring") func _uriGetAuthMechanism(point handle) as string?
+extern "xl_mongo_uri_set_auth_mechanism" @header("mongodb_binding_abi.h") @no_raise func _uriSetAuthMechanism(point handle, string value) as bool
+extern "xl_mongo_uri_get_appname" @header("mongodb_binding_abi.h") @no_raise @c_result("cstring") func _uriGetAppname(point handle) as string?
+extern "xl_mongo_uri_set_appname" @header("mongodb_binding_abi.h") @no_raise func _uriSetAppname(point handle, string value) as bool
+extern "xl_mongo_uri_get_server_monitoring_mode" @header("mongodb_binding_abi.h") @no_raise @c_result("cstring") func _uriGetServerMonitoringMode(point handle) as string?
+extern "xl_mongo_uri_set_server_monitoring_mode" @header("mongodb_binding_abi.h") @no_raise func _uriSetServerMonitoringMode(point handle, string value) as bool
+extern "xl_mongo_uri_get_replica_set" @header("mongodb_binding_abi.h") @no_raise @c_result("cstring") func _uriGetReplicaSet(point handle) as string?
+extern "xl_mongo_uri_get_srv_hostname" @header("mongodb_binding_abi.h") @no_raise @c_result("cstring") func _uriGetSrvHostname(point handle) as string?
+extern "xl_mongo_uri_get_srv_service_name" @header("mongodb_binding_abi.h") @no_raise @c_result("cstring") func _uriGetSrvServiceName(point handle) as string?
+extern "xl_mongo_uri_get_string" @header("mongodb_binding_abi.h") @no_raise @c_result("cstring") func _uriGetString(point handle) as string?
+extern "xl_mongo_uri_set_compressors" @header("mongodb_binding_abi.h") @no_raise func _uriSetCompressors(point handle, string value) as bool
+extern "xl_mongo_uri_tls" @header("mongodb_binding_abi.h") @no_raise func _uriTls(point handle) as bool
+extern "xl_mongo_uri_has" @header("mongodb_binding_abi.h") @no_raise func _uriHas(point handle, string key) as bool
+extern "xl_mongo_uri_get_options" @header("mongodb_binding_abi.h") @no_raise @c_result("bytes_view") func _uriGetOptions(point handle) as bytes
+extern "xl_mongo_uri_get_credentials" @header("mongodb_binding_abi.h") @no_raise @c_result("bytes_view") func _uriGetCredentials(point handle) as bytes
+extern "xl_mongo_uri_get_compressors" @header("mongodb_binding_abi.h") @no_raise @c_result("bytes_view") func _uriGetCompressors(point handle) as bytes
+extern "xl_mongo_uri_properties" @header("mongodb_binding_abi.h") @no_raise @c_result("bytes_view") func _uriProperties(point handle) as bytes
+extern "xl_mongo_uri_set_properties" @header("mongodb_binding_abi.h") @no_raise func _uriSetProperties(point handle, point data) as bool
+extern "xl_mongo_uri_is_int32" @header("mongodb_binding_abi.h") @no_raise func _uriIsInt32(string key) as bool
+extern "xl_mongo_uri_get_int32" @header("mongodb_binding_abi.h") @no_raise func _uriGetInt32(point handle, string key, c_int fallback) as c_int
+extern "xl_mongo_uri_set_int32" @header("mongodb_binding_abi.h") @no_raise func _uriSetInt32(point handle, string key, c_int value) as bool
+extern "xl_mongo_uri_is_int64" @header("mongodb_binding_abi.h") @no_raise func _uriIsInt64(string key) as bool
+extern "xl_mongo_uri_get_int64" @header("mongodb_binding_abi.h") @no_raise func _uriGetInt64(point handle, string key, int64 fallback) as int64
+extern "xl_mongo_uri_set_int64" @header("mongodb_binding_abi.h") @no_raise func _uriSetInt64(point handle, string key, int64 value) as bool
+extern "xl_mongo_uri_is_bool" @header("mongodb_binding_abi.h") @no_raise func _uriIsBool(string key) as bool
+extern "xl_mongo_uri_get_bool" @header("mongodb_binding_abi.h") @no_raise func _uriGetBool(point handle, string key, bool fallback) as bool
+extern "xl_mongo_uri_set_bool" @header("mongodb_binding_abi.h") @no_raise func _uriSetBool(point handle, string key, bool value) as bool
+extern "xl_mongo_uri_is_utf8" @header("mongodb_binding_abi.h") @no_raise func _uriIsUtf8(string key) as bool
+extern "xl_mongo_uri_optional_text" @header("mongodb_binding_abi.h") @no_raise @c_result("cstring") func _uriOptionalText(point handle, string key) as string?
+extern "xl_mongo_uri_get_utf8" @header("mongodb_binding_abi.h") @no_raise func _uriGetUtf8(point handle, string key, string fallback) as string
+extern "xl_mongo_uri_set_utf8" @header("mongodb_binding_abi.h") @no_raise func _uriSetUtf8(point handle, string key, string value) as bool
+
+export const c_uint MONGOC_DEFAULT_PORT = 27017
+export const string MONGOC_URI_APPNAME = "appname"
+export const string MONGOC_URI_AUTHMECHANISM = "authmechanism"
+export const string MONGOC_URI_AUTHMECHANISMPROPERTIES = "authmechanismproperties"
+export const string MONGOC_URI_AUTHSOURCE = "authsource"
+export const string MONGOC_URI_CANONICALIZEHOSTNAME = "canonicalizehostname"
+export const string MONGOC_URI_CONNECTTIMEOUTMS = "connecttimeoutms"
+export const string MONGOC_URI_COMPRESSORS = "compressors"
+export const string MONGOC_URI_DIRECTCONNECTION = "directconnection"
+export const string MONGOC_URI_GSSAPISERVICENAME = "gssapiservicename"
+export const string MONGOC_URI_HEARTBEATFREQUENCYMS = "heartbeatfrequencyms"
+export const string MONGOC_URI_JOURNAL = "journal"
+export const string MONGOC_URI_LOADBALANCED = "loadbalanced"
+export const string MONGOC_URI_LOCALTHRESHOLDMS = "localthresholdms"
+export const string MONGOC_URI_MAXPOOLSIZE = "maxpoolsize"
+export const string MONGOC_URI_MAXSTALENESSSECONDS = "maxstalenessseconds"
+export const string MONGOC_URI_READCONCERNLEVEL = "readconcernlevel"
+export const string MONGOC_URI_READPREFERENCE = "readpreference"
+export const string MONGOC_URI_READPREFERENCETAGS = "readpreferencetags"
+export const string MONGOC_URI_REPLICASET = "replicaset"
+export const string MONGOC_URI_RETRYREADS = "retryreads"
+export const string MONGOC_URI_RETRYWRITES = "retrywrites"
+export const string MONGOC_URI_MAXADAPTIVERETRIES = "maxadaptiveretries"
+export const string MONGOC_URI_ENABLEOVERLOADRETARGETING = "enableoverloadretargeting"
+export const string MONGOC_URI_SAFE = "safe"
+export const string MONGOC_URI_SERVERMONITORINGMODE = "servermonitoringmode"
+export const string MONGOC_URI_SERVERSELECTIONTIMEOUTMS = "serverselectiontimeoutms"
+export const string MONGOC_URI_SERVERSELECTIONTRYONCE = "serverselectiontryonce"
+export const string MONGOC_URI_SOCKETCHECKINTERVALMS = "socketcheckintervalms"
+export const string MONGOC_URI_SOCKETTIMEOUTMS = "sockettimeoutms"
+export const string MONGOC_URI_SRVSERVICENAME = "srvservicename"
+export const string MONGOC_URI_SRVMAXHOSTS = "srvmaxhosts"
+export const string MONGOC_URI_TLS = "tls"
+export const string MONGOC_URI_TLSCERTIFICATEKEYFILE = "tlscertificatekeyfile"
+export const string MONGOC_URI_TLSCERTIFICATEKEYFILEPASSWORD = "tlscertificatekeyfilepassword"
+export const string MONGOC_URI_TLSCAFILE = "tlscafile"
+export const string MONGOC_URI_TLSALLOWINVALIDCERTIFICATES = "tlsallowinvalidcertificates"
+export const string MONGOC_URI_TLSALLOWINVALIDHOSTNAMES = "tlsallowinvalidhostnames"
+export const string MONGOC_URI_TLSINSECURE = "tlsinsecure"
+export const string MONGOC_URI_TLSDISABLECERTIFICATEREVOCATIONCHECK = "tlsdisablecertificaterevocationcheck"
+export const string MONGOC_URI_TLSDISABLEOCSPENDPOINTCHECK = "tlsdisableocspendpointcheck"
+export const string MONGOC_URI_W = "w"
+export const string MONGOC_URI_WAITQUEUETIMEOUTMS = "waitqueuetimeoutms"
+export const string MONGOC_URI_WTIMEOUTMS = "wtimeoutms"
+export const string MONGOC_URI_ZLIBCOMPRESSIONLEVEL = "zlibcompressionlevel"
+export const string MONGOC_URI_SSL = "ssl"
+export const string MONGOC_URI_SSLCLIENTCERTIFICATEKEYFILE = "sslclientcertificatekeyfile"
+export const string MONGOC_URI_SSLCLIENTCERTIFICATEKEYPASSWORD = "sslclientcertificatekeypassword"
+export const string MONGOC_URI_SSLCERTIFICATEAUTHORITYFILE = "sslcertificateauthorityfile"
+export const string MONGOC_URI_SSLALLOWINVALIDCERTIFICATES = "sslallowinvalidcertificates"
+export const string MONGOC_URI_SSLALLOWINVALIDHOSTNAMES = "sslallowinvalidhostnames"
+
+// Host strings and the driver address family are copied before the URI can change.
+export class UriHost
+    string name
+    string address
+    int port
+    int family
+end
+
+export class Uri
+    private point handle
+
+    create()
+        self.handle = _uriDefault()
+        if self.handle == null then throw RuntimeError "Cannot create default MongoDB URI" end
+    end
+
+    create(string text)
+        _validate(text)
+        auto parsed, domain, code = _uriParse(text)
+        if parsed == null then
+            // The original driver diagnostic may quote the input.
+            throw ValueError "Invalid MongoDB URI (domain " + string(domain) + ", code " + string(code) + ")"
+        end
+        self.handle = parsed
+    end
+
+    create(string host, int port)
+        _validate(host)
+        if host == "" or port < 1 or port > 65535 then throw ValueError "Expected a host and port from 1 to 65535" end
+        for separator in ["/", "@", "?", "#", ","]
+            if string.indexOf(host, separator) >= 0 then throw ValueError "Expected a single host name" end
+        end
+        self.handle = _uriHost(host, c_int(port))
+        if self.handle == null then throw ValueError "Cannot create MongoDB URI for host" end
+    end
+
+    private create(Uri source)
+        self.handle = _uriCopy(source.nativeHandle())
+        if self.handle == null then throw RuntimeError "Cannot copy MongoDB URI" end
+    end
+
+    func copy() as Uri
+        return Uri(self)
+    end
+
+    destroy()
+        _uriDestroy(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _uriDestroy(old)
+    end
+
+    func nativeHandle() as point
+        if self.handle == null then throw RuntimeError "MongoDB URI is closed" end
+        return self.handle
+    end
+
+    static func unescape(string text) as string?
+        _validate(text)
+        point decoded = _uriUnescape(text)
+        if decoded == null then return null end
+        return cstring.take(decoded, _free)
+    end
+
+    func hosts() as array<UriHost>
+        array<UriHost> result = []
+        point item = _uriHosts(self.nativeHandle())
+        while item != null
+            auto host = UriHost()
+            host.name = _uriHostName(item)
+            host.address = _uriHostAddress(item)
+            host.port = int(_uriHostPort(item))
+            host.family = int(_uriHostFamily(item))
+            result.append(host)
+            item = _uriHostNext(item)
+        end
+        return result
+    end
+
+    func connect(ServerApi? api=null) as Connection
+        return Connection(self, api)
+    end
+
+    func pool(ServerApi? api=null) as Pool
+        return Pool(self, api)
+    end
+
+    func policy() as ClientPolicy
+        return ClientPolicy(null, null, null, null, null, self)
+    end
+
+    func applyPolicy(ClientPolicy policy)
+        if not _uriApplyPolicy(self.nativeHandle(), policy.nativeHandle()) then throw ValueError "Invalid MongoDB client policy" end
+    end
+
+    func tls() as bool
+        return _uriTls(self.nativeHandle())
+    end
+
+    func setCompressors(string value) as bool
+        _validate(value)
+        return _uriSetCompressors(self.nativeHandle(), value)
+    end
+
+    func mechanismProperties() as Document?
+        auto wire = _uriProperties(self.nativeHandle())
+        if wire.length == 0 then return null end
+        return Document.fromBytes(wire)
+    end
+
+    func setMechanismProperties(Document properties) as bool
+        return _uriSetProperties(self.nativeHandle(), properties.nativeHandle())
+    end
+
+    func hasOption(string key) as bool
+        _validate(key)
+        return _uriHas(self.nativeHandle(), key)
+    end
+
+    func database() as string?
+        return _uriGetDatabase(self.nativeHandle())
+    end
+
+    func setDatabase(string value) as bool
+        _validate(value)
+        return _uriSetDatabase(self.nativeHandle(), value)
+    end
+
+    func username() as string?
+        return _uriGetUsername(self.nativeHandle())
+    end
+
+    func setUsername(string value) as bool
+        _validate(value)
+        return _uriSetUsername(self.nativeHandle(), value)
+    end
+
+    func password() as string?
+        return _uriGetPassword(self.nativeHandle())
+    end
+
+    func setPassword(string value) as bool
+        _validate(value)
+        return _uriSetPassword(self.nativeHandle(), value)
+    end
+
+    func authSource() as string?
+        return _uriGetAuthSource(self.nativeHandle())
+    end
+
+    func setAuthSource(string value) as bool
+        _validate(value)
+        return _uriSetAuthSource(self.nativeHandle(), value)
+    end
+
+    func authMechanism() as string?
+        return _uriGetAuthMechanism(self.nativeHandle())
+    end
+
+    func setAuthMechanism(string value) as bool
+        _validate(value)
+        return _uriSetAuthMechanism(self.nativeHandle(), value)
+    end
+
+    func appName() as string?
+        return _uriGetAppname(self.nativeHandle())
+    end
+
+    func setAppName(string value) as bool
+        _validate(value)
+        return _uriSetAppname(self.nativeHandle(), value)
+    end
+
+    func serverMonitoringMode() as string?
+        return _uriGetServerMonitoringMode(self.nativeHandle())
+    end
+
+    func setServerMonitoringMode(string value) as bool
+        _validate(value)
+        return _uriSetServerMonitoringMode(self.nativeHandle(), value)
+    end
+
+    func replicaSet() as string?
+        return _uriGetReplicaSet(self.nativeHandle())
+    end
+
+    func srvHostname() as string?
+        return _uriGetSrvHostname(self.nativeHandle())
+    end
+
+    func srvServiceName() as string?
+        return _uriGetSrvServiceName(self.nativeHandle())
+    end
+
+    func originalString() as string?
+        return _uriGetString(self.nativeHandle())
+    end
+
+    func options() as Document
+        return Document.fromBytes(_uriGetOptions(self.nativeHandle()))
+    end
+
+    func credentials() as Document
+        return Document.fromBytes(_uriGetCredentials(self.nativeHandle()))
+    end
+
+    func compressors() as Document
+        return Document.fromBytes(_uriGetCompressors(self.nativeHandle()))
+    end
+
+    static func isInt32Option(string key) as bool
+        _validate(key)
+        return _uriIsInt32(key)
+    end
+
+    func getInt32(string key, int fallback=0) as int
+        _validate(key)
+        if fallback < -2147483648 or fallback > 2147483647 then throw ValueError "MongoDB int32 option out of range" end
+        return int(_uriGetInt32(self.nativeHandle(), key, c_int(fallback)))
+    end
+
+    func setInt32(string key, int value) as bool
+        _validate(key)
+        if value < -2147483648 or value > 2147483647 then throw ValueError "MongoDB int32 option out of range" end
+        return _uriSetInt32(self.nativeHandle(), key, c_int(value))
+    end
+
+    static func isInt64Option(string key) as bool
+        _validate(key)
+        return _uriIsInt64(key)
+    end
+
+    func getInt64(string key, int64 fallback=0) as int64
+        _validate(key)
+        return _uriGetInt64(self.nativeHandle(), key, fallback)
+    end
+
+    func setInt64(string key, int64 value) as bool
+        _validate(key)
+        return _uriSetInt64(self.nativeHandle(), key, value)
+    end
+
+    static func isBoolOption(string key) as bool
+        _validate(key)
+        return _uriIsBool(key)
+    end
+
+    func getBool(string key, bool fallback=false) as bool
+        _validate(key)
+        return _uriGetBool(self.nativeHandle(), key, fallback)
+    end
+
+    func setBool(string key, bool value) as bool
+        _validate(key)
+        return _uriSetBool(self.nativeHandle(), key, value)
+    end
+
+    static func isTextOption(string key) as bool
+        _validate(key)
+        return _uriIsUtf8(key)
+    end
+
+    func optionalText(string key) as string?
+        _validate(key)
+        return _uriOptionalText(self.nativeHandle(), key)
+    end
+
+    func getText(string key, string fallback="") as string
+        _validate(key)
+        _validate(fallback)
+        return _uriGetUtf8(self.nativeHandle(), key, fallback)
+    end
+
+    func setText(string key, string value) as bool
+        _validate(key)
+        _validate(value)
+        return _uriSetUtf8(self.nativeHandle(), key, value)
+    end
+end

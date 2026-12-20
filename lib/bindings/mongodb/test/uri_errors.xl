@@ -1,0 +1,50 @@
+import mongodb
+
+func main(...)
+    int errors = 0
+    for port in [0, 65536, -1]
+        try
+            mongodb.Uri("localhost", port)
+        catch ValueError
+            errors += 1
+        end
+    end
+    for bad in ["invalid", "mongodb://localhost:70000", "mongodb://localhost\0/ignored"]
+        try
+            mongodb.Uri(bad)
+        catch ValueError
+            errors += 1
+        end
+    end
+    auto uri = mongodb.Uri("localhost", 27017)
+    assert not uri.setBool("appname", true)
+    assert not uri.setServerMonitoringMode("bogus") and (uri.serverMonitoringMode() ?? "") == "auto"
+    try
+        uri.setInt32("connectTimeoutMS", 2147483648)
+    catch ValueError
+        errors += 1
+    end
+    try
+        uri.setText("appname", "first\0second")
+    catch ValueError
+        errors += 1
+    end
+    uri.close()
+    try
+        uri.hosts()
+    catch RuntimeError
+        errors += 1
+    end
+    try
+        uri.connect()
+    catch RuntimeError
+        errors += 1
+    end
+    try
+        uri.pool()
+    catch RuntimeError
+        errors += 1
+    end
+    assert errors == 11
+    println("MongoDB URI invalid input and closed handles ok")
+end

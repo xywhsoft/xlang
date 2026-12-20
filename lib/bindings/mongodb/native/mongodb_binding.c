@@ -146,25 +146,35 @@ API void xl_mongo_server_api_set_flag(void *handle, bool strict, bool value)
     else mongoc_server_api_deprecation_errors(handle, value);
 }
 
-API void *xl_mongo_open_api(const char *text, void *api)
+static MongoConnection *configure_api(MongoConnection *c, void *api)
 {
-    MongoConnection *c = xl_mongo_open(text);
-    if (c && c->client && !mongoc_client_set_server_api(c->client, api, &c->error)) {
+    if (api && c && c->client && !mongoc_client_set_server_api(c->client, api, &c->error)) {
         mongoc_client_destroy(c->client);
         c->client = NULL;
     }
     return c;
 }
 
-API void *xl_mongo_pool_open_api(const char *text, void *api)
+static MongoPool *configure_pool_api(MongoPool *pool, void *api)
 {
-    MongoPool *pool = xl_mongo_pool_open(text);
-    if (pool && pool->pool && !mongoc_client_pool_set_server_api(pool->pool, api, &pool->error)) {
+    if (api && pool && pool->pool && !mongoc_client_pool_set_server_api(pool->pool, api, &pool->error)) {
         mongoc_client_pool_destroy(pool->pool);
         pool->pool = NULL;
     }
     return pool;
 }
+
+API void *xl_mongo_open_api(const char *text, void *api)
+{
+    return configure_api(xl_mongo_open(text), api);
+}
+
+API void *xl_mongo_pool_open_api(const char *text, void *api)
+{
+    return configure_pool_api(xl_mongo_pool_open(text), api);
+}
+
+#include "mongodb_uri.inc"
 
 API const char *xl_mongo_library_version(bool bson)
 {

@@ -1,0 +1,51 @@
+import mongodb
+
+func main(...)
+    auto defaults = mongodb.Uri()
+    assert defaults.hosts().length == 1
+    assert defaults.hosts()[0].port == int(mongodb.MONGOC_DEFAULT_PORT)
+    assert defaults.database() == null and defaults.replicaSet() == null
+    assert defaults.username() == null and defaults.password() == null
+    assert defaults.authMechanism() == null and defaults.appName() == null
+    assert defaults.mechanismProperties() == null
+    assert (defaults.serverMonitoringMode() ?? "") == "auto" and not defaults.tls()
+    defaults.close()
+
+    string text = "mongodb://first.invalid:27018,second.invalid/stock?replicaSet=inventory&tls=true"
+    auto uri = mongodb.Uri(text)
+    auto hosts = uri.hosts()
+    assert uri.tls() and uri.srvHostname() == null and (uri.replicaSet() ?? "") == "inventory"
+    assert (uri.database() ?? "") == "stock"
+    assert mongodb.Uri.isInt32Option("ConnectTimeoutMS") and mongodb.Uri.isInt64Option("wtimeoutMS")
+    assert mongodb.Uri.isBoolOption("retryReads") and mongodb.Uri.isTextOption("appName")
+    assert not uri.hasOption("retryReads") and uri.getBool("retryReads", true)
+    assert uri.optionalText("appname") == null
+    assert uri.getText("appname", "unknown") == "unknown"
+    assert uri.getInt32("connectTimeoutMS", 39) == 39 and uri.getInt64("wtimeoutMS", 47) == 47
+    assert uri.setBool(mongodb.MONGOC_URI_RETRYREADS, false)
+    assert uri.setInt32(mongodb.MONGOC_URI_CONNECTTIMEOUTMS, 900)
+    assert uri.setInt64(mongodb.MONGOC_URI_WTIMEOUTMS, 4294967297)
+    assert uri.setText(mongodb.MONGOC_URI_APPNAME, "inventory-reader")
+    assert (uri.optionalText("appname") ?? "") == "inventory-reader"
+    assert uri.setServerMonitoringMode("poll")
+    assert uri.hasOption("retryReads") and not uri.getBool("retryReads", true)
+    assert (uri.serverMonitoringMode() ?? "") == "poll"
+    auto saved = uri.options()
+    auto copy = uri.copy()
+    assert uri.setDatabase("export") and uri.setAppName("changed")
+    assert (uri.originalString() ?? "") == text
+    uri.close()
+    assert (copy.appName() ?? "") == "inventory-reader" and (copy.database() ?? "") == "stock"
+    assert copy.getInt32("ConnectTimeoutMS") == 900 and copy.getInt64("wtimeoutMS") == 4294967297
+    assert copy.getText("APPNAME") == "inventory-reader"
+    copy.close()
+    assert saved.has("retryreads")
+    saved.close()
+    assert hosts.length == 2 and hosts[0].name == "first.invalid" and hosts[0].port == 27018
+    assert hosts[0].address == "first.invalid:27018" and hosts[1].address == "second.invalid:27017"
+    auto service = mongodb.Uri("mongodb+srv://db.example.invalid/warehouse?srvServiceName=events")
+    assert (service.srvHostname() ?? "") == "db.example.invalid" and (service.srvServiceName() ?? "") == "events"
+    assert service.hosts().length == 0 and service.tls()
+    service.close()
+    println("MongoDB URI typed options and host snapshots ok")
+end

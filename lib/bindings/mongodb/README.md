@@ -5,6 +5,16 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 `examples/aggregate.xl` groups an orders collection by category.
 `examples/bson.xl` works offline.
 
+## 配置连接地址
+
+[仓储连接配置](examples/warehouse_uri.xl)可以离线运行。它创建本机配置，设置数据库、应用名和读超时，再复制一份给日报任务使用，输出 `warehouse stock-check 1500`。不会连接服务器。
+
+- 用 `Uri()` 取得驱动默认配置，或使用 `Uri(text)`、`Uri(host, port)`。单主机形式的端口范围为 1 至 65535。完整字符串解析失败时，异常保留驱动错误域和编号，避免把输入中的敏感信息写进错误文本。使用连接字符串中的特殊字符时按 URI 规则转义，`Uri.unescape` 只解码一个已经分离的字段。
+- `hosts()` 按驱动顺序复制主机名、地址、端口和地址族。使用 SRV 时，解析阶段可读取 `srvHostname()` 和 `srvServiceName()`，主机列表可能仍为空。离线用例不执行 DNS 查询。
+- `hasOption` 区分未配置和已配置。用 `Uri.isInt32Option`、`isInt64Option`、`isBoolOption`、`isTextOption` 查询类型。读取选项时沿用驱动的缺省值语义，例如部分数值选项的零值会触发回退。`optionalText(key)` 未找到时返回 `null`。设置函数返回布尔值，调用者需检查驱动是否接受。50 个 `MONGOC_URI_*` 选项名和默认端口取自锁定头文件。
+- `copy()` 创建独立配置。`policy()` 返回可单独修改的策略副本，调用 `applyPolicy` 后生效。`options()`、`credentials()`、`compressors()` 和可空的 `mechanismProperties()` 返回独立 BSON 文档，用完后关闭。不要记录可能包含敏感信息的原始地址、密码或认证文档。
+- `originalString()` 仅返回驱动保留的原始输入。修改配置后直接调用 `settings.connect(api)` 或 `settings.pool(api)`，也可省略 Stable API 参数。配置改动只影响之后创建的对象。客户端与池创建后即可关闭配置。详见[单连接池借还和策略恢复](test/uri_clients.xl)，需通过 `XLANG_MONGODB_URI` 提供测试实例。
+
 ## Stable API 与运行库版本
 
 [服务健康检查](examples/stable_health.xl)读取环境变量 `XLANG_MONGODB_URI`，在支持 Stable API v1 的实例上发出严格模式的 `ping`。使用本仓库锁定的驱动时，成功输出为 `Stable API v1 ready 2.5.10 2.5.10`。该命令不写入数据。

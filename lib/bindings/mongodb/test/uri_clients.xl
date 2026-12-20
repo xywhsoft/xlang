@@ -1,0 +1,59 @@
+import mongodb
+
+func verify(mongodb.Connection client)
+    auto saved = client.policy()
+    try
+        assert (saved.readLevel() ?? "") == "local"
+        assert saved.majority()
+        auto result = client.command("admin", "{\"ping\":1}")
+        if not result.ok() then throw RuntimeError "MongoDB URI ping failed" end
+    finally
+        saved.close()
+    end
+end
+
+func main(...)
+    string text = env.get("XLANG_MONGODB_URI") ?? ""
+    if text == "" then throw ValueError "Provide a local MongoDB fixture" end
+    auto settings = mongodb.Uri(text)
+    auto api = mongodb.ServerApi()
+    api.setStrict(true)
+    auto policy = settings.policy()
+    policy.setReadLevel("local")
+    policy.setMajority(0)
+    settings.applyPolicy(policy)
+    policy.close()
+    assert settings.setAppName("inventory")
+    assert settings.setInt32("maxPoolSize", 1)
+    auto direct = settings.connect(api)
+    auto pool = settings.pool(api)
+    api.close()
+    settings.close()
+    try
+        verify(direct)
+        auto first = pool.tryAcquire()
+        if first == null then throw RuntimeError "Cannot lease MongoDB client" end
+        try
+            assert pool.tryAcquire() == null
+            verify(first)
+            auto alternate = first.policy()
+            alternate.setReadLevel("majority")
+            first.applyPolicy(alternate)
+            alternate.close()
+        finally
+            first.close()
+        end
+        auto second = pool.tryAcquire()
+        if second == null then throw RuntimeError "Cannot lease MongoDB client again" end
+        pool.close()
+        try
+            verify(second)
+        finally
+            second.close()
+        end
+    finally
+        direct.close()
+        pool.close()
+    end
+    println("MongoDB URI clients, pool size and policy restoration ok")
+end

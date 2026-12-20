@@ -398,6 +398,37 @@ static void test_cursor_ownership(void)
     puts("MongoDB cursor ownership ok");
 }
 
+static void test_uri_ownership(void)
+{
+    unsigned int domain = 0, code = 0;
+    void *invalid = NULL;
+    xl_mongo_uri_parse("invalid", &invalid, &domain, &code);
+    assert(!invalid && domain && code);
+    void *settings = xl_mongo_uri_host("localhost", 27017);
+    assert(settings && xl_mongo_uri_host("localhost", 0) == NULL);
+    assert(xl_mongo_uri_set_appname(settings, "stock-check"));
+    void *copy = xl_mongo_uri_copy(settings);
+    xl_mongo_uri_destroy(settings);
+    assert(copy && !strcmp(xl_mongo_uri_get_appname(copy), "stock-check"));
+    fail_next = 1;
+    assert(!xl_mongo_uri_policy(copy) && !fail_next);
+    fail_next = 1;
+    assert(!xl_mongo_uri_connect(copy, NULL) && !fail_next);
+    fail_next = 1;
+    assert(!xl_mongo_uri_pool(copy, NULL) && !fail_next);
+    void *policy = xl_mongo_uri_policy(copy);
+    assert(policy && xl_mongo_uri_apply_policy(copy, policy));
+    MongoConnection *client = xl_mongo_uri_connect(copy, NULL);
+    MongoPool *pool = xl_mongo_uri_pool(copy, NULL);
+    xl_mongo_uri_destroy(copy);
+    assert(xl_mongo_policy_valid(policy));
+    assert(client && xl_mongo_ready(client) && pool && !xl_mongo_pool_error(pool));
+    xl_mongo_policy_destroy(policy);
+    xl_mongo_pool_close(pool);
+    xl_mongo_close(client);
+    puts("MongoDB URI ownership ok");
+}
+
 static void test_server_api_ownership(void)
 {
     const char *local = "mongodb://127.0.0.1:27017";
@@ -430,6 +461,7 @@ static void test_server_api_ownership(void)
 
 int mongo_test_ownership(void)
 {
+    test_uri_ownership();
     test_server_api_ownership();
     test_cursor_ownership();
     test_session_defaults();

@@ -53,6 +53,20 @@ API void *xl_mongo_policy_new(void *connection, void *source)
     return p;
 }
 
+API void *xl_mongo_uri_policy(void *handle)
+{
+    MongoPolicy *p = calloc(1, sizeof(*p));
+    if (!p) return NULL;
+    p->prefs = mongoc_read_prefs_copy(mongoc_uri_get_read_prefs_t(handle));
+    p->read = mongoc_read_concern_copy(mongoc_uri_get_read_concern(handle));
+    p->write = mongoc_write_concern_copy(mongoc_uri_get_write_concern(handle));
+    if (!p->prefs || !p->read || !p->write) {
+        xl_mongo_policy_destroy(p);
+        return NULL;
+    }
+    return p;
+}
+
 static void install_policy(mongoc_client_t *client, MongoPolicy *p)
 {
     mongoc_client_set_read_prefs(client, p->prefs);
@@ -75,6 +89,16 @@ API bool xl_mongo_policy_valid(void *handle)
 {
     MongoPolicy *p = handle;
     return mongoc_read_prefs_is_valid(p->prefs) && mongoc_write_concern_is_valid(p->write);
+}
+
+API bool xl_mongo_uri_apply_policy(void *handle, void *policy)
+{
+    MongoPolicy *p = policy;
+    if (!xl_mongo_policy_valid(p)) return false;
+    mongoc_uri_set_read_prefs_t(handle, p->prefs);
+    mongoc_uri_set_read_concern(handle, p->read);
+    mongoc_uri_set_write_concern(handle, p->write);
+    return true;
 }
 
 API bool xl_mongo_policy_apply(void *connection, void *handle)

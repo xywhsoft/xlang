@@ -43,6 +43,9 @@ def signature(attributes, inputs, result):
     if '@c_outputs(1,2)' in attributes and result == '(c_uint,c_uint)':
         params.extend(['unsigned int*', 'unsigned int*'])
         result = ''
+    if '@c_outputs(1,2,3)' in attributes and result == '(point,c_uint,c_uint)':
+        params.extend(['void**', 'unsigned int*', 'unsigned int*'])
+        result = ''
     if '@c_outputs(-1,1,2)' in attributes and result == '(c_int,c_uint,c_uint)':
         params.extend(['unsigned int*', 'unsigned int*'])
         result = 'c_int'
@@ -218,6 +221,22 @@ def main():
         if len(expected) != 41 or expected - used != pending or used - expected:
             raise ValueError(f'Unexpected session API inventory: {sorted(expected ^ used)}')
         report.update(sessionImports=sorted(used), sessionNotImported=sorted(expected - used))
+    if 'xl_mongo_uri_parse' in checked:
+        header = sdk / 'mongoc-2.5.10/mongoc/mongoc-uri.h'
+        contents = header.read_text(encoding='utf-8')
+        expected = set(re.findall(r'\b(mongoc_uri_\w+)\(', contents))
+        imports = {key for key in driver if key.startswith('mongoc_uri_')}
+        if len(expected) != 51 or not expected <= names or imports != expected:
+            raise ValueError(f'Unexpected URI SDK inventory: {sorted(expected ^ imports)}')
+        option_names = dict(re.findall(r'^#define (MONGOC_URI_\w+) "([^"]+)"', contents, re.M))
+        exposed = dict(re.findall(r'^export const string (MONGOC_URI_\w+) = "([^"]+)"', source, re.M))
+        if len(option_names) != 50 or option_names != exposed:
+            raise ValueError('MongoDB URI option constants do not match the pinned SDK')
+        port = re.search(r'^#define MONGOC_DEFAULT_PORT (\d+)$', contents, re.M)
+        if not port or f'export const c_uint MONGOC_DEFAULT_PORT = {port.group(1)}' not in source.splitlines():
+            raise ValueError('MongoDB default port differs from SDK')
+        report.update(uriImports=sorted(imports), uriOptions=option_names,
+                      uriDefaultPort=int(port.group(1)), uriHeaderSha256=sha(header))
     if 'xl_mongo_server_api_new' in checked:
         required = {'mongoc_client_set_server_api', 'mongoc_client_pool_set_server_api',
                     'mongoc_optional_is_set', 'mongoc_optional_value'}

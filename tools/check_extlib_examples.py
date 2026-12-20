@@ -99,6 +99,7 @@ OFFLINE = {
         'languages': '1033: Sensor\n2052: 传感器',
     },
     'mongodb': {
+        'warehouse_uri': 'warehouse stock-check 1500',
         'bson': 'MongoDB BSON example ok',
         'bson_batches': '5 records in 3 batches',
         'demand_vector': 'AV-21 shortage days 3',

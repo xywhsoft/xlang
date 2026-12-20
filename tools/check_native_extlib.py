@@ -236,6 +236,12 @@ def main():
         if 'test/session_options.xl' in metadata['coverage']['tests']:
             cases.update({'examples/checkout_policy.xl': 'Checkout snapshot, majority, commit budget 1500 ms',
                           'test/session_options.xl': 'MongoDB session defaults and copies ok'})
+        if 'test/uri_options.xl' in metadata['coverage']['tests']:
+            cases.update({'test/uri_options.xl': 'MongoDB URI typed options and host snapshots ok',
+                          'test/uri_lifetime.xl': 'MongoDB URI policies and document ownership ok',
+                          'test/uri_errors.xl': 'MongoDB URI invalid input and closed handles ok',
+                          'test/uri_clients.xl': 'MongoDB URI clients, pool size and policy restoration ok',
+                          'examples/warehouse_uri.xl': 'warehouse stock-check 1500'})
         if 'test/server_api.xl' in metadata['coverage']['tests']:
             cases.update({'test/server_api.xl': 'MongoDB server API settings ok',
                           'test/library_versions.xl': 'MongoDB runtime versions ok',

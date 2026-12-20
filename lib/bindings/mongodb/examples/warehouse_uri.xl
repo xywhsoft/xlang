@@ -1,0 +1,25 @@
+import mongodb
+
+// Prepare an offline stock-check configuration. Log only the database,
+// application name and read timeout. The original URI may include secrets.
+func main(...)
+    auto settings = mongodb.Uri("localhost", 27017)
+    try
+        if not settings.setDatabase("warehouse") or not settings.setAppName("stock-check") then
+            throw ValueError "Invalid stock-check settings"
+        end
+        if not settings.setInt32(mongodb.MONGOC_URI_SOCKETTIMEOUTMS, 1500) then
+            throw ValueError "Invalid read timeout"
+        end
+        auto report = settings.copy()
+        try
+            assert report.setAppName("daily-report")
+            println(settings.database() ?? "", settings.appName() ?? "", settings.getInt32("socketTimeoutMS"))
+            assert (report.appName() ?? "") == "daily-report"
+        finally
+            report.close()
+        end
+    finally
+        settings.close()
+    end
+end

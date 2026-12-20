@@ -1,0 +1,38 @@
+import mongodb
+
+// Offline only. This URI uses synthetic fields and is never opened.
+func main(...)
+    auto uri = mongodb.Uri("localhost", 27018)
+    assert (mongodb.Uri.unescape("dock%2Ftwo") ?? "") == "dock/two"
+    assert uri.setUsername("offline") and uri.setPassword("fixture")
+    assert uri.setAuthSource("admin") and uri.setAuthMechanism("SCRAM-SHA-256")
+    assert uri.setCompressors("")
+    auto properties = mongodb.Document("{\"SERVICE_NAME\":\"test\"}")
+    assert uri.setMechanismProperties(properties)
+    properties.close()
+    auto snapshot = uri.mechanismProperties()
+    if snapshot == null then throw RuntimeError "Missing mechanism properties" end
+    auto credentials = uri.credentials()
+    auto compression = uri.compressors()
+    auto policy = uri.policy()
+    policy.setReadMode(mongodb.MONGOC_READ_SECONDARY_PREFERRED)
+    policy.setReadLevel("majority")
+    policy.setMajority(1200)
+    uri.applyPolicy(policy)
+    policy.close()
+    auto copy = uri.copy()
+    uri.close()
+    uri.close()
+    assert (copy.authMechanism() ?? "") == "SCRAM-SHA-256" and (copy.authSource() ?? "") == "admin"
+    assert (copy.username() ?? "") == "offline" and (copy.password() ?? "") == "fixture"
+    auto retained = copy.policy()
+    copy.close()
+    assert retained.majority() and (retained.readLevel() ?? "") == "majority"
+    assert retained.readMode() == mongodb.MONGOC_READ_SECONDARY_PREFERRED
+    assert snapshot.has("SERVICE_NAME") and int(credentials.size()) > 0 and int(compression.size()) == 0
+    retained.close()
+    snapshot.close()
+    credentials.close()
+    compression.close()
+    println("MongoDB URI policies and document ownership ok")
+end
