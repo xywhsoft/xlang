@@ -5,6 +5,15 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 `examples/aggregate.xl` groups an orders collection by category.
 `examples/bson.xl` works offline.
 
+## 分页读取与游标
+
+[出货单分页](examples/shipment_page.xl) 将命令回复的首批数据读入可复用的 BSON 文档。设置 `XLANG_MONGODB_URI` 后运行，预期输出含 `A-12 and B-34`。示例使用游标编号 0，只消费本地首批数据。
+
+- `db.find(...)` 返回的游标在第一次读取时执行查询。此前可调用 `setLimit`，0 表示无限制，负值表示单批，最小有符号 64 位整数会被拒绝。`setBatchSize` 设置请求的批量大小，`setMaxAwaitTimeMs` 用于支持等待的游标。用 `limit()`、`batchSize()`、`maxAwaitTimeMs()` 查看配置。
+- `more()` 表示游标可能还有数据。每次仍需检查 `next()` 的错误和空文档，或检查 `readInto()` 的错误和计数。`current()` 复制当前位置的扩展 JSON，保留副本不会阻止游标前进。`error()` 可再次读取错误码及错误文档。变更流也支持 `error()`，普通游标专用方法会拒绝变更流。
+- `clone()` 复制查询，第一次读取时重新执行，不能用于续读原位置。服务端及数据可能变化。`host()` 返回已选服务器的地址副本，无地址时返回空值。`serverId()` 未指定时为 0，`setServerId` 只接受一次非零编号。`hint` 和 `setHint` 是这两个方法的兼容别名，与查询的索引提示不同。参见[批次、复制与生命周期](test/cursor_settings.xl)。
+- `Cursor.fromCommandReply(db, reply, options)` 复制 `Document`，随后驱动接管副本。输入文档可立即关闭。对带有非零游标编号的真实回复，请使用原客户端、原会话和匹配的 `serverId`，仅交给一个游标消费。不要把复制命令回复或克隆游标当作并行消费同一服务端游标的方法。参见[本地回复](test/cursor_reply.xl)和[错误检查](test/cursor_errors.xl)。
+
 ## 自动重试事务
 
 [库存调拨](examples/restock.xl) 用一次事务从仓库扣除三件货并补到货架。运行 `xl run examples/restock.xl` 前将 `XLANG_MONGODB_URI` 指向可写的测试副本集，设置 `XLANG_MONGODB_TEST_DB` 和未占用的 `XLANG_MONGODB_TEST_COLLECTION`。范例会创建临时集合，在结束时删除它。
@@ -24,7 +33,7 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 - 普通会话默认使用因果一致性。开启快照模式后，未显式设置的因果一致性自动关闭。不能同时显式启用两者，快照会话也不能开启事务。`snapshotTime()` 返回是否已有快照、时间戳和增量。尚未选定快照时返回 `false, 0, 0`，在普通会话上调用会抛出异常。
 - `operationTime()` 返回时间戳和增量。`clusterTime()` 返回可空的独立 BSON 文档。跨会话传递时分别使用 `advanceOperationTime` 和 `advanceClusterTime`，只使用同一集群真实操作产生的时间信息。旧时间不覆盖新时间。`sessionDirty()` 和 `sessionServerId()` 用于查看服务端会话状态和固定服务器编号，0 表示未固定。
 
-会话持有客户端，关闭父句柄后仍可结束事务。选项和时钟副本可独立保留。不要并发使用同一会话。当前支持手动提交及回滚，尚未提供驱动自动重试的事务回调。
+会话持有客户端，关闭父句柄后仍可结束事务。选项和时钟副本可独立保留。不要并发使用同一会话。除手动提交及回滚外，也可使用上文的自动重试事务回调。
 
 ## 原子领取任务
 

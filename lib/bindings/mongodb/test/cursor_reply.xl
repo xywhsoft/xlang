@@ -1,0 +1,31 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Set the MongoDB URI, test database and a fresh collection name" end
+    auto db = mongodb.connect(uri)
+    string reply = "{\"ok\":1,\"cursor\":{\"id\":{\"$numberLong\":\"0\"},\"ns\":\"warehouse.parts\",\"firstBatch\":[{\"sku\":\"A-12\"},{\"sku\":\"B-34\"}]}}"
+    auto original = mongodb.Document(reply)
+    auto before = original.toBytes()
+    auto left = mongodb.Cursor.fromCommandReply(db, original)
+    auto right = mongodb.Cursor.fromCommandReply(db, original)
+    assert original.toBytes() == before
+    original.close()
+    db.close()
+    assert left.current().document == null
+    auto first = left.next()
+    assert first.ok() and string.indexOf(first.document ?? "", "A-12") >= 0
+    assert left.current().document == first.document
+    auto target = mongodb.Document()
+    assert left.readInto(target).count == 1
+    assert string.indexOf(target.toJson(), "B-34") >= 0
+    assert left.next().document == null and left.exhausted()
+    left.close()
+    assert right.next().document == first.document
+    right.close()
+    assert string.indexOf(target.toJson(), "B-34") >= 0
+    target.close()
+    println("MongoDB cursor command reply ok")
+end

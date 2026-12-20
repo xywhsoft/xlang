@@ -218,6 +218,20 @@ def main():
         if len(expected) != 41 or expected - used != pending or used - expected:
             raise ValueError(f'Unexpected session API inventory: {sorted(expected ^ used)}')
         report.update(sessionImports=sorted(used), sessionNotImported=sorted(expected - used))
+    if 'xl_mongo_cursor_from_reply' in checked:
+        header = sdk / 'mongoc-2.5.10/mongoc/mongoc-cursor.h'
+        expected = set(re.findall(r'\b(mongoc_cursor_\w+)\(', header.read_text(encoding='utf-8')))
+        aliases = {'mongoc_cursor_get_hint': 'mongoc_cursor_get_server_id',
+                   'mongoc_cursor_set_hint': 'mongoc_cursor_set_server_id'}
+        imports = {name for name in driver if name.startswith('mongoc_cursor_')}
+        if len(expected) != 20 or not expected <= names or expected - aliases.keys() != imports:
+            raise ValueError(f'Unexpected cursor SDK inventory: {sorted(expected ^ imports)}')
+        library = ctypes.CDLL(str(next(native.glob('libmongoc2.*'))))
+        exported = {name for name in expected if hasattr(library, name)}
+        if not imports <= exported:
+            raise ValueError(f'Unresolved cursor imports: {sorted(imports - exported)}')
+        report.update(cursorImports=sorted(imports), cursorExports=sorted(exported),
+                      cursorLegacyAliases=aliases, cursorHeaderSha256=sha(header))
     if 'src/monitor.xl' in sources:
         expected = {key for key in names if key.startswith('mongoc_apm_')}
         imports = {key for key in driver if key.startswith('mongoc_apm_')}

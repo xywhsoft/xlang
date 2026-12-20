@@ -323,7 +323,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.21.0', 'libusb': '2.19.0', 'pdf': '2.14.0', 'rabbitmq': '2.17.0',
                         'sciter': '2.28.0', 'webview': '2.10.0', 'mysql': '2.15.0', 'glad': '2.1.2',
-                        'imgui': '2.12.0', 'mongodb': '2.18.0', 'jieba': '2.10.0'}
+                        'imgui': '2.12.0', 'mongodb': '2.19.0', 'jieba': '2.10.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.7.0' if len(glad_extensions) == 619 else
                                     '2.4.2' if glad_extensions else '2.3.2')
@@ -396,6 +396,8 @@ def main():
                                               'test/overwrite_errors.xl', 'test/session_options.xl',
                                               'test/session_times.xl', 'test/transaction_options.xl',
                                               'examples/checkout_policy.xl', 'test/transaction_retry.xl',
+                                              'test/cursor_settings.xl', 'test/cursor_reply.xl',
+                                              'test/cursor_errors.xl', 'examples/shipment_page.xl',
                                               'test/transaction_callback.xl', 'examples/restock.xl'))
     if args.name == 'imgui':
         manifest['artifact']['xlSources'].append('src/binding.xl')

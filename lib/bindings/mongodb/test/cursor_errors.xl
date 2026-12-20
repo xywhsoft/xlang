@@ -1,0 +1,48 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Set the MongoDB URI, test database and a fresh collection name" end
+    auto db = mongodb.connect(uri)
+    auto invalid = mongodb.Document("{\"ok\":1}")
+    auto bad = mongodb.Cursor.fromCommandReply(db, invalid)
+    assert not bad.error().ok() and not bad.more()
+    bool rejected = false
+    try
+        bad.clone()
+    catch RuntimeError err
+        rejected = true
+    end
+    assert rejected
+    bad.close()
+    assert invalid.has("ok")
+    invalid.close()
+
+    auto query = db.find(name, table, "{\"$invalid\":1}")
+    auto failure = query.next()
+    auto details = query.error()
+    assert not failure.ok() and details.errorCode == failure.errorCode
+    assert details.errorDocument != null and not query.more()
+    assert query.exhausted()
+    query.close()
+    bool closed = false
+    try
+        query.current()
+    catch RuntimeError err
+        closed = true
+    end
+    assert closed
+    auto stream = db.watch(name, table, "[]", "{\"maxAwaitTimeMS\":50}")
+    bool refused = false
+    try
+        stream.setBatchSize(2)
+    catch RuntimeError err
+        refused = true
+    end
+    assert refused and stream.error().ok()
+    stream.close()
+    db.close()
+    println("MongoDB cursor diagnostics ok")
+end

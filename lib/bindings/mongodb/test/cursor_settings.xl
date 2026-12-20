@@ -1,0 +1,49 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Set the MongoDB URI, test database and a fresh collection name" end
+    auto db = mongodb.connect(uri)
+    assert db.command(name, "{\"create\":\"" + table + "\"}").ok()
+    assert db.insertMany(name, table, "[{\"_id\":1,\"sku\":\"A-12\"},{\"_id\":2,\"sku\":\"B-34\"},{\"_id\":3,\"sku\":\"C-56\"}]").ok()
+    auto client = mongodb.connect(uri)
+    auto rows = client.find(name, table, "{}", "{\"sort\":{\"_id\":1}}")
+    assert rows.more() and rows.current().document == null
+    assert rows.limit() == 0 and rows.batchSize() == 0
+    rows.setBatchSize(1)
+    assert rows.batchSize() == 1 and rows.setLimit(2) and rows.limit() == 2
+    assert not rows.setServerId(0)
+    auto first = rows.next()
+    assert first.ok() and string.indexOf(first.document ?? "", "A-12") >= 0
+    auto snapshot = rows.current()
+    assert snapshot.ok() and snapshot.document == first.document
+    auto peer = rows.host()
+    assert (peer ?? "") != "" and rows.serverId() > 0 and rows.hint() == rows.serverId()
+    assert not rows.setLimit(5)
+    auto copied = rows.clone()
+    auto pinned = client.find(name, table)
+    assert pinned.setHint(rows.serverId()) and pinned.serverId() == rows.serverId()
+    assert not pinned.setServerId(rows.serverId())
+    assert pinned.setLimit(-1) and pinned.limit() == -1
+    assert pinned.next().ok() and pinned.next().document == null
+    pinned.close()
+    client.close()
+    auto second = rows.next()
+    assert second.ok() and string.indexOf(second.document ?? "", "B-34") >= 0
+    assert rows.next().document == null and not rows.more() and rows.exhausted()
+    assert rows.current().document == null and rows.error().ok()
+    rows.close()
+    assert copied.batchSize() == 1 and copied.limit() == 2
+    assert string.indexOf(copied.next().document ?? "", "A-12") >= 0
+    copied.close()
+    assert string.indexOf(snapshot.document ?? "", "A-12") >= 0 and (peer ?? "") != ""
+    auto configured = db.find(name, table)
+    configured.setMaxAwaitTimeMs(75)
+    assert configured.maxAwaitTimeMs() == 75
+    configured.close()
+    assert db.command(name, "{\"drop\":\"" + table + "\"}").ok()
+    db.close()
+    println("MongoDB cursor settings ok")
+end

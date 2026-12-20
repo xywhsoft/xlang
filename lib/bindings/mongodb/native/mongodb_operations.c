@@ -171,6 +171,7 @@ typedef struct {
     MongoConnection *owner;
     mongoc_cursor_t *cursor;
     mongoc_change_stream_t *stream;
+    mongoc_host_list_t peer;
     bool exhausted;
 } MongoCursor;
 
@@ -287,6 +288,125 @@ API int64_t xl_mongo_cursor_id(void *handle)
 {
     MongoCursor *view = handle;
     return view->cursor ? mongoc_cursor_get_id(view->cursor) : 0;
+}
+
+API int xl_mongo_cursor_regular(void *handle)
+{
+    return ((MongoCursor *)handle)->cursor != NULL;
+}
+
+API void *xl_mongo_cursor_clone(void *handle)
+{
+    MongoCursor *view = handle;
+    MongoConnection *c = view->owner;
+    mongo_clear(c);
+    if (!view->cursor) {
+        mongo_report(c, "Cannot clone a MongoDB change stream");
+        return NULL;
+    }
+    if (mongoc_cursor_error(view->cursor, &c->error)) return NULL;
+    return mongo_cursor(c, mongoc_cursor_clone(view->cursor));
+}
+
+API void *xl_mongo_cursor_from_reply(void *handle, void *reply, const char *options)
+{
+    MongoConnection *c = handle;
+    mongo_clear(c);
+    bson_t *opts = mongo_options(c, options);
+    if (!opts) return NULL;
+    // The driver consumes the reply, including its heap-allocated BSON header.
+    bson_t *owned = bson_copy(reply);
+    if (!owned) {
+        bson_destroy(opts);
+        mongo_report(c, "Unable to copy MongoDB cursor reply");
+        return NULL;
+    }
+    mongoc_cursor_t *cursor = mongoc_cursor_new_from_command_reply_with_opts(c->client, owned, opts);
+    bson_destroy(opts);
+    return mongo_cursor(c, cursor);
+}
+
+API void *xl_mongo_cursor_current(void *handle)
+{
+    MongoCursor *view = handle;
+    mongo_clear(view->owner);
+    const bson_t *current = view->cursor ? mongoc_cursor_current(view->cursor) : NULL;
+    return current ? mongo_json(view->owner, current) : NULL;
+}
+
+API void xl_mongo_cursor_error(void *handle)
+{
+    MongoCursor *view = handle;
+    MongoConnection *c = view->owner;
+    mongo_clear(c);
+    const bson_t *reply = NULL;
+    bool failed = view->stream ? mongoc_change_stream_error_document(view->stream, &c->error, &reply)
+                               : mongoc_cursor_error_document(view->cursor, &c->error, &reply);
+    if (failed) mongo_result(c, false, reply);
+}
+
+API bool xl_mongo_cursor_more(void *handle)
+{
+    MongoCursor *view = handle;
+    return view->cursor && mongoc_cursor_more(view->cursor);
+}
+
+API const char *xl_mongo_cursor_host(void *handle)
+{
+    MongoCursor *view = handle;
+    if (!view->cursor || !mongoc_cursor_get_server_id(view->cursor)) return NULL;
+    mongoc_cursor_get_host(view->cursor, &view->peer);
+    return *view->peer.host_and_port ? view->peer.host_and_port : NULL;
+}
+
+API unsigned int xl_mongo_cursor_batch_size(void *handle)
+{
+    MongoCursor *view = handle;
+    return view->cursor ? mongoc_cursor_get_batch_size(view->cursor) : 0;
+}
+
+API void xl_mongo_cursor_set_batch_size(void *handle, unsigned int size)
+{
+    MongoCursor *view = handle;
+    if (view->cursor) mongoc_cursor_set_batch_size(view->cursor, size);
+}
+
+API int64_t xl_mongo_cursor_limit(void *handle)
+{
+    MongoCursor *view = handle;
+    return view->cursor ? mongoc_cursor_get_limit(view->cursor) : 0;
+}
+
+API bool xl_mongo_cursor_set_limit(void *handle, int64_t limit)
+{
+    MongoCursor *view = handle;
+    // A negative limit requests a single batch. The driver negates it.
+    return view->cursor && limit != INT64_MIN && mongoc_cursor_set_limit(view->cursor, limit);
+}
+
+API unsigned int xl_mongo_cursor_server_id(void *handle)
+{
+    MongoCursor *view = handle;
+    return view->cursor ? mongoc_cursor_get_server_id(view->cursor) : 0;
+}
+
+API bool xl_mongo_cursor_set_server_id(void *handle, unsigned int id)
+{
+    MongoCursor *view = handle;
+    if (!view->cursor || !id || mongoc_cursor_get_server_id(view->cursor)) return false;
+    return mongoc_cursor_set_server_id(view->cursor, id);
+}
+
+API unsigned int xl_mongo_cursor_max_await(void *handle)
+{
+    MongoCursor *view = handle;
+    return view->cursor ? mongoc_cursor_get_max_await_time_ms(view->cursor) : 0;
+}
+
+API void xl_mongo_cursor_set_max_await(void *handle, unsigned int milliseconds)
+{
+    MongoCursor *view = handle;
+    if (view->cursor) mongoc_cursor_set_max_await_time_ms(view->cursor, milliseconds);
 }
 
 API void *xl_mongo_resume_token(void *handle)

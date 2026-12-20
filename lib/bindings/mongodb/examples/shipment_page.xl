@@ -1,0 +1,27 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    if uri == "" then throw ValueError "Set the MongoDB test URI" end
+    auto db = mongodb.connect(uri)
+    // Consume a previously returned firstBatch. A zero id ends the cursor locally.
+    auto page = mongodb.Document("{\"ok\":1,\"cursor\":{\"id\":{\"$numberLong\":\"0\"},\"ns\":\"warehouse.shipments\",\"firstBatch\":[{\"sku\":\"A-12\"},{\"sku\":\"B-34\"}]}}")
+    auto cursor = mongodb.Cursor.fromCommandReply(db, page)
+    page.close()
+    db.close()
+    auto row = mongodb.Document()
+    try
+        string shipment = ""
+        while cursor.more()
+            auto status = cursor.readInto(row)
+            if not status.ok() then throw RuntimeError status.errorMessage end
+            if status.count == 0 then break end
+            if shipment != "" then shipment += " and " end
+            shipment += row.requireField("sku").asString()
+        end
+        println("Shipment", shipment)
+    finally
+        row.close()
+        cursor.close()
+    end
+end

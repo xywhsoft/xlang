@@ -280,6 +280,11 @@ def main():
             if 'test/session_options.xl' in metadata['coverage']['tests']:
                 cases.update({'test/session_times.xl': 'MongoDB session clocks ok',
                               'test/transaction_options.xl': 'MongoDB transaction options and state ok'})
+            if 'test/cursor_settings.xl' in metadata['coverage']['tests']:
+                cases.update({'test/cursor_settings.xl': 'MongoDB cursor settings ok',
+                              'test/cursor_reply.xl': 'MongoDB cursor command reply ok',
+                              'test/cursor_errors.xl': 'MongoDB cursor diagnostics ok',
+                              'examples/shipment_page.xl': 'Shipment A-12 and B-34'})
             if 'test/transaction_retry.xl' in metadata['coverage']['tests']:
                 cases.update({'test/transaction_retry.xl': 'MongoDB write conflict replay ok',
                               'test/transaction_callback.xl': 'MongoDB transaction callback unwind ok',

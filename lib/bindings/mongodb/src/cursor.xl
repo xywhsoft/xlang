@@ -11,6 +11,22 @@ extern "xl_mongo_exhausted" @no_raise func _exhausted(point cursor) as c_int
 extern "xl_mongo_resume_token" @no_raise func _token(point cursor) as point
 extern "xl_grid_find" @no_raise func _files(point bucket, string filter, string options) as point
 
+extern "xl_mongo_cursor_regular" @header("mongodb_binding_abi.h") @no_raise func _cursorRegular(point handle) as c_int
+extern "xl_mongo_cursor_clone" @header("mongodb_binding_abi.h") @no_raise func _cursorClone(point handle) as point
+extern "xl_mongo_cursor_from_reply" @header("mongodb_binding_abi.h") @no_raise func _cursorFromReply(point handle, point reply, string options) as point
+extern "xl_mongo_cursor_current" @header("mongodb_binding_abi.h") @no_raise func _cursorCurrent(point handle) as point
+extern "xl_mongo_cursor_error" @header("mongodb_binding_abi.h") @no_raise func _cursorError(point handle)
+extern "xl_mongo_cursor_more" @header("mongodb_binding_abi.h") @no_raise func _cursorMore(point handle) as bool
+extern "xl_mongo_cursor_host" @header("mongodb_binding_abi.h") @no_raise @c_result("cstring") func _cursorHost(point handle) as string?
+extern "xl_mongo_cursor_batch_size" @header("mongodb_binding_abi.h") @no_raise func _cursorBatchSize(point handle) as c_uint
+extern "xl_mongo_cursor_set_batch_size" @header("mongodb_binding_abi.h") @no_raise func _cursorSetBatchSize(point handle, c_uint size)
+extern "xl_mongo_cursor_limit" @header("mongodb_binding_abi.h") @no_raise func _cursorLimit(point handle) as int64
+extern "xl_mongo_cursor_set_limit" @header("mongodb_binding_abi.h") @no_raise func _cursorSetLimit(point handle, int64 limit) as bool
+extern "xl_mongo_cursor_server_id" @header("mongodb_binding_abi.h") @no_raise func _cursorServerId(point handle) as c_uint
+extern "xl_mongo_cursor_set_server_id" @header("mongodb_binding_abi.h") @no_raise func _cursorSetServerId(point handle, c_uint id) as bool
+extern "xl_mongo_cursor_max_await" @header("mongodb_binding_abi.h") @no_raise func _cursorMaxAwait(point handle) as c_uint
+extern "xl_mongo_cursor_set_max_await" @header("mongodb_binding_abi.h") @no_raise func _cursorSetMaxAwait(point handle, c_uint milliseconds)
+
 export class Cursor
     private point handle
 
@@ -143,6 +159,91 @@ export class Cursor
 
     func id() as int64
         return _cursorId(self.checked())
+    end
+
+    // A change stream is a distinct driver type even though it shares next().
+    private func regular() as point
+        point cursor = self.checked()
+        if _cursorRegular(cursor) == 0 then throw RuntimeError "Expected a regular MongoDB cursor" end
+        return cursor
+    end
+
+    static func fromCommandReply(Connection db, Document reply, string options="{}") as Cursor
+        _validate(options)
+        point client = db.nativeHandle()
+        auto cursor = Cursor()
+        cursor.handle = _cursorFromReply(client, reply.nativeHandle(), options)
+        if cursor.handle == null then throw RuntimeError _message(client) end
+        return cursor
+    end
+
+    func clone() as Cursor
+        point source = self.regular()
+        auto copy = Cursor()
+        copy.handle = _cursorClone(source)
+        if copy.handle == null then throw RuntimeError _message(_owner(source)) end
+        return copy
+    end
+
+    func current() as Reply
+        point cursor = self.regular()
+        auto result = Reply()
+        return _reply(result, _owner(cursor), _cursorCurrent(cursor))
+    end
+
+    func error() as Reply
+        point cursor = self.checked()
+        auto result = Reply()
+        _cursorError(cursor)
+        return _reply(result, _owner(cursor), null)
+    end
+
+    func more() as bool
+        return _cursorMore(self.regular())
+    end
+
+    func host() as string?
+        return _cursorHost(self.regular())
+    end
+
+    func batchSize() as c_uint
+        return _cursorBatchSize(self.regular())
+    end
+
+    func setBatchSize(c_uint size)
+        _cursorSetBatchSize(self.regular(), size)
+    end
+
+    func limit() as int64
+        return _cursorLimit(self.regular())
+    end
+
+    func setLimit(int64 maximum) as bool
+        return _cursorSetLimit(self.regular(), maximum)
+    end
+
+    func serverId() as c_uint
+        return _cursorServerId(self.regular())
+    end
+
+    func setServerId(c_uint id) as bool
+        return _cursorSetServerId(self.regular(), id)
+    end
+
+    func hint() as c_uint
+        return self.serverId()
+    end
+
+    func setHint(c_uint id) as bool
+        return self.setServerId(id)
+    end
+
+    func maxAwaitTimeMs() as c_uint
+        return _cursorMaxAwait(self.regular())
+    end
+
+    func setMaxAwaitTimeMs(c_uint milliseconds)
+        _cursorSetMaxAwait(self.regular(), milliseconds)
     end
 
     func exhausted() as bool

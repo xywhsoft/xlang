@@ -363,8 +363,44 @@ static void test_session_defaults(void)
     puts("MongoDB session option ownership ok");
 }
 
+static void test_cursor_ownership(void)
+{
+    MongoConnection *c = xl_mongo_open("mongodb://127.0.0.1:27017");
+    assert(c && xl_mongo_ready(c));
+    MongoCursor *original = xl_mongo_query(c, "local", "inventory", "{}", "{}");
+    assert(original && c->references == 2 && !xl_mongo_cursor_host(original));
+    assert(!xl_mongo_cursor_set_limit(original, INT64_MIN));
+    fail_next = 1;
+    assert(!xl_mongo_cursor_clone(original) && !fail_next && c->references == 2);
+    MongoCursor *copy = xl_mongo_cursor_clone(original);
+    assert(copy && c->references == 3);
+    xl_mongo_cursor_close(original);
+    const char *json = "{\"ok\":1,\"cursor\":{\"id\":{\"$numberLong\":\"0\"},\"ns\":\"local.inventory\","
+                       "\"firstBatch\":[{\"part\":\"A-12\",\"description\":\"Long document stored outside "
+                       "of the inline BSON buffer to exercise transfer into the driver\"}]}}";
+    bson_t *doc = xl_bson_parse(json, (int)strlen(json));
+    assert(doc && doc->len > 128);
+    fail_next = 1;
+    assert(!xl_mongo_cursor_from_reply(c, doc, "{}") && !fail_next && c->references == 2);
+    MongoCursor *page = xl_mongo_cursor_from_reply(c, doc, "{}");
+    assert(page && c->references == 3);
+    bson_destroy(doc);
+    xl_mongo_close(c);
+    xl_mongo_cursor_close(copy);
+    assert(c->references == 1);
+    void *row = xl_mongo_next(page);
+    void *snapshot = xl_mongo_cursor_current(page);
+    assert(row && snapshot && row != snapshot && !strcmp(row, snapshot));
+    xl_mongo_free(row);
+    xl_mongo_cursor_close(page);
+    assert(strstr(snapshot, "A-12"));
+    xl_mongo_free(snapshot);
+    puts("MongoDB cursor ownership ok");
+}
+
 int mongo_test_ownership(void)
 {
+    test_cursor_ownership();
     test_session_defaults();
     test_event_lifetime();
     test_field_branches();
