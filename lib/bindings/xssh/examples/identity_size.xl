@@ -1,0 +1,23 @@
+import "xssh" as s
+
+// 仅供离线教学和测试。样本来自 XRT private_key_fixture.h 的固定公开数据。
+func main(...) as int
+    auto text = Buffer(b"-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtz\nc2gtZWQyNTUxOQAAACAlQ7kv8QlVEUdq3INp223ckzZloRl43aFATuEGbKlVnQAA\nAJgSNFZ4EjRWeAAAAAtzc2gtZWQyNTUxOQAAACAlQ7kv8QlVEUdq3INp223ckzZl\noRl43aFATuEGbKlVnQAAAEBAQUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVpbXF1e\nXyVDuS/xCVURR2rcg2nbbdyTNmWhGXjdoUBO4QZsqVWdAAAAD2ZpeHR1cmVAZXhh\nbXBsZQECAwQFBg==\n-----END OPENSSH PRIVATE KEY-----\n")
+    auto binary = Buffer(0)
+    try
+        // 先确认工作区大小。PEM 能解码时仍需检查内部容器。
+        auto code, size = s.PrivateKey.pemSize(text)
+        assert code == s.XSSH_OK
+        println(size)
+        assert binary.resize(int(size))
+        auto status, fields = s.PrivateKey.readPem(text, binary)
+        assert status == s.XSSH_OK
+        auto checked, encrypted = s.PrivateKey.isEncrypted(binary, fields.Blob)
+        assert checked == s.XSSH_OK
+        println(fields.KeyCount, encrypted)
+    finally
+        s.KexMethod.wipe(binary)
+        s.KexMethod.wipe(text)
+    end
+    return 0
+end

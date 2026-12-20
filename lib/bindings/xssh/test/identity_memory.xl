@@ -1,0 +1,67 @@
+import "xssh" as s
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func block(int n) as Buffer
+    auto buf = Buffer(n)
+    assert buf.resize(n)
+    return buf
+end
+
+// 仅供离线教学和测试。样本来自 XRT private_key_fixture.h 的固定公开数据。
+func main(...) as int
+    auto text = Buffer(b"-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtz\nc2gtZWQyNTUxOQAAACAlQ7kv8QlVEUdq3INp223ckzZloRl43aFATuEGbKlVnQAA\nAJgSNFZ4EjRWeAAAAAtzc2gtZWQyNTUxOQAAACAlQ7kv8QlVEUdq3INp223ckzZl\noRl43aFATuEGbKlVnQAAAEBAQUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVpbXF1e\nXyVDuS/xCVURR2rcg2nbbdyTNmWhGXjdoUBO4QZsqVWdAAAAD2ZpeHR1cmVAZXhh\nbXBsZQECAwQFBg==\n-----END OPENSSH PRIVATE KEY-----\n")
+    auto binary = block(250)
+    try
+        auto a, key = s.PrivateKey.readPem(text, binary)
+        assert a == s.XSSH_OK and key.Blob.Size == 250
+        auto before = heapSnapshot()
+        assert failAfter(uint64(0))
+        try
+            for i in range(16)
+                auto b, view = s.PrivateKey.read(binary)
+                auto c, start = s.PrivateKey.publics(binary, view.Blob)
+                auto d, last, item = s.PrivateKey.nextPublic(binary, start)
+                auto e, encrypted = s.PrivateKey.isEncrypted(binary, view.Blob)
+                assert b == 0 and c == 0 and d == 0 and e == 0 and not encrypted
+                assert last.Remaining == 0 and item.Size == 51
+            end
+            assert not failureTriggered()
+        finally
+            clearFailure()
+        end
+        auto after = heapSnapshot()
+        assert before.Enabled and after.AllocCount == before.AllocCount and after.ReallocCount == before.ReallocCount
+    finally
+        s.KexMethod.wipe(binary)
+        s.KexMethod.wipe(text)
+    end
+    println("xssh OpenSSH container and iterator fault injection with no allocation passed")
+    return 0
+end

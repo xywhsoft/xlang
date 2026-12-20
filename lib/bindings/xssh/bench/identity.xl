@@ -1,0 +1,71 @@
+import "xssh" as s
+
+extern "SshSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xsshSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xsshIdentityReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    // 固定公开测试数据，所有工作区在计时前准备。
+    auto text = Buffer(b"-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtz\nc2gtZWQyNTUxOQAAACAlQ7kv8QlVEUdq3INp223ckzZloRl43aFATuEGbKlVnQAA\nAJgSNFZ4EjRWeAAAAAtzc2gtZWQyNTUxOQAAACAlQ7kv8QlVEUdq3INp223ckzZl\noRl43aFATuEGbKlVnQAAAEBAQUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVpbXF1e\nXyVDuS/xCVURR2rcg2nbbdyTNmWhGXjdoUBO4QZsqVWdAAAAD2ZpeHR1cmVAZXhh\nbXBsZQECAwQFBg==\n-----END OPENSSH PRIVATE KEY-----\n")
+    auto binary = Buffer(250)
+    try
+        assert binary.resize(250)
+        auto ready, key = s.PrivateKey.readPem(text, binary)
+        assert ready == 0
+        auto ok, cursor = s.PrivateKey.publics(binary, key.Blob)
+        assert ok == 0
+        auto before = heap()
+        auto start = now()
+        for i in range(count)
+            if scenario == 0 then
+                auto a, size = s.PrivateKey.pemSize(text)
+                assert a == 0 and size == 250
+            elseif scenario == 1 then
+                auto b, decoded = s.PrivateKey.readPem(text, binary)
+                assert b == 0 and decoded.KeyCount == 1
+            elseif scenario == 2 then
+                auto c, view = s.PrivateKey.read(binary)
+                assert c == 0 and view.KeyCount == 1
+            elseif scenario == 3 then
+                auto e, encrypted = s.PrivateKey.isEncrypted(binary, key.Blob)
+                assert e == 0 and not encrypted
+            elseif scenario == 4 then
+                auto f, first = s.PrivateKey.publics(binary, key.Blob)
+                assert f == 0 and first.Remaining == 1
+            else
+                auto h, last, item = s.PrivateKey.nextPublic(binary, cursor)
+                assert h == 0 and last.Remaining == 0 and item.Size == 51
+            end
+        end
+        auto elapsed = now() - start
+        auto after = heap()
+        println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    finally
+        s.KexMethod.wipe(binary)
+        s.KexMethod.wipe(text)
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "size" or name == "decode" or name == "read" or name == "encrypted" or name == "publics" or name == "next"
+    auto mode = c_int(name == "size" ? 0 : (name == "decode" ? 1 : (name == "read" ? 2 : (name == "encrypted" ? 3 : (name == "publics" ? 4 : 5)))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

@@ -1,0 +1,32 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+// 仅供离线教学和测试。样本来自 XRT private_key_fixture.h 的固定公开数据。
+func main(...) as int
+    auto text = Buffer(b"-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtz\nc2gtZWQyNTUxOQAAACAlQ7kv8QlVEUdq3INp223ckzZloRl43aFATuEGbKlVnQAA\nAJgSNFZ4EjRWeAAAAAtzc2gtZWQyNTUxOQAAACAlQ7kv8QlVEUdq3INp223ckzZl\noRl43aFATuEGbKlVnQAAAEBAQUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVpbXF1e\nXyVDuS/xCVURR2rcg2nbbdyTNmWhGXjdoUBO4QZsqVWdAAAAD2ZpeHR1cmVAZXhh\nbXBsZQECAwQFBg==\n-----END OPENSSH PRIVATE KEY-----\n")
+    auto binary = block(250)
+    try
+        auto a, key = s.PrivateKey.readPem(text, binary)
+        assert a == s.XSSH_OK and key.Blob.Size == 250
+        assert key.KeyCount == 1 and key.PrivateList.Size == 152
+        assert key.Cipher.Size == 4 and key.Kdf.Size == 4 and key.KdfOptions.Size == 0
+        auto b, size = s.PrivateKey.pemSize(text)
+        assert b == 0 and size == key.Blob.Size
+        auto c, fields = s.PrivateKey.read(binary)
+        assert c == 0 and fields.Blob.Offset == 0 and fields.PublicKeys.Size == 55
+        auto d, encrypted = s.PrivateKey.isEncrypted(binary, fields.Blob)
+        assert d == 0 and not encrypted
+        assert s.XSSH_PRIVATE_KEY_MAGIC == "openssh-key-v1" and s.XSSH_PRIVATE_KEY_MAGIC_SIZE == 15
+        assert s.XSSH_PRIVATE_KEY_NONE == "none" and s.XSSH_PRIVATE_KEY_PEM_LABEL == "OPENSSH PRIVATE KEY"
+    finally
+        s.KexMethod.wipe(binary)
+        s.KexMethod.wipe(text)
+    end
+    println("xssh OpenSSH PEM size, mutable workspace, container and encryption flag passed")
+    return 0
+end

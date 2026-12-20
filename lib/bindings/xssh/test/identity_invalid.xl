@@ -1,0 +1,43 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+// 仅供离线教学和测试。样本来自 XRT private_key_fixture.h 的固定公开数据。
+func main(...) as int
+    auto text = Buffer(b"-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtz\nc2gtZWQyNTUxOQAAACAlQ7kv8QlVEUdq3INp223ckzZloRl43aFATuEGbKlVnQAA\nAJgSNFZ4EjRWeAAAAAtzc2gtZWQyNTUxOQAAACAlQ7kv8QlVEUdq3INp223ckzZl\noRl43aFATuEGbKlVnQAAAEBAQUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVpbXF1e\nXyVDuS/xCVURR2rcg2nbbdyTNmWhGXjdoUBO4QZsqVWdAAAAD2ZpeHR1cmVAZXhh\nbXBsZQECAwQFBg==\n-----END OPENSSH PRIVATE KEY-----\n")
+    auto small = block(249)
+    auto malformed = Buffer(b"-----BEGIN OPENSSH PRIVATE KEY-----\nbm90IGFuIE9wZW5TU0ggY29udGFpbmVy\n-----END OPENSSH PRIVATE KEY-----\n")
+    auto target = Buffer(b"01234567890123456789012345678901")
+    try
+        auto a, none = s.PrivateKey.readPem(text, small)
+        assert a == s.XSSH_ERROR_SPACE and none.Blob.Size == 0
+        // 同一缓冲区的读写借用冲突由运行时在进入原生适配器前拒绝。
+        bool refused = false
+        try
+            auto b, bad = s.PrivateKey.readPem(text, text)
+        catch RuntimeError
+            refused = true
+        end
+        assert refused
+        auto c, size = s.PrivateKey.pemSize(text)
+        assert c == 0 and size == 250
+        auto d, missing = s.PrivateKey.readPem(text, Buffer(0))
+        assert d == s.XSSH_ERROR_SPACE and missing.Blob.Size == 0
+        auto e, blank = s.PrivateKey.readPem(malformed, target)
+        assert e == s.XSSH_ERROR_PROTOCOL and blank.Blob.Size == 0
+        assert target.toBytes() == b"\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
+        auto f, n = s.PrivateKey.pemSize(target)
+        assert f == s.XSSH_ERROR_PROTOCOL and n == 0
+    finally
+        s.KexMethod.wipe(target)
+        s.KexMethod.wipe(malformed)
+        s.KexMethod.wipe(small)
+        s.KexMethod.wipe(text)
+    end
+    println("xssh OpenSSH PEM alias, short destination and invalid decoded container wipe passed")
+    return 0
+end

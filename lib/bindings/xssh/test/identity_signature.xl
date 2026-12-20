@@ -1,0 +1,35 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+// 仅供离线教学和测试。样本来自 XRT private_key_fixture.h 的固定公开数据。
+func main(...) as int
+    auto text = Buffer(b"-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtz\nc2gtZWQyNTUxOQAAACAlQ7kv8QlVEUdq3INp223ckzZloRl43aFATuEGbKlVnQAA\nAJgSNFZ4EjRWeAAAAAtzc2gtZWQyNTUxOQAAACAlQ7kv8QlVEUdq3INp223ckzZl\noRl43aFATuEGbKlVnQAAAEBAQUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVpbXF1e\nXyVDuS/xCVURR2rcg2nbbdyTNmWhGXjdoUBO4QZsqVWdAAAAD2ZpeHR1cmVAZXhh\nbXBsZQECAwQFBg==\n-----END OPENSSH PRIVATE KEY-----\n")
+    auto binary = block(250)
+    try
+        auto a, key = s.PrivateKey.readPem(text, binary)
+        assert a == s.XSSH_OK and key.Blob.Size == 250
+        auto b, view = s.PrivateKey.readEd25519(binary, key.Blob)
+        assert b == s.XSSH_OK and view.Seed.Size == 32
+        assert view.Comment.Size == 15 and view.PublicKey.Size == 32 and view.PublicKeyBlob.Size == 51
+        auto raw = block(64)
+        auto wire = block(83)
+        assert s.PrivateKey.signEd25519(binary, view, b"xlang example", raw) == 0
+        assert raw.toBytes() == b"\xdc\x12\xbe\xf7U\x18\xa2z0\x06O:\xd5\x0d\xe6\x9f\xd0'\x8e\xc5l\xc3\x8e\xa7\x22\xffY\x17In\x93\x9e\xaf\xe6\xb2PM\x99\xa8p&\xe0d\xa6\xa7\x06= u|\xe9\xe1spH\x9c\x9f[\xa2@\x90\xcb\x1a\x04"
+        auto c, n = s.PrivateKey.writeEd25519Signature(binary, view, b"xlang example", wire)
+        assert c == 0 and n == 83
+        auto d, part = s.HostKey.readEd25519Signature(wire)
+        assert d == 0 and part.Size == 64 and part.Offset == 19
+        assert s.HostKey.verifyEd25519(b"\x00\x00\x00\x0bssh-ed25519\x00\x00\x00 %C\xb9/\xf1\x09U\x11Gj\xdc\x83i\xdbm\xdc\x936e\xa1\x19x\xdd\xa1@N\xe1\x06l\xa9U\x9d", wire.toBytes(), b"xlang example") == 0
+        assert s.HostKey.verifyEd25519(b"\x00\x00\x00\x0bssh-ed25519\x00\x00\x00 %C\xb9/\xf1\x09U\x11Gj\xdc\x83i\xdbm\xdc\x936e\xa1\x19x\xdd\xa1@N\xe1\x06l\xa9U\x9d", wire.toBytes(), b"other") == s.XSSH_ERROR_AUTHENTICATION
+    finally
+        s.KexMethod.wipe(binary)
+        s.KexMethod.wipe(text)
+    end
+    println("xssh OpenSSH Ed25519 raw signature, envelope and independent vector passed")
+    return 0
+end

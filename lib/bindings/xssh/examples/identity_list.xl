@@ -1,0 +1,32 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+// 仅供离线教学和测试。样本来自 XRT private_key_fixture.h 的固定公开数据。
+func main(...) as int
+    auto text = Buffer(b"-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtz\nc2gtZWQyNTUxOQAAACAlQ7kv8QlVEUdq3INp223ckzZloRl43aFATuEGbKlVnQAA\nAJgSNFZ4EjRWeAAAAAtzc2gtZWQyNTUxOQAAACAlQ7kv8QlVEUdq3INp223ckzZl\noRl43aFATuEGbKlVnQAAAEBAQUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVpbXF1e\nXyVDuS/xCVURR2rcg2nbbdyTNmWhGXjdoUBO4QZsqVWdAAAAD2ZpeHR1cmVAZXhh\nbXBsZQECAwQFBg==\n-----END OPENSSH PRIVATE KEY-----\n")
+    auto binary = block(250)
+    try
+        auto a, key = s.PrivateKey.readPem(text, binary)
+        assert a == s.XSSH_OK and key.Blob.Size == 250
+        // 遍历只返回公钥区间。每一步都传入最初的解码缓冲区。
+        auto b, cursor = s.PrivateKey.publics(binary, key.Blob)
+        assert b == s.XSSH_OK
+        while cursor.Remaining > 0
+            auto code, next, entry = s.PrivateKey.nextPublic(binary, cursor)
+            assert code == s.XSSH_OK
+            auto status, fields = s.HostKey.readPublicKey(binary, entry)
+            assert status == s.XSSH_OK
+            println(entry.Size, fields.Algorithm.Size)
+            cursor = next
+        end
+    finally
+        s.KexMethod.wipe(binary)
+        s.KexMethod.wipe(text)
+    end
+    return 0
+end

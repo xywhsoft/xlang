@@ -1,0 +1,29 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+// 仅供离线教学和测试。样本来自 XRT private_key_fixture.h 的固定公开数据。
+func main(...) as int
+    auto text = Buffer(b"-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtz\nc2gtZWQyNTUxOQAAACAlQ7kv8QlVEUdq3INp223ckzZloRl43aFATuEGbKlVnQAA\nAJgSNFZ4EjRWeAAAAAtzc2gtZWQyNTUxOQAAACAlQ7kv8QlVEUdq3INp223ckzZl\noRl43aFATuEGbKlVnQAAAEBAQUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVpbXF1e\nXyVDuS/xCVURR2rcg2nbbdyTNmWhGXjdoUBO4QZsqVWdAAAAD2ZpeHR1cmVAZXhh\nbXBsZQECAwQFBg==\n-----END OPENSSH PRIVATE KEY-----\n")
+    auto binary = block(250)
+    try
+        auto a, key = s.PrivateKey.readPem(text, binary)
+        assert a == s.XSSH_OK and key.Blob.Size == 250
+        auto b, view = s.PrivateKey.readEd25519(binary, key.Blob)
+        assert b == s.XSSH_OK and view.Seed.Size == 32
+        // 公共样本的签名可离线核对。实际应用须独立确认受信任的公钥。
+        auto signature = block(83)
+        auto code, used = s.PrivateKey.writeEd25519Signature(binary, view, b"xlang example", signature)
+        assert code == s.XSSH_OK
+        auto verified = s.HostKey.verifyEd25519(b"\x00\x00\x00\x0bssh-ed25519\x00\x00\x00 %C\xb9/\xf1\x09U\x11Gj\xdc\x83i\xdbm\xdc\x936e\xa1\x19x\xdd\xa1@N\xe1\x06l\xa9U\x9d", signature.toBytes(), b"xlang example")
+        println(used, verified == s.XSSH_OK)
+    finally
+        s.KexMethod.wipe(binary)
+        s.KexMethod.wipe(text)
+    end
+    return 0
+end

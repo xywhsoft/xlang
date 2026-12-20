@@ -1,0 +1,40 @@
+export const string XSSH_PRIVATE_KEY_MAGIC = "openssh-key-v1"
+export const c_uint XSSH_PRIVATE_KEY_MAGIC_SIZE = 15
+export const string XSSH_PRIVATE_KEY_NONE = "none"
+export const string XSSH_PRIVATE_KEY_PEM_LABEL = "OPENSSH PRIVATE KEY"
+
+export extern "XL6SshPrivateKeyView" struct PrivateKeyView @header("xlang_xssh_identity.h")
+    WireRange Blob
+    WireRange Cipher
+    WireRange Kdf
+    WireRange KdfOptions
+    c_uint KeyCount
+    WireRange PublicKeys
+    WireRange PrivateList
+end
+
+export extern "XL6SshPrivatePublicCursor" struct PrivatePublicCursor @header("xlang_xssh_identity.h")
+    WireRange Source
+    c_size Position
+    c_uint Remaining
+end
+
+export extern "XL6SshEd25519IdentityView" struct Ed25519IdentityView @header("xlang_xssh_identity.h")
+    WireRange PublicKeyBlob
+    WireRange Seed
+    WireRange PublicKey
+    WireRange Comment
+end
+
+export class PrivateKey
+    static extern "xl6SshPrivateKeyReadAll" @header("xlang_xssh_identity.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func read(Buffer input) as (c_int, PrivateKeyView)
+    static extern "xl6SshPrivateKeyRead" @header("xlang_xssh_identity.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func read(Buffer input, WireRange blob) as (c_int, PrivateKeyView)
+    static extern "xl6SshPrivateKeyIsEncrypted" @header("xlang_xssh_identity.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func isEncrypted(Buffer input, WireRange blob) as (c_int, bool)
+    static extern "xl6SshPrivateKeyPublicsInit" @header("xlang_xssh_identity.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func publics(Buffer input, WireRange blob) as (c_int, PrivatePublicCursor)
+    static extern "xl6SshPrivateKeyEd25519Read" @header("xlang_xssh_identity.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readEd25519(Buffer input, WireRange blob) as (c_int, Ed25519IdentityView)
+    static extern "xl6SshPrivateKeyPublicsNext" @header("xlang_xssh_identity.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3,4) func nextPublic(Buffer input, PrivatePublicCursor cursor) as (c_int, PrivatePublicCursor, WireRange)
+    static extern "xl6SshPrivateKeyPemReadSize" @header("xlang_xssh_identity.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func pemSize(Buffer text) as (c_int, c_size)
+    static extern "xl6SshPrivateKeyPemRead" @header("xlang_xssh_identity.h") @no_raise @c_span(0,"const void*","size_t") @c_span(1,"void*","size_t") @c_outputs(-1,4) func readPem(Buffer text, Buffer binary) as (c_int, PrivateKeyView)
+    static extern "xl6SshPrivateKeyEd25519Sign" @header("xlang_xssh_identity.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_bytes_view(2) @c_span(3,"void*","size_t") func signEd25519(Buffer input, Ed25519IdentityView key, bytes message, Buffer output) as c_int
+    static extern "xl6SshPrivateKeyEd25519SignatureWrite" @header("xlang_xssh_identity.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_bytes_view(2) @c_span(3,"void*","size_t") @c_outputs(-1,6) func writeEd25519Signature(Buffer input, Ed25519IdentityView key, bytes message, Buffer output) as (c_int, c_size)
+end

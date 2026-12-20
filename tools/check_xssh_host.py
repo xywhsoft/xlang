@@ -22,7 +22,7 @@ CASES = {name: f"xssh upstream {name} checks passed" for name in (
     "kex_ecdh", "kex_sha256", "kex_curve25519", "kex_curve25519_random", "kex_session", "kex_session_random", "kex_exchange", "kex_exchange_random", "auth_message", "auth_keyboard", "auth_guard",
     "auth_password", "auth_publickey", "auth_hostbased", "auth_session", "forward_message", "connection_session",
     "session_core", "session_core_random", "transport_tcp", "transport_tcp_random",
-    "session_tcp", "session_tcp_random", "session_reader")}
+    "session_tcp", "session_tcp_random", "session_reader", "private_key", "private_key_pem", "private_key_ed25519")}
 
 # The upstream fixture prints its native x64 layout and default capacity.
 CASES["channel_io"] = "channel-io=480 default-limit=2097152\n" + CASES["channel_io"]
@@ -38,7 +38,7 @@ CASES["kex_exchange_random"] = "ssh KEX exchange secure ephemeral adapter enable
 
 def fixture(case):
     section = "connection" if case.startswith(("channel_", "connection_")) or case in ("reply_queue", "channels", "forward_message") else case.split("_", 1)[0]
-    if case in ("key_text", "fingerprint") or case.startswith("known_host"):
+    if case in ("key_text", "fingerprint") or case.startswith(("known_host", "private_key")):
         section = "key"
     if case.startswith(("kexinit", "hostkey")):
         section = "kex"
@@ -90,6 +90,31 @@ int xsshTestRun(void)
 """
 
 
+PEM_PROBE = """#include "xlang_xssh_identity.h"
+#define main xsshOriginalPem
+#include "@FIXTURE@"
+#undef main
+
+int xsshTestRun(void)
+{
+    size_t size = 1;
+    unsigned char output[64];
+    XL6SshPrivateKeyView fields;
+    if (xrtGetError() || xl6SshPrivateKeyPemReadSize("bad", 3, &size) != XSSH_ERROR_PROTOCOL ||
+        size != 0 || xrtGetError()) return 1;
+    xrtSetErrorKind(XERR_STATE);
+    const xerror* prior = xrtGetError();
+    if (!prior || xl6SshPrivateKeyPemRead("bad", 3, output, sizeof(output), &fields) != XSSH_ERROR_PROTOCOL ||
+        fields.KeyCount != 0 || xrtGetError() != prior || xrtErrorKind(prior) != XERR_STATE) return 2;
+    xrtClearError();
+    memset(output, 'A', sizeof(output));
+    if (xl6SshPrivateKeyPemRead(output, sizeof(output), output, sizeof(output), &fields) != XSSH_ERROR_ARGUMENT ||
+        output[0] != 'A') return 3;
+    return xsshOriginalPem();
+}
+"""
+
+
 def check(xl, xrt, out):
     package = xl.parent / "extlibs/xssh"
     check_installed(package)
@@ -100,6 +125,8 @@ def check(xl, xrt, out):
     files = ["tests/test.h", f"{directory}/test.h", *(fixture(name) for name in CASES)]
     if "transport_tcp" in CASES:
         files.append("include/xrt/detail/wait.h")
+    if any(name.startswith("private_key") for name in CASES):
+        files.append(f"{directory}/key/private_key_fixture.h")
     source = out / "upstream"
     for path, data in read_blobs(xrt, table["revision"], files).items():
         target = source / path
@@ -115,7 +142,7 @@ def check(xl, xrt, out):
             folder.mkdir(parents=True)
             entry, peer = folder / "consumer.xl", folder / "probe.c"
             write_text(entry, ENTRY.replace("@CASE@", case))
-            template = VERIFY_PROBE if case == "hostkey_ed25519" else PROBE
+            template = {"hostkey_ed25519": VERIFY_PROBE, "private_key_pem": PEM_PROBE}.get(case, PROBE)
             probe = template.replace("@FIXTURE@", fixture(case))
             write_text(peer, probe)
             args = [entry, peer, "--inc-path", package / "include", "--inc-path", package / "vendor",
@@ -135,6 +162,10 @@ def check(xl, xrt, out):
                 required.extend((source / "tests/test.h", source / f"{directory}/test.h"))
             if case == "transport_tcp":
                 required.append(source / "include/xrt/detail/wait.h")
+            if case.startswith("private_key"):
+                required.append(source / f"{directory}/key/private_key_fixture.h")
+            if case == "private_key_pem":
+                required.append(package / "include/xlang_xssh_identity.h")
             if case == "hostkey_ed25519":
                 required.append(package / "include/xlang_xssh_hostkey.h")
             if (not report["complete"] or report.get("XLANG_PACKAGE_PATH")

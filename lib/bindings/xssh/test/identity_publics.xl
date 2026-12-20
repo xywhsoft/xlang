@@ -1,0 +1,32 @@
+import "xssh" as s
+
+// 仅供离线教学和测试。样本来自 XRT private_key_fixture.h 的固定公开数据。
+func main(...) as int
+    auto text = Buffer(b"abcopenssh-key-v1\x00\x00\x00\x00\x0aaes256-ctr\x00\x00\x00\x06bcrypt\x00\x00\x00\x04test\x00\x00\x00\x02\x00\x00\x003\x00\x00\x00\x0bssh-ed25519\x00\x00\x00 %C\xb9/\xf1\x09U\x11Gj\xdc\x83i\xdbm\xdc\x936e\xa1\x19x\xdd\xa1@N\xe1\x06l\xa9U\x9d\x00\x00\x003\x00\x00\x00\x0bssh-ed25519\x00\x00\x00 %C\xb9/\xf1\x09U\x11Gj\xdc\x83i\xdbm\xdc\x936e\xa1\x19x\xdd\xa1@N\xe1\x06l\xa9U\x9d\x00\x00\x00\x06opaquexyz")
+    try
+        s.WireRange range
+        range.Offset = 3
+        range.Size = 171
+        auto a, key = s.PrivateKey.read(text, range)
+        assert a == 0 and key.KeyCount == 2 and key.Blob.Offset == 3 and key.KdfOptions.Size == 4
+        auto b, encrypted = s.PrivateKey.isEncrypted(text, key.Blob)
+        assert b == 0 and encrypted
+        auto c, none = s.PrivateKey.readEd25519(text, key.Blob)
+        assert c == s.XSSH_ERROR_UNSUPPORTED and none.Seed.Size == 0
+        auto d, start = s.PrivateKey.publics(text, key.Blob)
+        assert d == 0 and start.Remaining == 2 and start.Source.Offset == key.PublicKeys.Offset
+        auto e, next, first = s.PrivateKey.nextPublic(text, start)
+        assert e == 0 and first.Offset == key.PublicKeys.Offset + 4 and first.Size == 51
+        assert next.Position == 55 and next.Remaining == 1 and start.Remaining == 2
+        auto f, done, second = s.PrivateKey.nextPublic(text, next)
+        assert f == 0 and second.Offset == first.Offset + 55 and done.Remaining == 0
+        auto g, atEnd, empty = s.PrivateKey.nextPublic(text, done)
+        assert g == s.XSSH_NEED_MORE and empty.Size == 0 and atEnd.Position == done.Position
+        auto h, parsed = s.HostKey.readEd25519PublicKey(text, second)
+        assert h == 0 and parsed.Size == 32
+    finally
+        s.KexMethod.wipe(text)
+    end
+    println("xssh OpenSSH encrypted metadata, two public entries and cursor end passed")
+    return 0
+end

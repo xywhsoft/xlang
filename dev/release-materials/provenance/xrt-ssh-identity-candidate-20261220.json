@@ -1,0 +1,743 @@
+{
+  "scope": "XSSH OpenSSH container, mutable PEM decoding, public key iteration and Ed25519 identity views.",
+  "revision": "0f39bb9388a6738b50f6d3b2c85fb361b9c1fc63",
+  "published": false,
+  "root": "build/xrt25/ssh19",
+  "hashFormat": "Raw local file SHA-256. Sources relative to repository, logs relative to root.",
+  "sourceSha256": {
+    "lib/bindings/xssh/README.md": "0c204dcef18dc56cc45f80cff4d4a80adb789b5e565425c0a46608e6e5603c6c",
+    "lib/bindings/xssh/bench/identity.xl": "2855345d4cc8131a19597706c008d9018e4cc8f42f7e7651b741d037f228ae58",
+    "lib/bindings/xssh/bench/reference.c": "f55d7a08c462b2027600633162eeae1f8c32e0776db031f32ee884159dfce711",
+    "lib/bindings/xssh/bench/reference.h": "b040258eb930a51d9fa834454a42bc5cbd882a94503e54a1f869a59be34258fa",
+    "lib/bindings/xssh/examples/identity_list.xl": "d04289208d2d90fe285a7e8698ac4f0ffc5d41168f5fd3d37f0a60d07d01a4b7",
+    "lib/bindings/xssh/examples/identity_sign.xl": "57960daf0c9e8f9e0fab5cfc77c749a48d4f682196c471506a90c09f77c188ee",
+    "lib/bindings/xssh/examples/identity_size.xl": "0e9ef4697b719472778e1d06cc568c49eef59716e2cab3ecc6a6ffeffaa1047a",
+    "lib/bindings/xssh/include/xlang_xssh_identity.h": "3a7f8a4f78cbfcbbc1c15b85449f8db2d314ffacb70a7ba6dbd3e75fc41ec7d9",
+    "lib/bindings/xssh/src/identity.xl": "081fee0cbf16a1476f6fc73ec677a14e20b872c09cd194cb63558836e53be88f",
+    "lib/bindings/xssh/test/identity_bounds.xl": "b3264029807256d68f9c1b9bd20be72350aab36bdd00b720ef7c32b5b11e92af",
+    "lib/bindings/xssh/test/identity_invalid.xl": "a9a885aac5545c7d77b8fec59de20b6b56caf8072af4255415c9b91d2292f737",
+    "lib/bindings/xssh/test/identity_memory.xl": "a4fede0f3e6304ac8dc0f883c62bf6061395d806bf93cc5ed492a1d4024fcba1",
+    "lib/bindings/xssh/test/identity_pem.xl": "86ea588032ce52c3a2eca9f07f7e23c1b8824459299b170f52a649e72558eefa",
+    "lib/bindings/xssh/test/identity_publics.xl": "5da78a5cbc5090a1d8e4d9f477da3bd44e7ec8e77e12ea1dfbb9b1e1b232c3eb",
+    "lib/bindings/xssh/test/identity_ranges.xl": "9d2aba25ac9936cceee2268a7a28ff6128aeb74a5242aa470a3ef743175efbc9",
+    "lib/bindings/xssh/test/identity_signature.xl": "7233d644c0d73adcb00e0895111eb72e60f866f6eeb1b5cda610c2402662eee1",
+    "lib/bindings/xssh/xlang.package.json": "c7efd594e836da370546ee5c6ead0e896a361a371bf5d188f13ee231a4ef68af",
+    "tools/check_xssh.py": "e734e780ee1e65f97a566929c0dec9e4e0d1b6c67af02f9a8f0ef55e16d403c3",
+    "tools/check_xssh_bench.py": "c5df4f9ec9232564020bee8ca10f3190a508aeb78a83bf66687d5a99f15f1a8d",
+    "tools/check_xssh_host.py": "c62b480df6ca88f3e630305b3e037ad28c4f7ae378eca575f7e015bc7327a317",
+    "tools/check_xssh_identity.py": "5b6d4e889b8a75775293e5704dddb114462997ea175f56facc8a3ff11b679610",
+    "tools/test_check_xssh.py": "7e874fe85d0408f0302f4757c51fa46e5932434c329423f450e159e26b799052"
+  },
+  "windows": {
+    "toolTests": 612,
+    "toolchain": {
+      "xl.exe": "e4ccf8b6e8613ca3a244d0081d2898dad5879594f44454100ce2e6ad20ab4545",
+      "xlc.dll": "aae2b922d5cb0dfe63f4e6e66ce843c4ad61bf8cb07ca70d3af06e831f5f5583",
+      "xl.dll": "5ffdb67c44673e444b49c70e1956ae750e507a70eff0008a3f4a563e2372da3d"
+    },
+    "provider": {
+      "native/static/libxssh_native.a": "6d3f623e0b5344d0361fc1443be71965e848ffe4ecc4afc18f1285b5e7b802f1",
+      "native/static/xlang.package.json": "5b5020bdfab34ad8dd10b283bbf958562c8e1204e974f100a4fdcb27fd1cd3ff",
+      "native/xssh_native.dll": "0e2adef593acf16763c1e32c361bd61793d2cdf5b898ad27f39254d99f40a940",
+      "upstream.json": "d85700d9ce89f9219f19076d848eb2fd7720c813b0ae2fe20cbd7de962a134c8",
+      "xlang.package.json": "b22e5eb55fb64101da8fc52abbd16cc7d94a91871fd1feb88d3986d445b85fe9"
+    },
+    "source": {
+      "cases": 10,
+      "jit": 10,
+      "standalone": 10
+    },
+    "native": {
+      "cases": 11,
+      "jit": 32,
+      "standalone": 31
+    },
+    "allUpstream": {
+      "suites": [
+        "auth_guard",
+        "auth_hostbased",
+        "auth_keyboard",
+        "auth_message",
+        "auth_password",
+        "auth_publickey",
+        "auth_session",
+        "channel_core",
+        "channel_io",
+        "channel_message",
+        "channel_pty",
+        "channel_request",
+        "channel_state",
+        "channel_window",
+        "channels",
+        "connection_message",
+        "connection_session",
+        "fingerprint",
+        "forward_message",
+        "hostkey",
+        "hostkey_ed25519",
+        "kex_curve25519",
+        "kex_curve25519_random",
+        "kex_ecdh",
+        "kex_exchange",
+        "kex_exchange_random",
+        "kex_session",
+        "kex_session_random",
+        "kex_sha256",
+        "kexinit",
+        "kexinit_random",
+        "key_text",
+        "known_host",
+        "known_host_db",
+        "known_host_hash",
+        "packet",
+        "packet_aes_gcm",
+        "packet_codec",
+        "packet_codec_random",
+        "packet_random",
+        "private_key",
+        "private_key_ed25519",
+        "private_key_pem",
+        "reply_queue",
+        "session_core",
+        "session_core_random",
+        "session_reader",
+        "session_tcp",
+        "session_tcp_random",
+        "transport_core",
+        "transport_message",
+        "transport_rekey",
+        "transport_state",
+        "transport_tcp",
+        "transport_tcp_random",
+        "wire"
+      ],
+      "linkages": [
+        "static",
+        "dynamic"
+      ],
+      "jit": 112,
+      "standalone": 112
+    },
+    "upstream": {
+      "suites": 3,
+      "linkages": [
+        "static",
+        "dynamic"
+      ],
+      "jit": 6,
+      "standalone": 6
+    },
+    "shared": {
+      "cases": [
+        "identity_signature",
+        "identity_invalid"
+      ],
+      "callsPerVariant": 2,
+      "physicalUnloads": 4
+    },
+    "repeats": {
+      "cases": [
+        "identity_pem",
+        "identity_signature",
+        "identity_invalid",
+        "identity_publics",
+        "identity_ranges",
+        "identity_memory",
+        "identity_bounds",
+        "identity_size",
+        "identity_list",
+        "identity_sign"
+      ],
+      "variants": [
+        "source",
+        "static",
+        "dynamic",
+        "auto"
+      ],
+      "runsPerVariant": 6,
+      "passed": 240
+    },
+    "benchmarks": {
+      "scope": "Looped warm measurements, 9 pairs, 1000 operations each, Windows with concurrent builds. Direct handwritten C in the same image. Allocation figures count XRT allocators only.",
+      "identity": {
+        "static": {
+          "size": {
+            "c": {
+              "medianMicroseconds": 8.950199990067631,
+              "microsecondsRange": [
+                8.354999998118728,
+                9.40160000754986
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 11.009900001226924,
+              "microsecondsRange": [
+                10.168699998757802,
+                12.751200003549457
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "decode": {
+            "c": {
+              "medianMicroseconds": 18.08520000486169,
+              "microsecondsRange": [
+                17.17189999180846,
+                19.74540000082925
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 21.63450000807643,
+              "microsecondsRange": [
+                19.817399996099994,
+                47.246100002666935
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "read": {
+            "c": {
+              "medianMicroseconds": 0.08340000931639224,
+              "microsecondsRange": [
+                0.07879998884163797,
+                0.09139999747276306
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 1.678499989793636,
+              "microsecondsRange": [
+                1.5051000082166865,
+                1.8782000115606934
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "encrypted": {
+            "c": {
+              "medianMicroseconds": 0.08700000762473792,
+              "microsecondsRange": [
+                0.08090000483207405,
+                0.0940000027185306
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 1.5589999966323376,
+              "microsecondsRange": [
+                1.1737999884644523,
+                1.6229000029852614
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "publics": {
+            "c": {
+              "medianMicroseconds": 0.08159999561030418,
+              "microsecondsRange": [
+                0.06829999620094895,
+                0.09169999975711107
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 1.4896000066073611,
+              "microsecondsRange": [
+                1.275499991606921,
+                1.6361000016331673
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "next": {
+            "c": {
+              "medianMicroseconds": 0.04889999399892986,
+              "microsecondsRange": [
+                0.047299996367655694,
+                0.054800009820610285
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 1.3930999994045123,
+              "microsecondsRange": [
+                1.1592999944696203,
+                1.4890000020386651
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          }
+        },
+        "dynamic": {
+          "size": {
+            "c": {
+              "medianMicroseconds": 8.859499997925013,
+              "microsecondsRange": [
+                8.668700000271201,
+                9.526399997412227
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 10.522900003707036,
+              "microsecondsRange": [
+                10.411900002509356,
+                11.371100001269951
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "decode": {
+            "c": {
+              "medianMicroseconds": 17.72980000532698,
+              "microsecondsRange": [
+                15.474599989829585,
+                82.8371999959927
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 20.62740000837948,
+              "microsecondsRange": [
+                19.599699997343123,
+                100.66579999693204
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "read": {
+            "c": {
+              "medianMicroseconds": 0.08670000534038991,
+              "microsecondsRange": [
+                0.06849999772384763,
+                0.09500001033302397
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 1.654799998505041,
+              "microsecondsRange": [
+                1.5444999880855903,
+                1.7674999980954453
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "encrypted": {
+            "c": {
+              "medianMicroseconds": 0.0847999908728525,
+              "microsecondsRange": [
+                0.08010001329239458,
+                0.09320001117885113
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 1.4287999947555363,
+              "microsecondsRange": [
+                1.3182999973651022,
+                1.708600000711158
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "publics": {
+            "c": {
+              "medianMicroseconds": 0.07999999797903001,
+              "microsecondsRange": [
+                0.07090000144671649,
+                0.09770000178832561
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 1.5159000031417236,
+              "microsecondsRange": [
+                1.342200004728511,
+                1.6525000100955367
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "next": {
+            "c": {
+              "medianMicroseconds": 0.051300012273713946,
+              "microsecondsRange": [
+                0.04530001024249941,
+                0.05489999603014439
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 1.4308999961940572,
+              "microsecondsRange": [
+                1.336699991952628,
+                1.6176000062841922
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          }
+        }
+      }
+    },
+    "suite": {
+      "xlFiles": {
+        "examples": 607,
+        "test": 925,
+        "bench": 158,
+        "src": 161
+      },
+      "checkedExamples": 607,
+      "sampleJitAndStandalone": 25
+    }
+  },
+  "bindings": {
+    "functions": 511,
+    "unmapped": 75,
+    "constants": 396,
+    "overloads": 800,
+    "records": [
+      "xsshaesgcm",
+      "xsshauthbanner",
+      "xsshauthevent",
+      "xsshauthexhaustion",
+      "xsshauthfailure",
+      "xsshauthguard",
+      "xsshauthguarddecision",
+      "xsshauthguardpolicy",
+      "xsshauthhostbased",
+      "xsshauthkeyboard",
+      "xsshauthkeyboardchallenge",
+      "xsshauthkeyboardprompt",
+      "xsshauthkeyboardresponses",
+      "xsshauthpassword",
+      "xsshauthpasswordprompt",
+      "xsshauthpublickey",
+      "xsshauthpublickeyok",
+      "xsshauthrequest",
+      "xsshauthsession",
+      "xsshauthsessionevent",
+      "xsshauthsessionpacket",
+      "xsshauthsessionphase",
+      "xsshchanneladjust",
+      "xsshchannelconfirmation",
+      "xsshchannelcore",
+      "xsshchannelcorephase",
+      "xsshchanneldata",
+      "xsshchannelenv",
+      "xsshchannelexitsignal",
+      "xsshchannelextendeddata",
+      "xsshchannelioconfig",
+      "xsshchanneliopending",
+      "xsshchanneliostream",
+      "xsshchannelopen",
+      "xsshchannelopenfailure",
+      "xsshchannelpty",
+      "xsshchannelrequest",
+      "xsshchannelsconfig",
+      "xsshchannelstate",
+      "xsshchannelwindow",
+      "xsshchannelwindowchange",
+      "xsshcode",
+      "xsshconnectionmessage",
+      "xsshconnectionpacket",
+      "xsshconnectionpacketkind",
+      "xsshconnectionqueueaction",
+      "xsshconnectionsession",
+      "xsshdebug",
+      "xsshdisconnect",
+      "xsshdisconnectreason",
+      "xsshecdhinit",
+      "xsshecdhreply",
+      "xsshed25519identity",
+      "xsshextension",
+      "xsshextinfo",
+      "xsshglobalrequest",
+      "xsshignore",
+      "xsshkexexchange",
+      "xsshkexexchangepending",
+      "xsshkexexchangephase",
+      "xsshkexfeatures",
+      "xsshkexhashsha256",
+      "xsshkexinit",
+      "xsshkexinitconfig",
+      "xsshkexnegotiation",
+      "xsshkexsession",
+      "xsshkexsessionevent",
+      "xsshkexsessionpacket",
+      "xsshkexsessionphase",
+      "xsshkextranscript",
+      "xsshknownhostcheck",
+      "xsshknownhostdb",
+      "xsshknownhostdbflag",
+      "xsshknownhostentry",
+      "xsshknownhostline",
+      "xsshknownhostmarker",
+      "xsshknownhostmatch",
+      "xsshknownhosttrust",
+      "xsshopensshkeyline",
+      "xsshopensshprivatekey",
+      "xsshpacketcodec",
+      "xsshpacketmode",
+      "xsshpacketneed",
+      "xsshpacketview",
+      "xsshprivatekeypublics",
+      "xsshpublickey",
+      "xsshreader",
+      "xsshrekeycounter",
+      "xsshrekeydecision",
+      "xsshrekeypolicy",
+      "xsshrekeystate",
+      "xsshrole",
+      "xsshservice",
+      "xsshsessionaction",
+      "xsshsessioncore",
+      "xsshsessionmessage",
+      "xsshsessionpacket",
+      "xsshsessionpacketkind",
+      "xsshsessionphase",
+      "xsshsessionreader",
+      "xsshsessionreaderstate",
+      "xsshsessiontcp",
+      "xsshsessiontcpconfig",
+      "xsshsessiontcppacket",
+      "xsshsignature",
+      "xsshtcpipforward",
+      "xsshtcpipopen",
+      "xsshterminalmode",
+      "xsshterminalmodes",
+      "xsshtransportaction",
+      "xsshtransportcore",
+      "xsshtransportdirection",
+      "xsshtransportkexrules",
+      "xsshtransportpacketkind",
+      "xsshtransportpending",
+      "xsshtransportphase",
+      "xsshtransportstate",
+      "xsshtransporttcp",
+      "xsshtransporttcpconfig",
+      "xsshtransporttcppending",
+      "xsshwriter"
+    ]
+  },
+  "linux": {
+    "tools": [
+      "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "c3f8839c3015a8a3adf89612b5936d29adea86140cf3fee75d120e0c61d42809",
+      "a8eb4817c49f1d6423f61d932df32b60067c13d8ec485dc948af6ffae67f7dd3"
+    ],
+    "providerManifestSha256": "498ff79be8e6476c243cac00490b07e491a803cd9404623ba889717d99727394",
+    "cases": {
+      "source/identity_signature": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "a4171c74ad1521b9b200ba7f91e02345e39e347ec1e8678cc8643d2292207c9d"
+      },
+      "source/identity_pem": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "d1d2e595d243c5d842b130adaeb621f54a485ead677730b08fc106eaccf9e8d0"
+      },
+      "source/identity_invalid": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "71e137e1c2d477d0413adf5741bc6b699eb3e1b9a9f23684284a6b4b6e6de0f7"
+      },
+      "source/identity_publics": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "fa33b35c2394d8a8e4bdb62b86dfb895e04591fb9a56d470f763073fe7d521d3"
+      },
+      "source/identity_ranges": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "36469367b346dcf085b0cdc733775f56dfb23da538b4212a389ce04d65dbfac1"
+      },
+      "source/identity_memory": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "af9a86ed0c184f9ff411e25a3be7f26122e9f31574466c772f407fbc006c5240"
+      },
+      "source/identity_bounds": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "ff6de3a8ab165aa878b8544dc6e9018e2f7a0ba0112b9e5a74cc7ae0792123fe"
+      },
+      "source/identity_list": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "171ffdcaf749eb8af4b6ecb38e9f4b447a144bd9b0a8b1ace30356a6f6a2a5b3"
+      },
+      "source/identity_size": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "43afcc06e0b41f93ffb8cffaa3af7a9b9a46c10bcc29763924d554b728a02b04"
+      },
+      "source/identity_sign": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "f05cc4d459bce9fea8100ef73364471f6fac13d1db462d4067de840dea417a1f"
+      },
+      "native/identity_pem": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "ce930e0fccd426f14f1e81bff1ea44aa4539c3f380c98a28ad38b796b34092b8"
+      },
+      "native/identity_signature": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "72ffb3b6bc303efd1d3fb907b7c08e1f7f6226e761bee68eba1a1b1e45f5416c"
+      },
+      "native/identity_invalid": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "c50f996bf87a3ee3cc9571cf0c9209b8528391b5da691b902161c66ea7f12c92"
+      },
+      "native/identity_publics": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "25b7fd9cc81667123fb83abd0b75623f9fb9c576a20314093e6471ad56fe3e5e"
+      },
+      "native/identity_ranges": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "8d3ea4e3ecf56e99eb2bd213077390519caf66f2d9d446f98b395f21952f4d4f"
+      },
+      "native/identity_memory": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "b0e36a3c242251b3bd7dc08bfdc88c72d1bb9c4ccf25856bece418c41fa29c09"
+      },
+      "native/identity_size": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "821056fc2240f0020385ce69bb7cca6810e5e3ff0c8d201c82778ef35eb3ff09"
+      },
+      "native/identity_bounds": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "46bf2183b4fb5ddc3531743c14c77de092a433b9406b3a62c0087650f51853c4"
+      },
+      "native/native_binding_contract": {
+        "jit": 2,
+        "standalone": 1,
+        "reportSha256": "e1724933299c746457ea7dc1ec1234c54c28364f2ce48b476049f341f24e9814"
+      },
+      "native/identity_list": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "467029f704a18ea4652ee872a4f50b4c3c68c5a62e10b57a0a66d105d37cd993"
+      },
+      "native/identity_sign": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "abdc304521c039748e3db71e1f3da1da5b72d3e624c0b9d7015655ef3a752250"
+      }
+    },
+    "qualified": {
+      "jit": 42,
+      "standalone": 41
+    },
+    "shared": {
+      "physicalUnloads": 4,
+      "callsPerVariant": 2,
+      "reportSha256": {
+        "identity_signature": "94ff56ad703eb4f0bbda2b547352e630ec2b7d93d1959ffba1dac5fedd07e7f1",
+        "identity_invalid": "7ce1e7eda4917f62d55be5632ed29a493a4ea67649c58b1e470dc228fc2e78ad"
+      }
+    }
+  },
+  "evidenceSha256": {
+    "focused_audit_next.py": "5ab32a38cfb96e478312050406e7305f1eecf4e53d0b101f970a1f4c76a7c3d7",
+    "qualify29.py": "ede4f58be9703c0fc97fc19799b4bc9ead10bb679911dbd015b999074619f3a8",
+    "repeat29.py": "ab6c901c2627e62ffc69310ad52870828f21b2b97b421db433108f45ae33c14b",
+    "rolling.py": "8b147c393f3cce136dd0eaa3f8bb0f1976d817c48251cc498b246b35c33da47e",
+    "stage29.py": "bb64284e2ec30f7929fe05956997e00c7e4fba9b223c255735a572777aa079d8",
+    "v29-bench-dynamic-identity.log": "fc4c6063d9a24d583e30f45d25b27591846e8b3b6de4a971cddf1f96441bf9ab",
+    "v29-bench-static-identity.log": "1dfe06fec986f1aa166772bb5d52c5605472d77ba44617466824ac57adaa4581",
+    "v29-host.log": "c2f08d15f70002b4a855cdb2d059b558a39abb07ba4ad5715f24f5fa4d9113dc",
+    "v29-native.log": "67c6f8f6a1a6eb455a8a348677a3ae38cf5d42a5b25c0866e731c1bfe9c83d42",
+    "v29-shared.log": "05ed92ee25280ab583bd4b0142e04ffb87d3a6fceae1a54585574b54d5ff9d4f",
+    "v29-source.log": "1fdaba3438a67b5833c5e6d174724c786529b188255352acefb23aaeca0ee92a",
+    "v29-stage.log": "07709503134715829230673cf647e5345ecf4256d6e8b56b6ad48dbf4e3fc4ae",
+    "v29-test.log": "af043bac30da4764f40f5545c2b4505ab05f55446ebe21d40c95dd0181770e6d",
+    "v29/all-host.log": "869a491458b403340a5a203c3a0140bb6d112529c3752249a4d78507f5987a64",
+    "v29/all-host/report.json": "c1200dc97466ef8d1f75381b48255710344f3de3eff77a32c9fe6b3ce3d49374",
+    "v29/all-native/audit/report.json": "7565b00933d81d0ad6bfafd67298995a056f24d1b254123b014231cd849758b5",
+    "v29/all-source/audit/report.json": "7565b00933d81d0ad6bfafd67298995a056f24d1b254123b014231cd849758b5",
+    "v29/bench/identity/dynamic/decode/report.json": "b8bff9fc65f7682ec60730c7983edf4d5ccfbf3cc6abb26203fd26d6b2db3316",
+    "v29/bench/identity/dynamic/decode/samples.jsonl": "e23db9ed5cc75e97ddd009b9d423f1f0ee7fedd77d92f94180362b92e01c3075",
+    "v29/bench/identity/dynamic/encrypted/report.json": "5dd2e88251a7805d95063710547612630db36314be909fe3abac7407a7313ad7",
+    "v29/bench/identity/dynamic/encrypted/samples.jsonl": "6d2aba1fb5d5aac3d866287363846f8a431519cd8e236d97fa66fd7edbaa7b19",
+    "v29/bench/identity/dynamic/inputs.json": "ced7f32b7c69a37345b10e103fa1f8322c1b24644d2ffdd731260f89450c4024",
+    "v29/bench/identity/dynamic/next/report.json": "98e3c4be7e795b25ec863bdb357774a7011598ae808b801cfc520fa53dfda9a9",
+    "v29/bench/identity/dynamic/next/samples.jsonl": "72720c355c733795923cbdb78a22261925d9c27c4c98e2e116ac991dc5606931",
+    "v29/bench/identity/dynamic/publics/report.json": "e9f15e0b5177adab7886f994e416f6207ceca93b45f81dcbec046a38c46cf9b1",
+    "v29/bench/identity/dynamic/publics/samples.jsonl": "581746a1c666290b374446239d501a45c9e9c30cc9aa701e145b4127fb89d181",
+    "v29/bench/identity/dynamic/read/report.json": "c5c13a00087d5afce640488621628d677fbea904fee58d6e7fdbe7f0dafeecbe",
+    "v29/bench/identity/dynamic/read/samples.jsonl": "e61a59266933081991bcecc4c9ce737362ec56378d4e77b6fcbbd0923ecc8f01",
+    "v29/bench/identity/dynamic/size/report.json": "fce543128076496ad684f8c6055ec95407d73bdd9dd96f38f4b2b0fc3d476337",
+    "v29/bench/identity/dynamic/size/samples.jsonl": "d5cf972d4077d187091637e7d66089676fd81d23c5a367ba4742f0c26ac79eaa",
+    "v29/bench/identity/static/decode/report.json": "506f1ed6cb3ac224d59354956531c927f6620fcc820fccdd9c3b3f5f84bc1eb2",
+    "v29/bench/identity/static/decode/samples.jsonl": "8abf9e56067cac03f20a89634e02a508f3fe548fb2170d3a740ffa297c91afc8",
+    "v29/bench/identity/static/encrypted/report.json": "14d7a1748474f2a0b2953f38410e5956ac0ca880ece986c71b71886ebb05a928",
+    "v29/bench/identity/static/encrypted/samples.jsonl": "6f7cc90674d6d1d11c95e6a2ec0d1aa8e6363166d6815fa1a6ead424c564ddc4",
+    "v29/bench/identity/static/inputs.json": "6421f72e937885dab82d54d44926323ac0587f22244230a17eb938c64b0331f8",
+    "v29/bench/identity/static/next/report.json": "98d74fda8f203fa3504565ab75f7649eccfbf2f7f35d62360a69a99e03aa2ed3",
+    "v29/bench/identity/static/next/samples.jsonl": "db6ff5ea1b42c34183303aa49c6327b4ca0608a9246e0f2c37ae95da96f2c490",
+    "v29/bench/identity/static/publics/report.json": "a821253270c8e0d8fb84ec1dd0e103f02c2eaff396523798e092fea2616164e3",
+    "v29/bench/identity/static/publics/samples.jsonl": "e9bf722bd62ce867cc43fab45c420c09292f2a5d4e9c644bae34b65e338015c1",
+    "v29/bench/identity/static/read/report.json": "3e1d57bfd03210930eccadf6f24762d05722bdff91332503e1e82dc2d8f2b233",
+    "v29/bench/identity/static/read/samples.jsonl": "797bc2b54073c69dddd317c5bc9b0e19590bc380776c9d48c6bd34ba7ba44120",
+    "v29/bench/identity/static/size/report.json": "502380245857a16162479e3a82a569c03016ba0547789e3aafbf9d97b60ce26c",
+    "v29/bench/identity/static/size/samples.jsonl": "916bc253f0b3a23352b8505bcc9be7b316599f27e599bad6b8bafa747465b851",
+    "v29/final-examples.log": "91e3fd798554daac47b73ec5dca42f7a5f82be8fe8ef9f417c2942e4cd33ed72",
+    "v29/final-packages/report.json": "54af8960d6553768c31faa4f9272cce8a01397160196d540e5d4e19beeb7e2fa",
+    "v29/final-samples.log": "c4b047ba2a6174436c68bec847b1d73b35a9b9a14a1d929880cc97c50466b111",
+    "v29/final-samples/report.json": "2392f1f813665e047f0edf74a07009649fa3eadd57aeff57e807cafcb55c9760",
+    "v29/focused-native-audit.log": "d0e507806d09034711591bfa4a00bedddf0286fb8a6db19af461d696fa3bb415",
+    "v29/focused-source-audit.log": "cfc39e78cab85d5142e190fa3c7aa7606656f9ced79b90e586a519516cc957bd",
+    "v29/host/report.json": "69ef585d01f310150d03ed2eba9dd0926cefc47269363f49f86fe028272edc8a",
+    "v29/linux/boot.py": "4df2ef4e8820398f623919a5aa7efbce65639f23bae2763a97f1af968f1b3aba",
+    "v29/linux/image.py": "8a20bb5c64c21189aac7209d379eacf5bff55a4b460f8777fe9aaec809cc30cf",
+    "v29/linux/qualify.py": "705ac2e5daca79830db37a6435926e57f86c72292ee3a37be320b8ef97618f88",
+    "v29/linux/vm.log": "9920e8257b23527892e72fa320879b61937fce1fa7e94bbb839c796047d5f289",
+    "v29/native/report.json": "5584ec73cbf211217eb2b311d5277c39eb89e02d776d38720f0b5362f845cdb1",
+    "v29/repeat.log": "4213ba2fb63ba01525e5ff3ac667c5c046be58259c3118c2cad6c7b39afb5767",
+    "v29/shared/identity_invalid/report.json": "62a37da010eb594170cf96c8605eb34cb0a92c635d35719c5f3e43f1c4e804b8",
+    "v29/shared/identity_signature/report.json": "1785cd6c0a13cf02ffb29059ff60b3171b491f0f2610b287c602fcd71f5fb07e",
+    "v29/source/report.json": "109fc31a973b0ffaff6106b7e1321cde66a21e1861b76a1ac2bc5a777bd15451",
+    "v29/stage/audit/report.json": "7565b00933d81d0ad6bfafd67298995a056f24d1b254123b014231cd849758b5"
+  },
+  "limits": [
+    "Windows source and installed package results here cover the focused cases and binding check. Full-package regression is a separate milestone.",
+    "Windows timings, upstream fixtures and repeats. Linux selected key tests. Public deterministic fixture only, no external services.",
+    "Benchmarks cover container and cursor operations. Signing omitted. Allocation counters cover XRT only. No zero overhead claim or runtime delivery."
+  ]
+}

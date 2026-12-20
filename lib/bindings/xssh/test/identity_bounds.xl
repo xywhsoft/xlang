@@ -1,0 +1,40 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+// 仅供离线教学和测试。样本来自 XRT private_key_fixture.h 的固定公开数据。
+func main(...) as int
+    auto text = Buffer(b"-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtz\nc2gtZWQyNTUxOQAAACAlQ7kv8QlVEUdq3INp223ckzZloRl43aFATuEGbKlVnQAA\nAJgSNFZ4EjRWeAAAAAtzc2gtZWQyNTUxOQAAACAlQ7kv8QlVEUdq3INp223ckzZl\noRl43aFATuEGbKlVnQAAAEBAQUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVpbXF1e\nXyVDuS/xCVURR2rcg2nbbdyTNmWhGXjdoUBO4QZsqVWdAAAAD2ZpeHR1cmVAZXhh\nbXBsZQECAwQFBg==\n-----END OPENSSH PRIVATE KEY-----\n")
+    auto binary = block(250)
+    try
+        auto a, key = s.PrivateKey.readPem(text, binary)
+        assert a == s.XSSH_OK and key.Blob.Size == 250
+        s.WireRange part
+        for i in range(250)
+            part.Size = c_size(i)
+            auto code, blank = s.PrivateKey.read(binary, part)
+            assert code != 0 and blank.KeyCount == 0 and blank.PrivateList.Size == 0
+        end
+        part.Offset = c_size(1)
+        part.Size = key.Blob.Size
+        auto b, empty = s.PrivateKey.read(binary, part)
+        assert b == s.XSSH_ERROR_ARGUMENT and empty.Blob.Size == 0
+        auto c, view = s.PrivateKey.readEd25519(binary, key.Blob)
+        assert c == 0
+        view.Comment.Offset = key.Blob.Size + 1
+        auto output = block(83)
+        auto d, size = s.PrivateKey.writeEd25519Signature(binary, view, b"m", output)
+        assert d == s.XSSH_ERROR_ARGUMENT and size == 0
+        auto e, n = s.PrivateKey.pemSize(Buffer(b"-----BEGIN OPENSSH PRIVATE KEY-----\n!bad!\n-----END OPENSSH PRIVATE KEY-----\n"))
+        assert e == s.XSSH_ERROR_PROTOCOL and n == 0
+    finally
+        s.KexMethod.wipe(binary)
+        s.KexMethod.wipe(text)
+    end
+    println("xssh OpenSSH every truncated prefix, invalid comment and malformed PEM body passed")
+    return 0
+end

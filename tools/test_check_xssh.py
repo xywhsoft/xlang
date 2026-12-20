@@ -70,11 +70,11 @@ class WireMapping(unittest.TestCase):
                                             ssh.hostkey(functions) | ssh.known_hosts(functions) |
                                             ssh.kex_method(functions) | ssh.kex_session(functions) | ssh.kex_exchange(functions) |
                                             ssh.auth_wire(functions) | ssh.auth_session(functions) | ssh.forward_wire(functions) |
-                                            ssh.connection_session(functions) | ssh.session_core(functions) | ssh.transport_tcp(functions) | ssh.session_tcp(functions) | ssh.session_reader(functions)))
-        self.assertEqual(len(mapping), 503)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 790)
+                                            ssh.connection_session(functions) | ssh.session_core(functions) | ssh.transport_tcp(functions) | ssh.session_tcp(functions) | ssh.session_reader(functions) | ssh.identity(functions)))
+        self.assertEqual(len(mapping), 511)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 800)
         self.assertEqual(sum(row["direct"] for row in mapping.values()), 38)
-        self.assertEqual(len(constants), 392)
+        self.assertEqual(len(constants), 396)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
 
     def test_io_stream_width(self):
@@ -253,6 +253,81 @@ class WireMapping(unittest.TestCase):
 
     def test_exchange_range(self):
         self.reject("include/xlang_xssh_kex_exchange.h", "direction, input, size, NULL", "direction, input, 0, NULL")
+
+    def test_identity_mutable(self):
+        self.reject("src/identity.xl", "func readPem(Buffer text", "func readPem(string text")
+
+    def test_identity_seed(self):
+        self.reject("src/identity.xl", "WireRange Seed", "bytes Seed")
+
+    def test_identity_key(self):
+        self.reject("src/identity.xl", "@c_ref(1) @c_bytes_view(2)", "@c_bytes_view(2)")
+
+    def test_identity_next(self):
+        self.reject("src/identity.xl", "@c_outputs(-1,3,4)", "@c_outputs(-1,4,3)")
+
+    def test_identity_signature(self):
+        self.reject("src/identity.xl", "@c_outputs(-1,6)", "@c_outputs(-1,5)")
+
+    def test_identity_constant(self):
+        self.reject("src/identity.xl", "MAGIC_SIZE = 15", "MAGIC_SIZE = 14")
+
+    def test_identity_absolute(self):
+        self.reject("include/xlang_xssh_identity.h", "xl6SshMessageRange(input, key.Cipher.Data", "xl6SshMessageRange(key.Blob.Data, key.Cipher.Data")
+
+    def test_identity_preserve(self):
+        self.reject("include/xlang_xssh_identity.h", "xrtSetErrorTake(prior);", "xrtClearError();")
+
+    def test_identity_domain(self):
+        self.reject("include/xlang_xssh_identity.h", "\"xrt.pem\", XPEM_ERROR_BODY", "\"xrt.crypto\", XPEM_ERROR_BODY")
+
+    def test_identity_error(self):
+        self.reject("include/xlang_xssh_identity.h", "code == XSSH_ERROR_PROTOCOL && error", "error")
+
+    def test_identity_decode(self):
+        self.reject("include/xlang_xssh_identity.h", "xl6SshPemDecode((xstrview){text, length}, output", "xl6SshPemDecode((xstrview){text, length}, NULL")
+
+    def test_identity_wipe(self):
+        self.reject("include/xlang_xssh_identity.h", "xrtSecureZero(output, capacity)", "(void)output")
+
+    def test_identity_overlap(self):
+        self.reject("include/xlang_xssh_identity.h", "xrtMemRangesOverlap(text, length, output, capacity)", "false")
+
+    def test_identity_encrypted(self):
+        self.reject("include/xlang_xssh_identity.h", "xrtSshPrivateKeyIsEncrypted(&key, encrypted)", "0")
+
+    def test_identity_start(self):
+        self.reject("include/xlang_xssh_identity.h", "xrtSshPrivateKeyPublicsInit(&key, &list)", "0")
+
+    def test_identity_position(self):
+        self.reject("include/xlang_xssh_identity.h", "cursor->Position > list.Reader.Source.Size", "false")
+
+    def test_identity_count(self):
+        self.reject("include/xlang_xssh_identity.h", "list.Remaining = cursor->Remaining;", "list.Remaining = 1;")
+
+    def test_identity_rollback(self):
+        self.reject("include/xlang_xssh_identity.h", "*next = *cursor;", "*next = (XL6SshPrivatePublicCursor){0};")
+
+    def test_identity_item(self):
+        self.reject("include/xlang_xssh_identity.h", "xl6SshMessageRange(input, item.Data", "xl6SshMessageRange(list.Reader.Source.Data, item.Data")
+
+    def test_identity_retain(self):
+        self.reject("include/xlang_xssh_identity.h", "xl6SshMessageRange(input, value.Seed.Data", "xl6SshMessageRange(input, input")
+
+    def test_identity_bounds(self):
+        self.reject("include/xlang_xssh_identity.h", "&view->Seed, &key->Seed", "&view->PublicKey, &key->Seed")
+
+    def test_identity_comment(self):
+        self.reject("include/xlang_xssh_identity.h", "&view->Comment, &key->Comment", "&view->Seed, &key->Comment")
+
+    def test_identity_raw(self):
+        self.reject("include/xlang_xssh_identity.h", "capacity < XSSH_ED25519_SIGNATURE_SIZE", "capacity < 32")
+
+    def test_identity_sign(self):
+        self.reject("include/xlang_xssh_identity.h", "xrtSshPrivateKeyEd25519Sign(&key, message, output)", "0")
+
+    def test_identity_write(self):
+        self.reject("include/xlang_xssh_identity.h", "xrtSshPrivateKeyEd25519SignatureWrite(&writer, &key, message)", "0")
 
     def test_reader_init(self):
         self.reject("src/session_tcp.xl", "func readerInit() as bool", "func readerInit() as c_int")

@@ -1574,3 +1574,57 @@ cleanup:
     xsshTcpSessionClose(&state);
     return ok;
 }
+
+int xsshIdentityReference(size_t count, int scenario, SshSample* sample)
+{
+    /* Public XRT test fixture, also used in identity.xl. */
+    static const char pem[] =
+        "-----BEGIN OPENSSH PRIVATE KEY-----\n"
+        "b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtz\n"
+        "c2gtZWQyNTUxOQAAACAlQ7kv8QlVEUdq3INp223ckzZloRl43aFATuEGbKlVnQAA\n"
+        "AJgSNFZ4EjRWeAAAAAtzc2gtZWQyNTUxOQAAACAlQ7kv8QlVEUdq3INp223ckzZl\n"
+        "oRl43aFATuEGbKlVnQAAAEBAQUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVpbXF1e\n"
+        "XyVDuS/xCVURR2rcg2nbbdyTNmWhGXjdoUBO4QZsqVWdAAAAD2ZpeHR1cmVAZXhh\n"
+        "bXBsZQECAwQFBg==\n"
+        "-----END OPENSSH PRIVATE KEY-----\n";
+    xstrview text = {pem, sizeof(pem) - 1};
+    unsigned char binary[250];
+    size_t size = 0;
+    xsshopensshprivatekey key, decoded;
+    xsshprivatekeypublics cursor, list;
+    int ok = 0;
+    if (xrtSshPrivateKeyPemRead(text, binary, sizeof(binary), &size, &key) != XSSH_OK ||
+        xrtSshPrivateKeyPublicsInit(&key, &cursor) != XSSH_OK) goto cleanup;
+    SshSample before;
+    xsshSampleHeap(&before);
+    double started = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        if (scenario == 0) {
+            if (xrtSshPrivateKeyPemRead(text, NULL, 0, &size, NULL) != XSSH_OK || size != sizeof(binary)) goto cleanup;
+        } else if (scenario == 1) {
+            if (xrtSshPrivateKeyPemRead(text, binary, sizeof(binary), &size, &decoded) != XSSH_OK ||
+                decoded.KeyCount != 1) goto cleanup;
+        } else if (scenario == 2) {
+            if (xrtSshPrivateKeyRead((xbytesview){binary, sizeof(binary)}, &decoded) != XSSH_OK ||
+                decoded.KeyCount != 1) goto cleanup;
+        } else if (scenario == 3) {
+            bool encrypted;
+            if (xrtSshPrivateKeyIsEncrypted(&key, &encrypted) != XSSH_OK || encrypted) goto cleanup;
+        } else if (scenario == 4) {
+            if (xrtSshPrivateKeyPublicsInit(&key, &list) != XSSH_OK || list.Remaining != 1) goto cleanup;
+        } else {
+            xbytesview item;
+            list = cursor;
+            if (xrtSshPrivateKeyPublicsNext(&list, &item) != XSSH_OK || list.Remaining || item.Size != 51) goto cleanup;
+        }
+    }
+    double elapsed = xrtTimer() - started;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    ok = 1;
+cleanup:
+    xrtSecureZero(binary, sizeof(binary));
+    return ok;
+}
