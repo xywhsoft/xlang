@@ -1,0 +1,138 @@
+import xhttp
+import "xhttp-server" as server
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func storedRequest() as xhttp.HttpServerRequest
+    auto exchange = xhttp.Http1ServerExchange.open()
+    try
+        bytes wire = b"GET / HTTP/1.1\r\nHost: localhost\r\nAccept-Encoding: gzip;q=0, identity;q=0\r\nAccept-Encoding: deflate\r\n\r\n"
+        auto status, accepted = exchange.feed(wire)
+        assert status == xhttp.XHTTP1_SERVER_FEED_COMPLETE and accepted == c_size(wire.length)
+        auto request = exchange.request()
+        if request != null then return request end
+        throw RuntimeError "missing request"
+    finally
+        exchange.close()
+    end
+end
+
+func negotiation(xhttp.HttpReply reply)
+    auto config = server.HttpReplyCompression.defaults()
+    assert config.MinimumSize == uint64(1024) and config.EagerLimit == c_size(65536)
+    assert config.Level == 6 and config.Preferred == xhttp.XHTTP_CODING_GZIP
+    auto absent = xhttp.HttpEncoding.acceptDefaults()
+    auto skip, nothing = server.HttpReplyCompression.compress(absent, "GET", reply, config)
+    assert skip == server.XHTTP_REPLY_COMPRESS_SKIP and nothing == null
+    config.MinimumSize = 1
+    auto identity, copy = server.HttpReplyCompression.compress(absent, "GET", reply, config)
+    if copy == null then throw RuntimeError "missing identity" end
+    try
+        assert identity == server.XHTTP_REPLY_COMPRESS_IDENTITY and copy.status == 200
+        assert (copy.header("Vary") ?? b"") == b"Accept-Encoding"
+        assert copy.setStatus(201) and reply.status == 200 and reply.header("Vary") == null
+    finally
+        copy.close()
+    end
+    auto reject = xhttp.HttpEncoding.addAccept(absent, b"gzip;q=0, deflate;q=0, identity;q=0")
+    auto denied, unavailable = server.HttpReplyCompression.compress(reject, "GET", reply, config)
+    assert denied == server.XHTTP_REPLY_COMPRESS_NOT_ACCEPTABLE and unavailable == null
+    auto request = storedRequest()
+    try
+        auto status, compressed = server.HttpReplyCompression.compress(request, reply, config)
+        if compressed == null then throw RuntimeError "missing deflate" end
+        try
+            assert status == server.XHTTP_REPLY_COMPRESS_APPLIED
+            assert (compressed.header("Content-Encoding") ?? b"") == b"deflate"
+            assert reply.header("Content-Encoding") == null
+            auto source = compressed.body()
+            if source == null then throw RuntimeError "missing body" end
+            try
+                assert source.length > 0 and source.length < uint64(64)
+            finally
+                source.close()
+            end
+        finally
+            compressed.close()
+        end
+    finally
+        request.close()
+    end
+    auto gzip = xhttp.HttpEncoding.addAccept(absent, b"gzip, identity;q=0")
+    config.EagerLimit = 0
+    auto statusByte = Buffer(b"\xff")
+    auto streaming = server.HttpReplyCompression.encode(gzip, "GET", reply, config, statusByte)
+    if streaming == null then throw RuntimeError "missing streaming output" end
+    try
+        assert server.HttpReplyCompression.status(statusByte) == server.XHTTP_REPLY_COMPRESS_APPLIED
+        assert (streaming.header("Content-Encoding") ?? b"") == b"gzip"
+    finally
+        streaming.close()
+    end
+    assert reply.setHeader(b"Cache-Control", b"no-transform")
+    auto disallowed, disallowedBody = server.HttpReplyCompression.compress(gzip, "GET", reply, config)
+    assert disallowed == server.XHTTP_REPLY_COMPRESS_NOT_ACCEPTABLE and disallowedBody == null
+    assert reply.removeHeader("Cache-Control") == 1
+end
+
+func failures(xhttp.HttpReply reply)
+    auto config = server.HttpReplyCompression.defaults()
+    config.MinimumSize = 1
+    auto absent = xhttp.HttpEncoding.acceptDefaults()
+    auto storage = Buffer()
+    bool refused = false
+    try
+        auto unused = server.HttpReplyCompression.encode(absent, "GET", reply, config, storage)
+    catch Error
+        refused = true
+    end
+    assert refused and storage.length == 0
+    assert storage.append(b"\xff")
+    config.Level = 123
+    refused = false
+    try
+        auto unused = server.HttpReplyCompression.encode(absent, "GET", reply, config, storage)
+    catch Error
+        refused = true
+    end
+    assert refused and storage.toBytes() == b"\xff"
+    refused = false
+    try
+        auto ignored, noReply = server.HttpReplyCompression.compress(absent, "GET", reply, config)
+    catch Error
+        refused = true
+    end
+    assert refused
+    config.Level = 6
+    bool injected = false
+    refused = false
+    assert failAfter(uint64(0))
+    try
+        auto unused = server.HttpReplyCompression.encode(absent, "GET", reply, config, storage)
+    catch Error
+        refused = true
+    finally
+        injected = failureTriggered()
+        clearFailure()
+    end
+    assert refused and injected and reply.status == 200 and reply.header("Vary") == null
+    auto retry = server.HttpReplyCompression.encode(absent, "GET", reply, config, storage)
+    if retry == null then throw RuntimeError "retry failed" end
+    retry.close()
+    assert server.HttpReplyCompression.status(storage) == server.XHTTP_REPLY_COMPRESS_IDENTITY
+end
+
+func main(...) as int
+    auto reply = xhttp.HttpReply.open(200)
+    try
+        assert reply.setBytes(b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", b"text/plain")
+        negotiation(reply)
+        failures(reply)
+    finally
+        reply.close()
+    end
+    println("xhttp-server identity, deflate, gzip, no-transform and retry passed")
+    return 0
+end

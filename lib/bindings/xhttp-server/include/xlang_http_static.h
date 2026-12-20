@@ -127,4 +127,10 @@ static inline int xl6StaticResponseField(const xhttpstaticresponse* response, si
     return 1;
 }
 
+static inline int xl6StaticReply(const xhttpstaticresponse* response, xhttpbody* body, xhttpreply** output)
+{
+    *output = xrtHttpReplyFromStatic(response, body);
+    return *output ? 0 : -1;
+}
+
 #endif

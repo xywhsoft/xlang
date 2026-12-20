@@ -36,6 +36,15 @@ class ServiceSurfaceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "respondRawRefs"):
             language_functions(self.names, self.sources, self.implementation)
 
+    def test_compression_and_static_reply(self):
+        rows = language_functions(self.names, self.sources, self.implementation)
+        self.assertEqual(rows["xrtHttpReplyCompress"]["members"], ["HttpReplyCompression.encode"])
+        self.assertEqual(rows["xrtHttpServerReplyCompress"]["members"], ["HttpReplyCompression.encode"])
+        self.assertEqual(rows["xrtHttpReplyFromStatic"]["members"], ["HttpStaticResponse.reply"])
+        self.sources["src/static.xl"] = self.sources["src/static.xl"].replace("func reply(", "func other(")
+        with self.assertRaisesRegex(ValueError, "HttpStaticResponse.reply"):
+            language_functions(self.names, self.sources, self.implementation)
+
     def test_mux_and_middleware(self):
         rows = language_functions(self.names, self.sources, self.implementation)
         self.assertIn("HttpMatchedRouter.retain", rows["xrtHttpServerMuxMatch"]["members"])

@@ -1,0 +1,55 @@
+// xl run lib/bindings/xhttp-server/examples/build_range_reply.xl
+// 对十个字节的资源选择第 2 到 4 字节。预期输出 206 234。
+import xhttp
+import "xhttp-server" as server
+
+class Result
+    xhttp.HttpReply? response = null
+end
+
+func buildRange() as xhttp.HttpReply
+    auto headers = xhttp.HttpHeaders.open()
+    try
+        assert headers.add(b"Range", b"bytes=2-4")
+        auto current = xhttp.Preconditions.representation()
+        auto config = server.HttpStaticPlan.defaults()
+        auto ranges = Buffer()
+        assert ranges.resize(int(config.MaxRanges * xhttp.ByteRanges.recordSize()))
+        auto plan = server.HttpStaticPlan.build("GET", headers, current, uint64(10), ranges, config)
+        assert plan.Status == 206 and plan.SelectedLength == uint64(3)
+        auto workspace = Buffer()
+        assert workspace.resize(int(server.HttpStaticResponse.measure(plan, ranges, current)))
+        auto result = Result()
+        server.HttpStaticResponse.build(plan, ranges, current, workspace, func(server.HttpStaticResponse response)
+            auto body = xhttp.HttpBody.copy(b"234")
+            try
+                result.response = response.reply(body)
+            finally
+                body.close()
+            end
+        end)
+        // 回调视图和输入正文已失效。返回的对象独立持有响应字段和正文。
+        auto reply = result.response
+        if reply == null then throw RuntimeError "missing range reply" end
+        return reply
+    finally
+        headers.close()
+    end
+end
+
+func main(...) as int
+    auto reply = buildRange()
+    try
+        assert (reply.header("Content-Range") ?? b"") == b"bytes 2-4/10"
+        auto body = reply.body()
+        if body == null then throw RuntimeError "missing range" end
+        try
+            println(reply.status, encoding.decodeUtf8(body.copyView() ?? b""))
+        finally
+            body.close()
+        end
+    finally
+        reply.close()
+    end
+    return 0
+end

@@ -1,0 +1,71 @@
+import xhttp
+
+export const c_int XHTTP_REPLY_COMPRESS_ERROR = -1
+export const c_int XHTTP_REPLY_COMPRESS_SKIP = 0
+export const c_int XHTTP_REPLY_COMPRESS_IDENTITY = 1
+export const c_int XHTTP_REPLY_COMPRESS_APPLIED = 2
+export const c_int XHTTP_REPLY_COMPRESS_NOT_ACCEPTABLE = 3
+
+export const c_int XHTTP_REPLY_COMPRESS_ERROR_ARGUMENT = 1
+export const c_int XHTTP_REPLY_COMPRESS_ERROR_CONFIG = 2
+export const c_int XHTTP_REPLY_COMPRESS_ERROR_RESPONSE = 3
+export const c_int XHTTP_REPLY_COMPRESS_ERROR_HEADER = 4
+
+export const c_uint XHTTP_REPLY_COMPRESS_NONE = 0
+export const c_uint XHTTP_REPLY_COMPRESS_ALLOW_ABSENT = 1
+export const c_uint XHTTP_REPLY_COMPRESS_ALLOW_UNKNOWN_LENGTH = 2
+export const c_uint XHTTP_REPLY_COMPRESS_ALLOW_ANY_TYPE = 4
+export const c_uint XHTTP_REPLY_COMPRESS_IGNORE_NO_TRANSFORM = 8
+export const c_uint XHTTP_REPLY_COMPRESS_KEEP_LARGER = 16
+
+export extern "xhttpreplycompressconfig" struct HttpReplyCompressConfig @header("xlang_http_compress.h")
+    c_uint Codings
+    c_uint Preferred
+    uint64 MinimumSize
+    uint64 MaximumSize
+    c_size EagerLimit
+    c_size ReadSize
+    c_size QueueLimit
+    c_int Level
+    c_uint Strategy
+    uint64 OutputLimit
+    c_uint Flags
+end
+
+extern "xrtHttpReplyDestroy" @header("xlang_http_compress.h") @no_raise @nonblocking @c_result("local_drop") func _dropPreparedReply(xhttp.HttpReply reply)
+
+extern "xl6HttpNotifyReply" @header("xlang_http_compress.h") @no_raise @c_ref(0) @c_text_view(1) @c_const(2) @c_ref(3) @c_sync_callback(4,-1,0,"last","xlang_http_compress.h") @c_result("owned_view") @factory(6,0,_dropPreparedReply) func _notifyCompression(xhttp.HttpAcceptEncoding accept, string method, xhttp.HttpReply input, HttpReplyCompressConfig config, func(c_int) report) as xhttp.HttpReply?
+extern "xl6HttpNotifyRequestReply" @header("xlang_http_compress.h") @no_raise @c_const(1) @c_ref(2) @c_sync_callback(3,-1,0,"last","xlang_http_compress.h") @c_result("owned_view") @factory(5,0,_dropPreparedReply) func _notifyCompression(HttpRequestView request, xhttp.HttpReply input, HttpReplyCompressConfig config, func(c_int) report) as xhttp.HttpReply?
+extern "xl6HttpNotifyOwnedRequestReply" @header("xlang_http_compress.h") @no_raise @c_const(0) @c_const(1) @c_ref(2) @c_sync_callback(3,-1,0,"last","xlang_http_compress.h") @c_result("owned_view") @factory(5,0,_dropPreparedReply) func _notifyCompression(xhttp.HttpServerRequest request, xhttp.HttpReply input, HttpReplyCompressConfig config, func(c_int) report) as xhttp.HttpReply?
+
+export class HttpReplyCompression
+    static extern "xrtHttpReplyCompressConfigInit" @header("xlang_http_compress.h") @no_raise @c_output(0) func defaults() as HttpReplyCompressConfig
+    static extern "xl6HttpCompressionStatus" @header("xlang_http_compress.h") @no_raise @c_span(0,"const void*","size_t") func status(Buffer result) as c_int
+    static extern "xl6HttpEncodeReply" @header("xlang_http_compress.h") @no_raise @c_ref(0) @c_text_view(1) @c_const(2) @c_ref(3) @c_span(4,"void*","size_t") @c_result("owned_view") @factory(6,0,_dropPreparedReply) func encode(xhttp.HttpAcceptEncoding accept, string method, xhttp.HttpReply input, HttpReplyCompressConfig config, Buffer result) as xhttp.HttpReply?
+    static extern "xl6HttpEncodeRequestReply" @header("xlang_http_compress.h") @no_raise @c_const(1) @c_ref(2) @c_span(3,"void*","size_t") @c_result("owned_view") @factory(5,0,_dropPreparedReply) func encode(HttpRequestView request, xhttp.HttpReply input, HttpReplyCompressConfig config, Buffer result) as xhttp.HttpReply?
+    static extern "xl6HttpEncodeOwnedRequestReply" @header("xlang_http_compress.h") @no_raise @c_const(0) @c_const(1) @c_ref(2) @c_span(3,"void*","size_t") @c_result("owned_view") @factory(5,0,_dropPreparedReply) func encode(xhttp.HttpServerRequest request, xhttp.HttpReply input, HttpReplyCompressConfig config, Buffer result) as xhttp.HttpReply?
+
+    static func compress(xhttp.HttpAcceptEncoding accept, string method, xhttp.HttpReply input, HttpReplyCompressConfig config) as (c_int,xhttp.HttpReply?)
+        c_int result = XHTTP_REPLY_COMPRESS_ERROR
+        auto output = _notifyCompression(accept, method, input, config, func(c_int code)
+            result = code
+        end)
+        return result, output
+    end
+
+    static func compress(HttpRequestView request, xhttp.HttpReply input, HttpReplyCompressConfig config) as (c_int,xhttp.HttpReply?)
+        c_int result = XHTTP_REPLY_COMPRESS_ERROR
+        auto output = _notifyCompression(request, input, config, func(c_int code)
+            result = code
+        end)
+        return result, output
+    end
+
+    static func compress(xhttp.HttpServerRequest request, xhttp.HttpReply input, HttpReplyCompressConfig config) as (c_int,xhttp.HttpReply?)
+        c_int result = XHTTP_REPLY_COMPRESS_ERROR
+        auto output = _notifyCompression(request, input, config, func(c_int code)
+            result = code
+        end)
+        return result, output
+    end
+end

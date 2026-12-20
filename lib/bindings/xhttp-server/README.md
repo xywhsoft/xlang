@@ -120,3 +120,22 @@ xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
 `sendComment(stream, text)` 写入注释。`sendEvent(stream, text)` 只发送数据。带标志的重载使用 `xhttp.XHTTP_SSE_EVENT_*` 位掩码选择字段，重连间隔以毫秒为单位。队列满时会返回 `xhttp.XHTTP_BODY_STREAM_AGAIN`，待消费端释放空间后重试。结束生产时先 `finish()` 再 `close()`。[离线测试](test/sse_contract.xl) 验证换行、背压和关闭结果。
 
 [性能用例](bench/sse_workload.xl) 通过 `tools/check_xhttp_server_bench.py --workload sse` 在同一独立程序中交替测量手写 C 和 xlang。测量区间只包括发送循环，编码结果在计时后逐块核对。
+
+## 将范围计划转换为响应
+
+[范围响应范例](examples/build_range_reply.xl) 把十个字节中的第 2 至第 4 字节作为 206 响应返回。在 `HttpStaticResponse.build` 的访问函数内调用 `response.reply(body)`。需要发送正文时，传入正文的已知长度必须精确匹配 `response.bodyLength`。对于 HEAD 等无需发送正文的请求，调用 `response.reply()`。成功后可释放原正文，离开访问函数后仍能使用新响应。在创建线程用 `finally` 关闭它。
+
+## 协商响应压缩
+
+[压缩范例](examples/compress_reply.xl) 在本地解析客户端的编码偏好并生成 gzip 响应。使用 `HttpReplyCompression.defaults()` 可取得默认配置，默认下限为 1024 字节，优先使用 gzip。将 `EagerLimit` 设为 0 可使用流式变换。输入响应始终由调用方管理。
+
+`HttpReplyCompression.compress` 返回协商状态和可空的独立响应。可传入 `HttpAcceptEncoding`、方法名、响应及配置。也可直接传入回调中的 `HttpRequestView` 或已保留的 `xhttp.HttpServerRequest`、响应及配置，让服务端合并请求中的所有 Accept-Encoding 字段。
+
+| 状态 | 处理方式 |
+| --- | --- |
+| `XHTTP_REPLY_COMPRESS_APPLIED` | 提交编码后的新响应，之后关闭它。 |
+| `XHTTP_REPLY_COMPRESS_IDENTITY` | 提交带有协商字段的未压缩副本，之后关闭它。 |
+| `XHTTP_REPLY_COMPRESS_SKIP` | 没有输出对象，可使用原响应。 |
+| `XHTTP_REPLY_COMPRESS_NOT_ACCEPTABLE` | 没有输出对象，按应用策略处理，例如回复 406。 |
+
+配置无效或原生调用失败会抛出异常。高频调用可在上述参数末尾再传入一个至少有一字节长度的 `Buffer`，改用 `HttpReplyCompression.encode` 接收可空响应，成功后立刻用 `HttpReplyCompression.status(buffer)` 读取状态。每次成功都会覆盖首字节，不要并发共用同一缓冲区。[分配对照](bench/compress_workload.xl) 可用 `tools/check_xhttp_server_bench.py --workload compress` 运行。

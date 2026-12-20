@@ -1,0 +1,28 @@
+// xl run lib/bindings/xhttp-server/examples/compress_reply.xl
+// 在本地协商响应编码，原始响应仍可独立使用。预期输出 gzip 200。
+import xhttp
+import "xhttp-server" as server
+
+func main(...) as int
+    auto reply = xhttp.HttpReply.open(200)
+    try
+        assert reply.setBytes(b"red red red red red red red red red red red red red red", b"text/plain")
+        auto accept = xhttp.HttpEncoding.addAccept(xhttp.HttpEncoding.acceptDefaults(), b"gzip, identity;q=0")
+        auto config = server.HttpReplyCompression.defaults()
+        config.MinimumSize = 1
+        auto status, encoded = server.HttpReplyCompression.compress(accept, "GET", reply, config)
+        if encoded == null then throw RuntimeError "expected gzip response" end
+        try
+            assert status == server.XHTTP_REPLY_COMPRESS_APPLIED
+            assert reply.header("Content-Encoding") == null
+            auto coding = encoded.header("Content-Encoding")
+            if coding == null then throw RuntimeError "missing coding" end
+            println(encoding.decodeUtf8(coding), encoded.status)
+        finally
+            encoded.close()
+        end
+    finally
+        reply.close()
+    end
+    return 0
+end

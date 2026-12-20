@@ -1,0 +1,65 @@
+import xhttp
+import "xhttp-server" as server
+
+extern "CompressHeap" struct Heap @header("compress_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "compressBenchHeap" @header("compress_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "compressBenchRead" @header("compress_reference.h") @no_raise @c_ref(0) @c_const(1) @c_ref(2) func readC(xhttp.HttpAcceptEncoding accept, xhttp.HttpReply reply, server.HttpReplyCompressConfig config, c_int expected, c_int count) as bool
+
+func measure(xhttp.HttpReply reply, bool native, string task, int n)
+    auto config = server.HttpReplyCompression.defaults()
+    auto accept = xhttp.HttpEncoding.acceptDefaults()
+    c_int expected = server.XHTTP_REPLY_COMPRESS_SKIP
+    if task != "skip" then
+        config.MinimumSize = 1
+        expected = server.XHTTP_REPLY_COMPRESS_IDENTITY
+        if task != "identity" then
+            accept = xhttp.HttpEncoding.addAccept(accept, b"gzip, identity;q=0")
+            expected = server.XHTTP_REPLY_COMPRESS_APPLIED
+        end
+    end
+    auto storage = Buffer(b"\x00")
+    string method = "GET"
+    bool pair = task == "gzip_pair"
+    auto before = heap()
+    c_double start = now()
+    if native then
+        assert readC(accept, reply, config, expected, c_int(n))
+    elseif pair then
+        for i in range(n)
+            auto status, encoded = server.HttpReplyCompression.compress(accept, method, reply, config)
+            assert status == expected and encoded != null
+            if encoded != null then encoded.close() end
+        end
+    else
+        for i in range(n)
+            auto encoded = server.HttpReplyCompression.encode(accept, method, reply, config, storage)
+            assert server.HttpReplyCompression.status(storage) == expected
+            assert (encoded != null) == (expected != server.XHTTP_REPLY_COMPRESS_SKIP)
+            if encoded != null then encoded.close() end
+        end
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    println(n, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    string task = string(args[3])
+    assert task == "skip" or task == "identity" or task == "gzip" or task == "gzip_pair"
+    auto reply = xhttp.HttpReply.open(200)
+    try
+        assert reply.setBytes(b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", b"text/plain")
+        measure(reply, args[1] == "c", task, 1)
+        measure(reply, args[1] == "c", task, int(args[2]))
+    finally
+        reply.close()
+    end
+    return 0
+end

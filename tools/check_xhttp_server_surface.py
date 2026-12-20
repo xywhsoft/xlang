@@ -21,13 +21,18 @@ from xrt_declaration_probe import declaration_probe, field_name
 
 PRODUCT = "xhttp-server"
 BINDINGS = BASELINE.parents[3] / "lib/bindings"
-ADAPTERS = ("src/mux.xl", "native/mux.c", "include/xlang_http_mux.h",
+ADAPTERS = ("src/compress.xl", "include/xlang_http_compress.h",
+            "src/mux.xl", "native/mux.c", "include/xlang_http_mux.h",
             "src/server.xl", "src/static.xl", "native/server.c",
             "src/wire.xl", "native/wire.c", "include/xlang_http_wire.h", "native/deferred.c",
             "include/xlang_http_service.h", "include/xlang_http_static.h")
 # Abbreviate only the common xrtHttp prefix. An entry without a restriction
 # describes the ordinary mapping, not proof of testing or delivery.
 MAPPED = {
+    "ReplyCompressConfigInit": "HttpReplyCompression.defaults",
+    "ReplyCompress": "HttpReplyCompression.encode",
+    "ServerReplyCompress": "HttpReplyCompression.encode",
+    "ReplyFromStatic": "HttpStaticResponse.reply",
     "ConnRespond": "HttpConnection.respond HttpConnection.reply",
     "ServerMiddlewareCount": "HttpServerRouter.middlewareCount",
     "ServerNext": "HttpNext.proceed",
@@ -305,8 +310,10 @@ def language_types(data, xl):
         "xhttpservertlsconfig": {"Handshake": "TlsServerContext", "Stream": "TlsStreamOptions"},
     }
     scalar_types = {"uint16": "c_ushort", "size_t": "c_size", "xhttpserverstate": "c_uint", "xhttpconnstate": "c_uint",
-                    "xhttp1serverconfig": "xhttp.Http1ServerConfig"}
-    for record, name in (("xhttpserverconfig", "HttpServerConfig"), ("xhttpserverstats", "HttpServerStats"),
+                    "uint32": "c_uint", "int32": "c_int", "xhttpcoding": "c_uint",
+                    "xdeflatestrategy": "c_uint", "xhttp1serverconfig": "xhttp.Http1ServerConfig"}
+    for record, name in (("xhttpreplycompressconfig", "HttpReplyCompressConfig"),
+                         ("xhttpserverconfig", "HttpServerConfig"), ("xhttpserverstats", "HttpServerStats"),
                          ("xhttpservermuxconfig", "HttpMuxConfig"), ("xhttpservermuxstats", "HttpMuxStats"),
                          ("xhttpconnstats", "HttpConnectionStats"), ("xhttprouterconfig", "HttpRouterConfig"),
                          ("xhttpstaticplanconfig", "HttpStaticPlanConfig"), ("xhttpstaticplan", "HttpStaticPlanData")):

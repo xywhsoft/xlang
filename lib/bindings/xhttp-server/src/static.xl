@@ -53,6 +53,7 @@ export extern "const xhttpstaticresponse*" class HttpStaticResponse @header("xla
     extern "Status" @c_field get status() as c_ushort
     extern "SendBody" @c_field get sendBody() as bool
     extern "Multipart" @c_field get multipart() as bool
+    extern "xl6StaticReply" @no_raise @c_result("owned_view") @factory(2,0,_dropPreparedReply) func reply(xhttp.HttpBody? body=null) as xhttp.HttpReply
     extern "BodyLength" @c_field get bodyLength() as uint64
     extern "FieldCount" @c_field get fieldCount() as c_size
     extern "xl6StaticResponseType" @no_raise @c_result("bytes_view") func contentType() as bytes?

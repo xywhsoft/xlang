@@ -1,0 +1,126 @@
+import xhttp
+import "xhttp-server" as server
+
+func respond(server.HttpServerControl service, server.HttpConnection connection, server.HttpRequestView request)
+    auto reply = xhttp.HttpReply.open(200)
+    try
+        auto config = server.HttpReplyCompression.defaults()
+        config.MinimumSize = 1
+        assert reply.setBytes(b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", b"text/plain")
+        auto status, encoded = server.HttpReplyCompression.compress(request, reply, config)
+        if encoded == null then throw RuntimeError "missing negotiated reply" end
+        try
+            assert status == server.XHTTP_REPLY_COMPRESS_APPLIED
+            assert (encoded.header("Content-Encoding") ?? b"") == b"gzip"
+            assert connection.respond(encoded) == server.XNET_RESULT_OK
+        finally
+            encoded.close()
+        end
+    finally
+        reply.close()
+    end
+end
+
+func checkStatic(server.HttpStaticResponse response)
+    auto wrong = xhttp.HttpBody.copy(b"x")
+    try
+        bool refused = false
+        try
+            auto fail = response.reply(wrong)
+            fail.close()
+        catch Error
+            refused = true
+        end
+        assert refused and wrong.length == uint64(1)
+        if response.sendBody then
+            refused = false
+            try
+                auto fail = response.reply()
+                fail.close()
+            catch Error
+                refused = true
+            end
+            assert refused
+            auto exact = xhttp.HttpBody.copy(b"123")
+            try
+                auto reply = response.reply(exact)
+                assert reply.status == 200
+                reply.close()
+            finally
+                exact.close()
+            end
+        else
+            auto head = response.reply()
+            try
+                assert head.status == 200 and head.body() == null
+            finally
+                head.close()
+            end
+        end
+    finally
+        wrong.close()
+    end
+end
+
+func checkMethod(string method)
+    auto headers = xhttp.HttpHeaders.open()
+    try
+        auto facts = xhttp.Preconditions.representation()
+        auto config = server.HttpStaticPlan.defaults()
+        auto ranges = Buffer()
+        assert ranges.resize(int(config.MaxRanges * xhttp.ByteRanges.recordSize()))
+        auto plan = server.HttpStaticPlan.build(method, headers, facts, uint64(3), ranges, config)
+        assert plan.SendBody == (method == "GET")
+        auto work = Buffer()
+        assert work.resize(int(server.HttpStaticResponse.measure(plan, ranges, facts)))
+        server.HttpStaticResponse.build(plan, ranges, facts, work, checkStatic)
+    finally
+        headers.close()
+    end
+end
+
+func main(...) as int
+    checkMethod("GET")
+    checkMethod("HEAD")
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto service = server.HttpServer.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(), respond)
+        try
+            auto client = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
+            try
+                assert client.send(b"GET / HTTP/1.1\r\nHost: localhost\r\nAccept-Encoding: gzip\r\nAccept-Encoding: identity;q=0\r\nConnection: close\r\n\r\n") == NetStatus.ok
+                auto head = Buffer()
+                while not string.contains(head.text(), "\r\n\r\n")
+                    auto byte = client.recv(1, 5000)
+                    assert byte.length == 1 and head.append(byte)
+                end
+                assert string.startsWith(head.text(), "HTTP/1.1 200 ")
+                assert string.contains(head.text(), "\r\nContent-Encoding: gzip\r\n")
+                auto magic = Buffer()
+                while magic.length < 2
+                    auto chunk = client.recv(1, 5000)
+                    assert chunk.length == 1 and magic.append(chunk)
+                end
+                assert magic.toBytes() == b"\x1f\x8b"
+            finally
+                client.close()
+            end
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(5000) == server.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xhttp-server static snapshots, length checks and negotiated loopback passed")
+    return 0
+end
