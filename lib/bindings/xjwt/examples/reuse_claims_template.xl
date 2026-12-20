@@ -1,0 +1,16 @@
+import xjwt
+
+// Reuse one claims template without writing identifiers back into it.
+var baseClaims = json.parse(`{"scope":"reports.read"}`)
+string secret = "offline-xjwt-claims-lesson-only-02"
+string first = xjwt.sign(baseClaims, xjwt.XJWT_ALG_HS256, secret,
+    subject="viewer-1", jti="sample-01", expireSeconds=60)
+string second = xjwt.sign(baseClaims, xjwt.XJWT_ALG_HS256, secret,
+    subject="viewer-2", jti="sample-02", expireSeconds=60)
+
+var left = xjwt.verify(first, secret)
+var right = xjwt.verify(second, secret)
+assert left["scope"] == right["scope"] and left["scope"] == "reports.read"
+assert left["sub"] == "viewer-1" and right["sub"] == "viewer-2"
+assert baseClaims["jti"] == null and baseClaims["sub"] == null
+println(string(left["jti"]) + " " + string(right["jti"]))

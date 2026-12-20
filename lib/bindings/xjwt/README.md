@@ -18,7 +18,18 @@ release/linux_x64/xl run lib/bindings/xjwt/examples/sign_and_verify.xl
 release/linux_x64/xl run lib/bindings/xjwt/examples/require_issuer_and_audience.xl
 ```
 
-示例离线运行，预期依次打印 `account-42` 和 `example-service`。用实际编译器验收可运行 `python tools/check_xjwt.py --xl release/win_x64/xl.exe --out <新的验收目录>`，Linux 将编译器参数改为 `release/linux_x64/xl`。
+以下范例全部离线运行，签名用的字符串仅为本地演示数据。可以将上方命令末尾的文件名换成任一范例。
+
+| 范例 | 观察内容 | 输出 |
+| --- | --- | --- |
+| [签名和验证](examples/sign_and_verify.xl) | 验证后读取主体 | `account-42` |
+| [检查签发者和受众](examples/require_issuer_and_audience.xl) | 验证时传入预期的签发者和受众 | `example-service` |
+| [读取已验证的头部](examples/inspect_verified_header.xl) | 验证后读取算法和密钥编号。单独解码不做签名校验 | `HS256 demo-2026` |
+| [重现有效期边界](examples/check_time_window.xl) | 用显式时间检查本地构造的声明，捕获过期错误 | `valid at 1059, expired at 1060` |
+| [写入定长缓冲区](examples/read_claim_into_buffer.xl) | 为结尾零字节留出空间，字段缺失时检查返回值，避免读到旧内容 | `department absent` |
+| [复用声明模板](examples/reuse_claims_template.xl) | 为同一模板分别设置主体和编号，确认原值保持不变 | `sample-01 sample-02` |
+
+用实际编译器验收可运行 `python tools/check_xjwt.py --xl release/win_x64/xl.exe --out <新的验收目录>`，Linux 将编译器参数改为 `release/linux_x64/xl`。
 
 在带有实际编译器与 SDK 的隔离运行树中执行 `python tools/stage_xrt_source_package.py xjwt --package-root <隔离运行树>/extlibs`。用同一运行树的 `xl` 和 `--default-package` 运行上述验收脚本，验证默认导入。`tools/check_xjwt_artifacts.py` 接受同样的 `--xl` 和 `--out` 参数，使用 GCC 和 `ar` 验证静态归档联接，并通过本地宿主验证使用 `xjwt` 的下游共享模块。 [源码交付候选回执](../../../dev/release-materials/provenance/xrt-xjwt-source-delivery-20261204.json)
 

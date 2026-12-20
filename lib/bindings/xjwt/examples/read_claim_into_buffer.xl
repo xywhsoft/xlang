@@ -1,0 +1,14 @@
+import xjwt
+
+// A native consumer expects exactly eight ASCII bytes and a terminating zero.
+var claims = json.parse(`{"sub":"meter-17"}`)
+auto field = Buffer(9)
+assert field.resize(9)
+assert xjwt.claimString(claims, "sub", field)
+assert field.toBytes() == b"meter-17\0"
+
+// Missing fields leave the buffer untouched. Always check the returned status.
+if not xjwt.claimString(claims, "department", field) then
+    println("department absent")
+end
+assert field.toBytes() == b"meter-17\0"

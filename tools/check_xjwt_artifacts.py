@@ -10,6 +10,7 @@ import subprocess
 import sys
 
 from check_xjwt import PACKAGE, dynamic_image, prepare_dynamic_deployment, run, sha256
+from xrt_native_archive import native_archive
 
 
 SHARED_HOST = """\
@@ -85,7 +86,7 @@ def verify(xl, out, dynamic=False, timeout=120):
                      "-c", installed / source, "-o", obj], out, default_env)
         objects.append(obj)
     archive = native / "libxjwt_native.a"
-    run_command(["ar", "rcs", archive, *objects], out, default_env)
+    native_archive(out, default_env, archive, *objects)
     manifest["links"] = [archive.relative_to(archive_package).as_posix()]
     manifest["native"] = {"linkage": "static", "version": manifest["version"]}
     archive_manifest = archive_package / "xlang.package.json"

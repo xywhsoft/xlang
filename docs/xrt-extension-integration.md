@@ -151,13 +151,13 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-[本批验收](../dev/release-materials/provenance/xrt-xhttp-policy-custom-cache-20261221.json)覆盖的 25 个源码包共有 692 个范例、1026 个测试、179 个性能测试和 180 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
+[本批验收](../dev/release-materials/provenance/xrt-xjwt-lessons-20261221.json)覆盖的 25 个源码包共有 696 个范例、1026 个测试、179 个性能测试和 180 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
 | 批次 | 产品 | 上游扩展依赖 | xlang 起点 |
 | --- | --- | --- | --- |
-| 1 | `xjwt` | | 候选覆盖 24 个函数。Windows 和 Linux 统一安装包通过默认选择、显式切换、独立 AOT 与下游共享模块验收。正式交付待完成 |
+| 1 | `xjwt` | | 候选覆盖 24 个函数。[6 个离线范例和 5 项契约测试](../dev/release-materials/provenance/xrt-xjwt-lessons-20261221.json)已在 Windows 和 Linux 验证源码、自动选择、静态和动态包。资源开销和正式交付待完成 |
 | 1 | `xoauth2` | `xjwt` | 27/27 个函数、34 条语言签名和 14 个常量已核对。8 个离线范例。覆盖自定义回调、独立传输、回环与模拟微信资料。在线服务商、性能差距和正式交付待验收。[传输和回调验收记录](../dev/release-materials/provenance/xrt-xoauth2-transport-candidate-20261220.json) |
 | 1 | `xacme` | | 最新源码已纳入仓库，核对 43 个函数和 38 个常量。Windows 和 Linux 隔离重建的运行树通过默认导入、JIT、独立 AOT 和下游共享模块验收。原生静态与动态变体、成本及正式交付待验收 |
 | 2 | `xhttp` | | 719/719 个原生函数导出并可从公开语言接口静态追踪。80 个范例。覆盖结构化字段、Link、Via、Forwarded、Cookie、SSE、消息准备与正文移交等。任意来源与填充回调、完整行为、成本和旧包迁移仍待验收。[消息与正文验收记录](../dev/release-materials/provenance/xrt-xhttp-message-candidate-20261220.json) |
@@ -4130,3 +4130,9 @@ Cipher 的 13 项对照在 Windows 使用 9 对进程，Linux QEMU 使用 3 对�
 [验收回执](../dev/release-materials/provenance/xrt-xhttp-policy-custom-cache-20261221.json)覆盖记录身份、过期的操作视图、错误应答、分配失败、两个线程替换同一版本及客户端本机回环。Windows 和 Linux x64 虚拟机各运行 5 个专项程序，各计 20 次 JIT、20 次独立 AOT、6 次共享模块卸载。Windows 另跑策略包 40 项回归，共 119 次 JIT 和 118 次独立 AOT。首轮联合抽测发现使用外置 SDK 的头文件路径在精简运行目录失效，切换到编译器内置头文件后重新验证全部 25 包。
 
 用相同的内存存储比较自定义统计回调和手写 C 只读转发，分别检查静态、动态链接和两种先后顺序。Windows 每 128 次热调用两侧都没有新增 XRT 分配。独立 AOT 下 xlang 中位耗时约 3.4～3.7 微秒，仍高于手写 C。并行负载和 Linux 模拟环境下的时间仅用于定位成本。
+
+## 2026-12-21 XJWT 教学范例和独立程序验收
+
+[范例表](../lib/bindings/xjwt/README.md)增加验证后读取头部、重现过期边界、读入定长缓冲区和复用声明模板。验收脚本核对安装目录中的范例与源码是否一致，每个范例都检查、运行 JIT、生成 C、构建独立程序并在单独目录运行。Windows 旧验收脚本直接打包 MinGW BigObj 后 TCC 无法链接。改为沿用正式提供库的归档工具，转换时核对节数量和外部符号。
+
+[回执](../dev/release-materials/provenance/xrt-xjwt-lessons-20261221.json)记录了 Windows 和 Linux x64 虚拟机各 44 次 JIT 和 44 次独立 AOT，另有静动态选择、共享模块和手写 C 对照。Windows 8 组测量中，每 128 次签名多 1 次 XRT 分配，每次解析并关闭一个公钥多 2 次。验证和读取头部未测到额外分配，仍需评估时间差。

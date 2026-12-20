@@ -1,0 +1,15 @@
+import xjwt
+
+// Use a local sample only. The verifier receives its key independently.
+string secret = "offline-xjwt-header-lesson-only-01"
+var input = json.parse(`{"sub":"report-17"}`)
+string token = xjwt.sign(input, xjwt.XJWT_ALG_HS256, secret, keyId="demo-2026",
+    issuer="local-publisher", audience="reports", expireSeconds=60)
+
+var verified = xjwt.verify(token, secret, "local-publisher", "reports")
+assert verified["sub"] == "report-17"
+
+// Inspect metadata after verification. Decoding alone does not verify a token.
+auto header, algorithm, kid = xjwt.decodeHeaderDetails(token)
+assert algorithm == xjwt.XJWT_ALG_HS256 and header["kid"] == kid
+println(string(header["alg"]) + " " + string(kid))

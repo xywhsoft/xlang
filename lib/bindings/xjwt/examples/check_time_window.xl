@@ -1,0 +1,18 @@
+import xjwt
+
+// Use local claims and an explicit clock to reproduce a boundary without waiting.
+var claims = json.parse(`{"iss":"demo","aud":"reports","nbf":1000,"exp":1060}`)
+assert xjwt.claimsValid(claims, "demo", "reports", 1000)
+assert xjwt.claimsValid(claims, "demo", "reports", 1059)
+
+bool expired = false
+try
+    xjwt.claimsValid(claims, "demo", "reports", 1060)
+catch RuntimeError error
+    if error.domain != "xrt.jwt" or error.code != xjwt.XJWT_ERROR_EXPIRED then
+        throw RuntimeError "unexpected claims error"
+    end
+    expired = true
+end
+assert expired
+println("valid at 1059, expired at 1060")

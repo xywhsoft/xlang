@@ -124,9 +124,22 @@ def verify(xl, out, default_package=False, *, dynamic=False, combined=None, time
         ("test/allocation_failures.xl", [keys[1], jwks],
          "xjwt binding allocation failure checks passed"),
     ]
+    examples = {
+        "sign_and_verify.xl": "account-42",
+        "require_issuer_and_audience.xl": "example-service",
+        "inspect_verified_header.xl": "HS256 demo-2026",
+        "check_time_window.xl": "valid at 1059, expired at 1060",
+        "read_claim_into_buffer.xl": "department absent",
+        "reuse_claims_template.xl": "sample-01 sample-02",
+    }
     builds = {}
+    lessons = {}
+    cases.extend((f"examples/{name}", [], expected) for name, expected in examples.items())
     for relative, arguments, expected in cases:
-        source = PACKAGE / relative
+        lesson = relative.startswith("examples/")
+        source = (package if lesson else PACKAGE) / relative
+        if lesson and sha256(source) != sha256(PACKAGE / relative):
+            raise ValueError(f"staged xjwt example differs from the source: {relative}")
         cli_args = ["--", *arguments] if arguments else []
         run_command([xl, "check", source, *native_args], out, package_env, "ok")
         run_command([xl, "run", source, *native_args, *cli_args], out, package_env, expected)
@@ -161,20 +174,18 @@ def verify(xl, out, default_package=False, *, dynamic=False, combined=None, time
             if {image.name, "xl.dll", "xlc.dll", "libxl.so", "libxlc.so"}.intersection(imports):
                 raise ValueError(f"{binary} imports a dynamic xjwt or engine image")
         run_command([binary, *arguments], deploy, deploy_env, expected)
-        builds[relative] = {
+        evidence = lessons if lesson else builds
+        evidence[relative] = {
+            "sourceSha256": sha256(source),
             "passed": ["check", "JIT", "standalone AOT"],
             "aotSha256": sha256(binary),
             "inputReportSha256": sha256(inputs),
             "generatedCSha256": sha256(emitted),
         }
         if imports is not None:
-            builds[relative]["nativeImports"] = imports
+            evidence[relative]["nativeImports"] = imports
         print(f"{source.name}: check, JIT and standalone AOT passed")
 
-    examples = {"sign_and_verify.xl": "account-42", "require_issuer_and_audience.xl": "example-service"}
-    for filename, expected in examples.items():
-        run_command([xl, "run", package / "examples" / filename, *native_args], out, package_env, expected)
-        print(f"{filename}: JIT passed")
     toolchain = [xl, *(xl.parent / name for name in
                        (("xl.dll", "xlc.dll") if os.name == "nt" else ("libxl.so", "libxlc.so")))]
     return {
@@ -184,6 +195,7 @@ def verify(xl, out, default_package=False, *, dynamic=False, combined=None, time
         "fixtureSha256": {Path(path).name: sha256(Path(path)) for path in [*keys, jwks]},
         "cases": builds,
         "examples": list(examples),
+        "exampleBuilds": lessons,
         "checkedConstants": len(native_constants),
         "defaultPackage": str(package) if default_package else None,
         **({"nativeImageSha256": sha256(image)} if dynamic else {}),
