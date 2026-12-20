@@ -48,7 +48,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 535 个、Linux x64 有 533 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 538 个、Linux x64 有 536 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -62,7 +62,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | MySQL | [2.8.0](../dev/release-materials/provenance/extlib-api-parity-mysql-async-bulk-20261220.json) | 32 | 32 |
 | PostgreSQL | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-chunks-20261219.json) | 30 | 30 |
 | RabbitMQ | [2.15.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-update-20261220.json) | 44 | 44 |
-| RocksDB | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-saved-options-20261220.json) | 61 | 59 |
+| RocksDB | [2.15.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-buffer-read-20261220.json) | 64 | 62 |
 | FreeType | [2.19.0](../dev/release-materials/provenance/extlib-api-parity-freetype-pfr-20261219.json) | 45 | 45 |
 | GLAD | [2.5.0](../dev/release-materials/provenance/extlib-api-parity-glad-registry-20261220.json) | 19 | 19 |
 | ImGui | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-imgui-sizing-20261220.json) | 27 | 27 |
@@ -1883,6 +1883,12 @@ Windows 和 POSIX 上游均在解锁成功时销毁锁句柄，绑定会在解�
 [LevelDB 1.23 Env](https://github.com/google/leveldb/blob/1.23/include/leveldb/env.h)
 [Windows 实现](https://github.com/google/leveldb/blob/1.23/util/env_windows.cc)
 [POSIX 实现](https://github.com/google/leveldb/blob/1.23/util/env_posix.cc)
+
+## RocksDB 2.15.0 复用读取缓冲区
+
+[标签读取](../lib/bindings/kv_native/examples/label_buffer.xl)在同一快照中重试容量不足的读取。`ReadBuffer` 区分空值、缺失、容量不足与数据库错误，只有完整值可复制。Windows 普通数据库使用 11.1.1 的缓冲区读取和新版固定值句柄，Linux 9.11.2 以及没有该入口的事务数据库通过固定切片实现。
+
+[双端验收](../dev/release-materials/provenance/extlib-api-parity-rocksdb-buffer-read-20261220.json)覆盖字节边界、快照、不同列族、错误后重用、两种事务模式、固定值的提前关闭和原生分配失败。Windows 公开 C 函数中已有 917/1049 个能查到直接引用。
 
 ## RocksDB 2.14.0 读取最新持久化配置
 
