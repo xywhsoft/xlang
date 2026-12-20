@@ -1,4 +1,13 @@
 
+## 批量创建列族
+
+[订单发货台账](examples/dispatch_book.xl)在新库中批量创建订单、配送两个列族，再用同一写入批次保存 71 号订单的付款状态和配送城市。将 `XLANG_KV_PATH` 指向尚未创建的数据库目录。
+
+- `db.createColumnFamilies(names, options)` 接收非空名称数组和可选的统一列族配置。提交前会检查全部名称是否包含 NUL。使用完毕后关闭每个返回的句柄。
+- 创建多个列族时可能只有一部分成功。`db.tryCreateColumnFamilies(names, options)` 同时返回已创建的句柄和可空错误消息。例如第二个名称已存在时，第一个列族可能已经建好。出错时也要检查并关闭返回的句柄。
+- 抛异常的版本会在报错前关闭本批取得的句柄，已创建的列族仍保留在库中。重新打开数据库时要包含全部现有列族。使用锁的 TransactionDB 需要逐个调用 `createColumnFamily`，以便登记各列族的锁。
+- `family.nativeName()` 从打开的原生句柄读取名称，按上游返回的实际长度复制并释放原缓冲区。`family.name()` 返回已保存的名字，关闭后也可使用。
+
 ## 追加包裹轨迹和合并二进制值
 
 [包裹轨迹](examples/parcel_route.xl) 在全新的 `XLANG_KV_PATH` 上注册 `MergeOperator(MERGE_APPEND, b" > ")`。每次扫描只调用 `db.merge` 写入本次状态。读取 17 号包裹时得到 `received > sorted > shipped`，中间刷盘不会改变记录顺序。

@@ -47,6 +47,8 @@ XL_ROCKS_API void xl_rocksdb_compact(void *handle, void *column, rocksdb_compact
 XL_ROCKS_API int xl_rocksdb_wait_compact(void *handle, rocksdb_wait_for_compact_options_t *settings, void **failure);
 XL_ROCKS_API void xl_rocksdb_history_low(void *column, void **data, size_t *size, void **failure);
 XL_ROCKS_API void *xl_rocksdb_history_increase(void *column, const char *timestamp, size_t size);
+XL_ROCKS_API void xl_rocksdb_family_create_many(void *handle, rocksdb_options_t *config, const char *const *names,
+                                               int count, void **out_group, void **out_error);
 XL_ROCKS_API void xl_rocksdb_family_create_with(void *handle, const char *name, rocksdb_options_t *config,
                                                void **out_family, void **out_error);
 

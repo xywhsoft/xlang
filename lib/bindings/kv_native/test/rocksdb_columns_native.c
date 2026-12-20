@@ -14,9 +14,22 @@ static void *fixture_malloc(size_t size)
     return malloc(size);
 }
 
+static int fail_calloc;
+
+static void *fixture_calloc(size_t count, size_t size)
+{
+    if (fail_calloc) {
+        fail_calloc = 0;
+        return NULL;
+    }
+    return calloc(count, size);
+}
+
 #define XL_KV_ROCKSDB
+#define calloc fixture_calloc
 #define malloc fixture_malloc
 #include "../native/kv_binding.c"
+#undef calloc
 #undef malloc
 
 int main(void)
@@ -47,6 +60,32 @@ int main(void)
     assert(!xl_rocksdb_family_drop(other));
     xl_rocksdb_family_close(other);
 
+    const char *batch[] = {"zone-A", "zone-B", "child"};
+    void *pending = NULL;
+    fail_calloc = 1;
+    xl_rocksdb_family_create_defaults(database, batch, 3, &pending, &error);
+    assert(!pending && !error && !fail_calloc);
+    xl_rocksdb_family_create_defaults(database, batch, 3, &pending, &error);
+    assert(pending && error && xl_rocksdb_created_count(pending) == 2);
+    xl_rocksdb_free_text(error);
+    assert(!xl_rocksdb_columns_take(pending, 2));
+    fail_malloc = 1;
+    assert(!xl_rocksdb_columns_take(pending, 0) && !fail_malloc);
+    void *zone = xl_rocksdb_columns_take(pending, 0);
+    assert(zone && !xl_rocksdb_columns_take(pending, 0));
+    /* Leave the second handle unclaimed. Disposing the group releases it. */
+    xl_rocksdb_columns_dispose(pending);
+    void *buffer = NULL;
+    size_t length = 0;
+    xl_rocksdb_family_name(zone, &buffer, &length);
+    assert(buffer && length == 6);
+    xstrview name;
+    xl_rocksdb_family_name_view(buffer, length, &name);
+    assert(name.Size == 6 && !memcmp(name.Data, "zone-A", name.Size));
+    xl_rocksdb_free_text(buffer);
+    assert(!xl_rocksdb_family_drop(zone));
+    xl_rocksdb_family_close(zone);
+
     assert(!xl_rocksdb_family_put(family, "key", 3, "old", 3));
     void *snapshot = xl_rocksdb_snapshot_create(database);
     assert(snapshot);
@@ -62,12 +101,13 @@ int main(void)
     xl_rocksdb_iterator_value(iterator, 0, &observed);
     assert(observed.Size == 3 && !memcmp(observed.Data, "old", observed.Size));
     xl_rocksdb_iterator_close(iterator);
-    database = xl_rocksdb_columns_open(path, 0, 0, 0, 0, 0, names, 2);
+    const char *reopen[] = {"default", "child", "zone-B"};
+    database = xl_rocksdb_columns_open(path, 0, 0, 0, 0, 0, reopen, 3);
     assert(database);
     opened = xl_rocksdb_columns_database(database);
     assert(opened);
     xl_rocksdb_close(opened);
     xl_rocksdb_columns_dispose(database);
-    puts("RocksDB column adoption, duplicate and allocation failure ok");
+    puts("RocksDB column adoption, partial groups and allocation failure ok");
     return 0;
 }

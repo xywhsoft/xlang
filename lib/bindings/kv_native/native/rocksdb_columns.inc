@@ -292,7 +292,7 @@ void xl_rocksdb_columns_list_dispose(void *handle)
 }
 
 /* Both pinned c.cc versions allocate a two-field wrapper even on failed
- * CreateColumnFamilyWithTtl. Linux 9.11.2 does so for TransactionDB too.
+ * CreateColumnFamilyWithTtl. Linux 9.11.2 does so for plain and transactional creation too.
  * Never destroy the uninitialized rep. Free only the trivial wrapper using
  * the same libstdc++ global operator delete(void*) as RocksDB. */
 extern void rocks_discard_failed_column(void *) __asm__("_ZdlPv");
@@ -300,6 +300,14 @@ extern void rocks_discard_failed_column(void *) __asm__("_ZdlPv");
 void xl_rocksdb_family_create(void *handle, const char *name, void **out_family, void **out_error)
 {
     xl_rocksdb_family_create_with(handle, name, NULL, out_family, out_error);
+}
+
+static rocksdb_options_t *rocks_family_options(XlKvDatabase *database, rocksdb_options_t *config)
+{
+    rocksdb_options_t *base = config ? config : database->column_options;
+    rocksdb_options_t *options = base ? rocksdb_options_create_copy(base) : rocksdb_options_create();
+    if (options && !config && database->uint64_add) rocksdb_options_set_uint64add_merge_operator(options);
+    return options;
 }
 
 void xl_rocksdb_family_create_with(void *handle, const char *name, rocksdb_options_t *config,
@@ -310,45 +318,77 @@ void xl_rocksdb_family_create_with(void *handle, const char *name, rocksdb_optio
     *out_error = NULL;
     XlRocksFamily *family = malloc(sizeof(*family));
     if (!family) return;
-    rocksdb_options_t *base = config ? config : database->column_options;
-    rocksdb_options_t *options = base ? rocksdb_options_create_copy(base) : rocksdb_options_create();
+    rocksdb_options_t *options = rocks_family_options(database, config);
     if (!options) {
         free(family);
         return;
     }
     char *error = NULL;
-    size_t created = 0;
-    if (!config && database->uint64_add) rocksdb_options_set_uint64add_merge_operator(options);
-    if (database->transaction_db) {
-        /* Going through the base DB bypasses TransactionDB's lock manager. */
-        rocksdb_column_family_handle_t *native = rocksdb_transactiondb_create_column_family(
-            database->transaction_db, options, name, &error);
-        rocksdb_options_destroy(options);
-        if (native && !error) {
-            *out_family = adopt_rocks_family(family, database, native);
-        } else {
-#ifdef __linux__
-            if (native) rocks_discard_failed_column(native);
-#endif
-            free(family);
-            *out_error = error;
-        }
-        return;
-    }
-    /* CreateColumnFamilies returns only handles actually initialized on error. */
-    rocksdb_column_family_handle_t **handles =
-        rocksdb_create_column_families(database->database, options, 1, &name, &created, &error);
+    /* Going through the base DB bypasses TransactionDB's lock manager. */
+    rocksdb_column_family_handle_t *native = database->transaction_db
+        ? rocksdb_transactiondb_create_column_family(database->transaction_db, options, name, &error)
+        : rocksdb_create_column_family(database->database, options, name, &error);
     rocksdb_options_destroy(options);
-    *out_error = error;
-    if (error || created != 1 || !handles) {
-        for (size_t index = 0; handles && index < created; ++index) rocksdb_column_family_handle_destroy(handles[index]);
-        rocksdb_create_column_families_destroy(handles);
+    if (native && !error) {
+        *out_family = adopt_rocks_family(family, database, native);
+    } else {
+#ifdef __linux__
+        /* 9.11.2 returns an uninitialized wrapper on both failure paths. */
+        if (native) rocks_discard_failed_column(native);
+#endif
         free(family);
+        *out_error = error;
+    }
+}
+
+void xl_rocksdb_family_create_many(void *handle, rocksdb_options_t *config, const char *const *names,
+                                    int count, void **out_group, void **out_error)
+{
+    XlKvDatabase *database = handle;
+    *out_group = NULL;
+    *out_error = NULL;
+    if (database->transaction_db || !names || count <= 0 ||
+        (size_t)count > (SIZE_MAX - sizeof(XlRocksOpen)) / sizeof(void *)) return;
+    XlRocksOpen *operation = calloc(1, sizeof(*operation) + (size_t)count * sizeof(operation->handles[0]));
+    if (!operation) return;
+    rocksdb_options_t *options = rocks_family_options(database, config);
+    if (!options) {
+        free(operation);
         return;
     }
-    adopt_rocks_family(family, database, handles[0]);
+    char *error = NULL;
+    size_t created = 0;
+    rocksdb_column_family_handle_t **handles =
+        rocksdb_create_column_families(database->database, options, count, names, &created, &error);
+    rocksdb_options_destroy(options);
+    /* CreateColumnFamilies may return valid handles and a non-OK status together. */
+    operation->database = database;
+    retain_rocks_database(database);
+    operation->count = (int)created;
+    for (size_t i = 0; i < created; ++i) operation->handles[i] = handles[i];
     rocksdb_create_column_families_destroy(handles);
-    *out_family = family;
+    *out_error = error;
+    *out_group = operation;
+}
+
+void xl_rocksdb_family_create_defaults(void *handle, const char *const *names, int count, void **out_group, void **out_error)
+{
+    xl_rocksdb_family_create_many(handle, NULL, names, count, out_group, out_error);
+}
+
+int xl_rocksdb_created_count(void *handle)
+{
+    return ((XlRocksOpen *)handle)->count;
+}
+
+void xl_rocksdb_family_name(void *handle, void **data, size_t *length)
+{
+    *data = rocksdb_column_family_handle_get_name(((XlRocksFamily *)handle)->native, length);
+}
+
+void xl_rocksdb_family_name_view(void *data, size_t length, xstrview *out)
+{
+    *out = (xstrview){data, length};
 }
 
 int xl_rocksdb_uses_ttl(void *handle)

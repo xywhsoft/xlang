@@ -530,6 +530,10 @@ def main():
                           'test/rocksdb_secondary.xl': 'RocksDB secondary catch up ok',
                           'test/rocksdb_secondary_columns.xl': 'RocksDB secondary column families ok',
                           'test/rocksdb_ttl_columns.xl': 'RocksDB TTL column families ok'})
+        if 'test/rocksdb_create_families.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/dispatch_book.xl': 'Order 71 paid for Suzhou',
+                          'test/rocksdb_create_families.xl': 'RocksDB batch families and names ok',
+                          'test/rocksdb_partial_families.xl': 'RocksDB partial column creation ok'})
         if 'test/rocksdb_merge_values.xl' in metadata['coverage']['tests']:
             cases.update({'examples/parcel_route.xl': 'Parcel 17 received > sorted > shipped',
                           'test/rocksdb_merge_values.xl': 'RocksDB binary merge and reopen ok',

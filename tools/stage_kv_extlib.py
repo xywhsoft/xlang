@@ -163,6 +163,8 @@ def main():
                                                'src/rocksdb_wal.xl', 'examples/wal_replay.xl',
                                                'examples/closing_stock.xl', 'test/rocksdb_admin.xl',
                                                'test/rocksdb_range_files.xl',
+                                               'test/rocksdb_create_families.xl', 'test/rocksdb_partial_families.xl',
+                                               'examples/dispatch_book.xl',
                                                'test/rocksdb_merge_native.cc', 'test/rocksdb_merge_values.xl',
                                                'test/rocksdb_merge_lifetime.xl', 'examples/parcel_route.xl',
                                                'src/rocksdb_merge.xl', 'include/rocksdb_merge_abi.h',
@@ -306,6 +308,7 @@ def main():
         (destination / 'src/rocksdb_performance.xl').write_text(perf, encoding='utf-8', newline='\n')
         sources.append('src/rocksdb_performance.xl')
         sources.append('src/rocksdb_merge.xl')
+        tests.extend(('examples/dispatch_book.xl', 'test/rocksdb_create_families.xl', 'test/rocksdb_partial_families.xl'))
         tests.extend(('examples/parcel_route.xl', 'test/rocksdb_merge_values.xl', 'test/rocksdb_merge_lifetime.xl'))
         sources.append('src/rocksdb_filter.xl')
         tests.extend(('examples/closing_stock.xl', 'test/rocksdb_admin.xl', 'test/rocksdb_range_files.xl'))
@@ -352,7 +355,7 @@ def main():
             tests.append('test/rocksdb_sst_manager.xl')
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.16.0' if leveldb else '2.20.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.16.0' if leveldb else '2.21.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

@@ -120,6 +120,35 @@
         return ColumnFamily._adopt(name, native)
     end
 
+    // Preserve handles returned together with a partial failure.
+    func tryCreateColumnFamilies(array<string> names, Options? options = null) as (array<ColumnFamily>,string?)
+        point db = self.checkedHandle()
+        if _lockedStore(db) != 0 then throw ValueError "Use createColumnFamily on RocksDB TransactionDB" end
+        int count = names.length
+        if count < 1 or count > 2147483647 then throw ValueError "Invalid RocksDB column family count" end
+        for name in names
+            _checkColumnName(name)
+        end
+        if options == null then
+            auto operation, failure = _familyCreateDefaults(db, names, count)
+            return _takeCreatedFamilies(operation, failure)
+        end
+        auto created, errorText = _familyCreateMany(db, options._handle(), names, count)
+        return _takeCreatedFamilies(created, errorText)
+    end
+
+    func createColumnFamilies(array<string> names, Options? options = null) as array<ColumnFamily>
+        auto families, failure = self.tryCreateColumnFamilies(names, options)
+        if failure != null then
+            string message = failure
+            for family in families
+                family.close()
+            end
+            throw RuntimeError message
+        end
+        return families
+    end
+
     func createColumnFamily(string name, Options? options = null) as ColumnFamily
         if options == null then return ColumnFamily._create(self.checkedHandle(), name) end
         _checkColumnName(name)

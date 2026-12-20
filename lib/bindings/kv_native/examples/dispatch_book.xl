@@ -1,0 +1,35 @@
+import rocksdb
+
+func closeSections(array<rocksdb.ColumnFamily> sections)
+    for section in sections
+        section.close()
+    end
+end
+
+// Put the order and its dispatch record into separate column families in one write.
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    auto db = rocksdb.Database(path, true, true)
+    try
+        auto sections = db.createColumnFamilies(["orders", "dispatch"])
+        try
+            auto changes = rocksdb.WriteBatch()
+            try
+                changes.put(b"71", b"paid", sections[0])
+                changes.put(b"71", b"Suzhou", sections[1])
+                db.write(changes)
+            finally
+                changes.close()
+            end
+            auto state = sections[0].get(b"71")
+            auto city = sections[1].get(b"71")
+            if state == null or city == null then throw RuntimeError "Incomplete dispatch record" end
+            println("Order 71", encoding.decodeUtf8(state), "for", encoding.decodeUtf8(city))
+        finally
+            closeSections(sections)
+        end
+    finally
+        db.close()
+    end
+end

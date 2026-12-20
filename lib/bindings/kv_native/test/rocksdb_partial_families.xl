@@ -1,0 +1,58 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    auto db = rocksdb.Database(path, true, true)
+    int errors = 0
+    try
+        db.createColumnFamilies([])
+    catch ValueError err
+        errors += 1
+    end
+    try
+        db.createColumnFamilies(["untouched", "bad\0name"])
+    catch ValueError err
+        errors += 1
+    end
+    auto existing = db.createColumnFamily("exists")
+    for i in range(3)
+        try
+            db.createColumnFamily("exists")
+        catch RuntimeError err
+            errors += 1
+        end
+    end
+    auto created, failure = db.tryCreateColumnFamilies(["first", "exists", "never"])
+    assert (failure ?? "") != ""
+    assert created.length == 1 and created[0].nativeName() == "first"
+    created[0].put(b"state", b"kept")
+    try
+        db.createColumnFamilies(["exists"])
+    catch RuntimeError err
+        errors += 1
+    end
+    assert errors == 6
+    auto rest = db.createColumnFamilies(["never", "untouched"])
+    assert rest.length == 2
+    assert (created[0].get(b"state") ?? b"") == b"kept"
+    created[0].close()
+    existing.close()
+    for family in rest
+        family.close()
+    end
+    db.close()
+    auto names = rocksdb.listColumnFamilies(path)
+    assert names.length == 5
+    auto locked = rocksdb.openTransactionDatabase(path + "-transaction")
+    auto single = locked.createColumnFamily("blocked")
+    try
+        locked.createColumnFamily("blocked")
+    catch RuntimeError err
+        errors += 1
+    end
+    assert single.nativeName() == "blocked" and errors == 7
+    single.close()
+    locked.close()
+    println("RocksDB partial column creation ok")
+end

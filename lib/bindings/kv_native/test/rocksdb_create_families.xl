@@ -1,0 +1,43 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    auto db = rocksdb.Database(path, true, true)
+    auto settings = rocksdb.Options()
+    auto families = db.createColumnFamilies(["inbound", "出库", "returns"], settings)
+    settings.close()
+    assert families.length == 3
+    assert families[1].nativeName() == "出库" and families[1].name() == "出库"
+    assert families[0].id() != families[2].id()
+    auto root = db.defaultColumnFamily()
+    assert root.nativeName() == "default"
+    root.close()
+    for family in families
+        family.put(b"ref", string.bytes(family.name()))
+        assert family.nativeName() == family.name()
+    end
+    db.close()
+    assert families[2].nativeName() == "returns"
+    for family in families
+        family.close()
+    end
+    assert families[0].name() == "inbound"
+    bool closed = false
+    try
+        families[0].nativeName()
+    catch RuntimeError err
+        closed = true
+    end
+    assert closed
+    auto next, opened = rocksdb.openColumnFamiliesReadOnly(path, ["default", "returns", "出库", "inbound"])
+    for i in [1, 2, 3]
+        auto family = opened[i]
+        assert (family.get(b"ref") ?? b"") == string.bytes(family.nativeName())
+    end
+    for family in opened
+        family.close()
+    end
+    next.close()
+    println("RocksDB batch families and names ok")
+end
