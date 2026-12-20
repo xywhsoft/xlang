@@ -23,6 +23,10 @@ extern "xl_gl_load_native_user" @no_raise func _loadNativeUser(point context, po
 extern "xl_gl_string" @no_raise @c_result("cstring") func _string(point table, c_uint name) as string?
 extern "xl_gl_string_i" @no_raise @c_result("cstring") func _stringI(point table, c_uint name, c_uint index) as string?
 extern "xl_gl_loaded_extension" @no_raise func _loadedExtension(point table, string name) as c_int
+extern "xl_gl_command_count" @no_raise func _commandCount() as c_int
+extern "xl_gl_command_name" @no_raise func _commandName(c_int index) as string
+extern "xl_gl_command_sources" @no_raise func _commandSources(string name) as string
+extern "xl_gl_command_defines" @no_raise func _commandDefines(string name) as string
 extern "xl_gl_configured_count" @no_raise func _configuredCount() as c_int
 extern "xl_gl_configured_name" @no_raise func _configuredName(c_int index) as string
 extern "xl_gl_extension_count" @no_raise func _extensionCount(point table) as c_int
@@ -53,6 +57,36 @@ extern "xl_gl_load" @header("glad_binding_abi.h") @no_raise @c_sync_callback(1,-
 
 func _validateName(string name)
     if name == "" or string.indexOf(name, "\0", false, string.byteLen(name), 1) >= 0 then throw ValueError "Invalid OpenGL name" end
+end
+
+// Package metadata only. These calls do not initialize GLFW or inspect a driver.
+export func configuredCommands() as array<string>
+    array<string> names = []
+    int count = int(_commandCount())
+    int index = 0
+    while index < count
+        names.push(_commandName(c_int(index)))
+        index += 1
+    end
+    return names
+end
+
+export func commandProviders(string name) as array<string>
+    _validateName(name)
+    string sources = _commandSources(name)
+    array<string> none = []
+    if sources == "" then return none end
+    return string.split(sources, " ")
+end
+
+// An empty list means this known command is declared by default.
+export func commandDefines(string name) as array<string>
+    _validateName(name)
+    string options = _commandDefines(name)
+    if options != "" then return string.split(options, " ") end
+    if _commandSources(name) == "" then throw ValueError "Unknown OpenGL command: " + name end
+    array<string> none = []
+    return none
 end
 
 extern "xl_gl_window_access" @no_raise func _windowAccess() as c_int

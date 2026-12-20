@@ -145,8 +145,18 @@ def read_sdk(include, source):
     return commands, flags, constants, extensions
 
 
+def command_sources(cmd):
+    return ([cmd.since] if cmd.since else []) + list(cmd.extensions)
+
+
+def command_defines(cmd):
+    if cmd.since or not DEFAULT_EXTENSIONS.isdisjoint(cmd.extensions):
+        return []
+    return ['XL_GLAD_' + name for name in cmd.extensions]
+
+
 def command_available(cmd):
-    sources = ([cmd.since] if cmd.since else []) + list(cmd.extensions)
+    sources = command_sources(cmd)
     condition = ' || '.join(f'gl->{flag_member(source)}' for source in sources)
     return f'({condition}) && gl->{cmd.name}'
 
@@ -187,8 +197,25 @@ def generate(sdk, template):
     c.extend(['    default: return 0;', '    }', '}', ''])
     c.append('static const char *const profile_commands[] = {')
     c.extend(f'    "gl{cmd.name}",' for cmd in commands)
-    c.extend(['};', 'XL_EXPORT int xl_gl_has_command(const GladGLContext *gl, const char *name)', '{',
-              f'    switch (lookup_gl_name(name, profile_commands, {len(commands)})) {{'])
+    c.extend(['};', 'XL_EXPORT int xl_gl_command_count(void)', '{',
+              f'    return {len(commands)};', '}',
+              'XL_EXPORT const char *xl_gl_command_name(int index)', '{',
+              '    return index >= 0 && index < xl_gl_command_count() ? profile_commands[index] : "";',
+              '}', 'static int command_index(const char *name)', '{',
+              '    return lookup_gl_name(name, profile_commands, xl_gl_command_count());', '}',
+              'static const struct { const char *sources, *defines; } command_info[] = {'])
+    for cmd in commands:
+        sources = ' '.join('GL_' + name for name in command_sources(cmd))
+        defines = ' '.join(command_defines(cmd))
+        c.append(f'    {{"{sources}", "{defines}"}},')
+    c.extend(['};', 'XL_EXPORT const char *xl_gl_command_sources(const char *name)', '{',
+              '    int i = command_index(name);',
+              '    return i >= 0 ? command_info[i].sources : "";', '}',
+              'XL_EXPORT const char *xl_gl_command_defines(const char *name)', '{',
+              '    int i = command_index(name);',
+              '    return i >= 0 ? command_info[i].defines : "";', '}',
+              'XL_EXPORT int xl_gl_has_command(const GladGLContext *gl, const char *name)', '{',
+              '    switch (command_index(name)) {'])
     c.extend(f'    case {i}: return {command_available(cmd)};' for i, cmd in enumerate(commands))
     c.extend(['    default: return 0;', '    }', '}', ''])
     major, minor = version.split('.')
@@ -250,10 +277,9 @@ def generate(sdk, template):
         xl_params = ', '.join(['point table', *xl_args])
         # Only the xlang declarations are conditional. All native dispatch
         # slots and driver capability queries stay present in the MX table.
-        optional = not cmd.since and DEFAULT_EXTENSIONS.isdisjoint(cmd.extensions)
+        optional = command_defines(cmd)
         if optional:
-            gate = '#if defined(XL_GLAD_ALL)' + ''.join(
-                f' or defined(XL_GLAD_{name})' for name in cmd.extensions)
+            gate = '#if defined(XL_GLAD_ALL)' + ''.join(f' or defined({name})' for name in optional)
             xl.append(gate)
             methods.append(gate)
         xl.append(f'extern "xl_gl_call_{cmd.name}" @no_raise func _gl{cmd.name}({xl_params}){suffix}')

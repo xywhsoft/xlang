@@ -1,0 +1,25 @@
+import glad
+
+// Inspect the installed SDK before selecting renderer modules or starting GLFW.
+func main(...)
+    bool report = (env.get("XLANG_GLAD_REPORT") ?? "") == "1"
+    array<string> required = ["glCreateShader", "glBindVertexArray", "glDrawElements"]
+    for name in required
+        auto sources = glad.commandProviders(name)
+        assert sources.length > 0
+        if report then println(name, "first provided by", sources[0]) end
+    end
+
+    string optional = "glDrawMeshTasksNV"
+    auto routes = glad.commandProviders(optional)
+    if routes.length == 0 then
+        if report then println("Omit the NVIDIA mesh shader module from this build") end
+    else
+        auto switches = glad.commandDefines(optional)
+        if report and switches.length > 0 then
+            println("Compile the mesh shader module with -D" + switches[0])
+        end
+        if report then println("At runtime check", routes[0], "and the command on the active context") end
+    end
+    print("Renderer SDK inventory ready")
+end

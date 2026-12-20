@@ -334,6 +334,9 @@ def main():
                  'test/resolver.xl': 'GLAD resolver ok',
                  'test/memory.xl': 'GLAD client memory ok',
                  'test/lifetime.xl': 'GLAD dispatch lifetime ok'}
+        if 'test/command_inventory.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/renderer_plan.xl': 'Renderer SDK inventory ready',
+                          'test/command_inventory.xl': 'GLAD command inventory ok'})
         if 'test/owner_thread.xl' in metadata['coverage']['tests']:
             cases.update({'examples/shelf_map.xl': 'Shelf map ready, 136 occupied tiles of 256',
                           'test/owner_thread.xl': 'GLAD owner thread ok',

@@ -15,6 +15,16 @@
 宏只影响 xlang 函数声明，不能改变驱动能力。调用前查询 `gl.hasCommand("glDrawMeshTasksNV")`。
 处理有多个提供方的命令时，启用任意一个对应的扩展宏即可。所有原生指针和外部回调仍需调用方保证生命周期和线程约束。
 
+[渲染模块预检](examples/renderer_plan.xl)只读取本包的注册表，不打开窗口，也不初始化 GLFW。
+设置 `XLANG_GLAD_REPORT=1` 可以查看基础管线需要的核心版本和网格着色器模块的编译选项。
+完整桌面配置建议为该模块传入 `-DXL_GLAD_NV_mesh_shader`，精简配置则提示省略该模块。
+运行时仍需检查当前上下文是否支持所选路径。
+
+- `GLAD_CORE_VERSION` 表示本包生成时选择的最高核心版本。`configuredCommands()` 返回按名称排序的全部命令，包含按需声明的命令。
+- `commandProviders("glCreateBuffers")` 在完整配置下返回 `GL_VERSION_4_5` 和 `GL_ARB_direct_state_access`。先列出首次引入命令的核心版本，再列出提供该入口的扩展。未收录的名字返回空数组。
+- `commandDefines("glBindProgramARB")` 返回可选的宏名，编译时任选一个并加上 `-D`。默认声明的命令返回空数组，未收录的命令抛出 `ValueError`。这个查询始终描述包的默认配置。
+- 两个查询都区分大小写，空名称或内嵌 NUL 会抛出 `ValueError`。返回的数组可以独立修改。
+
 `glad.configuredExtensions()` 返回本包登记的扩展名。`gl.extensions()` 返回当前驱动的字符串快照，关闭窗口后仍可使用。
 启用 `XLANG_GLAD_REPORT=1` 后运行 [驱动清单](examples/driver_features.xl)，可查看设备名、两份清单的交集及部分命令是否可用。
 [纹理预算](examples/texture_budget.xl)在驱动支持 S3TC 时启用 DXT5，比较 64×64 RGBA 纹理基础层的数据字节数并回读首个像素。

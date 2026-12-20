@@ -1,0 +1,75 @@
+import glad
+
+func main(...)
+    auto commands = glad.configuredCommands()
+    int optional = 0
+    string previous = ""
+    for name in commands
+        assert previous < name
+        previous = name
+        auto sources = glad.commandProviders(name)
+        assert sources.length > 0
+        auto options = glad.commandDefines(name)
+        if options.length > 0 then
+            assert sources.length == options.length
+            optional += 1
+        end
+    end
+    string first = commands[0]
+    commands[0] = "changed"
+    assert glad.configuredCommands()[0] == first
+    auto core = glad.commandProviders("glGetString")
+    assert core.length == 1 and core[0] == "GL_VERSION_1_0"
+    core[0] = "changed"
+    assert glad.commandProviders("glGetString")[0] == "GL_VERSION_1_0"
+    assert glad.commandDefines("glGetString").length == 0
+    assert glad.commandProviders("glgetstring").length == 0
+    assert glad.commandProviders("glGetStrin").length == 0
+    assert glad.commandProviders("glGetStringExtra").length == 0
+    for invalid in ["", "glGetString\0x"]
+        bool rejected = false
+        try
+            glad.commandProviders(invalid)
+        catch ValueError err
+            rejected = true
+        end
+        assert rejected
+    end
+    bool refused = false
+    try
+        glad.commandDefines("glUnknown")
+    catch ValueError err
+        refused = true
+    end
+    assert refused
+
+    auto extensions = glad.configuredExtensions()
+    if extensions.length == 619 then
+        assert commands.length == 2533 and optional == 1857
+        auto routes = glad.commandProviders("glCreateBuffers")
+        assert routes.length == 2
+        assert routes[0] == "GL_VERSION_4_5" and routes[1] == "GL_ARB_direct_state_access"
+        assert glad.commandDefines("glCreateBuffers").length == 0
+        assert glad.commandDefines("glGetTextureHandleARB").length == 0
+        auto multi = glad.commandProviders("glBindProgramARB")
+        assert multi.length == 2
+        assert multi[0] == "GL_ARB_fragment_program" and multi[1] == "GL_ARB_vertex_program"
+        auto gates = glad.commandDefines("glBindProgramARB")
+        assert gates.length == 2
+        assert gates[0] == "XL_GLAD_ARB_fragment_program" and gates[1] == "XL_GLAD_ARB_vertex_program"
+        gates[0] = ""
+        assert glad.commandDefines("glBindProgramARB")[0] == "XL_GLAD_ARB_fragment_program"
+        assert glad.commandDefines("glDrawMeshTasksNV")[0] == "XL_GLAD_NV_mesh_shader"
+    else
+        assert optional == 0
+        assert glad.commandProviders("glDrawMeshTasksNV").length == 0
+        if glad.GLAD_CORE_VERSION == 30003 then
+            assert commands.length == 344
+        elseif extensions.length == 0 then
+            assert commands.length == 657
+        else
+            assert commands.length == 676
+        end
+    end
+    print("GLAD command inventory ok")
+end

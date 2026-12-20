@@ -321,11 +321,11 @@ def main():
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.20.0', 'libusb': '2.19.0', 'pdf': '2.14.0', 'rabbitmq': '2.17.0',
-                        'sciter': '2.23.0', 'webview': '2.9.0', 'mysql': '2.12.0', 'glad': '2.1.1',
+                        'sciter': '2.23.0', 'webview': '2.9.0', 'mysql': '2.12.0', 'glad': '2.1.2',
                         'imgui': '2.10.0', 'mongodb': '2.18.0', 'jieba': '2.9.0'}
     if args.name == 'glad' and glad_version == '4.6':
-        default_versions['glad'] = ('2.6.0' if len(glad_extensions) == 619 else
-                                    '2.4.1' if glad_extensions else '2.3.1')
+        default_versions['glad'] = ('2.7.0' if len(glad_extensions) == 619 else
+                                    '2.4.2' if glad_extensions else '2.3.2')
     package_version = args.package_version or default_versions.get(args.name, '2.0.0')
     manifest = {
         'format': 'xlang-package-1', 'name': args.name, 'version': package_version,
@@ -418,7 +418,8 @@ def main():
         manifest['artifact']['xlSources'].extend(('src/core.xl', 'src/memory.xl'))
         manifest['coverage']['tests'].extend(('examples/triangle.xl', 'test/buffers.xl',
                                               'test/resolver.xl', 'test/memory.xl', 'test/lifetime.xl',
-                                              'examples/shelf_map.xl', 'test/owner_thread.xl', 'test/retire.xl'))
+                                              'examples/shelf_map.xl', 'test/owner_thread.xl', 'test/retire.xl',
+                                              'examples/renderer_plan.xl', 'test/command_inventory.xl'))
         if glad_version == '4.6':
             manifest['coverage']['tests'].extend(('examples/compute.xl', 'examples/debug_log.xl', 'test/core4.xl',
                                                   'examples/debug_events.xl', 'test/debug_queue.xl',
