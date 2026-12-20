@@ -7,13 +7,13 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'build/ext15/joint19win13/extlibs').Path
+$packages = (Resolve-Path 'build/ext15/joint19win14/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
 ```
 
-程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 11 个库的 116 个离线范例。
+程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 12 个库的 118 个离线范例。
 
 ```powershell
 python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-offline --jobs 2 --timeout 1200
@@ -29,7 +29,8 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-o
 | ImGui 2.9.0 | [预览窗口尺寸](../lib/bindings/imgui/examples/preview_size.xl) | 将初始宽度 493 对齐到 16 的倍数，按 16∶9 计算尺寸，输出 `Preview 480 x 270`。 |
 | ImGui 2.9.0 | [扫码粘贴订单](../lib/bindings/imgui/examples/paste_order.xl) | 模拟 Ctrl+V，得到 `Received 订单-2048`，不修改系统剪贴板。 |
 | ImGui 2.9.0 | [商品选择](../lib/bindings/imgui/examples/product_picker.xl) | 在 1 万条记录中按需生成可见行，输出 `Lighting-10042`。 |
-| libusb 2.18.0 | [多语言设备名](../lib/bindings/libusb/examples/languages.xl) | 解码内置描述符，得到 Sensor 和传感器，无需插入 USB 设备。 |
+| libusb 2.19.0 | [多语言设备名](../lib/bindings/libusb/examples/languages.xl) | 解码内置描述符，得到 Sensor 和传感器，无需插入 USB 设备。 |
+| libusb 2.19.0 | [音频丢包统计](../lib/bindings/libusb/examples/audio_dropouts.xl) | 离线回放 3 个包。设备报告 400 字节，扣除失败包后可用 336 字节。 |
 | Jieba 2.9.0 | [审核用户词典](../lib/bindings/jieba/examples/dictionary_review.xl) | 将 `XLANG_JIEBA_DICT` 设为包内 `jieba/resources` 的绝对路径。随包词典有三条记录，其中两条带词性、一条指定频率。 |
 | PDFio 2.13.0 | [灰度扫描](../lib/bindings/pdf/examples/scan_rows.xl) | 将 `XLANG_PDF_FIXTURE` 设为新的 PDF 输出文件路径。写入并逐行读取 4×3 图像，共五个暗像素。 |
 | PDFio 2.13.0 | [透明印章](../lib/bindings/pdf/examples/stamp_coverage.xl) | 设置新的 `XLANG_PDF_FIXTURE` 输出路径，写入勾号并读回软蒙版，共 7 个不透明像素和 8 个半透明像素。 |
@@ -60,6 +61,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-o
 | RabbitMQ 2.17.0 | [统计重试帧](../lib/bindings/rabbitmq/examples/header_batch.xl) | 逐帧解析本地输入，报告两个需要重试的路由及字节位置。 |
 | RabbitMQ 2.17.0 | [部署前检查](../lib/bindings/rabbitmq/examples/tls_preflight.xl) | 使用支持 TLS 的包，离线检查两个服务的虚拟主机和证书策略。 |
 | PostgreSQL 2.14.0 | [构造查询结果](../lib/bindings/postgresql/examples/result_construction.xl) | 本地构造结果集并核对字段和行数据，无需连接服务器。 |
+| MySQL 2.10.0 | [标签批次预算](../lib/bindings/mysql/examples/label_payload.xl) | 用 utf8mb4 的最大宽度估算 4096 字节能存下 32 条标签，十六进制显示以零开头的标记。无需服务端。 |
 
 上表选取了常用入口。批量运行还包括其他离线范例，完整清单见[检查工具](../tools/check_extlib_examples.py)中的 `OFFLINE`。较早版本的候选目录只运行其中存在的范例。
 
@@ -74,8 +76,9 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-o
 | ImGui | 7 | 纯 CPU 界面帧、控件、尺寸约束、文本输入、本地剪贴板和商品目录 |
 | RabbitMQ | 4 | 离线发布记录、帧组装和部署前配置检查 |
 | MongoDB | 5 | BSON 编解码、嵌套字段、向量、分批读取和连续 JSON 对象 |
+| MySQL | 1 | 客户端字符集和标签净载荷预算 |
 | PostgreSQL | 2 | 结果构造和线程锁 |
-| libusb | 1 | 内置字符串描述符 |
+| libusb | 2 | 内置字符串描述符、等时音频丢包统计 |
 
 ## 在本机模拟连接续期
 
@@ -92,7 +95,7 @@ python "$packages/rabbitmq/test/update_peer.py" worker $xl run "$packages/rabbit
 | 库与版本 | 范例 | 前提和行为 |
 | --- | --- | --- |
 | MongoDB 2.15.0 | [低库存清单](../lib/bindings/mongodb/examples/stock_audit.xl) | 配置 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB`。按 majority 读取 inventory 中 quantity 小于 5 的记录，显示总数和前十项。 |
-| MySQL 2.9.0 | [整批到货](../lib/bindings/mysql/examples/bulk_stock.xl) | 配置 `XLANG_MYSQL_HOST`、`XLANG_MYSQL_PORT`、`XLANG_MYSQL_USER`、`XLANG_MYSQL_PASSWORD`，可选 `XLANG_MYSQL_SOCKET`。需在 mysql 库建 InnoDB 临时表的权限。写入前探测批量能力，失败时不重复导入。 |
+| MySQL 2.10.0 | [整批到货](../lib/bindings/mysql/examples/bulk_stock.xl) | 配置 `XLANG_MYSQL_HOST`、`XLANG_MYSQL_PORT`、`XLANG_MYSQL_USER`、`XLANG_MYSQL_PASSWORD`，可选 `XLANG_MYSQL_SOCKET`。需在 mysql 库建 InnoDB 临时表的权限。写入前探测批量能力，失败时不重复导入。 |
 | PostgreSQL 2.14.0 | [整单预留](../lib/bindings/postgresql/examples/transactions.xl) | 设置 `XLANG_PG_CONNINFO`，需可创建临时表。第二单缺货时验证前一项的扣减也已撤销。 |
 | PostgreSQL 2.14.0 | [收货汇总](../lib/bindings/postgresql/examples/receipts_csv.xl) | 设置 XLANG_PG_CONNINFO，需可创建临时表。用 COPY 导入分段 CSV 并导出汇总，核对两种商品共 11 件。 |
 | RabbitMQ 2.17.0 | [队列健康检查](../lib/bindings/rabbitmq/examples/queue_health.xl) | 连接回环地址，配置 `XLANG_RABBIT_PORT`、`XLANG_RABBIT_USER` 和 `XLANG_RABBIT_PASSWORD`。指定 `XLANG_RABBIT_HEALTH_QUEUE` 时只在单独通道被动查询。留空时创建并删除临时队列。 |
@@ -105,6 +108,10 @@ python "$packages/rabbitmq/test/update_peer.py" worker $xl run "$packages/rabbit
 | Sciter 2.23.0 | [订单图标集](../lib/bindings/sciter/examples/icon_catalog.xl) | 设置 `XLANG_SCITER_ENGINES` 为包内 `sciter/resources` 的绝对路径。可用 `XLANG_SCITER_ICONS` 指定新的 PNG 输出文件。 |
 | 独立 WebView 2.9.0 | [交接班](../lib/bindings/webview/examples/shift_handover.xl) | 需要配套浏览器后端。在同一页面重新绑定处理函数，完成后自动退出并报告第 17 批共 84 件。 |
 | 独立 WebView 2.9.0 | [拣货单](../lib/bindings/webview/examples/pick_list.xl) | 使用系统浏览器后端，核对两条逆序回复。笔已预留 3 支，笔记本缺 2 本。 |
+
+## 在 Linux 来宾查询虚拟磁盘
+
+[只读存储查询](../lib/bindings/libusb/examples/storage_inquiry.xl)仅在隔离的 Linux 来宾内用 [QEMU 验收工具](../tools/check_libusb_qemu.py) 的 `--storage` 模式运行。程序校验专用虚拟磁盘的标识和序列号，接收 36 字节的 INQUIRY 回复并检查状态。普通启动只提示所需环境后退出。
 
 ## 继续试用
 
