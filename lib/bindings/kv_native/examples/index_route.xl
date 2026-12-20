@@ -1,0 +1,36 @@
+import leveldb
+
+// Use the table's comparator for both separator selection and routing.
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = leveldb.open(path)
+    auto order = leveldb.Comparator()
+    try
+        bytes last = b"aisle/A/009"
+        bytes next = b"aisle/C/001"
+        bytes fence = order.shortestSeparator(last, next)
+        assert order.compare(last, fence) <= 0 and order.compare(fence, next) < 0
+        int left = 0
+        int right = 0
+        for key in [b"aisle/A/001", last, next, b"aisle/C/007", b"aisle/C/021"]
+            db.put(key, b"stock")
+            if order.compare(key, fence) <= 0 then
+                left += 1
+            else
+                right += 1
+            end
+        end
+        auto cursor = db.iterator()
+        try
+            cursor.seek(fence)
+            assert cursor.valid() and cursor.key() == next
+        finally
+            cursor.close()
+        end
+        println("Separator", encoding.decodeUtf8(fence), "left", left, "right", right)
+    finally
+        db.close()
+        order.close()
+    end
+end

@@ -1,0 +1,36 @@
+import leveldb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Missing test directory" end
+    auto db = leveldb.open(path)
+    auto order = leveldb.Comparator()
+    try
+        array<bytes> keys = [b"", b"\0", b"a\0unit", b"a\x01unit", b"a\x03sku", b"\xff", b"\xff\xff"]
+        for key in keys
+            db.put(key, b"present")
+        end
+        db.compact()
+        auto cursor = db.iterator()
+        for i in range(keys.length)
+            auto key = keys[i]
+            cursor.seek(key)
+            assert cursor.valid() and cursor.key() == key
+            bytes successor = order.shortSuccessor(key)
+            assert order.compare(key, successor) <= 0
+            for j in range(i + 1, keys.length)
+                auto limit = keys[j]
+                bytes fence = order.shortestSeparator(key, limit)
+                assert order.compare(key, fence) <= 0 and order.compare(fence, limit) < 0
+            end
+        end
+        assert cursor.status().ok()
+        cursor.close()
+        assert order.shortestSeparator(b"a\0unit", b"a\x03sku") == b"a\x01"
+        assert order.shortSuccessor(b"\xff\xff") == b"\xff\xff"
+    finally
+        db.close()
+        order.close()
+    end
+    println("leveldb separator bounds ok")
+end

@@ -1083,6 +1083,9 @@ def main():
         if 'test/leveldb_slices.xl' in tests:
             cases.update({'examples/tenant_keys.xl': 'leveldb tenant keys ok',
                           'test/leveldb_slices.xl': 'leveldb key slices ok'})
+        if 'test/leveldb_separators.xl' in tests:
+            cases.update({'examples/index_route.xl': 'Separator aisle/B left 2 right 3',
+                          'test/leveldb_separators.xl': 'leveldb separator bounds ok'})
         if 'test/leveldb_observe.xl' in tests:
             cases.update({'examples/stock_handoff.xl': 'Stock 48, lock released',
                           'test/leveldb_observe.xl': 'leveldb nested environments ok',

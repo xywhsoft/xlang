@@ -1,5 +1,9 @@
 #include "leveldb_providers.h"
 
+#include <leveldb/comparator.h>
+#include <leveldb/filter_policy.h>
+#include <leveldb/slice.h>
+#include <string>
 #include <leveldb/env.h>
 
 #include <algorithm>
@@ -33,6 +37,82 @@ static const std::thread::id caller = std::this_thread::get_id();
 static void record_worker()
 {
     if (std::this_thread::get_id() != caller) ++worker_calls;
+}
+
+// Keep the LevelDB interface in a secondary base. The bridge must use the
+// adjusted implementation pointer, and the complete object for destruction.
+struct ProviderOwner {
+    virtual ~ProviderOwner() = default;
+    int tag = 17;
+};
+
+class ShelfOrder final : public ProviderOwner, public leveldb::Comparator {
+public:
+    XlLevelCppComparator provider{};
+    const char *Name() const override { return "xlang.test.shelf-order"; }
+    int Compare(const leveldb::Slice& a, const leveldb::Slice& b) const override
+    {
+        ++comparisons;
+        return a.compare(b);
+    }
+    void FindShortestSeparator(std::string* start, const leveldb::Slice& limit) const override
+    {
+        leveldb::BytewiseComparator()->FindShortestSeparator(start, limit);
+    }
+    void FindShortSuccessor(std::string* key) const override
+    {
+        leveldb::BytewiseComparator()->FindShortSuccessor(key);
+    }
+};
+
+class Initials final : public ProviderOwner, public leveldb::FilterPolicy {
+public:
+    XlLevelCppFilter provider{};
+    const char *Name() const override { return "xlang.test.initials"; }
+    void CreateFilter(const leveldb::Slice* keys, int count, std::string* dst) const override
+    {
+        ++filters_created;
+        // A literal list of first bytes, mapping empty keys to NUL.
+        for (int i = 0; i < count; ++i)
+            dst->push_back(keys[i].empty() ? '\0' : keys[i].data()[0]);
+    }
+    bool KeyMayMatch(const leveldb::Slice& key, const leveldb::Slice& filter) const override
+    {
+        ++filters_checked;
+        return !filter.empty() && std::memchr(filter.data(), key.empty() ? 0 : key.data()[0], filter.size());
+    }
+};
+
+const XlLevelCppComparator *xl_leveldb_fixture_cpp_comparator()
+{
+    auto *object = new ShelfOrder;
+    object->provider = {object, object, [](void *p) {
+        delete static_cast<ShelfOrder *>(p);
+        ++comparators_destroyed;
+    }};
+    return &object->provider;
+}
+
+const XlLevelCppFilter *xl_leveldb_fixture_cpp_filter()
+{
+    auto *object = new Initials;
+    object->provider = {object, object, [](void *p) {
+        delete static_cast<Initials *>(p);
+        ++filters_destroyed;
+    }};
+    return &object->provider;
+}
+
+const XlLevelCppComparator *xl_leveldb_fixture_missing_cpp_comparator()
+{
+    static const XlLevelCppComparator invalid{};
+    return &invalid;
+}
+
+const XlLevelCppFilter *xl_leveldb_fixture_missing_cpp_filter()
+{
+    static const XlLevelCppFilter invalid{};
+    return &invalid;
 }
 
 static int compare_reverse(void *, const char *left, size_t left_size,

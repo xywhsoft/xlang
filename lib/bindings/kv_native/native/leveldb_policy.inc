@@ -13,6 +13,18 @@ void xl_leveldb_reuse_logs(leveldb_options_t *options, int enabled)
     options->rep.reuse_logs = enabled != 0;
 }
 
+// These pointers already refer to the proper base interface. They are not
+// the db/c.cc subclasses used by the C callback adapters.
+void xl_leveldb_install_cpp_comparator(leveldb_options_t *options, void *implementation)
+{
+    options->rep.comparator = static_cast<const leveldb::Comparator *>(implementation);
+}
+
+void xl_leveldb_install_cpp_filter(leveldb_options_t *options, void *implementation)
+{
+    options->rep.filter_policy = static_cast<const leveldb::FilterPolicy *>(implementation);
+}
+
 void xl_leveldb_restore_bytewise(leveldb_options_t *options)
 {
     options->rep.comparator = leveldb::BytewiseComparator();

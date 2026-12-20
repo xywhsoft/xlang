@@ -73,6 +73,8 @@ typedef struct XlLevelSettings {
 
 XL_LEVELDB_SST_API XlLevelSettings xl_leveldb_settings(const leveldb_options_t *options);
 XL_LEVELDB_SST_API void xl_leveldb_reuse_logs(leveldb_options_t *options, int enabled);
+XL_LEVELDB_SST_API void xl_leveldb_install_cpp_comparator(leveldb_options_t *options, void *implementation);
+XL_LEVELDB_SST_API void xl_leveldb_install_cpp_filter(leveldb_options_t *options, void *implementation);
 XL_LEVELDB_SST_API void xl_leveldb_restore_bytewise(leveldb_options_t *options);
 XL_LEVELDB_SST_API const char *xl_leveldb_comparator_name(void *raw);
 XL_LEVELDB_SST_API int xl_leveldb_compare(void *raw, const char *a, size_t alen, const char *b, size_t blen);

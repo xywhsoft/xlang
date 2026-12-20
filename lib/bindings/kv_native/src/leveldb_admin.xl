@@ -76,6 +76,8 @@ end
 
 extern "xl_leveldb_settings" @header("leveldb_sst_abi.h") @no_raise @c_const(0) func _openSettings(_NativeOpenOptions options) as OpenSettings
 extern "xl_leveldb_reuse_logs" @header("leveldb_sst_abi.h") @no_raise func _reuseLogs(_NativeOpenOptions options, c_int enabled)
+extern "xl_leveldb_install_cpp_comparator" @header("leveldb_sst_abi.h") @no_raise func _installComparator(_NativeOpenOptions options, point implementation)
+extern "xl_leveldb_install_cpp_filter" @header("leveldb_sst_abi.h") @no_raise func _installFilter(_NativeOpenOptions options, point implementation)
 extern "xl_leveldb_restore_bytewise" @header("leveldb_sst_abi.h") @no_raise func _restoreBytewise(_NativeOpenOptions options)
 
 export class OpenOptions
@@ -123,6 +125,8 @@ export class OpenOptions
     func setComparator(Comparator comparator)
         point resource = comparator.nativeHandle()
         if _dependencyNative(resource) == null then _restoreBytewise(self.nativeHandle()) end
+        point implementation = _cppPolicy(resource)
+        if implementation != null then _installComparator(self.nativeHandle(), implementation) end
         _optionsComparator(self.ownerHandle(), resource)
     end
 
@@ -137,6 +141,8 @@ export class OpenOptions
     func setFilterPolicy(FilterPolicy? filter = null)
         point handle = null
         if filter != null then handle = filter.nativeHandle() end
+        point implementation = _cppPolicy(handle)
+        if implementation != null then _installFilter(self.nativeHandle(), implementation) end
         _optionsFilter(self.ownerHandle(), handle)
     end
 

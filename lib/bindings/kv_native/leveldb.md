@@ -179,6 +179,33 @@ Set `XLANG_KV_PATH` to a fresh directory and run
 catalog. The differential test in `test/leveldb_policies.cc` compares key
 shortening and Bloom filter bytes against the pinned C++ library.
 
+### C++ comparators and filters
+
+[Route an index lookup](examples/index_route.xl) writes five aisle keys to a fresh
+database under `XLANG_KV_PATH`. It chooses a separator between the last A key
+and the first C key. Seeking to `aisle/B` reaches the first record on the
+right, with two records to its left and three on the right.
+
+For a matched native implementation, pass a `CppComparatorProvider` to
+`Comparator` or a `CppFilterProvider` to `FilterPolicy`. Their records in
+`include/leveldb_dependencies_abi.h` take a typed base pointer, an opaque
+owner and a destruction function. Supply the base pointer through a normal
+C++ conversion. A multiple-inheritance implementation may have a different
+address from its owner. All components must use the same LevelDB version,
+C++ ABI and compatible standard library.
+
+- The constructor copies the pointers and takes ownership of the state only
+  on success. Do not reuse a transferred record. Keep the provider module
+  loaded while any database, standalone table, iterator or option can still
+  reference the implementation. Callbacks can run on LevelDB worker threads.
+  Use thread-safe native code and keep exceptions inside the provider.
+- A C++ comparator supplies both shortening operations. A C++ filter may
+  receive zero keys and must append to the supplied string. Returning a
+  false negative for an inserted key can hide existing data.
+- The provider test in `lib/bindings/kv_native/test/leveldb_providers.cc`
+  shows both interfaces on secondary bases. Its xlang companion checks
+  that database and table handles outlive the original policy wrappers.
+
 ## Binary keys and ranges
 
 [Scan tenant keys](examples/tenant_keys.xl) seeks to a bytewise prefix,

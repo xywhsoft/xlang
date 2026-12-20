@@ -17,6 +17,78 @@ extern "xl_leveldb_fixture_filter" @header("leveldb_providers.h") @no_raise func
 extern "xl_leveldb_fixture_logger" @header("leveldb_providers.h") @no_raise func loggerProvider() as leveldb.LoggerProvider
 extern "xl_leveldb_fixture_stats" @header("leveldb_providers.h") @no_raise func providerStats() as ProviderStats
 
+extern "xl_leveldb_fixture_cpp_comparator" @header("leveldb_providers.h") @no_raise func shelfOrder() as leveldb.CppComparatorProvider
+extern "xl_leveldb_fixture_cpp_filter" @header("leveldb_providers.h") @no_raise func initials() as leveldb.CppFilterProvider
+extern "xl_leveldb_fixture_missing_cpp_comparator" @header("leveldb_providers.h") @no_raise func missingOrder() as leveldb.CppComparatorProvider
+extern "xl_leveldb_fixture_missing_cpp_filter" @header("leveldb_providers.h") @no_raise func missingFilter() as leveldb.CppFilterProvider
+
+func cppPolicies(string path)
+    bool rejected = false
+    try
+        auto invalid = leveldb.Comparator(missingOrder())
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+    rejected = false
+    try
+        auto invalid = leveldb.FilterPolicy(missingFilter())
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+
+    auto before = providerStats()
+    auto order = leveldb.Comparator(shelfOrder())
+    auto filter = leveldb.FilterPolicy(initials())
+    assert order.name() == "xlang.test.shelf-order"
+    assert order.shortestSeparator(b"aisle/A/9", b"aisle/C/1") == b"aisle/B"
+    assert order.shortSuccessor(b"X\0last") == b"Y"
+    assert filter.name() == "xlang.test.initials"
+    assert filter.createFilter([], b"prefix") == b"prefix"
+    assert filter.createFilter([b"red", b"", b"blue"]) == b"r\0b"
+    assert filter.keyMayMatch(b"red", b"r\0b") and filter.keyMayMatch(b"", b"r\0b")
+    assert not filter.keyMayMatch(b"green", b"r\0b")
+
+    auto options = leveldb.OpenOptions()
+    options.setCreateIfMissing(true)
+    options.setComparator(order)
+    options.setFilterPolicy(filter)
+    auto db = leveldb.open(path, options)
+    order.close()
+    filter.close()
+    string storage = path + ".ldb"
+    auto writer = leveldb.WritableFile(storage)
+    auto builder = leveldb.TableBuilder(writer, dependencies=options)
+    assert builder.add(b"aisle/A/9", b"9").ok()
+    assert builder.flush().ok()
+    assert builder.add(b"aisle/C/1", b"1").ok()
+    assert builder.finish().ok()
+    assert writer.close().ok()
+    builder.close()
+    auto file = leveldb.RandomAccessFile(storage)
+    auto table = leveldb.Table(file, leveldb.fileSize(storage), dependencies=options)
+    auto cursor = table.iterator()
+    options.setComparator(leveldb.Comparator())
+    options.setFilterPolicy()
+    options.close()
+    table.close()
+    file.close()
+
+    db.put(b"red", b"54")
+    db.put(b"blue", b"95")
+    db.compact()
+    assert (db.get(b"red") ?? b"") == b"54" and db.get(b"green") == null
+    db.close()
+    assert providerStats().filters_destroyed == before.filters_destroyed
+    assert providerStats().comparators_destroyed == before.comparators_destroyed
+    cursor.seek(b"aisle/B")
+    assert cursor.valid() and cursor.key() == b"aisle/C/1"
+    cursor.close()
+    assert providerStats().comparators_destroyed == before.comparators_destroyed + 1
+    assert providerStats().filters_destroyed == before.filters_destroyed + 1
+end
+
 func reverseTable(string storage)
     auto before = providerStats()
     auto deps = leveldb.OpenOptions()
@@ -150,6 +222,7 @@ func main(...) as int
     assert stats.log_calls > 0 and stats.worker_calls > 0
     assert stats.comparators_destroyed == 1 and stats.filters_destroyed == 1 and stats.loggers_destroyed == 1
     reverseTable(path + "-ordered.ldb")
+    cppPolicies(path + "-cpp")
     println("leveldb native providers ok")
     return 0
 end

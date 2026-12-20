@@ -24,6 +24,32 @@ typedef struct XlLevelFilterCallbacks {
     const char *(*name)(void *);
 } XlLevelFilterCallbacks;
 
+/* Supply the precise base subobject, including any adjustment required by
+ * multiple inheritance. Ownership of state transfers only on success. */
+#ifdef __cplusplus
+namespace leveldb { class Comparator; class FilterPolicy; }
+#endif
+
+typedef struct XlLevelCppComparator {
+#ifdef __cplusplus
+    leveldb::Comparator *implementation;
+#else
+    void *implementation;
+#endif
+    void *state;
+    void (*destroy)(void *);
+} XlLevelCppComparator;
+
+typedef struct XlLevelCppFilter {
+#ifdef __cplusplus
+    leveldb::FilterPolicy *implementation;
+#else
+    void *implementation;
+#endif
+    void *state;
+    void (*destroy)(void *);
+} XlLevelCppFilter;
+
 typedef struct XlLevelLoggerProvider {
     leveldb_logger_t *logger;
     void *state;
@@ -48,6 +74,9 @@ XL_LEVELDB_API void xl_leveldb_environment_free_directory(void *directory);
 XL_LEVELDB_API void *xl_leveldb_bloom_filter(int bits_per_key);
 XL_LEVELDB_API int xl_leveldb_comparator(const XlLevelComparatorCallbacks *callbacks, void **result);
 XL_LEVELDB_API int xl_leveldb_filter_policy(const XlLevelFilterCallbacks *callbacks, void **result);
+XL_LEVELDB_API int xl_leveldb_cpp_comparator(const XlLevelCppComparator *provider, void **result);
+XL_LEVELDB_API int xl_leveldb_cpp_filter(const XlLevelCppFilter *provider, void **result);
+XL_LEVELDB_API void *xl_leveldb_cpp_policy(void *resource);
 XL_LEVELDB_API int xl_leveldb_logger(const XlLevelLoggerProvider *provider, void **result);
 XL_LEVELDB_API void *xl_leveldb_bytewise(void);
 XL_LEVELDB_API void *xl_leveldb_dependency_native(void *resource);

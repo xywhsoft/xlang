@@ -12,13 +12,13 @@ from pathlib import Path
 # support for arbitrary user implementations.
 ROUTES = {
     'Cache': 'LruCache, CacheEntry and CacheDeleter for owned bytes. Custom Cache implementations remain open.',
-    'Comparator': 'Comparator supports bytewise order and ComparatorProvider. Shortening is a no-op for C providers.',
+    'Comparator': 'Comparator supports bytewise, C callbacks and CppComparatorProvider. C++ implementations supply both key shortening methods.',
     'DB': 'Database, Snapshot and OpenOptions. getStatus, putStatus, removeStatus and writeStatus preserve typed DB results. Open, repair and destroy expose typed statuses. Custom subclasses remain open.',
     'Range': 'Range, Range.fromSlices, Database.approximateRanges and Database.approximateSizes.',
     'Env': 'Environment, dependent file handles and background work. No custom Env subclass.',
     'EnvWrapper': 'Environment.observe, target and activity. The wrapper records each public forwarding operation.',
     'FileLock': 'Environment.lockFile and FileLock.release.',
-    'FilterPolicy': 'FilterPolicy, FilterProvider, createFilter and keyMayMatch. C providers require a nonempty key set.',
+    'FilterPolicy': 'FilterPolicy, FilterProvider and CppFilterProvider expose createFilter and keyMayMatch. Only the C provider requires a nonempty key set.',
     'Iterator': 'Iterator, cleanup registration, TableIterator and empty/error factories.',
     'Logger': 'FileLogger.writeLine and native LoggerProvider. Raw variadic formatting is not public.',
     'RandomAccessFile': 'RandomAccessFile.read and close.',

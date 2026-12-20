@@ -1,3 +1,10 @@
+export extern "const XlLevelCppComparator*" class CppComparatorProvider @header("leveldb_dependencies_abi.h") @lifetime("caller")
+    native point handle
+end
+export extern "const XlLevelCppFilter*" class CppFilterProvider @header("leveldb_dependencies_abi.h") @lifetime("caller")
+    native point handle
+end
+
 export extern "const XlLevelComparatorCallbacks*" class ComparatorProvider @header("leveldb_dependencies_abi.h") @lifetime("caller")
     native point handle
 end
@@ -18,6 +25,9 @@ extern "xl_leveldb_environment_default" @header("leveldb_dependencies_abi.h") @n
 extern "xl_leveldb_environment_test_directory" @header("leveldb_dependencies_abi.h") @no_raise func _environmentTestDirectory(point environment) as point
 extern "xl_leveldb_environment_free_directory" @header("leveldb_dependencies_abi.h") @no_raise func _freeEnvironmentDirectory(point directory)
 extern "xl_leveldb_bloom_filter" @header("leveldb_dependencies_abi.h") @no_raise func _bloomFilter(c_int bitsPerKey) as point
+extern "xl_leveldb_cpp_comparator" @header("leveldb_dependencies_abi.h") @no_raise @c_outputs(-1,1) func _cppComparatorCreate(CppComparatorProvider provider) as (c_int,point)
+extern "xl_leveldb_cpp_filter" @header("leveldb_dependencies_abi.h") @no_raise @c_outputs(-1,1) func _cppFilterCreate(CppFilterProvider provider) as (c_int,point)
+extern "xl_leveldb_cpp_policy" @header("leveldb_dependencies_abi.h") @no_raise func _cppPolicy(point resource) as point
 extern "xl_leveldb_comparator" @header("leveldb_dependencies_abi.h") @no_raise @c_outputs(-1,1) func _comparatorCreate(ComparatorProvider provider) as (c_int,point)
 extern "xl_leveldb_filter_policy" @header("leveldb_dependencies_abi.h") @no_raise @c_outputs(-1,1) func _filterCreate(FilterProvider provider) as (c_int,point)
 extern "xl_leveldb_logger" @header("leveldb_dependencies_abi.h") @no_raise @c_outputs(-1,1) func _loggerCreate(LoggerProvider provider) as (c_int,point)
@@ -283,12 +293,23 @@ func _newFilter(FilterProvider provider) as point
     return filter
 end
 
+func _newCppFilter(CppFilterProvider provider) as point
+    auto status, filter = _cppFilterCreate(provider)
+    if status < 0 then throw ValueError "Incomplete LevelDB C++ filter provider" end
+    return filter
+end
+
 export class FilterPolicy extends _LevelResource
     private int bits
 
     create(c_int bitsPerKey)
         base(_newBloomFilter(bitsPerKey))
         self.bits = int(bitsPerKey)
+    end
+
+    create(CppFilterProvider provider)
+        base(_newCppFilter(provider))
+        self.bits = -2
     end
 
     create(FilterProvider provider)
@@ -303,7 +324,7 @@ export class FilterPolicy extends _LevelResource
     func createFilter(array<bytes> keys, bytes prefix=b"") as cbytes
         point raw = _dependencyNative(self.nativeHandle())
         // LevelDB 1.23 takes &vector[0] for custom filters even when n is zero.
-        if keys.length == 0 and self.bits < 0 then throw ValueError "Custom LevelDB filters need at least one key" end
+        if keys.length == 0 and self.bits == -1 then throw ValueError "Custom LevelDB filters need at least one key" end
         if self.bits >= 0 then
             uint64 size = uint64(keys.length) * uint64(self.bits)
             if size < uint64(64) then size = uint64(64) end
@@ -327,9 +348,19 @@ func _newComparator(ComparatorProvider provider) as point
     return comparator
 end
 
+func _newCppComparator(CppComparatorProvider provider) as point
+    auto status, comparator = _cppComparatorCreate(provider)
+    if status < 0 then throw ValueError "Incomplete LevelDB C++ comparator provider" end
+    return comparator
+end
+
 export class Comparator extends _LevelResource
     create()
         base(_bytewise())
+    end
+
+    create(CppComparatorProvider provider)
+        base(_newCppComparator(provider))
     end
 
     create(ComparatorProvider provider)

@@ -9,6 +9,7 @@ struct XlLevelDependency {
     void *state;
     void (*destroy)(void *);
     atomic_size_t references;
+    int cpp_policy;
     XlLevelEnvWrapper wrapper;
 };
 
@@ -206,6 +207,37 @@ int xl_leveldb_filter_policy(const XlLevelFilterCallbacks *callbacks, void **res
     return *result != NULL;
 }
 
+static int adopt_policy(void *implementation, void *state, void (*destroy)(void *), void **result)
+{
+    *result = NULL;
+    if (!implementation || !destroy) return -1;
+    XlLevelDependency *resource = create_dependency(destroy);
+    if (!resource) return 0;
+    resource->native = implementation;
+    resource->state = state;
+    resource->cpp_policy = 1;
+    *result = resource;
+    return 1;
+}
+
+int xl_leveldb_cpp_comparator(const XlLevelCppComparator *provider, void **result)
+{
+    if (!provider) { *result = NULL; return -1; }
+    return adopt_policy(provider->implementation, provider->state, provider->destroy, result);
+}
+
+int xl_leveldb_cpp_filter(const XlLevelCppFilter *provider, void **result)
+{
+    if (!provider) { *result = NULL; return -1; }
+    return adopt_policy(provider->implementation, provider->state, provider->destroy, result);
+}
+
+void *xl_leveldb_cpp_policy(void *handle)
+{
+    XlLevelDependency *resource = handle;
+    return resource && resource->cpp_policy ? resource->native : NULL;
+}
+
 int xl_leveldb_logger(const XlLevelLoggerProvider *provider, void **result)
 {
     *result = NULL;
@@ -248,9 +280,10 @@ void xl_leveldb_options_comparator(void *handle, void *resource)
     XlLevelOpenOptions *options = handle;
     XlLevelDependency *comparator = resource;
     retain_dependency(comparator);
-    /* The C++ bridge installs the singleton before releasing the previous
-     * dependency. C's leveldb_options_set_comparator cannot restore it. */
-    if (comparator->native) leveldb_options_set_comparator(options->native, comparator->native);
+    /* The C++ adapter installs raw virtual interfaces and the bytewise
+     * singleton before the C owner releases the previous dependency. */
+    if (comparator->native && !comparator->cpp_policy)
+        leveldb_options_set_comparator(options->native, comparator->native);
     replace_dependency(&options->dependencies.items[XL_LEVEL_COMPARATOR], comparator);
 }
 
@@ -259,7 +292,8 @@ void xl_leveldb_options_filter(void *handle, void *resource)
     XlLevelOpenOptions *options = handle;
     XlLevelDependency *filter = resource;
     retain_dependency(filter);
-    leveldb_options_set_filter_policy(options->native, filter ? filter->native : NULL);
+    if (!filter || !filter->cpp_policy)
+        leveldb_options_set_filter_policy(options->native, filter ? filter->native : NULL);
     replace_dependency(&options->dependencies.items[XL_LEVEL_FILTER], filter);
 }
 
