@@ -137,6 +137,11 @@ func exerciseTypes(libusb.Device device)
     array<c_int> lengths = [c_int(2), c_int(5)]
     auto iso = waitResult(device.asyncIsoRead(131, lengths))
     assert iso.ok() and iso.packets.length == 2 and iso.data == b""
+    auto summary = iso.isoSummary()
+    if summary == null then throw RuntimeError "Missing ISO packet counts" end
+    assert not summary.ok() and summary.failedPackets == 1 and summary.completedPackets == 1
+    assert summary.completedBytes == 1 and summary.actualBytes == 4
+    assert summary.shortPackets == 1 and summary.requestedBytes == 7
     assert iso.packets[0].status == libusb.TRANSFER_COMPLETED
     assert iso.packets[0].length == 2 and iso.packets[0].transferred == 1 and iso.packets[0].data == b"Q"
     assert iso.packets[1].status == libusb.TRANSFER_TIMED_OUT

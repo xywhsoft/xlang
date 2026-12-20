@@ -1,0 +1,108 @@
+import libusb
+
+// QEMU only, with an explicit silent backend and no physical passthrough.
+func sendSilence(libusb.Device device, int endpoint)
+    bytes block = b"\0"
+    for i in range(6)
+        block = block + block
+    end
+    bytes payload = b""
+    array<c_int> lengths = []
+    for i in range(8)
+        payload = payload + block + block + block
+        lengths.append(c_int(192))
+    end
+    assert payload.length == 1536
+    auto transfer = device.asyncIsoWrite(endpoint, lengths, payload, 10000)
+    int callbacks = 0
+    try
+        assert transfer.submit(func(c_int status, c_int actual)
+            callbacks += 1
+            assert status == libusb.TRANSFER_COMPLETED
+        end) == libusb.SUCCESS
+        assert transfer.wait(15000) == libusb.SUCCESS
+        assert callbacks == 1 and transfer.completed() and not transfer.pending()
+        auto result = transfer.result()
+        if result == null then throw RuntimeError "No transfer result" end
+        auto summary = result.isoSummary()
+        if summary == null then throw RuntimeError "No ISO result" end
+        assert summary.ok() and summary.completedPackets == 8 and summary.shortPackets == 0
+        assert summary.completedBytes == 1536 and summary.requestedBytes == 1536
+        for packet in result.packets
+            assert packet.ok() and packet.length == 192 and packet.transferred == 192
+            assert packet.data == b""
+        end
+        assert transfer.close() == libusb.SUCCESS
+        assert summary.actualBytes == 1536 and result.packets[7].transferred == 192
+    finally
+        if transfer.close() == libusb.ERROR_BUSY then
+            transfer.cancel()
+            transfer.wait(15000)
+            transfer.close()
+        end
+    end
+end
+
+func inspect(libusb.DeviceReference reference)
+    auto info = reference.descriptor()
+    assert info.idVendor == 0x46f4 and info.idProduct == 2
+    auto status, config = reference.activeConfiguration()
+    if status != libusb.SUCCESS or config == null then throw RuntimeError "Missing audio configuration" end
+    assert config.interfaces.length == 2
+    auto settings = config.interfaces[1].alternateSettings
+    assert settings.length == 2 and settings[0].endpoints.length == 0
+    auto stream = settings[1]
+    assert stream.bInterfaceClass == 1 and stream.bInterfaceSubClass == 2
+    assert stream.bInterfaceNumber == 1 and stream.bAlternateSetting == 1 and stream.endpoints.length == 1
+    auto endpoint = stream.endpoints[0]
+    assert endpoint.bEndpointAddress == 1 and endpoint.bmAttributes == 13
+    assert endpoint.bInterval == 1 and endpoint.wMaxPacketSize == 192
+    assert reference.maxAltPacketSize(c_int(1), c_int(1), 1) == 192
+    auto device = reference.open()
+    try
+        auto rc, languages = device.stringLanguages()
+        if rc != libusb.SUCCESS or languages.length == 0 then throw RuntimeError "No audio language" end
+        auto code, serial = device.readStringText(int(info.iSerialNumber), languages[0])
+        if code != libusb.SUCCESS or (serial ?? "") != "XLANG-ISO-01" then throw RuntimeError "Wrong device" end
+        assert device.kernelDriverActive(1) == 0
+        device.claimInterface(1)
+        try
+            assert device.setAlternateSetting(1, 1) == libusb.SUCCESS
+            try
+                sendSilence(device, endpoint.bEndpointAddress)
+            finally
+                assert device.setAlternateSetting(1, 0) == libusb.SUCCESS
+            end
+        finally
+            device.releaseInterface(1)
+        end
+    finally
+        device.close()
+    end
+end
+
+func main(...)
+    if (env.get("XLANG_QEMU_AUDIO") ?? "") != "XLANG-ISO-01" then
+        throw RuntimeError "Run only in the isolated QEMU USB audio guest"
+    end
+    int bus = int(env.get("XLANG_USB_BUS") ?? "-1")
+    int address = int(env.get("XLANG_USB_ADDRESS") ?? "-1")
+    auto context = libusb.Context()
+    bool found = false
+    try
+        for reference in context.enumerate()
+            try
+                if reference.bus() == bus and reference.address() == address then
+                    inspect(reference)
+                    found = true
+                end
+            finally
+                reference.close()
+            end
+        end
+        assert found
+    finally
+        context.close()
+    end
+    println("QEMU audio sent 8 ISO packets, 1536 bytes")
+end

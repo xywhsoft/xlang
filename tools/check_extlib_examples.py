@@ -83,6 +83,7 @@ OFFLINE = {
         'tenant_keys': 'leveldb tenant keys ok',
     },
     'libusb': {
+        'audio_dropouts': 'Audio stream lost 1 packet, 336 usable bytes',
         'languages': '1033: Sensor\n2052: 传感器',
     },
     'mongodb': {

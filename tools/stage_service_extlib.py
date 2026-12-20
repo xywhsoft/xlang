@@ -320,7 +320,7 @@ def main():
 
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
-    default_versions = {'freetype': '2.20.0', 'libusb': '2.18.0', 'pdf': '2.13.0', 'rabbitmq': '2.17.0',
+    default_versions = {'freetype': '2.20.0', 'libusb': '2.19.0', 'pdf': '2.13.0', 'rabbitmq': '2.17.0',
                         'sciter': '2.23.0', 'webview': '2.9.0', 'mysql': '2.9.0', 'glad': '2.1.1',
                         'imgui': '2.9.0', 'mongodb': '2.15.0', 'jieba': '2.9.0'}
     if args.name == 'glad' and glad_version == '4.6':
@@ -584,7 +584,8 @@ def main():
                                               'test/context_options_host.xl', 'examples/logging.xl',
                                               'examples/shared_default.xl', 'examples/control_setup.xl',
                                               'examples/native_transfer.xl', 'examples/languages.xl',
-                                              'test/string_descriptors.xl'))
+                                              'test/string_descriptors.xl', 'test/iso_status.xl',
+                                              'examples/audio_dropouts.xl'))
         vendor_links = [f'native/{path.name}' for path in args.library]
         manifest['links'].extend(vendor_links)
         manifest['loadlibs'].extend(vendor_links)

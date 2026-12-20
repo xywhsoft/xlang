@@ -912,6 +912,9 @@ def main():
             cases['examples/control_setup.xl'] = 'libusb control setup example ok'
         if 'examples/native_transfer.xl' in metadata['coverage']['tests']:
             cases['examples/native_transfer.xl'] = 'libusb native transfer example ok'
+        if 'test/iso_status.xl' in metadata['coverage']['tests']:
+            cases.update({'test/iso_status.xl': 'libusb ISO packet accounting ok',
+                          'examples/audio_dropouts.xl': 'Audio stream lost 1 packet, 336 usable bytes'})
         if 'test/string_descriptors.xl' in metadata['coverage']['tests']:
             cases['test/string_descriptors.xl'] = 'libusb string descriptors ok'
             cases['examples/languages.xl'] = '1033: Sensor\n2052: 传感器'

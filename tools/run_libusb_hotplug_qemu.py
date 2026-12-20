@@ -75,7 +75,7 @@ def drive(process, console, timeout):
         raise RuntimeError(f'Guest failed after {completed}. See {console}')
 
 
-def verify_archive(path, storage=False):
+def verify_archive(path, storage=False, audio=False):
     with tarfile.open(path) as archive:
         member = archive.getmember('hotplug.json')
         if not member.isfile() or member.size > 1024 * 1024:
@@ -91,6 +91,13 @@ def verify_archive(path, storage=False):
                 or 'examples/storage_inquiry.xl' not in result['cases']
                 or 'examples/storage_inquiry.xl' not in result['sha256']):
             raise ValueError('Incomplete QEMU storage qualification')
+    if audio:
+        info = result.get('audio', {})
+        if ([info.get(key) for key in ('product', 'idVendor', 'idProduct', 'serial', 'speed')]
+                != ['QEMU USB Audio', '46f4', '0002', 'XLANG-ISO-01', '12']
+                or 'test/qemu_audio.xl' not in result['cases'] or 'test/qemu_audio.xl' not in result['sha256']
+                or result.get('isochronous') != {'endpoint': 1, 'packets': 8, 'bytesPerPacket': 192, 'bytes': 1536}):
+            raise ValueError('Incomplete QEMU audio qualification')
     previous = result['device']
     for record in result['hotplug']:
         before, after = record['before'], record['after']
@@ -112,6 +119,8 @@ def main():
     parser.add_argument('--timeout', type=int, default=3600)
     parser.add_argument('--storage', action='store_true',
                         help='Attach read-only synthetic USB storage for a guest running --hotplug --storage')
+    parser.add_argument('--audio', action='store_true',
+                        help='Attach a USB audio device backed by a silent sink in a guest using --audio')
     args = parser.parse_args()
     if args.timeout <= 0:
         parser.error('--timeout must be positive')
@@ -130,6 +139,9 @@ def main():
     if args.storage:
         cmd.extend(['-blockdev', 'driver=null-co,node-name=lab,size=16777216,read-only=on',
                     '-device', 'usb-storage,bus=xhci.0,drive=lab,serial=XLANG-LAB-01'])
+    if args.audio:
+        cmd.extend(['-audiodev', 'none,id=silent', '-device',
+                    'usb-audio,id=audio,bus=xhci.0,port=3,audiodev=silent,serial=XLANG-ISO-01'])
     if args.firmware:
         cmd.extend(['-L', args.firmware])
     with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as process:
@@ -139,7 +151,7 @@ def main():
             if process.poll() is None:
                 process.kill()
                 process.wait()
-    verify_archive(args.archive, storage=args.storage)
+    verify_archive(args.archive, storage=args.storage, audio=args.audio)
 
 
 if __name__ == '__main__':

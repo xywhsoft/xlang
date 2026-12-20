@@ -43,6 +43,22 @@ def find_storage():
     return matches[0]
 
 
+def find_audio():
+    matches = []
+    for item in Path('/sys/bus/usb/devices').glob('*/serial'):
+        if item.read_text().strip() != 'XLANG-ISO-01':
+            continue
+        device = item.parent
+        info = {name: (device / name).read_text().strip()
+                for name in ('product', 'serial', 'idVendor', 'idProduct', 'busnum', 'devnum', 'speed')}
+        if (info['product'], info['idVendor'], info['idProduct'], info['speed']) == (
+                'QEMU USB Audio', '46f4', '0002', '12'):
+            matches.append(info)
+    if len(matches) != 1:
+        raise RuntimeError('Expected one dedicated full-speed QEMU USB audio device')
+    return matches[0]
+
+
 def hotplug_run(command, env, cwd, control, mode, timeout):
     # The guest emits fixed requests to its serial console. The host driver
     # controls only the virtual tablet attached to this private QEMU process.
@@ -90,6 +106,8 @@ def main():
                         help='Also run the disconnect test with the QEMU host driver and guest udevd')
     parser.add_argument('--storage', action='store_true',
                         help='Also query a read-only QEMU usb-storage disk with serial XLANG-LAB-01')
+    parser.add_argument('--audio', action='store_true',
+                        help='Send silent ISO packets to the isolated QEMU USB audio device')
     args = parser.parse_args()
     if args.timeout < 1:
         parser.error('--timeout must be positive')
@@ -111,6 +129,10 @@ def main():
         storage = find_storage()
         storage_case = 'examples/storage_inquiry.xl'
         files.append(package / storage_case)
+    if args.audio:
+        audio = find_audio()
+        audio_case = 'test/qemu_audio.xl'
+        files.append(package / audio_case)
     hashes = {file: sha256(file) for file in files}
     env = dict(os.environ, XLANG_USB_BUS=device['busnum'], XLANG_USB_ADDRESS=device['devnum'],
                XLANG_PACKAGE_PATH=str(package.parent))
@@ -138,6 +160,13 @@ def main():
             example(storage_case, 'QEMU storage inquiry verified, 36 bytes', dict(env, **target), dict(deploy, **target))
             if storage != find_storage():
                 raise RuntimeError('USB storage changed during the check')
+        if args.audio:
+            target = dict(XLANG_QEMU_AUDIO=audio['serial'], XLANG_USB_BUS=audio['busnum'],
+                          XLANG_USB_ADDRESS=audio['devnum'])
+            example(audio_case, 'QEMU audio sent 8 ISO packets, 1536 bytes', dict(env, **target),
+                    dict(deploy, **target))
+            if audio != find_audio():
+                raise RuntimeError('USB audio device changed during the check')
         if args.hotplug:
             run([cli, 'check', hotplug], env, cli.parent, args.timeout)
             executable = root / hotplug.stem
@@ -155,6 +184,10 @@ def main():
     if args.storage:
         out['cases'].append(storage_case)
         out['storage'] = storage
+    if args.audio:
+        out['cases'].append(audio_case)
+        out['audio'] = audio
+        out['isochronous'] = {'endpoint': 1, 'packets': 8, 'bytesPerPacket': 192, 'bytes': 1536}
     text = json.dumps(out, indent=2, sort_keys=True) + '\n'
     if args.receipt:
         args.receipt.write_text(text, encoding='utf-8')

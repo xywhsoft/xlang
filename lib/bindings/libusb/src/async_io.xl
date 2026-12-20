@@ -91,6 +91,41 @@ export class IsoPacketResult
         self.status = int(status)
         self.data = data
     end
+
+    func ok() as bool
+        return self.status == int(TRANSFER_COMPLETED)
+    end
+end
+
+// Snapshot packet counters separately from the top-level completion status.
+// A timed-out packet can report a nonzero actual length.
+export class IsoSummary
+    int status
+    int requestedBytes
+    int actualBytes
+    int completedBytes
+    int completedPackets
+    int failedPackets
+    int shortPackets
+
+    create(int status, array<IsoPacketResult> packets)
+        self.status = status
+        for packet in packets
+            self.requestedBytes += packet.length
+            self.actualBytes += packet.transferred
+            if packet.ok() then
+                self.completedPackets += 1
+                self.completedBytes += packet.transferred
+                if packet.transferred < packet.length then self.shortPackets += 1 end
+            else
+                self.failedPackets += 1
+            end
+        end
+    end
+
+    func ok() as bool
+        return self.status == int(TRANSFER_COMPLETED) and self.failedPackets == 0
+    end
 end
 
 export class AsyncResult
@@ -108,6 +143,11 @@ export class AsyncResult
 
     func ok() as bool
         return self.status == int(TRANSFER_COMPLETED)
+    end
+
+    func isoSummary() as IsoSummary?
+        if self.packets.length == 0 then return null end
+        return IsoSummary(self.status, self.packets)
     end
 end
 

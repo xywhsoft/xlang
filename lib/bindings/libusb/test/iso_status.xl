@@ -1,0 +1,28 @@
+import libusb
+
+func main(...)
+    array<libusb.IsoPacketResult> packets = []
+    auto bulk = libusb.AsyncResult(libusb.TRANSFER_COMPLETED, c_int(3), b"abc", packets)
+    assert bulk.isoSummary() == null
+    auto first = libusb.IsoPacketResult(c_uint(8), c_uint(5), libusb.TRANSFER_COMPLETED, b"audio")
+    auto second = libusb.IsoPacketResult(c_uint(8), c_uint(0), libusb.TRANSFER_COMPLETED, b"")
+    packets.append(first)
+    packets.append(second)
+    auto result = libusb.AsyncResult(libusb.TRANSFER_COMPLETED, c_int(0), b"", packets)
+    auto summary = result.isoSummary()
+    if summary == null then throw RuntimeError "Missing packet counters" end
+    assert summary.ok() and summary.completedPackets == 2 and summary.shortPackets == 2
+    assert summary.completedBytes == 5 and summary.requestedBytes == 16 and summary.actualBytes == 5
+    result.status = int(libusb.TRANSFER_CANCELLED)
+    auto cancelled = result.isoSummary()
+    if cancelled == null then throw RuntimeError "Missing cancelled packet counters" end
+    assert not cancelled.ok() and cancelled.failedPackets == 0
+    first.status = int(libusb.TRANSFER_ERROR)
+    assert not first.ok() and second.ok()
+    auto failed = result.isoSummary()
+    if failed == null then throw RuntimeError "Missing partial packet counters" end
+    assert failed.failedPackets == 1 and failed.completedPackets == 1 and failed.shortPackets == 1
+    assert failed.completedBytes == 0 and failed.actualBytes == 5
+    assert summary.ok() and summary.completedBytes == 5
+    println("libusb ISO packet accounting ok")
+end

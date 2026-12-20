@@ -1,0 +1,18 @@
+import libusb
+
+// Replay a three-packet trace without opening a device. A partial packet
+// reported with an error is visible in actualBytes but is not usable audio.
+func main(...)
+    array<libusb.IsoPacketResult> trace = [
+        libusb.IsoPacketResult(c_uint(192), c_uint(192), libusb.TRANSFER_COMPLETED, b""),
+        libusb.IsoPacketResult(c_uint(192), c_uint(64), libusb.TRANSFER_TIMED_OUT, b""),
+        libusb.IsoPacketResult(c_uint(192), c_uint(144), libusb.TRANSFER_COMPLETED, b"")
+    ]
+    auto result = libusb.AsyncResult(libusb.TRANSFER_COMPLETED, c_int(0), b"", trace)
+    auto summary = result.isoSummary()
+    if summary == null then throw RuntimeError "Expected isochronous audio" end
+    assert result.ok() and not summary.ok()
+    assert summary.actualBytes == 400 and summary.shortPackets == 1
+    println("Audio stream lost " + string(summary.failedPackets) + " packet, " +
+        string(summary.completedBytes) + " usable bytes")
+end

@@ -198,6 +198,26 @@ failed submission, resubmission, and closing parent handles before native
 completion. When staging against a separate matched xlang SDK, pass its
 include directory with `--runtime-include`.
 
+### 逐包检查等时传输
+
+[丢包统计](examples/audio_dropouts.xl) 用三条模拟记录演示音频质量检查，无需 USB 设备。
+本次请求整体成功，第二包超时，第三包成功但短于请求长度。三包报告 400 字节，其中
+336 字节来自成功的包。预期输出 `Audio stream lost 1 packet, 336 usable bytes`。
+
+`AsyncResult.ok()` 仅报告整体传输状态。等时传输应调用 `isoSummary()` 取得独立快照。
+`completedPackets` 和 `failedPackets` 按每包状态统计，`shortPackets` 只统计成功的短包。
+`requestedBytes` 为请求总量，`actualBytes` 包括错误包仍报告的部分长度，
+`completedBytes` 只累加状态为 `TRANSFER_COMPLETED` 的包。汇总的 `ok()` 要求整体成功且无失败包。
+没有等时包时返回 null。读取接收数据仍需逐包检查 `packet.ok()` 并使用 `packet.data`。
+
+等时输出专项在无 USB 直通的 Linux QEMU 来宾内运行。用
+`-audiodev none,id=silent -device usb-audio,id=audio,bus=xhci.0,port=3,audiodev=silent,serial=XLANG-ISO-01`
+添加静音设备，保留用于原有检查的 xHCI 控制器和虚拟数位板。给来宾的
+`tools/check_libusb_qemu.py` 增加 `--audio`。若通过 `tools/run_libusb_hotplug_qemu.py`
+启动热插拔检查，主机和来宾都传入 `--audio`。保持接口 1 未绑定内核驱动。
+`test/qemu_audio.xl` 核对序列号和接口描述符，发送 8 个 192 字节的静音包，再恢复备用设置 0。
+这项检查不验证物理音频设备、音质或实时调度。
+
 ### Inspecting and reusing transfers
 
 `AsyncTransfer.configuration()` returns a copy of the transfer's flags,
