@@ -1,0 +1,51 @@
+import "xssh" as s
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto ok, config = s.SessionTcp.configInit(s.XSSH_ROLE_SERVER)
+    assert ok
+    auto opened = AtomicInt32()
+    auto closed = AtomicInt32()
+    auto versions = AtomicInt32()
+    auto wake = sem(0, 1)
+    auto handler = func(s.StreamEvent e)
+        if e.kind == s.STREAM_OPEN then
+            assert e.attached and e.state == s.XSSH_SESSION_STREAM_OPEN
+            opened.fetchAdd(1)
+        elseif e.kind == s.STREAM_ACTION and e.action == s.XSSH_SESSION_ACTION_WRITE_IDENTIFICATION then
+            assert e.identify("SSH-2.0-test") == 0
+        elseif e.kind == s.STREAM_VERSION then
+            assert e.decide(s.XSSH_SESSION_STREAM_HOLD)
+            assert wake.post()
+        elseif e.kind == s.STREAM_WAKE then
+            auto copy = Buffer(12)
+            assert copy.resize(12)
+            auto code, count = e.version(copy)
+            assert code == 0 and count == 12 and copy.toBytes() == b"SSH-2.0-peer"
+            versions.fetchAdd(1)
+            assert e.reject() == 0
+        elseif e.kind == s.STREAM_CLOSE then
+            closed.fetchAdd(1)
+        end
+    end
+    auto server = s.SessionStream.listenOnce(engine, config, "127.0.0.1", 0, handler, 1)
+    try
+        assert server.localPort > 0 and not server.wake() and server.wait(0) == 1
+        auto client = TcpStream(engine, NetAddress.loopback(4, int(server.localPort)))
+        try
+            assert client.send(b"SSH-2.0-peer\r\n") == NetStatus.ok
+            assert wake.waitTimeout(15000) and server.wake()
+            assert server.wait(15000) == 0 and server.finished
+            assert opened.load() == 1 and versions.load() == 1 and closed.load() == 1
+        finally
+            client.close()
+        end
+    finally
+        server.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+    println("xssh stream server attach, deferred rejection and single open passed")
+    return 0
+end

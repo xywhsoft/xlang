@@ -1,0 +1,34 @@
+import "xssh" as s
+
+func denied(NetEngine engine, s.TransportTcpConfig config, string host, c_ushort port) as bool
+    try
+        auto stream = s.SessionStream.listenOnce(engine, config, host, port, func(s.StreamEvent e)
+            assert false
+        end)
+        stream.close()
+    catch Error
+        return true
+    end
+    return false
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto ok, config = s.SessionTcp.configInit(s.XSSH_ROLE_SERVER)
+    assert ok
+    try
+        assert denied(engine, config, "no IP", 1)
+        auto init, client = s.SessionTcp.configInit(s.XSSH_ROLE_CLIENT)
+        assert init and denied(engine, client, "127.0.0.1", 0)
+        auto invalid = config
+        invalid.Role = 99
+        assert denied(engine, invalid, "127.0.0.1", 0)
+    finally
+        engine.close()
+        assert engine.wait(15000)
+    end
+    assert denied(engine, config, "127.0.0.1", 0)
+    println("xssh listener invalid address, server role and retired engine passed")
+    return 0
+end

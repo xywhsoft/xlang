@@ -1,0 +1,53 @@
+import "xssh" as s
+
+// 共享一个引擎的两个会话各自处理事件。两个版本行都到达后再关闭两端。
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto incoming = sem(0, 1)
+    auto outgoing = sem(0, 1)
+    auto a, left = s.SessionTcp.configInit(s.XSSH_ROLE_SERVER)
+    auto b, right = s.SessionTcp.configInit(s.XSSH_ROLE_CLIENT)
+    assert a and b
+    auto onServer = func(s.StreamEvent e)
+        if e.kind == s.STREAM_ACTION and e.action == s.XSSH_SESSION_ACTION_WRITE_IDENTIFICATION then
+            assert e.identify("SSH-2.0-left") == 0
+        elseif e.kind == s.STREAM_VERSION then
+            auto line = Buffer(13)
+            assert line.resize(13)
+            auto code, size = e.version(line)
+            assert code == 0 and line.toBytes() == b"SSH-2.0-right"
+            assert incoming.post()
+        end
+    end
+    auto onClient = func(s.StreamEvent e)
+        if e.kind == s.STREAM_ACTION and e.action == s.XSSH_SESSION_ACTION_WRITE_IDENTIFICATION then
+            assert e.identify("SSH-2.0-right") == 0
+        elseif e.kind == s.STREAM_VERSION then
+            auto line = Buffer(12)
+            assert line.resize(12)
+            auto code, size = e.version(line)
+            assert code == 0 and line.toBytes() == b"SSH-2.0-left"
+            assert outgoing.post()
+        end
+    end
+    auto server = s.SessionStream.listenOnce(engine, left, "127.0.0.1", 0, onServer)
+    try
+        auto client = s.SessionStream.connect(engine, right, "127.0.0.1", server.localPort, onClient, 1)
+        try
+            assert incoming.waitTimeout(15000) and outgoing.waitTimeout(15000)
+            assert client.localPort > 0
+            client.stop()
+            server.stop()
+            assert client.wait(15000) == 0 and server.wait(15000) == 0
+            println(server.finished, client.finished)
+        finally
+            client.close()
+        end
+    finally
+        server.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+    return 0
+end

@@ -32,7 +32,7 @@ def stream_api(table):
     # connect installs the entire native event table and initializes the
     # driver in one call. Both API relationships point to that one factory.
     groups = {
-        "Init": "Connect", "Clear": "Close", "NetEvents": "Connect", "State": "State", "Tcp": "Tcp",
+        "Attach": "ListenOnce", "Init": "Connect ListenOnce", "Clear": "Close", "NetEvents": "Connect", "State": "State", "Tcp": "Tcp",
         "Session": "Session Action Identify Prepare KexBegin Kex KexConst AuthBegin AuthDefault",
         "Reader": "Reader HostKey", "Version": "Version", "Packet": "Packet", "Drive": "Drive",
         "Accept": "Accept", "Reject": "Reject", "Abort": "Abort",
@@ -41,9 +41,9 @@ def stream_api(table):
     for name, methods in groups.items():
         symbols = ["xl6SshStream" + part if part != "Close" else "xl6ForeignViewCloseV1" for part in methods.split()]
         lines = [next(line.strip() for line in source if f'extern "{op}"' in line) for op in symbols]
-        owner = "SessionStream" if name in ("Init", "Clear", "NetEvents") else "StreamEvent"
+        owner = "SessionStream" if name in ("Init", "Clear", "NetEvents", "Attach") else "StreamEvent"
         mapping["xrtSshSessionStream" + name] = dict(owner=owner, direct=False, symbol=symbols[0], overloads=lines)
-    if set(mapping) | {"xrtSshSessionStreamAttach"} != set(session_stream(table["functions"])):
+    if set(mapping) != set(session_stream(table["functions"])):
         raise ValueError("review XSSH stream function coverage")
     return "\n".join(source), mapping, tags
 
@@ -75,7 +75,30 @@ def stream_mapping(package, table):
             position = index + len(fragment)
 
     check("traceStream", "{self, &streamOps}", "xrtNetStreamOwnership(self->peer)", "xrtNetEngineOwnership(self->engine)")
-    check("streamTrace", "visit(self->owner.reference, context)")
+    check("streamTrace", "xrtNetStreamOwnership(accepted)", "visit(self->owner.reference, context)")
+    check("acceptStream", "xrtAtomic32Load(&self->stopped, XMEMORY_SEQ_CST)",
+          "xrtAtomic32CompareExchange(&self->claimed, &expected, 1, XMEMORY_ACQ_REL, XMEMORY_ACQUIRE)",
+          "xrtOwnershipRefRetain(&self->refs)", "xrtNetListenerClose(listener)",
+          "self->affinity = xrtNetWorkerIndex(xrtNetStreamWorker(peer))",
+          "xrtAtomic32Store(&self->claimed, 2, XMEMORY_RELEASE)", "xrtSshSessionStreamAttach(&self->session, peer)",
+          "xrtNetStreamSetEventsOwnedV1(peer, self, &streamPolicy)", "self->session.Stream == peer",
+          "xrtSshSessionStreamNetEvents()->Close(peer, XNET_RESULT_CANCELLED, NULL, &self->session)",
+          "netDropped(self)", "return false;", "xrtAtomicPtrStore(&self->accepted, peer, XMEMORY_SEQ_CST)",
+          "xrtAtomic32Load(&self->stopped, XMEMORY_SEQ_CST)", "xrtNetStreamAbort(peer)")
+    check("listenerDropped", "!xrtAtomic32Load(&self->claimed, XMEMORY_ACQUIRE)", "netDropped(self)", "else releaseStream(self)")
+    check("startListener", "config.Address = call->target;", "config.AcceptConcurrency = 1;", "xrtNetEnginePin(engine)",
+          "xrtNetListenOwnedV1(engine, &config, self, &listenerPolicy)", "xrtNetEngineUnpin(engine)")
+    check("createStream", "listen && config->Role != XSSH_ROLE_SERVER", "xrtAtomicPtrInit(&self->accepted, NULL)",
+          "xrtAtomic32Init(&self->claimed, 0)", "xrtAtomic32Init(&self->stopped, 0)")
+    check("xl6SshStreamListenOnce", "createStream(true, engine, config, address, port, handler, data, owner, affinity, output)")
+    check("xl6SshStreamConnect", "createStream(false, engine, config, address, port, handler, data, owner, affinity, output)")
+    check("xl6SshStreamStop", "xrtAtomic32Store(&self->stopped, 1, XMEMORY_SEQ_CST)",
+          "xrtAtomicPtrLoad(&self->accepted, XMEMORY_SEQ_CST)", "if (peer) return xrtNetStreamAbort(peer);")
+    check("xl6SshStreamDrop", "xl6SshStreamStop(self)", "xrtNetListenerDestroy(self->listener)")
+    check("xl6SshStreamWake", "xrtAtomic32Load(&self->claimed, XMEMORY_ACQUIRE) != 2")
+    check("releaseStream", "xrtNetStreamDestroy(accepted)")
+    check("traceStream", "xrtNetListenerOwnership(self->listener)")
+    check("xl6SshStreamPort", "xrtNetListenerLocal(self->listener, &address)", "xrtNetStreamLocal(self->peer, &address)")
     check("releaseStream", "xrtOwnershipRefRelease(&self->refs) != 0", "xrtSshSessionStreamClear(&self->session)",
           "xrtEventUnit(&self->done)", "self->owner.Drop(self->owner.reference.Data)", "xrtFree(self)")
     check("streamNotify", "if (self->failed)", "XSSH_SESSION_STREAM_HOLD", "xl6ErrorScopeBegin(&scope)",
@@ -84,10 +107,10 @@ def stream_mapping(package, table):
     check("netDropped", "xrtAtomic32Store(&self->finished, 1, XMEMORY_RELEASE)", "xrtEventSet(&self->done)", "releaseStream(self)")
     check("startStream", "xrtNetEnginePin(engine)", "xrtNetStreamConnectOwnedV1(engine, &call->target, self->affinity, NULL, self, &streamPolicy)",
           "xrtNetEngineUnpin(engine)")
-    check("xl6SshStreamConnect", "!port", "xrtNetAddrTryParse(&call.target, address, port)",
+    check("createStream", "!port", "xrtNetAddrTryParse(&call.target, address, port)",
           "xrtEventInit(&self->done, true, false)", "owner->Hold(owner->reference.Data)", "self->refs = 1;",
           "xrtSshSessionStreamInit(&self->session, &setup, &sshEvents, self)", "self->refs = 2;",
-          "xl6ForeignNetClientVisitV1(handle, NULL, startStream, &call)", "if (!self->peer) releaseStream(self);",
+          "xl6ForeignNetClientVisitV1(handle, NULL, listen ? startListener : startStream, &call)", "if (!self->peer && !self->listener) releaseStream(self);",
           "xl6SshStreamDrop(self)")
     check("xl6SshStreamDrop", "xrtNetStreamAbort(self->peer)", "xrtNetStreamDestroy(self->peer)",
           "xrtNetEngineUnpin(self->engine)", "releaseStream(self)")
@@ -161,6 +184,8 @@ extern "xl6SshStreamDrop" @header("xlang_xssh_stream.h") @no_raise @nonblocking 
 export extern "XL6SshStream*" class SessionStream @header("xlang_xssh_stream.h") @lifetime("owned") @policy("xl6SshStreamPolicy")
     native point handle
     static extern "xl6SshStreamConnect" @no_raise @c_ref(1) @c_text_view(2) @c_owned_callback(4,-1,"XL6SshStreamOwner",0) @c_result("owned_view") @factory(8,0,_dropSessionStream) func connect(NetEngine engine, TransportTcpConfig config, string address, c_ushort port, StreamHandler handler, uint64 affinity=0) as SessionStream
+    static extern "xl6SshStreamListenOnce" @no_raise @c_ref(1) @c_text_view(2) @c_owned_callback(4,-1,"XL6SshStreamOwner",0) @c_result("owned_view") @factory(8,0,_dropSessionStream) func listenOnce(NetEngine engine, TransportTcpConfig config, string address, c_ushort port, StreamHandler handler, uint64 affinity=0) as SessionStream
+    extern "xl6SshStreamPort" @no_raise get localPort() as c_ushort
     extern "xl6SshStreamWake" @no_raise func wake() as bool
     extern "xl6SshStreamStop" @no_raise func stop() as bool
     extern "xl6SshStreamWait" @no_raise func wait(int64 timeoutMs) as c_int

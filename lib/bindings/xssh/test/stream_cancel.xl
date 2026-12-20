@@ -1,0 +1,31 @@
+import "xssh" as s
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto ok, config = s.SessionTcp.configInit(s.XSSH_ROLE_SERVER)
+    assert ok
+    auto events = AtomicInt32()
+    auto handler = func(s.StreamEvent e)
+        events.fetchAdd(1)
+    end
+    try
+        for i in range(4)
+            auto stream = s.SessionStream.listenOnce(engine, config, "127.0.0.1", 0, handler, uint64(i))
+            try
+                assert stream.localPort > 0 and not stream.finished and not stream.wake()
+                assert stream.stop()
+                assert stream.wait(15000) == 0 and stream.finished
+                assert not stream.wake()
+            finally
+                stream.close()
+            end
+        end
+        assert events.load() == 0
+    finally
+        engine.close()
+        assert engine.wait(15000)
+    end
+    println("xssh listener cancellation before accept and quiescent wait passed")
+    return 0
+end

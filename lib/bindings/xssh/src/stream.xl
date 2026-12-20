@@ -57,6 +57,8 @@ extern "xl6SshStreamDrop" @header("xlang_xssh_stream.h") @no_raise @nonblocking 
 export extern "XL6SshStream*" class SessionStream @header("xlang_xssh_stream.h") @lifetime("owned") @policy("xl6SshStreamPolicy")
     native point handle
     static extern "xl6SshStreamConnect" @no_raise @c_ref(1) @c_text_view(2) @c_owned_callback(4,-1,"XL6SshStreamOwner",0) @c_result("owned_view") @factory(8,0,_dropSessionStream) func connect(NetEngine engine, TransportTcpConfig config, string address, c_ushort port, StreamHandler handler, uint64 affinity=0) as SessionStream
+    static extern "xl6SshStreamListenOnce" @no_raise @c_ref(1) @c_text_view(2) @c_owned_callback(4,-1,"XL6SshStreamOwner",0) @c_result("owned_view") @factory(8,0,_dropSessionStream) func listenOnce(NetEngine engine, TransportTcpConfig config, string address, c_ushort port, StreamHandler handler, uint64 affinity=0) as SessionStream
+    extern "xl6SshStreamPort" @no_raise get localPort() as c_ushort
     extern "xl6SshStreamWake" @no_raise func wake() as bool
     extern "xl6SshStreamStop" @no_raise func stop() as bool
     extern "xl6SshStreamWait" @no_raise func wait(int64 timeoutMs) as c_int

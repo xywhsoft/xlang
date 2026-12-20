@@ -70,9 +70,9 @@ class WireMapping(unittest.TestCase):
                                             ssh.hostkey(functions) | ssh.known_hosts(functions) |
                                             ssh.kex_method(functions) | ssh.kex_session(functions) | ssh.kex_exchange(functions) |
                                             ssh.auth_wire(functions) | ssh.auth_session(functions) | ssh.forward_wire(functions) |
-                                            ssh.connection_session(functions) | ssh.session_core(functions) | ssh.transport_tcp(functions) | ssh.session_tcp(functions) | ssh.session_reader(functions) | ssh.identity(functions) | ssh.client_core(functions) | ssh.session_stream(functions)) - {"xrtSshSessionStreamAttach"})
-        self.assertEqual(len(mapping), 534)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 833)
+                                            ssh.connection_session(functions) | ssh.session_core(functions) | ssh.transport_tcp(functions) | ssh.session_tcp(functions) | ssh.session_reader(functions) | ssh.identity(functions) | ssh.client_core(functions) | ssh.session_stream(functions)))
+        self.assertEqual(len(mapping), 535)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 835)
         self.assertEqual(sum(row["direct"] for row in mapping.values()), 38)
         self.assertEqual(len(constants), 421)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
@@ -253,6 +253,69 @@ class WireMapping(unittest.TestCase):
 
     def test_exchange_range(self):
         self.reject("include/xlang_xssh_kex_exchange.h", "direction, input, size, NULL", "direction, input, 0, NULL")
+
+    def test_session_listener_local(self):
+        self.reject("src/stream.xl", "get localPort() as c_ushort", "get localPort() as c_int")
+
+    def test_session_listener_listen(self):
+        self.reject("src/stream.xl", "func listenOnce(NetEngine", "func listenOnce(TcpListener")
+
+    def test_session_listener_claim(self):
+        self.reject("native/stream.c", "xrtAtomic32CompareExchange(&self->claimed, &expected, 1", "xrtAtomic32CompareExchange(&self->claimed, &expected, 0")
+
+    def test_session_listener_accept_close(self):
+        self.reject("native/stream.c", "(void)xrtNetListenerClose(listener);", "(void)listener;")
+
+    def test_session_listener_limit(self):
+        self.reject("native/stream.c", "config.AcceptConcurrency = 1;", "config.AcceptConcurrency = 3;")
+
+    def test_session_listener_serve(self):
+        self.reject("native/stream.c", "listen && config->Role != XSSH_ROLE_SERVER", "false")
+
+    def test_session_listener_owner_admit(self):
+        self.reject("native/stream.c", "xrtNetStreamSetEventsOwnedV1(peer, self, &streamPolicy)", "true")
+
+    def test_session_listener_inbound(self):
+        self.reject("native/stream.c", "xrtSshSessionStreamAttach(&self->session, peer)", "true")
+
+    def test_session_listener_acquired(self):
+        self.reject("native/stream.c", "xrtAtomicPtrStore(&self->accepted, peer, XMEMORY_SEQ_CST)", "(void)peer")
+
+    def test_session_listener_fallback(self):
+        self.reject("native/stream.c", "XNET_RESULT_CANCELLED, NULL, &self->session", "XNET_RESULT_OK, NULL, &self->session")
+
+    def test_session_listener_unbound(self):
+        self.reject("native/stream.c", "if (self->session.Stream == peer)", "if (false)")
+
+    def test_session_listener_assigned(self):
+        self.reject("native/stream.c", "self->affinity = xrtNetWorkerIndex(xrtNetStreamWorker(peer))", "self->affinity = 0")
+
+    def test_session_listener_armed(self):
+        self.reject("native/stream.c", "xrtAtomic32Store(&self->claimed, 2, XMEMORY_RELEASE)", "xrtAtomic32Store(&self->claimed, 1, XMEMORY_RELEASE)")
+
+    def test_session_listener_cross_stop(self):
+        self.reject("native/stream.c", "xrtAtomic32Store(&self->stopped, 1, XMEMORY_SEQ_CST)", "(void)self")
+
+    def test_session_listener_accepted_ref(self):
+        self.reject("native/stream.c", "xrtNetStreamDestroy(accepted)", "(void)accepted")
+
+    def test_session_listener_listener_ref(self):
+        self.reject("native/stream.c", "xrtNetListenerDestroy(self->listener)", "(void)self")
+
+    def test_session_listener_adopted(self):
+        self.reject("native/stream.c", "xrtNetStreamOwnership(accepted)", "xrtNetStreamOwnership(NULL)")
+
+    def test_session_listener_listening(self):
+        self.reject("native/stream.c", "xrtNetListenerOwnership(self->listener)", "xrtNetListenerOwnership(NULL)")
+
+    def test_session_listener_terminal(self):
+        self.reject("native/stream.c", "if (!xrtAtomic32Load(&self->claimed, XMEMORY_ACQUIRE)) netDropped(self);", "netDropped(self);")
+
+    def test_session_listener_port_read(self):
+        self.reject("native/stream.c", "xrtNetListenerLocal(self->listener, &address)", "true")
+
+    def test_session_listener_unpin(self):
+        self.reject("native/stream.c", "xrtNetListenOwnedV1(engine, &config, self, &listenerPolicy)", "NULL")
 
     def test_session_stream_scope(self):
         self.reject("src/stream.xl", "@lifetime(\"callback\")", "@lifetime(\"owned\")")

@@ -1,0 +1,85 @@
+import "xssh" as s
+
+extern "SshSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xsshSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xsshStreamReference" @header("reference.h") @no_raise @c_output(3,1) func reference(s.StreamEvent event, c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(s.StreamEvent event, bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(event, c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto out = Buffer(12)
+    assert out.resize(12)
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            assert event.state == s.XSSH_SESSION_STREAM_OPEN
+        elseif scenario == 1 then
+            assert event.attached
+        elseif scenario == 2 then
+            assert event.phase == s.XSSH_SESSION_IDENTIFICATION
+        elseif scenario == 3 then
+            assert event.readerState == s.XSSH_SESSION_READER_IDLE
+        elseif scenario == 4 then
+            auto a, n = event.version(out)
+            assert a == 0 and n == 12
+        else
+            auto b, kind, size = event.packet(out)
+            assert b == s.XSSH_ERROR_STATE
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    if scenario == 4 then
+        assert out.toBytes() == b"SSH-2.0-peer"
+    end
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    bool useC = args[1] == "c"
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "state" or name == "attached" or name == "phase" or name == "reader" or name == "copy" or name == "empty"
+    auto mode = c_int(name == "state" ? 0 : (name == "attached" ? 1 : (name == "phase" ? 2 : (name == "reader" ? 3 : (name == "copy" ? 4 : 5)))))
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto ok, config = s.SessionTcp.configInit(s.XSSH_ROLE_SERVER)
+    assert ok
+    auto handler = func(s.StreamEvent e)
+        if e.kind == s.STREAM_ACTION and e.action == s.XSSH_SESSION_ACTION_WRITE_IDENTIFICATION then
+            assert e.identify("SSH-2.0-demo") == 0
+        elseif e.kind == s.STREAM_VERSION then
+            measure(e, useC, 1, mode)
+            measure(e, useC, count, mode)
+            assert e.decide(s.XSSH_SESSION_STREAM_ABORT)
+        end
+    end
+    auto stream = s.SessionStream.listenOnce(engine, config, "127.0.0.1", 0, handler, 1)
+    try
+        auto peer = TcpStream(engine, NetAddress.loopback(4, int(stream.localPort)))
+        try
+            assert peer.send(b"SSH-2.0-peer\r\n") == NetStatus.ok
+            assert stream.wait(15000) == 0
+        finally
+            peer.close()
+        end
+    finally
+        stream.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+    return 0
+end

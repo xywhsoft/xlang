@@ -1,0 +1,34 @@
+import "xssh" as s
+
+// 监听本机临时端口，只接收一条连接。在收到对端版本行后结束演示。
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto ok, config = s.SessionTcp.configInit(s.XSSH_ROLE_SERVER)
+    assert ok
+    auto opened = AtomicInt32()
+    auto socket = s.SessionStream.listenOnce(engine, config, "127.0.0.1", 0, func(s.StreamEvent e)
+        if e.kind == s.STREAM_OPEN then
+            opened.fetchAdd(1)
+        elseif e.kind == s.STREAM_ACTION and e.action == s.XSSH_SESSION_ACTION_WRITE_IDENTIFICATION then
+            assert e.identify("SSH-2.0-demo") == 0
+        elseif e.kind == s.STREAM_VERSION then
+            assert e.decide(s.XSSH_SESSION_STREAM_ABORT)
+        end
+    end)
+    try
+        auto peer = TcpStream(engine, NetAddress.loopback(4, int(socket.localPort)))
+        try
+            assert peer.send(b"SSH-2.0-peer\r\n") == NetStatus.ok
+            assert socket.wait(15000) == 0
+            println(opened.load(), socket.finished)
+        finally
+            peer.close()
+        end
+    finally
+        socket.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+    return 0
+end

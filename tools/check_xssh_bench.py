@@ -21,6 +21,7 @@ WORKLOADS = {"wire": ("read", "buffer", "write", "literal", "truncated", "choose
              "kex_exchange": ("lifetime", "ready", "phase", "prepare", "inspect", "reject"),
              "methods": ("name", "prompt", "reply", "signed", "parsekey", "host"),
              "stream": ("state", "attached", "phase", "reader", "copy", "empty"),
+             "listener": ("state", "attached", "phase", "reader", "copy", "empty"),
              "client_core": ("config", "lifetime", "methods", "prepare", "pending", "reject"),
              "identity": ("size", "decode", "read", "encrypted", "publics", "next"),
              "reader": ("lifetime", "state", "phase", "host", "partial", "reject"),

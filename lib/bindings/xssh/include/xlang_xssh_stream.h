@@ -24,6 +24,10 @@ struct XL6SshStream {
     xatomic32 finished;
     xevent done;
     xnetstream* peer;
+    xnetlistener* listener;
+    xatomicptr accepted;
+    xatomic32 claimed;
+    xatomic32 stopped;
     xnetengine* engine;
     uint64 affinity;
     bool failed;
@@ -43,6 +47,9 @@ struct XL6SshStreamEvent {
 extern const XL6_ForeignViewDescriptorV1 xl6SshStreamPolicy;
 int xl6SshStreamConnect(xvalue* engine, const xsshtransporttcpconfig* config, xstrview address, uint16 port,
     XL6SshStreamHandler handler, void* data, const XL6SshStreamOwner* owner, uint64 affinity, XL6SshStream** output);
+int xl6SshStreamListenOnce(xvalue* engine, const xsshtransporttcpconfig* config, xstrview address, uint16 port,
+    XL6SshStreamHandler handler, void* data, const XL6SshStreamOwner* owner, uint64 affinity, XL6SshStream** output);
+uint16 xl6SshStreamPort(XL6SshStream* self);
 void xl6SshStreamDrop(XL6SshStream* self);
 bool xl6SshStreamStop(XL6SshStream* self);
 bool xl6SshStreamWake(XL6SshStream* self);

@@ -18,6 +18,8 @@ static bool streamCount(const void* raw, size_t* count)
 static bool streamTrace(const void* raw, xrtownershipvisitor visit, void* context)
 {
     const XL6SshStream* self = raw;
+    xnetstream* accepted = xrtAtomicPtrLoad(&self->accepted, XMEMORY_ACQUIRE);
+    if (accepted && !visit(xrtNetStreamOwnership(accepted), context)) return false;
     return visit(self->owner.reference, context);
 }
 
@@ -27,6 +29,8 @@ static void releaseStream(XL6SshStream* self)
 {
     if (xrtOwnershipRefRelease(&self->refs) != 0) return;
     xerror* saved = xrtTakeError();
+    xnetstream* accepted = xrtAtomicPtrLoad(&self->accepted, XMEMORY_ACQUIRE);
+    if (accepted) xrtNetStreamDestroy(accepted);
     (void)xrtSshSessionStreamClear(&self->session);
     (void)xrtEventUnit(&self->done);
     (void)self->owner.Drop(self->owner.reference.Data);
@@ -201,12 +205,78 @@ static bool startStream(xnetengine* engine, const struct xtlsclientconfig* tls, 
     return true;
 }
 
-int xl6SshStreamConnect(xvalue* engine, const xsshtransporttcpconfig* config, xstrview address, uint16 port,
+/* The listener claims one accepted stream. Attach runs Open synchronously,
+ * before the network stack emits its Open. Do not publish the accepted
+ * stream's ownership credit until its managed event policy is installed. */
+static bool acceptStream(xnetlistener* listener, xnetstream* peer, void* raw)
+{
+    XL6SshStream* self = raw;
+    uint32 expected = 0;
+    if (xrtAtomic32Load(&self->stopped, XMEMORY_SEQ_CST) ||
+        !xrtAtomic32CompareExchange(&self->claimed, &expected, 1, XMEMORY_ACQ_REL, XMEMORY_ACQUIRE))
+        return false;
+
+    /* A pending listener credit keeps self alive through this call.
+     * The separate event credit survives listener retirement. */
+    if (xrtOwnershipRefRetain(&self->refs) <= 0) {
+        xrtAtomic32Store(&self->claimed, 0, XMEMORY_RELEASE);
+        return false;
+    }
+    (void)xrtNetListenerClose(listener);
+    self->affinity = xrtNetWorkerIndex(xrtNetStreamWorker(peer));
+    xrtAtomic32Store(&self->claimed, 2, XMEMORY_RELEASE);
+    if (!xrtSshSessionStreamAttach(&self->session, peer) ||
+        !xrtNetStreamSetEventsOwnedV1(peer, self, &streamPolicy)) {
+        /* Rejected accepts have their callbacks discarded by XRT. Finish
+         * any synchronous Open here, before the worker releases the peer. */
+        if (self->session.Stream == peer)
+            xrtSshSessionStreamNetEvents()->Close(peer, XNET_RESULT_CANCELLED, NULL, &self->session);
+        netDropped(self);
+        return false;
+    }
+    xrtAtomicPtrStore(&self->accepted, peer, XMEMORY_SEQ_CST);
+    if (xrtAtomic32Load(&self->stopped, XMEMORY_SEQ_CST)) (void)xrtNetStreamAbort(peer);
+    return true;
+}
+
+static void listenerDropped(const void* raw)
+{
+    XL6SshStream* self = (XL6SshStream*)raw;
+    if (!xrtAtomic32Load(&self->claimed, XMEMORY_ACQUIRE)) netDropped(self);
+    else releaseStream(self);
+}
+
+static const xnetlistenereventsownershipv1 listenerPolicy = {
+    sizeof(xnetlistenereventsownershipv1), {acceptStream, NULL, NULL}, listenerDropped, &streamOps
+};
+
+static bool startListener(xnetengine* engine, const struct xtlsclientconfig* tls, void* context)
+{
+    XL6SshConnect* call = context;
+    XL6SshStream* self = call->self;
+    xnetlistenconfig config;
+    (void)tls;
+    xrtNetListenConfigInit(&config);
+    config.Address = call->target;
+    config.Affinity = self->affinity;
+    config.AcceptConcurrency = 1;
+    if (!xrtNetEnginePin(engine)) return false;
+    self->engine = engine;
+    self->listener = xrtNetListenOwnedV1(engine, &config, self, &listenerPolicy);
+    if (!self->listener) {
+        (void)xrtNetEngineUnpin(engine);
+        self->engine = NULL;
+        return false;
+    }
+    return true;
+}
+
+static int createStream(bool listen, xvalue* engine, const xsshtransporttcpconfig* config, xstrview address, uint16 port,
     XL6SshStreamHandler handler, void* data, const XL6SshStreamOwner* owner, uint64 affinity, XL6SshStream** output)
 {
     *output = NULL;
     XL6SshConnect call = {0};
-    if (!port || !handler || !owner || !xrtNetAddrTryParse(&call.target, address, port) ||
+    if ((!listen && !port) || (listen && config->Role != XSSH_ROLE_SERVER) || !handler || !owner || !xrtNetAddrTryParse(&call.target, address, port) ||
         (config->Role != XSSH_ROLE_CLIENT && config->Role != XSSH_ROLE_SERVER)) {
         xrtSetErrorKind(XERR_ARGUMENT);
         return -1;
@@ -230,6 +300,9 @@ int xl6SshStreamConnect(xvalue* engine, const xsshtransporttcpconfig* config, xs
     self->data = data;
     self->affinity = affinity;
     xrtAtomic32Init(&self->finished, 0);
+    xrtAtomicPtrInit(&self->accepted, NULL);
+    xrtAtomic32Init(&self->claimed, 0);
+    xrtAtomic32Init(&self->stopped, 0);
     xsshsessiontcpconfig setup = {.Transport = *config};
     if (!xrtSshSessionStreamInit(&self->session, &setup, &sshEvents, self)) {
         releaseStream(self);
@@ -240,13 +313,33 @@ int xl6SshStreamConnect(xvalue* engine, const xsshtransporttcpconfig* config, xs
      * network credit before posting, and undo it only if submission fails. */
     self->refs = 2;
     call.self = self;
-    if (!xl6ForeignNetClientVisitV1(handle, NULL, startStream, &call)) {
-        if (!self->peer) releaseStream(self);
+    if (!xl6ForeignNetClientVisitV1(handle, NULL, listen ? startListener : startStream, &call)) {
+        if (!self->peer && !self->listener) releaseStream(self);
         xl6SshStreamDrop(self);
         return -1;
     }
     *output = self;
     return 0;
+}
+
+int xl6SshStreamConnect(xvalue* engine, const xsshtransporttcpconfig* config, xstrview address, uint16 port,
+    XL6SshStreamHandler handler, void* data, const XL6SshStreamOwner* owner, uint64 affinity, XL6SshStream** output)
+{
+    return createStream(false, engine, config, address, port, handler, data, owner, affinity, output);
+}
+
+int xl6SshStreamListenOnce(xvalue* engine, const xsshtransporttcpconfig* config, xstrview address, uint16 port,
+    XL6SshStreamHandler handler, void* data, const XL6SshStreamOwner* owner, uint64 affinity, XL6SshStream** output)
+{
+    return createStream(true, engine, config, address, port, handler, data, owner, affinity, output);
+}
+
+uint16 xl6SshStreamPort(XL6SshStream* self)
+{
+    xnetaddr address;
+    if (self->listener)
+        return xrtNetListenerLocal(self->listener, &address) ? address.Port : 0;
+    return xrtNetStreamLocal(self->peer, &address) ? address.Port : 0;
 }
 
 bool xl6SshStreamFinished(XL6SshStream* self)
@@ -263,6 +356,12 @@ int xl6SshStreamWait(XL6SshStream* self, int64 timeout)
 
 bool xl6SshStreamStop(XL6SshStream* self)
 {
+    if (self->listener) {
+        xrtAtomic32Store(&self->stopped, 1, XMEMORY_SEQ_CST);
+        xnetstream* peer = xrtAtomicPtrLoad(&self->accepted, XMEMORY_SEQ_CST);
+        if (peer) return xrtNetStreamAbort(peer);
+        return xrtNetListenerClose(self->listener) || xrtAtomic32Load(&self->claimed, XMEMORY_ACQUIRE) != 0;
+    }
     return xrtNetStreamAbort(self->peer);
 }
 
@@ -270,6 +369,10 @@ void xl6SshStreamDrop(XL6SshStream* self)
 {
     if (!self) return;
     xerror* saved = xrtTakeError();
+    if (self->listener) {
+        (void)xl6SshStreamStop(self);
+        xrtNetListenerDestroy(self->listener);
+    }
     if (self->peer) {
         (void)xrtNetStreamAbort(self->peer);
         xrtNetStreamDestroy(self->peer);
@@ -298,6 +401,7 @@ static const xnettaskownershipv1 wakePolicy = {
 
 bool xl6SshStreamWake(XL6SshStream* self)
 {
+    if (self->listener && xrtAtomic32Load(&self->claimed, XMEMORY_ACQUIRE) != 2) return false;
     if (xl6SshStreamFinished(self) || xrtOwnershipRefRetain(&self->refs) <= 0) return false;
     if (xrtNetEnginePostOwnedV1(self->engine, self->affinity, self, &wakePolicy)) return true;
     releaseStream(self);
@@ -311,12 +415,13 @@ static bool destroyStream(void* raw)
 }
 
 /* The shell owns one credit each on the independent registration context,
- * the outbound stream and the engine pin. Only the context owns the closure. */
+ * the outbound stream or listener and the engine pin. Only the context owns the closure. */
 static bool traceStream(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
 {
     const XL6SshStream* self = raw;
     return visit((xrtownershipref){self, &streamOps}, context) &&
-           visit(xrtNetStreamOwnership(self->peer), context) &&
+           (self->listener ? visit(xrtNetListenerOwnership(self->listener), context)
+                           : visit(xrtNetStreamOwnership(self->peer), context)) &&
            visit(xrtNetEngineOwnership(self->engine), context);
 }
 
