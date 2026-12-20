@@ -1,0 +1,165 @@
+import "xssh" as s
+
+func dataBlock(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+
+func send(s.SessionTcp owner, TcpStream link, Buffer data, c_size count)
+    s.WireRange payload
+    payload.Size = count
+    auto a, kind = owner.writePrepare(data, payload, 1.0)
+    assert a == 0
+    auto b, decision = owner.writeSubmit(link, 1.0)
+    assert b == 0
+end
+
+func readMessage(s.SessionTcp owner, TcpStream link, c_uint kind)
+    while true
+        auto code, packet = owner.readerPrepare(1.0)
+        if code == 0 then
+            assert packet.Session.Kind == kind
+            auto status, update = owner.readerCommit(1.0)
+            assert status == 0
+            return
+        end
+        assert code == s.XSSH_NEED_MORE
+        auto input = link.recv(4096, 15000)
+        assert input.length != 0 and owner.feed(input) == 0
+    end
+end
+
+// 仅用随包的公开测试身份。两端在同一进程内通过回环接口交换消息。
+func serve(TcpStream server, bytes pin)
+    auto de = s.SessionTcp.init(s.XSSH_ROLE_SERVER, 0.0)
+    auto text = Buffer(b"-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtz\nc2gtZWQyNTUxOQAAACAlQ7kv8QlVEUdq3INp223ckzZloRl43aFATuEGbKlVnQAA\nAJgSNFZ4EjRWeAAAAAtzc2gtZWQyNTUxOQAAACAlQ7kv8QlVEUdq3INp223ckzZl\noRl43aFATuEGbKlVnQAAAEBAQUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVpbXF1e\nXyVDuS/xCVURR2rcg2nbbdyTNmWhGXjdoUBO4QZsqVWdAAAAD2ZpeHR1cmVAZXhh\nbXBsZQECAwQFBg==\n-----END OPENSSH PRIVATE KEY-----\n")
+    auto binary = dataBlock(250)
+    try
+        auto a, key = s.PrivateKey.readPem(text, binary)
+        assert a == 0
+        auto b, identity = s.PrivateKey.readEd25519(binary, key.Blob)
+        assert b == 0
+
+        assert de.readerInit()
+        assert de.identificationWritePrepare("SSH-2.0-test") == 0
+        auto status, update = de.writeSubmit(server, 1.0)
+        assert status == 0
+        int remaining = 14
+        while remaining > 0
+            auto part = server.recv(remaining, 15000)
+            assert part.length > 0 and de.feed(part) == 0
+            remaining -= part.length
+        end
+        auto version, banner = de.identificationReadPrepare()
+        auto accepted, next = de.readCommit(1.0)
+        assert version == 0 and accepted == 0
+        readMessage(de, server, s.XSSH_SESSION_PACKET_KEXINIT)
+        auto data = dataBlock(1024)
+        auto code, n = s.KexInit.writeSecure(data, s.XSSH_ROLE_SERVER)
+        assert code == 0
+        send(de, server, data, n)
+        assert de.kexBegin(pin) == 0
+        readMessage(de, server, s.XSSH_SESSION_PACKET_KEX)
+        auto response = dataBlock(256)
+        assert de.withKex(func(s.KexSessionRef exchange) as bool
+            auto hash = dataBlock(32)
+            auto status, count = exchange.exchangeHash(hash)
+            assert status == 0 and count == 32
+            auto sig = dataBlock(83)
+            auto signed, used = s.PrivateKey.writeEd25519Signature(binary, identity, hash.toBytes(), sig)
+            assert signed == 0 and used == 83
+            auto prepared, length = exchange.ecdhReplyPrepare(response, sig.toBytes())
+            return prepared == 0 and response.resize(int(length))
+        end)
+        send(de, server, response, c_size(response.length))
+        readMessage(de, server, s.XSSH_SESSION_PACKET_KEX)
+        assert de.withKex(func(s.KexSessionRef exchange) as bool
+            auto ready, length = exchange.newKeysPrepare(data)
+            return ready == 0 and length == 1
+        end)
+        send(de, server, data, 1)
+    finally
+        s.KexMethod.wipe(binary)
+        s.KexMethod.wipe(text)
+        de.close()
+    end
+end
+
+func main(...) as int
+    bytes pin = b"\x00\x00\x00\x0bssh-ed25519\x00\x00\x00 %C\xb9/\xf1\x09U\x11Gj\xdc\x83i\xdbm\xdc\x936e\xa1\x19x\xdd\xa1@N\xe1\x06l\xa9U\x9d"
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto ok, config = s.SessionTcp.configInit(s.XSSH_ROLE_CLIENT)
+    assert ok
+    auto seen = AtomicInt32()
+    auto handler = func(s.StreamEvent e)
+        if e.kind == s.STREAM_VERSION or e.kind == s.STREAM_PACKET then
+            assert e.decide(s.XSSH_SESSION_STREAM_ACCEPT)
+        elseif e.kind == s.STREAM_ACTION then
+            if e.action == s.XSSH_SESSION_ACTION_WRITE_IDENTIFICATION then
+                assert e.identify("SSH-2.0-demo") == 0
+            elseif e.action == s.XSSH_SESSION_ACTION_WRITE_KEXINIT then
+                auto offer = dataBlock(1024)
+                auto code, size = s.KexInit.writeSecure(offer, s.XSSH_ROLE_CLIENT)
+                assert code == 0
+                s.WireRange part
+                part.Size = size
+                assert e.prepare(offer, part) == 0
+            elseif e.action == s.XSSH_SESSION_ACTION_BEGIN_KEX then
+                assert e.kexBegin(b"") == 0
+            elseif e.action == s.XSSH_SESSION_ACTION_WRITE_ECDH_INIT then
+                auto init = dataBlock(37)
+                assert e.withKex(func(s.KexSessionRef exchange) as bool
+                    auto status, count = exchange.ecdhInitPrepare(init)
+                    return status == 0 and count == 37
+                end)
+                s.WireRange payload
+                payload.Size = 37
+                assert e.prepare(init, payload) == 0
+            elseif e.action == s.XSSH_SESSION_ACTION_VERIFY_HOST_KEY then
+                auto host = dataBlock(51)
+                auto small, need = e.readerHostKey(dataBlock(0))
+                assert small == s.XSSH_ERROR_SPACE and need == 51
+                auto code, size = e.readerHostKey(host)
+                assert code == 0 and size == 51 and host.toBytes() == pin
+                assert e.withKex(func(s.KexSessionRef exchange) as bool
+                    return exchange.acceptHostKey() == 0
+                end)
+                seen.fetchAdd(1)
+            elseif e.action == s.XSSH_SESSION_ACTION_WRITE_NEWKEYS then
+                auto keys = dataBlock(1)
+                assert e.withKex(func(s.KexSessionRef exchange) as bool
+                    auto ready, n = exchange.newKeysPrepare(keys)
+                    return ready == 0 and n == 1
+                end)
+                s.WireRange part
+                part.Size = 1
+                assert e.prepare(keys, part) == 0
+            elseif e.action == s.XSSH_SESSION_ACTION_BEGIN_AUTH then
+                assert e.authBegin() == 0
+                seen.fetchAdd(1)
+                assert e.abort()
+            end
+        end
+    end
+    auto stream = s.SessionStream.connect(engine, config, "127.0.0.1", c_ushort(listener.localAddress().port), handler, 3)
+    try
+        auto peer = listener.accept(15000)
+        try
+            serve(peer, pin)
+            assert stream.wait(15000) == 0 and seen.load() == 2
+        finally
+            peer.close()
+        end
+    finally
+        stream.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+    println("xssh stream identification, key exchange, explicit host pin and auth begin passed")
+    return 0
+end

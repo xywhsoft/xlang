@@ -1,0 +1,140 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func run(bool reject)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto ok, config = s.SessionTcp.configInit(s.XSSH_ROLE_CLIENT)
+    assert ok
+    auto notify = sem(0, 2)
+    auto versions = AtomicInt32()
+    auto closed = AtomicInt32()
+    auto resumed = AtomicInt32()
+    auto handler = func(s.StreamEvent e)
+        if e.kind == s.STREAM_OPEN then
+            assert e.attached and e.state == s.XSSH_SESSION_STREAM_OPEN
+            assert e.phase == s.XSSH_SESSION_IDENTIFICATION and e.readerState == s.XSSH_SESSION_READER_IDLE
+            assert not e.decide(0)
+        elseif e.kind == s.STREAM_ACTION then
+            if e.action == s.XSSH_SESSION_ACTION_WRITE_IDENTIFICATION then
+                assert e.identify("SSH-2.0-demo") == 0
+            elseif e.action == s.XSSH_SESSION_ACTION_WRITE_KEXINIT then
+                auto offer = block(1024)
+                auto code, size = s.KexInit.writeSecure(offer, s.XSSH_ROLE_CLIENT)
+                assert code == 0
+                s.WireRange part
+                part.Size = size
+                assert e.prepare(offer, part) == 0
+            elseif e.action == s.XSSH_SESSION_ACTION_BEGIN_KEX then
+                assert e.kexBegin(b"") == 0
+            elseif e.action == s.XSSH_SESSION_ACTION_WRITE_ECDH_INIT then
+                auto init = block(37)
+                assert e.withKex(func(s.KexSessionRef exchange) as bool
+                    auto status, count = exchange.ecdhInitPrepare(init)
+                    return status == 0 and count == 37
+                end)
+                s.WireRange payload
+                payload.Size = 37
+                assert e.prepare(init, payload) == 0
+            end
+        elseif e.kind == s.STREAM_VERSION then
+            assert not e.decide(77) and e.decide(s.XSSH_SESSION_STREAM_HOLD)
+            versions.fetchAdd(1)
+            assert notify.post()
+        elseif e.kind == s.STREAM_PACKET then
+            auto code, kind, size = e.packet(block(1))
+            assert code == s.XSSH_ERROR_SPACE and kind == s.XSSH_SESSION_PACKET_KEXINIT and size > 16
+            assert not e.abort() and e.accept() == s.XSSH_ERROR_STATE
+            assert notify.post()
+        elseif e.kind == s.STREAM_WAKE then
+            if e.state == s.XSSH_SESSION_STREAM_HOLD_IDENTIFICATION then
+                auto peer = block(12)
+                auto a, size = e.version(peer)
+                assert a == 0 and size == 12 and peer.toBytes() == b"SSH-2.0-peer"
+                assert e.drive() == s.XSSH_ERROR_STATE
+                // 接受后驱动会继续读。下一包尚未到达时会直接返回 NEED_MORE。
+                auto accepted = e.accept()
+                assert accepted == s.XSSH_OK or accepted == s.XSSH_NEED_MORE
+                resumed.fetchAdd(1)
+            elseif e.state == s.XSSH_SESSION_STREAM_HOLD_PACKET then
+                auto b, kind, n = e.packet(block(0))
+                assert b == s.XSSH_ERROR_SPACE and n > 16
+                auto payload = block(int(n))
+                auto c, same, used = e.packet(payload)
+                assert c == 0 and same == kind and used == n
+                if reject then
+                    assert e.reject() == 0
+                else
+                    auto accepted = e.accept()
+                    assert accepted == s.XSSH_OK or accepted == s.XSSH_NEED_MORE
+                    auto absent, blank, empty = e.packet(payload)
+                    assert absent == s.XSSH_ERROR_STATE and blank == 0 and empty == 0
+                    assert e.action == s.XSSH_SESSION_ACTION_READ_ECDH_REPLY
+                    assert e.inspectKex(func(s.KexSessionView view) as bool
+                        return true
+                    end)
+                    auto copied, length = e.readerHostKey(block(0))
+                    assert copied == 0 and length == 0
+                    assert e.abort()
+                end
+                resumed.fetchAdd(1)
+            end
+        elseif e.kind == s.STREAM_CLOSE then
+            closed.fetchAdd(1)
+        end
+    end
+    auto stream = s.SessionStream.connect(engine, config, "127.0.0.1", c_ushort(listener.localAddress().port), handler, 1)
+    auto server = s.SessionTcp.init(s.XSSH_ROLE_SERVER, 0.0)
+    try
+        auto peer = listener.accept(15000)
+        try
+            assert server.identificationWritePrepare("SSH-2.0-peer") == 0
+            auto a, u = server.writeSubmit(peer, 1.0)
+            assert a == 0
+            assert notify.waitTimeout(15000) and versions.load() == 1
+            assert stream.wait(0) == 1 and stream.wake()
+            int remaining = 14
+            while remaining > 0
+                auto input = peer.recv(remaining, 15000)
+                assert input.length > 0 and server.feed(input) == 0
+                remaining -= input.length
+            end
+            auto b, banner = server.identificationReadPrepare()
+            auto c, decision = server.readCommit(1.0)
+            assert b == 0 and c == 0
+            auto data = block(1024)
+            auto d, size = s.KexInit.writeSecure(data, s.XSSH_ROLE_SERVER)
+            assert d == 0
+            s.WireRange payload
+            payload.Size = size
+            auto f, prepared = server.writePrepare(data, payload, 1.0)
+            assert f == 0
+            auto g, next = server.writeSubmit(peer, 1.0)
+            assert g == 0 and notify.waitTimeout(15000) and resumed.load() == 1
+            assert stream.wake()
+            assert stream.wait(15000) == 0 and stream.finished
+            assert closed.load() == 1 and resumed.load() == 2 and not stream.wake()
+        finally
+            peer.close()
+        end
+    finally
+        server.close()
+        stream.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+end
+
+func main(...) as int
+    run(false)
+    run(true)
+    println("xssh stream held version and packet, wake, accept and reject passed")
+    return 0
+end

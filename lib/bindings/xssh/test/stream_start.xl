@@ -1,0 +1,47 @@
+import "xssh" as s
+import concurrent
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto ok, config = s.SessionTcp.configInit(s.XSSH_ROLE_CLIENT)
+    assert ok
+    auto opened = AtomicInt32()
+    auto checked = AtomicInt32()
+    auto closed = AtomicInt32()
+    auto handler = func(s.StreamEvent event)
+        if event.kind == s.STREAM_OPEN then
+            opened.fetchAdd(1)
+        elseif event.kind == s.STREAM_CLOSE then
+            closed.fetchAdd(1)
+        elseif event.kind == s.STREAM_ACTION and event.action == s.XSSH_SESSION_ACTION_WRITE_IDENTIFICATION then
+            assert event.identify("SSH-2.0-demo") == 0
+        elseif event.kind == s.STREAM_VERSION then
+            auto output = Buffer(12)
+            assert output.resize(12)
+            auto code, size = event.version(output)
+            assert code == 0 and size == 12 and output.toBytes() == b"SSH-2.0-peer"
+            assert event.decide(s.XSSH_SESSION_STREAM_ABORT)
+            checked.fetchAdd(1)
+        end
+    end
+    auto stream = s.SessionStream.connect(engine, config, "127.0.0.1", c_ushort(listener.localAddress().port), handler, 1)
+    try
+        auto peer = listener.accept(15000)
+        try
+            assert peer.send(b"SSH-2.0-peer\r\n") == NetStatus.ok
+            assert stream.wait(15000) == 0 and stream.finished
+            assert opened.load() == 1 and checked.load() == 1 and closed.load() == 1
+        finally
+            peer.close()
+        end
+    finally
+        stream.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+    println("xssh stream version and abort passed")
+    return 0
+end

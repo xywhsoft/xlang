@@ -45,4 +45,7 @@ int xsshForwardReference(size_t count, int scenario, SshSample* sample);
 int xsshAuthReference(size_t count, int scenario, SshSample* sample);
 int xsshKexSessionReference(size_t count, int scenario, SshSample* sample);
 
+struct XL6SshStreamEvent;
+int xsshStreamReference(struct XL6SshStreamEvent* event, size_t count, int scenario, SshSample* sample);
+
 #endif

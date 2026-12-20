@@ -1,0 +1,44 @@
+import "xssh" as s
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto ok, config = s.SessionTcp.configInit(s.XSSH_ROLE_CLIENT)
+    assert ok
+    try
+        for i in range(4)
+            auto opened = sem(0, 1)
+            auto closed = AtomicInt32()
+            auto stream = s.SessionStream.connect(engine, config, "127.0.0.1", c_ushort(listener.localAddress().port), func(s.StreamEvent e)
+                if e.kind == s.STREAM_OPEN then
+                    assert opened.post()
+                    assert e.drive() == s.XSSH_ERROR_STATE and e.reject() == s.XSSH_ERROR_STATE
+                    assert e.authBegin() == s.XSSH_ERROR_STATE
+                elseif e.kind == s.STREAM_CLOSE then
+                    assert not e.abort() and not e.decide(s.XSSH_SESSION_STREAM_ACCEPT)
+                    closed.fetchAdd(1)
+                end
+            end, uint64(i))
+            try
+                auto peer = listener.accept(15000)
+                try
+                    assert opened.waitTimeout(15000) and not stream.finished
+                    assert stream.stop()
+                    assert stream.wait(15000) == 0 and stream.wait(0) == 0
+                    assert stream.finished and not stream.wake() and closed.load() == 1
+                finally
+                    peer.close()
+                end
+            finally
+                stream.close()
+            end
+        end
+    finally
+        listener.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+    println("xssh stream stop, worker affinity and repeated completion passed")
+    return 0
+end

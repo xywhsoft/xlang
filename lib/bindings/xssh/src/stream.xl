@@ -1,0 +1,65 @@
+export const c_uint XSSH_SESSION_STREAM_CREATED = 0
+export const c_uint XSSH_SESSION_STREAM_OPEN = 1
+export const c_uint XSSH_SESSION_STREAM_HOLD_IDENTIFICATION = 2
+export const c_uint XSSH_SESSION_STREAM_HOLD_PACKET = 3
+export const c_uint XSSH_SESSION_STREAM_RETRY = 4
+export const c_uint XSSH_SESSION_STREAM_CLOSING = 5
+export const c_uint XSSH_SESSION_STREAM_CLOSED = 6
+export const c_uint XSSH_SESSION_STREAM_INVALID = 7
+export const c_uint XSSH_SESSION_STREAM_ACCEPT = 0
+export const c_uint XSSH_SESSION_STREAM_HOLD = 1
+export const c_uint XSSH_SESSION_STREAM_ABORT = 2
+
+export const c_uint STREAM_OPEN = 1
+export const c_uint STREAM_ACTION = 2
+export const c_uint STREAM_VERSION = 3
+export const c_uint STREAM_PACKET = 4
+export const c_uint STREAM_REKEY = 5
+export const c_uint STREAM_ERROR = 6
+export const c_uint STREAM_END = 7
+export const c_uint STREAM_HIGH_WATER = 8
+export const c_uint STREAM_LOW_WATER = 9
+export const c_uint STREAM_DRAIN = 10
+export const c_uint STREAM_CLOSE = 11
+export const c_uint STREAM_WAKE = 12
+
+export extern "XL6SshStreamEvent*" class StreamEvent @header("xlang_xssh_stream.h") @lifetime("callback")
+    native point handle
+    extern "xl6SshStreamKind" @no_raise get kind() as c_uint
+    extern "xl6SshStreamValue" @no_raise get value() as c_int
+    extern "xl6SshStreamQueued" @no_raise get queued() as c_size
+    extern "xl6SshStreamState" @no_raise get state() as c_uint
+    extern "xl6SshStreamTcp" @no_raise get attached() as bool
+    extern "xl6SshStreamSession" @no_raise get phase() as c_uint
+    extern "xl6SshStreamAction" @no_raise get action() as c_uint
+    extern "xl6SshStreamReader" @no_raise get readerState() as c_uint
+    extern "xl6SshStreamVersion" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func version(Buffer output) as (c_int, c_size)
+    extern "xl6SshStreamPacket" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3,4) func packet(Buffer output) as (c_int, c_uint, c_size)
+    extern "xl6SshStreamIdentify" @no_raise @c_text_view(0) func identify(string version) as c_int
+    extern "xl6SshStreamPrepare" @no_raise @c_span(0,"const void*","size_t") @c_ref(1) func prepare(Buffer data, WireRange range) as c_int
+    extern "xl6SshStreamKexBegin" @no_raise @c_bytes_view(0) func kexBegin(bytes serverHostKey) as c_int
+    extern "xl6SshStreamKex" @no_raise @c_sync_callback(0,-1,0,"last","xlang_xssh_session_core.h") func withKex(func(KexSessionRef) as bool visit) as bool
+    extern "xl6SshStreamKexConst" @no_raise @c_sync_callback(0,-1,0,"last","xlang_xssh_session_core.h") func inspectKex(func(KexSessionView) as bool inspect) as bool
+    extern "xl6SshStreamHostKey" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func readerHostKey(Buffer output) as (c_int, c_size)
+    extern "xl6SshStreamAuthBegin" @no_raise @c_ref(0) func authBegin(AuthGuardPolicy policy) as c_int
+    extern "xl6SshStreamAuthDefault" @no_raise func authBegin() as c_int
+    extern "xl6SshStreamDecide" @no_raise func decide(c_uint decision) as bool
+    extern "xl6SshStreamDrive" @no_raise func drive() as c_int
+    extern "xl6SshStreamAccept" @no_raise func accept() as c_int
+    extern "xl6SshStreamReject" @no_raise func reject() as c_int
+    extern "xl6SshStreamAbort" @no_raise func abort() as bool
+end
+
+export typedef StreamHandler = func(StreamEvent)
+
+extern "xl6SshStreamDrop" @header("xlang_xssh_stream.h") @no_raise @nonblocking @c_result("local_drop") func _dropSessionStream(SessionStream value)
+
+export extern "XL6SshStream*" class SessionStream @header("xlang_xssh_stream.h") @lifetime("owned") @policy("xl6SshStreamPolicy")
+    native point handle
+    static extern "xl6SshStreamConnect" @no_raise @c_ref(1) @c_text_view(2) @c_owned_callback(4,-1,"XL6SshStreamOwner",0) @c_result("owned_view") @factory(8,0,_dropSessionStream) func connect(NetEngine engine, TransportTcpConfig config, string address, c_ushort port, StreamHandler handler, uint64 affinity=0) as SessionStream
+    extern "xl6SshStreamWake" @no_raise func wake() as bool
+    extern "xl6SshStreamStop" @no_raise func stop() as bool
+    extern "xl6SshStreamWait" @no_raise func wait(int64 timeoutMs) as c_int
+    extern "xl6SshStreamFinished" @no_raise get finished() as bool
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

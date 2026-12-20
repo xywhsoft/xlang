@@ -70,11 +70,11 @@ class WireMapping(unittest.TestCase):
                                             ssh.hostkey(functions) | ssh.known_hosts(functions) |
                                             ssh.kex_method(functions) | ssh.kex_session(functions) | ssh.kex_exchange(functions) |
                                             ssh.auth_wire(functions) | ssh.auth_session(functions) | ssh.forward_wire(functions) |
-                                            ssh.connection_session(functions) | ssh.session_core(functions) | ssh.transport_tcp(functions) | ssh.session_tcp(functions) | ssh.session_reader(functions) | ssh.identity(functions) | ssh.client_core(functions)))
-        self.assertEqual(len(mapping), 521)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 811)
+                                            ssh.connection_session(functions) | ssh.session_core(functions) | ssh.transport_tcp(functions) | ssh.session_tcp(functions) | ssh.session_reader(functions) | ssh.identity(functions) | ssh.client_core(functions) | ssh.session_stream(functions)) - {"xrtSshSessionStreamAttach"})
+        self.assertEqual(len(mapping), 534)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 833)
         self.assertEqual(sum(row["direct"] for row in mapping.values()), 38)
-        self.assertEqual(len(constants), 410)
+        self.assertEqual(len(constants), 421)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
 
     def test_io_stream_width(self):
@@ -253,6 +253,108 @@ class WireMapping(unittest.TestCase):
 
     def test_exchange_range(self):
         self.reject("include/xlang_xssh_kex_exchange.h", "direction, input, size, NULL", "direction, input, 0, NULL")
+
+    def test_session_stream_scope(self):
+        self.reject("src/stream.xl", "@lifetime(\"callback\")", "@lifetime(\"owned\")")
+
+    def test_session_stream_owner(self):
+        self.reject("src/stream.xl", "@c_owned_callback(4,-1,\"XL6SshStreamOwner\",0)", "")
+
+    def test_session_stream_drop(self):
+        self.reject("src/stream.xl", "@factory(8,0,_dropSessionStream)", "@factory(8,0,_dropSessionTcp)")
+
+    def test_session_stream_wake_tag(self):
+        self.reject("src/stream.xl", "STREAM_WAKE = 12", "STREAM_WAKE = 1")
+
+    def test_session_stream_port(self):
+        self.reject("src/stream.xl", "c_ushort port", "c_uint port")
+
+    def test_session_stream_copy(self):
+        self.reject("src/stream.xl", "packet(Buffer output)", "packet(bytes output)")
+
+    def test_session_stream_policy(self):
+        self.reject("src/stream.xl", "@policy(\"xl6SshStreamPolicy\")", "")
+
+    def test_session_stream_trace(self):
+        self.reject("native/stream.c", "xrtNetEngineOwnership(self->engine)", "xrtNetEngineOwnership(NULL)")
+
+    def test_session_stream_trace_closure(self):
+        self.reject("native/stream.c", "visit(self->owner.reference, context)", "true")
+
+    def test_session_stream_retain(self):
+        self.reject("native/stream.c", "owner->Hold(owner->reference.Data)", "true")
+
+    def test_session_stream_last(self):
+        self.reject("native/stream.c", "xrtOwnershipRefRelease(&self->refs) != 0", "false")
+
+    def test_session_stream_drop_owner(self):
+        self.reject("native/stream.c", "self->owner.Drop(self->owner.reference.Data)", "true")
+
+    def test_session_stream_abort(self):
+        self.reject("native/stream.c", "self->failed = true;", "self->failed = false;")
+
+    def test_session_stream_failure(self):
+        self.reject("native/stream.c", "xl6CallbackFailureRecordV1(result)", "(void)result")
+
+    def test_session_stream_network(self):
+        self.reject("native/stream.c", "self->refs = 2;", "self->refs = 1;")
+
+    def test_session_stream_affinity(self):
+        self.reject("native/stream.c", "xrtNetEnginePostOwnedV1(self->engine, self->affinity", "xrtNetEnginePostOwnedV1(self->engine, 0")
+
+    def test_session_stream_gate(self):
+        self.reject("native/stream.c", "!xl6SshStreamFinished(self)", "true")
+
+    def test_session_stream_event(self):
+        self.reject("native/stream.c", "xrtEventSet(&self->done)", "false")
+
+    def test_session_stream_engine(self):
+        self.reject("native/stream.c", "xrtNetEnginePin(engine)", "true")
+
+    def test_session_stream_release(self):
+        self.reject("native/stream.c", "xrtNetEngineUnpin(self->engine)", "true")
+
+    def test_session_stream_worker(self):
+        self.reject("native/stream.c", "xrtNetEngineCurrent(self->engine)", "false")
+
+    def test_session_stream_lease(self):
+        self.reject("native/stream.c", "xrtOwnershipRefRetain(&self->refs)", "1")
+
+    def test_session_stream_dispatch(self):
+        self.reject("native/stream.c", "xrtSshSessionStreamNetEvents()->Drain", "xrtSshSessionStreamNetEvents()->End")
+
+    def test_session_stream_reject(self):
+        self.reject("native/stream.c", "xrtSshSessionStreamReject(&event->stream->session)", "xrtSshSessionStreamAccept(&event->stream->session)")
+
+    def test_session_stream_payload(self):
+        self.reject("native/stream.c", "session->Session.WritePayload = (xbytesview){0};", "(void)session;")
+
+    def test_session_stream_capacity(self):
+        self.reject("native/stream.c", "if (*size > capacity) return XSSH_ERROR_SPACE;", "if (false) return XSSH_ERROR_SPACE;")
+
+    def test_session_stream_version(self):
+        self.reject("native/stream.c", "version.Size > capacity", "version.Size >= capacity")
+
+    def test_session_stream_hold(self):
+        self.reject("native/stream.c", "packet, XSSH_SESSION_STREAM_HOLD, false", "packet, XSSH_SESSION_STREAM_ACCEPT, false")
+
+    def test_session_stream_nested(self):
+        self.reject("native/stream.c", "!event->visiting &&", "true &&")
+
+    def test_session_stream_prohibit(self):
+        self.reject("native/stream.c", "event->kind == STREAM_VERSION || event->kind == STREAM_CLOSE", "false")
+
+    def test_session_stream_host(self):
+        self.reject("native/stream.c", "host.Size > capacity", "false")
+
+    def test_session_stream_stable(self):
+        self.reject("native/stream.c", "memcpy(bridge->host[next], host.Data, host.Size)", "(void)host")
+
+    def test_session_stream_inspect(self):
+        self.reject("native/stream.c", "xl6SshSessionCoreKexConst(bridge,", "xl6SshSessionCoreKex(bridge,")
+
+    def test_session_stream_decision(self):
+        self.reject("native/stream.c", "decision > XSSH_SESSION_STREAM_ABORT", "false")
 
     def test_client_core_password(self):
         self.reject("src/session_tcp.xl", "clientPassword(Buffer password", "clientPassword(string password")

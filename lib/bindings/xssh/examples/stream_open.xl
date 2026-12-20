@@ -1,0 +1,41 @@
+import "xssh" as s
+
+// 只连接本进程的回环监听器。在工作线程收到 Open 后，由主线程请求停止。
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto ok, config = s.SessionTcp.configInit(s.XSSH_ROLE_CLIENT)
+    assert ok
+    auto ready = sem(0, 1)
+    auto result = AtomicInt32()
+    auto handler = func(s.StreamEvent e)
+        if e.kind == s.STREAM_OPEN then
+            if e.attached then
+                result.fetchAdd(1)
+            end
+            assert ready.post()
+        elseif e.kind == s.STREAM_CLOSE then
+            result.fetchAdd(1)
+        end
+    end
+    auto port = c_ushort(listener.localAddress().port)
+    auto stream = s.SessionStream.connect(engine, config, "127.0.0.1", port, handler)
+    try
+        auto peer = listener.accept(15000)
+        try
+            assert ready.waitTimeout(15000)
+            assert stream.stop()
+            assert stream.wait(15000) == 0
+            println(result.load(), stream.finished)
+        finally
+            peer.close()
+        end
+    finally
+        stream.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+    return 0
+end

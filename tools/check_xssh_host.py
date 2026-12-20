@@ -23,7 +23,7 @@ CASES = {name: f"xssh upstream {name} checks passed" for name in (
     "auth_password", "auth_publickey", "auth_hostbased", "auth_session", "forward_message", "connection_session",
     "session_core", "session_core_random", "transport_tcp", "transport_tcp_random",
     "session_tcp", "session_tcp_random", "session_reader", "private_key", "private_key_pem", "private_key_ed25519",
-    "client_core", "client_core_runtime", "client_auth_ed25519")}
+    "client_core", "client_core_runtime", "client_auth_ed25519", "session_stream")}
 
 # The upstream fixture prints its native x64 layout and default capacity.
 CASES["channel_io"] = "channel-io=480 default-limit=2097152\n" + CASES["channel_io"]
@@ -131,7 +131,16 @@ def check(xl, xrt, out):
     if any(name.startswith("private_key") for name in CASES):
         files.append(f"{directory}/key/private_key_fixture.h")
     source = out / "upstream"
-    for path, data in read_blobs(xrt, table["revision"], files).items():
+    # Connect may publish Open before returning to the initiating thread.
+    # Use the synchronized upstream fixture only. Keep the package, headers
+    # and all other inputs on the original delivery revision.
+    fixtures = {}
+    if "session_stream" in CASES:
+        fixtures[fixture("session_stream")] = "9bae69fc3df8a8444f0fde063612653aa6248c5d"
+    inputs = read_blobs(xrt, table["revision"], [name for name in files if name not in fixtures])
+    for name, revision in fixtures.items():
+        inputs.update(read_blobs(xrt, revision, [name]))
+    for path, data in inputs.items():
         target = source / path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
@@ -161,7 +170,7 @@ def check(xl, xrt, out):
             required = [entry, peer, providers[mode], package / "vendor/xssh.h", package / "include/xlang_xssh.h",
                         source / fixture(case)]
             # These fixtures declare their own assertions and include xssh.h directly.
-            if case not in ("session_tcp", "session_tcp_random"):
+            if case not in ("session_tcp", "session_tcp_random", "session_stream"):
                 required.extend((source / "tests/test.h", source / f"{directory}/test.h"))
             if case == "transport_tcp":
                 required.append(source / "include/xrt/detail/wait.h")
@@ -193,7 +202,7 @@ def check(xl, xrt, out):
     if any(sha256(source / name) != original[name] for name in files):
         raise ValueError("upstream XSSH test inputs changed")
     result = dict(revision=table["revision"], compilerSha256=sha256(xl), upstream=original,
-                  harnessSha256=sha256(Path(__file__)), cases=results)
+                  harnessSha256=sha256(Path(__file__)), fixtureRevisions=fixtures, cases=results)
     write_text(out / "report.json", json.dumps(result, indent=2) + "\n")
 
 

@@ -1684,3 +1684,41 @@ cleanup:
     xsshTcpSessionClose(&state);
     return ok;
 }
+
+#include "xlang_xssh_stream.h"
+
+/* Both sides measure the same live Worker event. No connection setup,
+ * thread signalling or output occurs in the timed region. */
+int xsshStreamReference(XL6SshStreamEvent* event, size_t count, int scenario, SshSample* sample)
+{
+    xsshsessionstream* stream = &event->stream->session;
+    unsigned char output[12];
+    SshSample before;
+    xsshSampleHeap(&before);
+    double started = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        if (scenario == 0) {
+            if (xrtSshSessionStreamState(stream) != XSSH_SESSION_STREAM_OPEN) return 0;
+        } else if (scenario == 1) {
+            if (!xrtSshSessionStreamTcp(stream)) return 0;
+        } else if (scenario == 2) {
+            xsshsessiontcp* session = xrtSshSessionStreamSession(stream);
+            if (!session || xrtSshSessionTcpPhase(session) != XSSH_SESSION_IDENTIFICATION) return 0;
+        } else if (scenario == 3) {
+            xsshsessionreader* reader = xrtSshSessionStreamReader(stream);
+            if (!reader || xrtSshSessionReaderState(reader) != XSSH_SESSION_READER_IDLE) return 0;
+        } else if (scenario == 4) {
+            xstrview text = event->version;
+            if (!text.Data || text.Size != sizeof(output)) return 0;
+            memcpy(output, text.Data, text.Size);
+        } else {
+            if (xrtSshSessionStreamPacket(stream)) return 0;
+        }
+    }
+    double elapsed = xrtTimer() - started;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return scenario != 4 || (output[0] == 'S' && output[11] == 'r');
+}

@@ -1,0 +1,41 @@
+import "xssh" as s
+
+// 复制对端版本行，保留长度。演示到此结束，在回调内取消这次输入。
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto ok, config = s.SessionTcp.configInit(s.XSSH_ROLE_CLIENT)
+    assert ok
+    auto result = AtomicInt32()
+    auto handler = func(s.StreamEvent e)
+        if e.kind == s.STREAM_ACTION and e.action == s.XSSH_SESSION_ACTION_WRITE_IDENTIFICATION then
+            assert e.identify("SSH-2.0-local") == 0
+        elseif e.kind == s.STREAM_VERSION then
+            auto data = Buffer(12)
+            assert data.resize(12)
+            auto code, n = e.version(data)
+            assert code == 0 and data.toBytes() == b"SSH-2.0-demo"
+            result.fetchAdd(int(n))
+            assert e.decide(s.XSSH_SESSION_STREAM_ABORT)
+        end
+    end
+    auto port = c_ushort(listener.localAddress().port)
+    auto stream = s.SessionStream.connect(engine, config, "127.0.0.1", port, handler)
+    try
+        auto peer = listener.accept(15000)
+        try
+            assert peer.send(b"SSH-2.0-demo\r\n") == NetStatus.ok
+            assert stream.wait(15000) == 0
+            println(result.load(), stream.finished)
+        finally
+            peer.close()
+        end
+    finally
+        stream.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+    return 0
+end

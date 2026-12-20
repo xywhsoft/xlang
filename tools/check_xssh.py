@@ -31,6 +31,7 @@ from check_xssh_transport_tcp import transport_tcp, transport_tcp_mapping
 from check_xssh_session_tcp import session_tcp, session_tcp_mapping
 from check_xssh_session_reader import session_reader
 from check_xssh_client_core import client_core
+from check_xssh_stream import session_stream, stream_mapping, EVENT_FIELDS
 from check_xssh_identity import identity, identity_mapping
 from check_xssh_state import state_mapping, transport_state
 from check_xssh_transport_core import transport_core, transport_core_mapping
@@ -203,6 +204,14 @@ CONTRACTS = {
     "client_core_threads": "xssh client core foreign thread and closed alias control passed",
     "client_core_memory": "xssh client core failed attachment retry and pending write teardown passed",
     "client_core_duplex": "xssh client core loopback, deferred host verification, methods retry and two local builders passed",
+    "stream_start": "xssh stream version and abort passed",
+    "stream_held": "xssh stream held version and packet, wake, accept and reject passed",
+    "stream_race": "xssh stream deferred close, queued wake ownership and alias expiry passed",
+    "stream_invalid": "xssh stream address, port, role and retired engine checks passed",
+    "stream_stop": "xssh stream stop, worker affinity and repeated completion passed",
+    "stream_truncated": "xssh stream truncated identification and EOF passed",
+    "stream_memory": "xssh stream allocation failure and retired engine ownership passed",
+    "stream_duplex": "xssh stream identification, key exchange, explicit host pin and auth begin passed",
     "session_tcp_idle": "xssh session TCP config, initial state and identification rollback passed",
     "session_tcp_invalid": "xssh TCP session invalid timers, configurations, output ranges and peer versions passed",
     "session_tcp_memory": "xssh TCP session factory allocation failures, invalid role cleanup and stable heap passed",
@@ -369,6 +378,9 @@ EXAMPLES = {
     "client_core_start": "true 14\ntrue true",
     "client_core_config": "2 false true",
     "client_core_offer": "true true\ntrue true true",
+    "stream_open": "2 true",
+    "stream_version": "12 true",
+    "stream_hold": "1 true",
     "session_tcp_actions": "true\n15 true\ntrue",
     "session_tcp_receive": "12 0 true",
     "session_tcp_pair": "true true\ntrue",
@@ -924,9 +936,10 @@ def language_mapping(table, manifest):
     orchestration, session_constants = session_core_mapping(PACKAGE, table)
     tcp, tcp_constants = transport_tcp_mapping(PACKAGE, table)
     tcp_session, tcp_session_constants = session_tcp_mapping(PACKAGE, table)
+    streams, stream_constants = stream_mapping(PACKAGE, table)
     return (mapping | packets | codecs | channel_mapping(table) | reply_mapping(table) | cores | payloads | queues | terminal
-            | request | collection | transport | proposals | states | counters | flow | keys | private | hosts | method | sessions | exchange | auth | login | forwards | connection | orchestration | tcp | tcp_session,
-            constants | other | values | phases | tags | limits | options | names | defaults | types | preferences | actions | thresholds | kinds | sizes | private_constants | trust | dimensions | events | steps | auth_constants | login_constants | forward_constants | connection_constants | session_constants | tcp_constants | tcp_session_constants)
+            | request | collection | transport | proposals | states | counters | flow | keys | private | hosts | method | sessions | exchange | auth | login | forwards | connection | orchestration | tcp | tcp_session | streams,
+            constants | other | values | phases | tags | limits | options | names | defaults | types | preferences | actions | thresholds | kinds | sizes | private_constants | trust | dimensions | events | steps | auth_constants | login_constants | forward_constants | connection_constants | session_constants | tcp_constants | tcp_session_constants | stream_constants)
 
 
 MANIFEST = {
@@ -937,11 +950,12 @@ MANIFEST = {
     "kind": "xlang-extlib",
     "artifact": {
         "kind": "source",
-        "cSources": ["native/xssh.c", "native/codec.c", "native/reply_queue.c", "native/channel_io.c", "native/channels.c", "native/transport_core.c", "native/kex_session.c", "native/kex_exchange.c", "native/auth_session.c", "native/connection.c", "native/session_core.c", "native/transport_tcp.c", "native/session_tcp.c"],
+        "cSources": ["native/xssh.c", "native/codec.c", "native/reply_queue.c", "native/channel_io.c", "native/channels.c", "native/transport_core.c", "native/kex_session.c", "native/kex_exchange.c", "native/auth_session.c", "native/connection.c", "native/session_core.c", "native/transport_tcp.c", "native/session_tcp.c", "native/stream.c"],
         "xlSources": ["src/wire.xl", "src/packet.xl", "src/codec.xl", "src/channel.xl", "src/reply_queue.xl", "src/channel_core.xl", "src/messages.xl",
-                      "src/channel_io.xl", "src/pty.xl", "src/requests.xl", "src/channels.xl", "src/transport.xl", "src/kexinit.xl", "src/transport_state.xl", "src/rekey.xl", "src/transport_core.xl", "src/hostkey.xl", "src/identity.xl", "src/known_hosts.xl", "src/kex_method.xl", "src/kex_session.xl", "src/kex_exchange.xl", "src/auth.xl", "src/auth_session.xl", "src/forward.xl", "src/connection.xl", "src/session_core.xl", "src/transport_tcp.xl", "src/session_tcp.xl"],
+                      "src/channel_io.xl", "src/pty.xl", "src/requests.xl", "src/channels.xl", "src/transport.xl", "src/kexinit.xl", "src/transport_state.xl", "src/rekey.xl", "src/transport_core.xl", "src/hostkey.xl", "src/identity.xl", "src/known_hosts.xl", "src/kex_method.xl", "src/kex_session.xl", "src/kex_exchange.xl", "src/auth.xl", "src/auth_session.xl", "src/forward.xl", "src/connection.xl", "src/session_core.xl", "src/transport_tcp.xl", "src/session_tcp.xl", "src/stream.xl"],
         "includeDirs": ["include"],
-        "runtimeSymbols": ["xl6ForeignTcpVisitV1"],
+        "runtimeSymbols": ["xl6ForeignTcpVisitV1", "xl6ForeignNetClientVisitV1", "xl6ErrorScopeBegin",
+                           "xl6ErrorScopeEnd", "xl6CallbackFailureRecordV1"],
         "xrtModules": [
             "XRT_MODULE_CORE",
             "XRT_MODULE_CODEC_BASE64",
@@ -952,7 +966,7 @@ MANIFEST = {
             "XRT_MODULE_CRYPTO_SHA256",
             "XRT_MODULE_CRYPTO_X25519",
             "XRT_MODULE_CRYPTO_X25519_KEYPAIR",
-            "XRT_MODULE_FUTURE",
+            "XRT_MODULE_EVENT", "XRT_MODULE_FUTURE",
             "XRT_MODULE_INT_MAP",
             "XRT_MODULE_MEMORY_DEBUG",
             "XRT_MODULE_NET_BUFFER",
@@ -1027,7 +1041,7 @@ def audit(xrt, sdk, out):
     strings = "".join(f"SAME(__builtin_strcmp({name}, {json.dumps(value)}), 0);\n"
                       for name, value in constants.items() if isinstance(value, str))
     write_text(probe, declaration_probe(probe_table(table), numbers,
-               include='#include "../native/xssh.c"\n#include "xlang_xssh_packet.h"\n#include "xlang_xssh_channel_core.h"\n#include "xlang_xssh_messages.h"\n#include "xlang_xssh_pty.h"\n#include "xlang_xssh_requests.h"\n#include "xlang_xssh_transport.h"\n#include "xlang_xssh_kexinit.h"\n#include "xlang_xssh_transport_state.h"\n#include "xlang_xssh_rekey.h"\n#include "xlang_xssh_hostkey.h"\n#include "xlang_xssh_identity.h"\n#include "xlang_xssh_known_hosts.h"\n#include "xlang_xssh_kex_method.h"\n#include "xlang_xssh_kex_session.h"\n#include "xlang_xssh_kex_exchange.h"\n#include "xlang_xssh_auth.h"\n#include "xlang_xssh_auth_session.h"\n#include "xlang_xssh_forward.h"\n#include "xlang_xssh_connection.h"\n#include "xlang_xssh_session_core.h"\n#include "xlang_xssh_transport_tcp.h"\n#include "xlang_xssh_session_tcp.h"', api="XRT_API") + strings
+               include='#include "../native/xssh.c"\n#include "xlang_xssh_packet.h"\n#include "xlang_xssh_channel_core.h"\n#include "xlang_xssh_messages.h"\n#include "xlang_xssh_pty.h"\n#include "xlang_xssh_requests.h"\n#include "xlang_xssh_transport.h"\n#include "xlang_xssh_kexinit.h"\n#include "xlang_xssh_transport_state.h"\n#include "xlang_xssh_rekey.h"\n#include "xlang_xssh_hostkey.h"\n#include "xlang_xssh_identity.h"\n#include "xlang_xssh_known_hosts.h"\n#include "xlang_xssh_kex_method.h"\n#include "xlang_xssh_kex_session.h"\n#include "xlang_xssh_kex_exchange.h"\n#include "xlang_xssh_auth.h"\n#include "xlang_xssh_auth_session.h"\n#include "xlang_xssh_forward.h"\n#include "xlang_xssh_connection.h"\n#include "xlang_xssh_session_core.h"\n#include "xlang_xssh_transport_tcp.h"\n#include "xlang_xssh_session_tcp.h"\n#include "xlang_xssh_stream.h"', api="XRT_API") + strings
                + "SAME(sizeof(xsshauthexhaustion), sizeof(uint32));\n"
                + "SAME(sizeof(xsshtransportphase), sizeof(uint32)); SAME(sizeof(xsshrole), sizeof(uint32));\n"
                + "SAME(sizeof(xsshtransportdirection), sizeof(uint32)); SAME(sizeof(xsshtransportpacketkind), sizeof(uint32));\n"
@@ -1070,9 +1084,10 @@ def audit(xrt, sdk, out):
                                        | session_tcp(table["records"])
                                        | session_reader(table["records"])
                                        | client_core(table["records"])
+                                       | session_stream(table["records"])
                                        | {"xsshchannelsconfig": table["records"]["xsshchannelsconfig"]}
                                        | {k: v for k, v in channel_io(table["records"]).items() if k != "xsshchannelio"}),
-                  mappedCallbacks=sorted(packet(table["callbacks"]) | channels(table["callbacks"])), mappedCallbackFields=[])
+                  mappedCallbacks=sorted(packet(table["callbacks"]) | channels(table["callbacks"])), mappedCallbackFields=EVENT_FIELDS)
     write_text(out / "report.json", json.dumps(result, indent=2, sort_keys=True) + "\n")
     return result
 
