@@ -11,7 +11,7 @@
 2026-12-14 将接入基线更新到本地和远端主线 `4dec969e`。相对 12 月 7 日，`xllm-session` 更新了大型检查点加载和快照恢复时的工具状态处理。其余 24 个实现头及所有产品的声明头、模块清单与许可证保持一致。宿主 SDK 版本以各次运行回执为准。
 
 ```powershell
-python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 0f39bb9388a6738b50f6d3b2c85fb361b9c1fc63 --check
+python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 68c06d543ba4a255ca9e7e2e27d712ed1070fc2b --check
 ```
 
 同日[在隔离目录重新生成 25 个产品的实现头和声明头](../dev/release-materials/provenance/xrt-extlibs-regeneration-20261214.json)。远端 `4dec969e` 的 50 个头文件均可逐字节复现。本地 `7ba052d3` 只有 `xwork` 的两个头文件与重生成结果不同，源码新增的 `XWORK_MCP_TRANSPORT_SSE` 和 `XWORK_MCP_TRANSPORT_LAN_HTTP` 尚未写入已提交的合并头。接入 `xwork` 前应复核届时的源码和合并头。
@@ -47,6 +47,10 @@ python tools/check_xrt_extlib_regeneration.py --xrt D:/GIT/xrt --ref 3c6b7c93971
 2026-12-18 同步本地 XRT `cf0573f9`。[隔离重生成记录](../dev/release-materials/provenance/xrt-extlibs-regeneration-cf0573f9-20261218.json)核对 25 个产品、50 个合并头。相对 3c6b7c93，仅 XWORK 的产品树及实现头发生变化，包含 12c4ab09 修复的子智能体技能复制失败时工具名泄漏。全部声明头、许可证和模块清单保持一致。XACME 和 XMQTT 的来源记录及 25 项含版本号的声明摘要已更新。历史验收使用的 Core 2.0.0 保留原记录，本轮 Windows 宿主为 Core 2.1.0。
 
 2026-12-19 同步本地 XRT `0f39bb93`。Linux GCC 12.2 在 `-O2 -Wall -Wextra -Werror` 下构建 XRUDP 时，报告会话输入可能读取未初始化的发送状态。上游在同一段逻辑中检查接收和发送状态查询，失败时走既有的内部错误处理。Windows `rudp_session` 模块化和单头版共 4 项通过。[隔离重生成记录](../dev/release-materials/provenance/xrt-extlibs-regeneration-0f39bb93-20261219.json)核对 50 份头文件，只有 XRUDP 产品树和实现头相对 `cf0573f9` 变化。所有声明头、许可证和模块清单未变。25 份声明摘要随提交号刷新。原始测试和重生成日志在 `build/xrt25/tp19/rudp/`。
+
+2026-12-20 同步本地 XRT `68c06d54`。[隔离重生成和原生回归记录](../dev/release-materials/provenance/xrt-extlibs-regeneration-68c06d54-20261220.json)核对 25 个产品的 50 份头文件。相对 `0f39bb93`，XSSH 仅调整一个流测试，XHTTP 实现修复了路径归一化时精确大小缓冲区写入失败的问题，并显式初始化字段，消除 GCC 12 优化构建中的两处警告。声明头均未变化。Core 模块清单有更新，实际宿主仍以各次回执为准。
+
+Windows 复现路径问题后，URL、Link 与查询参数 15 项通过，Accept 和多段范围 6 项通过。Linux x64 QEMU 同样复现路径问题，修复后 URL 与 Link 13 项通过，另有 4 项字段用例通过，优化构建覆盖 719 个 XHTTP 符号。同步更新 XACME 的来源、API 映射版本号和 XMQTT 的检查点来源。
 
 ## 检查源码包和内置版本
 

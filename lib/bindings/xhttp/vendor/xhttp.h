@@ -16492,8 +16492,8 @@ static bool __xrtHttpAcceptParamValueEqual(
 {
 	size_t iLeft = 0;
 	size_t iRight = 0;
-	uint8 iLeftByte;
-	uint8 iRightByte;
+	uint8 iLeftByte = 0;
+	uint8 iRightByte = 0;
 	bool bLeft;
 	bool bRight;
 	bool bFold;
@@ -28866,9 +28866,14 @@ static bool __xrtUrlPathStarts(
 
 
 /* 从 remove_dot_segments 输出中删除最后一个路径段。 */
-static void __xrtUrlPathPop(bytes pOutput, size_t* pSize)
+static void __xrtUrlPathPop(bytes pOutput, size_t* pSize, size_t* pSkipped)
 {
 	size_t i = *pSize;
+
+	if ( *pSkipped != 0 ) {
+		(*pSkipped)--;
+		return;
+	}
 
 	while ( i != 0 ) {
 		i--;
@@ -28882,7 +28887,11 @@ static void __xrtUrlPathPop(bytes pOutput, size_t* pSize)
 
 
 
-/* 在足够大的工作区中执行 RFC 3986 remove_dot_segments。 */
+/*
+	按量出的最终长度执行 RFC 3986 remove_dot_segments。
+	若追加一段会超过最终长度，该段必然会在后续被 .. 弹出。
+	只有栈顶可以弹出，故其上的临时段也只需计数，不占输出空间。
+*/
 static bool __xrtUrlPathNormalizeRaw(
 	const xrt_url_path_source* pSource,
 	bytes pOutput,
@@ -28891,6 +28900,8 @@ static bool __xrtUrlPathNormalizeRaw(
 {
 	size_t iInput = 0;
 	size_t iOutput = 0;
+	size_t iLimit = *pSize;
+	size_t iSkipped = 0;
 
 	while ( iInput < pSource->Size ) {
 		if ( __xrtUrlPathStarts(pSource, iInput, "../", 3) ) {
@@ -28913,13 +28924,13 @@ static bool __xrtUrlPathNormalizeRaw(
 		}
 		if ( __xrtUrlPathStarts(pSource, iInput, "/../", 4) ) {
 			iInput += 3u;
-			__xrtUrlPathPop(pOutput, &iOutput);
+			__xrtUrlPathPop(pOutput, &iOutput, &iSkipped);
 			continue;
 		}
 		if ( __xrtUrlPathStarts(pSource, iInput, "/..", 3) &&
 			((iInput + 3u) == pSource->Size) ) {
 			iInput += 3u;
-			__xrtUrlPathPop(pOutput, &iOutput);
+			__xrtUrlPathPop(pOutput, &iOutput, &iSkipped);
 			pOutput[iOutput++] = (uint8)'/';
 			continue;
 		}
@@ -28944,6 +28955,11 @@ static bool __xrtUrlPathNormalizeRaw(
 					pSource, iInput
 				) != (uint8)'/') ) {
 				iInput++;
+			}
+			if ( (iSkipped != 0) ||
+				((iInput - iStart) > (iLimit - iOutput)) ) {
+				iSkipped++;
+				continue;
 			}
 			__xrtUrlPathCopy(
 				pSource, iStart,
@@ -53551,7 +53567,7 @@ XHTTP_API bool xrtHttpBridgeRangeMultipartLength(
 )
 {
 	xhttpbyterange Current;
-	xhttpbyterange Previous;
+	xhttpbyterange Previous = { 0 };
 	uint64 iLength = 0;
 	size_t iRangeBytes;
 	size_t i;
