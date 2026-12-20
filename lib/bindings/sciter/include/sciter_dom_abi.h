@@ -83,6 +83,11 @@ typedef struct {
     int32_t contentHeight;
 } xl_sciter_scroll_info;
 
+int xl_sciter_engine_class_name(void *window, void **result, size_t *length);
+int xl_sciter_graphics_caps(void *window, unsigned *result);
+int xl_sciter_update_window(void *window);
+int xl_sciter_dom_type_name(void *element, void **result, size_t *length);
+int xl_sciter_dom_combine_url(void *element, const char *input, size_t size, unsigned capacity, void **result, size_t *length);
 int xl_sciter_dom_wrap(void *source, int node, void **result);
 int xl_sciter_dom_unwrap(void *source, int node, void **result);
 int xl_sciter_dom_expando(void *element, int force, void **result);

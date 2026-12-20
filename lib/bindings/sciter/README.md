@@ -313,6 +313,25 @@ remote delivery, redirects, proxies or TLS.
   `test/envelope_native.cpp` 覆盖缺失入口、写入后失败、获取引用失败和跨窗口清理。
   ABI 10 的测试编译需定义 `XL_SCITER_TEST_STANDARD`。
 
+## 用页面地址解析资源路径
+
+[零件资料](examples/parts_link.xl)读取链接属性，用页面地址解析上一级目录中的相对路径。
+设置 `XLANG_SCITER_ENGINES` 并运行 `xl run examples/parts_link.xl`，预期输出
+`Parts app://warehouse/files/P-42.pdf`。示例在内存中载入页面，不打开 PDF 或请求远端资源。
+
+- `Element.combineUrl(relative, capacity=4096)` 把链接交给 `SciterCombineURL`。
+  容量以 UTF-16 编码单元计算，包含结尾零。容量为零、输入放不下或含有内嵌零时返回
+  `BAD_INPUT`。SDK 报错时保留原码。结果缓冲区缺少结尾零时返回 `REJECTED`。
+  请为解析后的完整地址预留空间，SDK 没有单独返回所需长度。
+- `Element.typeName()` 复制 `SciterGetElementType` 返回的标签名称。已有的
+  `tag()` 通过接收回调读取名称。两个结果都可在关闭元素后使用。
+- `Window.engineClassName()` 复制引擎类名，SDK 返回空指针时给出 `REJECTED` 和空值。
+  `graphicsCaps()` 原样保留 SDK 报告的整数。此值因引擎和驱动而异，不能用作实际渲染的验收依据。
+- `Window.updateWindow()` 调用上游的窗口刷新函数。加载文档或排序期间返回 `BUSY`。
+  成功表示刷新调用已返回，屏幕内容应另行验证。
+- 编译 `test/links_native.cpp` 并分别传入引擎路径和输出文件路径，核对原生类名、能力值、
+  临时字符串的复制、失效缓冲区和缺失入口。ABI 10 的测试编译需定义 `XL_SCITER_TEST_STANDARD`。
+
 ## Host resources and request ownership
 
 `Window.onResource(handler)` installs one GUI-thread handler for both `SC_LOAD_DATA`

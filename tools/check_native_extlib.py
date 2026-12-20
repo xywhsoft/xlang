@@ -900,6 +900,10 @@ def main():
                           'test/graphic_values.xl': 'Sciter graphic values ok',
                           'test/text_values.xl': 'Sciter text values ok',
                           'test/canvas_values.xl': 'Sciter canvas values ok'})
+        if 'test/links_standard.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/parts_link.xl': 'Parts app://warehouse/files/P-42.pdf',
+                          'test/links_classic.xl': 'Sciter classic document links ok',
+                          'test/links_standard.xl': 'Sciter standard document links ok'})
         if 'test/envelope_standard.xl' in metadata['coverage']['tests']:
             cases.update({'examples/stock_selection.xl': 'Selected SKU P-42',
                           'test/envelope_classic.xl': 'Sciter classic DOM values ok',
@@ -1191,6 +1195,8 @@ def main():
         test_fixtures.extend((package / 'test/sort_fixture.xl', package / 'test/sort_native.cpp'))
     if args.name == 'sciter' and 'test/envelope_standard.xl' in cases:
         test_fixtures.extend((package / 'test/envelope_fixture.xl', package / 'test/envelope_native.cpp'))
+    if args.name == 'sciter' and 'test/links_standard.xl' in cases:
+        test_fixtures.extend((package / 'test/links_fixture.xl', package / 'test/links_native.cpp'))
     if args.name == 'sciter' and 'test/arrival_standard.xl' in cases:
         test_fixtures.extend((package / 'test/arrival_fixture.xl', package / 'test/arrival_native.cpp'))
     if args.name == 'sciter' and 'test/http_standard.xl' in cases:

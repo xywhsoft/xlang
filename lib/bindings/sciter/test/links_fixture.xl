@@ -1,0 +1,76 @@
+import sciter
+
+func required(c_int status, sciter.Element? value) as sciter.Element
+    if status != sciter.SCDOM_OK or value == null then throw RuntimeError "Expected DOM element" end
+    return value
+end
+
+func child(sciter.Element parent, c_uint position) as sciter.Element
+    auto status, element = parent.child(position)
+    return required(status, element)
+end
+
+func bodyOf(sciter.Window window) as sciter.Element
+    auto status, element = window.rootElement()
+    auto root = required(status, element)
+    auto countStatus, count = root.childCount()
+    assert countStatus == sciter.SCDOM_OK
+    c_uint position = 0
+    while position < count
+        auto item = child(root, position)
+        auto tagStatus, tag = item.tag()
+        assert tagStatus == sciter.SCDOM_OK
+        if (tag ?? "") == "body" then return item end
+        position += 1
+    end
+    throw RuntimeError "Expected document body"
+end
+
+func expectUrl(sciter.Element anchor, string input, string expected)
+    auto code, path = anchor.combineUrl(input)
+    assert code == sciter.SCDOM_OK and (path ?? "") == expected
+end
+
+export func checkLinks(bool legacy)
+    string directory = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto ui = sciter.Window(sciter.enginePath(directory, legacy), legacy)
+    try
+        assert ui.loadHtml("<html><body><a href='../files/P-42.pdf'>Parts</a></body></html>", "app://warehouse/catalog/details.htm") == 0
+        auto classStatus, className = ui.engineClassName()
+        // Windowless classic builds can return a null class name.
+        if classStatus == sciter.REJECTED then
+            assert className == null
+        else
+            assert classStatus == 0 and (className ?? "") != ""
+        end
+        auto capsStatus, caps = ui.graphicsCaps()
+        assert capsStatus == 0 or (capsStatus == sciter.REJECTED and caps == 0)
+        auto anchor = child(bodyOf(ui), 0)
+        auto nameStatus, name = anchor.typeName()
+        auto tagStatus, tag = anchor.tag()
+        assert nameStatus == 0 and tagStatus == 0 and (name ?? "") == "a" and tag == name
+        expectUrl(anchor, "../files/P-42.pdf", "app://warehouse/files/P-42.pdf")
+        expectUrl(anchor, "item.htm#slot", "app://warehouse/catalog/item.htm#slot")
+        expectUrl(anchor, "app://other/items/x", "app://other/items/x")
+        expectUrl(anchor, "资料/目录.htm", "app://warehouse/catalog/资料/目录.htm")
+        expectUrl(anchor, "", "app://warehouse/catalog/")
+        auto bad, invalid = anchor.combineUrl("docs\0/other")
+        assert bad == sciter.BAD_INPUT and invalid == null
+        auto shortStatus, truncated = anchor.combineUrl("abc", 3)
+        assert shortStatus == sciter.BAD_INPUT and truncated == null
+        auto noBuffer, empty = anchor.combineUrl("", 0)
+        assert noBuffer == sciter.BAD_INPUT and empty == null
+        assert ui.updateWindow() == 0
+        anchor.close()
+        auto closed, none = anchor.combineUrl("next.htm")
+        assert closed == sciter.CLOSED and none == null
+        assert (name ?? "") == "a"
+        ui.close()
+        auto gone, absent = ui.engineClassName()
+        auto after, flags = ui.graphicsCaps()
+        assert gone == sciter.CLOSED and absent == null
+        assert after == sciter.CLOSED and flags == 0 and ui.updateWindow() == sciter.CLOSED
+    finally
+        ui.close()
+    end
+end

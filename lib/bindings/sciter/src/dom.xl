@@ -85,6 +85,11 @@ extern "void*" class _DomValue @header("sciter_dom_abi.h") @lifetime("caller")
     native point handle
 end
 
+extern "xl_sciter_engine_class_name" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1,2) func _engineClassName(_WindowHandle? window) as (c_int,point,c_size)
+extern "xl_sciter_graphics_caps" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _graphicsCaps(_WindowHandle? window) as (c_int,c_uint)
+extern "xl_sciter_update_window" @header("sciter_dom_abi.h") @no_raise func _updateWindow(_WindowHandle? window) as c_int
+extern "xl_sciter_dom_type_name" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1,2) func _domTypeName(_DomHandle? element) as (c_int,point,c_size)
+extern "xl_sciter_dom_combine_url" @header("sciter_dom_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_outputs(-1,4,5) func _domCombineUrl(_DomHandle? element, string url, c_uint capacity) as (c_int,point,c_size)
 extern "xl_sciter_dom_wrap" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,2) func _domWrap(_DomHandle? source, c_int node) as (c_int,point)
 extern "xl_sciter_dom_unwrap" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,2) func _domUnwrap(_DomValue source, c_int node) as (c_int,_DomHandle?)
 extern "xl_sciter_dom_expando" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,2) func _domExpando(_DomHandle? element, c_int force) as (c_int,point)
@@ -583,6 +588,16 @@ export class Element
 
     func expando(bool forceCreation=false) as (c_int,Value?)
         return Value._elementExpando(self.handle, forceCreation)
+    end
+
+    func typeName() as (c_int,string?)
+        auto status, data, length = _domTypeName(self.handle)
+        return domText(status, data, length)
+    end
+
+    func combineUrl(string relative, c_uint capacity=4096) as (c_int,string?)
+        auto status, data, length = _domCombineUrl(self.handle, relative, capacity)
+        return domText(status, data, length)
     end
 
     func controlType() as (c_int,c_uint)

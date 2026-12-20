@@ -1,0 +1,6 @@
+import "./links_fixture" as fixture
+
+func main(...)
+    fixture.checkLinks(false)
+    print("Sciter standard document links ok")
+end

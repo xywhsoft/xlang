@@ -772,6 +772,19 @@ export class Window
         return Value._writeVariable(self.handle, name, value)
     end
 
+    func engineClassName() as (c_int,string?)
+        auto status, data, length = _engineClassName(self.handle)
+        return domText(status, data, length)
+    end
+
+    func graphicsCaps() as (c_int,c_uint)
+        return _graphicsCaps(self.handle)
+    end
+
+    func updateWindow() as c_int
+        return _updateWindow(self.handle)
+    end
+
     func viewExpando() as (c_int,Value?)
         return Value._viewExpando(self.handle)
     end

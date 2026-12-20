@@ -1008,6 +1008,47 @@ XL_EXPORT int xl_sciter_dom_remove_node(void *node, int finalize)
     return wrapped ? wrapped->ops->remove_node(node, finalize) : XL_SCITER_CLOSED;
 }
 
+XL_EXPORT int xl_sciter_engine_class_name(void *window, void **result, size_t *length)
+{
+    if (!result || !length) return XL_SCITER_BAD_INPUT;
+    *result = nullptr;
+    *length = 0;
+    auto *owner = static_cast<SciterWindow *>(window);
+    return owner ? owner->ops->dom->class_name(owner->object, result, length) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_graphics_caps(void *window, unsigned *result)
+{
+    if (!result) return XL_SCITER_BAD_INPUT;
+    *result = 0;
+    auto *owner = static_cast<SciterWindow *>(window);
+    return owner ? owner->ops->dom->graphics_caps(owner->object, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_update_window(void *window)
+{
+    auto *owner = static_cast<SciterWindow *>(window);
+    return owner ? owner->ops->dom->update_window(owner->object) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_type_name(void *element, void **result, size_t *length)
+{
+    if (!result || !length) return XL_SCITER_BAD_INPUT;
+    *result = nullptr;
+    *length = 0;
+    auto *dom = static_cast<SciterDomHandle *>(element);
+    return dom ? dom->ops->type_name(element, result, length) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_combine_url(void *element, const char *input, size_t size, unsigned capacity, void **result, size_t *length)
+{
+    if (!result || !length) return XL_SCITER_BAD_INPUT;
+    *result = nullptr;
+    *length = 0;
+    auto *dom = static_cast<SciterDomHandle *>(element);
+    return dom ? dom->ops->combine_url(element, input, size, capacity, result, length) : XL_SCITER_CLOSED;
+}
+
 XL_EXPORT int xl_sciter_dom_wrap(void *source, int node, void **result)
 {
     if (!result) return XL_SCITER_BAD_INPUT;

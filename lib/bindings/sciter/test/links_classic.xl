@@ -1,0 +1,6 @@
+import "./links_fixture" as fixture
+
+func main(...)
+    fixture.checkLinks(true)
+    print("Sciter classic document links ok")
+end

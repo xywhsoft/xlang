@@ -994,6 +994,83 @@ int dom_unwrap(SciterValue *opaque, void **result)
     return SCDOM_OK;
 }
 
+int engine_class_name(void *opaque, void **result, size_t *length)
+{
+    auto *window = static_cast<Window *>(opaque);
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    if (!window->api->SciterClassName) return XL_SCITER_UNSUPPORTED;
+    WindowCall call(window);
+    LPCWSTR text = window->api->SciterClassName();
+    if (!text) return XL_SCITER_REJECTED;
+    size_t units = std::char_traits<WCHAR>::length(text);
+    if (units > (std::numeric_limits<UINT>::max)()) return XL_SCITER_BAD_INPUT;
+    return copy_utf16(text, static_cast<UINT>(units), result, length);
+}
+
+int graphics_caps(void *opaque, unsigned *result)
+{
+    auto *window = static_cast<Window *>(opaque);
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    if (!window->api->SciterGraphicsCaps) return XL_SCITER_UNSUPPORTED;
+    WindowCall call(window);
+    UINT caps = 0;
+    if (!window->api->SciterGraphicsCaps(&caps)) return XL_SCITER_REJECTED;
+    *result = caps;
+    return HV_OK;
+}
+
+int update_window(void *opaque)
+{
+    auto *window = static_cast<Window *>(opaque);
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    if (window->loading_document || window->sorting) return XL_SCITER_BUSY;
+    if (!window->api->SciterUpdateWindow) return XL_SCITER_UNSUPPORTED;
+    WindowCall call(window);
+    window->api->SciterUpdateWindow(window->handle);
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    return HV_OK;
+}
+
+int dom_type_name(void *opaque, void **result, size_t *length)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) -> int {
+        if (!window->api->SciterGetElementType) return XL_SCITER_UNSUPPORTED;
+        LPCSTR type = nullptr;
+        int status = window->api->SciterGetElementType(element, &type);
+        if (status != SCDOM_OK) return status;
+        if (!type) return XL_SCITER_REJECTED;
+        size_t size = std::strlen(type);
+        if (size > (std::numeric_limits<UINT>::max)()) return XL_SCITER_BAD_INPUT;
+        DomText text;
+        DomText::narrow_text(type, static_cast<UINT>(size), &text);
+        return text.take(result, length, nullptr);
+    });
+}
+
+int dom_combine_url(void *opaque, const char *input, size_t size, unsigned capacity, void **result, size_t *length)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) -> int {
+        if (!window->api->SciterCombineURL) return XL_SCITER_UNSUPPORTED;
+        if (!capacity) return XL_SCITER_BAD_INPUT;
+        std::basic_string<WCHAR> buffer;
+        int status = dom_selector(input, size, buffer);
+        if (status != SCDOM_OK) return status;
+        if (buffer.size() >= capacity) return XL_SCITER_BAD_INPUT;
+        try {
+            buffer.resize(capacity, 0);
+        } catch (const std::bad_alloc &) {
+            return XL_SCITER_NO_MEMORY;
+        } catch (const std::length_error &) {
+            return XL_SCITER_BAD_INPUT;
+        }
+        status = window->api->SciterCombineURL(element, buffer.data(), capacity);
+        if (status != SCDOM_OK) return status;
+        auto units = buffer.find(static_cast<WCHAR>(0));
+        if (units == buffer.npos) return XL_SCITER_REJECTED;
+        return copy_utf16(buffer.data(), static_cast<UINT>(units), result, length);
+    });
+}
+
 int dom_control_type(void *opaque, unsigned *result)
 {
     return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) -> int {
@@ -1094,6 +1171,11 @@ const SciterDomOperations dom_operations = {
     dom_create_node<&ISciterAPI::SciterCreateCommentNode>,
     dom_insert_node,
     dom_remove_node,
+    engine_class_name,
+    graphics_caps,
+    update_window,
+    dom_type_name,
+    dom_combine_url,
     dom_wrap<HELEMENT, &ISciterAPI::SciterElementWrap>,
     dom_wrap<HNODE, &ISciterAPI::SciterNodeWrap>,
     dom_unwrap<HELEMENT, &ISciterAPI::SciterElementUnwrap>,
