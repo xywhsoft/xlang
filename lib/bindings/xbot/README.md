@@ -1,6 +1,6 @@
 # xbot 重设计源码候选（实施中）
 
-设计合同见 `docs/xbot-redesign.md`。本目录是受 Git 管理的源码候选，不是发布版本；不修改 `release/`。当前 xlang 包提供基础坐标类型、RGBA 图像解码/取色、有限图像匹配及 Windows/ADB 基础设备接口。可选 OCR/VLX 子包仍在分步接入，详见下方限制；不能把测试通过的底座视为完整设备自动化功能。
+设计合同见 [xbot 设计](../../../docs/xbot-redesign.md)。本目录维护源码候选，发布目录单独交付。当前包提供基础坐标类型、RGBA 图像解码、取色、模板匹配和统一设备对象，覆盖 Windows 桌面、窗口、DXGI、ADB 与浏览器页面。通过 [xbot.web](../xbot.web/README.md) 使用网页定位、输入和断言。OCR、VLX 等能力由可选子包提供，具体限制见下文。
 
 ## 当前公开图像接口
 

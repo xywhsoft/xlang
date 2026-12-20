@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "date": "2026-12-20",
+  "stage": "local-candidate",
+  "installedIntoRootRelease": false,
+  "externalPublishPerformed": false,
+  "command": "python tools/check_xbot_packages.py --out build/web-packages",
+  "target": "win_x64",
+  "compilerSha256": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+  "xlpmSha256": "1a9d7cd98b3ff8771c9bc95b4caeb75dcef140b1e1ec8ff10626029c895fbc0b",
+  "archives": [
+    {
+      "path": "build/web-packages/xcdp-0.1.0.xlpkg",
+      "bytes": 25304,
+      "sha256": "9a2ebb24500e71781c44a1d930c10186487824d827d9d86be44dd2c466a09cd0"
+    },
+    {
+      "path": "build/web-packages/xbot.web-0.1.0.xlpkg",
+      "bytes": 148993,
+      "sha256": "09658554cab6caddc0ad3012335b95bcba55e4f2ec5f71ac98f524dd7d947200"
+    },
+    {
+      "path": "build/web-packages/xbot-0.1.0.xlpkg",
+      "bytes": 194950,
+      "sha256": "e2a8154206a1c1f3d03c69afd382aa7e5a8b959a6073a6e3e659280cb0651eed"
+    }
+  ],
+  "qualification": {
+    "browser": "Chrome for Testing 159.0.8154.112",
+    "entry": "lib/bindings/xbot.web/examples/device.xl",
+    "sdkDependency": "stb_image",
+    "sourceSearchPathRemoved": true,
+    "offlineInstall": true,
+    "lockedOfflineRestore": true,
+    "check": true,
+    "jit": true,
+    "aot": true,
+    "viewport": [800, 600],
+    "input": "你好，xbot"
+  }
+}

@@ -17,6 +17,17 @@ finally
 end
 ```
 
+## 本地安装
+
+在 Windows x64 仓库根目录设置 `XCDP_BROWSER`，执行 `python tools/check_xbot_packages.py --out build/web-packages`。指定一个新目录。脚本打包当前的 `xcdp`、`xbot.web` 与 `xbot`，在临时项目离线安装、锁定恢复并运行设备示例，成功后保留三个 `.xlpkg`。示例和测试保留在源码仓库中。
+
+在只有一个 `.xlp` 的项目目录执行以下命令，将路径换成上述归档目录的绝对路径。第一条会带入 `xcdp`。仅使用浏览器 API 时执行第一条即可。接入统一设备需执行第二条，它使用本仓库的原生代码和 SDK 的 `stb_image`，请先确认归档来源。
+
+```text
+xl pm add xbot.web --source D:\git\x-lang\build\web-packages --offline
+xl pm add xbot --source D:\git\x-lang\build\web-packages --offline --allow-native
+```
+
 ## 资源所有权
 
 - `Browser.launch(executable, headless=true, timeoutMs=20000)` 启动自有实例，使用独立临时目录和动态端口。启动等待到期会清理自有进程。关闭时发送浏览器关闭命令，必要时回收启动的进程树，等待缓存文件释放并移除临时目录。
