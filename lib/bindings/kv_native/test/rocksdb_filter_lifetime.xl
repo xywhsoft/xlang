@@ -1,0 +1,60 @@
+import rocksdb
+
+func rewrite(string path, rocksdb.Options options, bool removed)
+    auto db = rocksdb.openWith(path, options)
+    try
+        for i in range(3)
+            db.put(b"k", b"v")
+            db.put(b"z", b"stay")
+            db.flush()
+        end
+        db.compact()
+        assert (db.get(b"k") == null) == removed
+        assert (db.get(b"z") ?? b"") == b"stay"
+    finally
+        db.close()
+    end
+end
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    assert path != ""
+    auto options = rocksdb.Options()
+    options.setCreateIfMissing(true)
+    options.setErrorIfExists(true)
+    options.setDisableAutoCompactions(true)
+    auto policy = rocksdb.CompactionFilter()
+    int rejected = 0
+    try
+        options.setCompactionFilter(policy, true)
+    catch ValueError error
+        rejected += 1
+    end
+    policy.remove(b"k")
+    try
+        options.setCompactionFilter(policy, false)
+    catch ValueError error
+        rejected += 1
+    end
+    options.setCompactionFilter(policy, true)
+    try
+        policy.keep(b"k")
+    catch RuntimeError error
+        rejected += 1
+    end
+    auto copy = options.copy()
+    options.clearCompactionFilter()
+    policy.close()
+    policy.close()
+    try
+        policy.stats()
+    catch RuntimeError error
+        rejected += 1
+    end
+    assert rejected == 4
+    rewrite(path, copy, true)
+    copy.close()
+    rewrite(path + "-cleared", options, false)
+    options.close()
+    println("RocksDB compaction filter ownership ok")
+end

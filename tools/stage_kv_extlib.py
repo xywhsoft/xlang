@@ -97,14 +97,15 @@ def main():
     with tempfile.TemporaryDirectory(prefix='xl-kv-') as directory:
         runtime = []
         if not leveldb:
-            # Keep the event queue in the same shared library as the rest of the
-            # bridge. The Windows SDK supplies C listeners, Linux requires C++.
-            obj = Path(directory) / 'events.o'
+            # Workers stay inside the native bridge. Linux events additionally
+            # require the exact C++ headers matching the installed runtime.
             flags = ['-DXL_KV_BUILD_DLL', '-mcrtdll=ucrt'] if windows else ['-fPIC', '-pthread']
-            subprocess.run(['gcc' if windows else 'g++', '-std=c++17', '-O2', '-Wall', '-Wextra', '-Werror',
-                            *flags, '-isystem', str(headers), '-isystem', str(runtime_include),
-                            '-c', str(BINDING / 'native/rocksdb_events.cc'), '-o', str(obj)], check=True)
-            native_sources.append(obj)
+            for component in ('events', 'filter'):
+                obj = Path(directory) / f'{component}.o'
+                subprocess.run(['gcc' if windows else 'g++', '-std=c++17', '-O2', '-Wall', '-Wextra', '-Werror',
+                                *flags, '-isystem', str(headers), '-isystem', str(runtime_include),
+                                '-c', str(BINDING / f'native/rocksdb_{component}.cc'), '-o', str(obj)], check=True)
+                native_sources.append(obj)
             runtime = ([str(native / 'libstdc++-6.dll'), str(native / 'libwinpthread-1.dll')] if windows else ['-lstdc++'])
         subprocess.run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared',
                         *options, '-isystem', str(headers), '-isystem', str(runtime_include), *map(str, native_sources),
@@ -158,6 +159,9 @@ def main():
         files.update({name: name for name in ('src/rocksdb_columns.xl', 'src/rocksdb_resources.xl',
                                                'src/rocksdb_recovery.xl', 'include/rocksdb_recovery_abi.h',
                                                'src/rocksdb_wal.xl', 'examples/wal_replay.xl',
+                                               'src/rocksdb_filter.xl', 'include/rocksdb_filter_abi.h',
+                                               'examples/prune_catalog.xl', 'test/rocksdb_filter_native.cc',
+                                               'test/rocksdb_filter.xl', 'test/rocksdb_filter_lifetime.xl',
                                                'src/rocksdb_events.xl', 'include/rocksdb_events_abi.h',
                                                'examples/stock_events.xl', 'test/rocksdb_events_native.cc',
                                                'test/rocksdb_events.xl', 'test/rocksdb_event_lifetime.xl',
@@ -292,6 +296,8 @@ def main():
                            (BINDING / 'src/rocksdb_performance.xl.in').read_text(encoding='utf-8'))
         (destination / 'src/rocksdb_performance.xl').write_text(perf, encoding='utf-8', newline='\n')
         sources.append('src/rocksdb_performance.xl')
+        sources.append('src/rocksdb_filter.xl')
+        tests.extend(('examples/prune_catalog.xl', 'test/rocksdb_filter.xl', 'test/rocksdb_filter_lifetime.xl'))
         sources.append('src/rocksdb_events.xl')
         tests.extend(('examples/stock_events.xl', 'test/rocksdb_events.xl', 'test/rocksdb_event_lifetime.xl'))
         sources.append('src/rocksdb_log.xl')
@@ -334,7 +340,7 @@ def main():
             tests.append('test/rocksdb_sst_manager.xl')
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.15.0' if leveldb else '2.17.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.15.0' if leveldb else '2.18.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

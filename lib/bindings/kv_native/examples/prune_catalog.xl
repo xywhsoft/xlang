@@ -1,0 +1,39 @@
+import rocksdb
+
+// Use a fresh catalog. A compaction filter can change data visible in snapshots.
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    auto policy = rocksdb.CompactionFilter()
+    auto options = rocksdb.Options()
+    try
+        policy.remove(b"listing/", b"expired", exact=false)
+        policy.replace(b"listing/pen", b"12.50", b"14.00")
+        options.setCreateIfMissing(true)
+        options.setErrorIfExists(true)
+        options.setDisableAutoCompactions(true)
+        options.setCompactionFilter(policy, allowSnapshotChanges=true)
+        auto db = rocksdb.openWith(path, options)
+        try
+            // Overlapping flushes force an actual rewrite instead of a file move.
+            for revision in range(3)
+                db.put(b"listing/book", b"19.00")
+                db.put(b"listing/pad", b"expired")
+                db.put(b"listing/pen", b"14.00")
+                db.flush()
+            end
+            db.compact()
+            assert db.get(b"listing/pad") == null
+            assert (db.get(b"listing/pen") ?? b"") == b"12.50"
+            assert (db.get(b"listing/book") ?? b"") == b"19.00"
+        finally
+            db.close()
+        end
+        auto stats = policy.stats()
+        assert stats.failures == 0 and stats.removed == 1 and stats.replaced == 1
+        println("Catalog 2 active, 1 expired, 1 price updated")
+    finally
+        options.close()
+        policy.close()
+    end
+end

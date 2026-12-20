@@ -1,4 +1,17 @@
 
+## 在压缩时清理和更新数据
+
+[整理商品目录](examples/prune_catalog.xl) 在全新的 `XLANG_KV_PATH` 写入三批重叠的商品记录，再手动压缩。最终保留两件商品，清除一条过期记录，并将一件商品的价格从 14.00 改为 12.50。
+
+**两个锁定版本的过滤器都会忽略快照。** 即使先前已经取得快照，压缩后仍可能读到替换值或发现键已消失。注册时必须显式传入 `options.setCompactionFilter(policy, allowSnapshotChanges=true)`。要求保持历史可见性的应用请使用普通写入和删除操作。
+
+1. 创建 `policy = rocksdb.CompactionFilter(manualOnly=true, fullOnly=false)`。默认只处理手动压缩。把 `manualOnly` 设为 `false` 可包含自动压缩，`fullOnly=true` 则只接受引擎报告的完整压缩。两个条件需要同时满足。
+2. 按优先级添加 `keep(key, value=null, exact=true)`、`remove(key, value=null, exact=true)` 和 `replace(key, replacement, value=null, exact=true)`。第一条命中规则决定动作。键和值均为原始字节，可含零字节。设置 `exact=false` 可按键前缀匹配，空前缀会匹配所有键。省略 `value` 或传入 `null` 时接受任意值，传入 `b""` 时只匹配空值。替换值可以为空。
+3. 在打开数据库前注册过滤器。首次成功注册后规则固定。选项副本和数据库各自保留工厂。关闭 `policy` 只释放调用方的引用。`options.clearCompactionFilter()` 或换用新过滤器只影响这份选项后续打开的数据库。重新打开时需要重新注册。
+4. 用 `policy.stats()` 读取累计创建数、因上下文不符跳过的次数、创建失败数及检查、移除和替换的记录数。多个任务或数据库共享同一策略时计数合并，各项独立读取。后台线程创建过滤器失败时该次任务不执行规则，`failures` 增加。关闭句柄后仍可读取已取得的统计副本。
+
+只有引擎实际交给过滤器的记录才应用规则。直接移动文件的压缩可能没有回调。统计值反映回调的决定，不保证修改已写入磁盘。规则在原生线程执行，暂不支持任意 xlang 回调、范围跳过或自定义合并操作数。不要在多个应用线程同时修改或关闭同一配置对象。
+
 ## 监听数据库维护事件
 
 在全新的 `XLANG_KV_PATH` 下运行 [库存压缩](examples/stock_events.xl)。范例将两个货号的三个版本分批刷盘，再手动合并文件。读取库存时得到 18，监听器记录三次刷盘和合并后的两条记录。

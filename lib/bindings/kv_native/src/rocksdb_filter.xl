@@ -1,0 +1,75 @@
+extern "xl_rocksdb_filter_new" @header("rocksdb_filter_abi.h") @no_raise func _filterNew(c_int manual, c_int full) as point
+extern "xl_rocksdb_filter_close" @header("rocksdb_filter_abi.h") @no_raise func _filterClose(point handle)
+extern "xl_rocksdb_filter_rule" @header("rocksdb_filter_abi.h") @no_raise @c_span(3,"const void*","size_t") @c_span(5,"const void*","size_t") @c_span(6,"const void*","size_t") func _filterRule(point handle, c_int action, c_int exact, bytes key, c_int conditional, bytes value, bytes replacement) as c_int
+extern "xl_rocksdb_filter_attach" @header("rocksdb_filter_abi.h") @no_raise func _filterAttach(point handle, _OptionsNative options) as c_int
+extern "xl_rocksdb_filter_stats" @header("rocksdb_filter_abi.h") @no_raise @c_outputs(1,2,3,4,5,6) func _filterStats(point handle) as (uint64,uint64,uint64,uint64,uint64,uint64)
+
+export class CompactionFilterStats
+    uint64 created
+    uint64 skipped
+    uint64 failures
+    uint64 checked
+    uint64 removed
+    uint64 replaced
+end
+
+// Rules match in insertion order. A null value is a wildcard, unlike b"".
+export class CompactionFilter
+    private point native
+
+    create(bool manualOnly = true, bool fullOnly = false)
+        self.native = _filterNew(c_int(manualOnly), c_int(fullOnly))
+        if self.native == null then throw RuntimeError "Unable to allocate RocksDB filter" end
+    end
+
+    destroy()
+        _filterClose(self.native)
+    end
+
+    func close()
+        point old = self.native
+        self.native = null
+        _filterClose(old)
+    end
+
+    private func checked() as point
+        if self.native == null then throw RuntimeError "RocksDB filter is closed" end
+        return self.native
+    end
+
+    private func add(c_int action, bytes key, bytes? value, bytes replacement, bool exact)
+        auto status = _filterRule(self.checked(), action, c_int(exact), key, c_int(value != null), value ?? b"", replacement)
+        if status < 0 then throw RuntimeError "An attached RocksDB filter is immutable" end
+        if status == 0 then throw RuntimeError "Unable to store RocksDB filter rule" end
+    end
+
+    func keep(bytes key, bytes? value = null, bool exact = true)
+        self.add(0, key, value, b"", exact)
+    end
+
+    func remove(bytes key, bytes? value = null, bool exact = true)
+        self.add(1, key, value, b"", exact)
+    end
+
+    func replace(bytes key, bytes replacement, bytes? value = null, bool exact = true)
+        self.add(2, key, value, replacement, exact)
+    end
+
+    func _attach(_OptionsNative options)
+        auto status = _filterAttach(self.checked(), options)
+        if status < 0 then throw ValueError "Add at least one rule before attaching a RocksDB filter" end
+        if status == 0 then throw RuntimeError "Unable to attach RocksDB filter" end
+    end
+
+    func stats() as CompactionFilterStats
+        auto created, skipped, failures, visits, removed, replaced = _filterStats(self.checked())
+        auto result = CompactionFilterStats()
+        result.created = created
+        result.skipped = skipped
+        result.failures = failures
+        result.checked = visits
+        result.removed = removed
+        result.replaced = replaced
+        return result
+    end
+end

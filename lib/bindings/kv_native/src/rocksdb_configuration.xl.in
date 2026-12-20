@@ -175,6 +175,15 @@ extern "xl_rocksdb_wal_dir" @header("rocksdb_configuration_abi.h") @no_raise fun
         return result
     end
 
+    func setCompactionFilter(CompactionFilter filter, bool allowSnapshotChanges)
+        if not allowSnapshotChanges then throw ValueError "RocksDB compaction filters ignore snapshots" end
+        filter._attach(self._handle())
+    end
+
+    func clearCompactionFilter()
+        if _filterAttach(null, self._handle()) != 1 then throw RuntimeError "Unable to clear RocksDB filter" end
+    end
+
     func addEventListener(EventListener listener)
         listener._attach(self._handle())
     end

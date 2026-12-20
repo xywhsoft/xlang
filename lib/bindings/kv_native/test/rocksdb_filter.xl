@@ -1,0 +1,51 @@
+import rocksdb
+
+func main(...)
+    auto rules = rocksdb.CompactionFilter()
+    auto options = rocksdb.Options()
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    assert path != ""
+    options.setErrorIfExists(true)
+    options.setCreateIfMissing(true)
+    options.setDisableAutoCompactions(true)
+    rules.keep(b"tmp\0retained")
+    rules.remove(b"tmp\0", exact=false)
+    rules.remove(b"delete", b"")
+    rules.replace(b"empty", b"", b"full")
+    rules.replace(b"price/", b"\x80\0\xff", b"\0\0", false)
+    rules.remove(b"end")
+    options.setCompactionFilter(rules, true)
+    auto copy = options.copy()
+    options.clearCompactionFilter()
+    options.close()
+    auto db = rocksdb.openWith(path, copy)
+    copy.close()
+    try
+        for revision in range(3)
+            db.put(b"tmp\0retained", b"old")
+            db.put(b"tmp\0drop", b"old")
+            db.put(b"tmp", b"short")
+            db.put(b"delete", b"")
+            db.put(b"empty", b"full")
+            db.put(b"price/1", b"\0\0")
+            db.put(b"price/2", b"\0")
+            db.put(b"end", b"value")
+            db.put(b"end2", b"value")
+            db.flush()
+        end
+        assert (db.get(b"empty") ?? b"") == b"full"
+        db.compact()
+        assert (db.get(b"tmp\0retained") ?? b"") == b"old" and db.get(b"tmp\0drop") == null
+        assert (db.get(b"tmp") ?? b"") == b"short" and db.get(b"delete") == null
+        assert (db.get(b"empty") ?? b"missing") == b""
+        assert (db.get(b"price/1") ?? b"") == b"\x80\0\xff" and (db.get(b"price/2") ?? b"") == b"\0"
+        assert db.get(b"end") == null and (db.get(b"end2") ?? b"") == b"value"
+    finally
+        db.close()
+    end
+    auto stats = rules.stats()
+    rules.close()
+    assert stats.created > 0 and stats.failures == 0 and stats.checked >= 9
+    assert stats.removed == 3 and stats.replaced == 2
+    println("RocksDB compaction filter rules ok")
+end

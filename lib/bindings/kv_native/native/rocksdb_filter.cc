@@ -1,0 +1,154 @@
+// RocksDB calls both factories and filters on its own threads. Never enter
+// the xlang runtime there. Attached rules are immutable, including output bytes.
+#include "../include/rocksdb_filter_abi.h"
+#include <atomic>
+#include <cstring>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace {
+enum Action { Keep = 0, Remove = 1, Replace = 2 };
+struct Rule {
+    int action;
+    bool exact, conditional;
+    std::string key, value, replacement;
+};
+
+struct Policy {
+    const bool manual_only, full_only;
+    bool attached = false;
+    std::vector<Rule> rules;
+    std::atomic<uint64_t> created{0}, skipped{0}, failures{0}, checked{0}, removed{0}, replaced{0};
+
+    Policy(int manual, int full) : manual_only(manual != 0), full_only(full != 0) {}
+};
+
+// One independent reference for each application handle, factory and job.
+// Destroying the application handle does not cancel an installed policy.
+using Ref = std::shared_ptr<Policy>;
+void release(void *handle) { delete static_cast<Ref *>(handle); }
+const char *factory_name(void *) { return "xlang.CompactionFilterFactory"; }
+const char *filter_name(void *) { return "xlang.CompactionFilter"; }
+
+bool matches(const std::string& pattern, const char *data, size_t size, bool exact) {
+    if (size < pattern.size() || (exact && size != pattern.size())) return false;
+    return pattern.empty() || !std::memcmp(pattern.data(), data, pattern.size());
+}
+
+unsigned char decide(void *handle, int, const char *key, size_t key_size,
+                     const char *value, size_t value_size, char **output, size_t *length,
+                     unsigned char *changed) {
+    Policy& policy = **static_cast<Ref *>(handle);
+    *changed = 0;
+    *length = 0;
+    *output = nullptr;
+    ++policy.checked;
+    for (const Rule& rule : policy.rules) {
+        if (!matches(rule.key, key, key_size, rule.exact)) continue;
+        if (rule.conditional && !matches(rule.value, value, value_size, true)) continue;
+        if (rule.action == Remove) {
+            ++policy.removed;
+            return 1;
+        }
+        if (rule.action == Replace) {
+            // Both pinned db/c.cc implementations copy via std::string::assign
+            // immediately after this callback and never free the pointer.
+            *output = const_cast<char *>(rule.replacement.c_str());
+            *length = rule.replacement.size();
+            *changed = 1;
+            ++policy.replaced;
+        }
+        break;
+    }
+    return 0;
+}
+
+rocksdb_compactionfilter_t *new_job(const Ref& ref, bool manual, bool full) {
+    if ((ref->manual_only && !manual) || (ref->full_only && !full)) {
+        ++ref->skipped;
+        return nullptr;
+    }
+    try {
+        auto job = std::make_unique<Ref>(ref);
+        auto *filter = rocksdb_compactionfilter_create(job.get(), release, decide, filter_name);
+        if (!filter) throw std::bad_alloc();
+        job.release();
+        rocksdb_compactionfilter_set_ignore_snapshots(filter, 1);
+        ++ref->created;
+        return filter;
+    } catch (...) {
+        // The C API cannot return an error for a job. Retain the records and
+        // report the missed filter separately from a deliberate policy skip.
+        ++ref->failures;
+        return nullptr;
+    }
+}
+
+rocksdb_compactionfilter_t *make_filter(void *handle, rocksdb_compactionfiltercontext_t *context) {
+    return new_job(*static_cast<Ref *>(handle),
+                   rocksdb_compactionfiltercontext_is_manual_compaction(context) != 0,
+                   rocksdb_compactionfiltercontext_is_full_compaction(context) != 0);
+}
+} // namespace
+
+void *xl_rocksdb_filter_new(int manual, int full) {
+    try {
+        return new Ref(std::make_shared<Policy>(manual, full));
+    } catch (...) { return nullptr; }
+}
+
+void xl_rocksdb_filter_close(void *handle) { release(handle); }
+
+int xl_rocksdb_filter_rule(void *handle, int action, int exact,
+                           const void *key, size_t key_size, int conditional,
+                           const void *value, size_t value_size,
+                           const void *replacement, size_t replacement_size) {
+    if (!handle || action < Keep || action > Replace || (key_size && !key) ||
+        (value_size && (!conditional || !value)) ||
+        (replacement_size && (action != Replace || !replacement))) return -1;
+    Policy& policy = **static_cast<Ref *>(handle);
+    if (policy.attached) return -1;
+    try {
+        Rule rule{action, exact != 0, conditional != 0, {}, {}, {}};
+        if (key_size) rule.key.assign(static_cast<const char *>(key), key_size);
+        if (value_size) rule.value.assign(static_cast<const char *>(value), value_size);
+        if (replacement_size) rule.replacement.assign(static_cast<const char *>(replacement), replacement_size);
+        policy.rules.push_back(std::move(rule));
+        return 1;
+    } catch (...) { return 0; }
+}
+
+int xl_rocksdb_filter_attach(void *handle, rocksdb_options_t *options) {
+    if (!options) return -1;
+    try {
+        if (!handle) {
+            rocksdb_options_set_compaction_filter_factory(options, nullptr);
+            return 1;
+        }
+        const Ref& ref = *static_cast<Ref *>(handle);
+        if (ref->rules.empty()) return -1;
+        auto state = std::make_unique<Ref>(ref);
+        auto *factory = rocksdb_compactionfilterfactory_create(state.get(), release, make_filter, factory_name);
+        if (!factory) return 0;
+        state.release();
+        // The setter builds a shared_ptr from the raw factory, disposing the
+        // factory even if allocating the control block throws.
+        rocksdb_options_set_compaction_filter_factory(options, factory);
+        ref->attached = true;
+        return 1;
+    } catch (...) { return 0; }
+}
+
+void xl_rocksdb_filter_stats(void *handle, uint64_t *created, uint64_t *skipped,
+                            uint64_t *failures, uint64_t *checked,
+                            uint64_t *removed, uint64_t *replaced) {
+    const Policy& p = **static_cast<Ref *>(handle);
+    *created = p.created.load();
+    *skipped = p.skipped.load();
+    *failures = p.failures.load();
+    *checked = p.checked.load();
+    *removed = p.removed.load();
+    *replaced = p.replaced.load();
+}
