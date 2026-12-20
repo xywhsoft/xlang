@@ -67,7 +67,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 600 个、Linux x64 有 598 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 605 个、Linux x64 有 603 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -83,7 +83,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | RabbitMQ | [2.15.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-update-20261220.json) | 44 | 44 |
 | RocksDB | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-events-20261220.json) | 70 | 68 |
 | FreeType | [2.19.0](../dev/release-materials/provenance/extlib-api-parity-freetype-pfr-20261219.json) | 45 | 45 |
-| GLAD | [2.5.0](../dev/release-materials/provenance/extlib-api-parity-glad-registry-20261220.json) | 19 | 19 |
+| GLAD | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-glad-inventory-20261221.json) | 24 | 24 |
 | ImGui | [2.8.0](../dev/release-materials/provenance/extlib-api-parity-imgui-choices-20261220.json) | 32 | 32 |
 | Jieba | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-jieba-idf-20261221.json) | 31 | 31 |
 | PDF | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-pdf-indexed-20261221.json) | 37 | 37 |
@@ -484,6 +484,14 @@ Linux [原生测试](../lib/bindings/mongodb/native/ownership_test.c) 在 ASan�
 接口检查中的占位调用只参与编译和链接。两个平台另有 7 个实际行为用例通过静态检查、JIT 和独立 AOT。
 仍需逐项验证 C++ 公开面与绑定差异、持久回调、内存分配失败、原生借用生命周期和真实图形后端。
 本轮没有替换 `release/` 中的基础包。
+
+## GLAD 2.7.0 离线查询渲染模块依赖
+
+[渲染模块预检](../lib/bindings/glad/examples/renderer_plan.xl)不用创建窗口。查询包内命令、首次引入它的核心版本、提供同一入口的扩展以及编译可选声明所需的宏。完整配置给出网格着色器的编译选项，精简包提示省略该模块。实际渲染前仍须用当前上下文检查驱动。
+
+[双端各 24 项验收](../dev/release-materials/provenance/extlib-api-parity-glad-inventory-20261221.json)检查全部 2533 个名字、默认和可选声明、多个提供方、未知命令、内嵌 NUL 和返回数组的独立性。Windows 另用 [逐项核对工具](../tools/check_glad_inventory.py)把四种配置的 JIT 和独立 AOT 输出与上游加载代码、生成的导入和方法条件逐条比较。完整配置含 1857 个可选声明，534 个命令有多个提供方。Linux 渲染仍使用 Mesa llvmpipe。
+
+本次验收还覆盖窗口线程和延迟销毁。这些用例在 2.7.0 的完整套件中运行，中间版本没有单独计入双平台验收。
 
 ## GLAD 2.5.0 桌面 OpenGL 命令清单与扩展选择
 
