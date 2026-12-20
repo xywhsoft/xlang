@@ -1,0 +1,44 @@
+from xbot.web import Browser
+
+// Only the test harness owns and stops this disposable process. It waits
+// for us to send a command before destroying its dedicated process group.
+async func verify()
+    auto browser = await Browser.connect(int(env.get("XCDP_TEST_PORT") ?? "0"))
+    try
+        auto context = await browser.newContext()
+        auto page = await context.newPage()
+        auto session = page.session
+        auto client = session.connection
+        auto event = session.watch("Page.loadEventFired")
+        auto call = await client.begin("Runtime.evaluate",
+            {"expression":"new Promise(() => {})","awaitPromise":true}, session.id, 60000)
+        assert not call.done and client.pendingCount() == 1
+        assert file.writeTextAtomic(env.get("XBOT_WEB_PENDING") ?? "", "ready")
+        bool lost = false
+        try
+            while not call.done
+                if not (await client.pollAsync(60000)) then break end
+            end
+        catch error
+            lost = client.closed
+        end
+        assert lost and call.done and call.failure != ""
+        assert client.pendingCount() == 0 and client.subscriptionCount() == 0 and not event.active
+        bool refused = false
+        try
+            await page.clickAt(10, 10)
+        catch error
+            refused = string.contains(error.message, "page closed")
+        end
+        assert refused
+        println("xbot.web abrupt browser exit ok")
+    finally
+        await browser.close()
+    end
+end
+
+auto verification = verify()
+if not verification.wait() then
+    println(verification.error())
+    throw RuntimeError "browser loss test failed"
+end

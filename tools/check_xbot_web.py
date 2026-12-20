@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import subprocess
 import threading
+import time
 
 from check_xcdp import BINDINGS, ROOT, XL, browser_path, test_browser, workspace
 
@@ -112,6 +113,29 @@ def test_site(expected_writes):
         print(f"server verified {server.writes} writes", flush=True)
 
 
+def abrupt_exit(command, env, browser, work):
+    mode = "jit" if len(command) > 1 else "aot"
+    marker = work / ("pending-" + mode)
+    probe = None
+    try:
+        with test_browser(browser, work / ("crash-" + mode), abrupt=True) as (child, port):
+            local = dict(env, XCDP_TEST_PORT=port, XBOT_WEB_PENDING=str(marker))
+            probe = subprocess.Popen(command, cwd=ROOT, env=local)
+            deadline = time.monotonic() + 180
+            while not marker.exists():
+                if probe.poll() is not None or child.poll() is not None or time.monotonic() >= deadline:
+                    raise AssertionError("test browser or probe lost before pending command")
+                time.sleep(.05)
+        # The context manager has stopped the test browser while the CDP
+        # command is outstanding. No process name or external PID is used.
+        if probe.wait(timeout=90):
+            raise AssertionError("browser loss was not handled")
+    finally:
+        if probe is not None and probe.poll() is None:
+            probe.kill()
+            probe.wait(timeout=30)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--browser", type=Path)
@@ -120,7 +144,8 @@ def main():
     parser.add_argument("--ocr", action="store_true")
     parser.add_argument("--headed", action="store_true", help="exercise the launch probe with a visible window")
     parser.add_argument("--repeat", type=int, default=2, help="cart or context iterations, no retries")
-    defaults = ["disconnect", "browser", "device", "locators", "network", "lifecycle", "routing", "frames", "popup", "visual", "controls"]
+    defaults = ["disconnect", "browser", "device", "locators", "network", "lifecycle", "routing",
+                "frames", "popup", "visual", "controls", "crash"]
     parser.add_argument("--case", choices=defaults + ["ocr"])
     options = parser.parse_args()
     if options.headed and options.case not in (None, "browser"):
@@ -143,7 +168,9 @@ def main():
         def run(*args):
             print("+", *args, flush=True)
             executes = len(args) == 1 or args[1] == "run"
-            if case == "lifecycle" and executes:
+            if case == "crash" and executes:
+                abrupt_exit(args, env, browser, work)
+            elif case == "lifecycle" and executes:
                 profile = work / ("profile-jit" if len(args) > 1 else "profile-aot")
                 with test_site(0) as origin, test_browser(browser, profile) as (child, port):
                     local = dict(env, XBOT_WEB_ORIGIN=origin, XCDP_TEST_PORT=port, XCDP_TEST_OWNED="yes")

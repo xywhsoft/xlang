@@ -104,7 +104,7 @@ def workspace():
 
 
 @contextmanager
-def test_browser(browser, profile):
+def test_browser(browser, profile, *, abrupt=False):
     child, stop_job = start_browser([
         browser, "--headless", "--no-first-run", "--no-default-browser-check",
         "--disable-extensions", "--disable-sync", "--disable-background-networking",
@@ -114,6 +114,8 @@ def test_browser(browser, profile):
     ])
     try:
         yield child, active_port(child, profile)
+        if abrupt:
+            return
         try:
             child.wait(timeout=15)
         except subprocess.TimeoutExpired:
