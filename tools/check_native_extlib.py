@@ -300,6 +300,11 @@ def main():
                           'test/choice_input.xl': 'ImGui choice input ok',
                           'test/choice_lifetime.xl': 'ImGui choice recovery ok',
                           'examples/product_picker.xl': 'Lighting-10042'})
+        if 'test/selection.xl' in metadata['coverage']['tests']:
+            cases.update({'test/selection.xl': 'ImGui clipped selection ok',
+                          'test/selection_input.xl': 'ImGui selection shortcuts ok',
+                          'test/selection_lifetime.xl': 'ImGui selection recovery ok',
+                          'examples/shipping_labels.xl': '3 orders, 6 labels'})
         if 'test/gamepad.xl' in metadata['coverage']['tests']:
             cases.update({'test/gamepad.xl': 'ImGui gamepad axes ok',
                           'test/gamepad_errors.xl': 'ImGui gamepad guards ok',

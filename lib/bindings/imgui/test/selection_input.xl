@@ -1,0 +1,53 @@
+import imgui
+
+// Exercise Dear ImGui's request vector with clicks, modifiers and shortcuts.
+func main(...)
+    auto ui = imgui.Context()
+    ui.focus(true)
+    auto state = imgui.Selection(50)
+    imgui.ItemLabel item = func(c_int index) as string
+        return "Parcel " + string(index)
+    end
+    c_float x = 0
+    c_float y = 0
+    c_float step = 0
+    for frame in range(25)
+        if frame == 2 then ui.mousePosition(x, y + step) end
+        if frame == 6 then
+            ui.key(imgui.ImGuiMod_Ctrl, true)
+            ui.mousePosition(x, y + 3 * step)
+        end
+        if frame == 10 then
+            ui.key(imgui.ImGuiMod_Ctrl, false)
+            ui.key(imgui.ImGuiMod_Shift, true)
+            ui.mousePosition(x, y + 5 * step)
+        end
+        if frame == 3 or frame == 7 or frame == 11 then ui.mouseButton(0, true) end
+        if frame == 4 or frame == 8 or frame == 12 then ui.mouseButton(0, false) end
+        if frame == 14 then ui.key(imgui.ImGuiMod_Shift, false) end
+        if frame == 15 then ui.key(imgui.ImGuiMod_Ctrl, true) end
+        if frame == 16 then ui.key(imgui.ImGuiKey_A, true) end
+        if frame == 17 then ui.key(imgui.ImGuiKey_A, false) end
+        if frame == 18 then ui.key(imgui.ImGuiMod_Ctrl, false) end
+        if frame == 20 then ui.key(imgui.ImGuiKey_Escape, true) end
+        if frame == 21 then ui.key(imgui.ImGuiKey_Escape, false) end
+        ui.newFrame(640, 540)
+        ui.beginWindow("Shipment", 440, 340)
+        auto origin = imgui.ImGui_GetCursorScreenPos()
+        step = imgui.ImGui_GetTextLineHeightWithSpacing()
+        x = origin.x + 24
+        y = origin.y + c_float(0.5) * step + 3
+        ui.multiSelect("Parcels", state, item, 170)
+        ui.endWindow()
+        ui.render()
+        if frame == 5 then assert state.count() == 1 and state.contains(1) end
+        if frame == 9 then assert state.count() == 2 and state.contains(1) and state.contains(3) end
+        if frame == 13 then
+            assert state.count() == 3 and state.contains(3) and state.contains(4) and state.contains(5)
+        end
+        if frame == 19 then assert state.count() == 50 and state.contains(49) end
+    end
+    assert state.count() == 0
+    ui.close()
+    println("ImGui selection shortcuts ok")
+end

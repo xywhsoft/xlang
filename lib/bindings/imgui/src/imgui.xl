@@ -229,6 +229,71 @@ export class Drop
     bool delivery
 end
 
+// A selection belongs to one stable ordering of fixed-height rows.
+export class Selection
+    private array<bool> items
+    private int total
+
+    create(int size)
+        if size < 0 or size >= 2147483647 then throw ValueError "Invalid ImGui selection size" end
+        self.items = []
+        for i in range(size)
+            self.items.append(false)
+        end
+    end
+
+    func size() as int
+        return self.items.length
+    end
+
+    func count() as int
+        return self.total
+    end
+
+    private func checkIndex(int index)
+        if index < 0 or index >= self.size() then throw ValueError "Invalid ImGui selection index" end
+    end
+
+    func contains(int index) as bool
+        self.checkIndex(index)
+        return self.items[index]
+    end
+
+    func setRange(int first, int last, bool selected=true)
+        self.checkIndex(first)
+        self.checkIndex(last)
+        if last < first then throw ValueError "Invalid ImGui selection interval" end
+        for index in range(first, last + 1)
+            if self.items[index] != selected then
+                self.items[index] = selected
+                if selected then self.total += 1 else self.total -= 1 end
+            end
+        end
+    end
+
+    func set(int index, bool selected=true)
+        self.setRange(index, index, selected)
+    end
+
+    func setAll(bool selected)
+        if self.size() != 0 then self.setRange(0, self.size() - 1, selected) end
+    end
+end
+
+// The request vector borrows ImGui's scratch space. Consume it before the next scope.
+func applySelection(Selection state, ImGuiMultiSelectIO io)
+    auto requests = ImGuiMultiSelectIO_Requests(io)
+    for i in range(int(requests.Size))
+        auto request = ImVector_ImGuiSelectionRequest_At(requests, c_int(i))
+        if request == null then throw RuntimeError "Missing ImGui selection request" end
+        if request.Type == ImGuiSelectionRequestType_SetAll then
+            state.setAll(request.Selected)
+        elseif request.Type == ImGuiSelectionRequestType_SetRange then
+            state.setRange(int(request.RangeFirstItem), int(request.RangeLastItem), request.Selected)
+        end
+    end
+end
+
 export class DrawStats
     int lists
     int vertices
@@ -627,6 +692,66 @@ export class Context
 
     func listBox(string label, c_int current, c_int count, ItemLabel item, c_int rows=-1) as c_int
         return self.choose(label, current, count, item, rows, true)
+    end
+
+    private func selectionRows(ImGuiContext owner, Selection state, ItemLabel item, int anchor)
+        point storage = _newClipper()
+        if storage == null then throw RuntimeError "Unable to allocate ImGui list clipper" end
+        try
+            auto clipper = ImGuiListClipper(storage)
+            ImGuiListClipper_Begin(clipper, c_int(state.size()), ImGui_GetTextLineHeightWithSpacing())
+            if anchor >= 0 and anchor < state.size() then
+                ImGuiListClipper_IncludeItemByIndex(clipper, c_int(anchor))
+            end
+            while ImGuiListClipper_Step(clipper)
+                for index in range(int(clipper.DisplayStart), int(clipper.DisplayEnd))
+                    string label = ""
+                    self.inCallback = true
+                    try
+                        label = cstring(item(c_int(index)))
+                        if string.indexOf(label, "\n") >= 0 or string.indexOf(label, "\r") >= 0 then
+                            throw ValueError "ImGui selection rows require single-line labels"
+                        end
+                    finally
+                        self.inCallback = false
+                        ImGui_SetCurrentContext(owner)
+                    end
+                    ImGui_PushIDInt(c_int(index))
+                    try
+                        ImGui_SetNextItemSelectionUserData(c_longlong(index))
+                        ImGui_SelectableEx(label, state.contains(index), 0, vec2(0, 0))
+                    finally
+                        ImGui_PopID()
+                    end
+                end
+            end
+        finally
+            _deleteClipper(storage)
+        end
+    end
+
+    func multiSelect(string label, Selection state, ItemLabel item, c_float height=140)
+        self.selectWindow()
+        finite(height)
+        if height <= 0 or height >= 2147483648.0 or cstring(label) == "" then
+            throw ValueError "Expected a list name and positive height"
+        end
+        auto owner = self.makeCurrent()
+        if not ImGui_BeginListBox(label, vec2(0, height)) then return end
+        try
+            c_int flags = ImGuiMultiSelectFlags_ClearOnEscape | ImGuiMultiSelectFlags_ClearOnClickVoid
+            auto start = ImGui_BeginMultiSelectEx(flags, c_int(state.count()), c_int(state.size()))
+            try
+                if start == null then throw RuntimeError "Missing ImGui selection input" end
+                applySelection(state, start)
+                self.selectionRows(owner, state, item, int(start.RangeSrcItem))
+            finally
+                auto finish = ImGui_EndMultiSelect()
+                if finish != null then applySelection(state, finish) end
+            end
+        finally
+            ImGui_EndListBox()
+        end
     end
 
     func sliderInt(string label, c_int value, c_int low, c_int high) as c_int

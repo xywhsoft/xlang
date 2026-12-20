@@ -1,0 +1,35 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    auto state = imgui.Selection(100000)
+    state.setRange(18, 25)
+    state.setRange(21, 27)
+    state.setRange(19, 20, false)
+    assert state.count() == 8 and state.contains(18) and not state.contains(19)
+    state.setAll(true)
+    state.setAll(true)
+    assert state.count() == 100000 and state.contains(99999)
+    state.setAll(false)
+    state.set(90000)
+    int calls = 0
+    imgui.ItemLabel item = func(c_int index) as string
+        calls += 1
+        return "Duplicate"
+    end
+    auto empty = imgui.Selection(0)
+    empty.setAll(true)
+    for frame in range(3)
+        ui.newFrame(640, 480)
+        ui.beginWindow("Stock", 380, 360)
+        ui.multiSelect("Empty", empty, item, 50)
+        int previous = calls
+        ui.multiSelect("In stock", state, item, 90)
+        assert calls > previous and calls < previous + 20
+        ui.endWindow()
+        ui.render()
+    end
+    ui.close()
+    assert empty.count() == 0 and state.count() == 1 and state.contains(90000)
+    println("ImGui clipped selection ok")
+end

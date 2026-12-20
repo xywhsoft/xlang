@@ -54,6 +54,7 @@ OFFLINE = {
         'paste_order': 'Received 订单-2048',
         'preview_size': 'Preview 480 x 270',
         'product_picker': 'Lighting-10042',
+        'shipping_labels': '3 orders, 6 labels',
         'controller_monitor': 'Steering 50%, throttle 75%',
         'widgets': 'ImGui widgets ok',
         'work_note': 'Packing checklist expanded',

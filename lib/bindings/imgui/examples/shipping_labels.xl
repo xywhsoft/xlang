@@ -1,0 +1,32 @@
+import imgui
+
+// Preselect the pending shipments. A desktop host can draw the same list each frame.
+func main(...)
+    array<string> orders = ["A-031", "A-032", "B-119", "C-042", "C-043"]
+    array<int> parcels = [2, 4, 3, 1, 1]
+    auto pending = imgui.Selection(orders.length)
+    pending.setRange(1, 3)
+    pending.set(2, false)
+    pending.set(4)
+    imgui.ItemLabel label = func(c_int row) as string
+        return orders[int(row)] + "  x" + string(parcels[int(row)])
+    end
+    auto ui = imgui.Context()
+    try
+        ui.newFrame(720, 420)
+        if ui.beginWindow("Print shipping labels", 440, 300) then
+            ui.multiSelect("Orders", pending, label)
+            int total = 0
+            for row in range(pending.size())
+                if pending.contains(row) then total += parcels[row] end
+            end
+            string summary = string(pending.count()) + " orders, " + string(total) + " labels"
+            ui.text(summary)
+            println(summary)
+        end
+        ui.endWindow()
+        ui.render()
+    finally
+        ui.close()
+    end
+end

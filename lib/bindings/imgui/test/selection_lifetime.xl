@@ -1,0 +1,68 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    auto other = imgui.Context()
+    auto state = imgui.Selection(6)
+    state.set(1)
+    int errors = 0
+    try
+        auto invalid = imgui.Selection(-1)
+    catch ValueError err
+        errors += 1
+    end
+    try
+        state.setRange(0, 6)
+    catch ValueError err
+        errors += 1
+    end
+    try
+        state.setRange(4, 2)
+    catch ValueError err
+        errors += 1
+    end
+    try
+        state.set(-1)
+    catch ValueError err
+        errors += 1
+    end
+    assert state.count() == 1 and state.contains(1)
+    for mode in range(6)
+        imgui.ItemLabel item = func(c_int index) as string
+            other.makeCurrent()
+            if index == 1 then
+                if mode == 0 then throw ValueError "Missing description" end
+                if mode == 1 then ui.close() end
+                if mode == 2 then ui.endWindow() end
+                if mode == 4 then return "two\nlines" end
+                if mode == 3 then return "bad\0id" end
+            end
+            return string(index)
+        end
+        ui.newFrame(720, 640)
+        ui.beginWindow("Dispatch", 460, 500)
+        try
+            ui.multiSelect("Orders", state, item)
+        catch ValueError err
+            assert mode == 0 or mode == 3 or mode == 4
+            errors += 1
+        catch RuntimeError err
+            assert mode == 1 or mode == 2
+            errors += 1
+        end
+        if mode == 5 then
+            try
+                ui.multiSelect("No rows", state, item, 0)
+            catch ValueError err
+                errors += 1
+            end
+        end
+        ui.text("Recovered")
+        ui.endWindow()
+        ui.render()
+    end
+    assert errors == 10 and state.count() == 1
+    other.close()
+    ui.close()
+    println("ImGui selection recovery ok")
+end

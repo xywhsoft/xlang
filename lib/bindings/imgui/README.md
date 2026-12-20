@@ -184,6 +184,14 @@ the same managed context from a sampler raises `RuntimeError`.
 - 只在 `delivery` 为 true 时更新业务数据。`preview` 表示上一帧确认了该目标。结果保存 `sourceId` 和独立的 `data` 副本，下一帧和关闭上下文后都可读取。
 - 这两个方法负责配对 ImGui 的 Begin 和 End 调用。不要在手写的原生拖放作用域内嵌套调用。这里的拖放只在同一个 ImGui 上下文内生效。
 
+## 批量选择和运单打印
+
+[运单打印](examples/shipping_labels.xl)预选连续三张订单，去掉一张，再补选一张。按包裹数汇总后输出 `3 orders, 6 labels`。范例只绘制预览，不访问打印机。桌面循环应在帧外创建一次 `Selection`，各帧传入同一对象。
+
+- `Selection(n)` 以从 0 开始的行号存储选择。`size()` 返回总行数，`count()` 返回已选数，`contains(i)` 查询行。`set(i)`、`setRange(first, last)` 均默认选中，传入末尾参数 `false` 可取消。区间包含两个端点。越界和逆序在写入前抛出 `ValueError`。`setAll(false)` 清空选择。
+- 在窗口内调用 `ui.multiSelect(label, state, item, height=140)`。普通点击、Ctrl 加选、Shift 连选、Ctrl+A 和 Esc 由 Dear ImGui 处理。控件在绘制前后各消费一次原生请求，调用返回后即可读取选择。回调出错时会还原上下文并结束列表，已应用的输入不会回滚。
+- 行高固定，`item` 只需按行号提供单行标签，可能收到可见区域之外的连选起点。请勿在回调中修改选择、重入当前上下文或调用原生绘制接口。标签可重复，不能包含换行或 NUL。排序或筛选后须按业务主键重建行号映射和选择，并改用新控件 ID，以免沿用旧的连选起点。
+
 ## 可排序的长表格
 
 桌面包的 `examples/replenishment.xl` 展示 2,000 个商品的补货清单。默认按缺货量降序，
