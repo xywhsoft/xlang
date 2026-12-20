@@ -4,6 +4,7 @@
 #include "xlang_xws_client_runtime.h"
 #include "xlang_xws_connection.h"
 #include "xlang_http_call.h"
+#include "xlang_http_upgrade.h"
 
 typedef struct XL6XwsClientConfig {
     XL6XwsConnectionConfig Connection;
@@ -41,6 +42,10 @@ int xl6XwsConnectTakeResponse(XL6XwsConnectAttempt*, xhttpresponse**);
 #define xl6XwsClientResponseDrop xrtHttpResponseDestroy
 #define xl6XwsClientRequestDrop xrtHttpRequestDestroy
 
+int xl6XwsClientAttachTcp(XL6XhttpUpgradeSlot*, const XL6XwsConnectionConfig*, xstrview,
+    const XL6XwsClientHandlers*, const XL6XhttpCallbackOwner*, xwsconn**);
+int xl6XwsClientAttachTls(XL6XhttpUpgradeSlot*, const XL6XwsConnectionConfig*, xstrview,
+    const XL6XwsClientHandlers*, const XL6XhttpCallbackOwner*, xwsconn**);
 int xl6XwsClientConnect(xhttpclient*, xstrview, const XL6XwsClientConfig*, xstrview, XL6XwsClientDone,
     void*, const XL6XhttpCallbackOwner*, const XL6XwsClientHandlers*, const XL6XhttpCallbackOwner*,
     XL6XwsConnectAttempt**);

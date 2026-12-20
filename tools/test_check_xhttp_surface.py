@@ -10,6 +10,32 @@ def check(language, native, names):
 
 
 class SurfaceChecks(unittest.TestCase):
+    def test_owned_views_only_reach_destructors_through_their_policy(self):
+        language = """
+export extern "item*" class Item @lifetime("owned") @policy("itemPolicy")
+    extern "xl6ForeignViewCloseV1" @c_control(0) func close()
+end
+"""
+        code = "void drop(void* p) { xrtDestroy(p); } Descriptor itemPolicy = { .Destroy = drop };"
+        self.assertEqual(check(language, code, ["xrtDestroy"])["xrtDestroy"],
+                         ["Item.close", "itemPolicy", "drop", "xrtDestroy"])
+        for broken in (language.replace("owned", "callback"), language.replace("export ", ""),
+                       language.replace("itemPolicy", "unused"), language.replace("@c_control(0)", ""),
+                       language.replace("xl6ForeignViewCloseV1", "unused")):
+            with self.assertRaisesRegex(ValueError, "unreachable"):
+                check(broken, code, ["xrtDestroy"])
+
+    def test_const_callback_view_preserves_owner(self):
+        language = """
+export extern "const handshake*" class Request @lifetime("callback") extends Handshake
+    extern "makeReply" func reply() as Response
+end
+"""
+        code = "void makeReply(void) { xrtReply(); }"
+        self.assertEqual(check(language, code, ["xrtReply"])["xrtReply"][0], "Request.reply")
+        with self.assertRaisesRegex(ValueError, "unreachable"):
+            check(language.replace("export ", ""), code, ["xrtReply"])
+
     def test_shared_dispatcher_requires_each_public_constructor(self):
         sources = {"src/demo.xl": """
 export class Slot

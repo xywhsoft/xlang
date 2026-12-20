@@ -1,0 +1,165 @@
+import "xhttp-client" as http
+import "xws-client" as websocket
+import "xws" as ws
+from "../examples/loopback_peer.xl" import requestHead, switchProtocol, frame, receive
+from "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+
+func reject(http.HttpUpgradeSlot slot, ws.ConnectionConfig config, bool secure)
+    bool failed = false
+    try
+        if secure then
+            websocket.Client.attachTls(slot, config, "chat.v1")
+        else
+            websocket.Client.attachTcp(slot, config, "chat.v1")
+        end
+    catch Error
+        failed = true
+    end
+    assert failed, "transfer should have been rejected"
+end
+
+func exchange(http.HttpUpgradeSlot slot, ws.ConnectionConfig config, TcpStream? plain, TlsStream? secure)
+    bool encrypted = secure != null
+    // A mismatch must not consume either slot. An invalid configuration
+    // is rejected on the stream's Worker and also leaves the stream intact.
+    reject(slot, config, not encrypted)
+    auto invalid = websocket.Client.defaults()
+    invalid.Connection.SendLimit = c_size(1)
+    reject(slot, invalid.Connection, encrypted)
+    auto wrong = websocket.Client.defaults()
+    wrong.Connection.Role = ws.XWS_ROLE_SERVER
+    reject(slot, wrong.Connection, encrypted)
+
+    auto received = sem(0, 1)
+    auto body = Buffer()
+    ws.MessageData collect = func(ws.ConnectionView connection, ws.MessageDataView part)
+        assert connection.hasTls == encrypted
+        assert connection.hasTcp != encrypted
+        assert body.append(part.copy())
+    end
+    ws.MessageEnd signal = func(ws.ConnectionView connection)
+        assert received.post()
+    end
+    bool failed = false
+    assert failAfter(uint64(0))
+    try
+        if encrypted then
+            websocket.Client.attachTls(slot, config, "chat.v1", null, collect, signal)
+        else
+            websocket.Client.attachTcp(slot, config, "chat.v1", null, collect, signal)
+        end
+    catch MemoryError
+        failed = true
+    finally
+        clearFailure()
+    end
+    assert failed
+
+    auto connection = encrypted ? websocket.Client.attachTls(slot, config, "chat.v1", null, collect, signal) : websocket.Client.attachTcp(slot, config, "chat.v1", null, collect, signal)
+    try
+        reject(slot, config, encrypted)
+        assert slot.takeTcp() == null and slot.takeTls() == null
+        slot.close()
+        assert received.waitTimeout(10000) and body.toBytes() == b"early"
+        assert connection.role == ws.XWS_ROLE_CLIENT and (connection.protocol() ?? "") == "chat.v1"
+        auto send = connection.textRefAsync(b"ready")
+        try
+            assert send.waitFor(10000) == ws.XWAIT_OK
+            send.raiseCause()
+            if plain != null then
+                assert receive(plain, WsOpcode.text) == b"ready"
+            elseif secure != null then
+                assert receive(secure, WsOpcode.text) == b"ready"
+            end
+        finally
+            send.close()
+        end
+    finally
+        connection.abort()
+        connection.close()
+    end
+end
+
+func check(http.HttpClient client, TcpListener listener, TlsServer server, bool encrypted)
+    string url = "ws://127.0.0.1:" + string(listener.localAddress().port) + "/chat"
+    if encrypted then url = "wss://localhost:" + string(server.local().port) + "/chat" end
+    auto config = websocket.Client.defaults()
+    auto request = websocket.Client.prepare(url, config, "chat.v1")
+    auto key = request.header("Sec-WebSocket-Key") ?? b""
+    auto slot = http.HttpUpgradeSlot.open()
+    auto replies = http.HttpCallResponseSlot.open()
+    auto ready = sem(0, 1)
+    auto attempt = client.submit(request, http.HttpClient.callDefaults(),
+        func(http.HttpCallControl call, http.HttpCallCompletion result)
+            assert result.upgraded and result.transferResponse(replies)
+            if encrypted then
+                assert result.transferTls(slot)
+            else
+                assert result.transferTcp(slot)
+            end
+            assert ready.post()
+        end)
+    request.close()
+    TcpStream? plain = null
+    TlsStream? secure = null
+    try
+        auto early = frame(WsOpcode.binary, b"early")
+        if encrypted then
+            auto peer = server.accept(10000)
+            secure = peer
+            auto incoming = Http1TlsTransport(peer).readRequestHead(10000)
+            if incoming == null then throw RuntimeError "missing WSS request" end
+            auto data = switchProtocol(incoming, "chat.v1") + early
+            assert peer.send(data, -1, 10000) == data.length
+        else
+            auto peer = listener.accept(10000)
+            plain = peer
+            assert peer.send(switchProtocol(requestHead(peer), "chat.v1") + early) == NetStatus.ok
+        end
+        assert ready.waitTimeout(10000)
+        auto response = replies.take()
+        if response == null then throw RuntimeError "missing response" end
+        try
+            assert websocket.Client.check(response, key, config, "chat.v1",
+                func(websocket.Handshake handshake) as bool
+                    return (handshake.protocol() ?? "") == "chat.v1" and not handshake.compressed
+                end)
+        finally
+            response.close()
+        end
+        exchange(slot, config.Connection, plain, secure)
+    finally
+        if plain != null then plain.close() end
+        if secure != null then secure.close() end
+        attempt.close()
+        replies.close()
+        slot.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        auto server = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)),
+            lessonServerContext().withProtocols([b"http/1.1"]))
+        auto client = http.HttpClient.openTls(engine, lessonClientContext().withProtocols([b"http/1.1"]))
+        try
+            check(client, listener, server, false)
+            check(client, listener, server, true)
+        finally
+            client.close()
+            server.close()
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xws-client TCP and TLS upgrade, retained early bytes and transfer rollback passed")
+    return 0
+end

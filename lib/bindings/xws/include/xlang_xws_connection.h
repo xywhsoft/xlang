@@ -19,6 +19,15 @@ int xl6XwsWriterWriteTake(XL6XwsWriter*, xvalue*);
 int xl6XwsWriterFinishTake(XL6XwsWriter*, xvalue*);
 int xl6XwsSendTake(xwsconn*, uint8, xvalue*);
 
+int xl6XwsSendRefAsync(xwsconn* connection, uint8 opcode, xvalue* payload, xfuture** output);
+int xl6XwsTextRefAsync(xwsconn* connection, xvalue* payload, xfuture** output);
+int xl6XwsBinaryRefAsync(xwsconn* connection, xvalue* payload, xfuture** output);
+int xl6XwsSendRef(xwsconn* connection, uint8 opcode, xvalue* payload);
+int xl6XwsTextRef(xwsconn* connection, xvalue* payload);
+int xl6XwsBinaryRef(xwsconn* connection, xvalue* payload);
+int xl6XwsWriterWriteRef(XL6XwsWriter* writer, xvalue* payload);
+int xl6XwsWriterFinishRef(XL6XwsWriter* writer, xvalue* payload);
+
 static inline uint32 xl6XwsState(const xwsconn* connection) { return xrtWsConnState(connection); }
 static inline uint32 xl6XwsRole(const xwsconn* connection) { return xrtWsConnRole(connection); }
 static inline int xl6XwsFutureState(const xfuture* future) { return xrtFutureState(future); }

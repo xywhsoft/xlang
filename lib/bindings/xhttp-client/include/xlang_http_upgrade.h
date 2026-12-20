@@ -12,6 +12,12 @@ extern const XL6_ForeignViewDescriptorV1 xl6XhttpUpgradeReadPolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6XhttpUpgradeWritePolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6XhttpUpgradeBytesPolicy;
 
+/* For cooperating protocol adapters. The owner Worker calls consume
+ * synchronously. True transfers the slot's reference, false leaves it
+ * untouched. Neither the function nor its context escapes this call. */
+typedef bool (*XL6XhttpStreamConsumer)(void* stream, void* data);
+bool xl6XhttpUpgradeConsume(XL6XhttpUpgradeSlot*, bool tls, XL6XhttpStreamConsumer, void*);
+
 int xl6XhttpUpgradeSlotOpen(XL6XhttpUpgradeSlot**);
 void xl6XhttpUpgradeSlotDrop(XL6XhttpUpgradeSlot*);
 int xl6XhttpUpgradeSlotTakeTcp(XL6XhttpUpgradeSlot*, xnetstream**);

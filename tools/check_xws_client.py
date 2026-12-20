@@ -9,6 +9,7 @@ from check_xhttp_client import BINDINGS, verify
 
 PEERS = ("xhttp", "xhttp-policy", "xhttp-client", "xws", "xws-client")
 CONTRACTS = {
+    "attach_contract": "xws-client TCP and TLS upgrade, retained early bytes and transfer rollback passed",
     "future_contract": "xws-client sync, Future, shared result, cancellation and failure passed",
     "handshake_contract": "xws-client request cloning, handshake selection and rollback passed",
     "connection_contract": "xws-client WSS handoff, callback scope and clean close passed",
@@ -17,6 +18,7 @@ CONTRACTS = {
     "take_contract": "xws Buffer transfer, rollback and alias reuse passed",
 }
 EXAMPLES = {
+    "attach_upgraded_stream": "chat.v1 ready",
     "verify_upgrade": "tea.v1",
     "connect_with_future": "101 ready",
     "connect_synchronously": "online",

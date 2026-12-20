@@ -1,0 +1,67 @@
+// xl run lib/bindings/xws/examples/send_immutable.xl
+// 预期输出 original replaced。发送期间可以重新赋值，队列会保留提交时的非空 bytes。
+import "xhttp-client" as http
+import "xws-client" as websocket
+import "xws" as ws
+from "../../xws-client/examples/loopback_peer.xl" import requestHead, switchProtocol, receive
+
+func exchange(http.HttpClient client, TcpListener listener)
+    string url = "ws://127.0.0.1:" + string(listener.localAddress().port) + "/bytes"
+    auto pending = websocket.Client.connectAsync(client, url, websocket.Client.defaults(), "bytes.v1")
+    try
+        auto peer = listener.accept(5000)
+        try
+            assert peer.send(switchProtocol(requestHead(peer), "bytes.v1")) == NetStatus.ok
+            assert pending.waitFor(5000) == ws.XWAIT_OK
+            pending.raiseCause()
+            auto result = pending.result()
+            if result == null then throw RuntimeError "no handshake result" end
+            auto connection = result.takeConnection()
+            result.close()
+            if connection == null then throw RuntimeError "connection already taken" end
+            try
+                bytes payload = b"original"
+                auto sent = connection.binaryRefAsync(payload)
+                payload = b"replaced"
+                try
+                    assert sent.waitFor(5000) == ws.XWAIT_OK
+                    sent.raiseCause()
+                    auto delivered = receive(peer, WsOpcode.binary)
+                    assert delivered == b"original" and payload == b"replaced"
+                    println("original replaced")
+                finally
+                    sent.close()
+                end
+            finally
+                connection.abort()
+                connection.close()
+            end
+        finally
+            peer.close()
+        end
+    finally
+        pending.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto httpClient = http.HttpClient.open(engine)
+            try
+                exchange(httpClient, listener)
+            finally
+                httpClient.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

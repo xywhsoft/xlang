@@ -14,6 +14,10 @@ extern const XL6_ForeignViewDescriptorV1 xl6XwsGroupOperationPolicy;
 #define xl6XwsGroupDropConnection xrtWsConnDestroy
 #define xl6XwsGroupDropFuture xrtFutureDestroy
 
+int xl6XwsGroupSendRefAsync(xwsgroup* group, uint8 opcode, xvalue* payload, xwsgroupop** output);
+int xl6XwsGroupTextRefAsync(xwsgroup* group, xvalue* payload, xwsgroupop** output);
+int xl6XwsGroupBinaryRefAsync(xwsgroup* group, xvalue* payload, xwsgroupop** output);
+
 typedef void (*XL6XwsGroupInspect)(ptr, const xwsgroupopresult*);
 typedef void (*XL6XwsGroupInspectMember)(ptr, xwsconn*);
 bool xl6XwsGroupInspectResult(const xwsgroupop*, size_t, XL6XwsGroupInspect, ptr);

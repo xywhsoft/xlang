@@ -1,0 +1,144 @@
+import "xws-client" as websocket
+import "xws" as ws
+import "xws-group" as groups
+from "../../xws-client/examples/loopback_peer.xl" import requestHead, switchProtocol
+import "xhttp-client" as client
+
+extern "xwsOwnershipBenchTicks" @header("ownership_reference.h") @no_raise func ticks() as uint64
+extern "xwsOwnershipBenchFrequency" @header("ownership_reference.h") @no_raise func frequency() as uint64
+extern "xwsOwnershipBenchReference" @header("ownership_reference.h") @no_raise func reference(c_int workload, c_int count, ws.Connection connection, groups.Group group, bytes payload) as int64
+extern "xwsOwnershipBenchStartCounts" @header("ownership_reference.h") @no_raise func startCounts()
+extern "xwsOwnershipBenchPrintCounts" @header("ownership_reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
+
+func language(c_int workload, c_int count, ws.Connection connection, groups.Group group, bytes payload) as int64
+    int64 sum = 0
+    if workload == 0 then
+        for unused in range(int(count))
+            if connection.state == ws.XWS_CONN_CLOSED then sum += 1 end
+        end
+    elseif workload == 1 then
+        for unused in range(int(count))
+            auto copy = connection.retain()
+            sum += 1
+            copy.close()
+        end
+    elseif workload == 2 then
+        for unused in range(int(count))
+            if not connection.compression().Enabled then sum += 1 end
+        end
+    elseif workload == 3 then
+        for unused in range(int(count))
+            if group.count == c_size(0) then sum += 1 end
+        end
+    elseif workload == 4 then
+        for unused in range(int(count))
+            auto copy = group.retain()
+            sum += 1
+            copy.close()
+        end
+    elseif workload == 5 then
+        for unused in range(int(count))
+            auto snapshot = group.snapshot()
+            if snapshot.count == c_size(0) then sum += 1 end
+            snapshot.close()
+        end
+    else
+        for unused in range(int(count))
+            auto operation = workload == 6 ? group.binaryRefAsync(payload) : group.binaryAsync(payload)
+            if operation.waitFor(0) == ws.XWAIT_OK and operation.count == c_size(0) then sum += 1 end
+            operation.close()
+        end
+    end
+    return sum
+end
+
+func run(c_int workload, c_int mode, c_int count, ws.Connection connection, groups.Group group, bytes payload) as int64
+    if mode == 0 then return reference(workload, count, connection, group, payload) end
+    return language(workload, count, connection, group, payload)
+end
+
+func sample(c_int workload, c_int mode, c_int count, ws.Connection connection, groups.Group group, bytes payload, int trial)
+    auto begin = ticks()
+    int64 result = run(workload, mode, count, connection, group, payload)
+    auto elapsed = ticks() - begin
+    assert(result == count)
+    println("sample", workload, mode, trial, count, elapsed, frequency(), result)
+end
+
+func measure(ws.Connection connection, groups.Group group, bytes payload, c_int initial)
+    for workload in range(8)
+        c_int kind = c_int(workload)
+        sample(kind, initial, 1, connection, group, payload, -1)
+        sample(kind, c_int(1 - initial), 1, connection, group, payload, -1)
+        c_int count = c_int(workload >= 6 ? 128 : 1000)
+        for trial in range(7)
+            c_int first = c_int((trial + initial) % 2)
+            sample(kind, first, count, connection, group, payload, trial)
+            sample(kind, c_int(1 - first), count, connection, group, payload, trial)
+        end
+        for mode in range(2)
+            startCounts()
+            int64 result = run(kind, c_int(mode), 128, connection, group, payload)
+            printCounts(kind, c_int(mode), 128)
+            assert(result == 128)
+        end
+    end
+end
+
+func main(...) as int
+    assert arg.length == 2
+    c_int initial = c_int(int(arg[1]))
+    assert initial == 0 or initial == 1
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto http = client.HttpClient.open(engine)
+    try
+        auto url = "ws://127.0.0.1:" + string(listener.localAddress().port) + "/bench"
+        auto pending = websocket.Client.connectAsync(http, url, websocket.Client.defaults(), "bench.v1")
+        try
+            auto peer = listener.accept(10000)
+            try
+                assert peer.send(switchProtocol(requestHead(peer), "bench.v1")) == NetStatus.ok
+                assert pending.waitFor(10000) == client.XWAIT_OK
+                pending.raiseCause()
+            finally
+                peer.close()
+            end
+            auto reply = pending.result()
+            if reply == null then throw RuntimeError "missing WebSocket result" end
+            try
+                auto connection = reply.takeConnection()
+                if connection == null then throw RuntimeError "missing connection" end
+                if connection.state != ws.XWS_CONN_CLOSED then connection.abort() end
+                listener.close()
+                assert http.drain()
+                auto stopped = http.waitAsync()
+                assert stopped.waitFor(10000) == client.XWAIT_OK
+                stopped.close()
+                http.close()
+                engine.close()
+                assert engine.wait(10000)
+                // Stop all transport activity before observing XRT heap counters.
+                assert connection.state == ws.XWS_CONN_CLOSED
+                auto group = groups.Group.open()
+                try
+                    measure(connection, group, b"immutable", initial)
+                finally
+                    group.close()
+                    connection.close()
+                end
+            finally
+                reply.close()
+            end
+        finally
+            pending.close()
+        end
+    finally
+        listener.close()
+        http.close()
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

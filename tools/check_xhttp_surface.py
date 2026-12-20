@@ -15,7 +15,7 @@ PACKAGE = BASELINE.parents[3] / "lib/bindings/xhttp"
 NAME = re.compile(r"\b[A-Za-z_]\w*\b")
 QUOTED = re.compile(r"""(?s)"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""")
 DEFINITION = re.compile(r"\b(\w+)\s*(?:\([^()]*\)|=)\s*$")
-CLASS = re.compile(r'^(export )?(?:extern "\w+\*?" )?class (\w+)')
+CLASS = re.compile(r'^(export )?(?:extern "(?:const )?\w+\*?" )?class (\w+)')
 XL = re.compile(r'\b(?:func|get|set) (\w+)\(')
 EXTERN = re.compile(r'\bextern "(\w+)"')
 
@@ -98,6 +98,7 @@ def entries(sources):
             cls = CLASS.match(line)
             if cls:
                 owner, exported = cls[2], bool(cls[1])
+                policy = re.search(r'@policy\("(\w+)"\)', line) if '@lifetime("owned")' in line else None
                 continue
             if line == "end":
                 owner = body = None
@@ -118,6 +119,10 @@ def entries(sources):
             foreign = EXTERN.search(line)
             if foreign:
                 methods[name].add(foreign[1])
+                # An explicit close dispatches through the registered
+                # descriptor, even if cpp expands away its rollback alias.
+                if owner and policy and foreign[1] == "xl6ForeignViewCloseV1" and "@c_control(0)" in line:
+                    methods[name].add(policy[1])
                 factory = re.search(r"@factory\(\d+,\d+,(\w+)\)", line)
                 if factory:
                     methods[name].add(factory[1])
@@ -153,6 +158,35 @@ WS_CLIENT_ENTRIES = {
     "xrtWsClientResultResponse": "ConnectResult.info",
     "xrtWsClientResultTakeConnection": "ConnectResult.takeConnection",
     "xrtWsClientResultTakeResponse": "ConnectResult.takeResponse",
+}
+
+
+WS_ENTRIES = {
+    "xrtWsConnRef": "Connection.retain",
+    "xrtWsConnDestroy": "Connection.close",
+    "xrtWsConnTcp": "ConnectionView.hasTcp",
+    "xrtWsConnTls": "ConnectionView.hasTls",
+    "xrtWsConnTcpRef": "Connection.withTcp",
+    "xrtWsConnTlsRef": "Connection.withTls",
+    "xrtWsConnWorker": "Connection.withWorker",
+    "xrtWsConnSendRef": "ConnectionView.sendRef",
+    "xrtWsConnTextRef": "ConnectionView.textRef",
+    "xrtWsConnBinaryRef": "ConnectionView.binaryRef",
+    "xrtWsWriterWriteRef": "WriterView.writeRef",
+    "xrtWsWriterFinishRef": "WriterView.finishRef",
+    "xrtWsConnSendRefAsync": "Connection.sendRefAsync",
+    "xrtWsConnTextRefAsync": "Connection.textRefAsync",
+    "xrtWsConnBinaryRefAsync": "Connection.binaryRefAsync",
+}
+
+
+GROUP_ENTRIES = {
+    "xrtWsGroupDestroy": "Group.close",
+    "xrtWsGroupOpDestroy": "GroupOperation.close",
+    "xrtWsGroupSnapshotDestroy": "GroupSnapshot.close",
+    "xrtWsGroupTextRefAsync": "Group.textRefAsync",
+    "xrtWsGroupBinaryRefAsync": "Group.binaryRefAsync",
+    "xrtWsGroupSendRefAsync": "Group.sendRefAsync",
 }
 
 
@@ -218,6 +252,13 @@ def audit(package, sdk, baseline=BASELINE):
         count, peers = 134, (package.parent / "xhttp",)
     elif name == "xhttp-client":
         count, peers = 87, (package.parent / "xhttp", package.parent / "xhttp-policy")
+    elif name == "xws":
+        count, peers = 68, ()
+    elif name == "xws-group":
+        count, peers = 38, (package.parent / "xws",)
+    elif name == "xws-server":
+        count = 14
+        peers = tuple(package.parent / dep for dep in ("xhttp", "xhttp-server", "xws"))
     elif name == "xws-client":
         count = 17
         peers = tuple(package.parent / dep for dep in ("xhttp", "xhttp-policy", "xhttp-client", "xws"))
@@ -235,10 +276,29 @@ def audit(package, sdk, baseline=BASELINE):
         raise ValueError(f"unexpected {name} declaration boundary or count")
     sources = {path: (package / path).read_text("utf8") for path in artifact["xlSources"]}
     code = preprocess(package, artifact, sdk.resolve(), implementation=f"native/{module}.c", peers=peers)
-    required = {"xhttp-client": CLIENT_ENTRIES, "xws-client": WS_CLIENT_ENTRIES}
+    required = {"xhttp-client": CLIENT_ENTRIES, "xws-client": WS_CLIENT_ENTRIES,
+                "xws-group": GROUP_ENTRIES,
+                "xws-server": {"xrtWsServerReply": "RequestHandshakeView.reply"}}
     adapters = {"xrtWsConnect": "xl6XwsClientConnect",
                 "xrtWsConnectRequest": "xl6XwsClientConnectRequest"} if name == "xws-client" else None
-    mapping = trace(sources, code, expected, required.get(name), adapters)
+    if name == "xws":
+        # Only the client can consume an HTTP Upgrade slot. Audit those
+        # two routes independently so its other uses of xws cannot hide
+        # a missing binding in the base package.
+        attach = {"xrtWsConnAttach": "Client.attachTcp", "xrtWsConnAttachTls": "Client.attachTls"}
+        if not attach.keys() <= expected:
+            raise ValueError("missing XWS transport declarations")
+        mapping = trace(sources, code, expected - attach.keys(), WS_ENTRIES)
+        client = package.parent / "xws-client"
+        api = json.loads((client / "xlang.package.json").read_bytes())["artifact"]
+        language = {path: (client / path).read_text("utf8") for path in api["xlSources"]}
+        imports = tuple(package.parent / dep for dep in ("xhttp", "xhttp-policy", "xhttp-client", "xws"))
+        glue = preprocess(client, api, sdk.resolve(), implementation="native/xws_client.c", peers=imports)
+        for symbol, route in trace(language, glue, set(attach), attach).items():
+            mapping[symbol] = ["xws-client", *route]
+        mapping = dict(sorted(mapping.items()))
+    else:
+        mapping = trace(sources, code, expected, required.get(name), adapters)
     return dict(revision=lock["revision"], mapping=mapping, functions=len(mapping),
                 scope="Static source reachability including function references, callbacks and cleanup. "
                       "This does not establish behavior or runtime coverage.")

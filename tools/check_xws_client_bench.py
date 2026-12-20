@@ -15,9 +15,11 @@ from check_xjwt_bench import MODES, summarize
 
 
 WORKLOADS = ("state", "result", "info", "retain", "defaults", "future_info")
+OWNERSHIP = ("connection_state", "connection_retain", "compression", "group_count",
+             "group_retain", "snapshot", "binary_ref", "binary_copy")
 
 
-def bench(xl, out, timeout, linkage=None):
+def bench(xl, out, timeout, linkage=None, *, ownership=False):
     baseline = json.loads(BASELINE.read_bytes())
     package = xl.parent / "extlibs/xws-client"
     ws = package.parent / "xws"
@@ -25,32 +27,46 @@ def bench(xl, out, timeout, linkage=None):
     peer = package.parent / "xhttp"
     policy = package.parent / "xhttp-policy"
     header = package / "vendor/xws-client.h"
-    if sha256(header) != baseline["products"]["xws-client"]["implementationHeader"]["sha256"]:
-        raise ValueError("the installed xws-client implementation differs from the upstream baseline")
     env = dict(os.environ)
     env.pop("XLANG_PACKAGE_PATH", None)
     run_command = partial(run, timeout=timeout)
-    source = Path(__file__).resolve().parents[1] / "lib/bindings/xws-client/bench"
-    flags = [source / "future_workload.xl", source / "future_reference.c", "--inc-path", source,
-             "--inc-path", package / "include", "--inc-path", peer / "include",
-             "--inc-path", policy / "include", "--inc-path", ws / "include", "--inc-path", http / "include"]
+    bindings = Path(__file__).resolve().parents[1] / "lib/bindings"
+    owners = [package, peer, policy, ws, http]
+    if ownership:
+        owners.append(package.parent / "xws-group")
+        source = bindings / "xws-group/bench"
+        prefix, workloads, sizes = "ownership", OWNERSHIP, (1000,) * 6 + (128, 128)
+    else:
+        source = bindings / "xws-client/bench"
+        prefix, workloads, sizes = "future", WORKLOADS, (1000,) * 4 + (5000, 1000)
+    for owner in owners:
+        pinned = baseline["products"][owner.name]["implementationHeader"]["sha256"]
+        if sha256(owner / f"vendor/{owner.name}.h") != pinned:
+            raise ValueError(f"restage {owner.name} from the pinned upstream")
+    workload, reference = source / f"{prefix}_workload.xl", source / f"{prefix}_reference.c"
+    flags = [workload, reference, "--inc-path", source]
+    for owner in owners:
+        flags += ["--inc-path", owner / "include"]
     if linkage:
         flags += ["--native-linkage", linkage]
     out.mkdir(parents=True, exist_ok=False)
-    aot = out / ("xws-client-future.exe" if os.name == "nt" else "xws-client-future")
+    executable = "xws-group-ownership" if ownership else "xws-client-future"
+    aot = out / (executable + (".exe" if os.name == "nt" else ""))
     input_report = out / "aot-input.json"
     run_command([xl, "build", *flags, "--input-report", input_report, "-o", aot], out, env)
     inputs = json.loads(input_report.read_bytes())
     paths = {Path(item["path"]).resolve() for item in inputs["files"]}
     if not inputs["complete"] or inputs.get("XLANG_PACKAGE_PATH") or {header, package / "xlang.package.json"} - paths:
         raise ValueError("the benchmark did not use the pinned default xws-client package")
-    for item in (source / "future_workload.xl", source / "future_reference.c",
-                 source.parent / "examples/loopback_peer.xl"):
+    for item in (workload, reference, bindings / "xws-client/examples/loopback_peer.xl"):
         if item.resolve() not in paths:
             raise ValueError(f"missing benchmark input {item}")
     evidence = {"upstreamRevision": baseline["revision"], "compilerSha256": sha256(xl),
                 "nativeImplementationSha256": sha256(header), "aotSha256": sha256(aot),
                 "aotInputReportSha256": sha256(input_report), "runs": {}}
+    if ownership:
+        evidence["groupImplementationSha256"] = sha256(owners[-1] / "vendor/xws-group.h")
+        evidence["connectionImplementationSha256"] = sha256(ws / "vendor/xws.h")
     standalone = env
     if linkage:
         recorded = {Path(item["path"]).resolve(): item["sha256"].lower() for item in inputs["files"]}
@@ -59,7 +75,7 @@ def bench(xl, out, timeout, linkage=None):
         hashes = {}
         if ENGINE_NAMES.intersection(names):
             raise ValueError(f"unexpected compiler dependency {imports}")
-        for owner in (package, peer, policy, ws, http):
+        for owner in owners:
             providers = artifacts(owner)
             selected = providers[linkage]
             if recorded.get(selected) != sha256(selected) or len(paths.intersection(providers.values())) != 1:
@@ -76,11 +92,11 @@ def bench(xl, out, timeout, linkage=None):
         for first, label in enumerate(MODES):
             name = f"{execution}-{label}-first"
             output = run_command([*command, str(first)], out, standalone if execution == "aot" else env)
-            evidence["runs"][name] = summarize(output, first, workloads=WORKLOADS,
-                                               group_sizes=(1000,) * 4 + (5000, 1000),
-                                               checksums=(1,) * len(WORKLOADS))
+            evidence["runs"][name] = summarize(output, first, workloads=workloads,
+                                               group_sizes=sizes, checksums=(1,) * len(workloads))
             (out / f"{name}.log").write_text(output + "\n", encoding="utf-8")
-            print(f"{name}: 96 timing samples and 12 heap samples verified", flush=True)
+            print(f"{name}: {16 * len(workloads)} timing samples and {2 * len(workloads)} heap samples verified",
+                  flush=True)
     return evidence
 
 
@@ -90,12 +106,14 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--timeout", type=int, default=120)
     parser.add_argument("--native-linkage", choices=("static", "dynamic"))
+    parser.add_argument("--ownership", action="store_true",
+                        help="compare idle connections, group lifetime and immutable byte sends to an empty group")
     args = parser.parse_args()
     if args.timeout <= 0:
         parser.error("--timeout must be positive")
     try:
         out = args.out.resolve()
-        result = bench(args.xl.resolve(), out, args.timeout, args.native_linkage)
+        result = bench(args.xl.resolve(), out, args.timeout, args.native_linkage, ownership=args.ownership)
         report = out / "summary.json"
         report.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         print(report)

@@ -1,0 +1,87 @@
+// xl run lib/bindings/xws-client/examples/attach_upgraded_stream.xl
+// 预期输出 chat.v1 ready。已自行发送 HTTP 握手时，可继续使用同一条连接。
+import "xhttp-client" as http
+import "xws-client" as websocket
+import "xws" as ws
+from "loopback_peer.xl" import requestHead, switchProtocol, receive
+
+func exchange(http.HttpClient client, TcpListener listener)
+    string url = "ws://127.0.0.1:" + string(listener.localAddress().port) + "/chat"
+    auto config = websocket.Client.defaults()
+    auto request = websocket.Client.prepare(url, config, "chat.v1")
+    auto key = request.header("Sec-WebSocket-Key") ?? b""
+    auto replies = http.HttpCallResponseSlot.open()
+    auto streams = http.HttpUpgradeSlot.open()
+    auto ready = sem(0, 1)
+
+    // 回调结束前将响应和已升级的传输分别保存。
+    auto call = client.submit(request, http.HttpClient.callDefaults(),
+        func(http.HttpCallControl control, http.HttpCallCompletion result)
+            assert result.upgraded and result.transferResponse(replies)
+            assert result.transferTcp(streams) and ready.post()
+        end)
+    request.close()
+    try
+        auto peer = listener.accept(5000)
+        try
+            assert peer.send(switchProtocol(requestHead(peer), "chat.v1")) == NetStatus.ok
+            assert ready.waitTimeout(5000)
+
+            // 确认服务端接受原始 Key 和预期子协议，再交给 WebSocket。
+            auto response = replies.take()
+            if response == null then throw RuntimeError "missing response" end
+            try
+                assert websocket.Client.check(response, key, config, "chat.v1",
+                    func(websocket.Handshake answer) as bool
+                        return (answer.protocol() ?? "") == "chat.v1" and not answer.compressed
+                    end)
+            finally
+                response.close()
+            end
+
+            auto connection = websocket.Client.attachTcp(streams, config.Connection, "chat.v1")
+            try
+                auto sent = connection.textAsync("ready")
+                try
+                    assert sent.waitFor(5000) == ws.XWAIT_OK
+                    sent.raiseCause()
+                    assert receive(peer, WsOpcode.text) == b"ready"
+                    println(connection.protocol() ?? "", "ready")
+                finally
+                    sent.close()
+                end
+            finally
+                connection.abort()
+                connection.close()
+            end
+        finally
+            peer.close()
+        end
+    finally
+        call.close()
+        streams.close()
+        replies.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto httpClient = http.HttpClient.open(engine)
+            try
+                exchange(httpClient, listener)
+            finally
+                httpClient.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

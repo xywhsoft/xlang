@@ -9,7 +9,7 @@
     "cSources": ["native/xws_group.c", "native/group.c"],
     "xlSources": ["src/group.xl"],
     "includeDirs": ["include"],
-    "runtimeSymbols": ["xl6NativeHandleAccessBeginV1", "xl6NativeHandleAccessEndV1", "xl6CancellationTokenHandlePolicyV1Get"],
+    "runtimeSymbols": ["xl6NetRefFromBytesV1", "xl6NativeHandleAccessBeginV1", "xl6NativeHandleAccessEndV1", "xl6CancellationTokenHandlePolicyV1Get"],
     "xrtModules": ["XRT_MODULE_SET", "XRT_MODULE_MUTEX"]
   },
   "links": [],

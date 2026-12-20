@@ -23,8 +23,9 @@ def main():
                examples={"group_lifecycle": "0 0 true"})
         verify(xl, out / "loopback", args.source, args.timeout, source_root=package,
                peers=("xhttp", "xhttp-policy", "xhttp-client", "xws", "xws-client", "xws-group"),
-               contracts={"group_contract": "xws-group snapshots, partial broadcast, scoped results and cancellation passed"},
-               examples={"broadcast_over_loopback": "2 ready"}, check_binding=False)
+               contracts={"shared_ref_contract": "xws-group immutable broadcast, empty and partial snapshots passed",
+                          "group_contract": "xws-group snapshots, partial broadcast, scoped results and cancellation passed"},
+               examples={"broadcast_over_loopback": "2 ready", "broadcast_immutable": "2 shared"}, check_binding=False)
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"xws-group verification failed: {error}\n")
     print(out)

@@ -25,4 +25,13 @@ xl run lib/bindings/xws/examples/configure_compressed_connection.xl
 
 `ConnectionView.sendTake` 和 `WriterView.writeTake`、`finishTake` 接管整个非空 `Buffer`。原生受理后，源缓冲区及其别名都变空，可以重新填装。失败和背压保留原来的数据与容量。对于空的最终分片，调用 `finish()`。掩码、TLS 和压缩仍按原生协议路径处理。
 
-原始 TCP/TLS 接管、跨回调的 Writer 生命周期和 `NetBytes` 引用发送的语言接口继续推进。
+## 发送与控制
+
+[主动探测](examples/send_ping.xl)演示在调用线程上发送 Ping 并在对端解析掩码帧。[暂停和恢复](examples/pause_and_resume.xl)演示从消息回调暂停，处理完成后在调用线程恢复。[发送压缩消息](examples/send_compressed.xl)展示协商后发送和对端解压。这些回环程序还需要配套的 `xws-client` 和 HTTP 客户端包。
+
+- 在连接所属 Worker 的消息回调中，可用 `ConnectionView.send`、`ping`、`pong` 和 `sendClose`。在其他线程上用 `Connection` 的异步接口。保留连接请用 `retain()`，每个拥有引用都要分别 `close()`。释放引用不会代替关闭握手。
+- `withTcp`、`withTls` 和 `withWorker` 仅在同步回调内提供观察视图，传输已脱离时不会进入回调。回调期间另外保留底层传输的引用。基础连接的借用视图不能在回调外继续使用。
+- [发送不可变数据](examples/send_immutable.xl)展示 `binaryRefAsync`。非空 `bytes` 可交给 `sendRefAsync`、`textRefAsync` 和 `binaryRefAsync`。Worker 上可使用 `sendRef`、`textRef`、`binaryRef` 或分片的 `writeRef`、`finishRef`。文本按 UTF-8 校验。需要发送空负载时使用普通接口。
+- 引用发送保留原始字节，提交后可以给变量重新赋值。失败或背压会撤销附加引用，成功后由传输负责释放。底层可能因掩码、TLS 等协议要求重新编码。引用接口要求配套的 `xl6NetRefFromBytesV1` 运行时导出。
+
+从已经验证的 HTTP 升级槽接管 TCP/TLS，见 [xws-client](../xws-client/README.md)。任意外部流、跨回调保留 Writer 和直接接收 `NetBytes` 的重载仍未开放。

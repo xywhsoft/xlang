@@ -1,0 +1,74 @@
+// xl run lib/bindings/xws/examples/pause_and_resume.xl
+// 预期输出 two messages。Worker 在第一条消息结束时暂停，主线程处理后恢复读取。
+import "xhttp-client" as http
+import "xws-client" as websocket
+import "xws" as ws
+from "../../xws-client/examples/loopback_peer.xl" import requestHead, switchProtocol, frame
+
+func exchange(http.HttpClient client, TcpListener listener)
+    auto first = sem(0, 1)
+    auto second = sem(0, 1)
+    auto text = Buffer()
+    string url = "ws://127.0.0.1:" + string(listener.localAddress().port) + "/events"
+    auto attempt = websocket.Client.connect(client, url, websocket.Client.defaults(), "flow.v1",
+        null, null,
+        func(ws.ConnectionView connection, ws.MessageDataView part)
+            assert text.append(part.copy())
+        end,
+        func(ws.ConnectionView connection)
+            if text.length == 4 then
+                connection.pause()
+                assert first.post()
+            else
+                assert second.post()
+            end
+        end)
+    try
+        auto peer = listener.accept(5000)
+        try
+            auto response = switchProtocol(requestHead(peer), "flow.v1")
+            assert peer.send(response + frame(WsOpcode.text, b"two ")) == NetStatus.ok
+            assert attempt.waitFor(5000) == ws.XWAIT_OK
+            attempt.raiseCause()
+            auto connection = attempt.takeConnection()
+            if connection == null then throw RuntimeError "handshake failed" end
+            try
+                assert first.waitTimeout(5000) and connection.paused
+                assert peer.send(frame(WsOpcode.text, b"messages")) == NetStatus.ok
+                assert text.text() == "two "
+                assert connection.resume()
+                assert second.waitTimeout(5000)
+                println(text.text())
+            finally
+                connection.abort()
+                connection.close()
+            end
+        finally
+            peer.close()
+        end
+    finally
+        attempt.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto httpClient = http.HttpClient.open(engine)
+            try
+                exchange(httpClient, listener)
+            finally
+                httpClient.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

@@ -1,5 +1,7 @@
 #include "xlang_xws_group.h"
 #include <__xl_runtime/xl6_native_handle.h>
+#include <__xl_runtime/xl6_runtime_export.h>
+#include <__xl_runtime/xl6_net_bytes_abi.h>
 
 static bool destroyGroup(void* raw)
 {
@@ -61,4 +63,39 @@ int xl6XwsGroupWaitForCancel(xwsgroupop* operation, int64 timeout, xvalue* token
     bool ended = xl6NativeHandleAccessEndV1(&access);
     if (primary) xrtSetErrorTake(primary);
     return ended ? result : XWAIT_ERROR;
+}
+
+/* Native acceptance is the transfer point. Do not inspect a transferred
+ * reference, even before returning to xlang: Release may have run inline. */
+int xl6XwsGroupSendRefAsync(xwsgroup* group, uint8 opcode, xvalue* payload, xwsgroupop** output)
+{
+    *output = NULL;
+    xnetref ref;
+    if (!xl6NetRefFromBytesV1(payload, &ref)) return -1;
+    *output = xrtWsGroupSendRefAsync(group, opcode, &ref);
+    if (*output) return 0;
+    ref.Release(ref.Context, ref.Data, ref.Size);
+    return -1;
+}
+
+int xl6XwsGroupTextRefAsync(xwsgroup* group, xvalue* payload, xwsgroupop** output)
+{
+    *output = NULL;
+    xnetref ref;
+    if (!xl6NetRefFromBytesV1(payload, &ref)) return -1;
+    *output = xrtWsGroupTextRefAsync(group, &ref);
+    if (*output) return 0;
+    ref.Release(ref.Context, ref.Data, ref.Size);
+    return -1;
+}
+
+int xl6XwsGroupBinaryRefAsync(xwsgroup* group, xvalue* payload, xwsgroupop** output)
+{
+    *output = NULL;
+    xnetref ref;
+    if (!xl6NetRefFromBytesV1(payload, &ref)) return -1;
+    *output = xrtWsGroupBinaryRefAsync(group, &ref);
+    if (*output) return 0;
+    ref.Release(ref.Context, ref.Data, ref.Size);
+    return -1;
 }

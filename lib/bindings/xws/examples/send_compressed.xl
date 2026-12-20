@@ -1,0 +1,72 @@
+// xl run lib/bindings/xws/examples/send_compressed.xl
+// 预期输出 compressed note。对端按协商结果解压 WebSocket 文本帧。
+import "xhttp-client" as http
+import "xws-client" as websocket
+import "xws" as ws
+from "../../xws-client/examples/loopback_peer.xl" import requestHead, receive
+
+func exchange(http.HttpClient client, TcpListener listener)
+    auto config = websocket.Client.defaults()
+    config.EnableDeflate = true
+    config.RequireDeflate = true
+    string url = "ws://127.0.0.1:" + string(listener.localAddress().port) + "/note"
+    auto attempt = websocket.Client.connect(client, url, config)
+    try
+        auto peer = listener.accept(5000)
+        try
+            auto upgrade = WsUpgrade.server(requestHead(peer), WsServerOptions("", true))
+            auto deflate = upgrade.deflateResponse()
+            if deflate == null then throw RuntimeError "compression was not negotiated" end
+            assert peer.send(Http1.responseHead(101, "Switching Protocols", upgrade.headers())) == NetStatus.ok
+            assert attempt.waitFor(5000) == ws.XWAIT_OK
+            attempt.raiseCause()
+            auto connection = attempt.takeConnection()
+            if connection == null then throw RuntimeError "no connection" end
+            try
+                assert connection.compression().Enabled
+                auto sent = connection.textCompressedAsync("compressed note")
+                try
+                    assert sent.waitFor(5000) == ws.XWAIT_OK
+                    sent.raiseCause()
+                finally
+                    sent.close()
+                end
+                auto inflater = WsInflater(WsInflaterConfig().withDirection(deflate.direction(WsRole.server, false)))
+                auto output = Buffer()
+                inflater.begin()
+                inflater.writeInto(receive(peer, WsOpcode.text, true, true), output)
+                inflater.endInto(output)
+                println(output.text())
+            finally
+                connection.abort()
+                connection.close()
+            end
+        finally
+            peer.close()
+        end
+    finally
+        attempt.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto httpClient = http.HttpClient.open(engine)
+            try
+                exchange(httpClient, listener)
+            finally
+                httpClient.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

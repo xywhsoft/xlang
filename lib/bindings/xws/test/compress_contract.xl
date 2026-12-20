@@ -1,0 +1,103 @@
+import "xhttp-client" as http
+import "xws-client" as websocket
+import "xws" as ws
+from "../../xws-client/examples/loopback_peer.xl" import requestHead, receive, frame
+
+func complete(ws.ConnectionFuture pending)
+    try
+        assert pending.waitFor(5000) == ws.XWAIT_OK
+        pending.raiseCause()
+        assert pending.state == ws.XFUTURE_RESOLVED
+    finally
+        pending.close()
+    end
+end
+
+func inflateOne(TcpStream peer, WsInflater inflater, WsOpcode opcode) as bytes
+    auto output = Buffer()
+    inflater.begin()
+    inflater.writeInto(receive(peer, opcode, true, true), output)
+    inflater.endInto(output)
+    return output.toBytes()
+end
+
+func exercise(http.HttpClient client, TcpListener listener)
+    string url = "ws://127.0.0.1:" + string(listener.localAddress().port) + "/compress"
+    auto config = websocket.Client.defaults()
+    config.EnableDeflate = true
+    config.RequireDeflate = true
+    auto seen = sem(0, 1)
+    auto attempt = websocket.Client.connect(client, url, config, "", null, null, null,
+        func(ws.ConnectionView view)
+            assert view.sendCompressed(ws.XWS_OPCODE_TEXT, b"general") == ws.XNET_RESULT_OK
+            assert view.textCompressed("message") == ws.XNET_RESULT_OK
+            assert view.binaryCompressed(b"\x00bytes") == ws.XNET_RESULT_OK
+            view.withTextCompressedWriter(func(ws.WriterView writer)
+                assert writer.finish(b"one") == ws.XNET_RESULT_OK and writer.finished
+            end)
+            view.withBinaryCompressedWriter(func(ws.WriterView writer)
+                assert writer.finish(b"two") == ws.XNET_RESULT_OK and writer.finished
+            end)
+            assert seen.post()
+        end)
+    try
+        auto peer = listener.accept(5000)
+        try
+            auto upgrade = WsUpgrade.server(requestHead(peer), WsServerOptions("", true))
+            auto deflate = upgrade.deflateResponse()
+            if deflate == null then throw RuntimeError "expected compression" end
+            auto response = Http1.responseHead(101, "Switching Protocols", upgrade.headers())
+            assert peer.send(response + frame(WsOpcode.binary, b"go")) == NetStatus.ok
+            assert attempt.waitFor(5000) == ws.XWAIT_OK
+            attempt.raiseCause()
+            auto connection = attempt.takeConnection()
+            if connection == null then throw RuntimeError "missing connection" end
+            try
+                assert seen.waitTimeout(5000)
+                assert connection.compression().Enabled
+                auto inflater = WsInflater(WsInflaterConfig().withDirection(deflate.direction(WsRole.server, false)))
+                assert inflateOne(peer, inflater, WsOpcode.text) == b"general"
+                assert inflateOne(peer, inflater, WsOpcode.text) == b"message"
+                assert inflateOne(peer, inflater, WsOpcode.binary) == b"\x00bytes"
+                assert inflateOne(peer, inflater, WsOpcode.text) == b"one"
+                assert inflateOne(peer, inflater, WsOpcode.binary) == b"two"
+                complete(connection.sendCompressedAsync(ws.XWS_OPCODE_BINARY, b"general"))
+                complete(connection.textCompressedAsync("message"))
+                complete(connection.binaryCompressedAsync(b"\x00bytes"))
+                assert inflateOne(peer, inflater, WsOpcode.binary) == b"general"
+                assert inflateOne(peer, inflater, WsOpcode.text) == b"message"
+                assert inflateOne(peer, inflater, WsOpcode.binary) == b"\x00bytes"
+            finally
+                connection.abort()
+                connection.close()
+            end
+        finally
+            peer.close()
+        end
+    finally
+        attempt.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto httpClient = http.HttpClient.open(engine)
+            try
+                exercise(httpClient, listener)
+            finally
+                httpClient.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xws compressed direct, async and writer messages passed")
+    return 0
+end

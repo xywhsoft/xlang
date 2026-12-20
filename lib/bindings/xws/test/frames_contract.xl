@@ -1,0 +1,164 @@
+import "xhttp-client" as http
+import "xws-client" as websocket
+import "xws" as ws
+from "../../xws-client/examples/loopback_peer.xl" import requestHead, switchProtocol, frame, receive
+
+func complete(ws.ConnectionFuture operation)
+    try
+        assert operation.waitFor(5000) == ws.XWAIT_OK
+        operation.raiseCause()
+        assert operation.state == ws.XFUTURE_RESOLVED
+    finally
+        operation.close()
+    end
+end
+
+func direct(ws.ConnectionView view)
+    assert view.hasTcp and not view.hasTls
+    auto owned = view.retain()
+    try
+        assert owned.withWorker(func(ws.WorkerView worker) as bool
+            return worker.current and worker.index < c_uint(2)
+        end)
+    finally
+        owned.close()
+    end
+    assert view.ping(b"a") == ws.XNET_RESULT_OK
+    assert view.pong(b"b") == ws.XNET_RESULT_OK
+    assert view.send(ws.XWS_OPCODE_TEXT, b"c") == ws.XNET_RESULT_OK
+    auto text = Buffer(b"hello")
+    auto binary = Buffer(b"world")
+    assert view.textTake(text) == ws.XNET_RESULT_OK
+    assert view.binaryTake(binary) == ws.XNET_RESULT_OK
+    assert text.length == 0 and binary.length == 0
+    view.withTextWriter(func(ws.WriterView writer)
+        assert not writer.finished
+        assert writer.finish(b"last") == ws.XNET_RESULT_OK and writer.finished
+    end)
+    view.withBinaryWriter(func(ws.WriterView writer)
+        assert writer.finish(b"bytes") == ws.XNET_RESULT_OK and writer.finished
+    end)
+end
+
+class Observation
+    int count = 0
+    sem signal = sem(0, 2)
+    ws.TcpView? expired = null
+end
+
+func exercise(http.HttpClient client, TcpListener listener)
+    auto observed = Observation()
+    string url = "ws://127.0.0.1:" + string(listener.localAddress().port) + "/control"
+    auto attempt = websocket.Client.connect(client, url, websocket.Client.defaults(), "frames.v1",
+        null, null, null,
+        func(ws.ConnectionView view)
+            observed.count += 1
+            if observed.count == 1 then
+                direct(view)
+                view.pause()
+            else
+                assert view.sendClose(ws.XWS_CLOSE_NORMAL, "done") == ws.XNET_RESULT_OK
+            end
+            auto finished = observed.signal
+            assert finished.post()
+        end)
+    try
+        auto peer = listener.accept(5000)
+        try
+            auto head = requestHead(peer)
+            assert peer.send(switchProtocol(head, "frames.v1") + frame(WsOpcode.binary, b"one")) == NetStatus.ok
+            assert attempt.waitFor(5000) == ws.XWAIT_OK
+            attempt.raiseCause()
+            auto initial = attempt.takeConnection()
+            if initial == null then throw RuntimeError "missing TCP connection" end
+            auto connection = initial.retain()
+            initial.close()
+            try
+                auto finished = observed.signal
+                assert finished.waitTimeout(5000)
+                assert connection.valid and connection.paused
+                assert not connection.compression().Enabled
+                assert connection.withWorker(func(ws.WorkerView worker) as bool
+                    return not worker.current
+                end)
+                assert connection.withTcp(func(ws.TcpView stream) as bool
+                    observed.expired = stream
+                    return stream.state == http.XHTTP_TCP_OPEN
+                end)
+                assert not connection.withTls(func(ws.TlsView stream) as bool
+                    throw RuntimeError "unexpected TLS"
+                end)
+                auto expired = observed.expired
+                bool rejected = false
+                if expired != null then
+                    try
+                        auto bad = expired.available
+                    catch Error
+                        rejected = true
+                    end
+                end
+                assert rejected
+                assert receive(peer, WsOpcode.ping) == b"a"
+                assert receive(peer, WsOpcode.pong) == b"b"
+                assert receive(peer, WsOpcode.text) == b"c"
+                assert receive(peer, WsOpcode.text) == b"hello"
+                assert receive(peer, WsOpcode.binary) == b"world"
+                assert receive(peer, WsOpcode.text) == b"last"
+                assert receive(peer, WsOpcode.binary) == b"bytes"
+                assert connection.writable > c_size(0)
+                complete(connection.pingAsync(b"check"))
+                complete(connection.pongAsync(b"ok"))
+                complete(connection.sendAsync(ws.XWS_OPCODE_BINARY, b"async"))
+                assert receive(peer, WsOpcode.ping) == b"check"
+                assert receive(peer, WsOpcode.pong) == b"ok"
+                assert receive(peer, WsOpcode.binary) == b"async"
+                assert peer.send(frame(WsOpcode.text, b"two")) == NetStatus.ok
+                assert connection.paused and observed.count == 1
+                connection.pause()
+                assert connection.resume()
+                assert finished.waitTimeout(5000)
+                auto close = receive(peer, WsOpcode.close)
+                assert close == b"\x03\xe8done"
+                assert peer.send(frame(WsOpcode.close, close)) == NetStatus.ok
+                complete(connection.waitAsync(ws.XWS_CONN_WAIT_CLOSE))
+                assert connection.withCloseInfo(func(ws.CloseView info) as bool
+                    return info.localCode == ws.XWS_CLOSE_NORMAL and info.remoteCode == ws.XWS_CLOSE_NORMAL and info.reason() == "done"
+                end)
+                assert connection.pending == c_size(0)
+                assert not connection.withWorker(func(ws.WorkerView worker) as bool
+                    throw RuntimeError "detached connection has no live Worker"
+                end)
+            finally
+                if connection.state != ws.XWS_CONN_CLOSED then connection.abort() end
+                connection.close()
+            end
+        finally
+            peer.close()
+        end
+    finally
+        attempt.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto httpClient = http.HttpClient.open(engine)
+            try
+                exercise(httpClient, listener)
+            finally
+                httpClient.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xws control frames, transport observations, flow control and close passed")
+    return 0
+end

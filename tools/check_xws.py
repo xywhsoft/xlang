@@ -7,12 +7,28 @@ import subprocess
 from check_xhttp_client import BINDINGS, verify
 
 
+PEERS = ("xhttp", "xhttp-policy", "xhttp-client", "xws", "xws-client")
+FRAME_CONTRACTS = {
+    "ref_contract": "xws immutable bytes, caller replacement, fragment retry and early release passed",
+    "frames_contract": "xws control frames, transport observations, flow control and close passed",
+    "compress_contract": "xws compressed direct, async and writer messages passed",
+}
+FRAME_LESSONS = {
+    "send_immutable": "original replaced",
+    "send_ping": "ping received",
+    "pause_and_resume": "two messages",
+    "send_compressed": "compressed note",
+}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--xl", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--source", action="store_true")
     parser.add_argument("--timeout", type=int, default=120)
+    parser.add_argument("--frames", action="store_true",
+                        help="also exercise loopback frames with xws-client and its HTTP dependencies")
     args = parser.parse_args()
     try:
         verify(args.xl.resolve(), args.out.resolve(), args.source, args.timeout,
@@ -21,6 +37,10 @@ def main():
                           "config_failures": "xws invalid budgets and allocation-free validation passed"},
                examples={"configure_connection": "client 65536 16384 5000",
                          "configure_compressed_connection": "deflate 12 65536"})
+        if args.frames:
+            verify(args.xl.resolve(), args.out.resolve() / "frames", args.source, args.timeout,
+                   source_root=BINDINGS / "xws", peers=PEERS, contracts=FRAME_CONTRACTS,
+                   examples=FRAME_LESSONS, check_binding=False)
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"xws verification failed: {error}\n")
     print(args.out / "report.json")

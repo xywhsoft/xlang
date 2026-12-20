@@ -1,0 +1,84 @@
+import concurrent
+import "xhttp-client" as http
+import "xws" as ws
+import "xws-group" as groups
+from "../examples/loopback_members.xl" import LoopbackMember, connectMember
+
+func exercise(LoopbackMember first, LoopbackMember second)
+    auto group = groups.Group.open()
+    try
+        bytes item = b"ok"
+        bool refused = false
+        try
+            group.textRefAsync(b"")
+        catch Error
+            refused = true
+        end
+        assert refused
+        auto empty = group.binaryRefAsync(item)
+        try
+            assert empty.waitFor(0) == ws.XWAIT_OK and empty.count == c_size(0)
+        finally
+            empty.close()
+        end
+        group.add(first.connection)
+        group.add(second.connection)
+        auto both = group.sendRefAsync(ws.XWS_OPCODE_TEXT, item)
+        item = b"next"
+        try
+            assert both.waitFor(5000) == ws.XWAIT_OK and both.accepted == c_size(2)
+            assert first.receiveFrame(WsOpcode.text) == b"ok"
+            assert second.receiveFrame(WsOpcode.text) == b"ok"
+        finally
+            both.close()
+        end
+        auto partial = group.textRefAsync(item)
+        try
+            assert partial.waitFor(5000) == ws.XWAIT_OK
+            assert partial.accepted == c_size(1) and partial.rejected == c_size(1)
+            assert first.receiveFrame(WsOpcode.text) == item
+        finally
+            partial.close()
+        end
+        auto binary = group.binaryRefAsync(b"\x00\xff")
+        binary.close()
+        assert group.clear() == c_size(2)
+        assert first.receiveFrame(WsOpcode.binary) == b"\x00\xff"
+        assert second.receiveFrame(WsOpcode.binary) == b"\x00\xff"
+    finally
+        group.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto client = http.HttpClient.open(engine)
+            try
+                auto first = connectMember(client, listener, "one")
+                try
+                    auto second = connectMember(client, listener, "two", c_size(2))
+                    try
+                        exercise(first, second)
+                    finally
+                        second.close()
+                    end
+                finally
+                    first.close()
+                end
+            finally
+                client.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xws-group immutable broadcast, empty and partial snapshots passed")
+    return 0
+end

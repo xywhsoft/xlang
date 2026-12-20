@@ -45,3 +45,14 @@ xl run lib/bindings/xws-client/examples/connect_synchronously.xl
 - 取走的连接和响应需要调用者各自关闭。未取走的对象由最后一个结果引用释放，Future 自身也会持有结果。
 
 [性能范例](bench/future_workload.xl)在关闭网络引擎后，比较 Future 状态、结果获取、状态快照、结果保留和配置初始化。配套的 [C 对照](bench/future_reference.c) 和 [运行工具](../../../tools/check_xws_client_bench.py) 会核对两种执行顺序、静态与动态包选择、输出和堆计数。
+
+## 接管已经验证的 HTTP 升级
+
+[沿用握手连接](examples/attach_upgraded_stream.xl)演示自行发起 HTTP 请求、核对响应，再沿用同一连接发送消息。常规连接可以直接使用 `Client.connect`。
+
+1. 用 `Client.prepare` 准备请求，保存 Key。调用 HTTP 客户端的 `submit`，在完成回调中将响应送入 `HttpCallResponseSlot`，将传输送入 `HttpUpgradeSlot`。
+2. 取出响应，并用原 Key、协议列表和选项调用 `Client.check`。确认服务端的选择后，将协商结果填入客户端角色的 `ws.ConnectionConfig`。范例要求子协议为 `chat.v1` 且未启用压缩。
+3. 对普通连接调用 `Client.attachTcp`，对加密连接调用 `Client.attachTls`。两个入口都接受可选的消息和关闭回调。接管只处理流，调用前必须完成握手校验。
+4. 创建失败后原流仍在槽内，成功后只有连接持有该传输。若接管成功后语言句柄构造失败，适配器将中止连接。成功后使用标准的 `ws.Connection` 接口。关闭未取走传输的槽会中止该传输。
+
+接管在传输所属 Worker 上执行。普通线程等待创建完成，同引擎的其他 Worker 不能阻塞等候。消息可能先于发起线程取得返回值到达。参见[早到帧和失败回滚测试](test/attach_contract.xl)。

@@ -37,6 +37,7 @@ func checkTls(http.HttpClient client, TlsServer listener)
         end,
         func(ws.ConnectionView connection, ws.MessageView info)
             assert state.completed.load() == 1
+            assert connection.hasTls and not connection.hasTcp
             assert connection.role == ws.XWS_ROLE_CLIENT and info.opcode == ws.XWS_OPCODE_BINARY
             assert info.payloadSize == uint64(3)
             state.begun.fetchAdd(1)
@@ -79,6 +80,12 @@ func checkTls(http.HttpClient client, TlsServer listener)
             response.close()
             try
                 assert (connection.protocol() ?? "") == "telemetry.v1" and received.waitTimeout(5000)
+                assert connection.withTls(func(ws.TlsView tlsStream) as bool
+                    return tlsStream.state == http.XHTTP_TLS_OPEN
+                end)
+                assert not connection.withTcp(func(ws.TcpView stream) as bool
+                    throw RuntimeError "unexpected plain transport"
+                end)
                 assert state.begun.load() == 1 and state.ended.load() == 1 and state.body.toBytes() == b"one"
                 auto expired = state.expired
                 bool rejected = false

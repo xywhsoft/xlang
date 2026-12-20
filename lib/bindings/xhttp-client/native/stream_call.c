@@ -11,14 +11,21 @@ typedef struct StreamStart {
     xhttp1exchange* Exchange;
     const xhttp1callconfig* Config;
     xhttp1callevents Events;
+    bool Tls;
+    xhttp1call* Call;
+} StreamStart;
+
+typedef struct StreamTransfer {
     XL6XhttpUpgradeSlot* Slot;
     void* Stream;
     bool Tls;
-    xhttp1call* Call;
+    XL6XhttpStreamConsumer Consume;
+    void* Data;
+    bool Accepted;
     xerror* Error;
     xevent Ready;
     xatomic32 Returned;
-} StreamStart;
+} StreamTransfer;
 
 static void releaseStreamHandlers(StreamCallbacks* bridge)
 {
@@ -50,30 +57,36 @@ static void streamDone(xhttp1call* call, const xhttp1callresult* result, void* o
     releaseStreamHandlers(bridge);
 }
 
-/* This is the only place where the transport and exchange change owners.
- * No user callback can run until this worker returns to its event loop. */
-static void startOnWorker(StreamStart* start)
+static bool startCall(void* stream, void* opaque)
 {
+    StreamStart* start = opaque;
     if (start->Tls)
-        start->Call = xrtHttp1CallTls(start->Stream, start->Exchange, start->Config, &start->Events);
+        start->Call = xrtHttp1CallTls(stream, start->Exchange, start->Config, &start->Events);
     else
-        start->Call = xrtHttp1CallTcp(start->Stream, start->Exchange, start->Config, &start->Events);
-    if (start->Call) xl6XhttpSlotPublish(start->Slot, start->Tls, NULL);
+        start->Call = xrtHttp1CallTcp(stream, start->Exchange, start->Config, &start->Events);
+    return start->Call != NULL;
+}
+
+/* Publish the transfer before the Worker may deliver the next event. */
+static void startOnWorker(StreamTransfer* start)
+{
+    start->Accepted = start->Consume(start->Stream, start->Data);
+    if (start->Accepted) xl6XhttpSlotPublish(start->Slot, start->Tls, NULL);
 }
 
 static void postedStart(xnetworker* worker, void* opaque)
 {
     (void)worker;
-    StreamStart* start = opaque;
+    StreamTransfer* start = opaque;
     xerror* prior = xrtTakeError();
     startOnWorker(start);
-    if (!start->Call) start->Error = xrtTakeError();
+    if (!start->Accepted) start->Error = xrtTakeError();
     xrtSetErrorTake(prior);
     (void)xrtEventSet(&start->Ready);
     xrtAtomic32Store(&start->Returned, 1, XMEMORY_RELEASE);
 }
 
-static void submitToWorker(StreamStart* start)
+static void submitToWorker(StreamTransfer* start)
 {
     xnetstream* raw = start->Tls ? xrtTlsStreamTransport(start->Stream) : start->Stream;
     xnetworker* worker = raw ? xrtNetStreamWorker(raw) : NULL;
@@ -102,15 +115,33 @@ static void submitToWorker(StreamStart* start)
     if (start->Error) xrtSetErrorTake(start->Error);
 }
 
+bool xl6XhttpUpgradeConsume(XL6XhttpUpgradeSlot* slot, bool tls, XL6XhttpStreamConsumer consume, void* data)
+{
+    if (!slot || !consume) {
+        xrtSetErrorKind(XERR_ARGUMENT);
+        return false;
+    }
+    StreamTransfer transfer = {.Slot = slot, .Tls = tls, .Consume = consume, .Data = data};
+    transfer.Stream = xl6XhttpSlotReserve(slot, tls);
+    if (!transfer.Stream) {
+        xrtSetErrorKind(XERR_STATE);
+        return false;
+    }
+    submitToWorker(&transfer);
+    if (!transfer.Accepted) xl6XhttpSlotPublish(slot, tls, transfer.Stream);
+    return transfer.Accepted;
+}
+
 static int beginStreamCall(XL6XhttpUpgradeSlot* slot, const xhttprequest* request,
     const xhttp1callconfig* config, const xhttp1exchangeconfig* exchangeConfig,
     const XL6XhttpStreamHandlers* handlers, const XL6XhttpCallbackOwner* owner,
     xhttp1call** output, bool tls)
 {
     *output = NULL;
-    StreamStart start = {.Slot = slot, .Tls = tls, .Config = config};
-    start.Stream = xl6XhttpSlotReserve(slot, tls);
-    if (!start.Stream) {
+    StreamStart start = {.Tls = tls, .Config = config};
+    StreamTransfer transfer = {.Slot = slot, .Tls = tls, .Consume = startCall, .Data = &start};
+    transfer.Stream = xl6XhttpSlotReserve(slot, tls);
+    if (!transfer.Stream) {
         xrtSetErrorKind(XERR_STATE);
         return -1;
     }
@@ -127,7 +158,7 @@ static int beginStreamCall(XL6XhttpUpgradeSlot* slot, const xhttprequest* reques
                 start.Events.Done = streamDone;
                 if (handlers->Progress) start.Events.Progress = streamProgress;
                 start.Events.Data = bridge;
-                submitToWorker(&start);
+                submitToWorker(&transfer);
             }
         }
     }
@@ -136,7 +167,7 @@ static int beginStreamCall(XL6XhttpUpgradeSlot* slot, const xhttprequest* reques
         return 0;
     }
     xerror* cause = xrtTakeError();
-    xl6XhttpSlotPublish(slot, tls, start.Stream);
+    xl6XhttpSlotPublish(slot, tls, transfer.Stream);
     xrtHttp1ExchangeDestroy(start.Exchange);
     if (bridge) releaseStreamHandlers(bridge);
     if (cause) xrtSetErrorTake(cause);

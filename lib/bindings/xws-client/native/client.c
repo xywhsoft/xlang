@@ -135,6 +135,92 @@ static void closeConnection(xwsconn* connection, const xwsconnclose* close, void
     if (!result.ok) xl6CallbackFailureRecordV1(result);
 }
 
+/* Attach and ordinary Connect share message dispatch, callback error
+ * handling and the final Close handoff. Each installed stream owns one
+ * reference until Close, including when it closes before attach returns. */
+static bool wantsEvents(const XL6XwsClientHandlers* handlers)
+{
+    return handlers->MessageBegin || handlers->MessageData || handlers->MessageEnd || handlers->Close;
+}
+
+static bool prepareEvents(ClientCallbacks* callbacks, const XL6XwsClientHandlers* handlers,
+    const XL6XhttpCallbackOwner* owner, xwsconnevents* events)
+{
+    if (!owner->Hold(owner->reference.Data)) return false;
+    callbacks->HasEvents = true;
+    callbacks->Events = *handlers;
+    callbacks->EventOwner = *owner;
+    *events = (xwsconnevents){.MessageBegin = handlers->MessageBegin ? messageBegin : NULL,
+        .MessageData = handlers->MessageData ? messageData : NULL,
+        .MessageEnd = handlers->MessageEnd ? messageEnd : NULL, .Close = closeConnection};
+    return true;
+}
+
+typedef struct Attach {
+    xwsconnconfig Config;
+    xwsconnevents Events;
+    ClientCallbacks* Callbacks;
+    xwsconn* Connection;
+} Attach;
+
+static bool takeTcp(void* stream, void* data)
+{
+    Attach* start = data;
+    start->Connection = xrtWsConnAttach(stream, &start->Config,
+        start->Callbacks ? &start->Events : NULL, start->Callbacks);
+    return start->Connection != NULL;
+}
+
+static bool takeTls(void* stream, void* data)
+{
+    Attach* start = data;
+    start->Connection = xrtWsConnAttachTls(stream, &start->Config,
+        start->Callbacks ? &start->Events : NULL, start->Callbacks);
+    return start->Connection != NULL;
+}
+
+static int attach(XL6XhttpUpgradeSlot* slot, const XL6XwsConnectionConfig* config, xstrview protocol,
+    const XL6XwsClientHandlers* handlers, const XL6XhttpCallbackOwner* owner, xwsconn** output,
+    bool tls, XL6XhttpStreamConsumer consume)
+{
+    *output = NULL;
+    if (config->Role != XWS_ROLE_CLIENT) {
+        xrtSetErrorKind(XERR_ARGUMENT);
+        return -1;
+    }
+    Attach start = {.Config = xl6XwsNativeConfig(config, protocol)};
+    if (wantsEvents(handlers)) {
+        start.Callbacks = xrtCalloc(1, sizeof(*start.Callbacks));
+        if (!start.Callbacks) return -1;
+        start.Callbacks->References = 1;
+        if (!prepareEvents(start.Callbacks, handlers, owner, &start.Events)) {
+            releaseCallbacks(start.Callbacks);
+            return -1;
+        }
+    }
+    if (!xl6XhttpUpgradeConsume(slot, tls, consume, &start)) {
+        xerror* cause = xrtTakeError();
+        if (start.Callbacks) dropEvents(start.Callbacks);
+        if (cause) xrtSetErrorTake(cause);
+        else xrtSetErrorKind(XERR_STATE);
+        return -1;
+    }
+    *output = start.Connection;
+    return 0;
+}
+
+int xl6XwsClientAttachTcp(XL6XhttpUpgradeSlot* slot, const XL6XwsConnectionConfig* config, xstrview protocol,
+    const XL6XwsClientHandlers* handlers, const XL6XhttpCallbackOwner* owner, xwsconn** output)
+{
+    return attach(slot, config, protocol, handlers, owner, output, false, takeTcp);
+}
+
+int xl6XwsClientAttachTls(XL6XhttpUpgradeSlot* slot, const XL6XwsConnectionConfig* config, xstrview protocol,
+    const XL6XwsClientHandlers* handlers, const XL6XhttpCallbackOwner* owner, xwsconn** output)
+{
+    return attach(slot, config, protocol, handlers, owner, output, true, takeTls);
+}
+
 static void connectDone(xhttpcall* call, xnetresult status, xwsconn* connection, xhttpresponse* response,
     const xerror* error, void* data)
 {
@@ -195,9 +281,8 @@ static int connect(xhttpclient* client, xstrview url, const xhttprequest* reques
     callbacks->DoneData = doneData;
     if (done) callbacks->DoneOwner = *doneOwner;
     xwsconnevents events = {0};
-    callbacks->HasEvents = handlers->MessageBegin || handlers->MessageData || handlers->MessageEnd || handlers->Close;
-    if (callbacks->HasEvents) {
-        if (!eventOwner->Hold(eventOwner->reference.Data)) {
+    if (wantsEvents(handlers)) {
+        if (!prepareEvents(callbacks, handlers, eventOwner, &events)) {
             xerror* primary = xrtTakeError();
             if (done) (void)doneOwner->Drop(doneOwner->reference.Data);
             releaseCallbacks(callbacks);
@@ -206,11 +291,6 @@ static int connect(xhttpclient* client, xstrview url, const xhttprequest* reques
             return -1;
         }
         callbacks->References = 2;
-        callbacks->Events = *handlers;
-        callbacks->EventOwner = *eventOwner;
-        events = (xwsconnevents){.MessageBegin = handlers->MessageBegin ? messageBegin : NULL,
-            .MessageData = handlers->MessageData ? messageData : NULL,
-            .MessageEnd = handlers->MessageEnd ? messageEnd : NULL, .Close = closeConnection};
     }
 
     xwsclientconfig native = xl6XwsClientOptions(config, protocols);

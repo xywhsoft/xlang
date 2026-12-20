@@ -17,8 +17,55 @@ export const c_int XFUTURE_RESOLVED = 1
 
 extern "xl6XwsFutureDrop" @header("xlang_xws_connection.h") @no_raise @nonblocking @c_result("local_drop") func _dropWsFuture(ConnectionFuture future)
 
-export extern "xwsconn*" class Connection @header("xlang_xws_connection.h") @lifetime("owned") @policy("xl6XwsConnectionPolicy")
+export extern "XL6XwsCompression" struct CompressionInfo @header("xlang_xws_frames.h")
+    bool Enabled
+    DeflateNegotiation Negotiated
+end
+
+export extern "const xnetworker*" class WorkerView @header("xlang_xws_frames.h") @lifetime("callback")
     native point handle
+    extern "xrtNetWorkerIndex" @no_raise get index() as c_uint
+    extern "xrtNetWorkerIsCurrent" @no_raise get current() as bool
+end
+
+export extern "const xnetstream*" class TcpView @header("xlang_xws_frames.h") @lifetime("callback")
+    native point handle
+    extern "xrtNetStreamState" @no_raise get state() as c_uint
+    extern "xrtNetStreamAvailable" @no_raise get available() as c_size
+end
+
+export extern "const xtlsstream*" class TlsView @header("xlang_xws_frames.h") @lifetime("callback")
+    native point handle
+    extern "xrtTlsStreamState" @no_raise get state() as c_uint
+    extern "xrtTlsStreamAvailable" @no_raise get available() as c_size
+    extern "xrtTlsStreamPending" @no_raise get pending() as c_size
+end
+
+extern "xrtWsConnDestroy" @header("xlang_xws_frames.h") @no_raise @nonblocking @c_result("local_drop") func _dropRetained(Connection connection)
+
+export extern "xwsconn*" class Connection @header("xlang_xws_frames.h") @lifetime("owned") @policy("xl6XwsConnectionPolicy")
+    native point handle
+    extern "xl6XwsRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropRetained) func retain() as Connection
+    extern "xrtWsConnValid" @no_raise @c_const(0) get valid() as bool
+    extern "xrtWsConnPending" @no_raise @c_const(0) get pending() as c_size
+    extern "xrtWsConnWritable" @no_raise @c_const(0) get writable() as c_size
+    extern "xrtWsConnPaused" @no_raise @c_const(0) get paused() as bool
+    extern "xrtWsConnPause" @no_raise func pause()
+    extern "xrtWsConnResume" @no_raise func resume() as bool
+    extern "xl6XwsCompressionInfo" @no_raise @c_const(0) @c_output(1) func compression() as CompressionInfo
+    extern "xl6XwsVisitWorker" @no_raise @c_const(0) @c_sync_callback(0,-1,0,"last","xlang_xws_frames.h") func withWorker(func(WorkerView) as bool visit) as bool
+    extern "xl6XwsVisitTcp" @no_raise @c_const(0) @c_sync_callback(0,-1,0,"last","xlang_xws_frames.h") func withTcp(func(TcpView) as bool visit) as bool
+    extern "xl6XwsVisitTls" @no_raise @c_const(0) @c_sync_callback(0,-1,0,"last","xlang_xws_frames.h") func withTls(func(TlsView) as bool visit) as bool
+    extern "xl6XwsVisitClose" @no_raise @c_const(0) @c_sync_callback(0,-1,0,"last","xlang_xws_frames.h") func withCloseInfo(func(CloseView) as bool visit) as bool
+    extern "xl6XwsSendRefAsync" @no_raise @c_result("owned_view") @factory(3,0,_dropWsFuture) func sendRefAsync(c_uchar opcode, bytes payload) as ConnectionFuture
+    extern "xl6XwsTextRefAsync" @no_raise @c_result("owned_view") @factory(2,0,_dropWsFuture) func textRefAsync(bytes payload) as ConnectionFuture
+    extern "xl6XwsBinaryRefAsync" @no_raise @c_result("owned_view") @factory(2,0,_dropWsFuture) func binaryRefAsync(bytes payload) as ConnectionFuture
+    extern "xl6XwsSendAsync" @no_raise @c_bytes_view(1) @c_result("owned_view") @factory(3,0,_dropWsFuture) func sendAsync(c_uchar opcode, bytes payload) as ConnectionFuture
+    extern "xl6XwsSendCompressedAsync" @no_raise @c_bytes_view(1) @c_result("owned_view") @factory(3,0,_dropWsFuture) func sendCompressedAsync(c_uchar opcode, bytes payload) as ConnectionFuture
+    extern "xl6XwsTextCompressedAsync" @no_raise @c_text_view(0) @c_result("owned_view") @factory(2,0,_dropWsFuture) func textCompressedAsync(string payload) as ConnectionFuture
+    extern "xl6XwsBinaryCompressedAsync" @no_raise @c_bytes_view(0) @c_result("owned_view") @factory(2,0,_dropWsFuture) func binaryCompressedAsync(bytes payload) as ConnectionFuture
+    extern "xl6XwsPingAsync" @no_raise @c_bytes_view(0) @c_result("owned_view") @factory(2,0,_dropWsFuture) func pingAsync(bytes payload=b"") as ConnectionFuture
+    extern "xl6XwsPongAsync" @no_raise @c_bytes_view(0) @c_result("owned_view") @factory(2,0,_dropWsFuture) func pongAsync(bytes payload=b"") as ConnectionFuture
     extern "xl6XwsState" @no_raise @c_const(0) get state() as c_uint
     extern "xl6XwsRole" @no_raise @c_const(0) get role() as c_uint
     extern "xrtWsConnProtocol" @no_raise @c_const(0) @c_result("text_view") func protocol() as string?
@@ -42,12 +89,32 @@ export extern "xfuture*" class ConnectionFuture @header("xlang_xws_connection.h"
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
-export extern "xwsconn*" class ConnectionView @header("xlang_xws_connection.h") @lifetime("callback")
+export extern "xwsconn*" class ConnectionView @header("xlang_xws_frames.h") @lifetime("callback")
     native point handle
+    extern "xl6XwsCallbackRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropRetained) func retain() as Connection
+    extern "xl6XwsCallbackPause" @no_raise func pause()
+    extern "xl6XwsCallbackHasTcp" @no_raise @c_const(0) get hasTcp() as bool
+    extern "xl6XwsCallbackHasTls" @no_raise @c_const(0) get hasTls() as bool
+    extern "xl6XwsTextTake" @no_raise func textTake(Buffer data) as c_int
+    extern "xl6XwsBinaryTake" @no_raise func binaryTake(Buffer data) as c_int
+    extern "xl6XwsSend" @no_raise @c_bytes_view(1) func send(c_uchar opcode, bytes payload) as c_int
+    extern "xl6XwsSendCompressed" @no_raise @c_bytes_view(1) func sendCompressed(c_uchar opcode, bytes payload) as c_int
+    extern "xl6XwsTextCompressed" @no_raise @c_text_view(0) func textCompressed(string payload) as c_int
+    extern "xl6XwsBinaryCompressed" @no_raise @c_bytes_view(0) func binaryCompressed(bytes payload) as c_int
+    extern "xl6XwsPing" @no_raise @c_bytes_view(0) func ping(bytes payload=b"") as c_int
+    extern "xl6XwsPong" @no_raise @c_bytes_view(0) func pong(bytes payload=b"") as c_int
+    extern "xl6XwsClose" @no_raise @c_text_view(1) func sendClose(c_ushort code=XWS_CLOSE_NORMAL, string reason="") as c_int
+    extern "xl6XwsWithTextWriter" @no_raise @c_sync_callback(0,-1,0,"first","xlang_xws_frames.h") @c_result("bool_status") func withTextWriter(WriteMessage write)
+    extern "xl6XwsWithBinaryWriter" @no_raise @c_sync_callback(0,-1,0,"first","xlang_xws_frames.h") @c_result("bool_status") func withBinaryWriter(WriteMessage write)
+    extern "xl6XwsWithTextCompressedWriter" @no_raise @c_sync_callback(0,-1,0,"first","xlang_xws_frames.h") @c_result("bool_status") func withTextCompressedWriter(WriteMessage write)
+    extern "xl6XwsWithBinaryCompressedWriter" @no_raise @c_sync_callback(0,-1,0,"first","xlang_xws_frames.h") @c_result("bool_status") func withBinaryCompressedWriter(WriteMessage write)
     extern "xl6XwsCallbackState" @no_raise @c_const(0) get state() as c_uint
     extern "xl6XwsCallbackRole" @no_raise @c_const(0) get role() as c_uint
     extern "xl6XwsText" @no_raise @c_text_view(0) func text(string text) as c_int
     extern "xl6XwsBinary" @no_raise @c_bytes_view(0) func binary(bytes data) as c_int
+    extern "xl6XwsSendRef" @no_raise func sendRef(c_uchar opcode, bytes payload) as c_int
+    extern "xl6XwsTextRef" @no_raise func textRef(bytes payload) as c_int
+    extern "xl6XwsBinaryRef" @no_raise func binaryRef(bytes payload) as c_int
     extern "xl6XwsSendTake" @no_raise func sendTake(c_uchar opcode, Buffer data) as c_int
     extern "xl6XwsWithWriter" @no_raise @c_sync_callback(1,-1,0,"first","xlang_xws_connection.h") @c_result("bool_status") func withWriter(c_uchar opcode,WriteMessage write)
     extern "xl6XwsWithCompressedWriter" @no_raise @c_sync_callback(1,-1,0,"first","xlang_xws_connection.h") @c_result("bool_status") func withCompressedWriter(c_uchar opcode,WriteMessage write)
@@ -59,6 +126,8 @@ export extern "XL6XwsWriter*" class WriterView @header("xlang_xws_connection.h")
     extern "xl6XwsWriterFinished" @no_raise @c_const(0) get finished() as bool
     extern "xl6XwsWriterWrite" @no_raise @c_bytes_view(0) func write(bytes part) as c_int
     extern "xl6XwsWriterFinish" @no_raise @c_bytes_view(0) func finish(bytes last=b"") as c_int
+    extern "xl6XwsWriterWriteRef" @no_raise func writeRef(bytes payload) as c_int
+    extern "xl6XwsWriterFinishRef" @no_raise func finishRef(bytes payload) as c_int
     extern "xl6XwsWriterWriteTake" @no_raise func writeTake(Buffer part) as c_int
     extern "xl6XwsWriterFinishTake" @no_raise func finishTake(Buffer last) as c_int
 end
