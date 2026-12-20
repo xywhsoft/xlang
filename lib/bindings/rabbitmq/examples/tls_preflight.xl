@@ -1,0 +1,27 @@
+import rabbitmq
+
+// Check deployment settings without opening a socket or logging a URI.
+func prepare(string endpoint) as rabbitmq.ConnectionOptions
+    auto address = rabbitmq.parseUri(endpoint)
+    if !address.tls or address.vhost == "/" then
+        throw ValueError "Use AMQPS and select a service virtual host"
+    end
+    auto tls = rabbitmq.TlsOptions()
+    tls.setVerify(true)
+    tls.minimumVersion = rabbitmq.TLS_1_2
+    auto options = rabbitmq.ConnectionOptions()
+    options.tls = tls
+    return options
+end
+
+func main(...)
+    if !rabbitmq.tlsSupported() then throw RuntimeError "TLS package required" end
+    int ready = 0
+    for endpoint in ["amqps://queue.example/orders", "amqps://queue.example/stock"]
+        auto options = prepare(endpoint)
+        auto tls = options.tls
+        if tls != null and tls.verifyPeer and tls.verifyHostname then ready += 1 end
+    end
+    assert ready == 2
+    println("TLS policy ready for 2 services")
+end

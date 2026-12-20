@@ -484,10 +484,62 @@ API int xl_rabbit_tls_supported(void)
 #endif
 }
 
+/* These deprecated entry points are no-ops in the pinned SDK. Keep them
+ * available for clients migrating explicit TLS setup and teardown. */
+#if defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#endif
+API int xl_rabbit_tls_auto_init(int enable)
+{
+#ifdef XL_RABBITMQ_TLS
+    amqp_set_initialize_ssl_library(enable != 0);
+    return AMQP_STATUS_OK;
+#else
+    (void)enable;
+    return AMQP_STATUS_SSL_UNIMPLEMENTED;
+#endif
+}
+
+API int xl_rabbit_tls_initialize(void)
+{
+#ifdef XL_RABBITMQ_TLS
+    return amqp_initialize_ssl_library();
+#else
+    return AMQP_STATUS_SSL_UNIMPLEMENTED;
+#endif
+}
+
+API int xl_rabbit_tls_uninitialize(void)
+{
+#ifdef XL_RABBITMQ_TLS
+    return amqp_uninitialize_ssl_library();
+#else
+    return AMQP_STATUS_SSL_UNIMPLEMENTED;
+#endif
+}
+#if defined(__GNUC__)
+#pragma GCC diagnostic pop
+#endif
+
+API int xl_rabbit_tls_engine(const char *name)
+{
+#ifdef XL_RABBITMQ_TLS
+    return xl_rabbit_select_engine(name && *name ? name : NULL);
+#else
+    (void)name;
+    return AMQP_STATUS_SSL_UNIMPLEMENTED;
+#endif
+}
+
 static amqp_socket_t *make_socket(RabbitConnection *client, const xl_rabbit_tls_options *tls,
-                                 const char *key, size_t key_length)
+                                 const char *key, size_t key_length, const char *engine_key)
 {
     amqp_socket_t *socket = NULL;
+    if (engine_key && (!tls || !tls->enabled)) {
+        connection_setup_error(client, "TLS engine key", AMQP_STATUS_INVALID_PARAMETER);
+        return NULL;
+    }
     if (!tls || !tls->enabled) {
         socket = amqp_tcp_socket_new(client->connection);
         if (!socket) transport_error(client, AMQP_STATUS_NO_MEMORY);
@@ -500,7 +552,7 @@ static amqp_socket_t *make_socket(RabbitConnection *client, const xl_rabbit_tls_
         return NULL;
     }
     const char *operation;
-    int status = xl_rabbit_configure_tls(socket, tls, key, key_length, &operation);
+    int status = xl_rabbit_configure_tls_ex(socket, tls, key, key_length, engine_key, &operation);
     if (status == AMQP_STATUS_OK) return socket;
     connection_setup_error(client, operation, status);
 #else
@@ -567,7 +619,7 @@ API void *xl_rabbit_tcp_open(const char *host, int port, int timeout_ms)
     RabbitChannel *primary = new_primary();
     if (!primary || !primary->client->connection) return primary;
     RabbitConnection *client = primary->client;
-    amqp_socket_t *socket = make_socket(client, NULL, NULL, 0);
+    amqp_socket_t *socket = make_socket(client, NULL, NULL, 0, NULL);
     if (!socket) return primary;
     if (timeout_ms < 0) {
         int fd = amqp_open_socket(host, port);
@@ -607,7 +659,7 @@ API int xl_rabbit_tcp_login(void *handle, const char *vhost, const char *user, c
 static void *open_connection(const char *host, int port, const char *user, const char *password,
                              const char *vhost, const xl_rabbit_connection_options *options, int mechanism,
                              const char *identity, void *client_properties, const xl_rabbit_tls_options *tls,
-                             const char *key, size_t key_length, int configure_handshake)
+                             const char *key, size_t key_length, const char *engine_key, int configure_handshake)
 {
     RabbitChannel *primary = new_primary();
     if (!primary || !primary->client->connection) return primary;
@@ -617,7 +669,7 @@ static void *open_connection(const char *host, int port, const char *user, const
         connection_setup_error(client, "SASL mechanism", AMQP_STATUS_INVALID_PARAMETER);
         return primary;
     }
-    amqp_socket_t *socket = make_socket(client, tls, key, key_length);
+    amqp_socket_t *socket = make_socket(client, tls, key, key_length, engine_key);
     if (!socket) return primary;
     struct timeval timeout = timeout_value(options->socket_timeout_ms);
     int rc = options->socket_timeout_ms < 0 ? amqp_socket_open(socket, host, port) :
@@ -642,7 +694,7 @@ API void *xl_rabbit_open(const char *host, int port, const char *user, const cha
         .socket_timeout_ms = timeout_ms, .rpc_timeout_ms = timeout_ms, .frame_max = 131072,
     };
     return open_connection(host, port, user, password, vhost, &options, AMQP_SASL_METHOD_PLAIN,
-                           NULL, NULL, NULL, NULL, 0, 0);
+                           NULL, NULL, NULL, NULL, 0, NULL, 0);
 }
 
 API void *xl_rabbit_open_configured(const char *host, int port, const char *user, const char *password,
@@ -652,7 +704,18 @@ API void *xl_rabbit_open_configured(const char *host, int port, const char *user
 {
     if (!options) return NULL;
     return open_connection(host, port, user, password, vhost, options, mechanism, identity,
-                           client_properties, tls, key, key_length, 1);
+                           client_properties, tls, key, key_length, NULL, 1);
+}
+
+API void *xl_rabbit_open_configured_v2(const char *host, int port, const char *user, const char *password,
+                                  const char *vhost, const xl_rabbit_connection_options *options, int mechanism,
+                                  const char *identity, void *client_properties, const xl_rabbit_tls_options *tls,
+                                  const char *key, size_t key_length, const char *engine_key)
+{
+    if (!options) return NULL;
+    return open_connection(host, port, user, password, vhost, options, mechanism, identity,
+                           client_properties, tls, key, key_length,
+                           engine_key && *engine_key ? engine_key : NULL, 1);
 }
 
 API void xl_rabbit_connection_limits(void *handle, int *channel_max, int *frame_max, int *heartbeat)

@@ -424,6 +424,9 @@ def main():
         if 'test/update_secret.xl' in coverage:
             cases.update({'test/update_secret.xl': 'RabbitMQ connection updates ok',
                           'examples/renew_worker.xl': 'Worker renewed, 3 jobs pending'})
+        if 'test/tls_controls.xl' in coverage:
+            cases.update({'test/tls_controls.xl': 'RabbitMQ TLS control checks ok',
+                          'examples/tls_preflight.xl': 'TLS policy ready for 2 services'})
         if 'test/uri_tls.xl' in coverage:
             cases = {**cases, 'test/uri_tls.xl': 'RabbitMQ amqps URI and transport selection ok'}
     if args.name == 'jieba' and 'test/dictionary.xl' in metadata.get('coverage', {}).get('tests', []):

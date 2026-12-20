@@ -8,7 +8,11 @@ export const c_int TLS_1_3 = 4
 export const c_int TLS_LATEST = 65535
 
 extern "xl_rabbit_tls_supported" @header("rabbitmq_connection_abi.h") @no_raise func _tlsSupported() as c_int
-extern "xl_rabbit_open_configured" @header("rabbitmq_connection_abi.h") @no_raise @c_pack(5,"xl_rabbit_connection_options",5,6) @c_pack_field(5,"socket_timeout_ms",5,"value") @c_pack_field(5,"handshake_timeout_ms",6,"value") @c_pack_field(5,"rpc_timeout_ms",7,"value") @c_pack_field(5,"channel_max",8,"value") @c_pack_field(5,"frame_max",9,"value") @c_pack_field(5,"heartbeat",10,"value") @c_pack(9,"xl_rabbit_tls_options",14,10) @c_pack_field(9,"enabled",14,"value") @c_pack_field(9,"verify_peer",15,"value") @c_pack_field(9,"verify_hostname",16,"value") @c_pack_field(9,"default_verify_paths",17,"value") @c_pack_field(9,"minimum_version",18,"value") @c_pack_field(9,"maximum_version",19,"value") @c_pack_field(9,"ca_file",20,"c_string") @c_pack_field(9,"certificate_file",21,"c_string") @c_pack_field(9,"key_file",22,"c_string") @c_pack_field(9,"key_password",23,"c_string") @c_span(24,"const char*","size_t") func _openConfigured(string host, c_int port, string user, string password, string vhost, c_int socketTimeout, c_int handshakeTimeout, c_int rpcTimeout, c_int channelMax, c_int frameMax, c_int heartbeat, c_int mechanism, string identity, point properties, c_int useTls, c_int verifyPeer, c_int verifyHostname, c_int defaultVerifyPaths, c_int minimumVersion, c_int maximumVersion, string? caFile, string? certificateFile, string? keyFile, string? keyPassword, bytes keyPem) as point
+extern "xl_rabbit_tls_auto_init" @header("rabbitmq_connection_abi.h") @no_raise func _tlsAutoInit(c_int enable) as c_int
+extern "xl_rabbit_tls_initialize" @header("rabbitmq_connection_abi.h") @no_raise func _initializeTls() as c_int
+extern "xl_rabbit_tls_uninitialize" @header("rabbitmq_connection_abi.h") @no_raise func _uninitializeTls() as c_int
+extern "xl_rabbit_tls_engine" @header("rabbitmq_connection_abi.h") @no_raise func _tlsEngine(string name) as c_int
+extern "xl_rabbit_open_configured_v2" @header("rabbitmq_connection_abi.h") @no_raise @c_pack(5,"xl_rabbit_connection_options",5,6) @c_pack_field(5,"socket_timeout_ms",5,"value") @c_pack_field(5,"handshake_timeout_ms",6,"value") @c_pack_field(5,"rpc_timeout_ms",7,"value") @c_pack_field(5,"channel_max",8,"value") @c_pack_field(5,"frame_max",9,"value") @c_pack_field(5,"heartbeat",10,"value") @c_pack(9,"xl_rabbit_tls_options",14,10) @c_pack_field(9,"enabled",14,"value") @c_pack_field(9,"verify_peer",15,"value") @c_pack_field(9,"verify_hostname",16,"value") @c_pack_field(9,"default_verify_paths",17,"value") @c_pack_field(9,"minimum_version",18,"value") @c_pack_field(9,"maximum_version",19,"value") @c_pack_field(9,"ca_file",20,"c_string") @c_pack_field(9,"certificate_file",21,"c_string") @c_pack_field(9,"key_file",22,"c_string") @c_pack_field(9,"key_password",23,"c_string") @c_span(24,"const char*","size_t") func _openConfigured(string host, c_int port, string user, string password, string vhost, c_int socketTimeout, c_int handshakeTimeout, c_int rpcTimeout, c_int channelMax, c_int frameMax, c_int heartbeat, c_int mechanism, string identity, point properties, c_int useTls, c_int verifyPeer, c_int verifyHostname, c_int defaultVerifyPaths, c_int minimumVersion, c_int maximumVersion, string? caFile, string? certificateFile, string? keyFile, string? keyPassword, bytes keyPem, string engineKey) as point
 extern "xl_rabbit_connection_limits" @header("rabbitmq_connection_abi.h") @no_raise @c_outputs(1,2,3) func _connectionLimits(point channel) as (c_int,c_int,c_int)
 extern "xl_rabbit_connection_properties" @header("rabbitmq_connection_abi.h") @no_raise @c_outputs(-1,2) func _connectionProperties(point channel, c_int server) as (c_int,point)
 extern "xl_rabbit_connection_timeouts" @header("rabbitmq_connection_abi.h") @no_raise @c_outputs(1,2) func _connectionTimeouts(point channel) as (c_int,c_int)
@@ -28,6 +32,12 @@ export class TlsOptions
     string? keyFile
     bytes keyPem
     string? keyPassword
+    string? engineKeyId
+
+    func setVerify(bool enable)
+        self.verifyPeer = enable
+        self.verifyHostname = enable
+    end
 end
 
 export class ConnectionOptions
@@ -57,6 +67,29 @@ end
 
 export func tlsSupported() as bool
     return _tlsSupported() != 0
+end
+
+// Compatibility calls for clients with an explicit TLS setup phase.
+// rabbitmq-c 0.18.1 leaves initialization to OpenSSL.
+export func setTlsAutoInit(bool enable) as c_int
+    return _tlsAutoInit(c_int(enable))
+end
+
+export func initializeTls() as c_int
+    return _initializeTls()
+end
+
+export func uninitializeTls() as c_int
+    return _uninitializeTls()
+end
+
+// Configure once before opening TLS connections. null clears the SDK selection.
+export func selectTlsEngine(string? name) as c_int
+    if name != null then
+        _text(name)
+        if name == "" then throw ValueError "RabbitMQ TLS engine name cannot be empty" end
+    end
+    return _tlsEngine(name ?? "")
 end
 
 func _requiredPath(string? path)
@@ -97,16 +130,19 @@ func _openWithOptions(string host, int port, string user, string password, strin
         _requiredPath(tls.caFile)
         _requiredPath(tls.certificateFile)
         _requiredPath(tls.keyFile)
+        _requiredPath(tls.engineKeyId)
         auto keyPassword = tls.keyPassword
         if keyPassword != null then _text(keyPassword) end
         keyData = tls.keyPem
         bool hasFile = tls.keyFile != null
         bool hasBuffer = keyData.length != 0
-        if (tls.certificateFile != null) != (hasFile or hasBuffer) or (hasFile and hasBuffer) then
+        bool hasEngine = tls.engineKeyId != null
+        bool overlap = (hasFile and hasBuffer) or (hasEngine and (hasFile or hasBuffer))
+        if overlap or (tls.certificateFile != null) != (hasFile or hasBuffer or hasEngine) then
             throw ValueError "RabbitMQ TLS requires a certificate file and exactly one key source"
         end
         if keyPassword != null and !hasFile and !hasBuffer then
-            throw ValueError "RabbitMQ TLS key password requires a client key"
+            throw ValueError "RabbitMQ TLS key password requires a file or PEM key"
         end
     end
     return _openConfigured(host, c_int(port), user, password, vhost, c_int(options.socketTimeoutMs),
@@ -115,7 +151,7 @@ func _openWithOptions(string host, int port, string user, string password, strin
         _tableHandle(options.clientProperties), c_int(useTls), c_int(tls?.verifyPeer ?? true),
         c_int(tls?.verifyHostname ?? true), c_int(tls?.defaultVerifyPaths ?? true), tls?.minimumVersion ?? TLS_1_2,
         tls?.maximumVersion ?? TLS_LATEST, tls?.caFile, tls?.certificateFile, tls?.keyFile, tls?.keyPassword,
-        keyData)
+        keyData, tls?.engineKeyId ?? "")
 end
 
 func _inspectConnection(point channel) as ConnectionInfo

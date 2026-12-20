@@ -115,6 +115,7 @@ OFFLINE = {
         'decode_publish': 'RabbitMQ publish record example ok',
         'header_batch': 'images retry at byte 27\njobs retry at byte 56\n2 retries',
         'read_frames': 'RabbitMQ message assembled',
+        'tls_preflight': 'TLS policy ready for 2 services',
     },
     'rocksdb': {
         'basic': 'rocksdb persistence ok',
@@ -180,8 +181,13 @@ def offline_cases(root):
         for stem, expected in examples.items():
             source = root / name / 'examples' / (stem + '.xl')
             # Allow exercising older trees without their newer examples.
-            if source.is_file():
-                yield name, (stem, expected)
+            if not source.is_file():
+                continue
+            if name == 'rabbitmq' and stem == 'tls_preflight':
+                manifest = json.loads((root / name / 'xlang.package.json').read_bytes())
+                if 'examples/tls_preflight.xl' not in manifest['coverage']['tests']:
+                    continue
+            yield name, (stem, expected)
 
 
 def fixtures(folder, stem):

@@ -33,6 +33,15 @@ func main(...) as int
     auto options = configuration(fixture)
     auto tls = options.tls
     if tls == null then throw RuntimeError "RabbitMQ TLS fixture options absent" end
+    auto savedFile = tls.keyFile
+    auto savedPassword = tls.keyPassword
+    tls.keyFile = null
+    tls.keyPassword = null
+    tls.engineKeyId = "fixture-slot"
+    expectFailure("localhost", port, options, "TLS engine key")
+    tls.engineKeyId = null
+    tls.keyFile = savedFile
+    tls.keyPassword = savedPassword
     auto external = rabbitmq.connectWithOptions("localhost", port, "", "", options)
     assert external.isOpen()
     external.close()

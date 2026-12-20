@@ -65,10 +65,32 @@ python test/update_peer.py test xl run test/update_secret.xl
 
 给 `options.tls` 赋值后启用 TLS。默认检查 CA 链及主机名，允许 TLS 1.2 至 1.3，
 使用 OpenSSL 的默认信任路径，也可用 `caFile` 指定 CA 证书。
-双向 TLS 使用 `certificateFile`，并在 `keyFile` 和非空 `keyPem` 之间选择一个私钥来源。
+双向 TLS 使用 `certificateFile`，并在 `keyFile`、非空 `keyPem` 和 `engineKeyId` 中选择一个私钥来源。
 加密私钥使用 `keyPassword`。文件和内存私钥均由 OpenSSL 在建连时加载。
 通过 `SASL_EXTERNAL` 使用证书认证时，broker 需要配置 EXTERNAL 认证机制。
 `tlsSupported()` 返回当前包是否编入 TLS 支持。
+
+[部署前检查](examples/tls_preflight.xl)离线解析两个服务的 AMQPS 配置，检查业务虚拟主机和证书验证策略。
+该范例不会连接服务器，也不会把连接地址写入日志。验证服务器身份时应保留对端和主机名检查。
+`TlsOptions.setVerify(true)` 同时开启这两项检查，与旧版 `amqp_ssl_socket_set_verify` 的组合行为一致。
+
+### 使用已有的 OpenSSL ENGINE 配置
+
+仅在应用明确依赖传统 ENGINE 时使用以下接口。进程启动时先调用 `initializeTls()`，
+再调用 `selectTlsEngine(name)`。只有返回 `AMQP_STATUS_OK` 后才能给连接设置
+`certificateFile` 和 `engineKeyId`。标识交给已选引擎解析，不可同时设置 `keyPassword`、
+`keyFile` 或 `keyPem`。引擎选择影响整个进程，必须使用可信配置。先完成选择再启动工作线程，
+在所有连接关闭后再清空选择。避免其他原生代码同时修改同一个 SDK 的引擎设置。
+
+SDK 未启用 ENGINE 时返回 `AMQP_STATUS_SSL_UNIMPLEMENTED`，找不到引擎时可返回
+`AMQP_STATUS_SSL_SET_ENGINE_FAILED`。切换失败会清除本适配层的可用标记。
+`selectTlsEngine(null)` 清空 SDK 的当前选择，不能保证撤销 OpenSSL 的全局默认设置。
+`setTlsAutoInit`、`initializeTls`、`uninitializeTls` 调用 0.18.1 保留的兼容入口，
+在这个版本中不会实际切换 OpenSSL 生命周期。无 TLS 的构建返回 `AMQP_STATUS_SSL_UNIMPLEMENTED`。
+
+`test/tls_controls.xl` 检查无效选择、来源冲突和清空。`test/tls_engine_native.c` 只模拟引擎选择和
+取钥返回值，使用真实 TLS 上下文验证缺失密钥时的失败路径。部署方仍需在目标设备上验证
+实际引擎、证书与客户端握手。
 
 构建 TLS 包时，给 `tools/stage_service_extlib.py rabbitmq` 传入 `--rabbitmq-tls` 和匹配的
 rabbitmq-c、OpenSSL 头文件与库。Windows 包携带匹配的 OpenSSL DLL，Linux 使用系统的 OpenSSL 3 ABI。

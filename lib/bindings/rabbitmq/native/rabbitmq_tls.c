@@ -1,3 +1,9 @@
+#ifdef _WIN32
+#include <winsock2.h>
+#include <windows.h>
+#else
+#include <pthread.h>
+#endif
 #include <limits.h>
 #include <string.h>
 
@@ -6,6 +12,37 @@
 #include <rabbitmq-c/ssl_socket.h>
 
 #include "rabbitmq_tls.h"
+
+/* rabbitmq-c stores a process-wide ENGINE pointer. The SDK locks its
+ * setter, but not the load that consumes it. Serialize both in this bridge. */
+#ifdef _WIN32
+static SRWLOCK engine_lock = SRWLOCK_INIT;
+static void lock_engine(void) { AcquireSRWLockExclusive(&engine_lock); }
+static void unlock_engine(void) { ReleaseSRWLockExclusive(&engine_lock); }
+#else
+static pthread_mutex_t engine_lock = PTHREAD_MUTEX_INITIALIZER;
+static void lock_engine(void) { pthread_mutex_lock(&engine_lock); }
+static void unlock_engine(void) { pthread_mutex_unlock(&engine_lock); }
+#endif
+static int engine_ready;
+
+int xl_rabbit_select_engine(const char *name)
+{
+    lock_engine();
+    int status = amqp_set_ssl_engine(name);
+    engine_ready = name != NULL && status == AMQP_STATUS_OK;
+    unlock_engine();
+    return status;
+}
+
+static int load_engine_key(amqp_socket_t *socket, const char *certificate, const char *engine_key)
+{
+    lock_engine();
+    int status = engine_ready ? amqp_ssl_socket_set_key_engine(socket, certificate, engine_key)
+                              : AMQP_STATUS_SSL_SET_ENGINE_FAILED;
+    unlock_engine();
+    return status;
+}
 
 static int key_password(char *out, int capacity, int writing, void *data)
 {
@@ -35,10 +72,19 @@ static int set_key_buffer(SSL_CTX *ctx, const char *certificate, const char *key
 int xl_rabbit_configure_tls(amqp_socket_t *socket, const xl_rabbit_tls_options *options,
                             const char *key, size_t key_length, const char **operation)
 {
+    return xl_rabbit_configure_tls_ex(socket, options, key, key_length, NULL, operation);
+}
+
+int xl_rabbit_configure_tls_ex(amqp_socket_t *socket, const xl_rabbit_tls_options *options,
+                               const char *key, size_t key_length, const char *engine_key,
+                               const char **operation)
+{
     *operation = "TLS client certificate or key";
-    if (!!options->certificate_file != (options->key_file || key_length) ||
-        (key_length && (!key || options->key_file)) ||
-        (options->key_password && !options->certificate_file)) return AMQP_STATUS_INVALID_PARAMETER;
+    int sources = !!options->key_file + !!key_length + !!engine_key;
+    if (!!options->certificate_file != sources || (key_length && !key) ||
+        (engine_key && !*engine_key) ||
+        (options->key_password && (!options->certificate_file || engine_key)))
+        return AMQP_STATUS_INVALID_PARAMETER;
     amqp_ssl_socket_set_verify_peer(socket, options->verify_peer);
     amqp_ssl_socket_set_verify_hostname(socket, options->verify_hostname);
     *operation = "TLS protocol versions";
@@ -58,7 +104,10 @@ int xl_rabbit_configure_tls(amqp_socket_t *socket, const xl_rabbit_tls_options *
     if (!options->certificate_file) return AMQP_STATUS_OK;
     *operation = "TLS client certificate or key";
     SSL_CTX *ctx = amqp_ssl_socket_get_context(socket);
-    if (options->key_file) {
+    if (engine_key) {
+        *operation = "TLS engine key";
+        status = load_engine_key(socket, options->certificate_file, engine_key);
+    } else if (options->key_file) {
         SSL_CTX_set_default_passwd_cb(ctx, key_password);
         amqp_ssl_socket_set_key_passwd(socket, options->key_password);
         status = amqp_ssl_socket_set_key(socket, options->certificate_file, options->key_file);

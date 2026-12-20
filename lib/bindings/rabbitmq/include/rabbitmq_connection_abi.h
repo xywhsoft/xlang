@@ -35,6 +35,14 @@ void *xl_rabbit_open_configured(const char *host, int port, const char *user, co
                                const char *vhost, const xl_rabbit_connection_options *options, int mechanism,
                                const char *identity, void *client_properties, const xl_rabbit_tls_options *tls,
                                const char *key, size_t key_length);
+void *xl_rabbit_open_configured_v2(const char *host, int port, const char *user, const char *password,
+                                  const char *vhost, const xl_rabbit_connection_options *options, int mechanism,
+                                  const char *identity, void *client_properties, const xl_rabbit_tls_options *tls,
+                                  const char *key, size_t key_length, const char *engine_key);
+int xl_rabbit_tls_auto_init(int enable);
+int xl_rabbit_tls_initialize(void);
+int xl_rabbit_tls_uninitialize(void);
+int xl_rabbit_tls_engine(const char *name);
 void xl_rabbit_connection_limits(void *connection, int *channel_max, int *frame_max, int *heartbeat);
 int xl_rabbit_connection_properties(void *connection, int server, void **properties);
 void xl_rabbit_connection_timeouts(void *connection, int *handshake_ms, int *rpc_ms);

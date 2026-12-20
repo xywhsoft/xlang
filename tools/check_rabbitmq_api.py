@@ -86,6 +86,11 @@ def verify(root, headers, compiler):
         raise ValueError(f'Unexpected imports: {sorted(imported - declared - DATA)}, missing: {sorted(declared - imported)}')
     if 'test/update_secret.xl' in meta['coverage']['tests'] and 'amqp_connection_update_secret' not in imported:
         raise ValueError('Missing RabbitMQ connection update RPC')
+    if 'test/tls_controls.xl' in meta['coverage']['tests']:
+        required = {'amqp_set_initialize_ssl_library', 'amqp_initialize_ssl_library',
+                    'amqp_uninitialize_ssl_library', 'amqp_set_ssl_engine', 'amqp_ssl_socket_set_key_engine'}
+        if required - imported:
+            raise ValueError(f'Missing TLS controls: {sorted(required - imported)}')
     _, constants, _, layouts = generate(sdk / 'framing.h')
     if (package / 'src/wire_constants.xl').read_text(encoding='utf-8') != constants:
         raise ValueError('Staged method IDs differ from the SDK')

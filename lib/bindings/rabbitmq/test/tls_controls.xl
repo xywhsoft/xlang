@@ -1,0 +1,60 @@
+import rabbitmq
+
+func invalid(rabbitmq.TlsOptions tls)
+    auto options = rabbitmq.ConnectionOptions()
+    options.tls = tls
+    try
+        auto connection = rabbitmq.connectWithOptions("localhost", 5671, "", "", options)
+        connection.close()
+    catch ValueError error
+        return
+    end
+    throw RuntimeError "Invalid TLS input reached transport"
+end
+
+func main(...)
+    assert rabbitmq.tlsSupported()
+    assert rabbitmq.setTlsAutoInit(false) == rabbitmq.AMQP_STATUS_OK
+    assert rabbitmq.initializeTls() == rabbitmq.AMQP_STATUS_OK
+    auto tls = rabbitmq.TlsOptions()
+    tls.setVerify(false)
+    assert !tls.verifyPeer and !tls.verifyHostname
+    tls.setVerify(true)
+    assert tls.verifyPeer and tls.verifyHostname
+    tls.engineKeyId = "slot"
+    invalid(tls)
+    tls.certificateFile = "test.pem"
+    tls.keyFile = "key.pem"
+    invalid(tls)
+    tls.keyFile = null
+    tls.keyPem = b"key"
+    invalid(tls)
+    tls.keyPem = b""
+    tls.keyPassword = "invalid"
+    invalid(tls)
+    tls.keyPassword = null
+    tls.engineKeyId = ""
+    invalid(tls)
+    tls.engineKeyId = "slot\0id"
+    invalid(tls)
+    int rejected = 0
+    for name in ["", "engine\0id"]
+        try
+            rabbitmq.selectTlsEngine(name)
+        catch ValueError error
+            rejected += 1
+        end
+    end
+    assert rejected == 2
+    auto status = rabbitmq.selectTlsEngine("xlang-missing-engine-test")
+    assert status == rabbitmq.AMQP_STATUS_SSL_SET_ENGINE_FAILED or status == rabbitmq.AMQP_STATUS_SSL_UNIMPLEMENTED
+    auto reset = rabbitmq.selectTlsEngine(null)
+    if status == rabbitmq.AMQP_STATUS_SSL_UNIMPLEMENTED then
+        assert reset == rabbitmq.AMQP_STATUS_SSL_UNIMPLEMENTED
+    else
+        assert reset == rabbitmq.AMQP_STATUS_OK
+    end
+    assert rabbitmq.uninitializeTls() == rabbitmq.AMQP_STATUS_OK
+    assert rabbitmq.setTlsAutoInit(true) == rabbitmq.AMQP_STATUS_OK
+    println("RabbitMQ TLS control checks ok")
+end
