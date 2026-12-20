@@ -39,7 +39,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 529 个、Linux x64 有 527 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 533 个、Linux x64 有 531 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -56,7 +56,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | RocksDB | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-saved-options-20261220.json) | 61 | 59 |
 | FreeType | [2.19.0](../dev/release-materials/provenance/extlib-api-parity-freetype-pfr-20261219.json) | 45 | 45 |
 | GLAD | [2.5.0](../dev/release-materials/provenance/extlib-api-parity-glad-registry-20261220.json) | 19 | 19 |
-| ImGui | [2.6.0](../dev/release-materials/provenance/extlib-api-parity-imgui-clipboard-20261219.json) | 23 | 23 |
+| ImGui | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-imgui-sizing-20261220.json) | 27 | 27 |
 | Jieba | [2.8.0](../dev/release-materials/provenance/extlib-api-parity-jieba-ranges-20261219.json) | 23 | 23 |
 | PDF | [2.12.0](../dev/release-materials/provenance/extlib-api-parity-pdf-scanlines-20261219.json) | 31 | 31 |
 | Sciter | [2.20.0](../dev/release-materials/provenance/extlib-api-parity-sciter-variables-20261219.json) | 58 | 58 |
@@ -315,6 +315,12 @@ Linux [原生测试](../lib/bindings/mongodb/native/ownership_test.c) 在 ASan�
 两端各 43 个静态检查、JIT 和独立 AOT 用例通过。新增 GZip、BZip2 和 LZW 压缩流，OpenType、GX 与经典字距表校验及结果复制，链表节点拆卸与复用、回调和终结处理、模块与渲染器配置。[字形合成范例](../lib/bindings/freetype/examples/synthesis.xl) 对比不同粗细与倾斜设置下的字形测量值。
 
 真实 PFR 字体、更多损坏字体表、任意外部分配器、调试回调和模块移除后的所有权组合仍需专项测试。原生入口的使用者需要遵守相应 SDK 的 ABI 和对象寿命约定。
+
+## ImGui 2.7.0 窗口尺寸约束
+
+[预览窗口](../lib/bindings/imgui/examples/preview_size.xl)按 16∶9 调整尺寸。[桌面调色板](../lib/bindings/imgui/examples/palette.xl)按色块宽度调整列数和总高度，点击色块更换背景。`beginConstrainedWindow` 在同步调用期间保留回调，按值传递尺寸和位置，回调出错时结束当前窗口并恢复上下文。
+
+[双端桌面各 27 项](../dev/release-materials/provenance/extlib-api-parity-imgui-sizing-20261220.json)及 Windows 纯 CPU 23 项，验证越界和锁定单轴、重入、抛错后继续绘制、三到五列布局及背景像素。Linux 为 Xvfb 和 Mesa 软件渲染，未验证高 DPI 或手工拖动。
 
 ## ImGui 2.6.0 临时剪贴板
 

@@ -1,0 +1,760 @@
+{
+  "schema": 1,
+  "date": "2026-12-20",
+  "package": "imgui",
+  "version": "2.7.0",
+  "status": "candidate",
+  "previousCandidate": "extlib-api-parity-imgui-clipboard-20261219.json",
+  "baseRevision": "bd2361c633fc2426ab9e084ce1560edd34a7d9e2",
+  "linuxBuildInputsSha256NormalizedLF": {
+    "lib/bindings/imgui/README.md": "31686082d5e22ebb5cfce9dbb1b47925ba637429a279eb920c1d2179b836bd56",
+    "lib/bindings/imgui/examples/command.xl": "99933ad731dccf26cbec6ae53191355ea3be3e5b2945e5ad8ec8b1ba4dcadae1",
+    "lib/bindings/imgui/examples/desktop.xl": "e3f35a11d4fee87fdd024e6be5d127bdc412a6126a69f30c037f89bfb6a53f36",
+    "lib/bindings/imgui/examples/frame.xl": "25abb405060c87e4092e42d0177d79bfc21cfd00dde11c755f600cfa7967e111",
+    "lib/bindings/imgui/examples/palette.xl": "99227eb065eb560fb55818e13e005b30a7401ab4e0ddeee5b94d79374ea9ef85",
+    "lib/bindings/imgui/examples/paste_order.xl": "7b2ebed97d55d1558aa8244b7b64a98678ed110958d70f79b69cb440e06530be",
+    "lib/bindings/imgui/examples/preview_size.xl": "894b32500553b22799e4fccf538516a77d94169b408eb457a9f63140aa6e4c3f",
+    "lib/bindings/imgui/examples/replenishment.xl": "35960aa7239a81ba98e10b0ada58ec93fbab0d643c295a8ac0c8000e804ca813",
+    "lib/bindings/imgui/examples/widgets.xl": "fa4735daa4e1b92e01efc427a4207222e40292e620be7fc0527b283bc261394b",
+    "lib/bindings/imgui/examples/work_note.xl": "79f55f073f0eb76bfd24e4775bd9d03c4e40f99204cc16dfa558450cd8d02272",
+    "lib/bindings/imgui/include/imgui_widgets.h": "3bcb6f9815f2de0a57313197f9f389aa31bb38d076eab70ca3cf09eba6070ea8",
+    "lib/bindings/imgui/native/desktop.xl.in": "3a098055242b7786db5e99b82613fd16ee8bf718701afedd3e0d9a055a9fb3c0",
+    "lib/bindings/imgui/native/imgui_binding.cpp": "59bec189bb67e4ee1dd2dac1ff3465bdb7e6f74eb84362d09fc14c4975e3a8c7",
+    "lib/bindings/imgui/native/imgui_clipboard.cpp": "d65aad72e4be46777acdd2225cbe0ef4dc719b26f94de3f18d7d0a8268618f72",
+    "lib/bindings/imgui/native/imgui_clipper.cpp": "ce3dfd00c9bc8bf5947aa55d9acc7cdb25633f040835388da730d79fbcc2ba02",
+    "lib/bindings/imgui/native/imgui_desktop.cpp": "f26f4feeca8fca88501cce88ed917237ee7af611a489cb844dc08262a4a2ccaf",
+    "lib/bindings/imgui/native/imgui_text.cpp": "4f3814d518b240973f80d2716355a519846db9d6a0bfdacbd4181f84793ff20a",
+    "lib/bindings/imgui/native/imgui_text_storage.h": "ee9112dddea1c280170770040bb5228034d7f86f3f28033bb18699c78d00986a",
+    "lib/bindings/imgui/src/imgui.xl": "48acabbfa9a67c94d8a5bdad6b78830ad17be9cf736c4c3a14aee3f40799d648",
+    "lib/bindings/imgui/test/abi.xl": "534603f156b6b535ceddb692f47129f233bfb92909d50317eaddf420287f0528",
+    "lib/bindings/imgui/test/clipboard.xl": "9b65387a0da6770ac0aa23b834f490f988e85de574520e17dad5282f2f5ed9d0",
+    "lib/bindings/imgui/test/clipboard_keys.xl": "b952f7f4b48fb6dafde144dc1d9b42824640a161172b307be3be2b5f21c909c4",
+    "lib/bindings/imgui/test/clipboard_native.cpp": "e740087d9d39dca758c1bae182c568191a5297ae6bc86944e00754bcd607f4b3",
+    "lib/bindings/imgui/test/constraints.xl": "8156874cab9007487bfe073c7d9895be084bdc17cb30599b1ce501df9e928057",
+    "lib/bindings/imgui/test/constraint_lifetime.xl": "76bbbfe613d807256ed3fffefbe332268e62e0f01d72b37a9b8340b1e23e407f",
+    "lib/bindings/imgui/test/desktop.xl": "0771b4e5c48dd7de0715b819c9fc6565be7bf7022a6f892fae9005989a619006",
+    "lib/bindings/imgui/test/draw.xl": "485dfb52c40ca386a313e2aa70f7f9f4c3924d233605921e9979a3f238edcb26",
+    "lib/bindings/imgui/test/input.xl": "cb75b222dae6bfcb4e3fae31fe7b3340a5ddcea804306c2811444c89a61feaad",
+    "lib/bindings/imgui/test/integration.xl": "11995998f65c32ae94e1c279741a41a7242327d73a909628f987c5cdeea84b6d",
+    "lib/bindings/imgui/test/lifetime.xl": "16cf2f834f2e6c9f18e025a55abf232d209f9ace70ab87723df58db32700cf9d",
+    "lib/bindings/imgui/test/table.xl": "e21ee6eadfbb0b74caea0a46d194018a2722cbf8cc37e7a2269ceb5e7bc50d2f",
+    "lib/bindings/imgui/test/table_input.xl": "1624eac73fabfe8ee44d1cbbd77dacde61bde348310eddeba5fdfcabe700524f",
+    "lib/bindings/imgui/test/table_lifetime.xl": "11effa6d8229ce08fbe53368a865d63409361096f114340136d082dd3496a975",
+    "lib/bindings/imgui/test/text.xl": "6a32a3e1619bdbe6da05e7bb9296a3a1c8113037864aa235e0114272cdbe2e91",
+    "lib/bindings/imgui/test/text_dynamic.xl": "24b0c7303128b036443af861a54742b31c24fec6c9b7f492393c103131dd2f1a",
+    "lib/bindings/imgui/test/text_events.xl": "e82cbef24c34c09953492e68e48b481bd79900b0daedb00dde9c5c9c787a013c",
+    "lib/bindings/imgui/test/text_growth.xl": "306c3224579a418bd8bce84be5d1481ec93c870f77d1c9fc6c91013503bc78ba",
+    "lib/bindings/imgui/test/text_lifetime.xl": "8ac7b0d9f2fbdf09ec23d22469fe837720a13c1dcd818537eb9d8e7dca21e73d",
+    "lib/bindings/imgui/test/text_storage.cpp": "05482c738b15982df31c53b39eec6f49d419c389ea14a855730aa07cc73a61e9",
+    "tools/stage_service_extlib.py": "cefc777ed30325ec9b5379529f59cfc75ea175dfafa71f24957b6f1393fcfc58",
+    "tools/check_native_extlib.py": "c97616f13e2b4fc71dc29b81001cc94e2dfcb8b7bebbaf7e8c5baead9935204d",
+    "tools/check_imgui_api.py": "fccb499f4a86259b2c89e675cf836a9aa410f7b6a2846bad1c92d0fb0db83495",
+    "tools/generate_imgui_binding.py": "1b1cb5af1ecb1c57bb9f49e2cadd68a084b520c319a3fe67366cf5770d558459"
+  },
+  "distribution": {
+    "installedReleaseReplaced": false,
+    "published": false
+  },
+  "qualification": {
+    "win_x64": {
+      "receipt": {
+        "package": "imgui",
+        "platform": "win_x64",
+        "backend_version": "Dear ImGui 1.92.5; Dear Bindings 20fd3a9189a7e5e5f40940450667f2e2b5f19c56",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl.exe": "88366405f82dc8af9866fb662dbde5535e77b716e67f8177f6f334792285c6df",
+          "xl.dll": "7dd5036375673db306792c46dcf224e9f47c1704187993d751a271be2b6b309e",
+          "xlc.dll": "2ac50827015fb6138624996e7f2e5c1fc2b955a3fd5342f9790561f676fca4b8"
+        },
+        "manifest_sha256": "e95c20f4a0ea91c8f916a0c89c0d6835d91a0659f6b58e2b26ba6f68b55885ec",
+        "native_sha256": {
+          "glfw3.dll": "534ab15c88593f5846f819a6cf9b32b3592477bf40ca207188efe08a90c5b270",
+          "xlang_imgui.dll": "e598ce247a5506ec92f56efb793540a349f9ca5cc4fd797aea4465ac1fddd4e6"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {},
+        "source_sha256": {
+          "src/binding.xl": "8772101affc4ef1a0ab849550a984a356cb9d5bb5930ee15e7a55833eb078995",
+          "src/imgui.xl": "6c0496da7d6e56530e4a4fcb8c73eb078162269f066590b9b276609d4d7031bc",
+          "examples/frame.xl": "93e87b555b79fca611c6cd799e780ec940e077e0c0366d21d47402ad474c3ef0",
+          "test/integration.xl": "ac6e5075cc678a1377eec3d62a608b63324d3c5522d9e05c88401e18e5c77e4c",
+          "examples/widgets.xl": "111fcc10c4f7848d4037c5e3525eebc165aaaa61b557a76aafb6ff10decb534a",
+          "test/abi.xl": "9f5b66fa0e642326af8bd5b74020f0aa72b074f61013c95b291e885593fc2901",
+          "test/input.xl": "e6c4bb6f16d1e207f85e118940072aae2f8fee812eb2a0520de33e3b496deb3b",
+          "test/lifetime.xl": "604d7fb10e8669e01d90dda4b3a3bb0ac757646d8bc1c3e77ac4e99ff7eb54c0",
+          "test/draw.xl": "03d1b8597928fa4261fb32e28f82be7201d98c2459b66619ece0af3f2bb9c646",
+          "examples/command.xl": "99933ad731dccf26cbec6ae53191355ea3be3e5b2945e5ad8ec8b1ba4dcadae1",
+          "test/text.xl": "6a32a3e1619bdbe6da05e7bb9296a3a1c8113037864aa235e0114272cdbe2e91",
+          "test/text_lifetime.xl": "8ac7b0d9f2fbdf09ec23d22469fe837720a13c1dcd818537eb9d8e7dca21e73d",
+          "test/text_events.xl": "e82cbef24c34c09953492e68e48b481bd79900b0daedb00dde9c5c9c787a013c",
+          "test/table.xl": "e21ee6eadfbb0b74caea0a46d194018a2722cbf8cc37e7a2269ceb5e7bc50d2f",
+          "test/table_lifetime.xl": "11effa6d8229ce08fbe53368a865d63409361096f114340136d082dd3496a975",
+          "test/table_input.xl": "1624eac73fabfe8ee44d1cbbd77dacde61bde348310eddeba5fdfcabe700524f",
+          "test/clipboard.xl": "9b65387a0da6770ac0aa23b834f490f988e85de574520e17dad5282f2f5ed9d0",
+          "test/clipboard_keys.xl": "b952f7f4b48fb6dafde144dc1d9b42824640a161172b307be3be2b5f21c909c4",
+          "examples/paste_order.xl": "7b2ebed97d55d1558aa8244b7b64a98678ed110958d70f79b69cb440e06530be",
+          "test/constraints.xl": "8156874cab9007487bfe073c7d9895be084bdc17cb30599b1ce501df9e928057",
+          "test/constraint_lifetime.xl": "76bbbfe613d807256ed3fffefbe332268e62e0f01d72b37a9b8340b1e23e407f",
+          "examples/preview_size.xl": "894b32500553b22799e4fccf538516a77d94169b408eb457a9f63140aa6e4c3f",
+          "test/text_dynamic.xl": "24b0c7303128b036443af861a54742b31c24fec6c9b7f492393c103131dd2f1a",
+          "test/text_growth.xl": "306c3224579a418bd8bce84be5d1481ec93c870f77d1c9fc6c91013503bc78ba",
+          "examples/work_note.xl": "79f55f073f0eb76bfd24e4775bd9d03c4e40f99204cc16dfa558450cd8d02272",
+          "examples/palette.xl": "99227eb065eb560fb55818e13e005b30a7401ab4e0ddeee5b94d79374ea9ef85",
+          "examples/replenishment.xl": "35960aa7239a81ba98e10b0ada58ec93fbab0d643c295a8ac0c8000e804ca813",
+          "examples/desktop.xl": "e3f35a11d4fee87fdd024e6be5d127bdc412a6126a69f30c037f89bfb6a53f36",
+          "test/desktop.xl": "0771b4e5c48dd7de0715b819c9fc6565be7bf7022a6f892fae9005989a619006"
+        },
+        "results": [
+          {
+            "case": "examples/frame.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/widgets.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/abi.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/input.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/draw.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/command.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/text.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/text_lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/text_events.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/table.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/table_lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/table_input.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/clipboard.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/clipboard_keys.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/paste_order.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/constraints.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/constraint_lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/preview_size.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/text_dynamic.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/text_growth.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/work_note.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/palette.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/replenishment.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/desktop.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/desktop.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/imgui_binding_abi.h": "37cc9f35c194320d1c6e9b856fa77885866407705096b7f5c839db0a4a36f275",
+          "include/imgui_widgets.h": "a75e3010d058e32fea9fd7c1d9c2415af1dbbab3fe2e3f46677d91c7478ce70a",
+          "include/dcimgui.h": "4195a487b7a89fecc500ac6f5a947d1ae14d4e232768ddec12eb25774c214483",
+          "include/imconfig.h": "6e5687893594ebfaf8569280cfea83d025904a8a4e23bec073086f6c5bc8f7fb"
+        }
+      },
+      "api": {
+        "exports": 744,
+        "declarations": 1144,
+        "fields": 592,
+        "constants": 733,
+        "jit": true,
+        "standalone": true
+      },
+      "host": "Windows x64, GLFW 3.5.1, live hidden windows on the local desktop."
+    },
+    "linux_x64": {
+      "receipt": {
+        "package": "imgui",
+        "platform": "linux_x64",
+        "backend_version": "Dear ImGui 1.92.5, Dear Bindings 0.29, GLFW 3.4, OpenGL3",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl": "eab35312936d5cbede6e5d76ebac82f9fff7544588383dbe5fe566a8e451202f",
+          "libxl.so": "af1d78e2588a3a0965e8c1653bcfc5680605880f6c9e2d11cf8db79127b5bc65",
+          "libxlc.so": "c3ad48118adc8037be39f10b3d45e1b0af24ed4d241a26b9f70f342d715b1cb9"
+        },
+        "manifest_sha256": "bcc8cc3e2cade5a88eb45aabd9b7bd00a5addb27aee432148f1384d560afc15d",
+        "native_sha256": {
+          "libglfw.so.3": "a31afcf6e9e56275a60b411f66c77fb6ee19d3272e35727bbc49c2d5128337ec",
+          "libxlang_imgui.so": "488820ba9bf6ed964f02297c2f37adfbf83881d1f11e81b523c9bec7e9668a29"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {},
+        "source_sha256": {
+          "src/binding.xl": "8772101affc4ef1a0ab849550a984a356cb9d5bb5930ee15e7a55833eb078995",
+          "src/imgui.xl": "6c0496da7d6e56530e4a4fcb8c73eb078162269f066590b9b276609d4d7031bc",
+          "examples/frame.xl": "93e87b555b79fca611c6cd799e780ec940e077e0c0366d21d47402ad474c3ef0",
+          "test/integration.xl": "ac6e5075cc678a1377eec3d62a608b63324d3c5522d9e05c88401e18e5c77e4c",
+          "examples/widgets.xl": "111fcc10c4f7848d4037c5e3525eebc165aaaa61b557a76aafb6ff10decb534a",
+          "test/abi.xl": "9f5b66fa0e642326af8bd5b74020f0aa72b074f61013c95b291e885593fc2901",
+          "test/input.xl": "e6c4bb6f16d1e207f85e118940072aae2f8fee812eb2a0520de33e3b496deb3b",
+          "test/lifetime.xl": "604d7fb10e8669e01d90dda4b3a3bb0ac757646d8bc1c3e77ac4e99ff7eb54c0",
+          "test/draw.xl": "03d1b8597928fa4261fb32e28f82be7201d98c2459b66619ece0af3f2bb9c646",
+          "examples/command.xl": "99933ad731dccf26cbec6ae53191355ea3be3e5b2945e5ad8ec8b1ba4dcadae1",
+          "test/text.xl": "6a32a3e1619bdbe6da05e7bb9296a3a1c8113037864aa235e0114272cdbe2e91",
+          "test/text_lifetime.xl": "8ac7b0d9f2fbdf09ec23d22469fe837720a13c1dcd818537eb9d8e7dca21e73d",
+          "test/text_events.xl": "e82cbef24c34c09953492e68e48b481bd79900b0daedb00dde9c5c9c787a013c",
+          "test/table.xl": "e21ee6eadfbb0b74caea0a46d194018a2722cbf8cc37e7a2269ceb5e7bc50d2f",
+          "test/table_lifetime.xl": "11effa6d8229ce08fbe53368a865d63409361096f114340136d082dd3496a975",
+          "test/table_input.xl": "1624eac73fabfe8ee44d1cbbd77dacde61bde348310eddeba5fdfcabe700524f",
+          "test/clipboard.xl": "9b65387a0da6770ac0aa23b834f490f988e85de574520e17dad5282f2f5ed9d0",
+          "test/clipboard_keys.xl": "b952f7f4b48fb6dafde144dc1d9b42824640a161172b307be3be2b5f21c909c4",
+          "examples/paste_order.xl": "7b2ebed97d55d1558aa8244b7b64a98678ed110958d70f79b69cb440e06530be",
+          "test/constraints.xl": "8156874cab9007487bfe073c7d9895be084bdc17cb30599b1ce501df9e928057",
+          "test/constraint_lifetime.xl": "76bbbfe613d807256ed3fffefbe332268e62e0f01d72b37a9b8340b1e23e407f",
+          "examples/preview_size.xl": "894b32500553b22799e4fccf538516a77d94169b408eb457a9f63140aa6e4c3f",
+          "test/text_dynamic.xl": "24b0c7303128b036443af861a54742b31c24fec6c9b7f492393c103131dd2f1a",
+          "test/text_growth.xl": "306c3224579a418bd8bce84be5d1481ec93c870f77d1c9fc6c91013503bc78ba",
+          "examples/work_note.xl": "79f55f073f0eb76bfd24e4775bd9d03c4e40f99204cc16dfa558450cd8d02272",
+          "examples/palette.xl": "99227eb065eb560fb55818e13e005b30a7401ab4e0ddeee5b94d79374ea9ef85",
+          "examples/replenishment.xl": "35960aa7239a81ba98e10b0ada58ec93fbab0d643c295a8ac0c8000e804ca813",
+          "examples/desktop.xl": "e3f35a11d4fee87fdd024e6be5d127bdc412a6126a69f30c037f89bfb6a53f36",
+          "test/desktop.xl": "0771b4e5c48dd7de0715b819c9fc6565be7bf7022a6f892fae9005989a619006"
+        },
+        "results": [
+          {
+            "case": "examples/frame.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/widgets.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/abi.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/input.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/draw.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/command.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/text.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/text_lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/text_events.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/table.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/table_lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/table_input.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/clipboard.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/clipboard_keys.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/paste_order.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/constraints.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/constraint_lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/preview_size.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/text_dynamic.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/text_growth.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/work_note.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/palette.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/replenishment.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/desktop.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/desktop.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/imgui_binding_abi.h": "37cc9f35c194320d1c6e9b856fa77885866407705096b7f5c839db0a4a36f275",
+          "include/imgui_widgets.h": "a75e3010d058e32fea9fd7c1d9c2415af1dbbab3fe2e3f46677d91c7478ce70a",
+          "include/dcimgui.h": "4195a487b7a89fecc500ac6f5a947d1ae14d4e232768ddec12eb25774c214483",
+          "include/imconfig.h": "6e5687893594ebfaf8569280cfea83d025904a8a4e23bec073086f6c5bc8f7fb"
+        }
+      },
+      "api": {
+        "exports": 744,
+        "declarations": 1144,
+        "fields": 592,
+        "constants": 733,
+        "jit": true,
+        "standalone": true
+      },
+      "host": "Local QEMU TCG x86_64 Nehalem, GCC 12.2, Xvfb, Mesa 22.3.6 llvmpipe software rendering, OpenGL 4.5 core. Pinned Ubuntu GLFW 3.4."
+    }
+  },
+  "upstreamRecord": "desktop-extlibs-upstream-20261203.json",
+  "upstreamArchiveSha256": {
+    "dear_bindings.tar.gz": "5594eaaa58f616559091644a5cbdedf4c896aba5f0318db9f0ccfeae118c40c4",
+    "imgui.tar.gz": "0eb50fe9aeba1a51f96b5843c7f630a32ed2e9362d693c61b87e4fa870cf826d",
+    "libglfw3-dev_3.4-4_amd64.deb": "b5468bbd67d5855e26c84c5d0395c3f903314a980a252f614513eb047dde24ad",
+    "libglfw3_3.4-4_amd64.deb": "b79d2aecec784fb769520632d10fcdc250ab7a835f72eda1fee90bc8a385797a",
+    "mingw-w64-ucrt-x86_64-glfw-3.5.1-1-any.pkg.tar.zst": "c2963b68c534199bb4cf65e4dc6c7984ae6709b36a946290d93994964cd2ec30"
+  },
+  "hostNotes": [
+    "The original QEMU max CPU caused an LLVM subtarget failure during shader compilation. The render suite was repeated under the Nehalem CPU model without changing binding code. No physical Linux GPU tested."
+  ],
+  "verifiedBindingRevision": "6bdcea7b71232b5916a3f571c9050cddd380c658",
+  "separateWindowsCpuProfile": {
+    "receipt": {
+      "package": "imgui",
+      "platform": "win_x64",
+      "backend_version": "Dear ImGui 1.92.5; Dear Bindings 20fd3a9189a7e5e5f40940450667f2e2b5f19c56",
+      "installed_resolver": false,
+      "runtime_sha256": {
+        "xl.exe": "88366405f82dc8af9866fb662dbde5535e77b716e67f8177f6f334792285c6df",
+        "xl.dll": "7dd5036375673db306792c46dcf224e9f47c1704187993d751a271be2b6b309e",
+        "xlc.dll": "2ac50827015fb6138624996e7f2e5c1fc2b955a3fd5342f9790561f676fca4b8"
+      },
+      "manifest_sha256": "df5ddb76439a6608d7458e8aaf60a64e8936c11470b633c04a0e05974bbcc131",
+      "native_sha256": {
+        "xlang_imgui.dll": "4a928a4e5ed634bd26940b6edf12860272232237aa29d0078faf63f23c485b0a"
+      },
+      "resource_sha256": {},
+      "fixture_sha256": {},
+      "source_sha256": {
+        "src/binding.xl": "8772101affc4ef1a0ab849550a984a356cb9d5bb5930ee15e7a55833eb078995",
+        "src/imgui.xl": "179f3125200bbdf865cfc37d798936916b015889ed3d858f0a444cd50bd37777",
+        "examples/frame.xl": "93e87b555b79fca611c6cd799e780ec940e077e0c0366d21d47402ad474c3ef0",
+        "test/integration.xl": "ac6e5075cc678a1377eec3d62a608b63324d3c5522d9e05c88401e18e5c77e4c",
+        "examples/widgets.xl": "111fcc10c4f7848d4037c5e3525eebc165aaaa61b557a76aafb6ff10decb534a",
+        "test/abi.xl": "9f5b66fa0e642326af8bd5b74020f0aa72b074f61013c95b291e885593fc2901",
+        "test/input.xl": "e6c4bb6f16d1e207f85e118940072aae2f8fee812eb2a0520de33e3b496deb3b",
+        "test/lifetime.xl": "604d7fb10e8669e01d90dda4b3a3bb0ac757646d8bc1c3e77ac4e99ff7eb54c0",
+        "test/draw.xl": "03d1b8597928fa4261fb32e28f82be7201d98c2459b66619ece0af3f2bb9c646",
+        "examples/command.xl": "99933ad731dccf26cbec6ae53191355ea3be3e5b2945e5ad8ec8b1ba4dcadae1",
+        "test/text.xl": "6a32a3e1619bdbe6da05e7bb9296a3a1c8113037864aa235e0114272cdbe2e91",
+        "test/text_lifetime.xl": "8ac7b0d9f2fbdf09ec23d22469fe837720a13c1dcd818537eb9d8e7dca21e73d",
+        "test/text_events.xl": "e82cbef24c34c09953492e68e48b481bd79900b0daedb00dde9c5c9c787a013c",
+        "test/table.xl": "e21ee6eadfbb0b74caea0a46d194018a2722cbf8cc37e7a2269ceb5e7bc50d2f",
+        "test/table_lifetime.xl": "11effa6d8229ce08fbe53368a865d63409361096f114340136d082dd3496a975",
+        "test/table_input.xl": "1624eac73fabfe8ee44d1cbbd77dacde61bde348310eddeba5fdfcabe700524f",
+        "test/clipboard.xl": "9b65387a0da6770ac0aa23b834f490f988e85de574520e17dad5282f2f5ed9d0",
+        "test/clipboard_keys.xl": "b952f7f4b48fb6dafde144dc1d9b42824640a161172b307be3be2b5f21c909c4",
+        "examples/paste_order.xl": "7b2ebed97d55d1558aa8244b7b64a98678ed110958d70f79b69cb440e06530be",
+        "test/constraints.xl": "8156874cab9007487bfe073c7d9895be084bdc17cb30599b1ce501df9e928057",
+        "test/constraint_lifetime.xl": "76bbbfe613d807256ed3fffefbe332268e62e0f01d72b37a9b8340b1e23e407f",
+        "examples/preview_size.xl": "894b32500553b22799e4fccf538516a77d94169b408eb457a9f63140aa6e4c3f",
+        "test/text_dynamic.xl": "24b0c7303128b036443af861a54742b31c24fec6c9b7f492393c103131dd2f1a",
+        "test/text_growth.xl": "306c3224579a418bd8bce84be5d1481ec93c870f77d1c9fc6c91013503bc78ba",
+        "examples/work_note.xl": "79f55f073f0eb76bfd24e4775bd9d03c4e40f99204cc16dfa558450cd8d02272"
+      },
+      "results": [
+        {
+          "case": "examples/frame.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/integration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/widgets.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/abi.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/input.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/lifetime.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/draw.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/command.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/text.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/text_lifetime.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/text_events.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/table.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/table_lifetime.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/table_input.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/clipboard.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/clipboard_keys.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/paste_order.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/constraints.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/constraint_lifetime.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/preview_size.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/text_dynamic.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/text_growth.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/work_note.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ],
+      "header_sha256": {
+        "include/imgui_binding_abi.h": "37cc9f35c194320d1c6e9b856fa77885866407705096b7f5c839db0a4a36f275",
+        "include/imgui_widgets.h": "a75e3010d058e32fea9fd7c1d9c2415af1dbbab3fe2e3f46677d91c7478ce70a",
+        "include/dcimgui.h": "4195a487b7a89fecc500ac6f5a947d1ae14d4e232768ddec12eb25774c214483",
+        "include/imconfig.h": "6e5687893594ebfaf8569280cfea83d025904a8a4e23bec073086f6c5bc8f7fb"
+      }
+    },
+    "api": {
+      "exports": 744,
+      "declarations": 1144,
+      "fields": 592,
+      "constants": 733,
+      "jit": true,
+      "standalone": true
+    }
+  },
+  "clipboardFixture": {
+    "source": "lib/bindings/imgui/test/clipboard_native.cpp",
+    "linux": "ASan, leak detection and UBSan",
+    "windows": "MinGW C++17",
+    "coverage": "Initial and nested allocation failures, aliasing the previous buffer, sticky failure, late callback without active storage, unchanged previous callbacks and user data. ImGuiIO event replay for copy, cut and paste. Scoped exception unwinding, nested contexts, desktop and close guards. No system clipboard writes."
+  },
+  "storageFixture": {
+    "source": "lib/bindings/imgui/test/text_storage.cpp",
+    "linux": "ASan, leak detection and UBSan",
+    "windows": "MinGW C++17",
+    "coverage": "Failure at both initial allocations and denied reallocation, safe destination for the terminator, successful allocation and copy, reuse after shortening."
+  },
+  "coverage": [
+    "Dynamic InputText, InputTextWithHint and multiline editing with an adapter-owned resize callback. Replay multibyte input across frames, grow from 4 to 2550 bytes using a handler, reject a split cursor and a thrown exception, shrink to 3 bytes, retain an event after close. The packing example uses Tab to expand a four-byte shipping code to a Chinese checklist.",
+    "Managed fixed-height tables, constructor/destructor for the pinned C++ list clipper, default window dimensions or explicit initial sizes. Exercise clipped ranges over 100,000 rows, forced row 5555, empty tables, sorting by multiple keys, sort directions, copied IDs and keys after context close. Replay table-header clicks and mouse wheel events via ImGuiIO, checking ascending, descending, unsorted and scrolled rows. Refuse scope changes during rendering and retry a failed sort, unwind a cell exception and restore the context.",
+    "The replenishment example sorts 2,000 SKUs by shortfall, checks order and bounded visits, and renders three frames on each platform using the GLFW/OpenGL3 desktop backend.",
+    "Managed InputText, InputTextWithHint and InputTextMultiline. TextFilter uses the pinned 16-bit ImWchar, with native text flags and a callback to replace or reject each character. Caller-owned TextEvent snapshots support completion, history, edit and always. Validate lengths and UTF-8 cursor and selection boundaries before applying changes. Restore contexts after synchronous callbacks.",
+    "examples/command.xl completes a prefix with Tab, recalls the last command and restores a draft via arrow keys, and submits with Enter. Tests also cover Chinese input at the byte limit, exceptions during filter and edit, mode and flag errors, context switching and attempts to close the active context.",
+    "27 xlang cases on each desktop build including pixel checks on GLFW and OpenGL3. Additional Windows CPU-only profile checked separately with 23 cases. Input text tests replay events via ImGuiIO. No automated physical keyboard or input method claims.",
+    "Managed constraints pass desired and current sizes and position by value. The closure can choose a different extent from the input range. Verified negative axis lock, callback failure and disarming, reentry protection, context restore, frame cancellation and a subsequent render. CPU-only preview is 480 x 270. The desktop palette steps through three, four and five columns using GLFW and checks the RGB pixel on each frame. No automated manual dragging."
+  ],
+  "howToReproduce": [
+    "Use the same core staging command and source lock as 2.1.0. Keep upstream backends in place. Append --imgui-desktop --headers <glfw include> --library <glfw3.dll or libglfw.so.3> --notice <glfw-LICENSE>.",
+    "Run tools/check_imgui_api.py and tools/check_native_extlib.py imgui with --cli <xl> --package-root <root> --receipt <path>. Provide Xvfb with Mesa for headless Linux."
+  ],
+  "remaining": [
+    "Physical keyboard and IME, high DPI, platform clipboard, gamepad, alternate backends, custom allocator fault coverage, persistent native callbacks and raw pointer lifetimes still need qualification. The managed table expects fixed-height rows. The growing editor manages its own resize callback. Actual OS input and upstream allocator exhaustion have not been tested."
+  ]
+}
