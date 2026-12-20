@@ -1,0 +1,83 @@
+import "xhttp-policy" as policy
+import xhttp
+
+extern "xhttpPolicyGuardBenchTicks" @header("guard_reference.h") @no_raise func ticks() as uint64
+extern "xhttpPolicyGuardBenchFrequency" @header("guard_reference.h") @no_raise func frequency() as uint64
+extern "xhttpPolicyGuardBenchReference" @header("guard_reference.h") @no_raise @c_bytes_view(2) @c_bytes_view(3) @c_bytes_view(4) @c_span(5,"void*","size_t") func reference(c_int workload, c_int count, bytes wire, bytes nonce, bytes client, Buffer output, policy.DigestReplay replay, policy.Cache cache) as int64
+extern "xhttpPolicyGuardBenchStartCounts" @header("guard_reference.h") @no_raise func startCounts()
+extern "xhttpPolicyGuardBenchPrintCounts" @header("guard_reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
+
+func language(c_int workload, c_int count, bytes wire, bytes nonce, bytes client, Buffer output, policy.DigestReplay replay, policy.Cache cache) as int64
+    int64 sum = 0
+    if workload == 0 then
+        for unused in range(int(count))
+            auto config = policy.DigestNegotiation.defaults()
+            if config.Algorithms == policy.XHTTP_DIGEST_ALGORITHMS_SHA2 then sum += 1 end
+        end
+    elseif workload == 1 then
+        for unused in range(int(count))
+            if replay.stats().Entries == 0 then sum += 1 end
+        end
+    elseif workload == 2 then
+        for unused in range(int(count))
+            if policy.DigestReplay.keyInto(wire, nonce, client, output) == 32 then sum += 1 end
+        end
+    elseif workload == 3 then
+        for unused in range(int(count))
+            if policy.DigestHash.entityInto(xhttp.XHTTP_DIGEST_ALGORITHM_SHA256, wire, output) == 64 then sum += 1 end
+        end
+    else
+        for unused in range(int(count))
+            if cache.stats().Entries == 0 then sum += 1 end
+        end
+    end
+    return sum
+end
+
+func run(c_int workload, c_int mode, c_int count, bytes wire, bytes nonce, bytes client, Buffer output, policy.DigestReplay replay, policy.Cache cache) as int64
+    if mode == 0 then return reference(workload, count, wire, nonce, client, output, replay, cache) end
+    return language(workload, count, wire, nonce, client, output, replay, cache)
+end
+
+func sample(c_int workload, c_int mode, c_int count, bytes wire, bytes nonce, bytes client, Buffer output, policy.DigestReplay replay, policy.Cache cache, int trial)
+    auto begin = ticks()
+    int64 result = run(workload, mode, count, wire, nonce, client, output, replay, cache)
+    auto elapsed = ticks() - begin
+    assert(result == count)
+    println("sample", workload, mode, trial, count, elapsed, frequency(), result)
+end
+
+func main(...) as int
+    assert(arg.length == 2)
+    c_int initial = c_int(int(arg[1]))
+    assert(initial == 0 or initial == 1)
+    bytes wire = b"offline"
+    bytes nonce = b"local"
+    bytes client = b"sample"
+    auto replay = policy.DigestReplay.open()
+    auto source = policy.Cache.open()
+    auto cache = source.readOnly()
+    source.close()
+    auto output = Buffer(64)
+    assert output.resize(64)
+    for workload in range(5)
+        c_int kind = c_int(workload)
+        sample(kind, initial, 1, wire, nonce, client, output, replay, cache, -1)
+        sample(kind, c_int(1 - initial), 1, wire, nonce, client, output, replay, cache, -1)
+        c_int count = c_int(workload == 1 ? 5000 : 20000)
+        for trial in range(7)
+            c_int first = c_int((trial + initial) % 2)
+            sample(kind, first, count, wire, nonce, client, output, replay, cache, trial)
+            sample(kind, c_int(1 - first), count, wire, nonce, client, output, replay, cache, trial)
+        end
+        for mode in range(2)
+            startCounts()
+            int64 result = run(kind, c_int(mode), 128, wire, nonce, client, output, replay, cache)
+            printCounts(kind, c_int(mode), 128)
+            assert(result == 128)
+        end
+    end
+    cache.close()
+    replay.close()
+    return 0
+end

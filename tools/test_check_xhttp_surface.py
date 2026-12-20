@@ -10,6 +10,25 @@ def check(language, native, names):
 
 
 class SurfaceChecks(unittest.TestCase):
+    def test_cache_callback_has_public_creator(self):
+        language = """
+export extern "xhttpcache*" class Cache
+    extern "openReadonly" func readOnly() as Cache
+end
+"""
+        backend = """
+int readOnlyGet(void) { return xrtHttpCacheGet(); }
+int openReadonly(void) {
+    static const xhttpcacheops ops = {.Get = readOnlyGet};
+    return xrtHttpCacheOpen(&ops);
+}
+"""
+        names = {"xrtHttpCacheOpen", "xrtHttpCacheGet"}
+        mapping = check(language, backend, names)
+        self.assertEqual(mapping["xrtHttpCacheGet"][0], "Cache.readOnly")
+        with self.assertRaisesRegex(ValueError, "xrtHttpCacheGet"):
+            check(language, backend.replace(".Get = readOnlyGet", ".Get = NULL"), names)
+
     def test_direct_and_wrapped(self):
         result = check("""
 export class Fields

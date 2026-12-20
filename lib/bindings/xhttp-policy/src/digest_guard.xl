@@ -1,0 +1,52 @@
+export const c_int XHTTP_DIGEST_NONCE_ERROR = -1
+export const c_int XHTTP_DIGEST_NONCE_INVALID = 0
+export const c_int XHTTP_DIGEST_NONCE_VALID = 1
+export const c_int XHTTP_DIGEST_NONCE_STALE = 2
+export const c_uint XHTTP_DIGEST_NONCE_KEY_MIN = 32
+export const c_uint XHTTP_DIGEST_NONCE_SALT_SIZE = 16
+export const c_uint XHTTP_DIGEST_NONCE_TEXT_SIZE = 76
+
+export const c_int XHTTP_DIGEST_REPLAY_ERROR = -1
+export const c_int XHTTP_DIGEST_REPLAY_REPLAY = 0
+export const c_int XHTTP_DIGEST_REPLAY_ACCEPTED = 1
+export const c_int XHTTP_DIGEST_REPLAY_EXPIRED = 2
+export const c_int XHTTP_DIGEST_REPLAY_FULL = 3
+export const c_uint XHTTP_DIGEST_REPLAY_KEY_SIZE = 32
+
+export class DigestNonce
+    static extern "xl6XhttpNonceCreate" @header("xlang_xhttp_digest_guard.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_span(3,"void*","size_t") @c_output(5,1) func createInto(bytes key, bytes context, int64 issued, Buffer? output=null) as c_size
+    static extern "xl6XhttpNonceWrite" @header("xlang_xhttp_digest_guard.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_bytes_view(3) @c_span(4,"void*","size_t") @c_output(6,1) func writeInto(bytes key, bytes context, int64 issued, bytes salt, Buffer? output=null) as c_size
+    static extern "xl6XhttpNonceVerify" @header("xlang_xhttp_digest_guard.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_bytes_view(2) @c_outputs(-1,6) func verify(bytes nonce, bytes key, bytes context, int64 now, int64 lifetime, int64 skew=0) as (c_int,int64)
+end
+
+export extern "xhttpdigestreplayconfig" struct DigestReplayConfig @header("xlang_xhttp_digest_guard.h")
+    c_size Shards
+    c_size EntriesPerShard
+    int64 LifetimeSeconds
+end
+
+export extern "xhttpdigestreplaystats" struct DigestReplayStats @header("xlang_xhttp_digest_guard.h")
+    c_size Entries
+    c_size Capacity
+    uint64 Accepted
+    uint64 Replayed
+    uint64 Expired
+    uint64 Full
+    uint64 Purged
+end
+
+extern "xrtHttpDigestReplayDestroy" @header("xlang_xhttp_digest_guard.h") @no_raise @nonblocking @c_result("local_drop") func _dropDigestReplay(DigestReplay value)
+
+export extern "xhttpdigestreplay*" class DigestReplay @header("xlang_xhttp_digest_guard.h") @lifetime("owned") @policy("xl6XhttpReplayPolicy")
+    native point handle
+    static extern "xrtHttpDigestReplayConfigInit" @no_raise @c_output(0) func defaults() as DigestReplayConfig
+    static extern "xl6XhttpReplayOpen" @no_raise @c_ref(0) @c_result("owned_view") @factory(1,0,_dropDigestReplay) func open(DigestReplayConfig config) as DigestReplay
+    static extern "xl6XhttpReplayOpenDefault" @no_raise @c_result("owned_view") @factory(0,0,_dropDigestReplay) func open() as DigestReplay
+    static extern "xl6XhttpReplayKey" @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_bytes_view(2) @c_span(3,"void*","size_t") @c_output(5,1) func keyInto(bytes username, bytes nonce, bytes cnonce, Buffer? output=null) as c_size
+    extern "xl6XhttpReplayCheck" @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_bytes_view(2) func check(bytes username, bytes nonce, bytes cnonce, c_uint count, int64 issued, int64 now) as c_int
+    extern "xl6XhttpReplayCheckKey" @no_raise @c_bytes_view(0) func checkKey(bytes key, c_uint count, int64 issued, int64 now) as c_int
+    extern "xrtHttpDigestReplayPurge" @no_raise func purge(int64 now) as c_size
+    extern "xrtHttpDigestReplayClear" @no_raise func clear()
+    extern "xl6XhttpReplayStats" @no_raise @c_output(1,1) func stats() as DigestReplayStats
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

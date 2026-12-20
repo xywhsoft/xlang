@@ -1,0 +1,20 @@
+import "xhttp-policy" as policy
+
+// Application input here represents an already verified request.
+func main(...) as int
+    auto config = policy.DigestReplay.defaults()
+    config.Shards = c_size(1)
+    config.EntriesPerShard = c_size(8)
+    config.LifetimeSeconds = int64(60)
+    auto guard = policy.DigestReplay.open(config)
+    try
+        auto result = guard.check(b"example", b"issued", b"client", c_uint(1), int64(100), int64(101))
+        assert result == policy.XHTTP_DIGEST_REPLAY_ACCEPTED
+        assert guard.stats().Entries == c_size(1)
+        assert guard.purge(int64(161)) == c_size(1)
+        println("one expired entry removed")
+    finally
+        guard.close()
+    end
+    return 0
+end

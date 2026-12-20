@@ -1,0 +1,28 @@
+import "xhttp-policy" as policy
+
+func recordFor(bytes uri, bytes content) as policy.CacheRecord
+    auto input = policy.CacheRecord.input(b"GET", uri, c_ushort(200))
+    input.Length = uint64(content.length)
+    input.Flags = policy.XHTTP_CACHE_RECORD_COMPLETE | policy.XHTTP_CACHE_RECORD_HAS_LENGTH
+    return policy.CacheRecord.openSingle(b"GET", uri, b"", null, input, b"OK", null, null, uint64(0), content)
+end
+
+func main(...) as int
+    auto source = policy.Cache.open()
+    auto view = source.readOnly()
+    bytes uri = b"https://example.test/catalog"
+    auto record = recordFor(uri, b"tea")
+    assert source.put(record) == policy.XHTTP_CACHE_PUT_STORED
+    record.close()
+    source.close()
+
+    auto item = view.get(b"GET", uri)
+    if item == null then throw RuntimeError "expected catalog" end
+    assert view.put(item) == policy.XHTTP_CACHE_PUT_REJECTED
+    view.close()
+    auto offset, body = item.partAt(c_size(0))
+    assert (body ?? b"") == b"tea"
+    item.close()
+    println("catalog available after writer closed")
+    return 0
+end

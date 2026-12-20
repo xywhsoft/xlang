@@ -1,0 +1,18 @@
+import "xhttp-policy" as policy
+import xhttp
+
+func main(...) as int
+    bytes wire = b"Digest realm=\"catalog\", nonce=\"example\", algorithm=SHA-256, qop=\"auth,auth-int\""
+    auto size, query = xhttp.DigestChallenge.readInto(wire)
+    auto decoded = Buffer(int(size))
+    assert decoded.resize(int(size))
+    auto used, challenge = xhttp.DigestChallenge.readInto(wire, decoded)
+    auto settings = policy.DigestNegotiation.defaults()
+    settings.Flags = policy.XHTTP_DIGEST_POLICY_PREFER_AUTH_INT
+    auto status, selected = policy.DigestNegotiation.choose(settings, challenge, decoded, wire)
+    assert status == policy.XHTTP_DIGEST_CHOOSE_ACCEPTED
+    assert selected.Algorithm == xhttp.XHTTP_DIGEST_ALGORITHM_SHA256
+    assert selected.Qop == xhttp.XHTTP_DIGEST_QOP_AUTH_INT
+    println("selected auth-int for catalog")
+    return 0
+end

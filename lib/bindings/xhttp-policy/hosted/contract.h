@@ -65,12 +65,13 @@ typedef struct XhttpPolicyContract {
     uint32 storeOpsRemoveOffset, storeOpsRemoveURIOffset, storeOpsClearOffset;
     uint32 storeOpsStatsOffset, storeOpsCloseOffset;
     uint32 storeLookupSize, storePutSize, storeChangeSize;
+    uint32 digestLayout[101];
     const char* xrtSha256;
     const char* xhttpSha256;
     const char* policySha256;
 } XhttpPolicyContract;
 
-#define XHTTP_POLICY_CONTRACT_INIT {sizeof(XhttpPolicyContract), 6u, XHTTP_POLICY_TARGET, \
+#define XHTTP_POLICY_CONTRACT_INIT {sizeof(XhttpPolicyContract), 7u, XHTTP_POLICY_TARGET, \
     sizeof(xstrview), offsetof(xstrview, Size), sizeof(xurl), offsetof(xurl, Host), offsetof(xurl, Fragment), \
     sizeof(xhttpredirectconfig), offsetof(xhttpredirectconfig, MaxHops), sizeof(xhttpredirecterror), \
     sizeof(xcookiejarconfig), offsetof(xcookiejarconfig, LaxUnsafeAge), offsetof(xcookiejarconfig, IsPublicSuffix), \
@@ -141,6 +142,63 @@ typedef struct XhttpPolicyContract {
     offsetof(xhttpcacheops, Close), \
     sizeof(xhttpcachelookup), sizeof(xhttpcacheput), \
     sizeof(xhttpcachechange), \
+    { \
+        sizeof(xhttpdigestalgorithm), \
+        sizeof(xhttpdigestqop), \
+        sizeof(xhttpdigestnoncecheck), \
+        sizeof(xhttpdigestreplaycheck), \
+        sizeof(xhttpdigestverifycheck), \
+        sizeof(xhttpdigestchoosecheck), \
+        sizeof(xhttpdigestinfocheck), \
+        sizeof(xhttpdigestsessioncheck), \
+        sizeof(xhttpdigestauth), offsetof(xhttpdigestauth, Flags), \
+        offsetof(xhttpdigestauth, Algorithm), offsetof(xhttpdigestauth, Qop), \
+        offsetof(xhttpdigestauth, NonceCount), offsetof(xhttpdigestauth, Username), \
+        offsetof(xhttpdigestauth, UsernameLanguage), offsetof(xhttpdigestauth, Realm), \
+        offsetof(xhttpdigestauth, Nonce), offsetof(xhttpdigestauth, Uri), \
+        offsetof(xhttpdigestauth, Cnonce), offsetof(xhttpdigestauth, Response), \
+        offsetof(xhttpdigestauth, Opaque), offsetof(xhttpdigestauth, AlgorithmName), \
+        sizeof(xhttpdigestchallenge), offsetof(xhttpdigestchallenge, Flags), \
+        offsetof(xhttpdigestchallenge, Algorithm), offsetof(xhttpdigestchallenge, Realm), \
+        offsetof(xhttpdigestchallenge, Domain), offsetof(xhttpdigestchallenge, Nonce), \
+        offsetof(xhttpdigestchallenge, Opaque), offsetof(xhttpdigestchallenge, AlgorithmName), \
+        sizeof(xhttpdigestinfo), offsetof(xhttpdigestinfo, Flags), \
+        offsetof(xhttpdigestinfo, Algorithm), offsetof(xhttpdigestinfo, Qop), \
+        offsetof(xhttpdigestinfo, NonceCount), offsetof(xhttpdigestinfo, NextNonce), \
+        offsetof(xhttpdigestinfo, Response), offsetof(xhttpdigestinfo, Cnonce), \
+        sizeof(xhttpdigestproof), offsetof(xhttpdigestproof, Algorithm), \
+        offsetof(xhttpdigestproof, Qop), offsetof(xhttpdigestproof, NonceCount), \
+        offsetof(xhttpdigestproof, Secret), offsetof(xhttpdigestproof, Nonce), \
+        offsetof(xhttpdigestproof, Cnonce), offsetof(xhttpdigestproof, Uri), \
+        offsetof(xhttpdigestproof, EntityHash), \
+        sizeof(xhttpdigestreplaykey), offsetof(xhttpdigestreplaykey, Bytes), \
+        sizeof(xhttpdigestreplayconfig), offsetof(xhttpdigestreplayconfig, Shards), \
+        offsetof(xhttpdigestreplayconfig, EntriesPerShard), offsetof(xhttpdigestreplayconfig, LifetimeSeconds), \
+        sizeof(xhttpdigestreplaystats), offsetof(xhttpdigestreplaystats, Entries), \
+        offsetof(xhttpdigestreplaystats, Capacity), offsetof(xhttpdigestreplaystats, Accepted), \
+        offsetof(xhttpdigestreplaystats, Replayed), offsetof(xhttpdigestreplaystats, Expired), \
+        offsetof(xhttpdigestreplaystats, Full), offsetof(xhttpdigestreplaystats, Purged), \
+        sizeof(xhttpdigestverification), offsetof(xhttpdigestverification, Flags), \
+        offsetof(xhttpdigestverification, Auth), offsetof(xhttpdigestverification, Challenge), \
+        offsetof(xhttpdigestverification, Secret), offsetof(xhttpdigestverification, Method), \
+        offsetof(xhttpdigestverification, RequestTarget), offsetof(xhttpdigestverification, EntityHash), \
+        sizeof(xhttpdigestpolicy), offsetof(xhttpdigestpolicy, Flags), \
+        offsetof(xhttpdigestpolicy, Algorithms), offsetof(xhttpdigestpolicy, Qops), \
+        sizeof(xhttpdigestchoice), offsetof(xhttpdigestchoice, Algorithm), \
+        offsetof(xhttpdigestchoice, Qop), offsetof(xhttpdigestchoice, UserHash), \
+        sizeof(xhttpdigestclientauth), offsetof(xhttpdigestclientauth, Flags), \
+        offsetof(xhttpdigestclientauth, Challenge), offsetof(xhttpdigestclientauth, Choice), \
+        offsetof(xhttpdigestclientauth, Username), offsetof(xhttpdigestclientauth, UsernameLanguage), \
+        offsetof(xhttpdigestclientauth, Secret), offsetof(xhttpdigestclientauth, Method), \
+        offsetof(xhttpdigestclientauth, RequestTarget), offsetof(xhttpdigestclientauth, Cnonce), \
+        offsetof(xhttpdigestclientauth, EntityHash), offsetof(xhttpdigestclientauth, NonceCount), \
+        sizeof(xhttpdigestinfoverification), offsetof(xhttpdigestinfoverification, Info), \
+        offsetof(xhttpdigestinfoverification, Proof), offsetof(xhttpdigestinfoverification, ResponseEntityHash), \
+        sizeof(xhttpdigestsessionconfig), offsetof(xhttpdigestsessionconfig, Flags), \
+        offsetof(xhttpdigestsessionconfig, Challenge), offsetof(xhttpdigestsessionconfig, Choice), \
+        offsetof(xhttpdigestsessionconfig, Username), offsetof(xhttpdigestsessionconfig, UsernameLanguage), \
+        offsetof(xhttpdigestsessionconfig, Secret), offsetof(xhttpdigestsessionconfig, Cnonce) \
+    }, \
     XHTTP_POLICY_XRT_SHA256, XHTTP_POLICY_XHTTP_SHA256, XHTTP_POLICY_SHA256}
 
 enum {

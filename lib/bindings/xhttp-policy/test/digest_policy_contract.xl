@@ -1,0 +1,85 @@
+import xhttp
+import "xhttp-policy" as policy
+
+func sampleResponse() as xhttp.HttpResponse
+    xhttp.HttpResponseInfo info
+    info.Status = 401
+    info.Version = xhttp.XHTTP_VERSION_1_1
+    auto headers = xhttp.HttpHeaders.open()
+    auto trailers = xhttp.HttpHeaders.open()
+    try
+        assert headers.add(b"WWW-Authenticate", b"Basic realm=\"a\"")
+        assert headers.add(b"WWW-Authenticate", b"Digest realm=\"stock\", nonce=\"n\", algorithm=SHA-256, qop=\"auth\"")
+        assert headers.add(b"Proxy-Authenticate", b"Digest realm=\"office\", nonce=\"p\", algorithm=SHA-512-256, qop=\"auth-int\"")
+        return xhttp.HttpResponse.buffered(info, headers, trailers, b"", "https://example.test/")
+    finally
+        headers.close()
+        trailers.close()
+    end
+end
+
+func checkResponse(bool proxy)
+    assert xhttp.DigestFields.algorithmSupported(xhttp.XHTTP_DIGEST_ALGORITHM_SHA256)
+    assert xhttp.DigestFields.algorithmSupported(xhttp.XHTTP_DIGEST_ALGORITHM_SHA512_256)
+    assert not xhttp.DigestFields.algorithmSupported(xhttp.XHTTP_DIGEST_ALGORITHM_UNKNOWN)
+    auto settings = policy.DigestNegotiation.defaults()
+    assert settings.Algorithms == policy.XHTTP_DIGEST_ALGORITHMS_SHA2
+    assert settings.Qops == policy.XHTTP_DIGEST_QOPS_ALL
+    auto response = sampleResponse()
+    auto found, size, query, first = policy.DigestNegotiation.fromResponse(response, settings, proxy)
+    assert found == xhttp.XHTTP_NEXT_ITEM and size > 0
+    assert not query.Realm.Present
+    auto output = Buffer(int(size))
+    assert output.resize(int(size))
+    auto next, used, fields, chosen = policy.DigestNegotiation.fromResponse(response, settings, proxy, output)
+    assert next == xhttp.XHTTP_NEXT_ITEM and used == size and first.Algorithm == chosen.Algorithm
+    settings.Flags = policy.XHTTP_DIGEST_POLICY_REQUIRE_USERHASH
+    auto none, missing, empty, rejected = policy.DigestNegotiation.fromResponse(response, settings, proxy)
+    assert none == xhttp.XHTTP_NEXT_END and missing == c_size(0) and rejected.Algorithm == c_uint(0)
+    response.close()
+
+    if proxy then
+        assert chosen.Algorithm == xhttp.XHTTP_DIGEST_ALGORITHM_SHA512_256
+        assert chosen.Qop == xhttp.XHTTP_DIGEST_QOP_AUTH_INT
+        assert (xhttp.DigestText.read(output, fields.Realm) ?? b"") == b"office"
+    else
+        assert chosen.Algorithm == xhttp.XHTTP_DIGEST_ALGORITHM_SHA256
+        assert chosen.Qop == xhttp.XHTTP_DIGEST_QOP_AUTH
+        assert (xhttp.DigestText.read(output, fields.Realm) ?? b"") == b"stock"
+    end
+    auto refused, ignored = policy.DigestNegotiation.choose(settings, fields, output)
+    assert refused == policy.XHTTP_DIGEST_CHOOSE_REJECTED and ignored.Algorithm == c_uint(0)
+    assert output.resize(1)
+    bool failed = false
+    try
+        auto status, invalid = policy.DigestNegotiation.choose(settings, fields, output)
+    catch failure
+        failed = true
+    end
+    assert failed
+end
+
+func checkWriter()
+    auto algorithm = xhttp.XHTTP_DIGEST_ALGORITHM_SHA256
+    auto n = policy.DigestHash.entityInto(algorithm, b"abc")
+    auto output = Buffer(int(n))
+    assert n == c_size(64) and output.resize(int(n))
+    assert policy.DigestHash.entityInto(algorithm, b"abc", output) == n
+    assert policy.DigestHash.equal(output.toBytes(), b"BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD")
+    assert policy.DigestHash.usernameInto(algorithm, b"sample", b"demo", output) == n
+    auto name = output.toBytes()
+    assert policy.DigestHash.entityInto(algorithm, b"sample:demo", output) == n
+    assert policy.DigestHash.equal(name, output.toBytes())
+    assert policy.DigestHash.secretInto(algorithm, b"sample", b"demo", b"fixture", output) == n
+    auto original = output.toBytes()
+    assert policy.DigestHash.entityInto(algorithm, b"sample:demo:fixture", output) == n
+    assert policy.DigestHash.equal(original, output.toBytes()) and not policy.DigestHash.equal(name, original)
+end
+
+func main(...) as int
+    checkResponse(false)
+    checkResponse(true)
+    checkWriter()
+    println("xhttp-policy challenge selection, copied views and output buffers passed")
+    return 0
+end

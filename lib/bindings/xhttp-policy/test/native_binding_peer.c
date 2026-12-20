@@ -35,6 +35,10 @@ bool xhttpPolicyTestNativeBinding(void)
     if (xl6XhttpPolicyNativeBindV1(&bad, missingClone, &missing) != XHTTP_POLICY_HOST_CONTRACT ||
         missing || resolveCalls) return false;
     bad = good;
+    ++bad.digestLayout[sizeof(bad.digestLayout) / sizeof(bad.digestLayout[0]) - 1];
+    if (xl6XhttpPolicyNativeBindV1(&bad, missingClone, &missing) != XHTTP_POLICY_HOST_CONTRACT ||
+        missing || resolveCalls) return false;
+    bad = good;
     ++bad.jarConfigSuffixOffset;
     if (xl6XhttpPolicyNativeBindV1(&bad, missingClone, &missing) != XHTTP_POLICY_HOST_CONTRACT ||
         missing || resolveCalls) return false;

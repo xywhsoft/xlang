@@ -1,0 +1,16 @@
+import "xhttp-policy" as policy
+
+// Offline example only. Production servers supply their own private key.
+func main(...) as int
+    bytes key = b"offline fixture key 32 bytes...."
+    bytes context = b"example.test"
+    int64 issued = int64(1000)
+    auto size = policy.DigestNonce.createInto(key, context, issued)
+    auto output = Buffer(int(size))
+    assert output.resize(int(size))
+    assert policy.DigestNonce.createInto(key, context, issued, output) == size
+    auto status, when = policy.DigestNonce.verify(output.toBytes(), key, context, int64(1001), int64(60))
+    assert status == policy.XHTTP_DIGEST_NONCE_VALID and when == issued
+    println("nonce verified for example.test")
+    return 0
+end

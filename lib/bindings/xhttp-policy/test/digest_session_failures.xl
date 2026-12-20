@@ -1,0 +1,77 @@
+import xhttp
+import "xhttp-policy" as policy
+
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+// Synthetic input only. Actual clients use a fresh, random cnonce.
+func makeSession() as policy.DigestSession
+    bytes wire = b"Digest realm=\"catalog\", nonce=\"example\", algorithm=SHA-256, qop=\"auth\""
+    auto size, query = xhttp.DigestChallenge.readInto(wire)
+    auto decoded = Buffer(int(size))
+    assert decoded.resize(int(size))
+    auto used, challenge = xhttp.DigestChallenge.readInto(wire, decoded)
+    auto settings = policy.DigestNegotiation.defaults()
+    auto status, selected = policy.DigestNegotiation.choose(settings, challenge, decoded)
+    assert status == policy.XHTTP_DIGEST_CHOOSE_ACCEPTED
+    auto output = Buffer(64)
+    assert output.resize(64)
+    assert policy.DigestHash.secretInto(selected.Algorithm, b"sample", b"catalog", b"fixture", output) == 64
+    return policy.DigestSession.open(challenge, decoded, selected, b"sample", output.toBytes(), b"fixture-cnonce")
+end
+
+func checkBudget(policy.DigestSession session, xhttp.HttpRequest request, int budget, bool proxy) as bool
+    bool failed = false
+    bool injected = false
+    int accepted = 0
+    try
+        assert failAfter(uint64(budget))
+        auto pair = session.prepare(request, proxy)
+        try
+            auto plan = pair.takePlan()
+            try
+                auto exchange = pair.takeExchange()
+                exchange.close()
+                accepted = 1
+            finally
+                plan.close()
+            end
+        finally
+            pair.close()
+        end
+    catch failure
+        failed = true
+    finally
+        injected = failureTriggered()
+        clearFailure()
+    end
+    assert failed == injected
+    assert request.headerCount == 0
+    return accepted == 1
+end
+
+func main(...) as int
+    auto session = makeSession()
+    auto request = xhttp.HttpRequest.open("GET", "https://example.test/offline")
+    auto initial = request.headerCount
+    for useProxy in range(2)
+        bool done = false
+        for budget in range(96)
+            if checkBudget(session, request, budget, useProxy == 1) then
+                assert budget > 0
+                done = true
+                break
+            end
+            auto retry = session.prepare(request, useProxy == 1)
+            retry.close()
+            assert request.headerCount == initial
+        end
+        assert done
+    end
+    request.close()
+    session.close()
+    println("xhttp-policy prepared request allocation recovery passed")
+    return 0
+end

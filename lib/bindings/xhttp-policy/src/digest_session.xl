@@ -1,0 +1,45 @@
+import xhttp
+
+export const c_uint XHTTP_DIGEST_CLIENT_USERNAME_EXTENDED = 1
+export const c_int XHTTP_DIGEST_INFO_ERROR = -1
+export const c_int XHTTP_DIGEST_INFO_INVALID = 0
+export const c_int XHTTP_DIGEST_INFO_VALID = 1
+export const c_int XHTTP_DIGEST_SESSION_ERROR = -1
+export const c_int XHTTP_DIGEST_SESSION_INVALID = 0
+export const c_int XHTTP_DIGEST_SESSION_VALID = 1
+export const c_int XHTTP_DIGEST_SESSION_UPDATED = 2
+export const c_int XHTTP_DIGEST_SESSION_SUPERSEDED = 3
+
+extern "xrtHttpDigestSessionRelease" @header("xlang_xhttp_digest_session.h") @no_raise @nonblocking @c_result("local_drop") func _dropDigestSession(DigestSession value)
+extern "xrtHttpDigestExchangeRelease" @header("xlang_xhttp_digest_session.h") @no_raise @nonblocking @c_result("local_drop") func _dropDigestExchange(DigestExchange value)
+extern "xl6XhttpDigestPreparedDrop" @header("xlang_xhttp_digest_session.h") @no_raise @nonblocking @c_result("local_drop") func _dropDigestPrepared(DigestPrepared value)
+extern "xrtHttp1RequestPlanDestroy" @header("xlang_xhttp_request_plan.h") @no_raise @nonblocking @c_result("local_drop") func _dropDigestRequestPlan(xhttp.Http1RequestPlan value)
+
+export extern "xhttpdigestsession*" class DigestSession @header("xlang_xhttp_digest_session.h") @lifetime("owned") @policy("xl6XhttpDigestSessionPolicy")
+    native point handle
+    static extern "xl6XhttpDigestCreate" @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_ref(2) @c_bytes_view(3) @c_bytes_view(4) @c_bytes_view(5) @c_bytes_view(7) @c_result("owned_view") @factory(9,0,_dropDigestSession) func open(xhttp.DigestChallengeView challenge, Buffer decoded, DigestChoice choice, bytes user, bytes secret, bytes cnonce, c_uint flags=0, bytes language=b"") as DigestSession
+    extern "xl6XhttpDigestUpdate" @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_ref(2) @c_bytes_view(3) @c_bytes_view(4) @c_bytes_view(5) @c_bytes_view(7) @c_result("bool_status") func update(xhttp.DigestChallengeView challenge, Buffer decoded, DigestChoice choice, bytes user, bytes secret, bytes cnonce, c_uint flags=0, bytes language=b"")
+    extern "xl6XhttpDigestSessionRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropDigestSession) func retain() as DigestSession
+    extern "xl6XhttpDigestAuthorize" @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_bytes_view(2) @c_result("owned_view") @factory(4,0,_dropDigestExchange) func authorize(bytes method, bytes target, bytes entityHash=b"") as DigestExchange
+    extern "xl6XhttpDigestPrepare" @no_raise @c_const(1) @c_bytes_view(2) @c_bytes_view(4) @c_result("owned_view") @factory(6,0,_dropDigestPrepared) func prepare(xhttp.HttpRequest request, bool proxy=false, bytes entityHash=b"", c_uint targetForm=0, bytes customTarget=b"") as DigestPrepared
+    extern "xl6XhttpSessionAccept" @no_raise @c_const(1) @c_ref(1) @c_span(2,"const void*","size_t") @c_bytes_view(3) @c_bytes_view(4) func accept(DigestExchange exchange, xhttp.DigestInfoView info, Buffer decoded, bytes entityHash=b"", bytes nextCnonce=b"") as c_int
+    extern "xl6XhttpSessionAcceptResponse" @no_raise @c_const(1) @c_const(2) @c_bytes_view(3) @c_bytes_view(4) @c_outputs(-1,6) func acceptResponse(DigestExchange exchange, xhttp.HttpResponse response, bool proxy=false, bytes entityHash=b"", bytes nextCnonce=b"") as (c_int,c_int)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xhttpdigestexchange*" class DigestExchange @header("xlang_xhttp_digest_session.h") @lifetime("owned") @policy("xl6XhttpDigestExchangePolicy")
+    native point handle
+    extern "xl6XhttpDigestExchangeRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropDigestExchange) func retain() as DigestExchange
+    extern "xl6XhttpExchangeCount" @no_raise @c_const(0) get nonceCount() as c_uint
+    extern "xl6XhttpExchangeTarget" @no_raise @c_const(0) @c_result("bytes_view") func target() as bytes
+    extern "xl6XhttpExchangeWrite" @no_raise @c_const(0) @c_span(0,"void*","size_t") @c_output(3,1) func writeInto(Buffer? output=null) as c_size
+    extern "xl6XhttpVerifyInfo" @no_raise @c_const(0) @c_ref(0) @c_span(1,"const void*","size_t") @c_bytes_view(2) func verifyInfo(xhttp.DigestInfoView info, Buffer decoded, bytes entityHash=b"") as c_int
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6XhttpDigestPrepared*" class DigestPrepared @header("xlang_xhttp_digest_session.h") @lifetime("owned") @policy("xl6XhttpDigestPreparedPolicy")
+    native point handle
+    extern "xl6XhttpDigestPreparedPlan" @no_raise @c_result("owned_view") @factory(1,0,_dropDigestRequestPlan) func takePlan() as xhttp.Http1RequestPlan
+    extern "xl6XhttpDigestPreparedExchange" @no_raise @c_result("owned_view") @factory(1,0,_dropDigestExchange) func takeExchange() as DigestExchange
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

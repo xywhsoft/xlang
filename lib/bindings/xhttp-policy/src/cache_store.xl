@@ -96,6 +96,7 @@ export extern "xhttpcache*" class Cache @header("xlang_xhttp_cache_store.h") @li
     static extern "xl6XhttpCacheCreateDefault" @no_raise @c_result("owned_view") @factory(0,0,_dropCache) func open() as Cache
     static extern "xl6XhttpCacheCreate" @no_raise @c_ref(0) @c_result("owned_view") @factory(1,0,_dropCache) func open(CacheConfig config) as Cache
     extern "xl6XhttpCacheRetain" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropCache) func retain() as Cache
+    extern "xl6XhttpCacheReadOnly" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropCache) func readOnly() as Cache
     extern "xl6XhttpCacheGet" @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_bytes_view(2) @c_const(4) @c_result("owned_view") @factory(5,0,_dropCacheRecord) func get(bytes method, bytes uri, bytes partition=b"", xhttp.HttpHeaders? request=null) as CacheRecord?
     extern "xl6XhttpCachePut" @no_raise @c_output(2) func put(CacheRecord record) as c_int
     extern "xl6XhttpCacheInsert" @no_raise @c_output(2) func insert(CacheRecord record) as c_int

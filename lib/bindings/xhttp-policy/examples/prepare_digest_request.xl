@@ -1,0 +1,35 @@
+import xhttp
+import "xhttp-policy" as policy
+
+// Synthetic input only. Actual clients use a fresh, random cnonce.
+func makeSession() as policy.DigestSession
+    bytes wire = b"Digest realm=\"catalog\", nonce=\"example\", algorithm=SHA-256, qop=\"auth\""
+    auto size, query = xhttp.DigestChallenge.readInto(wire)
+    auto decoded = Buffer(int(size))
+    assert decoded.resize(int(size))
+    auto used, challenge = xhttp.DigestChallenge.readInto(wire, decoded)
+    auto settings = policy.DigestNegotiation.defaults()
+    auto status, selected = policy.DigestNegotiation.choose(settings, challenge, decoded)
+    assert status == policy.XHTTP_DIGEST_CHOOSE_ACCEPTED
+    auto output = Buffer(64)
+    assert output.resize(64)
+    assert policy.DigestHash.secretInto(selected.Algorithm, b"sample", b"catalog", b"fixture", output) == 64
+    return policy.DigestSession.open(challenge, decoded, selected, b"sample", output.toBytes(), b"fixture-cnonce")
+end
+
+func main(...) as int
+    auto session = makeSession()
+    auto request = xhttp.HttpRequest.open("GET", "https://example.test/catalog?limit=3")
+    auto prepared = session.prepare(request)
+    request.close()
+    auto plan = prepared.takePlan()
+    auto exchange = prepared.takeExchange()
+    prepared.close()
+    session.close()
+    assert plan.target() == b"/catalog?limit=3"
+    assert exchange.target() == plan.target() and exchange.nonceCount == 1
+    plan.close()
+    exchange.close()
+    println("prepared one catalog request")
+    return 0
+end

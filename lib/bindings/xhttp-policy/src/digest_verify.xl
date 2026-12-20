@@ -1,0 +1,14 @@
+import xhttp
+
+export const c_uint XHTTP_DIGEST_VERIFY_REQUIRE_USERHASH = 1
+export const c_int XHTTP_DIGEST_VERIFY_ERROR = -1
+export const c_int XHTTP_DIGEST_VERIFY_INVALID = 0
+export const c_int XHTTP_DIGEST_VERIFY_VALID = 1
+export const c_int XHTTP_DIGEST_VERIFY_STALE = 2
+
+export class DigestVerification
+    static extern "xl6XhttpDigestCheck" @header("xlang_xhttp_digest_verify.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_ref(2) @c_span(3,"const void*","size_t") @c_bytes_view(4) @c_bytes_view(5) @c_bytes_view(6) @c_bytes_view(7) func checkProof(xhttp.DigestCredentialsView credentials, Buffer authData, xhttp.DigestChallengeView challenge, Buffer challengeData, bytes secret, bytes method, bytes target, bytes entityHash=b"", c_uint flags=0) as c_int
+    static extern "xl6XhttpDigestCheckNonce" @header("xlang_xhttp_digest_verify.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_ref(2) @c_span(3,"const void*","size_t") @c_bytes_view(4) @c_bytes_view(5) @c_bytes_view(6) @c_bytes_view(7) @c_bytes_view(8) @c_bytes_view(12) @c_outputs(-1,16) func verify(xhttp.DigestCredentialsView credentials, Buffer authData, xhttp.DigestChallengeView challenge, Buffer challengeData, bytes secret, bytes method, bytes target, bytes key, bytes context, int64 now, int64 lifetime, int64 skew=0, bytes entityHash=b"", c_uint flags=0) as (c_int,int64)
+    static extern "xl6XhttpDigestHeader" @header("xlang_xhttp_digest_verify.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_ref(2) @c_bytes_view(3) @c_bytes_view(4) @c_bytes_view(5) @c_bytes_view(6) @c_bytes_view(7) @c_bytes_view(9) @c_bytes_view(11) @c_span(12,"void*","size_t") @c_output(15,1) func headerInto(xhttp.DigestChallengeView challenge, Buffer decoded, DigestChoice choice, bytes username, bytes secret, bytes method, bytes target, bytes cnonce, c_uint nonceCount, bytes entityHash=b"", c_uint flags=0, bytes language=b"", Buffer? output=null) as c_size
+    static extern "xl6XhttpDigestProofText" @header("xlang_xhttp_digest_verify.h") @no_raise @c_bytes_view(3) @c_bytes_view(4) @c_bytes_view(5) @c_bytes_view(6) @c_bytes_view(7) @c_bytes_view(9) @c_span(10,"void*","size_t") @c_output(12,1) func proofInto(c_uint algorithm, c_uint qop, c_uint nonceCount, bytes secret, bytes nonce, bytes cnonce, bytes target, bytes entityHash, bool response, bytes method=b"", Buffer? output=null) as c_size
+end

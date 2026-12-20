@@ -1,0 +1,105 @@
+import "xhttp-policy" as policy
+
+func checkNonce()
+    bytes key = b"offline fixture key 32 bytes...."
+    bytes salt = b"0123456789abcdef"
+    bytes context = b"example.test"
+    int64 issued = int64(200)
+    auto needed = policy.DigestNonce.writeInto(key, context, issued, salt)
+    auto output = Buffer(int(needed))
+    assert needed == c_size(76) and output.resize(int(needed))
+    assert policy.DigestNonce.writeInto(key, context, issued, salt, output) == needed
+    auto nonce = output.toBytes()
+    auto ok, start = policy.DigestNonce.verify(nonce, key, context, int64(260), int64(60))
+    assert ok == policy.XHTTP_DIGEST_NONCE_VALID and start == issued
+    auto late, original = policy.DigestNonce.verify(nonce, key, context, int64(261), int64(60))
+    assert late == policy.XHTTP_DIGEST_NONCE_STALE and original == issued
+    auto wrong, absent = policy.DigestNonce.verify(nonce, key, b"different", issued, int64(60))
+    assert wrong == policy.XHTTP_DIGEST_NONCE_INVALID and absent == int64(0)
+    auto early, timestamp = policy.DigestNonce.verify(nonce, key, context, int64(198), int64(60), int64(2))
+    assert early == policy.XHTTP_DIGEST_NONCE_VALID and timestamp == issued
+
+    bool badSalt = false
+    try
+        auto count = policy.DigestNonce.writeInto(key, context, issued, b"short", output)
+    catch error
+        badSalt = true
+    end
+    assert badSalt and output.toBytes() == nonce
+    bool shortOutput = false
+    assert output.resize(75)
+    try
+        auto count = policy.DigestNonce.createInto(key, context, issued, output)
+    catch error
+        shortOutput = true
+    end
+    assert shortOutput
+end
+
+func checkGuard()
+    auto config = policy.DigestReplay.defaults()
+    config.Shards = c_size(1)
+    config.EntriesPerShard = c_size(1)
+    config.LifetimeSeconds = int64(60)
+    auto guard = policy.DigestReplay.open(config)
+    bytes user = b"user"
+    bytes nonce = b"issued"
+    bytes client = b"client"
+    int64 issued = int64(200)
+    try
+        auto size = policy.DigestReplay.keyInto(user, nonce, client)
+        auto output = Buffer(int(size))
+        assert size == c_size(32) and output.resize(int(size))
+        assert policy.DigestReplay.keyInto(user, nonce, client, output) == size
+        auto key = output.toBytes()
+        assert guard.check(user, nonce, client, c_uint(1), issued, issued) == policy.XHTTP_DIGEST_REPLAY_ACCEPTED
+        assert guard.checkKey(key, c_uint(1), issued, issued) == policy.XHTTP_DIGEST_REPLAY_REPLAY
+        assert guard.checkKey(key, c_uint(2), issued, issued) == policy.XHTTP_DIGEST_REPLAY_ACCEPTED
+        assert guard.check(b"other", nonce, client, c_uint(1), issued, issued) == policy.XHTTP_DIGEST_REPLAY_FULL
+        auto stats = guard.stats()
+        assert stats.Capacity == c_size(1) and stats.Entries == c_size(1)
+        assert stats.Accepted == uint64(2) and stats.Replayed == uint64(1) and stats.Full == uint64(1)
+        assert guard.purge(int64(260)) == c_size(0)
+        assert guard.purge(int64(261)) == c_size(1)
+        assert guard.checkKey(key, c_uint(3), issued, int64(261)) == policy.XHTTP_DIGEST_REPLAY_EXPIRED
+        assert guard.stats().Expired == uint64(1) and guard.stats().Purged == uint64(1)
+        bool rejected = false
+        try
+            auto invalidKey = guard.checkKey(b"short", c_uint(1), issued, issued)
+        catch error
+            rejected = true
+        end
+        assert rejected and guard.stats().Entries == c_size(0)
+        assert output.resize(31)
+        bool small = false
+        try
+            auto count = policy.DigestReplay.keyInto(user, nonce, client, output)
+        catch error
+            small = true
+        end
+        assert small
+        assert guard.checkKey(key, c_uint(1), int64(262), int64(262)) == policy.XHTTP_DIGEST_REPLAY_ACCEPTED
+        guard.clear()
+        assert guard.stats().Entries == c_size(0) and guard.stats().Accepted == uint64(3)
+    finally
+        guard.close()
+    end
+
+    bool closed = false
+    try
+        auto unexpected = guard.stats()
+    catch error
+        closed = true
+    end
+    assert closed
+end
+
+func main(...) as int
+    checkNonce()
+    checkGuard()
+    auto defaults = policy.DigestReplay.open()
+    assert defaults.stats().Capacity > c_size(0)
+    defaults.close()
+    println("xhttp-policy nonce boundaries and bounded replay guard passed")
+    return 0
+end

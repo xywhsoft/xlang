@@ -107,6 +107,7 @@ int xl6XhttpPolicyNativeBindV1(const XhttpPolicyContract* contract,
         contract->storeOpsCloseOffset != expected.storeOpsCloseOffset ||
         contract->storeLookupSize != expected.storeLookupSize || contract->storePutSize != expected.storePutSize ||
         contract->storeChangeSize != expected.storeChangeSize ||
+        memcmp(contract->digestLayout, expected.digestLayout, sizeof(expected.digestLayout)) != 0 ||
         !contract->xrtSha256 || !contract->xhttpSha256 || !contract->policySha256 ||
         strcmp(contract->xrtSha256, expected.xrtSha256) || strcmp(contract->xhttpSha256, expected.xhttpSha256) ||
         strcmp(contract->policySha256, expected.policySha256))
@@ -147,6 +148,7 @@ done:
 
 /* These inline SDK helpers were parsed before the resident redirects. */
 bool xrtHttpTokenValid(xstrview text) { return host_xrtHttpTokenValid(text); }
+void xrtSetErrorKind(xerrkind kind) { host_xrtSetErrorKind(kind); }
 void xrtSetErrorInfo(xerrkind kind, cstr domain, int32 code, cstr message)
 {
     host_xrtSetErrorInfo(kind, domain, code, message);

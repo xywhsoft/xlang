@@ -20,13 +20,19 @@ XL = re.compile(r'\b(?:func|get|set) (\w+)\(')
 EXTERN = re.compile(r'\bextern "(\w+)"')
 
 
-def preprocess(package, artifact, sdk):
+def preprocess(package, artifact, sdk, *, implementation="native/xhttp.c", peer=None):
     """Expand function-generating macros, retaining only package adapter code."""
     files = sorted((package / "include").glob("*.h"))
-    files += [package / item for item in artifact["cSources"] if item != "native/xhttp.c"]
+    files += [package / item for item in artifact["cSources"] if item != implementation]
     driver = "".join(f'#include "{path.resolve().as_posix()}"\n' for path in files)
+    modules = dict.fromkeys(artifact["xrtModules"])
+    includes = []
+    if peer is not None:
+        dependency = json.loads((peer / "xlang.package.json").read_bytes())
+        modules.update(dict.fromkeys(dependency["artifact"]["xrtModules"]))
+        includes = ["-I", peer / "include"]
     command = ["gcc", "-std=gnu11", "-E", "-x", "c",
-               *("-D" + name for name in artifact["xrtModules"]),
+               *("-D" + name for name in modules), *includes,
                "-I", sdk, "-I", package / "include", "-I", package / "native",
                "-include", sdk / "__xl_runtime/xrt_decl.h",
                "-include", sdk / "__xl_runtime/xruntime_decl.h", "-"]
@@ -152,17 +158,25 @@ def audit(package, sdk, baseline=BASELINE):
     manifest = json.loads((package / "xlang.package.json").read_bytes())
     artifact = manifest["artifact"]
     lock = json.loads(baseline.read_bytes())
-    spec = lock["products"]["xhttp"]
-    header = (package / "vendor/xhttp.h").read_bytes()
+    name = manifest["name"]
+    if name == "xhttp":
+        count, peer = 719, None
+    elif name == "xhttp-policy":
+        count, peer = 134, package.parent / "xhttp"
+    else:
+        raise ValueError(f"unsupported HTTP package {name}")
+    module = name.replace("-", "_")
+    spec = lock["products"][name]
+    header = (package / f"vendor/{name}.h").read_bytes()
     if hashlib.sha256(header).hexdigest() != spec["implementationHeader"]["sha256"]:
-        raise ValueError("mismatched XHTTP upstream header")
-    public, marker, _ = header.decode().partition(
-        "#if defined(XHTTP_IMPLEMENTATION) && !defined(XHTTP_IMPLEMENTATION_ONCE)")
+        raise ValueError(f"mismatched {name} upstream header")
+    macro = module.upper() + "_IMPLEMENTATION"
+    public, marker, _ = header.decode().partition(f"#if defined({macro}) && !defined({macro}_ONCE)")
     expected = set(inventory(public)["functions"])
-    if not marker or len(expected) != 719:
-        raise ValueError("unexpected XHTTP declaration boundary or count")
-    sources = {name: (package / name).read_text("utf8") for name in artifact["xlSources"]}
-    code = preprocess(package, artifact, sdk.resolve())
+    if not marker or len(expected) != count:
+        raise ValueError(f"unexpected {name} declaration boundary or count")
+    sources = {path: (package / path).read_text("utf8") for path in artifact["xlSources"]}
+    code = preprocess(package, artifact, sdk.resolve(), implementation=f"native/{module}.c", peer=peer)
     mapping = trace(sources, code, expected)
     return dict(revision=lock["revision"], mapping=mapping, functions=len(mapping),
                 scope="Static source reachability including function references, callbacks and cleanup. "
@@ -181,7 +195,7 @@ def main():
             args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf8")
     except (ValueError, OSError, KeyError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"XHTTP API audit failed: {error}\n")
-    print(f"XHTTP: traced {report['functions']} native declarations")
+    print(f"{args.package.name}: traced {report['functions']} native declarations")
 
 
 if __name__ == "__main__":

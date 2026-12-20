@@ -332,7 +332,7 @@ xl run lib/bindings/xhttp/examples/build_multipart_ranges.xl
 
 `HttpAuth.parse()` 严格读取一份凭据，返回 scheme、参数种类和可选数据，保留无数据、token68 及参数列表的区别。`challengeNext()` 在单个字段值内迭代，`fieldChallengeNext()` 沿 `HttpHeaders` 中同名字段的线路顺序迭代。`paramNext()` 给出参数名、值和引号标志，保留引号内部的逗号。对应返回字节可在源头字段关闭后继续使用。`writeInto()` 可先查询长度再写入调用方 Buffer，`build()` 接管上游分配的结果。
 
-`DigestFields` 读取标准算法和 qop 名称、摘要字节数，并向 Buffer 写入八位小写十六进制 nonce count。`algorithmSupported()` 查询原生构建启用的计算后端。当前候选包含 Digest 字段元数据，计算后端随后续相关模块接入。
+`DigestFields` 读取标准算法和 qop 名称、摘要字节数，并向 Buffer 写入八位小写十六进制 nonce count。`algorithmSupported()` 查询原生构建启用的计算后端。本包声明与 xhttp-policy 配套的 SHA-2 后端能力。具体的认证协商和计算由 xhttp-policy 提供。
 
 `HttpExtendedValue` 读取 RFC 8187 中的字符集、语言和编码切片。`readInto()` 把百分号转义转换为字节，应用可根据返回的字符集解释这些字节。`writeInto()` 和 `build()` 以空字符集选择 UTF-8。认证字段写入、扩展参数读写及 nonce count 写入都验证了缓冲区不足时保持原内容。
 

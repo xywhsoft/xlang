@@ -161,6 +161,8 @@ static inline int xl6XhttpCacheCreate(const xhttpcacheconfig* config, xhttpcache
 
 static inline int xl6XhttpCacheCreateDefault(xhttpcache** output) { return xl6XhttpCacheCreate(NULL, output); }
 
+int xl6XhttpCacheReadOnly(const xhttpcache*, xhttpcache**);
+
 static inline int xl6XhttpCacheRetain(const xhttpcache* cache, xhttpcache** output)
 {
     *output = xrtHttpCacheRetain(cache);

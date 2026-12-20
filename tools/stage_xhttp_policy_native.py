@@ -48,6 +48,26 @@ EXPORTS = {
     "xrtHttpCachePut", "xrtHttpCacheInsert", "xrtHttpCacheReplace",
     "xrtHttpCacheRemoveRecord", "xrtHttpCacheRemove", "xrtHttpCacheRemoveURI",
     "xrtHttpCacheClear", "xrtHttpCacheStats",
+    "xrtHttp1RequestPrepareDigest", "xrtHttp1RequestPrepareProxyDigest",
+    "xrtHttpDigestChallengeChoose", "xrtHttpDigestClientAuth",
+    "xrtHttpDigestEqual", "xrtHttpDigestExchangeAuth",
+    "xrtHttpDigestExchangeProof", "xrtHttpDigestExchangeRelease",
+    "xrtHttpDigestExchangeRetain", "xrtHttpDigestHash",
+    "xrtHttpDigestInfoVerify", "xrtHttpDigestNonceCreate",
+    "xrtHttpDigestNonceVerify", "xrtHttpDigestNonceWrite",
+    "xrtHttpDigestPolicyInit", "xrtHttpDigestProofVerify",
+    "xrtHttpDigestReplayCheck", "xrtHttpDigestReplayCheckKey",
+    "xrtHttpDigestReplayClear", "xrtHttpDigestReplayConfigInit",
+    "xrtHttpDigestReplayCreate", "xrtHttpDigestReplayDestroy",
+    "xrtHttpDigestReplayKey", "xrtHttpDigestReplayPurge",
+    "xrtHttpDigestReplayStats", "xrtHttpDigestRequest",
+    "xrtHttpDigestRspAuth", "xrtHttpDigestSecret",
+    "xrtHttpDigestSessionAccept", "xrtHttpDigestSessionAuthorize",
+    "xrtHttpDigestSessionCreate", "xrtHttpDigestSessionRelease",
+    "xrtHttpDigestSessionRetain", "xrtHttpDigestSessionUpdate",
+    "xrtHttpDigestUserHash", "xrtHttpDigestVerify",
+    "xrtHttpResponseDigestChallengeChoose", "xrtHttpResponseDigestSessionAccept",
+    "xrtHttpResponseProxyDigestChallengeChoose", "xrtHttpResponseProxyDigestSessionAccept",
 }
 
 
@@ -93,6 +113,9 @@ def build(package, sdk, xhttp, out):
     peer, peer_archive, peer_sha, peer_modules, peer_image_sha, peer_archive_sha = dependency(
         xhttp, manifest["dependencies"][0], sdk_sha, platform
     )
+    required = {"XRT_MODULE_CRYPTO_SHA256", "XRT_MODULE_CRYPTO_SHA512_256"}
+    if not required.issubset(peer_modules):
+        raise ValueError("restage xhttp with the SHA-2 capabilities required by xhttp-policy")
     modules = dict.fromkeys([*peer_modules, *artifact["xrtModules"]])
     flags = ["-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", "-ffunction-sections", "-fdata-sections"]
     if not windows:

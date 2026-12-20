@@ -50,6 +50,13 @@
 #define XHTTP_MODULE_HTTP_AUTH_BEARER
 #define XHTTP_MODULE_HTTP_AUTH_BEARER_CHALLENGE
 #define XHTTP_MODULE_HTTP_AUTH_DIGEST
+/* XHTTP owns the capability query even when the Digest computation lives
+ * in the separate xhttp-policy image. Both images use the same XRT SDK. */
+#if defined(XRT_FEATURE_CRYPTO_SHA256) && defined(XRT_FEATURE_CRYPTO_SHA512_256)
+#ifndef XHTTP_FEATURE_HTTP_AUTH_DIGEST_SHA2
+#define XHTTP_FEATURE_HTTP_AUTH_DIGEST_SHA2
+#endif
+#endif
 #define XHTTP_MODULE_HTTP_EXT_VALUE
 #define XHTTP_MODULE_HTTP_AUTH_DIGEST_CHALLENGE
 #define XHTTP_MODULE_HTTP_AUTH_DIGEST_CREDENTIALS

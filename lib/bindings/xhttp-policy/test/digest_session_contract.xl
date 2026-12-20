@@ -1,0 +1,126 @@
+import xhttp
+import "xhttp-policy" as policy
+
+func sized(c_size count) as Buffer
+    auto result = Buffer(int(count))
+    assert result.resize(int(count))
+    return result
+end
+
+func responseWithInfo(bytes wire) as xhttp.HttpResponse
+    xhttp.HttpResponseInfo info
+    info.Status = 200
+    info.Version = xhttp.XHTTP_VERSION_1_1
+    auto headers = xhttp.HttpHeaders.open()
+    auto trailers = xhttp.HttpHeaders.open()
+    try
+        assert headers.add(b"Authentication-Info", wire)
+        return xhttp.HttpResponse.buffered(info, headers, trailers, b"", "https://example.test/")
+    finally
+        trailers.close()
+        headers.close()
+    end
+end
+
+func checkReceipt(policy.DigestSession session, policy.DigestExchange exchange, bytes secret, bytes nonce)
+    auto algorithm = xhttp.XHTTP_DIGEST_ALGORITHM_SHA256
+    auto qop = xhttp.XHTTP_DIGEST_QOP_AUTH
+    auto client = b"fixture-cnonce"
+    auto count = exchange.nonceCount
+    auto proof = sized(c_size(64))
+    assert policy.DigestVerification.proofInto(algorithm, qop, count, secret, nonce, client, exchange.target(), b"", true, b"", proof) == 64
+    auto flags = xhttp.XHTTP_DIGEST_INFO_HAS_RESPONSE | xhttp.XHTTP_DIGEST_INFO_HAS_NEXT_NONCE
+    auto needed = xhttp.DigestInfo.writeInto(flags, algorithm, qop, count, b"second", proof.toBytes(), client)
+    auto output = sized(needed)
+    assert xhttp.DigestInfo.writeInto(flags, algorithm, qop, count, b"second", proof.toBytes(), client, output) == needed
+    auto wire = output.toBytes()
+    auto n, query = xhttp.DigestInfo.readInto(wire, algorithm)
+    auto decoded = sized(n)
+    auto used, fields = xhttp.DigestInfo.readInto(wire, algorithm, decoded)
+    assert exchange.verifyInfo(fields, decoded) == policy.XHTTP_DIGEST_INFO_VALID
+    auto response = responseWithInfo(wire)
+    auto missing, ignored = session.acceptResponse(exchange, response, true)
+    assert missing == xhttp.XHTTP_NEXT_END
+    auto found, status = session.acceptResponse(exchange, response)
+    assert found == xhttp.XHTTP_NEXT_ITEM and status == policy.XHTTP_DIGEST_SESSION_UPDATED
+    response.close()
+    assert session.accept(exchange, fields, decoded) == policy.XHTTP_DIGEST_SESSION_SUPERSEDED
+end
+
+func checkPrepared(policy.DigestSession session, bool proxy)
+    auto request = xhttp.HttpRequest.open("GET", "https://example.test/catalog?q=1")
+    auto prepared = session.prepare(request, proxy)
+    request.close()
+    auto exchange = prepared.takeExchange()
+    auto plan = prepared.takePlan()
+    bool rejected = false
+    try
+        auto again = prepared.takePlan()
+        again.close()
+    catch failure
+        rejected = true
+    end
+    assert rejected
+    prepared.close()
+    assert exchange.target() == plan.target()
+    assert exchange.nonceCount > 0
+    plan.close()
+    exchange.close()
+end
+
+func main(...) as int
+    auto algorithm = xhttp.XHTTP_DIGEST_ALGORITHM_SHA256
+    auto client = b"fixture-cnonce"
+    bytes key = b"offline fixture key 32 bytes...."
+    bytes context = b"example.test"
+    auto token = sized(c_size(76))
+    assert policy.DigestNonce.writeInto(key, context, int64(100), b"0123456789abcdef", token) == 76
+    bytes nonce = token.toBytes()
+    bytes wire = b"Digest realm=\"catalog\", nonce=\"" + nonce + b"\", algorithm=SHA-256, qop=\"auth\""
+    auto size, query = xhttp.DigestChallenge.readInto(wire)
+    auto decoded = sized(size)
+    auto used, challenge = xhttp.DigestChallenge.readInto(wire, decoded)
+    auto settings = policy.DigestNegotiation.defaults()
+    auto status, choice = policy.DigestNegotiation.choose(settings, challenge, decoded)
+    assert status == policy.XHTTP_DIGEST_CHOOSE_ACCEPTED
+    auto output = sized(c_size(64))
+    assert policy.DigestHash.secretInto(algorithm, b"sample", b"catalog", b"fixture", output) == 64
+    auto secret = output.toBytes()
+    auto first = policy.DigestSession.open(challenge, decoded, choice, b"sample", secret, client)
+    auto session = first.retain()
+    first.close()
+    auto original = session.authorize(b"GET", b"/catalog")
+    auto exchange = original.retain()
+    original.close()
+    assert exchange.nonceCount == 1
+    auto headerSize = exchange.writeInto()
+    auto header = sized(headerSize)
+    assert exchange.writeInto(header) == headerSize
+    auto text = header.toBytes()
+    assert policy.DigestVerification.headerInto(challenge, decoded, choice, b"sample", secret, b"GET", b"/catalog", client, c_uint(1), b"", c_uint(0), b"", header) == headerSize
+    assert text == header.toBytes()
+
+    auto need, metadata = xhttp.DigestCredentials.readInto(text)
+    auto authData = sized(need)
+    auto written, credentials = xhttp.DigestCredentials.readInto(text, authData)
+    assert policy.DigestVerification.checkProof(credentials, authData, challenge, decoded, secret, b"GET", b"/catalog") == policy.XHTTP_DIGEST_VERIFY_VALID
+    auto valid, issued = policy.DigestVerification.verify(credentials, authData, challenge, decoded, secret, b"GET", b"/catalog", key, context, int64(110), int64(30))
+    assert valid == policy.XHTTP_DIGEST_VERIFY_VALID and issued == int64(100)
+    auto stale, thenIssued = policy.DigestVerification.verify(credentials, authData, challenge, decoded, secret, b"GET", b"/catalog", key, context, int64(131), int64(30))
+    assert stale == policy.XHTTP_DIGEST_VERIFY_STALE and thenIssued == issued
+    assert policy.DigestVerification.proofInto(algorithm, choice.Qop, c_uint(1), secret, nonce, client, b"/catalog", b"", false, b"GET", output) == 64
+    assert policy.DigestHash.equal(output.toBytes(), xhttp.DigestText.read(authData, credentials.Response) ?? b"")
+    checkReceipt(session, exchange, secret, nonce)
+    checkPrepared(session, false)
+    checkPrepared(session, true)
+    session.update(challenge, decoded, choice, b"sample", secret, b"replacement")
+    assert decoded.resize(0)
+    auto fresh = session.authorize(b"GET", b"/data")
+    assert fresh.nonceCount == 1
+    session.close()
+    assert fresh.target() == b"/data" and exchange.target() == b"/catalog"
+    fresh.close()
+    exchange.close()
+    println("xhttp-policy owned sessions, request plans and verified receipts passed")
+    return 0
+end

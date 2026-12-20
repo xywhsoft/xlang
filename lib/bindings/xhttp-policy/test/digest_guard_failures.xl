@@ -1,0 +1,40 @@
+import "xhttp-policy" as policy
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func sweepReplay()
+    auto config = policy.DigestReplay.defaults()
+    config.Shards = c_size(2)
+    config.EntriesPerShard = c_size(4)
+    for budget in range(48)
+        bool failed = false
+        bool injected = false
+        try
+            assert failAfter(uint64(budget))
+            auto guard = policy.DigestReplay.open(config)
+            guard.close()
+        catch failure
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed == injected
+        if not failed then
+            assert budget > 0
+            return
+        end
+        auto fresh = policy.DigestReplay.open(config)
+        assert fresh.stats().Entries == c_size(0)
+        fresh.close()
+    end
+    throw RuntimeError "replay guard allocation sweep did not reach success"
+end
+
+func main(...) as int
+    sweepReplay()
+    println("xhttp-policy replay guard allocation recovery passed")
+    return 0
+end

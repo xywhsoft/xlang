@@ -1,0 +1,42 @@
+import xhttp
+
+export const c_uint XHTTP_DIGEST_ALGORITHMS_SHA256 = 4
+export const c_uint XHTTP_DIGEST_ALGORITHMS_SHA256_SESSION = 8
+export const c_uint XHTTP_DIGEST_ALGORITHMS_SHA512_256 = 16
+export const c_uint XHTTP_DIGEST_ALGORITHMS_SHA512_256_SESSION = 32
+export const c_uint XHTTP_DIGEST_ALGORITHMS_SHA2 = 60
+export const c_uint XHTTP_DIGEST_QOPS_AUTH = 1
+export const c_uint XHTTP_DIGEST_QOPS_AUTH_INT = 2
+export const c_uint XHTTP_DIGEST_QOPS_ALL = 3
+export const c_uint XHTTP_DIGEST_POLICY_PREFER_AUTH_INT = 1
+export const c_uint XHTTP_DIGEST_POLICY_PLAIN_USERNAME = 2
+export const c_uint XHTTP_DIGEST_POLICY_REQUIRE_USERHASH = 4
+export const c_uint XHTTP_DIGEST_POLICY_REQUIRE_UTF8 = 8
+export const c_int XHTTP_DIGEST_CHOOSE_ERROR = -1
+export const c_int XHTTP_DIGEST_CHOOSE_REJECTED = 0
+export const c_int XHTTP_DIGEST_CHOOSE_ACCEPTED = 1
+
+export extern "xhttpdigestpolicy" struct DigestPolicy @header("xlang_xhttp_digest_policy.h")
+    c_uint Flags
+    c_uint Algorithms
+    c_uint Qops
+end
+
+export extern "XL6XhttpDigestChoice" struct DigestChoice @header("xlang_xhttp_digest_policy.h")
+    c_uint Algorithm
+    c_uint Qop
+    bool UserHash
+end
+
+export class DigestNegotiation
+    static extern "xrtHttpDigestPolicyInit" @header("xlang_xhttp_digest_policy.h") @no_raise @c_output(0) func defaults() as DigestPolicy
+    static extern "xl6XhttpChooseChallenge" @header("xlang_xhttp_digest_policy.h") @no_raise @c_ref(0) @c_ref(1) @c_span(2,"const void*","size_t") @c_bytes_view(3) @c_outputs(-1,5) func choose(DigestPolicy policy, xhttp.DigestChallengeView challenge, Buffer decoded, bytes wire=b"") as (c_int,DigestChoice)
+    static extern "xl6XhttpChooseResponse" @header("xlang_xhttp_digest_policy.h") @no_raise @c_const(0) @c_ref(1) @c_span(3,"void*","size_t") @c_outputs(-1,5,6,7) func fromResponse(xhttp.HttpResponse response, DigestPolicy policy, bool proxy=false, Buffer? output=null) as (c_int,c_size,xhttp.DigestChallengeView,DigestChoice)
+end
+
+export class DigestHash
+    static extern "xl6XhttpDigestHashInto" @header("xlang_xhttp_digest_policy.h") @no_raise @c_bytes_view(1) @c_span(2,"void*","size_t") @c_output(4,1) func entityInto(c_uint algorithm, bytes content, Buffer? output=null) as c_size
+    static extern "xl6XhttpDigestUserHashInto" @header("xlang_xhttp_digest_policy.h") @no_raise @c_bytes_view(1) @c_bytes_view(2) @c_span(3,"void*","size_t") @c_output(5,1) func usernameInto(c_uint algorithm, bytes name, bytes realm, Buffer? output=null) as c_size
+    static extern "xl6XhttpDigestSecretInto" @header("xlang_xhttp_digest_policy.h") @no_raise @c_bytes_view(1) @c_bytes_view(2) @c_bytes_view(3) @c_span(4,"void*","size_t") @c_output(6,1) func secretInto(c_uint algorithm, bytes name, bytes realm, bytes password, Buffer? output=null) as c_size
+    static extern "xl6XhttpDigestEqual" @header("xlang_xhttp_digest_policy.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) func equal(bytes left, bytes right) as bool
+end

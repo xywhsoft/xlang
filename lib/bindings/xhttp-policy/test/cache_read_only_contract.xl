@@ -1,0 +1,88 @@
+import "xhttp-policy" as policy
+
+func recordFor(bytes uri, bytes content) as policy.CacheRecord
+    auto input = policy.CacheRecord.input(b"GET", uri, c_ushort(200))
+    input.Length = uint64(content.length)
+    input.Flags = policy.XHTTP_CACHE_RECORD_COMPLETE | policy.XHTTP_CACHE_RECORD_HAS_LENGTH
+    return policy.CacheRecord.openSingle(b"GET", uri, b"", null, input, b"OK", null, null, uint64(0), content)
+end
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func checkAllocation(policy.Cache source)
+    for budget in range(32)
+        bool failed = false
+        bool injected = false
+        try
+            assert failAfter(uint64(budget))
+            auto probe = source.readOnly()
+            probe.close()
+        catch failure
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed == injected
+        assert source.stats().Entries == 1
+        if not failed then
+            assert budget > 0
+            return
+        end
+    end
+    throw RuntimeError "cache backend allocation sweep did not reach success"
+end
+
+func main(...) as int
+    bytes uri = b"https://example.test/menu"
+    auto source = policy.Cache.open()
+    auto view = source.readOnly()
+    assert view.get(b"GET", uri) == null
+    auto original = recordFor(uri, b"first")
+    assert source.insert(original) == policy.XHTTP_CACHE_PUT_STORED
+    checkAllocation(source)
+    auto update = recordFor(uri, b"next")
+    assert view.insert(update) == policy.XHTTP_CACHE_PUT_REJECTED
+    assert view.put(update) == policy.XHTTP_CACHE_PUT_REJECTED
+    assert view.replace(original, update) == policy.XHTTP_CACHE_PUT_REJECTED
+    int denied = 0
+    try
+        view.removeRecord(original)
+    catch failure
+        denied += 1
+    end
+    try
+        view.remove(b"GET", uri)
+    catch failure
+        denied += 1
+    end
+    try
+        view.removeUri(uri)
+    catch failure
+        denied += 1
+    end
+    try
+        view.clear()
+    catch failure
+        denied += 1
+    end
+    assert denied == 4
+    assert view.stats().Entries == 1 and source.stats().Replacements == 0
+    auto reader = view.retain()
+    view.close()
+    assert source.replace(original, update) == policy.XHTTP_CACHE_PUT_REPLACED
+    source.close()
+    original.close()
+    update.close()
+    auto current = reader.get(b"GET", uri)
+    if current == null then throw RuntimeError "expected cache hit" end
+    assert reader.stats().Hits == 1 and reader.stats().Misses == 1
+    reader.close()
+    auto offset, data = current.partAt(c_size(0))
+    assert offset == 0 and (data ?? b"") == b"next"
+    current.close()
+    println("xhttp-policy read-only backend, allocation and reference ownership passed")
+    return 0
+end
