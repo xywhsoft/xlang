@@ -1,0 +1,336 @@
+{
+  "schema": 1,
+  "date": "2026-12-20",
+  "platform": "win_x64",
+  "configuration": "Release",
+  "externalPublishPerformed": false,
+  "scope": "appdb 1.0.0 with SQLite file storage, migrations, transactions, save slots and cancellable backup and restore",
+  "sourceRevisions": {
+    "database": "9994aafc4102d615a22a5b2b634ae554ad9c72c8",
+    "saves": "0daa0139751941d006bb06e80f3553594f174b9f",
+    "backup": "bbb8fd99aa47577e616d48562c88d9457f469782",
+    "recovery": "b69153c55ebb4380d8c69c070732aebe2c87ea3a",
+    "sdk": "bbe5f267ff4c7aa9e6deebbafeae38ce47bf3dd1",
+    "catalog": "40a9e1a009302b4d8235e7233da7895ed766da68"
+  },
+  "artifacts": [
+    {
+      "path": "release/win_x64/xl.exe",
+      "bytes": 208384,
+      "sha256": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b"
+    },
+    {
+      "path": "release/win_x64/xlc.dll",
+      "bytes": 26550784,
+      "sha256": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+    },
+    {
+      "path": "release/win_x64/xl.dll",
+      "bytes": 17959936,
+      "sha256": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd"
+    },
+    {
+      "path": "release/win_x64/xlpm.exe",
+      "bytes": 7078912,
+      "sha256": "1a9d7cd98b3ff8771c9bc95b4caeb75dcef140b1e1ec8ff10626029c895fbc0b"
+    },
+    {
+      "path": "release/win_x64/xlangs.exe",
+      "bytes": 11780738,
+      "sha256": "60662dfcdf64094693e4a46f0fa19000788e1229cbfad8fc2cd8a2aaf1e718e1"
+    },
+    {
+      "path": "release/win_x64/xlang_ide.exe",
+      "bytes": 5457340,
+      "sha256": "e70cfad7e7fab811b533b10388d07eba4567c7e5a050984fb7382706e4377b6b"
+    },
+    {
+      "path": "release/win_x64/data/commands.json",
+      "bytes": 23972228,
+      "sha256": "fa2e97d834c463db7b7420771070944be01021f126b974e3c4e8f226185da84b"
+    },
+    {
+      "path": "release/win_x64/data/catalog-sources/index.json",
+      "bytes": 138625,
+      "sha256": "1593ead9dbde3059a364abc0d5acbf56287f77ed5f820abddcc83a202740e903"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/portable.lock.json",
+      "bytes": 25508,
+      "sha256": "77bf212f18dca328b88f9c86f0a78d1a006b35fba57e96f612991464124522d3"
+    },
+    {
+      "path": "build/eco9/xlang-portable-appdb-20261220.zip",
+      "bytes": 2726311,
+      "sha256": "210359ec5d582bc4236d071254e1209097d2a4cd69dc8b3bf2067ef73cae69b6"
+    },
+    {
+      "path": "build/eco9/apk/appdb.apk",
+      "bytes": 3072356,
+      "sha256": "8e54d9e81e743ff5766f2bc33d41dd064dfefeb1f8e0eadf71819cda9a1ef9df"
+    },
+    {
+      "path": "build/eco9/final/win_x64/prog.exe",
+      "bytes": 2966016,
+      "sha256": "32ff5aadb05285fa2d2ef5ce503597c2fbd3a2fe48e3a62e7fa41a490a74782b"
+    },
+    {
+      "path": "build/eco9/final/linux_x64/prog",
+      "bytes": 2666000,
+      "sha256": "dd9e0bbd0fc93393beede2516827025aff9520b88397bc0d22d17cd468d47aa4"
+    },
+    {
+      "path": "build/eco9/recovery/win_x64/prog.exe",
+      "bytes": 2715648,
+      "sha256": "ac16894668890af60aac44805925f9c60cd3697dd7994b4dbafd45562f507376"
+    },
+    {
+      "path": "build/eco9/recovery/linux_x64/prog",
+      "bytes": 2446912,
+      "sha256": "697d48ce32b8514b12537ab657e86842fd93e077f357443a6b68f3cebd320905"
+    },
+    {
+      "path": "build/eco9/snapshot/android_arm64/libmain.so",
+      "bytes": 3891848,
+      "sha256": "d792df23ffd10f11188e2205ea5649e495ca6aab95988d451bc0fb895e543c26"
+    }
+  ],
+  "evidence": [
+    {
+      "path": "build/eco9/ut.log",
+      "bytes": 220,
+      "sha256": "cb634a80ffe2da7e6ebfd0036a148b2a7e7f66c66bbc460dbe854a1c8a35ecdf"
+    },
+    {
+      "path": "build/eco9/verify.log",
+      "bytes": 77,
+      "sha256": "06d7ac2e0e219b3aad8004e2029b02503684861a9ada36cbae880c70c7ad24e7"
+    },
+    {
+      "path": "build/eco9/editor.json",
+      "bytes": 226,
+      "sha256": "04a6a6740808d1ddcaf07ece554f7f28634042a18a18345c22c1c45d40b5d586"
+    },
+    {
+      "path": "build/eco9/coverage-live.json",
+      "bytes": 361,
+      "sha256": "d4ca95dd6762962d193d74f7091d9b8aca4d60010acb5105ded6e219ef6e38d3"
+    },
+    {
+      "path": "build/eco9/catalog-pair/report.json",
+      "bytes": 186,
+      "sha256": "41211f7d418b1f612c4ea473ecf305a786e25a9df31f248173fc9fde59ce41c8"
+    },
+    {
+      "path": "build/eco9/ide-smoke.log",
+      "bytes": 131,
+      "sha256": "b8004d4f9c6287121e91886f8ae1b1e8769f885c07b2781f0242dc59d0efe0e2"
+    },
+    {
+      "path": "build/eco9/budget.json",
+      "bytes": 227,
+      "sha256": "7ec00de3eab6173d9c676036c5a8a1c46ec7c6ba95882cf53e7d81c58bc140d9"
+    },
+    {
+      "path": "build/eco9/apk/manifest.log",
+      "bytes": 1692,
+      "sha256": "895b33b7392f67ec360370d7d67456870dc1c92aedd6b7901b9ff1ad36480057"
+    },
+    {
+      "path": "build/eco9/apk/build.log",
+      "bytes": 548,
+      "sha256": "fdebe59177e1ccbbdcd2235ef5a1040a2d571d0f828040548b74857e726f4621"
+    },
+    {
+      "path": "build/eco9/offline.log",
+      "bytes": 111,
+      "sha256": "a57d586e9760c05895c32d42014ab436c842fedd286007a2b7d9bf7878afa45d"
+    },
+    {
+      "path": "build/eco9/direct-common.log",
+      "bytes": 111,
+      "sha256": "a57d586e9760c05895c32d42014ab436c842fedd286007a2b7d9bf7878afa45d"
+    },
+    {
+      "path": "build/eco9/example0.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "build/eco9/example1.log",
+      "bytes": 3,
+      "sha256": "917df3320d778ddbaa5c5c7742bc4046bf803c36ed2b050f30844ed206783469"
+    },
+    {
+      "path": "build/eco9/recovery-tcc.json",
+      "bytes": 101,
+      "sha256": "9f8fb4f4610d3d0bd305cb51bf924a0d98cd811c295c978dc9ac0728c5f8005a"
+    },
+    {
+      "path": "build/eco9/recovery/windows.log",
+      "bytes": 103,
+      "sha256": "89b7645815304ee724add79f6514aa4c556882d790192b81e072f30f0c80056c"
+    },
+    {
+      "path": "build/eco9/recovery/linux.log",
+      "bytes": 235,
+      "sha256": "d5d2f031236ab8d575e4b0bc3cdd10ce97690eef5b4823790643d0e5c5f97bbc"
+    },
+    {
+      "path": "build/eco9/projects/win_x64/run.log",
+      "bytes": 111,
+      "sha256": "a57d586e9760c05895c32d42014ab436c842fedd286007a2b7d9bf7878afa45d"
+    },
+    {
+      "path": "build/eco9/catalog-1797738414450517100/generation-report.json",
+      "bytes": 653,
+      "sha256": "d4646fe9f5e5b35453101f3585c6c556551318372287280621d247358ca2a242"
+    },
+    {
+      "path": "build/eco9/projects/win_x64/app.xlp.lock.json",
+      "bytes": 1316,
+      "sha256": "134b345a0eac80d399a92e8e9e7dfc8411bbcfe51deb862aaee31a5e5354fea0"
+    },
+    {
+      "path": "build/eco9/projects/win_x64/check.log",
+      "bytes": 3,
+      "sha256": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+    },
+    {
+      "path": "build/eco9/projects/win_x64/restore.log",
+      "bytes": 1316,
+      "sha256": "134b345a0eac80d399a92e8e9e7dfc8411bbcfe51deb862aaee31a5e5354fea0"
+    },
+    {
+      "path": "build/eco9/projects/linux_x64/app.xlp.lock.json",
+      "bytes": 1320,
+      "sha256": "b84b155e8cda2428ed8d6998593d837406808f9d22487b7438b8f8fce0511a02"
+    },
+    {
+      "path": "build/eco9/projects/linux_x64/check.log",
+      "bytes": 3,
+      "sha256": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+    },
+    {
+      "path": "build/eco9/projects/linux_x64/restore.log",
+      "bytes": 1320,
+      "sha256": "b84b155e8cda2428ed8d6998593d837406808f9d22487b7438b8f8fce0511a02"
+    },
+    {
+      "path": "build/eco9/projects/android_arm64/app.xlp.lock.json",
+      "bytes": 1328,
+      "sha256": "39945e5cb6fd060d6028191de9f5992aa8ae7f417e05eed037df0bc07e08d2a6"
+    },
+    {
+      "path": "build/eco9/projects/android_arm64/check.log",
+      "bytes": 3,
+      "sha256": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+    },
+    {
+      "path": "build/eco9/projects/android_arm64/restore.log",
+      "bytes": 1328,
+      "sha256": "39945e5cb6fd060d6028191de9f5992aa8ae7f417e05eed037df0bc07e08d2a6"
+    },
+    {
+      "path": "build/eco9/final/win_x64/run.log",
+      "bytes": 111,
+      "sha256": "a57d586e9760c05895c32d42014ab436c842fedd286007a2b7d9bf7878afa45d"
+    },
+    {
+      "path": "build/eco9/final/linux_x64/guest.log",
+      "bytes": 250,
+      "sha256": "ac11aeda0cf1c1a41c67c27bb9cff2af4b0439e3c8b031e7b59df124c52a2991"
+    },
+    {
+      "path": "build/eco9/final/win_x64/plan.json",
+      "bytes": 1910,
+      "sha256": "84d6d2b90b04e33a722c0e9f6f1e7b9a3340c34b3055cff37d53edbfc44fa1b4"
+    },
+    {
+      "path": "build/eco9/recovery/win_x64/plan.json",
+      "bytes": 2001,
+      "sha256": "3d1b65ac79ab020d8d7325e7d63588716d5a37aa60f83fb1dd25cdcca3b39619"
+    },
+    {
+      "path": "build/eco9/final/linux_x64/plan.json",
+      "bytes": 1906,
+      "sha256": "2d56f1d4b7453df5ece5175b42e060bba30b1bf0b08cb16c735b7e863ab3d555"
+    },
+    {
+      "path": "build/eco9/recovery/linux_x64/plan.json",
+      "bytes": 1997,
+      "sha256": "fe9fc590e860e19f4796369c2a0bcefba051c5a4eb526f06411a19f307d2c425"
+    },
+    {
+      "path": "build/eco9/snapshot/android_arm64/plan.json",
+      "bytes": 2037,
+      "sha256": "c286160bf89cb10384e88866e4b7cc732f0aaba9e675d7147a0febddd70c28db"
+    },
+    {
+      "path": "test/eco/appdb.xl",
+      "bytes": 9157,
+      "sha256": "ac7ab056cd79759dc7ef4415ac062176f4d3bdd58e4bb07db752542280e3d834"
+    },
+    {
+      "path": "tools/check_appdb_recovery.py",
+      "bytes": 2664,
+      "sha256": "e696b9b34bdcd239eed12d600ca6b01f4ccc58a5cf165ff4ca3e9c10731bc20a"
+    },
+    {
+      "path": "test/eco/appdb_recovery.xl",
+      "bytes": 2407,
+      "sha256": "3bb8a617361cc53a5cefc9dc286b0bbabc7b0449660ab8526f8665535168f482"
+    },
+    {
+      "path": "lib/bindings/appdb/src/appdb.xl",
+      "bytes": 12857,
+      "sha256": "f83ae37340b0a0611723e59dc827244b787d2acc702f317b51b29d0803479bf2"
+    },
+    {
+      "path": "lib/bindings/appdb/native/appdb.c",
+      "bytes": 2189,
+      "sha256": "4c640081503762b4803ae9f800a02bad4bb04ba9eaed2eba8d102a9d75451934"
+    }
+  ],
+  "packages": {
+    "lockedPublic": 82,
+    "internal": 5,
+    "offlineRoots": [
+      "appdb"
+    ],
+    "offlinePackages": {
+      "appdb": "16fc613314d06d32aba12d2cd8744e0ef4134fde1f4139084cf7a4a55082e47b",
+      "appstorage": "a2d103ba2328a9cd675f4f256ebaf941898ff9abd5fc949c452805464a15bbbe",
+      "sqlite": "557a1e7522095f5ebf99731792518bbf82fae8dfe118d2d790ac571e9d3d4aba"
+    },
+    "mobilePreserved": "51d48a1a78efbd03c68e967f58fea03556feb4df4dcbfaf647043cfb7560103e"
+  },
+  "acceptance": {
+    "host": "Windows x64 TCC and Clang",
+    "linux": "Debian 12 x64 offline QEMU guest",
+    "android": "ARM64 API 24 NativeActivity. Debug APK v2 and v3 signatures verified, no uses-permission entries.",
+    "tests": [
+      "WAL reader and writer contention, nested savepoints, deferred foreign keys, rollback on failed migrations and reopening after close",
+      "Binary slots and application rows in one transaction, empty and missing payloads, Unicode names, embedded zero bytes",
+      "Verified standalone backup, refused malformed and unrelated databases and foreign key errors, cancelled copies preserve data",
+      "Windows TCC and Clang and Debian Clang recovery. Terminated test children mid-write and during restore, reopened, checked committed data and integrity, then restored a complete snapshot",
+      "SDK add, locked offline restore, Clang project checks and language server diagnostics on three targets",
+      "Three-package ZIP extracted, rehashed and assembled in an isolated common directory. TCC fixture and documentation examples passed."
+    ],
+    "ide": {
+      "entries": 26284,
+      "added": 19,
+      "removed": 0,
+      "catalogTests": 14,
+      "openedCommand": "extension:appdb.Database.restore:8b79e81e3fd9842a"
+    },
+    "toolsTests": 19
+  },
+  "limitations": [
+    "No Android device or emulator. Abrupt process exits do not simulate physical power loss.",
+    "Restore is intended for trusted application snapshots. Integrity and schema checks cannot authenticate their origin. Coordinate writers before restoring.",
+    "Targeted appdb behavior checks and complete package lock verification. The full historical ecosystem matrix was not rerun.",
+    "Clang reported an unused argument in a tool fixture. Existing documents exceeded soft file size limits.",
+    "The hidden IDE smoke test printed a libpng color profile warning."
+  ]
+}
