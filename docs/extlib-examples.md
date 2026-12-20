@@ -7,13 +7,13 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'build/ext15/joint19win16/extlibs').Path
+$packages = (Resolve-Path 'build/ext15/joint19win17/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
 ```
 
-程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 12 个库的 122 个离线范例。
+程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 12 个库的 124 个离线范例。
 
 ```powershell
 python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-offline --jobs 2 --timeout 1200
@@ -37,7 +37,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | --- | --- | --- |
 | YAML 2.20.0 | [按区域选择服务](../lib/bindings/yaml/examples/region.xl) | 内置三地配置，只构造 west 的文档。 |
 | LevelDB 2.15.0 | [客户备注](../lib/bindings/kv_native/examples/optional_note.xl) | 将 `XLANG_KV_PATH` 指向未使用的路径。依次验证继承、隐藏、自定义、重置。 |
-| RocksDB 2.18.0 | [读取成本](../lib/bindings/kv_native/examples/read_cost.xl) | 另设全新的 `XLANG_KV_PATH`。在同一快照中分别读取十次，返回值合计为 330 和 80 字节。该指标不计磁盘实际读取量。 |
+| RocksDB 2.19.0 | [读取成本](../lib/bindings/kv_native/examples/read_cost.xl) | 另设全新的 `XLANG_KV_PATH`。在同一快照中分别读取十次，返回值合计为 330 和 80 字节。该指标不计磁盘实际读取量。 |
 | ImGui 2.10.0 | [预览窗口尺寸](../lib/bindings/imgui/examples/preview_size.xl) | 将初始宽度 493 对齐到 16 的倍数，按 16∶9 计算尺寸，输出 `Preview 480 x 270`。 |
 | ImGui 2.10.0 | [扫码粘贴订单](../lib/bindings/imgui/examples/paste_order.xl) | 模拟 Ctrl+V，得到 `Received 订单-2048`，不修改系统剪贴板。 |
 | ImGui 2.10.0 | [商品选择](../lib/bindings/imgui/examples/product_picker.xl) | 在 1 万条记录中按需生成可见行，输出 `Lighting-10042`。 |
@@ -53,11 +53,12 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | YAML 2.20.0 | [分配任务](../lib/bindings/yaml/examples/workers.xl) | 使用内置配置，预读并统计 6 项任务，得到 3 个工作线程。 |
 | LevelDB 2.15.0 | [初始化目录](../lib/bindings/kv_native/examples/start_catalog.xl) | 使用全新的 `XLANG_KV_PATH`。第一次建库写入版本 1，第二次尝试会保留原有数据。 |
 | LevelDB 2.15.0 | [商品价目表](../lib/bindings/kv_native/examples/price_table.xl) | 使用全新的 `XLANG_KV_PATH`，让两个读者共用缓存，查得牛奶 190 美分、茶叶 240 美分。 |
-| RocksDB 2.18.0 | [复用读取缓冲区](../lib/bindings/kv_native/examples/label_buffer.xl) | 另设全新的 `XLANG_KV_PATH`。在同一快照中重试过长的标签，区分空值和缺失。 |
-| RocksDB 2.18.0 | [查看后台任务](../lib/bindings/kv_native/examples/stock_events.xl) | 另设全新的 `XLANG_KV_PATH`。库存最后为 18，收到三次刷盘和至少一次压缩完成的通知。 |
-| RocksDB 2.18.0 | [整理商品目录](../lib/bindings/kv_native/examples/prune_catalog.xl) | 在新的 XLANG_KV_PATH 写入重叠记录，手动压缩时移除一条过期记录并更新一件商品的价格。过滤器会影响快照可见的数据。 |
-| RocksDB 2.18.0 | [检查导入日志](../lib/bindings/kv_native/examples/import_log.xl) | 另设全新的 `XLANG_KV_PATH`。导入 100 笔订单，检查日志队列中保留的错误。 |
-| RocksDB 2.18.0 | [核对写缓冲区](../lib/bindings/kv_native/examples/check_buffers.xl) | 另设全新的 `XLANG_KV_PATH`。每个列族取一个写缓冲区，合计配置值为 6 MiB。 |
+| RocksDB 2.19.0 | [复用读取缓冲区](../lib/bindings/kv_native/examples/label_buffer.xl) | 另设全新的 `XLANG_KV_PATH`。在同一快照中重试过长的标签，区分空值和缺失。 |
+| RocksDB 2.19.0 | [查看后台任务](../lib/bindings/kv_native/examples/stock_events.xl) | 另设全新的 `XLANG_KV_PATH`。库存最后为 18，收到三次刷盘和至少一次压缩完成的通知。 |
+| RocksDB 2.19.0 | [整理商品目录](../lib/bindings/kv_native/examples/prune_catalog.xl) | 在新的 XLANG_KV_PATH 写入重叠记录，手动压缩时移除一条过期记录并更新一件商品的价格。过滤器会影响快照可见的数据。 |
+| RocksDB 2.19.0 | [日结库存](../lib/bindings/kv_native/examples/closing_stock.xl) | 同步刷盘后保存检查点。副本保留 24 件，原库剩余 21 件。使用全新的 XLANG_KV_PATH 和同级的 -reports 目录。 |
+| RocksDB 2.19.0 | [检查导入日志](../lib/bindings/kv_native/examples/import_log.xl) | 另设全新的 `XLANG_KV_PATH`。导入 100 笔订单，检查日志队列中保留的错误。 |
+| RocksDB 2.19.0 | [核对写缓冲区](../lib/bindings/kv_native/examples/check_buffers.xl) | 另设全新的 `XLANG_KV_PATH`。每个列族取一个写缓冲区，合计配置值为 6 MiB。 |
 | Jieba 2.9.0 | [重叠命中高亮](../lib/bindings/jieba/examples/highlights.xl) | 无需外部词典，输出“长江大桥 / 南京市 / 长江”。 |
 | Jieba 2.9.0 | [检索跟踪](../lib/bindings/jieba/examples/search_trace.xl) | 使用随包词典，比较 TF-IDF 和 TextRank 返回的“南京市”在第 0 和第 23 字节的两处命中。 |
 | YAML 2.20.0 | [检查端口配置](../lib/bindings/yaml/examples/lint_port.xl) | 在 `service.yml` 第 2 行第 7 列定位 `70000`。范例主动打印这条诊断，程序正常结束。 |
@@ -69,11 +70,12 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | YAML 2.20.0 | [迁移配置](../lib/bindings/yaml/examples/migrate_config.xl) | 将端口字段改名并检查顺序，输出 /http/listenPort 8080。 |
 | YAML 2.20.0 | [请求头核对](../lib/bindings/yaml/examples/check_headers.xl) | 忽略两项请求头配置的大小写和键顺序，检出连接策略变化，输出 Connection changed to close。 |
 | YAML 2.20.0 | [冷链分拣](../lib/bindings/yaml/examples/dispatch_zone.xl) | 用地区和温层组成的复合键选取运输路线，核对冷链月台编号为 3。 |
-| MongoDB 2.16.0 | [分批读取 BSON](../lib/bindings/mongodb/examples/bson_batches.xl) | 在内存里把五条记录分成三批。 |
-| MongoDB 2.16.0 | [入库单汇总](../lib/bindings/mongodb/examples/receiving.xl) | 逐份读取 Extended JSON，输出 `3 receipts, 20 units`。 |
-| MongoDB 2.16.0 | [一周库存预测](../lib/bindings/mongodb/examples/demand_vector.xl) | 用浮点和压缩位向量查得一周内有 3 个缺货日。 |
-| MongoDB 2.16.0 | [订单余额](../lib/bindings/mongodb/examples/order_balance.xl) | 从嵌套 BSON 读取商品代码与数量，输出 R-17 remaining 8。 |
-| MongoDB 2.16.0 | [订单重新报价](../lib/bindings/mongodb/examples/reprice_order.xl) | 更新 BSON 文档并保留原报价，核对 12.50 和 10.75。无需连接服务端。 |
+| MongoDB 2.18.0 | [分批读取 BSON](../lib/bindings/mongodb/examples/bson_batches.xl) | 在内存里把五条记录分成三批。 |
+| MongoDB 2.18.0 | [入库单汇总](../lib/bindings/mongodb/examples/receiving.xl) | 逐份读取 Extended JSON，输出 `3 receipts, 20 units`。 |
+| MongoDB 2.18.0 | [一周库存预测](../lib/bindings/mongodb/examples/demand_vector.xl) | 用浮点和压缩位向量查得一周内有 3 个缺货日。 |
+| MongoDB 2.18.0 | [订单余额](../lib/bindings/mongodb/examples/order_balance.xl) | 从嵌套 BSON 读取商品代码与数量，输出 R-17 remaining 8。 |
+| MongoDB 2.18.0 | [订单重新报价](../lib/bindings/mongodb/examples/reprice_order.xl) | 更新 BSON 文档并保留原报价，核对 12.50 和 10.75。无需连接服务端。 |
+| MongoDB 2.18.0 | [结账策略](../lib/bindings/mongodb/examples/checkout_policy.xl) | 离线设置快照读、majority 写和 1500 毫秒提交预算，验证会话保留独立副本。 |
 | RabbitMQ 2.17.0 | [统计重试帧](../lib/bindings/rabbitmq/examples/header_batch.xl) | 逐帧解析本地输入，报告两个需要重试的路由及字节位置。 |
 | RabbitMQ 2.17.0 | [部署前检查](../lib/bindings/rabbitmq/examples/tls_preflight.xl) | 使用支持 TLS 的包，离线检查两个服务的虚拟主机和证书策略。 |
 | PostgreSQL 2.14.0 | [构造查询结果](../lib/bindings/postgresql/examples/result_construction.xl) | 本地构造结果集并核对字段和行数据，无需连接服务器。 |
@@ -85,13 +87,13 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | --- | ---: | --- |
 | FreeType | 22 | 字形、字体表、字距、轮廓、可变字体、SVG 和内存预算 |
 | LevelDB | 16 | 批量写入、快照、迭代器、后台任务、独立表和缓存 |
-| RocksDB | 18 | 列族、事务、备份恢复、日志、后台任务和压缩过滤 |
+| RocksDB | 19 | 列族、事务、日结检查点、备份恢复、日志、后台任务和压缩过滤 |
 | YAML | 21 | 生成、解析、合并、改名、比较、别名、标注和诊断 |
 | PDFio | 14 | 生成、调色板、图片与透明度、字体、合并、回调和审阅 |
 | Jieba | 8 | 分词、词典审核、索引、检索跟踪和高亮 |
 | ImGui | 8 | 手柄输入回放、纯 CPU 界面帧、控件、尺寸约束、文本输入、本地剪贴板和商品目录 |
 | RabbitMQ | 4 | 离线发布记录、帧组装和部署前配置检查 |
-| MongoDB | 6 | BSON 编解码、报价更新、嵌套字段、向量、分批读取和连续 JSON 对象 |
+| MongoDB | 7 | 事务策略、BSON 编解码、报价更新、嵌套字段、向量、分批读取和连续 JSON 对象 |
 | MySQL | 1 | 客户端字符集和标签净载荷预算 |
 | PostgreSQL | 2 | 结果构造和线程锁 |
 | libusb | 2 | 内置字符串描述符、等时音频丢包统计 |
@@ -110,7 +112,7 @@ python "$packages/rabbitmq/test/update_peer.py" worker $xl run "$packages/rabbit
 
 | 库与版本 | 范例 | 前提和行为 |
 | --- | --- | --- |
-| MongoDB 2.16.0 | [低库存清单](../lib/bindings/mongodb/examples/stock_audit.xl) | 配置 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB`。按 majority 读取 inventory 中 quantity 小于 5 的记录，显示总数和前十项。 |
+| MongoDB 2.18.0 | [低库存清单](../lib/bindings/mongodb/examples/stock_audit.xl) | 配置 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB`。按 majority 读取 inventory 中 quantity 小于 5 的记录，显示总数和前十项。 |
 | MySQL 2.11.0 | [整批到货](../lib/bindings/mysql/examples/bulk_stock.xl) | 配置 `XLANG_MYSQL_HOST`、`XLANG_MYSQL_PORT`、`XLANG_MYSQL_USER`、`XLANG_MYSQL_PASSWORD`，可选 `XLANG_MYSQL_SOCKET`。需在 mysql 库建 InnoDB 临时表的权限。写入前探测批量能力，失败时不重复导入。 |
 | MySQL 2.11.0 | [报价比较](../lib/bindings/mysql/examples/compare_offers.xl) | 在测试连接上用参数限制最高报价，定位末行核对入选上限 16，再通过书签回到备选供应商 West。只查询内联数据。 |
 | PostgreSQL 2.14.0 | [整单预留](../lib/bindings/postgresql/examples/transactions.xl) | 设置 `XLANG_PG_CONNINFO`，需可创建临时表。第二单缺货时验证前一项的扣减也已撤销。 |
@@ -135,6 +137,7 @@ python "$packages/rabbitmq/test/update_peer.py" worker $xl run "$packages/rabbit
 以下范例使用上表对应服务和图形环境。运行前请先确认隔离的测试实例与输出路径。
 
 - [MongoDB 领取任务](../lib/bindings/mongodb/examples/claim_job.xl) 使用查找并更新操作，检查任务领取后的文档。
+- [MongoDB 库存调拨](../lib/bindings/mongodb/examples/restock.xl) 在可写测试副本集上使用新的 XLANG_MONGODB_TEST_COLLECTION，从仓库调三件商品到货架。提交后剩余五件，最后删除本次创建的集合。
 - [MongoDB 发货标签](../lib/bindings/mongodb/examples/shipping_labels.xl) 额外设置 `XLANG_MONGODB_TEST_COLLECTION` 为新桶名前缀，按 `SHIP-2048` 读回 12 字节的标签。
 - [MongoDB 出库归档](../lib/bindings/mongodb/examples/dispatch_archive.xl) 用随机桶名逐行上传 CSV，下载时核对 120 行、1,440 字节。两个 GridFS 范例都会清理本次创建的文件和分块集合。
 - [MongoDB 盘点补货](../lib/bindings/mongodb/examples/reconcile_stock.xl) 额外设置 `XLANG_MONGODB_TEST_COLLECTION` 为未使用的集合名。执行一次无序批量写入，输出 `1 updated, 1 added`，最后删除临时集合。
