@@ -1,0 +1,302 @@
+{
+  "schema": 1,
+  "date": "2026-12-21",
+  "stage": "installed-local-sdk",
+  "installedIntoRootRelease": true,
+  "externalPublishPerformed": false,
+  "platform": "win_x64",
+  "root": "release/win_x64",
+  "versions": {
+    "xbot": "0.1.0",
+    "xcdp": "0.1.0",
+    "xbot.web": "0.1.1"
+  },
+  "sourceCommits": {
+    "web": "8b264bd6ac170d3f6ba5a242abf7afeb3375eee6",
+    "staging": "22e1caa49e34860c64b2aa1afb26ec2f043bf804",
+    "ide": "41a671ab861ca9ea4ac4f8e9bc2bd55df513ad91"
+  },
+  "runtimeSha256": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6",
+    "xlpm.exe": "1a9d7cd98b3ff8771c9bc95b4caeb75dcef140b1e1ec8ff10626029c895fbc0b",
+    "xlang_ide.exe": "afd6ae620f476c08115c87751124ab6e2c2987479d113ff48a53130b9ebcf0ab",
+    "xlangs.exe": "60662dfcdf64094693e4a46f0fa19000788e1229cbfad8fc2cd8a2aaf1e718e1"
+  },
+  "inputRoot": "lib/bindings",
+  "inputSha256": {
+    "xcdp/xlang.package.json": "aa57e4a22059ec3ae363da0932d999c2550dd45b00a764b861c4d6d9b0032501",
+    "xcdp/README.md": "21f2ea6a19f3ef60d6d76c6eb50894465145e36fba04fb6e5ed3de726e4e7aa6",
+    "xcdp/src/connection.xl": "cdac3705571d4d5f45b278a66d2908227f8c92a050f1abe53d17c6eb99b8d43c",
+    "xcdp/src/transport.xl": "3009d0de3e85729d80f1a92d7bbc8782e36c8c5352ed2cd689635d7a200a29c7",
+    "xcdp/src/handlers.xl": "b0b5d9fa8e4d9e754975329b58a32e8c8d2fb79ee0b6d29ec77d60437cd3a527",
+    "xcdp/examples/version.xl": "f0d17c41e6c9ca8454d467bede23183baaa3e5463459b720eff2f0b9b76e42c3",
+    "xbot.web/xlang.package.json": "0787d564ac5a9a9d34d9dcba3d18aef5eba94f9efd57158e3d9ea65efc743cd5",
+    "xbot.web/README.md": "13cd5d9cb84b587c047aebb19245ba89411f38d795c68dac9fb4248455ff1e6c",
+    "xbot.web/src/browser.xl": "6ad68b0d567219f52d4461139200443e2aed7b028218f41f0df5b4f322986651",
+    "xbot.web/src/page.xl": "2f56aad096ae5b08f02292305b18eb03082b6f08b4bf90584244ef9fdd0fefee",
+    "xbot.web/src/query.xl": "0a9209253fa09b7fb5c8d3f3d1b9e4a8f74f7e253b46ae2db84ceb365f1b93ee",
+    "xbot.web/src/locator.xl": "c5eaf97de3525497198604901d6e56dfc5692a4d3c0f76aa34546dfb7696cb5c",
+    "xbot.web/src/network.xl": "8ed70d4d380ab367ba579a4e24211aab304baa7783da156d047a5b3dc81f0095",
+    "xbot.web/src/config.xl": "ce456f45132261287a5202732d0ee09d10f5e4f9a70932548a8af1a0e62ce5a8",
+    "xbot.web/src/report.xl": "655d151f3cd15db03ad0a3eb8266d7537ff72a48287c840d70a6e22b1ac815f1",
+    "xbot.web/src/runner.xl": "b600799c775c2a6d2f45f7a76865fd39e7b080df28f61fa45946317061be85ad",
+    "xbot.web/src/navigation.xl": "272e7b1cfb4dde9ad2b1517d667dca32e8c875ce41ab2916ec8cc79efc4e0bba",
+    "xbot.web/src/route.xl": "37c07047f3410c6e8d26cbe0cb01c15e9107e1a863862717ec7289e84c0b228c",
+    "xbot.web/src/frame.xl": "c7d287e41d6b4ade3eba185d0306db5518a4aa8b2832d58ec4731b5c78d9c259",
+    "xbot.web/src/popup.xl": "ce0eeefebfd773d7abaa8870edc7645e5c0986cb73338c761c54cb9abfaf7cfd",
+    "xbot.web/src/reporters.xl": "449904f8655954683a353182a2ff3b02802260ede77d1fe9432501e71e79e877",
+    "xbot.web/src/workers.xl": "7a5c20f45c53929f4519b6711c020b5a0d415c58f8a23e9319b763676164b225",
+    "xbot.web/src/visual.xl": "3b165b777651da548f27d4a9ce834b5054ff6d470cd411058e22d8f2925e4fd0",
+    "xbot.web/src/recorder.xl": "9b7fa500dde82345ff4ad16f8f9fd3c2a32d4adfbc9db78588f5165ed6ff3a5b",
+    "xbot.web/src/trace.xl": "5c4eeabdbccd9b04dba3a824c2f58b0c478e56a9b4d45dab893c7e650424d389",
+    "xbot.web/src/interactions.xl": "f684cdcab75dcdd3e738f398fa41edf6e112ee13b566349cbd8cb2680abd448c",
+    "xbot.web/src/download.xl": "81b6433e58f30d3d96f719e5b85087b01a8c8b6eebf00e0ae40c0fd1542f9129",
+    "xbot.web/examples/device.xl": "d6d97662b80307a20f08b606158f3d231097ef08104b44fbaba624b18106f48c",
+    "xbot.web/examples/cart/main.xl": "b6bb7270e826cb547d05fff669d8d827ceb2f2cf28f9e5a834ad33ec00219d4a",
+    "xbot.web/examples/cart/main.xlp": "fafd0d81921c5dccfa06e3762d473e686fef4ada06e69c7e788a6f2aedcd4d6c",
+    "xbot.web/examples/cart/webtest.json": "8da630f5cd7329b7594352e02d0b0ed5f10ad3355d01a02c35941a6e853195f6",
+    "xbot/xlang.package.json": "641127ecc3289ecc75df6a92755220894c47e45d6182cc89515050bb82a5675f",
+    "xbot/README.md": "688ccf1b8ef905b46475b2e49b9480fda0f25b229bda80da37d9396e24bfac1f",
+    "xbot/src/types.xl": "27bf36fd6e1db1d75f801cf4974ee12e6946265b5c9301212e0bdfaed9b608d1",
+    "xbot/src/image.xl": "d178621eb82c8a3cf55d1631a6971c60eeb22d8edad61feb91fd6e90f2467674",
+    "xbot/src/native_device.xl": "64d22e99a0054279877c52785111af3cac4c3a01f42a867b69c83b37b8e8ae2a",
+    "xbot/src/device.xl": "49a48b06d4d6431fe2d88149ec3dbdfb3385f4556110802a133c7ea6aaec331b",
+    "xbot/native/xbot_image.c": "b1784992917b991a0f47ae132f957317ad2ee3391b594ee92f22bd7dc59eeeeb",
+    "xbot/native/xbot_image_bridge.c": "7f8ae46d352f5a2fa689b4f22d09965b52fe4c33797a39e85a8dbb6e2d61d719",
+    "xbot/native/xbot_color_mask.c": "f5ef9d4cec865d0a0cfeaf6b3fc414fb53d3aa2a3aa1a54aaf76e27700f570f8",
+    "xbot/native/xbot_win.c": "2d926925c89e2c0bc593bad42fcc1e4feeb51bc2209797f810f781eb106c8f0a",
+    "xbot/native/xbot_win_dxgi.c": "296ef0735c15599c8215102efdaac85d8caf748b3850499f279744c81b536432",
+    "xbot/native/xbot_win_find.c": "43c11ab29294e15248a658a773b371d8f610b40fd8a6d594edb653aee86ee0c8",
+    "xbot/native/xbot_win_message.c": "4fdde5bbaac16f3db03732c343e30518b74e4b900f6a2110d9023433fed24e5b",
+    "xbot/native/xbot_win_print.c": "002f9f8af0d2ce5cc8aa965070b95093fdc03f1f8dcf614b6e655d0008c55df8",
+    "xbot/native/xbot_adb.c": "060b9f887dbfbea834a4711a88ed174db4c351eaa2be0c7018371642fb40285b",
+    "xbot/native/xbot_device_bridge.c": "976de315d766d1acbfc2c693c4268d91762e309e31f9b6102123fa8344ebcce1",
+    "xbot/include/xbot_adb.h": "21ffef016384d1b0e3e48083b29a712496a6bbbc72b17e6232a9acc9fad52a84",
+    "xbot/include/xbot_color_mask.h": "04ca71ef0feed91b08dc5d740c3be4dc45848d0371c3c7876cbdb36017f589ff",
+    "xbot/include/xbot_device_bridge.h": "55767d67d2323dd92ac36e925429fd4b0e14ba5bc287e2c4172272f6a92a8c9a",
+    "xbot/include/xbot_image.h": "9c896269a3a8768f3c1c4047d6662f7eac53fdd8ead44ba23c5dafd29abbf3d8",
+    "xbot/include/xbot_image_bridge.h": "23866e8deb1a1cd88c7937d086980743d554ffce2e8d572f8faaf80eecc89b6a",
+    "xbot/include/xbot_win.h": "beb4199b4bc6f568b8af35cb87964e6a0d7884404bbc3593c90ccd07a8628e84",
+    "xbot/include/xbot_win_dxgi.h": "f940dcfe87f0013fb900580e7c8fc42e83a8af3765144a22ce5ce623a2b7807f",
+    "xbot/include/xbot_win_find.h": "fc7df89b2b20135fe4d93db82320e1694ef0345c8cd83661adc435ad2fc0772c",
+    "xbot/include/xbot_win_message.h": "3185570986af30b1c6d3003a558458bb3f24cbabb6c1409c83d5e8fe8137627c",
+    "xbot/include/xbot_win_print.h": "246e716b71f27fcebe67ffbce06143a0388b464da8691e489133d9bde9cb9a10"
+  },
+  "outputRoot": "release/win_x64/extlibs",
+  "installedSha256": {
+    "xcdp/xlang.package.json": "aa57e4a22059ec3ae363da0932d999c2550dd45b00a764b861c4d6d9b0032501",
+    "xcdp/README.md": "21f2ea6a19f3ef60d6d76c6eb50894465145e36fba04fb6e5ed3de726e4e7aa6",
+    "xcdp/src/connection.xl": "cdac3705571d4d5f45b278a66d2908227f8c92a050f1abe53d17c6eb99b8d43c",
+    "xcdp/src/transport.xl": "3009d0de3e85729d80f1a92d7bbc8782e36c8c5352ed2cd689635d7a200a29c7",
+    "xcdp/src/handlers.xl": "b0b5d9fa8e4d9e754975329b58a32e8c8d2fb79ee0b6d29ec77d60437cd3a527",
+    "xcdp/examples/version.xl": "f0d17c41e6c9ca8454d467bede23183baaa3e5463459b720eff2f0b9b76e42c3",
+    "xbot.web/xlang.package.json": "0787d564ac5a9a9d34d9dcba3d18aef5eba94f9efd57158e3d9ea65efc743cd5",
+    "xbot.web/README.md": "13cd5d9cb84b587c047aebb19245ba89411f38d795c68dac9fb4248455ff1e6c",
+    "xbot.web/src/browser.xl": "6ad68b0d567219f52d4461139200443e2aed7b028218f41f0df5b4f322986651",
+    "xbot.web/src/page.xl": "2f56aad096ae5b08f02292305b18eb03082b6f08b4bf90584244ef9fdd0fefee",
+    "xbot.web/src/query.xl": "0a9209253fa09b7fb5c8d3f3d1b9e4a8f74f7e253b46ae2db84ceb365f1b93ee",
+    "xbot.web/src/locator.xl": "c5eaf97de3525497198604901d6e56dfc5692a4d3c0f76aa34546dfb7696cb5c",
+    "xbot.web/src/network.xl": "8ed70d4d380ab367ba579a4e24211aab304baa7783da156d047a5b3dc81f0095",
+    "xbot.web/src/config.xl": "ce456f45132261287a5202732d0ee09d10f5e4f9a70932548a8af1a0e62ce5a8",
+    "xbot.web/src/report.xl": "655d151f3cd15db03ad0a3eb8266d7537ff72a48287c840d70a6e22b1ac815f1",
+    "xbot.web/src/runner.xl": "b600799c775c2a6d2f45f7a76865fd39e7b080df28f61fa45946317061be85ad",
+    "xbot.web/src/navigation.xl": "272e7b1cfb4dde9ad2b1517d667dca32e8c875ce41ab2916ec8cc79efc4e0bba",
+    "xbot.web/src/route.xl": "37c07047f3410c6e8d26cbe0cb01c15e9107e1a863862717ec7289e84c0b228c",
+    "xbot.web/src/frame.xl": "c7d287e41d6b4ade3eba185d0306db5518a4aa8b2832d58ec4731b5c78d9c259",
+    "xbot.web/src/popup.xl": "ce0eeefebfd773d7abaa8870edc7645e5c0986cb73338c761c54cb9abfaf7cfd",
+    "xbot.web/src/reporters.xl": "449904f8655954683a353182a2ff3b02802260ede77d1fe9432501e71e79e877",
+    "xbot.web/src/workers.xl": "7a5c20f45c53929f4519b6711c020b5a0d415c58f8a23e9319b763676164b225",
+    "xbot.web/src/visual.xl": "3b165b777651da548f27d4a9ce834b5054ff6d470cd411058e22d8f2925e4fd0",
+    "xbot.web/src/recorder.xl": "9b7fa500dde82345ff4ad16f8f9fd3c2a32d4adfbc9db78588f5165ed6ff3a5b",
+    "xbot.web/src/trace.xl": "5c4eeabdbccd9b04dba3a824c2f58b0c478e56a9b4d45dab893c7e650424d389",
+    "xbot.web/src/interactions.xl": "f684cdcab75dcdd3e738f398fa41edf6e112ee13b566349cbd8cb2680abd448c",
+    "xbot.web/src/download.xl": "81b6433e58f30d3d96f719e5b85087b01a8c8b6eebf00e0ae40c0fd1542f9129",
+    "xbot.web/examples/device.xl": "d6d97662b80307a20f08b606158f3d231097ef08104b44fbaba624b18106f48c",
+    "xbot.web/examples/cart/main.xl": "b6bb7270e826cb547d05fff669d8d827ceb2f2cf28f9e5a834ad33ec00219d4a",
+    "xbot.web/examples/cart/main.xlp": "10e5c1fc1a6552ac358069f854e0a5437343f95866e35d14025fe49bcbd126d0",
+    "xbot.web/examples/cart/webtest.json": "8da630f5cd7329b7594352e02d0b0ed5f10ad3355d01a02c35941a6e853195f6",
+    "xbot/xlang.package.json": "641127ecc3289ecc75df6a92755220894c47e45d6182cc89515050bb82a5675f",
+    "xbot/README.md": "688ccf1b8ef905b46475b2e49b9480fda0f25b229bda80da37d9396e24bfac1f",
+    "xbot/src/types.xl": "27bf36fd6e1db1d75f801cf4974ee12e6946265b5c9301212e0bdfaed9b608d1",
+    "xbot/src/image.xl": "d178621eb82c8a3cf55d1631a6971c60eeb22d8edad61feb91fd6e90f2467674",
+    "xbot/src/native_device.xl": "64d22e99a0054279877c52785111af3cac4c3a01f42a867b69c83b37b8e8ae2a",
+    "xbot/src/device.xl": "49a48b06d4d6431fe2d88149ec3dbdfb3385f4556110802a133c7ea6aaec331b",
+    "xbot/native/xbot_image.c": "b1784992917b991a0f47ae132f957317ad2ee3391b594ee92f22bd7dc59eeeeb",
+    "xbot/native/xbot_image_bridge.c": "7f8ae46d352f5a2fa689b4f22d09965b52fe4c33797a39e85a8dbb6e2d61d719",
+    "xbot/native/xbot_color_mask.c": "f5ef9d4cec865d0a0cfeaf6b3fc414fb53d3aa2a3aa1a54aaf76e27700f570f8",
+    "xbot/native/xbot_win.c": "2d926925c89e2c0bc593bad42fcc1e4feeb51bc2209797f810f781eb106c8f0a",
+    "xbot/native/xbot_win_dxgi.c": "296ef0735c15599c8215102efdaac85d8caf748b3850499f279744c81b536432",
+    "xbot/native/xbot_win_find.c": "43c11ab29294e15248a658a773b371d8f610b40fd8a6d594edb653aee86ee0c8",
+    "xbot/native/xbot_win_message.c": "4fdde5bbaac16f3db03732c343e30518b74e4b900f6a2110d9023433fed24e5b",
+    "xbot/native/xbot_win_print.c": "002f9f8af0d2ce5cc8aa965070b95093fdc03f1f8dcf614b6e655d0008c55df8",
+    "xbot/native/xbot_adb.c": "060b9f887dbfbea834a4711a88ed174db4c351eaa2be0c7018371642fb40285b",
+    "xbot/native/xbot_device_bridge.c": "976de315d766d1acbfc2c693c4268d91762e309e31f9b6102123fa8344ebcce1",
+    "xbot/include/xbot_adb.h": "21ffef016384d1b0e3e48083b29a712496a6bbbc72b17e6232a9acc9fad52a84",
+    "xbot/include/xbot_color_mask.h": "04ca71ef0feed91b08dc5d740c3be4dc45848d0371c3c7876cbdb36017f589ff",
+    "xbot/include/xbot_device_bridge.h": "55767d67d2323dd92ac36e925429fd4b0e14ba5bc287e2c4172272f6a92a8c9a",
+    "xbot/include/xbot_image.h": "9c896269a3a8768f3c1c4047d6662f7eac53fdd8ead44ba23c5dafd29abbf3d8",
+    "xbot/include/xbot_image_bridge.h": "23866e8deb1a1cd88c7937d086980743d554ffce2e8d572f8faaf80eecc89b6a",
+    "xbot/include/xbot_win.h": "beb4199b4bc6f568b8af35cb87964e6a0d7884404bbc3593c90ccd07a8628e84",
+    "xbot/include/xbot_win_dxgi.h": "f940dcfe87f0013fb900580e7c8fc42e83a8af3765144a22ce5ce623a2b7807f",
+    "xbot/include/xbot_win_find.h": "fc7df89b2b20135fe4d93db82320e1694ef0345c8cd83661adc435ad2fc0772c",
+    "xbot/include/xbot_win_message.h": "3185570986af30b1c6d3003a558458bb3f24cbabb6c1409c83d5e8fe8137627c",
+    "xbot/include/xbot_win_print.h": "246e716b71f27fcebe67ffbce06143a0388b464da8691e489133d9bde9cb9a10"
+  },
+  "preservedSha256": {
+    "xbot/test/xbot_test.xl": "d28ccfb826c7d5006baffcabae18591f002429127f6dc9d2cdf27fd6cca71385"
+  },
+  "sdkLock": {
+    "stb_image": {
+      "name": "stb_image",
+      "version": "0.1.0",
+      "abiVersion": "1",
+      "source": "sdk",
+      "sha256": "e65387a672837b016de15ddf790a66f2527ceb2d83cf5832539687711984c0af",
+      "native": true,
+      "bytes": 347283
+    },
+    "xbot": {
+      "name": "xbot",
+      "version": "0.1.0",
+      "abiVersion": "1",
+      "source": "sdk",
+      "targets": [
+        "win_x64"
+      ],
+      "sha256": "c86226e26c9f6e7573013571f671b88879ab88911752a0e7300a3ca32d612999",
+      "dependencies": [
+        {
+          "name": "stb_image",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        }
+      ],
+      "native": true,
+      "bytes": 195623
+    },
+    "xbot.web": {
+      "name": "xbot.web",
+      "version": "0.1.1",
+      "abiVersion": "1",
+      "source": "sdk",
+      "sha256": "130fe5fe0671ad779c5267c8a5feac75a29a3c68e8cbb70c6c09a58a3ba02dba",
+      "dependencies": [
+        {
+          "name": "xcdp",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        }
+      ],
+      "bytes": 169135
+    },
+    "xcdp": {
+      "name": "xcdp",
+      "version": "0.1.0",
+      "abiVersion": "1",
+      "source": "sdk",
+      "sha256": "fbe71f0e257c0679cf8bc27ffa208270d1c90dd7c7e08245eb4823638e7c60c1",
+      "bytes": 26025
+    }
+  },
+  "archives": [
+    {
+      "path": "build/xbot-web-sdk-20261221/archives/xbot-0.1.0.xlpkg",
+      "sha256": "6900aaee0bc495b0ffd2156b4c556c580a32fbbd1f814afbc2ae42e66eb001a7",
+      "bytes": 194897
+    },
+    {
+      "path": "build/xbot-web-sdk-20261221/archives/xcdp-0.1.0.xlpkg",
+      "sha256": "c507921b99236761095ce931ea6b5e0aa7a0724fe056888de0247d5a2427e1b3",
+      "bytes": 25503
+    },
+    {
+      "path": "build/xbot-web-sdk-20261221/archives/xbot.web-0.1.1.xlpkg",
+      "sha256": "d10f10d1d11f22d5d0f35b222219f0f12118655fff34c5eeec92844d019ea79c",
+      "bytes": 165869
+    }
+  ],
+  "ide": {
+    "entries": {
+      "xbot": 188,
+      "xbot.web": 297,
+      "xcdp": 52
+    },
+    "refresh": {
+      "status": "passed",
+      "catalogSha256": "f68880253c9bf471896d547f4b1b954d781a49389ed1ea42d9b7bb0c6f2c9390",
+      "sourceIndexSha256": "485029a9c92ac9a716af13ffcc14b5622e416373c3d9d3255bc2d1c16901ebaa",
+      "preservedNonExtensionEntries": 6188,
+      "publicPackages": 220,
+      "excludedPrivate": [
+        "_bzip2",
+        "_expat",
+        "_libzip",
+        "_tomlc17",
+        "_xge_native",
+        "_zlib"
+      ],
+      "extensionEntries": 20731,
+      "addedEntries": 515,
+      "removedEntries": 0,
+      "documents": 175,
+      "availableSources": 759,
+      "extensionExporterSha256": "e5e1bfd3389f7344851f11db6468712dadeece40df502677da300ad330f72704",
+      "inputsUnchanged": true
+    },
+    "sourceRevision": "53d3584f96991e94b974a9a023f61f4da3bce228",
+    "mode": "Extensions only. Preserved base compiler binding and validated source snapshots, API inventory and installed package inputs."
+  },
+  "checks": {
+    "browser": "Chrome/159.0.8154.108",
+    "sourceSearchPathRemoved": true,
+    "legacyTypes": "passed",
+    "sdkProject": "Offline add and locked restore including stb_image",
+    "archiveProject": "Offline add and locked restore of all three local archives, check, JIT, standalone executable",
+    "ideTask": "SDK cart project, one server write and a passing report",
+    "stagingReplay": "57 exact files",
+    "modes": [
+      "check",
+      "JIT",
+      "AOT build and run"
+    ],
+    "cases": {
+      "xcdp": [
+        "loopback",
+        "over-limit rejection",
+        "live browser"
+      ],
+      "xbot.web": [
+        "offline and online recovery",
+        "file selection and clearing",
+        "download, cancel and restart",
+        "touch and mouse drag",
+        "dialogs and callback failure recovery",
+        "unified device capture, color, click, key, text and close"
+      ]
+    }
+  },
+  "evidenceRoot": "build/xbot-web-sdk-20261221",
+  "logSha256": {
+    "legacy": "094cdceeff8608d95ab21e9db61885643ac2e6396181f862f43b3abef5d78267",
+    "sdk-device-final": "7a903d28f5ab9ae8e93f0381d484dc4166c5a7398fecda8e5f3503d2d3491eb5",
+    "sdk-interactions": "95fcd563ed0583fe122303caffbe6d01b6b1caffde8ef19ddc4a50ca8e9a399e",
+    "packages2": "e0de4aee27dd7dcd46094bb07d1cc2d884d4c3ee839c187fa40b339e80322aa4",
+    "ide-sdk": "ceb614f7b93db5d49d8305d93519054b11c200c1cfdf8f2b3d68544eb2bf3864",
+    "cdp": "c16152f2477f6eb7cf0de8060f87a78d12c3aa16f103e31bdf449806f5955134",
+    "catalog-verified": "a9b107df5e98c3196f27ef6db6ab978850c4841e235143e13900df93bdca2117"
+  },
+  "backup": {
+    "reverseOrder": [
+      "backup-final/plan.json",
+      "backup-initial/plan.json"
+    ],
+    "ide": "catalog-publications",
+    "notes": "Check each installed hash against the plan before restoring the original. A null old hash denotes a newly installed file."
+  },
+  "scope": [
+    "Windows x64 local SDK only. No online catalog or update channel publication.",
+    "Chromium-family browsers. One touch point, pointer-based drag with both endpoints visible, in-memory file input and main-frame downloads in owned test contexts."
+  ]
+}
