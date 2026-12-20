@@ -150,6 +150,8 @@ def main():
     parser.add_argument('--rocksdb-imports', action='store_true',
                         help='Record direct RocksDB option imports of the standalone option tests')
     mysql_subset = parser.add_mutually_exclusive_group()
+    mysql_subset.add_argument('--mysql-attributes-only', action='store_true',
+                              help='Run connection attribute checks without stored procedures')
     mysql_subset.add_argument('--mysql-local-only', action='store_true',
                               help='Run the in-memory LOAD DATA cases on a local-import test server')
     mysql_subset.add_argument('--mysql-pending-only', action='store_true',
@@ -166,6 +168,8 @@ def main():
     option_imports = {}
     configuration_imports = {}
     storage_imports = {}
+    if args.mysql_attributes_only and args.name != 'mysql':
+        parser.error('--mysql-attributes-only only applies to MySQL')
     if args.mysql_local_only and args.name != 'mysql':
         parser.error('--mysql-local-only only applies to MySQL')
     if args.mysql_pending_only and args.name != 'mysql':
@@ -461,6 +465,11 @@ def main():
             cases.update({'test/charsets.xl': 'MySQL character sets ok',
                           'test/session_info.xl': 'MySQL session info ok',
                           'examples/label_payload.xl': '32 labels, 128 bytes each, marker 00E7AC94'})
+        if 'test/connection_attributes.xl' in metadata['coverage']['tests']:
+            cases.update({'test/connection_attributes.xl': 'MySQL attribute snapshots ok',
+                          'test/attribute_errors.xl': 'MySQL attribute guards ok',
+                          'test/attribute_sessions.xl': 'MySQL session attributes ok',
+                          'examples/batch_tags.xl': 'Receiving B-14\nPacking B-15'})
         if 'test/local_input.xl' in metadata['coverage']['tests']:
             cases.update({'test/local_input.xl': 'MySQL counted local input and reuse ok',
                           'test/local_input_errors.xl': 'MySQL local input rejection and recovery ok',
@@ -510,6 +519,12 @@ def main():
                 cases['test/async_stream_groups.xl'] = 'MySQL async stream groups ok'
             if 'test/async_statement.xl' in metadata['coverage']['tests']:
                 cases['test/async_statement_groups.xl'] = 'MySQL async statement groups ok'
+    if args.mysql_attributes_only:
+        names = ('test/connection_attributes.xl', 'test/attribute_errors.xl',
+                 'test/attribute_sessions.xl', 'examples/batch_tags.xl')
+        if not set(names) <= cases.keys():
+            parser.error('This package does not include the connection attribute cases')
+        cases = {key: cases[key] for key in names}
     if args.mysql_local_only:
         if 'test/local_input.xl' not in cases:
             parser.error('The package has no local input cases')
@@ -1589,6 +1604,8 @@ def main():
             report['storage_imports'] = storage_imports
     if args.mysql_bulk_only:
         report['mysql_bulk_required'] = True
+    if args.mysql_attributes_only:
+        report['mysql_attributes_only'] = True
     if args.mysql_local_only:
         report['mysql_local_only'] = True
     if args.mysql_pending_only:

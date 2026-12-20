@@ -1,4 +1,4 @@
-extern "xl_mysql_open" @no_raise func _open(string host, c_uint port, string user, string password, string database, string socketPath, c_uint timeout) as point
+extern "xl_mysql_open_attributes" @no_raise func _open(string host, c_uint port, string user, string password, string database, string socketPath, c_uint timeout, point attributes) as point
 extern "xl_mysql_close" @no_raise func _close(point connection)
 extern "xl_mysql_ready" @no_raise func _ready(point connection) as c_int
 extern "xl_mysql_connection_error" @no_raise func _connectionError(point connection) as string
@@ -277,9 +277,9 @@ end
 export class Connection
     private _Session session
 
-    create(string host, int port, string user, string password, string database = "", string socketPath = "", int timeout = 5)
+    create(string host, int port, string user, string password, string database = "", string socketPath = "", int timeout = 5, ConnectionAttributes? attributes = null)
         _validateConnection(host, port, user, password, database, socketPath, timeout)
-        point conn = _open(host, c_uint(port), user, password, database, socketPath, c_uint(timeout))
+        point conn = _open(host, c_uint(port), user, password, database, socketPath, c_uint(timeout), _attributesHandle(attributes))
         if _ready(conn) == 0 then
             string reason = ""
             try
@@ -316,6 +316,10 @@ export class Connection
 
     func lastInfo() as string?
         return _client_lastInfo(self.session.client())
+    end
+
+    func connectionAttributes() as array<ConnectionAttribute>
+        return _copyAttributes(_attributesSnapshot(self.session.client()))
     end
 
     func characterSetInfo() as CharacterSet
@@ -490,6 +494,6 @@ export class Connection
     end
 end
 
-export func connect(string host, int port, string user, string password, string database = "", string socketPath = "", int timeout = 5) as Connection
-    return Connection(host, port, user, password, database, socketPath, timeout)
+export func connect(string host, int port, string user, string password, string database = "", string socketPath = "", int timeout = 5, ConnectionAttributes? attributes = null) as Connection
+    return Connection(host, port, user, password, database, socketPath, timeout, attributes)
 end

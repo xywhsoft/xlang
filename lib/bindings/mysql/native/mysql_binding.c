@@ -102,6 +102,7 @@ static void copy_error(MysqlQuery *query, unsigned int code, const char *state, 
     snprintf(query->error, sizeof(query->error), "%s", message);
 }
 
+#include "mysql_attributes.inc"
 #include "mysql_charset.inc"
 #include "mysql_statement.inc"
 
@@ -121,8 +122,8 @@ static int configure_plugins(MYSQL *client)
 }
 #endif
 
-API void *xl_mysql_open(const char *host, unsigned int port, const char *user, const char *password,
-                        const char *database, const char *socket_path, unsigned int timeout)
+API void *xl_mysql_open_attributes(const char *host, unsigned int port, const char *user, const char *password,
+                        const char *database, const char *socket_path, unsigned int timeout, void *attributes)
 {
     MysqlConnection *connection = calloc(1, sizeof(*connection));
     if (!connection) return NULL;
@@ -137,6 +138,10 @@ API void *xl_mysql_open(const char *host, unsigned int port, const char *user, c
 #ifndef _WIN32
     if (!option_error) option_error = configure_plugins(client);
 #endif
+    if (install_attributes(client, attributes)) {
+        snprintf(connection->error, sizeof(connection->error), "Cannot copy MySQL connection attributes");
+        return connection;
+    }
     if (option_error ||
         !mysql_real_connect(client, host, user, password, *database ? database : NULL,
                             port, *socket_path ? socket_path : NULL, CLIENT_MULTI_RESULTS | CLIENT_PS_MULTI_RESULTS) ||
@@ -146,6 +151,12 @@ API void *xl_mysql_open(const char *host, unsigned int port, const char *user, c
     }
     connection->connected = 1;
     return connection;
+}
+
+API void *xl_mysql_open(const char *host, unsigned int port, const char *user, const char *password,
+                        const char *database, const char *socket_path, unsigned int timeout)
+{
+    return xl_mysql_open_attributes(host, port, user, password, database, socket_path, timeout, NULL);
 }
 
 API void xl_mysql_close(void *handle)

@@ -2,6 +2,30 @@
 
 使用 [MariaDB Connector/C](https://mariadb.com/docs/connectors/mariadb-connector-c) 连接 MySQL。连接默认使用 `utf8mb4`。一个连接同一时刻只允许一个调用。首次打开连接时，绑定会串行初始化 Connector/C。
 
+## 给连接标记应用和批次
+
+运行 [batch_tags.xl](examples/batch_tags.xl) 可离线准备两批标签，分别输出 `Receiving B-14` 和 `Packing B-15`。传给已有的连接代码时，可使用以下写法。
+
+```xl
+auto tags = mysql.ConnectionAttributes()
+tags.add("app", "warehouse")
+tags.add("batch", "B-14")
+auto db = mysql.connect(host, port, user, password, attributes=tags)
+tags.close()
+try
+    for entry in db.connectionAttributes()
+        if entry.name == "batch" then println(entry.value) end
+    end
+finally
+    db.close()
+end
+```
+
+- `add(name, value)` 添加非空文本，同名键、空串及内嵌零字节抛出 `ValueError`。修改值可先 `remove(name)` 再添加。删除不存在的键不报错。`clear()` 清空所有项。`entries()` 返回独立快照，顺序由驱动决定。
+- `connect` 和 `connectStart` 都在开始握手前复制属性。异步调用返回后即可修改或关闭原配置，等连接成功并结束等待后再读 `connectionAttributes()`。使用过程中请串行访问同一对象。
+- 客户端按编码后的键、值及长度前缀计算总字节数。锁定的 Connector/C 拒绝超过 65535 字节的添加请求，绑定抛出 `RuntimeError`。请为驱动自动补入的字段留出空间，避免使用以下划线开头的名称。只写入可以发送给数据库的标记。
+- 快照来自客户端选项表。服务端能否记录完整属性取决于服务端能力及其配置。参见[两种连接的测试](test/attribute_sessions.xl)。
+
 ## 从内存导入到货记录
 
 [到货单 CSV 范例](examples/inbound_csv.xl)向会话临时表导入三行，再按货号求和，得到 AV-10 共 13 件、AV-12 共 4 件。运行前确认连接器和测试实例都允许 `LOAD DATA LOCAL INFILE`。范例使用现有连接参数，不改动服务端设置。

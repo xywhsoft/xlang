@@ -1,0 +1,43 @@
+import mysql
+
+func reject(mysql.ConnectionAttributes attrs, string name, string value)
+    bool failed = false
+    try
+        attrs.add(name, value)
+    catch ValueError error
+        failed = true
+    end
+    assert failed
+end
+
+func main(...)
+    auto attrs = mysql.ConnectionAttributes()
+    attrs.add("route", "north")
+    reject(attrs, "route", "changed")
+    reject(attrs, "", "name")
+    reject(attrs, "tag", "")
+    reject(attrs, "r\0t", "test")
+    reject(attrs, "tag", "n\0s")
+    string text = "x"
+    for i in range(16)
+        text = text + text
+    end
+    bool tooLong = false
+    try
+        attrs.add("long", text)
+    catch RuntimeError err
+        tooLong = true
+    end
+    assert tooLong and attrs.entries().length == 1 and attrs.entries()[0].value == "north"
+    attrs.add("second", "ok")
+    assert attrs.entries().length == 2
+    attrs.close()
+    bool closed = false
+    try
+        attrs.entries()
+    catch RuntimeError err
+        closed = true
+    end
+    assert closed
+    println("MySQL attribute guards ok")
+end

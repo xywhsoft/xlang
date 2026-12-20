@@ -3,6 +3,17 @@
 
 #include <stddef.h>
 
+void *xl_mysql_attributes_new(void);
+void xl_mysql_attributes_close(void *client);
+int xl_mysql_attribute_add(void *client, const char *key, const char *value);
+int xl_mysql_attribute_remove(void *client, const char *key);
+int xl_mysql_attributes_reset(void *client);
+void *xl_mysql_attributes_snapshot(void *client);
+void *xl_mysql_async_attributes(void *connection);
+unsigned xl_mysql_attributes_count(void *list);
+const char *xl_mysql_attribute_text(void *list, unsigned index, int value);
+void xl_mysql_attributes_free(void *list);
+
 void xl_mysql_character_set_info(void *client, const char *lookup, unsigned number, int *status,
                                 unsigned *id, unsigned *state, unsigned *min_bytes, unsigned *max_bytes,
                                 unsigned *code_page, const char **name, const char **collation,

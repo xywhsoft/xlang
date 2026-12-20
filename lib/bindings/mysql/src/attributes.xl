@@ -1,0 +1,85 @@
+extern "xl_mysql_attributes_new" @header("mysql_binding_abi.h") @no_raise func _attributesNew() as point
+extern "xl_mysql_attributes_close" @header("mysql_binding_abi.h") @no_raise func _attributesClose(point client)
+extern "xl_mysql_attribute_add" @header("mysql_binding_abi.h") @no_raise func _attributeAdd(point client, string key, string value) as c_int
+extern "xl_mysql_attribute_remove" @header("mysql_binding_abi.h") @no_raise func _attributeRemove(point client, string key) as c_int
+extern "xl_mysql_attributes_reset" @header("mysql_binding_abi.h") @no_raise func _attributesReset(point client) as c_int
+extern "xl_mysql_attributes_snapshot" @header("mysql_binding_abi.h") @no_raise func _attributesSnapshot(point client) as point
+extern "xl_mysql_async_attributes" @header("mysql_binding_abi.h") @no_raise func _asyncAttributes(point handle) as point
+extern "xl_mysql_attributes_count" @header("mysql_binding_abi.h") @no_raise func _attributesCount(point list) as c_uint
+extern "xl_mysql_attribute_text" @header("mysql_binding_abi.h") @c_result("cstring") @no_raise func _attributeText(point list, c_uint index, c_int value) as string?
+extern "xl_mysql_attributes_free" @header("mysql_binding_abi.h") @no_raise func _attributesFree(point list)
+
+export class ConnectionAttribute
+    string name
+    string value
+end
+
+func _copyAttributes(point list) as array<ConnectionAttribute>
+    if list == null then throw RuntimeError "Cannot read MySQL connection attributes" end
+    try
+        array<ConnectionAttribute> result = []
+        for i in range(int(_attributesCount(list)))
+            auto item = ConnectionAttribute()
+            auto name = _attributeText(list, c_uint(i), 0)
+            auto value = _attributeText(list, c_uint(i), 1)
+            if name == null or value == null then throw RuntimeError "Missing MySQL connection attribute" end
+            item.name = name
+            item.value = value
+            result.push(item)
+        end
+        return result
+    finally
+        _attributesFree(list)
+    end
+end
+
+export class ConnectionAttributes
+    private point handle = null
+
+    create()
+        self.handle = _attributesNew()
+        if self.handle == null then throw RuntimeError "Cannot initialize MySQL connection attributes" end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        point handle = self.handle
+        self.handle = null
+        _attributesClose(handle)
+    end
+
+    func _client() as point
+        if self.handle == null then throw RuntimeError "MySQL connection attributes are closed" end
+        return self.handle
+    end
+
+    func add(string name, string value)
+        _text(name)
+        _text(value)
+        int status = int(_attributeAdd(self._client(), name, value))
+        if status < 0 then throw ValueError "Expected a new MySQL attribute name and nonempty value" end
+        if status == 0 then throw RuntimeError "Connector/C rejected the MySQL connection attribute" end
+    end
+
+    func remove(string name)
+        _text(name)
+        if name == "" then throw ValueError "Empty MySQL connection attribute name" end
+        if _attributeRemove(self._client(), name) == 0 then throw RuntimeError "Cannot remove MySQL connection attribute" end
+    end
+
+    func clear()
+        if _attributesReset(self._client()) == 0 then throw RuntimeError "Cannot reset MySQL connection attributes" end
+    end
+
+    func entries() as array<ConnectionAttribute>
+        return _copyAttributes(_attributesSnapshot(self._client()))
+    end
+end
+
+func _attributesHandle(ConnectionAttributes? attributes) as point
+    if attributes == null then return null end
+    return attributes._client()
+end

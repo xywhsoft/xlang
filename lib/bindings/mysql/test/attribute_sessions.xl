@@ -1,0 +1,60 @@
+import mysql
+
+func connectDb(mysql.ConnectionAttributes attrs) as mysql.AsyncConnection
+    return mysql.connectStart(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "", attributes=attrs)
+end
+
+func finish(mysql.AsyncConnection db)
+    while db.pending()
+        assert db.pollSocket() >= 0 and db.timeoutMs() >= -1
+        int events = db.pollEvents(250)
+        if events != 0 then db.resume(events) end
+    end
+    if db.errorCode() != 0 then throw RuntimeError db.errorMessage() end
+end
+
+func checkTag(array<mysql.ConnectionAttribute> entries, string expected)
+    int count = 0
+    for item in entries
+        if item.name == "batch" then
+            assert item.value == expected
+            count += 1
+        end
+    end
+    assert count == 1
+end
+
+func main(...)
+    auto attrs = mysql.ConnectionAttributes()
+    attrs.add("batch", "B-14")
+    auto db = mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "", attributes=attrs)
+    attrs.clear()
+    attrs.add("batch", "B-15")
+    auto pending = connectDb(attrs)
+    attrs.close()
+    try
+        finish(pending)
+        assert pending.connected()
+        auto first = db.connectionAttributes()
+        auto second = pending.connectionAttributes()
+        db.close()
+        pending.close()
+        checkTag(first, "B-14")
+        checkTag(second, "B-15")
+        bool rejected = false
+        try
+            pending.connectionAttributes()
+        catch RuntimeError error
+            rejected = true
+        end
+        assert rejected
+    finally
+        db.close()
+        pending.close()
+    end
+    println("MySQL session attributes ok")
+end

@@ -1,0 +1,22 @@
+import mysql
+
+// Prepare independent labels for two import jobs without opening a socket.
+func main(...)
+    auto tags = mysql.ConnectionAttributes()
+    try
+        tags.add("app", "warehouse")
+        tags.add("batch", "B-14")
+        auto first = tags.entries()
+        tags.remove("batch")
+        tags.add("batch", "B-15")
+        auto second = tags.entries()
+        for item in first
+            if item.name == "batch" then println("Receiving", item.value) end
+        end
+        for item in second
+            if item.name == "batch" then println("Packing", item.value) end
+        end
+    finally
+        tags.close()
+    end
+end

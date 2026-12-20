@@ -23,7 +23,7 @@ def check(sdk, includes, compiler, target, catalog):
     bridge = '\n'.join((MYSQL / 'native' / file).read_text(encoding='utf-8')
                        for file in ('mysql_binding.c', 'mysql_statement.inc', 'mysql_bulk.inc', 'mysql_results.inc',
                                     'mysql_async.inc', 'mysql_async_statement.inc', 'mysql_charset.inc',
-                                    'mysql_local_input.inc'))
+                                    'mysql_local_input.inc', 'mysql_attributes.inc'))
     options = [value for path in includes for value in ('-I', str(path))]
     if target:
         options.append(f'--target={target}')

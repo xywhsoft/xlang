@@ -1,0 +1,28 @@
+import mysql
+
+func main(...)
+    auto attrs = mysql.ConnectionAttributes()
+    assert attrs.entries().length == 0
+    attrs.add("app", "stock")
+    attrs.add("city", "苏州")
+    auto snapshot = attrs.entries()
+    assert snapshot.length == 2
+    attrs.remove("missing")
+    attrs.remove("app")
+    auto one = attrs.entries()
+    assert one.length == 1 and one[0].name == "city" and one[0].value == "苏州"
+    attrs.add("app", "packing")
+    attrs.clear()
+    assert attrs.entries().length == 0
+    attrs.add("ship", "west")
+    assert attrs.entries()[0].name == "ship"
+    attrs.close()
+    attrs.close()
+    int checks = 0
+    for item in snapshot
+        if item.name == "app" and item.value == "stock" then checks += 1 end
+        if item.name == "city" and item.value == "苏州" then checks += 1 end
+    end
+    assert checks == 2
+    println("MySQL attribute snapshots ok")
+end

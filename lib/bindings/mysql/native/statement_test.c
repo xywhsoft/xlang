@@ -386,6 +386,30 @@ static void test_async(void)
     puts("MySQL async allocation and cancellation ok");
 }
 
+static void test_connection_attributes(void)
+{
+    MYSQL *labels = xl_mysql_attributes_new();
+    MYSQL *client = xl_mysql_attributes_new();
+    assert(labels && client);
+    assert(xl_mysql_attribute_add(labels, "batch", "Q-72") == 1);
+    assert(xl_mysql_attribute_add(labels, "batch", "Q-73") == -1);
+    assert(!install_attributes(client, labels));
+    assert(xl_mysql_attribute_remove(labels, "batch"));
+    assert(xl_mysql_attributes_reset(labels));
+    xl_mysql_attributes_close(labels);
+    MysqlAttributeList *entries = xl_mysql_attributes_snapshot(client);
+    assert(entries && entries->count == 1);
+    assert(!strcmp(xl_mysql_attribute_text(entries, 0, 0), "batch"));
+    assert(!strcmp(xl_mysql_attribute_text(entries, 0, 1), "Q-72"));
+    assert(!xl_mysql_attribute_text(entries, 1, 0));
+    xl_mysql_attributes_free(entries);
+    assert(install_attributes(client, NULL) == 0);
+    xl_mysql_attributes_close(client);
+    assert(!xl_mysql_attributes_snapshot(NULL) && !xl_mysql_async_attributes(NULL));
+    xl_mysql_attributes_free(NULL);
+    xl_mysql_attributes_close(NULL);
+}
+
 static void test_local_input(void *db)
 {
     const char data[] = "A\0BC";
@@ -717,6 +741,7 @@ int main(int argc, char **argv)
     test_async_split();
     test_split_query(db);
     if (!bulk_only) test_catalog(db);
+    test_connection_attributes();
     test_local_input(db);
     test_bulk(db, bulk_only);
     test_async_batch(bulk_only);

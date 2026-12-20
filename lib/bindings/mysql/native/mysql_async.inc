@@ -241,8 +241,8 @@ static void async_drive(MysqlAsync *a, int events)
     }
 }
 
-API void *xl_mysql_async_open(const char *host, unsigned int port, const char *user, const char *password,
-                              const char *db, const char *path, unsigned int timeout)
+API void *xl_mysql_async_open_attributes(const char *host, unsigned int port, const char *user, const char *password,
+                              const char *db, const char *path, unsigned int timeout, void *attributes)
 {
     MysqlAsync *a = calloc(1, sizeof(*a));
     if (!a) return NULL;
@@ -262,6 +262,10 @@ API void *xl_mysql_async_open(const char *host, unsigned int port, const char *u
         text_error(&a->status, c);
         return a;
     }
+    if (install_attributes(c, attributes)) {
+        copy_error(&a->status, 1, "HY001", "Cannot copy MySQL connection attributes");
+        return a;
+    }
     a->port = port;
     a->host = async_copy(host, strlen(host));
     a->user = async_copy(user, strlen(user));
@@ -276,6 +280,12 @@ API void *xl_mysql_async_open(const char *host, unsigned int port, const char *u
     a->op = ASYNC_CONNECT;
     async_drive(a, 0);
     return a;
+}
+
+API void *xl_mysql_async_open(const char *host, unsigned int port, const char *user, const char *password,
+                              const char *db, const char *path, unsigned int timeout)
+{
+    return xl_mysql_async_open_attributes(host, port, user, password, db, path, timeout, NULL);
 }
 
 API int xl_mysql_async_start(void *handle, int command, const char *text, size_t length, int enabled)
@@ -377,6 +387,13 @@ API int xl_mysql_async_row(void *handle, int consume)
 
 API const char *xl_mysql_async_statistics(void *handle) { return ((MysqlAsync *)handle)->statistics; }
 API void *xl_mysql_async_status(void *handle) { return &((MysqlAsync *)handle)->status; }
+API void *xl_mysql_async_attributes(void *handle)
+{
+    MysqlAsync *a = handle;
+    if (!a || !a->ready || a->events) return NULL;
+    return xl_mysql_attributes_snapshot(a->client);
+}
+
 API int xl_mysql_async_ready(void *handle) { return ((MysqlAsync *)handle)->ready; }
 API int xl_mysql_async_awaiting_reply(void *handle) { return ((MysqlAsync *)handle)->awaiting_reply; }
 API int xl_mysql_async_more(void *handle) { return ((MysqlAsync *)handle)->more; }
