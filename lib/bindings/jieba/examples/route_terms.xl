@@ -1,0 +1,19 @@
+import jieba
+
+// A route catalog treats a refrigerated delivery as a single service.
+func main(...)
+    string directory = env.get("XLANG_JIEBA_DICT") ?? ""
+    auto words = jieba.Dictionary(directory + "/../examples/logistics.utf8")
+    try
+        string service = "冷链配送"
+        auto before = words.cut(service)
+        assert before.length == 2 and before[0].text == "冷链" and before[1].text == "配送"
+        assert words.insertUserWord(service, 50, "service")
+        auto after = words.cut(service)
+        assert after.length == 1 and after[0].text == service
+        assert words.lookupTag(service) == "service"
+        println(before[0].text + " / " + before[1].text + " -> " + after[0].text)
+    finally
+        words.close()
+    end
+end

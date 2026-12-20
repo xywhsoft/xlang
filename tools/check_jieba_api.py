@@ -275,7 +275,9 @@ def main():
         raise ValueError(f'Jieba bridge exports differ: {sorted(exports ^ (names | legacy))}')
     cases = ['examples/cut.xl', *meta['coverage']['tests']]
     # Match the exact parser used by each generation of the package.
-    if 'test/idf_errors.xl' in cases:
+    if 'test/frequency_errors.xl' in cases:
+        sdk_digest = '4237c82bbd85947748c906c5ab03cd198977e9e13ff5d7abc61e53681a89c4b8'
+    elif 'test/idf_errors.xl' in cases:
         sdk_digest = '160e1ee32cbbd2dfea0143a693af8e8697afd3646423b8cfd8a5042953bfa1d6'
     elif 'test/weight_input.xl' in cases:
         sdk_digest = '211029d9c697a6a101b56c5aac9516cad91c4808b3f2c7f0ce2cf5179df49ef6'

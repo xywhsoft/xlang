@@ -160,7 +160,7 @@ def main():
             parser.error('Supply the pinned webview 0.12.0 header and one webview runtime library')
     if args.name == 'jieba':
         expected = {'HMMModel.hpp': '184b75872b5ec7e12435a92512f56aacc025563bfaed10657846bf94d0c6fe96',
-                    'DictTrie.hpp': '37fa694f676b338e5516ce571a40536574b5763dc15113790498604d5b2e4eb9',
+                    'DictTrie.hpp': '48826a97c9a4cf75fa8f9463518bb35bfb21e41560a09122d0a8b2c39c5529f5',
                     'KeywordExtractor.hpp': 'a711eaca8b82cd462c3a179bc4cb75f0f7f019336f3f5f57f6547166647c0010',
                     'Trie.hpp': '7c7a81dbb9c52541da797977cc23f655c9625699c9997213d8040430c67625e0',
                     'TextRankExtractor.hpp': '4dda1a69ecc9435d9812f30d47a3516a7994cfe814b9e9718790151d8dd7e242'}
@@ -324,7 +324,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.23.0', 'libusb': '2.19.0', 'pdf': '2.15.0', 'rabbitmq': '2.17.0',
                         'sciter': '2.29.0', 'webview': '2.11.0', 'mysql': '2.18.0', 'glad': '2.1.2',
-                        'imgui': '2.15.0', 'mongodb': '2.22.0', 'jieba': '2.11.0'}
+                        'imgui': '2.15.0', 'mongodb': '2.22.0', 'jieba': '2.12.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.7.0' if len(glad_extensions) == 619 else
                                     '2.4.2' if glad_extensions else '2.3.2')
@@ -345,6 +345,7 @@ def main():
         (package / 'test/crlf-words.utf8').write_bytes("紫晶航星站 5000 station\r\n青空星港 5000 harbor\r\n".encode())
         (package / 'test/词典-𠮷.utf8').write_bytes("  # header\r\n\r\n  苹果 12 n  \r\n青\0空\n最后一行".encode())
         (package / 'test/crlf-stop.utf8').write_bytes("南京市\r\n".encode())
+        (package / 'test/bad-user-number.utf8').write_bytes("截断 25\0oops n\r\n保留 30 n\r\n".encode())
         malformed_idf = package / 'test/embedded-zero.idf'
         malformed_idf.write_bytes(b'alpha 3\r\nbeta 2\0junk\r\n')
         if not malformed_idf.is_file() or b'\0junk' not in malformed_idf.read_bytes():
@@ -363,7 +364,9 @@ def main():
                                               'examples/search_trace.xl', 'test/diagnostics.xl',
                                               'examples/weight_update.xl', 'test/weight_input.xl',
                                               'test/weight_reload.xl', 'examples/ticket_keywords.xl',
-                                              'test/idf_weights.xl', 'test/idf_errors.xl'))
+                                              'test/idf_weights.xl', 'test/idf_errors.xl',
+                                              'examples/route_terms.xl', 'test/frequency.xl',
+                                              'test/frequency_errors.xl'))
     if args.name == 'mongodb':
         bson_spec = f'native/libbson2{mongo_suffix}'
         manifest['links'].append(bson_spec)

@@ -1,0 +1,26 @@
+import jieba
+
+func main(...)
+    string fixtures = env.get("XLANG_JIEBA_FIXTURES") ?? ""
+    for file in ["bad-hex.utf8", "bad-sum.utf8", "bad-range.utf8", "bad-dict.utf8"]
+        int failures = 0
+        string path = fixtures + "/" + file
+        try
+            jieba.Dictionary(path)
+        catch RuntimeError
+            failures += 1
+        end
+        try
+            jieba.MPSegment(path)
+        catch RuntimeError
+            failures += 1
+        end
+        assert failures == 2
+    end
+    auto dict = jieba.Dictionary(fixtures + "/frequency.utf8")
+    dict.loadUserDictionary(fixtures + "/bad-user-number.utf8")
+    assert not dict.find("截断") and dict.find("保留")
+    assert dict.find("微量")
+    dict.close()
+    println("Jieba base and user frequency errors ok")
+end

@@ -1,0 +1,22 @@
+import jieba
+
+func main(...)
+    string fixtures = env.get("XLANG_JIEBA_FIXTURES") ?? ""
+    auto dict = jieba.Dictionary(fixtures + "/frequency.utf8")
+    auto rare = dict.lookup("微量")
+    if rare == null then throw RuntimeError "Missing rare word" end
+    assert rare.weight == dict.minimumWeight()
+    assert rare.weight > -1290 and rare.weight < -1289
+    assert dict.cut("微量").length == 1
+    dict.close()
+    auto tiny = jieba.Dictionary(fixtures + "/tiny-base.utf8")
+    assert tiny.insertUserWord("高频", 1000000000, "n")
+    tiny.loadUserLine("增量 1000000000 n")
+    auto typed = tiny.lookup("高频")
+    auto parsed = tiny.lookup("增量")
+    if typed == null or parsed == null then throw RuntimeError "Missing high frequency word" end
+    tiny.close()
+    assert typed.weight > 723 and typed.weight < 724
+    assert typed.weight == parsed.weight and rare.text == "微量"
+    println("Jieba finite dictionary log weights ok")
+end

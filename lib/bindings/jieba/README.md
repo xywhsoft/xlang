@@ -45,6 +45,18 @@ Set `XLANG_JIEBA_DICT` to the staged resource directory to run
 uses `XLANG_JIEBA_USER_DICT_FIXTURE` to load `test/extra-user-dict.utf8`
 after constructing the dictionary.
 
+## 为物流目录调整分词
+
+将 `XLANG_JIEBA_DICT` 设为包内的 `resources` 路径，再运行
+[route_terms.xl](examples/route_terms.xl)。[小词典](examples/logistics.utf8)
+中“冷链”和“配送”各自的频率较高。提高合并词的频率后，结果变为
+`冷链 / 配送 -> 冷链配送`。修改只作用于当前词典及复用它的分词器。
+
+主词典要求三个字段，依次为词、正数词频和词性。小数点固定为英文句点，
+支持十进制科学计数法。非法数值、零、非有限数或总频率溢出会使加载失败。
+词频比例超出浮点数表示范围时，分别取对数再求差。用户词典的三字段记录
+仍使用正整数词频，格式有误的行会跳过。主词典按路径缓存，更新文件时请使用新路径。
+
 ## 按物流工单中的关键词排序
 
 将 `XLANG_JIEBA_DICT` 指向包里的 `resources`，运行 `xl run examples/ticket_keywords.xl`。范例从相邻的 `examples/ticket.idf` 加载两条业务权重，输出 `超温报警 / 配送站点`。应用可将自己的 IDF 文件路径直接传给 `KeywordExtractor`，与分词词典、停用词表分别配置。

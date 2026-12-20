@@ -1,0 +1,32 @@
+--- a/include/cppjieba/DictTrie.hpp
++++ b/include/cppjieba/DictTrie.hpp
+@@ -23,0 +24 @@
++#include "HMMModel.hpp"
+@@ -61 +62 @@
+-    double weight = freq ? log(1.0 * freq / freq_sum_) : user_word_default_weight_ ;
++    double weight = freq ? LogFrequency(freq, freq_sum_) : user_word_default_weight_ ;
+@@ -132 +133 @@
+-      if (!end || *end || errno == ERANGE || freq <= 0 || freq > INT_MAX) {
++      if (end != buf[1].data() + buf[1].size() || errno == ERANGE || freq <= 0 || freq > INT_MAX) {
+@@ -135 +136 @@
+-      weight = log(1.0 * freq / freq_sum_);
++      weight = LogFrequency(freq, freq_sum_);
+@@ -265,4 +266,2 @@
+-      char* end = NULL;
+-      node_info.weight = std::strtod(buf[1].c_str(), &end);
+-      XCHECK(!node_info.word.empty() && end == buf[1].c_str() + buf[1].size() &&
+-             std::isfinite(node_info.weight) && node_info.weight > 0.0);
++      XCHECK(!node_info.word.empty() && xlang_detail::ReadWeight(buf[1], node_info.weight) &&
++             node_info.weight > 0.0);
+@@ -312,0 +312,8 @@
++  // Preserve ordinary dictionary scores. A ratio of two positive finite
++  // numbers can round to zero or infinity even when its logarithm is finite.
++  static double LogFrequency(double frequency, double sum) {
++    const double ratio = frequency / sum;
++    if (ratio > 0.0 && std::isfinite(ratio)) return log(ratio);
++    return log(frequency) - log(sum);
++  }
++
+@@ -318 +325 @@
+-      node_info.weight = log(double(node_info.weight)/sum);
++      node_info.weight = LogFrequency(node_info.weight, sum);

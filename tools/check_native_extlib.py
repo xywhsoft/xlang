@@ -623,6 +623,10 @@ def main():
             cases.update({'examples/highlights.xl': '长江大桥 / 南京市 / 长江',
                           'test/rune_bytes.xl': 'Jieba counted byte decoding ok',
                           'test/word_ranges.xl': 'Jieba range conversion ok'})
+        if 'test/frequency_errors.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/route_terms.xl': '冷链 / 配送 -> 冷链配送',
+                          'test/frequency.xl': 'Jieba finite dictionary log weights ok',
+                          'test/frequency_errors.xl': 'Jieba base and user frequency errors ok'})
         if 'test/idf_errors.xl' in metadata['coverage']['tests']:
             cases.update({'examples/ticket_keywords.xl': '超温报警 / 配送站点',
                           'test/idf_weights.xl': 'Jieba IDF frequency, duplicate and mean ok',
@@ -1209,6 +1213,11 @@ def main():
             test_fixtures.extend(package / 'test' / name for name in
                                  ('sample.hmm', 'broken.hmm', 'empty.utf8', 'segments_native.cpp',
                                   'allocation_failure.hpp'))
+        if 'test/frequency_errors.xl' in cases:
+            test_fixtures.append(package / 'examples/logistics.utf8')
+            test_fixtures.extend(package / 'test' / name for name in
+                                 ('frequency.utf8', 'tiny-base.utf8', 'bad-sum.utf8', 'bad-range.utf8',
+                                  'bad-hex.utf8', 'bad-user-number.utf8'))
         if 'test/idf_errors.xl' in cases:
             test_fixtures.append(package / 'examples/ticket.idf')
             test_fixtures.extend(package / 'test' / name for name in

@@ -76,6 +76,7 @@ OFFLINE = {
         'search_trace': JIEBA_SEARCH_TRACE,
         'weight_update': 'Cold chain weights updated',
         'ticket_keywords': '超温报警 / 配送站点',
+        'route_terms': '冷链 / 配送 -> 冷链配送',
         'segments': 'Jieba shared segments example ok',
         'taxonomy': '鲜苹果\nApple\n台式机',
     },
@@ -245,6 +246,8 @@ def fixtures(folder, stem):
         yield 'IMGUI_FONT', folder / 'test/fixtures/metrics_fixture.ttf'
     if folder.name == 'jieba':
         yield 'JIEBA_DICT', folder / 'resources'
+        if stem == 'route_terms':
+            yield None, folder / 'examples/logistics.utf8'
         if stem == 'ticket_keywords':
             yield None, folder / 'examples/ticket.idf'
     if folder.name == 'pdf' and stem == 'embed_font':
