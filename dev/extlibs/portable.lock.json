@@ -604,6 +604,34 @@
       "sha256": "5ecfa8e41016460ec1d08038c9a66ae16f949dc89a47594659a189af0ac18e53",
       "version": "1.0.0"
     },
+    "xhttp-transfer": {
+      "abi": "1",
+      "dependencies": [
+        {
+          "abiVersion": "1",
+          "name": "appstorage",
+          "version": "1.0.0"
+        },
+        {
+          "abiVersion": "1",
+          "name": "xhttp",
+          "version": "1.0.0"
+        },
+        {
+          "abiVersion": "1",
+          "name": "xhttp-policy",
+          "version": "1.0.0"
+        },
+        {
+          "abiVersion": "1",
+          "name": "xhttp-client",
+          "version": "1.0.0"
+        }
+      ],
+      "notices": [],
+      "sha256": "a0d84f9fae8f4257bdf16bfb92d444ef02f41724c18979887144690581c34ce2",
+      "version": "1.0.0"
+    },
     "xhttp.body": {
       "abi": "1",
       "dependencies": [],
@@ -892,6 +920,7 @@
     "xhttp-client",
     "xhttp-download",
     "xhttp-policy",
+    "xhttp-transfer",
     "xhttp.body",
     "xhttp.body_async",
     "xhttp.body_codec",

@@ -111,9 +111,40 @@ python tools/build_android_apk.py test/eco/download.xl --application-id org.xlan
 
 本轮两个用例在 Windows TCC、Windows Clang 和 Debian 12 虚拟机实际运行，在 Android ARM64 通过编译链接。下载 APK 另验签名和权限声明。未连接 Android 设备，未验证真实移动网络或外部 HTTPS 服务。
 
+### 流式传输与断点续传
+
+较大的应用文件可以用 [xhttp-transfer](../lib/bindings/xhttp-transfer/README.md)。使用配套的 HTTP 客户端，文件名相对于 appstorage 的数据、配置或缓存目录。以下函数应在工作线程执行。
+
+```xl
+import "xhttp-client" as client
+import "xhttp-transfer" as transfer
+
+func updatePack(client.HttpClient http, string url, string digest) as int
+    return transfer.download(http, url, "maps/地图包.bin", "data", 1073741824, 300000, digest)
+end
+
+func sendSave(client.HttpClient http, string url) as int
+    return transfer.upload(http, url, "save/进度.bin", "data", "PUT")
+end
+```
+
+- download 逐块写入临时文件，默认上限 8 GiB，默认存储区 cache。可传入可信的 SHA-256 摘要。写入成功、长度与摘要检查通过后才替换目标。
+- 如果服务器提供强 ETag，传输中断时会保存断点。用相同 URL 和目标重试，客户端复核本地数据后发送 Range 和 If-Range。收到匹配的 206 才追加，收到 200 会重新下载。416 会清理无效断点并抛出异常。不要同时操作同一个目标。
+- upload 默认从 data 读取，返回 HTTP 成功状态码。可选择 PUT 或 POST，服务器需支持 HTTP/1.1 分块请求。每块 64 KiB，队列最多四块。上传不自动重试，也不提供上传续传。
+- 两个接口的最后一个参数都可以传 CancellationToken。取消会中断传输，不会回滚服务端已执行的写入。Android 打包必须明确传入 --permission android.permission.INTERNET。
+
+```powershell
+& $xl pm add xhttp-transfer --project app.xlp --source sdk --target android_arm64 --allow-native
+& $xl pm restore --project app.xlp --target android_arm64 --locked --offline --allow-native
+& $xl build test/eco/transfer.xl --cc clang --target win_x64 -O0 -o build/eco/example/transfer.exe
+python tools/check_http_transfer.py build/eco/example/transfer.exe --mib 72
+```
+
+最后一条命令在 127.0.0.1 启动测试服务器，传输 3 MiB 后主动断开，核对续传位置、完整下载、上传内容与进程峰值内存。Linux 原生环境可以传入同一测试的 Linux 可执行文件。直接运行测试程序时只执行小文件回环与失败用例。
+
 ### 已安装的共享源码组
 
-当前 [锁文件](../dev/extlibs/portable.lock.json) 固定 80 个公开包和 5 个内部依赖的版本、ABI、依赖关系、内容摘要和随包声明。下表按可执行测试分组，`stb_image` 同时参与两个测试。安装源依赖本地交付的完整扩展目录或匹配的离线源码包，单独克隆 Git 仓库不包含这些字节。
+当前 [锁文件](../dev/extlibs/portable.lock.json) 固定 81 个公开包和 5 个内部依赖的版本、ABI、依赖关系、内容摘要和随包声明。下表按可执行测试分组，`stb_image` 同时参与两个测试。安装源依赖本地交付的完整扩展目录或匹配的离线源码包，单独克隆 Git 仓库不包含这些字节。
 
 | 用例 | 直接导入的包 | 主要断言 |
 | --- | --- | --- |
@@ -125,13 +156,14 @@ python tools/build_android_apk.py test/eco/download.xl --application-id org.xlan
 | [utility](../test/eco/utility.xl) | `semver`、`units`、`money`、`statistics`、`diff`、`dotenv`、`xregex`、`slugify`、`shellwords`、`geohash`、`fuzzy` | 版本顺序、计量与金额、统计、正则有效性、Unicode 文本和地理编码边界 |
 | [storage](../test/eco/storage.xl) | `appstorage` | 数据、配置和缓存的隔离，中文路径、空文件与限量读取 |
 | [download](../test/eco/download.xl) | `xhttp-download`、`xhttp-client`、`appstorage` | 回环下载、分块、超时、截断、超限、取消、摘要不匹配与旧文件保护 |
+| [transfer](../test/eco/transfer.xl) | `xhttp-transfer`、`xhttp-client`、`appstorage` | 分块读写、断点校验、200 回退、错误范围、取消、PUT 与 POST |
 | [network](../test/eco/network.xl) | `xhttp`、`xhttp-policy`、`xhttp-client`、`xws`、`xws-client`、`xws-group` | HTTP 200、重试策略、WebSocket 101 与子协议、握手后紧接首帧、中文双向消息、关闭及分组状态 |
 | [wire](../test/eco/wire.xl) | `dns`、`ntp`、`mqtt`、`coap`、`mdns`、`ftp`、`modbus`、`canbus` | 地址校验、时间偏移、请求报文、名称编解码、响应码与工业协议帧 |
 | [services](../test/eco/services.xl) | `redis`、`memcached`、`nsq`、`prometheus`、`influxdb`、`etcd` | 截断响应、含零字节数据、主题校验、指标与行协议格式、键值编码 |
 | [feed](../test/eco/feed.xl) | `rss`、`sitemap`、`html5`、`css`、`plist`、`ical`、`vcard`、`md4c` | 订阅识别、站点地图、文本转义、属性列表、日历和联系人、Markdown 渲染 |
 内部依赖为 `_bzip2`、`_expat`、`_libzip`、`_tomlc17` 和 `_zlib`。组装工具在已知版本的 Expat 配置副本中为 Android 启用上游的系统调用实现，以兼容 API 24。Linux 保留 libc 路径，原始宿主包保持不变。未知配置会中止组装。已适配的离线包可直接再次导出。
 
-从宿主源码组装时，网络组的六个包以及应用存储和下载两个包取自 `lib/bindings`。另外十个协议包的旧 C 函数签名使用 `long long`，在 LP64 平台上可能与生成的 `int64_t` 声明冲突。[适配规则](../tools/eco_abi.py)只修改已审查版本的副本，并校验修改前后的摘要。
+从宿主源码组装时，网络组的六个包以及存储、下载和流式传输三个包取自 `lib/bindings`。另外十个协议包的旧 C 函数签名使用 `long long`，在 LP64 平台上可能与生成的 `int64_t` 声明冲突。[适配规则](../tools/eco_abi.py)只修改已审查版本的副本，并校验修改前后的摘要。
 
 扩展使用 XRT 时，在清单的 `artifact.xrtModules` 中声明需要的模块。Clang 编译生成的 `module.c` 和扩展的 C 文件时会采用与 TCC 相同的模块选择，混编项目需要完整运行库时也沿用同一规则。异步运行库按 SDK 根路径定位错误处理头文件。升级时同时更新编译器、私有头文件与公共包目录。
 
