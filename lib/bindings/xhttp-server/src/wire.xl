@@ -33,6 +33,10 @@ extern "xl6HttpConnectionSlotDrop" @header("xlang_http_wire.h") @no_raise @nonbl
 export extern "XL6HttpConnectionSlot*" class HttpConnectionSlot @header("xlang_http_wire.h") @lifetime("owned") @policy("xl6HttpConnectionSlotPolicy")
     native point handle
     static extern "xl6HttpConnectionSlotOpen" @no_raise @c_result("owned_view") @factory(0,0,_dropHttpConnectionSlot) func open() as HttpConnectionSlot
+    extern "xl6HttpSlotPaused" @no_raise @c_const(0) get requestBodyPaused() as bool
+    extern "xl6HttpSlotResume" @no_raise @c_const(0) func resumeRequestBody() as bool
+    extern "xl6HttpSlotCloseConnection" @no_raise @c_const(0) func closeConnection() as bool
+    extern "xl6HttpSlotAbortConnection" @no_raise @c_const(0) func abortConnection() as bool
     extern "xl6HttpConnectionVisit" @no_raise @c_const(0) @c_sync_callback(0,-1,0,"last","xlang_http_wire.h") func withConnection(func(HttpConnectionInfo) as bool visit) as bool
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end

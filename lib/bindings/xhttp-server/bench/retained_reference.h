@@ -1,0 +1,14 @@
+#ifndef XL6_XHTTP_SERVER_RETAINED_REFERENCE_H
+#define XL6_XHTTP_SERVER_RETAINED_REFERENCE_H
+#include "xlang_http_wire.h"
+
+typedef struct RetainedHeap {
+    uint64 Allocations;
+    uint64 Reallocations;
+} RetainedHeap;
+
+void retainedBenchHeap(RetainedHeap*);
+bool retainedBenchPaused(const XL6HttpConnectionSlot*, int);
+bool retainedBenchLocal(const xhttpserver*, int);
+
+#endif

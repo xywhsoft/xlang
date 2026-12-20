@@ -1,0 +1,154 @@
+import "xhttp-server" as http
+
+class Observed
+    http.HttpConnectionSlot slot = http.HttpConnectionSlot.open()
+    http.HttpEndpoint? address = null
+    int paused = 0
+    int finished = 0
+    bytes body = b""
+end
+
+func listen(NetEngine engine, Observed seen, sem ready, sem closed) as http.HttpServer
+    auto events = http.HttpServerEvents.open(
+        func(http.HttpServerControl runtime, http.HttpConnection connection, http.HttpRequestView request)
+            assert seen.body == b"hello" and not connection.requestBodyPaused
+            seen.finished += 1
+            assert connection.reply(200, "text/plain", b"ok") == http.XNET_RESULT_OK
+        end,
+        headers=func(http.HttpServerControl runtime, http.HttpConnection connection, http.HttpRequestView request) as c_uint
+            assert runtime.withLocal(connection.endpoint, func(http.HttpEndpoint endpoint) as bool
+                return endpoint.family == 4 and endpoint.port != 0 and (endpoint.ip() ?? b"") == b"\x7f\x00\x00\x02"
+            end)
+            return http.XHTTP_SERVER_BODY_STREAM
+        end,
+        body=func(http.HttpServerControl runtime, http.HttpConnection conn, http.HttpRequestView request, http.HttpRequestChunk chunk) as bool
+            seen.body = seen.body + chunk.copy()
+            if seen.paused == 0 then
+                assert conn.retainInto(seen.slot) and not conn.retainInto(seen.slot)
+                assert conn.pauseRequestBody()
+                seen.paused += 1
+                assert ready.post()
+            end
+            return true
+        end,
+        notice=func(http.HttpServerControl runtime, http.HttpServerNotice event)
+            if event.kind == http.HTTP_SERVICE_CLOSE then assert closed.post() end
+        end)
+    try
+        auto pair = NetAddressList([NetAddress("127.0.0.1", 0), NetAddress("127.0.0.2", 0)])
+        return http.HttpServer.startManyEvents(engine, pair, http.HttpServer.defaults(), events)
+    finally
+        events.close()
+    end
+end
+
+func checkAddress(http.HttpServer service, Observed seen, int port)
+    assert service.withLocal(c_size(1), func(http.HttpEndpoint endpoint) as bool
+        seen.address = endpoint
+        return endpoint.family == 4 and int(endpoint.port) == port and endpoint.scope == 0 and (endpoint.ip() ?? b"") == b"\x7f\x00\x00\x02"
+    end)
+    auto saved = seen.address
+    if saved == null then throw RuntimeError "expected a listener address" end
+    bool expired = false
+    try
+        auto p = saved.port
+    catch Error
+        expired = true
+    end
+    assert expired
+    bool rejected = false
+    try
+        service.withLocal(c_size(2), func(http.HttpEndpoint endpoint) as bool
+            return true
+        end)
+    catch Error failure
+        rejected = failure.code == http.XHTTP_SERVER_ERROR_ARGUMENT
+    end
+    assert rejected
+end
+
+func exchange(NetEngine engine, int mode, Observed seen, int port, sem ready, sem closed)
+    auto slot = seen.slot
+    auto peer = TcpStream(engine, NetAddress("127.0.0.2", port))
+    try
+        assert peer.send(b"POST / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\nContent-Length: 5\r\n\r\nhe") == NetStatus.ok
+        assert ready.waitTimeout(10000)
+        assert slot.requestBodyPaused
+        assert slot.withConnection(func(http.HttpConnectionInfo info) as bool
+            return info.stats().RequestBodyPaused and info.endpoint == c_size(1)
+        end)
+        if mode == 0 then
+            assert peer.send(b"llo") == NetStatus.ok
+            assert slot.resumeRequestBody()
+            auto wire = Buffer()
+            while not string.contains(wire.text(), "\r\n\r\nok")
+                auto part = peer.recv(128, 10000)
+                assert part.length > 0 and wire.append(part)
+            end
+            assert string.startsWith(wire.text(), "HTTP/1.1 200 OK\r\n")
+        elseif mode == 1 then
+            assert slot.closeConnection()
+            assert peer.recv(1, 10000).length == 0
+        else
+            assert slot.abortConnection()
+        end
+        assert closed.waitTimeout(10000)
+    finally
+        peer.close()
+    end
+end
+
+func probe(NetEngine engine, int mode)
+    auto seen = Observed()
+    auto slot = seen.slot
+    try
+        assert not slot.requestBodyPaused and not slot.resumeRequestBody()
+        assert not slot.closeConnection() and not slot.abortConnection()
+        auto ready = sem(0, 1)
+        auto closed = sem(0, 1)
+        auto service = listen(engine, seen, ready, closed)
+        try
+            int port = int(service.localPort(c_size(1)))
+            checkAddress(service, seen, port)
+            exchange(engine, mode, seen, port, ready, closed)
+        finally
+            assert service.drain()
+            auto done = service.waitAsync()
+            try
+                assert done.waitFor(10000) == http.XWAIT_OK
+                done.raiseCause()
+            finally
+                done.close()
+                service.close()
+            end
+        end
+        assert seen.paused == 1 and seen.finished == (mode == 0 ? 1 : 0)
+        assert slot.withConnection(func(http.HttpConnectionInfo info) as bool
+            return info.state == http.XHTTP_CONN_CLOSED
+        end)
+        bool refused = false
+        try
+            slot.resumeRequestBody()
+        catch Error failure
+            refused = failure.code == http.XHTTP_SERVER_ERROR_STATE
+        end
+        assert refused
+    finally
+        slot.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        for mode in range(3)
+            probe(engine, int(mode))
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xhttp-server endpoint scopes, off-worker resume, close and abort passed")
+    return 0
+end

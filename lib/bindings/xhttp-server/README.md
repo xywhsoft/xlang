@@ -120,7 +120,13 @@ xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
 
 ## 观察连接与发送响应
 
-`connection.withLocal` 和 `withRemote` 提供地址族、端口、作用域和 IP 字节。`connection.worker()`、`tcp()` 和 `service.withNetwork` 只提供当前作用域内的观察视图。需要稍后查看连接时，先在调用线程创建 `HttpConnectionSlot.open()`，在请求中调用 `connection.retainInto(slot)`。槽只接受一次移交。稍后通过 `slot.withConnection` 查看状态、端点、统计和错误，最后关闭槽。观察引用没有回复权，也不会延长请求回调参数的有效期。
+`connection.withLocal` 和 `withRemote` 提供地址族、端口、作用域和 IP 字节。`connection.worker()`、`tcp()` 和 `service.withNetwork` 只提供当前作用域内的观察视图。需要稍后查看连接时，先在调用线程创建 `HttpConnectionSlot.open()`，在请求中调用 `connection.retainInto(slot)`。槽只接受一次移交。稍后通过 `slot.withConnection` 查看状态、端点、统计和错误，最后关闭槽。保留连接不会延长请求参数的有效期。发送回复仍需使用工作线程回调中的连接。
+
+[从应用线程恢复上传](examples/resume_upload.xl)在第一个正文块到达时保留连接、暂停交付，再通知应用线程。应用线程可以查询 `slot.requestBodyPaused`，用 `slot.resumeRequestBody()` 让原工作线程继续交付。暂停期间正文空闲超时仍然生效。空槽上的操作返回 `false`。恢复已关闭的连接会抛出状态错误。
+
+要停止连接，用 `slot.closeConnection()` 排空已受理的响应，或用 `slot.abortConnection()` 丢弃发送队列。最后调用 `slot.close()` 释放自己的引用。仅释放引用不会主动关闭连接。
+
+服务和回调中的服务控制对象都可用 `withLocal(index, visit)` 查询指定监听地址。地址视图只在访问函数内有效，可用 `ip()` 复制地址字节。参见[地址与连接控制测试](test/connection_control_contract.xl)。
 
 [分段响应](examples/send_response_parts.xl) 用三段字节发出一条完整的 HTTP/1 响应。原始响应需要应用自行处理状态行、报头、消息长度和连接关闭语义。建议日常请求直接用 `reply`。以下操作都需要检查返回的网络状态。
 
@@ -216,3 +222,5 @@ xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
 - HTTP 服务的等待范围只到完成交接。应用需另行等待升级连接的 CLOSE 事件，最后再停止网络引擎。
 
 [TCP 测试](test/upgrade_contract.xl)覆盖普通请求拒绝升级、预读数据、重复中止和关闭通知。[TLS 测试](test/upgrade_tls_contract.xl)在 HTTP 服务排空后继续收发。用 `tools/check_xhttp_server_bench.py --workload tunnel` 比较已升级空闲 TCP 连接的可读字节查询和空读取，计时不包含握手与协议切换。
+
+用 `tools/check_xhttp_server_bench.py --workload retained` 测量连接关闭后保留引用上的暂停状态查询，以及服务排空后的监听地址访问。建立连接、传输和排空都在计时区间外。

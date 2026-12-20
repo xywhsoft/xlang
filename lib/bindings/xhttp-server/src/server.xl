@@ -208,6 +208,7 @@ export extern "xhttpserver*" class HttpServer @header("xlang_http_service.h") @l
     extern "xrtHttpServerEndpointCount" @no_raise @c_const(0) get endpointCount() as c_size
     extern "xrtHttpServerListenerCount" @no_raise @c_const(0) get listenerCount() as c_size
     extern "xl6HttpVisitNetwork" @header("xlang_http_wire.h") @no_raise @c_sync_callback(0,-1,0,"last","xlang_http_wire.h") func withNetwork(func(HttpNetwork) as bool visit) as bool
+    extern "xl6HttpVisitListener" @header("xlang_http_wire.h") @no_raise @c_const(0) @c_sync_callback(1,-1,0,"last","xlang_http_wire.h") func withLocal(c_size endpoint, func(HttpEndpoint) as bool visit) as bool
     extern "xl6HttpServiceLocalPort" @no_raise @c_const(0) @c_output(2,0) func localPort(c_size endpoint=0) as c_ushort
     extern "xl6HttpServiceStats" @no_raise @c_const(0) @c_output(1,0) func stats() as HttpServerStats
     extern "xrtHttpServerDrain" @no_raise func drain() as bool
@@ -219,6 +220,7 @@ end
 
 export extern "xhttpserver*" class HttpServerControl @header("xlang_http_service.h") @lifetime("callback")
     native point handle
+    extern "xl6HttpVisitListener" @header("xlang_http_wire.h") @no_raise @c_const(0) @c_sync_callback(1,-1,0,"last","xlang_http_wire.h") func withLocal(c_size endpoint, func(HttpEndpoint) as bool visit) as bool
     extern "xl6HttpServiceState" @no_raise @c_const(0) get state() as c_uint
     extern "xl6HttpServiceStats" @no_raise @c_const(0) @c_output(1,0) func stats() as HttpServerStats
 end

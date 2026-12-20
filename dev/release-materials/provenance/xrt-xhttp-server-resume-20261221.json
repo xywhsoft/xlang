@@ -1,0 +1,668 @@
+{
+  "packages": [
+    "xhttp-server"
+  ],
+  "status": "candidate",
+  "revision": "68c06d543ba4a255ca9e7e2e27d712ed1070fc2b",
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/README.md": "94caeeda9a46d4e2f9b7dc507f2918a968b62e197e675650ae79b2ec2de51714",
+    "lib/bindings/xhttp-server/bench/retained_reference.c": "0fb4ebf7adb41526cd3029c19c3cf3c8e209f7b3bafd71bb00984f66370c2552",
+    "lib/bindings/xhttp-server/bench/retained_reference.h": "1066c4e04e681cd969936de6cbc9e55ce76610d316414eb4bad6957cf15a72f2",
+    "lib/bindings/xhttp-server/bench/retained_workload.xl": "2ef44a1f4d524562a71aae640b92f2ce5c7a22592c1265d7de6c3a20a2d7eb63",
+    "lib/bindings/xhttp-server/examples/resume_upload.xl": "24915173162328be4a643160505c093a42c51ddee86f54e1054a1d1d487c3faa",
+    "lib/bindings/xhttp-server/include/xlang_http_wire.h": "c7e6145af8898e888697cafcea41d92552921bd703ac2b4d93eedeeba7ceec1f",
+    "lib/bindings/xhttp-server/native/wire.c": "dda51bc8c3c4ef02ed8094577ee09908e4983e2fbaeb70003d05b541c13310b1",
+    "lib/bindings/xhttp-server/src/server.xl": "aa3948cb04c4ec1fd16c6e934bd82bb9a3f833e19c3fe5f717275a0656de536c",
+    "lib/bindings/xhttp-server/src/wire.xl": "e705170f39c47e8b3ad20448af0a44cb24026eeab267551a8078e6147e2e8757",
+    "lib/bindings/xhttp-server/test/connection_control_contract.xl": "62be5f315359c10d3418c3a6dcb8f6bf42c62672f2d28f332f875f9c93b3dace",
+    "tools/check_xhttp_server.py": "470956918ea6d30de1d4260a1dbb21ffe7fff8efd22762c53e2e685d124eca7b",
+    "tools/check_xhttp_server_bench.py": "52a3e89cbafdbf6c7fcf62a6d74ba4b7d1aae7517c8e27d848d05b9f91c47080",
+    "tools/check_xhttp_server_surface.py": "6276cd2b6757a96023a7f6858b144434c8d7e5cde1b429bef2e5c88b0ab14fe6",
+    "tools/test_check_xhttp_server_surface.py": "69928482e2a442f8b4598340a43a23233aef903e899615098e67a5dfaec4e551"
+  },
+  "evidenceRoot": "build/xrt25/server20",
+  "runtimeEvidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "d4e5ab758d4aa000f2558753c0ac4f1b97e753c610039130cc4676f69692c33b",
+      "xl.dll": "88bf275488d7e5209548d6f9322c37ab3251f0ad5cf580d7381f9667cbcc162d",
+      "xlc.dll": "d892813ad78fa9dc11f78b62bf7b9a1ca9fa6736776e02c9ac3b53d43eac4d9f"
+    },
+    "providers": {
+      "xhttp": {
+        "static": "1947ab348c735807fa670bb2b0069bc4822e7673c79d6d6a8064ae63dec9c1a3",
+        "dynamic": "e9af1144378faf92a838d171423f45fa89c86daa1649fb9a68e4fe7eb5b36869"
+      },
+      "xhttp-server": {
+        "static": "5cfe9fe4b4567b9b564c3273090cf92f852381b7c43ffe996f112431f815dd29",
+        "dynamic": "e54cafd27fe86eb95dbae380d7941779d342c0b48e7c588a4e95e5a70fd3f976"
+      }
+    },
+    "regressionTests": 24,
+    "programs": {
+      "connection_control_contract": {
+        "sha256": "62be5f315359c10d3418c3a6dcb8f6bf42c62672f2d28f332f875f9c93b3dace",
+        "output": "xhttp-server endpoint scopes, off-worker resume, close and abort passed"
+      },
+      "service_events_contract": {
+        "sha256": "5263b11be08c2761259bd5daf463ba66ec9e31ddd988c670376f3ef3973db7b4",
+        "output": "xhttp-server streaming, notices, fallback and callback scope passed"
+      },
+      "service_events_failures": {
+        "sha256": "90297f455e7f215ee4be7f306a7a3c8c9707f062f9bbcf8b3d43295834f2c34e",
+        "output": "xhttp-server event rollback, callback errors, body limits and reuse passed"
+      },
+      "endpoints_contract": {
+        "sha256": "070f9260e36e79868b28a5bc02bdda43d5d8cc3602a1a7258f374a991ae12325",
+        "output": "xhttp-server five endpoints over HTTP and TLS with direct, router and mux callbacks passed"
+      },
+      "upgrade_contract": {
+        "sha256": "28726be67ee601474d5de18df95180010ec9af7c86593c572f4315ba00629b31",
+        "output": "xhttp-server tunnel rejection, handoff, buffered input and abort passed"
+      },
+      "upgrade_tls_contract": {
+        "sha256": "ee2ce8ad1b3f3472f05ba3ec5958457b193c86cb7006dda8f12efdcb95263599",
+        "output": "xhttp-server TLS tunnel survives HTTP drain and releases once"
+      },
+      "site_contract": {
+        "sha256": "9111349951f7fa2a8d0eb1686dbc23fd23cf0bc150010356fed404b14e5340d7",
+        "output": "xhttp-server static settings, ordered indexes and missing targets passed"
+      },
+      "site_lifetime": {
+        "sha256": "62e57aed3dbb052244dc4fa072cc9ee369cff232501ba988ed3890b421cb4791",
+        "output": "xhttp-server static open futures, pool credits and late site rejection passed"
+      },
+      "file_future_contract": {
+        "sha256": "73d4ff33d8c17cda28a48c55a4203b34c21998f750d74c9092b9fc1bc86e4f67",
+        "output": "xhttp-server file future results, missing paths, invalid ranges and cancellation passed"
+      },
+      "send_file_contract": {
+        "sha256": "36106836090236564f4921bcf47a2a38e44ffd3364c4cfc441e81349c3aa5779",
+        "output": "xhttp-server accepted full and partial file replies over loopback"
+      },
+      "file_contract": {
+        "sha256": "2855a63474441ef9fb8a25a56d0269e6431e159ddc390f4b3056a30c08c9d3ff",
+        "output": "xhttp-server file metadata, one-shot aliases, multipart and range reply passed"
+      },
+      "file_failures": {
+        "sha256": "df00024e3e125aaf9e82a9b6b9f4e5b08159b6c9a58e79c0e6af73ec1dfcbfcf",
+        "output": "xhttp-server file rollback, closed roots and task pool shutdown passed"
+      },
+      "compress_contract": {
+        "sha256": "2634e1aef75c9f041d20359b7afdb0de475a9dfe8b00a9aec53f00ab6ef41f80",
+        "output": "xhttp-server identity, deflate, gzip, no-transform and retry passed"
+      },
+      "prepared_contract": {
+        "sha256": "1e30c47a0120438c14d509545811787164ec242bd6895dbce44200feaaaffb91",
+        "output": "xhttp-server static snapshots, length checks and negotiated loopback passed"
+      },
+      "mux_contract": {
+        "sha256": "b9520c568daf4fa27b6a5616d9f2fb1834e08ad23168ef60777b7df1f679899b",
+        "output": "xhttp-server pinned request, live Host swap and middleware order passed"
+      },
+      "mux_failures": {
+        "sha256": "365e6856fb748c24c34a3f8453e2b54a88d3d9242a8ce27c785c799ac0653ef6",
+        "output": "xhttp-server mux limits, scoped lookup and middleware rollback passed"
+      },
+      "dispatch_contract": {
+        "sha256": "ac18befbeb3bb85f597b979dcc9881133c32079d384860bcff89c3469749719a",
+        "output": "xhttp-server owned verb handlers, dispatch, reply and middleware failures passed"
+      },
+      "wire_contract": {
+        "sha256": "6e21d5b44a26778eced3d6730c0fd9fbdd6b4656e16659ab9b1d64a6d5d0e6be",
+        "output": "xhttp-server connection views, raw response transfers and informational replies passed"
+      },
+      "sse_contract": {
+        "sha256": "063334af8f6da19caf804a0bef09701670a8d0d528e2a0409dad9e0d90a5e7db",
+        "output": "xhttp-server SSE comment, multiline event, queue limit and retry passed"
+      },
+      "static_contract": {
+        "sha256": "208858cd4b632b25091c0f033f00e05d8b37c70f244d79a831c8824f5a7742d2",
+        "output": "xhttp-server static path, conditions, ranges and response fields passed"
+      },
+      "static_failures": {
+        "sha256": "0f59e5312ae4308762d0716bea049b44655ac8c7cc07834bcaf49b13787f0acd",
+        "output": "xhttp-server static path rollback, short buffers and visitor errors passed"
+      },
+      "route_index_contract": {
+        "sha256": "e39d49d02501846c25c167bd56de80d9128836ac4a1f306be06ae0fb8397101c",
+        "output": "xhttp-server route templates, index, method selection and scoped reads passed"
+      },
+      "route_index_failures": {
+        "sha256": "31b1b417f5b21ce2f8ef6a777710409d39afb26b42cd6631960611e8f5c7182f",
+        "output": "xhttp-server index rollback, output failures and close during visit passed"
+      },
+      "route_events_contract": {
+        "sha256": "e43fbadd95603bd432cc898a012e112af6e2b87380af01024c6651b82faeff14",
+        "output": "xhttp-server route phases, body policies, pause, copied bytes and scoped views passed"
+      },
+      "route_events_failures": {
+        "sha256": "d33ff14ea9374f7f4fc1003f91b250420052365e88b01f7fdcb3284f0d448160",
+        "output": "xhttp-server route callback failures, body limit, registration rollback and release passed"
+      },
+      "service_contract": {
+        "sha256": "7eca22165a381fbb37e1c8465138af91a4c5a0aef058ad5ad9daa86f3a1499c8",
+        "output": "xhttp-server keep-alive, request scope and shutdown passed"
+      },
+      "service_failures": {
+        "sha256": "e711482a729fcb9b9e76049b9fa8a8bfee2e7ce9b535d487d9284d96f504fec5",
+        "output": "xhttp-server start rollback, callback failure and abort passed"
+      },
+      "router_contract": {
+        "sha256": "7290ba998ba09f6b2af9b9b64913255ca1e2cd9ae6e92b3d868526b43734e277",
+        "output": "xhttp-server router ownership, dispatch, scoped params and rollback passed"
+      },
+      "service_tls_contract": {
+        "sha256": "6945820323fe560ae7002366f6d0ceda05411a555e1ac1e3f4a758e823c0f8c5",
+        "output": "xhttp-server direct and routed HTTPS trust, selector lifetime and resumption passed"
+      },
+      "service_tls_failures": {
+        "sha256": "ab69ab10c30a7b9c841d9f8a816605b99bf72697a9a471cec49487bd3abc7b81",
+        "output": "xhttp-server direct and routed HTTPS ALPN rejection, allocation rollback and handshake timeout passed"
+      },
+      "resume_upload": {
+        "sha256": "24915173162328be4a643160505c093a42c51ddee86f54e1054a1d1d487c3faa",
+        "output": "200 resumed"
+      },
+      "stream_upload": {
+        "sha256": "6ce827f2e25668038a7405145124f6a945889a89619eae4bc26e4a3688656196",
+        "output": "200 received 5"
+      },
+      "default_route": {
+        "sha256": "92acc7b6efce5e474341fb7e42d44c7b9c5d81146cc089c5a73f0bd4745e10fa",
+        "output": "200 home\n404 missing"
+      },
+      "serve_two_addresses": {
+        "sha256": "4764652fa50a108e0975e369ded4fc6d2821e1d8bb6e6a2b978a1ab9b442db9e",
+        "output": "127.0.0.1 public\n127.0.0.2 staff"
+      },
+      "upgrade_echo": {
+        "sha256": "8c999eaf65e247d8382863b6f48637fb26029f855d00417cf9611bf4750a50d8",
+        "output": "101 hello"
+      },
+      "upgrade_echo_tls": {
+        "sha256": "13d3be08c84065f890a6ff9cd2054f7328b3095c7f3a74952f3045f04d762dd1",
+        "output": "101 secure hello"
+      },
+      "serve_static_site": {
+        "sha256": "c7b2ac5f34e161b2f4a1c975e1d07a9dcc4122fafb627bb3c5c0e7b962cd71fd",
+        "output": "200 ready"
+      },
+      "open_site_index": {
+        "sha256": "cebf70f384974a9ec302e7bf6fd7dd4b36cafe30fab4efa01e60ab9edfef3ce1",
+        "output": "206 ead"
+      },
+      "read_file_future": {
+        "sha256": "db72c24fd99f44f58d5d5b20130422551c9e0793741b313c57931b81a72a0a05",
+        "output": "bcd"
+      },
+      "send_file_over_loopback": {
+        "sha256": "fb95f2c9204873d294d73d54217323b355105a04ae428fe487fb2de444cd9d82",
+        "output": "200 ready"
+      },
+      "open_static_file": {
+        "sha256": "035f4df3b16cd730d062241d62722a74930464ad00cd1a0b4a8f3b4b75baa773",
+        "output": "6 cde"
+      },
+      "compress_reply": {
+        "sha256": "2055505d340c57315eda1882a0baafc1f1d2152b75a8569256516c44023f17e9",
+        "output": "gzip 200"
+      },
+      "build_range_reply": {
+        "sha256": "17db8cbc2f57029a2915fa0809d6c3b43db8da587a24bc42098ed4f878cb8ea4",
+        "output": "206 234"
+      },
+      "select_virtual_host": {
+        "sha256": "e372e0cad52a27a9b9690ef8b84437615034e8f019bd970df89592c26d52e9a5",
+        "output": "api 1 fallback 0"
+      },
+      "serve_virtual_host_tls": {
+        "sha256": "6af2a7dc0724dafa1c4bf3bafea487542871f68bc285fb8b02cea02753e910b5",
+        "output": "200 blue"
+      },
+      "send_response_parts": {
+        "sha256": "9510a29a6e484624d5b4374a11d3968fe82134a275a30ffe2665a7b93741904f",
+        "output": "200 hello"
+      },
+      "send_server_events": {
+        "sha256": "8f67abe389e69e676d67eb5dc574c4dd3196d89bfad154f7ee3348f371e9c834",
+        "output": "update 17 ready"
+      },
+      "static_path": {
+        "sha256": "d86e10bfd5698aa42d53f0c79eeec244c8aa85c28f3cea9d0c4e92412b70571f",
+        "output": "icons/blue sky.svg"
+      },
+      "static_buffer": {
+        "sha256": "6bb912a8cff3e0bbbb26093a04c0225c95cef384715fe76f897f80c399580f14",
+        "output": "app.js"
+      },
+      "static_range": {
+        "sha256": "4087a417d402915ea54e292c2c20407daceee56cd0bd15019b8747d9af2a1056",
+        "output": "206 2 4 3"
+      },
+      "static_response": {
+        "sha256": "a20b0b2a73b3581cf7a8afe1b35bbbe8e10f33e8c5804026efbadb09af75f441",
+        "output": "bytes 2-4/10"
+      },
+      "route_pattern": {
+        "sha256": "dea48071b8cd8e1f659c1865d092630806b8076f555f68dcb1e9f77901c190fb",
+        "output": "lee a%2Fb/c"
+      },
+      "route_index": {
+        "sha256": "2bfc9ed4a6ae9b00a7fccb64c490967d49f5c21bf7ab976a41667b54fe8e4306",
+        "output": "GET /books/latest 11"
+      },
+      "route_methods": {
+        "sha256": "6c3802c57b7bb67b0ba3bb7cb0dc39effd78ccf1236a44d470cb57d2c6995372",
+        "output": "GET\nHEAD\nPOST"
+      },
+      "serve_over_loopback": {
+        "sha256": "3f3a3975a74453de9b66bd07ed3f1bae3e27eeda331b4e680604c8fb745fd249",
+        "output": "200 hello"
+      },
+      "serve_https_over_loopback": {
+        "sha256": "73a0cb4b8ca64147ff7754c5ae629afeca7e2d94e80d0c76e41b5293bf5235dc",
+        "output": "200 secure"
+      },
+      "route_over_loopback": {
+        "sha256": "29c122798fd80621e66d222f7fce4d9840d981ea65f022a70114fbe3bf25c64e",
+        "output": "200 blue"
+      },
+      "route_https_over_loopback": {
+        "sha256": "f04c0c91e3c545c2683bf392d0359147a2c3461f4382da75cbaf5a0317616d11",
+        "output": "200 blue"
+      },
+      "stream_upload_over_loopback": {
+        "sha256": "7a2bfbaa1bc709e233e021870d618d981ebead5b10b587bd9f4157279920b5d8",
+        "output": "200 streamed"
+      }
+    },
+    "counts": {
+      "source": 59,
+      "native": 60,
+      "jit": 238,
+      "standalone": 237,
+      "unloads": 2
+    },
+    "retained": {
+      "static": {
+        "local": {
+          "c": {
+            "samples": 9,
+            "medianMicroseconds": 0.025781218937481754,
+            "microsecondsRange": [
+              0.02109368324454408,
+              0.27265627977612894
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 9,
+            "medianMicroseconds": 8.194531119443127,
+            "microsecondsRange": [
+              7.3999999585794285,
+              8.370312571059912
+            ],
+            "medianAllocations": 2.0,
+            "allocationRange": [
+              2.0,
+              2.0
+            ],
+            "medianReallocations": 0.0
+          }
+        },
+        "paused": {
+          "c": {
+            "samples": 9,
+            "medianMicroseconds": 0.03749983079615049,
+            "microsecondsRange": [
+              0.03203103915438987,
+              0.04062485459144227
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 9,
+            "medianMicroseconds": 1.1351562534400728,
+            "microsecondsRange": [
+              1.0085936992254574,
+              1.2031250662403181
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          }
+        }
+      },
+      "dynamic": {
+        "local": {
+          "c": {
+            "samples": 9,
+            "medianMicroseconds": 0.024999962988658808,
+            "microsecondsRange": [
+              0.023437451091012917,
+              0.04218736648908816
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 9,
+            "medianMicroseconds": 8.521874860889511,
+            "microsecondsRange": [
+              7.994531188160181,
+              9.325000064563937
+            ],
+            "medianAllocations": 2.0,
+            "allocationRange": [
+              2.0,
+              2.0
+            ],
+            "medianReallocations": 0.0
+          }
+        },
+        "paused": {
+          "c": {
+            "samples": 9,
+            "medianMicroseconds": 0.03984382601629477,
+            "microsecondsRange": [
+              0.03281252247688826,
+              0.05390620572143234
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 9,
+            "medianMicroseconds": 1.145312580774771,
+            "microsecondsRange": [
+              0.9507812137599103,
+              1.2187499578431016
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          }
+        }
+      }
+    },
+    "pairedProcesses": 9,
+    "warmIterations": 128
+  },
+  "linuxQemu": {
+    "source": {
+      "connection_control_contract": "184cbb4137e70d81f06d517c0bb9707527c11b739c837dd3af1169ffe62ebd04",
+      "resume_upload": "1baa2c19a6787ac688c95b237ad97c148c2c8ebac45206250bb21877d1c2a680"
+    },
+    "native": {
+      "connection_control_contract": "ec4edd5129bbf7a5f2902a2fcae5560f4a0c4a9ea6687b2a9ef08654aa48442b",
+      "resume_upload": "783084665d420f145091bccc1864bc71c5167bd6827b394b4db215c38f0cb65f"
+    },
+    "shared": {
+      "connection_control_contract": "033570e4b07ee0a7f0bf5eab1632103cdd81ab403676d5da41733e09c1bb0966"
+    },
+    "jit": 8,
+    "standalone": 8,
+    "unloads": 2,
+    "sharedProviderSha256": {
+      "xhttp": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+      "xhttp-server": "4a09113d80971bb363dfa32b97b783738ad255e60e36da0cd9e04434cb5bb0fe"
+    },
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "6cd1ad1bc7aa211633c3cbc7def45cf4bc4cdcb1272c0ceb01f4b5475111d11f",
+      "libxl.so": "daf1fbb66dd2fdda5e611ff478a9ccf4be8f02a1d85c2526b1a6a3bf2a65e327"
+    },
+    "retained": {
+      "static/paused": {
+        "report": "1fda9a9188837ae21a258f636a69d96e68364e4c144dd0bfd126e32370c700cd",
+        "image": "3606746cb08e0c4f06269e94177d64fca44dda817f9a64751b5b5dcb1233e547",
+        "samples": "a6bef7ed60a9560afb251572060c75badac559550c014c2bfd9d7392f6a3850f",
+        "warm": {
+          "c": {
+            "samples": 2,
+            "medianMicroseconds": 1.1113281246366569,
+            "microsecondsRange": [
+              0.863281249152692,
+              1.3593750001206217
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 2,
+            "medianMicroseconds": 110.17148437453272,
+            "microsecondsRange": [
+              28.936718749150714,
+              191.40624999991473
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          }
+        }
+      },
+      "static/local": {
+        "report": "d221df19b3a2cbaffb41a32790e11f858632e40606a2259882895c0a64fe7e7c",
+        "image": "3606746cb08e0c4f06269e94177d64fca44dda817f9a64751b5b5dcb1233e547",
+        "samples": "c80d759385050921347dde143e2d12dd8ff60dd15d559b4bce7081533dea877b",
+        "warm": {
+          "c": {
+            "samples": 2,
+            "medianMicroseconds": 0.45585937602510285,
+            "microsecondsRange": [
+              0.4343750017454795,
+              0.4773437503047262
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 2,
+            "medianMicroseconds": 285.85156249949506,
+            "microsecondsRange": [
+              270.70703124998374,
+              300.9960937490064
+            ],
+            "medianAllocations": 2.0,
+            "allocationRange": [
+              2.0,
+              2.0
+            ],
+            "medianReallocations": 0.0
+          }
+        }
+      },
+      "dynamic/paused": {
+        "report": "abe41d5305ae55ef5ac132b289bbc3e3e3430382e3e00b86abad968c1054453d",
+        "image": "75329d43a27f224daf1d150ebe268d61942636df7b8ac9117dab0c2e0bed1640",
+        "samples": "92cc5006d701bf770bd9a780c95ba5f9bf000eeacb5ae1a4fd56a9989ec42b9f",
+        "warm": {
+          "c": {
+            "samples": 2,
+            "medianMicroseconds": 0.814062500076318,
+            "microsecondsRange": [
+              0.6695312499971351,
+              0.9585937501555009
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 2,
+            "medianMicroseconds": 24.558984375033788,
+            "microsecondsRange": [
+              20.102343748718,
+              29.015625001349576
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          }
+        }
+      },
+      "dynamic/local": {
+        "report": "008539c74b3c56c9c66ac3a2c567e10c375455602fd5d4bbd81b5cdef5cfc757",
+        "image": "75329d43a27f224daf1d150ebe268d61942636df7b8ac9117dab0c2e0bed1640",
+        "samples": "509adccba1433556a31a1421c67868fc49e39b2f57cafb5a57bcca89aa368a21",
+        "warm": {
+          "c": {
+            "samples": 2,
+            "medianMicroseconds": 0.5035156247501504,
+            "microsecondsRange": [
+              0.464062500427076,
+              0.5429687490732249
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 2,
+            "medianMicroseconds": 226.65351562523028,
+            "microsecondsRange": [
+              189.8117187497661,
+              263.49531250069447
+            ],
+            "medianAllocations": 2.0,
+            "allocationRange": [
+              2.0,
+              2.0
+            ],
+            "medianReallocations": 0.0
+          }
+        }
+      }
+    }
+  },
+  "runtimeProofSha256": "bc6d086f3d871b2a0e9d620f1913d70639afecc0b0489905b85be1eb243939c6",
+  "coverage": {
+    "native": 141,
+    "byStatus": {
+      "equivalent": 8,
+      "internal": 3,
+      "limited": 48,
+      "mapped": 82
+    },
+    "reachable": 133,
+    "negativeChecks": [
+      "alias",
+      "body_callback",
+      "body_policy",
+      "capture_flag",
+      "counter_sign",
+      "enum",
+      "flag",
+      "limits",
+      "route_return",
+      "router_count",
+      "shutdown_field",
+      "static_limit",
+      "static_plan",
+      "timeouts",
+      "worker_pointer"
+    ],
+    "sourceSha256": "1bbdf5d8992f94165714c0e4a1e11fc12937fd830c3a1ab8c16a26c1300b3568"
+  },
+  "scope": "Cross-thread resume, graceful close and abort of a paused body. Scoped listener addresses. The Windows staging predated the benchmark note appended to README. Benchmarks cover queries after shutdown, not complete transfers.",
+  "integration": {
+    "xlFiles": {
+      "examples": 690,
+      "test": 1023,
+      "bench": 179,
+      "src": 180
+    },
+    "checkedExamples": 690,
+    "sampleJitAndStandalone": 25
+  },
+  "evidenceSha256": {
+    "bench71.py": "ff2f5d2123565d0113f6e6f8c9bdb646f061e5e8953f4b6f776a6a701d3e6a59",
+    "s71-paths.json": "4b7a2e93ba774977d7dfe07f3ce3f2f416acd7bfc75c13a39bcd39b0cddeecad",
+    "stage69.py": "bc004377912c3916bc1123badb7917037e94835867fb83796fb1b7fcbe41dbae",
+    "units50.py": "aa6ff091a5811fb11b8eb84538e52735c7aa3a1a38c8ea86e5b1f380f0100b66",
+    "verify71.py": "723ff7bba1fad4de36c7f21779ffa9e53b163ea6f2a1667f9729cbf3fa3e7597"
+  },
+  "runtimeEvidenceSha256": {
+    "examples71/final2-examples.log": "fef1f199c636f8853c3a823dd5f7d42adad015d0323dd5c616a885905b5a537d",
+    "examples71/final2-packages/report.json": "671e305e8ee53eafe3364a99934390e3683aa0aac6939965e0ed1c2b13350419",
+    "examples71/final2-samples/report.json": "b5501c907dcb48b378294344ea7f430dff000009596e63456b2c8e5a3a0787a2",
+    "examples71/final2-samples.log": "ee33b7a4c55fb357f23f0acc6de02248cc4b9301f3c746350f4e1582dc352db9",
+    "guest71/boot.py": "4d605217530aec746d3bc38390b85566f09285c9252f6ef81d45aab09cdcd53a",
+    "guest71/image.py": "04ce56163f046d301e08abc550afb415b5af39358da12c3884828dbde5131942",
+    "guest71/qualify.py": "282345300083104585050fe669a383b30fe84bf3fbe5ec20209567043ba6a243",
+    "guest71/vm.log": "f4ff5f63a60235c707a85e032801d52d6c0d28d125df2a3f377d45c6c9f13ea1",
+    "server/resume-shared-source-native.log": "dd716084d9aff6ea24137f4e5a0def220e4f7e8a3ab3347e945b0435943bb2f0",
+    "server/retained-perf1.log": "29b4d0658aa5c2a1da1cdf24c9bb1f6c59d0581ea77e32c7639f7d7eedd6644a",
+    "server/stage3.log": "6b496e13802390084c90c168d21633462376c93f145fccdf0a2f4e6497dc5d63",
+    "server/surface3.log": "574a852a999902e3885b33c0e6f642f3140d5f06ab25d308fef1d38b9a3a68d7",
+    "server/units3.log": "7f41baaf333aa34989bd1cb23e4a46834859ba7171ae27c163bee3d2fbf37f29",
+    "server/win3/native/report.json": "059d39170f0c75db0f99bf5ee513041ee301c1e8ba46d0f968b350de0eca95b7",
+    "server/win3/perf1/dynamic/local/report.json": "2472b9d26f105bf07151fed80d9dfa3bacd6ec9340c83832f197a0043367562e",
+    "server/win3/perf1/dynamic/paused/report.json": "1eeb18c84dc13979e19d27ac96a20b1c37b67ad9baef6378d39eee22ddb6b30b",
+    "server/win3/perf1/static/local/report.json": "b63c7fd696c81d928017640fd98d372ec9757f7473c3ac381a1e0d0cf74ce43a",
+    "server/win3/perf1/static/paused/report.json": "d822f75414dfb45133fa0110259e72ec0b287eda62fe0b45ddcc7ce09055f189",
+    "server/win3/shared/connection_control_contract/report.json": "f7368ddb8fa8f249ff057b657d866f6901942d8e191499249ceb84b3f341ee26",
+    "server/win3/source/report.json": "3fccb4c91559254302530920f5cd781ace0de3280fdc796b1d0389de1187bec6",
+    "server/win3/stage-http/build.json": "14f271836aac34adcccc2031d2c33911186ba97841fbf595291e517cdb08c59c",
+    "server/win3/stage-server/build.json": "91be9fef4f9994d46c6393804a037c30726dfff4f44f7415656f27c59e735869",
+    "server/win3/surface/report.json": "5b9508eea8092ca23af58c10d62adaef0211693aa7a0986d1d52f939d5837529"
+  },
+  "xlFiles": {
+    "xhttp-server": {
+      "examples": 31,
+      "test": 31,
+      "bench": 14,
+      "src": 8
+    }
+  }
+}

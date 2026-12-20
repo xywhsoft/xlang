@@ -1,0 +1,93 @@
+import "xhttp-server" as http
+
+extern "RetainedHeap" struct Heap @header("retained_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "retainedBenchHeap" @header("retained_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "retainedBenchPaused" @header("retained_reference.h") @no_raise @c_const(0) func pausedC(http.HttpConnectionSlot slot, c_int n) as bool
+extern "retainedBenchLocal" @header("retained_reference.h") @no_raise @c_const(0) func localC(http.HttpServer service, c_int n) as bool
+
+func check(http.HttpEndpoint endpoint) as bool
+    return endpoint.family == 4 and endpoint.port != 0
+end
+
+func measure(http.HttpServer service, http.HttpConnectionSlot slot, bool native, bool paused, int n)
+    auto before = heap()
+    c_double start = now()
+    if native then
+        if paused then
+            assert pausedC(slot, c_int(n))
+        else
+            assert localC(service, c_int(n))
+        end
+    elseif paused then
+        for i in range(n)
+            assert not slot.requestBodyPaused
+        end
+    else
+        for i in range(n)
+            assert service.withLocal(c_size(0), check)
+        end
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    println(n, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func run(NetEngine engine, http.HttpConnectionSlot slot) as http.HttpServer
+    auto service = http.HttpServer.start(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(),
+        func(http.HttpServerControl server, http.HttpConnection conn, http.HttpRequestView request)
+            assert conn.retainInto(slot)
+            assert conn.close()
+        end)
+    auto peer = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
+    try
+        assert peer.send(b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n") == NetStatus.ok
+        assert peer.recv(1, 10000).length == 0
+    finally
+        peer.close()
+    end
+    assert service.drain()
+    auto done = service.waitAsync()
+    try
+        assert done.waitFor(10000) == http.XWAIT_OK
+        done.raiseCause()
+    finally
+        done.close()
+    end
+    return service
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    assert args[3] == "paused" or args[3] == "local"
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto slot = http.HttpConnectionSlot.open()
+        try
+            auto service = run(engine, slot)
+            try
+                assert slot.withConnection(func(http.HttpConnectionInfo info) as bool
+                    return info.state == http.XHTTP_CONN_CLOSED
+                end)
+                bool native = args[1] == "c"
+                bool paused = args[3] == "paused"
+                measure(service, slot, native, paused, 1)
+                measure(service, slot, native, paused, int(args[2]))
+            finally
+                service.close()
+            end
+        finally
+            slot.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

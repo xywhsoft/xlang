@@ -27,6 +27,13 @@ static inline bool xl6HttpVisitNetwork(xhttpserver* service, XL6HttpVisitNetwork
     return ok;
 }
 
+static inline bool xl6HttpVisitListener(const xhttpserver* service, size_t endpoint,
+    XL6HttpVisitAddress visit, void* data)
+{
+    xnetaddr address;
+    return xrtHttpServerLocal(service, endpoint, &address) && visit(&address, data);
+}
+
 static inline bool xl6HttpVisitLocal(const xhttpconn* connection, XL6HttpVisitAddress visit, void* data)
 {
     xnetaddr address;
@@ -56,6 +63,10 @@ typedef struct XL6HttpConnectionSlot XL6HttpConnectionSlot;
 extern const XL6_ForeignViewDescriptorV1 xl6HttpConnectionSlotPolicy;
 int xl6HttpConnectionSlotOpen(XL6HttpConnectionSlot**);
 void xl6HttpConnectionSlotDrop(XL6HttpConnectionSlot*);
+bool xl6HttpSlotPaused(const XL6HttpConnectionSlot*);
+bool xl6HttpSlotResume(const XL6HttpConnectionSlot*);
+bool xl6HttpSlotCloseConnection(const XL6HttpConnectionSlot*);
+bool xl6HttpSlotAbortConnection(const XL6HttpConnectionSlot*);
 bool xl6HttpConnectionCapture(xhttpconn*, XL6HttpConnectionSlot*);
 typedef bool (*XL6HttpVisitConnection)(const xhttpconn*, void*);
 bool xl6HttpConnectionVisit(const XL6HttpConnectionSlot*, XL6HttpVisitConnection, void*);

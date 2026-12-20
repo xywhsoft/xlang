@@ -1,0 +1,74 @@
+// xl run lib/bindings/xhttp-server/examples/resume_upload.xl
+// 本机单次上传，暂停后从应用线程恢复，输出 200 resumed。
+import "xhttp-server" as http
+
+func start(NetEngine engine, http.HttpConnectionSlot slot, sem ready) as http.HttpServer
+    auto received = AtomicInt32()
+    auto events = http.HttpServerEvents.open(
+        func(http.HttpServerControl server, http.HttpConnection conn, http.HttpRequestView request)
+            assert request.bodyBytes == uint64(5) and received.load() == 5
+            assert conn.reply(200, "text/plain", b"resumed") == http.XNET_RESULT_OK
+        end,
+        headers=func(http.HttpServerControl server, http.HttpConnection conn, http.HttpRequestView request) as c_uint
+            assert conn.setRequestBodyLimit(uint64(1024))
+            return http.XHTTP_SERVER_BODY_STREAM
+        end,
+        body=func(http.HttpServerControl server, http.HttpConnection conn, http.HttpRequestView request, http.HttpRequestChunk chunk) as bool
+            if received.load() == 0 then
+                assert conn.retainInto(slot)
+                assert conn.pauseRequestBody()
+                assert ready.post()
+            end
+            received.fetchAdd(int(chunk.size))
+            return true
+        end)
+    try
+        return http.HttpServer.startEvents(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(), events)
+    finally
+        // 启动成功后，服务会保留自己的回调引用。
+        events.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto slot = http.HttpConnectionSlot.open()
+        auto ready = sem(0, 1)
+        auto service = start(engine, slot, ready)
+        try
+            auto client = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
+            try
+                assert client.send(b"POST /upload HTTP/1.1\r\nHost: localhost\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n2\r\nhe\r\n3\r\nllo\r\n0\r\n\r\n") == NetStatus.ok
+                // 回调交付第一块后通知应用线程，由这里决定何时继续接收。
+                assert ready.waitTimeout(5000) and slot.requestBodyPaused
+                assert slot.resumeRequestBody()
+                auto wire = Buffer()
+                while not string.contains(wire.text(), "\r\n\r\nresumed")
+                    auto part = client.recv(128, 5000)
+                    assert part.length > 0 and wire.append(part)
+                end
+                assert string.startsWith(wire.text(), "HTTP/1.1 200 OK\r\n")
+                println("200 resumed")
+            finally
+                client.close()
+            end
+        finally
+            slot.close()
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(5000) == http.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

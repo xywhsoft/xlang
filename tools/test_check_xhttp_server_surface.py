@@ -32,7 +32,17 @@ class ServiceSurfaceTests(unittest.TestCase):
         self.assertEqual(rows["xrtHttpServerRouterStartTls"]["status"], "limited")
         self.assertEqual(rows["xrtHttpServerRef"]["members"], ["HttpServer.retain"])
         self.assertEqual(rows["xrtHttpServerRouteEvents"]["status"], "mapped")
-        self.assertEqual(rows["xrtHttpConnResumeRequestBody"]["status"], "limited")
+        self.assertEqual(rows["xrtHttpConnResumeRequestBody"]["status"], "mapped")
+
+    def test_retained_controls_and_listener_address(self):
+        rows = language_functions(self.names, self.sources, self.implementation)
+        for suffix, method in (("RequestBodyPaused", "requestBodyPaused"), ("ResumeRequestBody", "resumeRequestBody"),
+                               ("Close", "closeConnection"), ("Abort", "abortConnection")):
+            row = rows["xrtHttpConn" + suffix]
+            self.assertEqual(row["status"], "mapped")
+            self.assertIn("HttpConnectionSlot." + method, row["members"])
+        self.assertEqual(rows["xrtHttpServerLocal"]["members"],
+                         ["HttpServer.localPort", "HttpServer.withLocal", "HttpServerControl.withLocal"])
 
     def test_wire_and_sse_surface(self):
         rows = language_functions(self.names, self.sources, self.implementation)

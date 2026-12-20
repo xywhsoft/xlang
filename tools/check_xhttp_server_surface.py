@@ -107,6 +107,11 @@ MAPPED = {
     "ServerRouterFrozen": "HttpServerRouter.frozen",
     "ServerRouterFreeze": "HttpServerRouter.freeze",
     "ServerRouteEvents": "HttpServerRouter.routeEvents HttpServerRouter.route",
+    "ServerLocal": "HttpServer.localPort HttpServer.withLocal HttpServerControl.withLocal",
+    "ConnRequestBodyPaused": "HttpConnection.requestBodyPaused HttpConnectionSlot.requestBodyPaused",
+    "ConnResumeRequestBody": "HttpConnection.resumeRequestBody HttpConnectionSlot.resumeRequestBody",
+    "ConnClose": "HttpConnection.close HttpConnectionSlot.closeConnection",
+    "ConnAbort": "HttpConnection.abort HttpConnectionSlot.abortConnection",
     "ConnSetRequestBodyLimit": "HttpConnection.setRequestBodyLimit",
     "ConnPauseRequestBody": "HttpConnection.pauseRequestBody",
 }
@@ -141,7 +146,7 @@ LIMITED = {
     "ConnTcp": ("HttpConnection.tcp", "Nullable scoped transport observations."),
     "ConnWorker": ("HttpConnection.worker", "Scoped worker index and current-thread check."),
     "ConnError": ("HttpConnection.raiseCause HttpConnectionInfo.raiseCause", "Raises a copy of the error."),
-    "ConnRef": ("HttpConnection.retainInto", "One retained observation per slot."),
+    "ConnRef": ("HttpConnection.retainInto", "One retained connection per slot."),
     "ConnDestroy": ("HttpConnectionSlot.close", "Releases the slot reference only."),
     "StaticPathWrite": ("HttpStaticPath.measure HttpStaticPath.writeInto",
                         "Explicit size query. Short capacity raises without returning size."),
@@ -154,7 +159,6 @@ LIMITED = {
     "ServerStartTls": ("HttpServer.startTls HttpServer.startManyTls "
                         "HttpServer.startEventsTls HttpServer.startManyEventsTls",
                         "Request handler required. Additional events are optional."),
-    "ServerLocal": ("HttpServer.localPort", "Only the host-order port is returned."),
     "ServerError": ("HttpServer.raiseCause", "Raise a copy of the error instead of lending the native pointer."),
     "ConnTls": ("HttpConnection.tls", "Callback-only stream view for protocol, version and cipher."),
     "RouteParam": ("HttpRouteParams.value", "Name lookup copies the raw value into bytes."),
@@ -165,8 +169,6 @@ LIMITED = {
     "RouterMethods": ("HttpRouter.methods HttpRouteMethods.at", "Scoped list, copies selected method bytes."),
     "ConnServer": ("HttpConnection.server", "Borrowed HttpServerControl valid during this callback only."),
     "ConnRequest": ("HttpConnection.request", "Nullable scoped request with a subset of request operations."),
-    "ConnResumeRequestBody": ("HttpConnection.resumeRequestBody", "Worker request callback only. A retained slot is read-only."),
-    "ConnRequestBodyPaused": ("HttpConnection.requestBodyPaused", "Only on the callback-scoped connection."),
     "ServerRouterStart": ("HttpServerRouter.start HttpServerRouter.startMany "
                            "HttpServerRouter.startEvents HttpServerRouter.startManyEvents",
                            "Default dispatch or custom events with a required fallback handler."),
@@ -176,8 +178,6 @@ LIMITED = {
     **{"Conn" + name: ("HttpConnection." + name.lower() + " HttpConnectionInfo." + name.lower(),
                        "On the request or the scoped retained observation.")
        for name in ("State", "Secure", "Endpoint", "Stats")},
-    **{"Conn" + name: ("HttpConnection." + name.lower(), "Only on the callback-scoped connection.")
-       for name in ("Close", "Abort")},
 }
 INTERNAL = {
     "ServerEventsInit": ("HttpServer.start HttpServer.startTls", "Initializes the service callback table."),

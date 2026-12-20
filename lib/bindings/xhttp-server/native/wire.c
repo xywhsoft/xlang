@@ -5,8 +5,8 @@
 #include <__xl_runtime/xl6_array_erased.h>
 #include <stdlib.h>
 
-/* The caller creates this owner outside the Worker. Only immutable
- * observations are exposed once the request callback has returned. */
+/* This slot publishes one retained reference. Only operations supported
+ * by XRT from any thread are exposed outside the connection Worker. */
 struct XL6HttpConnectionSlot {
     xatomicptr Connection;
 };
@@ -32,7 +32,7 @@ static bool destroyConnectionSlot(void* raw)
     return true;
 }
 
-/* Only connections published by a live request can be captured here.
+/* Only connections published by a live callback can be captured here.
  * XRT holds its own reference until its Worker has released the response
  * queue, exchange, transport and protocol adapter on close or upgrade.
  * Releasing the observation reference never runs user callbacks. */
@@ -51,6 +51,33 @@ bool xl6HttpConnectionCapture(xhttpconn* connection, XL6HttpConnectionSlot* slot
         return true;
     xrtHttpConnDestroy(connection);
     return false;
+}
+
+/* The foreign call pins the slot. Publication is one-way and the reference
+ * stays in place until slot destruction. None of these calls lend a pointer
+ * or grant the caller access to the Worker's request/response state. */
+bool xl6HttpSlotPaused(const XL6HttpConnectionSlot* slot)
+{
+    xhttpconn* connection = xrtAtomicPtrLoad(&slot->Connection, XMEMORY_ACQUIRE);
+    return connection && xrtHttpConnRequestBodyPaused(connection);
+}
+
+bool xl6HttpSlotResume(const XL6HttpConnectionSlot* slot)
+{
+    xhttpconn* connection = xrtAtomicPtrLoad(&slot->Connection, XMEMORY_ACQUIRE);
+    return connection && xrtHttpConnResumeRequestBody(connection);
+}
+
+bool xl6HttpSlotCloseConnection(const XL6HttpConnectionSlot* slot)
+{
+    xhttpconn* connection = xrtAtomicPtrLoad(&slot->Connection, XMEMORY_ACQUIRE);
+    return connection && xrtHttpConnClose(connection);
+}
+
+bool xl6HttpSlotAbortConnection(const XL6HttpConnectionSlot* slot)
+{
+    xhttpconn* connection = xrtAtomicPtrLoad(&slot->Connection, XMEMORY_ACQUIRE);
+    return connection && xrtHttpConnAbort(connection);
 }
 
 bool xl6HttpConnectionVisit(const XL6HttpConnectionSlot* slot, XL6HttpVisitConnection visit, void* data)
