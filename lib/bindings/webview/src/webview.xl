@@ -47,6 +47,7 @@ export const c_int WEBVIEW_ERROR_NOT_FOUND = 2
 
 export typedef Handler = func(string,string)
 export typedef SyncHandler = func(string) as string
+export typedef JsonHandler = func(var) as var
 export typedef Action = func()
 typedef NativeHandler = func(point) as c_int
 typedef NativeAction = func() as c_int
@@ -108,6 +109,14 @@ func dispatchAction(point window, Action action) as c_int
         action()
         return 0
     end)
+end
+
+// WebView submits a JSON array. Keep the same conversion available to offline tests.
+export func invokeJson(JsonHandler handler, string arguments) as string
+    var values = json.parse(arguments)
+    if not (values is array) then throw ValueError "WebView arguments must be a JSON array" end
+    var result = handler(values)
+    return json.stringify(result)
 end
 
 export class Version
@@ -298,6 +307,29 @@ export class Window
         if self.handle == null then return WEBVIEW_ERROR_INVALID_STATE end
         if hasNul(id) or hasNul(json) then return WEBVIEW_ERROR_INVALID_ARGUMENT end
         return _sessionReply(self.handle, id, status, json)
+    end
+
+    // The result is a value. Strings and null are JSON values too.
+    func replyJson(string id, var value, bool failed=false)
+        self.replyStatus(id, c_int(int(failed)), json.stringify(value))
+    end
+
+    func returnJsonStatus(string id, c_int status, var value) as c_int
+        if self.handle == null then return WEBVIEW_ERROR_INVALID_STATE end
+        if hasNul(id) then return WEBVIEW_ERROR_INVALID_ARGUMENT end
+        return _sessionReply(self.handle, id, status, json.stringify(value))
+    end
+
+    func bindJson(string name, JsonHandler handler)
+        self.bindSync(name, func(string arguments) as string
+            return invokeJson(handler, arguments)
+        end)
+    end
+
+    func bindJsonStatus(string name, JsonHandler handler) as c_int
+        return self.bindSyncStatus(name, func(string arguments) as string
+            return invokeJson(handler, arguments)
+        end)
     end
 
     func bind(string name, Handler handler)

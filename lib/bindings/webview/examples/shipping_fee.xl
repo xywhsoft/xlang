@@ -1,0 +1,26 @@
+import webview
+
+// Use the same quotation rule in a desktop binding and in a headless build check.
+func quote(var args) as var
+    if not (args is array) then throw ValueError "Missing shipping request" end
+    if args.length != 2 then throw ValueError "Expected weight and destination" end
+    int weight = int(args[0])
+    string destination = string(args[1])
+    if weight < 1 or weight > 30000 then throw ValueError "Expected 1 to 30000 grams" end
+    int fee = 600
+    if weight > 1000 then fee += ((weight - 1000 + 499) / 500) * 120 end
+    return {"destination": destination, "fee": fee, "unit": "fen"}
+end
+
+func main(...)
+    auto payload = webview.invokeJson(quote, "[1750,\"库\\u0000区\\\"A\"]")
+    var result = json.parse(payload)
+    assert int(result["fee"]) == 840
+    assert string(result["destination"]) == "库\0区\"A"
+    assert string(result["unit"]) == "fen"
+    var base = json.parse(webview.invokeJson(quote, "[1000,\"A\"]"))
+    var limit = json.parse(webview.invokeJson(quote, "[1500,\"A\"]"))
+    var extra = json.parse(webview.invokeJson(quote, "[1501,\"A\"]"))
+    assert int(base["fee"]) == 600 and int(limit["fee"]) == 720 and int(extra["fee"]) == 840
+    print("Shipping fee 840 fen")
+end

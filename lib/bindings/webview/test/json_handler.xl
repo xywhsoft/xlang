@@ -1,0 +1,34 @@
+import webview
+
+func main(...)
+    int calls = 0
+    webview.JsonHandler lookup = func(var args) as var
+        calls += 1
+        if int(args[0]) == 0 then throw ValueError "Missing bin" end
+        return "null"
+    end
+    assert webview.invokeJson(lookup, "[1]") == "\"null\""
+    bool caught = false
+    try
+        webview.invokeJson(lookup, "[0]")
+    catch ValueError e
+        caught = e.message == "Missing bin"
+    end
+    assert caught and calls == 2
+    auto window = webview.Window()
+    try
+        assert window.bindJsonStatus("checkBin", lookup) == webview.WEBVIEW_ERROR_OK
+        window.html("<script>async function start(){await checkBin(0)}start().catch(()=>{})</script>")
+        caught = false
+        try
+            window.run()
+        catch ValueError e
+            caught = e.message == "Missing bin"
+        end
+        assert caught and calls == 3
+        assert window.unbind("checkBin")
+    finally
+        window.close()
+    end
+    print("WebView JSON callback errors ok")
+end

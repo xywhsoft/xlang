@@ -803,6 +803,11 @@ def main():
                           'test/worker_close.xl': 'WebView worker close ok'})
         if 'examples/shift_handover.xl' in metadata['coverage']['tests']:
             cases['examples/shift_handover.xl'] = 'Batch 17 accepted, 84 units'
+        if 'test/json_handler.xl' in metadata['coverage']['tests']:
+            cases['test/json_handler.xl'] = 'WebView JSON callback errors ok'
+        if 'test/json_bridge.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/shipping_fee.xl': 'Shipping fee 840 fen',
+                          'test/json_bridge.xl': 'WebView JSON bridge ok'})
         if 'test/reply_values.xl' in metadata['coverage']['tests']:
             cases.update({'examples/pick_list.xl': 'Pick list 417 ready, 3 pens reserved, 2 notebooks short',
                           'test/reply_values.xl': 'WebView reply values ok'})

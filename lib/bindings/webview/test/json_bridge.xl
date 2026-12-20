@@ -1,0 +1,50 @@
+import webview
+
+func main(...)
+    int calls = 0
+    webview.JsonHandler label = func(var args) as var
+        calls += 1
+        if int(args[0]) == 0 then return null end
+        return {"note": args[1], "qty": args[2]}
+    end
+    assert webview.invokeJson(label, "[0]") == "null"
+    bool invalid = false
+    try
+        webview.invokeJson(label, "{\"number\":1}")
+    catch ValueError error
+        invalid = true
+    end
+    assert invalid and calls == 1
+    auto window = webview.Window()
+    bool matched = false
+    try
+        window.bindJson("getLabel", label)
+        assert window.bindJsonStatus("getLabel", label) == webview.WEBVIEW_ERROR_DUPLICATE
+        assert window.bindJsonStatus("bad\0id", label) == webview.WEBVIEW_ERROR_INVALID_ARGUMENT
+        assert window.returnJsonStatus("invalid\0id", 0, null) == webview.WEBVIEW_ERROR_INVALID_ARGUMENT
+        window.bind("acceptLabel", func(string id, string args)
+            window.replyJson(id, "库\0区\n\"A\"")
+        end)
+        window.bind("denyLabel", func(string id, string args)
+            assert window.returnJsonStatus(id, 17, {"reason": "库存不足", "remaining": 3}) == webview.WEBVIEW_ERROR_OK
+        end)
+        window.bind("endLabels", func(string id, string args)
+            matched = args == "[true]"
+            window.reply(id)
+            window.stop()
+        end)
+        window.html("<meta charset='utf-8'><script>async function main(){try{" +
+            "const a=await getLabel(0),b=await getLabel(1,'盒\\u0000装',[2,3]);" +
+            "const s=await acceptLabel();let e=null;try{await denyLabel()}catch(err){e=err}" +
+            "await endLabels(a===null&&b.note==='盒\\u0000装'&&b.qty[1]===3&&" +
+            "s==='库\\u0000区\\n\"A\"'&&e.reason==='库存不足'&&e.remaining===3)" +
+            "}catch(_){await endLabels(false)}}main()</script>")
+        window.run()
+        assert matched and calls == 3
+    finally
+        window.close()
+    end
+    assert window.bindJsonStatus("other", label) == webview.WEBVIEW_ERROR_INVALID_STATE
+    assert window.returnJsonStatus("id", 0, null) == webview.WEBVIEW_ERROR_INVALID_STATE
+    print("WebView JSON bridge ok")
+end

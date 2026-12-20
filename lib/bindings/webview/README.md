@@ -57,6 +57,20 @@ already in progress. Keep the window alive through its GUI loop and close it
 explicitly when callbacks capture the window. Register a binding only on
 content you trust to call the native handler.
 
+## 用 xlang 值收发 JSON
+
+[运费报价](examples/shipping_fee.xl)将重量和目的地转换为按分计价的结果。它可以离线运行，
+无需创建窗口。在实际页面中，把相同的 `quote` 函数传给 `window.bindJson("quote", quote)`，
+脚本就可以调用 `await window.quote(1750, "上海")` 读取报价对象。
+
+- `invokeJson(handler, arguments)` 用标准库解析参数数组，调用一次处理函数，返回编码后的 JSON 文本。
+  参数根节点须为数组。无效输入或处理函数错误会抛出异常。
+- `bindJson` 和 `bindJsonStatus` 在窗口线程上完成相同转换。返回字符串时，调用方无需手工添加引号。
+  传回 `null` 表示 JavaScript 的 `null`。使用 `bindSync` 仍可直接返回 JSON 文本或用空串表示 `undefined`。
+- `replyJson(id, value, failed)` 可以完成或拒绝异步请求。需要指定整数状态时使用
+  `returnJsonStatus(id, status, value)`，其返回值描述本地投递结果。编码错误在投递前抛出。
+  已有的 `reply` 和 `returnStatus` 仍接收原始 JSON 文本。
+
 ## 同时处理多个请求
 
 运行 `examples/pick_list.xl` 可查看两行拣货单。页面同时查询笔和笔记本，宿主保存两个
