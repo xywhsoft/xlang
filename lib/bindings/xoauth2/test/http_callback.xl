@@ -1,0 +1,71 @@
+import "xoauth2" as oauth
+
+func rejected(oauth.Client client) as bool
+    try
+        auto data, status = client.httpGet("https://service.invalid/offline")
+    catch Error
+        return true
+    end
+    return false
+end
+
+// 已发布的处理器必须一直有效，重新配置后不能继续访问旧回调。
+func install(oauth.Client client, string reply)
+    client.useHttp(func(oauth.HttpRequest request)
+        assert request.method == "GET" and request.body == null
+        assert request.url == "https://service.invalid/offline"
+        assert request.authorization == null
+        assert not request.reply(99, reply)
+        assert not request.reply(200, "a\x00b")
+        assert request.reply(200, reply)
+        assert not request.reply(201, "duplicate")
+    end)
+end
+
+func main(...) as int
+    auto client = oauth.createClient()
+    try
+        install(client, "first")
+        auto data, status = client.httpGet("https://service.invalid/offline")
+        assert data == b"first" and status == 200
+        install(client, "second")
+        auto next, code = client.httpGet("https://service.invalid/offline")
+        assert next == b"second" and code == 200
+        client.stopHttp()
+        client.stopHttp()
+        assert rejected(client)
+        client.useHttp(func(oauth.HttpRequest request)
+            assert request.reply(503, "offline")
+        end)
+        assert rejected(client)
+        client.useHttp(func(oauth.HttpRequest request)
+            assert request.method == "GET"
+        end)
+        assert rejected(client)
+        client.useHttp(func(oauth.HttpRequest request)
+            assert request.reply(200, "discard")
+            throw RuntimeError "fixture stopped"
+        end)
+        assert rejected(client)
+        install(client, "before reset")
+        client.unit()
+        assert rejected(client)
+        install(client, "before preset")
+        client.useGithub("test", null, "http://127.0.0.1/callback")
+        assert rejected(client)
+        client.useHttp(func(oauth.HttpRequest request)
+            string? auth = request.authorization
+            if auth == null then
+                throw RuntimeError "Expected header"
+            end
+            assert auth == "Bearer fixture"
+            assert request.reply(200, "ok")
+        end)
+        auto ok, success = client.httpGet("https://service.invalid/offline", "Bearer fixture")
+        assert ok == b"ok" and success == 200
+    finally
+        client.close()
+    end
+    println("xoauth2 callback retention, reply ownership, failures and replacement passed")
+    return 0
+end

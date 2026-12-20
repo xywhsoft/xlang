@@ -1,5 +1,6 @@
 #include "xlang_xoauth2_client.h"
 #include <string.h>
+#include <__xl_runtime/xl_foreign_error.h>
 
 typedef struct XL6Xoauth2Client {
     xoauth2client client;
@@ -7,11 +8,114 @@ typedef struct XL6Xoauth2Client {
     char* text;
     size_t capacity;
     size_t used;
+    XL6Xoauth2HttpOwner callback;
+    XL6Xoauth2HttpHandler handler;
+    void* data;
+    bool inCallback;
 } XL6Xoauth2Client;
+/* A synchronous handler must not reconfigure, recursively call, or free the
+ * client while native code is using its configuration and login state. */
+static bool beginClientCall(void* raw, void* storage)
+{
+    XL6Xoauth2Client* owner = raw;
+    if (owner->inCallback) {
+        xrtSetErrorKind(XERR_STATE);
+        return false;
+    }
+    ((XL6Xoauth2ClientScope*)storage)->admitted = true;
+    return true;
+}
+
+static bool endClientCall(void* storage)
+{
+    return ((XL6Xoauth2ClientScope*)storage)->admitted;
+}
+
+static bool traceClient(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
+{
+    const XL6Xoauth2Client* owner = raw;
+    return !owner->handler || visit(owner->callback.reference, context);
+}
+
+static void clearHandler(XL6Xoauth2Client* owner)
+{
+    if (!owner->handler) return;
+    XL6Xoauth2HttpOwner saved = owner->callback;
+    owner->client.Config.Http = NULL;
+    owner->client.Config.HttpContext = NULL;
+    owner->handler = NULL;
+    owner->data = NULL;
+    owner->callback = (XL6Xoauth2HttpOwner){0};
+    (void)saved.Drop(saved.reference.Data);
+}
+
+bool xl6Xoauth2Reply(XL6Xoauth2HttpRequest* request, int status, xstrview body)
+{
+    if (request->response || status < 100 || status > 599 || body.Size == SIZE_MAX ||
+        (body.Size && memchr(body.Data, 0, body.Size))) return false;
+    char* response = xrtMalloc(body.Size + 1);
+    if (!response) return false;
+    if (body.Size) memcpy(response, body.Data, body.Size);
+    response[body.Size] = 0;
+    request->response = response;
+    request->status = status;
+    return true;
+}
+
+static bool invokeHttp(const char* method, const char* url, const char* body, const char* authorization,
+                       char** response, int* status, void* raw)
+{
+    XL6Xoauth2Client* owner = raw;
+    XL6Xoauth2HttpRequest request = {method, url, body, authorization, NULL, 0};
+    *response = NULL;
+    *status = 0;
+    xl6_error_scope scope = {0};
+    if (!xl6ErrorScopeBegin(&scope)) return false;
+    owner->inCallback = true;
+    owner->handler(&request, owner->data);
+    owner->inCallback = false;
+    xl6_error_result result = xl6ErrorScopeEnd(&scope);
+    if (!result.ok || !request.response) {
+        if (request.response) {
+            xrtSecureZero(request.response, strlen(request.response));
+            xrtFree(request.response);
+        }
+        if (result.error) xrtSetErrorTake(result.error);
+        return false;
+    }
+    *response = request.response;
+    *status = request.status;
+    return true;
+}
+
+bool xl6Xoauth2UseHttp(xoauth2client* client, XL6Xoauth2HttpHandler handler, void* data,
+                       const XL6Xoauth2HttpOwner* callback)
+{
+    XL6Xoauth2Client* owner = (XL6Xoauth2Client*)client;
+    if (!handler || !callback || !callback->Hold(callback->reference.Data)) return false;
+    if (!xl6Xoauth2DetachHttp(client)) {
+        (void)callback->Drop(callback->reference.Data);
+        return false;
+    }
+    clearHandler(owner);
+    owner->callback = *callback;
+    owner->handler = handler;
+    owner->data = data;
+    client->Config.Http = invokeHttp;
+    client->Config.HttpContext = owner;
+    return true;
+}
+
+bool xl6Xoauth2StopHttp(xoauth2client* client)
+{
+    clearHandler((XL6Xoauth2Client*)client);
+    return xl6Xoauth2DetachHttp(client);
+}
 
 void xl6Xoauth2ClientUnit(xoauth2client* client)
 {
     XL6Xoauth2Client* owner = (XL6Xoauth2Client*)client;
+    clearHandler(owner);
     xoauth2ClientUnit(client);
     if (owner->used) xrtSecureZero(owner->text, owner->used);
     owner->used = 0;
@@ -56,7 +160,12 @@ const XL6_ForeignViewDescriptorV1 xl6Xoauth2ClientPolicy = {
     .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
     .family = "xoauth2.client",
     .watchAlignment = 1,
-    .callAlignment = 1,
+    .callBytes = sizeof(XL6Xoauth2ClientScope),
+    .callAlignment = _Alignof(XL6Xoauth2ClientScope),
+    .CallBegin = beginClientCall,
+    .CallEnd = endClientCall,
+    .TraceRaw = traceClient,
+    .flags = XL6_FOREIGN_VIEW_DEFER_ACTIVE_DESTROY,
     .Destroy = xl6Xoauth2DestroyClient
 };
 
@@ -107,6 +216,7 @@ static XL6Xoauth2Client* xl6Xoauth2KeepText(XL6Xoauth2Client* owner, const char*
             owner->capacity = bytes;
         }
     }
+    clearHandler(owner);
     owner->used = bytes;
     char* text = owner->text;
     for (size_t i = 0; i < count; ++i) {
@@ -200,6 +310,7 @@ int xl6Xoauth2AttachHttp(xoauth2client* client, const char* caPem, int64_t timeo
     if (!xl6Xoauth2DetachHttp(client)) return -1;
     owner->http = xoauth2HttpXrtCreate(NULL, caPem, timeoutMs);
     if (owner->http == NULL) return -1;
+    clearHandler(owner);
     client->Config.Http = xoauth2HttpXrt;
     client->Config.HttpContext = owner->http;
     return 0;

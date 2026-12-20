@@ -17,6 +17,12 @@ from check_xrt_shared_consumer import verify as shared
 
 
 CONTRACTS = {
+    "http_callback": "xoauth2 callback retention, reply ownership, failures and replacement passed",
+    "callback_reentry": "xoauth2 callback reentry and close during dispatch passed",
+    "callback_form": "xoauth2 callback form and exception propagation passed",
+    "transport_lifecycle": "xoauth2 transport lifecycle and rejected transitions passed",
+    "transport_oom": "xoauth2 transport allocation rollback and retry passed",
+    "transport_loopback": "xoauth2 direct transport requests and response ownership passed",
     "preset_contract": "xoauth2 preset contract checks passed",
     "preset_allocation_failures": "xoauth2 allocation checks passed",
     "offline_utilities": "xoauth2 offline utilities checks passed",

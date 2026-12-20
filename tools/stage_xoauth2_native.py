@@ -41,8 +41,6 @@ xrtX509StoreFree xrtX509StoreSystem
 CORE = {"xstrview": ["Data", "Size"]}
 
 
-# Only the first group has an individual language entry. Transport hooks
-# used inside client ownership must not be reported as public methods.
 METHODS = {
     "ConfigInit": "configInit", "PkceGenerate": "pkceGenerate", "StateGenerate": "stateGenerate",
     "UrlEncode": "urlEncode", "LastError": "lastError", "UseGithub": "Client.useGithub",
@@ -51,17 +49,107 @@ METHODS = {
     "CompleteLogin": "Client.completeLogin", "Refresh": "Client.refresh", "NonceConsume": "Client.nonceConsume",
     "GetUserInfo": "Client.getUserInfo", "GetWechatUserInfo": "Client.getWechatUserInfo",
     "HttpGet": "Client.httpGet", "TokenExpiring": "Token.expiring", "TokenFree": "Token.close",
+    "HttpXrtCreate": "HttpTransport.open", "HttpXrtCleanup": "HttpTransport.cleanup",
+    "HttpXrtDestroy": "HttpTransport.release", "HttpXrt": "HttpTransport.request",
+    "HttpXrtCleanupPending": "cleanupPending", "HttpXrtInit": "HttpTransport.init",
+    "HttpXrtUnit": "HttpTransport.unit",
 }
-TRANSPORT = {
-    "HttpXrtCreate": "Client.useDirectHttp", "HttpXrtCleanup": "Client.stopDirectHttp",
-    "HttpXrtDestroy": "Client.stopDirectHttp", "HttpXrt": "Client.useDirectHttp",
-}
-UNMAPPED = {"HttpXrtCleanupPending", "HttpXrtInit", "HttpXrtUnit"}
+
+
+def check_transport(methods, adapter):
+    """Check the visible lifecycle, argument slots and native ownership transitions."""
+    def need(method, expected):
+        rows = methods[method]
+        if not all(any(token in row for row in rows) for token in expected):
+            raise ValueError(f"incorrect XOAUTH2 transport declaration for {method}")
+
+    for method, symbol in (("open", "Create"), ("init", "Init")):
+        rows = methods["HttpTransport." + method]
+        for engine, ca, signature in (
+            (False, False, '@c_null(1,"const char*")'),
+            (False, True, '@c_cstr(0)'),
+            (True, False, '@c_null(2,"const char*")'),
+            (True, True, '@c_cstr(1)'),
+        ):
+            name = symbol + ("On" if engine else "") + ("WithCa" if ca else "")
+            args = ("NetEngine engine, " if engine else "") + ("string caPem, " if ca else "") + "int64 timeoutMs=0"
+            decl = (f'extern "xl6Xoauth2Transport{name}" @no_raise {signature} '
+                    f'@c_result("bool_status") func {method}({args})')
+            if rows.count(decl) != 1:
+                raise ValueError(f"incorrect XOAUTH2 transport overload {method}({args})")
+    need("HttpTransport.request", [
+        '"xl6Xoauth2TransportRequest"', '@c_pack(1,"XL6Xoauth2Request",0,4)',
+        *(f'@c_pack_field(1,"{key}",{index},"c_string")'
+          for index, key in enumerate(("method", "url", "body", "authorization"))),
+        '@c_output_bytes(2,3,"char*","size_t","xrt",0,4)',
+        'request(string method, string url, string? body=null, string? authorization=null) as (bytes,c_int)',
+    ])
+    need("newTransport", ['"xl6Xoauth2NewTransport"', '@factory(0,0,rollbackTransport)'])
+    need("cleanupPending", ['"xl6Xoauth2TransportPending"', '@c_outputs(1,2)',
+                            'cleanupPending(int64 timeoutMs=0) as (bool,c_size)'])
+    need("HttpTransport.close", ['"xl6ForeignViewCloseV1"', '@c_control(0)'])
+    for method, symbol in (("cleanup", "Cleanup"), ("unit", "Unit"), ("release", "Destroy")):
+        need("HttpTransport." + method, [f'"xl6Xoauth2Transport{symbol}"', f'func {method}()'])
+
+    source = re.sub(r"/\*.*?\*/|//[^\n]*", "", adapter, flags=re.S)
+
+    def ordered(function, *parts):
+        match = re.search(rf"\b{function}\([^;{{]*\)\s*\{{(.*?)\n\}}", source, re.S)
+        if not match:
+            raise ValueError(f"missing XOAUTH2 transport adapter {function}")
+        body = " ".join(match[1].split())
+        for token in parts:
+            pos = body.find(token)
+            if pos < 0:
+                raise ValueError(f"incorrect XOAUTH2 transport call in {function}: {token}")
+            body = body[pos + len(token):]
+
+    for hook in (".CallBegin = beginClientCall", ".CallEnd = endClientCall", ".TraceRaw = traceClient",
+                 ".flags = XL6_FOREIGN_VIEW_DEFER_ACTIVE_DESTROY", ".TraceRaw = traceTransport"):
+        if source.count(hook) != 1:
+            raise ValueError(f"missing XOAUTH2 ownership hook {hook}")
+    ordered("xl6Xoauth2TransportPending", "xoauth2HttpXrtCleanupPending(timeoutMs, pending)")
+    ordered("traceTransport", "!self->borrowed", "visit(xrtNetEngineOwnership(self->borrowed), context)")
+    ordered("pinEngine", "xrtNetEngineCurrent(engine)", "xrtNetEnginePin(engine)", "self->borrowed = engine")
+    ordered("releaseEngine", "xrtNetEngineUnpin(self->borrowed)", "self->borrowed = NULL")
+    ordered("configureTransport", "self->active || self->cleanupOnly", "xl6ForeignNetClientVisitV1",
+            "xoauth2HttpXrtCreate(self->borrowed, caPem, timeoutMs)",
+            "xoauth2HttpXrtInit(self->http, self->borrowed, caPem, timeoutMs)",
+            "self->cleanupOnly = !self->active", "releaseEngine(self)")
+    ordered("xl6Xoauth2TransportUnit", "self->active = false", "self->cleanupOnly = true",
+            "xoauth2HttpXrtUnit(self->http)")
+    ordered("xl6Xoauth2TransportCleanup", "self->active = false", "self->cleanupOnly = true",
+            "!xoauth2HttpXrtCleanup(self->http)", "releaseEngine(self)", "self->cleanupOnly = false")
+    ordered("xl6Xoauth2TransportDestroy", "!xl6Xoauth2TransportCleanup(self)", "xoauth2HttpXrtDestroy(self->http)",
+            "self->http = NULL")
+    ordered("dropTransport", "!xl6Xoauth2TransportDestroy(raw)", "xrtFree(raw)")
+    ordered("xl6Xoauth2TransportRequest", "!self->active", "xrtNetEngineCurrent(self->borrowed)",
+            "xoauth2HttpXrt(request->method, request->url, request->body, request->authorization, body, status, self->http)",
+            "strlen(*body)")
+
+    need("Client.useHttp", ['"xl6Xoauth2UseHttp"', '@c_owned_callback(0,-1,"XL6Xoauth2HttpOwner",0)',
+                            '@c_result("bool_status") func useHttp(HttpHandler callback)'])
+    need("Client.stopHttp", ['"xl6Xoauth2StopHttp"', '@c_result("bool_status") func stopHttp()'])
+    need("HttpRequest.reply", ['"xl6Xoauth2Reply"', '@c_text_view(1)', 'func reply(c_int status, string body) as bool'])
+    ordered("traceClient", "visit(owner->callback.reference, context)")
+    ordered("beginClientCall", "owner->inCallback", "xrtSetErrorKind(XERR_STATE)", "return false")
+    ordered("xl6Xoauth2UseHttp", "callback->Hold(callback->reference.Data)",
+            "!xl6Xoauth2DetachHttp(client)", "callback->Drop(callback->reference.Data)",
+            "clearHandler(owner)", "owner->callback = *callback", "owner->handler = handler",
+            "client->Config.Http = invokeHttp", "client->Config.HttpContext = owner")
+    ordered("clearHandler", "owner->client.Config.Http = NULL", "owner->handler = NULL",
+            "saved.Drop(saved.reference.Data)")
+    ordered("xl6Xoauth2Reply", "request->response || status < 100 || status > 599", "memchr(body.Data, 0, body.Size)",
+            "xrtMalloc(body.Size + 1)", "memcpy(response, body.Data, body.Size)", "response[body.Size] = 0")
+    ordered("invokeHttp", "xl6ErrorScopeBegin(&scope)", "owner->inCallback = true",
+            "owner->handler(&request, owner->data)", "owner->inCallback = false", "xl6ErrorScopeEnd(&scope)",
+            "!result.ok || !request.response", "xrtFree(request.response)", "xrtSetErrorTake(result.error)",
+            "*response = request.response", "*status = request.status")
 
 
 def api_mapping(table):
     methods = {}
-    for filename in ("xoauth2.xl", "client.xl"):
+    for filename in ("xoauth2.xl", "client.xl", "transport.xl"):
         language = (PACKAGE / "src" / filename).read_text(encoding="utf8")
         owner = ""
         for line in re.sub(r"([,(])\n +", r"\1", language).splitlines():
@@ -72,23 +160,34 @@ def api_mapping(table):
             if (line.startswith("export extern ") or line.startswith("    extern ")) and " func " in line:
                 key = owner + line.split(" func ")[1].split("(")[0]
                 methods.setdefault(key, []).append(line.strip())
-    helpers = {"createClient", "Client.close"}
-    if (methods.keys() != set(METHODS.values()) | set(TRANSPORT.values()) | helpers
-            or any(len(rows) != (2 if key in {"createClient", "Client.httpGet", "Client.useDirectHttp"} else 1)
-                   for key, rows in methods.items())):
+    helpers = {"createClient", "Client.close", "Client.useDirectHttp", "Client.stopDirectHttp",
+               "Client.useHttp", "Client.stopHttp", "HttpRequest.reply", "newTransport", "HttpTransport.close"}
+    counts = {"createClient": 2, "Client.httpGet": 2, "Client.useDirectHttp": 2,
+              "HttpTransport.open": 4, "HttpTransport.init": 4}
+    if (methods.keys() != set(METHODS.values()) | helpers
+            or any(len(rows) != counts.get(key, 1) for key, rows in methods.items())):
         raise ValueError("unexpected XOAUTH2 language methods")
-    adapter = (PACKAGE / "native/client.c").read_text(encoding="utf8")
+    transport = (PACKAGE / "native/transport.c").read_text(encoding="utf8")
+    adapter = (PACKAGE / "native/client.c").read_text(encoding="utf8") + transport
+    check_transport(methods, adapter)
+    client = (PACKAGE / "src/client.xl").read_text(encoding="utf8")
+    required = ['@policy("xl6Xoauth2ClientPolicy") @scope("XL6Xoauth2ClientScope")',
+                'class HttpRequest @header("xlang_xoauth2_client.h") @lifetime("callback")',
+                'export typedef HttpHandler = func(HttpRequest)']
+    for name in ("method", "url", "body", "authorization"):
+        result = "string?" if name in ("body", "authorization") else "string"
+        required.append(f'extern "{name}" @c_field @c_result("cstring") get {name}() as {result}\n')
+    if any(client.count(item) != 1 for item in required):
+        raise ValueError("unexpected XOAUTH2 request lifetime or field mapping")
+    if table["functions"].keys() != {"xoauth2" + name for name in METHODS}:
+        raise ValueError("incomplete XOAUTH2 entry mapping")
     result = {}
     for name, rows in table["functions"].items():
-        key = name.removeprefix("xoauth2")
-        entry = METHODS.get(key, TRANSPORT.get(key))
-        if not entry and key not in UNMAPPED:
-            raise ValueError(f"unaccounted XOAUTH2 entry {name}")
-        declarations = methods.get(entry, [])
-        if entry and name not in adapter and not any(f'"{name}"' in row for row in declarations):
+        entry = METHODS[name.removeprefix("xoauth2")]
+        declarations = methods[entry]
+        if name not in adapter and not any(f'"{name}"' in row for row in declarations):
             raise ValueError(f"no XOAUTH2 binding for {name}")
-        result[name] = dict(declaration=single(rows), method=entry, language=declarations,
-                            scope="method" if key in METHODS else "client-internal" if entry else "unmapped")
+        result[name] = dict(declaration=single(rows), method=entry, language=declarations, scope="method")
     return result, {key: methods[key] for key in sorted(helpers)}
 
 
@@ -150,6 +249,8 @@ def audit(xrt, sdk, out):
     exports = sorted(table["functions"])
     if len(exports) != 27 or sorted(table["callbacks"]) != ["xoauth2httpproc"]:
         raise ValueError("unexpected XOAUTH2 API")
+    if manifest["artifact"].get("runtimeSymbols") != ["xl6ForeignNetClientVisitV1", "xl6ErrorScopeBegin", "xl6ErrorScopeEnd"]:
+        raise ValueError("unexpected XOAUTH2 runtime imports")
     api, helpers = api_mapping(table)
     constants = mapped_constants(table)
     modules = manifest["artifact"]["xrtModules"]

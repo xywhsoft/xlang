@@ -13,7 +13,18 @@ export extern "xoauth2token*" class Token @header("xlang_xoauth2_client.h") @lif
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
-export extern "xoauth2client*" class Client @header("xlang_xoauth2_client.h") @lifetime("owned") @policy("xl6Xoauth2ClientPolicy")
+export extern "XL6Xoauth2HttpRequest*" class HttpRequest @header("xlang_xoauth2_client.h") @lifetime("callback")
+    native point handle
+    extern "method" @c_field @c_result("cstring") get method() as string
+    extern "url" @c_field @c_result("cstring") get url() as string
+    extern "body" @c_field @c_result("cstring") get body() as string?
+    extern "authorization" @c_field @c_result("cstring") get authorization() as string?
+    extern "xl6Xoauth2Reply" @no_raise @c_text_view(1) func reply(c_int status, string body) as bool
+end
+
+export typedef HttpHandler = func(HttpRequest)
+
+export extern "xoauth2client*" class Client @header("xlang_xoauth2_client.h") @lifetime("owned") @policy("xl6Xoauth2ClientPolicy") @scope("XL6Xoauth2ClientScope")
     native point handle
     extern "xl6Xoauth2ClientUnit" @no_raise func unit()
     extern "xl6Xoauth2UseGithub" @no_raise @c_result("bool_status") @c_pack(1,"XL6Xoauth2Preset",0,3) @c_pack_field(1,"id",0,"c_string") @c_pack_field(1,"secret",1,"c_string") @c_pack_field(1,"redirect",2,"c_string") func useGithub(string id, string? secret, string redirect)
@@ -25,6 +36,8 @@ export extern "xoauth2client*" class Client @header("xlang_xoauth2_client.h") @l
         string? clientSecret=null, string? scope=null, string? userInfoUrl=null,
         string? jwksUrl=null, string? issuer=null, bool usePkce=true, bool useNonce=false,
         c_int authStyle=XOAUTH2_AUTH_AUTO)
+    extern "xl6Xoauth2UseHttp" @no_raise @c_owned_callback(0,-1,"XL6Xoauth2HttpOwner",0) @c_result("bool_status") func useHttp(HttpHandler callback)
+    extern "xl6Xoauth2StopHttp" @no_raise @c_result("bool_status") func stopHttp()
     extern "xl6Xoauth2AttachHttp" @no_raise @c_null(1,"const char*") @c_result("status",0) func useDirectHttp(int64 timeoutMs=0)
     extern "xl6Xoauth2AttachHttpWithCa" @no_raise @c_cstr(0) @c_result("status",0) func useDirectHttp(string caPem, int64 timeoutMs=0)
     extern "xl6Xoauth2DetachHttp" @no_raise @c_result("bool_status") func stopDirectHttp()

@@ -1,0 +1,28 @@
+import xoauth2 as oauth
+
+// 借用应用的网络引擎。释放传输后，仍可用该引擎创建本地监听器。
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto http = oauth.newTransport()
+        try
+            http.open(engine, 15000)
+            assert http.cleanup()
+            http.init(engine, 15000)
+            assert http.release()
+        finally
+            http.close()
+        end
+        auto server = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            println(server.localAddress().port > 0)
+        finally
+            server.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(15000)
+    end
+    return 0
+end

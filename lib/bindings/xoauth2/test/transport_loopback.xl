@@ -1,0 +1,61 @@
+import "xoauth2" as oauth
+import concurrent
+
+// 只在本机验证请求的正文、可选授权字段、状态和空响应。
+func serve(TcpListener listener) as int
+    for i in range(2)
+        auto peer = listener.accept(20000)
+        try
+            string data = ""
+            string suffix = i == 0 ? "\r\n\r\n" : "\r\n\r\nname=demo"
+            while not string.contains(data, suffix)
+                auto part = peer.recv(2048, 15000)
+                assert part.length > 0 and data.length < 8192
+                data = data + encoding.decodeUtf8(part)
+            end
+            if i == 0 then
+                assert string.startsWith(data, "GET /empty HTTP/1.1\r\n")
+                assert not string.contains(data, "Authorization:")
+                assert peer.send(b"HTTP/1.1 204 No Content\r\nContent-Length: 0\r\nConnection: close\r\n\r\n") == NetStatus.ok
+            else
+                assert string.startsWith(data, "POST /form HTTP/1.1\r\n")
+                assert string.contains(data, "\r\nAuthorization: Bearer fixture\r\n")
+                assert peer.send(b"HTTP/1.1 400 Bad Request\r\nContent-Length: 5\r\nConnection: close\r\n\r\ntrial") == NetStatus.ok
+            end
+            assert peer.wait(TcpWait.drain, 15000) == NetStatus.ok
+        finally
+            peer.close()
+        end
+    end
+    return 0
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto http = oauth.newTransport()
+    try
+        string root = "http://127.0.0.1:" + string(listener.localAddress().port)
+        auto worker = thread(func() as int
+            return serve(listener)
+        end)
+        http.open(engine, 15000)
+        auto empty, code = http.request("GET", root + "/empty")
+        assert code == 204 and empty.length == 0
+        assert http.cleanup()
+        http.init(15000)
+        auto reply, status = http.request("POST", root + "/form", "name=demo", "Bearer fixture")
+        assert status == 400 and reply == b"trial"
+        assert worker.waitTimeout(20000) and worker.wait() and worker.exitCode() == 0
+        assert http.release()
+        assert reply == b"trial"
+    finally
+        http.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+    println("xoauth2 direct transport requests and response ownership passed")
+    return 0
+end

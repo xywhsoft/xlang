@@ -1,0 +1,49 @@
+import xoauth2 as oauth
+
+// 错误的操作顺序应被拒绝，不得覆盖仍有效的传输。
+func refused(oauth.HttpTransport http, int action) as bool
+    try
+        if action == 0 then
+            http.init(15000)
+        elseif action == 1 then
+            http.open(15000)
+        elseif action == 2 then
+            auto data, status = http.request("GET", "invalid")
+        else
+            http.init("invalid certificate", 15000)
+        end
+    catch Error
+        return true
+    end
+    return false
+end
+
+func main(...) as int
+    auto http = oauth.newTransport()
+    try
+        assert http.cleanup() and http.release()
+        assert refused(http, 0) and refused(http, 2)
+        http.open(15000)
+        assert refused(http, 1) and refused(http, 0)
+        assert http.cleanup() and http.cleanup()
+        assert refused(http, 1) and refused(http, 2)
+        assert refused(http, 3)
+        // 初始化失败时只允许清理。清理成功后仍可复用原先的外壳。
+        assert refused(http, 0) and refused(http, 2)
+        assert http.cleanup()
+        http.init(15000)
+        http.unit()
+        assert refused(http, 0)
+        assert http.cleanup()
+        assert http.release() and http.release()
+        assert refused(http, 0)
+        http.open(15000)
+    finally
+        http.close()
+    end
+    assert refused(http, 1)
+    auto ready, pending = oauth.cleanupPending()
+    assert ready and pending == 0
+    println("xoauth2 transport lifecycle and rejected transitions passed")
+    return 0
+end

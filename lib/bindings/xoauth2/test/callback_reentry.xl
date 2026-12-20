@@ -1,0 +1,42 @@
+import "xoauth2" as oauth
+
+func main(...) as int
+    auto client = oauth.createClient()
+    auto denied = AtomicInt32()
+    client.useHttp(func(oauth.HttpRequest request)
+        try
+            client.unit()
+        catch Error
+            denied.fetchAdd(1)
+        end
+        try
+            client.stopHttp()
+        catch Error
+            denied.fetchAdd(1)
+        end
+        try
+            auto nested, code = client.httpGet("https://service.invalid/nested")
+        catch Error
+            denied.fetchAdd(1)
+        end
+        assert request.reply(200, "first")
+    end)
+    auto data, status = client.httpGet("https://service.invalid/one")
+    assert data == b"first" and status == 200
+    assert denied.load() == 3
+    client.useHttp(func(oauth.HttpRequest request)
+        client.close()
+        assert request.reply(200, "last")
+    end)
+    auto last, code = client.httpGet("https://service.invalid/two")
+    assert last == b"last" and code == 200
+    bool stopped = false
+    try
+        client.unit()
+    catch Error
+        stopped = true
+    end
+    assert stopped
+    println("xoauth2 callback reentry and close during dispatch passed")
+    return 0
+end

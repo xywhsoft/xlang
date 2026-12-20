@@ -1,0 +1,43 @@
+import "xoauth2" as oauth
+
+// 只使用本地模拟数据。参数尾部还带有微信跳转片段。
+func localState(string url) as string
+    auto fields = string.split(url, "&")
+    for item in fields
+        if string.startsWith(item, "state=") then
+            auto value = string.split(string.slice(item, 6), "#")
+            return value[0]
+        end
+    end
+    throw RuntimeError "Missing state"
+end
+
+func main(...) as int
+    auto client = oauth.createClient()
+    try
+        client.useWechat("demo", "test-only", "http://127.0.0.1/callback")
+        client.useHttp(func(oauth.HttpRequest request)
+            assert request.method == "GET"
+            if string.contains(request.url, "/sns/oauth2/access_token?") then
+                assert request.reply(200, "{\"access_token\":\"demo-access\",\"openid\":\"user-1\",\"expires_in\":300}")
+            else
+                assert string.contains(request.url, "/sns/userinfo?access_token=demo-access&openid=user-1")
+                assert request.reply(200, "{\"openid\":\"user-1\",\"nickname\":\"Local\"}")
+            end
+        end)
+        string? url = client.beginLogin()
+        if url == null then
+            throw RuntimeError "Unable to prepare login URL"
+        end
+        auto token = client.completeLogin("demo-code", localState(url))
+        try
+            auto profile = client.getWechatUserInfo(token)
+            println(profile["nickname"])
+        finally
+            token.close()
+        end
+    finally
+        client.close()
+    end
+    return 0
+end

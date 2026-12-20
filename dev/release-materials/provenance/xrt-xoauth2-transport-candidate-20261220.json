@@ -1,0 +1,1084 @@
+{
+  "package": "xoauth2",
+  "status": "candidate",
+  "revision": "0f39bb9388a6738b50f6d3b2c85fb361b9c1fc63",
+  "implementationSha256": "ca190eea057c77a7698973d09c7cce5bf1fd91fb44b5cf49c2021a1d1b8042e3",
+  "inventorySha256": "74bd886ebfe0ae4f26ca5a6a327a3e2c459eff8f57167e7555b6f969062a14a4",
+  "sdkSha256": "4bfe2a7912820005cde9117e37186e68a4c5be251a7498ff1abb497f79cc8f9c",
+  "coverage": {
+    "functions": 27,
+    "signatures": 34,
+    "helpers": 9,
+    "constants": 14,
+    "negativeProbes": 6
+  },
+  "sourceSha256": {
+    "lib/bindings/xoauth2/README.md": "913e841841ef14bf69f7bb60533f87dc533e425ef4afec087d994f820e455dc1",
+    "lib/bindings/xoauth2/bench/reference.c": "729018e8e06848b44a9cd38a37c217723c3aa4d75c6ea23b634f95f395afe2a7",
+    "lib/bindings/xoauth2/bench/workload.xl": "bff3646e7495032e9e719ea21f07a2eccb2f7a37246c82f59e89e34d893c0489",
+    "lib/bindings/xoauth2/examples/borrow_engine.xl": "d2b5acb82aa1bfa13634fbc104c57e892cbc37419d64a3538cd52051c765115f",
+    "lib/bindings/xoauth2/examples/mock_provider.xl": "96233ca2d8a58596cc5ed7a843208dbe27b985d7146b21a03e889996c4d86b49",
+    "lib/bindings/xoauth2/examples/reuse_transport.xl": "dabac13aa3169b53ce6a1e227c68d2d7d0b50259641fcebcdfdbf177d0c1a7d4",
+    "lib/bindings/xoauth2/examples/wechat_profile.xl": "36eef9498f208b5ffd86645b2b15bd093d136f3d1c84278083eb8df6b3b4d11c",
+    "lib/bindings/xoauth2/include/xlang_xoauth2_client.h": "c2943bccafbfb5ea6cedb369bd14860f191aca3e16a7316146b0bf2efaea30f9",
+    "lib/bindings/xoauth2/include/xlang_xoauth2_transport.h": "26454aecc725462cc150cf466cc984b93c8e25ecf6e5b8922b9666fab229c412",
+    "lib/bindings/xoauth2/native/client.c": "60f6cd9c38fd40ccd5cc5c9405de092b2044fab6a6ebb1ed8926ff7167dedab5",
+    "lib/bindings/xoauth2/native/transport.c": "f649f5e2879da5dc93a1d6ab4c228c89fb9ed40fd022ad569c075897035791ed",
+    "lib/bindings/xoauth2/src/client.xl": "659cd77b413b0dad8704b8d0455e3e48fe2f2b5a716190fa82d190257d97ec2e",
+    "lib/bindings/xoauth2/src/transport.xl": "87cc6cc287655c660cf81b525adfec7537b5a0270e3bd5664cf3b74603a48087",
+    "lib/bindings/xoauth2/test/callback_form.xl": "8dfa6db0d7a8f4ebbdecc6121be245ca9d86655a769bb83555821693248644b5",
+    "lib/bindings/xoauth2/test/callback_reentry.xl": "2e253acf697c81b35e6dce9489f2978d735d4bc8384e8664a29eea6eb91225b4",
+    "lib/bindings/xoauth2/test/http_callback.xl": "f2674dc6db3d727b02e3f93fa322b81be0919a1ef51cc16a01bc97b38e6dbb2c",
+    "lib/bindings/xoauth2/test/transport_lifecycle.xl": "09a909646ea9b21e22f9d43ce374d5d29351566e4630760176fc45e02fbd33ab",
+    "lib/bindings/xoauth2/test/transport_loopback.xl": "27f344ae1b183bd60cc7f73ebab51fe90a283acf4a2c5ddda07fba27fdebe172",
+    "lib/bindings/xoauth2/test/transport_oom.xl": "645dbc05eecb34e332262bb3a754f7ff91a11eb43c5a778a534df172c4793f18",
+    "lib/bindings/xoauth2/xlang.package.json": "1ea090a5509997cc5016faebb54ca107be1121cf64cdd48bcbb1c6176265b85f",
+    "tools/check_xoauth2.py": "b890349d39662202f6d715a093a11e3212cfcefb5d80aafba6b512a1f27cbc05",
+    "tools/check_xoauth2_bench.py": "56fb56c36a0cfd2eee2e9c338aaae2cd3c15fd1a9f13554df55083b2ad700434",
+    "tools/check_xoauth2_native.py": "c264f2af09d6156c5cb2a6b667e09fbb4b3fdca8928f145b552adbcff325506a",
+    "tools/stage_xoauth2_native.py": "f923940d7f339a3ea0535fd49f675e2dcbabbdff21fa033f96af816cd33a91ee",
+    "tools/test_stage_xoauth2_native.py": "a38f45b251bbc06cbda6cfdd2b4e28c41de0cab25602841e2a325623c609836d"
+  },
+  "evidenceRoot": "build/xrt25/oauth20",
+  "windows": {
+    "toolchain": {
+      "xl.exe": "e4ccf8b6e8613ca3a244d0081d2898dad5879594f44454100ce2e6ad20ab4545",
+      "xl.dll": "24240c2e301a78e1a65523e2debef0704ef3d9f6c22310a60092769aea1b17e5",
+      "xlc.dll": "094211f03e438e59e94731672a545361c6ca6dbca80b9167ab651f9736157ee6"
+    },
+    "source": {
+      "cases": 18,
+      "jit": 18,
+      "standalone": 18
+    },
+    "native": {
+      "cases": 19,
+      "jit": 56,
+      "standalone": 55
+    },
+    "providers": {
+      "dynamic": "720f446ff430e0e5d8d8ebcbebe4d74f40ff27d35ec28b1966147b8cd295461b",
+      "static": "9674278a459d55db223458371a25009c6da8bb2d5419b0b884bc51b876dc2738"
+    },
+    "shared": {
+      "callback_form": "170476082c0b98b477942d92fa0f04c2dcd7455462a2bd2b257b6e0fc87eb666",
+      "callback_reentry": "a5c30b35fc990f6ea87b9307a6e87b6182ba1cb051a2794a6579913ae8526b1b",
+      "http_callback": "f7e3cced73fbae31e4930d5cdd5767868bde23f01bf7604c95994d86b4b5104f",
+      "offline_utilities": "20fdb36235cc1459b3c67c0645aecc03b93fb6761549ecc590ace7cf147a48ab",
+      "preset_allocation_failures": "891aedec78b7bbc529f8d4bd0e9ffb54b874468ae05e7ee8de577d9f058d070a",
+      "preset_contract": "2b02fd2375234c3997264717e503ea9be67cfa97b082a393172a2c7a262332b0",
+      "transport_lifecycle": "9972859710929847fea0d787236f71549b99697f15b22788f6739e069f7d4d03",
+      "transport_loopback": "9a72220a0e93bf343ae5eaf02ffa5b863b634663e8ce5aa39f743c56c370b14d",
+      "transport_oom": "33e33953c8724a96511392ce8a55b93d9ba72eb4f9e23dc48c7ae5159af53d82"
+    },
+    "physicalUnloads": 18,
+    "loginJitAndAot": 2,
+    "additionalSourceChecks": [
+      "loopback_login",
+      "offline_utilities"
+    ],
+    "bench": {
+      "static": {
+        "config_init": {
+          "c": {
+            "medianWarmNsRange": [
+              12.715,
+              14.58
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              107.435,
+              139.115
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "custom_create_close": {
+          "c": {
+            "medianWarmNsRange": [
+              176.6,
+              233.96
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              4698.08,
+              12486.9
+            ],
+            "heapFor128": {
+              "allocations": [
+                384
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                384
+              ]
+            }
+          }
+        },
+        "github_reuse": {
+          "c": {
+            "medianWarmNsRange": [
+              51.575,
+              52.865
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              518.265,
+              932.725
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "microsoft_create_close": {
+          "c": {
+            "medianWarmNsRange": [
+              968.86,
+              2246.8
+            ],
+            "heapFor128": {
+              "allocations": [
+                384
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                384
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              5864.98,
+              15317.26
+            ],
+            "heapFor128": {
+              "allocations": [
+                896
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                896
+              ]
+            }
+          }
+        },
+        "cleanup_pending": {
+          "c": {
+            "medianWarmNsRange": [
+              79.01,
+              137.8
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              154.18,
+              248.2
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "callback_get": {
+          "c": {
+            "medianWarmNsRange": [
+              272.98,
+              641.9
+            ],
+            "heapFor128": {
+              "allocations": [
+                128
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                128
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              3312.52,
+              8060.1
+            ],
+            "heapFor128": {
+              "allocations": [
+                512
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                512
+              ]
+            }
+          }
+        }
+      },
+      "dynamic": {
+        "config_init": {
+          "c": {
+            "medianWarmNsRange": [
+              13.73,
+              15.075
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              116.55,
+              140.86
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "custom_create_close": {
+          "c": {
+            "medianWarmNsRange": [
+              185.72,
+              245.52
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              4845.98,
+              12010.26
+            ],
+            "heapFor128": {
+              "allocations": [
+                384
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                384
+              ]
+            }
+          }
+        },
+        "github_reuse": {
+          "c": {
+            "medianWarmNsRange": [
+              48.075,
+              54.045
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              517.68,
+              870.425
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "microsoft_create_close": {
+          "c": {
+            "medianWarmNsRange": [
+              964.88,
+              2349.02
+            ],
+            "heapFor128": {
+              "allocations": [
+                384
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                384
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              5888.64,
+              15301.42
+            ],
+            "heapFor128": {
+              "allocations": [
+                896
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                896
+              ]
+            }
+          }
+        },
+        "cleanup_pending": {
+          "c": {
+            "medianWarmNsRange": [
+              78.84,
+              149.805
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              155.705,
+              264.19
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "callback_get": {
+          "c": {
+            "medianWarmNsRange": [
+              274.74,
+              684.84
+            ],
+            "heapFor128": {
+              "allocations": [
+                128
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                128
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              3255.64,
+              7933.5
+            ],
+            "heapFor128": {
+              "allocations": [
+                512
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                512
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "207110dccb0d54ce165a72a46497d4a00267fde07073e82d2fd4f7cfa6bd7f18",
+      "libxl.so": "5a81e30cc450ee56c99126f15de045373124dc11ef3aba3094957e6c9acc8dca"
+    },
+    "manifestSha256": "d5741d6cf429ad54e09a2ed36811acbb5fbf216b5844014428fc53b99c6cf557",
+    "auditSha256": "9b3c5de06e8fa5d6ebb9913274b6dbf73ce34a66aef682bd07d5e8ee19d2cf95",
+    "cases": {
+      "source/http_callback": "b694ade5bcf7e7764d253014f2c60adbd530755a2f64dd17bdcf24794acad417",
+      "source/callback_reentry": "2410dd8ce99557c689edb873f578aa71fab93da2610e81d235291e076b7420cb",
+      "source/callback_form": "4fcad0589e6d008bff19c4455f4d686db60ff0a3658a729c22f5f5c0158ab4cf",
+      "source/transport_lifecycle": "3974bc57c8aaf149eb9a03770ad8333856e33fc8bc0fbdeae99d3faf699360e6",
+      "source/transport_loopback": "b1b4cb2e411cfd81107da1cff6df43f382abf0c27bf5c17ddafd6f192d8f6698",
+      "source/preset_contract": "6d4704f4687ce312808f3cf68721dbe77a08dba7361af83c145b74cb4ede2303",
+      "source/transport_oom": "f18801fab7c8b215b86f8190ba0b2c2ad41075113ad931d00b23d492d8be2645",
+      "source/offline_utilities": "a7e32a382ff9af8d6f3a4428382298b271d39314ef16a6a939b974c9b524af7b",
+      "source/mock_provider": "1de2e8fe584a7ce49764c4df93d5250b504b54e3123c9614aa606575ec162b84",
+      "source/preset_allocation_failures": "59cd4590db6902f85e8e11580ba05fddf02a8cd9ed7a46cba3ae995ee048955c",
+      "source/wechat_profile": "0b1cb00a9bb9c860737b70fa45a3c8285add92a863fb2bd6f304fe5d5cb88cbb",
+      "source/borrow_engine": "fdc2ee36fa5cc577dc2b800b6e3c987b2c7bdafac8db9d6142f5eceed50ac9ce",
+      "source/reuse_transport": "28fbc6e22301981f3611791a14bd2d2bc2c8f989fa24788269d87c571ac75817",
+      "source/reset_client": "3f1686d03b91de5f68a5cea5bed76daf0149b2d49592bd79fa6c61b894abb054",
+      "source/prepare_pkce": "6b81aec87d3ed2ddb09fb94eb99be76ee85c9d0b2eaea691a5bc6d2f844969ce",
+      "source/select_provider": "9567fe038431f16938e5efbd9df84eb2a144c7c4d6fca0df519651780cf7f6ca",
+      "source/build_authorization_url": "4593d8a29a015e064c35edc45ed930d43b6bc6f49733e3804d1fe249778ba81a",
+      "native/http_callback": "09fbe519451994458c5b642176796d545690af18858fba3ffb1ea048dd049fca",
+      "native/callback_reentry": "b649cd0ddacf9ff07f3390d728fe04ef205f9584d64ea3d5d919cb38fdaab4da",
+      "source/preset_state": "dd971eb9f826bca321dd2e341e39f8cfc71726c3fd2b91c24c711dc21003a7f6",
+      "native/transport_lifecycle": "138cd70053f65754a68c202ae4d3e002ff91142cdd7baa076e85e440abaa8a57",
+      "native/callback_form": "b7b89577f3ecafe15033a39c46a7ea341cb6922c1bc942604952a29610795db1",
+      "native/transport_oom": "ff79804e68d1c67f2dc38058d349e3fb01b5ca16d342acfa4a5a5f84e057e5fe",
+      "native/preset_allocation_failures": "a25fbbd0f7da68aca10f0f5755b82c80f47fee77a4d832dfb087f920a0efbafb",
+      "native/transport_loopback": "b76b005031db1bcc14cbaffa04de0e5af846af653368f5f3c0789c73b278628e",
+      "native/preset_contract": "360c3d4f8ecf1d548221acab66bfeab54ebc1f2cbcdcb5721a9aa198b563ca32",
+      "native/mock_provider": "9082d6e81e94b2fff63fda05da1fd55fe1fdc22e9f703c772563e168de4ac36d",
+      "native/offline_utilities": "f97930344e017c539465a7b1aac2b0f22b82f1877d490e6a0d7939bd841ff2e0",
+      "native/wechat_profile": "e0cd40d9005cf3b8e3a50c02f5ef76ec0ee5137772476dfd578ea0a538705a93",
+      "native/select_provider": "b0c767097a46ac02215062aba7d430c5dabfec7543711e1ffb61f058b36c886c",
+      "native/reuse_transport": "14fb243162891937db49ee10c61aa017b9da0ca51807eb7819ab1593c511f2b2",
+      "native/borrow_engine": "9ffc3c8b942c9b11b211f2828fea428090c9631732b4b67ee84cababe90935c6",
+      "native/reset_client": "7a455d3363e8a09d000c1baa29e57f5372d8d734092dd829888d02d2a580127f",
+      "native/prepare_pkce": "c78b99d8d47f4a78082ac5a5698e062a48037823c69c903f903b59c935196baa",
+      "native/build_authorization_url": "f4a5f944146f3630e5f100d7a4dfe72610ab34cd8190022a5c17b8ed5753d873",
+      "native/native_binding_contract": "66b86f822147aeb5f8647aa1b6e950ad6ac893a89d4c78759a4791974db6c3ed",
+      "native/preset_state": "fad7fe9e18225452b6fe369ef905ed8ac807ffc11127f44f9b5046065e367b09"
+    },
+    "qualified": {
+      "jit": 74,
+      "standalone": 73
+    },
+    "loginSha256": "1c35ec272e524fab6d4ba0bdc91daffa79b79ca0b7b82e19c112cda172545323",
+    "shared": {
+      "http_callback": "eff4afc3874c44d750bfc48a01b3d2532bd61e212a0a9ca626a152f80a81bbe5",
+      "callback_reentry": "6a2b2bf4bdc0036e47c2ca76a144ad7c0fa9074d18c2f82e54caed7c64028a36",
+      "callback_form": "80106c303dc647f5fc6e25e318226d3c8d03c4c1217a4d972ecd67713a127bc1",
+      "transport_lifecycle": "6e13470e310d5094ffa743cdc9fbecc7d1b36023723ea6613b95c677443aab06",
+      "transport_oom": "90e918def44a8aed54458ea4ee34ec9a0f7f657cc0f155d55ef3415dd9813851",
+      "transport_loopback": "7772c7fc368135aac5ca15509229758e73cb237807f4abb67f5638c611969e63",
+      "preset_contract": "e2a961197b52acf547ec2a3ee616c7988c50b567c5bfa07421d6ae5c73449b2e",
+      "preset_allocation_failures": "e2634a06a407bd02c65dc30266d87df767ea29393a3880fbdc4cf61852e76fd5",
+      "offline_utilities": "b98d31e75d4a99ac96d27c9788e9b4a42d43086db357d758a93d9a1d350a55da"
+    },
+    "physicalUnloads": 18,
+    "bench": {
+      "static": {
+        "config_init": {
+          "c": {
+            "medianWarmNsRange": [
+              80.73,
+              96.76
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              1422.785,
+              1935.78
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "custom_create_close": {
+          "c": {
+            "medianWarmNsRange": [
+              2098.7,
+              2671.9
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              229303.54,
+              381576.32
+            ],
+            "heapFor128": {
+              "allocations": [
+                384
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                384
+              ]
+            }
+          }
+        },
+        "github_reuse": {
+          "c": {
+            "medianWarmNsRange": [
+              370.66,
+              396.16
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              16607.66,
+              21050.08
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "microsoft_create_close": {
+          "c": {
+            "medianWarmNsRange": [
+              29965.64,
+              50841.36
+            ],
+            "heapFor128": {
+              "allocations": [
+                384
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                384
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              271559.84,
+              463701.48
+            ],
+            "heapFor128": {
+              "allocations": [
+                896
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                896
+              ]
+            }
+          }
+        },
+        "cleanup_pending": {
+          "c": {
+            "medianWarmNsRange": [
+              4721.375,
+              7535.28
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              7502.765,
+              10904.92
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "callback_get": {
+          "c": {
+            "medianWarmNsRange": [
+              10309.58,
+              14271.28
+            ],
+            "heapFor128": {
+              "allocations": [
+                128
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                128
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              168013.04,
+              232804.08
+            ],
+            "heapFor128": {
+              "allocations": [
+                512
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                512
+              ]
+            }
+          }
+        }
+      },
+      "dynamic": {
+        "config_init": {
+          "c": {
+            "medianWarmNsRange": [
+              81.105,
+              102.47
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              1804.72,
+              2723.73
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "custom_create_close": {
+          "c": {
+            "medianWarmNsRange": [
+              1974.94,
+              3563.32
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              238940.34,
+              317037.7
+            ],
+            "heapFor128": {
+              "allocations": [
+                384
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                384
+              ]
+            }
+          }
+        },
+        "github_reuse": {
+          "c": {
+            "medianWarmNsRange": [
+              371.22,
+              439.66
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              15952.095,
+              21484.675
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "microsoft_create_close": {
+          "c": {
+            "medianWarmNsRange": [
+              28598.16,
+              53387.66
+            ],
+            "heapFor128": {
+              "allocations": [
+                384
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                384
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              284487.34,
+              419078.16
+            ],
+            "heapFor128": {
+              "allocations": [
+                896
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                896
+              ]
+            }
+          }
+        },
+        "cleanup_pending": {
+          "c": {
+            "medianWarmNsRange": [
+              5403.305,
+              7691.345
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              8036.855,
+              10785.615
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "callback_get": {
+          "c": {
+            "medianWarmNsRange": [
+              9802.76,
+              16000.8
+            ],
+            "heapFor128": {
+              "allocations": [
+                128
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                128
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              167032.66,
+              235329.12
+            ],
+            "heapFor128": {
+              "allocations": [
+                512
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                512
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "scope": [
+    "Private hosts only. Synthetic provider data and loopback HTTP/TLS, including local OpenID Connect fixtures. No live third-party account or external issuer.",
+    "Case totals exclude separate login checks and shared-module repetitions. Each static and dynamic shared library was called twice and physically unloaded.",
+    "Ranges cover warm medians from AOT and JIT with C-first and xlang-first orders. XRT heap counters exclude ordinary system allocations. Linux runs are under QEMU. No zero-overhead or release claim."
+  ],
+  "integration": {
+    "xlFiles": {
+      "examples": 631,
+      "test": 973,
+      "bench": 165,
+      "src": 164
+    },
+    "checkedExamples": 631,
+    "sampleJitAndStandalone": 25
+  },
+  "evidenceSha256": {
+    "handlers.py": "b4d5479a7771a0b63a2af6fd91a0f9486526c70d8b3b31c1081abad7ac10bf09",
+    "v2/bench/dynamic/aot-c-first.log": "e8927a0a1625e7ba2544a5f9c32aa506ee75d061095e3d3846bd2f71ee39aad3",
+    "v2/bench/dynamic/aot-xlang-first.log": "50eb0e64728c67897cb41e46fa391d366a5dfc745cbad8256e37906e0ef4b2a3",
+    "v2/bench/dynamic/jit-c-first.log": "abf4ef0ac255688e42c5ab76d5df64945c2bf153d350f11158fa1be634d567c6",
+    "v2/bench/dynamic/jit-xlang-first.log": "76b59559476d29fec3201df49b086cefc735cbbe33acd97f2fdf95a27521b04a",
+    "v2/bench/dynamic/summary.json": "f8a58c2e1441fcf25abe8f938bd320ed8b091e1267366c593b9064155507ebf9",
+    "v2/bench/static/aot-c-first.log": "a32bcf9a4dda1d68d135a545df6e649412eeb6b098fa5446ef9b833a673e425a",
+    "v2/bench/static/aot-xlang-first.log": "57526d2edf0d6a22091343bbd8a0792838393dd79d22b90b9c872fe743880e76",
+    "v2/bench/static/jit-c-first.log": "f5ead209454b9b92c8d4b3d1b7467660e0b763e4473bb4fa9f090eec258883ec",
+    "v2/bench/static/jit-xlang-first.log": "b34e8d3145a289e20824953fd77fc4183bdb57286c9ef87ccc49052ce63618ac",
+    "v2/bench/static/summary.json": "55d63af6e77802cf39e52558695058efe6368ed1bd8d267f0790223ce695016b",
+    "v2/final-examples.log": "2215ba9de79baa113931975dcd75bf801136ecd09d6a4fff4ed3c245bb5f5d20",
+    "v2/final-packages/report.json": "1af4f2915bb83e6f85fa64dc28a01d42865b03c144c0c5d5521d803667aa122a",
+    "v2/final-samples/report.json": "ea908565190207a77bd2fbcf669ec2e08439e2d6f4c72d2a05692e10cbf40504",
+    "v2/final-samples.log": "ee33b7a4c55fb357f23f0acc6de02248cc4b9301f3c746350f4e1582dc352db9",
+    "v2/linux/boot.py": "4df2ef4e8820398f623919a5aa7efbce65639f23bae2763a97f1af968f1b3aba",
+    "v2/linux/image.py": "1ce6c0b528234c43baf87683e8d56bde257dcf8d65db57b4308888eaa2f40674",
+    "v2/linux/qualify.py": "336bd3f0df77b238292d6c49919fed4c102478bf437ace478a16e58d0984db0f",
+    "v2/linux/vm.log": "01b69e4d6a4d2dc0ad64ae6535be1cf814d4efa53da00f14b349a96c6868f4d7",
+    "v2/loopback/checks.json": "78e1c097cf9c14518fa32258f9ab7c10af7f39bc62b47e98755d9733ac2691e8",
+    "v2/native/loopback/report.json": "2d277585a08e6d2e55dd34591966c802bb182f7022e160533ee42301951dedbc",
+    "v2/native/report.json": "efe546943e6dfcb8912af4e1b2721fcc996da3174996fe1f81b336b93f4862c1",
+    "v2/native/shared-callback_form/report.json": "170476082c0b98b477942d92fa0f04c2dcd7455462a2bd2b257b6e0fc87eb666",
+    "v2/native/shared-callback_reentry/report.json": "a5c30b35fc990f6ea87b9307a6e87b6182ba1cb051a2794a6579913ae8526b1b",
+    "v2/native/shared-http_callback/report.json": "f7e3cced73fbae31e4930d5cdd5767868bde23f01bf7604c95994d86b4b5104f",
+    "v2/native/shared-offline_utilities/report.json": "20fdb36235cc1459b3c67c0645aecc03b93fb6761549ecc590ace7cf147a48ab",
+    "v2/native/shared-preset_allocation_failures/report.json": "891aedec78b7bbc529f8d4bd0e9ffb54b874468ae05e7ee8de577d9f058d070a",
+    "v2/native/shared-preset_contract/report.json": "2b02fd2375234c3997264717e503ea9be67cfa97b082a393172a2c7a262332b0",
+    "v2/native/shared-transport_lifecycle/report.json": "9972859710929847fea0d787236f71549b99697f15b22788f6739e069f7d4d03",
+    "v2/native/shared-transport_loopback/report.json": "9a72220a0e93bf343ae5eaf02ffa5b863b634663e8ce5aa39f743c56c370b14d",
+    "v2/native/shared-transport_oom/report.json": "33e33953c8724a96511392ce8a55b93d9ba72eb4f9e23dc48c7ae5159af53d82",
+    "v2/source/report.json": "9cf35a1a04e88f6e000a3149c616085cabf6ab91efb07832fa2f532ce121029c",
+    "v2/stage/audit/report.json": "32758f7e909394c83279e9d99984f334fc0de03e39989be055086e58d0d65ee9",
+    "v2-bench-dynamic.log": "e6734490d906805f818b18d8dbe64398974a9257cdd8d6f3c838632d11e20305",
+    "v2-bench-static.log": "e6734490d906805f818b18d8dbe64398974a9257cdd8d6f3c838632d11e20305",
+    "v2-loopback.log": "1e22df9b4c1b04d546f4a1879ec4cff078f6b76aee19b9644eb55af35b2e2151",
+    "v2-native.log": "92766f9026d37c1bbe62f94eb9f61a59a3f3b7692ff4adc9cf3190674527066e",
+    "v2-source.log": "4e666a332555b0d0efb5be3ac31632d8c538808cf6f37f072e407c798aac5501",
+    "v2-stage.log": "ea3d08e0a931e6da8a409a0052aee8b59bc2a6a149bc201a0245f20ca8364ed7"
+  },
+  "xlFiles": {
+    "examples": 8,
+    "test": 12,
+    "bench": 1,
+    "src": 3
+  }
+}

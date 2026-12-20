@@ -1,0 +1,45 @@
+import xoauth2 as oauth
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+// 让上游分配失败，确认借用的引擎可以正常退役。
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto http = oauth.newTransport()
+    try
+        for i in range(2)
+            bool failed = false
+            assert failAfter(uint64(0))
+            try
+                if i == 0 then
+                    http.open(engine, 15000)
+                else
+                    http.init(engine, 15000)
+                end
+            catch Error
+                failed = failureTriggered()
+            finally
+                clearFailure()
+            end
+            assert failed
+            assert http.cleanup()
+            if i == 0 then
+                http.open(engine, 15000)
+                assert http.cleanup()
+            end
+        end
+        http.init(engine, 15000)
+        assert http.release()
+    finally
+        http.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+    auto ok, pending = oauth.cleanupPending(15000)
+    assert ok and pending == 0
+    println("xoauth2 transport allocation rollback and retry passed")
+    return 0
+end

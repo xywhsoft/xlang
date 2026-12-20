@@ -5,6 +5,7 @@
 #include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #ifdef _WIN32
 #include <windows.h>
 #else
@@ -33,6 +34,21 @@ uint64 xoauth2BenchFrequency(void)
 #else
     return UINT64_C(1000000000);
 #endif
+}
+
+static bool localResponse(const char* method, const char* url, const char* body, const char* authorization,
+                          char** response, int* status, void* context)
+{
+    (void)method;
+    (void)url;
+    (void)body;
+    (void)authorization;
+    (void)context;
+    *response = xrtMalloc(3);
+    if (!*response) return false;
+    memcpy(*response, "ok", 3);
+    *status = 200;
+    return true;
 }
 
 int64 xoauth2BenchReference(int workload, int count, xoauth2client* reusable)
@@ -78,6 +94,23 @@ int64 xoauth2BenchReference(int workload, int count, xoauth2client* reusable)
             sum++;
         }
         break;
+    case 4:
+        for (int i = 0; i < count; ++i) {
+            size_t pending = 0;
+            if (xoauth2HttpXrtCleanupPending(0, &pending) && pending == 0) sum++;
+        }
+        break;
+    case 5: {
+        xoauth2client client = {0};
+        client.Config.Http = localResponse;
+        for (int i = 0; i < count; ++i) {
+            int status = 0;
+            char* data = xoauth2HttpGet(&client, "https://example.invalid/bench", NULL, &status);
+            if (status == 200 && data && !strcmp(data, "ok")) sum++;
+            xrtFree(data);
+        }
+        break;
+    }
     default:
         abort();
     }

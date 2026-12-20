@@ -11,6 +11,29 @@ extern "C" {
 extern const XL6_ForeignViewDescriptorV1 xl6Xoauth2ClientPolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6Xoauth2TokenPolicy;
 
+typedef struct XL6Xoauth2ClientScope { bool admitted; } XL6Xoauth2ClientScope;
+
+typedef struct XL6Xoauth2HttpRequest {
+    const char* method;
+    const char* url;
+    const char* body;
+    const char* authorization;
+    char* response;
+    int status;
+} XL6Xoauth2HttpRequest;
+
+typedef struct XL6Xoauth2HttpOwner {
+    xrtownershipref reference;
+    bool (*Hold)(const void*);
+    bool (*Drop)(const void*);
+} XL6Xoauth2HttpOwner;
+typedef void (*XL6Xoauth2HttpHandler)(XL6Xoauth2HttpRequest*, void*);
+
+bool xl6Xoauth2UseHttp(xoauth2client* client, XL6Xoauth2HttpHandler handler, void* data,
+    const XL6Xoauth2HttpOwner* owner);
+bool xl6Xoauth2StopHttp(xoauth2client* client);
+bool xl6Xoauth2Reply(XL6Xoauth2HttpRequest* request, int status, xstrview body);
+
 typedef struct XL6Xoauth2Preset {
     const char* id;
     const char* secret;

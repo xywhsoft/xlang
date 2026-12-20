@@ -1,0 +1,19 @@
+import xoauth2 as oauth
+
+// 创建独立传输并复用外壳，整个过程不会发出网络请求。
+func main(...) as int
+    auto transport = oauth.newTransport()
+    try
+        transport.open(15000)
+        assert transport.cleanup()
+        transport.init(15000)
+        transport.unit()
+        assert transport.cleanup()
+        assert transport.release()
+    finally
+        transport.close()
+    end
+    auto ready, remaining = oauth.cleanupPending(15000)
+    println(ready, remaining)
+    return 0
+end

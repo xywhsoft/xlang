@@ -1,0 +1,41 @@
+import "xoauth2" as oauth
+
+// 使用回调在内存里检查表单编码，不发送网络请求。
+func main(...) as int
+    auto client = oauth.createClient("https://example.invalid/authorize", "https://example.invalid/token", "local id", "http://127.0.0.1/return")
+    try
+        auto calls = AtomicInt32()
+        client.useHttp(func(oauth.HttpRequest request)
+            assert request.method == "POST" and request.url == "https://example.invalid/token"
+            assert request.authorization == null
+            string? body = request.body
+            if body == null then throw RuntimeError "Expected form" end
+            assert string.contains(body, "grant_type=refresh_token")
+            assert string.contains(body, "refresh_token=local%2Bdata")
+            calls.fetchAdd(1)
+            assert request.reply(200, "{\"access_token\":\"fixture\",\"token_type\":\"Bearer\",\"expires_in\":60}")
+        end)
+        auto token = client.refresh("local+data")
+        try
+            assert token.accessToken == "fixture" and calls.load() == 1
+        finally
+            token.close()
+        end
+        client.useHttp(func(oauth.HttpRequest request)
+            assert request.reply(200, "discard this reply")
+            throw RuntimeError "local transport interrupted"
+        end)
+        bool caught = false
+        try
+            auto ignored, status = client.httpGet("https://example.invalid/profile")
+        catch Error failure
+            caught = failure.message == "local transport interrupted"
+        end
+        assert caught
+        client.stopHttp()
+    finally
+        client.close()
+    end
+    println("xoauth2 callback form and exception propagation passed")
+    return 0
+end

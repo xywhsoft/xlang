@@ -4,7 +4,7 @@
 
 ## 从本地练习开始
 
-四个示例都可离线运行。只在本地构造 URL，不打开浏览器，不需要服务商账号。
+八个示例都可离线运行。前四个只构造 URL 和配置，后四个练习网络引擎的生命周期和自定义响应。均无需服务商账号。
 
 | 顺序 | 示例 | 练习与预期结果 |
 | --- | --- | --- |
@@ -12,8 +12,12 @@
 | 2 | [选择预设](examples/select_provider.xl) | 从空客户端开始，使用 GitHub 预设，核对端点和客户端标识。输出 `GitHub authorization URL prepared locally` |
 | 3 | [自定义端点](examples/build_authorization_url.xl) | 配置 scope 与 nonce，检查请求参数。输出 `Authorization URL includes PKCE, state and nonce` |
 | 4 | [清理后重配](examples/reset_client.xl) | 先使用带租户的 Microsoft 预设，再切换到自定义端点，观察 nonce 的变化。输出 `Client reset and configured for a new provider` |
+| 5 | [复用传输外壳](examples/reuse_transport.xl) | 清理、重新初始化并检查挂起队列。输出 `true 0` |
+| 6 | [借用网络引擎](examples/borrow_engine.xl) | 关闭传输后仍能用原引擎创建本地监听器。输出 `true` |
+| 7 | [自定义 HTTP 回调](examples/mock_provider.xl) | 在内存中返回用户资料。输出 `local` |
+| 8 | [读取模拟微信资料](examples/wechat_profile.xl) | 解析登录状态，交换本地模拟令牌并读取昵称。输出 `Local` |
 
-从仓库根目录运行第二课，替换文件名即可练习其他三课。
+从仓库根目录运行第二课，替换文件名即可练习其他课程。
 
 ```powershell
 $env:XLANG_PACKAGE_PATH = (Resolve-Path lib/bindings).Path
@@ -40,12 +44,25 @@ XLANG_PACKAGE_PATH="$PWD/lib/bindings" release/linux_x64/xl run lib/bindings/xoa
 | `xoauth2UseCustom`、`xoauth2ClientUnit` | `createClient`、`Client.useCustom`、`Client.unit` 与 `Client.close` |
 | `xoauth2BeginLogin`、`xoauth2CompleteLogin`、`xoauth2NonceConsume`、`xoauth2Refresh` | 回环测试覆盖授权 URL、状态消费、令牌交换、nonce 和刷新 |
 | `xoauth2TokenFree`、`xoauth2TokenExpiring` | `Token.close` 和 `Token.expiring` |
-| `xoauth2HttpGet`、`xoauth2GetUserInfo`、`xoauth2GetWechatUserInfo` | 通用 GET 和 Bearer 用户资料已跑通。微信分支待验收 |
-| `xoauth2HttpXrtCreate`、`xoauth2HttpXrtCleanup`、`xoauth2HttpXrtDestroy`、`xoauth2HttpXrt` | 由客户端的直接 HTTP 传输托管。独立传输对象和回调收发调用待接入 |
+| `xoauth2HttpGet`、`xoauth2GetUserInfo`、`xoauth2GetWechatUserInfo` | 本地验证通用 GET、Bearer 用户资料和微信模拟响应 |
+| `xoauth2HttpXrtCreate`、`xoauth2HttpXrtCleanup`、`xoauth2HttpXrtDestroy`、`xoauth2HttpXrt` | 独立传输的 `open`、`cleanup`、`release`、`request`，也可用客户端托管的直接 HTTP 传输 |
 | `xoauth2UseGithub`、`xoauth2UseGoogle`、`xoauth2UseWechat`、`xoauth2UseMicrosoft` | 四种预设均通过本地 URL 测试。真实服务商互通待验收 |
-| `xoauth2HttpXrtInit`、`xoauth2HttpXrtUnit`、`xoauth2HttpXrtCleanupPending` | 借用引擎、分离退场和挂起队列待接入 |
+| `xoauth2HttpXrtInit`、`xoauth2HttpXrtUnit`、`xoauth2HttpXrtCleanupPending` | 独立传输的 `init`、`unit` 和模块函数 `cleanupPending` |
 
-`Config` 映射 14 个原生字段。`Token` 的九个字段直接映射原生字段。构建检查 27 个公开函数、回调签名、结构布局和 14 个常量，隐藏 11 个内部函数。独立传输、语言回调、真实 HTTPS 信任与微信用户资料仍需专门验收。
+`Config` 映射 14 个原生字段。`Token` 的九个字段直接映射原生字段。构建检查 27 个公开函数、回调签名、结构布局和 14 个常量，隐藏 11 个内部函数。真实 HTTPS 服务商和微信在线互通仍待单独验收。
+
+## 独立 HTTP 传输
+
+1. 用 `newTransport()` 创建由 xlang 托管的空对象，再调用 `open(timeoutMs)` 创建原生传输。传入 `open(engine, timeoutMs)` 可借用已经启动的引擎。两种形式都可以在超时参数前传 PEM 信任证书。不传时使用系统信任库，超时为零时使用上游默认值。
+2. `request(method, url, body, authorization)` 返回正文和 HTTP 状态码，后两个参数可省略。正文采用上游以零字节结尾的文本接口，不能用来收发含零字节的二进制数据。非成功状态仍返回给调用者。[回环测试](test/transport_loopback.xl)演示空响应和带状态码的错误正文。
+3. `cleanup()` 返回成功后可以用 `init(...)` 重新初始化同一个外壳。`unit()` 不报告清理结果，复用前仍需调用 `cleanup()` 确认。`release()` 成功后可再调用 `open`。初始化或清理失败后应重试清理，不再发请求。借用结束后引擎仍由应用负责。
+4. 最终在 `finally` 中调用 `close()`。停止发起新请求并关闭已交付对象后，可用 `cleanupPending(timeoutMs)` 获取上游构造失败后尚未退役的对象数。返回 `false` 时保留运行环境并稍后重试。该队列不负责已交付对象。
+
+## 自定义 HTTP 回调
+
+客户端配置好端点后调用 `useHttp`。客户端保留处理函数，直到替换、`stopHttp()`、重配、`unit()` 或关闭。按需读取请求方法、地址、正文和授权字段，不要记录敏感值。请求只在本次同步回调中有效。用 `reply(status, text)` 提交一次响应并检查返回值。状态码范围为 100 到 599，正文不能包含零字节。
+
+未回复会导致请求失败。回复后抛出异常会丢弃回复并将错误传给调用者。回调期间不能再次对同一客户端发请求或修改配置，若调用 `close()`，正在执行的调用结束后才回收资源。参见[回调替换](test/http_callback.xl)、[表单和异常](test/callback_form.xl)、[回调重入](test/callback_reentry.xl)。
 
 ## 验证
 

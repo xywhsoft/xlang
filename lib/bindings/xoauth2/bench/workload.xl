@@ -24,12 +24,22 @@ func language(c_int workload, c_int count, xoauth2.Client reusable, string id, s
             reusable.useGithub(id, null, redirect)
             sum += 1
         end
-    else
+    elseif workload == 3 then
         for unused in range(int(count))
             auto client = xoauth2.createClient()
             client.useMicrosoft(id, null, redirect)
             client.close()
             sum += 1
+        end
+    elseif workload == 4 then
+        for unused in range(int(count))
+            auto done, pending = xoauth2.cleanupPending()
+            if done and pending == 0 then sum += 1 end
+        end
+    else
+        for unused in range(int(count))
+            auto data, status = reusable.httpGet("https://example.invalid/bench")
+            if status == 200 and data == b"ok" then sum += 1 end
         end
     end
     return sum
@@ -57,11 +67,16 @@ func main(...) as int
     string auth = "https://id.example.test/auth"
     string token = "https://id.example.test/token"
     auto reusable = xoauth2.createClient()
-    for workload in range(4)
+    for workload in range(6)
+        if workload == 5 then
+            reusable.useHttp(func(xoauth2.HttpRequest request)
+                assert request.reply(200, "ok")
+            end)
+        end
         c_int kind = c_int(workload)
         sample(kind, initial, 1, reusable, id, redirect, auth, token, -1)
         sample(kind, c_int(1 - initial), 1, reusable, id, redirect, auth, token, -1)
-        c_int count = c_int(workload == 0 or workload == 2 ? 20000 : 5000)
+        c_int count = c_int(workload == 0 or workload == 2 or workload == 4 ? 20000 : 5000)
         for trial in range(7)
             c_int first = c_int((trial + initial) % 2)
             sample(kind, first, count, reusable, id, redirect, auth, token, trial)

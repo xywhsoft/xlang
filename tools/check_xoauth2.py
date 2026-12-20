@@ -19,6 +19,10 @@ FIXTURES = BINDINGS / "xjwt/test/fixtures"
 BASELINE = ROOT / "dev/extlibs/xrt-integration/upstream.json"
 
 EXAMPLES = {
+    "mock_provider": "local",
+    "wechat_profile": "Local",
+    "reuse_transport": "true 0",
+    "borrow_engine": "true",
     "select_provider": "GitHub authorization URL prepared locally",
     "reset_client": "Client reset and configured for a new provider",
     "prepare_pkce": "PKCE S256 pair prepared",

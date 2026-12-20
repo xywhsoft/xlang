@@ -1,0 +1,20 @@
+import "xoauth2" as oauth
+
+// 用内存回调返回固定数据，观察客户端如何发起请求并解析用户资料。
+func main(...) as int
+    auto client = oauth.createClient()
+    try
+        client.useGithub("demo", null, "http://127.0.0.1/callback")
+        client.useHttp(func(oauth.HttpRequest request)
+            assert request.method == "GET"
+            assert request.url == "https://api.github.com/user"
+            assert request.reply(200, "{\"name\":\"local\"}")
+        end)
+        auto profile = client.getUserInfo("fixture")
+        println(profile["name"])
+        client.stopHttp()
+    finally
+        client.close()
+    end
+    return 0
+end

@@ -8,15 +8,18 @@
     "kind": "source",
     "cSources": [
       "native/xoauth2.c",
-      "native/client.c"
+      "native/client.c",
+      "native/transport.c"
     ],
     "xlSources": [
       "src/xoauth2.xl",
-      "src/client.xl"
+      "src/client.xl",
+      "src/transport.xl"
     ],
     "includeDirs": [
       "include"
     ],
+    "runtimeSymbols": ["xl6ForeignNetClientVisitV1", "xl6ErrorScopeBegin", "xl6ErrorScopeEnd"],
     "xrtModules": [
       "XRT_MODULE_CORE",
       "XRT_MODULE_ATOMIC",

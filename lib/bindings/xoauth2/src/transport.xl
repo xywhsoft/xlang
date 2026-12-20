@@ -1,0 +1,20 @@
+export extern "XL6Xoauth2Transport*" class HttpTransport @header("xlang_xoauth2_transport.h") @lifetime("owned") @policy("xl6Xoauth2TransportPolicy")
+    native point handle
+    extern "xl6Xoauth2TransportCreate" @no_raise @c_null(1,"const char*") @c_result("bool_status") func open(int64 timeoutMs=0)
+    extern "xl6Xoauth2TransportCreateWithCa" @no_raise @c_cstr(0) @c_result("bool_status") func open(string caPem, int64 timeoutMs=0)
+    extern "xl6Xoauth2TransportCreateOn" @no_raise @c_null(2,"const char*") @c_result("bool_status") func open(NetEngine engine, int64 timeoutMs=0)
+    extern "xl6Xoauth2TransportCreateOnWithCa" @no_raise @c_cstr(1) @c_result("bool_status") func open(NetEngine engine, string caPem, int64 timeoutMs=0)
+    extern "xl6Xoauth2TransportInit" @no_raise @c_null(1,"const char*") @c_result("bool_status") func init(int64 timeoutMs=0)
+    extern "xl6Xoauth2TransportInitWithCa" @no_raise @c_cstr(0) @c_result("bool_status") func init(string caPem, int64 timeoutMs=0)
+    extern "xl6Xoauth2TransportInitOn" @no_raise @c_null(2,"const char*") @c_result("bool_status") func init(NetEngine engine, int64 timeoutMs=0)
+    extern "xl6Xoauth2TransportInitOnWithCa" @no_raise @c_cstr(1) @c_result("bool_status") func init(NetEngine engine, string caPem, int64 timeoutMs=0)
+    extern "xl6Xoauth2TransportRequest" @no_raise @c_pack(1,"XL6Xoauth2Request",0,4) @c_pack_field(1,"method",0,"c_string") @c_pack_field(1,"url",1,"c_string") @c_pack_field(1,"body",2,"c_string") @c_pack_field(1,"authorization",3,"c_string") @c_output_bytes(2,3,"char*","size_t","xrt",0,4) func request(string method, string url, string? body=null, string? authorization=null) as (bytes,c_int)
+    extern "xl6Xoauth2TransportUnit" @no_raise func unit()
+    extern "xl6Xoauth2TransportCleanup" @no_raise func cleanup() as bool
+    extern "xl6Xoauth2TransportDestroy" @no_raise func release() as bool
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xl6Xoauth2RollbackTransport" @header("xlang_xoauth2_transport.h") @no_raise @nonblocking @c_result("local_drop") func rollbackTransport(HttpTransport value)
+export extern "xl6Xoauth2NewTransport" @header("xlang_xoauth2_transport.h") @no_raise @c_result("owned_view") @factory(0,0,rollbackTransport) func newTransport() as HttpTransport
+export extern "xl6Xoauth2TransportPending" @header("xlang_xoauth2_transport.h") @no_raise @c_outputs(1,2) func cleanupPending(int64 timeoutMs=0) as (bool,c_size)
