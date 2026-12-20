@@ -226,6 +226,8 @@ def offline_cases(root, selected=None):
 def fixtures(folder, stem):
     if folder.name == 'jieba':
         yield 'JIEBA_DICT', folder / 'resources'
+        if stem == 'ticket_keywords':
+            yield None, folder / 'examples/ticket.idf'
     if folder.name == 'pdf' and stem == 'embed_font':
         yield 'PDF_FONT_FIXTURE', folder / 'resources/OpenSans-Regular.ttf'
     if folder.name == 'freetype':
@@ -268,6 +270,13 @@ def run_offline(cli, root, timeout, selected=None):
             aot = base_env.copy()
             aot['PATH' if os.name == 'nt' else 'LD_LIBRARY_PATH'] = str(work)
             for key, path in fixtures(folder, stem):
+                if key is None:
+                    # Preserve the relative location of files opened by the
+                    # example alongside an existing resource directory.
+                    target = work / path.relative_to(folder)
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(path, target)
+                    continue
                 jit['XLANG_' + key] = str(path)
                 target = work / path.name
                 if path.is_dir():
