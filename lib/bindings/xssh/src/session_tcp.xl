@@ -1,0 +1,62 @@
+export extern "XL6SshSessionTcpPacket" struct SessionTcpPacket @header("xlang_xssh_session_tcp.h")
+    PacketView Transport
+    SessionPacket Session
+end
+
+extern "xl6SshSessionTcpDrop" @header("xlang_xssh_session_tcp.h") @no_raise func _dropSessionTcp(SessionTcp value)
+
+export extern "XL6SshSessionTcp*" class SessionTcp @header("xlang_xssh_session_tcp.h") @lifetime("owned") @policy("xl6SshSessionTcpPolicy") @scope("XL6SshSessionTcpScope")
+    native point handle
+    static extern "xl6SshSessionTcpConfigInit" @no_raise @c_outputs(1,2) func configInit(c_uint role) as (bool, TransportTcpConfig)
+    static extern "xl6SshSessionTcpInit" @no_raise @c_ref(0) @c_ref(1) @c_result("owned_view") @factory(5,0,_dropSessionTcp) func init(TransportTcpConfig config, ChannelsConfig channels, c_double timerSeconds, c_size inputLimit=0, c_size globalReplies=32) as SessionTcp
+    static extern "xl6SshSessionTcpConfig" @no_raise @c_ref(0) @c_result("owned_view") @factory(4,0,_dropSessionTcp) func init(TransportTcpConfig config, c_double timerSeconds, c_size inputLimit=0, c_size globalReplies=32) as SessionTcp
+    static extern "xl6SshSessionTcpDefault" @no_raise @c_result("owned_view") @factory(4,0,_dropSessionTcp) func init(c_uint role, c_double timerSeconds, c_size inputLimit=0, c_size globalReplies=32) as SessionTcp
+    extern "xl6SshSessionTcpClear" @no_raise func clear()
+    extern "xl6SshSessionTcpPhase" @no_raise func phase() as c_uint
+    extern "xl6SshSessionTcpAction" @no_raise func action() as c_uint
+    extern "xl6SshSessionTcpTransport" @no_raise func rekeyRequest() as bool
+    extern "xl6SshSessionTcpTransportConst" @no_raise @c_output(1) func snapshot() as TransportState
+    extern "xl6SshSessionTcpCore" @no_raise @c_sync_callback(0,-1,0,"last","xlang_xssh_session_core.h") func withKex(func(KexSessionRef) as bool visit) as bool
+    extern "xl6SshSessionTcpCoreConst" @no_raise @c_sync_callback(0,-1,0,"last","xlang_xssh_session_core.h") func inspectKex(func(KexSessionView) as bool inspect) as bool
+    extern "xl6SshSessionTcpKexBegin" @no_raise @c_bytes_view(0) func kexBegin(bytes serverHostKey) as c_int
+    extern "xl6SshSessionTcpKexBeginWithPrivate" @no_raise @c_bytes_view(0) @c_span(1,"const void*","size_t") func kexBeginWithPrivate(bytes serverHostKey, Buffer privateKey) as c_int
+    extern "xl6SshSessionTcpAuthBegin" @no_raise @c_ref(0) func authBegin(AuthGuardPolicy policy, c_double timerSeconds) as c_int
+    extern "xl6SshSessionTcpAuthDefault" @no_raise func authBegin(c_double timerSeconds) as c_int
+    extern "xl6SshSessionTcpAuth" @no_raise @c_outputs(-1,2) func checkAuth(c_double timerSeconds) as (c_int, c_uint)
+    extern "xl6SshSessionTcpAuthConst" @no_raise @c_outputs(-1,1) func authBudget() as (c_int, AuthGuardState)
+    extern "xl6SshSessionTcpAuthEvent" @no_raise func authEvent() as c_uint
+    extern "xl6SshSessionTcpConnectionConst" @no_raise get connected() as bool
+    extern "xl6SshSessionTcpConnection" @no_raise @c_outputs(-1,1) func openChannel() as (c_int, c_uint)
+    extern "xl6SshSessionTcpAccept" @no_raise @c_ref(0) @c_outputs(-1,2) func acceptChannel(ConnectionPacket packet) as (c_int, c_uint)
+    extern "xl6SshSessionTcpLookup" @no_raise @c_outputs(2,3) func lookup(c_uint local) as (bool, ChannelInfo)
+    extern "xl6SshSessionTcpCount" @no_raise get count() as c_size
+    extern "xl6SshSessionTcpReplyCount" @no_raise get globalReplyCount() as c_size
+    extern "xl6SshSessionTcpReserve" @no_raise func reserveReplies(c_uint local, c_size capacity) as c_int
+    extern "xl6SshSessionTcpConsume" @no_raise func consume(c_uint local, c_uint amount) as c_int
+    extern "xl6SshSessionTcpRemove" @no_raise func removeChannel(c_uint local) as c_int
+    extern "xl6SshSessionTcpDiscard" @no_raise func discardOpening(c_uint local) as c_int
+    extern "xl6SshSessionTcpReadPending" @no_raise get readPending() as c_uint
+    extern "xl6SshSessionTcpWritePending" @no_raise get writePending() as c_uint
+    extern "xl6SshSessionTcpInputSize" @no_raise get inputSize() as c_size
+    extern "xl6SshSessionTcpInputLimit" @no_raise get inputLimit() as c_size
+    extern "xl6SshSessionTcpIdentificationWritePrepare" @no_raise @c_text_view(0) func identificationWritePrepare(string version) as c_int
+    extern "xl6SshSessionTcpIdentificationReadPrepare" @no_raise @c_outputs(-1,1) func identificationReadPrepare() as (c_int, WireRange)
+    extern "xl6SshSessionTcpFeedAll" @no_raise @c_span(0,"const void*","size_t") func feed(bytes input) as c_int
+    extern "xl6SshSessionTcpWritePrepareAll" @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,6) func writePrepare(bytes input, c_double timerSeconds, int64 local=-1, uint64 token=0) as (c_int, c_uint)
+    extern "xl6SshSessionTcpFeed" @no_raise @c_span(0,"const void*","size_t") @c_ref(1) func feed(bytes input, WireRange range) as c_int
+    extern "xl6SshSessionTcpWritePrepare" @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,7) func writePrepare(bytes input, WireRange range, c_double timerSeconds, int64 local=-1, uint64 token=0) as (c_int, c_uint)
+    extern "xl6SshSessionTcpFeedAll" @no_raise @c_span(0,"const void*","size_t") func feed(Buffer input) as c_int
+    extern "xl6SshSessionTcpWritePrepareAll" @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,6) func writePrepare(Buffer input, c_double timerSeconds, int64 local=-1, uint64 token=0) as (c_int, c_uint)
+    extern "xl6SshSessionTcpFeed" @no_raise @c_span(0,"const void*","size_t") @c_ref(1) func feed(Buffer input, WireRange range) as c_int
+    extern "xl6SshSessionTcpWritePrepare" @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,7) func writePrepare(Buffer input, WireRange range, c_double timerSeconds, int64 local=-1, uint64 token=0) as (c_int, c_uint)
+    extern "xl6SshSessionTcpWritePrepareWithPadding" @no_raise @c_bytes_view(0) @c_sync_callback(2,-1,0,"last","xlang_xssh_packet.h") @c_outputs(-1,7) func writePrepareWithPadding(bytes input, c_double timerSeconds, func(Padding) as bool padding, int64 local=-1, uint64 token=0) as (c_int, c_uint)
+    extern "xl6SshSessionTcpWriteSubmit" @no_raise @c_outputs(-1,3) func writeSubmit(TcpStream stream, c_double timerSeconds) as (c_int, c_uint)
+    extern "xl6SshSessionTcpWriteAbort" @no_raise func writeAbort() as c_int
+    extern "xl6SshSessionTcpWriteSize" @no_raise get writeSize() as c_size
+    extern "xl6SshSessionTcpReadInspect" @no_raise @c_outputs(-1,1) func readInspect() as (c_int, PacketNeed)
+    extern "xl6SshSessionTcpReadPrepare" @no_raise @c_outputs(-1,2) func readPrepare(c_double timerSeconds) as (c_int, SessionTcpPacket)
+    extern "xl6SshSessionTcpCopyInput" @no_raise @c_span(0,"void*","size_t") @c_ref(1) @c_outputs(-1,4) func copyInput(Buffer output, WireRange range) as (c_int, c_size)
+    extern "xl6SshSessionTcpReadCommit" @no_raise @c_outputs(-1,2) func readCommit(c_double timerSeconds) as (c_int, c_uint)
+    extern "xl6SshSessionTcpReadAbort" @no_raise func readAbort() as c_int
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

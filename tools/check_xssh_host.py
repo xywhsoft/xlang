@@ -21,7 +21,8 @@ CASES = {name: f"xssh upstream {name} checks passed" for name in (
     "hostkey", "hostkey_ed25519", "key_text", "fingerprint", "known_host", "known_host_hash", "known_host_db",
     "kex_ecdh", "kex_sha256", "kex_curve25519", "kex_curve25519_random", "kex_session", "kex_session_random", "kex_exchange", "kex_exchange_random", "auth_message", "auth_keyboard", "auth_guard",
     "auth_password", "auth_publickey", "auth_hostbased", "auth_session", "forward_message", "connection_session",
-    "session_core", "session_core_random", "transport_tcp", "transport_tcp_random")}
+    "session_core", "session_core_random", "transport_tcp", "transport_tcp_random",
+    "session_tcp", "session_tcp_random")}
 
 # The upstream fixture prints its native x64 layout and default capacity.
 CASES["channel_io"] = "channel-io=480 default-limit=2097152\n" + CASES["channel_io"]
@@ -128,8 +129,10 @@ def check(xl, xrt, out):
             report = json.loads(inputs.read_bytes())
             paths = {Path(r["path"]).resolve(): r["sha256"] for r in report["files"]}
             required = [entry, peer, providers[mode], package / "vendor/xssh.h", package / "include/xlang_xssh.h",
-                        source / "tests/test.h", source / f"{directory}/test.h",
                         source / fixture(case)]
+            # These fixtures declare their own assertions and include xssh.h directly.
+            if case not in ("session_tcp", "session_tcp_random"):
+                required.extend((source / "tests/test.h", source / f"{directory}/test.h"))
             if case == "transport_tcp":
                 required.append(source / "include/xrt/detail/wait.h")
             if case == "hostkey_ed25519":

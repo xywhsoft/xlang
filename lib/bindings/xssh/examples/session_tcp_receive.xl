@@ -1,0 +1,24 @@
+import "xssh" as s
+
+func main(...) as int
+    auto session = s.SessionTcp.init(s.XSSH_ROLE_SERVER, 0.0, 256)
+    try
+        assert session.feed(b"SSH-2.0-") == s.XSSH_OK
+        auto first, none = session.identificationReadPrepare()
+        assert first == s.XSSH_NEED_MORE
+        assert session.feed(b"demo\r\n") == s.XSSH_OK
+        auto ready, line = session.identificationReadPrepare()
+        assert ready == s.XSSH_OK
+        // 在提交前复制需要留存的版本行。
+        auto text = Buffer(int(line.Size))
+        assert text.resize(int(line.Size))
+        auto code, size = session.copyInput(text, line)
+        assert code == s.XSSH_OK
+        auto committed, event = session.readCommit(1.0)
+        assert committed == s.XSSH_OK
+        println(size, session.inputSize, text.toBytes() == b"SSH-2.0-demo")
+    finally
+        session.close()
+    end
+    return 0
+end

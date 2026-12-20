@@ -128,78 +128,81 @@ def session_core_mapping(package, table):
             or ".Destroy = destroySessionCore, .DestroyUnadopted = destroySessionCore" not in native
             or "XL6_FOREIGN_VIEW_DEFER_ACTIVE_DESTROY | XL6_FOREIGN_VIEW_DESTROY_OWNS_NATIVE_SCOPE" not in native):
         raise ValueError("session core callback lifetime and deferred close")
-    check("Init", "*output = NULL;", "capacity > (SIZE_MAX - sizeof(XL6SshSessionCore)) / sizeof(uint64)",
-          "xrtCalloc(1, sizeof(*self) + capacity * sizeof(uint64))", "if (!self) return -1;",
-          "xl6SshPoolAcquire(pool)", "if (pool && !native)", "xrtSshReplyQueueInit(&route->replies, tokens, capacity)",
-          "xrtSshSessionCoreInit(&self->state, native, (xsshrole)role, xrtSshChannelsResolve, &route->channels, &route->replies)",
+    check("Init", "*output = NULL;", "capacity > (SIZE_MAX - sizeof(XL6SshSessionRoot)) / sizeof(uint64)",
+          "xrtCalloc(1, sizeof(*root) + capacity * sizeof(uint64))", "if (!root) return -1;",
+          "self = &root->bridge;", "self->state = &root->value;",
+          "xl6SshPoolAcquire(pool)", "if (pool && !native)", "tokens = capacity ? (uint64*)(root + 1) : NULL;",
+          "xrtSshReplyQueueInit(&route->replies, tokens, capacity)",
+          "xrtSshSessionCoreInit(self->state, native, (xsshrole)role, xrtSshChannelsResolve, &route->channels, &route->replies)",
           "xl6SshPoolDrop(pool);", "xrtFree(self);", "if (!xrtSshChannelsInit(&route->channels, native, config))",
-          "xrtSshSessionCoreClear(&self->state);", "xl6SshPoolDrop(pool);", "xrtFree(self);",
-          "route->state = &self->state.Connection;", "route->ready = true;", "self->pool = pool;", "*output = self;")
+          "xrtSshSessionCoreClear(self->state);", "xl6SshPoolDrop(pool);", "xrtFree(self);",
+          "route->state = &self->state->Connection;", "route->ready = true;", "self->pool = pool;", "*output = self;")
     check("InitDefault", "xl6SshSessionCoreInit(role, NULL, capacity, NULL, output)")
     check("InitConfig", "xl6SshSessionCoreInit(role, config, capacity, NULL, output)")
-    check("Clear", "if (!self->route.ready) return;", "self->route.ready = false;", "xrtSshSessionCoreClear(&self->state);",
+    check("Clear", "if (!self->route.ready) return;", "self->route.ready = false;", "xrtSshSessionCoreClear(self->state);",
           "releaseWrite(self);", "xrtSshChannelsClear(&self->route.channels);", "xl6SshPoolDrop(self->pool);", "self->pool = NULL;")
     check("Drop", "xl6SshSessionCoreClear(self);", "xrtFree(self);")
-    check("Fail", "xrtSshSessionCoreFail(&self->state);", "releaseWrite(self);")
+    check("Fail", "xrtSshSessionCoreFail(self->state);", "releaseWrite(self);")
     check("destroySessionCore", "xl6SshSessionCoreDrop(raw);")
     check("beginSessionCore", "if (session->active)", "return false;", "session->active = true;")
     check("endSessionCore", "->active = false;")
-    check("VersionPrepare", "xrtSshSessionCoreVersionPrepare(&self->state, &core->value, (xsshtransportdirection)direction, version)")
+    check("VersionPrepare", "xrtSshSessionCoreVersionPrepare(self->state, &core->value, (xsshtransportdirection)direction, version)")
     for op in ("Phase", "Action", "VersionCommit", "VersionAbort"):
-        check(op, f"xrtSshSessionCore{op}(&self->state, &core->value)")
+        check(op, f"xrtSshSessionCore{op}(self->state, &core->value)")
     for field in ("ReadPending", "WritePending", "WriteBound"):
-        check(field, f"return self->state.{field};")
+        check(field, f"return self->state->{field};")
     check("sessionKexBegin", "self->slot ^ 1u;", "host.Size > sizeof(self->host[next])", "host.Data = self->host[next];",
-          "xrtSshSessionCoreKexBeginWithPrivate(&self->state, &core->value, host, *secret)",
-          "xrtSshSessionCoreKexBegin(&self->state, &core->value, host)", "if (code == XSSH_OK) self->slot = next;")
+          "xrtSshSessionCoreKexBeginWithPrivate(self->state, &core->value, host, *secret)",
+          "xrtSshSessionCoreKexBegin(self->state, &core->value, host)", "if (code == XSSH_OK) self->slot = next;")
     check("KexBeginWithPrivate", "length != XSSH_CURVE25519_PRIVATE_SIZE", "sessionKexBegin(self, core, host, &key)")
     check("KexBegin", "sessionKexBegin(self, core, host, NULL)")
-    check("Kex", "self->state.WritePending || self->state.ReadPending", "xrtSshSessionCoreKex(&self->state)",
+    check("Kex", "self->state->WritePending || self->state->ReadPending", "xrtSshSessionCoreKex(self->state)",
           "xrtSshKexExchangeSession(exchange)", "self->access.writable = state;", "visit(&self->access, context)",
           "self->access.writable = NULL;", "self->access.view = NULL;")
-    check("KexConst", "xrtSshSessionCoreKexConst(&self->state)", "xrtSshKexExchangeSessionConst(exchange)",
+    check("KexConst", "xrtSshSessionCoreKexConst(self->state)", "xrtSshKexExchangeSessionConst(exchange)",
           "XL6SshKexView view = {.view = state};", "inspect(&view, context)")
-    check("AuthBegin", "xrtSshSessionCoreAuthBegin(&self->state, &core->value, policy, timer)")
-    check("Auth", "xrtSshSessionCoreAuth(&self->state)", "xrtSshAuthSessionCheck(auth, timer, &result)")
-    check("AuthConst", "xrtSshSessionCoreAuthConst(&self->state)", "xrtSshAuthSessionBudget(auth, budget)")
-    check("ConnectionConst", "xrtSshSessionCoreConnectionConst(&self->state)", "xrtSshConnectionSessionActive(connection)")
-    check("sessionCanChange", "self->route.ready && !self->state.WritePending && !self->state.ReadPending",
-          "xrtSshSessionCoreConnection(&self->state) == self->route.state")
+    check("AuthBegin", "xrtSshSessionCoreAuthBegin(self->state, &core->value, policy, timer)")
+    check("Auth", "xrtSshSessionCoreAuth(self->state)", "xrtSshAuthSessionCheck(auth, timer, &result)")
+    check("AuthConst", "xrtSshSessionCoreAuthConst(self->state)", "xrtSshAuthSessionBudget(auth, budget)")
+    check("ConnectionConst", "xrtSshSessionCoreConnectionConst(self->state)", "xrtSshConnectionSessionActive(connection)")
+    check("sessionCanChange", "self->route.ready && !self->state->WritePending && !self->state->ReadPending",
+          "xrtSshSessionCoreConnection(self->state) == self->route.state")
     for op in ("Connection", "Accept", "Reserve", "Consume", "Remove", "Discard"):
         target = "Open" if op == "Connection" else op
         check(op, "if (!sessionCanChange(self)) return XSSH_ERROR_STATE;", f"xl6SshConnection{target}(&self->route,")
-    check("releaseWrite", "self->state.WritePayload = (xbytesview){0};", "if (self->staged)",
+    check("releaseWrite", "self->state->WritePayload = (xbytesview){0};", "if (self->staged)",
           "xrtSecureZero(self->staged, self->used);", "xrtFree(self->staged);", "self->staged = NULL;", "self->used = 0;")
     check("sessionPrepare", "xl6SshConnectionTargets(&self->route, payload, local, &channel, &queue)",
-          "xrtSshSessionCoreWritePrepare(&self->state, &core->value, payload, channel, queue, token, timer, &pending)",
+          "xrtSshSessionCoreWritePrepare(self->state, &core->value, payload, channel, queue, token, timer, &pending)",
           "if (code == XSSH_OK) *kind = pending;")
     bounded = "xl6SshMessagePayload(input, length, range, &payload)"
-    stable = "!self->route.ready || self->state.Failed || self->state.WritePending || self->state.ReadPending"
+    stable = "!self->route.ready || self->state->Failed || self->state->WritePending || self->state->ReadPending"
     write = "sessionPrepare(self, core, payload, timer, local, token, kind)"
     bind = "sessionBind(self, core, wire, capacity, timer, size)"
     check("WritePrepare", "*kind = XSSH_SESSION_PACKET_NONE;", bounded, stable, "payload.Size > core->value.Codec.MaxPacketSize",
           "self->staged = xrtMalloc(payload.Size);", "if (!self->staged) return XSSH_ERROR_SPACE;",
           "memcpy(self->staged, payload.Data, payload.Size);", "payload.Data = self->staged;", write,
           "if (code != XSSH_OK) releaseWrite(self);")
-    check("sessionBind", "xbytesview payload = self->state.WritePayload;",
+    check("sessionBind", "xbytesview payload = self->state->WritePayload;",
           "xl6SshTransportCoreWritePrepare(core, wire, capacity, payload, timer, 0, &written)",
-          "xrtSshSessionCoreWriteBind(&self->state, &core->value, payload)", "xrtSshTransportCoreWriteAbort(&core->value)",
+          "xrtSshSessionCoreWriteBind(self->state, &core->value, payload)", "xrtSshTransportCoreWriteAbort(&core->value)",
           "releaseWrite(self);", "*size = written;")
-    check("WriteBind", "!self->staged || !self->state.WritePending || self->state.WriteBound", bind)
+    check("WriteBind", "!self->staged || !self->state->WritePending || self->state->WriteBound", bind)
     check("WriteTogether", bounded, "xrtMemRangesOverlap(wire, capacity, payload.Data, payload.Size)", stable, write, bind,
           "*kind = XSSH_SESSION_PACKET_NONE;", "xl6SshSessionCoreWriteAbort(self, core) != XSSH_OK", "xl6SshSessionCoreFail(self);")
     check("WriteCommit", "connection->WritePending == XSSH_CONNECTION_PACKET_CHANNEL_OPEN",
-          "xrtSshSessionCoreWriteCommit(&self->state, &core->value, timer)",
+          "xrtSshSessionCoreWriteCommit(self->state, &core->value, timer)",
           "if (code == XSSH_OK && opening) opening->UserData = &self->route;")
-    check("WriteAbort", "xrtSshSessionCoreWriteAbort(&self->state, &core->value)", "if (code == XSSH_OK) releaseWrite(self);")
+    check("WriteAbort", "xrtSshSessionCoreWriteAbort(self->state, &core->value)", "if (code == XSSH_OK) releaseWrite(self);")
     check("ReadPrepare", "*packet = (XL6SshSessionPacket){0};", bounded,
-          "xrtSshSessionCoreReadPrepare(&self->state, &core->value, payload, self->access.peer, sizeof(self->access.peer), NULL, timer, &value)",
-          "if (code != XSSH_OK) return code;", "packet->Kind = value.Kind;", "packet->Number = value.Number;",
-          "xl6SshMessageRange(input, value.Payload.Data, value.Payload.Size)", "packet->Kex = value.Message.Kex;",
-          "packet->Auth = value.Message.Auth;", "xl6SshConnectionProject(&self->route, input, &value.Message.Connection, &packet->Connection)",
+          "xrtSshSessionCoreReadPrepare(self->state, &core->value, payload, self->access.peer, sizeof(self->access.peer), NULL, timer, &value)",
+          "if (code != XSSH_OK) return code;", "xl6SshSessionProject(self, input, &value, packet)")
+    check("xl6SshSessionProject", "packet->Kind = value->Kind;", "packet->Number = value->Number;",
+          "xl6SshMessageRange(input, value->Payload.Data, value->Payload.Size)", "packet->Kex = value->Message.Kex;",
+          "packet->Auth = value->Message.Auth;", "xl6SshConnectionProject(&self->route, input, &value->Message.Connection, &packet->Connection)",
           "xl6SshSessionCoreFail(self);")
     for field in ("Request", "Failure", "Banner", "Method"):
-        check("ReadPrepare", "case XSSH_SESSION_PACKET_AUTH:", f"self->state.Auth.{field} = (", "){0};")
-    check("ReadCommit", "xrtSshSessionCoreReadCommit(&self->state, &core->value, timer)")
-    check("ReadAbort", "xrtSshSessionCoreReadAbort(&self->state)")
+        check("xl6SshSessionProject", "case XSSH_SESSION_PACKET_AUTH:", f"self->state->Auth.{field} = (", "){0};")
+    check("ReadCommit", "xrtSshSessionCoreReadCommit(self->state, &core->value, timer)")
+    check("ReadAbort", "xrtSshSessionCoreReadAbort(self->state)")
     return mapping, tags

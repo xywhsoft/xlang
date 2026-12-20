@@ -1,0 +1,29 @@
+import "xssh" as s
+
+func main(...) as int
+    auto ok, config = s.SessionTcp.configInit(s.XSSH_ROLE_CLIENT)
+    assert ok and config.Role == s.XSSH_ROLE_CLIENT
+    assert config.MaxBannerBytes == s.XSSH_TRANSPORT_TCP_BANNER_LIMIT_DEFAULT
+    auto transport = s.SessionTcp.init(config, 0.0, 96)
+    try
+        assert transport.phase() == s.XSSH_SESSION_IDENTIFICATION
+        assert transport.action() == s.XSSH_SESSION_ACTION_WRITE_IDENTIFICATION
+        assert not transport.connected and transport.count == 0
+        assert transport.snapshot().Role == s.XSSH_ROLE_CLIENT
+        assert transport.inputSize == 0 and transport.inputLimit == 96 and transport.writeSize == 0
+        assert transport.writePending == s.XSSH_TRANSPORT_TCP_PENDING_NONE
+        assert transport.readPending == s.XSSH_TRANSPORT_TCP_PENDING_NONE
+        auto a, part = transport.identificationReadPrepare()
+        assert a == s.XSSH_NEED_MORE and part.Size == 0
+        assert transport.identificationWritePrepare("SSH-2.0-client") == 0 and transport.writeSize == 16
+        assert transport.writePending == s.XSSH_TRANSPORT_TCP_PENDING_IDENTIFICATION
+        assert transport.writeAbort() == 0 and transport.writeSize == 0
+        transport.clear()
+        transport.clear()
+        assert transport.inputLimit == 0 and transport.feed(b"test") == s.XSSH_ERROR_STATE
+    finally
+        transport.close()
+    end
+    println("xssh session TCP config, initial state and identification rollback passed")
+    return 0
+end

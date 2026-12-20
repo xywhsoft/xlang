@@ -1,0 +1,502 @@
+#include "xlang_xssh_session_tcp.h"
+#include <xl_foreign_net.h>
+#include <float.h>
+
+struct XL6SshSessionTcp {
+    XL6SshSessionCore bridge;
+    xsshsessiontcp value;
+    xnetbuf input;
+    size_t limit;
+    /* The upstream TCP transaction retains its read buffer across retries.
+     * Never lend it a span into a caller-owned, resizable Buffer. */
+    uint8* plain;
+    size_t capacity;
+    size_t used;
+};
+
+void xl6SshSessionTcpConfigInit(uint32 role, bool* ok, xsshtransporttcpconfig* output)
+{
+    xsshsessiontcpconfig config = {0};
+    *ok = xrtSshSessionTcpConfigInit(&config, (xsshrole)role);
+    *output = config.Transport;
+}
+
+int xl6SshSessionTcpInit(const xsshtransporttcpconfig* config, const xsshchannelsconfig* channels,
+    double timer, size_t limit, size_t capacity, XL6SshSessionTcp** output)
+{
+    *output = NULL;
+    if (capacity > (SIZE_MAX - sizeof(XL6SshSessionTcp)) / sizeof(uint64)) {
+        xrtSetErrorKind(XERR_RANGE);
+        return -1;
+    }
+    XL6SshSessionTcp* self = xrtCalloc(1, sizeof(*self) + capacity * sizeof(uint64));
+    if (!self) return -1;
+    XL6SshConnectionSession* route = &self->bridge.route;
+    uint64* tokens = capacity ? (uint64*)(self + 1) : NULL;
+    xsshsessiontcpconfig settings = {
+        .Transport = *config, .ChannelResolve = xrtSshChannelsResolve,
+        .ChannelUserData = &route->channels, .GlobalReplies = &route->replies
+    };
+    if (!xrtSshReplyQueueInit(&route->replies, tokens, capacity) ||
+        !xrtNetBufInit(&self->input, NULL) ||
+        !xrtSshSessionTcpInit(&self->value, NULL, &settings, timer) ||
+        !xrtSshChannelsInit(&route->channels, NULL, channels)) {
+        xrtSshSessionTcpClear(&self->value);
+        xrtNetBufClear(&self->input);
+        xrtFree(self);
+        if (!xrtGetError()) xrtSetErrorKind(XERR_ARGUMENT);
+        return -1;
+    }
+    self->bridge.state = xrtSshSessionTcpCore(&self->value);
+    route->state = &self->bridge.state->Connection;
+    route->ready = true;
+    self->limit = xl6SshTcpLimit(&self->value.Transport, limit);
+    *output = self;
+    return 0;
+}
+
+int xl6SshSessionTcpConfig(const xsshtransporttcpconfig* config, double timer, size_t limit,
+    size_t capacity, XL6SshSessionTcp** output)
+{
+    return xl6SshSessionTcpInit(config, NULL, timer, limit, capacity, output);
+}
+
+int xl6SshSessionTcpDefault(uint32 role, double timer, size_t limit, size_t capacity, XL6SshSessionTcp** output)
+{
+    xsshsessiontcpconfig config;
+    *output = NULL;
+    if (!xrtSshSessionTcpConfigInit(&config, (xsshrole)role)) {
+        xrtSetErrorKind(XERR_ARGUMENT);
+        return -1;
+    }
+    return xl6SshSessionTcpInit(&config.Transport, NULL, timer, limit, capacity, output);
+}
+
+static void forgetPlain(XL6SshSessionTcp* self)
+{
+    if (self->used) xrtSecureZero(self->plain, self->used);
+    self->used = 0;
+}
+
+void xl6SshSessionTcpClear(XL6SshSessionTcp* self)
+{
+    if (!self->bridge.route.ready) return;
+    self->bridge.route.ready = false;
+    xrtSshSessionTcpClear(&self->value);
+    xrtSshChannelsClear(&self->bridge.route.channels);
+    xrtNetBufClear(&self->input);
+    forgetPlain(self);
+    if (self->plain) xrtFree(self->plain);
+    self->plain = NULL;
+    self->capacity = 0;
+    self->limit = 0;
+    self->bridge.route.replies = (xsshreplyqueue){0};
+}
+
+void xl6SshSessionTcpDrop(XL6SshSessionTcp* self)
+{
+    if (!self) return;
+    xl6SshSessionTcpClear(self);
+    xrtFree(self);
+}
+
+uint32 xl6SshSessionTcpPhase(XL6SshSessionTcp* self)
+{
+    return xrtSshSessionTcpPhase(&self->value);
+}
+
+uint32 xl6SshSessionTcpAction(XL6SshSessionTcp* self)
+{
+    return xrtSshSessionTcpAction(&self->value);
+}
+
+bool xl6SshSessionTcpTransport(XL6SshSessionTcp* self)
+{
+    xsshtransporttcp* transport = xrtSshSessionTcpTransport(&self->value);
+    return transport && !transport->ReadPending && !transport->WritePending && xrtSshTransportCoreRekeyRequest(&transport->Core);
+}
+
+void xl6SshSessionTcpTransportConst(XL6SshSessionTcp* self, xsshtransportstate* state)
+{
+    const xsshtransporttcp* transport = xrtSshSessionTcpTransportConst(&self->value);
+    *state = transport ? transport->Core.State : (xsshtransportstate){0};
+}
+
+bool xl6SshSessionTcpCore(XL6SshSessionTcp* self, XL6SshKexVisit visit, void* context)
+{
+    if (self->value.Transport.ReadPending || self->value.Transport.WritePending) return false;
+    return xrtSshSessionTcpCore(&self->value) && xl6SshSessionCoreKex(&self->bridge, visit, context);
+}
+
+bool xl6SshSessionTcpCoreConst(XL6SshSessionTcp* self, XL6SshKexInspect inspect, void* context)
+{
+    return xrtSshSessionTcpCoreConst(&self->value) && xl6SshSessionCoreKexConst(&self->bridge, inspect, context);
+}
+
+static int tcpKexBegin(XL6SshSessionTcp* self, xbytesview host, const xbytesview* secret)
+{
+    XL6SshSessionCore* bridge = &self->bridge;
+    unsigned next = bridge->slot ^ 1u;
+    if (host.Size > sizeof(bridge->host[next])) return XSSH_ERROR_ARGUMENT;
+    if (host.Size) {
+        memcpy(bridge->host[next], host.Data, host.Size);
+        host.Data = bridge->host[next];
+    }
+    int code = secret ? xrtSshSessionTcpKexBeginWithPrivate(&self->value, host, *secret)
+                      : xrtSshSessionTcpKexBegin(&self->value, host);
+    if (code == XSSH_OK) bridge->slot = next;
+    return code;
+}
+
+int xl6SshSessionTcpKexBegin(XL6SshSessionTcp* self, xbytesview host)
+{
+    return tcpKexBegin(self, host, NULL);
+}
+
+int xl6SshSessionTcpKexBeginWithPrivate(XL6SshSessionTcp* self, xbytesview host, const void* data, size_t length)
+{
+    if (length != XSSH_CURVE25519_PRIVATE_SIZE) return XSSH_ERROR_ARGUMENT;
+    xbytesview key = {data, length};
+    return tcpKexBegin(self, host, &key);
+}
+
+int xl6SshSessionTcpAuthBegin(XL6SshSessionTcp* self, const xsshauthguardpolicy* policy, double timer)
+{
+    return xrtSshSessionTcpAuthBegin(&self->value, policy, timer);
+}
+
+int xl6SshSessionTcpAuthDefault(XL6SshSessionTcp* self, double timer)
+{
+    return xl6SshSessionTcpAuthBegin(self, NULL, timer);
+}
+
+size_t xl6SshSessionTcpInputSize(XL6SshSessionTcp* self)
+{
+    return self->bridge.route.ready ? xrtNetBufSize(&self->input) : 0;
+}
+
+size_t xl6SshSessionTcpInputLimit(XL6SshSessionTcp* self)
+{
+    return self->limit;
+}
+
+int xl6SshSessionTcpFeed(XL6SshSessionTcp* self, const void* input, size_t length, const XL6SshRange* range)
+{
+    if (!self->bridge.route.ready || self->value.Transport.ReadPending || self->value.Session.Failed)
+        return XSSH_ERROR_STATE;
+    return xl6SshTcpAppend(&self->input, self->limit, input, length, range);
+}
+
+uint32 xl6SshSessionTcpReadPending(XL6SshSessionTcp* self)
+{
+    return self->value.Transport.ReadPending;
+}
+
+uint32 xl6SshSessionTcpWritePending(XL6SshSessionTcp* self)
+{
+    return self->value.Transport.WritePending;
+}
+
+int xl6SshSessionTcpIdentificationWritePrepare(XL6SshSessionTcp* self, xstrview version)
+{
+    return xrtSshSessionTcpIdentificationWritePrepare(&self->value, version);
+}
+
+int xl6SshSessionTcpIdentificationReadPrepare(XL6SshSessionTcp* self, XL6SshRange* version)
+{
+    *version = (XL6SshRange){0};
+    xstrview value;
+    int code = xrtSshSessionTcpIdentificationReadPrepare(&self->value, &self->input, &value);
+    if (code != XSSH_OK) return code;
+    xnetspan front;
+    if (!xrtNetBufFront(&self->input, &front) || front.Size < self->value.Transport.ReadSize) {
+        (void)xrtSshSessionTcpReadAbort(&self->value);
+        return XSSH_ERROR_STATE;
+    }
+    *version = xl6SshMessageRange(front.Data, value.Data, value.Size);
+    return XSSH_OK;
+}
+
+static int tcpSessionWrite(XL6SshSessionTcp* self, xbytesview payload, double timer, int64 local, uint64 token,
+                           XL6SshPaddingSource* source, uint32* kind)
+{
+    *kind = XSSH_SESSION_PACKET_NONE;
+    if (!self->bridge.route.ready || self->value.Session.Failed ||
+        self->value.Transport.WritePending || self->value.Transport.ReadPending) return XSSH_ERROR_STATE;
+    xsshchannelcore* channel;
+    xsshreplyqueue* queue;
+    int code = xl6SshConnectionTargets(&self->bridge.route, payload, local, &channel, &queue);
+    if (code != XSSH_OK) return code;
+    xsshsessionpacketkind pending = XSSH_SESSION_PACKET_NONE;
+    if (source) {
+        code = xrtSshSessionTcpWritePrepareWithPadding(&self->value, payload, channel, queue, token,
+            xl6SshPaddingInvoke, source, timer, &pending);
+    } else {
+        code = xrtSshSessionTcpWritePrepare(&self->value, payload, channel, queue, token, timer, &pending);
+    }
+    if (code == XSSH_OK) {
+        /* Both operations have already bound the packet to the transport. */
+        self->value.Session.WritePayload = (xbytesview){0};
+        *kind = pending;
+    }
+    return code;
+}
+
+int xl6SshSessionTcpWritePrepare(XL6SshSessionTcp* self, const void* input, size_t length, const XL6SshRange* range,
+    double timer, int64 local, uint64 token, uint32* kind)
+{
+    *kind = XSSH_SESSION_PACKET_NONE;
+    xbytesview payload;
+    if (!xl6SshMessagePayload(input, length, range, &payload)) return XSSH_ERROR_ARGUMENT;
+    return tcpSessionWrite(self, payload, timer, local, token, NULL, kind);
+}
+
+int xl6SshSessionTcpWritePrepareWithPadding(XL6SshSessionTcp* self, xbytesview payload, double timer,
+    XL6SshPadProc callback, void* context, int64 local, uint64 token, uint32* kind)
+{
+    XL6SshPaddingSource source = {callback, context};
+    return tcpSessionWrite(self, payload, timer, local, token, &source, kind);
+}
+
+typedef struct XL6SshTcpSessionSubmit {
+    xsshsessiontcp* session;
+    double timer;
+    xnetresult result;
+    xsshrekeydecision decision;
+} XL6SshTcpSessionSubmit;
+
+static bool submitSession(struct xnetstream* stream, void* data)
+{
+    XL6SshTcpSessionSubmit* call = data;
+    call->result = xrtSshSessionTcpWriteSubmit(call->session, stream, call->timer, &call->decision);
+    return true;
+}
+
+int xl6SshSessionTcpWriteSubmit(XL6SshSessionTcp* self, xvalue* stream, double timer, uint32* decision)
+{
+    *decision = XSSH_REKEY_NONE;
+    if (!self->bridge.route.ready || !self->value.Transport.WritePending || self->value.Session.Failed ||
+        self->value.Transport.Core.State.Phase == XSSH_TRANSPORT_CLOSED ||
+        !(timer >= 0.0 && timer <= DBL_MAX)) return XNET_RESULT_ERROR;
+    xsshconnectionsession* connection = &self->value.Session.Connection;
+    xsshchannel* opening = connection->WritePending == XSSH_CONNECTION_PACKET_CHANNEL_OPEN
+        ? (xsshchannel*)connection->Channel : NULL;
+    const xvalue* owner = xrtValueObjectGet(stream, XRT_STR_LITERAL("handle"));
+    XL6SshTcpSessionSubmit call = {&self->value, timer, XNET_RESULT_ERROR, XSSH_REKEY_NONE};
+    if (!xl6ForeignTcpVisitV1(owner, submitSession, &call)) return XNET_RESULT_ERROR;
+    if (call.result == XNET_RESULT_OK && opening) opening->UserData = &self->bridge.route;
+    *decision = call.decision;
+    return call.result;
+}
+
+int xl6SshSessionTcpWriteAbort(XL6SshSessionTcp* self)
+{
+    return xrtSshSessionTcpWriteAbort(&self->value);
+}
+
+size_t xl6SshSessionTcpWriteSize(XL6SshSessionTcp* self)
+{
+    return xrtSshSessionTcpWriteSize(&self->value);
+}
+
+int xl6SshSessionTcpReadInspect(XL6SshSessionTcp* self, xsshpacketneed* need)
+{
+    *need = (xsshpacketneed){0};
+    return xrtSshSessionTcpReadInspect(&self->value, &self->input, need);
+}
+
+static int tcpSessionWorkspace(XL6SshSessionTcp* self)
+{
+    if (self->value.Transport.Core.Codec.ReadMode == XSSH_PACKET_MODE_PLAIN ||
+        self->value.Transport.ReadPending) return XSSH_OK;
+    xsshpacketneed need;
+    int code = xrtSshSessionTcpReadInspect(&self->value, &self->input, &need);
+    /* Let ReadPrepare handle invalid header errors and close the session. */
+    if (code != XSSH_OK) return code == XSSH_NEED_MORE ? code : XSSH_OK;
+    if (need.WireSize > xrtNetBufSize(&self->input)) return XSSH_NEED_MORE;
+    if (need.PlainSize > self->limit) return XSSH_ERROR_SPACE;
+    if (need.PlainSize > self->capacity) {
+        uint8* plain = xrtMalloc(need.PlainSize);
+        if (!plain) return XSSH_ERROR_SPACE;
+        if (self->plain) xrtFree(self->plain);
+        self->plain = plain;
+        self->capacity = need.PlainSize;
+    }
+    self->used = need.PlainSize;
+    return XSSH_OK;
+}
+
+int xl6SshSessionTcpReadPrepare(XL6SshSessionTcp* self, double timer, XL6SshSessionTcpPacket* packet)
+{
+    *packet = (XL6SshSessionTcpPacket){0};
+    if (!(timer >= 0.0 && timer <= DBL_MAX)) return XSSH_ERROR_ARGUMENT;
+    if (!self->bridge.route.ready || self->value.Session.Failed || self->value.Session.ReadPending ||
+        self->value.Transport.ReadPending == XSSH_TRANSPORT_TCP_PENDING_IDENTIFICATION) return XSSH_ERROR_STATE;
+    int code = tcpSessionWorkspace(self);
+    if (code != XSSH_OK) return code;
+    xsshsessiontcppacket value;
+    bool clean = !xrtGetError();
+    code = xrtSshSessionTcpReadPrepare(&self->value, &self->input, self->plain, self->used,
+        self->bridge.access.peer, sizeof(self->bridge.access.peer), NULL, timer, &value);
+    xl6SshReadStatus(code, clean);
+    if (code != XSSH_OK) {
+        if (!self->value.Transport.ReadPending) forgetPlain(self);
+        return code;
+    }
+    const void* base = self->plain;
+    if (!self->used) {
+        xnetspan front;
+        if (!xrtNetBufFront(&self->input, &front) || front.Size < self->value.Transport.ReadSize) {
+            (void)xrtSshSessionTcpReadAbort(&self->value);
+            return XSSH_ERROR_STATE;
+        }
+        base = front.Data;
+    }
+    packet->Transport = xl6SshOffsets(&value.Transport, base);
+    code = xl6SshSessionProject(&self->bridge, base, &value.Session, &packet->Session);
+    if (code != XSSH_OK) {
+        (void)xrtSshSessionTcpReadAbort(&self->value);
+        forgetPlain(self);
+        *packet = (XL6SshSessionTcpPacket){0};
+    }
+    return code;
+}
+
+int xl6SshSessionTcpCopyInput(XL6SshSessionTcp* self, void* data, size_t capacity,
+    const XL6SshRange* range, size_t* required)
+{
+    *required = 0;
+    if (!self->bridge.route.ready || !self->value.Transport.ReadPending ||
+        (self->value.Transport.ReadPending == XSSH_TRANSPORT_TCP_PENDING_PACKET &&
+         !self->value.Session.ReadPending)) return XSSH_ERROR_STATE;
+    size_t count = self->used ? self->used : self->value.Transport.ReadSize;
+    if (range->Offset > count || range->Size > count - range->Offset) return XSSH_ERROR_ARGUMENT;
+    *required = range->Size;
+    if (range->Size > capacity) return XSSH_ERROR_SPACE;
+    if (!range->Size) return XSSH_OK;
+    if (self->used) {
+        memcpy(data, self->plain + range->Offset, range->Size);
+        return XSSH_OK;
+    }
+    return xrtNetBufPeek(&self->input, range->Offset, data, range->Size) == range->Size ? XSSH_OK : XSSH_ERROR_STATE;
+}
+
+int xl6SshSessionTcpReadCommit(XL6SshSessionTcp* self, double timer, uint32* decision)
+{
+    xsshrekeydecision next = XSSH_REKEY_NONE;
+    int code = xrtSshSessionTcpReadCommit(&self->value, timer, &next);
+    if (!self->value.Transport.ReadPending) forgetPlain(self);
+    *decision = next;
+    return code;
+}
+
+int xl6SshSessionTcpReadAbort(XL6SshSessionTcp* self)
+{
+    int code = xrtSshSessionTcpReadAbort(&self->value);
+    if (!self->value.Transport.ReadPending) forgetPlain(self);
+    return code;
+}
+
+int xl6SshSessionTcpAuth(XL6SshSessionTcp* self, double timer, uint32* decision)
+{
+    return xl6SshSessionCoreAuth(&self->bridge, timer, decision);
+}
+
+int xl6SshSessionTcpAuthConst(XL6SshSessionTcp* self, xsshauthguard* budget)
+{
+    return xl6SshSessionCoreAuthConst(&self->bridge, budget);
+}
+
+uint32 xl6SshSessionTcpAuthEvent(XL6SshSessionTcp* self)
+{
+    return xl6SshSessionCoreAuthEvent(&self->bridge);
+}
+
+bool xl6SshSessionTcpConnectionConst(XL6SshSessionTcp* self)
+{
+    return xl6SshSessionCoreConnectionConst(&self->bridge);
+}
+
+int xl6SshSessionTcpConnection(XL6SshSessionTcp* self, uint32* local)
+{
+    return xl6SshSessionCoreConnection(&self->bridge, local);
+}
+
+int xl6SshSessionTcpAccept(XL6SshSessionTcp* self, const XL6SshConnectionPacket* packet, uint32* local)
+{
+    return xl6SshSessionCoreAccept(&self->bridge, packet, local);
+}
+
+int xl6SshSessionTcpConsume(XL6SshSessionTcp* self, uint32 local, uint32 amount)
+{
+    return xl6SshSessionCoreConsume(&self->bridge, local, amount);
+}
+
+int xl6SshSessionTcpRemove(XL6SshSessionTcp* self, uint32 local)
+{
+    return xl6SshSessionCoreRemove(&self->bridge, local);
+}
+
+int xl6SshSessionTcpDiscard(XL6SshSessionTcp* self, uint32 local)
+{
+    return xl6SshSessionCoreDiscard(&self->bridge, local);
+}
+
+int xl6SshSessionTcpReserve(XL6SshSessionTcp* self, uint32 local, size_t capacity)
+{
+    return xl6SshSessionCoreReserve(&self->bridge, local, capacity);
+}
+
+void xl6SshSessionTcpLookup(XL6SshSessionTcp* self, uint32 local, bool* found, XL6SshChannelInfo* info)
+{
+    xl6SshSessionCoreLookup(&self->bridge, local, found, info);
+}
+
+size_t xl6SshSessionTcpCount(XL6SshSessionTcp* self)
+{
+    return xl6SshSessionCoreCount(&self->bridge);
+}
+
+size_t xl6SshSessionTcpReplyCount(XL6SshSessionTcp* self)
+{
+    return xl6SshSessionCoreReplyCount(&self->bridge);
+}
+
+static bool destroySessionTcp(void* raw)
+{
+    xl6SshSessionTcpDrop(raw);
+    return true;
+}
+
+static bool beginSessionTcp(void* raw, void* scope)
+{
+    XL6SshSessionTcp* session = raw;
+    if (session->bridge.active) {
+        xrtSetErrorKind(XERR_STATE);
+        return false;
+    }
+    session->bridge.active = true;
+    *(XL6SshSessionTcp**)scope = session;
+    return true;
+}
+
+static bool endSessionTcp(void* scope)
+{
+    (*(XL6SshSessionTcp**)scope)->bridge.active = false;
+    return true;
+}
+
+static bool busySessionTcp(const void* raw)
+{
+    return ((const XL6SshSessionTcp*)raw)->bridge.active;
+}
+
+/* Block reentry. A close request defers physical release until the callback unwinds. */
+const XL6_ForeignViewDescriptorV1 xl6SshSessionTcpPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xssh.session.tcp", .watchAlignment = 1,
+    .callBytes = sizeof(XL6SshSessionTcpScope), .callAlignment = _Alignof(XL6SshSessionTcpScope),
+    .CallBegin = beginSessionTcp, .CallEnd = endSessionTcp, .Busy = busySessionTcp,
+    .Destroy = destroySessionTcp, .DestroyUnadopted = destroySessionTcp,
+    .flags = XL6_FOREIGN_VIEW_DEFER_ACTIVE_DESTROY | XL6_FOREIGN_VIEW_DESTROY_OWNS_NATIVE_SCOPE
+};

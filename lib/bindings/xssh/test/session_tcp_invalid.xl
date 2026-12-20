@@ -1,0 +1,43 @@
+import "xssh" as s
+
+func main(...) as int
+    auto bad, empty = s.SessionTcp.configInit(99)
+    assert not bad
+    auto ok, cfg = s.SessionTcp.configInit(s.XSSH_ROLE_SERVER)
+    assert ok
+    cfg.MaxBannerBytes = 4
+    bool failed = false
+    try
+        auto invalid = s.SessionTcp.init(cfg, 0.0)
+    catch Error
+        failed = true
+    end
+    assert failed
+    failed = false
+    try
+        auto invalid = s.SessionTcp.init(s.XSSH_ROLE_CLIENT, -0.1)
+    catch Error
+        failed = true
+    end
+    assert failed
+    auto tcp = s.SessionTcp.init(s.XSSH_ROLE_SERVER, 0.0)
+    try
+        assert tcp.inputLimit >= s.XSSH_TRANSPORT_TCP_BANNER_LIMIT_DEFAULT
+        s.WireRange beyond
+        beyond.Offset = 1
+        beyond.Size = 1
+        auto badWrite, missing = tcp.writePrepare(b"!", beyond, 0.0)
+        assert badWrite == s.XSSH_ERROR_ARGUMENT and missing == 0
+        assert tcp.kexBegin(b"") == s.XSSH_ERROR_STATE
+        assert tcp.kexBeginWithPrivate(b"", Buffer(b"!")) == s.XSSH_ERROR_ARGUMENT
+        assert tcp.authBegin(0.0) == s.XSSH_ERROR_STATE
+        assert tcp.feed(b"SSH-1.5-old\r\n") == 0
+        auto a, range = tcp.identificationReadPrepare()
+        assert a == s.XSSH_ERROR_UNSUPPORTED and range.Size == 0
+        assert tcp.readPending == 0 and tcp.inputSize == 13
+    finally
+        tcp.close()
+    end
+    println("xssh TCP session invalid timers, configurations, output ranges and peer versions passed")
+    return 0
+end

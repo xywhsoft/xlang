@@ -17,6 +17,22 @@ typedef struct XL6SshSessionPacket {
     XL6SshConnectionPacket Connection;
 } XL6SshSessionPacket;
 
+struct XL6SshSessionCore {
+    xsshsessioncore* state;
+    XL6SshConnectionSession route;
+    XL6SshPool* pool;
+    XL6SshKexRef access;
+    uint8 host[2][sizeof(((XL6SshKexRef*)0)->peer)];
+    unsigned slot;
+    bool active;
+    /* A split write must outlive its caller's span until WriteBind.
+     * Combined writes never allocate or retain this copy. */
+    uint8* staged;
+    size_t used;
+};
+
+int xl6SshSessionProject(XL6SshSessionCore* self, const void* input, const xsshsessionpacket* value,
+    XL6SshSessionPacket* packet);
 extern const XL6_ForeignViewDescriptorV1 xl6SshSessionCorePolicy;
 int xl6SshSessionCoreInit(uint32 role, const xsshchannelsconfig* config, size_t capacity,
     XL6SshPool* pool, XL6SshSessionCore** output);

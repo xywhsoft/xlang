@@ -1,0 +1,73 @@
+import "xssh" as s
+
+extern "SshSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xsshSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xsshSessionTcpReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto tcp = s.SessionTcp.init(s.XSSH_ROLE_CLIENT, 0.0, 100000)
+    try
+        auto out = Buffer(14)
+        assert out.resize(14)
+        s.WireRange version
+        version.Offset = 0
+        version.Size = 0
+        if scenario == 3 then
+            assert tcp.feed(b"SSH-2.0-server\r\n") == 0
+            auto a, part = tcp.identificationReadPrepare()
+            assert a == 0 and part.Size == 14
+            version = part
+        end
+        auto data = b"!"
+        auto versionLine = "SSH-2.0-client"
+        auto before = heap()
+        auto start = now()
+        for i in range(count)
+            if scenario == 0 then
+                auto fresh = s.SessionTcp.init(s.XSSH_ROLE_CLIENT, 0.0)
+                fresh.close()
+            elseif scenario == 1 then
+                assert tcp.action() == s.XSSH_SESSION_ACTION_WRITE_IDENTIFICATION
+            elseif scenario == 2 then
+                assert tcp.feed(data) == 0
+            elseif scenario == 3 then
+                auto code, size = tcp.copyInput(out, version)
+                assert code == 0 and size == 14
+            elseif scenario == 4 then
+                assert tcp.identificationWritePrepare(versionLine) == 0
+                assert tcp.writeSize == 16 and tcp.writeAbort() == 0
+            else
+                assert tcp.writeAbort() == s.XSSH_ERROR_STATE
+            end
+        end
+        auto elapsed = now() - start
+        auto after = heap()
+        println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    finally
+        tcp.close()
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "lifetime" or name == "action" or name == "feed" or name == "copy" or name == "prepare" or name == "reject"
+    auto mode = c_int(name == "lifetime" ? 0 : (name == "action" ? 1 : (name == "feed" ? 2 : (name == "copy" ? 3 : (name == "prepare" ? 4 : 5)))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

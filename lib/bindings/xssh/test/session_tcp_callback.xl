@@ -1,0 +1,88 @@
+import "xssh" as s
+
+func proposal(c_uint role) as bytes
+    auto data = Buffer(512)
+    assert data.resize(512)
+    auto code, size = s.KexInit.writeSecure(data, role)
+    assert code == 0 and data.resize(int(size))
+    return data.toBytes()
+end
+
+func receive(s.SessionTcp target, TcpStream stream, c_size count)
+    int remaining = int(count)
+    while remaining > 0
+        auto part = stream.recv(remaining, 15000)
+        assert part.length > 0 and target.feed(part) == 0
+        remaining -= part.length
+    end
+end
+
+func identify(s.SessionTcp sender, TcpStream output, s.SessionTcp receiver, TcpStream input, string version)
+    assert sender.identificationWritePrepare(version) == 0
+    auto length = sender.writeSize
+    auto invalid, none = sender.writeSubmit(output, -1.0)
+    assert invalid == -1 and none == 0 and sender.writeSize == length
+    auto code, update = sender.writeSubmit(output, 1.0)
+    assert code == 0 and update == 0 and sender.writeSize == 0
+    receive(receiver, input, length)
+    auto a, banner = receiver.identificationReadPrepare()
+    assert a == 0 and banner.Offset == 0 and banner.Size + 2 == length
+    auto b, decision = receiver.readCommit(1.0)
+    assert b == 0 and decision == 0 and receiver.inputSize == 0
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto endpoint = TcpStream(engine, listener.localAddress())
+    auto peer = listener.accept(15000)
+    auto client = s.SessionTcp.init(s.XSSH_ROLE_CLIENT, 0.0)
+    auto server = s.SessionTcp.init(s.XSSH_ROLE_SERVER, 0.0)
+    try
+        identify(client, endpoint, server, peer, "SSH-2.0-client")
+        identify(server, peer, client, endpoint, "SSH-2.0-server")
+        auto payload = proposal(s.XSSH_ROLE_CLIENT)
+        auto reenter = func(s.Padding padding) as bool
+            client.clear()
+            return false
+        end
+        bool blocked = false
+        try
+            auto a, pendinga = client.writePrepareWithPadding(payload, 1.0, reenter)
+        catch Error
+            blocked = true
+        end
+        assert blocked and client.writePending == 0 and client.action() == s.XSSH_SESSION_ACTION_WRITE_KEXINIT
+        auto shortFill = func(s.Padding output) as bool
+            return output.write(b"1")
+        end
+        auto b, pendingb = client.writePrepareWithPadding(payload, 1.5, shortFill)
+        assert b == s.XSSH_ERROR_CALLBACK and pendingb == 0 and client.writeSize == 0 and client.writePending == 0
+        auto fill = func(s.Padding output) as bool
+            auto data = Buffer(int(output.size))
+            return data.resize(int(output.size)) and output.write(data)
+        end
+        auto c, pendingc = client.writePrepareWithPadding(payload, 2.0, fill)
+        assert c == 0 and pendingc == s.XSSH_SESSION_PACKET_KEXINIT and client.writeSize > c_size(payload.length) and client.writePending == s.XSSH_TRANSPORT_TCP_PENDING_PACKET
+        assert client.writeAbort() == 0 and client.action() == s.XSSH_SESSION_ACTION_WRITE_KEXINIT
+        s.WireRange part
+        part.Size = c_size(payload.length)
+        auto first, n = client.writePrepare(Buffer(payload), part, 2.0)
+        assert first == 0 and n == s.XSSH_SESSION_PACKET_KEXINIT
+        assert client.writeAbort() == 0 and client.action() == s.XSSH_SESSION_ACTION_WRITE_KEXINIT
+        auto second, m = client.writePrepare(payload, part, 2.0)
+        assert second == 0 and m == s.XSSH_SESSION_PACKET_KEXINIT
+        assert client.writeAbort() == 0 and client.action() == s.XSSH_SESSION_ACTION_WRITE_KEXINIT
+    finally
+        server.close()
+        client.close()
+        peer.close()
+        endpoint.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+    println("xssh TCP session callback guard, short fill rollback and range writers passed")
+    return 0
+end

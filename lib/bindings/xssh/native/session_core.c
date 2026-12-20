@@ -1,22 +1,15 @@
 #include "xlang_xssh_session_core.h"
 
-struct XL6SshSessionCore {
-    xsshsessioncore state;
-    XL6SshConnectionSession route;
-    XL6SshPool* pool;
-    XL6SshKexRef access;
-    uint8 host[2][sizeof(((XL6SshKexRef*)0)->peer)];
-    unsigned slot;
-    bool active;
-    /* A split write must outlive its caller's span until WriteBind.
-     * Combined writes never allocate or retain this copy. */
-    uint8* staged;
-    size_t used;
-};
+/* SessionTcp uses the same channel and KEX projection against its own
+ * embedded core. Standalone sessions keep the core in this allocation. */
+typedef struct XL6SshSessionRoot {
+    XL6SshSessionCore bridge;
+    xsshsessioncore value;
+} XL6SshSessionRoot;
 
 static void releaseWrite(XL6SshSessionCore* self)
 {
-    self->state.WritePayload = (xbytesview){0};
+    self->state->WritePayload = (xbytesview){0};
     if (self->staged) {
         xrtSecureZero(self->staged, self->used);
         xrtFree(self->staged);
@@ -29,21 +22,23 @@ int xl6SshSessionCoreInit(uint32 role, const xsshchannelsconfig* config, size_t 
     XL6SshPool* pool, XL6SshSessionCore** output)
 {
     *output = NULL;
-    if (capacity > (SIZE_MAX - sizeof(XL6SshSessionCore)) / sizeof(uint64)) {
+    if (capacity > (SIZE_MAX - sizeof(XL6SshSessionRoot)) / sizeof(uint64)) {
         xrtSetErrorKind(XERR_RANGE);
         return -1;
     }
-    XL6SshSessionCore* self = xrtCalloc(1, sizeof(*self) + capacity * sizeof(uint64));
-    if (!self) return -1;
+    XL6SshSessionRoot* root = xrtCalloc(1, sizeof(*root) + capacity * sizeof(uint64));
+    if (!root) return -1;
+    XL6SshSessionCore* self = &root->bridge;
+    self->state = &root->value;
     xnetbufpool* native = pool ? xl6SshPoolAcquire(pool) : NULL;
     if (pool && !native) {
         xrtFree(self);
         return -1;
     }
     XL6SshConnectionSession* route = &self->route;
-    uint64* tokens = capacity ? (uint64*)(self + 1) : NULL;
+    uint64* tokens = capacity ? (uint64*)(root + 1) : NULL;
     if (!xrtSshReplyQueueInit(&route->replies, tokens, capacity) ||
-        !xrtSshSessionCoreInit(&self->state, native, (xsshrole)role, xrtSshChannelsResolve,
+        !xrtSshSessionCoreInit(self->state, native, (xsshrole)role, xrtSshChannelsResolve,
                                &route->channels, &route->replies)) {
         xl6SshPoolDrop(pool);
         xrtFree(self);
@@ -51,12 +46,12 @@ int xl6SshSessionCoreInit(uint32 role, const xsshchannelsconfig* config, size_t 
         return -1;
     }
     if (!xrtSshChannelsInit(&route->channels, native, config)) {
-        xrtSshSessionCoreClear(&self->state);
+        xrtSshSessionCoreClear(self->state);
         xl6SshPoolDrop(pool);
         xrtFree(self);
         return -1;
     }
-    route->state = &self->state.Connection;
+    route->state = &self->state->Connection;
     route->ready = true;
     self->pool = pool;
     *output = self;
@@ -77,7 +72,7 @@ void xl6SshSessionCoreClear(XL6SshSessionCore* self)
 {
     if (!self->route.ready) return;
     self->route.ready = false;
-    xrtSshSessionCoreClear(&self->state);
+    xrtSshSessionCoreClear(self->state);
     releaseWrite(self);
     xrtSshChannelsClear(&self->route.channels);
     self->route.replies = (xsshreplyqueue){0};
@@ -94,48 +89,48 @@ void xl6SshSessionCoreDrop(XL6SshSessionCore* self)
 
 void xl6SshSessionCoreFail(XL6SshSessionCore* self)
 {
-    xrtSshSessionCoreFail(&self->state);
+    xrtSshSessionCoreFail(self->state);
     releaseWrite(self);
 }
 
 uint32 xl6SshSessionCorePhase(XL6SshSessionCore* self, XL6SshTransportCore* core)
 {
-    return xrtSshSessionCorePhase(&self->state, &core->value);
+    return xrtSshSessionCorePhase(self->state, &core->value);
 }
 
 uint32 xl6SshSessionCoreAction(XL6SshSessionCore* self, XL6SshTransportCore* core)
 {
-    return xrtSshSessionCoreAction(&self->state, &core->value);
+    return xrtSshSessionCoreAction(self->state, &core->value);
 }
 
 uint32 xl6SshSessionCoreWritePending(XL6SshSessionCore* self)
 {
-    return self->state.WritePending;
+    return self->state->WritePending;
 }
 
 uint32 xl6SshSessionCoreReadPending(XL6SshSessionCore* self)
 {
-    return self->state.ReadPending;
+    return self->state->ReadPending;
 }
 
 bool xl6SshSessionCoreWriteBound(XL6SshSessionCore* self)
 {
-    return self->state.WriteBound;
+    return self->state->WriteBound;
 }
 
 int xl6SshSessionCoreVersionPrepare(XL6SshSessionCore* self, XL6SshTransportCore* core, uint32 direction, xstrview version)
 {
-    return xrtSshSessionCoreVersionPrepare(&self->state, &core->value, (xsshtransportdirection)direction, version);
+    return xrtSshSessionCoreVersionPrepare(self->state, &core->value, (xsshtransportdirection)direction, version);
 }
 
 int xl6SshSessionCoreVersionCommit(XL6SshSessionCore* self, XL6SshTransportCore* core)
 {
-    return xrtSshSessionCoreVersionCommit(&self->state, &core->value);
+    return xrtSshSessionCoreVersionCommit(self->state, &core->value);
 }
 
 int xl6SshSessionCoreVersionAbort(XL6SshSessionCore* self, XL6SshTransportCore* core)
 {
-    return xrtSshSessionCoreVersionAbort(&self->state, &core->value);
+    return xrtSshSessionCoreVersionAbort(self->state, &core->value);
 }
 
 /* The exchange borrows the server's public key through the generation.
@@ -149,8 +144,8 @@ static int sessionKexBegin(XL6SshSessionCore* self, XL6SshTransportCore* core,
         memcpy(self->host[next], host.Data, host.Size);
         host.Data = self->host[next];
     }
-    int code = secret ? xrtSshSessionCoreKexBeginWithPrivate(&self->state, &core->value, host, *secret)
-                      : xrtSshSessionCoreKexBegin(&self->state, &core->value, host);
+    int code = secret ? xrtSshSessionCoreKexBeginWithPrivate(self->state, &core->value, host, *secret)
+                      : xrtSshSessionCoreKexBegin(self->state, &core->value, host);
     if (code == XSSH_OK) self->slot = next;
     return code;
 }
@@ -170,8 +165,8 @@ int xl6SshSessionCoreKexBeginWithPrivate(XL6SshSessionCore* self, XL6SshTranspor
 
 bool xl6SshSessionCoreKex(XL6SshSessionCore* self, XL6SshKexVisit visit, void* context)
 {
-    if (!visit || self->state.WritePending || self->state.ReadPending) return false;
-    xsshkexexchange* exchange = xrtSshSessionCoreKex(&self->state);
+    if (!visit || self->state->WritePending || self->state->ReadPending) return false;
+    xsshkexexchange* exchange = xrtSshSessionCoreKex(self->state);
     xsshkexsession* state = exchange ? xrtSshKexExchangeSession(exchange) : NULL;
     if (!state) return false;
     self->access.view = state;
@@ -184,7 +179,7 @@ bool xl6SshSessionCoreKex(XL6SshSessionCore* self, XL6SshKexVisit visit, void* c
 
 bool xl6SshSessionCoreKexConst(XL6SshSessionCore* self, XL6SshKexInspect inspect, void* context)
 {
-    const xsshkexexchange* exchange = xrtSshSessionCoreKexConst(&self->state);
+    const xsshkexexchange* exchange = xrtSshSessionCoreKexConst(self->state);
     const xsshkexsession* state = exchange ? xrtSshKexExchangeSessionConst(exchange) : NULL;
     if (!state || !inspect) return false;
     XL6SshKexView view = {.view = state};
@@ -193,7 +188,7 @@ bool xl6SshSessionCoreKexConst(XL6SshSessionCore* self, XL6SshKexInspect inspect
 
 int xl6SshSessionCoreAuthBegin(XL6SshSessionCore* self, XL6SshTransportCore* core, const xsshauthguardpolicy* policy, double timer)
 {
-    return xrtSshSessionCoreAuthBegin(&self->state, &core->value, policy, timer);
+    return xrtSshSessionCoreAuthBegin(self->state, &core->value, policy, timer);
 }
 
 int xl6SshSessionCoreAuthBeginDefault(XL6SshSessionCore* self, XL6SshTransportCore* core, double timer)
@@ -204,8 +199,8 @@ int xl6SshSessionCoreAuthBeginDefault(XL6SshSessionCore* self, XL6SshTransportCo
 int xl6SshSessionCoreAuth(XL6SshSessionCore* self, double timer, uint32* decision)
 {
     *decision = XSSH_AUTH_GUARD_DISCONNECT;
-    if (self->state.WritePending || self->state.ReadPending) return XSSH_ERROR_STATE;
-    xsshauthsession* auth = xrtSshSessionCoreAuth(&self->state);
+    if (self->state->WritePending || self->state->ReadPending) return XSSH_ERROR_STATE;
+    xsshauthsession* auth = xrtSshSessionCoreAuth(self->state);
     if (!auth) return XSSH_ERROR_STATE;
     xsshauthguarddecision result = XSSH_AUTH_GUARD_DISCONNECT;
     int code = xrtSshAuthSessionCheck(auth, timer, &result);
@@ -216,26 +211,26 @@ int xl6SshSessionCoreAuth(XL6SshSessionCore* self, double timer, uint32* decisio
 int xl6SshSessionCoreAuthConst(XL6SshSessionCore* self, xsshauthguard* budget)
 {
     *budget = (xsshauthguard){0};
-    const xsshauthsession* auth = xrtSshSessionCoreAuthConst(&self->state);
+    const xsshauthsession* auth = xrtSshSessionCoreAuthConst(self->state);
     return auth ? xrtSshAuthSessionBudget(auth, budget) : XSSH_ERROR_STATE;
 }
 
 uint32 xl6SshSessionCoreAuthEvent(XL6SshSessionCore* self)
 {
-    const xsshauthsession* auth = xrtSshSessionCoreAuthConst(&self->state);
+    const xsshauthsession* auth = xrtSshSessionCoreAuthConst(self->state);
     return auth ? xrtSshAuthSessionEvent(auth) : XSSH_AUTH_SESSION_EVENT_NONE;
 }
 
 bool xl6SshSessionCoreConnectionConst(XL6SshSessionCore* self)
 {
-    const xsshconnectionsession* connection = xrtSshSessionCoreConnectionConst(&self->state);
+    const xsshconnectionsession* connection = xrtSshSessionCoreConnectionConst(self->state);
     return connection && xrtSshConnectionSessionActive(connection);
 }
 
 static bool sessionCanChange(XL6SshSessionCore* self)
 {
-    return self->route.ready && !self->state.WritePending && !self->state.ReadPending &&
-           xrtSshSessionCoreConnection(&self->state) == self->route.state;
+    return self->route.ready && !self->state->WritePending && !self->state->ReadPending &&
+           xrtSshSessionCoreConnection(self->state) == self->route.state;
 }
 
 int xl6SshSessionCoreConnection(XL6SshSessionCore* self, uint32* local)
@@ -299,7 +294,7 @@ static int sessionPrepare(XL6SshSessionCore* self, XL6SshTransportCore* core, xb
     int code = xl6SshConnectionTargets(&self->route, payload, local, &channel, &queue);
     if (code != XSSH_OK) return code;
     xsshsessionpacketkind pending = XSSH_SESSION_PACKET_NONE;
-    code = xrtSshSessionCoreWritePrepare(&self->state, &core->value, payload, channel, queue, token, timer, &pending);
+    code = xrtSshSessionCoreWritePrepare(self->state, &core->value, payload, channel, queue, token, timer, &pending);
     if (code == XSSH_OK) *kind = pending;
     return code;
 }
@@ -310,7 +305,7 @@ int xl6SshSessionCoreWritePrepare(XL6SshSessionCore* self, XL6SshTransportCore* 
     *kind = XSSH_SESSION_PACKET_NONE;
     xbytesview payload;
     if (!xl6SshMessagePayload(input, length, range, &payload)) return XSSH_ERROR_ARGUMENT;
-    if (!self->route.ready || self->state.Failed || self->state.WritePending || self->state.ReadPending)
+    if (!self->route.ready || self->state->Failed || self->state->WritePending || self->state->ReadPending)
         return XSSH_ERROR_STATE;
     if (!payload.Size) return XSSH_ERROR_ARGUMENT;
     if (payload.Size > core->value.Codec.MaxPacketSize) return XSSH_ERROR_SPACE;
@@ -329,11 +324,11 @@ int xl6SshSessionCoreWritePrepare(XL6SshSessionCore* self, XL6SshTransportCore* 
 static int sessionBind(XL6SshSessionCore* self, XL6SshTransportCore* core,
                        void* wire, size_t capacity, double timer, size_t* size)
 {
-    xbytesview payload = self->state.WritePayload;
+    xbytesview payload = self->state->WritePayload;
     size_t written = 0;
     int code = xl6SshTransportCoreWritePrepare(core, wire, capacity, payload, timer, 0, &written);
     if (code != XSSH_OK) return code;
-    code = xrtSshSessionCoreWriteBind(&self->state, &core->value, payload);
+    code = xrtSshSessionCoreWriteBind(self->state, &core->value, payload);
     if (code != XSSH_OK) {
         if (xrtSshTransportCoreWriteAbort(&core->value) != XSSH_OK) xl6SshSessionCoreFail(self);
         return code;
@@ -347,7 +342,7 @@ int xl6SshSessionCoreWriteBind(XL6SshSessionCore* self, XL6SshTransportCore* cor
     void* wire, size_t capacity, double timer, size_t* size)
 {
     *size = 0;
-    if (!self->staged || !self->state.WritePending || self->state.WriteBound) return XSSH_ERROR_STATE;
+    if (!self->staged || !self->state->WritePending || self->state->WriteBound) return XSSH_ERROR_STATE;
     return sessionBind(self, core, wire, capacity, timer, size);
 }
 
@@ -360,7 +355,7 @@ int xl6SshSessionCoreWriteTogether(XL6SshSessionCore* self, XL6SshTransportCore*
     xbytesview payload;
     if (!xl6SshMessagePayload(input, length, range, &payload) ||
         xrtMemRangesOverlap(wire, capacity, payload.Data, payload.Size)) return XSSH_ERROR_ARGUMENT;
-    if (!self->route.ready || self->state.Failed || self->state.WritePending || self->state.ReadPending)
+    if (!self->route.ready || self->state->Failed || self->state->WritePending || self->state->ReadPending)
         return XSSH_ERROR_STATE;
     int code = sessionPrepare(self, core, payload, timer, local, token, kind);
     if (code != XSSH_OK) return code;
@@ -374,17 +369,17 @@ int xl6SshSessionCoreWriteTogether(XL6SshSessionCore* self, XL6SshTransportCore*
 
 int xl6SshSessionCoreWriteCommit(XL6SshSessionCore* self, XL6SshTransportCore* core, double timer)
 {
-    xsshconnectionsession* connection = &self->state.Connection;
+    xsshconnectionsession* connection = &self->state->Connection;
     xsshchannel* opening = connection->WritePending == XSSH_CONNECTION_PACKET_CHANNEL_OPEN
         ? (xsshchannel*)connection->Channel : NULL;
-    int code = xrtSshSessionCoreWriteCommit(&self->state, &core->value, timer);
+    int code = xrtSshSessionCoreWriteCommit(self->state, &core->value, timer);
     if (code == XSSH_OK && opening) opening->UserData = &self->route;
     return code;
 }
 
 int xl6SshSessionCoreWriteAbort(XL6SshSessionCore* self, XL6SshTransportCore* core)
 {
-    int code = xrtSshSessionCoreWriteAbort(&self->state, &core->value);
+    int code = xrtSshSessionCoreWriteAbort(self->state, &core->value);
     if (code == XSSH_OK) releaseWrite(self);
     return code;
 }
@@ -398,28 +393,35 @@ int xl6SshSessionCoreReadPrepare(XL6SshSessionCore* self, XL6SshTransportCore* c
     xbytesview payload;
     if (!xl6SshMessagePayload(input, length, range, &payload)) return XSSH_ERROR_ARGUMENT;
     xsshsessionpacket value;
-    int code = xrtSshSessionCoreReadPrepare(&self->state, &core->value, payload,
+    int code = xrtSshSessionCoreReadPrepare(self->state, &core->value, payload,
         self->access.peer, sizeof(self->access.peer), NULL, timer, &value);
     if (code != XSSH_OK) return code;
-    packet->Kind = value.Kind;
-    packet->Number = value.Number;
-    packet->Payload = xl6SshMessageRange(input, value.Payload.Data, value.Payload.Size);
-    switch (value.Kind) {
+    return xl6SshSessionProject(self, input, &value, packet);
+}
+
+int xl6SshSessionProject(XL6SshSessionCore* self, const void* input, const xsshsessionpacket* value,
+    XL6SshSessionPacket* packet)
+{
+    int code;
+    packet->Kind = value->Kind;
+    packet->Number = value->Number;
+    packet->Payload = xl6SshMessageRange(input, value->Payload.Data, value->Payload.Size);
+    switch (value->Kind) {
     case XSSH_SESSION_PACKET_UNIMPLEMENTED:
-        packet->UnimplementedSequence = value.Message.UnimplementedSequence;
+        packet->UnimplementedSequence = value->Message.UnimplementedSequence;
         break;
     case XSSH_SESSION_PACKET_KEX:
-        packet->Kex = value.Message.Kex;
+        packet->Kex = value->Message.Kex;
         break;
     case XSSH_SESSION_PACKET_AUTH:
-        packet->Auth = value.Message.Auth;
-        self->state.Auth.Request = (xsshauthrequest){0};
-        self->state.Auth.Failure = (xsshauthfailure){0};
-        self->state.Auth.Banner = (xsshauthbanner){0};
-        self->state.Auth.Method = (xbytesview){0};
+        packet->Auth = value->Message.Auth;
+        self->state->Auth.Request = (xsshauthrequest){0};
+        self->state->Auth.Failure = (xsshauthfailure){0};
+        self->state->Auth.Banner = (xsshauthbanner){0};
+        self->state->Auth.Method = (xbytesview){0};
         break;
     case XSSH_SESSION_PACKET_CONNECTION:
-        code = xl6SshConnectionProject(&self->route, input, &value.Message.Connection, &packet->Connection);
+        code = xl6SshConnectionProject(&self->route, input, &value->Message.Connection, &packet->Connection);
         if (code != XSSH_OK) {
             *packet = (XL6SshSessionPacket){0};
             xl6SshSessionCoreFail(self);
@@ -434,12 +436,12 @@ int xl6SshSessionCoreReadPrepare(XL6SshSessionCore* self, XL6SshTransportCore* c
 
 int xl6SshSessionCoreReadCommit(XL6SshSessionCore* self, XL6SshTransportCore* core, double timer)
 {
-    return xrtSshSessionCoreReadCommit(&self->state, &core->value, timer);
+    return xrtSshSessionCoreReadCommit(self->state, &core->value, timer);
 }
 
 int xl6SshSessionCoreReadAbort(XL6SshSessionCore* self)
 {
-    return xrtSshSessionCoreReadAbort(&self->state);
+    return xrtSshSessionCoreReadAbort(self->state);
 }
 
 static bool destroySessionCore(void* raw)

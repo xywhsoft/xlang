@@ -70,9 +70,9 @@ class WireMapping(unittest.TestCase):
                                             ssh.hostkey(functions) | ssh.known_hosts(functions) |
                                             ssh.kex_method(functions) | ssh.kex_session(functions) | ssh.kex_exchange(functions) |
                                             ssh.auth_wire(functions) | ssh.auth_session(functions) | ssh.forward_wire(functions) |
-                                            ssh.connection_session(functions) | ssh.session_core(functions) | ssh.transport_tcp(functions)))
-        self.assertEqual(len(mapping), 471)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 752)
+                                            ssh.connection_session(functions) | ssh.session_core(functions) | ssh.transport_tcp(functions) | ssh.session_tcp(functions)))
+        self.assertEqual(len(mapping), 494)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 781)
         self.assertEqual(sum(row["direct"] for row in mapping.values()), 38)
         self.assertEqual(len(constants), 387)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
@@ -254,6 +254,159 @@ class WireMapping(unittest.TestCase):
     def test_exchange_range(self):
         self.reject("include/xlang_xssh_kex_exchange.h", "direction, input, size, NULL", "direction, input, 0, NULL")
 
+    def test_session_tcp_owned(self):
+        self.reject("src/session_tcp.xl", "@lifetime(\"owned\")", "@lifetime(\"callback\")")
+
+    def test_session_tcp_factory(self):
+        self.reject("src/session_tcp.xl", "@factory(5,0,", "@factory(4,0,")
+
+    def test_session_tcp_config(self):
+        self.reject("src/session_tcp.xl", "@c_ref(0) @c_ref(1)", "@c_ref(0) @c_ref(2)")
+
+    def test_session_tcp_packet(self):
+        self.reject("src/session_tcp.xl", "PacketView Transport", "WireRange Transport")
+
+    def test_session_tcp_stream(self):
+        self.reject("src/session_tcp.xl", "TcpStream stream", "point stream")
+
+    def test_session_tcp_submit_out(self):
+        self.reject("src/session_tcp.xl", "@c_outputs(-1,3) func writeSubmit", "@c_outputs(-1,2) func writeSubmit")
+
+    def test_session_tcp_pad(self):
+        self.reject("src/session_tcp.xl", "@c_sync_callback(2", "@c_sync_callback(1")
+
+    def test_session_tcp_token(self):
+        self.reject("src/session_tcp.xl", "uint64 token", "c_uint token")
+
+    def test_session_tcp_visit(self):
+        self.reject("src/session_tcp.xl", "func withKex(func(KexSessionRef)", "func withKex(func(KexSessionView)")
+
+    def test_session_tcp_slice(self):
+        self.reject("include/xlang_xssh_session_tcp.h", "input, length, NULL, timer", "input, 0, NULL, timer")
+
+    def test_session_tcp_standalone(self):
+        self.reject("native/session_core.c", "self->state = &root->value;", "self->state = NULL;")
+
+    def test_session_tcp_tail(self):
+        self.reject("native/session_core.c", "(uint64*)(root + 1)", "(uint64*)(self + 1)")
+
+    def test_session_tcp_shared_limit(self):
+        self.reject("native/transport_tcp.c", "xl6SshTcpLimit(&self->value, limit)", "limit")
+
+    def test_session_tcp_shared_append(self):
+        self.reject("native/transport_tcp.c", "xl6SshTcpAppend(&self->input, self->limit, input, length, range)", "XSSH_OK")
+
+    def test_session_tcp_release(self):
+        self.reject("native/session_tcp.c", "DestroyUnadopted = destroySessionTcp", "DestroyUnadopted = NULL")
+
+    def test_session_tcp_callback(self):
+        self.reject("native/session_tcp.c", "CallEnd = endSessionTcp", "CallEnd = NULL")
+
+    def test_session_tcp_busy(self):
+        self.reject("native/session_tcp.c", "if (session->bridge.active)", "if (false)")
+
+    def test_session_tcp_capacity(self):
+        self.reject("native/session_tcp.c", "SIZE_MAX - sizeof(XL6SshSessionTcp)", "SIZE_MAX")
+
+    def test_session_tcp_pool(self):
+        self.reject("native/session_tcp.c", "&self->value, NULL, &settings, timer", "&self->value, pool, &settings, timer")
+
+    def test_session_tcp_route(self):
+        self.reject("native/session_tcp.c", "ChannelUserData = &route->channels", "ChannelUserData = NULL")
+
+    def test_session_tcp_channels(self):
+        self.reject("native/session_tcp.c", "xrtSshChannelsClear(&self->bridge.route.channels)", "(void)self")
+
+    def test_session_tcp_replies(self):
+        self.reject("native/session_tcp.c", "xrtSshReplyQueueInit(&route->replies, tokens, capacity)", "true")
+
+    def test_session_tcp_session(self):
+        self.reject("native/session_tcp.c", "self->bridge.state = xrtSshSessionTcpCore(&self->value);", "self->bridge.state = NULL;")
+
+    def test_session_tcp_host(self):
+        self.reject("native/session_tcp.c", "host.Data = bridge->host[next];", "host.Data = NULL;")
+
+    def test_session_tcp_slot(self):
+        self.reject("native/session_tcp.c", "if (code == XSSH_OK) bridge->slot", "if (true) bridge->slot")
+
+    def test_session_tcp_scope(self):
+        self.reject("native/session_tcp.c", "xl6SshSessionCoreKex(&self->bridge, visit, context)", "true")
+
+    def test_session_tcp_pending(self):
+        self.reject("native/session_tcp.c", "!transport->ReadPending && !transport->WritePending", "true")
+
+    def test_session_tcp_feed(self):
+        self.reject("native/session_tcp.c", "xl6SshTcpAppend(&self->input, self->limit", "xl6SshTcpAppend(&self->input, SIZE_MAX")
+
+    def test_session_tcp_offset(self):
+        self.reject("native/session_tcp.c", "xl6SshMessageRange(front.Data, value.Data", "xl6SshMessageRange(value.Data, value.Data")
+
+    def test_session_tcp_range(self):
+        self.reject("native/session_tcp.c", "xl6SshMessagePayload(input, length, range, &payload)", "xl6SshMessagePayload(input, length, NULL, &payload)")
+
+    def test_session_tcp_target(self):
+        self.reject("native/session_tcp.c", "payload, local, &channel, &queue", "payload, -1, &channel, &queue")
+
+    def test_session_tcp_padding(self):
+        self.reject("native/session_tcp.c", "xl6SshPaddingInvoke, source", "NULL, NULL")
+
+    def test_session_tcp_forget(self):
+        self.reject("native/session_tcp.c", "self->value.Session.WritePayload = (xbytesview){0};", "(void)self;")
+
+    def test_session_tcp_visit_stream(self):
+        self.reject("native/session_tcp.c", "xl6ForeignTcpVisitV1(owner, submitSession, &call)", "true")
+
+    def test_session_tcp_send(self):
+        self.reject("native/session_tcp.c", "call->session, stream, call->timer", "call->session, NULL, call->timer")
+
+    def test_session_tcp_timer(self):
+        self.reject("native/session_tcp.c", "timer >= 0.0 && timer <= DBL_MAX", "true")
+
+    def test_session_tcp_closed(self):
+        self.reject("native/session_tcp.c", "self->value.Transport.Core.State.Phase == XSSH_TRANSPORT_CLOSED", "false")
+
+    def test_session_tcp_opened(self):
+        self.reject("native/session_tcp.c", "call.result == XNET_RESULT_OK && opening", "opening")
+
+    def test_session_tcp_workspace(self):
+        self.reject("native/session_tcp.c", "need.WireSize > xrtNetBufSize(&self->input)", "false")
+
+    def test_session_tcp_limit(self):
+        self.reject("native/session_tcp.c", "need.PlainSize > self->limit", "false")
+
+    def test_session_tcp_size(self):
+        self.reject("native/session_tcp.c", "self->used = need.PlainSize;", "self->used = self->capacity;")
+
+    def test_session_tcp_wipe(self):
+        self.reject("native/session_tcp.c", "xrtSecureZero(self->plain, self->used)", "(void)self")
+
+    def test_session_tcp_read(self):
+        self.reject("native/session_tcp.c", "self->plain, self->used,", "NULL, 0,")
+
+    def test_session_tcp_peer(self):
+        self.reject("native/session_tcp.c", "sizeof(self->bridge.access.peer)", "0")
+
+    def test_session_tcp_front(self):
+        self.reject("native/session_tcp.c", "front.Size < self->value.Transport.ReadSize", "false")
+
+    def test_session_tcp_decoded(self):
+        self.reject("native/session_tcp.c", "xl6SshOffsets(&value.Transport, base)", "xl6SshOffsets(&value.Transport, NULL)")
+
+    def test_session_tcp_project(self):
+        self.reject("native/session_tcp.c", "xl6SshSessionProject(&self->bridge, base", "xl6SshSessionProject(&self->bridge, NULL")
+
+    def test_session_tcp_copy(self):
+        self.reject("native/session_tcp.c", "range->Size > count - range->Offset", "range->Size > count")
+
+    def test_session_tcp_copy_length(self):
+        self.reject("native/session_tcp.c", "range->Size > capacity", "false")
+
+    def test_session_tcp_copy_offset(self):
+        self.reject("native/session_tcp.c", "memcpy(data, self->plain + range->Offset", "memcpy(data, self->plain")
+
+    def test_session_tcp_read_commit(self):
+        self.reject("native/session_tcp.c", "xrtSshSessionTcpReadCommit(&self->value, timer", "xrtSshSessionTcpReadCommit(&self->value, 0")
+
     def test_transport_tcp_owned(self):
         self.reject("src/transport_tcp.xl", "@lifetime(\"owned\")", "@lifetime(\"callback\")")
 
@@ -288,7 +441,7 @@ class WireMapping(unittest.TestCase):
         self.reject("native/transport_tcp.c", "if (core->active)", "if (false)")
 
     def test_transport_tcp_capacity(self):
-        self.reject("native/transport_tcp.c", "(uint64)self->value.Core.Codec.MaxPacketSize", "self->value.Core.Codec.MaxPacketSize")
+        self.reject("native/transport_tcp.c", "(uint64)transport->Core.Codec.MaxPacketSize", "transport->Core.Codec.MaxPacketSize")
 
     def test_transport_tcp_pool(self):
         self.reject("native/transport_tcp.c", "&self->value, NULL, config, timer", "&self->value, pool, config, timer")
@@ -297,13 +450,13 @@ class WireMapping(unittest.TestCase):
         self.reject("native/transport_tcp.c", "self->value.ReadPending || self->value.WritePending", "self->value.ReadPending")
 
     def test_transport_tcp_feed(self):
-        self.reject("native/transport_tcp.c", "data.Size > self->limit - used", "data.Size > self->limit")
+        self.reject("native/transport_tcp.c", "data.Size > limit - used", "data.Size > limit")
 
     def test_transport_tcp_freeze(self):
         self.reject("native/transport_tcp.c", "!self->ready || self->value.ReadPending", "!self->ready")
 
     def test_transport_tcp_reserve(self):
-        self.reject("native/transport_tcp.c", "xrtNetBufReserve(&self->input, data.Size", "xrtNetBufReserve(&self->input, 1")
+        self.reject("native/transport_tcp.c", "xrtNetBufReserve(queue, data.Size", "xrtNetBufReserve(queue, 1")
 
     def test_transport_tcp_banner(self):
         self.reject("native/transport_tcp.c", "state->Phase != XSSH_TRANSPORT_IDENTIFICATION || state->LocalIdentification", "false")
@@ -384,7 +537,7 @@ class WireMapping(unittest.TestCase):
         self.reject("native/session_core.c", "if (session->active)", "if (false)")
 
     def test_session_core_capacity(self):
-        self.reject("native/session_core.c", "SIZE_MAX - sizeof(XL6SshSessionCore)", "SIZE_MAX")
+        self.reject("native/session_core.c", "SIZE_MAX - sizeof(XL6SshSessionRoot)", "SIZE_MAX")
 
     def test_session_core_retain(self):
         self.reject("native/session_core.c", "xl6SshPoolAcquire(pool)", "NULL")
@@ -393,7 +546,7 @@ class WireMapping(unittest.TestCase):
         self.reject("native/session_core.c", "&route->replies, tokens, capacity", "&route->replies, tokens, 0")
 
     def test_session_core_store(self):
-        self.reject("native/session_core.c", "route->state = &self->state.Connection;", "route->state = NULL;")
+        self.reject("native/session_core.c", "route->state = &self->state->Connection;", "route->state = NULL;")
 
     def test_session_core_clear(self):
         self.reject("native/session_core.c", "xrtSshChannelsClear(&self->route.channels);", "(void)self;")
@@ -417,7 +570,7 @@ class WireMapping(unittest.TestCase):
         self.reject("native/session_core.c", "xrtSshAuthSessionBudget(auth, budget)", "XSSH_OK")
 
     def test_session_core_lock(self):
-        self.reject("native/session_core.c", "!self->state.WritePending && !self->state.ReadPending", "true")
+        self.reject("native/session_core.c", "!self->state->WritePending && !self->state->ReadPending", "true")
 
     def test_session_core_target(self):
         self.reject("native/session_core.c", "payload, local, &channel, &queue", "payload, -1, &channel, &queue")
@@ -438,13 +591,13 @@ class WireMapping(unittest.TestCase):
         self.reject("native/session_core.c", "xrtSecureZero(self->staged, self->used);", "(void)self;")
 
     def test_session_core_forget(self):
-        self.reject("native/session_core.c", "self->state.WritePayload = (xbytesview){0};", "(void)self;")
+        self.reject("native/session_core.c", "self->state->WritePayload = (xbytesview){0};", "(void)self;")
 
     def test_session_core_bound(self):
-        self.reject("native/session_core.c", "!self->staged || !self->state.WritePending", "!self->staged && !self->state.WritePending")
+        self.reject("native/session_core.c", "!self->staged || !self->state->WritePending", "!self->staged && !self->state->WritePending")
 
     def test_session_core_bind(self):
-        self.reject("native/session_core.c", "xrtSshSessionCoreWriteBind(&self->state, &core->value, payload)", "XSSH_OK")
+        self.reject("native/session_core.c", "xrtSshSessionCoreWriteBind(self->state, &core->value, payload)", "XSSH_OK")
 
     def test_session_core_rollback(self):
         self.reject("native/session_core.c", "xl6SshSessionCoreWriteAbort(self, core) != XSSH_OK", "false")
@@ -453,25 +606,25 @@ class WireMapping(unittest.TestCase):
         self.reject("native/session_core.c", "opening->UserData = &self->route;", "opening->UserData = self;")
 
     def test_session_core_read(self):
-        self.reject("native/session_core.c", "packet->Auth = value.Message.Auth;", "packet->Auth = 0;")
+        self.reject("native/session_core.c", "packet->Auth = value->Message.Auth;", "packet->Auth = 0;")
 
     def test_session_core_connection(self):
         self.reject("native/session_core.c", "xl6SshConnectionProject(&self->route, input", "xl6SshConnectionProject(&self->route, NULL")
 
     def test_session_core_abort(self):
-        self.reject("native/session_core.c", "xrtSshSessionCoreReadAbort(&self->state)", "XSSH_OK")
+        self.reject("native/session_core.c", "xrtSshSessionCoreReadAbort(self->state)", "XSSH_OK")
 
     def test_session_core_forget_request(self):
-        self.reject("native/session_core.c", "self->state.Auth.Request = (", "self->state.Auth.Other = (")
+        self.reject("native/session_core.c", "self->state->Auth.Request = (", "self->state->Auth.Other = (")
 
     def test_session_core_forget_failure(self):
-        self.reject("native/session_core.c", "self->state.Auth.Failure = (", "self->state.Auth.Other = (")
+        self.reject("native/session_core.c", "self->state->Auth.Failure = (", "self->state->Auth.Other = (")
 
     def test_session_core_forget_banner(self):
-        self.reject("native/session_core.c", "self->state.Auth.Banner = (", "self->state.Auth.Other = (")
+        self.reject("native/session_core.c", "self->state->Auth.Banner = (", "self->state->Auth.Other = (")
 
     def test_session_core_forget_method(self):
-        self.reject("native/session_core.c", "self->state.Auth.Method = (", "self->state.Auth.Other = (")
+        self.reject("native/session_core.c", "self->state->Auth.Method = (", "self->state->Auth.Other = (")
 
     def test_connection_session_owner(self):
         self.reject("src/connection.xl", "@lifetime(\"owned\")", "@lifetime(\"borrowed\")")

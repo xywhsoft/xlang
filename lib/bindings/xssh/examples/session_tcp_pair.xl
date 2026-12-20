@@ -1,0 +1,51 @@
+import "xssh" as s
+
+func receive(s.SessionTcp target, TcpStream stream, c_size count)
+    int remaining = int(count)
+    // TCP 可能分多次返回一条协议消息。
+    while remaining > 0
+        auto part = stream.recv(remaining, 15000)
+        assert part.length > 0 and target.feed(part) == 0
+        remaining -= part.length
+    end
+end
+
+func identify(s.SessionTcp sender, TcpStream output, s.SessionTcp receiver, TcpStream input, string version)
+    assert sender.identificationWritePrepare(version) == 0
+    auto length = sender.writeSize
+    auto code, update = sender.writeSubmit(output, 1.0)
+    assert code == 0 and update == 0 and sender.writeSize == 0
+    receive(receiver, input, length)
+    auto a, banner = receiver.identificationReadPrepare()
+    assert a == 0 and banner.Offset == 0 and banner.Size + 2 == length
+    auto b, decision = receiver.readCommit(1.0)
+    assert b == 0 and decision == 0 and receiver.inputSize == 0
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto client = TcpStream(engine, listener.localAddress())
+    auto server = listener.accept(15000)
+    auto ok, config = s.SessionTcp.configInit(s.XSSH_ROLE_CLIENT)
+    assert ok
+    auto ce = s.SessionTcp.init(config, s.Channels.configInit(), 0.0, 0, 4)
+    auto de = s.SessionTcp.init(s.XSSH_ROLE_SERVER, 0.0)
+    try
+        identify(ce, client, de, server, "SSH-2.0-xssh_client")
+        identify(de, server, ce, client, "SSH-2.0-xssh_server")
+        // 两端独立提交版本行，由会话给出下一动作。
+        println(ce.phase() == s.XSSH_SESSION_KEY_EXCHANGE, de.phase() == s.XSSH_SESSION_KEY_EXCHANGE)
+        println(ce.action() == s.XSSH_SESSION_ACTION_WRITE_KEXINIT)
+    finally
+        de.close()
+        ce.close()
+        server.close()
+        client.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+    return 0
+end

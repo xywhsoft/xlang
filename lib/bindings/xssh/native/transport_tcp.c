@@ -2,6 +2,31 @@
 #include <xl_foreign_net.h>
 #include <float.h>
 
+size_t xl6SshTcpLimit(const xsshtransporttcp* transport, size_t limit)
+{
+    if (!limit) {
+        uint64 maximum = (uint64)transport->Core.Codec.MaxPacketSize + 4u + XSSH_AES_GCM_TAG_SIZE;
+        limit = maximum > SIZE_MAX ? SIZE_MAX : (size_t)maximum;
+        if (limit < transport->MaxBannerBytes) limit = transport->MaxBannerBytes;
+    }
+    return limit;
+}
+
+int xl6SshTcpAppend(xnetbuf* queue, size_t limit, const void* input, size_t length, const XL6SshRange* range)
+{
+    xbytesview data;
+    if (!xl6SshMessagePayload(input, length, range, &data)) return XSSH_ERROR_ARGUMENT;
+    if (!data.Size) return XSSH_OK;
+    size_t used = xrtNetBufSize(queue);
+    if (used > limit || data.Size > limit - used) return XSSH_ERROR_SPACE;
+    xnetwspan span;
+    if (!xrtNetBufReserve(queue, data.Size, &span)) return XSSH_ERROR_SPACE;
+    memcpy(span.Data, data.Data, data.Size);
+    if (xrtNetBufCommit(queue, data.Size)) return XSSH_OK;
+    (void)xrtNetBufCancel(queue);
+    return XSSH_ERROR_STATE;
+}
+
 struct XL6SshTransportTcp {
     xsshtransporttcp value;
     xnetbuf input;
@@ -29,12 +54,7 @@ int xl6SshTransportTcpInit(const xsshtransporttcpconfig* config, double timer, s
         if (!xrtGetError()) xrtSetErrorKind(XERR_ARGUMENT);
         return -1;
     }
-    if (!limit) {
-        uint64 maximum = (uint64)self->value.Core.Codec.MaxPacketSize + 4u + XSSH_AES_GCM_TAG_SIZE;
-        limit = maximum > SIZE_MAX ? SIZE_MAX : (size_t)maximum;
-        if (limit < config->MaxBannerBytes) limit = config->MaxBannerBytes;
-    }
-    self->limit = limit;
+    self->limit = xl6SshTcpLimit(&self->value, limit);
     self->ready = true;
     *output = self;
     return 0;
@@ -173,17 +193,7 @@ size_t xl6SshTransportTcpInputLimit(XL6SshTransportTcp* self)
 int xl6SshTransportTcpFeed(XL6SshTransportTcp* self, const void* input, size_t length, const XL6SshRange* range)
 {
     if (!self->ready || self->value.ReadPending) return XSSH_ERROR_STATE;
-    xbytesview data;
-    if (!xl6SshMessagePayload(input, length, range, &data)) return XSSH_ERROR_ARGUMENT;
-    if (!data.Size) return XSSH_OK;
-    size_t used = xrtNetBufSize(&self->input);
-    if (used > self->limit || data.Size > self->limit - used) return XSSH_ERROR_SPACE;
-    xnetwspan span;
-    if (!xrtNetBufReserve(&self->input, data.Size, &span)) return XSSH_ERROR_SPACE;
-    memcpy(span.Data, data.Data, data.Size);
-    if (xrtNetBufCommit(&self->input, data.Size)) return XSSH_OK;
-    (void)xrtNetBufCancel(&self->input);
-    return XSSH_ERROR_STATE;
+    return xl6SshTcpAppend(&self->input, self->limit, input, length, range);
 }
 
 uint32 xl6SshTransportTcpReadPending(XL6SshTransportTcp* self)

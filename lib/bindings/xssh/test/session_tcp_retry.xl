@@ -1,0 +1,59 @@
+import "xssh" as s
+
+func receive(s.SessionTcp target, TcpStream stream, c_size count)
+    int remaining = int(count)
+    while remaining > 0
+        auto part = stream.recv(remaining, 15000)
+        assert part.length > 0 and target.feed(part) == 0
+        remaining -= part.length
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto endpoint = TcpStream(engine, listener.localAddress())
+    auto peer = listener.accept(15000)
+    auto client = s.SessionTcp.init(s.XSSH_ROLE_CLIENT, 0.0)
+    auto server = s.SessionTcp.init(s.XSSH_ROLE_SERVER, 0.0)
+    try
+        endpoint.close()
+        peer.close()
+        assert client.identificationWritePrepare("SSH-2.0-client") == 0
+        bool rejected = false
+        try
+            auto failed, none = client.writeSubmit(endpoint, 1.0)
+            rejected = failed == -1 and none == 0
+        catch Error
+            rejected = true
+        end
+        assert rejected and client.writeSize == 16
+        assert client.writePending == s.XSSH_TRANSPORT_TCP_PENDING_IDENTIFICATION
+        auto other = TcpStream(engine, listener.localAddress())
+        auto receiver = listener.accept(15000)
+        try
+            auto ok, sent = client.writeSubmit(other, 1.0)
+            assert ok == 0 and sent == 0 and client.writePending == 0
+            receive(server, receiver, 16)
+            auto code, part = server.identificationReadPrepare()
+            assert code == 0 and part.Size == 14
+            auto accepted, committed = server.readCommit(1.0)
+            assert accepted == 0 and committed == 0 and server.inputSize == 0
+            assert client.action() == s.XSSH_SESSION_ACTION_READ_IDENTIFICATION
+            auto again, empty = client.writeSubmit(other, 1.0)
+            assert again == -1 and empty == 0 and client.phase() == s.XSSH_SESSION_IDENTIFICATION
+        finally
+            receiver.close()
+            other.close()
+        end
+    finally
+        server.close()
+        client.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+    println("xssh TCP session rejected closed stream, retained output and submitted once passed")
+    return 0
+end

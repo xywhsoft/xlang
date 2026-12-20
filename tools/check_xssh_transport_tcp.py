@@ -112,8 +112,9 @@ def transport_tcp_mapping(package, table):
     check("Default", "xrtSshTransportTcpConfigInit(&config, (xsshrole)role)", "xl6SshTransportTcpInit(&config, timer, limit, output)")
     check("Init", "*output = NULL;", "xrtCalloc(1, sizeof(*self))", "if (!self) return -1;",
           "xrtNetBufInit(&self->input, NULL)", "xrtSshTransportTcpInit(&self->value, NULL, config, timer)",
-          "xrtNetBufClear(&self->input);", "xrtFree(self);", "if (!limit)", "(uint64)self->value.Core.Codec.MaxPacketSize + 4u + XSSH_AES_GCM_TAG_SIZE",
-          "maximum > SIZE_MAX ? SIZE_MAX", "limit < config->MaxBannerBytes", "self->limit = limit;", "self->ready = true;", "*output = self;")
+          "xrtNetBufClear(&self->input);", "xrtFree(self);", "self->limit = xl6SshTcpLimit(&self->value, limit);", "self->ready = true;", "*output = self;")
+    check("xl6SshTcpLimit", "if (!limit)", "(uint64)transport->Core.Codec.MaxPacketSize + 4u + XSSH_AES_GCM_TAG_SIZE",
+          "maximum > SIZE_MAX ? SIZE_MAX", "limit < transport->MaxBannerBytes", "return limit;")
     check("Clear", "if (!self->ready) return;", "self->ready = false;", "xrtSshTransportTcpClear(&self->value);", "xrtNetBufClear(&self->input);")
     check("Drop", "xl6SshTransportTcpClear(self);", "xrtFree(self);")
     check("destroyTransportTcp", "xl6SshTransportTcpDrop(raw);")
@@ -138,9 +139,11 @@ def transport_tcp_mapping(package, table):
           "xrtSshTransportCoreKexConfigure(core, localClient ? &left : &right, localClient ? &right : &left, &chosen, rules)")
     bounded = "if (!xl6SshMessagePayload(input, length, range, &"
     check("FeedAll", "xl6SshTransportTcpFeed(self, input, length, NULL)")
-    check("Feed", "!self->ready || self->value.ReadPending", bounded + "data))", "used = xrtNetBufSize(&self->input)",
-          "used > self->limit || data.Size > self->limit - used", "if (!xrtNetBufReserve(&self->input, data.Size, &span))",
-          "memcpy(span.Data, data.Data, data.Size)", "xrtNetBufCommit(&self->input, data.Size)", "xrtNetBufCancel(&self->input)")
+    check("Feed", "!self->ready || self->value.ReadPending",
+          "xl6SshTcpAppend(&self->input, self->limit, input, length, range)")
+    check("xl6SshTcpAppend", bounded + "data))", "used = xrtNetBufSize(queue)",
+          "used > limit || data.Size > limit - used", "if (!xrtNetBufReserve(queue, data.Size, &span))",
+          "memcpy(span.Data, data.Data, data.Size)", "xrtNetBufCommit(queue, data.Size)", "xrtNetBufCancel(queue)")
     check("IdentificationPrepare", "state->Phase != XSSH_TRANSPORT_IDENTIFICATION || state->LocalIdentification",
           "xrtSshTransportTcpIdentificationPrepare(&self->value, banner)")
     front = "!xrtNetBufFront(&self->input, &front) || front.Size < self->value.ReadSize"

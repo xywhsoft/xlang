@@ -1460,3 +1460,78 @@ cleanup:
     xrtNetBufClear(&input);
     return ok;
 }
+
+typedef struct XsshTcpSessionFixture {
+    xsshsessiontcp tcp;
+    xnetbuf input;
+    xsshchannels channels;
+    xsshreplyqueue replies;
+    uint64 tokens[32];
+} XsshTcpSessionFixture;
+
+static bool xsshTcpSessionOpen(XsshTcpSessionFixture* fixture)
+{
+    xsshsessiontcpconfig config;
+    if (!xrtSshSessionTcpConfigInit(&config, XSSH_ROLE_CLIENT) ||
+        !xrtSshReplyQueueInit(&fixture->replies, fixture->tokens, 32)) return false;
+    config.ChannelResolve = xrtSshChannelsResolve;
+    config.ChannelUserData = &fixture->channels;
+    config.GlobalReplies = &fixture->replies;
+    if (!xrtNetBufInit(&fixture->input, NULL)) return false;
+    if (!xrtSshSessionTcpInit(&fixture->tcp, NULL, &config, 0.0) ||
+        !xrtSshChannelsInit(&fixture->channels, NULL, NULL)) {
+        xrtSshSessionTcpClear(&fixture->tcp);
+        xrtNetBufClear(&fixture->input);
+        return false;
+    }
+    return true;
+}
+
+static void xsshTcpSessionClose(XsshTcpSessionFixture* fixture)
+{
+    xrtSshSessionTcpClear(&fixture->tcp);
+    xrtSshChannelsClear(&fixture->channels);
+    xrtNetBufClear(&fixture->input);
+}
+
+int xsshSessionTcpReference(size_t count, int scenario, SshSample* sample)
+{
+    XsshTcpSessionFixture state = {0};
+    xstrview version;
+    uint8 data[14];
+    int ok = 0;
+    if (!xsshTcpSessionOpen(&state)) return 0;
+    if (scenario == 3 &&
+        (!xsshTcpFeed(&state.input, "SSH-2.0-server\r\n", 16) ||
+         xrtSshSessionTcpIdentificationReadPrepare(&state.tcp, &state.input, &version) || version.Size != 14)) goto cleanup;
+    SshSample before;
+    xsshSampleHeap(&before);
+    double started = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        if (scenario == 0) {
+            XsshTcpSessionFixture fresh = {0};
+            if (!xsshTcpSessionOpen(&fresh)) goto cleanup;
+            xsshTcpSessionClose(&fresh);
+        } else if (scenario == 1) {
+            if (xrtSshSessionTcpAction(&state.tcp) != XSSH_SESSION_ACTION_WRITE_IDENTIFICATION) goto cleanup;
+        } else if (scenario == 2) {
+            if (!xsshTcpFeed(&state.input, "!", 1)) goto cleanup;
+        } else if (scenario == 3) {
+            if (xrtNetBufPeek(&state.input, 0, data, version.Size) != version.Size) goto cleanup;
+        } else if (scenario == 4) {
+            if (xrtSshSessionTcpIdentificationWritePrepare(&state.tcp, (xstrview){"SSH-2.0-client", 14}) ||
+                xrtSshSessionTcpWriteSize(&state.tcp) != 16 || xrtSshSessionTcpWriteAbort(&state.tcp)) goto cleanup;
+        } else {
+            if (xrtSshSessionTcpWriteAbort(&state.tcp) != XSSH_ERROR_STATE) goto cleanup;
+        }
+    }
+    double elapsed = xrtTimer() - started;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    ok = 1;
+cleanup:
+    xsshTcpSessionClose(&state);
+    return ok;
+}

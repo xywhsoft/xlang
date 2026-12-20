@@ -1,0 +1,16 @@
+import "xssh" as s
+
+func main(...) as int
+    auto session = s.SessionTcp.init(s.XSSH_ROLE_CLIENT, 0.0)
+    try
+        println(session.phase() == s.XSSH_SESSION_IDENTIFICATION)
+        assert session.identificationWritePrepare("SSH-2.0-xlang") == s.XSSH_OK
+        println(session.writeSize, session.writePending == s.XSSH_TRANSPORT_TCP_PENDING_IDENTIFICATION)
+        // 网络还未接管这次写入，撤销后可重新准备。
+        assert session.writeAbort() == s.XSSH_OK
+        println(session.action() == s.XSSH_SESSION_ACTION_WRITE_IDENTIFICATION)
+    finally
+        session.close()
+    end
+    return 0
+end

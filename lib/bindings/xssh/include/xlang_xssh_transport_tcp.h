@@ -7,6 +7,8 @@ typedef struct XL6SshTransportTcp XL6SshTransportTcp;
 typedef XL6SshTransportTcp* XL6SshTransportTcpScope;
 extern const XL6_ForeignViewDescriptorV1 xl6SshTransportTcpPolicy;
 
+size_t xl6SshTcpLimit(const xsshtransporttcp* transport, size_t limit);
+int xl6SshTcpAppend(xnetbuf* queue, size_t limit, const void* input, size_t length, const XL6SshRange* range);
 void xl6SshTransportTcpConfigInit(uint32 role, bool* ok, xsshtransporttcpconfig* output);
 int xl6SshTransportTcpInit(const xsshtransporttcpconfig* config, double timer, size_t limit, XL6SshTransportTcp** output);
 int xl6SshTransportTcpDefault(uint32 role, double timer, size_t limit, XL6SshTransportTcp** output);
