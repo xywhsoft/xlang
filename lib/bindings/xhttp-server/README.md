@@ -52,6 +52,22 @@ xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
 
 ## 启动与等待
 
+### 接收上传和处理未匹配的请求
+
+[分块上传](examples/stream_upload.xl)用 `HttpServerEvents.open(request, headers, body, notice, shutdown)` 配置回调。只有 `request` 必填。将这组回调传给 `HttpServer.startEvents`，请求到达时依次执行以下操作。
+
+1. `headers` 根据请求头选择正文策略。可以用 `connection.setRequestBodyLimit` 限制正文大小。省略该回调时默认缓冲。
+2. 返回 `XHTTP_SERVER_BODY_STREAM` 后，`body` 按块接收数据。回调中可用 `chunk.size` 统计长度，需要保存时调用 `chunk.copy()`。正文分块边界可能与发送时不同。
+3. `request` 处理完整请求。流式模式下用 `request.bodyBytes` 读取总长度，正文不会再次缓冲。
+
+[自定义缺省路由](examples/default_route.xl)中，`router.startEvents` 先尝试匹配路径，未匹配时调用传入的请求处理器。已匹配的路由如果没有自己的请求头或正文回调，也会继承服务级的对应回调。需要缓冲的路径应显式返回 `XHTTP_SERVER_BODY_BUFFER`。虚拟主机同样支持 `startEvents`。保留 XRT 默认的 404、405 和 OPTIONS 行为时直接使用 `start`。
+
+`notice` 收到 `HTTP_SERVICE_OPEN`、`HTTP_SERVICE_CLOSE` 或 `HTTP_SERVICE_ERROR`。监听器报错时 `event.connection()` 可能为空。使用 `event.raiseCause()` 查看错误。通知对象、连接视图和正文块只在当前回调内有效。工作线程可能并发调用处理器，共享数据需要同步。
+
+服务会保留自己的回调引用。启动后可以关闭事件对象，或用它继续启动其他服务，最终由每个服务各自触发一次 `shutdown`。HTTPS 使用 `startEventsTls`，多端点使用 `startManyEvents` 和 `startManyEventsTls`。参见[作用域与回退测试](test/service_events_contract.xl)和[失败恢复测试](test/service_events_failures.xl)。
+
+### 监听多个地址
+
 [多地址监听范例](examples/serve_two_addresses.xl)把两个回环地址放入 `NetAddressList`，用 `startMany` 启动一个服务。端口填 0，由系统分配端口。将 `config.SharedPort` 设为 `true` 后，两个地址共用同一端口，客户端依次收到 `public` 和 `staff`。按列表中的地址顺序从 0 编号，通过 `connection.endpoint` 区分入口，使用 `service.localPort(index)` 查询实际端口。
 
 `HttpServer`、已冻结的路由表和虚拟主机都提供 `startMany` 和 `startManyTls`。HTTPS 版本对列表内的地址使用同一个 TLS 上下文。可以通过 `AcceptQueueLimit` 调整接受队列上限。`ReusePort` 选择原生端口复用模式，支持情况取决于系统。[监听测试](test/endpoints_contract.xl)验证五个端点共享端口，以及后续绑定失败后前面端点的释放。

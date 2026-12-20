@@ -45,6 +45,106 @@ typedef struct XL6HttpServiceHandlers {
     void* Data;
 } XL6HttpServiceHandlers;
 
+/* Notifications may be server-wide. A connection is available only
+ * for the lifetime of the current callback, and may be NULL on error. */
+enum XL6HttpNoticeKind { HTTP_SERVICE_OPEN, HTTP_SERVICE_CLOSE, HTTP_SERVICE_ERROR };
+typedef struct XL6HttpNotice {
+    xhttpconn* Connection;
+    const xerror* Error;
+    int Kind, Result;
+} XL6HttpNotice;
+static inline int xl6HttpNoticeKind(XL6HttpNotice* n) { return n->Kind; }
+static inline int xl6HttpNoticeResult(XL6HttpNotice* n) { return n->Result; }
+static inline xhttpconn* xl6HttpNoticeConnection(XL6HttpNotice* n) { return n->Connection; }
+bool xl6HttpNoticeError(XL6HttpNotice*);
+
+typedef uint32 (*XL6HttpHeadersProc)(xhttpserver*, xhttpconn*, const xhttpserverrequest*, void*);
+typedef bool (*XL6HttpBodyProc)(xhttpserver*, xhttpconn*, const xhttpserverrequest*, const xbytesview*, void*);
+typedef void (*XL6HttpNoticeProc)(xhttpserver*, XL6HttpNotice*, void*);
+typedef struct XL6HttpEventHandlers {
+    void (*Request)(xhttpserver*, xhttpconn*, const xhttpserverrequest*, void*);
+    XL6HttpHeadersProc Headers;
+    XL6HttpBodyProc Body;
+    XL6HttpNoticeProc Notice;
+    void (*Shutdown)(xhttpserver*, void*);
+    void* Data;
+} XL6HttpEventHandlers;
+typedef struct XL6HttpEventSet XL6HttpEventSet;
+extern const XL6_ForeignViewDescriptorV1 xl6HttpEventSetPolicy;
+int xl6HttpEventSetOpen(const XL6HttpEventHandlers*, const XL6HttpServiceOwner*, XL6HttpEventSet**);
+void xl6HttpEventSetDrop(XL6HttpEventSet*);
+int xl6HttpStartWithEvents(xhttpserverrouter*, xhttpservermux*, bool,
+    xvalue*, xvalue*, const XL6HttpServiceConfig*, xvalue*, xvalue*, XL6HttpEventSet*, xhttpserver**);
+
+static inline int xl6HttpServiceStartEvents(xvalue* engine, xvalue* address,
+    const XL6HttpServiceConfig* config, XL6HttpEventSet* events, xhttpserver** output)
+{
+    return xl6HttpStartWithEvents(NULL, NULL, false, engine, address, config, NULL, NULL, events, output);
+}
+static inline int xl6HttpServiceStartEventsTls(xvalue* engine, xvalue* address, const XL6HttpServiceConfig* config, xvalue* context,
+    xvalue* options, XL6HttpEventSet* events, xhttpserver** output)
+{
+    return xl6HttpStartWithEvents(NULL, NULL, false, engine, address, config, context, options, events, output);
+}
+#define xl6HttpServiceStartEventsTlsWithOptions xl6HttpServiceStartEventsTls
+static inline int xl6HttpServiceStartManyEvents(xvalue* engine, xvalue* address,
+    const XL6HttpServiceConfig* config, XL6HttpEventSet* events, xhttpserver** output)
+{
+    return xl6HttpStartWithEvents(NULL, NULL, true, engine, address, config, NULL, NULL, events, output);
+}
+static inline int xl6HttpServiceStartManyEventsTls(xvalue* engine, xvalue* address, const XL6HttpServiceConfig* config, xvalue* context,
+    xvalue* options, XL6HttpEventSet* events, xhttpserver** output)
+{
+    return xl6HttpStartWithEvents(NULL, NULL, true, engine, address, config, context, options, events, output);
+}
+#define xl6HttpServiceStartManyEventsTlsWithOptions xl6HttpServiceStartManyEventsTls
+
+static inline int xl6HttpServerRouterStartEvents(xhttpserverrouter* router, xvalue* engine, xvalue* address,
+    const XL6HttpServiceConfig* config, XL6HttpEventSet* events, xhttpserver** output)
+{
+    return xl6HttpStartWithEvents(router, NULL, false, engine, address, config, NULL, NULL, events, output);
+}
+static inline int xl6HttpServerRouterStartEventsTls(xhttpserverrouter* router, xvalue* engine, xvalue* address, const XL6HttpServiceConfig* config, xvalue* context,
+    xvalue* options, XL6HttpEventSet* events, xhttpserver** output)
+{
+    return xl6HttpStartWithEvents(router, NULL, false, engine, address, config, context, options, events, output);
+}
+#define xl6HttpServerRouterStartEventsTlsWithOptions xl6HttpServerRouterStartEventsTls
+static inline int xl6HttpServerRouterStartManyEvents(xhttpserverrouter* router, xvalue* engine, xvalue* address,
+    const XL6HttpServiceConfig* config, XL6HttpEventSet* events, xhttpserver** output)
+{
+    return xl6HttpStartWithEvents(router, NULL, true, engine, address, config, NULL, NULL, events, output);
+}
+static inline int xl6HttpServerRouterStartManyEventsTls(xhttpserverrouter* router, xvalue* engine, xvalue* address, const XL6HttpServiceConfig* config, xvalue* context,
+    xvalue* options, XL6HttpEventSet* events, xhttpserver** output)
+{
+    return xl6HttpStartWithEvents(router, NULL, true, engine, address, config, context, options, events, output);
+}
+#define xl6HttpServerRouterStartManyEventsTlsWithOptions xl6HttpServerRouterStartManyEventsTls
+
+static inline int xl6HttpServerMuxStartEvents(xhttpservermux* mux, xvalue* engine, xvalue* address,
+    const XL6HttpServiceConfig* config, XL6HttpEventSet* events, xhttpserver** output)
+{
+    return xl6HttpStartWithEvents(NULL, mux, false, engine, address, config, NULL, NULL, events, output);
+}
+static inline int xl6HttpServerMuxStartEventsTls(xhttpservermux* mux, xvalue* engine, xvalue* address, const XL6HttpServiceConfig* config, xvalue* context,
+    xvalue* options, XL6HttpEventSet* events, xhttpserver** output)
+{
+    return xl6HttpStartWithEvents(NULL, mux, false, engine, address, config, context, options, events, output);
+}
+#define xl6HttpServerMuxStartEventsTlsWithOptions xl6HttpServerMuxStartEventsTls
+static inline int xl6HttpServerMuxStartManyEvents(xhttpservermux* mux, xvalue* engine, xvalue* address,
+    const XL6HttpServiceConfig* config, XL6HttpEventSet* events, xhttpserver** output)
+{
+    return xl6HttpStartWithEvents(NULL, mux, true, engine, address, config, NULL, NULL, events, output);
+}
+static inline int xl6HttpServerMuxStartManyEventsTls(xhttpservermux* mux, xvalue* engine, xvalue* address, const XL6HttpServiceConfig* config, xvalue* context,
+    xvalue* options, XL6HttpEventSet* events, xhttpserver** output)
+{
+    return xl6HttpStartWithEvents(NULL, mux, true, engine, address, config, context, options, events, output);
+}
+#define xl6HttpServerMuxStartManyEventsTlsWithOptions xl6HttpServerMuxStartManyEventsTls
+
 typedef struct XL6HttpRequestSlot XL6HttpRequestSlot;
 
 typedef struct XL6HttpRouteParams {

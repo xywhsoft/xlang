@@ -1,0 +1,192 @@
+import "xhttp-server" as http
+from "../examples/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+func finish(http.HttpServer service)
+    assert service.drain()
+    auto done = service.waitAsync()
+    try
+        assert done.waitFor(10000) == http.XWAIT_OK
+        done.raiseCause()
+    finally
+        done.close()
+        service.close()
+    end
+end
+
+class Seen
+    int opened = 0
+    int closed = 0
+    int stopped = 0
+    int errors = 0
+    int requested = 0
+    int headers = 0
+    bytes content = b""
+    http.HttpServerNotice? notice = null
+    http.HttpConnection? active = null
+    http.HttpRequestChunk? fragment = null
+end
+
+func callbacks(Seen seen) as http.HttpServerEvents
+    return http.HttpServerEvents.open(
+        func(http.HttpServerControl runtime, http.HttpConnection connection, http.HttpRequestView value)
+            assert value.bodyBytes == uint64(5) and seen.content == b"a\x00b\xffc"
+            assert (value.body() ?? b"").length == 0
+            seen.requested += 1
+            assert connection.reply(200, "text/plain", b"stream") == http.XNET_RESULT_OK
+        end,
+        headers=func(http.HttpServerControl runtime, http.HttpConnection connection, http.HttpRequestView value) as c_uint
+            assert value.target() == b"/missing" and connection.setRequestBodyLimit(uint64(8))
+            seen.headers += 1
+            return http.XHTTP_SERVER_BODY_STREAM
+        end,
+        body=func(http.HttpServerControl runtime, http.HttpConnection connection, http.HttpRequestView value, http.HttpRequestChunk part) as bool
+            if seen.fragment == null then
+                seen.fragment = part
+                assert connection.pauseRequestBody() and connection.resumeRequestBody()
+            end
+            seen.content = seen.content + part.copy()
+            return true
+        end,
+        notice=func(http.HttpServerControl runtime, http.HttpServerNotice event)
+            if event.kind == http.HTTP_SERVICE_OPEN then
+                auto client = event.connection()
+                if client == null then throw RuntimeError "expected an accepted connection" end
+                assert client.endpoint == c_size(1)
+                event.raiseCause()
+                seen.active = client
+                seen.notice = event
+                seen.opened += 1
+            elseif event.kind == http.HTTP_SERVICE_CLOSE then
+                seen.closed += 1
+            else
+                seen.errors += 1
+            end
+        end,
+        shutdown=func(http.HttpServerControl runtime)
+            seen.stopped += 1
+        end)
+end
+
+func route(http.HttpServerControl runtime, http.HttpConnection connection, http.HttpRequestView request, http.HttpRouteParams params)
+    assert connection.reply(200, "text/plain", b"mapped") == http.XNET_RESULT_OK
+end
+
+func serve(NetEngine engine, int mode, bool secure, http.HttpServerEvents events) as http.HttpServer
+    auto config = http.HttpServer.defaults()
+    config.SharedPort = true
+    auto pair = NetAddressList([NetAddress("127.0.0.1", 0), NetAddress("127.0.0.2", 0)])
+    if mode == 0 then
+        if secure then
+            return http.HttpServer.startManyEventsTls(engine, pair, config, lessonServerContext(), events)
+        end
+        return http.HttpServer.startManyEvents(engine, pair, config, events)
+    end
+    auto router = http.HttpServerRouter.open(http.HttpServerRouter.defaults())
+    try
+        router.get("/known", route)
+        router.freeze()
+        if mode == 1 then
+            if secure then
+                return router.startManyEventsTls(engine, pair, config, lessonServerContext(), TlsStreamOptions(), events)
+            end
+            return router.startManyEvents(engine, pair, config, events)
+        end
+        auto sites = http.HttpServerMux.open(http.HttpServerMux.defaults())
+        try
+            sites.setHost("localhost", router)
+            if secure then
+                return sites.startManyEventsTls(engine, pair, config, lessonServerContext(), events)
+            end
+            return sites.startManyEvents(engine, pair, config, events)
+        finally
+            sites.close()
+        end
+    finally
+        router.close()
+    end
+end
+
+func checkExpired(Seen seen)
+    auto notice = seen.notice
+    auto connection = seen.active
+    auto fragment = seen.fragment
+    if notice == null or connection == null or fragment == null then
+        throw RuntimeError "incomplete service events"
+    end
+    int rejected = 0
+    try
+        auto code = notice.kind
+    catch Error
+        rejected += 1
+    end
+    try
+        auto id = connection.endpoint
+    catch Error
+        rejected += 1
+    end
+    try
+        auto size = fragment.size
+    catch Error
+        rejected += 1
+    end
+    assert rejected == 3
+end
+
+func probe(NetEngine engine, int mode, bool secure)
+    auto seen = Seen()
+    auto events = callbacks(seen)
+    auto service = serve(engine, mode, secure, events)
+    events.close()
+    try
+        int port = int(service.localPort())
+        auto target = NetAddress("127.0.0.2", port)
+        bytes query = b"POST /missing HTTP/1.1\r\nHost: other.test\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n2\r\na\x00\r\n3\r\nb\xffc\r\n0\r\n\r\n"
+        auto wire = Buffer()
+        if secure then
+            auto peer = TlsStream(engine, target, lessonClientContext(), "localhost")
+            try
+                assert peer.waitOpen(10000)
+                assert peer.send(query, -1, 10000) == query.length
+                while not string.contains(wire.text(), "\r\n\r\nstream")
+                    auto part = peer.recv(128, 10000)
+                    assert part.length > 0 and wire.append(part)
+                end
+            finally
+                peer.close()
+            end
+        else
+            auto client = TcpStream(engine, target)
+            try
+                assert client.send(query) == NetStatus.ok
+                while not string.contains(wire.text(), "\r\n\r\nstream")
+                    auto part = client.recv(128, 10000)
+                    assert part.length > 0 and wire.append(part)
+                end
+            finally
+                client.close()
+            end
+        end
+        assert string.startsWith(wire.text(), "HTTP/1.1 200 OK\r\n")
+    finally
+        finish(service)
+    end
+    assert seen.opened == 1 and seen.closed == 1 and seen.stopped == 1
+    assert seen.headers == 1 and seen.requested == 1 and seen.errors == 0
+    checkExpired(seen)
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        for mode in range(3)
+            probe(engine, int(mode), false)
+            probe(engine, int(mode), true)
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xhttp-server streaming, notices, fallback and callback scope passed")
+    return 0
+end

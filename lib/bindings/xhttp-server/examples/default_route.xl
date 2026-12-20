@@ -1,0 +1,70 @@
+// xl run lib/bindings/xhttp-server/examples/default_route.xl
+// 普通路由和未命中时的处理器分别输出 200 home 和 404 missing。
+import "xhttp-server" as http
+
+func home(http.HttpServerControl server, http.HttpConnection conn, http.HttpRequestView request, http.HttpRouteParams params)
+    assert conn.reply(200, "text/plain", b"home") == http.XNET_RESULT_OK
+end
+
+func missing(http.HttpServerControl server, http.HttpConnection conn, http.HttpRequestView request)
+    assert conn.reply(404, "text/plain", b"missing") == http.XNET_RESULT_OK
+end
+
+func listen(NetEngine engine) as http.HttpServer
+    auto router = http.HttpServerRouter.open(http.HttpServerRouter.defaults())
+    try
+        router.get("/", home)
+        router.freeze()
+        auto events = http.HttpServerEvents.open(missing)
+        try
+            return router.startEvents(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(), events)
+        finally
+            events.close()
+        end
+    finally
+        router.close()
+    end
+end
+
+func check(NetEngine engine, int port, bytes path, string status, string body)
+    auto client = TcpStream(engine, NetAddress.loopback(4, port))
+    try
+        assert client.send(b"GET " + path + b" HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n") == NetStatus.ok
+        auto wire = Buffer()
+        while not string.contains(wire.text(), "\r\n\r\n" + body)
+            auto part = client.recv(128, 5000)
+            assert part.length > 0 and wire.append(part)
+        end
+        assert string.startsWith(wire.text(), "HTTP/1.1 " + status + " ")
+        println(status, body)
+    finally
+        client.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto service = listen(engine)
+        try
+            int port = int(service.localPort())
+            check(engine, port, b"/", "200", "home")
+            check(engine, port, b"/missing", "404", "missing")
+        finally
+            assert service.drain()
+            auto done = service.waitAsync()
+            try
+                assert done.waitFor(5000) == http.XWAIT_OK
+                done.raiseCause()
+            finally
+                done.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

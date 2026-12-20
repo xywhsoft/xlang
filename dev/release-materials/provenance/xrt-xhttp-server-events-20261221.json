@@ -1,0 +1,387 @@
+{
+  "packages": [
+    "xhttp-server"
+  ],
+  "status": "candidate",
+  "revision": "68c06d543ba4a255ca9e7e2e27d712ed1070fc2b",
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/README.md": "2d49fb8afcffb4bab145712c054d195575ba55162b9ce709e4f1491aa9d5c9e1",
+    "lib/bindings/xhttp-server/examples/default_route.xl": "92acc7b6efce5e474341fb7e42d44c7b9c5d81146cc089c5a73f0bd4745e10fa",
+    "lib/bindings/xhttp-server/examples/stream_upload.xl": "6ce827f2e25668038a7405145124f6a945889a89619eae4bc26e4a3688656196",
+    "lib/bindings/xhttp-server/include/xlang_http_service.h": "20d52bec88e3fdd58e2c81c1ba217dda557ebd1d0736bfd02e462c8364c02317",
+    "lib/bindings/xhttp-server/native/server.c": "55eacf6989c9618fd4e271cf0ed99f77119198e012171e2d9d649bd977b2acf5",
+    "lib/bindings/xhttp-server/src/mux.xl": "08c9658967b32a714a0bb2c41c4caaa8fb4897dde858e2628dc72715e8692312",
+    "lib/bindings/xhttp-server/src/server.xl": "84fadcdf94db9ca546e2dcfd0433af2777cf43b41c35db47402df26493f04990",
+    "lib/bindings/xhttp-server/test/service_events_contract.xl": "5263b11be08c2761259bd5daf463ba66ec9e31ddd988c670376f3ef3973db7b4",
+    "lib/bindings/xhttp-server/test/service_events_failures.xl": "90297f455e7f215ee4be7f306a7a3c8c9707f062f9bbcf8b3d43295834f2c34e",
+    "tools/check_xhttp_server.py": "823fbdb1fb1e449f76dbd0d058f8816da4da4e3d756782d46903d2bc80a36253",
+    "tools/check_xhttp_server_surface.py": "cb1c5d2993310cc5d7a8f25b189791c5adef32f51b78fe8a66d47c74d2a43fd9"
+  },
+  "evidenceRoot": "build/xrt25/server20",
+  "runtimeEvidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "d4e5ab758d4aa000f2558753c0ac4f1b97e753c610039130cc4676f69692c33b",
+      "xl.dll": "88bf275488d7e5209548d6f9322c37ab3251f0ad5cf580d7381f9667cbcc162d",
+      "xlc.dll": "d892813ad78fa9dc11f78b62bf7b9a1ca9fa6736776e02c9ac3b53d43eac4d9f"
+    },
+    "providers": {
+      "xhttp": {
+        "static": "1947ab348c735807fa670bb2b0069bc4822e7673c79d6d6a8064ae63dec9c1a3",
+        "dynamic": "cb0f585900ceb2c71bdc15822b4113d39914b57d9fa94255bad37a1b3b1279dd"
+      },
+      "xhttp-server": {
+        "static": "0665e56e758bbb30013d32a60bce7e663dff224c20161db4474c4f150fc59654",
+        "dynamic": "41c3dc5dca3097425f25956e2d7c8b55a9c62283204e851109569319bcdc19e8"
+      }
+    },
+    "regressionTests": 23,
+    "programs": {
+      "service_events_contract": {
+        "sha256": "5263b11be08c2761259bd5daf463ba66ec9e31ddd988c670376f3ef3973db7b4",
+        "output": "xhttp-server streaming, notices, fallback and callback scope passed"
+      },
+      "service_events_failures": {
+        "sha256": "90297f455e7f215ee4be7f306a7a3c8c9707f062f9bbcf8b3d43295834f2c34e",
+        "output": "xhttp-server event rollback, callback errors, body limits and reuse passed"
+      },
+      "endpoints_contract": {
+        "sha256": "070f9260e36e79868b28a5bc02bdda43d5d8cc3602a1a7258f374a991ae12325",
+        "output": "xhttp-server five endpoints over HTTP and TLS with direct, router and mux callbacks passed"
+      },
+      "upgrade_contract": {
+        "sha256": "28726be67ee601474d5de18df95180010ec9af7c86593c572f4315ba00629b31",
+        "output": "xhttp-server tunnel rejection, handoff, buffered input and abort passed"
+      },
+      "upgrade_tls_contract": {
+        "sha256": "ee2ce8ad1b3f3472f05ba3ec5958457b193c86cb7006dda8f12efdcb95263599",
+        "output": "xhttp-server TLS tunnel survives HTTP drain and releases once"
+      },
+      "site_contract": {
+        "sha256": "9111349951f7fa2a8d0eb1686dbc23fd23cf0bc150010356fed404b14e5340d7",
+        "output": "xhttp-server static settings, ordered indexes and missing targets passed"
+      },
+      "site_lifetime": {
+        "sha256": "62e57aed3dbb052244dc4fa072cc9ee369cff232501ba988ed3890b421cb4791",
+        "output": "xhttp-server static open futures, pool credits and late site rejection passed"
+      },
+      "file_future_contract": {
+        "sha256": "73d4ff33d8c17cda28a48c55a4203b34c21998f750d74c9092b9fc1bc86e4f67",
+        "output": "xhttp-server file future results, missing paths, invalid ranges and cancellation passed"
+      },
+      "send_file_contract": {
+        "sha256": "36106836090236564f4921bcf47a2a38e44ffd3364c4cfc441e81349c3aa5779",
+        "output": "xhttp-server accepted full and partial file replies over loopback"
+      },
+      "file_contract": {
+        "sha256": "2855a63474441ef9fb8a25a56d0269e6431e159ddc390f4b3056a30c08c9d3ff",
+        "output": "xhttp-server file metadata, one-shot aliases, multipart and range reply passed"
+      },
+      "file_failures": {
+        "sha256": "df00024e3e125aaf9e82a9b6b9f4e5b08159b6c9a58e79c0e6af73ec1dfcbfcf",
+        "output": "xhttp-server file rollback, closed roots and task pool shutdown passed"
+      },
+      "compress_contract": {
+        "sha256": "2634e1aef75c9f041d20359b7afdb0de475a9dfe8b00a9aec53f00ab6ef41f80",
+        "output": "xhttp-server identity, deflate, gzip, no-transform and retry passed"
+      },
+      "prepared_contract": {
+        "sha256": "1e30c47a0120438c14d509545811787164ec242bd6895dbce44200feaaaffb91",
+        "output": "xhttp-server static snapshots, length checks and negotiated loopback passed"
+      },
+      "mux_contract": {
+        "sha256": "b9520c568daf4fa27b6a5616d9f2fb1834e08ad23168ef60777b7df1f679899b",
+        "output": "xhttp-server pinned request, live Host swap and middleware order passed"
+      },
+      "mux_failures": {
+        "sha256": "365e6856fb748c24c34a3f8453e2b54a88d3d9242a8ce27c785c799ac0653ef6",
+        "output": "xhttp-server mux limits, scoped lookup and middleware rollback passed"
+      },
+      "dispatch_contract": {
+        "sha256": "ac18befbeb3bb85f597b979dcc9881133c32079d384860bcff89c3469749719a",
+        "output": "xhttp-server owned verb handlers, dispatch, reply and middleware failures passed"
+      },
+      "wire_contract": {
+        "sha256": "6e21d5b44a26778eced3d6730c0fd9fbdd6b4656e16659ab9b1d64a6d5d0e6be",
+        "output": "xhttp-server connection views, raw response transfers and informational replies passed"
+      },
+      "sse_contract": {
+        "sha256": "063334af8f6da19caf804a0bef09701670a8d0d528e2a0409dad9e0d90a5e7db",
+        "output": "xhttp-server SSE comment, multiline event, queue limit and retry passed"
+      },
+      "static_contract": {
+        "sha256": "208858cd4b632b25091c0f033f00e05d8b37c70f244d79a831c8824f5a7742d2",
+        "output": "xhttp-server static path, conditions, ranges and response fields passed"
+      },
+      "static_failures": {
+        "sha256": "0f59e5312ae4308762d0716bea049b44655ac8c7cc07834bcaf49b13787f0acd",
+        "output": "xhttp-server static path rollback, short buffers and visitor errors passed"
+      },
+      "route_index_contract": {
+        "sha256": "e39d49d02501846c25c167bd56de80d9128836ac4a1f306be06ae0fb8397101c",
+        "output": "xhttp-server route templates, index, method selection and scoped reads passed"
+      },
+      "route_index_failures": {
+        "sha256": "31b1b417f5b21ce2f8ef6a777710409d39afb26b42cd6631960611e8f5c7182f",
+        "output": "xhttp-server index rollback, output failures and close during visit passed"
+      },
+      "route_events_contract": {
+        "sha256": "e43fbadd95603bd432cc898a012e112af6e2b87380af01024c6651b82faeff14",
+        "output": "xhttp-server route phases, body policies, pause, copied bytes and scoped views passed"
+      },
+      "route_events_failures": {
+        "sha256": "d33ff14ea9374f7f4fc1003f91b250420052365e88b01f7fdcb3284f0d448160",
+        "output": "xhttp-server route callback failures, body limit, registration rollback and release passed"
+      },
+      "service_contract": {
+        "sha256": "7eca22165a381fbb37e1c8465138af91a4c5a0aef058ad5ad9daa86f3a1499c8",
+        "output": "xhttp-server keep-alive, request scope and shutdown passed"
+      },
+      "service_failures": {
+        "sha256": "e711482a729fcb9b9e76049b9fa8a8bfee2e7ce9b535d487d9284d96f504fec5",
+        "output": "xhttp-server start rollback, callback failure and abort passed"
+      },
+      "router_contract": {
+        "sha256": "7290ba998ba09f6b2af9b9b64913255ca1e2cd9ae6e92b3d868526b43734e277",
+        "output": "xhttp-server router ownership, dispatch, scoped params and rollback passed"
+      },
+      "service_tls_contract": {
+        "sha256": "6945820323fe560ae7002366f6d0ceda05411a555e1ac1e3f4a758e823c0f8c5",
+        "output": "xhttp-server direct and routed HTTPS trust, selector lifetime and resumption passed"
+      },
+      "service_tls_failures": {
+        "sha256": "ab69ab10c30a7b9c841d9f8a816605b99bf72697a9a471cec49487bd3abc7b81",
+        "output": "xhttp-server direct and routed HTTPS ALPN rejection, allocation rollback and handshake timeout passed"
+      },
+      "stream_upload": {
+        "sha256": "6ce827f2e25668038a7405145124f6a945889a89619eae4bc26e4a3688656196",
+        "output": "200 received 5"
+      },
+      "default_route": {
+        "sha256": "92acc7b6efce5e474341fb7e42d44c7b9c5d81146cc089c5a73f0bd4745e10fa",
+        "output": "200 home\n404 missing"
+      },
+      "serve_two_addresses": {
+        "sha256": "4764652fa50a108e0975e369ded4fc6d2821e1d8bb6e6a2b978a1ab9b442db9e",
+        "output": "127.0.0.1 public\n127.0.0.2 staff"
+      },
+      "upgrade_echo": {
+        "sha256": "8c999eaf65e247d8382863b6f48637fb26029f855d00417cf9611bf4750a50d8",
+        "output": "101 hello"
+      },
+      "upgrade_echo_tls": {
+        "sha256": "13d3be08c84065f890a6ff9cd2054f7328b3095c7f3a74952f3045f04d762dd1",
+        "output": "101 secure hello"
+      },
+      "serve_static_site": {
+        "sha256": "c7b2ac5f34e161b2f4a1c975e1d07a9dcc4122fafb627bb3c5c0e7b962cd71fd",
+        "output": "200 ready"
+      },
+      "open_site_index": {
+        "sha256": "cebf70f384974a9ec302e7bf6fd7dd4b36cafe30fab4efa01e60ab9edfef3ce1",
+        "output": "206 ead"
+      },
+      "read_file_future": {
+        "sha256": "db72c24fd99f44f58d5d5b20130422551c9e0793741b313c57931b81a72a0a05",
+        "output": "bcd"
+      },
+      "send_file_over_loopback": {
+        "sha256": "fb95f2c9204873d294d73d54217323b355105a04ae428fe487fb2de444cd9d82",
+        "output": "200 ready"
+      },
+      "open_static_file": {
+        "sha256": "035f4df3b16cd730d062241d62722a74930464ad00cd1a0b4a8f3b4b75baa773",
+        "output": "6 cde"
+      },
+      "compress_reply": {
+        "sha256": "2055505d340c57315eda1882a0baafc1f1d2152b75a8569256516c44023f17e9",
+        "output": "gzip 200"
+      },
+      "build_range_reply": {
+        "sha256": "17db8cbc2f57029a2915fa0809d6c3b43db8da587a24bc42098ed4f878cb8ea4",
+        "output": "206 234"
+      },
+      "select_virtual_host": {
+        "sha256": "e372e0cad52a27a9b9690ef8b84437615034e8f019bd970df89592c26d52e9a5",
+        "output": "api 1 fallback 0"
+      },
+      "serve_virtual_host_tls": {
+        "sha256": "6af2a7dc0724dafa1c4bf3bafea487542871f68bc285fb8b02cea02753e910b5",
+        "output": "200 blue"
+      },
+      "send_response_parts": {
+        "sha256": "9510a29a6e484624d5b4374a11d3968fe82134a275a30ffe2665a7b93741904f",
+        "output": "200 hello"
+      },
+      "send_server_events": {
+        "sha256": "8f67abe389e69e676d67eb5dc574c4dd3196d89bfad154f7ee3348f371e9c834",
+        "output": "update 17 ready"
+      },
+      "static_path": {
+        "sha256": "d86e10bfd5698aa42d53f0c79eeec244c8aa85c28f3cea9d0c4e92412b70571f",
+        "output": "icons/blue sky.svg"
+      },
+      "static_buffer": {
+        "sha256": "6bb912a8cff3e0bbbb26093a04c0225c95cef384715fe76f897f80c399580f14",
+        "output": "app.js"
+      },
+      "static_range": {
+        "sha256": "4087a417d402915ea54e292c2c20407daceee56cd0bd15019b8747d9af2a1056",
+        "output": "206 2 4 3"
+      },
+      "static_response": {
+        "sha256": "a20b0b2a73b3581cf7a8afe1b35bbbe8e10f33e8c5804026efbadb09af75f441",
+        "output": "bytes 2-4/10"
+      },
+      "route_pattern": {
+        "sha256": "dea48071b8cd8e1f659c1865d092630806b8076f555f68dcb1e9f77901c190fb",
+        "output": "lee a%2Fb/c"
+      },
+      "route_index": {
+        "sha256": "2bfc9ed4a6ae9b00a7fccb64c490967d49f5c21bf7ab976a41667b54fe8e4306",
+        "output": "GET /books/latest 11"
+      },
+      "route_methods": {
+        "sha256": "6c3802c57b7bb67b0ba3bb7cb0dc39effd78ccf1236a44d470cb57d2c6995372",
+        "output": "GET\nHEAD\nPOST"
+      },
+      "serve_over_loopback": {
+        "sha256": "3f3a3975a74453de9b66bd07ed3f1bae3e27eeda331b4e680604c8fb745fd249",
+        "output": "200 hello"
+      },
+      "serve_https_over_loopback": {
+        "sha256": "73a0cb4b8ca64147ff7754c5ae629afeca7e2d94e80d0c76e41b5293bf5235dc",
+        "output": "200 secure"
+      },
+      "route_over_loopback": {
+        "sha256": "29c122798fd80621e66d222f7fce4d9840d981ea65f022a70114fbe3bf25c64e",
+        "output": "200 blue"
+      },
+      "route_https_over_loopback": {
+        "sha256": "f04c0c91e3c545c2683bf392d0359147a2c3461f4382da75cbaf5a0317616d11",
+        "output": "200 blue"
+      },
+      "stream_upload_over_loopback": {
+        "sha256": "7a2bfbaa1bc709e233e021870d618d981ebead5b10b587bd9f4157279920b5d8",
+        "output": "200 streamed"
+      }
+    },
+    "counts": {
+      "source": 57,
+      "native": 58,
+      "jit": 230,
+      "standalone": 229,
+      "unloads": 4
+    }
+  },
+  "linuxQemu": {
+    "source": {
+      "service_events_contract": "17a0b08fc8cbfed567d166fe26d33ef6c22977bd90dab7f828ecb6df8910beb6",
+      "service_events_failures": "aa712c69059474221d83030fbdd3a8245091176bae756241f3264bc01f033cf2",
+      "stream_upload": "d1af4372314bcb7be153ee3434fa6fb2a12c934ca2bbc7138707b5981a0b95b6",
+      "default_route": "7b57b9d5a8a53e6d28353d909d02d3b679c7f903ea1c96935fe75f8a8b0c4bdb"
+    },
+    "native": {
+      "service_events_contract": "8042122986cdaa08ce31d3f587fb1ef11fa6dfbede7e2f24c2900f1c2a89c0a1",
+      "service_events_failures": "bebd9b2b43f9aefaf7b19261fd606b4c62d4c0042ac3fffc9840c1be02945224",
+      "stream_upload": "90cb38c2e8d236da89aed24c3c07fa4c91bae29cba142570330bf7f3ea7c5add",
+      "default_route": "594d049838f34c7a09284ecad566bcb716121bb96a52c329fd73ad42d154c76f"
+    },
+    "shared": {
+      "service_events_contract": "26ef6e41cd8c2f6ed83f604872593af9afb549ce1865f028776d447d4dce76f6",
+      "service_events_failures": "956e264d105d3c949bf6a4ed3a46d80b797642d258af6cd2588d5bee5f2cb1f6"
+    },
+    "jit": 16,
+    "standalone": 16,
+    "unloads": 4,
+    "sharedProviderSha256": {
+      "xhttp": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+      "xhttp-server": "4a09113d80971bb363dfa32b97b783738ad255e60e36da0cd9e04434cb5bb0fe"
+    },
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "6cd1ad1bc7aa211633c3cbc7def45cf4bc4cdcb1272c0ceb01f4b5475111d11f",
+      "libxl.so": "daf1fbb66dd2fdda5e611ff478a9ccf4be8f02a1d85c2526b1a6a3bf2a65e327"
+    }
+  },
+  "runtimeProofSha256": "bc6d086f3d871b2a0e9d620f1913d70639afecc0b0489905b85be1eb243939c6",
+  "coverage": {
+    "native": 141,
+    "byStatus": {
+      "equivalent": 8,
+      "internal": 3,
+      "limited": 53,
+      "mapped": 77
+    },
+    "reachable": 133,
+    "negativeChecks": [
+      "alias",
+      "body_callback",
+      "body_policy",
+      "capture_flag",
+      "counter_sign",
+      "enum",
+      "flag",
+      "limits",
+      "route_return",
+      "router_count",
+      "shutdown_field",
+      "static_limit",
+      "static_plan",
+      "timeouts",
+      "worker_pointer"
+    ],
+    "sourceSha256": "1bbdf5d8992f94165714c0e4a1e11fc12937fd830c3a1ab8c16a26c1300b3568"
+  },
+  "scope": "HTTP service streaming, scoped connection notifications, fallback for router and virtual hosts, pause/resume, startup rollback and listener reuse. No timing claims for callback dispatch.",
+  "integration": {
+    "xlFiles": {
+      "examples": 689,
+      "test": 1022,
+      "bench": 178,
+      "src": 180
+    },
+    "checkedExamples": 689,
+    "sampleJitAndStandalone": 25
+  },
+  "evidenceSha256": {
+    "s70-paths.json": "3979ba4b36a7f7fb3db2313a43d9984bb93f1daf480d7661bcb444a5db278545",
+    "stage69.py": "bc004377912c3916bc1123badb7917037e94835867fb83796fb1b7fcbe41dbae",
+    "units50.py": "aa6ff091a5811fb11b8eb84538e52735c7aa3a1a38c8ea86e5b1f380f0100b66",
+    "verify70.py": "c8099226a04ecbfa7b7473de85b73c729932bc48795227fdede471e8b4588446"
+  },
+  "runtimeEvidenceSha256": {
+    "examples70/final2-examples.log": "55b6ce260a82f36390876de7aabbd46c9efe91b4b0ecf80f0c57e3c8a47f9312",
+    "examples70/final2-packages/report.json": "a5583579b5a8a05d595720481b2f90aaba42872367aa9a60fb63d707f67c2be9",
+    "examples70/final2-samples/report.json": "774acd684e8f5ce90b507bd12874454c7b1486e15977020dc7a7bc25ef56c46a",
+    "examples70/final2-samples.log": "ee33b7a4c55fb357f23f0acc6de02248cc4b9301f3c746350f4e1582dc352db9",
+    "guest70/boot.py": "4d605217530aec746d3bc38390b85566f09285c9252f6ef81d45aab09cdcd53a",
+    "guest70/image.py": "a5023217c9a15cca3151336a45173206f5b617e6865934c05f8057fc89546391",
+    "guest70/qualify.py": "fefd3b5f4a9acb8e416f382483accf2a91dfdd717dd23d7c2ea708cc4faa7c4b",
+    "guest70/vm.log": "489de7736c391fa205ea6df9da44083b86fd9ade7197a0c61a8fd03e9dc6884a",
+    "server/events-shared-source-native.log": "4328d4c05acd3e391a1a1d388c6e1887bbb91688a29bc7f4a7149bd8c11d9399",
+    "server/stage2.log": "6b496e13802390084c90c168d21633462376c93f145fccdf0a2f4e6497dc5d63",
+    "server/surface2.log": "1d0557162c65fa31d83f3c447b4fbec2130c28fa14f4b70a581a0284761f1804",
+    "server/units2.log": "74295a631d8718539ffb21cc5538a4e02f1e3fa8d58edf8178d1f4efd52e70dd",
+    "server/win2/native/report.json": "88511b20cf926dddcea233580ad83723d66ec83907393211ec8509bf789005c3",
+    "server/win2/shared/service_events_contract/report.json": "d357ca8780db68eb8b3aac623c1390e84ea27aadc9981c3d24a54e6f47e1b5c5",
+    "server/win2/shared/service_events_failures/report.json": "ba3edaa4169c62f9888cec7e923928a90c116e6eef3b04a3f0896867f982cf53",
+    "server/win2/source/report.json": "fa30afb134f2d237ec59a3873a9bb4e8e38e5e563eab26b9c20c9b0514278b3b",
+    "server/win2/stage-http/build.json": "fc1b99216ecaa9530dfece690622571bef9180543de6f8cedfede80361c4d489",
+    "server/win2/stage-server/build.json": "5cc532ec219656cae939dba8aa095f4ff0580258965cc6e6e1251b042592a06e",
+    "server/win2/surface/report.json": "877a216386bb8d25b052019c1e532407bcd07279e47031fd7fe0993dd837bb20"
+  },
+  "xlFiles": {
+    "xhttp-server": {
+      "examples": 30,
+      "test": 30,
+      "bench": 13,
+      "src": 8
+    }
+  }
+}

@@ -122,10 +122,12 @@ LIMITED = {
     "StaticFileOpen": ("HttpStaticFile.open", "Standard TaskPool and FileRoot, synchronous file open."),
     "BodyFileAdopt": ("HttpFileSource.takeBody", "One use of a static file transfer within the measured length."),
     "StaticMultipartBodyAdopt": ("HttpFileSource.takeMultipart", "Static file transfers only, length from the same handle."),
-    "ServerMuxStart": ("HttpServerMux.start HttpServerMux.startMany",
-                        "One or more endpoints with native fallback."),
-    "ServerMuxStartTls": ("HttpServerMux.startTls HttpServerMux.startManyTls",
-                           "One or more endpoints with managed TLS context."),
+    "ServerMuxStart": ("HttpServerMux.start HttpServerMux.startMany "
+                        "HttpServerMux.startEvents HttpServerMux.startManyEvents",
+                        "Default dispatch or custom events with a required fallback handler."),
+    "ServerMuxStartTls": ("HttpServerMux.startTls HttpServerMux.startManyTls "
+                           "HttpServerMux.startEventsTls HttpServerMux.startManyEventsTls",
+                           "Default dispatch or custom events with a required fallback handler."),
     "ServerUseOwned": ("HttpServerRouter.use", "The router keeps the closure and invokes an optional release."),
     "ServerRouterDispatch": ("HttpServerRouter.dispatch", "Complete request on the current connection Worker."),
     "ConnRespondFuture": ("ReplyQueue.submit", "The queue owns the promise and the request job."),
@@ -146,10 +148,12 @@ LIMITED = {
     "StaticResponseBuild": ("HttpStaticResponse.measure HttpStaticResponse.build HttpStaticResponse.fieldAt",
                             "Scoped response. Short capacity raises. Measure first for the exact byte count."),
     "ServerConfigInit": ("HttpServer.defaults", "Endpoint list, accept queue, shared port and reuse mode. Other Network fields use native defaults."),
-    "ServerStart": ("HttpServer.start HttpServer.startMany",
-                     "Buffered request and optional shutdown."),
-    "ServerStartTls": ("HttpServer.startTls HttpServer.startManyTls",
-                        "Buffered request with optional TLS stream options."),
+    "ServerStart": ("HttpServer.start HttpServer.startMany "
+                     "HttpServer.startEvents HttpServer.startManyEvents",
+                     "Request handler required. Additional events are optional."),
+    "ServerStartTls": ("HttpServer.startTls HttpServer.startManyTls "
+                        "HttpServer.startEventsTls HttpServer.startManyEventsTls",
+                        "Request handler required. Additional events are optional."),
     "ServerLocal": ("HttpServer.localPort", "Only the host-order port is returned."),
     "ServerError": ("HttpServer.raiseCause", "Raise a copy of the error instead of lending the native pointer."),
     "ConnTls": ("HttpConnection.tls", "Callback-only stream view for protocol, version and cipher."),
@@ -163,10 +167,12 @@ LIMITED = {
     "ConnRequest": ("HttpConnection.request", "Nullable scoped request with a subset of request operations."),
     "ConnResumeRequestBody": ("HttpConnection.resumeRequestBody", "Worker request callback only. A retained slot is read-only."),
     "ConnRequestBodyPaused": ("HttpConnection.requestBodyPaused", "Only on the callback-scoped connection."),
-    "ServerRouterStart": ("HttpServerRouter.start HttpServerRouter.startMany",
-                           "Frozen router with native default fallback."),
-    "ServerRouterStartTls": ("HttpServerRouter.startTls HttpServerRouter.startManyTls",
-                              "Frozen router with internal shutdown for TLS callbacks."),
+    "ServerRouterStart": ("HttpServerRouter.start HttpServerRouter.startMany "
+                           "HttpServerRouter.startEvents HttpServerRouter.startManyEvents",
+                           "Default dispatch or custom events with a required fallback handler."),
+    "ServerRouterStartTls": ("HttpServerRouter.startTls HttpServerRouter.startManyTls "
+                              "HttpServerRouter.startEventsTls HttpServerRouter.startManyEventsTls",
+                              "Default dispatch or custom events with a required fallback handler."),
     **{"Conn" + name: ("HttpConnection." + name.lower() + " HttpConnectionInfo." + name.lower(),
                        "On the request or the scoped retained observation.")
        for name in ("State", "Secure", "Endpoint", "Stats")},
@@ -318,6 +324,11 @@ def language_types(data, xl):
     callbacks = {"xhttpservermiddlewareproc": "HttpMiddleware",
                  "xhttpserverrouteproc": "HttpRouteHandler", "xhttpserverrouteheadersproc": "HttpRouteHeaders",
                  "xhttpserverroutebodyproc": "HttpRouteBody", "xhttpserverrouterreleaseproc": "HttpRouteRelease",
+                 "xhttpserverevents.Open": "HttpServerNotification",
+                 "xhttpserverevents.Headers": "HttpServerHeaders",
+                 "xhttpserverevents.Body": "HttpServerBody",
+                 "xhttpserverevents.Close": "HttpServerNotification",
+                 "xhttpserverevents.Error": "HttpServerNotification",
                  "xhttpserverevents.Request": "HttpServerRequestHandler",
                  "xhttpserverevents.Shutdown": "HttpServerShutdownHandler"}
     for key, alias in callbacks.items():
@@ -340,8 +351,9 @@ def language_types(data, xl):
         "xhttprouteparam": {"Name": "HttpRouteParams.nameAt", "Value": "HttpRouteParams.value or valueAt"},
         "xhttproutermatch": {"Flags": "HttpRouter.lookup flags", "Method": "copied registered method",
                             "Pattern": "copied registered template", "Value": "opaque size_t tag"},
-        "xhttpserverevents": {"Request": callbacks["xhttpserverevents.Request"],
-                              "Shutdown": callbacks["xhttpserverevents.Shutdown"], "Data": "internal"},
+        "xhttpserverevents": {**{field: callbacks["xhttpserverevents." + field] for field in
+                                ("Open", "Headers", "Body", "Request", "Close", "Error", "Shutdown")},
+                              "Data": "internal"},
         "xhttpserverrouteevents": {"Request": callbacks["xhttpserverrouteproc"],
                                    "Headers": callbacks["xhttpserverrouteheadersproc"],
                                    "Body": callbacks["xhttpserverroutebodyproc"],

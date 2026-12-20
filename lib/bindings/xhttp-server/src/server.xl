@@ -139,6 +139,12 @@ export extern "xhttpserverrouter*" class HttpServerRouter @header("xlang_http_se
     extern "xl6HttpServerRouterStartManyTls" @no_raise @c_ref(2) @c_null(5,"xvalue*") @c_result("owned_view") @factory(6,0,_dropServerStartup) func startManyTls(NetEngine engine, NetAddressList addresses, HttpServerConfig config, TlsServerContext context) as HttpServer
     extern "xl6HttpServerRouterStartTlsWithOptions" @no_raise @c_ref(2) @c_result("owned_view") @factory(6,0,_dropServerStartup) func startTls(NetEngine engine, NetAddress address, HttpServerConfig config, TlsServerContext context, TlsStreamOptions options) as HttpServer
     extern "xl6HttpServerRouterStartManyTlsWithOptions" @no_raise @c_ref(2) @c_result("owned_view") @factory(6,0,_dropServerStartup) func startManyTls(NetEngine engine, NetAddressList addresses, HttpServerConfig config, TlsServerContext context, TlsStreamOptions options) as HttpServer
+    extern "xl6HttpServerRouterStartEvents" @no_raise @c_ref(2) @c_result("owned_view") @factory(5,0,_dropServerStartup) func startEvents(NetEngine engine, NetAddress address, HttpServerConfig config, HttpServerEvents events) as HttpServer
+    extern "xl6HttpServerRouterStartEventsTls" @no_raise @c_ref(2) @c_null(5,"xvalue*") @c_result("owned_view") @factory(7,0,_dropServerStartup) func startEventsTls(NetEngine engine, NetAddress address, HttpServerConfig config, TlsServerContext context, HttpServerEvents events) as HttpServer
+    extern "xl6HttpServerRouterStartEventsTlsWithOptions" @no_raise @c_ref(2) @c_result("owned_view") @factory(7,0,_dropServerStartup) func startEventsTls(NetEngine engine, NetAddress address, HttpServerConfig config, TlsServerContext context, TlsStreamOptions options, HttpServerEvents events) as HttpServer
+    extern "xl6HttpServerRouterStartManyEvents" @no_raise @c_ref(2) @c_result("owned_view") @factory(5,0,_dropServerStartup) func startManyEvents(NetEngine engine, NetAddressList addresses, HttpServerConfig config, HttpServerEvents events) as HttpServer
+    extern "xl6HttpServerRouterStartManyEventsTls" @no_raise @c_ref(2) @c_null(5,"xvalue*") @c_result("owned_view") @factory(7,0,_dropServerStartup) func startManyEventsTls(NetEngine engine, NetAddressList addresses, HttpServerConfig config, TlsServerContext context, HttpServerEvents events) as HttpServer
+    extern "xl6HttpServerRouterStartManyEventsTlsWithOptions" @no_raise @c_ref(2) @c_result("owned_view") @factory(7,0,_dropServerStartup) func startManyEventsTls(NetEngine engine, NetAddressList addresses, HttpServerConfig config, TlsServerContext context, TlsStreamOptions options, HttpServerEvents events) as HttpServer
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
@@ -190,6 +196,12 @@ export extern "xhttpserver*" class HttpServer @header("xlang_http_service.h") @l
     static extern "xl6HttpServiceStartManyTls" @no_raise @c_ref(2) @c_null(4,"xvalue*") @c_pack(5,"XL6HttpServiceHandlers",4,2) @c_pack_callback_group(5,"Data",6) @c_pack_field(5,"Request",4,"owned_callback") @c_pack_field(5,"Shutdown",5,"owned_callback") @c_owned_callback(4,-1,"XL6HttpServiceOwner",0) @c_owned_callback(5,-1,"XL6HttpServiceOwner",0) @c_result("owned_view") @factory(7,0,_dropServerStartup) func startManyTls(NetEngine engine, NetAddressList addresses, HttpServerConfig config, TlsServerContext context, HttpServerRequestHandler request, HttpServerShutdownHandler? shutdown=null) as HttpServer
     static extern "xl6HttpServiceStartTlsWithOptions" @no_raise @c_ref(2) @c_pack(5,"XL6HttpServiceHandlers",5,2) @c_pack_callback_group(5,"Data",6) @c_pack_field(5,"Request",5,"owned_callback") @c_pack_field(5,"Shutdown",6,"owned_callback") @c_owned_callback(5,-1,"XL6HttpServiceOwner",0) @c_owned_callback(6,-1,"XL6HttpServiceOwner",0) @c_result("owned_view") @factory(7,0,_dropServerStartup) func startTls(NetEngine engine, NetAddress address, HttpServerConfig config, TlsServerContext context, TlsStreamOptions options, HttpServerRequestHandler request, HttpServerShutdownHandler? shutdown=null) as HttpServer
     static extern "xl6HttpServiceStartManyTlsWithOptions" @no_raise @c_ref(2) @c_pack(5,"XL6HttpServiceHandlers",5,2) @c_pack_callback_group(5,"Data",6) @c_pack_field(5,"Request",5,"owned_callback") @c_pack_field(5,"Shutdown",6,"owned_callback") @c_owned_callback(5,-1,"XL6HttpServiceOwner",0) @c_owned_callback(6,-1,"XL6HttpServiceOwner",0) @c_result("owned_view") @factory(7,0,_dropServerStartup) func startManyTls(NetEngine engine, NetAddressList addresses, HttpServerConfig config, TlsServerContext context, TlsStreamOptions options, HttpServerRequestHandler request, HttpServerShutdownHandler? shutdown=null) as HttpServer
+    static extern "xl6HttpServiceStartEvents" @no_raise @c_ref(2) @c_result("owned_view") @factory(4,0,_dropServerStartup) func startEvents(NetEngine engine, NetAddress address, HttpServerConfig config, HttpServerEvents events) as HttpServer
+    static extern "xl6HttpServiceStartEventsTls" @no_raise @c_ref(2) @c_null(4,"xvalue*") @c_result("owned_view") @factory(6,0,_dropServerStartup) func startEventsTls(NetEngine engine, NetAddress address, HttpServerConfig config, TlsServerContext context, HttpServerEvents events) as HttpServer
+    static extern "xl6HttpServiceStartEventsTlsWithOptions" @no_raise @c_ref(2) @c_result("owned_view") @factory(6,0,_dropServerStartup) func startEventsTls(NetEngine engine, NetAddress address, HttpServerConfig config, TlsServerContext context, TlsStreamOptions options, HttpServerEvents events) as HttpServer
+    static extern "xl6HttpServiceStartManyEvents" @no_raise @c_ref(2) @c_result("owned_view") @factory(4,0,_dropServerStartup) func startManyEvents(NetEngine engine, NetAddressList addresses, HttpServerConfig config, HttpServerEvents events) as HttpServer
+    static extern "xl6HttpServiceStartManyEventsTls" @no_raise @c_ref(2) @c_null(4,"xvalue*") @c_result("owned_view") @factory(6,0,_dropServerStartup) func startManyEventsTls(NetEngine engine, NetAddressList addresses, HttpServerConfig config, TlsServerContext context, HttpServerEvents events) as HttpServer
+    static extern "xl6HttpServiceStartManyEventsTlsWithOptions" @no_raise @c_ref(2) @c_result("owned_view") @factory(6,0,_dropServerStartup) func startManyEventsTls(NetEngine engine, NetAddressList addresses, HttpServerConfig config, TlsServerContext context, TlsStreamOptions options, HttpServerEvents events) as HttpServer
     extern "xl6HttpServiceRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropServerRef) func retain() as HttpServer
     extern "xl6HttpServiceState" @no_raise @c_const(0) get state() as c_uint
     extern "xrtHttpServerSecure" @no_raise @c_const(0) get secure() as bool
@@ -284,6 +296,29 @@ export extern "xfuture*" class HttpServerWait @header("xlang_http_service.h") @l
     extern "xl6HttpServiceWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
     extern "xl6HttpServiceWaitCancel" @no_raise func cancel() as bool
     extern "xl6HttpServiceRaiseFutureError" @no_raise @c_const(0) @c_result("bool_status") func raiseCause()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export const c_int HTTP_SERVICE_OPEN = 0
+export const c_int HTTP_SERVICE_CLOSE = 1
+export const c_int HTTP_SERVICE_ERROR = 2
+
+export typedef HttpServerHeaders = func(HttpServerControl,HttpConnection,HttpRequestView) as c_uint
+export typedef HttpServerBody = func(HttpServerControl,HttpConnection,HttpRequestView,HttpRequestChunk) as bool
+export typedef HttpServerNotification = func(HttpServerControl,HttpServerNotice)
+
+export extern "XL6HttpNotice*" class HttpServerNotice @header("xlang_http_service.h") @lifetime("callback")
+    native point handle
+    extern "xl6HttpNoticeKind" @no_raise get kind() as c_int
+    extern "xl6HttpNoticeResult" @no_raise get result() as c_int
+    extern "xl6HttpNoticeConnection" @no_raise @c_result("scope_view",0) func connection() as HttpConnection?
+    extern "xl6HttpNoticeError" @no_raise @c_result("bool_status") func raiseCause()
+end
+
+extern "xl6HttpEventSetDrop" @header("xlang_http_service.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpEvents(HttpServerEvents events)
+export extern "XL6HttpEventSet*" class HttpServerEvents @header("xlang_http_service.h") @lifetime("owned") @policy("xl6HttpEventSetPolicy")
+    native point handle
+    static extern "xl6HttpEventSetOpen" @no_raise @c_pack(0,"XL6HttpEventHandlers",0,5) @c_pack_callback_group(0,"Data",1) @c_pack_field(0,"Request",0,"owned_callback") @c_pack_field(0,"Headers",1,"owned_callback") @c_pack_field(0,"Body",2,"owned_callback") @c_pack_field(0,"Notice",3,"owned_callback") @c_pack_field(0,"Shutdown",4,"owned_callback") @c_owned_callback(0,-1,"XL6HttpServiceOwner",0) @c_owned_callback(1,-1,"XL6HttpServiceOwner",0) @c_owned_callback(2,-1,"XL6HttpServiceOwner",0) @c_owned_callback(3,-1,"XL6HttpServiceOwner",0) @c_owned_callback(4,-1,"XL6HttpServiceOwner",0) @c_result("owned_view") @factory(2,0,_dropHttpEvents) func open(HttpServerRequestHandler request, HttpServerHeaders? headers=null, HttpServerBody? body=null, HttpServerNotification? notice=null, HttpServerShutdownHandler? shutdown=null) as HttpServerEvents
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
