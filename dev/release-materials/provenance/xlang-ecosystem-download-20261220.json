@@ -1,0 +1,265 @@
+{
+  "schema": 1,
+  "date": "2026-12-20",
+  "platform": "win_x64",
+  "configuration": "Release",
+  "externalPublishPerformed": false,
+  "scope": "Portable app storage and bounded HTTP downloads. Clang-only packages are discoverable in the IDE.",
+  "sourceRevisions": {
+    "storage": "5d7478d9ada7f16bd5bca39d2e6fc27bce4db1ab",
+    "download": "ddd86e47016cc08cd1623ea651e187fe78471270",
+    "packages": "c164b1eed4cb2a7464b46379e4227bbc831ea133",
+    "catalog": "39eaa10d6fafc4e7aa6fb78ca8b0755bbd1265d4"
+  },
+  "artifacts": [
+    {
+      "path": "release/win_x64/xl.exe",
+      "bytes": 208384,
+      "sha256": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b"
+    },
+    {
+      "path": "release/win_x64/xlc.dll",
+      "bytes": 26550784,
+      "sha256": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+    },
+    {
+      "path": "release/win_x64/xl.dll",
+      "bytes": 17959936,
+      "sha256": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd"
+    },
+    {
+      "path": "release/win_x64/xlpm.exe",
+      "bytes": 7078912,
+      "sha256": "1a9d7cd98b3ff8771c9bc95b4caeb75dcef140b1e1ec8ff10626029c895fbc0b"
+    },
+    {
+      "path": "release/win_x64/xlangs.exe",
+      "bytes": 11780738,
+      "sha256": "60662dfcdf64094693e4a46f0fa19000788e1229cbfad8fc2cd8a2aaf1e718e1"
+    },
+    {
+      "path": "release/win_x64/xlang_ide.exe",
+      "bytes": 5457340,
+      "sha256": "e70cfad7e7fab811b533b10388d07eba4567c7e5a050984fb7382706e4377b6b"
+    },
+    {
+      "path": "release/win_x64/data/commands.json",
+      "bytes": 23940376,
+      "sha256": "6f66e9aea398514c153d20790e9862c8ca482ee6c2479aed9b6f05313c9bea7c"
+    },
+    {
+      "path": "release/win_x64/data/catalog-sources/index.json",
+      "bytes": 137371,
+      "sha256": "f91a53d6bc5a5d743e330c0c9db0fe3685e14e833f332a092851da098455bbbf"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/portable.lock.json",
+      "bytes": 24351,
+      "sha256": "c3794e30c498c174e924205455d9d9d81f43e6cb6111176fd59352c54e473361"
+    },
+    {
+      "path": "build/eco7/xlang-portable-download-20261220.zip",
+      "bytes": 981408,
+      "sha256": "c7e7f66a8222c7d7364b5f0ac0bb203c6e1ed34da354aae568ab630d2d4e75a2"
+    },
+    {
+      "path": "build/eco7/apk/download.apk",
+      "bytes": 4010340,
+      "sha256": "9eee02d83821cf99ee9008f5080c5cfa08f7a1976472305a3e7d96221848610e"
+    }
+  ],
+  "evidence": [
+    {
+      "path": "build/eco7/ut.log",
+      "bytes": 220,
+      "sha256": "9830f318ff1fc3135d41de5df64cfa5c41161ea61209861ff56723d2ff7e2a01"
+    },
+    {
+      "path": "build/eco7/verify.log",
+      "bytes": 77,
+      "sha256": "1ff92e4fc8b89b51c74f499f0fa2e504a85d415e3fc45eba744b25640a7edf3a"
+    },
+    {
+      "path": "build/eco7/editor.json",
+      "bytes": 226,
+      "sha256": "ea22c9106c6db68c4d8ec9fed89b61624a212c9feb186752756233a3a83eeb44"
+    },
+    {
+      "path": "build/eco7/coverage-live.json",
+      "bytes": 361,
+      "sha256": "2fc8908ea858f1ad981e4941aeaed3bd5f0d034e781dce7486b96648b1351949"
+    },
+    {
+      "path": "build/eco7/catalog-pair2/report.json",
+      "bytes": 186,
+      "sha256": "41211f7d418b1f612c4ea473ecf305a786e25a9df31f248173fc9fde59ce41c8"
+    },
+    {
+      "path": "build/eco7/repair-final/report.json",
+      "bytes": 512,
+      "sha256": "dd1ad2cbd93f7b333f0ffb94629b67eb53cf76efb029829e2092fe676705d02d"
+    },
+    {
+      "path": "build/eco7/gui.log",
+      "bytes": 129,
+      "sha256": "1d81f3a352dfb94dbf8c54c42820cac602d9736c78e3b2210587100e9630ef48"
+    },
+    {
+      "path": "build/eco7/budget.json",
+      "bytes": 228,
+      "sha256": "0a83459965a63c7a76d951b6282d536623e78b3fb8afe4bd5d4c35f7809aaa99"
+    },
+    {
+      "path": "build/eco7/apk/manifest.log",
+      "bytes": 1839,
+      "sha256": "d891a365fbb0d8fd78248aa1b9efc43aaad798bf399fc1129da090d31953b99f"
+    },
+    {
+      "path": "build/eco7/apk/build.log",
+      "bytes": 551,
+      "sha256": "3b8fca41243aec27da9338c2e5e070ff6f8385396df4fefe2d2e5b7874a54b78"
+    },
+    {
+      "path": "build/eco7/apk/missing-permission.log",
+      "bytes": 81,
+      "sha256": "da66f190151f9fa8b6b6ce9721433edf93925edac83ffbc7baf7f4baa6c5e54f"
+    },
+    {
+      "path": "build/eco7/offline.log",
+      "bytes": 61,
+      "sha256": "94581aea5132a5f9495e5ef4eb8b5a82b6f5eb70eeb7a3d55bce1e01ce38f622"
+    },
+    {
+      "path": "build/eco7/storage.log",
+      "bytes": 15,
+      "sha256": "f0191c2909604c5494ca4dfe79265f5b21a58391ec9282ecccb454624109aea5"
+    },
+    {
+      "path": "build/eco7/projects/win_x64/run.log",
+      "bytes": 61,
+      "sha256": "94581aea5132a5f9495e5ef4eb8b5a82b6f5eb70eeb7a3d55bce1e01ce38f622"
+    },
+    {
+      "path": "build/eco7/catalog-1797725690914953400/generation-report.json",
+      "bytes": 655,
+      "sha256": "a9036eaeea1eb06786c10959369dccef27ddf1541f32919bb5f10b0403c8aab1"
+    },
+    {
+      "path": "build/eco7/projects/win_x64/app.xlp.lock.json",
+      "bytes": 2536,
+      "sha256": "13e73866273b9e126d11fb72a4035502ddb918d4203f20554f2c861ae067dcf6"
+    },
+    {
+      "path": "build/eco7/projects/win_x64/check.log",
+      "bytes": 3,
+      "sha256": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+    },
+    {
+      "path": "build/eco7/projects/win_x64/restore.log",
+      "bytes": 2536,
+      "sha256": "13e73866273b9e126d11fb72a4035502ddb918d4203f20554f2c861ae067dcf6"
+    },
+    {
+      "path": "build/eco7/projects/linux_x64/app.xlp.lock.json",
+      "bytes": 2540,
+      "sha256": "35f5674f11abf9def105e0a2615bfa7e88192756042e319433ed20f5e5832d47"
+    },
+    {
+      "path": "build/eco7/projects/linux_x64/check.log",
+      "bytes": 3,
+      "sha256": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+    },
+    {
+      "path": "build/eco7/projects/linux_x64/restore.log",
+      "bytes": 2540,
+      "sha256": "35f5674f11abf9def105e0a2615bfa7e88192756042e319433ed20f5e5832d47"
+    },
+    {
+      "path": "build/eco7/projects/android_arm64/app.xlp.lock.json",
+      "bytes": 2548,
+      "sha256": "96cf48a4ffa6501ef324891bf15b84089d67e1ef26776ed61886cd776a982b5d"
+    },
+    {
+      "path": "build/eco7/projects/android_arm64/check.log",
+      "bytes": 3,
+      "sha256": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+    },
+    {
+      "path": "build/eco7/projects/android_arm64/restore.log",
+      "bytes": 2548,
+      "sha256": "96cf48a4ffa6501ef324891bf15b84089d67e1ef26776ed61886cd776a982b5d"
+    },
+    {
+      "path": "build/eco7/storage-a/win_x64/run.log",
+      "bytes": 15,
+      "sha256": "f0191c2909604c5494ca4dfe79265f5b21a58391ec9282ecccb454624109aea5"
+    },
+    {
+      "path": "build/eco7/storage-a/linux_x64/guest.log",
+      "bytes": 148,
+      "sha256": "cef106cabe701fcf725ca8cde45350cb8f366ba1afae48b3a1fbb0cac7ebc27d"
+    },
+    {
+      "path": "build/eco7/download-b/win_x64/run.log",
+      "bytes": 61,
+      "sha256": "94581aea5132a5f9495e5ef4eb8b5a82b6f5eb70eeb7a3d55bce1e01ce38f622"
+    },
+    {
+      "path": "build/eco7/download-b/linux_x64/guest.log",
+      "bytes": 197,
+      "sha256": "30c7bc382e6ee61b8eb7cb8ded63448becd0b6aa3e9970ed9ff2d71247f8c8f0"
+    },
+    {
+      "path": "test/eco/storage.xl",
+      "bytes": 1558,
+      "sha256": "4e4710ba6d1fb1dc1f39a5d73cc868b9b9be30b5d95cf1724f8cba6444c064d8"
+    },
+    {
+      "path": "test/eco/download.xl",
+      "bytes": 5900,
+      "sha256": "b1ab561462033cd9510f8944539d90adb4d9446f09fb4a7a0535c8d65fe47166"
+    }
+  ],
+  "packages": {
+    "lockedPublic": 80,
+    "internal": 5,
+    "offlineRoots": [
+      "xhttp-download"
+    ],
+    "offlinePackages": {
+      "appstorage": "a2d103ba2328a9cd675f4f256ebaf941898ff9abd5fc949c452805464a15bbbe",
+      "xhttp": "edc4559fb42d3f7306a15352bce9082f033cfd5fdd6d7ab38dd115b1a578d06c",
+      "xhttp-client": "ffba8bf6816fe51cfa1b63afcf4c8d74c36dff483f6177be16a23751bd48d23d",
+      "xhttp-download": "0d9d70c28aeddd58b531aace2deeed302cc0e9f37f18fbdfda96a85fdc88cafc",
+      "xhttp-policy": "5ecfa8e41016460ec1d08038c9a66ae16f949dc89a47594659a189af0ac18e53"
+    },
+    "mobilePreserved": "51d48a1a78efbd03c68e967f58fea03556feb4df4dcbfaf647043cfb7560103e"
+  },
+  "acceptance": {
+    "host": "Windows x64 TCC and Clang",
+    "linux": "Debian 12 x64 offline QEMU guest",
+    "android": "ARM64 API 24 native Activity, debug APK v2 and v3 verified. INTERNET required, rejection verified when omitted.",
+    "tests": [
+      "Application directory separation, portable path validation, bounded reads, empty files, binary and UTF-8 atomic replacement",
+      "Loopback GET, chunked and fixed length bodies, synchronous fetch, Future cancellation, double consumption, timeout, 404, 206, redirect, encoding, oversize, truncation and SHA-256 mismatch",
+      "SDK add, offline locked restore, Clang project check and language server checks on all three targets",
+      "Isolated five-package offline ZIP restored and run under TCC"
+    ],
+    "ide": {
+      "entries": 26262,
+      "added": 1027,
+      "removed": 0,
+      "catalogTests": 14,
+      "openedCommand": "extension:xhttp-download.fetch:d2bb8e641bdcb6a0",
+      "aliasedImports": "Canonical command IDs preserved for hyphenated names",
+      "capturedHeaderAudit": "Verified against original generation snapshot"
+    },
+    "toolsTests": 19
+  },
+  "limitations": [
+    "No Android device or emulator. No external network or TLS behavior exercised.",
+    "Response bodies buffered in memory with 16 MiB default and 64 MiB maximum. appstorage assumes an app-controlled filesystem.",
+    "Targeted behavior checks and package lock verification. The prior full ecosystem matrix was not rerun.",
+    "The hidden IDE smoke test printed a libpng color profile warning. The tool suite emitted a Clang unused argument warning."
+  ]
+}
