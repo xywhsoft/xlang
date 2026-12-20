@@ -1,0 +1,44 @@
+{
+  "format": "xlang-package-1",
+  "name": "xhttp-download",
+  "version": "1.0.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source",
+    "xlSources": [
+      "src/xhttp-download.xl"
+    ],
+    "cSources": [],
+    "xrtModules": []
+  },
+  "links": [],
+  "loadlibs": [],
+  "dependencies": [
+    {
+      "name": "appstorage",
+      "version": "1.0.0",
+      "abiVersion": "1"
+    },
+    {
+      "name": "xhttp",
+      "version": "1.0.0",
+      "abiVersion": "1"
+    },
+    {
+      "name": "xhttp-policy",
+      "version": "1.0.0",
+      "abiVersion": "1"
+    },
+    {
+      "name": "xhttp-client",
+      "version": "1.0.0",
+      "abiVersion": "1"
+    }
+  ],
+  "native": {
+    "permissions": [
+      "android.permission.INTERNET"
+    ]
+  }
+}

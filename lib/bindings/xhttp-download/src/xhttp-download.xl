@@ -1,0 +1,83 @@
+import appstorage
+import xhttp
+import "xhttp-policy" as policy
+import "xhttp-client" as client
+
+// Submit a bounded GET. The caller owns the Future, including after save().
+export func start(client.HttpClient http, string url, int maxBytes = 16777216, int timeoutMs = 30000) as client.HttpFuture
+    if maxBytes < 1 or maxBytes > 67108864 or timeoutMs < 1
+        throw ValueError "Invalid download limit or timeout"
+    end
+    auto options = client.HttpClient.callDefaults()
+    options.Timeout = int64(timeoutMs)
+    options.IdleTimeout = int64(timeoutMs)
+    options.ResponseBodyLimit = uint64(maxBytes)
+    options.CacheMode = client.XHTTP_CLIENT_CACHE_DISABLED
+    options.Redirect = policy.XHTTP_REDIRECT_MANUAL
+    options.Decompress = client.XHTTP_DECOMPRESS_RAW
+    auto request = xhttp.HttpRequest.open("GET", url)
+    try
+        if not request.setHeader(b"Accept-Encoding", b"identity")
+            throw RuntimeError "Cannot set download encoding"
+        end
+        return http.doAsync(request, options)
+    finally
+        request.close()
+    end
+end
+
+func __downloadWrite(bytes data, string name, string area, string expectedSha256) as int
+    if expectedSha256 != "" and crypto.sha256Hex(data) != string.lower(expectedSha256)
+        throw ValueError "Download SHA-256 mismatch"
+    end
+    if not appstorage.writeBytes(name, data, area)
+        throw RuntimeError "Cannot replace download file"
+    end
+    return data.length
+end
+
+// Take a completed response once. No file is opened before checking it.
+export func save(client.HttpFuture pending, string name, string area = "cache", string expectedSha256 = "") as int
+    if pending.waitFor(0) != client.XWAIT_OK
+        throw RuntimeError "Download is not ready"
+    end
+    pending.raiseCause()
+    auto result = pending.result()
+    if result == null then throw RuntimeError "No download result" end
+    try
+        auto response = result.takeResponse()
+        if response == null then throw RuntimeError "No download response" end
+        try
+            if response.status != c_ushort(200)
+                throw RuntimeError "Download HTTP status " + string(response.status)
+            end
+            auto coding = response.header("Content-Encoding")
+            if coding != null and coding != b"identity"
+                throw RuntimeError "Unexpected download encoding"
+            end
+            auto body = response.body()
+            if body == null
+                return __downloadWrite(b"", name, area, expectedSha256)
+            end
+            return __downloadWrite(body, name, area, expectedSha256)
+        finally
+            response.close()
+        end
+    finally
+        result.close()
+    end
+end
+
+// Blocking convenience for a worker thread or command line program.
+export func fetch(client.HttpClient http, string url, string name, string area = "cache", int maxBytes = 16777216, int timeoutMs = 30000, string expectedSha256 = "") as int
+    auto pending = start(http, url, maxBytes, timeoutMs)
+    try
+        if pending.waitFor(timeoutMs) != client.XWAIT_OK
+            pending.cancel()
+            throw RuntimeError "Download timed out"
+        end
+        return save(pending, name, area, expectedSha256)
+    finally
+        pending.close()
+    end
+end
