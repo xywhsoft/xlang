@@ -4,6 +4,11 @@
 
 int xl_yaml_cursor_block(void *cursor, int operation, size_t count, void **data, size_t *length);
 void xl_yaml_reader_diagnostic(void *reader, void *previous, void **cursor, void **diagnostic);
+int xl_yaml_token_part(void *token, int part, void **data, size_t *length);
+int xl_yaml_node_style_from_scalar(int style);
+int xl_yaml_scalar_node_style(void *token);
+void *xl_yaml_state_tags(void *state);
+void *xl_yaml_tag_at(void *tags, size_t index);
 void xl_yaml_token_snapshot(void *token, void **data, size_t *size);
 const char *xl_yaml_token_comment(void *token, int placement);
 const char *xl_yaml_token_comments(void *token);

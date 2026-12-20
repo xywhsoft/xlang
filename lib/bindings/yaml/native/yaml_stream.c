@@ -588,6 +588,31 @@ XL_YAML_API int xl_yaml_state_tags_explicit(void *state) { return fy_document_st
 XL_YAML_API int xl_yaml_state_start_implicit(void *state) { return fy_document_state_start_implicit(state); }
 XL_YAML_API int xl_yaml_state_end_implicit(void *state) { return fy_document_state_end_implicit(state); }
 XL_YAML_API int xl_yaml_state_json_mode(void *state) { return fy_document_state_json_mode(state); }
+XL_YAML_API void *xl_yaml_next_directive(struct fy_document *doc, void *previous)
+{
+    return fy_document_tag_directive_iterate(doc, &previous);
+}
+
+XL_YAML_API void *xl_yaml_state_tags(void *state)
+{
+    return fy_document_state_tag_directives(state);
+}
+
+XL_YAML_API void *xl_yaml_tag_at(void *tags, size_t index)
+{
+    return ((struct fy_tag **)tags)[index];
+}
+
+XL_YAML_API int xl_yaml_node_style_from_scalar(int style)
+{
+    return fy_node_style_from_scalar_style((enum fy_scalar_style)style);
+}
+
+XL_YAML_API int xl_yaml_scalar_node_style(void *token)
+{
+    return fy_scalar_token_get_style(token);
+}
+
 XL_YAML_API void xl_yaml_state_next_tag(void *state, void *previous, void **cursor, void **tag)
 {
     *cursor = previous;
@@ -603,6 +628,44 @@ XL_YAML_API const char *xl_yaml_tag_prefix(const struct fy_tag *tag) { return ta
 XL_YAML_API size_t xl_yaml_token_length(struct fy_token *token)
 {
     return fy_token_get_text_length(token);
+}
+
+/* Length-bearing token views can include decoded zero bytes. Never use a
+ * borrowed field after the token has been released by the reader. */
+XL_YAML_API int xl_yaml_token_part(void *token, int part, void **data, size_t *length)
+{
+    const char *source = NULL;
+    size_t n = 0;
+    *data = NULL;
+    *length = 0;
+    if (!token) return 0;
+    if (fy_token_get_type(token) == FYTT_TAG_DIRECTIVE) {
+        if (part == 0) source = fy_tag_directive_token_handle(token, &n);
+        if (part == 1) source = fy_tag_directive_token_prefix(token, &n);
+    } else if (fy_token_get_type(token) == FYTT_TAG) {
+        if (part == 0) source = fy_tag_token_handle(token, &n);
+        if (part == 2) source = fy_tag_token_suffix(token, &n);
+        if (part == 3) {
+            /* In 0.9.6 the cached short form does not write lenp. The short
+             * byte string is the exact concatenation of handle and suffix. */
+            size_t handle_size = 0, suffix_size = 0;
+            if (!fy_tag_token_handle(token, &handle_size) || !fy_tag_token_suffix(token, &suffix_size))
+                return 0;
+            if (handle_size >= SIZE_MAX - suffix_size) return -1;
+            n = handle_size + suffix_size;
+            source = fy_tag_token_short(token, NULL);
+            if (!source) return -1;
+        }
+    }
+    if (!source) return 0;
+    if (n == SIZE_MAX) return -1;
+    char *copy = malloc(n + 1);
+    if (!copy) return -1;
+    if (n) memcpy(copy, source, n);
+    copy[n] = '\0';
+    *data = copy;
+    *length = n;
+    return 1;
 }
 
 XL_YAML_API void xl_yaml_token_snapshot(void *token, void **data, size_t *length)

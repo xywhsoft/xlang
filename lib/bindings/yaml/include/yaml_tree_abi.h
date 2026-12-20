@@ -151,6 +151,18 @@ static inline struct fy_node *xly_anchor_node(void *anchor)
     return fy_anchor_node(anchor);
 }
 
+void *xl_yaml_next_directive(struct fy_document *doc, void *previous);
+
+static inline void *xly_node_get_start_token(struct fy_node *node)
+{
+    return fy_node_get_start_token(node);
+}
+
+static inline void *xly_node_get_end_token(struct fy_node *node)
+{
+    return fy_node_get_end_token(node);
+}
+
 static inline void *xly_document_tag_directive_lookup(struct fy_document *doc, const char *handle)
 {
     return fy_document_tag_directive_lookup(doc, handle);

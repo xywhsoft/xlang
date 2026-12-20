@@ -1,0 +1,52 @@
+import yaml
+
+func main(...)
+    auto doc = yaml.parse("%TAG !p! tag:store.example,2026:\n---\nitems: [!p!part%00key 'x', !p!chair 2]\n...\n")
+    assert doc.hasExplicitStart() and doc.hasExplicitEnd() and doc.hasDirectives()
+    assert doc.state()?.tagsExplicit ?? false
+    auto flags = doc.tagDirectives()
+    auto tokens = doc.directiveTokens()
+    assert tokens.length == flags.length and flags.length == 4
+    int explicitCount = 0
+    for index in range(flags.length)
+        auto item = flags[index]
+        auto token = tokens[index]
+        assert token.kind == yaml.TOKEN_TAG_DIRECTIVE
+        assert item.handle == (token.tagHandle ?? "missing")
+        assert item.prefix == (token.tagPrefix ?? "missing")
+        if not item.isDefault then
+            assert item.handle == "!p!" and item.prefix == "tag:store.example,2026:"
+            explicitCount += 1
+        end
+    end
+    assert explicitCount == 1
+    auto item = doc.requireNode("/items/0")
+    auto saved = item.tagToken()
+    string expanded = "tag:store.example,2026:part\0key"
+    for i in range(3)
+        auto again = item.tagToken()
+        assert (again?.tagHandle ?? "") == "!p!"
+        assert (again?.tagSuffix ?? "") == "part\0key"
+        assert (again?.tagShort ?? "") == "!p!part\0key"
+        assert (again?.text ?? "") == expanded and item.tagByteLength() == string.byteLen(expanded)
+    end
+    assert doc.requireNode().tagByteLength() == 0
+    doc.close()
+    assert (saved?.tagShort ?? "") == "!p!part\0key"
+    assert flags[3].handle == "!p!" and (tokens[3].tagPrefix ?? "") == flags[3].prefix
+
+    auto plain = yaml.parse("count: 1\n")
+    assert not plain.hasExplicitStart() and not plain.hasExplicitEnd()
+    assert plain.hasDirectives() and not (plain.state()?.tagsExplicit ?? true)
+    for item in plain.tagDirectives()
+        assert item.isDefault
+    end
+    auto before = plain.directiveTokens()
+    plain.addDirective(yaml.TagDirective("!new!", "tag:custom.example:"))
+    auto copied = plain.tagDirectives()
+    plain.removeDirective("!new!")
+    assert copied.length == before.length + 1 and plain.directiveTokens().length == before.length
+    plain.close()
+    assert copied[copied.length - 1].handle == "!new!"
+    println("YAML tag spans and directives ok")
+end

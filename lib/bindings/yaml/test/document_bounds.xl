@@ -1,0 +1,44 @@
+import yaml
+
+func main(...)
+    auto doc = yaml.parse("---\nitems: ['first', \"second\"]\nmeta: {count: 2}\n...\n")
+    auto root = doc.requireNode()
+    assert (root.startToken()?.kind ?? -1) == yaml.TOKEN_BLOCK_MAPPING_START
+    assert (root.endToken()?.kind ?? -1) == yaml.TOKEN_BLOCK_END
+    assert root.scalarStyle() == yaml.SCALAR_STYLE_ANY
+    auto items = doc.requireNode("/items")
+    assert (items.startToken()?.kind ?? -1) == yaml.TOKEN_FLOW_SEQUENCE_START
+    assert (items.endToken()?.kind ?? -1) == yaml.TOKEN_FLOW_SEQUENCE_END
+    auto meta = doc.requireNode("/meta")
+    assert (meta.startToken()?.kind ?? -1) == yaml.TOKEN_FLOW_MAPPING_START
+    assert (meta.endToken()?.kind ?? -1) == yaml.TOKEN_FLOW_MAPPING_END
+    auto first = doc.requireNode("/items/0")
+    auto start = first.startToken()
+    auto finish = first.endToken()
+    assert first.scalarStyle() == yaml.SCALAR_STYLE_SINGLE_QUOTED
+    assert (start?.kind ?? -1) == yaml.TOKEN_SCALAR
+    assert yaml.nodeStyleFromScalar(first.scalarStyle()) == first.style()
+    assert yaml.nodeStyleFromScalar(yaml.SCALAR_STYLE_ANY) == yaml.STYLE_ANY
+    assert yaml.nodeStyleFromScalar(yaml.SCALAR_STYLE_FOLDED) == yaml.STYLE_FOLDED
+    assert doc.requireNode("/items/1").scalarStyle() == yaml.SCALAR_STYLE_DOUBLE_QUOTED
+    doc.close()
+    assert (start?.text ?? "") == "first" and (finish?.text ?? "") == "first"
+    assert (start?.startMark?.line ?? -1) == 1 and (finish?.endMark?.line ?? -1) == 1
+    bool closed = false
+    try
+        first.startToken()
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+    for style in [-2, 5, 4294967296]
+        bool bad = false
+        try
+            yaml.nodeStyleFromScalar(style)
+        catch ValueError error
+            bad = true
+        end
+        assert bad
+    end
+    println("YAML node boundaries and scalar styles ok")
+end

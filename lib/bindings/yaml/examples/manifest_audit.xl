@@ -1,0 +1,21 @@
+import yaml
+
+// Identify the schema and report the source lines occupied by the jobs.
+func main(...)
+    string source = "%TAG !ci! tag:build.example,2026:\n---\njobs: !ci!steps [\n  compile,\n  verify,\n  package\n  ]\n...\n"
+    auto manifest = yaml.parse(source)
+    try
+        if not manifest.hasExplicitStart() or not manifest.hasExplicitEnd() then
+            throw ValueError "Expected a complete manifest"
+        end
+        auto jobs = manifest.requireNode("/jobs")
+        auto tag = jobs.tagToken()
+        if (tag?.text ?? "") != "tag:build.example,2026:steps" then throw ValueError "Unknown job schema" end
+        int first = jobs.startToken()?.startMark?.line ?? -1
+        int last = jobs.endToken()?.endMark?.line ?? -1
+        if first < 0 or last < first then throw ValueError "Missing job locations" end
+        println(tag?.tagShort ?? "", "lines", first + 1, "through", last + 1)
+    finally
+        manifest.close()
+    end
+end

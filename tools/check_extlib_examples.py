@@ -149,6 +149,7 @@ OFFLINE = {
         'document': 'YAML document ok',
         'lengths': '6 scalars, longest 9 bytes',
         'check_headers': 'Connection changed to close',
+        'manifest_audit': '!ci!steps lines 3 through 7',
         'dispatch_zone': 'East cold orders use dock 3',
         'migrate_config': '/http/listenPort 8080',
         'route_owners': '/routes/0 platform\n/routes/2 billing',

@@ -251,6 +251,56 @@ export class Document
         return streamState(_treeState(self.tree()))
     end
 
+    // The library counts built-in directives. Inspect state().tagsExplicit
+    // when the question is whether the source supplied an explicit tag.
+    func hasDirectives() as bool
+        return _hasDirectives(self.tree())
+    end
+
+    func hasExplicitStart() as bool
+        auto doc = self.tree()
+        return _treeState(doc) != null and _explicitStart(doc)
+    end
+
+    func hasExplicitEnd() as bool
+        auto doc = self.tree()
+        return _treeState(doc) != null and _explicitEnd(doc)
+    end
+
+    func directiveTokens() as array<Token>
+        auto doc = self.tree()
+        array<Token> tokens = []
+        point cursor = null
+        while true
+            cursor = _nextDirective(doc, cursor)
+            if cursor == null then break end
+            auto token = streamToken(cursor, true)
+            if token == null then throw RuntimeError "Missing YAML directive token" end
+            tokens.push(token)
+        end
+        return tokens
+    end
+
+    func tagDirectives() as array<TagDirective>
+        point state = _treeState(self.tree())
+        array<TagDirective> items = []
+        if state == null then return items end
+        point tags = _stateTags(state)
+        if tags == null then throw RuntimeError "Unable to copy YAML directives" end
+        try
+            while true
+                point tag = _tagAt(tags, c_size(items.length))
+                if tag == null then break end
+                auto item = TagDirective(_tagHandle(tag), _tagPrefix(tag))
+                item.isDefault = _stateDefaultTag(state, tag) != 0
+                items.push(item)
+            end
+            return items
+        finally
+            _free(tags)
+        end
+    end
+
     func directive(string handle) as Token?
         return streamToken(_directive(self.tree(), yamlSymbol(handle)), false)
     end

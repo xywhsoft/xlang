@@ -2,6 +2,15 @@
 
 `yaml` 使用 [libfyaml 0.9.6](https://github.com/pantoniou/libfyaml/releases/tag/v0.9.6) 的 YAML 1.2 文档解析器和输出器。`tools/stage_yaml_extlib.py` 固定源码归档的 SHA-256，并保留上游 MIT 许可。
 
+## 清单里的标签和行号
+
+[清单检查](examples/manifest_audit.xl) 检查显式文档边界和任务列表的完整标签，再用起止令牌定位任务所在的行。输出 `!ci!steps lines 3 through 7`。令牌记录的行、列从零开始，向读者展示时加一。
+
+- `Document.hasExplicitStart()` 和 `hasExplicitEnd()` 分别检查 `---` 和 `...`。`hasDirectives()` 保留上游语义，参与解析的内置指令也计入。要判断源文件是否显式声明版本或标签，请读取 `state()` 的 `versionExplicit`、`tagsExplicit`。
+- `tagDirectives()` 返回按上游顺序复制的句柄、前缀和默认标记。`directiveTokens()` 返回令牌快照，可查源位置和注释。默认指令可以没有实际源位置。快照在修改或关闭文档后仍能读取。
+- `Node.startToken()` 和 `endToken()` 用于定位集合的边界。标量的两端对应同一个源令牌，没有对应令牌时返回 `null`。`scalarStyle()` 读取标量令牌风格，可通过 `yaml.nodeStyleFromScalar` 转为节点风格。
+- `tagByteLength()` 给出展开后标签的字节数，无标签时为零。需要区分解码后的零字节时，请使用 `tagToken()` 的 `text`、`tagSuffix`、`tagShort`。例如 `!p!part%00key` 的后缀共八字节，包含中间的零字节。参见[标签测试](test/tag_spans.xl)和[边界测试](test/document_bounds.xl)。
+
 ## 从应用数据生成配置
 
 [任务配置](examples/job_manifest.xl) 把参数和环境变量写入新文档，再解析生成结果。运行 `xl run examples/job_manifest.xl` 可以看到 `BATCH` 的前导零、`DRY_RUN` 的文本类型和带方括号的单个参数都保留下来。

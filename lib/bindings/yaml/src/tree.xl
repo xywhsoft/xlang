@@ -17,6 +17,10 @@ extern "fy_document_root" @header("yaml_tree_abi.h") @no_raise func _root(_Tree 
 extern "xly_document_get_document_state" @header("yaml_tree_abi.h") @no_raise func _treeState(_Tree tree) as point
 extern "xly_document_lookup_anchor" @header("yaml_tree_abi.h") @no_raise func _lookupAnchor(_Tree tree, string name, c_size length) as point
 extern "xly_anchor_node" @header("yaml_tree_abi.h") @no_raise func _anchorNode(point anchor) as _NativeNode?
+extern "fy_document_has_directives" @header("yaml_tree_abi.h") @no_raise @c_const(0) func _hasDirectives(_Tree tree) as bool
+extern "fy_document_has_explicit_document_start" @header("yaml_tree_abi.h") @no_raise @c_const(0) func _explicitStart(_Tree tree) as bool
+extern "fy_document_has_explicit_document_end" @header("yaml_tree_abi.h") @no_raise @c_const(0) func _explicitEnd(_Tree tree) as bool
+extern "xl_yaml_next_directive" @header("yaml_tree_abi.h") @no_raise func _nextDirective(_Tree tree, point previous) as point
 extern "xly_document_tag_directive_lookup" @header("yaml_tree_abi.h") @no_raise func _directive(_Tree tree, string handle) as point
 extern "fy_document_tag_directive_add" @header("yaml_tree_abi.h") @no_raise func _addDirective(_Tree tree, string handle, string prefix) as c_int
 extern "fy_document_tag_directive_remove" @header("yaml_tree_abi.h") @no_raise func _removeDirective(_Tree tree, string handle) as c_int
@@ -29,6 +33,9 @@ extern "fy_node_is_null" @header("yaml_tree_abi.h") @no_raise func _isNull(_Nati
 extern "fy_node_is_attached" @header("yaml_tree_abi.h") @no_raise func _isAttached(_NativeNode node) as bool
 extern "fy_node_get_scalar_length" @header("yaml_tree_abi.h") @no_raise func _scalarBytes(_NativeNode node) as c_size
 extern "fy_node_get_scalar_utf8_length" @header("yaml_tree_abi.h") @no_raise func _scalarCharacters(_NativeNode node) as c_size
+extern "xly_node_get_start_token" @header("yaml_tree_abi.h") @no_raise func _nodeStartToken(_NativeNode node) as point
+extern "xly_node_get_end_token" @header("yaml_tree_abi.h") @no_raise func _nodeEndToken(_NativeNode node) as point
+extern "fy_node_get_tag_length" @header("yaml_tree_abi.h") @no_raise func _tagLength(_NativeNode node) as c_size
 extern "xly_node_get_scalar_token" @header("yaml_tree_abi.h") @no_raise func _scalarToken(_NativeNode node) as point
 extern "xly_node_get_tag_token" @header("yaml_tree_abi.h") @no_raise func _tagToken(_NativeNode node) as point
 extern "xly_node_get_comment" @header("yaml_tree_abi.h") @no_raise @c_result("cstring") func _nodeComment(_NativeNode node, c_int placement) as string?
@@ -229,6 +236,22 @@ export class Node
         auto output = _copyScalar(node)
         if output == null then throw RuntimeError "Unable to copy YAML scalar" end
         return cstring.take(output, int(_scalarBytes(node)), _free)
+    end
+
+    func startToken() as Token?
+        return streamToken(_nodeStartToken(self.checked()), true)
+    end
+
+    func endToken() as Token?
+        return streamToken(_nodeEndToken(self.checked()), true)
+    end
+
+    func scalarStyle() as int
+        return int(_scalarNodeStyle(_scalarToken(self.checked())))
+    end
+
+    func tagByteLength() as int
+        return int(_tagLength(self.checked()))
     end
 
     func scalarToken() as Token?

@@ -7,10 +7,7 @@ extern "xl_yaml_token_scalar_style" @no_raise func _tokenScalarStyle(point token
 extern "xl_yaml_token_collection_style" @no_raise func _tokenCollectionStyle(point token) as c_int
 extern "xl_yaml_token_scalar_null" @no_raise func _tokenScalarNull(point token) as c_int
 extern "xl_yaml_token_comments" @header("yaml_stream_abi.h") @c_result("cstring") @no_raise func _tokenComments(point token) as string?
-extern "xl_yaml_token_handle" @header("yaml_stream_abi.h") @c_result("cstring") @no_raise func _tokenHandle(point token) as string?
-extern "xl_yaml_token_prefix" @header("yaml_stream_abi.h") @c_result("cstring") @no_raise func _tokenPrefix(point token) as string?
-extern "xl_yaml_token_suffix" @header("yaml_stream_abi.h") @c_result("cstring") @no_raise func _tokenSuffix(point token) as string?
-extern "xl_yaml_token_short" @header("yaml_stream_abi.h") @c_result("cstring") @no_raise func _tokenShort(point token) as string?
+extern "xl_yaml_token_part" @header("yaml_stream_abi.h") @no_raise @c_outputs(-1,2,3) func _tokenPart(point token, c_int part) as (c_int,point,c_size)
 extern "xl_yaml_token_version" @no_raise func _tokenVersion(point token) as point
 extern "xl_yaml_event_state" @no_raise func _eventState(point event) as point
 extern "xl_yaml_state_start" @no_raise func _stateStart(point state) as point
@@ -25,6 +22,10 @@ extern "xl_yaml_tag_handle" @no_raise func _tagHandle(point tag) as string
 extern "xl_yaml_tag_prefix" @no_raise func _tagPrefix(point tag) as string
 extern "xl_yaml_token_comment" @header("yaml_stream_abi.h") @no_raise @c_result("cstring") func _tokenComment(point token, c_int placement) as string?
 extern "xl_yaml_token_snapshot" @header("yaml_stream_abi.h") @no_raise @c_outputs(1,2) func _tokenSnapshot(point token) as (point,c_size)
+extern "xl_yaml_state_tags" @header("yaml_stream_abi.h") @no_raise func _stateTags(point state) as point
+extern "xl_yaml_tag_at" @header("yaml_stream_abi.h") @no_raise func _tagAt(point tags, c_size index) as point
+extern "xl_yaml_scalar_node_style" @header("yaml_stream_abi.h") @no_raise func _scalarNodeStyle(point token) as c_int
+extern "xl_yaml_node_style_from_scalar" @header("yaml_stream_abi.h") @no_raise func _nodeStyleFromScalar(c_int style) as c_int
 extern "xl_yaml_state_next_tag" @header("yaml_stream_abi.h") @no_raise @c_outputs(2,3) func _stateNextTag(point state, point previous) as (point,point)
 extern "xl_yaml_state_default_tag" @no_raise func _stateDefaultTag(point state, point tag) as c_int
 extern "xl_yaml_next_version" @header("yaml_stream_abi.h") @no_raise @c_outputs(1,2) func _nextVersion(point previous) as (point,point)
@@ -32,6 +33,11 @@ extern "xl_yaml_version_default" @no_raise func _versionDefault() as point
 extern "xl_yaml_version_supported" @no_raise func _versionSupported(c_int major, c_int minor) as c_int
 extern "xl_yaml_version_compare" @no_raise func _versionCompare(c_int am, c_int an, c_int bm, c_int bn) as c_int
 extern "xl_yaml_event_name" @no_raise func _eventName(c_int kind) as string
+
+export func nodeStyleFromScalar(int style) as int
+    if style < SCALAR_STYLE_ANY or style > SCALAR_STYLE_FOLDED then throw ValueError "Invalid YAML scalar style" end
+    return int(_nodeStyleFromScalar(c_int(style)))
+end
 
 export func eventName(int kind) as string
     if kind < EVENT_NONE or kind > EVENT_ALIAS then throw ValueError "Invalid YAML event" end
@@ -97,6 +103,13 @@ func streamState(point handle) as DocumentState?
     return state
 end
 
+func _partText(point token, c_int part) as string?
+    auto code, data, size = _tokenPart(token, part)
+    if code < 0 then throw RuntimeError "Unable to copy YAML tag data" end
+    if code == 0 then return null end
+    return cstring.take(data, int(size), _free)
+end
+
 func streamToken(point handle, bool comments) as Token?
     if handle == null then return null end
     Token token = Token()
@@ -116,13 +129,13 @@ func streamToken(point handle, bool comments) as Token?
         if version != null then token.version = streamVersion(version) end
     end
     if token.kind == TOKEN_TAG_DIRECTIVE then
-        token.tagHandle = _tokenHandle(handle)
-        token.tagPrefix = _tokenPrefix(handle)
+        token.tagHandle = _partText(handle, 0)
+        token.tagPrefix = _partText(handle, 1)
     end
     if token.kind == TOKEN_TAG then
-        token.tagHandle = _tokenHandle(handle)
-        token.tagSuffix = _tokenSuffix(handle)
-        token.tagShort = _tokenShort(handle)
+        token.tagHandle = _partText(handle, 0)
+        token.tagSuffix = _partText(handle, 2)
+        token.tagShort = _partText(handle, 3)
     end
     if comments then
         token.comments = _tokenComments(handle)

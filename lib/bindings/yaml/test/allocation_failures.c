@@ -225,6 +225,33 @@ static int tree_order(int side, void *a, void *b, int i, int j, void *user)
     return !fy_node_compare(a, b);
 }
 
+static void check_tag_spans(void)
+{
+    const char input[] = "%TAG !p! tag:store.example,2026:\n--- !p!part%00key sample\n...\n";
+    void *doc = xl_yaml_open(input, sizeof(input) - 1);
+    struct fy_node *root = xl_yaml_node(doc, "", 0);
+    assert(root);
+    struct fy_token *token = fy_node_get_tag_token(root);
+    void *copy = root;
+    size_t length = 99;
+    assert(token);
+    assert(xl_yaml_token_part(token, 1, &copy, &length) == 0 && !copy && !length);
+    assert(xl_yaml_token_part(NULL, 0, &copy, &length) == 0 && !copy && !length);
+    fail_allocation = call_count + 1;
+    assert(xl_yaml_token_part(token, 3, &copy, &length) == -1 && !copy && !length);
+    fail_allocation = 0;
+    assert(xl_yaml_token_part(token, 3, &copy, &length) == 1 && length == 11);
+    void *tags = xl_yaml_state_tags(fy_document_get_document_state(fy_node_document(root)));
+    assert(tags);
+    xl_yaml_close(doc);
+    assert(!memcmp(copy, "!p!part\0key", 12));
+    struct fy_tag *last = xl_yaml_tag_at(tags, 3);
+    assert(last && !strcmp(last->handle, "!p!") && !strcmp(last->prefix, "tag:store.example,2026:"));
+    assert(!xl_yaml_tag_at(tags, 4));
+    xl_yaml_free(tags);
+    xl_yaml_free(copy);
+}
+
 static void check_lookup_copy_fault(void)
 {
     const char input[] = "{sample: \"a\\0b\", object: {}}";
@@ -836,6 +863,7 @@ int main(void)
     check_copy_faults();
     check_sort_faults();
     check_compare_faults();
+    check_tag_spans();
     check_lookup_copy_fault();
     puts("YAML binding allocation failures ok");
     return 0;
