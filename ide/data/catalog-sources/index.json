@@ -1,6 +1,6 @@
 {
   "format": "xlang-catalog-sources-1",
-  "catalogSha256": "7860d95a5d6e0bd7c5c9c9a5103ad174f4632d3dad776e1a26174bce1eeb6800",
+  "catalogSha256": "fa2e97d834c463db7b7420771070944be01021f126b974e3c4e8f226185da84b",
   "entries": [
     {
       "path": "docs/HTTP标准库实施与验收.md",
@@ -3495,6 +3495,21 @@
     {
       "path": "release/win_x64/extlibs/zstd/xlang.package.json",
       "sha256": "6fbcf4c1181b53993d40887ad49a28f6b33aac29f33ed87ec6f29aa7605ea9de",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/appdb/README.md",
+      "sha256": "c812df175e7c7076a129c70bc80653b73e7eb21312902388516383c618065eeb",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/appdb/src/appdb.xl",
+      "sha256": "f83ae37340b0a0611723e59dc827244b787d2acc702f317b51b29d0803479bf2",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/appdb/xlang.package.json",
+      "sha256": "83021d45c4fc4e1f8f173b572a38071d8a96d82ef14f94beec934ae80b8407da",
       "state": "available"
     },
     {

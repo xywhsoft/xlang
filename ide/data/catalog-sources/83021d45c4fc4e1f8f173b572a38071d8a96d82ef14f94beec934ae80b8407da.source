@@ -1,0 +1,31 @@
+{
+  "format": "xlang-package-1",
+  "name": "appdb",
+  "version": "1.0.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source",
+    "xlSources": [
+      "src/appdb.xl"
+    ],
+    "cSources": [
+      "native/appdb.c"
+    ],
+    "xrtModules": []
+  },
+  "links": [],
+  "loadlibs": [],
+  "dependencies": [
+    {
+      "name": "appstorage",
+      "version": "1.0.0",
+      "abiVersion": "1"
+    },
+    {
+      "name": "sqlite",
+      "version": "0.1.0",
+      "abiVersion": "1"
+    }
+  ]
+}

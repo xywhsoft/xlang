@@ -2843,6 +2843,18 @@
       "sha256": "6fbcf4c1181b53993d40887ad49a28f6b33aac29f33ed87ec6f29aa7605ea9de"
     },
     {
+      "path": "release/win_x64/toolchains/packages/common/appdb/README.md",
+      "sha256": "c812df175e7c7076a129c70bc80653b73e7eb21312902388516383c618065eeb"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/appdb/src/appdb.xl",
+      "sha256": "f83ae37340b0a0611723e59dc827244b787d2acc702f317b51b29d0803479bf2"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/appdb/xlang.package.json",
+      "sha256": "83021d45c4fc4e1f8f173b572a38071d8a96d82ef14f94beec934ae80b8407da"
+    },
+    {
       "path": "release/win_x64/toolchains/packages/common/appstorage/README.md",
       "sha256": "2cf7ea912ee4661c9a5079f2230cb1a38e1006471953a7533e8d6e2a5c4ec6d7"
     },
@@ -3395,11 +3407,11 @@
     "registeredFunctions": 1095,
     "registeredConstants": 202,
     "excludedInternalFunctions": 158,
-    "packages": 217,
+    "packages": 218,
     "categories": {
       "language": 171,
       "standard": 6017,
-      "extension": 20077
+      "extension": 20096
     },
     "issues": []
   },
@@ -705460,6 +705472,573 @@
       ]
     },
     {
+      "id": "extension:appdb:1e50d51e5af4f943",
+      "name": "appdb",
+      "language": "xlang",
+      "category": "extension",
+      "module": "appdb",
+      "kind": "module",
+      "signature": "import appdb",
+      "parameters": [],
+      "returns": "",
+      "description": "公开扩展声明；需显式 import appdb。目录覆盖不代表包已通过发布验收。此包来自 Clang 公共目录。TCC 需要通过工程安装，或用 --extlibs 显式选择公共目录。",
+      "example": "import appdb\n",
+      "insert": "appdb",
+      "version": "1.0.0",
+      "requiredImport": "appdb",
+      "source": "release/win_x64/toolchains/packages/common/appdb/xlang.package.json",
+      "sourceLine": 1,
+      "sections": [
+        "package:appdb"
+      ]
+    },
+    {
+      "id": "extension:appdb.pathFor:fa6e825d2dbcb713",
+      "name": "appdb.pathFor",
+      "language": "xlang",
+      "category": "extension",
+      "module": "appdb",
+      "kind": "function",
+      "signature": "appdb.pathFor(string name) as string",
+      "parameters": [
+        {
+          "name": "name",
+          "type": "string",
+          "optional": false,
+          "default": "",
+          "description": ""
+        }
+      ],
+      "returns": "string",
+      "description": "",
+      "example": "",
+      "insert": "appdb.pathFor",
+      "version": "1.0.0",
+      "requiredImport": "appdb",
+      "source": "release/win_x64/toolchains/packages/common/appdb/src/appdb.xl",
+      "sourceLine": 14,
+      "sections": [
+        "package:appdb"
+      ]
+    },
+    {
+      "id": "extension:appdb.Progress:de8cbd89f5878113",
+      "name": "appdb.Progress",
+      "language": "xlang",
+      "category": "extension",
+      "module": "appdb",
+      "kind": "type",
+      "signature": "typedef appdb.Progress = func(int,int) as bool",
+      "parameters": [],
+      "returns": "",
+      "description": "",
+      "example": "",
+      "insert": "appdb.Progress",
+      "version": "1.0.0",
+      "requiredImport": "appdb",
+      "source": "release/win_x64/toolchains/packages/common/appdb/src/appdb.xl",
+      "sourceLine": 27,
+      "sections": [
+        "package:appdb"
+      ]
+    },
+    {
+      "id": "extension:appdb.backupPath:02605de317c3d526",
+      "name": "appdb.backupPath",
+      "language": "xlang",
+      "category": "extension",
+      "module": "appdb",
+      "kind": "function",
+      "signature": "appdb.backupPath(string name, string slot) as string",
+      "parameters": [
+        {
+          "name": "name",
+          "type": "string",
+          "optional": false,
+          "default": "",
+          "description": ""
+        },
+        {
+          "name": "slot",
+          "type": "string",
+          "optional": false,
+          "default": "",
+          "description": ""
+        }
+      ],
+      "returns": "string",
+      "description": "",
+      "example": "",
+      "insert": "appdb.backupPath",
+      "version": "1.0.0",
+      "requiredImport": "appdb",
+      "source": "release/win_x64/toolchains/packages/common/appdb/src/appdb.xl",
+      "sourceLine": 29,
+      "sections": [
+        "package:appdb"
+      ]
+    },
+    {
+      "id": "extension:appdb.Database:988e0a5d01bb7338",
+      "name": "appdb.Database",
+      "language": "xlang",
+      "category": "extension",
+      "module": "appdb",
+      "kind": "type",
+      "signature": "class appdb.Database",
+      "parameters": [],
+      "returns": "",
+      "description": "",
+      "example": "",
+      "insert": "appdb.Database",
+      "version": "1.0.0",
+      "requiredImport": "appdb",
+      "source": "release/win_x64/toolchains/packages/common/appdb/src/appdb.xl",
+      "sourceLine": 81,
+      "sections": [
+        "package:appdb"
+      ]
+    },
+    {
+      "id": "extension:appdb.Database.create:ec40382a409899a5",
+      "name": "appdb.Database.create",
+      "language": "xlang",
+      "category": "extension",
+      "module": "appdb",
+      "kind": "method",
+      "signature": "appdb.Database.create(string name, int busyMs = 3000, bool wal = true)",
+      "parameters": [
+        {
+          "name": "name",
+          "type": "string",
+          "optional": false,
+          "default": "",
+          "description": ""
+        },
+        {
+          "name": "busyMs",
+          "type": "int",
+          "optional": true,
+          "default": "3000",
+          "description": ""
+        },
+        {
+          "name": "wal",
+          "type": "bool",
+          "optional": true,
+          "default": "true",
+          "description": ""
+        }
+      ],
+      "returns": "",
+      "description": "",
+      "example": "",
+      "insert": "appdb.Database.create",
+      "version": "1.0.0",
+      "requiredImport": "appdb",
+      "source": "release/win_x64/toolchains/packages/common/appdb/src/appdb.xl",
+      "sourceLine": 89,
+      "sections": [
+        "package:appdb"
+      ]
+    },
+    {
+      "id": "extension:appdb.Database.execute:09276866a6a83c72",
+      "name": "appdb.Database.execute",
+      "language": "xlang",
+      "category": "extension",
+      "module": "appdb",
+      "kind": "method",
+      "signature": "appdb.Database.execute(string sql)",
+      "parameters": [
+        {
+          "name": "sql",
+          "type": "string",
+          "optional": false,
+          "default": "",
+          "description": ""
+        }
+      ],
+      "returns": "",
+      "description": "",
+      "example": "",
+      "insert": "appdb.Database.execute",
+      "version": "1.0.0",
+      "requiredImport": "appdb",
+      "source": "release/win_x64/toolchains/packages/common/appdb/src/appdb.xl",
+      "sourceLine": 118,
+      "sections": [
+        "package:appdb"
+      ]
+    },
+    {
+      "id": "extension:appdb.Database.query:ba02f74f6c3c0660",
+      "name": "appdb.Database.query",
+      "language": "xlang",
+      "category": "extension",
+      "module": "appdb",
+      "kind": "method",
+      "signature": "appdb.Database.query(string sql) as var",
+      "parameters": [
+        {
+          "name": "sql",
+          "type": "string",
+          "optional": false,
+          "default": "",
+          "description": ""
+        }
+      ],
+      "returns": "var",
+      "description": "",
+      "example": "",
+      "insert": "appdb.Database.query",
+      "version": "1.0.0",
+      "requiredImport": "appdb",
+      "source": "release/win_x64/toolchains/packages/common/appdb/src/appdb.xl",
+      "sourceLine": 123,
+      "sections": [
+        "package:appdb"
+      ]
+    },
+    {
+      "id": "extension:appdb.Database.prepare:d24df1ea45221735",
+      "name": "appdb.Database.prepare",
+      "language": "xlang",
+      "category": "extension",
+      "module": "appdb",
+      "kind": "method",
+      "signature": "appdb.Database.prepare(string sql) as sqlite.Statement",
+      "parameters": [
+        {
+          "name": "sql",
+          "type": "string",
+          "optional": false,
+          "default": "",
+          "description": ""
+        }
+      ],
+      "returns": "sqlite.Statement",
+      "description": "",
+      "example": "",
+      "insert": "appdb.Database.prepare",
+      "version": "1.0.0",
+      "requiredImport": "appdb",
+      "source": "release/win_x64/toolchains/packages/common/appdb/src/appdb.xl",
+      "sourceLine": 128,
+      "sections": [
+        "package:appdb"
+      ]
+    },
+    {
+      "id": "extension:appdb.Database.transaction:aa4eea99dca56e99",
+      "name": "appdb.Database.transaction",
+      "language": "xlang",
+      "category": "extension",
+      "module": "appdb",
+      "kind": "method",
+      "signature": "appdb.Database.transaction(func(Database) action)",
+      "parameters": [
+        {
+          "name": "action",
+          "type": "func(Database)",
+          "optional": false,
+          "default": "",
+          "description": ""
+        }
+      ],
+      "returns": "",
+      "description": "",
+      "example": "",
+      "insert": "appdb.Database.transaction",
+      "version": "1.0.0",
+      "requiredImport": "appdb",
+      "source": "release/win_x64/toolchains/packages/common/appdb/src/appdb.xl",
+      "sourceLine": 174,
+      "sections": [
+        "package:appdb"
+      ]
+    },
+    {
+      "id": "extension:appdb.Database.version:250260b05baa4264",
+      "name": "appdb.Database.version",
+      "language": "xlang",
+      "category": "extension",
+      "module": "appdb",
+      "kind": "method",
+      "signature": "appdb.Database.version() as int",
+      "parameters": [],
+      "returns": "int",
+      "description": "",
+      "example": "",
+      "insert": "appdb.Database.version",
+      "version": "1.0.0",
+      "requiredImport": "appdb",
+      "source": "release/win_x64/toolchains/packages/common/appdb/src/appdb.xl",
+      "sourceLine": 185,
+      "sections": [
+        "package:appdb"
+      ]
+    },
+    {
+      "id": "extension:appdb.Database.migrate:1af3455a21a85948",
+      "name": "appdb.Database.migrate",
+      "language": "xlang",
+      "category": "extension",
+      "module": "appdb",
+      "kind": "method",
+      "signature": "appdb.Database.migrate(array<string> steps) as int",
+      "parameters": [
+        {
+          "name": "steps",
+          "type": "array<string>",
+          "optional": false,
+          "default": "",
+          "description": ""
+        }
+      ],
+      "returns": "int",
+      "description": "",
+      "example": "",
+      "insert": "appdb.Database.migrate",
+      "version": "1.0.0",
+      "requiredImport": "appdb",
+      "source": "release/win_x64/toolchains/packages/common/appdb/src/appdb.xl",
+      "sourceLine": 197,
+      "sections": [
+        "package:appdb"
+      ]
+    },
+    {
+      "id": "extension:appdb.Database.writeSave:936506223d2ca41e",
+      "name": "appdb.Database.writeSave",
+      "language": "xlang",
+      "category": "extension",
+      "module": "appdb",
+      "kind": "method",
+      "signature": "appdb.Database.writeSave(string key, bytes payload)",
+      "parameters": [
+        {
+          "name": "key",
+          "type": "string",
+          "optional": false,
+          "default": "",
+          "description": ""
+        },
+        {
+          "name": "payload",
+          "type": "bytes",
+          "optional": false,
+          "default": "",
+          "description": ""
+        }
+      ],
+      "returns": "",
+      "description": "",
+      "example": "",
+      "insert": "appdb.Database.writeSave",
+      "version": "1.0.0",
+      "requiredImport": "appdb",
+      "source": "release/win_x64/toolchains/packages/common/appdb/src/appdb.xl",
+      "sourceLine": 226,
+      "sections": [
+        "package:appdb"
+      ]
+    },
+    {
+      "id": "extension:appdb.Database.readSave:ecbfb43e25648a68",
+      "name": "appdb.Database.readSave",
+      "language": "xlang",
+      "category": "extension",
+      "module": "appdb",
+      "kind": "method",
+      "signature": "appdb.Database.readSave(string key) as bytes?",
+      "parameters": [
+        {
+          "name": "key",
+          "type": "string",
+          "optional": false,
+          "default": "",
+          "description": ""
+        }
+      ],
+      "returns": "bytes?",
+      "description": "",
+      "example": "",
+      "insert": "appdb.Database.readSave",
+      "version": "1.0.0",
+      "requiredImport": "appdb",
+      "source": "release/win_x64/toolchains/packages/common/appdb/src/appdb.xl",
+      "sourceLine": 237,
+      "sections": [
+        "package:appdb"
+      ]
+    },
+    {
+      "id": "extension:appdb.Database.deleteSave:742fcf50c6063cba",
+      "name": "appdb.Database.deleteSave",
+      "language": "xlang",
+      "category": "extension",
+      "module": "appdb",
+      "kind": "method",
+      "signature": "appdb.Database.deleteSave(string key) as bool",
+      "parameters": [
+        {
+          "name": "key",
+          "type": "string",
+          "optional": false,
+          "default": "",
+          "description": ""
+        }
+      ],
+      "returns": "bool",
+      "description": "",
+      "example": "",
+      "insert": "appdb.Database.deleteSave",
+      "version": "1.0.0",
+      "requiredImport": "appdb",
+      "source": "release/win_x64/toolchains/packages/common/appdb/src/appdb.xl",
+      "sourceLine": 247,
+      "sections": [
+        "package:appdb"
+      ]
+    },
+    {
+      "id": "extension:appdb.Database.backup:dd41f06079ce99eb",
+      "name": "appdb.Database.backup",
+      "language": "xlang",
+      "category": "extension",
+      "module": "appdb",
+      "kind": "method",
+      "signature": "appdb.Database.backup(string slot, Progress? progress = null) as int",
+      "parameters": [
+        {
+          "name": "slot",
+          "type": "string",
+          "optional": false,
+          "default": "",
+          "description": ""
+        },
+        {
+          "name": "progress",
+          "type": "Progress?",
+          "optional": true,
+          "default": "null",
+          "description": ""
+        }
+      ],
+      "returns": "int",
+      "description": "",
+      "example": "",
+      "insert": "appdb.Database.backup",
+      "version": "1.0.0",
+      "requiredImport": "appdb",
+      "source": "release/win_x64/toolchains/packages/common/appdb/src/appdb.xl",
+      "sourceLine": 295,
+      "sections": [
+        "package:appdb"
+      ]
+    },
+    {
+      "id": "extension:appdb.Database.restore:8b79e81e3fd9842a",
+      "name": "appdb.Database.restore",
+      "language": "xlang",
+      "category": "extension",
+      "module": "appdb",
+      "kind": "method",
+      "signature": "appdb.Database.restore(string slot, Progress? progress = null) as int",
+      "parameters": [
+        {
+          "name": "slot",
+          "type": "string",
+          "optional": false,
+          "default": "",
+          "description": ""
+        },
+        {
+          "name": "progress",
+          "type": "Progress?",
+          "optional": true,
+          "default": "null",
+          "description": ""
+        }
+      ],
+      "returns": "int",
+      "description": "",
+      "example": "",
+      "insert": "appdb.Database.restore",
+      "version": "1.0.0",
+      "requiredImport": "appdb",
+      "source": "release/win_x64/toolchains/packages/common/appdb/src/appdb.xl",
+      "sourceLine": 318,
+      "sections": [
+        "package:appdb"
+      ]
+    },
+    {
+      "id": "extension:appdb.Database.close:1d318fd428f1b97a",
+      "name": "appdb.Database.close",
+      "language": "xlang",
+      "category": "extension",
+      "module": "appdb",
+      "kind": "method",
+      "signature": "appdb.Database.close()",
+      "parameters": [],
+      "returns": "",
+      "description": "",
+      "example": "",
+      "insert": "appdb.Database.close",
+      "version": "1.0.0",
+      "requiredImport": "appdb",
+      "source": "release/win_x64/toolchains/packages/common/appdb/src/appdb.xl",
+      "sourceLine": 340,
+      "sections": [
+        "package:appdb"
+      ]
+    },
+    {
+      "id": "extension:appdb.open:aaf9c9d7eed8ff10",
+      "name": "appdb.open",
+      "language": "xlang",
+      "category": "extension",
+      "module": "appdb",
+      "kind": "function",
+      "signature": "appdb.open(string name, int busyMs = 3000, bool wal = true) as Database",
+      "parameters": [
+        {
+          "name": "name",
+          "type": "string",
+          "optional": false,
+          "default": "",
+          "description": ""
+        },
+        {
+          "name": "busyMs",
+          "type": "int",
+          "optional": true,
+          "default": "3000",
+          "description": ""
+        },
+        {
+          "name": "wal",
+          "type": "bool",
+          "optional": true,
+          "default": "true",
+          "description": ""
+        }
+      ],
+      "returns": "Database",
+      "description": "",
+      "example": "",
+      "insert": "appdb.open",
+      "version": "1.0.0",
+      "requiredImport": "appdb",
+      "source": "release/win_x64/toolchains/packages/common/appdb/src/appdb.xl",
+      "sourceLine": 348,
+      "sections": [
+        "package:appdb"
+      ]
+    },
+    {
       "id": "extension:appstorage:518ca62067b4f70e",
       "name": "appstorage",
       "language": "xlang",
@@ -733189,6 +733768,13 @@
       "sourceLine": 1
     },
     {
+      "id": "package:appdb",
+      "title": "appdb 使用说明",
+      "markdown": "# appdb\n\n面向应用的 SQLite 文件数据库，依赖 appstorage 和 sqlite。Windows x64、Linux x64 和 Android ARM64 使用同一份源码。数据库位于应用的 data 区，文件名由 `appdb.pathFor(name)` 返回。名称只接受一个符合 `path.isSafeEntry` 的路径分量。\n\n```xl\nimport appdb\n\nfunc main(...) as int\n    auto db = appdb.open(\"游戏进度\")\n    try\n        db.migrate([\"CREATE TABLE scores (id INTEGER PRIMARY KEY, points INTEGER NOT NULL)\"])\n        db.transaction(func(appdb.Database tx)\n            tx.execute(\"INSERT OR IGNORE INTO scores VALUES (1, 0)\")\n            tx.execute(\"UPDATE scores SET points = points + 10 WHERE id = 1\")\n        end)\n        println(db.query(\"SELECT points FROM scores WHERE id = 1\")[0][\"points\"])\n    finally\n        db.close()\n    end\n    return 0\nend\n```\n\n## 连接与事务\n\n- `open(name, busyMs = 3000, wal = true)` 创建目录和数据库，开启外键检查。默认要求 WAL 模式，传 false 则保留 SQLite 已有日志模式。设置 busyMs 为零可在发生锁冲突时立即报告错误。请在同一线程内依次使用一个连接，工作线程可各自打开连接。\n- `execute(sql)` 在失败时抛出异常。`query(sql)` 收集全部行。用户输入或大量数据用 `prepare(sql)` 和 `sqlite.Statement` 绑定、遍历，并在 finally 中 finalize。未结束的语句会导致 close 抛出异常，释放语句后可重试。\n- `transaction(action)` 使用 BEGIN IMMEDIATE，嵌套调用使用 SAVEPOINT。回调正常结束时提交，未处理的异常或提交失败会触发回滚。想要回滚的错误必须传出回调。应用 SQL 不能直接控制事务、附加数据库或改写 PRAGMA。SQL 来自应用自身，不能把这个接口当作执行不可信脚本的沙箱。\n\n## 版本升级\n\n`version()` 读取 user_version。迁移数组中第一个脚本把版本 0 升到 1，后续按位置递增。发布后只在末尾追加脚本。调用 `migrate(steps)` 时先获得写锁，再读版本，依次执行缺少的脚本并更新版本号。整批位于同一个事务中，失败会撤销本次升级。再次执行相同的迁移数组会跳过已应用的版本。遇到比脚本列表更新的数据库时会报错。\n\n## 存档\n\n数据库预留 appdb_saves 表，迁移脚本请勿改名或删除该表。writeSave(key, bytes) 新增或覆盖一个存档。readSave(key) 返回可空的 bytes，缺失时返回 null，空数据返回零长度 bytes。deleteSave(key) 返回是否删除了记录。键是非空文本，允许中文和引号。数据通过绑定参数写入，支持二进制和内嵌零字节。一次读写需要将单个存档放入内存。\n\n存档和业务表可使用同一个事务。示例中两次更新会同时提交或回滚。\n\n```xl\ndb.transaction(func(appdb.Database tx)\n    tx.writeSave(\"slot1\", b\"v1\\0data\")\n    tx.execute(\"UPDATE scores SET points = points + 10 WHERE id = 1\")\nend)\n```\n\n## 备份和恢复\n\n`backup(slot)` 和 `restore(slot)` 操作整个数据库，包括业务表、版本号和所有存档。备份槽名也只允许单个路径分量，文件路径见 `appdb.backupPath(name, slot)`。备份和恢复前须结束本连接的所有预备语句和事务。请在工作线程上运行，并协调其他写入者，避免在恢复时覆盖它们的新数据。\n\n```xl\nint pages = db.backup(\"before-update\", func(int copied, int total) as bool\n    println(copied, \"/\", total)\n    return true\nend)\n// 需要回退时再调用\ndb.restore(\"before-update\")\n```\n\n- 备份固定已提交的读快照，使用 [SQLite Online Backup API](https://sqlite.org/backup.html) 分批复制到同目录的临时文件。重新打开副本并关闭 WAL，校验后替换目标。导出时只需复制成功发布的备份文件，不要直接复制正在使用的主库。\n- 恢复只读打开备份，在复制前检查存档表字段、`quick_check` 和外键。只恢复本应用可信的备份，这些检查无法验证文件来源或判断业务表是否匹配。恢复旧版本后，在读写业务数据前重新运行 `migrate`。\n- 两个操作都返回复制的页数。可选回调在每批 32 页完成后且仍有剩余页时收到已复制页数和总页数。小库可能没有回调。返回 false 或抛出异常会取消操作并向调用方报告异常，保留原备份或回滚当前恢复。回调内不可重入本连接。取消机制见 [sqlite3_backup_finish](https://sqlite.org/c3ref/backup_finish.html)。\n",
+      "source": "release/win_x64/toolchains/packages/common/appdb/README.md",
+      "sourceLine": 1
+    },
+    {
       "id": "package:appstorage",
       "title": "appstorage 使用说明",
       "markdown": "# appstorage\n\n把应用文件写入当前宿主的私有目录。配套 SDK 的公共包目录支持 Windows x64、Linux x64、Android ARM64，无需导入 mobile。\n\n```xl\nimport appstorage\n\nif not appstorage.writeText(\"玩家/进度.json\", \"{\\\"level\\\":3}\")\n    throw RuntimeError \"Save failed\"\nend\nprintln(appstorage.readText(\"玩家/进度.json\"))\n```\n\n| area | 目录 | 适用场景 |\n| --- | --- | --- |\n| data（默认） | app.dataDir()/storage-data | 存档和用户数据 |\n| config | app.configDir()/storage-config | 设置 |\n| cache | app.cacheDir()/storage-cache | 可丢弃的下载与缓存 |\n\n- writeText(name, text, area) 和 writeBytes(name, data, area) 按需创建父目录，通过标准库的原子写入替换目标。写文本使用 UTF-8。请检查返回值并处理异常。多个写者需要自行协调，最后一次成功替换生效。\n- readText(name, area, maxBytes) 与 readBytes(name, area, maxBytes) 默认限量 64 MiB。文件缺失、读取失败和超限应处理异常。exists(name, area) 可检查文件，remove(name, area) 只删文件，文件不存在时返回 false。\n- pathFor(name, area, createParents) 返回绝对文件路径，默认不创建目录。可用于 SQLite 或标准库异步文件 API。自行用该路径直接写入时，写入语义由调用的 API 决定。\n- name 必须是通过 path.isSafeEntry 的相对文件名，目录用正斜杠分隔。路径分量检查会拒绝已存在的符号链接和非普通文件。宿主目录应由应用管理。检查与操作分两步执行，不能用于隔离能并发替换目录的其他写者。\n- 桌面目录按程序名区分。直接用 xl run 执行脚本可能共享 xl.exe 的目录，建议加应用专属前缀。Android 清理缓存后应用应能重新下载。\n",
@@ -739699,6 +740285,9 @@
       "release/win_x64/extlibs/zstd/README.md": "5d3a2deaba006cb1a633504b619db0f0cac4658ab6e17fc75402c5ae09d42841",
       "release/win_x64/extlibs/zstd/src/zstd.xl": "3c921cdd2fda5652f643c3611d8af8e6d4c7329ace4baefa1d3341bea5613942",
       "release/win_x64/extlibs/zstd/xlang.package.json": "6fbcf4c1181b53993d40887ad49a28f6b33aac29f33ed87ec6f29aa7605ea9de",
+      "release/win_x64/toolchains/packages/common/appdb/README.md": "c812df175e7c7076a129c70bc80653b73e7eb21312902388516383c618065eeb",
+      "release/win_x64/toolchains/packages/common/appdb/src/appdb.xl": "f83ae37340b0a0611723e59dc827244b787d2acc702f317b51b29d0803479bf2",
+      "release/win_x64/toolchains/packages/common/appdb/xlang.package.json": "83021d45c4fc4e1f8f173b572a38071d8a96d82ef14f94beec934ae80b8407da",
       "release/win_x64/toolchains/packages/common/appstorage/README.md": "2cf7ea912ee4661c9a5079f2230cb1a38e1006471953a7533e8d6e2a5c4ec6d7",
       "release/win_x64/toolchains/packages/common/appstorage/src/appstorage.xl": "1ca74bb5e290d64a4411a1a244fbbe2dbf10bbb6a9d9e5f4f76278992fa3f053",
       "release/win_x64/toolchains/packages/common/appstorage/xlang.package.json": "584439df37c2e908bf1e5ac35d22c43746f3abc8d05557bcf8b740f19a9cfb16",
@@ -741145,6 +741734,7 @@
       "zeromq",
       "zip",
       "zstd",
+      "appdb",
       "appstorage",
       "xhttp-client",
       "xhttp-download",
@@ -741162,20 +741752,20 @@
       "_zlib"
     ],
     "publicAstKinds": {
-      "class": 735,
+      "class": 736,
       "field": 3069,
-      "create": 109,
+      "create": 110,
       "get": 1167,
       "native_extern_special": 131,
-      "func": 1242,
-      "export_func": 1970,
+      "func": 1254,
+      "export_func": 1973,
       "export_const": 3559,
       "native_extern_func": 6544,
       "extern_func": 563,
       "enum": 2,
       "enum_variant": 9,
       "export_var": 1,
-      "type_alias": 309,
+      "type_alias": 310,
       "C record": 390,
       "let": 57,
       "async_func": 3
