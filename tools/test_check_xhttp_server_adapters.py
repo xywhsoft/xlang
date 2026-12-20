@@ -83,6 +83,28 @@ class ServerAdapterTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     check_server_adapters(self.root, self.build)
 
+    def test_equivalent_package_paths(self):
+        self.precompile()
+        check_server_adapters(self.root / ".." / self.root.name, self.build)
+
+    def test_external_variant_and_provider_are_rejected(self):
+        self.precompile()
+        original = self.manifest.read_bytes()
+        paths = ("native/static/xlang.package.json", "native/provider")
+        for path in paths:
+            with self.subTest(path=path):
+                manifest = json.loads(original)
+                outside = self.root / "sibling" / path
+                self.write(outside, (self.http / path).read_text(encoding="utf8"))
+                if path.endswith(".json"):
+                    manifest["native"]["variants"]["static"] = "../sibling/" + path
+                else:
+                    manifest["links"][0] = "../sibling/" + path
+                self.report["manifestSha256"] = self.write(self.manifest, json.dumps(manifest))
+                self.write(self.build, json.dumps(self.report))
+                with self.assertRaisesRegex(ValueError, "outside"):
+                    check_server_adapters(self.root, self.build)
+
     def test_changed_source_or_archive(self):
         self.precompile()
         for path in (self.source / "xhttp/native/server.c", self.http / "native/libxhttp_adapters.a",

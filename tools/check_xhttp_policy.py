@@ -15,9 +15,14 @@ PACKAGE = ROOT / "lib/bindings/xhttp-policy"
 
 
 def artifacts(package):
+    # Windows may supply the SDK under a short (8.3) temporary path.
+    # Compare resolved paths on both sides of the containment check.
+    package = package.resolve()
     manifest = json.loads((package / "xlang.package.json").read_bytes())
     native = manifest["native"]
-    variant = package / native["variants"]["static"]
+    variant = (package / native["variants"]["static"]).resolve()
+    if not variant.is_relative_to(package):
+        raise ValueError("the static manifest is outside its package root")
     static = json.loads(variant.read_bytes())
     links = manifest["links"]
     if not links:
