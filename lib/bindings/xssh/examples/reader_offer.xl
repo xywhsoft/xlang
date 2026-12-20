@@ -1,0 +1,71 @@
+import "xssh" as s
+
+func receive(s.SessionTcp target, TcpStream stream, c_size count)
+    int remaining = int(count)
+    // TCP 可能分多次返回一条协议消息。
+    while remaining > 0
+        auto part = stream.recv(remaining, 15000)
+        assert part.length > 0 and target.feed(part) == 0
+        remaining -= part.length
+    end
+end
+
+func identify(s.SessionTcp sender, TcpStream output, s.SessionTcp receiver, TcpStream input, string version)
+    assert sender.identificationWritePrepare(version) == 0
+    auto length = sender.writeSize
+    auto code, update = sender.writeSubmit(output, 1.0)
+    assert code == 0 and update == 0 and sender.writeSize == 0
+    receive(receiver, input, length)
+    auto a, banner = receiver.identificationReadPrepare()
+    assert a == 0 and banner.Offset == 0 and banner.Size + 2 == length
+    auto b, decision = receiver.readCommit(1.0)
+    assert b == 0 and decision == 0 and receiver.inputSize == 0
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto client = TcpStream(engine, listener.localAddress())
+    auto server = listener.accept(15000)
+    auto ok, config = s.SessionTcp.configInit(s.XSSH_ROLE_CLIENT)
+    assert ok
+    auto ce = s.SessionTcp.init(config, s.Channels.configInit(), 0.0, 0, 4)
+    auto de = s.SessionTcp.init(s.XSSH_ROLE_SERVER, 0.0)
+    try
+        identify(ce, client, de, server, "SSH-2.0-xssh_client")
+        identify(de, server, ce, client, "SSH-2.0-xssh_server")
+        assert de.readerInit()
+        // 使用随机 cookie 构建本端提案，只发送实际写入的部分。
+        auto proposal = Buffer(512)
+        assert proposal.resize(512)
+        auto code, n = s.KexInit.writeSecure(proposal, s.XSSH_ROLE_CLIENT)
+        assert code == s.XSSH_OK and proposal.resize(int(n))
+        auto prepared, kind = ce.writePrepare(proposal, 1.0)
+        assert prepared == s.XSSH_OK and kind == s.XSSH_SESSION_PACKET_KEXINIT
+        auto size = ce.writeSize
+        auto sent, decision = ce.writeSubmit(client, 1.0)
+        assert sent == 0
+        receive(de, server, size)
+        auto parsed, packet = de.readerPrepare(1.0)
+        assert parsed == s.XSSH_OK
+        // 提交前可在读取器的工作区中按区间复制载荷。
+        auto copy = Buffer(int(packet.Session.Payload.Size))
+        assert copy.resize(int(packet.Session.Payload.Size))
+        auto status, copied = de.copyInput(copy, packet.Session.Payload)
+        assert status == s.XSSH_OK and copied == n and copy.toBytes() == proposal.toBytes()
+        println(packet.Transport.Payload.Size == n, packet.Session.Kind == kind)
+        auto done, event = de.readerCommit(1.0)
+        assert done == s.XSSH_OK
+        println(de.inputSize, de.readerState == s.XSSH_SESSION_READER_IDLE)
+    finally
+        de.close()
+        ce.close()
+        server.close()
+        client.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+    return 0
+end

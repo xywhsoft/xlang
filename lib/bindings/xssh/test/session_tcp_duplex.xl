@@ -5,12 +5,28 @@ extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure(
 extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
 
 // 首次收取加密报文时，工作区分配失败不能消耗线路数据。
-func failWorkspace(s.SessionTcp target, c_size size)
+func failDirectWorkspace(s.SessionTcp target, c_size size)
     bool failed = false
     bool injected = false
     assert failAfter(uint64(0))
     try
         auto status, empty = target.readPrepare(1.0)
+        failed = status == s.XSSH_ERROR_SPACE and empty.Session.Kind == 0
+    catch MemoryError
+        failed = true
+    finally
+        injected = failureTriggered()
+        clearFailure()
+    end
+    assert failed and injected and target.inputSize == size and target.readPending == 0
+end
+
+func failWorkspace(s.SessionTcp target, c_size size)
+    bool failed = false
+    bool injected = false
+    assert failAfter(uint64(0))
+    try
+        auto status, empty = target.readerPrepare(1.0)
         failed = status == s.XSSH_ERROR_SPACE and empty.Session.Kind == 0
     catch MemoryError
         failed = true
@@ -69,6 +85,9 @@ end
 
 // 两端使用本进程回环连接。协议测试向量只供本测试复现。
 func deliver(s.SessionTcp tx, TcpStream sender, s.SessionTcp rx, TcpStream receiver, Buffer input, c_size n, c_uint kind, int64 local=-1, uint64 token=0, bool abortRead=false, bool checkWorkspace=false) as s.SessionPacket
+    if rx.readerState != s.XSSH_SESSION_READER_INVALID then
+        return deliverByReader(tx, sender, rx, receiver, input, n, kind, local, token, abortRead, checkWorkspace)
+    end
     s.WireRange part
     part.Size = n
     auto code, pending = tx.writePrepare(input, part, 1.0, local, token)
@@ -86,7 +105,7 @@ func deliver(s.SessionTcp tx, TcpStream sender, s.SessionTcp rx, TcpStream recei
     auto b, need = rx.readInspect()
     assert b == 0 and need.WireSize == size
     if checkWorkspace then
-        failWorkspace(rx, size)
+        failDirectWorkspace(rx, size)
     end
     auto c, both = rx.readPrepare(1.0)
     auto event = both.Session
@@ -112,6 +131,64 @@ func deliver(s.SessionTcp tx, TcpStream sender, s.SessionTcp rx, TcpStream recei
         assert d == 0
     end
     assert rx.readPending == 0 and rx.inputSize == 0
+    auto expired, noCopy = rx.copyInput(payload, event.Payload)
+    assert expired == s.XSSH_ERROR_STATE and noCopy == 0
+    return event
+end
+
+func deliverByReader(s.SessionTcp tx, TcpStream sender, s.SessionTcp rx, TcpStream receiver, Buffer input, c_size n, c_uint kind, int64 local=-1, uint64 token=0, bool abortRead=false, bool checkWorkspace=false) as s.SessionPacket
+    s.WireRange part
+    part.Size = n
+    auto code, pending = tx.writePrepare(input, part, 1.0, local, token)
+    assert code == 0 and pending == kind
+    auto size = tx.writeSize
+    assert size > n and tx.writePending == s.XSSH_TRANSPORT_TCP_PENDING_PACKET
+    assert tx.action() == s.XSSH_SESSION_ACTION_WRITE_PENDING
+    assert not tx.rekeyRequest()
+    auto a, sent = tx.writeSubmit(sender, 1.0)
+    assert a == 0 and tx.writeSize == 0 and tx.writePending == 0
+    receive(rx, receiver, 3)
+    auto short, none = rx.readerPrepare(1.0)
+    assert short == s.XSSH_NEED_MORE and none.Session.Kind == 0
+    receive(rx, receiver, size - 3)
+    auto b, need = rx.readInspect()
+    assert b == 0 and need.WireSize == size
+    if checkWorkspace then
+        failWorkspace(rx, size)
+    end
+    auto c, both = rx.readerPrepare(1.0)
+    auto event = both.Session
+    assert c == 0 and event.Kind == kind and event.Payload.Offset == both.Transport.Payload.Offset and event.Payload.Size == n
+    assert rx.readPending == s.XSSH_TRANSPORT_TCP_PENDING_PACKET and rx.action() == s.XSSH_SESSION_ACTION_READ_PENDING
+    assert rx.feed(b"!") == s.XSSH_ERROR_STATE
+    auto duplicate, empty = rx.readerPrepare(1.0)
+    assert duplicate == s.XSSH_ERROR_STATE and empty.Session.Kind == 0
+    assert rx.readerState == s.XSSH_SESSION_READER_READY and not rx.readerClear()
+    assert not rx.readerRekeyRequest()
+    auto refused, unused = rx.readCommit(1.0)
+    assert refused == s.XSSH_ERROR_STATE and unused == 0 and rx.readAbort() == s.XSSH_ERROR_STATE
+    auto payload = dataBlock(int(n))
+    auto copied, bytesUsed = rx.copyInput(payload, event.Payload)
+    assert copied == 0 and bytesUsed == n
+    if event.Auth == s.XSSH_AUTH_SESSION_PACKET_REQUEST then
+        auto status, req = s.AuthMessage.readRequest(payload)
+        assert status == 0 and req.User.Size == 4
+    end
+    s.KexMethod.wipe(payload)
+    if abortRead then
+        assert rx.readerAbort() == 0 and rx.phase() == s.XSSH_SESSION_FAILED
+    else
+        auto rejected, blank = rx.readerCommit(-1.0)
+        assert rejected == s.XSSH_ERROR_ARGUMENT and blank == 0 and rx.inputSize == size
+        auto same, count = rx.copyInput(payload, event.Payload)
+        assert same == 0 and count == n
+        auto expected = Buffer(input.toBytes())
+        assert expected.resize(int(n)) and payload.toBytes() == expected.toBytes()
+        s.KexMethod.wipe(payload)
+        auto d, got = rx.readerCommit(1.0)
+        assert d == 0
+    end
+    assert rx.readPending == 0 and rx.inputSize == 0 and rx.readerState == s.XSSH_SESSION_READER_IDLE
     auto expired, noCopy = rx.copyInput(payload, event.Payload)
     assert expired == s.XSSH_ERROR_STATE and noCopy == 0
     return event
@@ -154,6 +231,14 @@ func completeExchange(s.SessionTcp ce, TcpStream client, s.SessionTcp de, TcpStr
     end)
     auto second = deliver(de, server, ce, client, response, c_size(response.length), s.XSSH_SESSION_PACKET_KEX)
     assert second.Kex != s.XSSH_KEX_PACKET_NONE and ce.action() == s.XSSH_SESSION_ACTION_VERIFY_HOST_KEY
+    if ce.readerState != s.XSSH_SESSION_READER_INVALID then
+        auto small, need = ce.readerHostKey(dataBlock(4))
+        assert small == s.XSSH_ERROR_SPACE and need == 51
+        auto stored = dataBlock(51)
+        auto copied, count = ce.readerHostKey(stored)
+        assert copied == 0 and count == 51 and stored.toBytes() == pin
+        assert not ce.readerClear()
+    end
     assert ce.inspectKex(func(s.KexSessionView view) as bool
         auto host = dataBlock(51)
         auto status, length = view.hostKey(host)
@@ -283,7 +368,7 @@ func channel(s.SessionTcp tx, TcpStream client, s.SessionTcp rx, TcpStream serve
     assert last.UnimplementedSequence == 123
 end
 
-func main(...) as int
+func runPair(bool reader)
     auto engine = NetEngine(NetEngineOptions().withWorkers(2))
     engine.start()
     auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
@@ -294,8 +379,14 @@ func main(...) as int
     auto ce = s.SessionTcp.init(config, s.Channels.configInit(), 0.0, 0, 4)
     auto de = s.SessionTcp.init(s.XSSH_ROLE_SERVER, 0.0)
     try
+        if reader then
+            assert ce.readerInit() and de.readerInit()
+        end
         identify(ce, client, de, server, "SSH-2.0-xssh_client")
         identify(de, server, ce, client, "SSH-2.0-xssh_server")
+        if reader then
+            assert ce.readerPhase() == s.XSSH_SESSION_KEY_EXCHANGE
+        end
         generation(ce, client, de, server, true)
         assert ce.action() == s.XSSH_SESSION_ACTION_BEGIN_AUTH and de.action() == s.XSSH_SESSION_ACTION_BEGIN_AUTH
         authenticate(ce, client, de, server)
@@ -310,6 +401,11 @@ func main(...) as int
         engine.close()
         assert engine.wait(15000)
     end
+end
+
+func main(...) as int
+    runPair(false)
+    runPair(true)
     println("xssh TCP session loopback, automatic activation, auth, rekey and channel replies passed")
     return 0
 end

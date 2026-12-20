@@ -22,7 +22,7 @@ CASES = {name: f"xssh upstream {name} checks passed" for name in (
     "kex_ecdh", "kex_sha256", "kex_curve25519", "kex_curve25519_random", "kex_session", "kex_session_random", "kex_exchange", "kex_exchange_random", "auth_message", "auth_keyboard", "auth_guard",
     "auth_password", "auth_publickey", "auth_hostbased", "auth_session", "forward_message", "connection_session",
     "session_core", "session_core_random", "transport_tcp", "transport_tcp_random",
-    "session_tcp", "session_tcp_random")}
+    "session_tcp", "session_tcp_random", "session_reader")}
 
 # The upstream fixture prints its native x64 layout and default capacity.
 CASES["channel_io"] = "channel-io=480 default-limit=2097152\n" + CASES["channel_io"]

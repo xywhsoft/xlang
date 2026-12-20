@@ -1,3 +1,9 @@
+export const c_uint XSSH_SESSION_READER_IDLE = 0
+export const c_uint XSSH_SESSION_READER_HOST_KEY = 1
+export const c_uint XSSH_SESSION_READER_RETRY = 2
+export const c_uint XSSH_SESSION_READER_READY = 3
+export const c_uint XSSH_SESSION_READER_INVALID = 4
+
 export extern "XL6SshSessionTcpPacket" struct SessionTcpPacket @header("xlang_xssh_session_tcp.h")
     PacketView Transport
     SessionPacket Session
@@ -58,5 +64,14 @@ export extern "XL6SshSessionTcp*" class SessionTcp @header("xlang_xssh_session_t
     extern "xl6SshSessionTcpCopyInput" @no_raise @c_span(0,"void*","size_t") @c_ref(1) @c_outputs(-1,4) func copyInput(Buffer output, WireRange range) as (c_int, c_size)
     extern "xl6SshSessionTcpReadCommit" @no_raise @c_outputs(-1,2) func readCommit(c_double timerSeconds) as (c_int, c_uint)
     extern "xl6SshSessionTcpReadAbort" @no_raise func readAbort() as c_int
+    extern "xl6SshSessionReaderInit" @no_raise func readerInit() as bool
+    extern "xl6SshSessionReaderClear" @no_raise func readerClear() as bool
+    extern "xl6SshSessionReaderSession" @no_raise func readerRekeyRequest() as bool
+    extern "xl6SshSessionReaderSessionConst" @no_raise func readerPhase() as c_uint
+    extern "xl6SshSessionReaderState" @no_raise get readerState() as c_uint
+    extern "xl6SshSessionReaderPrepare" @no_raise @c_outputs(-1,2) func readerPrepare(c_double timerSeconds) as (c_int, SessionTcpPacket)
+    extern "xl6SshSessionReaderCommit" @no_raise @c_outputs(-1,2) func readerCommit(c_double timerSeconds) as (c_int, c_uint)
+    extern "xl6SshSessionReaderAbort" @no_raise func readerAbort() as c_int
+    extern "xl6SshSessionReaderHostKey" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func readerHostKey(Buffer output) as (c_int, c_size)
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end

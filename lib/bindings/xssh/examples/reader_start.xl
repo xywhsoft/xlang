@@ -1,0 +1,17 @@
+import "xssh" as s
+
+func main(...) as int
+    auto session = s.SessionTcp.init(s.XSSH_ROLE_CLIENT, 0.0)
+    try
+        // 读取器与会话共享同一个接收队列。
+        assert session.readerInit()
+        println(session.readerState == s.XSSH_SESSION_READER_IDLE)
+        println(session.readerPhase() == session.phase())
+        // 尚无待提交报文或保留的主机公钥，可以单独停用。
+        assert session.readerClear()
+        println(session.readerState == s.XSSH_SESSION_READER_INVALID)
+    finally
+        session.close()
+    end
+    return 0
+end

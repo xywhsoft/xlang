@@ -1,0 +1,22 @@
+import "xssh" as s
+
+func main(...) as int
+    auto session = s.SessionTcp.init(s.XSSH_ROLE_SERVER, 0.0)
+    try
+        assert session.feed(b"SSH-2.0-peer\r\n") == 0
+        auto code, banner = session.identificationReadPrepare()
+        assert code == 0 and banner.Size == 12
+        assert not session.readerInit()
+        auto committed, decision = session.readCommit(1.0)
+        assert committed == 0 and decision == 0 and session.readerInit()
+        assert session.feed(b"\0\0\0") == 0
+        auto incomplete, empty = session.readerPrepare(1.0)
+        assert incomplete == s.XSSH_NEED_MORE and empty.Session.Kind == 0
+        assert session.inputSize == 3 and session.readerState == s.XSSH_SESSION_READER_IDLE
+        assert session.readerClear() and session.inputSize == 3
+    finally
+        session.close()
+    end
+    println("xssh reader attachment rejects pending version and preserves incomplete input passed")
+    return 0
+end

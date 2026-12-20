@@ -65,6 +65,16 @@ void xl6SshSessionTcpLookup(XL6SshSessionTcp* self, uint32 local, bool* found, X
 size_t xl6SshSessionTcpCount(XL6SshSessionTcp* self);
 size_t xl6SshSessionTcpReplyCount(XL6SshSessionTcp* self);
 
+bool xl6SshSessionReaderInit(XL6SshSessionTcp* self);
+bool xl6SshSessionReaderClear(XL6SshSessionTcp* self);
+uint32 xl6SshSessionReaderState(XL6SshSessionTcp* self);
+bool xl6SshSessionReaderSession(XL6SshSessionTcp* self);
+uint32 xl6SshSessionReaderSessionConst(XL6SshSessionTcp* self);
+int xl6SshSessionReaderHostKey(XL6SshSessionTcp* self, void* data, size_t capacity, size_t* size);
+int xl6SshSessionReaderAbort(XL6SshSessionTcp* self);
+int xl6SshSessionReaderPrepare(XL6SshSessionTcp* self, double timer, XL6SshSessionTcpPacket* packet);
+int xl6SshSessionReaderCommit(XL6SshSessionTcp* self, double timer, uint32* decision);
+
 static inline int xl6SshSessionTcpFeedAll(XL6SshSessionTcp* self, const void* input, size_t length)
 {
     return xl6SshSessionTcpFeed(self, input, length, NULL);

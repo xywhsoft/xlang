@@ -2,6 +2,8 @@
 
 import re
 
+from check_xssh_session_reader import check_reader, reader_methods
+
 
 def session_tcp(items):
     sections = {"if defined(XSSH_FEATURE_SESSION_TCP)", "if defined(XSSH_FEATURE_SESSION_TCP_RANDOM)"}
@@ -90,10 +92,13 @@ def render(table):
            'func copyInput(Buffer output, WireRange range) as (c_int, c_size)', helper=True)
     method("ReadCommit", "@c_outputs(-1,2) func readCommit(c_double timerSeconds) as (c_int, c_uint)")
     method("ReadAbort", "func readAbort() as c_int")
+    lines, reader, tags = reader_methods(table)
+    source[:0] = [f"export const c_uint {name} = {value}" for name, value in tags.items()] + [""]
+    source.extend(lines)
     source.extend(['    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()', "end", ""])
     if set(mapping) != set(session_tcp(table["functions"])):
         raise ValueError("review SSH TCP session API")
-    return "\n".join(source), mapping, {}
+    return "\n".join(source), mapping | reader, tags
 
 
 def session_tcp_mapping(package, table):
@@ -196,10 +201,11 @@ def session_tcp_mapping(package, table):
           "xl6SshOffsets(&value.Transport, base)", "xl6SshSessionProject(&self->bridge, base, &value.Session, &packet->Session)",
           abort, "forgetPlain(self);", "*packet = (XL6SshSessionTcpPacket){0};")
     check("CopyInput", "*required = 0;", "!self->value.Transport.ReadPending", "!self->value.Session.ReadPending",
-          "count = self->used ? self->used : self->value.Transport.ReadSize",
+          "count = used ? used : self->value.Transport.ReadSize",
           "range->Offset > count || range->Size > count - range->Offset", "*required = range->Size;",
-          "range->Size > capacity", "memcpy(data, self->plain + range->Offset, range->Size)",
+          "range->Size > capacity", "memcpy(data, plain + range->Offset, range->Size)",
           "xrtNetBufPeek(&self->input, range->Offset, data, range->Size) == range->Size")
     check("ReadCommit", "xrtSshSessionTcpReadCommit(&self->value, timer, &next)", forget, "*decision = next;")
     check("ReadAbort", abort, forget)
+    check_reader(check)
     return mapping, tags

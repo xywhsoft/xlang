@@ -1535,3 +1535,42 @@ cleanup:
     xsshTcpSessionClose(&state);
     return ok;
 }
+
+int xsshSessionReaderReference(size_t count, int scenario, SshSample* sample)
+{
+    XsshTcpSessionFixture state = {0};
+    xsshsessionreader reader = {0};
+    xsshsessiontcppacket packet;
+    int ok = 0;
+    if (!xsshTcpSessionOpen(&state)) return 0;
+    if (scenario != 0 && !xrtSshSessionReaderInit(&reader, NULL, &state.tcp)) goto cleanup;
+    SshSample before;
+    xsshSampleHeap(&before);
+    double started = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        if (scenario == 0) {
+            if (!xrtSshSessionReaderInit(&reader, NULL, &state.tcp)) goto cleanup;
+            xrtSshSessionReaderClear(&reader);
+        } else if (scenario == 1) {
+            if (xrtSshSessionReaderState(&reader) != XSSH_SESSION_READER_IDLE) goto cleanup;
+        } else if (scenario == 2) {
+            if (xrtSshSessionTcpPhase(xrtSshSessionReaderSessionConst(&reader)) != XSSH_SESSION_IDENTIFICATION) goto cleanup;
+        } else if (scenario == 3) {
+            if (xrtSshSessionReaderHostKey(&reader).Size != 0) goto cleanup;
+        } else if (scenario == 4) {
+            if (xrtSshSessionReaderPrepare(&reader, &state.input, 1.0, &packet) != XSSH_NEED_MORE) goto cleanup;
+        } else {
+            if (xrtSshSessionReaderAbort(&reader) != XSSH_ERROR_STATE) goto cleanup;
+        }
+    }
+    double elapsed = xrtTimer() - started;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    ok = 1;
+cleanup:
+    xrtSshSessionReaderClear(&reader);
+    xsshTcpSessionClose(&state);
+    return ok;
+}

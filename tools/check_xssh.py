@@ -29,6 +29,7 @@ from check_xssh_connection import connection_session, connection_mapping
 from check_xssh_session_core import session_core, session_core_mapping
 from check_xssh_transport_tcp import transport_tcp, transport_tcp_mapping
 from check_xssh_session_tcp import session_tcp, session_tcp_mapping
+from check_xssh_session_reader import session_reader
 from check_xssh_state import state_mapping, transport_state
 from check_xssh_transport_core import transport_core, transport_core_mapping
 from check_xssh_transport import transport_mapping, transport_messages
@@ -183,6 +184,10 @@ CONTRACTS = {
     "exchange_rollback": "xssh exchange KEXINIT staging rollback and safe begin retries passed",
     "exchange_transcript": "xssh exchange transcript capacity, packed proposal ranges and stable generation passed",
     "exchange_duplex": "xssh exchange, rekey, authentication, connection transactions and channel replies passed",
+    "reader_state": "xssh reader state, exclusive read path, invalid timers and repeated release passed",
+    "reader_version": "xssh reader attachment rejects pending version and preserves incomplete input passed",
+    "reader_memory": "xssh reader owner allocation failures, abort and retained bytes passed",
+    "reader_threads": "xssh reader foreign thread and closed alias control passed",
     "session_tcp_idle": "xssh session TCP config, initial state and identification rollback passed",
     "session_tcp_invalid": "xssh TCP session invalid timers, configurations, output ranges and peer versions passed",
     "session_tcp_memory": "xssh TCP session factory allocation failures, invalid role cleanup and stable heap passed",
@@ -340,6 +345,9 @@ EXAMPLES = {
     "exchange_record": "19 19 17",
     "exchange_inspect": "true",
     "exchange_prepare": "32",
+    "reader_start": "true\ntrue\ntrue",
+    "reader_input": "true 3",
+    "reader_offer": "true true\n0 true",
     "session_tcp_actions": "true\n15 true\ntrue",
     "session_tcp_receive": "12 0 true",
     "session_tcp_pair": "true true\ntrue",
@@ -1038,6 +1046,7 @@ def audit(xrt, sdk, out):
                                        | session_core(table["records"])
                                        | transport_tcp(table["records"])
                                        | session_tcp(table["records"])
+                                       | session_reader(table["records"])
                                        | {"xsshchannelsconfig": table["records"]["xsshchannelsconfig"]}
                                        | {k: v for k, v in channel_io(table["records"]).items() if k != "xsshchannelio"}),
                   mappedCallbacks=sorted(packet(table["callbacks"]) | channels(table["callbacks"])), mappedCallbackFields=[])

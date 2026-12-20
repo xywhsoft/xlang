@@ -1,0 +1,87 @@
+import "xssh" as s
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func allocate() as s.SessionTcp
+    for i in range(32)
+        bool failed = false
+        bool injected = false
+        s.SessionTcp? value = null
+        assert failAfter(uint64(i))
+        try
+            value = s.SessionTcp.init(s.XSSH_ROLE_CLIENT, 0.0)
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        if value != null then
+            assert i > 0 and not failed and not injected
+            return value
+        end
+        assert failed and injected
+    end
+    throw RuntimeError "no successful SessionTcp allocation"
+end
+
+func exercise()
+    auto session = allocate()
+    assert session.readerInit()
+    assert session.feed(b"SSH-2.0-peer\r\n") == 0
+    auto code, view = session.identificationReadPrepare()
+    assert code == 0 and view.Size == 12
+    auto busy, ignored = session.readerPrepare(1.0)
+    assert busy == s.XSSH_ERROR_STATE and ignored.Session.Kind == 0
+    assert session.readAbort() == 0 and session.phase() == s.XSSH_SESSION_FAILED
+    assert session.readerClear() and not session.readerInit()
+    session.clear()
+    session.clear()
+    session.close()
+    bool failed = false
+    try
+        auto invalid = s.SessionTcp.init(99, 0.0)
+    catch Error
+        failed = true
+    end
+    assert failed
+end
+
+func main(...) as int
+    exercise()
+    auto before = heapSnapshot()
+    for i in range(12)
+        exercise()
+    end
+    auto after = heapSnapshot()
+    assert before.Enabled and before.LiveCount == after.LiveCount and before.LiveBytes == after.LiveBytes
+    assert before.InvalidFreeCount == after.InvalidFreeCount and before.DoubleFreeCount == after.DoubleFreeCount
+    println("xssh reader owner allocation failures, abort and retained bytes passed")
+    return 0
+end

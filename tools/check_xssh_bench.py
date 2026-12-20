@@ -20,6 +20,7 @@ WORKLOADS = {"wire": ("read", "buffer", "write", "literal", "truncated", "choose
              "known_hosts": ("line", "patterns", "key", "next", "check", "reject"),
              "kex_exchange": ("lifetime", "ready", "phase", "prepare", "inspect", "reject"),
              "methods": ("name", "prompt", "reply", "signed", "parsekey", "host"),
+             "reader": ("lifetime", "state", "phase", "host", "partial", "reject"),
              "session_tcp": ("lifetime", "action", "feed", "copy", "prepare", "reject"),
              "transport_tcp": ("lifetime", "size", "feed", "copy", "prepare", "reject"),
              "session_core": ("lifetime", "action", "phase", "split", "combined", "reject"),

@@ -1,0 +1,34 @@
+import "xssh" as s
+
+func main(...) as int
+    auto session = s.SessionTcp.init(s.XSSH_ROLE_CLIENT, 0.0)
+    try
+        assert session.readerState == s.XSSH_SESSION_READER_INVALID
+        assert session.readerPhase() == s.XSSH_SESSION_FAILED and not session.readerRekeyRequest()
+        assert not session.readerClear()
+        auto noReader, missing = session.readerPrepare(1.0)
+        assert noReader == s.XSSH_ERROR_STATE and missing.Session.Kind == 0
+        auto invalidKey, noKey = session.readerHostKey(Buffer(0))
+        assert invalidKey == s.XSSH_ERROR_STATE and noKey == 0
+        assert session.readerInit() and not session.readerInit()
+        assert session.readerPhase() == session.phase()
+        assert session.readerState == s.XSSH_SESSION_READER_IDLE
+        auto ok, size = session.readerHostKey(Buffer(0))
+        assert ok == 0 and size == 0
+        auto early, none = session.readerPrepare(-1.0)
+        assert early == s.XSSH_ERROR_ARGUMENT and none.Session.Kind == 0
+        auto direct, empty = session.readPrepare(1.0)
+        assert direct == s.XSSH_ERROR_STATE and empty.Transport.Payload.Size == 0
+        auto code, decision = session.readerCommit(1.0)
+        assert code == s.XSSH_ERROR_STATE and decision == 0
+        assert session.readerAbort() == s.XSSH_ERROR_STATE
+        assert session.readerClear() and not session.readerClear()
+        assert session.readerInit()
+        session.clear()
+        assert session.readerState == s.XSSH_SESSION_READER_INVALID and not session.readerInit()
+    finally
+        session.close()
+    end
+    println("xssh reader state, exclusive read path, invalid timers and repeated release passed")
+    return 0
+end

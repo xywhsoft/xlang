@@ -12,6 +12,8 @@ struct XL6SshSessionTcp {
     uint8* plain;
     size_t capacity;
     size_t used;
+    xsshsessionreader reader;
+    bool reading;
 };
 
 void xl6SshSessionTcpConfigInit(uint32 role, bool* ok, xsshtransporttcpconfig* output)
@@ -78,9 +80,124 @@ static void forgetPlain(XL6SshSessionTcp* self)
     self->used = 0;
 }
 
+static bool readerBusy(const XL6SshSessionTcp* self)
+{
+    return self->reading && self->reader.State != XSSH_SESSION_READER_IDLE;
+}
+
+static void wipeReaderPlain(XL6SshSessionTcp* self)
+{
+    xsshsessionreader* reader = &self->reader;
+    if (reader->Plain.Reserved && reader->PlainSpan.Data && reader->Need.PlainSize <= reader->PlainSpan.Size)
+        xrtSecureZero(reader->PlainSpan.Data, reader->Need.PlainSize);
+}
+
+bool xl6SshSessionReaderInit(XL6SshSessionTcp* self)
+{
+    if (self->reading || !self->bridge.route.ready || self->value.Session.Failed ||
+        self->value.Transport.ReadPending) return false;
+    self->reading = xrtSshSessionReaderInit(&self->reader, NULL, &self->value);
+    return self->reading;
+}
+
+bool xl6SshSessionReaderClear(XL6SshSessionTcp* self)
+{
+    /* The KEX session can borrow the last committed host key. Only full
+     * session teardown may release a reader still backing such a key. */
+    if (!self->reading || readerBusy(self) || xrtNetBufSize(&self->reader.HostKey)) return false;
+    xrtSshSessionReaderClear(&self->reader);
+    self->reading = false;
+    return true;
+}
+
+uint32 xl6SshSessionReaderState(XL6SshSessionTcp* self)
+{
+    return xrtSshSessionReaderState(&self->reader);
+}
+
+bool xl6SshSessionReaderSession(XL6SshSessionTcp* self)
+{
+    xsshsessiontcp* session = xrtSshSessionReaderSession(&self->reader);
+    return session == &self->value && !readerBusy(self) && xl6SshSessionTcpTransport(self);
+}
+
+uint32 xl6SshSessionReaderSessionConst(XL6SshSessionTcp* self)
+{
+    const xsshsessiontcp* session = xrtSshSessionReaderSessionConst(&self->reader);
+    return session ? xrtSshSessionTcpPhase(session) : XSSH_SESSION_FAILED;
+}
+
+int xl6SshSessionReaderHostKey(XL6SshSessionTcp* self, void* data, size_t capacity, size_t* size)
+{
+    *size = 0;
+    if (!self->reading || self->value.Session.Failed ||
+        (self->reader.State != XSSH_SESSION_READER_IDLE && self->reader.State != XSSH_SESSION_READER_READY))
+        return XSSH_ERROR_STATE;
+    xbytesview host = xrtSshSessionReaderHostKey(&self->reader);
+    *size = host.Size;
+    if (host.Size > capacity) return XSSH_ERROR_SPACE;
+    if (host.Size) memcpy(data, host.Data, host.Size);
+    return XSSH_OK;
+}
+
+int xl6SshSessionReaderAbort(XL6SshSessionTcp* self)
+{
+    if (!readerBusy(self)) return XSSH_ERROR_STATE;
+    wipeReaderPlain(self);
+    return xrtSshSessionReaderAbort(&self->reader);
+}
+
+int xl6SshSessionReaderPrepare(XL6SshSessionTcp* self, double timer, XL6SshSessionTcpPacket* packet)
+{
+    *packet = (XL6SshSessionTcpPacket){0};
+    if (!self->reading || self->value.Session.Failed ||
+        self->value.Transport.ReadPending == XSSH_TRANSPORT_TCP_PENDING_IDENTIFICATION)
+        return XSSH_ERROR_STATE;
+    xsshsessiontcppacket value;
+    bool clean = !xrtGetError();
+    int code = xrtSshSessionReaderPrepare(&self->reader, &self->input, timer, &value);
+    xl6SshReadStatus(code, clean);
+    if (code != XSSH_OK) return code;
+    const void* base = self->reader.PlainSpan.Data;
+    if (!self->reader.Need.PlainSize) {
+        xnetspan front;
+        if (!xrtNetBufFront(&self->input, &front) || front.Size < self->value.Transport.ReadSize) {
+            (void)xl6SshSessionReaderAbort(self);
+            return XSSH_ERROR_STATE;
+        }
+        base = front.Data;
+    }
+    packet->Transport = xl6SshOffsets(&value.Transport, base);
+    code = xl6SshSessionProject(&self->bridge, base, &value.Session, &packet->Session);
+    if (code != XSSH_OK) {
+        (void)xl6SshSessionReaderAbort(self);
+        *packet = (XL6SshSessionTcpPacket){0};
+    }
+    return code;
+}
+
+int xl6SshSessionReaderCommit(XL6SshSessionTcp* self, double timer, uint32* decision)
+{
+    *decision = XSSH_REKEY_NONE;
+    if (!(timer >= 0.0 && timer <= DBL_MAX)) return XSSH_ERROR_ARGUMENT;
+    if (!self->reading || self->reader.State != XSSH_SESSION_READER_READY) return XSSH_ERROR_STATE;
+    /* Only projected metadata is used at commit. The reader cancels the
+     * reserved span as part of the call, so clear it while still owned. */
+    wipeReaderPlain(self);
+    xsshrekeydecision next = XSSH_REKEY_NONE;
+    int code = xrtSshSessionReaderCommit(&self->reader, timer, &next);
+    *decision = next;
+    return code;
+}
+
 void xl6SshSessionTcpClear(XL6SshSessionTcp* self)
 {
     if (!self->bridge.route.ready) return;
+    if (self->reading) {
+        wipeReaderPlain(self);
+        xrtSshSessionReaderClear(&self->reader);
+        self->reading = false;
+    }
     self->bridge.route.ready = false;
     xrtSshSessionTcpClear(&self->value);
     xrtSshChannelsClear(&self->bridge.route.channels);
@@ -330,7 +447,7 @@ int xl6SshSessionTcpReadPrepare(XL6SshSessionTcp* self, double timer, XL6SshSess
 {
     *packet = (XL6SshSessionTcpPacket){0};
     if (!(timer >= 0.0 && timer <= DBL_MAX)) return XSSH_ERROR_ARGUMENT;
-    if (!self->bridge.route.ready || self->value.Session.Failed || self->value.Session.ReadPending ||
+    if (self->reading || !self->bridge.route.ready || self->value.Session.Failed || self->value.Session.ReadPending ||
         self->value.Transport.ReadPending == XSSH_TRANSPORT_TCP_PENDING_IDENTIFICATION) return XSSH_ERROR_STATE;
     int code = tcpSessionWorkspace(self);
     if (code != XSSH_OK) return code;
@@ -369,13 +486,20 @@ int xl6SshSessionTcpCopyInput(XL6SshSessionTcp* self, void* data, size_t capacit
     if (!self->bridge.route.ready || !self->value.Transport.ReadPending ||
         (self->value.Transport.ReadPending == XSSH_TRANSPORT_TCP_PENDING_PACKET &&
          !self->value.Session.ReadPending)) return XSSH_ERROR_STATE;
-    size_t count = self->used ? self->used : self->value.Transport.ReadSize;
+    const uint8* plain = self->plain;
+    size_t used = self->used;
+    if (readerBusy(self)) {
+        if (self->reader.State != XSSH_SESSION_READER_READY) return XSSH_ERROR_STATE;
+        plain = self->reader.PlainSpan.Data;
+        used = self->reader.Need.PlainSize;
+    }
+    size_t count = used ? used : self->value.Transport.ReadSize;
     if (range->Offset > count || range->Size > count - range->Offset) return XSSH_ERROR_ARGUMENT;
     *required = range->Size;
     if (range->Size > capacity) return XSSH_ERROR_SPACE;
     if (!range->Size) return XSSH_OK;
-    if (self->used) {
-        memcpy(data, self->plain + range->Offset, range->Size);
+    if (used) {
+        memcpy(data, plain + range->Offset, range->Size);
         return XSSH_OK;
     }
     return xrtNetBufPeek(&self->input, range->Offset, data, range->Size) == range->Size ? XSSH_OK : XSSH_ERROR_STATE;
@@ -384,6 +508,8 @@ int xl6SshSessionTcpCopyInput(XL6SshSessionTcp* self, void* data, size_t capacit
 int xl6SshSessionTcpReadCommit(XL6SshSessionTcp* self, double timer, uint32* decision)
 {
     xsshrekeydecision next = XSSH_REKEY_NONE;
+    *decision = XSSH_REKEY_NONE;
+    if (readerBusy(self)) return XSSH_ERROR_STATE;
     int code = xrtSshSessionTcpReadCommit(&self->value, timer, &next);
     if (!self->value.Transport.ReadPending) forgetPlain(self);
     *decision = next;
@@ -392,6 +518,7 @@ int xl6SshSessionTcpReadCommit(XL6SshSessionTcp* self, double timer, uint32* dec
 
 int xl6SshSessionTcpReadAbort(XL6SshSessionTcp* self)
 {
+    if (readerBusy(self)) return XSSH_ERROR_STATE;
     int code = xrtSshSessionTcpReadAbort(&self->value);
     if (!self->value.Transport.ReadPending) forgetPlain(self);
     return code;

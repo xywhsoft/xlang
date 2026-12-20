@@ -70,11 +70,11 @@ class WireMapping(unittest.TestCase):
                                             ssh.hostkey(functions) | ssh.known_hosts(functions) |
                                             ssh.kex_method(functions) | ssh.kex_session(functions) | ssh.kex_exchange(functions) |
                                             ssh.auth_wire(functions) | ssh.auth_session(functions) | ssh.forward_wire(functions) |
-                                            ssh.connection_session(functions) | ssh.session_core(functions) | ssh.transport_tcp(functions) | ssh.session_tcp(functions)))
-        self.assertEqual(len(mapping), 494)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 781)
+                                            ssh.connection_session(functions) | ssh.session_core(functions) | ssh.transport_tcp(functions) | ssh.session_tcp(functions) | ssh.session_reader(functions)))
+        self.assertEqual(len(mapping), 503)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 790)
         self.assertEqual(sum(row["direct"] for row in mapping.values()), 38)
-        self.assertEqual(len(constants), 387)
+        self.assertEqual(len(constants), 392)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
 
     def test_io_stream_width(self):
@@ -254,6 +254,72 @@ class WireMapping(unittest.TestCase):
     def test_exchange_range(self):
         self.reject("include/xlang_xssh_kex_exchange.h", "direction, input, size, NULL", "direction, input, 0, NULL")
 
+    def test_reader_init(self):
+        self.reject("src/session_tcp.xl", "func readerInit() as bool", "func readerInit() as c_int")
+
+    def test_reader_state(self):
+        self.reject("src/session_tcp.xl", "get readerState() as c_uint", "get readerState() as c_size")
+
+    def test_reader_packet(self):
+        self.reject("src/session_tcp.xl", "func readerPrepare(c_double", "func readerPrepare(c_size")
+
+    def test_reader_host_output(self):
+        self.reject("src/session_tcp.xl", "@c_outputs(-1,3) func readerHostKey", "@c_outputs(-1,2) func readerHostKey")
+
+    def test_reader_session(self):
+        self.reject("native/session_tcp.c", "xrtSshSessionReaderInit(&self->reader, NULL, &self->value)", "true")
+
+    def test_reader_pending(self):
+        self.reject("native/session_tcp.c", "self->reading && self->reader.State != XSSH_SESSION_READER_IDLE", "false")
+
+    def test_reader_release(self):
+        self.reject("native/session_tcp.c", "xrtNetBufSize(&self->reader.HostKey)", "0")
+
+    def test_reader_defer(self):
+        self.reject("native/session_tcp.c", "self->reading || !self->bridge.route.ready || self->value.Session.Failed ||\n        self->value.Transport.ReadPending", "false")
+
+    def test_reader_wipe(self):
+        self.reject("native/session_tcp.c", "xrtSecureZero(reader->PlainSpan.Data, reader->Need.PlainSize)", "(void)reader")
+
+    def test_reader_capacity(self):
+        self.reject("native/session_tcp.c", "reader->Need.PlainSize <= reader->PlainSpan.Size", "true")
+
+    def test_reader_rekey(self):
+        self.reject("native/session_tcp.c", "session == &self->value && !readerBusy(self)", "true")
+
+    def test_reader_phase(self):
+        self.reject("native/session_tcp.c", "xrtSshSessionReaderSessionConst(&self->reader)", "NULL")
+
+    def test_reader_key(self):
+        self.reject("native/session_tcp.c", "host.Size > capacity", "false")
+
+    def test_reader_copy_key(self):
+        self.reject("native/session_tcp.c", "memcpy(data, host.Data, host.Size)", "(void)data")
+
+    def test_reader_source(self):
+        self.reject("native/session_tcp.c", "const void* base = self->reader.PlainSpan.Data;", "const void* base = NULL;")
+
+    def test_reader_prepare(self):
+        self.reject("native/session_tcp.c", "xrtSshSessionReaderPrepare(&self->reader, &self->input, timer, &value)", "XSSH_OK")
+
+    def test_reader_copy(self):
+        self.reject("native/session_tcp.c", "used = self->reader.Need.PlainSize;", "used = self->reader.PlainSpan.Size;")
+
+    def test_reader_ready(self):
+        self.reject("native/session_tcp.c", "if (self->reader.State != XSSH_SESSION_READER_READY)", "if (false)")
+
+    def test_reader_commit(self):
+        self.reject("native/session_tcp.c", "xrtSshSessionReaderCommit(&self->reader, timer, &next)", "XSSH_OK")
+
+    def test_reader_abort(self):
+        self.reject("native/session_tcp.c", "xrtSshSessionReaderAbort(&self->reader)", "XSSH_OK")
+
+    def test_reader_exclusive(self):
+        self.reject("native/session_tcp.c", "if (readerBusy(self)) return XSSH_ERROR_STATE;", "(void)self;")
+
+    def test_reader_conflict(self):
+        self.reject("native/session_tcp.c", "self->reading || !self->bridge.route.ready || self->value.Session.Failed || self->value.Session.ReadPending", "false")
+
     def test_session_tcp_owned(self):
         self.reject("src/session_tcp.xl", "@lifetime(\"owned\")", "@lifetime(\"callback\")")
 
@@ -402,7 +468,7 @@ class WireMapping(unittest.TestCase):
         self.reject("native/session_tcp.c", "range->Size > capacity", "false")
 
     def test_session_tcp_copy_offset(self):
-        self.reject("native/session_tcp.c", "memcpy(data, self->plain + range->Offset", "memcpy(data, self->plain")
+        self.reject("native/session_tcp.c", "memcpy(data, plain + range->Offset", "memcpy(data, plain")
 
     def test_session_tcp_read_commit(self):
         self.reject("native/session_tcp.c", "xrtSshSessionTcpReadCommit(&self->value, timer", "xrtSshSessionTcpReadCommit(&self->value, 0")

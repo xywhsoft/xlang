@@ -1,0 +1,20 @@
+import "xssh" as s
+
+func main(...) as int
+    auto session = s.SessionTcp.init(s.XSSH_ROLE_SERVER, 0.0)
+    try
+        assert session.readerInit()
+        // 版本行走独立的版本读取接口。
+        assert session.feed(b"SSH-2.0-client\r\n\0\0\0") == s.XSSH_OK
+        auto parsed, version = session.identificationReadPrepare()
+        assert parsed == s.XSSH_OK
+        auto done, event = session.readCommit(1.0)
+        assert done == s.XSSH_OK
+        // 数据包头还差一个字节。保留现有输入，等待下次接收。
+        auto status, empty = session.readerPrepare(1.0)
+        println(status == s.XSSH_NEED_MORE, session.inputSize)
+    finally
+        session.close()
+    end
+    return 0
+end

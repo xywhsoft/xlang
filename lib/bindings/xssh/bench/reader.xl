@@ -1,0 +1,64 @@
+import "xssh" as s
+
+extern "SshSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xsshSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xsshSessionReaderReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto tcp = s.SessionTcp.init(s.XSSH_ROLE_CLIENT, 0.0)
+    try
+        auto out = Buffer(16)
+        assert out.resize(16)
+        if scenario != 0 then
+            assert tcp.readerInit()
+        end
+        auto before = heap()
+        auto start = now()
+        for i in range(count)
+            if scenario == 0 then
+                assert tcp.readerInit() and tcp.readerClear()
+            elseif scenario == 1 then
+                assert tcp.readerState == s.XSSH_SESSION_READER_IDLE
+            elseif scenario == 2 then
+                assert tcp.readerPhase() == s.XSSH_SESSION_IDENTIFICATION
+            elseif scenario == 3 then
+                auto code, size = tcp.readerHostKey(out)
+                assert code == 0 and size == 0
+            elseif scenario == 4 then
+                auto short, empty = tcp.readerPrepare(1.0)
+                assert short == s.XSSH_NEED_MORE
+            else
+                assert tcp.readerAbort() == s.XSSH_ERROR_STATE
+            end
+        end
+        auto elapsed = now() - start
+        auto after = heap()
+        println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    finally
+        tcp.close()
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "lifetime" or name == "state" or name == "phase" or name == "host" or name == "partial" or name == "reject"
+    auto mode = c_int(name == "lifetime" ? 0 : (name == "state" ? 1 : (name == "phase" ? 2 : (name == "host" ? 3 : (name == "partial" ? 4 : 5)))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end
