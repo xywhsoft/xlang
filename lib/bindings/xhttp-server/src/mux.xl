@@ -1,0 +1,65 @@
+export const c_int XHTTP_SERVER_MUX_ERROR_ARGUMENT = 1
+export const c_int XHTTP_SERVER_MUX_ERROR_HOST = 2
+export const c_int XHTTP_SERVER_MUX_ERROR_STATE = 3
+export const c_int XHTTP_SERVER_MUX_ERROR_LIMIT = 4
+export const c_int XHTTP_SERVER_MUX_ERROR_MEMORY = 5
+export const c_int XHTTP_SERVER_MUX_ERROR_LOCK = 6
+export const c_int XHTTP_SERVER_MUX_ERROR_CONTEXT = 7
+export const c_int XHTTP_SERVER_MUX_ERROR_START = 8
+export const c_int XHTTP_SERVER_MUX_ERROR_INTERNAL = 9
+
+export const c_int XHTTP_SERVER_MIDDLEWARE_ERROR_ARGUMENT = 1
+export const c_int XHTTP_SERVER_MIDDLEWARE_ERROR_STATE = 2
+export const c_int XHTTP_SERVER_MIDDLEWARE_ERROR_LIMIT = 3
+export const c_int XHTTP_SERVER_MIDDLEWARE_ERROR_MEMORY = 4
+export const c_int XHTTP_SERVER_MIDDLEWARE_ERROR_NEXT = 5
+export const c_int XHTTP_SERVER_MIDDLEWARE_ERROR_CALLBACK = 6
+
+export const c_int XHTTP_SERVER_MUX_ERROR = -1
+export const c_int XHTTP_SERVER_MUX_NOT_FOUND = 0
+export const c_int XHTTP_SERVER_MUX_HOST = 1
+export const c_int XHTTP_SERVER_MUX_DEFAULT = 2
+
+export extern "xhttpservermuxconfig" struct HttpMuxConfig @header("xlang_http_mux.h")
+    c_size MaxHosts
+    c_size MaxHostBytes
+end
+
+export extern "xhttpservermuxstats" struct HttpMuxStats @header("xlang_http_mux.h")
+    c_size Hosts
+    c_size HostBytes
+    bool HasDefault
+end
+
+export extern "xhttpserverrouter*" class HttpMatchedRouter @header("xlang_http_mux.h") @lifetime("callback")
+    native point handle
+    extern "xrtHttpServerRouterCount" @no_raise @c_const(0) get count() as c_size
+    extern "xl6HttpServerRouterRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropServerRouter) func retain() as HttpServerRouter
+end
+
+export typedef HttpMuxVisitor = func(HttpMatchedRouter)
+
+extern "xrtHttpServerMuxDestroy" @header("xlang_http_mux.h") @no_raise @nonblocking @c_result("local_drop") func _dropServerMux(HttpServerMux mux)
+
+export extern "xhttpservermux*" class HttpServerMux @header("xlang_http_mux.h") @lifetime("owned") @policy("xl6HttpServerMuxPolicy")
+    native point handle
+    static extern "xrtHttpServerMuxConfigInit" @no_raise @c_output(0) func defaults() as HttpMuxConfig
+    static extern "xl6HttpServerMuxOpen" @no_raise @c_ref(0) @c_result("owned_view") @factory(1,0,_dropServerMux) func open(HttpMuxConfig config) as HttpServerMux
+    extern "xl6HttpServerMuxRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropServerMux) func retain() as HttpServerMux
+    extern "xrtHttpServerMuxDefault" @no_raise @c_result("bool_status") func setDefault(HttpServerRouter router)
+    extern "xrtHttpServerMuxHost" @no_raise @c_text_view(0) @c_result("bool_status") func setHost(string host, HttpServerRouter router)
+    extern "xl6HttpServerMuxRemove" @no_raise @c_text_view(0) @c_output(2,0) func remove(string host) as c_int
+    extern "xl6HttpServerMuxMatch" @no_raise @c_text_view(0) @c_sync_callback(1,-1,0,"last","xlang_http_mux.h") @c_output(4,0) func lookup(string host, HttpMuxVisitor? visit=null) as c_int
+    extern "xl6HttpServerMuxStats" @no_raise @c_output(1,0) func stats() as HttpMuxStats
+    extern "xl6HttpServerMuxStart" @no_raise @c_ref(2) @c_result("owned_view") @factory(4,0,_dropServerStartup) func start(NetEngine engine, NetAddress address, HttpServerConfig config) as HttpServer
+    extern "xl6HttpServerMuxStartTls" @no_raise @c_ref(2) @c_null(5,"xvalue*") @c_result("owned_view") @factory(6,0,_dropServerStartup) func startTls(NetEngine engine, NetAddress address, HttpServerConfig config, TlsServerContext context) as HttpServer
+    extern "xl6HttpServerMuxStartTlsWithOptions" @no_raise @c_ref(2) @c_result("owned_view") @factory(6,0,_dropServerStartup) func startTls(NetEngine engine, NetAddress address, HttpServerConfig config, TlsServerContext context, TlsStreamOptions options) as HttpServer
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xhttpservernext*" class HttpNext @header("xlang_http_mux.h") @lifetime("callback")
+    native point handle
+    extern "xrtHttpServerNext" @no_raise func proceed() as bool
+end
+
+export typedef HttpMiddleware = func(HttpServerControl,HttpConnection,HttpRequestView,HttpRouteParams,HttpNext) as bool

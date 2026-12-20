@@ -21,12 +21,25 @@ from xrt_declaration_probe import declaration_probe, field_name
 
 PRODUCT = "xhttp-server"
 BINDINGS = BASELINE.parents[3] / "lib/bindings"
-ADAPTERS = ("src/server.xl", "src/static.xl", "native/server.c",
+ADAPTERS = ("src/mux.xl", "native/mux.c", "include/xlang_http_mux.h",
+            "src/server.xl", "src/static.xl", "native/server.c",
             "src/wire.xl", "native/wire.c", "include/xlang_http_wire.h", "native/deferred.c",
             "include/xlang_http_service.h", "include/xlang_http_static.h")
 # Abbreviate only the common xrtHttp prefix. An entry without a restriction
 # describes the ordinary mapping, not proof of testing or delivery.
 MAPPED = {
+    "ConnRespond": "HttpConnection.respond HttpConnection.reply",
+    "ServerMiddlewareCount": "HttpServerRouter.middlewareCount",
+    "ServerNext": "HttpNext.proceed",
+    "ServerMuxConfigInit": "HttpServerMux.defaults",
+    "ServerMuxCreate": "HttpServerMux.open",
+    "ServerMuxRef": "HttpServerMux.retain",
+    "ServerMuxDestroy": "HttpServerMux.close",
+    "ServerMuxHost": "HttpServerMux.setHost",
+    "ServerMuxDefault": "HttpServerMux.setDefault",
+    "ServerMuxRemove": "HttpServerMux.remove",
+    "ServerMuxStats": "HttpServerMux.stats",
+    "ServerMuxMatch": "HttpServerMux.lookup HttpMatchedRouter.retain",
     "ServerRef": "HttpServer.retain",
     "ServerDestroy": "HttpServer.close",
     "ServerState": "HttpServer.state HttpServerControl.state",
@@ -72,6 +85,10 @@ MAPPED = {
     "ConnPauseRequestBody": "HttpConnection.pauseRequestBody",
 }
 LIMITED = {
+    "ServerMuxStart": ("HttpServerMux.start", "One listen address with native fallback."),
+    "ServerMuxStartTls": ("HttpServerMux.startTls", "One listen address with managed TLS context."),
+    "ServerUseOwned": ("HttpServerRouter.use", "The router keeps the closure and invokes an optional release."),
+    "ServerRouterDispatch": ("HttpServerRouter.dispatch", "Complete request on the current connection Worker."),
     "ConnRespondFuture": ("ReplyQueue.submit", "The queue owns the promise and the request job."),
     "SseReplyCreate": ("ReplyJob.events", "Creates a stream for an accepted job with native defaults."),
     "ConnRespondRawRef": ("HttpConnection.respondRawRef", "Retains immutable nonempty bytes, with rollback on rejection."),
@@ -117,7 +134,6 @@ INTERNAL = {
     "ServerEventsInit": ("HttpServer.start HttpServer.startTls", "Initializes the service callback table."),
     "ServerRouteEventsInit": ("HttpServerRouter.route HttpServerRouter.routeEvents", "Initializes the event table."),
     "ServerTlsConfigInit": ("HttpServer.startTls HttpServerRouter.startTls", "Initializes the TLS snapshot."),
-    "ConnRespond": ("HttpConnection.reply", "Headers overload builds its own reply. No public HttpReply argument."),
 }
 
 
@@ -168,7 +184,53 @@ def language_source(sources):
     return "\n".join(sources[key] for key in ADAPTERS if key.endswith(".xl"))
 
 
-def language_functions(functions, sources):
+def owned_shortcuts(header, sources, members):
+    """Report borrowed-data helpers separately from direct C references.
+    Compare their pinned definitions with the owning registration paths.
+    """
+    actual = re.sub(r"\s+", "", header)
+    bridge = re.sub(r"\s+", "", sources["include/xlang_http_mux.h"])
+    service = re.sub(r"\s+", "", sources["native/server.c"])
+    middleware = re.sub(r"\s+", "", sources["native/mux.c"])
+    if ("boolxrtHttpServerRoute(xhttpserverrouter*pRouter,xstrviewMethod,xstrviewPattern,"
+        "xhttpserverrouteprocpHandler,ptrpData){"
+        "xhttpserverrouteeventsEvents;xrtHttpServerRouteEventsInit(&Events);"
+        "Events.Request=pHandler;Events.Data=pData;returnxrtHttpServerRouteEvents("
+        "pRouter,Method,Pattern,&Events);}" not in actual or
+            "xrtHttpServerRouteEvents(router,method,pattern,&events)" not in service or
+            "events.Release=handlers->Release?releaseRouteEvents:releaseRoute;" not in service):
+        raise ValueError("check owned route registration")
+    if ("boolxrtHttpServerUse(xhttpserverrouter*pRouter,xhttpservermiddlewareprocpMiddleware,ptrpData){"
+        "returnxrtHttpServerUseOwned(pRouter,pMiddleware,pData,NULL);}" not in actual or
+            "xrtHttpServerUseOwned(router,dispatchMiddleware,entry,releaseMiddleware)" not in middleware):
+        raise ValueError("check owned middleware registration")
+    shortcuts = {"Route": "route", "Use": "use"}
+    for method, verb in (("Get", "GET"), ("Post", "POST"), ("Put", "PUT"),
+                         ("Patch", "PATCH"), ("Delete", "DELETE"), ("Any", "*")):
+        signature = (f'boolxrtHttpServer{method}(xhttpserverrouter*pRouter,xstrviewPattern,'
+                     'xhttpserverrouteprocpHandler,ptrpData){')
+        forwarding = f'returnxrtHttpServerRoute(pRouter,XRT_STR_LITERAL("{verb}"),Pattern,pHandler,pData);'
+        adapter = (f'boolxl6HttpServer{method}(xhttpserverrouter*router,xstrviewpattern,'
+                   'XL6HttpRouteHandlerhandler,void*data,constXL6HttpServiceOwner*owner){')
+        owning = f'returnxl6HttpServerRoute(router,XRT_STR_LITERAL("{verb}"),pattern,handler,data,owner);'
+        if signature + forwarding + "}" not in actual or adapter + owning + "}" not in bridge:
+            raise ValueError(f"check owned {method} registration")
+        shortcuts[method] = method.lower()
+    result = {}
+    for native, member in shortcuts.items():
+        public = "HttpServerRouter." + member
+        symbol = "xl6HttpServer" + native
+        if public not in members or not re.search(
+                rf'extern "{symbol}" [^\n]*@c_owned_callback[^\n]*func {member}\(', sources["src/server.xl"]):
+            raise ValueError(f"missing owned handler for {public}")
+        result["xrtHttpServer" + native] = {
+            "status": "equivalent", "members": [public],
+            "scope": "Retains the language closure via " +
+                     ("xrtHttpServerUseOwned" if native == "Use" else "xrtHttpServerRouteEvents")}
+    return result
+
+
+def language_functions(functions, sources, implementation):
     xl = language_source(sources)
     members = set()
     for owner, body in re.findall(r'^export (?:extern "[^"]+" )?class (\w+)[^\n]*\n(.*?)^end$', xl, re.M | re.S):
@@ -196,6 +258,10 @@ def language_functions(functions, sources):
     delta = set(used) ^ (refs & functions.keys())
     if delta:
         raise ValueError(f"review service adapter references: {sorted(delta)}")
+    shortcuts = owned_shortcuts(implementation, sources, members)
+    if shortcuts.keys() - functions.keys() or shortcuts.keys() & used.keys():
+        raise ValueError("unexpected direct reference or missing borrowed callback helper")
+    used.update(shortcuts)
     return {name: used.get(name, {"status": "unmapped"}) for name in functions}
 
 
@@ -206,7 +272,8 @@ def language_types(data, xl):
             r'^export extern "(\w+)\*" class (\w+) [^\n]*?@lifetime\("(\w+)"\)', xl, re.M):
         if ctype in data["aliases"]:
             handles.setdefault(ctype, {})[name] = lifetime
-    callbacks = {"xhttpserverrouteproc": "HttpRouteHandler", "xhttpserverrouteheadersproc": "HttpRouteHeaders",
+    callbacks = {"xhttpservermiddlewareproc": "HttpMiddleware",
+                 "xhttpserverrouteproc": "HttpRouteHandler", "xhttpserverrouteheadersproc": "HttpRouteHeaders",
                  "xhttpserverroutebodyproc": "HttpRouteBody", "xhttpserverrouterreleaseproc": "HttpRouteRelease",
                  "xhttpserverevents.Request": "HttpServerRequestHandler",
                  "xhttpserverevents.Shutdown": "HttpServerShutdownHandler"}
@@ -240,6 +307,7 @@ def language_types(data, xl):
     scalar_types = {"uint16": "c_ushort", "size_t": "c_size", "xhttpserverstate": "c_uint", "xhttpconnstate": "c_uint",
                     "xhttp1serverconfig": "xhttp.Http1ServerConfig"}
     for record, name in (("xhttpserverconfig", "HttpServerConfig"), ("xhttpserverstats", "HttpServerStats"),
+                         ("xhttpservermuxconfig", "HttpMuxConfig"), ("xhttpservermuxstats", "HttpMuxStats"),
                          ("xhttpconnstats", "HttpConnectionStats"), ("xhttprouterconfig", "HttpRouterConfig"),
                          ("xhttpstaticplanconfig", "HttpStaticPlanConfig"), ("xhttpstaticplan", "HttpStaticPlanData")):
         ctype = "XL6HttpServiceConfig" if name == "HttpServerConfig" else record
@@ -308,7 +376,8 @@ def run(xrt, sdk, packages, out):
         sources[relative] = (package / relative).read_text(encoding="utf-8")
         if sources[relative] != (BINDINGS / PRODUCT / relative).read_text(encoding="utf-8"):
             raise ValueError(f"restage {PRODUCT}/{relative}")
-    functions = language_functions(data["functions"], sources)
+    implementation = (package / "vendor/xhttp-server.h").read_text(encoding="utf-8")
+    functions = language_functions(data["functions"], sources, implementation)
     xl = language_source(sources)
     types = language_types(data, xl)
     constants = {k: v for k, v in exported_constants(xl).items() if k.startswith("XHTTP_")}
@@ -321,6 +390,7 @@ def run(xrt, sdk, packages, out):
         raise ValueError("missing raw response keep-alive flag")
     for key, entries in data["enumerators"].items():
         if entries[0]["owner"] in ("xhttpserverstate", "xhttpserverroutererror", "xhttpservererror",
+                                    "xhttpservermuxstatus", "xhttpservermuxerror", "xhttpservermiddlewareerror",
                                     "xhttpconnstate", "xhttproutestatus", "xhttprouterstatus", "xhttpstaticpathflag",
                                     "xhttpstaticpathstatus") and key not in constants:
             raise ValueError(f"missing language constant {key}")

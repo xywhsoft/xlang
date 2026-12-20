@@ -1,0 +1,166 @@
+import "xhttp-server" as server
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+class Held
+    server.HttpMatchedRouter? expired = null
+    server.HttpServerRouter? router = null
+end
+
+func advance(server.HttpServerControl service, server.HttpConnection connection, server.HttpRequestView request,
+          server.HttpRouteParams params, server.HttpNext step) as bool
+    return step.proceed()
+end
+
+func exercise(server.HttpServerMux sites, server.HttpServerRouter router)
+    assert sites.lookup("unknown.test") == server.XHTTP_SERVER_MUX_NOT_FOUND
+    assert sites.remove("unknown.test") == server.XHTTP_SERVER_MUX_NOT_FOUND
+    bool rejected = false
+    try
+        sites.setDefault(router)
+    catch Error
+        rejected = true
+    end
+    assert rejected and not sites.stats().HasDefault
+    router.freeze()
+    rejected = false
+    try
+        sites.setHost("demo.test:80", router)
+    catch Error
+        rejected = true
+    end
+    assert rejected and sites.stats().Hosts == c_size(0)
+    sites.setHost("demo.test", router)
+    auto info = sites.stats()
+    assert info.Hosts == c_size(1) and info.HostBytes > 0 and not info.HasDefault
+    rejected = false
+    try
+        sites.setHost("other.test", router)
+    catch Error
+        rejected = true
+    end
+    assert rejected and sites.stats().Hosts == c_size(1)
+    bool delivered = false
+    try
+        sites.lookup("demo.test", func(server.HttpMatchedRouter selected)
+            throw RuntimeError "visitor failed"
+        end)
+    catch RuntimeError failure
+        assert failure.message == "visitor failed"
+        delivered = true
+    end
+    assert delivered
+    auto kept = Held()
+    assert sites.lookup("Demo.TEST", func(server.HttpMatchedRouter selected)
+        kept.expired = selected
+        assert sites.remove("demo.test") == server.XHTTP_SERVER_MUX_HOST
+        kept.router = selected.retain()
+    end) == server.XHTTP_SERVER_MUX_HOST
+    assert sites.stats().Hosts == c_size(0)
+    auto expired = kept.expired
+    if expired == null then throw RuntimeError "missing view" end
+    rejected = false
+    try
+        auto invalid = expired.count
+    catch Error
+        rejected = true
+    end
+    assert rejected
+    auto alias = kept.router
+    if alias == null then throw RuntimeError "missing retained router" end
+    try
+        router.close()
+        assert alias.frozen and alias.count == c_size(0)
+        sites.setDefault(alias)
+        assert sites.lookup("demo.test") == server.XHTTP_SERVER_MUX_DEFAULT
+    finally
+        alias.close()
+    end
+end
+
+func registration()
+    for limit in range(128)
+        auto calls = AtomicInt32()
+        auto router = server.HttpServerRouter.open(server.HttpServerRouter.defaults())
+        bool success = false
+        try
+            assert failAfter(uint64(limit))
+            bool injected = false
+            try
+                router.use(advance, func()
+                    calls.fetchAdd(1)
+                end)
+                success = true
+            catch Error
+                success = false
+            finally
+                injected = failureTriggered()
+                clearFailure()
+            end
+            assert success != injected and calls.load() == 0
+            if success then
+                assert limit > 0 and router.middlewareCount == c_size(1)
+            else
+                assert router.middlewareCount == c_size(0)
+                router.use(advance)
+            end
+            router.freeze()
+            bool rejected = false
+            try
+                router.use(advance, func()
+                    calls.fetchAdd(1)
+                end)
+            catch Error
+                rejected = true
+            end
+            assert rejected and router.middlewareCount == c_size(1)
+        finally
+            router.close()
+        end
+        if success then
+            assert calls.load() == 1
+            return
+        end
+        assert calls.load() == 0
+    end
+    throw RuntimeError "no successful middleware registration"
+end
+
+func releaseError()
+    auto router = server.HttpServerRouter.open(server.HttpServerRouter.defaults())
+    bool caught = false
+    try
+        router.use(advance, func()
+            throw RuntimeError "middleware release failed"
+        end)
+        router.close()
+    catch RuntimeError failure
+        assert failure.message == "middleware release failed"
+        caught = true
+    finally
+        router.close()
+    end
+    assert caught
+end
+
+func main(...) as int
+    auto config = server.HttpServerMux.defaults()
+    config.MaxHosts = c_size(1)
+    auto mux = server.HttpServerMux.open(config)
+    auto retained = mux.retain()
+    auto router = server.HttpServerRouter.open(server.HttpServerRouter.defaults())
+    try
+        mux.close()
+        exercise(retained, router)
+    finally
+        router.close()
+        retained.close()
+        mux.close()
+    end
+    registration()
+    releaseError()
+    println("xhttp-server mux limits, scoped lookup and middleware rollback passed")
+    return 0
+end

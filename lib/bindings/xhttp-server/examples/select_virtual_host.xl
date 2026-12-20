@@ -1,0 +1,38 @@
+// xl run lib/bindings/xhttp-server/examples/select_virtual_host.xl
+// 离线选择站点，不需要监听端口。预期输出 api 1 fallback 0。
+import "xhttp-server" as server
+
+func status(server.HttpServerControl runtime, server.HttpConnection connection,
+            server.HttpRequestView request, server.HttpRouteParams params)
+    assert connection.reply(200, "text/plain", b"ready") == server.XNET_RESULT_OK
+end
+
+func main(...) as int
+    auto sites = server.HttpServerMux.open(server.HttpServerMux.defaults())
+    try
+        auto api = server.HttpServerRouter.open(server.HttpServerRouter.defaults())
+        auto fallback = server.HttpServerRouter.open(server.HttpServerRouter.defaults())
+        try
+            api.route("GET", "/status", status)
+            api.freeze()
+            fallback.freeze()
+            sites.setDefault(fallback)
+            sites.setHost("api.example", api)
+        finally
+            // 发布后站点表持有独立引用。
+            api.close()
+            fallback.close()
+        end
+        assert sites.lookup("API.example", func(server.HttpMatchedRouter router)
+            assert router.count == 1
+        end) == server.XHTTP_SERVER_MUX_HOST
+        assert sites.remove("api.example") == server.XHTTP_SERVER_MUX_HOST
+        assert sites.lookup("api.example", func(server.HttpMatchedRouter router)
+            assert router.count == 0
+        end) == server.XHTTP_SERVER_MUX_DEFAULT
+        println("api 1 fallback 0")
+    finally
+        sites.close()
+    end
+    return 0
+end

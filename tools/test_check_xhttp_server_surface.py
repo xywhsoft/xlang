@@ -10,20 +10,23 @@ from inventory_xrt_extlibs import inventory
 class ServiceSurfaceTests(unittest.TestCase):
     def setUp(self):
         self.sources = {name: (BINDINGS / PRODUCT / name).read_text(encoding="utf-8") for name in ADAPTERS}
-        self.names = dict.fromkeys("xrtHttp" + key for key in [*MAPPED, *LIMITED, *INTERNAL, "UnreviewedHandler"])
+        self.names = dict.fromkeys("xrtHttp" + key for key in [
+            *MAPPED, *LIMITED, *INTERNAL, "UnreviewedHandler", "ServerUse", "ServerRoute",
+            "ServerGet", "ServerPost", "ServerPut", "ServerPatch", "ServerDelete", "ServerAny"])
+        self.implementation = (BINDINGS / PRODUCT / "vendor/xhttp-server.h").read_text(encoding="utf-8")
 
     def test_internal_and_partial(self):
         self.sources["native/server.c"] += '\n// xrtHttpUnreviewedHandler()\n/* xrtHttpUnreviewedHandler */\n"xrtHttpUnreviewedHandler"'
-        rows = language_functions(self.names, self.sources)
+        rows = language_functions(self.names, self.sources, self.implementation)
         self.assertEqual(rows["xrtHttpUnreviewedHandler"]["status"], "unmapped")
-        self.assertEqual(rows["xrtHttpConnRespond"]["status"], "internal")
+        self.assertEqual(rows["xrtHttpConnRespond"]["status"], "mapped")
         self.assertEqual(rows["xrtHttpServerRouterStartTls"]["status"], "limited")
         self.assertEqual(rows["xrtHttpServerRef"]["members"], ["HttpServer.retain"])
         self.assertEqual(rows["xrtHttpServerRouteEvents"]["status"], "mapped")
         self.assertEqual(rows["xrtHttpConnResumeRequestBody"]["status"], "limited")
 
     def test_wire_and_sse_surface(self):
-        rows = language_functions(self.names, self.sources)
+        rows = language_functions(self.names, self.sources, self.implementation)
         self.assertEqual(rows["xrtHttpConnInform"]["members"], ["HttpConnection.inform"])
         self.assertEqual(rows["xrtHttpConnRespondRawRefs"]["members"], ["respondRawRefs"])
         self.assertEqual(rows["xrtHttpConnRespondFuture"]["members"], ["ReplyQueue.submit"])
@@ -31,25 +34,53 @@ class ServiceSurfaceTests(unittest.TestCase):
         self.sources["src/wire.xl"] = self.sources["src/wire.xl"].replace(
             "export func respondRawRefs(", "func respondRawRefs(")
         with self.assertRaisesRegex(ValueError, "respondRawRefs"):
-            language_functions(self.names, self.sources)
+            language_functions(self.names, self.sources, self.implementation)
+
+    def test_mux_and_middleware(self):
+        rows = language_functions(self.names, self.sources, self.implementation)
+        self.assertIn("HttpMatchedRouter.retain", rows["xrtHttpServerMuxMatch"]["members"])
+        self.assertEqual(rows["xrtHttpServerNext"]["members"], ["HttpNext.proceed"])
+        self.assertEqual(rows["xrtHttpServerUse"]["status"], "equivalent")
+        self.assertEqual(rows["xrtHttpServerGet"]["status"], "equivalent")
+        self.assertEqual(rows["xrtHttpServerUseOwned"]["status"], "limited")
+        self.sources["native/mux.c"] = self.sources["native/mux.c"].replace(
+            "entry, releaseMiddleware)", "entry, NULL)")
+        with self.assertRaisesRegex(ValueError, "owned middleware"):
+            language_functions(self.names, self.sources, self.implementation)
+
+    def test_borrowed_helper_drift(self):
+        for name, description in (("Route", "route"), ("Use", "middleware")):
+            header = self.implementation.replace("xrtHttpServer" + name + "(", "removed(")
+            with self.assertRaisesRegex(ValueError, "owned " + description):
+                language_functions(self.names, self.sources, header)
+
+    def test_verb_drift(self):
+        for name in ("Get", "Post", "Put", "Patch", "Delete", "Any"):
+            header = self.implementation.replace("xrtHttpServer" + name + "(", "removed(")
+            with self.assertRaisesRegex(ValueError, "owned " + name):
+                language_functions(self.names, self.sources, header)
+        path = "include/xlang_http_mux.h"
+        self.sources[path] = self.sources[path].replace('XRT_STR_LITERAL("GET")', 'XRT_STR_LITERAL("PUT")')
+        with self.assertRaisesRegex(ValueError, "owned Get"):
+            language_functions(self.names, self.sources, self.implementation)
 
     def test_route_surface(self):
-        rows = language_functions(self.names, self.sources)
+        rows = language_functions(self.names, self.sources, self.implementation)
         self.assertEqual(rows["xrtHttpRouteValidate"]["members"], ["HttpRoute.validate"])
         self.assertEqual(rows["xrtHttpRouterAdd"]["status"], "limited")
         self.assertIn("HttpRouteMethods.at", rows["xrtHttpRouterMethods"]["members"])
         self.sources["src/server.xl"] = self.sources["src/server.xl"].replace("func validate(", "func other(")
         with self.assertRaisesRegex(ValueError, "HttpRoute.validate"):
-            language_functions(self.names, self.sources)
+            language_functions(self.names, self.sources, self.implementation)
 
     def test_static_surface(self):
-        rows = language_functions(self.names, self.sources)
+        rows = language_functions(self.names, self.sources, self.implementation)
         self.assertEqual(rows["xrtHttpStaticPlanBuild"]["members"], ["HttpStaticPlan.build"])
         self.assertEqual(rows["xrtHttpStaticPathWrite"]["status"], "limited")
         self.assertIn("HttpStaticResponse.fieldAt", rows["xrtHttpStaticResponseBuild"]["members"])
         self.sources["src/static.xl"] = self.sources["src/static.xl"].replace("func fieldAt(", "func other(")
         with self.assertRaisesRegex(ValueError, "HttpStaticResponse.fieldAt"):
-            language_functions(self.names, self.sources)
+            language_functions(self.names, self.sources, self.implementation)
 
     def test_all_constants_checked_during_staging(self):
         source = constant_probe(language_source(self.sources))
@@ -67,12 +98,12 @@ class ServiceSurfaceTests(unittest.TestCase):
     def test_unreviewed_reference(self):
         self.sources["native/server.c"] += "\nxrtHttpUnreviewedHandler(connection, reply);"
         with self.assertRaisesRegex(ValueError, "xrtHttpUnreviewedHandler"):
-            language_functions(self.names, self.sources)
+            language_functions(self.names, self.sources, self.implementation)
 
     def test_missing_method(self):
         self.sources["src/server.xl"] = self.sources["src/server.xl"].replace("func localPort(", "func other(")
         with self.assertRaisesRegex(ValueError, "HttpServer.localPort"):
-            language_functions(self.names, self.sources)
+            language_functions(self.names, self.sources, self.implementation)
 
     def test_probe_keeps_pointer_depth_and_offsets(self):
         data = inventory("""typedef struct item item;

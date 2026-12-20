@@ -1,4 +1,4 @@
-#include "xlang_http_service.h"
+#include "xlang_http_mux.h"
 #include "xlang_http_static.h"
 #include <__xl_runtime/xl6_native_handle.h>
 #include <__xl_runtime/xl6_callback_failure.h>
@@ -18,6 +18,7 @@ typedef struct ServiceStart {
     xhttpserverevents Events;
     const xhttpservertlsconfig* Tls;
     xhttpserverrouter* Router;
+    xhttpservermux* Mux;
     xhttpserver* Native;
 } ServiceStart;
 
@@ -234,6 +235,13 @@ static bool startOnEngine(xnetengine* engine, const xtlsclientconfig* tls, void*
 {
     (void)tls;
     ServiceStart* start = opaque;
+    if (start->Mux) {
+        const xhttpserverevents* events = start->Events.Shutdown ? &start->Events : NULL;
+        start->Native = start->Tls
+            ? xrtHttpServerMuxStartTls(engine, &start->Config, start->Tls, start->Mux, events)
+            : xrtHttpServerMuxStart(engine, &start->Config, start->Mux, events);
+        return start->Native != NULL;
+    }
     if (start->Router) {
         /* A null fallback keeps XRT's own 404, 405 and OPTIONS handling. */
         start->Native = start->Tls
@@ -291,12 +299,12 @@ static void releaseRouterTls(xhttpserver* server, void* data)
     if (primary) xrtSetErrorTake(primary);
 }
 
-static int startRouter(xhttpserverrouter* router, xvalue* engine, xvalue* address,
+static int startRouter(xhttpserverrouter* router, xhttpservermux* mux, xvalue* engine, xvalue* address,
     const XL6HttpServiceConfig* config, const xhttpservertlsconfig* tls, xvalue* tlsOwner, xhttpserver** output)
 {
     *output = NULL;
     xvalue* handle = xrtValueObjectGet(engine, XRT_STR_LITERAL("handle"));
-    ServiceStart start = {.Router = router, .Tls = tls};
+    ServiceStart start = {.Router = router, .Mux = mux, .Tls = tls};
     xrtHttpServerEventsInit(&start.Events);
     if (!handle || !configureService(&start.Config, address, config)) return -1;
     if (tlsOwner) {
@@ -343,7 +351,7 @@ int xl6HttpRouterObserve(xhttpserverrouter* router, xvalue* engine, xvalue* addr
 int xl6HttpServerRouterStart(xhttpserverrouter* router, xvalue* engine, xvalue* address,
     const XL6HttpServiceConfig* config, xhttpserver** output)
 {
-    return startRouter(router, engine, address, config, NULL, NULL, output);
+    return startRouter(router, NULL, engine, address, config, NULL, NULL, output);
 }
 
 static int startService(xvalue* engine, xvalue* address, const XL6HttpServiceConfig* config,
@@ -392,7 +400,7 @@ int xl6HttpServiceStart(xvalue* engine, xvalue* address, const XL6HttpServiceCon
     return startService(engine, address, config, NULL, NULL, handlers, owner, output);
 }
 
-static int startTls(xhttpserverrouter* router, xvalue* engine, xvalue* address, const XL6HttpServiceConfig* config,
+static int startTls(xhttpserverrouter* router, xhttpservermux* mux, xvalue* engine, xvalue* address, const XL6HttpServiceConfig* config,
     xvalue* context, xvalue* options, const XL6HttpServiceHandlers* handlers,
     const XL6HttpServiceOwner* owner, xhttpserver** output)
 {
@@ -427,8 +435,8 @@ static int startTls(xhttpserverrouter* router, xvalue* engine, xvalue* address, 
     /* The native snapshot retains identity and parameters and copies ALPN.
        Only the optional callback userdata requires a lasting role owner. */
     xvalue* tlsOwner = role->selector.data || role->resumeLookup.data ? roleAccess.value : NULL;
-    int result = router
-        ? startRouter(router, engine, address, config, &tls, tlsOwner, output)
+    int result = router || mux
+        ? startRouter(router, mux, engine, address, config, &tls, tlsOwner, output)
         : startService(engine, address, config, &tls, tlsOwner, handlers, owner, output);
     xerror* primary = result ? xrtTakeError() : NULL;
     if (!xl6NativeHandleAccessEndV1(&roleAccess) && !result) {
@@ -444,13 +452,25 @@ int xl6HttpServiceStartTls(xvalue* engine, xvalue* address, const XL6HttpService
     xvalue* context, xvalue* options, const XL6HttpServiceHandlers* handlers, const XL6HttpServiceOwner* owner,
     xhttpserver** output)
 {
-    return startTls(NULL, engine, address, config, context, options, handlers, owner, output);
+    return startTls(NULL, NULL, engine, address, config, context, options, handlers, owner, output);
 }
 
 int xl6HttpServerRouterStartTls(xhttpserverrouter* router, xvalue* engine, xvalue* address,
     const XL6HttpServiceConfig* config, xvalue* context, xvalue* options, xhttpserver** output)
 {
-    return startTls(router, engine, address, config, context, options, NULL, NULL, output);
+    return startTls(router, NULL, engine, address, config, context, options, NULL, NULL, output);
+}
+
+int xl6HttpServerMuxStart(xhttpservermux* mux, xvalue* engine, xvalue* address,
+    const XL6HttpServiceConfig* config, xhttpserver** output)
+{
+    return startRouter(NULL, mux, engine, address, config, NULL, NULL, output);
+}
+
+int xl6HttpServerMuxStartTls(xhttpservermux* mux, xvalue* engine, xvalue* address,
+    const XL6HttpServiceConfig* config, xvalue* context, xvalue* options, xhttpserver** output)
+{
+    return startTls(NULL, mux, engine, address, config, context, options, NULL, NULL, output);
 }
 
 static bool destroyService(void* raw)

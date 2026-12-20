@@ -84,6 +84,20 @@ xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
 3. 完整请求到达时，`finish` 可以读 `request.bodyBytes` 并发送响应。流式和丢弃模式不会额外保存整份正文。回调里的 `connection.server()`、`connection.request()`、路径参数和正文片段都只在本次回调内有效。保存引用不能延长有效期。
 4. 可用 `release` 回调回收路由共享的应用状态。注册成功后，路由表最后一次释放时调用一次。注册失败由调用方处理，不触发 `release`。同一路由可以同时处理多个请求，应用应将每次上传的状态分开。
 
+## 按 Host 选择站点
+
+[离线选择站点](examples/select_virtual_host.xl) 演示如何注册、替换和删除主机名。先冻结路由，再用 `sites.setHost(name, router)` 发布。站点表持有独立引用，`setDefault` 用于处理没有专属路由的主机名。调用 `remove` 后，已开始分发的请求仍使用原有路由，后续请求重新查表。
+
+- `lookup(host)` 区分专属站点、默认站点和未找到。传入访问函数后，可读取 `HttpMatchedRouter.count`，需要离开回调后继续用路由时，在回调中调用 `retain()`，在同一线程用完后关闭新句柄。
+- [HTTPS 站点](examples/serve_virtual_host_tls.xl) 演示如何启动 HTTPS 并访问路径参数。主机路由依据 HTTP Host 选择。TLS 证书和协议在启动时配置。明文服务使用 `sites.start`。
+- [对照测试](bench/mux_workload.xl) 可用 `tools/check_xhttp_server_bench.py --workload mux` 运行。它分别测量统计、仅查找、带访问函数的查找和保留后释放站点表。
+
+## 编写同步中间件
+
+在 `freeze()` 前调用 `router.use(handler, release)`。请求按注册顺序经过中间件，返回时顺序相反。需要下游继续处理时，在当前回调内调用一次 `next.proceed()` 并返回它的结果。若要提前结束，先回复并返回成功。请勿保存 `next` 或跨线程使用。注册成功后，最后一个路由所有者释放时才会调用可选的 `release`。失败时不会调用它。
+
+可直接用 `get`、`post`、`put`、`patch`、`delete` 和 `any` 注册处理函数。它们和 `route` 都让路由表持有闭包。[中间件测试](test/mux_contract.xl) 在请求处理中更换站点，校验执行顺序和旧路由的生存期。[显式分发测试](test/dispatch_contract.xl) 展示如何在完整请求回调中用当前线程的冻结路由调用 `router.dispatch(connection)`，以及用 `respond` 发送自定义响应。通常可以直接启动路由或站点表。
+
 ## 观察连接与发送响应
 
 `connection.withLocal` 和 `withRemote` 提供地址族、端口、作用域和 IP 字节。`connection.worker()`、`tcp()` 和 `service.withNetwork` 只提供当前作用域内的观察视图。需要稍后查看连接时，先在调用线程创建 `HttpConnectionSlot.open()`，在请求中调用 `connection.retainInto(slot)`。槽只接受一次移交。稍后通过 `slot.withConnection` 查看状态、端点、统计和错误，最后关闭槽。观察引用没有回复权，也不会延长请求回调参数的有效期。
@@ -93,7 +107,7 @@ xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
 - `respondRaw` 复制整段字节。`respondRawRef` 保留非空的不可变字节。`server.respondRawRefs` 接收非空数组，略过空段，最多八个描述符使用栈空间。发送失败时撤销已保留的全部引用。
 - `respondRawTake` 仅在成功时移交 `Buffer` 的存储。所有别名同时看到已清空的缓冲区，可再次写入。失败时原字节和容量不变。
 - `respondRawBody` 的 `HttpBody` 包含完整报文。`replyBody` 只需要正文，状态码和内容类型另传。`inform` 接收临时的 `HttpReply`，例如先发 103，再发送最终响应。这些对象在创建线程用 `finally` 关闭。Worker 在本次分发返回后处理延迟释放，停止时还会检查剩余的清理工作。
-- [连接契约](test/wire_contract.xl) 覆盖作用域失效、重复捕获、保留引用、发送失败回滚和两阶段响应。多端点监听、直接提交最终 `HttpReply`、升级和中间件仍待接入。
+- [连接契约](test/wire_contract.xl) 覆盖作用域失效、重复捕获、保留引用、发送失败回滚和两阶段响应。`connection.respond(reply)` 可提交最终的 `HttpReply`，提交后仍由调用方关闭对象。多端点监听和传输升级仍待接入。
 
 ## 用 Future 延后提交响应
 

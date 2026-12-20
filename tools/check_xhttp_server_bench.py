@@ -1,4 +1,4 @@
-"""Compare static resources, offline matching, SSE, HTTP and HTTPS routers with C in the same standalone image."""
+"""Compare static resources, offline matching, virtual hosts, SSE, HTTP and HTTPS routers with C in the same standalone image."""
 
 import argparse
 import json
@@ -17,7 +17,8 @@ from check_xjwt import binary_imports, run, sha256
 
 BENCH = BINDINGS / "xhttp-server" / "bench"
 PEERS = ("xhttp", "xhttp-server")
-WORKLOADS = {"sse": ("comment", "simple", "event"),
+WORKLOADS = {"mux": ("stats", "lookup", "visit", "retain"),
+             "sse": ("comment", "simple", "event"),
              "static": ("write", "map", "plan", "response"),
              "index": ("lifecycle", "validate", "miss", "lookup", "capture", "methods"),
              "router": ("http",), "router_tls": ("fixed", "selector"), "stream": ("inspect", "copy", "pause")}
@@ -105,7 +106,7 @@ def measure_installed(xl, out, workload, mode, pairs, warm, *, source, reference
 
 
 def measure(xl, out, workload, mode, pairs, warm, *, xhttp_build=None):
-    reference = f"{workload}_reference.c" if workload in {"index", "static", "sse"} else "server_reference.c"
+    reference = f"{workload}_reference.c" if workload in {"index", "static", "sse", "mux"} else "server_reference.c"
     measure_installed(xl, out, workload, mode, pairs, warm, source=BENCH / f"{workload}_workload.xl",
                       reference=BENCH / reference, peers=PEERS, scenarios=WORKLOADS[workload],
                       xhttp_build=xhttp_build)

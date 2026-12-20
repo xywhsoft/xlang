@@ -1,0 +1,73 @@
+// xl run lib/bindings/xhttp-server/examples/serve_virtual_host_tls.xl
+// 用本机教学证书验证 localhost，按 HTTP Host 选择路由。预期输出 200 blue。
+import "xhttp-server" as server
+from "tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+func color(server.HttpServerControl runtime, server.HttpConnection connection,
+           server.HttpRequestView request, server.HttpRouteParams params)
+    auto name = params.value("name")
+    if name == null then throw RuntimeError "missing color" end
+    assert connection.secure
+    assert connection.reply(200, "text/plain", name) == server.XNET_RESULT_OK
+end
+
+func serve(NetEngine engine) as server.HttpServer
+    auto router = server.HttpServerRouter.open(server.HttpServerRouter.defaults())
+    try
+        router.get("/colors/{name}", color)
+        router.freeze()
+        // 证书和协议在启动时交给服务器。路由匹配规则与 HTTP 相同。
+        auto context = lessonServerContext().withProtocols([b"http/1.1"], true)
+        auto sites = server.HttpServerMux.open(server.HttpServerMux.defaults())
+        try
+            sites.setHost("localhost", router)
+            // 服务独立持有站点表。这里不再更新它，可以关闭调用方的两个句柄。
+            return sites.startTls(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(), context)
+        finally
+            sites.close()
+        end
+    finally
+        router.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto service = serve(engine)
+        try
+            auto trust = lessonClientContext().withProtocols([b"http/1.1"])
+            auto address = NetAddress.loopback(4, int(service.localPort()))
+            auto peer = TlsStream(engine, address, trust, "localhost")
+            try
+                assert peer.waitOpen(5000) and peer.info(5000).protocol == b"http/1.1"
+                bytes query = b"GET /colors/blue HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n"
+                assert peer.send(query, -1, 5000) == query.length
+                auto wire = Buffer()
+                while not string.contains(wire.text(), "\r\n\r\nblue")
+                    auto part = peer.recv(128, 5000)
+                    assert part.length > 0 and wire.append(part)
+                end
+                assert string.startsWith(wire.text(), "HTTP/1.1 200 OK\r\n")
+                println("200 blue")
+            finally
+                peer.close()
+            end
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(5000) == server.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

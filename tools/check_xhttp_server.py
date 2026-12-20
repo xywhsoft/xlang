@@ -75,6 +75,9 @@ def main():
         verify(args.xl.resolve(), args.out.resolve(), args.source, args.timeout,
                source_root=BINDINGS / "xhttp-server", peers=("xhttp", "xhttp-server"),
                contracts={
+                   "mux_contract": "xhttp-server pinned request, live Host swap and middleware order passed",
+                   "mux_failures": "xhttp-server mux limits, scoped lookup and middleware rollback passed",
+                   "dispatch_contract": "xhttp-server owned verb handlers, dispatch, reply and middleware failures passed",
                    "wire_contract": "xhttp-server connection views, raw response transfers and informational replies passed",
                    "sse_contract": "xhttp-server SSE comment, multiline event, queue limit and retry passed",
                    "static_contract": "xhttp-server static path, conditions, ranges and response fields passed",
@@ -91,7 +94,8 @@ def main():
                    "service_tls_contract": "xhttp-server direct and routed HTTPS trust, selector lifetime and resumption passed",
                    "service_tls_failures":
                    "xhttp-server direct and routed HTTPS ALPN rejection, allocation rollback and handshake timeout passed",
-               }, examples={"send_response_parts": "200 hello", "send_server_events": "update 17 ready",
+               }, examples={"select_virtual_host": "api 1 fallback 0", "serve_virtual_host_tls": "200 blue",
+                            "send_response_parts": "200 hello", "send_server_events": "update 17 ready",
                             "static_path": "icons/blue sky.svg", "static_buffer": "app.js",
                             "static_range": "206 2 4 3", "static_response": "bytes 2-4/10",
                             "route_pattern": "lee a%2Fb/c", "route_index": "GET /books/latest 11",

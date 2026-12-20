@@ -1,0 +1,75 @@
+import "xhttp-server" as server
+
+extern "MuxHeap" struct Heap @header("mux_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "muxBenchHeap" @header("mux_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "muxBenchRead" @header("mux_reference.h") @no_raise func readC(server.HttpServerMux sites, c_int task, c_int count) as bool
+
+func checkRouter(server.HttpMatchedRouter router)
+    assert router.count == c_size(0)
+end
+
+func measure(server.HttpServerMux sites, bool native, int task, int n)
+    string host = "API.example"
+    auto before = heap()
+    c_double start = now()
+    if native then
+        assert readC(sites, c_int(task), c_int(n))
+    elseif task == 0 then
+        for i in range(n)
+            auto stats = sites.stats()
+            assert stats.Hosts == 1 and not stats.HasDefault
+        end
+    elseif task == 1 then
+        for i in range(n)
+            assert sites.lookup(host) == server.XHTTP_SERVER_MUX_HOST
+        end
+    elseif task == 2 then
+        for i in range(n)
+            assert sites.lookup(host, checkRouter) == server.XHTTP_SERVER_MUX_HOST
+        end
+    else
+        for i in range(n)
+            auto copy = sites.retain()
+            copy.close()
+        end
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    println(n, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    bool native = args[1] == "c"
+    int task = 0
+    if args[3] == "lookup" then
+        task = 1
+    elseif args[3] == "visit" then
+        task = 2
+    elseif args[3] == "retain" then
+        task = 3
+    else
+        assert args[3] == "stats"
+    end
+    auto sites = server.HttpServerMux.open(server.HttpServerMux.defaults())
+    try
+        auto router = server.HttpServerRouter.open(server.HttpServerRouter.defaults())
+        try
+            router.freeze()
+            sites.setHost("api.example", router)
+        finally
+            router.close()
+        end
+        measure(sites, native, task, 1)
+        measure(sites, native, task, int(args[2]))
+    finally
+        sites.close()
+    end
+    return 0
+end

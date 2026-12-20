@@ -1,0 +1,120 @@
+import xhttp
+import "xhttp-server" as server
+
+func finish(server.HttpServerControl service, server.HttpConnection connection,
+            server.HttpRequestView request, server.HttpRouteParams params)
+    auto response = xhttp.HttpReply.open(200)
+    try
+        assert response.setBytes(encoding.encodeUtf8(request.method()), b"text/plain")
+        assert connection.respond(response) == server.XNET_RESULT_OK
+    finally
+        response.close()
+    end
+end
+
+func routes() as server.HttpServerRouter
+    auto router = server.HttpServerRouter.open(server.HttpServerRouter.defaults())
+    try
+        router.get("/read", finish)
+        router.post("/create", finish)
+        router.put("/replace", finish)
+        router.patch("/change", finish)
+        router.delete("/remove", finish)
+        router.any("/other", finish)
+        assert router.count == c_size(6)
+        router.freeze()
+        return router.retain()
+    finally
+        router.close()
+    end
+end
+
+func dispatch(server.HttpServerControl service, server.HttpConnection connection, server.HttpRequestView request)
+    // Deliberately use a worker-local router to test explicit dispatch of
+    // the current complete request. Normal applications use router.start.
+    auto router = routes()
+    try
+        assert router.dispatch(connection) == server.XHTTP_ROUTER_MATCH
+    finally
+        router.close()
+    end
+end
+
+func exchange(NetEngine engine, int port, string method, string path, string status)
+    auto client = TcpStream(engine, NetAddress.loopback(4, port))
+    try
+        auto wire = encoding.encodeUtf8(method + " " + path + " HTTP/1.1\r\nHost: localhost\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+        assert client.send(wire) == NetStatus.ok
+        auto response = Buffer()
+        string body = method
+        if status == "500" then body = "Internal Server Error" end
+        while not string.contains(response.text(), "\r\n\r\n" + body)
+            auto chunk = client.recv(256, 10000)
+            assert chunk.length > 0 and response.append(chunk)
+        end
+        assert string.startsWith(response.text(), "HTTP/1.1 " + status + " ")
+    finally
+        client.close()
+    end
+end
+
+func stop(server.HttpServer service)
+    assert service.drain()
+    auto stopped = service.waitAsync()
+    try
+        assert stopped.waitFor(10000) == server.XWAIT_OK
+        stopped.raiseCause()
+    finally
+        stopped.close()
+        service.close()
+    end
+end
+
+func failedMiddleware(NetEngine engine)
+    auto router = server.HttpServerRouter.open(server.HttpServerRouter.defaults())
+    try
+        router.use(func(server.HttpServerControl service, server.HttpConnection conn, server.HttpRequestView request,
+                        server.HttpRouteParams params, server.HttpNext step) as bool
+            if request.target() == b"/throw" then throw RuntimeError "middleware exception" end
+            return false
+        end)
+        router.any("/throw", finish)
+        router.any("/stop", finish)
+        router.freeze()
+        auto service = router.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults())
+        try
+            int port = int(service.localPort())
+            exchange(engine, port, "GET", "/throw", "500")
+            exchange(engine, port, "GET", "/stop", "500")
+        finally
+            stop(service)
+        end
+    finally
+        router.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto service = server.HttpServer.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(), dispatch)
+        try
+            int port = int(service.localPort())
+            exchange(engine, port, "GET", "/read", "200")
+            exchange(engine, port, "POST", "/create", "200")
+            exchange(engine, port, "PUT", "/replace", "200")
+            exchange(engine, port, "PATCH", "/change", "200")
+            exchange(engine, port, "DELETE", "/remove", "200")
+            exchange(engine, port, "GET", "/other", "200")
+        finally
+            stop(service)
+        end
+        failedMiddleware(engine)
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xhttp-server owned verb handlers, dispatch, reply and middleware failures passed")
+    return 0
+end

@@ -151,7 +151,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-[XHTTP-Server 补齐分段响应和 SSE 后](#2026-12-20-xhttp-server-分段响应和-sse)，25 个源码包共有 674 个范例、1005 个测试、171 个性能测试和 174 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
+[XHTTP-Server 接入虚拟主机后](#2026-12-20-xhttp-server-虚拟主机与中间件)，25 个源码包共有 676 个范例、1008 个测试、172 个性能测试和 175 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
@@ -163,7 +163,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 2 | `xhttp` | | 719/719 个原生函数导出并可从公开语言接口静态追踪。80 个范例。覆盖结构化字段、Link、Via、Forwarded、Cookie、SSE、消息准备与正文移交等。任意来源与填充回调、完整行为、成本和旧包迁移仍待验收。[消息与正文验收记录](../dev/release-materials/provenance/xrt-xhttp-message-candidate-20261220.json) |
 | 2 | `xhttp-policy` | `xhttp` | 134/134 个原生函数导出并可从公开语言接口静态追踪。17 个范例。覆盖重定向、重试、Cookie Jar、缓存决策、验证、失效、范围片段、内存存储、只读视图和 Digest。自定义 xlang 存储回调、公共后缀回调和完整行为仍待验收。[策略与缓存验收记录](../dev/release-materials/provenance/xrt-xhttp-policy-digest-candidate-20261220.json) |
 | 2 | `xhttp-client` | `xhttp`, `xhttp-policy` | 87/87 个原生函数可从公开语言接口静态追踪。13 个范例。覆盖 HTTP、HTTPS、连接池、重试、缓存、异步正文和响应、SSE、共享解析器、Worker 借用和升级后的 TCP/TLS 流调用。旧包迁移和完整性能验收待完成。[客户端验收记录](../dev/release-materials/provenance/xrt-xhttp-client-stream-candidate-20261220.json) |
-| 2 | `xhttp-server` | `xhttp` | Windows 和 Linux 的动态库和静态归档包含全部 141 个上游入口。[静态资源协议处理](../dev/release-materials/provenance/xrt-xhttp-static-response-candidate-20261216.json)已支持路径、范围计划和响应字段。[离线路由索引](../dev/release-materials/provenance/xrt-xhttp-router-index-candidate-20261216.json)已支持单模板匹配、参数捕获、方法查询和冻结索引。语言候选支持单端点 HTTP/HTTPS、缓冲请求、固定正文响应、请求引用移交、关停与统计。`HttpServerRouter` 已支持注册完整请求处理函数、读取原始路径参数、冻结和启动明文服务。`startTls` 以及 `routeEvents` 的请求头决策、正文分块、完整请求和释放回调已通过 Windows 和 Linux 验收。已验证默认 404、405、OPTIONS、异常响应和回调引用释放。复用连接的回环测试中，普通缓冲路由每个请求比分发到手写 C 处理函数多 3 次分配。已支持[连接观察、原始响应和 SSE](../dev/release-materials/provenance/xrt-xhttp-server-wire-candidate-20261220.json)。多端点、最终 `HttpReply` 提交、无路由的流式接收、路由中间件及自定义回退处理仍待接入。 [HTTPS 候选回执](../dev/release-materials/provenance/xrt-xhttp-server-tls-candidate-20261206.json) · [路由验收及 WebSocket 复核](../dev/release-materials/provenance/xrt-xhttp-server-router-candidate-20261214.json) · [HTTPS 与 WSS 路由回执](../dev/release-materials/provenance/xrt-xhttp-server-router-tls-candidate-20261214.json) · [流式路由回执](../dev/release-materials/provenance/xrt-xhttp-server-stream-routes-candidate-20261214.json) |
+| 2 | `xhttp-server` | `xhttp` | Windows 和 Linux 的动态库和静态归档包含全部 141 个上游入口。[静态资源协议处理](../dev/release-materials/provenance/xrt-xhttp-static-response-candidate-20261216.json)已支持路径、范围计划和响应字段。[离线路由索引](../dev/release-materials/provenance/xrt-xhttp-router-index-candidate-20261216.json)已支持单模板匹配、参数捕获、方法查询和冻结索引。语言候选支持单端点 HTTP/HTTPS、缓冲请求、固定正文响应、请求引用移交、关停与统计。`HttpServerRouter` 已支持注册完整请求处理函数、读取原始路径参数、冻结和启动明文服务。`startTls` 以及 `routeEvents` 的请求头决策、正文分块、完整请求和释放回调已通过 Windows 和 Linux 验收。已验证默认 404、405、OPTIONS、异常响应和回调引用释放。复用连接的回环测试中，普通缓冲路由每个请求比分发到手写 C 处理函数多 3 次分配。已支持[连接观察、原始响应和 SSE](../dev/release-materials/provenance/xrt-xhttp-server-wire-candidate-20261220.json)。已支持[虚拟主机、路由中间件及最终响应](../dev/release-materials/provenance/xrt-xhttp-server-mux-candidate-20261220.json)。多端点、无路由的流式接收及自定义回退处理仍待接入。 [HTTPS 候选回执](../dev/release-materials/provenance/xrt-xhttp-server-tls-candidate-20261206.json) · [路由验收及 WebSocket 复核](../dev/release-materials/provenance/xrt-xhttp-server-router-candidate-20261214.json) · [HTTPS 与 WSS 路由回执](../dev/release-materials/provenance/xrt-xhttp-server-router-tls-candidate-20261214.json) · [流式路由回执](../dev/release-materials/provenance/xrt-xhttp-server-stream-routes-candidate-20261214.json) |
 | 2 | `xws` | | 双平台静态和动态候选含全部 68 个原生入口。语言层覆盖连接配置、消息与关闭回调视图、文本和二进制 Future、排空、关停、Worker 回调内的普通及压缩分片 Writer 和连续 `Buffer` 的所有权移交。已补齐控制帧、连接观察、不可变 `bytes` 引用发送和已验证 HTTP 升级的传输接管。静态追踪覆盖 68/68，含 2 个从客户端调用的入口。任意外部流、跨回调 Writer 和直接使用 `NetBytes` 仍有限制。[传输回执](../dev/release-materials/provenance/xrt-xws-transport-candidate-20261220.json) [连接配置回执](../dev/release-materials/provenance/xrt-xws-native-config-candidate-20261206.json) · [分片 Writer 回执](../dev/release-materials/provenance/xrt-xws-writer-candidate-20261207.json) · [Buffer 移交回执](../dev/release-materials/provenance/xrt-xws-take-candidate-20261207.json) |
 | 2 | `xws-client` | `xws`, `xhttp-client` | 17/17 个原生函数可从公开语言接口静态追踪。7 个范例。支持接管已升级的 TCP/TLS 流、WS/WSS、URL 和自定义请求、握手校验、回调、Future、同步连接和连接与响应的独立移交。结果句柄有额外分配。[客户端验收记录](../dev/release-materials/provenance/xrt-xws-client-future-candidate-20261220.json) |
 | 2 | `xws-group` | `xws` | 双平台候选覆盖 38 个原生入口。类型化语言层覆盖组成员、稳定快照、复制广播、控制帧、逐槽结果、等待与取消。真实回环广播、部分拒绝和取消通过双平台 JIT 与独立 AOT，静态和动态示例通过恢复安装包后的复核。已接入三项共享引用广播，静态追踪覆盖 38/38。快照和广播仍有附加分配。[共享引用回执](../dev/release-materials/provenance/xrt-xws-transport-candidate-20261220.json) [组管理候选回执](../dev/release-materials/provenance/xrt-xws-group-candidate-20261207.json) |
@@ -4002,3 +4002,13 @@ Windows 隔离环境重新编译 1,536 个 GCC 优化目标文件，核对编译
 此前在 Worker 中创建并关闭正文或响应时，JIT 可能打印成功后仍无法退出。这些超时记录保留且不计通过。`023038f7a` 将清理安排到回调返回后，双平台的 O0、O2 回归分别验证了停止前释放 64 个视图和记录 5 个析构错误。
 
 [Windows 性能对照](../lib/bindings/xhttp-server/bench/sse_workload.xl)按静态和动态链接分别测量注释、简短数据、具名事件。每个场景交替运行 8 对独立进程，每次热循环发送 128 条。两端每条都产生 1 次 XRT 分配，xlang 每条耗时的中位数比手写 C 高约 0.46 至 0.80 微秒。
+
+## 2026-12-20 XHTTP-Server 虚拟主机与中间件
+
+[离线选择站点](../lib/bindings/xhttp-server/examples/select_virtual_host.xl) 和 [HTTPS 站点](../lib/bindings/xhttp-server/examples/serve_virtual_host_tls.xl) 展示按 Host 选择路由表和默认回退。新请求可以切换到新路由，已开始执行的中间件继续使用旧路由。`HttpNext.proceed()` 仅在本次同步回调内有效。允许提前回复或继续分发当前请求，`connection.respond` 可提交最终的 `HttpReply`。
+
+[验收记录](../dev/release-materials/provenance/xrt-xhttp-server-mux-candidate-20261220.json)包含 Windows 130 次 JIT、129 次独立 AOT，Linux x64 QEMU 24 次 JIT、24 次独立 AOT。两平台分别通过 6 次共享模块卸载。Linux 同时复验了上批的本机 SSE 范例。Windows 检查了 676 个范例，每个包各选一个程序通过 JIT 和独立 AOT。
+
+直接追踪到 100/141 个原生入口，其中公开映射 55 个、受限 42 个、内部 3 个。注册路由、中间件和六个方法快捷入口共 8 项采用具备释放回调的等价实现，独立核对上游转发定义。剩余 33 项待接入。
+
+[性能对照](../lib/bindings/xhttp-server/bench/mux_workload.xl)覆盖静态和动态链接。两平台均未观察到普通查找和读取统计增加 XRT 分配，带访问函数的查找和保留站点表分别比手写 C 多 2 次分配。SSE 三项对照的 Linux 分配数也与 Windows 一致。QEMU 耗时不用于推算实际服务器性能。

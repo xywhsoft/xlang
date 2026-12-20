@@ -1,0 +1,170 @@
+import "xhttp-server" as server
+
+class State
+    sem entered = sem(0, 1)
+    sem resume = sem(0, 1)
+    sem finished = sem(0, 1)
+    sem released = sem(0, 2)
+    server.HttpNext? expired = null
+    string order = ""
+end
+
+func firstSite(State state) as server.HttpServerRouter
+    auto entered = state.entered
+    auto resume = state.resume
+    auto released = state.released
+    auto finished = state.finished
+    auto router = server.HttpServerRouter.open(server.HttpServerRouter.defaults())
+    try
+        router.use(func(server.HttpServerControl service, server.HttpConnection conn, server.HttpRequestView request,
+                        server.HttpRouteParams params, server.HttpNext step) as bool
+            assert (params.value("id") ?? b"") == b"7"
+            state.order = "A"
+            state.expired = step
+            assert entered.post() and resume.waitTimeout(10000)
+            // The route chosen before the replacement must remain callable.
+            bool ok = step.proceed()
+            state.order = state.order + "a"
+            assert finished.post()
+            return ok
+        end, func()
+            assert released.post()
+        end)
+        router.use(func(server.HttpServerControl service, server.HttpConnection conn, server.HttpRequestView request,
+                        server.HttpRouteParams params, server.HttpNext step) as bool
+            state.order = state.order + "B"
+            bool ok = step.proceed()
+            state.order = state.order + "b"
+            return ok
+        end)
+        router.route("GET", "/item/{id}", func(server.HttpServerControl service, server.HttpConnection conn,
+                     server.HttpRequestView request, server.HttpRouteParams params)
+            state.order = state.order + "R"
+            assert conn.reply(200, "text/plain", b"old") == server.XNET_RESULT_OK
+        end)
+        assert router.middlewareCount == c_size(2)
+        router.freeze()
+        return router.retain()
+    finally
+        router.close()
+    end
+end
+
+func secondSite() as server.HttpServerRouter
+    auto router = server.HttpServerRouter.open(server.HttpServerRouter.defaults())
+    try
+        router.use(func(server.HttpServerControl service, server.HttpConnection conn, server.HttpRequestView request,
+                        server.HttpRouteParams params, server.HttpNext step) as bool
+            if (params.value("id") ?? b"") == b"0" then
+                return conn.reply(403, "text/plain", b"blocked") == server.XNET_RESULT_OK
+            end
+            return step.proceed()
+        end)
+        router.route("GET", "/item/{id}", func(server.HttpServerControl service, server.HttpConnection conn,
+                     server.HttpRequestView request, server.HttpRouteParams params)
+            assert conn.reply(200, "text/plain", b"new") == server.XNET_RESULT_OK
+        end)
+        router.freeze()
+        return router.retain()
+    finally
+        router.close()
+    end
+end
+
+func response(TcpStream peer, string status, string body)
+    auto wire = Buffer()
+    while not string.contains(wire.text(), "\r\n\r\n" + body)
+        auto part = peer.recv(256, 10000)
+        assert part.length > 0 and wire.append(part)
+    end
+    assert string.startsWith(wire.text(), "HTTP/1.1 " + status + " ")
+end
+
+func beginRequest(NetEngine engine, int port, string id) as TcpStream
+    auto client = TcpStream(engine, NetAddress.loopback(4, port))
+    bytes data = encoding.encodeUtf8("GET /item/" + id + " HTTP/1.1\r\nHost: EXAMPLE.test:8080\r\nConnection: close\r\n\r\n")
+    assert client.send(data) == NetStatus.ok
+    return client
+end
+
+func hotSwap(NetEngine engine, server.HttpServerMux mux, State state)
+    auto entered = state.entered
+    auto resume = state.resume
+    auto released = state.released
+    auto finished = state.finished
+    auto first = firstSite(state)
+    try
+        mux.setHost("example.test", first)
+    finally
+        first.close()
+    end
+    auto service = mux.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults())
+    try
+        int port = int(service.localPort())
+        auto peer = beginRequest(engine, port, "7")
+        try
+            assert entered.waitTimeout(10000)
+            auto second = secondSite()
+            try
+                mux.setHost("EXAMPLE.test", second)
+                assert not released.tryWait()
+            finally
+                second.close()
+                assert resume.post()
+            end
+            response(peer, "200", "old")
+            assert finished.waitTimeout(10000)
+            assert state.order == "ABRba"
+        finally
+            peer.close()
+        end
+        assert released.waitTimeout(10000) and not released.tryWait()
+        auto oldStep = state.expired
+        if oldStep == null then throw RuntimeError "missing continuation" end
+        bool rejected = false
+        try
+            oldStep.proceed()
+        catch Error
+            rejected = true
+        end
+        assert rejected
+
+        auto nextClient = beginRequest(engine, port, "7")
+        try
+            response(nextClient, "200", "new")
+        finally
+            nextClient.close()
+        end
+        auto denied = beginRequest(engine, port, "0")
+        try
+            response(denied, "403", "blocked")
+        finally
+            denied.close()
+        end
+    finally
+        assert service.drain()
+        auto stopped = service.waitAsync()
+        try
+            assert stopped.waitFor(10000) == server.XWAIT_OK
+            stopped.raiseCause()
+        finally
+            stopped.close()
+            service.close()
+        end
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    auto mux = server.HttpServerMux.open(server.HttpServerMux.defaults())
+    try
+        hotSwap(engine, mux, State())
+    finally
+        mux.close()
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xhttp-server pinned request, live Host swap and middleware order passed")
+    return 0
+end
