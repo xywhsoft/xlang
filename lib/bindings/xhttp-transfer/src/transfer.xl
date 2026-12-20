@@ -237,3 +237,102 @@ export func download(client.HttpClient http, string url, string name, string are
         data.close()
     end
 end
+
+// Wait for space instead of queuing the whole input on the network worker.
+func __transferPush(xhttp.HttpBodyStream writer, bytes chunk, CancellationToken? cancel)
+    while true
+        __transferCheck(cancel)
+        auto state = writer.write(chunk)
+        if state == xhttp.XHTTP_BODY_STREAM_OK then return end
+        if state != xhttp.XHTTP_BODY_STREAM_AGAIN then throw RuntimeError "Upload stream closed" end
+        auto ready = writer.waitWritable()
+        try
+            auto waiting = ready.waitFor(100)
+            while waiting == client.XWAIT_TIMEOUT
+                __transferCheck(cancel)
+                waiting = ready.waitFor(100)
+            end
+            if waiting != client.XWAIT_OK then throw RuntimeError "Upload wait failed" end
+            ready.raiseCause()
+        finally
+            ready.close()
+        end
+    end
+end
+
+func __transferStatus(client.HttpFuture pending, CancellationToken? cancel) as int
+    auto state = pending.waitFor(100)
+    while state == client.XWAIT_TIMEOUT
+        __transferCheck(cancel)
+        state = pending.waitFor(100)
+    end
+    if state != client.XWAIT_OK then throw RuntimeError "Upload response wait failed" end
+    pending.raiseCause()
+    auto result = pending.result()
+    if result == null then throw RuntimeError "No upload result" end
+    try
+        auto response = result.takeResponse()
+        if response == null then throw RuntimeError "No upload response" end
+        try
+            int status = int(response.status)
+            if status < 200 or status > 299 then throw RuntimeError "Upload HTTP status " + string(status) end
+            return status
+        finally
+            response.close()
+        end
+    finally
+        result.close()
+    end
+end
+
+func __transferSend(client.HttpClient http, xhttp.HttpRequest request, File source, int timeoutMs, CancellationToken? cancel) as int
+    auto config = xhttp.HttpBodyStream.defaults()
+    config.MaxBytes = c_size(262144)
+    config.MaxChunks = c_size(4)
+    auto body, writer = xhttp.openBodyStream(config)
+    try
+        if not request.setBody(body) then throw RuntimeError "Cannot attach upload stream" end
+        auto pending = http.doAsync(request, __transferOptions(65536, timeoutMs))
+        try
+            uint64 size = source.size
+            while source.pos < size
+                __transferCheck(cancel)
+                int amount = 65536
+                if size - source.pos < uint64(amount) then amount = int(size - source.pos) end
+                __transferPush(writer, source.readExact(amount), cancel)
+            end
+            if source.size != size then throw RuntimeError "Upload source changed" end
+            writer.finish()
+            int status = __transferStatus(pending, cancel)
+            if writer.info().ReadBytes != size then throw RuntimeError "Incomplete upload" end
+            return status
+        finally
+            pending.cancel()
+            pending.close()
+        end
+    finally
+        writer.close()
+        body.close()
+    end
+end
+
+// Stream raw file bytes with HTTP/1 chunked framing and return the 2xx status.
+export func upload(client.HttpClient http, string url, string name, string area = "data", string method = "PUT", string contentType = "application/octet-stream", int timeoutMs = 300000, CancellationToken? cancel = null) as int
+    if method != "PUT" and method != "POST" then throw ValueError "Expected PUT or POST" end
+    if timeoutMs < 1 or contentType == "" then throw ValueError "Invalid upload options" end
+    __transferCheck(cancel)
+    auto source = file.open(appstorage.pathFor(name, area), 65, 384, file.shareRead)
+    try
+        auto request = xhttp.HttpRequest.open(method, url)
+        try
+            if not request.setHeader(b"Content-Type", Buffer(contentType).toBytes())
+                throw ValueError "Invalid upload content type"
+            end
+            return __transferSend(http, request, source, timeoutMs, cancel)
+        finally
+            request.close()
+        end
+    finally
+        source.close()
+    end
+end

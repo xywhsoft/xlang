@@ -3,7 +3,7 @@ import concurrent
 import "xhttp-client" as client
 import "xhttp-transfer" as transfer
 
-func serve(TcpListener listener, bytes wire, string expected) as int
+func respond(TcpListener listener, bytes wire, string expected, bool drain) as int
     auto peer = listener.accept(20000)
     try
         auto input = Buffer()
@@ -17,11 +17,16 @@ func serve(TcpListener listener, bytes wire, string expected) as int
             assert string.contains(string.lower(input.text()), expected), input.text()
         end
         assert peer.send(wire) == NetStatus.ok
-        assert peer.wait(TcpWait.drain, 10000) == NetStatus.ok
+        // A client rejecting invalid headers may reset the connection immediately.
+        if drain then assert peer.wait(TcpWait.drain, 10000) == NetStatus.ok end
     finally
         peer.close()
     end
     return 0
+end
+
+func serve(TcpListener listener, bytes wire, string expected) as int
+    return respond(listener, wire, expected, true)
 end
 
 func checkDownload(client.HttpClient http, TcpListener listener, string url, string name)
@@ -33,7 +38,7 @@ func checkDownload(client.HttpClient http, TcpListener listener, string url, str
 end
 
 func failedGet(client.HttpClient http, TcpListener listener, string url, string name, bytes wire, string expected, string digest = "")
-    auto worker = task.spawn(serve, listener, wire, expected)
+    auto worker = task.spawn(respond, listener, wire, expected, false)
     bool failed = false
     try
         auto count = transfer.download(http, url, name, "cache", 100000, 30000, digest)
@@ -100,6 +105,92 @@ func checkRecovery(client.HttpClient http, TcpListener listener, string url, str
     println("RECOVERY_OK")
 end
 
+func acceptUpload(TcpListener listener, string method, string ending, bytes reply) as int
+    auto peer = listener.accept(20000)
+    try
+        auto input = Buffer()
+        while not string.endsWith(input.text(), ending)
+            auto block = peer.recv(512, 10000)
+            assert block.length > 0 and input.append(block)
+            assert input.len() < 4096
+        end
+        assert string.startsWith(input.text(), method + " /file HTTP/1.1\r\n")
+        assert string.contains(string.lower(input.text()), "\r\ntransfer-encoding: chunked\r\n")
+        assert string.contains(string.lower(input.text()), "\r\ncontent-type: application/octet-stream\r\n")
+        assert peer.send(reply) == NetStatus.ok
+        assert peer.wait(TcpWait.drain, 10000) == NetStatus.ok
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func checkUpload(client.HttpClient http, TcpListener listener, string url, string name)
+    auto empty = task.spawn(acceptUpload, listener, "POST", "\r\n\r\n0\r\n\r\n", b"HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n")
+    assert transfer.upload(http, url, name, "cache", "POST") == 204
+    assert empty.wait()
+    assert appstorage.writeBytes(name, b"A\0B", "cache")
+    auto worker = task.spawn(acceptUpload, listener, "PUT", "\r\n\r\n3\r\nA\0B\r\n0\r\n\r\n", b"HTTP/1.1 201 Created\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok")
+    assert transfer.upload(http, url, name, "cache") == 201
+    assert worker.wait()
+    auto rejected = task.spawn(acceptUpload, listener, "PUT", "\r\n\r\n3\r\nA\0B\r\n0\r\n\r\n", b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+    bool failed = false
+    try
+        auto status = transfer.upload(http, url, name, "cache")
+    catch e
+        failed = true
+    end
+    assert rejected.wait()
+    assert failed and appstorage.readBytes(name, "cache") == b"A\0B"
+    println("UPLOAD_OK")
+end
+
+// The optional Python harness supplies a loopback port, never an external URL.
+func checkLarge(client.HttpClient http, string name)
+    string port = os.env("XL_TEST_TRANSFER_PORT")
+    if port == "" then return end
+    string url = "http://127.0.0.1:" + string(int(port)) + "/blob"
+    string digest = os.env("XL_TEST_TRANSFER_SHA256")
+    int length = int(os.env("XL_TEST_TRANSFER_BYTES"))
+    bool interrupted = false
+    try
+        auto received = transfer.download(http, url, name, "cache", length, 300000, digest)
+    catch e
+        interrupted = true
+    end
+    assert interrupted and appstorage.readBytes(name, "cache") == b"A\0B"
+    assert transfer.download(http, url, name, "cache", length, 300000, digest) == length
+    assert transfer.upload(http, url, name, "cache") == 201
+    println("LARGE_OK", length)
+end
+
+func cancelAtPeer(TcpListener listener, CancellationSource stop) as int
+    auto peer = listener.accept(20000)
+    try
+        assert peer.recv(512, 10000).length > 0
+        assert stop.cancel()
+        // Leave the peer silent while the owner handles the cancellation.
+        time.sleep(400)
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func checkCancellation(client.HttpClient http, TcpListener listener, string url, string name)
+    auto stop = CancellationSource()
+    auto worker = task.spawn(cancelAtPeer, listener, stop)
+    bool cancelled = false
+    try
+        auto result = transfer.download(http, url, name, "cache", 100, 30000, "", true, stop.token)
+    catch e
+        cancelled = stop.isCancellationRequested
+    end
+    assert worker.wait()
+    assert cancelled and appstorage.readBytes(name, "cache") == b"A\0B"
+    println("CANCEL_OK")
+end
+
 func main(...) as int
     auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
     engine.start()
@@ -113,6 +204,9 @@ func main(...) as int
                 checkDownload(http, listener, url, name)
                 checkRange(http, listener, url, name)
                 checkRecovery(http, listener, url, name)
+                checkUpload(http, listener, url, name)
+                checkCancellation(http, listener, url, name)
+                checkLarge(http, name)
             finally
                 http.close()
             end
