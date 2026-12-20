@@ -10,6 +10,10 @@
 struct SciterOperations;
 struct SciterValue;
 
+struct SciterArchive {
+    const SciterOperations *ops;
+};
+
 struct SciterEventOperations {
     int (*prepare_window)(void *window, void **result);
     int (*prepare_element)(void *element, void **result);
@@ -256,6 +260,9 @@ struct SciterOperations {
     int (*graphic_unwrap)(SciterValue *, bool, void **);
     int (*image_open)(void *, int, unsigned, unsigned, unsigned, const char *, size_t, void **);
     int (*set_resource_handler)(void *, xl_sciter_resource_handler, void *, const xl_sciter_functor_owner *);
+    int (*archive_open)(void *, const char *, size_t, SciterArchive **);
+    int (*archive_item)(SciterArchive *, const char *, size_t, void **, size_t *);
+    int (*archive_close)(SciterArchive *);
 };
 
 extern const SciterOperations legacy_sciter;

@@ -7,6 +7,75 @@ bool valid_resource_text(const char *text, size_t length)
     return !length || (text && !std::memchr(text, 0, length));
 }
 
+// An HSARCHIVE borrows its backing storage. It does not borrow a window.
+// The API table is pinned with the validated module for the process lifetime.
+struct ArchiveData final : SciterArchive {
+    const ISciterAPI *api;
+    std::vector<BYTE> storage;
+    HSARCHIVE handle = nullptr;
+};
+
+int open_archive(void *opaque, const char *bytes, size_t length, SciterArchive **result)
+{
+    *result = nullptr;
+    auto *window = static_cast<Window *>(opaque);
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    auto *api = window->api;
+    if (!api->SciterOpenArchive || !api->SciterGetArchiveItem || !api->SciterCloseArchive)
+        return XL_SCITER_UNSUPPORTED;
+    if (!bytes || !length || length > (std::numeric_limits<UINT>::max)()) return XL_SCITER_BAD_INPUT;
+    try {
+        auto archive = std::make_unique<ArchiveData>();
+        archive->ops = &SCITER_OPERATIONS;
+        archive->api = api;
+        archive->storage.assign(bytes, bytes + length);
+        archive->handle = api->SciterOpenArchive(archive->storage.data(), static_cast<UINT>(length));
+        if (!archive->handle) return XL_SCITER_REJECTED;
+        *result = archive.release();
+        return 0;
+    } catch (const std::bad_alloc &) {
+        return XL_SCITER_NO_MEMORY;
+    } catch (...) {
+        return XL_SCITER_BAD_INPUT;
+    }
+}
+
+int archive_item(SciterArchive *opaque, const char *path, size_t size, void **result, size_t *length)
+{
+    *result = nullptr;
+    *length = 0;
+    auto *archive = static_cast<ArchiveData *>(opaque);
+    if (!size || size > (std::numeric_limits<int>::max)() || !valid_resource_text(path, size))
+        return XL_SCITER_BAD_INPUT;
+    try {
+        auto key = wide(path, size);
+        LPCBYTE data = nullptr;
+        UINT count = 0;
+        if (!archive->api->SciterGetArchiveItem(archive->handle, key.c_str(), &data, &count))
+            return XL_SCITER_REJECTED;
+        if (count && !data) return XL_SCITER_REJECTED;
+        // A subsequent lookup or close can invalidate the engine's address.
+        if (count) {
+            auto *copy = std::malloc(count);
+            if (!copy) return XL_SCITER_NO_MEMORY;
+            std::memcpy(copy, data, count);
+            *result = copy;
+        }
+        *length = count;
+        return 0;
+    } catch (const std::bad_alloc &) {
+        return XL_SCITER_NO_MEMORY;
+    } catch (...) {
+        return XL_SCITER_BAD_INPUT;
+    }
+}
+
+int close_archive(SciterArchive *opaque)
+{
+    std::unique_ptr<ArchiveData> archive(static_cast<ArchiveData *>(opaque));
+    return archive->api->SciterCloseArchive(archive->handle) ? 0 : XL_SCITER_REJECTED;
+}
+
 struct ResourceRequest final : SciterRequestHandle {
     Window *window;
     ResourceRequest *previous = nullptr;

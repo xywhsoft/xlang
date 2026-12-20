@@ -864,6 +864,10 @@ def main():
                           'test/graphic_values.xl': 'Sciter graphic values ok',
                           'test/text_values.xl': 'Sciter text values ok',
                           'test/canvas_values.xl': 'Sciter canvas values ok'})
+        if 'test/archive_standard.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/stock_bundle.xl': 'Sciter stock bundle example ok',
+                          'test/archive_classic.xl': 'Sciter classic archive lifetime ok',
+                          'test/archive_standard.xl': 'Sciter standard archive lifetime ok'})
         if 'test/arrival_standard.xl' in metadata['coverage']['tests']:
             cases.update({'examples/stock_card.xl': 'AV-21 available 33',
                           'test/request_boundaries.xl': 'Sciter request boundaries ok',
@@ -1123,6 +1127,9 @@ def main():
         sciter_fixtures = package / 'test' / 'fixtures'
         test_fixtures.extend(sciter_fixtures / name for name in
                              ('classic.htm', 'classic.tis', 'standard.htm', 'standard.js'))
+    if args.name == 'sciter' and 'test/archive_standard.xl' in cases:
+        test_fixtures.extend((package / 'test/archive_fixture.xl', package / 'test/archive_native.cpp',
+                              sciter_fixtures / 'stock.sar.hex', sciter_fixtures / 'stock.sar'))
     if args.name == 'sciter' and 'test/arrival_standard.xl' in cases:
         test_fixtures.extend((package / 'test/arrival_fixture.xl', package / 'test/arrival_native.cpp'))
     if args.name == 'sciter' and 'test/http_standard.xl' in cases:

@@ -228,6 +228,27 @@ window can leave a quit message pending for the next loop on that thread.
 The example and tests use local `app://` handlers. They do not test
 remote delivery, redirects, proxies or TLS.
 
+## 读取 packfolder 资源包
+
+[库存页面](examples/stock_bundle.xl)从 `stock.sar` 读取 HTML，在关闭归档后把已复制的页面交给窗口。
+在候选包的 sciter 目录中运行，或把 `XLANG_SCITER_WINDOW_FIXTURES` 指向该包的 `test/fixtures`，
+并将 `XLANG_SCITER_ENGINES` 指向 `resources`。示例和测试需要桌面环境。
+
+用锁定 SDK 中的 `packfolder.exe bundle stock.sar -binary` 打包自己的目录。
+将生成的二进制数据作为 `bytes` 传给 `Window.openArchive`，只打开可信的 SDK 归档。
+包内路径使用 `stock/index.htm` 这样的相对名称。归档读取在 GUI 线程上进行。
+
+- `openArchive(data)` 返回状态和可空的 `Archive`。绑定保存原始内容的副本，窗口关闭后仍可读取归档。
+- `item(path)` 返回状态和可空的字节副本。成功时即使内容为空也能与查找失败区分。后续查找和关闭归档均不改变已经返回的内容。
+- `close()` 调用上游关闭函数一次并释放本地副本。重复调用返回 `HV_OK`，关闭后读取返回 `CLOSED`。
+- 空输入、空路径和含 NUL 的路径返回 `BAD_INPUT`。上游拒绝打开、读取或关闭时返回 `REJECTED`。缺少所需的 API 表项返回 `UNSUPPORTED`。
+
+测试材料保存在 `test/fixtures/stock.sar.hex`，组包工具解码为 `stock.sar`。
+原始目录中有三个文件，均无尾随换行。页面 `stock/index.htm` 的内容为
+`<html><body><h1>Inventory 42</h1></body></html>`，`stock/note.txt` 为 UTF-8 的“库存”，
+`stock/labels.bin` 包含字节 `00 41 FF 42 00`。用 `test/archive_native.cpp` 单独验证
+借用指针的有效期、关闭失败和异常返回值。ABI 10 编译时定义 `XL_SCITER_TEST_STANDARD`。
+
 ## Host resources and request ownership
 
 `Window.onResource(handler)` installs one GUI-thread handler for both `SC_LOAD_DATA`

@@ -321,7 +321,7 @@ def main():
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.20.0', 'libusb': '2.19.0', 'pdf': '2.14.0', 'rabbitmq': '2.17.0',
-                        'sciter': '2.23.0', 'webview': '2.9.0', 'mysql': '2.12.0', 'glad': '2.1.2',
+                        'sciter': '2.24.0', 'webview': '2.9.0', 'mysql': '2.12.0', 'glad': '2.1.2',
                         'imgui': '2.10.0', 'mongodb': '2.18.0', 'jieba': '2.9.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.7.0' if len(glad_extensions) == 619 else
@@ -551,6 +551,10 @@ def main():
             manifest['coverage']['tests'].extend(('examples/tls.xl', 'test/tls.xl', 'test/uri_tls.xl',
                                                   'test/tls_controls.xl', 'examples/tls_preflight.xl'))
     if args.name == 'sciter':
+        bundle = package / 'test/fixtures/stock.sar'
+        bundle.write_bytes(bytes.fromhex(bundle.with_suffix('.sar.hex').read_text(encoding='ascii')))
+        manifest['coverage']['tests'].extend(('examples/stock_bundle.xl', 'test/archive_classic.xl',
+                                              'test/archive_standard.xl'))
         manifest['artifact']['xlSources'].extend(('src/dom.xl', 'src/events.xl', 'src/resources.xl', 'src/graphics.xl'))
         manifest['coverage']['tests'].extend(('examples/values.xl', 'test/values.xl',
                                               'examples/value_mutation.xl', 'test/value_mutation.xl',

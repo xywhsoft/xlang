@@ -1,0 +1,32 @@
+import sciter
+
+export func checkArchive(bool legacy)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    string fixtures = env.get("XLANG_SCITER_WINDOW_FIXTURES") ?? "test/fixtures"
+    auto window = sciter.Window(sciter.enginePath(engines, legacy), legacy)
+    auto invalid, empty = window.openArchive(b"")
+    assert invalid == sciter.BAD_INPUT and empty == null
+    auto opened, archive = window.openArchive(file.readBytes(fixtures + "/stock.sar"))
+    if opened != sciter.HV_OK or archive == null then throw RuntimeError "Cannot open archive" end
+    window.close()
+    auto closed, another = window.openArchive(b"data")
+    assert closed == sciter.CLOSED and another == null
+
+    auto missing, none = archive.item("stock/missing.txt")
+    assert missing == sciter.REJECTED and none == null
+    auto badPath, rejected = archive.item("stock/index.htm\0other")
+    assert badPath == sciter.BAD_INPUT and rejected == null
+    auto noPath, noBytes = archive.item("")
+    assert noPath == sciter.BAD_INPUT and noBytes == null
+    auto read, image = archive.item("stock/labels.bin")
+    if read != sciter.HV_OK or image == null then throw RuntimeError "Missing binary" end
+    auto again, note = archive.item("stock/note.txt")
+    if again != sciter.HV_OK or note == null then throw RuntimeError "Missing note" end
+    assert archive.close() == sciter.HV_OK
+    assert archive.close() == sciter.HV_OK
+    auto expired, data = archive.item("stock/index.htm")
+    assert expired == sciter.CLOSED and data == null
+    assert image.length == 5 and image[0] == 0 and image[1] == 65 and image[2] == 255
+    assert image[3] == 66 and image[4] == 0
+    assert note.length == 6 and note[0] == 229 and note[5] == 152
+end

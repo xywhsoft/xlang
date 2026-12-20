@@ -442,4 +442,5 @@ const SciterOperations SCITER_OPERATIONS = {open_window, close_window, set_html,
                                             window_get_state, window_set_state, window_activate,
                                             window_get_placement, window_set_placement, &dom_operations,
                                             text_wrap, text_unwrap, graphic_wrap, graphic_unwrap,
-                                            image_open, set_resource_handler};
+                                            image_open, set_resource_handler,
+                                            open_archive, archive_item, close_archive};

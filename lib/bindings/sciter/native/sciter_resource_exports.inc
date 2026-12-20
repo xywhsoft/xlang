@@ -1,3 +1,27 @@
+XL_EXPORT int xl_sciter_archive_open(void *opaque, const char *bytes, size_t length, void **result)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    SciterArchive *archive = nullptr;
+    int status = window ? window->ops->archive_open(window->object, bytes, length, &archive) : XL_SCITER_CLOSED;
+    *result = archive;
+    return status;
+}
+
+XL_EXPORT int xl_sciter_archive_item(void *opaque, const char *path, size_t size, void **result, size_t *length)
+{
+    auto *archive = static_cast<SciterArchive *>(opaque);
+    if (archive) return archive->ops->archive_item(archive, path, size, result, length);
+    *result = nullptr;
+    *length = 0;
+    return XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_archive_close(void *opaque)
+{
+    auto *archive = static_cast<SciterArchive *>(opaque);
+    return archive ? archive->ops->archive_close(archive) : 0;
+}
+
 XL_EXPORT int xl_sciter_set_resource_handler(void *opaque, xl_sciter_resource_handler handler,
                                               void *user, const xl_sciter_functor_owner *owner)
 {

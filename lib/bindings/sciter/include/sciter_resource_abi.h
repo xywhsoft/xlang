@@ -9,6 +9,10 @@ extern "C" {
 typedef struct xl_sciter_resource_view xl_sciter_resource_view;
 typedef int (*xl_sciter_resource_handler)(const xl_sciter_resource_view *, void *);
 
+int xl_sciter_archive_open(void *, const char *, size_t, void **);
+int xl_sciter_archive_item(void *, const char *, size_t, void **, size_t *);
+int xl_sciter_archive_close(void *);
+
 int xl_sciter_set_resource_handler(void *, xl_sciter_resource_handler, void *, const xl_sciter_functor_owner *);
 int xl_sciter_clear_resource_handler(void *);
 unsigned xl_sciter_resource_code(const xl_sciter_resource_view *);

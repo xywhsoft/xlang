@@ -1,0 +1,24 @@
+import sciter
+
+// Open a local packfolder bundle, copy a page and release the bundle before displaying it.
+func main(...)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    string fixtures = env.get("XLANG_SCITER_WINDOW_FIXTURES") ?? "test/fixtures"
+    auto window = sciter.Window(sciter.enginePath(engines))
+    try
+        auto opened, bundle = window.openArchive(file.readBytes(fixtures + "/stock.sar"))
+        if opened != sciter.HV_OK or bundle == null then throw RuntimeError "Cannot open stock bundle" end
+        auto found, page = bundle.item("stock/index.htm")
+        assert bundle.close() == sciter.HV_OK
+        if found != sciter.HV_OK or page == null then throw RuntimeError "Missing stock page" end
+        assert window.loadHtml(page) == sciter.HV_OK
+        auto status, root = window.rootElement()
+        if status != sciter.SCDOM_OK or root == null then throw RuntimeError "Missing document root" end
+        auto read, text = root.text()
+        assert read == sciter.SCDOM_OK and string.indexOf(text ?? "", "Inventory 42") >= 0
+        root.close()
+        print("Sciter stock bundle example ok")
+    finally
+        window.close()
+    end
+end

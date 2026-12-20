@@ -1,0 +1,6 @@
+import "./archive_fixture" as fixture
+
+func main(...)
+    fixture.checkArchive(true)
+    print("Sciter classic archive lifetime ok")
+end
