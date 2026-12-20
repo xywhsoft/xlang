@@ -17,7 +17,8 @@ from eco_packages import BINDINGS, DEFAULT, GROUPS, make_lock
 from runtime_layout import runtime_directory
 
 
-CASES = (("network", "NETWORK_OK"), ("wire", "WIRE_OK"), ("services", "SERVICES_OK"), ("feed", "FEED_OK"),
+CASES = (("storage", "APP_STORAGE_OK"), ("download", "DOWNLOAD_OK"),
+         ("network", "NETWORK_OK"), ("wire", "WIRE_OK"), ("services", "SERVICES_OK"), ("feed", "FEED_OK"),
          ("app", "APP_SERVICES_OK"), ("host", "APP_HOST_OK"), ("stdlib", "STDLIB_OK"),
          ("portable", "PORTABLE_PACKAGES_OK"), ("markup", "MARKUP_OK"), ("media", "MEDIA_OK"),
          ("http", "HTTP_OK"), ("utility", "UTILITY_OK"), ("archive", "ARCHIVE_OK"))

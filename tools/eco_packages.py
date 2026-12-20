@@ -33,11 +33,14 @@ GROUPS = {
              "xhttp.body_stream xhttp.body_codec xhttp.body_decode").split(),
     "utility": "semver units money statistics diff dotenv xregex slugify shellwords geohash fuzzy".split(),
 }
-# The source bindings provide the current HTTP and WebSocket APIs. The
-# installed host may have unrelated DLLs or older packages with these names.
-BINDINGS = ("xhttp", "xhttp-policy", "xhttp-client", "xws", "xws-client", "xws-group")
+# Read these from the repository when assembling from a host SDK. Its
+# native packages can have older interfaces or be absent altogether.
+NETWORK = ("xhttp", "xhttp-policy", "xhttp-client", "xws", "xws-client", "xws-group")
+BINDINGS = (*NETWORK, "appstorage", "xhttp-download")
 GROUPS.update(
-    network=list(BINDINGS),
+    network=list(NETWORK),
+    storage=["appstorage"],
+    download=["xhttp-download"],
     wire="dns ntp mqtt coap mdns ftp modbus canbus".split(),
     services="redis memcached nsq prometheus influxdb etcd".split(),
     feed="rss sitemap html5 css plist ical vcard md4c".split(),
@@ -157,14 +160,31 @@ def publish(staged, dest, update):
     if dest.is_symlink() or getattr(dest, "is_junction", lambda: False)():
         raise ValueError(f"linked destination {dest}")
     if dest.exists():
-        if digest(dest) == digest(staged):
+        # stage_mobile supplies the Activity bridge independently of this lock.
+        # Carry only this known overlay through a replacement. Keep rejecting
+        # unrelated additions and changes to any owned file.
+        overlay = dest / "mobile"
+        preserve = overlay.is_dir() and not (staged / "mobile").exists()
+        if preserve:
+            if getattr(overlay, "is_junction", lambda: False)() or overlay.is_symlink():
+                raise ValueError(f"linked mobile overlay at {dest}")
+            identity = digest(overlay)
+            if read(overlay / MANIFEST).get("name") != "mobile":
+                raise ValueError(f"invalid mobile overlay at {dest}")
+            shutil.copytree(overlay, staged / "mobile")
+            if identity != digest(staged / "mobile") or identity != digest(overlay):
+                raise ValueError("mobile overlay changed while staging")
+        installed_names = {p.name for p in dest.iterdir()}
+        if installed_names == {p.name for p in staged.iterdir()} and digest(dest) == digest(staged):
             return
         if not update or not (dest / "portable.lock.json").is_file():
             raise ValueError(f"refusing to overwrite {dest}")
         old = read(dest / "portable.lock.json")
+        contents = {*old["packages"], *SUPPORT, "portable.lock.json", "unavailable.json"}
+        if preserve:
+            contents.add("mobile")
         if old != make_lock(dest, old["roots"]) or read(dest / "unavailable.json") != old["unavailable"] or \
-                set(p.name for p in dest.iterdir()) != \
-                {*old["packages"], *SUPPORT, "portable.lock.json", "unavailable.json"}:
+                installed_names != contents:
             raise ValueError(f"locally changed package group at {dest}")
         backup = staged.parent / "previous"
         dest.rename(backup)
@@ -250,7 +270,7 @@ def main():
     parser.add_argument("--sdk", type=Path, default=runtime_directory(ROOT))
     parser.add_argument("--source", type=Path)
     parser.add_argument("--bindings", type=Path,
-                        help="source root of the HTTP and WebSocket bindings when preparing raw SDK packages")
+                        help="source root of the portable xlang bindings when preparing raw SDK packages")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--lock", type=Path, default=DEFAULT)
     parser.add_argument("--package", action="append")

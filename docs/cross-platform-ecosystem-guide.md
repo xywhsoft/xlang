@@ -77,9 +77,43 @@ python tools/build_android_apk.py test/eco/network.xl --application-id org.xlang
 
 如需完整复现回环样例，再为同一目标执行 `xl pm add xws-group --project app.xlp --source sdk --target win_x64 --allow-native`。两个顶层包会安装全部六个网络包。样例还通过相对路径引用[测试对端](../lib/bindings/xws-client/examples/loopback_peer.xl)，移入工程时同步调整该路径。
 
+### 应用存储与下载
+
+[appstorage](../lib/bindings/appstorage/README.md) 用相同的相对路径操作三种应用目录。data 用于存档，config 用于配置，cache 用于允许丢失的文件。每类都有独立的子目录。写入时自动建立父目录，并调用标准库的原子写入。需要保留的已选文档应在 mobile.release 之前复制到 data。
+
+[xhttp-download](../lib/bindings/xhttp-download/README.md) 使用现有的 HTTP 客户端。下面的例子在工作线程下载地图。只有服务器返回完整的 200 响应，且内容通过指定摘要检查后才替换原文件。首次下载失败时可能没有旧文件可用。
+
+```xl
+import appstorage
+import "xhttp-client" as client
+import "xhttp-download" as download
+
+func updateMap(client.HttpClient http, string url, string digest) as int
+    return download.fetch(http, url, "maps/地图.bin", "data", 4194304, 15000, digest)
+end
+```
+
+响应保存在内存中，默认上限 16 MiB，允许设置的最大值为 64 MiB。摘要参数默认留空，提供时使用可信来源的 SHA-256 十六进制值。XGE 可用 download.start 提交请求，在每帧用 pending.waitFor(0) 检查状态，完成后用 download.save 保存。保存会执行同步文件操作，耗时较长的操作放在工作线程。最终调用 pending.close()。应用自行决定是否使用上次下载的文件，cache 目录可能被系统清理。
+
+```powershell
+& $xl pm add xhttp-download --project app.xlp --source sdk --target android_arm64 --allow-native
+& $xl pm restore --project app.xlp --target android_arm64 --locked --offline --allow-native
+& $xl check app.xlp --cc clang --target android_arm64
+```
+
+该工程锁定 appstorage、xhttp-download、xhttp、xhttp-client 和 xhttp-policy。单文件测试可在仓库根运行以下命令。APK 中的测试自行启动回环服务，不需要外部服务器。
+
+```powershell
+& $xl run test/eco/storage.xl --extlibs release/win_x64/toolchains/packages/common
+& $xl run test/eco/download.xl --extlibs release/win_x64/toolchains/packages/common
+python tools/build_android_apk.py test/eco/download.xl --application-id org.xlang.test.download --api-level 24 --permission android.permission.INTERNET -o build/eco/example/download.apk
+```
+
+本轮两个用例在 Windows TCC、Windows Clang 和 Debian 12 虚拟机实际运行，在 Android ARM64 通过编译链接。下载 APK 另验签名和权限声明。未连接 Android 设备，未验证真实移动网络或外部 HTTPS 服务。
+
 ### 已安装的共享源码组
 
-当前 [锁文件](../dev/extlibs/portable.lock.json) 固定 78 个公开包和 5 个内部依赖的版本、ABI、依赖关系、内容摘要和随包声明。下表按可执行测试分组，`stb_image` 同时参与两个测试。安装源依赖本地交付的完整扩展目录或匹配的离线源码包，单独克隆 Git 仓库不包含这些字节。
+当前 [锁文件](../dev/extlibs/portable.lock.json) 固定 80 个公开包和 5 个内部依赖的版本、ABI、依赖关系、内容摘要和随包声明。下表按可执行测试分组，`stb_image` 同时参与两个测试。安装源依赖本地交付的完整扩展目录或匹配的离线源码包，单独克隆 Git 仓库不包含这些字节。
 
 | 用例 | 直接导入的包 | 主要断言 |
 | --- | --- | --- |
@@ -89,13 +123,15 @@ python tools/build_android_apk.py test/eco/network.xl --application-id org.xlang
 | [media](../test/eco/media.xl) | `stb_image`、`stb_image_resize2`、`stb_image_write`、`stb_truetype`、`color`、`qr` | 缩放像素、BMP 编解码、颜色规范化、二维码版本和拒绝空字体 |
 | [http](../test/eco/http.xl) | `xhttp.body`、`xhttp.body_async`、`xhttp.protocol`、`xhttp.multipart`、`xhttp.form_data`、`xhttp.body_stream`、`xhttp.body_codec`、`xhttp.body_decode` | Cookie、gzip 正文、重复表单字段、异步读取器和流缓冲上限，不访问外部网络 |
 | [utility](../test/eco/utility.xl) | `semver`、`units`、`money`、`statistics`、`diff`、`dotenv`、`xregex`、`slugify`、`shellwords`、`geohash`、`fuzzy` | 版本顺序、计量与金额、统计、正则有效性、Unicode 文本和地理编码边界 |
+| [storage](../test/eco/storage.xl) | `appstorage` | 数据、配置和缓存的隔离，中文路径、空文件与限量读取 |
+| [download](../test/eco/download.xl) | `xhttp-download`、`xhttp-client`、`appstorage` | 回环下载、分块、超时、截断、超限、取消、摘要不匹配与旧文件保护 |
 | [network](../test/eco/network.xl) | `xhttp`、`xhttp-policy`、`xhttp-client`、`xws`、`xws-client`、`xws-group` | HTTP 200、重试策略、WebSocket 101 与子协议、握手后紧接首帧、中文双向消息、关闭及分组状态 |
 | [wire](../test/eco/wire.xl) | `dns`、`ntp`、`mqtt`、`coap`、`mdns`、`ftp`、`modbus`、`canbus` | 地址校验、时间偏移、请求报文、名称编解码、响应码与工业协议帧 |
 | [services](../test/eco/services.xl) | `redis`、`memcached`、`nsq`、`prometheus`、`influxdb`、`etcd` | 截断响应、含零字节数据、主题校验、指标与行协议格式、键值编码 |
 | [feed](../test/eco/feed.xl) | `rss`、`sitemap`、`html5`、`css`、`plist`、`ical`、`vcard`、`md4c` | 订阅识别、站点地图、文本转义、属性列表、日历和联系人、Markdown 渲染 |
 内部依赖为 `_bzip2`、`_expat`、`_libzip`、`_tomlc17` 和 `_zlib`。组装工具在已知版本的 Expat 配置副本中为 Android 启用上游的系统调用实现，以兼容 API 24。Linux 保留 libc 路径，原始宿主包保持不变。未知配置会中止组装。已适配的离线包可直接再次导出。
 
-从宿主源码组装时，网络组的六个包取自 `lib/bindings`。另外十个协议包的旧 C 函数签名使用 `long long`，在 LP64 平台上可能与生成的 `int64_t` 声明冲突。[适配规则](../tools/eco_abi.py)只修改已审查版本的副本，并校验修改前后的摘要。
+从宿主源码组装时，网络组的六个包以及应用存储和下载两个包取自 `lib/bindings`。另外十个协议包的旧 C 函数签名使用 `long long`，在 LP64 平台上可能与生成的 `int64_t` 声明冲突。[适配规则](../tools/eco_abi.py)只修改已审查版本的副本，并校验修改前后的摘要。
 
 扩展使用 XRT 时，在清单的 `artifact.xrtModules` 中声明需要的模块。Clang 编译生成的 `module.c` 和扩展的 C 文件时会采用与 TCC 相同的模块选择，混编项目需要完整运行库时也沿用同一规则。异步运行库按 SDK 根路径定位错误处理头文件。升级时同时更新编译器、私有头文件与公共包目录。
 
@@ -106,7 +142,7 @@ python tools/eco_packages.py export --source release/win_x64/toolchains/packages
 python tools/eco_packages.py verify --source build/eco/zip-only --lock build/eco/zip-only/portable.lock.json
 ```
 
-第三轮在 `build/eco3/xlang-portable-network-20261220.zip` 提供可选离线包，只包含公共组。解压后目录顶层应有 `portable.lock.json` 和 `unavailable.json`。使用配套编译器及 SDK，先对照仓库锁文件校验来源，再安装到选定的 SDK。以下命令使用空目录演示。
+第三轮的离线包需搭配当时的 78 包锁文件使用。第三轮在 `build/eco3/xlang-portable-network-20261220.zip` 提供可选离线包，只包含公共组。解压后目录顶层应有 `portable.lock.json` 和 `unavailable.json`。使用配套编译器及 SDK，先对照仓库锁文件校验来源，再安装到选定的 SDK。以下命令使用空目录演示。
 
 ```powershell
 Expand-Archive -LiteralPath build/eco3/xlang-portable-network-20261220.zip -DestinationPath build/eco3/offline
@@ -114,11 +150,11 @@ python tools/eco_packages.py verify --source build/eco3/offline
 python tools/eco_packages.py install --source build/eco3/offline --sdk build/eco3/fresh
 ```
 
-安装时重算依赖闭包并检查摘要。仅在有意更新已有组时传 `--update`。本地改动、循环、版本冲突、来源漂移或私有依赖缺失会阻止替换。维护者用 `lock` 生成候选锁后应审查差异和许可证，再执行矩阵。子集导出自带独立锁文件。
+安装时重算依赖闭包并检查摘要。仅在有意更新已有组时传 `--update`。更新会保留独立安装的 `mobile` 包，未知的额外目录会阻止替换。本地改动、循环、版本冲突、来源漂移或私有依赖缺失会阻止替换。维护者用 `lock` 生成候选锁后应审查差异和许可证，再执行矩阵。子集导出自带独立锁文件。
 
 ### FreeType 与 YAML 原生扩展
 
-[第四轮](../dev/release-materials/provenance/xlang-ecosystem-native-20261220.json)给三个目标各提供两份独立原生库。每一份包含相同的 xlang 接口、匹配的头文件、对应目标的动态库和许可材料。它们放在 `toolchains/targets/<target>/extlibs`，与 78 个共享包分开校验。
+[第四轮](../dev/release-materials/provenance/xlang-ecosystem-native-20261220.json)给三个目标各提供两份独立原生库。每一份包含相同的 xlang 接口、匹配的头文件、对应目标的动态库和许可材料。它们放在 `toolchains/targets/<target>/extlibs`，与公共源码包分开校验。
 
 | 包 | xlang 包版本 | 原生实现 | 验收样例 |
 | --- | --- | --- | --- |
@@ -161,7 +197,7 @@ python tools/eco_inventory.py --probe installed --output build/eco4/installed.js
 python tools/check_eco_native.py --out build/eco4/acceptance --inventory build/eco4/installed.json --vm build/dap/linux
 ```
 
-`--vm` 需要本地 Debian 12 与 QEMU 验收环境。没有该环境时省略此参数，Linux 只记录链接。输出目录须为新目录。本轮单独验证这两个原生包，两组均在 Windows TCC、Windows Clang 和 Debian 12 实际运行通过，在 Android ARM64 链接通过。下文 13 组公共包、标准库和宿主测试的运行记录来自第三轮。
+`--vm` 需要本地 Debian 12 与 QEMU 验收环境。没有该环境时省略此参数，Linux 只记录链接。输出目录须为新目录。本轮单独验证这两个原生包，两组均在 Windows TCC、Windows Clang 和 Debian 12 实际运行通过，在 Android ARM64 链接通过。下文的 13 组历史记录包括十组公共包、标准库和两组宿主测试。
 
 维护者可在 Windows x64 上用 Python 3.12 或更新版本和 SDK 自带的交叉工具链重建。首次按固定摘要获取上游源码，已有缓存可去掉 `--download`。构建产生候选锁，分发前应独立比对仓库锁，核对版本、许可和行为测试。以下命令不改动已安装的包。
 
@@ -320,6 +356,8 @@ python ide/tools/check_lsp_preprocessor.py
 重用同一份清单前要确认编译器和包清单未变。检查工具会拒绝不同 SDK 的清单，并检查所有锁定公开包的导入结果。每个 Clang 构建计划必须恰好包含测试组所需的包与传递依赖，逐一匹配来源、版本、ABI 和依赖边。`--isolate` 可重复指定包，附加独立临时工程的原生链接检查，避免组合导入掩盖缺少的依赖。该选项会重新运行矩阵。
 
 结果位于 `build/eco/gate/gate.json` 和 `dashboard.html`。需要 Linux 行为证据时，给 `tools/check_eco.py` 提供 `--linux-environment` 和 `--linux-runner`。后者放在命令末尾，接收可执行文件路径，转发目标输出和失败退出码。缺少运行器时跨目标只记 L3。候选包探测 `--probe candidate` 不可当作已安装范围。
+
+以下为第三、四轮的历史矩阵和导入清单。后续新增的包另列验收记录。
 
 | 环境 | 十个扩展测试组 | [标准库](../test/eco/stdlib.xl) | [默认目录与服务](../test/eco/app.xl) | [自定义宿主](../test/eco/host.xl) |
 | --- | --- | --- | --- | --- |

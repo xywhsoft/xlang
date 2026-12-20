@@ -170,6 +170,31 @@ class Packages(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "missing"):
                 make_lock(host, [pkg.name], sources)
 
+    def test_mobile_overlay_survives_group_update(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source, dest = Path(tmp, "source"), Path(tmp, "dest")
+            (source / "sample").mkdir(parents=True)
+            for item in SUPPORT:
+                (source / item).write_bytes(b"support")
+            write_lock(source / "sample" / MANIFEST, dict(name="sample", version="1", abiVersion="1", artifact={}))
+            lock = make_lock(source, ["sample"])
+            assemble(source, lock, dest)
+            overlay = dest / "mobile"
+            overlay.mkdir()
+            write_lock(overlay / MANIFEST, dict(name="mobile", version="1", abiVersion="1", artifact={}))
+            bridge = overlay / "bridge.c"
+            bridge.write_bytes(b"device")
+            assemble(source, lock, dest)
+            (source / "sample" / "extra.xl").write_bytes(b"updated")
+            updated = make_lock(source, ["sample"])
+            assemble(source, updated, dest, update=True)
+            self.assertEqual(bridge.read_bytes(), b"device")
+            self.assertEqual(make_lock(dest, ["sample"]), updated)
+            (dest / "unmanaged").mkdir()
+            with self.assertRaisesRegex(ValueError, "locally changed"):
+                assemble(source, updated, dest, update=True)
+            self.assertEqual(bridge.read_bytes(), b"device")
+
     def test_integer_abi(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp, "clock.c")
