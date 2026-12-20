@@ -7,13 +7,13 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'build/ext15/joint19win22/extlibs').Path
+$packages = (Resolve-Path 'build/ext15/joint19win23/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
 ```
 
-程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 14 个库的 134 个离线范例。
+程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 14 个库的 135 个离线范例。
 
 ```powershell
 python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-offline --jobs 2 --timeout 1200
@@ -35,7 +35,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 | 库与版本 | 范例 | 单独运行时的输入与预期 |
 | --- | --- | --- |
-| YAML 2.23.0 | [按区域选择服务](../lib/bindings/yaml/examples/region.xl) | 内置三地配置，只构造 west 的文档。 |
+| YAML 2.24.0 | [按区域选择服务](../lib/bindings/yaml/examples/region.xl) | 内置三地配置，只构造 west 的文档。 |
 | LevelDB 2.16.0 | [客户备注](../lib/bindings/kv_native/examples/optional_note.xl) | 将 `XLANG_KV_PATH` 指向未使用的路径。依次验证继承、隐藏、自定义、重置。 |
 | RocksDB 2.20.0 | [读取成本](../lib/bindings/kv_native/examples/read_cost.xl) | 另设全新的 `XLANG_KV_PATH`。在同一快照中分别读取十次，返回值合计为 330 和 80 字节。该指标不计磁盘实际读取量。 |
 | ImGui 2.11.0 | [预览窗口尺寸](../lib/bindings/imgui/examples/preview_size.xl) | 将初始宽度 493 对齐到 16 的倍数，按 16∶9 计算尺寸，输出 `Preview 480 x 270`。 |
@@ -52,7 +52,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | FreeType 2.21.0 | [标签排版](../lib/bindings/freetype/examples/label_spacing.xl) | 将 `XLANG_PFR_FIXTURE` 设为包内 `freetype/test/fixtures/spacing.pfr` 的绝对路径。字距调整让 AV 从 41 像素缩至 38 像素。 |
 | FreeType 2.21.0 | [内存预算](../lib/bindings/freetype/examples/font_budget.xl) | 将 `XLANG_FONT_FIXTURE` 设为包内 `freetype/resources/font_fixture.ttf`，在 4 MiB 预算内渲染标签并检查释放结果。 |
 | FreeType 2.21.0 | [价签字号](../lib/bindings/freetype/examples/price_label.xl) | 将 `XLANG_FONT_FIXTURE` 指向随包字体，测量四种字号的小写 x 高度。设置 `XLANG_FONT_REPORT=1` 可显示实际像素值。 |
-| YAML 2.23.0 | [分配任务](../lib/bindings/yaml/examples/workers.xl) | 使用内置配置，预读并统计 6 项任务，得到 3 个工作线程。 |
+| YAML 2.24.0 | [分配任务](../lib/bindings/yaml/examples/workers.xl) | 使用内置配置，预读并统计 6 项任务，得到 3 个工作线程。 |
 | LevelDB 2.16.0 | [初始化目录](../lib/bindings/kv_native/examples/start_catalog.xl) | 使用全新的 `XLANG_KV_PATH`。第一次建库写入版本 1，第二次尝试会保留原有数据。 |
 | LevelDB 2.16.0 | [商品价目表](../lib/bindings/kv_native/examples/price_table.xl) | 使用全新的 `XLANG_KV_PATH`，让两个读者共用缓存，查得牛奶 190 美分、茶叶 240 美分。 |
 | LevelDB 2.16.0 | [库存交接](../lib/bindings/kv_native/examples/stock_handoff.xl) | 将 `XLANG_KV_PATH` 指向新目录，检查两次开库的锁交接。设置 `XLANG_LEVELDB_REPORT=1` 可查看锁计数和文件操作。 |
@@ -66,18 +66,19 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | Jieba 2.10.0 | [重叠命中高亮](../lib/bindings/jieba/examples/highlights.xl) | 无需外部词典，输出“长江大桥 / 南京市 / 长江”。 |
 | Jieba 2.10.0 | [检索跟踪](../lib/bindings/jieba/examples/search_trace.xl) | 使用随包词典，比较 TF-IDF 和 TextRank 返回的“南京市”在第 0 和第 23 字节的两处命中。 |
 | Jieba 2.10.0 | [冷链词权重更新](../lib/bindings/jieba/examples/weight_update.xl) | 使用随包模型，拒绝包含错误数字的更新，再以科学计数法写入新权重。只更新内存副本。 |
-| YAML 2.23.0 | [检查端口配置](../lib/bindings/yaml/examples/lint_port.xl) | 在 `service.yml` 第 2 行第 7 列定位 `70000`。范例主动打印这条诊断，程序正常结束。 |
-| YAML 2.23.0 | [生成配置模板](../lib/bindings/yaml/examples/worker_config.xl) | 生成带中文说明的配置，工作线程数设为 3，重试间隔为 5 秒。 |
-| YAML 2.23.0 | [生成任务配置](../lib/bindings/yaml/examples/job_manifest.xl) | 把编号、环境变量和参数按文本写入，重新解析后仍保留前导零和方括号。 |
-| YAML 2.23.0 | [更新部署目标](../lib/bindings/yaml/examples/deploy_override.xl) | 分别更新版本标签和目标列表，读取第二个区域的完整路径。 |
-| YAML 2.23.0 | [共用重试策略](../lib/bindings/yaml/examples/share_retry.xl) | 让两个服务引用同一份配置，重新解析后各自读到 3 次尝试。 |
-| YAML 2.23.0 | [路由评审](../lib/bindings/yaml/examples/route_owners.xl) | 只给内存中的路由附加负责团队，确认写出的 YAML 未发生变化。 |
-| YAML 2.23.0 | [迁移配置](../lib/bindings/yaml/examples/migrate_config.xl) | 将端口字段改名并检查顺序，输出 /http/listenPort 8080。 |
-| YAML 2.23.0 | [请求头核对](../lib/bindings/yaml/examples/check_headers.xl) | 忽略两项请求头配置的大小写和键顺序，检出连接策略变化，输出 Connection changed to close。 |
-| YAML 2.23.0 | [冷链分拣](../lib/bindings/yaml/examples/dispatch_zone.xl) | 用地区和温层组成的复合键选取运输路线，核对冷链月台编号为 3。 |
-| YAML 2.23.0 | [清单检查](../lib/bindings/yaml/examples/manifest_audit.xl) | 根据完整标签校验任务列表，再用起止令牌定位到第 3 至第 7 行。 |
-| YAML 2.23.0 | [上线检查](../lib/bindings/yaml/examples/deploy_check.xl) | 在生产配置中检查调试开关，将违规值定位到第 3 行第 10 列。 |
-| YAML 2.23.0 | [工单标签](../lib/bindings/yaml/examples/ticket_buffer.xl) | 把工单节点写成紧凑 JSON，限制为 64 字节并读回核对产线和数量。 |
+| YAML 2.24.0 | [检查端口配置](../lib/bindings/yaml/examples/lint_port.xl) | 在 `service.yml` 第 2 行第 7 列定位 `70000`。范例主动打印这条诊断，程序正常结束。 |
+| YAML 2.24.0 | [生成配置模板](../lib/bindings/yaml/examples/worker_config.xl) | 生成带中文说明的配置，工作线程数设为 3，重试间隔为 5 秒。 |
+| YAML 2.24.0 | [生成任务配置](../lib/bindings/yaml/examples/job_manifest.xl) | 把编号、环境变量和参数按文本写入，重新解析后仍保留前导零和方括号。 |
+| YAML 2.24.0 | [更新部署目标](../lib/bindings/yaml/examples/deploy_override.xl) | 分别更新版本标签和目标列表，读取第二个区域的完整路径。 |
+| YAML 2.24.0 | [共用重试策略](../lib/bindings/yaml/examples/share_retry.xl) | 让两个服务引用同一份配置，重新解析后各自读到 3 次尝试。 |
+| YAML 2.24.0 | [路由评审](../lib/bindings/yaml/examples/route_owners.xl) | 只给内存中的路由附加负责团队，确认写出的 YAML 未发生变化。 |
+| YAML 2.24.0 | [迁移配置](../lib/bindings/yaml/examples/migrate_config.xl) | 将端口字段改名并检查顺序，输出 /http/listenPort 8080。 |
+| YAML 2.24.0 | [请求头核对](../lib/bindings/yaml/examples/check_headers.xl) | 忽略两项请求头配置的大小写和键顺序，检出连接策略变化，输出 Connection changed to close。 |
+| YAML 2.24.0 | [冷链分拣](../lib/bindings/yaml/examples/dispatch_zone.xl) | 用地区和温层组成的复合键选取运输路线，核对冷链月台编号为 3。 |
+| YAML 2.24.0 | [清单检查](../lib/bindings/yaml/examples/manifest_audit.xl) | 根据完整标签校验任务列表，再用起止令牌定位到第 3 至第 7 行。 |
+| YAML 2.24.0 | [上线检查](../lib/bindings/yaml/examples/deploy_check.xl) | 在生产配置中检查调试开关，将违规值定位到第 3 行第 10 列。 |
+| YAML 2.24.0 | [工单标签](../lib/bindings/yaml/examples/ticket_buffer.xl) | 把工单节点写成紧凑 JSON，限制为 64 字节并读回核对产线和数量。 |
+| YAML 2.24.0 | [订单日志](../lib/bindings/yaml/examples/record_log.xl) | 给两张订单加上 UTF-8 字节数前缀，跳过首条正文，读取发往苏州的 71 号订单。 |
 | GLAD 2.7.0 | [渲染模块预检](../lib/bindings/glad/examples/renderer_plan.xl) | 读取包内的命令和扩展，不创建窗口。设置 `XLANG_GLAD_REPORT=1` 可查看编译选项。 |
 | 独立 WebView 2.10.0 | [按重量报价](../lib/bindings/webview/examples/shipping_fee.xl) | 直接调用页面使用的 JSON 处理函数，核对续重边界和 1750 克包裹的 840 分运费。 |
 | MongoDB 2.18.0 | [分批读取 BSON](../lib/bindings/mongodb/examples/bson_batches.xl) | 在内存里把五条记录分成三批。 |
@@ -88,7 +89,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | MongoDB 2.18.0 | [结账策略](../lib/bindings/mongodb/examples/checkout_policy.xl) | 离线设置快照读、majority 写和 1500 毫秒提交预算，验证会话保留独立副本。 |
 | RabbitMQ 2.17.0 | [统计重试帧](../lib/bindings/rabbitmq/examples/header_batch.xl) | 逐帧解析本地输入，报告两个需要重试的路由及字节位置。 |
 | RabbitMQ 2.17.0 | [部署前检查](../lib/bindings/rabbitmq/examples/tls_preflight.xl) | 使用支持 TLS 的包，离线检查两个服务的虚拟主机和证书策略。 |
-| PostgreSQL 2.14.0 | [构造查询结果](../lib/bindings/postgresql/examples/result_construction.xl) | 本地构造结果集并核对字段和行数据，无需连接服务器。 |
+| PostgreSQL 2.15.0 | [构造查询结果](../lib/bindings/postgresql/examples/result_construction.xl) | 本地构造结果集并核对字段和行数据，无需连接服务器。 |
 | MySQL 2.12.0 | [标签批次预算](../lib/bindings/mysql/examples/label_payload.xl) | 用 utf8mb4 的最大宽度估算 4096 字节能存下 32 条标签，十六进制显示以零开头的标记。无需服务端。 |
 
 上表选取了常用入口。批量运行还包括其他离线范例，完整清单见[检查工具](../tools/check_extlib_examples.py)中的 `OFFLINE`。较早版本的候选目录只运行其中存在的范例。
@@ -98,7 +99,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | FreeType | 23 | 自动提示、字形、字体表、字距、轮廓、可变字体、SVG 和内存预算 |
 | LevelDB | 17 | 批量写入、快照、迭代器、后台任务、独立表和缓存 |
 | RocksDB | 20 | 列族、事务、合并记录、日结检查点、备份恢复、日志、后台任务和压缩过滤 |
-| YAML | 24 | 定长缓冲区、生成、解析、合并、改名、比较、别名、标签指令、行号、标注和诊断 |
+| YAML | 25 | 变长记录、定长缓冲区、生成、解析、合并、改名、比较、别名、标签指令、行号、标注和诊断 |
 | PDFio | 14 | 生成、调色板、图片与透明度、字体、合并、回调和审阅 |
 | Jieba | 9 | 模型权重回滚、分词、词典审核、索引、检索跟踪和高亮 |
 | ImGui | 9 | 多选列表、手柄输入回放、纯 CPU 界面帧、控件、尺寸约束、文本输入、本地剪贴板和商品目录 |
@@ -128,8 +129,9 @@ python "$packages/rabbitmq/test/update_peer.py" worker $xl run "$packages/rabbit
 | MySQL 2.12.0 | [整批到货](../lib/bindings/mysql/examples/bulk_stock.xl) | 配置 `XLANG_MYSQL_HOST`、`XLANG_MYSQL_PORT`、`XLANG_MYSQL_USER`、`XLANG_MYSQL_PASSWORD`，可选 `XLANG_MYSQL_SOCKET`。需在 mysql 库建 InnoDB 临时表的权限。写入前探测批量能力，失败时不重复导入。 |
 | MySQL 2.12.0 | [报价比较](../lib/bindings/mysql/examples/compare_offers.xl) | 在测试连接上用参数限制最高报价，定位末行核对入选上限 16，再通过书签回到备选供应商 West。只查询内联数据。 |
 | MySQL 2.12.0 | [运费报价](../lib/bindings/mysql/examples/freight_quote.xl) | 在测试连接上绑定目的地和包裹数，查询内联费率表，核对西区四件包裹运费为 19。 |
-| PostgreSQL 2.14.0 | [整单预留](../lib/bindings/postgresql/examples/transactions.xl) | 设置 `XLANG_PG_CONNINFO`，需可创建临时表。第二单缺货时验证前一项的扣减也已撤销。 |
-| PostgreSQL 2.14.0 | [收货汇总](../lib/bindings/postgresql/examples/receipts_csv.xl) | 设置 XLANG_PG_CONNINFO，需可创建临时表。用 COPY 导入分段 CSV 并导出汇总，核对两种商品共 11 件。 |
+| PostgreSQL 2.15.0 | [整单预留](../lib/bindings/postgresql/examples/transactions.xl) | 设置 `XLANG_PG_CONNINFO`，需可创建临时表。第二单缺货时验证前一项的扣减也已撤销。 |
+| PostgreSQL 2.15.0 | [收货汇总](../lib/bindings/postgresql/examples/receipts_csv.xl) | 设置 XLANG_PG_CONNINFO，需可创建临时表。用 COPY 导入分段 CSV 并导出汇总，核对两种商品共 11 件。 |
+| PostgreSQL 2.15.0 | [订单发货](../lib/bindings/postgresql/examples/dispatch_notice.xl) | 设置 `XLANG_PG_CONNINFO`，用两个连接订阅、发送并接收订单提交后的通知，无需建表。 |
 | RabbitMQ 2.17.0 | [队列健康检查](../lib/bindings/rabbitmq/examples/queue_health.xl) | 连接回环地址，配置 `XLANG_RABBIT_PORT`、`XLANG_RABBIT_USER` 和 `XLANG_RABBIT_PASSWORD`。指定 `XLANG_RABBIT_HEALTH_QUEUE` 时只在单独通道被动查询。留空时创建并删除临时队列。 |
 | RabbitMQ 2.17.0 | [连接交接](../lib/bindings/rabbitmq/examples/check_broker.xl) | 设置 XLANG_RABBIT_PORT。将本机的 TCP 连接交给 AMQP 读取器，核对频道 0 收到 connection.start。 |
 | ImGui 2.11.0 | [调色板](../lib/bindings/imgui/examples/palette.xl) | 需要 GLFW 和 OpenGL 3.3。默认核对三种布局和背景像素，设置 `XLANG_IMGUI_DEMO=1` 后可拖动右下角改变列数，单击颜色切换背景。 |
