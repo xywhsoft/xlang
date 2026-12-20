@@ -62,7 +62,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 582 个、Linux x64 有 580 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 590 个、Linux x64 有 588 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -83,7 +83,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | Jieba | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-jieba-idf-20261221.json) | 31 | 31 |
 | PDF | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-pdf-indexed-20261221.json) | 37 | 37 |
 | Sciter | [2.20.0](../dev/release-materials/provenance/extlib-api-parity-sciter-variables-20261219.json) | 58 | 58 |
-| 独立 WebView | [2.8.0](../dev/release-materials/provenance/extlib-api-parity-webview-native-close-20261220.json) | 19 | 19 |
+| 独立 WebView | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-webview-files-20261221.json) | 27 | 27 |
 | libusb | [2.19.0](../dev/release-materials/provenance/extlib-api-parity-libusb-isochronous-20261220.json) | 21 | 21 |
 
 运行 [`python tools/check_extlib_parity_progress.py`](../tools/check_extlib_parity_progress.py)
@@ -1042,6 +1042,16 @@ Windows x64 和 Linux x64 各通过 25 个静态检查、JIT 和独立 AOT 用�
 沿用 C API 常量。状态宏对应 `succeeded()` 和 `failed()`。
 绑定和调度持有各自闭包，原生排队回调保存标识。窗口销毁时清理注册和
 等待调度的闭包。解绑时正在执行的回调持有独立的调用期引用。
+
+### 独立 WebView 2.11.0 本地文件导航
+
+[出库手册](../lib/bindings/webview/examples/dispatch_manual.xl)在本地 HTML 中显示工位和三项检查。用 `fileUrl` 把本机绝对路径转换成 URL，`navigateFile` 和 `navigateFileStatus` 发起导航。测试使用带中文、空格、井号和字面量百分号的文件名，从内嵌页切换到文件页后收回页面内容和工位编号。
+
+[双端各 27 项验收](../dev/release-materials/provenance/extlib-api-parity-webview-files-20261221.json)覆盖真实页面导航，Windows 另跑原版运行库的 27 项。原版首次初始化失败，换用新的私有桌面和浏览器数据目录后通过，原因未确定。[接口检查](../tools/check_webview_api.py)核对 17 个公开 C 函数、21 个常量和 6 个版本字段。原生 `webview_return` 保留，托管回复采用关闭时可撤销的分派队列。未验收缺少 WebView2 的真实系统。
+
+Linux 精简测试镜像只有 MIME 源定义，四种本地文件导航组合均超时。仅在测试虚拟机内执行 `update-mime-database /usr/share/mime` 后，GIO 对 HTML 的识别由 `application/octet-stream` 变为 `text/html`。保持扩展和验收工具输入不变，重新验证了文件导航。
+
+本次验收还覆盖关闭时撤销待处理的回复、页面和宿主间的 JSON 值。这些用例在 2.11.0 的完整套件中运行，中间版本没有单独计入双平台验收。
 
 ### 独立 WebView 2.8.0 系统关闭和脚本注册期间的投递
 
