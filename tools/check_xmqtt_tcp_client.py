@@ -265,9 +265,17 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
                      "durable-contract" if durable else "contract")
     source, helpers, expected = cases[exported_case]
     exported = out / "export.xl"
-    source_text = source.read_text(encoding="utf-8").replace(
-        "func main(...) as int", 'export "exercise_mqtt" func run() as c_int').replace(
-        "    return 0\n", "    return c_int(0)\n")
+    # A failed native export also returns the zero-initialized C result.
+    # Require an explicit nonzero success token before starting retirement.
+    source_text = source.read_text(encoding="utf-8")
+    main = "func main(...) as int"
+    if source_text.count(main) != 1:
+        raise ValueError(f"{source} must declare one shared consumer entry")
+    before, body = source_text.split(main)
+    if body.count("    return 0\n") != 1:
+        raise ValueError(f"{source} needs one explicit success return")
+    source_text = (before + 'export "exercise_mqtt" func run() as c_int'
+                   + body.replace("    return 0\n", "    return c_int(1)\n"))
     if tls or websocket or server_tls:
         shutil.copy2(identity, out / identity.name)
         source_text = source_text.replace("../../../../examples/learn/stdlib/21-tls/", "./")
@@ -311,7 +319,9 @@ assert loaded()
 exercise = package.exercise_mqtt
 exercise.argtypes = []
 exercise.restype = ctypes.c_int
-assert exercise() == 0
+if exercise() != 1:
+    package.xl_script_print_uncaught()
+    raise RuntimeError("MQTT shared exercise failed before retirement")
 retire = package.xl_script_module_unit_checked
 retire.argtypes = []
 retire.restype = ctypes.c_int

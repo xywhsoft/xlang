@@ -4065,7 +4065,7 @@ XHTTP-Server 静态站点测试曾在回环请求成功后卡在 JIT 模块卸�
 
 [回执](../dev/release-materials/provenance/xrt-xmqtt-handoff-candidate-20261221.json)核对 228 个原生函数。227 个可从语言入口追踪，CompleteSessionReset 由上游等价转发到 CompleteSessionCommit。Windows 上 38 个程序及 1 项原生 ABI 检查共通过 77 次 JIT 和 114 次独立 AOT。Linux x64 QEMU 上两份新程序和原有消息转发范例通过 6 次 JIT、12 次独立 AOT。两平台的移交契约均在静态和动态链接下连续调用两次并卸载。
 
-另行检查旧服务端会话事务程序时，Windows 动态模块未通过回收检查。导出函数异常返回时也给出 0，诊断确认进入回收前就有错误。140 次带行号的运行中，23 次在等待关闭时与 Worker 同时读取计数器数组而失败。该批次保留失败记录。
+另行检查旧服务端会话事务程序时，Windows 动态模块未通过回收检查。导出函数异常返回时也给出 0，诊断确认进入回收前就有错误。140 次带行号的运行中，23 次在等待关闭时与 Worker 同时读取计数器数组而失败。该批次保留失败记录。后续[会话事务回归](../dev/release-materials/provenance/xrt-xmqtt-transactions-20261221.json)已通过。
 
 [性能对照](../lib/bindings/xmqtt/bench/handoff_workload.xl)仅测两份默认配置的初始化。预热后 128 次调用两侧均无 XRT 分配。Windows JIT 每次比 C 多约 0.44～0.47 微秒，独立 AOT 多约 1.08～1.09 微秒。握手、移交和通知开销仍需另外测量。
 
@@ -4078,3 +4078,11 @@ XHTTP-Server 静态站点测试曾在回环请求成功后卡在 JIT 模块卸�
 单元素数组已使用内联描述符。原来的故障注入测试仍要求它在投影时申请堆内存，首次重跑在订阅测试失败。现在[普通命令](../lib/bindings/xredis/test/client_allocations.xl)和[订阅命令](../lib/bindings/xredis/test/subscriber_allocations.xl)先用九个参数验证进原生调用前的失败，再从零预算开始验证单参数命令在原生受理阶段的回滚。两端的 JIT 和独立程序均通过这两个用例。
 
 Windows 的托管集群对照使用 9 对进程和每轮 128 次预热调用。同步、异步和查询状态的 XRT 分配中位数与 C 相同，创建客户端每次多约 10 次分配、20 微秒。该结果限于本机对照环境。
+
+## 2026-12-21 XMQTT 会话事务回归
+
+原[事务测试](../lib/bindings/xmqtt/test/server_session_hooks_contract.xl)把 14 个原子计数器放在同一个数组中。获取元素仍会访问数组本身，可能和工作线程的回调冲突。先把两个用于等待的计数器取出后，160 次对照都能完成。现在用两个独立原子计数器等待关闭与遗嘱发布，另外用原子位图验证全部 14 种回调。
+
+[共享模块检查](../tools/check_xmqtt_tcp_client.py)要求导出函数显式返回 1。调用失败时立即打印语言层错误，避免误报为模块回收失败。
+
+[回执](../dev/release-materials/provenance/xrt-xmqtt-transactions-20261221.json)记录 Windows 38 个程序和一次 ABI 拒绝检查，共 77 次 JIT、114 次独立 AOT。会话事务模块再按静态和动态链接各运行 100 个独立进程，全部成功卸载。Linux x64 QEMU 通过两种链接方式的 JIT、10 次独立程序运行和 10 次模块卸载。首次 Linux 检查因宿主和模块的输出缓冲顺序不同失败，复验同时要求退出成功、两行内容及出现次数完全匹配。此次变更限于测试与验收工具。

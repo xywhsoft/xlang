@@ -1,0 +1,142 @@
+{
+  "packages": [
+    "xmqtt"
+  ],
+  "status": "candidate",
+  "revision": "68c06d543ba4a255ca9e7e2e27d712ed1070fc2b",
+  "sdkSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+  "runtimeProofSha256": "bc6d086f3d871b2a0e9d620f1913d70639afecc0b0489905b85be1eb243939c6",
+  "sourceSha256": {
+    "lib/bindings/xmqtt/test/server_session_hooks_contract.xl": "9eb0103a17a146e85ddec39b111ff1f9f47524b5aae3cdf444bccc12bcfbfcab",
+    "tools/check_xmqtt_tcp_client.py": "8f9986573881d43293fea067285444762e3e1436b062c0e0fa5a4ea070f686b8"
+  },
+  "evidenceRoot": "build/xrt25/mqtt21",
+  "runtimeEvidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61",
+  "baselineSha256": "bc79e099d99e694ec9aa5425405996d79fe8bc2299611b311ec38ffa658a9394",
+  "windows": {
+    "toolchain": {
+      "xl.exe": "d4e5ab758d4aa000f2558753c0ac4f1b97e753c610039130cc4676f69692c33b",
+      "xl.dll": "88bf275488d7e5209548d6f9322c37ab3251f0ad5cf580d7381f9667cbcc162d",
+      "xlc.dll": "d892813ad78fa9dc11f78b62bf7b9a1ca9fa6736776e02c9ac3b53d43eac4d9f"
+    },
+    "providers": {
+      "xmqtt_native.dll": "a326977cd49bf3fc55cee7339da96541227be413b5cefa9fcf79873b67d81e1b",
+      "libxmqtt_native.a": "9706d5bbf60bf39dd4224cd51fc9b1336d5e3e657a2604f14083e270c9945301"
+    },
+    "programs": 38,
+    "hostAbiRejection": 1,
+    "jit": 77,
+    "standalone": 114,
+    "shared": {
+      "static": {
+        "artifactSha256": "8d10e45752617400d9bd748707e362e25c3e33bfe65216e32a0a07dbbf9cd08e",
+        "inputsSha256": "489839aeee48195433e539d513e400dbdfffcba454721f9fd5e81af80bed56db",
+        "imports": [
+          "msvcrt.dll",
+          "ucrtbase.dll",
+          "ws2_32.dll",
+          "kernel32.dll",
+          "IPHLPAPI.dll"
+        ],
+        "stdout": "xmqtt reset, compact commit and online transactions passed\nMQTT TCP shared artifact physically unloaded"
+      },
+      "dynamic": {
+        "artifactSha256": "c5ba2947f5960593d5074c8d18d15644db7b1011b82669edbe3b64bd367e6c74",
+        "inputsSha256": "306fc3457bba96c3828bfbb458edabfd0f2d0acdf4b454cf391aefbed0cd63da",
+        "imports": [
+          "msvcrt.dll",
+          "xmqtt_native.dll",
+          "ucrtbase.dll",
+          "ws2_32.dll",
+          "kernel32.dll",
+          "IPHLPAPI.dll",
+          "SHELL32.dll"
+        ],
+        "stdout": "xmqtt reset, compact commit and online transactions passed\nMQTT TCP shared artifact physically unloaded"
+      }
+    },
+    "capture": {
+      "static": 80,
+      "dynamic": 80,
+      "unloads": 160,
+      "scope": "control only: cache the two counters before concurrent callbacks"
+    },
+    "atomic2": {
+      "static": 100,
+      "dynamic": 100,
+      "unloads": 200,
+      "scope": "new observer and host, one process per module"
+    }
+  },
+  "changes": [
+    "Use separate atomic counters for live waits and one atomic bitmask for operation coverage.",
+    "Require exercise_mqtt to return 1 before retirement."
+  ],
+  "linuxQemu": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "6cd1ad1bc7aa211633c3cbc7def45cf4bc4cdcb1272c0ceb01f4b5475111d11f",
+      "libxl.so": "daf1fbb66dd2fdda5e611ff478a9ccf4be8f02a1d85c2526b1a6a3bf2a65e327"
+    },
+    "providers": {
+      "static": "bd5d8bbd1da115d1fa76f34001999b2a7107f9a4add83fea9bb7a9e72cb64446",
+      "shared": "5e7fae483eed5e976f9c445e6d0f7fed973fd8f2a7bf2ab7368b5562bd8a89b1"
+    },
+    "jit": 2,
+    "standalone": 10,
+    "unloads": 10,
+    "aot": {
+      "static": {
+        "imageSha256": "b6c351714ffbd8e9e3d7eb823b58b2f3f777939d447512d0526ad8d45ad4d4c9",
+        "inputsSha256": "450456def6520334a04b1012b6730c728d88a322a56f25da093c8a44e0f9245f"
+      },
+      "dynamic": {
+        "imageSha256": "dced893b8bee80957d07b92e8e1bbdc363604b18aaf4fc4369ee11637c18c976",
+        "inputsSha256": "99cca2674d77c4e66e8eb3d982f60791b565a5c69f574e8ce971a623a2b0f8a5"
+      }
+    },
+    "shared": {
+      "static": {
+        "imageSha256": "70090a0335c15dbf7acf85627c9df77ed6917dc027bfc6246556e5f51a063fd8",
+        "inputsSha256": "11ff28b6fa0e507e660a877ddec8243d03ed498a2c7c0f8417038469b6996e35"
+      },
+      "dynamic": {
+        "imageSha256": "bcb71436b45f8f83def0ca9733c77ba7af93199e33f3bc154de8053bb539fa17",
+        "inputsSha256": "8b0360c2d39a4d51bef71054c0c2f62e186ac8a3c6e36f0bf4b3a60c6741e211"
+      }
+    },
+    "redisSourceRecheck": "e8f4000b77a098483486ff6daae3e8be2f2f4f39f0406dfca25f9d9dd3786aae",
+    "previousAttempt": "Guest 66 compared buffered stdout in a fixed order. Guest 68 requires both distinct lines in either order and a successful exit."
+  },
+  "evidenceSha256": {
+    "s66-paths.json": "8f74e21b3a39963addf1561dc9e1b20923638a1135ad7263071aa7ad9731e897",
+    "verify62.py": "8165b2f263d1a2c9c3e461c0d330b4a308672382cc8c6f8f835cefee695f3f2a",
+    "win4-full2.log": "be5106ff298b023616d8fab14a65a4f65facd2fddffdf254b2fb22938685f2bf"
+  },
+  "runtimeEvidenceSha256": {
+    "guest66/vm.log": "a84bc0fe2131ae03db7b4eeadc7e40a163aa91dea060ada387fa3abfaf4178e1",
+    "guest68/boot.py": "4d605217530aec746d3bc38390b85566f09285c9252f6ef81d45aab09cdcd53a",
+    "guest68/image.py": "47f0f00492ae3be05c55a4662d0a1fb15a5d19d291885797f8d17a798f4e869d",
+    "guest68/qualify.py": "fc1417f0c44f49e8f06ee89a6e4fad693606d1606c5d005cfe383bdbd6aec54e",
+    "guest68/vm.log": "aa5b7305d683746dc0c2ff7f47b035454e3cf7bcc40aa5c490331e30094ee915",
+    "mqtt/win4/atomic2/export.xl": "a8270fea4d00f7ffdec92befee4ddadce622fca7b9e9a359bde7e389a38f764d",
+    "mqtt/win4/atomic2/host.py": "ad2cf8e273379961a7aaf2cd46260a8fce173894baa0f0651e4631585308c84b",
+    "mqtt/win4/atomic2/shared-dynamic/inputs.json": "df78d275085888ecacf5433f88a416f609bea987c5defa63c86ef9259265a757",
+    "mqtt/win4/atomic2/shared-static/inputs.json": "e8d397717eb61046193b6b0a7e68ceab2aac789ed2626345922e1e21eb4413e9",
+    "mqtt/win4/atomic2.log": "83c38419f9e3e79236fe797e43f54b54ead55e1d6d8992618bef5f936f29d147",
+    "mqtt/win4/capture.log": "13f734409664343d55284ebfc2f9a97a8d2a7943a12ceb5816c328da307e5fab",
+    "mqtt/win4/full2/checks.json": "f81541aa05a7695d923b0ff460ec6d536dc42df6f3fe4444621fe1e0339f8580",
+    "mqtt/win4/full2/export.xl": "a8270fea4d00f7ffdec92befee4ddadce622fca7b9e9a359bde7e389a38f764d",
+    "mqtt/win4/full2/host.py": "ad2cf8e273379961a7aaf2cd46260a8fce173894baa0f0651e4631585308c84b",
+    "mqtt/win4/stage/build.json": "29d995f46a9789f8640d843a65e6f3384c203ce3550518886aeb377990caf9c7",
+    "mqtt/win4/stress3.py": "6dd08f3ffd5f1e793f76922b037ed1dcc6c642a4bdb6420f20aed280534348f4"
+  },
+  "xlFiles": {
+    "xmqtt": {
+      "examples": 19,
+      "test": 57,
+      "bench": 27,
+      "src": 20
+    }
+  }
+}

@@ -196,7 +196,11 @@ func compactCommit(NetEngine engine)
 end
 
 class Transactions
-    array<AtomicInt32> counts = []
+    // Workers can report different operations at the same time. Avoid
+    // indexing a shared array, even when its elements are atomic handles.
+    AtomicInt32 observed = AtomicInt32()
+    AtomicInt32 closed = AtomicInt32()
+    AtomicInt32 published = AtomicInt32()
     Transfer ingress = Transfer()
     uint64 receiverHigh = 0
     uint64 receiverLow = 0
@@ -255,7 +259,14 @@ func submitTransaction(Transactions evidence, xmqtt.ServerSessionRequest request
     auto fields = request.transactionInfo()
     auto id = request.copyClientId()
     assert op.HasTransaction and fields.Version == xmqtt.XMQTT_VERSION_5
-    evidence.counts[int(op.Operation) - 1].fetchAdd(1)
+    int index = int(op.Operation) - 1
+    assert index >= 0 and index < 14
+    evidence.observed.fetchOr(1 << index)
+    if op.Operation == xmqtt.XMQTT_SERVER_SESSION_CLOSE then
+        evidence.closed.fetchAdd(1)
+    elseif op.Operation == xmqtt.XMQTT_SERVER_SESSION_PUBLISH_WILL then
+        evidence.published.fetchAdd(1)
+    end
     if op.Operation == xmqtt.XMQTT_SERVER_SESSION_START or op.Operation == xmqtt.XMQTT_SERVER_SESSION_RESUME then
         auto key = fields.Key
         assert key.High != uint64(0) or key.Low != uint64(0)
@@ -413,9 +424,6 @@ end
 
 func online(NetEngine engine)
     auto evidence = Transactions()
-    for i in range(14)
-        evidence.counts.append(AtomicInt32())
-    end
     auto broker = installOnline(engine, evidence)
     auto address = listen(broker)
     auto receiver = begin(address, b"receiver", true, c_uint(60), b"cancel", b"unused")
@@ -428,7 +436,7 @@ func online(NetEngine engine)
     receiver.send(b"\xa2\x0b\x00\x02\x00\x00\x06sample")
     checkAck(receiver, c_uchar(0xb0), c_uchar(2))
     receiver.send(b"\xe0\x00")
-    waitFor(evidence.counts[int(xmqtt.XMQTT_SERVER_SESSION_CLOSE) - 1], 1)
+    waitFor(evidence.closed, 1)
     uint64 disconnected = time.monotonic() + uint64(10000)
     while broker.info().OfflineSessions == 0 and time.monotonic() < disconnected
         time.sleep(1)
@@ -443,7 +451,7 @@ func online(NetEngine engine)
     auto willer = begin(address, b"willer", true, c_uint(60), b"status", b"online")
     connack(willer, false, c_uchar(0))
     willer.close()
-    waitFor(evidence.counts[int(xmqtt.XMQTT_SERVER_SESSION_PUBLISH_WILL) - 1], 1)
+    waitFor(evidence.published, 1)
     auto observer = begin(address, b"observer", true, c_uint(0))
     connack(observer, false, c_uchar(0))
     observer.send(b"\x82\x0c\x00\x03\x00\x00\x06status\x01")
@@ -452,8 +460,9 @@ func online(NetEngine engine)
     sendAck(observer, xmqtt.XMQTT_PACKET_PUBACK, recovered)
     observer.close()
     close(broker)
+    int observed = int(evidence.observed.load())
     for i in range(14)
-        assert evidence.counts[i].load() >= 1, "missing online operation " + string(i + 1)
+        assert (observed & (1 << int(i))) != 0, "missing online operation " + string(i + 1)
     end
 end
 
