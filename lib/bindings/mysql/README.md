@@ -2,6 +2,21 @@
 
 使用 [MariaDB Connector/C](https://mariadb.com/docs/connectors/mariadb-connector-c) 连接 MySQL。连接默认使用 `utf8mb4`。一个连接同一时刻只允许一个调用。首次打开连接时，绑定会串行初始化 Connector/C。
 
+## 异步分步查询
+
+[可发货数量](examples/async_warehouse.xl)用两个异步连接分别查询库存与预留数量。
+两条连接各自提交请求并启动读取，轮流处理事件，最后计算可发货数量 42。
+
+1. 调用 `AsyncConnection.sendQuery(sql)`。只要 `pending()` 为真，就继续用
+   `wait` 或 `pollEvents` 和 `resume` 驱动当前操作。
+2. 发送完成后检查 `errorCode()`。成功后 `awaitingReply()` 为真，即使当前已无待处理的事件，
+   这条连接仍由原查询占用。不能再次发送、执行预处理语句或开始正常关闭。
+3. 调用 `readQueryResult(buffered=true)` 后再次驱动事件。缓冲读取完成后用
+   `takeResult()` 取回结果。传入 `false` 时用已有的流式接口逐行读取或丢弃剩余行。
+   有额外结果集时继续执行 `nextResult()`。
+4. 读取启动前的分配失败会保留待读响应，可以再次调用 `readQueryResult()`。
+   若决定放弃整个连接，`close()` 会中断未完成的 I/O，不能据此判断服务端操作是否已经执行。
+
 ## 分开发送查询和读取结果
 
 [汇总两个仓库的库存](examples/warehouse_totals.xl)在两条连接上各发送一次查询，再反向读取。

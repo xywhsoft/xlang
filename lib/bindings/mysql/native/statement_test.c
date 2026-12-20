@@ -526,6 +526,43 @@ static void check_hex_string(void)
     assert(live == before);
 }
 
+static void test_async_split(void)
+{
+    size_t initial = live;
+    MysqlAsync *a = open_async();
+    assert(a);
+    wait_async(a);
+    size_t baseline = live;
+    char sql[] = "SELECT 17 UNION ALL SELECT 23";
+    assert(!xl_mysql_async_start(a, ASYNC_READ_REPLY, NULL, 0, 0));
+    fail_after = 1;
+    assert(xl_mysql_async_start(a, ASYNC_SEND, sql, sizeof(sql) - 1, 0) == -1);
+    assert(!fail_after && !xl_mysql_async_awaiting_reply(a) && live == baseline);
+    assert(xl_mysql_async_start(a, ASYNC_SEND, sql, sizeof(sql) - 1, 0) == 1);
+    memset(sql, 'z', sizeof(sql) - 1);
+    wait_async(a);
+    assert(xl_mysql_async_awaiting_reply(a) && !xl_mysql_async_take(a));
+    assert(!async_idle(a) && !xl_mysql_async_start(a, ASYNC_PING, NULL, 0, 0));
+    assert(!xl_mysql_async_start(a, ASYNC_END, NULL, 0, 0));
+    fail_after = 1;
+    assert(xl_mysql_async_start(a, ASYNC_READ_REPLY, NULL, 0, 0) == -1);
+    assert(!fail_after && xl_mysql_async_awaiting_reply(a) && live == baseline);
+    assert(xl_mysql_async_start(a, ASYNC_READ_REPLY, NULL, 0, 0) == 1);
+    wait_async(a);
+    assert(!xl_mysql_async_awaiting_reply(a));
+    MysqlQuery *q = xl_mysql_async_take(a);
+    assert(q && xl_mysql_next(q) && xl_mysql_length(q, 0) == 2);
+    xl_mysql_dispose(q);
+    assert(async_idle(a) && live == baseline);
+    const char discard[] = "SELECT 31";
+    assert(xl_mysql_async_start(a, ASYNC_SEND, discard, sizeof(discard) - 1, 0) == 1);
+    wait_async(a);
+    assert(xl_mysql_async_awaiting_reply(a));
+    xl_mysql_async_destroy(a);
+    assert(live == initial);
+    puts("MySQL async split retry and close ok");
+}
+
 static void test_split_query(void *db)
 {
     const char select_rows[] = "SELECT 1 UNION ALL SELECT 2";
@@ -606,6 +643,7 @@ int main(int argc, char **argv)
     assert(argc == 1 || bulk_only);
     test_reset_and_statistics(db);
     test_direct(db);
+    test_async_split();
     test_split_query(db);
     if (!bulk_only) test_catalog(db);
     test_bulk(db, bulk_only);

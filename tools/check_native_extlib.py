@@ -417,6 +417,10 @@ def main():
             cases.update({'test/charsets.xl': 'MySQL character sets ok',
                           'test/session_info.xl': 'MySQL session info ok',
                           'examples/label_payload.xl': '32 labels, 128 bytes each, marker 00E7AC94'})
+        if 'test/async_pending.xl' in metadata['coverage']['tests']:
+            cases.update({'test/async_pending.xl': 'MySQL asynchronous split query ok',
+                          'test/async_pending_close.xl': 'MySQL asynchronous pending close ok',
+                          'examples/async_warehouse.xl': 'Ready to dispatch 42'})
         if 'test/pending_query.xl' in metadata['coverage']['tests']:
             cases.update({'test/pending_query.xl': 'MySQL split query ok',
                           'test/pending_lifetime.xl': 'MySQL pending lifetime ok',
@@ -443,6 +447,8 @@ def main():
                 cases['test/prepared_rows_groups.xl'] = 'MySQL prepared cursor groups ok'
             if 'test/rows.xl' in metadata['coverage']['tests']:
                 cases['test/multiple.xl'] = 'MySQL multiple result sets ok'
+            if 'test/async_pending_groups.xl' in metadata['coverage']['tests']:
+                cases['test/async_pending_groups.xl'] = 'MySQL asynchronous split groups ok'
             if 'test/pending_groups.xl' in metadata['coverage']['tests']:
                 cases['test/pending_groups.xl'] = 'MySQL pending result groups ok'
             if 'test/async.xl' in metadata['coverage']['tests']:
@@ -454,8 +460,10 @@ def main():
     if args.mysql_pending_only:
         if 'test/pending_query.xl' not in cases:
             parser.error('The package has no split query cases')
-        cases = {key: cases[key] for key in ('test/pending_query.xl', 'test/pending_lifetime.xl',
-                                             'examples/warehouse_totals.xl')}
+        selected = ['test/pending_query.xl', 'test/pending_lifetime.xl', 'examples/warehouse_totals.xl']
+        if 'test/async_pending.xl' in cases:
+            selected.extend(('test/async_pending.xl', 'test/async_pending_close.xl', 'examples/async_warehouse.xl'))
+        cases = {key: cases[key] for key in selected}
     if args.mysql_direct_only:
         if not direct_cases:
             parser.error('The package has no MySQL direct cases')

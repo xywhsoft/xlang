@@ -16,7 +16,8 @@ typedef enum {
     ASYNC_STMT_STORE, ASYNC_STMT_NEXT, ASYNC_STMT_FETCH, ASYNC_STMT_FREE,
     ASYNC_STMT_BATCH,
     /* Keep the opcodes for existing AOT clients unchanged. */
-    ASYNC_RESET_CONNECTION = 24, ASYNC_STATISTICS = 25
+    ASYNC_RESET_CONNECTION = 24, ASYNC_STATISTICS = 25,
+    ASYNC_SEND = 26, ASYNC_READ_REPLY = 27
 } MysqlAsyncOp;
 
 typedef struct {
@@ -36,6 +37,7 @@ typedef struct {
     MysqlQuery status;
     MysqlQuery *result;
     int more;
+    int awaiting_reply;
     MysqlStatement *statement;
     MysqlBatchBinding batch;
     unsigned parameter;
@@ -92,6 +94,12 @@ static int async_call(MysqlAsync *a, int events)
     case ASYNC_CHARSET:
         return events ? mysql_set_character_set_cont(&a->rc, c, events)
                       : mysql_set_character_set_start(&a->rc, c, a->input ? a->input : "utf8mb4");
+    case ASYNC_SEND:
+        return events ? mysql_send_query_cont(&a->rc, c, events)
+                      : mysql_send_query_start(&a->rc, c, a->input, a->length);
+    case ASYNC_READ_REPLY:
+        return events ? mysql_read_query_result_cont(&a->flag, c, events)
+                      : mysql_read_query_result_start(&a->flag, c);
     case ASYNC_QUERY:
         return events ? mysql_real_query_cont(&a->rc, c, events)
                       : mysql_real_query_start(&a->rc, c, a->input, a->length);
@@ -186,6 +194,9 @@ static void async_drive(MysqlAsync *a, int events)
             if (a->result) text_error(a->result, c);
             a->more = 0;
             if (a->op == ASYNC_CONNECT || a->op == ASYNC_STORE || mysql_get_socket(c) == (my_socket)-1) a->ready = 0;
+        } else if (a->op == ASYNC_SEND) {
+            // The wire remains reserved even when no socket events are pending.
+            a->awaiting_reply = 1;
         } else if (a->result) {
             MysqlQuery *q = a->result;
             if (a->op != ASYNC_STORE && mysql_field_count(c)) {
@@ -253,6 +264,7 @@ API void *xl_mysql_async_open(const char *host, unsigned int port, const char *u
 API int xl_mysql_async_start(void *handle, int command, const char *text, size_t length, int enabled)
 {
     MysqlAsync *a = handle;
+    if (!!a->awaiting_reply != (command == ASYNC_READ_REPLY)) return 0;
     if (command == ASYNC_FETCH || command == ASYNC_DISCARD) {
         MysqlQuery *q = a->result;
         if (!a->ready || a->events || !q || q->buffered || !q->rows ||
@@ -267,7 +279,8 @@ API int xl_mysql_async_start(void *handle, int command, const char *text, size_t
     }
     if (!a->ready || a->events || a->result || (command != ASYNC_END && !!a->more != (command == ASYNC_NEXT)))
         return 0;
-    if (command == ASYNC_QUERY || command == ASYNC_DATABASE || command == ASYNC_CHARSET) {
+    if (command == ASYNC_QUERY || command == ASYNC_SEND ||
+        command == ASYNC_DATABASE || command == ASYNC_CHARSET) {
         if (length > ULONG_MAX) return -2;
         a->input = async_copy(text, length);
         if (!a->input) return -1;
@@ -279,17 +292,18 @@ API int xl_mysql_async_start(void *handle, int command, const char *text, size_t
         free(a->statistics);
         a->statistics = NULL;
         a->statistics_input = NULL;
-    } else if (command < ASYNC_NEXT || command > ASYNC_END) {
+    } else if (command != ASYNC_READ_REPLY && (command < ASYNC_NEXT || command > ASYNC_END)) {
         return 0;
     }
-    if (command == ASYNC_QUERY || command == ASYNC_NEXT) {
+    if (command == ASYNC_QUERY || command == ASYNC_NEXT || command == ASYNC_READ_REPLY) {
         a->result = calloc(1, sizeof(*a->result));
         if (!a->result) {
             async_release_args(a);
             return -1;
         }
         a->result->buffered = !enabled;
-        if (command == ASYNC_QUERY) a->prepared_result = 0;
+        if (command == ASYNC_READ_REPLY) a->awaiting_reply = 0;
+        if (command != ASYNC_NEXT) a->prepared_result = 0;
         if (a->prepared_result) command = ASYNC_STMT_NEXT;
     }
     memset(&a->status, 0, sizeof(a->status));
@@ -337,6 +351,7 @@ API int xl_mysql_async_row(void *handle, int consume)
 API const char *xl_mysql_async_statistics(void *handle) { return ((MysqlAsync *)handle)->statistics; }
 API void *xl_mysql_async_status(void *handle) { return &((MysqlAsync *)handle)->status; }
 API int xl_mysql_async_ready(void *handle) { return ((MysqlAsync *)handle)->ready; }
+API int xl_mysql_async_awaiting_reply(void *handle) { return ((MysqlAsync *)handle)->awaiting_reply; }
 API int xl_mysql_async_more(void *handle) { return ((MysqlAsync *)handle)->more; }
 API int xl_mysql_async_events(void *handle) { return ((MysqlAsync *)handle)->events; }
 
@@ -410,8 +425,8 @@ API void xl_mysql_async_destroy(void *handle)
 {
     MysqlAsync *a = handle;
     if (!a) return;
-    if (a->events || (a->result && !a->result->buffered && a->result->rows)) {
-        // Abandon unread streaming rows without synchronously draining the wire.
+    if (a->events || a->awaiting_reply || (a->result && !a->result->buffered && a->result->rows)) {
+        // Abandon unread replies and streams without synchronously draining the wire.
         my_socket fd = mysql_get_socket(a->client);
         if (fd != (my_socket)-1) shutdown(fd, 2);
     }

@@ -1,0 +1,58 @@
+import mysql
+
+func connectDb() as mysql.AsyncConnection
+    return mysql.connectStart(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func finish(mysql.AsyncConnection db)
+    while db.pending()
+        assert db.pollSocket() >= 0 and db.timeoutMs() >= -1
+        int events = db.pollEvents(250)
+        if events != 0 then db.resume(events) end
+    end
+    if db.errorCode() != 0 then throw RuntimeError db.errorMessage() end
+end
+
+func main(...)
+    auto db = connectDb()
+    try
+        finish(db)
+        db.sendQuery("CALL xl_mysql_fixture.two_sets(41)")
+        finish(db)
+        db.readQueryResult()
+        finish(db)
+        auto first = db.takeResult()
+        assert (first.cell(0, 0) ?? b"") == b"41" and db.moreResults()
+        db.nextResult(false)
+        finish(db)
+        db.fetchRow()
+        finish(db)
+        auto row = db.takeRow()
+        assert (row.values[0] ?? b"") == b"42"
+        db.discardRows()
+        finish(db)
+        assert db.takeResult().ok() and db.moreResults()
+        db.nextResult()
+        finish(db)
+        assert db.takeResult().ok() and not db.moreResults()
+        db.sendQuery("CALL xl_mysql_fixture.late_error()")
+        finish(db)
+        db.readQueryResult()
+        finish(db)
+        assert db.takeResult().ok() and db.moreResults()
+        db.nextResult()
+        while db.pending()
+            db.wait()
+        end
+        auto failure = db.takeResult()
+        assert failure.errorCode == 1644 and failure.sqlState == "45000"
+        assert not db.moreResults() and not db.awaitingReply()
+        db.ping()
+        finish(db)
+        println("MySQL asynchronous split groups ok")
+    finally
+        db.close()
+    end
+end

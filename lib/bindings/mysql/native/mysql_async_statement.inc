@@ -11,7 +11,7 @@ typedef struct {
 
 static int async_idle(const MysqlAsync *a)
 {
-    return a->ready && !a->events && !a->result && !a->more;
+    return a->ready && !a->events && !a->result && !a->more && !a->awaiting_reply;
 }
 
 static MysqlStatement **async_find(MysqlAsync *a, const char *name)

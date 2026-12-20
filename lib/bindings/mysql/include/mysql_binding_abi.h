@@ -20,6 +20,7 @@ int xl_mysql_async_statement_start(void *connection, int command, const char *da
 int xl_mysql_reset_connection(void *connection);
 const char *xl_mysql_statistics(void *connection);
 const char *xl_mysql_async_statistics(void *connection);
+int xl_mysql_async_awaiting_reply(void *connection);
 int xl_mysql_async_start(void *connection, int command, const char *text, size_t length, int enabled);
 int xl_mysql_track(void *connection, int kind, int first, void **data, size_t *length);
 void *xl_mysql_statement_rows(void *connection, void *statement);

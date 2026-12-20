@@ -1,0 +1,80 @@
+import mysql
+
+func connectDb() as mysql.AsyncConnection
+    return mysql.connectStart(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func finish(mysql.AsyncConnection db)
+    while db.pending()
+        assert db.pollSocket() >= 0 and db.timeoutMs() >= -1
+        int events = db.pollEvents(250)
+        if events != 0 then db.resume(events) end
+    end
+    if db.errorCode() != 0 then throw RuntimeError db.errorMessage() end
+end
+
+func main(...)
+    auto db = connectDb()
+    try
+        finish(db)
+        assert not db.awaitingReply()
+        bool empty = false
+        try
+            db.readQueryResult()
+        catch RuntimeError err
+            empty = true
+        end
+        assert empty
+        db.prepare("SELECT 17")
+        finish(db)
+        db.sendQuery("SELECT X'410042' AS payload, NULL AS missing UNION ALL SELECT 'C', 'D'")
+        finish(db)
+        assert db.awaitingReply() and not db.pending() and not db.moreResults()
+        bool blocked = false
+        try
+            db.execute()
+        catch RuntimeError err
+            blocked = true
+        end
+        assert blocked
+        blocked = false
+        try
+            db.ping()
+        catch RuntimeError err
+            blocked = true
+        end
+        assert blocked and db.awaitingReply()
+        db.readQueryResult(false)
+        finish(db)
+        assert not db.awaitingReply() and db.streaming()
+        assert db.streamFields()[0].name == "payload"
+        db.fetchRow()
+        finish(db)
+        auto first = db.takeRow()
+        assert (first.values[0] ?? b"") == b"A\0B" and first.values[1] == null
+        db.discardRows()
+        finish(db)
+        assert db.takeResult().ok()
+        db.execute()
+        finish(db)
+        assert (db.takeResult().cell(0, 0) ?? b"") == b"17"
+        db.closeStatement()
+        finish(db)
+        db.sendQuery("SELECT FROM")
+        finish(db)
+        db.readQueryResult()
+        while db.pending()
+            db.wait()
+        end
+        auto failure = db.takeResult()
+        assert failure.errorCode == 1064 and failure.sqlState == "42000"
+        assert db.errorCode() == 1064 and not db.awaitingReply()
+        db.ping()
+        finish(db)
+        println("MySQL asynchronous split query ok")
+    finally
+        db.close()
+    end
+end

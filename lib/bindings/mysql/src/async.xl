@@ -14,6 +14,7 @@ extern "xl_mysql_async_stream" @no_raise func _asyncStream(point connection) as 
 extern "xl_mysql_async_row" @no_raise func _asyncRow(point connection, c_int consume) as c_int
 extern "xl_mysql_async_status" @no_raise func _asyncStatus(point connection) as point
 extern "xl_mysql_async_ready" @no_raise func _asyncReady(point connection) as c_int
+extern "xl_mysql_async_awaiting_reply" @header("mysql_binding_abi.h") @no_raise func _asyncAwaitingReply(point connection) as c_int
 extern "xl_mysql_async_more" @no_raise func _asyncMore(point connection) as c_int
 extern "xl_mysql_async_events" @no_raise func _asyncEvents(point connection) as c_int
 extern "xl_mysql_async_socket" @no_raise func _asyncSocket(point connection) as int64
@@ -115,6 +116,19 @@ export class AsyncConnection
     func setCharacterSet(string charset)
         _text(charset)
         self.start(2, charset)
+    end
+
+    func sendQuery(string sql)
+        _text(sql)
+        self.start(26, sql)
+    end
+
+    func awaitingReply() as bool
+        return _asyncAwaitingReply(self.checked()) != 0
+    end
+
+    func readQueryResult(bool buffered=true)
+        self.start(27, "", not buffered)
     end
 
     func query(string sql, bool buffered = true)
