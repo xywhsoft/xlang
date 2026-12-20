@@ -1,5 +1,6 @@
 /* A real finalizer starts independently leased work before the next snapshot. */
-#include "release/win_x64/include/xruntime_decl.h"
+#include "src/common/xl6_xrt.h"
+#include "src/runtime/xl6_thread_exit.h"
 #include "src/runtime/xl6_static_module.h"
 #include "src/runtime/xl6_ownership_domains.h"
 #include "src/runtime/xl6_code_lease.h"
@@ -9,6 +10,19 @@
 
 static XL6_StaticModule* module;
 static xvalue* root;
+static XL6_CodeActivityV1 lateActivity;
+static bool enterLate;
+
+/* Exercise the admission race deterministically. The driver has checked for
+ * active code, but has not frozen the new ownership snapshot yet. */
+static bool enterDuringDrain(void)
+{
+    if(enterLate){
+        enterLate=false;
+        xl6CodeActivityEnterV1(&lateActivity,xl6StaticModuleOwnerV1(module));
+    }
+    return true;
+}
 static XL6_CodeLease* workerLease;
 static xthread* worker;
 static xatomic32 started,releaseWorker;
@@ -55,6 +69,10 @@ static void cycle(XL6_OwnershipCatalog* catalog)
     const XL6_ClassRuntimeV2* classes=xl6ClassRuntimeV2Get();root=classes->Create(xl6StaticModuleOwnerV1(module),finalize);assert(root);
     xvalue* links=xl6StackCreateV1(STACK_ARGS);assert(links && xrtValueObjectSetNew(root,XRT_STR_LITERAL("links"),links));
     assert(classes->CommitTake(root)==root && xl6StackPushV1(links,STACK_ARGS,&root));
+    enterLate=true;
+    XL6_StaticModuleResultV1 pending=xl6StaticModuleDrainForV1(module,0);
+    assert(!enterLate && !pending.ready && pending.ok && !finalized && !finished && !xrtGetError());
+    xl6CodeActivityLeaveV1(&lateActivity);
     XL6_StaticModuleResultV1 result={false,true};double deadline=xrtTimer()+5;
     while(!xrtAtomic32Load(&started,XMEMORY_ACQUIRE)){
         result=xl6StaticModuleRetireV1(module);
@@ -85,6 +103,7 @@ static void cycle(XL6_OwnershipCatalog* catalog)
 }
 int main(void)
 {
+    assert(xl6ThreadExitRegisterViewsV1(enterDuringDrain));
     assert(xrtMemDebugEnable(true));const XL6_OwnershipDomainV1* domains[]={xl6OwnershipDomainClassV1Get(),xl6OwnershipDomainCodeLeaseV1Get(),xl6OwnershipDomainSequenceV1Get()};
     XL6_OwnershipCatalog* catalog=xl6OwnershipCatalogCreateV1(domains,3);assert(catalog);
     for(unsigned round=0;round<64;++round)cycle(catalog);

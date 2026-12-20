@@ -612,7 +612,7 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/runtime/xl6_native_scalar_convert.c",D(R(FOREIGN_ERROR)),{"XRUNTIME_MODULE_RUNTIME_CONVERT"}},
     {"src/runtime/xl6_value_native_scalar_convert.c",D(R(NATIVE_SCALAR_CONVERT),R(FOREIGN_ERROR)),{"XRT_MODULE_VALUE"}},
     {"src/runtime/xl6_integer_convert.c",D(R(INTEGER_TEXT_CONVERT)),{"XRUNTIME_MODULE_RUNTIME_CONVERT","XRT_MODULE_VALUE"}},
-    {"src/runtime/xl6_static_module.c",D(R(CODE_LEASE),R(OWNERSHIP_PLAN),R(FOREIGN_ERROR)),
+    {"src/runtime/xl6_static_module.c",D(R(CODE_LEASE),R(OWNERSHIP_PLAN),R(FOREIGN_ERROR),R(THREAD_EXIT)),
         {"XRT_MODULE_MUTEX","XRT_MODULE_VALUE_GRAPH"}},
     {"src/runtime/xl6_ownership_catalog.c",D(R(FOREIGN_ERROR)),{"XRT_MODULE_VALUE_GRAPH","XRT_MODULE_VALUE_CONTAINER"}},
     {"src/runtime/xl6_ownership_domain_code_lease.c",D(R(OWNERSHIP_CATALOG),R(CODE_LEASE)),{NULL}},
@@ -1158,7 +1158,7 @@ _Static_assert(sizeof(xl6ArtifactComponents)/sizeof(xl6ArtifactComponents[0]) ==
 #include "src/compile/xl6_typed_async.inc"
 #undef XL6_TYPED_ASYNC_OBJECT
 static const XL6_ArtifactRuntimeComponent xl6TypedAsyncStatic={"src/runtime/xl6_static_module.c",
-    D(R(CODE_LEASE),R(OWNERSHIP_PLAN),R(FOREIGN_ERROR)),{"XRT_MODULE_MUTEX"}};
+    D(R(CODE_LEASE),R(OWNERSHIP_PLAN),R(FOREIGN_ERROR),R(THREAD_EXIT)),{"XRT_MODULE_MUTEX"}};
 static const XL6_ArtifactRuntimeComponent xl6TypedAsyncCapture={"src/runtime/xl6_capture_v2.c",
     D(R(CAPTURE),R(FOREIGN_ERROR)),{NULL}};
 static const XL6_ArtifactRuntimeComponent xl6TypedGeneratorCapture={"src/runtime/xl6_capture.c",
@@ -1891,7 +1891,10 @@ int xl6ArtifactPrepareEmission(const XL6_IrModule* module, XL6_ArtifactEntryAbi 
     }
     plan->entry=entry;
     if(entry==XL6_ARTIFACT_ENTRY_EXECUTABLE_V1){
+        /* An owned native view may defer its last close beyond main even
+         * without globals or closures. Its code lease needs host retirement. */
         bool graph=typedAsync || module->exportCount!=0 || xl6ArtifactRuntimeSetHas(&plan->components,R(CODE_FINALIZER)) ||
+            xl6ArtifactRuntimeSetHas(&plan->components,R(FOREIGN_VIEW)) ||
             xl6ArtifactRuntimeSetHas(&plan->components,R(CLOSURE)) ||
             xl6ArtifactRuntimeSetHas(&plan->components,R(CELL)) ||
             module->abi.readBoundaryAbi!=XL6_IR_MODULE_READ_BOUNDARY_NONE;

@@ -22,6 +22,7 @@
 #include "src/runtime/xl6_sync.h"
 #include "src/runtime/xl6_sync_admission.h"
 #include "src/runtime/xl6_thread.h"
+#include "src/runtime/xl6_thread_exit.h"
 #include "src/runtime/xl6_thread_admission.h"
 #include "src/runtime/xl6_array_admission.h"
 #include "src/runtime/xl6_concurrent_queue.h"
@@ -3916,6 +3917,19 @@ XL6_CLI_API XL_RuntimeDrainResult xlRuntimeDrainRetiringReportV1(long long milli
         bool reentry=(xl__collectingRetirements && xl__collectingRetirementsThread==caller) ||
             (xl__ownershipDriverRunning && xl__ownershipDriverThread==caller);
         if(!active){
+            /* A retryable foreign close may still pin the image after
+             * the last language safe point. Drive one creator-thread pass
+             * per explicit host turn. Do not run user cleanup under the
+             * API mutex or allow lease drops to unload the callback code. */
+            if(xl__retiringModules){
+                xl__ownershipDriverRunning=1;xl__ownershipDriverThread=caller;
+                xlApiUnlock();
+                if(!xl6ThreadDrainViewsV1()){
+                    xl6ErrorScopeCaptureFailure(&scope);recovery=true;
+                }
+                xlApiLock();
+                xl__ownershipDriverThread=0;xl__ownershipDriverRunning=0;
+            }
             /* Observe an earlier no-diagnostic failure before a successful
              * retry can finish and free that module's physical record. */
             for(XL_Module* module=xl__retiringModules;module && !scope.failed;module=module->retirementNext)

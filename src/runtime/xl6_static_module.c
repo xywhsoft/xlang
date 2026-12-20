@@ -5,6 +5,7 @@
 #define XRT_MODULE_VALUE_GRAPH
 #include "src/common/xl6_xrt.h"
 #include "xl6_static_module.h"
+#include "xl6_thread_exit.h"
 #include "xl6_code_lease.h"
 #include "xl6_ownership_scope.h"
 #include "src/api/xl_foreign_error.h"
@@ -320,6 +321,12 @@ static XL6_StaticModuleResultV1 staticRetire(XL6_StaticModule* module,bool* bloc
     xl6_error_scope scope={0};bool begun=xl6ErrorScopeBegin(&scope);
     if(begun){
         if(module->phase==STATIC_START){
+            /* A deferred close can own the last external code lease. Give
+             * its creator one turn before graph discovery, outside freeze
+             * and under the existing non-reentrant retirement boundary. */
+            if(!xl6ThreadDrainViewsV1()){
+                module->blocked=true;xl6ErrorScopeCaptureFailure(&scope);goto end;
+            }
             XL6_OwnershipPlanResult status=module->finalization
                 ? xl6OwnershipPlanTryCreateV8(xl6StaticModuleOwnershipV1(module),staticProbe,staticDiscover,staticFinalization,true,module,module->boundary,&module->plan)
                 : module->probe

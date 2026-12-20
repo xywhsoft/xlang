@@ -12,5 +12,7 @@
 typedef bool (*XL6_ThreadLocalExitV1)(void);
 XL6_THREAD_EXIT_PRIVATE bool xl6ThreadExitRegisterLocalV1(XL6_ThreadLocalExitV1);
 XL6_THREAD_EXIT_PRIVATE bool xl6ThreadExitRegisterViewsV1(XL6_ThreadLocalExitV1);
+/* One bounded pass for the current host thread. Leaves thread locals intact. */
+XL6_THREAD_EXIT_PRIVATE bool xl6ThreadDrainViewsV1(void);
 XL6_THREAD_EXIT_PRIVATE bool xl6ThreadExitCurrentV1(void);
 #endif

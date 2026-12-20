@@ -22,8 +22,10 @@ def main():
     pinned.update((Path(__file__).resolve(),Path(sys.executable).resolve(),Path(cc),Path(inspect),helper,host,native))
     inputs=[dict(Path=str(path),Sha256=sha(path)) for path in sorted(pinned)]
     out.mkdir(parents=True);relocated=out/'relocated';relocated.mkdir();rows=[];prefixes=[]
+    sdk=root/'release'/('win_x64' if windows else 'linux_x64')
+    if not (sdk/'include').is_dir():sdk=root/'release'
     flags=['-std=c11','-Wall','-Wextra','-Werror','-DXL_STATIC_EMBED','-I'+str(root),
-        '-I'+str(root/'release'),'-I'+str(root/'release/include'),
+        '-I'+str(sdk),'-I'+str(sdk/'include'),
         '-I'+str(root/'lib/xruntime'),'-I'+str(root/'lib/xrt')]
     libraries=['-lws2_32','-liphlpapi','-lshell32','-lole32','-ladvapi32'] if windows else ['-pthread','-ldl','-lm']
     if not windows:flags+=['-D_GNU_SOURCE']
@@ -50,8 +52,9 @@ def main():
         run('producer.build',[cc,*flags,'-O0',helper,*objects,*links,'-o',producer])
         prefix=out/'selected';run('producer.run',[producer,prefix])
         plan=json.loads((out/'selected.plan.json').read_text());report['Plan']=plan
-        required={'src/runtime/xl6_static_module.c','src/runtime/xl6_code_lease.c',
-            'src/runtime/xl6_code_finalizer.c','src/runtime/xl6_ownership_plan.c',
+        required={'src/runtime/xl6_static_module.c','src/runtime/xl6_thread_exit.c','src/runtime/xl6_code_lease.c',
+            'src/runtime/xl6_foreign_context.c','src/runtime/xl6_foreign_callback_scope.c',
+    'src/runtime/xl6_callback_failure.c','src/runtime/xl6_code_finalizer.c','src/runtime/xl6_ownership_plan.c',
             'src/runtime/xl6_sequence.c','src/runtime/xl6_stack.c','src/api/xl_foreign_error.c',
             'src/runtime/xl6_ownership_catalog.c','src/runtime/xl6_ownership_domain_code_lease.c',
             'src/runtime/xl6_ownership_domain_class.c','src/runtime/xl6_ownership_domain_sequence.c'}
@@ -69,6 +72,7 @@ def main():
             assert deps and not {item.decode().lower() for item in deps}&{'xl.dll','xlc.dll','libxl.so','libxlc.so'}
             if not windows:assert b'(RPATH)' not in data and b'(RUNPATH)' not in data
             report.setdefault('IndependentProducts',[]).append(dict(Path=str(independent),Dependencies=[item.decode() for item in deps]))
+            assert b'deferred close released external lease' in run(opt+'.deferred',[independent,'--deferred'],relocated)
             for mode in range(26):
                 data=run(opt+'.mode'+str(mode),[independent,str(mode)],relocated)
                 assert b'once-only destructor, checked recovery balanced' in data

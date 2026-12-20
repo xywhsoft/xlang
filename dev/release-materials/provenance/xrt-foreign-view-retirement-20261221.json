@@ -1,0 +1,208 @@
+{
+  "scope": "Candidate host and executable retirement for deferred foreign views. Windows x64 and Linux x64 QEMU. No release installation.",
+  "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+  "root": "C:\\Users\\Administrator\\AppData\\Local\\xlang-dev-materials\\xrt25\\ssh19",
+  "beforeEntrySelection": {
+    "toolchain": {
+      "xl.exe": "861fa287cfb5dcad561d5df5884ca963e5bea26bcbbfa56aeb6c262de0e9b0d0",
+      "xlc.dll": "538c142d348dfaae24cb17642404fad71ce551a5a3614c32765b96c7ddae6d29",
+      "xl.dll": "26bf0555bb66e64014007ba8a5ff740f16f090e97af67e90cc884daa88563fed"
+    },
+    "implementation": {
+      "src/runtime/xl6_thread_exit.c": "a8a459547bfcc68849f5e780653a4b252c592649a4fc772d7c6852e9ce49a724",
+      "src/runtime/xl6_thread_exit.h": "1377be73dbdf3ecd8768c7641bc62253ba07a7b08fe11ad39db5339c5feb8c51",
+      "src/runtime/xl6_static_module.c": "dea6f09dc05165c238b786554449050da67ec33d3de6069f24590512f8109153",
+      "src/compile/xl6_compile_unit.c": "8c833080f14ef4fdf99d0fd8a1e5218682ecbfb5a77bbf2e514ed2699c5b5bc3",
+      "src/compile/xl6_artifact_runtime_symbols.inc": "5d0dd0ed180776312eeb4479ac17b6092cf2c8d090ce6cac245eff089b9b176f",
+      "src/api/xl_api.c": "0164f93bd6c49fdb325f22c87119300c3d31bdc2ce24039ed90c4a54fef62e6a"
+    },
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "linux": {
+      "toolchain": [
+        "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+        "78c0372f299e0e88daf0e0911d2a41a9eea5457aa12d49b677dd3269b0fdddf5",
+        "1e010a54278ed054af2f918976283d4629f70927d8fc5cbdb7ae6aa904ef0988"
+      ]
+    },
+    "windows": {
+      "worker": 28,
+      "contexts": 12,
+      "captures": 18,
+      "factories": 34
+    },
+    "foundation": {
+      "phases": 80,
+      "controls": [
+        "missing-view-retry",
+        "missing-root-pin",
+        "lost-lease-count",
+        "lost-finalizer",
+        "reopen-closed",
+        "lost-null-failure",
+        "early-globals",
+        "active-scope-refusal",
+        "sticky-failure-early-return"
+      ]
+    },
+    "selected": {
+      "units": 15,
+      "profiles": [
+        "O0",
+        "O2"
+      ],
+      "modes": 26,
+      "oomPrefixes": 51,
+      "sticky": 34,
+      "retryBeforeFinalizer": 8,
+      "retryAfterFinalizer": 8,
+      "lateReleaseAtTurn": 7,
+      "recursiveDrainRejected": true
+    }
+  },
+  "beforeFix": {
+    "jitTimeoutSeconds": 7,
+    "standaloneReturnedWithoutMarker": true,
+    "toolchain": {
+      "xl.exe": "861fa287cfb5dcad561d5df5884ca963e5bea26bcbbfa56aeb6c262de0e9b0d0",
+      "xlc.dll": "6cb532853beac3c1e21a581d062d8e676069f1855644ddafcbe4f065551c9b41",
+      "xl.dll": "3c90488b0d6da4f0daac0b4221ef9f79eb141c40e81fff1ee8fcb279c83b8681"
+    }
+  },
+  "afterEntrySelection": {
+    "toolchain": {
+      "xl.exe": "861fa287cfb5dcad561d5df5884ca963e5bea26bcbbfa56aeb6c262de0e9b0d0",
+      "xlc.dll": "3f634e28dece840870ee86e443f845cd6a1ee83787ed74bec06f3f1e016e58b6",
+      "xl.dll": "00c7ee9c7941085cadce211920a3844adf2c835cd5cf2c8ff2b1158084f2e575"
+    },
+    "implementation": {
+      "src/runtime/xl6_thread_exit.c": "a8a459547bfcc68849f5e780653a4b252c592649a4fc772d7c6852e9ce49a724",
+      "src/runtime/xl6_thread_exit.h": "1377be73dbdf3ecd8768c7641bc62253ba07a7b08fe11ad39db5339c5feb8c51",
+      "src/runtime/xl6_static_module.c": "dea6f09dc05165c238b786554449050da67ec33d3de6069f24590512f8109153",
+      "src/compile/xl6_compile_unit.c": "533749c73365d6a0c5d0b77d5d309d5c71b95885fd2ca67358f00f2a7071be97",
+      "src/compile/xl6_artifact_runtime_symbols.inc": "5d0dd0ed180776312eeb4479ac17b6092cf2c8d090ce6cac245eff089b9b176f",
+      "src/api/xl_api.c": "0164f93bd6c49fdb325f22c87119300c3d31bdc2ce24039ed90c4a54fef62e6a"
+    },
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "selected": {
+      "units": 15,
+      "profiles": [
+        "O0",
+        "O2"
+      ],
+      "modes": 26,
+      "oomPrefixes": 51,
+      "sticky": 34,
+      "retryBeforeFinalizer": 8,
+      "retryAfterFinalizer": 8,
+      "lateReleaseAtTurn": 7,
+      "recursiveDrainRejected": true
+    },
+    "windows": {
+      "viewChecks": 31,
+      "retriedAtExit": 32,
+      "busyFailureReturned": true,
+      "httpSmoke": {
+        "open_site_index": "cebf70f384974a9ec302e7bf6fd7dd4b36cafe30fab4efa01e60ab9edfef3ce1",
+        "serve_static_site": "c7b2ac5f34e161b2f4a1c975e1d07a9dcc4122fafb627bb3c5c0e7b962cd71fd",
+        "site_contract": "9111349951f7fa2a8d0eb1686dbc23fd23cf0bc150010356fed404b14e5340d7",
+        "site_lifetime": "62e57aed3dbb052244dc4fa072cc9ee369cff232501ba988ed3890b421cb4791"
+      },
+      "jit": 4,
+      "standalone": 4,
+      "repetitions": 32
+    },
+    "linux": {
+      "toolchain": [
+        "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+        "e32e34679c60b46e294727e88d950dc855536ed3f268b22122e732ac51f5d617",
+        "0d54f68237d994934e06b5bdb4a91ace36e73bb1ad58de9b955ae9ecf86c2e5f"
+      ],
+      "jit": 3,
+      "standalone": 3,
+      "repetitions": 9,
+      "busyFailureReturned": true
+    }
+  },
+  "sourceSha256": {
+    "src/runtime/xl6_thread_exit.c": "a8a459547bfcc68849f5e780653a4b252c592649a4fc772d7c6852e9ce49a724",
+    "src/runtime/xl6_thread_exit.h": "1377be73dbdf3ecd8768c7641bc62253ba07a7b08fe11ad39db5339c5feb8c51",
+    "src/runtime/xl6_static_module.c": "dea6f09dc05165c238b786554449050da67ec33d3de6069f24590512f8109153",
+    "src/compile/xl6_compile_unit.c": "533749c73365d6a0c5d0b77d5d309d5c71b95885fd2ca67358f00f2a7071be97",
+    "src/compile/xl6_artifact_runtime_symbols.inc": "5d0dd0ed180776312eeb4479ac17b6092cf2c8d090ce6cac245eff089b9b176f",
+    "src/api/xl_api.c": "410aacc750004c4f156be019508060793e74002700843ae4559a4fecedd33fe0",
+    "test/support/static_module_quiescence.c": "2f3e9c12ca0c92807f3b9c8c6a6065c0fca581a0f4428fe3e030b202900a0902",
+    "test/cases/stdlib_static_module_native_host.c": "6c92a4bc35299a5e0c525953541e48562477428df18a440ac1cac929b8bc8592",
+    "tools/check_stdlib_static_module.py": "cfcddd8da32788ad2b8b26e346cfa36098729837311dfa987f867b7480752bc1",
+    "tools/check_stdlib_static_module_artifact.py": "b249f53a4af0bfad1ba851451c2a0b85bf8111467ef2a4980b87237e80e31a85",
+    "test/cases/cli_retry_close.xl": "a83c6f46c184138baf78e3f104a9e79bdd6de9875031e6219a97c5649870cc2c",
+    "test/cases/cli_retry_close.h": "0b8cf81a9276fd60a2d299f22b5f7b25f4d729d92da30d8e5af4d0030ea31578",
+    "tools/check_foreign_views.py": "eda2af4d048161c6bac629a588c7f29c45824b7488dc4f3514ab63803109cd1c"
+  },
+  "evidenceSha256": {
+    "core56/captures/results.json": "3f3eab2e5bafef39e706dcec7e5b844b932de56f46f0862cfa7a9437594e152a",
+    "core56/contexts/results.json": "0e1fd4ece8745f92eb15a568d53e9d4cdc6d9e5cc2ae6c1202799fa305d8ec0c",
+    "core56/controls/baseline-build.json": "72a9521dace3b88a8d014ded2652d6d6533d8f0b645622eb1282a59cf3e6082b",
+    "core56/controls/baseline-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "core56/controls/baseline-jit.json": "fb6f67b76acd120a45f26b2ebc10a7a3effca914ea26ea0a285308eff55a9506",
+    "core56/controls/baseline-jit.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "core56/controls/baseline-standalone.json": "14a037ec3e81d1e406fd1f8b8d2b876ddf246a6ad938e30bf9439bb6cbc9d8b9",
+    "core56/controls/baseline-standalone.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "core56/cross.log": "db43378a93569c8150f9ef90729b463b77dad63e5815289ace616909cd45eeda",
+    "core56/diag/new.log": "d5cd5682129f12ef064c820e1471bc05cbf59d2ad1bb854a34e41b2bdc9c450d",
+    "core56/diag/old.log": "d5cd5682129f12ef064c820e1471bc05cbf59d2ad1bb854a34e41b2bdc9c450d",
+    "core56/factories/results.json": "e488f84a5d28ce027de4659945dcd839a65b25d082743f9e6dc92525a0f38dab",
+    "core56/guest56/boot.py": "4d605217530aec746d3bc38390b85566f09285c9252f6ef81d45aab09cdcd53a",
+    "core56/guest56/image.py": "a0af41e5dec2328dd3825ae832d9fbe531334a090f86e99035bbd1de0a65e021",
+    "core56/guest56/qualify.py": "01810f747a6ec5aff333d1d92248d0da95ccb3b165b8fa803237c7453af1bf0e",
+    "core56/guest56/vm.log": "3683dd0c1e0d9c999c185a5e77ebc124f4ad294d3e6a4eada673cea64a8e3273",
+    "core56/link.log": "bd8c759e2f84817874808d3c0051d9266985b116000148f21d9d8a79334db93b",
+    "core56/pre.log": "1586b02a8f61c3b9c43ee67be297022d16b6e4ecafd67adad00f41e10efa15c3",
+    "core56/prepare2.log": "4b5286c20a0a51de736356fc3590249d6b1f5414e67a67fd20547feeb93f2534",
+    "core56/runtime.log": "520a84123a32fd1a0590b6b0260290d52e0b29460305b1df308d5c45879028f8",
+    "core56/selected/O0run.log": "8c0b843f67bf4022431fed44dec01ed08b885dd7011ad3508c21dba7f4bb4cf2",
+    "core56/selected/O2run.log": "8c0b843f67bf4022431fed44dec01ed08b885dd7011ad3508c21dba7f4bb4cf2",
+    "core56/selected/relocated/O0.exe": "94f28a70b4d799ea9d765f70da3e0432c2d41ae4cac241fec896c70ba869cafa",
+    "core56/selected/relocated/O2.exe": "4199293aa6be6b800c9337e882bded2c1a4ecd3cbb64184648d7611e1922ecd1",
+    "core56/selected/selected.plan.json": "32bf95e48a2408c2b5e894bc092c845496892faed32f5d26f4e9798e6ade4eb2",
+    "core56/static6/results.json": "d1370a39b2e8ab3ab6667d1305bf44c540c0a00f5f85c03b8d82b7c3b8cf384c",
+    "core56/vfs2-runtime.log": "88931967285202e16faa36ce464dc225cfbd9bc33c37d4ab416728f99544e610",
+    "core56/vfs2-xlc.log": "ac4b887473183f6e1db027a9bdf6e60f1aba767a67800c96586688d5490eab7c",
+    "core56/worker/results.json": "2649b8e5b74687c27c7fff31341319d4fca7f91f350515cb03ce67643e9c4bd7",
+    "core57/controls/after-build.json": "a3802ba31f2d6fe8867dfe3c99b19160963b5d1659babaee48eaa8e0105a914a",
+    "core57/controls/after-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "core57/controls/after-jit.json": "7c4614e60a373d0dfde9de13485452ecdac90a034615cdc7e83cf056f76f7624",
+    "core57/controls/after-jit.log": "ddb9edd2008a2b24ffc0789e833bba4d812815dee978d9b646b34827697394d1",
+    "core57/controls/after-standalone.json": "2d521894ffeaec437faadba742ee928b0ac04a7bd20b6bc137531156d9c22edf",
+    "core57/controls/after-standalone.log": "ddb9edd2008a2b24ffc0789e833bba4d812815dee978d9b646b34827697394d1",
+    "core57/controls/busy-error.json": "1da35d1aace8b1c86821039fa1048ce298fdfa1c4a75c6e083dcaabd940151f6",
+    "core57/controls/busy-error.log": "11186e7b3374392c29f5069b4de95b69f3a6251147fc18c8104fa301c2232ddc",
+    "core57/cross.log": "32085be22aa0c3166017c4db769b9f5b160e1bd7c16843d3431f0eded3bfaa5b",
+    "core57/guest57/boot.py": "4d605217530aec746d3bc38390b85566f09285c9252f6ef81d45aab09cdcd53a",
+    "core57/guest57/image.py": "a5e3c621ba0649984573d71b6d8dfb703e03b33d7a79f0ac9a735fb201d11270",
+    "core57/guest57/qualify.py": "9d20e15664491f1da36c05c43ced28a08d52fa3b3b5be1a20b68345fd08ebdba",
+    "core57/guest57/vm.log": "03af1015929099e302ae5a0b99cbd6c53497a6efd0064a94ff4a1b011a33f21a",
+    "core57/link.log": "0fb4dabac5a0f83c2fba7ed573d67938e4928bb71042be6d04f57cfbba65c17c",
+    "core57/pre.log": "1586b02a8f61c3b9c43ee67be297022d16b6e4ecafd67adad00f41e10efa15c3",
+    "core57/prepare.log": "5840c9e22a77d71945f24f6668851b05e55546da87054ea8fc6279791c0c5953",
+    "core57/retry/results.json": "f723f63c9a4a307cc7b99247268a9802008b44c766fe78cc5c19eb9221211d9d",
+    "core57/runtime.log": "520a84123a32fd1a0590b6b0260290d52e0b29460305b1df308d5c45879028f8",
+    "core57/selected/O0run.log": "8c0b843f67bf4022431fed44dec01ed08b885dd7011ad3508c21dba7f4bb4cf2",
+    "core57/selected/O2run.log": "8c0b843f67bf4022431fed44dec01ed08b885dd7011ad3508c21dba7f4bb4cf2",
+    "core57/selected/relocated/O0.exe": "94f28a70b4d799ea9d765f70da3e0432c2d41ae4cac241fec896c70ba869cafa",
+    "core57/selected/relocated/O2.exe": "4199293aa6be6b800c9337e882bded2c1a4ecd3cbb64184648d7611e1922ecd1",
+    "core57/selected/selected.plan.json": "32bf95e48a2408c2b5e894bc092c845496892faed32f5d26f4e9798e6ade4eb2",
+    "core57/site-smoke/open_site_index/report.json": "55a7e16454467d80033e4151dfe264052a2fde6e457c011e8783d521e0ab4ffb",
+    "core57/site-smoke/serve_static_site/report.json": "4dc777f8fca5849c92827dd2bc0452ff59207c9983ff3c792c3d7b0d202a5d0d",
+    "core57/site-smoke/site_contract/report.json": "3a8c3b4d99c7b0f085f6798dc9e6a9a20f80d7b8ebe1862cc13d6ee7bdd8102d",
+    "core57/site-smoke/site_lifetime/report.json": "40571f99a2ea405e526e9e2807b8cf8f0bdda1e6de765d78cfcecf08bbacb355",
+    "core57/vfs2-runtime.log": "c2d9aa3eddf1847678161b16888b3518429aed1c43a1da9aca45fa5c3f4c76c9",
+    "core57/vfs2-xlc.log": "e6b0c2ff8c2313d3dcc4268911baa125fa7a1a2ae09fbbed76156bd46c52845d"
+  },
+  "notes": [
+    "The two isolated toolchains are based on the prior a0423366 Core and worker-cleanup snapshot. The working-tree xl_api.c also contains later preprocessor option handling outside retirement. Kept that code intact. The isolated host tests exclude those separate option changes.",
+    "The first host drives view release on explicit retirement turns. A minimal standalone ticket exposed that direct-entry executables could still return before releasing their view. The second build adds executable graph selection for foreign views. The first and second builds differ in xl6_compile_unit.c only among runtime sources. Windows is incremental GCC O2 plus regenerated TCC objects and VFS. Linux x86_64 is a cross build linked and executed in QEMU.",
+    "The two static module fixtures cover bounded turns, sticky errors, late activity, no replay and a finalizer spawning an external worker. The 51 allocation prefixes include one no-hit terminal case. The producer from the private build verifies the selected 15-source closure at O0 and O2, without claiming a public source-driver certification.",
+    "The worker, context, capture and factory runs use the original worker-check script. The final 31-row run includes the updated CLI fixture. Only the terminal runs contribute to passing counts. Negative and exploratory logs remain outside version control.",
+    "The HTTP smoke sources were staged in build/xrt25/server20/mount. The first Linux delayed-close probe uses an instrumented variant in server20/delayed. No installation or remote publication."
+  ]
+}

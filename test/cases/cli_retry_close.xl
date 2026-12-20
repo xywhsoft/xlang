@@ -1,0 +1,13 @@
+extern "struct RetryClose*" class Ticket @header("test/cases/cli_retry_close.h") @lifetime("owned") @policy("retryClosePolicy")
+    native point handle
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "retryCreate" @header("test/cases/cli_retry_close.h") @no_raise @c_result("owned_view") @factory(0,0,rollback) func createTicket() as Ticket
+extern "retryRollback" @header("test/cases/cli_retry_close.h") @no_raise func rollback(Ticket ticket)
+
+func main(...) as int
+    auto ticket = createTicket()
+    ticket.close()
+    return 0
+end

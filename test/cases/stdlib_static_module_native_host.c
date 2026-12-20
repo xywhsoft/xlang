@@ -1,4 +1,5 @@
 #include "src/runtime/xl6_static_module.h"
+#include "src/runtime/xl6_thread_exit.h"
 #include "src/runtime/xl6_ownership_domains.h"
 #include "src/runtime/xl6_code_lease.h"
 #include "src/runtime/xl6_sequence.h"
@@ -163,6 +164,7 @@ static void run(unsigned mode)
     assert(before.InvalidFreeCount==after.InvalidFreeCount && before.DoubleFreeCount==after.DoubleFreeCount && before.UseAfterFreeCount==after.UseAfterFreeCount);
     printf("static module mode=%u actual class/Stack cycle, fields intact, once-only destructor, checked recovery balanced\n",mode);
 }
+static size_t retryable[2],reported;
 static bool oom(size_t point)
 {
     finalized=finished=preflightCalls=finishBusy=0;
@@ -175,9 +177,19 @@ static bool oom(size_t point)
         result=xl6StaticModuleRetireV1(module);hit=xrtMemDebugFailTriggered();
     }
     xrtMemDebugFailClear();
-    assert(hit ? !result.ok : result.ok);xrtClearError();
+    /* FinalizeStep snapshot errors preserve the accepted plan. They must
+     * return BUSY without poisoning semantic status. A reported failure
+     * stays sticky through all physical retries, even without a diagnostic. */
+    bool sticky=!result.ok;
+    if(!hit)assert(!sticky && result.ready);
+    else if(sticky)++reported;
+    else{
+        assert(!result.ready && !finished && finalized<=1 && !xrtGetError());
+        ++retryable[finalized];
+    }
+    xrtClearError();
     for(unsigned turn=0;turn<64 && !result.ready;++turn){
-        result=xl6StaticModuleRetireV1(module);assert(hit ? !result.ok : result.ok);xrtClearError();
+        result=xl6StaticModuleRetireV1(module);assert(sticky==!result.ok);xrtClearError();
     }
     assert(result.ready && finalized==1 && finished==1 && !root);
     assert(xl6StaticModuleDestroyV1(&module) && !module);
@@ -187,11 +199,44 @@ static bool oom(size_t point)
     assert(before.InvalidFreeCount==after.InvalidFreeCount && before.DoubleFreeCount==after.DoubleFreeCount && before.UseAfterFreeCount==after.UseAfterFreeCount);
     return hit;
 }
+/* Model a resident view that cannot finish until a later host turn.
+ * Keep a real external lease and reject recursive retirement from the hook. */
+static unsigned drainTurns;
+static XL6_CodeLease* held;
+static bool releaseLater(void)
+{
+    XL6_StaticModuleResultV1 nested=xl6StaticModuleDrainForV1(module,-1);
+    assert(!nested.ready && nested.ok);
+    if(++drainTurns==7){
+        assert(held && !finished && !finalized);
+        xl6CodeLeaseRelease(held);held=NULL;
+    }
+    return true;
+}
+
+static void deferredClose(void)
+{
+    xmemdebugsnapshot before,after;xrtMemDebugSnapshot(&before);setup();
+    assert(xl6CodeLeaseAcquire(xl6StaticModuleOwnerV1(module),&held)==XL6_CODE_LEASE_ACQUIRED && held);
+    assert(xl6ThreadExitRegisterViewsV1(releaseLater));
+    XL6_StaticModuleResultV1 pending=xl6StaticModuleDrainForV1(module,0);
+    assert(!pending.ready && pending.ok && drainTurns==1 && held && !finished);
+    XL6_StaticModuleResultV1 done=xl6StaticModuleDrainForV1(module,5000);
+    assert(done.ready && done.ok && drainTurns>=7 && !held && finished==1 && finalized==1);
+    assert(xl6StaticModuleDestroyV1(&module) && !module);
+    xl6OwnershipCatalogDestroyV1(catalog);catalog=NULL;xrtMemDebugSnapshot(&after);
+    assert(before.LiveCount==after.LiveCount && before.LiveBytes==after.LiveBytes);
+    puts("deferred close released external lease and rejected recursive drain");
+}
+
 int main(int argc,char** argv)
 {
     assert(argc==2 && xrtMemDebugEnable(true));
+    if(!strcmp(argv[1],"--deferred")){deferredClose();return 0;}
     if(!strcmp(argv[1],"--oom")){
         size_t point=0;while(point<1000 && oom(point))++point;assert(point<1000);
+        assert(reported && retryable[0] && retryable[1] && reported+retryable[0]+retryable[1]==point);
+        printf("reported=%zu snapshot-before=%zu snapshot-after=%zu\n",reported,retryable[0],retryable[1]);
         printf("static module retirement full prefixes=%zu first-no-hit=%zu balanced\n",point+1,point);return 0;
     }
     unsigned mode=(unsigned)strtoul(argv[1],NULL,10);assert(mode<26);

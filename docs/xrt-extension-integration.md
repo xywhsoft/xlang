@@ -4036,3 +4036,9 @@ Windows 隔离环境重新编译 1,536 个 GCC 优化目标文件，核对编译
 [验收记录](../dev/release-materials/provenance/xrt-xhttp-server-future-candidate-20261221.json)包含 Windows 174 次 JIT、173 次独立 AOT，Linux x64 QEMU 16 次 JIT、16 次独立 AOT。两平台分别通过 4 次共享模块卸载。Windows 检查全部 682 个范例文件，并从 25 个包各选一个程序通过 JIT 和独立 AOT。
 
 [分配对照](../lib/bindings/xhttp-server/bench/future_workload.xl)使用已完成的正文 Future，读取状态和零超时等待没有额外 XRT 分配，保留并释放正文引用比 C 多 2 次。计时不含任务调度、磁盘读取和首次等待。
+
+## 2026-12-21 退出时重试原生资源清理
+
+XHTTP-Server 静态站点测试曾在回环请求成功后卡在 JIT 模块卸载。任务池的工作线程已退出，最后一次关闭仍等待创建线程重试。另一个[最小用例](../test/cases/cli_retry_close.xl)显示，仅使用原生资源的独立程序也可能在析构完成前返回成功。现在显式卸载时会在创建线程上重试，每轮执行一批，执行清理时不持有 API 锁。需要原生视图的独立程序会生成管理模块生命周期的入口。
+
+[验收记录](../dev/release-materials/provenance/xrt-foreign-view-retirement-20261221.json)区分首次卸载修复和随后补齐独立入口的两次构建。Windows 与 Linux x64 QEMU 均验证最小用例完成第 32 次清理，保留异常退出时的首个错误。Windows 还检查了 80 个静态模块构建和执行步骤，覆盖重入、活动回调、分配失败、可重试快照及只执行一次的析构。运行 `tools/check_foreign_views.py` 时可用 `--retirement-cli` 指定匹配的 xl 程序复验 JIT 和独立入口。隔离构建尚未安装到发布目录。

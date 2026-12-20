@@ -16,6 +16,7 @@ def main():
     p.add_argument('--contexts',action='store_true',help='test thread/fiber execution-context isolation')
     p.add_argument('--worker',action='store_true',help='also exercise resident view cleanup on live NetEngine workers')
     p.add_argument('--tcc-contexts',action='store_true',help='also compile/run contexts with actual Windows TinyCC')
+    p.add_argument('--retirement-cli',type=Path,help='also drive deferred view destruction through JIT and standalone exit')
     a=p.parse_args(); root,runtime,out=[x.resolve() for x in (a.root,a.runtime,a.out)]
     cc=shutil.which(a.cc); assert cc
     sdk=runtime_directory(root)
@@ -35,6 +36,12 @@ def main():
         *sorted((root/'src/api').glob('*.h')),*sorted((sdk/'include').glob('*.h'))]}
     worker=root/'test/support/foreign_view_worker.c'
     if a.worker:inputs[str(worker)]=sha(worker)
+    if a.retirement_cli:
+        cli=a.retirement_cli.resolve()
+        retry_case=root/'test/cases/cli_retry_close.xl'
+        compiler=cli.parent/('xlc.dll' if os.name=='nt' else 'libxlc.so')
+        for path in (cli,compiler,retry_case,retry_case.with_suffix('.h')):
+            inputs[str(path)]=sha(path)
     if a.tcc_contexts:
         inputs.update({str(path):sha(path) for path in (root/'release/win_x64/xl.exe',root/'release/win_x64/xlc.dll')})
     env=dict(os.environ,TEMP=str(out/'tmp'),TMP=str(out/'tmp'),TMPDIR=str(out/'tmp'))
@@ -46,13 +53,18 @@ def main():
         sourceSanitizers=a.sanitize,sharedRuntimeInstrumented=False,compiler=cc,compilerSha256=sha(Path(cc)),
         inputs=inputs,rows=[])
     def save(): (out/'results.json').write_bytes((json.dumps(report,indent=2)+'\n').encode())
-    def run(name,command):
+    def run(name,command,expected=None):
         started=time.monotonic()
-        result=subprocess.run(list(map(str,command)),cwd=root,env=env,capture_output=True,timeout=180)
+        try:
+            result=subprocess.run(list(map(str,command)),cwd=root,env=env,capture_output=True,timeout=180)
+        except subprocess.TimeoutExpired:
+            report['timeout']=name;save();raise
         log=out/(name+'.log'); log.write_bytes(result.stdout+result.stderr)
         report['rows'].append(dict(name=name,command=list(map(str,command)),exitCode=result.returncode,
             seconds=round(time.monotonic()-started,3),logSha256=sha(log))); save()
         print(name,result.returncode,flush=True)
+        if expected is not None and result.stdout.splitlines()!=expected:
+            report['unexpectedOutput']=name;save();return False
         return result.returncode==0
     flags=['-std=c11','-g','-Wall','-Wextra','-Werror','-I'+str(root),'-I'+str(root/'release'),
         '-I'+str(root/'src/runtime'),'-I'+str(root/'src/api'),'-I'+str(sdk),'-I'+str(sdk/'include')]
@@ -78,6 +90,14 @@ def main():
         if run('tcc-aot-build',[root/'release/win_x64/xl.exe','build',*common,'-o',product,
             '--lib-path',runtime.parent,'--link',runtime.stem,'--input-report',out/'tcc-input.json']):
             run('tcc-aot-run',[product])
+    if a.retirement_cli:
+        inc=['--inc-path',root,'--inc-path',sdk/'include']
+        expected=[b'RETRY_CLOSE_32']
+        image=out/('retry.exe' if os.name=='nt' else 'retry')
+        if not run('retry-jit',[cli,'run',retry_case,*inc],expected):raise RuntimeError('JIT view retirement failed')
+        if not run('retry-build',[cli,'build',retry_case,*inc,'-o',image]):raise RuntimeError('standalone build failed')
+        report['retryImageSha256']=sha(image)
+        if not run('retry-standalone',[image],expected):raise RuntimeError('standalone view retirement failed')
     report['inputsUnchanged']=all(sha(Path(path))==value for path,value in inputs.items())
     report['complete']=True
     report['passed']=report['inputsUnchanged'] and all(row['exitCode']==0 for row in report['rows'])
