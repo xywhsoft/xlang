@@ -2,6 +2,7 @@ extern "xl_mysql_open" @no_raise func _open(string host, c_uint port, string use
 extern "xl_mysql_close" @no_raise func _close(point connection)
 extern "xl_mysql_ready" @no_raise func _ready(point connection) as c_int
 extern "xl_mysql_connection_error" @no_raise func _connectionError(point connection) as string
+extern "xl_mysql_multi_statements" @header("mysql_binding_abi.h") @no_raise func _multiStatements(point client, c_int enabled) as c_int
 extern "xl_mysql_list" @header("mysql_binding_abi.h") @no_raise func _list(point connection, c_int kind, string table, string pattern) as point
 extern "xl_mysql_field_data" @header("mysql_binding_abi.h") @no_raise @c_outputs(-1,2,3) func _fieldData(point field, c_int kind) as (c_int,point,c_size)
 extern "xl_mysql_query" @header("mysql_binding_abi.h") @no_raise @c_span(1,"const char*","size_t") func _query(point connection, string sql) as point
@@ -88,6 +89,14 @@ func _fieldBytes(point field, c_int kind) as bytes?
     if status < 0 then throw RuntimeError "Unable to copy MySQL field metadata" end
     if status == 0 then return null end
     return cbytes.take(data, int(length), _free)
+end
+
+func _validateFields(string table, string pattern)
+    _text(table)
+    _text(pattern)
+    if table == "" or string.byteLen(table) + string.byteLen(pattern) > 126 then
+        throw ValueError "Invalid MySQL field list table or pattern length"
+    end
 end
 
 func _listPattern(string pattern, int limit)
@@ -387,6 +396,10 @@ export class Connection
         return _client_selectDatabase(self.session.client(), database) == 0
     end
 
+    func setMultiStatements(bool enabled) as bool
+        return _multiStatements(self.session.client(), c_int(int(enabled))) == 0
+    end
+
     func listDatabases(string pattern="%") as Result
         _listPattern(pattern, 232)
         return _snapshot(_list(self.session.checked(), 0, "", pattern))
@@ -398,11 +411,7 @@ export class Connection
     end
 
     func listFields(string table, string pattern="") as Result
-        _text(table)
-        _text(pattern)
-        if table == "" or string.byteLen(table) + string.byteLen(pattern) > 126 then
-            throw ValueError "Invalid MySQL field list table or pattern length"
-        end
+        _validateFields(table, pattern)
         return _snapshot(_list(self.session.checked(), 2, table, pattern))
     end
 

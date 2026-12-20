@@ -151,7 +151,7 @@ def main():
                         help='Record direct RocksDB option imports of the standalone option tests')
     mysql_subset = parser.add_mutually_exclusive_group()
     mysql_subset.add_argument('--mysql-pending-only', action='store_true',
-                              help='Run split query and ownership checks without stored procedures')
+                              help='Run split query, catalog and server option checks without stored procedures')
     mysql_subset.add_argument('--mysql-direct-only', action='store_true',
                               help='Run direct statement and field cases without a stored procedure fixture')
     mysql_subset.add_argument('--mysql-bulk-only', action='store_true',
@@ -434,6 +434,11 @@ def main():
             cases.update({'test/charsets.xl': 'MySQL character sets ok',
                           'test/session_info.xl': 'MySQL session info ok',
                           'examples/label_payload.xl': '32 labels, 128 bytes each, marker 00E7AC94'})
+        if 'test/multi_switch.xl' in metadata['coverage']['tests']:
+            cases.update({'test/multi_switch.xl': 'MySQL multi-statement switch ok',
+                          'test/async_multi_switch.xl': 'MySQL asynchronous multi-statement switch ok',
+                          'test/async_catalog.xl': 'MySQL asynchronous catalog snapshots ok',
+                          'examples/delivery_columns.xl': 'Delivery import ready for 3 columns'})
         if 'test/async_pending.xl' in metadata['coverage']['tests']:
             cases.update({'test/async_pending.xl': 'MySQL asynchronous split query ok',
                           'test/async_pending_close.xl': 'MySQL asynchronous pending close ok',
@@ -480,6 +485,9 @@ def main():
         selected = ['test/pending_query.xl', 'test/pending_lifetime.xl', 'examples/warehouse_totals.xl']
         if 'test/async_pending.xl' in cases:
             selected.extend(('test/async_pending.xl', 'test/async_pending_close.xl', 'examples/async_warehouse.xl'))
+        if 'test/multi_switch.xl' in cases:
+            selected.extend(('test/multi_switch.xl', 'test/async_multi_switch.xl', 'test/async_catalog.xl',
+                             'examples/delivery_columns.xl'))
         cases = {key: cases[key] for key in selected}
     if args.mysql_direct_only:
         if not direct_cases:

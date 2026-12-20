@@ -191,6 +191,16 @@ API const char *xl_mysql_connection_error(void *handle)
     return connection && connection->error[0] ? connection->error : "Unable to allocate MySQL connection";
 }
 
+static enum enum_mysql_set_option multi_option(int enabled)
+{
+    return enabled ? MYSQL_OPTION_MULTI_STATEMENTS_ON : MYSQL_OPTION_MULTI_STATEMENTS_OFF;
+}
+
+API int xl_mysql_multi_statements(void *client, int enabled)
+{
+    return mysql_set_server_option(client, multi_option(enabled));
+}
+
 // db/table listings use a 255-byte SQL buffer in the pinned Connector/C.
 // A field listing sends table + NUL + pattern in a 128-byte protocol buffer.
 API void *xl_mysql_list(void *handle, int kind, const char *table, const char *pattern)

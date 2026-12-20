@@ -526,6 +526,41 @@ static void check_hex_string(void)
     assert(live == before);
 }
 
+static void test_async_catalog(void)
+{
+    size_t initial = live;
+    MysqlAsync *a = open_async();
+    assert(a);
+    wait_async(a);
+    const char create[] = "CREATE TEMPORARY TABLE xl_fields_alloc (sku INT, label VARCHAR(8))";
+    assert(xl_mysql_async_start(a, ASYNC_QUERY, create, sizeof(create) - 1, 0) == 1);
+    wait_async(a);
+    xl_mysql_dispose(xl_mysql_async_take(a));
+    size_t baseline = live;
+    char args[] = "xl_fields_alloc\0la%";
+    assert(xl_mysql_async_start(a, ASYNC_LIST_FIELDS, NULL, 3, 0) == -4);
+    assert(xl_mysql_async_start(a, ASYNC_LIST_FIELDS, "ab", 2, 0) == -4);
+    assert(xl_mysql_async_start(a, ASYNC_LIST_FIELDS, "a\0b\0", 4, 0) == -4);
+    assert(xl_mysql_async_start(a, ASYNC_LIST_FIELDS, args, sizeof(args) - 1, 1) == -4);
+    for (int step = 1; step <= 2; ++step) {
+        fail_after = step;
+        assert(xl_mysql_async_start(a, ASYNC_LIST_FIELDS, args, sizeof(args) - 1, 0) == -1);
+        assert(!fail_after && live == baseline && async_idle(a));
+    }
+    assert(xl_mysql_async_start(a, ASYNC_LIST_FIELDS, args, sizeof(args) - 1, 0) == 1);
+    memset(args, 'x', sizeof(args));
+    wait_async(a);
+    assert(!xl_mysql_async_start(a, ASYNC_MULTI_STATEMENTS, NULL, 0, 1));
+    MysqlQuery *q = xl_mysql_async_take(a);
+    assert(q && !q->error_code && xl_mysql_columns(q) == 1);
+    assert(!strcmp(xl_mysql_column(q, 0), "label"));
+    xl_mysql_dispose(q);
+    assert(async_idle(a) && live == baseline);
+    xl_mysql_async_destroy(a);
+    assert(live == initial);
+    puts("MySQL async field ownership and retry ok");
+}
+
 static void test_async_split(void)
 {
     size_t initial = live;
@@ -643,6 +678,7 @@ int main(int argc, char **argv)
     assert(argc == 1 || bulk_only);
     test_reset_and_statistics(db);
     test_direct(db);
+    test_async_catalog();
     test_async_split();
     test_split_query(db);
     if (!bulk_only) test_catalog(db);

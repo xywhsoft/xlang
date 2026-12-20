@@ -107,6 +107,7 @@ export class AsyncConnection
 
     private func start(int op, string input = "", bool enabled = false)
         int rc = int(_asyncStart(self.checked(), c_int(op), input, c_int(int(enabled))))
+        if rc == -4 then throw ValueError "Invalid MySQL field list request" end
         if rc == -3 then throw RuntimeError "Close all prepared MySQL statements before resetting the connection" end
         if rc == -2 then throw ValueError "MySQL command exceeds Connector/C length range" end
         if rc < 0 then throw RuntimeError "Unable to allocate MySQL operation" end
@@ -116,6 +117,15 @@ export class AsyncConnection
     func setCharacterSet(string charset)
         _text(charset)
         self.start(2, charset)
+    end
+
+    func setMultiStatements(bool enabled)
+        self.start(28, "", enabled)
+    end
+
+    func listFields(string table, string pattern="")
+        _validateFields(table, pattern)
+        self.start(29, table + "\0" + pattern)
     end
 
     func sendQuery(string sql)

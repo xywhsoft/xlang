@@ -1,0 +1,70 @@
+import mysql
+
+func connectDb() as mysql.AsyncConnection
+    return mysql.connectStart(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func finish(mysql.AsyncConnection db)
+    while db.pending()
+        assert db.pollSocket() >= 0 and db.timeoutMs() >= -1
+        int events = db.pollEvents(250)
+        if events != 0 then db.resume(events) end
+    end
+    if db.errorCode() != 0 then throw RuntimeError db.errorMessage() end
+end
+
+func main(...)
+    auto db = connectDb()
+    try
+        finish(db)
+        db.query("CREATE TEMPORARY TABLE xl_async_columns (sku INT, label VARCHAR(20) DEFAULT 'blue', qty INT)")
+        finish(db)
+        assert db.takeResult().ok()
+        db.listFields("xl_async_columns", "la%")
+        finish(db)
+        bool busy = false
+        try
+            db.listFields("xl_async_columns")
+        catch RuntimeError error
+            busy = true
+        end
+        assert busy
+        auto labels = db.takeResult()
+        assert labels.ok() and labels.fields.length == 1 and labels.rowCount == 0
+        assert labels.columnNames[0] == "label"
+        db.listFields("xl_async_columns")
+        finish(db)
+        assert db.takeResult().fields.length == 3
+        db.listFields("xl_async_columns", "none%")
+        finish(db)
+        assert db.takeResult().fields.length == 0
+        int rejected = 0
+        string over = ""
+        for i in range(126)
+            over += "z"
+        end
+        for name in ["", "bad\0name", over]
+            try
+                db.listFields(name, "%")
+            catch ValueError error
+                rejected += 1
+            end
+        end
+        assert rejected == 3
+        db.listFields("xl_async_missing_873616")
+        while db.pending()
+            db.wait(250)
+        end
+        auto missing = db.takeResult()
+        assert not missing.ok() and missing.errorCode == db.errorCode()
+        db.ping()
+        finish(db)
+        db.close()
+        assert (labels.fields[0].defaultValue ?? b"") == b"blue"
+    finally
+        db.close()
+    end
+    println("MySQL asynchronous catalog snapshots ok")
+end

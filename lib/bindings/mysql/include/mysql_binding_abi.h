@@ -25,6 +25,7 @@ int xl_mysql_async_start(void *connection, int command, const char *text, size_t
 int xl_mysql_track(void *connection, int kind, int first, void **data, size_t *length);
 void *xl_mysql_statement_rows(void *connection, void *statement);
 void *xl_mysql_rows(void *connection, const char *sql, size_t length, int buffered);
+int xl_mysql_multi_statements(void *client, int enabled);
 void *xl_mysql_list(void *connection, int kind, const char *table, const char *pattern);
 int xl_mysql_field_data(void *field, int kind, void **data, size_t *size);
 void *xl_mysql_send_query(void *connection, const char *sql, size_t length);

@@ -1,0 +1,37 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func main(...)
+    auto db = connectDb()
+    string pair = "SELECT 14; SELECT 25"
+    try
+        assert db.query(pair).errorCode == 1064
+        assert db.setMultiStatements(true)
+        auto sets = db.queryAll(pair)
+        assert sets.length == 2 and sets[0].ok() and sets[1].ok()
+        assert (sets[0].cell(0, 0) ?? b"") == b"14"
+        assert (sets[1].cell(0, 0) ?? b"") == b"25"
+        auto late = db.queryAll("SELECT 3; SELECT FROM")
+        assert late.length == 2 and late[0].ok() and late[1].errorCode == 1064
+        auto sent = db.sendQuery(pair)
+        bool busy = false
+        try
+            db.setMultiStatements(false)
+        catch RuntimeError error
+            busy = true
+        end
+        assert busy
+        sent.close()
+        assert db.setMultiStatements(false)
+        assert db.query(pair).errorCode == 1064
+        assert db.ping()
+    finally
+        db.close()
+    end
+    println("MySQL multi-statement switch ok")
+end

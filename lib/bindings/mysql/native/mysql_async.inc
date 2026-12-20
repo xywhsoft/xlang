@@ -17,7 +17,8 @@ typedef enum {
     ASYNC_STMT_BATCH,
     /* Keep the opcodes for existing AOT clients unchanged. */
     ASYNC_RESET_CONNECTION = 24, ASYNC_STATISTICS = 25,
-    ASYNC_SEND = 26, ASYNC_READ_REPLY = 27
+    ASYNC_SEND = 26, ASYNC_READ_REPLY = 27,
+    ASYNC_MULTI_STATEMENTS = 28, ASYNC_LIST_FIELDS = 29
 } MysqlAsyncOp;
 
 typedef struct {
@@ -124,6 +125,12 @@ static int async_call(MysqlAsync *a, int events)
     case ASYNC_AUTOCOMMIT:
         return events ? mysql_autocommit_cont(&a->flag, c, events)
                       : mysql_autocommit_start(&a->flag, c, (my_bool)a->enabled);
+    case ASYNC_MULTI_STATEMENTS:
+        return events ? mysql_set_server_option_cont(&a->rc, c, events)
+                      : mysql_set_server_option_start(&a->rc, c, multi_option(a->enabled));
+    case ASYNC_LIST_FIELDS:
+        return events ? mysql_list_fields_cont(&a->result->rows, c, events)
+                      : mysql_list_fields_start(&a->result->rows, c, a->input, a->input + strlen(a->input) + 1);
     case ASYNC_DATABASE:
         return events ? mysql_select_db_cont(&a->rc, c, events)
                       : mysql_select_db_start(&a->rc, c, a->input);
@@ -175,6 +182,16 @@ static void async_drive(MysqlAsync *a, int events)
                     a->more = mysql_more_results(c);
                     q->warnings = mysql_warning_count(c);
                 }
+            }
+        } else if (a->op == ASYNC_LIST_FIELDS) {
+            // COM_FIELD_LIST already returns a complete MYSQL_RES, even for
+            // zero matches. There is no row stream or subsequent store step.
+            if (!a->result->rows) {
+                text_error(&a->status, c);
+                text_error(a->result, c);
+                if (mysql_get_socket(c) == (my_socket)-1) a->ready = 0;
+            } else {
+                a->result->warnings = mysql_warning_count(c);
             }
         } else if (a->op == ASYNC_STATISTICS) {
             if (mysql_errno(c) || !a->statistics_input) {
@@ -280,7 +297,15 @@ API int xl_mysql_async_start(void *handle, int command, const char *text, size_t
     if (!a->ready || a->events || a->result || (command != ASYNC_END && !!a->more != (command == ASYNC_NEXT)))
         return 0;
     if (command == ASYNC_QUERY || command == ASYNC_SEND ||
-        command == ASYNC_DATABASE || command == ASYNC_CHARSET) {
+        command == ASYNC_DATABASE || command == ASYNC_CHARSET || command == ASYNC_LIST_FIELDS) {
+        if (command == ASYNC_LIST_FIELDS) {
+            // One counted span holds table + NUL + pattern. Keep both
+            // C strings alive across waits, below the SDK's 128-byte cap.
+            if (!text || length < 2 || length > 127 || !*text || enabled) return -4;
+            const char *end = text + length;
+            const char *sep = memchr(text, 0, length);
+            if (!sep || memchr(sep + 1, 0, (size_t)(end - (sep + 1)))) return -4;
+        }
         if (length > ULONG_MAX) return -2;
         a->input = async_copy(text, length);
         if (!a->input) return -1;
@@ -292,10 +317,12 @@ API int xl_mysql_async_start(void *handle, int command, const char *text, size_t
         free(a->statistics);
         a->statistics = NULL;
         a->statistics_input = NULL;
-    } else if (command != ASYNC_READ_REPLY && (command < ASYNC_NEXT || command > ASYNC_END)) {
+    } else if (command != ASYNC_READ_REPLY && command != ASYNC_MULTI_STATEMENTS &&
+               (command < ASYNC_NEXT || command > ASYNC_END)) {
         return 0;
     }
-    if (command == ASYNC_QUERY || command == ASYNC_NEXT || command == ASYNC_READ_REPLY) {
+    if (command == ASYNC_QUERY || command == ASYNC_NEXT || command == ASYNC_READ_REPLY ||
+        command == ASYNC_LIST_FIELDS) {
         a->result = calloc(1, sizeof(*a->result));
         if (!a->result) {
             async_release_args(a);

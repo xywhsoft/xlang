@@ -1,0 +1,54 @@
+import mysql
+
+func connectDb() as mysql.AsyncConnection
+    return mysql.connectStart(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func finish(mysql.AsyncConnection db)
+    while db.pending()
+        assert db.pollSocket() >= 0 and db.timeoutMs() >= -1
+        int events = db.pollEvents(250)
+        if events != 0 then db.resume(events) end
+    end
+    if db.errorCode() != 0 then throw RuntimeError db.errorMessage() end
+end
+
+func main(...)
+    auto db = connectDb()
+    try
+        finish(db)
+        db.setMultiStatements(true)
+        finish(db)
+        db.query("SELECT 7; SELECT 11")
+        finish(db)
+        auto first = db.takeResult()
+        assert first.ok() and (first.cell(0, 0) ?? b"") == b"7"
+        assert db.moreResults()
+        bool busy = false
+        try
+            db.setMultiStatements(false)
+        catch RuntimeError error
+            busy = true
+        end
+        assert busy
+        db.nextResult()
+        finish(db)
+        auto second = db.takeResult()
+        assert second.ok() and (second.cell(0, 0) ?? b"") == b"11"
+        assert not db.moreResults()
+        db.setMultiStatements(false)
+        finish(db)
+        db.query("SELECT 7; SELECT 11")
+        while db.pending()
+            db.wait(250)
+        end
+        assert db.errorCode() == 1064 and db.takeResult().errorCode == 1064
+        db.ping()
+        finish(db)
+    finally
+        db.close()
+    end
+    println("MySQL asynchronous multi-statement switch ok")
+end

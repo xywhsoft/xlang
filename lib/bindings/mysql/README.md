@@ -98,7 +98,11 @@
 `db.queryAll(sql)`、`db.executePreparedAll(sql, parameters)` 和 `stmt.executeAll()` 按服务器返回顺序
 提供 `array<mysql.Result>`，包括过程结束时不带列的状态结果。逐个检查 `ok()`。
 如果过程先返回数据再报错，数组会保留成功的各组快照，末项记录失败信息。示例见
-[多结果集测试](test/multiple.xl)。连接未开启分号分隔的多语句执行。
+[多结果集测试](test/multiple.xl)。连接默认关闭分号分隔的多语句执行。存储过程可以直接返回多个结果集，不必开启这个选项。
+
+只有需要在一次请求里执行多条固定 SQL 时，才调用 `setMultiStatements(true)`。同步版返回布尔值，异步版需要像 `ping()` 一样等待并检查 `errorCode()`。同步版用 `queryAll` 逐个检查结果，异步版循环使用 `takeResult()`、`moreResults()` 和 `nextResult()`。第二条语句也可能失败，第一条语句的成功结果仍可读取。请在消费完全部结果后调用 `setMultiStatements(false)`。不要把用户输入拼进 SQL，带参数的单条语句请使用预处理接口。
+
+[同步开关](test/multi_switch.xl) 和 [异步开关](test/async_multi_switch.xl) 演示开启、读取、关闭和错误恢复。连接有待收回复或未消费的结果时拒绝切换。
 
 ## 逐行读取与定位
 
@@ -225,6 +229,12 @@ if not result.ok() then throw RuntimeError result.errorMessage end
    用 `moreResults()` 检查下一组。各组可独立选择是否缓存。处理过程中直接关闭会断开连接。
 
 预处理语句仍使用同步连接。
+
+### 异步检查导入列
+
+[送货单范例](examples/delivery_columns.xl) 先建立一张会话临时表，再核对商品编号、数量、装卸区的列名和顺序，连接关闭后表会自动移除。
+
+`AsyncConnection.listFields(table, pattern="")` 发起字段查询。等待操作结束后，即使表不存在，也需要用 `takeResult()` 取出结果或错误快照。字段信息保存在 `fields` 和 `columnNames`，无匹配列时返回空列表。表名和匹配模式的 UTF-8 数据合计最多 126 字节，都不能含零字节。底层为这两个参数保留独立副本，调用方无需在等待期间保留字符串。
 
 ### 非阻塞预处理语句
 
