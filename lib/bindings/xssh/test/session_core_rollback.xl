@@ -1,0 +1,69 @@
+import "xssh" as s
+
+func identify(s.SessionCore ex, s.TransportCore core, string local, string peer)
+    assert ex.versionPrepare(core, s.XSSH_TRANSPORT_LOCAL, local) == 0
+    assert core.identificationCommit(s.XSSH_TRANSPORT_LOCAL) == 0 and ex.versionCommit(core) == 0
+    assert ex.versionPrepare(core, s.XSSH_TRANSPORT_PEER, peer) == 0
+    assert core.identificationCommit(s.XSSH_TRANSPORT_PEER) == 0 and ex.versionCommit(core) == 0
+end
+
+func dataBlock(int n) as Buffer
+    auto value = Buffer(n)
+    assert value.resize(n)
+    return value
+end
+
+func proposal(c_uint role) as bytes
+    auto output = dataBlock(512)
+    auto code, size = s.KexInit.writeSecure(output, role)
+    assert code == 0 and output.resize(int(size))
+    return output.toBytes()
+end
+
+func ready(s.SessionCore session, s.TransportCore client)
+    identify(session, client, "SSH-2.0-demo", "SSH-2.0-peer")
+    assert session.action(client) == s.XSSH_SESSION_ACTION_WRITE_KEXINIT
+end
+
+func main(...) as int
+    auto client = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    auto session = s.SessionCore.init(s.XSSH_ROLE_CLIENT)
+    try
+        ready(session, client)
+        auto valid = proposal(s.XSSH_ROLE_CLIENT)
+        auto data = Buffer(valid)
+        // xlang 在进入 C 前拒绝同一个 Buffer 的可写和只读借用重叠。
+        bool blocked = false
+        try
+            auto failed, kind, missing = session.writePrepareAndBind(client, data, data, 1.0)
+        catch RuntimeError
+            blocked = true
+        end
+        assert blocked and data.toBytes() == valid and session.writePending == 0
+        auto tooSmall = dataBlock(7)
+        auto a, pending, need = session.writePrepareAndBind(client, tooSmall, valid, 1.0)
+        assert a == s.XSSH_ERROR_SPACE and pending == 0 and need == 0
+        assert session.writePending == 0 and not session.writeBound
+        assert session.action(client) == s.XSSH_SESSION_ACTION_WRITE_KEXINIT
+        auto b, first = session.writePrepare(client, data, 1.0)
+        assert b == 0 and first == s.XSSH_SESSION_PACKET_KEXINIT
+        assert session.writeAbort(client) == 0 and session.writePending == 0
+        auto c, second = session.writePrepare(client, valid, 1.0)
+        assert c == 0 and second == first
+        auto wire = dataBlock(1024)
+        auto e, size = session.writeBind(client, wire, 1.0)
+        assert e == 0 and size > 0 and session.writeBound
+        auto f, again = session.writeBind(client, wire, 1.0)
+        assert f == s.XSSH_ERROR_STATE and again == 0
+        assert session.writeAbort(client) == 0 and client.writeAbort() == 0
+        assert not session.writeBound and session.action(client) == s.XSSH_SESSION_ACTION_WRITE_KEXINIT
+        auto g, accepted, total = session.writePrepareAndBind(client, wire, valid, 1.0)
+        assert g == 0 and accepted == second and total == size
+        assert session.writeAbort(client) == 0 and client.writeAbort() == 0
+    finally
+        session.close()
+        client.close()
+    end
+    println("xssh session core combined and split write rollback, overlap and duplicate bind passed")
+    return 0
+end

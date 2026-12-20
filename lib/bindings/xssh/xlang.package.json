@@ -6,8 +6,8 @@
   "kind": "xlang-extlib",
   "artifact": {
     "kind": "source",
-    "cSources": ["native/xssh.c", "native/codec.c", "native/reply_queue.c", "native/channel_io.c", "native/channels.c", "native/transport_core.c", "native/kex_session.c", "native/kex_exchange.c", "native/auth_session.c", "native/connection.c"],
-    "xlSources": ["src/wire.xl", "src/packet.xl", "src/codec.xl", "src/channel.xl", "src/reply_queue.xl", "src/channel_core.xl", "src/messages.xl", "src/channel_io.xl", "src/pty.xl", "src/requests.xl", "src/channels.xl", "src/transport.xl", "src/kexinit.xl", "src/transport_state.xl", "src/rekey.xl", "src/transport_core.xl", "src/hostkey.xl", "src/known_hosts.xl", "src/kex_method.xl", "src/kex_session.xl", "src/kex_exchange.xl", "src/auth.xl", "src/auth_session.xl", "src/forward.xl", "src/connection.xl"],
+    "cSources": ["native/xssh.c", "native/codec.c", "native/reply_queue.c", "native/channel_io.c", "native/channels.c", "native/transport_core.c", "native/kex_session.c", "native/kex_exchange.c", "native/auth_session.c", "native/connection.c", "native/session_core.c"],
+    "xlSources": ["src/wire.xl", "src/packet.xl", "src/codec.xl", "src/channel.xl", "src/reply_queue.xl", "src/channel_core.xl", "src/messages.xl", "src/channel_io.xl", "src/pty.xl", "src/requests.xl", "src/channels.xl", "src/transport.xl", "src/kexinit.xl", "src/transport_state.xl", "src/rekey.xl", "src/transport_core.xl", "src/hostkey.xl", "src/known_hosts.xl", "src/kex_method.xl", "src/kex_session.xl", "src/kex_exchange.xl", "src/auth.xl", "src/auth_session.xl", "src/forward.xl", "src/connection.xl", "src/session_core.xl"],
     "includeDirs": ["include"],
     "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_CODEC_BASE64", "XRT_MODULE_CRYPTO_AES_GCM", "XRT_MODULE_CRYPTO_ED25519_SIGN", "XRT_MODULE_CRYPTO_ED25519_VERIFY", "XRT_MODULE_CRYPTO_SHA1", "XRT_MODULE_CRYPTO_SHA256", "XRT_MODULE_CRYPTO_X25519", "XRT_MODULE_CRYPTO_X25519_KEYPAIR", "XRT_MODULE_FUTURE", "XRT_MODULE_INT_MAP", "XRT_MODULE_MEMORY_DEBUG", "XRT_MODULE_NET_BUFFER", "XRT_MODULE_NET_TCP", "XRT_MODULE_NET_TCP_DIAL", "XRT_MODULE_PEM", "XRT_MODULE_RANDOM_SECURE", "XRT_MODULE_SPIN", "XRT_MODULE_UNICODE"]
   },

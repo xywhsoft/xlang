@@ -1,0 +1,76 @@
+import "xssh" as s
+
+extern "SshSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xsshSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xsshSessionCoreReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto core = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    auto ex = s.SessionCore.init(s.XSSH_ROLE_CLIENT)
+    try
+        assert ex.versionPrepare(core, s.XSSH_TRANSPORT_LOCAL, "SSH-2.0-client") == 0
+        assert core.identificationCommit(s.XSSH_TRANSPORT_LOCAL) == 0 and ex.versionCommit(core) == 0
+        assert ex.versionPrepare(core, s.XSSH_TRANSPORT_PEER, "SSH-2.0-server") == 0
+        assert core.identificationCommit(s.XSSH_TRANSPORT_PEER) == 0 and ex.versionCommit(core) == 0
+        auto proposal = Buffer(512)
+        assert proposal.resize(512)
+        auto made, n = s.KexInit.writeSecure(proposal, s.XSSH_ROLE_CLIENT)
+        assert made == 0 and proposal.resize(int(n))
+        auto wire = Buffer(1024)
+        assert wire.resize(1024)
+        auto before = heap()
+        auto start = now()
+        for i in range(count)
+            if scenario == 0 then
+                auto fresh = s.SessionCore.init(s.XSSH_ROLE_CLIENT)
+                fresh.close()
+            elseif scenario == 1 then
+                assert ex.action(core) == s.XSSH_SESSION_ACTION_WRITE_KEXINIT
+            elseif scenario == 2 then
+                assert ex.phase(core) == s.XSSH_SESSION_KEY_EXCHANGE
+            elseif scenario == 3 then
+                auto a, first = ex.writePrepare(core, proposal, 1.0)
+                assert a == 0 and first == s.XSSH_SESSION_PACKET_KEXINIT
+                auto b, size = ex.writeBind(core, wire, 1.0)
+                assert b == 0 and size > 0
+                assert ex.writeAbort(core) == 0 and core.writeAbort() == 0
+            elseif scenario == 4 then
+                auto c, second, length = ex.writePrepareAndBind(core, wire, proposal, 1.0)
+                assert c == 0 and second == s.XSSH_SESSION_PACKET_KEXINIT and length > 0
+                assert ex.writeAbort(core) == 0 and core.writeAbort() == 0
+            else
+                assert ex.writeAbort(core) == s.XSSH_ERROR_STATE
+            end
+        end
+        auto elapsed = now() - start
+        auto after = heap()
+        println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    finally
+        ex.close()
+        core.close()
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "lifetime" or name == "action" or name == "phase" or name == "split" or name == "combined" or name == "reject"
+    auto mode = c_int(name == "lifetime" ? 0 : (name == "action" ? 1 : (name == "phase" ? 2 : (name == "split" ? 3 : (name == "combined" ? 4 : 5)))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

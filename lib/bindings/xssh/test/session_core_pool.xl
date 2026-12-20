@@ -1,0 +1,58 @@
+import "xssh" as s
+
+func identify(s.SessionCore ex, s.TransportCore core, string local, string peer)
+    assert ex.versionPrepare(core, s.XSSH_TRANSPORT_LOCAL, local) == 0
+    assert core.identificationCommit(s.XSSH_TRANSPORT_LOCAL) == 0 and ex.versionCommit(core) == 0
+    assert ex.versionPrepare(core, s.XSSH_TRANSPORT_PEER, peer) == 0
+    assert core.identificationCommit(s.XSSH_TRANSPORT_PEER) == 0 and ex.versionCommit(core) == 0
+end
+
+func dataBlock(int n) as Buffer
+    auto value = Buffer(n)
+    assert value.resize(n)
+    return value
+end
+
+func proposal(c_uint role) as bytes
+    auto output = dataBlock(512)
+    auto code, size = s.KexInit.writeSecure(output, role)
+    assert code == 0 and output.resize(int(size))
+    return output.toBytes()
+end
+
+func ready(s.SessionCore session, s.TransportCore client)
+    identify(session, client, "SSH-2.0-demo", "SSH-2.0-peer")
+    assert session.action(client) == s.XSSH_SESSION_ACTION_WRITE_KEXINIT
+end
+
+func main(...) as int
+    auto pool = s.ChannelPool.open()
+    auto core = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    auto config = s.Channels.configInit()
+    auto session = s.SessionCore.init(s.XSSH_ROLE_CLIENT, config, 0, pool)
+    try
+        pool.close()
+        assert session.versionPrepare(core, s.XSSH_TRANSPORT_LOCAL, "SSH-2.0-unused") == 0
+        assert session.versionAbort(core) == 0
+        assert session.action(core) == s.XSSH_SESSION_ACTION_WRITE_IDENTIFICATION
+        ready(session, core)
+        auto valid = proposal(s.XSSH_ROLE_CLIENT)
+        auto code, kind = session.writePrepare(core, valid, 1.0)
+        assert code == 0 and kind == s.XSSH_SESSION_PACKET_KEXINIT
+        session.clear()
+        assert session.writePending == 0 and session.readPending == 0
+        bool stale = false
+        try
+            auto invalid = s.SessionCore.init(s.XSSH_ROLE_CLIENT, config, 2, pool)
+            invalid.close()
+        catch Error
+            stale = true
+        end
+        assert stale
+    finally
+        session.close()
+        core.close()
+    end
+    println("xssh session core pool retained after close, version retry and pending cleanup passed")
+    return 0
+end

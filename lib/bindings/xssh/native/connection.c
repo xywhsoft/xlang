@@ -2,34 +2,34 @@
 
 typedef char XL6SshConnectionCoreFirst[(offsetof(xsshchannel, Core) == 0) ? 1 : -1];
 
-/* The session borrows channel and queue addresses until commit or abort.
- * The table is private, and structural changes are blocked while pending. */
-struct XL6SshConnectionSession {
-    xsshconnectionsession value;
-    xsshchannels channels;
-    xsshreplyqueue replies;
-    bool ready;
-};
+/* A standalone handle and its state share a single allocation. SessionCore
+ * provides its embedded state to the same channel and message adapters. */
+typedef struct XL6SshConnectionRoot {
+    XL6SshConnectionSession handle;
+    xsshconnectionsession state;
+} XL6SshConnectionRoot;
 
 int xl6SshConnectionInit(uint32 role, const xsshchannelsconfig* config, size_t replies, XL6SshConnectionSession** output)
 {
     *output = NULL;
-    if (replies > (SIZE_MAX - sizeof(XL6SshConnectionSession)) / sizeof(uint64)) {
+    if (replies > (SIZE_MAX - sizeof(XL6SshConnectionRoot)) / sizeof(uint64)) {
         xrtSetErrorKind(XERR_RANGE);
         return -1;
     }
-    XL6SshConnectionSession* self = xrtCalloc(1, sizeof(*self) + replies * sizeof(uint64));
-    if (!self) return -1;
-    uint64* tokens = replies ? (uint64*)(self + 1) : NULL;
+    XL6SshConnectionRoot* root = xrtCalloc(1, sizeof(*root) + replies * sizeof(uint64));
+    if (!root) return -1;
+    XL6SshConnectionSession* self = &root->handle;
+    self->state = &root->state;
+    uint64* tokens = replies ? (uint64*)(root + 1) : NULL;
     if (!xrtSshReplyQueueInit(&self->replies, tokens, replies) ||
-        !xrtSshConnectionSessionInit(&self->value, (xsshrole)role, xrtSshChannelsResolve,
+        !xrtSshConnectionSessionInit(self->state, (xsshrole)role, xrtSshChannelsResolve,
                                      &self->channels, &self->replies)) {
         xrtFree(self);
         xrtSetErrorKind(XERR_ARGUMENT);
         return -1;
     }
     if (!xrtSshChannelsInit(&self->channels, NULL, config)) {
-        xrtSshConnectionSessionClear(&self->value);
+        xrtSshConnectionSessionClear(self->state);
         xrtFree(self);
         return -1;
     }
@@ -47,7 +47,7 @@ void xl6SshConnectionClear(XL6SshConnectionSession* self)
 {
     if (!self->ready) return;
     self->ready = false;
-    xrtSshConnectionSessionClear(&self->value);
+    xrtSshConnectionSessionClear(self->state);
     xrtSshChannelsClear(&self->channels);
     self->replies = (xsshreplyqueue){0};
 }
@@ -73,17 +73,17 @@ const XL6_ForeignViewDescriptorV1 xl6SshConnectionPolicy = {
 
 int xl6SshConnectionBegin(XL6SshConnectionSession* self, XL6SshTransportCore* core)
 {
-    return xrtSshConnectionSessionBegin(&self->value, &core->value);
+    return xrtSshConnectionSessionBegin(self->state, &core->value);
 }
 
 bool xl6SshConnectionActive(XL6SshConnectionSession* self)
 {
-    return xrtSshConnectionSessionActive(&self->value);
+    return xrtSshConnectionSessionActive(self->state);
 }
 
 void xl6SshConnectionFail(XL6SshConnectionSession* self)
 {
-    xrtSshConnectionSessionFail(&self->value);
+    xrtSshConnectionSessionFail(self->state);
 }
 
 size_t xl6SshConnectionReplyCount(XL6SshConnectionSession* self)
@@ -98,19 +98,19 @@ size_t xl6SshConnectionCount(XL6SshConnectionSession* self)
 
 uint32 xl6SshConnectionReadPending(XL6SshConnectionSession* self)
 {
-    return self->value.ReadPending;
+    return self->state->ReadPending;
 }
 
 uint32 xl6SshConnectionWritePending(XL6SshConnectionSession* self)
 {
-    return self->value.WritePending;
+    return self->state->WritePending;
 }
 
 static bool canChangeChannels(XL6SshConnectionSession* self)
 {
-    return xrtSshConnectionSessionActive(&self->value) &&
-           self->value.ReadPending == XSSH_CONNECTION_PACKET_NONE &&
-           self->value.WritePending == XSSH_CONNECTION_PACKET_NONE;
+    return xrtSshConnectionSessionActive(self->state) &&
+           self->state->ReadPending == XSSH_CONNECTION_PACKET_NONE &&
+           self->state->WritePending == XSSH_CONNECTION_PACKET_NONE;
 }
 
 int xl6SshConnectionOpen(XL6SshConnectionSession* self, uint32* local)
@@ -184,6 +184,29 @@ int xl6SshConnectionDiscard(XL6SshConnectionSession* self, uint32 local)
     return xrtSshChannelsDiscard(&self->channels, local) ? XSSH_OK : XSSH_ERROR_STATE;
 }
 
+int xl6SshConnectionTargets(XL6SshConnectionSession* self, xbytesview payload, int64 local,
+    xsshchannelcore** target, xsshreplyqueue** replies)
+{
+    if (local < -1 || local > (int64)UINT32_MAX) return XSSH_ERROR_ARGUMENT;
+    *target = NULL;
+    *replies = NULL;
+    if (local >= 0) {
+        xsshchannel* channel = xrtSshChannelsGet(&self->channels, (uint32)local);
+        if (!channel) return XSSH_ERROR_ARGUMENT;
+        if (payload.Size && payload.Data[0] == XSSH_MSG_CHANNEL_OPEN && channel->UserData)
+            return XSSH_ERROR_STATE;
+        *target = &channel->Core;
+        /* The upstream API requires NULL unless this request needs a reply. */
+        if (payload.Size && payload.Data[0] == XSSH_MSG_CHANNEL_REQUEST) {
+            xsshchannelrequest request;
+            int code = xrtSshChannelRequestRead(payload, &request);
+            if (code != XSSH_OK) return code;
+            if (request.WantReply) *replies = &channel->Replies;
+        }
+    }
+    return XSSH_OK;
+}
+
 int xl6SshConnectionWritePrepare(XL6SshConnectionSession* self, XL6SshTransportCore* core,
     const void* input, size_t length, const XL6SshRange* range, int64 local, uint64 token)
 {
@@ -191,23 +214,11 @@ int xl6SshConnectionWritePrepare(XL6SshConnectionSession* self, XL6SshTransportC
     if (!xl6SshMessagePayload(input, length, range, &payload)) return XSSH_ERROR_ARGUMENT;
     if (local < -1 || local > (int64)UINT32_MAX) return XSSH_ERROR_ARGUMENT;
     if (!canChangeChannels(self)) return XSSH_ERROR_STATE;
-    xsshchannelcore* target = NULL;
-    xsshreplyqueue* replies = NULL;
-    if (local >= 0) {
-        xsshchannel* channel = xrtSshChannelsGet(&self->channels, (uint32)local);
-        if (!channel) return XSSH_ERROR_ARGUMENT;
-        if (payload.Size && payload.Data[0] == XSSH_MSG_CHANNEL_OPEN && channel->UserData)
-            return XSSH_ERROR_STATE;
-        target = &channel->Core;
-        /* The upstream API requires NULL unless this request needs a reply. */
-        if (payload.Size && payload.Data[0] == XSSH_MSG_CHANNEL_REQUEST) {
-            xsshchannelrequest request;
-            int code = xrtSshChannelRequestRead(payload, &request);
-            if (code != XSSH_OK) return code;
-            if (request.WantReply) replies = &channel->Replies;
-        }
-    }
-    return xrtSshConnectionSessionWritePrepare(&self->value, &core->value, payload, target, replies, token);
+    xsshchannelcore* target;
+    xsshreplyqueue* replies;
+    int status = xl6SshConnectionTargets(self, payload, local, &target, &replies);
+    if (status != XSSH_OK) return status;
+    return xrtSshConnectionSessionWritePrepare(self->state, &core->value, payload, target, replies, token);
 }
 
 int xl6SshConnectionReadPrepare(XL6SshConnectionSession* self, XL6SshTransportCore* core,
@@ -217,19 +228,25 @@ int xl6SshConnectionReadPrepare(XL6SshConnectionSession* self, XL6SshTransportCo
     xbytesview payload;
     if (!xl6SshMessagePayload(input, length, range, &payload)) return XSSH_ERROR_ARGUMENT;
     xsshconnectionpacket packet;
-    int status = xrtSshConnectionSessionReadPrepare(&self->value, &core->value, payload, &packet);
+    int status = xrtSshConnectionSessionReadPrepare(self->state, &core->value, payload, &packet);
     if (status != XSSH_OK) return status;
-    if ((packet.Kind == XSSH_CONNECTION_PACKET_CHANNEL_CONFIRMATION ||
-         packet.Kind == XSSH_CONNECTION_PACKET_CHANNEL_OPEN_FAILURE) &&
-        (!self->value.Channel || ((xsshchannel*)self->value.Channel)->UserData != self)) {
-        xrtSshConnectionSessionFail(&self->value);
+    return xl6SshConnectionProject(self, input, &packet, result);
+}
+
+int xl6SshConnectionProject(XL6SshConnectionSession* self, const void* input,
+    const xsshconnectionpacket* packet, XL6SshConnectionPacket* result)
+{
+    if ((packet->Kind == XSSH_CONNECTION_PACKET_CHANNEL_CONFIRMATION ||
+         packet->Kind == XSSH_CONNECTION_PACKET_CHANNEL_OPEN_FAILURE) &&
+        (!self->state->Channel || ((xsshchannel*)self->state->Channel)->UserData != self)) {
+        xrtSshConnectionSessionFail(self->state);
         return XSSH_ERROR_PROTOCOL;
     }
-    result->Kind = packet.Kind;
-    result->HasReplyToken = packet.HasReplyToken;
-    if (packet.HasReplyToken) result->ReplyToken = packet.ReplyToken;
-    const xsshconnectionmessage* message = &packet.Message;
-    switch (packet.Kind) {
+    result->Kind = packet->Kind;
+    result->HasReplyToken = packet->HasReplyToken;
+    if (packet->HasReplyToken) result->ReplyToken = packet->ReplyToken;
+    const xsshconnectionmessage* message = &packet->Message;
+    switch (packet->Kind) {
     case XSSH_CONNECTION_PACKET_GLOBAL_REQUEST:
         result->Name = xl6SshMessageRange(input, message->GlobalRequest.Name.Data, message->GlobalRequest.Name.Size);
         result->WantReply = message->GlobalRequest.WantReply;
@@ -286,7 +303,7 @@ int xl6SshConnectionReadPrepare(XL6SshConnectionSession* self, XL6SshTransportCo
         result->Recipient = message->Recipient;
         break;
     default:
-        xrtSshConnectionSessionFail(&self->value);
+        xrtSshConnectionSessionFail(self->state);
         *result = (XL6SshConnectionPacket){0};
         return XSSH_ERROR_PROTOCOL;
     }
@@ -298,24 +315,24 @@ int xl6SshConnectionWriteCommit(XL6SshConnectionSession* self, XL6SshTransportCo
     /* XRT leaves a sent channel in OPENING until the peer answers. The
      * private table reserves UserData to distinguish an unsent allocation.
      * The core is the initial member of xsshchannel, pinned while pending. */
-    xsshchannel* opening = self->value.WritePending == XSSH_CONNECTION_PACKET_CHANNEL_OPEN
-        ? (xsshchannel*)self->value.Channel : NULL;
-    int code = xrtSshConnectionSessionWriteCommit(&self->value, &core->value);
+    xsshchannel* opening = self->state->WritePending == XSSH_CONNECTION_PACKET_CHANNEL_OPEN
+        ? (xsshchannel*)self->state->Channel : NULL;
+    int code = xrtSshConnectionSessionWriteCommit(self->state, &core->value);
     if (code == XSSH_OK && opening) opening->UserData = self;
     return code;
 }
 
 int xl6SshConnectionReadCommit(XL6SshConnectionSession* self, XL6SshTransportCore* core)
 {
-    return xrtSshConnectionSessionReadCommit(&self->value, &core->value);
+    return xrtSshConnectionSessionReadCommit(self->state, &core->value);
 }
 
 int xl6SshConnectionWriteAbort(XL6SshConnectionSession* self)
 {
-    return xrtSshConnectionSessionWriteAbort(&self->value);
+    return xrtSshConnectionSessionWriteAbort(self->state);
 }
 
 int xl6SshConnectionReadAbort(XL6SshConnectionSession* self)
 {
-    return xrtSshConnectionSessionReadAbort(&self->value);
+    return xrtSshConnectionSessionReadAbort(self->state);
 }

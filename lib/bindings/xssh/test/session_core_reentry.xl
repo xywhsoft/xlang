@@ -1,0 +1,96 @@
+import "xssh" as s
+
+func identify(s.SessionCore ex, s.TransportCore core, string local, string peer)
+    assert ex.versionPrepare(core, s.XSSH_TRANSPORT_LOCAL, local) == 0
+    assert core.identificationCommit(s.XSSH_TRANSPORT_LOCAL) == 0 and ex.versionCommit(core) == 0
+    assert ex.versionPrepare(core, s.XSSH_TRANSPORT_PEER, peer) == 0
+    assert core.identificationCommit(s.XSSH_TRANSPORT_PEER) == 0 and ex.versionCommit(core) == 0
+end
+
+func dataBlock(int n) as Buffer
+    auto value = Buffer(n)
+    assert value.resize(n)
+    return value
+end
+
+func proposal(c_uint role) as bytes
+    auto output = dataBlock(512)
+    auto code, size = s.KexInit.writeSecure(output, role)
+    assert code == 0 and output.resize(int(size))
+    return output.toBytes()
+end
+
+func transfer(s.SessionCore tx, s.TransportCore sender, s.SessionCore rx, s.TransportCore receiver, bytes payload)
+    auto wire = dataBlock(1024)
+    auto plain = dataBlock(1024)
+    auto a, kind = tx.writePrepare(sender, payload, 1.0)
+    assert a == 0 and kind == s.XSSH_SESSION_PACKET_KEXINIT and not tx.writeBound
+    auto b, n = tx.writeBind(sender, wire, 1.0)
+    assert b == 0 and tx.writeBound and wire.resize(int(n))
+    auto c, sent = sender.writeCommit(1.0)
+    assert c == 0 and tx.writeCommit(sender, 1.0) == 0
+    auto e, packet, size, decoded = receiver.readPrepare(wire, plain, 1.0)
+    assert e == 0 and n == size and not decoded
+    auto f, info = rx.readPrepare(receiver, wire, packet.Payload, 1.0)
+    assert f == 0 and info.Kind == kind
+    auto g, received = receiver.readCommit(1.0)
+    assert g == 0 and rx.readCommit(receiver, 1.0) == 0
+end
+
+func main(...) as int
+    auto client = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    auto server = s.TransportCore.init(s.XSSH_ROLE_SERVER, 0.0)
+    auto pool = s.ChannelPool.open()
+    auto ce = s.SessionCore.init(s.XSSH_ROLE_CLIENT, s.Channels.configInit(), 2, pool)
+    auto de = s.SessionCore.init(s.XSSH_ROLE_SERVER, s.Channels.configInit(), 2, pool)
+    try
+        identify(ce, client, "SSH-2.0-xssh_client", "SSH-2.0-xssh_server")
+        identify(de, server, "SSH-2.0-xssh_server", "SSH-2.0-xssh_client")
+        auto left = proposal(s.XSSH_ROLE_CLIENT)
+        auto right = proposal(s.XSSH_ROLE_SERVER)
+        transfer(ce, client, de, server, left)
+        transfer(de, server, ce, client, right)
+        assert ce.action(client) == s.XSSH_SESSION_ACTION_BEGIN_KEX and de.action(server) == s.XSSH_SESSION_ACTION_BEGIN_KEX
+        assert ce.kexBegin(client, b"") == 0
+        bool blocked = false
+        try
+            auto a = ce.withKex(func(s.KexSessionRef state) as bool
+                ce.clear()
+                return true
+            end)
+        catch Error
+            blocked = true
+        end
+        assert blocked and ce.action(client) == s.XSSH_SESSION_ACTION_WRITE_ECDH_INIT
+        assert not ce.withKex(func(s.KexSessionRef state) as bool
+            return false
+        end)
+        assert ce.inspectKex(func(s.KexSessionView state) as bool
+            auto negotiated, choice = state.negotiation()
+            return negotiated == 0 and choice.KexAlgorithm.Size > 0 and not state.complete(client)
+        end)
+        // close 立即关闭外部句柄，实际释放要等到回调退出。
+        auto before = pool.liveBlocks
+        assert ce.inspectKex(func(s.KexSessionView state) as bool
+            ce.close()
+            return pool.liveBlocks == before and state.nextEvent() == s.XSSH_KEX_EVENT_WRITE_ECDH_INIT
+        end)
+        assert pool.liveBlocks < before
+        bool stale = false
+        try
+            auto old = ce.writeBound
+        catch Error
+            stale = true
+        end
+        assert stale
+    finally
+        de.close()
+        ce.close()
+        server.close()
+        client.close()
+        assert pool.liveBlocks == 0
+        pool.close()
+    end
+    println("xssh session core reentrant clear blocked, callback recovery and deferred close passed")
+    return 0
+end

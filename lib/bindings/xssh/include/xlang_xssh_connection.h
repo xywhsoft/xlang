@@ -27,6 +27,20 @@ typedef struct XL6SshConnectionPacket {
     XL6SshRange Data;
 } XL6SshConnectionPacket;
 
+/* The session borrows channel and queue addresses until commit or abort.
+ * The table is private, and structural changes are blocked while pending. */
+struct XL6SshConnectionSession {
+    xsshconnectionsession* state;
+    xsshchannels channels;
+    xsshreplyqueue replies;
+    bool ready;
+};
+
+int xl6SshConnectionTargets(XL6SshConnectionSession* self, xbytesview payload, int64 local,
+    xsshchannelcore** target, xsshreplyqueue** replies);
+int xl6SshConnectionProject(XL6SshConnectionSession* self, const void* input,
+    const xsshconnectionpacket* packet, XL6SshConnectionPacket* result);
+
 extern const XL6_ForeignViewDescriptorV1 xl6SshConnectionPolicy;
 int xl6SshConnectionInit(uint32 role, const xsshchannelsconfig* config, size_t replies, XL6SshConnectionSession** output);
 int xl6SshConnectionInitDefault(uint32 role, size_t replies, XL6SshConnectionSession** output);

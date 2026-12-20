@@ -1,0 +1,93 @@
+import "xssh" as s
+
+func identify(s.SessionCore ex, s.TransportCore core, string local, string peer)
+    assert ex.versionPrepare(core, s.XSSH_TRANSPORT_LOCAL, local) == 0
+    assert core.identificationCommit(s.XSSH_TRANSPORT_LOCAL) == 0 and ex.versionCommit(core) == 0
+    assert ex.versionPrepare(core, s.XSSH_TRANSPORT_PEER, peer) == 0
+    assert core.identificationCommit(s.XSSH_TRANSPORT_PEER) == 0 and ex.versionCommit(core) == 0
+end
+
+func dataBlock(int n) as Buffer
+    auto value = Buffer(n)
+    assert value.resize(n)
+    return value
+end
+
+func proposal(c_uint role) as bytes
+    auto output = dataBlock(512)
+    auto code, size = s.KexInit.writeSecure(output, role)
+    assert code == 0 and output.resize(int(size))
+    return output.toBytes()
+end
+
+func ready(s.SessionCore session, s.TransportCore client)
+    identify(session, client, "SSH-2.0-demo", "SSH-2.0-peer")
+    assert session.action(client) == s.XSSH_SESSION_ACTION_WRITE_KEXINIT
+end
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func main(...) as int
+    auto pool = s.ChannelPool.open()
+    auto core = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    auto config = s.Channels.configInit()
+    auto session = s.SessionCore.init(s.XSSH_ROLE_CLIENT, config, 4, pool)
+    try
+        ready(session, core)
+        auto data = proposal(s.XSSH_ROLE_CLIENT)
+        auto before = heapSnapshot()
+        bool injected = false
+        bool rejected = false
+        assert failAfter(uint64(0))
+        try
+            auto status, pending = session.writePrepare(core, data, 1.0)
+            rejected = status == s.XSSH_ERROR_SPACE and pending == 0
+        catch MemoryError
+            rejected = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert injected and rejected and session.writePending == 0 and not session.writeBound
+        auto after = heapSnapshot()
+        assert after.LiveBytes == before.LiveBytes and after.LiveCount == before.LiveCount
+        auto a, kind = session.writePrepare(core, data, 1.0)
+        assert a == 0 and kind == s.XSSH_SESSION_PACKET_KEXINIT
+        session.fail()
+        assert session.writePending == 0 and session.phase(core) == s.XSSH_SESSION_FAILED
+        session.clear()
+        assert pool.liveBlocks == 0
+    finally
+        session.close()
+        core.close()
+        pool.close()
+    end
+    println("xssh session core staged payload allocation failure, recovery and fail cleanup passed")
+    return 0
+end

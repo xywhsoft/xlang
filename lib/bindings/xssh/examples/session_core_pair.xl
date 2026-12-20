@@ -1,0 +1,55 @@
+import "xssh" as s
+
+func identify(s.SessionCore ex, s.TransportCore core, string local, string peer)
+    assert ex.versionPrepare(core, s.XSSH_TRANSPORT_LOCAL, local) == 0
+    assert core.identificationCommit(s.XSSH_TRANSPORT_LOCAL) == 0 and ex.versionCommit(core) == 0
+    assert ex.versionPrepare(core, s.XSSH_TRANSPORT_PEER, peer) == 0
+    assert core.identificationCommit(s.XSSH_TRANSPORT_PEER) == 0 and ex.versionCommit(core) == 0
+end
+
+func dataBlock(int n) as Buffer
+    auto value = Buffer(n)
+    assert value.resize(n)
+    return value
+end
+
+func proposal(c_uint role) as bytes
+    auto output = dataBlock(512)
+    auto code, size = s.KexInit.writeSecure(output, role)
+    assert code == 0 and output.resize(int(size))
+    return output.toBytes()
+end
+
+func main(...) as int
+    auto client = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    auto server = s.TransportCore.init(s.XSSH_ROLE_SERVER, 0.0)
+    auto left = s.SessionCore.init(s.XSSH_ROLE_CLIENT)
+    auto right = s.SessionCore.init(s.XSSH_ROLE_SERVER)
+    try
+        identify(left, client, "SSH-2.0-client", "SSH-2.0-server")
+        identify(right, server, "SSH-2.0-server", "SSH-2.0-client")
+        // 两端只在内存中交换第一条提案，尚未启用加密。
+        auto wire = dataBlock(1024)
+        auto a, kind, size = left.writePrepareAndBind(client, wire, proposal(s.XSSH_ROLE_CLIENT), 1.0)
+        assert a == 0 and wire.resize(int(size))
+        auto b, sent = client.writeCommit(1.0)
+        assert b == 0 and left.writeCommit(client, 1.0) == 0
+        auto plain = dataBlock(1024)
+        auto c, packet, used, decoded = server.readPrepare(wire, plain, 1.0)
+        assert c == 0 and used == size
+        // 依据传输层返回值选择载荷的原始存储，再传入区间。
+        auto source = decoded ? plain : wire
+        auto d, view = right.readPrepare(server, source, packet.Payload, 1.0)
+        assert d == 0 and view.Kind == kind
+        println(view.Kind == s.XSSH_SESSION_PACKET_KEXINIT, view.Payload.Size > 0)
+        auto e, received = server.readCommit(1.0)
+        assert e == 0 and right.readCommit(server, 1.0) == 0
+        println(right.action(server) == s.XSSH_SESSION_ACTION_WRITE_KEXINIT)
+    finally
+        right.close()
+        left.close()
+        server.close()
+        client.close()
+    end
+    return 0
+end

@@ -1,0 +1,116 @@
+export const c_uint XSSH_SESSION_IDENTIFICATION = 0
+export const c_uint XSSH_SESSION_KEY_EXCHANGE = 1
+export const c_uint XSSH_SESSION_AUTHENTICATION = 2
+export const c_uint XSSH_SESSION_CONNECTION = 3
+export const c_uint XSSH_SESSION_REKEY = 4
+export const c_uint XSSH_SESSION_CLOSING = 5
+export const c_uint XSSH_SESSION_FAILED = 6
+export const c_uint XSSH_SESSION_ACTION_NONE = 0
+export const c_uint XSSH_SESSION_ACTION_WRITE_IDENTIFICATION = 1
+export const c_uint XSSH_SESSION_ACTION_READ_IDENTIFICATION = 2
+export const c_uint XSSH_SESSION_ACTION_WRITE_KEXINIT = 3
+export const c_uint XSSH_SESSION_ACTION_READ_KEXINIT = 4
+export const c_uint XSSH_SESSION_ACTION_BEGIN_KEX = 5
+export const c_uint XSSH_SESSION_ACTION_WRITE_ECDH_INIT = 6
+export const c_uint XSSH_SESSION_ACTION_READ_ECDH_INIT = 7
+export const c_uint XSSH_SESSION_ACTION_WRITE_ECDH_REPLY = 8
+export const c_uint XSSH_SESSION_ACTION_READ_ECDH_REPLY = 9
+export const c_uint XSSH_SESSION_ACTION_VERIFY_HOST_KEY = 10
+export const c_uint XSSH_SESSION_ACTION_WRITE_NEWKEYS = 11
+export const c_uint XSSH_SESSION_ACTION_READ_NEWKEYS = 12
+export const c_uint XSSH_SESSION_ACTION_ACTIVATE_WRITE_KEYS = 13
+export const c_uint XSSH_SESSION_ACTION_ACTIVATE_READ_KEYS = 14
+export const c_uint XSSH_SESSION_ACTION_COMPLETE_KEX = 15
+export const c_uint XSSH_SESSION_ACTION_BEGIN_AUTH = 16
+export const c_uint XSSH_SESSION_ACTION_WRITE_SERVICE_REQUEST = 17
+export const c_uint XSSH_SESSION_ACTION_READ_SERVICE_REQUEST = 18
+export const c_uint XSSH_SESSION_ACTION_WRITE_SERVICE_ACCEPT = 19
+export const c_uint XSSH_SESSION_ACTION_READ_SERVICE_ACCEPT = 20
+export const c_uint XSSH_SESSION_ACTION_WRITE_AUTH_REQUEST = 21
+export const c_uint XSSH_SESSION_ACTION_READ_AUTH_REQUEST = 22
+export const c_uint XSSH_SESSION_ACTION_WRITE_AUTH_RESULT = 23
+export const c_uint XSSH_SESSION_ACTION_READ_AUTH_RESULT = 24
+export const c_uint XSSH_SESSION_ACTION_COMPLETE_AUTH = 25
+export const c_uint XSSH_SESSION_ACTION_CONNECTION = 26
+export const c_uint XSSH_SESSION_ACTION_WRITE_PENDING = 27
+export const c_uint XSSH_SESSION_ACTION_READ_PENDING = 28
+export const c_uint XSSH_SESSION_ACTION_CLOSING = 29
+export const c_uint XSSH_SESSION_ACTION_FAILED = 30
+export const c_uint XSSH_SESSION_PACKET_NONE = 0
+export const c_uint XSSH_SESSION_PACKET_DISCONNECT = 1
+export const c_uint XSSH_SESSION_PACKET_IGNORE = 2
+export const c_uint XSSH_SESSION_PACKET_UNIMPLEMENTED = 3
+export const c_uint XSSH_SESSION_PACKET_DEBUG = 4
+export const c_uint XSSH_SESSION_PACKET_EXT_INFO = 5
+export const c_uint XSSH_SESSION_PACKET_NEWCOMPRESS = 6
+export const c_uint XSSH_SESSION_PACKET_KEXINIT = 7
+export const c_uint XSSH_SESSION_PACKET_KEX = 8
+export const c_uint XSSH_SESSION_PACKET_AUTH = 9
+export const c_uint XSSH_SESSION_PACKET_CONNECTION = 10
+export const c_uint XSSH_SESSION_PACKET_EXTENSION = 11
+
+export extern "XL6SshSessionPacket" struct SessionPacket @header("xlang_xssh_session_core.h")
+    c_uint Kind
+    c_uint Number
+    c_uint Kex
+    c_uint Auth
+    c_uint UnimplementedSequence
+    WireRange Payload
+    ConnectionPacket Connection
+end
+
+extern "xl6SshSessionCoreDrop" @header("xlang_xssh_session_core.h") @no_raise func _dropSessionCore(SessionCore value)
+
+export extern "XL6SshSessionCore*" class SessionCore @header("xlang_xssh_session_core.h") @lifetime("owned") @policy("xl6SshSessionCorePolicy") @scope("XL6SshSessionScope")
+    native point handle
+    static extern "xl6SshSessionCoreInit" @no_raise @c_ref(1) @c_result("owned_view") @factory(4,0,_dropSessionCore) func init(c_uint role, ChannelsConfig config, c_size globalReplies, ChannelPool pool) as SessionCore
+    static extern "xl6SshSessionCoreInitConfig" @no_raise @c_ref(1) @c_result("owned_view") @factory(3,0,_dropSessionCore) func init(c_uint role, ChannelsConfig config, c_size globalReplies=32) as SessionCore
+    static extern "xl6SshSessionCoreInitDefault" @no_raise @c_result("owned_view") @factory(2,0,_dropSessionCore) func init(c_uint role, c_size globalReplies=32) as SessionCore
+    extern "xl6SshSessionCoreClear" @no_raise func clear()
+    extern "xl6SshSessionCoreFail" @no_raise func fail()
+    extern "xl6SshSessionCorePhase" @no_raise func phase(TransportCore core) as c_uint
+    extern "xl6SshSessionCoreAction" @no_raise func action(TransportCore core) as c_uint
+    extern "xl6SshSessionCoreReadPending" @no_raise get readPending() as c_uint
+    extern "xl6SshSessionCoreWritePending" @no_raise get writePending() as c_uint
+    extern "xl6SshSessionCoreWriteBound" @no_raise get writeBound() as bool
+    extern "xl6SshSessionCoreVersionPrepare" @no_raise @c_text_view(2) func versionPrepare(TransportCore core, c_uint direction, string version) as c_int
+    extern "xl6SshSessionCoreVersionCommit" @no_raise func versionCommit(TransportCore core) as c_int
+    extern "xl6SshSessionCoreVersionAbort" @no_raise func versionAbort(TransportCore core) as c_int
+    extern "xl6SshSessionCoreKexBegin" @no_raise @c_bytes_view(1) func kexBegin(TransportCore core, bytes serverHostKey) as c_int
+    extern "xl6SshSessionCoreKexBeginWithPrivate" @no_raise @c_bytes_view(1) @c_span(2,"const void*","size_t") func kexBeginWithPrivate(TransportCore core, bytes serverHostKey, Buffer privateKey) as c_int
+    extern "xl6SshSessionCoreKex" @no_raise @c_sync_callback(0,-1,0,"last","xlang_xssh_session_core.h") func withKex(func(KexSessionRef) as bool visit) as bool
+    extern "xl6SshSessionCoreKexConst" @no_raise @c_sync_callback(0,-1,0,"last","xlang_xssh_session_core.h") func inspectKex(func(KexSessionView) as bool inspect) as bool
+    extern "xl6SshSessionCoreAuthBegin" @no_raise @c_ref(1) func authBegin(TransportCore core, AuthGuardPolicy policy, c_double timerSeconds) as c_int
+    extern "xl6SshSessionCoreAuthBeginDefault" @no_raise func authBegin(TransportCore core, c_double timerSeconds) as c_int
+    extern "xl6SshSessionCoreAuth" @no_raise @c_outputs(-1,2) func checkAuth(c_double timerSeconds) as (c_int, c_uint)
+    extern "xl6SshSessionCoreAuthConst" @no_raise @c_outputs(-1,1) func authBudget() as (c_int, AuthGuardState)
+    extern "xl6SshSessionCoreAuthEvent" @no_raise func authEvent() as c_uint
+    extern "xl6SshSessionCoreConnectionConst" @no_raise get connected() as bool
+    extern "xl6SshSessionCoreConnection" @no_raise @c_outputs(-1,1) func openChannel() as (c_int, c_uint)
+    extern "xl6SshSessionCoreAccept" @no_raise @c_ref(0) @c_outputs(-1,2) func acceptChannel(ConnectionPacket packet) as (c_int, c_uint)
+    extern "xl6SshSessionCoreLookup" @no_raise @c_outputs(2,3) func lookup(c_uint local) as (bool, ChannelInfo)
+    extern "xl6SshSessionCoreCount" @no_raise get count() as c_size
+    extern "xl6SshSessionCoreReplyCount" @no_raise get globalReplyCount() as c_size
+    extern "xl6SshSessionCoreReserve" @no_raise func reserveReplies(c_uint local, c_size capacity) as c_int
+    extern "xl6SshSessionCoreConsume" @no_raise func consume(c_uint local, c_uint amount) as c_int
+    extern "xl6SshSessionCoreRemove" @no_raise func removeChannel(c_uint local) as c_int
+    extern "xl6SshSessionCoreDiscard" @no_raise func discardOpening(c_uint local) as c_int
+    extern "xl6SshSessionCoreWritePrepareAll" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,7) func writePrepare(TransportCore core, bytes payload, c_double timerSeconds, int64 local=-1, uint64 token=0) as (c_int, c_uint)
+    extern "xl6SshSessionCoreWritePrepare" @no_raise @c_span(1,"const void*","size_t") @c_ref(2) @c_outputs(-1,8) func writePrepare(TransportCore core, bytes payload, WireRange range, c_double timerSeconds, int64 local=-1, uint64 token=0) as (c_int, c_uint)
+    extern "xl6SshSessionCoreWritePrepareAll" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,7) func writePrepare(TransportCore core, Buffer payload, c_double timerSeconds, int64 local=-1, uint64 token=0) as (c_int, c_uint)
+    extern "xl6SshSessionCoreWritePrepare" @no_raise @c_span(1,"const void*","size_t") @c_ref(2) @c_outputs(-1,8) func writePrepare(TransportCore core, Buffer payload, WireRange range, c_double timerSeconds, int64 local=-1, uint64 token=0) as (c_int, c_uint)
+    extern "xl6SshSessionCoreWriteTogetherAll" @no_raise @c_span(1,"void*","size_t") @c_span(2,"const void*","size_t") @c_outputs(-1,9,10) func writePrepareAndBind(TransportCore core, Buffer wire, bytes payload, c_double timerSeconds, int64 local=-1, uint64 token=0) as (c_int, c_uint, c_size)
+    extern "xl6SshSessionCoreWriteTogether" @no_raise @c_span(1,"void*","size_t") @c_span(2,"const void*","size_t") @c_ref(3) @c_outputs(-1,10,11) func writePrepareAndBind(TransportCore core, Buffer wire, bytes payload, WireRange range, c_double timerSeconds, int64 local=-1, uint64 token=0) as (c_int, c_uint, c_size)
+    extern "xl6SshSessionCoreWriteTogetherAll" @no_raise @c_span(1,"void*","size_t") @c_span(2,"const void*","size_t") @c_outputs(-1,9,10) func writePrepareAndBind(TransportCore core, Buffer wire, Buffer payload, c_double timerSeconds, int64 local=-1, uint64 token=0) as (c_int, c_uint, c_size)
+    extern "xl6SshSessionCoreWriteTogether" @no_raise @c_span(1,"void*","size_t") @c_span(2,"const void*","size_t") @c_ref(3) @c_outputs(-1,10,11) func writePrepareAndBind(TransportCore core, Buffer wire, Buffer payload, WireRange range, c_double timerSeconds, int64 local=-1, uint64 token=0) as (c_int, c_uint, c_size)
+    extern "xl6SshSessionCoreReadPrepareAll" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,5) func readPrepare(TransportCore core, bytes payload, c_double timerSeconds) as (c_int, SessionPacket)
+    extern "xl6SshSessionCoreReadPrepare" @no_raise @c_span(1,"const void*","size_t") @c_ref(2) @c_outputs(-1,6) func readPrepare(TransportCore core, bytes payload, WireRange range, c_double timerSeconds) as (c_int, SessionPacket)
+    extern "xl6SshSessionCoreReadPrepareAll" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,5) func readPrepare(TransportCore core, Buffer payload, c_double timerSeconds) as (c_int, SessionPacket)
+    extern "xl6SshSessionCoreReadPrepare" @no_raise @c_span(1,"const void*","size_t") @c_ref(2) @c_outputs(-1,6) func readPrepare(TransportCore core, Buffer payload, WireRange range, c_double timerSeconds) as (c_int, SessionPacket)
+    extern "xl6SshSessionCoreWriteBind" @no_raise @c_span(1,"void*","size_t") @c_outputs(-1,5) func writeBind(TransportCore core, Buffer wire, c_double timerSeconds) as (c_int, c_size)
+    extern "xl6SshSessionCoreWriteCommit" @no_raise func writeCommit(TransportCore core, c_double timerSeconds) as c_int
+    extern "xl6SshSessionCoreWriteAbort" @no_raise func writeAbort(TransportCore core) as c_int
+    extern "xl6SshSessionCoreReadCommit" @no_raise func readCommit(TransportCore core, c_double timerSeconds) as c_int
+    extern "xl6SshSessionCoreReadAbort" @no_raise func readAbort() as c_int
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

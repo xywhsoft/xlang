@@ -1313,3 +1313,85 @@ int xsshConnectionReference(size_t count, int scenario, SshSample* sample)
     xrtSshTransportCoreClear(&core);
     return ok;
 }
+
+typedef struct XsshSessionFixture {
+    xsshsessioncore session;
+    xsshchannels channels;
+    xsshreplyqueue queue;
+    uint64 tokens[32];
+} XsshSessionFixture;
+
+static int xsshSessionFixtureInit(XsshSessionFixture* state)
+{
+    if (!xrtSshReplyQueueInit(&state->queue, state->tokens, 32) ||
+        !xrtSshSessionCoreInit(&state->session, NULL, XSSH_ROLE_CLIENT, xrtSshChannelsResolve,
+                               &state->channels, &state->queue)) return 0;
+    if (!xrtSshChannelsInit(&state->channels, NULL, NULL)) {
+        xrtSshSessionCoreClear(&state->session);
+        return 0;
+    }
+    return 1;
+}
+
+static void xsshSessionFixtureClear(XsshSessionFixture* state)
+{
+    xrtSshSessionCoreClear(&state->session);
+    xrtSshChannelsClear(&state->channels);
+}
+
+int xsshSessionCoreReference(size_t count, int scenario, SshSample* sample)
+{
+    XsshSessionFixture state = {0};
+    xsshtransportcore core;
+    uint8 proposal[512], wire[1024];
+    xbytesview input;
+    if (!sessionProposal(XSSH_ROLE_CLIENT, proposal, sizeof(proposal), &input) ||
+        !xrtSshTransportCoreInit(&core, XSSH_ROLE_CLIENT, 0, NULL, 0.0)) return 0;
+    if (!xsshSessionFixtureInit(&state)) {
+        xrtSshTransportCoreClear(&core);
+        return 0;
+    }
+    int ok = 0;
+    xsshsessioncore* session = &state.session;
+    if (xrtSshSessionCoreVersionPrepare(session, &core, XSSH_TRANSPORT_LOCAL, (xstrview){"SSH-2.0-client", 14}) ||
+        xrtSshTransportCoreIdentificationCommit(&core, XSSH_TRANSPORT_LOCAL) ||
+        xrtSshSessionCoreVersionCommit(session, &core) ||
+        xrtSshSessionCoreVersionPrepare(session, &core, XSSH_TRANSPORT_PEER, (xstrview){"SSH-2.0-server", 14}) ||
+        xrtSshTransportCoreIdentificationCommit(&core, XSSH_TRANSPORT_PEER) ||
+        xrtSshSessionCoreVersionCommit(session, &core)) goto cleanup;
+    SshSample before;
+    xsshSampleHeap(&before);
+    double started = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        if (scenario == 0) {
+            XsshSessionFixture other = {0};
+            if (!xsshSessionFixtureInit(&other)) goto cleanup;
+            xsshSessionFixtureClear(&other);
+        } else if (scenario == 1) {
+            if (xrtSshSessionCoreAction(session, &core) != XSSH_SESSION_ACTION_WRITE_KEXINIT) goto cleanup;
+        } else if (scenario == 2) {
+            if (xrtSshSessionCorePhase(session, &core) != XSSH_SESSION_KEY_EXCHANGE) goto cleanup;
+        } else if (scenario == 3 || scenario == 4) {
+            /* Direct C keeps its input on the stack throughout both variants. */
+            xsshsessionpacketkind kind;
+            xsshwriter writer = {wire, sizeof(wire), 0};
+            if (xrtSshSessionCoreWritePrepare(session, &core, input, NULL, NULL, 0, 1.0, &kind) ||
+                kind != XSSH_SESSION_PACKET_KEXINIT ||
+                xrtSshTransportCoreWritePrepareWithPadding(&core, &writer, input, xrtSshSecurePadding, NULL, 1.0) ||
+                !writer.Size || xrtSshSessionCoreWriteBind(session, &core, input) ||
+                xrtSshSessionCoreWriteAbort(session, &core) || xrtSshTransportCoreWriteAbort(&core)) goto cleanup;
+        } else {
+            if (xrtSshSessionCoreWriteAbort(session, &core) != XSSH_ERROR_STATE) goto cleanup;
+        }
+    }
+    double elapsed = xrtTimer() - started;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    ok = 1;
+cleanup:
+    xsshSessionFixtureClear(&state);
+    xrtSshTransportCoreClear(&core);
+    return ok;
+}

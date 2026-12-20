@@ -105,20 +105,21 @@ def connection_mapping(package, table):
 
     if ".Destroy = destroyConnectionSession, .DestroyUnadopted = destroyConnectionSession" not in native:
         raise ValueError("connection session adoption policy")
-    check("Init", "*output = NULL;", "replies > (SIZE_MAX - sizeof(XL6SshConnectionSession)) / sizeof(uint64)",
-          "xrtCalloc(1, sizeof(*self) + replies * sizeof(uint64))", "if (!self) return -1;",
+    check("Init", "*output = NULL;", "replies > (SIZE_MAX - sizeof(XL6SshConnectionRoot)) / sizeof(uint64)",
+          "xrtCalloc(1, sizeof(*root) + replies * sizeof(uint64))", "if (!root) return -1;",
+          "self->state = &root->state;",
           "xrtSshReplyQueueInit(&self->replies, tokens, replies)",
-          "xrtSshConnectionSessionInit(&self->value, (xsshrole)role, xrtSshChannelsResolve, &self->channels, &self->replies)",
+          "xrtSshConnectionSessionInit(self->state, (xsshrole)role, xrtSshChannelsResolve, &self->channels, &self->replies)",
           "xrtFree(self);", "if (!xrtSshChannelsInit(&self->channels, NULL, config))", "xrtFree(self);",
           "self->ready = true;", "*output = self;")
     check("InitDefault", "xl6SshConnectionInit(role, NULL, replies, output)")
     check("Drop", "xl6SshConnectionClear(self);", "xrtFree(self);")
-    check("Clear", "if (!self->ready) return;", "self->ready = false;", "xrtSshConnectionSessionClear(&self->value);",
+    check("Clear", "if (!self->ready) return;", "self->ready = false;", "xrtSshConnectionSessionClear(self->state);",
           "xrtSshChannelsClear(&self->channels);", "self->replies = (xsshreplyqueue){0};")
     check("destroyConnectionSession", "xl6SshConnectionDrop(raw);")
-    check("canChangeChannels", "xrtSshConnectionSessionActive(&self->value) &&",
-          "self->value.ReadPending == XSSH_CONNECTION_PACKET_NONE &&",
-          "self->value.WritePending == XSSH_CONNECTION_PACKET_NONE;")
+    check("canChangeChannels", "xrtSshConnectionSessionActive(self->state) &&",
+          "self->state->ReadPending == XSSH_CONNECTION_PACKET_NONE &&",
+          "self->state->WritePending == XSSH_CONNECTION_PACKET_NONE;")
     guard = "if (!canChangeChannels(self)) return XSSH_ERROR_STATE;"
     check("Open", guard, "xrtSshChannelsOpen(&self->channels, &channel)")
     check("Accept", guard, "packet->Kind != XSSH_CONNECTION_PACKET_CHANNEL_OPEN", "open.Sender = packet->Sender;",
@@ -126,38 +127,41 @@ def connection_mapping(package, table):
     check("Reserve", guard, "if (capacity > channel->ReplyLimit) return XSSH_ERROR_SPACE;", "xrtSshChannelReplyReserve(channel, capacity)")
     check("Consume", guard, "xrtSshChannelsGet(&self->channels, local)", "xrtSshChannelCoreDataConsume(&channel->Core, amount)")
     check("Discard", "channel->UserData || xrtSshChannelCorePhase(&channel->Core) != XSSH_CHANNEL_CORE_OPENING")
-    check("WritePrepare", "payload.Data[0] == XSSH_MSG_CHANNEL_OPEN && channel->UserData")
-    check("WriteCommit", "self->value.WritePending == XSSH_CONNECTION_PACKET_CHANNEL_OPEN",
-          "xrtSshConnectionSessionWriteCommit(&self->value, &core->value)", "if (code == XSSH_OK && opening) opening->UserData = self;")
-    check("ReadPrepare", "packet.Kind == XSSH_CONNECTION_PACKET_CHANNEL_CONFIRMATION",
-          "packet.Kind == XSSH_CONNECTION_PACKET_CHANNEL_OPEN_FAILURE", "((xsshchannel*)self->value.Channel)->UserData != self",
-          "xrtSshConnectionSessionFail(&self->value);", "return XSSH_ERROR_PROTOCOL;")
+    check("Targets", "payload.Data[0] == XSSH_MSG_CHANNEL_OPEN && channel->UserData")
+    check("WriteCommit", "self->state->WritePending == XSSH_CONNECTION_PACKET_CHANNEL_OPEN",
+          "xrtSshConnectionSessionWriteCommit(self->state, &core->value)", "if (code == XSSH_OK && opening) opening->UserData = self;")
+    check("Project", "packet->Kind == XSSH_CONNECTION_PACKET_CHANNEL_CONFIRMATION",
+          "packet->Kind == XSSH_CONNECTION_PACKET_CHANNEL_OPEN_FAILURE", "((xsshchannel*)self->state->Channel)->UserData != self",
+          "xrtSshConnectionSessionFail(self->state);", "return XSSH_ERROR_PROTOCOL;")
     check("Lookup", "xrtSshChannelsConstGet(&self->channels, local)", "*found = xl6SshChannelInfo(channel, result) == 0;")
     for op in ("Remove", "Discard"):
         check(op, guard, "xrtSshReplyQueueCount(&channel->Replies)", f"xrtSshChannels{op}(&self->channels, local)")
     bounded = "if (!xl6SshMessagePayload(input, length, range, &payload)) return XSSH_ERROR_ARGUMENT;"
     check("WritePrepare", bounded, "if (local < -1 || local > (int64)UINT32_MAX)", guard,
-          "xrtSshChannelsGet(&self->channels, (uint32)local)", "target = &channel->Core;",
-          "xrtSshChannelRequestRead(payload, &request)", "if (request.WantReply) replies = &channel->Replies;",
-          "xrtSshConnectionSessionWritePrepare(&self->value, &core->value, payload, target, replies, token)")
+          "xl6SshConnectionTargets(self, payload, local, &target, &replies)", "if (status != XSSH_OK) return status;",
+          "xrtSshConnectionSessionWritePrepare(self->state, &core->value, payload, target, replies, token)")
+    check("Targets", "if (local < -1 || local > (int64)UINT32_MAX)", "*target = NULL;", "*replies = NULL;",
+          "xrtSshChannelsGet(&self->channels, (uint32)local)", "*target = &channel->Core;",
+          "xrtSshChannelRequestRead(payload, &request)", "if (request.WantReply) *replies = &channel->Replies;")
     check("ReadPrepare", "*result = (XL6SshConnectionPacket){0};", bounded,
-          "xrtSshConnectionSessionReadPrepare(&self->value, &core->value, payload, &packet)",
-          "if (status != XSSH_OK) return status;", "result->Kind = packet.Kind;",
-          "result->HasReplyToken = packet.HasReplyToken;", "if (packet.HasReplyToken) result->ReplyToken = packet.ReplyToken;")
+          "xrtSshConnectionSessionReadPrepare(self->state, &core->value, payload, &packet)",
+          "if (status != XSSH_OK) return status;", "xl6SshConnectionProject(self, input, &packet, result)")
+    check("Project", "result->Kind = packet->Kind;",
+          "result->HasReplyToken = packet->HasReplyToken;", "if (packet->HasReplyToken) result->ReplyToken = packet->ReplyToken;")
     for name in tags:
         if name.startswith("XSSH_CONNECTION_PACKET_") and not name.endswith("_NONE"):
-            check("ReadPrepare", "case " + name + ":")
+            check("Project", "case " + name + ":")
     for member, field in (("GlobalRequest", "Name"), ("GlobalRequest", "Fields"), ("ChannelOpen", "Type"),
                           ("ChannelOpen", "Fields"), ("ChannelConfirmation", "Fields"), ("ChannelOpenFailure", "Language"),
                           ("ChannelOpenFailure", "Description"), ("ChannelData", "Data"), ("ChannelExtendedData", "Data"),
                           ("ChannelRequest", "Type"), ("ChannelRequest", "Fields"), ("GlobalSuccess", "")):
         path = "message->" + member + ("." + field if field else "")
         target = {"Type": "Name", "": "Fields"}.get(field, field)
-        check("ReadPrepare", f"result->{target} = xl6SshMessageRange(input, {path}.Data, {path}.Size);")
+        check("Project", f"result->{target} = xl6SshMessageRange(input, {path}.Data, {path}.Size);")
     for op in ("Begin", "WriteCommit", "ReadCommit"):
-        check(op, f"xrtSshConnectionSession{op}(&self->value, &core->value)")
+        check(op, f"xrtSshConnectionSession{op}(self->state, &core->value)")
     for op in ("WriteAbort", "ReadAbort", "Fail", "Active"):
-        check(op, f"xrtSshConnectionSession{op}(&self->value)")
+        check(op, f"xrtSshConnectionSession{op}(self->state)")
     check("WritePrepareAll", "xl6SshConnectionWritePrepare(self, core, input, length, NULL, local, token)")
     check("ReadPrepareAll", "xl6SshConnectionReadPrepare(self, core, input, length, NULL, result)")
     return mapping, tags

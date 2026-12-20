@@ -1,0 +1,43 @@
+import "xssh" as s
+
+func identify(s.SessionCore ex, s.TransportCore core, string local, string peer)
+    assert ex.versionPrepare(core, s.XSSH_TRANSPORT_LOCAL, local) == 0
+    assert core.identificationCommit(s.XSSH_TRANSPORT_LOCAL) == 0 and ex.versionCommit(core) == 0
+    assert ex.versionPrepare(core, s.XSSH_TRANSPORT_PEER, peer) == 0
+    assert core.identificationCommit(s.XSSH_TRANSPORT_PEER) == 0 and ex.versionCommit(core) == 0
+end
+
+func dataBlock(int n) as Buffer
+    auto value = Buffer(n)
+    assert value.resize(n)
+    return value
+end
+
+func proposal(c_uint role) as bytes
+    auto output = dataBlock(512)
+    auto code, size = s.KexInit.writeSecure(output, role)
+    assert code == 0 and output.resize(int(size))
+    return output.toBytes()
+end
+
+func main(...) as int
+    auto session = s.SessionCore.init(s.XSSH_ROLE_CLIENT)
+    auto core = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    try
+        identify(session, core, "SSH-2.0-local", "SSH-2.0-peer")
+        auto payload = proposal(s.XSSH_ROLE_CLIENT)
+        auto wire = dataBlock(1024)
+        // 同一次调用完成会话准备、传输封装和绑定，省去跨调用的输入副本。
+        auto code, kind, n = session.writePrepareAndBind(core, wire, payload, 1.0)
+        assert code == 0 and kind == s.XSSH_SESSION_PACKET_KEXINIT and wire.resize(int(n))
+        println(session.writeBound, n > c_size(payload.length))
+        // 此例假设接收方已接管完整 wire，再依次提交传输与会话。
+        auto sent, next = core.writeCommit(1.0)
+        assert sent == 0 and session.writeCommit(core, 1.0) == 0
+        println(session.writeBound, session.action(core) == s.XSSH_SESSION_ACTION_READ_KEXINIT)
+    finally
+        session.close()
+        core.close()
+    end
+    return 0
+end

@@ -1,0 +1,58 @@
+import "xssh" as s
+
+func identify(s.SessionCore ex, s.TransportCore core, string local, string peer)
+    assert ex.versionPrepare(core, s.XSSH_TRANSPORT_LOCAL, local) == 0
+    assert core.identificationCommit(s.XSSH_TRANSPORT_LOCAL) == 0 and ex.versionCommit(core) == 0
+    assert ex.versionPrepare(core, s.XSSH_TRANSPORT_PEER, peer) == 0
+    assert core.identificationCommit(s.XSSH_TRANSPORT_PEER) == 0 and ex.versionCommit(core) == 0
+end
+
+func dataBlock(int n) as Buffer
+    auto value = Buffer(n)
+    assert value.resize(n)
+    return value
+end
+
+func proposal(c_uint role) as bytes
+    auto output = dataBlock(512)
+    auto code, size = s.KexInit.writeSecure(output, role)
+    assert code == 0 and output.resize(int(size))
+    return output.toBytes()
+end
+
+func ready(s.SessionCore session, s.TransportCore client)
+    identify(session, client, "SSH-2.0-demo", "SSH-2.0-peer")
+    assert session.action(client) == s.XSSH_SESSION_ACTION_WRITE_KEXINIT
+end
+
+func main(...) as int
+    auto core = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    auto session = s.SessionCore.init(s.XSSH_ROLE_CLIENT)
+    try
+        ready(session, core)
+        auto data = proposal(s.XSSH_ROLE_CLIENT)
+        auto wire = dataBlock(1024)
+        s.WireRange part
+        part.Offset = 1
+        part.Size = c_size(data.length)
+        auto a, kind = session.writePrepare(core, data, part, 1.0)
+        assert a == s.XSSH_ERROR_ARGUMENT and kind == 0
+        auto b, view = session.readPrepare(core, data, part, 1.0)
+        assert b == s.XSSH_ERROR_ARGUMENT and view.Number == 0 and view.Payload.Size == 0
+        auto c, empty, length = session.writePrepareAndBind(core, wire, data, part, 1.0)
+        assert c == s.XSSH_ERROR_ARGUMENT and empty == 0 and length == 0
+        part.Offset = 0
+        auto d, bad, none = session.writePrepareAndBind(core, wire, data, part, -1.0)
+        assert d == s.XSSH_ERROR_ARGUMENT and bad == 0 and none == 0
+        auto e, wrong = session.writePrepare(core, data, part, 1.0, -2)
+        assert e == s.XSSH_ERROR_ARGUMENT and wrong == 0
+        auto f, invalid = session.writePrepare(core, data, 1.0, int64(4294967296))
+        assert f == s.XSSH_ERROR_ARGUMENT and invalid == 0
+        assert session.writePending == 0 and session.readPending == 0
+    finally
+        session.close()
+        core.close()
+    end
+    println("xssh session core range, timer, channel and packet output checks passed")
+    return 0
+end

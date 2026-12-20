@@ -1,0 +1,25 @@
+import "xssh" as s
+
+func main(...) as int
+    auto client = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    auto session = s.SessionCore.init(s.XSSH_ROLE_CLIENT)
+    try
+        // 先准备版本，传输层确认后再提交会话，随后读取对端版本。
+        assert session.action(client) == s.XSSH_SESSION_ACTION_WRITE_IDENTIFICATION
+        assert session.versionPrepare(client, s.XSSH_TRANSPORT_LOCAL, "SSH-2.0-example") == 0
+        assert client.identificationCommit(s.XSSH_TRANSPORT_LOCAL) == 0
+        assert session.versionCommit(client) == 0
+        if session.action(client) == s.XSSH_SESSION_ACTION_READ_IDENTIFICATION then
+            println("read peer version")
+        end
+        assert session.versionPrepare(client, s.XSSH_TRANSPORT_PEER, "SSH-2.0-demo") == 0
+        assert client.identificationCommit(s.XSSH_TRANSPORT_PEER) == 0 and session.versionCommit(client) == 0
+        if session.action(client) == s.XSSH_SESSION_ACTION_WRITE_KEXINIT then
+            println("write proposal")
+        end
+    finally
+        session.close()
+        client.close()
+    end
+    return 0
+end
