@@ -1,0 +1,26 @@
+import webview
+
+// Set XLANG_WEBVIEW_MANUAL to the absolute path of dispatch_manual.html.
+// Only load trusted documents into a window with host callbacks.
+func main(...)
+    string page = env.get("XLANG_WEBVIEW_MANUAL") ?? ""
+    if page == "" then throw ValueError "Set XLANG_WEBVIEW_MANUAL to the path of dispatch_manual.html" end
+    auto window = webview.Window()
+    bool loaded = false
+    try
+        window.title("Dispatch manual")
+        window.size(460, 340)
+        window.init("window.station='Dock 4'")
+        window.bind("manualReady", func(string id, string arguments)
+            loaded = arguments == "[\"file:\",\"Dock 4\",3,\"\",\"\"]"
+            window.reply(id)
+            window.stop()
+        end)
+        window.navigateFile(page)
+        window.run()
+        assert loaded
+    finally
+        window.close()
+    end
+    print("Dock 4 loaded 3 dispatch checks")
+end

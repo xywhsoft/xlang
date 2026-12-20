@@ -1,0 +1,34 @@
+import webview
+
+func main(...)
+    string path = env.get("XLANG_WEBVIEW_MANUAL") ?? ""
+    auto window = webview.Window()
+    int visits = 0
+    bool loaded = false
+    try
+        assert window.navigateFileStatus("relative.html") == webview.WEBVIEW_ERROR_INVALID_ARGUMENT
+        assert window.navigateFileStatus("bad\0path") == webview.WEBVIEW_ERROR_INVALID_ARGUMENT
+        window.init("window.station='Desk 8'")
+        window.bind("manualReady", func(string id, string arguments)
+            visits += 1
+            window.reply(id)
+            if visits == 1 and arguments == "[\"start\",\"Desk 8\"]" then
+                // Allow the first page's callback to unwind before replacing it.
+                window.dispatch(func()
+                    if window.navigateFileStatus(path) != webview.WEBVIEW_ERROR_OK then window.stop() end
+                end)
+            else
+                loaded = arguments == "[\"file:\",\"Desk 8\",3,\"\",\"\"]"
+                window.stop()
+            end
+        end)
+        window.html("<script>function report(){if(!window.manualReady)return setTimeout(report,25);manualReady('start',window.station)}report()</script>")
+        window.run()
+        assert loaded and visits == 2
+        window.close()
+        assert window.navigateFileStatus(path) == webview.WEBVIEW_ERROR_INVALID_STATE
+    finally
+        window.close()
+    end
+    print("WebView navigation preserves bindings ok")
+end

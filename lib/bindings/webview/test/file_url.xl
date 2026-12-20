@@ -1,0 +1,24 @@
+import webview
+
+func main(...)
+    string tail = "A%20%23%3F%25%2520-%E4%B8%AD~_.html"
+#if XL_OS_WINDOWS
+    assert webview.fileUrl("D:\\manual\\A #?%%20-中~_.html") == "file:///D:/manual/" + tail
+    assert webview.fileUrl("c:/pages/01.html") == "file:///c:/pages/01.html"
+    string invalid = "C:page.html"
+#else
+    assert webview.fileUrl("/manual/A #?%%20-中~_.html") == "file:///manual/" + tail
+    assert webview.fileUrl("/manual/a\\b") == "file:///manual/a%5Cb"
+    string invalid = "./page.html"
+#end
+    for name in ["", "item.html", "//server/page.html", "\\\\server\\page.html", "file:///page.html", invalid, "a\0b"]
+        bool rejected = false
+        try
+            webview.fileUrl(name)
+        catch ValueError error
+            rejected = true
+        end
+        assert rejected
+    end
+    print("WebView local file URLs ok")
+end

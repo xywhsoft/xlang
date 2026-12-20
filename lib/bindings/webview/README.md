@@ -169,6 +169,24 @@ python tools/build_webview_runtime.py --headers "$HEADERS" --output "$RUNTIME" -
 和 `--library` 指向对应的 `libwebview-0.12.dll` 或 `libwebview.so`，保留依赖许可。
 不指定诊断开关时可以继续使用原版 C 动态库。
 
+## 打开本地出库手册
+
+[出库复核单](examples/dispatch_manual.xl) 加载同目录的 [HTML 手册](examples/dispatch_manual.html)，在页面初始化时写入工位编号，再由页面回传当前协议、工位和检查项数。程序收到三项检查后关闭窗口，直接打开 HTML 也能阅读手册。
+
+在包含 `webview` 包的目录执行以下命令。示例使用绑定回调，只应指定可信的本地页面。
+
+```powershell
+$env:XLANG_WEBVIEW_MANUAL = (Resolve-Path './webview/examples/dispatch_manual.html').Path
+xl run ./webview/examples/dispatch_manual.xl
+```
+
+```sh
+XLANG_WEBVIEW_MANUAL="$PWD/webview/examples/dispatch_manual.html" xl run ./webview/examples/dispatch_manual.xl
+```
+
+- `fileUrl(path)` 把本机绝对路径转换成文件 URL。Windows 使用带盘符的路径，Linux 使用单个斜杠开头的路径。相对路径、网络共享路径、已有 URL 和内嵌零字节都会触发 `ValueError`。传入原始文件名即可，`#`、`%`、空格和中文按 UTF-8 字节编码。
+- `Window.navigateFile(path)` 发起导航，`navigateFileStatus` 返回原生状态码。关闭的窗口返回 `WEBVIEW_ERROR_INVALID_STATE`，路径格式错误返回 `WEBVIEW_ERROR_INVALID_ARGUMENT`。成功只表示发起了导航。需要确认加载结果时，可参考 [跨页面回调测试](test/file_navigation.xl)，由新页面报告实际内容。
+
 ## Examples and verification
 
 Run `examples/window.xl` for a complete window and `test/integration.xl` to

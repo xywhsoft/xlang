@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>出库复核单</title>
+<style>
+  body { margin: 0; padding: 26px; color: #123c38; background: #f2f7f4; font: 15px/1.6 system-ui, sans-serif }
+  main { max-width: 540px; margin: auto }
+  header { color: #356d63; display: flex; justify-content: space-between }
+  h1 { margin: 10px 0 18px; font-size: 26px }
+  ol { padding: 0; list-style-position: inside; background: white; border: 1px solid #d4e4df; border-radius: 10px }
+  li { padding: 12px 16px }
+  li + li { border-top: 1px solid #e1ede8 }
+  li::marker { color: #08765d; font-weight: 700 }
+</style>
+<main>
+  <header><b>出库手册</b><span id="station">离线版</span></header>
+  <h1>封箱前复核</h1>
+  <ol>
+    <li>核对拣货单号和收件信息。</li>
+    <li>逐项清点商品数量，检查外包装。</li>
+    <li>记录复核人，再粘贴运单。</li>
+  </ol>
+</main>
+<script>
+  function ready() {
+    if (!window.manualReady) return setTimeout(ready, 25);
+    const station = window.station || 'offline';
+    document.getElementById('station').textContent = station;
+    manualReady(location.protocol, station, document.querySelectorAll('li').length,
+                location.hash, location.search);
+  }
+  if (window.station) ready();
+</script>
+</html>

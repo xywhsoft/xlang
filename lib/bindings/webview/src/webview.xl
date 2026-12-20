@@ -85,6 +85,42 @@ func checkedText(string text) as string
     return text
 end
 
+func asciiLetter(int code) as bool
+    return (code >= 65 and code <= 90) or (code >= 97 and code <= 122)
+end
+
+// Local absolute paths only. Path bytes never become an authority, a query
+// or a fragment. Existing percent signs are part of the filename.
+export func fileUrl(string path) as string
+    auto raw = encoding.encodeUtf8(checkedText(path))
+    array<string> parts = ["file://"]
+    int start = 0
+#if XL_OS_WINDOWS
+    if raw.length < 3 or not asciiLetter(int(raw[0])) or raw[1] != 58 or (raw[2] != 47 and raw[2] != 92) then
+        throw ValueError "Expected a drive-rooted Windows path"
+    end
+    parts.append("/" + string.slice(path, 0, 2))
+    start = 2
+#else
+    if raw.length == 0 or raw[0] != 47 or (raw.length > 1 and raw[1] == 47) then
+        throw ValueError "Expected a local absolute path"
+    end
+#end
+    string digits = "0123456789ABCDEF"
+    for i in range(start, raw.length)
+        int code = int(raw[i])
+#if XL_OS_WINDOWS
+        if code == 92 then code = 47 end
+#end
+        if asciiLetter(code) or (code >= 48 and code <= 57) or code == 45 or code == 46 or code == 47 or code == 95 or code == 126 then
+            parts.append(string(char(code)))
+        else
+            parts.append("%" + string.slice(digits, code >> 4, 1) + string.slice(digits, code & 15, 1))
+        end
+    end
+    return string.join(parts, "")
+end
+
 func check(c_int status)
     if status != WEBVIEW_ERROR_OK then throw RuntimeError "WebView status " + string(int(status)) end
 end
@@ -260,6 +296,19 @@ export class Window
         if nativeWindowHandle == null then return WEBVIEW_ERROR_INVALID_STATE end
         if hasNul(content) then return WEBVIEW_ERROR_INVALID_ARGUMENT end
         return _html(nativeWindowHandle, content)
+    end
+
+    func navigateFile(string path)
+        self.navigate(fileUrl(path))
+    end
+
+    func navigateFileStatus(string path) as c_int
+        if _ownerWindow(self.handle) == null then return WEBVIEW_ERROR_INVALID_STATE end
+        try
+            return self.navigateStatus(fileUrl(path))
+        catch ValueError error
+            return WEBVIEW_ERROR_INVALID_ARGUMENT
+        end
     end
 
     func navigate(string url)

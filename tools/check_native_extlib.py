@@ -895,6 +895,10 @@ def main():
         if 'test/json_bridge.xl' in metadata['coverage']['tests']:
             cases.update({'examples/shipping_fee.xl': 'Shipping fee 840 fen',
                           'test/json_bridge.xl': 'WebView JSON bridge ok'})
+        if 'test/file_navigation.xl' in metadata['coverage']['tests']:
+            cases.update({'test/file_url.xl': 'WebView local file URLs ok',
+                          'test/file_navigation.xl': 'WebView navigation preserves bindings ok',
+                          'examples/dispatch_manual.xl': 'Dock 4 loaded 3 dispatch checks'})
         if 'test/reply_values.xl' in metadata['coverage']['tests']:
             cases.update({'examples/pick_list.xl': 'Pick list 417 ready, 3 pens reserved, 2 notebooks short',
                           'test/reply_values.xl': 'WebView reply values ok'})
@@ -1170,6 +1174,8 @@ def main():
                                  ('attachment_native.c', 'fixtures/attachment_fixture.afm'))
         if 'test/sizes.xl' in cases:
             test_fixtures.append(package / 'test' / 'sizes_native.c')
+    if args.name == 'webview' and 'test/file_navigation.xl' in cases:
+        test_fixtures.append(package / 'examples/dispatch_manual.html')
     if args.name == 'webview' and 'test/status.xl' in cases:
         test_fixtures.extend(package / 'test' / name for name in ('embedding.c', 'unavailable.xl'))
     if args.name == 'rabbitmq' and 'test/channels.xl' in cases:
@@ -1352,6 +1358,10 @@ def main():
         work = Path(directory)
         for library in native.iterdir():
             shutil.copy2(library, work)
+        if args.name == 'webview' and 'test/file_navigation.xl' in cases:
+            manual = work / '出库 #4 %20.html'
+            shutil.copyfile(package / 'examples/dispatch_manual.html', manual)
+            environ['XLANG_WEBVIEW_MANUAL'] = str(manual)
         deploy_env = environ.copy()
         deploy_env.pop('XLANG_PACKAGE_PATH', None)
         deploy_env[library_path] = str(work)
