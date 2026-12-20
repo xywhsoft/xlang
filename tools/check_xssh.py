@@ -24,6 +24,7 @@ from check_xssh_kex_session import kex_session, session_mapping
 from check_xssh_kex_exchange import kex_exchange, exchange_mapping
 from check_xssh_auth import auth_wire, auth_mapping
 from check_xssh_auth_session import auth_session, auth_session_mapping
+from check_xssh_forward import forward_wire, forward_mapping
 from check_xssh_state import state_mapping, transport_state
 from check_xssh_transport_core import transport_core, transport_core_mapping
 from check_xssh_transport import transport_mapping, transport_messages
@@ -178,6 +179,13 @@ CONTRACTS = {
     "exchange_rollback": "xssh exchange KEXINIT staging rollback and safe begin retries passed",
     "exchange_transcript": "xssh exchange transcript capacity, packed proposal ranges and stable generation passed",
     "exchange_duplex": "xssh exchange, rekey, authentication transactions, budgets and view expiry passed",
+    "forward_global": "xssh forward request and cancellation, empty address and absolute offsets passed",
+    "forward_reply": "xssh allocated port field, full uint16 range and strict response size passed",
+    "forward_channel": "xssh direct and forwarded channel envelope, binary host and source ranges passed",
+    "forward_bounds": "xssh forwarding invalid port and capacity rollback for all message writers passed",
+    "forward_truncated": "xssh forwarding envelope every short prefix and trailing marker passed",
+    "forward_malformed": "xssh forwarding reply flag, invalid wire ports and outside slice passed",
+    "forward_heap": "xssh forwarding preallocated envelope operations with allocation denied passed",
     "login_idle": "xssh authentication idle, budget, invalid timer and repeated clear passed",
     "login_fields": "xssh authentication fields inaccessible outside read transaction passed",
     "login_preconditions": "xssh authentication requires a matching established transport passed",
@@ -294,6 +302,10 @@ EXAMPLES = {
     "exchange_record": "19 19 17",
     "exchange_inspect": "true",
     "exchange_prepare": "32",
+    "forward_request": "23 4 0",
+    "forward_cancel": "32 6 1000",
+    "forward_result": "65535",
+    "forward_envelope": "7 4096 4 6",
     "login_service": "5 12\n5 12",
     "login_start": "waiting for key exchange",
     "login_payload": "0",
@@ -823,9 +835,10 @@ def language_mapping(table, manifest):
     exchange, steps = exchange_mapping(PACKAGE, table)
     auth, auth_constants = auth_mapping(PACKAGE, table)
     login, login_constants = auth_session_mapping(PACKAGE, table)
+    forwards, forward_constants = forward_mapping(PACKAGE, table)
     return (mapping | packets | codecs | channel_mapping(table) | reply_mapping(table) | cores | payloads | queues | terminal
-            | request | collection | transport | proposals | states | counters | flow | keys | hosts | method | sessions | exchange | auth | login,
-            constants | other | values | phases | tags | limits | options | names | defaults | types | preferences | actions | thresholds | kinds | sizes | trust | dimensions | events | steps | auth_constants | login_constants)
+            | request | collection | transport | proposals | states | counters | flow | keys | hosts | method | sessions | exchange | auth | login | forwards,
+            constants | other | values | phases | tags | limits | options | names | defaults | types | preferences | actions | thresholds | kinds | sizes | trust | dimensions | events | steps | auth_constants | login_constants | forward_constants)
 
 
 MANIFEST = {
@@ -838,7 +851,7 @@ MANIFEST = {
         "kind": "source",
         "cSources": ["native/xssh.c", "native/codec.c", "native/reply_queue.c", "native/channel_io.c", "native/channels.c", "native/transport_core.c", "native/kex_session.c", "native/kex_exchange.c", "native/auth_session.c"],
         "xlSources": ["src/wire.xl", "src/packet.xl", "src/codec.xl", "src/channel.xl", "src/reply_queue.xl", "src/channel_core.xl", "src/messages.xl",
-                      "src/channel_io.xl", "src/pty.xl", "src/requests.xl", "src/channels.xl", "src/transport.xl", "src/kexinit.xl", "src/transport_state.xl", "src/rekey.xl", "src/transport_core.xl", "src/hostkey.xl", "src/known_hosts.xl", "src/kex_method.xl", "src/kex_session.xl", "src/kex_exchange.xl", "src/auth.xl", "src/auth_session.xl"],
+                      "src/channel_io.xl", "src/pty.xl", "src/requests.xl", "src/channels.xl", "src/transport.xl", "src/kexinit.xl", "src/transport_state.xl", "src/rekey.xl", "src/transport_core.xl", "src/hostkey.xl", "src/known_hosts.xl", "src/kex_method.xl", "src/kex_session.xl", "src/kex_exchange.xl", "src/auth.xl", "src/auth_session.xl", "src/forward.xl"],
         "includeDirs": ["include"],
         "xrtModules": [
             "XRT_MODULE_CORE",
@@ -924,7 +937,7 @@ def audit(xrt, sdk, out):
     strings = "".join(f"SAME(__builtin_strcmp({name}, {json.dumps(value)}), 0);\n"
                       for name, value in constants.items() if isinstance(value, str))
     write_text(probe, declaration_probe(probe_table(table), numbers,
-               include='#include "../native/xssh.c"\n#include "xlang_xssh_packet.h"\n#include "xlang_xssh_channel_core.h"\n#include "xlang_xssh_messages.h"\n#include "xlang_xssh_pty.h"\n#include "xlang_xssh_requests.h"\n#include "xlang_xssh_transport.h"\n#include "xlang_xssh_kexinit.h"\n#include "xlang_xssh_transport_state.h"\n#include "xlang_xssh_rekey.h"\n#include "xlang_xssh_hostkey.h"\n#include "xlang_xssh_known_hosts.h"\n#include "xlang_xssh_kex_method.h"\n#include "xlang_xssh_kex_session.h"\n#include "xlang_xssh_kex_exchange.h"\n#include "xlang_xssh_auth.h"\n#include "xlang_xssh_auth_session.h"', api="XRT_API") + strings
+               include='#include "../native/xssh.c"\n#include "xlang_xssh_packet.h"\n#include "xlang_xssh_channel_core.h"\n#include "xlang_xssh_messages.h"\n#include "xlang_xssh_pty.h"\n#include "xlang_xssh_requests.h"\n#include "xlang_xssh_transport.h"\n#include "xlang_xssh_kexinit.h"\n#include "xlang_xssh_transport_state.h"\n#include "xlang_xssh_rekey.h"\n#include "xlang_xssh_hostkey.h"\n#include "xlang_xssh_known_hosts.h"\n#include "xlang_xssh_kex_method.h"\n#include "xlang_xssh_kex_session.h"\n#include "xlang_xssh_kex_exchange.h"\n#include "xlang_xssh_auth.h"\n#include "xlang_xssh_auth_session.h"\n#include "xlang_xssh_forward.h"', api="XRT_API") + strings
                + "SAME(sizeof(xsshauthexhaustion), sizeof(uint32));\n"
                + "SAME(sizeof(xsshtransportphase), sizeof(uint32)); SAME(sizeof(xsshrole), sizeof(uint32));\n"
                + "SAME(sizeof(xsshtransportdirection), sizeof(uint32)); SAME(sizeof(xsshtransportpacketkind), sizeof(uint32));\n"
@@ -960,7 +973,7 @@ def audit(xrt, sdk, out):
                                        | requests(table["records"]) | transport_messages(table["records"])
                                        | kexinit(table["records"]) | transport_state(table["records"]) | rekey(table["records"]) | transport_core(table["records"])
                                        | hostkey(table["records"]) | known_hosts(table["records"]) | kex_method(table["records"]) | kex_session(table["records"]) | kex_exchange(table["records"]) | auth_wire(table["records"])
-                                       | auth_session(table["records"])
+                                       | auth_session(table["records"]) | forward_wire(table["records"])
                                        | {"xsshchannelsconfig": table["records"]["xsshchannelsconfig"]}
                                        | {k: v for k, v in channel_io(table["records"]).items() if k != "xsshchannelio"}),
                   mappedCallbacks=sorted(packet(table["callbacks"]) | channels(table["callbacks"])), mappedCallbackFields=[])

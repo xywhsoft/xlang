@@ -1,0 +1,19 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    // 对同一条离线样本分别读取公共通道头和独立地址字段。
+    auto data = block(128)
+    auto a, size = s.ForwardMessage.writeDirectOpen(data, 7, 4096, 512, b"demo", 0, b"sample", 0)
+    assert a == 0 and data.resize(int(size))
+    auto b, header = s.ChannelMessage.readOpen(data)
+    auto c, view = s.ForwardMessage.readDirectOpen(data)
+    assert b == 0 and c == 0 and header.Sender == view.Sender
+    println(view.Sender, view.Window, view.Host.Size, view.Originator.Size)
+    return 0
+end

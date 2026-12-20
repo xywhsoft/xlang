@@ -1,0 +1,29 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    auto data = block(96)
+    auto a, n = s.ForwardMessage.writeRequest(data, b"x\0yz", 0, 3)
+    assert a == 0 and n == 34 and data.resize(int(n))
+    s.WireRange part
+    part.Offset = 3
+    part.Size = n - 3
+    auto b, item = s.ForwardMessage.readRequest(data, part)
+    assert b == 0 and item.Address.Offset == 26 and item.Address.Size == 4 and item.Port == 0
+    auto c, msg = s.GlobalMessage.readRequest(data.toBytes(), part)
+    assert c == 0 and msg.WantReply and msg.Name.Size == 13
+    auto d, wrong = s.ForwardMessage.readCancel(data.toBytes(), part)
+    assert d == s.XSSH_ERROR_ARGUMENT and wrong.Address.Size == 0
+    assert data.resize(96)
+    auto e, size = s.ForwardMessage.writeCancel(data, b"", 65535)
+    assert e == 0 and size == 34 and data.resize(int(size))
+    auto f, cancel = s.ForwardMessage.readCancel(data)
+    assert f == 0 and cancel.Address.Size == 0 and cancel.Address.Offset == 30 and cancel.Port == 65535
+    println("xssh forward request and cancellation, empty address and absolute offsets passed")
+    return 0
+end

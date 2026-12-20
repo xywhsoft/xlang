@@ -1,0 +1,29 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    auto data = block(96)
+    auto a, n = s.GlobalMessage.writeRequest(data, s.XSSH_GLOBAL_REQUEST_TCPIP_FORWARD, false, b"\0\0\0\0\0\0\0\0")
+    s.WireRange part
+    part.Size = n
+    auto b, denied = s.ForwardMessage.readRequest(data, part)
+    assert a == 0 and b == s.XSSH_ERROR_ARGUMENT and denied.Port == 0
+    auto c, nc = s.GlobalMessage.writeRequest(data, s.XSSH_GLOBAL_REQUEST_CANCEL_TCPIP_FORWARD, true, b"\0\0\0\0\0\x01\0\0")
+    part.Size = nc
+    auto d, cancel = s.ForwardMessage.readCancel(data, part)
+    assert c == 0 and d == s.XSSH_ERROR_PROTOCOL and cancel.Address.Size == 0
+    auto e, ne = s.ChannelMessage.writeOpen(data, s.XSSH_CHANNEL_TYPE_DIRECT_TCPIP, 1, 1024, 128, b"\0\0\0\0\0\0\0\0\0\0\0\0\0\x01\0\0")
+    part.Size = ne
+    auto f, row = s.ForwardMessage.readDirectOpen(data, part)
+    assert e == 0 and f == s.XSSH_ERROR_PROTOCOL and row.Sender == 0
+    part.Offset = 97
+    auto g, empty = s.ForwardMessage.readSuccess(data, part)
+    assert g == s.XSSH_ERROR_ARGUMENT and empty == 0
+    println("xssh forwarding reply flag, invalid wire ports and outside slice passed")
+    return 0
+end

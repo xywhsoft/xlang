@@ -1,0 +1,18 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    // 在内存中构造端口为零的请求，读取地址字段和原始端口。
+    auto packet = block(96)
+    auto a, n = s.ForwardMessage.writeRequest(packet, b"demo", 0)
+    assert a == 0 and packet.resize(int(n))
+    auto b, view = s.ForwardMessage.readRequest(packet)
+    assert b == 0
+    println(view.Address.Offset, view.Address.Size, view.Port)
+    return 0
+end

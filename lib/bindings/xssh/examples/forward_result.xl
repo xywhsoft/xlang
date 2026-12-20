@@ -1,0 +1,18 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    // 只处理成功回复的五个字节，不申请实际端口。
+    auto data = block(5)
+    auto a, size = s.ForwardMessage.writeSuccess(data, 65535)
+    assert a == 0 and size == 5
+    auto b, port = s.ForwardMessage.readSuccess(data)
+    assert b == 0
+    println(port)
+    return 0
+end

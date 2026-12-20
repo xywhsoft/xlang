@@ -1,0 +1,54 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    auto data = block(100)
+    for mode in range(4)
+        c_size n = 0
+        if mode == 0 then
+            auto a, size = s.ForwardMessage.writeRequest(data, b"sample", 12, 2)
+            assert a == 0
+            n = size
+        elseif mode == 1 then
+            auto b, size = s.ForwardMessage.writeCancel(data, b"sample", 12, 2)
+            assert b == 0
+            n = size
+        elseif mode == 2 then
+            auto c, size = s.ForwardMessage.writeDirectOpen(data, 7, 2048, 512, b"a", 1, b"b", 2, 2)
+            assert c == 0
+            n = size
+        else
+            auto d, size = s.ForwardMessage.writeForwardedOpen(data, 7, 2048, 512, b"a", 1, b"b", 2, 2)
+            assert d == 0
+            n = size
+        end
+        auto input = data.toBytes()
+        s.WireRange part
+        part.Offset = 2
+        for i in range(int(n))
+            part.Size = c_size(i)
+            if i != int(n) - 2 then
+                if mode == 0 then
+                    auto a, invalid = s.ForwardMessage.readRequest(input, part)
+                    assert a != 0 and invalid.Address.Size == 0
+                elseif mode == 1 then
+                    auto b, invalid = s.ForwardMessage.readCancel(input, part)
+                    assert b != 0 and invalid.Port == 0
+                elseif mode == 2 then
+                    auto c, invalid = s.ForwardMessage.readDirectOpen(data, part)
+                    assert c != 0 and invalid.Sender == 0 and invalid.Host.Size == 0
+                else
+                    auto d, invalid = s.ForwardMessage.readForwardedOpen(input, part)
+                    assert d != 0 and invalid.Window == 0 and invalid.Originator.Size == 0
+                end
+            end
+        end
+    end
+    println("xssh forwarding envelope every short prefix and trailing marker passed")
+    return 0
+end

@@ -1,0 +1,47 @@
+export const string XSSH_GLOBAL_REQUEST_TCPIP_FORWARD = "tcpip-forward"
+export const string XSSH_GLOBAL_REQUEST_CANCEL_TCPIP_FORWARD = "cancel-tcpip-forward"
+export const string XSSH_CHANNEL_TYPE_DIRECT_TCPIP = "direct-tcpip"
+export const string XSSH_CHANNEL_TYPE_FORWARDED_TCPIP = "forwarded-tcpip"
+
+export extern "XL6SshTcpipForward" struct TcpipForward @header("xlang_xssh_forward.h")
+    WireRange Address
+    c_uint Port
+end
+
+export extern "XL6SshTcpipOpen" struct TcpipOpen @header("xlang_xssh_forward.h")
+    c_uint Sender
+    c_uint Window
+    c_uint MaxPacket
+    WireRange Host
+    c_uint Port
+    WireRange Originator
+    c_uint OriginatorPort
+end
+
+export class ForwardMessage
+    static extern "xl6SshTcpipForwardWrite" @header("xlang_xssh_forward.h") @no_raise @c_span(0,"void*","size_t") @c_bytes_view(1) @c_outputs(-1,5) func writeRequest(Buffer output, bytes address, c_uint port, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshTcpipForwardReadAll" @header("xlang_xssh_forward.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readRequest(bytes input) as (c_int, TcpipForward)
+    static extern "xl6SshTcpipForwardRead" @header("xlang_xssh_forward.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readRequest(bytes input, WireRange range) as (c_int, TcpipForward)
+    static extern "xl6SshTcpipForwardReadAll" @header("xlang_xssh_forward.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readRequest(Buffer input) as (c_int, TcpipForward)
+    static extern "xl6SshTcpipForwardRead" @header("xlang_xssh_forward.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readRequest(Buffer input, WireRange range) as (c_int, TcpipForward)
+    static extern "xl6SshTcpipForwardCancelWrite" @header("xlang_xssh_forward.h") @no_raise @c_span(0,"void*","size_t") @c_bytes_view(1) @c_outputs(-1,5) func writeCancel(Buffer output, bytes address, c_uint port, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshTcpipForwardCancelReadAll" @header("xlang_xssh_forward.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readCancel(bytes input) as (c_int, TcpipForward)
+    static extern "xl6SshTcpipForwardCancelRead" @header("xlang_xssh_forward.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readCancel(bytes input, WireRange range) as (c_int, TcpipForward)
+    static extern "xl6SshTcpipForwardCancelReadAll" @header("xlang_xssh_forward.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readCancel(Buffer input) as (c_int, TcpipForward)
+    static extern "xl6SshTcpipForwardCancelRead" @header("xlang_xssh_forward.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readCancel(Buffer input, WireRange range) as (c_int, TcpipForward)
+    static extern "xl6SshTcpipForwardSuccessWrite" @header("xlang_xssh_forward.h") @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,4) func writeSuccess(Buffer output, c_uint port, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshTcpipForwardSuccessReadAll" @header("xlang_xssh_forward.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readSuccess(bytes input) as (c_int, c_uint)
+    static extern "xl6SshTcpipForwardSuccessRead" @header("xlang_xssh_forward.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readSuccess(bytes input, WireRange range) as (c_int, c_uint)
+    static extern "xl6SshTcpipForwardSuccessReadAll" @header("xlang_xssh_forward.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readSuccess(Buffer input) as (c_int, c_uint)
+    static extern "xl6SshTcpipForwardSuccessRead" @header("xlang_xssh_forward.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readSuccess(Buffer input, WireRange range) as (c_int, c_uint)
+    static extern "xl6SshDirectTcpipOpenWrite" @header("xlang_xssh_forward.h") @no_raise @c_span(0,"void*","size_t") @c_bytes_view(4) @c_bytes_view(6) @c_outputs(-1,10) func writeDirectOpen(Buffer output, c_uint sender, c_uint window, c_uint maxPacket, bytes host, c_uint port, bytes originator, c_uint originatorPort, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshDirectTcpipOpenReadAll" @header("xlang_xssh_forward.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readDirectOpen(bytes input) as (c_int, TcpipOpen)
+    static extern "xl6SshDirectTcpipOpenRead" @header("xlang_xssh_forward.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readDirectOpen(bytes input, WireRange range) as (c_int, TcpipOpen)
+    static extern "xl6SshDirectTcpipOpenReadAll" @header("xlang_xssh_forward.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readDirectOpen(Buffer input) as (c_int, TcpipOpen)
+    static extern "xl6SshDirectTcpipOpenRead" @header("xlang_xssh_forward.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readDirectOpen(Buffer input, WireRange range) as (c_int, TcpipOpen)
+    static extern "xl6SshForwardedTcpipOpenWrite" @header("xlang_xssh_forward.h") @no_raise @c_span(0,"void*","size_t") @c_bytes_view(4) @c_bytes_view(6) @c_outputs(-1,10) func writeForwardedOpen(Buffer output, c_uint sender, c_uint window, c_uint maxPacket, bytes host, c_uint port, bytes originator, c_uint originatorPort, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshForwardedTcpipOpenReadAll" @header("xlang_xssh_forward.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readForwardedOpen(bytes input) as (c_int, TcpipOpen)
+    static extern "xl6SshForwardedTcpipOpenRead" @header("xlang_xssh_forward.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readForwardedOpen(bytes input, WireRange range) as (c_int, TcpipOpen)
+    static extern "xl6SshForwardedTcpipOpenReadAll" @header("xlang_xssh_forward.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readForwardedOpen(Buffer input) as (c_int, TcpipOpen)
+    static extern "xl6SshForwardedTcpipOpenRead" @header("xlang_xssh_forward.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readForwardedOpen(Buffer input, WireRange range) as (c_int, TcpipOpen)
+end

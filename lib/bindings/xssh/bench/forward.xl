@@ -1,0 +1,68 @@
+import "xssh" as s
+
+extern "SshSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xsshSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xsshForwardReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto output = Buffer(96)
+    auto request = Buffer(96)
+    auto packet = Buffer(96)
+    assert output.resize(96) and request.resize(96) and packet.resize(96)
+    auto address = b"demo"
+    auto origin = b"from"
+    auto a, n = s.ForwardMessage.writeRequest(request, address, 0)
+    auto b, m = s.ForwardMessage.writeDirectOpen(packet, 7, 2048, 512, address, 10, origin, 0)
+    assert a == 0 and n == 31 and request.resize(int(n))
+    assert b == 0 and m == 53 and packet.resize(int(m))
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            auto c, size = s.ForwardMessage.writeRequest(output, address, 0)
+            assert c == 0 and size == 31
+        elseif scenario == 1 then
+            auto d, view = s.ForwardMessage.readRequest(request)
+            assert d == 0 and view.Address.Size == 4
+        elseif scenario == 2 then
+            auto e, size = s.ForwardMessage.writeSuccess(output, 65535)
+            assert e == 0 and size == 5
+        elseif scenario == 3 then
+            auto f, size = s.ForwardMessage.writeForwardedOpen(output, 7, 2048, 512, address, 10, origin, 0)
+            assert f == 0 and size == 56
+        elseif scenario == 4 then
+            auto g, row = s.ForwardMessage.readDirectOpen(packet)
+            assert g == 0 and row.Sender == 7 and row.Port == 10
+        else
+            auto h, size = s.ForwardMessage.writeCancel(output, address, 65536, 1)
+            assert h != 0 and size == 1
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "emit" or name == "parseglobal" or name == "result" or name == "open" or name == "parsechannel" or name == "refuse"
+    auto mode = c_int(name == "emit" ? 0 : (name == "parseglobal" ? 1 : (name == "result" ? 2 : (name == "open" ? 3 : (name == "parsechannel" ? 4 : 5)))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

@@ -1,0 +1,31 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    auto data = block(128)
+    auto a, n = s.ForwardMessage.writeDirectOpen(data, 7, 8192, 1024, b"demo", 65535, b"from\0", 0, 2)
+    assert a == 0 and data.resize(int(n))
+    s.WireRange part
+    part.Offset = 2
+    part.Size = n - 2
+    auto b, view = s.ForwardMessage.readDirectOpen(data.toBytes(), part)
+    assert b == 0 and view.Sender == 7 and view.Window == 8192 and view.MaxPacket == 1024
+    assert view.Host.Offset == 35 and view.Host.Size == 4 and view.Port == 65535
+    assert view.Originator.Offset == 47 and view.Originator.Size == 5 and view.OriginatorPort == 0
+    auto c, empty = s.ForwardMessage.readForwardedOpen(data, part)
+    assert c == s.XSSH_ERROR_ARGUMENT and empty.Host.Size == 0 and empty.Sender == 0
+    assert data.resize(128)
+    auto d, used = s.ForwardMessage.writeForwardedOpen(data, 4, 2048, 512, b"", 0, b"from", 65535)
+    assert d == 0 and data.resize(int(used))
+    auto e, other = s.ForwardMessage.readForwardedOpen(data)
+    assert e == 0 and other.Sender == 4 and other.Window == 2048 and other.MaxPacket == 512
+    assert other.Host.Offset == 36 and other.Host.Size == 0 and other.Port == 0
+    assert other.Originator.Offset == 44 and other.Originator.Size == 4 and other.OriginatorPort == 65535
+    println("xssh direct and forwarded channel envelope, binary host and source ranges passed")
+    return 0
+end

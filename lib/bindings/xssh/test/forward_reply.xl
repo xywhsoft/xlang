@@ -1,0 +1,32 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    auto data = block(5)
+    auto a, n = s.ForwardMessage.writeSuccess(data, 65535)
+    assert a == 0 and n == 5 and data.toBytes() == b"\x51\0\0\xff\xff"
+    auto b, port = s.ForwardMessage.readSuccess(data.toBytes())
+    assert b == 0 and port == 65535
+    for i in range(5)
+        s.WireRange part
+        part.Size = c_size(i)
+        auto c, shortPort = s.ForwardMessage.readSuccess(data, part)
+        assert c != 0 and shortPort == 0
+    end
+    auto d, invalid = s.ForwardMessage.readSuccess(b"\x51\0\x01\0\0")
+    assert d == s.XSSH_ERROR_PROTOCOL and invalid == 0
+    auto e, extra = s.ForwardMessage.readSuccess(b"\x51\0\0\0\x01\0")
+    assert e == s.XSSH_ERROR_PROTOCOL and extra == 0
+    auto f, wrong = s.ForwardMessage.readSuccess(b"\x52\0\0\0\x02")
+    assert f == s.XSSH_ERROR_PROTOCOL and wrong == 0
+    auto g, size = s.ForwardMessage.writeSuccess(data, 0)
+    auto h, zero = s.ForwardMessage.readSuccess(data)
+    assert g == 0 and size == 5 and h == 0 and zero == 0
+    println("xssh allocated port field, full uint16 range and strict response size passed")
+    return 0
+end

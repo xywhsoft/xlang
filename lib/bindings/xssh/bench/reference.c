@@ -1207,3 +1207,44 @@ int xsshLoginReference(size_t count, int scenario, SshSample* sample)
     xrtSshTransportCoreClear(&core);
     return ok;
 }
+
+int xsshForwardReference(size_t count, int scenario, SshSample* sample)
+{
+    uint8 data[96], first[96], second[96];
+    xbytesview address = {(cbytes)"demo", 4}, origin = {(cbytes)"from", 4};
+    xsshwriter request = {first, sizeof(first), 0}, packet = {second, sizeof(second), 0};
+    if (xrtSshTcpipForwardWrite(&request, address, 0) || request.Size != 31 ||
+        xrtSshDirectTcpipOpenWrite(&packet, 7, 2048, 512, address, 10, origin, 0) || packet.Size != 53) return 0;
+    SshSample before;
+    xsshSampleHeap(&before);
+    double started = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        xsshwriter writer = {data, sizeof(data), 0};
+        if (scenario == 0) {
+            if (xrtSshTcpipForwardWrite(&writer, address, 0) || writer.Size != 31) return 0;
+        } else if (scenario == 1) {
+            xsshglobalrequest envelope;
+            xsshtcpipforward view;
+            if (xrtSshGlobalRequestRead((xbytesview){first, request.Size}, &envelope) ||
+                xrtSshTcpipForwardRead(&envelope, &view) || view.Address.Size != 4) return 0;
+        } else if (scenario == 2) {
+            if (xrtSshTcpipForwardSuccessWrite(&writer, 65535) || writer.Size != 5) return 0;
+        } else if (scenario == 3) {
+            if (xrtSshForwardedTcpipOpenWrite(&writer, 7, 2048, 512, address, 10, origin, 0) || writer.Size != 56) return 0;
+        } else if (scenario == 4) {
+            xsshchannelopen envelope;
+            xsshtcpipopen view;
+            if (xrtSshChannelOpenRead((xbytesview){second, packet.Size}, &envelope) ||
+                xrtSshDirectTcpipOpenRead(&envelope, &view) || envelope.Sender != 7 || view.Port != 10) return 0;
+        } else {
+            writer.Size = 1;
+            if (!xrtSshTcpipForwardCancelWrite(&writer, address, 65536) || writer.Size != 1) return 0;
+        }
+    }
+    double elapsed = xrtTimer() - started;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return 1;
+}

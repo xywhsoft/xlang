@@ -69,11 +69,11 @@ class WireMapping(unittest.TestCase):
                                             ssh.rekey(functions) | ssh.transport_core(functions) |
                                             ssh.hostkey(functions) | ssh.known_hosts(functions) |
                                             ssh.kex_method(functions) | ssh.kex_session(functions) | ssh.kex_exchange(functions) |
-                                            ssh.auth_wire(functions) | ssh.auth_session(functions)))
-        self.assertEqual(len(mapping), 410)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 656)
+                                            ssh.auth_wire(functions) | ssh.auth_session(functions) | ssh.forward_wire(functions)))
+        self.assertEqual(len(mapping), 420)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 681)
         self.assertEqual(sum(row["direct"] for row in mapping.values()), 38)
-        self.assertEqual(len(constants), 311)
+        self.assertEqual(len(constants), 315)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
 
     def test_io_stream_width(self):
@@ -252,6 +252,48 @@ class WireMapping(unittest.TestCase):
 
     def test_exchange_range(self):
         self.reject("include/xlang_xssh_kex_exchange.h", "direction, input, size, NULL", "direction, input, 0, NULL")
+
+    def test_forward_header_size(self):
+        self.reject("include/xlang_xssh_forward.h", "*next = writer.Size;", "*next = size;")
+
+    def test_forward_header_type(self):
+        self.reject("include/xlang_xssh_forward.h", "xrtSshTcpipForwardCancelRead(&envelope, &value);", "xrtSshTcpipForwardRead(&envelope, &value);")
+
+    def test_forward_header_bounded(self):
+        self.reject("include/xlang_xssh_forward.h", "xl6SshMessagePayload(input, length, range, &payload)", "xl6SshMessagePayload(input, length, NULL, &payload)")
+
+    def test_forward_header_view(self):
+        self.reject("include/xlang_xssh_forward.h", "value.Address.Data, value.Address.Size", "value.Address.Data, 0")
+
+    def test_forward_header_origin(self):
+        self.reject("include/xlang_xssh_forward.h", "value.Originator.Data, value.Originator.Size", "value.Host.Data, value.Host.Size")
+
+    def test_forward_header_port(self):
+        self.reject("include/xlang_xssh_forward.h", "result->OriginatorPort = value.OriginatorPort", "result->OriginatorPort = value.Port")
+
+    def test_forward_header_window(self):
+        self.reject("include/xlang_xssh_forward.h", "result->Window = envelope.Window", "result->Window = envelope.MaxPacket")
+
+    def test_forward_header_sender(self):
+        self.reject("include/xlang_xssh_forward.h", "result->Sender = envelope.Sender", "result->Sender = 0")
+
+    def test_forward_header_channel(self):
+        self.reject("include/xlang_xssh_forward.h", "xrtSshForwardedTcpipOpenRead(&envelope, &value)", "xrtSshDirectTcpipOpenRead(&envelope, &value)")
+
+    def test_forward_header_envelope(self):
+        self.reject("include/xlang_xssh_forward.h", "xrtSshGlobalRequestRead(payload, &envelope)", "XSSH_OK")
+
+    def test_forward_header_initial(self):
+        self.reject("include/xlang_xssh_forward.h", "*result = (XL6SshTcpipOpen){0};", "(void)result;")
+
+    def test_forward_xl_originator(self):
+        self.reject("src/forward.xl", "@c_bytes_view(6)", "@c_bytes_view(5)")
+
+    def test_forward_xl_type(self):
+        self.reject("src/forward.xl", "\"forwarded-tcpip\"", "\"direct-tcpip\"")
+
+    def test_forward_xl_count(self):
+        self.reject("src/forward.xl", "@c_outputs(-1,10)", "@c_outputs(-1,9)")
 
     def test_login_ownership(self):
         self.reject("src/auth_session.xl", "@lifetime(\"owned\")", "@lifetime(\"borrowed\")")

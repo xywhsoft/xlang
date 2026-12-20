@@ -1,0 +1,21 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    // 从较大的工作区中解析一条取消消息。
+    auto packet = block(96)
+    auto a, n = s.ForwardMessage.writeCancel(packet, b"sample", 1000, 2)
+    assert a == 0
+    s.WireRange part
+    part.Offset = 2
+    part.Size = n - part.Offset
+    auto b, view = s.ForwardMessage.readCancel(packet, part)
+    assert b == 0
+    println(view.Address.Offset, view.Address.Size, view.Port)
+    return 0
+end

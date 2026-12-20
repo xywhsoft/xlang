@@ -1,0 +1,25 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    auto data = block(96)
+    auto original = data.toBytes()
+    auto a, n1 = s.ForwardMessage.writeRequest(data, b"demo", 65536, 2)
+    auto b, n2 = s.ForwardMessage.writeCancel(data, b"demo", 65536, 3)
+    auto c, n3 = s.ForwardMessage.writeSuccess(data, 65536, 4)
+    auto d, n4 = s.ForwardMessage.writeDirectOpen(data, 0, 50, 32, b"x", 1, b"y", 65536, 5)
+    auto e, n5 = s.ForwardMessage.writeForwardedOpen(data, 0, 50, 32, b"x", 65536, b"y", 1, 6)
+    assert a != 0 and b != 0 and c != 0 and d != 0 and e != 0
+    assert n1 == 2 and n2 == 3 and n3 == 4 and n4 == 5 and n5 == 6 and data.toBytes() == original
+    auto f, n6 = s.ForwardMessage.writeRequest(data, b"x", 1, 95)
+    assert f != 0 and n6 == 95 and data.toBytes() == original
+    auto g, n7 = s.ForwardMessage.writeDirectOpen(data, 0, 50, 32, b"x", 1, b"y", 1, 95)
+    assert g != 0 and n7 == 95 and data.toBytes() == original
+    println("xssh forwarding invalid port and capacity rollback for all message writers passed")
+    return 0
+end
