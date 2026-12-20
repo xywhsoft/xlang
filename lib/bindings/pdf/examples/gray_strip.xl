@@ -1,0 +1,49 @@
+import pdf
+
+// Make a five-step proof strip from 16-bit grayscale measurements.
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "gray-strip.pdf"
+    auto output = pdf.create(path, "Grayscale proof")
+    bytes samples = b"\0\0\x40\0\x80\0\xbf\xff\xff\xff"
+    auto strip = output.createSampledImage(samples, 5, 1, 1, 16)
+    int id = strip.number()
+    auto sheet = output.createDictionary()
+    sheet.setRectangle("MediaBox", pdf.Rectangle(0, 0, 340, 160))
+    sheet.addImage("Scale", strip)
+    sheet.addFont("Title", output.createBaseFont("Helvetica-Bold"))
+    auto page = output.createPage(sheet)
+    page.drawImage("Scale", 20, 42, 300, 72)
+    page.setStrokeColorDeviceRGB(0.2, 0.2, 0.2)
+    page.rectangle(20, 42, 300, 72)
+    page.stroke()
+    page.beginText()
+    page.setTextFont("Title", 14)
+    page.moveTextTo(20, 130)
+    page.showText("Grayscale proof   /   16-bit input")
+    page.endText()
+    auto captions = ["0%", "25%", "50%", "75%", "100%"]
+    auto starts = [43, 100, 160, 220, 277]
+    for i in range(5)
+        page.beginText()
+        page.setTextFont("Title", 10)
+        page.moveTextTo(c_double(starts[i]), 22)
+        page.showText(captions[i])
+        page.endText()
+    end
+    page.close()
+    output.close()
+
+    auto reader = pdf.open(path)
+    auto image = reader.findObject(id)
+    if image == null then throw RuntimeError "Missing proof strip" end
+    auto pixels = image.readImageRgba8(20)
+    reader.close()
+    auto expected = [0, 64, 128, 191, 255]
+    for i in range(5)
+        for channel in range(3)
+            assert int(pixels[i * 4 + channel]) == expected[i]
+        end
+        assert pixels[i * 4 + 3] == 255
+    end
+    println("Gray levels", pixels[0], pixels[4], pixels[8], pixels[12], pixels[16])
+end

@@ -130,6 +130,40 @@ XL_EXPORT int xl_pdf_indexed_rgba(const void *samples, size_t length, const void
     return 1;
 }
 
+// Rows are independently byte-aligned. For 16-bit input round each
+// big-endian sample to the nearest byte, including both endpoints.
+XL_EXPORT int xl_pdf_samples8(const void *samples, size_t length, size_t row_samples,
+                    size_t height, size_t bits, void **result)
+{
+    if (!result) return -1;
+    *result = NULL;
+    if (!samples || !height || !row_samples || row_samples > INT_MAX / height ||
+        (bits != 1 && bits != 2 && bits != 4 && bits != 16)) return -1;
+    size_t stride = (row_samples * bits + 7) / 8;
+    if (stride > INT_MAX / height || length != stride * height) return -1;
+    unsigned char *bytes = malloc(row_samples * height);
+    if (!bytes) return 0;
+    const unsigned char *row = samples;
+    unsigned char *dst = bytes;
+    for (size_t y = 0; y < height; ++y, row += stride) {
+        if (bits == 16) {
+            for (size_t x = 0; x < row_samples; ++x) {
+                unsigned value = (unsigned)row[x * 2] << 8 | row[x * 2 + 1];
+                *dst++ = (unsigned char)((value + 128) / 257);
+            }
+        } else {
+            unsigned mask = (1u << bits) - 1u;
+            for (size_t x = 0; x < row_samples; ++x) {
+                size_t bit = x * bits;
+                unsigned value = row[bit / 8] >> (8 - bits - bit % 8);
+                *dst++ = (unsigned char)((value & mask) * (255 / mask));
+            }
+        }
+    }
+    *result = bytes;
+    return 1;
+}
+
 // Expand grayscale or copy RGB while preserving unassociated color channels.
 XL_EXPORT void *xl_pdf_pack_rgba(const void *samples, size_t length, const void *mask, size_t mask_length,
                                  size_t colors)

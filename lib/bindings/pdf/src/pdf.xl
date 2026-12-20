@@ -676,13 +676,51 @@ export class Document
         if status < 0 then throw ValueError "Invalid PDF palette index or sample count" end
         if status == 0 then throw RuntimeError "Unable to allocate PDF image indices" end
         auto packed = cbytes.take(data, int(length), _freePdfBytes)
+        return self.writeSamplePlane(packed, width, height, 1, int(depth), interpolate, self.createPaletteColorSpace(rgb), null)
+    end
+
+    private func checkSamplePlane(bytes data, int width, int height, int components, int depth)
+        if depth != 1 and depth != 2 and depth != 4 and depth != 8 and depth != 16 then
+            throw ValueError "Unsupported PDF sample depth"
+        end
+        int stride = (width * components * depth + 7) / 8
+        if stride > 2147483647 / height or data.length != stride * height then
+            throw ValueError "Invalid PDF sample plane size"
+        end
+    end
+
+    func createSampledImage(bytes samples, int width, int height, int components, int depth,
+                            bytes? alpha = null, int alphaDepth = 8, bool interpolate = false) as PdfObject
+        self._writeHandle()
+        if width < 1 or height < 1 or width > 2147483647 or height > 2147483647 then
+            throw ValueError "Invalid PDF image dimensions"
+        end
+        if components != 1 and components != 3 then throw ValueError "Expected one or three PDF components" end
+        self.checkSamplePlane(samples, width, height, components, depth)
+        PdfObject? mask = null
+        if alpha != null then
+            self.checkSamplePlane(alpha, width, height, 1, alphaDepth)
+            mask = self.writeSamplePlane(alpha, width, height, 1, alphaDepth, interpolate, null, null)
+        end
+        return self.writeSamplePlane(samples, width, height, components, depth, interpolate, null, mask)
+    end
+
+    private func writeSamplePlane(bytes packed, int width, int height, int components, int depth, bool interpolate,
+                                  PdfArray? palette, PdfObject? mask) as PdfObject
         auto info = self.createDictionary()
         info.setName("Type", "XObject")
         info.setName("Subtype", "Image")
         info.setNumber("Width", c_double(width))
         info.setNumber("Height", c_double(height))
         info.setNumber("BitsPerComponent", c_double(depth))
-        info.setArray("ColorSpace", self.createPaletteColorSpace(rgb))
+        if palette != null then
+            info.setArray("ColorSpace", palette)
+        elseif components == 1 then
+            info.setName("ColorSpace", "DeviceGray")
+        else
+            info.setName("ColorSpace", "DeviceRGB")
+        end
+        if mask != null then info.setObject("SMask", mask) end
         info.setBoolean("Interpolate", interpolate)
         auto image = self.createObject(info)
         auto stream = image.createStream(FILTER_FLATE)

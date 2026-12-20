@@ -800,6 +800,10 @@ def main():
         cases.update({'test/image_rgba.xl': 'PDF RGBA samples and soft masks ok',
                       'test/image_rgba_errors.xl': 'PDF malformed image planes rejected',
                       'examples/stamp_coverage.xl': 'Stamp opaque 7 translucent 8'})
+    if args.name == 'pdf' and 'test/sample_depths.xl' in metadata.get('coverage', {}).get('tests', []):
+        cases.update({'test/sample_depths.xl': 'PDF sample depths and soft masks ok',
+                      'test/sample_errors.xl': 'PDF sample sizes and recovery ok',
+                      'examples/gray_strip.xl': 'Gray levels 0 64 128 191 255'})
     if args.name == 'pdf' and 'test/indexed.xl' in metadata.get('coverage', {}).get('tests', []):
         cases.update({'test/indexed.xl': 'PDF packed indices and palette streams ok',
                       'test/indexed_errors.xl': 'PDF invalid palettes and index recovery ok',

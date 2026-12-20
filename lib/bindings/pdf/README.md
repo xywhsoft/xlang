@@ -110,9 +110,17 @@ image streams that require row alignment.
 
 `image.readImageRgba8(maxBytes)` 返回按行紧密排列的 RGBA 字节，每个像素 4 字节。灰度值复制到三个颜色通道。没有软蒙版时透明度为 255，有软蒙版时保留原始颜色和独立的透明度，不预乘颜色。返回的数据在文档关闭后仍可读取。
 
-- 主图支持 8 位 `DeviceGray`、`DeviceRGB` 和下文列出的索引图像。可选的 `SMask` 必须是同尺寸的 8 位灰度图。两者可分别使用未过滤的流或单个 `FlateDecode` 过滤器。
+- 主图支持 1、2、4、8、16 位 `DeviceGray` 或 `DeviceRGB`，还支持下文列出的索引图像。可选的 `SMask` 必须是同尺寸灰度图，位深可独立选择。两者可分别使用未过滤的流或单个 `FlateDecode` 过滤器。
 - `maxBytes` 限制最终像素数据大小，最大为 2147483647 字节。合并时还会暂存主图样本和蒙版。文档一次只打开一个流，读取时不要保留其他打开的流。只需检查主图时可使用逐行接口。
 - 过滤器、颜色空间、位深、尺寸或显式映射不受支持，解码后多出数据，或输出超过上限时会抛出 `ValueError`。样本截断或解码器报告错误时会抛出 `RuntimeError`。额外数据检查受 PDFio 解码结果限制，不检查压缩流内部被解码器忽略的字节。
+
+## 写入和读回不同位深的图像
+
+[灰阶校样](examples/gray_strip.xl)写入五个 16 位灰度样本，画出由黑到白的色块，再打开文档核对每个通道。运行 `xl run examples/gray_strip.xl`，默认写入 `gray-strip.pdf`。可以用 `XLANG_PDF_FIXTURE` 指定输出文件，成功时输出 `Gray levels 0 64 128 191 255`。
+
+- `Document.createSampledImage(samples, width, height, components, depth, alpha=null, alphaDepth=8, interpolate=false)` 接收原始样本。`components` 为 1 或 3，分别表示灰度和按 RGB 顺序排列的颜色。位深是每个分量的位数，可选 1、2、4、8 或 16。
+- 每行从一个新字节开始，先用高位，16 位值先写高字节。每行需要向上取整的 `width * components * depth / 8` 个字节。行尾未用的位在解码时忽略。提供 `alpha` 时，按单通道和 `alphaDepth` 单独计算行宽。输入均按完整行校验后再创建对象。
+- 写入使用 Flate 压缩。`visitImageRows` 可以读回原始行。`readImageRgba8` 把灰度、颜色和蒙版的分量按各自范围转换成 0 至 255 的整数，16 位值除以 257 后四舍五入。该操作不做颜色管理。输入平面和最终输出各自不得超过 2147483647 字节。
 
 ## 写入和读回调色板图像
 

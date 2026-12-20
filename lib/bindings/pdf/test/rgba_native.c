@@ -58,6 +58,46 @@ static void indexed(void)
     free(out);
 }
 
+static void sample_depths(void)
+{
+    void *out = &calls;
+    calls = 0;
+    assert(xl_pdf_samples8(NULL, 1, 1, 1, 1, &out) == -1 && !out);
+    assert(xl_pdf_samples8("x", 1, 1, 1, 3, &out) == -1);
+    assert(xl_pdf_samples8("x", 1, (size_t)-1, 1, 4, &out) == -1);
+    assert(xl_pdf_samples8("x", 1, 1, (size_t)-1, 16, &out) == -1);
+    assert(xl_pdf_samples8("x", 1, 3, 2, 2, &out) == -1);
+    assert(xl_pdf_samples8("x", 1, 1, 1, 16, &out) == -1);
+    assert(!out && !calls);
+    refuse = 1;
+    assert(xl_pdf_samples8("x", 1, 1, 1, 4, &out) == 0 && !out && calls == 1);
+    refuse = 0;
+
+    /* All unsigned 16-bit values, with an independent scaling formula. */
+    static unsigned char plane[65536 * 2];
+    for (unsigned n = 0; n <= 65535; ++n) {
+        plane[2 * n] = (unsigned char)(n >> 8);
+        plane[2 * n + 1] = (unsigned char)n;
+    }
+    assert(xl_pdf_samples8(plane, sizeof(plane), 256, 256, 16, &out) == 1);
+    for (unsigned n = 0; n <= 65535; ++n)
+        assert(((unsigned char *)out)[n] == (n * 255 + 32767) / 65535);
+    free(out);
+    for (unsigned bits = 1; bits <= 4; bits *= 2) {
+        unsigned scale = (1u << bits) - 1u;
+        for (unsigned count = 1; count <= 8 / bits; ++count) {
+            for (unsigned n = 0; n < 256; ++n) plane[n] = (unsigned char)n;
+            assert(xl_pdf_samples8(plane, 256, count, 256, bits, &out) == 1);
+            for (unsigned n = 0; n < 256; ++n)
+                for (unsigned i = 0; i < count; ++i) {
+                    unsigned value = (n >> (8 - (i + 1) * bits)) & scale;
+                    assert(((unsigned char *)out)[n * count + i] == value * 255 / scale);
+                }
+            free(out);
+        }
+    }
+}
+
 int main(void)
 {
     assert(!xl_pdf_pack_rgba(NULL, 1, NULL, 0, 1));
@@ -80,6 +120,7 @@ int main(void)
     assert(copy && !memcmp(copy, "aaa\xff\0\0\0\xff", 8));
     free(copy);
     assert(calls == 3);
+    sample_depths();
     indexed();
     puts("PDF RGBA allocation and plane bounds ok");
     return 0;

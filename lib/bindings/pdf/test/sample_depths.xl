@@ -1,0 +1,33 @@
+import pdf
+
+func pixels(pdf.Document reader, int id, int limit) as bytes
+    auto object = reader.findObject(id)
+    if object == null then throw RuntimeError "Missing PDF image" end
+    return object.readImageRgba8(limit)
+end
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "depths.pdf"
+    auto writer = pdf.create(path)
+    // Five padding bits after each row are deliberately nonzero.
+    int mono = writer.createSampledImage(b"\xbf\x5f", 3, 2, 1, 1).number()
+    int rgb = writer.createSampledImage(b"\xc0\xc0\xff", 3, 1, 3, 2, b"\x08\xff", 4).number()
+    int nibble = writer.createSampledImage(b"\x0f\x8f", 1, 1, 3, 4, b"\x80", 1).number()
+    int wide = writer.createSampledImage(b"\0\0\0\x80\0\x81\x7f\xff\x80\0\xff\xff", 2, 1, 3, 16, b"\0\0\xff\xff", 16).number()
+    int gray = writer.createSampledImage(b"\x1b", 4, 1, 1, 2, b"\xe4", 2).number()
+    int basic = writer.createSampledImage(b"abc", 1, 1, 3, 8).number()
+    writer.addTextPage("Samples")
+    writer.close()
+    auto reader = pdf.open(path)
+    bytes white = b"\xff\xff\xff\xff"
+    bytes black = b"\0\0\0\xff"
+    assert pixels(reader, mono, 24) == white + black + white + black + white + black
+    assert pixels(reader, rgb, 12) == b"\xff\0\0\0\0\xff\0\x88\0\0\xff\xff"
+    assert pixels(reader, nibble, 4) == b"\0\xff\x88\xff"
+    assert pixels(reader, gray, 16) == b"\0\0\0\xff\x55\x55\x55\xaa\xaa\xaa\xaa\x55\xff\xff\xff\0"
+    assert pixels(reader, basic, 4) == b"abc\xff"
+    auto saved = pixels(reader, wide, 8)
+    reader.close()
+    assert saved == b"\0\0\x01\0\x7f\x80\xff\xff"
+    println("PDF sample depths and soft masks ok")
+end

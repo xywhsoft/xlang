@@ -18,7 +18,7 @@ func image(pdf.Document writer, bytes samples, int width, string space, pdf.PdfO
     elseif option == "matte" then
         info.setArray("Matte", writer.createArray())
     elseif option == "depth" then
-        info.setNumber("BitsPerComponent", 4)
+        info.setNumber("BitsPerComponent", 3)
     end
     auto object = writer.createObject(info)
     auto stream = object.createStream()

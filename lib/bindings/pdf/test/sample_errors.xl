@@ -1,0 +1,42 @@
+import pdf
+
+func invalid(pdf.Document writer, bytes data, int w, int h, int colors, int bits,
+             bytes? mask=null, int depth=8)
+    bool rejected = false
+    try
+        writer.createSampledImage(data, w, h, colors, bits, mask, depth)
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+end
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "bad-samples.pdf"
+    auto writer = pdf.create(path)
+    invalid(writer, b"", 0, 2, 1, 1)
+    invalid(writer, b"x", 1, 1, 2, 4)
+    invalid(writer, b"x", 1, 1, 1, 3)
+    invalid(writer, b"x", 2, 2, 1, 2)
+    invalid(writer, b"ab", 3, 1, 3, 2)
+    invalid(writer, b"abc", 1, 1, 3, 16)
+    invalid(writer, b"ab", 3, 1, 1, 1)
+    invalid(writer, b"a", 2147483647, 2147483647, 3, 16)
+    invalid(writer, b"x", 1, 1, 1, 8, b"x", 16)
+    invalid(writer, b"x", 1, 1, 1, 8, b"x", 3)
+    int id = writer.createSampledImage(b"\0\xff", 2, 1, 1, 8).number()
+    writer.addTextPage("Recovered")
+    writer.close()
+    auto reader = pdf.open(path)
+    auto image = reader.findObject(id)
+    if image == null then throw RuntimeError "Missing PDF sample" end
+    bool limited = false
+    try
+        image.readImageRgba8(7)
+    catch ValueError error
+        limited = true
+    end
+    assert limited and image.readImageRgba8(8) == b"\0\0\0\xff\xff\xff\xff\xff"
+    reader.close()
+    println("PDF sample sizes and recovery ok")
+end
