@@ -38,6 +38,7 @@ extern "xl_yaml_token_end" @no_raise func _tokenEnd(point token) as point
 extern "xl_yaml_mark_line" @no_raise func _markLine(point mark) as c_int
 extern "xl_yaml_mark_column" @no_raise func _markColumn(point mark) as c_int
 extern "xl_yaml_mark_offset" @no_raise func _markOffset(point mark) as c_size
+extern "xl_yaml_reader_bounded" @header("yaml_stream_abi.h") @no_raise @c_outputs(-1,3) func _readerBounded(point reader, c_uint flags, c_size limit) as (c_int,point)
 extern "xl_yaml_reader_format" @no_raise func _readerFormat(point reader, c_uint flags) as point
 extern "xl_yaml_writer_open" @no_raise func _writerOpen(c_uint flags) as point
 extern "xl_yaml_writer_close" @no_raise func _writerClose(point emitter)
@@ -666,6 +667,22 @@ export class Reader
             self.checkError(reader)
             throw ValueError "Unable to emit the YAML stream"
         end
+    end
+
+    // The payload limit excludes the trailing NUL. As with format(), reset
+    // the reader before another attempt, even if the output did not fit.
+    func formatLimited(int maxBytes, c_uint emitterFlags=0) as cstring
+        if maxBytes < 0 or maxBytes >= 2147483647 then throw ValueError "Invalid YAML output limit" end
+        point reader = self.checked(3)
+        if self.finished then throw RuntimeError "YAML stream has already been formatted" end
+        self.finished = true
+        auto status, result = _readerBounded(reader, emitterFlags, c_size(maxBytes))
+        if status != 0 or result == null then
+            self.checkError(reader)
+            if status == -2 then throw ValueError "Unable to emit YAML within the byte limit" end
+            throw RuntimeError "Unable to create the fixed-size YAML emitter"
+        end
+        return cstring.take(result, _free)
     end
 
     func format(c_uint emitterFlags=0) as cstring

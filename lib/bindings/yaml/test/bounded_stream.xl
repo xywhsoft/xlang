@@ -1,0 +1,51 @@
+import yaml
+
+func main(...)
+    string source = "---\nname: 苏州\n...\n---\nname: 上海\n"
+    string expected = yaml.formatStream(source)
+    int count = string.byteLen(expected)
+    auto reader = yaml.Reader(source)
+    int errors = 0
+    for limit in [-1, 2147483647]
+        try
+            reader.formatLimited(limit)
+        catch ValueError err
+            errors += 1
+        end
+    end
+    assert reader.formatLimited(count) == expected
+    reader.reset(source)
+    try
+        reader.formatLimited(count - 1)
+    catch ValueError err
+        errors += 1
+    end
+    try
+        reader.formatLimited(count)
+    catch RuntimeError err
+        errors += 1
+    end
+    reader.reset("value: [missing\n")
+    try
+        reader.formatLimited(256)
+    catch ValueError err
+        errors += 1
+    end
+    reader.reset("")
+    assert reader.formatLimited(0) == ""
+    reader.reset(source)
+    string kept = reader.formatLimited(count + 10)
+    reader.close()
+    assert kept == expected and errors == 5
+
+    int calls = 0
+    auto streamed = yaml.Reader(input=func(int capacity) as bytes
+        calls += 1
+        if calls == 1 then return string.bytes(source) end
+        return string.bytes("")
+    end)
+    assert streamed.formatLimited(count) == expected
+    streamed.close()
+    assert calls >= 2
+    println("YAML bounded stream ok")
+end

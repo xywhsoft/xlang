@@ -276,6 +276,14 @@ reader 使用一种读取模式，支持多文档流。返回的快照可以在 
 `defaultVersion()` 返回默认版本，`supportedVersions()` 枚举可用版本。
 `Version.supported()` 和 `compare(other)` 使用上游的版本判断，每个分量范围为 0 至 255。
 
+## 限制输出字节数
+
+[工单标签](examples/ticket_buffer.xl)只提取配置中的 `ticket` 节点，以紧凑 JSON 写入标签。标签最多装下 64 字节的 UTF-8 内容。程序另外分配一个字节给结尾的零字节，写出后按实际长度缩短缓冲区，再读回产线和数量。
+
+- `Document.emitInto(target, flags)` 和 `Node.emitInto(target, flags)` 写入调用方的 `Buffer`。先用 `resize` 指定总容量。返回字节数不含结尾的零字节，成功时缓冲区长度保持不变。返回 -1 代表容量不足或发射失败，可能已写入部分内容，不能把它当作完整文档。总容量必须在 1 到 2147483647 字节之间。
+- `Reader.formatLimited(maxBytes, emitterFlags)` 限制整个事件流的内容字节数，额外保留一个零字节。允许 0 到 2147483646，按指定上限一次分配输出区，空流可用 0。返回的字符串独立于读取器。输入不合法或超限时抛出 `ValueError`，输出区分配失败时抛出 `RuntimeError`。重新尝试前请调用 `reset`，回调输入也需要重置数据源。
+- 上限只计输出，解析器和事件仍需内存。需要分块写入文件或网络时可使用 `formatTo` 和 `emitTo`。
+
 ## 回调读写
 
 可运行示例见 [callbacks.xl](examples/callbacks.xl)。`Reader(input=read)` 按需调用

@@ -812,6 +812,45 @@ static void check_log_capture(void)
     xl_yaml_free(output);
 }
 
+static void check_bounded_emission(void)
+{
+    const char input[] = "sku: 42\n";
+    void *doc = xl_yaml_open(input, sizeof(input) - 1);
+    assert(doc);
+    struct fy_document *tree = xl_yaml_tree(doc);
+    struct fy_node *node = fy_document_root(tree);
+    char block[32];
+    memset(block, 0x5a, sizeof(block));
+    int count = xly_emit_document_to_buffer(tree, FYECF_DEFAULT, block + 1, sizeof(block) - 2);
+    assert(count > 1 && count < 30 && block[1 + count] == 0);
+    for (size_t room = 0; room <= (size_t)count + 1; ++room) {
+        memset(block, 0x5a, sizeof(block));
+        int result = xly_emit_document_to_buffer(tree, FYECF_DEFAULT, block + 1, room);
+        assert(result == (room > (size_t)count ? count : -1));
+        assert(block[0] == 0x5a && block[room + 1] == 0x5a);
+    }
+    assert(xly_emit_node_to_buffer(node, FYECF_DEFAULT, NULL, 1) == -1);
+    assert(xly_emit_node_to_buffer(node, FYECF_DEFAULT, block, (size_t)INT_MAX + 1) == -1);
+    assert(xly_emit_node_to_buffer(node, FYECF_DEFAULT, block, sizeof(block)) > 0);
+    xl_yaml_close(doc);
+
+    struct XlYamlReader *reader = xl_yaml_reader_open(input, sizeof(input) - 1, 0);
+    assert(reader);
+    void *result = reader;
+    assert(xl_yaml_reader_bounded(reader, 0, SIZE_MAX, &result) == -1 && !result);
+    fail_allocation = call_count + 1;
+    assert(xl_yaml_reader_bounded(reader, 0, 31, &result) == -1 && !result);
+    fail_allocation = 0;
+    assert(!xl_yaml_reader_bounded(reader, 0, 31, &result));
+    xl_yaml_reader_close(reader);
+    assert(result && strstr(result, "sku: 42"));
+    xl_yaml_free(result);
+
+    reader = xl_yaml_reader_open(input, sizeof(input) - 1, 0);
+    assert(reader && xl_yaml_reader_bounded(reader, 0, 1, &result) == -2 && !result);
+    xl_yaml_reader_close(reader);
+}
+
 int main(void)
 {
     check_key_faults(true);
@@ -879,6 +918,7 @@ int main(void)
     assert(text);
     xl_yaml_reader_close(reader);
     xl_yaml_free(text);
+    check_bounded_emission();
     check_log_capture();
     check_reports();
     check_callbacks();

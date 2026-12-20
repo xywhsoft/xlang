@@ -156,6 +156,7 @@ OFFLINE = {
         'document': 'YAML document ok',
         'lengths': '6 scalars, longest 9 bytes',
         'check_headers': 'Connection changed to close',
+        'ticket_buffer': 'Ticket fits in 64 bytes',
         'deploy_check': '<  3:10>: [ERR]: Disable debug for production',
         'manifest_audit': '!ci!steps lines 3 through 7',
         'dispatch_zone': 'East cold orders use dock 3',

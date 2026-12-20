@@ -74,7 +74,9 @@ def check_bindings(package, manifest, binary, source_root, windows, work, env):
     listing = run(['objdump', '-p', binary] if windows else ['nm', '-D', '--defined-only', binary], work, env)
     exports = set(re.findall(r'\b((?:xl_yaml|fy)_\w+)\s*$', listing, re.M))
     direct = set(re.findall(r'extern "(fy_\w+)"', sources))
-    inline = dict(re.findall(r'\b(xly_\w+)\([^;{}]*\)\s*\{\s*return (fy_\w+)\(', adapters))
+    # Fixed-buffer adapters reject invalid spans before the direct SDK call.
+    inline = dict(re.findall(r'\b(xly_\w+)\([^;{}]*\)\s*\{\s*'
+                             r'(?:if \([^;{}]*\) return -1;\s*)?return (fy_\w+)\(', adapters))
     # Callback arguments borrow either two nodes or two pairs. Check the
     # identity casts separately so they never count as upstream calls.
     casts = dict(re.findall(r'static inline struct (fy_node(?:_pair)?) \*(xly_compare_\w+)'
@@ -82,8 +84,10 @@ def check_bindings(package, manifest, binary, source_root, windows, work, env):
     if 'xl_yaml_compare_tree' in sources:
         if casts != {'fy_node': 'xly_compare_node', 'fy_node_pair': 'xly_compare_pair'}:
             raise ValueError('YAML comparison callback types do not match')
-    if set(inline) | set(casts.values()) != set(re.findall(r'extern "(xly_\w+)"', sources)):
-        raise ValueError('Inline YAML adapter mismatch')
+    expected = set(re.findall(r'extern "(xly_\w+)"', sources))
+    unmatched = (set(inline) | set(casts.values())) ^ expected
+    if unmatched:
+        raise ValueError(f'Inline YAML adapter mismatch: {sorted(unmatched)}')
     bridge = set(re.findall(r'extern "(xl_yaml_\w+)"', sources))
     missing = (direct | set(inline.values()) | bridge) - exports
     if missing:
@@ -150,6 +154,8 @@ def main():
                 'test/write_comments.xl': 'YAML annotated template ok',
                 'test/values.xl': 'YAML owned values ok',
                 'test/node_metadata.xl': 'YAML metadata snapshots ok',
+                'test/emit_buffer.xl': 'YAML document and node buffers ok',
+                'test/bounded_stream.xl': 'YAML bounded stream ok',
                 'test/diagnostic_log.xl': 'YAML diagnostic log ok',
                 'test/log_boundaries.xl': 'YAML log boundaries ok',
                 'test/tag_spans.xl': 'YAML tag spans and directives ok',
@@ -182,6 +188,7 @@ def main():
              ('examples/manifests.xl', 'api app:2\napi metrics:1\nworker jobs:3\n2 services, 3 images'),
              ('examples/validate_stock.xl', 'YAML stock validation ok'),
              ('examples/lint_port.xl', 'service.yml:2:7: error: Expected port 1 to 65535\nport: 70000\n      ^~~~~'),
+             ('examples/ticket_buffer.xl', 'Ticket fits in 64 bytes'),
              ('examples/deploy_check.xl', '<  3:10>: [ERR]: Disable debug for production'),
              ('examples/manifest_audit.xl', '!ci!steps lines 3 through 7'),
              ('examples/dispatch_zone.xl', 'East cold orders use dock 3'),

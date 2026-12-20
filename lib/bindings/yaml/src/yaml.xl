@@ -363,6 +363,10 @@ export class Document
         return cstring.take(result, int(_scalarLength(node)), _free)
     end
 
+    func emitInto(Buffer target, c_uint flags=EMIT_DEFAULT) as c_int
+        return _emitTreeBuffer(self.tree(), flags, target)
+    end
+
     func emit(c_uint flags=EMIT_DEFAULT) as cstring
         return takeText(_emitTree(self.tree(), flags))
     end

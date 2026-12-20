@@ -1,5 +1,6 @@
 #pragma once
 
+#include <limits.h>
 #include <libfyaml/libfyaml-path-exec.h>
 #include <libfyaml/libfyaml-dociter.h>
 
@@ -186,6 +187,22 @@ static inline void *xly_node_get_end_token(struct fy_node *node)
 static inline void *xly_document_tag_directive_lookup(struct fy_document *doc, const char *handle)
 {
     return fy_document_tag_directive_lookup(doc, handle);
+}
+
+// The upstream return count excludes the terminator. Never treat a zero
+// length span as an unbounded destination.
+static inline int xly_emit_document_to_buffer(struct fy_document *doc, unsigned flags,
+                                             void *data, size_t size)
+{
+    if (!doc || !data || !size || size > INT_MAX) return -1;
+    return fy_emit_document_to_buffer(doc, flags, data, size);
+}
+
+static inline int xly_emit_node_to_buffer(struct fy_node *node, unsigned flags,
+                                         void *data, size_t size)
+{
+    if (!node || !data || !size || size > INT_MAX) return -1;
+    return fy_emit_node_to_buffer(node, flags, data, size);
 }
 
 static inline void *xly_emit_document_to_string(struct fy_document *doc, unsigned flags)

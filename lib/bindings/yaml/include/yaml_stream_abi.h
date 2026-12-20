@@ -2,6 +2,7 @@
 
 #include <stddef.h>
 
+int xl_yaml_reader_bounded(void *reader, unsigned flags, size_t limit, void **output);
 int xl_yaml_cursor_block(void *cursor, int operation, size_t count, void **data, size_t *length);
 void xl_yaml_reader_diagnostic(void *reader, void *previous, void **cursor, void **diagnostic);
 int xl_yaml_token_part(void *token, int part, void **data, size_t *length);

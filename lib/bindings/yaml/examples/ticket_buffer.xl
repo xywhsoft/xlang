@@ -1,0 +1,27 @@
+import yaml
+
+// A work ticket can carry at most 64 UTF-8 bytes of compact JSON.
+func main(...)
+    auto doc = yaml.parse("ticket: {line: 苏州, units: 12}\nnotes: reserved for the packing office\n")
+    try
+        auto ticket = doc.node("/ticket")
+        if ticket == null then throw RuntimeError "Missing ticket" end
+        auto payload = Buffer()
+        if not payload.resize(65) then throw RuntimeError "Unable to allocate ticket buffer" end
+        auto count = ticket.emitInto(payload, yaml.EMIT_MODE_JSON_COMPACT)
+        if count < 0 then throw ValueError "Ticket does not fit the label" end
+        assert payload.byteAt(int(count)) == 0
+        assert payload.resize(int(count))
+        auto decoded = yaml.parse(encoding.decodeUtf8(payload.toBytes()))
+        try
+            assert (decoded.scalar("/line") ?? "") == "苏州"
+            assert (decoded.scalar("/units") ?? "") == "12"
+            assert decoded.node("/notes") == null
+        finally
+            decoded.close()
+        end
+        println("Ticket fits in 64 bytes")
+    finally
+        doc.close()
+    end
+end

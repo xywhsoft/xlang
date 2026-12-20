@@ -782,6 +782,31 @@ XL_YAML_API int xl_yaml_walk_write(struct fy_document_iterator *walk, unsigned f
     return status;
 }
 
+// Input callbacks can run while the emitter is alive. Keep its destination
+// independent of xlang buffers and transfer ownership only after collection.
+XL_YAML_API int xl_yaml_reader_bounded(void *handle, unsigned flags, size_t limit, void **output)
+{
+    *output = NULL;
+    if (!handle || limit >= INT_MAX) return -1;
+    char *data = malloc(limit + 1);
+    if (!data) return -1;
+    struct fy_emitter *emitter = fy_emit_to_buffer(flags ? flags : FYECF_DEFAULT, data, limit + 1);
+    if (!emitter) {
+        free(data);
+        return -1;
+    }
+    size_t length = 0;
+    bool success = transfer_stream(handle, emitter, NULL) &&
+                   fy_emit_to_buffer_collect(emitter, &length) == data && length <= limit;
+    fy_emitter_destroy(emitter);
+    if (!success) {
+        free(data);
+        return -2;
+    }
+    *output = data;
+    return 0;
+}
+
 XL_YAML_API char *xl_yaml_reader_format(XlYamlReader *reader, unsigned flags)
 {
     struct fy_emitter *emitter = fy_emit_to_string(flags ? flags : FYECF_DEFAULT);

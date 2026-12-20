@@ -1,0 +1,36 @@
+import yaml
+
+func main(...)
+    auto doc = yaml.parse("city: 苏州\nstock: [1, 2, 3]\n")
+    auto city = doc.node("/city")
+    if city == null then throw RuntimeError "Missing city" end
+    auto target = Buffer()
+    assert doc.emitInto(target) == -1 and city.emitInto(target) == -1
+    string entire = doc.emit()
+    int count = string.byteLen(entire)
+    assert target.resize(count)
+    assert doc.emitInto(target) == -1
+    assert target.resize(count + 1)
+    assert int(doc.emitInto(target)) == count
+    assert target.toBytes() == string.bytes(entire + "\0")
+    string text = city.emit(yaml.EMIT_MODE_JSON_COMPACT)
+    int size = string.byteLen(text)
+    assert target.resize(size)
+    assert city.emitInto(target, yaml.EMIT_MODE_JSON_COMPACT) == -1
+    assert target.resize(size + 1)
+    assert int(city.emitInto(target, yaml.EMIT_MODE_JSON_COMPACT)) == size
+    assert target.toBytes() == string.bytes(text + "\0")
+    assert target.resize(count + 2)
+    assert target.setByte(count + 1, 0x7f)
+    assert int(doc.emitInto(target)) == count
+    assert target.byteAt(count) == 0 and target.byteAt(count + 1) == 0x7f
+    doc.close()
+    bool rejected = false
+    try
+        city.emitInto(target)
+    catch RuntimeError err
+        rejected = true
+    end
+    assert rejected
+    println("YAML document and node buffers ok")
+end
