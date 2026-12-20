@@ -7,7 +7,7 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'build/ext15/joint19win27/extlibs').Path
+$packages = (Resolve-Path 'build/ext15/joint19win28/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
@@ -95,7 +95,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | RabbitMQ 2.17.0 | [统计重试帧](../lib/bindings/rabbitmq/examples/header_batch.xl) | 逐帧解析本地输入，报告两个需要重试的路由及字节位置。 |
 | RabbitMQ 2.17.0 | [部署前检查](../lib/bindings/rabbitmq/examples/tls_preflight.xl) | 使用支持 TLS 的包，离线检查两个服务的虚拟主机和证书策略。 |
 | PostgreSQL 2.15.0 | [构造查询结果](../lib/bindings/postgresql/examples/result_construction.xl) | 本地构造结果集并核对字段和行数据，无需连接服务器。 |
-| MySQL 2.13.0 | [标签批次预算](../lib/bindings/mysql/examples/label_payload.xl) | 用 utf8mb4 的最大宽度估算 4096 字节能存下 32 条标签，十六进制显示以零开头的标记。无需服务端。 |
+| MySQL 2.15.0 | [标签批次预算](../lib/bindings/mysql/examples/label_payload.xl) | 用 utf8mb4 的最大宽度估算 4096 字节能存下 32 条标签，十六进制显示以零开头的标记。无需服务端。 |
 
 上表选取了常用入口。批量运行还包括其他离线范例，完整清单见[检查工具](../tools/check_extlib_examples.py)中的 `OFFLINE`。较早版本的候选目录只运行其中存在的范例。
 
@@ -131,10 +131,12 @@ python "$packages/rabbitmq/test/update_peer.py" worker $xl run "$packages/rabbit
 | 库与版本 | 范例 | 前提和行为 |
 | --- | --- | --- |
 | MongoDB 2.18.0 | [低库存清单](../lib/bindings/mongodb/examples/stock_audit.xl) | 配置 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB`。按 majority 读取 inventory 中 quantity 小于 5 的记录，显示总数和前十项。 |
-| MySQL 2.13.0 | [整批到货](../lib/bindings/mysql/examples/bulk_stock.xl) | 配置 `XLANG_MYSQL_HOST`、`XLANG_MYSQL_PORT`、`XLANG_MYSQL_USER`、`XLANG_MYSQL_PASSWORD`，可选 `XLANG_MYSQL_SOCKET`。需在 mysql 库建 InnoDB 临时表的权限。写入前探测批量能力，失败时不重复导入。 |
-| MySQL 2.13.0 | [报价比较](../lib/bindings/mysql/examples/compare_offers.xl) | 在测试连接上用参数限制最高报价，定位末行核对入选上限 16，再通过书签回到备选供应商 West。只查询内联数据。 |
-| MySQL 2.13.0 | [运费报价](../lib/bindings/mysql/examples/freight_quote.xl) | 在测试连接上绑定目的地和包裹数，查询内联费率表，核对西区四件包裹运费为 19。 |
-| MySQL 2.13.0 | [清空发货批次](../lib/bindings/mysql/examples/dispatch_session.xl) | 在单独的测试连接上设置配送区域，重置后确认会话变量已清空，不需要建表。 |
+| MySQL 2.15.0 | [整批到货](../lib/bindings/mysql/examples/bulk_stock.xl) | 配置 `XLANG_MYSQL_HOST`、`XLANG_MYSQL_PORT`、`XLANG_MYSQL_USER`、`XLANG_MYSQL_PASSWORD`，可选 `XLANG_MYSQL_SOCKET`。需在 mysql 库建 InnoDB 临时表的权限。写入前探测批量能力，失败时不重复导入。 |
+| MySQL 2.15.0 | [报价比较](../lib/bindings/mysql/examples/compare_offers.xl) | 在测试连接上用参数限制最高报价，定位末行核对入选上限 16，再通过书签回到备选供应商 West。只查询内联数据。 |
+| MySQL 2.15.0 | [运费报价](../lib/bindings/mysql/examples/freight_quote.xl) | 在测试连接上绑定目的地和包裹数，查询内联费率表，核对西区四件包裹运费为 19。 |
+| MySQL 2.15.0 | [清空发货批次](../lib/bindings/mysql/examples/dispatch_session.xl) | 在单独的测试连接上设置配送区域，重置后确认会话变量已清空，不需要建表。 |
+| MySQL 2.15.0 | [库存汇总](../lib/bindings/mysql/examples/warehouse_totals.xl) | 在两条连接上发送只读查询，反向取回结果。北仓 19 件，南仓 23 件，合计 42 件。 |
+| MySQL 2.15.0 | [可发货数量](../lib/bindings/mysql/examples/async_warehouse.xl) | 分别异步读取库存和预留量，得到可发货数量 42。 |
 | PostgreSQL 2.15.0 | [整单预留](../lib/bindings/postgresql/examples/transactions.xl) | 设置 `XLANG_PG_CONNINFO`，需可创建临时表。第二单缺货时验证前一项的扣减也已撤销。 |
 | PostgreSQL 2.15.0 | [收货汇总](../lib/bindings/postgresql/examples/receipts_csv.xl) | 设置 XLANG_PG_CONNINFO，需可创建临时表。用 COPY 导入分段 CSV 并导出汇总，核对两种商品共 11 件。 |
 | PostgreSQL 2.15.0 | [订单发货](../lib/bindings/postgresql/examples/dispatch_notice.xl) | 设置 `XLANG_PG_CONNINFO`，用两个连接订阅、发送并接收订单提交后的通知，无需建表。 |
@@ -145,11 +147,12 @@ python "$packages/rabbitmq/test/update_peer.py" worker $xl run "$packages/rabbit
 | ImGui 2.12.0 | [拣货班次](../lib/bindings/imgui/examples/dispatch_board.xl) | 需要 GLFW 和 OpenGL 3.3。设置 XLANG_IMGUI_DEMO=1 后将包裹拖至目标班次，悬停时预览，松开后确认分配。默认检查隐藏窗口的渲染。 |
 | GLAD 2.7.0 | [纹理预算](../lib/bindings/glad/examples/texture_budget.xl) | 需要可创建 OpenGL 上下文的桌面。在隐藏窗口中比较两种纹理，设 `XLANG_GLAD_REPORT=1` 输出驱动选择的存储字节数。 |
 | GLAD 2.7.0 | [货架占用图](../lib/bindings/glad/examples/shelf_map.xl) | 在工作线程生成图像，在创建窗口的线程上传纹理。需要支持 OpenGL 的桌面，核对 256 格中有 136 格已占用。 |
-| Sciter 2.27.0 | [订单图标集](../lib/bindings/sciter/examples/icon_catalog.xl) | 设置 `XLANG_SCITER_ENGINES` 为包内 `sciter/resources` 的绝对路径。可用 `XLANG_SCITER_ICONS` 指定新的 PNG 输出文件。 |
-| Sciter 2.27.0 | [库存页面](../lib/bindings/sciter/examples/stock_bundle.xl) | 将 `XLANG_SCITER_WINDOW_FIXTURES` 指向包内 `test/fixtures`，设置引擎目录，读取归档，关闭后再显示页面。 |
-| Sciter 2.27.0 | [配送表单](../lib/bindings/sciter/examples/dispatch_form.xl) | 恢复草稿并读取控件当前值，输出 Dispatch route NW-08。 |
-| Sciter 2.27.0 | [配送队列](../lib/bindings/sciter/examples/shipping_queue.xl) | 按优先级排列配送方式，保留表头和合计，输出 Priority queue Air Rail Road。 |
-| Sciter 2.27.0 | [库存选择](../lib/bindings/sciter/examples/stock_selection.xl) | 在值列表中保存选中的行，恢复元素并显示商品编号 P-42。 |
+| Sciter 2.28.0 | [订单图标集](../lib/bindings/sciter/examples/icon_catalog.xl) | 设置 `XLANG_SCITER_ENGINES` 为包内 `sciter/resources` 的绝对路径。可用 `XLANG_SCITER_ICONS` 指定新的 PNG 输出文件。 |
+| Sciter 2.28.0 | [库存页面](../lib/bindings/sciter/examples/stock_bundle.xl) | 将 `XLANG_SCITER_WINDOW_FIXTURES` 指向包内 `test/fixtures`，设置引擎目录，读取归档，关闭后再显示页面。 |
+| Sciter 2.28.0 | [配送表单](../lib/bindings/sciter/examples/dispatch_form.xl) | 恢复草稿并读取控件当前值，输出 Dispatch route NW-08。 |
+| Sciter 2.28.0 | [配送队列](../lib/bindings/sciter/examples/shipping_queue.xl) | 按优先级排列配送方式，保留表头和合计，输出 Priority queue Air Rail Road。 |
+| Sciter 2.28.0 | [库存选择](../lib/bindings/sciter/examples/stock_selection.xl) | 在值列表中保存选中的行，恢复元素并显示商品编号 P-42。 |
+| Sciter 2.28.0 | [零件资料](../lib/bindings/sciter/examples/parts_link.xl) | 按目录页地址解析零件文档链接，输出 app://warehouse/files/P-42.pdf，无需联网。 |
 | 独立 WebView 2.10.0 | [交接班](../lib/bindings/webview/examples/shift_handover.xl) | 需要配套浏览器后端。在同一页面重新绑定处理函数，完成后自动退出并报告第 17 批共 84 件。 |
 | 独立 WebView 2.10.0 | [拣货单](../lib/bindings/webview/examples/pick_list.xl) | 使用系统浏览器后端，核对两条逆序回复。笔已预留 3 支，笔记本缺 2 本。 |
 
