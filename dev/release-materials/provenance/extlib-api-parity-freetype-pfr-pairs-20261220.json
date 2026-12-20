@@ -1,0 +1,131 @@
+{
+  "date": "2026-12-20",
+  "package": "freetype",
+  "version": "2.19.0",
+  "probeRevision": "30de28a302c102e2fdfab60e647f8a1ab045dedc",
+  "scope": "Supplementary comparison for the earlier PFR sample. No change to primary suite counts.",
+  "inputs": {
+    "baseline": "extlib-api-parity-freetype-pfr-20261219.json",
+    "baselineSha256": "61b7651d05099ce819bb0d51c4f451941d11d0bd2493aa149493cc413cd79b84",
+    "fontSha256": {
+      "three.pfr": "21f611e63136d42d3e9290b45e3d080bbc30458ad8f0e2ecc8e0e64a85120d51",
+      "four.pfr": "8b3206ddc02c8d7428896769fffc477f9f4f8e26ce5723c3a54c8a0b4621b338"
+    },
+    "rawSha256": {
+      "build/ext15/ftpairs2.json": "4ee86fc7584ccaab54b0f272dec56e270796936943bc678fb1ed367cdb311107",
+      "build/ext15/linux/ftpairs2.tar": "37b1ff2c5af0cf96e45447b051ca6bf277183a815fcf4a21e900af5bee1b72e8",
+      "build/ext15/linux/ftpairs2.log": "023b7c3c93009714c485062e583d65eb7c303a6c67d6e4ac16f742e1e5d91796"
+    }
+  },
+  "measurements": {
+    "win_x64": {
+      "check": true,
+      "jit": true,
+      "standalone": true,
+      "nativeComparisons": 36,
+      "pairedFileAndMemory": true,
+      "horizontalAdjustments": {
+        "three.pfr": {
+          "AA": 0,
+          "AV": -192,
+          "AΔ": 0,
+          "VA": -128,
+          "VV": 0,
+          "VΔ": 0,
+          "ΔA": 0,
+          "ΔV": 64,
+          "ΔΔ": 0
+        },
+        "four.pfr": {
+          "AA": 0,
+          "AV": -192,
+          "AΔ": 32,
+          "VA": -128,
+          "VV": 0,
+          "VΔ": 0,
+          "ΔA": 0,
+          "ΔV": 64,
+          "ΔΔ": 0
+        }
+      },
+      "sdkDifferences": [],
+      "fixtureSha256": {
+        "three.pfr": "21f611e63136d42d3e9290b45e3d080bbc30458ad8f0e2ecc8e0e64a85120d51",
+        "four.pfr": "8b3206ddc02c8d7428896769fffc477f9f4f8e26ce5723c3a54c8a0b4621b338"
+      },
+      "cliSha256": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+      "nativeSha256": {
+        "libfreetype-6.dll": "19604dde573cbb8a13053fc231eee99b91cd972e0e9a3e1465f44ad6985e83ee",
+        "xlang_freetype.dll": "c00aaa6232175a8caae09c39f703d758b807c6e74679981ab02ac7c7ecdd1371"
+      },
+      "generatorSha256": "e8e6247a68bb4840edf3c993ac8e4405091f51cc3d55b3d7e8101e323dc839b1",
+      "probeSha256": "3b3daf0b104f5b26ce7e30dfc7ff1d3652baa290ff683d23e72b8039adee7b16",
+      "sdk": "FreeType 2.15.0",
+      "runtimeSha256": {
+        "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+        "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+        "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+      }
+    },
+    "linux_x64": {
+      "check": true,
+      "jit": true,
+      "standalone": true,
+      "nativeComparisons": 36,
+      "pairedFileAndMemory": true,
+      "horizontalAdjustments": {
+        "three.pfr": {
+          "AA": 0,
+          "AV": -192,
+          "AΔ": 0,
+          "VA": -128,
+          "VV": 0,
+          "VΔ": 0,
+          "ΔA": 0,
+          "ΔV": 0,
+          "ΔΔ": 0
+        },
+        "four.pfr": {
+          "AA": 0,
+          "AV": -192,
+          "AΔ": 32,
+          "VA": -128,
+          "VV": 0,
+          "VΔ": 0,
+          "ΔA": 0,
+          "ΔV": 64,
+          "ΔΔ": 0
+        }
+      },
+      "sdkDifferences": [
+        {
+          "fixture": "three.pfr",
+          "pair": "ΔV",
+          "encoded": 64,
+          "reported": 0
+        }
+      ],
+      "fixtureSha256": {
+        "three.pfr": "21f611e63136d42d3e9290b45e3d080bbc30458ad8f0e2ecc8e0e64a85120d51",
+        "four.pfr": "8b3206ddc02c8d7428896769fffc477f9f4f8e26ce5723c3a54c8a0b4621b338"
+      },
+      "cliSha256": "eab35312936d5cbede6e5d76ebac82f9fff7544588383dbe5fe566a8e451202f",
+      "nativeSha256": {
+        "libfreetype.so.6": "36be278a8138d3e5773eb3f8491ff3fe73122a3051a9b36d1f86457ce0fad22d",
+        "libxlang_freetype.so": "099d38bb716c58cf33ada264db1632995822affa736a60b5e7a121be2f196aff"
+      },
+      "generatorSha256": "e8e6247a68bb4840edf3c993ac8e4405091f51cc3d55b3d7e8101e323dc839b1",
+      "probeSha256": "3b3daf0b104f5b26ce7e30dfc7ff1d3652baa290ff683d23e72b8039adee7b16",
+      "sdk": "FreeType 2.14.2",
+      "runtimeSha256": {
+        "xl": "eab35312936d5cbede6e5d76ebac82f9fff7544588383dbe5fe566a8e451202f",
+        "libxl.so": "af1d78e2588a3a0965e8c1653bcfc5680605880f6c9e2d11cf8db79127b5bc65",
+        "libxlc.so": "c3ad48118adc8037be39f10b3d45e1b0af24ed4d241a26b9f70f342d715b1cb9"
+      }
+    }
+  },
+  "method": "python tools/check_freetype_pfr.py --cli PATH_TO_XL --package-root PATH_TO_EXTLIBS --receipt pairs.json --timeout 1800",
+  "environment": "Windows uses the compiler19d CLI with the 2.19.0 runtime package. The Linux QEMU guest uses the compiler image and exact package from ft219s. Both fonts are byte-identical to the previous samples.",
+  "finding": "For the 267-byte table, VA is -128 on both systems. Delta-V is 0 on Linux and +64 on Windows. The 273-byte sample agrees on both systems. The xlang JIT and standalone programs match the corresponding native FT_Get_PFR_Kerning values for all 36 rows per system.",
+  "limits": "No conclusion about all fonts or the specific upstream code change. The binding returns the observed SDK values unchanged."
+}

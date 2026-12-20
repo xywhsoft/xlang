@@ -307,7 +307,9 @@ Linux [原生测试](../lib/bindings/mongodb/native/ownership_test.c) 在 ASan�
 
 [标签间距](../lib/bindings/freetype/examples/label_spacing.xl) 使用随包的 273 字节自制 PFR 字体，在 32 ppem 下把 AV 排列宽度从 41 调为 38 像素。生成脚本与字体一起保存，包含三个字形及四组字距。度量分辨率 2048，轮廓分辨率 1024，验证专用字距与通用未缩放字距的单位差异。
 
-[双端各 45 项验收](../dev/release-materials/provenance/extlib-api-parity-freetype-pfr-20261219.json)包括文件、内存、截断数据、无效编号、关闭后的访问和原生 C 对照。早期 267 字节三组字距样本在 Windows 通过，Linux 的 VA 与 ΔV 联合断言失败。当前四组样本按字对独立核对通过，原样本的差异原因尚待确认。
+[双端各 45 项验收](../dev/release-materials/provenance/extlib-api-parity-freetype-pfr-20261219.json)包括文件、内存、截断数据、无效编号、关闭后的访问和原生 C 对照。早期 267 字节三组字距样本在 Windows 通过，Linux 的 VA 与 ΔV 联合断言失败。
+
+[逐对复核记录](../dev/release-materials/provenance/extlib-api-parity-freetype-pfr-pairs-20261220.json)使用与原来逐字节相同的 267 和 273 字节样本。每端核对 36 组文件与内存字体读数，JIT、独立 AOT 和原生 C 均一致。三组样本的 VA 在两端都为 −128，ΔV 编码为 +64，Windows FreeType 2.15.0 返回 +64，Linux FreeType 2.14.2 返回 0。四组样本两端一致。绑定保留各自 SDK 的返回值。可用 [对照工具](../tools/check_freetype_pfr.py)复测。
 
 ## FreeType 2.18.0 压缩流、字体校验与列表
 
