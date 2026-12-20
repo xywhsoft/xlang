@@ -24,6 +24,145 @@ DATA = {'amqp_empty_array', 'amqp_empty_bytes', 'amqp_empty_table'}
 SYMBOL = r'\b(?:amqp_\w+|(?:init|recycle|empty)_amqp_pool)\b'
 
 
+# Each group identifies a public entry point and a related test. Native helpers
+# such as the arena allocator are managed by this path, not exposed as pointers.
+# A source reference alone never establishes runtime coverage of a C branch.
+ROUTES = (
+    ('Channel.ack', 'channels', 'basic_ack'),
+    ('Consumer.cancel', 'consumers', 'basic_cancel'),
+    ('Channel.consume', 'consumers', 'basic_consume maybe_release_buffers_on_channel'),
+    ('Channel.get', 'properties', 'basic_get read_message destroy_message'),
+    ('Channel.nack', 'channels', 'basic_nack'),
+    ('Channel.publish', 'integration', 'basic_publish cstring_bytes'),
+    ('Channel.qos', 'consumers', 'basic_qos'),
+    ('Channel.recover', 'recover', 'basic_recover'),
+    ('Channel.reject', 'channels', 'basic_reject'),
+    ('Channel.close', 'channels', 'channel_close'),
+    ('Channel.requestFlow', 'flow', 'channel_flow'),
+    ('Connection.openChannel', 'channels', 'channel_open get_rpc_reply'),
+    ('Channel.enablePublisherConfirms', 'publisher', 'confirm_select'),
+    ('Connection.shutdown', 'uri', 'connection_close'),
+    ('Connection.updateSecret', 'update_secret', 'connection_update_secret'),
+    ('isHardError', 'wire', 'constant_is_hard_error'),
+    ('constantName', 'wire', 'constant_name'),
+    ('ProtocolConnection.readEnvelope', 'protocol_envelope', 'consume_message destroy_envelope'),
+    ('Consumer.poll', 'consumers', 'frames_enqueued data_in_buffer'),
+    ('decodeMethod', 'wire', 'decode_method'),
+    ('decodeProperties', 'wire', 'decode_properties'),
+    ('Field.decodeTable', 'fields', 'decode_table'),
+    ('ConnectionUri.defaults', 'uri', 'default_connection_info'),
+    ('encodeMethod', 'wire', 'encode_method'),
+    ('encodeProperties', 'wire', 'encode_properties'),
+    ('Field.encodeTable', 'table_reader', 'encode_table'),
+    ('errorString', 'status', 'error_string error_string2'),
+    ('Channel.bindExchange', 'topology', 'exchange_bind'),
+    ('Channel.declareExchange', 'topology', 'exchange_declare'),
+    ('Channel.deleteExchange', 'topology', 'exchange_delete'),
+    ('Channel.unbindExchange', 'topology', 'exchange_unbind'),
+    ('Connection.channelMax', 'channels', 'get_channel_max'),
+    ('Connection.info', 'connect_options', 'get_client_properties get_server_properties get_frame_max get_heartbeat'),
+    ('Connection.timeouts', 'uri', 'get_handshake_timeout get_rpc_timeout'),
+    ('ProtocolConnection.socketDescriptor', 'protocol_delivery', 'get_socket socket_get_sockfd'),
+    ('Connection.socketDescriptor', 'uri', 'get_sockfd'),
+    ('FrameDecoder.feed', 'frames', 'handle_input release_buffers release_buffers_ok'),
+    ('initializeTls', 'tls_controls', 'initialize_ssl_library'),
+    ('ProtocolConnection.login', 'handshake', 'login'),
+    ('connectWithOptions', 'connect_options', 'login_with_properties pool_alloc table_entry_cmp'),
+    ('methodHasContent', 'wire', 'method_has_content'),
+    ('methodName', 'wire', 'method_name'),
+    ('connect', 'integration', 'new_connection destroy_connection tcp_socket_new'),
+    ('ProtocolConnection', 'handshake', 'open_socket'),
+    ('parseUri', 'uri', 'parse_url'),
+    ('ProtocolConnection.waitConfirm', 'protocol_delivery', 'publisher_confirm_wait'),
+    ('Channel.bindQueue', 'topology', 'queue_bind'),
+    ('Channel.declareQueue', 'topology', 'queue_declare maybe_release_buffers'),
+    ('Channel.deleteQueue', 'topology', 'queue_delete'),
+    ('Channel.purgeQueue', 'topology', 'queue_purge'),
+    ('Channel.unbindQueue', 'topology', 'queue_unbind'),
+    ('ProtocolConnection.sendBody', 'protocol_delivery', 'send_frame'),
+    ('ProtocolConnection.sendProtocolHeader', 'handshake', 'send_header'),
+    ('Channel.recoverAsync', 'recover', 'send_method'),
+    ('connectWithOptions', 'connect_options', 'set_handshake_timeout socket_open socket_open_noblock'),
+    ('setTlsAutoInit', 'tls_controls', 'set_initialize_ssl_library'),
+    ('Connection.setRpcTimeout', 'uri', 'set_rpc_timeout'),
+    ('ProtocolConnection.fromTcp', 'tcp_ownership', 'set_sockfd tcp_socket_set_sockfd'),
+    ('selectTlsEngine', 'tls_controls', 'set_ssl_engine'),
+    ('ProtocolConnection.rpc', 'protocol_delivery', 'simple_rpc simple_rpc_decoded'),
+    ('ProtocolConnection.readFrame', 'protocol_delivery', 'simple_wait_frame simple_wait_frame_noblock'),
+    ('ProtocolConnection.waitMethod', 'protocol_delivery', 'simple_wait_method'),
+    ('TlsOptions', 'tls', 'ssl_socket_new ssl_socket_enable_default_verify_paths ssl_socket_set_cacert '
+                          'ssl_socket_get_context ssl_socket_set_key ssl_socket_set_key_passwd '
+                          'ssl_socket_set_key_buffer ssl_socket_set_ssl_versions'),
+    ('TlsOptions', 'tls_controls', 'ssl_socket_set_key_engine'),
+    ('TlsOptions.setVerify', 'tls_controls', 'ssl_socket_set_verify ssl_socket_set_verify_hostname '
+                                             'ssl_socket_set_verify_peer'),
+    ('FrameDecoder.tune', 'frames', 'tune_connection'),
+    ('Channel.commitTransaction', 'transactions', 'tx_commit'),
+    ('Channel.rollbackTransaction', 'transactions', 'tx_rollback'),
+    ('Channel.beginTransaction', 'transactions', 'tx_select'),
+    ('uninitializeTls', 'tls_controls', 'uninitialize_ssl_library'),
+    ('version', 'status', 'version'),
+    ('versionNumber', 'status', 'version_number'),
+    ('TableReader.nextTable', 'table_reader', 'bytes_malloc_dup bytes_free init_amqp_pool '
+                                             'recycle_amqp_pool empty_amqp_pool'),
+    ('Consumer.poll', 'consumers', 'bytes_malloc pool_alloc_bytes table_clone'),
+)
+
+ADAPTERS = {
+    'amqp_error_string': {
+        'requires': ['amqp_error_string2'],
+        'behavior': 'With legacy=true the binding maps positive status codes to their negative equivalents '
+                    'and copies the text into an xlang string. No caller-owned C allocation crosses the ABI.'},
+    'amqp_set_sockfd': {
+        'requires': ['amqp_tcp_socket_new', 'amqp_tcp_socket_set_sockfd'],
+        'behavior': 'Use fromTcp with takeOwnership=true for a fresh connected socket. Allocation failure '
+                    'keeps the descriptor with the caller. The default duplicates it.'},
+    'amqp_ssl_socket_set_key_buffer': {
+        'requires': ['amqp_ssl_socket_get_context'],
+        'behavior': 'Use TlsOptions.keyPem with certificateFile. The OpenSSL loader handles an explicit length, '
+                    'optional passphrase, key ownership and certificate matching. It can accept additional key types.'},
+    'amqp_ssl_socket_set_verify': {
+        'requires': ['amqp_ssl_socket_set_verify_peer', 'amqp_ssl_socket_set_verify_hostname'],
+        'behavior': 'setVerify updates both flags together. Each may be overridden before opening the connection.'},
+}
+
+
+def binding_routes(functions, imported, sources, tests):
+    """Check the staged source inventory without treating test references as executions."""
+    missing = set(functions) - imported
+    if missing != set(ADAPTERS):
+        raise ValueError(f'Unexpected indirect RabbitMQ functions: {sorted(missing ^ set(ADAPTERS))}')
+    for name, adapter in ADAPTERS.items():
+        if not set(adapter['requires']) <= imported:
+            raise ValueError(f'Missing imports for {name}')
+    entries = set()
+    for source in sources:
+        source = re.sub(r'//.*', '', source)
+        entries.update(re.findall(r'^export (?:extern [^\n]*?)?func (\w+)\(', source, re.M))
+        for owner, body in re.findall(r'^export class (\w+)\b(.*?)^end\b', source, re.M | re.S):
+            entries.add(owner)
+            for method in re.findall(r'^    (?:static )?func (\w+)\(', body, re.M):
+                entries.add(f'{owner}.{method}')
+    routes = {}
+    for entry, case, upstream in ROUTES:
+        if entry not in entries:
+            raise ValueError(f'No public xlang declaration for {entry}')
+        path = f'test/{case}.xl'
+        member = entry.split('.')[-1]
+        code = re.sub(r'"(?:\\.|[^"\\\n])*"|//.*', '', tests.get(path, ''))
+        if not re.search(rf'\.{member}\s*\(', code):
+            raise ValueError(f'Missing reference to {entry} in {path}')
+        for name in upstream.split():
+            symbol = name if name.endswith('_amqp_pool') else f'amqp_{name}'
+            if symbol in routes:
+                raise ValueError(f'Duplicate RabbitMQ route for {symbol}')
+            routes[symbol] = {'entry': entry, 'relatedTest': path,
+                              'linkage': 'import' if symbol in imported else 'adapter'}
+    if routes.keys() != functions.keys():
+        raise ValueError(f'Unexpected RabbitMQ route inventory: {sorted(routes.keys() ^ functions.keys())}')
+    return routes
+
+
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -75,6 +214,11 @@ def verify(root, headers, compiler):
     library = native / ('librabbitmq.4.dll' if windows else 'librabbitmq.so.4')
     bridge = native / meta['native']['loadName']
     inputs = [manifest, bridge, library, *sorted((package / 'src').glob('*.xl'))]
+    trace = tuple(int(n) for n in meta['version'].split('.')) >= (2, 17, 0)
+    cases = {f'test/{case}.xl' for _, case, _ in ROUTES} if trace else set()
+    if cases - set(meta['coverage']['tests']):
+        raise ValueError('Missing registered RabbitMQ route tests')
+    inputs.extend(package / path for path in sorted(cases))
     hashes = {p: digest(p) for p in inputs}
     if hashes[bridge] != meta['native']['sha256']:
         raise ValueError('Staged RabbitMQ library differs from manifest')
@@ -91,6 +235,11 @@ def verify(root, headers, compiler):
                     'amqp_uninitialize_ssl_library', 'amqp_set_ssl_engine', 'amqp_ssl_socket_set_key_engine'}
         if required - imported:
             raise ValueError(f'Missing TLS controls: {sorted(required - imported)}')
+    routes = {}
+    if trace:
+        source = [(package / path).read_text(encoding='utf-8') for path in meta['artifact']['xlSources']]
+        tests = {path: (package / path).read_text(encoding='utf-8') for path in cases}
+        routes = binding_routes(functions, imported, source, tests)
     _, constants, _, layouts = generate(sdk / 'framing.h')
     if (package / 'src/wire_constants.xl').read_text(encoding='utf-8') != constants:
         raise ValueError('Staged method IDs differ from the SDK')
@@ -107,6 +256,7 @@ def verify(root, headers, compiler):
         raise RuntimeError('Package changed during verification')
     return {'sdkHeadersNormalizedLF': HEADERS, 'platform': meta['native']['platform'], 'version': meta['version'],
             'functionsByHeader': functions, 'declaredExports': len(declared & exports),
+            'bindingRoutes': routes, 'adapters': ADAPTERS if trace else {},
             'functionImports': sorted(imported & declared), 'withoutImport': sorted(declared - imported),
             'dataImports': sorted(imported & DATA), 'numericConstants': checks.count('_Static_assert('),
             'inputs': {p.relative_to(package).as_posix(): h for p, h in hashes.items()}}

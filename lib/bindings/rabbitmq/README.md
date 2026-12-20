@@ -4,6 +4,17 @@
 
 `get(queue)` 在队列无消息时返回 `null`，有消息时返回 `Delivery`。`ack(delivery.tag)` 在该连接的频道确认消息。取回的消息内容具有独立所有权。一次 `publish()` 完成意味着客户端已提交发送，broker publisher confirm 属于独立能力。
 
+## 上游接口与替代行为
+
+使用仓库的 `tools/check_rabbitmq_api.py` 对照锁定的 rabbitmq-c 0.18.1 头文件和候选包。2.17.0 起，报告中的 `bindingRoutes` 为每个公开函数列出一个 xlang 入口和一个相关用例。直接导入的函数中也包括自动管理的资源操作，例如 `TableReader` 在读取下一张表时回收分配池。表中记录的是源码关联，运行结果需另查测试报告。
+
+| 上游函数 | 用法和差异 |
+| --- | --- |
+| `amqp_error_string` | `errorString(code, true)` 按旧接口处理正数状态码，返回 xlang 管理的字符串。 |
+| `amqp_set_sockfd` | `ProtocolConnection.fromTcp(fd, takeOwnership=true)` 成功后接管句柄。分配失败时保留调用方所有权并报告错误。默认复制句柄。 |
+| `amqp_ssl_socket_set_key_buffer` | 在 `TlsOptions` 中指定 `certificateFile` 和 `keyPem`。适配层使用 OpenSSL 读取显式长度的 PEM，支持口令并核对证书和密钥。接受的密钥类型可能多于原接口。 |
+| `amqp_ssl_socket_set_verify` | `TlsOptions.setVerify` 同时设置证书链和主机名校验。建立连接前仍可分别调整，默认两项都开启。 |
+
 ## 终止原因与队列健康检查
 
 使用 `xl run examples/queue_health.xl` 检查队列。指定 `XLANG_RABBIT_HEALTH_QUEUE` 时，仅在独立频道上被动声明目标队列，不改变它的配置。未设置时会创建、检查并删除一个服务端命名的临时队列，分别演示存在和缺失。只有 404 会转为“队列不存在”，权限拒绝和连接错误继续抛出。服务地址和测试环境见下方范例说明。
