@@ -110,9 +110,17 @@ image streams that require row alignment.
 
 `image.readImageRgba8(maxBytes)` 返回按行紧密排列的 RGBA 字节，每个像素 4 字节。灰度值复制到三个颜色通道。没有软蒙版时透明度为 255，有软蒙版时保留原始颜色和独立的透明度，不预乘颜色。返回的数据在文档关闭后仍可读取。
 
-- 主图支持 8 位 `DeviceGray` 和 `DeviceRGB` 样本。可选的 `SMask` 必须是同尺寸的 8 位灰度图。两者可分别使用未过滤的流或单个 `FlateDecode` 过滤器。
+- 主图支持 8 位 `DeviceGray`、`DeviceRGB` 和下文列出的索引图像。可选的 `SMask` 必须是同尺寸的 8 位灰度图。两者可分别使用未过滤的流或单个 `FlateDecode` 过滤器。
 - `maxBytes` 限制最终像素数据大小，最大为 2147483647 字节。合并时还会暂存主图样本和蒙版。文档一次只打开一个流，读取时不要保留其他打开的流。只需检查主图时可使用逐行接口。
 - 过滤器、颜色空间、位深、尺寸或显式映射不受支持，解码后多出数据，或输出超过上限时会抛出 `ValueError`。样本截断或解码器报告错误时会抛出 `RuntimeError`。额外数据检查受 PDFio 解码结果限制，不检查压缩流内部被解码器忽略的字节。
+
+## 写入和读回调色板图像
+
+[库存热力图](examples/stock_heatmap.xl)将 32 个货架按库存分为缺货、低库存和充足三类，用 3 种颜色绘制带图例的 PDF。重新打开文件后逐像素核对颜色，统计结果分别为 4、6、22。可用 `XLANG_PDF_FIXTURE` 指定输出文件。
+
+- `document.createIndexedImage(indices, width, height, rgb, interpolate = false)` 接收按行排列的索引，每个像素输入一个字节。调色板是连续的 1 至 256 个 RGB 三元组，编号从 0 开始。输入尺寸、数量或编号出错时抛出 `ValueError`，不会创建图像对象。
+- 写入时按调色板长度选择 1、2、4 或 8 位，从高位开始打包，每行末尾补零后用 Flate 压缩。`visitImageRows` 返回解压后的打包行，`readImageRgba8` 展开为 RGBA。
+- 读取支持直接的 `Indexed` 数组，基色为 `DeviceRGB` 或 `DeviceGray`。查找表可以是内嵌字节串或指向无过滤器或仅含 `FlateDecode` 的流的引用，不支持查找表的 `DecodeParms`。要求表长与最大编号一致，像素索引不得超过最大编号。绘图时的色彩管理及自定义 `Decode` 映射不在此转换范围内。
 
 ## 按扫描行检查图像
 

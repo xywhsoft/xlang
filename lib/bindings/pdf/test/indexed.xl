@@ -1,0 +1,74 @@
+import pdf
+
+func sample(pdf.Document writer, pdf.PdfArray colors, pdf.PdfObject mask) as int
+    auto info = writer.createDictionary()
+    info.setName("Type", "XObject")
+    info.setName("Subtype", "Image")
+    info.setNumber("Width", 3)
+    info.setNumber("Height", 2)
+    info.setNumber("BitsPerComponent", 2)
+    info.setArray("ColorSpace", colors)
+    info.setObject("SMask", mask)
+    auto object = writer.createObject(info)
+    auto stream = object.createStream()
+    // 0 1 2 then 2 0 1. Both padding indices are out of range.
+    stream.write(b"\x1b\x87")
+    stream.close()
+    return object.number()
+end
+
+func check(pdf.Document document, int id, int depth, bytes expected, bytes pixels)
+    auto image = document.findObject(id)
+    if image == null then throw RuntimeError "Missing indexed image" end
+    auto info = image.dictionary()
+    if info == null then throw RuntimeError "Missing image dictionary" end
+    assert (info.number("BitsPerComponent") ?? 0.0) == depth
+    auto stream = image.openStream()
+    assert stream.readChecked(expected.length) == expected
+    stream.close()
+    bool limited = false
+    try
+        image.readImageRgba8(pixels.length - 1)
+    catch ValueError error
+        limited = true
+    end
+    assert limited
+    assert image.readImageRgba8(pixels.length) == pixels
+end
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "indexed.pdf"
+    auto writer = pdf.create(path)
+    bytes colors = b"abcXYZ"
+    int one = writer.createIndexedImage(b"\0\x01\0\x01\0\x01", 3, 2, colors).number()
+    int two = writer.createIndexedImage(b"\0\x01\x02\x01\0", 5, 1, b"abcXYZdef", true).number()
+    int four = writer.createIndexedImage(b"\x0f\0\x01", 3, 1, colors + string.bytes(string.repeat("def", 14))).number()
+    int eight = writer.createIndexedImage(b"\xff\0", 2, 1, string.bytes(string.repeat("abc", 255)) + b"XYZ").number()
+    auto alpha = writer.createImage(b"\0\x80\xff\x20\x40\x60", 3, 2, 1)
+    auto table = writer.createObject(writer.createDictionary())
+    auto lookup = table.createStream(pdf.FILTER_FLATE)
+    lookup.write(b"\0A\xff")
+    lookup.close()
+    auto space = writer.createArray()
+    space.appendName("Indexed")
+    space.appendName("DeviceGray")
+    space.appendNumber(2)
+    space.appendObject(table)
+    int gray = sample(writer, space, alpha)
+    int rgb = sample(writer, writer.createPaletteColorSpace(b"abcXYZdef"), alpha)
+    writer.addTextPage("Indexed image tests")
+    writer.close()
+
+    auto document = pdf.open(path)
+    check(document, one, 1, b"\x40\xa0", b"abc\xffXYZ\xffabc\xffXYZ\xffabc\xffXYZ\xff")
+    check(document, two, 2, b"\x19\0", b"abc\xffXYZ\xffdef\xffXYZ\xffabc\xff")
+    check(document, four, 4, b"\xf0\x10", b"def\xffabc\xffXYZ\xff")
+    check(document, eight, 8, b"\xff\0", b"XYZ\xffabc\xff")
+    check(document, gray, 2, b"\x1b\x87", b"\0\0\0\0AAA\x80\xff\xff\xff\xff\xff\xff\xff\x20\0\0\0\x40AAA\x60")
+    auto retained = document.findObject(rgb)
+    if retained == null then throw RuntimeError "Missing palette" end
+    auto pixels = retained.readImageRgba8(24)
+    document.close()
+    assert pixels == b"abc\0XYZ\x80def\xffdef\x20abc\x40XYZ\x60"
+    println("PDF packed indices and palette streams ok")
+end

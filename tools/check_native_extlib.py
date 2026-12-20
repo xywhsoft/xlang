@@ -617,6 +617,10 @@ def main():
         cases.update({'test/image_rgba.xl': 'PDF RGBA samples and soft masks ok',
                       'test/image_rgba_errors.xl': 'PDF malformed image planes rejected',
                       'examples/stamp_coverage.xl': 'Stamp opaque 7 translucent 8'})
+    if args.name == 'pdf' and 'test/indexed.xl' in metadata.get('coverage', {}).get('tests', []):
+        cases.update({'test/indexed.xl': 'PDF packed indices and palette streams ok',
+                      'test/indexed_errors.xl': 'PDF invalid palettes and index recovery ok',
+                      'examples/stock_heatmap.xl': 'Stock empty 4 low 6 ready 22'})
     if args.name == 'pdf' and 'test/image_rows.xl' in metadata.get('coverage', {}).get('tests', []):
         cases.update({'test/image_rows.xl': 'PDF complete image rows ok',
                       'test/image_row_errors.xl': 'PDF image error recovery ok',

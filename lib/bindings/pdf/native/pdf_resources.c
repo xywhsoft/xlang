@@ -53,6 +53,83 @@ static int image_integer(pdfio_dict_t *dictionary, const char *key)
     return value == integer ? integer : 0;
 }
 
+// Accept a byte per pixel. Choose a PDF sample depth from the palette
+// and zero the trailing bits on each scanline.
+XL_EXPORT int xl_pdf_pack_indices(const void *data, size_t length, size_t width, size_t height,
+                        size_t entries, void **result, size_t *size, size_t *depth)
+{
+    if (!result || !size || !depth) return -1;
+    *result = NULL;
+    *size = *depth = 0;
+    if (!data || !width || !height || width > INT_MAX / height || width * height != length ||
+        !entries || entries > 256) return -1;
+
+    size_t bits = entries <= 2 ? 1 : entries <= 4 ? 2 : entries <= 16 ? 4 : 8;
+    size_t per_byte = 8 / bits;
+    size_t stride = (width + per_byte - 1) / per_byte;
+    const unsigned char *source = data;
+    unsigned char *packed = malloc(stride * height);
+    if (!packed) return 0;
+    memset(packed, 0, stride * height);
+    for (size_t y = 0; y < height; ++y) {
+        unsigned char *row = packed + y * stride;
+        for (size_t x = 0; x < width; ++x) {
+            unsigned int index = *source++;
+            if (index >= entries) {
+                free(packed);
+                return -1;
+            }
+            size_t shift = 8 - bits - (x % per_byte) * bits;
+            row[x / per_byte] |= (unsigned char)(index << shift);
+        }
+    }
+    *result = packed;
+    *size = stride * height;
+    *depth = bits;
+    return 1;
+}
+
+/* Each row starts on a byte boundary. Padding bits in the final byte
+ * of a row are not palette indices. Leave the result empty on failure. */
+XL_EXPORT int xl_pdf_indexed_rgba(const void *samples, size_t length, const void *table, size_t table_length,
+                        const void *mask, size_t mask_length, size_t width, size_t height,
+                        size_t bits, size_t components, void **result)
+{
+    if (!result) return -1;
+    *result = NULL;
+    if (!samples || !width || !height || width > INT_MAX / 4 / height ||
+        (bits != 1 && bits != 2 && bits != 4 && bits != 8) ||
+        (components != 1 && components != 3) || !table || !table_length ||
+        table_length % components || table_length / components > 256 ||
+        (mask_length && (!mask || mask_length != width * height))) return -1;
+
+    size_t stride = (width * bits + 7) / 8;
+    if (length != stride * height) return -1;
+    const unsigned char *row = samples, *colors = table, *alpha = mask;
+    unsigned char *pixels = malloc(4 * width * height);
+    if (!pixels) return 0;
+    size_t entries = table_length / components;
+    unsigned int index_mask = (1u << bits) - 1u;
+    for (size_t y = 0; y < height; ++y, row += stride) {
+        for (size_t x = 0; x < width; ++x) {
+            size_t bit = x * bits;
+            unsigned int index = (row[bit / 8] >> (8 - bits - bit % 8)) & index_mask;
+            if (index >= entries) {
+                free(pixels);
+                return -1;
+            }
+            const unsigned char *color = colors + index * components;
+            size_t i = y * width + x;
+            pixels[4 * i] = color[0];
+            pixels[4 * i + 1] = components == 1 ? color[0] : color[1];
+            pixels[4 * i + 2] = components == 1 ? color[0] : color[2];
+            pixels[4 * i + 3] = mask_length ? alpha[i] : 255;
+        }
+    }
+    *result = pixels;
+    return 1;
+}
+
 // Expand grayscale or copy RGB while preserving unassociated color channels.
 XL_EXPORT void *xl_pdf_pack_rgba(const void *samples, size_t length, const void *mask, size_t mask_length,
                                  size_t colors)

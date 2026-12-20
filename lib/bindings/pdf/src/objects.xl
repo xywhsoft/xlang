@@ -228,7 +228,7 @@ export class PdfObject
         end
     end
 
-    private func imagePlane(bool mask) as (int,int,int,Dictionary)
+    private func imagePlane(bool mask) as (int,int,int,int,Dictionary,PdfArray?)
         auto width, height, info = self.imageHeader()
         bool remapped = info.typeAt("Decode") != VALUE_NONE or info.typeAt("Matte") != VALUE_NONE
         bool stencil = info.typeAt("Mask") != VALUE_NONE
@@ -238,31 +238,71 @@ export class PdfObject
         end
         string space = info.name("ColorSpace") ?? ""
         int colors = 1
-        if not mask and space == "DeviceRGB" then
+        int bits = 8
+        PdfArray? palette = null
+        auto depth = info.number("BitsPerComponent") ?? 0.0
+        if not mask and info.typeAt("ColorSpace") == VALUE_ARRAY then
+            auto indexed = info.arrayValue("ColorSpace")
+            if indexed == null or indexed.size() != 4 or (indexed.name(0) ?? "") != "Indexed" then
+                throw ValueError "Expected an indexed PDF color space"
+            end
+            if depth != 1 and depth != 2 and depth != 4 and depth != 8 then
+                throw ValueError "Unsupported PDF index depth"
+            end
+            palette = indexed
+            bits = int(depth)
+        elseif not mask and space == "DeviceRGB" then
             colors = 3
         elseif space != "DeviceGray" then
-            throw ValueError "Expected DeviceGray samples or a DeviceRGB image"
+            throw ValueError "Expected DeviceGray samples, DeviceRGB or an indexed image"
         end
-        if (info.number("BitsPerComponent") ?? 0.0) != 8 then
-            throw ValueError "Expected 8-bit PDF samples"
-        end
+        if depth != bits then throw ValueError "Expected 8-bit PDF samples" end
         if info.typeAt("DecodeParms") != VALUE_NONE then
             auto params = info.dictionary("DecodeParms")
             if params == null then throw ValueError "Expected PDF image decode options" end
             bool badWidth = params.typeAt("Columns") != VALUE_NONE and (params.number("Columns") ?? 0.0) != width
             bool badColors = params.typeAt("Colors") != VALUE_NONE and (params.number("Colors") ?? 0.0) != colors
-            bool badDepth = params.typeAt("BitsPerComponent") != VALUE_NONE and (params.number("BitsPerComponent") ?? 0.0) != 8
+            bool badDepth = params.typeAt("BitsPerComponent") != VALUE_NONE and (params.number("BitsPerComponent") ?? 0.0) != bits
             if badWidth or badColors or badDepth then
                 throw ValueError "Inconsistent PDF image decode options"
             end
         end
-        if self.imageRowBytes() != c_size(width * colors) then throw ValueError "Inconsistent PDF image stride" end
-        return width, height, colors, info
+        int stride = (width * colors * bits + 7) / 8
+        if self.imageRowBytes() != c_size(stride) then throw ValueError "Inconsistent PDF image stride" end
+        return width, height, stride, bits, info, palette
+    end
+
+    private func imagePalette(PdfArray space) as (bytes,int)
+        string base = space.name(1) ?? ""
+        int channels = 1
+        if base == "DeviceRGB" then
+            channels = 3
+        elseif base != "DeviceGray" then
+            throw ValueError "Expected a gray or RGB palette"
+        end
+        auto high = space.number(2) ?? -1.0
+        if not math.isFinite(high) or high < 0 or high > 255 or float(int(high)) != high then
+            throw ValueError "Invalid PDF palette upper bound"
+        end
+        int required = (int(high) + 1) * channels
+        if space.typeAt(3) == VALUE_INDIRECT then
+            auto lookup = space.objectValue(3)
+            if lookup == null then throw ValueError "Missing PDF palette object" end
+            auto info = lookup.dictionary()
+            if info == null or info.typeAt("DecodeParms") != VALUE_NONE then throw ValueError "Invalid PDF palette stream" end
+            if info.typeAt("Filter") != VALUE_NONE and (info.name("Filter") ?? "") != "FlateDecode" then
+                throw ValueError "Unsupported PDF palette filter"
+            end
+            return lookup.readPlane(required, 1), channels
+        end
+        auto table = space.binary(3)
+        if table == null or table.length != required then throw ValueError "Invalid PDF palette length" end
+        return table, channels
     end
 
     func readImageRgba8(int maxBytes) as cbytes
         self.owner._checkReadStream()
-        auto width, height, colors, info = self.imagePlane(false)
+        auto width, height, stride, bits, info, indexed = self.imagePlane(false)
         int limit = maxBytes
         if limit > 2147483647 then limit = 2147483647 end
         if limit < 4 or width > limit / 4 / height then throw ValueError "PDF image exceeds RGBA output limit" end
@@ -271,12 +311,20 @@ export class PdfObject
         if info.typeAt("SMask") != VALUE_NONE then
             auto mask = info.objectValue("SMask")
             if mask == null then throw ValueError "Expected a PDF soft mask object" end
-            auto mw, mh, channels, details = mask.imagePlane(true)
+            auto mw, mh, maskStride, maskDepth, details, maskSpace = mask.imagePlane(true)
             if mw != width or mh != height then throw ValueError "PDF soft mask dimensions differ" end
             alpha = mask.readPlane(width, height)
         end
-        auto samples = self.readPlane(width * colors, height)
-        point result = _packRgba(samples, alpha, c_size(colors))
+        if indexed != null then
+            auto palette, channels = self.imagePalette(indexed)
+            auto indices = self.readPlane(stride, height)
+            auto status, pixels = _indexedRgba(indices, palette, alpha, c_size(width), c_size(height), c_size(bits), c_size(channels))
+            if status < 0 then throw ValueError "Invalid PDF palette index or sample count" end
+            if status == 0 then throw RuntimeError "Unable to allocate indexed PDF pixels" end
+            return cbytes.take(pixels, count * 4, _freePdfBytes)
+        end
+        auto samples = self.readPlane(stride, height)
+        point result = _packRgba(samples, alpha, c_size(stride / width))
         if result == null then throw RuntimeError "Unable to allocate PDF image pixels" end
         return cbytes.take(result, count * 4, _freePdfBytes)
     end

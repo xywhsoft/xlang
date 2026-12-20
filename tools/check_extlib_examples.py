@@ -108,6 +108,7 @@ OFFLINE = {
         'invoice': 'PDF formatted invoice example ok',
         'merge': 'PDF page merge example ok',
         'stamp_coverage': 'Stamp opaque 7 translucent 8',
+        'stock_heatmap': 'Stock empty 4 low 6 ready 22',
         'scan_rows': 'Row 1 dark 2\nRow 2 dark 0\nRow 3 dark 3\nRows 3 dark pixels 5',
         'stream_output': 'PDF output callback example ok',
     },

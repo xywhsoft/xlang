@@ -667,6 +667,33 @@ export class Document
         return self.resourceObject(file, image, count, "Unable to write PDF image data")
     end
 
+    func createIndexedImage(bytes indices, int width, int height, bytes rgb, bool interpolate = false) as PdfObject
+        self._writeHandle()
+        if width < 1 or height < 1 or rgb.length == 0 or rgb.length % 3 != 0 or rgb.length > 768 then
+            throw ValueError "Invalid PDF image dimensions or RGB palette"
+        end
+        auto status, data, length, depth = _packIndices(indices, c_size(width), c_size(height), c_size(rgb.length / 3))
+        if status < 0 then throw ValueError "Invalid PDF palette index or sample count" end
+        if status == 0 then throw RuntimeError "Unable to allocate PDF image indices" end
+        auto packed = cbytes.take(data, int(length), _freePdfBytes)
+        auto info = self.createDictionary()
+        info.setName("Type", "XObject")
+        info.setName("Subtype", "Image")
+        info.setNumber("Width", c_double(width))
+        info.setNumber("Height", c_double(height))
+        info.setNumber("BitsPerComponent", c_double(depth))
+        info.setArray("ColorSpace", self.createPaletteColorSpace(rgb))
+        info.setBoolean("Interpolate", interpolate)
+        auto image = self.createObject(info)
+        auto stream = image.createStream(FILTER_FLATE)
+        try
+            stream.write(packed)
+        finally
+            stream.close()
+        end
+        return image
+    end
+
     func createImageFile(string path, bool interpolate = false) as PdfObject
         auto file = self._writeHandle()
         c_size count = _fileObjectCount(file)

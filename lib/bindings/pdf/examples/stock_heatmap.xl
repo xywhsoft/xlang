@@ -1,0 +1,80 @@
+import pdf
+
+// One cell per shelf, eight shelves in each of four aisles.
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "stock-heatmap.pdf"
+    auto stock = [
+        12, 14,  2,  0,  8,  0, 13,  7,
+         0,  3, 10,  9,  8, 12,  7,  9,
+         4,  1,  9,  7, 15,  1,  6, 11,
+         7,  8, 10,  0,  9,  2,  6, 14
+    ]
+    auto cells = Buffer()
+    assert cells.resize(stock.length)
+    for i in range(stock.length)
+        int state = 2
+        if stock[i] == 0 then
+            state = 0
+        elseif stock[i] < 5 then
+            state = 1
+        end
+        assert cells.setByte(i, state)
+    end
+    bytes palette = b"\xc6\x37\x42\xef\xb3\x43\x19\x84\x78"
+    auto output = pdf.create(path, "Warehouse stock")
+    bytes indices = cells.toBytes()
+    auto heatmap = output.createIndexedImage(indices, 8, 4, palette)
+    int id = heatmap.number()
+    auto sheet = output.createDictionary()
+    sheet.setRectangle("MediaBox", pdf.Rectangle(0, 0, 328, 228))
+    sheet.addImage("Stock", heatmap)
+    sheet.addFont("Title", output.createBaseFont("Helvetica-Bold"))
+    auto page = output.createPage(sheet)
+    page.drawImage("Stock", 20, 46, 288, 144)
+    page.setFillColorDeviceRGB(1, 1, 1)
+    for col in range(7)
+        page.rectangle(c_double(55 + col * 36), 46, 2, 144)
+    end
+    for row in range(3)
+        page.rectangle(20, c_double(81 + row * 36), 288, 2)
+    end
+    page.fill()
+    page.setFillColorDeviceRGB(0.1, 0.18, 0.24)
+    page.beginText()
+    page.setTextFont("Title", 16)
+    page.moveTextTo(20, 203)
+    page.showText("Stock by shelf")
+    page.endText()
+    auto labels = ["Empty", "Low (1-4)", "Ready (5+)"]
+    for i in range(3)
+        int offset = i * 3
+        page.setFillColorDeviceRGB(c_double(float(palette[offset]) / 255.0), c_double(float(palette[offset + 1]) / 255.0), c_double(float(palette[offset + 2]) / 255.0))
+        page.rectangle(c_double(20 + i * 96), 18, 12, 12)
+        page.fill()
+        page.setFillColorDeviceRGB(0.1, 0.18, 0.24)
+        page.beginText()
+        page.setTextFont("Title", 11)
+        page.moveTextTo(c_double(38 + i * 96), 20)
+        page.showText(labels[i])
+        page.endText()
+    end
+    page.close()
+    output.close()
+
+    auto file = pdf.open(path)
+    auto image = file.findObject(id)
+    if image == null then throw RuntimeError "Missing stock image" end
+    auto rgba = image.readImageRgba8(8 * 4 * 4)
+    file.close()
+    int empty = 0
+    int low = 0
+    for i in range(stock.length)
+        int offset = 3 * int(indices[i])
+        for channel in range(3)
+            assert rgba[i * 4 + channel] == palette[offset + channel]
+        end
+        if rgba[i * 4] == palette[0] then empty += 1 end
+        if rgba[i * 4] == palette[3] then low += 1 end
+    end
+    println("Stock empty", empty, "low", low, "ready", stock.length - empty - low)
+end

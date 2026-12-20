@@ -1,0 +1,99 @@
+import pdf
+
+func invalid(pdf.Document doc, bytes samples, int width, int height, bytes rgb)
+    bool refused = false
+    try
+        doc.createIndexedImage(samples, width, height, rgb)
+    catch ValueError error
+        refused = true
+    end
+    assert refused
+end
+
+func sample(pdf.Document doc, string kind, bytes payload) as int
+    auto colors = doc.createArray()
+    colors.appendName("Indexed")
+    if kind == "base" then
+        colors.appendName("DeviceCMYK")
+    else
+        colors.appendName("DeviceGray")
+    end
+    if kind == "range" then
+        colors.appendNumber(256)
+    elseif kind == "fraction" then
+        colors.appendNumber(0.5)
+    else
+        colors.appendNumber(1)
+    end
+    if kind == "object" then
+        auto lookup = doc.createObject(doc.createDictionary())
+        auto stream = lookup.createStream()
+        stream.write(b"xyz")
+        stream.close()
+        colors.appendObject(lookup)
+    elseif kind == "short" then
+        colors.appendBinary(b"A")
+    elseif kind == "type" then
+        colors.appendName("Unsupported")
+    elseif kind != "missing" then
+        colors.appendBinary(b"AB")
+    end
+    auto info = doc.createDictionary()
+    info.setName("Type", "XObject")
+    info.setName("Subtype", "Image")
+    info.setNumber("Width", 2)
+    info.setNumber("Height", 1)
+    info.setArray("ColorSpace", colors)
+    if kind == "depth" then
+        info.setNumber("BitsPerComponent", 3)
+    else
+        info.setNumber("BitsPerComponent", 4)
+    end
+    auto object = doc.createObject(info)
+    auto stream = object.createStream()
+    stream.write(payload)
+    stream.close()
+    return object.number()
+end
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "invalid-indexed.pdf"
+    auto writer = pdf.create(path)
+    int first = writer.createImage(b"abc", 1, 1, 3).number()
+    invalid(writer, b"", 0, 1, b"rgb")
+    invalid(writer, b"\0", 1, -1, b"rgb")
+    invalid(writer, b"\0", 1, 1, b"")
+    invalid(writer, b"\0", 1, 1, b"abcd")
+    invalid(writer, b"\0", 1, 1, string.bytes(string.repeat("abc", 257)))
+    invalid(writer, b"\0", 1, 2, b"rgb")
+    invalid(writer, b"\0\x02", 2, 1, b"rgbxyz")
+    assert writer.createImage(b"xyz", 1, 1, 3).number() == first + 1
+    auto ids = [
+        sample(writer, "missing", b"\x01"), sample(writer, "short", b"\x01"),
+        sample(writer, "fraction", b"\x01"), sample(writer, "range", b"\x01"),
+        sample(writer, "object", b"\x01"), sample(writer, "type", b"\x01"),
+        sample(writer, "base", b"\x01"), sample(writer, "depth", b"\x01"),
+        sample(writer, "index", b"\x02"), sample(writer, "long", b"\x01\0")
+    ]
+    int valid = sample(writer, "valid", b"\x01")
+    writer.addTextPage("Palette validation tests")
+    writer.close()
+
+    auto document = pdf.open(path)
+    auto good = document.findObject(valid)
+    if good == null then throw RuntimeError "Missing valid reference" end
+    for id in ids
+        auto image = document.findObject(id)
+        if image == null then throw RuntimeError "Missing malformed image" end
+        bool failed = false
+        try
+            image.readImageRgba8(8)
+        catch ValueError error
+            failed = true
+        end
+        assert failed
+        assert good.readImageRgba8(8) == b"AAA\xffBBB\xff"
+    end
+    document.close()
+    println("PDF invalid palettes and index recovery ok")
+end
