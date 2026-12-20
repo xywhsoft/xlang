@@ -1012,7 +1012,6 @@ export typedef WidgetUpdateProc = func(Widget,c_float) as c_int
 
 export extern "xui_draw_context_t*" class CallbackDrawContext @header("xge3_runtime.h") @lifetime("callback")
  native point handle
- extern "xuiDrawGetValueOwned" @no_raise @c_output(1,0) @c_output_view(1,"owned_value") func getBackendValue() as var
 end
 
 export typedef WidgetCacheRenderProc = func(Widget,CallbackDrawContext,c_uint) as c_int
@@ -1079,6 +1078,20 @@ export typedef TreeViewIconRenderProc = func(CallbackWidget,c_int,CallbackDrawCo
 export extern "xui_context_t*" class Context @header("xge3_runtime.h") @lifetime("owned") @policy("xl6Xui3ContextPolicy") @scope("xui_call_scope_t") @watch("xui_lifetime_link_t") @domain("xl6Xui3OwnershipDomainV1")
 
  native point handle
+ extern "xuiClipboardSetText" @no_raise @c_cstr(0) @c_result("status",0) func setClipboardText(string text)
+ extern "xuiClipboardGetText" @no_raise @c_span(0,"char*","int") func getClipboardText(Buffer output) as c_int
+ extern "xuiClipboardGetData" @no_raise @c_cstr(0) @c_span(1,"void*","size_t") func getClipboardData(string format,Buffer output) as c_int
+ extern "xuiSurfaceCreate" @no_raise @c_ref(0) @c_result("owned_view") @factory(1,0,rollbackSurface) func createSurface(SurfaceDesc descriptor) as Surface
+ extern "xuiContextXgeCreateSurfaceRGBA" @no_raise @c_result("owned_view") @factory(1,0,rollbackSurface) @c_region(4,"read","2","3","5",4,"nullable") func createSurfaceRGBA(c_int width,c_int height,Buffer? pixels,c_int stride=0,c_uint flags=0) as Surface
+ extern "xuiSurfaceLoadFile" @no_raise @c_cstr(0) @c_result("owned_view") @factory(1,0,rollbackSurface) func loadSurface(string path,c_uint flags=0) as Surface
+ extern "xuiSurfaceLoadMemory" @no_raise @c_span(0,"const void*","int") @c_result("owned_view") @factory(1,0,rollbackSurface) func loadSurfaceMemory(bytes data,c_uint flags=0) as Surface
+ extern "xuiSurfaceLoadSvgFile" @no_raise @c_cstr(0) @c_result("owned_view") @factory(1,0,rollbackSurface) func loadSvgSurface(string path,c_int width,c_int height,c_uint flags=0) as Surface
+ extern "xuiSurfaceLoadSvgMemory" @no_raise @c_span(0,"const void*","int") @c_result("owned_view") @factory(1,0,rollbackSurface) func loadSvgSurfaceMemory(bytes data,c_int width,c_int height,c_uint flags=0) as Surface
+ extern "xuiContextXgeDrawSurfaceQuad" @no_raise @c_ref(1) @c_result("status",0) func drawSurfaceQuad(Surface surface,SurfaceVertex[4] vertices,c_uint flags=0)
+ extern "xuiFontLoadSystem" @no_raise @c_result("owned_view") @factory(1,0,rollbackFont) @c_pack(2,"xui_system_font_desc_t",0,2) @c_pack_size(2,"iSize","uint32_t") @c_pack_field(2,"fSize",0,"value") @c_pack_field(2,"iFlags",1,"value") func loadSystemFont(c_float size=0,c_uint flags=0) as Font
+ extern "xuiFontLoadMemory" @no_raise @c_span(0,"const void*","int") @c_result("owned_view") @factory(1,0,rollbackFont) func loadFontMemory(bytes data,c_float size,c_uint flags=0) as Font
+ extern "xuiSetRenderScale" @no_raise @c_result("status",0) func setRenderScale(c_float scale)
+ extern "xuiGetRenderScale" @no_raise func getRenderScale() as c_float
  extern "xuiContextGetCodeFindScope" @no_raise @c_result("existing_root") func getCodeFindScope(CodeEdit editor) as CodeFindScope?
 
  extern "xuiLabelCreate" @no_raise @c_result("owner_view",0) @factory(1,0,rollbackLabel) func labelNative(NativeConstXuiLabelDescTPointer? pDesc=null) as Label
@@ -1094,6 +1107,16 @@ export extern "xui_context_t*" class Context @header("xge3_runtime.h") @lifetime
  extern "xuiPanelCreate" @no_raise @c_result("owner_view",0) @factory(1,0,rollbackPanel) func panelNative(NativeConstXuiPanelDescTPointer? pDesc=null) as Panel
 
  extern "xuiSeparatorCreate" @no_raise @c_result("owner_view",0) @factory(1,0,rollbackSeparator) @c_ref(0) func separator(SeparatorDesc pDesc) as Separator
+
+ extern "xuiCircularProgressCreate" @no_raise @c_result("owner_view",0) @factory(1,0,rollbackCircularProgress) @c_pack(2,"xui_circular_progress_desc_t",0,5) @c_pack_size(2,"iSize","uint32_t") @c_pack_field(2,"fMin",0,"value") @c_pack_field(2,"fMax",1,"value") @c_pack_field(2,"fValue",2,"value") @c_pack_field(2,"sText",3,"c_string") @c_pack_field(2,"pFont",4,"view_raw") func circularProgress(c_float minValue=0,c_float maxValue=100,c_float value=0,string? text=null,Font? font=null) as CircularProgress
+ extern "xuiLoadingCreate" @no_raise @c_result("owner_view",0) @factory(1,0,rollbackLoading) @c_pack(2,"xui_loading_desc_t",0,4) @c_pack_size(2,"iSize","uint32_t") @c_pack_field(2,"iMode",0,"value") @c_pack_field(2,"bPaused",1,"value") @c_pack_field(2,"fPeriod",2,"value") @c_pack_field(2,"fThickness",3,"value") func loading(c_int mode=0,c_int paused=0,c_float period=0,c_float thickness=0) as Loading
+ extern "xuiHotKeyInputCreate" @no_raise @c_result("owner_view",0) @factory(1,0,rollbackHotKeyInput) @c_pack(2,"xui_hotkey_input_desc_t",0,3) @c_pack_size(2,"iSize","uint32_t") @c_pack_field(2,"iDisplayMode",0,"value") @c_pack_field(2,"bRequireModifier",1,"value") @c_pack_field(2,"pFont",2,"view_raw") func hotKeyInput(c_int displayMode=0,c_int requireModifier=0,Font? font=null) as HotKeyInput
+ extern "xuiCurveEditorCreate" @no_raise @c_result("owner_view",0) @factory(1,0,rollbackCurveEditor) @c_pack(2,"xui_curve_editor_desc_t",0,3) @c_pack_size(2,"iSize","uint32_t") @c_pack_field(2,"iInterpolation",0,"value") @c_pack_field(2,"iPreset",1,"value") @c_pack_field(2,"pFont",2,"view_raw") func curveEditor(c_int interpolation=0,c_int preset=0,Font? font=null) as CurveEditor
+ extern "xuiTreeGridCreate" @no_raise @c_result("owner_view",0) @factory(1,0,rollbackTreeGrid) @c_pack(2,"xui_tree_grid_desc_t",0,3) @c_pack_size(2,"iSize","uint32_t") @c_pack_field(2,"bEditable",0,"value") @c_pack_field(2,"bCellSelection",1,"value") @c_pack_field(2,"pFont",2,"view_raw") func treeGrid(c_int editable=0,c_int cellSelection=0,Font? font=null) as TreeGrid
+ extern "xuiTransferCreate" @no_raise @c_result("owner_view",0) @factory(1,0,rollbackTransfer) @c_pack(2,"xui_transfer_desc_t",0,4) @c_pack_size(2,"iSize","uint32_t") @c_pack_field(2,"sSourceTitle",0,"c_string") @c_pack_field(2,"sTargetTitle",1,"c_string") @c_pack_field(2,"bSearchable",2,"value") @c_pack_field(2,"pFont",3,"view_raw") func transfer(string? sourceTitle=null,string? targetTitle=null,c_int searchable=0,Font? font=null) as Transfer
+ extern "xuiMultiSelectCreate" @no_raise @c_result("owner_view",0) @factory(1,0,rollbackMultiSelect) @c_pack(2,"xui_multi_select_desc_t",0,4) @c_pack_size(2,"iSize","uint32_t") @c_pack_field(2,"sPlaceholder",0,"c_string") @c_pack_field(2,"bSearchable",1,"value") @c_pack_field(2,"iMaxSelected",2,"value") @c_pack_field(2,"pFont",3,"view_raw") func multiSelect(string? placeholder=null,c_int searchable=0,c_int maxSelected=0,Font? font=null) as MultiSelect
+ extern "xuiTreeSelectCreate" @no_raise @c_result("owner_view",0) @factory(1,0,rollbackTreeSelect) @c_pack(2,"xui_tree_select_desc_t",0,5) @c_pack_size(2,"iSize","uint32_t") @c_pack_field(2,"sPlaceholder",0,"c_string") @c_pack_field(2,"bSearchable",1,"value") @c_pack_field(2,"bLeafOnly",2,"value") @c_pack_field(2,"bShowPath",3,"value") @c_pack_field(2,"pFont",4,"view_raw") func treeSelect(string? placeholder=null,c_int searchable=0,c_int leafOnly=0,c_int showPath=0,Font? font=null) as TreeSelect
+ extern "xuiDiffViewCreate" @no_raise @c_result("owner_view",0) @factory(1,0,rollbackDiffView) @c_pack(2,"xui_diff_view_desc_t",0,5) @c_pack_size(2,"iSize","uint32_t") @c_pack_field(2,"sLeft",0,"c_string") @c_pack_field(2,"sRight",1,"c_string") @c_pack_field(2,"iMode",2,"value") @c_pack_field(2,"bIgnoreWhitespace",3,"value") @c_pack_field(2,"pFont",4,"view_raw") func diffView(string leftText="",string rightText="",c_int mode=0,c_int ignoreWhitespace=0,Font? font=null) as DiffView
 
  extern "xuiProgressCreate" @no_raise @c_result("owner_view",0) @factory(1,0,rollbackProgress) func progressNative(NativeConstXuiProgressDescTPointer? pDesc=null) as Progress
 
@@ -1215,6 +1238,16 @@ export extern "xui_context_t*" class Context @header("xge3_runtime.h") @lifetime
  extern "xuiPanelGetType" @no_raise @c_result("owner_view",0) func panelType() as WidgetType?
 
  extern "xuiSeparatorGetType" @no_raise @c_result("owner_view",0) func separatorType() as WidgetType?
+
+ extern "xuiCircularProgressGetType" @no_raise @c_result("owner_view",0) func circularProgressType() as WidgetType?
+ extern "xuiLoadingGetType" @no_raise @c_result("owner_view",0) func loadingType() as WidgetType?
+ extern "xuiHotKeyInputGetType" @no_raise @c_result("owner_view",0) func hotKeyInputType() as WidgetType?
+ extern "xuiCurveEditorGetType" @no_raise @c_result("owner_view",0) func curveEditorType() as WidgetType?
+ extern "xuiTreeGridGetType" @no_raise @c_result("owner_view",0) func treeGridType() as WidgetType?
+ extern "xuiTransferGetType" @no_raise @c_result("owner_view",0) func transferType() as WidgetType?
+ extern "xuiMultiSelectGetType" @no_raise @c_result("owner_view",0) func multiSelectType() as WidgetType?
+ extern "xuiTreeSelectGetType" @no_raise @c_result("owner_view",0) func treeSelectType() as WidgetType?
+ extern "xuiDiffViewGetType" @no_raise @c_result("owner_view",0) func diffViewType() as WidgetType?
 
  extern "xuiProgressGetType" @no_raise @c_result("owner_view",0) func progressType() as WidgetType?
 
@@ -1345,7 +1378,6 @@ export extern "xui_context_t*" class Context @header("xge3_runtime.h") @lifetime
  extern "xuiTranslate" @no_raise @c_result("cstring") func translate(c_int iTextId) as string?
 
 
- extern "xuiGetProxyCaps" @no_raise @c_output(1,0) func getProxyCaps() as ProxyCaps
  extern "xuiContextTextShapeCreateOwned" @no_raise @c_result("owned_view") @factory(2,0,rollbackTextShape) @c_pack(1,"xui_text_item_t",0,11) @c_pack_size(1,"iSize","uint32_t") @c_pack_field(1,"pFont",0,"view_raw") @c_pack_field(1,"sText",1,"text_data") @c_pack_field(1,"iTextSize",1,"text_size","int") @c_pack_field(1,"pPaintSpans",2,"span_data") @c_pack_field(1,"iPaintSpanCount",2,"span_count") @c_pack_field(1,"iFlags",3,"value") @c_pack_field(1,"sContext",4,"text_data") @c_pack_field(1,"iContextSize",4,"text_size","int") @c_pack_field(1,"iContextOffset",5,"value") @c_pack_field(1,"iScript",6,"value") @c_pack_field(1,"sLanguage",7,"c_string") @c_pack_field(1,"fDrawOffsetX",8,"value") @c_pack_field(1,"iRangeStart",9,"value") @c_pack_field(1,"iRangeEnd",10,"value") @c_span(2,"const xui_text_paint_span_t*","int") func shapeText(Font font,string text,bytes paintSpans=b"",c_uint shapingFlags=11,string? context=null,c_int contextOffset=0,c_uint script=0,string? language=null,c_float drawOffsetX=0,c_int rangeStart=0,c_int rangeEnd=0) as TextShape
  extern "xuiContextTextShapeCreateOwned" @no_raise @c_result("owned_view") @factory(2,0,rollbackTextShape) @c_pack(1,"xui_text_item_t",0,11) @c_pack_size(1,"iSize","uint32_t") @c_pack_field(1,"pFont",0,"view_raw") @c_pack_field(1,"sText",1,"text_data") @c_pack_field(1,"iTextSize",1,"text_size","int") @c_pack_field(1,"pPaintSpans",2,"span_data") @c_pack_field(1,"iPaintSpanCount",2,"span_count") @c_pack_field(1,"iFlags",3,"value") @c_pack_field(1,"sContext",4,"text_data") @c_pack_field(1,"iContextSize",4,"text_size","int") @c_pack_field(1,"iContextOffset",5,"value") @c_pack_field(1,"iScript",6,"value") @c_pack_field(1,"sLanguage",7,"c_string") @c_pack_field(1,"fDrawOffsetX",8,"value") @c_pack_field(1,"iRangeStart",9,"value") @c_pack_field(1,"iRangeEnd",10,"value") @c_span(2,"const xui_text_paint_span_t*","int") func shapeText(Font font,string text,Buffer paintSpans,c_uint shapingFlags=11,string? context=null,c_int contextOffset=0,c_uint script=0,string? language=null,c_float drawOffsetX=0,c_int rangeStart=0,c_int rangeEnd=0) as TextShape
 
@@ -1594,17 +1626,16 @@ export extern "xui_context_t*" class Context @header("xge3_runtime.h") @lifetime
 
  extern "xuiDebugLayoutSnapshot" @no_raise @c_span(0,"char*","int") func debugLayoutSnapshot(Buffer sBuffer) as c_int
 
- extern "xuiProxyXgePumpKeyboard" @no_raise func proxyXgePumpKeyboard() as c_int
+ extern "xuiPumpKeyboard" @no_raise func pumpKeyboard() as c_int
 
- extern "xuiProxyXgePumpInput" @no_raise func proxyXgePumpInput() as c_int
+ extern "xuiPumpInput" @no_raise func pumpInput() as c_int
 
- extern "xuiProxyXgePumpInputRect" @no_raise func proxyXgePumpInputRect(Rect tWindowRect) as c_int
+ extern "xuiPumpInputRect" @no_raise func pumpInputRect(Rect tWindowRect) as c_int
 
  extern "xuiContextXgeLoadFont" @no_raise @c_cstr(0) @c_result("owned_view") @factory(1,0,rollbackFont) func loadFont(string path,c_float size,c_uint flags=0) as Font
  extern "xuiContextXgeCreateSurfaceRGBA" @no_raise @c_result("owned_view") @factory(1,0,rollbackSurface) @c_region(4,"read","2","3","5",4,"nullable") func createSurfaceRGBA(c_int width,c_int height,bytes? pixels=null,c_int stride=0,c_uint flags=0) as Surface
  extern "xuiContextXgeClearSurface" @no_raise @c_result("status",0) func clearSurface(Surface? target,c_uint color)
  extern "xuiContextXgeDrawSurface" @no_raise @c_result("status",0) func drawSurface(Surface surface,Rect source,Rect destination,c_uint color,c_uint flags=0)
- extern "xuiGetProxyOwned" @no_raise @c_result("retained_view") @c_retain(retainProxy,"zero",rollbackProxy) func proxy() as Proxy
 
  extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 
@@ -2269,6 +2300,8 @@ export extern "xui_widget_t*" class QrCode @header("xge3_runtime.h") @lifetime("
 end
 
 export extern "xui_widget_t*" class Panel @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
+ extern "xuiPanelSetRadius" @no_raise @c_result("status",0) func setRadius(c_float fRadius)
+ extern "xuiPanelGetRadius" @no_raise func getRadius() as c_float
 
  extern "xuiPanelGetHeaderWidget" @no_raise @c_result("owner_view",0) func getHeaderWidget() as Widget?
 
@@ -2376,8 +2409,240 @@ export extern "xui_widget_t*" class Separator @header("xge3_runtime.h") @lifetim
 
 end
 
+
+// The validator can reject a user edit. The native reason buffer never escapes the callback.
+export extern "char*" class HotKeyReason @header("xge3_runtime.h") @lifetime("callback")
+ native point handle
+end
+
+export extern "const xui_curve_edit_t*" class CallbackCurveEdit @header("xge3_runtime.h") @lifetime("callback")
+ native point handle
+ extern "iPhase" @c_field get phase() as c_int
+ extern "before" @c_field get previousKey() as CurveKey
+ extern "after" @c_field get currentKey() as CurveKey
+end
+
+export typedef HotKeyValidator = func(Widget,HotKeyValue,HotKeyValue,HotKeyReason,c_size) as c_int
+export typedef HotKeyChangeProc = func(Widget,HotKeyValue)
+export typedef CurveEditProc = func(Widget,CallbackCurveEdit)
+export typedef TreeGridEventProc = func(Widget,c_int,c_int,c_int,c_int)
+export typedef ChoiceChangeProc = func(Widget)
+
+export extern "xui_widget_t*" class CircularProgress @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
+ extern "xuiCircularProgressSetRange" @no_raise @c_result("status",0) func setRange(c_float argMin,c_float argMax)
+ extern "xuiCircularProgressGetRange" @no_raise @c_outputs(1,2) @c_status(0) func getRange() as (c_float,c_float)
+ extern "xuiCircularProgressSetValue" @no_raise @c_result("status",0) func setValue(c_float argValue)
+ extern "xuiCircularProgressGetValue" @no_raise func getValue() as c_float
+ extern "xuiCircularProgressGetRate" @no_raise func getRate() as c_float
+ extern "xuiCircularProgressSetTextTemplate" @no_raise @c_cstr(0) @c_result("status",0) func setTextTemplate(string argText)
+ extern "xuiCircularProgressGetTextTemplate" @no_raise @c_result("cstring") func getTextTemplate() as string?
+ extern "xuiCircularProgressGetDisplayText" @no_raise @c_result("cstring") func getDisplayText() as string?
+ extern "xuiCircularProgressSetFont" @no_raise @c_result("status",0) func setFont(Font? argFont)
+ extern "xuiCircularProgressGetFont" @no_raise @c_result("retained_view") @c_retain(retainFont,"zero",rollbackFont) func getFont() as Font?
+ extern "xuiCircularProgressSetColors" @no_raise @c_result("status",0) func setColors(c_uint argTrack,c_uint argFill)
+ extern "xuiCircularProgressGetTrackColor" @no_raise func getTrackColor() as c_uint
+ extern "xuiCircularProgressGetFillColor" @no_raise func getFillColor() as c_uint
+ extern "xuiCircularProgressSetTextColor" @no_raise @c_result("status",0) func setTextColor(c_uint argValue)
+ extern "xuiCircularProgressGetTextColor" @no_raise func getTextColor() as c_uint
+ extern "xuiCircularProgressSetMode" @no_raise @c_result("status",0) func setMode(c_int argValue)
+ extern "xuiCircularProgressGetMode" @no_raise func getMode() as c_int
+ extern "xuiCircularProgressSetCap" @no_raise @c_result("status",0) func setCap(c_int argValue)
+ extern "xuiCircularProgressGetCap" @no_raise func getCap() as c_int
+ extern "xuiCircularProgressSetThickness" @no_raise @c_result("status",0) func setThickness(c_float argValue)
+ extern "xuiCircularProgressGetThickness" @no_raise func getThickness() as c_float
+ extern "xuiCircularProgressSetStartAngle" @no_raise @c_result("status",0) func setStartAngle(c_float argValue)
+ extern "xuiCircularProgressGetStartAngle" @no_raise func getStartAngle() as c_float
+ extern "xuiCircularProgressSetClockwise" @no_raise @c_result("status",0) func setClockwise(c_int argValue)
+ extern "xuiCircularProgressGetClockwise" @no_raise func getClockwise() as c_int
+end
+
+export extern "xui_widget_t*" class Loading @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
+ extern "xuiLoadingSetColors" @no_raise @c_result("status",0) func setColors(c_uint argTrack,c_uint argFill)
+ extern "xuiLoadingGetTrackColor" @no_raise func getTrackColor() as c_uint
+ extern "xuiLoadingGetFillColor" @no_raise func getFillColor() as c_uint
+ extern "xuiLoadingSetRunning" @no_raise @c_result("status",0) func setRunning(c_int argValue)
+ extern "xuiLoadingGetRunning" @no_raise func getRunning() as c_int
+ extern "xuiLoadingSetMode" @no_raise @c_result("status",0) func setMode(c_int argValue)
+ extern "xuiLoadingGetMode" @no_raise func getMode() as c_int
+ extern "xuiLoadingSetPeriod" @no_raise @c_result("status",0) func setPeriod(c_float argValue)
+ extern "xuiLoadingGetPeriod" @no_raise func getPeriod() as c_float
+ extern "xuiLoadingSetThickness" @no_raise @c_result("status",0) func setThickness(c_float argValue)
+ extern "xuiLoadingGetThickness" @no_raise func getThickness() as c_float
+end
+
+export extern "xui_widget_t*" class HotKeyInput @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
+ extern "xuiHotKeyInputBeginCapture" @no_raise @c_result("status",0) func beginCapture()
+ extern "xuiHotKeyInputCancelCapture" @no_raise @c_result("status",0) func cancelCapture()
+ extern "xuiHotKeyInputIsCapturing" @no_raise func isCapturing() as c_int
+ extern "xuiHotKeyInputSetValue" @no_raise @c_result("status",0) func setValue(HotKeyValue argValue)
+ extern "xuiHotKeyInputGetValue" @no_raise func getValue() as HotKeyValue
+ extern "xuiHotKeyInputClear" @no_raise @c_result("status",0) func clear()
+ extern "xuiHotKeyInputGetDisplayText" @no_raise @c_result("cstring") func getDisplayText() as string?
+ extern "xuiHotKeyInputGetError" @no_raise @c_result("cstring") func getError() as string?
+ extern "xuiHotKeyInputSetFont" @no_raise @c_result("status",0) func setFont(Font? argFont)
+ extern "xuiHotKeyInputGetFont" @no_raise @c_result("retained_view") @c_retain(retainFont,"zero",rollbackFont) func getFont() as Font?
+ extern "xuiHotKeyInputSetDisplayMode" @no_raise @c_result("status",0) func setDisplayMode(c_int argValue)
+ extern "xuiHotKeyInputGetDisplayMode" @no_raise func getDisplayMode() as c_int
+ extern "xuiHotKeyInputSetRadius" @no_raise @c_result("status",0) func setRadius(c_float argValue)
+ extern "xuiHotKeyInputGetRadius" @no_raise func getRadius() as c_float
+ extern "xuiHotKeyInputSetAllowClear" @no_raise @c_result("status",0) func setAllowClear(c_int argValue)
+ extern "xuiHotKeyInputGetAllowClear" @no_raise func getAllowClear() as c_int
+ extern "xuiHotKeyInputSetRequireModifier" @no_raise @c_result("status",0) func setRequireModifier(c_int argValue)
+ extern "xuiHotKeyInputGetRequireModifier" @no_raise func getRequireModifier() as c_int
+ extern "xuiHotKeyInputSetReadOnly" @no_raise @c_result("status",0) func setReadOnly(c_int argValue)
+ extern "xuiHotKeyInputGetReadOnly" @no_raise func getReadOnly() as c_int
+ extern "xuiHotKeyInputSetValidatorOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setValidator(HotKeyValidator? callback)
+ extern "xuiHotKeyInputSetOnChangedOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setOnChanged(HotKeyChangeProc? callback)
+end
+
+export extern "xui_widget_t*" class CurveEditor @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
+ extern "xuiCurveEditorSetReadOnly" @no_raise @c_result("status",0) func setReadOnly(c_int argReadOnly)
+ extern "xuiCurveEditorGetReadOnly" @no_raise func getReadOnly() as c_int
+ extern "xuiCurveEditorEvaluate" @no_raise func evaluate(c_float argTime,c_float argFallback) as c_float
+ extern "xuiCurveEditorSetKeys" @no_raise @c_result("status",0) @c_array_group(1,0,1,"int",1) @c_array_input(1,0,"const xui_curve_key_t*","value") func setKeys(array<CurveKey> keys,int size=-1)
+ extern "xuiCurveEditorGetKeyCount" @no_raise func getKeyCount() as c_int
+ extern "xuiCurveEditorCopyKeys" @no_raise @c_span(0,"xui_curve_key_t*","int") @c_output(3,0) func copyKeys(Buffer? output=null) as c_int
+ extern "xuiCurveEditorGetKey" @no_raise @c_output(2,0) func getKey(uint64 id) as CurveKey
+ extern "xuiCurveEditorAddKey" @no_raise @c_ref(0) @c_output(2,0) func addKey(CurveKey key) as uint64
+ extern "xuiCurveEditorRemoveKey" @no_raise @c_result("status",0) func removeKey(uint64 argId)
+ extern "xuiCurveEditorSetKey" @no_raise @c_ref(0) @c_result("status",0) func setKey(CurveKey key)
+ extern "xuiCurveEditorGetSelectedKey" @no_raise func getSelectedKey() as uint64
+ extern "xuiCurveEditorSetSelectedKey" @no_raise @c_result("status",0) func setSelectedKey(uint64 argId)
+ extern "xuiCurveEditorSetLimits" @no_raise @c_result("status",0) func setLimits(CurveLimits argLimits)
+ extern "xuiCurveEditorGetLimits" @no_raise @c_output(1,0) func getLimits() as CurveLimits
+ extern "xuiCurveEditorSetPreset" @no_raise @c_result("status",0) func setPreset(c_int argPreset)
+ extern "xuiCurveEditorGetPreset" @no_raise func getPreset() as c_int
+ extern "xuiCurveEditorSetSnap" @no_raise @c_result("status",0) func setSnap(c_float argTimeStep,c_float argValueStep)
+ extern "xuiCurveEditorGetSnap" @no_raise @c_outputs(1,2) @c_status(0) func getSnap() as (c_float,c_float)
+ extern "xuiCurveEditorSetInterpolation" @no_raise @c_result("status",0) func setInterpolation(c_int argMode)
+ extern "xuiCurveEditorGetInterpolation" @no_raise func getInterpolation() as c_int
+ extern "xuiCurveEditorSetView" @no_raise @c_result("status",0) func setView(CurveView argView)
+ extern "xuiCurveEditorGetView" @no_raise @c_output(1,0) func getView() as CurveView
+ extern "xuiCurveEditorFitView" @no_raise @c_result("status",0) func fitView()
+ extern "xuiCurveEditorSetCursorTime" @no_raise @c_result("status",0) func setCursorTime(c_float argTime)
+ extern "xuiCurveEditorGetCursorTime" @no_raise func getCursorTime() as c_float
+ extern "xuiCurveEditorSetColors" @no_raise @c_ref(0) @c_result("status",0) func setColors(CurveColors colors)
+ extern "xuiCurveEditorGetColors" @no_raise @c_output(1,0) func getColors() as CurveColors
+ extern "xuiCurveEditorSetFont" @no_raise @c_result("status",0) func setFont(Font? argFont)
+ extern "xuiCurveEditorGetFont" @no_raise @c_result("retained_view") @c_retain(retainFont,"zero",rollbackFont) func getFont() as Font?
+ extern "xuiCurveEditorSetRadius" @no_raise @c_result("status",0) func setRadius(c_float argValue)
+ extern "xuiCurveEditorGetRadius" @no_raise func getRadius() as c_float
+ extern "xuiCurveEditorSetLineWidth" @no_raise @c_result("status",0) func setLineWidth(c_float argValue)
+ extern "xuiCurveEditorGetLineWidth" @no_raise func getLineWidth() as c_float
+ extern "xuiCurveEditorSetCursorVisible" @no_raise @c_result("status",0) func setCursorVisible(c_int argValue)
+ extern "xuiCurveEditorGetCursorVisible" @no_raise func getCursorVisible() as c_int
+ extern "xuiCurveEditorSetLinkedTangents" @no_raise @c_result("status",0) func setLinkedTangents(c_int argValue)
+ extern "xuiCurveEditorGetLinkedTangents" @no_raise func getLinkedTangents() as c_int
+ extern "xuiCurveEditorSetOnEditOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setOnEdit(CurveEditProc? callback)
+ extern "xuiCurveEditorGetPlotRect" @no_raise func getPlotRect() as Rect
+end
+
+export extern "xui_widget_t*" class TreeGrid @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
+ extern "xuiTreeGridGetTableView" @no_raise @c_result("owner_view",0) func getTableView() as TableView?
+ extern "xuiTreeGridGetTableGrid" @no_raise @c_result("owner_view",0) func getTableGrid() as TableGrid?
+ extern "xuiTreeGridSetColumns" @no_raise @c_result("status",0) @c_array_group(1,0,2,"int",2) @c_array_record(1,"xui_table_view_column_t") @c_array_field(1,"sTitle",0,"c_string") @c_array_field(1,"fWidth",1,"value") func setColumns(array<string> titles,array<c_float> widths,int size=-1,c_int treeColumn=0)
+ extern "xuiTreeGridSetNodes" @no_raise @c_result("status",0) @c_array_group(1,0,5,"int",5) @c_array_record(1,"xui_tree_grid_node_t") @c_array_field(1,"iId",0,"value") @c_array_field(1,"iParent",1,"value") @c_array_field(1,"bExpanded",2,"value") @c_array_field(1,"bDisabled",3,"value") @c_array_field(1,"bReadOnly",4,"value") func setNodes(array<c_int> ids,array<c_int> parents,array<c_int> expanded,array<c_int> disabled,array<c_int> readOnly,int size=-1)
+ extern "xuiTreeGridAddNode" @no_raise @c_result("status",0) @c_pack(1,"xui_tree_grid_node_t",0,5) @c_pack_field(1,"iId",0,"value") @c_pack_field(1,"iParent",1,"value") @c_pack_field(1,"bExpanded",2,"value") @c_pack_field(1,"bDisabled",3,"value") @c_pack_field(1,"bReadOnly",4,"value") func addNode(c_int id,c_int parentId=-1,c_int expanded=0,c_int disabled=0,c_int readOnly=0)
+ extern "xuiTreeGridRemoveNode" @no_raise @c_result("status",0) func removeNode(c_int iNodeId)
+ extern "xuiTreeGridGetNodeCount" @no_raise func getNodeCount() as c_int
+ extern "xuiTreeGridGetNodeState" @no_raise @c_output(2,0) func getNodeState(c_int nodeId) as TreeNodeState
+ extern "xuiTreeGridGetVisibleCount" @no_raise func getVisibleCount() as c_int
+ extern "xuiTreeGridGetVisibleNode" @no_raise func getVisibleNode(c_int iRow) as c_int
+ extern "xuiTreeGridGetVisibleIndex" @no_raise func getVisibleIndex(c_int iNodeId) as c_int
+ extern "xuiTreeGridSetExpanded" @no_raise @c_result("status",0) func setExpanded(c_int iNodeId,c_int bExpanded)
+ extern "xuiTreeGridSetAllExpanded" @no_raise @c_result("status",0) func setAllExpanded(c_int bExpanded)
+ extern "xuiTreeGridEnsureVisible" @no_raise @c_result("status",0) func ensureVisible(c_int iNodeId)
+ extern "xuiTreeGridSetSelected" @no_raise @c_result("status",0) func setSelected(c_int iNodeId,c_int iColumn)
+ extern "xuiTreeGridGetSelected" @no_raise @c_outputs(-1,1) func getSelected() as (c_int,c_int)
+ extern "xuiTreeGridGetCellText" @no_raise @c_result("cstring") func getCellText(c_int iNodeId,c_int iColumn) as string?
+ extern "xuiTreeGridSetCellText" @no_raise @c_cstr(2) @c_result("status",0) func setCellText(c_int iNodeId,c_int iColumn,string sText)
+ extern "xuiTreeGridSetSort" @no_raise @c_result("status",0) func setSort(c_int iColumn,c_int bDescending)
+ extern "xuiTreeGridSetIndent" @no_raise @c_result("status",0) func setIndent(c_float fIndent)
+ extern "xuiTreeGridHitTest" @no_raise @c_outputs(3,4,5) @c_status(0) func hitTest(c_float x,c_float y) as (c_int,c_int,c_int)
+ extern "xuiTreeGridGetCellRect" @no_raise @c_output(3,0) func getCellRect(c_int nodeId,c_int column) as Rect
+ extern "xuiTreeGridSetOnEventOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setOnEvent(TreeGridEventProc? callback)
+ extern "xuiTreeGridBeginEdit" @no_raise func beginEdit(c_int iNodeId,c_int iColumn) as c_int
+ extern "xuiTreeGridEndEdit" @no_raise func endEdit(c_int bCommit) as c_int
+end
+
+export extern "xui_widget_t*" class Transfer @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
+ extern "xuiTransferGetListView" @no_raise @c_result("owner_view",0) func getListView(c_int bTarget) as ListView?
+ extern "xuiTransferGetSearchInput" @no_raise @c_result("owner_view",0) func getSearchInput(c_int bTarget) as Input?
+ extern "xuiTransferSetFilter" @no_raise @c_cstr(1) @c_result("status",0) func setFilter(c_int bTarget,string sFilter)
+ extern "xuiTransferSetMarked" @no_raise @c_result("status",0) func setMarked(c_int iId,c_int bMarked)
+ extern "xuiTransferIsMarked" @no_raise func isMarked(c_int iId) as c_int
+ extern "xuiTransferMove" @no_raise @c_result("status",0) func move(c_int bToTarget,c_int bAllVisible)
+ extern "xuiTransferSetTarget" @no_raise @c_result("status",0) func setTarget(c_int iId,c_int bTarget)
+ extern "xuiTransferIsTarget" @no_raise func isTarget(c_int iId) as c_int
+ extern "xuiTransferGetTargetCount" @no_raise func getTargetCount() as c_int
+ extern "xuiTransferCopyTargetIds" @no_raise @c_span(0,"int*","int") func copyTargetIds(Buffer? output=null) as c_int
+ extern "xuiTransferSetItems" @no_raise @c_result("status",0) @c_array_group(1,0,4,"int",4) @c_array_record(1,"xui_choice_item_t") @c_array_field(1,"iId",0,"value") @c_array_field(1,"sText",1,"c_string") @c_array_field(1,"bDisabled",2,"value") @c_array_field(1,"bSelected",3,"value") func setItems(array<c_int> ids,array<string> texts,array<c_int> disabled,array<c_int> selected,int size=-1)
+ extern "xuiTransferSetRadius" @no_raise @c_result("status",0) func setRadius(c_float fRadius)
+ extern "xuiTransferGetRadius" @no_raise func getRadius() as c_float
+ extern "xuiTransferSetOnChangeOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setOnChange(ChoiceChangeProc? callback)
+end
+
+export extern "xui_widget_t*" class MultiSelect @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
+ extern "xuiMultiSelectGetListView" @no_raise @c_result("owner_view",0) func getListView() as ListView?
+ extern "xuiMultiSelectSetSelected" @no_raise @c_result("status",0) func setSelected(c_int iId,c_int bSelected)
+ extern "xuiMultiSelectIsSelected" @no_raise func isSelected(c_int iId) as c_int
+ extern "xuiMultiSelectGetSelectedCount" @no_raise func getSelectedCount() as c_int
+ extern "xuiMultiSelectCopySelectedIds" @no_raise @c_span(0,"int*","int") func copySelectedIds(Buffer? output=null) as c_int
+ extern "xuiMultiSelectSelectAllVisible" @no_raise @c_result("status",0) func selectAllVisible(c_int bSelected)
+ extern "xuiMultiSelectClear" @no_raise @c_result("status",0) func clear()
+ extern "xuiMultiSelectSetItems" @no_raise @c_result("status",0) @c_array_group(1,0,4,"int",4) @c_array_record(1,"xui_choice_item_t") @c_array_field(1,"iId",0,"value") @c_array_field(1,"sText",1,"c_string") @c_array_field(1,"bDisabled",2,"value") @c_array_field(1,"bSelected",3,"value") func setItems(array<c_int> ids,array<string> texts,array<c_int> disabled,array<c_int> selected,int size=-1)
+ extern "xuiMultiSelectGetPopupWidget" @no_raise @c_result("owner_view",0) func getPopupWidget() as Widget?
+ extern "xuiMultiSelectGetSearchInput" @no_raise @c_result("owner_view",0) func getSearchInput() as Input?
+ extern "xuiMultiSelectSetFilter" @no_raise @c_cstr(0) @c_result("status",0) func setFilter(string sFilter)
+ extern "xuiMultiSelectSetOpen" @no_raise @c_result("status",0) func setOpen(c_int bOpen)
+ extern "xuiMultiSelectIsOpen" @no_raise func isOpen() as c_int
+ extern "xuiMultiSelectSetRadius" @no_raise @c_result("status",0) func setRadius(c_float fRadius)
+ extern "xuiMultiSelectGetRadius" @no_raise func getRadius() as c_float
+ extern "xuiMultiSelectSetOnChangeOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setOnChange(ChoiceChangeProc? callback)
+end
+
+export extern "xui_widget_t*" class TreeSelect @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
+ extern "xuiTreeSelectGetTreeView" @no_raise @c_result("owner_view",0) func getTreeView() as TreeView?
+ extern "xuiTreeSelectSetNodes" @no_raise @c_array_group(1,0,2,"int",2) @c_array_record(1,"xui_tree_node_desc_t") @c_array_field(1,"tState",0,"value") @c_array_field(1,"sText",1,"c_string") @c_result("status",0) func setNodes(array<TreeNodeState> states,array<string?> texts,int size=-1)
+ extern "xuiTreeSelectSetSelected" @no_raise @c_result("status",0) func setSelected(c_int iId)
+ extern "xuiTreeSelectGetSelected" @no_raise func getSelected() as c_int
+ extern "xuiTreeSelectGetDisplayText" @no_raise @c_result("cstring") func getDisplayText() as string?
+ extern "xuiTreeSelectClear" @no_raise @c_result("status",0) func clear()
+ extern "xuiTreeSelectGetPopupWidget" @no_raise @c_result("owner_view",0) func getPopupWidget() as Widget?
+ extern "xuiTreeSelectGetSearchInput" @no_raise @c_result("owner_view",0) func getSearchInput() as Input?
+ extern "xuiTreeSelectSetFilter" @no_raise @c_cstr(0) @c_result("status",0) func setFilter(string sFilter)
+ extern "xuiTreeSelectSetOpen" @no_raise @c_result("status",0) func setOpen(c_int bOpen)
+ extern "xuiTreeSelectIsOpen" @no_raise func isOpen() as c_int
+ extern "xuiTreeSelectSetRadius" @no_raise @c_result("status",0) func setRadius(c_float fRadius)
+ extern "xuiTreeSelectGetRadius" @no_raise func getRadius() as c_float
+ extern "xuiTreeSelectSetOnChangeOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setOnChange(ChoiceChangeProc? callback)
+end
+
+export extern "xui_widget_t*" class DiffView @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
+ extern "xuiDiffViewGetListView" @no_raise @c_result("owner_view",0) func getListView() as ListView?
+ extern "xuiDiffViewSetTexts" @no_raise @c_cstr(0) @c_cstr(1) @c_result("status",0) func setTexts(string sLeft,string sRight)
+ extern "xuiDiffViewSetMode" @no_raise @c_result("status",0) func setMode(c_int iMode)
+ extern "xuiDiffViewGetMode" @no_raise func getMode() as c_int
+ extern "xuiDiffViewSetIgnoreWhitespace" @no_raise @c_result("status",0) func setIgnoreWhitespace(c_int bIgnore)
+ extern "xuiDiffViewGetIgnoreWhitespace" @no_raise func getIgnoreWhitespace() as c_int
+ extern "xuiDiffViewGetRowCount" @no_raise func getRowCount() as c_int
+ extern "xuiDiffViewGetRow" @no_raise @c_output_record(2,"xui_diff_row_t","borrowed") @c_status(0) @c_output_field(0,"iKind") @c_output_field(1,"iLeftLine") @c_output_field(2,"iRightLine") @c_output_field(3,"iHunk") @c_output_field(4,"sLeft","cstring") @c_output_field(5,"sRight","cstring") @c_output_field(6,"iLeftStart") @c_output_field(7,"iLeftEnd") @c_output_field(8,"iRightStart") @c_output_field(9,"iRightEnd") func getRow(c_int row) as (c_int,c_int,c_int,c_int,string?,string?,c_int,c_int,c_int,c_int)
+ extern "xuiDiffViewGetHunkCount" @no_raise func getHunkCount() as c_int
+ extern "xuiDiffViewGetHunk" @no_raise @c_output(2,0) func getHunk(c_int index) as DiffHunk
+ extern "xuiDiffViewGetCurrentHunk" @no_raise func getCurrentHunk() as c_int
+ extern "xuiDiffViewGoToHunk" @no_raise @c_result("status",0) func goToHunk(c_int iIndex)
+ extern "xuiDiffViewNextHunk" @no_raise @c_result("status",0) func nextHunk(c_int bPrevious)
+ extern "xuiDiffViewGetSelectedRow" @no_raise func getSelectedRow() as c_int
+ extern "xuiDiffViewSetHorizontalOffset" @no_raise @c_result("status",0) func setHorizontalOffset(c_float fOffset)
+ extern "xuiDiffViewGetHorizontalOffset" @no_raise func getHorizontalOffset() as c_float
+ extern "xuiDiffViewIsCoarse" @no_raise func isCoarse() as c_int
+ extern "xuiDiffViewSetOnChangeOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setOnChange(ChoiceChangeProc? callback)
+end
+
 export extern "xui_widget_t*" class Progress @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
 
+ extern "xuiProgressSetTrackRadius" @no_raise @c_result("status",0) func setTrackRadius(c_float radius)
+ extern "xuiProgressGetTrackRadius" @no_raise func getTrackRadius() as c_float
  extern "xuiProgressSetRange" @no_raise @c_result("status",0) func setRange(c_float fMin,c_float fMax)
 
  extern "xuiProgressGetRange" @no_raise @c_outputs(1,2) @c_status(0) func getRange() as (c_float,c_float)
@@ -3023,6 +3288,8 @@ end
 
 export extern "xui_widget_t*" class Input @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
 
+ extern "xuiInputSetRadius" @no_raise @c_result("status",0) func setRadius(c_float radius)
+ extern "xuiInputGetRadius" @no_raise func getRadius() as c_float
  extern "xuiInputSetChangeOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setChange(InputChangeProc? onChange)
 
  extern "xuiInputSetText" @no_raise @c_cstr(0) func setText(string sText) as c_int
@@ -3128,6 +3395,10 @@ export extern "xui_widget_t*" class Input @header("xge3_runtime.h") @lifetime("o
 end
 
 export extern "xui_widget_t*" class TagInput @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
+ extern "xuiTagInputSetRadius" @no_raise @c_result("status",0) func setRadius(c_float fRadius)
+ extern "xuiTagInputGetRadius" @no_raise func getRadius() as c_float
+ extern "xuiTagInputSetTagRadius" @no_raise @c_result("status",0) func setTagRadius(c_float fRadius)
+ extern "xuiTagInputGetTagRadius" @no_raise func getTagRadius() as c_float
 
  extern "xuiTagInputSetChangeOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setChange(TagInputChangeProc? onChange)
 
@@ -3195,6 +3466,8 @@ end
 
 export extern "xui_widget_t*" class NumericInput @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
 
+ extern "xuiNumericInputSetRadius" @no_raise @c_result("status",0) func setRadius(c_float radius)
+ extern "xuiNumericInputGetRadius" @no_raise func getRadius() as c_float
  extern "xuiNumericInputSetChangeOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setChange(NumericInputChangeProc? onChange)
 
  extern "xuiNumericInputSetErrorChangeOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setErrorChange(NumericInputErrorProc? onError)
@@ -3414,6 +3687,8 @@ end
 
 export extern "xui_widget_t*" class Button @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
 
+ extern "xuiButtonSetRadius" @no_raise @c_result("status",0) func setRadius(c_float radius)
+ extern "xuiButtonGetRadius" @no_raise func getRadius() as c_float
  extern "xuiButtonSetClickOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setClick(ButtonClickProc? onClick)
 
  extern "xuiButtonSetText" @no_raise @c_cstr(0) @c_result("status",0) func setText(string sText)
@@ -3502,6 +3777,8 @@ end
 
 export extern "xui_widget_t*" class CheckBox @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
 
+ extern "xuiCheckBoxSetRadius" @no_raise @c_result("status",0) func setRadius(c_float radius)
+ extern "xuiCheckBoxGetRadius" @no_raise func getRadius() as c_float
  extern "xuiCheckBoxSetChangeOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setChange(CheckboxChangeProc? onChange)
 
  extern "xuiCheckBoxSetText" @no_raise @c_cstr(0) @c_result("status",0) func setText(string sText)
@@ -3565,6 +3842,8 @@ export extern "xui_widget_t*" class CheckBox @header("xge3_runtime.h") @lifetime
 end
 
 export extern "xui_widget_t*" class CheckCard @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
+ extern "xuiCheckCardSetRadius" @no_raise @c_result("status",0) func setRadius(c_float fRadius)
+ extern "xuiCheckCardGetRadius" @no_raise func getRadius() as c_float
 
  extern "xuiCheckCardSetChangeOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setChange(CheckCardChangeProc? onChange)
 
@@ -3684,6 +3963,8 @@ end
 
 export extern "xui_widget_t*" class Toggle @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
 
+ extern "xuiToggleSetTrackRadius" @no_raise @c_result("status",0) func setTrackRadius(c_float radius)
+ extern "xuiToggleGetTrackRadius" @no_raise func getTrackRadius() as c_float
  extern "xuiToggleSetChangeOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setChange(ToggleChangeProc? onChange)
 
  extern "xuiToggleSetText" @no_raise @c_cstr(0) @c_result("status",0) func setText(string sText)
@@ -3761,6 +4042,14 @@ export extern "xui_widget_t*" class Toggle @header("xge3_runtime.h") @lifetime("
 end
 
 export extern "xui_widget_t*" class ScrollBar @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
+ extern "xuiScrollBarSetTrackRadius" @no_raise @c_result("status",0) func setTrackRadius(c_float fRadius)
+ extern "xuiScrollBarGetTrackRadius" @no_raise func getTrackRadius() as c_float
+ extern "xuiScrollBarSetThumbRadius" @no_raise @c_result("status",0) func setThumbRadius(c_float fRadius)
+ extern "xuiScrollBarGetThumbRadius" @no_raise func getThumbRadius() as c_float
+ extern "xuiScrollBarSetButtonRadius" @no_raise @c_result("status",0) func setButtonRadius(c_float fRadius)
+ extern "xuiScrollBarGetButtonRadius" @no_raise func getButtonRadius() as c_float
+ extern "xuiScrollBarSetArrowStyle" @no_raise @c_result("status",0) func setArrowStyle(c_int iArrowStyle)
+ extern "xuiScrollBarGetArrowStyle" @no_raise func getArrowStyle() as c_int
 
  extern "xuiScrollBarSetChangeOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setChange(ScrollbarChangeProc? onChange)
 
@@ -3870,6 +4159,8 @@ end
 
 export extern "xui_widget_t*" class RangeSlider @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
 
+ extern "xuiRangeSliderSetTrackRadius" @no_raise @c_result("status",0) func setTrackRadius(c_float radius)
+ extern "xuiRangeSliderGetTrackRadius" @no_raise func getTrackRadius() as c_float
  extern "xuiRangeSliderSetChangeOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setChange(RangeSliderChangeProc? onChange)
 
  extern "xuiRangeSliderSetRange" @no_raise @c_result("status",0) func setRange(c_float fMin,c_float fMax)
@@ -3981,6 +4272,8 @@ export extern "xui_widget_t*" class Page @header("xge3_runtime.h") @lifetime("ow
 end
 
 export extern "xui_widget_t*" class Carousel @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
+ extern "xuiCarouselSetRadius" @no_raise @c_result("status",0) func setRadius(c_float fRadius)
+ extern "xuiCarouselGetRadius" @no_raise func getRadius() as c_float
 
  extern "xuiCarouselSetChangeOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setChange(CarouselChangeProc? onChange)
 
@@ -4477,6 +4770,8 @@ export extern "xui_widget_t*" class SplitLayout @header("xge3_runtime.h") @lifet
 end
 
 export extern "xui_widget_t*" class Tabs @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
+ extern "xuiTabsSetTabRadius" @no_raise @c_result("status",0) func setTabRadius(c_float fRadius)
+ extern "xuiTabsGetTabRadius" @no_raise func getTabRadius() as c_float
 
  // Synchronous typed projection; strings are NUL-checked and backing-pinned.
  extern "xuiTabsSetItems" @no_raise @c_result("status",0) @c_array_group(1,0,1,"int",1) @c_array_input(1,0,"const char**","c_string") func setItems(array<string> titles,int size=-1)
@@ -4599,6 +4894,10 @@ export extern "xui_widget_t*" class Tabs @header("xge3_runtime.h") @lifetime("ow
 end
 
 export extern "xui_widget_t*" class Accordion @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
+ extern "xuiAccordionSetRadius" @no_raise @c_result("status",0) func setRadius(c_float fRadius)
+ extern "xuiAccordionGetRadius" @no_raise func getRadius() as c_float
+ extern "xuiAccordionSetHeaderRadius" @no_raise @c_result("status",0) func setHeaderRadius(c_float fRadius)
+ extern "xuiAccordionGetHeaderRadius" @no_raise func getHeaderRadius() as c_float
 
  extern "xuiAccordionSetSelectOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setSelect(AccordionSelectProc? onSelect)
 
@@ -4673,6 +4972,8 @@ export extern "xui_widget_t*" class Accordion @header("xge3_runtime.h") @lifetim
 end
 
 export extern "xui_widget_t*" class Window @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
+ extern "xuiWindowSetRadius" @no_raise @c_result("status",0) func setRadius(c_float fRadius)
+ extern "xuiWindowGetRadius" @no_raise func getRadius() as c_float
 
  extern "xuiWindowSetCloseOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setClose(WindowCloseProc? onClose)
 
@@ -4800,6 +5101,8 @@ export extern "xui_widget_t*" class Window @header("xge3_runtime.h") @lifetime("
 end
 
 export extern "xui_widget_t*" class DockPanel @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
+ extern "xuiDockPanelSetRadius" @no_raise @c_result("status",0) func setRadius(c_float fRadius)
+ extern "xuiDockPanelGetRadius" @no_raise func getRadius() as c_float
 
  extern "xuiDockPanelClear" @no_raise func clear() as c_int
 
@@ -5974,6 +6277,8 @@ export extern "xui_widget_t*" class PropertyGrid @header("xge3_runtime.h") @life
 end
 
 export extern "xui_widget_t*" class Popup @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
+ extern "xuiPopupSetRadius" @no_raise @c_result("status",0) func setRadius(c_float fRadius)
+ extern "xuiPopupGetRadius" @no_raise func getRadius() as c_float
 
  extern "xuiPopupSetChangeOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setChange(PopupChangeProc? onChange)
 
@@ -6084,6 +6389,10 @@ export extern "xui_widget_t*" class Popup @header("xge3_runtime.h") @lifetime("o
 end
 
 export extern "xui_widget_t*" class Menu @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
+ extern "xuiMenuSetRadius" @no_raise @c_result("status",0) func setRadius(c_float fRadius)
+ extern "xuiMenuGetRadius" @no_raise func getRadius() as c_float
+ extern "xuiMenuSetItemRadius" @no_raise @c_result("status",0) func setItemRadius(c_float fRadius)
+ extern "xuiMenuGetItemRadius" @no_raise func getItemRadius() as c_float
 
  extern "xuiMenuAddSeparator" @no_raise func addSeparator() as c_int
 
@@ -6199,6 +6508,8 @@ export extern "xui_widget_t*" class MenuBar @header("xge3_runtime.h") @lifetime(
 end
 
 export extern "xui_widget_t*" class Toolbar @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
+ extern "xuiToolbarSetItemRadius" @no_raise @c_result("status",0) func setItemRadius(c_float fRadius)
+ extern "xuiToolbarGetItemRadius" @no_raise func getItemRadius() as c_float
 
  // Columnar bulk API: one temporary native record array, one native transaction.
  // pUser and computed layout tRect stay zero; no managed object-field projection.
@@ -6285,6 +6596,8 @@ export extern "xui_widget_t*" class Toolbar @header("xge3_runtime.h") @lifetime(
 end
 
 export extern "xui_widget_t*" class StatusBar @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
+ extern "xuiStatusBarSetItemRadius" @no_raise @c_result("status",0) func setItemRadius(c_float fRadius)
+ extern "xuiStatusBarGetItemRadius" @no_raise func getItemRadius() as c_float
 
  extern "xuiStatusBarSetItems" @no_raise @c_result("status",0) @c_array_group(1,0,10,"int",10) @c_array_record(1,"xui_statusbar_item_t") @c_array_field(1,"sText",0,"c_string") @c_array_field(1,"iType",1,"value") @c_array_field(1,"iSection",2,"value") @c_array_field(1,"iState",3,"value") @c_array_field(1,"iValue",4,"value") @c_array_field(1,"fWidth",5,"value") @c_array_field(1,"fFlex",6,"value") @c_array_field(1,"fMin",7,"value") @c_array_field(1,"fMax",8,"value") @c_array_field(1,"fValue",9,"value") func setItemsColumns(array<string?> texts,array<c_int> types,array<c_int> sections,array<c_uint> states,array<c_int> values,array<c_float> widths,array<c_float> flex,array<c_float> minimum,array<c_float> maximum,array<c_float> progress,int size=-1)
 
@@ -6360,6 +6673,8 @@ end
 
 export extern "xui_widget_t*" class ComboBox @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
 
+ extern "xuiComboBoxSetRadius" @no_raise @c_result("status",0) func setRadius(c_float radius)
+ extern "xuiComboBoxGetRadius" @no_raise func getRadius() as c_float
  extern "xuiComboBoxSetSelectOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setSelect(ComboboxSelectProc? onSelect)
 
  extern "xuiComboBoxSetTextChangeOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setTextChange(ComboboxTextProc? onChange)
@@ -6476,6 +6791,10 @@ export extern "xui_widget_t*" class ComboBox @header("xge3_runtime.h") @lifetime
 end
 
 export extern "xui_widget_t*" class Cascader @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
+ extern "xuiCascaderSetRadius" @no_raise @c_result("status",0) func setRadius(c_float fRadius)
+ extern "xuiCascaderGetRadius" @no_raise func getRadius() as c_float
+ extern "xuiCascaderSetPopupRadius" @no_raise @c_result("status",0) func setPopupRadius(c_float fRadius)
+ extern "xuiCascaderGetPopupRadius" @no_raise func getPopupRadius() as c_float
 
  extern "xuiCascaderSetChangeOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setChange(CascaderChangeProc? onChange)
 
@@ -6588,6 +6907,10 @@ export extern "xui_widget_t*" class Cascader @header("xge3_runtime.h") @lifetime
 end
 
 export extern "xui_widget_t*" class ColorPicker @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
+ extern "xuiColorPickerSetRadius" @no_raise @c_result("status",0) func setRadius(c_float fRadius)
+ extern "xuiColorPickerGetRadius" @no_raise func getRadius() as c_float
+ extern "xuiColorPickerSetPopupRadius" @no_raise @c_result("status",0) func setPopupRadius(c_float fRadius)
+ extern "xuiColorPickerGetPopupRadius" @no_raise func getPopupRadius() as c_float
 
  extern "xuiColorPickerSetChangeOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setChange(ColorPickerChangeProc? onChange)
 
@@ -6795,6 +7118,10 @@ export extern "xui_widget_t*" class IconPicker @header("xge3_runtime.h") @lifeti
 end
 
 export extern "xui_widget_t*" class DatePicker @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
+ extern "xuiDatePickerSetRadius" @no_raise @c_result("status",0) func setRadius(c_float fRadius)
+ extern "xuiDatePickerGetRadius" @no_raise func getRadius() as c_float
+ extern "xuiDatePickerSetPopupRadius" @no_raise @c_result("status",0) func setPopupRadius(c_float fRadius)
+ extern "xuiDatePickerGetPopupRadius" @no_raise func getPopupRadius() as c_float
 
  extern "xuiDatePickerSetChangingOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setChanging(DatePickerProc? onChanging)
 
@@ -6951,6 +7278,8 @@ export extern "xui_widget_t*" class FlowCanvas @header("xge3_runtime.h") @lifeti
 end
 
 export extern "xui_widget_t*" class FlowGraphWidget @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends FlowCanvas
+ extern "xuiFlowGraphWidgetSetNodeRadius" @no_raise @c_result("status",0) func setNodeRadius(c_float fRadius)
+ extern "xuiFlowGraphWidgetGetNodeRadius" @no_raise func getNodeRadius() as c_float
 
  extern "xuiFlowGraphWidgetGetGraphOwned" @no_raise @c_result("owned_view") @factory(1,0,rollbackFlowGraph) func getGraph() as FlowGraph
 
@@ -7018,6 +7347,16 @@ extern "xuiWidgetDestroyChecked" @no_raise @c_result("status",0) func rollbackQr
 extern "xuiWidgetDestroyChecked" @no_raise @c_result("status",0) func rollbackPanel(Panel value)
 
 extern "xuiWidgetDestroyChecked" @no_raise @c_result("status",0) func rollbackSeparator(Separator value)
+
+extern "xuiWidgetDestroyChecked" @no_raise @c_result("status",0) func rollbackCircularProgress(CircularProgress value)
+extern "xuiWidgetDestroyChecked" @no_raise @c_result("status",0) func rollbackLoading(Loading value)
+extern "xuiWidgetDestroyChecked" @no_raise @c_result("status",0) func rollbackHotKeyInput(HotKeyInput value)
+extern "xuiWidgetDestroyChecked" @no_raise @c_result("status",0) func rollbackCurveEditor(CurveEditor value)
+extern "xuiWidgetDestroyChecked" @no_raise @c_result("status",0) func rollbackTreeGrid(TreeGrid value)
+extern "xuiWidgetDestroyChecked" @no_raise @c_result("status",0) func rollbackTransfer(Transfer value)
+extern "xuiWidgetDestroyChecked" @no_raise @c_result("status",0) func rollbackMultiSelect(MultiSelect value)
+extern "xuiWidgetDestroyChecked" @no_raise @c_result("status",0) func rollbackTreeSelect(TreeSelect value)
+extern "xuiWidgetDestroyChecked" @no_raise @c_result("status",0) func rollbackDiffView(DiffView value)
 
 extern "xuiWidgetDestroyChecked" @no_raise @c_result("status",0) func rollbackProgress(Progress value)
 
@@ -7128,9 +7467,9 @@ extern "xuiWidgetDestroyChecked" @no_raise @c_result("status",0) func rollbackWo
 
 extern "xuiWidgetDestroyChecked" @no_raise @c_result("status",0) func rollbackWebView(WebView value)
 
-export extern "xuiCreateXge" @no_raise @c_result("owned_view") @factory(0,0,rollback) func create() as Context
-export extern "xuiCreateOwned" @no_raise @c_result("owned_view") @factory(1,0,rollback) func create(Proxy proxy) as Context
-export extern "xuiCreateOwnedEx" @header("xge3_runtime.h") @no_raise @c_result("owned_view") @factory(2,0,rollback) @c_pack(1,"xui_context_desc_t",1,2) @c_pack_size(1,"iSize","uint32_t") @c_pack_field(1,"iSystemFontPolicy",1,"value") @c_pack_field(1,"fSystemFontSize",2,"value") func create(Proxy proxy,c_int systemFontPolicy,c_float systemFontSize=0) as Context
+export extern "xuiCreate" @no_raise @c_result("owned_view") @factory(0,0,rollback) func create() as Context
+export extern "xuiCreateShared" @header("xge3_runtime.h") @no_raise @c_result("owned_view") @factory(2,0,rollback) @c_pack(1,"xui_context_desc_t",1,2) @c_pack_size(1,"iSize","uint32_t") @c_pack_field(1,"iSystemFontPolicy",1,"value") @c_pack_field(1,"fSystemFontSize",2,"value") func createShared(Context source,c_int systemFontPolicy=0,c_float systemFontSize=0) as Context
+export extern "xuiCreateEx" @header("xge3_runtime.h") @no_raise @c_result("owned_view") @factory(1,0,rollback) @c_pack(0,"xui_context_desc_t",0,2) @c_pack_size(0,"iSize","uint32_t") @c_pack_field(0,"iSystemFontPolicy",0,"value") @c_pack_field(0,"fSystemFontSize",1,"value") func create(c_int systemFontPolicy,c_float systemFontSize=0) as Context
 export extern "xuiContextDescDefault" @header("xge3_runtime.h") @no_raise @c_output(0) func contextDescDefault() as ContextDesc
 
 export extern "xuiSetDefaultLanguage" @header("xge3_runtime.h") @no_raise func setDefaultLanguage(c_int iLanguageId) as c_int

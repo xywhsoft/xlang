@@ -1,6 +1,6 @@
 {
   "format": "xlang-catalog-sources-1",
-  "catalogSha256": "fa2e97d834c463db7b7420771070944be01021f126b974e3c4e8f226185da84b",
+  "catalogSha256": "8b15171af04f81e2e96d67b37bb356f89aef2f253f8b3dd04c6ecbd859530024",
   "entries": [
     {
       "path": "docs/HTTP标准库实施与验收.md",
@@ -2534,7 +2534,7 @@
     },
     {
       "path": "release/win_x64/extlibs/xge/README.md",
-      "sha256": "d54e8de19927058cd079d01ea20bde3f65c9ef31342fbfbba0153ccff93bcdc3",
+      "sha256": "2e44713d8c285c0a4d8263c9fd5175113cac0dd1620ac84b7335918b95657d23",
       "state": "available"
     },
     {
@@ -3209,7 +3209,7 @@
     },
     {
       "path": "release/win_x64/extlibs/xui/README.md",
-      "sha256": "8e7de5de2f79c8b2dbf20680c0cfee71a2d5f0cb54ed092c97383896dded7bfe",
+      "sha256": "2c2b364cef1b44eabde059306ec6b50668a2359ee98457dfd89b4418a0315354",
       "state": "available"
     },
     {
@@ -3234,7 +3234,7 @@
     },
     {
       "path": "release/win_x64/extlibs/xui/src/code_command_map.xl",
-      "sha256": "1b1ad14ce11e6c3f88700db287590bf1831cd5c54a45ea164e27fa8962ec0bb5",
+      "sha256": "03bb561f3e020a46729ece5f98f3983ef4b2d01ccf6b8ac0425403ddf215ac7f",
       "state": "available"
     },
     {
@@ -3284,7 +3284,7 @@
     },
     {
       "path": "release/win_x64/extlibs/xui/src/constants.xl",
-      "sha256": "a3ce6b9340a848f25904dc99aef7707ea2b4139174779493dec69bfda60edafc",
+      "sha256": "8e727ef2b5eee3a3d4c61128b122082a34ae948b90caa99091431ee8b0820d1e",
       "state": "available"
     },
     {
@@ -3314,7 +3314,7 @@
     },
     {
       "path": "release/win_x64/extlibs/xui/src/draw.xl",
-      "sha256": "4a63d02174cdbe48d84a4d0a2961c7f506deb18102f868509d80d08b75fdd5a8",
+      "sha256": "7912818ec29076eef2a852ec038bed0faad0bc5072d1380445ce1c7f46abed22",
       "state": "available"
     },
     {
@@ -3339,12 +3339,12 @@
     },
     {
       "path": "release/win_x64/extlibs/xui/src/managed.xl",
-      "sha256": "674515845dad7992db0ab136a244ada80aeed3589d1ffb70ab8e751185a46431",
+      "sha256": "e604a26df919a59fbd12dd3b49e88bdbcb901a9e67e60f658857ac78b601d022",
       "state": "available"
     },
     {
       "path": "release/win_x64/extlibs/xui/src/managers.xl",
-      "sha256": "64870aef6c5218d9feb34599069457eaca03442d4c215cee35fb086655def041",
+      "sha256": "85f6334ad4ca85756fe3a66fef56c0b08a6acb711391d3533feda6f90a554fbb",
       "state": "available"
     },
     {
@@ -3353,18 +3353,13 @@
       "state": "available"
     },
     {
-      "path": "release/win_x64/extlibs/xui/src/proxy.xl",
-      "sha256": "2456e696a8c412b2dd3a55ce05b4f6518a178dca2530b2ae5e15e3fa58646598",
-      "state": "available"
-    },
-    {
-      "path": "release/win_x64/extlibs/xui/src/proxy_callbacks.xl",
-      "sha256": "de801c915e4c21b3b3dc8c5f9c8e6c864df8579aa8ab8a08652f2b2a6f5fb551",
-      "state": "available"
-    },
-    {
       "path": "release/win_x64/extlibs/xui/src/records.xl",
-      "sha256": "5b0a5f58e29eabccc5b2437d053fac553d93600988e6ee3606875b8616356c0b",
+      "sha256": "2ec60b360791893a70a19964e19876ce39311093c856742d5180fdb7dc06cd18",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xui/src/rendering.xl",
+      "sha256": "146ffc959c92b8015eefc20c5a49750921a15f3d34d6f44dcbd2da2dd67e0af9",
       "state": "available"
     },
     {
@@ -3389,7 +3384,7 @@
     },
     {
       "path": "release/win_x64/extlibs/xui/src/text_shape.xl",
-      "sha256": "aaa82dcd9e9605cfd440fd23c695d4fd4ad2a188a5b3b21ff487b1c36ca8f9af",
+      "sha256": "028fdf5b2831a84bb65af0d4aaf89d88667036cabf3ecfdd39607f6fdb47912c",
       "state": "available"
     },
     {
@@ -3409,7 +3404,7 @@
     },
     {
       "path": "release/win_x64/extlibs/xui/xlang.package.json",
-      "sha256": "cd7731f57ee20e6693f968b1b91a49397f29ad769fe677f17ce167d367bd4537",
+      "sha256": "f089648bb80073a225274fa4aeaf9dfad57b1d7a902cba5a92da8c7624723f28",
       "state": "available"
     },
     {
