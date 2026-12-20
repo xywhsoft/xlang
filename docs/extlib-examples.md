@@ -7,7 +7,7 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'build/ext15/joint19win30/extlibs').Path
+$packages = (Resolve-Path 'build/ext15/joint19win31/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
@@ -38,21 +38,23 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | YAML 2.28.0 | [按区域选择服务](../lib/bindings/yaml/examples/region.xl) | 内置三地配置，只构造 west 的文档。 |
 | LevelDB 2.16.0 | [客户备注](../lib/bindings/kv_native/examples/optional_note.xl) | 将 `XLANG_KV_PATH` 指向未使用的路径。依次验证继承、隐藏、自定义、重置。 |
 | RocksDB 2.22.0 | [读取成本](../lib/bindings/kv_native/examples/read_cost.xl) | 另设全新的 `XLANG_KV_PATH`。在同一快照中分别读取十次，返回值合计为 330 和 80 字节。该指标不计磁盘实际读取量。 |
-| ImGui 2.12.0 | [预览窗口尺寸](../lib/bindings/imgui/examples/preview_size.xl) | 将初始宽度 493 对齐到 16 的倍数，按 16∶9 计算尺寸，输出 `Preview 480 x 270`。 |
-| ImGui 2.12.0 | [扫码粘贴订单](../lib/bindings/imgui/examples/paste_order.xl) | 模拟 Ctrl+V，得到 `Received 订单-2048`，不修改系统剪贴板。 |
-| ImGui 2.12.0 | [商品选择](../lib/bindings/imgui/examples/product_picker.xl) | 在 1 万条记录中按需生成可见行，输出 `Lighting-10042`。 |
-| ImGui 2.12.0 | [手柄监视器](../lib/bindings/imgui/examples/controller_monitor.xl) | 回放方向和扳机输入，显示 50% 转向与 75% 油门。无需实体手柄。 |
-| ImGui 2.12.0 | [运单打印预览](../lib/bindings/imgui/examples/shipping_labels.xl) | 批量选择订单，统计 3 张订单、6 个包裹。只绘制预览，无需连接打印机。 |
-| ImGui 2.12.0 | [标签裁剪](../lib/bindings/imgui/examples/label_clip.xl) | 按双倍帧缓冲区比例计算标签的像素范围，左上角位于 (24, 40)，宽 320 像素、高 90 像素。 |
+| ImGui 2.13.0 | [预览窗口尺寸](../lib/bindings/imgui/examples/preview_size.xl) | 将初始宽度 493 对齐到 16 的倍数，按 16∶9 计算尺寸，输出 `Preview 480 x 270`。 |
+| ImGui 2.13.0 | [扫码粘贴订单](../lib/bindings/imgui/examples/paste_order.xl) | 模拟 Ctrl+V，得到 `Received 订单-2048`，不修改系统剪贴板。 |
+| ImGui 2.13.0 | [商品选择](../lib/bindings/imgui/examples/product_picker.xl) | 在 1 万条记录中按需生成可见行，输出 `Lighting-10042`。 |
+| ImGui 2.13.0 | [手柄监视器](../lib/bindings/imgui/examples/controller_monitor.xl) | 回放方向和扳机输入，显示 50% 转向与 75% 油门。无需实体手柄。 |
+| ImGui 2.13.0 | [运单打印预览](../lib/bindings/imgui/examples/shipping_labels.xl) | 批量选择订单，统计 3 张订单、6 个包裹。只绘制预览，无需连接打印机。 |
+| ImGui 2.13.0 | [标签裁剪](../lib/bindings/imgui/examples/label_clip.xl) | 按双倍帧缓冲区比例计算标签的像素范围，左上角位于 (24, 40)，宽 320 像素、高 90 像素。 |
+| ImGui 2.13.0 | [价签排版](../lib/bindings/imgui/examples/price_fit.xl) | 测量价格字符串，在 156 像素的可用宽度内选中 26 像素字号。 |
 | libusb 2.19.0 | [多语言设备名](../lib/bindings/libusb/examples/languages.xl) | 解码内置描述符，得到 Sensor 和传感器，无需插入 USB 设备。 |
 | libusb 2.19.0 | [音频丢包统计](../lib/bindings/libusb/examples/audio_dropouts.xl) | 离线回放 3 个包。设备报告 400 字节，扣除失败包后可用 336 字节。 |
 | Jieba 2.10.0 | [审核用户词典](../lib/bindings/jieba/examples/dictionary_review.xl) | 将 `XLANG_JIEBA_DICT` 设为包内 `jieba/resources` 的绝对路径。随包词典有三条记录，其中两条带词性、一条指定频率。 |
 | PDFio 2.14.0 | [灰度扫描](../lib/bindings/pdf/examples/scan_rows.xl) | 将 `XLANG_PDF_FIXTURE` 设为新的 PDF 输出文件路径。写入并逐行读取 4×3 图像，共五个暗像素。 |
 | PDFio 2.14.0 | [透明印章](../lib/bindings/pdf/examples/stamp_coverage.xl) | 设置新的 `XLANG_PDF_FIXTURE` 输出路径，写入勾号并读回软蒙版，共 7 个不透明像素和 8 个半透明像素。 |
 | PDFio 2.14.0 | [库存热力图](../lib/bindings/pdf/examples/stock_heatmap.xl) | 写入三色索引图，重新读取 32 个货架的颜色，核对缺货 4 个、库存偏低 6 个、充足 22 个。 |
-| FreeType 2.21.0 | [标签排版](../lib/bindings/freetype/examples/label_spacing.xl) | 将 `XLANG_PFR_FIXTURE` 设为包内 `freetype/test/fixtures/spacing.pfr` 的绝对路径。字距调整让 AV 从 41 像素缩至 38 像素。 |
-| FreeType 2.21.0 | [内存预算](../lib/bindings/freetype/examples/font_budget.xl) | 将 `XLANG_FONT_FIXTURE` 设为包内 `freetype/resources/font_fixture.ttf`，在 4 MiB 预算内渲染标签并检查释放结果。 |
-| FreeType 2.21.0 | [价签字号](../lib/bindings/freetype/examples/price_label.xl) | 将 `XLANG_FONT_FIXTURE` 指向随包字体，测量四种字号的小写 x 高度。设置 `XLANG_FONT_REPORT=1` 可显示实际像素值。 |
+| FreeType 2.22.0 | [标签排版](../lib/bindings/freetype/examples/label_spacing.xl) | 将 `XLANG_PFR_FIXTURE` 设为包内 `freetype/test/fixtures/spacing.pfr` 的绝对路径。字距调整让 AV 从 41 像素缩至 38 像素。 |
+| FreeType 2.22.0 | [内存预算](../lib/bindings/freetype/examples/font_budget.xl) | 将 `XLANG_FONT_FIXTURE` 设为包内 `freetype/resources/font_fixture.ttf`，在 4 MiB 预算内渲染标签并检查释放结果。 |
+| FreeType 2.22.0 | [价签字号](../lib/bindings/freetype/examples/price_label.xl) | 将 `XLANG_FONT_FIXTURE` 指向随包字体，测量四种字号的小写 x 高度。设置 `XLANG_FONT_REPORT=1` 可显示实际像素值。 |
+| FreeType 2.22.0 | [图集描边](../lib/bindings/freetype/examples/atlas_stroke.xl) | 将 `XLANG_FONT_FIXTURE` 指向随包字体，为字母 A 生成有符号距离场，统计两像素宽的外描边。 |
 | YAML 2.28.0 | [分配任务](../lib/bindings/yaml/examples/workers.xl) | 使用内置配置，预读并统计 6 项任务，得到 3 个工作线程。 |
 | LevelDB 2.16.0 | [初始化目录](../lib/bindings/kv_native/examples/start_catalog.xl) | 使用全新的 `XLANG_KV_PATH`。第一次建库写入版本 1，第二次尝试会保留原有数据。 |
 | LevelDB 2.16.0 | [商品价目表](../lib/bindings/kv_native/examples/price_table.xl) | 使用全新的 `XLANG_KV_PATH`，让两个读者共用缓存，查得牛奶 190 美分、茶叶 240 美分。 |
@@ -146,9 +148,9 @@ python "$packages/rabbitmq/test/update_peer.py" worker $xl run "$packages/rabbit
 | PostgreSQL 2.15.0 | [订单发货](../lib/bindings/postgresql/examples/dispatch_notice.xl) | 设置 `XLANG_PG_CONNINFO`，用两个连接订阅、发送并接收订单提交后的通知，无需建表。 |
 | RabbitMQ 2.17.0 | [队列健康检查](../lib/bindings/rabbitmq/examples/queue_health.xl) | 连接回环地址，配置 `XLANG_RABBIT_PORT`、`XLANG_RABBIT_USER` 和 `XLANG_RABBIT_PASSWORD`。指定 `XLANG_RABBIT_HEALTH_QUEUE` 时只在单独通道被动查询。留空时创建并删除临时队列。 |
 | RabbitMQ 2.17.0 | [连接交接](../lib/bindings/rabbitmq/examples/check_broker.xl) | 设置 XLANG_RABBIT_PORT。将本机的 TCP 连接交给 AMQP 读取器，核对频道 0 收到 connection.start。 |
-| ImGui 2.12.0 | [调色板](../lib/bindings/imgui/examples/palette.xl) | 需要 GLFW 和 OpenGL 3.3。默认核对三种布局和背景像素，设置 `XLANG_IMGUI_DEMO=1` 后可拖动右下角改变列数，单击颜色切换背景。 |
-| ImGui 2.12.0 | [分区发货](../lib/bindings/imgui/examples/dispatch.xl) | 需要 GLFW 和 OpenGL 3.3。默认验证三个画面的数量限制和背景像素。设置 `XLANG_IMGUI_DEMO=1` 可手动选择分区。 |
-| ImGui 2.12.0 | [拣货班次](../lib/bindings/imgui/examples/dispatch_board.xl) | 需要 GLFW 和 OpenGL 3.3。设置 XLANG_IMGUI_DEMO=1 后将包裹拖至目标班次，悬停时预览，松开后确认分配。默认检查隐藏窗口的渲染。 |
+| ImGui 2.13.0 | [调色板](../lib/bindings/imgui/examples/palette.xl) | 需要 GLFW 和 OpenGL 3.3。默认核对三种布局和背景像素，设置 `XLANG_IMGUI_DEMO=1` 后可拖动右下角改变列数，单击颜色切换背景。 |
+| ImGui 2.13.0 | [分区发货](../lib/bindings/imgui/examples/dispatch.xl) | 需要 GLFW 和 OpenGL 3.3。默认验证三个画面的数量限制和背景像素。设置 `XLANG_IMGUI_DEMO=1` 可手动选择分区。 |
+| ImGui 2.13.0 | [拣货班次](../lib/bindings/imgui/examples/dispatch_board.xl) | 需要 GLFW 和 OpenGL 3.3。设置 XLANG_IMGUI_DEMO=1 后将包裹拖至目标班次，悬停时预览，松开后确认分配。默认检查隐藏窗口的渲染。 |
 | GLAD 2.7.0 | [纹理预算](../lib/bindings/glad/examples/texture_budget.xl) | 需要可创建 OpenGL 上下文的桌面。在隐藏窗口中比较两种纹理，设 `XLANG_GLAD_REPORT=1` 输出驱动选择的存储字节数。 |
 | GLAD 2.7.0 | [货架占用图](../lib/bindings/glad/examples/shelf_map.xl) | 在工作线程生成图像，在创建窗口的线程上传纹理。需要支持 OpenGL 的桌面，核对 256 格中有 136 格已占用。 |
 | Sciter 2.28.0 | [订单图标集](../lib/bindings/sciter/examples/icon_catalog.xl) | 设置 `XLANG_SCITER_ENGINES` 为包内 `sciter/resources` 的绝对路径。可用 `XLANG_SCITER_ICONS` 指定新的 PNG 输出文件。 |
