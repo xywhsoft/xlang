@@ -1256,6 +1256,20 @@ C 代码中找到带 ABI 检查的调用点。调用点存在不能证明运行�
 完整错误语义、所有权和生命周期仍需逐项复核，当前交付树保持 2.0.0。
 [2.10.0 验收记录和逐函数清单](../dev/release-materials/provenance/extlib-api-parity-pdf-format-20261215.json)
 
+## Sciter 2.27.0 函数表核查
+
+[Windows 核查记录](../dev/release-materials/provenance/extlib-api-parity-sciter-win-slots-20261220.json)逐项列出 SDK 主表、图形表和请求表的名称及函数指针状态。下表分母是当前引擎上实际存在非空函数指针的表项数，分子是其中在绑定实现文件中找到同名标识符的数量。实现文件同时含有两个引擎的条件分支，名称匹配只能帮助定位待查项，不能证明调用路径或功能等价。
+
+| Windows x64 引擎 | 主表 | 图形表 | 请求表 |
+| --- | ---: | ---: | ---: |
+| classic ABI 9 | 148 / 177 | 70 / 70 | 28 / 28 |
+| standard ABI 10 | 149 / 174 | 72 / 72 | 29 / 29 |
+
+standard 的 `SciterGetViewExpando` 与 `SciterProc` 指针为空。请求表中被条件编译禁用的 `Request` 未计入。
+两套头文件分别定义 42 和 43 个控件编号，核对了合并后的 46 个常量。Windows DLL 的 249 个公开 C 函数均与绑定头文件匹配。xlang 直接声明 248 个，旧入口 `xl_sciter_run` 由 `xl_sciter_run_checked` 取代。
+
+使用 `tools/check_sciter_api.py --sdk <SDK 的 include 目录> --generate <工作目录>` 生成两个探针。按原生测试的 C++17 编译选项增加 `-Ilib/bindings/sciter/native`，分别编译生成的两个源文件。运行时依次传入引擎文件路径和工作目录下对应的 `legacy.txt` 或 `standard.txt`。最后使用同一 SDK，传入 `--measure <工作目录> --runtime <绑定动态库> --output <结果文件>`。Linux 需要单独编译和实测。
+
 ## Sciter 2.20.0 名称与页面变量
 
 [双端各 58 项验收](../dev/release-materials/provenance/extlib-api-parity-sciter-variables-20261219.json)包括两套引擎的原生对照。`Window.atomValue` 保留无符号 64 位标识，`atomNameBytes` 复制回调字节，非 ASCII 名称不保证两套引擎都按 UTF-8 往返。旧版变量入口即使返回零，读取已声明的变量仍得到 `undefined`，原脚本值未改变。标准版支持读写及替换原生函数，释放回调关闭新值或窗口时只释放一次。
