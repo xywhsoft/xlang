@@ -130,6 +130,34 @@ static void test_grid_callbacks(void)
     puts("MongoDB GridFS adapter ok");
 }
 
+static void test_field_edits(void)
+{
+    bson_t doc = BSON_INITIALIZER;
+    const uint8_t data[] = {0, 1, 2};
+    assert(BSON_APPEND_BINARY(&doc, "bin", BSON_SUBTYPE_USER, data, sizeof(data)));
+    bson_iter_t *it = xl_bson_fields(&doc);
+    assert(it && bson_iter_next(it));
+    bson_iter_t *fork = xl_bson_branch(it, false);
+    assert(fork);
+    xbytesview before = xl_bson_fields_wire(it);
+    assert(before.Data != bson_get_data(&doc) && before.Data != xl_bson_fields_wire(fork).Data);
+    assert(!xl_bson_overwrite_binary(it, BSON_SUBTYPE_USER, (xbytesview){NULL, 3}));
+    assert(!xl_bson_overwrite_binary(it, BSON_SUBTYPE_USER, (xbytesview){data, SIZE_MAX}));
+    assert(!xl_bson_overwrite_binary(it, BSON_SUBTYPE_BINARY, (xbytesview){data, 3}));
+    assert(!xl_bson_overwrite_binary(it, BSON_SUBTYPE_USER, (xbytesview){data, 2}));
+    assert(!memcmp(before.Data, bson_get_data(&doc), doc.len));
+    const uint8_t replacement[] = {3, 0, 4};
+    assert(xl_bson_overwrite_binary(it, BSON_SUBTYPE_USER, (xbytesview){replacement, 3}));
+    assert(!bson_iter_next(it));
+    xbytesview after = xl_bson_fields_wire(it);
+    assert(after.Data == before.Data && after.Size == doc.len);
+    assert(memcmp(after.Data, bson_get_data(&doc), doc.len));
+    assert(!memcmp(xl_bson_fields_wire(fork).Data, bson_get_data(&doc), doc.len));
+    xl_bson_fields_destroy(it);
+    xl_bson_fields_destroy(fork);
+    bson_destroy(&doc);
+}
+
 static void test_field_branches(void)
 {
     const char input[] = "{\"jobs\":[{}, {\"id\":213,\"tag\":\"red\"}]}";
@@ -309,6 +337,7 @@ int mongo_test_ownership(void)
 {
     test_event_lifetime();
     test_field_branches();
+    test_field_edits();
     test_json_streams();
     test_binary_streams();
     test_grid_callbacks();

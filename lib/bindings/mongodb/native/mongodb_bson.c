@@ -1,6 +1,7 @@
 #include "mongodb_internal.h"
 #include "../include/mongodb_binding_abi.h"
 #include <limits.h>
+#include <string.h>
 
 API bson_t *xl_bson_parse(const char *json, size_t size)
 {
@@ -113,6 +114,42 @@ API void xl_bson_fields_destroy(bson_iter_t *iter)
     Fields *fields = (Fields *)iter;
     bson_destroy(fields->snapshot);
     bson_free(fields);
+}
+
+/* Read the owned root even after a nested search or end-of-iteration. */
+API xbytesview xl_bson_fields_wire(const bson_iter_t *iter)
+{
+    return xl_bson_wire(((const Fields *)iter)->snapshot);
+}
+
+/* The driver exposes a writable span only for the existing binary subtype.
+ * Validate the entire replacement before changing any bytes. */
+API bool xl_bson_overwrite_binary(bson_iter_t *iter, unsigned int subtype, xbytesview bytes)
+{
+    if (subtype > UINT8_MAX || bytes.Size > UINT32_MAX || (!bytes.Data && bytes.Size)) return false;
+    uint32_t length = 0;
+    uint8_t *target = NULL;
+    bson_iter_overwrite_binary(iter, (bson_subtype_t)subtype, &length, &target);
+    if (!target || length != bytes.Size) return false;
+    if (length) memmove(target, bytes.Data, length);
+    return true;
+}
+
+API bool xl_bson_overwrite_oid(bson_iter_t *iter, const char *value)
+{
+    bson_oid_t oid;
+    if (!BSON_ITER_HOLDS_OID(iter) || !bson_oid_is_valid(value, strlen(value))) return false;
+    bson_oid_init_from_string(&oid, value);
+    bson_iter_overwrite_oid(iter, &oid);
+    return true;
+}
+
+API bool xl_bson_overwrite_decimal(bson_iter_t *iter, const char *value)
+{
+    bson_decimal128_t decimal;
+    if (!BSON_ITER_HOLDS_DECIMAL128(iter) || !bson_decimal128_from_string(value, &decimal)) return false;
+    bson_iter_overwrite_decimal128(iter, &decimal);
+    return true;
 }
 
 /* Only the leading iterator changes when descending. Its raw bytes still

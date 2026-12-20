@@ -1,0 +1,18 @@
+import mongodb
+
+// Create a quote without changing the original order or rounding to double.
+func linePrice(mongodb.Document order) as string
+    auto field = order.findDescendant("lines.0.price")
+    if field == null then throw ValueError "Missing line price" end
+    return field.asDecimal128()
+end
+
+func main(...)
+    auto order = mongodb.Document("{\"lines\":[{\"sku\":\"R-17\",\"price\":{\"$numberDecimal\":\"12.50\"}}]}")
+    auto edit = order.findDescendant("lines.0.price")
+    if edit == null then throw ValueError "Missing line price" end
+    edit.overwriteDecimal128("10.75")
+    auto offer = edit.snapshot()
+    edit.close()
+    println("Original " + linePrice(order) + ", offer " + linePrice(offer))
+end

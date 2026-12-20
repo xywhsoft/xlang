@@ -62,6 +62,16 @@ extern "xl_bson_append_array" @header("mongodb_binding_abi.h") @no_raise @c_cons
 extern "xl_bson_append_oid" @header("mongodb_binding_abi.h") @no_raise func _addOid(_Bson doc, string key, string value) as bool
 extern "xl_bson_append_decimal" @header("mongodb_binding_abi.h") @no_raise func _addDecimal(_Bson doc, string key, string value) as bool
 extern "xl_bson_append_field" @header("mongodb_binding_abi.h") @no_raise func _addField(_Bson doc, string key, _Iter source) as bool
+extern "bson_iter_overwrite_int32" @header("mongodb_binding_abi.h") @no_raise func _overwriteInt32(_Iter fields, c_int value)
+extern "bson_iter_overwrite_int64" @header("mongodb_binding_abi.h") @no_raise func _overwriteInt64(_Iter fields, int64 value)
+extern "bson_iter_overwrite_double" @header("mongodb_binding_abi.h") @no_raise func _overwriteDouble(_Iter fields, c_double value)
+extern "bson_iter_overwrite_bool" @header("mongodb_binding_abi.h") @no_raise func _overwriteBool(_Iter fields, bool value)
+extern "bson_iter_overwrite_timestamp" @header("mongodb_binding_abi.h") @no_raise func _overwriteTimestamp(_Iter fields, c_uint seconds, c_uint increment)
+extern "bson_iter_overwrite_date_time" @header("mongodb_binding_abi.h") @no_raise func _overwriteDateTime(_Iter fields, int64 value)
+extern "xl_bson_overwrite_oid" @header("mongodb_binding_abi.h") @no_raise func _overwriteOid(_Iter fields, string value) as bool
+extern "xl_bson_overwrite_decimal" @header("mongodb_binding_abi.h") @no_raise func _overwriteDecimal(_Iter fields, string value) as bool
+extern "xl_bson_overwrite_binary" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(2) func _overwriteBinary(_Iter fields, c_uint subtype, bytes value) as bool
+extern "xl_bson_fields_wire" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_result("bytes_view") func _fieldsWire(_Iter fields) as bytes
 extern "xl_bson_fields" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _fields(_Bson doc) as _Iter?
 extern "xl_bson_fields_destroy" @header("mongodb_binding_abi.h") @no_raise func _dropFields(_Iter? fields)
 extern "bson_iter_find" @header("mongodb_binding_abi.h") @no_raise func _findKey(_Iter fields, string key) as bool
@@ -455,6 +465,57 @@ export class Fields
         auto fields = self.current()
         if _type(fields) != kind then throw ValueError "BSON field type mismatch" end
         return fields
+    end
+
+    // Replacements edit this cursor's private copy, never the input document.
+    // A nested search keeps its root. A branch starts with its own container.
+    func snapshot() as Document
+        return Document.fromBytes(_fieldsWire(self.checked()))
+    end
+
+    func overwriteInt32(c_int value)
+        _overwriteInt32(self.require(BSON_TYPE_INT32), value)
+    end
+
+    func overwriteInt64(int64 value)
+        _overwriteInt64(self.require(BSON_TYPE_INT64), value)
+    end
+
+    func overwriteDouble(c_double value)
+        _overwriteDouble(self.require(BSON_TYPE_DOUBLE), value)
+    end
+
+    func overwriteBool(bool value)
+        _overwriteBool(self.require(BSON_TYPE_BOOL), value)
+    end
+
+    func overwriteTimestamp(c_uint seconds, c_uint increment)
+        _overwriteTimestamp(self.require(BSON_TYPE_TIMESTAMP), seconds, increment)
+    end
+
+    func overwriteDateTime(int64 milliseconds)
+        _overwriteDateTime(self.require(BSON_TYPE_DATE_TIME), milliseconds)
+    end
+
+    func overwriteObjectId(string value)
+        _validate(value)
+        if not _overwriteOid(self.require(BSON_TYPE_OID), value) then
+            throw ValueError "Invalid BSON ObjectId"
+        end
+    end
+
+    func overwriteDecimal128(string value)
+        _validate(value)
+        if not _overwriteDecimal(self.require(BSON_TYPE_DECIMAL128), value) then
+            throw ValueError "Invalid BSON Decimal128"
+        end
+    end
+
+    func overwriteBinary(bytes value, int subtype=0)
+        if subtype < 0 or subtype > 255 then throw ValueError "BSON subtype must fit in a byte" end
+        if not _overwriteBinary(self.require(BSON_TYPE_BINARY), c_uint(subtype), value) then
+            throw ValueError "BSON binary replacement requires the same subtype and length"
+        end
     end
 
     func key() as string

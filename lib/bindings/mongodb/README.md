@@ -143,6 +143,15 @@ format is a sequence of BSON documents with no array or JSON envelope.
 - `BsonVector.fromArray(kind, document)` 接收键名从 `"0"` 连续递增的数组文档。整数向量接受 BSON int32 或 int64，浮点向量要求 BSON double，位向量接受布尔值或整数 0、1。`tryFromArray` 返回可空向量、原生错误码、消息。成功时错误码为 0。失败时可按 `BSON_ERROR_VECTOR` 域中的 `BSON_VECTOR_ERROR_*` 常量区分原因。
 - `Document.appendVectorArray(key, vectorOrField)` 展开为普通 BSON 数组。整数和位按 int32 写入，浮点按 double 写入。`appendVectors(key, vectors, nested=true)` 默认保留各数组边界，传入 `false` 时平铺。`appendVectorFields(key, fields)` 直接平铺定位好的向量字段。先在临时对象中转换，失败时不会把半个数组写入目标。
 
+## 在字段快照上修改固定长度的值
+
+[报价调整](examples/reprice_order.xl)在内存中将第一行单价从 12.50 调为 10.75，保留原始订单。金额使用 Decimal128。整个过程无需连接数据库。
+
+- `Fields` 定位后可用 `overwriteInt32`、`overwriteInt64`、`overwriteDouble`、`overwriteBool`、`overwriteDateTime`、`overwriteTimestamp`、`overwriteObjectId`、`overwriteDecimal128` 和 `overwriteBinary` 改写当前值。日期使用 Unix 毫秒，时间戳参数依次为秒和递增序号。
+- 修改仅作用于当前游标拥有的副本。用 `snapshot()` 取出独立文档，游标到达末尾后仍可读取。通过 `findDescendant` 或 `descend` 进入子文档时，快照仍从原根开始。`fork()` 的根是复制时所在的容器，`children()` 的根是复制出的子容器。
+- 类型必须一致，二进制值还必须保留子类型与字节长度。类型不符、非法 ObjectId、无法转换的十进制数或二进制长度不符会抛出 `ValueError` 并保留原值。未定位、遍历结束或关闭后不能改写。字段名、偏移、重复键的顺序都保持不变。
+- 可变长度或类型变更可另建文档，使用 `appendField` 复制需要保留的字段。需要写回数据库时，调用方应显式提交更新。
+
 ## 嵌套字段、数组和重复键
 
 用 `xl run examples/order_balance.xl` 汇总订单中的待拣数量。该例直接处理内存中的

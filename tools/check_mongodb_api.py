@@ -18,6 +18,11 @@ TYPES = {'c_int': 'int', 'c_uint': 'unsigned int', 'int64': 'int64_t', 'c_double
 
 def signature(attributes, inputs, result):
     params = [TYPES[x.split()[0].rstrip('?')] for x in inputs.split(',') if x]
+    view_indices = {int(i) for i in re.findall(r'@c_bytes_view\((\d+)\)', attributes)}
+    if view_indices != {i for i, value in enumerate(params) if value == 'xbytesview'}:
+        raise ValueError(f'BSON byte view annotation mismatch for {inputs}')
+    if (result == 'bytes') != ('@c_result("bytes_view")' in attributes):
+        raise ValueError(f'BSON byte result annotation mismatch for {result}')
     if '@c_sync_callback(2,-1,0,"first","mongodb_binding_abi.h")' in attributes:
         assert params == ['void*', 'void*', 'XlBsonRead']
         params.append('void*')
@@ -84,6 +89,9 @@ def main():
             raise ValueError('Incomplete BSON vector subtype, header or error constants')
         for key, value in vector_constants.items():
             assertions.append(f'_Static_assert({key} == {value}, "{key}");')
+    # Compile a second time without the SDK. Its transitive declarations
+    # must not hide a missing prototype in the header shipped to xlang.
+    standalone = ['#include "mongodb_binding_abi.h"']
     checked = set()
     direct = set()
     for name, attributes, params, result in DECL.findall(source):
@@ -99,7 +107,10 @@ def main():
         if not hasattr(library, name):
             raise ValueError(f'Missing exported function {name}')
         expected = signature(attributes, params, result)
-        assertions.append(f'_Static_assert(__builtin_types_compatible_p(__typeof__(&{name}), {expected}), "{name}");')
+        assertion = f'_Static_assert(__builtin_types_compatible_p(__typeof__(&{name}), {expected}), "{name}");'
+        assertions.append(assertion)
+        if '@header("mongodb_binding_abi.h")' in attributes:
+            standalone.append(assertion)
     if not checked or checked != set(re.findall(r'^extern "(\w+)" .*?func ', source, re.M)):
         raise ValueError('Incomplete native signature inventory')
     policies = dict(re.findall(r'^export const int (MONGOC_\w+) = (-?\d+)$', source, re.M))
@@ -130,17 +141,27 @@ def main():
     if os.name == 'nt':
         cmd.insert(1, '-DXL_SERVICE_BUILD_DLL')
     subprocess.run(cmd, input='\n'.join(assertions) + '\n', text=True, check=True)
-    report = dict(platform=metadata['native']['platform'], sdk_catalog_sha256=sha(args.catalog),
+    subprocess.run(['gcc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-fsyntax-only',
+                    '-I', package / 'include', '-isystem', args.runtime_include, '-x', 'c', '-'],
+                   input='\n'.join(standalone) + '\n', text=True, check=True)
+    report = dict(standaloneHeaderSignatures=len(standalone) - 1, platform=metadata['native']['platform'], sdk_catalog_sha256=sha(args.catalog),
                   catalog_function_names=len(names), direct=sorted(direct), bridge=sorted(checked - direct),
                   bson_type_constants=len(values), checked_signatures=len(checked),
                   native_sha256={p.name: sha(p) for p in sorted(native.iterdir())})
     sources = metadata['artifact']['xlSources']
-    if vectors or 'src/bulk.xl' in sources or 'src/policy.xl' in sources:
+    if vectors or 'src/bulk.xl' in sources or 'src/policy.xl' in sources or 'xl_bson_overwrite_binary' in checked:
         # Cross-check the catalog with the actual DLL/ELF imports, including
         # the setters expanded by the model option macros in the bridge.
         command = ['objdump', '-p'] if os.name == 'nt' else ['nm', '-D', '--undefined-only']
         symbols = subprocess.check_output([*command, native / metadata['native']['loadName']])
         driver = set(re.findall(r'\bmongoc_\w+', symbols.decode('utf-8', 'replace')))
+    if 'xl_bson_overwrite_binary' in checked:
+        header = sdk / 'bson-2.5.10/bson/bson-iter.h'
+        edits = set(re.findall(r'\b(bson_iter_overwrite_\w+)\(', header.read_text(encoding='utf-8')))
+        imports = set(re.findall(r'\bbson_iter_overwrite_\w+', symbols.decode('utf-8', 'replace')))
+        if len(edits) != 9 or not edits <= (imports | direct) or not edits <= names:
+            raise ValueError(f'Incomplete BSON overwrite coverage: {sorted(edits - imports - direct)}')
+        report['overwriteFunctions'] = sorted(edits)
     if vectors:
         # Separate the SDK's inline accessors from shared library exports.
         vector_header = sdk / 'bson-2.5.10/bson/bson-vector.h'

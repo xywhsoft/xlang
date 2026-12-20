@@ -220,6 +220,10 @@ def main():
             cases.update({'examples/order_balance.xl': 'R-17 remaining 8',
                           'test/nested_fields.xl': 'MongoDB nested fields ok',
                           'test/field_search.xl': 'MongoDB search boundaries ok'})
+        if 'test/overwrite.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/reprice_order.xl': 'Original 12.50, offer 10.75',
+                          'test/overwrite.xl': 'MongoDB fixed-width edits ok',
+                          'test/overwrite_errors.xl': 'MongoDB edit rollback ok'})
         if 'test/user_inputs.xl' in metadata['coverage']['tests']:
             cases['test/user_inputs.xl'] = 'MongoDB user input checks ok'
             if os.environ.get('XLANG_MONGODB_DISPOSABLE_USERS') == '1':

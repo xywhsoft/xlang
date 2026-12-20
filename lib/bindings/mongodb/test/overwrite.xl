@@ -1,0 +1,86 @@
+import mongodb
+
+func editValues()
+    auto doc = mongodb.Document()
+    doc.appendInt32("id", 1)
+    doc.appendInt32("id", 2)
+    doc.appendInt64("long", 3)
+    doc.appendDouble("ratio", 0.5)
+    doc.appendBool("active", false)
+    doc.appendDateTime("date", 123)
+    doc.appendTimestamp("ts", 4, 5)
+    doc.appendObjectId("ref", "00112233445566778899aabb")
+    doc.appendDecimal128("amount", "1.00")
+    doc.appendBinary("bin", b"abc", 128)
+    doc.appendBinary("legacy", b"old", 2)
+    doc.appendBinary("empty", b"")
+    auto it = doc.fields()
+    auto original = it.snapshot()
+    assert original.equal(doc)
+    doc.close()
+    assert it.nextKey("id") and it.nextKey("id")
+    auto fork = it.fork()
+    int offset = it.offset()
+    it.overwriteInt32(-7)
+    assert it.offset() == offset and it.asInt32() == -7 and fork.asInt32() == 2
+    auto partial = it.snapshot()
+    assert it.next()
+    it.overwriteInt64(-9007199254740993)
+    assert it.asInt64() == -9007199254740993 and it.next()
+    it.overwriteDouble(-2.25)
+    assert it.asDouble() == -2.25 and it.next()
+    it.overwriteBool(true)
+    assert it.asBool() and it.next()
+    it.overwriteDateTime(-1234567890123)
+    assert it.asDateTime() == -1234567890123 and it.next()
+    it.overwriteTimestamp(4294967295, 17)
+    auto seconds, increment = it.asTimestamp()
+    assert seconds == 4294967295 and increment == 17 and it.next()
+    it.overwriteObjectId("FFEEDDCCBBAA998877665544")
+    assert it.asObjectId() == "ffeeddccbbaa998877665544" and it.next()
+    it.overwriteDecimal128("123456789012345678901234567890.12")
+    assert it.asDecimal128() == "123456789012345678901234567890.12" and it.next()
+    it.overwriteBinary(b"A\0C", 128)
+    assert it.asBinary() == b"A\0C" and it.next()
+    it.overwriteBinary(b"\0xy", 2)
+    assert it.asBinary() == b"\0xy" and it.next()
+    it.overwriteBinary(b"")
+    assert it.asBinary().length == 0 and not it.next()
+    auto result = it.snapshot()
+    it.close()
+    assert result.toBytes().length == original.toBytes().length
+    assert result.requireField("id").asInt32() == 1
+    assert result.requireField("bin").asBinary() == b"A\0C"
+    assert partial.requireField("bin").asBinary() == b"abc"
+    assert result.requireField("legacy").asBinary() == b"\0xy"
+    assert fork.snapshot().equal(original)
+end
+
+func editNested()
+    auto source = mongodb.Document("{\"lines\":[{\"count\":2,\"stock\":3}]}")
+    auto value = source.findDescendant("lines.0.count")
+    if value == null then throw ValueError "Missing count" end
+    auto branch = value.fork()
+    value.overwriteInt32(9)
+    branch.overwriteInt32(11)
+    auto order = value.snapshot()
+    assert branch.snapshot().requireField("count").asInt32() == 11
+    assert source.requireField("lines").children().next()
+    auto updated = order.findDescendant("lines.0.count")
+    auto unchanged = source.findDescendant("lines.0.count")
+    if updated == null or unchanged == null then throw ValueError "Missing count" end
+    assert updated.asInt32() == 9 and unchanged.asInt32() == 2
+    auto row = source.findDescendant("lines.0")
+    if row == null then throw ValueError "Missing line" end
+    auto values = row.children()
+    assert values.nextKey("stock")
+    values.overwriteInt32(4)
+    assert values.snapshot().requireField("stock").asInt32() == 4
+    assert row.asDocument().requireField("stock").asInt32() == 3
+end
+
+func main(...)
+    editValues()
+    editNested()
+    println("MongoDB fixed-width edits ok")
+end
