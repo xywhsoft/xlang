@@ -8,6 +8,8 @@ export class Page
     int height = 0
     private int queryWorld = 0
     private PageRoutes routes
+    private xcdp.CdpWatch? dialogs = null
+    private bool touch = false
     RunScope scope = RunScope()
     FrameSessions frames = FrameSessions()
 
@@ -62,6 +64,53 @@ export class Page
     async func unrouteAll()
         self.requireOpen()
         await self.routes.clear()
+    end
+
+    func onDialog(func(Dialog) decide)
+        self.requireOpen()
+        self.clearDialogHandler()
+        auto handler = DialogHandler(self.session, decide)
+        self.dialogs = self.session.on("Page.javascriptDialogOpening", handler.opened)
+    end
+
+    func clearDialogHandler()
+        auto watch = self.dialogs
+        if watch != null then watch.cancel() end
+        self.dialogs = null
+    end
+
+    async func setOffline(bool offline, int timeoutMs = -1)
+        self.requireOpen()
+        self.scope.record("setOffline")
+        var result = await self.session.send("Network.emulateNetworkConditions",
+            {"offline":offline,"latency":0,"downloadThroughput":-1,"uploadThroughput":-1},
+            self.scope.remaining(timeoutMs, self.scope.actionMs))
+    end
+
+    async func setTouchEnabled(bool enabled, int timeoutMs = -1)
+        self.requireOpen()
+        self.scope.record("setTouchEnabled")
+        var result = await self.session.send("Emulation.setTouchEmulationEnabled",
+            {"enabled":enabled}, self.scope.remaining(timeoutMs, self.scope.actionMs))
+        self.touch = enabled
+    end
+
+    async func tapAt(int x, int y, int timeoutMs = -1)
+        self.requireOpen()
+        if not self.touch then throw ValueError "enable touch before tapping" end
+        if x < 0 or y < 0 or x >= self.width or y >= self.height then throw ValueError "point outside viewport" end
+        int budget = self.scope.remaining(timeoutMs, self.scope.actionMs)
+        int deadline = int(time.monotonic()) + budget
+        self.scope.record("tapAt")
+        try
+            var start = await self.session.send("Input.dispatchTouchEvent",
+                {"type":"touchStart","touchPoints":[{"x":x,"y":y}]}, budget)
+            int remaining = deadline - int(time.monotonic())
+            var finish = await self.session.send("Input.dispatchTouchEvent",
+                {"type":"touchEnd","touchPoints":[]}, remaining > 0 ? remaining : 100)
+        catch error
+            throw IOError "ActionOutcomeUnknown: " + error.message
+        end
     end
 
     async func initialize(int width, int height, int deadline)
@@ -308,6 +357,7 @@ export class Page
     func release()
         if self.closed then return end
         self.closed = true
+        self.clearDialogHandler()
         self.frames.release()
         self.session.connection.releaseSession(self.session.id)
     end

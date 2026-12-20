@@ -1,0 +1,121 @@
+import xcdp
+
+// File data is supplied explicitly by the test. The browser never receives
+// a host path, and the trace only records the locator operation.
+export class WebFile
+    string name
+    bytes content
+    string mimeType
+
+    create(string name, bytes content, string mimeType = "application/octet-stream")
+        self.name = name
+        self.content = content
+        self.mimeType = mimeType
+    end
+end
+
+func filePayload(array<WebFile> files) as var
+    if files.length > 64 then throw ValueError "at most 64 test files" end
+    int total = 0
+    var payload = []
+    for item in files
+        bool invalid = item.name == "" or item.name == "." or item.name == ".."
+        if invalid or string.contains(item.name, "/") or string.contains(item.name, "\\") or string.contains(item.name, "\0") then
+            throw ValueError "expected a file name without a directory"
+        end
+        total += item.content.length
+        if total > 8388608 then throw ValueError "test files exceed 8 MiB" end
+        var entry = {"name":item.name, "type":item.mimeType, "data":codec.base64Encode(item.content)}
+        payload.append(entry)
+    end
+    return payload
+end
+
+// A synchronous decision avoids deadlocking the command that opened the dialog.
+export class Dialog
+    string kind
+    string message
+    string defaultPrompt
+    private var decision = null
+
+    create(var params)
+        self.kind = string(params["type"])
+        self.message = string(params["message"])
+        self.defaultPrompt = params["defaultPrompt"] == null ? "" : string(params["defaultPrompt"])
+    end
+
+    func accept(string text = "")
+        if self.decision != null then throw RuntimeError "dialog already handled" end
+        self.decision = {"accept":true}
+        if self.kind == "prompt" then self.decision["promptText"] = text end
+    end
+
+    func dismiss()
+        if self.decision != null then throw RuntimeError "dialog already handled" end
+        self.decision = {"accept":false}
+    end
+
+    func arguments() as var
+        if self.decision == null then throw RuntimeError "dialog has no decision" end
+        return self.decision
+    end
+end
+
+class DialogHandler
+    private xcdp.CdpSession session
+    private func(Dialog) decide
+
+    create(xcdp.CdpSession session, func(Dialog) decide)
+        self.session = session
+        self.decide = decide
+    end
+
+    async func opened(xcdp.CdpEvent event)
+        auto dialog = Dialog(event.params)
+        var options = null
+        try
+            self.decide(dialog)
+            options = dialog.arguments()
+        catch error
+            var dismissed = await self.session.send("Page.handleJavaScriptDialog", {"accept":false})
+            throw RuntimeError "DialogHandlerError: " + error.message
+        end
+        var done = await self.session.send("Page.handleJavaScriptDialog", options)
+    end
+end
+
+// Never resend a press or release after losing its acknowledgement.
+async func pointerDrag(Page page, var start, var finish, int steps, int deadline)
+    int x = int(start["x"])
+    int y = int(start["y"])
+    int dx = int(finish["x"]) - x
+    int dy = int(finish["y"]) - y
+    var moved = await page.session.send("Input.dispatchMouseEvent",
+        {"type":"mouseMoved","x":x,"y":y}, timeLeft(deadline))
+    bool held = false
+    try
+        var down = await page.session.send("Input.dispatchMouseEvent",
+            {"type":"mousePressed","button":"left","buttons":1,"clickCount":1,"x":x,"y":y}, timeLeft(deadline))
+        held = true
+        for i in range(steps)
+            int tx = x + int(dx * (i+1) / steps)
+            int ty = y + int(dy * (i+1) / steps)
+            var move = await page.session.send("Input.dispatchMouseEvent",
+                {"type":"mouseMoved","button":"left","buttons":1,"x":tx,"y":ty}, timeLeft(deadline))
+        end
+        int remaining = timeLeft(deadline)
+        held = false
+        var up = await page.session.send("Input.dispatchMouseEvent",
+            {"type":"mouseReleased","button":"left","buttons":0,"clickCount":1,"x":x+dx,"y":y+dy}, remaining)
+    catch error
+        if held then
+            try
+                var released = await page.session.send("Input.dispatchMouseEvent",
+                    {"type":"mouseReleased","button":"left","buttons":0,"x":x,"y":y}, 500)
+            catch ignored
+                // Preserve the first error even if the browser disconnected.
+            end
+        end
+        throw IOError "ActionOutcomeUnknown: " + error.message
+    end
+end

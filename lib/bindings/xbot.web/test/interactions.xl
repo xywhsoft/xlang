@@ -1,0 +1,130 @@
+from xbot.web import Browser, BrowserContext, Page, Dialog, WebFile, expect
+
+func decide(Dialog dialog)
+    if dialog.kind == "prompt" and dialog.message == "名称" and dialog.defaultPrompt == "old" then
+        dialog.accept("测试")
+    else
+        dialog.dismiss()
+    end
+end
+
+func missingDecision(Dialog dialog)
+end
+
+async func checkDialogs(Page page)
+    page.onDialog(decide)
+    assert (await page.evaluate("prompt('名称','old')")) == "测试"
+    assert (await page.evaluate("confirm('cancel')")) == false
+    page.onDialog(missingDecision)
+    bool failed = false
+    try
+        var ignored = await page.evaluate("alert('unhandled')")
+    catch error
+        failed = string.contains(error.message, "DialogHandlerError")
+    end
+    assert failed
+    page.clearDialogHandler()
+    assert (await page.evaluate("6 * 7")) == 42
+end
+
+async func checkFiles(Page page)
+    auto input = page.locator("#files")
+    auto textFile = WebFile("文档.txt", encoding.encodeUtf8("第一行"), "text/plain")
+    auto rawFile = WebFile("raw.bin", codec.base64Decode("AP8="))
+    await input.setInputFiles([textFile, rawFile])
+    assert (await page.evaluate("files.files[0].name")) == "文档.txt"
+    assert (await page.evaluate("files.files[0].text()")) == "第一行"
+    assert (await page.evaluate("files.files[1].arrayBuffer().then(b=>new Uint8Array(b).join(','))")) == "0,255"
+    assert (await page.evaluate("events.join(',')")) == "input,change"
+    bool failed = false
+    try
+        await page.locator("#single").setInputFiles([textFile, rawFile])
+    catch error
+        failed = string.contains(error.message, "single file")
+    end
+    assert failed
+    assert (await page.evaluate("single.files.length")) == 0
+    array<WebFile> empty = array[]
+    await input.setInputFiles(empty)
+    assert (await page.evaluate("files.files.length")) == 0
+end
+
+async func checkInput(Page page)
+    auto button = page.locator("#tap")
+    await page.setTouchEnabled(true)
+    await button.tap()
+    await expect(button).toHaveText("touched")
+    await page.setTouchEnabled(false)
+    bool blocked = false
+    try
+        await button.tap()
+    catch error
+        blocked = string.contains(error.message, "enable touch")
+    end
+    assert blocked
+    auto source = page.locator("#source")
+    await source.dragTo(page.locator("#target"), 8)
+    await expect(page.locator("#target")).toHaveText("dropped")
+    assert (await page.evaluate("presses")) == 1
+end
+
+async func checkDownload(BrowserContext context, Page page)
+    string folder = dir.temp("", "xbot-download-", "")
+    assert folder != "" and dir.exists(folder)
+    try
+        auto first = await context.watchDownload(page, folder)
+        await first.cancel()
+        await first.cancel()
+        auto download = await context.watchDownload(page, folder)
+        var link = await page.evaluate("document.body.insertAdjacentHTML('beforeend','<a id=receipt download=receipt.txt href=data:text/plain,order-42>Get</a>')")
+        await page.locator("#receipt").click()
+        auto saved = await download.wait()
+        assert saved.suggestedFilename == "receipt.txt"
+        assert file.readText(saved.filePath) == "order-42"
+        assert not download.active
+        println("download ok")
+    finally
+        dir.clean(folder)
+        dir.delete(folder)
+    end
+end
+
+async func verify()
+    auto browser = await Browser.launch(env.get("XCDP_BROWSER") ?? "")
+    try
+        auto context = await browser.newContext()
+        auto page = await context.newPage(800, 600)
+        await page.goto((env.get("XBOT_WEB_ORIGIN") ?? "") + "/")
+        string probe = "fetch('/?probe', {cache:'no-store'}).then(r=>r.ok,()=>false)"
+        await page.setOffline(true)
+        assert (await page.evaluate(probe)) == false
+        await page.setOffline(false)
+        assert (await page.evaluate(probe)) == true
+        println("offline recovery ok")
+        await checkDownload(context, page)
+        string html = `<!doctype html><meta charset="utf-8">
+        <style>button {margin:20px; width:150px; height:60px}</style>
+        <button id="tap" ontouchstart="this.textContent='touched'">tap</button>
+        <button id="source" onmousedown="presses++">source</button>
+        <button id="target" onmousemove="if (event.buttons===1) moving=true"
+            onmouseup="if (moving) this.textContent='dropped'">target</button>
+        <input hidden id="files" type="file" multiple oninput="events.push('input')" onchange="events.push('change')">
+        <input hidden id="single" type="file">
+        <script>let presses=0, moving=false, events=[];</script>`
+        await page.goto("data:text/html;base64," + codec.base64Encode(encoding.encodeUtf8(html)))
+        await checkFiles(page)
+        println("file inputs ok")
+        await checkInput(page)
+        println("touch and pointer drag ok")
+        await checkDialogs(page)
+        println("dialogs and error recovery ok")
+    finally
+        await browser.close()
+    end
+end
+
+auto operation = verify()
+if not operation.wait() then
+    println(operation.error())
+    throw RuntimeError "interactions failed"
+end

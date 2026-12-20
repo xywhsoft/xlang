@@ -104,6 +104,20 @@ func queryFunction() as string
                 if (op === 'text') return {value:el.textContent};
                 if (op === 'value') return {value:el.value};
                 if (op === 'attribute') return {value:el.getAttribute(expected)};
+                if (op === 'files' && enabled) {
+                    if (el.localName !== 'input' || el.type !== 'file' || el.webkitdirectory)
+                        return {error:'expected a file input without directory selection'};
+                    if (!el.multiple && expected.length>1) return {error:'expected a single file'};
+                    const transfer = new DataTransfer();
+                    for (const item of expected) {
+                        const bytes = Uint8Array.from(atob(item.data), c => c.charCodeAt(0));
+                        transfer.items.add(new File([bytes],item.name,{type:item.type}));
+                    }
+                    el.files = transfer.files;
+                    el.dispatchEvent(new Event('input',{bubbles:true,composed:true}));
+                    el.dispatchEvent(new Event('change',{bubbles:true}));
+                    return {value:true};
+                }
                 if (op === 'disabled' && !enabled) return {value:true};
                 if (op === 'contains' && normal(el.textContent).includes(normal(expected))) return {value:true};
                 if (op === 'visible' && shown || op === 'enabled' && enabled) return {value:true};
@@ -152,8 +166,8 @@ func queryFunction() as string
                         }
                         return {editable:el.isContentEditable};
                     }
-                } else if (op === 'click' || op === 'toggle' || op === 'hover') {
-                    el.scrollIntoView({block:'center', inline:'center', behavior:'instant'});
+                } else if (['click','toggle','hover','dragSource','dragTarget'].includes(op)) {
+                    if (!op.startsWith('drag')) el.scrollIntoView({block:'center', inline:'center', behavior:'instant'});
                     await raf();
                     const before = el.getBoundingClientRect();
                     await raf();

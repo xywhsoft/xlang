@@ -1,0 +1,97 @@
+import xcdp
+
+export class Download
+    string suggestedFilename
+    string filePath
+
+    create(string suggestedFilename, string filePath)
+        self.suggestedFilename = suggestedFilename
+        self.filePath = filePath
+    end
+end
+
+// Download events are browser-wide. Allow writes only for this test context,
+// match the initiating frame first, and then follow exactly one download GUID.
+export class DownloadWatch
+    private xcdp.CdpConnection client
+    private string contextId
+    private Page page
+    private string folder
+    private string frameId = ""
+    private xcdp.CdpWatch begins
+    private xcdp.CdpWatch updates
+    bool active = true
+
+    create(string contextId, Page page, string folder)
+        self.contextId = contextId
+        self.page = page
+        self.folder = folder
+        self.client = page.session.connection
+        self.begins = self.client.watch("Browser.downloadWillBegin")
+        self.updates = self.client.watch("Browser.downloadProgress")
+    end
+
+    async func start()
+        var tree = await self.page.session.send("Page.getFrameTree")
+        self.frameId = string(tree["frameTree"]["frame"]["id"])
+        var enabled = await self.client.send("Browser.setDownloadBehavior", {
+            "behavior":"allowAndName","browserContextId":self.contextId,
+            "downloadPath":self.folder,"eventsEnabled":true})
+    end
+
+    async func cancel()
+        if not self.active then return end
+        self.active = false
+        self.begins.cancel()
+        self.updates.cancel()
+        if not self.client.closed then
+            var reset = await self.client.send("Browser.setDownloadBehavior", {
+                "behavior":"default","browserContextId":self.contextId,"eventsEnabled":false})
+        end
+    end
+
+    private func localPath(string guid) as string
+        // Never use the server-controlled suggested name to construct paths.
+        if guid.length != 36 then throw IOError "invalid download identifier" end
+        for i in range(guid.length)
+            if not string.contains("0123456789abcdefABCDEF-", string.mid(guid, i, 1)) then
+                throw IOError "invalid download identifier"
+            end
+        end
+        return path.join(self.folder, guid)
+    end
+
+    private async func awaitCompletion(string guid, int deadline)
+        bool complete = false
+        while not complete
+            auto progress = await self.client.waitEventAsync(self.updates, timeLeft(deadline))
+            if progress.params["guid"] == guid then
+                if progress.params["state"] == "canceled" then throw IOError "download canceled" end
+                complete = progress.params["state"] == "completed"
+            end
+        end
+    end
+
+    async func wait(int timeoutMs = -1) as Download
+        if not self.active then throw RuntimeError "download watch closed" end
+        try
+            self.page.requireOpen()
+            int deadline = int(time.monotonic()) + self.page.scope.remaining(timeoutMs, 15000)
+            string guid = ""
+            string suggested = ""
+            while guid == ""
+                auto startEvent = await self.client.waitEventAsync(self.begins, timeLeft(deadline))
+                if startEvent.params["frameId"] == self.frameId then
+                    guid = string(startEvent.params["guid"])
+                    suggested = string(startEvent.params["suggestedFilename"])
+                end
+            end
+            string filename = self.localPath(guid)
+            await self.awaitCompletion(guid, deadline)
+            if not file.exists(filename) then throw IOError "download file unavailable" end
+            return Download(suggested, filename)
+        finally
+            await self.cancel()
+        end
+    end
+end

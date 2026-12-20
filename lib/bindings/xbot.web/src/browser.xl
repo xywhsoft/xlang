@@ -102,6 +102,7 @@ export class BrowserContext
     private ContextPages pages = ContextPages()
     private PopupSlot slot
     private PopupWatch? popup = null
+    private DownloadWatch? download = null
     RunScope scope = RunScope()
 
     create(xcdp.CdpConnection client, string id, PopupSlot slot)
@@ -116,6 +117,29 @@ export class BrowserContext
         var target = await self.client.send("Target.createTarget", {"url":"about:blank", "browserContextId":self.id}, "", timeLeft(deadline))
         string targetId = string(target["targetId"])
         return await self.pages.attach(self.client, self.scope, targetId, width, height, deadline)
+    end
+
+    async func watchDownload(Page page, string folder) as DownloadWatch
+        if self.closed then throw IOError "context closed" end
+        if not self.slot.owned then throw ValueError "downloads require a test-owned browser" end
+        page.requireOpen()
+        bool found = false
+        for candidate in self.pages.items
+            if candidate == page then found = true end
+        end
+        if not found then throw ValueError "download page belongs to a different context" end
+        if folder == "" or not dir.exists(folder) then throw ValueError "provide an existing test download folder" end
+        auto prior = self.download
+        if prior != null and prior.active then throw RuntimeError "another download watch is active" end
+        auto watch = DownloadWatch(self.id, page, path.abs(folder))
+        self.download = watch
+        try
+            await watch.start()
+            return watch
+        catch error
+            await watch.cancel()
+            throw IOError error.message
+        end
     end
 
     async func watchPopup(Page opener, string firstPath = "") as PopupWatch
@@ -143,6 +167,9 @@ export class BrowserContext
 
     async func close()
         if self.closed then return end
+        auto download = self.download
+        if download != null then await download.cancel() end
+        self.download = null
         auto popup = self.popup
         if popup != null then await popup.cancel() end
         self.popup = null

@@ -106,6 +106,26 @@ export class Locator
             {"type":"mouseMoved","x":pointInfo["x"],"y":pointInfo["y"]}, timeLeft(deadline))
     end
 
+    async func tap(int timeoutMs = -1)
+        int deadline = int(time.monotonic()) + self.page.scope.remaining(timeoutMs, self.page.scope.actionMs)
+        var pointInfo = await self.inspect("click", null, timeLeft(deadline))
+        await self.page.tapAt(int(pointInfo["x"]), int(pointInfo["y"]), timeLeft(deadline))
+    end
+
+    async func dragTo(Locator target, int steps = 12, int timeoutMs = -1)
+        if target.page != self.page then throw ValueError "drag requires the same page" end
+        if steps < 1 or steps > 256 then throw ValueError "drag steps must be between 1 and 256" end
+        int deadline = int(time.monotonic()) + self.page.scope.remaining(timeoutMs, self.page.scope.actionMs)
+        // Neither lookup may scroll the other endpoint out of the viewport.
+        var finish = await target.inspect("dragTarget", null, timeLeft(deadline))
+        var start = await self.inspect("dragSource", null, timeLeft(deadline))
+        await pointerDrag(self.page, start, finish, steps, deadline)
+    end
+
+    async func setInputFiles(array<WebFile> files, int timeoutMs = -1)
+        var applied = await self.inspect("files", filePayload(files), timeoutMs)
+    end
+
     async func focus(int timeoutMs = -1)
         var focused = await self.inspect("focus", null, timeoutMs)
     end

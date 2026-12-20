@@ -17,7 +17,16 @@ finally
 end
 ```
 
-## 本地安装
+## 使用 Windows SDK
+
+配套 Windows x64 SDK 已内置 `xbot.web`、`xcdp` 和 `xbot`。在 SDK 根目录运行下面的命令。请把浏览器路径改成已安装的 Chromium 系浏览器程序路径。无需设置 `XLANG_PACKAGE_PATH`。
+
+```powershell
+$env:XCDP_BROWSER = "C:\Program Files\Google\Chrome\Application\chrome.exe"
+.\xl.exe run .\extlibs\xbot.web\examples\device.xl
+```
+
+## 从本地归档安装
 
 在 Windows x64 仓库根目录设置 `XCDP_BROWSER`，执行 `python tools/check_xbot_packages.py --out build/web-packages`。指定一个新目录。脚本打包当前的 `xcdp`、`xbot.web` 与 `xbot`，在临时项目离线安装、锁定恢复并运行设备示例，成功后保留三个 `.xlpkg`。示例和测试保留在源码仓库中。
 
@@ -86,6 +95,42 @@ await expect(row).toContainText("Saved")
 ```
 
 每次操作都会从当前文档重新查找整条定位链。`filter(hasText)` 按折叠空白后的大小写敏感子串筛选已有元素。子查询可继续使用 `locator` 和各个 `getBy` 方法。支持 `focus()`、`press(13)`（虚拟键码）、`clear()`、`selectOption("value")`、可空的 `getAttribute`，以及 `toBeDisabled` 和 `toContainText`。下拉框按值选择一个启用的选项并派发 input、change 事件。`python tools/check_xbot_web.py --case controls` 验证父节点重绘后的范围、同名按钮、焦点、按键、选择和嵌套 Shadow DOM 查询。
+
+## 触摸、鼠标拖动与文件选择
+
+```xlang
+from xbot.web import WebFile
+
+await page.setTouchEnabled(true)
+await page.getByRole("button", "继续").tap()
+await page.setTouchEnabled(false)
+await page.locator("#source").dragTo(page.locator("#target"), 12)
+auto note = WebFile("说明.txt", encoding.encodeUtf8("测试内容"), "text/plain")
+await page.locator("input[type=file]").setInputFiles([note])
+```
+
+`tap` 使用 CDP 单点触控。鼠标拖动按住左键并分步移动，适用于监听指针或鼠标事件的控件。起止元素须在同一页面中同时可见且未被遮挡，步数范围为 1 到 256。此操作不构造 HTML5 拖放数据。
+
+文件选择可以定位隐藏控件。每次最多 64 个内存文件，内容合计最多 8 MiB。传入空的 `array<WebFile>` 清空选择。实现通过隔离脚本设置文件列表并派发合成的 input 和 change 事件。它不打开系统文件对话框，不支持目录选择。选择后由页面自行提交表单。
+
+## 网页对话框、离线和下载
+
+在触发操作前用 `page.onDialog(handler)` 注册同步处理函数。参数类型是 `Dialog`，可读取 `kind`、`message` 和 `defaultPrompt`，调用一次 `accept()`、`accept("填写内容")` 或 `dismiss()`。重复注册会替换原处理函数。处理失败或没有给出决定时自动关闭对话框并报告错误。用 `page.clearDialogHandler()` 解除注册。
+
+`await page.setOffline(true)` 为当前页面模拟断网。用 `await page.setOffline(false)` 恢复，建议在 `finally` 中执行。系统网络设置保持原样。
+
+```xlang
+auto watch = await context.watchDownload(page, folder)
+try
+    await page.locator("#export").click()
+    auto download = await watch.wait(15000)
+    println(download.suggestedFilename, download.filePath)
+finally
+    await watch.cancel()
+end
+```
+
+仅在 `Browser.launch` 创建的测试实例中使用下载。传入已存在的专用测试目录。监听期间该上下文的下载都会写入此目录，等待操作只跟踪指定页主框架发起的首个下载。同一上下文仅能有一个活动监听。文件按浏览器分配的 GUID 保存。建议文件名只用于展示。等待退出或取消监听会恢复默认行为，已开始的下载可能继续，保留的文件由调用方管理。
 
 ## 嵌套框架
 
@@ -256,4 +301,4 @@ end
 
 从仓库根目录执行 `python tools/check_xbot_web.py`。可用 `--browser` 指定浏览器，`--ocr` 额外验证已配置模型的内存 OCR，`--jit-only` 只检查和直接运行。测试使用本机临时浏览器和内联页面。运行单个示例时设置 `XLANG_PACKAGE_PATH` 为仓库 `lib/bindings` 的绝对路径，`XCDP_BROWSER` 为浏览器可执行文件绝对路径，运行 `release/win_x64/xl.exe run lib/bindings/xbot.web/examples/device.xl`。
 
-当前为开发候选，完整目标与未完成的验收项见[设计文档](../../../docs/xbot-web-design.md)。
+在仓库中运行 `python tools/check_xbot_web.py --sdk --case interactions` 验证已安装版本。用 `--case device` 验证统一设备，或用 `python tools/check_xbot_ide.py --sdk` 验证购物车 IDE 测试任务。运行库无需 Node.js 或 Playwright。

@@ -141,11 +141,12 @@ def main():
     parser.add_argument("--browser", type=Path)
     parser.add_argument("--xl", type=Path, default=XL)
     parser.add_argument("--jit-only", action="store_true")
+    parser.add_argument("--sdk", action="store_true", help="test installed packages without a source search path")
     parser.add_argument("--ocr", action="store_true")
     parser.add_argument("--headed", action="store_true", help="exercise the launch probe with a visible window")
     parser.add_argument("--repeat", type=int, default=2, help="cart or context iterations, no retries")
     defaults = ["disconnect", "browser", "device", "locators", "network", "lifecycle", "routing",
-                "frames", "popup", "visual", "controls", "crash"]
+                "frames", "popup", "visual", "controls", "interactions", "crash"]
     parser.add_argument("--case", choices=defaults + ["ocr"])
     options = parser.parse_args()
     if options.headed and options.case not in (None, "browser"):
@@ -164,6 +165,8 @@ def main():
                    XCDP_BROWSER=str(browser.resolve()) if browser else "", TEMP=str(work), TMP=str(work),
                    TMPDIR=str(work), XBOT_WEB_REPEAT=str(options.repeat),
                    XBOT_WEB_HEADED="1" if options.headed else "0")
+        if options.sdk:
+            env.pop("XLANG_PACKAGE_PATH", None)
 
         def run(*args):
             print("+", *args, flush=True)
@@ -175,8 +178,8 @@ def main():
                 with test_site(0) as origin, test_browser(browser, profile) as (child, port):
                     local = dict(env, XBOT_WEB_ORIGIN=origin, XCDP_TEST_PORT=port, XCDP_TEST_OWNED="yes")
                     subprocess.run(args, cwd=ROOT, env=local, check=True, timeout=180 + 20 * options.repeat)
-            elif case in ("network", "routing", "frames", "popup") and executes:
-                with test_site({"network": options.repeat, "routing": 1, "frames": 0, "popup": 1}[case]) as origin:
+            elif case in ("network", "routing", "frames", "popup", "interactions") and executes:
+                with test_site({"network": options.repeat, "routing": 1, "frames": 0, "popup": 1, "interactions": 0}[case]) as origin:
                     subprocess.run(args, cwd=ROOT, env=dict(env, XBOT_WEB_ORIGIN=origin),
                                    check=True, timeout=180 + 10 * options.repeat)
             else:
@@ -187,6 +190,11 @@ def main():
 
         for case in cases:
             source = BINDINGS / f"xbot.web/test/{case}.xl"
+            if options.sdk:
+                # Keep the test outside the source package and its parent search paths.
+                target = work / source.name
+                target.write_bytes(source.read_bytes())
+                source = target
             run(options.xl, "check", source)
             run(options.xl, "run", source)
             if not options.jit_only:
