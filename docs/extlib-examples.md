@@ -7,7 +7,7 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'build/ext15/joint19win26/extlibs').Path
+$packages = (Resolve-Path 'build/ext15/joint19win27/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
@@ -145,8 +145,11 @@ python "$packages/rabbitmq/test/update_peer.py" worker $xl run "$packages/rabbit
 | ImGui 2.12.0 | [拣货班次](../lib/bindings/imgui/examples/dispatch_board.xl) | 需要 GLFW 和 OpenGL 3.3。设置 XLANG_IMGUI_DEMO=1 后将包裹拖至目标班次，悬停时预览，松开后确认分配。默认检查隐藏窗口的渲染。 |
 | GLAD 2.7.0 | [纹理预算](../lib/bindings/glad/examples/texture_budget.xl) | 需要可创建 OpenGL 上下文的桌面。在隐藏窗口中比较两种纹理，设 `XLANG_GLAD_REPORT=1` 输出驱动选择的存储字节数。 |
 | GLAD 2.7.0 | [货架占用图](../lib/bindings/glad/examples/shelf_map.xl) | 在工作线程生成图像，在创建窗口的线程上传纹理。需要支持 OpenGL 的桌面，核对 256 格中有 136 格已占用。 |
-| Sciter 2.24.0 | [订单图标集](../lib/bindings/sciter/examples/icon_catalog.xl) | 设置 `XLANG_SCITER_ENGINES` 为包内 `sciter/resources` 的绝对路径。可用 `XLANG_SCITER_ICONS` 指定新的 PNG 输出文件。 |
-| Sciter 2.24.0 | [库存页面](../lib/bindings/sciter/examples/stock_bundle.xl) | 将 `XLANG_SCITER_WINDOW_FIXTURES` 指向包内 `test/fixtures`，设置引擎目录，读取归档，关闭后再显示页面。 |
+| Sciter 2.27.0 | [订单图标集](../lib/bindings/sciter/examples/icon_catalog.xl) | 设置 `XLANG_SCITER_ENGINES` 为包内 `sciter/resources` 的绝对路径。可用 `XLANG_SCITER_ICONS` 指定新的 PNG 输出文件。 |
+| Sciter 2.27.0 | [库存页面](../lib/bindings/sciter/examples/stock_bundle.xl) | 将 `XLANG_SCITER_WINDOW_FIXTURES` 指向包内 `test/fixtures`，设置引擎目录，读取归档，关闭后再显示页面。 |
+| Sciter 2.27.0 | [配送表单](../lib/bindings/sciter/examples/dispatch_form.xl) | 恢复草稿并读取控件当前值，输出 Dispatch route NW-08。 |
+| Sciter 2.27.0 | [配送队列](../lib/bindings/sciter/examples/shipping_queue.xl) | 按优先级排列配送方式，保留表头和合计，输出 Priority queue Air Rail Road。 |
+| Sciter 2.27.0 | [库存选择](../lib/bindings/sciter/examples/stock_selection.xl) | 在值列表中保存选中的行，恢复元素并显示商品编号 P-42。 |
 | 独立 WebView 2.10.0 | [交接班](../lib/bindings/webview/examples/shift_handover.xl) | 需要配套浏览器后端。在同一页面重新绑定处理函数，完成后自动退出并报告第 17 批共 84 件。 |
 | 独立 WebView 2.10.0 | [拣货单](../lib/bindings/webview/examples/pick_list.xl) | 使用系统浏览器后端，核对两条逆序回复。笔已预留 3 支，笔记本缺 2 本。 |
 
