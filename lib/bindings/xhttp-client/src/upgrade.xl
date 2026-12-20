@@ -1,3 +1,5 @@
+import xhttp
+
 extern "xl6XhttpUpgradeSlotDrop" @header("xlang_http_upgrade.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpUpgradeSlot(HttpUpgradeSlot slot)
 extern "xl6XhttpUpgradeAbortTcp" @header("xlang_http_upgrade.h") @no_raise @nonblocking @c_result("local_drop") func _rollbackHttpUpgradeTcp(HttpUpgradeTcp stream)
 extern "xl6XhttpUpgradeAbortTls" @header("xlang_http_upgrade.h") @no_raise @nonblocking @c_result("local_drop") func _rollbackHttpUpgradeTls(HttpUpgradeTls stream)
@@ -8,6 +10,8 @@ extern "xl6XhttpUpgradeBytesDrop" @header("xlang_http_upgrade.h") @no_raise @non
 export extern "XL6XhttpUpgradeSlot*" class HttpUpgradeSlot @header("xlang_http_upgrade.h") @lifetime("owned") @policy("xl6XhttpUpgradeSlotPolicy")
     native point handle
     static extern "xl6XhttpUpgradeSlotOpen" @no_raise @c_result("owned_view") @factory(0,0,_dropHttpUpgradeSlot) func open() as HttpUpgradeSlot
+    extern "xl6XhttpStreamCallTcp" @header("xlang_http_stream_call.h") @no_raise @c_const(1) @c_ref(1) @c_ref(2) @c_pack(4,"XL6XhttpStreamHandlers",3,2) @c_pack_callback_group(4,"Data",5) @c_pack_field(4,"Done",3,"owned_callback") @c_pack_field(4,"Progress",4,"owned_callback") @c_owned_callback(3,-1,"XL6XhttpCallbackOwner",0) @c_owned_callback(4,-1,"XL6XhttpCallbackOwner",0) @c_result("owned_view") @factory(6,0,_rollbackHttp1Call) func startTcp(xhttp.HttpRequest request, Http1CallConfig config, xhttp.Http1ExchangeConfig exchange, Http1Done done, Http1Progress? progress=null) as Http1Call
+    extern "xl6XhttpStreamCallTls" @header("xlang_http_stream_call.h") @no_raise @c_const(1) @c_ref(1) @c_ref(2) @c_pack(4,"XL6XhttpStreamHandlers",3,2) @c_pack_callback_group(4,"Data",5) @c_pack_field(4,"Done",3,"owned_callback") @c_pack_field(4,"Progress",4,"owned_callback") @c_owned_callback(3,-1,"XL6XhttpCallbackOwner",0) @c_owned_callback(4,-1,"XL6XhttpCallbackOwner",0) @c_result("owned_view") @factory(6,0,_rollbackHttp1Call) func startTls(xhttp.HttpRequest request, Http1CallConfig config, xhttp.Http1ExchangeConfig exchange, Http1Done done, Http1Progress? progress=null) as Http1Call
     extern "xl6XhttpUpgradeSlotTakeTcp" @no_raise @c_result("owned_view") @factory(1,0,_rollbackHttpUpgradeTcp) func takeTcp() as HttpUpgradeTcp?
     extern "xl6XhttpUpgradeSlotTakeTls" @no_raise @c_result("owned_view") @factory(1,0,_rollbackHttpUpgradeTls) func takeTls() as HttpUpgradeTls?
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()

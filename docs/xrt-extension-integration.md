@@ -151,7 +151,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-[XHTTP-Policy 补齐策略和缓存接口后](#2026-12-20-xhttp-policy-策略和只读缓存)，25 个源码包共有 659 个范例、993 个测试、167 个性能测试和 171 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
+[XHTTP-Client 补齐客户端接口后](#2026-12-20-xhttp-client-资源借用和流调用)，25 个源码包共有 663 个范例、996 个测试、168 个性能测试和 173 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
@@ -162,7 +162,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 1 | `xacme` | | 最新源码已纳入仓库，核对 43 个函数和 38 个常量。Windows 和 Linux 隔离重建的运行树通过默认导入、JIT、独立 AOT 和下游共享模块验收。原生静态与动态变体、成本及正式交付待验收 |
 | 2 | `xhttp` | | 719/719 个原生函数导出并可从公开语言接口静态追踪。80 个范例。覆盖结构化字段、Link、Via、Forwarded、Cookie、SSE、消息准备与正文移交等。任意来源与填充回调、完整行为、成本和旧包迁移仍待验收。[消息与正文验收记录](../dev/release-materials/provenance/xrt-xhttp-message-candidate-20261220.json) |
 | 2 | `xhttp-policy` | `xhttp` | 134/134 个原生函数导出并可从公开语言接口静态追踪。17 个范例。覆盖重定向、重试、Cookie Jar、缓存决策、验证、失效、范围片段、内存存储、只读视图和 Digest。自定义 xlang 存储回调、公共后缀回调和完整行为仍待验收。[策略与缓存验收记录](../dev/release-materials/provenance/xrt-xhttp-policy-digest-candidate-20261220.json) |
-| 2 | `xhttp-client` | `xhttp`, `xhttp-policy` | 候选提供上游全部 87 个原生入口，其中 70 个已有完整语言映射，Worker 和两个借用传输查询另有部分映射。覆盖高层客户端、Future、重定向、连接池、HTTPS、TLS 恢复、代理、Cookie、解压、缓存、重试、SSE 会话、直接 Call 和 GET/POST/任意方法便利提交、异步请求正文及 Upgrade 后的 TCP/TLS 移交。底层流、共享 Resolver 和旧包迁移待完成 |
+| 2 | `xhttp-client` | `xhttp`, `xhttp-policy` | 87/87 个原生函数可从公开语言接口静态追踪。13 个范例。覆盖 HTTP、HTTPS、连接池、重试、缓存、异步正文和响应、SSE、共享解析器、Worker 借用和升级后的 TCP/TLS 流调用。旧包迁移和完整性能验收待完成。[客户端验收记录](../dev/release-materials/provenance/xrt-xhttp-client-stream-candidate-20261220.json) |
 | 2 | `xhttp-server` | `xhttp` | Windows 和 Linux 的动态库和静态归档包含全部 141 个上游入口。[静态资源协议处理](../dev/release-materials/provenance/xrt-xhttp-static-response-candidate-20261216.json)已支持路径、范围计划和响应字段。[离线路由索引](../dev/release-materials/provenance/xrt-xhttp-router-index-candidate-20261216.json)已支持单模板匹配、参数捕获、方法查询和冻结索引。语言候选支持单端点 HTTP/HTTPS、缓冲请求、固定正文响应、请求引用移交、关停与统计。`HttpServerRouter` 已支持注册完整请求处理函数、读取原始路径参数、冻结和启动明文服务。`startTls` 以及 `routeEvents` 的请求头决策、正文分块、完整请求和释放回调已通过 Windows 和 Linux 验收。已验证默认 404、405、OPTIONS、异常响应和回调引用释放。复用连接的回环测试中，普通缓冲路由每个请求比分发到手写 C 处理函数多 3 次分配。多端点、`HttpReply` 提交、无路由的流式接收、路由中间件及自定义回退处理仍待接入。 [HTTPS 候选回执](../dev/release-materials/provenance/xrt-xhttp-server-tls-candidate-20261206.json) · [路由验收及 WebSocket 复核](../dev/release-materials/provenance/xrt-xhttp-server-router-candidate-20261214.json) · [HTTPS 与 WSS 路由回执](../dev/release-materials/provenance/xrt-xhttp-server-router-tls-candidate-20261214.json) · [流式路由回执](../dev/release-materials/provenance/xrt-xhttp-server-stream-routes-candidate-20261214.json) |
 | 2 | `xws` | | 双平台静态和动态候选含全部 68 个原生入口。语言层覆盖连接配置、消息与关闭回调视图、文本和二进制 Future、排空、关停、Worker 回调内的普通及压缩分片 Writer 和连续 `Buffer` 的所有权移交。原始传输接管、跨回调的 Writer 生命周期、`NetBytes` 引用发送与旧包替换继续推进。 [连接配置回执](../dev/release-materials/provenance/xrt-xws-native-config-candidate-20261206.json) · [分片 Writer 回执](../dev/release-materials/provenance/xrt-xws-writer-candidate-20261207.json) · [Buffer 移交回执](../dev/release-materials/provenance/xrt-xws-take-candidate-20261207.json) |
 | 2 | `xws-client` | `xws`, `xhttp-client` | 原生候选覆盖 17 个入口。语言层执行 URL 和自定义请求的 WS/WSS 握手、消息回调、取消与连接和响应移交。其余 Future 和握手检查接口继续推进。 [握手候选回执](../dev/release-materials/provenance/xrt-xws-client-connect-candidate-20261206.json) |
@@ -3966,3 +3966,13 @@ Windows 隔离环境重新编译 1,536 个 GCC 优化目标文件，核对编译
 [验收记录](../dev/release-materials/provenance/xrt-xhttp-policy-digest-candidate-20261220.json)对应 `build/xrt25/policy20/`。本次锁定的 Core 为 `e7e1c81d`，与后续 `a0423366` 的复验分开记录。Windows 第一批有 9 个源码和 35 个原生用例，共 113 次 JIT、112 次独立 AOT。加入只读缓存后，第二批有 2 个源码和 37 个原生用例，共 112 次 JIT、111 次独立 AOT，原生用例包含上批回归。Linux x64 QEMU 对 11 个新增程序运行 44 次 JIT 和 44 次独立 AOT。每个平台均有 6 个契约通过静态、动态共享模块的两次调用和物理卸载。Windows 25 包联检通过 659 个范例检查和 25 个程序的 JIT、独立 AOT。
 
 [性能对照](../lib/bindings/xhttp-policy/bench/guard_workload.xl)在同进程交替运行手写 C 和 xlang。最初在 xlang 循环内构造两个字节值，重放键每 128 次调用多 256 次 XRT 分配。双方都预先准备输入后，默认策略、重放统计、重放键、正文摘要和缓存统计五组操作，预热后每 128 次调用的 XRT 分配、释放和重分配计数均为零。计数不含系统堆。两种执行顺序下的耗时中位数范围见回执。未通过全部零开销验收，尚未安装到正式运行包。
+
+## 2026-12-20 XHTTP-Client 资源借用和流调用
+
+新增 4 个教学范例。[观察引擎](../lib/bindings/xhttp-client/examples/inspect_http_engine.xl)和[先查看再取走响应](../lib/bindings/xhttp-client/examples/inspect_before_take.xl)演示回调作用域内的只读借用。[共享解析器](../lib/bindings/xhttp-client/examples/share_resolver.xl)演示在同一线程借出解析器、排空临时客户端和归还资源。[沿用隧道发送请求](../lib/bindings/xhttp-client/examples/request_over_tunnel.xl)从 101 升级留下的 TCP 流发起第二次 HTTP/1 调用。TLS 复用、暂停、继续、取消、回调重入、分配失败和传输归还见[流调用测试](../lib/bindings/xhttp-client/test/stream_call_contract.xl)。入口只接受升级槽中的流。
+
+[验收记录](../dev/release-materials/provenance/xrt-xhttp-client-stream-candidate-20261220.json)对应 `build/xrt25/client20/`，使用 XRT Core `e7e1c81d`。Windows 有 7 个新增源码用例和 32 个原生用例，共 102 次 JIT 和 101 次独立 AOT。Linux x64 QEMU 分三批执行 7 个不同的新增程序，其中借用契约重复一次，共 32 次 JIT 和 32 次独立 AOT。首轮 Linux 共享测试因缺少同目录辅助文件失败，修正测试工具后与解析器用例一同复验。Linux 解析器和流调用的动态共享模块编译超出 360 秒，将模拟器内的工具进程时限调整为 2700 秒后单独重跑，程序内的时限保持不变。两个平台各有 3 个契约通过静态和动态共享模块的两次调用及物理卸载。Windows 25 包联检通过 663 个范例检查和 25 个程序的 JIT、独立 AOT。
+
+另用 Core `a0423366` 从头构建 Windows 工具链，再配套编译 XHTTP、XHTTP-Policy 和 XHTTP-Client。11 个策略和 7 个客户端新增程序在源码、自动、静态及动态链接下共通过 72 次 JIT 和 72 次独立 AOT。三包 19 组成本对照复验的分配计数见回执 `windowsCoreRefresh`，包括小数组、字典、只读缓存和回调复用。
+
+[性能对照](../lib/bindings/xhttp-client/bench/borrow_workload.xl)比较直接调用 C 与 xlang 通过回调读取 Worker 数、引擎统计、响应状态码和字段数的成本。每轮都把函数名转换为回调时，四组在两平台每 128 次调用均多 256 次 XRT 分配。两平台将回调预先绑定后，四组额外 XRT 分配均降至零。读取默认配置也没有额外分配。堆计数不含系统分配，计时仍有差距。尚未通过全部零开销验收或安装至正式运行包。

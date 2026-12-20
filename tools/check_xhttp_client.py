@@ -17,6 +17,9 @@ BINDINGS = ROOT / "lib/bindings"
 PACKAGE = BINDINGS / "xhttp-client"
 PEERS = ("xhttp", "xhttp-policy", "xhttp-client")
 CONTRACTS = {
+    "stream_call_contract": "xhttp-client HTTP/1 worker handoff, reuse, cancellation and rollback passed",
+    "resolver_contract": "xhttp-client resolver loan, interrupted visitor and rollback passed",
+    "borrow_contract": "xhttp-client scoped engine, worker, response and transport access passed",
     "client_contract": "xhttp-client real loopback, pool, redirect and ownership passed",
     "client_failures": "xhttp-client allocation rollback, cancellation and error causes passed",
     "https_contract": "xhttp-client verified TLS, name rejection and session ticket reuse passed",
@@ -33,7 +36,10 @@ CONTRACTS = {
     "easy_contract": "xhttp-client direct convenience calls, bodies, proxy and token passed",
     "easy_failures": "xhttp-client convenience validation and allocation rollback passed",
 }
-EXAMPLES = {"get_over_loopback": "200 hello", "cancel_pending_request": "request cancelled",
+EXAMPLES = {"request_over_tunnel": "tunnel 200",
+            "share_resolver": "two clients shared one resolver",
+            "inspect_http_engine": "HTTP workers 2", "inspect_before_take": "status 200 format csv",
+            "get_over_loopback": "200 hello", "cancel_pending_request": "request cancelled",
             "reuse_cached_response": "200 cached", "retry_get_over_loopback": "200 ready 1",
             "receive_sse_over_loopback": "reading 21.5 7", "stream_response_body": "streamed 9 hello sse",
             "post_generated_body": "uploaded 7", "upgrade_tcp_over_loopback": "buffered 3",

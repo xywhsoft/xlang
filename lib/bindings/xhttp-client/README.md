@@ -14,6 +14,10 @@ xl run lib/bindings/xhttp-client/examples/stream_response_body.xl
 xl run lib/bindings/xhttp-client/examples/post_generated_body.xl
 xl run lib/bindings/xhttp-client/examples/upgrade_tcp_over_loopback.xl
 xl run lib/bindings/xhttp-client/examples/post_over_loopback.xl
+xl run lib/bindings/xhttp-client/examples/inspect_http_engine.xl
+xl run lib/bindings/xhttp-client/examples/inspect_before_take.xl
+xl run lib/bindings/xhttp-client/examples/share_resolver.xl
+xl run lib/bindings/xhttp-client/examples/request_over_tunnel.xl
 ```
 
 第一个示例从回环服务读取状态和正文，输出 `200 hello`。第二个在服务端尚未发送响应时取消请求，输出 `request cancelled`。第三个给客户端配置缓存，关闭回环服务后再读取同一 URL，输出 `200 cached`。第四个让客户端在收到一次 503 后重试 GET，输出 `200 ready 1`。第五个接收一条服务器发送事件，输出 `reading 21.5 7`，随后主动停止订阅。
@@ -60,4 +64,40 @@ xl run lib/bindings/xhttp-client/examples/post_over_loopback.xl
 - 直接 Call 的完成回调使用 `result.transferTcp(slot)` 或 `result.transferTls(slot)`。接收线程预先创建 `HttpUpgradeSlot`，收到回调通知后用相应的 `takeTcp()` 或 `takeTls()` 取得独立句柄。同类型槽有待接管的流时，下一次移交返回 `false`。关闭未取空的槽会中止其中的连接。
 - `buffered` 报告 HTTP 解析结束时留在原连接中的字节数。`recvAsync(limit)` 能继续读取这些字节，`result()` 保留原生接收数据的引用，`copy()` 显式生成独立的 xlang 字节。TCP 用 `send()`，TLS 用 `sendAsync()`。用 `shutdown()` 发起正常关停，或用 `abort()` 立即中止。`close()` 释放当前句柄。
 
-底层 TCP/TLS 流构造和共享 Resolver 仍需接入。旧 `xhttp.client` 及依赖它的包待完整迁移后同步退役。
+## 查看运行状态
+
+[检查引擎](examples/inspect_http_engine.xl)用 `http.withEngine(visit)` 读取工作线程数、启动状态和统计快照。直接调用的 `call.withWorker(visit)` 和回调中的 `control.withWorker(visit)` 可查看工作线程编号、统计和当前线程是否匹配。它们不会把调用切换到工作线程。所有视图只在传入的同步回调内有效。
+
+[查看响应后再移交](examples/inspect_before_take.xl)演示 `result.withResponse(visit)`。在回调中可读取状态、协议版本、原因和字段。如果在回调期间通过别名取走响应，原视图的 `present` 立即变为假，状态码和字段数返回零，原因和字段值返回 `null`。严禁从不同线程同时移交和借用同一原生结果。
+
+`withTcp(visit)` 和 `withTls(visit)` 查看连接状态和可读字节数。在回调期间，适配层持有传输的短期引用。不存在请求的对象时，访问函数直接返回 `false`。对象存在时返回回调的判断结果。需要跨越回调边界时，应使用对应的 `take` 方法取得所有权。
+
+多次读取同一对象时，可以将访问函数作为已准备好的参数传给循环。下面的写法只在进入 `poll` 前转换一次函数值。[同进程性能对照](bench/borrow_workload.xl)同时测试了每次传入函数名和复用函数值两种写法。
+
+```xl
+typedef EngineCheck = func(client.HttpEngineView) as bool
+
+func poll(client.HttpClient http, EngineCheck inspect)
+    for i in range(10)
+        assert http.withEngine(inspect)
+    end
+end
+```
+
+## 使用共享解析器
+
+[两个客户端共用同一解析器](examples/share_resolver.xl)通过 `HttpClient.withResolver(engine, resolver, config, visit)` 访问临时客户端。也可以在 `visit` 前传入 `TlsClientContext`。回调返回 `true` 表示成功。临时客户端提供请求、GET、POST 和自定义方法的同步及 Future 接口。它只在当前回调中有效。请在回调内等待需要的请求完成。
+
+回调正常结束或抛错时，适配层会中止尚未完成的请求，并等客户端停止后再归还解析器。当前引擎的网络工作线程不能执行这个阻塞操作。在回调内请求关闭解析器后，当前借用仍有效，须等回调结束后再调用 `resolver.wait()`。
+
+## 用已有连接继续发送 HTTP/1 请求
+
+[在回环隧道内再次请求](examples/request_over_tunnel.xl)演示如何让连接继续使用 HTTP/1。示例中的服务器知道切换后的协议，普通 WebSocket 等连接不能按这个方式使用。
+
+1. 在完成回调内用 `transferTcp(slot)` 或 `transferTls(slot)` 移交连接。接收方持有 `HttpUpgradeSlot`。
+2. 调用 `slot.startTcp` 或 `slot.startTls`，传入请求、`HttpClient.streamDefaults()`、`xhttp.Http1Exchange.defaults()` 和完成回调。指定的传输只有一个接收方能取得。底层创建失败时，原传输仍在槽中。创建成功后可关闭请求。若之后语言句柄创建失败，适配层会取消已启动的调用。
+3. 启动过程需要在传输所属工作线程上执行。从普通线程调用时会等待构造结束。同一引擎的其他工作线程不能阻塞等待此操作。完成和进度回调可能早于发起线程收到返回值。
+4. 可选的进度回调报告实际读写字节数和请求发送完毕事件。回调内使用 `control.pause()`，在接收线程上用 `call.resume()` 恢复。取消后仍应等待完成回调，`raiseCause()` 可取得失败原因。
+5. 完成回调可用 `transferResponse` 移交响应。连接可复用或升级时，可将传输移交回原槽。未移交的响应与传输在回调后回收。接收线程用 `retain()` 保留调用，`close()` 释放对应的引用。
+
+[回环测试](test/stream_call_contract.xl)还演示 TLS、回滚、暂停与恢复、连接复用和取消。底层入口要求槽中已有对应传输。任意外部流的接管、旧 `xhttp.client` 及其依赖迁移仍待处理。

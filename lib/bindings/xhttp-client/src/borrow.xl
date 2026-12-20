@@ -1,0 +1,95 @@
+export const c_uint XHTTP_TCP_CONNECTING = 0
+export const c_uint XHTTP_TCP_OPEN = 1
+export const c_uint XHTTP_TCP_CLOSING = 2
+export const c_uint XHTTP_TCP_CLOSED = 3
+
+export const c_uint XHTTP_TLS_CONNECTING = 0
+export const c_uint XHTTP_TLS_HANDSHAKE = 1
+export const c_uint XHTTP_TLS_OPEN = 2
+export const c_uint XHTTP_TLS_CLOSING = 3
+export const c_uint XHTTP_TLS_CLOSED = 4
+export const c_uint XHTTP_TLS_FAILED = 5
+
+export extern "xnetenginestats" struct HttpEngineStats @header("xlang_http_client_borrow.h")
+    c_uint State
+    c_uint Workers
+    uint64 PostsAccepted
+    uint64 PostsRejected
+    uint64 PostsExecuted
+    uint64 TimersAccepted
+    uint64 TimersRejected
+    uint64 TimersFired
+    uint64 TimersCancelled
+    uint64 TimersClosed
+    uint64 TimerErrors
+    uint64 Events
+    uint64 WaitErrors
+    uint64 WakeErrors
+    uint64 ShutdownStalls
+    uint64 NodeCacheHits
+    uint64 NodeCacheMisses
+    c_size PendingCommands
+    c_size ActiveTimers
+    c_size NodeCachedBytes
+    c_size LiveObjects
+end
+
+export extern "xnetworkerstats" struct HttpWorkerStats @header("xlang_http_client_borrow.h")
+    uint64 PostsAccepted
+    uint64 PostsRejected
+    uint64 PostsExecuted
+    uint64 TimersAccepted
+    uint64 TimersRejected
+    uint64 TimersFired
+    uint64 TimersCancelled
+    uint64 TimersClosed
+    uint64 TimerErrors
+    uint64 Events
+    uint64 WaitErrors
+    uint64 WakeErrors
+    uint64 ShutdownStalls
+    c_uint LastWaitError
+    c_int LastWaitSystemCode
+    uint64 NodeCacheHits
+    uint64 NodeCacheMisses
+    c_size PendingCommands
+    c_size ActiveTimers
+    c_size NodeCachedBytes
+end
+
+export extern "const xnetengine*" class HttpEngineView @header("xlang_http_client_borrow.h") @lifetime("callback")
+    native point handle
+    extern "xrtNetEngineWorkerCount" @no_raise get workerCount() as c_uint
+    extern "xrtNetEngineState" @no_raise get state() as c_uint
+    extern "xl6XhttpReadEngine" @no_raise @c_output(1,1) func stats() as HttpEngineStats
+end
+
+export extern "const xnetworker*" class HttpWorkerView @header("xlang_http_client_borrow.h") @lifetime("callback")
+    native point handle
+    extern "xrtNetWorkerIndex" @no_raise get index() as c_uint
+    extern "xrtNetWorkerIsCurrent" @no_raise get current() as bool
+    extern "xl6XhttpReadWorker" @no_raise @c_output(1,1) func stats() as HttpWorkerStats
+end
+
+export extern "const xnetstream*" class HttpTcpView @header("xlang_http_client_borrow.h") @lifetime("callback")
+    native point handle
+    extern "xrtNetStreamState" @no_raise get state() as c_uint
+    extern "xrtNetStreamAvailable" @no_raise get available() as c_size
+end
+
+export extern "const xtlsstream*" class HttpTlsView @header("xlang_http_client_borrow.h") @lifetime("callback")
+    native point handle
+    extern "xrtTlsStreamState" @no_raise get state() as c_uint
+    extern "xrtTlsStreamAvailable" @no_raise get available() as c_size
+    extern "xrtTlsStreamPending" @no_raise get pending() as c_size
+end
+
+export extern "const XL6XhttpResponseBorrow*" class HttpResultResponse @header("xlang_http_client_borrow.h") @lifetime("callback")
+    native point handle
+    extern "xl6XhttpBorrowPresent" @no_raise get present() as bool
+    extern "xl6XhttpBorrowStatus" @no_raise get status() as c_ushort
+    extern "xl6XhttpBorrowVersion" @no_raise get version() as c_uint
+    extern "xl6XhttpBorrowReason" @no_raise @c_result("text_view") func reason() as string?
+    extern "xl6XhttpBorrowCount" @no_raise get headerCount() as c_size
+    extern "xl6XhttpBorrowHeader" @no_raise @c_text_view(0) @c_result("bytes_view") func header(string name) as bytes?
+end

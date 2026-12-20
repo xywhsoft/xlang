@@ -1,0 +1,46 @@
+import "xhttp-client" as client
+
+func inspect(client.HttpResultResponse response) as bool
+    assert response.present
+    assert (response.header("X-Format") ?? b"") == b"csv"
+    println("status", response.status, "format csv")
+    return true
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto http = client.HttpClient.open(engine)
+    try
+        auto pending = http.getAsync("http://127.0.0.1:" + string(listener.localAddress().port) + "/report")
+        auto peer = listener.accept(5000)
+        try
+            auto head = Buffer()
+            while not string.contains(head.text(), "\r\n\r\n")
+                bytes block = peer.recv(512, 5000)
+                assert block.length > 0 and head.append(block)
+            end
+            assert peer.send(b"HTTP/1.1 200 OK\r\nX-Format: csv\r\nContent-Length: 3\r\nConnection: close\r\n\r\na,b") == NetStatus.ok
+            assert pending.waitFor(5000) == client.XWAIT_OK
+            pending.raiseCause()
+            auto result = pending.result()
+            if result == null then throw RuntimeError "missing result" end
+            assert result.withResponse(inspect)
+            auto response = result.takeResponse()
+            result.close()
+            if response == null then throw RuntimeError "missing response" end
+            assert (response.body() ?? b"") == b"a,b"
+            response.close()
+        finally
+            peer.close()
+            pending.close()
+        end
+    finally
+        http.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

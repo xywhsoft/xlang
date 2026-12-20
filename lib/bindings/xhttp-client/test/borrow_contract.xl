@@ -1,0 +1,167 @@
+import xhttp
+import "xhttp-client" as client
+from "retry_loopback.xl" import engineForRetry, retire, respond
+from "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+from "upgrade_loopback.xl" import makeRequest, reply
+
+func verifyEngine(client.HttpEngineView engine) as bool
+    auto stats = engine.stats()
+    assert engine.workerCount == stats.Workers and stats.State == engine.state
+    return stats.Workers > 0
+end
+
+func checkWorker(client.HttpClient http, TcpListener listener, string origin)
+    auto done = sem(0, 1)
+    auto call = http.get(origin + "/worker", client.HttpClient.callDefaults(),
+        func(client.HttpCallControl control, client.HttpCallCompletion response)
+            assert response.responseStatus == c_ushort(200)
+            assert control.withWorker(func(client.HttpWorkerView worker) as bool
+                auto counters = worker.stats()
+                assert worker.current and counters.WaitErrors == 0
+                return true
+            end)
+            assert done.post()
+        end)
+    try
+        auto index = call.workerIndex
+        assert call.withWorker(func(client.HttpWorkerView worker) as bool
+            return not worker.current and worker.index == index
+        end)
+        respond(listener, "GET", b"/worker", b"", b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+        assert done.waitTimeout(5000)
+    finally
+        call.close()
+    end
+end
+
+func checkResponse(client.HttpResult result)
+    auto alias = result.retain()
+    try
+        assert result.withResponse(func(client.HttpResultResponse view) as bool
+            assert view.present and view.status == c_ushort(101) and view.headerCount == 2
+            assert (view.reason() ?? "") == "Switching Protocols" and (view.header("Upgrade") ?? b"") == b"xrt-test"
+            auto response = alias.takeResponse()
+            if response == null then throw RuntimeError "missing shared response" end
+            response.close()
+            assert not view.present and view.status == 0
+            assert view.header("Upgrade") == null and view.reason() == null
+            return true
+        end)
+        assert not alias.withResponse(func(client.HttpResultResponse view) as bool
+            throw RuntimeError "response was already moved"
+        end)
+    finally
+        alias.close()
+    end
+end
+
+func checkTcp(client.HttpResult result)
+    assert not result.withTls(func(client.HttpTlsView view) as bool
+        throw RuntimeError "unexpected TLS stream"
+    end)
+    bool caught = false
+    try
+        result.withTcp(func(client.HttpTcpView view) as bool
+            throw RuntimeError "end inspection"
+        end)
+    catch failure
+        caught = true
+    end
+    assert caught and result.hasTcp
+    auto alias = result.retain()
+    try
+        assert result.withTcp(func(client.HttpTcpView view) as bool
+            assert view.available >= 3
+            auto moved = alias.takeTcp()
+            if moved == null then throw RuntimeError "missing TCP" end
+            assert moved.abort()
+            moved.close()
+            auto state = view.state
+            assert state >= client.XHTTP_TCP_OPEN and state <= client.XHTTP_TCP_CLOSED
+            return true
+        end)
+        assert result.takeTcp() == null and not result.hasTcp
+    finally
+        alias.close()
+    end
+end
+
+func checkTls(client.HttpResult result)
+    assert not result.withTcp(func(client.HttpTcpView view) as bool
+        throw RuntimeError "unexpected TCP stream"
+    end)
+    auto alias = result.retain()
+    try
+        assert result.withTls(func(client.HttpTlsView view) as bool
+            assert view.available >= 3
+            auto moved = alias.takeTls()
+            if moved == null then throw RuntimeError "missing TLS" end
+            assert moved.abort()
+            moved.close()
+            auto state = view.state
+            assert state >= client.XHTTP_TLS_OPEN and state <= client.XHTTP_TLS_FAILED
+            return true
+        end)
+        assert result.takeTls() == null and not result.hasTls
+    finally
+        alias.close()
+    end
+end
+
+func check(client.HttpFuture pending, bool secure)
+    try
+        assert pending.waitFor(5000) == client.XWAIT_OK
+        pending.raiseCause()
+        auto result = pending.result()
+        if result == null then throw RuntimeError "missing HTTP result" end
+        try
+            checkResponse(result)
+            if secure then checkTls(result) else checkTcp(result) end
+        finally
+            result.close()
+        end
+    finally
+        pending.close()
+    end
+end
+
+func main(...) as int
+    auto engine = engineForRetry()
+    auto clear = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto secure = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)), lessonServerContext().withProtocols([b"http/1.1"]))
+    auto http = client.HttpClient.openTls(engine, lessonClientContext())
+    try
+        string origin = "http://127.0.0.1:" + string(clear.localAddress().port)
+        assert http.withEngine(verifyEngine)
+        checkWorker(http, clear, origin)
+        auto request = makeRequest(origin)
+        auto pending = http.doAsync(request)
+        request.close()
+        auto peer = clear.accept(5000)
+        try
+            reply(peer)
+            check(pending, false)
+        finally
+            peer.close()
+        end
+        auto tlsRequest = makeRequest("https://localhost:" + string(secure.local().port))
+        auto tlsPending = http.doAsync(tlsRequest)
+        tlsRequest.close()
+        auto tlsPeer = secure.accept(5000)
+        try
+            reply(tlsPeer)
+            check(tlsPending, true)
+        finally
+            tlsPeer.close()
+        end
+        retire(http)
+    finally
+        http.close()
+        secure.close()
+        clear.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xhttp-client scoped engine, worker, response and transport access passed")
+    return 0
+end

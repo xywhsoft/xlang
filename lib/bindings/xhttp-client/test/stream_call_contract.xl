@@ -1,0 +1,213 @@
+import xhttp
+import "xhttp-client" as client
+from "retry_loopback.xl" import engineForRetry, retire
+from "upgrade_loopback.xl" import checkHead, makeRequest
+from "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func readHead(TcpStream? plain, TlsStream? secure) as Buffer
+    auto head = Buffer()
+    while not string.contains(head.text(), "\r\n\r\n")
+        bytes part = b""
+        if plain != null then
+            part = plain.recv(256, 10000)
+        elseif secure != null then
+            part = secure.recv(256, 10000)
+        end
+        assert part.length > 0 and head.append(part)
+    end
+    return head
+end
+
+func write(TcpStream? plain, TlsStream? secure, bytes wire)
+    if plain != null then
+        assert plain.send(wire) == NetStatus.ok
+        assert plain.wait(TcpWait.drain, 10000) == NetStatus.ok
+    elseif secure != null then
+        assert secure.send(wire, -1, 10000) == wire.length
+    end
+end
+
+func unused(client.Http1Control control, client.Http1Completion result)
+    throw RuntimeError "no completion on rejected start"
+end
+
+func checkRollback(client.HttpUpgradeSlot slot, xhttp.HttpRequest request, bool encrypted)
+    auto bad = client.HttpClient.streamDefaults()
+    auto exchange = xhttp.Http1Exchange.defaults()
+    bad.WriteSize = c_size(0)
+    bool rejected = false
+    try
+        if encrypted then
+            slot.startTls(request, bad, exchange, unused)
+        else
+            slot.startTcp(request, bad, exchange, unused)
+        end
+    catch failure
+        rejected = true
+    end
+    assert rejected
+    // Each failed allocation must leave the original connection in its slot.
+    for budget in range(128)
+        bool caught = false
+        bool injected = false
+        try
+            assert failAfter(uint64(budget))
+            if encrypted then
+                slot.startTls(request, bad, exchange, unused)
+            else
+                slot.startTcp(request, bad, exchange, unused)
+            end
+        catch failure
+            caught = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert caught
+        if not injected then
+            assert budget > 0
+            return
+        end
+    end
+    throw RuntimeError "stream allocation sweep did not converge"
+end
+
+func exchange(client.HttpUpgradeSlot slot, string origin, TcpStream? plain, TlsStream? secure)
+    bool encrypted = secure != null
+    auto request = xhttp.HttpRequest.open("GET", origin + "/items")
+    auto replies = client.HttpCallResponseSlot.open()
+    auto paused = sem(0, 1)
+    auto complete = sem(0, 1)
+    auto done = func(client.Http1Control control, client.Http1Completion result)
+        assert control.state == client.XHTTP1_CALL_SUCCEEDED
+        assert result.reusable and not result.upgraded and result.buffered == 0
+        assert result.responseStatus == 200 and result.transferResponse(replies)
+        assert not result.transferResponse(replies)
+        if encrypted then
+            assert result.transferTls(slot) and not result.transferTls(slot)
+        else
+            assert result.transferTcp(slot) and not result.transferTcp(slot)
+        end
+        assert complete.post()
+    end
+    auto progress = func(client.Http1Control control, c_uint event, c_size amount)
+        if event == client.XHTTP1_PROGRESS_REQUEST_DONE then
+            assert amount == 0 and control.pause() and control.paused
+            assert paused.post()
+        else
+            assert amount > 0
+        end
+    end
+    auto cfg = client.HttpClient.streamDefaults()
+    cfg.WriteSize = c_size(13)
+    auto settings = xhttp.Http1Exchange.defaults()
+    try
+        checkRollback(slot, request, encrypted)
+        auto call = encrypted ? slot.startTls(request, cfg, settings, done, progress) : slot.startTcp(request, cfg, settings, done, progress)
+        auto alias = call.retain()
+        call.close()
+        try
+            assert slot.takeTcp() == null and slot.takeTls() == null
+            assert string.startsWith(readHead(plain, secure).text(), "GET /items HTTP/1.1")
+            assert paused.waitTimeout(10000) and alias.paused
+            write(plain, secure, b"HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\ndone")
+            assert alias.resume()
+            assert complete.waitTimeout(10000)
+            alias.raiseCause()
+            assert alias.state == client.XHTTP1_CALL_SUCCEEDED and not alias.cancel()
+            auto response = replies.take()
+            if response == null then throw RuntimeError "missing transferred response" end
+            assert (response.body() ?? b"") == b"done"
+            response.close()
+        finally
+            alias.close()
+        end
+
+        auto stopped = sem(0, 1)
+        auto onStop = func(client.Http1Control control, client.Http1Completion result)
+            assert control.state == client.XHTTP1_CALL_CANCELLED
+            assert not result.reusable and not result.upgraded
+            assert result.responseStatus == 0 and result.error() != null
+            assert stopped.post()
+        end
+        auto second = encrypted ? slot.startTls(request, cfg, settings, onStop) : slot.startTcp(request, cfg, settings, onStop)
+        try
+            assert string.startsWith(readHead(plain, secure).text(), "GET /items HTTP/1.1")
+            assert second.cancel() and not second.cancel()
+            assert stopped.waitTimeout(10000)
+            bool caught = false
+            try
+                second.raiseCause()
+            catch failure
+                caught = true
+            end
+            assert caught and second.state == client.XHTTP1_CALL_CANCELLED
+        finally
+            second.close()
+        end
+    finally
+        request.close()
+        replies.close()
+    end
+end
+
+func start(client.HttpClient http, TcpListener clear, TlsServer secure, bool encrypted)
+    string origin = "http://127.0.0.1:" + string(clear.localAddress().port)
+    if encrypted then origin = "https://localhost:" + string(secure.local().port) end
+    auto first = makeRequest(origin)
+    auto slot = client.HttpUpgradeSlot.open()
+    auto ready = sem(0, 1)
+    auto setup = http.submit(first, client.HttpClient.callDefaults(),
+        func(client.HttpCallControl call, client.HttpCallCompletion result)
+            assert result.upgraded
+            if encrypted then
+                assert result.transferTls(slot)
+            else
+                assert result.transferTcp(slot)
+            end
+            assert ready.post()
+        end)
+    first.close()
+    TcpStream? plainPeer = null
+    TlsStream? securePeer = null
+    try
+        if encrypted then
+            securePeer = secure.accept(10000)
+        else
+            plainPeer = clear.accept(10000)
+        end
+        checkHead(readHead(plainPeer, securePeer))
+        write(plainPeer, securePeer, b"HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: xrt-test\r\n\r\n")
+        assert ready.waitTimeout(10000)
+        exchange(slot, origin, plainPeer, securePeer)
+    finally
+        if plainPeer != null then plainPeer.close() end
+        if securePeer != null then securePeer.close() end
+        setup.close()
+        slot.close()
+    end
+end
+
+func main(...) as int
+    auto engine = engineForRetry()
+    auto clear = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto secure = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)), lessonServerContext().withProtocols([b"http/1.1"]))
+    auto http = client.HttpClient.openTls(engine, lessonClientContext())
+    try
+        start(http, clear, secure, false)
+        start(http, clear, secure, true)
+        retire(http)
+    finally
+        http.close()
+        secure.close()
+        clear.close()
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xhttp-client HTTP/1 worker handoff, reuse, cancellation and rollback passed")
+    return 0
+end

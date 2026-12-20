@@ -1,0 +1,47 @@
+export const c_uint XHTTP1_CALL_RUNNING = 0
+export const c_uint XHTTP1_CALL_SUCCEEDED = 1
+export const c_uint XHTTP1_CALL_FAILED = 2
+export const c_uint XHTTP1_CALL_CANCELLED = 3
+
+export const c_uint XHTTP1_PROGRESS_WRITE = 1
+export const c_uint XHTTP1_PROGRESS_READ = 2
+export const c_uint XHTTP1_PROGRESS_REQUEST_DONE = 3
+
+extern "xl6XhttpRollbackStreamCall" @header("xlang_http_stream_call.h") @no_raise @nonblocking @c_result("local_drop") func _rollbackHttp1Call(Http1Call call)
+extern "xrtHttp1CallDestroy" @header("xlang_http_stream_call.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttp1Call(Http1Call call)
+
+export extern "xhttp1call*" class Http1Call @header("xlang_http_stream_call.h") @lifetime("owned") @policy("xl6XhttpStreamCallPolicy")
+    native point handle
+    extern "xrtHttp1CallState" @no_raise @c_const(0) get state() as c_uint
+    extern "xrtHttp1CallPaused" @no_raise @c_const(0) get paused() as bool
+    extern "xrtHttp1CallResume" @no_raise func resume() as bool
+    extern "xrtHttp1CallCancel" @no_raise func cancel() as bool
+    extern "xl6XhttpStreamCallRaise" @no_raise @c_const(0) @c_result("bool_status") func raiseCause()
+    extern "xl6XhttpStreamCallRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropHttp1Call) func retain() as Http1Call
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xhttp1call*" class Http1Control @header("xlang_http_stream_call.h") @lifetime("callback")
+    native point handle
+    extern "xrtHttp1CallState" @no_raise @c_const(0) get state() as c_uint
+    extern "xrtHttp1CallPaused" @no_raise @c_const(0) get paused() as bool
+    extern "xrtHttp1CallPause" @no_raise func pause() as bool
+    extern "xrtHttp1CallResume" @no_raise func resume() as bool
+    extern "xrtHttp1CallCancel" @no_raise func cancel() as bool
+end
+
+export extern "XL6XhttpStreamEnd*" class Http1Completion @header("xlang_http_stream_call.h") @lifetime("callback")
+    native point handle
+    extern "xl6XhttpStreamResult" @no_raise @c_const(0) get result() as c_int
+    extern "xl6XhttpStreamStatus" @no_raise @c_const(0) get responseStatus() as c_ushort
+    extern "xl6XhttpStreamBuffered" @no_raise @c_const(0) get buffered() as c_size
+    extern "xl6XhttpStreamReusable" @no_raise @c_const(0) get reusable() as bool
+    extern "xl6XhttpStreamUpgraded" @no_raise @c_const(0) get upgraded() as bool
+    extern "xl6XhttpStreamError" @no_raise @c_const(0) @c_result("scope_view",0) func error() as HttpCallErrorView?
+    extern "xl6XhttpStreamTransferResponse" @no_raise func transferResponse(HttpCallResponseSlot target) as bool
+    extern "xl6XhttpStreamTransferTcp" @no_raise func transferTcp(HttpUpgradeSlot target) as bool
+    extern "xl6XhttpStreamTransferTls" @no_raise func transferTls(HttpUpgradeSlot target) as bool
+end
+
+export typedef Http1Done = func(Http1Control,Http1Completion)
+export typedef Http1Progress = func(Http1Control,c_uint,c_size)

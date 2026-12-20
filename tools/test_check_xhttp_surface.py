@@ -10,6 +10,22 @@ def check(language, native, names):
 
 
 class SurfaceChecks(unittest.TestCase):
+    def test_shared_dispatcher_requires_each_public_constructor(self):
+        sources = {"src/demo.xl": """
+export class Slot
+    extern "connect" func startTcp()
+    extern "connect" func startTls()
+end
+"""}
+        code = "void connect(void) { if (tls) xrtTls(); else xrtTcp(); }"
+        expected = {"xrtTls", "xrtTcp"}
+        required = {"xrtTls": "Slot.startTls", "xrtTcp": "Slot.startTcp"}
+        self.assertEqual(trace(sources, code, expected, required)["xrtTls"][0], "Slot.startTls")
+        for broken in ('extern "other" func startTls()', ''):
+            changed = sources["src/demo.xl"].replace('extern "connect" func startTls()', broken)
+            with self.assertRaisesRegex(ValueError, "Slot.startTls"):
+                trace({"src/demo.xl": changed}, code, expected, required)
+
     def test_cache_callback_has_public_creator(self):
         language = """
 export extern "xhttpcache*" class Cache

@@ -1,9 +1,4 @@
-#include "xlang_http_upgrade.h"
-
-struct XL6XhttpUpgradeSlot {
-    xatomicptr Tcp;
-    xatomicptr Tls;
-};
+#include "stream_slot.h"
 
 void xl6XhttpUpgradeAbortTcp(xnetstream* stream)
 {
@@ -37,13 +32,13 @@ void xl6XhttpUpgradeSlotDrop(XL6XhttpUpgradeSlot* slot)
 
 int xl6XhttpUpgradeSlotTakeTcp(XL6XhttpUpgradeSlot* slot, xnetstream** output)
 {
-    *output = xrtAtomicPtrExchange(&slot->Tcp, NULL, XMEMORY_ACQ_REL);
+    *output = xl6XhttpSlotExchange(slot, false, NULL);
     return 0;
 }
 
 int xl6XhttpUpgradeSlotTakeTls(XL6XhttpUpgradeSlot* slot, xtlsstream** output)
 {
-    *output = xrtAtomicPtrExchange(&slot->Tls, NULL, XMEMORY_ACQ_REL);
+    *output = xl6XhttpSlotExchange(slot, true, NULL);
     return 0;
 }
 

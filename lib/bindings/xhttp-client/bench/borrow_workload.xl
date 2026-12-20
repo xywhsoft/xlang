@@ -1,0 +1,151 @@
+import "xhttp-client" as client
+
+extern "xhttpClientBorrowBenchTicks" @header("borrow_reference.h") @no_raise func ticks() as uint64
+extern "xhttpClientBorrowBenchFrequency" @header("borrow_reference.h") @no_raise func frequency() as uint64
+extern "xhttpClientBorrowBenchReference" @header("borrow_reference.h") @no_raise func reference(c_int workload, c_int count, client.HttpClient http, client.HttpResult reply) as int64
+extern "xhttpClientBorrowBenchStartCounts" @header("borrow_reference.h") @no_raise func startCounts()
+extern "xhttpClientBorrowBenchPrintCounts" @header("borrow_reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
+
+typedef EngineCheck = func(client.HttpEngineView) as bool
+typedef ReplyCheck = func(client.HttpResultResponse) as bool
+
+func countWorkers(client.HttpEngineView view) as bool
+    return view.workerCount == 1
+end
+
+func checkStats(client.HttpEngineView view) as bool
+    return view.stats().Workers == 1
+end
+
+func status(client.HttpResultResponse view) as bool
+    return view.status == c_ushort(200)
+end
+
+func headers(client.HttpResultResponse view) as bool
+    return view.headerCount >= c_size(1)
+end
+
+func language(c_int workload, c_int count, client.HttpClient http, client.HttpResult reply, EngineCheck f0, EngineCheck f1, ReplyCheck f2, ReplyCheck f3) as int64
+    int64 sum = 0
+    if workload == 0 then
+        for unused in range(int(count))
+            if http.withEngine(countWorkers) then sum += 1 end
+        end
+    elseif workload == 1 then
+        for unused in range(int(count))
+            if http.withEngine(checkStats) then sum += 1 end
+        end
+    elseif workload == 2 then
+        for unused in range(int(count))
+            if reply.withResponse(status) then sum += 1 end
+        end
+    elseif workload == 3 then
+        for unused in range(int(count))
+            if reply.withResponse(headers) then sum += 1 end
+        end
+    elseif workload == 5 then
+        for unused in range(int(count))
+            if http.withEngine(f0) then sum += 1 end
+        end
+    elseif workload == 6 then
+        for unused in range(int(count))
+            if http.withEngine(f1) then sum += 1 end
+        end
+    elseif workload == 7 then
+        for unused in range(int(count))
+            if reply.withResponse(f2) then sum += 1 end
+        end
+    elseif workload == 8 then
+        for unused in range(int(count))
+            if reply.withResponse(f3) then sum += 1 end
+        end
+    else
+        for unused in range(int(count))
+            if client.HttpClient.streamDefaults().WriteSize == 16384 then sum += 1 end
+        end
+    end
+    return sum
+end
+
+func run(c_int workload, c_int mode, c_int count, client.HttpClient http, client.HttpResult reply, EngineCheck f0, EngineCheck f1, ReplyCheck f2, ReplyCheck f3) as int64
+    if mode == 0 then return reference(workload, count, http, reply) end
+    return language(workload, count, http, reply, f0, f1, f2, f3)
+end
+
+func sample(c_int workload, c_int mode, c_int count, client.HttpClient http, client.HttpResult reply, EngineCheck f0, EngineCheck f1, ReplyCheck f2, ReplyCheck f3, int trial)
+    auto begin = ticks()
+    int64 result = run(workload, mode, count, http, reply, f0, f1, f2, f3)
+    auto elapsed = ticks() - begin
+    assert(result == count)
+    println("sample", workload, mode, trial, count, elapsed, frequency(), result)
+end
+
+func fetch(client.HttpClient http, TcpListener listener) as client.HttpResult
+    auto pending = http.getAsync("http://127.0.0.1:" + string(listener.localAddress().port) + "/bench")
+    auto peer = listener.accept(10000)
+    try
+        auto head = Buffer()
+        while not string.contains(head.text(), "\r\n\r\n")
+            bytes part = peer.recv(512, 10000)
+            assert part.length > 0 and head.append(part)
+        end
+        assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n") == NetStatus.ok
+        assert pending.waitFor(10000) == client.XWAIT_OK
+        pending.raiseCause()
+        auto reply = pending.result()
+        if reply == null then throw RuntimeError "missing benchmark response" end
+        return reply
+    finally
+        pending.close()
+        peer.close()
+    end
+end
+
+func measure(client.HttpClient http, client.HttpResult reply, EngineCheck f0, EngineCheck f1, ReplyCheck f2, ReplyCheck f3, c_int initial)
+    for workload in range(9)
+        c_int kind = c_int(workload)
+        sample(kind, initial, 1, http, reply, f0, f1, f2, f3, -1)
+        sample(kind, c_int(1 - initial), 1, http, reply, f0, f1, f2, f3, -1)
+        c_int count = c_int(workload == 4 ? 5000 : 1000)
+        for trial in range(7)
+            c_int first = c_int((trial + initial) % 2)
+            sample(kind, first, count, http, reply, f0, f1, f2, f3, trial)
+            sample(kind, c_int(1 - first), count, http, reply, f0, f1, f2, f3, trial)
+        end
+        for mode in range(2)
+            startCounts()
+            int64 result = run(kind, c_int(mode), 128, http, reply, f0, f1, f2, f3)
+            printCounts(kind, c_int(mode), 128)
+            assert(result == 128)
+        end
+    end
+end
+
+func main(...) as int
+    assert arg.length == 2
+    c_int initial = c_int(int(arg[1]))
+    assert initial == 0 or initial == 1
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto http = client.HttpClient.open(engine)
+    try
+        auto reply = fetch(http, listener)
+        try
+            assert http.drain()
+            auto pending = http.waitAsync()
+            assert pending.waitFor(10000) == client.XWAIT_OK
+            pending.close()
+            listener.close()
+            measure(http, reply, countWorkers, checkStats, status, headers, initial)
+        finally
+            reply.close()
+        end
+    finally
+        listener.close()
+        http.close()
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

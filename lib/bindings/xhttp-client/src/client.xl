@@ -255,6 +255,8 @@ extern "xrtHttpCacheRelease" @header("xlang_http_client_api.h") @no_raise @nonbl
 
 export extern "xhttpclient*" class HttpClient @header("xlang_http_client_api.h") @lifetime("owned") @policy("xl6XhttpClientPolicy")
     native point handle
+    static extern "xl6XhttpWithResolver" @no_raise @c_ref(2) @c_sync_callback(3,-1,0,"last","xlang_http_client_api.h") @c_result("bool_status") func withResolver(NetEngine engine, NetResolver resolver, HttpClientConfig config, func(HttpResolverClient) as bool visit)
+    static extern "xl6XhttpWithResolverContext" @no_raise @c_ref(2) @c_sync_callback(4,-1,0,"last","xlang_http_client_api.h") @c_result("bool_status") func withResolver(NetEngine engine, NetResolver resolver, HttpClientConfig config, TlsClientContext context, func(HttpResolverClient) as bool visit)
     static extern "xl6XhttpClientConfigInit" @no_raise @c_output(0) func defaults() as HttpClientConfig
     static extern "xl6XhttpCallOptionsInit" @no_raise @c_output(0) func callDefaults() as HttpCallOptions
     static extern "xrtHttp1CallConfigInit" @no_raise @c_output(0) func streamDefaults() as Http1CallConfig
@@ -276,6 +278,7 @@ export extern "xhttpclient*" class HttpClient @header("xlang_http_client_api.h")
     static extern "xl6XhttpClientOpenProxy" @no_raise @c_ref(1) @c_result("owned_view") @factory(5,0,_dropHttpClient) func openConfigured(NetEngine engine, HttpClientConfig config, NetProxy proxy, policy.CookieJar? cookies=null, policy.Cache? cache=null) as HttpClient
     static extern "xl6XhttpClientOpenConfigured" @no_raise @c_ref(1) @c_result("owned_view") @factory(6,0,_dropHttpClient) func openConfigured(NetEngine engine, HttpClientConfig config, TlsClientContext context, NetProxy proxy, policy.CookieJar? cookies=null, policy.Cache? cache=null) as HttpClient
 
+    extern "xl6XhttpVisitEngine" @header("xlang_http_client_borrow.h") @no_raise @c_sync_callback(0,-1,0,"last","xlang_http_client_borrow.h") func withEngine(func(HttpEngineView) as bool visit) as bool
     extern "xl6XhttpClientRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpClient) func retain() as HttpClient
     extern "xrtHttpClientDrain" @no_raise func drain() as bool
     extern "xrtHttpClientAbort" @no_raise func abort() as bool
@@ -359,10 +362,39 @@ export extern "xhttpresult*" class HttpResult @header("xlang_http_client_api.h")
     extern "xrtHttpResultBuffered" @no_raise @c_const(0) get buffered() as c_size
     extern "xrtHttpResultRedirects" @no_raise @c_const(0) get redirects() as c_size
     extern "xrtHttpResultUpgraded" @no_raise @c_const(0) get upgraded() as bool
+    extern "xl6XhttpVisitResponse" @header("xlang_http_client_borrow.h") @no_raise @c_sync_callback(0,-1,0,"last","xlang_http_client_borrow.h") func withResponse(func(HttpResultResponse) as bool visit) as bool
+    extern "xl6XhttpVisitTcp" @header("xlang_http_client_borrow.h") @no_raise @c_sync_callback(0,-1,0,"last","xlang_http_client_borrow.h") func withTcp(func(HttpTcpView) as bool visit) as bool
+    extern "xl6XhttpVisitTls" @header("xlang_http_client_borrow.h") @no_raise @c_sync_callback(0,-1,0,"last","xlang_http_client_borrow.h") func withTls(func(HttpTlsView) as bool visit) as bool
     extern "xl6XhttpClientTakeResponse" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpClientResponse) func takeResponse() as xhttp.HttpResponse?
     extern "xl6XhttpResultHasTcp" @header("xlang_http_upgrade.h") @no_raise @c_const(0) get hasTcp() as bool
     extern "xl6XhttpResultHasTls" @header("xlang_http_upgrade.h") @no_raise @c_const(0) get hasTls() as bool
     extern "xl6XhttpResultTakeTcp" @header("xlang_http_upgrade.h") @no_raise @c_result("owned_view") @factory(1,0,_rollbackHttpUpgradeTcp) func takeTcp() as HttpUpgradeTcp?
     extern "xl6XhttpResultTakeTls" @header("xlang_http_upgrade.h") @no_raise @c_result("owned_view") @factory(1,0,_rollbackHttpUpgradeTls) func takeTls() as HttpUpgradeTls?
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+// The resolver remains admitted on this thread until all pending calls stop.
+export extern "xhttpclient*" class HttpResolverClient @header("xlang_http_client_api.h") @lifetime("callback")
+    native point handle
+    extern "xrtHttpClientState" @no_raise @c_const(0) get state() as c_uint
+    extern "xl6XhttpClientStats" @no_raise @c_const(0) @c_output(1,1) func stats() as HttpClientStats
+    extern "xrtHttpClientCloseIdle" @no_raise func closeIdle() as c_size
+    extern "xl6XhttpClientDoDefaultAsync" @no_raise @c_const(1) @c_result("owned_view") @factory(2,0,_dropHttpFuture) func doAsync(xhttp.HttpRequest request) as HttpFuture
+    extern "xl6XhttpClientDoConfiguredAsync" @no_raise @c_const(1) @c_ref(1) @c_text_view(2) @c_bytes_view(3) @c_bytes_view(4) @c_result("owned_view") @factory(6,0,_dropHttpFuture) func doAsync(xhttp.HttpRequest request, HttpCallOptions options, string customTarget="", bytes cookiePartition=b"", bytes cachePartition=b"") as HttpFuture
+    extern "xl6XhttpClientDoAsync" @no_raise @c_const(1) @c_ref(1) @c_text_view(3) @c_bytes_view(4) @c_bytes_view(5) @c_result("owned_view") @factory(7,0,_dropHttpFuture) func doAsync(xhttp.HttpRequest request, HttpCallOptions options, NetProxy proxy, string customTarget="", bytes cookiePartition=b"", bytes cachePartition=b"") as HttpFuture
+    extern "xl6XhttpClientDoDefaultSync" @no_raise @c_const(1) @c_result("owned_view") @factory(2,0,_dropHttpResult) func doSync(xhttp.HttpRequest request) as HttpResult
+    extern "xl6XhttpClientDoConfiguredSync" @no_raise @c_const(1) @c_ref(1) @c_text_view(2) @c_bytes_view(3) @c_bytes_view(4) @c_result("owned_view") @factory(6,0,_dropHttpResult) func doSync(xhttp.HttpRequest request, HttpCallOptions options, string customTarget="", bytes cookiePartition=b"", bytes cachePartition=b"") as HttpResult
+    extern "xl6XhttpClientDoSync" @no_raise @c_const(1) @c_ref(1) @c_text_view(3) @c_bytes_view(4) @c_bytes_view(5) @c_result("owned_view") @factory(7,0,_dropHttpResult) func doSync(xhttp.HttpRequest request, HttpCallOptions options, NetProxy proxy, string customTarget="", bytes cookiePartition=b"", bytes cachePartition=b"") as HttpResult
+    extern "xl6XhttpClientGetAsync" @no_raise @c_text_view(0) @c_null(2,"const XL6XhttpCallOptions*") @c_result("owned_view") @factory(3,0,_dropHttpFuture) func getAsync(string url) as HttpFuture
+    extern "xl6XhttpClientGetAsync" @no_raise @c_text_view(0) @c_ref(1) @c_result("owned_view") @factory(3,0,_dropHttpFuture) func getAsync(string url, HttpCallOptions options) as HttpFuture
+    extern "xl6XhttpClientGetSync" @no_raise @c_text_view(0) @c_null(2,"const XL6XhttpCallOptions*") @c_result("owned_view") @factory(3,0,_dropHttpResult) func getSync(string url) as HttpResult
+    extern "xl6XhttpClientGetSync" @no_raise @c_text_view(0) @c_ref(1) @c_result("owned_view") @factory(3,0,_dropHttpResult) func getSync(string url, HttpCallOptions options) as HttpResult
+    extern "xl6XhttpClientPostAsync" @no_raise @c_text_view(0) @c_bytes_view(1) @c_text_view(2) @c_null(4,"const XL6XhttpCallOptions*") @c_result("owned_view") @factory(5,0,_dropHttpFuture) func postAsync(string url, bytes body, string contentType="") as HttpFuture
+    extern "xl6XhttpClientPostAsync" @no_raise @c_text_view(0) @c_bytes_view(1) @c_text_view(2) @c_ref(3) @c_result("owned_view") @factory(5,0,_dropHttpFuture) func postAsync(string url, bytes body, string contentType, HttpCallOptions options) as HttpFuture
+    extern "xl6XhttpClientPostSync" @no_raise @c_text_view(0) @c_bytes_view(1) @c_text_view(2) @c_null(4,"const XL6XhttpCallOptions*") @c_result("owned_view") @factory(5,0,_dropHttpResult) func postSync(string url, bytes body, string contentType="") as HttpResult
+    extern "xl6XhttpClientPostSync" @no_raise @c_text_view(0) @c_bytes_view(1) @c_text_view(2) @c_ref(3) @c_result("owned_view") @factory(5,0,_dropHttpResult) func postSync(string url, bytes body, string contentType, HttpCallOptions options) as HttpResult
+    extern "xl6XhttpClientSendBytesAsync" @no_raise @c_text_view(0) @c_text_view(1) @c_bytes_view(2) @c_text_view(3) @c_null(5,"const XL6XhttpCallOptions*") @c_result("owned_view") @factory(6,0,_dropHttpFuture) func sendBytesAsync(string method, string url, bytes body, string contentType="") as HttpFuture
+    extern "xl6XhttpClientSendBytesAsync" @no_raise @c_text_view(0) @c_text_view(1) @c_bytes_view(2) @c_text_view(3) @c_ref(4) @c_result("owned_view") @factory(6,0,_dropHttpFuture) func sendBytesAsync(string method, string url, bytes body, string contentType, HttpCallOptions options) as HttpFuture
+    extern "xl6XhttpClientSendBytesSync" @no_raise @c_text_view(0) @c_text_view(1) @c_bytes_view(2) @c_text_view(3) @c_null(5,"const XL6XhttpCallOptions*") @c_result("owned_view") @factory(6,0,_dropHttpResult) func sendBytesSync(string method, string url, bytes body, string contentType="") as HttpResult
+    extern "xl6XhttpClientSendBytesSync" @no_raise @c_text_view(0) @c_text_view(1) @c_bytes_view(2) @c_text_view(3) @c_ref(4) @c_result("owned_view") @factory(6,0,_dropHttpResult) func sendBytesSync(string method, string url, bytes body, string contentType, HttpCallOptions options) as HttpResult
 end

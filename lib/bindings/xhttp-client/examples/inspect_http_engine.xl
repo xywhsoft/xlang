@@ -1,0 +1,22 @@
+import "xhttp-client" as client
+
+func inspect(client.HttpEngineView engine) as bool
+    auto snapshot = engine.stats()
+    assert snapshot.Workers == engine.workerCount
+    println("HTTP workers", snapshot.Workers)
+    return true
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    auto http = client.HttpClient.open(engine)
+    try
+        assert http.withEngine(inspect)
+    finally
+        http.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

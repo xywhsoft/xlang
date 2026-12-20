@@ -20,17 +20,17 @@ XL = re.compile(r'\b(?:func|get|set) (\w+)\(')
 EXTERN = re.compile(r'\bextern "(\w+)"')
 
 
-def preprocess(package, artifact, sdk, *, implementation="native/xhttp.c", peer=None):
+def preprocess(package, artifact, sdk, *, implementation="native/xhttp.c", peers=()):
     """Expand function-generating macros, retaining only package adapter code."""
     files = sorted((package / "include").glob("*.h"))
     files += [package / item for item in artifact["cSources"] if item != implementation]
     driver = "".join(f'#include "{path.resolve().as_posix()}"\n' for path in files)
     modules = dict.fromkeys(artifact["xrtModules"])
     includes = []
-    if peer is not None:
+    for peer in peers:
         dependency = json.loads((peer / "xlang.package.json").read_bytes())
         modules.update(dict.fromkeys(dependency["artifact"]["xrtModules"]))
-        includes = ["-I", peer / "include"]
+        includes.extend(["-I", peer / "include"])
     command = ["gcc", "-std=gnu11", "-E", "-x", "c",
                *("-D" + name for name in modules), *includes,
                "-I", sdk, "-I", package / "include", "-I", package / "native",
@@ -126,11 +126,19 @@ def entries(sources):
     return public, methods
 
 
-def trace(sources, code, expected):
-    """Record one shortest verifiable source path per declared native function."""
-    graph = native_graph(code)
-    public, methods = entries(sources)
-    graph.update(methods)
+CLIENT_ENTRIES = {
+    "xrtHttpClientCreateWithResolver": "HttpClient.withResolver",
+    "xrtHttpClientEngine": "HttpClient.withEngine",
+    "xrtHttpCallWorker": "HttpCall.withWorker",
+    "xrtHttpResultResponse": "HttpResult.withResponse",
+    "xrtHttpResultTcp": "HttpResult.withTcp",
+    "xrtHttpResultTls": "HttpResult.withTls",
+    "xrtHttp1CallTcp": "HttpUpgradeSlot.startTcp",
+    "xrtHttp1CallTls": "HttpUpgradeSlot.startTls",
+}
+
+
+def shortest_paths(graph, public, expected):
     queue = deque()
     for label in sorted(public):
         queue.append([label])
@@ -147,6 +155,24 @@ def trace(sources, code, expected):
             mapping[name] = path
         elif name in graph:
             queue.extend(path + [item] for item in sorted(graph[name] & symbols))
+    return mapping
+
+
+def trace(sources, code, expected, required=None):
+    """Follow each native function from a public entry, checking specific overload families when requested."""
+    graph = native_graph(code)
+    public, methods = entries(sources)
+    graph.update(methods)
+    mapping = shortest_paths(graph, public, expected)
+    # Shared C dispatchers cannot by themselves prove that both public
+    # constructors exist, or that a transport has more than a presence test.
+    for symbol, entry in (required or {}).items():
+        if entry not in public or symbol not in expected:
+            raise ValueError(f"missing public route for {symbol} through {entry}")
+        route = shortest_paths(graph, {entry}, expected).get(symbol)
+        if not route:
+            raise ValueError(f"unreachable {symbol} through {entry}")
+        mapping[symbol] = route
     missing = sorted(expected - mapping.keys())
     if missing:
         raise ValueError(f"unreachable XHTTP declarations ({len(missing)}): {missing}")
@@ -160,9 +186,11 @@ def audit(package, sdk, baseline=BASELINE):
     lock = json.loads(baseline.read_bytes())
     name = manifest["name"]
     if name == "xhttp":
-        count, peer = 719, None
+        count, peers = 719, ()
     elif name == "xhttp-policy":
-        count, peer = 134, package.parent / "xhttp"
+        count, peers = 134, (package.parent / "xhttp",)
+    elif name == "xhttp-client":
+        count, peers = 87, (package.parent / "xhttp", package.parent / "xhttp-policy")
     else:
         raise ValueError(f"unsupported HTTP package {name}")
     module = name.replace("-", "_")
@@ -176,8 +204,8 @@ def audit(package, sdk, baseline=BASELINE):
     if not marker or len(expected) != count:
         raise ValueError(f"unexpected {name} declaration boundary or count")
     sources = {path: (package / path).read_text("utf8") for path in artifact["xlSources"]}
-    code = preprocess(package, artifact, sdk.resolve(), implementation=f"native/{module}.c", peer=peer)
-    mapping = trace(sources, code, expected)
+    code = preprocess(package, artifact, sdk.resolve(), implementation=f"native/{module}.c", peers=peers)
+    mapping = trace(sources, code, expected, CLIENT_ENTRIES if name == "xhttp-client" else None)
     return dict(revision=lock["revision"], mapping=mapping, functions=len(mapping),
                 scope="Static source reachability including function references, callbacks and cleanup. "
                       "This does not establish behavior or runtime coverage.")

@@ -1,0 +1,118 @@
+import "xhttp-client" as client
+from "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl" import lessonClientContext
+from "retry_loopback.xl" import engineForRetry, respond
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func noRequests(client.HttpResolverClient http) as bool
+    return http.state == client.XHTTP_CLIENT_RUNNING
+end
+
+func checkFailures(NetEngine engine, NetResolver resolver)
+    auto config = client.HttpClient.defaults()
+    auto trust = lessonClientContext()
+    for budget in range(96)
+        bool caught = false
+        bool injected = false
+        try
+            assert failAfter(uint64(budget))
+            client.HttpClient.withResolver(engine, resolver, config, trust, noRequests)
+        catch failure
+            caught = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert injected == caught
+        if not injected then
+            assert budget > 0
+            return
+        end
+    end
+    throw RuntimeError "resolver client failure sweep did not finish"
+end
+
+func interrupt(NetEngine engine, NetResolver resolver, TcpListener listener, string url)
+    bool caught = false
+    bool reached = false
+    try
+        client.HttpClient.withResolver(engine, resolver, client.HttpClient.defaults(),
+            func(client.HttpResolverClient http) as bool
+                auto pending = http.getAsync(url)
+                auto peer = listener.accept(10000)
+                try
+                    assert peer.recv(128, 10000).length > 0
+                    pending.close()
+                    reached = true
+                    throw RuntimeError "stop the scoped client"
+                finally
+                    peer.close()
+                end
+            end)
+    catch failure
+        caught = true
+    end
+    assert caught and reached
+    resolver.clearCache()
+    client.HttpClient.withResolver(engine, resolver, client.HttpClient.defaults(), noRequests)
+end
+
+func closeDuringUse(NetEngine engine, NetResolver resolver, TcpListener listener, string url)
+    client.HttpClient.withResolver(engine, resolver, client.HttpClient.defaults(),
+        func(client.HttpResolverClient http) as bool
+            resolver.close()
+            bool busy = false
+            try
+                resolver.wait(0)
+            catch failure
+                busy = true
+            end
+            assert busy and resolver.closed
+            auto pending = http.getAsync(url)
+            try
+                respond(listener, "GET", b"/item", b"", b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nOK")
+                assert pending.waitFor(10000) == client.XWAIT_OK
+                pending.raiseCause()
+                auto result = pending.result()
+                if result == null then throw RuntimeError "missing response" end
+                auto response = result.takeResponse()
+                result.close()
+                if response == null then throw RuntimeError "missing reply" end
+                assert (response.body() ?? b"") == b"OK"
+                response.close()
+                return http.stats().RequestsStarted == 1
+            finally
+                pending.close()
+            end
+        end)
+    assert resolver.wait(10000)
+    bool refused = false
+    try
+        client.HttpClient.withResolver(engine, resolver, client.HttpClient.defaults(), noRequests)
+    catch failure
+        refused = true
+    end
+    assert refused
+end
+
+func main(...) as int
+    auto engine = engineForRetry()
+    auto resolver = NetResolver()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        string url = "http://localhost:" + string(listener.localAddress().port) + "/item"
+        checkFailures(engine, resolver)
+        interrupt(engine, resolver, listener, url)
+        closeDuringUse(engine, resolver, listener, url)
+    finally
+        listener.close()
+        resolver.close()
+        assert resolver.wait(10000)
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xhttp-client resolver loan, interrupted visitor and rollback passed")
+    return 0
+end

@@ -1,0 +1,74 @@
+import xhttp
+import "xhttp-client" as client
+
+// The local server switches to an HTTP/1.1 tunnel. Keep the same connection.
+func receive(TcpStream peer) as string
+    auto wire = Buffer()
+    while not string.contains(wire.text(), "\r\n\r\n")
+        bytes part = peer.recv(512, 10000)
+        assert part.length > 0 and wire.append(part)
+    end
+    return wire.text()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto http = client.HttpClient.open(engine)
+    auto tunnel = client.HttpUpgradeSlot.open()
+    auto replies = client.HttpCallResponseSlot.open()
+    try
+        string origin = "http://127.0.0.1:" + string(listener.localAddress().port)
+        auto first = xhttp.HttpRequest.open("GET", origin + "/tunnel")
+        assert first.addHeader(b"Connection", b"Upgrade")
+        assert first.addHeader(b"Upgrade", b"sample-http")
+        auto ready = sem(0, 1)
+        auto setup = http.submit(first, client.HttpClient.callDefaults(),
+            func(client.HttpCallControl call, client.HttpCallCompletion result)
+                assert result.upgraded and result.transferTcp(tunnel)
+                assert ready.post()
+            end)
+        first.close()
+        auto peer = listener.accept(10000)
+        try
+            assert string.startsWith(receive(peer), "GET /tunnel HTTP/1.1")
+            assert peer.send(b"HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: sample-http\r\n\r\n") == NetStatus.ok
+            assert ready.waitTimeout(10000)
+            setup.close()
+
+            auto second = xhttp.HttpRequest.open("GET", origin + "/inside")
+            auto complete = sem(0, 1)
+            auto call = tunnel.startTcp(second, client.HttpClient.streamDefaults(), xhttp.Http1Exchange.defaults(),
+                func(client.Http1Control control, client.Http1Completion endOfCall)
+                    assert control.state == client.XHTTP1_CALL_SUCCEEDED
+                    assert endOfCall.transferResponse(replies)
+                    assert complete.post()
+                end)
+            second.close()
+            try
+                assert string.startsWith(receive(peer), "GET /inside HTTP/1.1")
+                assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nOK") == NetStatus.ok
+                assert complete.waitTimeout(10000)
+                call.raiseCause()
+                auto response = replies.take()
+                if response == null then throw RuntimeError "missing tunnel response" end
+                assert (response.body() ?? b"") == b"OK"
+                println("tunnel", response.status)
+                response.close()
+            finally
+                call.close()
+            end
+        finally
+            peer.close()
+        end
+    finally
+        replies.close()
+        tunnel.close()
+        http.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

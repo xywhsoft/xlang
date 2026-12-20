@@ -1,10 +1,12 @@
 #include "xlang_http_client_api.h"
 #include "client_handles.h"
+#include <__xl_runtime/xl6_execution_resource.h>
 #include <xl_foreign_net.h>
 #include <string.h>
 
 typedef struct ClientOpen {
     const XL6XhttpClientConfig* Config;
+    xnetresolver* Resolver;
     const xnetproxy* Proxy;
     xcookiejar* Cookies;
     xhttpcache* Cache;
@@ -53,7 +55,13 @@ static bool openNative(xnetengine* engine, const xtlsclientconfig* tls, void* op
         native.TlsContext = tls->Context;
         native.TlsVerifier = tls->Verifier;
     }
-    *open->Output = xrtHttpClientCreate(engine, &native);
+    if (open->Resolver && xrtNetEngineCurrent(engine)) {
+        xrtSetErrorInfo(XERR_STATE, "xlang.xhttp-client", XHTTP_CLIENT_ERROR_CONFIG,
+            "a worker cannot wait for its own HTTP shutdown");
+        return false;
+    }
+    *open->Output = open->Resolver ? xrtHttpClientCreateWithResolver(engine, open->Resolver, &native)
+                                   : xrtHttpClientCreate(engine, &native);
     return *open->Output != NULL;
 }
 
@@ -100,6 +108,44 @@ int xl6XhttpClientOpenConfigured(xvalue* engine, const XL6XhttpClientConfig* con
 {
     ClientOpen open = {.Config = config, .Cookies = cookies, .Cache = cache, .Output = output};
     return createClient(engine, context, proxy, &open);
+}
+
+/* The resolver scope is thread-affine. No owner of the temporary client
+ * escapes. Establish the completion fence before permitting submissions. */
+bool xl6XhttpWithResolverContext(xvalue* engine, xvalue* resolver, const XL6XhttpClientConfig* config,
+    xvalue* context, XL6XhttpResolverVisit visit, void* data)
+{
+    XL6_NativeHandleAccessV1 access = {0};
+    XL6_ExecutionScopeV1 scope = {0};
+    if (!xl6NativeHandleAccessBeginV1(xrtValueObjectGet(resolver, XRT_STR_LITERAL("handle")),
+            xl6NetResolverHandlePolicyV1Get(), XL6_NATIVE_HANDLE_ACCESS_CALL_V1, &access)) return false;
+    bool entered = xl6ExecutionResourceEnterV1(access.raw, true, &scope);
+    xhttpclient* client = NULL;
+    bool ok = false;
+    if (entered && scope.resolver) {
+        ClientOpen open = {.Config = config, .Resolver = scope.resolver, .Output = &client};
+        if (createClient(engine, context, NULL, &open) == 0) {
+            xfuture* closed = xrtHttpClientWaitAsync(client);
+            if (closed) ok = visit(client, data);
+            xerror* cause = xrtTakeError();
+            /* A visitor may have submitted requests or thrown before waiting.
+             * Stop all work, including the idle pool, before ending the loan. */
+            (void)xrtHttpClientAbort(client);
+            if (closed && xrtFutureWait(closed) != XWAIT_OK) {
+                /* A failed wait cannot shorten the physical resolver loan. */
+                ok = false;
+                if (!cause) cause = xrtTakeError();
+                while (xrtHttpClientState(client) != XHTTP_CLIENT_CLOSED) xrtSleep(1);
+            }
+            xrtFutureDestroy(closed);
+            xrtHttpClientDestroy(client);
+            if (cause) xrtSetErrorTake(cause);
+        }
+    }
+    if (entered) xl6ExecutionResourceLeaveV1(&scope);
+    if (!xl6NativeHandleAccessEndV1(&access)) ok = false;
+    if (!ok && !xrtGetError()) xrtSetErrorKind(XERR_STATE);
+    return ok;
 }
 
 static void abandonFuture(xfuture* future)

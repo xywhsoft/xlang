@@ -1,0 +1,2072 @@
+{
+  "package": "xhttp-client",
+  "status": "candidate",
+  "revision": "68c06d543ba4a255ca9e7e2e27d712ed1070fc2b",
+  "implementationSha256": "203d5bfd0ed6c3b4085df930b96712ff65a90b1656227957bf8a8fb11e3ed952",
+  "coverage": {
+    "reachableNativeFunctions": 87,
+    "peers": {
+      "xhttp": 719,
+      "xhttp-policy": 134
+    },
+    "scope": "Static source reachability including function references, callbacks and cleanup. This does not establish behavior or runtime coverage.",
+    "additionalHostExports": 1
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-client/README.md": "ad1bc3da6dd8f4fd4f9984a39b18709ea046980f530b22c478267192218241f7",
+    "lib/bindings/xhttp-client/bench/borrow_reference.c": "9acaa641b27c406523ba1c2a6ec965efd9c18e485b320da6a2389c62161d4ce7",
+    "lib/bindings/xhttp-client/bench/borrow_reference.h": "3fb477c835896849cad7ca2078d3587132726639afeb03e3707beb30c7974777",
+    "lib/bindings/xhttp-client/bench/borrow_workload.xl": "d3e017cc739deefbb7c718ac8f50d5b370dedd8d11136694c24f2bb5df06fd90",
+    "lib/bindings/xhttp-client/examples/inspect_before_take.xl": "5d296e7551f71a64b8aef401b3a5ce3f2a0401306aff2a8a4fca70b5912af770",
+    "lib/bindings/xhttp-client/examples/inspect_http_engine.xl": "3e8bdd807426eb67ad5ae8ceb489144c7884cc4715ae1c036f153f3fba63b3dc",
+    "lib/bindings/xhttp-client/examples/request_over_tunnel.xl": "68c7a35ccba66efc8c4ba994999a770454fb5ae1708e9304469df639c26f318c",
+    "lib/bindings/xhttp-client/examples/share_resolver.xl": "6c4bad8ccb98a94f2ebca3762749d1e3e1c384727dc9117e0ee1b7560e282460",
+    "lib/bindings/xhttp-client/include/xlang_http_client_api.h": "d70c0544852eaa31c09775e5597ebcc1e17706e1fe0785a23fd0711be8224cef",
+    "lib/bindings/xhttp-client/include/xlang_http_client_borrow.h": "be337c69b9a4282966c48866fa3f5aaf892ab766e700458290bdab648acee8f6",
+    "lib/bindings/xhttp-client/include/xlang_http_stream_call.h": "98e69691b445c055fa9b1e364cb96fdf454d691534b084a77be56a316af8b66a",
+    "lib/bindings/xhttp-client/native/client.c": "a3f5c7040dad0de5fb93a2035fe4aa956466f35f44c6fb53e6186a857524950f",
+    "lib/bindings/xhttp-client/native/stream_call.c": "c41ce6a544b3edf0696a73bd258839720b73e43f80a8ee4a3fca13a5330097d0",
+    "lib/bindings/xhttp-client/native/stream_slot.h": "77855854fc8fa89cd218761b1dfc0b0cfbdb23e7cb5388663bf139fcec82af35",
+    "lib/bindings/xhttp-client/native/upgrade.c": "d740fe3713082c5bf5d6cc78e3b73017acc8e80e1f8821ab5066775b0f3eca4c",
+    "lib/bindings/xhttp-client/src/borrow.xl": "2e424a921784d16e0921616eda2f31eeaa16ec127f2a605a8cff9d900a9426a3",
+    "lib/bindings/xhttp-client/src/call.xl": "8141584cb7699c28590578e79d5d8eea4d7a38dd9844d6db68e9d21122fcac6d",
+    "lib/bindings/xhttp-client/src/client.xl": "818a67b01b049be8b7e29b1e26e61d0d9bcfcff614eb11392a569d0a4a06aedd",
+    "lib/bindings/xhttp-client/src/stream_call.xl": "156b4b460012290e89be96b98581f581f117d1f528070f78e5332dc0b1d1175f",
+    "lib/bindings/xhttp-client/src/upgrade.xl": "34f13b615eb752c985dcd567ae280a061fc225375d3706e2355eee61cd5df1a2",
+    "lib/bindings/xhttp-client/test/borrow_contract.xl": "c0ee7adfbbc7049e794c498dced7c9fa4915d6d1b9c9c71bced0f1870779b814",
+    "lib/bindings/xhttp-client/test/resolver_contract.xl": "bd80c3d6a0f7a752d4e4291559e05cde472cf70da38d660bf9ce85fab9afa68b",
+    "lib/bindings/xhttp-client/test/stream_call_contract.xl": "bd1b242cfbb869318b810582b7998de2c801329d8e55a873d21c49cf7fe039af",
+    "lib/bindings/xhttp-client/xlang.package.json": "5d1e85029ea376c3d5c2bc324c0ca856b0d26d3bf1750da38675e19d180c4e1e",
+    "tools/check_xhttp_client.py": "d18a27e211de2ad88e8a6b8007ff864812c2b01afa121e20227c2e3435403043",
+    "tools/check_xhttp_client_borrow_bench.py": "1166f4842aa2aa2476eb322eb2f42647a4b8b2d5665e72003bf3af16369321bb",
+    "tools/check_xhttp_surface.py": "6f314b253288b02afe2b5797514099f6fbf1a563f6576c9b0654c30f7c75558d",
+    "tools/test_check_xhttp_surface.py": "793b7469eaf6552cf6240a1643729af04f0459a4082b5166330096cff18e9503"
+  },
+  "evidenceRoot": "build/xrt25/client20",
+  "core": {
+    "revision": "e7e1c81d7d1331f804d854dd0eef2165a4e6c9a7",
+    "headerSha256": "4bfe2a7912820005cde9117e37186e68a4c5be251a7498ff1abb497f79cc8f9c",
+    "sourceCommit": "6953dcd50"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "e4ccf8b6e8613ca3a244d0081d2898dad5879594f44454100ce2e6ad20ab4545",
+      "xl.dll": "24240c2e301a78e1a65523e2debef0704ef3d9f6c22310a60092769aea1b17e5",
+      "xlc.dll": "094211f03e438e59e94731672a545361c6ca6dbca80b9167ab651f9736157ee6"
+    },
+    "providers": {
+      "xhttp-client": {
+        "static": "621e9c3847b74d1f8c9b1e74b81778b9583ea33859dd0a175551650508f58945",
+        "dynamic": "131818ecbb8f4e90a2e1c17c307633b7e2b7e72991e436e0d56731998630e48e"
+      },
+      "xhttp": {
+        "static": "1947ab348c735807fa670bb2b0069bc4822e7673c79d6d6a8064ae63dec9c1a3",
+        "dynamic": "63bcca0eda571f888442716ccf12c184b59b9e3b89fda127b50945c1f0554d07"
+      },
+      "xhttp-policy": {
+        "static": "8b38e02cbf2b25f5a2047ae4bba5e84bb6b5e334d53b7589db66d080c4b15e90",
+        "dynamic": "ef411095727d559b689660efcfc4dfaaa2e7046922a6f5bd0423c2152db5f369"
+      }
+    },
+    "v3": {
+      "source": 7,
+      "native": 32,
+      "unloads": 6,
+      "jit": 102,
+      "standalone": 101
+    },
+    "bench": {
+      "static": {
+        "worker_count": {
+          "c": {
+            "medianWarmNsRange": [
+              7.7,
+              9.4
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              3097.9,
+              7830.1
+            ],
+            "heapFor128": {
+              "allocations": [
+                256
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                256
+              ]
+            }
+          }
+        },
+        "engine_stats": {
+          "c": {
+            "medianWarmNsRange": [
+              187.6,
+              461.8
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              2997.9,
+              8529.7
+            ],
+            "heapFor128": {
+              "allocations": [
+                256
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                256
+              ]
+            }
+          }
+        },
+        "status": {
+          "c": {
+            "medianWarmNsRange": [
+              10.4,
+              21.2
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              3252.7,
+              8858.7
+            ],
+            "heapFor128": {
+              "allocations": [
+                256
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                256
+              ]
+            }
+          }
+        },
+        "header_count": {
+          "c": {
+            "medianWarmNsRange": [
+              11.8,
+              21.9
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              3200.6,
+              8325.6
+            ],
+            "heapFor128": {
+              "allocations": [
+                256
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                256
+              ]
+            }
+          }
+        },
+        "stream_defaults": {
+          "c": {
+            "medianWarmNsRange": [
+              5.1,
+              7.1
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              59.24,
+              88.22
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        }
+      },
+      "dynamic": {
+        "worker_count": {
+          "c": {
+            "medianWarmNsRange": [
+              9.0,
+              10.3
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              3076.4,
+              7651.4
+            ],
+            "heapFor128": {
+              "allocations": [
+                256
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                256
+              ]
+            }
+          }
+        },
+        "engine_stats": {
+          "c": {
+            "medianWarmNsRange": [
+              185.7,
+              487.7
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              3007.8,
+              8538.6
+            ],
+            "heapFor128": {
+              "allocations": [
+                256
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                256
+              ]
+            }
+          }
+        },
+        "status": {
+          "c": {
+            "medianWarmNsRange": [
+              12.2,
+              22.4
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              3172.8,
+              8941.1
+            ],
+            "heapFor128": {
+              "allocations": [
+                256
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                256
+              ]
+            }
+          }
+        },
+        "header_count": {
+          "c": {
+            "medianWarmNsRange": [
+              13.7,
+              24.7
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              3307.5,
+              11258.7
+            ],
+            "heapFor128": {
+              "allocations": [
+                256
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                256
+              ]
+            }
+          }
+        },
+        "stream_defaults": {
+          "c": {
+            "medianWarmNsRange": [
+              6.26,
+              6.84
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              58.5,
+              88.4
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
+    "withReuse": {
+      "static": {
+        "worker_count": {
+          "c": {
+            "medianWarmNsRange": [
+              8.8,
+              10.7
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              2763.4,
+              7532.9
+            ],
+            "heapFor128": {
+              "allocations": [
+                256
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                256
+              ]
+            }
+          }
+        },
+        "engine_stats": {
+          "c": {
+            "medianWarmNsRange": [
+              190.3,
+              470.0
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              3066.5,
+              7921.2
+            ],
+            "heapFor128": {
+              "allocations": [
+                256
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                256
+              ]
+            }
+          }
+        },
+        "status": {
+          "c": {
+            "medianWarmNsRange": [
+              11.8,
+              24.1
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              3115.5,
+              9486.5
+            ],
+            "heapFor128": {
+              "allocations": [
+                256
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                256
+              ]
+            }
+          }
+        },
+        "header_count": {
+          "c": {
+            "medianWarmNsRange": [
+              12.9,
+              24.8
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              3074.5,
+              10609.9
+            ],
+            "heapFor128": {
+              "allocations": [
+                256
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                256
+              ]
+            }
+          }
+        },
+        "stream_defaults": {
+          "c": {
+            "medianWarmNsRange": [
+              5.02,
+              5.92
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              62.4,
+              92.36
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "worker_count_reused": {
+          "c": {
+            "medianWarmNsRange": [
+              9.4,
+              10.9
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              1312.3,
+              4416.0
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "engine_stats_reused": {
+          "c": {
+            "medianWarmNsRange": [
+              196.8,
+              456.8
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              1507.2,
+              3481.0
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "status_reused": {
+          "c": {
+            "medianWarmNsRange": [
+              12.4,
+              23.8
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              1680.7,
+              4308.5
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "header_count_reused": {
+          "c": {
+            "medianWarmNsRange": [
+              12.7,
+              24.6
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              1666.2,
+              4324.9
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        }
+      },
+      "dynamic": {
+        "worker_count": {
+          "c": {
+            "medianWarmNsRange": [
+              10.3,
+              11.0
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              2752.5,
+              7759.8
+            ],
+            "heapFor128": {
+              "allocations": [
+                256
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                256
+              ]
+            }
+          }
+        },
+        "engine_stats": {
+          "c": {
+            "medianWarmNsRange": [
+              200.2,
+              500.7
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              2994.6,
+              7674.2
+            ],
+            "heapFor128": {
+              "allocations": [
+                256
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                256
+              ]
+            }
+          }
+        },
+        "status": {
+          "c": {
+            "medianWarmNsRange": [
+              13.0,
+              25.5
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              3577.8,
+              9649.0
+            ],
+            "heapFor128": {
+              "allocations": [
+                256
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                256
+              ]
+            }
+          }
+        },
+        "header_count": {
+          "c": {
+            "medianWarmNsRange": [
+              14.1,
+              25.9
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              3434.3,
+              8399.3
+            ],
+            "heapFor128": {
+              "allocations": [
+                256
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                256
+              ]
+            }
+          }
+        },
+        "stream_defaults": {
+          "c": {
+            "medianWarmNsRange": [
+              6.46,
+              6.84
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              61.78,
+              92.06
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "worker_count_reused": {
+          "c": {
+            "medianWarmNsRange": [
+              10.6,
+              11.4
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              1339.1,
+              3160.0
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "engine_stats_reused": {
+          "c": {
+            "medianWarmNsRange": [
+              192.9,
+              500.6
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              1468.5,
+              3435.0
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "status_reused": {
+          "c": {
+            "medianWarmNsRange": [
+              14.4,
+              25.5
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              1899.3,
+              4137.1
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "header_count_reused": {
+          "c": {
+            "medianWarmNsRange": [
+              14.2,
+              27.2
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              1755.4,
+              4625.4
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
+    "regressionTests": 47
+  },
+  "linuxQemu": {
+    "v1": {
+      "source": 3,
+      "native": 3,
+      "jit": 12,
+      "standalone": 12,
+      "unloads": 0,
+      "toolchain": {
+        "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+        "libxlc.so": "207110dccb0d54ce165a72a46497d4a00267fde07073e82d2fd4f7cfa6bd7f18",
+        "libxl.so": "5a81e30cc450ee56c99126f15de045373124dc11ef3aba3094957e6c9acc8dca"
+      },
+      "sharedProviderSha256": {
+        "xhttp": "ac4449f93a9988da2b8131c8650cc077fa159d3c96659b86a95ec2fb1c620cc5",
+        "xhttp-policy": "0141302ff2ed0fa084c69ea91737d781d713f04db2421fcf6003752ab549bf4b",
+        "xhttp-client": "7e45c361a695e0a2db287b49112e9153aca4ebd3320c7b053d98ec6d2ad07e5d"
+      },
+      "partialRun": "helper import"
+    },
+    "v2": {
+      "source": 3,
+      "native": 3,
+      "jit": 12,
+      "standalone": 12,
+      "unloads": 2,
+      "toolchain": {
+        "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+        "libxlc.so": "207110dccb0d54ce165a72a46497d4a00267fde07073e82d2fd4f7cfa6bd7f18",
+        "libxl.so": "5a81e30cc450ee56c99126f15de045373124dc11ef3aba3094957e6c9acc8dca"
+      },
+      "sharedProviderSha256": {
+        "xhttp": "ac4449f93a9988da2b8131c8650cc077fa159d3c96659b86a95ec2fb1c620cc5",
+        "xhttp-policy": "0141302ff2ed0fa084c69ea91737d781d713f04db2421fcf6003752ab549bf4b",
+        "xhttp-client": "7e45c361a695e0a2db287b49112e9153aca4ebd3320c7b053d98ec6d2ad07e5d"
+      },
+      "partialRun": "dynamic consumer compilation exceeded 360s"
+    },
+    "v3": {
+      "source": 2,
+      "native": 2,
+      "jit": 8,
+      "standalone": 8,
+      "unloads": 0,
+      "toolchain": {
+        "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+        "libxlc.so": "207110dccb0d54ce165a72a46497d4a00267fde07073e82d2fd4f7cfa6bd7f18",
+        "libxl.so": "5a81e30cc450ee56c99126f15de045373124dc11ef3aba3094957e6c9acc8dca"
+      },
+      "sharedProviderSha256": {
+        "xhttp": "ac4449f93a9988da2b8131c8650cc077fa159d3c96659b86a95ec2fb1c620cc5",
+        "xhttp-policy": "0141302ff2ed0fa084c69ea91737d781d713f04db2421fcf6003752ab549bf4b",
+        "xhttp-client": "7e45c361a695e0a2db287b49112e9153aca4ebd3320c7b053d98ec6d2ad07e5d"
+      },
+      "partialRun": "dynamic consumer compilation exceeded 360s"
+    },
+    "v3b": {
+      "unloads": 4,
+      "timeoutSeconds": 2700,
+      "contracts": [
+        "resolver_contract",
+        "stream_call_contract"
+      ]
+    },
+    "withReuse": {
+      "static": {
+        "worker_count": {
+          "c": {
+            "medianWarmNsRange": [
+              177.2,
+              199.9
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              174215.1,
+              255656.3
+            ],
+            "heapFor128": {
+              "allocations": [
+                256
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                256
+              ]
+            }
+          }
+        },
+        "engine_stats": {
+          "c": {
+            "medianWarmNsRange": [
+              8662.9,
+              12557.3
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              186291.7,
+              258687.0
+            ],
+            "heapFor128": {
+              "allocations": [
+                256
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                256
+              ]
+            }
+          }
+        },
+        "status": {
+          "c": {
+            "medianWarmNsRange": [
+              395.3,
+              441.7
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              198069.4,
+              284070.2
+            ],
+            "heapFor128": {
+              "allocations": [
+                256
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                256
+              ]
+            }
+          }
+        },
+        "header_count": {
+          "c": {
+            "medianWarmNsRange": [
+              404.9,
+              469.5
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              207618.3,
+              289617.2
+            ],
+            "heapFor128": {
+              "allocations": [
+                256
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                256
+              ]
+            }
+          }
+        },
+        "stream_defaults": {
+          "c": {
+            "medianWarmNsRange": [
+              68.86,
+              90.88
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              1464.28,
+              1701.94
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "worker_count_reused": {
+          "c": {
+            "medianWarmNsRange": [
+              173.5,
+              204.4
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              82016.6,
+              114187.5
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "engine_stats_reused": {
+          "c": {
+            "medianWarmNsRange": [
+              8005.8,
+              9796.4
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              81515.8,
+              114243.4
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "status_reused": {
+          "c": {
+            "medianWarmNsRange": [
+              386.0,
+              416.4
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              115306.6,
+              160867.2
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "header_count_reused": {
+          "c": {
+            "medianWarmNsRange": [
+              412.7,
+              449.0
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              108249.6,
+              156295.8
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        }
+      },
+      "dynamic": {
+        "worker_count": {
+          "c": {
+            "medianWarmNsRange": [
+              174.1,
+              258.5
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              162970.1,
+              347148.2
+            ],
+            "heapFor128": {
+              "allocations": [
+                256
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                256
+              ]
+            }
+          }
+        },
+        "engine_stats": {
+          "c": {
+            "medianWarmNsRange": [
+              8348.6,
+              9670.8
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              166808.8,
+              346648.9
+            ],
+            "heapFor128": {
+              "allocations": [
+                256
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                256
+              ]
+            }
+          }
+        },
+        "status": {
+          "c": {
+            "medianWarmNsRange": [
+              381.4,
+              677.7
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              205173.7,
+              400196.1
+            ],
+            "heapFor128": {
+              "allocations": [
+                256
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                256
+              ]
+            }
+          }
+        },
+        "header_count": {
+          "c": {
+            "medianWarmNsRange": [
+              423.1,
+              869.5
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              177958.9,
+              363758.9
+            ],
+            "heapFor128": {
+              "allocations": [
+                256
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                256
+              ]
+            }
+          }
+        },
+        "stream_defaults": {
+          "c": {
+            "medianWarmNsRange": [
+              85.54,
+              127.0
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              1600.84,
+              1885.98
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "worker_count_reused": {
+          "c": {
+            "medianWarmNsRange": [
+              168.6,
+              250.3
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              83061.1,
+              119098.1
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "engine_stats_reused": {
+          "c": {
+            "medianWarmNsRange": [
+              8320.4,
+              9691.7
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              87049.4,
+              137567.9
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "status_reused": {
+          "c": {
+            "medianWarmNsRange": [
+              389.0,
+              630.6
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              103773.7,
+              162013.5
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "header_count_reused": {
+          "c": {
+            "medianWarmNsRange": [
+              417.4,
+              673.3
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              101997.0,
+              166341.4
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "windowsCoreRefresh": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2",
+    "toolchain": {
+      "xl.dll": "1bdf98b83ab17f42e3dbc09a1671acb764b6835bd87a9f42d53f3d96ebb461a1",
+      "xl.exe": "e4ccf8b6e8613ca3a244d0081d2898dad5879594f44454100ce2e6ad20ab4545",
+      "xlc.dll": "0a02268a0e1fce47b4ab6cdacb570c6e44cebd593b36250d63ece7f05f45721b"
+    },
+    "providers": {
+      "xhttp": {
+        "static": "1947ab348c735807fa670bb2b0069bc4822e7673c79d6d6a8064ae63dec9c1a3",
+        "dynamic": "11a372571176815bd6875f8fc7700a05ca98d64013afa4f49d65aff6b8b24a9d"
+      },
+      "xhttp-policy": {
+        "static": "25e019e432811efaef50246e691a092f6bd6e6023eae8fd77fa7a80dddfc98ab",
+        "dynamic": "9bb5147c13dc2179037631918d7b24ea8d63927d0db6512dbb52024743a32e4e"
+      },
+      "xhttp-client": {
+        "static": "f22381cd699a459d7c24278389705808c9270452481af31b92c11dc8c9013509",
+        "dynamic": "bc7a13b09bb41b840354d3dee3345f82e0f5b90adc868c772e5b956f52c72191"
+      }
+    },
+    "verification": {
+      "xhttp-client": {
+        "source": 7,
+        "native": 7,
+        "jit": 28,
+        "standalone": 28
+      },
+      "xhttp-policy": {
+        "source": 11,
+        "native": 11,
+        "jit": 44,
+        "standalone": 44
+      }
+    },
+    "allocationsPer128": {
+      "xhttp": {
+        "priority": [
+          0,
+          0
+        ],
+        "dictionary_open": [
+          0,
+          384
+        ],
+        "dictionary_reuse": [
+          0,
+          0
+        ],
+        "dictionary_write": [
+          0,
+          0
+        ],
+        "alias_array": [
+          0,
+          0
+        ]
+      },
+      "xhttp-policy": {
+        "policy_defaults": [
+          0,
+          0
+        ],
+        "guard_stats": [
+          0,
+          0
+        ],
+        "guard_key": [
+          0,
+          0
+        ],
+        "entity_sha256": [
+          0,
+          0
+        ],
+        "cache_stats": [
+          0,
+          0
+        ]
+      },
+      "xhttp-client": {
+        "worker_count": [
+          0,
+          256
+        ],
+        "engine_stats": [
+          0,
+          256
+        ],
+        "status": [
+          0,
+          256
+        ],
+        "header_count": [
+          0,
+          256
+        ],
+        "stream_defaults": [
+          0,
+          0
+        ],
+        "worker_count_reused": [
+          0,
+          0
+        ],
+        "engine_stats_reused": [
+          0,
+          0
+        ],
+        "status_reused": [
+          0,
+          0
+        ],
+        "header_count_reused": [
+          0,
+          0
+        ]
+      }
+    },
+    "buildRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core44",
+    "buildSha256": {
+      "o2/build.json": "ea617909a1728e7295a38d4df6b313ca842322e1f33cab3dbaf8fcadae46d413",
+      "o2/gcc.log": "aba865cd61c4c1268887a1184524f42ddc2579c07374e1e701e1345ce927bc2d",
+      "o2/freeze.json": "31de0f0761d6ef759603f3fd84e22ffd7e4cd342060359dacb1b9b1182408e16",
+      "prepare.py": "174058a1e7b10e55b0ce777e483b7c299b62e08a1219d6602c455c9abaa2d4a9",
+      "opt.py": "8794c35dc025d98bf15742cb583cca0571eb70969be42b7998ead634f50361b7",
+      "pre.log": "1586b02a8f61c3b9c43ee67be297022d16b6e4ecafd67adad00f41e10efa15c3",
+      "vfs-runtime.log": "703402d752d7ea6d3e4b9d8549dd21616dea13c5e1357bdad16d28a5b334f6f1",
+      "vfs-xlc.log": "6a5cafe192ca0542996d1da0b4a54ed9a7efc9155061c3410ab3f3b40dd3c69b",
+      "symbol-check.log": "740a6b2345d686e30828590189708e04fec212a2d9ea6faeb74b64bb2d5e1e12"
+    }
+  },
+  "scope": [
+    "The final Windows suite covers all registered tests and examples in native mode, with source and shared-module checks of additions. The three Linux QEMU groups cover scoped borrows, resolver loans and stream handoff separately. The first shared helper import failed. The resolver group repeats the borrow contract with the corrected harness.",
+    "The HTTP/1 path consumes a TCP/TLS upgrade slot on success. It does not import arbitrary external pointers.",
+    "Benchmarks run in both orders, JIT and AOT. Per-iteration function conversion adds 256 XRT allocations per 128 calls in four workloads. The Linux resolver and stream shared dynamic builds exceeded a 360s process timeout. A dedicated replay extends the compiler process timeout to 2700s with the same toolchain, program deadlines and native providers. The 9-workload measurements on both platforms pre-bind callbacks outside both timed loops. XRT counters exclude system allocations and do not establish CPU parity or release readiness."
+  ],
+  "integration": {
+    "xlFiles": {
+      "examples": 663,
+      "test": 996,
+      "bench": 168,
+      "src": 173
+    },
+    "checkedExamples": 663,
+    "sampleJitAndStandalone": 25
+  },
+  "evidenceSha256": {
+    "fresh.py": "3a31571aa67450e0d90d15f562951d1b63b911d6d45d6855632e473030f97d02",
+    "s44-paths.json": "fc90da06e7f5d32e0b68f8ce754fb72d52167cc161130f2173c3afb70922c4bc",
+    "stage.py": "0dad84af62fdbbb31d2429bd0148376ed63a7873361770c50594792d9b39067c",
+    "stage44.py": "0e15bfb84a76508ad2788e60a3b52a3092bba169b857c2dbbe84193d317dc737",
+    "streams.py": "8972ccf79c898edcaccf12004e097e5f6a0faaa6a0e81b609a59c2dfe47a51dd",
+    "v1/linux/boot.py": "4df2ef4e8820398f623919a5aa7efbce65639f23bae2763a97f1af968f1b3aba",
+    "v1/linux/image.py": "b578f209b63a09210c5a55bb6b85aef387a21f0267640e00283f31dcf302af2d",
+    "v1/linux/qualify.py": "fe29a504cd191c58ed8a308d1805c91daed754eaef957f730b3165e28cf14986",
+    "v1/linux/vm.log": "631b4fd34ea603e460588c332a738ff4d4d30f5256e422e4d09b9dbeca631d2b",
+    "v2/linux/boot.py": "4df2ef4e8820398f623919a5aa7efbce65639f23bae2763a97f1af968f1b3aba",
+    "v2/linux/image.py": "1c58275103c2e42e42ebe895cea4e8f81fbfeb30301b713abe447b7e6202e5ea",
+    "v2/linux/qualify.py": "8c613361aaae24037e28b887f091088b76651a60ae623632cfd22f15eb2c64a6",
+    "v2/linux/vm.log": "51105f207adf4104f08361290f69b25ee3c8870634675c5ec3f21dc505a3765c",
+    "v3/all/report.json": "98c9d1cfb2977343a7cf08c0ee428a871d69e9353b61f1aaed7953ea7c5887e7",
+    "v3/bench/dynamic/aot-c-first.log": "34d56e76bf4118c88cac26f337c4d86033e0d7d6b9775541481b8b8cc7363045",
+    "v3/bench/dynamic/aot-xlang-first.log": "57025c439bc24cf1ac4b739e4ef6792eb7a753a5a1bc781813a66173d344d6c1",
+    "v3/bench/dynamic/jit-c-first.log": "4fa1d32beb116bb0fcbbf6c150bc1ecd6c0da083bfed562c0b79e86c0cbb54dd",
+    "v3/bench/dynamic/jit-xlang-first.log": "52048c179093fd4ef8925673cb381ee4b3463b61201cec7e7a3b96b19875c6e5",
+    "v3/bench/dynamic/summary.json": "ba5764b457e3f08ab0bd731c3902d480d302f771df9182f19d7244ef9327a4b4",
+    "v3/bench/static/aot-c-first.log": "336b8058c4f0f50f30e6312017d891cf48283a43660ca2808d927a7cad72e171",
+    "v3/bench/static/aot-xlang-first.log": "48bb2046aaccc7d2e9894067b13e100aa7e466a2199f378f08cd1c3bffa9ec01",
+    "v3/bench/static/jit-c-first.log": "11505eebd01757486dfa405aa4a594d84f56a2fe58b84ba08cb61b30a601d4d2",
+    "v3/bench/static/jit-xlang-first.log": "f084c4af3d18cf2014830bcb6f932d25fe6484744e59e93eac02887f234a285f",
+    "v3/bench/static/summary.json": "bfa0ee7230691de9cd4e03a83df103f6dbaa5c6775343b8f0d16233ade8e03b9",
+    "v3/benchreuse1/dynamic/aot-c-first.log": "38cf9e4bbd9fd9a7fe203535560e898154eb512d1382314764d1a93dfdebfc9f",
+    "v3/benchreuse1/dynamic/aot-xlang-first.log": "02fd2713a82c45670d5ec0e2f31cf26f0231dbcc9c2d259b4e26f0e8e937926e",
+    "v3/benchreuse1/dynamic/jit-c-first.log": "093f9630592bb45a0c1aa91cc3b802d5b5a6f960452f74aaafe466ed657e5248",
+    "v3/benchreuse1/dynamic/jit-xlang-first.log": "5f8653fad19a0966d32505d451b400cce9d63e21911d89c23e9e5593db56c800",
+    "v3/benchreuse1/dynamic/summary.json": "8a2432b00dcdbdba1e59f8f11b78d4ee99b2d1eeb8605cfba0f73b889806988c",
+    "v3/benchreuse1/static/aot-c-first.log": "3ade4774950632d102a33a57171c9cbd4959d832996d110881998e779877285a",
+    "v3/benchreuse1/static/aot-xlang-first.log": "512f3ecd99e757714c1752eacab02b29cd6270a1767aaf9c723233bf65e2c7d4",
+    "v3/benchreuse1/static/jit-c-first.log": "94a01a7215bb5c6ae5f0851b8feff225e205a6b0d807f32351f0711fe70c6ea8",
+    "v3/benchreuse1/static/jit-xlang-first.log": "4d07cc5c006a4ce04449ef5b49619f123bd68a17f856ef81660dcfcadc1543d1",
+    "v3/benchreuse1/static/summary.json": "90e7bf64ea8d51d36b4da098a1d9543335f59038d31ab2a1bc9ee4f3e25a71a0",
+    "v3/final2-examples.log": "2b7fcf9a82596a4bb55867216670f894d0d0d2ba6c8a5e043993a9154ed5f387",
+    "v3/final2-packages/report.json": "0ae3d648a99474915b16765d8b84f7c2102eeff906bf24958d51cbe54e47615a",
+    "v3/final2-samples/report.json": "cc95888bfa4c286e095314113021084e6552c4253d6b40fbc45b425fa6135ff3",
+    "v3/final2-samples.log": "ee33b7a4c55fb357f23f0acc6de02248cc4b9301f3c746350f4e1582dc352db9",
+    "v3/linux/boot.py": "4df2ef4e8820398f623919a5aa7efbce65639f23bae2763a97f1af968f1b3aba",
+    "v3/linux/image.py": "d52eea0348500f22351efe37ec9c5bb2223f8ebdbee539ee060cbde0f02f3c14",
+    "v3/linux/qualify.py": "b9cc6c17340c1d0cd02e6b6375bb62d60fef9ddc0a8bf6b899d4d4d4a72b70e1",
+    "v3/linux/vm.log": "38e01265a3b0eb00a934bf5ecabf082d457f3cbdd82a922f3cbe5674df20d5aa",
+    "v3/packages.json": "1eab1fbe8f3727c634b0af426e8a915904cbbd8f2cd8fa110e9723f4e6ee898f",
+    "v3/shared/borrow_contract/report.json": "66ab78a77ecce0351e2879e1cd36da07aa95119ce4f74c6f9bf239eb93c1df1a",
+    "v3/shared/resolver_contract/report.json": "350254447e412d62f805d7aac5c9b92d234f061f8bfee945e60706cbcf86c433",
+    "v3/shared/stream_call_contract/report.json": "6040518e5d93b04565f8792b121ddab397d783a3dbd332a42386daf1021024bd",
+    "v3/source/report.json": "5b588f7817bc22b293ab3dd89e1b1094be31f4893b509cbcb2d8d5cb2d00b8e4",
+    "v3/stage/report.json": "1fd73947c0c799627adde35e6916531e2e4d7314f424ce94d596dea2ca844ff1",
+    "v3/units.log": "a07af476b93b136ae3928f7fb442a97325c71006d26fa0c33114373987f37c91",
+    "v3/xhttp-client.json": "0d39660c0c974d73697bb1a80b50230ef3833c6d17c81154829b40ae118a07b2",
+    "v3/xhttp-policy.json": "9744da641c5beacf7e068034a15c1026acfb17e0308180d309936f393c4dae8f",
+    "v3/xhttp.json": "c8d700ecf4e7962de000dd78bfe8c57d5c3cbdd38186b40a847eaa8a2a3efbe8",
+    "v3-source-shared-all.log": "828f1690599739b6f7292a06982513e2ae2fd018fb10b3972a684358b39c5b62",
+    "v3-stage.log": "a6a546eb3b731b83125b462e9ff1d4126fd53113c01874795308a73f0623170f",
+    "v3b/linux/boot.py": "4df2ef4e8820398f623919a5aa7efbce65639f23bae2763a97f1af968f1b3aba",
+    "v3b/linux/image.py": "f5811c311c0c912b8275282d7794313cf74ca62699859350eded03ae9546eead",
+    "v3b/linux/qualify.py": "fd634ac01cebe05148954ee1a7c979ad2f673ab33f3dadd445e5321300454157",
+    "v3b/linux/vm.log": "8ff2caaac39ccdab100006af0a7033c66ebd6926a5b75bcb96d2c8dd66c47617",
+    "v4/bench/xhttp/dynamic/aot-c-first.log": "f40b6d80b541e3d45bdb4480efb60400490a63739ec7453b17a555c43d8f08a5",
+    "v4/bench/xhttp/dynamic/aot-xlang-first.log": "0e8f274ed5fac5eeefe599dee88997e7f9e70b6bcfbf372ee44c60bac8682958",
+    "v4/bench/xhttp/dynamic/jit-c-first.log": "3241d5ed69a50dec7f31f7085558f9c7f3751fc2f96164eb75461560b2cf6551",
+    "v4/bench/xhttp/dynamic/jit-xlang-first.log": "54bfb5483c38a06cc9bde25b708d91abab88d8a678b78e393c978d0d6c0fb7cd",
+    "v4/bench/xhttp/dynamic/summary.json": "bf8b6fb3b1aaf84e27d5b663476fc5bbe95500ce3ffcafd28c11a019eecf0540",
+    "v4/bench/xhttp/static/aot-c-first.log": "35c5926f12febe7ed8c7ac6b7fea7725fd24c8929da506ab2badb1f18c792c09",
+    "v4/bench/xhttp/static/aot-xlang-first.log": "9736e83de5937d8c32beafb0497b5c60472d458f663a07b6d928e76218523246",
+    "v4/bench/xhttp/static/jit-c-first.log": "1f65a3b4e4307dca44bc907a0438fda08ec47756622cdaaa11ffc637c29af73c",
+    "v4/bench/xhttp/static/jit-xlang-first.log": "50a3d3e6dbd8e2612e43f8392784688eda52905eb43e115cf325e03a70e1ab06",
+    "v4/bench/xhttp/static/summary.json": "353c33f13df8c79f48ee250ffb821875a9bb8dddd9ad6347d99fea73da6df6c4",
+    "v4/bench/xhttp-client/dynamic/aot-c-first.log": "0e3d1b99fcf53a0a4fa61132f21fc4206db60847aa9853f223c52d2f0dd9c5e9",
+    "v4/bench/xhttp-client/dynamic/aot-xlang-first.log": "90266be699d36442e4fe25a743a41480cb5b8efd3425b27018f33ef3516dea36",
+    "v4/bench/xhttp-client/dynamic/jit-c-first.log": "af2f2fb65dc6f9980e8ec8a07ec2440ab4e545711709a8b6820d7af8a0a6ada1",
+    "v4/bench/xhttp-client/dynamic/jit-xlang-first.log": "9e4e8bcee250c8f7f9ceaa8f4db0de7a832335bb22e2d394a7491dbcc52d79ca",
+    "v4/bench/xhttp-client/dynamic/summary.json": "983408eb9f8a2ea8558affd4e52e194cb4664e19b9d32e8546212de4e112102a",
+    "v4/bench/xhttp-client/static/aot-c-first.log": "d53d71b1c634f6b29c2a75cd3930eea959bcdb76a24c459dbe705ffb7295b0ec",
+    "v4/bench/xhttp-client/static/aot-xlang-first.log": "d5234d67468b9b4cc8fa85544887263abe652ac05a192fef7a9836923edc629e",
+    "v4/bench/xhttp-client/static/jit-c-first.log": "e63f9d0c67e97a9aef9a1151b3e144a5c44e1207326d557907ed79ec2fd69ad2",
+    "v4/bench/xhttp-client/static/jit-xlang-first.log": "74efad1c79ab46f960ac061570a1d80333f1c9ae803395029d15de15523432d7",
+    "v4/bench/xhttp-client/static/summary.json": "7495ff3fbc88755ecb49c46c008c061ae33491a83c3d8a1c142ed47390baf986",
+    "v4/bench/xhttp-policy/dynamic/aot-c-first.log": "dcf822fd7a514735af1da45b916656ab1418bad6278e45835a4b877b058e426c",
+    "v4/bench/xhttp-policy/dynamic/aot-xlang-first.log": "e4da1f48dbf388da320df785a68ae6f6927960bb524dc0d06bd5f7909072bd1e",
+    "v4/bench/xhttp-policy/dynamic/jit-c-first.log": "47eb42ba75e9b9d47876c15744abc612b724f3c12a26c634a6350ef09a421e98",
+    "v4/bench/xhttp-policy/dynamic/jit-xlang-first.log": "92ba2a419e8239e87a485e79033e0abeda2cb36e2114720426b218debea6c27b",
+    "v4/bench/xhttp-policy/dynamic/summary.json": "f49d7d444afcfa1e900c0ab9250f81ef6708bb604116d670faa8d2791c305eca",
+    "v4/bench/xhttp-policy/static/aot-c-first.log": "bc6139ac6342f607820b97520026897d945b592b0fd35748c6ba4030f138ecb9",
+    "v4/bench/xhttp-policy/static/aot-xlang-first.log": "23d6fddc33180d8e996d0aeb8229d3ceea1fce874dfd20fc039e2524fb91661b",
+    "v4/bench/xhttp-policy/static/jit-c-first.log": "579e3d12c330de6524491b0563fa18213a8eaea771875f0ea61ac3bed8eb214b",
+    "v4/bench/xhttp-policy/static/jit-xlang-first.log": "a5b8ed237fa689e3db47521e35029f2f8ec2988f0daf718da67468e159086553",
+    "v4/bench/xhttp-policy/static/summary.json": "ad1283ddab3c652b9e042ac761d848976fee4366cc04d48bb9f2330a304d5e45",
+    "v4/native/xhttp-client/report.json": "804743776b13140f1ff1d2eae18e1f72a0637d59c0a5278534190c6c76761bb5",
+    "v4/native/xhttp-policy/report.json": "80809197fed7103f8ec38a64369a1184aa5059ab15df0537c68f3b61c7791bec",
+    "v4/source/xhttp-client/report.json": "5c5712a699254b9452853a2c5faf12975bfe5a1d1d611dbe3e3aa95753a6c6a2",
+    "v4/source/xhttp-policy/report.json": "375f9683b22c3f592a937e80f104c1bb29b5d84095810a576fb6f8bff2799631",
+    "v4/stage/report.json": "fb3ce3b51a4fa3cb90f7b7ed033146ae54e69bf59614aca32a7191c809a495ce",
+    "v4/stage-http/build.json": "e78fdb9da08de66a4ae5c7f1526043c21bece85f3792ccca0196805ad137f072",
+    "v4/stage-policy/report.json": "ff3ccd64b5847a74e0230669c2c14363d55ba8c3a3db0d5b42c1d09687df3f1e",
+    "v4-bench-source-native.log": "412a8938c815d8d9f4e46ab94d61c6be6765ac1b11132f28d3891fbf8a9b3479",
+    "v4-stage.log": "9e0328419efab6a825c607e361c84e006109e327b1b53ff2b7cd913d9579eab9"
+  },
+  "xlFiles": {
+    "examples": 13,
+    "test": 22,
+    "bench": 7,
+    "src": 6
+  }
+}

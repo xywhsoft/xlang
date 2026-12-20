@@ -16,6 +16,7 @@ export extern "xhttpcall*" class HttpCall @header("xlang_http_call.h") @lifetime
     extern "xl6XhttpCallState" @no_raise @c_const(0) get state() as c_uint
     extern "xrtHttpCallPaused" @no_raise @c_const(0) get paused() as bool
     extern "xl6XhttpCallWorkerIndex" @no_raise @c_const(0) get workerIndex() as c_uint
+    extern "xl6XhttpVisitWorker" @header("xlang_http_client_borrow.h") @no_raise @c_sync_callback(0,-1,0,"last","xlang_http_client_borrow.h") func withWorker(func(HttpWorkerView) as bool visit) as bool
     extern "xl6XhttpCallInfo" @no_raise @c_const(0) @c_output(1,0) func info() as HttpCallInfo
     extern "xrtHttpCallCancel" @no_raise func cancel() as bool
     extern "xrtHttpCallResume" @no_raise func resume() as bool
@@ -30,6 +31,7 @@ export extern "xhttpcall*" class HttpCallControl @header("xlang_http_call.h") @l
     extern "xl6XhttpCallState" @no_raise @c_const(0) get state() as c_uint
     extern "xrtHttpCallPaused" @no_raise @c_const(0) get paused() as bool
     extern "xl6XhttpCallWorkerIndex" @no_raise @c_const(0) get workerIndex() as c_uint
+    extern "xl6XhttpVisitWorker" @header("xlang_http_client_borrow.h") @no_raise @c_sync_callback(0,-1,0,"last","xlang_http_client_borrow.h") func withWorker(func(HttpWorkerView) as bool visit) as bool
     extern "xl6XhttpCallInfo" @no_raise @c_const(0) @c_output(1,0) func info() as HttpCallInfo
     extern "xrtHttpCallCancel" @no_raise func cancel() as bool
     extern "xrtHttpCallPause" @no_raise func pause() as bool

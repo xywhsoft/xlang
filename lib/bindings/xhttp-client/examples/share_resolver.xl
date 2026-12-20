@@ -1,0 +1,48 @@
+import "xhttp-client" as client
+
+// Two client scopes reuse one resolver. All traffic stays on loopback.
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    auto resolver = NetResolver()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        string url = "http://localhost:" + string(listener.localAddress().port) + "/lesson"
+        for i in range(2)
+            client.HttpClient.withResolver(engine, resolver, client.HttpClient.defaults(),
+                func(client.HttpResolverClient http) as bool
+                    auto pending = http.getAsync(url)
+                    auto peer = listener.accept(5000)
+                    try
+                        auto head = Buffer()
+                        while not string.contains(head.text(), "\r\n\r\n")
+                            bytes part = peer.recv(512, 5000)
+                            assert part.length > 0 and head.append(part)
+                        end
+                        assert peer.send(b"HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n") == NetStatus.ok
+                        assert pending.waitFor(5000) == client.XWAIT_OK
+                        pending.raiseCause()
+                        auto result = pending.result()
+                        if result == null then throw RuntimeError "missing local result" end
+                        auto response = result.takeResponse()
+                        result.close()
+                        if response == null then throw RuntimeError "missing local response" end
+                        assert response.status == 204
+                        response.close()
+                    finally
+                        peer.close()
+                        pending.close()
+                    end
+                    return true
+                end)
+        end
+        println("two clients shared one resolver")
+    finally
+        listener.close()
+        resolver.close()
+        assert resolver.wait(5000)
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

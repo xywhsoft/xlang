@@ -53,6 +53,16 @@ extern const XL6_ForeignViewDescriptorV1 xl6XhttpClientResultPolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6XhttpClientFuturePolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6XhttpClientShutdownPolicy;
 
+typedef bool (*XL6XhttpResolverVisit)(xhttpclient*, void*);
+bool xl6XhttpWithResolverContext(xvalue*, xvalue*, const XL6XhttpClientConfig*, xvalue*,
+    XL6XhttpResolverVisit, void*);
+
+static inline bool xl6XhttpWithResolver(xvalue* engine, xvalue* resolver, const XL6XhttpClientConfig* config,
+    XL6XhttpResolverVisit visit, void* data)
+{
+    return xl6XhttpWithResolverContext(engine, resolver, config, NULL, visit, data);
+}
+
 int xl6XhttpClientOpen(xvalue* engine, const XL6XhttpClientConfig* config, xhttpclient** output);
 int xl6XhttpClientOpenTls(xvalue* engine, xvalue* context, xhttpclient** output);
 int xl6XhttpClientOpenConfigured(xvalue* engine, const XL6XhttpClientConfig* config,
