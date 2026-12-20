@@ -16,16 +16,81 @@ export func pathFor(string name) as string
     return appstorage.pathFor("appdb/" + name + "/main.sqlite3")
 end
 
+extern "xl_appdb_idle" @no_raise func __idle(point db) as c_int
+extern "xl_appdb_backup_begin" @no_raise func __backupBegin(point destination, point source) as point
+extern "xl_appdb_backup_step" @no_raise func __backupStep(point copy) as c_int
+extern "xl_appdb_backup_pages" @no_raise func __backupPages(point copy) as c_int
+extern "xl_appdb_backup_left" @no_raise func __backupLeft(point copy) as c_int
+extern "xl_appdb_backup_finish" @no_raise func __backupFinish(point copy) as c_int
+
+// Called only between batches, while the destination can still roll back.
+export typedef Progress = func(int,int) as bool
+
+export func backupPath(string name, string slot) as string
+    __key(name)
+    __key(slot)
+    return appstorage.pathFor("appdb/" + name + "/backups/" + slot + ".sqlite3")
+end
+
+func __validateSource(sqlite.Database source)
+    auto schema = source.prepare("SELECT slot,payload FROM main.appdb_saves LIMIT 0")
+    schema.finalize()
+    auto check = source.prepare("PRAGMA main.quick_check")
+    try
+        if not check.row_ready() or check.column_text(0) != "ok"
+            throw RuntimeError "Invalid SQLite database"
+        end
+    finally
+        check.finalize()
+    end
+    auto foreign = source.prepare("PRAGMA main.foreign_key_check")
+    try
+        if foreign.row_ready() then throw RuntimeError "Invalid database references" end
+    finally
+        foreign.finalize()
+    end
+end
+
+func __copyPages(point destination, point source, Progress? progress) as int
+    auto copy = __backupBegin(destination, source)
+    if copy == null then throw RuntimeError sqlite.sqlite3_errmsg(destination) end
+    int pages = 0
+    int result = 0
+    try
+        while true
+            int rc = __backupStep(copy)
+            if rc != sqlite.SQLITE_OK and rc != sqlite.SQLITE_DONE
+                throw RuntimeError "SQLite backup failed, code " + string(rc)
+            end
+            pages = int(__backupPages(copy))
+            if rc == sqlite.SQLITE_DONE then break end
+            if progress != null
+                if not progress(pages - int(__backupLeft(copy)), pages)
+                    throw RuntimeError "Database copy cancelled"
+                end
+            end
+        end
+    finally
+        // Finishing before SQLITE_DONE rolls the destination back.
+        result = __backupFinish(copy)
+    end
+    if result != sqlite.SQLITE_OK then throw RuntimeError "Cannot finish database copy" end
+    return pages
+end
+
 export class Database
     private string name
     private point handle
     private sqlite.Database db
     private int depth = 0
+    private bool copying = false
+    private int busyMs = 0
 
     create(string name, int busyMs = 3000, bool wal = true)
         __key(name)
         if busyMs < 0 or busyMs > 2147483647 then throw ValueError "Invalid SQLite busy timeout" end
         self.name = name
+        self.busyMs = busyMs
         string filename = appstorage.pathFor("appdb/" + name + "/main.sqlite3", "data", true)
         self.handle = sqlite.sqlite3_open(filename)
         self.db = sqlite.Database(self.handle)
@@ -45,6 +110,7 @@ export class Database
     end
 
     private func check()
+        if self.copying then throw RuntimeError "Database copy is active" end
         if not self.db.valid() then throw RuntimeError "Database is closed" end
         if self.depth != 0 and __active(self.handle) == 0 then throw RuntimeError "Transaction aborted" end
     end
@@ -188,7 +254,91 @@ export class Database
         end
     end
 
+    private func beforeCopy()
+        self.check()
+        if self.depth != 0 or __idle(self.handle) == 0
+            throw RuntimeError "Close all statements and transactions before copying"
+        end
+    end
+
+    private func makeBackup(string filename, Progress? progress) as int
+        auto handle = sqlite.sqlite3_open_v2(filename, sqlite.SQLITE_OPEN_READWRITE, "")
+        auto other = sqlite.Database(handle)
+        int pages = 0
+        try
+            // Pin committed WAL pages from validation through the last batch.
+            self.control("BEGIN")
+            try
+                __validateSource(self.db)
+                pages = __copyPages(handle, self.handle, progress)
+            finally
+                self.control("ROLLBACK")
+            end
+        finally
+            other.close_v2()
+        end
+        // A WAL source can leave WAL mode in page one. Reopen the snapshot
+        // before choosing DELETE so SQLite reads the new file header.
+        auto snapshot = sqlite.open_v2(filename, sqlite.SQLITE_OPEN_READWRITE, "")
+        try
+            var modes = snapshot.query("PRAGMA journal_mode = DELETE")
+            if modes.length != 1 or modes[0]["journal_mode"] != "delete"
+                throw RuntimeError "Cannot finalize a standalone backup"
+            end
+            __validateSource(snapshot)
+        finally
+            snapshot.close_v2()
+        end
+        return pages
+    end
+
+    func backup(string slot, Progress? progress = null) as int
+        self.beforeCopy()
+        __key(slot)
+        string target = appstorage.pathFor("appdb/" + self.name + "/backups/" + slot + ".sqlite3", "data", true)
+        auto temp = file.temp(path.dir(target), "appdb-", ".tmp")
+        string filename = temp.tempPath
+        if not temp.keep() or not temp.close() then throw RuntimeError "Cannot stage backup" end
+        self.copying = true
+        bool published = false
+        try
+            int pages = self.makeBackup(filename, progress)
+            if path.exists(target + "-wal") or path.exists(target + "-shm") or path.exists(target + "-journal")
+                throw RuntimeError "Backup slot has a live SQLite journal"
+            end
+            if not file.replace(filename, target) then throw RuntimeError "Cannot publish backup" end
+            published = true
+            return pages
+        finally
+            self.copying = false
+            if not published and file.exists(filename) then file.delete(filename) end
+        end
+    end
+
+    func restore(string slot, Progress? progress = null) as int
+        self.beforeCopy()
+        string filename = backupPath(self.name, slot)
+        auto handle = sqlite.sqlite3_open_v2(filename, sqlite.SQLITE_OPEN_READONLY, "")
+        auto other = sqlite.Database(handle)
+        self.copying = true
+        try
+            if not other.busy_timeout(self.busyMs) or not other.execute("BEGIN")
+                throw RuntimeError other.last_error()
+            end
+            try
+                __validateSource(other)
+                return __copyPages(self.handle, handle, progress)
+            finally
+                other.rollback()
+            end
+        finally
+            self.copying = false
+            other.close_v2()
+        end
+    end
+
     func close()
+        if self.copying then throw RuntimeError "Database copy is active" end
         if self.depth != 0 then throw RuntimeError "Transaction is active" end
         if self.db.close() != sqlite.SQLITE_OK then throw RuntimeError "Database has unfinished statements" end
         self.handle = null

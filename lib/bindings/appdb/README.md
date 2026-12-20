@@ -43,3 +43,20 @@ db.transaction(func(appdb.Database tx)
     tx.execute("UPDATE scores SET points = points + 10 WHERE id = 1")
 end)
 ```
+
+## 备份和恢复
+
+`backup(slot)` 和 `restore(slot)` 操作整个数据库，包括业务表、版本号和所有存档。备份槽名也只允许单个路径分量，文件路径见 `appdb.backupPath(name, slot)`。备份和恢复前须结束本连接的所有预备语句和事务。请在工作线程上运行，并协调其他写入者，避免在恢复时覆盖它们的新数据。
+
+```xl
+int pages = db.backup("before-update", func(int copied, int total) as bool
+    println(copied, "/", total)
+    return true
+end)
+// 需要回退时再调用
+db.restore("before-update")
+```
+
+- 备份固定已提交的读快照，使用 [SQLite Online Backup API](https://sqlite.org/backup.html) 分批复制到同目录的临时文件。重新打开副本并关闭 WAL，校验后替换目标。导出时只需复制成功发布的备份文件，不要直接复制正在使用的主库。
+- 恢复只读打开备份，在复制前检查存档表字段、`quick_check` 和外键。只恢复本应用可信的备份，这些检查无法验证文件来源或判断业务表是否匹配。恢复旧版本后，在读写业务数据前重新运行 `migrate`。
+- 两个操作都返回复制的页数。可选回调在每批 32 页完成后且仍有剩余页时收到已复制页数和总页数。小库可能没有回调。返回 false 或抛出异常会取消操作并向调用方报告异常，保留原备份或回滚当前恢复。回调内不可重入本连接。取消机制见 [sqlite3_backup_finish](https://sqlite.org/c3ref/backup_finish.html)。

@@ -133,6 +133,103 @@ func checkSaves(appdb.Database db)
     println("APPDB_SAVES_OK")
 end
 
+func checkBackup(appdb.Database db, string name)
+    string slot = "手动 1"
+    auto payload = Buffer()
+    assert payload.resize(1048576, 85)
+    db.writeSave("large", payload.toBytes())
+    db.writeSave("current", b"before")
+    int pages = db.backup(slot)
+    assert pages > 32 and file.exists(appdb.backupPath(name, slot))
+    db.writeSave("current", b"after")
+    db.execute("UPDATE score SET value = 'changed'")
+    string snapshot = appdb.backupPath(name, slot)
+    auto first = crypto.sha256Hex(file.readBytes(snapshot))
+    auto checkpoints = Buffer()
+    bool rejected = false
+    try
+        db.backup(slot, func(int copied, int total) as bool
+            if copied > 0 and copied < total then checkpoints.appendByte(1) end
+            return false
+        end)
+    catch e
+        rejected = true
+    end
+    assert rejected and checkpoints.len() == 1
+    assert crypto.sha256Hex(file.readBytes(snapshot)) == first
+    assert dir.list(path.dir(snapshot)).length == 1
+    bool cancelled = false
+    try
+        db.restore(slot, func(int copied, int total) as bool
+            if copied > 0 and copied < total then checkpoints.appendByte(2) end
+            return false
+        end)
+    catch e
+        cancelled = true
+    end
+    assert checkpoints.len() == 2
+    assert cancelled and (db.readSave("current") ?? b"") == b"after"
+    assert db.query("SELECT value FROM score")[0]["value"] == "changed"
+    assert db.restore(slot) == pages
+    assert (db.readSave("current") ?? b"") == b"before"
+    assert (db.readSave("large") ?? b"") == payload.toBytes()
+    assert db.query("SELECT value FROM score")[0]["value"] == "中文"
+    assert db.version() == 2
+    assert dir.list(path.dir(snapshot)).length == 1
+    assert db.query("PRAGMA journal_mode")[0]["journal_mode"] == "wal"
+    println("APPDB_BACKUP_OK")
+end
+
+func expectBadRestore(appdb.Database db, string slot)
+    bool failed = false
+    try
+        db.restore(slot)
+    catch e
+        failed = true
+    end
+    assert failed and db.version() == 2
+    assert (db.readSave("current") ?? b"") == b"before"
+end
+
+func checkBadBackups(appdb.Database db, string name)
+    string slot = "missing"
+    string filename = appdb.backupPath(name, slot)
+    expectBadRestore(db, slot)
+    assert not file.exists(filename)
+    assert file.writeBytes(filename, b"not a database")
+    expectBadRestore(db, slot)
+    assert file.delete(filename)
+    auto unrelated = sqlite.open(filename)
+    assert unrelated.execute("CREATE TABLE something_else(id INTEGER)")
+    assert unrelated.close() == sqlite.SQLITE_OK
+    expectBadRestore(db, slot)
+    assert file.delete(filename)
+    auto stmt = db.prepare("SELECT id FROM score")
+    expectBadRestore(db, "手动 1")
+    assert stmt.finalize() == sqlite.SQLITE_OK
+    db.transaction(func(appdb.Database tx)
+        expectBadRestore(tx, "手动 1")
+    end)
+    bool failed = false
+    try
+        db.restore("手动 1", func(int copied, int total) as bool
+            db.close()
+            return true
+        end)
+    catch e
+        failed = true
+    end
+    assert failed and db.version() == 2
+    // Foreign-key violations must also fail before any destination page is changed.
+    assert db.backup(slot) > 0
+    auto invalid = sqlite.open(filename)
+    assert invalid.execute("PRAGMA foreign_keys=OFF; INSERT INTO item VALUES(9999)")
+    assert invalid.close() == sqlite.SQLITE_OK
+    expectBadRestore(db, slot)
+    assert file.delete(filename)
+    println("APPDB_RESTORE_GUARDS_OK")
+end
+
 func main(...) as int
     checkInvalidNames()
     string name = "存档 1-" + string(time.clock())
@@ -148,12 +245,16 @@ func main(...) as int
     checkTransactions(db)
     checkLocks(db, name)
     checkSaves(db)
+    checkBackup(db, name)
+    checkBadBackups(db, name)
     db.close()
     auto reopened = appdb.open(name)
     assert reopened.query("SELECT value FROM score")[0]["value"] == "中文"
     assert reopened.version() == 2
     assert (reopened.readSave("玩家 '1'") ?? b"") == b"a\0\xff"
     reopened.close()
+    assert file.delete(appdb.backupPath(name, "手动 1"))
+    assert dir.remove(path.dir(appdb.backupPath(name, "手动 1")))
     assert file.delete(appdb.pathFor(name))
     assert dir.remove(path.dir(appdb.pathFor(name)))
     println("APPDB_OK")

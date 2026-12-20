@@ -44,3 +44,35 @@ int xl_appdb_control(void *handle, const char *sql)
     int reset = xl_appdb_protect(db);
     return rc != SQLITE_OK ? rc : reset;
 }
+
+// No active statement may retain the old schema across a restore.
+int xl_appdb_idle(void *handle)
+{
+    sqlite3 *db = (sqlite3 *)handle;
+    return sqlite3_get_autocommit(db) && !sqlite3_next_stmt(db, 0);
+}
+
+void *xl_appdb_backup_begin(void *destination, void *source)
+{
+    return sqlite3_backup_init((sqlite3 *)destination, "main", (sqlite3 *)source, "main");
+}
+
+int xl_appdb_backup_step(void *copy)
+{
+    return sqlite3_backup_step((sqlite3_backup *)copy, 32);
+}
+
+int xl_appdb_backup_pages(void *copy)
+{
+    return sqlite3_backup_pagecount((sqlite3_backup *)copy);
+}
+
+int xl_appdb_backup_left(void *copy)
+{
+    return sqlite3_backup_remaining((sqlite3_backup *)copy);
+}
+
+int xl_appdb_backup_finish(void *copy)
+{
+    return sqlite3_backup_finish((sqlite3_backup *)copy);
+}
