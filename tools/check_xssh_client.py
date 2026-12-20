@@ -1,5 +1,6 @@
 """Check the managed XSSH client, notification order and input lifetimes."""
 
+import json
 import re
 
 
@@ -10,7 +11,8 @@ PENDING = {"Attach"}
 
 
 def client(items):
-    return {name: rows for name, rows in items.items() if "if defined(XSSH_FEATURE_CLIENT)" in rows[0]["guards"]}
+    features = {"if defined(XSSH_FEATURE_CLIENT" + suffix + ")" for suffix in ("", "_SESSION", "_PTY", "_FORWARD")}
+    return {name: rows for name, rows in items.items() if features.intersection(rows[0]["guards"])}
 
 
 def client_api(table):
@@ -36,7 +38,9 @@ def client_api(table):
         if ", ".join(records[name][0]["fieldDeclarations"]) != layout:
             raise ValueError("review XSSH client notice layout")
     tags = {name: int(row["declaration"].split()[-1]) for name, (row,) in client(table["enumerators"]).items()}
-    for name, (row,) in client(table["macros"]).items():
+    macros = client(table["macros"])
+    (session_type,) = macros.pop("XSSH_CHANNEL_TYPE_SESSION")
+    for name, (row,) in macros.items():
         value = row["declaration"].split()[-1]
         tags[name] = int(value.removeprefix("INT64_C(").removesuffix(")").removesuffix("u"))
     if len(tags) != 22:
@@ -45,7 +49,8 @@ def client_api(table):
     for name, value in tags.items():
         kind = "int64" if name == "XSSH_CLIENT_READY_TIMEOUT_DEFAULT" else "c_uint"
         source.append(f"export const {kind} {name} = {value}")
-    source.extend(["", *DECLARATIONS.splitlines()])
+    value = tags["XSSH_CHANNEL_TYPE_SESSION"] = json.loads(session_type["declaration"].split()[-1])
+    source.extend(["", f"export const string XSSH_CHANNEL_TYPE_SESSION = {json.dumps(value)}", "", *DECLARATIONS.splitlines()])
     groups = {
         "ConfigInit": "ConfigInit", "Init": "Connect", "Clear": "Close", "NetEvents": "Connect", "NetData": "Connect",
         "State": "State", "IsCurrent": "IsCurrent", "Stream": "Stream", "Session": "Session", "Reader": "Reader",
@@ -56,6 +61,10 @@ def client_api(table):
         "Continue": "Password Identity", "HostKeyAccept": "HostKeyAccept", "HostKeyReject": "HostKeyReject",
         "PacketAccept": "PacketAccept", "PacketReject": "PacketReject", "PacketRetry": "PacketRetry", "Abort": "Abort",
     }
+    for method in ("SessionOpen", "SessionRequest", "SessionEnv", "SessionShell", "SessionExec", "SessionSubsystem",
+                   "SessionSignal", "SessionBreak", "SessionPty", "SessionResize", "DirectTcpipOpen", "ForwardedTcpipAccept",
+                   "TcpipForward", "TcpipForwardCancel"):
+        groups[method] = method
     mapping = {}
     for name, methods in groups.items():
         symbols = ["xl6SshClient" + part if part != "Close" else "xl6ForeignViewCloseV1" for part in methods.split()]
@@ -162,6 +171,23 @@ def client_mapping(package, table):
         check("xl6SshClientWriter" + method, "target->code == XSSH_OK", "target->code = xrtSshWrite" + method)
     check("xl6SshClientWriterOpen", "channel ? xrtSshChannelOpenWrite", "channel->Local",
           "channel->Window.ReceiveWindow, channel->Window.ReceiveMaxPacket", "XSSH_ERROR_STATE")
+    check("xl6SshClientSessionOpen", "*local = 0", "!clientWritable(event)", "xrtSshClientSessionOpen(",
+          "if (code == XSSH_OK) *local = channel->Core.Local")
+    for suffix in ("Request", "Env", "Shell", "Exec", "Subsystem", "Signal", "Break", "Pty", "Resize"):
+        check("xl6SshClientSession" + suffix, "!clientWritable(event)", "clientChannelAt(event, local)",
+              "if (!channel) return XSSH_ERROR_ARGUMENT", "xrtSshClientSession" + suffix + "(&event->client->value, channel")
+    check("xl6SshClientDirectTcpipOpen", "*local = 0", "!clientWritable(event)",
+          "port > UINT16_MAX || originPort > UINT16_MAX", "xrtSshClientDirectTcpipOpen(", "if (code == XSSH_OK)")
+    check("xl6SshClientForwardedTcpipAccept", "*result = (XL6SshTcpipOpen){0}", "clientIncoming(event)",
+          "event->packet ? event->packet", "xrtSshSessionStreamPacket", "if (!packet) return XSSH_ERROR_STATE",
+          "xrtSshClientForwardedTcpipAccept(client, incoming, &fields, &channel)",
+          "const void* base = packet->Session.Payload.Data",
+          "xl6SshMessageRange(base, fields.Host.Data, fields.Host.Size)", "result->Port = fields.Port",
+          "xl6SshMessageRange(base, fields.Originator.Data, fields.Originator.Size)",
+          "result->OriginatorPort = fields.OriginatorPort")
+    for suffix in ("TcpipForward", "TcpipForwardCancel"):
+        check("xl6SshClient" + suffix, "!clientWritable(event)", "port > UINT16_MAX",
+              "xrtSshClient" + suffix + "(&event->client->value, address, port, token)")
     return mapping, tags
 
 
@@ -255,6 +281,20 @@ export extern "XL6SshClientEvent*" class ClientEvent @header("xlang_xssh_client.
     extern "xl6SshClientChannelAdjust" @no_raise func adjust(c_uint local) as c_int
     extern "xl6SshClientChannelEof" @no_raise func eof(c_uint local) as c_int
     extern "xl6SshClientChannelClose" @no_raise func closeChannel(c_uint local) as c_int
+    extern "xl6SshClientSessionOpen" @no_raise @c_outputs(-1,1) func openSession() as (c_int, c_uint)
+    extern "xl6SshClientSessionRequest" @no_raise @c_text_view(1) @c_bytes_view(2) func request(c_uint local, string name, bytes fields, bool wantReply=false, uint64 token=0) as c_int
+    extern "xl6SshClientSessionEnv" @no_raise @c_bytes_view(1) @c_bytes_view(2) func environment(c_uint local, bytes name, bytes value, bool wantReply=false, uint64 token=0) as c_int
+    extern "xl6SshClientSessionShell" @no_raise func shell(c_uint local, bool wantReply=false, uint64 token=0) as c_int
+    extern "xl6SshClientSessionExec" @no_raise @c_bytes_view(1) func execute(c_uint local, bytes command, bool wantReply=false, uint64 token=0) as c_int
+    extern "xl6SshClientSessionSubsystem" @no_raise @c_bytes_view(1) func subsystem(c_uint local, bytes subsystem, bool wantReply=false, uint64 token=0) as c_int
+    extern "xl6SshClientSessionSignal" @no_raise @c_text_view(1) func signal(c_uint local, string name) as c_int
+    extern "xl6SshClientSessionBreak" @no_raise func sendBreak(c_uint local, c_uint lengthMs, bool wantReply=false, uint64 token=0) as c_int
+    extern "xl6SshClientSessionPty" @no_raise @c_bytes_view(1) @c_bytes_view(6) func terminal(c_uint local, bytes terminal, c_uint columns, c_uint rows, c_uint width, c_uint height, bytes modes, bool wantReply=false, uint64 token=0) as c_int
+    extern "xl6SshClientSessionResize" @no_raise func resize(c_uint local, c_uint columns, c_uint rows, c_uint width, c_uint height) as c_int
+    extern "xl6SshClientDirectTcpipOpen" @no_raise @c_bytes_view(0) @c_bytes_view(2) @c_outputs(-1,5) func openDirect(bytes host, c_uint port, bytes originator, c_uint originPort) as (c_int, c_uint)
+    extern "xl6SshClientForwardedTcpipAccept" @no_raise @c_outputs(-1,1,2) func acceptForwarded() as (c_int, c_uint, TcpipOpen)
+    extern "xl6SshClientTcpipForward" @no_raise @c_bytes_view(0) func requestForward(bytes address, c_uint port, uint64 token) as c_int
+    extern "xl6SshClientTcpipForwardCancel" @no_raise @c_bytes_view(0) func cancelForward(bytes address, c_uint port, uint64 token) as c_int
     extern "xl6SshClientAbort" @no_raise func abort() as bool
 end
 

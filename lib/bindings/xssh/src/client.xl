@@ -21,6 +21,8 @@ export const c_uint XSSH_CLIENT_CONTROL_LIMIT_DEFAULT = 1048576
 export const c_uint XSSH_CLIENT_GLOBAL_REPLY_LIMIT_DEFAULT = 64
 export const int64 XSSH_CLIENT_READY_TIMEOUT_DEFAULT = 30000
 
+export const string XSSH_CHANNEL_TYPE_SESSION = "session"
+
 export const c_uint CLIENT_OPEN = 1
 export const c_uint CLIENT_READY = 2
 export const c_uint CLIENT_HOST_KEY = 3
@@ -111,6 +113,20 @@ export extern "XL6SshClientEvent*" class ClientEvent @header("xlang_xssh_client.
     extern "xl6SshClientChannelAdjust" @no_raise func adjust(c_uint local) as c_int
     extern "xl6SshClientChannelEof" @no_raise func eof(c_uint local) as c_int
     extern "xl6SshClientChannelClose" @no_raise func closeChannel(c_uint local) as c_int
+    extern "xl6SshClientSessionOpen" @no_raise @c_outputs(-1,1) func openSession() as (c_int, c_uint)
+    extern "xl6SshClientSessionRequest" @no_raise @c_text_view(1) @c_bytes_view(2) func request(c_uint local, string name, bytes fields, bool wantReply=false, uint64 token=0) as c_int
+    extern "xl6SshClientSessionEnv" @no_raise @c_bytes_view(1) @c_bytes_view(2) func environment(c_uint local, bytes name, bytes value, bool wantReply=false, uint64 token=0) as c_int
+    extern "xl6SshClientSessionShell" @no_raise func shell(c_uint local, bool wantReply=false, uint64 token=0) as c_int
+    extern "xl6SshClientSessionExec" @no_raise @c_bytes_view(1) func execute(c_uint local, bytes command, bool wantReply=false, uint64 token=0) as c_int
+    extern "xl6SshClientSessionSubsystem" @no_raise @c_bytes_view(1) func subsystem(c_uint local, bytes subsystem, bool wantReply=false, uint64 token=0) as c_int
+    extern "xl6SshClientSessionSignal" @no_raise @c_text_view(1) func signal(c_uint local, string name) as c_int
+    extern "xl6SshClientSessionBreak" @no_raise func sendBreak(c_uint local, c_uint lengthMs, bool wantReply=false, uint64 token=0) as c_int
+    extern "xl6SshClientSessionPty" @no_raise @c_bytes_view(1) @c_bytes_view(6) func terminal(c_uint local, bytes terminal, c_uint columns, c_uint rows, c_uint width, c_uint height, bytes modes, bool wantReply=false, uint64 token=0) as c_int
+    extern "xl6SshClientSessionResize" @no_raise func resize(c_uint local, c_uint columns, c_uint rows, c_uint width, c_uint height) as c_int
+    extern "xl6SshClientDirectTcpipOpen" @no_raise @c_bytes_view(0) @c_bytes_view(2) @c_outputs(-1,5) func openDirect(bytes host, c_uint port, bytes originator, c_uint originPort) as (c_int, c_uint)
+    extern "xl6SshClientForwardedTcpipAccept" @no_raise @c_outputs(-1,1,2) func acceptForwarded() as (c_int, c_uint, TcpipOpen)
+    extern "xl6SshClientTcpipForward" @no_raise @c_bytes_view(0) func requestForward(bytes address, c_uint port, uint64 token) as c_int
+    extern "xl6SshClientTcpipForwardCancel" @no_raise @c_bytes_view(0) func cancelForward(bytes address, c_uint port, uint64 token) as c_int
     extern "xl6SshClientAbort" @no_raise func abort() as bool
 end
 

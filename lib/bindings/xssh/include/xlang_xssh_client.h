@@ -2,6 +2,7 @@
 #define XLANG_XSSH_CLIENT_H
 
 #include "xlang_xssh_stream.h"
+#include "xlang_xssh_forward.h"
 
 typedef struct XL6SshClient XL6SshClient;
 typedef struct XL6SshClientEvent XL6SshClientEvent;
@@ -110,5 +111,20 @@ int xl6SshClientChannelFlush(XL6SshClientEvent* event, uint32 local, uint32 stre
 int xl6SshClientChannelAdjust(XL6SshClientEvent* event, uint32 local);
 int xl6SshClientChannelEof(XL6SshClientEvent* event, uint32 local);
 int xl6SshClientChannelClose(XL6SshClientEvent* event, uint32 local);
+
+int xl6SshClientSessionOpen(XL6SshClientEvent* event, uint32* local);
+int xl6SshClientSessionRequest(XL6SshClientEvent* event, uint32 local, xstrview name, xbytesview fields, bool wantReply, uint64 token);
+int xl6SshClientSessionEnv(XL6SshClientEvent* event, uint32 local, xbytesview name, xbytesview value, bool wantReply, uint64 token);
+int xl6SshClientSessionShell(XL6SshClientEvent* event, uint32 local, bool wantReply, uint64 token);
+int xl6SshClientSessionExec(XL6SshClientEvent* event, uint32 local, xbytesview command, bool wantReply, uint64 token);
+int xl6SshClientSessionSubsystem(XL6SshClientEvent* event, uint32 local, xbytesview subsystem, bool wantReply, uint64 token);
+int xl6SshClientSessionSignal(XL6SshClientEvent* event, uint32 local, xstrview name);
+int xl6SshClientSessionBreak(XL6SshClientEvent* event, uint32 local, uint32 lengthMs, bool wantReply, uint64 token);
+int xl6SshClientSessionPty(XL6SshClientEvent* event, uint32 local, xbytesview terminal, uint32 columns, uint32 rows, uint32 width, uint32 height, xbytesview modes, bool wantReply, uint64 token);
+int xl6SshClientSessionResize(XL6SshClientEvent* event, uint32 local, uint32 columns, uint32 rows, uint32 width, uint32 height);
+int xl6SshClientDirectTcpipOpen(XL6SshClientEvent* event, xbytesview host, uint32 port, xbytesview originator, uint32 originPort, uint32* local);
+int xl6SshClientForwardedTcpipAccept(XL6SshClientEvent* event, uint32* local, XL6SshTcpipOpen* result);
+int xl6SshClientTcpipForward(XL6SshClientEvent* event, xbytesview address, uint32 port, uint64 token);
+int xl6SshClientTcpipForwardCancel(XL6SshClientEvent* event, xbytesview address, uint32 port, uint64 token);
 
 #endif

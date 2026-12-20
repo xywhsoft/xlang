@@ -36,6 +36,23 @@ func main(...) as int
             auto accepted, invalid = event.acceptChannel()
             assert accepted == s.XSSH_ERROR_STATE and invalid == 0
             assert event.rejectChannel(1) == s.XSSH_ERROR_STATE
+            auto session, id = event.openSession()
+            assert session == s.XSSH_ERROR_STATE and id == 0
+            assert event.request(0, "demo", b"") == s.XSSH_ERROR_STATE
+            assert event.environment(0, b"NAME", b"test") == s.XSSH_ERROR_STATE
+            assert event.shell(0) == s.XSSH_ERROR_STATE
+            assert event.execute(0, b"session-fixture") == s.XSSH_ERROR_STATE
+            assert event.subsystem(0, b"demo") == s.XSSH_ERROR_STATE
+            assert event.signal(0, "TERM") == s.XSSH_ERROR_STATE
+            assert event.sendBreak(0, 1) == s.XSSH_ERROR_STATE
+            assert event.terminal(0, b"term", 80, 24, 0, 0, b"\x00") == s.XSSH_ERROR_STATE
+            assert event.resize(0, 80, 24, 0, 0) == s.XSSH_ERROR_STATE
+            auto direct, target = event.openDirect(b"local", 1, b"test", 2)
+            assert direct == s.XSSH_ERROR_STATE and target == 0
+            auto forward, number, info = event.acceptForwarded()
+            assert forward == s.XSSH_ERROR_STATE and number == 0 and info.Port == 0
+            assert event.requestForward(b"local", 1, 2) == s.XSSH_ERROR_STATE
+            assert event.cancelForward(b"local", 1, 2) == s.XSSH_ERROR_STATE
             assert calls.load() == 0
             checked.fetchAdd(1)
         elseif event.kind == s.CLIENT_WAKE then

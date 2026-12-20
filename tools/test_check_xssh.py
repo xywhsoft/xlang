@@ -74,10 +74,10 @@ class WireMapping(unittest.TestCase):
                                             ssh.connection_session(functions) | ssh.session_core(functions) | ssh.transport_tcp(functions) | ssh.session_tcp(functions) | ssh.session_reader(functions) | ssh.identity(functions) | ssh.client_core(functions) | ssh.session_stream(functions) |
                                             {key: value for key, value in ssh.client(functions).items()
                                              if key.removeprefix("xrtSshClient") not in PENDING}))
-        self.assertEqual(len(mapping), 565)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 867)
+        self.assertEqual(len(mapping), 579)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 881)
         self.assertEqual(sum(row["direct"] for row in mapping.values()), 38)
-        self.assertEqual(len(constants), 443)
+        self.assertEqual(len(constants), 444)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
 
     def test_managed_client_scope(self):
@@ -241,6 +241,60 @@ class WireMapping(unittest.TestCase):
 
     def test_client_channel_data_write(self):
         self.reject("native/client.c", "xrtSshChannelIoWrite(&channel->Io, stream, payload.Data, payload.Size)", "XSSH_OK")
+
+    def test_client_service_macro(self):
+        self.reject("src/client.xl", "XSSH_CHANNEL_TYPE_SESSION = \"session\"", "XSSH_CHANNEL_TYPE_SESSION = \"other\"")
+
+    def test_client_service_token(self):
+        self.reject("src/client.xl", "bool wantReply=false, uint64 token=0", "bool wantReply=false, c_uint token=0")
+
+    def test_client_service_window(self):
+        self.reject("src/client.xl", "c_uint columns, c_uint rows", "c_ushort columns, c_uint rows")
+
+    def test_client_service_fields(self):
+        self.reject("src/client.xl", "@c_outputs(-1,1,2) func acceptForwarded", "@c_outputs(-1,2,1) func acceptForwarded")
+
+    def test_client_service_modes(self):
+        self.reject("src/client.xl", "@c_bytes_view(6) func terminal", "@c_bytes_view(5) func terminal")
+
+    def test_client_service_session_open(self):
+        self.reject("native/client.c", "xrtSshClientSessionOpen(&event->client->value, &channel)", "XSSH_ERROR_CALLBACK")
+
+    def test_client_service_session_env(self):
+        self.reject("native/client.c", "xrtSshClientSessionEnv(&event->client->value, channel", "xrtSshClientSessionEnv(&event->client->value, NULL")
+
+    def test_client_service_session_pty(self):
+        self.reject("native/client.c", "xrtSshClientSessionPty(&event->client->value, channel", "xrtSshClientSessionPty(&event->client->value, NULL")
+
+    def test_client_service_session_resize(self):
+        self.reject("native/client.c", "xrtSshClientSessionResize(&event->client->value, channel", "xrtSshClientSessionResize(&event->client->value, NULL")
+
+    def test_client_service_direct(self):
+        self.reject("native/client.c", "originPort > UINT16_MAX", "false")
+
+    def test_client_service_current(self):
+        self.reject("native/client.c", "xrtSshClientForwardedTcpipAccept(client, incoming, &fields", "xrtSshClientForwardedTcpipAccept(client, NULL, &fields")
+
+    def test_client_service_packet(self):
+        self.reject("native/client.c", "const void* base = packet->Session.Payload.Data", "const void* base = NULL")
+
+    def test_client_service_host(self):
+        self.reject("native/client.c", "xl6SshMessageRange(base, fields.Host.Data, fields.Host.Size)", "(XL6SshRange){0}")
+
+    def test_client_service_source(self):
+        self.reject("native/client.c", "xl6SshMessageRange(base, fields.Originator.Data, fields.Originator.Size)", "(XL6SshRange){0}")
+
+    def test_client_service_origin(self):
+        self.reject("native/client.c", "result->OriginatorPort = fields.OriginatorPort", "result->OriginatorPort = fields.Port")
+
+    def test_client_service_dest(self):
+        self.reject("native/client.c", "result->Port = fields.Port", "result->Port = fields.OriginatorPort")
+
+    def test_client_service_cancel(self):
+        self.reject("native/client.c", "xrtSshClientTcpipForwardCancel(&event->client->value, address, port, token)", "xrtSshClientTcpipForward(&event->client->value, address, port, token)")
+
+    def test_client_service_request(self):
+        self.reject("native/client.c", "xrtSshClientTcpipForward(&event->client->value, address, port, token)", "xrtSshClientTcpipForward(&event->client->value, address, port, 0)")
 
     def test_io_stream_width(self):
         self.reject("src/channel_io.xl", "readable(c_uint stream)", "readable(c_uchar stream)")

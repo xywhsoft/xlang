@@ -1808,3 +1808,32 @@ int xsshWriterReference(size_t count, int scenario, SshSample* sample)
     sample->Reallocations -= before.Reallocations;
     return 1;
 }
+
+int xsshSessionRequestReference(struct XL6SshClientEvent* event, uint32 local, size_t count, int scenario, SshSample* sample)
+{
+    xsshclient* client = &event->client->value;
+    SshSample before;
+    xsshSampleHeap(&before);
+    double started = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        if (xrtSshClientState(client) != XSSH_CLIENT_READY) return 0;
+        xsshchannel* channel = xrtSshChannelsGet(xrtSshClientChannels(client), local);
+        if (!channel || !xrtSshClientOwnsChannel(client, channel)) return 0;
+        xsshcode code;
+        if (scenario == 0) {
+            code = xrtSshClientSessionResize(client, channel, 80, 24, 640, 384);
+        } else if (scenario == 1) {
+            code = xrtSshClientSessionBreak(client, channel, 100u, false, 0u);
+        } else {
+            code = xrtSshClientSessionRequest(client, channel, (xstrview){"test@local", 10},
+                (xbytesview){(const uint8*)"abc", 3}, false, 0u);
+        }
+        if (code != XSSH_OK) return 0;
+    }
+    double elapsed = xrtTimer() - started;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return 1;
+}

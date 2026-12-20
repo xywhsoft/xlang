@@ -699,3 +699,137 @@ int xl6SshClientChannelClose(XL6SshClientEvent* event, uint32 local)
     xsshchannel* channel = clientChannelAt(event, local);
     return channel ? xrtSshClientChannelClose(&event->client->value, channel) : XSSH_ERROR_ARGUMENT;
 }
+
+int xl6SshClientSessionOpen(XL6SshClientEvent* event, uint32* local)
+{
+    *local = 0;
+    if (!clientWritable(event)) return XSSH_ERROR_STATE;
+    xsshchannel* channel = NULL;
+    int code = xrtSshClientSessionOpen(&event->client->value, &channel);
+    if (code == XSSH_OK) *local = channel->Core.Local;
+    return code;
+}
+
+int xl6SshClientSessionRequest(XL6SshClientEvent* event, uint32 local, xstrview name, xbytesview fields, bool wantReply, uint64 token)
+{
+    if (!clientWritable(event)) return XSSH_ERROR_STATE;
+    xsshchannel* channel = clientChannelAt(event, local);
+    if (!channel) return XSSH_ERROR_ARGUMENT;
+    return xrtSshClientSessionRequest(&event->client->value, channel, name, fields, wantReply, token);
+}
+
+int xl6SshClientSessionEnv(XL6SshClientEvent* event, uint32 local, xbytesview name, xbytesview value, bool wantReply, uint64 token)
+{
+    if (!clientWritable(event)) return XSSH_ERROR_STATE;
+    xsshchannel* channel = clientChannelAt(event, local);
+    if (!channel) return XSSH_ERROR_ARGUMENT;
+    return xrtSshClientSessionEnv(&event->client->value, channel, name, value, wantReply, token);
+}
+
+int xl6SshClientSessionShell(XL6SshClientEvent* event, uint32 local, bool wantReply, uint64 token)
+{
+    if (!clientWritable(event)) return XSSH_ERROR_STATE;
+    xsshchannel* channel = clientChannelAt(event, local);
+    if (!channel) return XSSH_ERROR_ARGUMENT;
+    return xrtSshClientSessionShell(&event->client->value, channel, wantReply, token);
+}
+
+int xl6SshClientSessionExec(XL6SshClientEvent* event, uint32 local, xbytesview command, bool wantReply, uint64 token)
+{
+    if (!clientWritable(event)) return XSSH_ERROR_STATE;
+    xsshchannel* channel = clientChannelAt(event, local);
+    if (!channel) return XSSH_ERROR_ARGUMENT;
+    return xrtSshClientSessionExec(&event->client->value, channel, command, wantReply, token);
+}
+
+int xl6SshClientSessionSubsystem(XL6SshClientEvent* event, uint32 local, xbytesview subsystem, bool wantReply, uint64 token)
+{
+    if (!clientWritable(event)) return XSSH_ERROR_STATE;
+    xsshchannel* channel = clientChannelAt(event, local);
+    if (!channel) return XSSH_ERROR_ARGUMENT;
+    return xrtSshClientSessionSubsystem(&event->client->value, channel, subsystem, wantReply, token);
+}
+
+int xl6SshClientSessionSignal(XL6SshClientEvent* event, uint32 local, xstrview name)
+{
+    if (!clientWritable(event)) return XSSH_ERROR_STATE;
+    xsshchannel* channel = clientChannelAt(event, local);
+    if (!channel) return XSSH_ERROR_ARGUMENT;
+    return xrtSshClientSessionSignal(&event->client->value, channel, name);
+}
+
+int xl6SshClientSessionBreak(XL6SshClientEvent* event, uint32 local, uint32 lengthMs, bool wantReply, uint64 token)
+{
+    if (!clientWritable(event)) return XSSH_ERROR_STATE;
+    xsshchannel* channel = clientChannelAt(event, local);
+    if (!channel) return XSSH_ERROR_ARGUMENT;
+    return xrtSshClientSessionBreak(&event->client->value, channel, lengthMs, wantReply, token);
+}
+
+int xl6SshClientSessionPty(XL6SshClientEvent* event, uint32 local, xbytesview terminal, uint32 columns, uint32 rows, uint32 width, uint32 height, xbytesview modes, bool wantReply, uint64 token)
+{
+    if (!clientWritable(event)) return XSSH_ERROR_STATE;
+    xsshchannel* channel = clientChannelAt(event, local);
+    if (!channel) return XSSH_ERROR_ARGUMENT;
+    return xrtSshClientSessionPty(&event->client->value, channel, terminal, columns, rows, width, height, modes, wantReply, token);
+}
+
+int xl6SshClientSessionResize(XL6SshClientEvent* event, uint32 local, uint32 columns, uint32 rows, uint32 width, uint32 height)
+{
+    if (!clientWritable(event)) return XSSH_ERROR_STATE;
+    xsshchannel* channel = clientChannelAt(event, local);
+    if (!channel) return XSSH_ERROR_ARGUMENT;
+    return xrtSshClientSessionResize(&event->client->value, channel, columns, rows, width, height);
+}
+
+int xl6SshClientDirectTcpipOpen(XL6SshClientEvent* event, xbytesview host, uint32 port, xbytesview originator, uint32 originPort, uint32* local)
+{
+    *local = 0;
+    if (!clientWritable(event)) return XSSH_ERROR_STATE;
+    if (port > UINT16_MAX || originPort > UINT16_MAX) return XSSH_ERROR_ARGUMENT;
+    xsshchannel* channel = NULL;
+    int code = xrtSshClientDirectTcpipOpen(&event->client->value, host, port, originator, originPort, &channel);
+    if (code == XSSH_OK) *local = channel->Core.Local;
+    return code;
+}
+
+int xl6SshClientForwardedTcpipAccept(XL6SshClientEvent* event, uint32* local, XL6SshTcpipOpen* result)
+{
+    *local = 0;
+    *result = (XL6SshTcpipOpen){0};
+    const xsshchannelopen* incoming = clientIncoming(event);
+    if (!incoming) return XSSH_ERROR_STATE;
+    xsshclient* client = &event->client->value;
+    const xsshsessiontcppacket* packet = event->packet ? event->packet :
+        xrtSshSessionStreamPacket(xrtSshClientStream(client));
+    if (!packet) return XSSH_ERROR_STATE;
+    xsshchannel* channel = NULL;
+    xsshtcpipopen fields;
+    int code = xrtSshClientForwardedTcpipAccept(client, incoming, &fields, &channel);
+    if (code != XSSH_OK) return code;
+    /* Ranges are relative to the copy returned by ClientEvent.packet. */
+    const void* base = packet->Session.Payload.Data;
+    *local = channel->Core.Local;
+    result->Sender = incoming->Sender;
+    result->Window = incoming->Window;
+    result->MaxPacket = incoming->MaxPacket;
+    result->Host = xl6SshMessageRange(base, fields.Host.Data, fields.Host.Size);
+    result->Port = fields.Port;
+    result->Originator = xl6SshMessageRange(base, fields.Originator.Data, fields.Originator.Size);
+    result->OriginatorPort = fields.OriginatorPort;
+    return XSSH_OK;
+}
+
+int xl6SshClientTcpipForward(XL6SshClientEvent* event, xbytesview address, uint32 port, uint64 token)
+{
+    if (!clientWritable(event)) return XSSH_ERROR_STATE;
+    if (port > UINT16_MAX) return XSSH_ERROR_ARGUMENT;
+    return xrtSshClientTcpipForward(&event->client->value, address, port, token);
+}
+
+int xl6SshClientTcpipForwardCancel(XL6SshClientEvent* event, xbytesview address, uint32 port, uint64 token)
+{
+    if (!clientWritable(event)) return XSSH_ERROR_STATE;
+    if (port > UINT16_MAX) return XSSH_ERROR_ARGUMENT;
+    return xrtSshClientTcpipForwardCancel(&event->client->value, address, port, token);
+}

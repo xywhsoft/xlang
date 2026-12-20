@@ -1,6 +1,6 @@
 # xssh 线格式与报文编解码
 
-这个候选包采用 XRT 的 xssh 合并头。原生层含 586 个公开函数，当前面向 xlang 的接口覆盖线格式、报文编解码、通道窗口、关闭状态、回复队列、单通道管理、通道消息、全局消息、通道收发、终端参数、通道请求、多通道管理、传输层消息、KEXINIT 协商消息、传输状态、更新策略、传输对象、公钥、指纹、主机记录检查、密钥交换基础操作、密钥交换会话、连接级交换、认证消息、资源限制、认证方法、认证会话、转发报文、连接会话、统一会话核心、TCP 传输、TCP 会话、会话读取器、OpenSSH 密钥容器、客户端核心、流式会话、事件驱动客户端和客户端通道的 565 个函数。其他模块仍在接入。只需本机数据即可运行以下示例。
+这个候选包采用 XRT 的 xssh 合并头。原生层含 586 个公开函数，当前面向 xlang 的接口覆盖线格式、报文编解码、通道窗口、关闭状态、回复队列、单通道管理、通道消息、全局消息、通道收发、终端参数、通道请求、多通道管理、传输层消息、KEXINIT 协商消息、传输状态、更新策略、传输对象、公钥、指纹、主机记录检查、密钥交换基础操作、密钥交换会话、连接级交换、认证消息、资源限制、认证方法、认证会话、转发报文、连接会话、统一会话核心、TCP 传输、TCP 会话、会话读取器、OpenSSH 密钥容器、客户端核心、流式会话、事件驱动客户端、客户端通道和会话请求的 579 个函数。其他模块仍在接入。只需本机数据即可运行以下示例。
 
 | 顺序 | 运行命令 | 观察结果 |
 | --- | --- | --- |
@@ -422,6 +422,14 @@
 - [通道收发测试](test/client_channels.xl)展示 `openChannel`、发送排队、`flush`、读取、`adjust`、`eof` 和 `closeChannel`。应用应在打开确认后写入，处理数据和窗口通知。`CLIENT_DATA` 的 `value` 指明普通数据或标准错误流。
 - [全局请求和入站通道测试](test/client_replies.xl)展示 `build` 和 `send` 的回复令牌。全局请求传 `local=-1` 和 `channelReply=false`，接收队列由会话自动选择。通道请求需要回复时先预留通道回复容量，传本地编号和 `channelReply=true`。只有通道打开报文可以使用 `acceptChannel` 或 `rejectChannel`。延后处理时先暂停报文，在 `CLIENT_WAKE` 中选择后再调用 `acceptPacket` 提交。
 - [握手期间的限制](test/client_guards.xl)和[构造边界](test/client_writer.xl)覆盖未就绪、无效编号、超限、错误的构造上下文和回调失败。在线测试只连接同一进程中的回环端点。
+
+## 会话、终端和转发消息
+
+[本机终端请求](examples/client_terminal.xl)演示握手、打开会话通道、申请终端和核对回复令牌。客户端与模拟服务端在同一进程中。这里的测试身份是公开样本，不能用作实际服务的身份。
+
+- 在 `CLIENT_READY` 后调用 `openSession`，再等 `CLIENT_CHANNEL` 通知 `XSSH_CLIENT_CHANNEL_EVENT_OPENED`。`environment`、`terminal`、`resize`、`request`、`sendBreak` 和 `signal` 使用本地编号。`shell`、`execute` 和 `subsystem` 用于选择会话用途。需要回复时传入 `true` 和令牌，收到成功或失败通知时核对 `notice().ReplyToken`。参见[逐请求测试](test/client_session.xl)，模拟服务端只核对协议，不执行命令。
+- [入站消息字段](examples/client_forward_check.xl)展示如何读取目标和来源。实际应用应先用 `packet` 复制报文，按自己的接收策略核对后再调用 `acceptForwarded` 或 `rejectChannel`。返回的地址范围对应这条报文的载荷副本。`requestForward`、`cancelForward` 和 `openDirect` 仅提交 SSH 协议请求。应用负责本地端点和数据收发。端口大于 65535 时返回参数错误。[本机模拟测试](test/client_forward.xl)不会建立到报文所列地址的连接。
+- [性能对照](bench/client_session.xl)在已建立的通道上提交消息，由另一端逐条读取。循环中重复发送相同字段时，可在循环外先创建 `bytes` 和名称并复用。
 
 ## 验收
 

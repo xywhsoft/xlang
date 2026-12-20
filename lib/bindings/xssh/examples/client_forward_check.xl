@@ -1,0 +1,18 @@
+import "xssh" as s
+
+// 在调用 acceptForwarded 之前，用 event.packet 的载荷副本核对入站请求。
+// 这里离线组装同样的报文，示例不会访问任何外部端点。
+func checkTarget(Buffer payload)
+    auto status, info = s.ForwardMessage.readForwardedOpen(payload)
+    assert status == 0
+    println(info.Sender, info.Host.Size, info.Port, info.OriginatorPort)
+end
+
+func main(...) as int
+    auto payload = Buffer(128)
+    assert payload.resize(128)
+    auto status, used = s.ForwardMessage.writeForwardedOpen(payload, 7, 32768, 4096, b"local", 1234, b"origin", 4321)
+    assert status == 0 and payload.resize(int(used))
+    checkTarget(payload)
+    return 0
+end
