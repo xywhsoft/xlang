@@ -19,26 +19,47 @@ function Read-XrtSnapshotRuntimeSymbols
         throw "xruntime snapshot metadata missing: $runtimeSnapshotPath"
     }
 
+    # gen_xrt_symbol_table.py also registers these extension dependencies.
+    # They must resolve in TCC but neither product counts them as public APIs.
+    $extensionLinks = @(
+        '__xrtEventWaiterWaitUntil'
+        '__xrtFutureWaitUntil'
+        '__xrtFutureWaitUntilCancel'
+        '__xrtNetConnect'
+        '__xrtNetEngineSchedule'
+        '__xrtNetStreamRecv'
+        '__xrtNetStreamWait'
+        '__xrtNowWithSubMs'
+    )
     $text = [System.IO.File]::ReadAllText($symbolPath, [System.Text.Encoding]::UTF8)
     $matches = [regex]::Matches(
         $text,
-        '(?m)^\s*XL_XRT_SYMBOL\((?<name>xrt[A-Za-z0-9_]+)\)\s*$')
+        '(?m)^\s*XL_XRT_SYMBOL\((?<name>(?:__)?xrt[A-Za-z0-9_]+)\)\s*$')
     $invocations = [regex]::Matches($text, '(?m)^\s*XL_XRT_SYMBOL\(').Count
 
     if ( $matches.Count -ne $invocations ) {
         throw "non-canonical XRT symbol entry in $symbolPath"
-    }
-    if ( $matches.Count -lt 1000 ) {
-        throw "XRT runtime symbol baseline regressed: $($matches.Count) < 1000"
     }
 
     $symbols = [System.Collections.Generic.HashSet[string]]::new(
         [System.StringComparer]::Ordinal)
     foreach ( $match in $matches ) {
         $name = $match.Groups['name'].Value
+        if ( $name.StartsWith('__') -and $extensionLinks -cnotcontains $name ) {
+            throw "unexpected XRT extension link: $name"
+        }
         if ( ! $symbols.Add($name) ) {
             throw "duplicate XRT runtime symbol: $name"
         }
+    }
+    foreach ( $name in $extensionLinks ) {
+        if ( ! $symbols.Contains($name) ) {
+            throw "missing XRT extension link: $name"
+        }
+    }
+    $publicCount = $symbols.Count - $extensionLinks.Count
+    if ( $publicCount -lt 1000 ) {
+        throw "XRT public symbol baseline regressed: $publicCount < 1000"
     }
 
     $snapshot = Get-Content -LiteralPath $snapshotPath -Raw -Encoding UTF8 |
@@ -52,10 +73,10 @@ function Read-XrtSnapshotRuntimeSymbols
         throw "unsupported xruntime snapshot schema: $($runtimeSnapshot.schema)"
     }
     if ( [int]$runtimeSnapshot.publicApiCount -ne [int]$runtimeSnapshot.ownedPublicApiCount ) {
-        throw "xruntime snapshot count mismatch: metadata=$($runtimeSnapshot.publicApiCount), symbols=$($symbols.Count)"
+        throw "xruntime snapshot count mismatch: metadata=$($runtimeSnapshot.publicApiCount), owned=$($runtimeSnapshot.ownedPublicApiCount)"
     }
     if ( [int]$runtimeSnapshot.ownedPublicApiCount -ne
-         ($symbols.Count - [int]$snapshot.publicApiCount) ) {
+         ($publicCount - [int]$snapshot.publicApiCount) ) {
         throw "xruntime owned API count mismatch"
     }
 
