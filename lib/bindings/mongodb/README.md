@@ -5,6 +5,14 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 `examples/aggregate.xl` groups an orders collection by category.
 `examples/bson.xl` works offline.
 
+## 离线按 ObjectId 筛选导入记录
+
+[时间窗口范例](examples/import_window.xl)检查五条记录，保留生成时间落在起始秒至结束秒之前的两条，另有一条格式错误。无需连接数据库。ObjectId 的前四字节按大端记录秒数，客户端可以指定其值。这个时间不能证明实际入库时间，不能据此推断同一秒内不同客户端的事件顺序。
+
+- `ObjectId()` 借用 libbson 的默认上下文生成值。`ObjectIdGenerator(flags)` 拥有独立上下文，可组合锁定 SDK 的 `BSON_CONTEXT_*` 标志。旧版兼容标志仍按 SDK 处理。调用 `next()` 生成，关闭生成器后已生成的值仍有效。
+- `isObjectId(text)` 检查完整的 24 位十六进制字符串。`ObjectId(text)` 接受大小写，`ObjectId(data)` 接受 12 个原始字节。`toHex()` 输出小写，`toBytes()`、`copy()` 都产生独立副本。`unixSeconds()` 用 64 位整数返回秒数，`compare()` 返回比较结果的符号，`equals()` 比较整个值，`hash()` 返回 libbson 的 32 位哈希值。
+- `Document.appendId`、`Fields.asId` 和 `Fields.overwriteId` 直接传递对象。原有的 `appendObjectId`、`asObjectId` 与 `overwriteObjectId` 继续使用字符串。覆盖只修改当前字段快照。关闭生成器、字段视图和文档不会释放其他对象持有的副本。
+
 ## 配置连接地址
 
 [仓储连接配置](examples/warehouse_uri.xl)可以离线运行。它创建本机配置，设置数据库、应用名和读超时，再复制一份给日报任务使用，输出 `warehouse stock-check 1500`。不会连接服务器。

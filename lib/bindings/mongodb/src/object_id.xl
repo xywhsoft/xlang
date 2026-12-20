@@ -1,0 +1,130 @@
+// Flags keep the numeric values in the pinned libbson headers.
+export const c_uint BSON_CONTEXT_NONE = 0
+export const c_uint BSON_CONTEXT_THREAD_SAFE = 1
+export const c_uint BSON_CONTEXT_DISABLE_HOST_CACHE = 2
+export const c_uint BSON_CONTEXT_DISABLE_PID_CACHE = 4
+export const c_uint BSON_CONTEXT_USE_TASK_ID = 8
+
+extern "xl_bson_context_new" @header("mongodb_binding_abi.h") @no_raise func _contextNew(c_uint flags) as point
+extern "xl_bson_context_close" @header("mongodb_binding_abi.h") @no_raise func _contextClose(point context)
+extern "xl_bson_id_generate" @header("mongodb_binding_abi.h") @no_raise func _idGenerate(point context) as point
+extern "xl_bson_id_valid" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(0) func _idValid(bytes hex) as bool
+extern "xl_bson_id_parse" @header("mongodb_binding_abi.h") @no_raise func _idParse(string hex) as point
+extern "xl_bson_id_from_bytes" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(0) func _idFromBytes(bytes data) as point
+extern "xl_bson_id_copy" @header("mongodb_binding_abi.h") @no_raise func _idCopy(point value) as point
+extern "xl_bson_id_close" @header("mongodb_binding_abi.h") @no_raise func _idClose(point value)
+extern "xl_bson_id_hex" @header("mongodb_binding_abi.h") @no_raise @c_result("cstring") func _idHex(point value) as string
+extern "xl_bson_id_bytes" @header("mongodb_binding_abi.h") @no_raise @c_result("bytes_view") func _idBytes(point value) as bytes
+extern "xl_bson_id_compare" @header("mongodb_binding_abi.h") @no_raise func _idCompare(point left, point right) as c_int
+extern "xl_bson_id_equal" @header("mongodb_binding_abi.h") @no_raise func _idEqual(point left, point right) as bool
+extern "xl_bson_id_time" @header("mongodb_binding_abi.h") @no_raise func _idTime(point value) as int64
+extern "xl_bson_id_hash" @header("mongodb_binding_abi.h") @no_raise func _idHash(point value) as c_uint
+extern "xl_bson_id_append" @header("mongodb_binding_abi.h") @no_raise func _idAppend(_Bson doc, string key, point value) as bool
+extern "xl_bson_id_read" @header("mongodb_binding_abi.h") @no_raise func _idRead(_Iter fields) as point
+extern "xl_bson_id_overwrite" @header("mongodb_binding_abi.h") @no_raise func _idOverwrite(_Iter fields, point value)
+
+export func isObjectId(string hex) as bool
+    return _idValid(string.bytes(hex))
+end
+
+// Each value owns a snapshot, including values obtained from a Fields cursor.
+export class ObjectId
+    private point handle
+
+    create()
+        self.take(_idGenerate(null))
+    end
+
+    create(string hex)
+        if not isObjectId(hex) then throw ValueError "Expected 24 hexadecimal ObjectId digits" end
+        self.take(_idParse(hex))
+    end
+
+    create(bytes data)
+        if data.length != 12 then throw ValueError "Expected twelve ObjectId bytes" end
+        self.take(_idFromBytes(data))
+    end
+
+    private create(point value)
+        self.take(value)
+    end
+
+    private func take(point value)
+        if value == null then throw RuntimeError "Cannot create a BSON ObjectId" end
+        self.handle = value
+    end
+
+    static func _fromFields(_Iter fields) as ObjectId
+        return ObjectId(_idRead(fields))
+    end
+
+    static func _generate(point context) as ObjectId
+        return ObjectId(_idGenerate(context))
+    end
+
+    destroy()
+        _idClose(self.handle)
+    end
+
+    func close()
+        _idClose(self.handle)
+        self.handle = null
+    end
+
+    func _handle() as point
+        if self.handle == null then throw RuntimeError "ObjectId is closed" end
+        return self.handle
+    end
+
+    func copy() as ObjectId
+        return ObjectId(_idCopy(self._handle()))
+    end
+
+    func toHex() as string
+        return _idHex(self._handle())
+    end
+
+    func toBytes() as bytes
+        return _idBytes(self._handle())
+    end
+
+    func unixSeconds() as int64
+        return _idTime(self._handle())
+    end
+
+    func hash() as c_uint
+        return _idHash(self._handle())
+    end
+
+    func equals(ObjectId other) as bool
+        return _idEqual(self._handle(), other._handle())
+    end
+
+    func compare(ObjectId other) as int
+        return int(_idCompare(self._handle(), other._handle()))
+    end
+end
+
+export class ObjectIdGenerator
+    private point context
+
+    create(c_uint flags=BSON_CONTEXT_NONE)
+        if flags > 15 then throw ValueError "Unknown ObjectId generation flags" end
+        self.context = _contextNew(flags)
+        if self.context == null then throw RuntimeError "Cannot allocate an ObjectId context" end
+    end
+
+    destroy()
+        _contextClose(self.context)
+    end
+
+    func close()
+        _contextClose(self.context)
+        self.context = null
+    end
+
+    func next() as ObjectId
+        if self.context == null then throw RuntimeError "ObjectId generator is closed" end
+        return ObjectId._generate(self.context)
+    end
+end

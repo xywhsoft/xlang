@@ -158,6 +158,48 @@ static void test_field_edits(void)
     bson_destroy(&doc);
 }
 
+static void test_object_ids(void)
+{
+    const char *hex = "6553f10000112233445566ff";
+    bson_oid_t expected;
+    bson_oid_init_from_string_unsafe(&expected, hex);
+    assert(!xl_bson_context_new(16));
+    assert(!xl_bson_id_valid((xbytesview){NULL, 24}));
+    assert(!xl_bson_id_from_bytes((xbytesview){NULL, 12}));
+    void *context = xl_bson_context_new(BSON_CONTEXT_DISABLE_PID_CACHE);
+    assert(context);
+    void *first = xl_bson_id_generate(context);
+    xl_bson_context_close(context);
+    void *next = xl_bson_id_generate(NULL);
+    assert(first && next && !xl_bson_id_equal(first, next));
+    xl_bson_id_close(first);
+    xl_bson_id_close(next);
+    void *value = xl_bson_id_parse(hex);
+    assert(value && xl_bson_id_hash(value) == bson_oid_hash_unsafe(&expected));
+    assert(xl_bson_id_time(value) == (int64_t)bson_oid_get_time_t_unsafe(&expected));
+    xbytesview data = xl_bson_id_bytes(value);
+    assert(data.Size == 12 && !memcmp(data.Data, expected.bytes, data.Size));
+    fail_next = 1;
+    assert(!xl_bson_id_copy(value) && !fail_next);
+    void *saved = xl_bson_id_copy(value);
+    assert(saved && xl_bson_id_equal(value, saved));
+    xl_bson_id_close(value);
+    bson_t doc;
+    bson_init(&doc);
+    assert(xl_bson_id_append(&doc, "_id", saved));
+    bson_iter_t iter;
+    assert(bson_iter_init_find(&iter, &doc, "_id"));
+    fail_next = 1;
+    assert(!xl_bson_id_read(&iter) && !fail_next);
+    void *detached = xl_bson_id_read(&iter);
+    bson_destroy(&doc);
+    assert(detached && xl_bson_id_compare(saved, detached) == 0);
+    xl_bson_id_close(saved);
+    assert(!strcmp(xl_bson_id_hex(detached), hex));
+    xl_bson_id_close(detached);
+    puts("MongoDB ObjectId retention and allocation rollback ok");
+}
+
 static void test_validation_and_json(void)
 {
     bson_t doc;
@@ -504,6 +546,7 @@ int mongo_test_ownership(void)
     test_cursor_ownership();
     test_session_defaults();
     test_event_lifetime();
+    test_object_ids();
     test_validation_and_json();
     test_field_branches();
     test_field_edits();

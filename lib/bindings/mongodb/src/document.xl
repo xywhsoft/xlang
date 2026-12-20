@@ -400,6 +400,11 @@ export class Document
         _appended(_addBinary(self.checked(), key, c_uint(subtype), value))
     end
 
+    func appendId(string key, ObjectId value)
+        _validate(key)
+        _appended(_idAppend(self.checked(), key, value._handle()))
+    end
+
     func appendObjectId(string key, string value="")
         _validate(key)
         _validate(value)
@@ -557,6 +562,10 @@ export class Fields
         _overwriteDateTime(self.require(BSON_TYPE_DATE_TIME), milliseconds)
     end
 
+    func overwriteId(ObjectId value)
+        _idOverwrite(self.require(BSON_TYPE_OID), value._handle())
+    end
+
     func overwriteObjectId(string value)
         _validate(value)
         if not _overwriteOid(self.require(BSON_TYPE_OID), value) then
@@ -624,6 +633,10 @@ export class Fields
 
     func subtype() as c_uint
         return _subtype(self.require(BSON_TYPE_BINARY))
+    end
+
+    func asId() as ObjectId
+        return ObjectId._fromFields(self.require(BSON_TYPE_OID))
     end
 
     func asObjectId() as string

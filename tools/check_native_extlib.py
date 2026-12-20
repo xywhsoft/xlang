@@ -244,6 +244,10 @@ def main():
         if 'test/session_options.xl' in metadata['coverage']['tests']:
             cases.update({'examples/checkout_policy.xl': 'Checkout snapshot, majority, commit budget 1500 ms',
                           'test/session_options.xl': 'MongoDB session defaults and copies ok'})
+        if 'test/object_id.xl' in metadata['coverage']['tests']:
+            cases.update({'test/object_id.xl': 'MongoDB ObjectId bytes, timestamps and retained values ok',
+                          'test/object_id_errors.xl': 'MongoDB ObjectId input and closed handle checks ok',
+                          'examples/import_window.xl': '6553f1000000000000000002\n6553f13b0000000000000003\nIn window 2 invalid 1'})
         if 'test/validation.xl' in metadata['coverage']['tests']:
             cases.update({'test/validation.xl': 'MongoDB validation flags and byte offsets ok',
                           'test/json_options.xl': 'MongoDB Extended JSON modes and previews ok',

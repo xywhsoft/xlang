@@ -86,6 +86,111 @@ API bool xl_bson_append_binary(bson_t *doc, const char *key, unsigned int subtyp
            bson_append_binary(doc, key, -1, (bson_subtype_t)subtype, bytes.Data, (uint32_t)bytes.Size);
 }
 
+typedef struct {
+    bson_oid_t value;
+    char hex[25];
+} XlObjectId;
+
+static XlObjectId *save_oid(const bson_oid_t *value)
+{
+    XlObjectId *id = calloc(1, sizeof(*id));
+    if (id) {
+        bson_oid_copy(value, &id->value);
+        bson_oid_to_string(&id->value, id->hex);
+    }
+    return id;
+}
+
+API void *xl_bson_context_new(unsigned int flags)
+{
+    if (flags > 15 || !mongo_initialize()) return NULL;
+    return bson_context_new((bson_context_flags_t)flags);
+}
+
+API void xl_bson_context_close(void *context)
+{
+    if (context) bson_context_destroy(context);
+}
+
+API void *xl_bson_id_generate(void *context)
+{
+    if (!mongo_initialize()) return NULL;
+    bson_oid_t value;
+    // The process default belongs to libbson. Never pass it to context_close.
+    bson_oid_init(&value, context ? (bson_context_t *)context : bson_context_get_default());
+    return save_oid(&value);
+}
+
+API bool xl_bson_id_valid(xbytesview hex)
+{
+    return hex.Size == 24 && hex.Data && bson_oid_is_valid((const char *)hex.Data, hex.Size);
+}
+
+API void *xl_bson_id_parse(const char *hex)
+{
+    if (!hex || !bson_oid_is_valid(hex, strlen(hex))) return NULL;
+    bson_oid_t value;
+    bson_oid_init_from_string(&value, hex);
+    return save_oid(&value);
+}
+
+API void *xl_bson_id_from_bytes(xbytesview data)
+{
+    if (!data.Data || data.Size != sizeof(bson_oid_t)) return NULL;
+    bson_oid_t value;
+    bson_oid_init_from_data(&value, data.Data);
+    return save_oid(&value);
+}
+
+API void *xl_bson_id_copy(void *id)
+{
+    return save_oid(&((XlObjectId *)id)->value);
+}
+
+API void xl_bson_id_close(void *id) { free(id); }
+
+API const char *xl_bson_id_hex(void *id) { return ((XlObjectId *)id)->hex; }
+
+API xbytesview xl_bson_id_bytes(void *id)
+{
+    return (xbytesview){((XlObjectId *)id)->value.bytes, sizeof(bson_oid_t)};
+}
+
+API int xl_bson_id_compare(void *left, void *right)
+{
+    return bson_oid_compare(&((XlObjectId *)left)->value, &((XlObjectId *)right)->value);
+}
+
+API bool xl_bson_id_equal(void *left, void *right)
+{
+    return bson_oid_equal(&((XlObjectId *)left)->value, &((XlObjectId *)right)->value);
+}
+
+API int64_t xl_bson_id_time(void *id)
+{
+    return (int64_t)bson_oid_get_time_t(&((XlObjectId *)id)->value);
+}
+
+API unsigned int xl_bson_id_hash(void *id)
+{
+    return bson_oid_hash(&((XlObjectId *)id)->value);
+}
+
+API bool xl_bson_id_append(bson_t *doc, const char *key, void *id)
+{
+    return bson_append_oid(doc, key, -1, &((XlObjectId *)id)->value);
+}
+
+API void *xl_bson_id_read(bson_iter_t *iter)
+{
+    return BSON_ITER_HOLDS_OID(iter) ? save_oid(bson_iter_oid(iter)) : NULL;
+}
+
+API void xl_bson_id_overwrite(bson_iter_t *iter, void *id)
+{
+    bson_iter_overwrite_oid(iter, &((XlObjectId *)id)->value);
+}
+
 API bool xl_bson_append_oid(bson_t *doc, const char *key, const char *text)
 {
     bson_oid_t oid;

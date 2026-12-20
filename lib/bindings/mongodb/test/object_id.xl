@@ -1,0 +1,42 @@
+import mongodb
+
+func main(...)
+    string text = "6553F10000112233445566FF"
+    bytes wire = b"\x65\x53\xf1\0\0\x11\x22\x33\x44\x55\x66\xff"
+    assert mongodb.isObjectId(text)
+    auto id = mongodb.ObjectId(text)
+    auto raw = mongodb.ObjectId(wire)
+    assert id.equals(raw) and id.compare(raw) == 0
+    assert id.hash() == 592908626 and id.hash() == raw.hash()
+    assert id.unixSeconds() == 1700000000
+    auto later = mongodb.ObjectId("6553f1000011223344556700")
+    assert id.compare(later) < 0 and later.compare(id) > 0 and not id.equals(later)
+    auto saved = id.copy()
+    auto doc = mongodb.Document()
+    doc.appendId("_id", id)
+    id.close()
+    auto fields = doc.fields()
+    doc.close()
+    assert fields.next() and fields.asObjectId() == "6553f10000112233445566ff"
+    auto first = fields.asId()
+    fields.overwriteId(later)
+    later.close()
+    auto changed = fields.asId()
+    fields.close()
+    assert first.equals(saved) and not changed.equals(saved)
+    bytes retained = first.toBytes()
+    string hex = changed.toHex()
+    first.close()
+    changed.close()
+    assert hex == "6553f1000011223344556700" and retained == wire
+    auto latest = mongodb.ObjectId("ffffffff0000000000000000")
+    assert latest.unixSeconds() == 4294967295
+    auto generator = mongodb.ObjectIdGenerator(mongodb.BSON_CONTEXT_DISABLE_PID_CACHE)
+    auto a = generator.next()
+    auto b = generator.next()
+    generator.close()
+    assert a.toBytes().length == 12 and b.toHex().length == 24 and not a.equals(b)
+    auto fresh = mongodb.ObjectId()
+    assert mongodb.isObjectId(fresh.toHex()) and fresh.unixSeconds() > 0
+    println("MongoDB ObjectId bytes, timestamps and retained values ok")
+end

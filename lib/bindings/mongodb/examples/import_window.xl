@@ -1,0 +1,28 @@
+import mongodb
+
+// Filter an offline batch by the seconds encoded in its ObjectIds.
+// This is a generation-time hint, independent of database insertion order.
+func main(...)
+    int64 start = 1700000000
+    int64 limit = start + 60
+    int accepted = 0
+    int invalid = 0
+    for text in ["6553f0ff0000000000000001", "6553f1000000000000000002", "bad-row", "6553f13b0000000000000003", "6553f13c0000000000000004"]
+        if not mongodb.isObjectId(text) then
+            invalid += 1
+            continue
+        end
+        auto id = mongodb.ObjectId(text)
+        try
+            int64 seconds = id.unixSeconds()
+            if seconds >= start and seconds < limit then
+                accepted += 1
+                println(id.toHex())
+            end
+        finally
+            id.close()
+        end
+    end
+    assert accepted == 2 and invalid == 1
+    println("In window", accepted, "invalid", invalid)
+end

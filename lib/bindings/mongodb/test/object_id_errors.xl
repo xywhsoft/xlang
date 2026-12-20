@@ -1,0 +1,59 @@
+import mongodb
+
+func main(...)
+    for text in ["", "0123456789abcdef0123456", "0123456789abcdef012345678", "0123456789abcdef0123456z", "0123456789abcdef0123456\0", "0123456789abcdef01234567\0tail"]
+        assert not mongodb.isObjectId(text)
+        bool rejected = false
+        try
+            mongodb.ObjectId(text)
+        catch ValueError
+            rejected = true
+        end
+        assert rejected
+    end
+    int errors = 0
+    for data in [b"", b"12345678901", b"1234567890123"]
+        try
+            mongodb.ObjectId(data)
+        catch ValueError
+            errors += 1
+        end
+    end
+    try
+        mongodb.ObjectIdGenerator(16)
+    catch ValueError
+        errors += 1
+    end
+    auto generator = mongodb.ObjectIdGenerator()
+    auto closed = generator.next()
+    closed.close()
+    closed.close()
+    generator.close()
+    generator.close()
+    try
+        generator.next()
+    catch RuntimeError
+        errors += 1
+    end
+    auto sample = mongodb.ObjectId("000000000000000000000000")
+    assert sample.unixSeconds() == 0
+    try
+        sample.compare(closed)
+    catch RuntimeError
+        errors += 1
+    end
+    auto doc = mongodb.Document()
+    doc.appendId("_id", sample)
+    auto fields = doc.fields()
+    assert fields.next()
+    try
+        fields.overwriteId(closed)
+    catch RuntimeError
+        errors += 1
+    end
+    assert fields.asId().equals(sample)
+    fields.close()
+    doc.close()
+    assert errors == 7
+    println("MongoDB ObjectId input and closed handle checks ok")
+end

@@ -109,6 +109,7 @@ OFFLINE = {
         'warehouse_uri': 'warehouse stock-check 1500',
         'bson': 'MongoDB BSON example ok',
         'bson_batches': '5 records in 3 batches',
+        'import_window': '6553f1000000000000000002\n6553f13b0000000000000003\nIn window 2 invalid 1',
         'check_import': 'Rejected row 2 at byte 13\nAccepted rows 1',
         'demand_vector': 'AV-21 shortage days 3',
         'order_balance': 'R-17 remaining 8',

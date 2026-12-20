@@ -145,6 +145,15 @@ def main():
         for name, value in policies.items():
             assertions.append(f'_Static_assert({name} == ({value}), "{name}");')
     values = dict(re.findall(r'^export const c_uint (BSON_TYPE_\w+) = (\d+)$', source, re.M))
+    context_flags = {}
+    if 'xl_bson_id_generate' in checked:
+        context_flags = dict(re.findall(r'^export const c_uint (BSON_CONTEXT_\w+) = (\d+)$', source, re.M))
+        expected = {item['name'].split('::')[-1] for item in catalog['declarations']
+                    if item['kind'] == 'EnumConstantDecl' and item['name'].split('::')[-1].startswith('BSON_CONTEXT_')}
+        if len(context_flags) != 5 or set(context_flags) != expected:
+            raise ValueError('Incomplete ObjectId context constants')
+        for key, value in context_flags.items():
+            assertions.append(f'_Static_assert({key} == ({value}), "{key}");')
     validation = {}
     if 'xl_bson_validate_bytes' in checked:
         validation = dict(re.findall(
@@ -182,6 +191,16 @@ def main():
         command = ['objdump', '-p'] if os.name == 'nt' else ['nm', '-D', '--undefined-only']
         symbols = subprocess.check_output([*command, native / metadata['native']['loadName']])
         driver = set(re.findall(r'\bmongoc_\w+', symbols.decode('utf-8', 'replace')))
+    if 'src/object_id.xl' in sources:
+        expected = set()
+        for family in ('oid', 'context'):
+            header = sdk / f'bson-2.5.10/bson/bson-{family}.h'
+            expected.update(re.findall(r'BSON_EXPORT\([^)]+\)\s+(bson_(?:oid|context)_\w+)\(', header.read_text(encoding='utf-8')))
+        actual = set(re.findall(r'\bbson_(?:oid|context)_\w+', symbols.decode('utf-8', 'replace')))
+        if len(expected) != 13 or not expected <= names or actual != expected:
+            raise ValueError(f'ObjectId function mismatch: {sorted(actual ^ expected)}')
+        report['objectIdImports'] = sorted(actual)
+        report['contextFlags'] = context_flags
     if 'xl_bson_overwrite_binary' in checked:
         header = sdk / 'bson-2.5.10/bson/bson-iter.h'
         edits = set(re.findall(r'\b(bson_iter_overwrite_\w+)\(', header.read_text(encoding='utf-8')))

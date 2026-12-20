@@ -58,6 +58,24 @@ int xl_bson_validate_bytes(xbytesview, unsigned int, unsigned int *, unsigned in
 void *xl_bson_json(const bson_t *, bool);
 bool xl_bson_append_utf8(bson_t *, const char *, const char *, size_t);
 bool xl_bson_append_binary(bson_t *, const char *, unsigned int, xbytesview);
+void *xl_bson_context_new(unsigned int flags);
+void xl_bson_context_close(void *context);
+void *xl_bson_id_generate(void *context);
+bool xl_bson_id_valid(xbytesview hex);
+void *xl_bson_id_parse(const char *hex);
+void *xl_bson_id_from_bytes(xbytesview data);
+void *xl_bson_id_copy(void *id);
+void xl_bson_id_close(void *id);
+const char *xl_bson_id_hex(void *id);
+xbytesview xl_bson_id_bytes(void *id);
+int xl_bson_id_compare(void *left, void *right);
+bool xl_bson_id_equal(void *left, void *right);
+int64_t xl_bson_id_time(void *id);
+unsigned int xl_bson_id_hash(void *id);
+bool xl_bson_id_append(bson_t *doc, const char *key, void *id);
+void *xl_bson_id_read(bson_iter_t *iter);
+void xl_bson_id_overwrite(bson_iter_t *iter, void *id);
+
 bool xl_bson_append_oid(bson_t *, const char *, const char *);
 bool xl_bson_append_decimal(bson_t *, const char *, const char *);
 bool xl_bson_append_array(bson_t *, const char *, const bson_t *);
