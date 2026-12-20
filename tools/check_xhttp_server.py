@@ -75,6 +75,7 @@ def main():
         verify(args.xl.resolve(), args.out.resolve(), args.source, args.timeout,
                source_root=BINDINGS / "xhttp-server", peers=("xhttp", "xhttp-server"),
                contracts={
+                   "address_contract": "xhttp-server IPv4 and IPv6 listener and connection values survive shutdown",
                    "connection_control_contract": "xhttp-server endpoint scopes, off-worker resume, close and abort passed",
                    "service_events_contract": "xhttp-server streaming, notices, fallback and callback scope passed",
                    "service_events_failures": "xhttp-server event rollback, callback errors, body limits and reuse passed",
@@ -109,7 +110,8 @@ def main():
                    "service_tls_contract": "xhttp-server direct and routed HTTPS trust, selector lifetime and resumption passed",
                    "service_tls_failures":
                    "xhttp-server direct and routed HTTPS ALPN rejection, allocation rollback and handshake timeout passed",
-               }, examples={"resume_upload": "200 resumed",
+               }, examples={"listener_address": "127.0.0.1\n127.0.0.2",
+                            "resume_upload": "200 resumed",
                             "stream_upload": "200 received 5", "default_route": "200 home\n404 missing",
                             "serve_two_addresses": "127.0.0.1 public\n127.0.0.2 staff",
                             "upgrade_echo": "101 hello", "upgrade_echo_tls": "101 secure hello",

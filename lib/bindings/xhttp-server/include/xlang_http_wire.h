@@ -27,6 +27,21 @@ static inline bool xl6HttpVisitNetwork(xhttpserver* service, XL6HttpVisitNetwork
     return ok;
 }
 
+static inline int xl6HttpListenerAddress(const xhttpserver* server, size_t index, xnetaddr* output)
+{
+    return xrtHttpServerLocal(server, index, output) ? 0 : -1;
+}
+
+static inline int xl6HttpLocalAddress(const xhttpconn* connection, xnetaddr* output)
+{
+    return xrtHttpConnLocal(connection, output) ? 0 : -1;
+}
+
+static inline int xl6HttpRemoteAddress(const xhttpconn* connection, xnetaddr* output)
+{
+    return xrtHttpConnRemote(connection, output) ? 0 : -1;
+}
+
 static inline bool xl6HttpVisitListener(const xhttpserver* service, size_t endpoint,
     XL6HttpVisitAddress visit, void* data)
 {

@@ -2,6 +2,13 @@ import xhttp
 
 export const c_uint XHTTP_SERVER_RAW_KEEP_ALIVE = 1
 
+export extern "xnetaddr" struct HttpAddress @header("xlang_http_wire.h")
+    c_ushort Family
+    c_ushort Port
+    c_uint Scope
+    c_uchar[16] Address
+end
+
 export extern "const xnetaddr*" class HttpEndpoint @header("xlang_http_wire.h") @lifetime("callback")
     native point handle
     extern "Family" @no_raise @c_field get family() as c_ushort
@@ -47,6 +54,8 @@ export extern "const xhttpconn*" class HttpConnectionInfo @header("xlang_http_wi
     extern "xrtHttpConnSecure" @no_raise get secure() as bool
     extern "xrtHttpConnEndpoint" @no_raise get endpoint() as c_size
     extern "xl6HttpServiceConnectionStats" @no_raise @c_output(1,0) func stats() as HttpConnectionStats
+    extern "xl6HttpLocalAddress" @no_raise @c_output(1,0) func localAddress() as HttpAddress
+    extern "xl6HttpRemoteAddress" @no_raise @c_output(1,0) func remoteAddress() as HttpAddress
     extern "xl6HttpRaiseConnectionError" @no_raise @c_result("bool_status") func raiseCause()
 end
 

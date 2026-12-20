@@ -126,6 +126,8 @@ xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
 
 要停止连接，用 `slot.closeConnection()` 排空已受理的响应，或用 `slot.abortConnection()` 丢弃发送队列。最后调用 `slot.close()` 释放自己的引用。仅释放引用不会主动关闭连接。
 
+[监听地址范例](examples/listener_address.xl)用 `service.localAddress(index)` 按值取得地址。默认索引为 0。服务控制对象也支持这一方法。连接和保留的连接信息提供 `localAddress()` 和 `remoteAddress()`。返回的 `HttpAddress` 包含地址族、主机字节序的端口、作用域和 16 个地址字节。IPv4 使用前 4 字节，IPv6 使用全部 16 字节。值可以保留到服务关闭后，见 [IPv4 和 IPv6 回环测试](test/address_contract.xl)。
+
 服务和回调中的服务控制对象都可用 `withLocal(index, visit)` 查询指定监听地址。地址视图只在访问函数内有效，可用 `ip()` 复制地址字节。参见[地址与连接控制测试](test/connection_control_contract.xl)。
 
 [分段响应](examples/send_response_parts.xl) 用三段字节发出一条完整的 HTTP/1 响应。原始响应需要应用自行处理状态行、报头、消息长度和连接关闭语义。建议日常请求直接用 `reply`。以下操作都需要检查返回的网络状态。

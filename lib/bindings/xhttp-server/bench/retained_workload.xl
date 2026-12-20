@@ -14,7 +14,7 @@ func check(http.HttpEndpoint endpoint) as bool
     return endpoint.family == 4 and endpoint.port != 0
 end
 
-func measure(http.HttpServer service, http.HttpConnectionSlot slot, bool native, bool paused, int n)
+func measure(http.HttpServer service, http.HttpConnectionSlot slot, bool native, bool paused, bool value, int n)
     auto before = heap()
     c_double start = now()
     if native then
@@ -26,6 +26,11 @@ func measure(http.HttpServer service, http.HttpConnectionSlot slot, bool native,
     elseif paused then
         for i in range(n)
             assert not slot.requestBodyPaused
+        end
+    elseif value then
+        for i in range(n)
+            auto address = service.localAddress()
+            assert address.Family == 4 and address.Port != 0
         end
     else
         for i in range(n)
@@ -64,7 +69,7 @@ end
 func main(...) as int
     auto args = os.args()
     assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
-    assert args[3] == "paused" or args[3] == "local"
+    assert args[3] == "paused" or args[3] == "local" or args[3] == "value"
     auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
     engine.start()
     try
@@ -77,8 +82,9 @@ func main(...) as int
                 end)
                 bool native = args[1] == "c"
                 bool paused = args[3] == "paused"
-                measure(service, slot, native, paused, 1)
-                measure(service, slot, native, paused, int(args[2]))
+                bool value = args[3] == "value"
+                measure(service, slot, native, paused, value, 1)
+                measure(service, slot, native, paused, value, int(args[2]))
             finally
                 service.close()
             end

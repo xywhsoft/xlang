@@ -42,7 +42,12 @@ class ServiceSurfaceTests(unittest.TestCase):
             self.assertEqual(row["status"], "mapped")
             self.assertIn("HttpConnectionSlot." + method, row["members"])
         self.assertEqual(rows["xrtHttpServerLocal"]["members"],
-                         ["HttpServer.localPort", "HttpServer.withLocal", "HttpServerControl.withLocal"])
+                         ["HttpServer.localPort", "HttpServer.withLocal", "HttpServerControl.withLocal",
+                          "HttpServer.localAddress", "HttpServerControl.localAddress"])
+        for key, method in (("ConnLocal", "localAddress"), ("ConnRemote", "remoteAddress")):
+            members = rows["xrtHttp" + key]["members"]
+            self.assertIn("HttpConnection." + method, members)
+            self.assertIn("HttpConnectionInfo." + method, members)
 
     def test_wire_and_sse_surface(self):
         rows = language_functions(self.names, self.sources, self.implementation)

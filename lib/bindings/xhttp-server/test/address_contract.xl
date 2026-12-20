@@ -1,0 +1,86 @@
+import "xhttp-server" as http
+
+func check(http.HttpAddress address, int family, int port)
+    assert int(address.Family) == family and address.Scope == c_uint(0)
+    assert int(address.Port) == port and port > 0
+    if family == 4 then
+        assert address.Address[0] == 127 and address.Address[1] == 0
+        assert address.Address[2] == 0 and address.Address[3] == 1
+    else
+        for i in range(15)
+            assert address.Address[i] == 0
+        end
+        assert address.Address[15] == 1
+    end
+end
+
+func probe(NetEngine engine, int family)
+    auto slot = http.HttpConnectionSlot.open()
+    auto service = http.HttpServer.start(engine, NetAddress.loopback(family, 0), http.HttpServer.defaults(),
+        func(http.HttpServerControl runtime, http.HttpConnection conn, http.HttpRequestView request)
+            auto listener = runtime.localAddress(conn.endpoint)
+            auto remote = conn.remoteAddress()
+            check(conn.localAddress(), family, int(listener.Port))
+            check(remote, family, int(remote.Port))
+            assert conn.retainInto(slot)
+            assert conn.reply(200, "text/plain", b"address") == http.XNET_RESULT_OK
+        end)
+    auto address = service.localAddress()
+    int port = int(service.localPort())
+    try
+        try
+            bool rejected = false
+            try
+                auto outside = service.localAddress(c_size(1))
+            catch Error problem
+                rejected = problem.code == http.XHTTP_SERVER_ERROR_ARGUMENT
+            end
+            assert rejected
+            auto peer = TcpStream(engine, NetAddress.loopback(family, port))
+            try
+                assert peer.send(b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n") == NetStatus.ok
+                auto wire = Buffer()
+                while not string.contains(wire.text(), "\r\n\r\naddress")
+                    auto part = peer.recv(256, 10000)
+                    assert part.length > 0 and wire.append(part)
+                end
+                assert string.startsWith(wire.text(), "HTTP/1.1 200 OK\r\n")
+            finally
+                peer.close()
+            end
+        finally
+            assert service.drain()
+            auto done = service.waitAsync()
+            try
+                assert done.waitFor(10000) == http.XWAIT_OK
+                done.raiseCause()
+            finally
+                done.close()
+                service.close()
+            end
+        end
+        check(address, family, port)
+        assert slot.withConnection(func(http.HttpConnectionInfo info) as bool
+            auto remote = info.remoteAddress()
+            check(info.localAddress(), family, port)
+            check(remote, family, int(remote.Port))
+            return info.state == http.XHTTP_CONN_CLOSED
+        end)
+    finally
+        slot.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        probe(engine, 4)
+        probe(engine, 6)
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xhttp-server IPv4 and IPv6 listener and connection values survive shutdown")
+    return 0
+end

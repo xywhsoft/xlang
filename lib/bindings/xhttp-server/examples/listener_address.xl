@@ -1,0 +1,42 @@
+// xl run lib/bindings/xhttp-server/examples/listener_address.xl
+// 复制两个监听地址。服务停止后仍可读取地址值，输出 127.0.0.1 和 127.0.0.2。
+import "xhttp-server" as http
+
+func show(http.HttpAddress address)
+    assert address.Family == 4 and address.Port > 0
+    println(string(int(address.Address[0])) + "." + string(int(address.Address[1])) +
+        "." + string(int(address.Address[2])) + "." + string(int(address.Address[3])))
+end
+
+func reply(http.HttpServerControl runtime, http.HttpConnection conn, http.HttpRequestView request)
+    assert conn.reply(200, "text/plain", b"hello") == http.XNET_RESULT_OK
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto endpoints = NetAddressList([NetAddress("127.0.0.1", 0), NetAddress("127.0.0.2", 0)])
+        auto service = http.HttpServer.startMany(engine, endpoints, http.HttpServer.defaults(), reply)
+        auto first = service.localAddress()
+        auto second = service.localAddress(c_size(1))
+        try
+            assert service.drain()
+            auto done = service.waitAsync()
+            try
+                assert done.waitFor(5000) == http.XWAIT_OK
+                done.raiseCause()
+            finally
+                done.close()
+            end
+        finally
+            service.close()
+        end
+        show(first)
+        show(second)
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

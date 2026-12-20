@@ -17,7 +17,7 @@ from check_xjwt import binary_imports, run, sha256
 
 BENCH = BINDINGS / "xhttp-server" / "bench"
 PEERS = ("xhttp", "xhttp-server")
-WORKLOADS = {"retained": ("paused", "local"), "tunnel": ("available", "empty"),
+WORKLOADS = {"retained": ("paused", "local", "value"), "tunnel": ("available", "empty"),
              "mount": ("state", "wait", "result"),
              "future": ("state", "wait", "result"),
              "file": ("size", "info", "validators", "retain"),
