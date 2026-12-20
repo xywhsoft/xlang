@@ -29,6 +29,8 @@ typedef struct XL6HttpServiceConfig {
     size_t WriteSize;
     int64 HeaderTimeout, BodyTimeout, RequestTimeout, IdleTimeout, WriteTimeout;
     size_t MaxConnections, MaxInformations;
+    uint32 AcceptQueueLimit;
+    bool SharedPort, ReusePort;
 } XL6HttpServiceConfig;
 
 typedef struct XL6HttpServiceOwner {
@@ -87,6 +89,11 @@ int xl6HttpServiceStart(xvalue*, xvalue*, const XL6HttpServiceConfig*, const XL6
 int xl6HttpServiceStartTls(xvalue*, xvalue*, const XL6HttpServiceConfig*, xvalue*, xvalue*,
     const XL6HttpServiceHandlers*, const XL6HttpServiceOwner*, xhttpserver**);
 #define xl6HttpServiceStartTlsWithOptions xl6HttpServiceStartTls
+int xl6HttpServiceStartMany(xvalue*, xvalue*, const XL6HttpServiceConfig*, const XL6HttpServiceHandlers*,
+    const XL6HttpServiceOwner*, xhttpserver**);
+int xl6HttpServiceStartManyTls(xvalue*, xvalue*, const XL6HttpServiceConfig*, xvalue*, xvalue*,
+    const XL6HttpServiceHandlers*, const XL6HttpServiceOwner*, xhttpserver**);
+#define xl6HttpServiceStartManyTlsWithOptions xl6HttpServiceStartManyTls
 void xl6HttpServiceDropStartup(xhttpserver*);
 
 typedef struct XL6HttpRouteMethods {
@@ -167,6 +174,10 @@ int xl6HttpServerRouterStart(xhttpserverrouter*, xvalue*, xvalue*, const XL6Http
 int xl6HttpServerRouterStartTls(xhttpserverrouter*, xvalue*, xvalue*, const XL6HttpServiceConfig*,
     xvalue*, xvalue*, xhttpserver**);
 #define xl6HttpServerRouterStartTlsWithOptions xl6HttpServerRouterStartTls
+int xl6HttpServerRouterStartMany(xhttpserverrouter*, xvalue*, xvalue*, const XL6HttpServiceConfig*, xhttpserver**);
+int xl6HttpServerRouterStartManyTls(xhttpserverrouter*, xvalue*, xvalue*, const XL6HttpServiceConfig*,
+    xvalue*, xvalue*, xhttpserver**);
+#define xl6HttpServerRouterStartManyTlsWithOptions xl6HttpServerRouterStartManyTls
 
 static inline uint32 xl6HttpServiceState(const xhttpserver* service)
 {

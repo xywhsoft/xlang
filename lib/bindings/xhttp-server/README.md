@@ -52,6 +52,10 @@ xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
 
 ## 启动与等待
 
+[多地址监听范例](examples/serve_two_addresses.xl)把两个回环地址放入 `NetAddressList`，用 `startMany` 启动一个服务。端口填 0，由系统分配端口。将 `config.SharedPort` 设为 `true` 后，两个地址共用同一端口，客户端依次收到 `public` 和 `staff`。按列表中的地址顺序从 0 编号，通过 `connection.endpoint` 区分入口，使用 `service.localPort(index)` 查询实际端口。
+
+`HttpServer`、已冻结的路由表和虚拟主机都提供 `startMany` 和 `startManyTls`。HTTPS 版本对列表内的地址使用同一个 TLS 上下文。可以通过 `AcceptQueueLimit` 调整接受队列上限。`ReusePort` 选择原生端口复用模式，支持情况取决于系统。[监听测试](test/endpoints_contract.xl)验证五个端点共享端口，以及后续绑定失败后前面端点的释放。
+
 - `HttpServer.start(engine, address, config, request, shutdown)` 启动一个明文端点。由 `HttpServer.defaults()` 取得原生 HTTP 配置和毫秒超时。`localPort()` 查询实际绑定端口，`stats()` 取得原生统计快照。
 - `HttpServer.startTls(engine, address, config, context, request, shutdown)` 启动 HTTPS 端点。第二个重载在 `context` 后接收 `TlsStreamOptions`，可设置握手和关闭超时。显式 ALPN 使用 `http/1.1`；空列表保留无 ALPN 的配置。
 - `request` 在连接 Worker 执行。回调参数在回调结束时失效。`header(name)` 读取请求头，未找到时返回 `null`。缓冲请求的 `body()` 返回独立字节。`reply(status, contentType, body, headers)` 接收以空行结束的 HTTP 字段块，例如 `"Cache-Control: no-store\r\n\r\n"`。请求处理抛出错误时，绑定会尝试发送 500，连接已提交响应或无法发送时会中止连接。
@@ -107,7 +111,7 @@ xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
 - `respondRaw` 复制整段字节。`respondRawRef` 保留非空的不可变字节。`server.respondRawRefs` 接收非空数组，略过空段，最多八个描述符使用栈空间。发送失败时撤销已保留的全部引用。
 - `respondRawTake` 仅在成功时移交 `Buffer` 的存储。所有别名同时看到已清空的缓冲区，可再次写入。失败时原字节和容量不变。
 - `respondRawBody` 的 `HttpBody` 包含完整报文。`replyBody` 只需要正文，状态码和内容类型另传。`inform` 接收临时的 `HttpReply`，例如先发 103，再发送最终响应。这些对象在创建线程用 `finally` 关闭。Worker 在本次分发返回后处理延迟释放，停止时还会检查剩余的清理工作。
-- [连接契约](test/wire_contract.xl) 覆盖作用域失效、重复捕获、保留引用、发送失败回滚和两阶段响应。`connection.respond(reply)` 可提交最终的 `HttpReply`，提交后仍由调用方关闭对象。多端点监听和传输升级仍待接入。
+- [连接契约](test/wire_contract.xl) 覆盖作用域失效、重复捕获、保留引用、发送失败回滚和两阶段响应。`connection.respond(reply)` 可提交最终的 `HttpReply`，提交后仍由调用方关闭对象。
 
 ## 用 Future 延后提交响应
 

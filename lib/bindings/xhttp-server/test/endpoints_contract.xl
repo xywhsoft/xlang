@@ -1,0 +1,149 @@
+import "xhttp-server" as server
+from "../examples/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+func finish(server.HttpServer service)
+    assert service.drain()
+    auto done = service.waitAsync()
+    try
+        assert done.waitFor(10000) == server.XWAIT_OK
+        done.raiseCause()
+    finally
+        done.close()
+        service.close()
+    end
+end
+
+func answer(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
+    auto body = connection.endpoint == c_size(4) ? b"fifth" : b"first"
+    assert connection.reply(200, "text/plain", body) == server.XNET_RESULT_OK
+end
+
+func route(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request, server.HttpRouteParams params)
+    answer(runtime, connection, request)
+end
+
+func addresses() as NetAddressList
+    return NetAddressList([NetAddress("127.0.0.1", 0), NetAddress("127.0.0.2", 0),
+        NetAddress("127.0.0.3", 0), NetAddress("127.0.0.4", 0), NetAddress("127.0.0.5", 0)])
+end
+
+func serve(NetEngine engine, int mode, bool secure) as server.HttpServer
+    auto config = server.HttpServer.defaults()
+    config.SharedPort = true
+    config.AcceptQueueLimit = c_uint(32)
+    if mode == 0 then
+        if secure then
+            return server.HttpServer.startManyTls(engine, addresses(), config, lessonServerContext(), answer)
+        end
+        return server.HttpServer.startMany(engine, addresses(), config, answer)
+    end
+    auto router = server.HttpServerRouter.open(server.HttpServerRouter.defaults())
+    try
+        router.get("/", route)
+        router.freeze()
+        if mode == 1 then
+            if secure then
+                return router.startManyTls(engine, addresses(), config, lessonServerContext(), TlsStreamOptions())
+            end
+            return router.startMany(engine, addresses(), config)
+        end
+        auto sites = server.HttpServerMux.open(server.HttpServerMux.defaults())
+        try
+            sites.setHost("localhost", router)
+            if secure then
+                return sites.startManyTls(engine, addresses(), config, lessonServerContext())
+            end
+            return sites.startMany(engine, addresses(), config)
+        finally
+            sites.close()
+        end
+    finally
+        router.close()
+    end
+end
+
+func probe(NetEngine engine, int mode, bool secure)
+    auto service = serve(engine, mode, secure)
+    try
+        assert service.endpointCount == c_size(5) and service.listenerCount == c_size(5)
+        int port = int(service.localPort())
+        assert port > 0 and int(service.localPort(c_size(4))) == port
+        auto target = NetAddress("127.0.0.5", port)
+        bytes query = b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n"
+        auto wire = Buffer()
+        if secure then
+            auto peer = TlsStream(engine, target, lessonClientContext(), "localhost")
+            try
+                assert peer.waitOpen(10000)
+                assert peer.send(query, -1, 10000) == query.length
+                while not string.contains(wire.text(), "\r\n\r\nfifth")
+                    auto part = peer.recv(128, 10000)
+                    assert part.length > 0 and wire.append(part)
+                end
+            finally
+                peer.close()
+            end
+        else
+            auto client = TcpStream(engine, target)
+            try
+                assert client.send(query) == NetStatus.ok
+                while not string.contains(wire.text(), "\r\n\r\nfifth")
+                    auto part = client.recv(128, 10000)
+                    assert part.length > 0 and wire.append(part)
+                end
+            finally
+                client.close()
+            end
+        end
+        assert string.startsWith(wire.text(), "HTTP/1.1 200 OK\r\n")
+    finally
+        finish(service)
+    end
+end
+
+// The first endpoint must be released when the second bind fails.
+func rollback(NetEngine engine)
+    auto config = server.HttpServer.defaults()
+    config.SharedPort = true
+    auto blocker = server.HttpServer.start(engine, NetAddress.loopback(4, 0), config, answer)
+    int port = int(blocker.localPort())
+    auto pair = NetAddressList([NetAddress("127.0.0.2", port), NetAddress("127.0.0.1", port)])
+    bool rejected = false
+    bool started = false
+    try
+        try
+            auto unexpected = server.HttpServer.startMany(engine, pair, config, answer)
+            started = true
+            finish(unexpected)
+        catch Error
+            rejected = true
+        end
+    finally
+        finish(blocker)
+    end
+    assert rejected and not started
+    auto retry = server.HttpServer.startMany(engine, pair, config, answer)
+    try
+        assert retry.listenerCount == c_size(2)
+        assert int(retry.localPort()) == port and int(retry.localPort(c_size(1))) == port
+    finally
+        finish(retry)
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        rollback(engine)
+        for mode in range(3)
+            probe(engine, int(mode), false)
+            probe(engine, int(mode), true)
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xhttp-server five endpoints over HTTP and TLS with direct, router and mux callbacks passed")
+    return 0
+end

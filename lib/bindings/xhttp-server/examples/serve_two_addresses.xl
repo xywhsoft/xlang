@@ -1,0 +1,58 @@
+// xl run lib/bindings/xhttp-server/examples/serve_two_addresses.xl
+// 输出 127.0.0.1 public 和 127.0.0.2 staff。
+import "xhttp-server" as server
+
+func check(NetEngine engine, string host, int port, string expected)
+    auto client = TcpStream(engine, NetAddress(host, port))
+    try
+        assert client.send(b"GET /hello HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n") == NetStatus.ok
+        auto wire = Buffer()
+        while not string.contains(wire.text(), "\r\n\r\n" + expected)
+            auto part = client.recv(128, 5000)
+            assert part.length > 0 and wire.append(part)
+        end
+        assert string.startsWith(wire.text(), "HTTP/1.1 200 OK\r\n")
+        println(host, expected)
+    finally
+        client.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        // 两个不同的回环地址共用系统分配的端口。
+        auto endpoints = NetAddressList([NetAddress("127.0.0.1", 0), NetAddress("127.0.0.2", 0)])
+        auto config = server.HttpServer.defaults()
+        config.SharedPort = true
+        auto service = server.HttpServer.startMany(engine, endpoints, config,
+            func(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
+                assert request.method() == "GET" and request.target() == b"/hello"
+                // 根据实际接收请求的端点选取页面。
+                auto page = connection.endpoint == c_size(0) ? b"public" : b"staff"
+                assert connection.reply(200, "text/plain", page) == server.XNET_RESULT_OK
+            end)
+        try
+            assert service.endpointCount == c_size(2)
+            int port = int(service.localPort())
+            assert port > 0 and int(service.localPort(c_size(1))) == port
+            check(engine, "127.0.0.1", port, "public")
+            check(engine, "127.0.0.2", port, "staff")
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(5000) == server.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

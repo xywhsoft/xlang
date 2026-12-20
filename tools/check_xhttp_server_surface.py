@@ -122,8 +122,10 @@ LIMITED = {
     "StaticFileOpen": ("HttpStaticFile.open", "Standard TaskPool and FileRoot, synchronous file open."),
     "BodyFileAdopt": ("HttpFileSource.takeBody", "One use of a static file transfer within the measured length."),
     "StaticMultipartBodyAdopt": ("HttpFileSource.takeMultipart", "Static file transfers only, length from the same handle."),
-    "ServerMuxStart": ("HttpServerMux.start", "One listen address with native fallback."),
-    "ServerMuxStartTls": ("HttpServerMux.startTls", "One listen address with managed TLS context."),
+    "ServerMuxStart": ("HttpServerMux.start HttpServerMux.startMany",
+                        "One or more endpoints with native fallback."),
+    "ServerMuxStartTls": ("HttpServerMux.startTls HttpServerMux.startManyTls",
+                           "One or more endpoints with managed TLS context."),
     "ServerUseOwned": ("HttpServerRouter.use", "The router keeps the closure and invokes an optional release."),
     "ServerRouterDispatch": ("HttpServerRouter.dispatch", "Complete request on the current connection Worker."),
     "ConnRespondFuture": ("ReplyQueue.submit", "The queue owns the promise and the request job."),
@@ -143,9 +145,11 @@ LIMITED = {
                         "Explicit size query. Short capacity raises without returning size."),
     "StaticResponseBuild": ("HttpStaticResponse.measure HttpStaticResponse.build HttpStaticResponse.fieldAt",
                             "Scoped response. Short capacity raises. Measure first for the exact byte count."),
-    "ServerConfigInit": ("HttpServer.defaults", "One listen address. Other Network fields use native defaults."),
-    "ServerStart": ("HttpServer.start", "One address, buffered request and optional shutdown."),
-    "ServerStartTls": ("HttpServer.startTls", "Same event restrictions with TLS context and optional stream options."),
+    "ServerConfigInit": ("HttpServer.defaults", "Endpoint list, accept queue, shared port and reuse mode. Other Network fields use native defaults."),
+    "ServerStart": ("HttpServer.start HttpServer.startMany",
+                     "Buffered request and optional shutdown."),
+    "ServerStartTls": ("HttpServer.startTls HttpServer.startManyTls",
+                        "Buffered request with optional TLS stream options."),
     "ServerLocal": ("HttpServer.localPort", "Only the host-order port is returned."),
     "ServerError": ("HttpServer.raiseCause", "Raise a copy of the error instead of lending the native pointer."),
     "ConnTls": ("HttpConnection.tls", "Callback-only stream view for protocol, version and cipher."),
@@ -159,8 +163,10 @@ LIMITED = {
     "ConnRequest": ("HttpConnection.request", "Nullable scoped request with a subset of request operations."),
     "ConnResumeRequestBody": ("HttpConnection.resumeRequestBody", "Worker request callback only. A retained slot is read-only."),
     "ConnRequestBodyPaused": ("HttpConnection.requestBodyPaused", "Only on the callback-scoped connection."),
-    "ServerRouterStart": ("HttpServerRouter.start", "One address and native default fallback."),
-    "ServerRouterStartTls": ("HttpServerRouter.startTls", "Same restrictions, internal shutdown for TLS callbacks."),
+    "ServerRouterStart": ("HttpServerRouter.start HttpServerRouter.startMany",
+                           "Frozen router with native default fallback."),
+    "ServerRouterStartTls": ("HttpServerRouter.startTls HttpServerRouter.startManyTls",
+                              "Frozen router with internal shutdown for TLS callbacks."),
     **{"Conn" + name: ("HttpConnection." + name.lower() + " HttpConnectionInfo." + name.lower(),
                        "On the request or the scoped retained observation.")
        for name in ("State", "Secure", "Endpoint", "Stats")},
@@ -320,7 +326,7 @@ def language_types(data, xl):
         if not re.search(rf"^export typedef {alias} = func\(", xl, re.M):
             raise ValueError(f"missing callback declaration {alias}")
     projections = {
-        "xhttpserverconfig": {"Network": "limited: NetAddress for one endpoint"},
+        "xhttpserverconfig": {"Network": "limited: NetAddress or NetAddressList, AcceptQueueLimit, SharedPort and ReusePort"},
         "xhttpstaticpathconfig": {"Mount": "decoded mount", "Flags": "raw flags"},
         "xhttpstaticpath": {"Path": "HttpStaticPath.path copies bytes", "Size": "HttpStaticPath.size",
                             "Matched": "HttpStaticPath.matched", "TrailingSlash": "HttpStaticPath.trailingSlash"},
@@ -361,6 +367,8 @@ def language_types(data, xl):
             if key not in fields:
                 expected.append([scalar_types.get(c_type, c_type), key])
                 fields[key] = name + "." + key
+        if record == "xhttpserverconfig":
+            expected.extend([["c_uint", "AcceptQueueLimit"], ["bool", "SharedPort"], ["bool", "ReusePort"]])
         if not match or [s.split() for s in match[1].splitlines()] != expected:
             raise ValueError(f"check field order and types of {name}")
     for name, fields in projections.items():

@@ -75,6 +75,7 @@ def main():
         verify(args.xl.resolve(), args.out.resolve(), args.source, args.timeout,
                source_root=BINDINGS / "xhttp-server", peers=("xhttp", "xhttp-server"),
                contracts={
+                   "endpoints_contract": "xhttp-server five endpoints over HTTP and TLS with direct, router and mux callbacks passed",
                    "upgrade_contract": "xhttp-server tunnel rejection, handoff, buffered input and abort passed",
                    "upgrade_tls_contract": "xhttp-server TLS tunnel survives HTTP drain and releases once",
                    "site_contract": "xhttp-server static settings, ordered indexes and missing targets passed",
@@ -105,7 +106,8 @@ def main():
                    "service_tls_contract": "xhttp-server direct and routed HTTPS trust, selector lifetime and resumption passed",
                    "service_tls_failures":
                    "xhttp-server direct and routed HTTPS ALPN rejection, allocation rollback and handshake timeout passed",
-               }, examples={"upgrade_echo": "101 hello", "upgrade_echo_tls": "101 secure hello",
+               }, examples={"serve_two_addresses": "127.0.0.1 public\n127.0.0.2 staff",
+                            "upgrade_echo": "101 hello", "upgrade_echo_tls": "101 secure hello",
                             "serve_static_site": "200 ready", "open_site_index": "206 ead",
                             "read_file_future": "bcd", "send_file_over_loopback": "200 ready",
                             "open_static_file": "6 cde", "compress_reply": "gzip 200", "build_range_reply": "206 234",

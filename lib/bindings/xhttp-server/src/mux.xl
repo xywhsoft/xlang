@@ -52,8 +52,11 @@ export extern "xhttpservermux*" class HttpServerMux @header("xlang_http_mux.h") 
     extern "xl6HttpServerMuxMatch" @no_raise @c_text_view(0) @c_sync_callback(1,-1,0,"last","xlang_http_mux.h") @c_output(4,0) func lookup(string host, HttpMuxVisitor? visit=null) as c_int
     extern "xl6HttpServerMuxStats" @no_raise @c_output(1,0) func stats() as HttpMuxStats
     extern "xl6HttpServerMuxStart" @no_raise @c_ref(2) @c_result("owned_view") @factory(4,0,_dropServerStartup) func start(NetEngine engine, NetAddress address, HttpServerConfig config) as HttpServer
+    extern "xl6HttpServerMuxStartMany" @no_raise @c_ref(2) @c_result("owned_view") @factory(4,0,_dropServerStartup) func startMany(NetEngine engine, NetAddressList addresses, HttpServerConfig config) as HttpServer
     extern "xl6HttpServerMuxStartTls" @no_raise @c_ref(2) @c_null(5,"xvalue*") @c_result("owned_view") @factory(6,0,_dropServerStartup) func startTls(NetEngine engine, NetAddress address, HttpServerConfig config, TlsServerContext context) as HttpServer
+    extern "xl6HttpServerMuxStartManyTls" @no_raise @c_ref(2) @c_null(5,"xvalue*") @c_result("owned_view") @factory(6,0,_dropServerStartup) func startManyTls(NetEngine engine, NetAddressList addresses, HttpServerConfig config, TlsServerContext context) as HttpServer
     extern "xl6HttpServerMuxStartTlsWithOptions" @no_raise @c_ref(2) @c_result("owned_view") @factory(6,0,_dropServerStartup) func startTls(NetEngine engine, NetAddress address, HttpServerConfig config, TlsServerContext context, TlsStreamOptions options) as HttpServer
+    extern "xl6HttpServerMuxStartManyTlsWithOptions" @no_raise @c_ref(2) @c_result("owned_view") @factory(6,0,_dropServerStartup) func startManyTls(NetEngine engine, NetAddressList addresses, HttpServerConfig config, TlsServerContext context, TlsStreamOptions options) as HttpServer
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 

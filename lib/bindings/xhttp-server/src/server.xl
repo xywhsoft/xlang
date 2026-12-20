@@ -72,6 +72,9 @@ export extern "XL6HttpServiceConfig" struct HttpServerConfig @header("xlang_http
     int64 WriteTimeout
     c_size MaxConnections
     c_size MaxInformations
+    c_uint AcceptQueueLimit
+    bool SharedPort
+    bool ReusePort
 end
 
 export extern "xhttpserverstats" struct HttpServerStats @header("xlang_http_service.h")
@@ -131,8 +134,11 @@ export extern "xhttpserverrouter*" class HttpServerRouter @header("xlang_http_se
     extern "xrtHttpServerRouterFrozen" @no_raise @c_const(0) get frozen() as bool
     extern "xrtHttpServerRouterFreeze" @no_raise @c_result("bool_status") func freeze()
     extern "xl6HttpServerRouterStart" @no_raise @c_ref(2) @c_result("owned_view") @factory(4,0,_dropServerStartup) func start(NetEngine engine, NetAddress address, HttpServerConfig config) as HttpServer
+    extern "xl6HttpServerRouterStartMany" @no_raise @c_ref(2) @c_result("owned_view") @factory(4,0,_dropServerStartup) func startMany(NetEngine engine, NetAddressList addresses, HttpServerConfig config) as HttpServer
     extern "xl6HttpServerRouterStartTls" @no_raise @c_ref(2) @c_null(5,"xvalue*") @c_result("owned_view") @factory(6,0,_dropServerStartup) func startTls(NetEngine engine, NetAddress address, HttpServerConfig config, TlsServerContext context) as HttpServer
+    extern "xl6HttpServerRouterStartManyTls" @no_raise @c_ref(2) @c_null(5,"xvalue*") @c_result("owned_view") @factory(6,0,_dropServerStartup) func startManyTls(NetEngine engine, NetAddressList addresses, HttpServerConfig config, TlsServerContext context) as HttpServer
     extern "xl6HttpServerRouterStartTlsWithOptions" @no_raise @c_ref(2) @c_result("owned_view") @factory(6,0,_dropServerStartup) func startTls(NetEngine engine, NetAddress address, HttpServerConfig config, TlsServerContext context, TlsStreamOptions options) as HttpServer
+    extern "xl6HttpServerRouterStartManyTlsWithOptions" @no_raise @c_ref(2) @c_result("owned_view") @factory(6,0,_dropServerStartup) func startManyTls(NetEngine engine, NetAddressList addresses, HttpServerConfig config, TlsServerContext context, TlsStreamOptions options) as HttpServer
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
@@ -179,8 +185,11 @@ export extern "xhttpserver*" class HttpServer @header("xlang_http_service.h") @l
     native point handle
     static extern "xl6HttpServiceConfigInit" @no_raise @c_output(0) func defaults() as HttpServerConfig
     static extern "xl6HttpServiceStart" @no_raise @c_ref(2) @c_pack(3,"XL6HttpServiceHandlers",3,2) @c_pack_callback_group(3,"Data",4) @c_pack_field(3,"Request",3,"owned_callback") @c_pack_field(3,"Shutdown",4,"owned_callback") @c_owned_callback(3,-1,"XL6HttpServiceOwner",0) @c_owned_callback(4,-1,"XL6HttpServiceOwner",0) @c_result("owned_view") @factory(5,0,_dropServerStartup) func start(NetEngine engine, NetAddress address, HttpServerConfig config, HttpServerRequestHandler request, HttpServerShutdownHandler? shutdown=null) as HttpServer
+    static extern "xl6HttpServiceStartMany" @no_raise @c_ref(2) @c_pack(3,"XL6HttpServiceHandlers",3,2) @c_pack_callback_group(3,"Data",4) @c_pack_field(3,"Request",3,"owned_callback") @c_pack_field(3,"Shutdown",4,"owned_callback") @c_owned_callback(3,-1,"XL6HttpServiceOwner",0) @c_owned_callback(4,-1,"XL6HttpServiceOwner",0) @c_result("owned_view") @factory(5,0,_dropServerStartup) func startMany(NetEngine engine, NetAddressList addresses, HttpServerConfig config, HttpServerRequestHandler request, HttpServerShutdownHandler? shutdown=null) as HttpServer
     static extern "xl6HttpServiceStartTls" @no_raise @c_ref(2) @c_null(4,"xvalue*") @c_pack(5,"XL6HttpServiceHandlers",4,2) @c_pack_callback_group(5,"Data",6) @c_pack_field(5,"Request",4,"owned_callback") @c_pack_field(5,"Shutdown",5,"owned_callback") @c_owned_callback(4,-1,"XL6HttpServiceOwner",0) @c_owned_callback(5,-1,"XL6HttpServiceOwner",0) @c_result("owned_view") @factory(7,0,_dropServerStartup) func startTls(NetEngine engine, NetAddress address, HttpServerConfig config, TlsServerContext context, HttpServerRequestHandler request, HttpServerShutdownHandler? shutdown=null) as HttpServer
+    static extern "xl6HttpServiceStartManyTls" @no_raise @c_ref(2) @c_null(4,"xvalue*") @c_pack(5,"XL6HttpServiceHandlers",4,2) @c_pack_callback_group(5,"Data",6) @c_pack_field(5,"Request",4,"owned_callback") @c_pack_field(5,"Shutdown",5,"owned_callback") @c_owned_callback(4,-1,"XL6HttpServiceOwner",0) @c_owned_callback(5,-1,"XL6HttpServiceOwner",0) @c_result("owned_view") @factory(7,0,_dropServerStartup) func startManyTls(NetEngine engine, NetAddressList addresses, HttpServerConfig config, TlsServerContext context, HttpServerRequestHandler request, HttpServerShutdownHandler? shutdown=null) as HttpServer
     static extern "xl6HttpServiceStartTlsWithOptions" @no_raise @c_ref(2) @c_pack(5,"XL6HttpServiceHandlers",5,2) @c_pack_callback_group(5,"Data",6) @c_pack_field(5,"Request",5,"owned_callback") @c_pack_field(5,"Shutdown",6,"owned_callback") @c_owned_callback(5,-1,"XL6HttpServiceOwner",0) @c_owned_callback(6,-1,"XL6HttpServiceOwner",0) @c_result("owned_view") @factory(7,0,_dropServerStartup) func startTls(NetEngine engine, NetAddress address, HttpServerConfig config, TlsServerContext context, TlsStreamOptions options, HttpServerRequestHandler request, HttpServerShutdownHandler? shutdown=null) as HttpServer
+    static extern "xl6HttpServiceStartManyTlsWithOptions" @no_raise @c_ref(2) @c_pack(5,"XL6HttpServiceHandlers",5,2) @c_pack_callback_group(5,"Data",6) @c_pack_field(5,"Request",5,"owned_callback") @c_pack_field(5,"Shutdown",6,"owned_callback") @c_owned_callback(5,-1,"XL6HttpServiceOwner",0) @c_owned_callback(6,-1,"XL6HttpServiceOwner",0) @c_result("owned_view") @factory(7,0,_dropServerStartup) func startManyTls(NetEngine engine, NetAddressList addresses, HttpServerConfig config, TlsServerContext context, TlsStreamOptions options, HttpServerRequestHandler request, HttpServerShutdownHandler? shutdown=null) as HttpServer
     extern "xl6HttpServiceRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropServerRef) func retain() as HttpServer
     extern "xl6HttpServiceState" @no_raise @c_const(0) get state() as c_uint
     extern "xrtHttpServerSecure" @no_raise @c_const(0) get secure() as bool

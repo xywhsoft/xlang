@@ -94,5 +94,9 @@ int xl6HttpServerMuxStart(xhttpservermux*, xvalue*, xvalue*, const XL6HttpServic
 int xl6HttpServerMuxStartTls(xhttpservermux*, xvalue*, xvalue*, const XL6HttpServiceConfig*,
     xvalue*, xvalue*, xhttpserver**);
 #define xl6HttpServerMuxStartTlsWithOptions xl6HttpServerMuxStartTls
+int xl6HttpServerMuxStartMany(xhttpservermux*, xvalue*, xvalue*, const XL6HttpServiceConfig*, xhttpserver**);
+int xl6HttpServerMuxStartManyTls(xhttpservermux*, xvalue*, xvalue*, const XL6HttpServiceConfig*,
+    xvalue*, xvalue*, xhttpserver**);
+#define xl6HttpServerMuxStartManyTlsWithOptions xl6HttpServerMuxStartManyTls
 
 #endif
