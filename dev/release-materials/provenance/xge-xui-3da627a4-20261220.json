@@ -1,0 +1,419 @@
+{
+  "schema": 1,
+  "date": "2026-12-20",
+  "scope": "Local XGE/XUI, Win64 IDE and installed Clang target packages",
+  "externalPublishPerformed": false,
+  "runtimeRoot": "release/win_x64",
+  "workspaceEvidence": "D:/git/x-lang/build/xge-3da627a4-sync",
+  "sourceCommits": {
+    "sdk": "1b96b259188f165673a0640ae7628dd919daa633",
+    "designer": "87ca40a227548f49b560cde4d473a930effa2c1c",
+    "bindings": "1d8bfa704f527d7e760dca6a6fe36bfe51ede605",
+    "catalog": "dc2580128c409cf7182dc45cb5402ea8551cbc6a",
+    "staticPackaging": "abdfaecbc38675f7e7590287d6ac2d6b28690185"
+  },
+  "xge": {
+    "revision": "3da627a46ce5886920a2d56ea85f2677a4d9e320",
+    "version": "3.0.0",
+    "profile": "xge-default",
+    "sourceFiles": 3697,
+    "sourceFreezeSha256": "fa0cec1885990e7804b574e721694444840272e4adeb7b8f36bb184bc1c44cf0",
+    "ideSdkManifestSha256": "afe3ac257d1ab6c1d080068e25eb63cc6139f0d0346329f95a244a9f9caa3ce2",
+    "xrtRevision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "ideXrtHeaderSha256": "66361744c6faf0f047f8b6d31afa2c8923702b9d3e0b4944bc0e9348f35f428b",
+    "ideXrtOverlay": "0c4698484441cf9422198cc74019e60bf9a26d26",
+    "ideXrtOverlayFiles": {
+      "src/third_party/bbre/bbre.c": "24f8a9a3ff4afb27171b86029e32e174b91681a5a853318d9b3d5dd5238089be"
+    },
+    "extensionHostXrtHeaderSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "declarationsSha256": "450a0bcce01af2e99c02737d9afd0fc4d77cbe75080c2fa4936fd496c76ec398",
+    "extensionSourceReplacements": [
+      "extlibs/xrt/xrt.h"
+    ]
+  },
+  "ide": {
+    "configuration": "Release",
+    "cLspEnabled": false,
+    "inputFiles": 1427,
+    "objects": 213,
+    "guiBuildRecord": "ide/build/Release/gui-candidate-build-inputs.json",
+    "guiBuildRecordSha256": "6109001f1d3989781971b5d1ae760274cf4e2b4c03535879ba48b31e5ff6c0db",
+    "matchedImportSha256": "caf3cd2ebff1efab983775a9ec9a53609106c31eb620206cdcc272fd6f64c6da",
+    "previous": {
+      "xge.dll": "7c654d9737388401c601510fed0822554c007fb71fec7a8b7812901824d098bc",
+      "xlangs.exe": "60662dfcdf64094693e4a46f0fa19000788e1229cbfad8fc2cd8a2aaf1e718e1",
+      "xlang_ide.exe": "e70cfad7e7fab811b533b10388d07eba4567c7e5a050984fb7382706e4377b6b"
+    },
+    "catalogRefresh": {
+      "status": "passed",
+      "catalogSha256": "8b15171af04f81e2e96d67b37bb356f89aef2f253f8b3dd04c6ecbd859530024",
+      "sourceIndexSha256": "4b14fe2bcbb2a0a089f3987c81637f30cb3ae086f0430fc375fa16df4332be71",
+      "preservedNonExtensionEntries": 6188,
+      "publicPackages": 218,
+      "excludedPrivate": [
+        "_bzip2",
+        "_expat",
+        "_libzip",
+        "_tomlc17",
+        "_xge_native",
+        "_zlib"
+      ],
+      "extensionEntries": 20216,
+      "addedEntries": 467,
+      "removedEntries": 347,
+      "documents": 172,
+      "availableSources": 734,
+      "extensionExporterSha256": "e5e1bfd3389f7344851f11db6468712dadeece40df502677da300ad330f72704",
+      "inputsUnchanged": true
+    },
+    "compilerSourceRevision": "53d3584f96991e94b974a9a023f61f4da3bce228"
+  },
+  "installedFileSha256": {
+    "xlang_ide.exe": "afd6ae620f476c08115c87751124ab6e2c2987479d113ff48a53130b9ebcf0ab",
+    "xge.dll": "171b6e52f3f480d1b96d0b13ba5e9191be7cdc31abbf8bf042ab0a58f2bce6a7",
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6",
+    "xlangs.exe": "60662dfcdf64094693e4a46f0fa19000788e1229cbfad8fc2cd8a2aaf1e718e1",
+    "data/commands.json": "8b15171af04f81e2e96d67b37bb356f89aef2f253f8b3dd04c6ecbd859530024",
+    "data/catalog-sources/index.json": "4b14fe2bcbb2a0a089f3987c81637f30cb3ae086f0430fc375fa16df4332be71"
+  },
+  "packages": [
+    {
+      "packageRoot": "release/win_x64/extlibs",
+      "platform": "win_x64",
+      "linkage": "dynamic",
+      "compiler": "mingw",
+      "debugApi": false,
+      "threeD": true,
+      "image": "xge3_host.dll",
+      "imageSha256": "e7eb9428267a51846a55adb036fdb37da514b32fa789ef74c0d0ffc0a353417a",
+      "packageReceipt": "host-final.json",
+      "packageReceiptSha256": "21899945a4525ee5591653a0f0f635e2acad8b57e3bada28225017d1e253a0d8",
+      "engineReceiptSha256": "958f78a2b2342068ae22d518058b004e01ed3e8547bb3985d47f13bb0b9e47c8",
+      "verifiedOutputFiles": 479,
+      "installedPackages": {
+        "_xge_native": {
+          "files": 39,
+          "sha256": "42690e1a2318fec1e7b2ca806f4f9365bd6a4e962fd73e09e730c67319c7fca1"
+        },
+        "xge": {
+          "files": 135,
+          "sha256": "3b50bd195d0dd2b86a58964d71fd4ac61bc6d38fd3b9b9fcf1c4df00324ef033"
+        },
+        "xui": {
+          "files": 250,
+          "sha256": "7f58db4669b88a32ec3ceb0a50c7d80ece55baa8d577c4f6ec8e834923a6e9df"
+        },
+        "xge3d": {
+          "files": 55,
+          "sha256": "31f65e23075b936f43ee1fc0021509d62bee8c16bb0204ae2fee06f09b188a7f"
+        }
+      },
+      "abiFingerprint": "25665317ddb53790"
+    },
+    {
+      "packageRoot": "release/win_x64/static/xge3/packages",
+      "platform": "win_x64",
+      "linkage": "static",
+      "compiler": "mingw",
+      "debugApi": false,
+      "threeD": true,
+      "image": "libxge3_static.a",
+      "imageSha256": "6167b75eb70fc9500681aff9393bc4c204262576e1d7d1f306b52f2bf17eefed",
+      "packageReceipt": "tccb.json",
+      "packageReceiptSha256": "ad26acbf3f72ff0f35c88d5231d88c9bd9d828d8c07ed791e20ad5d018b68618",
+      "engineReceiptSha256": "9e723143caf70c5e86cd35b34db16353686151c301534f9f47534a3646d66bdb",
+      "verifiedOutputFiles": 495,
+      "installedPackages": {
+        "_xge_native": {
+          "files": 57,
+          "sha256": "004745986d0183100694af34d3664382d36748105f0c471e2aa7f2ccf8f56cde"
+        },
+        "xge": {
+          "files": 135,
+          "sha256": "3b50bd195d0dd2b86a58964d71fd4ac61bc6d38fd3b9b9fcf1c4df00324ef033"
+        },
+        "xui": {
+          "files": 250,
+          "sha256": "7f58db4669b88a32ec3ceb0a50c7d80ece55baa8d577c4f6ec8e834923a6e9df"
+        },
+        "xge3d": {
+          "files": 55,
+          "sha256": "31f65e23075b936f43ee1fc0021509d62bee8c16bb0204ae2fee06f09b188a7f"
+        }
+      },
+      "sourceArchiveSha256": "1e9b664b60d888cbc3f6ef30759a464e4f4438bf665b3848dcfad61eb85622fd",
+      "peTlsSources": [
+        "single/xge.c",
+        "src/xui/accessibility/xui_native_accessibility.c",
+        "src/xui/core/xui_layout.c",
+        "src/xui/controls/xui_color_picker.c",
+        "src/xui/controls/xui_date_picker.c",
+        "src/xui/core/xui_xge.c",
+        "src/xui/document/xui_document_md4c.c"
+      ]
+    },
+    {
+      "packageRoot": "release/win_x64/profiles/xge-debug/host",
+      "platform": "win_x64",
+      "linkage": "dynamic",
+      "compiler": "mingw",
+      "debugApi": true,
+      "threeD": true,
+      "image": "xge3_hostdbg.dll",
+      "imageSha256": "467a7629b4434eea5c84e0d549d80e28f772dab1bea9da782b4d50da352562a6",
+      "packageReceipt": "debug-host.json",
+      "packageReceiptSha256": "7f2a2900f30d1f745648233c8cf082a3444f692843a124dbe3819c6f7b31b8cb",
+      "engineReceiptSha256": "2fd199038941a95c15425374c415bce4ef91b8033765005a06dfe1d6a34d6d8c",
+      "verifiedOutputFiles": 486,
+      "installedPackages": {
+        "_xge_native": {
+          "files": 39,
+          "sha256": "229b47f8d8706c1217b1f822199253ed1e9f167b3cef0c9cd3beed77a3f45910"
+        },
+        "xge": {
+          "files": 135,
+          "sha256": "3b50bd195d0dd2b86a58964d71fd4ac61bc6d38fd3b9b9fcf1c4df00324ef033"
+        },
+        "xui": {
+          "files": 250,
+          "sha256": "7f58db4669b88a32ec3ceb0a50c7d80ece55baa8d577c4f6ec8e834923a6e9df"
+        },
+        "xge3d": {
+          "files": 55,
+          "sha256": "31f65e23075b936f43ee1fc0021509d62bee8c16bb0204ae2fee06f09b188a7f"
+        },
+        "xgeDebug": {
+          "files": 7,
+          "sha256": "211293f25e04ee658eeced2372d2a7209ed56e3854531b870efda6a740110782"
+        }
+      },
+      "abiFingerprint": "01a6af22e3fa67d9"
+    },
+    {
+      "packageRoot": "release/win_x64/profiles/xge-debug/static",
+      "platform": "win_x64",
+      "linkage": "static",
+      "compiler": "mingw",
+      "debugApi": true,
+      "threeD": true,
+      "image": "libxge3_static.a",
+      "imageSha256": "6f5ba4a988b20440275b20aceec5de217168879d3dac0cd2a1a3317cbe41f6a5",
+      "packageReceipt": "debug-static.json",
+      "packageReceiptSha256": "b073e488268009c7f7775f5302ddb1ab79958dbe0ea988f4e68d1b0bdcff25eb",
+      "engineReceiptSha256": "39b4ae70fbafa9058a51f9044e541dcb1a270b91a37472f57ffd83cf7100dbd9",
+      "verifiedOutputFiles": 504,
+      "installedPackages": {
+        "_xge_native": {
+          "files": 57,
+          "sha256": "bb05155b7c0dad971adbacb4bb258bc9ac9eaa508600783c9488da2be94e0c31"
+        },
+        "xge": {
+          "files": 135,
+          "sha256": "3b50bd195d0dd2b86a58964d71fd4ac61bc6d38fd3b9b9fcf1c4df00324ef033"
+        },
+        "xui": {
+          "files": 250,
+          "sha256": "7f58db4669b88a32ec3ceb0a50c7d80ece55baa8d577c4f6ec8e834923a6e9df"
+        },
+        "xge3d": {
+          "files": 55,
+          "sha256": "31f65e23075b936f43ee1fc0021509d62bee8c16bb0204ae2fee06f09b188a7f"
+        },
+        "xgeDebug": {
+          "files": 7,
+          "sha256": "211293f25e04ee658eeced2372d2a7209ed56e3854531b870efda6a740110782"
+        }
+      },
+      "sourceArchiveSha256": "daa8d24333dd95500c22d969caee066e0baba3b38af2a2213b65ab4077a2c12d",
+      "peTlsSources": [
+        "single/xge.c",
+        "src/xui/accessibility/xui_native_accessibility.c",
+        "src/xui/core/xui_layout.c",
+        "src/xui/controls/xui_color_picker.c",
+        "src/xui/controls/xui_date_picker.c",
+        "src/xui/core/xui_xge.c",
+        "src/xui/document/xui_document_md4c.c"
+      ]
+    },
+    {
+      "packageRoot": "release/win_x64/toolchains/targets/win_x64/extlibs",
+      "platform": "win_x64",
+      "linkage": "static",
+      "compiler": "clang",
+      "debugApi": false,
+      "threeD": false,
+      "image": "libxge3_static.a",
+      "imageSha256": "7f7e647ef08139ec6bb2b4c5540f251aab75f263253ed7a3ebfdd4e1dc8ec056",
+      "packageReceipt": "targets-win_x64.json",
+      "packageReceiptSha256": "19dfa2e5de029dffbbecdd3603842e82a90b62abfd08e36c47fd3b8efcc307ea",
+      "engineReceiptSha256": "8b2a2e97e490ff2f77c3a2580c4d231e37fba3433923dee2a9c2a41ec7904cb1",
+      "verifiedOutputFiles": 422,
+      "installedPackages": {
+        "_xge_native": {
+          "files": 37,
+          "sha256": "c6e9c158ebe80493cbe06e35aeadd1f55fdb4c6a0182ec0ec3d8ceb1eb2fb48b"
+        },
+        "xge": {
+          "files": 135,
+          "sha256": "3b50bd195d0dd2b86a58964d71fd4ac61bc6d38fd3b9b9fcf1c4df00324ef033"
+        },
+        "xui": {
+          "files": 250,
+          "sha256": "7f58db4669b88a32ec3ceb0a50c7d80ece55baa8d577c4f6ec8e834923a6e9df"
+        }
+      }
+    },
+    {
+      "packageRoot": "release/win_x64/toolchains/targets/linux_x64/extlibs",
+      "platform": "linux_x64",
+      "linkage": "static",
+      "compiler": "clang",
+      "debugApi": false,
+      "threeD": false,
+      "image": "libxge3_static.a",
+      "imageSha256": "fd475757b1ccf3101d80774e2515940c0548eb4ddf62b930a368bc4e955246d2",
+      "packageReceipt": "targets-linux_x64.json",
+      "packageReceiptSha256": "1356b64506e6949799e081759cbb65268cdbc6004d85ebd525ea15ce795cfb11",
+      "engineReceiptSha256": "6aed57263df9fd3c9bfea1235196e6d1f058e1fde7bf5663492f0abdca70490c",
+      "verifiedOutputFiles": 422,
+      "installedPackages": {
+        "_xge_native": {
+          "files": 37,
+          "sha256": "635ba27d7adfb3bf334ef22fad1e00832b92429f475109fd94cecf9ec7a9928e"
+        },
+        "xge": {
+          "files": 135,
+          "sha256": "3b50bd195d0dd2b86a58964d71fd4ac61bc6d38fd3b9b9fcf1c4df00324ef033"
+        },
+        "xui": {
+          "files": 250,
+          "sha256": "7f58db4669b88a32ec3ceb0a50c7d80ece55baa8d577c4f6ec8e834923a6e9df"
+        }
+      }
+    },
+    {
+      "packageRoot": "release/win_x64/toolchains/targets/android_arm64/extlibs",
+      "platform": "android_arm64",
+      "linkage": "static",
+      "compiler": "clang",
+      "debugApi": false,
+      "threeD": false,
+      "image": "libxge3_static.a",
+      "imageSha256": "90e722c60e19da9b20a3ba79c820c2d5334288c5c65a9fa50d3617ee4d630530",
+      "packageReceipt": "targets-android_arm64.json",
+      "packageReceiptSha256": "168de54e5959b85bf99e2f367296f629a9e6c97dfc18a682c7b6dd3a5a384a6a",
+      "engineReceiptSha256": "700782e76149e24b51fc1e1a759cf11944757aa83b0884e31a99db61cf360b13",
+      "verifiedOutputFiles": 422,
+      "installedPackages": {
+        "_xge_native": {
+          "files": 37,
+          "sha256": "8c6348f3cd24d687a1387207c98e9df4ad7db4fe04715f693df7df8cbe60f24c"
+        },
+        "xge": {
+          "files": 135,
+          "sha256": "3b50bd195d0dd2b86a58964d71fd4ac61bc6d38fd3b9b9fcf1c4df00324ef033"
+        },
+        "xui": {
+          "files": 250,
+          "sha256": "7f58db4669b88a32ec3ceb0a50c7d80ece55baa8d577c4f6ec8e834923a6e9df"
+        }
+      }
+    }
+  ],
+  "packageHashFormat": "SHA-256 of sorted compact UTF-8 JSON mapping slash-separated package-relative paths to lowercase SHA-256 digests.",
+  "rollback": {
+    "gui": "backup/release/win_x64",
+    "packages": [
+      "backup-debug/plan.json",
+      "backup-installed/plan.json",
+      "backup-clang/plan.json"
+    ],
+    "catalog": "catalog-publications",
+    "order": "Use the package plans in listed order. Match the installed new hash before restoring the old file. A null old hash denotes a new file."
+  },
+  "bindings": {
+    "addedNativeSymbols": 268,
+    "direct": 260,
+    "ownedAlternatives": 8,
+    "constantAdditions": 30,
+    "widgets": [
+      "CircularProgress",
+      "Loading",
+      "HotKeyInput",
+      "CurveEditor",
+      "TreeGrid",
+      "Transfer",
+      "MultiSelect",
+      "TreeSelect",
+      "DiffView"
+    ],
+    "inventorySha256": "698d6860b94e53706ed4710c3631cab87fbd6182983974a0a99a0d9fac6b9116"
+  },
+  "checks": {
+    "winX64Default": [
+      "xui_controls_sync JIT, dynamic AOT and static AOT",
+      "xui_xge_sdk_sync and xui_xge_backend_sync",
+      "xge backend_capabilities",
+      "xge3d camera_values and collision",
+      "xge3d collision static AOT"
+    ],
+    "winX64Debug": [
+      "xui_controls_sync and xgeDebug capabilities under JIT, dynamic AOT and static AOT"
+    ],
+    "clang": {
+      "win_x64": "built and ran",
+      "linux_x64": "built and verified ELF x86-64",
+      "android_arm64": "built activity shared library and verified ELF AArch64"
+    },
+    "nativeSymbols": "All 268 additions found in IDE DLL, both host DLLs and all five static archives.",
+    "gates": [
+      "check_xge3_full_surface with nine required declarations",
+      "check_xge3_storage_reviews including strict replay",
+      "check_xge3_static_packages on both Windows TinyCC profiles",
+      "test_xge3_tcc_archive (3 tests)"
+    ],
+    "ide": [
+      "protected SDK profile",
+      "form_codegen_test",
+      "form_property_roundtrip_test",
+      "generated nine-control form built and ran offscreen",
+      "bounded hidden launch and treeGrid command help",
+      "native form preview",
+      "native input, C and xlang editing, undo, IME and focus"
+    ],
+    "catalog": {
+      "extensionsOnly": "current in both ide/data and release/win_x64/data",
+      "sources": 734,
+      "publicApi": {
+        "functions": 844,
+        "constants": 202,
+        "types": 407,
+        "members": 3837
+      },
+      "compilerHashesMatch": true,
+      "duplicateIds": 0,
+      "fullCheck": "blocked by existing source drift from the compiler revision in the base catalog"
+    },
+    "evidenceSha256": {
+      "publication/publication.json": "2162b9e6a0aa32e102585dc963f9b16ca68b09f76614f9a3d900b51f0cecfddb",
+      "catalog/generation-report.json": "309fe41cde5d9bb0d0351296042be59db1ee35e6d65aa5b80692fc610f386b0c",
+      "final-surface/surface.json": "32480aa587ee28e5857d9fb98c85b47ccdb1e2ebc28fcdcd5ca5d21baa261c75",
+      "storage5.log": "d5d7faded86c2b79c6cc0a7ae1e4f2d620e703ba2e1fb83402412d981b9dab53",
+      "static-review/results.json": "cc7932176cffb7e742ba56261ca1d2ba49b32fc3f36522b6b4993ae1d25c0bab",
+      "debug-static-review/results.json": "1378d8efa9a0790a7f13a8b0ae46a4e999f969c9083cd6081ccd30ddfe84146c",
+      "forms/Controls.xform.json": "923af7636ca315a7c94cb0825dbc0f4cb5e7a896c914f7e9da3fff8a240d6ff6",
+      "gallery.png": "0f31baac17e2fe8b7d44144760e072b6be797b38c37fd930dbadfb74c76fd1d7",
+      "xide-input-test-1af1f0.log": "49ea0c6458bcbb23b2d3a37e64d82dfc527ca4a555a2055465ab7552ff184373",
+      "installed-linux_x64": "5bae538ac5219495a029d70273811f60eff6d3a76a92c66086893dbd2724884b",
+      "libxui-final.so": "764dcff5bf9b269c9028cb52b73d824314171737229e6517ea8d2e5ffe850abd"
+    }
+  },
+  "notes": [
+    "Extension refresh preserved the base compiler binding. Since the recorded compiler build, the repository has changed XRT snapshots and src/cgen/xl6_ir_cgen_foreign_array.c.",
+    "The pre-existing proxy files from the old desktop runtime were backed up before removal. The current XUI 3 public surface uses XGE rendering directly.",
+    "The upstream Win32 TSF initialization failure path may read pContext before initialization when CreateDocumentMgr fails. Normal IME passed. This failure path was not injected.",
+    "No Linux or Android device execution. No remote publish."
+  ]
+}

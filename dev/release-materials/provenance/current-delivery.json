@@ -2,6 +2,15 @@
   "schema": 1,
   "date": "2026-12-20",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localXgeXuiSync": {
+    "date": "2026-12-20",
+    "configuration": "Release",
+    "platform": "win_x64",
+    "xgeRevision": "3da627a46ce5886920a2d56ea85f2677a4d9e320",
+    "provenance": "dev/release-materials/provenance/xge-xui-3da627a4-20261220.json",
+    "provenanceSha256": "7fed35a29e701fa059ea3282cb88e5d9bf1cfcd81e8828422454076b6c7c7ca9",
+    "externalPublishPerformed": false
+  },
   "localWebLessons": {
     "date": "2026-12-20",
     "configuration": "Release",
