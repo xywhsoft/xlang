@@ -58,7 +58,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 563 个、Linux x64 有 561 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 568 个、Linux x64 有 566 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -67,7 +67,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | 扩展库 | 候选版本与验收记录 | Windows x64 | Linux x64 |
 | --- | --- | ---: | ---: |
 | YAML | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-yaml-node-metadata-20261220.json) | 58 | 58 |
-| LevelDB | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-open-status-20261219.json) | 30 | 30 |
+| LevelDB | [2.16.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-environment-wrapper-20261221.json) | 35 | 35 |
 | MongoDB | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-collection-bulk-20261221.json) | 51 | 51 |
 | MySQL | [2.8.0](../dev/release-materials/provenance/extlib-api-parity-mysql-async-bulk-20261220.json) | 32 | 32 |
 | PostgreSQL | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-chunks-20261219.json) | 30 | 30 |
@@ -1751,6 +1751,14 @@ Linux 两项原生测试启用 ASan、UBSan 和泄漏检测，覆盖构建、共
 Windows 将 2.4.0 的 13 个独立程序逐个换用新旧动态库，输出逐字节相同。
 两端复测了词典、Trie 和共享模型的 45、15、33 个分配失败点。Linux 启用 ASan、UBSan 及泄漏检测。
 原生节点指针、诊断流、平台文件工具与 limonp 全部分配失败路径仍待核对。
+
+## LevelDB 2.16.0 统计环境操作
+
+[库存交接](../lib/bindings/kv_native/examples/stock_handoff.xl)先检查数据库锁定，再核对数据库关闭后的加锁和解锁次数。用 `Environment.observe()` 包装已有磁盘或内存环境，`target()` 返回独立持有的下一级环境。十九项计数包含失败的调用。时钟、休眠和后台调度也经当前环境转发。
+
+[双端各 35 项验收](../dev/release-materials/provenance/extlib-api-parity-leveldb-environment-wrapper-20261221.json)核对嵌套环境、独立快照、内存数据与磁盘隔离、原始引用提前关闭，以及工作线程完成通知。七组原生测试另核对四线程并发计数和被包装对象的销毁顺序。计数是单项原子读取，跨项比较应在后台任务结束后进行。
+
+本次验收还覆盖独立表的排序与缓存。这些用例在 2.16.0 的完整套件中运行，中间版本没有单独计入双平台验收。
 
 ## LevelDB 2.14.0 打开、修复和销毁状态
 
