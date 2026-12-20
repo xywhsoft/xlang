@@ -146,6 +146,18 @@ class DeclarationText:
         return signature
 
 
+def manifests(root):
+    """Keep existing host declarations and include SDK packages unique to Clang."""
+    host = sorted(root.glob('*/xlang.package.json'))
+    common = root.parent / 'toolchains/packages/common'
+    known = {m.parent.name for m in host}
+    return host + [m for m in sorted(common.glob('*/xlang.package.json')) if m.parent.name not in known]
+
+
+def import_spec(name):
+    return '"' + name + '" as ' + name.replace('-', '_') if '-' in name else name
+
+
 def extract(root, compiler, scratch, capture):
     """capture(path) returns (logical source key, immutable UTF-8 bytes)."""
     root, compiler, scratch = Path(root).resolve(), Path(compiler).resolve(), Path(scratch)
@@ -156,10 +168,19 @@ def extract(root, compiler, scratch, capture):
     def add(label, module, kind, signature, origin, line, version, params=None, returns='', doc=None):
         fields = doc_fields((doc or {}).get('doc', ''))
         identity = 'extension:' + label + ':' + hashlib.sha256((kind + '|' + signature).encode()).hexdigest()[:16]
+        # IDs use the canonical package spelling so saved links survive an
+        # alias change. Display and insert only valid xlang expressions.
+        if '-' in module:
+            if kind == 'module':
+                signature = 'import ' + import_spec(module)
+            else:
+                alias = module.replace('-', '_') + '.'
+                label = label.replace(module + '.', alias, 1)
+                signature = signature.replace(module + '.', alias, 1)
         entry = dict(id=identity, name=label, language='xlang', category='extension', module=module,
                      kind=kind, signature=signature, parameters=params or [], returns=returns,
                      description=fields.get('desc', ''), example=fields.get('example', ''), insert=label,
-                     version=version, requiredImport=module, source=origin, sourceLine=line, sections=[])
+                     version=version, requiredImport=import_spec(module), source=origin, sourceLine=line, sections=[])
         extra = [fields[k] for k in fields if k == 'note' or k.startswith('return')]
         if extra:
             entry['description'] += ('\n\n' if entry['description'] else '') + '\n\n'.join(extra)
@@ -170,7 +191,7 @@ def extract(root, compiler, scratch, capture):
             seen.add(identity)
         return entry
 
-    for manifest_path in sorted(root.glob('*/xlang.package.json')):
+    for manifest_path in manifests(root):
         origin, raw = capture(manifest_path)
         manifest = json.loads(raw.decode('utf-8-sig'))
         name, version = manifest['name'], manifest.get('version', '')
@@ -180,8 +201,13 @@ def extract(root, compiler, scratch, capture):
         if name in packages:
             raise ValueError('Duplicate extension name: ' + name)
         packages.append(name)
+        statement = 'import ' + import_spec(name)
         module = add(name, name, 'module', 'import ' + name, origin, 1, version)
-        module.update(description='公开扩展声明；需显式 import ' + name + '。目录覆盖不代表包已通过发布验收。', example='import ' + name + '\n')
+        module.update(description='公开扩展声明；需显式 ' + statement + '。目录覆盖不代表包已通过发布验收。', example=statement + '\n')
+        if manifest_path.parent.parent != root:
+            module['description'] += '此包来自 Clang 公共目录。TCC 需要通过工程安装，或用 --extlibs 显式选择公共目录。'
+        if '-' in name:
+            module['insert'] = statement
         readmes = [p for p in manifest_path.parent.iterdir() if p.name.lower() == 'readme.md']
         if len(readmes) > 1:
             raise ValueError('Ambiguous README: ' + name)

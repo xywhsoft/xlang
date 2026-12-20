@@ -1,0 +1,103 @@
+import xhttp
+
+export const c_uint XHTTP_CACHE_FRAGMENT_INPUT_NONE = 0
+export const c_uint XHTTP_CACHE_FRAGMENT_HEADERS_COMPLETE = 1
+export const c_uint XHTTP_CACHE_FRAGMENT_BODY_COMPLETE = 2
+export const c_uint XHTTP_CACHE_FRAGMENT_MULTIPART_PART = 4
+export const c_uint XHTTP_CACHE_FRAGMENT_TRANSFORMED = 8
+export const c_uint XHTTP_CACHE_FRAGMENT_REASON_NONE = 0
+export const c_uint XHTTP_CACHE_FRAGMENT_REASON_METHOD = 1
+export const c_uint XHTTP_CACHE_FRAGMENT_REASON_STATUS = 2
+export const c_uint XHTTP_CACHE_FRAGMENT_REASON_HEADERS = 4
+export const c_uint XHTTP_CACHE_FRAGMENT_REASON_TRANSFORMED = 8
+export const c_uint XHTTP_CACHE_FRAGMENT_REASON_CONTENT_RANGE = 16
+export const c_uint XHTTP_CACHE_FRAGMENT_REASON_CONTENT_LENGTH = 32
+export const c_uint XHTTP_CACHE_FRAGMENT_REASON_BODY_LENGTH = 64
+export const c_uint XHTTP_CACHE_FRAGMENT_REASON_EMPTY = 128
+export const c_int XHTTP_CACHE_FRAGMENT_ERROR = -1
+export const c_int XHTTP_CACHE_FRAGMENT_SKIP = 0
+export const c_int XHTTP_CACHE_FRAGMENT_STORE = 1
+export const c_uint XHTTP_CACHE_FRAGMENT_NONE = 0
+export const c_uint XHTTP_CACHE_FRAGMENT_HAS_RANGE = 1
+export const c_uint XHTTP_CACHE_FRAGMENT_HAS_LENGTH = 2
+export const c_uint XHTTP_CACHE_FRAGMENT_ACTION_NONE = 0
+export const c_uint XHTTP_CACHE_FRAGMENT_AS_200 = 1
+export const c_uint XHTTP_CACHE_FRAGMENT_MARK_INCOMPLETE = 2
+export const c_uint XHTTP_CACHE_FRAGMENT_REMOVE_CONTENT_RANGE = 4
+export const c_uint XHTTP_CACHE_FRAGMENT_REMOVE_CONTENT_LENGTH = 8
+export const c_uint XHTTP_CACHE_FRAGMENT_SET_CONTENT_LENGTH = 16
+export const c_int XHTTP_CACHE_COVERAGE_ERROR = -1
+export const c_int XHTTP_CACHE_COVERAGE_MISS = 0
+export const c_int XHTTP_CACHE_COVERAGE_HIT = 1
+export const c_int XHTTP_CACHE_COMBINE_ERROR = -1
+export const c_int XHTTP_CACHE_COMBINE_SEPARATE = 0
+export const c_int XHTTP_CACHE_COMBINE_APPLY = 1
+export const c_int XHTTP_CACHE_COMBINE_REPLACE = 2
+export const c_int XHTTP_CACHE_COMBINE_CONFLICT = 3
+export const c_uint XHTTP_CACHE_COMBINE_ACTION_NONE = 0
+export const c_uint XHTTP_CACHE_COMBINE_USE_INCOMING_FIELDS = 1
+export const c_uint XHTTP_CACHE_COMBINE_UPDATE_INCOMING_FIELDS = 2
+export const c_uint XHTTP_CACHE_COMBINE_REMOVE_CONTENT_RANGE = 4
+export const c_uint XHTTP_CACHE_COMBINE_REMOVE_CONTENT_LENGTH = 8
+export const c_uint XHTTP_CACHE_COMBINE_SET_CONTENT_LENGTH = 16
+export const c_uint XHTTP_CACHE_COMBINE_MARK_INCOMPLETE = 32
+export const c_uint XHTTP_CACHE_COMBINE_AS_200 = 64
+
+export extern "XL6XhttpCacheFragmentInput" struct CacheFragmentInput @header("xlang_xhttp_cache_range.h")
+    int64 ResponseTime
+    uint64 BodySize
+    c_ushort Status
+    c_uint Flags
+end
+
+export extern "XL6XhttpCacheFragment" struct CacheFragment @header("xlang_xhttp_cache_range.h")
+    CacheEntryFacts Entry
+    xhttp.ByteRange Range
+    uint64 Length
+    c_ushort SourceStatus
+    c_uint Flags
+end
+
+export extern "XL6XhttpCacheFragmentPlan" struct CacheFragmentPlan @header("xlang_xhttp_cache_range.h")
+    CacheFragment Fragment
+    c_int Decision
+    c_uint Actions
+    c_uint Reasons
+end
+
+export extern "xhttpcachemissingcursor" struct CacheMissingCursor @header("xlang_xhttp_cache_range.h")
+    c_size Range
+    uint64 Next
+    bool Started
+    bool Finished
+end
+
+export extern "xhttpcachecombineplan" struct CacheCombinePlan @header("xlang_xhttp_cache_range.h")
+    xhttp.ByteRange Range
+    uint64 Length
+    c_size Index
+    c_size RemoveCount
+    c_size ResultCount
+    c_size HeaderIndex
+    c_int Decision
+    c_uint Actions
+    bool HasRange
+    bool HasLength
+    bool Complete
+end
+
+export class CacheFragments
+    static extern "xl6XhttpCacheFragmentInputInit" @header("xlang_xhttp_cache_range.h") @no_raise @c_output(0) func input() as CacheFragmentInput
+    static extern "xl6XhttpCacheFragmentPlan" @header("xlang_xhttp_cache_range.h") @no_raise @c_bytes_view(0) @c_const(1) @c_ref(2) @c_const(3) @c_output(4) func plan(bytes method, xhttp.HttpHeaders headers, CacheFragmentInput input, xhttp.HttpHeaders? partHeaders=null) as CacheFragmentPlan
+    static extern "xl6XhttpCacheFragmentValid" @header("xlang_xhttp_cache_range.h") @no_raise @c_const(0) @c_ref(1) func valid(xhttp.HttpHeaders headers, CacheFragment fragment) as bool
+    static extern "xl6XhttpCacheFragmentComplete" @header("xlang_xhttp_cache_range.h") @no_raise @c_const(0) @c_ref(1) func complete(xhttp.HttpHeaders headers, CacheFragment fragment) as bool
+    static extern "xl6XhttpCacheCombinePlan" @header("xlang_xhttp_cache_range.h") @no_raise @c_array_group(0,0,2,"size_t",2) @c_array_record(0,"XL6XhttpCacheFragmentCandidate") @c_array_field(0,"Headers",0,"view_raw") @c_array_field(0,"Fragment",1,"value") @c_const(3) @c_ref(4) @c_output(4) func combine(array<xhttp.HttpHeaders> storedHeaders, array<CacheFragment> stored, int count, xhttp.HttpHeaders incomingHeaders, CacheFragment incoming) as CacheCombinePlan
+    static extern "xl6XhttpCacheIncomingHeaderIndex" @header("xlang_xhttp_cache_range.h") @pure @no_raise @nonblocking func incomingHeaderIndex() as c_size
+end
+
+export class CacheCoverage
+    static extern "xl6XhttpCacheCoverageValid" @header("xlang_xhttp_cache_range.h") @no_raise @c_array_group(0,0,1,"size_t",1) @c_array_input(0,0,"const xhttpbyterange*","value") func valid(array<xhttp.ByteRange> ranges, int count=-1, uint64 length=0, bool hasLength=false) as bool
+    static extern "xl6XhttpCacheCoverageCovers" @header("xlang_xhttp_cache_range.h") @no_raise @c_array_group(0,0,1,"size_t",1) @c_array_input(0,0,"const xhttpbyterange*","value") @c_ref(4) @c_output(5) func covers(array<xhttp.ByteRange> ranges, int count, uint64 length, bool hasLength, xhttp.ByteRange target) as c_int
+    static extern "xrtHttpCacheMissingCursorInit" @header("xlang_xhttp_cache_range.h") @no_raise @c_output(0) func cursor() as CacheMissingCursor
+    static extern "xl6XhttpCacheMissingNext" @header("xlang_xhttp_cache_range.h") @no_raise @c_array_group(0,0,1,"size_t",1) @c_array_input(0,0,"const xhttpbyterange*","value") @c_ref(4) @c_ref(5) @c_outputs(6,7,8) func missingNext(array<xhttp.ByteRange> ranges, int count, uint64 length, bool hasLength, xhttp.ByteRange target, CacheMissingCursor cursor) as (c_int,CacheMissingCursor,xhttp.ByteRange)
+end

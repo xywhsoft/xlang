@@ -1,0 +1,43 @@
+import xhttp
+
+export const c_uint XHTTP_REDIRECT_MAX_DEFAULT = 10
+export const c_uint XHTTP_REDIRECT_POST_TO_GET = 1
+export const c_uint XHTTP_REDIRECT_FORWARD_CREDENTIALS = 2
+export const c_uint XHTTP_REDIRECT_ALLOW_DOWNGRADE = 4
+export const c_uint XHTTP_REDIRECT_DEFAULT = 0
+export const c_uint XHTTP_REDIRECT_FOLLOW = 1
+export const c_uint XHTTP_REDIRECT_MANUAL = 2
+export const c_uint XHTTP_REDIRECT_ERROR = 3
+export const c_uint XHTTP_REDIRECT_OK = 0
+export const c_uint XHTTP_REDIRECT_INVALID = 1
+export const c_uint XHTTP_REDIRECT_REPLAY = 2
+export const c_uint XHTTP_REDIRECT_DOWNGRADE = 3
+
+export extern "xhttpredirectconfig" struct RedirectConfig @header("xlang_xhttp_policy.h")
+    c_uint Flags
+    c_uint MaxHops
+end
+
+extern "xl6XhttpRedirectOutcomeDestroy" @header("xlang_xhttp_redirect.h") @no_raise @nonblocking @c_result("local_drop") func _dropRedirectOutcome(RedirectOutcome outcome)
+extern "xrtHttpRequestDestroy" @header("xlang_xhttp_redirect.h") @no_raise @nonblocking @c_result("local_drop") func _dropRedirectRequest(xhttp.HttpRequest request)
+
+export extern "XL6XhttpRedirectOutcome*" class RedirectOutcome @header("xlang_xhttp_redirect.h") @lifetime("owned") @policy("xl6XhttpRedirectOutcomePolicy")
+    native point handle
+    static extern "xl6XhttpRedirectOutcomeAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropRedirectOutcome) func allocate() as RedirectOutcome
+    extern "Code" @c_field get code() as c_uint
+    extern "xl6XhttpRedirectHasCause" @no_raise @c_const(0) get hasCause() as bool
+    extern "xl6XhttpRedirectRaiseCause" @no_raise @c_const(0) @c_result("bool_status") func raiseCause()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export class RedirectPolicy
+    static extern "xrtHttpRedirectConfigInit" @header("xlang_xhttp_policy.h") @no_raise @c_output(0) func defaults() as RedirectConfig
+    static extern "xrtHttpRedirectStatus" @header("xlang_xhttp_policy.h") @pure @no_raise @nonblocking func status(c_ushort statusCode) as bool
+    static extern "xl6XhttpRedirectRequest" @header("xlang_xhttp_redirect.h") @no_raise @c_const(0) @c_text_view(2) @c_result("owned_view") @factory(5,0,_dropRedirectRequest) func request(xhttp.HttpRequest source, c_ushort statusCode, string location, c_uint flags, RedirectOutcome outcome) as xhttp.HttpRequest?
+    static extern "xl6XhttpRedirectRequestBytes" @header("xlang_xhttp_redirect.h") @no_raise @c_const(0) @c_bytes_view(2) @c_result("owned_view") @factory(5,0,_dropRedirectRequest) func request(xhttp.HttpRequest source, c_ushort statusCode, bytes location, c_uint flags, RedirectOutcome outcome) as xhttp.HttpRequest?
+end
+
+export class RetryPolicy
+    static extern "xrtHttpRetryStatusDefault" @header("xlang_xhttp_policy.h") @pure @no_raise @nonblocking func statusDefault(c_ushort statusCode) as bool
+    static extern "xl6XhttpRetryBackoff" @header("xlang_xhttp_policy.h") @no_raise @c_output(3,1) func backoff(uint64 base, uint64 maximum, c_uint retry) as uint64
+end

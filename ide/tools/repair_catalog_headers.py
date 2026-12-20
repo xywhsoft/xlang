@@ -44,15 +44,34 @@ def repair(pair, exporter, output):
         shutil.copy2(payload, target)
         captured[key] = target.read_bytes()
 
+    # A bootstrap unit without a public declaration has no navigation
+    # entry. Recover it only from the original, hash-verified input snapshot.
+    snapshot = (pair / 'snapshot').resolve()
+    for key, digest in metadata['inputs'].items():
+        if key in captured or not key.endswith('.xl'):
+            continue
+        payload = snapshot / key
+        target = stage / key
+        if not payload.resolve().is_relative_to(snapshot) or not target.resolve().is_relative_to(stage.resolve()):
+            raise ValueError('Captured extension path escapes snapshot')
+        if not payload.is_file() or sha(payload) != digest:
+            raise ValueError('Missing or modified generation snapshot input: ' + key)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(payload, target)
+        if sha(target) != digest:
+            raise ValueError('Generation input changed while staging: ' + key)
+        captured[key] = target.read_bytes()
+
     def capture(path):
         key = path.relative_to(stage).as_posix()
         return key, captured[key]
 
     # The source paths, not the current installation layout, define this root.
     roots = {str(Path(key).parent.parent) for key in captured if key.endswith('/xlang.package.json')}
-    if len(roots) != 1:
-        raise ValueError('Captured packages have no single extension root')
-    entries, documents, coverage = extract(stage/roots.pop(), exporter, output/'asts', capture)
+    hosts = [Path(p) for p in roots if Path(p).name == 'extlibs']
+    if len(hosts) != 1 or not {Path(p) for p in roots} <= {hosts[0], hosts[0].parent / 'toolchains/packages/common'}:
+        raise ValueError('Captured packages do not belong to a single SDK')
+    entries, documents, coverage = extract(stage/hosts[0], exporter, output/'asts', capture)
     original_entries = [row for row in before['entries'] if row['category'] == 'extension']
     original_docs = [row for row in before['documents'] if row['id'].startswith('package:')]
     if len(entries) != len(original_entries) or documents != original_docs:

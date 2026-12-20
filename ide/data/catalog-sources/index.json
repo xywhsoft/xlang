@@ -1,6 +1,6 @@
 {
   "format": "xlang-catalog-sources-1",
-  "catalogSha256": "9930928ca2b6e1d1aabd9e400059d6b1fb04ad281590e3938da458f16eca7b52",
+  "catalogSha256": "6f66e9aea398514c153d20790e9862c8ca482ee6c2479aed9b6f05313c9bea7c",
   "entries": [
     {
       "path": "docs/HTTP标准库实施与验收.md",
@@ -3495,6 +3495,136 @@
     {
       "path": "release/win_x64/extlibs/zstd/xlang.package.json",
       "sha256": "6fbcf4c1181b53993d40887ad49a28f6b33aac29f33ed87ec6f29aa7605ea9de",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/appstorage/README.md",
+      "sha256": "2cf7ea912ee4661c9a5079f2230cb1a38e1006471953a7533e8d6e2a5c4ec6d7",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/appstorage/src/appstorage.xl",
+      "sha256": "1ca74bb5e290d64a4411a1a244fbbe2dbf10bbb6a9d9e5f4f76278992fa3f053",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/appstorage/xlang.package.json",
+      "sha256": "584439df37c2e908bf1e5ac35d22c43746f3abc8d05557bcf8b740f19a9cfb16",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/xhttp-client/README.md",
+      "sha256": "8e8d9dd4ac456305ff739cd4911a139ff76d3eee8237c0326de30f6f8bacfd9d",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/xhttp-client/src/call.xl",
+      "sha256": "6213367446740a3245f91810095436be4412baff8f7b36c6e27ace79b6218b8f",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/xhttp-client/src/client.xl",
+      "sha256": "abe7ed6979cf52bf9f1d074c904d0fd6e2833971e7c0057df074d28cb74d0396",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/xhttp-client/src/sse_client.xl",
+      "sha256": "dd8278c210e0a3e4756a37341a9b6a19a20d36a175313afd86bdc2f9291ccfd2",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/xhttp-client/src/upgrade.xl",
+      "sha256": "ea5d3356b895507d5ecc24790966c01436f34503e9da4cb4b061b14c5a31d2a3",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/xhttp-client/xlang.package.json",
+      "sha256": "7f2c06a4be9856c78e023aa53de23d0b5c42027afca1ddf6bddb6dcabc2263c4",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/xhttp-download/README.md",
+      "sha256": "3937d515bca7f0bb74ebb63fe5bd8e9ce05e70c721a70635e655275492be0f85",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/xhttp-download/src/xhttp-download.xl",
+      "sha256": "91ef470bf977badc51ed3a84b4440b9b5b9ccb0d0f2a4f3b3826c560b34d1aac",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/xhttp-download/xlang.package.json",
+      "sha256": "8ceb666a9b98e43d996a61947c75b7b5fc700de389b86fe103ba829429de83d8",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/xhttp-policy/README.md",
+      "sha256": "219dc8e10fba59f2ba940ff4d86218555d66bbf62da2ccf3a07dcdb7d03c978e",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/xhttp-policy/src/cache_policy.xl",
+      "sha256": "c51acb7d54c6768718850cb5f2753d29686a61556d8a2ccb92441f9140651842",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/xhttp-policy/src/cache_range.xl",
+      "sha256": "2cf6de23ba6774344cc137729fcac634a370908437c80488bd4ca45e5e3e8e98",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/xhttp-policy/src/cache_store.xl",
+      "sha256": "e952969df3ebea4fc4deec47b611d6c73a93aab5d039c82faae4a65ee8a9d6fa",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/xhttp-policy/src/cache_validate.xl",
+      "sha256": "c72dcb5d8518b669417f6d8f79364c5ff241c8d0422627408b1793781a3b6728",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/xhttp-policy/src/cookie_jar.xl",
+      "sha256": "270a8c3bfd2eb6aa3795ed160fb159b78c8e4132e7fa6041d3cc6b7cf46908b3",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/xhttp-policy/src/transfer.xl",
+      "sha256": "86d0f5878d8b89c11ffac6e75770c45f2e26cdd795d50ad8432fc4c657dce227",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/xhttp-policy/xlang.package.json",
+      "sha256": "b06244c16cb715dcfd61d8670c2aaf938756e3c08bb90199d7d4258c95959fbb",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/xws-client/README.md",
+      "sha256": "5eac787d5415469be9e316343b8dda6a5acd27e9702b50e98af3ef0d07265c03",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/xws-client/src/client.xl",
+      "sha256": "4ae23751e895f1f1f023cb0f017b8eae658fcc74e2c41c55e3537f1762877a17",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/xws-client/xlang.package.json",
+      "sha256": "d6a8d5c02fe390d63d287fec73612eb9423c6d13fa320853f65e4520fa4c11ba",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/xws-group/README.md",
+      "sha256": "87e2173925e46719d78376c47ac2b62334aedacd7057274cde04a699e6970ac8",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/xws-group/src/group.xl",
+      "sha256": "feb9fbb9f1b2d4da0233bac7649d8f2c3a3d9bb8631ec591688f1554e71494e8",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/xws-group/xlang.package.json",
+      "sha256": "e94b6381eb0b1f41017dd1b244af040a13c23e4b7c381d5c102c99d6b765774b",
       "state": "available"
     },
     {

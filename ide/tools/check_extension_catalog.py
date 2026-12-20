@@ -5,7 +5,7 @@ from pathlib import Path
 import shutil
 import unittest
 
-from catalog_extensions import extract
+from catalog_extensions import extract, manifests
 from catalog_sources import sha, verify
 from refresh_extensions import check, fingerprint, package_location
 
@@ -120,6 +120,26 @@ class ExtensionCatalogTests(unittest.TestCase):
         shutil.copytree(staged, installed)
         self.assertEqual(selected, fingerprint(*package_location(root)))
 
+    def test_common_only_and_host_precedence(self):
+        common = self.package.parent.parent / 'toolchains/packages/common'
+        shutil.copytree(self.package, common / 'sample')
+        (common / 'sample/api.xl').write_text('export const int IGNORED = 0\n', encoding='utf8')
+        extra = common / 'pkg-name'
+        extra.mkdir()
+        (extra / 'xlang.package.json').write_text(json.dumps(dict(
+            name='pkg-name', artifact=dict(xlSources=['api.xl']))), encoding='utf8')
+        (extra / 'api.xl').write_text('export const int AVAILABLE = 1\n', encoding='utf8')
+        entries, _, coverage = self.read()
+        self.assertEqual(coverage['packages'], ['sample', 'pkg-name'])
+        self.assertFalse(self.named(entries, 'IGNORED'))
+        entry = next(e for e in entries if e['name'] == 'pkg_name.AVAILABLE')
+        self.assertEqual(entry['requiredImport'], '"pkg-name" as pkg_name')
+        self.assertEqual(entry['insert'], 'pkg_name.AVAILABLE')
+        self.assertTrue(entry['id'].startswith('extension:pkg-name.AVAILABLE:'))
+        keys = fingerprint(*package_location(self.work / 'root'))
+        self.assertIn('release/toolchains/packages/common/pkg-name/api.xl', keys)
+        self.assertNotIn('release/toolchains/packages/common/sample/api.xl', keys)
+
     def test_private_packages_are_not_commands(self):
         data = json.loads(self.manifest.read_text())
         data['kind'] = 'demo6-private-extlib'
@@ -182,8 +202,9 @@ class ExtensionCatalogTests(unittest.TestCase):
                          [e for e in catalog['entries'] if e['category'] != 'extension'])
         self.assertEqual(before['compilerSha256'], catalog['compilerSha256'])
         packages, _ = package_location(IDE.parent)
-        expected = {json.loads(p.read_text(encoding='utf-8-sig'))['name'] for p in packages.glob('*/xlang.package.json')
-                    if json.loads(p.read_text(encoding='utf-8-sig'))['kind'] != 'demo6-private-extlib'}
+        records = [json.loads(p.read_text(encoding='utf-8-sig')) for p in manifests(packages)]
+        expected = {p['name'] for p in records if not p['name'].startswith('_')
+                    and p.get('kind') != 'demo6-private-extlib'}
         self.assertEqual(expected, {e['name'] for e in catalog['entries'] if e['category'] == 'extension' and e['kind'] == 'module'})
         self.assertEqual(len(catalog['entries']), len({e['id'] for e in catalog['entries']}))
         self.assertEqual('current', check(IDE.parent, PAIR)['status'])

@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import sys
 
-from catalog_extensions import extract
+from catalog_extensions import extract, manifests
 from build_catalog_exporter import build as build_exporter
 from catalog_sources import create, plain, sha, verify
 
@@ -25,12 +25,13 @@ def package_location(root, release_directory=None):
 
 def extension_source(path):
     return any(path.startswith(prefix) or ('/' + prefix) in path for prefix in
-               ('release/extlibs/', 'release/win_x64/extlibs/', 'release/linux_x64/extlibs/'))
+               (base + suffix for base in ('release/', 'release/win_x64/', 'release/linux_x64/')
+                for suffix in ('extlibs/', 'toolchains/packages/common/')))
 
 
 def input_files(packages):
     files = set()
-    for manifest in sorted(packages.glob('*/xlang.package.json')):
+    for manifest in manifests(packages):
         files.add(manifest)
         data = json.loads(manifest.read_text(encoding='utf-8-sig'))
         if data.get('kind') == 'demo6-private-extlib' or data['name'].startswith('_'):
@@ -48,7 +49,7 @@ def fingerprint(packages, logical):
     result = {}
     for path in input_files(packages):
         plain(path)
-        result[(logical / path.relative_to(packages)).as_posix()] = sha(path)
+        result[(logical.parent / path.relative_to(packages.parent)).as_posix()] = sha(path)
     return result
 
 
@@ -104,7 +105,7 @@ def generate(root, data, output, gcc=None, release_directory=None):
             materials[row['path']] = (data / 'catalog-sources' / (row['sha256'] + '.source')).read_bytes()
 
     def capture(path):
-        key = (logical / path.relative_to(packages)).as_posix()
+        key = (logical.parent / path.relative_to(packages.parent)).as_posix()
         if key not in before:
             raise ValueError('Unexpected extension input: ' + key)
         if key not in materials:

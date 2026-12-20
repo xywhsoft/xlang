@@ -1,0 +1,117 @@
+import xhttp
+
+export const int64 XCOOKIE_JAR_MAX_LIFETIME = 34560000000
+export const c_uint XCOOKIE_JAR_ALLOW_DOMAIN_WITHOUT_PSL = 1
+
+export const c_uint XCOOKIE_STORE_HTTP_API = 1
+export const c_uint XCOOKIE_STORE_HAS_NOW = 2
+export const c_uint XCOOKIE_STORE_SAME_SITE = 4
+export const c_uint XCOOKIE_STORE_TOP_LEVEL = 8
+export const c_uint XCOOKIE_REQUEST_HTTP_API = 1
+export const c_uint XCOOKIE_REQUEST_HAS_NOW = 2
+export const c_uint XCOOKIE_REQUEST_SAME_SITE = 4
+export const c_uint XCOOKIE_REQUEST_TOP_LEVEL = 8
+export const c_uint XCOOKIE_REQUEST_SAFE_METHOD = 16
+
+export const c_int XCOOKIE_STORE_ERROR = -1
+export const c_int XCOOKIE_STORE_REJECTED = 0
+export const c_int XCOOKIE_STORE_STORED = 1
+export const c_int XCOOKIE_STORE_REMOVED = 2
+export const c_int XCOOKIE_STORE_IGNORED = 3
+
+export const c_uint XCOOKIE_REJECT_NONE = 0
+export const c_uint XCOOKIE_REJECT_SYNTAX = 1
+export const c_uint XCOOKIE_REJECT_LIMIT = 2
+export const c_uint XCOOKIE_REJECT_EMPTY = 3
+export const c_uint XCOOKIE_REJECT_DOMAIN = 4
+export const c_uint XCOOKIE_REJECT_PUBLIC_SUFFIX = 5
+export const c_uint XCOOKIE_REJECT_SECURE = 6
+export const c_uint XCOOKIE_REJECT_HTTP_ONLY = 7
+export const c_uint XCOOKIE_REJECT_SAME_SITE = 8
+export const c_uint XCOOKIE_REJECT_PREFIX = 9
+export const c_uint XCOOKIE_REJECT_PARTITION = 10
+export const c_uint XCOOKIE_REJECT_SECURE_OVERWRITE = 11
+
+export const c_uint XCOOKIE_INFO_HOST_ONLY = 1
+export const c_uint XCOOKIE_INFO_SECURE = 2
+export const c_uint XCOOKIE_INFO_HTTP_ONLY = 4
+export const c_uint XCOOKIE_INFO_PERSISTENT = 8
+export const c_uint XCOOKIE_INFO_PARTITIONED = 16
+
+export extern "XL6XhttpCookieJarConfig" struct CookieJarConfig @header("xlang_xhttp_cookie_jar.h")
+    c_uint Flags
+    c_size InitialCookies
+    c_size MaxCookies
+    c_size MaxCookiesPerDomain
+    c_size MaxCookieBytes
+    c_size MaxNameBytes
+    c_size MaxValueBytes
+    c_size MaxDomainBytes
+    c_size MaxPathBytes
+    c_size MaxPartitionKeyBytes
+    int64 LaxUnsafeAge
+end
+
+export extern "XL6XhttpCookieInfo" struct CookieInfo @header("xlang_xhttp_cookie_jar.h")
+    bool Present
+    c_uint Flags
+    c_uint SameSite
+    c_uint Priority
+    int64 Expires
+    int64 Created
+    int64 Accessed
+end
+
+extern "xrtCookieJarRelease" @header("xlang_xhttp_cookie_jar.h") @no_raise @nonblocking @c_result("local_drop") func _dropCookieJar(CookieJar value)
+extern "xrtCookieSnapshotDestroy" @header("xlang_xhttp_cookie_jar.h") @no_raise @nonblocking @c_result("local_drop") func _dropCookieSnapshot(CookieSnapshot value)
+extern "xl6XhttpCookieStoreReportDrop" @header("xlang_xhttp_cookie_jar.h") @no_raise @nonblocking @c_result("local_drop") func _dropCookieStoreReport(CookieStoreReport value)
+extern "xl6XhttpCookieWriteSizeDrop" @header("xlang_xhttp_cookie_jar.h") @no_raise @nonblocking @c_result("local_drop") func _dropCookieWriteSize(CookieWriteSize value)
+
+export extern "xcookiejar*" class CookieJar @header("xlang_xhttp_cookie_jar.h") @lifetime("owned") @policy("xl6XhttpCookieJarPolicy")
+    native point handle
+    static extern "xl6XhttpCookieJarDefaults" @no_raise @c_output(0) func defaults() as CookieJarConfig
+    static extern "xl6XhttpCookieJarOpen" @no_raise @c_result("owned_view") @factory(0,0,_dropCookieJar) func open() as CookieJar
+    static extern "xl6XhttpCookieJarOpenConfig" @no_raise @c_ref(0) @c_result("owned_view") @factory(1,0,_dropCookieJar) func open(CookieJarConfig config) as CookieJar
+    extern "xl6XhttpCookieJarRetain" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropCookieJar) func retain() as CookieJar
+    extern "xrtCookieJarClear" @no_raise func clear()
+    extern "xrtCookieJarCount" @no_raise @c_const(0) get count() as c_size
+    extern "xrtCookieJarPurge" @no_raise func purge(int64 now) as c_size
+    extern "xl6XhttpCookieJarStoreUrl" @no_raise @c_text_view(0) @c_bytes_view(1) @c_outputs(-1,3) func storeUrl(string url, bytes field) as (c_int,c_uint)
+    extern "xl6XhttpCookieJarStore" @no_raise @c_text_view(1) @c_text_view(2) @c_bytes_view(4) @c_outputs(-1,6) func store(c_uint flags, string url, string partitionKey, int64 now, bytes field) as (c_int,c_uint)
+    extern "xl6XhttpCookieJarSet" @no_raise @c_text_view(1) @c_text_view(2) @c_const(5) @c_outputs(-1,6) func set(c_uint flags, string url, string partitionKey, int64 now, xhttp.SetCookie field) as (c_int,c_uint)
+    extern "xl6XhttpCookieJarWrite" @no_raise @c_text_view(1) @c_text_view(2) @c_span(5,"void*","size_t") @c_result("bool_status") func writeInto(c_uint flags, string url, string partitionKey, int64 now, CookieWriteSize size, Buffer? output=null)
+    extern "xl6XhttpCookieJarWriteUrl" @no_raise @c_text_view(0) @c_span(2,"void*","size_t") @c_result("bool_status") func writeUrlInto(string url, CookieWriteSize size, Buffer? output=null)
+    extern "xl6XhttpCookieJarBuild" @no_raise @c_text_view(1) @c_text_view(2) @c_output_bytes(5,6,"char*","size_t","xrt",0) func build(c_uint flags, string url, string partitionKey, int64 now) as bytes
+    extern "xl6XhttpCookieJarBuildUrl" @no_raise @c_text_view(0) @c_output_bytes(2,3,"char*","size_t","xrt",0) func buildUrl(string url) as bytes
+    extern "xl6XhttpCookieJarStoreHeaders" @no_raise @c_text_view(1) @c_text_view(2) @c_const(5) @c_result("bool_status") func storeHeaders(c_uint flags, string url, string partitionKey, int64 now, xhttp.HttpHeaders headers, CookieStoreReport report)
+    extern "xl6XhttpCookieJarStoreResponse" @no_raise @c_const(2) @c_text_view(2) @c_result("bool_status") func storeResponse(c_uint flags, xhttp.HttpResponse response, string partitionKey, int64 now, CookieStoreReport report)
+    extern "xl6XhttpCookieJarApply" @no_raise @c_text_view(1) @c_text_view(2) @c_result("bool_status") func apply(c_uint flags, string url, string partitionKey, int64 now, xhttp.HttpHeaders headers)
+    extern "xl6XhttpCookieJarApplyRequest" @no_raise @c_text_view(2) @c_result("bool_status") func applyRequest(c_uint flags, xhttp.HttpRequest request, string partitionKey, int64 now)
+    extern "xl6XhttpCookieJarSnapshot" @no_raise @c_result("owned_view") @factory(2,0,_dropCookieSnapshot) func snapshot(int64 now) as CookieSnapshot
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xcookiesnapshot*" class CookieSnapshot @header("xlang_xhttp_cookie_jar.h") @lifetime("owned") @policy("xl6XhttpCookieSnapshotPolicy")
+    native point handle
+    extern "xrtCookieSnapshotCount" @no_raise @c_const(0) get count() as c_size
+    extern "xl6XhttpCookieSnapshotAt" @no_raise @c_const(0) @c_outputs(2,3,4,5,6,7) @c_status(0) @c_output_view(3,"bytes") @c_output_view(4,"bytes") @c_output_view(5,"bytes") @c_output_view(6,"bytes") @c_output_view(7,"bytes") func at(c_size index) as (CookieInfo,bytes?,bytes?,bytes?,bytes?,bytes?)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xcookiestorereport*" class CookieStoreReport @header("xlang_xhttp_cookie_jar.h") @lifetime("owned") @policy("xl6XhttpCookieStoreReportPolicy")
+    native point handle
+    static extern "xl6XhttpCookieStoreReportAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropCookieStoreReport) func allocate() as CookieStoreReport
+    extern "Fields" @c_field get fields() as c_size
+    extern "Stored" @c_field get stored() as c_size
+    extern "Removed" @c_field get removed() as c_size
+    extern "Ignored" @c_field get ignored() as c_size
+    extern "Rejected" @c_field get rejected() as c_size
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6XhttpCookieWriteSize*" class CookieWriteSize @header("xlang_xhttp_cookie_jar.h") @lifetime("owned") @policy("xl6XhttpCookieWriteSizePolicy")
+    native point handle
+    static extern "xl6XhttpCookieWriteSizeAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropCookieWriteSize) func allocate() as CookieWriteSize
+    extern "Size" @c_field get size() as c_size
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
