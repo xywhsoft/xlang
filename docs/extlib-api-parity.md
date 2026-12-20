@@ -55,7 +55,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 552 个、Linux x64 有 550 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 555 个、Linux x64 有 553 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -69,7 +69,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | MySQL | [2.8.0](../dev/release-materials/provenance/extlib-api-parity-mysql-async-bulk-20261220.json) | 32 | 32 |
 | PostgreSQL | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-chunks-20261219.json) | 30 | 30 |
 | RabbitMQ | [2.15.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-update-20261220.json) | 44 | 44 |
-| RocksDB | [2.16.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-log-20261220.json) | 67 | 65 |
+| RocksDB | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-events-20261220.json) | 70 | 68 |
 | FreeType | [2.19.0](../dev/release-materials/provenance/extlib-api-parity-freetype-pfr-20261219.json) | 45 | 45 |
 | GLAD | [2.5.0](../dev/release-materials/provenance/extlib-api-parity-glad-registry-20261220.json) | 19 | 19 |
 | ImGui | [2.8.0](../dev/release-materials/provenance/extlib-api-parity-imgui-choices-20261220.json) | 32 | 32 |
@@ -1936,6 +1936,12 @@ Windows 和 POSIX 上游均在解锁成功时销毁锁句柄，绑定会在解�
 [LevelDB 1.23 Env](https://github.com/google/leveldb/blob/1.23/include/leveldb/env.h)
 [Windows 实现](https://github.com/google/leveldb/blob/1.23/util/env_windows.cc)
 [POSIX 实现](https://github.com/google/leveldb/blob/1.23/util/env_posix.cc)
+
+## RocksDB 2.17.0 维护事件
+
+[库存压缩](../lib/bindings/kv_native/examples/stock_events.xl)通过三个版本的重叠键触发重写，核对实际库存及合并后的记录数。`EventListener` 在后台回调返回前复制字段和路径。注册后可以共享设置，消息数和载荷字节均有上限。Windows 使用 SDK 的 C 入口，Linux 通过锁定的 9.11.2 C++ 头文件和动态库接入。
+
+[双端验收](../dev/release-materials/provenance/extlib-api-parity-rocksdb-events-20261220.json)检查内存表封存、刷盘、压缩和子压缩、外部文件导入、预算、提前关闭和分配异常。Windows 直接引用 966/1049 个公开 C 函数。尚未实际触发写入停顿和后台错误，监听器不会重置数据库错误。
 
 ## RocksDB 2.16.0 后台日志
 
