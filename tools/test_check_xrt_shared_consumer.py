@@ -136,6 +136,22 @@ class SharedFixtureTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "restage"):
             dependency_names(self.source, self.installed)
 
+    def test_same_directory_helpers(self):
+        test = self.source / "test"
+        test.mkdir()
+        for name in ("retry_loopback.xl", "upgrade_loopback.xl"):
+            (test / name).write_text(name)
+        imports = ('from "retry_loopback.xl" import retire\n'
+                   'import "./upgrade_loopback.xl" as upgrade\n')
+        entry, fixtures = stage_fixtures(imports, self.out, self.source, self.installed, [])
+        self.assertEqual(fixtures, {(entry.parent / path.name).resolve(): sha256(path) for path in test.iterdir()})
+        self.assertTrue(all(path.read_text() == path.name for path in fixtures))
+
+    def test_local_helper_cannot_replace_entry_or_change_directory(self):
+        for name in ("consumer.xl", "./CONSUMER.xl", "other/nested.xl", "../retry.xl"):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                stage_fixtures(f'import "{name}" as h', self.out, self.source, self.installed, [])
+
     def test_declared_peer_and_local_imports(self):
         imports = ('from "../../a/examples/identity.xl" import id\n'
                    'import "../examples/wire.xl" as wire\nfrom "./fixtures/server.xl" import serve\n')

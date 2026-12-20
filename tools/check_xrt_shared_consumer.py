@@ -147,7 +147,7 @@ def stage_fixtures(program, out, source_root, installed, dependencies):
     """Keep relative test imports and compare shipped lessons to their sources."""
     entry = out / "consumer.xl"
     fixtures = {}
-    names = re.findall(r'^(?:from|import) "(\.[^"]+\.xl)"', program, re.M)
+    names = re.findall(r'^(?:from|import) "([^"\r\n]+\.xl)"', program, re.M)
     identity = "examples/learn/stdlib/21-tls/tls_lesson_identity.xl"
     lesson = "../../../../" + identity
     # Mirror the repository depth for this course fixture. Never append
@@ -164,9 +164,13 @@ def stage_fixtures(program, out, source_root, installed, dependencies):
             shutil.copyfile(source, target)
             fixtures[target.resolve()] = sha256(source)
             continue
-        if re.fullmatch(r"\./fixtures/[\w-]+\.xl", name):
+        if re.fullmatch(r"(?:\./(?:fixtures/)?)?[\w-]+\.xl", name):
             relative = Path(source_root.name, "test", name)
             source = source_root.parent / relative
+            if relative.name.lower() == "consumer.xl" and relative.parent.name == "test":
+                raise ValueError(f"shared fixture conflicts with generated entry {name}")
+            if not source.resolve().is_relative_to((source_root / "test").resolve()):
+                raise ValueError(f"shared fixture outside test root {name}")
         else:
             match = re.fullmatch(r"\.\./(?:\.\./([\w-]+)/)?examples/((?:fixtures/)?[\w-]+\.xl)", name)
             if not match or (match[1] and match[1] not in dependencies):
