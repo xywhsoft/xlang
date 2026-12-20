@@ -21,6 +21,18 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-o
 
 省略 `--run-offline` 只做静态检查。添加 `--receipt` 和一个尚不存在的文件名可保留输入摘要与通过清单。工具在离线执行时移除继承的 `XLANG_*` 设置，再为 JIT 和独立程序分别准备库、资源、数据库和 PDF 路径，逐个比对预期输出。独立程序仅使用复制到临时目录的包内动态库和夹具，运行时移除 `XLANG_PACKAGE_PATH`。
 
+### 只检查或运行指定范例
+
+用 `--list` 查看候选目录中的实际名称。输出中的 `offline` 表示可以在临时目录自动运行，`check-only` 表示本工具仅对该范例做静态检查。列出范例无需启动编译器。
+
+```powershell
+python tools/check_extlib_examples.py --package-root $packages --list
+python tools/check_extlib_examples.py --cli $xl --package-root $packages --example mysql/query
+python tools/check_extlib_examples.py --cli $xl --package-root $packages --example pdf/stock_heatmap --example mongodb/reprice_order --run-offline
+```
+
+`--example` 使用“包名/范例名”，省略 `.xl`，可重复指定。只需准备所选包及其依赖。第二条命令不连接 MySQL，第三条命令会检查并运行两个范例，打印货架统计和新旧报价。若显式指定的任一范例不在离线清单内，`--run-offline` 会在启动编译器前退出并指出该名称。指定 `--receipt` 后，记录仅包含所选范例及其实际使用的包。工具会清理临时目录，如需保留 PDF，请单独设置 `XLANG_PDF_FIXTURE` 并用 `xl run` 运行范例。
+
 | 库与版本 | 范例 | 单独运行时的输入与预期 |
 | --- | --- | --- |
 | YAML 2.20.0 | [按区域选择服务](../lib/bindings/yaml/examples/region.xl) | 内置三地配置，只构造 west 的文档。 |

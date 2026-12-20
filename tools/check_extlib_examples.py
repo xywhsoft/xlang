@@ -183,9 +183,11 @@ FONTS = {
 }
 
 
-def offline_cases(root):
+def offline_cases(root, selected=None):
     for name, examples in OFFLINE.items():
         for stem, expected in examples.items():
+            if selected is not None and f'{name}/{stem}' not in selected:
+                continue
             source = root / name / 'examples' / (stem + '.xl')
             # Allow exercising older trees without their newer examples.
             if not source.is_file():
@@ -209,9 +211,9 @@ def fixtures(folder, stem):
                 yield key, folder / path
 
 
-def runtime_inputs(root):
+def runtime_inputs(root, selected=None):
     files = set()
-    for name, (stem, _) in offline_cases(root):
+    for name, (stem, _) in offline_cases(root, selected):
         folder = root / name
         files.update((folder / 'native').iterdir())
         for _, path in fixtures(folder, stem):
@@ -222,7 +224,7 @@ def runtime_inputs(root):
     return {path.relative_to(root).as_posix(): sha256(path.read_bytes()).hexdigest() for path in sorted(files)}
 
 
-def run_offline(cli, root, timeout):
+def run_offline(cli, root, timeout, selected=None):
     if __package__:
         from .check_native_extlib import check_output, run
     else:
@@ -231,7 +233,7 @@ def run_offline(cli, root, timeout):
     # Do not inherit input, output, server or hardware overrides from a developer shell.
     base_env = {k: v for k, v in os.environ.items() if not k.upper().startswith('XLANG_')}
     results = {}
-    for name, (stem, expected) in offline_cases(root):
+    for name, (stem, expected) in offline_cases(root, selected):
         folder = root / name
         source = folder / 'examples' / (stem + '.xl')
         with tempfile.TemporaryDirectory(prefix='xlang-offline-') as directory:
@@ -270,29 +272,55 @@ def run_offline(cli, root, timeout):
     return results
 
 
-def inventory(root):
+def example_name(root, source):
+    package, section, *tail = source.relative_to(root).parts
+    if section != 'examples':
+        raise ValueError(f'Unexpected example path: {source}')
+    return package + '/' + Path(*tail).with_suffix('').as_posix()
+
+
+def inventory(root, selected=None):
     packages, inputs, examples = {}, {}, []
-    for package in sorted(PACKAGES):
+    wanted = PACKAGES if selected is None else {item.partition('/')[0] for item in selected}
+    if not wanted or wanted - PACKAGES:
+        raise ValueError('Select a known example using --example package/name')
+    for package in sorted(wanted):
         folder = root / package
         manifest = folder / 'xlang.package.json'
+        if not manifest.is_file():
+            raise ValueError(f'Missing package manifest: {manifest}')
         metadata = json.loads(manifest.read_bytes())
         if metadata['name'] != package:
             raise ValueError(f'Unexpected package name in {manifest}')
         members = sorted((folder / 'examples').rglob('*.xl'))
         if not members:
             raise ValueError(f'Missing xlang examples in {folder}')
+        if selected is not None:
+            members = [p for p in members if example_name(root, p) in selected]
         for path in [manifest, *(folder / name for name in metadata['artifact']['xlSources']), *members]:
             if not path.resolve().is_relative_to(folder.resolve()):
                 raise ValueError(f'Unexpected source outside {folder}')
             inputs[path.relative_to(root).as_posix()] = sha256(path.read_bytes()).hexdigest()
         examples.extend(members)
         packages[package] = {'version': metadata['version'], 'examples': len(members)}
+    if selected is not None:
+        missing = set(selected) - {example_name(root, path) for path in examples}
+        if missing:
+            raise ValueError(f'Unknown example(s): {", ".join(sorted(missing))}. Use --list to see available names.')
     return packages, inputs, examples
 
 
-def check(cli, root, jobs, timeout, offline=False):
-    native = runtime_inputs(root) if offline else {}
-    packages, inputs, examples = inventory(root)
+def offline_names(root, selected=None):
+    return {f'{name}/{stem}' for name, (stem, _) in offline_cases(root, selected)}
+
+
+def check(cli, root, jobs, timeout, offline=False, selected=None):
+    packages, inputs, examples = inventory(root, selected)
+    if selected is not None and offline:
+        unavailable = set(selected) - offline_names(root, selected)
+        if unavailable:
+            raise ValueError(f'Not in offline suite: {", ".join(sorted(unavailable))}. Omit --run-offline for xl check.')
+    native = runtime_inputs(root, selected) if offline else {}
     executable = sha256(cli.read_bytes()).hexdigest()
     env = dict(os.environ, XLANG_PACKAGE_PATH=str(root))
 
@@ -306,10 +334,10 @@ def check(cli, root, jobs, timeout, offline=False):
 
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         passed = list(pool.map(run, examples))
-    runs = run_offline(cli, root, timeout) if offline else {}
-    if offline and native != runtime_inputs(root):
+    runs = run_offline(cli, root, timeout, selected) if offline else {}
+    if offline and native != runtime_inputs(root, selected):
         raise RuntimeError('Offline libraries or resources changed during the checks')
-    if (packages, inputs, examples) != inventory(root) or sha256(cli.read_bytes()).hexdigest() != executable:
+    if (packages, inputs, examples) != inventory(root, selected) or sha256(cli.read_bytes()).hexdigest() != executable:
         raise RuntimeError('CLI, package sources or examples changed during the checks')
     return {'offline': runs, 'offlineInputsSha256': native, 'schema': 1, 'command': 'xl check', 'cliSha256': executable, 'packages': packages,
             'inputsSha256': inputs, 'passed': passed}
@@ -317,7 +345,10 @@ def check(cli, root, jobs, timeout, offline=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--cli', type=Path, required=True)
+    parser.add_argument('--cli', type=Path)
+    parser.add_argument('--list', action='store_true', help='List available examples and offline eligibility without running xl')
+    parser.add_argument('--example', action='append', metavar='PACKAGE/NAME',
+                        help='Select an exact example name from --list. Repeat to select more than one.')
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--timeout', type=int, default=300)
     parser.add_argument('--jobs', type=int, default=1)
@@ -327,9 +358,28 @@ def main():
     args = parser.parse_args()
     if args.timeout < 1 or args.jobs < 1:
         parser.error('Timeout and job count must be positive')
-    result = check(args.cli.resolve(strict=True), args.package_root.resolve(strict=True), args.jobs, args.timeout,
-                   args.run_offline)
+    root = args.package_root.resolve(strict=True)
+    selected = set(args.example) if args.example else None
+    try:
+        if args.list:
+            if args.receipt or args.run_offline:
+                parser.error('--list cannot create a receipt or run examples')
+            examples = inventory(root, selected)[2]
+            offline = offline_names(root, selected)
+            for source in examples:
+                name = example_name(root, source)
+                print(name, 'offline' if name in offline else 'check-only', sep='\t')
+            return
+        if not args.cli:
+            parser.error('--cli is required unless listing examples')
+        result = check(args.cli.resolve(strict=True), root, args.jobs, args.timeout, args.run_offline, selected)
+    except ValueError as error:
+        parser.error(str(error))
     if args.run_offline:
+        if selected is not None:
+            for relative, run in result['offline'].items():
+                print(example_name(root, root / relative))
+                print(run['stdout'])
         print(f'JIT and standalone AOT passed for {len(result["offline"])} offline examples')
     if args.receipt:
         with args.receipt.open('x', encoding='utf-8', newline='\n') as output:
