@@ -1,0 +1,44 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    bytes early = b"\x01\0\0\0\0\0\0\0"
+    bytes cutoff = b"\xff\0\0\0\0\0\0\0"
+    bytes future = b"\0\x01\0\0\0\0\0\0"
+    auto base = rocksdb.Options()
+    base.setCreateIfMissing(true)
+    base.setCreateMissingColumnFamilies(true)
+    auto clocked = base.parse(rocksdb.UINT64_TIMESTAMPS)
+    auto db, handles = rocksdb.openColumnFamiliesWith(path, base, ["default", "plain"], [clocked, base])
+    db.putAt(b"k\0", early, b"first", handles[0])
+    db.putAt(b"k\0", cutoff, b"last", handles[0])
+    db.flushColumns(handles)
+    db.removeAt(b"k\0", future, handles[0])
+    db.putAt(b"new", future, b"late", handles[0])
+    handles[1].put(b"k\0", b"plain")
+    db.flushColumns(handles)
+    assert db.getAt(b"k\0", future) == null
+    for handle in handles
+        handle.close()
+    end
+    db.close()
+
+    auto fixed, columns = rocksdb.openAndTrimHistory(path, base, ["plain", "default"], cutoff, [base, clocked], true)
+    base.close()
+    clocked.close()
+    assert (columns[0].get(b"k\0") ?? b"") == b"plain"
+    auto retained = fixed.getAt(b"k\0", future, columns[1])
+    if retained == null then throw RuntimeError "Trim dropped the cutoff" end
+    assert retained.value == b"last" and retained.timestamp == cutoff
+    assert fixed.getAt(b"new", future, columns[1]) == null
+    auto before = fixed.getAt(b"k\0", early)
+    if before == null then throw RuntimeError "Trim dropped earlier history" end
+    assert before.value == b"first" and before.timestamp == early
+    for column in columns
+        column.close()
+    end
+    fixed.close()
+    assert retained.value == b"last" and before.value == b"first"
+    print("RocksDB mixed family history recovery ok")
+end

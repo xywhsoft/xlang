@@ -22,6 +22,8 @@ XL_ROCKS_API void xl_rocksdb_delimited_take(rocksdb_options_t *options, void *ha
 XL_ROCKS_API int xl_rocksdb_option_prefix(rocksdb_options_t *options, int identity, size_t length);
 XL_ROCKS_API void *xl_rocksdb_with_options(const char *path, rocksdb_options_t *options, int sync,
                               int read_only, int reject_wal, int with_ttl, int ttl);
+XL_ROCKS_API void *xl_rocksdb_trim_columns(const char *path, rocksdb_options_t *config, void *handle, int sync,
+                              const char *const *names, int count, const char *timestamp, size_t length);
 XL_ROCKS_API void *xl_rocksdb_ttl_columns(const char *path, rocksdb_options_t *config, void *list, int sync,
                                     const char *const *names, const int *ttls, int count);
 XL_ROCKS_API int xl_rocksdb_uses_ttl(void *handle);

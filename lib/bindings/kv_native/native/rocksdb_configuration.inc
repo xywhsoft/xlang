@@ -261,7 +261,7 @@ void xl_rocksdb_descriptors_close(void *handle)
 
 static void *open_descriptors(const char *path, rocksdb_options_t *config, void *handle, int sync,
                               int read_only, int reject_wal, const char *const *names, int count,
-                              const char *secondary_path, const int *ttls)
+                              const char *secondary_path, const int *ttls, char *trim_timestamp)
 {
     XlRocksDescriptors *list = handle;
     if (list) {
@@ -269,26 +269,35 @@ static void *open_descriptors(const char *path, rocksdb_options_t *config, void 
         for (int i = 0; i < count; ++i) if (!list->values[i]) return NULL;
     }
     return open_rocks_columns(path, 0, 0, read_only, reject_wal, sync, 0, NULL, NULL, names, count,
-                              config, list ? list->values : NULL, secondary_path, ttls);
+                              config, list ? list->values : NULL, secondary_path, ttls, trim_timestamp);
 }
 
 void *xl_rocksdb_descriptors_open(const char *path, rocksdb_options_t *config, void *handle,
                                   int sync, int read_only, int reject_wal, const char *const *names, int count)
 {
-    return open_descriptors(path, config, handle, sync, read_only, reject_wal, names, count, NULL, NULL);
+    return open_descriptors(path, config, handle, sync, read_only, reject_wal, names, count, NULL, NULL, NULL);
 }
 
 void *xl_rocksdb_secondary_columns(const char *path, const char *secondary_path, rocksdb_options_t *config,
                                    void *handle, const char *const *names, int count)
 {
-    return open_descriptors(path, config, handle, 0, 1, 0, names, count, secondary_path, NULL);
+    return open_descriptors(path, config, handle, 0, 1, 0, names, count, secondary_path, NULL, NULL);
+}
+
+void *xl_rocksdb_trim_columns(const char *path, rocksdb_options_t *config, void *handle, int sync,
+                              const char *const *names, int count, const char *timestamp, size_t length)
+{
+    char trim[sizeof(uint64_t)];
+    if (!config || !timestamp || length != sizeof(trim)) return NULL;
+    memcpy(trim, timestamp, sizeof(trim));
+    return open_descriptors(path, config, handle, sync, 0, 0, names, count, NULL, NULL, trim);
 }
 
 void *xl_rocksdb_ttl_columns(const char *path, rocksdb_options_t *config, void *handle, int sync,
                               const char *const *names, const int *ttls, int count)
 {
     if (!ttls) return NULL;
-    return open_descriptors(path, config, handle, sync, 0, 0, names, count, NULL, ttls);
+    return open_descriptors(path, config, handle, sync, 0, 0, names, count, NULL, ttls, NULL);
 }
 
 void *xl_rocksdb_secondary(const char *path, const char *secondary_path, rocksdb_options_t *config)

@@ -138,7 +138,7 @@ static void *open_rocks_columns(const char *path, int create, int create_columns
                                 int read_only, int reject_wal, int sync, int uint64_add,
                                 const char *settings, void *manager, const char *const *names, int count,
                                 rocksdb_options_t *config, const rocksdb_options_t **supplied,
-                                const char *secondary_path, const int *ttls)
+                                const char *secondary_path, const int *ttls, char *trim_timestamp)
 {
 #ifndef _WIN32
     if (manager) return NULL;
@@ -165,7 +165,8 @@ static void *open_rocks_columns(const char *path, int create, int create_columns
     if (!supplied) {
         for (int index = 0; index < count; ++index) family_options[index] = options;
     }
-    if (!config) {
+    // Recovery must never create a missing DB or a misspelled column family.
+    if (!config || trim_timestamp) {
         rocksdb_options_set_create_if_missing(options, create != 0);
         rocksdb_options_set_create_missing_column_families(options, create_columns != 0);
     }
@@ -175,7 +176,10 @@ static void *open_rocks_columns(const char *path, int create, int create_columns
     if (manager) attach_sst_manager(database, options, manager);
 #endif
     XlKvPath native_path = prepare_path(path, &database->status);
-    if (native_path.text && secondary_path) {
+    if (native_path.text && trim_timestamp) {
+        database->database = rocksdb_open_and_trim_history(options, native_path.text, count, names,
+            family_options, operation->handles, trim_timestamp, sizeof(uint64_t), &database->status.error);
+    } else if (native_path.text && secondary_path) {
         XlKvPath secondary = prepare_path(secondary_path, &database->status);
         rocksdb_options_set_max_open_files(options, -1);
         if (secondary.text) {
@@ -208,7 +212,7 @@ void *xl_rocksdb_columns_open_options(const char *path, int create, int create_c
                                      const char *settings, void *manager, const char *const *names, int count)
 {
     return open_rocks_columns(path, create, create_columns, read_only, reject_wal, sync, uint64_add,
-                              settings, manager, names, count, NULL, NULL, NULL, NULL);
+                              settings, manager, names, count, NULL, NULL, NULL, NULL, NULL);
 }
 
 const char *xl_rocksdb_columns_error(void *handle)

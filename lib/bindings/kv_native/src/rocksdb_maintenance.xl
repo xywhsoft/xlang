@@ -48,6 +48,7 @@ export class DelimitedPrefix
 end
 
 extern "xl_rocksdb_option_prefix" @header("rocksdb_configuration_abi.h") @no_raise func _optionPrefix(_OptionsNative settings, c_int identity, c_size length) as c_int
+extern "xl_rocksdb_trim_columns" @header("rocksdb_configuration_abi.h") @no_raise @c_array_group(4,4,1,"int",5) @c_array_input(4,0,"const char* const*","c_string") @c_span(6,"const char*","size_t") func _trimColumns(string path, _OptionsNative settings, point list, c_int sync, array<string> names, int count, bytes timestamp) as point
 extern "xl_rocksdb_ttl_columns" @header("rocksdb_configuration_abi.h") @no_raise @c_array_group(4,4,2,"int",6) @c_array_input(4,0,"const char* const*","c_string") @c_array_input(4,1,"const int*","value") func _ttlColumns(string path, _OptionsNative settings, point list, c_int sync, array<string> names, array<c_int> ttls, int count) as point
 extern "xl_rocksdb_uses_ttl" @header("rocksdb_configuration_abi.h") @no_raise func _usesTtl(point db) as c_int
 extern "xl_rocksdb_family_create_ttl" @header("rocksdb_configuration_abi.h") @no_raise @c_outputs(4,5) func _familyCreateTtl(point db, string name, _OptionsNative settings, c_int ttl) as (point,point)
@@ -137,6 +138,22 @@ export func openSecondaryColumnFamilies(string path, string secondaryPath, Optio
     return _openDescriptors(path, options, names, familyOptions, false, true, false, secondaryPath)
 end
 
+// Destructive recovery. Newer timestamped versions are removed on disk.
+// Use a checkpoint directory when the original history must remain intact.
+export func openAndTrimHistory(string path, Options options, array<string> names, bytes timestamp,
+    array<Options>? familyOptions = null, bool syncWrite = false) as (Database,array<ColumnFamily>)
+    if timestamp.length != 8 then throw ValueError "Expected an eight-byte RocksDB recovery timestamp" end
+    bool hasDefault = false
+    for i in range(names.length)
+        if names[i] == "default" then hasDefault = true end
+        for j in range(i)
+            if names[i] == names[j] then throw ValueError "Duplicate RocksDB recovery column family" end
+        end
+    end
+    if not hasDefault then throw ValueError "RocksDB recovery requires the default column family" end
+    return _openDescriptors(path, options, names, familyOptions, syncWrite, false, false, null, null, timestamp)
+end
+
 export func openColumnFamiliesWith(string path, Options options, array<string> names,
     array<Options>? familyOptions = null, bool syncWrite = false, bool readOnly = false,
     bool rejectWal = false) as (Database,array<ColumnFamily>)
@@ -145,7 +162,7 @@ end
 
 func _openDescriptors(string path, Options options, array<string> names,
     array<Options>? familyOptions, bool syncWrite, bool readOnly, bool rejectWal,
-    string? secondaryPath, array<c_int>? ttls = null) as (Database,array<ColumnFamily>)
+    string? secondaryPath, array<c_int>? ttls = null, bytes? trim = null) as (Database,array<ColumnFamily>)
     _checkPath(path)
     int count = names.length
     if count < 1 or count > 2147483647 then throw ValueError "Invalid RocksDB column family count" end
@@ -163,7 +180,9 @@ func _openDescriptors(string path, Options options, array<string> names,
             end
         end
         point operation = null
-        if ttls != null then
+        if trim != null then
+            operation = _trimColumns(path, options._handle(), list, c_int(syncWrite), names, count, trim)
+        elseif ttls != null then
             operation = _ttlColumns(path, options._handle(), list, c_int(syncWrite), names, ttls, count)
         elseif secondaryPath == null then
             operation = _descriptorsOpen(path, options._handle(), list, c_int(syncWrite), c_int(readOnly),

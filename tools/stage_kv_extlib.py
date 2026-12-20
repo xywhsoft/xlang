@@ -179,6 +179,8 @@ def main():
                                                'examples/prune_catalog.xl', 'test/rocksdb_filter_native.cc',
                                                'test/rocksdb_filter.xl', 'test/rocksdb_filter_lifetime.xl',
                                                'src/rocksdb_service.xl', 'include/rocksdb_service_abi.h',
+                                               'examples/recover_stock.xl', 'test/rocksdb_trim.xl',
+                                               'test/rocksdb_trim_errors.xl',
                                                'examples/compaction_plan.xl', 'test/rocksdb_service_native.cc',
                                                'test/rocksdb_service_worker.xl',
                                                'test/rocksdb_service.xl', 'test/rocksdb_service_timeout.xl',
@@ -330,6 +332,7 @@ def main():
         tests.extend(('examples/prune_catalog.xl', 'test/rocksdb_filter.xl', 'test/rocksdb_filter_lifetime.xl'))
         sources.append('src/rocksdb_service.xl')
         tests.append('test/rocksdb_service_worker.xl')
+        tests.extend(('examples/recover_stock.xl', 'test/rocksdb_trim.xl', 'test/rocksdb_trim_errors.xl'))
         tests.extend(('examples/compaction_plan.xl', 'test/rocksdb_service.xl', 'test/rocksdb_service_timeout.xl'))
         sources.append('src/rocksdb_events.xl')
         tests.extend(('examples/stock_events.xl', 'test/rocksdb_events.xl', 'test/rocksdb_event_lifetime.xl'))
@@ -373,7 +376,7 @@ def main():
             tests.append('test/rocksdb_sst_manager.xl')
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.18.0' if leveldb else '2.23.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.18.0' if leveldb else '2.24.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

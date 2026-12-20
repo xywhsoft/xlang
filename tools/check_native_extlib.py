@@ -663,6 +663,10 @@ def main():
             cases.update({'examples/prune_catalog.xl': 'Catalog 2 active, 1 expired, 1 price updated',
                           'test/rocksdb_filter.xl': 'RocksDB compaction filter rules ok',
                           'test/rocksdb_filter_lifetime.xl': 'RocksDB compaction filter ownership ok'})
+        if 'test/rocksdb_trim.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/recover_stock.xl': 'Stock checkpoint restored 18, original 81',
+                          'test/rocksdb_trim.xl': 'RocksDB mixed family history recovery ok',
+                          'test/rocksdb_trim_errors.xl': 'RocksDB recovery input and creation guards ok'})
         if 'test/rocksdb_service.xl' in metadata['coverage']['tests']:
             cases.update({'examples/compaction_plan.xl': 'Local compaction retained stock 18',
                           'test/rocksdb_service_worker.xl': 'RocksDB worker output and local fallback verified',

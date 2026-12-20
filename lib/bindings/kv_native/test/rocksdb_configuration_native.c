@@ -74,6 +74,14 @@ int main(void)
     xl_rocksdb_descriptors_set(list, 0, opts);
     assert(!xl_rocksdb_descriptors_open(path, opts, list, 0, 0, 0, names, 1));
     assert(!xl_rocksdb_descriptors_open(path, opts, list, 0, 0, 0, names, 2));
+    const char cutoff[8] = {1};
+    assert(!xl_rocksdb_trim_columns(path, opts, NULL, 0, names, 2, NULL, 8));
+    assert(!xl_rocksdb_trim_columns(path, opts, NULL, 0, names, 2, cutoff, 7));
+    assert(!xl_rocksdb_trim_columns(path, opts, list, 0, names, 2, cutoff, 8));
+    for (int i = 1; i <= 3; ++i) {
+        fail_at = i;
+        assert(!xl_rocksdb_trim_columns(path, opts, NULL, 0, names, 2, cutoff, 8) && !fail_at);
+    }
     xl_rocksdb_descriptors_set(list, 1, opts);
     for (int i = 1; i <= 3; ++i) {
         fail_at = i;

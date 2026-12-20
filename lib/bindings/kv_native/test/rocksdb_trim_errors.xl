@@ -1,0 +1,53 @@
+import rocksdb
+
+func invalid(string path, rocksdb.Options options, array<string> names, bytes timestamp, array<rocksdb.Options>? settings = null)
+    try
+        rocksdb.openAndTrimHistory(path, options, names, timestamp, settings)
+    catch ValueError
+        return
+    end
+    throw RuntimeError "Invalid recovery input accepted"
+end
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    bytes cutoff = b"\x02\0\0\0\0\0\0\0"
+    auto options = rocksdb.Options().parse(rocksdb.UINT64_TIMESTAMPS)
+    options.setCreateIfMissing(true)
+    options.setCreateMissingColumnFamilies(true)
+    invalid(path, options, ["default"], b"")
+    invalid(path, options, ["default"], b"1234567")
+    invalid(path, options, ["default"], b"123456789")
+    invalid(path, options, [], cutoff)
+    invalid(path, options, ["other"], cutoff)
+    invalid(path, options, ["default", "default"], cutoff)
+    invalid(path, options, ["default", "bad\0name"], cutoff)
+    invalid(path, options, ["default"], cutoff, [options, options])
+    bool missing = false
+    try
+        rocksdb.openAndTrimHistory(path, options, ["default"], cutoff)
+    catch RuntimeError error
+        missing = error.message != ""
+    end
+    assert missing
+    options.setErrorIfExists(true)
+    auto db = rocksdb.openWith(path, options)
+    db.putAt(b"k", cutoff, b"kept")
+    db.close()
+    options.setErrorIfExists(false)
+    bool unknown = false
+    try
+        rocksdb.openAndTrimHistory(path, options, ["default", "typo"], cutoff)
+    catch RuntimeError error
+        unknown = error.message != ""
+    end
+    assert unknown
+    auto reopened = rocksdb.openWith(path, options)
+    auto found = reopened.getAt(b"k", cutoff)
+    if found == null then throw RuntimeError "Missing original record" end
+    assert found.value == b"kept"
+    reopened.close()
+    options.close()
+    print("RocksDB recovery input and creation guards ok")
+end

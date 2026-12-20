@@ -1,0 +1,45 @@
+import rocksdb
+
+// Recover a separate stock ledger at revision 2. Only the checkpoint is trimmed.
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    string destination = path + "-recovery"
+    bytes cutoff = b"\x02\0\0\0\0\0\0\0"
+    bytes latest = b"\x03\0\0\0\0\0\0\0"
+    auto options = rocksdb.Options().parse(rocksdb.UINT64_TIMESTAMPS)
+    try
+        options.setCreateIfMissing(true)
+        options.setErrorIfExists(true)
+        auto source = rocksdb.openWith(path, options)
+        try
+            source.putAt(b"stock/2048", cutoff, b"18")
+            source.putAt(b"stock/2048", latest, b"81")
+            source.flush()
+            auto copy = source.checkpoint()
+            try
+                copy.save(destination)
+            finally
+                copy.close()
+            end
+
+            options.setErrorIfExists(false)
+            auto recovered, columns = rocksdb.openAndTrimHistory(destination, options, ["default"], cutoff)
+            try
+                auto original = source.getAt(b"stock/2048", latest)
+                auto restored = recovered.getAt(b"stock/2048", latest)
+                if original == null or restored == null then throw RuntimeError "Missing stock record" end
+                assert original.value == b"81" and original.timestamp == latest
+                assert restored.value == b"18" and restored.timestamp == cutoff
+                println("Stock checkpoint restored 18, original 81")
+            finally
+                columns[0].close()
+                recovered.close()
+            end
+        finally
+            source.close()
+        end
+    finally
+        options.close()
+    end
+end

@@ -623,6 +623,23 @@ duplicates, with separate found, errorMessage, value and timestamp fields.
 The optional snapshot also constrains visibility by sequence number. Supply
 one family per key or omit the entire family list. See `test/rocksdb_timestamps.xl`.
 
+### Recover a checkpoint at a timestamp
+
+`rocksdb.openAndTrimHistory(path, options, names, timestamp, familyOptions,
+syncWrite)` is experimental. **It permanently removes versions newer than the
+cutoff from the database at path.** Use a new checkpoint of a healthy database
+and keep the original until you have verified the result. A failed operation
+does not guarantee rollback. Do not open the target elsewhere during recovery.
+
+Supply every column family exactly once, including `default`. The optional
+array of options follows the same order, as do the returned handles. For the
+built-in `UINT64_TIMESTAMPS` comparator, pass exactly eight little-endian bytes.
+Ordinary column families keep their data. Recovery disables database and
+column family creation on a private options copy. The return value is a
+writable database and its column handles. Close the handles before the
+database. See [recover_stock.xl](examples/recover_stock.xl) for an example
+that restores a separate copy and checks both ledgers at the latest time.
+
 The 11.1.1 Windows package also exposes `SstFileManager`. Its
 `openColumnFamilies` associates the manager and its environment with the
 database. Set the size limit, compaction buffer, deletion rate and trash
