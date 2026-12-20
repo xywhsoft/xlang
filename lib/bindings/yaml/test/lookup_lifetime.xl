@@ -1,0 +1,43 @@
+import yaml
+
+func expired(yaml.Node node)
+    bool rejected = false
+    try
+        node.simpleValue("name")
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
+end
+
+func main(...)
+    auto doc = yaml.parse("? [a, b]\n: {name: \"east\\0北\"}\n")
+    auto query = yaml.parse("[a, b]")
+    auto root = doc.requireNode()
+    auto needle = query.requireNode()
+    auto key = root.keyFor(needle)
+    auto value = root.valueFor(needle)
+    if key == null or value == null then throw RuntimeError "Missing cross-document entry" end
+    auto copy = value.simpleScalar("name")
+    auto missing = yaml.parse("[a, x]").requireNode()
+    assert root.keyFor(missing) == null and root.valueFor(missing) == null
+    query.close()
+    assert key.compareYaml("[a, b]") and (value.simpleScalar("name") ?? "") == "east\0北"
+    bool rejected = false
+    try
+        root.valueFor(needle)
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
+    doc.replaceRoot("{name: next}")
+    expired(key)
+    expired(value)
+    expired(root)
+    auto next = doc.requireNode()
+    assert (next.simpleScalar("name") ?? "") == "next"
+    doc.close()
+    expired(next)
+    assert (copy ?? "") == "east\0北"
+    println("YAML lookup ownership ok")
+end

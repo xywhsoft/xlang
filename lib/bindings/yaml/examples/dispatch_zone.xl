@@ -1,0 +1,20 @@
+import yaml
+
+// A route is selected by a pair. The customer-facing label contains punctuation.
+func main(...)
+    auto routes = yaml.parse("? [east, cold]\n: {dock: 3, 'lane/name': refrigerated}\n? [east, dry]\n: {dock: 5}\n")
+    auto request = yaml.parse("[east, cold]")
+    try
+        auto route = routes.requireNode().valueFor(request.requireNode())
+        if route == null then throw ValueError "No dispatch route for this order" end
+        if (route.simpleScalar("lane/name") ?? "") != "refrigerated" then
+            throw ValueError "Route is missing cold storage"
+        end
+        string dock = route.simpleScalar("dock") ?? ""
+        if dock == "" then throw ValueError "Route is missing its dock" end
+        println("East cold orders use dock " + dock)
+    finally
+        request.close()
+        routes.close()
+    end
+end

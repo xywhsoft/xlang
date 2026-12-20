@@ -113,6 +113,8 @@ void xl_yaml_clear_metadata(void *document);
 void *xl_yaml_reference_name(struct fy_node *target, struct fy_node *base);
 void *xl_yaml_alias_path(struct fy_node *node);
 void *xl_yaml_copy_scalar(struct fy_node *node);
+int xl_yaml_lookup_scalar(struct fy_node *mapping, const char *key, size_t key_length,
+                          void **data, size_t *length);
 void *xl_yaml_node_tag(struct fy_node *node);
 void *xl_yaml_node_anchor(struct fy_node *node);
 

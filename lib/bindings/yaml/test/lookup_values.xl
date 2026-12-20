@@ -1,0 +1,42 @@
+import yaml
+
+func required(yaml.Node? node) as yaml.Node
+    if node == null then throw RuntimeError "Missing lookup result" end
+    return node
+end
+
+func main(...)
+    string input = "? [east, cold]\n: {dock: 3}\n'[east, cold]': literal\n? \n: omitted\n"
+    input += "empty: ''\nlist: []\nobject: {}\nitems: ['']\nlines: {item: ''}\n"
+    input += "\"a\\0β\": \"two\\0值\"\n"
+    auto document = yaml.parse(input)
+    auto mapping = document.requireNode()
+    auto key = required(mapping.keyFor("[east, cold]"))
+    assert key.kind() == yaml.SEQUENCE and key.count() == 2
+    auto route = required(mapping.valueFor("[east, cold]"))
+    assert (route.simpleScalar("dock") ?? "") == "3"
+    assert required(mapping.simpleValue("[east, cold]")).compareText("literal")
+    assert (mapping.simpleScalar("[east, cold]") ?? "") == "literal"
+    assert (mapping.simpleScalar("a\0β") ?? "") == "two\0值"
+    assert mapping.simpleScalar("a") == null
+    assert (mapping.simpleScalar("empty") ?? "missing") == ""
+    assert mapping.simpleScalar("object") == null and mapping.simpleScalar("items") == null
+    assert required(mapping.nullValue()).compareText("omitted")
+    assert mapping.valueFor("absent") == null and mapping.keyFor("absent") == null
+    assert mapping.simpleValue("missing") == null and route.nullValue() == null
+    assert required(mapping.simpleValue("list")).collectionEmpty()
+    assert required(mapping.simpleValue("object")).collectionEmpty()
+    assert not required(mapping.simpleValue("items")).collectionEmpty()
+    assert not required(mapping.simpleValue("lines")).collectionEmpty()
+    auto scalar = required(mapping.simpleValue("empty"))
+    assert scalar.simpleScalar("a") == null and scalar.simpleValue("b") == null
+    bool rejected = false
+    try
+        scalar.collectionEmpty()
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+    document.close()
+    println("YAML direct lookups ok")
+end

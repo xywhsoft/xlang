@@ -140,6 +140,19 @@ doc.close()
 `style`、`tag`、`anchor` 和 `aliasPath` 读取节点元数据。
 `setTag` 和 `setAnchor` 设置元数据，`resolve` 展开别名和合并键。
 
+## 读取复合键和文本键
+
+[冷链分拣](examples/dispatch_zone.xl) 用订单中的地区和温层组成查询键。通过
+`valueFor` 选中路线，再用 `simpleScalar("lane/name")` 读取含斜线的字段。预期输出
+`East cold orders use dock 3`。
+
+- `valueFor` 和 `keyFor` 接受 YAML 表达式或另一个文档中的节点，分别返回目标映射中的值和键。
+  查询文档可以随后关闭，返回节点仍依赖目标文档。目标树结构发生变化后需要重新查询。
+- `simpleValue` 按字面文本匹配键。`simpleScalar` 复制标量并保留零字节，返回值可在关闭文档后使用。
+  没有匹配或值为集合时返回 null，空字符串保留原值。需要索引和完整键值对时可用 `lookupSimple`。
+- `nullValue()` 查询 YAML 的空键。`collectionEmpty()` 只检查当前映射或序列是否有元素，
+  包含空字符串的单项序列仍有一个元素。对标量调用会抛出 `ValueError`。
+
 ## 自定义配置比较
 
 运行 [请求头配置核对](examples/check_headers.xl)。这个例子只比较两项事先约定忽略大小写的

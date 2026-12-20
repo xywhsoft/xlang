@@ -492,6 +492,23 @@ void *xl_yaml_copy_scalar(struct fy_node *node)
     return scalar ? copy_bytes(scalar, length) : NULL;
 }
 
+int xl_yaml_lookup_scalar(struct fy_node *mapping, const char *key, size_t key_length,
+                          void **data, size_t *length)
+{
+    size_t size = 0;
+    *data = NULL;
+    *length = 0;
+    if (!mapping || !key || key_length == SIZE_MAX) return -1;
+    const char *text = fy_node_mapping_lookup_scalar_by_simple_key(mapping, &size, key, key_length);
+    if (!text) return 0;
+    if (size == SIZE_MAX) return -1;
+    void *copy = copy_bytes(text, size);
+    if (!copy) return -1;
+    *data = copy;
+    *length = size;
+    return 1;
+}
+
 void *xl_yaml_emit(void *handle)
 {
     XlYamlDocument *document = handle;

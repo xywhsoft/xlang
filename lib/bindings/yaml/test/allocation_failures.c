@@ -225,6 +225,26 @@ static int tree_order(int side, void *a, void *b, int i, int j, void *user)
     return !fy_node_compare(a, b);
 }
 
+static void check_lookup_copy_fault(void)
+{
+    const char input[] = "{sample: \"a\\0b\", object: {}}";
+    void *doc = xl_yaml_open(input, sizeof(input) - 1);
+    struct fy_node *root = xl_yaml_node(doc, "", 0);
+    void *data = root;
+    size_t size = 9;
+    assert(root);
+    fail_allocation = call_count + 1;
+    assert(xl_yaml_lookup_scalar(root, "sample", 6, &data, &size) == -1);
+    assert(!data && !size);
+    fail_allocation = 0;
+    assert(xl_yaml_lookup_scalar(root, "object", 6, &data, &size) == 0);
+    assert(!data && !size);
+    assert(xl_yaml_lookup_scalar(root, "sample", 6, &data, &size) == 1);
+    xl_yaml_close(doc);
+    assert(data && size == 3 && !memcmp(data, "a\0b", 3));
+    xl_yaml_free(data);
+}
+
 static void check_compare_faults(void)
 {
     const char input[] = "{jobs: [{id: worker, retries: 2}], count: 1}";
@@ -816,6 +836,7 @@ int main(void)
     check_copy_faults();
     check_sort_faults();
     check_compare_faults();
+    check_lookup_copy_fault();
     puts("YAML binding allocation failures ok");
     return 0;
 }

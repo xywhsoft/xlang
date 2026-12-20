@@ -65,6 +65,15 @@ extern "xly_node_get_relative_reference" @header("yaml_tree_abi.h") @no_raise fu
 extern "fy_node_sequence_get_by_index" @header("yaml_tree_abi.h") @no_raise func _sequenceAt(_NativeNode node, c_int index) as _NativeNode?
 extern "fy_node_mapping_get_by_index" @header("yaml_tree_abi.h") @no_raise func _mappingAt(_NativeNode node, c_int index) as _NativePair?
 extern "fy_node_mapping_get_pair_index" @header("yaml_tree_abi.h") @no_raise @c_const(1) func _pairIndex(_NativeNode node, _NativePair pair) as c_int
+extern "fy_node_sequence_is_empty" @header("yaml_tree_abi.h") @no_raise func _sequenceEmpty(_NativeNode node) as bool
+extern "fy_node_mapping_is_empty" @header("yaml_tree_abi.h") @no_raise func _mappingEmpty(_NativeNode node) as bool
+extern "fy_node_mapping_lookup_value_by_string" @header("yaml_tree_abi.h") @no_raise func _valueByString(_NativeNode node, string key, c_size length) as _NativeNode?
+extern "fy_node_mapping_lookup_key_by_string" @header("yaml_tree_abi.h") @no_raise func _keyByString(_NativeNode node, string key, c_size length) as _NativeNode?
+extern "fy_node_mapping_lookup_value_by_key" @header("yaml_tree_abi.h") @no_raise func _valueByKey(_NativeNode node, _NativeNode key) as _NativeNode?
+extern "fy_node_mapping_lookup_key_by_key" @header("yaml_tree_abi.h") @no_raise func _keyByKey(_NativeNode node, _NativeNode key) as _NativeNode?
+extern "fy_node_mapping_lookup_value_by_simple_key" @header("yaml_tree_abi.h") @no_raise func _valueBySimple(_NativeNode node, string key, c_size length) as _NativeNode?
+extern "fy_node_mapping_lookup_value_by_null_key" @header("yaml_tree_abi.h") @no_raise func _valueByNull(_NativeNode node) as _NativeNode?
+extern "xl_yaml_lookup_scalar" @header("yaml_tree_abi.h") @no_raise @c_outputs(-1,3,4) func _lookupScalar(_NativeNode node, string key, c_size length) as (c_int,point,c_size)
 extern "fy_node_mapping_lookup_pair_by_string" @header("yaml_tree_abi.h") @no_raise func _lookupPair(_NativeNode node, string key, c_size length) as _NativePair?
 extern "fy_node_mapping_lookup_pair_by_simple_key" @header("yaml_tree_abi.h") @no_raise func _lookupSimple(_NativeNode node, string key, c_size length) as _NativePair?
 extern "fy_node_mapping_lookup_pair_by_null_key" @header("yaml_tree_abi.h") @no_raise func _lookupNull(_NativeNode node) as _NativePair?
@@ -444,6 +453,47 @@ export class Node
 
     func pairAt(int index) as MappingEntry?
         return self.found(_mappingAt(self.checked(), signedIndex(index)))
+    end
+
+    // Only count immediate items. A sequence containing one null is nonempty.
+    func collectionEmpty() as bool
+        auto node = self.checked()
+        if _kind(node) == SEQUENCE then return _sequenceEmpty(node) end
+        if _kind(node) == MAPPING then return _mappingEmpty(node) end
+        throw ValueError "Expected a YAML mapping or sequence"
+    end
+
+    // A string expression can name a compound key. The returned nodes always
+    // belong to this mapping, including when the search key comes from elsewhere.
+    func keyFor(string expression) as Node?
+        return Node._borrow(self.owner, _keyByString(self.checked(), expression, c_size(string.byteLen(expression))))
+    end
+
+    func valueFor(string expression) as Node?
+        return Node._borrow(self.owner, _valueByString(self.checked(), expression, c_size(string.byteLen(expression))))
+    end
+
+    func keyFor(Node key) as Node?
+        return Node._borrow(self.owner, _keyByKey(self.checked(), key.checked()))
+    end
+
+    func valueFor(Node key) as Node?
+        return Node._borrow(self.owner, _valueByKey(self.checked(), key.checked()))
+    end
+
+    func simpleValue(string key) as Node?
+        return Node._borrow(self.owner, _valueBySimple(self.checked(), key, c_size(string.byteLen(key))))
+    end
+
+    func nullValue() as Node?
+        return Node._borrow(self.owner, _valueByNull(self.checked()))
+    end
+
+    func simpleScalar(string key) as cstring?
+        auto status, data, length = _lookupScalar(self.checked(), key, c_size(string.byteLen(key)))
+        if status < 0 then throw RuntimeError "Unable to copy YAML mapping scalar" end
+        if status == 0 then return null end
+        return cstring.take(data, int(length), _free)
     end
 
     func lookup(string key) as MappingEntry?
