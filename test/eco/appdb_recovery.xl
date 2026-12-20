@@ -1,0 +1,60 @@
+// Run only through tools/check_appdb_recovery.py, in a fresh application data tree.
+import appdb
+
+func hold(string phase)
+    assert file.writeTextAtomic("ready", phase)
+    time.sleep(180000)
+    throw RuntimeError "Recovery harness did not interrupt child"
+end
+
+func checkDurable(appdb.Database db)
+    assert db.version() == 1
+    assert (db.readSave("slot") ?? b"") == b"committed"
+    assert db.query("SELECT value FROM scores")[0]["value"] == 2
+    assert db.query("PRAGMA integrity_check")[0]["integrity_check"] == "ok"
+end
+
+func main(...) as int
+    string name = os.env("XL_TEST_APPDB_NAME")
+    string phase = os.env("XL_TEST_APPDB_PHASE")
+    assert string.startsWith(name, "appdb-test-")
+    assert phase == "transaction" or phase == "restore" or phase == "reopen"
+    if phase == "transaction" then assert not file.exists(appdb.pathFor(name)) end
+    auto db = appdb.open(name)
+    try
+        if phase == "transaction"
+            db.migrate(["CREATE TABLE scores(value INTEGER); INSERT INTO scores VALUES(1)"])
+            db.writeSave("slot", b"backup")
+            auto large = Buffer()
+            assert large.resize(4194304, 90)
+            db.writeSave("world", large.toBytes())
+            assert db.backup("baseline") > 256
+            db.transaction(func(appdb.Database tx)
+                tx.writeSave("slot", b"committed")
+                tx.execute("UPDATE scores SET value=2")
+            end)
+            db.transaction(func(appdb.Database tx)
+                tx.execute("UPDATE scores SET value=3")
+                tx.writeSave("slot", b"uncommitted")
+                tx.execute("UPDATE appdb_saves SET payload=zeroblob(4194304) WHERE slot='world'")
+                hold("transaction")
+            end)
+        elseif phase == "restore"
+            checkDurable(db)
+            db.restore("baseline", func(int copied, int total) as bool
+                if copied >= 256 and copied < total then hold("restore") end
+                return true
+            end)
+        else
+            checkDurable(db)
+            assert db.restore("baseline") > 256
+            assert (db.readSave("slot") ?? b"") == b"backup"
+            assert db.query("SELECT value FROM scores")[0]["value"] == 1
+            assert db.query("PRAGMA integrity_check")[0]["integrity_check"] == "ok"
+            println("APPDB_RECOVERY_OK")
+        end
+    finally
+        db.close()
+    end
+    return 0
+end
