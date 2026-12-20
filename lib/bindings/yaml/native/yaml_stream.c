@@ -378,11 +378,18 @@ static bool next_inside_node(XlYamlReader *reader)
 XL_YAML_API void *xl_yaml_take_subtree(XlYamlReader *reader)
 {
     if (!at_node_start(reader) || !retain_input(reader)) return NULL;
-    struct fy_document_builder *builder = reader_builder(reader);
-    if (!builder) return NULL;
-    /* The builder retains the active directives. Single mode finishes at
-     * the root node, without a synthetic document end or a parser reset. */
-    if (fy_document_builder_set_in_document(builder, fy_parser_get_document_state(reader->parser), true))
+    if (!reader->builder) {
+        reader->builder = fy_document_builder_create_on_parser(reader->parser);
+        if (!reader->builder) {
+            reader->input_error = "Unable to allocate YAML subtree builder";
+            return NULL;
+        }
+    }
+    struct fy_document_builder *builder = reader->builder;
+    /* create_on_parser enters single-document mode when the parser already
+     * has a document state. Reused builders must be positioned again. */
+    if (!fy_document_builder_is_in_document(builder) &&
+        fy_document_builder_set_in_document(builder, fy_parser_get_document_state(reader->parser), true))
         goto fail;
     for (;;) {
         if (fy_document_builder_process_event(builder, reader->event) < 0) goto fail;
@@ -457,6 +464,27 @@ XL_YAML_API void *xl_yaml_builder_load(XlYamlReader *reader)
         tree = fy_document_builder_load_document(builder, reader->parser);
     }
     return receive_document(reader, tree);
+}
+
+XL_YAML_API void *xl_yaml_reader_built_document(XlYamlReader *reader)
+{
+    if (!reader || reader->busy || reader->cursor || reader->builder ||
+        xl_yaml_reader_failed(reader) || !retain_input(reader)) return NULL;
+    return receive_document(reader, fy_parse_load_document_with_builder(reader->parser));
+}
+
+XL_YAML_API int xl_yaml_builder_can_preview(XlYamlReader *reader)
+{
+    return reader && !reader->busy && reader->event && !xl_yaml_reader_failed(reader) &&
+        fy_document_builder_get_document(reader->builder) &&
+        fy_event_get_type(reader->event) != FYET_DOCUMENT_START;
+}
+
+XL_YAML_API void *xl_yaml_builder_preview(XlYamlReader *reader)
+{
+    if (!reader || reader->busy || reader->cursor || !reader->builder ||
+        xl_yaml_reader_failed(reader) || !retain_input(reader)) return NULL;
+    return xl_yaml_snapshot_builder(reader->builder, reader->source_bank);
 }
 
 XL_YAML_API int xl_yaml_builder_skip(XlYamlReader *reader)

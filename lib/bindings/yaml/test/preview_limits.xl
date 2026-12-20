@@ -1,0 +1,40 @@
+import yaml
+
+func main(...)
+    auto reader = yaml.Reader("---\n[one, two]\n---\n42\n", yaml.PARSE_PREFER_RECURSIVE)
+    auto first = reader.nextBuiltDocument()
+    bool mixed = false
+    try
+        reader.nextDocument()
+    catch ValueError err
+        mixed = true
+    end
+    assert mixed
+    auto second = reader.nextBuiltDocument()
+    assert reader.nextBuiltDocument() == null and reader.nextBuiltDocument() == null
+    reader.reset("---\n[one, two]\n---\n42\n")
+    for i in range(4)
+        assert reader.stepDocument() != null
+    end
+    auto head = reader.previewDocument()
+    reader.skipDocument()
+    assert reader.previewDocument() == null
+    auto tail = reader.finishDocument()
+    reader.reset("key: [broken")
+    bool failed = false
+    try
+        reader.nextBuiltDocument()
+    catch ValueError err
+        failed = true
+    end
+    assert failed
+    reader.reset("ok")
+    auto recovered = reader.nextBuiltDocument()
+    reader.close()
+    assert first != null and (first.scalar("/1") ?? "") == "two"
+    assert second != null and (second.scalar("") ?? "") == "42"
+    assert head != null and (head.scalar("/0") ?? "") == "one" and head.scalar("/1") == null
+    assert tail != null and (tail.scalar("") ?? "") == "42"
+    assert recovered != null and (recovered.scalar("") ?? "") == "ok"
+    println("YAML builder modes ok")
+end

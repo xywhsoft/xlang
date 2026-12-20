@@ -53,7 +53,7 @@ def main():
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--jobs', type=int, default=4)
     parser.add_argument('--runtime-include', type=Path, help='xlang SDK include root for the callback owner ABI')
-    parser.add_argument('--package-version', default='2.26.0')
+    parser.add_argument('--package-version', default='2.27.0')
     args = parser.parse_args()
     host = platform.system()
     if host not in ('Windows', 'Linux') or platform.machine().lower() not in ('x86_64', 'amd64'):
@@ -88,9 +88,12 @@ def main():
         exports = work / 'yaml.def'
         exports.write_text('EXPORTS\n' + '\n'.join(sorted(direct)) + '\n', encoding='ascii')
         options.append(exports)
+    private_headers = [arg for part in ('lib', 'util', 'xxhash', 'thread', 'allocator', 'blake3')
+                       for arg in ('-isystem', source / 'src' / part)]
     run('gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared', *options,
         '-isystem', source / 'include', '-isystem', sdk, BINDING / 'native/yaml_binding.c',
         BINDING / 'native/yaml_stream.c', BINDING / 'native/yaml_path.c',
+        *private_headers, '-isystem', objects, BINDING / 'native/yaml_preview.c',
         objects / 'libfyaml_static.a', '-lm', '-o', output)
 
     destination.mkdir(parents=True)
@@ -99,13 +102,14 @@ def main():
     public_headers = destination / 'include/libfyaml'
     public_headers.mkdir()
     for header in ('libfyaml-core.h', 'libfyaml-path-exec.h', 'libfyaml-util.h', 'libfyaml-dociter.h',
-                   'libfyaml-composer.h', 'libfyaml-vlsize.h', 'libfyaml-allocator.h'):
+                   'libfyaml-composer.h', 'libfyaml-vlsize.h', 'libfyaml-allocator.h', 'libfyaml-docbuild.h'):
         shutil.copy2(source / 'include/libfyaml' / header, public_headers)
     shutil.copytree(BINDING / 'examples', destination / 'examples')
     tests = ['test/boundaries.xl', 'test/stream.xl', 'test/edit.xl', 'test/metadata.xl',
              'test/io_lifetime.xl', 'test/io_failures.xl', 'test/tree.xl', 'test/pointers.xl',
              'test/ypath.xl', 'test/tree_lifetime.xl', 'test/copy_merge.xl', 'test/sort.xl',
              'test/cursor.xl', 'test/reset.xl', 'test/documents.xl', 'test/walk.xl', 'test/replay.xl',
+             'test/preview.xl', 'test/preview_limits.xl',
              'test/builder.xl', 'test/builder_reset.xl', 'test/diagnostics.xl', 'test/report.xl',
              'test/compose.xl', 'test/compose_lifetime.xl', 'test/compose_alias.xl',
              'test/subtree.xl', 'test/subtree_errors.xl', 'test/lookahead.xl', 'test/lookahead_errors.xl',

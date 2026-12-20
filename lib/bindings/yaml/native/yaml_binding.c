@@ -1131,31 +1131,41 @@ static int set_copied_root(struct fy_document *dest, struct fy_node *root)
     return -1;
 }
 
-XL_YAML_API void *xl_yaml_clone(void *handle, struct fy_node *root)
+static void *copy_document(struct fy_document *tree, XlYamlDocument *bank, struct fy_node *root)
 {
-    XlYamlDocument *source = handle;
-    if (!xl_yaml_valid(source) || (root && fy_node_document(root) != source->document)) return NULL;
     XlYamlDocument *copy = calloc(1, sizeof(*copy));
     if (!copy) return NULL;
-    if (share_sources(copy, source)) goto fail;
+    if (bank && share_sources(copy, bank)) goto fail;
     copy->diag = fy_diag_create(NULL);
     if (!copy->diag) goto fail;
     fy_diag_set_collect_errors(copy->diag, true);
-    struct fy_parse_cfg cfg = *fy_document_get_cfg(source->document);
+    struct fy_parse_cfg cfg = *fy_document_get_cfg(tree);
     cfg.diag = copy->diag;
     copy->document = fy_document_create(&cfg);
     if (!copy->document) goto fail;
-    struct fy_document_state *state = fy_document_state_copy(fy_document_get_document_state(source->document));
+    struct fy_document_state *state = fy_document_state_copy(fy_document_get_document_state(tree));
     if (!state) goto fail;
     int rc = fy_document_set_document_state(copy->document, state);
     fy_document_state_unref(state);
     if (rc) goto fail;
-    if (!root) root = fy_document_root(source->document);
+    if (!root) root = fy_document_root(tree);
     if (root && set_copied_root(copy->document, root)) goto fail;
     return copy;
 fail:
     xl_yaml_close(copy);
     return NULL;
+}
+
+XL_YAML_API void *xl_yaml_clone(void *handle, struct fy_node *root)
+{
+    XlYamlDocument *source = handle;
+    if (!xl_yaml_valid(source) || (root && fy_node_document(root) != source->document)) return NULL;
+    return copy_document(source->document, source, root);
+}
+
+void *xl_yaml_copy_preview(struct fy_document *tree, void *bank)
+{
+    return copy_document(tree, bank, NULL);
 }
 
 static void commit_copy(XlYamlDocument *target, XlYamlDocument *copy)

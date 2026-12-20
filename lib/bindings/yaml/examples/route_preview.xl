@@ -1,0 +1,28 @@
+import yaml
+
+// Check the routing field before constructing the remaining order lines.
+func main(...)
+    auto reader = yaml.Reader("---\nsite: west\nitems: [tea, rice]\n---\nsite: east\nitems: [milk, bread]\n")
+    try
+        while true
+            auto event = reader.stepDocument()
+            if event == null then break end
+            if event.kind != yaml.EVENT_SCALAR then continue end
+            auto header = reader.previewDocument()
+            if header == null then continue end
+            auto site = header.scalar("/site")
+            header.close()
+            if site == null then continue end
+            if site != "east" then
+                reader.skipDocument()
+                continue
+            end
+            auto order = reader.finishDocument()
+            if order == null then throw RuntimeError "Expected the selected order" end
+            println(site + " ships " + (order.scalar("/items/0") ?? "") + " and " + (order.scalar("/items/1") ?? ""))
+            order.close()
+        end
+    finally
+        reader.close()
+    end
+end

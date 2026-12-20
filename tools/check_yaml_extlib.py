@@ -95,7 +95,7 @@ def check_bindings(package, manifest, binary, source_root, windows, work, env):
     header = (package / 'include/libfyaml/libfyaml-path-exec.h').read_text(encoding='utf-8')
     declared = set(re.findall(r'^(fy_path_\w+)\([^;]*?\)\s*FY_EXPORT;', header, re.M))
     native = '\n'.join((source_root / f'native/{unit}.c').read_text(encoding='utf-8')
-                       for unit in ('yaml_binding', 'yaml_path', 'yaml_stream'))
+                       for unit in ('yaml_binding', 'yaml_path', 'yaml_stream', 'yaml_preview'))
     called = set(re.findall(r'\b(fy_path_\w+)\(', native))
     if len(declared) != 13 or declared != called:
         raise ValueError(f'YPath function inventory mismatch: {sorted(declared ^ called)}')
@@ -116,6 +116,11 @@ def check_bindings(package, manifest, binary, source_root, windows, work, env):
     size_calls = set(re.findall(r'\b(fy_\w+)\(', size_source))
     if len(size_names) != 18 or size_names != size_calls:
         raise ValueError(f'Variable-length size API mismatch: {sorted(size_names ^ size_calls)}')
+    builders = (package / 'include/libfyaml/libfyaml-docbuild.h').read_text(encoding='utf-8')
+    builder_names = set(re.findall(r'^(fy_\w+)\(', builders, re.M))
+    builder_calls = set(re.findall(r'\b(fy_(?:document_builder_\w+|parse_load_document_with_builder))\(', native))
+    if len(builder_names) != 15 or builder_names != builder_calls:
+        raise ValueError(f'Document builder API mismatch: {sorted(builder_names ^ builder_calls)}')
     allocators = (package / 'include/libfyaml/libfyaml-allocator.h').read_text(encoding='utf-8')
     allocator_names = set(re.findall(r'^(fy_\w+)\(', allocators, re.M))
     arena_source = (source_root / 'native/yaml_arena.inc').read_text(encoding='utf-8')
@@ -123,7 +128,8 @@ def check_bindings(package, manifest, binary, source_root, windows, work, env):
     # Neither the fixed linear arena nor its deduplicating child supports individual frees.
     if len(allocator_names) != 23 or allocator_names ^ allocator_calls != {'fy_allocator_free'}:
         raise ValueError(f'Allocator API mismatch: {sorted(allocator_names ^ allocator_calls)}')
-    return {'allocator_header_calls': sorted(allocator_calls),
+    return {'builder_header_calls': sorted(builder_calls),
+            'allocator_header_calls': sorted(allocator_calls),
             'size_header_calls': sorted(size_names), 'composer_header_calls': sorted(path_names), 'dociter_header_calls': sorted(iterator_names), 'case': 'bindings', 'direct': sorted(direct), 'inline': inline,
             'bridge_imports': len(bridge), 'callback_casts': casts, 'path_header_calls': sorted(declared)}
 
@@ -163,6 +169,8 @@ def main():
                 'test/cursor.xl': 'YAML token cursors ok', 'test/reset.xl': 'YAML parser reuse ok',
                 'test/documents.xl': 'YAML multi-document reader ok', 'test/walk.xl': 'YAML node traversal ok',
                 'test/replay.xl': 'YAML event replay ok', 'test/builder.xl': 'YAML document builder ok',
+                'test/preview.xl': 'YAML builder preview ok',
+                'test/preview_limits.xl': 'YAML builder modes ok',
                 'test/builder_reset.xl': 'YAML builder recovery ok',
                 'test/diagnostics.xl': 'YAML diagnostic snapshots ok', 'test/report.xl': 'YAML diagnostic output ok',
                 'test/write_comments.xl': 'YAML annotated template ok',
@@ -208,6 +216,7 @@ def main():
              ('examples/manifests.xl', 'api app:2\napi metrics:1\nworker jobs:3\n2 services, 3 images'),
              ('examples/validate_stock.xl', 'YAML stock validation ok'),
              ('examples/lint_port.xl', 'service.yml:2:7: error: Expected port 1 to 65535\nport: 70000\n      ^~~~~'),
+             ('examples/route_preview.xl', 'east ships milk and bread'),
              ('examples/scan_batch.xl', '3 scans accepted, 2 repeats'),
              ('examples/pick_batch.xl', '2 pick tickets packed'),
              ('examples/record_log.xl', 'Order 71 sent to 苏州'),
@@ -237,6 +246,7 @@ def main():
         headers = upstream / f"libfyaml-{manifest['native']['version']}/include"
         inputs += [archive, source_root / 'native/yaml_binding.c', source_root / 'native/yaml_stream.c',
                    source_root / 'native/yaml_binding.h', source_root / 'native/yaml_cursor.inc',
+                   source_root / 'native/yaml_preview.c',
                    source_root / 'native/yaml_arena.inc',
                    source_root / 'native/yaml_size.inc',
                    source_root / 'native/yaml_compose.inc', source_root / 'include/yaml_compose_abi.h',
@@ -244,8 +254,10 @@ def main():
                    source_root / 'include/yaml_io_abi.h', source_root / 'test/allocation_failures.c',
                    source_root / 'include/yaml_tree_abi.h', source_root / 'native/yaml_path.c',
                    cli.parent / 'include/__xl_runtime/xrt_decl.h']
+        inputs += [headers.parent / 'src/lib/fy-docbuilder.h', headers.parent / 'src/lib/fy-doc.h',
+                   archive.parent / 'config.h']
         for header in ('libfyaml-core.h', 'libfyaml-util.h', 'libfyaml-path-exec.h', 'libfyaml-dociter.h',
-                       'libfyaml-composer.h', 'libfyaml-vlsize.h', 'libfyaml-allocator.h'):
+                       'libfyaml-composer.h', 'libfyaml-vlsize.h', 'libfyaml-allocator.h', 'libfyaml-docbuild.h'):
             sdk_header = headers / 'libfyaml' / header
             if sha256(sdk_header) != sha256(package / 'include/libfyaml' / header):
                 raise ValueError(f'Modified public header {header}')
@@ -292,9 +304,12 @@ def main():
             constants = check_constants(package, headers, work, common, compiler_env)
             results.append({'case': 'yaml_constants.c', 'verified_constants': constants})
             objects = []
-            for unit in ('yaml_binding', 'yaml_stream', 'yaml_path'):
+            private_headers = [arg for part in ('lib', 'util', 'xxhash', 'thread', 'allocator', 'blake3')
+                               for arg in ('-isystem', headers.parent / 'src' / part)]
+            for unit in ('yaml_binding', 'yaml_stream', 'yaml_path', 'yaml_preview'):
                 bridge = work / f'{unit}-alloc.o'
-                run([*common, '-isystem', headers, '-Dmalloc=xl_yaml_test_malloc',
+                run([*common, '-isystem', headers, *private_headers, '-isystem', archive.parent,
+                     '-Dmalloc=xl_yaml_test_malloc',
                      '-Dcalloc=xl_yaml_test_calloc', '-c', source_root / 'native' / f'{unit}.c',
                      '-o', bridge], work, compiler_env)
                 objects.append(bridge)

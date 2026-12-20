@@ -391,6 +391,47 @@ static void check_subtree(void)
     xl_yaml_close(last);
 }
 
+static void check_builder_preview(void)
+{
+    const char input[] = "--- {site: east, products: [tea, rice]}\n--- other\n";
+    for (int stop = 1; stop < 20; ++stop) {
+        struct XlYamlReader *reader = xl_yaml_reader_open(input, sizeof(input) - 1, 0);
+        assert(reader && !xl_yaml_builder_can_preview(reader));
+        for (int i = 0; i < stop; ++i) assert(xl_yaml_builder_step(reader));
+        int ready = xl_yaml_builder_state(reader) == 3;
+        if (stop <= 2) {
+            assert(!xl_yaml_builder_can_preview(reader));
+            assert(!xl_yaml_builder_preview(reader));
+            xl_yaml_reader_close(reader);
+            continue;
+        }
+        assert(xl_yaml_builder_can_preview(reader));
+        void *copy = xl_yaml_builder_preview(reader);
+        assert(copy);
+        /* Exercise the two bridge allocations after the input has been retained.
+         * Failed previews must restore the stack for another copy or teardown. */
+        for (int i = 1; i <= 2; ++i) {
+            fail_allocation = call_count + i;
+            assert(!xl_yaml_builder_preview(reader));
+            fail_allocation = 0;
+            assert(!xl_yaml_reader_failed(reader));
+        }
+        void *again = xl_yaml_builder_preview(reader);
+        assert(again);
+        xl_yaml_reader_close(reader);
+        char *a = xl_yaml_emit(copy);
+        char *b = xl_yaml_emit(again);
+        assert(a && b && !strcmp(a, b));
+        if (stop >= 5) assert(strstr(a, "east"));
+        xl_yaml_free(a);
+        xl_yaml_free(b);
+        xl_yaml_close(copy);
+        xl_yaml_close(again);
+        if (ready) return;
+    }
+    assert(0 && "missing document end");
+}
+
 static void check_builder(void)
 {
     const char input[] = "--- {first: [alpha, {inner: right}]}\n--- {second: beta}\n";
@@ -1046,6 +1087,7 @@ int main(void)
     check_callbacks();
     check_cursor();
     check_documents();
+    check_builder_preview();
     check_builder();
     check_subtree();
     check_composition();

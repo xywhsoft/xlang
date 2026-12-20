@@ -129,16 +129,18 @@ export class Document
         if self.handle == null then throw RuntimeError "Unable to convert YPath expression to YAML" end
     end
 
-    private create(Reader reader, bool subtree)
-        if subtree then
+    private create(Reader reader, bool subtree, bool preview)
+        if preview then
+            self.handle = reader._previewTree()
+        elseif subtree then
             self.handle = reader._takeSubtree()
         else
             self.handle = reader._takeTree()
         end
     end
 
-    static func _read(Reader reader, bool subtree=false) as Document?
-        auto result = Document(reader, subtree)
+    static func _read(Reader reader, bool subtree=false, bool preview=false) as Document?
+        auto result = Document(reader, subtree, preview)
         if result.handle == null then return null end
         return result
     end

@@ -1,0 +1,40 @@
+import yaml
+
+func main(...)
+    auto reader = yaml.Reader("---\nsite: east\nrows: [a, b]\n...\n---\nwest\n")
+    assert reader.previewDocument() == null
+    for i in range(2)
+        assert reader.stepDocument() != null
+        assert reader.previewDocument() == null
+    end
+    for i in range(3)
+        assert reader.stepDocument() != null
+    end
+    auto partial = reader.previewDocument()
+    if partial == null then throw RuntimeError "missing preview" end
+    assert (partial.scalar("/site") ?? "") == "east" and partial.scalar("/rows/0") == null
+    for i in range(3)
+        assert reader.stepDocument() != null
+    end
+    auto nested = reader.previewDocument()
+    if nested == null then throw RuntimeError "missing nested preview" end
+    assert nested.scalar("/rows") == null
+    while not reader.documentReady()
+        assert reader.stepDocument() != null
+    end
+    auto full = reader.previewDocument()
+    if full == null then throw RuntimeError "missing complete preview" end
+    assert (full.scalar("/rows/1") ?? "") == "b"
+    auto taken = reader.takeDocument()
+    assert reader.previewDocument() == null and (taken.scalar("/rows/0") ?? "") == "a"
+    auto last = reader.finishDocument()
+    reader.close()
+    assert last != null and (last.scalar("") ?? "") == "west"
+    assert (partial.scalar("/site") ?? "") == "east" and partial.scalar("/rows/0") == null
+    assert (nested.scalar("/site") ?? "") == "east" and (full.scalar("/rows/0") ?? "") == "a"
+    partial.close()
+    nested.close()
+    full.close()
+    taken.close()
+    println("YAML builder preview ok")
+end

@@ -5,6 +5,9 @@ extern "xl_yaml_reader_failed" @no_raise func _readerFailed(point reader) as c_i
 extern "xl_yaml_reader_error" @no_raise func _readerError(point reader) as string
 extern "xl_yaml_reader_error_line" @no_raise func _readerErrorLine(point reader) as c_int
 extern "xl_yaml_reader_error_column" @no_raise func _readerErrorColumn(point reader) as c_int
+extern "xl_yaml_reader_built_document" @no_raise func _readerBuiltDocument(point reader) as point
+extern "xl_yaml_builder_preview" @no_raise func _builderPreview(point reader) as point
+extern "xl_yaml_builder_can_preview" @no_raise func _builderCanPreview(point reader) as c_int
 extern "xl_yaml_builder_step" @no_raise func _builderStep(point reader) as point
 extern "xl_yaml_builder_load" @no_raise func _builderLoad(point reader) as point
 extern "xl_yaml_builder_skip" @no_raise func _builderSkip(point reader) as c_int
@@ -436,6 +439,38 @@ export class Reader
         return result
     end
 
+    // Force the parser's built-in document builder, even in prefer-recursive mode.
+    func nextBuiltDocument() as Document?
+        point reader = self.checked(7)
+        if self.finished then return null end
+        self.checkError(reader)
+        auto result = Document._read(self)
+        if result == null then
+            self.checkError(reader)
+            self.finished = true
+        end
+        return result
+    end
+
+    // The copy includes only children already attached to the root.
+    func previewDocument() as Document?
+        point reader = self.available()
+        if self.mode == 0 then return null end
+        reader = self.checked(5)
+        self.checkError(reader)
+        if _builderCanPreview(reader) == 0 then return null end
+        auto result = Document._read(self, false, true)
+        if result == null then
+            self.checkError(reader)
+            throw RuntimeError "Unable to copy the YAML preview"
+        end
+        return result
+    end
+
+    func _previewTree() as point
+        return _builderPreview(self.checked(5))
+    end
+
     // Incremental reads stop at document boundaries until the caller takes or skips the tree.
     func buildingDocument() as bool
         return _builderState(self.available()) == 2
@@ -489,6 +524,10 @@ export class Reader
     end
 
     func _takeTree() as point
+        if self.mode == 7 then
+            if self.finished then return null end
+            return _readerBuiltDocument(self.checked(7))
+        end
         if self.mode == 5 then
             if self.finished then return null end
             return _builderLoad(self.checked(5))
