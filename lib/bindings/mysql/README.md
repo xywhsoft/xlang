@@ -2,6 +2,14 @@
 
 使用 [MariaDB Connector/C](https://mariadb.com/docs/connectors/mariadb-connector-c) 连接 MySQL。连接默认使用 `utf8mb4`。一个连接同一时刻只允许一个调用。首次打开连接时，绑定会串行初始化 Connector/C。
 
+## 批次结束后重置连接
+
+[清空发货批次](examples/dispatch_session.xl)设置本批配送区域，读取后重置当前连接，再确认下一批看不到之前的会话变量。范例只使用当前会话，不需要建表。应使用独立测试连接，重置会结束未提交事务并丢弃临时表等会话状态。
+
+- `Connection.resetConnection()` 成功返回 true，服务器拒绝时返回 false，可读 `errorCode()` 和 `errorMessage()`。先关闭活动行流和所有预处理语句，保留它们调用会抛出 `RuntimeError`。重置后，使用前重新设置应用依赖的会话变量。
+- `Connection.serverStatistics()` 复制服务器返回的原始统计行。命令失败会抛出异常。统计项和格式随服务器版本而异。
+- `AsyncConnection.resetConnection()` 和 `requestStatistics()` 通过现有等待或事件循环接口完成。首先取走之前的结果，读取完所有结果组，并在重置前关闭所有已准备的语句。完成后检查 `errorCode()`。统计命令开始时清空上次结果，成功后 `lastStatistics()` 返回快照，其他命令不会覆盖它。尚未请求、请求未完成或请求失败时返回 `null`。
+
 ## 直接执行和执行前检查
 
 [运费报价](examples/freight_quote.xl) 通过绑定参数查询临时费率表，西区四件包裹的运费为 19。只读取 SQL 内联数据，不创建业务表。运行时沿用本页的测试连接设置。

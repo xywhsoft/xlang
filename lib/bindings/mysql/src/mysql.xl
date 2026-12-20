@@ -50,6 +50,8 @@ extern "mysql_character_set_name" @no_raise func _client_characterSet(point clie
 extern "mysql_errno" @no_raise func _client_errorCode(point client) as c_uint
 extern "mysql_sqlstate" @no_raise func _client_sqlState(point client) as string
 extern "mysql_error" @no_raise func _client_errorMessage(point client) as string
+extern "xl_mysql_reset_connection" @header("mysql_binding_abi.h") @no_raise func _resetConnection(point connection) as c_int
+extern "xl_mysql_statistics" @header("mysql_binding_abi.h") @no_raise @c_result("cstring") func _serverStatistics(point connection) as string?
 extern "mysql_ping" @no_raise func _client_ping(point client) as c_int
 extern "mysql_commit" @no_raise func _client_commit(point client) as c_char
 extern "mysql_rollback" @no_raise func _client_rollback(point client) as c_char
@@ -345,6 +347,18 @@ export class Connection
 
     func errorMessage() as string
         return _client_errorMessage(self.session.client())
+    end
+
+    func resetConnection() as bool
+        int status = int(_resetConnection(self.session.checked()))
+        if status < 0 then throw RuntimeError "Close active MySQL statements and rows before resetting the connection" end
+        return status == 0
+    end
+
+    func serverStatistics() as string
+        auto statistics = _serverStatistics(self.session.checked())
+        if statistics == null then throw RuntimeError self.errorMessage() end
+        return statistics
     end
 
     func ping() as bool

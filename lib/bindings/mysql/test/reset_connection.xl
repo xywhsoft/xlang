@@ -1,0 +1,45 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func main(...)
+    auto db = connectDb()
+    try
+        auto originalId = db.threadId()
+        string before = db.serverStatistics()
+        assert string.byteLen(before) > 0
+        assert db.query("SET @xl_batch_marker = 71").ok()
+        auto statement = db.prepare("SELECT 1")
+        bool blocked = false
+        try
+            db.resetConnection()
+        catch RuntimeError err
+            blocked = true
+        end
+        assert blocked
+        statement.close()
+        auto rows = db.rows("SELECT 1 UNION ALL SELECT 2")
+        blocked = false
+        try
+            db.resetConnection()
+        catch RuntimeError err
+            blocked = true
+        end
+        assert blocked
+        rows.close()
+        auto marker = db.query("SELECT @xl_batch_marker")
+        assert marker.ok() and (marker.cell(0, 0) ?? b"") == b"71"
+        assert db.resetConnection()
+        assert db.ping() and db.threadId() == originalId
+        auto clean = db.query("SELECT @xl_batch_marker, 42")
+        assert clean.ok() and clean.cell(0, 0) == null and (clean.cell(0, 1) ?? b"") == b"42"
+        assert db.resetConnection() and string.byteLen(db.serverStatistics()) > 0
+    finally
+        db.close()
+    end
+    println("MySQL reset and statistics ok")
+end

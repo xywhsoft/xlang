@@ -14,7 +14,9 @@ typedef enum {
     ASYNC_DATABASE, ASYNC_END, ASYNC_FETCH, ASYNC_DISCARD,
     ASYNC_PREPARE, ASYNC_EXECUTE, ASYNC_STMT_RESET, ASYNC_LONG_DATA, ASYNC_STMT_CLOSE,
     ASYNC_STMT_STORE, ASYNC_STMT_NEXT, ASYNC_STMT_FETCH, ASYNC_STMT_FREE,
-    ASYNC_STMT_BATCH
+    ASYNC_STMT_BATCH,
+    /* Keep the opcodes for existing AOT clients unchanged. */
+    ASYNC_RESET_CONNECTION = 24, ASYNC_STATISTICS = 25
 } MysqlAsyncOp;
 
 typedef struct {
@@ -38,6 +40,8 @@ typedef struct {
     MysqlBatchBinding batch;
     unsigned parameter;
     int prepared_result, row_ready, end_after_stmt;
+    const char *statistics_input;
+    char *statistics;
 } MysqlAsync;
 
 static uint64_t async_now(void)
@@ -78,7 +82,7 @@ static void async_release_args(MysqlAsync *a)
 static int async_call(MysqlAsync *a, int events)
 {
     MYSQL *c = a->client;
-    if (a->op >= ASYNC_PREPARE) return async_statement_call(a, events);
+    if (a->op >= ASYNC_PREPARE && a->op <= ASYNC_STMT_BATCH) return async_statement_call(a, events);
     switch (a->op) {
     case ASYNC_CONNECT:
         return events ? mysql_real_connect_cont(&a->connected, c, events)
@@ -97,6 +101,12 @@ static int async_call(MysqlAsync *a, int events)
     case ASYNC_NEXT:
         return events ? mysql_next_result_cont(&a->rc, c, events)
                       : mysql_next_result_start(&a->rc, c);
+    case ASYNC_RESET_CONNECTION:
+        return events ? mysql_reset_connection_cont(&a->rc, c, events)
+                      : mysql_reset_connection_start(&a->rc, c);
+    case ASYNC_STATISTICS:
+        return events ? mysql_stat_cont(&a->statistics_input, c, events)
+                      : mysql_stat_start(&a->statistics_input, c);
     case ASYNC_PING:
         return events ? mysql_ping_cont(&a->rc, c, events) : mysql_ping_start(&a->rc, c);
     case ASYNC_COMMIT:
@@ -135,7 +145,7 @@ static void async_drive(MysqlAsync *a, int events)
                 a->deadline = async_now() + mysql_get_timeout_value_ms(c);
             return;
         }
-        if (a->op >= ASYNC_PREPARE) {
+        if (a->op >= ASYNC_PREPARE && a->op <= ASYNC_STMT_BATCH) {
             if (async_statement_finish(a)) continue;
         } else if (a->op == ASYNC_END) {
             a->client = NULL;
@@ -158,6 +168,15 @@ static void async_drive(MysqlAsync *a, int events)
                     q->warnings = mysql_warning_count(c);
                 }
             }
+        } else if (a->op == ASYNC_STATISTICS) {
+            if (mysql_errno(c) || !a->statistics_input) {
+                text_error(&a->status, c);
+                if (mysql_get_socket(c) == (my_socket)-1) a->ready = 0;
+            } else {
+                a->statistics = async_copy(a->statistics_input, strlen(a->statistics_input));
+                if (!a->statistics) copy_error(&a->status, 1, "HY001", "Unable to copy MySQL server statistics");
+            }
+            a->statistics_input = NULL;
         } else if (a->op == ASYNC_CONNECT && a->connected) {
             a->op = ASYNC_CHARSET;
             continue;
@@ -253,6 +272,13 @@ API int xl_mysql_async_start(void *handle, int command, const char *text, size_t
         a->input = async_copy(text, length);
         if (!a->input) return -1;
         a->length = (unsigned long)length;
+    } else if (command == ASYNC_RESET_CONNECTION) {
+        if (a->statement) return -3;
+        a->prepared_result = 0;
+    } else if (command == ASYNC_STATISTICS) {
+        free(a->statistics);
+        a->statistics = NULL;
+        a->statistics_input = NULL;
     } else if (command < ASYNC_NEXT || command > ASYNC_END) {
         return 0;
     }
@@ -308,6 +334,7 @@ API int xl_mysql_async_row(void *handle, int consume)
     return 1;
 }
 
+API const char *xl_mysql_async_statistics(void *handle) { return ((MysqlAsync *)handle)->statistics; }
 API void *xl_mysql_async_status(void *handle) { return &((MysqlAsync *)handle)->status; }
 API int xl_mysql_async_ready(void *handle) { return ((MysqlAsync *)handle)->ready; }
 API int xl_mysql_async_more(void *handle) { return ((MysqlAsync *)handle)->more; }
@@ -408,6 +435,7 @@ API void xl_mysql_async_destroy(void *handle)
         xl_mysql_statement_close(s);
     }
     if (a->client) mysql_close(a->client);
+    free(a->statistics);
     async_release_args(a);
     free(a);
 }

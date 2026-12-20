@@ -95,6 +95,41 @@ static void wait_async(MysqlAsync *a)
     assert(!xl_mysql_code(xl_mysql_async_status(a)));
 }
 
+static void test_reset_and_statistics(void *db)
+{
+    size_t baseline = live;
+    const char sql[] = "SELECT 1";
+    assert(xl_mysql_statistics(db));
+    void *stmt = xl_mysql_prepare(db, sql, sizeof(sql) - 1);
+    assert(stmt && xl_mysql_statement_ready(stmt));
+    assert(xl_mysql_reset_connection(db) == -1);
+    xl_mysql_statement_close(stmt);
+    assert(!xl_mysql_reset_connection(db) && live == baseline);
+
+    MysqlAsync *a = open_async();
+    assert(a);
+    wait_async(a);
+    size_t connected = live;
+    assert(!xl_mysql_async_statistics(a));
+    fail_after = 1;
+    assert(xl_mysql_async_start(a, ASYNC_STATISTICS, NULL, 0, 0) == 1);
+    settle_async(a);
+    assert(!fail_after && live == connected && !xl_mysql_async_statistics(a));
+    assert(!strcmp(xl_mysql_state(xl_mysql_async_status(a)), "HY001"));
+    for (int i = 0; i < 2; ++i) {
+        assert(xl_mysql_async_start(a, ASYNC_STATISTICS, NULL, 0, 0) == 1);
+        wait_async(a);
+        const char *info = xl_mysql_async_statistics(a);
+        assert(info && *info && live == connected + 1);
+        assert(xl_mysql_async_start(a, ASYNC_RESET_CONNECTION, NULL, 0, 0) == 1);
+        wait_async(a);
+        assert(info == xl_mysql_async_statistics(a) && *info && live == connected + 1);
+    }
+    xl_mysql_async_destroy(a);
+    assert(live == baseline);
+    puts("MySQL statistics allocation recovery and reset ok");
+}
+
 static void test_async_statement(void)
 {
     MysqlAsync *a = open_async();
@@ -540,6 +575,7 @@ int main(int argc, char **argv)
     assert(xl_mysql_ready(db));
     int bulk_only = argc == 2 && !strcmp(argv[1], "--bulk-only");
     assert(argc == 1 || bulk_only);
+    test_reset_and_statistics(db);
     test_direct(db);
     if (!bulk_only) test_catalog(db);
     test_bulk(db, bulk_only);

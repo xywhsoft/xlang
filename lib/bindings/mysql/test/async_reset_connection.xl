@@ -1,0 +1,71 @@
+import mysql
+
+func connectDb() as mysql.AsyncConnection
+    return mysql.connectStart(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func finish(mysql.AsyncConnection db)
+    while db.pending()
+        assert db.pollSocket() >= 0 and db.timeoutMs() >= -1
+        int events = db.pollEvents(250)
+        if events != 0 then db.resume(events) end
+    end
+    if db.errorCode() != 0 then throw RuntimeError db.errorMessage() end
+end
+
+func runSql(mysql.AsyncConnection db, string sql) as mysql.Result
+    db.query(sql)
+    finish(db)
+    return db.takeResult()
+end
+
+func main(...)
+    auto db = connectDb()
+    try
+        finish(db)
+        assert db.lastStatistics() == null
+        db.requestStatistics()
+        finish(db)
+        auto report = db.lastStatistics()
+        assert report != null and string.byteLen(report) > 0
+        assert runSql(db, "SET @xl_batch_marker = 42").ok()
+        assert db.lastStatistics() == report
+        db.prepareNamed("active", "SELECT 1")
+        finish(db)
+        bool blocked = false
+        try
+            db.resetConnection()
+        catch RuntimeError err
+            blocked = true
+        end
+        assert blocked
+        db.closeStatement()
+        finish(db)
+        db.query("SELECT @xl_batch_marker")
+        finish(db)
+        blocked = false
+        try
+            db.resetConnection()
+        catch RuntimeError err
+            blocked = true
+        end
+        assert blocked
+        auto marker = db.takeResult()
+        assert marker.ok() and (marker.cell(0, 0) ?? b"") == b"42"
+        db.resetConnection()
+        finish(db)
+        auto clean = runSql(db, "SELECT @xl_batch_marker, 71")
+        assert clean.ok() and clean.cell(0, 0) == null and (clean.cell(0, 1) ?? b"") == b"71"
+        assert db.lastStatistics() == report
+        db.requestStatistics()
+        finish(db)
+        assert db.lastStatistics() != null
+        db.startClose()
+        finish(db)
+    finally
+        db.close()
+    end
+    println("MySQL async reset and statistics ok")
+end

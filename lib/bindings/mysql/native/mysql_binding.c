@@ -163,6 +163,25 @@ API int xl_mysql_ready(void *handle)
     return connection && connection->connected;
 }
 
+API int xl_mysql_reset_connection(void *handle)
+{
+    MysqlConnection *connection = handle;
+    /* COM_RESET_CONNECTION invalidates every native prepared statement.
+     * Do not leave an xlang statement or row stream pointing to stale data. */
+    if (!connection || !connection->connected || connection->active || connection->statements) return -1;
+    return mysql_reset_connection(connection->client);
+}
+
+API const char *xl_mysql_statistics(void *handle)
+{
+    MysqlConnection *connection = handle;
+    if (!connection || !connection->connected || connection->active) return NULL;
+    MYSQL *client = connection->client;
+    const char *value = mysql_stat(client);
+    /* Connector/C can return its error buffer even if the command failed. */
+    return mysql_errno(client) ? NULL : value;
+}
+
 API void *xl_mysql_client(void *handle) { return ((MysqlConnection *)handle)->client; }
 
 API const char *xl_mysql_connection_error(void *handle)

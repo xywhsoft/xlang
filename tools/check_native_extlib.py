@@ -407,6 +407,10 @@ def main():
             cases.update({'test/charsets.xl': 'MySQL character sets ok',
                           'test/session_info.xl': 'MySQL session info ok',
                           'examples/label_payload.xl': '32 labels, 128 bytes each, marker 00E7AC94'})
+        if 'test/reset_connection.xl' in metadata['coverage']['tests']:
+            cases.update({'test/reset_connection.xl': 'MySQL reset and statistics ok',
+                          'test/async_reset_connection.xl': 'MySQL async reset and statistics ok',
+                          'examples/dispatch_session.xl': 'Dispatch batch cleared'})
         if 'test/direct.xl' in metadata['coverage']['tests']:
             direct_cases = {'test/direct.xl': 'MySQL direct parameters and errors ok',
                             'test/statement_fields.xl': 'MySQL prepared result metadata ok',

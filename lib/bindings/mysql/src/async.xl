@@ -7,6 +7,7 @@ extern "xl_mysql_async_prepare_named" @header("mysql_binding_abi.h") @no_raise @
 extern "xl_mysql_async_statement" @no_raise func _asyncStatement(point connection) as point
 extern "xl_mysql_async_statement_start" @header("mysql_binding_abi.h") @no_raise @c_span(2,"const char*","size_t") func _asyncStatementStart(point connection, c_int command, bytes data, c_uint argument) as c_int
 extern "xl_mysql_async_open" @no_raise func _asyncOpen(string host, c_uint port, string user, string password, string database, string socketPath, c_uint timeout) as point
+extern "xl_mysql_async_statistics" @header("mysql_binding_abi.h") @no_raise @c_result("cstring") func _asyncStatistics(point connection) as string?
 extern "xl_mysql_async_start" @header("mysql_binding_abi.h") @no_raise @c_span(2,"const char*","size_t") func _asyncStart(point connection, c_int command, string text, c_int enabled) as c_int
 extern "xl_mysql_async_take" @no_raise func _asyncTake(point connection) as point
 extern "xl_mysql_async_stream" @no_raise func _asyncStream(point connection) as point
@@ -105,6 +106,7 @@ export class AsyncConnection
 
     private func start(int op, string input = "", bool enabled = false)
         int rc = int(_asyncStart(self.checked(), c_int(op), input, c_int(int(enabled))))
+        if rc == -3 then throw RuntimeError "Close all prepared MySQL statements before resetting the connection" end
         if rc == -2 then throw ValueError "MySQL command exceeds Connector/C length range" end
         if rc < 0 then throw RuntimeError "Unable to allocate MySQL operation" end
         if rc == 0 then throw RuntimeError "Check MySQL connection state and consume any previous results" end
@@ -326,6 +328,18 @@ export class AsyncConnection
         _checkTime(hour, minute, second, micros, 838)
         _bound(_bindTime(self.statement(), self.position(index), c_uint(hour), c_uint(minute), c_uint(second),
             c_uint(micros), c_int(int(negative))))
+    end
+
+    func resetConnection()
+        self.start(24)
+    end
+
+    func requestStatistics()
+        self.start(25)
+    end
+
+    func lastStatistics() as string?
+        return _asyncStatistics(self.checked())
     end
 
     func ping()
