@@ -168,6 +168,8 @@ export extern "XL6SshClient*" class Client @header("xlang_xssh_client.h") @lifet
     native point handle
     static extern "xl6SshClientConfigInit" @no_raise @c_outputs(0,1) func configInit() as (bool, ClientConfig)
     static extern "xl6SshClientConnect" @no_raise @c_ref(1) @c_text_view(2) @c_text_view(3) @c_owned_callback(5,-1,"XL6SshStreamOwner",0) @c_text_view(7) @c_result("owned_view") @factory(10,0,_dropClient) func connect(NetEngine engine, ClientConfig config, string user, string address, c_ushort port, ClientHandler handler, uint64 affinity=0, string version="SSH-2.0-xssh") as Client
+    static extern "xl6SshClientListenOnce" @no_raise @c_ref(1) @c_text_view(2) @c_text_view(3) @c_owned_callback(5,-1,"XL6SshStreamOwner",0) @c_text_view(7) @c_result("owned_view") @factory(10,0,_dropClient) func listenOnce(NetEngine engine, ClientConfig config, string user, string address, c_ushort port, ClientHandler handler, uint64 affinity=0, string version="SSH-2.0-xssh") as Client
+    extern "xl6SshClientPort" @no_raise get localPort() as c_ushort
     extern "xl6SshClientTakeFuture" @no_raise @c_result("owned_view") @factory(2,0,_dropSshClientFuture) func takeFuture(uint64 ticket) as ClientFuture
     extern "xl6SshClientWake" @no_raise func wake() as bool
     extern "xl6SshClientStop" @no_raise func stop() as bool

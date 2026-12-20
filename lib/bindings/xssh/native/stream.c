@@ -237,12 +237,13 @@ static bool acceptStream(xnetlistener* listener, xnetstream* peer, void* raw)
     (void)xrtNetListenerClose(listener);
     self->affinity = xrtNetWorkerIndex(xrtNetStreamWorker(peer));
     xrtAtomic32Store(&self->claimed, 2, XMEMORY_RELEASE);
-    if (!xrtSshSessionStreamAttach(self->session, peer) ||
-        !xrtNetStreamSetEventsOwnedV1(peer, self, &streamPolicy)) {
+    bool attached = self->client ? xl6SshClientAttach((XL6SshClient*)self, peer)
+                                 : xrtSshSessionStreamAttach(self->session, peer);
+    if (!attached || !xrtNetStreamSetEventsOwnedV1(peer, self, &streamPolicy)) {
         /* Rejected accepts have their callbacks discarded by XRT. Finish
          * any synchronous Open here, before the worker releases the peer. */
         if (self->session->Stream == peer)
-            xrtSshSessionStreamNetEvents()->Close(peer, XNET_RESULT_CANCELLED, NULL, self->session);
+            netClose(peer, XNET_RESULT_CANCELLED, NULL, self);
         netDropped(self);
         return false;
     }

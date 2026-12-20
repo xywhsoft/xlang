@@ -164,14 +164,14 @@ void xl6SshClientConfigInit(bool* ok, XL6SshClientConfig* output)
     output->GlobalReplyLimit = config.GlobalReplyLimit;
 }
 
-int xl6SshClientConnect(xvalue* engine, const XL6SshClientConfig* config, xstrview user, xstrview address, uint16 port,
+static int startClient(bool listen, xvalue* engine, const XL6SshClientConfig* config, xstrview user, xstrview address, uint16 port,
     XL6SshClientHandler handler, void* data, const XL6SshStreamOwner* owner, uint64 affinity, xstrview version,
     XL6SshClient** output)
 {
     *output = NULL;
     xnetaddr target;
     xsshclientconfig options;
-    if (!port || !handler || !owner || !config || !user.Size || !version.Size ||
+    if ((!listen && !port) || !handler || !owner || !config || !user.Size || !version.Size ||
         version.Size > XSSH_IDENTIFICATION_MAX || user.Size > SIZE_MAX - sizeof(XL6SshClient) - version.Size ||
         config->ReadyTimeout < 0 || !config->Core.OutputInitial || config->Core.OutputInitial > config->Core.OutputLimit ||
         !xrtNetAddrTryParse(&target, address, port) || !xrtSshClientConfigInit(&options)) {
@@ -206,9 +206,33 @@ int xl6SshClientConnect(xvalue* engine, const XL6SshClientConfig* config, xstrvi
     link->session = xrtSshClientStream(&self->value);
     link->dispatch = xrtSshClientNetEvents();
     link->dispatchData = xrtSshClientNetData(&self->value);
-    if (xl6SshStreamSubmit(link, engine, target, false) != 0) return -1;
+    if (xl6SshStreamSubmit(link, engine, target, listen) != 0) return -1;
     *output = self;
     return 0;
+}
+
+int xl6SshClientConnect(xvalue* engine, const XL6SshClientConfig* config, xstrview user, xstrview address, uint16 port,
+    XL6SshClientHandler handler, void* data, const XL6SshStreamOwner* owner, uint64 affinity, xstrview version,
+    XL6SshClient** output)
+{
+    return startClient(false, engine, config, user, address, port, handler, data, owner, affinity, version, output);
+}
+
+int xl6SshClientListenOnce(xvalue* engine, const XL6SshClientConfig* config, xstrview user, xstrview address, uint16 port,
+    XL6SshClientHandler handler, void* data, const XL6SshStreamOwner* owner, uint64 affinity, xstrview version,
+    XL6SshClient** output)
+{
+    return startClient(true, engine, config, user, address, port, handler, data, owner, affinity, version, output);
+}
+
+bool xl6SshClientAttach(XL6SshClient* self, xnetstream* peer)
+{
+    return xrtSshClientAttach(&self->value, peer);
+}
+
+uint16 xl6SshClientPort(XL6SshClient* self)
+{
+    return xl6SshStreamPort(&self->link);
 }
 
 /* Clear Worker buffers immediately after native Close. A failed Connect

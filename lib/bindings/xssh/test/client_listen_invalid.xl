@@ -1,0 +1,43 @@
+import "xssh" as s
+
+func denied(NetEngine engine, s.ClientConfig config, string host, c_ushort port) as bool
+    try
+        auto stream = s.Client.listenOnce(engine, config, "test", host, port, func(s.ClientEvent e)
+            assert false
+        end)
+        stream.close()
+    catch Error
+        return true
+    end
+    return false
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto ok, config = s.Client.configInit()
+    assert ok
+    try
+        assert denied(engine, config, "no IP", 1)
+        auto events = AtomicInt32()
+        auto pending = s.Client.listenOnce(engine, config, "test", "127.0.0.1", 0, func(s.ClientEvent e)
+            events.fetchAdd(1)
+        end)
+        try
+            assert pending.localPort > 0 and not pending.finished and not pending.wake()
+            assert pending.stop() and pending.wait(15000) == 0
+            assert pending.finished and not pending.wake() and events.load() == 0
+        finally
+            pending.close()
+        end
+        auto invalid = config
+        invalid.ReadyTimeout = -1
+        assert denied(engine, invalid, "127.0.0.1", 0)
+    finally
+        engine.close()
+        assert engine.wait(15000)
+    end
+    assert denied(engine, config, "127.0.0.1", 0)
+    println("xssh client listener invalid address, timeout and retired engine passed")
+    return 0
+end

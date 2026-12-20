@@ -31,12 +31,28 @@ func readMessage(s.SessionTcp owner, TcpStream link, c_uint kind)
     end
 end
 
+// 由模拟服务端连接进来时，SSH 两端的协议角色保持不变。
+func linkPair(NetEngine engine, s.ClientConfig config, s.ClientHandler handler, bool reverse) as (s.Client, TcpStream)
+    if reverse then
+        auto client = s.Client.listenOnce(engine, config, "test", "127.0.0.1", 0, handler, 1)
+        auto server = TcpStream(engine, NetAddress.loopback(4, int(client.localPort)))
+        return client, server
+    end
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        auto client = s.Client.connect(engine, config, "test", "127.0.0.1", c_ushort(listener.localAddress().port), handler, 1)
+        auto server = listener.accept(15000)
+        return client, server
+    finally
+        listener.close()
+    end
+end
+
 // 仅用随包的公开测试身份。两端在同一进程内通过回环接口交换消息。
-func pair(int method)
+func pair(int method, bool reverse=false)
     bytes pin = b"\x00\x00\x00\x0bssh-ed25519\x00\x00\x00 %C\xb9/\xf1\x09U\x11Gj\xdc\x83i\xdbm\xdc\x936e\xa1\x19x\xdd\xa1@N\xe1\x06l\xa9U\x9d"
     auto engine = NetEngine(NetEngineOptions().withWorkers(2))
     engine.start()
-    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
     auto de = s.SessionTcp.init(s.XSSH_ROLE_SERVER, 0.0)
     auto held = sem(0, 1)
     auto trust = sem(0, 1)
@@ -114,8 +130,7 @@ func pair(int method)
             closed.fetchAdd(1)
         end
     end
-    auto client = s.Client.connect(engine, config, "test", "127.0.0.1", c_ushort(listener.localAddress().port), handler, 1)
-    auto server = listener.accept(15000)
+    auto client, server = linkPair(engine, config, handler, reverse)
     try
         assert de.readerInit()
         assert de.identificationWritePrepare("SSH-2.0-test") == 0
@@ -136,6 +151,7 @@ func pair(int method)
         assert code == 0
         send(de, server, data, n)
         assert held.waitTimeout(15000)
+        assert client.localPort != 0
         assert client.wake()
         if method == -1 then
             assert client.wait(15000) == 0 and verified.load() == 0 and ready.load() == 0
@@ -186,7 +202,6 @@ func pair(int method)
         client.close()
         server.close()
         de.close()
-        listener.close()
         engine.close()
         assert engine.wait(15000)
         s.KexMethod.wipe(binary)
@@ -200,6 +215,8 @@ func main(...) as int
     pair(0)
     pair(1)
     pair(2)
+    pair(-1, true)
+    pair(1, true)
     println("xssh managed client held packets, explicit host pin, scoped auth and ready passed")
     return 0
 end

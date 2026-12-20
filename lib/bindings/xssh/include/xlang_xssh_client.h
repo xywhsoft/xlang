@@ -67,6 +67,11 @@ void xl6SshClientConfigInit(bool* ok, XL6SshClientConfig* output);
 int xl6SshClientConnect(xvalue* engine, const XL6SshClientConfig* config, xstrview user, xstrview address, uint16 port,
     XL6SshClientHandler handler, void* data, const XL6SshStreamOwner* owner, uint64 affinity, xstrview version,
     XL6SshClient** output);
+int xl6SshClientListenOnce(xvalue* engine, const XL6SshClientConfig* config, xstrview user, xstrview address, uint16 port,
+    XL6SshClientHandler handler, void* data, const XL6SshStreamOwner* owner, uint64 affinity, xstrview version,
+    XL6SshClient** output);
+bool xl6SshClientAttach(XL6SshClient* self, xnetstream* peer);
+uint16 xl6SshClientPort(XL6SshClient* self);
 void xl6SshClientRelease(XL6SshClient* self);
 void xl6SshClientWakeNotify(XL6SshClient* self);
 void xl6SshClientDrop(XL6SshClient* self);

@@ -80,9 +80,10 @@ def stream_mapping(package, table):
           "xrtAtomic32CompareExchange(&self->claimed, &expected, 1, XMEMORY_ACQ_REL, XMEMORY_ACQUIRE)",
           "xrtOwnershipRefRetain(&self->refs)", "xrtNetListenerClose(listener)",
           "self->affinity = xrtNetWorkerIndex(xrtNetStreamWorker(peer))",
-          "xrtAtomic32Store(&self->claimed, 2, XMEMORY_RELEASE)", "xrtSshSessionStreamAttach(self->session, peer)",
+          "xrtAtomic32Store(&self->claimed, 2, XMEMORY_RELEASE)", "self->client ? xl6SshClientAttach((XL6SshClient*)self, peer)",
+          ": xrtSshSessionStreamAttach(self->session, peer)", "if (!attached ||",
           "xrtNetStreamSetEventsOwnedV1(peer, self, &streamPolicy)", "self->session->Stream == peer",
-          "xrtSshSessionStreamNetEvents()->Close(peer, XNET_RESULT_CANCELLED, NULL, self->session)",
+          "netClose(peer, XNET_RESULT_CANCELLED, NULL, self)",
           "netDropped(self)", "return false;", "xrtAtomicPtrStore(&self->accepted, peer, XMEMORY_SEQ_CST)",
           "xrtAtomic32Load(&self->stopped, XMEMORY_SEQ_CST)", "xrtNetStreamAbort(peer)")
     check("listenerDropped", "!xrtAtomic32Load(&self->claimed, XMEMORY_ACQUIRE)", "netDropped(self)", "else releaseStream(self)")

@@ -11,7 +11,6 @@ import unittest
 from unittest.mock import patch
 
 import check_xssh as ssh
-from check_xssh_client import PENDING
 from inventory_xrt_extlibs import inventory
 import stage_xrt_source_package as staging
 
@@ -72,10 +71,9 @@ class WireMapping(unittest.TestCase):
                                             ssh.kex_method(functions) | ssh.kex_session(functions) | ssh.kex_exchange(functions) |
                                             ssh.auth_wire(functions) | ssh.auth_session(functions) | ssh.forward_wire(functions) |
                                             ssh.connection_session(functions) | ssh.session_core(functions) | ssh.transport_tcp(functions) | ssh.session_tcp(functions) | ssh.session_reader(functions) | ssh.identity(functions) | ssh.client_core(functions) | ssh.session_stream(functions) |
-                                            {key: value for key, value in ssh.client(functions).items()
-                                             if key.removeprefix("xrtSshClient") not in PENDING}))
-        self.assertEqual(len(mapping), 584)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 886)
+                                            ssh.client(functions)))
+        self.assertEqual(len(mapping), 585)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 890)
         self.assertEqual(sum(row["direct"] for row in mapping.values()), 38)
         self.assertEqual(len(constants), 451)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
@@ -368,6 +366,39 @@ class WireMapping(unittest.TestCase):
     def test_client_wait_walk(self):
         self.reject("native/stream.c", "!xl6SshClientTraceWaits((const XL6SshClient*)self, visit, context)", "false")
 
+    def test_client_listener_listen_handler(self):
+        self.reject("src/client.xl", "@factory(10,0,_dropClient) func listenOnce", "@factory(9,0,_dropClient) func listenOnce")
+
+    def test_client_listener_port(self):
+        self.reject("src/client.xl", "get localPort() as c_ushort", "get localPort() as c_uint")
+
+    def test_client_listener_branch(self):
+        self.reject("native/client.c", "(!listen && !port)", "(!listen || !port)")
+
+    def test_client_listener_submit(self):
+        self.reject("native/client.c", "xl6SshStreamSubmit(link, engine, target, listen)", "xl6SshStreamSubmit(link, engine, target, false)")
+
+    def test_client_listener_connect(self):
+        self.reject("native/client.c", "startClient(false, engine", "startClient(true, engine")
+
+    def test_client_listener_listen(self):
+        self.reject("native/client.c", "startClient(true, engine", "startClient(false, engine")
+
+    def test_client_listener_local(self):
+        self.reject("native/client.c", "xl6SshStreamPort(&self->link)", "0")
+
+    def test_client_listener_attach(self):
+        self.reject("native/client.c", "xrtSshClientAttach(&self->value, peer)", "true")
+
+    def test_client_listener_client(self):
+        self.reject("native/stream.c", "self->client ? xl6SshClientAttach((XL6SshClient*)self, peer)", "false ? true")
+
+    def test_client_listener_reject(self):
+        self.reject("native/stream.c", "if (!attached ||", "if (false ||")
+
+    def test_client_listener_close(self):
+        self.reject("native/stream.c", "netClose(peer, XNET_RESULT_CANCELLED, NULL, self)", "(void)peer")
+
     def test_io_stream_width(self):
         self.reject("src/channel_io.xl", "readable(c_uint stream)", "readable(c_uchar stream)")
 
@@ -573,7 +604,7 @@ class WireMapping(unittest.TestCase):
         self.reject("native/stream.c", "xrtAtomicPtrStore(&self->accepted, peer, XMEMORY_SEQ_CST)", "(void)peer")
 
     def test_session_listener_fallback(self):
-        self.reject("native/stream.c", "XNET_RESULT_CANCELLED, NULL, self->session", "XNET_RESULT_OK, NULL, self->session")
+        self.reject("native/stream.c", "XNET_RESULT_CANCELLED, NULL, self", "XNET_RESULT_OK, NULL, self")
 
     def test_session_listener_unbound(self):
         self.reject("native/stream.c", "if (self->session->Stream == peer)", "if (false)")

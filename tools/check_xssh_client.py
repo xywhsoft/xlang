@@ -7,7 +7,6 @@ import re
 EVENTS = ["Open", "Ready", "HostKey", "Authenticate", "Packet", "Data", "Rekey", "Error", "End",
           "HighWater", "LowWater", "Drain", "Close", "Channel", "Global"]
 CLIENT_FIELDS = ["xsshclientevents." + name for name in EVENTS]
-PENDING = {"Attach"}
 
 
 def client(items):
@@ -57,7 +56,8 @@ def client_api(table):
     value = tags["XSSH_CHANNEL_TYPE_SESSION"] = json.loads(session_type["declaration"].split()[-1])
     source.extend(["", f"export const string XSSH_CHANNEL_TYPE_SESSION = {json.dumps(value)}", "", *DECLARATIONS.splitlines()])
     groups = {
-        "ConfigInit": "ConfigInit", "Init": "Connect", "Clear": "Close", "NetEvents": "Connect", "NetData": "Connect",
+        "ConfigInit": "ConfigInit", "Init": "Connect ListenOnce", "Clear": "Close", "Attach": "ListenOnce",
+        "NetEvents": "Connect ListenOnce", "NetData": "Connect ListenOnce",
         "State": "State", "IsCurrent": "IsCurrent", "Stream": "Stream", "Session": "Session", "Reader": "Reader",
         "Channels": "Channels", "GlobalReplies": "GlobalReplies", "GlobalReplyReserve": "GlobalReplyReserve",
         "WaitAsync": "WaitAsync", "ChannelWaitAsync": "ChannelWaitAsync", "ChannelReadAsync": "ChannelReadAsync",
@@ -76,9 +76,9 @@ def client_api(table):
     for name, methods in groups.items():
         symbols = ["xl6SshClient" + part if part != "Close" else "xl6ForeignViewCloseV1" for part in methods.split()]
         lines = [next(line.strip() for line in source if f'extern "{op}"' in line) for op in symbols]
-        owner = "Client" if name in ("ConfigInit", "Init", "Clear", "NetEvents", "NetData") else "ClientEvent"
+        owner = "Client" if name in ("ConfigInit", "Init", "Clear", "NetEvents", "NetData", "Attach") else "ClientEvent"
         mapping["xrtSshClient" + name] = dict(owner=owner, direct=False, symbol=symbols[0], overloads=lines)
-    if set(mapping) | {"xrtSshClient" + name for name in PENDING} != set(client(table["functions"])) or PENDING & groups.keys():
+    if set(mapping) != set(client(table["functions"])):
         raise ValueError("review XSSH client function coverage")
     return "\n".join(source), mapping, tags
 
@@ -115,7 +115,7 @@ def client_mapping(package, table):
           "xl6ErrorScopeEnd(&scope)", "self->link.failed = true;", "xrtSshClientAbort(&self->value)",
           "xl6CallbackFailureRecordV1(result)", "return XSSH_SESSION_STREAM_ABORT;")
     check("deferHost", "return XSSH_CLIENT_HOST_DEFER;")
-    check("xl6SshClientConnect", "!port", "version.Size > XSSH_IDENTIFICATION_MAX",
+    check("startClient", "(!listen && !port)", "version.Size > XSSH_IDENTIFICATION_MAX",
           "user.Size > SIZE_MAX - sizeof(XL6SshClient) - version.Size", "config->ReadyTimeout < 0",
           "xrtNetAddrTryParse(&target, address, port)", "xl6SshStreamAllocate(sizeof(XL6SshClient) + user.Size + version.Size",
           "memcpy(storage, user.Data, user.Size)", "memcpy(storage + user.Size, version.Data, version.Size)",
@@ -123,7 +123,11 @@ def client_mapping(package, table):
           "xrtSshClientInit(&self->value, &options, &clientEvents, self)", "xl6SshStreamDrop(link)",
           "link->client = true", "link->session = xrtSshClientStream(&self->value)",
           "link->dispatch = xrtSshClientNetEvents()", "link->dispatchData = xrtSshClientNetData(&self->value)",
-          "xl6SshStreamSubmit(link, engine, target, false)")
+          "xl6SshStreamSubmit(link, engine, target, listen)")
+    for name, listen in (("Connect", "false"), ("ListenOnce", "true")):
+        check("xl6SshClient" + name, "startClient(" + listen + ", engine, config, user, address, port, handler, data, owner, affinity, version, output)")
+    check("xl6SshClientPort", "xl6SshStreamPort(&self->link)")
+    check("xl6SshClientAttach", "xrtSshClientAttach(&self->value, peer)")
     check("xl6SshClientRelease", "self->link.session && xrtSshClientClear(&self->value)", "self->link.session = NULL")
     check("xl6SshClientWakeNotify", "xrtSshClientIsCurrent(&self->value)", ".kind = CLIENT_WAKE")
     check("xl6SshClientGlobalReplyReserve", "capacity > event->client->value.Config.GlobalReplyLimit",
@@ -366,6 +370,8 @@ export extern "XL6SshClient*" class Client @header("xlang_xssh_client.h") @lifet
     native point handle
     static extern "xl6SshClientConfigInit" @no_raise @c_outputs(0,1) func configInit() as (bool, ClientConfig)
     static extern "xl6SshClientConnect" @no_raise @c_ref(1) @c_text_view(2) @c_text_view(3) @c_owned_callback(5,-1,"XL6SshStreamOwner",0) @c_text_view(7) @c_result("owned_view") @factory(10,0,_dropClient) func connect(NetEngine engine, ClientConfig config, string user, string address, c_ushort port, ClientHandler handler, uint64 affinity=0, string version="SSH-2.0-xssh") as Client
+    static extern "xl6SshClientListenOnce" @no_raise @c_ref(1) @c_text_view(2) @c_text_view(3) @c_owned_callback(5,-1,"XL6SshStreamOwner",0) @c_text_view(7) @c_result("owned_view") @factory(10,0,_dropClient) func listenOnce(NetEngine engine, ClientConfig config, string user, string address, c_ushort port, ClientHandler handler, uint64 affinity=0, string version="SSH-2.0-xssh") as Client
+    extern "xl6SshClientPort" @no_raise get localPort() as c_ushort
     extern "xl6SshClientTakeFuture" @no_raise @c_result("owned_view") @factory(2,0,_dropSshClientFuture) func takeFuture(uint64 ticket) as ClientFuture
     extern "xl6SshClientWake" @no_raise func wake() as bool
     extern "xl6SshClientStop" @no_raise func stop() as bool

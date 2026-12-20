@@ -1,0 +1,42 @@
+import "xssh" as s
+
+// TCP 连接由对端建立。本端仍是 SSH 客户端，接管第一条入站连接后发送版本行。
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto ok, config = s.Client.configInit()
+    assert ok
+    auto opened = AtomicInt32()
+    auto closed = AtomicInt32()
+    auto handler = func(s.ClientEvent event)
+        if event.kind == s.CLIENT_OPEN then
+            assert event.current
+            opened.fetchAdd(1)
+        elseif event.kind == s.CLIENT_CLOSE then
+            closed.fetchAdd(1)
+        end
+    end
+    auto client = s.Client.listenOnce(engine, config, "demo", "127.0.0.1", 0, handler, 1)
+    try
+        // 端口 0 让系统选择空闲端口。这里用同一进程里的本机连接模拟对端。
+        auto peer = TcpStream(engine, NetAddress.loopback(4, int(client.localPort)))
+        try
+            auto line = b""
+            while line.length < 14
+                auto part = peer.recv(14 - line.length, 15000)
+                assert part.length > 0
+                line = line + part
+            end
+            println(opened.load(), line == b"SSH-2.0-xssh\r\n")
+            assert client.stop() and client.wait(15000) == 0
+            println(closed.load(), client.finished)
+        finally
+            peer.close()
+        end
+    finally
+        client.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+    return 0
+end
