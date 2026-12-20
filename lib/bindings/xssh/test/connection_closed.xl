@@ -1,0 +1,30 @@
+import "xssh" as s
+
+func main(...) as int
+    auto core = s.TransportCore.init(s.XSSH_ROLE_SERVER, 0.0)
+    auto session = s.ConnectionSession.init(s.XSSH_ROLE_SERVER)
+    session.clear()
+    assert session.begin(core) != 0
+    s.ConnectionPacket packet
+    packet.Kind = s.XSSH_CONNECTION_PACKET_CHANNEL_OPEN
+    packet.MaxPacket = 1024
+    auto status, local = session.acceptChannel(packet)
+    assert status == s.XSSH_ERROR_STATE and local == 0
+    assert session.consume(0, 2) == s.XSSH_ERROR_STATE
+    assert session.reserveReplies(0, 1) == s.XSSH_ERROR_STATE
+    assert session.discardOpening(0) == s.XSSH_ERROR_STATE
+    assert session.removeChannel(0) == s.XSSH_ERROR_STATE
+    session.close()
+    auto other = s.ConnectionSession.init(s.XSSH_ROLE_SERVER)
+    core.close()
+    bool caught = false
+    try
+        auto result = other.begin(core)
+    catch Error
+        caught = true
+    end
+    assert caught and not other.active
+    other.close()
+    println("xssh connection cleared sessions and closed transport argument checks passed")
+    return 0
+end

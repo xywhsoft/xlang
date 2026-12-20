@@ -1,0 +1,22 @@
+import "xssh" as s
+
+func main(...) as int
+    // 连接中的全局回复和通道回复各自排队。单独使用两个队列演示其对应关系。
+    auto globalRequests = s.ReplyQueue.open(2)
+    auto channelRequests = s.ReplyQueue.open(1)
+    try
+        assert globalRequests.push(41) == 0
+        assert channelRequests.push(52) == 0
+        assert globalRequests.push(42) == 0
+        // 通道先收到回复，不会取走全局队列的首项。
+        auto a, first = channelRequests.pop()
+        auto b, second = globalRequests.pop()
+        auto c, third = globalRequests.pop()
+        assert a == 0 and b == 0 and c == 0
+        println(first, second, third)
+    finally
+        channelRequests.close()
+        globalRequests.close()
+    end
+    return 0
+end

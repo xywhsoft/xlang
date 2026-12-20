@@ -340,6 +340,205 @@ func authenticate(s.KexExchange ce, s.TransportCore client, s.KexExchange de, s.
     end
 end
 
+func locked(s.ConnectionSession session)
+    auto code, id = session.openChannel()
+    assert code == s.XSSH_ERROR_STATE and id == 0
+    assert session.discardOpening(0) == s.XSSH_ERROR_STATE
+    assert session.reserveReplies(0, 4) == s.XSSH_ERROR_STATE
+    assert session.removeChannel(0) == s.XSSH_ERROR_STATE
+    assert session.consume(0, 1) == s.XSSH_ERROR_STATE
+end
+
+// 先准备连接操作，再封装传输包。只有传输提交后才提交连接事务。
+func deliver(s.ConnectionSession tx, s.TransportCore sender, s.ConnectionSession rx, s.TransportCore receiver, Buffer payload, c_size n, c_uint kind, int64 local=-1, uint64 token=0, bool abortRead=false) as s.ConnectionPacket
+    s.WireRange part
+    part.Size = n
+    auto wire = dataBlock(1024)
+    auto plain = dataBlock(1024)
+    auto waiting = tx.globalReplyCount
+    assert tx.writePrepare(sender, payload, part, local, token) == 0
+    assert tx.writePending == kind and tx.globalReplyCount == waiting
+    locked(tx)
+    assert tx.writeAbort() == 0 and tx.writePending == s.XSSH_CONNECTION_PACKET_NONE
+    assert tx.globalReplyCount == waiting and payload.resize(int(n))
+    assert tx.writePrepare(sender, payload, local, token) == 0
+    auto a, size = sender.writePrepare(wire, payload, 1.0)
+    assert a == 0 and wire.resize(int(size)) and tx.writeCommit(sender) == s.XSSH_ERROR_STATE
+    auto b, sent = sender.writeCommit(1.0)
+    assert b == 0 and tx.writeCommit(sender) == 0 and payload.resize(256)
+    auto c, packet, nextAt, inPlain = receiver.readPrepare(wire, plain, 1.0)
+    assert c == 0 and inPlain and nextAt == size
+    auto d, view = rx.readPrepare(receiver, plain, packet.Payload)
+    assert d == 0 and view.Kind == kind and rx.readPending == kind
+    locked(rx)
+    auto e, duplicate = rx.readPrepare(receiver, plain, packet.Payload)
+    assert e == s.XSSH_ERROR_STATE and duplicate.Kind == s.XSSH_CONNECTION_PACKET_NONE
+    if view.Name.Size > 0 then
+        assert view.Name.Offset >= packet.Payload.Offset
+        assert view.Name.Offset + view.Name.Size <= packet.Payload.Offset + packet.Payload.Size
+    end
+    if view.Data.Size > 0 then
+        assert view.Data.Offset + view.Data.Size == packet.Payload.Offset + packet.Payload.Size
+    end
+    plain = Buffer(0)
+    if abortRead then
+        assert rx.readAbort() == 0 and not rx.active and receiver.readAbort() == 0
+    else
+        assert rx.readCommit(receiver) == s.XSSH_ERROR_STATE
+        auto f, received = receiver.readCommit(1.0)
+        assert f == 0 and rx.readCommit(receiver) == 0
+    end
+    assert rx.readPending == s.XSSH_CONNECTION_PACKET_NONE
+    return view
+end
+
+func channelHandshake(s.ConnectionSession tx, s.TransportCore client, s.ConnectionSession rx, s.TransportCore server, bool accept) as (c_uint, c_uint)
+    auto data = dataBlock(256)
+    auto config = s.Channels.configInit()
+    auto a, local = tx.openChannel()
+    assert a == 0 and tx.removeChannel(local) == s.XSSH_ERROR_STATE
+    auto b, n = s.ChannelMessage.writeOpen(data, "session", local, config.ReceiveWindow, config.ReceiveMaxPacket, b"")
+    assert b == 0
+    auto request = deliver(tx, client, rx, server, data, n, s.XSSH_CONNECTION_PACKET_CHANNEL_OPEN, local)
+    assert request.Name.Size == 7 and request.Sender == local and request.MaxPacket == config.ReceiveMaxPacket
+    s.WireRange part
+    part.Size = n
+    assert tx.writePrepare(client, data, part, local) == s.XSSH_ERROR_STATE
+    assert tx.discardOpening(local) == s.XSSH_ERROR_STATE
+    auto c, remote = rx.acceptChannel(request)
+    assert c == 0 and remote != local
+    if accept then
+        auto d, m = s.ChannelMessage.writeOpenConfirmation(data, local, remote, config.ReceiveWindow, config.ReceiveMaxPacket, b"ok")
+        assert d == 0
+        auto ok = deliver(rx, server, tx, client, data, m, s.XSSH_CONNECTION_PACKET_CHANNEL_CONFIRMATION, remote)
+        assert ok.Sender == remote and ok.Recipient == local and ok.Fields.Size == 2
+        auto present, opened = tx.lookup(local)
+        assert present and opened.Core.Phase == s.XSSH_CHANNEL_CORE_OPEN and opened.Core.Remote == remote
+    else
+        auto e, k = s.ChannelMessage.writeOpenFailure(data, local, s.XSSH_CHANNEL_OPEN_UNKNOWN_CHANNEL_TYPE, "absent", "en")
+        assert e == 0
+        auto error = deliver(rx, server, tx, client, data, k, s.XSSH_CONNECTION_PACKET_CHANNEL_OPEN_FAILURE, remote)
+        assert error.Recipient == local and error.Reason == s.XSSH_CHANNEL_OPEN_UNKNOWN_CHANNEL_TYPE
+        assert error.Description.Size == 6 and error.Language.Size == 2
+        assert tx.removeChannel(local) == 0 and rx.removeChannel(remote) == 0
+    end
+    return local, remote
+end
+
+func channelRequests(s.ConnectionSession tx, s.TransportCore client, s.ConnectionSession rx, s.TransportCore server, c_uint local, c_uint remote)
+    auto data = dataBlock(256)
+    auto a, n = s.ChannelMessage.writeRequest(data, remote, "sample", true, b"abc")
+    assert a == 0
+    s.WireRange part
+    part.Size = n
+    assert tx.writePrepare(client, data, part, local, 52) == s.XSSH_ERROR_SPACE
+    assert tx.reserveReplies(local, 3) == s.XSSH_ERROR_SPACE and tx.reserveReplies(local, 2) == 0
+    auto request = deliver(tx, client, rx, server, data, n, s.XSSH_CONNECTION_PACKET_CHANNEL_REQUEST, local, 52)
+    assert request.WantReply and request.Name.Size == 6 and request.Fields.Size == 3 and request.Recipient == remote
+    auto second = deliver(tx, client, rx, server, data, n, s.XSSH_CONNECTION_PACKET_CHANNEL_REQUEST, local, 53)
+    auto present, state = tx.lookup(local)
+    assert present and second.WantReply and state.ReplyCount == 2 and tx.globalReplyCount == 0
+    auto b, m = s.ChannelMessage.writeSuccess(data, local)
+    assert b == 0
+    auto first = deliver(rx, server, tx, client, data, m, s.XSSH_CONNECTION_PACKET_CHANNEL_SUCCESS, remote)
+    assert first.HasReplyToken and first.ReplyToken == 52 and first.Recipient == local
+    auto c, k = s.ChannelMessage.writeFailure(data, local)
+    assert c == 0
+    auto last = deliver(rx, server, tx, client, data, k, s.XSSH_CONNECTION_PACKET_CHANNEL_FAILURE, remote)
+    assert last.HasReplyToken and last.ReplyToken == 53 and last.Recipient == local
+    auto d, size = s.ChannelMessage.writeRequest(data, remote, "notice", false, b"")
+    assert d == 0
+    auto notice = deliver(tx, client, rx, server, data, size, s.XSSH_CONNECTION_PACKET_CHANNEL_REQUEST, local)
+    auto found, done = tx.lookup(local)
+    assert not notice.WantReply and found and done.ReplyCount == 0
+end
+
+func channelFlow(s.ConnectionSession tx, s.TransportCore client, s.ConnectionSession rx, s.TransportCore server, c_uint local, c_uint remote)
+    auto data = dataBlock(256)
+    auto a, n = s.ChannelMessage.writeData(data, remote, b"abc")
+    assert a == 0
+    auto plain = deliver(tx, client, rx, server, data, n, s.XSSH_CONNECTION_PACKET_CHANNEL_DATA, local)
+    assert plain.Data.Size == 3 and plain.Recipient == remote
+    auto b, m = s.ChannelMessage.writeExtendedData(data, remote, s.XSSH_CHANNEL_EXTENDED_DATA_STDERR, b"err")
+    assert b == 0
+    auto extra = deliver(tx, client, rx, server, data, m, s.XSSH_CONNECTION_PACKET_CHANNEL_EXTENDED_DATA, local)
+    assert extra.DataType == s.XSSH_CHANNEL_EXTENDED_DATA_STDERR and extra.Data.Size == 3
+    auto found, before = rx.lookup(remote)
+    assert found and before.Core.Window.ReceiveBuffered == 6
+    assert rx.consume(remote, 7) == s.XSSH_ERROR_STATE and rx.consume(remote, 6) == 0
+    auto c, k = s.ChannelMessage.writeWindowAdjust(data, local, 6)
+    assert c == 0
+    auto adjust = deliver(rx, server, tx, client, data, k, s.XSSH_CONNECTION_PACKET_CHANNEL_ADJUST, remote)
+    assert adjust.Bytes == 6 and adjust.Recipient == local
+    auto ok, after = rx.lookup(remote)
+    assert ok and after.Core.Window.ReceivePending == 0 and after.Core.Window.ReceiveBuffered == 0
+    assert after.Core.Window.ReceiveWindow == before.Core.Window.ReceiveWindow + 6
+    auto d, size = s.ChannelMessage.writeEof(data, remote)
+    assert d == 0
+    auto eof = deliver(tx, client, rx, server, data, size, s.XSSH_CONNECTION_PACKET_CHANNEL_EOF, local)
+    assert eof.Recipient == remote
+    auto e, left = s.ChannelMessage.writeClose(data, remote)
+    assert e == 0
+    auto closing = deliver(tx, client, rx, server, data, left, s.XSSH_CONNECTION_PACKET_CHANNEL_CLOSE, local)
+    assert closing.Recipient == remote and tx.removeChannel(local) == s.XSSH_ERROR_STATE
+    auto f, right = s.ChannelMessage.writeClose(data, local)
+    assert f == 0
+    auto closed = deliver(rx, server, tx, client, data, right, s.XSSH_CONNECTION_PACKET_CHANNEL_CLOSE, remote)
+    assert closed.Recipient == local and tx.removeChannel(local) == 0 and rx.removeChannel(remote) == 0
+end
+
+func globalRequests(s.ConnectionSession tx, s.TransportCore client, s.ConnectionSession rx, s.TransportCore server)
+    auto data = dataBlock(256)
+    auto a, n = s.GlobalMessage.writeRequest(data, "sample", true, b"abc")
+    assert a == 0 and tx.writePrepare(client, data, 999) == s.XSSH_ERROR_ARGUMENT
+    auto request = deliver(tx, client, rx, server, data, n, s.XSSH_CONNECTION_PACKET_GLOBAL_REQUEST, -1, 41)
+    assert request.WantReply and request.Name.Size == 6 and request.Fields.Size == 3
+    auto second = deliver(tx, client, rx, server, data, n, s.XSSH_CONNECTION_PACKET_GLOBAL_REQUEST, -1, 42)
+    assert second.WantReply and tx.globalReplyCount == 2
+    s.WireRange part
+    part.Size = n
+    assert tx.writePrepare(client, data, part, -1, 43) == s.XSSH_ERROR_SPACE
+    assert tx.globalReplyCount == 2 and tx.writePending == s.XSSH_CONNECTION_PACKET_NONE
+    auto b, m = s.GlobalMessage.writeSuccess(data, b"ok")
+    assert b == 0
+    auto first = deliver(rx, server, tx, client, data, m, s.XSSH_CONNECTION_PACKET_GLOBAL_SUCCESS)
+    assert first.HasReplyToken and first.ReplyToken == 41 and first.Fields.Size == 2 and tx.globalReplyCount == 1
+    auto c, k = s.GlobalMessage.writeFailure(data)
+    assert c == 0
+    auto last = deliver(rx, server, tx, client, data, k, s.XSSH_CONNECTION_PACKET_GLOBAL_FAILURE)
+    assert last.HasReplyToken and last.ReplyToken == 42 and tx.globalReplyCount == 0
+end
+
+func connections(s.TransportCore client, s.TransportCore server)
+    auto config = s.Channels.configInit()
+    config.ReplyLimit = 2
+    auto tx = s.ConnectionSession.init(s.XSSH_ROLE_CLIENT, config, 2)
+    auto rx = s.ConnectionSession.init(s.XSSH_ROLE_SERVER)
+    try
+        assert tx.begin(server) == s.XSSH_ERROR_ARGUMENT
+        assert tx.begin(client) == 0 and rx.begin(server) == 0
+        assert tx.active and rx.active and tx.begin(client) == s.XSSH_ERROR_STATE
+        globalRequests(tx, client, rx, server)
+        auto code, unused = tx.openChannel()
+        assert code == 0 and tx.discardOpening(unused) == 0
+        auto refused, other = channelHandshake(tx, client, rx, server, false)
+        assert tx.count == 0 and rx.count == 0
+        auto local, remote = channelHandshake(tx, client, rx, server, true)
+        assert tx.count == 1 and rx.count == 1
+        channelRequests(tx, client, rx, server, local, remote)
+        channelFlow(tx, client, rx, server, local, remote)
+        assert tx.count == 0 and rx.count == 0
+        auto data = dataBlock(256)
+        auto a, n = s.GlobalMessage.writeRequest(data, "last", false, b"")
+        assert a == 0
+        auto last = deliver(tx, client, rx, server, data, n, s.XSSH_CONNECTION_PACKET_GLOBAL_REQUEST, -1, 0, true)
+        assert not last.WantReply and not rx.active and tx.active
+    finally
+        rx.close()
+        tx.close()
+    end
+end
+
 func duplex(bool abortRead)
     // 使用 XRT 公开测试向量验证首轮和更新，固定数据仅供离线回归。
     auto client = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
@@ -353,6 +552,7 @@ func duplex(bool abortRead)
         generation(ce, client, de, server, true)
         authenticate(ce, client, de, server, abortRead)
         if not abortRead then
+            connections(client, server)
             assert pool.liveBlocks > 0 and client.snapshot().KexCount == 2 and server.snapshot().KexCount == 2
         end
     finally
@@ -368,6 +568,6 @@ end
 func main(...) as int
     duplex(false)
     duplex(true)
-    println("xssh exchange, rekey, authentication transactions, budgets and view expiry passed")
+    println("xssh exchange, rekey, authentication, connection transactions and channel replies passed")
     return 0
 end

@@ -1248,3 +1248,68 @@ int xsshForwardReference(size_t count, int scenario, SshSample* sample)
     sample->Reallocations -= before.Reallocations;
     return 1;
 }
+
+typedef struct XsshConnectionFixture {
+    xsshconnectionsession session;
+    xsshchannels channels;
+    xsshreplyqueue queue;
+    uint64 tokens[32];
+} XsshConnectionFixture;
+
+static int xsshConnectionFixtureInit(XsshConnectionFixture* state)
+{
+    if (!xrtSshReplyQueueInit(&state->queue, state->tokens, 32) ||
+        !xrtSshConnectionSessionInit(&state->session, XSSH_ROLE_CLIENT, xrtSshChannelsResolve,
+                                     &state->channels, &state->queue)) return 0;
+    if (!xrtSshChannelsInit(&state->channels, NULL, NULL)) {
+        xrtSshConnectionSessionClear(&state->session);
+        return 0;
+    }
+    return 1;
+}
+
+static void xsshConnectionFixtureClear(XsshConnectionFixture* state)
+{
+    xrtSshConnectionSessionClear(&state->session);
+    xrtSshChannelsClear(&state->channels);
+}
+
+int xsshConnectionReference(size_t count, int scenario, SshSample* sample)
+{
+    XsshConnectionFixture state = {0};
+    xsshtransportcore core;
+    if (!xrtSshTransportCoreInit(&core, XSSH_ROLE_CLIENT, 0, NULL, 0.0)) return 0;
+    if (!xsshConnectionFixtureInit(&state)) {
+        xrtSshTransportCoreClear(&core);
+        return 0;
+    }
+    SshSample before;
+    xsshSampleHeap(&before);
+    double started = xrtTimer();
+    int ok = 1;
+    for (size_t i = 0; i < count && ok; ++i) {
+        if (scenario == 0) {
+            XsshConnectionFixture other = {0};
+            ok = xsshConnectionFixtureInit(&other);
+            if (ok) xsshConnectionFixtureClear(&other);
+        } else if (scenario == 1) {
+            ok = !xrtSshConnectionSessionActive(&state.session);
+        } else if (scenario == 2) {
+            ok = xrtSshReplyQueueCount(&state.queue) == 0;
+        } else if (scenario == 3) {
+            ok = xrtSshConnectionSessionBegin(&state.session, &core) == XSSH_ERROR_STATE;
+        } else if (scenario == 4) {
+            ok = xrtSshChannelsCount(&state.channels) == 0;
+        } else {
+            ok = xrtSshConnectionSessionReadAbort(&state.session) == XSSH_ERROR_STATE;
+        }
+    }
+    double elapsed = xrtTimer() - started;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    xsshConnectionFixtureClear(&state);
+    xrtSshTransportCoreClear(&core);
+    return ok;
+}

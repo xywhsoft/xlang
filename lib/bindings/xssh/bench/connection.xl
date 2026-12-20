@@ -1,0 +1,57 @@
+import "xssh" as s
+
+extern "SshSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xsshSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xsshConnectionReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto session = s.ConnectionSession.init(s.XSSH_ROLE_CLIENT)
+    auto core = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            auto sample = s.ConnectionSession.init(s.XSSH_ROLE_CLIENT)
+            sample.close()
+        elseif scenario == 1 then
+            assert not session.active
+        elseif scenario == 2 then
+            assert session.globalReplyCount == 0
+        elseif scenario == 3 then
+            assert session.begin(core) == s.XSSH_ERROR_STATE
+        elseif scenario == 4 then
+            assert session.count == 0
+        else
+            assert session.readAbort() == s.XSSH_ERROR_STATE
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    session.close()
+    core.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "lifetime" or name == "active" or name == "global" or name == "early" or name == "channels" or name == "abort"
+    auto mode = c_int(name == "lifetime" ? 0 : (name == "active" ? 1 : (name == "global" ? 2 : (name == "early" ? 3 : (name == "channels" ? 4 : 5)))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

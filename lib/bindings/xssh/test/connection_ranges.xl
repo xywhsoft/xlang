@@ -1,0 +1,28 @@
+import "xssh" as s
+
+func main(...) as int
+    auto config = s.Channels.configInit()
+    config.MaxChannels = 2
+    auto session = s.ConnectionSession.init(s.XSSH_ROLE_SERVER, config, 1)
+    auto core = s.TransportCore.init(s.XSSH_ROLE_SERVER, 0.0)
+    auto data = Buffer(b"Demo")
+    try
+        s.WireRange fields
+        fields.Offset = 2
+        fields.Size = 3
+        assert session.writePrepare(core, data, fields) == s.XSSH_ERROR_ARGUMENT
+        auto a, empty = session.readPrepare(core, data, fields)
+        assert a == s.XSSH_ERROR_ARGUMENT and empty.Kind == 0 and not empty.HasReplyToken
+        fields.Size = 2
+        assert session.writePrepare(core, data, fields, -2) == s.XSSH_ERROR_ARGUMENT
+        assert session.writePrepare(core, data, int64(4294967296)) == s.XSSH_ERROR_ARGUMENT
+        assert session.writePrepare(core, data, fields, int64(4294967295)) == s.XSSH_ERROR_STATE
+        auto b, rejected = session.readPrepare(core, data.toBytes(), fields)
+        assert b == s.XSSH_ERROR_STATE and rejected.Fields.Offset == 0 and rejected.Data.Size == 0
+    finally
+        session.close()
+        core.close()
+    end
+    println("xssh connection channel identifier and payload range checks passed")
+    return 0
+end

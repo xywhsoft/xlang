@@ -1,0 +1,73 @@
+export const c_uint XSSH_CONNECTION_PACKET_NONE = 0
+export const c_uint XSSH_CONNECTION_PACKET_GLOBAL_REQUEST = 1
+export const c_uint XSSH_CONNECTION_PACKET_GLOBAL_SUCCESS = 2
+export const c_uint XSSH_CONNECTION_PACKET_GLOBAL_FAILURE = 3
+export const c_uint XSSH_CONNECTION_PACKET_CHANNEL_OPEN = 4
+export const c_uint XSSH_CONNECTION_PACKET_CHANNEL_CONFIRMATION = 5
+export const c_uint XSSH_CONNECTION_PACKET_CHANNEL_OPEN_FAILURE = 6
+export const c_uint XSSH_CONNECTION_PACKET_CHANNEL_ADJUST = 7
+export const c_uint XSSH_CONNECTION_PACKET_CHANNEL_DATA = 8
+export const c_uint XSSH_CONNECTION_PACKET_CHANNEL_EXTENDED_DATA = 9
+export const c_uint XSSH_CONNECTION_PACKET_CHANNEL_EOF = 10
+export const c_uint XSSH_CONNECTION_PACKET_CHANNEL_CLOSE = 11
+export const c_uint XSSH_CONNECTION_PACKET_CHANNEL_REQUEST = 12
+export const c_uint XSSH_CONNECTION_PACKET_CHANNEL_SUCCESS = 13
+export const c_uint XSSH_CONNECTION_PACKET_CHANNEL_FAILURE = 14
+export const c_uint XSSH_CONNECTION_QUEUE_NONE = 0
+export const c_uint XSSH_CONNECTION_QUEUE_PUSH = 1
+export const c_uint XSSH_CONNECTION_QUEUE_POP = 2
+
+export extern "XL6SshConnectionPacket" struct ConnectionPacket @header("xlang_xssh_connection.h")
+    c_uint Kind
+    bool HasReplyToken
+    uint64 ReplyToken
+    c_uint Recipient
+    c_uint Sender
+    c_uint Window
+    c_uint MaxPacket
+    c_uint Reason
+    c_uint Bytes
+    c_uint DataType
+    bool WantReply
+    WireRange Name
+    WireRange Fields
+    WireRange Description
+    WireRange Language
+    WireRange Data
+end
+
+extern "xl6SshConnectionDrop" @header("xlang_xssh_connection.h") @no_raise func _dropConnection(ConnectionSession value)
+
+export extern "XL6SshConnectionSession*" class ConnectionSession @header("xlang_xssh_connection.h") @lifetime("owned") @policy("xl6SshConnectionPolicy")
+    native point handle
+    static extern "xl6SshConnectionInit" @no_raise @c_ref(1) @c_result("owned_view") @factory(3,0,_dropConnection) func init(c_uint role, ChannelsConfig config, c_size globalReplies=32) as ConnectionSession
+    static extern "xl6SshConnectionInitDefault" @no_raise @c_result("owned_view") @factory(2,0,_dropConnection) func init(c_uint role, c_size globalReplies=32) as ConnectionSession
+    extern "xl6SshConnectionClear" @no_raise func clear()
+    extern "xl6SshConnectionBegin" @no_raise func begin(TransportCore core) as c_int
+    extern "xl6SshConnectionActive" @no_raise get active() as bool
+    extern "xl6SshConnectionCount" @no_raise get count() as c_size
+    extern "xl6SshConnectionReplyCount" @no_raise get globalReplyCount() as c_size
+    extern "xl6SshConnectionOpen" @no_raise @c_outputs(-1,1) func openChannel() as (c_int, c_uint)
+    extern "xl6SshConnectionAccept" @no_raise @c_ref(0) @c_outputs(-1,2) func acceptChannel(ConnectionPacket packet) as (c_int, c_uint)
+    extern "xl6SshConnectionLookup" @no_raise @c_outputs(2,3) func lookup(c_uint local) as (bool, ChannelInfo)
+    extern "xl6SshConnectionReserve" @no_raise func reserveReplies(c_uint local, c_size capacity) as c_int
+    extern "xl6SshConnectionConsume" @no_raise func consume(c_uint local, c_uint amount) as c_int
+    extern "xl6SshConnectionRemove" @no_raise func removeChannel(c_uint local) as c_int
+    extern "xl6SshConnectionDiscard" @no_raise func discardOpening(c_uint local) as c_int
+    extern "xl6SshConnectionWritePending" @no_raise get writePending() as c_uint
+    extern "xl6SshConnectionWritePrepareAll" @no_raise @c_span(1,"const void*","size_t") func writePrepare(TransportCore core, bytes input, int64 local=-1, uint64 token=0) as c_int
+    extern "xl6SshConnectionWritePrepare" @no_raise @c_span(1,"const void*","size_t") @c_ref(2) func writePrepare(TransportCore core, bytes input, WireRange range, int64 local=-1, uint64 token=0) as c_int
+    extern "xl6SshConnectionWritePrepareAll" @no_raise @c_span(1,"const void*","size_t") func writePrepare(TransportCore core, Buffer input, int64 local=-1, uint64 token=0) as c_int
+    extern "xl6SshConnectionWritePrepare" @no_raise @c_span(1,"const void*","size_t") @c_ref(2) func writePrepare(TransportCore core, Buffer input, WireRange range, int64 local=-1, uint64 token=0) as c_int
+    extern "xl6SshConnectionWriteCommit" @no_raise func writeCommit(TransportCore core) as c_int
+    extern "xl6SshConnectionWriteAbort" @no_raise func writeAbort() as c_int
+    extern "xl6SshConnectionReadPending" @no_raise get readPending() as c_uint
+    extern "xl6SshConnectionReadPrepareAll" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,4) func readPrepare(TransportCore core, bytes input) as (c_int, ConnectionPacket)
+    extern "xl6SshConnectionReadPrepare" @no_raise @c_span(1,"const void*","size_t") @c_ref(2) @c_outputs(-1,5) func readPrepare(TransportCore core, bytes input, WireRange range) as (c_int, ConnectionPacket)
+    extern "xl6SshConnectionReadPrepareAll" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,4) func readPrepare(TransportCore core, Buffer input) as (c_int, ConnectionPacket)
+    extern "xl6SshConnectionReadPrepare" @no_raise @c_span(1,"const void*","size_t") @c_ref(2) @c_outputs(-1,5) func readPrepare(TransportCore core, Buffer input, WireRange range) as (c_int, ConnectionPacket)
+    extern "xl6SshConnectionReadCommit" @no_raise func readCommit(TransportCore core) as c_int
+    extern "xl6SshConnectionReadAbort" @no_raise func readAbort() as c_int
+    extern "xl6SshConnectionFail" @no_raise func fail()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

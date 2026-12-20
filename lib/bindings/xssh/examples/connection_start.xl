@@ -1,0 +1,23 @@
+import "xssh" as s
+
+func main(...) as int
+    // 最大并行通道数、各通道的应答上限和全局应答容量分别设置。
+    auto limits = s.Channels.configInit()
+    limits.MaxChannels = 4
+    limits.ReplyLimit = 8
+    auto session = s.ConnectionSession.init(s.XSSH_ROLE_CLIENT, limits, 2)
+    auto client = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    try
+        // 这里使用刚初始化的传输对象。完成认证后再用同一对象调用 begin。
+        auto code = session.begin(client)
+        if code == s.XSSH_ERROR_STATE then
+            println("waiting for authentication")
+        elseif code == 0 then
+            println(session.active, session.count)
+        end
+    finally
+        session.close()
+        client.close()
+    end
+    return 0
+end

@@ -20,6 +20,7 @@ WORKLOADS = {"wire": ("read", "buffer", "write", "literal", "truncated", "choose
              "known_hosts": ("line", "patterns", "key", "next", "check", "reject"),
              "kex_exchange": ("lifetime", "ready", "phase", "prepare", "inspect", "reject"),
              "methods": ("name", "prompt", "reply", "signed", "parsekey", "host"),
+             "connection": ("lifetime", "active", "global", "early", "channels", "abort"),
              "login": ("lifetime", "event", "phase", "early", "requestview", "write"),
              "forward": ("emit", "parseglobal", "result", "open", "parsechannel", "refuse"),
              "auth": ("request", "challenge", "parse", "next", "response", "budget"),

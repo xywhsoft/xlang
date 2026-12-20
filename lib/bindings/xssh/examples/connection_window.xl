@@ -1,0 +1,17 @@
+import "xssh" as s
+
+func main(...) as int
+    // 观察会话内通道的窗口变化。模拟接收、消费和发出调整消息三个提交点。
+    auto ok, start = s.Core.acceptInit(7, 12, 4096, 512, 4096, 512, 256)
+    assert ok
+    auto a, opened = s.Core.acceptCommit(start)
+    auto b, received = s.Core.dataReceiveCommit(opened, 7, 256)
+    auto c, handled = s.Core.dataConsume(received, 256)
+    assert a == 0 and b == 0 and c == 0
+    println(received.Window.ReceiveWindow, handled.Window.ReceivePending)
+    // 真正使用 ConnectionSession 时调用 consume，窗口在调整消息提交后恢复。
+    auto d, restored = s.Core.adjustSendCommit(handled, 256)
+    assert d == 0
+    println(restored.Window.ReceiveWindow, restored.Window.ReceivePending)
+    return 0
+end

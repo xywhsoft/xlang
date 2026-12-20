@@ -1,0 +1,29 @@
+import "xssh" as s
+
+func main(...) as int
+    auto config = s.Channels.configInit()
+    config.MaxChannels = 1
+    config.ReplyLimit = 1
+    auto queue = s.ConnectionSession.init(s.XSSH_ROLE_CLIENT, config, 0)
+    assert queue.globalReplyCount == 0 and queue.count == 0
+    queue.close()
+    bool huge = false
+    try
+        auto large = s.ConnectionSession.init(s.XSSH_ROLE_CLIENT, config, 4611686018427387904)
+        large.close()
+    catch Error
+        huge = true
+    end
+    assert huge
+    bool failed = false
+    config.ReceiveMaxPacket = 0
+    try
+        auto invalid = s.ConnectionSession.init(s.XSSH_ROLE_SERVER, config, 8)
+        invalid.close()
+    catch Error
+        failed = true
+    end
+    assert failed
+    println("xssh connection zero global capacity, overflow and invalid channel settings passed")
+    return 0
+end

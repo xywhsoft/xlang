@@ -33,6 +33,7 @@ int xsshKnownHostsReference(size_t count, int scenario, SshSample* sample);
 int xsshKexMethodReference(size_t count, int scenario, SshSample* sample);
 int xsshKexExchangeReference(size_t count, int scenario, SshSample* sample);
 int xsshMethodsReference(size_t count, int scenario, SshSample* sample);
+int xsshConnectionReference(size_t count, int scenario, SshSample* sample);
 int xsshLoginReference(size_t count, int scenario, SshSample* sample);
 int xsshForwardReference(size_t count, int scenario, SshSample* sample);
 int xsshAuthReference(size_t count, int scenario, SshSample* sample);

@@ -1,0 +1,27 @@
+import "xssh" as s
+
+func main(...) as int
+    auto sessions = s.ConnectionSession.init(s.XSSH_ROLE_CLIENT)
+    auto core = s.TransportCore.init(s.XSSH_ROLE_CLIENT, 0.0)
+    try
+        assert not sessions.active and sessions.globalReplyCount == 0 and sessions.count == 0
+        assert sessions.begin(core) == s.XSSH_ERROR_STATE
+        auto a, local = sessions.openChannel()
+        assert a == s.XSSH_ERROR_STATE and local == 0
+        auto b, packet = sessions.readPrepare(core, b"")
+        assert b != 0 and packet.Kind == s.XSSH_CONNECTION_PACKET_NONE
+        assert sessions.writePrepare(core, b"test") == s.XSSH_ERROR_STATE
+        assert sessions.writeAbort() == s.XSSH_ERROR_STATE and sessions.readAbort() == s.XSSH_ERROR_STATE
+        assert sessions.writeCommit(core) == s.XSSH_ERROR_STATE and sessions.readCommit(core) == s.XSSH_ERROR_STATE
+        sessions.fail()
+        sessions.clear()
+        sessions.clear()
+        auto found, info = sessions.lookup(0)
+        assert not found and info.ReplyCount == 0 and not sessions.active and sessions.count == 0
+    finally
+        sessions.close()
+        core.close()
+    end
+    println("xssh connection session idle, missing authentication and idempotent clear passed")
+    return 0
+end

@@ -1,0 +1,24 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    // 会话在认证后分配本地编号。这里用编号 7 离线演示如何组装开通报文。
+    auto limits = s.Channels.configInit()
+    limits.ReceiveWindow = 16384
+    limits.ReceiveMaxPacket = 4096
+    limits.AdjustThreshold = 8192
+    auto output = block(128)
+    auto code, size = s.ChannelMessage.writeOpen(output, "session", 7, limits.ReceiveWindow, limits.ReceiveMaxPacket, b"")
+    assert code == 0
+    s.WireRange message
+    message.Size = size
+    auto status, offer = s.ChannelMessage.readOpen(output, message)
+    assert status == 0
+    println(offer.Sender, offer.Window, offer.MaxPacket)
+    return 0
+end
