@@ -318,6 +318,13 @@ def main():
             cases.update({'test/draw_commands.xl': 'ImGui scaled command snapshots ok',
                           'test/draw_bounds.xl': 'ImGui command bounds and lifetime ok',
                           'examples/label_clip.xl': 'Label clip 320x90 at 24,40'})
+        if 'test/fonts.xl' in metadata['coverage']['tests']:
+            cases.update({'test/fonts.xl': 'ImGui built-in font sizes ok',
+                          'test/font_lifetime.xl': 'ImGui font scope lifetime ok',
+                          'test/font_remove.xl': 'ImGui font removal and rebuild ok',
+                          'examples/price_fit.xl': 'Price label $1,249.95 at 26 px'})
+        if 'test/desktop_fonts.xl' in metadata['coverage']['tests']:
+            cases['test/desktop_fonts.xl'] = 'ImGui desktop font pixels ok'
         if 'test/desktop_clip.xl' in metadata['coverage']['tests']:
             cases['test/desktop_clip.xl'] = 'ImGui scissor pixels ok'
         if 'test/selection.xl' in metadata['coverage']['tests']:

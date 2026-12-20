@@ -57,6 +57,7 @@ OFFLINE = {
         'preview_size': 'Preview 480 x 270',
         'product_picker': 'Lighting-10042',
         'label_clip': 'Label clip 320x90 at 24,40',
+        'price_fit': 'Price label $1,249.95 at 26 px',
         'shipping_labels': '3 orders, 6 labels',
         'controller_monitor': 'Steering 50%, throttle 75%',
         'widgets': 'ImGui widgets ok',

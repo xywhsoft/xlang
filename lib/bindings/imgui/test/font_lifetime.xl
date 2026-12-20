@@ -1,0 +1,83 @@
+import imgui
+
+func rejected(imgui.FontAction action)
+    bool blocked = false
+    try
+        action()
+    catch RuntimeError error
+        blocked = true
+    end
+    assert blocked
+end
+
+func main(...)
+    auto ctx = imgui.Context()
+    auto other = imgui.Context()
+    imgui.FontAction unexpected = func()
+        throw ValueError "Unexpected font callback"
+    end
+    try
+        for pixels in [7, 65, 4294967322]
+            bool bad = false
+            try
+                ctx.prepareFont(pixels)
+            catch ValueError error
+                bad = true
+            end
+            assert bad
+        end
+        ctx.prepareFont(26)
+        ctx.prepareFont(18)
+        rejected(func()
+            ctx.withFont(26, unexpected)
+        end)
+        other.newFrame(500, 300)
+        other.beginWindow("Other", 310, 200)
+        rejected(func()
+            other.withFont(26, unexpected)
+        end)
+        ctx.newFrame(500, 300)
+        ctx.beginWindow("Invoice", 420, 240)
+        rejected(func()
+            ctx.prepareFont(18)
+        end)
+        bool failed = false
+        ctx.withFont(26, func()
+            rejected(func()
+                ctx.endWindow()
+            end)
+            rejected(func()
+                ctx.cancelFrame()
+            end)
+            rejected(func()
+                ctx.beginWindow("Nested")
+            end)
+            rejected(func()
+                ctx.close()
+            end)
+            try
+                ctx.withFont(18, func()
+                    other.makeCurrent()
+                    throw ValueError "format error"
+                end)
+            catch ValueError error
+                failed = error.message == "format error"
+            end
+            assert imgui.ImGui_GetFontSize() == 26
+            other.makeCurrent()
+        end)
+        assert failed and imgui.ImGui_GetFontSize() == 13
+        ctx.text("Still valid")
+        ctx.endWindow()
+        ctx.render()
+        ctx.close()
+        rejected(func()
+            ctx.prepareFont(26)
+        end)
+        other.cancelFrame()
+    finally
+        other.close()
+        ctx.close()
+    end
+    println("ImGui font scope lifetime ok")
+end

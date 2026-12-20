@@ -121,6 +121,27 @@ directory first and its original `backends/` directory intact. Use the pinned
 development headers. The desktop tests can run under Xvfb with Mesa.
 The original seven core cases remain display-independent.
 
+## 自动选择价签字号
+
+[价签示例](examples/price_fit.xl) 在启动时准备四种字号，每帧从大到小测量价格，选择第一个能放进标签的字号。如果最小字号仍然放不下，就显示到收银台询价的提示。
+
+```xl
+ctx.prepareFont(26)
+ctx.newFrame(480, 320)
+if ctx.beginWindow("Price", 270, 160) then
+    ctx.withFont(26, func()
+        if ctx.measureText("$12.00").x <= 156 then ctx.text("$12.00") end
+    end)
+    ctx.text("SKU 40281")
+end
+ctx.endWindow()
+ctx.render()
+```
+
+- 在帧外调用 `prepareFont(pixels)`，按当前上下文缓存内置 ProggyClean 字体，字号范围为 8 至 64 的整数。相同字号可重复准备。新增字体可能改变图集，先处理上一帧的绘制数据。CPU 模式在下一帧开始前重建图集，桌面模式由 OpenGL 后端上传纹理。
+- 在已打开的窗口中调用 `withFont` 和 `measureText`。测量值是当前样式缩放后的布局尺寸。字号作用域允许嵌套，回调抛错或切换上下文都会恢复原上下文和字号。请在回调结束后再开关窗口、取消帧或关闭上下文。
+- 字体由当前上下文的图集持有。底层接口移除字体后，请重新准备相应字号。请勿在回调中直接改动底层字体栈或销毁图集。内置字体适合拉丁字母和数字，中文字符需要通过底层接口加载覆盖相应字形的字体。
+
 ## Context and frames
 
 Create a `Context` and submit `mousePosition`, `mouseButton`, `mouseWheel`,

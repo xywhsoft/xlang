@@ -60,11 +60,9 @@ XL_EXPORT int xl_imgui_frame(ImGuiContext *context, float width, float height, f
         width <= 0 || height <= 0 || seconds <= 0) return 0;
     ImGui_SetCurrentContext(context);
     ImGuiIO *io = ImGui_GetIO();
-#ifdef XL_IMGUI_DESKTOP
     // The OpenGL backend manages dynamic atlas textures. Only an actual
     // CPU frame may opt into the legacy pre-built atlas in this profile.
-    if (!io->Fonts->TexIsBuilt) ImFontAtlas_Build(io->Fonts);
-#endif
+    if (!io->Fonts->TexIsBuilt && !ImFontAtlas_Build(io->Fonts)) return 0;
     io->DisplaySize = ImVec2{width, height};
     io->DeltaTime = seconds;
     ImGui_NewFrame();

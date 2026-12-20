@@ -1,0 +1,36 @@
+import imgui
+
+// Choose the largest price that fits the shelf label's available width.
+// Prepare once. The same layout works inside a desktopFrame loop.
+func main(...)
+    auto ctx = imgui.Context()
+    auto sizes = [39, 26, 18, 13]
+    string price = "$1,249.95"
+    int available = 156
+    int chosen = 0
+    try
+        for pixels in sizes
+            ctx.prepareFont(pixels)
+        end
+        ctx.newFrame(480, 320)
+        if ctx.beginWindow("Price label", 270, 160) then
+            ctx.text("Studio monitor")
+            for pixels in sizes
+                ctx.withFont(pixels, func()
+                    if ctx.measureText(price).x <= available then
+                        chosen = pixels
+                        ctx.text(price)
+                    end
+                end)
+                if chosen != 0 then break end
+            end
+            if chosen == 0 then ctx.text("See cashier") end
+            ctx.text("SKU 40281")
+        end
+        ctx.endWindow()
+        assert ctx.render().vertices > 0
+        println("Price label " + price + " at " + string(chosen) + " px")
+    finally
+        ctx.close()
+    end
+end

@@ -111,7 +111,7 @@ def main():
         try:
             imgui_api, imgui_abi, imgui_stats = Binding(read_sdk(imgui_headers)).generate()
             native_sources.extend((source / 'native/imgui_clipper.cpp', source / 'native/imgui_text.cpp',
-                                   source / 'native/imgui_clipboard.cpp'))
+                                   source / 'native/imgui_clipboard.cpp', source / 'native/imgui_fonts.cpp'))
             if args.imgui_desktop:
                 if 'glfw-LICENSE' not in {path.name for path in notices}:
                     parser.error('Supply the matching glfw-LICENSE notice for the desktop build')
@@ -275,7 +275,8 @@ def main():
         if args.imgui_desktop:
             (package / 'src/imgui.xl').write_text(imgui_module, encoding='utf-8', newline='\n')
         else:
-            for path in ('examples/desktop.xl', 'test/desktop.xl', 'test/desktop_clip.xl', 'examples/replenishment.xl', 'examples/palette.xl',
+            for path in ('examples/desktop.xl', 'test/desktop.xl', 'test/desktop_clip.xl', 'test/desktop_fonts.xl',
+                         'examples/replenishment.xl', 'examples/palette.xl',
                          'examples/dispatch.xl', 'examples/dispatch_board.xl'):
                 (package / path).unlink()
         (package / 'src/binding.xl').write_text(imgui_api, encoding='utf-8', newline='\n')
@@ -323,7 +324,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.22.0', 'libusb': '2.19.0', 'pdf': '2.14.0', 'rabbitmq': '2.17.0',
                         'sciter': '2.28.0', 'webview': '2.10.0', 'mysql': '2.15.0', 'glad': '2.1.2',
-                        'imgui': '2.12.0', 'mongodb': '2.20.0', 'jieba': '2.10.0'}
+                        'imgui': '2.13.0', 'mongodb': '2.20.0', 'jieba': '2.10.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.7.0' if len(glad_extensions) == 619 else
                                     '2.4.2' if glad_extensions else '2.3.2')
@@ -419,10 +420,12 @@ def main():
                                               'examples/controller_monitor.xl', 'test/selection.xl',
                                               'test/selection_input.xl', 'test/selection_lifetime.xl',
                                               'examples/shipping_labels.xl', 'test/draw_commands.xl',
-                                              'test/draw_bounds.xl', 'examples/label_clip.xl'))
+                                              'test/draw_bounds.xl', 'examples/label_clip.xl', 'test/fonts.xl',
+                                              'test/font_lifetime.xl', 'test/font_remove.xl', 'examples/price_fit.xl'))
         if args.imgui_desktop:
             manifest['coverage']['tests'].extend(('examples/desktop.xl', 'test/desktop.xl', 'test/desktop_clip.xl',
-                                                  'examples/replenishment.xl', 'examples/palette.xl',
+                                                  'test/desktop_fonts.xl', 'examples/replenishment.xl',
+                                                  'examples/palette.xl',
                                                   'examples/dispatch.xl', 'examples/dispatch_board.xl'))
         manifest['native']['imgui'] = imgui_stats
     if args.name == 'glad':

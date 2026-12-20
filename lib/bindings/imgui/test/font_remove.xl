@@ -1,0 +1,46 @@
+import imgui
+
+class Capture
+    imgui.ImFont? font
+end
+
+func main(...)
+    auto ctx = imgui.Context()
+    try
+        ctx.prepareFont(26)
+        ctx.newFrame(400, 260)
+        ctx.beginWindow("Receipt", 280, 180)
+        auto saved = Capture()
+        ctx.withFont(26, func()
+            saved.font = imgui.ImGui_GetFont()
+        end)
+        ctx.endWindow()
+        ctx.render()
+        assert saved.font != null
+        imgui.ImFontAtlas_RemoveFont(ctx.io().Fonts, saved.font)
+        ctx.newFrame(400, 260)
+        ctx.beginWindow("Receipt", 280, 180)
+        bool removed = false
+        try
+            ctx.withFont(26, func()
+                throw ValueError "Removed font must not be used"
+            end)
+        catch RuntimeError error
+            removed = true
+        end
+        assert removed
+        ctx.cancelFrame()
+        ctx.prepareFont(26)
+        ctx.newFrame(400, 260)
+        ctx.beginWindow("Receipt", 280, 180)
+        ctx.withFont(26, func()
+            assert ctx.measureText("Total").y == 26
+            ctx.text("Total")
+        end)
+        ctx.endWindow()
+        assert ctx.render().vertices > 0
+    finally
+        ctx.close()
+    end
+    println("ImGui font removal and rebuild ok")
+end

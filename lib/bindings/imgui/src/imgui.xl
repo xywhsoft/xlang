@@ -19,6 +19,9 @@ extern "xl_imgui_checkbox" @header("imgui_widgets.h") @no_raise func _checkbox(s
 extern "xl_imgui_slider_int" @header("imgui_widgets.h") @no_raise func _sliderInt(string label, c_int value, c_int low, c_int high) as c_int
 extern "xl_imgui_slider_float" @header("imgui_widgets.h") @no_raise func _sliderFloat(string label, c_float value, c_float low, c_float high) as c_float
 extern "xl_imgui_edit_color" @header("imgui_widgets.h") @no_raise func _editColor(string label, ImVec4 value) as ImVec4
+export typedef FontAction = func()
+extern "xl_imgui_prepare_font" @no_raise func _prepareFont(c_int pixels) as c_uint
+extern "xl_imgui_find_font" @no_raise func _findFont(c_uint id, c_int pixels) as point
 export typedef ClipboardAction = func()
 extern "xl_imgui_clipboard_push" @no_raise func _clipboardPush(string initial) as point
 extern "xl_imgui_clipboard_result" @no_raise @c_result("cstring") func _clipboardResult(point scope) as string?
@@ -361,11 +364,14 @@ export class Context
     private bool inTable
     private int windows
     private int clipboardDepth
+    private int fontDepth
+    private array<c_uint> fontIds
 
     // Optional desktop backend
 
     create()
         self.draw = null
+        self.fontIds = []
         self.handle = _create()
         if self.handle == null then throw RuntimeError "Unable to create ImGui context" end
     end
@@ -375,9 +381,14 @@ export class Context
         _destroy(self.handle)
     end
 
+    private func checkScope()
+        if self.fontDepth != 0 then throw RuntimeError "Cannot change ImGui scopes during a font callback" end
+        if self.inTable then throw RuntimeError "Cannot change ImGui scopes during a table callback" end
+    end
+
     func close()
         if self.clipboardDepth != 0 then throw RuntimeError "Cannot close ImGui with a local clipboard" end
-        if self.inTable then throw RuntimeError "Cannot change ImGui scopes during a table callback" end
+        self.checkScope()
         if self.inCallback then throw RuntimeError "Cannot close ImGui from a widget callback" end
         if self.active then self.cancelFrame() end
         point old = self.handle
@@ -398,6 +409,48 @@ export class Context
         auto context = ImGuiContext(self.checked())
         ImGui_SetCurrentContext(context)
         return context
+    end
+
+    // CPU renderers bake each size before NewFrame locks the atlas.
+    private func fontHandle(int pixels) as point
+        if pixels < 8 or pixels > 64 then throw ValueError "Expected a font size of 8..64 pixels" end
+        if self.fontIds.length == 0 or self.fontIds[pixels] == 0 then return null end
+        return _findFont(self.fontIds[pixels], c_int(pixels))
+    end
+
+    func prepareFont(int pixels)
+        self.makeCurrent()
+        if self.active then throw RuntimeError "Prepare fonts between ImGui frames" end
+        if self.fontHandle(pixels) != null then return end
+        if self.fontIds.length == 0 then
+            for i in range(65)
+                self.fontIds.append(c_uint(0))
+            end
+        end
+        c_uint id = _prepareFont(c_int(pixels))
+        if id == 0 then throw RuntimeError "Cannot add built-in ImGui font" end
+        self.fontIds[pixels] = id
+        self.draw = null
+    end
+
+    func withFont(int pixels, FontAction body)
+        self.selectWindow()
+        point handle = self.fontHandle(pixels)
+        if handle == null then throw RuntimeError "Call prepareFont on this ImGui context first" end
+        ImGui_PushFontFloat(ImFont(handle), c_float(pixels))
+        self.fontDepth += 1
+        try
+            body()
+        finally
+            ImGui_SetCurrentContext(ImGuiContext(self.handle))
+            ImGui_PopFont()
+            self.fontDepth -= 1
+        end
+    end
+
+    func measureText(string value) as ImVec2
+        self.selectWindow()
+        return ImGui_CalcTextSize(cstring(value))
     end
 
     // Isolate ImGui copy and paste without consulting the platform clipboard.
@@ -540,7 +593,7 @@ export class Context
     end
 
     private func prepareWindow(string name, c_float width, c_float height)
-        if self.inTable then throw RuntimeError "Cannot change ImGui scopes during a table callback" end
+        self.checkScope()
         point handle = self.checked()
         if not self.active then throw RuntimeError "Start an ImGui frame first" end
         if name == "" then throw ValueError "ImGui window name is empty" end
@@ -929,13 +982,13 @@ export class Context
     end
 
     func endWindow()
-        if self.inTable then throw RuntimeError "Cannot change ImGui scopes during a table callback" end
+        self.checkScope()
         _end(self.widgetWindow())
         self.windows -= 1
     end
 
     func cancelFrame()
-        if self.inTable then throw RuntimeError "Cannot change ImGui scopes during a table callback" end
+        self.checkScope()
         self.makeCurrent()
         if not self.active then throw RuntimeError "No ImGui frame to cancel" end
         while self.windows > 0

@@ -1,0 +1,49 @@
+import imgui
+
+func main(...)
+    auto ctx = imgui.Context()
+    try
+        ctx.prepareFont(26)
+        ctx.prepareFont(26)
+        ctx.prepareFont(39)
+        ctx.newFrame(640, 480)
+        ctx.beginWindow("Preview", 520, 360)
+        auto normal = ctx.measureText("Total")
+        assert normal.y == 13
+        ctx.withFont(26, func()
+            auto title = ctx.measureText("Total")
+            assert title.y == 26 and title.x > normal.x
+            ctx.text("Order summary")
+            ctx.withFont(39, func()
+                assert ctx.measureText("88.00").y == 39
+                ctx.text("88.00")
+            end)
+            assert imgui.ImGui_GetFontSize() == 26
+        end)
+        assert imgui.ImGui_GetFontSize() == normal.y
+        ctx.endWindow()
+        assert ctx.render().vertices > 0
+
+        ctx.prepareFont(26)
+        ctx.drawData()
+        ctx.prepareFont(18)
+        bool stale = false
+        try
+            ctx.drawData()
+        catch RuntimeError error
+            stale = true
+        end
+        assert stale
+        ctx.newFrame(640, 480)
+        ctx.beginWindow("Preview", 520, 360)
+        ctx.withFont(18, func()
+            assert ctx.measureText("Total").y == 18
+            ctx.text("Paid")
+        end)
+        ctx.endWindow()
+        assert ctx.render().vertices > 0
+    finally
+        ctx.close()
+    end
+    println("ImGui built-in font sizes ok")
+end
