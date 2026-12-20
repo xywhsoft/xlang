@@ -26,5 +26,10 @@ export extern "FT_Set_Default_Log_Handler" @header("freetype_native_abi.h") @no_
 
 extern "xl_ft_set_random_seed" @header("freetype_native_abi.h") @no_raise func _setRandomSeed(_NativeFace face, c_int seed, c_int reset) as c_int
 extern "xl_ft_set_darkening" @header("freetype_native_abi.h") @no_raise func _setDarkening(_NativeFace face, c_int disabled, c_int reset) as c_int
+extern "xl_ft_autofit_darkening" @header("freetype_native_abi.h") @no_raise @c_outputs(-1,1) func _autoHintDarkening(_NativeLibrary library) as (c_int,c_int)
+extern "xl_ft_autofit_set_darkening" @header("freetype_native_abi.h") @no_raise func _setAutoHintDarkening(_NativeLibrary library, c_int disabled) as c_int
+extern "xl_ft_autofit_x_height" @header("freetype_native_abi.h") @no_raise @c_outputs(-1,1) func _xHeightLimit(_NativeFace face) as (c_int,c_uint)
+extern "xl_ft_autofit_set_x_height" @header("freetype_native_abi.h") @no_raise func _setXHeightLimit(_NativeFace face, c_uint limit) as c_int
+extern "xl_ft_autofit_entry" @header("freetype_native_abi.h") @no_raise @c_outputs(-1,4) func _autoHintEntry(_NativeFace face, c_uint source, c_uint target, c_int copy) as (c_int,c_uint)
 extern "xl_ft_interpreter_version" @header("freetype_native_abi.h") @no_raise @c_outputs(-1,1) func _interpreterVersion(_NativeLibrary library) as (c_int,c_uint)
 extern "xl_ft_set_interpreter_version" @header("freetype_native_abi.h") @no_raise func _setInterpreterVersion(_NativeLibrary library, c_uint value) as c_int

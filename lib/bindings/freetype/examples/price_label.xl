@@ -1,0 +1,32 @@
+import freetype
+
+// Measure the lower-case x used in a small price label with the auto-hinter.
+func main(...)
+    auto path = env.get("XLANG_FONT_FIXTURE") ?? ""
+    bool report = (env.get("XLANG_FONT_REPORT") ?? "") == "1"
+    auto status, library = freetype.Library.open()
+    if status != 0 or library == null then throw RuntimeError "Cannot open FreeType" end
+    try
+        auto loaded, face = library.openFace(path)
+        if loaded != 0 or face == null then throw RuntimeError "Missing price label font" end
+        try
+            if face.setXHeightLimit(14) != 0 then throw RuntimeError "Auto-hinter unavailable" end
+            for pixels in [10, 12, 14, 16]
+                face.setPixelSize(pixels)
+                if face.loadChar(120, freetype.FT_LOAD_FORCE_AUTOHINT) != 0 then
+                    throw RuntimeError "Missing letter x"
+                end
+                auto height = face.glyphMetrics().height
+                assert height > 0
+                if report then
+                    println(string(pixels) + " px, x height " + string(float(height) / 64.0) + " px")
+                end
+            end
+            println("FreeType measured four label sizes")
+        finally
+            face.close()
+        end
+    finally
+        library.close()
+    end
+end

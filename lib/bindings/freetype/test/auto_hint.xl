@@ -1,0 +1,37 @@
+import freetype
+
+func main(...)
+    auto path = env.get("XLANG_FONT_FIXTURE") ?? ""
+    auto status, library = freetype.Library.open()
+    if status != 0 or library == null then throw RuntimeError "Cannot open FreeType" end
+    auto initial, disabled = library.autoHintNoStemDarkening()
+    assert initial == 0
+    assert library.setAutoHintNoStemDarkening(not disabled) == 0
+    auto changed, now = library.autoHintNoStemDarkening()
+    assert changed == 0 and now != disabled
+    assert library.setAutoHintNoStemDarkening(disabled) == 0
+    auto a, left = library.openFace(path)
+    if a != 0 or left == null then throw RuntimeError "Missing first face" end
+    auto b, right = library.openFace(file.readBytes(path))
+    if b != 0 or right == null then throw RuntimeError "Missing second face" end
+    library.close()
+    auto first, previous = left.xHeightLimit()
+    assert first == 0 and previous == 0
+    assert left.setXHeightLimit(15) == 0
+    auto updated, limit = left.xHeightLimit()
+    auto original, untouched = right.xHeightLimit()
+    assert updated == 0 and limit == 15 and original == 0 and untouched == 0
+    c_uint source = left.charIndex(65)
+    c_uint target = left.charIndex(48)
+    auto src, entry = left.autoHintEntry(source)
+    auto dst, other = right.autoHintEntry(target)
+    assert src == 0 and dst == 0 and source != target
+    assert left.copyAutoHintEntry(source, target) == 0
+    auto result, copied = left.autoHintEntry(target)
+    auto isolated, preserved = right.autoHintEntry(target)
+    assert result == 0 and copied == entry and isolated == 0 and preserved == other
+    assert left.setXHeightLimit(0) == 0
+    left.close()
+    right.close()
+    println("FreeType auto-hint properties ok")
+end

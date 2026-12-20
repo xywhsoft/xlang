@@ -2,6 +2,7 @@
 
 #include "freetype_binding_abi.h"
 #include FT_MODULE_H
+#include FT_DRIVER_H
 #include FT_RENDER_H
 #include FT_BITMAP_H
 #include FT_PARAMETER_TAGS_H
@@ -108,6 +109,56 @@ static inline FT_Error xl_ft_set_darkening(FT_Face face, FT_Int disabled, FT_Int
     FT_Bool no_darkening = (FT_Bool)disabled;
     FT_Parameter property = {FT_PARAM_TAG_STEM_DARKENING, reset ? NULL : &no_darkening};
     return FT_Face_Properties(face, 1, &property);
+}
+
+static inline FT_Error xl_ft_autofit_darkening(FT_Library library, FT_Int *disabled)
+{
+    FT_Bool flag = 0;
+    FT_Error status = FT_Property_Get(library, "autofitter", "no-stem-darkening", &flag);
+    *disabled = !status && flag;
+    return status;
+}
+
+static inline FT_Error xl_ft_autofit_set_darkening(FT_Library library, FT_Int disabled)
+{
+    FT_Bool flag = disabled != 0;
+    return FT_Property_Set(library, "autofitter", "no-stem-darkening", &flag);
+}
+
+static inline FT_Error xl_ft_autofit_x_height(FT_Face face, FT_UInt *limit)
+{
+    FT_Prop_IncreaseXHeight property = { face, 0 };
+    *limit = 0;
+    if (!face || !face->glyph) return FT_Err_Invalid_Face_Handle;
+    FT_Error status = FT_Property_Get(face->glyph->library, "autofitter", "increase-x-height", &property);
+    if (!status) *limit = property.limit;
+    return status;
+}
+
+static inline FT_Error xl_ft_autofit_set_x_height(FT_Face face, FT_UInt limit)
+{
+    FT_Prop_IncreaseXHeight property = { face, limit };
+    if (!face || !face->glyph) return FT_Err_Invalid_Face_Handle;
+    return FT_Property_Set(face->glyph->library, "autofitter", "increase-x-height", &property);
+}
+
+// Never return the borrowed map across the ABI. Copy only values already
+// present in this face, since the style index and flags are build-specific.
+static inline FT_Error xl_ft_autofit_entry(FT_Face face, FT_UInt source, FT_UInt target,
+                                           FT_Int copy, FT_UInt *entry)
+{
+    FT_Prop_GlyphToScriptMap property = { face, NULL };
+    *entry = 0;
+    if (!face || !face->glyph) return FT_Err_Invalid_Face_Handle;
+    if (face->num_glyphs <= 0 || source >= (FT_ULong)face->num_glyphs ||
+        (copy && target >= (FT_ULong)face->num_glyphs))
+        return FT_Err_Invalid_Glyph_Index;
+    FT_Error status = FT_Property_Get(face->glyph->library, "autofitter", "glyph-to-script-map", &property);
+    if (status) return status;
+    if (!property.map) return FT_Err_Invalid_Table;
+    *entry = property.map[source];
+    if (copy) property.map[target] = property.map[source];
+    return 0;
 }
 
 static inline FT_Error xl_ft_interpreter_version(FT_Library library, FT_UInt *value)

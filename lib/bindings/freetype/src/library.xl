@@ -119,6 +119,15 @@ export class Library
         return _libraryVersion(_libraryNative(self.checked()))
     end
 
+    func autoHintNoStemDarkening() as (c_int,bool)
+        auto status, disabled = _autoHintDarkening(_libraryNative(self.checked()))
+        return status, disabled != 0
+    end
+
+    func setAutoHintNoStemDarkening(bool disabled) as c_int
+        return _setAutoHintDarkening(_libraryNative(self.checked()), c_int(int(disabled)))
+    end
+
     func interpreterVersion() as (c_int,c_uint)
         return _interpreterVersion(_libraryNative(self.checked()))
     end

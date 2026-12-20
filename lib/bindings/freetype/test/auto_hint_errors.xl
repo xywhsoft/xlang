@@ -1,0 +1,33 @@
+import freetype
+
+func main(...)
+    auto path = env.get("XLANG_FONT_FIXTURE") ?? ""
+    auto budget = freetype.MemoryBudget(0)
+    auto status, library = freetype.Library.open(budget)
+    if status != 0 or library == null then throw RuntimeError "Cannot open FreeType" end
+    auto loaded, face = library.openFace(path)
+    if loaded != 0 or face == null then throw RuntimeError "Missing face" end
+    c_uint count = c_uint(face.info().glyphCount)
+    auto bad, empty = face.autoHintEntry(count)
+    assert bad != 0 and empty == 0
+    assert face.copyAutoHintEntry(count, 0) != 0
+    assert face.copyAutoHintEntry(0, count) != 0
+    auto initial = budget.usage()
+    budget.failNextAllocation()
+    auto failed, none = face.autoHintEntry(0)
+    assert failed != 0 and none == 0 and budget.usage().failures > initial.failures
+    auto retry, entry = face.autoHintEntry(0)
+    assert retry == 0
+    face.close()
+    bool caught = false
+    try
+        face.setXHeightLimit(13)
+    catch RuntimeError err
+        caught = true
+    end
+    assert caught
+    library.close()
+    assert budget.usage().blocks == 0 and budget.usage().used == 0
+    budget.close()
+    println("FreeType auto-hint recovery ok")
+end

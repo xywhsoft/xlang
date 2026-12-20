@@ -594,6 +594,23 @@ export class Face
         return GlyphMetrics(_glyphMetrics(_nativeFace(self.checked())))
     end
 
+    func xHeightLimit() as (c_int,c_uint)
+        return _xHeightLimit(_nativeFace(self.checked()))
+    end
+
+    func setXHeightLimit(c_uint limit) as c_int
+        return _setXHeightLimit(_nativeFace(self.checked()), limit)
+    end
+
+    func autoHintEntry(c_uint glyph) as (c_int,c_uint)
+        return _autoHintEntry(_nativeFace(self.checked()), glyph, 0, 0)
+    end
+
+    func copyAutoHintEntry(c_uint source, c_uint target) as c_int
+        auto status, entry = _autoHintEntry(_nativeFace(self.checked()), source, target, 1)
+        return status
+    end
+
     func setRandomSeed(c_int value) as c_int
         return _setRandomSeed(_nativeFace(self.checked()), value, 0)
     end

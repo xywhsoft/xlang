@@ -33,6 +33,7 @@ OFFLINE = {
         'face': 'FreeType face example ok',
         'glyph': 'FreeType rendered a glyph',
         'glyph_image': 'FreeType glyph image example ok',
+        'price_label': 'FreeType measured four label sizes',
         'font_budget': 'FreeType label fits in 4 MiB',
         'label_spacing': 'AV fits with kerning: 41 px -> 38 px',
         'lcd': 'FreeType LCD example ok',

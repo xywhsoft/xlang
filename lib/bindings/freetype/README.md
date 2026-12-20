@@ -687,6 +687,33 @@ to inventory the SDK exports, C bridge imports, xlang declarations and
 inline adapters. Use `tools/check_native_extlib.py freetype` for runtime
 regression tests. Symbol references alone do not prove runtime behavior.
 
+## Small text and auto-hinting
+
+Run [price_label.xl](examples/price_label.xl) with `XLANG_FONT_FIXTURE`
+pointing at `resources/font_fixture.ttf`. Set `XLANG_FONT_REPORT=1` to see
+the measured height of a lower-case x at 10, 12, 14 and 16 pixels. The
+example uses `FT_LOAD_FORCE_AUTOHINT` and converts the metrics from 26.6
+units to pixels. The result depends on the font and rasterizer.
+
+- `Library.autoHintNoStemDarkening()` returns the status and current setting
+  for the auto-hinter. `setAutoHintNoStemDarkening(true)` disables stem
+  darkening for this driver. Face overrides are separate.
+- `Face.setXHeightLimit(ppem)` affects only this face. For eligible scripts,
+  the auto-hinter favors rounding the x height up from 6 pixels per em
+  through the supplied limit. Use zero to disable it. Read it back with
+  `xHeightLimit()`.
+- `autoHintEntry(glyph)` returns the status and a copy of one entry in
+  FreeType's experimental glyph-to-script map. Treat the full value as
+  opaque. It can include internal flags. `copyAutoHintEntry(source, target)`
+  copies it within the same face. Apply changes before loading the first
+  auto-hinted glyph. Use glyph indices from `charIndex`, not code points.
+  No map pointer escapes into xlang.
+
+Check the FreeType status before using any result. An invalid glyph index
+leaves the map unchanged. The initial request can fail when allocating
+the face's auto-hint data. After increasing the memory budget, retry on
+the same face.
+
 ## Font engine memory budget
 
 `Library.open(MemoryBudget(limit))` installs a managed `FT_Memory` on a new
