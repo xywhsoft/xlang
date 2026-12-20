@@ -1,8 +1,10 @@
 """Measure the difference between xlang thread completion and Windows thread exit.
 
-Only the diagnostic copy of cipher_owner duplicates a thread handle. It joins
-the operating system thread before teardown. The normal shared-module tests
-remain independent, use the unmodified contract and never retry a failure.
+Only the diagnostic copy of cipher_owner duplicates a thread handle. By default
+it joins each worker before teardown. With --retirement the host keeps those
+handles without joining, then checks the Windows exit signals immediately
+after terminal retirement. The normal shared-module tests remain independent,
+use the unmodified contract and never retry a failure.
 """
 
 import argparse
@@ -47,6 +49,17 @@ int probeJoin(void) {
 }
 """
 
+# Use a plain host export so no language entry is needed after retirement.
+TRANSFER = """
+__declspec(dllexport) int take_observation(HANDLE* signal) {
+    if (!signal || !observed || !probeObserve(4)) return -1;
+    *signal = observed;
+    observed = NULL;
+    return mask;
+}
+"""
+
+
 HOOKS = """extern "probeCapture" @no_raise func captureWorker() as c_int
 extern "probeObserve" @no_raise func observeWorker(c_int stage) as c_int
 extern "probeJoin" @no_raise func finishWorker() as c_int
@@ -64,11 +77,18 @@ import json
 from pathlib import Path
 import sys
 
-batches, repeats = map(int, sys.argv[1:3])
+batches, repeats, retirement = map(int, sys.argv[1:4])
 work = Path.cwd()
 image = work / "consumer.dll"
 provider = work / "xrudp_native.dll"
-loaded = ctypes.WinDLL("kernel32").GetModuleHandleW
+kernel = ctypes.WinDLL("kernel32")
+wait = kernel.WaitForSingleObject
+wait.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+wait.restype = ctypes.c_uint32
+close = kernel.CloseHandle
+close.argtypes = [ctypes.c_void_p]
+close.restype = ctypes.c_int
+loaded = kernel.GetModuleHandleW
 loaded.argtypes = [ctypes.c_wchar_p]
 loaded.restype = ctypes.c_void_p
 runs = []
@@ -76,13 +96,30 @@ for batch in range(batches):
     assert not loaded(str(image)) and not loaded(str(provider))
     module = ctypes.CDLL(str(image))
     assert loaded(str(image)) and bool(loaded(str(provider))) == provider.is_file()
+    handles = []
+    if retirement:
+        take = module.take_observation
+        take.argtypes = [ctypes.POINTER(ctypes.c_void_p)]
+        take.restype = ctypes.c_int
     for i in range(repeats):
         assert module.exercise_xrt() == 0
-        mask = module.join_observed_worker()
+        if retirement:
+            signal = ctypes.c_void_p()
+            mask = take(ctypes.byref(signal))
+            assert signal.value
+            handles.append(signal)
+        else:
+            mask = module.join_observed_worker()
         assert mask in (0, 1, 3, 7)
         runs.append(mask)
     assert module.xl_script_module_unit_checked() == 1
     assert module.xl_script_runtime_retire_checked() == 1
+    # Read every signal at zero timeout before closing any handle or
+    # invoking the idempotence check. Never unload on a partial pass.
+    signals = [wait(handle, 0) for handle in handles]
+    for handle in handles:
+        assert close(handle)
+    assert all(code == 0 for code in signals), (batch, signals)
     assert module.xl_script_runtime_retire_checked() == 1
     _ctypes.FreeLibrary(module._handle)
     assert not loaded(str(image)) and not loaded(str(provider))
@@ -107,7 +144,7 @@ def instrument(program):
     return source
 
 
-def observe(xl, out, batches, repeats):
+def observe(xl, out, batches, repeats, *, retirement=False):
     if os.name != "nt":
         raise ValueError("this diagnostic uses Windows thread handles")
     if not 1 <= batches <= 1000 or not 1 <= repeats <= 1000:
@@ -119,7 +156,7 @@ def observe(xl, out, batches, repeats):
     out.mkdir(parents=True)
     entry, probe = out / "observed.xl", out / "observe.c"
     entry.write_text(instrument(source.read_text(encoding="utf8")), encoding="utf8", newline="\n")
-    probe.write_text(PROBE, encoding="utf8", newline="\n")
+    probe.write_text(PROBE + (TRANSFER if retirement else ""), encoding="utf8", newline="\n")
     env = dict(os.environ)
     env.pop("XLANG_PACKAGE_PATH", None)
     results = {}
@@ -138,7 +175,8 @@ def observe(xl, out, batches, repeats):
             raise ValueError(f"unverified {mode} inputs")
         if mode == "dynamic":
             shutil.copy2(providers[mode], folder)
-        args = [sys.executable, "-I", "-X", "faulthandler", "-c", OBSERVER, str(batches), str(repeats)]
+        args = [sys.executable, "-I", "-X", "faulthandler", "-c", OBSERVER, str(batches), str(repeats),
+                str(int(retirement))]
         stdout, stderr = folder / "stdout.log", folder / "stderr.log"
         with stdout.open("wb") as output, stderr.open("wb") as error:
             result = subprocess.run(args, env=env, cwd=folder, timeout=600, stdout=output, stderr=error)
@@ -153,6 +191,8 @@ def observe(xl, out, batches, repeats):
         # lower bound for the number of workers still alive at first return.
         counts = dict(calls=count, afterWait=sum(bool(x & 1) for x in runs),
                       beforeReturn=sum(bool(x & 2) for x in runs), onReentry=sum(bool(x & 4) for x in runs))
+        if retirement:
+            counts.update(exitSignalsChecked=count, unloads=batches)
         results[mode] = dict(**counts, imageSha256=sha256(image), providerSha256=sha256(providers[mode]),
                              inputsSha256=sha256(report), observationsSha256=sha256(observations),
                              stdoutSha256=sha256(stdout), stderrSha256=sha256(stderr))
@@ -160,6 +200,8 @@ def observe(xl, out, batches, repeats):
     summary = dict(compilerSha256=sha256(xl), sourceSha256=sha256(source), entrySha256=sha256(entry),
                    helperSha256=sha256(probe), harnessSha256=sha256(Path(__file__)), batches=batches,
                    callsPerBatch=repeats, variants=results)
+    if retirement:
+        summary["joinedBeforeRetirement"] = False
     (out / "report.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf8", newline="\n")
 
 
@@ -169,5 +211,7 @@ if __name__ == "__main__":
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--batches", type=int, default=100)
     parser.add_argument("--repeats", type=int, default=100)
+    parser.add_argument("--retirement", action="store_true",
+                        help="leave workers unjoined and verify OS exit at checked runtime retirement")
     args = parser.parse_args()
-    observe(args.xl.resolve(strict=True), args.out.resolve(), args.batches, args.repeats)
+    observe(args.xl.resolve(strict=True), args.out.resolve(), args.batches, args.repeats, retirement=args.retirement)

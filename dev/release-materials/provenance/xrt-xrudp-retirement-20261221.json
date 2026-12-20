@@ -1,0 +1,443 @@
+{
+  "packages": [
+    "xrudp"
+  ],
+  "status": "candidate",
+  "revision": "68c06d543ba4a255ca9e7e2e27d712ed1070fc2b",
+  "sdkSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+  "runtimeProofSha256": "bc6d086f3d871b2a0e9d620f1913d70639afecc0b0489905b85be1eb243939c6",
+  "sourceSha256": {
+    "tools/check_xrudp_worker_exit.py": "7eb7fb3accf1ba6bc8190e0c35a99c2baa218db3bbf877d2795691e5835b53f7"
+  },
+  "evidenceRoot": "build/xrt25/rudp21",
+  "runtimeEvidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61",
+  "windows": {
+    "toolchain": {
+      "xl.exe": "d4e5ab758d4aa000f2558753c0ac4f1b97e753c610039130cc4676f69692c33b",
+      "xl.dll": "88bf275488d7e5209548d6f9322c37ab3251f0ad5cf580d7381f9667cbcc162d",
+      "xlc.dll": "d892813ad78fa9dc11f78b62bf7b9a1ca9fa6736776e02c9ac3b53d43eac4d9f"
+    },
+    "providers": {
+      "static": "8a00918fe7aa7004573af39a14835c68ec761a83b6cf8754d3cd4bde26295aba",
+      "dynamic": "31abd0dc8f93e40bac731e140cc786ff5e88cbbf93e2570a224860b59a47550e"
+    },
+    "sharedUnloads": 10,
+    "sharedContracts": [
+      "cipher_owner",
+      "session_owner",
+      "endpoint_owner",
+      "endpoint_lifetime",
+      "endpoint_tasks"
+    ],
+    "warmCipher": {
+      "static": {
+        "create": {
+          "extraAllocations": 3.0,
+          "cMicroseconds": 1.2133,
+          "xlangMicroseconds": 9.3641
+        },
+        "duplicate": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 7.0445,
+          "xlangMicroseconds": 10.6922
+        },
+        "expired": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 20.65,
+          "xlangMicroseconds": 21.9641
+        },
+        "inplace": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 15.4461,
+          "xlangMicroseconds": 20.3187
+        },
+        "inspect": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 7.6258,
+          "xlangMicroseconds": 8.1461
+        },
+        "issue": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 9.707,
+          "xlangMicroseconds": 14.3453
+        },
+        "previous": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 20.4531,
+          "xlangMicroseconds": 26.5836
+        },
+        "roundtrip": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 14.6344,
+          "xlangMicroseconds": 18.5875
+        },
+        "seal": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 7.6422,
+          "xlangMicroseconds": 7.5961
+        },
+        "short": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 0.0516,
+          "xlangMicroseconds": 1.7734
+        },
+        "state": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 0.0133,
+          "xlangMicroseconds": 0.2773
+        },
+        "update": {
+          "extraAllocations": 3.0,
+          "cMicroseconds": 8.0844,
+          "xlangMicroseconds": 15.4648
+        },
+        "verify": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 22.7172,
+          "xlangMicroseconds": 24.9695
+        }
+      },
+      "dynamic": {
+        "create": {
+          "extraAllocations": 3.0,
+          "cMicroseconds": 1.4094,
+          "xlangMicroseconds": 7.8117
+        },
+        "duplicate": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 5.857,
+          "xlangMicroseconds": 7.7672
+        },
+        "expired": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 17.8891,
+          "xlangMicroseconds": 21.7477
+        },
+        "inplace": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 11.8789,
+          "xlangMicroseconds": 14.693
+        },
+        "inspect": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 6.3766,
+          "xlangMicroseconds": 8.1117
+        },
+        "issue": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 8.7234,
+          "xlangMicroseconds": 10.1836
+        },
+        "previous": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 19.693,
+          "xlangMicroseconds": 20.0836
+        },
+        "roundtrip": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 11.968,
+          "xlangMicroseconds": 16.7391
+        },
+        "seal": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 5.8312,
+          "xlangMicroseconds": 6.9008
+        },
+        "short": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 0.0383,
+          "xlangMicroseconds": 1.8016
+        },
+        "state": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 0.0125,
+          "xlangMicroseconds": 0.2813
+        },
+        "update": {
+          "extraAllocations": 3.0,
+          "cMicroseconds": 6.3445,
+          "xlangMicroseconds": 12.8172
+        },
+        "verify": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 17.682,
+          "xlangMicroseconds": 21.4516
+        }
+      }
+    },
+    "pairedProcesses": 9,
+    "warmIterations": 128,
+    "flsGate": "retirement blocked until worker exit, retry and unload passed",
+    "joined": {
+      "static": {
+        "calls": 10000,
+        "afterWait": 9994,
+        "beforeReturn": 1,
+        "onReentry": 1
+      },
+      "dynamic": {
+        "calls": 10000,
+        "afterWait": 9979,
+        "beforeReturn": 69,
+        "onReentry": 58
+      }
+    },
+    "signals": {
+      "static": {
+        "calls": 10000,
+        "afterWait": 9992,
+        "beforeReturn": 4,
+        "onReentry": 1,
+        "exitSignalsChecked": 10000,
+        "unloads": 100
+      },
+      "dynamic": {
+        "calls": 10000,
+        "afterWait": 9988,
+        "beforeReturn": 23,
+        "onReentry": 18,
+        "exitSignalsChecked": 10000,
+        "unloads": 100
+      }
+    },
+    "source": {
+      "programs": 119,
+      "jit": 119,
+      "standalone": 119
+    },
+    "native": {
+      "programs": 120,
+      "jit": 359,
+      "standalone": 358
+    }
+  },
+  "functions": 220,
+  "scope": "XRUDP worker exit observation, Windows checked retirement gate and no-join observer. Not a diagnosis of prior unrecorded exit codes.",
+  "linuxQemu": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "6cd1ad1bc7aa211633c3cbc7def45cf4bc4cdcb1272c0ceb01f4b5475111d11f",
+      "libxl.so": "daf1fbb66dd2fdda5e611ff478a9ccf4be8f02a1d85c2526b1a6a3bf2a65e327"
+    },
+    "sharedReports": {
+      "cipher_owner": "0b0031018a268df84ca4caacb27e5145deb5bee714f13c01ce0d7c0e7c6aa1fa",
+      "session_owner": "ea2b5353a48ecf434cb86d083ac255cb5853eea61bb371abb6a0cd2a303d9e33",
+      "endpoint_owner": "0031d6c612edf27f9e4ae15fed9fe0e0be0d8aefd4ff5ce4a9e3f87ce3d3046d",
+      "endpoint_lifetime": "1af97b2de01fe63350f88179b78616c5bff219ad74a9f33540f33cba23954a99",
+      "endpoint_tasks": "6bcd716253520fade6e6d337212186c18c134b139fecdb7fab9400e49c934a71"
+    },
+    "sharedUnloads": 10,
+    "pairedProcesses": 3,
+    "warmIterations": 128,
+    "providers": {
+      "dynamic": "4b7fee76449202ccaca51d7672bee0b990a6c4cf9bac66ec142d4497992a0fc4",
+      "static": "5ad9230281a055e0985bd015afd329825a0be67ae76468b25dcfcfe4ad7f115e"
+    },
+    "auditSha256": "56144ce16600fb2c618509e09811dd9b699d5b5ddd67504c8f0417c9c648a962",
+    "source": {
+      "programs": 5,
+      "jit": 5,
+      "standalone": 5,
+      "reportSha256": "19dfac663afb6c1eac71f861daf128451d74359df47d8253ba6a09f5a1a0c7c2"
+    },
+    "native": {
+      "programs": 6,
+      "jit": 17,
+      "standalone": 16,
+      "reportSha256": "4fc09b107c1db3650b8861dd16e3128e0153d5af1dc687299493ac8543a339dc"
+    },
+    "warmCipher": {
+      "static": {
+        "state": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 0.1953,
+          "xlangMicroseconds": 7.2773
+        },
+        "seal": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 82.8195,
+          "xlangMicroseconds": 119.9984
+        },
+        "inspect": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 80.0023,
+          "xlangMicroseconds": 139.1102
+        },
+        "roundtrip": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 158.4797,
+          "xlangMicroseconds": 302.4852
+        },
+        "inplace": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 164.5031,
+          "xlangMicroseconds": 308.7562
+        },
+        "duplicate": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 75.6531,
+          "xlangMicroseconds": 198.7172
+        },
+        "short": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 0.7445,
+          "xlangMicroseconds": 44.4563
+        },
+        "issue": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 158.407,
+          "xlangMicroseconds": 199.9031
+        },
+        "verify": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 309.9977,
+          "xlangMicroseconds": 366.5062
+        },
+        "previous": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 317.9352,
+          "xlangMicroseconds": 405.4414
+        },
+        "expired": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 311.1703,
+          "xlangMicroseconds": 366.8562
+        },
+        "create": {
+          "extraAllocations": 3.0,
+          "cMicroseconds": 16.7977,
+          "xlangMicroseconds": 351.6984
+        },
+        "update": {
+          "extraAllocations": 3.0,
+          "cMicroseconds": 103.8242,
+          "xlangMicroseconds": 386.5414
+        }
+      },
+      "dynamic": {
+        "state": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 0.218,
+          "xlangMicroseconds": 9.207
+        },
+        "seal": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 93.6539,
+          "xlangMicroseconds": 129.9031
+        },
+        "inspect": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 101.6039,
+          "xlangMicroseconds": 176.782
+        },
+        "roundtrip": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 188.1367,
+          "xlangMicroseconds": 296.5477
+        },
+        "inplace": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 176.6242,
+          "xlangMicroseconds": 318.5336
+        },
+        "duplicate": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 86.3797,
+          "xlangMicroseconds": 205.4953
+        },
+        "short": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 0.9359,
+          "xlangMicroseconds": 41.6289
+        },
+        "issue": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 203.9461,
+          "xlangMicroseconds": 272.582
+        },
+        "verify": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 418.9617,
+          "xlangMicroseconds": 500.2555
+        },
+        "previous": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 393.6273,
+          "xlangMicroseconds": 459.5922
+        },
+        "expired": {
+          "extraAllocations": 0.0,
+          "cMicroseconds": 389.3992,
+          "xlangMicroseconds": 468.0516
+        },
+        "create": {
+          "extraAllocations": 3.0,
+          "cMicroseconds": 24.2359,
+          "xlangMicroseconds": 306.5117
+        },
+        "update": {
+          "extraAllocations": 3.0,
+          "cMicroseconds": 114.8016,
+          "xlangMicroseconds": 420.4
+        }
+      }
+    }
+  },
+  "evidenceSha256": {
+    "s67-paths.json": "c7e431c60accecb4d468e38168c4721011d9c4b1d88c6be80ce908d07744d2f1",
+    "verify.py": "10fba717a837f0c4a2de1f77609d99861bc567857100afc1e0ae0d7e77487047"
+  },
+  "runtimeEvidenceSha256": {
+    "guest67/boot.py": "4d605217530aec746d3bc38390b85566f09285c9252f6ef81d45aab09cdcd53a",
+    "guest67/image.py": "b2420038eb88ba3c6fb9c0f4e71ebf5a6672af002c7b0a7dc0cc27a12af81bfd",
+    "guest67/qualify.py": "a5b6b367e865b1d67cc9d2a0623c23973ff9fa84ad985d9b8befe972e814b0be",
+    "guest67/vm.log": "b62f4e5b48a0c299b2588d5edc9b5be41b858e6c4400c7657582079c10f5198d",
+    "rudp/modules-perf-source-native.log": "c3517e040ef26ba80ebc1dd143450d6ab4370b23527ca7d95bd23776b808a206",
+    "rudp/win1/gate/report.json": "4348e540cc300f41b136fec0fc7623df9f3256ca4cf77761244c3a1818b4ac9f",
+    "rudp/win1/joined/report.json": "3eeb872511cc864fab96e47d5a0f61ea6f7bdefb7becfa3497aaeae9466b7970",
+    "rudp/win1/modules/cipher_owner/report.json": "f6094f9743cd5d9670f83c09ab78cc41fb03f1c9ecbf88d5e5908f26cd421f83",
+    "rudp/win1/modules/endpoint_lifetime/report.json": "97875a564dfc99de88febf210a78e4572f1cba784f242f06d85afd700b825be6",
+    "rudp/win1/modules/endpoint_owner/report.json": "70c07843eec46f0b664c73b0152a6c3b84ef672706ce7f59f3b8170d35a51d7c",
+    "rudp/win1/modules/endpoint_tasks/report.json": "aa722c0900f8b9c45ee885c58f7b4f475395b78133057efbcb3f3e6eb4d5a558",
+    "rudp/win1/modules/session_owner/report.json": "1ec2634bf0e1745b707825da0dcbf9ac8e3d1888ff40318ffb2bfa927ac8532f",
+    "rudp/win1/native/report.json": "76088467ba4638d63852ae8d15d47c9311d629bd4bb7f53918c71654ce645076",
+    "rudp/win1/perf/dynamic/create/report.json": "bc9da4135a7574bc1d0156dbb527bc01c9a0dfd7dc1fe4e2ad4d1fa006d42471",
+    "rudp/win1/perf/dynamic/duplicate/report.json": "bb756e084fad512acbfca43f15bf47803a46b029cef12c5c7cfaecd734013325",
+    "rudp/win1/perf/dynamic/expired/report.json": "ac54e5320ae928c9f80933f63c05894ee8d5058076f63b57149b362fb9266ef5",
+    "rudp/win1/perf/dynamic/inplace/report.json": "a20a02c4499ed998fcf77ebdf4afbe492c74ae41417fc65f4f52efb419666623",
+    "rudp/win1/perf/dynamic/inspect/report.json": "7c72635775decc335b80a48e7b4323667a99648efe6da928e55938e5dfa39d55",
+    "rudp/win1/perf/dynamic/issue/report.json": "51d5cedaa0b1960fc4644c217b3a4608f4e5a41ad83f487e239400cdabd91365",
+    "rudp/win1/perf/dynamic/previous/report.json": "3dcfc2766883ddb318d56169644bd20b97a956c038ce0fb583317c5ae94e8957",
+    "rudp/win1/perf/dynamic/roundtrip/report.json": "56639a2dcc99b15ca93a6e52a76664e831a90a77c8efe7df8da06b52534743c9",
+    "rudp/win1/perf/dynamic/seal/report.json": "35e3d1ef2f4700e2b153c807d989eadfec6930299b0228e8e911f7eda64e4b8b",
+    "rudp/win1/perf/dynamic/short/report.json": "e664b79f0e5ea560eb46a7d67a1907863f73d4b3f89035b2e8a7cf4f4923d1fd",
+    "rudp/win1/perf/dynamic/state/report.json": "c801a8cb6bbea3659627949ec5e358bcfa6b3d9adb38c4fc3edd8fda0d0c7779",
+    "rudp/win1/perf/dynamic/update/report.json": "36d1223471288c750ea7dca2c0d92f68e3ffbb0b0317ef44f0d0f589166f5eea",
+    "rudp/win1/perf/dynamic/verify/report.json": "a5b401c912a687c6da59ce452c5126c3702d590578698b42d89682f8cb02610b",
+    "rudp/win1/perf/static/create/report.json": "0624839f78d5a6ee755e42459aa9ec4a82192790ee12e55a50d712985bc17fb1",
+    "rudp/win1/perf/static/duplicate/report.json": "4acb4898e07585af05c79133a1ab7fa14b5c1cf6959d5581c21553de963f596d",
+    "rudp/win1/perf/static/expired/report.json": "929e97cb107f58493f8f338adfeb3340201ceed3a8d4f1d597bd73ddc3226b87",
+    "rudp/win1/perf/static/inplace/report.json": "fb88d9c243df9a4ac411617d55428ce9f127235438cf7a73b1ab2c335c0de4cc",
+    "rudp/win1/perf/static/inspect/report.json": "b4b783321194401ff17457ed6273fc1c2a8ca50066081bdb57b3ee21140b2430",
+    "rudp/win1/perf/static/issue/report.json": "9aa934b04cfb653eb081d6c805f7bd0b2b69194281046e73e3ae9eb4877dbd0f",
+    "rudp/win1/perf/static/previous/report.json": "0917a5568b588f55e983cefb1b4d2126eee66f5133f2192ddc5c19bbf20c3b68",
+    "rudp/win1/perf/static/roundtrip/report.json": "2b498b44e7295c8f9fdbce1210c09037957707171b24a951f12353b9d1f43ed4",
+    "rudp/win1/perf/static/seal/report.json": "e0f88452352b354126b98aff4f4b0ffb41aa999014e93d02d97042f7f93ab27b",
+    "rudp/win1/perf/static/short/report.json": "ac94bd8727453a40383be3826e253816b52fff61dbd29a66b85a2e908e03e343",
+    "rudp/win1/perf/static/state/report.json": "ec496b2fb86e983e921456be2f44d94cc492f98244d66d2bbf955b246d7e940a",
+    "rudp/win1/perf/static/update/report.json": "cedd762cd24df1e683dd3efb2c54496f6faa9d11b98a9e1344b907a555871712",
+    "rudp/win1/perf/static/verify/report.json": "77c19bb3d92620061291317f0787ea2d23e368e604bcf590296d1ba0bfa1e6ef",
+    "rudp/win1/signals/report.json": "bc5ceb3a002b078fd182432d18bc918871c48461caeb31464c8913c083ae2618",
+    "rudp/win1/source/report.json": "a19c0ef1b39564f6b8aaa8680f665d2c1633a79744e973d890e6a4b6f7b9665a",
+    "rudp/win1/stage/audit/report.json": "78c0110c7c27ac313e4f8236629d626999c41d5ab5f7e6abc78391aec53fad34",
+    "rudp/win1/stage/build.json": "7d311edbb4233d7f20517a9daeba8d32c54bb246be1d05d5fb17b58cfcc694da"
+  },
+  "xlFiles": {
+    "xrudp": {
+      "examples": 37,
+      "test": 85,
+      "bench": 9,
+      "src": 11
+    }
+  }
+}

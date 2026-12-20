@@ -176,7 +176,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 4 | `xmqtt` | | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。[已升级的 WS 和 WSS 流](../dev/release-materials/provenance/xrt-xmqtt-handoff-candidate-20261221.json)可独占移交给 MQTT 客户端。原生函数中可追踪 227 个调用路径，另有 1 个等价入口。旧 `mqtt` 迁移待验证。历史 Inbox 恢复沿用原生离线接口 |
 | 4 | `xredis` | | 已映射 215 个函数、297 个常量、568 个字段和 12 种回调。双平台候选覆盖命令、回复、发布订阅、订阅恢复与自动重连、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING、自动补连、客户端缓存跟踪、ROLE、Sentinel 发现、主节点连接池与切换订阅、集群拓扑、逐次路由、节点连接池、地图刷新与托管集群客户端。[工作线程退出](../dev/release-materials/provenance/xrt-xredis-worker-20261221.json)已通过双平台回归。旧包迁移、创建开销和正式交付待处理。[客户端回执](../dev/release-materials/provenance/xrt-xredis-cluster-client-candidate-20261215.json) |
 | 4 | `xrpc` | | 已映射 63/63 个函数、108 个常量和 170 个字段，提供 18 个范例。方法索引可独立保留，回调按分派传入。创建和保留索引的额外分配待优化。[方法表验收记录](../dev/release-materials/provenance/xrt-rpc-methods-candidate-20261219.json) |
-| 4 | `xrudp` | | 双端候选覆盖 220/220 个函数，含端点、Peer、异步 Future 和 35 个示例。Windows 共享模块一次卸载中断的原因、Cipher 移交成本和正式交付仍待处理。[端点回执摘要](../dev/release-materials/xrudp-endpoint-20261215-index.json) |
+| 4 | `xrudp` | | 双端候选覆盖 220/220 个函数，含端点、Peer、异步 Future 和 35 个示例。[工作线程退出](../dev/release-materials/provenance/xrt-xrudp-retirement-20261221.json)与常规卸载已通过复验，历史中断原因仍未确认。Cipher 创建和更新成本、旧包迁移与正式交付待处理。[端点回执摘要](../dev/release-materials/xrudp-endpoint-20261215-index.json) |
 | 4 | `xssh` | | 已核对 586 个原生函数，语言层覆盖线格式、编解码、通道管理、回复队列、消息、收发、终端参数、通道请求、多通道集合、传输层消息、KEXINIT、传输状态、更新策略、传输对象、公钥、指纹、主机记录检查、密钥交换、认证消息、资源限制、认证方法、认证会话、转发报文、连接会话、统一会话核心、TCP 传输、TCP 会话、会话读取器、OpenSSH 密钥容器、客户端核心、双向流式会话、事件驱动客户端、客户端通道、会话请求、异步等待、入站连接接管和主机名拨号的全部 586 个函数、451 个常量，提供 145 个范例。完整性能验证、旧包替换和正式交付待完成。[客户端拨号验收记录](../dev/release-materials/provenance/xrt-ssh-client-dial-candidate-20261220.json) |
 | 4 | `xtp` | `xws`, `xrudp` | 已映射 42/42 个原生函数、6 个内联函数、72 个常量，提供 26 个范例。TCP、TLS、WebSocket、XRUDP 写入均已有用例。TLS 的网络线程切换成本仍待优化。[双平台候选记录](../dev/release-materials/provenance/xrt-xtp-tls-candidate-20261219.json) |
 | 5 | `xllm` | | 离线及本机回环候选，71/71 有语言入口，支持同步与异步请求、取消、响应、配置、工具、借用、兼容历史、六种生命周期钩子和七种模型事件。外部引擎、证书存储和完整 Future 访问待接入。[四十三个范例](../lib/bindings/xllm/README.md) |
@@ -4086,3 +4086,13 @@ Windows 的托管集群对照使用 9 对进程和每轮 128 次预热调用。�
 [共享模块检查](../tools/check_xmqtt_tcp_client.py)要求导出函数显式返回 1。调用失败时立即打印语言层错误，避免误报为模块回收失败。
 
 [回执](../dev/release-materials/provenance/xrt-xmqtt-transactions-20261221.json)记录 Windows 38 个程序和一次 ABI 拒绝检查，共 77 次 JIT、114 次独立 AOT。会话事务模块再按静态和动态链接各运行 100 个独立进程，全部成功卸载。Linux x64 QEMU 通过两种链接方式的 JIT、10 次独立程序运行和 10 次模块卸载。首次 Linux 检查因宿主和模块的输出缓冲顺序不同失败，复验同时要求退出成功、两行内容及出现次数完全匹配。此次变更限于测试与验收工具。
+
+## 2026-12-21 XRUDP 工作线程退出与卸载
+
+[Windows 检查](../tools/check_xrudp_worker_exit.py)增加 `--retirement` 模式。宿主保留线程句柄，在第一次运行时回收返回成功后，以零超时逐个验证退出信号，再复查回收的幂等性并卸载动态库。诊断副本只观察线程，宿主不会提前等待线程退出。默认模式仍保留逐个等待的对照。
+
+[回执](../dev/release-materials/provenance/xrt-xrudp-retirement-20261221.json)记录两种链接方式各 100 批，每批 100 次调用。静态和动态模式分别有 1 次、18 次回到宿主时线程仍未退出。运行时回收成功后，全部 20,000 个退出信号均已就绪，200 次卸载成功。另用[延迟线程清理测试](../tools/check_shared_worker_retirement.py)验证退出前阻止回收和释放后的重试。早期两次中断未留存足够的退出信息，无法据此确认当时原因。
+
+常规回归继续使用未插桩的原始用例。Windows 完成 119 个源码程序和 120 个原生包程序，共 478 次 JIT 和 477 次独立 AOT。Linux x64 QEMU 完成 5 个源码程序和 6 个原生包程序，共 22 次 JIT 和 21 次独立 AOT。两端各核对 5 个用例的两种共享模块链接方式，共 20 次卸载。
+
+Cipher 的 13 项对照在 Windows 使用 9 对进程，Linux QEMU 使用 3 对。每轮预热调用 128 次。两端静态和动态版本创建及更新每次均比手写 C 多 3 次 XRT 分配，其余 11 项的分配次数中位数相同。虚拟机耗时只作为回归记录。
