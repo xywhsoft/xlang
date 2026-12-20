@@ -714,6 +714,10 @@ def main():
             cases.update({'examples/replenishment.xl': 'Replenish 3 items with 19 units',
                           'test/chunks.xl': 'PostgreSQL chunk data and ownership ok',
                           'test/chunk_errors.xl': 'PostgreSQL chunk cleanup and diagnostics ok'})
+        if 'test/notifications.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/dispatch_notice.xl': 'Dispatch order-71',
+                          'test/notifications.xl': 'PostgreSQL notification delivery ok',
+                          'test/notification_errors.xl': 'PostgreSQL notification guards ok'})
         if 'test/copy_stream.xl' in metadata['coverage']['tests']:
             cases.update({'examples/receipts_csv.xl': 'Received 11 units across 2 products',
                           'test/copy_stream.xl': 'PostgreSQL COPY binary roundtrip ok',

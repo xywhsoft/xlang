@@ -1,0 +1,26 @@
+import postgresql
+
+// Use two sessions so the warehouse only sees a dispatch after commit.
+func main(...)
+    string options = env.get("XLANG_PG_CONNINFO") ?? ""
+    auto warehouse = postgresql.connect(options)
+    try
+        auto checkout = postgresql.connect(options)
+        try
+            string channel = "dispatch_" + string(warehouse.backendPid())
+            warehouse.listen(channel)
+            assert checkout.query("BEGIN").ok()
+            checkout.notify(channel, "order-71")
+            assert checkout.query("COMMIT").ok()
+            auto ready = warehouse.waitNotification(5000)
+            if ready == null then throw RuntimeError "Dispatch timed out" end
+            assert ready.channel == channel and ready.backendPid == checkout.backendPid()
+            warehouse.unlisten(channel)
+            println("Dispatch " + ready.payload)
+        finally
+            checkout.close()
+        end
+    finally
+        warehouse.close()
+    end
+end

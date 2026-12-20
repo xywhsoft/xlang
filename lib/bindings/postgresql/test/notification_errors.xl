@@ -1,0 +1,75 @@
+import postgresql
+
+func main(...)
+    auto db = postgresql.connect(env.get("XLANG_PG_CONNINFO") ?? "")
+    int failures = 0
+    for channel in ["", "bad\0name"]
+        try
+            db.listen(channel)
+        catch ValueError err
+            failures += 1
+        end
+        try
+            db.notify(channel)
+        catch ValueError err
+            failures += 1
+        end
+    end
+    try
+        db.notify("sample", "bad\0data")
+    catch ValueError err
+        failures += 1
+    end
+    for delay in [-1, 2147483648]
+        try
+            db.waitNotification(delay)
+        catch ValueError err
+            failures += 1
+        end
+    end
+    assert failures == 7
+    assert db.query("BEGIN").ok()
+    try
+        db.waitNotification(1)
+    catch RuntimeError err
+        failures += 1
+    end
+    assert db.query("ROLLBACK").ok()
+    assert db.enterPipeline()
+    try
+        db.waitNotification(0)
+    catch RuntimeError err
+        failures += 1
+    end
+    try
+        db.unlisten("sample")
+    catch RuntimeError err
+        failures += 1
+    end
+    assert db.exitPipeline()
+    assert db.sendQuery("SELECT 71")
+    try
+        db.waitNotification(0)
+    catch RuntimeError err
+        failures += 1
+    end
+    try
+        db.listen("sample")
+    catch RuntimeError err
+        failures += 1
+    end
+    auto query = db.getResult()
+    if query == null then throw RuntimeError "Missing pending query" end
+    assert (query.cell(0, 0) ?? "") == "71"
+    query.close()
+    assert db.getResult() == null
+    assert db.waitNotification(0) == null and failures == 12
+    db.close()
+    try
+        db.waitNotification(0)
+    catch RuntimeError err
+        failures += 1
+    end
+    assert failures == 13
+    println("PostgreSQL notification guards ok")
+end

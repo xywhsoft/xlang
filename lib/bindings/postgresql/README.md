@@ -93,6 +93,15 @@
 当前连接的 bytea 文本，`unescapeBytea()` 将服务端 bytea 文本还原为字节。
 无连接的旧版入口使用 `Legacy` 后缀。
 
+## 等待订单通知
+
+[订单发货](examples/dispatch_notice.xl)使用同一个 `XLANG_PG_CONNINFO` 创建两个连接。仓库先订阅以进程号结尾的频道，订单端在事务中发送订单编号。提交后仓库收到 `Dispatch order-71`。范例无需建表，断开连接后订阅自动结束。
+
+- `listen(channel)` 和 `unlisten(channel)` 将频道作为一个完整标识符引用，保留大小写、空格和引号。传入原名即可。`notify(channel, payload="")` 用参数绑定调用 `pg_catalog.pg_notify`。频道不能为空，频道和内容都不能含 NUL。名称和载荷长度遵守服务器限制。
+- 订阅变更和发送都受事务控制。提交前不投递，回滚后取消。同一事务内频道和内容都相同的通知会合并。通知不持久化，建议发送记录编号，接收后再查询业务表。
+- `waitNotification(timeoutMs)` 要求连接空闲且不处于流水线或事务中。先检查已有队列，再调用 libpq 的 socket 轮询，超时返回 `null`。参数范围为 0 至 2147483647 毫秒，0 只检查当前可用的消息。等待期间不会调用 `getResult`，也不改变阻塞模式。连接或轮询失败时抛出异常。
+- `nextNotification()` 仅查询 libpq 已收到的消息，适合已有事件循环的应用。两种调用都返回独立的频道、内容和发送端进程号。请勿从多个线程同时操作一个连接。
+
 ## 通知处理、事件和传输诊断
 
 `setNoticeReceiver()` 接收 `NoticeView`，可读取结果状态、SQLSTATE 等诊断字段和

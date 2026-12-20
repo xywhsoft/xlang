@@ -1,0 +1,44 @@
+import postgresql
+
+func main(...)
+    string options = env.get("XLANG_PG_CONNINFO") ?? ""
+    auto listener = postgresql.connect(options)
+    auto sender = postgresql.connect(options)
+    string channel = "订单 \"批次\" " + string(listener.backendPid())
+    string payload = "A-17 '已打包'"
+    auto senderPid = sender.backendPid()
+    listener.listen(channel)
+    assert listener.waitNotification(0) == null
+    assert sender.query("BEGIN").ok()
+    sender.notify(channel, "discarded")
+    assert sender.query("ROLLBACK").ok()
+    assert listener.waitNotification(10) == null
+    assert sender.query("BEGIN").ok()
+    sender.notify(channel, payload)
+    sender.notify(channel, payload)
+    sender.notify(channel, "next")
+    assert listener.waitNotification(10) == null
+    assert sender.query("COMMIT").ok()
+    // A round trip queues both messages in libpq. Timeout zero must still
+    // deliver pending notifications, including the second distinct payload.
+    assert listener.query("SELECT 1").ok()
+    auto first = listener.waitNotification(5000)
+    if first == null then throw RuntimeError "Missing first notification" end
+    assert first.channel == channel and first.payload == payload and first.backendPid == senderPid
+    auto second = listener.waitNotification(0)
+    if second == null then throw RuntimeError "Missing second notification" end
+    assert second.payload == "next" and listener.waitNotification(0) == null
+    assert listener.setNonblocking(true) == 0
+    sender.notify(channel)
+    auto third = listener.waitNotification(5000)
+    if third == null then throw RuntimeError "Missing empty payload" end
+    assert third.payload == "" and listener.isNonblocking()
+    assert listener.setNonblocking(false) == 0
+    listener.unlisten(channel)
+    sender.notify(channel, "unsubscribed")
+    assert listener.waitNotification(20) == null
+    listener.close()
+    sender.close()
+    assert first.channel == channel and first.backendPid == senderPid and second.payload == "next"
+    println("PostgreSQL notification delivery ok")
+end

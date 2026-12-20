@@ -431,6 +431,61 @@ export class Connection
         return _requestCancelLegacy(self.checkedHandle()) != 0
     end
 
+    private func checkNotificationCommand(string channel)
+        _checkText(channel, "PostgreSQL channel")
+        if channel == "" then throw ValueError "PostgreSQL channel is empty" end
+        if self.pipelineStatus() != PIPELINE_OFF or self.transactionStatus() == PQTRANS_ACTIVE then
+            throw RuntimeError "Finish pending PostgreSQL requests before a notification command"
+        end
+    end
+
+    private func quotedChannel(string channel) as string
+        self.checkNotificationCommand(channel)
+        auto quoted = self.escapeIdentifier(channel)
+        if quoted == null then throw RuntimeError "Unable to quote PostgreSQL channel" end
+        return quoted
+    end
+
+    func listen(string channel)
+        self.transactionCommand("LISTEN " + self.quotedChannel(channel), "LISTEN")
+    end
+
+    func unlisten(string channel)
+        self.transactionCommand("UNLISTEN " + self.quotedChannel(channel), "UNLISTEN")
+    end
+
+    func notify(string channel, string payload="")
+        self.checkNotificationCommand(channel)
+        array<string?> parameters = [channel, payload]
+        auto result = self.query("SELECT pg_catalog.pg_notify($1, $2)", parameters)
+        if not result.ok() then throw RuntimeError result.sqlState + " " + result.errorMessage end
+    end
+
+    // Check libpq's pending queue first. Unrelated input must never extend
+    // the caller's deadline or cause this method to take a query result.
+    func waitNotification(int timeoutMs) as Notification?
+        if timeoutMs < 0 or timeoutMs > 2147483647 then throw ValueError "Invalid PostgreSQL notification timeout" end
+        if self.pipelineStatus() != PIPELINE_OFF or self.transactionStatus() != PQTRANS_IDLE then
+            throw RuntimeError "Wait for PostgreSQL notifications on an idle connection"
+        end
+        int64 deadline = clockMicroseconds() + int64(timeoutMs) * 1000
+        auto pending = self.nextNotification()
+        if pending != null then return pending end
+        while true
+            if self.status() != CONNECTION_OK or self.socket() < 0 then
+                throw RuntimeError "PostgreSQL notification connection is unavailable"
+            end
+            auto ready = self.pollSocket(true, false, deadline)
+            if ready < 0 then throw RuntimeError "Unable to poll PostgreSQL notifications" end
+            if ready == 0 then return null end
+            if not self.consumeInput() then throw RuntimeError self.errorMessage() end
+            auto event = self.nextNotification()
+            if event != null then return event end
+            if clockMicroseconds() >= deadline then return null end
+        end
+        return null
+    end
+
     func nextNotification() as Notification?
         point notification = _notifies(self.checkedHandle())
         if notification == null then return null end
