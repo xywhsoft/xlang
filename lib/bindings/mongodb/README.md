@@ -219,6 +219,25 @@ BSON 文档，无需数据库服务。两条明细的字段顺序不同，程序
 - `offset()` 返回相对于当前容器起点的字节偏移，首字段为 4。
   `keyByteLength()` 返回 UTF-8 键的字节数，不含结尾零字节。两者都要求迭代器停在有效字段上。
 
+## 导入前检查 BSON
+
+[导入预检](examples/check_import.xl)在本地检查两条记录，无需数据库。示例约定键名不能包含点，
+第二条的 `site.code` 在字节偏移 13 处被拒绝，第一条通过。
+
+- 对原始字节使用 `validateBson(data, flags)`，对已打开的文档使用 `doc.validate(flags)`。
+  默认 `BSON_VALIDATE_NONE` 只检查结构。可按位组合 `BSON_VALIDATE_UTF8`、
+  `BSON_VALIDATE_DOT_KEYS`、`BSON_VALIDATE_DOLLAR_KEYS` 和 `BSON_VALIDATE_EMPTY_KEYS`。
+  验证 UTF-8 且允许值中含 NUL 时，加上 `BSON_VALIDATE_UTF8_ALLOW_NULL`。
+  驱动对 DBRef 等特殊键有自己的处理规则。
+- `ValidationResult.valid` 表示通过。失败后可读 `message`、`domain`、`code` 和
+  从零开始的字节偏移 `offset`。只检查到长度或终止字节无效时，驱动还未开始逐字段检查，
+  `domain` 和 `code` 为 0，`offset` 为 -1。诊断是独立副本，关闭文档后仍可读。
+- `doc.toJsonWithOptions(mode, maxBytes, arrayRoot)` 使用驱动的 Extended JSON 输出选项。
+  模式有 `BSON_JSON_MODE_CANONICAL`（默认）、`BSON_JSON_MODE_RELAXED` 和
+  `BSON_JSON_MODE_LEGACY`。指定 `arrayRoot=true` 按字段顺序输出值数组，忽略最外层键名。
+  默认 `BSON_MAX_LEN_UNLIMITED` 为 -1。非负数限制 UTF-8 输出字节数，结果可能只含前缀，
+  适用于预览。导出完整 JSON 时请保留默认长度。
+
 ## Documents
 
 `Document()` creates an empty BSON document. Pass Extended JSON to

@@ -1,0 +1,46 @@
+import mongodb
+
+func main(...)
+    auto doc = mongodb.Document()
+    doc.appendInt32("qty", 12)
+    doc.appendString("site.code", "西区")
+    auto canonical = doc.toJsonWithOptions()
+    assert canonical == doc.toJson()
+    auto relaxed = mongodb.BSON_JSON_MODE_RELAXED
+    assert doc.toJsonWithOptions(relaxed) == doc.toJson(true)
+    assert doc.toJsonWithOptions(mongodb.BSON_JSON_MODE_LEGACY) == doc.toJson(true)
+    assert doc.toJsonWithOptions(relaxed, arrayRoot=true) == "[ 12, \"西区\" ]"
+    assert doc.toJsonWithOptions(relaxed, 0) == ""
+    assert doc.toJsonWithOptions(relaxed, 1) == "{"
+    auto before = doc.toJsonWithOptions(relaxed, 29)
+    assert string.byteLen(before) == 29
+    assert doc.toJsonWithOptions(relaxed, 31) == before
+    assert doc.toJsonWithOptions(relaxed, 32) == before + "西"
+    assert doc.toJsonWithOptions(relaxed, 2147483647) == doc.toJson(true)
+    for limit in [-2, 2147483648]
+        bool caught = false
+        try
+            doc.toJsonWithOptions(relaxed, limit)
+        catch ValueError err
+            caught = true
+        end
+        assert caught
+    end
+    bool invalid = false
+    try
+        doc.toJsonWithOptions(3)
+    catch ValueError err
+        invalid = true
+    end
+    assert invalid and doc.toJson() == canonical
+    doc.close()
+    assert string.indexOf(canonical, "西区") >= 0
+    bool closed = false
+    try
+        doc.toJsonWithOptions()
+    catch RuntimeError err
+        closed = true
+    end
+    assert closed
+    println("MongoDB Extended JSON modes and previews ok")
+end

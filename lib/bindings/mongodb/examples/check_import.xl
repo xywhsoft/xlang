@@ -1,0 +1,39 @@
+import mongodb
+
+// The import format reserves dots for field paths. Keep the original bytes
+// so a rejected row can be reported before any database write.
+func row(string key) as bytes
+    auto doc = mongodb.Document()
+    try
+        doc.appendInt32("qty", 12)
+        doc.appendString(key, "West")
+        return doc.toBytes()
+    finally
+        doc.close()
+    end
+end
+
+func main(...)
+    auto flags = mongodb.BSON_VALIDATE_UTF8 | mongodb.BSON_VALIDATE_DOT_KEYS | mongodb.BSON_VALIDATE_EMPTY_KEYS
+    int line = 0
+    int accepted = 0
+    for data in [row("site"), row("site.code")]
+        line += 1
+        auto check = mongodb.validateBson(data, flags)
+        if not check.valid then
+            println("Rejected row", line, "at byte", check.offset)
+            continue
+        end
+        auto doc = mongodb.Document.fromBytes(data)
+        try
+            // Limited output can be a prefix. Use the complete form for export.
+            string preview = doc.toJsonWithOptions(mongodb.BSON_JSON_MODE_RELAXED, 12)
+            string full = doc.toJsonWithOptions(mongodb.BSON_JSON_MODE_RELAXED)
+            assert string.byteLen(preview) <= 12 and string.indexOf(full, preview) == 0
+            accepted += 1
+        finally
+            doc.close()
+        end
+    end
+    println("Accepted rows", accepted)
+end

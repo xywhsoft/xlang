@@ -30,6 +30,50 @@ API void *xl_bson_json(const bson_t *doc, bool relaxed)
     return relaxed ? bson_as_relaxed_extended_json(doc, NULL) : bson_as_canonical_extended_json(doc, NULL);
 }
 
+API void *xl_bson_json_options(const bson_t *doc, unsigned int mode, int limit, bool array)
+{
+    if (!doc || mode > BSON_JSON_MODE_RELAXED || limit < BSON_MAX_LEN_UNLIMITED) return NULL;
+    bson_json_opts_t *opts = bson_json_opts_new((bson_json_mode_t)mode, limit);
+    if (!opts) return NULL;
+    bson_json_opts_set_outermost_array(opts, array);
+    char *json = bson_as_json_with_opts(doc, NULL, opts);
+    bson_json_opts_destroy(opts);
+    return json;
+}
+
+// Return a copy of the diagnostic. Neither the caller's bytes nor the
+// validator's stack-allocated error structure escape this call.
+API int xl_bson_validate_document(const bson_t *doc, unsigned int flags, unsigned int *domain,
+                                  unsigned int *code, unsigned int *offset, void **message)
+{
+    *domain = *code = *offset = 0;
+    *message = NULL;
+    if (!doc) return -1;
+    bson_error_t error = {0};
+    size_t pos = 0;
+    if (bson_validate_with_error_and_offset(doc, (bson_validate_flags_t)flags, &pos, &error)) return 0;
+    *domain = error.domain;
+    *code = error.code;
+    *offset = (unsigned int)pos;
+    *message = bson_strdup(error.message);
+    return *message ? 1 : -2;
+}
+
+API int xl_bson_validate_bytes(xbytesview bytes, unsigned int flags, unsigned int *domain,
+                               unsigned int *code, unsigned int *offset, void **message)
+{
+    bson_t view;
+    if (!bytes.Data || bytes.Size < 5 || bytes.Size > INT_MAX ||
+        !bson_init_static(&view, bytes.Data, bytes.Size)) {
+        *domain = *code = *offset = 0;
+        *message = NULL;
+        return -1;
+    }
+    int rc = xl_bson_validate_document(&view, flags, domain, code, offset, message);
+    bson_destroy(&view);
+    return rc;
+}
+
 API bool xl_bson_append_utf8(bson_t *doc, const char *key, const char *value, size_t size)
 {
     return size <= INT_MAX && bson_utf8_validate(value, size, true) &&

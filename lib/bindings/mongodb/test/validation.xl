@@ -1,0 +1,45 @@
+import mongodb
+
+func main(...)
+    auto doc = mongodb.Document()
+    doc.appendInt32("qty", 12)
+    doc.appendString("site.code", "西区")
+    auto wire = doc.toBytes()
+    assert doc.validate().valid and mongodb.validateBson(wire).valid
+    auto check = doc.validate(mongodb.BSON_VALIDATE_DOT_KEYS)
+    auto raw = mongodb.validateBson(wire, mongodb.BSON_VALIDATE_DOT_KEYS)
+    doc.close()
+    assert not check.valid and check.offset == 13 and check.domain != 0
+    assert check.code == mongodb.BSON_VALIDATE_DOT_KEYS
+    assert not raw.valid and raw.code == check.code and raw.domain == check.domain
+    assert raw.offset == check.offset and raw.message == check.message
+    assert string.indexOf(raw.message, "site.code") >= 0
+
+    auto special = mongodb.Document()
+    special.appendString("", "value")
+    special.appendInt32("$bad", 3)
+    special.appendString("note", "x\0y")
+    assert special.validate(mongodb.BSON_VALIDATE_EMPTY_KEYS).offset == 4
+    assert special.validate(mongodb.BSON_VALIDATE_DOLLAR_KEYS).code == mongodb.BSON_VALIDATE_DOLLAR_KEYS
+    auto strict = special.validate(mongodb.BSON_VALIDATE_UTF8)
+    assert not strict.valid and strict.code == mongodb.BSON_VALIDATE_UTF8_ALLOW_NULL
+    auto allowed = special.validate(mongodb.BSON_VALIDATE_UTF8 | mongodb.BSON_VALIDATE_UTF8_ALLOW_NULL)
+    assert allowed.valid and allowed.code == 0 and allowed.offset == -1 and allowed.message == ""
+    special.close()
+
+    for short in [b"", b"\x05\x00\x00\x00\xfe", b"\x06\x00\x00\x00\x00"]
+        auto frame = mongodb.validateBson(short)
+        assert not frame.valid and frame.offset == -1 and frame.domain == 0 and frame.message != ""
+    end
+    auto broken = mongodb.validateBson(b"\x08\x00\x00\x00\x42a\x00\x00")
+    assert not broken.valid and broken.code == mongodb.BSON_VALIDATE_CORRUPT and broken.offset == 7
+    assert mongodb.validateBson(b"\x05\x00\x00\x00\x00").valid
+    bool closed = false
+    try
+        doc.validate()
+    catch RuntimeError err
+        closed = true
+    end
+    assert closed
+    println("MongoDB validation flags and byte offsets ok")
+end

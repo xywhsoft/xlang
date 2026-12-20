@@ -40,6 +40,9 @@ def signature(attributes, inputs, result):
         params[int(index)] = 'const ' + params[int(index)]
     for index in re.findall(r'@c_span\((\d+),"const char\*","size_t"\)', attributes):
         params.insert(int(index) + 1, 'size_t')
+    if '@c_outputs(-1,2,3,4,5)' in attributes and result == '(c_int,c_uint,c_uint,c_uint,point)':
+        params.extend(['unsigned int*', 'unsigned int*', 'unsigned int*', 'void**'])
+        result = 'c_int'
     if '@c_outputs(1,2)' in attributes and result == '(c_uint,c_uint)':
         params.extend(['unsigned int*', 'unsigned int*'])
         result = ''
@@ -142,6 +145,18 @@ def main():
         for name, value in policies.items():
             assertions.append(f'_Static_assert({name} == ({value}), "{name}");')
     values = dict(re.findall(r'^export const c_uint (BSON_TYPE_\w+) = (\d+)$', source, re.M))
+    validation = {}
+    if 'xl_bson_validate_bytes' in checked:
+        validation = dict(re.findall(
+            r'^export const (?:c_uint|int) (BSON_(?:VALIDATE_\w+|JSON_MODE_\w+|MAX_LEN_UNLIMITED)) = (-?\d+)$',
+            source, re.M))
+        expected = {item['name'].split('::')[-1] for item in catalog['declarations']
+                    if item['kind'] == 'EnumConstantDecl' and
+                    item['name'].split('::')[-1].startswith(('BSON_VALIDATE_', 'BSON_JSON_MODE_'))}
+        if set(validation) != expected | {'BSON_MAX_LEN_UNLIMITED'} or len(validation) != 11:
+            raise ValueError('Missing BSON validation flags or JSON modes')
+        for key, value in validation.items():
+            assertions.append(f'_Static_assert({key} == ({value}), "{key}");')
     if not values or constants != set(values):
         raise ValueError(f'BSON type mismatch: {sorted(constants ^ set(values))}')
     for key, value in values.items():
@@ -157,6 +172,7 @@ def main():
                    input='\n'.join(standalone) + '\n', text=True, check=True)
     report = dict(standaloneHeaderSignatures=len(standalone) - 1, platform=metadata['native']['platform'], sdk_catalog_sha256=sha(args.catalog),
                   catalog_function_names=len(names), direct=sorted(direct), bridge=sorted(checked - direct),
+                  validationAndJsonConstants=validation,
                   bson_type_constants=len(values), checked_signatures=len(checked),
                   native_sha256={p.name: sha(p) for p in sorted(native.iterdir())})
     sources = metadata['artifact']['xlSources']

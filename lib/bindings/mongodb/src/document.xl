@@ -1,3 +1,15 @@
+export const c_uint BSON_VALIDATE_NONE = 0
+export const c_uint BSON_VALIDATE_UTF8 = 1
+export const c_uint BSON_VALIDATE_DOLLAR_KEYS = 2
+export const c_uint BSON_VALIDATE_DOT_KEYS = 4
+export const c_uint BSON_VALIDATE_UTF8_ALLOW_NULL = 8
+export const c_uint BSON_VALIDATE_EMPTY_KEYS = 16
+export const c_uint BSON_VALIDATE_CORRUPT = 32
+export const c_uint BSON_JSON_MODE_LEGACY = 0
+export const c_uint BSON_JSON_MODE_CANONICAL = 1
+export const c_uint BSON_JSON_MODE_RELAXED = 2
+export const int BSON_MAX_LEN_UNLIMITED = -1
+
 export const c_uint BSON_TYPE_EOD = 0
 export const c_uint BSON_TYPE_DOUBLE = 1
 export const c_uint BSON_TYPE_UTF8 = 2
@@ -39,6 +51,9 @@ extern "bson_concat" @header("mongodb_binding_abi.h") @no_raise @c_const(1) func
 extern "xl_bson_parse" @header("mongodb_binding_abi.h") @no_raise @c_span(0,"const char*","size_t") func _parseDoc(string json) as _Bson?
 extern "xl_bson_decode" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(0) func _decodeDoc(bytes wire) as _Bson?
 extern "xl_bson_wire" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_result("bytes_view") func _wire(_Bson doc) as bytes
+extern "xl_bson_json_options" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _jsonOptions(_Bson doc, c_uint mode, c_int limit, bool arrayRoot) as point
+extern "xl_bson_validate_document" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_outputs(-1,2,3,4,5) func _validateDocument(_Bson doc, c_uint flags) as (c_int,c_uint,c_uint,c_uint,point)
+extern "xl_bson_validate_bytes" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(0) @c_outputs(-1,2,3,4,5) func _validateBytes(bytes wire, c_uint flags) as (c_int,c_uint,c_uint,c_uint,point)
 extern "xl_bson_json" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _json(_Bson doc, bool relaxed) as point
 extern "bson_append_int32" @header("mongodb_binding_abi.h") @no_raise func _addInt32(_Bson doc, string key, c_int length, c_int value) as bool
 extern "bson_append_int64" @header("mongodb_binding_abi.h") @no_raise func _addInt64(_Bson doc, string key, c_int length, int64 value) as bool
@@ -106,6 +121,37 @@ func _appended(bool ok)
     if not ok then throw ValueError "Invalid or oversized BSON element" end
 end
 
+export class ValidationResult
+    bool valid
+    c_uint domain
+    c_uint code
+    int offset
+    string message
+end
+
+func checkedValidation(c_int status, c_uint domain, c_uint code, c_uint offset, point message) as ValidationResult
+    if status == -2 then throw RuntimeError "Cannot copy BSON validation error" end
+    string detail = ""
+    if message != null then detail = cstring.take(message, _free) end
+    auto result = ValidationResult()
+    result.valid = status == 0
+    result.domain = domain
+    result.code = code
+    result.offset = -1
+    result.message = detail
+    if status == -1 then
+        result.message = "Invalid BSON document length or terminator"
+    elseif status == 1 then
+        result.offset = int(offset)
+    end
+    return result
+end
+
+export func validateBson(bytes wire, c_uint flags=BSON_VALIDATE_NONE) as ValidationResult
+    auto status, domain, code, offset, message = _validateBytes(wire, flags)
+    return checkedValidation(status, domain, code, offset, message)
+end
+
 export class Document
     private _Bson? data
 
@@ -147,6 +193,20 @@ export class Document
 
     func toBytes() as bytes
         return _wire(self.checked())
+    end
+
+    func validate(c_uint flags=BSON_VALIDATE_NONE) as ValidationResult
+        auto status, domain, code, offset, message = _validateDocument(self.checked(), flags)
+        return checkedValidation(status, domain, code, offset, message)
+    end
+
+    func toJsonWithOptions(c_uint mode=BSON_JSON_MODE_CANONICAL, int maxBytes=BSON_MAX_LEN_UNLIMITED, bool arrayRoot=false) as string
+        if mode > BSON_JSON_MODE_RELAXED or maxBytes < -1 or maxBytes > 2147483647 then
+            throw ValueError "Invalid BSON JSON mode or output byte limit"
+        end
+        point json = _jsonOptions(self.checked(), mode, c_int(maxBytes), arrayRoot)
+        if json == null then throw RuntimeError "Cannot write BSON as JSON" end
+        return cstring.take(json, _free)
     end
 
     func toJson(bool relaxed=false) as string

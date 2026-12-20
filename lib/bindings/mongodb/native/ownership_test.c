@@ -158,6 +158,44 @@ static void test_field_edits(void)
     bson_destroy(&doc);
 }
 
+static void test_validation_and_json(void)
+{
+    bson_t doc;
+    bson_init(&doc);
+    assert(BSON_APPEND_INT32(&doc, "qty", 12));
+    assert(BSON_APPEND_UTF8(&doc, "site.code", "West"));
+    bson_error_t error;
+    size_t position;
+    assert(!bson_validate_with_error_and_offset(&doc, BSON_VALIDATE_DOT_KEYS, &position, &error));
+    unsigned int domain, code, offset;
+    void *detail = NULL;
+    xbytesview wire = {bson_get_data(&doc), doc.len};
+    assert(xl_bson_validate_bytes(wire, BSON_VALIDATE_DOT_KEYS, &domain, &code, &offset, &detail) == 1);
+    assert(domain == error.domain && code == error.code && offset == position);
+    for (int mode = BSON_JSON_MODE_LEGACY; mode <= BSON_JSON_MODE_RELAXED; ++mode) {
+        for (int limit = -1; limit < 20; ++limit) {
+            bson_json_opts_t *opts = bson_json_opts_new((bson_json_mode_t)mode, limit);
+            for (int array = 0; array <= 1; ++array) {
+                bson_json_opts_set_outermost_array(opts, array);
+                char *direct = bson_as_json_with_opts(&doc, NULL, opts);
+                char *copy = xl_bson_json_options(&doc, mode, limit, array);
+                assert(copy && direct && !strcmp(copy, direct));
+                bson_free(copy);
+                bson_free(direct);
+            }
+            bson_json_opts_destroy(opts);
+        }
+    }
+    assert(!xl_bson_json_options(&doc, 3, -1, false));
+    assert(!xl_bson_json_options(&doc, 0, -2, false));
+    bson_destroy(&doc);
+    assert(detail && !strcmp(detail, error.message));
+    bson_free(detail);
+    assert(xl_bson_validate_bytes((xbytesview){0}, 0, &domain, &code, &offset, &detail) == -1);
+    assert(!detail && !domain && !code && !offset);
+    puts("MongoDB validation and JSON modes ok");
+}
+
 static void test_field_branches(void)
 {
     const char input[] = "{\"jobs\":[{}, {\"id\":213,\"tag\":\"red\"}]}";
@@ -466,6 +504,7 @@ int mongo_test_ownership(void)
     test_cursor_ownership();
     test_session_defaults();
     test_event_lifetime();
+    test_validation_and_json();
     test_field_branches();
     test_field_edits();
     test_json_streams();

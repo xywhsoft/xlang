@@ -240,6 +240,10 @@ def main():
         if 'test/session_options.xl' in metadata['coverage']['tests']:
             cases.update({'examples/checkout_policy.xl': 'Checkout snapshot, majority, commit budget 1500 ms',
                           'test/session_options.xl': 'MongoDB session defaults and copies ok'})
+        if 'test/validation.xl' in metadata['coverage']['tests']:
+            cases.update({'test/validation.xl': 'MongoDB validation flags and byte offsets ok',
+                          'test/json_options.xl': 'MongoDB Extended JSON modes and previews ok',
+                          'examples/check_import.xl': 'Rejected row 2 at byte 13\nAccepted rows 1'})
         if 'test/uri_options.xl' in metadata['coverage']['tests']:
             cases.update({'test/uri_options.xl': 'MongoDB URI typed options and host snapshots ok',
                           'test/uri_lifetime.xl': 'MongoDB URI policies and document ownership ok',
