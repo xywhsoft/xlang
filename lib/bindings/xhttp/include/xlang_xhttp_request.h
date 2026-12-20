@@ -121,4 +121,28 @@ static inline int xl6XhttpRequestCopyTrailers(const xhttprequest* request, xhttp
     return trailers ? xl6XhttpCloneHeaders(trailers, output) : 0;
 }
 
+static inline int xl6XhttpRequestHeaderDataAt(const xhttprequest* request, size_t index,
+    xbytesview* name, xbytesview* value)
+{
+    const xhttpfield* data = xrtHttpRequestHeaderData(request);
+    return xl6XhttpRequestFieldViews(data && index < xrtHttpRequestHeaderCount(request) ?
+        data + index : NULL, name, value);
+}
+
+static inline int xl6XhttpRequestTrailerDataAt(const xhttprequest* request, size_t index,
+    xbytesview* name, xbytesview* value)
+{
+    const xhttpfield* data = xrtHttpRequestTrailerData(request);
+    return xl6XhttpRequestFieldViews(data && index < xrtHttpRequestTrailerCount(request) ?
+        data + index : NULL, name, value);
+}
+
+static inline bool xl6XhttpRequestReserveTrailers(xhttprequest* request, size_t fields, size_t bytes)
+{
+    xhttpheaders* trailers = xrtHttpRequestEditTrailers(request);
+    return trailers && xrtHttpHeadersReserve(trailers, fields, bytes);
+}
+
+int xl6XhttpRequestValueInto(const xhttprequest*, size_t, void*, size_t, size_t*);
+
 #endif

@@ -1,3 +1,4 @@
+#include <string.h>
 #include "xlang_xhttp_body_stream.h"
 
 struct XL6XhttpBodyStreamPair {
@@ -92,3 +93,43 @@ const XL6_ForeignViewDescriptorV1 xl6XhttpBodyStreamPairPolicy = {
     .callAlignment = 1,
     .Destroy = destroyPair
 };
+
+int xl6XhttpStreamWriteTake(xhttpbodystream* stream, xbuffer* input)
+{
+    xhttpbodystreamresult result = xrtHttpBodyStreamWriteTake(stream, input->Data, input->Size);
+    if (result == XHTTP_BODY_STREAM_OK) *input = (xbuffer){0};
+    return result;
+}
+
+typedef struct XL6XhttpStreamParts {
+    const xbytesview* items;
+    size_t count;
+} XL6XhttpStreamParts;
+
+static bool fillStreamParts(void* output, size_t capacity, void* context)
+{
+    const XL6XhttpStreamParts* parts = context;
+    uint8* cursor = output;
+    for (size_t i = 0; i < parts->count; ++i) {
+        xbytesview item = parts->items[i];
+        if (item.Size > capacity) return false;
+        if (item.Size) memcpy(cursor, item.Data, item.Size);
+        cursor += item.Size;
+        capacity -= item.Size;
+    }
+    return capacity == 0;
+}
+
+int xl6XhttpStreamWriteParts(xhttpbodystream* stream, const xbytesview* items, size_t count)
+{
+    size_t total = 0;
+    for (size_t i = 0; i < count; ++i) {
+        if (items[i].Size > SIZE_MAX - total) {
+            xrtSetErrorKind(XERR_RANGE);
+            return XHTTP_BODY_STREAM_ERROR;
+        }
+        total += items[i].Size;
+    }
+    XL6XhttpStreamParts parts = {items, count};
+    return xrtHttpBridgeBodyStreamBuild(stream, total, fillStreamParts, &parts);
+}

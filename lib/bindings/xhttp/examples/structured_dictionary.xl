@@ -1,0 +1,28 @@
+import xhttp
+
+// 原始顺序保留重复项，mapNext 按字典语义读取最后一次赋的值。
+func main(...) as int
+    auto fields = xhttp.HttpHeaders.open()
+    assert fields.add(b"Example", b"level=1, ready")
+    assert fields.add(b"Example", b"level=3")
+    auto reader = xhttp.StructuredReader.open(fields, b"example")
+    fields.close()
+    try
+        assert reader.dictionaryCount() == 2
+        assert reader.dictionaryNext() == 1 and reader.number == 1
+        reader.rewind()
+        assert reader.mapNext() == 1
+        auto level = reader.key()
+        assert level != null and level == b"level"
+        assert reader.number == 3
+        assert reader.mapNext() == 1
+        auto ready = reader.key()
+        assert ready != null and ready == b"ready"
+        assert reader.valueType == xhttp.XHTTP_STRUCTURED_BOOLEAN and reader.number == 1
+        assert reader.mapNext() == 0
+        println("level=3, ready")
+    finally
+        reader.close()
+    end
+    return 0
+end

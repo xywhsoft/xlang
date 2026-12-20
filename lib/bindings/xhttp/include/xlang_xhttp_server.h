@@ -249,4 +249,11 @@ static inline int xl6XhttpServerResponseWait(xhttp1serverresponse* response, xfu
     return *output ? 0 : -1;
 }
 
+int xl6XhttpServerResponseSource(uint32, xbytesview, uint32, uint16, xbytesview,
+    const xhttpheaders*, const xhttpheaders*, xhttpbody*, xhttp1serverresponse**);
+int xl6XhttpServerResponseBytes(uint32, xbytesview, uint32, uint16, xbytesview,
+    const xhttpheaders*, const xhttpheaders*, xbytesview, char**, size_t*);
+int xl6XhttpServerWireBody(xhttpbody*, bool, bool, xhttp1serverresponse**);
+int xl6XhttpServerWireChunks(xhttpbodychunk* const*, size_t, bool, bool, xhttp1serverresponse**);
+
 #endif

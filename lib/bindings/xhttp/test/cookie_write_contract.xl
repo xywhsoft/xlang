@@ -1,0 +1,175 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func receive(bytes fields) as xhttp.HttpResponse
+    auto request = xhttp.HttpRequest.open("GET", "https://example.test/")
+    auto exchange = xhttp.Http1Exchange.open(request)
+    request.close()
+    try
+        auto status, header = exchange.output(c_size(4096))
+        assert status == xhttp.XHTTP1_OUTPUT_DATA
+        exchange.outputConsume(c_size((header ?? b"").length))
+        auto wire = b"HTTP/1.1 200 OK\r\n" + fields + b"Content-Length: 0\r\n\r\n"
+        auto code, used = exchange.feed(wire)
+        assert code == xhttp.XHTTP1_FEED_DONE and used == c_size(wire.length)
+        return exchange.takeResponse()
+    finally
+        exchange.close()
+    end
+end
+
+func fromLocal() as xhttp.CookiePairs
+    xhttp.CookieLimits limits
+    limits.MaxBytes = 64
+    array<bytes> keys = [b"a", b"b", b"a"]
+    array<bytes> values = [b"1", b"", b"2"]
+    return xhttp.CookieField.parse(xhttp.CookieField.build(keys, values), limits)
+end
+
+func checkPairs()
+    auto pairs = fromLocal()
+    auto key, value = pairs.at(1)
+    assert (key ?? b"") == b"b" and (value ?? b"-") == b""
+    bool invalid = false
+    try
+        auto absent, missing = pairs.at(3)
+    catch Error
+        invalid = true
+    end
+    assert invalid
+    auto name, last = pairs.at(2)
+    pairs.close()
+    assert (name ?? b"") == b"a" and (last ?? b"") == b"2"
+
+    xhttp.CookieLimits limits
+    limits.MaxBytes = 64
+    bytes line = b"a=1; b=; a=2"
+    assert xhttp.CookieField.validate(line, limits) == 3
+    limits.MaxPairs = 2
+    invalid = false
+    try
+        auto rejected = xhttp.CookieField.parse(line, limits)
+        rejected.close()
+    catch Error
+        invalid = true
+    end
+    assert invalid
+    limits.MaxPairs = 3
+    auto status, next, k, v = xhttp.CookieField.find(line, b"A")
+    assert status == 0 and k == null and v == null
+    invalid = false
+    try
+        auto code, cursor, badKey, badValue = xhttp.CookieField.find(b"a=1; invalid", b"a")
+    catch Error
+        invalid = true
+    end
+    assert invalid
+    array<bytes> keys = [b"a", b"b", b"a"]
+    array<bytes> values = [b"1", b"", b"2"]
+    auto query, length = xhttp.CookieField.writeInto(keys, values)
+    assert query == 1 and length == c_size(line.length)
+    auto buf = Buffer(b"keep")
+    auto short, needed = xhttp.CookieField.writeInto(keys, values, -1, buf)
+    assert short == 0 and needed == length and buf.toBytes() == b"keep"
+    assert buf.resize(int(needed))
+    auto ok, size = xhttp.CookieField.writeInto(keys, values, -1, buf)
+    assert ok == 1 and size == length and buf.toBytes() == line
+    assert xhttp.CookieField.build(keys, values, 1) == b"a=1"
+    for budget in range(10)
+        bool failed = false
+        assert failAfter(uint64(budget))
+        try
+            auto candidate = xhttp.CookieField.parse(line, limits)
+            candidate.close()
+        catch Error
+            failed = true
+        finally
+            auto hit = failureTriggered()
+            clearFailure()
+            assert hit == failed
+        end
+        if not failed then
+            assert budget > 0
+            break
+        end
+    end
+    auto again = xhttp.CookieField.parse(line, limits)
+    assert again.count == 3
+    again.close()
+end
+
+func checkOptions()
+    xhttp.SetCookieOptions options
+    options.Flags = xhttp.XSET_COOKIE_HAS_DOMAIN | xhttp.XSET_COOKIE_HAS_MAX_AGE
+    options.MaxAge = 30
+    array<bytes> keys = [b"Local", b"Empty"]
+    array<bytes> values = [b"", b""]
+    array<c_uint> flags = [c_uint(0), xhttp.XCOOKIE_ATTRIBUTE_HAS_VALUE]
+    auto line = xhttp.SetCookie.build(options, b"lang", b"zh", b"example.test", b"", keys, values, flags)
+    auto cookie = xhttp.parseSetCookie(line)
+    assert cookie.flags == options.Flags and cookie.maxAge == 30
+    assert (cookie.domain() ?? b"") == b"example.test"
+    int seen = 0
+    c_size at = 0
+    while true
+        auto status, next, bits, key, value = cookie.attributeNext(at)
+        if status == 0 then break end
+        assert next > at
+        at = next
+        if (key ?? b"") == b"Local" then
+            assert bits == 0 and value == null
+            seen += 1
+        end
+        if (key ?? b"") == b"Empty" then
+            assert bits == 1 and (value ?? b"-") == b""
+            seen += 1
+        end
+    end
+    cookie.close()
+    assert seen == 2
+    auto query, length = xhttp.SetCookie.writeInto(options, b"lang", b"zh", b"example.test", b"", keys, values, flags)
+    assert query == 1 and length == c_size(line.length)
+    auto buf = Buffer(b"keep")
+    auto short, needed = xhttp.SetCookie.writeInto(options, b"lang", b"zh", b"example.test", b"", keys, values, flags, -1, buf)
+    assert short == 0 and needed == length and buf.toBytes() == b"keep"
+    assert buf.resize(int(needed))
+    auto ok, used = xhttp.SetCookie.writeInto(options, b"lang", b"zh", b"example.test", b"", keys, values, flags, -1, buf)
+    assert ok == 1 and used == length and buf.toBytes() == line
+    options.Flags = xhttp.XSET_COOKIE_HAS_SAME_SITE
+    options.SameSite = xhttp.XCOOKIE_SAME_SITE_NONE
+    bool rejected = false
+    try
+        auto invalid = xhttp.SetCookie.build(options, b"lang", b"zh", b"", b"", keys, values, flags)
+    catch Error
+        rejected = true
+    end
+    assert rejected
+end
+
+func checkResponse()
+    auto response = receive(b"X-Test: a\r\nSet-Cookie: locale=zh; Secure\r\nX-Test: b\r\nset-cookie: theme=light\r\n")
+    auto first, after, one = response.setCookieNext()
+    auto second, index, two = response.setCookieNext(after)
+    auto last, done, more = response.setCookieNext(index)
+    assert first == 1 and after == 2 and second == 1 and index == 4
+    assert last == 0 and done == response.headerCount and more == null
+    bool bad = false
+    try
+        auto status, next, value = response.setCookieNext(done + 1)
+    catch Error failure
+        bad = failure.code == xhttp.XHTTP_RESPONSE_ERROR_INDEX
+    end
+    response.close()
+    assert bad and (one ?? b"") == b"locale=zh; Secure" and (two ?? b"") == b"theme=light"
+end
+
+func main(...) as int
+    checkPairs()
+    checkOptions()
+    checkResponse()
+    println("xhttp cookie pairs, response iteration and attribute writers passed")
+    return 0
+end

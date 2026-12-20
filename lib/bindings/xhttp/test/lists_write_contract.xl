@@ -1,0 +1,110 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func check(xhttp.HeaderListWriter writer, bytes last, bytes expected)
+    auto direct = writer.build()
+    assert direct == expected
+    auto short = Buffer(b"!")
+    auto ok, n = writer.writeInto(short)
+    assert ok == 0 and int(n) == expected.length and short.toBytes() == b"!"
+    assert short.resize(int(n))
+    auto full, size = writer.writeInto(short)
+    assert full == 1 and size == n and short.toBytes() == direct
+    auto i = writer.count - 1
+    auto measured, needed = writer.writeElementInto(i)
+    assert measured == 1 and int(needed) == last.length
+    assert short.resize(int(needed))
+    auto wrote, used = writer.writeElementInto(i, short)
+    assert wrote == 1 and used == needed and short.toBytes() == last
+    writer.clear()
+    assert writer.count == 0
+end
+
+func growth(xhttp.HeaderListWriter writer)
+    for i in range(8)
+        assert writer.addLink(b"/link", b"alternate")
+    end
+    bool failed = false
+    assert failAfter(uint64(0))
+    try
+        auto ok = writer.parameter(b"title", b"next", 3)
+    catch Error
+        failed = failureTriggered()
+    finally
+        clearFailure()
+    end
+    assert failed and writer.count == 8
+    assert writer.parameter(b"title", b"next", 3)
+    failed = false
+    assert failAfter(uint64(0))
+    try
+        auto status, required = writer.writeInto()
+    catch Error
+        failed = failureTriggered()
+    finally
+        clearFailure()
+    end
+    assert failed
+    auto output = Buffer(512)
+    assert output.resize(512)
+    auto ok, size = writer.writeInto(output)
+    assert ok == 1 and output.resize(int(size))
+    assert output.toBytes() == writer.build()
+    writer.clear()
+    bytes big = b"abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz"
+    assert writer.addVia(b"2", b"first")
+    failed = false
+    assert failAfter(uint64(0))
+    try
+        auto more = writer.addVia(b"2", big)
+    catch Error
+        failed = failureTriggered()
+    finally
+        clearFailure()
+    end
+    assert failed and writer.count == 1 and writer.build() == b"2 first"
+    assert writer.addVia(b"2", big)
+    auto via = xhttp.ViaReader.open(writer.build())
+    assert via.next() == 1 and via.next() == 1
+    assert (via.pseudonym() ?? b"") == big and via.next() == 0
+    via.close()
+    writer.clear()
+end
+
+func main(...) as int
+    auto writer = xhttp.HeaderListWriter.open()
+    bool invalid = false
+    try
+        auto added = writer.extension(b"trace", b"x")
+    catch Error
+        invalid = true
+    end
+    assert invalid and writer.count == 0
+    assert writer.addLink(b"/next", b"next")
+    assert writer.parameter(b"hreflang", b"en")
+    assert writer.parameter(b"crossorigin", b"", xhttp.XHTTP_PARAM_NONE)
+    assert writer.addLink(b"/index", b"canonical")
+    invalid = false
+    try
+        auto wrong = writer.addForwarded(b"_mix")
+    catch Error
+        invalid = true
+    end
+    assert invalid and writer.count == 2
+    check(writer, b"</index>; rel=canonical", b"</next>; rel=next; hreflang=en; crossorigin, </index>; rel=canonical")
+    assert writer.addVia(b"1.1", b"proxy")
+    assert writer.addVia(b"2", b"edge", b"", b"", b"a(b)")
+    check(writer, b"2 edge (a\\(b\\))", b"1.1 proxy, 2 edge (a\\(b\\))")
+    assert writer.addForwarded(b"192.0.2.43")
+    assert writer.addForwarded(b"[2001:db8::1]:443", b"_edge", b"example.test:8443", b"https")
+    assert writer.extension(b"trace", b"east,west")
+    bytes last = b"for=\"[2001:db8::1]:443\";by=_edge;host=\"example.test:8443\";proto=https;trace=\"east,west\""
+    check(writer, last, b"for=192.0.2.43, " + last)
+    growth(writer)
+    writer.close()
+    println("xhttp header list write, build, growth and failure rollback passed")
+    return 0
+end

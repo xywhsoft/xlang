@@ -1,0 +1,29 @@
+import xhttp
+
+// 只在内存中解析响应。关闭响应后仍可读取独立的媒体类型。
+func main(...) as int
+    auto request = xhttp.HttpRequest.open("GET", "https://example.test/data")
+    auto exchange = xhttp.Http1Exchange.open(request)
+    request.close()
+    try
+        auto output, header = exchange.output(c_size(4096))
+        assert output == xhttp.XHTTP1_OUTPUT_DATA
+        exchange.outputConsume(c_size((header ?? b"").length))
+        auto wire = b"HTTP/1.1 200 OK\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: 0\r\n\r\n"
+        auto status, used = exchange.feed(wire)
+        assert status == xhttp.XHTTP1_FEED_DONE and used == c_size(wire.length)
+        auto response = exchange.takeResponse()
+        auto media = response.contentType()
+        response.close()
+        if media != null then
+            try
+                println(encoding.decodeUtf8(media.mainType()), encoding.decodeUtf8(media.subtype()))
+            finally
+                media.close()
+            end
+        end
+    finally
+        exchange.close()
+    end
+    return 0
+end

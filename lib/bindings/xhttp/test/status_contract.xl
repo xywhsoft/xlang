@@ -1,0 +1,71 @@
+import xhttp
+
+func aliases()
+    array<bytes> names = [b"one", b"a,b"]
+    assert xhttp.ProxyAliases.valid(b"one,a%2Cb") and !xhttp.ProxyAliases.valid(b"one,%")
+    assert xhttp.ProxyAliases.build(names, 1) == b"one"
+    auto output = Buffer(b"!")
+    auto small, needed = xhttp.ProxyAliases.writeInto(names[1], output)
+    assert small == 0 and needed == 5 and output.toBytes() == b"!"
+    assert output.resize(5)
+    auto wrote, count = xhttp.ProxyAliases.writeInto(names[1], output)
+    assert wrote == 1 and count == 5 and output.toBytes() == b"a%2Cb"
+    auto query, length = xhttp.ProxyAliases.writeAllInto(names)
+    assert query == 1 and length == 9
+    assert output.resize(9)
+    auto ok, used = xhttp.ProxyAliases.writeAllInto(names, 2, output)
+    assert ok == 1 and used == 9 and output.toBytes() == b"one,a%2Cb"
+    auto reader = xhttp.StructuredReader.open(output.toBytes())
+    auto first, name = reader.proxyAliasNext()
+    assert first == 1 and (name ?? b"") == b"one"
+    auto second, value = reader.proxyAliasNext()
+    assert second == 1 and (value ?? b"") == b"a%2Cb"
+    auto last, empty = reader.proxyAliasNext()
+    assert last == 0 and empty == null
+    reader.close()
+    assert output.resize(3)
+    auto decoded, read = xhttp.ProxyAliases.readInto(value ?? b"", output)
+    assert decoded == 1 and read == 3 and output.toBytes() == b"a,b"
+end
+
+func main(...) as int
+    bytes cache = b"edge;hit;fwd=miss;stored;collapsed;ttl=abc"
+    assert xhttp.StructuredReader.cacheStatusValid(cache)
+    assert !xhttp.StructuredReader.cacheStatusValid(b"42")
+    auto reader = xhttp.StructuredReader.open(cache)
+    assert reader.cacheStatusNext() == 1 and reader.stored == 1 and reader.collapsed == 1
+    assert reader.issues == xhttp.XHTTP_CACHE_STATUS_ISSUE_HIT_AND_FORWARD
+    assert reader.invalidFlags == xhttp.XHTTP_CACHE_STATUS_HAS_TTL
+    assert reader.cacheStatusNext() == 0 and reader.flags == 0 and reader.issues == 0
+    reader.rewind()
+    assert reader.cacheStatusNext() == 1 and reader.hit == 1
+    reader.close()
+    bytes proxy = b"px;error=connection_timeout;details=\"no reply\";received-status=99"
+    assert xhttp.StructuredReader.proxyStatusValid(proxy)
+    assert !xhttp.StructuredReader.proxyStatusValid(b"(foo bar)")
+    auto p = xhttp.StructuredReader.open(proxy)
+    assert p.proxyStatusNext() == 1
+    assert p.invalidFlags == xhttp.XHTTP_PROXY_STATUS_HAS_RECEIVED_STATUS
+    auto code, name = p.statusPart(xhttp.XHTTP_PROXY_STATUS_HAS_ERROR)
+    auto kind, detail = p.statusPart(xhttp.XHTTP_PROXY_STATUS_HAS_DETAILS)
+    assert p.proxyStatusNext() == 0
+    p.close()
+    assert code == xhttp.XHTTP_STRUCTURED_TOKEN and (name ?? b"") == b"connection_timeout"
+    assert kind == xhttp.XHTTP_STRUCTURED_STRING and (detail ?? b"") == b"no reply"
+    auto fields = xhttp.HttpHeaders.open()
+    assert fields.add(b"Proxy-Status", b"px")
+    auto wrong = xhttp.StructuredReader.open(fields, b"Example")
+    fields.close()
+    bool rejected = false
+    try
+        auto result = wrong.proxyStatusNext()
+    catch Error
+        rejected = true
+    finally
+        wrong.close()
+    end
+    assert rejected
+    aliases()
+    println("xhttp cache and proxy status diagnostics and alias encoding passed")
+    return 0
+end

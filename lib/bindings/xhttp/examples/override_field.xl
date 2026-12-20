@@ -1,0 +1,17 @@
+import xhttp
+
+// 临时为这一次请求设置字段，不改变已有请求。
+func main(...) as int
+    auto request = xhttp.HttpRequest.open("GET", "https://example.test/items")
+    assert request.addHeader(b"X-Color", b"light")
+    auto plan = request.prepareWithField(b"X-Color", b"blue")
+    try
+        assert (request.header("X-Color") ?? b"") == b"light"
+        assert plan.head() == b"GET /items HTTP/1.1\r\nHost: example.test\r\nX-Color: blue\r\n\r\n"
+        println("one request in blue")
+    finally
+        plan.close()
+        request.close()
+    end
+    return 0
+end

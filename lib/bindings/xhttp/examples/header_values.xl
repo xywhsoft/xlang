@@ -1,0 +1,21 @@
+import xhttp
+
+// 按原始顺序只保留前两项，同时得到服务端送来的总项数。
+func main(...) as int
+    auto headers = xhttp.HttpHeaders.open()
+    assert headers.add(b"X-Feature", b"light")
+    assert headers.add(b"X-Feature", b"compact")
+    assert headers.add(b"x-feature", b"fast")
+    auto values = headers.getAll("X-Feature", 2)
+    headers.close()
+    try
+        assert values.total == 3 and values.count == 2
+        assert (values.at(0) ?? b"") == b"light"
+        assert (values.at(1) ?? b"") == b"compact"
+        assert values.at(2) == null
+        println("two of three features")
+    finally
+        values.close()
+    end
+    return 0
+end

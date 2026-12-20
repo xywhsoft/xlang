@@ -272,6 +272,10 @@ end
 
 export extern "xhttp1serverresponse*" class Http1ServerResponse @header("xlang_xhttp_server.h") @lifetime("owned") @policy("xl6XhttpServerResponsePolicy")
     native point handle
+    static extern "xl6XhttpServerResponseSource" @no_raise @c_bytes_view(1) @c_bytes_view(4) @c_const(5) @c_const(6) @c_result("owned_view") @factory(8,0,_dropServerResponse) func fromSource(c_uint version, bytes method, c_uint flags, c_ushort status, bytes reason, HttpHeaders headers, HttpHeaders trailers, HttpBody body) as Http1ServerResponse
+    static extern "xl6XhttpServerResponseBytes" @header("xlang_xhttp_server.h") @no_raise @c_bytes_view(1) @c_bytes_view(4) @c_const(5) @c_const(6) @c_bytes_view(7) @c_output_bytes(8,9,"char*","size_t","xrt",0) func encode(c_uint version, bytes method, c_uint flags, c_ushort status, bytes reason, HttpHeaders headers, HttpHeaders trailers, bytes body) as bytes
+    static extern "xl6XhttpServerWireBody" @no_raise @c_result("owned_view") @factory(3,0,_dropServerResponse) func wireBody(HttpBody body, bool closeConnection=false, bool tunnel=false) as Http1ServerResponse
+    static extern "xl6XhttpServerWireChunks" @no_raise @c_array_group(0,0,1,"size_t",1) @c_array_input(0,0,"xhttpbodychunk* const*","view_raw") @c_result("owned_view") @factory(4,0,_dropServerResponse) func takeWireChunks(array<HttpBodyChunk> slots, int count=-1, bool closeConnection=false, bool tunnel=false) as Http1ServerResponse
     static extern "xl6XhttpServerResponseInform" @no_raise @c_const(1) @c_result("owned_view") @factory(2,0,_dropServerResponse) func inform(c_uint version, HttpReply reply) as Http1ServerResponse
     static extern "xl6XhttpServerResponsePrepare" @no_raise @c_bytes_view(1) @c_const(3) @c_result("owned_view") @factory(4,0,_dropServerResponse) func prepare(c_uint version, bytes method, c_uint flags, HttpReply reply) as Http1ServerResponse
     static extern "xl6XhttpServerResponseCreate" @no_raise @c_const(0) @c_const(1) @c_result("owned_view") @factory(2,0,_dropServerResponse) func open(HttpServerRequest request, HttpReply reply) as Http1ServerResponse

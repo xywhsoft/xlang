@@ -1,0 +1,112 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func links()
+    bytes raw = b"<../doc>; rel=\"prev next\"; title=plain; title*=UTF-8'en'page%202; anchor=\"#id\"; hreflang=en; hreflang=de"
+    assert xhttp.LinkReader.valid(raw)
+    assert !xhttp.LinkReader.valid(b"</a>; rel=")
+    auto reader = xhttp.LinkReader.open(raw)
+    auto base = xhttp.Url.parse("https://example.test/pages/start")
+    assert reader.parseElement() == 1 and reader.parameterCount == 6 and reader.languageCount == 2
+    assert (reader.target() ?? b"") == b"../doc" and (reader.element() ?? b"") == raw
+    assert reader.relation(b"prev") == 1 and reader.relation(b"other") == 0
+    auto state, flags, name, value = reader.parameter(b"hreflang")
+    assert state == 1 and (name ?? b"") == b"hreflang" and (value ?? b"") == b"en"
+    assert reader.anchor() == b"#id" and reader.title() == b"page 2"
+    assert reader.resolve(base) == b"https://example.test/doc"
+    auto out = Buffer(b"!")
+    auto a, count = reader.anchorInto(out)
+    assert a == 0 and count == 3 and out.toBytes() == b"!"
+    assert out.resize(3)
+    auto b, l = reader.anchorInto(out)
+    assert b == 1 and l == 3 and out.toBytes() == reader.anchor()
+    assert out.resize(6)
+    auto ok, size = reader.titleInto(out)
+    assert ok == 1 and size == 6 and out.toBytes() == reader.title()
+    auto q, required = reader.resolveInto(base)
+    assert q == 1 and out.resize(int(required))
+    auto resolved, actual = reader.resolveInto(base, out)
+    assert resolved == 1 and actual == required and out.toBytes() == reader.resolve(base)
+    base.close()
+    reader.rewind()
+    assert reader.next() == 1 and reader.next() == 0
+    assert reader.flags == 0 and reader.element() == null
+    bool rejected = false
+    try
+        auto title = reader.title()
+    catch Error
+        rejected = true
+    end
+    assert rejected
+    reader.close()
+end
+
+func via()
+    bytes raw = b"HTTP/1.1 p.example:8080 (x(y)\\))"
+    assert xhttp.ViaReader.valid(raw) and !xhttp.ViaReader.valid(b"1.1 proxy (")
+    auto single = xhttp.ViaReader.open(raw)
+    assert single.parseElement() == 1 and single.flags == 7
+    assert (single.receivedBy() ?? b"") == b"p.example:8080"
+    assert (single.comment() ?? b"") == b"(x(y)\\))"
+    auto out = Buffer(5)
+    assert out.resize(5)
+    auto ok, n = single.decodeCommentInto(out)
+    assert ok == 1 and n == 5 and out.toBytes() == b"x(y))"
+    single.close()
+    auto fields = xhttp.HttpHeaders.open()
+    assert fields.add(b"Via", b"1.0 proxy")
+    assert fields.add(b"Via", b"HTTP/1.1 edge: ()")
+    bool failed = false
+    assert failAfter(uint64(1))
+    try
+        auto unused = xhttp.ViaReader.open(fields)
+    catch Error
+        failed = failureTriggered()
+    finally
+        clearFailure()
+    end
+    assert failed
+    auto hops = xhttp.ViaReader.open(fields)
+    fields.close()
+    assert hops.next() == 1 and hops.port() == null and hops.protocolName() == null
+    assert hops.next() == 1 and (hops.port() ?? b"absent") == b""
+    assert hops.next() == 0
+    hops.rewind()
+    assert hops.next() == 1 and hops.comment() == null
+    hops.close()
+end
+
+func forwarded()
+    bytes raw = b"for=192.0.2.43;proto=https;trace=\"a,b\""
+    assert xhttp.ForwardedReader.valid(raw) and !xhttp.ForwardedReader.valid(b"for=x;for=y")
+    assert xhttp.ForwardedReader.nodeValid(b"_edge")
+    assert xhttp.ForwardedReader.hostValid(b"example.test:443")
+    assert xhttp.ForwardedReader.protoValid(b"https")
+    auto reader = xhttp.ForwardedReader.open(raw)
+    assert reader.count == 1 and reader.parseElement() == 1 and reader.pairCount == 3
+    auto missing, flags, name, value = reader.standard(xhttp.XHTTP_FORWARDED_HAS_BY)
+    assert missing == 0 and value == null and name == null
+    assert reader.next() == 1 and (reader.element() ?? b"") == raw
+    for i in range(3)
+        auto rc, f, field, text = reader.pairNext()
+        assert rc == 1 and field != null
+        if i == 2 then
+            assert (text ?? b"") == b"a,b" and f == 3
+        end
+    end
+    auto last, attr, key, data = reader.pairNext()
+    assert last == 0 and reader.next() == 0
+    assert reader.pairCount == 0
+    reader.close()
+end
+
+func main(...) as int
+    links()
+    via()
+    forwarded()
+    println("xhttp Link, Via and Forwarded readers, snapshots and decoding passed")
+    return 0
+end

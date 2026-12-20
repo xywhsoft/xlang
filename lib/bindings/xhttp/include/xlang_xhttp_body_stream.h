@@ -36,4 +36,7 @@ static inline int xl6XhttpBodyStreamInfo(const xhttpbodystream* stream, xhttpbod
     return xrtHttpBodyStreamInfo(stream, output) ? 1 : 0;
 }
 
+int xl6XhttpStreamWriteTake(xhttpbodystream*, xbuffer*);
+int xl6XhttpStreamWriteParts(xhttpbodystream*, const xbytesview*, size_t);
+
 #endif

@@ -34,6 +34,9 @@ func checkSetCookie()
     assert xhttp.SetCookie.parseDate(b"Wed, 09 Jun 2021 10:18:14 GMT") == int64(63758830694000)
 end
 
-checkFields()
-checkSetCookie()
-println("xhttp Cookie fields and owned Set-Cookie parsing passed")
+func main(...) as int
+    checkFields()
+    checkSetCookie()
+    println("xhttp Cookie fields and owned Set-Cookie parsing passed")
+    return 0
+end

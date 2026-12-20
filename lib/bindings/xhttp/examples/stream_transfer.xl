@@ -1,0 +1,36 @@
+import xhttp
+
+// 将多个字段一起写成一个片段。队列满时保留构建器中的下一批数据。
+func main(...) as int
+    auto config = xhttp.HttpBodyStream.defaults()
+    config.MaxChunks = 1
+    auto body, producer = xhttp.openBodyStream(config)
+    auto reader = body.open()
+    auto builder = xhttp.HttpBodyBuilder.open()
+    auto slot = xhttp.HttpBodyChunk.allocate()
+    try
+        array<bytes> fields = [b"lang", b"=", b"zh"]
+        assert producer.writeParts(fields) == xhttp.XHTTP_BODY_STREAM_OK
+        assert builder.append(b"&size=2")
+        assert producer.writeTake(builder) == xhttp.XHTTP_BODY_STREAM_AGAIN
+        assert builder.length == 7
+        assert reader.nextInto(32, slot) == xhttp.XHTTP_BODY_DATA
+        assert (slot.copy() ?? b"") == b"lang=zh"
+        slot.release()
+        assert producer.writeTake(builder) == xhttp.XHTTP_BODY_STREAM_OK
+        assert builder.length == 0
+        producer.finish()
+        assert reader.nextInto(32, slot) == xhttp.XHTTP_BODY_DATA
+        assert (slot.copy() ?? b"") == b"&size=2"
+        slot.release()
+        assert reader.nextInto(32, slot) == xhttp.XHTTP_BODY_EOF
+        println("second batch accepted on retry")
+    finally
+        slot.close()
+        builder.close()
+        reader.close()
+        producer.close()
+        body.close()
+    end
+    return 0
+end

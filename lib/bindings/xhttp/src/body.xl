@@ -74,3 +74,21 @@ export extern "XL6XhttpBodyParts*" class HttpBodyParts @header("xlang_xhttp_body
     extern "xl6XhttpBodyPartsBuild" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropHttpBody) func build() as HttpBody
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
+
+extern "xrtBufferDestroy" @header("xlang_xhttp_body.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpBodyBuilder(HttpBodyBuilder builder)
+extern "xl6XhttpRepeatBody" @header("xlang_xhttp_body.h") @no_raise @c_const(0) @c_result("owned_view") @factory(2,0,_dropHttpBody) func _repeatHttpBody(var pattern, uint64 times) as HttpBody
+
+export func repeatBodyBytes(bytes pattern, uint64 times) as HttpBody
+    return _repeatHttpBody(pattern, times)
+end
+
+export extern "xbuffer*" class HttpBodyBuilder @header("xlang_xhttp_body.h") @lifetime("owned") @policy("xl6XhttpBodyBuilderPolicy")
+    native point handle
+    static extern "xl6XhttpBodyBuilderCreate" @no_raise @c_result("owned_view") @factory(0,0,_dropHttpBodyBuilder) func open() as HttpBodyBuilder
+    extern "xl6XhttpBuilderSize" @no_raise @c_const(0) get length() as c_size
+    extern "xrtBufferReserve" @no_raise func reserve(c_size capacity) as bool
+    extern "xrtBufferClear" @no_raise func clear()
+    extern "xrtBufferAppend" @no_raise @c_bytes_view(0) func append(bytes data) as bool
+    extern "xl6XhttpBodyBuilderTake" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpBody) func takeBody() as HttpBody
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

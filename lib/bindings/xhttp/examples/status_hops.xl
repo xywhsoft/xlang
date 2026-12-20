@@ -1,0 +1,27 @@
+import xhttp
+
+// 每一跳可以单独追加一行。生命周期独立的快照可在响应释放后继续分析。
+func main(...) as int
+    auto fields = xhttp.HttpHeaders.open()
+    assert fields.add(b"Cache-Status", b"edge;hit;ttl=60")
+    assert fields.add(b"Cache-Status", b"origin;fwd=stale;fwd-status=304")
+    assert fields.add(b"Proxy-Status", b"px;next-protocol=h2;received-status=200")
+    auto caches = xhttp.StructuredReader.open(fields, b"cache-status")
+    auto proxies = xhttp.StructuredReader.open(fields, b"Proxy-Status")
+    fields.close()
+    try
+        assert caches.cacheStatusNext() == 1 and caches.hit == 1
+        assert caches.ttl == 60 and (caches.encoded() ?? b"") == b"edge"
+        assert caches.cacheStatusNext() == 1 and caches.forwardStatus == 304
+        auto kind, reason = caches.statusPart(xhttp.XHTTP_CACHE_STATUS_HAS_FORWARD)
+        assert kind == xhttp.XHTTP_STRUCTURED_TOKEN and (reason ?? b"") == b"stale"
+        assert proxies.proxyStatusNext() == 1 and proxies.receivedStatus == 200
+        auto protocol, value = proxies.statusPart(xhttp.XHTTP_PROXY_STATUS_HAS_NEXT_PROTOCOL)
+        assert protocol == xhttp.XHTTP_STRUCTURED_TOKEN and (value ?? b"") == b"h2"
+        println("edge ttl=60, origin 304, proxy h2")
+    finally
+        caches.close()
+        proxies.close()
+    end
+    return 0
+end

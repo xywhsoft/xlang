@@ -1,0 +1,20 @@
+import xhttp
+
+// 复用一个短模式产生可重放的正文。即使关闭读取器，已借出的片段仍然有效。
+func main(...) as int
+    auto source = xhttp.repeatBodyBytes(b"line\n", 1000000)
+    assert source.replayable and source.length == 5000000
+    auto reader = source.open()
+    source.close()
+    auto slot = xhttp.HttpBodyChunk.allocate()
+    try
+        assert reader.nextInto(5, slot) == xhttp.XHTTP_BODY_DATA
+        reader.close()
+        assert (slot.copy() ?? b"") == b"line\n"
+        slot.release()
+        println("one line from five million bytes")
+    finally
+        slot.close()
+    end
+    return 0
+end

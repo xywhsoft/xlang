@@ -1,0 +1,32 @@
+import xhttp
+
+// 已经组装好的响应可以把多个片段的所有权一起交给发送器。
+func main(...) as int
+    auto body = xhttp.HttpBody.copy(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok")
+    auto reader = body.open()
+    auto head = xhttp.HttpBodyChunk.allocate()
+    auto tail = xhttp.HttpBodyChunk.allocate()
+    assert reader.nextInto(38, head) == xhttp.XHTTP_BODY_DATA
+    assert reader.nextInto(2, tail) == xhttp.XHTTP_BODY_DATA
+    reader.close()
+    body.close()
+    array<xhttp.HttpBodyChunk> parts = [head, tail]
+    auto wire = xhttp.Http1ServerResponse.takeWireChunks(parts)
+    head.close()
+    tail.close()
+    try
+        auto status, line = wire.output(128)
+        assert status == xhttp.XHTTP1_SERVER_OUTPUT_DATA
+        assert (line ?? b"") == b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n"
+        wire.outputConsume(38)
+        auto state, payload = wire.output(2)
+        assert (payload ?? b"") == b"ok"
+        wire.outputConsume(2)
+        auto done, empty = wire.output(1)
+        assert done == xhttp.XHTTP1_SERVER_OUTPUT_DONE
+        println("sent two owned chunks")
+    finally
+        wire.close()
+    end
+    return 0
+end

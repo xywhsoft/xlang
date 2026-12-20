@@ -124,3 +124,106 @@ const XL6_ForeignViewDescriptorV1 xl6XhttpReplyFieldsPolicy = {
     .watchBytes = sizeof(XL6XhttpReplyFieldWatch), .watchAlignment = _Alignof(XL6XhttpReplyFieldWatch),
     .Watch = watchReplyFields, .Unwatch = unwatchReplyFields, .callAlignment = 1
 };
+
+int xl6XhttpServerResponseSource(uint32 version, xbytesview method, uint32 flags, uint16 status,
+    xbytesview reason, const xhttpheaders* headers, const xhttpheaders* trailers, xhttpbody* body,
+    xhttp1serverresponse** output)
+{
+    xhttpresponsesource source = {0};
+    source.Status = status;
+    source.Reason = xl6XhttpBytesAsTextView(reason);
+    source.Headers = xrtHttpHeadersData(headers);
+    source.HeaderCount = xrtHttpHeadersCount(headers);
+    source.Trailers = xrtHttpHeadersData(trailers);
+    source.TrailerCount = xrtHttpHeadersCount(trailers);
+    source.Body = body;
+    source.BodyLength = xrtHttpBodyLength(body);
+    *output = xrtHttpBridge1ServerResponsePrepareSource((xhttpversion)version,
+        xl6XhttpBytesAsTextView(method), flags, &source);
+    return *output ? 0 : -1;
+}
+
+/* Serialize in the same call that borrows the input bytes. The plan and
+ * all its readers are gone before the generated caller unpins the input. */
+int xl6XhttpServerResponseBytes(uint32 version, xbytesview method, uint32 flags, uint16 status,
+    xbytesview reason, const xhttpheaders* headers, const xhttpheaders* trailers, xbytesview data,
+    char** output, size_t* size)
+{
+    *output = NULL;
+    *size = 0;
+    xbuffer wire = {0};
+    xhttp1serverresponse* response = NULL;
+    xhttpbody* body = xrtHttpBodyBorrow(data);
+    if (!body) return -1;
+    if (xl6XhttpServerResponseSource(version, method, flags, status, reason, headers, trailers,
+                                     body, &response) != 0) goto fail;
+    for (;;) {
+        xbytesview block;
+        xhttp1serveroutputstatus step = xrtHttp1ServerResponseOutput(response, 65536, &block);
+        if (step == XHTTP1_SERVER_OUTPUT_DONE || step == XHTTP1_SERVER_OUTPUT_TUNNEL) break;
+        if (step != XHTTP1_SERVER_OUTPUT_DATA || !block.Size ||
+            !xrtBufferAppend(&wire, block) || !xrtHttp1ServerResponseOutputConsume(response, block.Size))
+            goto fail;
+    }
+    *output = (char*)xrtBufferTake(&wire, size, NULL);
+    xrtHttp1ServerResponseDestroy(response);
+    xrtHttpBodyDestroy(body);
+    return *output ? 0 : -1;
+fail:
+    {
+        xerror* cause = xrtTakeError();
+        xrtBufferUnit(&wire);
+        if (response) xrtHttp1ServerResponseDestroy(response);
+        xrtHttpBodyDestroy(body);
+        if (cause) xrtSetErrorTake(cause);
+        return -1;
+    }
+}
+
+int xl6XhttpServerWireBody(xhttpbody* body, bool close, bool tunnel, xhttp1serverresponse** output)
+{
+    uint64 size = xrtHttpBodyLength(body);
+    *output = NULL;
+    if (!size || size == XHTTP_BODY_UNKNOWN) {
+        xrtSetErrorKind(XERR_ARGUMENT);
+        return -1;
+    }
+    *output = xrtHttpBridgeServerWireBody(body, size, close, tunnel);
+    return *output ? 0 : -1;
+}
+
+int xl6XhttpServerWireChunks(xhttpbodychunk* const* slots, size_t count, bool close, bool tunnel,
+    xhttp1serverresponse** output)
+{
+    *output = NULL;
+    if (!count || count > SIZE_MAX / sizeof(xhttpbodychunk)) {
+        xrtSetErrorKind(XERR_ARGUMENT);
+        return -1;
+    }
+    xhttpbodychunk local[4];
+    xhttpbodychunk* chunks = count <= 4 ? local : xrtMalloc(count * sizeof(*chunks));
+    if (!chunks) return -1;
+    uint64 total = 0;
+    size_t used = 0;
+    /* Consume each slot provisionally. Repeated slots are now empty. Restore
+     * the moved prefix on every failure before handing leases to XRT. */
+    for (; used < count; ++used) {
+        xhttpbodychunk* slot = slots[used];
+        if (!slot || !slot->Data || !slot->Release || !slot->Size || slot->Size >= UINT64_MAX - total) {
+            xrtSetErrorKind(XERR_ARGUMENT);
+            goto restore;
+        }
+        total += slot->Size;
+        chunks[used] = *slot;
+        *slot = (xhttpbodychunk){0};
+    }
+    *output = xrtHttpBridgeServerWireChunks(chunks, count, total, close, tunnel);
+    if (!*output) goto restore;
+    xrtHttpBridge1ServerResponseOwnRefs(*output);
+    if (chunks != local) xrtFree(chunks);
+    return 0;
+restore:
+    for (size_t i = 0; i < used; ++i) *slots[i] = chunks[i];
+    if (chunks != local) xrtFree(chunks);
+    return -1;
+}

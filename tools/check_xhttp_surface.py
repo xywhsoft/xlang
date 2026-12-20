@@ -1,0 +1,188 @@
+"""Trace XHTTP public xlang entry points to the pinned native declarations."""
+
+import argparse
+from collections import defaultdict, deque
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+
+from inventory_xrt_extlibs import BASELINE, inventory
+
+
+PACKAGE = BASELINE.parents[3] / "lib/bindings/xhttp"
+NAME = re.compile(r"\b[A-Za-z_]\w*\b")
+QUOTED = re.compile(r"""(?s)"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""")
+DEFINITION = re.compile(r"\b(\w+)\s*(?:\([^()]*\)|=)\s*$")
+CLASS = re.compile(r'^(export )?(?:extern "\w+\*?" )?class (\w+)')
+XL = re.compile(r'\b(?:func|get|set) (\w+)\(')
+EXTERN = re.compile(r'\bextern "(\w+)"')
+
+
+def preprocess(package, artifact, sdk):
+    """Expand function-generating macros, retaining only package adapter code."""
+    files = sorted((package / "include").glob("*.h"))
+    files += [package / item for item in artifact["cSources"] if item != "native/xhttp.c"]
+    driver = "".join(f'#include "{path.resolve().as_posix()}"\n' for path in files)
+    command = ["gcc", "-std=gnu11", "-E", "-x", "c",
+               *("-D" + name for name in artifact["xrtModules"]),
+               "-I", sdk, "-I", package / "include", "-I", package / "native",
+               "-include", sdk / "__xl_runtime/xrt_decl.h",
+               "-include", sdk / "__xl_runtime/xruntime_decl.h", "-"]
+    result = subprocess.run(command, input=driver.encode(), capture_output=True, timeout=90)
+    if result.returncode:
+        raise ValueError(result.stderr.decode("utf8", "replace")[-2000:])
+    keep = False
+    lines = []
+    allowed = {}
+    files = {path.resolve() for path in files}
+    for line in result.stdout.decode("utf8", "replace").splitlines():
+        marker = re.match(r'^# \d+ "([^"]+)"', line)
+        if marker:
+            path = marker[1].replace("\\\\", "/")
+            if path not in allowed:
+                allowed[path] = not path.startswith("<") and Path(path).resolve() in files
+            keep = allowed[path]
+        elif keep and line:
+            lines.append(line)
+    return "\n".join(lines)
+
+
+def native_graph(code):
+    """Collect references in function bodies and callback tables, excluding prototypes."""
+    graph = defaultdict(set)
+    code = QUOTED.sub(" ", code)
+    level = start = 0
+    for token in re.finditer("[{};]", code):
+        if token[0] == "{":
+            if not level:
+                head = code[start:token.start()].strip()
+                body = token.end()
+            level += 1
+        elif token[0] == "}":
+            level -= 1
+            if level < 0:
+                raise ValueError("unexpected closing brace in XHTTP adapters")
+            if not level:
+                match = DEFINITION.search(head)
+                if match:
+                    graph[match[1]].update(NAME.findall(code[body:token.start()]))
+                start = token.end()
+        elif not level:
+            start = token.end()
+    if level:
+        raise ValueError("incomplete XHTTP adapters")
+    return graph
+
+
+def entries(sources):
+    """Track public bindings and explicit calls into private wrappers and drops."""
+    methods = defaultdict(set)
+    public = set()
+    for text in sources.values():
+        owner = body = None
+        exported = False
+        for raw in text.splitlines():
+            line = raw.rstrip()
+            if not line:
+                continue
+            if line.lstrip().startswith("//"):
+                continue
+            cls = CLASS.match(line)
+            if cls:
+                owner, exported = cls[2], bool(cls[1])
+                continue
+            if line == "end":
+                owner = body = None
+                continue
+            if body:
+                if line == "    end" and owner:
+                    body = None
+                else:
+                    methods[body].update(re.findall(r"\b(\w+(?:\.\w+)?)\s*\(", QUOTED.sub(" ", line).split("//", 1)[0]))
+                continue
+            decl = XL.search(line)
+            if not decl:
+                continue
+            name = f"{owner}.{decl[1]}" if owner else decl[1]
+            visible = exported if owner else line.startswith("export ")
+            if visible:
+                public.add(name)
+            foreign = EXTERN.search(line)
+            if foreign:
+                methods[name].add(foreign[1])
+                factory = re.search(r"@factory\(\d+,\d+,(\w+)\)", line)
+                if factory:
+                    methods[name].add(factory[1])
+            else:
+                body = name
+    return public, methods
+
+
+def trace(sources, code, expected):
+    """Record one shortest verifiable source path per declared native function."""
+    graph = native_graph(code)
+    public, methods = entries(sources)
+    graph.update(methods)
+    queue = deque()
+    for label in sorted(public):
+        queue.append([label])
+    mapping = {}
+    visited = set()
+    symbols = graph.keys() | expected
+    while queue:
+        path = queue.popleft()
+        name = path[-1]
+        if name in visited:
+            continue
+        visited.add(name)
+        if name in expected:
+            mapping[name] = path
+        elif name in graph:
+            queue.extend(path + [item] for item in sorted(graph[name] & symbols))
+    missing = sorted(expected - mapping.keys())
+    if missing:
+        raise ValueError(f"unreachable XHTTP declarations ({len(missing)}): {missing}")
+    return dict(sorted(mapping.items()))
+
+
+def audit(package, sdk, baseline=BASELINE):
+    package = package.resolve()
+    manifest = json.loads((package / "xlang.package.json").read_bytes())
+    artifact = manifest["artifact"]
+    lock = json.loads(baseline.read_bytes())
+    spec = lock["products"]["xhttp"]
+    header = (package / "vendor/xhttp.h").read_bytes()
+    if hashlib.sha256(header).hexdigest() != spec["implementationHeader"]["sha256"]:
+        raise ValueError("mismatched XHTTP upstream header")
+    public, marker, _ = header.decode().partition(
+        "#if defined(XHTTP_IMPLEMENTATION) && !defined(XHTTP_IMPLEMENTATION_ONCE)")
+    expected = set(inventory(public)["functions"])
+    if not marker or len(expected) != 719:
+        raise ValueError("unexpected XHTTP declaration boundary or count")
+    sources = {name: (package / name).read_text("utf8") for name in artifact["xlSources"]}
+    code = preprocess(package, artifact, sdk.resolve())
+    mapping = trace(sources, code, expected)
+    return dict(revision=lock["revision"], mapping=mapping, functions=len(mapping),
+                scope="Static source reachability including function references, callbacks and cleanup. "
+                      "This does not establish behavior or runtime coverage.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sdk", type=Path, required=True)
+    parser.add_argument("--package", type=Path, default=PACKAGE)
+    parser.add_argument("--out", type=Path)
+    args = parser.parse_args()
+    try:
+        report = audit(args.package, args.sdk)
+        if args.out:
+            args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf8")
+    except (ValueError, OSError, KeyError, subprocess.TimeoutExpired) as error:
+        parser.exit(1, f"XHTTP API audit failed: {error}\n")
+    print(f"XHTTP: traced {report['functions']} native declarations")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,21 @@
+import xhttp
+
+// Via 记录上一跳使用的协议和接收方。一个注释中的逗号仍属于当前节点。
+func main(...) as int
+    auto reader = xhttp.ViaReader.open(b"1.0 proxy-a, HTTP/1.1 proxy-b:8080 (edge, west)")
+    try
+        assert reader.next() == 1 and (reader.pseudonym() ?? b"") == b"proxy-a"
+        assert reader.next() == 1 and (reader.port() ?? b"") == b"8080"
+        assert (reader.protocolName() ?? b"") == b"HTTP"
+        assert (reader.protocolVersion() ?? b"") == b"1.1"
+        auto output = Buffer(10)
+        assert output.resize(10)
+        auto ok, size = reader.decodeCommentInto(output)
+        assert ok == 1 and size == 10 and output.toBytes() == b"edge, west"
+        assert reader.next() == 0
+        println("proxy-a to proxy-b")
+    finally
+        reader.close()
+    end
+    return 0
+end

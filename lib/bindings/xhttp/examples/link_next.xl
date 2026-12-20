@@ -1,0 +1,23 @@
+import xhttp
+
+// 从多行响应头中选择下一页的 Link，再借助请求 URL 解析相对目标。
+func main(...) as int
+    auto fields = xhttp.HttpHeaders.open()
+    assert fields.add(b"Link", b"<../intro>; rel=prev")
+    assert fields.add(b"Link", b"<next>; rel=next; title=\"More\"")
+    auto links = xhttp.LinkReader.open(fields)
+    fields.close()
+    auto base = xhttp.Url.parse("https://example.test/pages/start")
+    try
+        assert links.next() == 1 and links.relation(b"next") == 0
+        assert links.next() == 1 and links.relation(b"NEXT") == 1
+        assert links.title() == b"More"
+        assert links.resolve(base) == b"https://example.test/pages/next"
+        assert links.next() == 0
+        println("next page resolved")
+    finally
+        base.close()
+        links.close()
+    end
+    return 0
+end

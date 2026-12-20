@@ -1,0 +1,162 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func checkTake()
+    auto builder = xhttp.HttpBodyBuilder.open()
+    bool ready = false
+    for budget in range(32)
+        builder.clear()
+        assert builder.append(b"payload")
+        assert failAfter(uint64(budget))
+        bool failed = false
+        try
+            auto body = builder.takeBody()
+            body.close()
+        catch Error
+            failed = true
+        finally
+            auto hit = failureTriggered()
+            clearFailure()
+            assert hit == failed
+        end
+        if failed then
+            assert builder.length == 7
+            auto again = builder.takeBody()
+            assert (again.copyView() ?? b"") == b"payload"
+            again.close()
+        else
+            assert builder.length == 0
+            ready = true
+            break
+        end
+    end
+    assert ready
+    auto empty = builder.takeBody()
+    assert empty.length == 0
+    empty.close()
+    builder.close()
+end
+
+func checkRepeat()
+    bool ready = false
+    bytes sample = b"ab" + b"c"
+    for budget in range(32)
+        bool failed = false
+        assert failAfter(uint64(budget))
+        try
+            auto probe = xhttp.repeatBodyBytes(sample, 4)
+            probe.close()
+        catch Error
+            failed = true
+        finally
+            auto hit = failureTriggered()
+            clearFailure()
+            assert hit == failed
+        end
+        if not failed then
+            ready = true
+            break
+        end
+    end
+    assert ready
+    auto source = xhttp.repeatBodyBytes(sample, 2)
+    sample = b"changed"
+    bool failed = false
+    assert failAfter(0)
+    try
+        auto reader = source.open()
+        reader.close()
+    catch Error
+        failed = true
+    finally
+        auto hit = failureTriggered()
+        clearFailure()
+        assert hit and failed
+    end
+    auto a = source.open()
+    auto b = source.open()
+    source.close()
+    auto first = xhttp.HttpBodyChunk.allocate()
+    auto second = xhttp.HttpBodyChunk.allocate()
+    assert a.nextInto(2, first) == xhttp.XHTTP_BODY_DATA
+    assert b.nextInto(5, second) == xhttp.XHTTP_BODY_DATA
+    b.close()
+    assert (first.copy() ?? b"") == b"ab"
+    first.release()
+    assert a.nextInto(2, first) == xhttp.XHTTP_BODY_DATA
+    assert (first.copy() ?? b"") == b"c"
+    first.release()
+    assert a.nextInto(4, first) == xhttp.XHTTP_BODY_DATA
+    assert (first.copy() ?? b"") == b"abc"
+    first.release()
+    assert a.nextInto(4, first) == xhttp.XHTTP_BODY_EOF
+    a.close()
+    first.close()
+    assert (second.copy() ?? b"") == b"abc"
+    second.release()
+    second.close()
+    auto empty = xhttp.repeatBodyBytes(b"", 32)
+    assert empty.length == 0
+    empty.close()
+    bool overflow = false
+    try
+        auto huge = xhttp.repeatBodyBytes(b"abc", xhttp.XHTTP_BODY_UNKNOWN)
+        huge.close()
+    catch Error
+        overflow = true
+    end
+    assert overflow
+end
+
+func checkStream()
+    auto config = xhttp.HttpBodyStream.defaults()
+    config.MaxChunks = 1
+    config.MaxBytes = 8
+    auto body, producer = xhttp.openBodyStream(config)
+    auto builder = xhttp.HttpBodyBuilder.open()
+    auto reader = body.open()
+    auto slot = xhttp.HttpBodyChunk.allocate()
+    assert builder.append(b"one")
+    bool failed = false
+    assert failAfter(0)
+    try
+        producer.writeTake(builder)
+    catch Error
+        failed = true
+    finally
+        auto hit = failureTriggered()
+        clearFailure()
+        assert hit and failed
+    end
+    assert builder.length == 3 and producer.writeTake(builder) == xhttp.XHTTP_BODY_STREAM_OK
+    assert builder.length == 0
+    array<bytes> parts = [b"ab", b"", b"c", b"d", b"X"]
+    assert producer.writeParts(parts) == xhttp.XHTTP_BODY_STREAM_AGAIN
+    assert reader.nextInto(10, slot) == xhttp.XHTTP_BODY_DATA
+    assert (slot.copy() ?? b"") == b"one"
+    slot.release()
+    assert producer.writeParts(parts, 4) == xhttp.XHTTP_BODY_STREAM_OK
+    assert reader.nextInto(10, slot) == xhttp.XHTTP_BODY_DATA
+    assert (slot.copy() ?? b"") == b"abcd"
+    slot.release()
+    producer.finish()
+    assert builder.append(b"late")
+    assert producer.writeTake(builder) == xhttp.XHTTP_BODY_STREAM_CLOSED
+    assert builder.length == 4
+    builder.close()
+    slot.close()
+    reader.close()
+    producer.close()
+    body.close()
+end
+
+func main(...) as int
+    checkTake()
+    checkRepeat()
+    checkStream()
+    println("xhttp replay readers, chunk lifetime and stream take rollback passed")
+    return 0
+end

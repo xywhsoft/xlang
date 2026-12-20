@@ -10,6 +10,7 @@ import shutil
 from tempfile import TemporaryDirectory
 
 from check_xjwt import ROOT, run, sha256
+from inventory_xrt_extlibs import BASELINE, inventory
 from xrt_native_archive import native_archive
 from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
 from stage_xrt_source_package import stage
@@ -32,6 +33,21 @@ def compile_adapters(sdk, out, env, flags, sources):
         run(["gcc", *flags, "-fno-lto", *includes, "-c", source, "-o", obj], out, env)
         objects.append(obj)
     return objects, {path.name: sha256(path) for path in declarations}
+
+
+def verify_exports(header, exports):
+    """Every public XHTTP function in the pinned amalgamation must be linkable."""
+    spec = json.loads(BASELINE.read_bytes())["products"]["xhttp"]
+    if sha256(header) != spec["implementationHeader"]["sha256"]:
+        raise ValueError("xhttp implementation does not match the pinned upstream header")
+    boundary = "#if defined(XHTTP_IMPLEMENTATION) && !defined(XHTTP_IMPLEMENTATION_ONCE)"
+    public, marker, _ = header.read_text(encoding="utf8").partition(boundary)
+    if not marker:
+        raise ValueError("missing xhttp implementation boundary")
+    expected = set(inventory(public)["functions"])
+    missing, extra = sorted(expected - set(exports)), sorted(set(exports) - expected)
+    if len(expected) != 719 or missing or extra:
+        raise ValueError(f"unexpected xhttp API surface: {len(exports)} exports, missing {missing}, extra {extra}")
 
 
 def build(package, sdk, out, *, source_adapters=False):
@@ -160,7 +176,8 @@ def build(package, sdk, out, *, source_adapters=False):
                     "xrtHttpSseParserRead", "xrtHttpSseParserReconnect", "xrtHttpSseParserReset",
                     "xrtHttpSseParserRetry", "xrtHttpSseParserTrim", "xrtHttpSseParserUnit",
                     "xrtHttpSseRequestHeaders", "xrtHttpSseResponseCheck", "xrtHttpSseResponseHeaders"}
-    if len(exports) != 605 or not required_api.issubset(exports):
+    verify_exports(upstream, exports)
+    if not required_api.issubset(exports):
         raise ValueError(f"unexpected xhttp API surface: {len(exports)} exports, missing {sorted(required_api - set(exports))}")
     imports = xrt_imports(direct, out, env)
     allowed = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$",

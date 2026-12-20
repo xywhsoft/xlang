@@ -1,0 +1,85 @@
+import xhttp
+
+extern "xhttpStructuredBenchTicks" @header("structured_reference.h") @no_raise func ticks() as uint64
+extern "xhttpStructuredBenchFrequency" @header("structured_reference.h") @no_raise func frequency() as uint64
+extern "xhttpStructuredBenchReference" @header("structured_reference.h") @no_raise @c_bytes_view(2) @c_span(3,"void*","size_t") func reference(c_int workload, c_int count, bytes wire, Buffer output) as int64
+extern "xhttpStructuredBenchStartCounts" @header("structured_reference.h") @no_raise func startCounts()
+extern "xhttpStructuredBenchPrintCounts" @header("structured_reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
+
+func language(c_int workload, c_int count, bytes wire, Buffer output, xhttp.StructuredReader reader, xhttp.StructuredWriter writer, array<bytes> names) as int64
+    int64 sum = 0
+    if workload == 0 then
+        for unused in range(int(count))
+            auto priority = xhttp.Priority.parse(wire)
+            if priority.Urgency == 5 and priority.Incremental == 1 then sum += 1 end
+        end
+    elseif workload == 1 then
+        for unused in range(int(count))
+            auto fresh = xhttp.StructuredReader.open(wire)
+            if fresh.dictionaryAt(0) == 1 and fresh.number == 5 then sum += 1 end
+            fresh.close()
+        end
+    elseif workload == 2 then
+        for unused in range(int(count))
+            if reader.dictionaryAt(0) == 1 and reader.number == 5 then sum += 1 end
+        end
+    elseif workload == 3 then
+        for unused in range(int(count))
+            auto ok, size = writer.writeDictionaryInto(output)
+            if ok == 1 and size == 6 then sum += 1 end
+        end
+    else
+        for unused in range(int(count))
+            auto ok, size = xhttp.ProxyAliases.writeAllInto(names, 2, output)
+            if ok == 1 and size == 9 then sum += 1 end
+        end
+    end
+    return sum
+end
+
+func run(c_int workload, c_int mode, c_int count, bytes wire, Buffer output, xhttp.StructuredReader reader, xhttp.StructuredWriter writer, array<bytes> names) as int64
+    if mode == 0 then return reference(workload, count, wire, output) end
+    return language(workload, count, wire, output, reader, writer, names)
+end
+
+func sample(c_int workload, c_int mode, c_int count, bytes wire, Buffer output, xhttp.StructuredReader reader, xhttp.StructuredWriter writer, array<bytes> names, int trial)
+    auto begin = ticks()
+    int64 result = run(workload, mode, count, wire, output, reader, writer, names)
+    auto elapsed = ticks() - begin
+    assert(result == count)
+    println("sample", workload, mode, trial, count, elapsed, frequency(), result)
+end
+
+func main(...) as int
+    assert(arg.length == 2)
+    c_int initial = c_int(int(arg[1]))
+    assert(initial == 0 or initial == 1)
+    bytes wire = b"u=5, i"
+    auto reader = xhttp.StructuredReader.open(wire)
+    auto writer = xhttp.StructuredWriter.open()
+    assert writer.add(xhttp.XHTTP_STRUCTURED_INTEGER, 5, b"", b"u")
+    assert writer.add(xhttp.XHTTP_STRUCTURED_BOOLEAN, 1, b"", b"i")
+    array<bytes> names = [b"one", b"a,b"]
+    auto output = Buffer(16)
+    assert output.resize(16)
+    for workload in range(5)
+        c_int kind = c_int(workload)
+        sample(kind, initial, 1, wire, output, reader, writer, names, -1)
+        sample(kind, c_int(1 - initial), 1, wire, output, reader, writer, names, -1)
+        c_int count = c_int(workload == 1 ? 5000 : 20000)
+        for trial in range(7)
+            c_int first = c_int((trial + initial) % 2)
+            sample(kind, first, count, wire, output, reader, writer, names, trial)
+            sample(kind, c_int(1 - first), count, wire, output, reader, writer, names, trial)
+        end
+        for mode in range(2)
+            startCounts()
+            int64 result = run(kind, c_int(mode), 128, wire, output, reader, writer, names)
+            printCounts(kind, c_int(mode), 128)
+            assert(result == 128)
+        end
+    end
+    writer.close()
+    reader.close()
+    return 0
+end

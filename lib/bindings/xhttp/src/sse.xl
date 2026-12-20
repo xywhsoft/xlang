@@ -86,6 +86,7 @@ export extern "XL6XhttpSseParser*" class SseParser @header("xlang_xhttp_sse.h") 
     extern "xl6XhttpSseParserItem" @no_raise @c_const(0) @c_outputs(1,2,3,4,5) @c_output_view(1,"bytes") @c_output_view(2,"bytes") @c_output_view(3,"bytes") @c_output_view(4,"bytes") func item() as (bytes?,bytes?,bytes?,bytes?,uint64)
     extern "xl6XhttpSseParserLastEventId" @no_raise @c_const(0) @c_result("bytes_view") func lastEventId() as bytes?
     extern "xl6XhttpSseParserRetry" @no_raise @c_const(0) get retry() as uint64
+    extern "xl6XhttpSseParserReconfigure" @no_raise @c_ref(0) @c_result("bool_status") func reconfigure(SseParserConfig config)
     extern "xl6XhttpSseParserReset" @no_raise func reset()
     extern "xl6XhttpSseParserReconnect" @no_raise func reconnect()
     extern "xl6XhttpSseParserTrim" @no_raise @c_result("bool_status") func trim()

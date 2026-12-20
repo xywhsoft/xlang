@@ -1,0 +1,105 @@
+export const c_uint XHTTP_LINK_HAS_REL = 1
+export const c_uint XHTTP_LINK_HAS_ANCHOR = 2
+export const c_uint XHTTP_LINK_HAS_REV = 4
+export const c_uint XHTTP_LINK_HAS_MEDIA = 8
+export const c_uint XHTTP_LINK_HAS_TITLE = 16
+export const c_uint XHTTP_LINK_HAS_TITLE_EXT = 32
+export const c_uint XHTTP_LINK_HAS_TYPE = 64
+
+extern "xl6LinkDrop" @header("xlang_xhttp_lists.h") @no_raise @nonblocking @c_result("local_drop") func _dropLinkReader(LinkReader value)
+
+export extern "XL6XhttpLinkReader*" class LinkReader @header("xlang_xhttp_lists.h") @lifetime("owned") @policy("xl6XhttpLinkReaderPolicy")
+    native point handle
+    static extern "xl6LinkOpen" @no_raise @c_bytes_view(0) @c_result("owned_view") @factory(1,0,_dropLinkReader) func open(bytes wire) as LinkReader
+    static extern "xl6LinkFields" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropLinkReader) func open(HttpHeaders headers) as LinkReader
+    static extern "xl6LinkValid" @no_raise @c_bytes_view(0) func valid(bytes input) as bool
+    extern "xl6LinkRewind" @no_raise func rewind()
+    extern "xl6LinkParse" @no_raise @c_result("integer_min",0) func parseElement() as c_int
+    extern "xl6LinkNext" @no_raise @c_result("integer_min",0) func next() as c_int
+    extern "xl6LinkFlags" @no_raise @c_const(0) get flags() as c_uint
+    extern "xl6LinkElement" @no_raise @c_const(0) @c_result("bytes_view") func element() as bytes?
+    extern "xl6LinkTarget" @no_raise @c_const(0) @c_result("bytes_view") func target() as bytes?
+    extern "xl6LinkParameters" @no_raise @c_const(0) @c_result("bytes_view") func parameters() as bytes?
+    extern "xl6LinkParamCount" @no_raise @c_const(0) get parameterCount() as c_size
+    extern "xl6LinkLanguageCount" @no_raise @c_const(0) get languageCount() as c_size
+    extern "xl6LinkParam" @no_raise @c_const(0) @c_bytes_view(0) @c_outputs(2,3,4,5) @c_status(0) @c_output_view(4,"bytes") @c_output_view(5,"bytes") func parameter(bytes name) as (c_int,c_uint,bytes?,bytes?)
+    extern "xl6LinkRelation" @no_raise @c_const(0) @c_bytes_view(0) @c_result("integer_min",0) func relation(bytes name) as c_int
+    extern "xl6LinkAnchor" @no_raise @c_const(0) @c_output_bytes(1,2,"char*","size_t","xrt",0) func anchor() as bytes
+    extern "xl6LinkAnchorWrite" @no_raise @c_const(0) @c_span(0,"void*","size_t") @c_outputs(-1,3) func anchorInto(Buffer? output=null) as (c_int,c_size)
+    extern "xl6LinkTitle" @no_raise @c_const(0) @c_output_bytes(1,2,"char*","size_t","xrt",0) func title() as bytes
+    extern "xl6LinkTitleWrite" @no_raise @c_const(0) @c_span(0,"void*","size_t") @c_outputs(-1,3) func titleInto(Buffer? output=null) as (c_int,c_size)
+    extern "xl6LinkResolve" @no_raise @c_const(0) @c_const(1) @c_output_bytes(2,3,"char*","size_t","xrt",0) func resolve(Url base) as bytes
+    extern "xl6LinkResolveWrite" @no_raise @c_const(0) @c_const(1) @c_span(1,"void*","size_t") @c_outputs(-1,4) func resolveInto(Url base, Buffer? output=null) as (c_int,c_size)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export const c_uint XHTTP_VIA_HAS_PROTOCOL_NAME = 1
+export const c_uint XHTTP_VIA_HAS_PORT = 2
+export const c_uint XHTTP_VIA_HAS_COMMENT = 4
+
+extern "xl6ViaDrop" @header("xlang_xhttp_lists.h") @no_raise @nonblocking @c_result("local_drop") func _dropViaReader(ViaReader value)
+
+export extern "XL6XhttpViaReader*" class ViaReader @header("xlang_xhttp_lists.h") @lifetime("owned") @policy("xl6XhttpViaReaderPolicy")
+    native point handle
+    static extern "xl6ViaOpen" @no_raise @c_bytes_view(0) @c_result("owned_view") @factory(1,0,_dropViaReader) func open(bytes wire) as ViaReader
+    static extern "xl6ViaFields" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropViaReader) func open(HttpHeaders headers) as ViaReader
+    static extern "xl6ViaValid" @no_raise @c_bytes_view(0) func valid(bytes input) as bool
+    extern "xl6ViaRewind" @no_raise func rewind()
+    extern "xl6ViaParse" @no_raise @c_result("integer_min",0) func parseElement() as c_int
+    extern "xl6ViaNext" @no_raise @c_result("integer_min",0) func next() as c_int
+    extern "xl6ViaFlags" @no_raise @c_const(0) get flags() as c_uint
+    extern "xl6ViaElement" @no_raise @c_const(0) @c_result("bytes_view") func element() as bytes?
+    extern "xl6ViaProtocolName" @no_raise @c_const(0) @c_result("bytes_view") func protocolName() as bytes?
+    extern "xl6ViaProtocolVersion" @no_raise @c_const(0) @c_result("bytes_view") func protocolVersion() as bytes?
+    extern "xl6ViaReceivedBy" @no_raise @c_const(0) @c_result("bytes_view") func receivedBy() as bytes?
+    extern "xl6ViaPseudonym" @no_raise @c_const(0) @c_result("bytes_view") func pseudonym() as bytes?
+    extern "xl6ViaPort" @no_raise @c_const(0) @c_result("bytes_view") func port() as bytes?
+    extern "xl6ViaComment" @no_raise @c_const(0) @c_result("bytes_view") func comment() as bytes?
+    extern "xl6ViaDecode" @no_raise @c_const(0) @c_span(0,"void*","size_t") @c_outputs(-1,3) func decodeCommentInto(Buffer? output=null) as (c_int,c_size)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export const c_uint XHTTP_FORWARDED_HAS_FOR = 1
+export const c_uint XHTTP_FORWARDED_HAS_BY = 2
+export const c_uint XHTTP_FORWARDED_HAS_HOST = 4
+export const c_uint XHTTP_FORWARDED_HAS_PROTO = 8
+
+extern "xl6ForwardedDrop" @header("xlang_xhttp_lists.h") @no_raise @nonblocking @c_result("local_drop") func _dropForwardedReader(ForwardedReader value)
+
+export extern "XL6XhttpForwardedReader*" class ForwardedReader @header("xlang_xhttp_lists.h") @lifetime("owned") @policy("xl6XhttpForwardedReaderPolicy")
+    native point handle
+    static extern "xl6ForwardedOpen" @no_raise @c_bytes_view(0) @c_result("owned_view") @factory(1,0,_dropForwardedReader) func open(bytes wire) as ForwardedReader
+    static extern "xl6ForwardedFields" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropForwardedReader) func open(HttpHeaders headers) as ForwardedReader
+    static extern "xl6ForwardedValid" @no_raise @c_bytes_view(0) func valid(bytes input) as bool
+    extern "xl6ForwardedRewind" @no_raise func rewind()
+    extern "xl6ForwardedParse" @no_raise @c_result("integer_min",0) func parseElement() as c_int
+    extern "xl6ForwardedNext" @no_raise @c_result("integer_min",0) func next() as c_int
+    extern "xl6ForwardedFlags" @no_raise @c_const(0) get flags() as c_uint
+    extern "xl6ForwardedElement" @no_raise @c_const(0) @c_result("bytes_view") func element() as bytes?
+    static extern "xl6ForwardedNodeValid" @no_raise @c_bytes_view(0) func nodeValid(bytes node) as bool
+    static extern "xl6ForwardedHostValid" @no_raise @c_bytes_view(0) func hostValid(bytes host) as bool
+    static extern "xl6ForwardedProtoValid" @no_raise @c_bytes_view(0) func protoValid(bytes proto) as bool
+    extern "xl6ForwardedCount" @no_raise @c_const(0) @c_output(1,1) get count() as c_size
+    extern "xl6ForwardedPairCount" @no_raise @c_const(0) get pairCount() as c_size
+    extern "xl6ForwardedPairNext" @no_raise @c_outputs(1,2,3,4) @c_status(0) @c_output_view(3,"bytes") @c_output_view(4,"bytes") func pairNext() as (c_int,c_uint,bytes?,bytes?)
+    extern "xl6ForwardedGet" @no_raise @c_const(0) @c_outputs(2,3,4,5) @c_status(0) @c_output_view(4,"bytes") @c_output_view(5,"bytes") func standard(c_uint flag) as (c_int,c_uint,bytes?,bytes?)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xl6ListDestroy" @header("xlang_xhttp_lists.h") @no_raise @nonblocking @c_result("local_drop") func _dropHeaderListWriter(HeaderListWriter value)
+
+export extern "XL6XhttpListWriter*" class HeaderListWriter @header("xlang_xhttp_lists.h") @lifetime("owned") @policy("xl6XhttpListWriterPolicy")
+    native point handle
+    static extern "xl6ListCreate" @no_raise @c_result("owned_view") @factory(0,0,_dropHeaderListWriter) func open() as HeaderListWriter
+    extern "xl6ListClear" @no_raise func clear()
+    extern "xl6ListCount" @no_raise @c_const(0) get count() as c_size
+    extern "xl6ListLink" @no_raise @c_bytes_view(0) @c_bytes_view(1) func addLink(bytes target, bytes relations) as bool
+    extern "xl6ListParameter" @no_raise @c_bytes_view(0) @c_bytes_view(1) func parameter(bytes name, bytes value=b"", c_uint flags=1) as bool
+    extern "xl6ListVia" @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_bytes_view(2) @c_bytes_view(3) @c_bytes_view(4) func addVia(bytes version, bytes pseudonym, bytes protocol=b"", bytes port=b"", bytes comment=b"", c_uint flags=0) as bool
+    extern "xl6ListForwarded" @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_bytes_view(2) @c_bytes_view(3) func addForwarded(bytes node=b"", bytes byNode=b"", bytes host=b"", bytes proto=b"") as bool
+    extern "xl6ListExtension" @no_raise @c_bytes_view(0) @c_bytes_view(1) func extension(bytes name, bytes value) as bool
+    extern "xl6ListWriteOne" @no_raise @c_span(1,"void*","size_t") @c_outputs(-1,4) func writeElementInto(c_size index, Buffer? output=null) as (c_int,c_size)
+    extern "xl6ListWrite" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func writeInto(Buffer? output=null) as (c_int,c_size)
+    extern "xl6ListBuild" @no_raise @c_output_bytes(1,2,"char*","size_t","xrt",0) func build() as bytes
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

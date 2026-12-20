@@ -1,0 +1,84 @@
+"""Check the static XHTTP reachability audit independently of native exports."""
+
+import unittest
+
+from check_xhttp_surface import trace
+
+
+def check(language, native, names):
+    return trace({"src/test.xl": language}, native, set(names))
+
+
+class SurfaceChecks(unittest.TestCase):
+    def test_direct_and_wrapped(self):
+        result = check("""
+export class Fields
+    static extern "xrtCount" func count() as c_size
+    static extern "write" func encode() as bytes
+end
+""", """
+static int produce(int value) { return xrtEncode(value); }
+int write(void) { return produce(42); }
+""", {"xrtCount", "xrtEncode"})
+        self.assertEqual(result["xrtCount"], ["Fields.count", "xrtCount"])
+        self.assertEqual(result["xrtEncode"], ["Fields.encode", "write", "produce", "xrtEncode"])
+
+    def test_callback_table_and_drop(self):
+        result = check("""
+extern "xrtDestroy" func _drop(Value value)
+export extern "Value*" class Value
+    static extern "openValue" @factory(1,0,_drop) func open() as Value
+end
+""", """
+static void notify(void) { xrtAccept(); }
+static const Source ops = {notify};
+int openValue(void) { return start(&ops); }
+""", {"xrtAccept", "xrtDestroy"})
+        self.assertEqual(result["xrtAccept"], ["Value.open", "openValue", "ops", "notify", "xrtAccept"])
+        self.assertEqual(result["xrtDestroy"], ["Value.open", "_drop", "xrtDestroy"])
+
+    def test_private_class_requires_caller(self):
+        hidden = """
+extern "Pair*" class Pair
+    static extern "xrtCreate" func open() as Pair
+end
+"""
+        with self.assertRaisesRegex(ValueError, "xrtCreate"):
+            check(hidden, "", {"xrtCreate"})
+        call = """
+export func create()
+    auto pair = Pair.open()
+end
+"""
+        self.assertEqual(check(hidden + call, "", {"xrtCreate"})["xrtCreate"],
+                         ["create", "Pair.open", "xrtCreate"])
+
+    def test_dead_function_prototype_and_text_are_not_edges(self):
+        for phantom in ["void xrtGone(void);", "void dead(void) { xrtGone(); }",
+                        'void adapter(void) { log("xrtGone"); }']:
+            with self.subTest(phantom=phantom), self.assertRaisesRegex(ValueError, "xrtGone"):
+                check('export extern "adapter" func test()', phantom, {"xrtGone"})
+
+    def test_removing_private_call_breaks_route(self):
+        bridge = """
+extern "xrtCreate" func _hidden()
+export func wrapper()
+    // _hidden()
+    println("_hidden()")
+end
+"""
+        with self.assertRaisesRegex(ValueError, "xrtCreate"):
+            check(bridge, "", {"xrtCreate"})
+
+    def test_cyclic_adapters_do_not_hide_missing_route(self):
+        with self.assertRaisesRegex(ValueError, "xrtMissing"):
+            check('export extern "first" func entry()',
+                  "void first() { second(); } void second() { first(); }", {"xrtMissing"})
+
+    def test_incomplete_native_body(self):
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            check('export extern "adapter" func read()', "int adapter(void) { xrtRead();", {"xrtRead"})
+
+
+if __name__ == "__main__":
+    unittest.main()

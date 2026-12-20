@@ -96,4 +96,32 @@ static inline int xl6XhttpResponseCopyTrailers(const xhttpresponse* response, xh
     return trailers ? xl6XhttpCloneHeaders(trailers, output) : 0;
 }
 
+static inline int xl6XhttpResponseHeaderDataAt(const xhttpresponse* response, size_t index,
+    xbytesview* name, xbytesview* value)
+{
+    const xhttpfield* data = xrtHttpResponseHeaderData(response);
+    return xl6XhttpRequestFieldViews(data && index < xrtHttpResponseHeaderCount(response) ?
+        data + index : NULL, name, value);
+}
+
+static inline int xl6XhttpResponseTrailerDataAt(const xhttpresponse* response, size_t index,
+    xbytesview* name, xbytesview* value)
+{
+    const xhttpfield* data = xrtHttpResponseTrailerData(response);
+    return xl6XhttpRequestFieldViews(data && index < xrtHttpResponseTrailerCount(response) ?
+        data + index : NULL, name, value);
+}
+
+typedef struct XL6XhttpResponseInfo {
+    uint32 Version;
+    uint16 Status;
+    size_t Redirects;
+} XL6XhttpResponseInfo;
+
+int xl6XhttpBufferedResponse(const XL6XhttpResponseInfo*, const xhttpheaders*, const xhttpheaders*,
+    xbytesview, xstrview, xstrview, uint64, xstrview, xhttpresponse**);
+int xl6XhttpDeliveredResponse(const XL6XhttpResponseInfo*, const xhttpheaders*, const xhttpheaders*,
+    uint64, xstrview, xstrview, uint64, xstrview, xhttpresponse**);
+int xl6XhttpResponseValueInto(const xhttpresponse*, size_t, void*, size_t, size_t*);
+
 #endif

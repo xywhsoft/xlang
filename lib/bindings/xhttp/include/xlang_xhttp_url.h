@@ -159,4 +159,16 @@ static inline int xl6XhttpExplicitPort(const xurl* url)
     return xl6XhttpHasPortValue(url) ? (int)url->Port : -1;
 }
 
+static inline bool xl6XhttpUrlValid(xstrview text)
+{
+    xurl url;
+    return xrtHttpBridgeUrlParseValue(text, &url);
+}
+
+static inline void xl6XhttpUrlTryPort(const xurl* url, bool* ok, uint16* port)
+{
+    *port = 0;
+    *ok = xrtHttpBridgeUrlPortValue(url, port);
+}
+
 #endif

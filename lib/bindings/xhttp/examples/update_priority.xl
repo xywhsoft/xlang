@@ -1,0 +1,21 @@
+import xhttp
+
+// 接受请求中的优先级，只更新允许增量发送的标志。
+func main(...) as int
+    auto headers = xhttp.HttpHeaders.open()
+    try
+        assert headers.add(b"Priority", b"u=1")
+        auto base = xhttp.Priority.read(headers)
+        auto value = xhttp.Priority.overlay(base, xhttp.Priority.parse(b"i"))
+        auto ok, size = xhttp.Priority.writeInto(value)
+        assert ok == 1
+        auto wire = Buffer(int(size))
+        assert wire.resize(int(size))
+        auto written, used = xhttp.Priority.writeInto(value, wire)
+        assert written == 1 and used == size
+        println(wire.text())
+    finally
+        headers.close()
+    end
+    return 0
+end

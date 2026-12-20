@@ -55,4 +55,7 @@ static inline xbytesview xl6XhttpRequestPlanTarget(const xhttp1requestplan* plan
     return (xbytesview){(const uint8*)target.Data, target.Size};
 }
 
+int xl6XhttpRequestPlanWithField(const xhttprequest*, xbytesview, xbytesview,
+    xhttp1targetform, xbytesview, xhttp1requestplan**);
+
 #endif

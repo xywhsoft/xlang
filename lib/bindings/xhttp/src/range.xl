@@ -47,6 +47,7 @@ export class ContentRanges
 end
 
 export class MultipartRanges
+    static extern "xl6XhttpRangeTryLength" @header("xlang_xhttp_range.h") @no_raise @c_array_group(0,0,1,"size_t",1) @c_array_input(0,0,"const xhttpbyterange*","value") @c_bytes_view(3) @c_bytes_view(4) @c_outputs(5,6) func tryLength(array<ByteRange> ranges, int count, uint64 completeLength, bytes contentType, bytes boundary) as (bool,uint64)
     static extern "xl6XhttpRangeMultipartLength" @header("xlang_xhttp_range.h") @no_raise @c_array_group(0,0,1,"size_t",1) @c_array_input(0,0,"const xhttpbyterange*","value") @c_bytes_view(3) @c_bytes_view(4) @c_output(5,1) func length(array<ByteRange> ranges, int count, uint64 completeLength, bytes contentType, bytes boundary) as uint64
     static extern "xl6XhttpRangeMultipartHeadWrite" @header("xlang_xhttp_range.h") @no_raise @c_ref(0) @c_bytes_view(2) @c_bytes_view(3) @c_span(4,"void*","size_t") @c_output(6,1) func headWriteInto(ByteRange range, uint64 completeLength, bytes contentType, bytes boundary, Buffer? output=null) as c_size
     static extern "xl6XhttpRangeMultipartEndWrite" @header("xlang_xhttp_range.h") @no_raise @c_span(0,"void*","size_t") @c_output(2,1) func endWriteInto(Buffer? output=null) as c_size

@@ -83,4 +83,6 @@ static inline bool xl6XhttpSseRequestHeaders(xhttpheaders* headers, xbytesview i
     return xrtHttpSseRequestHeaders(headers, xl6XhttpBytesAsTextView(id));
 }
 
+bool xl6XhttpSseParserReconfigure(XL6XhttpSseParser* parser, const xhttpsseparserconfig* config);
+
 #endif

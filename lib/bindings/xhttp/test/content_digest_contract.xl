@@ -1,0 +1,86 @@
+import xhttp
+
+func preference()
+    bytes wire = b"sha-512=1, sha-256=3, sha-512=10"
+    assert xhttp.ContentDigest.preferenceValid(wire)
+    assert !xhttp.ContentDigest.preferenceValid(b"sha-256=11")
+    auto r = xhttp.StructuredReader.open(wire)
+    assert r.digestPreferenceNext() == 1 and (r.key() ?? b"") == b"sha-512" and r.number == 10
+    assert r.digestPreferenceNext() == 1 and (r.key() ?? b"") == b"sha-256" and r.number == 3
+    assert r.digestPreferenceNext() == 0
+    r.close()
+    auto output = Buffer(10)
+    assert output.resize(10)
+    auto status, n = xhttp.ContentDigest.writePreferenceInto(b"sha-512", 10, output)
+    assert status == 1 and n == 10 and output.toBytes() == b"sha-512=10"
+    auto headers = xhttp.HttpHeaders.open()
+    assert headers.add(b"Want-Repr-Digest", wire)
+    assert headers.add(b"Want-Repr-Digest", b"sha-256=9")
+    auto fields = xhttp.StructuredReader.open(headers, b"want-repr-digest")
+    headers.close()
+    assert fields.digestPreferenceNext() == 1 and fields.number == 10
+    assert fields.digestPreferenceNext() == 1 and fields.number == 9
+    assert fields.digestPreferenceNext() == 0
+    fields.close()
+end
+
+func members()
+    bytes wire = b"other=:AAEC:;future"
+    assert xhttp.ContentDigest.valid(wire) and !xhttp.ContentDigest.valid(b"sha-256=3")
+    auto r = xhttp.StructuredReader.open(wire)
+    assert r.digestNext() == 1 and (r.parameters() ?? b"") == b";future"
+    assert r.verifySha2(b"abc") == xhttp.XHTTP_DIGEST_MATCH_UNSUPPORTED
+    auto query, n = r.decodeInto()
+    assert query == 1 and n == 3
+    auto out = Buffer(3)
+    assert out.resize(3)
+    auto ok, actual = r.decodeInto(out)
+    assert ok == 1 and actual == 3 and out.toBytes() == b"\0\x01\x02"
+    assert r.digestNext() == 0
+    bool denied = false
+    try
+        auto status = r.verifySha2(b"abc")
+    catch Error
+        denied = true
+    end
+    assert denied
+    r.close()
+    bytes content = out.toBytes()
+    assert out.resize(14)
+    auto wrote, length = xhttp.ContentDigest.writeInto(b"sha-256", content, out)
+    assert wrote == 1 and length == 14 and out.toBytes() == b"sha-256=:AAEC:"
+end
+
+func main(...) as int
+    // RFC 9530, appendix D
+    bytes input = b"{\"hello\": \"world\"}"
+    bytes sha256 = b"sha-256=:X48E9qOokqqrvdts8nOJRJN3OWDUoyWxBf7kbu9DBPE=:"
+    bytes sha512 = b"sha-512=:WZDPaVn/7XgHaAy8pmojAkGWoRx2UFChF41A2svX+TaPm+AbwAgBWnrIiYllu7BNNyealdVLvRwEmTHWXvJwew==:"
+    auto output = Buffer(b"keep")
+    auto short, n = xhttp.ContentDigest.sha512Into(input, output)
+    assert short == 0 and int(n) == sha512.length and output.toBytes() == b"keep"
+    assert output.resize(int(n))
+    auto ok, used = xhttp.ContentDigest.sha512Into(input, output)
+    assert ok == 1 and used == n and output.toBytes() == sha512
+    assert output.resize(sha256.length)
+    auto code, size = xhttp.ContentDigest.sha256Into(input, output)
+    assert code == 1 and int(size) == sha256.length and output.toBytes() == sha256
+    auto headers = xhttp.HttpHeaders.open()
+    assert headers.add(b"Content-Digest", sha256)
+    assert headers.add(b"Content-Digest", sha512)
+    assert headers.add(b"Repr-Digest", sha512)
+    auto content = xhttp.StructuredReader.open(headers, b"content-digest")
+    auto repr = xhttp.StructuredReader.open(headers, b"Repr-Digest")
+    headers.close()
+    assert content.digestNext() == 1 and content.verifySha2(input) == xhttp.XHTTP_DIGEST_MATCH_OK
+    assert content.digestNext() == 1 and content.verifySha2(input) == xhttp.XHTTP_DIGEST_MATCH_OK
+    assert content.digestNext() == 0
+    content.close()
+    assert repr.digestNext() == 1 and repr.verifySha2(input) == xhttp.XHTTP_DIGEST_MATCH_OK
+    assert repr.digestNext() == 0
+    repr.close()
+    members()
+    preference()
+    println("xhttp digest, preferences, repeated fields and SHA-2 vectors passed")
+    return 0
+end

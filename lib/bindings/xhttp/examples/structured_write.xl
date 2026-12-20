@@ -1,0 +1,26 @@
+import xhttp
+
+// 子项的参数在 endInner 之前添加，整个内层列表的参数在之后添加。
+func main(...) as int
+    auto writer = xhttp.StructuredWriter.open()
+    try
+        assert writer.beginInner(b"parts")
+        assert writer.add(xhttp.XHTTP_STRUCTURED_TOKEN, 0, b"body")
+        assert writer.parameter(b"size", xhttp.XHTTP_STRUCTURED_INTEGER, 12)
+        assert writer.add(xhttp.XHTTP_STRUCTURED_STRING, 0, b"title")
+        assert writer.endInner()
+        assert writer.parameter(b"v", xhttp.XHTTP_STRUCTURED_DECIMAL, 1250)
+        assert writer.add(xhttp.XHTTP_STRUCTURED_BOOLEAN, 1, b"", b"ok")
+        auto query, count = writer.writeDictionaryInto()
+        assert query == 1
+        auto wire = Buffer(int(count))
+        assert wire.resize(int(count))
+        auto ok, size = writer.writeDictionaryInto(wire)
+        assert ok == 1 and size == count
+        assert wire.toBytes() == b"parts=(body;size=12 \"title\");v=1.25, ok"
+        println("structured dictionary written")
+    finally
+        writer.close()
+    end
+    return 0
+end

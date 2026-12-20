@@ -1,0 +1,22 @@
+import xhttp
+
+func main(...) as int
+    array<bytes> names = [b"edge.example", b"comma,name.example"]
+    auto encoded = xhttp.ProxyAliases.build(names)
+    assert encoded == b"edge.example,comma%2Cname.example"
+    auto reader = xhttp.StructuredReader.open(encoded)
+    try
+        auto first, edge = reader.proxyAliasNext()
+        assert first == 1 and (edge ?? b"") == names[0]
+        auto second, alias = reader.proxyAliasNext()
+        if second != 1 or alias == null then throw RuntimeError "alias missing" end
+        auto output = Buffer(18)
+        assert output.resize(18)
+        auto ok, used = xhttp.ProxyAliases.readInto(alias, output)
+        assert ok == 1 and used == 18 and output.toBytes() == names[1]
+        println("comma,name.example")
+    finally
+        reader.close()
+    end
+    return 0
+end

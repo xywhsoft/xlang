@@ -1,0 +1,124 @@
+export const c_uint XHTTP_STRUCTURED_INTEGER = 1
+export const c_uint XHTTP_STRUCTURED_DECIMAL = 2
+export const c_uint XHTTP_STRUCTURED_STRING = 3
+export const c_uint XHTTP_STRUCTURED_TOKEN = 4
+export const c_uint XHTTP_STRUCTURED_BYTES = 5
+export const c_uint XHTTP_STRUCTURED_BOOLEAN = 6
+export const c_uint XHTTP_STRUCTURED_DATE = 7
+export const c_uint XHTTP_STRUCTURED_DISPLAY = 8
+export const c_uint XHTTP_STRUCTURED_MEMBER_ITEM = 1
+export const c_uint XHTTP_STRUCTURED_MEMBER_INNER_LIST = 2
+
+export const c_uint XHTTP_CACHE_STATUS_HAS_HIT = 1
+export const c_uint XHTTP_CACHE_STATUS_HAS_FORWARD = 2
+export const c_uint XHTTP_CACHE_STATUS_HAS_FORWARD_STATUS = 4
+export const c_uint XHTTP_CACHE_STATUS_HAS_TTL = 8
+export const c_uint XHTTP_CACHE_STATUS_HAS_STORED = 16
+export const c_uint XHTTP_CACHE_STATUS_HAS_COLLAPSED = 32
+export const c_uint XHTTP_CACHE_STATUS_HAS_KEY = 64
+export const c_uint XHTTP_CACHE_STATUS_HAS_DETAIL = 128
+export const c_uint XHTTP_PROXY_STATUS_HAS_ERROR = 1
+export const c_uint XHTTP_PROXY_STATUS_HAS_NEXT_HOP = 2
+export const c_uint XHTTP_PROXY_STATUS_HAS_NEXT_PROTOCOL = 4
+export const c_uint XHTTP_PROXY_STATUS_HAS_RECEIVED_STATUS = 8
+export const c_uint XHTTP_PROXY_STATUS_HAS_DETAILS = 16
+export const c_uint XHTTP_PROXY_STATUS_HAS_NEXT_HOP_ALIASES = 32
+export const c_uint XHTTP_CACHE_STATUS_ISSUE_HIT_AND_FORWARD = 1
+export const c_uint XHTTP_CACHE_STATUS_ISSUE_FORWARD_REQUIRED = 2
+export const c_uint XHTTP_PROXY_ALPN_MAX = 255
+
+extern "xl6SfDrop" @header("xlang_xhttp_structured.h") @no_raise @nonblocking @c_result("local_drop") func _dropStructuredReader(StructuredReader value)
+
+export extern "XL6XhttpStructuredReader*" class StructuredReader @header("xlang_xhttp_structured.h") @lifetime("owned") @policy("xl6XhttpStructuredReaderPolicy")
+    native point handle
+    static extern "xl6SfOpen" @no_raise @c_bytes_view(0) @c_result("owned_view") @factory(1,0,_dropStructuredReader) func open(bytes value) as StructuredReader
+    static extern "xl6SfFields" @no_raise @c_const(0) @c_bytes_view(1) @c_result("owned_view") @factory(2,0,_dropStructuredReader) func open(HttpHeaders headers, bytes name) as StructuredReader
+    static extern "xl6SfKeyValid" @no_raise @c_bytes_view(0) func keyValid(bytes value) as bool
+    static extern "xl6SfTokenValid" @no_raise @c_bytes_view(0) func tokenValid(bytes value) as bool
+    static extern "xl6SfInnerValid" @no_raise @c_bytes_view(0) func innerValid(bytes value) as bool
+    static extern "xl6SfListValid" @no_raise @c_bytes_view(0) func listValid(bytes value) as bool
+    static extern "xl6SfDictionaryValid" @no_raise @c_bytes_view(0) func dictionaryValid(bytes value) as bool
+    static extern "xl6SfCacheValid" @no_raise @c_bytes_view(0) func cacheStatusValid(bytes value) as bool
+    static extern "xl6SfProxyValid" @no_raise @c_bytes_view(0) func proxyStatusValid(bytes value) as bool
+    extern "xl6SfCacheNext" @no_raise @c_result("integer_min",0) func cacheStatusNext() as c_int
+    extern "xl6SfProxyNext" @no_raise @c_result("integer_min",0) func proxyStatusNext() as c_int
+    extern "xl6SfStatusPart" @no_raise @c_const(0) @c_outputs(2,3) @c_status(0) @c_output_view(3,"bytes") func statusPart(c_uint flag) as (c_uint,bytes?)
+    extern "xl6SfFlags" @no_raise @c_const(0) get flags() as c_uint
+    extern "xl6SfInvalidFlags" @no_raise @c_const(0) get invalidFlags() as c_uint
+    extern "xl6SfIssues" @no_raise @c_const(0) get issues() as c_uint
+    extern "xl6SfHit" @no_raise @c_const(0) get hit() as c_uint
+    extern "xl6SfStored" @no_raise @c_const(0) get stored() as c_uint
+    extern "xl6SfCollapsed" @no_raise @c_const(0) get collapsed() as c_uint
+    extern "xl6SfTtl" @no_raise @c_const(0) get ttl() as int64
+    extern "xl6SfForwardStatus" @no_raise @c_const(0) get forwardStatus() as int64
+    extern "xl6SfReceivedStatus" @no_raise @c_const(0) get receivedStatus() as int64
+    extern "xl6SfAliasNext" @no_raise @c_outputs(1,2) @c_status(0) @c_output_view(2,"bytes") func proxyAliasNext() as (c_int,bytes?)
+    extern "xl6SfDigestNext" @no_raise @c_result("integer_min",0) func digestNext() as c_int
+    extern "xl6SfPreferenceNext" @no_raise @c_result("integer_min",0) func digestPreferenceNext() as c_int
+    extern "xl6SfVerify" @no_raise @c_const(0) @c_bytes_view(0) @c_result("integer_min",0) func verifySha2(bytes data) as c_int
+    extern "xl6SfRewind" @no_raise func rewind()
+    extern "xl6SfCount" @no_raise @c_const(0) @c_output(1,1) func dictionaryCount() as c_size
+    extern "xl6SfParameterCount" @no_raise @c_const(0) @c_output(1,1) func parameterCount() as c_size
+    extern "xl6SfBareNext" @no_raise @c_result("integer_min",0) func bareNext() as c_int
+    extern "xl6SfItem" @no_raise @c_result("integer_min",0) func item() as c_int
+    extern "xl6SfInnerNext" @no_raise @c_result("integer_min",0) func innerNext() as c_int
+    extern "xl6SfListNext" @no_raise @c_result("integer_min",0) func listNext() as c_int
+    extern "xl6SfDictionaryNext" @no_raise @c_result("integer_min",0) func dictionaryNext() as c_int
+    extern "xl6SfMapNext" @no_raise @c_result("integer_min",0) func mapNext() as c_int
+    extern "xl6SfAt" @no_raise @c_result("integer_min",0) func dictionaryAt(c_size index) as c_int
+    extern "xl6SfFind" @no_raise @c_bytes_view(0) @c_result("integer_min",0) func dictionaryFind(bytes key) as c_int
+    extern "xl6SfParameterNext" @no_raise @c_result("integer_min",0) func parameterNext() as c_int
+    extern "xl6SfParameterAt" @no_raise @c_result("integer_min",0) func parameterAt(c_size index) as c_int
+    extern "xl6SfParameterFind" @no_raise @c_bytes_view(0) @c_result("integer_min",0) func parameterFind(bytes key) as c_int
+    extern "xl6SfKind" @no_raise @c_const(0) get kind() as c_uint
+    extern "xl6SfType" @no_raise @c_const(0) get valueType() as c_uint
+    extern "xl6SfNumber" @no_raise @c_const(0) get number() as int64
+    extern "xl6SfKey" @no_raise @c_const(0) @c_result("bytes_view") func key() as bytes?
+    extern "xl6SfEncoded" @no_raise @c_const(0) @c_result("bytes_view") func encoded() as bytes?
+    extern "xl6SfParameters" @no_raise @c_const(0) @c_result("bytes_view") func parameters() as bytes?
+    extern "xl6SfInner" @no_raise @c_const(0) @c_result("bytes_view") func inner() as bytes?
+    extern "xl6SfDecode" @no_raise @c_const(0) @c_span(0,"void*","size_t") @c_outputs(-1,3) func decodeInto(Buffer? output=null) as (c_int,c_size)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+
+extern "xl6SfDestroy" @header("xlang_xhttp_structured.h") @no_raise @nonblocking @c_result("local_drop") func _dropStructuredWriter(StructuredWriter value)
+
+export extern "XL6XhttpStructuredWriter*" class StructuredWriter @header("xlang_xhttp_structured.h") @lifetime("owned") @policy("xl6XhttpStructuredWriterPolicy")
+    native point handle
+    static extern "xl6SfCreate" @no_raise @c_result("owned_view") @factory(0,0,_dropStructuredWriter) func open() as StructuredWriter
+    extern "xl6SfClear" @no_raise func clear()
+    extern "xl6SfAdd" @no_raise @c_bytes_view(2) @c_bytes_view(3) func add(c_uint valueType, int64 number=0, bytes data=b"", bytes key=b"") as bool
+    extern "xl6SfBegin" @no_raise @c_bytes_view(0) func beginInner(bytes key=b"") as bool
+    extern "xl6SfEnd" @no_raise func endInner() as bool
+    extern "xl6SfParameter" @no_raise @c_bytes_view(0) @c_bytes_view(3) func parameter(bytes key, c_uint valueType, int64 number=0, bytes data=b"") as bool
+    extern "xl6SfWriteBare" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func writeBareInto(Buffer? output=null) as (c_int,c_size)
+    extern "xl6SfWriteItem" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func writeItemInto(Buffer? output=null) as (c_int,c_size)
+    extern "xl6SfWriteList" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func writeListInto(Buffer? output=null) as (c_int,c_size)
+    extern "xl6SfWriteDictionary" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func writeDictionaryInto(Buffer? output=null) as (c_int,c_size)
+    extern "xl6SfWriteCacheStatus" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func writeCacheStatusInto(Buffer? output=null) as (c_int,c_size)
+    extern "xl6SfWriteProxyStatus" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func writeProxyStatusInto(Buffer? output=null) as (c_int,c_size)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export class ProxyAliases
+    static extern "xl6SfAliasesValid" @header("xlang_xhttp_structured.h") @no_raise @c_bytes_view(0) func valid(bytes aliases) as bool
+    static extern "xl6SfAliasRead" @header("xlang_xhttp_structured.h") @no_raise @c_bytes_view(0) @c_span(1,"void*","size_t") @c_outputs(-1,3) func readInto(bytes alias, Buffer? output=null) as (c_int,c_size)
+    static extern "xl6SfAliasWrite" @header("xlang_xhttp_structured.h") @no_raise @c_bytes_view(0) @c_span(1,"void*","size_t") @c_outputs(-1,3) func writeInto(bytes alias, Buffer? output=null) as (c_int,c_size)
+    static extern "xl6SfAliasesWrite" @header("xlang_xhttp_structured.h") @no_raise @c_array_group(0,0,1,"size_t",1) @c_array_record(0,"xstrview") @c_array_span_field(0,"Data","Size",0,"const char*","size_t") @c_span(2,"void*","size_t") @c_outputs(-1,4) func writeAllInto(array<bytes> names, int count=-1, Buffer? output=null) as (c_int,c_size)
+    static extern "xl6SfAliasesBuild" @header("xlang_xhttp_structured.h") @no_raise @c_array_group(0,0,1,"size_t",1) @c_array_record(0,"xstrview") @c_array_span_field(0,"Data","Size",0,"const char*","size_t") @c_output_bytes(2,3,"char*","size_t","xrt",0) func build(array<bytes> names, int count=-1) as bytes
+end
+
+export const c_int XHTTP_DIGEST_MATCH_ERROR = -1
+export const c_int XHTTP_DIGEST_MATCH_UNSUPPORTED = 0
+export const c_int XHTTP_DIGEST_MATCH_MISMATCH = 1
+export const c_int XHTTP_DIGEST_MATCH_OK = 2
+
+export class ContentDigest
+    static extern "xl6SfDigestValid" @header("xlang_xhttp_structured.h") @no_raise @c_bytes_view(0) func valid(bytes text) as bool
+    static extern "xl6SfPreferenceValid" @header("xlang_xhttp_structured.h") @no_raise @c_bytes_view(0) func preferenceValid(bytes text) as bool
+    static extern "xl6SfDigestWrite" @header("xlang_xhttp_structured.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_span(2,"void*","size_t") @c_outputs(-1,4) func writeInto(bytes algorithm, bytes digest, Buffer? output=null) as (c_int,c_size)
+    static extern "xl6SfDigestPreferenceWrite" @header("xlang_xhttp_structured.h") @no_raise @c_bytes_view(0) @c_span(2,"void*","size_t") @c_outputs(-1,4) func writePreferenceInto(bytes algorithm, c_uchar weight, Buffer? output=null) as (c_int,c_size)
+    static extern "xl6SfDigestSha256Write" @header("xlang_xhttp_structured.h") @no_raise @c_bytes_view(0) @c_span(1,"void*","size_t") @c_outputs(-1,3) func sha256Into(bytes data, Buffer? output=null) as (c_int,c_size)
+    static extern "xl6SfDigestSha512Write" @header("xlang_xhttp_structured.h") @no_raise @c_bytes_view(0) @c_span(1,"void*","size_t") @c_outputs(-1,3) func sha512Into(bytes data, Buffer? output=null) as (c_int,c_size)
+end

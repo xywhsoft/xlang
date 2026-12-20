@@ -1,0 +1,83 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func checkValues()
+    assert not xhttp.Url.valid("http://[bad")
+    assert xhttp.Url.valid("/items")
+    auto relative = xhttp.Url.parse("/items")
+    auto known, port = relative.tryPort()
+    relative.close()
+    assert not known and port == 0
+    auto explicit = xhttp.Url.parse("http://host.test:8000/")
+    auto present, value = explicit.tryPort()
+    explicit.close()
+    assert present and value == 8000
+    auto origin = xhttp.Origin.parse(b"http://host.test")
+    auto other = xhttp.Origin.parse(b"http://host.test:8080")
+    auto opaque = xhttp.Origin.nullOrigin()
+    assert origin.sameTuple(origin) and not origin.sameTuple(other)
+    assert not opaque.sameTuple(opaque) and not other.sameTuple(opaque)
+    opaque.close()
+    other.close()
+    origin.close()
+    auto next, offset, spec = xhttp.ByteRanges.next(b"0-1")
+    auto status, selected = xhttp.ByteRanges.resolve(spec, uint64(6))
+    array<xhttp.ByteRange> parts = [selected]
+    auto valid, length = xhttp.MultipartRanges.tryLength(parts, -1, uint64(6), b"", b"a")
+    assert valid and length == xhttp.MultipartRanges.length(parts, 1, uint64(6), b"", b"a")
+    auto bad, zero = xhttp.MultipartRanges.tryLength(parts, 0, uint64(6), b"", b"a")
+    assert not bad and zero == 0
+end
+
+func checkParser()
+    auto parser = xhttp.SseParser.open()
+    auto config = xhttp.SseParser.defaults()
+    config.Retry = 7000
+    for i in range(4)
+        auto begin = parser.read(b"id: 41\ndata: fir")
+        assert begin.Status == xhttp.XHTTP_SSE_PARSE_MORE
+        bool failed = false
+        assert failAfter(0)
+        try
+            parser.reconfigure(config)
+        catch Error
+            failed = true
+        finally
+            auto hit = failureTriggered()
+            clearFailure()
+            assert hit and failed
+        end
+        assert parser.lastRead().Consumed == begin.Consumed
+        assert parser.read(b"st\n\n").Kind == xhttp.XHTTP_SSE_ITEM_EVENT
+        auto t, message, id, note, millis = parser.item()
+        assert (message ?? b"") == b"first" and (id ?? b"") == b"41"
+        config.Utf8Policy = 88
+        failed = false
+        try
+            parser.reconfigure(config)
+        catch Error
+            failed = true
+        end
+        assert failed
+        auto t2, saved, key, more, seconds = parser.item()
+        assert (saved ?? b"") == b"first" and (key ?? b"") == b"41"
+        config.Utf8Policy = xhttp.XUTF_STRICT
+        parser.reconfigure(config)
+        assert parser.retry == 7000 and (parser.lastEventId() ?? b"") == b""
+        assert parser.lastRead().Consumed == 0
+        parser.reconnect()
+        parser.reset()
+        parser.trim()
+    end
+    parser.close()
+end
+
+func main(...) as int
+    checkValues()
+    checkParser()
+    println("xhttp URL, origin, multipart probes and SSE reconfiguration passed")
+    return 0
+end

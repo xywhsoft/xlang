@@ -2,6 +2,56 @@
 
 此包启用已锁定的 XRT `url`、`query`、`query_codec`、`query_params`、`form_urlencoded`、`url_param`、`http_headers`、`http_language`、`mime_types`、`mime` 与 `http_accept` 模块，复用宿主 XRT 的 HTTP 参数、HTTP Host、percent codec 和 `Buffer`。`Url` 的存储和解析结果对应上游 `xurl`，`Url.parseAuthority` 支持独立 authority。 [上游基线](../../../dev/extlibs/xrt-integration/upstream.json)
 
+## 响应媒体类型和优先级
+
+[解析 Content-Type](examples/response_content_type.xl) 从内存中的 HTTP/1.1 响应取得 `HttpResponse.contentType()`。没有这个字段时返回 `null`，重复和格式错误分别报告 `XHTTP_RESPONSE_ERROR_HEADER` 和 `XHTTP_RESPONSE_ERROR_CONTENT_TYPE`。返回的 `MediaType` 独立持有主类型、子类型及参数，关闭响应后仍可读取。用完请调用 `close()`。
+
+[更新 Priority](examples/update_priority.xl) 用 `Priority.read` 解析重复字段行，用 `Priority.parse` 解析单个值。缺少参数时使用 `Priority.defaults()` 中的默认值。`Priority.overlay` 只覆盖更新中显式出现的参数。调用 `Priority.writeInto` 先测量再写入，容量不足时返回 0 和所需长度，保留已有内容。
+
+## HTTP 结构化字段
+
+[读取重复字段](examples/structured_dictionary.xl) 演示 RFC 9651 的两种读取顺序。`dictionaryNext` 保留逐项出现的次序。`mapNext`、`dictionaryCount`、`dictionaryAt` 和 `dictionaryFind` 按键首次出现的顺序返回最后一次赋值。`StructuredReader.open` 保存输入字节或头字段集合的快照，调用方可立即释放原对象。迭代返回 1 表示有值，0 表示结束，格式错误抛出异常。切换迭代类型前先调用 `rewind()`。随机查找会替换当前值，顺序游标位置不变。
+
+用 `valueType` 判断裸值类型。`number` 对小数使用千分之一单位，对日期使用秒。`encoded()` 返回去掉定界符的原始内容，字符串、字节序列与显示字符串可用 `decodeInto()` 获取解码长度，再传入已调整长度的 Buffer。`inner()` 和 `parameters()` 返回独立字节串，可另开读取器分别用 `innerNext` 和 `parameterNext` 迭代。参数的 `parameterCount`、`parameterAt` 和 `parameterFind` 同样使用最后一次赋值。
+
+[写入列表与字典](examples/structured_write.xl) 用 `StructuredWriter` 保存有序记录。字典的顶层成员都要给出键。向 `add` 和 `parameter` 传入数值或未编码的原始字节。在 `endInner` 后添加外层参数。写入时统一检查语法、重复键和数值范围。省略输出缓冲区可查询所需长度。短缓冲区返回 0 和所需长度，已有内容不变。调用 `clear()` 可复用记录与文本存储。
+
+[缓存与代理状态](examples/status_hops.xl) 用 `cacheStatusNext` 和 `proxyStatusNext` 读取单行或同名的全部字段行。先检查 `flags`、`invalidFlags` 和缓存的 `issues` 再使用数值，分别区分有效参数、类型错误和异常组合。`statusPart` 接受当前状态中的一个文本参数标志，返回类型与编码内容。用 `writeCacheStatusInto` 和 `writeProxyStatusInto` 写一个成员。[代理别名](examples/proxy_aliases.xl) 演示 RFC 9532 的百分号编码、逐项读取和解码。所有持有资源的读取器和写入器用完应调用 `close()`。
+
+## 摘要、链接和转发链
+
+[内容摘要](examples/content_digest.xl) 以传输的字节为输入。用 `ContentDigest.sha256Into` 或 `sha512Into` 先测长度再写入字段。也可以用 `writeInto` 写入已有的二进制摘要。用 `StructuredReader.digestNext` 遍历字段并用 `verifySha2` 校验当前成员，分别处理匹配、不匹配和算法不支持。摘要偏好使用 `writePreferenceInto` 和 `digestPreferenceNext`，权重为 0 到 10。
+
+[解析下一页](examples/link_next.xl)、[遍历 Via](examples/via_hops.xl) 和 [解析 Forwarded](examples/forwarded_hops.xl) 展示三种读取器。`open` 接受单行字节或现有的 `HttpHeaders`，并保存快照。`next()` 跨行迭代，返回 1 表示有值，0 表示结束。单个元素可用 `parseElement()`。在下次迭代前读取当前元素的属性。遇到语法错误时捕获异常，最后用 `close()` 释放快照。转发链中的值来自消息，调用方需要按自己的代理配置判断是否可信。
+
+[构建列表](examples/header_list_writer.xl) 通过 `HeaderListWriter` 追加同类元素，链接参数和转发扩展归属最后一个元素。`build()` 返回整个字段的字节串。也可以使用 `writeInto` 或按从零开始的下标调用 `writeElementInto`，省略 Buffer 可查询所需容量。切换字段种类前调用 `clear()`，最后调用 `close()`。
+
+## 重复头字段和 Cookie
+
+[保留同名值](examples/header_values.xl) 用 `HttpHeaders.getAll(name)` 保存所有匹配值。传入第二个参数可限制复制数量，传 0 时仍可查询总数。`total` 是匹配总数，`count` 是实际保存的数量，`at` 从 0 开始。空值返回空字节串，越界返回 `null`。即使随后更改或关闭原来的头字段集合，快照仍然有效。用完调用 `close()`。请求和响应的 `headerDataAt`、`trailerDataAt` 直接从连续字段表按下标取值。构造请求时可以通过 `reserveTrailers` 预留尾部字段和文本空间。
+
+[批量处理 Cookie](examples/cookie_pairs.xl) 保留重复的名称。用 `CookieField.find` 从指定偏移开始区分大小写查找。用 `validate` 或 `parse` 时，可通过 `CookieLimits` 限制项数、名称长度、值长度和字段总长度，各项为 0 表示无限制。`parse` 的结果保留原始字节并提供按下标读取，用完要关闭。`build` 返回规范化字段，`writeInto` 写入已有缓冲区。按默认计数构建时，各列长度必须相同。
+
+[构造 Set-Cookie](examples/set_cookie_options.xl) 用 `SetCookieOptions` 指定存在位及属性。扩展属性的三列为名称、值与标志。用 `XCOOKIE_ATTRIBUTE_HAS_VALUE` 区分没有值的属性与显式空值。接收响应时从 0 开始调用 `setCookieNext`，依次得到状态、下一个头字段下标和单行字节。状态为 1 时可将字节交给 `parseSetCookie` 并用 `attributeNext` 遍历原始属性，状态 0 表示结束。无效下标或解析失败会抛出异常。
+
+## 预检、解析器重配与响应快照
+
+[地址的有效端口](examples/url_effective_port.xl) 演示 `Url.valid`、`tryPort` 和 `Origin.sameTuple`。合法的相对地址也可能没有端口，此时 `tryPort` 返回 false 和 0。没有三元组的 null Origin 与任何来源比较都返回 false。`MultipartRanges.tryLength` 返回是否能组成规范的分段响应及所需字节数，范围非法时返回 false 和 0。
+
+[重新配置 SSE](examples/sse_options.xl) 在原来的句柄上更换解析器。新的配置生效后从一条新事件流开始读取。配置无效或新解析器分配失败时会抛出异常，已读入的半条事件、上一条结果和诊断仍然有效。
+
+[恢复响应快照](examples/response_snapshot.xl) 适合从本地缓存、测试数据或独立传输获得已解析的响应。用 `HttpResponse.buffered` 保存正文副本，或用 `delivered` 只记录已经向下游交付的字节数。两个方法均复制头字段和尾部字段，调用方仍负责关闭原集合。默认线路字节数与交付长度相同。对于调用前已经解码的正文，显式传入线路字节数和原始编码标识，快照将移除旧的 Content-Encoding 和 Content-Length。这个操作只记录解码结果。用 `headerValueInto` 按下标读请求或响应的字段值，返回状态和所需长度。状态 1 表示成功，0 表示缓冲区过短，-1 表示下标不存在。
+
+## 正文构造和发送
+
+[生成重复正文](examples/body_repeat.xl) 用 `repeatBodyBytes` 保存一份输入字节，按需生成多个片段。读取器的进度互相独立。读取器关闭后仍可使用已取得的片段，读取下一段前调用 `release()`。重复次数或输入长度为零会得到空正文。总长度溢出或等于未知长度哨兵时抛出异常。
+
+[组装正文](examples/body_builder.xl) 用 `HttpBodyBuilder.append` 累积数据，`takeBody()` 成功后把这一块内存转交给正文，原构建器重置为空。[处理背压](examples/stream_transfer.xl) 把构建器交给 `producer.writeTake`，只有返回 `XHTTP_BODY_STREAM_OK` 才移交内存。队列满时原始数据仍归构建器，释放已读片段并等到可以写入后重试。对多个已知长度的字节串，可用 `writeParts` 一次提交一个片段。
+
+[只改变一次请求](examples/override_field.xl) 用 `prepareWithField` 为本次 HTTP/1 请求替换所有同名字段，保留原始请求内容。[编码短响应](examples/encode_reply.xl) 的 `Http1ServerResponse.encode` 在返回前完成序列化并释放所有借用。持续发送正文时用 `fromSource` 生成计划，计划保留正文引用。使用 `output` 读取输出后，通过 `outputConsume` 确认已消费的长度。
+
+`wireBody` 和[移交发送片段](examples/send_wire_chunks.xl)中的 `takeWireChunks` 接受已经编码完成的完整响应字节。调用方负责保证消息格式正确。前者要求非零、已知长度，后者接管有效且互不重复的片段。遇到无效项或内存分配失败时已取出的片段归还原槽。成功后可立即关闭空槽和原读取器。
+
 ## 运行示例
 
 先从完整地址得到 HTTP 请求目标，再把相对引用转换成绝对地址。查询示例演示重复键、无值项和查询与表单的两种空格编码。HTTP 参数示例进一步从字段参数中读取带转义的相对 URI。五个示例均可离线运行。
@@ -122,7 +172,7 @@ python tools/check_xhttp_url.py --xl release/win_x64/xl.exe --out build/xhttp-ur
 
 `HttpBodyParts` 可按任意顺序添加子正文与字节。添加字节时固定输入所有权，`build()` 由原生实现复制字节片段并持有子正文引用。构建后可以关闭输入对象和片段容器。组装继续保留子正文的可重放标志与未知长度。 [组合响应正文](examples/compose_a_response_body.xl)
 
-原生归档和共享库包含自定义来源、裸地址借用、`xrtMalloc` 缓冲区移交和自定义释放过程。xlang 的任意来源回调与原生缓冲区移交仍待接入。
+原生归档和共享库包含自定义来源、裸地址借用、`xrtMalloc` 缓冲区移交和自定义释放过程。xlang 可用 `HttpBodyBuilder.takeBody()` 移交缓冲区，用 `repeatBodyBytes` 从固定模式按需供给正文。任意来源回调仍待接入。
 
 ## 流式正文
 
@@ -130,7 +180,7 @@ python tools/check_xhttp_url.py --xl release/win_x64/xl.exe --out build/xhttp-ur
 
 `HttpBodyStream.defaults()` 提供 1 MiB 和 256 个分块的原生硬预算。`write(bytes)` 复制载荷。`writeBodyStreamBytes(producer, bytes)` 固定不可变字节的所有权，仅在写入成功时将租约交给原生流。两种写法都区分成功、背压、关闭与失败。预算包含排队数据和尚未归还的分块租约，分段读取在最后一段归还后释放该节点的预算。收到 `XHTTP_BODY_STREAM_AGAIN` 后，`waitWritable()` 返回共享的可写性 Future。完成表示应当重试，调用方负责释放自己取得的 Future 引用。 [等候容量后重试](examples/wait_for_body_stream_capacity.xl)
 
-`info()` 返回并发快照。`fail(error)` 将已有 xlang 错误完整传给原生流，错误成为稳定生产失败的原因，尚未交付的队列会被清空。语言句柄遵循创建线程约束，原生多生产者并发合同由独立 C 测试验证。通过原生缓冲区直接移交和填充回调提交分块仍待语言层接入。
+`info()` 返回并发快照。`fail(error)` 将已有 xlang 错误完整传给原生流，错误成为稳定生产失败的原因，尚未交付的队列会被清空。语言句柄遵循创建线程约束，原生多生产者并发合同由独立 C 测试验证。`writeTake` 接管构建器数据，`writeParts` 用多个片段填充一个分块。通用用户填充回调仍待接入。
 
 ## 正文压缩与解压
 
@@ -188,7 +238,7 @@ python tools/check_xhttp_url.py --xl release/win_x64/xl.exe --out build/xhttp-ur
 
 `parseSetCookie(bytes)` 使用上游用户代理解析规则，保留输入字节供解析结果借用。返回对象可查询存在位、SameSite、Priority 和原始属性。字段 getter 返回可以独立保存的字节。`SetCookie.validate()` 可检查服务端生成语法，`parseDate()` 返回 XRT `xtime` 毫秒值。 [读取 Set-Cookie 属性](examples/inspect_set_cookie.xl)
 
-候选提供请求 Cookie 的整段解析与写出、Set-Cookie 的结构化写出，以及逐条读取响应 Set-Cookie 的原生入口。语言层的结构化写出和原始属性游标仍待接入。Cookie 的持久化、请求选择和字段批量接收属于 [xhttp-policy](../xhttp-policy/README.md)。
+候选提供请求 Cookie 的整段解析与写出、Set-Cookie 的结构化写出，以及逐条读取响应 Set-Cookie 的原生入口。语言层使用 `build` 或 `writeInto` 组装字段，通过 `SetCookie.attributeNext` 遍历原始属性。Cookie 的持久化、请求选择和字段批量接收属于 [xhttp-policy](../xhttp-policy/README.md)。
 
 Set-Cookie 成本对照中，C 使用栈上借用记录，xlang 固定原输入、发布拥有型对象并关闭。双平台每次的中位耗时分别为 150–196 纳秒和 3.01–9.07 微秒。xlang 的每组 20,000 次多 60,001 次堆分配，主要涉及解析记录及受管所有权。 [Cookie 字段与 Jar 验收回执](../../../dev/release-materials/provenance/xrt-xhttp-policy-cookie-jar-candidate-20261205.json)
 
@@ -422,7 +472,7 @@ xl run lib/bindings/xhttp/examples/read_sse_in_chunks.xl
 
 ## 本机候选与成本
 
-`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 605 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP、Base64、压缩、Unicode 和安全随机原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，部分 SDK 内联辅助函数中的宿主调用使用本地转发函数。
+`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。构建时按锁定的上游声明核对全部 719 个原生函数的导出名称。运行 `python tools/check_xhttp_surface.py --sdk <匹配的SDK目录>` 可复核从语言入口到 719 个原生函数的静态引用路径，包括内部回调和资源释放。此检查不能衡量运行覆盖率或全部可选回调的开放程度。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP、Base64、压缩、Unicode 和安全随机原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，部分 SDK 内联辅助函数中的宿主调用使用本地转发函数。
 
 默认打包时，GCC 把适配代码和各自的初始化入口预编译进归档。独立程序使用 `native/static/libxhttp_native.a`。JIT 和显式动态链接使用 `native/libxhttp_adapters.a` 搭配动态库。两种组合均保留宿主 XRT 的分配器和错误处理。请用目标平台的同版 SDK 重新生成整包，避免单独替换某个归档。需要对照源码编译或适配其他工具链时，可在打包时指定 `--source-adapters`。
 

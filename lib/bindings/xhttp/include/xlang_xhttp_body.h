@@ -68,4 +68,11 @@ bool xl6XhttpBodyPartsAppendBytes(XL6XhttpBodyParts*, const xvalue*);
 bool xl6XhttpBodyPartsAppendBody(XL6XhttpBodyParts*, xhttpbody*);
 int xl6XhttpBodyPartsBuild(const XL6XhttpBodyParts*, xhttpbody**);
 
+extern const XL6_ForeignViewDescriptorV1 xl6XhttpBodyBuilderPolicy;
+int xl6XhttpBodyBuilderCreate(xbuffer**);
+int xl6XhttpBodyBuilderTake(xbuffer*, xhttpbody**);
+int xl6XhttpRepeatBody(const xvalue*, uint64, xhttpbody**);
+
+static inline size_t xl6XhttpBuilderSize(const xbuffer* input) { return input->Size; }
+
 #endif

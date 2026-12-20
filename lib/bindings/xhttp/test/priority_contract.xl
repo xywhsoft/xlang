@@ -1,0 +1,41 @@
+import xhttp
+
+func main(...) as int
+    auto defaults = xhttp.Priority.defaults()
+    assert defaults.Urgency == xhttp.XHTTP_PRIORITY_URGENCY_DEFAULT
+    assert defaults.Incremental == 0 and defaults.Flags == 0
+    auto ignored = xhttp.Priority.parse(b"u=8, i=1, future=7")
+    assert ignored.Urgency == 3 and ignored.Flags == 0
+    auto headers = xhttp.HttpHeaders.open()
+    try
+        assert xhttp.Priority.read(headers).Flags == 0
+        assert headers.add(b"Priority", b"u=5")
+        assert headers.add(b"priority", b"i")
+        auto base = xhttp.Priority.read(headers)
+        assert base.Urgency == 5 and base.Incremental == 1 and base.Flags == 3
+        auto result = xhttp.Priority.overlay(base, xhttp.Priority.parse(b"i=?0"))
+        assert result.Urgency == 5 and result.Incremental == 0 and result.Flags == 3
+        auto query, count = xhttp.Priority.writeInto(result)
+        assert query == 1 and count == 9
+        auto short = Buffer(b"safe")
+        auto ok, size = xhttp.Priority.writeInto(result, short)
+        assert ok == 0 and size == count and short.toBytes() == b"safe"
+        auto full = Buffer(int(count))
+        assert full.resize(int(count))
+        auto written, used = xhttp.Priority.writeInto(result, full)
+        assert written == 1 and used == count and full.toBytes() == b"u=5, i=?0"
+        auto value = xhttp.Priority.parse(full.toBytes())
+        assert value.Flags == result.Flags and value.Urgency == 5 and value.Incremental == 0
+    finally
+        headers.close()
+    end
+    bool failed = false
+    try
+        auto invalid = xhttp.Priority.parse(b"u=1,")
+    catch Error
+        failed = true
+    end
+    assert failed
+    println("xhttp priority defaults, overlay, repeated lines and writer passed")
+    return 0
+end

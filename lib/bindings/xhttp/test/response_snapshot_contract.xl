@@ -1,0 +1,101 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func checkSnapshot()
+    xhttp.HttpResponseInfo info
+    info.Status = 200
+    info.Version = xhttp.XHTTP_VERSION_1_1
+    info.Redirects = 3
+    auto h = xhttp.HttpHeaders.open()
+    auto t = xhttp.HttpHeaders.open()
+    assert h.add(b"X-Test", b"first")
+    assert h.add(b"X-Test", b"second")
+    assert h.add(b"Content-Encoding", b"gzip")
+    assert h.add(b"Content-Length", b"33")
+    assert t.add(b"X-Tail", b"yes")
+    auto url = "https://example.test/file"
+    bool ok = false
+    for budget in range(64)
+        bool failed = false
+        assert failAfter(uint64(budget))
+        try
+            auto r = xhttp.HttpResponse.buffered(info, h, t, b"plain", url, "OK", 33, "gzip")
+            r.close()
+        catch Error
+            failed = true
+        finally
+            auto hit = failureTriggered()
+            clearFailure()
+            assert hit == failed
+        end
+        if not failed then
+            ok = true
+            break
+        end
+    end
+    assert ok and h.count == 4 and t.count == 1
+    bool rejected = false
+    try
+        auto invalid = xhttp.HttpResponse.buffered(info, h, t, b"", url, "OK", 12, "bad name")
+        invalid.close()
+    catch Error failure
+        rejected = failure.code == xhttp.XHTTP_RESPONSE_ERROR_ARGUMENT
+    end
+    assert rejected
+    auto stored = xhttp.HttpResponse.buffered(info, h, t, b"plain", url, "OK", 33, "gzip")
+    auto streamed = xhttp.HttpResponse.delivered(info, h, t, 500, url, "OK")
+    h.clear()
+    t.clear()
+    h.close()
+    t.close()
+    assert stored.status == 200 and stored.version == 11
+    assert stored.flags == xhttp.XHTTP_RESPONSE_DECOMPRESSED
+    assert stored.headerCount == 2 and stored.trailerCount == 1
+    assert stored.bodyBytes == 5 and stored.wireBodyBytes == 33
+    assert stored.redirects == 3 and (stored.url() ?? "") == url
+    assert (stored.originalEncoding() ?? "") == "gzip"
+    assert (stored.body() ?? b"") == b"plain"
+    assert (stored.trailer("X-Tail") ?? b"") == b"yes"
+    assert streamed.headerCount == 4 and streamed.trailerCount == 1
+    assert streamed.flags == xhttp.XHTTP_RESPONSE_STREAMED
+    assert streamed.bodyBytes == 500 and streamed.wireBodyBytes == 500
+    assert streamed.body() == null
+    auto q, size = stored.headerValueInto(1)
+    assert q == 1 and size == 6
+    auto output = Buffer(b"keep")
+    auto short, need = stored.headerValueInto(1, output)
+    assert short == 0 and need == size and output.toBytes() == b"keep"
+    assert output.resize(6)
+    auto full, used = stored.headerValueInto(1, output)
+    assert full == 1 and used == size and output.toBytes() == b"second"
+    auto absent, none = stored.headerValueInto(2, output)
+    assert absent == -1 and none == 0
+    stored.close()
+    streamed.close()
+end
+
+func checkRequest()
+    auto request = xhttp.HttpRequest.open("GET", "https://example.test/")
+    assert request.addHeader(b"X-Demo", b"hello")
+    auto index = request.headerCount - 1
+    auto ok, length = request.headerValueInto(index)
+    assert ok == 1 and length == 5
+    auto output = Buffer(b"keep")
+    auto short, need = request.headerValueInto(index, output)
+    assert short == 0 and need == length and output.toBytes() == b"keep"
+    assert output.resize(5)
+    auto full, used = request.headerValueInto(index, output)
+    assert full == 1 and used == 5
+    request.close()
+    assert output.toBytes() == b"hello"
+end
+
+func main(...) as int
+    checkSnapshot()
+    checkRequest()
+    println("xhttp response snapshots, delivery, bounded headers and allocation rollback passed")
+    return 0
+end

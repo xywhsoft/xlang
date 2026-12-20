@@ -1,0 +1,148 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func drain(xhttp.Http1ServerResponse response) as bytes
+    bytes result = b""
+    while true
+        auto step, part = response.output(7)
+        if step == xhttp.XHTTP1_SERVER_OUTPUT_DONE then break end
+        assert step == xhttp.XHTTP1_SERVER_OUTPUT_DATA
+        auto block = part ?? b""
+        assert block.length > 0 and block.length <= 7
+        result = result + block
+        response.outputConsume(c_size(block.length))
+    end
+    assert response.complete
+    return result
+end
+
+func checkField()
+    auto request = xhttp.HttpRequest.open("GET", "http://example.test/a")
+    assert request.addHeader(b"X-Trace", b"a")
+    assert request.addHeader(b"x-trace", b"b")
+    auto plan = request.prepareWithField(b"X-Trace", b"c", xhttp.XHTTP1_TARGET_CUSTOM, b"/c")
+    assert (request.header("X-Trace") ?? b"") == b"a"
+    assert plan.head() == b"GET /c HTTP/1.1\r\nHost: example.test\r\nX-Trace: c\r\n\r\n"
+    plan.close()
+    bool failed = false
+    try
+        auto broken = request.prepareWithField(b"bad name", b"value")
+        broken.close()
+    catch Error
+        failed = true
+    end
+    assert failed
+    request.close()
+end
+
+func checkPlans()
+    auto h = xhttp.HttpHeaders.open()
+    auto t = xhttp.HttpHeaders.open()
+    assert h.add(b"Content-Type", b"text/plain")
+    bytes input = b"hello"
+    c_uint version = xhttp.XHTTP_VERSION_1_1
+    c_uint keep = xhttp.XHTTP_SERVER_REQUEST_KEEP_ALIVE
+    bytes expected = b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 5\r\n\r\nhello"
+    bool completed = false
+    for budget in range(64)
+        bool failed = false
+        assert failAfter(uint64(budget))
+        try
+            auto wire = xhttp.Http1ServerResponse.encode(version, b"GET", keep, 200, b"OK", h, t, input)
+        catch Error
+            failed = true
+        finally
+            auto hit = failureTriggered()
+            clearFailure()
+            assert failed == hit
+        end
+        if not failed then
+            completed = true
+            break
+        end
+    end
+    assert completed
+    assert xhttp.Http1ServerResponse.encode(version, b"GET", keep, 200, b"OK", h, t, input) == expected
+    assert xhttp.Http1ServerResponse.encode(version, b"HEAD", keep, 200, b"OK", h, t, input) == b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 5\r\n\r\n"
+    auto body = xhttp.HttpBody.copy(input)
+    auto plan = xhttp.Http1ServerResponse.fromSource(version, b"GET", keep, 200, b"OK", h, t, body)
+    h.clear()
+    h.close()
+    t.close()
+    body.close()
+    assert drain(plan) == expected
+    plan.close()
+    auto raw = xhttp.HttpBody.copy(expected)
+    auto send = xhttp.Http1ServerResponse.wireBody(raw, true)
+    raw.close()
+    assert send.closeConnection and drain(send) == expected
+    send.close()
+end
+
+func checkLease()
+    auto body = xhttp.HttpBody.copy(b"abcde")
+    auto reader = body.open()
+    auto a = xhttp.HttpBodyChunk.allocate()
+    auto b = xhttp.HttpBodyChunk.allocate()
+    auto c = xhttp.HttpBodyChunk.allocate()
+    auto d = xhttp.HttpBodyChunk.allocate()
+    auto e = xhttp.HttpBodyChunk.allocate()
+    assert reader.nextInto(1, a) == 1
+    assert reader.nextInto(1, b) == 1
+    assert reader.nextInto(1, c) == 1
+    assert reader.nextInto(1, d) == 1
+    assert reader.nextInto(1, e) == 1
+    body.close()
+    reader.close()
+    array<xhttp.HttpBodyChunk> duplicate = [a, b, a]
+    bool rejected = false
+    try
+        auto bad = xhttp.Http1ServerResponse.takeWireChunks(duplicate)
+        bad.close()
+    catch Error
+        rejected = true
+    end
+    assert rejected and (a.copy() ?? b"") == b"a" and (b.copy() ?? b"") == b"b"
+    array<xhttp.HttpBodyChunk> slots = [a, b, c, d, e]
+    bool completed = false
+    for budget in range(32)
+        bool failed = false
+        assert failAfter(uint64(budget))
+        try
+            auto plan = xhttp.Http1ServerResponse.takeWireChunks(slots)
+            clearFailure()
+            assert drain(plan) == b"abcde"
+            plan.close()
+        catch Error
+            failed = true
+        finally
+            auto hit = failureTriggered()
+            clearFailure()
+            assert failed == hit
+        end
+        if not failed then
+            completed = true
+            break
+        end
+        assert (a.copy() ?? b"") == b"a" and (b.copy() ?? b"") == b"b"
+        assert (c.copy() ?? b"") == b"c" and (d.copy() ?? b"") == b"d" and (e.copy() ?? b"") == b"e"
+    end
+    assert completed
+    assert a.copy() == null and e.copy() == null
+    a.close()
+    b.close()
+    c.close()
+    d.close()
+    e.close()
+end
+
+func main(...) as int
+    checkField()
+    checkPlans()
+    checkLease()
+    println("xhttp request overlay, encoded replies and lease transfer rollback passed")
+    return 0
+end

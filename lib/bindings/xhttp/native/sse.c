@@ -2,6 +2,7 @@
 
 struct XL6XhttpSseParser {
     xhttpsseparser Native;
+    xhttpsseparser* Active;
     xhttpsseitem Item;
     XL6XhttpSseRead Last;
     xerror* Failure;
@@ -16,14 +17,21 @@ int xl6XhttpSseParserOpen(const xhttpsseparserconfig* config, XL6XhttpSseParser*
         xrtFree(parser);
         return -1;
     }
+    parser->Active = &parser->Native;
     *result = parser;
     return 0;
+}
+
+static void releaseActive(XL6XhttpSseParser* parser)
+{
+    if (parser->Active == &parser->Native) xrtHttpSseParserUnit(parser->Active);
+    else xrtHttpSseParserDestroy(parser->Active);
 }
 
 void xl6XhttpSseParserDrop(XL6XhttpSseParser* parser)
 {
     xrtErrorFree(parser->Failure);
-    xrtHttpSseParserUnit(&parser->Native);
+    releaseActive(parser);
     xrtFree(parser);
 }
 
@@ -48,10 +56,21 @@ static void clearRead(XL6XhttpSseParser* parser)
     }
 }
 
+bool xl6XhttpSseParserReconfigure(XL6XhttpSseParser* parser, const xhttpsseparserconfig* config)
+{
+    /* Do not discard a partial event or the last diagnostic on failure. */
+    xhttpsseparser* replacement = xrtHttpSseParserCreate(config);
+    if (!replacement) return false;
+    clearRead(parser);
+    releaseActive(parser);
+    parser->Active = replacement;
+    return true;
+}
+
 void xl6XhttpSseParserRead(XL6XhttpSseParser* parser, xbytesview input, bool end, XL6XhttpSseRead* result)
 {
     clearRead(parser);
-    parser->Last.Status = xrtHttpSseParserRead(&parser->Native, input, end, &parser->Last.Consumed,
+    parser->Last.Status = xrtHttpSseParserRead(parser->Active, input, end, &parser->Last.Consumed,
         &parser->Item, &parser->Last.Error);
     if (parser->Last.Status == XHTTP_SSE_PARSE_ERROR) parser->Failure = xrtTakeError();
     parser->Last.Kind = parser->Item.Kind;
@@ -85,27 +104,27 @@ void xl6XhttpSseParserItem(const XL6XhttpSseParser* parser, xbytesview* type, xb
 void xl6XhttpSseParserReset(XL6XhttpSseParser* parser)
 {
     clearRead(parser);
-    xrtHttpSseParserReset(&parser->Native);
+    xrtHttpSseParserReset(parser->Active);
 }
 
 void xl6XhttpSseParserReconnect(XL6XhttpSseParser* parser)
 {
     clearRead(parser);
-    xrtHttpSseParserReconnect(&parser->Native);
+    xrtHttpSseParserReconnect(parser->Active);
 }
 
 bool xl6XhttpSseParserTrim(XL6XhttpSseParser* parser)
 {
     parser->Item = (xhttpsseitem){0};
-    return xrtHttpSseParserTrim(&parser->Native);
+    return xrtHttpSseParserTrim(parser->Active);
 }
 
 xbytesview xl6XhttpSseParserLastEventId(const XL6XhttpSseParser* parser)
 {
-    return xl6XhttpSseBytes(xrtHttpSseParserLastEventId(&parser->Native));
+    return xl6XhttpSseBytes(xrtHttpSseParserLastEventId(parser->Active));
 }
 
 uint64 xl6XhttpSseParserRetry(const XL6XhttpSseParser* parser)
 {
-    return xrtHttpSseParserRetry(&parser->Native);
+    return xrtHttpSseParserRetry(parser->Active);
 }

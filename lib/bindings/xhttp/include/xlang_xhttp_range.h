@@ -130,4 +130,15 @@ static inline int xl6XhttpRangeMultipartCloseWrite(xbytesview boundary, void* ou
     return xrtHttpRangeMultipartCloseWrite(xl6XhttpBytesAsTextView(boundary), output, capacity, size);
 }
 
+static inline void xl6XhttpRangeTryLength(const xhttpbyterange* ranges, size_t count, uint64 completeLength,
+    xbytesview contentType, xbytesview boundary, bool* ok, uint64* length)
+{
+    *ok = xrtHttpBridgeRangeMultipartLength(ranges, count, completeLength, xl6XhttpBytesAsTextView(contentType),
+                                            xl6XhttpBytesAsTextView(boundary), length);
+    if (!*ok) {
+        *length = 0;
+        xrtClearError();
+    }
+}
+
 #endif

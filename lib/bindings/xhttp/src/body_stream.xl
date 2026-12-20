@@ -36,6 +36,8 @@ export extern "xhttpbodystream*" class HttpBodyStream @header("xlang_xhttp_body_
     static extern "xrtHttpBodyStreamConfigInit" @no_raise @c_output(0) func defaults() as HttpBodyStreamConfig
     static extern "xrtHttpBodyStreamConfigValid" @no_raise @c_ref(0) func configValid(HttpBodyStreamConfig config) as bool
     extern "xl6XhttpBodyStreamRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpBodyStream) func retain() as HttpBodyStream
+    extern "xl6XhttpStreamWriteTake" @no_raise func writeTake(HttpBodyBuilder builder) as c_int
+    extern "xl6XhttpStreamWriteParts" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") func writeParts(array<bytes> values, int count=-1) as c_int
     extern "xrtHttpBodyStreamWrite" @no_raise @c_bytes_view(0) func write(bytes data) as c_int
     extern "xl6XhttpBodyStreamWaitWritable" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpBodyReady) func waitWritable() as HttpBodyReady
     extern "xrtHttpBodyStreamClose" @no_raise @c_result("bool_status") func finish()

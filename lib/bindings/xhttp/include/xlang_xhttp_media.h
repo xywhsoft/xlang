@@ -7,6 +7,7 @@
 extern const XL6_ForeignViewDescriptorV1 xl6XhttpMediaTypePolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6XhttpMediaRangePolicy;
 
+int xl6XhttpResponseContentType(const xhttpresponse*, xmediatype**);
 int xl6XhttpParseMediaType(xbytesview text, xmediatype** output);
 void xl6XhttpFreeMediaType(xmediatype* type);
 int xl6XhttpAllocMediaRange(xhttpmediarange** output);

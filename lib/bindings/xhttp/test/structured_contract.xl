@@ -1,0 +1,140 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func decoded(bytes input, c_uint kind, bytes expected)
+    auto reader = xhttp.StructuredReader.open(input)
+    try
+        assert reader.item() == 1 and reader.valueType == kind
+        auto query, needed = reader.decodeInto()
+        assert query == 1 and int(needed) == expected.length
+        auto short = Buffer(b"!")
+        auto ok, more = reader.decodeInto(short)
+        assert ok == 0 and more == needed and short.toBytes() == b"!"
+        auto output = Buffer(int(needed))
+        assert output.resize(int(needed))
+        auto result, used = reader.decodeInto(output)
+        assert result == 1 and used == needed and output.toBytes() == expected
+    finally
+        reader.close()
+    end
+end
+
+func parameters()
+    auto pair = xhttp.StructuredReader.open(b"42;v=1;ok;v=-3")
+    assert pair.item() == 1 and pair.number == 42
+    auto raw = pair.parameters() ?? b""
+    pair.close()
+    auto reader = xhttp.StructuredReader.open(raw)
+    assert reader.parameterCount() == 2
+    assert reader.parameterAt(0) == 1 and reader.number == -3
+    assert reader.parameterFind(b"ok") == 1 and reader.number == 1
+    assert reader.parameterFind(b"missing") == 0 and reader.valueType == 0
+    assert reader.parameterNext() == 1 and reader.number == 1
+    assert reader.parameterNext() == 1 and (reader.key() ?? b"") == b"ok"
+    assert reader.parameterNext() == 1 and reader.number == -3
+    assert reader.parameterNext() == 0
+    reader.close()
+end
+
+func maps()
+    bytes text = b"a=1, b, a=2"
+    auto reader = xhttp.StructuredReader.open(text)
+    assert reader.dictionaryCount() == 2
+    assert reader.dictionaryAt(0) == 1 and reader.number == 2
+    assert reader.dictionaryFind(b"z") == 0
+    assert reader.dictionaryFind(b"b") == 1 and reader.number == 1
+    assert reader.mapNext() == 1 and reader.number == 2
+    bool mixed = false
+    try
+        auto state = reader.listNext()
+    catch Error
+        mixed = true
+    end
+    assert mixed and reader.kind == 0
+    reader.rewind()
+    assert reader.dictionaryNext() == 1 and reader.number == 1
+    reader.close()
+    auto headers = xhttp.HttpHeaders.open()
+    assert headers.add(b"Example", text)
+    bool failed = false
+    assert failAfter(uint64(1))
+    try
+        auto discarded = xhttp.StructuredReader.open(headers, b"Example")
+    catch Error
+        failed = failureTriggered()
+    finally
+        clearFailure()
+    end
+    assert failed
+    auto snapshot = xhttp.StructuredReader.open(headers, b"EXAMPLE")
+    assert headers.add(b"Example", b"a=4")
+    headers.close()
+    assert snapshot.dictionaryCount() == 2 and snapshot.dictionaryAt(0) == 1
+    assert snapshot.number == 2 and snapshot.dictionaryFind(b"b") == 1
+    bool mismatch = false
+    try
+        auto invalid = snapshot.parameterNext()
+    catch Error
+        mismatch = true
+    end
+    assert mismatch and snapshot.kind == 0
+    snapshot.close()
+end
+
+func lists()
+    auto headers = xhttp.HttpHeaders.open()
+    assert headers.add(b"Test", b"@12")
+    assert headers.add(b"Test", b"(tok ?1);p")
+    assert headers.add(b"Single", b"-12.34")
+    auto reader = xhttp.StructuredReader.open(headers, b"test")
+    auto single = xhttp.StructuredReader.open(headers, b"Single")
+    headers.close()
+    assert single.item() == 1 and single.number == -12340
+    single.close()
+    assert reader.listNext() == 1 and reader.valueType == xhttp.XHTTP_STRUCTURED_DATE
+    assert reader.number == 12 and reader.kind == xhttp.XHTTP_STRUCTURED_MEMBER_ITEM
+    assert reader.listNext() == 1 and reader.kind == xhttp.XHTTP_STRUCTURED_MEMBER_INNER_LIST
+    auto inner = reader.inner() ?? b""
+    assert inner == b"tok ?1" and (reader.parameters() ?? b"") == b";p"
+    assert reader.listNext() == 0
+    reader.close()
+    assert xhttp.StructuredReader.innerValid(inner)
+    auto child = xhttp.StructuredReader.open(inner)
+    assert child.innerNext() == 1 and (child.encoded() ?? b"") == b"tok"
+    assert child.innerNext() == 1 and child.number == 1 and child.innerNext() == 0
+    child.close()
+    auto raw = xhttp.StructuredReader.open(b"x, y")
+    assert raw.listNext() == 1 and raw.listNext() == 1 and raw.listNext() == 0
+    raw.close()
+end
+
+func main(...) as int
+    assert xhttp.StructuredReader.keyValid(b"item") and !xhttp.StructuredReader.keyValid(b"Item")
+    assert xhttp.StructuredReader.tokenValid(b"A/2") and !xhttp.StructuredReader.tokenValid(b"bad name")
+    assert xhttp.StructuredReader.listValid(b"(1 2), tok") and !xhttp.StructuredReader.listValid(b",")
+    assert xhttp.StructuredReader.dictionaryValid(b"a, b") and !xhttp.StructuredReader.dictionaryValid(b"a=")
+    auto bare = xhttp.StructuredReader.open(b"-1")
+    assert bare.bareNext() == 1 and bare.number == -1 and bare.bareNext() == 0
+    bare.close()
+    decoded(b"\"a\\\"b\"", xhttp.XHTTP_STRUCTURED_STRING, b"a\"b")
+    decoded(b":YWJj:", xhttp.XHTTP_STRUCTURED_BYTES, b"abc")
+    decoded(b"%\"a%22b\"", xhttp.XHTTP_STRUCTURED_DISPLAY, b"a\"b")
+    parameters()
+    lists()
+    maps()
+    bool failed = false
+    auto invalid = xhttp.StructuredReader.open(b"ok,")
+    try
+        auto n = invalid.listNext()
+    catch Error
+        failed = true
+    finally
+        invalid.close()
+    end
+    assert failed
+    println("xhttp structured fields, maps, snapshots and decoders passed")
+    return 0
+end

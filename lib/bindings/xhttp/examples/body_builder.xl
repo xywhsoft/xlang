@@ -1,0 +1,23 @@
+import xhttp
+
+// 分段组装后交给正文对象，原构建器立即可以复用。
+func main(...) as int
+    auto builder = xhttp.HttpBodyBuilder.open()
+    assert builder.reserve(128)
+    assert builder.append(b"first")
+    assert builder.append(b" batch")
+    auto first = builder.takeBody()
+    assert builder.length == 0
+    assert builder.append(b"second")
+    auto second = builder.takeBody()
+    builder.close()
+    try
+        assert (first.copyView() ?? b"") == b"first batch"
+        assert (second.copyView() ?? b"") == b"second"
+        println("two separate bodies")
+    finally
+        second.close()
+        first.close()
+    end
+    return 0
+end

@@ -1,0 +1,26 @@
+import xhttp
+
+// 同名的字段项有顺序。保留原有次序，在第二次查找时传入上次返回的偏移。
+func main(...) as int
+    array<bytes> names = [b"theme", b"lang", b"theme"]
+    array<bytes> values = [b"paper", b"zh", b"night"]
+    bytes wire = xhttp.CookieField.build(names, values)
+    assert wire == b"theme=paper; lang=zh; theme=night"
+    auto found, offset, key, value = xhttp.CookieField.find(wire, b"theme")
+    assert found == 1 and (value ?? b"") == b"paper"
+    auto again, last, name, nextValue = xhttp.CookieField.find(wire, b"theme", offset)
+    assert again == 1 and (nextValue ?? b"") == b"night"
+
+    xhttp.CookieLimits limits
+    limits.MaxPairs = 3
+    auto pairs = xhttp.CookieField.parse(wire, limits)
+    try
+        assert pairs.count == 3
+        auto middle, language = pairs.at(1)
+        assert (middle ?? b"") == b"lang" and (language ?? b"") == b"zh"
+        println("two themes and a language")
+    finally
+        pairs.close()
+    end
+    return 0
+end

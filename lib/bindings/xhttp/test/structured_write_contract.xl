@@ -1,0 +1,101 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func large(xhttp.StructuredWriter writer)
+    writer.clear()
+    int i = 0
+    while i < 8
+        assert writer.add(xhttp.XHTTP_STRUCTURED_INTEGER, int64(i))
+        i = i + 1
+    end
+    bool failed = false
+    assert failAfter(uint64(0))
+    try
+        auto added = writer.beginInner()
+    catch Error
+        failed = failureTriggered()
+    finally
+        clearFailure()
+    end
+    assert failed
+    assert writer.beginInner()
+    assert writer.add(xhttp.XHTTP_STRUCTURED_DATE, 42)
+    assert writer.parameter(b"set", xhttp.XHTTP_STRUCTURED_BOOLEAN, 1)
+    assert writer.endInner()
+    assert writer.parameter(b"v", xhttp.XHTTP_STRUCTURED_BOOLEAN, 0)
+    failed = false
+    assert failAfter(uint64(0))
+    try
+        auto code, size = writer.writeListInto()
+    catch Error
+        failed = failureTriggered()
+    finally
+        clearFailure()
+    end
+    assert failed
+    auto query, needed = writer.writeListInto()
+    assert query == 1
+    auto result = Buffer(int(needed))
+    assert result.resize(int(needed))
+    auto wrote, written = writer.writeListInto(result)
+    assert wrote == 1 and written == needed
+    assert result.toBytes() == b"0, 1, 2, 3, 4, 5, 6, 7, (@42;set);v=?0"
+    writer.clear()
+    bytes message = b"abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz"
+    assert writer.add(xhttp.XHTTP_STRUCTURED_STRING, 0, message)
+    auto measured, length = writer.writeBareInto()
+    assert measured == 1 and length == 132
+end
+
+func main(...) as int
+    auto writer = xhttp.StructuredWriter.open()
+    assert writer.add(xhttp.XHTTP_STRUCTURED_BYTES, 0, b"abc")
+    auto output = Buffer(b"123456")
+    auto ok, used = writer.writeBareInto(output)
+    assert ok == 1 and used == 6 and output.toBytes() == b":YWJj:"
+    assert writer.parameter(b"v", xhttp.XHTTP_STRUCTURED_INTEGER, 3)
+    auto short, size = writer.writeItemInto(output)
+    assert short == 0 and size == 10 and output.toBytes() == b":YWJj:"
+    assert output.resize(int(size))
+    auto full, actual = writer.writeItemInto(output)
+    assert full == 1 and actual == size and output.toBytes() == b":YWJj:;v=3"
+    writer.clear()
+    assert writer.add(xhttp.XHTTP_STRUCTURED_TOKEN, 0, b"edge")
+    assert writer.parameter(b"hit", xhttp.XHTTP_STRUCTURED_BOOLEAN, 1)
+    assert output.resize(8)
+    auto cache, cacheSize = writer.writeCacheStatusInto(output)
+    assert cache == 1 and cacheSize == 8 and output.toBytes() == b"edge;hit"
+    writer.clear()
+    assert writer.add(xhttp.XHTTP_STRUCTURED_TOKEN, 0, b"px")
+    assert writer.parameter(b"received-status", xhttp.XHTTP_STRUCTURED_INTEGER, 200)
+    assert output.resize(22)
+    auto proxy, proxySize = writer.writeProxyStatusInto(output)
+    assert proxy == 1 and proxySize == 22 and output.toBytes() == b"px;received-status=200"
+    writer.clear()
+    assert writer.beginInner()
+    bool failed = false
+    try
+        auto incomplete, count = writer.writeListInto()
+    catch Error
+        failed = true
+    end
+    assert failed
+    assert writer.endInner()
+    writer.clear()
+    assert writer.add(xhttp.XHTTP_STRUCTURED_BOOLEAN, 1, b"", b"key")
+    assert writer.add(xhttp.XHTTP_STRUCTURED_BOOLEAN, 1, b"", b"key")
+    failed = false
+    try
+        auto duplicate, count = writer.writeDictionaryInto()
+    catch Error
+        failed = true
+    end
+    assert failed
+    large(writer)
+    writer.close()
+    println("xhttp structured writers, growth, invalid states and retry passed")
+    return 0
+end

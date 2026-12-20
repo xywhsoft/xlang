@@ -32,6 +32,9 @@ end
 
 export extern "xsetcookie*" class SetCookie @header("xlang_xhttp_cookie.h") @lifetime("owned") @policy("xl6XhttpSetCookiePolicy")
     native point handle
+    static extern "xl6XhttpSetCookieBuild" @no_raise @c_ref(0) @c_bytes_view(1) @c_bytes_view(2) @c_bytes_view(3) @c_bytes_view(4) @c_array_group(5,5,3,"size_t",8) @c_array_record(5,"xcookieattribute") @c_array_span_field(5,"Name.Data","Name.Size",0,"const char*","size_t") @c_array_span_field(5,"Value.Data","Value.Size",1,"const char*","size_t") @c_array_field(5,"Flags",2,"value") @c_output_bytes(7,8,"char*","size_t","xrt",0) func build(SetCookieOptions options, bytes name, bytes value, bytes domain, bytes path, array<bytes> names, array<bytes> values, array<c_uint> flags, int count=-1) as bytes
+    static extern "xl6XhttpSetCookieWrite" @no_raise @c_ref(0) @c_bytes_view(1) @c_bytes_view(2) @c_bytes_view(3) @c_bytes_view(4) @c_array_group(5,5,3,"size_t",8) @c_array_record(5,"xcookieattribute") @c_array_span_field(5,"Name.Data","Name.Size",0,"const char*","size_t") @c_array_span_field(5,"Value.Data","Value.Size",1,"const char*","size_t") @c_array_field(5,"Flags",2,"value") @c_span(9,"void*","size_t") @c_outputs(-1,9) func writeInto(SetCookieOptions options, bytes name, bytes value, bytes domain, bytes path, array<bytes> names, array<bytes> values, array<c_uint> flags, int count=-1, Buffer? output=null) as (c_int,c_size)
+    extern "xl6XhttpAttributeNext" @no_raise @c_const(0) @c_outputs(2,3,4,5,6) @c_status(0) @c_output_view(5,"bytes") @c_output_view(6,"bytes") func attributeNext(c_size offset=0) as (c_int,c_size,c_uint,bytes?,bytes?)
     static extern "xl6XhttpSetCookieValidate" @no_raise @c_bytes_view(0) func validate(bytes text) as bool
     static extern "xl6XhttpSetCookieCountedDate" @no_raise @c_bytes_view(0) @c_output(1,1) func parseDate(bytes text) as int64
     extern "Flags" @c_field get flags() as c_uint
@@ -47,6 +50,44 @@ export extern "xsetcookie*" class SetCookie @header("xlang_xhttp_cookie.h") @lif
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
+export const c_uint XCOOKIE_ATTRIBUTE_HAS_VALUE = 1
+export const c_int XCOOKIE_ATTRIBUTE_ERROR = -1
+export const c_int XCOOKIE_ATTRIBUTE_END = 0
+export const c_int XCOOKIE_ATTRIBUTE_ITEM = 1
+
+export extern "xcookielimits" struct CookieLimits @header("xlang_xhttp_cookie.h")
+    c_size MaxPairs
+    c_size MaxName
+    c_size MaxValue
+    c_size MaxBytes
+end
+
+export extern "XL6XhttpSetCookieOptions" struct SetCookieOptions @header("xlang_xhttp_cookie.h")
+    c_uint Flags
+    int64 Expires
+    int64 MaxAge
+    c_uint SameSite
+    c_uint Priority
+end
+
+extern "xl6XhttpCookieDrop" @header("xlang_xhttp_cookie.h") @no_raise @nonblocking @c_result("local_drop") func _dropCookiePairs(CookiePairs pairs)
+extern "xl6XhttpCookieParse" @header("xlang_xhttp_cookie.h") @no_raise @c_const(0) @c_ref(1) @c_result("owned_view") @factory(2,0,_dropCookiePairs) func _parseCookie(var input, CookieLimits limits) as CookiePairs
+
+export extern "XL6XhttpCookiePairs*" class CookiePairs @header("xlang_xhttp_cookie.h") @lifetime("owned") @policy("xl6XhttpCookiePairsPolicy")
+    native point handle
+    extern "xl6XhttpCookieCount" @no_raise @c_const(0) get count() as c_size
+    extern "xl6XhttpCookieAt" @no_raise @c_const(0) @c_outputs(2,3) @c_status(0) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func at(c_size index) as (bytes?,bytes?)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
 export class CookieField
+    static func parse(bytes input, CookieLimits limits) as CookiePairs
+        return _parseCookie(input, limits)
+    end
+
+    static extern "xl6XhttpCookieValidate" @header("xlang_xhttp_cookie.h") @no_raise @c_bytes_view(0) @c_ref(1) @c_output(2,1) func validate(bytes text, CookieLimits limits) as c_size
+    static extern "xl6XhttpCookieFind" @header("xlang_xhttp_cookie.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_outputs(3,4,5,6) @c_status(0) @c_output_view(5,"bytes") @c_output_view(6,"bytes") func find(bytes text, bytes name, c_size offset=0) as (c_int,c_size,bytes?,bytes?)
+    static extern "xl6XhttpCookieBuild" @header("xlang_xhttp_cookie.h") @no_raise @c_array_group(0,0,2,"size_t",2) @c_array_record(0,"xcookiepair") @c_array_span_field(0,"Name.Data","Name.Size",0,"const char*","size_t") @c_array_span_field(0,"Value.Data","Value.Size",1,"const char*","size_t") @c_output_bytes(2,3,"char*","size_t","xrt",0) func build(array<bytes> names, array<bytes> values, int count=-1) as bytes
+    static extern "xl6XhttpCookieWrite" @header("xlang_xhttp_cookie.h") @no_raise @c_array_group(0,0,2,"size_t",2) @c_array_record(0,"xcookiepair") @c_array_span_field(0,"Name.Data","Name.Size",0,"const char*","size_t") @c_array_span_field(0,"Value.Data","Value.Size",1,"const char*","size_t") @c_span(3,"void*","size_t") @c_outputs(-1,4) func writeInto(array<bytes> names, array<bytes> values, int count=-1, Buffer? output=null) as (c_int,c_size)
     static extern "xl6XhttpCookieNext" @header("xlang_xhttp_cookie.h") @no_raise @c_bytes_view(0) @c_outputs(2,3,4,5) @c_status(0) @c_output_view(4,"bytes") @c_output_view(5,"bytes") func next(bytes text, c_size offset=0) as (c_int,c_size,bytes?,bytes?)
 end

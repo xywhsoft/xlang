@@ -21,6 +21,7 @@ export extern "xhttporigin*" class Origin @header("xlang_xhttp_origin.h") @lifet
     extern "xl6XhttpOriginHost" @no_raise @c_const(0) @c_result("bytes_view") func host() as bytes
     extern "xl6XhttpOriginAuthority" @no_raise @c_const(0) @c_result("bytes_view") func authority() as bytes
     extern "xl6XhttpOriginPortText" @no_raise @c_const(0) @c_result("bytes_view") func portText() as bytes
+    extern "xl6XhttpOriginTupleSame" @no_raise @c_const(0) @c_const(1) func sameTuple(Origin other) as bool
     extern "xl6XhttpOriginSame" @no_raise @c_const(0) @c_const(1) @c_output(2) func same(Origin other) as bool
     extern "xrtHttpBridgeOriginValueValid" @no_raise @c_const(0) func valid() as bool
     extern "xl6XhttpOriginWrite" @no_raise @c_const(0) @c_span(0,"void*","size_t") @c_output(3,1) func writeInto(Buffer? output=null) as c_size

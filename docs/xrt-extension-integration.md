@@ -151,7 +151,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-[XOAUTH2 补齐传输和回调后](#2026-12-20-xoauth2-独立传输和回调)，25 个源码包共有 631 个范例、973 个测试、165 个性能测试和 164 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
+[XHTTP 补齐消息和正文接口后](#2026-12-20-xhttp-消息和正文)，25 个源码包共有 654 个范例、987 个测试、166 个性能测试和 167 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
@@ -160,7 +160,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 1 | `xjwt` | | 候选覆盖 24 个函数。Windows 和 Linux 统一安装包通过默认选择、显式切换、独立 AOT 与下游共享模块验收。正式交付待完成 |
 | 1 | `xoauth2` | `xjwt` | 27/27 个函数、34 条语言签名和 14 个常量已核对。8 个离线范例。覆盖自定义回调、独立传输、回环与模拟微信资料。在线服务商、性能差距和正式交付待验收。[传输和回调验收记录](../dev/release-materials/provenance/xrt-xoauth2-transport-candidate-20261220.json) |
 | 1 | `xacme` | | 最新源码已纳入仓库，核对 43 个函数和 38 个常量。Windows 和 Linux 隔离重建的运行树通过默认导入、JIT、独立 AOT 和下游共享模块验收。原生静态与动态变体、成本及正式交付待验收 |
-| 2 | `xhttp` | | 双平台静态和动态候选含 605 个原生入口。覆盖 HTTP 字段、缓存语义、正文、客户端交换和认证、服务端缓冲请求和应答、URL 编码表单、multipart、Retry-After 和 SSE 封包及解析。服务端会话事件、其余消息模块、旧包退役和正式运行包验收继续推进 |
+| 2 | `xhttp` | | 719/719 个原生函数导出并可从公开语言接口静态追踪。80 个范例。覆盖结构化字段、Link、Via、Forwarded、Cookie、SSE、消息准备与正文移交等。任意来源与填充回调、完整行为、成本和旧包迁移仍待验收。[消息与正文验收记录](../dev/release-materials/provenance/xrt-xhttp-message-candidate-20261220.json) |
 | 2 | `xhttp-policy` | `xhttp` | 独立候选含 94 个原生入口，覆盖重定向、重试、Cookie Jar、字段适配、缓存保存与复用决策、验证、更新、失效、范围片段和内存缓存。缓存响应组装、语言层自定义存储回调、Digest 和 Cookie Jar 的语言层公共后缀回调待接入 |
 | 2 | `xhttp-client` | `xhttp`, `xhttp-policy` | 候选提供上游全部 87 个原生入口，其中 70 个已有完整语言映射，Worker 和两个借用传输查询另有部分映射。覆盖高层客户端、Future、重定向、连接池、HTTPS、TLS 恢复、代理、Cookie、解压、缓存、重试、SSE 会话、直接 Call 和 GET/POST/任意方法便利提交、异步请求正文及 Upgrade 后的 TCP/TLS 移交。底层流、共享 Resolver 和旧包迁移待完成 |
 | 2 | `xhttp-server` | `xhttp` | Windows 和 Linux 的动态库和静态归档包含全部 141 个上游入口。[静态资源协议处理](../dev/release-materials/provenance/xrt-xhttp-static-response-candidate-20261216.json)已支持路径、范围计划和响应字段。[离线路由索引](../dev/release-materials/provenance/xrt-xhttp-router-index-candidate-20261216.json)已支持单模板匹配、参数捕获、方法查询和冻结索引。语言候选支持单端点 HTTP/HTTPS、缓冲请求、固定正文响应、请求引用移交、关停与统计。`HttpServerRouter` 已支持注册完整请求处理函数、读取原始路径参数、冻结和启动明文服务。`startTls` 以及 `routeEvents` 的请求头决策、正文分块、完整请求和释放回调已通过 Windows 和 Linux 验收。已验证默认 404、405、OPTIONS、异常响应和回调引用释放。复用连接的回环测试中，普通缓冲路由每个请求比分发到手写 C 处理函数多 3 次分配。多端点、`HttpReply` 提交、无路由的流式接收、路由中间件及自定义回退处理仍待接入。 [HTTPS 候选回执](../dev/release-materials/provenance/xrt-xhttp-server-tls-candidate-20261206.json) · [路由验收及 WebSocket 复核](../dev/release-materials/provenance/xrt-xhttp-server-router-candidate-20261214.json) · [HTTPS 与 WSS 路由回执](../dev/release-materials/provenance/xrt-xhttp-server-router-tls-candidate-20261214.json) · [流式路由回执](../dev/release-materials/provenance/xrt-xhttp-server-stream-routes-candidate-20261214.json) |
@@ -3928,3 +3928,23 @@ Windows 681 项工具测试通过。源码专项 11 项，安装包专项及绑�
 | 自定义回调 GET | 128 | 512 | 384 |
 
 客户端构造、回调请求仍有额外分配。三项分配次数相同的操作仍须比较实际耗时和其他资源成本。
+
+## 2026-12-20 XHTTP 消息和正文
+
+新增 23 个独立范例。可从[解析结构化字典](../lib/bindings/xhttp/examples/structured_dictionary.xl)、[读取下一页链接](../lib/bindings/xhttp/examples/link_next.xl)、[组装 Cookie](../lib/bindings/xhttp/examples/cookie_pairs.xl)、[配置 SSE](../lib/bindings/xhttp/examples/sse_options.xl)和[在背压后重试移交](../lib/bindings/xhttp/examples/stream_transfer.xl)入手。字段和解析器批次保存在 `build/xrt25/http20/v5/`，正文及线路数据移交批次在 `v6/`。
+
+[验收记录](../dev/release-materials/provenance/xrt-xhttp-message-candidate-20261220.json)包含 Windows 两批 37 个源码用例与 54 个原生包用例，共 145 次 JIT 和 199 次独立 AOT。在同一份最终静态包上又用 JIT 运行 37 个新增用例。完整原生包回归单独运行 142 个用例，含 284 次 JIT、424 次独立 AOT，与上述分批用例有重叠。Linux x64 QEMU 两批分别运行 37 个源码用例、37 个原生包用例，共 148 次 JIT 和 148 次独立 AOT。每平台 14 个契约各生成静态与动态共享模块，分别调用两次并物理卸载。Windows 25 包联检通过 654 个范例编译检查，每包抽取一个用例，全部通过 JIT 和独立 AOT。
+
+[静态检查](../tools/check_xhttp_surface.py)从公开 xlang 入口沿外部函数、适配函数、回调表和清理路径追踪到 719 个公开原生函数，原生导出较前次增加 114 个。检查不证明每个分支都已执行，也不能证明所有用户自定义回调均已开放。任意来源回调和自定义流填充仍有限制。
+
+[性能对照](../lib/bindings/xhttp/bench/structured_workload.xl)在同一进程轮换手写 C 和 xlang 的执行顺序。下表列出静态和动态的 JIT、AOT 每 128 次预热调用的 XRT 分配次数，原始耗时范围保存在回执。QEMU 耗时不能直接与本机 Windows 比较。
+
+| 操作 | 手写 C | xlang | 差额 |
+| --- | ---: | ---: | ---: |
+| Priority | 0 | 0 | 0 |
+| 创建字典读取器 | 0 | 384 | 384 |
+| 复用字典读取器 | 0 | 0 | 0 |
+| 写出字典 | 0 | 0 | 0 |
+| 代理别名数组 | 0 | 128 | 128 |
+
+表格使用本批次锁定的编译器。字典资源创建与别名数组仍有额外分配，其他操作仍需核对耗时。未完成零开销验收或正式运行包安装。

@@ -1,0 +1,24 @@
+import xhttp
+
+// 探测一个地址的实际端口。合法的相对地址也可能没有可用端口。
+func main(...) as int
+    string target = "https://example.test/docs"
+    assert xhttp.Url.valid(target)
+    auto url = xhttp.Url.parse(target)
+    try
+        auto known, port = url.tryPort()
+        assert known and port == 443
+        auto origin = xhttp.Origin.fromUrl(url)
+        auto expected = xhttp.Origin.parse(b"https://example.test:443")
+        try
+            assert origin.sameTuple(expected)
+            println("same origin on port 443")
+        finally
+            expected.close()
+            origin.close()
+        end
+    finally
+        url.close()
+    end
+    return 0
+end

@@ -1,0 +1,23 @@
+import xhttp
+
+// HTTP 内容摘要使用实际传输的字节。先测量输出，再把字段交给独立读取器。
+func main(...) as int
+    bytes body = b"xlang"
+    auto query, length = xhttp.ContentDigest.sha256Into(body)
+    assert query == 1
+    auto wire = Buffer(int(length))
+    assert wire.resize(int(length))
+    auto ok, used = xhttp.ContentDigest.sha256Into(body, wire)
+    assert ok == 1 and used == length
+    auto reader = xhttp.StructuredReader.open(wire.toBytes())
+    try
+        assert reader.digestNext() == 1
+        assert (reader.key() ?? b"") == b"sha-256"
+        assert reader.verifySha2(body) == xhttp.XHTTP_DIGEST_MATCH_OK
+        assert reader.verifySha2(b"xlang!") == xhttp.XHTTP_DIGEST_MATCH_MISMATCH
+        println("content digest verified")
+    finally
+        reader.close()
+    end
+    return 0
+end

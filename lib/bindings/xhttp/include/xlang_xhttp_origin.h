@@ -52,4 +52,11 @@ static inline int xl6XhttpOriginBuild(const xhttporigin* origin, char** output, 
     return *output != NULL ? 0 : -1;
 }
 
+static inline bool xl6XhttpOriginTupleSame(const xhttporigin* left, const xhttporigin* right)
+{
+    /* Owned origins were validated on construction. Opaque null has no tuple. */
+    return !((left->Flags | right->Flags) & XHTTP_ORIGIN_NULL) &&
+           xrtHttpBridgeOriginTupleSame(left, right);
+}
+
 #endif

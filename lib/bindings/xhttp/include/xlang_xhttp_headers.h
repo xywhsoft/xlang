@@ -55,4 +55,13 @@ int xl6XhttpHeaderNth(const xhttpheaders*, xstrview, size_t, int*, xbytesview*, 
 int xl6XhttpHeaderUnique(const xhttpheaders*, xstrview, int*, xbytesview*, xbytesview*);
 xbytesview xl6XhttpHeaderFirstValue(const xhttpheaders*, xstrview);
 
+typedef struct XL6XhttpHeaderValues XL6XhttpHeaderValues;
+extern const XL6_ForeignViewDescriptorV1 xl6XhttpHeaderValuesPolicy;
+int xl6XhttpGetAll(const xhttpheaders*, xstrview, size_t, XL6XhttpHeaderValues**);
+int xl6XhttpGetAllValues(const xhttpheaders*, xstrview, XL6XhttpHeaderValues**);
+void xl6XhttpValuesDrop(XL6XhttpHeaderValues*);
+size_t xl6XhttpValuesCount(const XL6XhttpHeaderValues*);
+size_t xl6XhttpValuesTotal(const XL6XhttpHeaderValues*);
+xbytesview xl6XhttpValuesAt(const XL6XhttpHeaderValues*, size_t);
+
 #endif

@@ -1,0 +1,23 @@
+import xhttp
+
+// 按元素构建字段。写入器负责扩展参数的引号、转义和元素间的逗号。
+func main(...) as int
+    auto writer = xhttp.HeaderListWriter.open()
+    try
+        assert writer.addLink(b"/guide", b"help")
+        assert writer.parameter(b"title", b"Start here", 3)
+        assert writer.addLink(b"/next", b"next")
+        assert writer.build() == b"</guide>; rel=help; title=\"Start here\", </next>; rel=next"
+        writer.clear()
+        assert writer.addForwarded(b"192.0.2.43", b"_edge", b"", b"https")
+        assert writer.extension(b"trace", b"a,b")
+        assert writer.build() == b"for=192.0.2.43;by=_edge;proto=https;trace=\"a,b\""
+        writer.clear()
+        assert writer.addVia(b"1.1", b"gateway", b"HTTP", b"8080", b"test")
+        assert writer.build() == b"HTTP/1.1 gateway:8080 (test)"
+        println("Link, Forwarded and Via written")
+    finally
+        writer.close()
+    end
+    return 0
+end

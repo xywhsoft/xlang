@@ -93,6 +93,32 @@ static xstrview copyPart(char** cursor, xstrview view)
     return (xstrview){start, view.Size};
 }
 
+/* The upstream fields borrow response storage. Copy all three spans into
+ * one owner before returning to language code that may close the response. */
+int xl6XhttpResponseContentType(const xhttpresponse* response, xmediatype** output)
+{
+    xmediatype parsed;
+    *output = NULL;
+    xhttpnext result = xrtHttpResponseContentType(response, &parsed);
+    if (result == XHTTP_NEXT_END) return 0;
+    if (result != XHTTP_NEXT_ITEM) return -1;
+    size_t capacity = SIZE_MAX - sizeof(XL6XhttpMediaType);
+    if (parsed.Type.Size > capacity || parsed.Subtype.Size > capacity - parsed.Type.Size ||
+        parsed.Parameters.Size > capacity - parsed.Type.Size - parsed.Subtype.Size) {
+        xrtSetErrorKind(XERR_RANGE);
+        return -1;
+    }
+    size_t size = parsed.Type.Size + parsed.Subtype.Size + parsed.Parameters.Size;
+    XL6XhttpMediaType* owner = xrtMalloc(sizeof(*owner) + size);
+    if (!owner) return -1;
+    char* cursor = owner->storage;
+    owner->native.Type = copyPart(&cursor, parsed.Type);
+    owner->native.Subtype = copyPart(&cursor, parsed.Subtype);
+    owner->native.Parameters = copyPart(&cursor, parsed.Parameters);
+    *output = &owner->native;
+    return 0;
+}
+
 static int publishRange(XL6XhttpMediaRange* owner, xhttpnext result, xhttpmediarange parsed)
 {
     if (result != XHTTP_NEXT_ITEM) {

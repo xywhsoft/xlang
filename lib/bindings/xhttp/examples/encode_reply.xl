@@ -1,0 +1,17 @@
+import xhttp
+
+// 直接把短正文编码成 HTTP/1.1 响应。按消息字节数生成 Content-Length。
+func main(...) as int
+    auto h = xhttp.HttpHeaders.open()
+    auto t = xhttp.HttpHeaders.open()
+    try
+        assert h.add(b"Content-Type", b"text/plain")
+        auto wire = xhttp.Http1ServerResponse.encode(xhttp.XHTTP_VERSION_1_1, b"GET", xhttp.XHTTP_SERVER_REQUEST_KEEP_ALIVE, 200, b"OK", h, t, b"hello")
+        assert wire == b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 5\r\n\r\nhello"
+        println("encoded five body bytes")
+    finally
+        t.close()
+        h.close()
+    end
+    return 0
+end

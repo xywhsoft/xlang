@@ -1,0 +1,32 @@
+import xhttp
+
+// 生成一个带自定义属性的偏好设置，在接收端逐项读取原始属性。
+func main(...) as int
+    xhttp.SetCookieOptions options
+    options.Flags = xhttp.XSET_COOKIE_HAS_PATH | xhttp.XSET_COOKIE_SECURE | xhttp.XSET_COOKIE_HAS_SAME_SITE
+    options.SameSite = xhttp.XCOOKIE_SAME_SITE_LAX
+    array<bytes> keys = [b"Display"]
+    array<bytes> values = [b"compact"]
+    array<c_uint> flags = [xhttp.XCOOKIE_ATTRIBUTE_HAS_VALUE]
+    bytes line = xhttp.SetCookie.build(options, b"theme", b"night", b"", b"/", keys, values, flags)
+    auto cookie = xhttp.parseSetCookie(line)
+    try
+        assert cookie.flags == options.Flags and cookie.sameSite == options.SameSite
+        c_size cursor = 0
+        bool seen = false
+        while true
+            auto status, next, bits, key, value = cookie.attributeNext(cursor)
+            if status == 0 then break end
+            cursor = next
+            if (key ?? b"") == b"Display" then
+                assert bits == 1 and (value ?? b"") == b"compact"
+                seen = true
+            end
+        end
+        assert seen
+        println("preference with Display attribute")
+    finally
+        cookie.close()
+    end
+    return 0
+end

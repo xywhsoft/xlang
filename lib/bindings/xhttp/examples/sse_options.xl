@@ -1,0 +1,20 @@
+import xhttp
+
+// 更换事件源前调整重试时间。配置成功后，旧事件和上次连接的 ID 一并清除。
+func main(...) as int
+    auto parser = xhttp.SseParser.open()
+    try
+        assert parser.read(b"id: 4\ndata: first\n\n").Kind == xhttp.XHTTP_SSE_ITEM_EVENT
+        auto options = xhttp.SseParser.defaults()
+        options.Retry = 5500
+        parser.reconfigure(options)
+        assert parser.retry == 5500
+        assert parser.read(b"data: second\n\n").Kind == xhttp.XHTTP_SSE_ITEM_EVENT
+        auto event, payload, id, note, wait = parser.item()
+        assert (payload ?? b"") == b"second" and (id ?? b"") == b""
+        println("new stream with retry 5500")
+    finally
+        parser.close()
+    end
+    return 0
+end

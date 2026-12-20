@@ -1,0 +1,24 @@
+import xhttp
+
+// 解析重复的 Forwarded 行。这里只观察报文中的声明。
+func main(...) as int
+    auto headers = xhttp.HttpHeaders.open()
+    assert headers.add(b"Forwarded", b"for=192.0.2.43;proto=https")
+    assert headers.add(b"Forwarded", b"by=_edge;host=example.test")
+    auto hops = xhttp.ForwardedReader.open(headers)
+    headers.close()
+    try
+        assert hops.count == 2
+        assert hops.next() == 1 and hops.pairCount == 2
+        auto state, flags, name, value = hops.standard(xhttp.XHTTP_FORWARDED_HAS_PROTO)
+        assert state == 1 and (value ?? b"") == b"https"
+        assert hops.next() == 1
+        auto more, attr, field, by = hops.pairNext()
+        assert more == 1 and (field ?? b"") == b"by" and (by ?? b"") == b"_edge"
+        assert hops.next() == 0
+        println("two forwarded hops")
+    finally
+        hops.close()
+    end
+    return 0
+end
