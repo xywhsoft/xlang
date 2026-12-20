@@ -7,13 +7,13 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'build/ext15/joint19win11/extlibs').Path
+$packages = (Resolve-Path 'build/ext15/joint19win12/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
 ```
 
-程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 11 个库的 113 个离线范例。
+程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 11 个库的 114 个离线范例。
 
 ```powershell
 python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-offline --jobs 2 --timeout 1200
@@ -52,11 +52,12 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-o
 | YAML 2.19.0 | [路由评审](../lib/bindings/yaml/examples/route_owners.xl) | 只给内存中的路由附加负责团队，确认写出的 YAML 未发生变化。 |
 | YAML 2.19.0 | [迁移配置](../lib/bindings/yaml/examples/migrate_config.xl) | 将端口字段改名并检查顺序，输出 /http/listenPort 8080。 |
 | YAML 2.19.0 | [请求头核对](../lib/bindings/yaml/examples/check_headers.xl) | 忽略两项请求头配置的大小写和键顺序，检出连接策略变化，输出 Connection changed to close。 |
-| MongoDB 2.14.0 | [分批读取 BSON](../lib/bindings/mongodb/examples/bson_batches.xl) | 在内存里把五条记录分成三批。 |
-| MongoDB 2.14.0 | [入库单汇总](../lib/bindings/mongodb/examples/receiving.xl) | 逐份读取 Extended JSON，输出 `3 receipts, 20 units`。 |
-| MongoDB 2.14.0 | [一周库存预测](../lib/bindings/mongodb/examples/demand_vector.xl) | 用浮点和压缩位向量查得一周内有 3 个缺货日。 |
+| MongoDB 2.15.0 | [分批读取 BSON](../lib/bindings/mongodb/examples/bson_batches.xl) | 在内存里把五条记录分成三批。 |
+| MongoDB 2.15.0 | [入库单汇总](../lib/bindings/mongodb/examples/receiving.xl) | 逐份读取 Extended JSON，输出 `3 receipts, 20 units`。 |
+| MongoDB 2.15.0 | [一周库存预测](../lib/bindings/mongodb/examples/demand_vector.xl) | 用浮点和压缩位向量查得一周内有 3 个缺货日。 |
+| MongoDB 2.15.0 | [订单余额](../lib/bindings/mongodb/examples/order_balance.xl) | 从嵌套 BSON 读取商品代码与数量，输出 R-17 remaining 8。 |
 | RabbitMQ 2.15.0 | [统计重试帧](../lib/bindings/rabbitmq/examples/header_batch.xl) | 逐帧解析本地输入，报告两个需要重试的路由及字节位置。 |
-| PostgreSQL 2.13.0 | [构造查询结果](../lib/bindings/postgresql/examples/result_construction.xl) | 本地构造结果集并核对字段和行数据，无需连接服务器。 |
+| PostgreSQL 2.14.0 | [构造查询结果](../lib/bindings/postgresql/examples/result_construction.xl) | 本地构造结果集并核对字段和行数据，无需连接服务器。 |
 
 上表选取了常用入口。批量运行还包括其他离线范例，完整清单见[检查工具](../tools/check_extlib_examples.py)中的 `OFFLINE`。较早版本的候选目录只运行其中存在的范例。
 
@@ -70,7 +71,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-o
 | Jieba | 8 | 分词、词典审核、索引、检索跟踪和高亮 |
 | ImGui | 7 | 纯 CPU 界面帧、控件、尺寸约束、文本输入、本地剪贴板和商品目录 |
 | RabbitMQ | 3 | 离线发布记录和帧组装 |
-| MongoDB | 4 | BSON 编解码、向量、分批读取和连续 JSON 对象 |
+| MongoDB | 5 | BSON 编解码、嵌套字段、向量、分批读取和连续 JSON 对象 |
 | PostgreSQL | 2 | 结果构造和线程锁 |
 | libusb | 1 | 内置字符串描述符 |
 
@@ -88,14 +89,16 @@ python "$packages/rabbitmq/test/update_peer.py" worker $xl run "$packages/rabbit
 
 | 库与版本 | 范例 | 前提和行为 |
 | --- | --- | --- |
-| MongoDB 2.14.0 | [低库存清单](../lib/bindings/mongodb/examples/stock_audit.xl) | 配置 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB`。按 majority 读取 inventory 中 quantity 小于 5 的记录，显示总数和前十项。 |
+| MongoDB 2.15.0 | [低库存清单](../lib/bindings/mongodb/examples/stock_audit.xl) | 配置 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB`。按 majority 读取 inventory 中 quantity 小于 5 的记录，显示总数和前十项。 |
 | MySQL 2.9.0 | [整批到货](../lib/bindings/mysql/examples/bulk_stock.xl) | 配置 `XLANG_MYSQL_HOST`、`XLANG_MYSQL_PORT`、`XLANG_MYSQL_USER`、`XLANG_MYSQL_PASSWORD`，可选 `XLANG_MYSQL_SOCKET`。需在 mysql 库建 InnoDB 临时表的权限。写入前探测批量能力，失败时不重复导入。 |
-| PostgreSQL 2.13.0 | [整单预留](../lib/bindings/postgresql/examples/transactions.xl) | 设置 `XLANG_PG_CONNINFO`，需可创建临时表。第二单缺货时验证前一项的扣减也已撤销。 |
+| PostgreSQL 2.14.0 | [整单预留](../lib/bindings/postgresql/examples/transactions.xl) | 设置 `XLANG_PG_CONNINFO`，需可创建临时表。第二单缺货时验证前一项的扣减也已撤销。 |
+| PostgreSQL 2.14.0 | [收货汇总](../lib/bindings/postgresql/examples/receipts_csv.xl) | 设置 XLANG_PG_CONNINFO，需可创建临时表。用 COPY 导入分段 CSV 并导出汇总，核对两种商品共 11 件。 |
 | RabbitMQ 2.15.0 | [队列健康检查](../lib/bindings/rabbitmq/examples/queue_health.xl) | 连接回环地址，配置 `XLANG_RABBIT_PORT`、`XLANG_RABBIT_USER` 和 `XLANG_RABBIT_PASSWORD`。指定 `XLANG_RABBIT_HEALTH_QUEUE` 时只在单独通道被动查询。留空时创建并删除临时队列。 |
 | ImGui 2.9.0 | [调色板](../lib/bindings/imgui/examples/palette.xl) | 需要 GLFW 和 OpenGL 3.3。默认核对三种布局和背景像素，设置 `XLANG_IMGUI_DEMO=1` 后可拖动右下角改变列数，单击颜色切换背景。 |
 | ImGui 2.9.0 | [分区发货](../lib/bindings/imgui/examples/dispatch.xl) | 需要 GLFW 和 OpenGL 3.3。默认验证三个画面的数量限制和背景像素。设置 `XLANG_IMGUI_DEMO=1` 可手动选择分区。 |
 | ImGui 2.9.0 | [拣货班次](../lib/bindings/imgui/examples/dispatch_board.xl) | 需要 GLFW 和 OpenGL 3.3。设置 XLANG_IMGUI_DEMO=1 后将包裹拖至目标班次，悬停时预览，松开后确认分配。默认检查隐藏窗口的渲染。 |
-| GLAD 2.5.0 | [纹理预算](../lib/bindings/glad/examples/texture_budget.xl) | 需要可创建 OpenGL 上下文的桌面。在隐藏窗口中比较两种纹理，设 `XLANG_GLAD_REPORT=1` 输出驱动选择的存储字节数。 |
+| GLAD 2.6.0 | [纹理预算](../lib/bindings/glad/examples/texture_budget.xl) | 需要可创建 OpenGL 上下文的桌面。在隐藏窗口中比较两种纹理，设 `XLANG_GLAD_REPORT=1` 输出驱动选择的存储字节数。 |
+| GLAD 2.6.0 | [货架占用图](../lib/bindings/glad/examples/shelf_map.xl) | 在工作线程生成图像，在创建窗口的线程上传纹理。需要支持 OpenGL 的桌面，核对 256 格中有 136 格已占用。 |
 | Sciter 2.23.0 | [订单图标集](../lib/bindings/sciter/examples/icon_catalog.xl) | 设置 `XLANG_SCITER_ENGINES` 为包内 `sciter/resources` 的绝对路径。可用 `XLANG_SCITER_ICONS` 指定新的 PNG 输出文件。 |
 | 独立 WebView 2.9.0 | [交接班](../lib/bindings/webview/examples/shift_handover.xl) | 需要配套浏览器后端。在同一页面重新绑定处理函数，完成后自动退出并报告第 17 批共 84 件。 |
 | 独立 WebView 2.9.0 | [拣货单](../lib/bindings/webview/examples/pick_list.xl) | 使用系统浏览器后端，核对两条逆序回复。笔已预留 3 支，笔记本缺 2 本。 |
