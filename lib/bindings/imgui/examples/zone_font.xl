@@ -1,0 +1,32 @@
+import imgui
+
+// Check that the label font covers every zone before using it for the shelf.
+func main(...)
+    auto ctx = imgui.Context()
+    try
+        ctx.loadTrustedFont("zone", file.readBytes(env.get("XLANG_IMGUI_FONT") ?? ""), 28)
+        string covered = ""
+        string missing = ""
+        int code = 65
+        for zone in ["A", "B", "C", "D"]
+            if ctx.fontHasGlyph("zone", code) then
+                covered += " " + zone
+            else
+                missing += " " + zone
+            end
+            code += 1
+        end
+        ctx.newFrame(480, 240)
+        ctx.beginWindow("Shelf label", 360, 150)
+        ctx.text("Available zones")
+        ctx.withNamedFont("zone", func()
+            ctx.text(covered)
+        end)
+        if missing != "" then ctx.text("Use standard label for" + missing) end
+        ctx.endWindow()
+        assert ctx.render().vertices > 0
+        println("Zone font covers" + covered + ", missing" + missing)
+    finally
+        ctx.close()
+    end
+end

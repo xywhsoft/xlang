@@ -1,0 +1,49 @@
+import imgui
+
+func prepare(imgui.Context ctx, int pixels)
+    auto data = file.readBytes(env.get("XLANG_IMGUI_FONT") ?? "")
+    ctx.loadTrustedFont("label", data, pixels)
+end
+
+func main(...)
+    auto left = imgui.Context()
+    auto right = imgui.Context()
+    try
+        prepare(left, 20)
+        prepare(right, 32)
+        left.prepareFont(26)
+        assert left.fontHasGlyph("label", 65)
+        assert left.fontHasGlyph("label", 66)
+        assert left.fontHasGlyph("label", 67)
+        assert not left.fontHasGlyph("label", 68)
+        assert not right.fontHasGlyph("label", 20013)
+        for frame in range(3)
+            left.newFrame(640, 420)
+            left.beginWindow("Aisles", 450, 320)
+            right.newFrame(640, 420)
+            right.beginWindow("Pickup", 450, 320)
+            left.withNamedFont("label", func()
+                assert left.measureText("A").y == 20
+                assert left.measureText("B").x > left.measureText("A").x
+                left.text("ABC")
+                left.withFont(26, func()
+                    assert imgui.ImGui_GetFontSize() == 26
+                end)
+                assert imgui.ImGui_GetFontSize() == 20
+                right.withNamedFont("label", func()
+                    assert right.measureText("ABC").y == 32
+                    right.text("ABC")
+                end)
+            end)
+            assert imgui.ImGui_GetFontSize() == 13
+            right.endWindow()
+            assert right.render().vertices > 0
+            left.endWindow()
+            assert left.render().vertices > 0
+        end
+    finally
+        left.close()
+        right.close()
+    end
+    println("ImGui font bytes and coverage ok")
+end

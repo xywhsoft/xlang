@@ -1,0 +1,82 @@
+import imgui
+
+func invalid(imgui.FontAction action)
+    bool caught = false
+    try
+        action()
+    catch ValueError error
+        caught = true
+    end
+    assert caught
+end
+
+func blocked(imgui.FontAction action)
+    bool caught = false
+    try
+        action()
+    catch RuntimeError error
+        caught = true
+    end
+    assert caught
+end
+
+func main(...)
+    auto ctx = imgui.Context()
+    auto data = file.readBytes(env.get("XLANG_IMGUI_FONT") ?? "")
+    try
+        invalid(func()
+            ctx.loadTrustedFont("tag", b"", 24)
+        end)
+        invalid(func()
+            ctx.loadTrustedFont("tag", string.bytes(string.repeat("x", 512)), 24)
+        end)
+        invalid(func()
+            auto shortData = string.bytes("OTTO\0\x01\0\0\0\0\0\0head" + string.repeat("x", 128))
+            ctx.loadTrustedFont("tag", shortData, 24)
+        end)
+        for pixels in [7, 65, 4294967320]
+            invalid(func()
+                ctx.loadTrustedFont("tag", data, pixels)
+            end)
+        end
+        for name in ["", "bad\0name"]
+            invalid(func()
+                ctx.loadTrustedFont(name, data, 24)
+            end)
+        end
+        ctx.loadTrustedFont("tag", data, 24)
+        invalid(func()
+            ctx.loadTrustedFont("tag", data, 24)
+        end)
+        for code in [-1, 55296, 57343, 65536, 4294967361]
+            invalid(func()
+                ctx.fontHasGlyph("tag", code)
+            end)
+        end
+        blocked(func()
+            ctx.fontHasGlyph("other", 65)
+        end)
+        ctx.newFrame(420, 320)
+        ctx.beginWindow("Labels", 280, 210)
+        blocked(func()
+            ctx.loadTrustedFont("other", data, 24)
+        end)
+        blocked(func()
+            ctx.removeFont("tag")
+        end)
+        invalid(func()
+            ctx.withNamedFont("tag", func()
+                throw ValueError "Abort label"
+            end)
+        end)
+        assert imgui.ImGui_GetFontSize() == 13
+        ctx.cancelFrame()
+        assert ctx.removeFont("tag")
+    finally
+        ctx.close()
+    end
+    blocked(func()
+        ctx.loadTrustedFont("tag", data, 24)
+    end)
+    println("ImGui font input checks ok")
+end

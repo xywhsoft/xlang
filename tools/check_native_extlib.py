@@ -333,6 +333,13 @@ def main():
                           'test/font_lifetime.xl': 'ImGui font scope lifetime ok',
                           'test/font_remove.xl': 'ImGui font removal and rebuild ok',
                           'examples/price_fit.xl': 'Price label $1,249.95 at 26 px'})
+        if 'test/font_data.xl' in metadata['coverage']['tests']:
+            cases.update({'test/font_data.xl': 'ImGui font bytes and coverage ok',
+                          'test/font_data_errors.xl': 'ImGui font input checks ok',
+                          'test/font_data_remove.xl': 'ImGui font data removal ok',
+                          'examples/zone_font.xl': 'Zone font covers A B C, missing D'})
+        if 'test/desktop_font_data.xl' in metadata['coverage']['tests']:
+            cases['test/desktop_font_data.xl'] = 'ImGui desktop custom glyph pixels ok'
         if 'test/desktop_fonts.xl' in metadata['coverage']['tests']:
             cases['test/desktop_fonts.xl'] = 'ImGui desktop font pixels ok'
         if 'test/desktop_clip.xl' in metadata['coverage']['tests']:
@@ -1133,6 +1140,8 @@ def main():
             cases['examples/languages.xl'] = '1033: Sensor\n2052: 传感器'
     jieba_fixture = package / 'test' / 'extra-user-dict.utf8'
     test_fixtures = [jieba_fixture] if args.name == 'jieba' and jieba_fixture.is_file() else []
+    if args.name == 'imgui' and 'test/font_data.xl' in cases:
+        test_fixtures.append(package / 'test/fixtures/metrics_fixture.ttf')
     if args.name == 'jieba' and 'test/dictionary.xl' in cases:
         test_fixtures.extend(package / 'test' / name for name in ('dictionary_native.cpp', 'bad-dict.utf8'))
         if 'test/input_errors.xl' in cases:
@@ -1321,6 +1330,8 @@ def main():
         environ['XLANG_MYSQL_REQUIRE_BATCH'] = '1'
     if args.name == 'imgui':
         environ.pop('XLANG_IMGUI_DEMO', None)
+        if 'test/font_data.xl' in cases:
+            environ['XLANG_IMGUI_FONT'] = str(package / 'test/fixtures/metrics_fixture.ttf')
     if args.name == 'glad':
         environ.pop('XLANG_GLAD_REPORT', None)
     environ.pop('XLANG_KV_PREPARE_READY', None)

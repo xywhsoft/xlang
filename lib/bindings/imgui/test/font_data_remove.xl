@@ -1,0 +1,47 @@
+import imgui
+
+class Capture
+    imgui.ImFont? font
+end
+
+func main(...)
+    auto ctx = imgui.Context()
+    auto data = file.readBytes(env.get("XLANG_IMGUI_FONT") ?? "")
+    try
+        ctx.loadTrustedFont("tag", data, 18)
+        ctx.loadTrustedFont("backup", data, 24)
+        auto saved = Capture()
+        ctx.newFrame(420, 320)
+        ctx.beginWindow("Labels", 280, 210)
+        ctx.withNamedFont("tag", func()
+            saved.font = imgui.ImGui_GetFont()
+        end)
+        ctx.endWindow()
+        ctx.render()
+        imgui.ImFontAtlas_RemoveFont(ctx.io().Fonts, saved.font)
+        bool gone = false
+        try
+            ctx.fontHasGlyph("tag", 65)
+        catch RuntimeError error
+            gone = true
+        end
+        assert gone and not ctx.removeFont("tag")
+        assert ctx.fontHasGlyph("backup", 65)
+        for size in [24, 30, 18]
+            ctx.loadTrustedFont("tag", data, size)
+            ctx.newFrame(420, 320)
+            ctx.beginWindow("Labels", 280, 210)
+            ctx.withNamedFont("tag", func()
+                assert ctx.measureText("AB").y == size
+                ctx.text("AB")
+            end)
+            ctx.endWindow()
+            assert ctx.render().vertices > 0
+            assert ctx.removeFont("tag") and not ctx.removeFont("tag")
+            assert ctx.fontHasGlyph("backup", 66)
+        end
+    finally
+        ctx.close()
+    end
+    println("ImGui font data removal ok")
+end

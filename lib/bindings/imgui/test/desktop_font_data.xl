@@ -1,0 +1,46 @@
+import imgui
+
+// Read an external A over black at two sizes, including a dynamic atlas update.
+func glyphHeight(imgui.Context ctx, int pixels) as int
+    ctx.loadTrustedFont("zone", file.readBytes(env.get("XLANG_IMGUI_FONT") ?? ""), pixels)
+    assert ctx.desktopFrame()
+    ctx.beginWindow("Back buffer", 200, 130)
+    ctx.withNamedFont("zone", func()
+        auto fg = imgui.ImGui_GetForegroundDrawList()
+        auto white = imgui.ImGui_ColorConvertFloat4ToU32(imgui.vec4(1, 1, 1, 1))
+        auto black = imgui.ImGui_ColorConvertFloat4ToU32(imgui.vec4(0, 0, 0, 1))
+        imgui.ImDrawList_AddRectFilled(fg, imgui.vec2(0, 0), imgui.vec2(80, 80), black)
+        imgui.ImDrawList_AddText(fg, imgui.vec2(10, 10), white, "A")
+    end)
+    ctx.endWindow()
+    ctx.drawDesktop(0, 0, 0)
+    auto frame = ctx.drawSnapshot()
+    int height = 0
+    for y in range(pixels)
+        for x in range(pixels)
+            int sx = int((10.5 + x) * frame.scaleX)
+            int sy = int((10.5 + y) * frame.scaleY)
+            if ctx.desktopPixel(sx, sy) > 8421504 then
+                height += 1
+                break
+            end
+        end
+    end
+    ctx.presentDesktop()
+    assert ctx.removeFont("zone")
+    return height
+end
+
+func main(...)
+    auto ctx = imgui.Context()
+    try
+        ctx.openDesktop(320, 200, "Font atlas", false)
+        int small = glyphHeight(ctx, 20)
+        int large = glyphHeight(ctx, 36)
+        assert small >= 5 and large >= small + 4
+        assert glyphHeight(ctx, 20) == small
+    finally
+        ctx.close()
+    end
+    println("ImGui desktop custom glyph pixels ok")
+end

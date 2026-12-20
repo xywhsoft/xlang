@@ -58,6 +58,7 @@ OFFLINE = {
         'product_picker': 'Lighting-10042',
         'label_clip': 'Label clip 320x90 at 24,40',
         'price_fit': 'Price label $1,249.95 at 26 px',
+        'zone_font': 'Zone font covers A B C, missing D',
         'shipping_labels': '3 orders, 6 labels',
         'controller_monitor': 'Steering 50%, throttle 75%',
         'widgets': 'ImGui widgets ok',
@@ -225,6 +226,8 @@ def offline_cases(root, selected=None):
 
 
 def fixtures(folder, stem):
+    if folder.name == 'imgui' and stem == 'zone_font':
+        yield 'IMGUI_FONT', folder / 'test/fixtures/metrics_fixture.ttf'
     if folder.name == 'jieba':
         yield 'JIEBA_DICT', folder / 'resources'
         if stem == 'ticket_keywords':

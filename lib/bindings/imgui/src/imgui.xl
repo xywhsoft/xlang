@@ -22,6 +22,20 @@ extern "xl_imgui_edit_color" @header("imgui_widgets.h") @no_raise func _editColo
 export typedef FontAction = func()
 extern "xl_imgui_prepare_font" @no_raise func _prepareFont(c_int pixels) as c_uint
 extern "xl_imgui_find_font" @no_raise func _findFont(c_uint id, c_int pixels) as point
+extern "xl_imgui_load_font" @no_raise @c_span(0,"const char*","size_t") func _loadFont(bytes data, c_int pixels) as c_uint
+
+class NamedFont
+    string name
+    c_uint id
+    int pixels
+
+    func checked() as point
+        point handle = _findFont(self.id, c_int(self.pixels))
+        if handle == null then throw RuntimeError "ImGui font was removed" end
+        return handle
+    end
+end
+
 export typedef ClipboardAction = func()
 extern "xl_imgui_clipboard_push" @no_raise func _clipboardPush(string initial) as point
 extern "xl_imgui_clipboard_result" @no_raise @c_result("cstring") func _clipboardResult(point scope) as string?
@@ -366,12 +380,14 @@ export class Context
     private int clipboardDepth
     private int fontDepth
     private array<c_uint> fontIds
+    private array<NamedFont> namedFonts
 
     // Optional desktop backend
 
     create()
         self.draw = null
         self.fontIds = []
+        self.namedFonts = []
         self.handle = _create()
         if self.handle == null then throw RuntimeError "Unable to create ImGui context" end
     end
@@ -433,10 +449,86 @@ export class Context
         self.draw = null
     end
 
+    private func namedSlot(string name) as int
+        if cstring(name) == "" then throw ValueError "Expected an ImGui font name" end
+        for i in range(self.namedFonts.length)
+            if self.namedFonts[i].name == name then return i end
+        end
+        return -1
+    end
+
+    private func namedFont(string name) as NamedFont
+        int i = self.namedSlot(name)
+        if i < 0 then throw RuntimeError "Unknown ImGui font" end
+        return self.namedFonts[i]
+    end
+
+    // The caller must supply trusted TTF or OTF data. Each entry belongs to
+    // one context, and retains an atlas ID instead of a borrowed ImFont*.
+    func loadTrustedFont(string name, bytes data, int pixels)
+        self.makeCurrent()
+        if self.active then throw RuntimeError "Load fonts between ImGui frames" end
+        if pixels < 8 or pixels > 64 then throw ValueError "Expected a font size of 8..64 pixels" end
+        if self.namedSlot(name) >= 0 then throw ValueError "ImGui font name already in use" end
+        int slot = -1
+        for i in range(self.namedFonts.length)
+            if self.namedFonts[i].id == 0 then
+                slot = i
+                break
+            end
+        end
+        if slot < 0 then
+            slot = self.namedFonts.length
+            self.namedFonts.append(NamedFont())
+        end
+        auto entry = self.namedFonts[slot]
+        c_uint id = _loadFont(data, c_int(pixels))
+        if id == 0 then throw ValueError "Unable to load ImGui font data" end
+        entry.name = name
+        entry.id = id
+        entry.pixels = pixels
+        self.draw = null
+    end
+
+    func removeFont(string name) as bool
+        self.makeCurrent()
+        if self.active then throw RuntimeError "Remove fonts between ImGui frames" end
+        int i = self.namedSlot(name)
+        if i < 0 then return false end
+        auto entry = self.namedFonts[i]
+        point handle = _findFont(entry.id, c_int(entry.pixels))
+        if handle != null then
+            ImFontAtlas_RemoveFont(self.io().Fonts, ImFont(handle))
+            self.draw = null
+        end
+        entry.name = ""
+        entry.id = 0
+        return handle != null
+    end
+
+    func fontHasGlyph(string name, int codepoint) as bool
+        self.makeCurrent()
+        if codepoint < 0 or codepoint > 65535 or (codepoint >= 55296 and codepoint <= 57343) then
+            throw ValueError "Expected a Unicode scalar in this ImGui build's 16-bit range"
+        end
+        auto entry = self.namedFont(name)
+        return ImFont_IsGlyphInFont(ImFont(entry.checked()), c_ushort(codepoint))
+    end
+
+    func withNamedFont(string name, FontAction body)
+        self.selectWindow()
+        auto entry = self.namedFont(name)
+        self.useFont(entry.checked(), entry.pixels, body)
+    end
+
     func withFont(int pixels, FontAction body)
         self.selectWindow()
         point handle = self.fontHandle(pixels)
         if handle == null then throw RuntimeError "Call prepareFont on this ImGui context first" end
+        self.useFont(handle, pixels, body)
+    end
+
+    private func useFont(point handle, int pixels, FontAction body)
         ImGui_PushFontFloat(ImFont(handle), c_float(pixels))
         self.fontDepth += 1
         try
