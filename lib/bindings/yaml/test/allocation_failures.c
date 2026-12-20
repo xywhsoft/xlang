@@ -525,6 +525,47 @@ static void check_builder_preview(void)
     assert(0 && "missing document end");
 }
 
+static void check_custom_events(void)
+{
+    for (int step = 1; step <= 2; ++step) {
+        fail_allocation = call_count + step;
+        assert(!xl_yaml_build_open(0));
+        assert(call_count == fail_allocation);
+        fail_allocation = 0;
+    }
+    void *draft = xl_yaml_build_open(0);
+    assert(draft && !xl_yaml_build_begin(draft, 1, FYNS_ANY, "", ""));
+    assert(!xl_yaml_build_scalar(draft, FYSS_PLAIN, "key", 3, "", ""));
+    fail_allocation = call_count + 1;
+    assert(xl_yaml_build_begin(draft, 0, FYNS_BLOCK, "", "") < 0);
+    assert(call_count == fail_allocation);
+    fail_allocation = 0;
+    assert(!xl_yaml_build_begin(draft, 0, FYNS_BLOCK, "", ""));
+    assert(!xl_yaml_build_begin(draft, 1, FYNS_FLOW, "", ""));
+    assert(!xl_yaml_build_scalar(draft, FYSS_PLAIN, "key", 3, "", ""));
+    assert(!xl_yaml_build_take(draft));
+    xl_yaml_build_close(draft);
+
+    for (int fail = 0; fail < 2; ++fail) {
+        draft = xl_yaml_build_open(0);
+        assert(draft && !xl_yaml_build_begin(draft, 0, FYNS_ANY, "", ""));
+        assert(!xl_yaml_build_scalar(draft, FYSS_DOUBLE_QUOTED, "a\0b", 3, "one", "!!str"));
+        assert(!xl_yaml_build_alias(draft, "one"));
+        assert(!xl_yaml_build_end(draft, 0));
+        if (fail) fail_allocation = call_count + 1;
+        void *doc = xl_yaml_build_take(draft);
+        assert(!xl_yaml_build_take(draft));
+        xl_yaml_build_close(draft);
+        if (fail) {
+            assert(!doc && call_count == fail_allocation);
+            fail_allocation = 0;
+        } else {
+            assert(doc && xl_yaml_valid(doc));
+            xl_yaml_close(doc);
+        }
+    }
+}
+
 static void check_builder(void)
 {
     const char input[] = "--- {first: [alpha, {inner: right}]}\n--- {second: beta}\n";
@@ -1217,6 +1258,7 @@ int main(void)
     check_cursor();
     check_documents();
     check_builder_preview();
+    check_custom_events();
     check_builder();
     check_subtree();
     check_composition();

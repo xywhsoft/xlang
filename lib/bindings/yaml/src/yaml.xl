@@ -124,6 +124,10 @@ export class Document
         self.reports = initialDiagnostics(self.handle)
     end
 
+    create(TreeBuilder builder)
+        self.handle = builder._finishTree()
+    end
+
     create(PathExpression expression)
         self.handle = _expressionDocument(expression._checked())
         if self.handle == null then throw RuntimeError "Unable to convert YPath expression to YAML" end

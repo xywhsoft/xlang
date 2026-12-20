@@ -1,0 +1,65 @@
+import yaml
+
+func main(...)
+    auto build = yaml.TreeBuilder()
+    build.startMapping(yaml.STYLE_ANY)
+    build.scalar("routes")
+    build.startSequence(yaml.STYLE_FLOW, "locations")
+    build.scalar("沪", yaml.SCALAR_STYLE_DOUBLE_QUOTED, tag="!!str")
+    build.scalar("a\0b", yaml.SCALAR_STYLE_DOUBLE_QUOTED)
+    build.endSequence()
+    build.scalar("return")
+    build.alias("locations")
+    build.scalar("options")
+    build.startMapping()
+    build.endMapping()
+    build.endMapping()
+    auto doc = build.finish()
+    build.close()
+    assert doc.valid() and doc.count() == 3 and doc.count("/options") == 0
+    assert doc.hasExplicitStart() and doc.hasExplicitEnd()
+    assert doc.kind("/return") == yaml.ALIAS
+    auto alias = doc.requireNode("/return").resolveAlias()
+    if alias == null then throw RuntimeError "Missing generated anchor" end
+    assert alias.count() == 2 and (alias.anchor() ?? "") == "locations"
+    auto node = doc.requireNode("/routes/0")
+    assert (node.tag() ?? "") == "tag:yaml.org,2002:str"
+    assert node.scalarStyle() == yaml.SCALAR_STYLE_DOUBLE_QUOTED
+    auto parent = node.parent()
+    if parent == null then throw RuntimeError "No sequence parent" end
+    assert parent.path() == "/routes"
+    assert (doc.scalar("/routes/1") ?? "") == "a\0b"
+    doc.setValue("/options", "code", yaml.Value.text("B"))
+    auto copy = doc.copy()
+    auto parsed = yaml.parse(doc.emit())
+    doc.close()
+    assert (copy.scalar("/options/code") ?? "") == "B"
+    assert (parsed.scalar("/routes/1") ?? "") == "a\0b"
+    assert parsed.kind("/return") == yaml.ALIAS
+    copy.close()
+    parsed.close()
+
+    auto complex = yaml.TreeBuilder()
+    complex.startMapping()
+    complex.startSequence()
+    complex.scalar("zone")
+    complex.scalar("shelf")
+    complex.endSequence()
+    complex.scalar("A")
+    complex.endMapping()
+    auto pairs = yaml.Document(complex)
+    assert pairs.count() == 1
+    pairs.close()
+
+    auto repeated = yaml.TreeBuilder(yaml.PARSE_ALLOW_DUPLICATE_KEYS)
+    repeated.startMapping()
+    for value in ["one", "two"]
+        repeated.scalar("a")
+        repeated.scalar(value)
+    end
+    repeated.endMapping()
+    auto rows = repeated.finish()
+    assert rows.count() == 2
+    rows.close()
+    println("YAML tree builder round trip and ownership ok")
+end

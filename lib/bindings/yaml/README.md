@@ -2,6 +2,14 @@
 
 `yaml` 使用 [libfyaml 0.9.6](https://github.com/pantoniou/libfyaml/releases/tag/v0.9.6) 的 YAML 1.2 文档解析器和输出器。`tools/stage_yaml_extlib.py` 固定源码归档的 SHA-256，并保留上游 MIT 许可。
 
+## 从业务数据直接构建文档树
+
+[拣货清单](examples/pick_list.xl)把三条扫码记录写入同一个序列，生成文档后再补充装货口。货号里有冒号、井号和前导零。按双引号标量构建后，示例重新解析导出的 YAML 并逐项核对原文。
+
+- `TreeBuilder()` 的 `startMapping`、`startSequence`、`scalar`、`alias` 和两个结束方法按事件顺序构造单棵树。集合使用块式或流式，`STYLE_ANY` 默认取块式。可指定锚点和默认标签句柄，例如 `!!str`。需要自定义标签指令、多文档流或输出回调时请用 `Writer`。
+- 映射按键、值交替输入，复合键完整后再检查重复。默认拒绝重复键。需要保留重复项时传入 `PARSE_ALLOW_DUPLICATE_KEYS`。构建器直接连接节点，解析文本时的替换和自动解析别名等步骤不会自动运行。
+- `finish()` 或 `Document(builder)` 结束构建并取走可编辑文档。文档不依赖构建器，也不保留应用传入的字符串指针。空文档、未闭合的集合、额外根节点、缺值或原生构建错误会使构建器关闭。可随时用 `close()` 放弃未完成的树。
+
 ## 按标签指令分拣记录
 
 运行 [route_schema.xl](examples/route_schema.xl)，两份 YAML 文档都用 `!r!item` 标注记录。第一份的 `%TAG` 指向库存，第二份指向退货。程序只读事件，分别输出 `Stock R-02` 和 `Return T-17`。

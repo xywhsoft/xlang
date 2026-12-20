@@ -1,0 +1,82 @@
+import yaml
+
+func main(...)
+    int errors = 0
+    auto empty = yaml.TreeBuilder()
+    try
+        empty.finish()
+    catch RuntimeError
+        errors += 1
+    end
+    auto duplicate = yaml.TreeBuilder()
+    duplicate.startMapping()
+    duplicate.scalar("a")
+    duplicate.scalar("one")
+    duplicate.scalar("a")
+    try
+        duplicate.scalar("two")
+    catch RuntimeError
+        errors += 1
+    end
+    try
+        duplicate.finish()
+    catch RuntimeError
+        errors += 1
+    end
+    auto odd = yaml.TreeBuilder()
+    odd.startMapping()
+    odd.scalar("no-value")
+    try
+        odd.endMapping()
+    catch ValueError
+        errors += 1
+    end
+    auto sequence = yaml.TreeBuilder()
+    sequence.startSequence()
+    try
+        sequence.endMapping()
+    catch ValueError
+        errors += 1
+    end
+    auto extra = yaml.TreeBuilder()
+    extra.scalar("first")
+    try
+        extra.startSequence()
+    catch ValueError
+        errors += 1
+    end
+    auto missing = yaml.TreeBuilder()
+    missing.startMapping()
+    missing.scalar("k")
+    missing.startSequence()
+    missing.startMapping()
+    missing.scalar("pending")
+    try
+        missing.finish()
+    catch RuntimeError
+        errors += 1
+    end
+    missing.close()
+    auto valid = yaml.TreeBuilder()
+    try
+        valid.scalar("ok", anchor="bad\0symbol")
+    catch ValueError
+        errors += 1
+    end
+    try
+        valid.alias("")
+    catch ValueError
+        errors += 1
+    end
+    valid.scalar("accepted")
+    auto scalar = valid.finish()
+    assert (scalar.scalar() ?? "") == "accepted"
+    try
+        valid.scalar("late")
+    catch RuntimeError
+        errors += 1
+    end
+    assert errors == 10
+    scalar.close()
+    println("YAML tree builder rejection and disposal ok")
+end

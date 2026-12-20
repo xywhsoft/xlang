@@ -3,6 +3,14 @@
 #include <stdint.h>
 #include <stddef.h>
 
+void *xl_yaml_build_open(unsigned flags);
+void xl_yaml_build_close(void *handle);
+int xl_yaml_build_begin(void *handle, int mapping, int style, const char *anchor, const char *tag);
+int xl_yaml_build_end(void *handle, int mapping);
+int xl_yaml_build_scalar(void *handle, int style, const char *data, size_t length, const char *anchor, const char *tag);
+int xl_yaml_build_alias(void *handle, const char *name);
+void *xl_yaml_build_take(void *handle);
+
 unsigned xl_yaml_size_width(int bits, unsigned long long value);
 int xl_yaml_size_encode(int bits, unsigned long long value, void *target, size_t capacity);
 int xl_yaml_size_decode(int bits, const uint8_t *data, size_t size, size_t offset, unsigned long long *out);

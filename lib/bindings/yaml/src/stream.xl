@@ -807,6 +807,84 @@ const int _mapKey = 1
 const int _mapValue = 2
 const int _sequenceItem = 3
 
+extern "xl_yaml_build_open" @header("yaml_stream_abi.h") @no_raise func _buildOpen(c_uint flags) as point
+extern "xl_yaml_build_close" @header("yaml_stream_abi.h") @no_raise func _buildClose(point handle)
+extern "xl_yaml_build_begin" @header("yaml_stream_abi.h") @no_raise func _buildBegin(point handle, c_int mapping, c_int style, string anchor, string tag) as c_int
+extern "xl_yaml_build_end" @header("yaml_stream_abi.h") @no_raise func _buildEnd(point handle, c_int mapping) as c_int
+extern "xl_yaml_build_scalar" @header("yaml_stream_abi.h") @no_raise func _buildScalar(point handle, c_int style, string data, c_size length, string anchor, string tag) as c_int
+extern "xl_yaml_build_alias" @header("yaml_stream_abi.h") @no_raise func _buildAlias(point handle, string name) as c_int
+extern "xl_yaml_build_take" @header("yaml_stream_abi.h") @no_raise func _buildTake(point handle) as point
+
+// Construct one editable tree from caller-supplied events without emitting text.
+export class TreeBuilder
+    private point handle
+
+    create(c_uint flags=PARSE_DEFAULT_VERSION_1_2)
+        self.handle = _buildOpen(flags)
+        if self.handle == null then throw RuntimeError "Unable to start a YAML tree" end
+    end
+
+    destroy()
+        _buildClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _buildClose(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "YAML tree builder is closed" end
+        return self.handle
+    end
+
+    private func status(c_int code)
+        if code == 0 then return end
+        self.close()
+        if code == -2 then throw ValueError "Unexpected YAML collection end or extra root" end
+        throw RuntimeError "Cannot add YAML event. Check tags, anchors and duplicate keys."
+    end
+
+    func startMapping(int style=STYLE_BLOCK, string anchor="", string tag="")
+        self.status(_buildBegin(self.checked(), 1, collectionStyle(style), yamlSymbol(anchor), yamlSymbol(tag)))
+    end
+
+    func startSequence(int style=STYLE_BLOCK, string anchor="", string tag="")
+        self.status(_buildBegin(self.checked(), 0, collectionStyle(style), yamlSymbol(anchor), yamlSymbol(tag)))
+    end
+
+    func endMapping()
+        self.status(_buildEnd(self.checked(), 1))
+    end
+
+    func endSequence()
+        self.status(_buildEnd(self.checked(), 0))
+    end
+
+    func scalar(string text, int style=SCALAR_STYLE_ANY, string anchor="", string tag="")
+        if style < SCALAR_STYLE_ANY or style > SCALAR_STYLE_FOLDED then throw ValueError "Invalid YAML scalar style" end
+        self.status(_buildScalar(self.checked(), c_int(style), text, c_size(string.byteLen(text)),
+                                 yamlSymbol(anchor), yamlSymbol(tag)))
+    end
+
+    func alias(string name)
+        if name == "" then throw ValueError "YAML alias name is empty" end
+        self.status(_buildAlias(self.checked(), yamlSymbol(name)))
+    end
+
+    func _finishTree() as point
+        point tree = _buildTake(self.checked())
+        self.close()
+        if tree == null then throw RuntimeError "Cannot finish an empty or incomplete YAML tree" end
+        return tree
+    end
+
+    func finish() as Document
+        return Document(self)
+    end
+end
+
 export class Writer
     private point handle
     private bool broken

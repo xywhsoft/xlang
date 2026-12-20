@@ -192,6 +192,8 @@ def main():
                 'test/bounded_stream.xl': 'YAML bounded stream ok',
                 'test/diagnostic_log.xl': 'YAML diagnostic log ok',
                 'test/log_boundaries.xl': 'YAML log boundaries ok',
+                'test/tree_builder.xl': 'YAML tree builder round trip and ownership ok',
+                'test/tree_builder_errors.xl': 'YAML tree builder rejection and disposal ok',
                 'test/tag_bindings.xl': 'YAML tag bindings ok',
                 'test/event_details.xl': 'YAML event details ok',
                 'test/tag_spans.xl': 'YAML tag spans and directives ok',
@@ -224,6 +226,7 @@ def main():
              ('examples/manifests.xl', 'api app:2\napi metrics:1\nworker jobs:3\n2 services, 3 images'),
              ('examples/validate_stock.xl', 'YAML stock validation ok'),
              ('examples/lint_port.xl', 'service.yml:2:7: error: Expected port 1 to 65535\nport: 70000\n      ^~~~~'),
+             ('examples/pick_list.xl', 'East 3 lines'),
              ('examples/route_schema.xl', 'Stock R-02\nReturn T-17'),
              ('examples/dispatch_plan.xl', 'Dispatch D-17 via west'),
              ('examples/route_files.xl', 'north 2\nwest 3\nRoutes 2 stops 5'),
@@ -260,7 +263,7 @@ def main():
         inputs += [archive, source_root / 'native/yaml_binding.c', source_root / 'native/yaml_stream.c',
                    source_root / 'native/yaml_binding.h', source_root / 'native/yaml_cursor.inc',
                    source_root / 'native/yaml_preview.c',
-                   source_root / 'native/yaml_arena.inc',
+                   source_root / 'native/yaml_arena.inc', source_root / 'native/yaml_tree_builder.inc',
                    source_root / 'native/yaml_size.inc',
                    source_root / 'native/yaml_compose.inc', source_root / 'include/yaml_compose_abi.h',
                    source_root / 'include/yaml_stream_abi.h',
@@ -349,7 +352,8 @@ def main():
                  '-o', faults], work, compiler_env)
             run([faults], work, artifact_env, 'YAML binding allocation failures ok')
             results.append({'case': 'test/allocation_failures.c', 'bridge_allocation_faults': True,
-                            'file_flush_and_close_faults': True, 'resolved_tag_prefix_faults': True})
+                            'file_flush_and_close_faults': True, 'resolved_tag_prefix_faults': True,
+                            'custom_tree_builder_faults': True})
         version = run([cli, '--version'], cli.parent, compiler_env)
 
     for path, before in input_hashes.items():

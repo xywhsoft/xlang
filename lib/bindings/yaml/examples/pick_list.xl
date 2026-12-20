@@ -1,0 +1,34 @@
+import yaml
+
+// Build an editable picking list from scanner values, then add the dock assignment.
+func main(...)
+    auto list = yaml.TreeBuilder()
+    list.startMapping()
+    list.scalar("items")
+    list.startSequence()
+    for code in ["A: 17", "B #42", "0010"]
+        list.startMapping()
+        list.scalar("sku")
+        list.scalar(code, yaml.SCALAR_STYLE_DOUBLE_QUOTED)
+        list.scalar("qty")
+        list.scalar("2")
+        list.endMapping()
+    end
+    list.endSequence()
+    list.endMapping()
+    auto plan = list.finish()
+    try
+        plan.setValue("", "dock", yaml.Value.text("East"))
+        auto saved = yaml.parse(plan.emit())
+        try
+            assert saved.count("/items") == 3 and (saved.scalar("/items/0/sku") ?? "") == "A: 17"
+            assert (saved.scalar("/items/1/sku") ?? "") == "B #42"
+            assert (saved.scalar("/items/2/sku") ?? "") == "0010"
+            println(saved.scalar("/dock") ?? "unassigned", saved.count("/items"), "lines")
+        finally
+            saved.close()
+        end
+    finally
+        plan.close()
+    end
+end
