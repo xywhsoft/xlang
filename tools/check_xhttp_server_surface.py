@@ -30,6 +30,12 @@ ADAPTERS = ("src/files.xl", "include/xlang_http_files.h", "native/files.c",
 # Abbreviate only the common xrtHttp prefix. An entry without a restriction
 # describes the ordinary mapping, not proof of testing or delivery.
 MAPPED = {
+    "BodyFileFuture": "HttpFileBodyFuture.open",
+    "BodyFileRangeFuture": "HttpFileBodyFuture.rangeOf",
+    "ReplyFileFuture": "HttpFileReplyFuture.open",
+    "ReplyFileRangeFuture": "HttpFileReplyFuture.rangeOf",
+    "ConnFile": "HttpConnection.sendFile",
+    "ConnFileRange": "HttpConnection.sendFileRange",
     "BodyFileConfigInit": "HttpFileSource.defaults",
     "StaticFileRef": "HttpStaticFile.retain",
     "StaticFileDestroy": "HttpStaticFile.close",

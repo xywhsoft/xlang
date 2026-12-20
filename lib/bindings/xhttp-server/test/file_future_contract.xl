@@ -1,0 +1,158 @@
+import concurrent
+import xhttp
+import "xhttp-server" as server
+from "../examples/read_file_body.xl" import readBody
+
+func startReply(TaskPool pool, string name, bool rangeOnly) as server.HttpFileReplyFuture
+    if rangeOnly then
+        return server.HttpFileReplyFuture.rangeOf(pool, 200, "text/plain", name, uint64(1), uint64(3))
+    end
+    return server.HttpFileReplyFuture.open(pool, 200, "text/plain", name)
+end
+
+func prepareReply(TaskPool pool, string name, bool rangeOnly) as xhttp.HttpReply
+    auto work = startReply(pool, name, rangeOnly)
+    try
+        assert work.waitFor(10000) == server.XWAIT_OK
+        work.raiseCause()
+        assert work.state == server.XFUTURE_RESOLVED
+        auto first = work.result()
+        try
+            assert first.setStatus(201)
+        finally
+            first.close()
+        end
+        return work.result()
+    finally
+        work.close()
+    end
+end
+
+func checkReply(TaskPool pool, string name, bool rangeOnly)
+    auto reply = prepareReply(pool, name, rangeOnly)
+    try
+        assert reply.status == 200 and (reply.header("Content-Type") ?? b"") == b"text/plain"
+        auto body = reply.body()
+        if body == null then throw RuntimeError "missing reply body" end
+        try
+            if rangeOnly then
+                assert readBody(body) == b"123"
+            else
+                assert readBody(body) == b"012345"
+            end
+        finally
+            body.close()
+        end
+    finally
+        reply.close()
+    end
+end
+
+func checkBody(TaskPool pool, string name)
+    auto config = server.HttpFileSource.defaults()
+    auto work = server.HttpFileBodyFuture.open(pool, name, config)
+    try
+        assert work.waitFor(10000) == server.XWAIT_OK
+        work.raiseCause()
+        assert work.state == server.XFUTURE_RESOLVED
+        auto body = work.result()
+        try
+            assert readBody(body) == b"012345"
+        finally
+            body.close()
+        end
+    finally
+        work.close()
+    end
+end
+
+func checkFailure(TaskPool pool, string name)
+    auto config = server.HttpFileSource.defaults()
+    auto bad = server.HttpFileBodyFuture.rangeOf(pool, name, uint64(5), uint64(4), config)
+    try
+        assert bad.waitFor(10000) == server.XWAIT_OK and bad.state == server.XFUTURE_FAILED
+        bool failed = false
+        try
+            auto unexpected = bad.result()
+            unexpected.close()
+        catch Error
+            failed = true
+        end
+        assert failed
+    finally
+        bad.close()
+    end
+    auto missing = server.HttpFileReplyFuture.open(pool, 200, "text/plain", name + ".missing")
+    try
+        assert missing.waitFor(10000) == server.XWAIT_OK and missing.state == server.XFUTURE_FAILED
+        bool failed = false
+        try
+            missing.raiseCause()
+        catch Error
+            failed = true
+        end
+        assert failed
+    finally
+        missing.close()
+    end
+end
+
+func checkCancel(TaskPool pool, string name)
+    // Park the only worker so that the file operation is still pending
+    // at cancellation, even on a warm filesystem cache.
+    auto entered = sem(0, 1)
+    auto resume = sem(0, 1)
+    auto returned = sem(0, 1)
+    auto held = pool.submit(func() as int
+        assert entered.post() and resume.waitTimeout(15000)
+        assert returned.post()
+        return 7
+    end)
+    assert entered.waitTimeout(10000)
+    auto work = server.HttpFileBodyFuture.open(pool, name, server.HttpFileSource.defaults())
+    try
+        try
+            assert work.waitFor(0) == server.XWAIT_TIMEOUT
+            assert work.state == server.XFUTURE_PENDING
+            bool refused = false
+            try
+                auto early = work.result()
+                early.close()
+            catch Error
+                refused = true
+            end
+            assert refused and work.cancel()
+        finally
+            assert resume.post()
+        end
+        assert work.waitFor(10000) == server.XWAIT_OK
+        assert work.state == server.XFUTURE_CANCELLED
+        assert returned.waitTimeout(10000)
+    finally
+        work.close()
+    end
+end
+
+func main(...) as int
+    auto temp = dir.temp(prefix="xl-file-future-")
+    try
+        string name = path.join(temp, "sample.txt")
+        assert file.writeBytes(name, b"012345")
+        auto pool = TaskPool(1, 32)
+        try
+            pool.start()
+            checkBody(pool, name)
+            checkReply(pool, name, false)
+            checkReply(pool, name, true)
+            checkFailure(pool, name)
+            checkCancel(pool, name)
+        finally
+            pool.close()
+            assert pool.wait(10000)
+        end
+    finally
+        assert dir.delete(temp)
+    end
+    println("xhttp-server file future results, missing paths, invalid ranges and cancellation passed")
+    return 0
+end

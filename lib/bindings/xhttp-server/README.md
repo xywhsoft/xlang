@@ -150,3 +150,13 @@ xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
 - `reply(request, path, plan, ...)` 按实际请求和文件生成响应。可接受回调内的请求视图或已保留的请求。用 `HttpStaticFile.replyDefaults()` 取得默认计划和三个可选文本字段。需要先检查范围、条件请求和错误行为时，可参考[完整测试](test/file_contract.xl)和[关闭与失败重试测试](test/file_failures.xl)。
 
 `tools/check_xhttp_server_bench.py --workload file` 使用同一已打开文件比较长度、元数据、验证器和保留引用的开销。计时区间不包含目录创建和文件读写。
+
+## 异步准备文件正文和响应
+
+[异步读取](examples/read_file_future.xl) 通过 `HttpFileBodyFuture.rangeOf` 准备指定范围，再从 Future 取得独立的正文引用。调用 `open` 可选择完整文件。`HttpFileReplyFuture.open` 和 `rangeOf` 还接受状态码、内容类型，返回的 Future 通过 `result()` 生成可单独修改的响应副本。正文不可重放，即使取得多个引用也只能打开一次。
+
+等待时用 `waitFor` 检查超时，随后检查 `state` 或调用 `raiseCause`。只有成功状态才能读取结果。取消可能和完成竞争，调用 `cancel()` 后应检查实际终态。结果、Future 和读者各自关闭，最后关闭并等待任务池。[测试](test/file_future_contract.xl) 覆盖文件缺失、区间越界、在单工作线程上排队后取消和过早读取结果。
+
+[文件回环服务](examples/send_file_over_loopback.xl) 演示 `connection.sendFile`。它和 `sendFileRange` 都在当前完整请求的 Worker 上提交响应，返回成功表示已受理。后续不能再次提交最终响应。范围版本仅发送指定字节，不推断 Range 或自动设置 Content-Range。仅传入应用选择的文件路径，按请求选择目录内文件时使用有目录根约束的接口。
+
+[已完成 Future 的对照](bench/future_workload.xl)可用 `tools/check_xhttp_server_bench.py --workload future` 运行，分别计量状态读取、零超时等待、保留再释放正文。磁盘操作在计时前完成。

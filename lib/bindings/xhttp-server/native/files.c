@@ -86,3 +86,72 @@ const XL6_ForeignViewDescriptorV1 xl6HttpFileSourcePolicy = {
     .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
     .family = "xhttp-server.file-source", .watchAlignment = 1, .callAlignment = 1, .Destroy = destroyFileSource
 };
+
+static bool destroyFileFuture(void* future)
+{
+    xrtFutureDestroy(future);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6HttpFileBodyPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xhttp-server.file-body-future", .watchAlignment = 1, .callAlignment = 1, .Destroy = destroyFileFuture
+};
+
+const XL6_ForeignViewDescriptorV1 xl6HttpFileReplyPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xhttp-server.file-reply-future", .watchAlignment = 1, .callAlignment = 1, .Destroy = destroyFileFuture
+};
+
+/* Native file submissions copy their path and request options and acquire
+ * pool resource credits. Keep the language entry gate only through admission. */
+int xl6HttpFileBodyOpen(xvalue* pool, const char* path, const xhttpbodyfileconfig* config, xfuture** output)
+{
+    FilePoolAccess use = {0};
+    if (!enterFilePool(pool, &use)) return -1;
+    *output = xrtHttpBodyFileFuture(use.submission.native, path, config);
+    return leaveFilePool(&use) && *output ? 0 : -1;
+}
+
+int xl6HttpFileBodyRange(xvalue* pool, const char* path, uint64 offset, uint64 length,
+    const xhttpbodyfileconfig* config, xfuture** output)
+{
+    FilePoolAccess use = {0};
+    if (!enterFilePool(pool, &use)) return -1;
+    *output = xrtHttpBodyFileRangeFuture(use.submission.native, path, offset, length, config);
+    return leaveFilePool(&use) && *output ? 0 : -1;
+}
+
+int xl6HttpFileReplyOpen(xvalue* pool, uint16 status, xstrview type, const char* path, xfuture** output)
+{
+    FilePoolAccess use = {0};
+    if (!enterFilePool(pool, &use)) return -1;
+    *output = xrtHttpReplyFileFuture(use.submission.native, status, type, path);
+    return leaveFilePool(&use) && *output ? 0 : -1;
+}
+
+int xl6HttpFileReplyRange(xvalue* pool, uint16 status, xstrview type, const char* path,
+    uint64 offset, uint64 length, xfuture** output)
+{
+    FilePoolAccess use = {0};
+    if (!enterFilePool(pool, &use)) return -1;
+    *output = xrtHttpReplyFileRangeFuture(use.submission.native, status, type, path, offset, length);
+    return leaveFilePool(&use) && *output ? 0 : -1;
+}
+
+bool xl6HttpSendFile(xhttpconn* connection, xvalue* pool, uint16 status, xstrview type, const char* path)
+{
+    FilePoolAccess use = {0};
+    if (!enterFilePool(pool, &use)) return false;
+    bool ok = xrtHttpConnFile(connection, use.submission.native, status, type, path);
+    return leaveFilePool(&use) && ok;
+}
+
+bool xl6HttpSendFileRange(xhttpconn* connection, xvalue* pool, uint16 status, xstrview type,
+    const char* path, uint64 offset, uint64 length)
+{
+    FilePoolAccess use = {0};
+    if (!enterFilePool(pool, &use)) return false;
+    bool ok = xrtHttpConnFileRange(connection, use.submission.native, status, type, path, offset, length);
+    return leaveFilePool(&use) && ok;
+}

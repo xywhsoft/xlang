@@ -1,4 +1,5 @@
 import xhttp
+import concurrent
 
 export const c_int XHTTP_ROUTE_ERROR = -1
 export const c_int XHTTP_ROUTE_MISS = 0
@@ -227,6 +228,8 @@ export extern "xhttpconn*" class HttpConnection @header("xlang_http_service.h") 
     extern "xrtHttpConnTls" @no_raise @c_result("scope_view",0) func tls() as HttpTlsStreamView?
     extern "xrtHttpConnEndpoint" @no_raise @c_const(0) get endpoint() as c_size
     extern "xl6HttpServiceConnectionStats" @no_raise @c_const(0) @c_output(1,0) func stats() as HttpConnectionStats
+    extern "xl6HttpSendFile" @header("xlang_http_files.h") @no_raise @c_text_view(2) @c_cstr(3) func sendFile(TaskPool pool, c_ushort status, string contentType, string path) as bool
+    extern "xl6HttpSendFileRange" @header("xlang_http_files.h") @no_raise @c_text_view(2) @c_cstr(3) func sendFileRange(TaskPool pool, c_ushort status, string contentType, string path, uint64 offset, uint64 length) as bool
     extern "xl6HttpServiceReply" @no_raise @c_text_view(1) @c_bytes_view(2) func reply(c_ushort status, string contentType, bytes body) as c_int
     extern "xl6HttpServiceReplyWithHeaders" @no_raise @c_text_view(1) @c_bytes_view(2) @c_text_view(3) func reply(c_ushort status, string contentType, bytes body, string headers) as c_int
     extern "xrtHttpConnClose" @no_raise func close() as bool

@@ -70,3 +70,37 @@ export extern "XL6HttpFileSource*" class HttpFileSource @header("xlang_http_file
     extern "xl6HttpAdoptMultipart" @no_raise @c_span(0,"const void*","size_t") @c_text_view(2) @c_text_view(3) @c_result("owned_view") @factory(6,0,_dropFileBody) func takeMultipart(Buffer ranges, c_size count, string contentType, string boundary) as xhttp.HttpBody
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
+
+export const c_int XFUTURE_PENDING = 0
+export const c_int XFUTURE_RESOLVED = 1
+export const c_int XFUTURE_FAILED = 2
+export const c_int XFUTURE_CANCELLED = 3
+export const c_int XFUTURE_CLOSED = 4
+
+extern "xl6HttpFileBodyDrop" @header("xlang_http_files.h") @no_raise @nonblocking @c_result("local_drop") func _dropFileBodyFuture(HttpFileBodyFuture future)
+
+export extern "xfuture*" class HttpFileBodyFuture @header("xlang_http_files.h") @lifetime("owned") @policy("xl6HttpFileBodyPolicy")
+    native point handle
+    static extern "xl6HttpFileBodyOpen" @no_raise @c_cstr(1) @c_ref(2) @c_result("owned_view") @factory(3,0,_dropFileBodyFuture) func open(TaskPool pool, string path, HttpFileBodyConfig config) as HttpFileBodyFuture
+    static extern "xl6HttpFileBodyRange" @no_raise @c_cstr(1) @c_ref(4) @c_result("owned_view") @factory(5,0,_dropFileBodyFuture) func rangeOf(TaskPool pool, string path, uint64 offset, uint64 length, HttpFileBodyConfig config) as HttpFileBodyFuture
+    extern "xl6HttpFileBodyState" @no_raise @c_const(0) get state() as c_int
+    extern "xl6HttpFileBodyWait" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6HttpFileBodyCancel" @no_raise func cancel() as bool
+    extern "xl6HttpFileBodyError" @no_raise @c_const(0) @c_result("bool_status") func raiseCause()
+    extern "xl6HttpFileBodyResult" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropFileBody) func result() as xhttp.HttpBody
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xl6HttpFileReplyDrop" @header("xlang_http_files.h") @no_raise @nonblocking @c_result("local_drop") func _dropFileReplyFuture(HttpFileReplyFuture future)
+
+export extern "xfuture*" class HttpFileReplyFuture @header("xlang_http_files.h") @lifetime("owned") @policy("xl6HttpFileReplyPolicy")
+    native point handle
+    static extern "xl6HttpFileReplyOpen" @no_raise @c_text_view(2) @c_cstr(3) @c_result("owned_view") @factory(4,0,_dropFileReplyFuture) func open(TaskPool pool, c_ushort status, string contentType, string path) as HttpFileReplyFuture
+    static extern "xl6HttpFileReplyRange" @no_raise @c_text_view(2) @c_cstr(3) @c_result("owned_view") @factory(6,0,_dropFileReplyFuture) func rangeOf(TaskPool pool, c_ushort status, string contentType, string path, uint64 offset, uint64 length) as HttpFileReplyFuture
+    extern "xl6HttpFileReplyState" @no_raise @c_const(0) get state() as c_int
+    extern "xl6HttpFileReplyWait" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6HttpFileReplyCancel" @no_raise func cancel() as bool
+    extern "xl6HttpFileReplyError" @no_raise @c_const(0) @c_result("bool_status") func raiseCause()
+    extern "xl6HttpFileReplyResult" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropPreparedReply) func result() as xhttp.HttpReply
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

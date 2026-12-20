@@ -1,7 +1,7 @@
 #ifndef XLANG_HTTP_FILES_H
 #define XLANG_HTTP_FILES_H
 
-#include "xlang_xhttp_server_runtime.h"
+#include "xlang_http_service.h"
 #include "xlang_xhttp_validators.h"
 
 extern const XL6_ForeignViewDescriptorV1 xl6HttpStaticFilePolicy;
@@ -113,5 +113,52 @@ static inline int xl6HttpStaticFileReply(xhttpstaticfile* file, const xhttpserve
 }
 
 #define xl6HttpStaticFileOwnedReply xl6HttpStaticFileReply
+
+int xl6HttpFileBodyOpen(xvalue*, const char*, const xhttpbodyfileconfig*, xfuture**);
+int xl6HttpFileBodyRange(xvalue*, const char*, uint64, uint64, const xhttpbodyfileconfig*, xfuture**);
+int xl6HttpFileReplyOpen(xvalue*, uint16, xstrview, const char*, xfuture**);
+int xl6HttpFileReplyRange(xvalue*, uint16, xstrview, const char*, uint64, uint64, xfuture**);
+bool xl6HttpSendFile(xhttpconn*, xvalue*, uint16, xstrview, const char*);
+bool xl6HttpSendFileRange(xhttpconn*, xvalue*, uint16, xstrview, const char*, uint64, uint64);
+
+static inline const void* xl6HttpFileResult(const xfuture* future)
+{
+    xfutureresult result = {0};
+    if (!xrtFutureResult(future, &result)) return NULL;
+    if (result.State == XFUTURE_RESOLVED && result.Value) return result.Value;
+    if (result.Error) xrtSetError(result.Error);
+    else xrtSetErrorKind(result.State == XFUTURE_CANCELLED ? XERR_CANCELLED : XERR_STATE);
+    return NULL;
+}
+
+static inline int xl6HttpFileBodyResult(const xfuture* future, xhttpbody** output)
+{
+    xhttpbody* body = (xhttpbody*)xl6HttpFileResult(future);
+    if (!body) return -1;
+    *output = xrtHttpBodyRef(body);
+    return *output ? 0 : -1;
+}
+
+static inline int xl6HttpFileReplyResult(const xfuture* future, xhttpreply** output)
+{
+    const xhttpreply* reply = xl6HttpFileResult(future);
+    if (!reply) return -1;
+    *output = xrtHttpReplyClone(reply);
+    return *output ? 0 : -1;
+}
+
+extern const XL6_ForeignViewDescriptorV1 xl6HttpFileBodyPolicy;
+#define xl6HttpFileBodyDrop xrtFutureDestroy
+#define xl6HttpFileBodyState xl6HttpServiceWaitState
+#define xl6HttpFileBodyWait xrtFutureWaitFor
+#define xl6HttpFileBodyCancel xrtFutureCancel
+#define xl6HttpFileBodyError xl6HttpServiceRaiseFutureError
+
+extern const XL6_ForeignViewDescriptorV1 xl6HttpFileReplyPolicy;
+#define xl6HttpFileReplyDrop xrtFutureDestroy
+#define xl6HttpFileReplyState xl6HttpServiceWaitState
+#define xl6HttpFileReplyWait xrtFutureWaitFor
+#define xl6HttpFileReplyCancel xrtFutureCancel
+#define xl6HttpFileReplyError xl6HttpServiceRaiseFutureError
 
 #endif

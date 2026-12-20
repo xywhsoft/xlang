@@ -1,0 +1,43 @@
+// xl run lib/bindings/xhttp-server/examples/read_file_future.xl
+// 请求偏移 1 开始的三个字节，预期输出 bcd。
+import concurrent
+import xhttp
+import "xhttp-server" as server
+from "read_file_body.xl" import readBody
+
+func prepare(TaskPool pool, string name) as xhttp.HttpBody
+    auto config = server.HttpFileSource.defaults()
+    auto future = server.HttpFileBodyFuture.rangeOf(pool, name, uint64(1), uint64(3), config)
+    try
+        assert future.waitFor(10000) == server.XWAIT_OK
+        future.raiseCause()
+        return future.result()
+    finally
+        future.close()
+    end
+end
+
+func main(...) as int
+    auto temp = dir.temp(prefix="xl-http-async-")
+    try
+        string name = path.join(temp, "local.txt")
+        assert file.writeBytes(name, b"abcdef")
+        auto pool = TaskPool(1, 8)
+        try
+            pool.start()
+            // 结果持有独立引用，读取时仍需要任务池。
+            auto body = prepare(pool, name)
+            try
+                println(encoding.decodeUtf8(readBody(body)))
+            finally
+                body.close()
+            end
+        finally
+            pool.close()
+            assert pool.wait(10000)
+        end
+    finally
+        assert dir.delete(temp)
+    end
+    return 0
+end

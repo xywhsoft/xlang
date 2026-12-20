@@ -1,0 +1,72 @@
+import concurrent
+import "xhttp-server" as server
+
+func exchange(NetEngine engine, int port, string route, string expected)
+    auto client = TcpStream(engine, NetAddress.loopback(4, port))
+    try
+        assert client.send(encoding.encodeUtf8("GET /" + route + " HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")) == NetStatus.ok
+        auto wire = Buffer()
+        while not string.contains(wire.text(), "\r\n\r\n" + expected)
+            auto part = client.recv(256, 10000)
+            assert part.length > 0 and wire.append(part)
+        end
+        assert string.startsWith(wire.text(), "HTTP/1.1 200 ")
+        assert string.contains(wire.text(), "\r\nContent-Type: text/plain\r\n")
+        assert not string.contains(wire.text(), "Content-Range:")
+    finally
+        client.close()
+    end
+end
+
+func serve(TaskPool pool, string name)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto service = server.HttpServer.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(),
+            func(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
+                if request.target() == b"/part" then
+                    // This is a predefined slice, independent of Range negotiation.
+                    assert connection.sendFileRange(pool, 200, "text/plain", name, uint64(1), uint64(3))
+                else
+                    assert connection.sendFile(pool, 200, "text/plain", name)
+                end
+            end)
+        try
+            exchange(engine, int(service.localPort()), "part", "ead")
+            exchange(engine, int(service.localPort()), "full", "ready")
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(10000) == server.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+end
+
+func main(...) as int
+    auto temp = dir.temp(prefix="xl-http-send-")
+    try
+        string name = path.join(temp, "index.txt")
+        assert file.writeBytes(name, b"ready")
+        auto pool = TaskPool(2, 16)
+        try
+            pool.start()
+            serve(pool, name)
+        finally
+            pool.close()
+            assert pool.wait(10000)
+        end
+    finally
+        assert dir.delete(temp)
+    end
+    println("xhttp-server accepted full and partial file replies over loopback")
+    return 0
+end
