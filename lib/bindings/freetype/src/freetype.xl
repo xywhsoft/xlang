@@ -809,12 +809,7 @@ export func fontDirectories() as array<string>
     if path.isAbs(windows)
         folders.push(path.join(windows, "Fonts"))
     end
-#else
-#ifdef XL_OS_ANDROID
-    folders.push("/system/fonts")
-    folders.push("/product/fonts")
-    folders.push("/vendor/fonts")
-#else
+#elseif XL_OS_LINUX
     string home = env.get("HOME") ?? ""
     string data = env.get("XDG_DATA_HOME") ?? ""
     if path.isAbs(data)
@@ -832,7 +827,10 @@ export func fontDirectories() as array<string>
     folders.push("/usr/share/fonts/truetype/dejavu")
     folders.push("/usr/share/fonts/truetype/noto")
     folders.push("/usr/share/fonts/opentype/noto")
-#end
+#elseif XL_OS_ANDROID
+    folders.push("/system/fonts")
+    folders.push("/product/fonts")
+    folders.push("/vendor/fonts")
 #end
     return folders
 end
