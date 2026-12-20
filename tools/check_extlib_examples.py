@@ -169,6 +169,7 @@ OFFLINE = {
         'document': 'YAML document ok',
         'lengths': '6 scalars, longest 9 bytes',
         'check_headers': 'Connection changed to close',
+        'route_schema': 'Stock R-02\nReturn T-17',
         'dispatch_plan': 'Dispatch D-17 via west',
         'route_files': 'north 2\nwest 3\nRoutes 2 stops 5',
         'inspect_shipments': 'Rejected shipment forms 1',

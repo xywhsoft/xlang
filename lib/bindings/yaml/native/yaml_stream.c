@@ -649,6 +649,11 @@ XL_YAML_API struct fy_token *xl_yaml_reader_token(XlYamlReader *reader)
 XL_YAML_API int xl_yaml_event_type(struct fy_event *event) { return fy_event_get_type(event); }
 XL_YAML_API int xl_yaml_event_style(struct fy_event *event) { return fy_event_get_node_style(event); }
 XL_YAML_API int xl_yaml_event_implicit(struct fy_event *event) { return fy_event_is_implicit(event); }
+XL_YAML_API int xl_yaml_event_document_implicit(void *event)
+{
+    return event && fy_document_event_is_implicit(event);
+}
+XL_YAML_API const char *xl_yaml_event_comments(void *event) { return fy_event_get_comments(event); }
 XL_YAML_API int xl_yaml_event_tag_implicit(struct fy_event *event)
 {
     return event->type == FYET_SCALAR && event->scalar.tag_implicit;
@@ -790,6 +795,16 @@ XL_YAML_API int xl_yaml_token_part(void *token, int part, void **data, size_t *l
     } else if (fy_token_get_type(token) == FYTT_TAG) {
         if (part == 0) source = fy_tag_token_handle(token, &n);
         if (part == 2) source = fy_tag_token_suffix(token, &n);
+        if (part == 4) {
+            /* In 0.9.6 fy_tag_token_tag()->prefix contains the suffix.
+             * The expanded token is prefix + decoded suffix, byte for byte.
+             * Verbatim tags have an empty prefix. */
+            size_t total = 0, suffix_size = 0;
+            if (!fy_tag_token_suffix(token, &suffix_size)) return 0;
+            source = fy_token_get_text(token, &total);
+            if (!source || total == SIZE_MAX || suffix_size > total) return -1;
+            n = total - suffix_size;
+        }
         if (part == 3) {
             /* In 0.9.6 the cached short form does not write lenp. The short
              * byte string is the exact concatenation of handle and suffix. */

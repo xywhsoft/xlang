@@ -1,3 +1,5 @@
+extern "xl_yaml_event_document_implicit" @header("yaml_stream_abi.h") @no_raise func _documentImplicit(point event) as c_int
+extern "xl_yaml_event_comments" @header("yaml_stream_abi.h") @c_result("cstring") @no_raise func _eventComments(point event) as string?
 extern "xl_yaml_event_tag_implicit" @no_raise func _eventTagImplicit(point event) as c_int
 extern "xl_yaml_event_style_start" @no_raise func _eventStyleStart(point event) as point
 extern "xl_yaml_event_style_end" @no_raise func _eventStyleEnd(point event) as point
@@ -77,6 +79,21 @@ export class DocumentState
     Mark? startMark
     Mark? endMark
     array<TagDirective> directives = []
+
+    // Match the binding that was in effect when the token was read.
+    func directiveFor(Token token) as TagDirective?
+        if token.kind != TOKEN_TAG and token.kind != TOKEN_TAG_DIRECTIVE then return null end
+        string handle = token.tagHandle ?? ""
+        if handle == "" or token.tagPrefix == null then return null end
+        for directive in self.directives
+            if directive.handle == handle and directive.prefix == (token.tagPrefix ?? "") then
+                auto binding = TagDirective(directive.handle, directive.prefix)
+                binding.isDefault = directive.isDefault
+                return binding
+            end
+        end
+        return null
+    end
 end
 
 func streamState(point handle) as DocumentState?
@@ -135,6 +152,7 @@ func streamToken(point handle, bool comments) as Token?
     if token.kind == TOKEN_TAG then
         token.tagHandle = _partText(handle, 0)
         token.tagSuffix = _partText(handle, 2)
+        token.tagPrefix = _partText(handle, 4)
         token.tagShort = _partText(handle, 3)
     end
     if comments then

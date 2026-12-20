@@ -245,6 +245,8 @@ export class Event
     int style
     bool implicit
     bool tagImplicit
+    bool documentImplicit
+    string? comments
     Token? token
     Token? anchorToken
     Token? tagToken
@@ -305,6 +307,8 @@ func streamEvent(point native, bool comments) as Event
     event.kind = int(_eventType(native))
     event.style = int(_eventStyle(native))
     event.implicit = _eventImplicit(native) != 0
+    event.documentImplicit = _documentImplicit(native) != 0
+    if comments then event.comments = _eventComments(native) end
     event.startMark = streamMark(_eventStart(native))
     event.endMark = streamMark(_eventEnd(native))
     event.styleStartMark = streamMark(_eventStyleStart(native))

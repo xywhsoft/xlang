@@ -1,0 +1,43 @@
+import yaml
+
+func main(...)
+    string source = "item: box # fragile\n---\nitem: crate\n...\n"
+    auto reader = yaml.Reader(source, yaml.PARSE_COMMENTS)
+    array<yaml.Event> events = []
+    while true
+        auto event = reader.nextEvent()
+        if event == null then break end
+        events.push(event)
+    end
+    reader.close()
+    int bounds = 0
+    int mappings = 0
+    int notes = 0
+    for event in events
+        if event.kind == yaml.EVENT_DOCUMENT_START or event.kind == yaml.EVENT_DOCUMENT_END then
+            assert event.documentImplicit == (bounds < 2) and event.implicit == event.documentImplicit
+            bounds += 1
+        else
+            assert not event.documentImplicit
+            if event.kind == yaml.EVENT_MAPPING_START then
+                assert event.implicit
+                mappings += 1
+            end
+        end
+        if event.comments != null then
+            assert (event.text ?? "") == "box"
+            assert (event.comments ?? "") == "fragile\n"
+            assert (event.token?.rightComment ?? "") == "fragile"
+            notes += 1
+        end
+    end
+    assert bounds == 4 and mappings == 2 and notes == 1
+    auto plain = yaml.Reader(source)
+    while true
+        auto event = plain.nextEvent()
+        if event == null then break end
+        assert event.comments == null
+    end
+    plain.close()
+    println("YAML event details ok")
+end

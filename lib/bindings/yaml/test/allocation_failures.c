@@ -308,6 +308,25 @@ static void check_tag_spans(void)
     void *copy = root;
     size_t length = 99;
     assert(token);
+    const struct fy_tag *name = fy_tag_token_tag(token);
+    assert(name && !strcmp(name->handle, "!p!") && !memcmp(name->prefix, "part\0key", 9));
+    struct fy_token *directive;
+    void *previous = NULL;
+    const char *prefix = "tag:store.example,2026:";
+    while ((directive = fy_document_tag_directive_iterate(fy_node_document(root), &previous))) {
+        const struct fy_tag *pair = fy_tag_directive_token_tag(directive);
+        assert(pair && pair->handle && pair->prefix);
+        if (!strcmp(pair->handle, "!p!")) {
+            assert(!strcmp(pair->prefix, prefix));
+            break;
+        }
+    }
+    assert(directive);
+    fail_allocation = call_count + 1;
+    assert(xl_yaml_token_part(token, 4, &copy, &length) == -1 && !copy && !length);
+    fail_allocation = 0;
+    assert(xl_yaml_token_part(token, 4, &copy, &length) == 1 && length == strlen(prefix));
+    void *saved_prefix = copy;
     assert(xl_yaml_token_part(token, 1, &copy, &length) == 0 && !copy && !length);
     assert(xl_yaml_token_part(NULL, 0, &copy, &length) == 0 && !copy && !length);
     fail_allocation = call_count + 1;
@@ -317,6 +336,8 @@ static void check_tag_spans(void)
     void *tags = xl_yaml_state_tags(fy_document_get_document_state(fy_node_document(root)));
     assert(tags);
     xl_yaml_close(doc);
+    assert(!strcmp(saved_prefix, prefix));
+    xl_yaml_free(saved_prefix);
     assert(!memcmp(copy, "!p!part\0key", 12));
     struct fy_tag *last = xl_yaml_tag_at(tags, 3);
     assert(last && !strcmp(last->handle, "!p!") && !strcmp(last->prefix, "tag:store.example,2026:"));

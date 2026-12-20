@@ -1,0 +1,50 @@
+import yaml
+
+func main(...)
+    string source = "%TAG !p! tag:shop.example,2026:\n--- !p!part%00key one\n...\n%TAG !p! tag:parts.example,2026:\n--- !p!part%00key two\n...\n"
+    auto reader = yaml.Reader(source)
+    array<yaml.DocumentState> states = []
+    array<yaml.Token> tags = []
+    while true
+        auto event = reader.nextEvent()
+        if event == null then break end
+        auto state = event.documentState
+        if event.kind == yaml.EVENT_DOCUMENT_START and state != null then states.push(state) end
+        auto tag = event.tagToken
+        if tag != null then tags.push(tag) end
+    end
+    reader.close()
+    assert states.length == 2 and tags.length == 2
+    for i in range(2)
+        auto tag = tags[i]
+        assert (tag.tagShort ?? "") == "!p!part\0key"
+        assert (tag.text ?? "") == (tag.tagPrefix ?? "") + "part\0key"
+        auto binding = states[i].directiveFor(tag)
+        if binding == null then throw RuntimeError "Lost directive" end
+        assert not binding.isDefault and binding.handle == "!p!"
+        assert binding.prefix == (tag.tagPrefix ?? "")
+        assert states[1 - i].directiveFor(tag) == null
+        binding.prefix = "changed"
+        assert (states[i].directiveFor(tag)?.prefix ?? "") == (tag.tagPrefix ?? "")
+    end
+    assert (tags[0].tagPrefix ?? "") == "tag:shop.example,2026:"
+    assert (tags[1].tagPrefix ?? "") == "tag:parts.example,2026:"
+
+    auto doc = yaml.parse("[!!str a, !local b, !<tag:store.example,2026:part> c, plain]")
+    auto state = doc.state()
+    auto standard = doc.requireNode("/0").tagToken()
+    auto local = doc.requireNode("/1").tagToken()
+    auto full = doc.requireNode("/2").tagToken()
+    auto scalar = doc.requireNode("/3").scalarToken()
+    doc.close()
+    if state == null then throw RuntimeError "Missing state" end
+    if standard == null or local == null or full == null or scalar == null then throw RuntimeError "Missing token" end
+    assert (standard.tagPrefix ?? "") == "tag:yaml.org,2002:"
+    assert state.directiveFor(standard)?.isDefault ?? false
+    assert (local.tagPrefix ?? "") == "!"
+    assert state.directiveFor(local)?.isDefault ?? false
+    assert (full.tagPrefix ?? "missing") == ""
+    assert (full.tagSuffix ?? "") == "tag:store.example,2026:part"
+    assert state.directiveFor(full) == null and state.directiveFor(scalar) == null
+    println("YAML tag bindings ok")
+end

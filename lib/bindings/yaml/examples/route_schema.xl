@@ -1,0 +1,29 @@
+import yaml
+
+// Two senders share a short tag. Route each record using its own document.
+func main(...)
+    string records = "%TAG !r! tag:stock.example,2026:\n--- !r!item R-02\n...\n%TAG !r! tag:returns.example,2026:\n--- !r!item T-17\n...\n"
+    auto reader = yaml.Reader(records)
+    try
+        yaml.DocumentState? schema = null
+        while true
+            auto event = reader.nextEvent()
+            if event == null then break end
+            if event.kind == yaml.EVENT_DOCUMENT_START then schema = event.documentState end
+            if event.kind != yaml.EVENT_SCALAR then continue end
+            auto tag = event.tagToken
+            if schema == null or tag == null then throw ValueError "Missing record schema" end
+            auto source = schema.directiveFor(tag)
+            if source == null or (tag.tagSuffix ?? "") != "item" then throw ValueError "Unknown record type" end
+            if source.prefix == "tag:stock.example,2026:" then
+                println("Stock", event.text ?? "")
+            elseif source.prefix == "tag:returns.example,2026:" then
+                println("Return", event.text ?? "")
+            else
+                throw ValueError "Unknown sender"
+            end
+        end
+    finally
+        reader.close()
+    end
+end

@@ -2,6 +2,14 @@
 
 `yaml` 使用 [libfyaml 0.9.6](https://github.com/pantoniou/libfyaml/releases/tag/v0.9.6) 的 YAML 1.2 文档解析器和输出器。`tools/stage_yaml_extlib.py` 固定源码归档的 SHA-256，并保留上游 MIT 许可。
 
+## 按标签指令分拣记录
+
+运行 [route_schema.xl](examples/route_schema.xl)，两份 YAML 文档都用 `!r!item` 标注记录。第一份的 `%TAG` 指向库存，第二份指向退货。程序只读事件，分别输出 `Stock R-02` 和 `Return T-17`。
+
+- 在每个文档开始时保存 `event.documentState`。调用 `state.directiveFor(token)`，同时核对句柄和前缀，返回匹配指令的副本。可以传入标签或标签指令令牌。无句柄的完整标签、非标签令牌和没有匹配的指令返回 `null`。两份文档如声明了相同的绑定，都会匹配。
+- 对标签令牌，`tagPrefix` 是展开后的前缀，`tagSuffix` 保留解码后的字节。完整标签如 `!<tag:shop.example,2026:item>` 前缀为空串。libfyaml 0.9.6 的 `fy_tag_token_tag` 将后缀存入 `prefix` 字段。绑定用展开文本减去后缀的字节长度，避免把后缀当作指令前缀，或在 `%00` 处截断。
+- `event.documentImplicit` 只会在隐式文档起止处为真。原有的 `event.implicit` 也会标记块集合。开启 `yaml.PARSE_COMMENTS` 后，`event.comments` 返回主令牌的合并注释，保留行尾换行。锚点和标签的注释仍在各自令牌中。快照在关闭读取器后仍可读取。
+
 ## 导出配送计划
 
 将 `XLANG_YAML_OUTPUT` 设为新文件路径，运行 `xl run examples/dispatch_plan.xl`。
@@ -305,7 +313,7 @@ reader 使用一种读取模式，支持多文档流。返回的快照可以在 
 指定 `yaml.PARSE_COMMENTS` 后，令牌的 `comments`、`topComment`、`rightComment`
 和 `bottomComment` 提供合并或分位置的注释。没有相应注释时返回 `null`。
 
-通过 `tagHandle`、`tagSuffix`、`tagShort` 读取标签组成部分，标签指令另有
+通过 `tagHandle`、`tagSuffix`、`tagShort` 读取标签组成部分，标签及标签指令都有
 `tagPrefix`。文档开始事件的 `documentState` 记录当时的版本、JSON 模式、
 指令和隐式标记。用 `directives` 中的 `isDefault` 区分默认与显式指令。
 文档结束时的实际隐式标记请读结束事件的 `implicit`，开始快照不会回填。
