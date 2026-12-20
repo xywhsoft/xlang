@@ -17,6 +17,7 @@ def main():
     p.add_argument('--bootstrap-only',action='store_true')
     p.add_argument('--include-shell-resource',action='store_true',help='Opt in to the XGE DLL-shell icon, not required engine data')
     p.add_argument('--dynamic-variant',help='Installed manifest path relative to _xge_native; optional reciprocal JIT artifact')
+    p.add_argument('--tcc-clang',type=Path,help='Normalize Windows BigObj archives and rebuild emulated TLS units with Clang PE TLS')
     a=p.parse_args();root,native,build,out,report=[v.resolve()for v in(a.root,a.engine_root,a.engine_build,a.out,a.report)]
     assert not out.exists()and not report.exists()and not report.is_relative_to(out)
     assert not out.is_relative_to(root/'release')and not report.is_relative_to(root/'release')
@@ -33,6 +34,9 @@ def main():
         assert metadata['section_count_aggregate']>1
         assert not metadata['compiler_support']['artifacts']
     windows_tcc=metadata['platform']=='win_x64' and not clang
+    if a.tcc_clang and not windows_tcc:
+        p.error('--tcc-clang requires a Windows MinGW archive for TinyCC')
+    conversion=None
     classification=None
     if windows_tcc:
         classification=metadata.get('compiler_support',{}).get('importClassification')
@@ -106,6 +110,10 @@ def main():
                 imports=[dict(file=Path(row['path']).name,sha256=row['sha256'],dll=row.get('dll'),
                     sourceArchive=row.get('sourceArchive'),sourceSha256=row.get('sourceSha256'))
                     for row in support['artifacts']if Path(row['path']).suffix=='.def'])
+            if a.tcc_clang:
+                from xge3_tcc_archive import prepare
+                conversion=prepare(native_dir/archive.name,native_dir/provenance['archive'],
+                                   metadata,provenance,a.tcc_clang,inputs)
             (native_dir/'compiler-support.json').write_text(json.dumps(provenance,indent=2)+'\n',encoding='utf-8',newline='\n')
     for row in metadata.get('external_link_libraries',[]):
         path=Path(row['path']);assert sha(path)==row['sha256'];inputs[str(path)]=row['sha256']
@@ -125,7 +133,7 @@ def main():
     manifest['artifact']['runtimeSymbols']=[name for name in manifest['artifact'].get('runtimeSymbols',[])if name!='xl6HostXrtResolveV1']
     assert set(manifest['artifact']['runtimeSymbols'])=={'xl6ErrorScopeTryPropagateFailureV1','xl6CallbackFailureRecordV1','xl6ForeignStatusFailureV1'}
     manifest['artifact']['nativeLink']=dict(gcSections=True,functionSections=True,dataSections=True)
-    manifest['native'].update(loadName='xge-static-api3',platform=metadata['platform'],linkage='static',sha256=sha(archive))
+    manifest['native'].update(loadName='xge-static-api3',platform=metadata['platform'],linkage='static',sha256=sha(native_dir/archive.name))
     if clang:
         manifest['native']['compiler']='clang'
         if metadata.get('android_api'):
@@ -145,6 +153,8 @@ def main():
         limitations=['single/xge.c remains an aggregate; final reachability is per compiler section.',
             'No selected feature is removed; staging runs no GPU/window/browser/OS clipboard action.',
             'Three common resident error/callback requirements remain explicit; per-policy source splitting is a separate optimization.'])
+    if conversion:
+        result.update(tccConversion=conversion,stagedArchiveSha256=conversion['sha256'])
     report.parent.mkdir(parents=True,exist_ok=True);report.write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8',newline='\n')
     print(json.dumps(dict(out=str(out),files=len(outputs),xrtSymbols=len(symbols),xrtModules=len(modules))))
 

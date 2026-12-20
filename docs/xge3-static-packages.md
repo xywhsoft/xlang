@@ -8,6 +8,23 @@ python -B tools/stage_xge3_static_packages.py --root D:/GIT/x-lang --engine-root
 python -B tools/check_xge3_static_packages.py --root D:/GIT/x-lang --packages F:/packages/xge-static --out F:/checks/static-package
 ```
 
+For the Windows x64 TinyCC package built with MinGW BigObj, append
+`--tcc-clang release/win_x64/toolchains/llvm/bin/clang.exe` to the staging
+command. Supply the same MinGW `objcopy`, `ar` and `nm` on PATH and keep the
+original build directory available. This option only applies to a Windows
+MinGW build selected for the embedded linker.
+
+Staging converts copies of the engine and compiler support members to
+AMD64 COFF. It checks member identities, section counts and external symbols.
+Sources using emulated thread-local storage are compiled with Clang PE TLS
+against the same headers and MinGW sysroot. Those units keep function
+sections and group anonymous constants. Staging rejects a changed public
+engine symbol set or changed XRT imports. The report records both
+`archiveSha256` for the input and `stagedArchiveSha256` for the installed
+archive. The manifest uses the latter. Exercise the installed package with
+`xl build test/cases/xui_controls_sync.xl --native-linkage static --gc-sections -o controls.exe`
+and run the resulting executable.
+
 `links` lists the real archive and declared compiler/system support;
 `loadlibs` is empty. `artifact.nativeLink` requires function sections, data
 sections and link GC. The generated config rejects compilers without
