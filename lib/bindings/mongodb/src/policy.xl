@@ -68,7 +68,7 @@ end
 export class ClientPolicy
     private point handle
 
-    create(Connection? client=null, ClientPolicy? source=null, Database? database=null, Collection? collection=null)
+    create(Connection? client=null, ClientPolicy? source=null, Database? database=null, Collection? collection=null, TransactionOptions? transaction=null)
         point conn = null
         point original = null
         if client != null then conn = client.nativeHandle() end
@@ -84,7 +84,12 @@ export class ClientPolicy
             if conn != null then throw ValueError "Provide only one MongoDB policy source" end
             original = source.nativeHandle()
         end
-        self.handle = _policyNew(conn, original)
+        if transaction != null then
+            if conn != null or original != null then throw ValueError "Provide only one MongoDB policy source" end
+            self.handle = _txPolicy(transaction.nativeHandle())
+        else
+            self.handle = _policyNew(conn, original)
+        end
         if self.handle == null then throw RuntimeError "Unable to create MongoDB policy" end
     end
 

@@ -224,6 +224,9 @@ def main():
             cases.update({'examples/reprice_order.xl': 'Original 12.50, offer 10.75',
                           'test/overwrite.xl': 'MongoDB fixed-width edits ok',
                           'test/overwrite_errors.xl': 'MongoDB edit rollback ok'})
+        if 'test/session_options.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/checkout_policy.xl': 'Checkout snapshot, majority, commit budget 1500 ms',
+                          'test/session_options.xl': 'MongoDB session defaults and copies ok'})
         if 'test/user_inputs.xl' in metadata['coverage']['tests']:
             cases['test/user_inputs.xl'] = 'MongoDB user input checks ok'
             if os.environ.get('XLANG_MONGODB_DISPOSABLE_USERS') == '1':
@@ -265,6 +268,9 @@ def main():
         public_headers = [package / 'include/mongodb_binding_abi.h']
         if os.environ.get('XLANG_MONGODB_REPLICA_SET') == '1':
             cases.update({'test/sessions.xl': 'MongoDB sessions ok', 'test/changes.xl': 'MongoDB changes ok'})
+            if 'test/session_options.xl' in metadata['coverage']['tests']:
+                cases.update({'test/session_times.xl': 'MongoDB session clocks ok',
+                              'test/transaction_options.xl': 'MongoDB transaction options and state ok'})
     if args.name == 'imgui' and 'examples/widgets.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/widgets.xl': 'ImGui widgets ok',
                  'test/abi.xl': 'ImGui native API ok', 'test/input.xl': 'ImGui input ok',

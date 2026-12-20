@@ -137,4 +137,32 @@ void *xl_grid_upload_from(void *, void *, const char *, const char *, XlBsonRead
 void xl_grid_download_to(void *, void *, XlGridWrite, void *);
 int64_t xl_grid_write(void *, xbytesview);
 xbytesview xl_grid_buffer(void *);
+
+void *xl_mongo_tx_options(void *source, void *defaults, void *active);
+void xl_mongo_tx_options_close(void *options);
+int64_t xl_mongo_tx_timeout(void *options);
+void xl_mongo_tx_set_timeout(void *options, int64_t timeout);
+bool xl_mongo_tx_has(void *options, int part);
+void xl_mongo_tx_set_policy(void *options, void *policy, int part);
+void *xl_mongo_tx_policy(void *options);
+void *xl_mongo_session_options(void *source, void *active);
+void xl_mongo_session_options_close(void *options);
+bool xl_mongo_session_causal(void *options);
+void xl_mongo_session_set_causal(void *options, bool enabled);
+bool xl_mongo_session_snapshot(void *options);
+void xl_mongo_session_set_snapshot(void *options, bool enabled);
+void xl_mongo_session_set_time(void *options, unsigned int timestamp, unsigned int increment);
+int xl_mongo_session_options_time(void *options, unsigned int *timestamp, unsigned int *increment);
+void xl_mongo_session_set_defaults(void *options, void *transaction);
+bool xl_mongo_is_session(void *connection);
+int xl_mongo_transaction_state(void *connection);
+bool xl_mongo_session_dirty(void *connection);
+unsigned int xl_mongo_session_server(void *connection);
+void xl_mongo_operation_time(void *connection, unsigned int *timestamp, unsigned int *increment);
+void xl_mongo_advance_operation_time(void *connection, unsigned int timestamp, unsigned int increment);
+int xl_mongo_snapshot_time(void *connection, unsigned int *timestamp, unsigned int *increment);
+xbytesview xl_mongo_cluster_time(void *connection);
+bool xl_mongo_advance_cluster_time(void *connection, void *document);
+void *xl_mongo_session_with(void *handle, void *options);
+void *xl_mongo_begin_with(void *handle, void *options);
 #endif

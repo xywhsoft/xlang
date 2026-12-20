@@ -42,6 +42,9 @@ def signature(attributes, inputs, result):
     if '@c_outputs(1,2)' in attributes and result == '(c_uint,c_uint)':
         params.extend(['unsigned int*', 'unsigned int*'])
         result = ''
+    if '@c_outputs(-1,1,2)' in attributes and result == '(c_int,c_uint,c_uint)':
+        params.extend(['unsigned int*', 'unsigned int*'])
+        result = 'c_int'
     returns = 'xstrview' if '@c_result("text_view")' in attributes else TYPES[result.rstrip('?')]
     return f'{returns} (*)({", ".join(params) or "void"})'
 
@@ -126,7 +129,11 @@ def main():
                 ('REMOVE', ('NONE', 'SINGLE_REMOVE'))) for suffix in suffixes}
             if write_flags != required_flags:
                 raise ValueError('Incomplete MongoDB write flags')
-        if len(policies) - len(modify_flags) - len(write_flags) != 11:
+        states = {k for k in policies if k.startswith('MONGOC_TRANSACTION_')}
+        if 'src/session.xl' in metadata['artifact']['xlSources'] and states != {
+                'MONGOC_TRANSACTION_' + state for state in ('NONE', 'STARTING', 'IN_PROGRESS', 'COMMITTED', 'ABORTED')}:
+            raise ValueError('Incomplete MongoDB transaction states')
+        if len(policies) - len(modify_flags) - len(write_flags) - len(states) != 11:
             raise ValueError('Incomplete MongoDB policy constants')
         for name, value in policies.items():
             assertions.append(f'_Static_assert({name} == ({value}), "{name}");')
@@ -202,6 +209,13 @@ def main():
         if missing:
             raise ValueError(f'Missing policy/server imports: {sorted(missing)}')
         report.update(policyAndServerImports=sorted(policy_calls | expected), policyConstants=policies)
+    if 'src/session.xl' in sources:
+        group = ('mongoc_client_session_', 'mongoc_transaction_opts_', 'mongoc_session_opts_')
+        expected = {key for key in names if key.startswith(group)}
+        used = {key for key in driver if key.startswith(group)}
+        if len(expected) != 41 or expected - used != {'mongoc_client_session_with_transaction'} or used - expected:
+            raise ValueError(f'Unexpected session API inventory: {sorted(expected ^ used)}')
+        report.update(sessionImports=sorted(used), sessionNotImported=sorted(expected - used))
     if 'src/monitor.xl' in sources:
         expected = {key for key in names if key.startswith('mongoc_apm_')}
         imports = {key for key in driver if key.startswith('mongoc_apm_')}

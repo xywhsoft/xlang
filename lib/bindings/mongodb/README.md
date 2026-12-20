@@ -5,6 +5,18 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 `examples/aggregate.xl` groups an orders collection by category.
 `examples/bson.xl` works offline.
 
+## 会话时钟和事务选项
+
+[结账策略](examples/checkout_policy.xl) 在离线环境构造事务模板。读取使用 snapshot 级别，写入使用 majority，提交时间预算为 1500 毫秒。这里的事务读级别与只读快照会话是两种独立设置。
+
+- `TransactionOptions` 可通过 `setPolicy` 复制一整份 `ClientPolicy`，或分别调用 `setReadConcern`、`setWriteConcern` 和 `setReadPreferences`。原策略关闭或修改后不会影响副本。用三个 `has…` 方法判断是否显式提供了对应策略。`policy()` 返回独立副本，未指定部分以客户端常规默认值填充。
+- `setMaxCommitTimeMs` 只约束提交，0 表示使用默认值。调用 `SessionOptions.setDefaultTransactionOptions` 时，锁定版本的驱动只覆盖非空策略和非零超时。希望清空所有已有默认值时请新建选项。
+- `client.startSession(options)` 继承客户端策略，`session.startTransaction(transaction)` 再覆盖单次事务设置。两种调用都可以省略参数。`session.sessionOptions()` 返回配置副本，`session.transactionOptions()` 只在事务内返回有效选项副本。用 `transactionState()` 区分未开始、刚开始、执行中、已提交和已回滚。例程见[事务验证](test/transaction_options.xl)。
+- 普通会话默认使用因果一致性。开启快照模式后，未显式设置的因果一致性自动关闭。不能同时显式启用两者，快照会话也不能开启事务。`snapshotTime()` 返回是否已有快照、时间戳和增量。尚未选定快照时返回 `false, 0, 0`，在普通会话上调用会抛出异常。
+- `operationTime()` 返回时间戳和增量。`clusterTime()` 返回可空的独立 BSON 文档。跨会话传递时分别使用 `advanceOperationTime` 和 `advanceClusterTime`，只使用同一集群真实操作产生的时间信息。旧时间不覆盖新时间。`sessionDirty()` 和 `sessionServerId()` 用于查看服务端会话状态和固定服务器编号，0 表示未固定。
+
+会话持有客户端，关闭父句柄后仍可结束事务。选项和时钟副本可独立保留。不要并发使用同一会话。当前支持手动提交及回滚，尚未提供驱动自动重试的事务回调。
+
 ## 原子领取任务
 
 将 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB` 指向可写测试库，运行

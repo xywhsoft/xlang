@@ -333,8 +333,39 @@ static void test_modify_options(MongoConnection *client, const char *database)
     xl_mongo_modify_free(copy);
 }
 
+static void test_session_defaults(void)
+{
+    void *options = xl_mongo_session_options(NULL, NULL);
+    void *tx = xl_mongo_tx_options(NULL, NULL, NULL);
+    MongoPolicy *p = xl_mongo_policy_new(NULL, NULL);
+    assert(options && tx && p);
+    assert(xl_mongo_session_causal(options) && !xl_mongo_session_snapshot(options));
+    assert(mongoc_read_concern_set_level(p->read, "snapshot"));
+    mongoc_write_concern_set_wmajority(p->write, 1400);
+    xl_mongo_tx_set_policy(tx, p, 0);
+    xl_mongo_tx_set_timeout(tx, INT64_C(4294967297));
+    xl_mongo_session_set_defaults(options, tx);
+    xl_mongo_tx_options_close(tx);
+    xl_mongo_policy_destroy(p);
+    void *settings = xl_mongo_session_options(options, NULL);
+    xl_mongo_session_options_close(options);
+    assert(settings);
+    void *copied = xl_mongo_tx_options(NULL, settings, NULL);
+    xl_mongo_session_options_close(settings);
+    assert(copied && xl_mongo_tx_timeout(copied) == INT64_C(4294967297));
+    fail_next = 1;
+    assert(!xl_mongo_tx_policy(copied) && !fail_next);
+    MongoPolicy *retry = xl_mongo_tx_policy(copied);
+    xl_mongo_tx_options_close(copied);
+    assert(retry && !strcmp(mongoc_read_concern_get_level(retry->read), "snapshot"));
+    assert(mongoc_write_concern_get_wmajority(retry->write));
+    xl_mongo_policy_destroy(retry);
+    puts("MongoDB session option ownership ok");
+}
+
 int mongo_test_ownership(void)
 {
+    test_session_defaults();
     test_event_lifetime();
     test_field_branches();
     test_field_edits();

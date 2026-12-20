@@ -1,0 +1,88 @@
+import mongodb
+
+func main(...)
+    auto tx = mongodb.TransactionOptions()
+    assert tx.maxCommitTimeMs() == 0
+    assert not tx.hasReadConcern() and not tx.hasWriteConcern() and not tx.hasReadPreferences()
+    auto policy = mongodb.ClientPolicy()
+    policy.setReadLevel("majority")
+    policy.setWriteCount(2)
+    tx.setReadConcern(policy)
+    assert tx.hasReadConcern() and not tx.hasWriteConcern()
+    tx.setWriteConcern(policy)
+    tx.setReadPreferences(policy)
+    assert tx.hasWriteConcern() and tx.hasReadPreferences()
+    tx.setMaxCommitTimeMs(4294967296)
+    auto copy = tx.copy()
+    tx.setMaxCommitTimeMs(20)
+    policy.setReadLevel("local")
+    tx.setPolicy(policy)
+    assert copy.maxCommitTimeMs() == 4294967296
+    auto saved = copy.policy()
+    assert (saved.readLevel() ?? "") == "majority"
+    assert saved.writeCount() == 2
+    assert (tx.policy().readLevel() ?? "") == "local"
+    auto settings = mongodb.SessionOptions()
+    assert settings.causalConsistency() and not settings.snapshot()
+    settings.setDefaultTransactionOptions(copy)
+    copy.close()
+    copy.close()
+    auto inherited = settings.copy()
+    settings.setDefaultTransactionOptions(tx)
+    tx.close()
+    policy.close()
+    assert settings.defaultTransactionOptions().maxCommitTimeMs() == 20
+    assert inherited.defaultTransactionOptions().maxCommitTimeMs() == 4294967296
+    auto times = mongodb.TransactionOptions()
+    times.setMaxCommitTimeMs(500)
+    settings.setDefaultTransactionOptions(times)
+    assert (settings.defaultTransactionOptions().policy().readLevel() ?? "") == "local"
+    times.close()
+
+    settings.setSnapshot(true)
+    assert settings.snapshot() and not settings.causalConsistency()
+    auto known, zero, part = settings.snapshotTime()
+    assert not known and zero == 0 and part == 0
+    settings.setSnapshotTime(4294967295, 4294967295)
+    auto snapshot = settings.copy()
+    settings.setSnapshotTime(0, 0)
+    auto set, first, second = settings.snapshotTime()
+    assert set and first == 0 and second == 0
+    settings.close()
+    auto present, timestamp, increment = snapshot.snapshotTime()
+    assert present and timestamp == 4294967295 and increment == 4294967295
+    snapshot.setSnapshot(false)
+    snapshot.setCausalConsistency(false)
+    assert not snapshot.causalConsistency() and not snapshot.snapshot()
+    int errors = 0
+    try
+        snapshot.setSnapshotTime(-1, 0)
+    catch ValueError error
+        errors += 1
+    end
+    try
+        snapshot.setSnapshotTime(0, 4294967296)
+    catch ValueError error
+        errors += 1
+    end
+    try
+        inherited.defaultTransactionOptions().setMaxCommitTimeMs(-1)
+    catch ValueError error
+        errors += 1
+    end
+    try
+        copy.maxCommitTimeMs()
+    catch RuntimeError error
+        errors += 1
+    end
+    try
+        settings.copy()
+    catch RuntimeError error
+        errors += 1
+    end
+    assert errors == 5 and saved.writeCount() == 2
+    snapshot.close()
+    inherited.close()
+    saved.close()
+    println("MongoDB session defaults and copies ok")
+end

@@ -1,0 +1,23 @@
+import mongodb
+
+// Keep this template offline. A session can reuse the settings for many orders.
+func main(...)
+    auto concerns = mongodb.ClientPolicy()
+    concerns.setReadLevel("snapshot")
+    concerns.setMajority()
+    auto checkout = mongodb.TransactionOptions()
+    checkout.setPolicy(concerns)
+    checkout.setMaxCommitTimeMs(1500)
+    concerns.close()
+
+    auto settings = mongodb.SessionOptions()
+    settings.setDefaultTransactionOptions(checkout)
+    checkout.close()
+    auto effective = settings.defaultTransactionOptions()
+    settings.close()
+    auto saved = effective.policy()
+    assert saved.majority()
+    println("Checkout " + (saved.readLevel() ?? "unset") + ", majority, commit budget " + string(effective.maxCommitTimeMs()) + " ms")
+    saved.close()
+    effective.close()
+end

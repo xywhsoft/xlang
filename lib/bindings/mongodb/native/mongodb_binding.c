@@ -8,6 +8,7 @@
 #endif
 
 #include "mongodb_internal.h"
+#include "../include/mongodb_binding_abi.h"
 
 static int process_driver_ready;
 
@@ -152,6 +153,11 @@ API void xl_mongo_pool_max_size(void *handle, unsigned int size)
 
 API void *xl_mongo_session(void *handle)
 {
+    return xl_mongo_session_with(handle, NULL);
+}
+
+API void *xl_mongo_session_with(void *handle, void *options)
+{
     MongoConnection *owner = handle;
     MongoConnection *c = new_connection();
     if (!c) return NULL;
@@ -159,7 +165,7 @@ API void *xl_mongo_session(void *handle)
         mongo_report(c, "Cannot create a session from another session");
         return c;
     }
-    c->session = mongoc_client_start_session(owner->client, NULL, &c->error);
+    c->session = mongoc_client_start_session(owner->client, options, &c->error);
     if (c->session) {
         ++owner->references;
         c->parent = owner;

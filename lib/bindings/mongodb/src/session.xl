@@ -1,0 +1,191 @@
+extern "xl_mongo_tx_options" @header("mongodb_binding_abi.h") @no_raise func _txOptions(point source, point defaults, point active) as point
+extern "xl_mongo_tx_options_close" @header("mongodb_binding_abi.h") @no_raise func _txOptionsClose(point options)
+extern "xl_mongo_tx_timeout" @header("mongodb_binding_abi.h") @no_raise func _txTimeout(point options) as int64
+extern "xl_mongo_tx_set_timeout" @header("mongodb_binding_abi.h") @no_raise func _txSetTimeout(point options, int64 timeout)
+extern "xl_mongo_tx_has" @header("mongodb_binding_abi.h") @no_raise func _txHas(point options, c_int part) as bool
+extern "xl_mongo_tx_set_policy" @header("mongodb_binding_abi.h") @no_raise func _txSetPolicy(point options, point policy, c_int part)
+extern "xl_mongo_tx_policy" @header("mongodb_binding_abi.h") @no_raise func _txPolicy(point options) as point
+extern "xl_mongo_session_options" @header("mongodb_binding_abi.h") @no_raise func _sessionOptions(point source, point active) as point
+extern "xl_mongo_session_options_close" @header("mongodb_binding_abi.h") @no_raise func _sessionOptionsClose(point options)
+extern "xl_mongo_session_causal" @header("mongodb_binding_abi.h") @no_raise func _sessionCausal(point options) as bool
+extern "xl_mongo_session_set_causal" @header("mongodb_binding_abi.h") @no_raise func _sessionSetCausal(point options, bool enabled)
+extern "xl_mongo_session_snapshot" @header("mongodb_binding_abi.h") @no_raise func _sessionSnapshot(point options) as bool
+extern "xl_mongo_session_set_snapshot" @header("mongodb_binding_abi.h") @no_raise func _sessionSetSnapshot(point options, bool enabled)
+extern "xl_mongo_session_set_time" @header("mongodb_binding_abi.h") @no_raise func _sessionSetTime(point options, c_uint timestamp, c_uint increment)
+extern "xl_mongo_session_options_time" @header("mongodb_binding_abi.h") @no_raise @c_outputs(-1,1,2) func _sessionOptionsTime(point handle) as (c_int,c_uint,c_uint)
+extern "xl_mongo_session_set_defaults" @header("mongodb_binding_abi.h") @no_raise func _sessionSetDefaults(point options, point transaction)
+extern "xl_mongo_is_session" @header("mongodb_binding_abi.h") @no_raise func _isSession(point connection) as bool
+extern "xl_mongo_transaction_state" @header("mongodb_binding_abi.h") @no_raise func _transactionState(point connection) as c_int
+extern "xl_mongo_session_dirty" @header("mongodb_binding_abi.h") @no_raise func _sessionDirty(point connection) as bool
+extern "xl_mongo_session_server" @header("mongodb_binding_abi.h") @no_raise func _sessionServer(point connection) as c_uint
+extern "xl_mongo_operation_time" @header("mongodb_binding_abi.h") @no_raise @c_outputs(1,2) func _operationTime(point handle) as (c_uint,c_uint)
+extern "xl_mongo_advance_operation_time" @header("mongodb_binding_abi.h") @no_raise func _advanceOperationTime(point connection, c_uint timestamp, c_uint increment)
+extern "xl_mongo_snapshot_time" @header("mongodb_binding_abi.h") @no_raise @c_outputs(-1,1,2) func _snapshotTime(point handle) as (c_int,c_uint,c_uint)
+extern "xl_mongo_cluster_time" @header("mongodb_binding_abi.h") @no_raise @c_result("bytes_view") func _clusterTime(point connection) as bytes
+extern "xl_mongo_advance_cluster_time" @header("mongodb_binding_abi.h") @no_raise func _advanceClusterTime(point connection, point document) as bool
+extern "xl_mongo_session_with" @header("mongodb_binding_abi.h") @no_raise func _sessionWith(point handle, point options) as point
+extern "xl_mongo_begin_with" @header("mongodb_binding_abi.h") @no_raise func _beginWith(point handle, point options) as point
+
+export const int MONGOC_TRANSACTION_NONE = 0
+export const int MONGOC_TRANSACTION_STARTING = 1
+export const int MONGOC_TRANSACTION_IN_PROGRESS = 2
+export const int MONGOC_TRANSACTION_COMMITTED = 3
+export const int MONGOC_TRANSACTION_ABORTED = 4
+
+func _sessionTimeRange(int timestamp, int increment)
+    if timestamp < 0 or timestamp > 4294967295 or increment < 0 or increment > 4294967295 then
+        throw ValueError "MongoDB timestamp components must fit in uint32"
+    end
+end
+
+export class TransactionOptions
+    private point handle
+
+    create(TransactionOptions? source=null, SessionOptions? defaults=null, Connection? current=null)
+        point original = null
+        point settings = null
+        point active = null
+        if source != null then original = source.nativeHandle() end
+        if defaults != null then
+            if original != null then throw ValueError "Conflicting transaction option sources" end
+            settings = defaults.nativeHandle()
+        end
+        if current != null then
+            if original != null or settings != null then throw ValueError "Conflicting transaction option sources" end
+            active = current.nativeHandle()
+            if not current.inTransaction() then throw RuntimeError "No active MongoDB transaction" end
+        end
+        self.handle = _txOptions(original, settings, active)
+        if self.handle == null then throw RuntimeError "Unable to allocate MongoDB transaction options" end
+    end
+
+    destroy()
+        _txOptionsClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _txOptionsClose(old)
+    end
+
+    func nativeHandle() as point
+        if self.handle == null then throw RuntimeError "MongoDB transaction options are closed" end
+        return self.handle
+    end
+
+    func copy() as TransactionOptions
+        return TransactionOptions(self)
+    end
+
+    func maxCommitTimeMs() as int
+        return int(_txTimeout(self.nativeHandle()))
+    end
+
+    func setMaxCommitTimeMs(int ms)
+        if ms < 0 then throw ValueError "Commit timeout must be nonnegative" end
+        _txSetTimeout(self.nativeHandle(), int64(ms))
+    end
+
+    func hasReadConcern() as bool
+        return _txHas(self.nativeHandle(), 1)
+    end
+
+    func hasWriteConcern() as bool
+        return _txHas(self.nativeHandle(), 2)
+    end
+
+    func hasReadPreferences() as bool
+        return _txHas(self.nativeHandle(), 3)
+    end
+
+    func setReadConcern(ClientPolicy policy)
+        _txSetPolicy(self.nativeHandle(), policy.nativeHandle(), 1)
+    end
+
+    func setWriteConcern(ClientPolicy policy)
+        _txSetPolicy(self.nativeHandle(), policy.nativeHandle(), 2)
+    end
+
+    func setReadPreferences(ClientPolicy policy)
+        _txSetPolicy(self.nativeHandle(), policy.nativeHandle(), 3)
+    end
+
+    func setPolicy(ClientPolicy policy)
+        _txSetPolicy(self.nativeHandle(), policy.nativeHandle(), 0)
+    end
+
+    func policy() as ClientPolicy
+        return ClientPolicy(transaction=self)
+    end
+end
+
+export class SessionOptions
+    private point handle
+
+    create(SessionOptions? source=null, Connection? session=null)
+        point original = null
+        point active = null
+        if source != null then original = source.nativeHandle() end
+        if session != null then
+            if original != null then throw ValueError "Conflicting session option sources" end
+            if not session.isSession() then throw RuntimeError "Not a MongoDB session" end
+            active = session.nativeHandle()
+        end
+        self.handle = _sessionOptions(original, active)
+        if self.handle == null then throw RuntimeError "Unable to allocate MongoDB session options" end
+    end
+
+    destroy()
+        _sessionOptionsClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _sessionOptionsClose(old)
+    end
+
+    func nativeHandle() as point
+        if self.handle == null then throw RuntimeError "MongoDB session options are closed" end
+        return self.handle
+    end
+
+    func copy() as SessionOptions
+        return SessionOptions(self)
+    end
+
+    func causalConsistency() as bool
+        return _sessionCausal(self.nativeHandle())
+    end
+
+    func setCausalConsistency(bool enabled)
+        _sessionSetCausal(self.nativeHandle(), enabled)
+    end
+
+    func snapshot() as bool
+        return _sessionSnapshot(self.nativeHandle())
+    end
+
+    func setSnapshot(bool enabled)
+        _sessionSetSnapshot(self.nativeHandle(), enabled)
+    end
+
+    func setSnapshotTime(int timestamp, int increment)
+        _sessionTimeRange(timestamp, increment)
+        _sessionSetTime(self.nativeHandle(), c_uint(timestamp), c_uint(increment))
+    end
+
+    func snapshotTime() as (bool,int,int)
+        auto status, timestamp, increment = _sessionOptionsTime(self.nativeHandle())
+        return status != 0, int(timestamp), int(increment)
+    end
+
+    func setDefaultTransactionOptions(TransactionOptions transaction)
+        _sessionSetDefaults(self.nativeHandle(), transaction.nativeHandle())
+    end
+
+    func defaultTransactionOptions() as TransactionOptions
+        return TransactionOptions(defaults=self)
+    end
+end

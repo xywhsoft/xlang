@@ -1,4 +1,5 @@
 #include "mongodb_internal.h"
+#include "../include/mongodb_binding_abi.h"
 #include <limits.h>
 
 typedef struct MongoPolicy {
@@ -384,3 +385,5 @@ API void *xl_mongo_server_hello(void *handle)
     const bson_t *doc = mongoc_server_description_hello_response(handle);
     return doc ? bson_as_canonical_extended_json(doc, NULL) : NULL;
 }
+
+#include "mongodb_session.inc"

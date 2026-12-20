@@ -322,7 +322,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.20.0', 'libusb': '2.19.0', 'pdf': '2.14.0', 'rabbitmq': '2.17.0',
                         'sciter': '2.23.0', 'webview': '2.9.0', 'mysql': '2.11.0', 'glad': '2.1.1',
-                        'imgui': '2.10.0', 'mongodb': '2.16.0', 'jieba': '2.9.0'}
+                        'imgui': '2.10.0', 'mongodb': '2.17.0', 'jieba': '2.9.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.6.0' if len(glad_extensions) == 619 else
                                     '2.4.1' if glad_extensions else '2.3.1')
@@ -361,7 +361,7 @@ def main():
         manifest['loadlibs'].append(bson_spec)
         manifest['artifact']['xlSources'].extend(('src/cursor.xl', 'src/document.xl', 'src/gridfs.xl', 'src/bulk.xl',
                                                   'src/policy.xl', 'src/streams.xl', 'src/monitor.xl', 'src/namespace.xl',
-                                                  'src/modify.xl', 'src/vector.xl'))
+                                                  'src/modify.xl', 'src/vector.xl', 'src/session.xl'))
         manifest['coverage']['tests'].extend(('examples/aggregate.xl', 'test/crud.xl', 'test/pool.xl',
                                               'test/cursors.xl', 'test/sessions.xl', 'test/changes.xl',
                                               'examples/bson.xl', 'test/bson.xl', 'test/documents.xl', 'test/gridfs.xl',
@@ -390,7 +390,9 @@ def main():
                                               'examples/demand_vector.xl', 'examples/order_balance.xl',
                                               'test/nested_fields.xl', 'test/field_search.xl',
                                               'examples/reprice_order.xl', 'test/overwrite.xl',
-                                              'test/overwrite_errors.xl'))
+                                              'test/overwrite_errors.xl', 'test/session_options.xl',
+                                              'test/session_times.xl', 'test/transaction_options.xl',
+                                              'examples/checkout_policy.xl'))
     if args.name == 'imgui':
         manifest['artifact']['xlSources'].append('src/binding.xl')
         manifest['coverage']['tests'].extend(('examples/widgets.xl', 'test/abi.xl',

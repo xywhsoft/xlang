@@ -1,0 +1,78 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    if uri == "" then throw ValueError "Set the MongoDB replica set URI" end
+    auto db = mongodb.connect(uri)
+    assert not db.isSession()
+    int errors = 0
+    try
+        db.transactionState()
+    catch RuntimeError error
+        errors += 1
+    end
+    auto options = mongodb.SessionOptions()
+    options.setSnapshot(true)
+    options.setCausalConsistency(true)
+    try
+        db.startSession(options)
+    catch RuntimeError error
+        errors += 1
+    end
+    options.setCausalConsistency(false)
+    auto waiting = db.startSession(options)
+    auto known, zero, extra = waiting.snapshotTime()
+    assert not known and zero == 0 and extra == 0
+    assert not waiting.startTransaction().ok()
+    waiting.close()
+    options.setSnapshotTime(11, 7)
+    auto frozen = db.startSession(options)
+    options.close()
+    auto ready, timestamp, increment = frozen.snapshotTime()
+    assert ready and timestamp == 11 and increment == 7
+    frozen.close()
+
+    // Use a separate session for synthetic clocks. No operation sends them.
+    auto clock = db.startSession()
+    assert clock.isSession() and not clock.sessionDirty()
+    assert clock.sessionServerId() == 0
+    try
+        clock.snapshotTime()
+    catch RuntimeError error
+        errors += 1
+    end
+    try
+        clock.advanceOperationTime(0, -1)
+    catch ValueError error
+        errors += 1
+    end
+    clock.advanceOperationTime(77, 22)
+    clock.advanceOperationTime(77, 21)
+    clock.advanceOperationTime(76, 90)
+    auto t, inc = clock.operationTime()
+    assert t == 77 and inc == 22
+    clock.advanceOperationTime(77, 23)
+    auto newer, minor = clock.operationTime()
+    assert newer == 77 and minor == 23
+    auto marker = mongodb.Document()
+    try
+        clock.advanceClusterTime(marker)
+    catch ValueError error
+        errors += 1
+    end
+    marker.appendTimestamp("clusterTime", 99, 6)
+    clock.advanceClusterTime(marker)
+    marker.close()
+    auto old = mongodb.Document()
+    old.appendTimestamp("clusterTime", 98, 99)
+    clock.advanceClusterTime(old)
+    auto retained = clock.clusterTime()
+    clock.close()
+    db.close()
+    if retained == null then throw RuntimeError "Missing cluster time" end
+    auto field = retained.findField("clusterTime")
+    if field == null then throw RuntimeError "Missing cluster timestamp" end
+    auto stamp, serial = field.asTimestamp()
+    assert stamp == 99 and serial == 6 and errors == 5
+    println("MongoDB session clocks ok")
+end

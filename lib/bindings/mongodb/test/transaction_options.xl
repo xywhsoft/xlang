@@ -1,0 +1,60 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Use a test replica set and fresh collection" end
+    auto db = mongodb.connect(uri)
+    auto policy = mongodb.ClientPolicy()
+    policy.setReadLevel("snapshot")
+    policy.setMajority()
+    auto defaults = mongodb.TransactionOptions()
+    defaults.setPolicy(policy)
+    defaults.setMaxCommitTimeMs(1500)
+    auto settings = mongodb.SessionOptions()
+    settings.setDefaultTransactionOptions(defaults)
+    auto session = db.startSession(settings)
+    settings.close()
+    defaults.close()
+    policy.close()
+    auto saved = session.sessionOptions()
+    assert saved.causalConsistency() and not saved.snapshot()
+    assert session.transactionState() == mongodb.MONGOC_TRANSACTION_NONE
+    assert session.transactionOptions() == null
+    assert db.command(name, "{\"create\":\"" + table + "\"}").ok()
+    try
+        assert session.startTransaction().ok()
+        assert session.transactionState() == mongodb.MONGOC_TRANSACTION_STARTING
+        auto first = session.transactionOptions()
+        if first == null then throw RuntimeError "Missing active transaction options" end
+        assert first.maxCommitTimeMs() == 1500 and first.policy().majority()
+        assert session.insertOne(name, table, "{\"_id\":1}").ok()
+        assert session.transactionState() == mongodb.MONGOC_TRANSACTION_IN_PROGRESS
+        assert session.abortTransaction().ok()
+        assert session.transactionState() == mongodb.MONGOC_TRANSACTION_ABORTED
+        assert session.transactionOptions() == null and first.maxCommitTimeMs() == 1500
+        auto specific = mongodb.TransactionOptions()
+        specific.setMaxCommitTimeMs(5000)
+        assert session.startTransaction(specific).ok()
+        specific.close()
+        auto active = session.transactionOptions()
+        if active == null then throw RuntimeError "Missing overridden settings" end
+        assert active.maxCommitTimeMs() == 5000 and active.policy().majority()
+        assert (active.policy().readLevel() ?? "") == "snapshot"
+        assert session.insertOne(name, table, "{\"_id\":2}").ok()
+        assert session.commitTransaction().ok()
+        assert session.transactionState() == mongodb.MONGOC_TRANSACTION_COMMITTED
+        assert session.transactionOptions() == null
+        assert db.countDocuments(name, table).count == 1
+        auto seconds, inc = session.operationTime()
+        assert seconds > 0 and inc >= 0
+        assert session.clusterTime() != null
+    finally
+        session.close()
+        assert db.command(name, "{\"drop\":\"" + table + "\"}").ok()
+        db.close()
+    end
+    assert saved.defaultTransactionOptions().maxCommitTimeMs() == 1500
+    println("MongoDB transaction options and state ok")
+end

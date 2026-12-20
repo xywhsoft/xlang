@@ -123,14 +123,19 @@ end
 export class Connection
     private point handle
 
-    create(string uri, Pool? pool=null, Connection? sessionOf=null)
+    create(string uri, Pool? pool=null, Connection? sessionOf=null, SessionOptions? options=null)
+        if options != null and sessionOf == null then throw ValueError "Session options require a session parent" end
         point connection = null
         if pool != null then
             if uri != "" or sessionOf != null then throw ValueError "Conflicting MongoDB sources" end
             connection = _tryPop(pool.nativeHandle())
         elseif sessionOf != null then
             if uri != "" then throw ValueError "A session uses its parent client" end
-            connection = _session(sessionOf.nativeHandle())
+            if options == null then
+                connection = _session(sessionOf.nativeHandle())
+            else
+                connection = _sessionWith(sessionOf.nativeHandle(), options.nativeHandle())
+            end
         else
             _validate(uri)
             connection = _open(uri)
@@ -318,8 +323,68 @@ export class Connection
         return BulkWrite(self)
     end
 
-    func startSession() as Connection
-        return Connection("", null, self)
+    func startSession(SessionOptions? options=null) as Connection
+        return Connection("", null, self, options)
+    end
+
+    func isSession() as bool
+        return _isSession(self.nativeHandle())
+    end
+
+    private func checkedSession() as point
+        if not self.isSession() then throw RuntimeError "Not a MongoDB session" end
+        return self.nativeHandle()
+    end
+
+    func sessionOptions() as SessionOptions
+        return SessionOptions(session=self)
+    end
+
+    func transactionOptions() as TransactionOptions?
+        self.checkedSession()
+        if not self.inTransaction() then return null end
+        return TransactionOptions(current=self)
+    end
+
+    func transactionState() as int
+        return int(_transactionState(self.checkedSession()))
+    end
+
+    func sessionDirty() as bool
+        return _sessionDirty(self.checkedSession())
+    end
+
+    func sessionServerId() as int
+        return int(_sessionServer(self.checkedSession()))
+    end
+
+    func operationTime() as (int,int)
+        auto timestamp, increment = _operationTime(self.checkedSession())
+        return int(timestamp), int(increment)
+    end
+
+    func advanceOperationTime(int timestamp, int increment)
+        _sessionTimeRange(timestamp, increment)
+        _advanceOperationTime(self.checkedSession(), c_uint(timestamp), c_uint(increment))
+    end
+
+    func snapshotTime() as (bool,int,int)
+        point client = self.checkedSession()
+        auto status, timestamp, increment = _snapshotTime(client)
+        if status < 0 then throw RuntimeError _message(client) end
+        return status > 0, int(timestamp), int(increment)
+    end
+
+    func clusterTime() as Document?
+        bytes wire = _clusterTime(self.checkedSession())
+        if wire.length == 0 then return null end
+        return Document.fromBytes(wire)
+    end
+
+    func advanceClusterTime(Document source)
+        if not _advanceClusterTime(self.checkedSession(), source.nativeHandle()) then
+            throw ValueError "Expected clusterTime as a BSON timestamp"
+        end
     end
 
     func inTransaction() as bool
@@ -332,9 +397,10 @@ export class Connection
         return _reply(result, c, _sessionId(c))
     end
 
-    func startTransaction() as Reply
+    func startTransaction(TransactionOptions? options=null) as Reply
         point c = self.nativeHandle()
         auto result = Reply()
+        if options != null then return _reply(result, c, _beginWith(c, options.nativeHandle())) end
         return _reply(result, c, _begin(c))
     end
 

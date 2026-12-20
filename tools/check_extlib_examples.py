@@ -93,6 +93,7 @@ OFFLINE = {
         'bson_batches': '5 records in 3 batches',
         'demand_vector': 'AV-21 shortage days 3',
         'order_balance': 'R-17 remaining 8',
+        'checkout_policy': 'Checkout snapshot, majority, commit budget 1500 ms',
         'reprice_order': 'Original 12.50, offer 10.75',
         'receiving': '3 receipts, 20 units',
     },

@@ -1,4 +1,5 @@
 #include "mongodb_internal.h"
+#include "../include/mongodb_binding_abi.h"
 
 typedef struct {
     bson_t *filter;
@@ -362,9 +363,14 @@ API int xl_mongo_in_transaction(void *handle)
 
 API void *xl_mongo_begin(void *handle)
 {
+    return xl_mongo_begin_with(handle, NULL);
+}
+
+API void *xl_mongo_begin_with(void *handle, void *options)
+{
     MongoConnection *c = handle;
     if (!session_ready(c)) return NULL;
-    if (!mongoc_client_session_start_transaction(c->session, NULL, &c->error) && !c->error.code)
+    if (!mongoc_client_session_start_transaction(c->session, options, &c->error) && !c->error.code)
         mongo_report(c, "Unable to start MongoDB transaction");
     return NULL;
 }
