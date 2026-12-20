@@ -1,5 +1,5 @@
 /* Included by mysql_binding.c. A statement owns its retained input buffers.
- * An execution borrows the native statement only during synchronous snapshotting. */
+ * Snapshot executions and live Rows borrow it until xl_mysql_finish. */
 typedef struct {
     int bound;
     char indicator;
@@ -429,12 +429,17 @@ static void finish_results(MysqlQuery *q)
 API void xl_mysql_finish(void *handle)
 {
     MysqlQuery *q = handle;
-    if (q->session) finish_text(q);
+    if (q->session && !q->owner) finish_text(q);
     else finish_results(q);
     if (q->owner) {
         MysqlQuery *status = &q->owner->diagnostic;
         memset(status, 0, sizeof(*status));
         if (q->error_code) copy_error(status, q->error_code, q->sqlstate, q->error);
         q->owner = NULL;
+    }
+    // The last pending close may destroy the statement that owned this result.
+    if (q->session) {
+        q->stmt = NULL;
+        release_cursor(q);
     }
 }

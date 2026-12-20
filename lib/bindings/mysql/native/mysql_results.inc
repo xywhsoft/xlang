@@ -1,5 +1,4 @@
-/* Text queries expose a live cursor. Prepared cursors remain internal to
- * executeAll so a caller cannot rebind a statement between result sets. */
+/* A live cursor reserves its connection across all result sets. */
 API int xl_mysql_busy(void *handle)
 {
     return ((MysqlConnection *)handle)->active != NULL;
@@ -48,17 +47,35 @@ API void *xl_mysql_rows(void *handle, const char *sql, size_t length, int buffer
     return q;
 }
 
+API void *xl_mysql_statement_rows(void *session, void *statement)
+{
+    MysqlConnection *connection = session;
+    if (!connection || connection->active || !statement) return NULL;
+    MysqlStatement *s = connection->statements;
+    while (s && s != statement) s = s->next;
+    if (!s || !s->stmt || s->pending_close) return NULL;
+    MysqlQuery *q = xl_mysql_statement_execute(s);
+    if (q) {
+        q->buffered = 1;
+        q->session = connection;
+        connection->active = q;
+    }
+    return q;
+}
+
 API uint64_t xl_mysql_row_count(void *handle)
 {
     MysqlQuery *q = handle;
-    return q->buffered && q->rows ? mysql_num_rows(q->rows) : 0;
+    if (!q->buffered || !q->rows) return 0;
+    return q->stmt ? mysql_stmt_num_rows(q->stmt) : mysql_num_rows(q->rows);
 }
 
 API int xl_mysql_seek(void *handle, uint64_t row)
 {
     MysqlQuery *q = handle;
-    if (q->error_code || !q->buffered || !q->rows || row >= mysql_num_rows(q->rows)) return 0;
-    mysql_data_seek(q->rows, row);
+    if (q->error_code || row >= xl_mysql_row_count(q)) return 0;
+    if (q->stmt) mysql_stmt_data_seek(q->stmt, row);
+    else mysql_data_seek(q->rows, row);
     q->row = NULL;
     q->lengths = NULL;
     return 1;
@@ -70,11 +87,18 @@ API int xl_mysql_bookmark(void *handle, int restore)
     if (!q->buffered || !q->rows || q->error_code) return 0;
     if (restore) {
         if (!q->marked) return 0;
-        mysql_row_seek(q->rows, q->bookmark);
+        if (q->stmt) {
+            /* Connector/C row_seek only changes result_cursor. Re-enable
+             * fetching after MYSQL_NO_DATA, then restore even a NULL bookmark. */
+            mysql_stmt_data_seek(q->stmt, 0);
+            mysql_stmt_row_seek(q->stmt, q->bookmark);
+        } else {
+            mysql_row_seek(q->rows, q->bookmark);
+        }
         q->row = NULL;
         q->lengths = NULL;
     } else {
-        q->bookmark = mysql_row_tell(q->rows);
+        q->bookmark = q->stmt ? mysql_stmt_row_tell(q->stmt) : mysql_row_tell(q->rows);
         q->marked = 1; /* NULL denotes the valid end position. */
     }
     return 1;
@@ -194,6 +218,11 @@ static void finish_text(MysqlQuery *q)
             mysql_free_result(extra);
         }
     }
+}
+
+static void release_cursor(MysqlQuery *q)
+{
+    MysqlConnection *connection = q->session;
     q->session = NULL;
     connection->active = NULL;
     for (MysqlStatement *s = connection->statements; s;) {

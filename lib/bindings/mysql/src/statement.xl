@@ -223,6 +223,14 @@ export class Statement
         return _statementReset(self.checked()) != 0
     end
 
+    // Buffer one result set in the driver and copy only the rows the caller reads.
+    func rows() as Rows
+        point statement = self.checked()
+        auto session = self.owner
+        if session == null then throw RuntimeError "MySQL statement is closed" end
+        return Rows(session, "", true, statement)
+    end
+
     func executeAll() as array<Result>
         return _snapshotAll(_statementExecute(self.checked()))
     end

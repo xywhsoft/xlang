@@ -1,0 +1,83 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func released() as mysql.Rows
+    auto db = connectDb()
+    auto stmt = db.prepare("SELECT 39")
+    return stmt.rows()
+end
+
+func abandon(mysql.Statement stmt)
+    auto rows = stmt.rows()
+    assert rows.read() != null
+end
+
+func main(...)
+    auto orphan = released()
+    auto saved = orphan.read()
+    orphan.close()
+    if saved == null then throw RuntimeError "Lost retained session" end
+    assert (saved.values[0] ?? b"missing") == b"39"
+    auto db = connectDb()
+    auto parent = db.prepare("SELECT ? UNION ALL SELECT 42")
+    auto other = db.prepare("SELECT 'later'")
+    parent.bindInt64(0, int64(41))
+    abandon(parent)
+    assert db.ping()
+    auto rows = parent.rows()
+    int refused = 0
+    try
+        parent.bindInt64(0, int64(0))
+    catch RuntimeError error
+        refused += 1
+    end
+    try
+        parent.reset()
+    catch RuntimeError error
+        refused += 1
+    end
+    try
+        other.rows()
+    catch RuntimeError error
+        refused += 1
+    end
+    try
+        db.query("SELECT 0")
+    catch RuntimeError error
+        refused += 1
+    end
+    assert refused == 4
+    parent.close()
+    other.close()
+    rows.seek(1)
+    auto row = rows.read()
+    if row == null then throw RuntimeError "Closed statement lost result" end
+    assert (row.values[0] ?? b"missing") == b"42"
+    rows.close()
+    rows.close()
+    assert db.ping()
+    auto missing = db.prepare("SELECT ?")
+    auto failed = missing.rows()
+    assert not failed.ok() and failed.read() == null
+    assert not failed.finish().ok() and missing.errorCode() != 0
+    missing.bindText(0, "recovered")
+    auto live = missing.rows()
+    assert live.ok() and live.read() != null
+    db.close()
+    assert not live.isOpen() and not missing.ready()
+    bool stopped = false
+    try
+        live.read()
+    catch RuntimeError error
+        stopped = true
+    end
+    assert stopped
+    live.close()
+    missing.close()
+    println("MySQL prepared cursor ownership ok")
+end

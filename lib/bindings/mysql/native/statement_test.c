@@ -555,7 +555,39 @@ int main(int argc, char **argv)
         assert_roundtrip(s, payload, sizeof(payload));
         assert(live == retained);
     }
+    for (unsigned int n = 1; n <= 4; ++n) {
+        fail_after = n;
+        void *cursor = xl_mysql_statement_rows(db, s);
+        assert(xl_mysql_busy(db) == (cursor != NULL));
+        if (n == 1) assert(!cursor);
+        else if (n <= 3) assert(!strcmp(xl_mysql_state(cursor), "HY001"));
+        else {
+            assert(xl_mysql_row_count(cursor) == 1 && xl_mysql_next(cursor));
+            assert(!xl_mysql_copy(cursor, 0));
+        }
+        assert(!fail_after);
+        xl_mysql_dispose(cursor);
+        assert(!xl_mysql_busy(db) && live == retained);
+        assert_roundtrip(s, payload, sizeof(payload));
+    }
     const char select_rows[] = "SELECT 1 UNION ALL SELECT 2";
+    for (unsigned int i = 0; i < 8; ++i) {
+        void *owner = xl_mysql_prepare(db, select_rows, sizeof(select_rows) - 1);
+        void *cursor = xl_mysql_statement_rows(db, owner);
+        assert(cursor && !xl_mysql_code(cursor) && xl_mysql_row_count(cursor) == 2);
+        assert(!xl_mysql_statement_rows(db, owner) && !xl_mysql_statement_rows(db, s));
+        xl_mysql_statement_close(owner);
+        assert(xl_mysql_bookmark(cursor, 0));
+        assert(xl_mysql_seek(cursor, 1) && xl_mysql_next(cursor) && !xl_mysql_next(cursor));
+        assert(xl_mysql_bookmark(cursor, 1) && xl_mysql_next(cursor));
+        char *cell = xl_mysql_copy(cursor, 0);
+        assert(cell && *cell == '1');
+        xl_mysql_free(cell);
+        xl_mysql_finish(cursor);
+        assert(!xl_mysql_busy(db) && !xl_mysql_rows_open(cursor));
+        xl_mysql_dispose(cursor);
+        assert(live == retained);
+    }
     for (int buffered = 0; buffered <= 1; ++buffered) {
         fail_after = 1;
         assert(!xl_mysql_rows(db, select_rows, sizeof(select_rows) - 1, buffered));

@@ -1,0 +1,46 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func main(...)
+    auto db = connectDb()
+    auto report = db.prepare("CALL xl_mysql_fixture.two_sets(?)")
+    auto failure = db.prepare("CALL xl_mysql_fixture.late_error()")
+    report.bindInt64(0, int64(41))
+    for round in range(3)
+        auto cursor = report.rows()
+        assert cursor.rowCount() == 1 and cursor.field(0).name == "v1"
+        cursor.mark()
+        assert cursor.nextResult() and cursor.rowCount() == 1 and cursor.field(0).name == "v2"
+        bool stale = false
+        try
+            cursor.restore()
+        catch RuntimeError error
+            stale = true
+        end
+        assert stale
+        cursor.seek(0)
+        auto second = cursor.read()
+        if second == null then throw RuntimeError "Missing second result" end
+        assert (second.values[0] ?? b"missing") == b"42"
+        assert cursor.nextResult() and cursor.columnCount() == 0 and cursor.rowCount() == 0
+        assert not cursor.nextResult() and not cursor.nextResult() and cursor.finish().ok()
+        auto late = failure.rows()
+        assert late.ok() and late.rowCount() == 1
+        if round == 0 then
+            assert not late.nextResult() and late.errorCode() == 1644
+        end
+        assert late.finish().sqlState == "45000" and failure.errorCode() == 1644
+        assert db.ping()
+    end
+    auto deferred = failure.rows()
+    failure.close()
+    assert deferred.finish().errorCode == 1644
+    assert report.execute().ok()
+    db.close()
+    println("MySQL prepared cursor groups ok")
+end

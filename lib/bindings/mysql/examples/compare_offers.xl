@@ -1,0 +1,28 @@
+import mysql
+
+// Compare the best and last qualifying offers, then resume from second place.
+func main(...)
+    auto db = mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+    auto prices = db.prepare("SELECT vendor, price FROM (SELECT 'East' vendor, 16 price UNION ALL SELECT 'North', 12 UNION ALL SELECT 'West', 14 UNION ALL SELECT 'South', 25) offers WHERE price <= ? ORDER BY price, vendor")
+    if not prices.ready() then throw RuntimeError prices.errorMessage() end
+    prices.bindInt64(0, int64(20))
+    auto rows = prices.rows()
+    try
+        if not rows.ok() then throw RuntimeError rows.errorMessage() end
+        if rows.rowCount() < 2 then throw RuntimeError "Need two offers" end
+        auto best = rows.read()
+        rows.mark()
+        rows.seek(int(rows.rowCount()) - 1)
+        auto last = rows.read()
+        rows.restore()
+        auto next = rows.read()
+        if best == null or last == null or next == null then throw RuntimeError "Incomplete price list" end
+        println("Best", encoding.decodeUtf8(best.values[0] ?? b""), "ceiling", encoding.decodeUtf8(last.values[1] ?? b""), "backup", encoding.decodeUtf8(next.values[0] ?? b""))
+    finally
+        rows.close()
+        prices.close()
+        db.close()
+    end
+end

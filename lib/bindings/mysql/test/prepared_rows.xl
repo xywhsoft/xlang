@@ -1,0 +1,69 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func take(mysql.Rows cursor) as mysql.Row
+    auto row = cursor.read()
+    if row == null then throw RuntimeError "Missing prepared row" end
+    return row
+end
+
+func main(...)
+    auto db = connectDb()
+    auto search = db.prepare("SELECT ? AS sample, NULL AS n UNION ALL SELECT REPEAT('x', 8193), 42 UNION ALL SELECT '', 43")
+    assert search.ready()
+    search.bindBytes(0, b"a\0b")
+    for round in range(2)
+        auto rows = search.rows()
+        assert rows.isOpen() and rows.ok() and rows.rowCount() == 3 and rows.columnCount() == 2
+        assert rows.field(0).name == "sample"
+        rows.seekField(1)
+        auto name = rows.nextField()
+        if name == null then throw RuntimeError "Missing second column" end
+        assert name.name == "n"
+        auto first = take(rows)
+        assert (first.values[0] ?? b"missing") == b"a\0b" and first.values[1] == null
+        rows.mark()
+        rows.seek(2)
+        assert (take(rows).values[0] ?? b"missing") == b"" and rows.read() == null
+        rows.restore()
+        auto large = take(rows)
+        assert (large.values[0] ?? b"missing") == string.bytes(string.repeat("x", 8193)) and (large.values[1] ?? b"missing") == b"42"
+        assert (take(rows).values[1] ?? b"missing") == b"43" and rows.read() == null
+        rows.mark()
+        rows.seek(0)
+        assert take(rows).values[1] == null
+        rows.restore()
+        assert rows.read() == null
+        rows.seek(1)
+        for index in [-1, 3]
+            bool rejected = false
+            try
+                rows.seek(index)
+            catch ValueError error
+                rejected = true
+            end
+            assert rejected
+        end
+        assert (take(rows).values[1] ?? b"missing") == b"42"
+        assert rows.finish().ok() and not rows.isOpen()
+        assert (first.values[0] ?? b"missing") == b"a\0b" and name.name == "n"
+        assert search.errorCode() == 0
+    end
+    search.close()
+    auto empty = db.prepare("SELECT 1 WHERE 1=0")
+    auto none = empty.rows()
+    assert none.ok() and none.rowCount() == 0
+    none.mark()
+    assert none.read() == null
+    none.restore()
+    assert none.read() == null
+    none.close()
+    empty.close()
+    db.close()
+    println("MySQL prepared row positioning ok")
+end

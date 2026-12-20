@@ -1,4 +1,5 @@
 extern "xl_mysql_rows" @header("mysql_binding_abi.h") @no_raise @c_span(1,"const char*","size_t") func _openRows(point connection, string sql, c_int buffered) as point
+extern "xl_mysql_statement_rows" @header("mysql_binding_abi.h") @no_raise func _statementRows(point connection, point statement) as point
 extern "xl_mysql_rows_open" @no_raise func _rowsOpen(point cursor) as c_int
 extern "xl_mysql_busy" @no_raise func _busy(point connection) as c_int
 extern "xl_mysql_statement_busy" @no_raise func _statementBusy(point statement) as c_int
@@ -29,11 +30,15 @@ export class Rows
     private _Session? owner
     private bool buffered
 
-    create(_Session session, string sql, bool buffered)
+    create(_Session session, string sql, bool buffered, point statement = null)
         _text(sql)
         self.owner = session
-        self.buffered = buffered
-        self.handle = _openRows(session.checked(), sql, c_int(int(buffered)))
+        self.buffered = buffered or statement != null
+        if statement != null then
+            self.handle = _statementRows(session.checked(), statement)
+        else
+            self.handle = _openRows(session.checked(), sql, c_int(int(buffered)))
+        end
         if self.handle == null then throw RuntimeError "Unable to allocate MySQL rows" end
     end
 

@@ -383,9 +383,15 @@ def main():
             cases.update({'test/charsets.xl': 'MySQL character sets ok',
                           'test/session_info.xl': 'MySQL session info ok',
                           'examples/label_payload.xl': '32 labels, 128 bytes each, marker 00E7AC94'})
+        if 'test/prepared_rows.xl' in metadata['coverage']['tests']:
+            cases.update({'test/prepared_rows.xl': 'MySQL prepared row positioning ok',
+                          'test/prepared_rows_lifetime.xl': 'MySQL prepared cursor ownership ok',
+                          'examples/compare_offers.xl': 'Best North ceiling 16 backup West'})
         public_headers = [package / 'include/mysql_binding_abi.h']
         if os.environ.get('XLANG_MYSQL_PROCEDURES') == '1':
             cases = {**cases, 'test/procedures.xl': 'MySQL stored procedure results ok'}
+            if 'test/prepared_rows_groups.xl' in metadata['coverage']['tests']:
+                cases['test/prepared_rows_groups.xl'] = 'MySQL prepared cursor groups ok'
             if 'test/rows.xl' in metadata['coverage']['tests']:
                 cases['test/multiple.xl'] = 'MySQL multiple result sets ok'
             if 'test/async.xl' in metadata['coverage']['tests']:
