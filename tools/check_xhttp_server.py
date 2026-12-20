@@ -75,6 +75,8 @@ def main():
         verify(args.xl.resolve(), args.out.resolve(), args.source, args.timeout,
                source_root=BINDINGS / "xhttp-server", peers=("xhttp", "xhttp-server"),
                contracts={
+                   "site_contract": "xhttp-server static settings, ordered indexes and missing targets passed",
+                   "site_lifetime": "xhttp-server static open futures, pool credits and late site rejection passed",
                    "file_future_contract":
                        "xhttp-server file future results, missing paths, invalid ranges and cancellation passed",
                    "send_file_contract": "xhttp-server accepted full and partial file replies over loopback",
@@ -101,7 +103,8 @@ def main():
                    "service_tls_contract": "xhttp-server direct and routed HTTPS trust, selector lifetime and resumption passed",
                    "service_tls_failures":
                    "xhttp-server direct and routed HTTPS ALPN rejection, allocation rollback and handshake timeout passed",
-               }, examples={"read_file_future": "bcd", "send_file_over_loopback": "200 ready",
+               }, examples={"serve_static_site": "200 ready", "open_site_index": "206 ead",
+                            "read_file_future": "bcd", "send_file_over_loopback": "200 ready",
                             "open_static_file": "6 cde", "compress_reply": "gzip 200", "build_range_reply": "206 234",
                             "select_virtual_host": "api 1 fallback 0", "serve_virtual_host_tls": "200 blue",
                             "send_response_parts": "200 hello", "send_server_events": "update 17 ready",

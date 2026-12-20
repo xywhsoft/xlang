@@ -1,0 +1,134 @@
+import xhttp
+import "xhttp-server" as server
+from "../examples/read_file_body.xl" import readBody
+
+func storedRequest(string target) as xhttp.HttpServerRequest
+    auto exchange = xhttp.Http1ServerExchange.open()
+    try
+        bytes wire = encoding.encodeUtf8("GET " + target + " HTTP/1.1\r\nHost: localhost\r\n\r\n")
+        auto status, accepted = exchange.feed(wire)
+        assert status == xhttp.XHTTP1_SERVER_FEED_COMPLETE and accepted == c_size(wire.length)
+        auto request = exchange.request()
+        if request != null then return request end
+        throw RuntimeError "missing request"
+    finally
+        exchange.close()
+    end
+end
+
+func buildSite(string temp) as server.HttpStaticMount
+    auto root = file.root(temp)
+    try
+        return server.HttpStaticMount.open(root)
+    finally
+        root.close()
+    end
+end
+
+func selectReply(server.HttpStaticSite site, string target) as xhttp.HttpReply
+    auto work = submit(site, target)
+    try
+        assert work.waitFor(10000) == server.XWAIT_OK
+        work.raiseCause()
+        return work.result()
+    finally
+        work.close()
+    end
+end
+
+func submit(server.HttpStaticSite site, string target) as server.HttpFileReplyFuture
+    auto request = storedRequest(target)
+    try
+        return site.reply(request)
+    finally
+        request.close()
+    end
+end
+
+func status(server.HttpStaticSite site, string target, int expected)
+    auto reply = selectReply(site, target)
+    try
+        assert int(reply.status) == expected
+        if expected == 200 then
+            assert (reply.header("Cache-Control") ?? b"") == b"private"
+            assert (reply.header("Content-Type") ?? b"") == b"text/plain"
+            auto body = reply.body()
+            if body == null then throw RuntimeError "no body" end
+            try
+                assert readBody(body) == b"ready"
+            finally
+                body.close()
+            end
+        end
+    finally
+        reply.close()
+    end
+end
+
+func setup(server.HttpStaticMount mount, array<bytes> names)
+    mount.configure("/docs", server.XHTTP_STATIC_PATH_PORTABLE, server.HttpStaticPlan.defaults(),
+        "text/plain", "private", "", names)
+end
+
+func verify(server.HttpStaticMount mount, bool useIndex)
+    array<bytes> none = []
+    setup(mount, none)
+    if useIndex then
+        array<bytes> names = [b"missing.txt", b"home.txt", b"other.txt"]
+        setup(mount, names)
+        names[1] = b"other.txt"
+    end
+    bool rejected = false
+    try
+        array<bytes> invalid = [b".hidden"]
+        setup(mount, invalid)
+    catch Error
+        rejected = true
+    end
+    assert rejected
+    mount.start(1, c_size(8))
+    auto site = mount.site()
+    try
+        rejected = false
+        try
+            setup(mount, none)
+        catch Error
+            rejected = true
+        end
+        assert rejected
+        status(site, "/other/home.txt", 404)
+        status(site, "/docs/home.txt", 200)
+        status(site, "/docs/missing.txt", 404)
+        if useIndex then
+            status(site, "/docs/", 200)
+        else
+            status(site, "/docs/", 404)
+        end
+    finally
+        site.close()
+    end
+end
+
+func main(...) as int
+    auto temp = dir.temp(prefix="xl-static-options-")
+    try
+        assert file.writeBytes(path.join(temp, "home.txt"), b"ready")
+        assert file.writeBytes(path.join(temp, "other.txt"), b"wrong")
+        auto mount = buildSite(temp)
+        try
+            verify(mount, true)
+        finally
+            mount.close()
+        end
+        auto plain = buildSite(temp)
+        try
+            verify(plain, false)
+        finally
+            plain.close()
+        end
+    finally
+        assert dir.delete(temp)
+    end
+    println("xhttp-server static settings, ordered indexes and missing targets passed")
+    return 0
+end

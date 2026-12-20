@@ -21,7 +21,8 @@ from xrt_declaration_probe import declaration_probe, field_name
 
 PRODUCT = "xhttp-server"
 BINDINGS = BASELINE.parents[3] / "lib/bindings"
-ADAPTERS = ("src/files.xl", "include/xlang_http_files.h", "native/files.c",
+ADAPTERS = ("src/mount.xl", "native/mount.c", "include/xlang_http_mount.h",
+            "src/files.xl", "include/xlang_http_files.h", "native/files.c",
             "src/compress.xl", "include/xlang_http_compress.h",
             "src/mux.xl", "native/mux.c", "include/xlang_http_mux.h",
             "src/server.xl", "src/static.xl", "native/server.c",
@@ -109,6 +110,10 @@ MAPPED = {
     "ConnPauseRequestBody": "HttpConnection.pauseRequestBody",
 }
 LIMITED = {
+    "StaticServeConfigInit": ("HttpStaticMount.open", "Defaults are applied at construction, options can change until start."),
+    "StaticFileFuture": ("HttpStaticSite.openFile", "Submissions use the mount's retained directory and private pool."),
+    "ReplyStaticFuture": ("HttpStaticSite.reply", "Submissions use the mount's retained directory and private pool."),
+    "ConnStatic": ("HttpStaticSite.serve", "Complete request on the connection worker, using the site's private pool."),
     "StaticFileOpen": ("HttpStaticFile.open", "Standard TaskPool and FileRoot, synchronous file open."),
     "BodyFileAdopt": ("HttpFileSource.takeBody", "One use of a static file transfer within the measured length."),
     "StaticMultipartBodyAdopt": ("HttpFileSource.takeMultipart", "Static file transfers only, length from the same handle."),

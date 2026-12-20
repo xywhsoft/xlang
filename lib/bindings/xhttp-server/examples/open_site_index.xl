@@ -1,0 +1,90 @@
+// xl run lib/bindings/xhttp-server/examples/open_site_index.xl
+// 将 /docs/ 映射到临时目录，按顺序查找首页。预期输出 206 ead。
+import xhttp
+import "xhttp-server" as server
+from "../examples/read_file_body.xl" import readBody
+
+func storedRequest() as xhttp.HttpServerRequest
+    auto exchange = xhttp.Http1ServerExchange.open()
+    try
+        bytes wire = b"GET /docs/ HTTP/1.1\r\nHost: localhost\r\nRange: bytes=1-3\r\n\r\n"
+        auto status, accepted = exchange.feed(wire)
+        assert status == xhttp.XHTTP1_SERVER_FEED_COMPLETE and accepted == c_size(wire.length)
+        auto request = exchange.request()
+        if request != null then return request end
+        throw RuntimeError "missing request"
+    finally
+        exchange.close()
+    end
+end
+
+func buildSite(string temp) as server.HttpStaticMount
+    auto root = file.root(temp)
+    try
+        return server.HttpStaticMount.open(root)
+    finally
+        root.close()
+    end
+end
+
+func getIndex(server.HttpStaticSite site) as xhttp.HttpReply
+    auto request = storedRequest()
+    try
+        auto work = site.reply(request)
+        try
+            assert work.waitFor(10000) == server.XWAIT_OK
+            work.raiseCause()
+            return work.result()
+        finally
+            work.close()
+        end
+    finally
+        request.close()
+    end
+end
+
+func readIndex(server.HttpStaticSite site)
+    auto reply = getIndex(site)
+    try
+        assert reply.status == 206
+        assert (reply.header("Cache-Control") ?? b"") == b"private"
+        auto body = reply.body()
+        if body == null then throw RuntimeError "missing file body" end
+        try
+            auto data = readBody(body)
+            assert data == b"ead"
+            auto text = Buffer()
+            assert text.append(data)
+            println(reply.status, text.text())
+        finally
+            body.close()
+        end
+    finally
+        reply.close()
+    end
+end
+
+func main(...) as int
+    auto temp = dir.temp(prefix="xl-index-")
+    try
+        assert file.writeBytes(path.join(temp, "home.txt"), b"ready")
+        auto mount = buildSite(temp)
+        try
+            array<bytes> names = [b"missing.txt", b"home.txt"]
+            mount.configure("/docs", server.XHTTP_STATIC_PATH_PORTABLE, server.HttpStaticPlan.defaults(),
+                "text/plain", "private", "", names)
+            mount.start()
+            auto site = mount.site()
+            try
+                readIndex(site)
+            finally
+                site.close()
+            end
+        finally
+            mount.close()
+        end
+    finally
+        assert dir.delete(temp)
+    end
+    return 0
+end

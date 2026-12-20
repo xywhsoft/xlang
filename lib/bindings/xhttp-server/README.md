@@ -160,3 +160,17 @@ xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
 [文件回环服务](examples/send_file_over_loopback.xl) 演示 `connection.sendFile`。它和 `sendFileRange` 都在当前完整请求的 Worker 上提交响应，返回成功表示已受理。后续不能再次提交最终响应。范围版本仅发送指定字节，不推断 Range 或自动设置 Content-Range。仅传入应用选择的文件路径，按请求选择目录内文件时使用有目录根约束的接口。
 
 [已完成 Future 的对照](bench/future_workload.xl)可用 `tools/check_xhttp_server_bench.py --workload future` 运行，分别计量状态读取、零超时等待、保留再释放正文。磁盘操作在计时前完成。
+
+## 在目录根内提供静态站点
+
+[回环首页](examples/serve_static_site.xl)用标准库 `FileRoot` 创建 `HttpStaticMount`。挂载对象独立打开根目录，调用者随后可以关闭原目录。默认从 `/` 提供文件，目录请求查找 `index.html`。若需指定前缀、范围策略、内容类型、缓存策略、多范围边界或首页顺序，请在启动前调用 `configure`。[自定义首页](examples/open_site_index.xl)从第二个候选文件读取 3 个字节。配置文本和文件名在调用时复制，传空数组即可关闭首页查找。
+
+调用 `start` 后，挂载对象持有专用任务池。`site()` 返回可交给回调的入口。它提供以下操作。
+
+- `serve(connection)` 在当前完整请求的 Worker 上提交唯一最终响应，成功只表示已受理。
+- `reply(request)` 生成异步响应。挂载前缀不匹配或文件不存在时可得到状态码 404 的正常响应。
+- `openFile(path)` 按目录内相对文件名直接打开，跳过 URL 映射和首页查找。缺失文件会使 Future 失败。用 `waitFor` 等待终态，调用 `raiseCause` 检查异常。成功后 `result()` 返回独立持有的 `HttpStaticFile`，各别名共享一次性移交状态。
+
+先停止接收请求，关闭读者、正文、文件及 Future，再关闭站点入口和挂载对象。`tryStop()` 第一次调用即拒绝新提交，任务或文件引用仍在使用时返回 false，可在释放后重试。`close()` 通过运行时安全点处理未完成的释放。站点入口不会延长挂载对象的生命周期。
+
+[配置测试](test/site_contract.xl)和[停池测试](test/site_lifetime.xl)覆盖配置快照、别名和迟到提交。[性能对照](bench/mount_workload.xl)用 `tools/check_xhttp_server_bench.py --workload mount` 比较已完成的打开任务，计时不含文件读取。

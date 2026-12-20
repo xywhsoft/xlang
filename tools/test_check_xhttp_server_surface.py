@@ -36,6 +36,15 @@ class ServiceSurfaceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "respondRawRefs"):
             language_functions(self.names, self.sources, self.implementation)
 
+    def test_static_site_gate(self):
+        rows = language_functions(self.names, self.sources, self.implementation)
+        self.assertEqual(rows["xrtHttpStaticFileFuture"]["members"], ["HttpStaticSite.openFile"])
+        self.assertEqual(rows["xrtHttpReplyStaticFuture"]["members"], ["HttpStaticSite.reply"])
+        self.assertEqual(rows["xrtHttpConnStatic"]["members"], ["HttpStaticSite.serve"])
+        self.sources["src/mount.xl"] = self.sources["src/mount.xl"].replace("func serve(", "func hidden(")
+        with self.assertRaisesRegex(ValueError, "HttpStaticSite.serve"):
+            language_functions(self.names, self.sources, self.implementation)
+
     def test_file_future_variants(self):
         rows = language_functions(self.names, self.sources, self.implementation)
         self.assertEqual(rows["xrtHttpBodyFileRangeFuture"]["members"], ["HttpFileBodyFuture.rangeOf"])

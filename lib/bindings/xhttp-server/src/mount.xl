@@ -1,0 +1,43 @@
+import xhttp
+
+export const c_int XHTTP_SERVER_STATIC_ERROR_CONFIG = 1
+export const c_int XHTTP_SERVER_STATIC_ERROR_TARGET = 2
+export const c_int XHTTP_SERVER_STATIC_ERROR_PATH = 3
+export const c_int XHTTP_SERVER_STATIC_ERROR_BOUNDARY = 4
+export const c_int XHTTP_SERVER_STATIC_ERROR_PLAN = 5
+export const c_int XHTTP_SERVER_STATIC_ERROR_RESPONSE = 6
+export const c_int XHTTP_SERVER_STATIC_ERROR_BODY = 7
+export const c_int XHTTP_SERVER_STATIC_ERROR_REPLY = 8
+
+extern "xl6HttpMountDrop" @header("xlang_http_mount.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpMount(HttpStaticMount mount)
+extern "xl6HttpSiteDrop" @header("xlang_http_mount.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpSite(HttpStaticSite site)
+extern "xl6HttpOpenFutureDrop" @header("xlang_http_mount.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpOpenFuture(HttpStaticFileFuture work)
+
+export extern "XL6HttpMount*" class HttpStaticMount @header("xlang_http_mount.h") @lifetime("owned") @policy("xl6HttpMountPolicy")
+    native point handle
+    static extern "xl6HttpMountOpen" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpMount) func open(FileRoot directory) as HttpStaticMount
+    extern "xl6HttpMountConfigure" @no_raise @c_text_view(0) @c_ref(2) @c_text_view(3) @c_text_view(4) @c_text_view(5) @c_array_group(7,6,1,"size_t",7) @c_array_record(7,"xstrview") @c_array_span_field(7,"Data","Size",0,"const char*","size_t") @c_result("bool_status") func configure(string prefix, c_uint flags, HttpStaticPlanConfig plan, string contentType, string cacheControl, string boundary, array<bytes> indexes, int count=-1)
+    extern "xl6HttpMountStart" @no_raise @c_result("bool_status") func start(c_uint threads=2, c_size limit=128)
+    extern "xl6HttpMountSite" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpSite) func site() as HttpStaticSite
+    extern "xl6HttpMountStop" @no_raise func tryStop() as bool
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6HttpSite*" class HttpStaticSite @header("xlang_http_mount.h") @lifetime("owned") @policy("xl6HttpSitePolicy")
+    native point handle
+    extern "xl6HttpSiteOpen" @no_raise @c_cstr(0) @c_result("owned_view") @factory(2,0,_dropHttpOpenFuture) func openFile(string path) as HttpStaticFileFuture
+    extern "xl6HttpSiteReply" @no_raise @c_result("owned_view") @factory(2,0,_dropFileReplyFuture) func reply(HttpRequestView request) as HttpFileReplyFuture
+    extern "xl6HttpSiteReplyOwned" @no_raise @c_const(1) @c_result("owned_view") @factory(2,0,_dropFileReplyFuture) func reply(xhttp.HttpServerRequest request) as HttpFileReplyFuture
+    extern "xl6HttpSiteServe" @no_raise func serve(HttpConnection connection) as bool
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xfuture*" class HttpStaticFileFuture @header("xlang_http_mount.h") @lifetime("owned") @policy("xl6HttpOpenFuturePolicy")
+    native point handle
+    extern "xl6HttpOpenFutureState" @no_raise @c_const(0) get state() as c_int
+    extern "xl6HttpOpenFutureWait" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6HttpOpenFutureCancel" @no_raise func cancel() as bool
+    extern "xl6HttpOpenFutureError" @no_raise @c_const(0) @c_result("bool_status") func raiseCause()
+    extern "xl6HttpOpenFutureResult" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropStaticFile) func result() as HttpStaticFile
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

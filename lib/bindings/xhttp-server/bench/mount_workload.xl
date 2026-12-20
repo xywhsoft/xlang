@@ -1,0 +1,86 @@
+import xhttp
+import "xhttp-server" as server
+
+extern "MountHeap" struct Heap @header("mount_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "mountBenchHeap" @header("mount_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "mountBenchRead" @header("mount_reference.h") @no_raise func readC(server.HttpStaticFileFuture resource, c_int task, c_int count) as bool
+
+func measure(server.HttpStaticFileFuture resource, bool native, int task, int n)
+    auto before = heap()
+    c_double start = now()
+    if native then
+        assert readC(resource, c_int(task), c_int(n))
+    elseif task == 0 then
+        for i in range(n)
+            assert resource.state == server.XFUTURE_RESOLVED
+        end
+    elseif task == 1 then
+        for i in range(n)
+            assert resource.waitFor(0) == server.XWAIT_OK
+        end
+    else
+        for i in range(n)
+            auto file = resource.result()
+            file.close()
+        end
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    println(n, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    bool native = args[1] == "c"
+    int task = 0
+    if args[3] == "wait" then
+        task = 1
+    elseif args[3] == "result" then
+        task = 2
+    else
+        assert args[3] == "state"
+    end
+    auto temp = dir.temp(prefix="xl-static-bench-")
+    try
+        string name = path.join(temp, "sample.txt")
+        assert file.writeBytes(name, b"abcdef")
+        auto mount = createMount(temp)
+        try
+            mount.start(1, c_size(16))
+            auto site = mount.site()
+            try
+                auto work = site.openFile("sample.txt")
+                try
+                    assert work.waitFor(10000) == server.XWAIT_OK
+                    work.raiseCause()
+                    measure(work, native, task, 1)
+                    measure(work, native, task, int(args[2]))
+                finally
+                    work.close()
+                end
+            finally
+                site.close()
+            end
+        finally
+            mount.close()
+        end
+    finally
+        assert dir.delete(temp)
+    end
+    return 0
+end
+
+func createMount(string temp) as server.HttpStaticMount
+    auto root = file.root(temp)
+    try
+        return server.HttpStaticMount.open(root)
+    finally
+        root.close()
+    end
+end

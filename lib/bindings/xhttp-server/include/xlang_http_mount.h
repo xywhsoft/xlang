@@ -1,0 +1,38 @@
+#ifndef XLANG_HTTP_MOUNT_H
+#define XLANG_HTTP_MOUNT_H
+
+#include "xlang_http_files.h"
+
+typedef struct XL6HttpMount XL6HttpMount;
+typedef struct XL6HttpSite XL6HttpSite;
+
+extern const XL6_ForeignViewDescriptorV1 xl6HttpMountPolicy;
+extern const XL6_ForeignViewDescriptorV1 xl6HttpSitePolicy;
+extern const XL6_ForeignViewDescriptorV1 xl6HttpOpenFuturePolicy;
+
+int xl6HttpMountOpen(xvalue*, XL6HttpMount**);
+void xl6HttpMountDrop(XL6HttpMount*);
+bool xl6HttpMountConfigure(XL6HttpMount*, xstrview, uint32, const xhttpstaticplanconfig*,
+    xstrview, xstrview, xstrview, const xstrview*, size_t);
+bool xl6HttpMountStart(XL6HttpMount*, uint32, size_t);
+bool xl6HttpMountStop(XL6HttpMount*);
+int xl6HttpMountSite(XL6HttpMount*, XL6HttpSite**);
+void xl6HttpSiteDrop(XL6HttpSite*);
+int xl6HttpSiteOpen(XL6HttpSite*, const char*, xfuture**);
+int xl6HttpSiteReply(XL6HttpSite*, const xhttpserverrequest*, xfuture**);
+#define xl6HttpSiteReplyOwned xl6HttpSiteReply
+bool xl6HttpSiteServe(XL6HttpSite*, xhttpconn*);
+
+#define xl6HttpOpenFutureDrop xrtFutureDestroy
+#define xl6HttpOpenFutureState xl6HttpServiceWaitState
+#define xl6HttpOpenFutureWait xrtFutureWaitFor
+#define xl6HttpOpenFutureCancel xrtFutureCancel
+#define xl6HttpOpenFutureError xl6HttpServiceRaiseFutureError
+
+static inline int xl6HttpOpenFutureResult(const xfuture* future, xhttpstaticfile** output)
+{
+    xhttpstaticfile* file = (xhttpstaticfile*)xl6HttpFileResult(future);
+    return file ? xl6HttpStaticFileRetain(file, output) : -1;
+}
+
+#endif

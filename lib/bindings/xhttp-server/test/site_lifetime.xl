@@ -1,0 +1,132 @@
+import "xhttp-server" as server
+
+func buildSite(string temp) as server.HttpStaticMount
+    auto root = file.root(temp)
+    try
+        return server.HttpStaticMount.open(root)
+    finally
+        root.close()
+    end
+end
+
+func ensureClosed(server.HttpStaticSite site)
+    bool refused = false
+    try
+        auto unexpected = site.openFile("home.txt")
+        unexpected.close()
+    catch Error
+        refused = true
+    end
+    assert refused
+end
+
+func retained(server.HttpStaticSite site) as server.HttpStaticFile
+    auto work = site.openFile("home.txt")
+    try
+        assert work.waitFor(10000) == server.XWAIT_OK
+        work.raiseCause()
+        assert work.state == server.XFUTURE_RESOLVED
+        auto other = work.result()
+        try
+            assert other.size == uint64(5)
+            return work.result()
+        finally
+            other.close()
+        end
+    finally
+        work.close()
+    end
+end
+
+func checkMissing(server.HttpStaticSite site)
+    auto work = site.openFile("missing.txt")
+    try
+        assert work.waitFor(10000) == server.XWAIT_OK
+        assert work.state == server.XFUTURE_FAILED
+        bool failed = false
+        try
+            work.raiseCause()
+        catch Error
+            failed = true
+        end
+        assert failed
+        failed = false
+        try
+            auto unexpected = work.result()
+            unexpected.close()
+        catch Error
+            failed = true
+        end
+        assert failed
+    finally
+        work.close()
+    end
+end
+
+func borrowAndStop(string temp)
+    auto mount = buildSite(temp)
+    try
+        bool refused = false
+        try
+            auto unexpected = mount.site()
+            unexpected.close()
+        catch Error
+            refused = true
+        end
+        assert refused
+        mount.start()
+        auto site = mount.site()
+        try
+            checkMissing(site)
+            auto opened = retained(site)
+            try
+                assert not mount.tryStop()
+                ensureClosed(site)
+                assert opened.size == uint64(5)
+            finally
+                opened.close()
+            end
+            int tries = 0
+            while not mount.tryStop()
+                tries += 1
+                assert tries < 100000
+            end
+            assert mount.tryStop()
+        finally
+            site.close()
+        end
+    finally
+        mount.close()
+    end
+end
+
+func detached(string temp) as server.HttpStaticSite
+    auto mount = buildSite(temp)
+    try
+        mount.start()
+        auto site = mount.site()
+        auto work = site.openFile("home.txt")
+        work.close()
+        return site
+    finally
+        mount.close()
+    end
+end
+
+func main(...) as int
+    auto temp = dir.temp(prefix="xl-static-owner-")
+    try
+        assert file.writeBytes(path.join(temp, "home.txt"), b"ready")
+        borrowAndStop(temp)
+        auto leftover = detached(temp)
+        try
+            ensureClosed(leftover)
+        finally
+            leftover.close()
+        end
+    finally
+        assert dir.delete(temp)
+    end
+    println("xhttp-server static open futures, pool credits and late site rejection passed")
+    return 0
+end
