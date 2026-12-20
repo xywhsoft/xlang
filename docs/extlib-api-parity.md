@@ -8,7 +8,7 @@
 回调以及资源的拥有和借用关系。逐项记录平台和验收状态。包的原生符号可见
 和 xlang 可调用是两项证据。硬件、外部服务和 GUI 的验收需用相应的实际夹具。
 
-## 2026-12-20 进度
+## 2026-12-21 进度
 
 [范例运行指南](extlib-examples.md)列出 15 个扩展库的运行条件和预期结果。
 [第三十一轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261220-31.json)核对了 15 个包的 758 条记录，包含 FreeType 2.22.0 的距离场描边和 ImGui 2.13.0 的价签排版。267 个范例通过两轮静态检查，14 个库的 144 个离线范例在同一目录通过 JIT 和独立 AOT。逐包执行覆盖 259 个范例，另有 7 个使用 libusb 模拟设备。只读存储范例在 Windows 仅验证未指定 QEMU 环境时提示并退出。
@@ -57,7 +57,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 555 个、Linux x64 有 553 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 559 个、Linux x64 有 557 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -67,7 +67,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | --- | --- | ---: | ---: |
 | YAML | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-yaml-node-metadata-20261220.json) | 58 | 58 |
 | LevelDB | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-open-status-20261219.json) | 30 | 30 |
-| MongoDB | [2.9.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-gridfs-streams-20261220.json) | 43 | 43 |
+| MongoDB | [2.10.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-json-streams-20261221.json) | 47 | 47 |
 | MySQL | [2.8.0](../dev/release-materials/provenance/extlib-api-parity-mysql-async-bulk-20261220.json) | 32 | 32 |
 | PostgreSQL | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-chunks-20261219.json) | 30 | 30 |
 | RabbitMQ | [2.15.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-update-20261220.json) | 44 | 44 |
@@ -242,6 +242,12 @@ release/win_x64/xl.exe run "$env:XLANG_PACKAGE_PATH/yaml/examples/manifests.xl"
 `--public-root` 纳入公开头引用的下级目录。使用 `--target` 选择目标平台，
 并用 `-I` 提供该平台的依赖头。输出包含头文件摘要、声明类型和指定前缀的宏，
 供后续绑定逐项对照。函数数量用于描述审计范围，可用性由 xlang 测试确认。
+
+## MongoDB 2.10.0 连续读取 Extended JSON
+
+[入库单汇总](../lib/bindings/mongodb/examples/receiving.xl)离线读取三份对象，按 BSON 的 64 位整数类型累计 20 件商品。`JsonReader` 支持字符串、文件和同步回调，输入结束后不再调用回调。读取下一份对象的开头或输入结束后，驱动才可能返回当前结果。
+
+[双端各 47 项验收](../dev/release-materials/provenance/extlib-api-parity-mongodb-json-streams-20261221.json)包括跨块 UTF-8、中文文件名、内嵌零、回调异常及重入、分配失败、错误诊断和预读后的回退。核对 6 个 JSON 读取入口和 222 个本地签名。缓冲区大小不限制整份对象的长度。
 
 ## MongoDB 2.9.0 GridFS 流式归档
 
