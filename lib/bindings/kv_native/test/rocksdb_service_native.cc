@@ -112,6 +112,22 @@ static void test_compaction(const char *path, bool process) {
 #endif
                 assert(xl_rocksdb_task_compact(task, options, path, 0) == -1);
                 xbytesview message{};
+                std::string same = std::string(path) + "/.";
+                assert(xl_rocksdb_task_compact(task, options, same.c_str(), 0) == -1);
+                xl_rocksdb_task_error(task, &message);
+                assert(message.Size);
+                void *direct = xl_rocksdb_worker_new(options);
+                assert(direct && !xl_rocksdb_worker_new(nullptr));
+                assert(!xl_rocksdb_worker_block(direct, nullptr));
+                assert(!xl_rocksdb_worker_cuckoo(direct, nullptr));
+                assert(!xl_rocksdb_worker_option(direct, "", "v"));
+                assert(!xl_rocksdb_worker_run(direct, path, same.c_str(), job.input.data(), job.input.size()));
+                xl_rocksdb_worker_result(direct, 0, &message);
+                assert(message.Size);
+                assert(!xl_rocksdb_worker_run(direct, path, dest.c_str(), nullptr, 1));
+                xl_rocksdb_worker_result(direct, 0, &message);
+                assert(!message.Size);
+                xl_rocksdb_worker_close(direct);
                 assert(xl_rocksdb_task_compact(task, options, dest.c_str(), 0) == 1);
                 xl_rocksdb_task_error(task, &message);
                 assert(!message.Size);

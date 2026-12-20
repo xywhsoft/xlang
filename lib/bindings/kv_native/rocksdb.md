@@ -1,4 +1,13 @@
 
+## 把压缩交给独立进程
+
+[库存范例](examples/compact_stock.xl)把一份压缩请求写到新库里的私有工作目录，启动同一个脚本或独立程序作为子进程。给 `XLANG_KV_PATH` 设置一个尚不存在的绝对路径，并确保子进程有权读写工作目录。父进程收到响应后调用 `job.complete(result)`，等原库完成安装，再核对两个货位的库存。工作目录会保留，便于复查。
+
+- `CompactionWorker(options)` 复制匹配的配置并保留环境。工作进程需要用相同的 SDK 和兼容的比较器、表格式及合并规则重新构造这些设置。每个实例同一时间只处理一个请求。
+- `setStatistics(options)` 使用给定配置的统计对象。`setBlockBasedTableFactory` 和 `setCuckooTableFactory` 复制表配置。Windows 11.1.1 的 `setOption(name, value)` 写入上游选项表，未知选项可能被忽略。Linux 9.11.2 无此选项表，会抛出 `ValueError`。
+- `worker.openAndCompact(dbPath, outputDirectory, job.input)` 同步执行。只接受可信同版本调度器产生的原始请求。每次指定新的独立空目录，保证主库能访问生成文件，直到安装完成。工作进程无权删除或移动待安装的文件。路径检查无法辨别所有虚拟文件系统别名。
+- 返回的字节和 `lastError` 都是独立副本。只把与当前任务对应的原始结果交回调度器。独立调用没有队列的自动取消机制，调用方需管理超时、迟到结果和清理。若子进程失败，父进程可用 `job.useLocal()` 重新处理，见[不可写目录测试](test/rocksdb_worker_rejection.xl)。
+
 ## 把压缩任务交给工作线程
 
 先用[库存压缩范例](examples/compaction_plan.xl)了解数据库发出的手动压缩请求。将 `XLANG_KV_PATH` 指向尚未创建的数据库目录。范例刷盘三次，触发压缩，检查最新库存为 18，关闭数据库后再统计请求的输入字节数。这些字节是调度信息，不能据此估算 SST 文件大小。

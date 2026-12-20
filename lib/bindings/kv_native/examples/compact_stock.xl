@@ -1,0 +1,98 @@
+import rocksdb
+import concurrent
+
+// Run the same program as a worker with an independent set of native handles.
+// Both processes use default table settings and a private local working directory.
+func processStock(string database, string folder)
+    auto settings = rocksdb.Options()
+    auto worker = rocksdb.CompactionWorker(settings)
+    settings.close()
+    try
+        bytes request = file.readBytes(folder + "/request.bin")
+        bytes result = worker.openAndCompact(database, folder + "/output", request)
+        assert file.writeBytes(folder + "/response.bin", result)
+    finally
+        worker.close()
+    end
+end
+
+func main(...) as int
+    string database = env.get("XLANG_KV_PATH") ?? ""
+    if database == "" then throw ValueError "Provide a fresh database path" end
+    array args = os.args()
+    int count = args.length
+    if count >= 3 and string(args[count - 2]) == "compact-stock" then
+        processStock(database, string(args[count - 1]))
+        return 0
+    end
+    array<string> command = ["compact-stock"]
+    if count >= 3 and string(args[1]) == "run" then
+        command = ["run", string(args[2]), "--", "compact-stock"]
+    end
+    string executable = path.executable()
+    auto service = rocksdb.CompactionService(8, 1048576, 300000)
+    auto settings = rocksdb.Options()
+    settings.setCreateIfMissing(true)
+    settings.setErrorIfExists(true)
+    settings.setDisableAutoCompactions(true)
+    settings.setCompactionService(service)
+    auto db = rocksdb.openWith(database, settings)
+    settings.close()
+    auto done = Event()
+    try
+        for stock in [22, 19, 17]
+            db.put(b"A-17", string.bytes(string(stock)))
+            db.put(b"B-42", b"12")
+            db.flush()
+        end
+        auto dispatcher = thread(func() as int
+            auto storage = rocksdb.Environment()
+            int sent = 0
+            try
+                while not done.wait(2)
+                    auto job = service.take()
+                    if job == null then continue end
+                    try
+                        string folder = database + "/work-" + string(sent)
+                        storage.createDirIfMissing(folder)
+                        storage.createDirIfMissing(folder + "/output")
+                        if not file.writeBytes(folder + "/request.bin", job.input) then return 1 end
+                        array<string> arguments = []
+                        for arg in command
+                            arguments.append(arg)
+                        end
+                        arguments.append(folder)
+                        auto result = process.run(process.cmd(executable, arguments), ProcessRunOptions(240000, 4096, 4096))
+                        if not result.success or result.timedOut then
+                            job.useLocal()
+                            println(result.stderrText())
+                            return 2
+                        end
+                        if not job.complete(file.readBytes(folder + "/response.bin")) then return 3 end
+                        sent += 1
+                    finally
+                        job.close()
+                    end
+                end
+            finally
+                storage.close()
+            end
+            if sent == 0 then return 4 end
+            return 0
+        end)
+        try
+            db.compact()
+        finally
+            done.set()
+            assert dispatcher.wait() and dispatcher.exitCode() == 0
+        end
+        auto report = service.stats()
+        assert report.installed > 0 and report.failedInstallations == 0 and report.timedOut == 0
+        assert (db.get(b"A-17") ?? b"") == b"17" and (db.get(b"B-42") ?? b"") == b"12"
+        println("Stock 17 and 12 verified after child compaction")
+    finally
+        db.close()
+        service.close()
+    end
+    return 0
+end

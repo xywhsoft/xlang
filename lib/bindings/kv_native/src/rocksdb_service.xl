@@ -10,6 +10,91 @@ extern "xl_rocksdb_task_error" @header("rocksdb_service_abi.h") @no_raise @c_out
 extern "xl_rocksdb_task_compact" @header("rocksdb_service_abi.h") @no_raise func _taskCompact(point task, _OptionsNative options, string directory, c_int resume) as c_int
 extern "xl_rocksdb_task_reply" @header("rocksdb_service_abi.h") @no_raise @c_span(2,"const char*","size_t") func _taskReply(point task, c_int decision, bytes data) as c_int
 
+extern "xl_rocksdb_worker_new" @header("rocksdb_service_abi.h") @no_raise func _workerNew(_OptionsNative options) as point
+extern "xl_rocksdb_worker_close" @header("rocksdb_service_abi.h") @no_raise func _workerClose(point worker)
+extern "xl_rocksdb_worker_statistics" @header("rocksdb_service_abi.h") @no_raise func _workerStatistics(point worker, _OptionsNative options) as c_int
+extern "xl_rocksdb_worker_option" @header("rocksdb_service_abi.h") @no_raise func _workerOption(point worker, string name, string value) as c_int
+extern "xl_rocksdb_worker_block" @header("rocksdb_service_abi.h") @no_raise func _workerBlock(point worker, _BlockNative table) as c_int
+extern "xl_rocksdb_worker_cuckoo" @header("rocksdb_service_abi.h") @no_raise func _workerCuckoo(point worker, _CuckooNative table) as c_int
+extern "xl_rocksdb_worker_run" @header("rocksdb_service_abi.h") @no_raise @c_span(3,"const char*","size_t") func _workerRun(point worker, string dbPath, string output, bytes input) as c_int
+extern "xl_rocksdb_worker_result" @header("rocksdb_service_abi.h") @no_raise @c_output(2) @c_output_view(2,"bytes") func _workerResult(point worker, c_int success) as bytes
+
+// Use a matching SDK, a trusted CompactionJob.input and a fresh output directory.
+// The caller owns delivery of the result and cleanup after installation.
+export class CompactionWorker
+    private point native
+    private Options? saved
+    bytes lastError = b""
+
+    create(Options options)
+        auto copy = options.copy()
+        self.saved = copy
+        self.native = _workerNew(copy._handle())
+        if self.native == null then throw RuntimeError "Cannot allocate RocksDB worker options" end
+    end
+
+    destroy()
+        _workerClose(self.native)
+    end
+
+    func close()
+        _workerClose(self.native)
+        self.native = null
+        self.saved = null
+    end
+
+    private func checked() as point
+        if self.native == null then throw RuntimeError "Compaction worker is closed" end
+        return self.native
+    end
+
+    func setStatistics(Options source)
+        if _workerStatistics(self.checked(), source._handle()) == 0 then
+            throw RuntimeError "Cannot copy RocksDB statistics"
+        end
+    end
+
+    func setBlockBasedTableFactory(BlockBasedTableOptions table)
+        if _workerBlock(self.checked(), table._handle()) == 0 then
+            throw RuntimeError "Cannot copy RocksDB block table settings"
+        end
+    end
+
+    func setCuckooTableFactory(CuckooTableOptions table)
+        if _workerCuckoo(self.checked(), table._handle()) == 0 then
+            throw RuntimeError "Cannot copy RocksDB cuckoo table settings"
+        end
+    end
+
+    func setOption(string name, string value)
+        if name == "" or string.indexOf(name, "\0", false, string.byteLen(name), 1) >= 0 then
+            throw ValueError "Invalid RocksDB worker option name"
+        end
+        if string.indexOf(value, "\0", false, string.byteLen(value), 1) >= 0 then
+            throw ValueError "Invalid RocksDB worker option"
+        end
+        c_int status = _workerOption(self.checked(), name, value)
+        if status < 0 then throw ValueError "RocksDB 9.11 has no worker option map" end
+        if status == 0 then throw RuntimeError "Cannot copy RocksDB worker option" end
+    end
+
+    func openAndCompact(string dbPath, string outputDirectory, bytes input) as bytes
+        point handle = self.checked()
+        self.lastError = b""
+        _checkPath(dbPath)
+        _checkPath(outputDirectory)
+        if input.length == 0 or dbPath == outputDirectory then throw ValueError "Invalid RocksDB compaction request" end
+        c_int ok = _workerRun(handle, dbPath, outputDirectory, input)
+        auto result = _workerResult(handle, ok)
+        if ok == 0 then
+            self.lastError = result
+            if result.length != 0 then throw RuntimeError encoding.decodeUtf8(result, 1) end
+            throw RuntimeError "Unable to generate RocksDB compaction output"
+        end
+        return result
+    end
+end
+
 export class CompactionServiceStats
     int queued
     uint64 dropped

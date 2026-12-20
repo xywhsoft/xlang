@@ -1,0 +1,78 @@
+import rocksdb
+import concurrent
+
+func main(...) as int
+    string database = env.get("XLANG_KV_PATH") ?? ""
+    if database == "" then throw ValueError "Provide a fresh database path" end
+    array args = os.args()
+    int count = args.length
+    string request = database + "/dispatch.bin"
+    if count >= 2 and string(args[count - 1]) == "reject-output" then
+        auto options = rocksdb.Options()
+        auto worker = rocksdb.CompactionWorker(options)
+        options.close()
+        try
+            worker.openAndCompact(database, database + "/CURRENT/not-a-directory", file.readBytes(request))
+        catch RuntimeError
+            if worker.lastError.length > 0 then
+                println("worker rejected target")
+                return 23
+            end
+        finally
+            worker.close()
+        end
+        return 24
+    end
+    array<string> command = ["reject-output"]
+    if count >= 3 and string(args[1]) == "run" then command = ["run", string(args[2]), "--", "reject-output"] end
+    string executable = path.executable()
+    auto service = rocksdb.CompactionService(8, 1048576, 300000)
+    auto base = rocksdb.Options()
+    base.setCreateIfMissing(true)
+    base.setErrorIfExists(true)
+    base.setDisableAutoCompactions(true)
+    base.setCompactionService(service)
+    auto db = rocksdb.openWith(database, base)
+    base.close()
+    auto done = Event()
+    try
+        for stock in [8, 9, 10]
+            db.put(b"inventory", string.bytes(string(stock)))
+            db.put(b"price", b"42")
+            db.flush()
+        end
+        auto threadHandle = thread(func() as int
+            int rejected = 0
+            while not done.wait(2)
+                auto job = service.take()
+                if job == null then continue end
+                try
+                    if not file.writeBytes(request, job.input) then return 1 end
+                    auto options = ProcessRunOptions(240000, 4096, 4096)
+                    auto response = process.run(process.cmd(executable, command), options)
+                    if response.success or response.timedOut or string.trim(response.stdoutText()) != "worker rejected target" then return 2 end
+                    if not job.useLocal() then return 3 end
+                    rejected += 1
+                finally
+                    job.close()
+                end
+            end
+            if rejected == 0 then return 4 end
+            return 0
+        end)
+        try
+            db.compact()
+        finally
+            done.set()
+            assert threadHandle.wait() and threadHandle.exitCode() == 0
+        end
+        auto report = service.stats()
+        assert report.installed == 0 and report.timedOut == 0 and report.queued == 0
+        assert (db.get(b"inventory") ?? b"") == b"10" and (db.get(b"price") ?? b"") == b"42"
+    finally
+        db.close()
+        service.close()
+    end
+    println("RocksDB child worker rejection and local retry ok")
+    return 0
+end

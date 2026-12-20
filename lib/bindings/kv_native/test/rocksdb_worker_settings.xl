@@ -1,0 +1,120 @@
+import rocksdb
+import concurrent
+
+func settings() as rocksdb.CompactionWorker
+    auto base = rocksdb.Options()
+    auto worker = rocksdb.CompactionWorker(base)
+    base.close()
+    auto statistics = rocksdb.Options()
+    statistics.enableStatistics()
+    worker.setStatistics(statistics)
+    statistics.close()
+    auto cuckoo = rocksdb.CuckooTableOptions()
+    worker.setCuckooTableFactory(cuckoo)
+    cuckoo.close()
+    auto blocks = rocksdb.BlockBasedTableOptions()
+    worker.setBlockBasedTableFactory(blocks)
+    blocks.close()
+    int errors = 0
+    try
+        worker.setOption("x\0y", "v")
+    catch ValueError
+        errors += 1
+    end
+    try
+        worker.setOption("x", "v\0")
+    catch ValueError
+        errors += 1
+    end
+    try
+        worker.openAndCompact("a", "b", b"")
+    catch ValueError
+        errors += 1
+    end
+    assert errors == 3
+#if XL_OS_LINUX
+    try
+        worker.setOption("compression", "kNoCompression")
+    catch ValueError
+        errors += 1
+    end
+    assert errors == 4
+#else
+    worker.setOption("compression", "kNoCompression")
+#end
+    return worker
+end
+
+func main(...)
+    string database = env.get("XLANG_KV_PATH") ?? ""
+    if database == "" then throw ValueError "Provide a fresh database path" end
+    auto service = rocksdb.CompactionService(8, 1048576, 60000)
+    auto options = rocksdb.Options()
+    options.setCreateIfMissing(true)
+    options.setErrorIfExists(true)
+    options.setDisableAutoCompactions(true)
+    options.setCompactionService(service)
+    auto db = rocksdb.openWith(database, options)
+    options.close()
+    auto done = Event()
+    try
+        for n in range(3)
+            db.put(b"a", string.bytes(string(n)))
+            db.put(b"b", b"42")
+            db.flush()
+        end
+        auto threadHandle = thread(func() as int
+            auto storage = rocksdb.Environment()
+            int count = 0
+            try
+                while not done.wait(2)
+                    auto job = service.take()
+                    if job == null then continue end
+                    auto worker = settings()
+                    try
+                        try
+                            worker.openAndCompact(database, database + "/.", job.input)
+                            return 1
+                        catch RuntimeError
+                            if worker.lastError.length == 0 then return 2 end
+                        end
+                        bytes diagnostic = worker.lastError
+                        string folder = database + "-result-" + string(count)
+                        storage.createDirIfMissing(folder)
+                        bytes response = worker.openAndCompact(database, folder, job.input)
+                        if worker.lastError.length != 0 then return 3 end
+                        worker.close()
+                        worker.close()
+                        if diagnostic.length == 0 or not job.complete(response) then return 4 end
+                        try
+                            worker.openAndCompact(database, folder, job.input)
+                            return 5
+                        catch RuntimeError
+                        end
+                        count += 1
+                    finally
+                        worker.close()
+                        job.close()
+                    end
+                end
+            finally
+                storage.close()
+            end
+            if count == 0 then return 6 end
+            return 0
+        end)
+        try
+            db.compact()
+        finally
+            done.set()
+            assert threadHandle.wait() and threadHandle.exitCode() == 0
+        end
+        auto report = service.stats()
+        assert report.installed > 0 and report.failedInstallations == 0 and report.timedOut == 0
+        assert (db.get(b"a") ?? b"") == b"2" and (db.get(b"b") ?? b"") == b"42"
+    finally
+        db.close()
+        service.close()
+    end
+    println("RocksDB worker overrides and retained response ok")
+end

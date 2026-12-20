@@ -7,6 +7,15 @@
 extern "C" {
 #endif
 
+XL_ROCKS_API void *xl_rocksdb_worker_new(rocksdb_options_t *options);
+XL_ROCKS_API void xl_rocksdb_worker_close(void *opaque);
+XL_ROCKS_API int xl_rocksdb_worker_statistics(void *opaque, rocksdb_options_t *options);
+XL_ROCKS_API int xl_rocksdb_worker_option(void *opaque, const char *key, const char *value);
+XL_ROCKS_API int xl_rocksdb_worker_run(void *opaque, const char *db, const char *directory, const char *data, size_t size);
+XL_ROCKS_API void xl_rocksdb_worker_result(void *opaque, int success_flag, xbytesview *value);
+XL_ROCKS_API int xl_rocksdb_worker_block(void *opaque, rocksdb_block_based_table_options_t *table);
+XL_ROCKS_API int xl_rocksdb_worker_cuckoo(void *opaque, rocksdb_cuckoo_table_options_t *table);
+
 XL_ROCKS_API void *xl_rocksdb_service_new(size_t capacity, size_t max_bytes, int wait_ms);
 XL_ROCKS_API void xl_rocksdb_service_close(void *service);
 XL_ROCKS_API int xl_rocksdb_service_attach(void *service, rocksdb_options_t *options);

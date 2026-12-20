@@ -16,6 +16,7 @@
 #include <new>
 #include <utility>
 #include <deque>
+#include <filesystem>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -357,10 +358,180 @@ public:
 };
 #endif
 
+static bool same_directory(const std::string &source, const char *destination) {
+    // Custom environments need not correspond to real host paths.
+    std::error_code ec;
+    return source == destination ||
+           std::filesystem::equivalent(std::filesystem::u8path(source),
+                                       std::filesystem::u8path(destination), ec);
+}
+
+// Keep the table factory and provider objects from the matched database.
+// On 9.11 the equivalent of create_from_options is only available in C++.
+struct Worker {
+#ifdef _WIN32
+    using Config = rocksdb_compaction_service_options_override_t;
+    std::unique_ptr<Config, decltype(&rocksdb_compaction_service_options_override_destroy)> config;
+    explicit Worker(rocksdb_options_t *options)
+        : config(rocksdb_compaction_service_options_override_create_from_options(options),
+                 rocksdb_compaction_service_options_override_destroy) {
+        if (!config) throw std::bad_alloc();
+    }
+#else
+    CompactionServiceOptionsOverride config;
+    explicit Worker(rocksdb_options_t *options) {
+        const auto &src = options->rep;
+        config.env = src.env;
+        config.file_checksum_gen_factory = src.file_checksum_gen_factory;
+        config.comparator = src.comparator;
+        config.merge_operator = src.merge_operator;
+        config.compaction_filter = src.compaction_filter;
+        config.compaction_filter_factory = src.compaction_filter_factory;
+        config.prefix_extractor = src.prefix_extractor;
+        config.table_factory = src.table_factory;
+        config.sst_partitioner_factory = src.sst_partitioner_factory;
+        config.listeners = src.listeners;
+        config.statistics = src.statistics;
+        config.table_properties_collector_factories = src.table_properties_collector_factories;
+    }
+#endif
+    std::string result, error;
+
+    void run(const std::string &db, const char *directory, const std::string &input,
+             Job *job = nullptr, bool resume = false) {
+#ifdef _WIN32
+        auto drop = rocksdb_open_and_compact_options_destroy;
+        std::unique_ptr<rocksdb_open_and_compact_options_t, decltype(drop)> settings(nullptr, drop);
+        if (job) {
+            settings.reset(rocksdb_open_and_compact_options_create());
+            if (!settings) throw std::bad_alloc();
+            rocksdb_open_and_compact_options_set_canceled(settings.get(), job->canceled);
+            rocksdb_open_and_compact_options_set_allow_resumption(settings.get(), resume);
+        }
+        size_t size = 0;
+        char *err = nullptr;
+        auto release = rocksdb_free;
+        std::unique_ptr<char, decltype(release)> output(job
+            ? rocksdb_open_and_compact_with_options(settings.get(), db.c_str(), directory,
+                  input.data(), input.size(), &size, config.get(), &err)
+            : rocksdb_open_and_compact(db.c_str(), directory, input.data(), input.size(),
+                  &size, config.get(), &err), release);
+        std::unique_ptr<char, decltype(release)> message(err, release);
+        if (message) error = message.get();
+        else if (output) result.assign(output.get(), size);
+#else
+        (void)resume;
+        OpenAndCompactOptions settings;
+        if (job) settings.canceled = &job->canceled;
+        auto status = job ? DB::OpenAndCompact(settings, db, directory, input, &result, config)
+                          : DB::OpenAndCompact(db, directory, input, &result, config);
+        if (!status.ok()) error = status.ToString();
+#endif
+    }
+};
+
 static xbytesview view(const std::string &s) {
     return {reinterpret_cast<const unsigned char *>(s.c_str()), s.size()};
 }
 }  // namespace
+
+void *xl_rocksdb_worker_new(rocksdb_options_t *options) {
+    if (!options) return nullptr;
+    try { return new Worker(options); } catch (...) { return nullptr; }
+}
+
+void xl_rocksdb_worker_close(void *opaque) {
+    delete static_cast<Worker *>(opaque);
+}
+
+int xl_rocksdb_worker_statistics(void *opaque, rocksdb_options_t *options) {
+    if (!opaque || !options) return 0;
+    auto &config = static_cast<Worker *>(opaque)->config;
+#ifdef _WIN32
+    rocksdb_compaction_service_options_override_set_statistics(config.get(), options);
+#else
+    config.statistics = options->rep.statistics;
+#endif
+    return 1;
+}
+
+int xl_rocksdb_worker_option(void *opaque, const char *key, const char *value) {
+    if (!opaque || !key || !*key || !value) return 0;
+#ifdef _WIN32
+    try {
+        rocksdb_compaction_service_options_override_set_option(
+            static_cast<Worker *>(opaque)->config.get(), key, value);
+        return 1;
+    } catch (...) { return 0; }
+#else
+    return -1;
+#endif
+}
+
+int xl_rocksdb_worker_run(void *opaque, const char *db, const char *directory, const char *data, size_t size) {
+    if (!opaque) return 0;
+    auto &worker = *static_cast<Worker *>(opaque);
+    worker.result.clear();
+    worker.error.clear();
+    if (!db || !*db || !directory || !*directory || !data || !size) return 0;
+    try {
+        if (same_directory(db, directory)) {
+            worker.error = "Use a separate empty compaction output directory";
+            return 0;
+        }
+#ifdef _WIN32
+        std::unique_ptr<char, decltype(&std::free)> source(nullptr, std::free), dest(nullptr, std::free);
+        UINT page = file_code_page();
+        if (page != CP_UTF8) {
+            source.reset(convert_text(db, CP_UTF8, page));
+            dest.reset(convert_text(directory, CP_UTF8, page));
+            if (!source || !dest) {
+                worker.error = "Worker paths cannot be represented in the active Windows file code page";
+                return 0;
+            }
+            db = source.get();
+            directory = dest.get();
+        }
+#endif
+        worker.run(db, directory, std::string(data, size));
+        return worker.error.empty() && !worker.result.empty();
+    } catch (...) { return 0; }
+}
+
+void xl_rocksdb_worker_result(void *opaque, int success_flag, xbytesview *value) {
+    const auto &worker = *static_cast<const Worker *>(opaque);
+    *value = view(success_flag ? worker.result : worker.error);
+}
+
+int xl_rocksdb_worker_block(void *opaque, rocksdb_block_based_table_options_t *table) {
+    if (!opaque || !table) return 0;
+    try {
+        auto &config = static_cast<Worker *>(opaque)->config;
+#ifdef _WIN32
+        rocksdb_compaction_service_options_override_set_block_based_table_factory(config.get(), table);
+#else
+        rocksdb_options_t settings;
+        rocksdb_options_set_block_based_table_factory(&settings, table);
+        config.table_factory = std::move(settings.rep.table_factory);
+#endif
+        return 1;
+    } catch (...) { return 0; }
+}
+
+int xl_rocksdb_worker_cuckoo(void *opaque, rocksdb_cuckoo_table_options_t *table) {
+    if (!opaque || !table) return 0;
+    try {
+        auto &config = static_cast<Worker *>(opaque)->config;
+#ifdef _WIN32
+        rocksdb_compaction_service_options_override_set_cuckoo_table_factory(config.get(), table);
+#else
+        rocksdb_options_t settings;
+        rocksdb_options_set_cuckoo_table_factory(&settings, table);
+        config.table_factory = std::move(settings.rep.table_factory);
+#endif
+        return 1;
+    } catch (...) { return 0; }
+}
 
 void *xl_rocksdb_service_new(size_t capacity, size_t bytes, int wait_ms) {
     if (!capacity || !bytes || wait_ms < 0) return nullptr;
@@ -479,6 +650,10 @@ int xl_rocksdb_task_compact(void *opaque, rocksdb_options_t *options, const char
             if (!job->waiting || Clock::now() >= job->deadline) return 0;
             if (job->running) return -1;
             job->error.clear();
+            if (same_directory(job->path(), directory)) {
+                job->error = "Use a separate empty compaction output directory";
+                return -1;
+            }
 #ifdef _WIN32
             UINT page = file_code_page();
             if (page != CP_UTF8) {
@@ -499,46 +674,10 @@ int xl_rocksdb_task_compact(void *opaque, rocksdb_options_t *options, const char
 #endif
             job->running = true;
         }
-        std::string result;
-#ifdef _WIN32
-        auto drop_settings = rocksdb_open_and_compact_options_destroy;
-        auto drop_config = rocksdb_compaction_service_options_override_destroy;
-        std::unique_ptr<rocksdb_open_and_compact_options_t, decltype(drop_settings)>
-            settings(rocksdb_open_and_compact_options_create(), drop_settings);
-        std::unique_ptr<rocksdb_compaction_service_options_override_t, decltype(drop_config)>
-            config(rocksdb_compaction_service_options_override_create_from_options(options), drop_config);
-        if (!settings || !config) throw std::bad_alloc();
-        rocksdb_open_and_compact_options_set_canceled(settings.get(), job->canceled);
-        rocksdb_open_and_compact_options_set_allow_resumption(settings.get(), resume != 0);
-        size_t size = 0;
-        char *err = nullptr;
-        auto release = rocksdb_free;
-        std::unique_ptr<char, decltype(release)> output(
-            rocksdb_open_and_compact_with_options(settings.get(), job->db.c_str(), directory,
-                job->input.data(), job->input.size(), &size, config.get(), &err), release);
-        std::unique_ptr<char, decltype(release)> message(err, release);
-        if (message) job->error = message.get();
-        else if (output) result.assign(output.get(), size);
-#else
-        OpenAndCompactOptions settings;
-        settings.canceled = &job->canceled;
-        CompactionServiceOptionsOverride config;
-        const auto &src = options->rep;
-        config.env = src.env;
-        config.file_checksum_gen_factory = src.file_checksum_gen_factory;
-        config.comparator = src.comparator;
-        config.merge_operator = src.merge_operator;
-        config.compaction_filter = src.compaction_filter;
-        config.compaction_filter_factory = src.compaction_filter_factory;
-        config.prefix_extractor = src.prefix_extractor;
-        config.table_factory = src.table_factory;
-        config.sst_partitioner_factory = src.sst_partitioner_factory;
-        config.listeners = src.listeners;
-        config.statistics = src.statistics;
-        config.table_properties_collector_factories = src.table_properties_collector_factories;
-        auto status = DB::OpenAndCompact(settings, job->db, directory, job->input, &result, config);
-        if (!status.ok()) job->error = status.ToString();
-#endif
+        Worker worker(options);
+        worker.run(job->db, directory, job->input, job.get(), resume != 0);
+        job->error = std::move(worker.error);
+        const auto &result = worker.result;
         if (!job->error.empty() || result.empty()) {
             job->answer(local);
             return -1;
