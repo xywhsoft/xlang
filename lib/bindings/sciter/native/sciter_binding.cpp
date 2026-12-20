@@ -869,6 +869,27 @@ XL_EXPORT int xl_sciter_dom_sort(void *element, unsigned first, unsigned end, xl
     return wrapped ? wrapped->ops->sort(element, first, end, compare, user) : XL_SCITER_CLOSED;
 }
 
+XL_EXPORT int xl_sciter_dom_show_popup(void *popup, void *anchor, unsigned placement)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(popup);
+    auto *other = static_cast<SciterDomHandle *>(anchor);
+    if (!wrapped || !other) return XL_SCITER_CLOSED;
+    if (wrapped->ops != other->ops) return XL_SCITER_WRONG_ENGINE;
+    return wrapped->ops->show_popup(popup, anchor, placement);
+}
+
+XL_EXPORT int xl_sciter_dom_show_popup_at(void *popup, int x, int y, unsigned placement)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(popup);
+    return wrapped ? wrapped->ops->show_popup_at(popup, x, y, placement) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_hide_popup(void *element)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    return wrapped ? wrapped->ops->hide_popup(element) : XL_SCITER_CLOSED;
+}
+
 XL_EXPORT int xl_sciter_dom_swap(void *element, void *peer)
 {
     auto *wrapped = static_cast<SciterDomHandle *>(element);

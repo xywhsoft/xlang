@@ -1,0 +1,35 @@
+import sciter
+
+func child(sciter.Element parent, c_uint index) as sciter.Element
+    auto status, item = parent.child(index)
+    if status != 0 or item == null then throw RuntimeError "Missing inventory entry" end
+    return item
+end
+
+// Show a bin location beside the selected product without interpreting it as HTML.
+func main(...)
+    string directory = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto ui = sciter.Window(sciter.enginePath(directory))
+    try
+        ui.html("<html><head></head><body><div data-bin='B-07'>P-42</div><div style='display:none;background:white;width:140px;height:36px'></div></body></html>")
+        auto status, root = ui.rootElement()
+        if status != 0 or root == null then throw RuntimeError "Missing inventory page" end
+        auto body = child(root, 1)
+        auto product = child(body, 0)
+        auto hint = child(body, 1)
+        auto read, name = product.text()
+        auto lookup, bin = product.attribute("data-bin")
+        if read != 0 or name == null or lookup != 0 or bin == null then throw RuntimeError "No location" end
+        if hint.setText("Bin " + bin) != 0 then throw RuntimeError "Cannot set location" end
+        if hint.showPopup(product, sciter.POPUP_RIGHT) != 0 then throw RuntimeError "Cannot show location" end
+        try
+            auto result, message = hint.text()
+            if result != 0 or message == null then throw RuntimeError "Missing hint" end
+            println(name + " " + message)
+        finally
+            if hint.hidePopup() != 0 then throw RuntimeError "Cannot dismiss location" end
+        end
+    finally
+        ui.close()
+    end
+end

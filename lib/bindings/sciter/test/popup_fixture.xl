@@ -1,0 +1,68 @@
+import sciter
+
+func required(c_int status, sciter.Element? value) as sciter.Element
+    if status != sciter.SCDOM_OK or value == null then throw RuntimeError "Expected DOM element" end
+    return value
+end
+
+func child(sciter.Element parent, c_uint position) as sciter.Element
+    auto status, element = parent.child(position)
+    return required(status, element)
+end
+
+func bodyOf(sciter.Window window) as sciter.Element
+    auto status, element = window.rootElement()
+    auto root = required(status, element)
+    auto countStatus, count = root.childCount()
+    assert countStatus == sciter.SCDOM_OK
+    c_uint position = 0
+    while position < count
+        auto item = child(root, position)
+        auto tagStatus, tag = item.tag()
+        assert tagStatus == sciter.SCDOM_OK
+        if (tag ?? "") == "body" then return item end
+        position += 1
+    end
+    throw RuntimeError "Expected document body"
+end
+
+export func checkPopup(bool legacy)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto ui = sciter.Window(sciter.enginePath(engines, legacy), legacy)
+    auto peer = sciter.Window(sciter.enginePath(engines, legacy), legacy)
+    auto other = sciter.Window(sciter.enginePath(engines, not legacy), not legacy)
+    try
+        ui.html("<html><body><div>P-42</div><div style='display:none;background:white;width:128px;height:32px'><span>Barcode</span></div></body></html>")
+        peer.html("<html><body>Peer</body></html>")
+        other.html("<html><body>Other</body></html>")
+        auto body = bodyOf(ui)
+        auto anchor = child(body, 0)
+        auto popup = child(body, 1)
+        auto label = child(popup, 0)
+        assert popup.showPopup(popup) == sciter.SCDOM_INVALID_PARAMETER
+        assert popup.showPopup(bodyOf(peer)) == sciter.SCDOM_INVALID_PARAMETER
+        assert popup.showPopup(bodyOf(other)) == sciter.WRONG_ENGINE
+        assert popup.showPopup(anchor, 5) == sciter.SCDOM_INVALID_PARAMETER
+        assert popup.showPopupAt(0, 0, 0) == sciter.SCDOM_INVALID_PARAMETER
+        assert popup.showPopupAt(0, 0, 10) == sciter.SCDOM_INVALID_PARAMETER
+        assert popup.showPopup(anchor) == sciter.SCDOM_OK
+        auto status, bits = popup.state()
+        assert status == 0 and (bits & sciter.STATE_POPUP) != 0
+        assert label.hidePopup() == sciter.SCDOM_OK
+        assert popup.showPopupAt(33, 22) == sciter.SCDOM_OK
+        assert popup.hidePopup() == sciter.SCDOM_OK
+        auto read, text = label.text()
+        assert read == 0 and (text ?? "") == "Barcode"
+        anchor.close()
+        assert popup.showPopup(anchor, sciter.POPUP_ABOVE) == sciter.CLOSED
+        ui.html("<html><body>Replacement</body></html>")
+        assert popup.showPopupAt(0, 0) == sciter.CLOSED
+        assert label.hidePopup() == sciter.CLOSED
+        popup.close()
+        assert popup.hidePopup() == sciter.CLOSED
+    finally
+        ui.close()
+        peer.close()
+        other.close()
+    end
+end

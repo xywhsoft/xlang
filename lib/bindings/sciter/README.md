@@ -313,6 +313,20 @@ remote delivery, redirects, proxies or TLS.
   `test/envelope_native.cpp` 覆盖缺失入口、写入后失败、获取引用失败和跨窗口清理。
   ABI 10 的测试编译需定义 `XL_SCITER_TEST_STANDARD`。
 
+## 在商品旁显示库位
+
+把 `XLANG_SCITER_ENGINES` 指向包内 `resources` 目录，运行 `xl run examples/bin_hint.xl`。
+[库位提示](examples/bin_hint.xl)读取选中行的库位属性，把它作为纯文本显示在该行右侧，
+读取提示内容后关闭弹出层，预期输出 `P-42 Bin B-07`。范例自动结束，无需手动点击。
+
+- `panel.showPopup(anchor, placement)` 要求面板和锚点是同一窗口中的两个不同元素。
+  支持 `POPUP_BELOW`（默认）、`POPUP_LEFT`、`POPUP_RIGHT` 和 `POPUP_ABOVE`。
+- `panel.showPopupAt(x, y, placement)` 使用相对 Sciter 窗口的坐标，位置按数字小键盘 1 到 9 编号。
+  默认值 7 表示将面板左上角放到指定坐标。
+- 面板或其子元素都能调用 `hidePopup()`。隐藏面板会保留元素句柄，替换页面或关闭窗口会使其失效。
+  方法返回引擎状态。Windows 标准版引擎在成功隐藏后仍可能保留 `STATE_POPUP`，
+  请勿轮询这个标志等待面板关闭。
+
 ## 用页面地址解析资源路径
 
 [零件资料](examples/parts_link.xl)读取链接属性，用页面地址解析上一级目录中的相对路径。

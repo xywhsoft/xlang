@@ -618,6 +618,35 @@ int dom_sort(void *opaque, unsigned first, unsigned end, xl_sciter_element_compa
     });
 }
 
+int dom_show_popup(void *popup, void *anchor, unsigned placement)
+{
+    return with_dom_pair<HELEMENT>(popup, anchor,
+        [placement](Window *window, HELEMENT panel, Window *other, HELEMENT target) -> int {
+            if (window != other || panel == target) return SCDOM_INVALID_PARAMETER;
+            if (placement != 2 && placement != 4 && placement != 6 && placement != 8)
+                return SCDOM_INVALID_PARAMETER;
+            if (!window->api->SciterShowPopup) return XL_SCITER_UNSUPPORTED;
+            return window->api->SciterShowPopup(panel, target, placement);
+        });
+}
+
+int dom_show_popup_at(void *popup, int x, int y, unsigned placement)
+{
+    return with_dom<HELEMENT>(popup, [&](Window *window, HELEMENT panel) -> int {
+        if (placement < 1 || placement > 9) return SCDOM_INVALID_PARAMETER;
+        if (!window->api->SciterShowPopupAt) return XL_SCITER_UNSUPPORTED;
+        return window->api->SciterShowPopupAt(panel, POINT{x, y}, placement);
+    });
+}
+
+int dom_hide_popup(void *element)
+{
+    return with_dom<HELEMENT>(element, [](Window *window, HELEMENT target) -> int {
+        if (!window->api->SciterHidePopup) return XL_SCITER_UNSUPPORTED;
+        return window->api->SciterHidePopup(target);
+    });
+}
+
 int dom_swap(void *first, void *second)
 {
     return with_dom_pair<HELEMENT>(first, second, [](Window *window, HELEMENT a, Window *other, HELEMENT b) -> int {
@@ -1151,6 +1180,9 @@ const SciterDomOperations dom_operations = {
     dom_get_attribute<&ISciterAPI::SciterGetStyleAttributeCB>,
     dom_set_attribute<&ISciterAPI::SciterSetStyleAttribute>,
     dom_sort,
+    dom_show_popup,
+    dom_show_popup_at,
+    dom_hide_popup,
     dom_swap,
     dom_select<WCHAR, &ISciterAPI::SciterSelectElementsW>,
     dom_select<char, &ISciterAPI::SciterSelectElements>,

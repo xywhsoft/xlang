@@ -106,6 +106,9 @@ struct SciterDomOperations {
     int (*style)(void *element, const char *name, size_t name_length, void **data, size_t *length, int *present);
     int (*set_style)(void *element, const char *name, size_t name_length, const char *value, size_t value_length, int has_value);
     int (*sort)(void *element, unsigned first, unsigned end, xl_sciter_element_comparator compare, void *user);
+    int (*show_popup)(void *popup, void *anchor, unsigned placement);
+    int (*show_popup_at)(void *popup, int x, int y, unsigned placement);
+    int (*hide_popup)(void *element);
     int (*swap)(void *element, void *peer);
     int (*select_w)(void *element, const char *selector, size_t length, xl_sciter_element_visitor visit, void *user);
     int (*select_n)(void *element, const char *selector, size_t length, xl_sciter_element_visitor visit, void *user);

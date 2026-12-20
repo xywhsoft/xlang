@@ -1,0 +1,6 @@
+import "./popup_fixture" as fixture
+
+func main(...)
+    fixture.checkPopup(false)
+    print("Sciter standard popup ok")
+end
