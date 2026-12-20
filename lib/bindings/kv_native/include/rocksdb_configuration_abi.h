@@ -36,6 +36,9 @@ XL_ROCKS_API void *xl_rocksdb_descriptors_open(const char *path, rocksdb_options
 XL_ROCKS_API void *xl_rocksdb_property(void *handle, void *column, const char *name);
 XL_ROCKS_API int xl_rocksdb_property_int(void *handle, void *column, const char *name, uint64_t *value);
 XL_ROCKS_API void *xl_rocksdb_set_options(void *handle, void *column, const char *const *keys, const char *const *values, int count);
+XL_ROCKS_API void xl_rocksdb_manual_compaction(void *database, int enable);
+XL_ROCKS_API void *xl_rocksdb_delete_files_in_range(void *database, void *column, int has_first,
+    const char *first, size_t n, int has_limit, const char *limit, size_t m);
 XL_ROCKS_API void *xl_rocksdb_suggest_compact(void *handle, void *column, int has_first, const char *first, size_t n,
                                  int has_limit, const char *limit, size_t m);
 XL_ROCKS_API void xl_rocksdb_compact(void *handle, void *column, rocksdb_compactoptions_t *settings,

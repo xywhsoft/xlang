@@ -1,0 +1,36 @@
+import rocksdb
+
+// Take a stable end-of-day inventory while the live store keeps changing.
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    auto db = rocksdb.Database(path, exclusive=true)
+    auto storage = rocksdb.Environment()
+    auto flush = rocksdb.FlushOptions()
+    try
+        string reports = path + "-reports"
+        storage.createDirIfMissing(reports)
+        db.put(b"coffee", b"24")
+        flush.setWait(true)
+        db.flushWith(flush)
+        auto copy = db.checkpoint()
+        try
+            copy.save(reports + "/closing")
+        finally
+            copy.close()
+        end
+        db.put(b"coffee", b"21")
+        auto report = rocksdb.Database(reports + "/closing", false)
+        try
+            assert (report.get(b"coffee") ?? b"") == b"24"
+            assert (db.get(b"coffee") ?? b"") == b"21"
+            println("Closing stock 24, current stock 21")
+        finally
+            report.close()
+        end
+    finally
+        flush.close()
+        storage.close()
+        db.close()
+    end
+end

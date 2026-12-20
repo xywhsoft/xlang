@@ -501,6 +501,10 @@ def main():
                           'test/rocksdb_secondary.xl': 'RocksDB secondary catch up ok',
                           'test/rocksdb_secondary_columns.xl': 'RocksDB secondary column families ok',
                           'test/rocksdb_ttl_columns.xl': 'RocksDB TTL column families ok'})
+        if 'test/rocksdb_admin.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/closing_stock.xl': 'Closing stock 24, current stock 21',
+                          'test/rocksdb_admin.xl': 'RocksDB isolated checkpoint repair ok',
+                          'test/rocksdb_range_files.xl': 'RocksDB flush and SST range maintenance ok'})
         if 'test/rocksdb_filter.xl' in metadata['coverage']['tests']:
             cases.update({'examples/prune_catalog.xl': 'Catalog 2 active, 1 expired, 1 price updated',
                           'test/rocksdb_filter.xl': 'RocksDB compaction filter rules ok',

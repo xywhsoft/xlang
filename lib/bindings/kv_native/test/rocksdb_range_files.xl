@@ -1,0 +1,72 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    auto settings = rocksdb.Options()
+    settings.setCreateIfMissing(true)
+    settings.setErrorIfExists(true)
+    settings.setDisableAutoCompactions(true)
+    auto db = rocksdb.openWith(path, settings)
+    auto extra = db.createColumnFamily("extra")
+    settings.close()
+
+    auto flush = rocksdb.FlushOptions()
+    assert flush.wait()
+    flush.setWait(false)
+    assert not flush.wait()
+    flush.setWait(true)
+    assert flush.wait()
+    db.disableManualCompaction()
+    try
+        for i in range(3)
+            db.put(b"a\0first", b"start")
+            db.put(b"b\0last", b"end")
+            extra.put(b"a\0first", b"named")
+            db.flushWith(flush)
+            db.flushWith(flush, extra)
+        end
+    finally
+        db.enableManualCompaction()
+    end
+    auto compact = rocksdb.CompactOptions()
+    compact.setChangeLevel(true)
+    compact.setTargetLevel(1)
+    db.compact(options=compact)
+    db.compact(family=extra, options=compact)
+    compact.close()
+    assert (db.property("rocksdb.num-files-at-level1") ?? "") == "1"
+    db.deleteFilesInRange(null, b"")
+    db.deleteFilesInRange(b"a", b"b")
+    assert (db.get(b"a\0first") ?? b"") == b"start"
+    assert (db.get(b"b\0last") ?? b"") == b"end"
+    db.deleteFilesInRange(b"a\0", b"c")
+    assert db.get(b"a\0first") == null and db.get(b"b\0last") == null
+    assert (extra.get(b"a\0first") ?? b"") == b"named"
+    db.deleteFilesInRange(null, null, extra)
+    assert extra.get(b"a\0first") == null
+
+    auto tx = rocksdb.openTransactionDatabase(path + "-tx")
+    tx.put(b"job", b"done")
+    tx.flushWith(flush)
+    bool foreign = false
+    try
+        tx.flushWith(flush, extra)
+    catch ValueError
+        foreign = true
+    end
+    assert foreign
+    tx.close()
+    flush.close()
+    flush.close()
+    bool closed = false
+    try
+        db.flushWith(flush)
+    catch RuntimeError
+        closed = true
+    end
+    assert closed
+    extra.close()
+    db.close()
+    println("RocksDB flush and SST range maintenance ok")
+end

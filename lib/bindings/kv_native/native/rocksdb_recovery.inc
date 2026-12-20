@@ -321,21 +321,56 @@ uint64_t xl_rocksdb_latest_sequence(void *handle)
     return rocksdb_get_latest_sequence_number(((XlKvDatabase *)handle)->database);
 }
 
-void *xl_rocksdb_flush(void *database, void *family, int wait)
+void *xl_rocksdb_create_dir(rocksdb_env_t *env, const char *path)
+{
+    XlKvStatus status = {0};
+    XlKvPath native = prepare_path(path, &status);
+    if (native.text) rocksdb_create_dir_if_missing(env, native.text, &status.error);
+    finish_path(native, &status);
+    return rocks_status(status);
+}
+
+static void *manage_rocks_database(const char *path, const rocksdb_options_t *settings,
+                                   void (*operation)(const rocksdb_options_t *, const char *, char **))
+{
+    XlKvStatus status = {0};
+    XlKvPath native = prepare_path(path, &status);
+    if (native.text) operation(settings, native.text, &status.error);
+    finish_path(native, &status);
+    return rocks_status(status);
+}
+
+void *xl_rocksdb_repair(const char *path, rocksdb_options_t *settings)
+{
+    return manage_rocks_database(path, settings, rocksdb_repair_db);
+}
+
+void *xl_rocksdb_destroy_db(const char *path, rocksdb_options_t *settings)
+{
+    return manage_rocks_database(path, settings, rocksdb_destroy_db);
+}
+
+void *xl_rocksdb_flush_with(void *database, void *family, rocksdb_flushoptions_t *opts)
 {
     XlKvDatabase *db = database;
     XlRocksFamily *column = family;
-    rocksdb_flushoptions_t *opts = rocksdb_flushoptions_create();
-    if (!opts) return &rocks_no_memory;
-    rocksdb_flushoptions_set_wait(opts, wait != 0);
     XlKvStatus status = {0};
     if (db->transaction_db) {
         if (column) rocksdb_transactiondb_flush_cf(db->transaction_db, opts, column->native, &status.error);
         else rocksdb_transactiondb_flush(db->transaction_db, opts, &status.error);
     } else if (column) rocksdb_flush_cf(db->database, opts, column->native, &status.error);
     else rocksdb_flush(db->database, opts, &status.error);
-    rocksdb_flushoptions_destroy(opts);
     return rocks_status(status);
+}
+
+void *xl_rocksdb_flush(void *database, void *family, int wait)
+{
+    rocksdb_flushoptions_t *opts = rocksdb_flushoptions_create();
+    if (!opts) return &rocks_no_memory;
+    rocksdb_flushoptions_set_wait(opts, wait != 0);
+    void *status = xl_rocksdb_flush_with(database, family, opts);
+    rocksdb_flushoptions_destroy(opts);
+    return status;
 }
 
 void *xl_rocksdb_flush_wal(void *handle, int sync)

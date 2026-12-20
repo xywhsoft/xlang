@@ -31,6 +31,18 @@ extern "xl_rocksdb_checkpoint_open" @header("rocksdb_recovery_abi.h") @no_raise 
 extern "xl_rocksdb_checkpoint_save" @header("rocksdb_recovery_abi.h") @no_raise func _checkpointSave(point handle, string directory, uint64 threshold) as point
 extern "xl_rocksdb_checkpoint_close" @header("rocksdb_recovery_abi.h") @no_raise func _checkpointClose(point handle)
 extern "xl_rocksdb_latest_sequence" @header("rocksdb_recovery_abi.h") @no_raise func _latestSequence(point database) as uint64
+extern "xl_rocksdb_create_dir" @header("rocksdb_recovery_abi.h") @no_raise func _createDir(_RocksEnv env, string path) as point
+extern "xl_rocksdb_repair" @header("rocksdb_recovery_abi.h") @no_raise func _repair(string path, _OptionsNative settings) as point
+extern "xl_rocksdb_destroy_db" @header("rocksdb_recovery_abi.h") @no_raise func _destroyDb(string path, _OptionsNative settings) as point
+
+extern "rocksdb_flushoptions_t*" class _FlushNative @header("rocksdb/c.h") @lifetime("caller")
+    native point handle
+end
+extern "rocksdb_flushoptions_create" @header("rocksdb/c.h") @no_raise func _flushCreate() as _FlushNative?
+extern "rocksdb_flushoptions_destroy" @header("rocksdb/c.h") @no_raise func _flushDestroy(_FlushNative settings)
+extern "rocksdb_flushoptions_set_wait" @header("rocksdb/c.h") @no_raise func _flushSetWait(_FlushNative settings, c_uchar wait)
+extern "rocksdb_flushoptions_get_wait" @header("rocksdb/c.h") @no_raise func _flushGetWait(_FlushNative settings) as c_uchar
+extern "xl_rocksdb_flush_with" @header("rocksdb_recovery_abi.h") @no_raise func _flushWith(point database, point family, _FlushNative settings) as point
 extern "xl_rocksdb_flush" @header("rocksdb_recovery_abi.h") @no_raise func _flush(point database, point family, c_int wait) as point
 extern "xl_rocksdb_flush_wal" @header("rocksdb_recovery_abi.h") @no_raise func _flushWal(point database, c_int sync) as point
 
@@ -82,6 +94,69 @@ func _checkRocks(point status)
     end
 end
 
+export class FlushOptions
+    private _FlushNative? handle
+
+    create()
+        self.handle = _flushCreate()
+        if self.handle == null then throw RuntimeError "Unable to allocate RocksDB flush options" end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        _FlushNative? old = self.handle
+        self.handle = null
+        if old != null then _flushDestroy(old) end
+    end
+
+    func _handle() as _FlushNative
+        _FlushNative? settings = self.handle
+        if settings == null then throw RuntimeError "RocksDB flush options are closed" end
+        return settings
+    end
+
+    func setWait(bool wait)
+        _flushSetWait(self._handle(), c_uchar(wait))
+    end
+
+    func wait() as bool
+        return _flushGetWait(self._handle()) != 0
+    end
+end
+
+// Use only on a closed, backed-up copy. Repair may discard unrecoverable data.
+export func repair(string path, Options? options = null)
+    _checkPath(path)
+    if options != null then
+        _checkRocks(_repair(path, options._handle()))
+        return
+    end
+    auto defaults = Options()
+    try
+        _checkRocks(_repair(path, defaults._handle()))
+    finally
+        defaults.close()
+    end
+end
+
+// Removes database files. This is not equivalent to closing a handle.
+export func destroyDatabase(string path, Options? options = null)
+    _checkPath(path)
+    if options != null then
+        _checkRocks(_destroyDb(path, options._handle()))
+        return
+    end
+    auto defaults = Options()
+    try
+        _checkRocks(_destroyDb(path, defaults._handle()))
+    finally
+        defaults.close()
+    end
+end
+
 export class Environment
     private point native
 
@@ -107,6 +182,11 @@ export class Environment
 
     private func nativeHandle() as _RocksEnv
         return _environmentNative(self._handle())
+    end
+
+    func createDirIfMissing(string path)
+        _checkPath(path)
+        _checkRocks(_createDir(self.nativeHandle(), path))
     end
 
     func setBackgroundThreads(c_int value)

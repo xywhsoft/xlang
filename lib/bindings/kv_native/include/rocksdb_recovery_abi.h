@@ -37,6 +37,10 @@ XL_ROCKS_API void xl_rocksdb_wal_release(void *batch);
 XL_ROCKS_API void *xl_rocksdb_hold_files(void *database);
 XL_ROCKS_API void *xl_rocksdb_release_files(void *database);
 XL_ROCKS_API uint64_t xl_rocksdb_latest_sequence(void *handle);
+XL_ROCKS_API void *xl_rocksdb_create_dir(rocksdb_env_t *env, const char *path);
+XL_ROCKS_API void *xl_rocksdb_repair(const char *path, rocksdb_options_t *settings);
+XL_ROCKS_API void *xl_rocksdb_destroy_db(const char *path, rocksdb_options_t *settings);
+XL_ROCKS_API void *xl_rocksdb_flush_with(void *database, void *family, rocksdb_flushoptions_t *options);
 XL_ROCKS_API void *xl_rocksdb_flush(void *database, void *family, int wait);
 XL_ROCKS_API void *xl_rocksdb_flush_wal(void *handle, int sync);
 

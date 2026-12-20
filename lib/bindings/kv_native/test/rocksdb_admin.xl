@@ -1,0 +1,68 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    auto options = rocksdb.Options()
+    auto enviro = rocksdb.Environment()
+    auto mainDb = rocksdb.Database(path, exclusive=true)
+    mainDb.put(b"batch", b"7")
+    mainDb.flush()
+    string scratch = path + "/repair-copy"
+    auto copy = mainDb.checkpoint()
+    copy.save(scratch)
+    copy.close()
+    mainDb.close()
+
+    // Only operate on the fresh, closed copy. The source must stay readable.
+    rocksdb.repair(scratch, options)
+    auto recovered = rocksdb.Database(scratch, false)
+    assert (recovered.get(b"batch") ?? b"") == b"7"
+    recovered.close()
+    rocksdb.destroyDatabase(scratch)
+    bool gone = false
+    try
+        rocksdb.Database(scratch, false)
+    catch RuntimeError
+        gone = true
+    end
+    assert gone
+    auto original = rocksdb.Database(path, false)
+    assert (original.get(b"batch") ?? b"") == b"7"
+    original.close()
+
+    enviro.createDirIfMissing(path + "/new")
+    enviro.createDirIfMissing(path + "/new")
+    bool failed = false
+    try
+        enviro.createDirIfMissing(path + "/absent/nested")
+    catch RuntimeError
+        failed = true
+    end
+    assert failed
+    int invalid = 0
+    try
+        rocksdb.destroyDatabase(path + "\0scratch")
+    catch ValueError
+        invalid += 1
+    end
+    try
+        rocksdb.repair("")
+    catch ValueError
+        invalid += 1
+    end
+    options.close()
+    try
+        rocksdb.destroyDatabase(path, options)
+    catch RuntimeError
+        invalid += 1
+    end
+    enviro.close()
+    try
+        enviro.createDirIfMissing(path)
+    catch RuntimeError
+        invalid += 1
+    end
+    assert invalid == 4
+    println("RocksDB isolated checkpoint repair ok")
+end

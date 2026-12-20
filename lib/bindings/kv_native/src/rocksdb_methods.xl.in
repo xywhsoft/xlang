@@ -179,6 +179,21 @@
         _raise(_dbSetOptions(db, _transactionColumn(db, family), names, values, names.length))
     end
 
+    func disableManualCompaction()
+        _manualCompaction(self.checkedHandle(), 0)
+    end
+
+    func enableManualCompaction()
+        _manualCompaction(self.checkedHandle(), 1)
+    end
+
+    // Removes entire eligible SST files and may affect existing snapshots.
+    func deleteFilesInRange(bytes? first, bytes? limit, ColumnFamily? family = null)
+        point db = self.checkedHandle()
+        _checkRocks(_deleteFilesInRange(db, _transactionColumn(db, family), c_int(first != null), first ?? b"",
+            c_int(limit != null), limit ?? b""))
+    end
+
     func suggestCompact(bytes? first = null, bytes? limit = null, ColumnFamily? family = null)
         point db = self.checkedHandle()
         _raise(_suggestCompact(db, _transactionColumn(db, family), c_int(first != null), first ?? b"",
@@ -331,6 +346,11 @@
             if _familyDatabase(column) != database then throw ValueError "RocksDB column belongs to another database" end
         end
         _checkRocks(_flush(database, column, c_int(wait)))
+    end
+
+    func flushWith(FlushOptions options, ColumnFamily? family = null)
+        point db = self.checkedHandle()
+        _checkRocks(_flushWith(db, _transactionColumn(db, family), options._handle()))
     end
 
     func flushColumns(array<ColumnFamily> families, bool wait = true)

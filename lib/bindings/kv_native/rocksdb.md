@@ -1,4 +1,13 @@
 
+## 日结检查点和离线维护
+
+[日结库存](examples/closing_stock.xl) 使用新的 `XLANG_KV_PATH` 创建业务库。先复用一份 `FlushOptions` 同步刷盘，再把检查点放进同级的 `-reports/closing` 目录。原库库存从 24 减至 21 后，日结副本仍读到 24。范例保留两个目录供核对。
+
+- `Environment.createDirIfMissing(path)` 对已存在的目录也能成功。需要多级目录时请逐级创建。`FlushOptions.setWait` 控制刷盘等待，`wait()` 从上游读取选项。普通数据库和事务数据库均可用 `flushWith(options, family)`，省略列族会刷默认列族。
+- 在维护窗口里成对调用 `disableManualCompaction()` 和 `enableManualCompaction()`。建议在 `finally` 中恢复。它们控制手动压缩，后台自动压缩由独立选项控制。
+- **`deleteFilesInRange(first, limit, family)` 会直接移除符合条件的完整 SST 文件，现有快照也可能受影响。** 只有文件中的键完全落在范围内才有资格被移除，部分重叠文件里的键会保留。上游还会跳过 L0 等不适用的文件。两端都需要显式传参，`null` 代表无界，空字节串是实际的键。需要按键精确删除时请使用写批次范围删除。参见[文件范围与列族验证](test/rocksdb_range_files.xl)。
+- **`repair(path, options)` 可能丢失数据，`destroyDatabase(path, options)` 会删除数据库文件。** 先释放所有使用该路径的句柄并独立备份。两者均可省略 `options`。使用自定义环境、比较器或额外目录时需要提供兼容的选项。[修复测试](test/rocksdb_admin.xl) 只操作本次创建的检查点副本，未覆盖损坏介质上的数据抢救。
+
 ## 在压缩时清理和更新数据
 
 [整理商品目录](examples/prune_catalog.xl) 在全新的 `XLANG_KV_PATH` 写入三批重叠的商品记录，再手动压缩。最终保留两件商品，清除一条过期记录，并将一件商品的价格从 14.00 改为 12.50。

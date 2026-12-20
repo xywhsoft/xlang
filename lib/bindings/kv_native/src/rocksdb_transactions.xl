@@ -176,6 +176,11 @@ export class TransactionDatabase
         _checkRocks(_flush(db, _transactionColumn(db, family), c_int(wait)))
     end
 
+    func flushWith(FlushOptions options, ColumnFamily? family = null)
+        point db = self._handle()
+        _checkRocks(_flushWith(db, _transactionColumn(db, family), options._handle()))
+    end
+
     func flushColumns(array<ColumnFamily> families, bool wait = true)
         _flushFamilies(self._handle(), families, wait)
     end

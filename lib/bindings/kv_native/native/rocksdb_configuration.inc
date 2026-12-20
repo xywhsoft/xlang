@@ -257,6 +257,27 @@ void *xl_rocksdb_set_options(void *handle, void *column, const char *const *keys
     return error;
 }
 
+void xl_rocksdb_manual_compaction(void *database, int enable)
+{
+    XlKvDatabase *db = database;
+    if (enable) rocksdb_enable_manual_compaction(db->database);
+    else rocksdb_disable_manual_compaction(db->database);
+}
+
+void *xl_rocksdb_delete_files_in_range(void *database, void *column, int has_first,
+                                        const char *first, size_t n, int has_limit, const char *limit, size_t m)
+{
+    XlKvDatabase *db = database;
+    XlRocksFamily *cf = column;
+    char *error = NULL;
+    /* An empty byte key is a real bound. Only an absent key means unbounded. */
+    first = has_first ? (first ? first : "") : NULL;
+    limit = has_limit ? (limit ? limit : "") : NULL;
+    if (cf) rocksdb_delete_file_in_range_cf(db->database, cf->native, first, n, limit, m, &error);
+    else rocksdb_delete_file_in_range(db->database, first, n, limit, m, &error);
+    return rocks_io_status(error);
+}
+
 void *xl_rocksdb_suggest_compact(void *handle, void *column, int has_first, const char *first, size_t n,
                                  int has_limit, const char *limit, size_t m)
 {
