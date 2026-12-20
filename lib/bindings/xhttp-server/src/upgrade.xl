@@ -1,0 +1,28 @@
+export const c_int HTTP_TUNNEL_OPEN = 0
+export const c_int HTTP_TUNNEL_READ = 1
+export const c_int HTTP_TUNNEL_END = 2
+export const c_int HTTP_TUNNEL_HIGH_WATER = 3
+export const c_int HTTP_TUNNEL_WRITABLE = 4
+export const c_int HTTP_TUNNEL_DRAIN = 5
+export const c_int HTTP_TUNNEL_CLOSE = 6
+export const c_int HTTP_TUNNEL_FAILED = 7
+
+export const c_int XNET_RESULT_ERROR = -1
+export const c_int XNET_RESULT_AGAIN = 1
+export const c_int XNET_RESULT_CLOSED = 2
+
+export typedef HttpTunnelHandler = func(HttpTunnelEvent)
+
+export extern "XL6HttpTunnelEvent*" class HttpTunnelEvent @header("xlang_http_tunnel.h") @lifetime("callback")
+    native point handle
+    extern "xl6HttpTunnelKind" @no_raise get kind() as c_int
+    extern "xl6HttpTunnelResult" @no_raise get result() as c_int
+    extern "xl6HttpTunnelTls" @no_raise get tls() as bool
+    extern "xl6HttpTunnelBuffered" @no_raise get buffered() as c_size
+    extern "xl6HttpTunnelAvailable" @no_raise get available() as c_size
+    extern "xl6HttpTunnelError" @no_raise @c_result("bool_status") func raiseCause()
+    extern "xl6HttpTunnelRead" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func readInto(Buffer output) as (c_int,c_size)
+    extern "xl6HttpTunnelSend" @no_raise @c_bytes_view(0) @c_outputs(-1,2) func send(bytes data) as (c_int,c_size)
+    extern "xl6HttpTunnelClose" @no_raise func close() as bool
+    extern "xl6HttpTunnelAbort" @no_raise func abort()
+end

@@ -1,0 +1,158 @@
+import xhttp
+import "xhttp-server" as server
+
+class Observed
+    AtomicInt32 opened = AtomicInt32()
+    AtomicInt32 received = AtomicInt32()
+    AtomicInt32 finished = AtomicInt32()
+    AtomicInt32 rejected = AtomicInt32()
+    AtomicInt32 failed = AtomicInt32()
+end
+
+func process(Observed seen, sem closed, server.HttpTunnelEvent event, bool cancel)
+    assert not event.tls
+    if event.kind == server.HTTP_TUNNEL_CLOSE then
+        seen.finished.fetchAdd(1)
+        assert not event.close()
+        assert closed.post()
+        return
+    elseif event.kind == server.HTTP_TUNNEL_FAILED then
+        seen.failed.fetchAdd(1)
+        assert closed.post()
+        return
+    elseif event.kind == server.HTTP_TUNNEL_OPEN then
+        assert event.result == server.XNET_RESULT_OK
+        event.raiseCause()
+        seen.opened.fetchAdd(1)
+        if cancel then
+            event.abort()
+            event.abort()
+            return
+        end
+        assert event.available >= event.buffered
+    elseif event.kind == server.HTTP_TUNNEL_END then
+        event.close()
+        return
+    elseif event.kind != server.HTTP_TUNNEL_READ then
+        return
+    end
+
+    while event.available != c_size(0)
+        auto data = Buffer()
+        assert data.resize(1)
+        auto code, count = event.readInto(data)
+        assert code == server.XNET_RESULT_OK and count == c_size(1)
+        seen.received.fetchAdd(1)
+        auto status, written = event.send(data.toBytes())
+        assert status == server.XNET_RESULT_OK and written == count
+    end
+end
+
+func accept(Observed seen, sem closed, server.HttpConnection connection, bytes path)
+    bytes head = b"HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: xl-echo\r\n\r\n"
+    bool cancel = path == b"/abort"
+    auto body = xhttp.HttpBody.copy(head)
+    try
+        if path == b"/ordinary" then
+            bool refused = false
+            try
+                refused = connection.upgradeBody(body, func(server.HttpTunnelEvent event)
+                    seen.failed.fetchAdd(1)
+                end) != server.XNET_RESULT_OK
+            catch Error
+                refused = true
+            end
+            assert refused
+            seen.rejected.fetchAdd(1)
+            assert connection.reply(200, "text/plain", b"ok") == server.XNET_RESULT_OK
+        elseif path == b"/body" then
+            assert connection.upgradeBody(body, func(server.HttpTunnelEvent event)
+                process(seen, closed, event, cancel)
+            end) == server.XNET_RESULT_OK
+        else
+            assert connection.upgradeRaw(head, func(server.HttpTunnelEvent event)
+                process(seen, closed, event, cancel)
+            end) == server.XNET_RESULT_OK
+        end
+    finally
+        body.close()
+    end
+end
+
+func connect(NetEngine engine, int port, string path, sem closed)
+    auto client = TcpStream(engine, NetAddress.loopback(4, port))
+    try
+        bytes wire = encoding.encodeUtf8("GET /" + path + " HTTP/1.1\r\nHost: localhost\r\nConnection: Upgrade\r\nUpgrade: xl-echo\r\n\r\n")
+        if path == "ordinary" then
+            wire = b"GET /ordinary HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n"
+        elseif path == "body" then
+            wire = b"GET /body HTTP/1.1\r\nHost: localhost\r\nConnection: Upgrade\r\nUpgrade: xl-echo\r\n\r\nhi"
+        end
+        assert client.send(wire) == NetStatus.ok
+        if path == "abort" then
+            assert closed.waitTimeout(10000)
+            return
+        end
+        auto response = Buffer()
+        string tail = "\r\n\r\n"
+        if path == "ordinary" then
+            tail = "\r\n\r\nok"
+        elseif path == "body" then
+            tail = "\r\n\r\nhi"
+        end
+        while not string.contains(response.text(), tail)
+            auto part = client.recv(256, 10000)
+            assert part.length > 0 and response.append(part)
+        end
+        if path == "ordinary" then
+            assert string.startsWith(response.text(), "HTTP/1.1 200 ")
+            return
+        end
+        assert string.startsWith(response.text(), "HTTP/1.1 101 ")
+        assert client.send(b"a") == NetStatus.ok
+        assert client.recv(1, 10000) == b"a"
+        assert client.send(b"b") == NetStatus.ok
+        assert client.recv(1, 10000) == b"b"
+    finally
+        client.close()
+    end
+    assert closed.waitTimeout(10000)
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto seen = Observed()
+        auto closed = sem(0, 4)
+        auto service = server.HttpServer.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(),
+            func(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
+                accept(seen, closed, connection, request.target())
+            end)
+        try
+            int port = int(service.localPort())
+            connect(engine, port, "ordinary", closed)
+            connect(engine, port, "raw", closed)
+            connect(engine, port, "body", closed)
+            connect(engine, port, "abort", closed)
+            assert seen.rejected.load() == 1 and seen.opened.load() == 3
+            assert seen.received.load() == 6 and seen.finished.load() == 3
+            assert seen.failed.load() == 0 and not closed.tryWait()
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(10000) == server.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xhttp-server tunnel rejection, handoff, buffered input and abort passed")
+    return 0
+end

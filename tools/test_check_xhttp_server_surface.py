@@ -15,6 +15,15 @@ class ServiceSurfaceTests(unittest.TestCase):
             "ServerGet", "ServerPost", "ServerPut", "ServerPatch", "ServerDelete", "ServerAny"])
         self.implementation = (BINDINGS / PRODUCT / "vendor/xhttp-server.h").read_text(encoding="utf-8")
 
+    def test_client_and_server_can_share_include_search_path(self):
+        def headers(package):
+            return {p.name.casefold() for p in (BINDINGS / package / "include").glob("*.h")}
+
+        client, server = headers("xhttp-client"), headers(PRODUCT)
+        self.assertIn("xlang_http_upgrade.h", client)
+        self.assertIn("xlang_http_tunnel.h", server)
+        self.assertFalse(client & server)
+
     def test_internal_and_partial(self):
         self.sources["native/server.c"] += '\n// xrtHttpUnreviewedHandler()\n/* xrtHttpUnreviewedHandler */\n"xrtHttpUnreviewedHandler"'
         rows = language_functions(self.names, self.sources, self.implementation)
@@ -34,6 +43,16 @@ class ServiceSurfaceTests(unittest.TestCase):
         self.sources["src/wire.xl"] = self.sources["src/wire.xl"].replace(
             "export func respondRawRefs(", "func respondRawRefs(")
         with self.assertRaisesRegex(ValueError, "respondRawRefs"):
+            language_functions(self.names, self.sources, self.implementation)
+
+    def test_tunnel_handoff(self):
+        rows = language_functions(self.names, self.sources, self.implementation)
+        self.assertEqual(rows["xrtHttpConnUpgradeResponse"]["members"], ["HttpConnection.upgradeBody"])
+        self.assertEqual(rows["xrtHttpConnUpgradeRaw"]["members"], ["HttpConnection.upgradeRaw"])
+        self.assertEqual(rows["xrtHttpConnUpgrade"]["members"], ["HttpConnection.upgrade"])
+        self.assertEqual(rows["xrtHttpUpgradeAbort"]["members"], ["HttpTunnelEvent.abort"])
+        self.sources["src/upgrade.xl"] = self.sources["src/upgrade.xl"].replace("func abort(", "func hidden(")
+        with self.assertRaisesRegex(ValueError, "HttpTunnelEvent.abort"):
             language_functions(self.names, self.sources, self.implementation)
 
     def test_static_site_gate(self):

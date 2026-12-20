@@ -21,7 +21,8 @@ from xrt_declaration_probe import declaration_probe, field_name
 
 PRODUCT = "xhttp-server"
 BINDINGS = BASELINE.parents[3] / "lib/bindings"
-ADAPTERS = ("src/mount.xl", "native/mount.c", "include/xlang_http_mount.h",
+ADAPTERS = ("src/upgrade.xl", "native/upgrade.c", "include/xlang_http_tunnel.h",
+            "src/mount.xl", "native/mount.c", "include/xlang_http_mount.h",
             "src/files.xl", "include/xlang_http_files.h", "native/files.c",
             "src/compress.xl", "include/xlang_http_compress.h",
             "src/mux.xl", "native/mux.c", "include/xlang_http_mux.h",
@@ -110,6 +111,10 @@ MAPPED = {
     "ConnPauseRequestBody": "HttpConnection.pauseRequestBody",
 }
 LIMITED = {
+    "ConnUpgrade": ("HttpConnection.upgrade", "Reply and Worker-local TCP or TLS event handoff."),
+    "ConnUpgradeRaw": ("HttpConnection.upgradeRaw", "Raw final response and Worker-local event handoff."),
+    "ConnUpgradeResponse": ("HttpConnection.upgradeBody", "Builds and transfers a tunnel plan from a known-length wire body."),
+    "UpgradeAbort": ("HttpTunnelEvent.abort", "Consumes the active transport in the current tunnel callback."),
     "StaticServeConfigInit": ("HttpStaticMount.open", "Defaults are applied at construction, options can change until start."),
     "StaticFileFuture": ("HttpStaticSite.openFile", "Submissions use the mount's retained directory and private pool."),
     "ReplyStaticFuture": ("HttpStaticSite.reply", "Submissions use the mount's retained directory and private pool."),

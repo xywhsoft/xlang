@@ -1,0 +1,89 @@
+import xhttp
+import "xhttp-server" as server
+from "../examples/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+func start(NetEngine engine, sem connected, sem closed, AtomicInt32 total) as server.HttpServer
+    return server.HttpServer.startTls(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(),
+        lessonServerContext().withProtocols([b"http/1.1"], true),
+        func(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
+            auto plan = xhttp.HttpReply.open(101)
+            try
+                assert plan.addHeader(b"Connection", b"Upgrade") and plan.addHeader(b"Upgrade", b"xl-echo")
+                assert connection.upgrade(plan, func(server.HttpTunnelEvent event)
+                    assert event.tls
+                    if event.kind == server.HTTP_TUNNEL_OPEN then
+                        assert connected.post()
+                    elseif event.kind == server.HTTP_TUNNEL_READ then
+                        auto data = Buffer()
+                        while event.available > c_size(0)
+                            assert data.resize(1)
+                            auto status, count = event.readInto(data)
+                            assert status == server.XNET_RESULT_OK and count == c_size(1)
+                            total.fetchAdd(1)
+                            auto code, written = event.send(data.toBytes())
+                            assert code == server.XNET_RESULT_OK and written == count
+                        end
+                    elseif event.kind == server.HTTP_TUNNEL_END then
+                        event.close()
+                    elseif event.kind == server.HTTP_TUNNEL_CLOSE then
+                        assert closed.post()
+                    end
+                end) == server.XNET_RESULT_OK
+            finally
+                plan.close()
+            end
+        end)
+end
+
+func shutdown(server.HttpServer service)
+    assert service.drain()
+    auto stopped = service.waitAsync()
+    try
+        assert stopped.waitFor(10000) == server.XWAIT_OK
+        stopped.raiseCause()
+    finally
+        stopped.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto total = AtomicInt32()
+        auto connected = sem(0, 2)
+        auto closed = sem(0, 2)
+        auto service = start(engine, connected, closed, total)
+        try
+            auto role = lessonClientContext().withProtocols([b"http/1.1"])
+            auto peer = TlsStream(engine, NetAddress.loopback(4, int(service.localPort())), role, "localhost")
+            try
+                assert peer.waitOpen(10000)
+                bytes wire = b"GET /hello HTTP/1.1\r\nHost: localhost\r\nConnection: Upgrade\r\nUpgrade: xl-echo\r\n\r\n"
+                assert peer.send(wire, -1, 10000) == wire.length
+                auto response = Buffer()
+                while not string.contains(response.text(), "\r\n\r\n")
+                    auto part = peer.recv(128, 10000)
+                    assert part.length > 0 and response.append(part)
+                end
+                assert string.startsWith(response.text(), "HTTP/1.1 101 ")
+                assert connected.waitTimeout(10000)
+                shutdown(service)
+                assert not closed.tryWait()
+                assert peer.send(b"x", -1, 10000) == 1 and peer.recv(1, 10000) == b"x"
+                assert peer.send(b"y", -1, 10000) == 1 and peer.recv(1, 10000) == b"y"
+            finally
+                peer.close()
+            end
+            assert closed.waitTimeout(10000) and total.load() == 2
+            assert not connected.tryWait() and not closed.tryWait()
+        finally
+            service.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xhttp-server TLS tunnel survives HTTP drain and releases once")
+    return 0
+end

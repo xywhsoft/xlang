@@ -1,0 +1,68 @@
+// xl run lib/bindings/xhttp-server/examples/upgrade_echo.xl
+// 切换到自定义回显协议，收到 101 之后再发送正文。预期输出 101 hello。
+import "xhttp-server" as server
+
+func echo(server.HttpTunnelEvent event)
+    if event.kind == server.HTTP_TUNNEL_END then
+        assert event.close()
+    elseif event.kind == server.HTTP_TUNNEL_OPEN or event.kind == server.HTTP_TUNNEL_READ then
+        // 同一次接收中跟在 HTTP 头后的数据也可能在 OPEN 阶段就绪。
+        if event.available == c_size(0) then return end
+        auto buffer = Buffer()
+        assert buffer.resize(int(event.available))
+        auto status, received = event.readInto(buffer)
+        assert status == server.XNET_RESULT_OK and received > c_size(0)
+        assert buffer.resize(int(received))
+        auto code, written = event.send(buffer.toBytes())
+        assert code == server.XNET_RESULT_OK and written == received
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto service = server.HttpServer.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(),
+            func(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
+                assert request.method() == "GET" and request.target() == b"/hello"
+                bytes head = b"HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: xl-echo\r\n\r\n"
+                assert connection.upgradeRaw(head, echo) == server.XNET_RESULT_OK
+            end)
+        try
+            auto client = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
+            try
+                assert client.send(b"GET /hello HTTP/1.1\r\nHost: localhost\r\nConnection: Upgrade\r\nUpgrade: xl-echo\r\n\r\n") == NetStatus.ok
+                auto wire = Buffer()
+                while not string.contains(wire.text(), "\r\n\r\n")
+                    auto part = client.recv(128, 5000)
+                    assert part.length > 0 and wire.append(part)
+                end
+                assert string.startsWith(wire.text(), "HTTP/1.1 101 ")
+                assert client.send(b"hello") == NetStatus.ok
+                auto data = Buffer()
+                while data.length < 5
+                    auto chunk = client.recv(5, 5000)
+                    assert chunk.length > 0 and data.append(chunk)
+                end
+                assert data.toBytes() == b"hello"
+                println("101 hello")
+            finally
+                client.close()
+            end
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(5000) == server.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

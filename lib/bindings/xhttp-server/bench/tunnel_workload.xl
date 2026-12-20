@@ -1,0 +1,88 @@
+import "xhttp-server" as server
+
+extern "TunnelHeap" struct Heap @header("tunnel_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "tunnelBenchHeap" @header("tunnel_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "tunnelBenchPoll" @header("tunnel_reference.h") @no_raise func pollC(server.HttpTunnelEvent event, c_int task, c_int n) as bool
+
+func measure(server.HttpTunnelEvent event, bool native, c_int task, int n)
+    auto buffer = Buffer()
+    assert buffer.resize(1)
+    auto before = heap()
+    c_double start = now()
+    if native then
+        assert pollC(event, task, c_int(n))
+    elseif task == 0 then
+        for i in range(n)
+            assert event.available == c_size(0)
+        end
+    else
+        for i in range(n)
+            auto status, count = event.readInto(buffer)
+            assert status == server.XNET_RESULT_AGAIN and count == c_size(0)
+        end
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    println(n, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func run(NetEngine engine, bool native, c_int task, int n)
+    auto closed = sem(0, 1)
+    auto service = server.HttpServer.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(),
+        func(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
+            bytes head = b"HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: xl-bench\r\n\r\n"
+            assert connection.upgradeRaw(head, func(server.HttpTunnelEvent event)
+                if event.kind == server.HTTP_TUNNEL_OPEN then
+                    measure(event, native, task, 1)
+                    measure(event, native, task, n)
+                    event.abort()
+                elseif event.kind == server.HTTP_TUNNEL_CLOSE then
+                    assert closed.post()
+                end
+            end) == server.XNET_RESULT_OK
+        end)
+    try
+        auto client = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
+        try
+            assert client.send(b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: Upgrade\r\nUpgrade: xl-bench\r\n\r\n") == NetStatus.ok
+            assert closed.waitTimeout(10000)
+        finally
+            client.close()
+        end
+    finally
+        assert service.drain()
+        auto stopped = service.waitAsync()
+        try
+            assert stopped.waitFor(10000) == server.XWAIT_OK
+            stopped.raiseCause()
+        finally
+            stopped.close()
+            service.close()
+        end
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    c_int task = 0
+    if args[3] == "empty" then
+        task = 1
+    else
+        assert args[3] == "available"
+    end
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        run(engine, args[1] == "c", task, int(args[2]))
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

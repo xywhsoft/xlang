@@ -3,6 +3,12 @@
 
 #include "xlang_xhttp_server_runtime.h"
 
+/* Public event numbers shared with the binding ABI check. */
+enum XL6HttpTunnelKind {
+    HTTP_TUNNEL_OPEN, HTTP_TUNNEL_READ, HTTP_TUNNEL_END, HTTP_TUNNEL_HIGH_WATER,
+    HTTP_TUNNEL_WRITABLE, HTTP_TUNNEL_DRAIN, HTTP_TUNNEL_CLOSE, HTTP_TUNNEL_FAILED
+};
+
 typedef struct XL6ReplyJob XL6ReplyJob;
 typedef struct XL6ReplyQueue XL6ReplyQueue;
 extern const XL6_ForeignViewDescriptorV1 xl6JobPolicy;

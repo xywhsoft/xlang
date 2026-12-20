@@ -174,3 +174,25 @@ xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
 先停止接收请求，关闭读者、正文、文件及 Future，再关闭站点入口和挂载对象。`tryStop()` 第一次调用即拒绝新提交，任务或文件引用仍在使用时返回 false，可在释放后重试。`close()` 通过运行时安全点处理未完成的释放。站点入口不会延长挂载对象的生命周期。
 
 [配置测试](test/site_contract.xl)和[停池测试](test/site_lifetime.xl)覆盖配置快照、别名和迟到提交。[性能对照](bench/mount_workload.xl)用 `tools/check_xhttp_server_bench.py --workload mount` 比较已完成的打开任务，计时不含文件读取。
+
+## 切换到自定义协议
+
+[明文回显](examples/upgrade_echo.xl)先返回 101，再通过同一条 TCP 连接收发数据。[TLS 回显](examples/upgrade_echo_tls.xl)使用公开教学证书和结构化响应。两个程序都只访问本机回环。正式协议需要先验证请求方法、目标和双方可接受的协议名称。
+
+完整请求的回调中可以选择一种提交方式。成功返回 `XNET_RESULT_OK` 只表示已受理，不能再提交第二个最终响应。
+
+| 方法 | 响应输入 |
+| --- | --- |
+| `connection.upgrade(reply, events)` | 冻结已有的 `xhttp.HttpReply`，调用者仍负责关闭原响应。 |
+| `connection.upgradeRaw(bytes, events)` | 复制完整响应字节，包括状态行和头部终止符。 |
+| `connection.upgradeBody(body, events)` | 从已知长度的非空 `xhttp.HttpBody` 创建并移交完整的隧道响应计划。正文要包含完整的线上响应。 |
+
+同步拒绝时不会调用处理函数。成功接管后的事件都在原 Worker 上执行，`HttpTunnelEvent` 仅在本次回调内有效。需要跨回调的协议状态可放在处理函数捕获的对象中。
+
+- `HTTP_TUNNEL_OPEN` 表示已接管 TCP 或 TLS。检查 `tls`、`buffered` 和当前 `available`，立即读取已有数据。握手后已缓存的数据可能早于第一个 READ 事件。
+- `HTTP_TUNNEL_READ` 时用 `readInto` 读取到已调整长度的 `Buffer`。只使用本次返回的有效字节。一次读取可以少于一条消息，也可以跨越多条消息。
+- `send` 返回状态和已写字节数。范例只发送 5 个字节。大数据发送应保存未写部分，遇到短写或 `XNET_RESULT_AGAIN` 时等待 `HTTP_TUNNEL_WRITABLE` 再继续。TCP 支持高水位通知，TCP 和 TLS 均支持 DRAIN。
+- 对端结束发送时会收到 END。调用 `close` 请求排空关闭，`abort` 立即中止当前传输。CLOSE 表示连接已关闭，FAILED 表示交接失败，均可通过 `result` 和 `raiseCause` 查询原因。
+- HTTP 服务的等待范围只到完成交接。应用需另行等待升级连接的 CLOSE 事件，最后再停止网络引擎。
+
+[TCP 测试](test/upgrade_contract.xl)覆盖普通请求拒绝升级、预读数据、重复中止和关闭通知。[TLS 测试](test/upgrade_tls_contract.xl)在 HTTP 服务排空后继续收发。用 `tools/check_xhttp_server_bench.py --workload tunnel` 比较已升级空闲 TCP 连接的可读字节查询和空读取，计时不包含握手与协议切换。

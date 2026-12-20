@@ -6,8 +6,8 @@
   "kind": "xlang-extlib",
   "artifact": {
     "kind": "source",
-    "cSources": ["native/xhttp_server.c", "native/server.c", "native/deferred.c", "native/wire.c", "native/mux.c", "native/files.c", "native/mount.c"],
-    "xlSources": ["src/server.xl", "src/static.xl", "src/wire.xl", "src/mux.xl", "src/compress.xl", "src/files.xl", "src/mount.xl"],
+    "cSources": ["native/xhttp_server.c", "native/server.c", "native/deferred.c", "native/wire.c", "native/mux.c", "native/files.c", "native/mount.c", "native/upgrade.c"],
+    "xlSources": ["src/server.xl", "src/static.xl", "src/wire.xl", "src/mux.xl", "src/compress.xl", "src/files.xl", "src/mount.xl", "src/upgrade.xl"],
     "includeDirs": ["include"],
     "runtimeSymbols": ["xl6NativeHandleAccessBeginV1", "xl6NativeHandleAccessEndV1",
       "xl6NetAddressHandlePolicyV1Get", "xl6TlsServerContextHandlePolicyV1Get",

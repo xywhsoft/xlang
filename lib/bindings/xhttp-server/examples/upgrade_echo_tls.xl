@@ -1,0 +1,86 @@
+// xl run lib/bindings/xhttp-server/examples/upgrade_echo_tls.xl
+// 使用教学证书，先提交 101 响应，再通过同一 TLS 连接回显。预期输出 101 secure hello。
+import xhttp
+import "xhttp-server" as server
+from "tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+func echo(server.HttpTunnelEvent event)
+    assert event.tls
+    if event.kind == server.HTTP_TUNNEL_END then
+        assert event.close()
+    elseif event.kind == server.HTTP_TUNNEL_OPEN or event.kind == server.HTTP_TUNNEL_READ then
+        // 同一次接收中跟在 HTTP 头后的数据也可能在 OPEN 阶段就绪。
+        if event.available == c_size(0) then return end
+        auto buffer = Buffer()
+        assert buffer.resize(int(event.available))
+        auto status, received = event.readInto(buffer)
+        assert status == server.XNET_RESULT_OK and received > c_size(0)
+        assert buffer.resize(int(received))
+        auto code, written = event.send(buffer.toBytes())
+        assert code == server.XNET_RESULT_OK and written == received
+    end
+end
+
+func reply(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
+    auto transport = connection.tls()
+    if transport == null then throw RuntimeError "missing HTTPS transport" end
+    assert (transport.protocol() ?? b"") == b"http/1.1"
+    assert request.target() == b"/hello"
+    auto plan = xhttp.HttpReply.open(101)
+    try
+        assert plan.addHeader(b"Connection", b"Upgrade")
+        assert plan.addHeader(b"Upgrade", b"xl-echo")
+        assert connection.upgrade(plan, echo) == server.XNET_RESULT_OK
+    finally
+        plan.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        // 服务端只接受 HTTP/1.1 的 ALPN，证书名称为 localhost。
+        auto service = server.HttpServer.startTls(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(),
+            lessonServerContext().withProtocols([b"http/1.1"], true), reply)
+        try
+            auto role = lessonClientContext().withProtocols([b"http/1.1"])
+            auto peer = TlsStream(engine, NetAddress.loopback(4, int(service.localPort())), role, "localhost")
+            try
+                assert service.secure and peer.waitOpen(5000)
+                bytes wire = b"GET /hello HTTP/1.1\r\nHost: localhost\r\nConnection: Upgrade\r\nUpgrade: xl-echo\r\n\r\n"
+                assert peer.send(wire, -1, 5000) == wire.length
+                auto response = Buffer()
+                while not string.contains(response.text(), "\r\n\r\n")
+                    auto part = peer.recv(128, 5000)
+                    assert part.length > 0 and response.append(part)
+                end
+                assert string.startsWith(response.text(), "HTTP/1.1 101 ")
+                assert peer.send(b"hello", -1, 5000) == 5
+                auto data = Buffer()
+                while data.length < 5
+                    auto chunk = peer.recv(5, 5000)
+                    assert chunk.length > 0 and data.append(chunk)
+                end
+                assert data.toBytes() == b"hello"
+                println("101 secure hello")
+            finally
+                peer.close()
+            end
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(5000) == server.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end
