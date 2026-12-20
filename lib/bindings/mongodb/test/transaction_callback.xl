@@ -1,0 +1,75 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Use a test replica set and fresh collection" end
+    auto client = mongodb.connect(uri)
+    auto session = client.startSession()
+    auto rows = client.database(name).createCollection(table)
+    try
+        int calls = 0
+        mongodb.TransactionBody nested = func(mongodb.Connection tx) as mongodb.Reply
+            throw RuntimeError "Unexpected transaction callback"
+        end
+        bool invalid = false
+        try
+            client.withTransaction(nested)
+        catch RuntimeError error
+            invalid = true
+        end
+        assert invalid
+        assert session.startTransaction().ok()
+        assert not session.withTransaction(nested).ok()
+        assert session.inTransaction() and session.abortTransaction().ok()
+
+        auto failed = session.withTransaction(func(mongodb.Connection tx) as mongodb.Reply
+            calls += 1
+            assert tx.insertOne(name, table, "{\"_id\":1}").ok()
+            return tx.database(name).collection(table).insertOne("{\"_id\":1}")
+        end)
+        assert not failed.ok() and calls == 1 and failed.errorCode == 11000
+        assert failed.errorDomain != 0 and failed.errorDocument != null and failed.errorMessage != ""
+        assert rows.countDocuments().count == 0 and not session.inTransaction()
+
+        int denied = 0
+        bool escaped = false
+        try
+            session.withTransaction(func(mongodb.Connection tx) as mongodb.Reply
+                assert tx.insertOne(name, table, "{\"_id\":2}").ok()
+                try
+                    tx.close()
+                catch RuntimeError error
+                    denied += 1
+                end
+                try
+                    tx.withTransaction(nested)
+                catch RuntimeError error
+                    denied += 1
+                end
+                throw ValueError "Cancel reservation"
+            end)
+        catch ValueError error
+            escaped = true
+        end
+        assert denied == 2 and escaped and session.isOpen()
+        assert not session.inTransaction() and rows.countDocuments().count == 0
+
+        auto manual = session.withTransaction(func(mongodb.Connection tx) as mongodb.Reply
+            assert tx.insertOne(name, table, "{\"_id\":3}").ok()
+            return tx.abortTransaction()
+        end)
+        assert manual.ok() and session.transactionState() == mongodb.MONGOC_TRANSACTION_ABORTED
+        assert rows.countDocuments().count == 0
+        auto finalWrite = session.withTransaction(func(mongodb.Connection tx) as mongodb.Reply
+            return tx.insertOne(name, table, "{\"_id\":4}")
+        end)
+        assert finalWrite.ok() and rows.countDocuments("{\"_id\":4}").count == 1
+    finally
+        session.close()
+        assert rows.drop().ok()
+        client.close()
+    end
+    println("MongoDB transaction callback unwind ok")
+end

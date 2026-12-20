@@ -271,6 +271,10 @@ def main():
             if 'test/session_options.xl' in metadata['coverage']['tests']:
                 cases.update({'test/session_times.xl': 'MongoDB session clocks ok',
                               'test/transaction_options.xl': 'MongoDB transaction options and state ok'})
+            if 'test/transaction_retry.xl' in metadata['coverage']['tests']:
+                cases.update({'test/transaction_retry.xl': 'MongoDB write conflict replay ok',
+                              'test/transaction_callback.xl': 'MongoDB transaction callback unwind ok',
+                              'examples/restock.xl': 'Restocked 3 units, 5 in reserve'})
     if args.name == 'imgui' and 'examples/widgets.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/widgets.xl': 'ImGui widgets ok',
                  'test/abi.xl': 'ImGui native API ok', 'test/input.xl': 'ImGui input ok',

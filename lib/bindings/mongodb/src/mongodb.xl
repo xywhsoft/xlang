@@ -122,6 +122,7 @@ end
 
 export class Connection
     private point handle
+    private bool runningBody = false
 
     create(string uri, Pool? pool=null, Connection? sessionOf=null, SessionOptions? options=null)
         if options != null and sessionOf == null then throw ValueError "Session options require a session parent" end
@@ -156,6 +157,7 @@ export class Connection
     end
 
     func close()
+        if self.runningBody then throw RuntimeError "Cannot close a session during withTransaction" end
         point connection = self.handle
         self.handle = null
         _close(connection)
@@ -402,6 +404,39 @@ export class Connection
         auto result = Reply()
         if options != null then return _reply(result, c, _beginWith(c, options.nativeHandle())) end
         return _reply(result, c, _begin(c))
+    end
+
+    // A transient failure can run the body again. Return the failed operation
+    // promptly so the driver sees its labels and can decide whether to retry.
+    func withTransaction(TransactionBody body, TransactionOptions? options=null) as Reply
+        point c = self.checkedSession()
+        if self.runningBody then throw RuntimeError "Nested withTransaction on the same session" end
+        point settings = null
+        if options != null then settings = options.nativeHandle() end
+        auto result = Reply()
+        _TransactionBody invoke = func(point attempt) as c_int
+            auto step = body(self)
+            if step.ok() then
+                if not self.inTransaction() then
+                    _transactionReply(attempt, 0, 0, "", step.document ?? "")
+                end
+                return 1
+            end
+            _validate(step.errorMessage)
+            string details = step.errorDocument ?? ""
+            _validate(details)
+            if step.errorCode < 1 or step.errorCode > 4294967295 or step.errorDomain < 0 or step.errorDomain > 4294967295 then
+                throw ValueError "Transaction error domain and code must fit in uint32"
+            end
+            _transactionReply(attempt, c_uint(step.errorDomain), c_uint(step.errorCode), step.errorMessage, details)
+            return 0
+        end
+        self.runningBody = true
+        try
+            return _reply(result, c, _withTransaction(c, settings, invoke))
+        finally
+            self.runningBody = false
+        end
     end
 
     func commitTransaction() as Reply

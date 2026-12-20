@@ -165,4 +165,7 @@ xbytesview xl_mongo_cluster_time(void *connection);
 bool xl_mongo_advance_cluster_time(void *connection, void *document);
 void *xl_mongo_session_with(void *handle, void *options);
 void *xl_mongo_begin_with(void *handle, void *options);
+typedef int (*XlTransactionBody)(void *, void *);
+void *xl_mongo_with_transaction(void *, void *, XlTransactionBody, void *);
+void xl_mongo_transaction_reply(void *, unsigned int, unsigned int, const char *, const char *);
 #endif

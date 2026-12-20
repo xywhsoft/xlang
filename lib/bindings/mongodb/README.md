@@ -5,6 +5,15 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 `examples/aggregate.xl` groups an orders collection by category.
 `examples/bson.xl` works offline.
 
+## 自动重试事务
+
+[库存调拨](examples/restock.xl) 用一次事务从仓库扣除三件货并补到货架。运行 `xl run examples/restock.xl` 前将 `XLANG_MONGODB_URI` 指向可写的测试副本集，设置 `XLANG_MONGODB_TEST_DB` 和未占用的 `XLANG_MONGODB_TEST_COLLECTION`。范例会创建临时集合，在结束时删除它。
+
+- 对 `client.startSession()` 的结果调用 `session.withTransaction(body, options)`。`options` 可以省略。驱动在调用回调前开启事务，传入同一会话。所有需要原子性的操作都要通过这个会话或由它创建的集合执行。
+- `TransactionBody` 同步返回一份 `Reply`。每一步都要检查结果，立即返回失败的那一份。绑定会将其中的错误域、错误码、消息和扩展 JSON 错误文档传回驱动。提交成功后返回提交结果。主动提交或中止后驱动不再自动提交，此时以回调返回值为准。
+- 驱动遇到 `TransientTransactionError` 可重新执行整个回调，遇到 `UnknownTransactionCommitResult` 可重试提交。锁定版本的重试时间预算为 120 秒，单次提交可另设 `maxCommitTimeMs`。回调中避免发送通知、扣款或执行其他无法回滚的外部操作。参见[双客户端写冲突](test/transaction_retry.xl)。
+- 回调抛出的异常会在驱动退出后传回调用方。回调执行期间不能关闭当前会话或在它上面嵌套 `withTransaction`。事务选项按调用时的值复制。参见[回滚和会话复用](test/transaction_callback.xl)。
+
 ## 会话时钟和事务选项
 
 [结账策略](examples/checkout_policy.xl) 在离线环境构造事务模板。读取使用 snapshot 级别，写入使用 majority，提交时间预算为 1500 毫秒。这里的事务读级别与只读快照会话是两种独立设置。

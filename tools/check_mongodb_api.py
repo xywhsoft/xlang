@@ -13,7 +13,8 @@ BINDING = ROOT / 'lib/bindings/mongodb'
 DECL = re.compile(r'^extern "(\w+)" (.*?)func \w+\(([^)]*)\)(?: as (.+))?$', re.M)
 TYPES = {'c_int': 'int', 'c_uint': 'unsigned int', 'int64': 'int64_t', 'c_double': 'double',
          'string': 'const char*', 'bool': 'bool', 'point': 'void*', '_Bson': 'bson_t*',
-         '_Iter': 'bson_iter_t*', 'bytes': 'xbytesview', '_BsonRead': 'XlBsonRead', '_GridWrite': 'XlGridWrite', '': 'void'}
+         '_Iter': 'bson_iter_t*', 'bytes': 'xbytesview', '_BsonRead': 'XlBsonRead', '_GridWrite': 'XlGridWrite',
+         '_TransactionBody': 'XlTransactionBody', '': 'void'}
 
 
 def signature(attributes, inputs, result):
@@ -24,7 +25,7 @@ def signature(attributes, inputs, result):
     if (result == 'bytes') != ('@c_result("bytes_view")' in attributes):
         raise ValueError(f'BSON byte result annotation mismatch for {result}')
     if '@c_sync_callback(2,-1,0,"first","mongodb_binding_abi.h")' in attributes:
-        assert params == ['void*', 'void*', 'XlBsonRead']
+        assert params in (['void*', 'void*', 'XlBsonRead'], ['void*', 'void*', 'XlTransactionBody'])
         params.append('void*')
     if '@c_sync_callback(4,-1,-1,"first","mongodb_binding_abi.h")' in attributes:
         assert params == ['void*', 'void*', 'const char*', 'const char*', 'XlBsonRead']
@@ -213,7 +214,8 @@ def main():
         group = ('mongoc_client_session_', 'mongoc_transaction_opts_', 'mongoc_session_opts_')
         expected = {key for key in names if key.startswith(group)}
         used = {key for key in driver if key.startswith(group)}
-        if len(expected) != 41 or expected - used != {'mongoc_client_session_with_transaction'} or used - expected:
+        pending = set() if 'xl_mongo_with_transaction' in checked else {'mongoc_client_session_with_transaction'}
+        if len(expected) != 41 or expected - used != pending or used - expected:
             raise ValueError(f'Unexpected session API inventory: {sorted(expected ^ used)}')
         report.update(sessionImports=sorted(used), sessionNotImported=sorted(expected - used))
     if 'src/monitor.xl' in sources:

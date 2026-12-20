@@ -26,6 +26,11 @@ extern "xl_mongo_advance_cluster_time" @header("mongodb_binding_abi.h") @no_rais
 extern "xl_mongo_session_with" @header("mongodb_binding_abi.h") @no_raise func _sessionWith(point handle, point options) as point
 extern "xl_mongo_begin_with" @header("mongodb_binding_abi.h") @no_raise func _beginWith(point handle, point options) as point
 
+export typedef TransactionBody = func(Connection) as Reply
+typedef _TransactionBody = func(point) as c_int
+extern "xl_mongo_with_transaction" @header("mongodb_binding_abi.h") @c_sync_callback(2,-1,0,"first","mongodb_binding_abi.h") func _withTransaction(point connection, point options, _TransactionBody body) as point
+extern "xl_mongo_transaction_reply" @header("mongodb_binding_abi.h") @no_raise func _transactionReply(point attempt, c_uint domain, c_uint code, string message, string document)
+
 export const int MONGOC_TRANSACTION_NONE = 0
 export const int MONGOC_TRANSACTION_STARTING = 1
 export const int MONGOC_TRANSACTION_IN_PROGRESS = 2

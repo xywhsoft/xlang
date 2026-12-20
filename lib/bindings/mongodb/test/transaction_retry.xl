@@ -1,0 +1,54 @@
+import mongodb
+
+// A second client invalidates a snapshot. The first insert must disappear
+// when the driver retries the transaction on a fresh snapshot.
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Use a test replica set and fresh collection" end
+    auto client = mongodb.connect(uri)
+    auto external = mongodb.connect(uri)
+    auto session = client.startSession()
+    auto rows = external.database(name).createCollection(table)
+    try
+        assert rows.insertOne("{\"_id\":1,\"stock\":10}").ok()
+        auto settings = mongodb.TransactionOptions()
+        settings.setMaxCommitTimeMs(10000)
+        int attempts = 0
+        int conflicts = 0
+        auto result = session.withTransaction(func(mongodb.Connection tx) as mongodb.Reply
+            attempts += 1
+            assert attempts <= 4 and tx.inTransaction()
+            auto current = tx.transactionOptions()
+            if current == null then throw RuntimeError "Missing transaction policy" end
+            assert current.maxCommitTimeMs() == 10000
+            auto changes = tx.database(name).collection(table)
+            auto receipt = changes.insertOne("{\"_id\":2,\"event\":\"sale\"}")
+            if not receipt.ok() then return receipt end
+            if attempts == 1 then
+                settings.close()
+                assert rows.updateOne("{\"_id\":1}", "{\"$inc\":{\"stock\":3}}").ok()
+            end
+            auto sale = changes.updateOne("{\"_id\":1}", "{\"$inc\":{\"stock\":-1}}")
+            if attempts == 1 then
+                assert sale.errorCode == 112
+                assert string.indexOf(sale.errorDocument ?? "", "TransientTransactionError") >= 0
+                conflicts += 1
+            end
+            return sale
+        end, settings)
+        assert attempts == 2 and conflicts == 1
+        assert result.ok() and result.document != null and result.errorDocument == null
+        assert session.transactionState() == mongodb.MONGOC_TRANSACTION_COMMITTED
+        assert rows.countDocuments().count == 2
+        assert rows.countDocuments("{\"_id\":1,\"stock\":12}").count == 1
+        assert rows.countDocuments("{\"event\":\"sale\"}").count == 1
+    finally
+        session.close()
+        assert rows.drop().ok()
+        client.close()
+        external.close()
+    end
+    println("MongoDB write conflict replay ok")
+end

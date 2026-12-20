@@ -1,0 +1,37 @@
+import mongodb
+
+// Move three units atomically. The body may run more than once, so notify
+// the operator only after the driver has confirmed the commit.
+func moveStock(mongodb.Connection tx, string db, string table) as mongodb.Reply
+    auto stock = tx.database(db).collection(table)
+    auto source = stock.findOne("{\"_id\":\"reserve\",\"qty\":{\"$gte\":3}}")
+    if not source.ok() then return source end
+    if source.document == null then throw ValueError "Insufficient stock" end
+    auto debit = stock.updateOne("{\"_id\":\"reserve\"}", "{\"$inc\":{\"qty\":-3}}")
+    if not debit.ok() then return debit end
+    return stock.updateOne("{\"_id\":\"shelf\"}", "{\"$inc\":{\"qty\":3}}", "{\"upsert\":true}")
+end
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string db = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or db == "" or table == "" then throw ValueError "Use a test replica set and fresh collection" end
+    auto client = mongodb.connect(uri)
+    auto session = client.startSession()
+    auto stock = client.database(db).createCollection(table)
+    try
+        assert stock.insertOne("{\"_id\":\"reserve\",\"qty\":8}").ok()
+        auto result = session.withTransaction(func(mongodb.Connection tx) as mongodb.Reply
+            return moveStock(tx, db, table)
+        end)
+        if not result.ok() then throw RuntimeError result.errorMessage end
+        assert stock.countDocuments("{\"_id\":\"reserve\",\"qty\":5}").count == 1
+        assert stock.countDocuments("{\"_id\":\"shelf\",\"qty\":3}").count == 1
+        println("Restocked 3 units, 5 in reserve")
+    finally
+        session.close()
+        assert stock.drop().ok()
+        client.close()
+    end
+end
