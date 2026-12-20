@@ -1,0 +1,39 @@
+import "xssh" as s
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto endpoint = TcpStream(engine, listener.localAddress())
+    auto peer = listener.accept(15000)
+    auto client = s.TransportTcp.init(s.XSSH_ROLE_CLIENT, 0.0)
+    auto server = s.TransportTcp.init(s.XSSH_ROLE_SERVER, 0.0)
+    try
+        // 目标只有本进程在回环地址监听的临时端口。
+        assert client.identificationPrepare("SSH-2.0-xlang") == s.XSSH_OK
+        int length = int(client.writeSize)
+        auto sent, decision = client.writeSubmit(endpoint, 1.0)
+        assert sent == 0
+        // 提交成功代表本地队列已接管数据。对端仍需逐段读取。
+        while length > 0
+            auto part = peer.recv(length, 15000)
+            assert part.length > 0 and server.feed(part) == s.XSSH_OK
+            length -= part.length
+        end
+        auto code, banner = server.identificationReadPrepare()
+        assert code == s.XSSH_OK
+        println(client.writeSize, banner.Size)
+        auto done, update = server.readCommit(1.0)
+        assert done == s.XSSH_OK
+        println(server.inputSize)
+    finally
+        server.close()
+        client.close()
+        peer.close()
+        endpoint.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+    return 0
+end

@@ -1,0 +1,59 @@
+export const c_uint XSSH_TRANSPORT_TCP_BANNER_LIMIT_DEFAULT = 65536
+export const c_uint XSSH_TRANSPORT_TCP_PENDING_NONE = 0
+export const c_uint XSSH_TRANSPORT_TCP_PENDING_IDENTIFICATION = 1
+export const c_uint XSSH_TRANSPORT_TCP_PENDING_PACKET = 2
+
+export extern "xsshtransporttcpconfig" struct TransportTcpConfig @header("xlang_xssh_transport_tcp.h")
+    RekeyPolicy Rekey
+    c_size MaxBannerBytes
+    c_uint MaxPacketSize
+    c_uint Role
+end
+
+extern "xl6SshTransportTcpDrop" @header("xlang_xssh_transport_tcp.h") @no_raise func _dropTransportTcp(TransportTcp value)
+
+export extern "XL6SshTransportTcp*" class TransportTcp @header("xlang_xssh_transport_tcp.h") @lifetime("owned") @policy("xl6SshTransportTcpPolicy") @scope("XL6SshTransportTcpScope")
+    native point handle
+    static extern "xl6SshTransportTcpConfigInit" @no_raise @c_outputs(1,2) func configInit(c_uint role) as (bool, TransportTcpConfig)
+    static extern "xl6SshTransportTcpInit" @no_raise @c_ref(0) @c_result("owned_view") @factory(3,0,_dropTransportTcp) func init(TransportTcpConfig config, c_double timerSeconds, c_size inputLimit=0) as TransportTcp
+    static extern "xl6SshTransportTcpDefault" @no_raise @c_result("owned_view") @factory(3,0,_dropTransportTcp) func init(c_uint role, c_double timerSeconds, c_size inputLimit=0) as TransportTcp
+    extern "xl6SshTransportTcpClear" @no_raise func clear()
+    extern "xl6SshTransportTcpCoreConst" @no_raise @c_output(1) func snapshot() as TransportState
+    extern "xl6SshTransportTcpCore" @no_raise func rekeyRequest() as bool
+    extern "xl6SshTransportTcpBudget" @no_raise @c_output(1) func budget() as RekeyState
+    extern "xl6SshTransportTcpKexConfigure" @no_raise @c_span(0,"const void*","size_t") @c_span(1,"const void*","size_t") @c_ref(2) @c_ref(3) func kexConfigure(bytes client, bytes server, KexSelection selection, KexRules rules) as c_int
+    extern "xl6SshTransportTcpKexConfigure" @no_raise @c_span(0,"const void*","size_t") @c_span(1,"const void*","size_t") @c_ref(2) @c_ref(3) func kexConfigure(Buffer client, Buffer server, KexSelection selection, KexRules rules) as c_int
+    extern "xl6SshTransportTcpSetReadAesGcm" @no_raise @c_bytes_view(0) @c_bytes_view(1) func setReadAesGcm(bytes key, bytes initialIv, c_double timerSeconds) as c_int
+    extern "xl6SshTransportTcpReadPending" @no_raise get readPending() as c_uint
+    extern "xl6SshTransportTcpSetWriteAesGcm" @no_raise @c_bytes_view(0) @c_bytes_view(1) func setWriteAesGcm(bytes key, bytes initialIv, c_double timerSeconds) as c_int
+    extern "xl6SshTransportTcpWritePending" @no_raise get writePending() as c_uint
+    extern "xl6SshTransportTcpKexComplete" @no_raise func kexComplete() as bool
+    extern "xl6SshTransportTcpKexReplyNeeded" @no_raise func kexReplyNeeded() as bool
+    extern "xl6SshTransportTcpReadKeysPending" @no_raise func readKeysPending() as bool
+    extern "xl6SshTransportTcpWriteKeysPending" @no_raise func writeKeysPending() as bool
+    extern "xl6SshTransportTcpCanApplication" @no_raise func canApplication(c_uint direction) as bool
+    extern "xl6SshTransportTcpReadSequence" @no_raise get readSequence() as c_uint
+    extern "xl6SshTransportTcpWriteSequence" @no_raise get writeSequence() as c_uint
+    extern "xl6SshTransportTcpInputSize" @no_raise get inputSize() as c_size
+    extern "xl6SshTransportTcpInputLimit" @no_raise get inputLimit() as c_size
+    extern "xl6SshTransportTcpFeedAll" @no_raise @c_span(0,"const void*","size_t") func feed(bytes input) as c_int
+    extern "xl6SshTransportTcpFeed" @no_raise @c_span(0,"const void*","size_t") @c_ref(1) func feed(bytes input, WireRange range) as c_int
+    extern "xl6SshTransportTcpFeedAll" @no_raise @c_span(0,"const void*","size_t") func feed(Buffer input) as c_int
+    extern "xl6SshTransportTcpFeed" @no_raise @c_span(0,"const void*","size_t") @c_ref(1) func feed(Buffer input, WireRange range) as c_int
+    extern "xl6SshTransportTcpWritePrepareAll" @no_raise @c_span(0,"const void*","size_t") func writePrepare(bytes input, c_double timerSeconds) as c_int
+    extern "xl6SshTransportTcpWritePrepare" @no_raise @c_span(0,"const void*","size_t") @c_ref(1) func writePrepare(bytes input, WireRange range, c_double timerSeconds) as c_int
+    extern "xl6SshTransportTcpWritePrepareAll" @no_raise @c_span(0,"const void*","size_t") func writePrepare(Buffer input, c_double timerSeconds) as c_int
+    extern "xl6SshTransportTcpWritePrepare" @no_raise @c_span(0,"const void*","size_t") @c_ref(1) func writePrepare(Buffer input, WireRange range, c_double timerSeconds) as c_int
+    extern "xl6SshTransportTcpIdentificationPrepare" @no_raise @c_text_view(0) func identificationPrepare(string banner) as c_int
+    extern "xl6SshTransportTcpIdentificationReadPrepare" @no_raise @c_outputs(-1,1) func identificationReadPrepare() as (c_int, WireRange)
+    extern "xl6SshTransportTcpWritePrepareWithPadding" @no_raise @c_bytes_view(0) @c_sync_callback(2,-1,0,"last","xlang_xssh_packet.h") func writePrepareWithPadding(bytes input, c_double timerSeconds, func(Padding) as bool padding) as c_int
+    extern "xl6SshTransportTcpWriteSubmit" @no_raise @c_outputs(-1,3) func writeSubmit(TcpStream stream, c_double timerSeconds) as (c_int, c_uint)
+    extern "xl6SshTransportTcpWriteAbort" @no_raise func writeAbort() as c_int
+    extern "xl6SshTransportTcpWriteSize" @no_raise get writeSize() as c_size
+    extern "xl6SshTransportTcpReadInspect" @no_raise @c_outputs(-1,1) func readInspect() as (c_int, PacketNeed)
+    extern "xl6SshTransportTcpReadPrepare" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,4,5) func readPrepare(Buffer plain, c_double timerSeconds) as (c_int, PacketView, bool)
+    extern "xl6SshTransportTcpCopyInput" @no_raise @c_span(0,"void*","size_t") @c_ref(1) @c_outputs(-1,4) func copyInput(Buffer output, WireRange range) as (c_int, c_size)
+    extern "xl6SshTransportTcpReadCommit" @no_raise @c_outputs(-1,2) func readCommit(c_double timerSeconds) as (c_int, c_uint)
+    extern "xl6SshTransportTcpReadAbort" @no_raise func readAbort() as c_int
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

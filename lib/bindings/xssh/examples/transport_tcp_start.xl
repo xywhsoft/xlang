@@ -1,0 +1,18 @@
+import "xssh" as s
+
+func main(...) as int
+    auto ok, config = s.TransportTcp.configInit(s.XSSH_ROLE_CLIENT)
+    assert ok
+    // 最多缓存 4096 字节。队列满时先处理已有数据。
+    auto tcp = s.TransportTcp.init(config, 0.0, 4096)
+    try
+        assert tcp.identificationPrepare("SSH-2.0-xlang") == s.XSSH_OK
+        println(tcp.inputLimit, tcp.writeSize)
+        // 尚未提交到 TCP，允许撤销并重新准备。
+        assert tcp.writeAbort() == s.XSSH_OK
+        println(tcp.writeSize)
+    finally
+        tcp.close()
+    end
+    return 0
+end

@@ -70,11 +70,11 @@ class WireMapping(unittest.TestCase):
                                             ssh.hostkey(functions) | ssh.known_hosts(functions) |
                                             ssh.kex_method(functions) | ssh.kex_session(functions) | ssh.kex_exchange(functions) |
                                             ssh.auth_wire(functions) | ssh.auth_session(functions) | ssh.forward_wire(functions) |
-                                            ssh.connection_session(functions) | ssh.session_core(functions)))
-        self.assertEqual(len(mapping), 455)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 732)
+                                            ssh.connection_session(functions) | ssh.session_core(functions) | ssh.transport_tcp(functions)))
+        self.assertEqual(len(mapping), 471)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 752)
         self.assertEqual(sum(row["direct"] for row in mapping.values()), 38)
-        self.assertEqual(len(constants), 383)
+        self.assertEqual(len(constants), 387)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
 
     def test_io_stream_width(self):
@@ -253,6 +253,105 @@ class WireMapping(unittest.TestCase):
 
     def test_exchange_range(self):
         self.reject("include/xlang_xssh_kex_exchange.h", "direction, input, size, NULL", "direction, input, 0, NULL")
+
+    def test_transport_tcp_owned(self):
+        self.reject("src/transport_tcp.xl", "@lifetime(\"owned\")", "@lifetime(\"callback\")")
+
+    def test_transport_tcp_factory(self):
+        self.reject("src/transport_tcp.xl", "@factory(3,0,", "@factory(2,0,")
+
+    def test_transport_tcp_role(self):
+        self.reject("src/transport_tcp.xl", "c_uint Role", "c_size Role")
+
+    def test_transport_tcp_packet(self):
+        self.reject("src/transport_tcp.xl", "PacketView, bool", "PacketView, c_size")
+
+    def test_transport_tcp_stream(self):
+        self.reject("src/transport_tcp.xl", "TcpStream stream", "point stream")
+
+    def test_transport_tcp_submit_out(self):
+        self.reject("src/transport_tcp.xl", "@c_outputs(-1,3) func writeSubmit", "@c_outputs(-1,2) func writeSubmit")
+
+    def test_transport_tcp_pad(self):
+        self.reject("src/transport_tcp.xl", "@c_sync_callback(2", "@c_sync_callback(1")
+
+    def test_transport_tcp_slice(self):
+        self.reject("include/xlang_xssh_transport_tcp.h", "input, length, NULL, timer", "input, 0, NULL, timer")
+
+    def test_transport_tcp_release(self):
+        self.reject("native/transport_tcp.c", "DestroyUnadopted = destroyTransportTcp", "DestroyUnadopted = NULL")
+
+    def test_transport_tcp_callback(self):
+        self.reject("native/transport_tcp.c", "CallEnd = endTransportTcp", "CallEnd = NULL")
+
+    def test_transport_tcp_busy(self):
+        self.reject("native/transport_tcp.c", "if (core->active)", "if (false)")
+
+    def test_transport_tcp_capacity(self):
+        self.reject("native/transport_tcp.c", "(uint64)self->value.Core.Codec.MaxPacketSize", "self->value.Core.Codec.MaxPacketSize")
+
+    def test_transport_tcp_pool(self):
+        self.reject("native/transport_tcp.c", "&self->value, NULL, config, timer", "&self->value, pool, config, timer")
+
+    def test_transport_tcp_pending(self):
+        self.reject("native/transport_tcp.c", "self->value.ReadPending || self->value.WritePending", "self->value.ReadPending")
+
+    def test_transport_tcp_feed(self):
+        self.reject("native/transport_tcp.c", "data.Size > self->limit - used", "data.Size > self->limit")
+
+    def test_transport_tcp_freeze(self):
+        self.reject("native/transport_tcp.c", "!self->ready || self->value.ReadPending", "!self->ready")
+
+    def test_transport_tcp_reserve(self):
+        self.reject("native/transport_tcp.c", "xrtNetBufReserve(&self->input, data.Size", "xrtNetBufReserve(&self->input, 1")
+
+    def test_transport_tcp_banner(self):
+        self.reject("native/transport_tcp.c", "state->Phase != XSSH_TRANSPORT_IDENTIFICATION || state->LocalIdentification", "false")
+
+    def test_transport_tcp_peer(self):
+        self.reject("native/transport_tcp.c", "state->Phase != XSSH_TRANSPORT_IDENTIFICATION || state->PeerIdentification", "false")
+
+    def test_transport_tcp_offset(self):
+        self.reject("native/transport_tcp.c", "xl6SshMessageRange(front.Data, view.Data", "xl6SshMessageRange(view.Data, view.Data")
+
+    def test_transport_tcp_range(self):
+        self.reject("native/transport_tcp.c", "xl6SshMessagePayload(input, length, range, &payload)", "xl6SshMessagePayload(input, length, NULL, &payload)")
+
+    def test_transport_tcp_padding(self):
+        self.reject("native/transport_tcp.c", "xl6SshPaddingInvoke, &source", "NULL, NULL")
+
+    def test_transport_tcp_visit(self):
+        self.reject("native/transport_tcp.c", "xl6ForeignTcpVisitV1(owner, submitTransport, &call)", "true")
+
+    def test_transport_tcp_send(self):
+        self.reject("native/transport_tcp.c", "call->transport, stream, call->timer", "call->transport, NULL, call->timer")
+
+    def test_transport_tcp_timer(self):
+        self.reject("native/transport_tcp.c", "timer >= 0.0 && timer <= DBL_MAX", "true")
+
+    def test_transport_tcp_closed(self):
+        self.reject("native/transport_tcp.c", "self->value.Core.State.Phase == XSSH_TRANSPORT_CLOSED", "false")
+
+    def test_transport_tcp_read(self):
+        self.reject("native/transport_tcp.c", "plain, capacity, timer", "plain, 0, timer")
+
+    def test_transport_tcp_workspace(self):
+        self.reject("native/transport_tcp.c", "xl6SshOffsets(&value, plain)", "xl6SshOffsets(&value, NULL)")
+
+    def test_transport_tcp_front(self):
+        self.reject("native/transport_tcp.c", "xl6SshOffsets(&value, front.Data)", "xl6SshOffsets(&value, NULL)")
+
+    def test_transport_tcp_decoded(self):
+        self.reject("native/transport_tcp.c", "*decoded = true;", "*decoded = false;")
+
+    def test_transport_tcp_copy(self):
+        self.reject("native/transport_tcp.c", "range->Size > count - range->Offset", "range->Size > count")
+
+    def test_transport_tcp_size(self):
+        self.reject("native/transport_tcp.c", "range->Size > capacity", "false")
+
+    def test_transport_tcp_read_commit(self):
+        self.reject("native/transport_tcp.c", "xrtSshTransportTcpReadCommit(&self->value, timer", "xrtSshTransportTcpReadCommit(&self->value, 0")
 
     def test_session_core_owned(self):
         self.reject("src/session_core.xl", "@lifetime(\"owned\")", "@lifetime(\"callback\")")

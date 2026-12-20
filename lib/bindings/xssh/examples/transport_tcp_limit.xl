@@ -1,0 +1,25 @@
+import "xssh" as s
+
+func main(...) as int
+    auto tcp = s.TransportTcp.init(s.XSSH_ROLE_CLIENT, 0.0, 16)
+    try
+        // 选择来自较大接收缓冲区的一段数据。
+        s.WireRange part
+        part.Offset = 2
+        part.Size = 16
+        auto incoming = Buffer(b"..SSH-2.0-server\r\n!")
+        assert tcp.feed(incoming, part) == s.XSSH_OK
+        auto full = tcp.feed(b"!")
+        println(full == s.XSSH_ERROR_SPACE, tcp.inputSize)
+        auto a, banner = tcp.identificationReadPrepare()
+        assert a == s.XSSH_OK and banner.Size == 14
+        auto b, next = tcp.readCommit(1.0)
+        assert b == s.XSSH_OK
+        // 先前被拒绝的数据仍归调用方，可原样再次传入。
+        assert tcp.feed(b"!") == s.XSSH_OK
+        println(tcp.inputSize)
+    finally
+        tcp.close()
+    end
+    return 0
+end

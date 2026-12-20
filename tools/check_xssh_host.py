@@ -21,7 +21,7 @@ CASES = {name: f"xssh upstream {name} checks passed" for name in (
     "hostkey", "hostkey_ed25519", "key_text", "fingerprint", "known_host", "known_host_hash", "known_host_db",
     "kex_ecdh", "kex_sha256", "kex_curve25519", "kex_curve25519_random", "kex_session", "kex_session_random", "kex_exchange", "kex_exchange_random", "auth_message", "auth_keyboard", "auth_guard",
     "auth_password", "auth_publickey", "auth_hostbased", "auth_session", "forward_message", "connection_session",
-    "session_core", "session_core_random")}
+    "session_core", "session_core_random", "transport_tcp", "transport_tcp_random")}
 
 # The upstream fixture prints its native x64 layout and default capacity.
 CASES["channel_io"] = "channel-io=480 default-limit=2097152\n" + CASES["channel_io"]
@@ -97,6 +97,8 @@ def check(xl, xrt, out):
     table = lock_inputs(xrt, out)
     directory = "extlibs/xssh/tests"
     files = ["tests/test.h", f"{directory}/test.h", *(fixture(name) for name in CASES)]
+    if "transport_tcp" in CASES:
+        files.append("include/xrt/detail/wait.h")
     source = out / "upstream"
     for path, data in read_blobs(xrt, table["revision"], files).items():
         target = source / path
@@ -117,6 +119,8 @@ def check(xl, xrt, out):
             write_text(peer, probe)
             args = [entry, peer, "--inc-path", package / "include", "--inc-path", package / "vendor",
                     "--inc-path", source, "--native-linkage", mode]
+            if case == "transport_tcp":
+                args.extend(["--inc-path", source / "include"])
             jit = run([xl, "run", *args], folder, env, expected, timeout=240)
             image = folder / ("consumer.exe" if os.name == "nt" else "consumer")
             inputs = folder / "inputs.json"
@@ -126,6 +130,8 @@ def check(xl, xrt, out):
             required = [entry, peer, providers[mode], package / "vendor/xssh.h", package / "include/xlang_xssh.h",
                         source / "tests/test.h", source / f"{directory}/test.h",
                         source / fixture(case)]
+            if case == "transport_tcp":
+                required.append(source / "include/xrt/detail/wait.h")
             if case == "hostkey_ed25519":
                 required.append(package / "include/xlang_xssh_hostkey.h")
             if (not report["complete"] or report.get("XLANG_PACKAGE_PATH")

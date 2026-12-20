@@ -1,0 +1,25 @@
+import "xssh" as s
+
+func main(...) as int
+    auto tcp = s.TransportTcp.init(s.XSSH_ROLE_CLIENT, 0.0)
+    try
+        assert tcp.feed(b"hello\r\nSSH-2") == s.XSSH_OK
+        auto code, none = tcp.identificationReadPrepare()
+        assert code == s.XSSH_NEED_MORE
+        // 模拟第二次接收，末尾三个字节属于下一次解析。
+        assert tcp.feed(b".0-demo\r\nabc") == s.XSSH_OK
+        auto ready, version = tcp.identificationReadPrepare()
+        assert ready == s.XSSH_OK
+        auto text = Buffer(int(version.Size))
+        assert text.resize(int(version.Size))
+        auto copied, size = tcp.copyInput(text, version)
+        assert copied == s.XSSH_OK and text.toBytes() == b"SSH-2.0-demo"
+        println(version.Offset, size)
+        auto done, decision = tcp.readCommit(1.0)
+        assert done == s.XSSH_OK
+        println(tcp.inputSize)
+    finally
+        tcp.close()
+    end
+    return 0
+end

@@ -1,0 +1,59 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto data = Buffer(n)
+    assert data.resize(n)
+    return data
+end
+
+func main(...) as int
+    auto tcp = s.TransportTcp.init(s.XSSH_ROLE_CLIENT, 0.0, 24)
+    try
+        s.WireRange part
+        part.Offset = 1
+        part.Size = 9
+        assert tcp.feed(b"!", part) == s.XSSH_ERROR_ARGUMENT
+        assert tcp.inputSize == 0 and tcp.feed(b"!abc\r\nSSH-?", part) == 0
+        auto code, empty = tcp.identificationReadPrepare()
+        assert code == s.XSSH_NEED_MORE and empty.Size == 0
+        auto tail = Buffer(b"2.0-server\r\nXYZ")
+        part.Offset = 0
+        part.Size = 15
+        assert tcp.feed(tail, part) == 0 and tcp.inputSize == 24
+        assert tcp.feed(b"!") == s.XSSH_ERROR_SPACE and tcp.inputSize == 24
+        auto a, item = tcp.identificationReadPrepare()
+        assert a == 0 and item.Offset == 5 and item.Size == 14
+        assert tcp.readPending == s.XSSH_TRANSPORT_TCP_PENDING_IDENTIFICATION
+        assert not tcp.rekeyRequest() and tcp.feed(tail) == s.XSSH_ERROR_STATE
+        auto b, need = tcp.copyInput(block(1), item)
+        assert b == s.XSSH_ERROR_SPACE and need == item.Size
+        part.Offset = 21
+        part.Size = 1
+        auto c, n = tcp.copyInput(tail, part)
+        assert c == s.XSSH_ERROR_ARGUMENT and n == 0
+        auto out = block(14)
+        auto d, used = tcp.copyInput(out, item)
+        assert d == 0 and used == item.Size and out.toBytes() == b"SSH-2.0-server"
+        auto g, zero = tcp.readCommit(-1.0)
+        assert g == s.XSSH_ERROR_ARGUMENT and zero == 0 and tcp.inputSize == 24
+        auto h, done = tcp.readCommit(1.0)
+        assert h == 0 and done == 0 and tcp.inputSize == 3
+        auto e, missing = tcp.copyInput(out, item)
+        assert e == s.XSSH_ERROR_STATE and missing == 0
+    finally
+        tcp.close()
+    end
+    auto discard = s.TransportTcp.init(s.XSSH_ROLE_CLIENT, 0.0)
+    try
+        assert discard.feed(Buffer(b"SSH-2.0-server\r\nabc")) == 0
+        auto f, packet = discard.identificationReadPrepare()
+        assert f == 0 and packet.Size == 14
+        assert discard.readAbort() == 0 and discard.inputSize == 3 and discard.readPending == 0
+        assert discard.readAbort() == s.XSSH_ERROR_STATE
+        assert discard.identificationPrepare("SSH-2.0-client") == s.XSSH_ERROR_STATE
+    finally
+        discard.close()
+    end
+    println("xssh TCP split banners, bounded queue, pinned ranges and retry passed")
+    return 0
+end

@@ -1,0 +1,76 @@
+import "xssh" as s
+
+func receive(s.TransportTcp target, TcpStream stream, c_size count)
+    int remaining = int(count)
+    while remaining > 0
+        auto part = stream.recv(remaining, 15000)
+        assert part.length > 0 and target.feed(part) == 0
+        remaining -= part.length
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto endpoint = TcpStream(engine, listener.localAddress())
+    auto peer = listener.accept(15000)
+    auto client = s.TransportTcp.init(s.XSSH_ROLE_CLIENT, 0.0)
+    auto server = s.TransportTcp.init(s.XSSH_ROLE_SERVER, 0.0)
+    try
+        endpoint.close()
+        peer.close()
+        assert client.identificationPrepare("SSH-2.0-client") == 0
+        bool rejected = false
+        try
+            auto failed, none = client.writeSubmit(endpoint, 1.0)
+            rejected = failed == -1 and none == 0
+        catch Error
+            rejected = true
+        end
+        assert rejected and client.writeSize == 16
+        assert client.writePending == s.XSSH_TRANSPORT_TCP_PENDING_IDENTIFICATION
+        auto other = TcpStream(engine, listener.localAddress())
+        auto receiver = listener.accept(15000)
+        try
+            auto ok, sent = client.writeSubmit(other, 1.0)
+            assert ok == 0 and sent == 0 and client.writePending == 0
+            receive(server, receiver, 16)
+            auto code, part = server.identificationReadPrepare()
+            assert code == 0 and part.Size == 14
+            auto accepted, committed = server.readCommit(1.0)
+            assert accepted == 0 and committed == 0 and server.inputSize == 0
+            assert client.identificationPrepare("SSH-2.0-duplicate") == s.XSSH_ERROR_STATE
+            auto duplicate, invalid = server.identificationReadPrepare()
+            assert duplicate == s.XSSH_ERROR_STATE and invalid.Size == 0
+            assert client.feed(b"SSH-2.0-server\r\n") == 0
+            auto ready, line = client.identificationReadPrepare()
+            assert ready == 0 and client.readAbort() == 0
+            auto again, noData = client.writeSubmit(other, 1.0)
+            assert again == -1 and noData == 0
+            auto cancelled = s.TransportTcp.init(s.XSSH_ROLE_CLIENT, 0.0)
+            try
+                assert cancelled.identificationPrepare("SSH-2.0-client") == 0
+                assert cancelled.feed(b"SSH-2.0-server\r\n") == 0
+                auto got, message = cancelled.identificationReadPrepare()
+                assert got == 0 and cancelled.readAbort() == 0
+                auto invalidSend, ignored = cancelled.writeSubmit(other, 1.0)
+                assert invalidSend == -1 and ignored == 0 and cancelled.writeSize == 16
+                assert cancelled.writeAbort() == 0
+            finally
+                cancelled.close()
+            end
+        finally
+            receiver.close()
+            other.close()
+        end
+    finally
+        server.close()
+        client.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+    println("xssh TCP rejected closed stream, retained output and submitted once passed")
+    return 0
+end

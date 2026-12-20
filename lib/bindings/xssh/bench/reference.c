@@ -1395,3 +1395,68 @@ cleanup:
     xrtSshTransportCoreClear(&core);
     return ok;
 }
+
+static bool xsshTcpFeed(xnetbuf* input, const void* data, size_t size)
+{
+    xnetwspan span;
+    if (!xrtNetBufReserve(input, size, &span)) return false;
+    memcpy(span.Data, data, size);
+    return xrtNetBufCommit(input, size);
+}
+
+int xsshTransportTcpReference(size_t count, int scenario, SshSample* sample)
+{
+    xsshtransporttcpconfig config;
+    xsshtransporttcp tcp;
+    xnetbuf input;
+    xstrview version;
+    uint8 data[14];
+    int ok = 0;
+    if (!xrtSshTransportTcpConfigInit(&config, XSSH_ROLE_CLIENT) ||
+        !xrtSshTransportTcpInit(&tcp, NULL, &config, 0.0)) return 0;
+    if (!xrtNetBufInit(&input, NULL)) {
+        xrtSshTransportTcpClear(&tcp);
+        return 0;
+    }
+    if (scenario == 3 &&
+        (!xsshTcpFeed(&input, "SSH-2.0-server\r\n", 16) ||
+         xrtSshTransportTcpIdentificationReadPrepare(&tcp, &input, &version) || version.Size != 14)) goto cleanup;
+    SshSample before;
+    xsshSampleHeap(&before);
+    double started = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        if (scenario == 0) {
+            xsshtransporttcp fresh;
+            xnetbuf queue;
+            if (!xrtSshTransportTcpConfigInit(&config, XSSH_ROLE_CLIENT) ||
+                !xrtSshTransportTcpInit(&fresh, NULL, &config, 0.0)) goto cleanup;
+            if (!xrtNetBufInit(&queue, NULL)) {
+                xrtSshTransportTcpClear(&fresh);
+                goto cleanup;
+            }
+            xrtSshTransportTcpClear(&fresh);
+            xrtNetBufClear(&queue);
+        } else if (scenario == 1) {
+            if (xrtNetBufSize(&input) != 0) goto cleanup;
+        } else if (scenario == 2) {
+            if (!xsshTcpFeed(&input, "!", 1)) goto cleanup;
+        } else if (scenario == 3) {
+            if (xrtNetBufPeek(&input, 0, data, version.Size) != version.Size) goto cleanup;
+        } else if (scenario == 4) {
+            if (xrtSshTransportTcpIdentificationPrepare(&tcp, (xstrview){"SSH-2.0-client", 14}) ||
+                xrtSshTransportTcpWriteSize(&tcp) != 16 || xrtSshTransportTcpWriteAbort(&tcp)) goto cleanup;
+        } else {
+            if (xrtSshTransportTcpWriteAbort(&tcp) != XSSH_ERROR_STATE) goto cleanup;
+        }
+    }
+    double elapsed = xrtTimer() - started;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    ok = 1;
+cleanup:
+    xrtSshTransportTcpClear(&tcp);
+    xrtNetBufClear(&input);
+    return ok;
+}
