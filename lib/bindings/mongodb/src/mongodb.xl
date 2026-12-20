@@ -72,12 +72,19 @@ func _reply(Reply result, point connection, point json) as Reply
     return result
 end
 
+extern "xl_mongo_open_api" @header("mongodb_binding_abi.h") @no_raise func _openApi(string uri, point api) as point
+extern "xl_mongo_pool_open_api" @header("mongodb_binding_abi.h") @no_raise func _poolOpenApi(string uri, point api) as point
+
 export class Pool
     private point handle
 
-    create(string uri)
+    create(string uri, ServerApi? api=null)
         _validate(uri)
-        self.handle = _poolOpen(uri)
+        if api == null then
+            self.handle = _poolOpen(uri)
+        else
+            self.handle = _poolOpenApi(uri, api.nativeHandle())
+        end
         string? error = _poolError(self.handle)
         if error != null then
             string message = error
@@ -124,7 +131,8 @@ export class Connection
     private point handle
     private bool runningBody = false
 
-    create(string uri, Pool? pool=null, Connection? sessionOf=null, SessionOptions? options=null)
+    create(string uri, Pool? pool=null, Connection? sessionOf=null, SessionOptions? options=null, ServerApi? api=null)
+        if api != null and (pool != null or sessionOf != null) then throw ValueError "Configure the server API on the parent client or pool" end
         if options != null and sessionOf == null then throw ValueError "Session options require a session parent" end
         point connection = null
         if pool != null then
@@ -139,7 +147,11 @@ export class Connection
             end
         else
             _validate(uri)
-            connection = _open(uri)
+            if api == null then
+                connection = _open(uri)
+            else
+                connection = _openApi(uri, api.nativeHandle())
+            end
         end
         if connection == null or (pool == null and _ready(connection) == 0) then
             try
@@ -459,6 +471,6 @@ export class Connection
     end
 end
 
-export func connect(string uri) as Connection
-    return Connection(uri)
+export func connect(string uri, ServerApi? api=null) as Connection
+    return Connection(uri, api=api)
 end

@@ -168,6 +168,17 @@ void *xl_mongo_begin_with(void *handle, void *options);
 typedef int (*XlTransactionBody)(void *, void *);
 void *xl_mongo_with_transaction(void *, void *, XlTransactionBody, void *);
 void xl_mongo_transaction_reply(void *, unsigned int, unsigned int, const char *, const char *);
+void *xl_mongo_server_api_new(const char *text, void *source);
+void xl_mongo_server_api_close(void *handle);
+const char *xl_mongo_server_api_version(void *handle);
+int xl_mongo_server_api_flag(void *handle, bool strict);
+void xl_mongo_server_api_set_flag(void *handle, bool strict, bool value);
+void *xl_mongo_open_api(const char *text, void *api);
+void *xl_mongo_pool_open_api(const char *text, void *api);
+const char *xl_mongo_library_version(bool bson);
+int xl_mongo_library_components(bool bson, unsigned int *minor, unsigned int *micro);
+bool xl_mongo_library_check(bool bson, int major, int minor, int micro);
+
 int xl_mongo_cursor_regular(void *handle);
 void *xl_mongo_cursor_clone(void *handle);
 void *xl_mongo_cursor_from_reply(void *handle, void *reply, const char *options);

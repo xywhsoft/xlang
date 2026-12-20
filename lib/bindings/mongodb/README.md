@@ -5,6 +5,14 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 `examples/aggregate.xl` groups an orders collection by category.
 `examples/bson.xl` works offline.
 
+## Stable API 与运行库版本
+
+[服务健康检查](examples/stable_health.xl)读取环境变量 `XLANG_MONGODB_URI`，在支持 Stable API v1 的实例上发出严格模式的 `ping`。使用本仓库锁定的驱动时，成功输出为 `Stable API v1 ready 2.5.10 2.5.10`。该命令不写入数据。
+
+- 创建 `ServerApi("1")`，按需调用 `setStrict(true)` 限制使用的命令及选项，调用 `setDeprecationErrors(true)` 要求服务端拒绝已弃用的用法。两个开关独立，`strict()` 和 `deprecationErrors()` 返回空值表示尚未设置，显式 `false` 会发送给服务器。重新创建配置可恢复未设置状态。驱动不支持的版本字符串会抛出 `ValueError`。
+- 传给 `connect(uri, api)` 或 `Pool(uri, api)`，驱动在第一次使用客户端之前复制选项。之后修改或关闭原配置不会改变现有连接。会话和借出的连接沿用父客户端或连接池配置，不能再传入一份。参见[命令事件验证](test/api_commands.xl)和[独立配置副本](test/server_api.xl)。
+- `driverVersion()` 和 `bsonVersion()` 返回本地加载的 libmongoc 和 libbson 版本字符串。对应的 `driverVersionParts()` 和 `bsonVersionParts()` 返回主、次、修订版本。可调用 `checkDriverVersion(2, 5, 10)` 和 `checkBsonVersion(2, 5, 10)` 检查最低要求。服务端对 Stable API 的支持以实际命令结果为准。
+
 ## 分页读取与游标
 
 [出货单分页](examples/shipment_page.xl) 将命令回复的首批数据读入可复用的 BSON 文档。设置 `XLANG_MONGODB_URI` 后运行，预期输出含 `A-12 and B-34`。示例使用游标编号 0，只消费本地首批数据。

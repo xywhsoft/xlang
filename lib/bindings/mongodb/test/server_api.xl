@@ -1,0 +1,32 @@
+import mongodb
+
+func main(...)
+    auto api = mongodb.ServerApi()
+    assert api.version() == "1"
+    assert api.strict() == null and api.deprecationErrors() == null
+    api.setStrict(false)
+    api.setDeprecationErrors(true)
+    auto copy = api.copy()
+    api.setStrict(true)
+    api.setDeprecationErrors(false)
+    assert (api.strict() ?? false) and not (api.deprecationErrors() ?? true)
+    api.close()
+    api.close()
+    assert not (copy.strict() ?? true) and (copy.deprecationErrors() ?? false)
+    bool closed = false
+    try
+        api.copy()
+    catch RuntimeError err
+        closed = true
+    end
+    assert closed
+    copy.close()
+    bool unsupported = false
+    try
+        mongodb.ServerApi("2")
+    catch ValueError err
+        unsupported = true
+    end
+    assert unsupported
+    println("MongoDB server API settings ok")
+end

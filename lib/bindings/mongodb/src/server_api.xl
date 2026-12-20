@@ -1,0 +1,90 @@
+extern "xl_mongo_server_api_new" @header("mongodb_binding_abi.h") @no_raise func _serverApiNew(string version, point source) as point
+extern "xl_mongo_server_api_close" @header("mongodb_binding_abi.h") @no_raise func _serverApiClose(point handle)
+extern "xl_mongo_server_api_version" @header("mongodb_binding_abi.h") @no_raise @c_result("cstring") func _serverApiVersion(point handle) as string
+extern "xl_mongo_server_api_flag" @header("mongodb_binding_abi.h") @no_raise func _serverApiFlag(point handle, bool strict) as c_int
+extern "xl_mongo_server_api_set_flag" @header("mongodb_binding_abi.h") @no_raise func _serverApiSetFlag(point handle, bool strict, bool value)
+extern "xl_mongo_library_version" @header("mongodb_binding_abi.h") @no_raise @c_result("cstring") func _libraryVersion(bool bson) as string
+extern "xl_mongo_library_components" @header("mongodb_binding_abi.h") @no_raise @c_outputs(-1,1,2) func _libraryComponents(bool bson) as (c_int,c_uint,c_uint)
+extern "xl_mongo_library_check" @header("mongodb_binding_abi.h") @no_raise func _libraryCheck(bool bson, c_int major, c_int minor, c_int micro) as bool
+
+export class ServerApi
+    private point handle
+
+    create(string version="1", ServerApi? source=null)
+        _validate(version)
+        if source == null then
+            self.handle = _serverApiNew(version, null)
+        else
+            if version != source.version() then throw ValueError "Conflicting MongoDB server API versions" end
+            self.handle = _serverApiNew(version, source.nativeHandle())
+        end
+        if self.handle == null then throw ValueError "Unsupported MongoDB server API version" end
+    end
+
+    destroy()
+        _serverApiClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _serverApiClose(old)
+    end
+
+    func nativeHandle() as point
+        if self.handle == null then throw RuntimeError "MongoDB server API is closed" end
+        return self.handle
+    end
+
+    func copy() as ServerApi
+        return ServerApi(self.version(), self)
+    end
+
+    func version() as string
+        return _serverApiVersion(self.nativeHandle())
+    end
+
+    func strict() as bool?
+        c_int value = _serverApiFlag(self.nativeHandle(), true)
+        if value < 0 then return null end
+        return value != 0
+    end
+
+    func setStrict(bool enabled)
+        _serverApiSetFlag(self.nativeHandle(), true, enabled)
+    end
+
+    func deprecationErrors() as bool?
+        c_int value = _serverApiFlag(self.nativeHandle(), false)
+        if value < 0 then return null end
+        return value != 0
+    end
+
+    func setDeprecationErrors(bool enabled)
+        _serverApiSetFlag(self.nativeHandle(), false, enabled)
+    end
+end
+
+export func driverVersion() as string
+    return _libraryVersion(false)
+end
+
+export func bsonVersion() as string
+    return _libraryVersion(true)
+end
+
+export func driverVersionParts() as (c_int,c_uint,c_uint)
+    return _libraryComponents(false)
+end
+
+export func bsonVersionParts() as (c_int,c_uint,c_uint)
+    return _libraryComponents(true)
+end
+
+export func checkDriverVersion(c_int major, c_int minor, c_int micro) as bool
+    return _libraryCheck(false, major, minor, micro)
+end
+
+export func checkBsonVersion(c_int major, c_int minor, c_int micro) as bool
+    return _libraryCheck(true, major, minor, micro)
+end

@@ -1,0 +1,54 @@
+import mongodb
+
+func checkPing(mongodb.Connection db, mongodb.Monitor monitor, bool strict)
+    assert db.command("admin", "{\"ping\":1}").ok()
+    auto event = monitor.next()
+    if event == null then throw RuntimeError "Missing command event" end
+    auto command = event.requireField("command").asDocument()
+    assert command.requireField("apiVersion").asString() == "1"
+    assert command.requireField("apiStrict").asBool() == strict
+    if strict then
+        assert command.requireField("apiDeprecationErrors").asBool() == false
+    else
+        assert not command.has("apiDeprecationErrors")
+    end
+    command.close()
+    event.close()
+    monitor.close()
+end
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    if uri == "" then throw ValueError "Set the MongoDB test URI" end
+    auto options = mongodb.ServerApi("1")
+    options.setStrict(true)
+    options.setDeprecationErrors(false)
+    auto db = mongodb.connect(uri, options)
+    options.setStrict(false)
+    options.close()
+    checkPing(db, db.monitor(documents=true), true)
+    auto session = db.startSession()
+    assert session.command("admin", "{\"ping\":1}").ok()
+    session.close()
+    db.close()
+
+    auto defaults = mongodb.ServerApi()
+    defaults.setStrict(false)
+    auto pool = mongodb.Pool(uri, defaults)
+    defaults.setStrict(true)
+    defaults.close()
+    auto events = pool.monitor(documents=true)
+    auto client = pool.tryAcquire()
+    if client == null then throw RuntimeError "Pool is empty" end
+    bool conflict = false
+    try
+        mongodb.Connection("", pool=pool, api=mongodb.ServerApi())
+    catch ValueError err
+        conflict = true
+    end
+    assert conflict
+    pool.close()
+    checkPing(client, events, false)
+    client.close()
+    println("MongoDB API command flags ok")
+end

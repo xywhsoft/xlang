@@ -398,8 +398,39 @@ static void test_cursor_ownership(void)
     puts("MongoDB cursor ownership ok");
 }
 
+static void test_server_api_ownership(void)
+{
+    const char *local = "mongodb://127.0.0.1:27017";
+    assert(!xl_mongo_server_api_new("v1", NULL));
+    void *api = xl_mongo_server_api_new("1", NULL);
+    assert(api && !strcmp(xl_mongo_server_api_version(api), "1"));
+    assert(xl_mongo_server_api_flag(api, true) == -1 && xl_mongo_server_api_flag(api, false) == -1);
+    xl_mongo_server_api_set_flag(api, true, false);
+    xl_mongo_server_api_set_flag(api, false, true);
+    void *copy = xl_mongo_server_api_new("1", api);
+    xl_mongo_server_api_close(api);
+    assert(copy && xl_mongo_server_api_flag(copy, true) == 0 && xl_mongo_server_api_flag(copy, false) == 1);
+    fail_next = 1;
+    assert(!xl_mongo_open_api(local, copy) && !fail_next);
+    fail_next = 1;
+    assert(!xl_mongo_pool_open_api(local, copy) && !fail_next);
+    MongoConnection *client = xl_mongo_open_api(local, copy);
+    MongoPool *pool = xl_mongo_pool_open_api(local, copy);
+    assert(client && xl_mongo_ready(client) && pool && !xl_mongo_pool_error(pool));
+    bson_error_t error = {0};
+    assert(!mongoc_client_set_server_api(client->client, copy, &error));
+    assert(error.code == MONGOC_ERROR_CLIENT_API_ALREADY_SET);
+    assert(!mongoc_client_pool_set_server_api(pool->pool, copy, &error));
+    assert(error.code == MONGOC_ERROR_POOL_API_ALREADY_SET);
+    xl_mongo_server_api_close(copy);
+    xl_mongo_pool_close(pool);
+    xl_mongo_close(client);
+    puts("MongoDB server API ownership ok");
+}
+
 int mongo_test_ownership(void)
 {
+    test_server_api_ownership();
     test_cursor_ownership();
     test_session_defaults();
     test_event_lifetime();

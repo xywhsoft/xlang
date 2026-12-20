@@ -1,0 +1,18 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    if uri == "" then throw ValueError "Set the MongoDB URI" end
+    auto api = mongodb.ServerApi("1")
+    api.setStrict(true)
+    api.setDeprecationErrors(true)
+    auto client = mongodb.connect(uri, api)
+    api.close()
+    try
+        auto result = client.command("admin", "{\"ping\":1}")
+        if not result.ok() then throw RuntimeError result.errorMessage end
+        println("Stable API v1 ready", mongodb.driverVersion(), mongodb.bsonVersion())
+    finally
+        client.close()
+    end
+end

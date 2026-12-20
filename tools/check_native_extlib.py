@@ -236,6 +236,11 @@ def main():
         if 'test/session_options.xl' in metadata['coverage']['tests']:
             cases.update({'examples/checkout_policy.xl': 'Checkout snapshot, majority, commit budget 1500 ms',
                           'test/session_options.xl': 'MongoDB session defaults and copies ok'})
+        if 'test/server_api.xl' in metadata['coverage']['tests']:
+            cases.update({'test/server_api.xl': 'MongoDB server API settings ok',
+                          'test/library_versions.xl': 'MongoDB runtime versions ok',
+                          'test/api_commands.xl': 'MongoDB API command flags ok',
+                          'examples/stable_health.xl': 'Stable API v1 ready 2.5.10 2.5.10'})
         if 'test/user_inputs.xl' in metadata['coverage']['tests']:
             cases['test/user_inputs.xl'] = 'MongoDB user input checks ok'
             if os.environ.get('XLANG_MONGODB_DISPOSABLE_USERS') == '1':

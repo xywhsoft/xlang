@@ -115,6 +115,74 @@ API void *xl_mongo_pool_open(const char *text)
     return pool;
 }
 
+API void *xl_mongo_server_api_new(const char *text, void *source)
+{
+    if (source) return mongoc_server_api_copy(source);
+    mongoc_server_api_version_t version;
+    if (!mongoc_server_api_version_from_string(text, &version)) return NULL;
+    return mongoc_server_api_new(version);
+}
+
+API void xl_mongo_server_api_close(void *handle)
+{
+    mongoc_server_api_destroy(handle);
+}
+
+API const char *xl_mongo_server_api_version(void *handle)
+{
+    return mongoc_server_api_version_to_string(mongoc_server_api_get_version(handle));
+}
+
+API int xl_mongo_server_api_flag(void *handle, bool strict)
+{
+    const mongoc_optional_t *option = strict ? mongoc_server_api_get_strict(handle)
+                                           : mongoc_server_api_get_deprecation_errors(handle);
+    return mongoc_optional_is_set(option) ? (int)mongoc_optional_value(option) : -1;
+}
+
+API void xl_mongo_server_api_set_flag(void *handle, bool strict, bool value)
+{
+    if (strict) mongoc_server_api_strict(handle, value);
+    else mongoc_server_api_deprecation_errors(handle, value);
+}
+
+API void *xl_mongo_open_api(const char *text, void *api)
+{
+    MongoConnection *c = xl_mongo_open(text);
+    if (c && c->client && !mongoc_client_set_server_api(c->client, api, &c->error)) {
+        mongoc_client_destroy(c->client);
+        c->client = NULL;
+    }
+    return c;
+}
+
+API void *xl_mongo_pool_open_api(const char *text, void *api)
+{
+    MongoPool *pool = xl_mongo_pool_open(text);
+    if (pool && pool->pool && !mongoc_client_pool_set_server_api(pool->pool, api, &pool->error)) {
+        mongoc_client_pool_destroy(pool->pool);
+        pool->pool = NULL;
+    }
+    return pool;
+}
+
+API const char *xl_mongo_library_version(bool bson)
+{
+    return bson ? bson_get_version() : mongoc_get_version();
+}
+
+API int xl_mongo_library_components(bool bson, unsigned int *minor, unsigned int *micro)
+{
+    *minor = bson ? bson_get_minor_version() : mongoc_get_minor_version();
+    *micro = bson ? bson_get_micro_version() : mongoc_get_micro_version();
+    return bson ? bson_get_major_version() : mongoc_get_major_version();
+}
+
+API bool xl_mongo_library_check(bool bson, int major, int minor, int micro)
+{
+    return bson ? bson_check_version(major, minor, micro) : mongoc_check_version(major, minor, micro);
+}
+
 API const char *xl_mongo_pool_error(void *handle)
 {
     MongoPool *pool = handle;

@@ -218,6 +218,22 @@ def main():
         if len(expected) != 41 or expected - used != pending or used - expected:
             raise ValueError(f'Unexpected session API inventory: {sorted(expected ^ used)}')
         report.update(sessionImports=sorted(used), sessionNotImported=sorted(expected - used))
+    if 'xl_mongo_server_api_new' in checked:
+        required = {'mongoc_client_set_server_api', 'mongoc_client_pool_set_server_api',
+                    'mongoc_optional_is_set', 'mongoc_optional_value'}
+        families = {}
+        linked = set(re.findall(r'\b(?:mongoc|bson)_\w+', symbols.decode('utf-8', 'replace')))
+        for lib, family, count in [('mongoc', 'server-api', 10), ('mongoc', 'version-functions', 5),
+                                   ('bson', 'version-functions', 5)]:
+            header = sdk / f'{lib}-2.5.10/{lib}/{lib}-{family}.h'
+            functions = set(re.findall(rf'\b({lib}_\w+)\(', header.read_text(encoding='utf-8')))
+            if len(functions) != count:
+                raise ValueError(f'Unexpected {header.name} inventory: {sorted(functions)}')
+            families[header.name] = {'functions': sorted(functions), 'sha256': sha(header)}
+            required.update(functions)
+        if not required <= (linked & names):
+            raise ValueError(f'Missing MongoDB stable API or version imports: {sorted(required - (linked & names))}')
+        report.update(serverApiAndVersions=families, serverApiAndVersionImports=sorted(required))
     if 'xl_mongo_cursor_from_reply' in checked:
         header = sdk / 'mongoc-2.5.10/mongoc/mongoc-cursor.h'
         expected = set(re.findall(r'\b(mongoc_cursor_\w+)\(', header.read_text(encoding='utf-8')))
