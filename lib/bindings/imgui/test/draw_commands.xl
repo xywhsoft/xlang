@@ -1,0 +1,35 @@
+import imgui
+
+func main(...)
+    auto ctx = imgui.Context()
+    auto io = ctx.io()
+    io.DisplayFramebufferScale = imgui.vec2(2, 1.5)
+    ctx.newFrame(320, 200)
+    auto fg = imgui.ImGui_GetForegroundDrawList()
+    auto color = imgui.ImGui_ColorConvertFloat4ToU32(imgui.vec4(0, 1, 0, 1))
+    imgui.ImDrawList_PushClipRect(fg, imgui.vec2(10.25, 5), imgui.vec2(100.25, 90.5), false)
+    imgui.ImDrawList_AddRectFilled(fg, imgui.vec2(0, 0), imgui.vec2(120, 100), color)
+    imgui.ImDrawList_PopClipRect(fg)
+    imgui.ImDrawList_PushClipRect(fg, imgui.vec2(-10, 150), imgui.vec2(400, 250), false)
+    imgui.ImDrawList_AddRectFilled(fg, imgui.vec2(0, 150), imgui.vec2(50, 200), color)
+    imgui.ImDrawList_PopClipRect(fg)
+    auto totals = ctx.render()
+    auto saved = ctx.drawSnapshot()
+    assert saved.pixelWidth == 640 and saved.pixelHeight == 300
+    assert saved.scaleX == 2 and saved.scaleY == 1.5
+    assert saved.commands.length == 2 and totals.indices == 12
+    auto first = saved.commands[0]
+    auto second = saved.commands[1]
+    assert first.drawable() and first.commandIndex == 0 and first.listIndex == 0
+    assert first.left == 20 and first.top == 7 and first.right == 201 and first.bottom == 136
+    assert first.firstIndex == 0 and first.baseVertex == 0 and first.elementCount == 6
+    assert second.drawable() and second.firstIndex == 6 and second.commandIndex == 1
+    assert second.left == 0 and second.top == 225 and second.right == 640 and second.bottom == 300
+    ctx.newFrame(100, 100)
+    ctx.render()
+    auto empty = ctx.drawSnapshot()
+    assert empty.commands.length == 0
+    ctx.close()
+    assert saved.commands.length == 2 and saved.commands[1].right == 640
+    println("ImGui scaled command snapshots ok")
+end

@@ -5,6 +5,80 @@
 #include <stdlib.h>
 #include <limits.h>
 
+/* Read draw lists only while the ImDrawData owner is alive. Return plain
+ * scalars so callers retain no pointers to the next frame's vector storage. */
+static inline int xl_imgui_pixel_size(const ImDrawData *frame, int *width, int *height) {
+    *width = *height = 0;
+    if (!frame || !frame->Valid || frame->CmdListsCount < 0 || frame->CmdListsCount != frame->CmdLists.Size ||
+        !(frame->FramebufferScale.x > 0) || !(frame->FramebufferScale.y > 0))
+        return 0;
+    float w = frame->DisplaySize.x * frame->FramebufferScale.x;
+    float h = frame->DisplaySize.y * frame->FramebufferScale.y;
+    if (!(w >= 0 && w < 2147483648.0f && h >= 0 && h < 2147483648.0f)) return 0;
+    *width = (int)w;
+    *height = (int)h;
+    return 1;
+}
+
+static inline const ImDrawList *xl_imgui_draw_list(const ImDrawData *frame, int list) {
+    if (!frame || !frame->Valid || list < 0 || list >= frame->CmdListsCount ||
+        list >= frame->CmdLists.Size || !frame->CmdLists.Data) return NULL;
+    return frame->CmdLists.Data[list];
+}
+
+static inline int xl_imgui_command_count(const ImDrawData *frame, int list) {
+    const ImDrawList *data = xl_imgui_draw_list(frame, list);
+    return data ? data->CmdBuffer.Size : -1;
+}
+
+static inline const ImDrawCmd *xl_imgui_draw_command(const ImDrawList *data, int index) {
+    if (!data || index < 0 || index >= data->CmdBuffer.Size || !data->CmdBuffer.Data) return NULL;
+    return &data->CmdBuffer.Data[index];
+}
+
+static inline int xl_imgui_command_range(const ImDrawData *frame, int list, int index,
+                                         unsigned *first, unsigned *base, unsigned *count, int *callback) {
+    *first = *base = *count = 0;
+    *callback = 0;
+    const ImDrawList *data = xl_imgui_draw_list(frame, list);
+    const ImDrawCmd *cmd = xl_imgui_draw_command(data, index);
+    if (!cmd || data->IdxBuffer.Size < 0 || data->VtxBuffer.Size < 0) return 0;
+    if (!cmd->UserCallback && (cmd->IdxOffset > (unsigned)data->IdxBuffer.Size ||
+        cmd->ElemCount > (unsigned)data->IdxBuffer.Size - cmd->IdxOffset ||
+        cmd->VtxOffset > (unsigned)data->VtxBuffer.Size)) return 0;
+    *first = cmd->IdxOffset;
+    *base = cmd->VtxOffset;
+    *count = cmd->ElemCount;
+    *callback = cmd->UserCallback != NULL;
+    return 1;
+}
+
+/* Round outward, clamp to the framebuffer and keep an empty interval empty. */
+static inline int xl_imgui_pixel_edge(float value, int limit, int upper) {
+    if (value <= 0) return 0;
+    if ((double)value >= (double)limit) return limit;
+    int pixel = (int)value;
+    return pixel + (upper && (float)pixel < value);
+}
+
+static inline int xl_imgui_command_clip(const ImDrawData *frame, int list, int index,
+                                        int *left, int *top, int *right, int *bottom) {
+    const ImDrawCmd *cmd = xl_imgui_draw_command(xl_imgui_draw_list(frame, list), index);
+    *left = *top = *right = *bottom = 0;
+    int w, h;
+    if (!cmd || !xl_imgui_pixel_size(frame, &w, &h)) return 0;
+    float x0 = (cmd->ClipRect.x - frame->DisplayPos.x) * frame->FramebufferScale.x;
+    float y0 = (cmd->ClipRect.y - frame->DisplayPos.y) * frame->FramebufferScale.y;
+    float x1 = (cmd->ClipRect.z - frame->DisplayPos.x) * frame->FramebufferScale.x;
+    float y1 = (cmd->ClipRect.w - frame->DisplayPos.y) * frame->FramebufferScale.y;
+    if (x0 != x0 || y0 != y0 || x1 != x1 || y1 != y1) return 0;
+    *left = xl_imgui_pixel_edge(x0, w, 0);
+    *top = xl_imgui_pixel_edge(y0, h, 0);
+    *right = x1 <= x0 ? *left : xl_imgui_pixel_edge(x1, w, 1);
+    *bottom = y1 <= y0 ? *top : xl_imgui_pixel_edge(y1, h, 1);
+    return 1;
+}
+
 /* Configure only the navigation bits. An installed platform backend
  * owns device discovery and updates HasGamepad from its own frame hook. */
 static inline void xl_imgui_navigation(bool keyboard, bool gamepad, bool swap) {

@@ -1,0 +1,27 @@
+import imgui
+
+// A custom renderer needs framebuffer pixels for its clipping rectangle.
+func main(...)
+    auto ctx = imgui.Context()
+    try
+        auto io = ctx.io()
+        io.DisplayFramebufferScale = imgui.vec2(2, 2)
+        ctx.newFrame(320, 200)
+        auto fg = imgui.ImGui_GetForegroundDrawList()
+        auto ink = imgui.ImGui_ColorConvertFloat4ToU32(imgui.vec4(0.1, 0.4, 0.9, 1))
+        imgui.ImDrawList_PushClipRect(fg, imgui.vec2(12, 20), imgui.vec2(172, 65), false)
+        imgui.ImDrawList_AddRectFilled(fg, imgui.vec2(0, 0), imgui.vec2(220, 90), ink)
+        imgui.ImDrawList_PopClipRect(fg)
+        ctx.render()
+        auto frame = ctx.drawSnapshot()
+        for cmd in frame.commands
+            if cmd.drawable() then
+                int width = cmd.right - cmd.left
+                int height = cmd.bottom - cmd.top
+                println("Label clip " + string(width) + "x" + string(height) + " at " + string(cmd.left) + "," + string(cmd.top))
+            end
+        end
+    finally
+        ctx.close()
+    end
+end

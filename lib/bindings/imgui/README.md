@@ -184,6 +184,14 @@ the same managed context from a sampler raises `RuntimeError`.
 - 只在 `delivery` 为 true 时更新业务数据。`preview` 表示上一帧确认了该目标。结果保存 `sourceId` 和独立的 `data` 副本，下一帧和关闭上下文后都可读取。
 - 这两个方法负责配对 ImGui 的 Begin 和 End 调用。不要在手写的原生拖放作用域内嵌套调用。这里的拖放只在同一个 ImGui 上下文内生效。
 
+## 高分屏上的绘制命令和裁剪范围
+
+[标签裁剪](examples/label_clip.xl)在 320 × 200 的逻辑画布上模拟双倍像素密度。逻辑坐标 (12, 20) 到 (172, 65) 的标签转换成像素坐标 (24, 40) 和 320 × 90 的裁剪范围。CPU 模式下在 `newFrame` 前设置 `ctx.io().DisplayFramebufferScale`，桌面模式由 GLFW 提供实际比例。
+
+- 调用 `render()` 或 `drawDesktop()` 后用 `ctx.drawSnapshot()` 复制本帧尺寸、横纵缩放和命令列表。下一帧或关闭上下文后副本仍可读。每个命令的 `firstIndex` 和 `baseVertex` 相对于 `listIndex` 指定的绘制列表，单位分别是索引和顶点。
+- 裁剪框先减去视口原点，按两轴比例缩放，再向外取整并限制到帧缓冲区。原点在左上角，`right`、`bottom` 不含边界。使用左下原点时可把纵坐标换成 `pixelHeight - bottom`。驱动实际裁剪的分数像素取整策略可能不同。
+- `drawable()` 排除空裁剪框、零索引和带回调的命令。`hasCallback` 只标记回调存在，读取快照不会执行回调。快照用于检查绘制批次和裁剪，不保留纹理、顶点和索引内容。需要渲染时在当前帧内使用 `drawView()`，并遵守上游回调协议。
+
 ## 批量选择和运单打印
 
 [运单打印](examples/shipping_labels.xl)预选连续三张订单，去掉一张，再补选一张。按包裹数汇总后输出 `3 orders, 6 labels`。范例只绘制预览，不访问打印机。桌面循环应在帧外创建一次 `Selection`，各帧传入同一对象。

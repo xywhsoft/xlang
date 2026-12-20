@@ -1,0 +1,30 @@
+import imgui
+
+func main(...)
+    auto ctx = imgui.Context()
+    try
+        ctx.openDesktop(320, 200, "Scissor readback", false)
+        assert ctx.desktopFrame()
+        auto fg = imgui.ImGui_GetForegroundDrawList()
+        auto green = imgui.ImGui_ColorConvertFloat4ToU32(imgui.vec4(0, 1, 0, 1))
+        imgui.ImDrawList_PushClipRect(fg, imgui.vec2(60, 40), imgui.vec2(170, 108), false)
+        imgui.ImDrawList_AddRectFilled(fg, imgui.vec2(0, 0), imgui.vec2(270, 180), green)
+        imgui.ImDrawList_PopClipRect(fg)
+        auto stats = ctx.drawDesktop(0, 0, 1)
+        auto frame = ctx.drawSnapshot()
+        assert stats.indices == 6 and frame.commands.length == 1
+        auto clip = frame.commands[0]
+        assert clip.drawable() and clip.left >= 8 and clip.top >= 8
+        assert clip.right + 8 < frame.pixelWidth and clip.bottom + 8 < frame.pixelHeight
+        assert ctx.desktopPixel(clip.left + 4, clip.top + 4) == 65280
+        assert ctx.desktopPixel(clip.right - 4, clip.bottom - 4) == 65280
+        assert ctx.desktopPixel(clip.left - 4, clip.top + 4) == 255
+        assert ctx.desktopPixel(clip.right + 4, clip.bottom - 4) == 255
+        assert ctx.desktopPixel(clip.left + 4, clip.top - 4) == 255
+        assert ctx.desktopPixel(clip.right - 4, clip.bottom + 4) == 255
+        ctx.presentDesktop()
+    finally
+        ctx.close()
+    end
+    println("ImGui scissor pixels ok")
+end

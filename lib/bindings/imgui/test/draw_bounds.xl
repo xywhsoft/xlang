@@ -1,0 +1,50 @@
+import imgui
+
+func main(...)
+    auto ctx = imgui.Context()
+    int errors = 0
+    try
+        ctx.drawSnapshot()
+    catch RuntimeError err
+        errors += 1
+    end
+    ctx.newFrame(300, 200)
+    auto fg = imgui.ImGui_GetForegroundDrawList()
+    auto color = imgui.ImGui_ColorConvertFloat4ToU32(imgui.vec4(0, 1, 0, 1))
+    imgui.ImDrawList_PushClipRect(fg, imgui.vec2(21, 5), imgui.vec2(41, 25), false)
+    imgui.ImDrawList_AddRectFilled(fg, imgui.vec2(10, 0), imgui.vec2(50, 50), color)
+    imgui.ImDrawList_PopClipRect(fg)
+    ctx.render()
+    // Model a viewport with a nonzero origin without retaining any native view in the snapshot.
+    auto view = ctx.drawView()
+    view.DisplayPos = imgui.vec2(20, 10)
+    auto moved = ctx.drawSnapshot()
+    assert moved.commands[0].left == 1 and moved.commands[0].top == 0
+    assert moved.commands[0].right == 21 and moved.commands[0].bottom == 15
+    view.DisplayPos = imgui.vec2(100, 100)
+    auto outside = ctx.drawSnapshot()
+    assert not outside.commands[0].drawable()
+    view.FramebufferScale = imgui.vec2(0, 1)
+    try
+        ctx.drawSnapshot()
+    catch ValueError err
+        errors += 1
+    end
+    view.FramebufferScale = imgui.vec2(1, 1)
+    view.DisplayPos = imgui.vec2(0, 0)
+    ctx.newFrame(320, 200)
+    try
+        ctx.drawSnapshot()
+    catch RuntimeError err
+        errors += 1
+    end
+    ctx.cancelFrame()
+    ctx.close()
+    try
+        ctx.drawSnapshot()
+    catch RuntimeError err
+        errors += 1
+    end
+    assert errors == 4 and moved.commands[0].left == 1
+    println("ImGui command bounds and lifetime ok")
+end

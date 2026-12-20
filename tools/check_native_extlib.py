@@ -300,6 +300,12 @@ def main():
                           'test/choice_input.xl': 'ImGui choice input ok',
                           'test/choice_lifetime.xl': 'ImGui choice recovery ok',
                           'examples/product_picker.xl': 'Lighting-10042'})
+        if 'test/draw_commands.xl' in metadata['coverage']['tests']:
+            cases.update({'test/draw_commands.xl': 'ImGui scaled command snapshots ok',
+                          'test/draw_bounds.xl': 'ImGui command bounds and lifetime ok',
+                          'examples/label_clip.xl': 'Label clip 320x90 at 24,40'})
+        if 'test/desktop_clip.xl' in metadata['coverage']['tests']:
+            cases['test/desktop_clip.xl'] = 'ImGui scissor pixels ok'
         if 'test/selection.xl' in metadata['coverage']['tests']:
             cases.update({'test/selection.xl': 'ImGui clipped selection ok',
                           'test/selection_input.xl': 'ImGui selection shortcuts ok',
