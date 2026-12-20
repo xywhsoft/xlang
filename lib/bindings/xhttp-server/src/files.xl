@@ -1,0 +1,72 @@
+import concurrent
+import xhttp
+
+export const c_int XHTTP_STATIC_FILE_ERROR_SUBMIT = 1
+export const c_int XHTTP_STATIC_FILE_ERROR_OPEN = 2
+export const c_int XHTTP_STATIC_FILE_ERROR_STAT = 3
+export const c_int XHTTP_STATIC_FILE_ERROR_TYPE = 4
+export const c_int XHTTP_STATIC_FILE_ERROR_SIZE = 5
+export const c_int XHTTP_STATIC_FILE_ERROR_RANGE = 6
+export const c_int XHTTP_STATIC_FILE_ERROR_ADOPT = 7
+export const c_int XHTTP_STATIC_FILE_ERROR_BODY = 8
+export const c_int XHTTP_STATIC_FILE_ERROR_REFERENCE = 9
+export const c_int XHTTP_STATIC_FILE_ERROR_CONSUMED = 10
+export const c_int XHTTP_STATIC_MULTIPART_BODY_ERROR_ADOPT = 1
+
+export const c_int XHTTP_BODY_FILE_ERROR_SUBMIT = 1
+export const c_int XHTTP_BODY_FILE_ERROR_OPEN = 2
+export const c_int XHTTP_BODY_FILE_ERROR_SIZE = 3
+export const c_int XHTTP_BODY_FILE_ERROR_RANGE = 4
+export const c_int XHTTP_BODY_FILE_ERROR_ADOPT = 5
+export const c_int XHTTP_BODY_FILE_ERROR_CREATE = 6
+export const c_int XHTTP_BODY_FILE_ERROR_READ = 7
+
+export extern "xhttpbodyfileconfig" struct HttpFileBodyConfig @header("xlang_http_files.h")
+    c_size ReadSize
+end
+
+export extern "xfileinfo" struct HttpFileInfo @header("xlang_http_files.h")
+    c_uint Type
+    c_uint Available
+    c_uint Mode
+    c_uint Attributes
+    uint64 Size
+    uint64 Device
+    uint64 Identity
+    uint64 LinkCount
+    int64 Accessed
+    int64 Modified
+    int64 Created
+    int64 Changed
+end
+
+extern "xrtHttpBodyDestroy" @header("xlang_http_files.h") @no_raise @nonblocking @c_result("local_drop") func _dropFileBody(xhttp.HttpBody body)
+extern "xrtHttpStaticFileDestroy" @header("xlang_http_files.h") @no_raise @nonblocking @c_result("local_drop") func _dropStaticFile(HttpStaticFile file)
+
+export extern "xhttpstaticfile*" class HttpStaticFile @header("xlang_http_files.h") @lifetime("owned") @policy("xl6HttpStaticFilePolicy")
+    native point handle
+    static extern "xl6HttpStaticFileOpen" @no_raise @c_cstr(2) @c_result("owned_view") @factory(3,0,_dropStaticFile) func open(TaskPool pool, FileRoot directory, string path) as HttpStaticFile
+    extern "xl6HttpStaticFileRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropStaticFile) func retain() as HttpStaticFile
+    extern "xl6HttpStaticFileInfo" @no_raise @c_const(0) @c_output(1,0) func info() as HttpFileInfo
+    extern "xl6HttpStaticFileRepresentation" @no_raise @c_const(0) @c_outputs(1,2,3) @c_status(0) @c_output_view(2,"bytes") func representation() as (xhttp.RepresentationFacts,bytes,bool)
+    extern "xl6HttpStaticFileTakeBody" @no_raise @c_result("owned_view") @factory(3,0,_dropFileBody) func takeBody(uint64 offset, uint64 length) as xhttp.HttpBody
+    extern "xl6HttpStaticFileTakeBodyAll" @no_raise @c_result("owned_view") @factory(1,0,_dropFileBody) func takeBody() as xhttp.HttpBody
+    extern "xl6HttpStaticFileTakeMultipartBody" @no_raise @c_span(0,"const void*","size_t") @c_text_view(2) @c_text_view(3) @c_result("owned_view") @factory(6,0,_dropFileBody) func takeMultipart(Buffer ranges, c_size count, string contentType, string boundary) as xhttp.HttpBody
+    extern "xl6HttpTakeFile" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpFileSource) func takeFile() as HttpFileSource
+    static extern "xl6HttpStaticReplyDefaults" @no_raise @c_outputs(0,1,2,3) @c_output_view(1,"text") @c_output_view(2,"text") @c_output_view(3,"text") func replyDefaults() as (HttpStaticPlanConfig,string?,string?,string?)
+    extern "xl6HttpStaticFileReply" @no_raise @c_text_view(1) @c_ref(2) @c_text_view(3) @c_text_view(4) @c_text_view(5) @c_result("owned_view") @factory(7,0,_dropPreparedReply) func reply(HttpRequestView request, string path, HttpStaticPlanConfig plan, string contentType="", string cacheControl="", string boundary="") as xhttp.HttpReply
+    extern "xl6HttpStaticFileOwnedReply" @no_raise @c_const(1) @c_text_view(1) @c_ref(2) @c_text_view(3) @c_text_view(4) @c_text_view(5) @c_result("owned_view") @factory(7,0,_dropPreparedReply) func reply(xhttp.HttpServerRequest request, string path, HttpStaticPlanConfig plan, string contentType="", string cacheControl="", string boundary="") as xhttp.HttpReply
+    extern "xrtHttpStaticFileSize" @no_raise @c_const(0) get size() as uint64
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xl6HttpDropFileSource" @header("xlang_http_files.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpFileSource(HttpFileSource source)
+
+export extern "XL6HttpFileSource*" class HttpFileSource @header("xlang_http_files.h") @lifetime("owned") @policy("xl6HttpFileSourcePolicy")
+    native point handle
+    static extern "xrtHttpBodyFileConfigInit" @no_raise @c_output(0) func defaults() as HttpFileBodyConfig
+    extern "size" @c_field get size() as uint64
+    extern "xl6HttpAdoptBody" @no_raise @c_ref(2) @c_result("owned_view") @factory(4,0,_dropFileBody) func takeBody(uint64 offset, uint64 length, HttpFileBodyConfig config) as xhttp.HttpBody
+    extern "xl6HttpAdoptMultipart" @no_raise @c_span(0,"const void*","size_t") @c_text_view(2) @c_text_view(3) @c_result("owned_view") @factory(6,0,_dropFileBody) func takeMultipart(Buffer ranges, c_size count, string contentType, string boundary) as xhttp.HttpBody
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

@@ -1,0 +1,116 @@
+import concurrent
+import xhttp
+import "xhttp-server" as server
+from "../examples/read_file_body.xl" import readBody
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func reject(TaskPool pool, FileRoot root, string name)
+    bool failed = false
+    try
+        auto bad = server.HttpStaticFile.open(pool, root, name)
+        bad.close()
+    catch Error
+        failed = true
+    end
+    assert failed
+end
+
+func retryAfterError(TaskPool pool, FileRoot root)
+    auto resource = server.HttpStaticFile.open(pool, root, "sample.txt")
+    try
+        bool failed = false
+        bool injected = false
+        assert failAfter(uint64(0))
+        try
+            auto lost = resource.takeFile()
+            lost.close()
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed and injected
+        auto source = resource.takeFile()
+        try
+            auto config = server.HttpFileSource.defaults()
+            config.ReadSize = c_size(0)
+            failed = false
+            try
+                auto bad = source.takeBody(uint64(0), source.size, config)
+                bad.close()
+            catch Error
+                failed = true
+            end
+            assert failed
+            config.ReadSize = c_size(1)
+            auto body = source.takeBody(uint64(0), source.size, config)
+            try
+                assert readBody(body) == b"ok"
+            finally
+                body.close()
+            end
+        finally
+            source.close()
+        end
+    finally
+        resource.close()
+    end
+end
+
+func closePool(string temp)
+    auto pool = TaskPool(1, 16)
+    auto root = file.root(temp)
+    try
+        pool.start()
+        reject(pool, root, "missing.txt")
+        retryAfterError(pool, root)
+        auto resource = server.HttpStaticFile.open(pool, root, "sample.txt")
+        try
+            auto source = resource.takeFile()
+            try
+                pool.close()
+                reject(pool, root, "sample.txt")
+                assert resource.size == uint64(2) and source.size == uint64(2)
+            finally
+                // The accepted file still has a finalizer credit after pool.close().
+                source.close()
+            end
+        finally
+            resource.close()
+        end
+    finally
+        root.close()
+        pool.close()
+        assert pool.wait(10000)
+    end
+end
+
+func closeDirectory(string temp)
+    auto pool = TaskPool(1, 16)
+    try
+        pool.start()
+        auto root = file.root(temp)
+        root.close()
+        reject(pool, root, "sample.txt")
+    finally
+        pool.close()
+        assert pool.wait(10000)
+    end
+end
+
+func main(...) as int
+    auto temp = dir.temp(prefix="xl-http-fail-")
+    try
+        assert file.writeBytes(path.join(temp, "sample.txt"), b"ok")
+        closeDirectory(temp)
+        closePool(temp)
+    finally
+        assert dir.delete(temp)
+    end
+    println("xhttp-server file rollback, closed roots and task pool shutdown passed")
+    return 0
+end

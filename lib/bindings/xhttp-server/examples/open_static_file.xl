@@ -1,0 +1,42 @@
+// xl run lib/bindings/xhttp-server/examples/open_static_file.xl
+// 从根目录下的六字节文件取出偏移 2 开始的三个字节，预期输出 6 cde。
+import xhttp
+import concurrent
+import "xhttp-server" as server
+from "read_file_body.xl" import readBody
+
+func main(...) as int
+    auto temp = dir.temp(prefix="xl-http-file-")
+    try
+        assert file.writeBytes(path.join(temp, "sample.txt"), b"abcdef")
+        auto pool = TaskPool(1, 8)
+        try
+            pool.start()
+            auto root = file.root(temp)
+            try
+                auto resource = server.HttpStaticFile.open(pool, root, "sample.txt")
+                try
+                    auto info = resource.info()
+                    assert info.Size == resource.size
+                    // 成功取走正文后，文件资源仍可读取元数据。
+                    auto body = resource.takeBody(uint64(2), uint64(3))
+                    try
+                        println(resource.size, encoding.decodeUtf8(readBody(body)))
+                    finally
+                        body.close()
+                    end
+                finally
+                    resource.close()
+                end
+            finally
+                root.close()
+            end
+        finally
+            pool.close()
+            assert pool.wait(5000)
+        end
+    finally
+        assert dir.delete(temp)
+    end
+    return 0
+end

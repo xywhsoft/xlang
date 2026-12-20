@@ -139,3 +139,14 @@ xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
 | `XHTTP_REPLY_COMPRESS_NOT_ACCEPTABLE` | 没有输出对象，按应用策略处理，例如回复 406。 |
 
 配置无效或原生调用失败会抛出异常。高频调用可在上述参数末尾再传入一个至少有一字节长度的 `Buffer`，改用 `HttpReplyCompression.encode` 接收可空响应，成功后立刻用 `HttpReplyCompression.status(buffer)` 读取状态。每次成功都会覆盖首字节，不要并发共用同一缓冲区。[分配对照](bench/compress_workload.xl) 可用 `tools/check_xhttp_server_bench.py --workload compress` 运行。
+
+## 从目录根读取静态资源
+
+[读取范围正文](examples/open_static_file.xl) 创建临时目录和六字节文件，用标准库的 `TaskPool` 和 `FileRoot` 打开资源。调用 `HttpStaticFile.open` 会在当前线程同步打开文件，适合放在请求回调外。打开后即可关闭目录根。读正文和异步关闭文件仍需要任务池，请在释放资源、读者、正文和相关响应后再关闭并等待任务池。可复用的[读取示例](examples/read_file_body.xl) 演示如何处理 `XHTTP_BODY_AGAIN` 和数据片段。
+
+- `info()` 返回同一文件句柄的元数据副本。`representation()` 返回条件请求需要的事实记录、ETag 字节和弱标志。取走文件后仍能查看这些快照。
+- `takeBody()` 取完整正文，带偏移与长度的重载只读指定区间。`takeMultipart` 使用 `xhttp.ByteRanges.resolveInto` 写入的范围记录和实际数量。构造失败后可修正参数再试。所有通过 `retain()` 得到的引用共享一次移交机会。
+- `takeFile()` 将底层文件移入专用的 `HttpFileSource`，可指定读取粒度或生成多段正文。如果没有继续移交，关闭它也会启动异步文件关闭。请在 `finally` 内关闭各个句柄。
+- `reply(request, path, plan, ...)` 按实际请求和文件生成响应。可接受回调内的请求视图或已保留的请求。用 `HttpStaticFile.replyDefaults()` 取得默认计划和三个可选文本字段。需要先检查范围、条件请求和错误行为时，可参考[完整测试](test/file_contract.xl)和[关闭与失败重试测试](test/file_failures.xl)。
+
+`tools/check_xhttp_server_bench.py --workload file` 使用同一已打开文件比较长度、元数据、验证器和保留引用的开销。计时区间不包含目录创建和文件读写。

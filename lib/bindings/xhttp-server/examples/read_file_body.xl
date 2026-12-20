@@ -1,0 +1,40 @@
+import xhttp
+import "xhttp-server" as server
+
+// 等待异步读取时让任务池继续工作，收到 EOF 后才返回。
+export func readBody(xhttp.HttpBody body) as bytes
+    auto reader = body.open()
+    try
+        auto chunk = xhttp.HttpBodyChunk.allocate()
+        try
+            auto bytesRead = Buffer()
+            while true
+                auto status = reader.nextInto(c_size(32), chunk)
+                if status == xhttp.XHTTP_BODY_EOF then return bytesRead.toBytes() end
+                if status == xhttp.XHTTP_BODY_AGAIN then
+                    auto ready = reader.waitReadable()
+                    try
+                        assert ready.waitFor(5000) == server.XWAIT_OK
+                        ready.raiseCause()
+                    finally
+                        ready.close()
+                    end
+                elseif status == xhttp.XHTTP_BODY_DATA then
+                    try
+                        assert bytesRead.append(chunk.copy() ?? b"")
+                    finally
+                        chunk.release()
+                    end
+                else
+                    reader.raiseCause()
+                    throw RuntimeError "file read failed"
+                end
+            end
+        finally
+            chunk.close()
+        end
+    finally
+        reader.close()
+    end
+    throw RuntimeError "reader stopped before EOF"
+end

@@ -1,0 +1,188 @@
+import concurrent
+import xhttp
+import "xhttp-server" as server
+from "../examples/read_file_body.xl" import readBody
+
+func storedRequest() as xhttp.HttpServerRequest
+    auto exchange = xhttp.Http1ServerExchange.open()
+    try
+        bytes wire = b"GET /sample.txt HTTP/1.1\r\nHost: localhost\r\nRange: bytes=2-4\r\n\r\n"
+        auto status, accepted = exchange.feed(wire)
+        assert status == xhttp.XHTTP1_SERVER_FEED_COMPLETE and accepted == c_size(wire.length)
+        auto request = exchange.request()
+        if request != null then return request end
+        throw RuntimeError "missing request"
+    finally
+        exchange.close()
+    end
+end
+
+func checkReply(server.HttpStaticFile resource)
+    auto config, contentType, cache, boundary = server.HttpStaticFile.replyDefaults()
+    assert config.MaxRanges == c_size(16) and contentType == null and cache == null and boundary == null
+    auto request = storedRequest()
+    try
+        auto reply = resource.reply(request, "sample.txt", config, "text/plain", "private")
+        try
+            assert reply.status == 206
+            assert (reply.header("Content-Range") ?? b"") == b"bytes 2-4/10"
+            assert (reply.header("Cache-Control") ?? b"") == b"private"
+            auto body = reply.body()
+            if body == null then throw RuntimeError "missing file body" end
+            try
+                assert readBody(body) == b"234"
+            finally
+                body.close()
+            end
+        finally
+            reply.close()
+        end
+    finally
+        request.close()
+    end
+end
+
+func checkAlias(server.HttpStaticFile resource)
+    auto clone = resource.retain()
+    try
+        auto facts, tag, weak = clone.representation()
+        assert facts.Exists and facts.HasETag and facts.HasLastModified and weak and tag.length > 0
+        bool refused = false
+        try
+            auto wrong = resource.takeBody(uint64(9), uint64(2))
+            wrong.close()
+        catch Error
+            refused = true
+        end
+        assert refused and resource.size == uint64(10)
+        auto body = clone.takeBody()
+        try
+            assert not body.replayable and body.length == uint64(10)
+            assert readBody(body) == b"0123456789"
+        finally
+            body.close()
+        end
+        refused = false
+        try
+            auto previous = resource.takeFile()
+            previous.close()
+        catch Error
+            refused = true
+        end
+        assert refused
+        auto info = resource.info()
+        assert info.Size == uint64(10) and resource.size == clone.size
+    finally
+        clone.close()
+    end
+end
+
+func checkFile(server.HttpStaticFile resource)
+    auto source = resource.takeFile()
+    try
+        assert source.size == uint64(10)
+        auto options = server.HttpFileSource.defaults()
+        assert options.ReadSize > c_size(0)
+        options.ReadSize = c_size(2)
+        bool refused = false
+        try
+            auto wrong = source.takeBody(uint64(11), uint64(0), options)
+            wrong.close()
+        catch Error
+            refused = true
+        end
+        assert refused
+        auto body = source.takeBody(uint64(3), uint64(5), options)
+        try
+            assert readBody(body) == b"34567"
+        finally
+            body.close()
+        end
+        refused = false
+        try
+            auto wrong = source.takeBody(uint64(1), uint64(1), options)
+            wrong.close()
+        catch Error
+            refused = true
+        end
+        assert refused
+    finally
+        source.close()
+    end
+end
+
+func checkParts(xhttp.HttpBody body)
+    try
+        auto wire = encoding.decodeUtf8(readBody(body))
+        assert string.contains(wire, "Content-Range: bytes 0-1/10\r\n")
+        assert string.contains(wire, "\r\n\r\n01\r\n--parts\r\n")
+        assert string.contains(wire, "\r\n\r\n78\r\n--parts--\r\n")
+    finally
+        body.close()
+    end
+end
+
+func checkMultipart(server.HttpStaticFile resource, bool adopt)
+    auto ranges = Buffer()
+    assert ranges.resize(int(xhttp.ByteRanges.recordSize()) * 2)
+    auto status, count, length = xhttp.ByteRanges.resolveInto(b"0-1,7-8", uint64(10), ranges)
+    assert status == xhttp.XHTTP_RANGE_SATISFIED and count == c_size(2) and length == uint64(4)
+    if adopt then
+        auto source = resource.takeFile()
+        try
+            checkParts(source.takeMultipart(ranges, count, "text/plain", "parts"))
+        finally
+            source.close()
+        end
+    else
+        bool refused = false
+        try
+            auto bad = resource.takeMultipart(ranges, c_size(3), "text/plain", "parts")
+            bad.close()
+        catch Error
+            refused = true
+        end
+        assert refused
+        checkParts(resource.takeMultipart(ranges, count, "text/plain", "parts"))
+    end
+end
+
+func exercise(TaskPool pool, string temp, int test)
+    auto root = file.root(temp)
+    auto resource = server.HttpStaticFile.open(pool, root, "sample.txt")
+    root.close()
+    try
+        if test == 0 then
+            checkAlias(resource)
+        elseif test == 1 then
+            checkFile(resource)
+        elseif test == 2 or test == 3 then
+            checkMultipart(resource, test == 3)
+        else
+            checkReply(resource)
+        end
+    finally
+        resource.close()
+    end
+end
+
+func main(...) as int
+    auto temp = dir.temp(prefix="xl-http-resource-")
+    try
+        assert file.writeBytes(path.join(temp, "sample.txt"), b"0123456789")
+        auto pool = TaskPool(2, 32)
+        try
+            pool.start()
+            for test in range(5)
+                exercise(pool, temp, test)
+            end
+        finally
+            pool.close()
+            assert pool.wait(10000)
+        end
+    finally
+        assert dir.delete(temp)
+    end
+    println("xhttp-server file metadata, one-shot aliases, multipart and range reply passed")
+    return 0
+end

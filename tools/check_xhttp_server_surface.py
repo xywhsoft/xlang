@@ -21,7 +21,8 @@ from xrt_declaration_probe import declaration_probe, field_name
 
 PRODUCT = "xhttp-server"
 BINDINGS = BASELINE.parents[3] / "lib/bindings"
-ADAPTERS = ("src/compress.xl", "include/xlang_http_compress.h",
+ADAPTERS = ("src/files.xl", "include/xlang_http_files.h", "native/files.c",
+            "src/compress.xl", "include/xlang_http_compress.h",
             "src/mux.xl", "native/mux.c", "include/xlang_http_mux.h",
             "src/server.xl", "src/static.xl", "native/server.c",
             "src/wire.xl", "native/wire.c", "include/xlang_http_wire.h", "native/deferred.c",
@@ -29,6 +30,18 @@ ADAPTERS = ("src/compress.xl", "include/xlang_http_compress.h",
 # Abbreviate only the common xrtHttp prefix. An entry without a restriction
 # describes the ordinary mapping, not proof of testing or delivery.
 MAPPED = {
+    "BodyFileConfigInit": "HttpFileSource.defaults",
+    "StaticFileRef": "HttpStaticFile.retain",
+    "StaticFileDestroy": "HttpStaticFile.close",
+    "StaticFileInfo": "HttpStaticFile.info",
+    "StaticFileRepresentation": "HttpStaticFile.representation",
+    "StaticFileSize": "HttpStaticFile.size",
+    "StaticFileTakeFile": "HttpStaticFile.takeFile",
+    "StaticFileTakeBody": "HttpStaticFile.takeBody",
+    "StaticFileTakeBodyAll": "HttpStaticFile.takeBody",
+    "StaticFileTakeMultipartBody": "HttpStaticFile.takeMultipart",
+    "StaticReplyConfigInit": "HttpStaticFile.replyDefaults",
+    "ReplyStatic": "HttpStaticFile.reply",
     "ReplyCompressConfigInit": "HttpReplyCompression.defaults",
     "ReplyCompress": "HttpReplyCompression.encode",
     "ServerReplyCompress": "HttpReplyCompression.encode",
@@ -90,6 +103,9 @@ MAPPED = {
     "ConnPauseRequestBody": "HttpConnection.pauseRequestBody",
 }
 LIMITED = {
+    "StaticFileOpen": ("HttpStaticFile.open", "Standard TaskPool and FileRoot, synchronous file open."),
+    "BodyFileAdopt": ("HttpFileSource.takeBody", "One use of a static file transfer within the measured length."),
+    "StaticMultipartBodyAdopt": ("HttpFileSource.takeMultipart", "Static file transfers only, length from the same handle."),
     "ServerMuxStart": ("HttpServerMux.start", "One listen address with native fallback."),
     "ServerMuxStartTls": ("HttpServerMux.startTls", "One listen address with managed TLS context."),
     "ServerUseOwned": ("HttpServerRouter.use", "The router keeps the closure and invokes an optional release."),
@@ -292,6 +308,8 @@ def language_types(data, xl):
         "xhttpstaticpathconfig": {"Mount": "decoded mount", "Flags": "raw flags"},
         "xhttpstaticpath": {"Path": "HttpStaticPath.path copies bytes", "Size": "HttpStaticPath.size",
                             "Matched": "HttpStaticPath.matched", "TrailingSlash": "HttpStaticPath.trailingSlash"},
+        "xhttpstaticreplyconfig": {"Plan": "HttpStaticPlanConfig", "ContentType": "contentType",
+                                   "CacheControl": "cacheControl", "Boundary": "boundary"},
         "xhttpstaticresponseconfig": {"ContentType": "contentType", "CacheControl": "cacheControl",
                                       "Boundary": "boundary"},
         "xhttpstaticresponse": {"Status": "status", "SendBody": "sendBody", "Multipart": "multipart",
@@ -312,7 +330,8 @@ def language_types(data, xl):
     scalar_types = {"uint16": "c_ushort", "size_t": "c_size", "xhttpserverstate": "c_uint", "xhttpconnstate": "c_uint",
                     "uint32": "c_uint", "int32": "c_int", "xhttpcoding": "c_uint",
                     "xdeflatestrategy": "c_uint", "xhttp1serverconfig": "xhttp.Http1ServerConfig"}
-    for record, name in (("xhttpreplycompressconfig", "HttpReplyCompressConfig"),
+    for record, name in (("xhttpbodyfileconfig", "HttpFileBodyConfig"),
+                         ("xhttpreplycompressconfig", "HttpReplyCompressConfig"),
                          ("xhttpserverconfig", "HttpServerConfig"), ("xhttpserverstats", "HttpServerStats"),
                          ("xhttpservermuxconfig", "HttpMuxConfig"), ("xhttpservermuxstats", "HttpMuxStats"),
                          ("xhttpconnstats", "HttpConnectionStats"), ("xhttprouterconfig", "HttpRouterConfig"),

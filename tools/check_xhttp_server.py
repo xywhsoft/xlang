@@ -75,6 +75,8 @@ def main():
         verify(args.xl.resolve(), args.out.resolve(), args.source, args.timeout,
                source_root=BINDINGS / "xhttp-server", peers=("xhttp", "xhttp-server"),
                contracts={
+                   "file_contract": "xhttp-server file metadata, one-shot aliases, multipart and range reply passed",
+                   "file_failures": "xhttp-server file rollback, closed roots and task pool shutdown passed",
                    "compress_contract": "xhttp-server identity, deflate, gzip, no-transform and retry passed",
                    "prepared_contract": "xhttp-server static snapshots, length checks and negotiated loopback passed",
                    "mux_contract": "xhttp-server pinned request, live Host swap and middleware order passed",
@@ -96,7 +98,7 @@ def main():
                    "service_tls_contract": "xhttp-server direct and routed HTTPS trust, selector lifetime and resumption passed",
                    "service_tls_failures":
                    "xhttp-server direct and routed HTTPS ALPN rejection, allocation rollback and handshake timeout passed",
-               }, examples={"compress_reply": "gzip 200", "build_range_reply": "206 234",
+               }, examples={"open_static_file": "6 cde", "compress_reply": "gzip 200", "build_range_reply": "206 234",
                             "select_virtual_host": "api 1 fallback 0", "serve_virtual_host_tls": "200 blue",
                             "send_response_parts": "200 hello", "send_server_events": "update 17 ready",
                             "static_path": "icons/blue sky.svg", "static_buffer": "app.js",

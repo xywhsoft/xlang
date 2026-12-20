@@ -1,0 +1,84 @@
+import concurrent
+import xhttp
+import "xhttp-server" as server
+
+extern "FileHeap" struct Heap @header("file_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "fileBenchHeap" @header("file_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "fileBenchRead" @header("file_reference.h") @no_raise func readC(server.HttpStaticFile resource, c_int task, c_int count) as bool
+
+func measure(server.HttpStaticFile resource, bool native, int task, int n)
+    auto before = heap()
+    c_double start = now()
+    if native then
+        assert readC(resource, c_int(task), c_int(n))
+    elseif task == 0 then
+        for i in range(n)
+            assert resource.size == uint64(6)
+        end
+    elseif task == 1 then
+        for i in range(n)
+            auto info = resource.info()
+            assert info.Size == uint64(6)
+        end
+    elseif task == 2 then
+        for i in range(n)
+            auto facts, tag, weak = resource.representation()
+            assert facts.Exists and facts.HasETag and weak and tag.length > 0
+        end
+    else
+        for i in range(n)
+            auto copy = resource.retain()
+            copy.close()
+        end
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    println(n, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    bool native = args[1] == "c"
+    int task = 0
+    if args[3] == "info" then
+        task = 1
+    elseif args[3] == "validators" then
+        task = 2
+    elseif args[3] == "retain" then
+        task = 3
+    else
+        assert args[3] == "size"
+    end
+    auto temp = dir.temp(prefix="xl-http-file-bench-")
+    try
+        assert file.writeBytes(path.join(temp, "sample.txt"), b"abcdef")
+        auto pool = TaskPool(1, 16)
+        try
+            pool.start()
+            auto root = file.root(temp)
+            try
+                auto resource = server.HttpStaticFile.open(pool, root, "sample.txt")
+                try
+                    measure(resource, native, task, 1)
+                    measure(resource, native, task, int(args[2]))
+                finally
+                    resource.close()
+                end
+            finally
+                root.close()
+            end
+        finally
+            pool.close()
+            assert pool.wait(10000)
+        end
+    finally
+        assert dir.delete(temp)
+    end
+    return 0
+end

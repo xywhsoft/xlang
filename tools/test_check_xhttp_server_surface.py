@@ -36,6 +36,15 @@ class ServiceSurfaceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "respondRawRefs"):
             language_functions(self.names, self.sources, self.implementation)
 
+    def test_static_resource_ownership(self):
+        rows = language_functions(self.names, self.sources, self.implementation)
+        self.assertEqual(rows["xrtHttpStaticFileTakeFile"]["members"], ["HttpStaticFile.takeFile"])
+        self.assertEqual(rows["xrtHttpStaticFileTakeMultipartBody"]["status"], "mapped")
+        self.assertEqual(rows["xrtHttpStaticMultipartBodyAdopt"]["status"], "limited")
+        self.sources["src/files.xl"] = self.sources["src/files.xl"].replace("func takeFile(", "func hidden(")
+        with self.assertRaisesRegex(ValueError, "HttpStaticFile.takeFile"):
+            language_functions(self.names, self.sources, self.implementation)
+
     def test_compression_and_static_reply(self):
         rows = language_functions(self.names, self.sources, self.implementation)
         self.assertEqual(rows["xrtHttpReplyCompress"]["members"], ["HttpReplyCompression.encode"])
