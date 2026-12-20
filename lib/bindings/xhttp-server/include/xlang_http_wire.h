@@ -1,0 +1,97 @@
+#ifndef XLANG_HTTP_WIRE_H
+#define XLANG_HTTP_WIRE_H
+
+#include "xlang_http_service.h"
+
+static inline const xnetworker* xl6HttpWorker(const xhttpconn* connection)
+{
+    return xrtHttpConnWorker(connection);
+}
+
+static inline const xnetstream* xl6HttpTcp(xhttpconn* connection)
+{
+    return xrtHttpConnTcp(connection);
+}
+
+typedef bool (*XL6HttpVisitNetwork)(const xnetserver*, void*);
+typedef bool (*XL6HttpVisitAddress)(const xnetaddr*, void*);
+
+static inline bool xl6HttpVisitNetwork(xhttpserver* service, XL6HttpVisitNetwork visit, void* data)
+{
+    xnetserver* network = xrtHttpServerNetwork(service);
+    if (!network) return false;
+    bool ok = visit(network, data);
+    xerror* cause = xrtTakeError();
+    xrtNetServerDestroy(network);
+    if (cause) xrtSetErrorTake(cause);
+    return ok;
+}
+
+static inline bool xl6HttpVisitLocal(const xhttpconn* connection, XL6HttpVisitAddress visit, void* data)
+{
+    xnetaddr address;
+    return xrtHttpConnLocal(connection, &address) && visit(&address, data);
+}
+
+static inline bool xl6HttpVisitRemote(const xhttpconn* connection, XL6HttpVisitAddress visit, void* data)
+{
+    xnetaddr address;
+    return xrtHttpConnRemote(connection, &address) && visit(&address, data);
+}
+
+static inline xbytesview xl6HttpAddressBytes(const xnetaddr* address)
+{
+    return (xbytesview){address->Address, address->Family == XNET_FAMILY_IPV4 ? 4 : 16};
+}
+
+static inline bool xl6HttpRaiseConnectionError(const xhttpconn* connection)
+{
+    const xerror* error = xrtHttpConnError(connection);
+    if (!error) return true;
+    xrtSetError(error);
+    return false;
+}
+
+typedef struct XL6HttpConnectionSlot XL6HttpConnectionSlot;
+extern const XL6_ForeignViewDescriptorV1 xl6HttpConnectionSlotPolicy;
+int xl6HttpConnectionSlotOpen(XL6HttpConnectionSlot**);
+void xl6HttpConnectionSlotDrop(XL6HttpConnectionSlot*);
+bool xl6HttpConnectionCapture(xhttpconn*, XL6HttpConnectionSlot*);
+typedef bool (*XL6HttpVisitConnection)(const xhttpconn*, void*);
+bool xl6HttpConnectionVisit(const XL6HttpConnectionSlot*, XL6HttpVisitConnection, void*);
+
+static inline int xl6HttpInform(xhttpconn* connection, xhttpreply* reply)
+{
+    return xrtHttpConnInform(connection, reply);
+}
+
+static inline int xl6HttpReplyBody(xhttpconn* connection, uint16 status, xstrview type, xhttpbody* body)
+{
+    return xrtHttpConnReplyBody(connection, status, type, body);
+}
+
+static inline int xl6HttpRawCopy(xhttpconn* connection, xbytesview wire, uint32 flags)
+{
+    return xrtHttpConnRespondRaw(connection, wire, flags);
+}
+
+static inline int xl6HttpRawBody(xhttpconn* connection, xhttpbody* body, uint32 flags)
+{
+    return xrtHttpConnRespondRawBody(connection, body, flags);
+}
+
+int xl6HttpRawRef(xhttpconn*, xvalue*, uint32);
+int xl6HttpRawRefs(xhttpconn*, const xvalue*, uint32);
+int xl6HttpRawTake(xhttpconn*, xvalue*, uint32);
+
+static inline int xl6HttpSseEvent(xhttpbodystream* stream, const xhttpsseevent* event)
+{
+    return xrtHttpSseSendEvent(stream, event);
+}
+
+static inline int xl6HttpSseComment(xhttpbodystream* stream, xstrview comment)
+{
+    return xrtHttpSseSendComment(stream, comment);
+}
+
+#endif

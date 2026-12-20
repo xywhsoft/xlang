@@ -1,0 +1,139 @@
+#include "xlang_http_wire.h"
+#include <__xl_runtime/xl6_native_handle.h>
+#include <__xl_runtime/xl6_runtime_export.h>
+#include <__xl_runtime/xl6_net_bytes_abi.h>
+#include <__xl_runtime/xl6_array_erased.h>
+#include <stdlib.h>
+
+/* The caller creates this owner outside the Worker. Only immutable
+ * observations are exposed once the request callback has returned. */
+struct XL6HttpConnectionSlot {
+    xatomicptr Connection;
+};
+
+int xl6HttpConnectionSlotOpen(XL6HttpConnectionSlot** output)
+{
+    XL6HttpConnectionSlot* slot = xrtMalloc(sizeof(*slot));
+    if (slot) xrtAtomicPtrInit(&slot->Connection, NULL);
+    *output = slot;
+    return slot ? 0 : -1;
+}
+
+void xl6HttpConnectionSlotDrop(XL6HttpConnectionSlot* slot)
+{
+    if (!slot) return;
+    xrtHttpConnDestroy(xrtAtomicPtrLoad(&slot->Connection, XMEMORY_ACQUIRE));
+    xrtFree(slot);
+}
+
+static bool destroyConnectionSlot(void* raw)
+{
+    xl6HttpConnectionSlotDrop(raw);
+    return true;
+}
+
+/* Only connections published by a live request can be captured here.
+ * XRT holds its own reference until its Worker has released the response
+ * queue, exchange, transport and protocol adapter on close or upgrade.
+ * Releasing the observation reference never runs user callbacks. */
+const XL6_ForeignViewDescriptorV1 xl6HttpConnectionSlotPolicy = {
+    .flags = XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF,
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xhttp-server.connection-slot", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyConnectionSlot
+};
+
+bool xl6HttpConnectionCapture(xhttpconn* connection, XL6HttpConnectionSlot* slot)
+{
+    if (!xrtHttpConnRef(connection)) return false;
+    void* empty = NULL;
+    if (xrtAtomicPtrCompareExchange(&slot->Connection, &empty, connection, XMEMORY_ACQ_REL, XMEMORY_ACQUIRE))
+        return true;
+    xrtHttpConnDestroy(connection);
+    return false;
+}
+
+bool xl6HttpConnectionVisit(const XL6HttpConnectionSlot* slot, XL6HttpVisitConnection visit, void* data)
+{
+    xhttpconn* connection = xrtAtomicPtrLoad(&slot->Connection, XMEMORY_ACQUIRE);
+    if (!connection || !xrtHttpConnRef(connection)) return false;
+    bool ok = visit(connection, data);
+    xerror* error = xrtTakeError();
+    xrtHttpConnDestroy(connection);
+    if (error) xrtSetErrorTake(error);
+    return ok;
+}
+
+static void undoRefs(xnetref* refs, size_t count)
+{
+    xerror* error = xrtTakeError();
+    while (count) {
+        xnetref ref = refs[--count];
+        ref.Release(ref.Context, ref.Data, ref.Size);
+    }
+    if (error) xrtSetErrorTake(error);
+}
+
+int xl6HttpRawRef(xhttpconn* connection, xvalue* value, uint32 flags)
+{
+    xnetref ref;
+    if (!xl6NetRefFromBytesV1(value, &ref)) return XNET_RESULT_ERROR;
+    xnetresult result = xrtHttpConnRespondRawRef(connection, &ref, flags);
+    if (result != XNET_RESULT_OK) undoRefs(&ref, 1);
+    return result;
+}
+
+/* Each projected element owns its bytes independently of the input array.
+ * The native operation either takes every reference or takes none. */
+int xl6HttpRawRefs(xhttpconn* connection, const xvalue* array, uint32 flags)
+{
+    int64 count = xl6ArrayErasedSizeV1(array);
+    if (count <= 0 || (uint64)count > SIZE_MAX / sizeof(xnetref)) {
+        if (!xrtGetError()) xrtSetErrorKind(XERR_RANGE);
+        return XNET_RESULT_ERROR;
+    }
+    xnetref local[8], *refs = local;
+    if (count > 8) {
+        refs = xrtMalloc((size_t)count * sizeof(*refs));
+        if (!refs) return XNET_RESULT_ERROR;
+    }
+    size_t captured = 0;
+    xnetresult result = XNET_RESULT_ERROR;
+    for (int64 i = 0; i < count; i++) {
+        xvalue* item = xl6ArrayErasedReadV1(array, i);
+        if (!item) goto finish;
+        xbytesview view;
+        bool ok = xrtValueGetBytes(item, &view);
+        if (ok && view.Size) {
+            ok = xl6NetRefFromBytesV1(item, &refs[captured]);
+            if (ok) ++captured;
+        }
+        xrtValueRelease(item);
+        if (!ok) goto finish;
+    }
+    result = xrtHttpConnRespondRawRefs(connection, refs, captured, flags);
+finish:
+    if (result != XNET_RESULT_OK) undoRefs(refs, captured);
+    if (refs != local) xrtFree(refs);
+    return result;
+}
+
+int xl6HttpRawTake(xhttpconn* connection, xvalue* value, uint32 flags)
+{
+    xvalue* handle = xrtValueObjectGet(value, XRT_STR_LITERAL("handle"));
+    XL6_NativeHandleAccessV1 access = {0};
+    if (!xl6NativeHandleAccessBeginV1(handle, xl6BufferHandlePolicyV1Get(),
+            XL6_NATIVE_HANDLE_ACCESS_WRITE_SPAN_V1, &access)) return XNET_RESULT_ERROR;
+    xrtownershipscope mutation = {0};
+    xnetresult result = XNET_RESULT_ERROR;
+    if (xrtOwnershipMutationBegin(&mutation)) {
+        xbuffer* buffer = access.raw;
+        result = xrtHttpConnRespondRawTake(connection, buffer->Data, buffer->Size, flags);
+        if (result == XNET_RESULT_OK) *buffer = (xbuffer){0};
+        if (!xrtOwnershipScopeEnd(&mutation)) abort();
+    }
+    xerror* error = xrtTakeError();
+    (void)xl6NativeHandleAccessEndV1(&access);
+    if (error) xrtSetErrorTake(error);
+    return result;
+}

@@ -1,0 +1,91 @@
+import xhttp
+import "xhttp-server" as server
+
+extern "SseHeap" struct Heap @header("sse_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "sseBenchHeap" @header("sse_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "sseBenchSend" @header("sse_reference.h") @no_raise func sendC(xhttp.HttpBodyStream stream, c_int task, c_int n) as bool
+
+func measure(int task, bool native, int n)
+    auto config = xhttp.HttpBodyStream.defaults()
+    config.MaxChunks = c_size(n)
+    config.MaxBytes = c_size(n * 128)
+    auto body, stream = xhttp.openBodyStream(config)
+    try
+        auto flags = xhttp.XHTTP_SSE_EVENT_TYPE | xhttp.XHTTP_SSE_EVENT_DATA | xhttp.XHTTP_SSE_EVENT_ID | xhttp.XHTTP_SSE_EVENT_RETRY
+        string text = "ready"
+        bytes kind = b"update"
+        bytes data = b"one\ntwo"
+        bytes id = b"17"
+        auto retry = uint64(1500)
+        auto before = heap()
+        c_double start = now()
+        if native then
+            assert sendC(stream, c_int(task), c_int(n))
+        elseif task == 0 then
+            for i in range(n)
+                assert server.sendComment(stream, text) == xhttp.XHTTP_BODY_STREAM_OK
+            end
+        elseif task == 1 then
+            for i in range(n)
+                assert server.sendEvent(stream, text) == xhttp.XHTTP_BODY_STREAM_OK
+            end
+        else
+            for i in range(n)
+                assert server.sendEvent(stream, flags, kind, data, id, retry) == xhttp.XHTTP_BODY_STREAM_OK
+            end
+        end
+        c_double elapsed = now() - start
+        auto after = heap()
+
+        // Validate the actual encoded payload after the measured region.
+        bytes expected = b""
+        if task == 0 then
+            expected = xhttp.Sse.buildComment(b"ready")
+        elseif task == 1 then
+            expected = xhttp.Sse.buildEvent(xhttp.XHTTP_SSE_EVENT_DATA, b"", b"ready")
+        else
+            expected = xhttp.Sse.buildEvent(flags, kind, data, id, retry)
+        end
+        assert stream.info().PendingChunks == c_size(n)
+        stream.finish()
+        auto reader = body.open()
+        auto chunk = xhttp.HttpBodyChunk.allocate()
+        try
+            for i in range(n)
+                assert reader.nextInto(c_size(128), chunk) == xhttp.XHTTP_BODY_DATA
+                assert (chunk.copy() ?? b"") == expected
+                chunk.release()
+            end
+            assert reader.nextInto(c_size(128), chunk) == xhttp.XHTTP_BODY_EOF
+        finally
+            chunk.close()
+            reader.close()
+        end
+        println(n, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    finally
+        stream.close()
+        body.close()
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    bool native = args[1] == "c"
+    int task = 0
+    if args[3] == "simple" then
+        task = 1
+    elseif args[3] == "event" then
+        task = 2
+    else
+        assert args[3] == "comment"
+    end
+    measure(task, native, 1)
+    measure(task, native, int(args[2]))
+    return 0
+end

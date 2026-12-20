@@ -1,0 +1,56 @@
+import xhttp
+
+export const c_uint XHTTP_SERVER_RAW_KEEP_ALIVE = 1
+
+export extern "const xnetaddr*" class HttpEndpoint @header("xlang_http_wire.h") @lifetime("callback")
+    native point handle
+    extern "Family" @no_raise @c_field get family() as c_ushort
+    extern "Port" @no_raise @c_field get port() as c_ushort
+    extern "Scope" @no_raise @c_field get scope() as c_uint
+    extern "xl6HttpAddressBytes" @no_raise @c_result("bytes_view") func ip() as bytes?
+end
+
+export extern "const xnetserver*" class HttpNetwork @header("xlang_http_wire.h") @lifetime("callback")
+    native point handle
+    extern "xrtNetServerState" @no_raise get state() as c_uint
+    extern "xrtNetServerEndpointCount" @no_raise get endpointCount() as c_size
+end
+
+export extern "const xnetworker*" class HttpServerWorker @header("xlang_http_wire.h") @lifetime("callback")
+    native point handle
+    extern "xrtNetWorkerIndex" @no_raise get index() as c_uint
+    extern "xrtNetWorkerIsCurrent" @no_raise get current() as bool
+end
+
+export extern "const xnetstream*" class HttpServerTransport @header("xlang_http_wire.h") @lifetime("callback")
+    native point handle
+    extern "xrtNetStreamState" @no_raise get state() as c_uint
+    extern "xrtNetStreamAvailable" @no_raise get available() as c_size
+end
+
+extern "xl6HttpConnectionSlotDrop" @header("xlang_http_wire.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpConnectionSlot(HttpConnectionSlot slot)
+
+export extern "XL6HttpConnectionSlot*" class HttpConnectionSlot @header("xlang_http_wire.h") @lifetime("owned") @policy("xl6HttpConnectionSlotPolicy")
+    native point handle
+    static extern "xl6HttpConnectionSlotOpen" @no_raise @c_result("owned_view") @factory(0,0,_dropHttpConnectionSlot) func open() as HttpConnectionSlot
+    extern "xl6HttpConnectionVisit" @no_raise @c_const(0) @c_sync_callback(0,-1,0,"last","xlang_http_wire.h") func withConnection(func(HttpConnectionInfo) as bool visit) as bool
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "const xhttpconn*" class HttpConnectionInfo @header("xlang_http_wire.h") @lifetime("callback")
+    native point handle
+    extern "xl6HttpServiceConnectionState" @no_raise get state() as c_uint
+    extern "xrtHttpConnSecure" @no_raise get secure() as bool
+    extern "xrtHttpConnEndpoint" @no_raise get endpoint() as c_size
+    extern "xl6HttpServiceConnectionStats" @no_raise @c_output(1,0) func stats() as HttpConnectionStats
+    extern "xl6HttpRaiseConnectionError" @no_raise @c_result("bool_status") func raiseCause()
+end
+
+extern "xl6HttpRawRefs" @header("xlang_http_wire.h") @no_raise @c_const(1) func _respondRawRefs(HttpConnection connection, var parts, c_uint flags) as c_int
+
+export func respondRawRefs(HttpConnection connection, array<bytes> parts, c_uint flags=0) as c_int
+    return _respondRawRefs(connection, parts, flags)
+end
+
+export extern "xl6HttpSseComment" @header("xlang_http_wire.h") @no_raise @c_text_view(1) func sendComment(xhttp.HttpBodyStream stream, string comment) as c_int
+export extern "xl6HttpSseEvent" @header("xlang_http_wire.h") @no_raise @c_pack(1,"xhttpsseevent",1,5) @c_pack_field(1,"Flags",1,"value") @c_pack_record(1,"Type","xstrview") @c_span(2,"const char*","size_t") @c_pack_field(1,"Type.Data",2,"span_data") @c_pack_field(1,"Type.Size",2,"span_count") @c_pack_record(1,"Data","xstrview") @c_span(3,"const char*","size_t") @c_pack_field(1,"Data.Data",3,"span_data") @c_pack_field(1,"Data.Size",3,"span_count") @c_pack_record(1,"Id","xstrview") @c_span(4,"const char*","size_t") @c_pack_field(1,"Id.Data",4,"span_data") @c_pack_field(1,"Id.Size",4,"span_count") @c_pack_field(1,"Retry",5,"value") func sendEvent(xhttp.HttpBodyStream stream, c_uint flags, bytes type=b"", bytes data=b"", bytes id=b"", uint64 retry=0) as c_int

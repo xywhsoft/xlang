@@ -22,6 +22,7 @@ from xrt_declaration_probe import declaration_probe, field_name
 PRODUCT = "xhttp-server"
 BINDINGS = BASELINE.parents[3] / "lib/bindings"
 ADAPTERS = ("src/server.xl", "src/static.xl", "native/server.c",
+            "src/wire.xl", "native/wire.c", "include/xlang_http_wire.h", "native/deferred.c",
             "include/xlang_http_service.h", "include/xlang_http_static.h")
 # Abbreviate only the common xrtHttp prefix. An entry without a restriction
 # describes the ordinary mapping, not proof of testing or delivery.
@@ -37,6 +38,13 @@ MAPPED = {
     "ServerAbort": "HttpServer.abort",
     "ServerWaitAsync": "HttpServer.waitAsync",
     "ConnReply": "HttpConnection.reply",
+    "ConnInform": "HttpConnection.inform",
+    "ConnReplyBody": "HttpConnection.replyBody",
+    "ConnRespondRaw": "HttpConnection.respondRaw",
+    "ConnRespondRawBody": "HttpConnection.respondRawBody",
+    "SseSend": "sendEvent",
+    "SseSendEvent": "sendEvent",
+    "SseSendComment": "sendComment",
     "StaticPathConfigInit": "HttpStaticPath.defaults",
     "StaticPathInit": "HttpStaticPath.open",
     "StaticPathMap": "HttpStaticPath.map HttpStaticPath.path",
@@ -64,6 +72,19 @@ MAPPED = {
     "ConnPauseRequestBody": "HttpConnection.pauseRequestBody",
 }
 LIMITED = {
+    "ConnRespondFuture": ("ReplyQueue.submit", "The queue owns the promise and the request job."),
+    "SseReplyCreate": ("ReplyJob.events", "Creates a stream for an accepted job with native defaults."),
+    "ConnRespondRawRef": ("HttpConnection.respondRawRef", "Retains immutable nonempty bytes, with rollback on rejection."),
+    "ConnRespondRawRefs": ("respondRawRefs", "One reference per nonempty array entry, with rollback on rejection."),
+    "ConnRespondRawTake": ("HttpConnection.respondRawTake", "Transfers a Buffer allocation only on acceptance."),
+    "ServerNetwork": ("HttpServer.withNetwork", "Callback-scoped server state and endpoint count."),
+    "ConnLocal": ("HttpConnection.withLocal", "Scoped address with copied IP bytes."),
+    "ConnRemote": ("HttpConnection.withRemote", "Scoped address with copied IP bytes."),
+    "ConnTcp": ("HttpConnection.tcp", "Nullable scoped transport observations."),
+    "ConnWorker": ("HttpConnection.worker", "Scoped worker index and current-thread check."),
+    "ConnError": ("HttpConnection.raiseCause HttpConnectionInfo.raiseCause", "Raises a copy of the error."),
+    "ConnRef": ("HttpConnection.retainInto", "One retained observation per slot."),
+    "ConnDestroy": ("HttpConnectionSlot.close", "Releases the slot reference only."),
     "StaticPathWrite": ("HttpStaticPath.measure HttpStaticPath.writeInto",
                         "Explicit size query. Short capacity raises without returning size."),
     "StaticResponseBuild": ("HttpStaticResponse.measure HttpStaticResponse.build HttpStaticResponse.fieldAt",
@@ -82,14 +103,18 @@ LIMITED = {
     "RouterMethods": ("HttpRouter.methods HttpRouteMethods.at", "Scoped list, copies selected method bytes."),
     "ConnServer": ("HttpConnection.server", "Borrowed HttpServerControl valid during this callback only."),
     "ConnRequest": ("HttpConnection.request", "Nullable scoped request with a subset of request operations."),
-    "ConnResumeRequestBody": ("HttpConnection.resumeRequestBody", "No retained cross-thread connection yet."),
+    "ConnResumeRequestBody": ("HttpConnection.resumeRequestBody", "Worker request callback only. A retained slot is read-only."),
     "ConnRequestBodyPaused": ("HttpConnection.requestBodyPaused", "Only on the callback-scoped connection."),
     "ServerRouterStart": ("HttpServerRouter.start", "One address and native default fallback."),
     "ServerRouterStartTls": ("HttpServerRouter.startTls", "Same restrictions, internal shutdown for TLS callbacks."),
+    **{"Conn" + name: ("HttpConnection." + name.lower() + " HttpConnectionInfo." + name.lower(),
+                       "On the request or the scoped retained observation.")
+       for name in ("State", "Secure", "Endpoint", "Stats")},
     **{"Conn" + name: ("HttpConnection." + name.lower(), "Only on the callback-scoped connection.")
-       for name in ("State", "Secure", "Endpoint", "Stats", "Close", "Abort")},
+       for name in ("Close", "Abort")},
 }
 INTERNAL = {
+    "ServerEventsInit": ("HttpServer.start HttpServer.startTls", "Initializes the service callback table."),
     "ServerRouteEventsInit": ("HttpServerRouter.route HttpServerRouter.routeEvents", "Initializes the event table."),
     "ServerTlsConfigInit": ("HttpServer.startTls HttpServerRouter.startTls", "Initializes the TLS snapshot."),
     "ConnRespond": ("HttpConnection.reply", "Headers overload builds its own reply. No public HttpReply argument."),
@@ -149,6 +174,7 @@ def language_functions(functions, sources):
     for owner, body in re.findall(r'^export (?:extern "[^"]+" )?class (\w+)[^\n]*\n(.*?)^end$', xl, re.M | re.S):
         for name in re.findall(r'^\s*(?:static )?extern [^\n]*? (?:get|func) (\w+)\(', body, re.M):
             members.add(owner + "." + name)
+    members.update(re.findall(r'^export (?:extern "[^"]+" [^\n]*?)?func (\w+)\(', xl, re.M))
     refs = set()
     for path, source in sources.items():
         if path.endswith(".xl"):
@@ -291,6 +317,8 @@ def run(xrt, sdk, packages, out):
     delta = (constants.keys() - data["enumerators"].keys()) ^ (policies | flags)
     if delta:
         raise ValueError(f"unmatched or missing public XHTTP constants: {sorted(delta)}")
+    if "XHTTP_SERVER_RAW_KEEP_ALIVE" not in constants:
+        raise ValueError("missing raw response keep-alive flag")
     for key, entries in data["enumerators"].items():
         if entries[0]["owner"] in ("xhttpserverstate", "xhttpserverroutererror", "xhttpservererror",
                                     "xhttpconnstate", "xhttproutestatus", "xhttprouterstatus", "xhttpstaticpathflag",

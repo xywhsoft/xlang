@@ -1,0 +1,52 @@
+// xl run lib/bindings/xhttp-server/examples/send_response_parts.xl
+// 按顺序提交完整的 HTTP/1 响应。预期输出 200 hello。
+import "xhttp-server" as server
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto service = server.HttpServer.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(),
+            func(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
+                assert request.method() == "GET" and request.target() == b"/hello"
+                // 原始响应需要自行写出状态行、完整响应头和正确的正文长度。
+                array<bytes> wire = [
+                    b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\n",
+                    b"Content-Length: 5\r\nConnection: close\r\n\r\n",
+                    b"hello"
+                ]
+                assert server.respondRawRefs(connection, wire) == server.XNET_RESULT_OK
+                // 发送队列保留了这三段字节，替换数组元素不会改动正在发送的内容。
+                wire[2] = b"later"
+            end)
+        try
+            auto client = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
+            try
+                assert client.send(b"GET /hello HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n") == NetStatus.ok
+                auto wire = Buffer()
+                while not string.contains(wire.text(), "\r\n\r\nhello")
+                    auto part = client.recv(128, 5000)
+                    assert part.length > 0 and wire.append(part)
+                end
+                assert string.startsWith(wire.text(), "HTTP/1.1 200 OK\r\n")
+                println("200 hello")
+            finally
+                client.close()
+            end
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(5000) == server.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

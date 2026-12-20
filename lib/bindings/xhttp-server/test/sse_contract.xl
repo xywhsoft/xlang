@@ -1,0 +1,33 @@
+import xhttp
+import "xhttp-server" as server
+
+func main(...) as int
+    auto config = xhttp.HttpBodyStream.defaults()
+    config.MaxChunks = c_size(1)
+    auto body, producer = xhttp.openBodyStream(config)
+    auto reader = body.open()
+    auto chunk = xhttp.HttpBodyChunk.allocate()
+    try
+        auto flags = xhttp.XHTTP_SSE_EVENT_TYPE | xhttp.XHTTP_SSE_EVENT_DATA | xhttp.XHTTP_SSE_EVENT_ID | xhttp.XHTTP_SSE_EVENT_RETRY
+        auto expected = xhttp.Sse.buildEvent(flags, b"update", b"one\ntwo", b"5", uint64(1200))
+        assert server.sendComment(producer, "ready") == xhttp.XHTTP_BODY_STREAM_OK
+        assert server.sendEvent(producer, flags, b"update", b"one\ntwo", b"5", uint64(1200)) == xhttp.XHTTP_BODY_STREAM_AGAIN
+        assert reader.nextInto(c_size(512), chunk) == xhttp.XHTTP_BODY_DATA
+        assert (chunk.copy() ?? b"") == xhttp.Sse.buildComment(b"ready")
+        chunk.release()
+        assert server.sendEvent(producer, flags, b"update", b"one\ntwo", b"5", uint64(1200)) == xhttp.XHTTP_BODY_STREAM_OK
+        assert reader.nextInto(c_size(512), chunk) == xhttp.XHTTP_BODY_DATA
+        assert (chunk.copy() ?? b"") == expected
+        chunk.release()
+        producer.finish()
+        assert reader.nextInto(c_size(512), chunk) == xhttp.XHTTP_BODY_EOF
+        assert server.sendComment(producer, "late") == xhttp.XHTTP_BODY_STREAM_CLOSED
+    finally
+        chunk.close()
+        reader.close()
+        producer.close()
+        body.close()
+    end
+    println("xhttp-server SSE comment, multiline event, queue limit and retry passed")
+    return 0
+end

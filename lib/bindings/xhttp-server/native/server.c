@@ -5,6 +5,7 @@
 #include "xhttp_service_tls_role.h"
 #include <__xl_runtime/xl_foreign_error.h>
 #include <xl_foreign_net.h>
+#include <__xl_runtime/xl6_foreign_resource.h>
 
 typedef struct ServiceCallbacks {
     XL6HttpServiceHandlers Handlers;
@@ -73,6 +74,7 @@ static void request(xhttpserver* server, xhttpconn* connection, const xhttpserve
     if (xl6ErrorScopeBegin(&scope)) {
         callbacks->Handlers.Request(server, connection, value, callbacks->Handlers.Data);
         xl6_error_result result = xl6ErrorScopeEnd(&scope);
+        xl6ForeignNetDeferViewsV1(xrtHttpConnWorker(connection));
         if (result.ok) return;
         xrtErrorFree(result.error);
     }
@@ -88,6 +90,7 @@ static void routedRequest(xhttpserver* server, xhttpconn* connection, const xhtt
     if (xl6ErrorScopeBegin(&scope)) {
         route->Handler(server, connection, value, &captures, route->Data);
         xl6_error_result result = xl6ErrorScopeEnd(&scope);
+        xl6ForeignNetDeferViewsV1(xrtHttpConnWorker(connection));
         if (result.ok) return;
         xrtErrorFree(result.error);
     }
@@ -103,6 +106,7 @@ static xhttpserverbodypolicy routedHeaders(xhttpserver* server, xhttpconn* conne
     if (xl6ErrorScopeBegin(&scope)) {
         uint32 policy = route->Headers(server, connection, request, &captures, route->Request.Data);
         xl6_error_result result = xl6ErrorScopeEnd(&scope);
+        xl6ForeignNetDeferViewsV1(xrtHttpConnWorker(connection));
         if (result.ok) return (xhttpserverbodypolicy)policy;
         xrtErrorFree(result.error);
     }
@@ -119,6 +123,7 @@ static bool routedBody(xhttpserver* server, xhttpconn* connection, const xhttpse
     if (xl6ErrorScopeBegin(&scope)) {
         bool accepted = route->Body(server, connection, request, &captures, &bytes, route->Request.Data);
         xl6_error_result result = xl6ErrorScopeEnd(&scope);
+        xl6ForeignNetDeferViewsV1(xrtHttpConnWorker(connection));
         if (result.ok) return accepted;
         xrtErrorFree(result.error);
     }
@@ -292,6 +297,7 @@ static int startRouter(xhttpserverrouter* router, xvalue* engine, xvalue* addres
     *output = NULL;
     xvalue* handle = xrtValueObjectGet(engine, XRT_STR_LITERAL("handle"));
     ServiceStart start = {.Router = router, .Tls = tls};
+    xrtHttpServerEventsInit(&start.Events);
     if (!handle || !configureService(&start.Config, address, config)) return -1;
     if (tlsOwner) {
         start.Events.Data = xrtValueRetain(tlsOwner);
@@ -363,7 +369,10 @@ static int startService(xvalue* engine, xvalue* address, const XL6HttpServiceCon
             return -1;
         }
     }
-    start.Events = (xhttpserverevents){.Request = request, .Shutdown = shutdownService, .Data = callbacks};
+    xrtHttpServerEventsInit(&start.Events);
+    start.Events.Request = request;
+    start.Events.Shutdown = shutdownService;
+    start.Events.Data = callbacks;
     bool started = xl6ForeignNetClientVisitV1(engineHandle, NULL, startOnEngine, &start);
     if (!start.Native) {
         releaseCallbacks(callbacks);

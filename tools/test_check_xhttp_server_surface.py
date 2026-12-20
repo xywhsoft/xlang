@@ -10,17 +10,28 @@ from inventory_xrt_extlibs import inventory
 class ServiceSurfaceTests(unittest.TestCase):
     def setUp(self):
         self.sources = {name: (BINDINGS / PRODUCT / name).read_text(encoding="utf-8") for name in ADAPTERS}
-        self.names = dict.fromkeys("xrtHttp" + key for key in [*MAPPED, *LIMITED, *INTERNAL, "ConnInform"])
+        self.names = dict.fromkeys("xrtHttp" + key for key in [*MAPPED, *LIMITED, *INTERNAL, "UnreviewedHandler"])
 
     def test_internal_and_partial(self):
-        self.sources["native/server.c"] += '\n// xrtHttpConnInform()\n/* xrtHttpConnInform */\n"xrtHttpConnInform"'
+        self.sources["native/server.c"] += '\n// xrtHttpUnreviewedHandler()\n/* xrtHttpUnreviewedHandler */\n"xrtHttpUnreviewedHandler"'
         rows = language_functions(self.names, self.sources)
-        self.assertEqual(rows["xrtHttpConnInform"]["status"], "unmapped")
+        self.assertEqual(rows["xrtHttpUnreviewedHandler"]["status"], "unmapped")
         self.assertEqual(rows["xrtHttpConnRespond"]["status"], "internal")
         self.assertEqual(rows["xrtHttpServerRouterStartTls"]["status"], "limited")
         self.assertEqual(rows["xrtHttpServerRef"]["members"], ["HttpServer.retain"])
         self.assertEqual(rows["xrtHttpServerRouteEvents"]["status"], "mapped")
         self.assertEqual(rows["xrtHttpConnResumeRequestBody"]["status"], "limited")
+
+    def test_wire_and_sse_surface(self):
+        rows = language_functions(self.names, self.sources)
+        self.assertEqual(rows["xrtHttpConnInform"]["members"], ["HttpConnection.inform"])
+        self.assertEqual(rows["xrtHttpConnRespondRawRefs"]["members"], ["respondRawRefs"])
+        self.assertEqual(rows["xrtHttpConnRespondFuture"]["members"], ["ReplyQueue.submit"])
+        self.assertEqual(rows["xrtHttpSseSendEvent"]["members"], ["sendEvent"])
+        self.sources["src/wire.xl"] = self.sources["src/wire.xl"].replace(
+            "export func respondRawRefs(", "func respondRawRefs(")
+        with self.assertRaisesRegex(ValueError, "respondRawRefs"):
+            language_functions(self.names, self.sources)
 
     def test_route_surface(self):
         rows = language_functions(self.names, self.sources)
@@ -54,8 +65,8 @@ class ServiceSurfaceTests(unittest.TestCase):
                 constant_probe(bad)
 
     def test_unreviewed_reference(self):
-        self.sources["native/server.c"] += "\nxrtHttpConnInform(connection, reply);"
-        with self.assertRaisesRegex(ValueError, "xrtHttpConnInform"):
+        self.sources["native/server.c"] += "\nxrtHttpUnreviewedHandler(connection, reply);"
+        with self.assertRaisesRegex(ValueError, "xrtHttpUnreviewedHandler"):
             language_functions(self.names, self.sources)
 
     def test_missing_method(self):

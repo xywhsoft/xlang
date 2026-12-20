@@ -176,6 +176,7 @@ export extern "xhttpserver*" class HttpServer @header("xlang_http_service.h") @l
     extern "xrtHttpServerSecure" @no_raise @c_const(0) get secure() as bool
     extern "xrtHttpServerEndpointCount" @no_raise @c_const(0) get endpointCount() as c_size
     extern "xrtHttpServerListenerCount" @no_raise @c_const(0) get listenerCount() as c_size
+    extern "xl6HttpVisitNetwork" @header("xlang_http_wire.h") @no_raise @c_sync_callback(0,-1,0,"last","xlang_http_wire.h") func withNetwork(func(HttpNetwork) as bool visit) as bool
     extern "xl6HttpServiceLocalPort" @no_raise @c_const(0) @c_output(2,0) func localPort(c_size endpoint=0) as c_ushort
     extern "xl6HttpServiceStats" @no_raise @c_const(0) @c_output(1,0) func stats() as HttpServerStats
     extern "xrtHttpServerDrain" @no_raise func drain() as bool
@@ -193,6 +194,18 @@ end
 
 export extern "xhttpconn*" class HttpConnection @header("xlang_http_service.h") @lifetime("callback")
     native point handle
+    extern "xl6HttpConnectionCapture" @header("xlang_http_wire.h") @no_raise func retainInto(HttpConnectionSlot slot) as bool
+    extern "xl6HttpWorker" @header("xlang_http_wire.h") @no_raise @c_const(0) @c_result("scope_view",0) func worker() as HttpServerWorker
+    extern "xl6HttpTcp" @header("xlang_http_wire.h") @no_raise @c_result("scope_view",0) func tcp() as HttpServerTransport?
+    extern "xl6HttpVisitLocal" @header("xlang_http_wire.h") @no_raise @c_const(0) @c_sync_callback(0,-1,0,"last","xlang_http_wire.h") func withLocal(func(HttpEndpoint) as bool visit) as bool
+    extern "xl6HttpVisitRemote" @header("xlang_http_wire.h") @no_raise @c_const(0) @c_sync_callback(0,-1,0,"last","xlang_http_wire.h") func withRemote(func(HttpEndpoint) as bool visit) as bool
+    extern "xl6HttpRaiseConnectionError" @header("xlang_http_wire.h") @no_raise @c_const(0) @c_result("bool_status") func raiseCause()
+    extern "xl6HttpInform" @header("xlang_http_wire.h") @no_raise func inform(xhttp.HttpReply reply) as c_int
+    extern "xl6HttpReplyBody" @header("xlang_http_wire.h") @no_raise @c_text_view(1) func replyBody(c_ushort status, string contentType, xhttp.HttpBody body) as c_int
+    extern "xl6HttpRawCopy" @header("xlang_http_wire.h") @no_raise @c_bytes_view(0) func respondRaw(bytes wire, c_uint flags=0) as c_int
+    extern "xl6HttpRawRef" @header("xlang_http_wire.h") @no_raise func respondRawRef(bytes wire, c_uint flags=0) as c_int
+    extern "xl6HttpRawTake" @header("xlang_http_wire.h") @no_raise func respondRawTake(Buffer wire, c_uint flags=0) as c_int
+    extern "xl6HttpRawBody" @header("xlang_http_wire.h") @no_raise func respondRawBody(xhttp.HttpBody wire, c_uint flags=0) as c_int
     extern "xl6HttpServiceConnectionState" @no_raise @c_const(0) get state() as c_uint
     extern "xrtHttpConnServer" @no_raise @c_const(0) @c_result("scope_view",0) func server() as HttpServerControl
     extern "xrtHttpConnRequest" @no_raise @c_const(0) @c_result("scope_view",0) func request() as HttpRequestView?

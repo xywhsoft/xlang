@@ -84,8 +84,25 @@ xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
 3. 完整请求到达时，`finish` 可以读 `request.bodyBytes` 并发送响应。流式和丢弃模式不会额外保存整份正文。回调里的 `connection.server()`、`connection.request()`、路径参数和正文片段都只在本次回调内有效。保存引用不能延长有效期。
 4. 可用 `release` 回调回收路由共享的应用状态。注册成功后，路由表最后一次释放时调用一次。注册失败由调用方处理，不触发 `release`。同一路由可以同时处理多个请求，应用应将每次上传的状态分开。
 
-当前连接只在回调内借用。多端点监听、无路由的流式事件、跨线程持有连接、`HttpReply` 提交、Upgrade、服务端 Future 响应和中间件仍待接入。
+## 观察连接与发送响应
+
+`connection.withLocal` 和 `withRemote` 提供地址族、端口、作用域和 IP 字节。`connection.worker()`、`tcp()` 和 `service.withNetwork` 只提供当前作用域内的观察视图。需要稍后查看连接时，先在调用线程创建 `HttpConnectionSlot.open()`，在请求中调用 `connection.retainInto(slot)`。槽只接受一次移交。稍后通过 `slot.withConnection` 查看状态、端点、统计和错误，最后关闭槽。观察引用没有回复权，也不会延长请求回调参数的有效期。
+
+[分段响应](examples/send_response_parts.xl) 用三段字节发出一条完整的 HTTP/1 响应。原始响应需要应用自行处理状态行、报头、消息长度和连接关闭语义。建议日常请求直接用 `reply`。以下操作都需要检查返回的网络状态。
+
+- `respondRaw` 复制整段字节。`respondRawRef` 保留非空的不可变字节。`server.respondRawRefs` 接收非空数组，略过空段，最多八个描述符使用栈空间。发送失败时撤销已保留的全部引用。
+- `respondRawTake` 仅在成功时移交 `Buffer` 的存储。所有别名同时看到已清空的缓冲区，可再次写入。失败时原字节和容量不变。
+- `respondRawBody` 的 `HttpBody` 包含完整报文。`replyBody` 只需要正文，状态码和内容类型另传。`inform` 接收临时的 `HttpReply`，例如先发 103，再发送最终响应。这些对象在创建线程用 `finally` 关闭。Worker 在本次分发返回后处理延迟释放，停止时还会检查剩余的清理工作。
+- [连接契约](test/wire_contract.xl) 覆盖作用域失效、重复捕获、保留引用、发送失败回滚和两阶段响应。多端点监听、直接提交最终 `HttpReply`、升级和中间件仍待接入。
 
 ## 用 Future 延后提交响应
 
 [队列范例](../../../examples/network/async.xl) 在回调内调用 ReplyQueue.submit。成功后由 XRT 把唯一的响应权交给 Future，不能再同步回复。排队容量为 1 到 4096，单项文本上限 256 KiB，提交失败时由调用方选择过载响应。队列只复制文本，禁止保留借用连接。消费者取出 ReplyJob 后检查 cancelled，调用 reply 或 events 一次，并在 finally 关闭。events 返回独立生产端，使用 sendEvent、finish 和 close。客户端断开和请求超时走 XRT 的取消路径。关闭未提交的任务或队列会取消剩余承诺。关停顺序为停止接入、等待或中止请求、释放路由、关闭队列、关闭引擎。
+
+## 发送服务端事件
+
+[本机 SSE 范例](examples/send_server_events.xl) 将连接的回复权交给 `ReplyQueue`。主线程从任务取得生产端，发送一条心跳注释和一条带类型、编号、数据及重连间隔的事件。预期输出 `update 17 ready`。
+
+`sendComment(stream, text)` 写入注释。`sendEvent(stream, text)` 只发送数据。带标志的重载使用 `xhttp.XHTTP_SSE_EVENT_*` 位掩码选择字段，重连间隔以毫秒为单位。队列满时会返回 `xhttp.XHTTP_BODY_STREAM_AGAIN`，待消费端释放空间后重试。结束生产时先 `finish()` 再 `close()`。[离线测试](test/sse_contract.xl) 验证换行、背压和关闭结果。
+
+[性能用例](bench/sse_workload.xl) 通过 `tools/check_xhttp_server_bench.py --workload sse` 在同一独立程序中交替测量手写 C 和 xlang。测量区间只包括发送循环，编码结果在计时后逐块核对。

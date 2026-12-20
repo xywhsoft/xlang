@@ -75,6 +75,8 @@ def main():
         verify(args.xl.resolve(), args.out.resolve(), args.source, args.timeout,
                source_root=BINDINGS / "xhttp-server", peers=("xhttp", "xhttp-server"),
                contracts={
+                   "wire_contract": "xhttp-server connection views, raw response transfers and informational replies passed",
+                   "sse_contract": "xhttp-server SSE comment, multiline event, queue limit and retry passed",
                    "static_contract": "xhttp-server static path, conditions, ranges and response fields passed",
                    "static_failures": "xhttp-server static path rollback, short buffers and visitor errors passed",
                    "route_index_contract": "xhttp-server route templates, index, method selection and scoped reads passed",
@@ -89,7 +91,8 @@ def main():
                    "service_tls_contract": "xhttp-server direct and routed HTTPS trust, selector lifetime and resumption passed",
                    "service_tls_failures":
                    "xhttp-server direct and routed HTTPS ALPN rejection, allocation rollback and handshake timeout passed",
-               }, examples={"static_path": "icons/blue sky.svg", "static_buffer": "app.js",
+               }, examples={"send_response_parts": "200 hello", "send_server_events": "update 17 ready",
+                            "static_path": "icons/blue sky.svg", "static_buffer": "app.js",
                             "static_range": "206 2 4 3", "static_response": "bytes 2-4/10",
                             "route_pattern": "lee a%2Fb/c", "route_index": "GET /books/latest 11",
                             "route_methods": "GET\nHEAD\nPOST",

@@ -1,0 +1,196 @@
+import xhttp
+import "xhttp-server" as server
+
+class State
+    server.HttpConnectionSlot slot = server.HttpConnectionSlot.open()
+    server.HttpEndpoint? expired = null
+    server.HttpNetwork? network = null
+    server.HttpConnectionInfo? info = null
+end
+
+func checkAddress(server.HttpConnection connection, State state)
+    connection.raiseCause()
+    auto worker = connection.worker()
+    assert worker.current and worker.index == 0
+    auto stream = connection.tcp()
+    if stream == null then throw RuntimeError "no transport" end
+    auto available = stream.available
+    assert connection.withLocal(func(server.HttpEndpoint endpoint) as bool
+        assert endpoint.family == 4 and endpoint.port != 0 and endpoint.scope == 0
+        return (endpoint.ip() ?? b"") == b"\x7f\x00\x00\x01"
+    end)
+    assert connection.withRemote(func(server.HttpEndpoint endpoint) as bool
+        state.expired = endpoint
+        return endpoint.port != 0 and (endpoint.ip() ?? b"") == b"\x7f\x00\x00\x01"
+    end)
+    auto endpoint = state.expired
+    bool refused = false
+    if endpoint != null then
+        try
+            auto invalid = endpoint.port
+        catch Error
+            refused = true
+        end
+    end
+    assert refused
+    assert connection.retainInto(state.slot)
+    assert not connection.retainInto(state.slot)
+end
+
+func finalResponse(server.HttpConnection connection, bytes target)
+    bytes head = b"HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 5\r\n\r\n"
+    bytes wire = head + b"hello"
+    if target == b"/copy" then
+        assert connection.respondRaw(wire) == server.XNET_RESULT_OK
+    elseif target == b"/retain" then
+        bool rejected = false
+        try
+            connection.respondRawRef(wire, c_uint(32))
+        catch Error
+            rejected = true
+        end
+        assert rejected
+        assert connection.respondRawRef(wire) == server.XNET_RESULT_OK
+        wire = b"after"
+    elseif target == b"/parts" then
+        array<bytes> parts = [head, b"", b"h", b"e", b"l", b"", b"l", b"o", b""]
+        bool rejected = false
+        try
+            server.respondRawRefs(connection, parts, c_uint(32))
+        catch Error
+            rejected = true
+        end
+        assert rejected
+        assert server.respondRawRefs(connection, parts) == server.XNET_RESULT_OK
+        parts[0] = b"after"
+    elseif target == b"/move" then
+        auto response = Buffer(wire)
+        auto alias = response
+        auto capacity = response.capacity()
+        bool rejected = false
+        try
+            connection.respondRawTake(response, c_uint(32))
+        catch Error
+            rejected = true
+        end
+        assert rejected and alias.toBytes() == wire and alias.capacity() == capacity
+        assert connection.respondRawTake(response) == server.XNET_RESULT_OK
+        assert alias.length == 0 and alias.capacity() == 0
+        assert alias.append(b"after")
+    elseif target == b"/body" then
+        auto body = xhttp.HttpBody.copy(wire)
+        try
+            assert connection.respondRawBody(body) == server.XNET_RESULT_OK
+        finally
+            body.close()
+        end
+    else
+        assert target == b"/inform"
+        auto notice = xhttp.HttpReply.open(103)
+        try
+            assert connection.inform(notice) == server.XNET_RESULT_OK
+        finally
+            notice.close()
+        end
+        auto content = xhttp.HttpBody.copy(b"hello")
+        try
+            assert connection.replyBody(200, "text/plain", content) == server.XNET_RESULT_OK
+        finally
+            content.close()
+        end
+    end
+end
+
+func exchange(NetEngine engine, int port, bytes target)
+    auto client = TcpStream(engine, NetAddress.loopback(4, port))
+    try
+        assert client.send(b"GET " + target + b" HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n") == NetStatus.ok
+        auto wire = Buffer()
+        while not string.contains(wire.text(), "\r\n\r\nhello")
+            auto part = client.recv(256, 10000)
+            assert part.length > 0 and wire.append(part)
+        end
+        if target == b"/inform" then
+            assert string.startsWith(wire.text(), "HTTP/1.1 103 ")
+            assert string.contains(wire.text(), "\r\n\r\nHTTP/1.1 200 ")
+        else
+            assert wire.toBytes() == b"HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 5\r\n\r\nhello"
+        end
+    finally
+        client.close()
+    end
+end
+
+func exercise(NetEngine engine, State state)
+    auto service = server.HttpServer.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(),
+        func(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
+            auto target = request.target()
+            if target == b"/copy" then checkAddress(connection, state) end
+            finalResponse(connection, target)
+        end)
+    try
+        assert service.withNetwork(func(server.HttpNetwork network) as bool
+            state.network = network
+            return network.endpointCount == c_size(1)
+        end)
+        bool refused = false
+        auto network = state.network
+        if network != null then
+            try
+                auto invalid = network.state
+            catch Error
+                refused = true
+            end
+        end
+        assert refused
+        int port = int(service.localPort())
+        for target in [b"/copy", b"/retain", b"/parts", b"/move", b"/body", b"/inform"]
+            exchange(engine, port, target)
+        end
+    finally
+        assert service.drain()
+        auto stopped = service.waitAsync()
+        try
+            assert stopped.waitFor(10000) == server.XWAIT_OK
+            stopped.raiseCause()
+        finally
+            stopped.close()
+            service.close()
+        end
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    auto state = State()
+    try
+        auto slot = state.slot
+        assert not slot.withConnection(func(server.HttpConnectionInfo info) as bool
+            throw RuntimeError "empty slot"
+        end)
+        exercise(engine, state)
+        assert slot.withConnection(func(server.HttpConnectionInfo info) as bool
+            state.info = info
+            info.raiseCause()
+            auto stats = info.stats()
+            return info.state == server.XHTTP_CONN_CLOSED and not info.secure and info.endpoint == 0
+        end)
+        bool refused = false
+        auto old = state.info
+        if old != null then
+            try
+                auto invalid = old.state
+            catch Error
+                refused = true
+            end
+        end
+        assert refused
+    finally
+        state.slot.close()
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xhttp-server connection views, raw response transfers and informational replies passed")
+    return 0
+end
