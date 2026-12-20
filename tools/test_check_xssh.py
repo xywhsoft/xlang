@@ -70,11 +70,11 @@ class WireMapping(unittest.TestCase):
                                             ssh.hostkey(functions) | ssh.known_hosts(functions) |
                                             ssh.kex_method(functions) | ssh.kex_session(functions) | ssh.kex_exchange(functions) |
                                             ssh.auth_wire(functions) | ssh.auth_session(functions) | ssh.forward_wire(functions) |
-                                            ssh.connection_session(functions) | ssh.session_core(functions) | ssh.transport_tcp(functions) | ssh.session_tcp(functions) | ssh.session_reader(functions) | ssh.identity(functions)))
-        self.assertEqual(len(mapping), 511)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 800)
+                                            ssh.connection_session(functions) | ssh.session_core(functions) | ssh.transport_tcp(functions) | ssh.session_tcp(functions) | ssh.session_reader(functions) | ssh.identity(functions) | ssh.client_core(functions)))
+        self.assertEqual(len(mapping), 521)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 811)
         self.assertEqual(sum(row["direct"] for row in mapping.values()), 38)
-        self.assertEqual(len(constants), 396)
+        self.assertEqual(len(constants), 410)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
 
     def test_io_stream_width(self):
@@ -253,6 +253,111 @@ class WireMapping(unittest.TestCase):
 
     def test_exchange_range(self):
         self.reject("include/xlang_xssh_kex_exchange.h", "direction, input, size, NULL", "direction, input, 0, NULL")
+
+    def test_client_core_password(self):
+        self.reject("src/session_tcp.xl", "clientPassword(Buffer password", "clientPassword(string password")
+
+    def test_client_core_key(self):
+        self.reject("src/session_tcp.xl", "clientEd25519(Buffer input", "clientEd25519(bytes input")
+
+    def test_client_core_output(self):
+        self.reject("src/session_tcp.xl", "c_size OutputLimit", "c_uint OutputLimit")
+
+    def test_client_core_version(self):
+        self.reject("src/session_tcp.xl", "XSSH_CLIENT_VERSION_DEFAULT = \"SSH-2.0-xssh\"", "XSSH_CLIENT_VERSION_DEFAULT = \"\"")
+
+    def test_client_core_methods(self):
+        self.reject("src/session_tcp.xl", "func clientMethods(Buffer output) as (c_int, c_size, bool)", "func clientMethods(Buffer output) as (c_int, c_size)")
+
+    def test_client_core_config(self):
+        self.reject("native/session_tcp.c", "config->ProbeNone = value.ProbeNone", "config->ProbeNone = true")
+
+    def test_client_core_defer(self):
+        self.reject("native/session_tcp.c", "return XSSH_CLIENT_HOST_DEFER;", "return XSSH_CLIENT_HOST_ACCEPT;")
+
+    def test_client_core_role(self):
+        self.reject("native/session_tcp.c", "self->value.Session.Role != XSSH_ROLE_CLIENT", "false")
+
+    def test_client_core_storage(self):
+        self.reject("native/session_tcp.c", "user.Size > SIZE_MAX - sizeof(XL6SshClientCore) - version.Size", "false")
+
+    def test_client_core_version_copy(self):
+        self.reject("native/session_tcp.c", "memcpy(storage, version.Data, version.Size)", "(void)storage")
+
+    def test_client_core_username(self):
+        self.reject("native/session_tcp.c", "settings.User = (xstrview){storage + version.Size, user.Size}", "settings.User = user")
+
+    def test_client_core_held(self):
+        self.reject("native/session_tcp.c", "settings.HostKey = deferClientHost;", "settings.HostKey = NULL;")
+
+    def test_client_core_reader(self):
+        self.reject("native/session_tcp.c", "!self->reading && !xl6SshSessionReaderInit(self)", "false")
+
+    def test_client_core_destructor(self):
+        self.reject("native/session_tcp.c", "xrtSshClientCoreClear(&self->client->core);", "(void)self;")
+
+    def test_client_core_clear(self):
+        self.reject("native/session_tcp.c", "if (self->client) return false;", "(void)self;")
+
+    def test_client_core_observe(self):
+        self.reject("native/session_tcp.c", "xrtSshClientCoreObserve(&client->core, &self->value, &packet)", "0")
+
+    def test_client_core_snapshot(self):
+        self.reject("native/session_tcp.c", "self->client->observed = false;", "self->client->observed = true;")
+
+    def test_client_core_offset(self):
+        self.reject("native/session_tcp.c", "xl6SshMessageRange(base, failure.Methods.Data, failure.Methods.Size)", "(XL6SshRange){0}")
+
+    def test_client_core_bounds(self):
+        self.reject("native/session_tcp.c", "&client->failure.Methods, &methods", "NULL, &methods")
+
+    def test_client_core_partial(self):
+        self.reject("native/session_tcp.c", "session->Auth.Failure.PartialSuccess = client->failure.PartialSuccess", "session->Auth.Failure.PartialSuccess = true")
+
+    def test_client_core_reset(self):
+        self.reject("native/session_tcp.c", "session->Auth.Failure = (xsshauthfailure){0};", "(void)session;")
+
+    def test_client_core_observe_once(self):
+        self.reject("native/session_tcp.c", "if (client->observed) return XSSH_OK;", "(void)client;")
+
+    def test_client_core_commit(self):
+        self.reject("native/session_tcp.c", "int status = xl6SshClientCoreObserve(self);", "int status = 0;")
+
+    def test_client_core_capacity(self):
+        self.reject("native/session_tcp.c", "methods.Size > capacity", "false")
+
+    def test_client_core_copy(self):
+        self.reject("native/session_tcp.c", "memcpy(output, methods.Data, methods.Size)", "(void)output")
+
+    def test_client_core_gate(self):
+        self.reject("native/session_tcp.c", "!client->awaiting ||", "")
+
+    def test_client_core_auth(self):
+        self.reject("native/session_tcp.c", "core->Config.Authenticate = NULL;", "(void)core;")
+
+    def test_client_core_secret(self):
+        self.reject("native/session_tcp.c", "core->Config.AuthenticateData = NULL;", "(void)context;")
+
+    def test_client_core_wipe(self):
+        self.reject("native/session_tcp.c", "xrtSecureZero(core->Output, core->OutputCapacity)", "(void)core")
+
+    def test_client_core_payload(self):
+        self.reject("native/session_tcp.c", "tcpSessionWrite(self, next.Data, timer, -1, 0, NULL, &packet)", "0")
+
+    def test_client_core_accept(self):
+        self.reject("native/session_tcp.c", "xrtSshClientCoreHostKeyAccept(&self->client->core", "xrtSshClientCoreHostKeyReject(&self->client->core")
+
+    def test_client_core_reject(self):
+        self.reject("native/session_tcp.c", "xrtSshClientCoreHostKeyReject(&self->client->core", "xrtSshClientCoreHostKeyAccept(&self->client->core")
+
+    def test_client_core_password_scope(self):
+        self.reject("native/session_tcp.c", "xrtSshClientPasswordAuth, &password, kind", "NULL, NULL, kind")
+
+    def test_client_core_identity(self):
+        self.reject("native/session_tcp.c", "xl6SshIdentityFields(input, length, view, &identity)", "true")
+
+    def test_client_core_builder(self):
+        self.reject("native/session_tcp.c", "xrtSshClientEd25519Auth, &identity, kind", "NULL, NULL, kind")
 
     def test_identity_mutable(self):
         self.reject("src/identity.xl", "func readPem(Buffer text", "func readPem(string text")

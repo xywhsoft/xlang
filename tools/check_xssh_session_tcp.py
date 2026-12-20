@@ -2,6 +2,7 @@
 
 import re
 
+from check_xssh_client_core import client_methods, check_client_core
 from check_xssh_session_reader import check_reader, reader_methods
 
 
@@ -95,10 +96,13 @@ def render(table):
     lines, reader, tags = reader_methods(table)
     source[:0] = [f"export const c_uint {name} = {value}" for name, value in tags.items()] + [""]
     source.extend(lines)
+    prefix, methods, client, constants = client_methods(table)
+    source[:0] = prefix
+    source.extend(methods)
     source.extend(['    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()', "end", ""])
     if set(mapping) != set(session_tcp(table["functions"])):
         raise ValueError("review SSH TCP session API")
-    return "\n".join(source), mapping | reader, tags
+    return "\n".join(source), mapping | reader | client, tags | constants
 
 
 def session_tcp_mapping(package, table):
@@ -208,4 +212,5 @@ def session_tcp_mapping(package, table):
     check("ReadCommit", "xrtSshSessionTcpReadCommit(&self->value, timer, &next)", forget, "*decision = next;")
     check("ReadAbort", abort, forget)
     check_reader(check)
+    check_client_core(check)
     return mapping, tags

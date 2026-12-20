@@ -1628,3 +1628,59 @@ cleanup:
     xrtSecureZero(binary, sizeof(binary));
     return ok;
 }
+
+int xsshClientCoreReference(size_t count, int scenario, SshSample* sample)
+{
+    XsshTcpSessionFixture state = {0};
+    xsshsessionreader reader = {0};
+    xsshclientcore core = {0};
+    xsshclientcoreconfig config;
+    xsshclientnext next;
+    int ok = 0;
+    if (!xsshTcpSessionOpen(&state)) return 0;
+    if (!xrtSshSessionReaderInit(&reader, NULL, &state.tcp)) goto cleanup;
+    if (scenario != 1) {
+        if (!xrtSshClientCoreConfigInit(&config)) goto cleanup;
+        config.User = XRT_STR_LITERAL("demo");
+        if (!xrtSshClientCoreInit(&core, &config)) goto cleanup;
+    }
+    if (scenario == 4 && (xrtSshClientCoreNext(&core, &state.tcp, &reader, 0.0, &next) != XSSH_OK ||
+        xrtSshSessionTcpIdentificationWritePrepare(&state.tcp, next.Text) != XSSH_OK)) goto cleanup;
+    SshSample before;
+    xsshSampleHeap(&before);
+    double started = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        if (scenario == 0) {
+            if (!xrtSshClientCoreConfigInit(&config) || config.OutputInitial != 4096) goto cleanup;
+        } else if (scenario == 1) {
+            if (!xrtSshClientCoreConfigInit(&config)) goto cleanup;
+            config.User = XRT_STR_LITERAL("demo");
+            if (!xrtSshClientCoreInit(&core, &config)) goto cleanup;
+            xrtSshClientCoreClear(&core);
+        } else if (scenario == 2) {
+            bool partial;
+            if (xrtSshClientCoreAuthMethods(&core, &partial).Size || partial) goto cleanup;
+        } else if (scenario == 3) {
+            if (xrtSshClientCoreNext(&core, &state.tcp, &reader, 1.0, &next) != XSSH_OK ||
+                next.Kind != XSSH_CLIENT_NEXT_IDENTIFICATION ||
+                xrtSshSessionTcpIdentificationWritePrepare(&state.tcp, next.Text) != XSSH_OK ||
+                xrtSshSessionTcpWriteAbort(&state.tcp) != XSSH_OK) goto cleanup;
+        } else if (scenario == 4) {
+            if (xrtSshClientCoreNext(&core, &state.tcp, &reader, 1.0, &next) != XSSH_OK ||
+                next.Kind != XSSH_CLIENT_NEXT_TRANSACTION) goto cleanup;
+        } else {
+            if (xrtSshClientCoreHostKeyAccept(&core, &state.tcp) != XSSH_ERROR_STATE) goto cleanup;
+        }
+    }
+    double elapsed = xrtTimer() - started;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    ok = 1;
+cleanup:
+    xrtSshClientCoreClear(&core);
+    xrtSshSessionReaderClear(&reader);
+    xsshTcpSessionClose(&state);
+    return ok;
+}

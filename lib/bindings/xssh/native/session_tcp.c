@@ -2,7 +2,15 @@
 #include <xl_foreign_net.h>
 #include <float.h>
 
+typedef struct XL6SshClientCore {
+    xsshclientcore core;
+    XL6SshAuthFailure failure;
+    bool observed;
+    bool awaiting;
+} XL6SshClientCore;
+
 struct XL6SshSessionTcp {
+    XL6SshClientCore* client;
     XL6SshSessionCore bridge;
     xsshsessiontcp value;
     xnetbuf input;
@@ -105,6 +113,7 @@ bool xl6SshSessionReaderClear(XL6SshSessionTcp* self)
     /* The KEX session can borrow the last committed host key. Only full
      * session teardown may release a reader still backing such a key. */
     if (!self->reading || readerBusy(self) || xrtNetBufSize(&self->reader.HostKey)) return false;
+    if (self->client) return false;
     xrtSshSessionReaderClear(&self->reader);
     self->reading = false;
     return true;
@@ -167,6 +176,15 @@ int xl6SshSessionReaderPrepare(XL6SshSessionTcp* self, double timer, XL6SshSessi
         }
         base = front.Data;
     }
+    if (self->client) {
+        self->client->observed = false;
+        if (value.Session.Kind == XSSH_SESSION_PACKET_AUTH &&
+            value.Session.Message.Auth == XSSH_AUTH_SESSION_PACKET_FAILURE) {
+            xsshauthfailure failure = self->value.Session.Auth.Failure;
+            self->client->failure.Methods = xl6SshMessageRange(base, failure.Methods.Data, failure.Methods.Size);
+            self->client->failure.PartialSuccess = failure.PartialSuccess;
+        }
+    }
     packet->Transport = xl6SshOffsets(&value.Transport, base);
     code = xl6SshSessionProject(&self->bridge, base, &value.Session, &packet->Session);
     if (code != XSSH_OK) {
@@ -181,6 +199,10 @@ int xl6SshSessionReaderCommit(XL6SshSessionTcp* self, double timer, uint32* deci
     *decision = XSSH_REKEY_NONE;
     if (!(timer >= 0.0 && timer <= DBL_MAX)) return XSSH_ERROR_ARGUMENT;
     if (!self->reading || self->reader.State != XSSH_SESSION_READER_READY) return XSSH_ERROR_STATE;
+    if (self->client && !self->client->observed) {
+        int status = xl6SshClientCoreObserve(self);
+        if (status != XSSH_OK) return status;
+    }
     /* Only projected metadata is used at commit. The reader cancels the
      * reserved span as part of the call, so clear it while still owned. */
     wipeReaderPlain(self);
@@ -190,6 +212,8 @@ int xl6SshSessionReaderCommit(XL6SshSessionTcp* self, double timer, uint32* deci
     return code;
 }
 
+static void releaseClient(XL6SshSessionTcp* self);
+
 void xl6SshSessionTcpClear(XL6SshSessionTcp* self)
 {
     if (!self->bridge.route.ready) return;
@@ -198,6 +222,7 @@ void xl6SshSessionTcpClear(XL6SshSessionTcp* self)
         xrtSshSessionReaderClear(&self->reader);
         self->reading = false;
     }
+    releaseClient(self);
     self->bridge.route.ready = false;
     xrtSshSessionTcpClear(&self->value);
     xrtSshChannelsClear(&self->bridge.route.channels);
@@ -587,6 +612,202 @@ size_t xl6SshSessionTcpCount(XL6SshSessionTcp* self)
 size_t xl6SshSessionTcpReplyCount(XL6SshSessionTcp* self)
 {
     return xl6SshSessionCoreReplyCount(&self->bridge);
+}
+
+void xl6SshClientCoreConfigInit(bool* ok, XL6SshClientCoreConfig* config)
+{
+    xsshclientcoreconfig value;
+    *config = (XL6SshClientCoreConfig){0};
+    *ok = xrtSshClientCoreConfigInit(&value);
+    if (*ok) {
+        config->AuthGuard = value.AuthGuard;
+        config->OutputInitial = value.OutputInitial;
+        config->OutputLimit = value.OutputLimit;
+        config->ProbeNone = value.ProbeNone;
+    }
+}
+
+static xsshclienthostdecision deferClientHost(xsshclientcore* core, const xsshclienthost* host, void* context)
+{
+    (void)core;
+    (void)host;
+    (void)context;
+    return XSSH_CLIENT_HOST_DEFER;
+}
+
+static void releaseClient(XL6SshSessionTcp* self)
+{
+    if (!self->client) return;
+    xrtSshClientCoreClear(&self->client->core);
+    xrtFree(self->client);
+    self->client = NULL;
+}
+
+int xl6SshClientCoreInit(XL6SshSessionTcp* self, const XL6SshClientCoreConfig* config, xstrview user, xstrview version)
+{
+    if (!self->bridge.route.ready || self->client || self->value.Session.Role != XSSH_ROLE_CLIENT ||
+        readerBusy(self) || self->value.Transport.ReadPending || self->value.Transport.WritePending ||
+        xrtSshSessionTcpAction(&self->value) != XSSH_SESSION_ACTION_WRITE_IDENTIFICATION) return XSSH_ERROR_STATE;
+    xsshclientcoreconfig settings;
+    if (!xrtSshClientCoreConfigInit(&settings)) return XSSH_ERROR_STATE;
+    if (config) {
+        settings.AuthGuard = config->AuthGuard;
+        settings.OutputInitial = config->OutputInitial;
+        settings.OutputLimit = config->OutputLimit;
+        settings.ProbeNone = config->ProbeNone;
+    }
+    if (!user.Size || !version.Size || version.Size > XSSH_IDENTIFICATION_MAX ||
+        !settings.OutputInitial || settings.OutputInitial > settings.OutputLimit) return XSSH_ERROR_ARGUMENT;
+    if (user.Size > SIZE_MAX - sizeof(XL6SshClientCore) - version.Size) return XSSH_ERROR_OVERFLOW;
+    XL6SshClientCore* client = xrtCalloc(1, sizeof(*client) + version.Size + user.Size);
+    if (!client) return XSSH_ERROR_SPACE;
+    /* The core borrows these two views until clear. Keep them in one stable
+     * allocation even when the language inputs were temporaries. */
+    char* storage = (char*)(client + 1);
+    memcpy(storage, version.Data, version.Size);
+    memcpy(storage + version.Size, user.Data, user.Size);
+    settings.Version = (xstrview){storage, version.Size};
+    settings.User = (xstrview){storage + version.Size, user.Size};
+    settings.HostKey = deferClientHost;
+    if (!xrtSshClientCoreInit(&client->core, &settings)) {
+        xrtFree(client);
+        return XSSH_ERROR_ARGUMENT;
+    }
+    if (!self->reading && !xl6SshSessionReaderInit(self)) {
+        xrtSshClientCoreClear(&client->core);
+        xrtFree(client);
+        return XSSH_ERROR_STATE;
+    }
+    self->client = client;
+    return XSSH_OK;
+}
+
+int xl6SshClientCoreDefault(XL6SshSessionTcp* self, xstrview user)
+{
+    return xl6SshClientCoreInit(self, NULL, user, XRT_STR_LITERAL(XSSH_CLIENT_VERSION_DEFAULT));
+}
+
+bool xl6SshClientCoreClear(XL6SshSessionTcp* self)
+{
+    if (!self->client || readerBusy(self) || self->value.Transport.ReadPending ||
+        self->value.Transport.WritePending) return false;
+    releaseClient(self);
+    return true;
+}
+
+int xl6SshClientCoreObserve(XL6SshSessionTcp* self)
+{
+    XL6SshClientCore* client = self->client;
+    if (!client || self->reader.State != XSSH_SESSION_READER_READY) return XSSH_ERROR_STATE;
+    if (client->observed) return XSSH_OK;
+    xsshsessiontcppacket packet = {0};
+    xsshsessioncore* session = &self->value.Session;
+    packet.Session.Kind = session->ReadPending;
+    if (packet.Session.Kind == XSSH_SESSION_PACKET_AUTH) {
+        packet.Session.Message.Auth = session->Auth.ReadPending;
+        if (packet.Session.Message.Auth == XSSH_AUTH_SESSION_PACKET_FAILURE) {
+            /* The language projection discarded the borrow. Rebuild only
+             * while the reader still pins this exact packet. */
+            const void* base = self->reader.PlainSpan.Data;
+            size_t length = self->reader.Need.PlainSize;
+            if (!length) {
+                xnetspan front;
+                length = self->value.Transport.ReadSize;
+                if (!xrtNetBufFront(&self->input, &front) || front.Size < length) return XSSH_ERROR_STATE;
+                base = front.Data;
+            }
+            xbytesview methods;
+            if (!xl6SshMessagePayload(base, length, &client->failure.Methods, &methods)) return XSSH_ERROR_STATE;
+            session->Auth.Failure.Methods = (xstrview){(const char*)methods.Data, methods.Size};
+            session->Auth.Failure.PartialSuccess = client->failure.PartialSuccess;
+        }
+    }
+    int code = xrtSshClientCoreObserve(&client->core, &self->value, &packet);
+    session->Auth.Failure = (xsshauthfailure){0};
+    client->observed = code == XSSH_OK;
+    return code;
+}
+
+int xl6SshClientCoreAuthMethods(XL6SshSessionTcp* self, void* output, size_t capacity, size_t* size, bool* partial)
+{
+    *size = 0;
+    *partial = false;
+    if (!self->client) return XSSH_ERROR_STATE;
+    xstrview methods = xrtSshClientCoreAuthMethods(&self->client->core, partial);
+    *size = methods.Size;
+    if (methods.Size > capacity) return XSSH_ERROR_SPACE;
+    if (methods.Size) memcpy(output, methods.Data, methods.Size);
+    return XSSH_OK;
+}
+
+static int advanceClient(XL6SshSessionTcp* self, double timer, xsshclientauthproc authenticate,
+                         void* context, uint32* kind)
+{
+    *kind = XSSH_CLIENT_NEXT_INPUT;
+    if (!(timer >= 0.0 && timer <= DBL_MAX)) return XSSH_ERROR_ARGUMENT;
+    XL6SshClientCore* client = self->client;
+    if (!client || !self->reading || self->value.Session.Failed) return XSSH_ERROR_STATE;
+    if (authenticate && (!client->awaiting || xrtSshSessionTcpAction(&self->value) != XSSH_SESSION_ACTION_WRITE_AUTH_REQUEST))
+        return XSSH_ERROR_STATE;
+    if (readerBusy(self) || self->value.Transport.ReadPending || self->value.Transport.WritePending) {
+        *kind = XSSH_CLIENT_NEXT_TRANSACTION;
+        return XSSH_OK;
+    }
+    xsshclientnext next;
+    xsshclientcore* core = &client->core;
+    /* Secret views and the native builder are scoped to this synchronous
+     * call. Do not keep a password, seed or xlang callback in the core. */
+    core->Config.Authenticate = authenticate;
+    core->Config.AuthenticateData = context;
+    int code = xrtSshClientCoreNext(core, &self->value, &self->reader, timer, &next);
+    core->Config.Authenticate = NULL;
+    core->Config.AuthenticateData = NULL;
+    if (code == XSSH_OK) {
+        if (next.Kind == XSSH_CLIENT_NEXT_IDENTIFICATION) {
+            code = xrtSshSessionTcpIdentificationWritePrepare(&self->value, next.Text);
+        } else if (next.Kind == XSSH_CLIENT_NEXT_PAYLOAD) {
+            uint32 packet;
+            code = tcpSessionWrite(self, next.Data, timer, -1, 0, NULL, &packet);
+        }
+        if (code == XSSH_OK) {
+            *kind = next.Kind;
+            client->awaiting = next.Kind == XSSH_CLIENT_NEXT_AUTH;
+        }
+    }
+    if (authenticate && core->Output) xrtSecureZero(core->Output, core->OutputCapacity);
+    return code;
+}
+
+int xl6SshClientCoreNext(XL6SshSessionTcp* self, double timer, uint32* kind)
+{
+    return advanceClient(self, timer, NULL, NULL, kind);
+}
+
+int xl6SshClientCoreHostKeyAccept(XL6SshSessionTcp* self)
+{
+    if (!self->client || readerBusy(self)) return XSSH_ERROR_STATE;
+    return xrtSshClientCoreHostKeyAccept(&self->client->core, &self->value);
+}
+
+int xl6SshClientCoreHostKeyReject(XL6SshSessionTcp* self)
+{
+    if (!self->client || readerBusy(self)) return XSSH_ERROR_STATE;
+    return xrtSshClientCoreHostKeyReject(&self->client->core, &self->value);
+}
+
+int xl6SshClientPasswordAuth(XL6SshSessionTcp* self, const void* data, size_t size, double timer, uint32* kind)
+{
+    xstrview password = {data, size};
+    return advanceClient(self, timer, xrtSshClientPasswordAuth, &password, kind);
+}
+
+int xl6SshClientEd25519Auth(XL6SshSessionTcp* self, const void* input, size_t length,
+                           const XL6SshEd25519IdentityView* view, double timer, uint32* kind)
+{
+    xsshed25519identity identity;
+    *kind = XSSH_CLIENT_NEXT_INPUT;
+    if (!xl6SshIdentityFields(input, length, view, &identity)) return XSSH_ERROR_ARGUMENT;
+    return advanceClient(self, timer, xrtSshClientEd25519Auth, &identity, kind);
 }
 
 static bool destroySessionTcp(void* raw)

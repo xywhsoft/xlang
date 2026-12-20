@@ -1,0 +1,18 @@
+import "xssh" as s
+
+func main(...) as int
+    auto client = s.SessionTcp.init(s.XSSH_ROLE_CLIENT, 0.0)
+    try
+        // 此时只准备版本行。连接建立后用 writeSubmit 提交。
+        assert client.clientInit("demo") == s.XSSH_OK
+        auto code, next = client.clientNext(0.0)
+        assert code == s.XSSH_OK
+        println(next == s.XSSH_CLIENT_NEXT_IDENTIFICATION, client.writeSize)
+        auto status, pending = client.clientNext(0.0)
+        println(status == s.XSSH_OK, pending == s.XSSH_CLIENT_NEXT_TRANSACTION)
+        assert client.writeAbort() == s.XSSH_OK
+    finally
+        client.close()
+    end
+    return 0
+end

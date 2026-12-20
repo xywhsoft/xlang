@@ -1,0 +1,270 @@
+import "xssh" as s
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func receive(s.SessionTcp target, TcpStream stream, c_size count)
+    int remaining = int(count)
+    while remaining > 0
+        auto part = stream.recv(remaining, 15000)
+        assert part.length > 0 and target.feed(part) == 0
+        remaining -= part.length
+    end
+end
+
+func identify(s.SessionTcp sender, TcpStream output, s.SessionTcp receiver, TcpStream input, string version)
+    assert sender.identificationWritePrepare(version) == 0
+    auto length = sender.writeSize
+    auto invalid, none = sender.writeSubmit(output, -1.0)
+    assert invalid == -1 and none == 0 and sender.writeSize == length
+    auto code, update = sender.writeSubmit(output, 1.0)
+    assert code == 0 and update == 0 and sender.writeSize == 0
+    receive(receiver, input, length)
+    auto a, banner = receiver.identificationReadPrepare()
+    assert a == 0 and banner.Offset == 0 and banner.Size + 2 == length
+    auto b, decision = receiver.readCommit(1.0)
+    assert b == 0 and decision == 0 and receiver.inputSize == 0
+end
+
+func dataBlock(int n) as Buffer
+    auto value = Buffer(n)
+    assert value.resize(n)
+    return value
+end
+
+// 两端都在本进程回环连接上。身份材料来自 XRT 公开测试向量。
+func send(s.SessionTcp tx, TcpStream output, s.SessionTcp rx, TcpStream input)
+    auto size = tx.writeSize
+    assert size > 0
+    auto a, ignored = tx.writeSubmit(output, 1.0)
+    assert a == 0 and tx.writeSize == 0
+    receive(rx, input, size)
+end
+
+func step(s.SessionTcp client, c_uint expected)
+    auto code, action = client.clientNext(1.0)
+    assert code == 0 and action == expected
+end
+
+func failOffer(s.SessionTcp client)
+    bool failed = false
+    bool triggered = false
+    assert failAfter(uint64(0))
+    try
+        auto code, action = client.clientNext(1.0)
+        failed = code == s.XSSH_ERROR_SPACE
+    catch MemoryError
+        failed = true
+    finally
+        triggered = failureTriggered()
+        clearFailure()
+    end
+    assert failed and triggered and client.writePending == 0 and client.writeSize == 0
+    assert client.action() == s.XSSH_SESSION_ACTION_WRITE_KEXINIT
+end
+
+func failMethods(s.SessionTcp client)
+    bool failed = false
+    bool triggered = false
+    assert failAfter(uint64(0))
+    try
+        auto code, decision = client.readerCommit(1.0)
+        failed = code == s.XSSH_ERROR_SPACE
+    catch MemoryError
+        failed = true
+    finally
+        triggered = failureTriggered()
+        clearFailure()
+    end
+    assert failed and triggered and client.readerState == s.XSSH_SESSION_READER_READY
+    assert client.clientObserve() == 0 and client.clientObserve() == 0
+end
+
+func transfer(s.SessionTcp tx, TcpStream output, s.SessionTcp rx, TcpStream input, int method=0) as s.SessionPacket
+    send(tx, output, rx, input)
+    auto a, packet = rx.readerPrepare(1.0)
+    assert a == 0
+    auto item = packet.Session
+    if method != 0 then
+        auto data = dataBlock(int(item.Payload.Size))
+        try
+            auto b, n = rx.copyInput(data, item.Payload)
+            assert b == 0 and n == item.Payload.Size
+            if method == 1 then
+                auto c, password = s.AuthMethod.readPassword(data)
+                assert c == 0 and password.User.Size == 4 and password.Password.Size == 6
+            else
+                auto d, key = s.AuthMethod.readPublicKey(data)
+                assert d == 0 and key.HasSignature and key.User.Size == 4 and key.Signature.Size == 83
+            end
+        finally
+            s.KexMethod.wipe(data)
+        end
+    end
+    auto e, update = rx.readerCommit(1.0)
+    assert e == 0
+    return item
+end
+
+func reply(s.SessionTcp tx, TcpStream output, s.SessionTcp rx, TcpStream input, Buffer data, c_size size, bool fault=false)
+    s.WireRange payload
+    payload.Size = size
+    auto code, pending = tx.writePrepare(data, payload, 1.0)
+    assert code == 0
+    if fault then
+        send(tx, output, rx, input)
+        auto a, packet = rx.readerPrepare(1.0)
+        assert a == 0 and packet.Session.Auth == s.XSSH_AUTH_SESSION_PACKET_FAILURE
+        failMethods(rx)
+        auto b, decision = rx.readerCommit(1.0)
+        assert b == 0
+    else
+        auto item = transfer(tx, output, rx, input)
+        assert item.Kind == pending
+    end
+end
+
+func handshake(s.SessionTcp ce, TcpStream client, s.SessionTcp de, TcpStream server, Buffer binary, s.Ed25519IdentityView identity, bool reject)
+    step(ce, s.XSSH_CLIENT_NEXT_IDENTIFICATION)
+    send(ce, client, de, server)
+    auto a, version = de.identificationReadPrepare()
+    assert a == 0 and version.Size == 12
+    auto b, decision = de.readCommit(1.0)
+    assert b == 0
+    step(ce, s.XSSH_CLIENT_NEXT_INPUT)
+    identify(de, server, ce, client, "SSH-2.0-test")
+    if reject then
+        failOffer(ce)
+    end
+    step(ce, s.XSSH_CLIENT_NEXT_PAYLOAD)
+    auto offer = transfer(ce, client, de, server)
+    assert offer.Kind == s.XSSH_SESSION_PACKET_KEXINIT
+    auto data = dataBlock(1024)
+    auto c, n = s.KexInit.writeSecure(data, s.XSSH_ROLE_SERVER)
+    assert c == 0
+    reply(de, server, ce, client, data, n)
+    bytes pin = b"\x00\x00\x00\x0bssh-ed25519\x00\x00\x00 %C\xb9/\xf1\x09U\x11Gj\xdc\x83i\xdbm\xdc\x936e\xa1\x19x\xdd\xa1@N\xe1\x06l\xa9U\x9d"
+    assert de.kexBegin(pin) == 0
+    step(ce, s.XSSH_CLIENT_NEXT_PAYLOAD)
+    auto hello = transfer(ce, client, de, server)
+    assert hello.Kind == s.XSSH_SESSION_PACKET_KEX
+    auto response = dataBlock(256)
+    assert de.withKex(func(s.KexSessionRef exchange) as bool
+        auto hash = dataBlock(32)
+        auto status, count = exchange.exchangeHash(hash)
+        assert status == 0 and count == 32
+        auto sig = dataBlock(83)
+        auto signed, used = s.PrivateKey.writeEd25519Signature(binary, identity, hash.toBytes(), sig)
+        assert signed == 0 and used == 83
+        auto prepared, length = exchange.ecdhReplyPrepare(response, sig.toBytes())
+        return prepared == 0 and response.resize(int(length))
+    end)
+    reply(de, server, ce, client, response, c_size(response.length))
+    step(ce, s.XSSH_CLIENT_NEXT_HOST_KEY)
+    auto host = dataBlock(51)
+    auto d, size = ce.readerHostKey(host)
+    assert d == 0 and size == 51 and host.toBytes() == pin
+    if reject then
+        assert ce.clientRejectHostKey() == 0
+        assert ce.clientAcceptHostKey() == s.XSSH_ERROR_STATE
+        return
+    end
+    assert ce.clientAcceptHostKey() == 0
+    step(ce, s.XSSH_CLIENT_NEXT_PAYLOAD)
+    auto activate = transfer(ce, client, de, server)
+    assert activate.Kind == s.XSSH_SESSION_PACKET_KEX
+    assert de.withKex(func(s.KexSessionRef exchange) as bool
+        auto ready, length = exchange.newKeysPrepare(data)
+        return ready == 0 and length == 1
+    end)
+    reply(de, server, ce, client, data, 1)
+end
+
+func authenticate(s.SessionTcp ce, TcpStream client, s.SessionTcp de, TcpStream server, Buffer binary, s.Ed25519IdentityView identity, int method)
+    assert de.authBegin(1.0) == 0
+    step(ce, s.XSSH_CLIENT_NEXT_PAYLOAD)
+    auto request = transfer(ce, client, de, server)
+    assert request.Auth == s.XSSH_AUTH_SESSION_PACKET_SERVICE_REQUEST
+    auto data = dataBlock(256)
+    auto a, n = s.TransportMessage.writeServiceAccept(data, s.XSSH_SERVICE_USERAUTH)
+    assert a == 0
+    reply(de, server, ce, client, data, n)
+    step(ce, s.XSSH_CLIENT_NEXT_PAYLOAD)
+    auto probe = transfer(ce, client, de, server)
+    assert probe.Auth == s.XSSH_AUTH_SESSION_PACKET_REQUEST
+    auto b, length = s.AuthMessage.writeFailure(data, method == 1 ? "password" : "publickey", method == 2)
+    assert b == 0
+    reply(de, server, ce, client, data, length, method == 1)
+    step(ce, s.XSSH_CLIENT_NEXT_AUTH)
+    auto c, needed, partial = ce.clientMethods(dataBlock(1))
+    assert c == s.XSSH_ERROR_SPACE and partial == (method == 2)
+    auto names = dataBlock(int(needed))
+    auto d, used, flag = ce.clientMethods(names)
+    assert d == 0 and flag == partial and used == needed
+    if method == 1 then
+        assert names.toBytes() == b"password"
+        auto password = Buffer(b"sample")
+        try
+            auto e, action = ce.clientPassword(password, 1.0)
+            assert e == 0 and action == s.XSSH_CLIENT_NEXT_PAYLOAD
+        finally
+            s.KexMethod.wipe(password)
+        end
+    else
+        assert names.toBytes() == b"publickey"
+        auto f, next = ce.clientEd25519(binary, identity, 1.0)
+        assert f == 0 and next == s.XSSH_CLIENT_NEXT_PAYLOAD
+    end
+    auto auth = transfer(ce, client, de, server, method)
+    assert auth.Auth == s.XSSH_AUTH_SESSION_PACKET_REQUEST
+    auto g, size = s.AuthMessage.writeSuccess(data)
+    assert g == 0
+    reply(de, server, ce, client, data, size)
+    step(ce, s.XSSH_CLIENT_NEXT_READY)
+    assert ce.connected and de.connected
+end
+
+func pair(int method)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto client = TcpStream(engine, listener.localAddress())
+    auto server = listener.accept(15000)
+    auto ce = s.SessionTcp.init(s.XSSH_ROLE_CLIENT, 0.0)
+    auto de = s.SessionTcp.init(s.XSSH_ROLE_SERVER, 0.0)
+    auto text = Buffer(b"-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtz\nc2gtZWQyNTUxOQAAACAlQ7kv8QlVEUdq3INp223ckzZloRl43aFATuEGbKlVnQAA\nAJgSNFZ4EjRWeAAAAAtzc2gtZWQyNTUxOQAAACAlQ7kv8QlVEUdq3INp223ckzZl\noRl43aFATuEGbKlVnQAAAEBAQUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVpbXF1e\nXyVDuS/xCVURR2rcg2nbbdyTNmWhGXjdoUBO4QZsqVWdAAAAD2ZpeHR1cmVAZXhh\nbXBsZQECAwQFBg==\n-----END OPENSSH PRIVATE KEY-----\n")
+    auto binary = dataBlock(250)
+    try
+        auto a, key = s.PrivateKey.readPem(text, binary)
+        assert a == 0
+        auto b, identity = s.PrivateKey.readEd25519(binary, key.Blob)
+        assert b == 0
+        auto ok, config = s.SessionTcp.clientConfigInit()
+        assert ok
+        config.OutputInitial = 16
+        assert ce.clientInit(config, "test", s.XSSH_CLIENT_VERSION_DEFAULT) == 0 and de.readerInit()
+        handshake(ce, client, de, server, binary, identity, method == 0)
+        if method != 0 then
+            authenticate(ce, client, de, server, binary, identity, method)
+        end
+    finally
+        s.KexMethod.wipe(binary)
+        s.KexMethod.wipe(text)
+        de.close()
+        ce.close()
+        server.close()
+        client.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+end
+
+func main(...) as int
+    pair(0)
+    pair(1)
+    pair(2)
+    println("xssh client core loopback, deferred host verification, methods retry and two local builders passed")
+    return 0
+end

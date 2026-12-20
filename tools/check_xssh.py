@@ -30,6 +30,7 @@ from check_xssh_session_core import session_core, session_core_mapping
 from check_xssh_transport_tcp import transport_tcp, transport_tcp_mapping
 from check_xssh_session_tcp import session_tcp, session_tcp_mapping
 from check_xssh_session_reader import session_reader
+from check_xssh_client_core import client_core
 from check_xssh_identity import identity, identity_mapping
 from check_xssh_state import state_mapping, transport_state
 from check_xssh_transport_core import transport_core, transport_core_mapping
@@ -196,6 +197,12 @@ CONTRACTS = {
     "identity_ranges": "xssh OpenSSH cursor bounds, signature capacity and stale view rejection passed",
     "identity_memory": "xssh OpenSSH container and iterator fault injection with no allocation passed",
     "identity_bounds": "xssh OpenSSH every truncated prefix, invalid comment and malformed PEM body passed",
+    "client_core_idle": "xssh client core defaults, reader ownership and identification rollback passed",
+    "client_core_invalid": "xssh client core invalid config, role, timer and stale operations passed",
+    "client_core_limits": "xssh client core output limit, read transaction and repeatable space error passed",
+    "client_core_threads": "xssh client core foreign thread and closed alias control passed",
+    "client_core_memory": "xssh client core failed attachment retry and pending write teardown passed",
+    "client_core_duplex": "xssh client core loopback, deferred host verification, methods retry and two local builders passed",
     "session_tcp_idle": "xssh session TCP config, initial state and identification rollback passed",
     "session_tcp_invalid": "xssh TCP session invalid timers, configurations, output ranges and peer versions passed",
     "session_tcp_memory": "xssh TCP session factory allocation failures, invalid role cleanup and stable heap passed",
@@ -359,6 +366,9 @@ EXAMPLES = {
     "identity_size": "250\n1 false",
     "identity_list": "51 11",
     "identity_sign": "83 true",
+    "client_core_start": "true 14\ntrue true",
+    "client_core_config": "2 false true",
+    "client_core_offer": "true true\ntrue true true",
     "session_tcp_actions": "true\n15 true\ntrue",
     "session_tcp_receive": "12 0 true",
     "session_tcp_pair": "true true\ntrue",
@@ -1059,6 +1069,7 @@ def audit(xrt, sdk, out):
                                        | transport_tcp(table["records"])
                                        | session_tcp(table["records"])
                                        | session_reader(table["records"])
+                                       | client_core(table["records"])
                                        | {"xsshchannelsconfig": table["records"]["xsshchannelsconfig"]}
                                        | {k: v for k, v in channel_io(table["records"]).items() if k != "xsshchannelio"}),
                   mappedCallbacks=sorted(packet(table["callbacks"]) | channels(table["callbacks"])), mappedCallbackFields=[])

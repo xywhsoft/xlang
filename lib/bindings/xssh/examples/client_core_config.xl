@@ -1,0 +1,20 @@
+import "xssh" as s
+
+func main(...) as int
+    auto ok, config = s.SessionTcp.clientConfigInit()
+    assert ok
+    // 调整一次认证会话的资源限制，禁用首次无凭据请求。
+    config.AuthGuard.AttemptLimit = 2
+    config.ProbeNone = false
+    config.OutputInitial = 256
+    config.OutputLimit = 32768
+    auto client = s.SessionTcp.init(s.XSSH_ROLE_CLIENT, 0.0)
+    try
+        assert client.clientInit(config, "demo", "SSH-2.0-xlang") == s.XSSH_OK
+        println(config.AuthGuard.AttemptLimit, config.ProbeNone, client.readerState == s.XSSH_SESSION_READER_IDLE)
+        assert client.clientClear()
+    finally
+        client.close()
+    end
+    return 0
+end

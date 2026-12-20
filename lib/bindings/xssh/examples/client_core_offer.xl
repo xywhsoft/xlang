@@ -1,0 +1,38 @@
+import "xssh" as s
+
+func main(...) as int
+    // 仅连接当前进程创建的回环监听器。
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto stream = TcpStream(engine, listener.localAddress())
+    auto peer = listener.accept(15000)
+    auto session = s.SessionTcp.init(s.XSSH_ROLE_CLIENT, 0.0)
+    try
+        assert session.clientInit("demo") == s.XSSH_OK
+        auto a, next = session.clientNext(0.0)
+        assert a == 0 and next == s.XSSH_CLIENT_NEXT_IDENTIFICATION
+        auto sent, update = session.writeSubmit(stream, 0.1)
+        assert sent == 0
+        auto b, waiting = session.clientNext(0.2)
+        println(b == 0, waiting == s.XSSH_CLIENT_NEXT_INPUT)
+
+        // 这里直接注入一条测试版本行。实际接收时将每段数据传给 feed。
+        assert session.feed(b"SSH-2.0-local\r\n") == 0
+        auto c, version = session.identificationReadPrepare()
+        assert c == 0
+        auto d, ignored = session.readCommit(0.3)
+        assert d == 0
+        auto e, proposal = session.clientNext(0.4)
+        println(e == 0, proposal == s.XSSH_CLIENT_NEXT_PAYLOAD, session.writeSize > 0)
+        assert session.writeAbort() == 0
+    finally
+        session.close()
+        peer.close()
+        stream.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+    return 0
+end

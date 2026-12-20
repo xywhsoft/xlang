@@ -1,0 +1,67 @@
+import "xssh" as s
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func exercise()
+    auto core = s.SessionTcp.init(s.XSSH_ROLE_CLIENT, 0.0)
+    try
+        bool failed = false
+        bool triggered = false
+        string user = "demo"
+        assert failAfter(uint64(0))
+        try
+            failed = core.clientInit(user) == s.XSSH_ERROR_SPACE
+        catch MemoryError
+            failed = true
+        finally
+            triggered = failureTriggered()
+            clearFailure()
+        end
+        assert triggered and failed and core.readerState == s.XSSH_SESSION_READER_INVALID
+        assert core.clientInit(user) == 0
+        auto code, kind = core.clientNext(0.0)
+        assert code == 0 and kind == s.XSSH_CLIENT_NEXT_IDENTIFICATION
+        // 有待提交的版本行时销毁整个会话。
+    finally
+        core.close()
+    end
+end
+
+func main(...) as int
+    exercise()
+    auto before = heapSnapshot()
+    for i in range(16)
+        exercise()
+    end
+    auto after = heapSnapshot()
+    assert before.Enabled and before.LiveCount == after.LiveCount and before.LiveBytes == after.LiveBytes
+    assert before.InvalidFreeCount == after.InvalidFreeCount and before.DoubleFreeCount == after.DoubleFreeCount
+    println("xssh client core failed attachment retry and pending write teardown passed")
+    return 0
+end

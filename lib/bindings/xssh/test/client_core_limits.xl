@@ -1,0 +1,43 @@
+import "xssh" as s
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto client = TcpStream(engine, listener.localAddress())
+    auto server = listener.accept(15000)
+    auto core = s.SessionTcp.init(s.XSSH_ROLE_CLIENT, 0.0)
+    try
+        auto ok, settings = s.SessionTcp.clientConfigInit()
+        assert ok
+        settings.OutputInitial = 1
+        settings.OutputLimit = 8
+        settings.ProbeNone = false
+        assert core.readerInit() and core.clientInit(settings, "user", "SSH-2.0-limit") == 0
+        auto code, action = core.clientNext(0.0)
+        assert code == 0 and action == s.XSSH_CLIENT_NEXT_IDENTIFICATION
+        auto a, next = core.writeSubmit(client, 1.0)
+        assert a == 0
+        assert core.feed(b"SSH-2.0-peer\r\n") == 0
+        auto b, version = core.identificationReadPrepare()
+        assert b == 0
+        auto c, held = core.clientNext(1.0)
+        assert c == 0 and held == s.XSSH_CLIENT_NEXT_TRANSACTION and not core.clientClear()
+        auto d, rekey = core.readCommit(1.0)
+        assert d == 0
+        for i in range(3)
+            auto e, nothing = core.clientNext(1.0)
+            assert e == s.XSSH_ERROR_SPACE and nothing == 0
+            assert core.writeSize == 0 and core.action() == s.XSSH_SESSION_ACTION_WRITE_KEXINIT
+        end
+    finally
+        core.close()
+        server.close()
+        client.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(15000)
+    end
+    println("xssh client core output limit, read transaction and repeatable space error passed")
+    return 0
+end

@@ -3,6 +3,7 @@
 
 #include "xlang_xssh_transport_tcp.h"
 #include "xlang_xssh_session_core.h"
+#include "xlang_xssh_identity.h"
 
 typedef struct XL6SshSessionTcp XL6SshSessionTcp;
 typedef XL6SshSessionTcp* XL6SshSessionTcpScope;
@@ -10,6 +11,26 @@ typedef struct XL6SshSessionTcpPacket {
     XL6SshPacketView Transport;
     XL6SshSessionPacket Session;
 } XL6SshSessionTcpPacket;
+
+typedef struct XL6SshClientCoreConfig {
+    xsshauthguardpolicy AuthGuard;
+    size_t OutputInitial;
+    size_t OutputLimit;
+    bool ProbeNone;
+} XL6SshClientCoreConfig;
+
+void xl6SshClientCoreConfigInit(bool* ok, XL6SshClientCoreConfig* config);
+int xl6SshClientCoreInit(XL6SshSessionTcp* self, const XL6SshClientCoreConfig* config, xstrview user, xstrview version);
+int xl6SshClientCoreDefault(XL6SshSessionTcp* self, xstrview user);
+bool xl6SshClientCoreClear(XL6SshSessionTcp* self);
+int xl6SshClientCoreNext(XL6SshSessionTcp* self, double timer, uint32* kind);
+int xl6SshClientCoreObserve(XL6SshSessionTcp* self);
+int xl6SshClientCoreHostKeyAccept(XL6SshSessionTcp* self);
+int xl6SshClientCoreHostKeyReject(XL6SshSessionTcp* self);
+int xl6SshClientCoreAuthMethods(XL6SshSessionTcp* self, void* output, size_t capacity, size_t* size, bool* partial);
+int xl6SshClientPasswordAuth(XL6SshSessionTcp* self, const void* data, size_t size, double timer, uint32* kind);
+int xl6SshClientEd25519Auth(XL6SshSessionTcp* self, const void* input, size_t length,
+                           const XL6SshEd25519IdentityView* view, double timer, uint32* kind);
 
 extern const XL6_ForeignViewDescriptorV1 xl6SshSessionTcpPolicy;
 

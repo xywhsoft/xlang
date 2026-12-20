@@ -1,0 +1,29 @@
+import "xssh" as s
+
+func main(...) as int
+    auto ok, config = s.SessionTcp.clientConfigInit()
+    assert ok and config.OutputInitial == s.XSSH_CLIENT_OUTPUT_INITIAL_DEFAULT
+    assert config.OutputLimit == s.XSSH_CLIENT_OUTPUT_LIMIT_DEFAULT and config.ProbeNone
+    auto client = s.SessionTcp.init(s.XSSH_ROLE_CLIENT, 0.0)
+    try
+        assert client.clientInit(config, "user", "SSH-2.0-demo") == 0
+        assert client.readerState == s.XSSH_SESSION_READER_IDLE and not client.readerClear()
+        assert client.clientInit("again") == s.XSSH_ERROR_STATE
+        auto a, kind = client.clientNext(0.0)
+        assert a == 0 and kind == s.XSSH_CLIENT_NEXT_IDENTIFICATION and client.writeSize == 14
+        assert not client.clientClear()
+        auto b, held = client.clientNext(1.0)
+        assert b == 0 and held == s.XSSH_CLIENT_NEXT_TRANSACTION
+        assert client.writeAbort() == 0
+        assert client.clientClear() and not client.clientClear()
+        assert client.readerClear()
+        assert client.clientInit("demo") == 0
+        auto c, next = client.clientNext(1.0)
+        assert c == 0 and next == kind and client.writeSize == 14
+        assert client.writeAbort() == 0 and client.clientClear()
+    finally
+        client.close()
+    end
+    println("xssh client core defaults, reader ownership and identification rollback passed")
+    return 0
+end

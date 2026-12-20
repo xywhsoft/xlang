@@ -1,0 +1,29 @@
+import "xssh" as s
+
+import concurrent
+
+func main(...) as int
+    auto core = s.SessionTcp.init(s.XSSH_ROLE_CLIENT, 0.0)
+    assert core.clientInit("demo") == 0
+    auto worker = thread(func() as int
+        try
+            auto code, action = core.clientNext(0.0)
+        catch Error
+            return 3
+        end
+        return 1
+    end)
+    assert worker.waitTimeout(30000) and worker.wait() and worker.exitCode() == 3
+    assert core.writePending == s.XSSH_TRANSPORT_TCP_PENDING_NONE
+    auto alias = core
+    core.close()
+    bool stale = false
+    try
+        auto old = alias.clientClear()
+    catch Error
+        stale = true
+    end
+    assert stale
+    println("xssh client core foreign thread and closed alias control passed")
+    return 0
+end

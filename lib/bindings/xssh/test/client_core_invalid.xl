@@ -1,0 +1,43 @@
+import "xssh" as s
+
+func main(...) as int
+    auto client = s.SessionTcp.init(s.XSSH_ROLE_CLIENT, 0.0)
+    auto server = s.SessionTcp.init(s.XSSH_ROLE_SERVER, 0.0)
+    try
+        assert server.clientInit("demo") == s.XSSH_ERROR_STATE
+        assert client.clientInit("") == s.XSSH_ERROR_ARGUMENT
+        auto ok, config = s.SessionTcp.clientConfigInit()
+        assert ok
+        assert client.clientInit(config, "demo", "bad") == s.XSSH_ERROR_ARGUMENT
+        config.OutputInitial = config.OutputLimit + 1
+        assert client.clientInit(config, "demo", s.XSSH_CLIENT_VERSION_DEFAULT) == s.XSSH_ERROR_ARGUMENT
+        config.OutputInitial = 0
+        assert client.clientInit(config, "demo", s.XSSH_CLIENT_VERSION_DEFAULT) == s.XSSH_ERROR_ARGUMENT
+        auto a, n, partial = client.clientMethods(Buffer(0))
+        assert a == s.XSSH_ERROR_STATE and n == 0 and not partial
+        assert client.clientInit("test") == 0
+        auto b, empty, flag = client.clientMethods(Buffer(0))
+        assert b == 0 and empty == 0 and not flag
+        auto c, next = client.clientNext(-1.0)
+        assert c == s.XSSH_ERROR_ARGUMENT and next == 0 and client.writeSize == 0
+        assert client.clientAcceptHostKey() == s.XSSH_ERROR_STATE and client.clientRejectHostKey() == s.XSSH_ERROR_STATE
+        assert client.clientObserve() == s.XSSH_ERROR_STATE
+        auto d, first = client.clientPassword(Buffer(0), 1.0)
+        assert d == s.XSSH_ERROR_STATE and first == 0
+        s.Ed25519IdentityView invalid
+        s.WireRange seed
+        seed.Size = 32
+        invalid.Seed = seed
+        auto e, second = client.clientEd25519(Buffer(0), invalid, 1.0)
+        assert e == s.XSSH_ERROR_ARGUMENT and second == 0
+        client.clear()
+        auto f, kind = client.clientNext(1.0)
+        assert f == s.XSSH_ERROR_STATE and kind == 0 and not client.clientClear()
+        assert client.clientInit("test") == s.XSSH_ERROR_STATE
+    finally
+        server.close()
+        client.close()
+    end
+    println("xssh client core invalid config, role, timer and stale operations passed")
+    return 0
+end
