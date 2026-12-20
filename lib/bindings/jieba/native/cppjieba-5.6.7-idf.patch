@@ -1,0 +1,50 @@
+--- a/include/cppjieba/HMMModel.hpp
++++ b/include/cppjieba/HMMModel.hpp
+@@ -13,0 +14,16 @@
++
++namespace xlang_detail {
++// Parse the entire field independently of the host's decimal separator.
++inline bool ReadWeight(const string& field, double& value) {
++  const auto first = field.find_first_not_of(" \t\n\r\f\v");
++  if (first == string::npos) return false;
++  const char* begin = field.data() + first;
++  const char* end = field.data() + field.find_last_not_of(" \t\n\r\f\v") + 1;
++  if (*begin == '+') {
++    ++begin;
++    if (begin == end || *begin == '-') return false;
++  }
++  const auto result = std::from_chars(begin, end, value);
++  return result.ec == std::errc{} && result.ptr == end && std::isfinite(value);
++}
++} // namespace xlang_detail
+@@ -49 +65 @@
+-      XCHECK(ReadWeight(tmp[j], startProb[j]));
++      XCHECK(xlang_detail::ReadWeight(tmp[j], startProb[j]));
+@@ -58 +74 @@
+-        XCHECK(ReadWeight(tmp[j], transProb[i][j]));
++        XCHECK(xlang_detail::ReadWeight(tmp[j], transProb[i][j]));
+@@ -117 +133 @@
+-      if (!ReadWeight(tmp2[1], weight)) return false;
++      if (!xlang_detail::ReadWeight(tmp2[1], weight)) return false;
+@@ -131,14 +146,0 @@
+- private:
+-  // Parse the entire field independently of the host's decimal separator.
+-  static bool ReadWeight(const string& field, double& value) {
+-    const auto first = field.find_first_not_of(" \t\n\r\f\v");
+-    if (first == string::npos) return false;
+-    const char* begin = field.data() + first;
+-    const char* end = field.data() + field.find_last_not_of(" \t\n\r\f\v") + 1;
+-    if (*begin == '+') {
+-      ++begin;
+-      if (begin == end || *begin == '-') return false;
+-    }
+-    const auto result = std::from_chars(begin, end, value);
+-    return result.ec == std::errc{} && result.ptr == end && std::isfinite(value);
+-  }
+--- a/include/cppjieba/KeywordExtractor.hpp
++++ b/include/cppjieba/KeywordExtractor.hpp
+@@ -6,0 +7 @@
++#include "HMMModel.hpp"
+@@ -115 +116 @@
+-      idf = atof(buf[1].c_str());
++      XCHECK(xlang_detail::ReadWeight(buf[1], idf));

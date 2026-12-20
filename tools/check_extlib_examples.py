@@ -71,6 +71,7 @@ OFFLINE = {
         'index_text': 'Jieba indexing ok',
         'search_trace': JIEBA_SEARCH_TRACE,
         'weight_update': 'Cold chain weights updated',
+        'ticket_keywords': '超温报警 / 配送站点',
         'segments': 'Jieba shared segments example ok',
         'taxonomy': '鲜苹果\nApple\n台式机',
     },

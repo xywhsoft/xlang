@@ -572,6 +572,10 @@ def main():
             cases.update({'examples/highlights.xl': '长江大桥 / 南京市 / 长江',
                           'test/rune_bytes.xl': 'Jieba counted byte decoding ok',
                           'test/word_ranges.xl': 'Jieba range conversion ok'})
+        if 'test/idf_errors.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/ticket_keywords.xl': '超温报警 / 配送站点',
+                          'test/idf_weights.xl': 'Jieba IDF frequency, duplicate and mean ok',
+                          'test/idf_errors.xl': 'Jieba IDF rejection and retained extractor ok'})
         if 'test/weight_input.xl' in metadata['coverage']['tests']:
             cases.update({'examples/weight_update.xl': 'Cold chain weights updated',
                           'test/weight_input.xl': 'Jieba numeric weights ok',
@@ -1120,6 +1124,10 @@ def main():
             test_fixtures.extend(package / 'test' / name for name in
                                  ('sample.hmm', 'broken.hmm', 'empty.utf8', 'segments_native.cpp',
                                   'allocation_failure.hpp'))
+        if 'test/idf_errors.xl' in cases:
+            test_fixtures.append(package / 'examples/ticket.idf')
+            test_fixtures.extend(package / 'test' / name for name in
+                                 ('idf-numbers.idf', 'bad-suffix.idf', 'bad-range.idf', 'bad-finite.idf', 'nul.idf'))
         if 'test/weight_reload.xl' in cases:
             test_fixtures.extend(package / 'test' / name for name in
                                  ('bad-start.hmm', 'bad-transition.hmm', 'bad-emission.hmm'))

@@ -1,0 +1,38 @@
+import jieba
+
+func main(...)
+    auto files = jieba.DictionaryFiles(env.get("XLANG_JIEBA_DICT") ?? "")
+    string fixtures = env.get("XLANG_JIEBA_FIXTURES") ?? ""
+    auto dictionary = jieba.Dictionary(files.dictionary)
+    auto model = jieba.HMMModel(files.model)
+    auto live = jieba.KeywordExtractor(dictionary, model, fixtures + "/idf-numbers.idf", files.stopWords)
+    int errors = 0
+    try
+        for name in ["bad-suffix.idf", "bad-range.idf", "bad-finite.idf", "nul.idf"]
+            files.idf = fixtures + "/" + name
+            try
+                jieba.KeywordExtractor(dictionary, model, files.idf, files.stopWords)
+            catch RuntimeError
+                errors += 1
+            end
+            try
+                jieba.KeywordExtractor(files.dictionary, files.model, files.idf, files.stopWords)
+            catch RuntimeError
+                errors += 1
+            end
+            try
+                jieba.Segmenter(files)
+            catch RuntimeError
+                errors += 1
+            end
+        end
+        assert errors == 12
+    finally
+        model.close()
+        dictionary.close()
+    end
+    auto result = live.extract("南京市 长江大桥")
+    assert result.length == 2 and result[0].weight == 3.5 and result[1].weight == 2.5
+    live.close()
+    println("Jieba IDF rejection and retained extractor ok")
+end

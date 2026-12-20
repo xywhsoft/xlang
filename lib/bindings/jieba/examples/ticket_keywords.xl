@@ -1,0 +1,30 @@
+import jieba
+
+// A common tracking number occurs three times, but a single cold-chain
+// temperature alarm should rank higher for the dispatcher.
+func main(...)
+    string directory = env.get("XLANG_JIEBA_DICT") ?? ""
+    auto files = jieba.DictionaryFiles(directory)
+    auto dictionary = jieba.Dictionary(files.dictionary)
+    auto model = jieba.HMMModel(files.model)
+    try
+        for term in ["运单编号", "超温报警", "配送站点"]
+            if not dictionary.insertUserWord(term, 9000, "n") then
+                throw RuntimeError "Unable to register a logistics term"
+            end
+        end
+        auto keywords = jieba.KeywordExtractor(dictionary, model, directory + "/../examples/ticket.idf", files.stopWords)
+        try
+            string report = "运单编号 配送站点 运单编号 超温报警 运单编号"
+            auto top = keywords.extract(report, 2)
+            assert top.length == 2
+            assert top[0].weight == 9 and top[1].weight == 5
+            println(top[0].text + " / " + top[1].text)
+        finally
+            keywords.close()
+        end
+    finally
+        model.close()
+        dictionary.close()
+    end
+end

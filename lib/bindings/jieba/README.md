@@ -45,6 +45,14 @@ Set `XLANG_JIEBA_DICT` to the staged resource directory to run
 uses `XLANG_JIEBA_USER_DICT_FIXTURE` to load `test/extra-user-dict.utf8`
 after constructing the dictionary.
 
+## 按物流工单中的关键词排序
+
+将 `XLANG_JIEBA_DICT` 指向包里的 `resources`，运行 `xl run examples/ticket_keywords.xl`。范例从相邻的 `examples/ticket.idf` 加载两条业务权重，输出 `超温报警 / 配送站点`。应用可将自己的 IDF 文件路径直接传给 `KeywordExtractor`，与分词词典、停用词表分别配置。
+
+在这张工单中，“超温报警”出现一次，权重是 9。“运单编号”出现三次，每次权重为 1，总分为 3。“配送站点”没有列入 IDF 表，沿用两条记录的平均值 5。词典决定分词边界，IDF 表影响关键词排序。相同词条有多条记录时，查词用最后一条的值，均值仍计入每一行。
+
+在 UTF-8 文件中每行写一个词和一个十进制权重，用空格分开。和 HMM 模型一样，数字可以带正负号和指数。适配后的 5.6.7 会拒绝截断、溢出、下溢、非有限数字和内嵌 NUL 后缀。旧版使用 `atof` 时可忽略尾部错误。文件总体均值必须有限且为正。空行和字段数量不符的行沿用上游的跳过及行数统计规则。构造失败会抛出 `RuntimeError`，可继续使用原来的提取器。
+
 ## Check a model update
 
 With `XLANG_JIEBA_DICT` pointing to the package resources, run

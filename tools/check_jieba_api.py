@@ -274,10 +274,13 @@ def main():
     if exports != names | legacy:
         raise ValueError(f'Jieba bridge exports differ: {sorted(exports ^ (names | legacy))}')
     cases = ['examples/cut.xl', *meta['coverage']['tests']]
-    # Older candidates used the SDK before strict HMM number parsing.
-    sdk_digest = ('211029d9c697a6a101b56c5aac9516cad91c4808b3f2c7f0ce2cf5179df49ef6'
-                  if 'test/weight_input.xl' in cases else
-                  'd9f16e329219bb3fe40d9a507975dd3f255e54d7cf102ece8eb566397d080831')
+    # Match the exact parser used by each generation of the package.
+    if 'test/idf_errors.xl' in cases:
+        sdk_digest = '160e1ee32cbbd2dfea0143a693af8e8697afd3646423b8cfd8a5042953bfa1d6'
+    elif 'test/weight_input.xl' in cases:
+        sdk_digest = '211029d9c697a6a101b56c5aac9516cad91c4808b3f2c7f0ce2cf5179df49ef6'
+    else:
+        sdk_digest = 'd9f16e329219bb3fe40d9a507975dd3f255e54d7cf102ece8eb566397d080831'
     sdk_hash = headers(sdk / 'cppjieba', sdk_digest)
     if len(cases) != len(set(cases)):
         raise ValueError('Duplicate test path')
