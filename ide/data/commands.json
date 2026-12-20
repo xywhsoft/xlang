@@ -2923,6 +2923,18 @@
       "sha256": "b06244c16cb715dcfd61d8670c2aaf938756e3c08bb90199d7d4258c95959fbb"
     },
     {
+      "path": "release/win_x64/toolchains/packages/common/xhttp-transfer/README.md",
+      "sha256": "431605016456525a90375e2f6b18ce03e39751336bb9d9c2aa69ee9653d82d3c"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/xhttp-transfer/src/transfer.xl",
+      "sha256": "44c8f8141d4c7540c3c45430611766685e67b34df0230e65f98d4ccabec47d54"
+    },
+    {
+      "path": "release/win_x64/toolchains/packages/common/xhttp-transfer/xlang.package.json",
+      "sha256": "6b1d36551e2428dc60a9ceec4e4d25dde4b572b9cfd4b3a92fcef8a581ecce97"
+    },
+    {
       "path": "release/win_x64/toolchains/packages/common/xws-client/README.md",
       "sha256": "5eac787d5415469be9e316343b8dda6a5acd27e9702b50e98af3ef0d07265c03"
     },
@@ -3383,11 +3395,11 @@
     "registeredFunctions": 1095,
     "registeredConstants": 202,
     "excludedInternalFunctions": 158,
-    "packages": 216,
+    "packages": 217,
     "categories": {
       "language": 171,
       "standard": 6017,
-      "extension": 20074
+      "extension": 20077
     },
     "issues": []
   },
@@ -729638,6 +729650,190 @@
       ]
     },
     {
+      "id": "extension:xhttp-transfer:0ba13a5b8eb38207",
+      "name": "xhttp-transfer",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp-transfer",
+      "kind": "module",
+      "signature": "import \"xhttp-transfer\" as xhttp_transfer",
+      "parameters": [],
+      "returns": "",
+      "description": "公开扩展声明；需显式 import \"xhttp-transfer\" as xhttp_transfer。目录覆盖不代表包已通过发布验收。此包来自 Clang 公共目录。TCC 需要通过工程安装，或用 --extlibs 显式选择公共目录。",
+      "example": "import \"xhttp-transfer\" as xhttp_transfer\n",
+      "insert": "import \"xhttp-transfer\" as xhttp_transfer",
+      "version": "1.0.0",
+      "requiredImport": "\"xhttp-transfer\" as xhttp_transfer",
+      "source": "release/win_x64/toolchains/packages/common/xhttp-transfer/xlang.package.json",
+      "sourceLine": 1,
+      "sections": [
+        "package:xhttp-transfer"
+      ]
+    },
+    {
+      "id": "extension:xhttp-transfer.download:20ddb23ddf6e3b55",
+      "name": "xhttp_transfer.download",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp-transfer",
+      "kind": "function",
+      "signature": "xhttp_transfer.download(client.HttpClient http, string url, string name, string area = \"cache\", int maxBytes = 8589934592, int timeoutMs = 300000, string expectedSha256 = \"\", bool resume = true, CancellationToken? cancel = null) as int",
+      "parameters": [
+        {
+          "name": "http",
+          "type": "client.HttpClient",
+          "optional": false,
+          "default": "",
+          "description": ""
+        },
+        {
+          "name": "url",
+          "type": "string",
+          "optional": false,
+          "default": "",
+          "description": ""
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "optional": false,
+          "default": "",
+          "description": ""
+        },
+        {
+          "name": "area",
+          "type": "string",
+          "optional": true,
+          "default": "\"cache\"",
+          "description": ""
+        },
+        {
+          "name": "maxBytes",
+          "type": "int",
+          "optional": true,
+          "default": "8589934592",
+          "description": ""
+        },
+        {
+          "name": "timeoutMs",
+          "type": "int",
+          "optional": true,
+          "default": "300000",
+          "description": ""
+        },
+        {
+          "name": "expectedSha256",
+          "type": "string",
+          "optional": true,
+          "default": "\"\"",
+          "description": ""
+        },
+        {
+          "name": "resume",
+          "type": "bool",
+          "optional": true,
+          "default": "true",
+          "description": ""
+        },
+        {
+          "name": "cancel",
+          "type": "CancellationToken?",
+          "optional": true,
+          "default": "null",
+          "description": ""
+        }
+      ],
+      "returns": "int",
+      "description": "",
+      "example": "",
+      "insert": "xhttp_transfer.download",
+      "version": "1.0.0",
+      "requiredImport": "\"xhttp-transfer\" as xhttp_transfer",
+      "source": "release/win_x64/toolchains/packages/common/xhttp-transfer/src/transfer.xl",
+      "sourceLine": 206,
+      "sections": [
+        "package:xhttp-transfer"
+      ]
+    },
+    {
+      "id": "extension:xhttp-transfer.upload:9d4c68e8e7ad2437",
+      "name": "xhttp_transfer.upload",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp-transfer",
+      "kind": "function",
+      "signature": "xhttp_transfer.upload(client.HttpClient http, string url, string name, string area = \"data\", string method = \"PUT\", string contentType = \"application/octet-stream\", int timeoutMs = 300000, CancellationToken? cancel = null) as int",
+      "parameters": [
+        {
+          "name": "http",
+          "type": "client.HttpClient",
+          "optional": false,
+          "default": "",
+          "description": ""
+        },
+        {
+          "name": "url",
+          "type": "string",
+          "optional": false,
+          "default": "",
+          "description": ""
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "optional": false,
+          "default": "",
+          "description": ""
+        },
+        {
+          "name": "area",
+          "type": "string",
+          "optional": true,
+          "default": "\"data\"",
+          "description": ""
+        },
+        {
+          "name": "method",
+          "type": "string",
+          "optional": true,
+          "default": "\"PUT\"",
+          "description": ""
+        },
+        {
+          "name": "contentType",
+          "type": "string",
+          "optional": true,
+          "default": "\"application/octet-stream\"",
+          "description": ""
+        },
+        {
+          "name": "timeoutMs",
+          "type": "int",
+          "optional": true,
+          "default": "300000",
+          "description": ""
+        },
+        {
+          "name": "cancel",
+          "type": "CancellationToken?",
+          "optional": true,
+          "default": "null",
+          "description": ""
+        }
+      ],
+      "returns": "int",
+      "description": "",
+      "example": "",
+      "insert": "xhttp_transfer.upload",
+      "version": "1.0.0",
+      "requiredImport": "\"xhttp-transfer\" as xhttp_transfer",
+      "source": "release/win_x64/toolchains/packages/common/xhttp-transfer/src/transfer.xl",
+      "sourceLine": 320,
+      "sections": [
+        "package:xhttp-transfer"
+      ]
+    },
+    {
       "id": "extension:xws-client:fd8a4d162134b567",
       "name": "xws-client",
       "language": "xlang",
@@ -733018,6 +733214,13 @@
       "title": "xhttp-policy 使用说明",
       "markdown": "# xhttp-policy\r\n\r\n`import \"xhttp-policy\" as policy` 载入独立的 HTTP 策略包。重定向和重试规则复用 XRT 上游实现。重定向结果是 `xhttp.HttpRequest`，可以继续准备或发送。\r\n\r\n`RetryPolicy.statusDefault(status)` 判断状态是否在默认临时失败集合中。`backoff(base, maximum, retry)` 使用由调用方选定的统一时间单位，序号从零开始。上限必须非零，基数不能大于上限。\r\n\r\n先判断 503，再按毫秒计算退避时间。示例使用 100 毫秒基数和 1600 毫秒上限，序号 3 得到 800 毫秒。 [计算重试延迟](examples/choose_retry_delay.xl)\r\n\r\n`RedirectPolicy.defaults()` 返回原生标志和十跳默认值。`request(source, status, location, flags, outcome)` 生成独立下一跳请求。显式空 fragment 会阻止继承原片段。跨源跳转按默认规则去掉凭据，HTTPS 降级和无法重放正文的跳转会被拒绝。\r\n\r\n`RedirectOutcome` 可在多个调用间复用。它记录上次调用的原生状态和错误，策略拒绝返回 null。需要传播原生错误时调用 `raiseCause()`。输入请求和成功生成的请求分别由各自的调用方关闭。\r\n\r\n下一跳可传入字符串或原始字段字节。示例处理 POST 收到的 303，生成独立 GET 请求并继承 fragment。 [准备下一跳请求](examples/prepare_a_redirect.xl)\r\n\r\n## Cookie Jar\r\n\r\n`CookieJar.storeUrl()` 和 `buildUrl()` 使用当前时间和普通同站 HTTP API 语义。完整的存储和发送入口接受显式标志、URL、分区键与 XRT `xtime` 毫秒值。调用方提供 SameSite、顶层导航和安全方法事实。`set()` 可直接接收由 `xhttp.parseSetCookie()` 解析的对象。策略拒绝通过状态和原因返回，运行时错误沿用 XRT 诊断。 [保存会话 Cookie](examples/remember_a_cookie.xl)\r\n\r\n`storeHeaders()` 和 `storeResponse()` 逐条处理 Set-Cookie。`CookieStoreReport` 保留处理失败前已经提交的计数。`apply()` 和 `applyRequest()` 设置当前 Cookie 字段，选不到条目时清除已有字段。给请求或响应对象使用时，字段容器只在调用期间借用。 [从响应接收到下一跳请求](examples/copy_response_cookies_to_a_request.xl)\r\n\r\n`writeInto()` 和 `writeUrlInto()` 可以只查询大小，也可写入复用的 Buffer。`CookieWriteSize` 保留原生写入长度，缓冲区不足时仍可读取所需大小。`build()` 和 `buildUrl()` 返回拥有的字节。Jar 按原生规则匹配安全属性、分区和 Path。只有实际写出更新访问时间。\r\n\r\n`retain()` 取得独立的原生引用。`snapshot(now)` 返回拥有型快照，可以在清空或关闭 Jar 后读取。语言配置可设置限额和时间窗口。原生接口支持公共后缀回调，回调上下文由 C 调用方持有。语言层的回调生命周期映射仍待完成。\r\n\r\n## 缓存保存与复用\r\n\r\n`CachePolicy.storeInput()` 以请求方法、响应状态和共享模式初始化原生判断所需的标志。调用 `storePlan()` 时传入同一个方法及所得的 `CacheStoreFacts`，必要时补充授权、完整性或 Range 支持标志。方法字节只在每次原生调用期间借用。\r\n\r\n`CachePolicy.usePlan()` 根据已经选中的候选、请求与响应指令、年龄和新鲜期，返回转发、复用、重新验证或 504 的处理决定。`useInput()` 初始化匹配、表示可用、时钟和状态等事实。保存和复用结果都保留原生原因及动作位，由调用方执行相应动作，例如写入 `Age`、移去字段或重新验证。 [决定是否复用缓存响应](examples/decide_whether_to_reuse_response.xl)\r\n\r\n## 缓存验证、更新与失效\r\n\r\n`CacheValidation.plan()` 接收已经完成请求匹配的候选，按相同下标传入响应头、接收时间和条目标志。接收时间采用 XRT `xtime` 毫秒。完整请求可生成 ETag 和修改时间，部分条目须覆盖所请求范围才能为 Range 请求贡献 ETag。`writeETagsInto()` 可查询大小或把去重后的 `If-None-Match` 值写入 Buffer。候选字段在调用期间借用。 [准备条件缓存请求](examples/prepare_conditional_cache_request.xl)\r\n\r\n`evaluate()` 应用缓存侧的条件请求规则，`ifRange()` 返回强 ETag 或原生日期验证器的选择结果。`select304()` 可先查询匹配类型与数量，再用 `count * indexWidth()` 字节的 Buffer 接收零起始下标。通过 `selectedIndex()` 读取已写出的条目。强验证器可选择多个候选，弱验证器选择最新的匹配项。`head()`、`fieldUpdate()` 和 `fieldStore()` 给出更新或保存动作。 [选择 304 后要更新的候选](examples/select_304_cache_entries.xl)\r\n\r\n`CacheInvalidation.next()` 按线路顺序给出成功写请求的目标 URI 和可失效的同源位置。返回的引用字节拥有独立存储。`writeInto()` 通过原生 URL 解析把候选转成去除 fragment 的绝对 URI。列表、下标和失效 URI 写入在容量不足时保留 Buffer 原内容。 [列出可失效的缓存 URI](examples/list_cache_invalidation_targets.xl)\r\n\r\n从仓库根目录用已安装 `xhttp` 和 `xhttp-policy` 的 `xl` 运行这些示例。\r\n\r\n```powershell\r\nxl run lib/bindings/xhttp-policy/examples/prepare_conditional_cache_request.xl\r\nxl run lib/bindings/xhttp-policy/examples/select_304_cache_entries.xl\r\nxl run lib/bindings/xhttp-policy/examples/list_cache_invalidation_targets.xl\r\n```\r\n\r\n三个示例分别输出一个去重后的 If-None-Match 值、应更新的候选下标 1，以及两个同源失效 URI。\r\n\r\nWindows 和 Linux 的静态与动态候选使用同产物手写 C 对照，各取五组 20,000 次的中位数。生成验证计划为 C 的 4.68–7.71 倍，选出并写入 304 更新下标为 3.30–4.61 倍，两项每组各多 40,001 次分配。缓存侧条件求值为 1.32–1.98 倍，取得独立的首个失效引用为 3.31–3.53 倍，解析相对失效 URI 并写入 Buffer 为 2.30–4.35 倍。这三项每组各多一次 XRT 堆分配，五项重分配次数均与 C 相同。 [缓存验证候选回执](../../../dev/release-materials/provenance/xrt-xhttp-policy-cache-validate-candidate-20261205.json)\r\n\r\n## 缓存范围与片段\r\n\r\n`CacheFragments.input()` 用上游初始化器生成事实记录。补充 HTTP 状态、接收时间、实际收到的正文字节数和完整性标志后，调用 `plan()`。普通 200 和单段 206 传入响应头。multipart 的每个 part 另外传入 part 头，`Content-Range` 从 part 头读取。`STORE` 表示片段结构可保存，调用方先完成缓存键、`Vary` 和缓存资格判断，再按 `Actions` 处理字段。`SKIP` 附带可组合的原因位。\r\n\r\n片段计划、裸区间和合并计划都是值记录。`valid()`、`complete()` 和 `combine()` 在调用期间借用与该片段匹配的响应头。`combine()` 接受同一缓存键及 `Vary` 变体的已存片段，按区间起点排序，并行传入响应头与片段记录。结果含零起始替换下标、删除数量、结果数量、完整性和更新动作。`HeaderIndex` 指向储存条目，等于 `incomingHeaderIndex()` 时使用新响应头。合并动作由存储层执行。\r\n\r\n`CacheCoverage.valid()` 检查闭区间已排序且互不重叠或相邻。`covers()` 返回 `HIT` 或 `MISS`。`missingNext()` 以 `cursor()` 初始化的值游标依次返回缺口，调用方在迭代期间保持覆盖集和目标区间固定。表示长度未知时传入 `hasLength=false`。\r\n\r\n从仓库根目录用已安装 `xhttp` 和 `xhttp-policy` 的 `xl` 运行两个示例。\r\n\r\n```powershell\r\nxl run lib/bindings/xhttp-policy/examples/find_uncached_bytes.xl\r\nxl run lib/bindings/xhttp-policy/examples/combine_cached_fragments.xl\r\n```\r\n\r\n第一个示例输出 `request bytes 0 1` 和 `request bytes 5 9`。第二个示例输出 `complete representation 0 9`。缺口迭代和片段合并会投影原生连续记录，合并适配器的栈缓冲区可容纳八个片段。临时数组、堆分配及同版本手写 C 对照记录在回执中。 [缓存范围候选回执](../../../dev/release-materials/provenance/xrt-xhttp-policy-cache-range-candidate-20261205.json)\r\n\r\n## 缓存记录与内存存储\r\n\r\n`CacheRecord.input()` 验证方法、目标 URI 和最终状态码，并初始化 HTTP/1.1 默认事实。`open()` 按相同下标接收正文片段偏移及载荷，`openSingle()` 用于一个连续片段。创建完成后，原生记录在一个紧凑分配中拥有主键、相关请求字段、响应头、尾字段和正文。输入中的 `ResponseTime` 是 XRT 墙钟毫秒，`RequestClock` 和 `ResponseClock` 必须来自同一单调时钟。用 `HAS_LENGTH` 区分未知长度与已知的零长度，用 `COMPLETE` 声明整段覆盖。\r\n\r\n`matches()` 根据方法、URI、分区与 `Vary` 指定的原请求字段判断复用。上游按字段出现顺序比较，忽略每个值两端的可选空白，同时区分缺失字段与空字段值。`keyFieldAt()` 查看实际保存的请求字段。记录读取返回独立的字节值，原生记录关闭后仍可使用。`retain()` 保留一个独立引用，`entryFacts()` 返回缓存验证需要的墙钟与部分响应标志。\r\n\r\n`Cache.open()` 使用线程安全的原生内存存储。`defaults()` 提供条目数、总字节数及单条目字节数硬限额。`get()` 命中时返回独立记录引用，未命中返回 `null`。`put()` 按变体替换，`insert()` 仅在不存在对应变体时写入，`replace()` 和 `removeRecord()` 仅在传入的记录仍为当前版本时提交。容量拒绝和并发冲突通过原生状态返回，存储始终保有自己的引用。`remove()` 按完整键和 `Vary` 匹配，`removeUri()` 删除同 URI 和分区的所有方法与变体。`stats()` 读取一致快照。原生自定义存储回调已保留在 ABI 中，xlang 的回调生命周期绑定待接入。\r\n\r\n从仓库根目录用已安装 `xhttp` 和 `xhttp-policy` 的 `xl` 运行两个示例。\r\n\r\n```powershell\r\nxl run lib/bindings/xhttp-policy/examples/match_vary_cache_record.xl\r\nxl run lib/bindings/xhttp-policy/examples/update_cached_version.xl\r\n```\r\n\r\n第一个示例验证语言字段和分区隔离。第二个示例演示条件替换、旧版本冲突及已借出的记录仍可读取。分配失败、容量拒绝和双线程竞争有独立测试。手写 C 对照测量构建、匹配、复制正文片段、命中及条件替换。 [缓存存储候选回执](../../../dev/release-materials/provenance/xrt-xhttp-policy-cache-store-candidate-20261205.json)\r\n\r\n## 本地候选\r\n\r\n候选覆盖上游重定向、重试、Cookie Jar、Cookie 字段适配、缓存决策、缓存验证、缓存范围与存储的 94 个原生函数。源码包依赖 `xhttp` 1.0.0、ABI 1。静态变体使用同一个链接图，动态变体在初始化时绑定当前程序加载的 XRT 和 `xhttp`。Windows 和 Linux 均使用同一组类型化 ABI 见证，拒绝不一致的版本契约、缺失依赖和不同地址的重复绑定。\r\n\r\n`tools/stage_xhttp_policy_native.py` 接受匹配的 SDK、已放入同一包根的 `xhttp` 双变体候选和独立构建目录。`tools/check_xhttp_policy.py` 从隔离编译器的默认扩展目录验证 JIT 与独立 AOT，以及实际采用的两个原生产物。\r\n\r\n同一二进制内与手写 C 对照，取静态和动态候选各五组、每组 20,000 次的中位数。重定向复用结果槽时为 C 的 2.11–2.37 倍，每组多 40,001 次堆分配。每次新建并关闭结果槽时为 2.63–3.03 倍，每组多 100,002 次堆分配。两种重定向对照中，原生 URL 扩展的重分配次数均与 C 相同。两次重试状态判断的循环耗时在 xlang 为 224–783 纳秒，在 C 为 3.38–5.42 纳秒。生成的 C 直接调用状态判断函数，计时包含各自的循环和校验和累加。 [双平台验收与对照数据](../../../dev/release-materials/provenance/xrt-xhttp-policy-transfer-candidate-20261205.json)\r\n\r\nCookie Jar 沿用同产物对照。创建并关闭 Jar 为 C 的 6.96–11.03 倍，快照创建并关闭为 8.11–9.07 倍，两项每组均多 40,001 次分配。复用输出 Buffer 写入两个 Cookie 为 3.87–4.67 倍，构建独立 Cookie 字节为 1.78–2.07 倍，两项每组均多 20,001 次分配。生成代码接管原生构建出的字节缓冲，额外开销包含字节值外壳和受管调用。 [Cookie Jar 候选验收与对照](../../../dev/release-materials/provenance/xrt-xhttp-policy-cookie-jar-candidate-20261205.json)\r\n\r\n缓存决策的同产物对照覆盖 Windows、Linux 的静态与动态候选，取五组各 20,000 次的中位数。初始化存储事实为 C 的 5.28–6.89 倍，复用事实生成保存计划为 1.73–2.41 倍，生成复用计划为 3.27–3.56 倍。每项整组比 C 多一次分配，重分配计数相同。保存计划调用借用原方法字节，并在栈上构造原生输入记录。 [缓存决策候选验收与对照](../../../dev/release-materials/provenance/xrt-xhttp-policy-cache-decisions-candidate-20261205.json)\r\n\r\n缓存响应组装、自定义存储回调和 Digest 等策略模块继续接入。`Retry-After` 字段属于 `xhttp` 消息层，实际重试计时、重连和响应排空属于 `xhttp-client`。\r\n",
       "source": "release/win_x64/toolchains/packages/common/xhttp-policy/README.md",
+      "sourceLine": 1
+    },
+    {
+      "id": "package:xhttp-transfer",
+      "title": "xhttp-transfer 使用说明",
+      "markdown": "# xhttp-transfer\n\n依赖 appstorage、xhttp、xhttp-client、xhttp-policy，支持 Windows x64、Linux x64 和 Android ARM64。只在工作线程或命令行中调用，避免阻塞 UI 或网络引擎。Android 打包需要显式传入 --permission android.permission.INTERNET。\n\n## 下载\n\n```xl\nimport \"xhttp-client\" as client\nimport \"xhttp-transfer\" as transfer\n\nfunc savePack(client.HttpClient http, string url, string digest) as int\n    return transfer.download(http, url, \"maps/地图包.bin\", \"data\", 1073741824, 300000, digest)\nend\n```\n\ndownload 的参数依次为客户端、完整 URL、应用相对文件名、存储区、最大字节数、HTTP 超时毫秒数、预期 SHA-256、是否允许续传和可选 CancellationToken。返回保存后的文件总字节数。存储区默认 cache。数据需长期保留时请选择 data。默认上限为 8 GiB，超时 300000 毫秒。摘要默认不指定，推荐从可信渠道获取 64 位十六进制值。\n\n- 网络线程每次交付一个响应块，由调用线程写入、增量校验并恢复接收。请求关闭自动重试、缓存、内容解压及重定向，请提供最终地址。只接受无编码或 identity 的完整响应，或通过续传校验的完整后缀。\n- 默认启用续传。中途断开或取消且已收到有效的强 ETag 和部分内容时，在同一存储区的 .xl-transfer 目录保留临时文件与校验记录。该目录由扩展专用。下次用同一 URL 和目标调用会重新校验已保存内容，再发 Range 和 If-Range。URL 只记录摘要。\n- 只有 206 的 ETag 和 Content-Range 与请求吻合，且收齐剩余数据时才拼接成功。返回 200 时从头写入。416 会丢弃已失效的断点并报错，下次调用重新下载。指定 resume 为 false 可强制从头下载，不保留本次失败的断点。\n- 传输、取消或校验失败时抛出异常，原文件保持不变。完成下载且通过校验后才原子替换。断点在可处理的失败路径写入，不能保证进程被强行终止后的恢复。调用方需串行操作同一目标和临时文件。\n\n## 上传\n\n```xl\nint status = transfer.upload(http, url, \"maps/地图包.bin\", \"data\", \"PUT\")\n```\n\nupload 依次接受客户端、完整 URL、应用相对文件名、存储区、HTTP 方法、媒体类型、HTTP 超时毫秒数和可选 CancellationToken。默认从 data 读取，以 PUT 和 application/octet-stream 发送，超时 300000 毫秒。也可显式选择 POST。\n\n- 从文件按 64 KiB 读取，生产队列最多四块、256 KiB，写满后等待可写通知。请求采用 HTTP/1.1 chunked 原始正文，服务端必须支持分块请求。需要固定 Content-Length 或 multipart 的接口无法直接使用。\n- 完整文件已被读取且服务端返回 2xx 时返回 HTTP 状态码。其他状态、短读、取消和网络失败会抛出异常。响应正文限 64 KiB。上传不自动重试或追随重定向。中途断开后，远端可能已处理部分数据，是否重试由应用与服务端共同决定。\n- 上传期间不要改写源文件。下载与上传都可将 CancellationSource 的 token 传给最后一个参数。取消后需要等当前文件操作结束，网络等待期间约每 100 毫秒检查一次。\n",
+      "source": "release/win_x64/toolchains/packages/common/xhttp-transfer/README.md",
       "sourceLine": 1
     },
     {
@@ -739516,6 +739719,9 @@
       "release/win_x64/toolchains/packages/common/xhttp-policy/src/cookie_jar.xl": "270a8c3bfd2eb6aa3795ed160fb159b78c8e4132e7fa6041d3cc6b7cf46908b3",
       "release/win_x64/toolchains/packages/common/xhttp-policy/src/transfer.xl": "86d0f5878d8b89c11ffac6e75770c45f2e26cdd795d50ad8432fc4c657dce227",
       "release/win_x64/toolchains/packages/common/xhttp-policy/xlang.package.json": "b06244c16cb715dcfd61d8670c2aaf938756e3c08bb90199d7d4258c95959fbb",
+      "release/win_x64/toolchains/packages/common/xhttp-transfer/README.md": "431605016456525a90375e2f6b18ce03e39751336bb9d9c2aa69ee9653d82d3c",
+      "release/win_x64/toolchains/packages/common/xhttp-transfer/src/transfer.xl": "44c8f8141d4c7540c3c45430611766685e67b34df0230e65f98d4ccabec47d54",
+      "release/win_x64/toolchains/packages/common/xhttp-transfer/xlang.package.json": "6b1d36551e2428dc60a9ceec4e4d25dde4b572b9cfd4b3a92fcef8a581ecce97",
       "release/win_x64/toolchains/packages/common/xws-client/README.md": "5eac787d5415469be9e316343b8dda6a5acd27e9702b50e98af3ef0d07265c03",
       "release/win_x64/toolchains/packages/common/xws-client/src/client.xl": "4ae23751e895f1f1f023cb0f017b8eae658fcc74e2c41c55e3537f1762877a17",
       "release/win_x64/toolchains/packages/common/xws-client/xlang.package.json": "d6a8d5c02fe390d63d287fec73612eb9423c6d13fa320853f65e4520fa4c11ba",
@@ -740943,6 +741149,7 @@
       "xhttp-client",
       "xhttp-download",
       "xhttp-policy",
+      "xhttp-transfer",
       "xws-client",
       "xws-group"
     ],
@@ -740961,7 +741168,7 @@
       "get": 1167,
       "native_extern_special": 131,
       "func": 1242,
-      "export_func": 1968,
+      "export_func": 1970,
       "export_const": 3559,
       "native_extern_func": 6544,
       "extern_func": 563,
