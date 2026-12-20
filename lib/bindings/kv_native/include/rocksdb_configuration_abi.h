@@ -15,6 +15,10 @@ XL_ROCKS_API void *xl_rocksdb_option_stats(rocksdb_options_t *options);
 XL_ROCKS_API int xl_rocksdb_log_dir(rocksdb_options_t *options, const char *path);
 XL_ROCKS_API int xl_rocksdb_wal_dir(rocksdb_options_t *options, const char *path);
 XL_ROCKS_API void xl_rocksdb_option_multipliers(rocksdb_options_t *options, const int *values, size_t count);
+XL_ROCKS_API void *xl_rocksdb_delimited_new(const char *separator, size_t size);
+XL_ROCKS_API size_t xl_rocksdb_delimited_length(void *handle, const char *key, size_t size);
+XL_ROCKS_API void xl_rocksdb_delimited_destroy(void *handle);
+XL_ROCKS_API void xl_rocksdb_delimited_take(rocksdb_options_t *options, void *handle);
 XL_ROCKS_API int xl_rocksdb_option_prefix(rocksdb_options_t *options, int identity, size_t length);
 XL_ROCKS_API void *xl_rocksdb_with_options(const char *path, rocksdb_options_t *options, int sync,
                               int read_only, int reject_wal, int with_ttl, int ttl);

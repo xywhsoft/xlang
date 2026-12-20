@@ -1,0 +1,69 @@
+import rocksdb
+
+func checkGroup(rocksdb.Database db)
+    auto reads = rocksdb.ReadOptions()
+    reads.setPrefixSameAsStart(true)
+    auto it = db.iterator(reads)
+    it.seek(b"n\0:")
+    assert it.valid() and it.key() == b"n\0:1"
+    it.next()
+    assert it.valid() and it.key() == b"n\0:2\0:3"
+    it.next()
+    it.check()
+    assert not it.valid()
+    it.seek(b"north\0:")
+    assert it.valid() and it.key() == b"north\0:1"
+    it.next()
+    it.check()
+    assert not it.valid()
+    it.seek(b"na\0:")
+    it.check()
+    assert not it.valid()
+    it.close()
+    reads.close()
+end
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    auto settings = rocksdb.Options()
+    settings.setCreateIfMissing(true)
+    settings.setErrorIfExists(true)
+    settings.setDelimitedPrefix(b"\0:")
+    auto copy = settings.copy()
+    settings.setFixedPrefix(1)
+    settings.close()
+    auto db = rocksdb.openWith(path, copy)
+    copy.close()
+    db.put(b"n", b"short")
+    db.put(b"n\0:1", b"first")
+    db.put(b"n\0:2\0:3", b"second")
+    db.put(b"north\0:1", b"third")
+    db.put(b"s\0:1", b"fourth")
+    checkGroup(db)
+    db.flush()
+    db.compact()
+    checkGroup(db)
+    db.close()
+    auto reopen = rocksdb.Options()
+    reopen.setDelimitedPrefix(b"\0:")
+    auto again = rocksdb.openWith(path, reopen)
+    reopen.close()
+    checkGroup(again)
+    auto ordered = rocksdb.ReadOptions()
+    ordered.setTotalOrderSeek(true)
+    auto all = again.iterator(ordered)
+    all.first()
+    assert all.valid() and all.key() == b"n"
+    int count = 0
+    while all.valid()
+        count += 1
+        all.next()
+    end
+    all.check()
+    assert count == 5
+    all.close()
+    ordered.close()
+    again.close()
+    println("RocksDB delimited scans and reopen ok")
+end

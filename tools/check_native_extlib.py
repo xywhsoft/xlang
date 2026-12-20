@@ -573,6 +573,10 @@ def main():
                           'test/rocksdb_secondary.xl': 'RocksDB secondary catch up ok',
                           'test/rocksdb_secondary_columns.xl': 'RocksDB secondary column families ok',
                           'test/rocksdb_ttl_columns.xl': 'RocksDB TTL column families ok'})
+        if 'test/rocksdb_delimited_prefix.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/warehouse_scan.xl': 'Pending in west 2',
+                          'test/rocksdb_delimited_prefix.xl': 'RocksDB prefix boundaries and transfer ok',
+                          'test/rocksdb_prefix_scan.xl': 'RocksDB delimited scans and reopen ok'})
         if 'test/rocksdb_create_families.xl' in metadata['coverage']['tests']:
             cases.update({'examples/dispatch_book.xl': 'Order 71 paid for Suzhou',
                           'test/rocksdb_create_families.xl': 'RocksDB batch families and names ok',

@@ -95,6 +95,107 @@ void xl_rocksdb_option_multipliers(rocksdb_options_t *options, const int *values
     rocksdb_options_set_max_bytes_for_level_multiplier_additional(options, (int *)values, count);
 }
 
+/* A prefix ends immediately after the first separator. Subsequent bytes
+ * belong to the suffix. This keeps each group contiguous in bytewise order.
+ * Background reads can use this immutable state without entering xlang. */
+typedef struct {
+    rocksdb_slicetransform_t *transform;
+    size_t size;
+    char data[];
+} XlDelimitedPrefix;
+
+static size_t delimited_length(const XlDelimitedPrefix *p, const char *key, size_t length)
+{
+    if (length < p->size) return 0;
+    const size_t last = length - p->size;
+    for (size_t i = 0; i <= last; ) {
+        const char *hit = memchr(key + i, p->data[0], last - i + 1);
+        if (!hit) break;
+        i = (size_t)(hit - key);
+        if (memcmp(hit, p->data, p->size) == 0) return i + p->size;
+        ++i;
+    }
+    return 0;
+}
+
+static char *delimited_transform(void *state, const char *key, size_t length, size_t *out)
+{
+    *out = delimited_length(state, key, length);
+    /* The C wrapper returns a Slice borrowing the original input. */
+    return (char *)key;
+}
+
+static unsigned char delimited_domain(void *state, const char *key, size_t length)
+{
+    return delimited_length(state, key, length) != 0;
+}
+
+#ifndef _WIN32
+/* The pinned Linux 9.11.2 ABI still takes InRange. Windows 11.1.1 removed it. */
+static unsigned char delimited_range(void *state, const char *key, size_t length)
+{
+    return length && delimited_length(state, key, length) == length;
+}
+#endif
+
+static const char *delimited_name(void *state)
+{
+    XlDelimitedPrefix *p = state;
+    return p->data + p->size;
+}
+
+static void delimited_release(void *state)
+{
+    free(state);
+}
+
+void *xl_rocksdb_delimited_new(const char *separator, size_t size)
+{
+    static const char tag[] = "xlang.DelimitedPrefix.v1.";
+    static const char hex[] = "0123456789abcdef";
+    if (!separator || !size || size > (SIZE_MAX - sizeof(XlDelimitedPrefix) - sizeof(tag)) / 3) return NULL;
+    XlDelimitedPrefix *p = malloc(sizeof(*p) + 3 * size + sizeof(tag));
+    if (!p) return NULL;
+    p->size = size;
+    memcpy(p->data, separator, size);
+    char *name = p->data + size;
+    memcpy(name, tag, sizeof(tag) - 1);
+    name += sizeof(tag) - 1;
+    for (size_t i = 0; i < size; ++i) {
+        unsigned char byte = (unsigned char)separator[i];
+        *name++ = hex[byte >> 4];
+        *name++ = hex[byte & 15];
+    }
+    *name = 0;
+    p->transform = rocksdb_slicetransform_create(p, delimited_release, delimited_transform, delimited_domain,
+#ifndef _WIN32
+                                                 delimited_range,
+#endif
+                                                 delimited_name);
+    if (!p->transform) {
+        free(p);
+        return NULL;
+    }
+    return p;
+}
+
+size_t xl_rocksdb_delimited_length(void *handle, const char *key, size_t size)
+{
+    return delimited_length(handle, key, size);
+}
+
+void xl_rocksdb_delimited_destroy(void *handle)
+{
+    XlDelimitedPrefix *p = handle;
+    if (p) rocksdb_slicetransform_destroy(p->transform);
+}
+
+void xl_rocksdb_delimited_take(rocksdb_options_t *options, void *handle)
+{
+    XlDelimitedPrefix *p = handle;
+    rocksdb_options_set_prefix_extractor(options, p->transform);
+}
+
 int xl_rocksdb_option_prefix(rocksdb_options_t *options, int identity, size_t length)
 {
     rocksdb_slicetransform_t *prefix = identity ? rocksdb_slicetransform_create_noop()

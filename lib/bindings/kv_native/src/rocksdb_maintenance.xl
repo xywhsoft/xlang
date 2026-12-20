@@ -7,6 +7,46 @@ extern "xl_rocksdb_latest_family" @header("rocksdb_configuration_abi.h") @no_rai
 extern "xl_rocksdb_option_parse" @header("rocksdb_configuration_abi.h") @no_raise func _optionParse(_OptionsNative settings, string text, _OptionsNative target) as point
 extern "xl_rocksdb_option_stats" @header("rocksdb_configuration_abi.h") @no_raise func _optionStats(_OptionsNative settings) as point
 extern "xl_rocksdb_option_multipliers" @header("rocksdb_configuration_abi.h") @no_raise @c_array_group(1,1,1,"size_t",2) @c_array_input(1,0,"const int*","value") func _optionMultipliers(_OptionsNative settings, array<c_int> values, int count)
+extern "xl_rocksdb_delimited_new" @header("rocksdb_configuration_abi.h") @no_raise @c_span(0,"const char*","size_t") func _delimitedNew(bytes separator) as point
+extern "xl_rocksdb_delimited_destroy" @header("rocksdb_configuration_abi.h") @no_raise func _delimitedDestroy(point handle)
+extern "xl_rocksdb_delimited_length" @header("rocksdb_configuration_abi.h") @no_raise @c_span(1,"const char*","size_t") func _delimitedLength(point handle, bytes key) as c_size
+extern "xl_rocksdb_delimited_take" @header("rocksdb_configuration_abi.h") @no_raise func _delimitedTake(_OptionsNative options, point handle)
+
+export class DelimitedPrefix
+    private point handle
+
+    create(bytes separator)
+        if separator.length == 0 then throw ValueError "RocksDB prefix separator cannot be empty" end
+        self.handle = _delimitedNew(separator)
+        if self.handle == null then throw RuntimeError "Unable to allocate RocksDB delimited prefix" end
+    end
+
+    destroy()
+        _delimitedDestroy(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _delimitedDestroy(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "RocksDB delimited prefix is closed or already transferred" end
+        return self.handle
+    end
+
+    // Zero means that this key has no complete separator.
+    func prefixLength(bytes key) as int
+        return int(_delimitedLength(self.checked(), key))
+    end
+
+    func _transfer(_OptionsNative options)
+        _delimitedTake(options, self.checked())
+        self.handle = null
+    end
+end
+
 extern "xl_rocksdb_option_prefix" @header("rocksdb_configuration_abi.h") @no_raise func _optionPrefix(_OptionsNative settings, c_int identity, c_size length) as c_int
 extern "xl_rocksdb_ttl_columns" @header("rocksdb_configuration_abi.h") @no_raise @c_array_group(4,4,2,"int",6) @c_array_input(4,0,"const char* const*","c_string") @c_array_input(4,1,"const int*","value") func _ttlColumns(string path, _OptionsNative settings, point list, c_int sync, array<string> names, array<c_int> ttls, int count) as point
 extern "xl_rocksdb_uses_ttl" @header("rocksdb_configuration_abi.h") @no_raise func _usesTtl(point db) as c_int

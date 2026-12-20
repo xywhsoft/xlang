@@ -1,0 +1,65 @@
+import rocksdb
+
+func main(...)
+    bool invalid = false
+    try
+        rocksdb.DelimitedPrefix(b"")
+    catch ValueError err
+        invalid = true
+    end
+    assert invalid
+    auto prefix = rocksdb.DelimitedPrefix(b"aab")
+    assert prefix.prefixLength(b"") == 0
+    assert prefix.prefixLength(b"a") == 0
+    assert prefix.prefixLength(b"aba") == 0
+    assert prefix.prefixLength(b"aaabaabc") == 4
+    assert prefix.prefixLength(b"aabaabc") == 3
+    auto closed = rocksdb.Options()
+    closed.close()
+    bool refused = false
+    try
+        closed.takeDelimitedPrefix(prefix)
+    catch RuntimeError err
+        refused = true
+    end
+    assert refused and prefix.prefixLength(b"qaab") == 4
+    auto settings = rocksdb.Options()
+    settings.takeDelimitedPrefix(prefix)
+    bool consumed = false
+    try
+        settings.takeDelimitedPrefix(prefix)
+    catch RuntimeError err
+        consumed = true
+    end
+    assert consumed
+    prefix.close()
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    settings.setCreateIfMissing(true)
+    settings.setErrorIfExists(true)
+    auto db = rocksdb.openWith(path, settings)
+    db.put(b"aaab1", b"first")
+    db.put(b"aaab2", b"second")
+    db.put(b"aab3", b"other")
+    auto reads = rocksdb.ReadOptions()
+    reads.setPrefixSameAsStart(true)
+    auto it = db.iterator(reads)
+    it.seek(b"aaab")
+    assert it.valid() and it.key() == b"aaab1"
+    it.next()
+    assert it.valid() and it.key() == b"aaab2"
+    it.next()
+    it.check()
+    assert not it.valid()
+    it.close()
+    reads.close()
+    db.close()
+    settings.setDelimitedPrefix(b"/")
+    settings.setIdentityPrefix()
+    settings.close()
+    auto spare = rocksdb.DelimitedPrefix(b"\0.")
+    assert spare.prefixLength(b"key\0.next") == 5
+    spare.close()
+    spare.close()
+    println("RocksDB prefix boundaries and transfer ok")
+end

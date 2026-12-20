@@ -1,0 +1,47 @@
+import rocksdb
+
+// Count a warehouse's pending shipments, including only its own keys.
+func pending(rocksdb.Database db, bytes warehouse) as int
+    auto reads = rocksdb.ReadOptions()
+    try
+        reads.setPrefixSameAsStart(true)
+        auto rows = db.iterator(reads)
+        try
+            int count = 0
+            rows.seek(warehouse)
+            while rows.valid()
+                count += 1
+                rows.next()
+            end
+            rows.check()
+            return count
+        finally
+            rows.close()
+        end
+    finally
+        reads.close()
+    end
+end
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    auto options = rocksdb.Options()
+    try
+        options.setCreateIfMissing(true)
+        options.setErrorIfExists(true)
+        options.setDelimitedPrefix(b"/")
+        auto db = rocksdb.openWith(path, options)
+        try
+            db.put(b"west/ship/71", b"packed")
+            db.put(b"west/ship/72", b"loading")
+            db.put(b"westlake/ship/73", b"loading")
+            db.put(b"east/ship/74", b"packed")
+            println("Pending in west", pending(db, b"west/"))
+        finally
+            db.close()
+        end
+    finally
+        options.close()
+    end
+end

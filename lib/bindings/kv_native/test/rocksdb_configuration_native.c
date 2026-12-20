@@ -24,8 +24,41 @@ static void *config_calloc(size_t count, size_t size)
 #undef malloc
 #undef calloc
 
+static void test_delimited_prefix(void)
+{
+    char separator[] = {'\0', (char)0xff};
+    const char key[] = {'x', 0, 0, (char)0xff, 'y'};
+    assert(!xl_rocksdb_delimited_new("", 0));
+    assert(!xl_rocksdb_delimited_new("x", SIZE_MAX));
+    fail_at = 1;
+    assert(!xl_rocksdb_delimited_new("/", 1) && !fail_at);
+    XlDelimitedPrefix *p = xl_rocksdb_delimited_new(separator, sizeof(separator));
+    assert(p);
+    separator[1] = 'x';
+    assert(!strcmp(delimited_name(p), "xlang.DelimitedPrefix.v1.00ff"));
+    assert(!delimited_domain(p, NULL, 0) && !delimited_domain(p, key, 3));
+    assert(delimited_domain(p, key, sizeof(key)));
+    size_t length = 0;
+    assert(delimited_transform(p, key, sizeof(key), &length) == key && length == 4);
+#ifndef _WIN32
+    assert(delimited_range(p, key, 4) && !delimited_range(p, key, 5) && !delimited_range(p, NULL, 0));
+#endif
+    xl_rocksdb_delimited_destroy(p);
+    xl_rocksdb_delimited_destroy(NULL);
+    rocksdb_options_t *options = rocksdb_options_create();
+    p = xl_rocksdb_delimited_new("::", 2);
+    assert(p && xl_rocksdb_delimited_length(p, "bin::aa", 7) == 5);
+    xl_rocksdb_delimited_take(options, p);
+    rocksdb_options_t *copied = rocksdb_options_create_copy(options);
+    assert(xl_rocksdb_option_prefix(options, 1, 0));
+    rocksdb_options_destroy(options);
+    assert(xl_rocksdb_delimited_length(p, "::key", 5) == 2);
+    rocksdb_options_destroy(copied);
+}
+
 int main(void)
 {
+    test_delimited_prefix();
     const char *path = getenv("XLANG_KV_PATH");
     const char *names[] = {"default", "data"};
     assert(path);

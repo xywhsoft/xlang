@@ -1,4 +1,13 @@
 
+## 按分隔符扫描变长前缀
+
+[分仓出货清单](examples/warehouse_scan.xl)在新库写入四件货物，查询 `west/` 只得到两件。`westlake/` 属于另一个仓库。把 `XLANG_KV_PATH` 指向尚未创建的数据库目录。
+
+- 创建数据库前在 `Options` 上调用 `setDelimitedPrefix(b"/")`。从键开头到第一个完整分隔符的末尾形成前缀。分隔符必须非空，可以是多个字节或包含 NUL。使用默认逐字节顺序，重新打开时使用相同的分隔符。
+- 在 `ReadOptions` 上调用 `setPrefixSameAsStart(true)`，用含有完整分隔符的键执行 `seek`。从组内某个键开始时，仍会跳过排在它前面的记录。键中没有完整分隔符时，可用单独的 `ReadOptions` 开启 `setTotalOrderSeek(true)` 做全库扫描。用例见[二进制前缀和重开](test/rocksdb_prefix_scan.xl)。
+- 可先构造 `DelimitedPrefix(separator)`，用 `prefixLength(key)` 检查前缀的字节长度，0 表示没有匹配。调用 `options.takeDelimitedPrefix(prefix)` 成功后所有权交给配置，不能再次移交或预览。未移交时用 `close()` 释放。配置副本和打开的数据库保留各自的引用，覆盖原配置的规则不会影响已有副本。见[边界与移交](test/rocksdb_delimited_prefix.xl)。
+- 原生回调只借用当前键，在工作线程上读取不可变的分隔符副本。提取器名称含分隔符的十六进制表示。比较器、索引和过滤器也需要与这种前缀分组兼容。加载已有选项文件后仍应显式配置自定义提取器。
+
 ## 批量创建列族
 
 [订单发货台账](examples/dispatch_book.xl)在新库中批量创建订单、配送两个列族，再用同一写入批次保存 71 号订单的付款状态和配送城市。将 `XLANG_KV_PATH` 指向尚未创建的数据库目录。

@@ -142,6 +142,19 @@ extern "xl_rocksdb_wal_dir" @header("rocksdb_configuration_abi.h") @no_raise fun
         end
     end
 
+    func takeDelimitedPrefix(DelimitedPrefix prefix)
+        prefix._transfer(self._handle())
+    end
+
+    func setDelimitedPrefix(bytes separator)
+        auto prefix = DelimitedPrefix(separator)
+        try
+            self.takeDelimitedPrefix(prefix)
+        finally
+            prefix.close()
+        end
+    end
+
     func setFixedPrefix(c_size length)
         if length == 0 then throw ValueError "Invalid RocksDB prefix length" end
         if _optionPrefix(self._handle(), 0, length) == 0 then throw RuntimeError "Unable to allocate prefix extractor" end

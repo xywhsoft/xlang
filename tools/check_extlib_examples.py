@@ -134,6 +134,7 @@ OFFLINE = {
         'basic': 'rocksdb persistence ok',
         'batches': 'RocksDB write batch example ok',
         'cache': 'RocksDB shared cache example ok',
+        'warehouse_scan': 'Pending in west 2',
         'dispatch_book': 'Order 71 paid for Suzhou',
         'parcel_route': 'Parcel 17 received > sorted > shipped',
         'closing_stock': 'Closing stock 24, current stock 21',
