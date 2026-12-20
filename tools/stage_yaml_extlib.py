@@ -53,7 +53,7 @@ def main():
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--jobs', type=int, default=4)
     parser.add_argument('--runtime-include', type=Path, help='xlang SDK include root for the callback owner ABI')
-    parser.add_argument('--package-version', default='2.24.0')
+    parser.add_argument('--package-version', default='2.25.0')
     args = parser.parse_args()
     host = platform.system()
     if host not in ('Windows', 'Linux') or platform.machine().lower() not in ('x86_64', 'amd64'):
@@ -78,7 +78,7 @@ def main():
     options = (['-DXL_YAML_BUILD_DLL', '-static-libgcc'] if windows else
                ['-D_POSIX_C_SOURCE=200809L', '-fPIC', '-pthread', '-Wl,-z,defs'])
     sources = ['src/yaml.xl', 'src/stream.xl', 'src/cursor.xl', 'src/diagnostics.xl', 'src/metadata.xl', 'src/options.xl',
-               'src/sizes.xl', 'src/tree.xl', 'src/path.xl', 'src/walk.xl', 'src/compose.xl']
+               'src/arena.xl', 'src/sizes.xl', 'src/tree.xl', 'src/path.xl', 'src/walk.xl', 'src/compose.xl']
     if windows:
         # The static upstream archive does not mark its API for PE export.
         direct = {name for unit in sources for name in
@@ -99,7 +99,7 @@ def main():
     public_headers = destination / 'include/libfyaml'
     public_headers.mkdir()
     for header in ('libfyaml-core.h', 'libfyaml-path-exec.h', 'libfyaml-util.h', 'libfyaml-dociter.h',
-                   'libfyaml-composer.h', 'libfyaml-vlsize.h'):
+                   'libfyaml-composer.h', 'libfyaml-vlsize.h', 'libfyaml-allocator.h'):
         shutil.copy2(source / 'include/libfyaml' / header, public_headers)
     shutil.copytree(BINDING / 'examples', destination / 'examples')
     tests = ['test/boundaries.xl', 'test/stream.xl', 'test/edit.xl', 'test/metadata.xl',
@@ -120,7 +120,7 @@ def main():
              'test/tag_spans.xl', 'test/document_bounds.xl',
              'test/diagnostic_log.xl', 'test/log_boundaries.xl',
              'test/emit_buffer.xl', 'test/bounded_stream.xl',
-             'test/size_codec.xl', 'test/size_errors.xl']
+             'test/size_codec.xl', 'test/size_errors.xl', 'test/arena.xl', 'test/arena_limits.xl']
     (destination / 'test').mkdir()
     for test in tests:
         shutil.copy2(BINDING / test, destination / 'test')

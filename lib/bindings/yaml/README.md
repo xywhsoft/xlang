@@ -276,6 +276,15 @@ reader 使用一种读取模式，支持多文档流。返回的快照可以在 
 `defaultVersion()` 返回默认版本，`supportedVersions()` 枚举可用版本。
 `Version.supported()` 和 `compare(other)` 使用上游的版本判断，每个分量范围为 0 至 255。
 
+## 批量打包拣货单
+
+[拣货批次](examples/pick_batch.xl)用 `ByteArena(4096)` 预留一个字节保存本批数量，用 `storePair` 一次写入单张拣货单的长度和 UTF-8 正文，最后回填数量。示例固定两条记录。超过 127 条时要为数量使用更宽的编码。
+
+- `allocatorNames()` 和 `allocatorAvailable(name)` 查询当前构建注册的上游分配器。`ByteArena` 只使用线性分配器。默认用原位构造，传入 `inPlace=false` 则用注册名称创建。两种路径都由绑定持有整块内存，至少需要 256 字节，包含分配器自己的控制信息。
+- `available()` 返回未使用字节数，未扣除下一次写入可能用到的对齐填充。`capabilities()` 返回上游 `FYACF_*` 位。`store(data)`、`storePair(first, second)` 和 `reserve(size)` 返回本批从 0 开始的偏移，容量不足返回 -1，之前的记录仍保留。末项可选参数指定地址对齐字节数，默认 1，只接受正的 2 的幂。
+- `reserve` 要求正长度，内容初始化为零。`write(offset, data)` 只可修改已使用区间。`snapshot()` 复制全部已使用字节，包括对齐填充。`reset()` 清零已使用区域并从头开始，旧偏移随之失效，先前的快照仍可用。
+- `trim()` 将收缩请求传给上游，固定线性区不会缩小。`dump()` 将容量和用量写入标准错误。线性区按批次重置，不能单独释放记录。不应在多个线程间并发修改同一个实例。
+
 ## 带长度前缀的记录
 
 [订单日志](examples/record_log.xl)把两条 YAML 文档分别编码为 UTF-8，在每条记录前写入字节数。读取时先跳过第一个正文，只解析第二个订单。长度前缀是 libfyaml 的二进制格式，解析正文前需要移除它。

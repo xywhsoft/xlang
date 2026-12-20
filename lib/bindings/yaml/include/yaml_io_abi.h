@@ -11,6 +11,21 @@ typedef struct {
 typedef int (*XlYamlInput)(void *buffer, int capacity, void *context);
 typedef int (*XlYamlOutput)(int kind, const char *text, size_t length, void *context);
 
+const char *xl_yaml_allocator_next(const char *previous);
+int xl_yaml_allocator_available(const char *name);
+void *xl_yaml_arena_open(size_t capacity, int in_place);
+void xl_yaml_arena_close(void *handle);
+unsigned xl_yaml_arena_caps(void *handle);
+size_t xl_yaml_arena_available(void *handle);
+int xl_yaml_arena_store(void *handle, const uint8_t *a, size_t n, const uint8_t *b, size_t m,
+                        size_t alignment, int pair, size_t *offset);
+int xl_yaml_arena_reserve(void *handle, size_t n, size_t alignment, size_t *offset);
+int xl_yaml_arena_write(void *handle, size_t offset, const uint8_t *data, size_t count);
+void xl_yaml_arena_snapshot(void *handle, int *ok, xbytesview *view);
+void xl_yaml_arena_reset(void *handle);
+void xl_yaml_arena_trim(void *handle);
+void xl_yaml_arena_dump(void *handle);
+
 int xl_yaml_input_copy(void *buffer, int capacity, const void *data, size_t length);
 void *xl_yaml_reader_input(unsigned flags, XlYamlInput input, void *context, const XlYamlOwner *owner);
 struct fy_document_iterator;

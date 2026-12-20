@@ -1,0 +1,121 @@
+extern "xl_yaml_allocator_next" @header("yaml_io_abi.h") @no_raise @c_result("cstring") func _allocatorNext(string previous) as string?
+extern "xl_yaml_allocator_available" @header("yaml_io_abi.h") @no_raise func _allocatorAvailable(string name) as c_int
+extern "xl_yaml_arena_open" @header("yaml_io_abi.h") @no_raise func _arenaOpen(c_size size, c_int inPlace) as point
+extern "xl_yaml_arena_close" @header("yaml_io_abi.h") @no_raise func _arenaClose(point arena)
+extern "xl_yaml_arena_caps" @header("yaml_io_abi.h") @no_raise func _arenaCaps(point arena) as c_uint
+extern "xl_yaml_arena_available" @header("yaml_io_abi.h") @no_raise func _arenaAvailable(point arena) as c_size
+extern "xl_yaml_arena_store" @header("yaml_io_abi.h") @no_raise @c_span(1,"const uint8_t*","size_t") @c_span(2,"const uint8_t*","size_t") @c_outputs(-1,7) func _arenaStore(point arena, bytes first, bytes second, c_size alignment, c_int pair) as (c_int,c_size)
+extern "xl_yaml_arena_reserve" @header("yaml_io_abi.h") @no_raise @c_outputs(-1,3) func _arenaReserve(point arena, c_size size, c_size alignment) as (c_int,c_size)
+extern "xl_yaml_arena_write" @header("yaml_io_abi.h") @no_raise @c_span(2,"const uint8_t*","size_t") func _arenaWrite(point arena, c_size offset, bytes data) as c_int
+extern "xl_yaml_arena_snapshot" @header("yaml_io_abi.h") @no_raise @c_outputs(1,2) @c_output_view(2,"bytes") func _arenaSnapshot(point arena) as (c_int,bytes)
+extern "xl_yaml_arena_reset" @header("yaml_io_abi.h") @no_raise func _arenaReset(point arena)
+extern "xl_yaml_arena_trim" @header("yaml_io_abi.h") @no_raise func _arenaTrim(point arena)
+extern "xl_yaml_arena_dump" @header("yaml_io_abi.h") @no_raise func _arenaDump(point arena)
+
+export const c_uint FYACF_CAN_FREE_INDIVIDUAL = 1
+export const c_uint FYACF_CAN_FREE_TAG = 2
+export const c_uint FYACF_CAN_DEDUP = 4
+export const c_uint FYACF_HAS_CONTAINS = 8
+export const c_uint FYACF_HAS_EFFICIENT_CONTAINS = 16
+export const c_uint FYACF_HAS_TAGS = 32
+export const c_uint FYACF_CAN_LOOKUP = 64
+export const int FY_LINEAR_ALLOCATOR_IN_PLACE_MIN_SIZE = 256
+
+export func allocatorNames() as array<string>
+    array<string> names = []
+    string previous = ""
+    while true
+        auto name = _allocatorNext(previous)
+        if name == null then break end
+        names.append(name)
+        previous = name
+    end
+    return names
+end
+
+export func allocatorAvailable(string name) as bool
+    return _allocatorAvailable(yamlSymbol(name)) != 0
+end
+
+func arenaAlignment(int value) as c_size
+    if value < 1 or (value & (value - 1)) != 0 then throw ValueError "Expected a positive power-of-two alignment" end
+    return c_size(value)
+end
+
+// Offsets refer to the current batch only. Snapshots survive reset and close.
+export class ByteArena
+    private point handle
+
+    create(int capacity, bool inPlace=true)
+        if capacity < FY_LINEAR_ALLOCATOR_IN_PLACE_MIN_SIZE then throw ValueError "YAML arena requires at least 256 bytes" end
+        self.handle = _arenaOpen(c_size(capacity), c_int(int(inPlace)))
+        if self.handle == null then throw RuntimeError "Unable to create a linear YAML arena" end
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "YAML arena is closed" end
+        return self.handle
+    end
+
+    destroy()
+        _arenaClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _arenaClose(old)
+    end
+
+    func capabilities() as c_uint
+        return _arenaCaps(self.checked())
+    end
+
+    func available() as int
+        return int(_arenaAvailable(self.checked()))
+    end
+
+    func store(bytes data, int alignment=1) as int
+        auto ok, offset = _arenaStore(self.checked(), data, b"", arenaAlignment(alignment), 0)
+        if ok == 0 then return -1 end
+        return int(offset)
+    end
+
+    func storePair(bytes first, bytes second, int alignment=1) as int
+        auto ok, offset = _arenaStore(self.checked(), first, second, arenaAlignment(alignment), 1)
+        if ok == 0 then return -1 end
+        return int(offset)
+    end
+
+    func reserve(int size, int alignment=1) as int
+        if size <= 0 then throw ValueError "Expected a positive reservation size" end
+        auto ok, offset = _arenaReserve(self.checked(), c_size(size), arenaAlignment(alignment))
+        if ok == 0 then return -1 end
+        return int(offset)
+    end
+
+    func write(int offset, bytes data)
+        point arena = self.checked()
+        if offset < 0 or _arenaWrite(arena, c_size(offset), data) == 0 then
+            throw ValueError "Write outside the used YAML arena"
+        end
+    end
+
+    func snapshot() as bytes
+        auto ok, data = _arenaSnapshot(self.checked())
+        if ok == 0 then throw RuntimeError "Unable to snapshot the YAML arena" end
+        return data
+    end
+
+    func reset()
+        _arenaReset(self.checked())
+    end
+
+    func trim()
+        _arenaTrim(self.checked())
+    end
+
+    func dump()
+        _arenaDump(self.checked())
+    end
+end

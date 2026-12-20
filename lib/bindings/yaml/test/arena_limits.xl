@@ -1,0 +1,50 @@
+import yaml
+
+func main(...)
+    int errors = 0
+    try
+        auto bad = yaml.ByteArena(255)
+        bad.close()
+    catch ValueError err
+        errors += 1
+    end
+    auto arena = yaml.ByteArena(1024)
+    int capacity = arena.available()
+    assert arena.reserve(capacity + 1) == -1 and arena.available() == capacity
+    assert arena.reserve(capacity - 1) == 0
+    assert arena.storePair(b"x", b"y") == -1 and arena.available() == 1
+    assert arena.store(b"!") == capacity - 1
+    assert arena.store(b"+") == -1 and arena.available() == 0
+    assert arena.store(b"") == capacity
+    for align in [-1, 0, 3]
+        try
+            arena.store(b"?", align)
+        catch ValueError err
+            errors += 1
+        end
+    end
+    for offset in [-1, capacity - 1, capacity]
+        try
+            arena.write(offset, b"ab")
+        catch ValueError err
+            errors += 1
+        end
+    end
+    auto old = arena.snapshot()
+    assert old.length == capacity and old[capacity - 1] == 33
+    arena.reset()
+    try
+        arena.write(0, b"z")
+    catch ValueError err
+        errors += 1
+    end
+    assert arena.reserve(2) == 0 and arena.snapshot() == b"\0\0"
+    arena.close()
+    try
+        arena.snapshot()
+    catch RuntimeError err
+        errors += 1
+    end
+    assert errors == 9
+    println("YAML arena boundaries ok")
+end

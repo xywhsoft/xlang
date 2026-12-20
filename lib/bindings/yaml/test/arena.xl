@@ -1,0 +1,39 @@
+import yaml
+
+func main(...)
+    bool found = false
+    for name in yaml.allocatorNames()
+        if name == "linear" then found = true end
+        assert yaml.allocatorAvailable(name)
+    end
+    assert found and not yaml.allocatorAvailable("absent-allocator")
+    for inPlace in [true, false]
+        auto arena = yaml.ByteArena(4096, inPlace)
+        assert (arena.capabilities() & yaml.FYACF_HAS_CONTAINS) != 0
+        int capacity = arena.available()
+        assert capacity > 0 and capacity < 4096
+        assert arena.snapshot() == b""
+        int header = arena.reserve(2)
+        assert header == 0 and arena.snapshot() == b"\0\0"
+        assert arena.store(b"a\0b") == 2
+        assert arena.storePair(b"1", b"2") == 5
+        assert arena.storePair(b"", b"3") == 7
+        arena.write(header, b"OK")
+        arena.trim()
+        auto saved = arena.snapshot()
+        assert saved == b"OKa\0b123" and arena.available() == capacity - 8
+        arena.reset()
+        assert arena.available() == capacity and arena.snapshot() == b""
+        assert arena.store(b"z") == 0
+        int aligned = arena.store(b"x", 8)
+        assert aligned >= 1 and aligned <= 8
+        auto copy = arena.snapshot()
+        for i in range(1, aligned)
+            assert copy[i] == 0
+        end
+        arena.close()
+        arena.close()
+        assert copy[aligned] == 120 and saved == b"OKa\0b123"
+    end
+    println("YAML linear storage ok")
+end

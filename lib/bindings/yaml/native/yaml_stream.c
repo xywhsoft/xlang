@@ -167,6 +167,7 @@ XL_YAML_API void *xl_yaml_reader_input(unsigned flags, XlYamlInput input, void *
     return reader;
 }
 
+#include "yaml_arena.inc"
 #include "yaml_size.inc"
 #include "yaml_cursor.inc"
 

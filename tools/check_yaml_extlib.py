@@ -160,6 +160,8 @@ def main():
                 'test/write_comments.xl': 'YAML annotated template ok',
                 'test/values.xl': 'YAML owned values ok',
                 'test/node_metadata.xl': 'YAML metadata snapshots ok',
+                'test/arena.xl': 'YAML linear storage ok',
+                'test/arena_limits.xl': 'YAML arena boundaries ok',
                 'test/size_codec.xl': 'YAML size codec ok',
                 'test/size_errors.xl': 'YAML size boundaries ok',
                 'test/emit_buffer.xl': 'YAML document and node buffers ok',
@@ -196,6 +198,7 @@ def main():
              ('examples/manifests.xl', 'api app:2\napi metrics:1\nworker jobs:3\n2 services, 3 images'),
              ('examples/validate_stock.xl', 'YAML stock validation ok'),
              ('examples/lint_port.xl', 'service.yml:2:7: error: Expected port 1 to 65535\nport: 70000\n      ^~~~~'),
+             ('examples/pick_batch.xl', '2 pick tickets packed'),
              ('examples/record_log.xl', 'Order 71 sent to 苏州'),
              ('examples/ticket_buffer.xl', 'Ticket fits in 64 bytes'),
              ('examples/deploy_check.xl', '<  3:10>: [ERR]: Disable debug for production'),
@@ -223,6 +226,7 @@ def main():
         headers = upstream / f"libfyaml-{manifest['native']['version']}/include"
         inputs += [archive, source_root / 'native/yaml_binding.c', source_root / 'native/yaml_stream.c',
                    source_root / 'native/yaml_binding.h', source_root / 'native/yaml_cursor.inc',
+                   source_root / 'native/yaml_arena.inc',
                    source_root / 'native/yaml_size.inc',
                    source_root / 'native/yaml_compose.inc', source_root / 'include/yaml_compose_abi.h',
                    source_root / 'include/yaml_stream_abi.h',
@@ -230,7 +234,7 @@ def main():
                    source_root / 'include/yaml_tree_abi.h', source_root / 'native/yaml_path.c',
                    cli.parent / 'include/__xl_runtime/xrt_decl.h']
         for header in ('libfyaml-core.h', 'libfyaml-util.h', 'libfyaml-path-exec.h', 'libfyaml-dociter.h',
-                       'libfyaml-composer.h', 'libfyaml-vlsize.h'):
+                       'libfyaml-composer.h', 'libfyaml-vlsize.h', 'libfyaml-allocator.h'):
             sdk_header = headers / 'libfyaml' / header
             if sha256(sdk_header) != sha256(package / 'include/libfyaml' / header):
                 raise ValueError(f'Modified public header {header}')

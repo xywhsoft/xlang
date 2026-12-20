@@ -1,0 +1,26 @@
+import yaml
+
+// Pack two YAML tickets into a single batch. Backfill the count after packing.
+func main(...)
+    auto arena = yaml.ByteArena(4096)
+    try
+        int header = arena.reserve(1)
+        int count = 0
+        for source in ["sku: tea\nqty: 6\n", "sku: rice\nqty: 3\n"]
+            auto payload = string.bytes(source)
+            auto prefix = yaml.encodeSize32(c_uint(payload.length))
+            if arena.storePair(prefix, payload) < 0 then throw ValueError "Pick batch is full" end
+            count += 1
+        end
+        arena.write(header, yaml.encodeSize32(c_uint(count)))
+        auto batch = arena.snapshot()
+        arena.reset()
+        auto tickets, start = yaml.decodeSize32(batch)
+        auto length, first = yaml.decodeSize32(batch, start)
+        auto size, second = yaml.decodeSize32(batch, first + int(length))
+        assert tickets == 2 and second + int(size) == batch.length
+        println(string(int(tickets)) + " pick tickets packed")
+    finally
+        arena.close()
+    end
+end
