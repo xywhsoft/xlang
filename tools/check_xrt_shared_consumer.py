@@ -144,46 +144,57 @@ def dependency_names(source_root, installed, additional=()):
 
 
 def stage_fixtures(program, out, source_root, installed, dependencies):
-    """Keep relative test imports and compare shipped lessons to their sources."""
-    entry = out / "consumer.xl"
-    fixtures = {}
-    names = re.findall(r'^(?:from|import) "([^"\r\n]+\.xl)"', program, re.M)
+    """Follow test and lesson imports, keeping paths relative to each importer."""
     identity = "examples/learn/stdlib/21-tls/tls_lesson_identity.xl"
-    lesson = "../../../../" + identity
-    # Mirror the repository depth for this course fixture. Never append
-    # parent components from the program to a destination path.
-    bindings = out / "inputs/lib/bindings" if lesson in names else out / "inputs"
-    if names:
-        entry = bindings / source_root.name / "test/consumer.xl"
-        entry.parent.mkdir(exist_ok=True, parents=True)
-    for name in names:
-        if name == lesson:
-            source = ROOT / identity
-            target = out / "inputs" / identity
-            target.parent.mkdir(exist_ok=True, parents=True)
-            shutil.copyfile(source, target)
-            fixtures[target.resolve()] = sha256(source)
-            continue
-        if re.fullmatch(r"(?:\./(?:fixtures/)?)?[\w-]+\.xl", name):
-            relative = Path(source_root.name, "test", name)
-            source = source_root.parent / relative
+    imports = re.compile(r'^(?:from|import) "([^"\r\n]+\.xl)"', re.M)
+    pending = [(Path(source_root.name, "test"), program)]
+    selected = {}
+    needs_identity = False
+    while pending:
+        folder, text = pending.pop()
+        for name in imports.findall(text):
+            if name == "../../../../" + identity and len(folder.parts) == 2:
+                needs_identity = True
+                continue
+            if re.fullmatch(r"(?:\./(?:fixtures/)?)?[\w-]+\.xl", name):
+                relative = folder / name
+            else:
+                match = re.fullmatch(r"\.\./(?:\.\./([\w-]+)/)?examples/((?:fixtures/)?[\w-]+\.xl)", name)
+                if not match or len(folder.parts) != 2 or (match[1] and match[1] not in dependencies):
+                    raise ValueError(f"unexpected shared fixture import {name}")
+                relative = Path(match[1] or folder.parts[0], "examples", match[2])
+            if relative in selected:
+                continue
+            package, kind = relative.parts[:2]
             if relative.name.lower() == "consumer.xl" and relative.parent.name == "test":
                 raise ValueError(f"shared fixture conflicts with generated entry {name}")
-            if not source.resolve().is_relative_to((source_root / "test").resolve()):
-                raise ValueError(f"shared fixture outside test root {name}")
-        else:
-            match = re.fullmatch(r"\.\./(?:\.\./([\w-]+)/)?examples/((?:fixtures/)?[\w-]+\.xl)", name)
-            if not match or (match[1] and match[1] not in dependencies):
-                raise ValueError(f"unexpected shared fixture import {name}")
-            relative = Path(match[1] or source_root.name, "examples", match[2])
-            source = installed.parent / relative
-        original = source_root.parent / relative
-        if sha256(source) != sha256(original):
-            raise ValueError(f"restage the shared fixture {relative}")
-        target = bindings / relative
+            original = source_root.parent / relative
+            source = original if kind == "test" else installed.parent / relative
+            origin = installed.parent if kind == "examples" else source_root.parent
+            for path, root in ((original, source_root.parent), (source, origin)):
+                if not path.resolve().is_relative_to((root / package / kind).resolve()):
+                    raise ValueError(f"shared fixture outside {kind} root {name}")
+            digest = sha256(original)
+            if sha256(source) != digest:
+                raise ValueError(f"restage the shared fixture {relative}")
+            selected[relative] = (source, digest)
+            pending.append((relative.parent, source.read_text(encoding="utf8")))
+
+    # A nested helper can also import the course identity. Decide the mirror
+    # depth after discovering the graph, never joining unchecked '..' paths.
+    bindings = out / "inputs/lib/bindings" if needs_identity else out / "inputs"
+    entry = out / "consumer.xl"
+    if selected or needs_identity:
+        entry = bindings / source_root.name / "test/consumer.xl"
+        entry.parent.mkdir(exist_ok=True, parents=True)
+    copies = {bindings / path: pair for path, pair in selected.items()}
+    if needs_identity:
+        copies[out / "inputs" / identity] = (ROOT / identity, sha256(ROOT / identity))
+    fixtures = {}
+    for target, (source, digest) in copies.items():
         target.parent.mkdir(exist_ok=True, parents=True)
         shutil.copyfile(source, target)
-        fixtures[target.resolve()] = sha256(original)
+        fixtures[target.resolve()] = digest
     return entry, fixtures
 
 

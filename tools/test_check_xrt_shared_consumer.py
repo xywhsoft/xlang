@@ -184,6 +184,41 @@ class SharedFixtureTests(unittest.TestCase):
             stage_fixtures(imports.replace("tls_lesson_identity", "other"), self.out,
                            self.source, self.installed, [])
 
+    def test_lesson_imports_optional_peer_and_its_sibling(self):
+        program = 'from "../examples/members.xl" import connect\n'
+        for base in (self.source, self.installed):
+            files = {
+                "leaf/examples/members.xl": 'from "../../a/examples/frame.xl" import frame',
+                "a/examples/frame.xl": 'from "payload.xl" import data',
+                "a/examples/payload.xl": 'import "frame.xl" as peer',
+            }
+            for name, body in files.items():
+                file = base.parent / name
+                file.parent.mkdir(exist_ok=True, parents=True)
+                file.write_text(body)
+        with self.assertRaisesRegex(ValueError, "unexpected"):
+            stage_fixtures(program, self.out, self.source, self.installed, [])
+        entry, fixtures = stage_fixtures(program, self.out, self.source, self.installed, ["a"])
+        self.assertEqual(len(fixtures), 3)
+        for name, body in files.items():
+            target = (entry.parents[2] / name).resolve()
+            self.assertEqual(target.read_text(), body)
+            self.assertEqual(fixtures[target], sha256(target))
+        (self.installed.parent / "a/examples/payload.xl").write_text("old version")
+        with self.assertRaisesRegex(ValueError, "restage"):
+            stage_fixtures(program, self.out, self.source, self.installed, ["a"])
+
+    def test_nested_identity_preserves_import_depth(self):
+        name = "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl"
+        helper = self.source / "test/common.xl"
+        helper.parent.mkdir()
+        helper.write_text(f'from "{name}" import lessonClientContext')
+        entry, fixtures = stage_fixtures('import "common.xl" as common', self.out, self.source, self.installed, [])
+        self.assertIn((entry.parent / name).resolve(), fixtures)
+        helper.write_text('from "../examples/../other.xl" import unexpected')
+        with self.assertRaisesRegex(ValueError, "unexpected"):
+            stage_fixtures('import "common.xl" as common', self.out, self.source, self.installed, [])
+
     def test_reject_unlisted_imports(self):
         for path in ("../../b/examples/id.xl", "../../../a/examples/id.xl", "../examples/../secret.xl"):
             with self.assertRaisesRegex(ValueError, "unexpected"):
