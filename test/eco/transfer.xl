@@ -1,0 +1,131 @@
+import appstorage
+import concurrent
+import "xhttp-client" as client
+import "xhttp-transfer" as transfer
+
+func serve(TcpListener listener, bytes wire, string expected) as int
+    auto peer = listener.accept(20000)
+    try
+        auto input = Buffer()
+        while not string.contains(input.text(), "\r\n\r\n")
+            auto part = peer.recv(512, 10000)
+            assert part.length > 0 and input.append(part)
+        end
+        if expected == "no-range"
+            assert not string.contains(string.lower(input.text()), "\r\nrange:")
+        else
+            assert string.contains(string.lower(input.text()), expected), input.text()
+        end
+        assert peer.send(wire) == NetStatus.ok
+        assert peer.wait(TcpWait.drain, 10000) == NetStatus.ok
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func checkDownload(client.HttpClient http, TcpListener listener, string url, string name)
+    assert appstorage.writeText(name, "old", "cache")
+    auto worker = task.spawn(serve, listener, b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nhello", "get /file ")
+    assert transfer.download(http, url, name, "cache", 10, 30000, crypto.sha256Hex(b"hello")) == 5
+    assert worker.wait()
+    assert appstorage.readText(name, "cache") == "hello"
+end
+
+func failedGet(client.HttpClient http, TcpListener listener, string url, string name, bytes wire, string expected, string digest = "")
+    auto worker = task.spawn(serve, listener, wire, expected)
+    bool failed = false
+    try
+        auto count = transfer.download(http, url, name, "cache", 100000, 30000, digest)
+    catch e
+        failed = true
+    end
+    assert worker.wait()
+    assert failed
+    assert appstorage.readText(name, "cache") == "old"
+end
+
+func checkRange(client.HttpClient http, TcpListener listener, string url, string name)
+    assert appstorage.writeText(name, "old", "cache")
+    bytes interrupted = b"HTTP/1.1 200 OK\r\nETag: \"one\"\r\nContent-Length: 7\r\nConnection: close\r\n\r\nab\0"
+    failedGet(http, listener, url, name, interrupted, "get /file ")
+    println("PREFIX_OK")
+    auto worker = task.spawn(serve, listener, b"HTTP/1.1 206 Partial Content\r\nETag: \"one\"\r\nContent-Range: bytes 3-6/7\r\nContent-Length: 4\r\nConnection: close\r\n\r\ncdef", "range: bytes=3-\r\n")
+    assert transfer.download(http, url, name, "cache", 7, 30000, crypto.sha256Hex(b"ab\0cdef")) == 7
+    assert worker.wait()
+    assert appstorage.readBytes(name, "cache") == b"ab\0cdef"
+    println("RESUME_OK")
+    assert appstorage.writeText(name, "old", "cache")
+    failedGet(http, listener, url, name, interrupted, "get /file ")
+    failedGet(http, listener, url, name, b"HTTP/1.1 206 Partial Content\r\nETag: \"one\"\r\nContent-Range: bytes 2-6/7\r\nContent-Length: 5\r\nConnection: close\r\n\r\nabcde", "if-range: \"one\"")
+    failedGet(http, listener, url, name, b"HTTP/1.1 206 Partial Content\r\nETag: \"two\"\r\nContent-Range: bytes 3-6/7\r\nContent-Length: 4\r\nConnection: close\r\n\r\nabcd", "if-range: \"one\"")
+    auto fresh = task.spawn(serve, listener, b"HTTP/1.1 200 OK\r\nETag: \"two\"\r\nContent-Length: 2\r\nConnection: close\r\n\r\nXY", "range: bytes=3-")
+    assert transfer.download(http, url, name) == 2
+    assert fresh.wait()
+    assert appstorage.readBytes(name, "cache") == b"XY"
+    println("RESTART_OK")
+end
+
+func checkRecovery(client.HttpClient http, TcpListener listener, string url, string name)
+    string part = ".xl-transfer/" + crypto.sha256Hex(name) + ".part"
+    string meta = ".xl-transfer/" + crypto.sha256Hex(name) + ".tag"
+    assert appstorage.writeText(name, "old", "cache")
+    bytes interrupted = b"HTTP/1.1 200 OK\r\nETag: \"one\"\r\nContent-Length: 7\r\nConnection: close\r\n\r\nAB"
+    failedGet(http, listener, url, name, interrupted, "no-range")
+    assert appstorage.readBytes(part, "cache") == b"AB"
+    assert appstorage.writeBytes(part, b"XX", "cache")
+    failedGet(http, listener, url, name, interrupted, "no-range")
+    failedGet(http, listener, url, name, b"HTTP/1.1 416 Range Not Satisfiable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n", "range: bytes=2-")
+    assert not appstorage.exists(part, "cache") and not appstorage.exists(meta, "cache")
+    failedGet(http, listener, url, name, b"HTTP/1.1 200 OK\r\nETag: W/\"weak\"\r\nContent-Length: 7\r\nConnection: close\r\n\r\nab", "no-range")
+    assert not appstorage.exists(part, "cache")
+    failedGet(http, listener, url, name, b"HTTP/1.1 200 OK\r\nContent-Length: 3\r\nConnection: close\r\n\r\nbad", "no-range", crypto.sha256Hex(b"good"))
+    assert not appstorage.exists(part, "cache")
+    failedGet(http, listener, url, name, b"HTTP/1.1 200 OK\r\nContent-Length: 100001\r\nConnection: close\r\n\r\nbad", "no-range")
+    failedGet(http, listener, url, name, b"HTTP/1.1 200 OK\r\nContent-Encoding: gzip\r\nContent-Length: 2\r\nConnection: close\r\n\r\nab", "no-range")
+    failedGet(http, listener, url, name, b"HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n", "no-range")
+    auto stop = CancellationSource()
+    assert stop.cancel()
+    bool cancelled = false
+    try
+        auto count = transfer.download(http, url, name, "cache", 100, 10000, "", true, stop.token)
+    catch e
+        cancelled = true
+    end
+    assert cancelled and appstorage.readText(name, "cache") == "old"
+    auto empty = task.spawn(serve, listener, b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n", "no-range")
+    assert transfer.download(http, url, name) == 0
+    assert empty.wait()
+    assert appstorage.readBytes(name, "cache") == b""
+    println("RECOVERY_OK")
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    string name = "xlang-transfer-" + string(time.clock()) + "/地图.bin"
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/file"
+            auto http = client.HttpClient.open(engine)
+            try
+                checkDownload(http, listener, url, name)
+                checkRange(http, listener, url, name)
+                checkRecovery(http, listener, url, name)
+            finally
+                http.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    string filename = appstorage.pathFor(name, "cache")
+    assert appstorage.remove(name, "cache")
+    assert dir.remove(path.dir(filename))
+    println("TRANSFER_OK")
+    return 0
+end

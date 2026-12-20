@@ -1,0 +1,239 @@
+import appstorage
+import concurrent
+import xhttp
+import "xhttp-client" as client
+import "xhttp-policy" as policy
+
+// The owner thread handles disk I/O. The HTTP worker hands off one block
+// and stops reading until resume(), so a slow disk cannot grow the queue.
+class __TransferInput
+    bytes block = b""
+    bytes etag = b""
+    uint64 total = 0
+    int status = 0
+    bool accepted = false
+    bool started = false
+end
+
+func __transferOptions(int limit, int timeoutMs) as client.HttpCallOptions
+    if limit < 1 or timeoutMs < 1 then throw ValueError "Invalid transfer limit or timeout" end
+    auto options = client.HttpClient.callDefaults()
+    options.ResponseBodyLimit = uint64(limit)
+    options.Timeout = int64(timeoutMs)
+    options.IdleTimeout = int64(timeoutMs)
+    options.CacheMode = client.XHTTP_CLIENT_CACHE_DISABLED
+    options.Redirect = policy.XHTTP_REDIRECT_MANUAL
+    options.Decompress = client.XHTTP_DECOMPRESS_RAW
+    options.Retry.Mode = client.XHTTP_RETRY_DISABLED
+    return options
+end
+
+func __transferCheck(CancellationToken? token)
+    if token != null then token.throwIfCancelled() end
+end
+
+func __transferBase(string name) as string
+    if string.startsWith(string.lower(name), ".xl-transfer/")
+        throw ValueError "Reserved transfer directory"
+    end
+    return ".xl-transfer/" + crypto.sha256Hex(name)
+end
+
+func __transferStrong(bytes tag) as bool
+    if tag.length < 2 or tag.length > 1024 then return false end
+    auto opaque, weak = xhttp.EntityTag.tryParse(tag)
+    return opaque != null and not weak
+end
+
+// Only a complete suffix of the same representation can extend the file.
+func __transferAccept(client.HttpResponseView head, __TransferInput input, int offset, bytes tag, int limit) as bool
+    input.status = int(head.status)
+    int validators = 0
+    int ranges = 0
+    int codings = 0
+    for i in range(int(head.headerCount))
+        auto name, value = head.headerAt(c_size(i))
+        if name == null then return false end
+        string key = string.lower(Buffer(name).text())
+        if key == "etag" then validators += 1 end
+        if key == "content-range" then ranges += 1 end
+        if key == "content-encoding" then codings += 1 end
+    end
+    if validators > 1 or ranges > 1 or codings > 1 then return false end
+    auto coding = head.header("Content-Encoding")
+    if coding != null and coding != b"identity" then return false end
+    input.etag = head.header("ETag") ?? b""
+    auto rangeField = head.header("Content-Range")
+    if input.status == 200
+        return rangeField == null
+    end
+    if input.status != 206 or offset == 0 or input.etag != tag or rangeField == null
+        return false
+    end
+    auto valid, span = xhttp.ContentRanges.tryParse(rangeField)
+    if not valid or not span.Satisfied or not span.HasLength or span.First != uint64(offset)
+        return false
+    end
+    if span.Length > uint64(limit) or span.Length <= span.First or span.Last != span.Length - uint64(1)
+        return false
+    end
+    input.total = span.Length
+    return true
+end
+
+func __transferReceive(client.HttpClient http, xhttp.HttpRequest request, File output, Sha256 hash, __TransferInput input, int offset, bytes tag, int limit, int timeoutMs, CancellationToken? token)
+    auto options = __transferOptions(limit, timeoutMs)
+    auto signal = sem(0, 2)
+    auto call = http.submit(request, options,
+        func(client.HttpCallControl control, client.HttpCallCompletion result)
+            signal.post()
+        end, null, func(client.HttpCallControl control, client.HttpResponseView head) as bool
+            input.accepted = __transferAccept(head, input, offset, tag, limit)
+            return input.accepted
+        end, func(client.HttpCallControl control, client.HttpResponseView head, client.HttpCallBodyView part) as bool
+            if part.size == c_size(0) then return true end
+            if not control.pause() then return false end
+            input.block = part.copy()
+            return signal.post()
+        end)
+    try
+        while true
+            __transferCheck(token)
+            if signal.waitTimeout(100)
+                if not input.accepted
+                    if input.status != 0 then throw RuntimeError "Rejected HTTP response " + string(input.status) end
+                    call.raiseCause()
+                    throw RuntimeError "Missing transfer headers"
+                end
+                if not input.started
+                    // The origin may ignore Range or return a new representation.
+                    if input.status == 200
+                        if not output.resize(uint64(0)) then throw RuntimeError "Cannot reset partial download" end
+                        output.seek(0)
+                        hash.reset()
+                    else
+                        output.seek(offset)
+                    end
+                    input.started = true
+                end
+                auto block = input.block
+                if block.length == 0 then break end
+                if uint64(block.length) > uint64(limit) - output.pos
+                    throw ValueError "Download exceeds limit"
+                end
+                if output.writeAll(block) != block.length then throw RuntimeError "Short download write" end
+                hash.update(block)
+                input.block = b""
+                call.resume()
+            end
+        end
+        call.raiseCause()
+        if call.state != client.XHTTP_CALL_SUCCEEDED then throw RuntimeError "Download failed" end
+        if input.status == 206 and output.size != input.total
+            throw RuntimeError "Incomplete HTTP range"
+        end
+    finally
+        call.cancel()
+        call.close()
+    end
+end
+
+// Hash the saved prefix once, then extend the same digest on the owner thread.
+func __transferHash(File data, Sha256 hash, CancellationToken? token) as string
+    data.seek(0)
+    while data.pos < data.size
+        __transferCheck(token)
+        auto part = data.read(65536)
+        if part.length == 0 then throw RuntimeError "Short read during digest check" end
+        hash.update(part)
+    end
+    return hash.clone().hex()
+end
+
+// Bind a resumable prefix to its endpoint, strong validator and local bytes.
+// Never store the URL or credentials in the sidecar.
+func __transferRestore(File data, Sha256 hash, string meta, string key, int limit, CancellationToken? token) as bytes
+    if data.size == uint64(0) or data.size >= uint64(limit) or not file.exists(meta)
+        return b""
+    end
+    if file.size(meta) > uint64(4096) then return b"" end
+    auto fields = string.split(file.readText(meta, 0, 0, 4096), "\n")
+    if fields.length != 3 or fields[0] != key then return b"" end
+    bytes tag = b""
+    try
+        tag = Buffer.fromHex(fields[1]).toBytes()
+    catch e
+        return b""
+    end
+    if not __transferStrong(tag) or fields[2] != __transferHash(data, hash, token) then return b"" end
+    return tag
+end
+
+func __transferGet(client.HttpClient http, string url, File data, Sha256 hash, string meta, int limit, int timeoutMs, bool resume, CancellationToken? token)
+    string key = crypto.sha256Hex(url)
+    bytes tag = b""
+    if resume then tag = __transferRestore(data, hash, meta, key, limit, token) end
+    if tag.length == 0 and file.exists(meta) then file.delete(meta) end
+    int offset = 0
+    auto request = xhttp.HttpRequest.open("GET", url)
+    try
+        if not request.setHeader(b"Accept-Encoding", b"identity") then throw RuntimeError "Cannot request identity encoding" end
+        if tag.length != 0
+            offset = int(data.size)
+            if not request.setHeader(b"Range", Buffer("bytes=" + string(offset) + "-").toBytes()) or not request.setHeader(b"If-Range", tag)
+                throw RuntimeError "Cannot request HTTP range"
+            end
+        end
+        auto input = __TransferInput()
+        bool complete = false
+        try
+            __transferReceive(http, request, data, hash, input, offset, tag, limit, timeoutMs, token)
+            complete = true
+        finally
+            if (input.started or input.status == 416) and file.exists(meta) then file.delete(meta) end
+            if input.started and not complete and resume and data.size > uint64(0) and data.size < uint64(limit) and __transferStrong(input.etag)
+                if not data.flush() or not file.writeTextAtomic(meta, key + "\n" + Buffer(input.etag).hex() + "\n" + hash.hex())
+                    throw RuntimeError "Cannot checkpoint interrupted download"
+                end
+            end
+        end
+    finally
+        request.close()
+    end
+end
+
+// Blocking worker operation. The destination is replaced only after validation.
+export func download(client.HttpClient http, string url, string name, string area = "cache", int maxBytes = 8589934592, int timeoutMs = 300000, string expectedSha256 = "", bool resume = true, CancellationToken? cancel = null) as int
+    __transferCheck(cancel)
+    if maxBytes < 1 or timeoutMs < 1 then throw ValueError "Invalid transfer limit or timeout" end
+    string base = __transferBase(name)
+    string target = appstorage.pathFor(name, area, true)
+    string part = appstorage.pathFor(base + ".part", area, true)
+    string meta = appstorage.pathFor(base + ".tag", area)
+    // Read + write + create + no-follow. Keep the file private to the user.
+    auto data = file.open(part, 71, 384)
+    try
+        bool published = false
+        auto guard = data.lock()
+        try
+            auto hash = crypto.sha256Stream()
+            __transferGet(http, url, data, hash, meta, maxBytes, timeoutMs, resume, cancel)
+            if expectedSha256 != "" and string.lower(expectedSha256) != hash.hex()
+                throw ValueError "Download SHA-256 mismatch"
+            end
+            int count = int(data.size)
+            __transferCheck(cancel)
+            if not data.flush() or not file.replace(part, target) then throw RuntimeError "Cannot publish download" end
+            published = true
+            return count
+        finally
+            try
+                if not published and not file.exists(meta) and file.exists(part) then file.delete(part) end
+            finally
+                guard.close()
+            end
+        end
+    finally
+        data.close()
+    end
+end
