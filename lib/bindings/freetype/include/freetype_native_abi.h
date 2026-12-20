@@ -111,18 +111,88 @@ static inline FT_Error xl_ft_set_darkening(FT_Face face, FT_Int disabled, FT_Int
     return FT_Face_Properties(face, 1, &property);
 }
 
-static inline FT_Error xl_ft_autofit_darkening(FT_Library library, FT_Int *disabled)
+typedef struct xl_ft_darkening_curve {
+    FT_Int values[8];
+} xl_ft_darkening_curve;
+
+static inline const char *xl_ft_driver_name(int driver)
 {
+    switch (driver) {
+    case 0: return "autofitter";
+    case 1: return "cff";
+    case 2: return "type1";
+    case 3: return "t1cid";
+    default: return NULL;
+    }
+}
+
+static inline FT_Error xl_ft_driver_darkening(FT_Library library, int driver, FT_Int *disabled)
+{
+    const char *module = xl_ft_driver_name(driver);
     FT_Bool flag = 0;
-    FT_Error status = FT_Property_Get(library, "autofitter", "no-stem-darkening", &flag);
+    FT_Error status = module ? FT_Property_Get(library, module, "no-stem-darkening", &flag)
+                             : FT_Err_Invalid_Argument;
     *disabled = !status && flag;
     return status;
 }
 
+static inline FT_Error xl_ft_driver_set_darkening(FT_Library library, int driver, FT_Int disabled)
+{
+    const char *module = xl_ft_driver_name(driver);
+    FT_Bool flag = disabled != 0;
+    return module ? FT_Property_Set(library, module, "no-stem-darkening", &flag) : FT_Err_Invalid_Argument;
+}
+
+static inline FT_Error xl_ft_autofit_darkening(FT_Library library, FT_Int *disabled)
+{
+    return xl_ft_driver_darkening(library, 0, disabled);
+}
+
 static inline FT_Error xl_ft_autofit_set_darkening(FT_Library library, FT_Int disabled)
 {
-    FT_Bool flag = disabled != 0;
-    return FT_Property_Set(library, "autofitter", "no-stem-darkening", &flag);
+    return xl_ft_driver_set_darkening(library, 0, disabled);
+}
+
+static inline FT_Error xl_ft_get_curve(FT_Library library, int driver, xl_ft_darkening_curve *out)
+{
+    const char *module = xl_ft_driver_name(driver);
+    xl_ft_darkening_curve curve = {{0}};
+    FT_Error status = module ? FT_Property_Get(library, module, "darkening-parameters", curve.values)
+                             : FT_Err_Invalid_Argument;
+    if (status) {
+        for (int i = 0; i < 8; ++i) curve.values[i] = 0;
+    }
+    *out = curve;
+    return status;
+}
+
+static inline FT_Error xl_ft_set_curve(FT_Library library, int driver, xl_ft_darkening_curve curve)
+{
+    const char *module = xl_ft_driver_name(driver);
+    return module ? FT_Property_Set(library, module, "darkening-parameters", curve.values)
+                  : FT_Err_Invalid_Argument;
+}
+
+static inline FT_Error xl_ft_get_hint_engine(FT_Library library, int driver, FT_UInt *out)
+{
+    const char *module = xl_ft_driver_name(driver);
+    FT_UInt value = 0;
+    FT_Error status = module ? FT_Property_Get(library, module, "hinting-engine", &value)
+                             : FT_Err_Invalid_Argument;
+    *out = status ? 0 : value;
+    return status;
+}
+
+static inline FT_Error xl_ft_set_hint_engine(FT_Library library, int driver, FT_UInt value)
+{
+    const char *module = xl_ft_driver_name(driver);
+    return module ? FT_Property_Set(library, module, "hinting-engine", &value) : FT_Err_Invalid_Argument;
+}
+
+static inline FT_Error xl_ft_driver_seed(FT_Library library, int driver, FT_Int32 seed)
+{
+    const char *module = xl_ft_driver_name(driver);
+    return module ? FT_Property_Set(library, module, "random-seed", &seed) : FT_Err_Invalid_Argument;
 }
 
 static inline FT_Error xl_ft_autofit_x_height(FT_Face face, FT_UInt *limit)

@@ -1,0 +1,41 @@
+import freetype
+
+func main(...)
+    auto status, library = freetype.Library.open()
+    if status != 0 or library == null then throw RuntimeError "Cannot open FreeType" end
+    try
+        auto invalid, empty = library.darkeningCurve(-1)
+        assert invalid != 0
+        for i in range(8)
+            assert empty.values[i] == 0
+        end
+        auto missing, disabled = library.noStemDarkening(4)
+        assert missing != 0 and not disabled
+        assert library.setNoStemDarkening(4, true) == missing
+        assert library.setDarkeningCurve(-1, empty) == invalid
+        auto unsupported, engine = library.hintingEngine(freetype.DRIVER_AUTOFITTER)
+        assert unsupported != 0 and engine == 0
+        assert library.setHintingEngine(freetype.DRIVER_AUTOFITTER, freetype.FT_HINTING_ADOBE) != 0
+        assert library.setDriverRandomSeed(freetype.DRIVER_AUTOFITTER, 123) != 0
+        for driver in range(4)
+            auto read, original = library.darkeningCurve(c_int(driver))
+            assert read == 0
+            auto bad = original
+            bad.values[1] = 501
+            assert library.setDarkeningCurve(c_int(driver), bad) != 0
+            auto restored, active = library.darkeningCurve(c_int(driver))
+            assert restored == 0 and active.values[1] == original.values[1] and active.values[1] <= 500
+            assert library.setDarkeningCurve(c_int(driver), original) == 0
+        end
+    finally
+        library.close()
+    end
+    bool closed = false
+    try
+        library.setDriverRandomSeed(freetype.DRIVER_CFF, 1)
+    catch RuntimeError err
+        closed = true
+    end
+    assert closed
+    println("FreeType driver property errors ok")
+end

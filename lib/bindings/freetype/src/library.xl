@@ -128,6 +128,35 @@ export class Library
         return _setAutoHintDarkening(_libraryNative(self.checked()), c_int(int(disabled)))
     end
 
+    func darkeningCurve(c_int driver) as (c_int,DarkeningCurve)
+        return _getCurve(_libraryNative(self.checked()), driver)
+    end
+
+    func setDarkeningCurve(c_int driver, DarkeningCurve curve) as c_int
+        return _setCurve(_libraryNative(self.checked()), driver, curve)
+    end
+
+    func noStemDarkening(c_int driver) as (c_int,bool)
+        auto status, disabled = _driverDarkening(_libraryNative(self.checked()), driver)
+        return status, disabled != 0
+    end
+
+    func setNoStemDarkening(c_int driver, bool disabled) as c_int
+        return _setDriverDarkening(_libraryNative(self.checked()), driver, c_int(int(disabled)))
+    end
+
+    func hintingEngine(c_int driver) as (c_int,c_uint)
+        return _getHintEngine(_libraryNative(self.checked()), driver)
+    end
+
+    func setHintingEngine(c_int driver, c_uint engine) as c_int
+        return _setHintEngine(_libraryNative(self.checked()), driver, engine)
+    end
+
+    func setDriverRandomSeed(c_int driver, c_int seed) as c_int
+        return _setDriverSeed(_libraryNative(self.checked()), driver, seed)
+    end
+
     func sdfSpread(bool bitmap=false) as (c_int,c_int)
         return _sdfGet(_libraryNative(self.checked()), c_int(int(bitmap)), 0)
     end

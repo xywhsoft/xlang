@@ -26,6 +26,26 @@ export extern "FT_Set_Default_Log_Handler" @header("freetype_native_abi.h") @no_
 
 extern "xl_ft_set_random_seed" @header("freetype_native_abi.h") @no_raise func _setRandomSeed(_NativeFace face, c_int seed, c_int reset) as c_int
 extern "xl_ft_set_darkening" @header("freetype_native_abi.h") @no_raise func _setDarkening(_NativeFace face, c_int disabled, c_int reset) as c_int
+// Driver IDs below are selectors for the package's typed property methods.
+export const c_int DRIVER_AUTOFITTER = 0
+export const c_int DRIVER_CFF = 1
+export const c_int DRIVER_TYPE1 = 2
+export const c_int DRIVER_CID = 3
+export const c_uint FT_HINTING_FREETYPE = 0
+export const c_uint FT_HINTING_ADOBE = 1
+
+export extern "xl_ft_darkening_curve" struct DarkeningCurve @header("freetype_native_abi.h")
+    c_int[8] values
+end
+
+extern "xl_ft_get_curve" @header("freetype_native_abi.h") @no_raise @c_outputs(-1,2) func _getCurve(_NativeLibrary library, c_int driver) as (c_int,DarkeningCurve)
+extern "xl_ft_set_curve" @header("freetype_native_abi.h") @no_raise func _setCurve(_NativeLibrary library, c_int driver, DarkeningCurve curve) as c_int
+extern "xl_ft_driver_darkening" @header("freetype_native_abi.h") @no_raise @c_outputs(-1,2) func _driverDarkening(_NativeLibrary library, c_int driver) as (c_int,c_int)
+extern "xl_ft_driver_set_darkening" @header("freetype_native_abi.h") @no_raise func _setDriverDarkening(_NativeLibrary library, c_int driver, c_int disabled) as c_int
+extern "xl_ft_get_hint_engine" @header("freetype_native_abi.h") @no_raise @c_outputs(-1,2) func _getHintEngine(_NativeLibrary library, c_int driver) as (c_int,c_uint)
+extern "xl_ft_set_hint_engine" @header("freetype_native_abi.h") @no_raise func _setHintEngine(_NativeLibrary library, c_int driver, c_uint value) as c_int
+extern "xl_ft_driver_seed" @header("freetype_native_abi.h") @no_raise func _setDriverSeed(_NativeLibrary library, c_int driver, c_int seed) as c_int
+
 extern "xl_ft_autofit_darkening" @header("freetype_native_abi.h") @no_raise @c_outputs(-1,1) func _autoHintDarkening(_NativeLibrary library) as (c_int,c_int)
 extern "xl_ft_autofit_set_darkening" @header("freetype_native_abi.h") @no_raise func _setAutoHintDarkening(_NativeLibrary library, c_int disabled) as c_int
 extern "xl_ft_autofit_x_height" @header("freetype_native_abi.h") @no_raise @c_outputs(-1,1) func _xHeightLimit(_NativeFace face) as (c_int,c_uint)

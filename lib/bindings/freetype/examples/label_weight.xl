@@ -1,0 +1,57 @@
+import freetype
+
+// Sum grayscale coverage of a small letter from the label font.
+func measure(freetype.Library library, string path) as int
+    auto opened, face = library.openFace(path)
+    if opened != 0 or face == null then throw RuntimeError "Missing label font" end
+    try
+        face.setPixelSize(12)
+        if face.loadChar(65, freetype.FT_LOAD_TARGET_LIGHT | freetype.FT_LOAD_FORCE_AUTOHINT) != 0 then
+            throw RuntimeError "Missing letter A"
+        end
+        if face.renderGlyph() != 0 then throw RuntimeError "Cannot render label" end
+        auto image = face.glyphBitmap()
+        if image == null then throw RuntimeError "Missing bitmap" end
+        int total = 0
+        for y in range(int(image.rows))
+            for x in range(int(image.width))
+                total += int(image.pixels[y * int(image.pitch) + x])
+            end
+        end
+        return total
+    finally
+        face.close()
+    end
+end
+
+func main(...)
+    auto path = env.get("XLANG_FONT_FIXTURE") ?? ""
+    auto status, library = freetype.Library.open()
+    if status != 0 or library == null then throw RuntimeError "Cannot open FreeType" end
+    try
+        auto driver = freetype.DRIVER_AUTOFITTER
+        auto got, curve = library.darkeningCurve(driver)
+        if got != 0 then throw RuntimeError "Missing stem darkening settings" end
+        if library.setNoStemDarkening(driver, true) != 0 then throw RuntimeError "Cannot disable darkening" end
+        int regular = measure(library, path)
+        // The four points use thousandths of a pixel.
+        curve.values[0] = 500
+        curve.values[1] = 300
+        curve.values[2] = 1000
+        curve.values[3] = 200
+        curve.values[4] = 1500
+        curve.values[5] = 100
+        curve.values[6] = 2000
+        curve.values[7] = 0
+        if library.setDarkeningCurve(driver, curve) != 0 then throw RuntimeError "Cannot tune darkening" end
+        if library.setNoStemDarkening(driver, false) != 0 then throw RuntimeError "Cannot enable darkening" end
+        int tuned = measure(library, path)
+        assert regular > 0 and tuned > 0
+        if (env.get("XLANG_FONT_REPORT") ?? "") == "1" then
+            println("Coverage without darkening", regular, "with darkening", tuned)
+        end
+        println("FreeType compared label weights")
+    finally
+        library.close()
+    end
+end

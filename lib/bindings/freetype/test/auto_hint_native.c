@@ -2,6 +2,47 @@
 #include <assert.h>
 #include <stdio.h>
 
+static void check_driver_properties(FT_Library library)
+{
+    const char *modules[] = { "autofitter", "cff", "type1", "t1cid" };
+    xl_ft_darkening_curve curve = {{1, 2, 3, 4, 5, 6, 7, 8}};
+    assert(xl_ft_get_curve(library, -1, &curve) == FT_Err_Invalid_Argument);
+    for (int i = 0; i < 8; ++i) assert(!curve.values[i]);
+    assert(xl_ft_set_curve(library, 4, curve) == FT_Err_Invalid_Argument);
+    for (int driver = 0; driver < 4; ++driver) {
+        const char *name = modules[driver];
+        FT_Int defaults[8], observed[8], disabled = 0;
+        FT_Bool original = 0, current = 0;
+        assert(!FT_Property_Get(library, name, "darkening-parameters", defaults));
+        assert(!xl_ft_get_curve(library, driver, &curve));
+        for (int i = 0; i < 8; ++i) assert(curve.values[i] == defaults[i]);
+        xl_ft_darkening_curve light = {{500, 300, 1000, 200, 1500, 100, 2000, 0}};
+        assert(!xl_ft_set_curve(library, driver, light));
+        assert(!FT_Property_Get(library, name, "darkening-parameters", observed));
+        for (int i = 0; i < 8; ++i) assert(observed[i] == light.values[i]);
+        light.values[1] = 501;
+        FT_Error rejected = FT_Property_Set(library, name, "darkening-parameters", light.values);
+        assert(rejected && xl_ft_set_curve(library, driver, light) == rejected);
+        assert(!FT_Property_Set(library, name, "darkening-parameters", defaults));
+        assert(!FT_Property_Get(library, name, "no-stem-darkening", &original));
+        assert(!xl_ft_driver_set_darkening(library, driver, !original));
+        assert(!FT_Property_Get(library, name, "no-stem-darkening", &current));
+        assert(!xl_ft_driver_darkening(library, driver, &disabled) && disabled == !original && current == !original);
+        assert(!xl_ft_driver_set_darkening(library, driver, original));
+
+        FT_UInt engine = 0, actual = 42, alternate = FT_HINTING_FREETYPE;
+        FT_Error status = FT_Property_Get(library, name, "hinting-engine", &engine);
+        assert(xl_ft_get_hint_engine(library, driver, &actual) == status && actual == (status ? 0 : engine));
+        status = FT_Property_Set(library, name, "hinting-engine", &alternate);
+        assert(xl_ft_set_hint_engine(library, driver, alternate) == status);
+        if (driver) assert(!xl_ft_set_hint_engine(library, driver, engine));
+        FT_Int32 seed = 234;
+        status = FT_Property_Set(library, name, "random-seed", &seed);
+        assert(xl_ft_driver_seed(library, driver, seed) == status);
+    }
+    puts("FreeType 4 drivers and darkening curves ok");
+}
+
 static void check_distance_properties(FT_Library library)
 {
     const char *names[] = {"spread", "flip_sign", "flip_y", "overlaps"};
@@ -31,6 +72,7 @@ int main(int argc, char **argv)
     FT_Library library;
     FT_Face face;
     assert(!FT_Init_FreeType(&library));
+    check_driver_properties(library);
     check_distance_properties(library);
     assert(!FT_New_Face(library, argv[1], 0, &face));
     FT_Bool original = 0;

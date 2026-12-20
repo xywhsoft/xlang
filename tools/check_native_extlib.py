@@ -902,6 +902,10 @@ def main():
         if 'test/pfr.xl' in metadata['coverage']['tests']:
             cases.update({'examples/label_spacing.xl': 'AV fits with kerning: 41 px -> 38 px',
                           'test/pfr.xl': 'FreeType PFR spacing and outlines ok'})
+        if 'test/driver_properties.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/label_weight.xl': 'FreeType compared label weights',
+                          'test/driver_properties.xl': 'FreeType driver properties and isolation ok',
+                          'test/driver_errors.xl': 'FreeType driver property errors ok'})
         if 'test/fallback.xl' in metadata['coverage']['tests']:
             cases['test/fallback.xl'] = 'FONT_FALLBACK_OK'
         if 'test/sdf.xl' in metadata['coverage']['tests']:

@@ -687,6 +687,30 @@ to inventory the SDK exports, C bridge imports, xlang declarations and
 inline adapters. Use `tools/check_native_extlib.py freetype` for runtime
 regression tests. Symbol references alone do not prove runtime behavior.
 
+## 比较小字号标签的笔画
+
+[标签笔画](examples/label_weight.xl)用两张新打开的字体面渲染 12 像素的字母 A，
+分别统计关闭笔画加深和使用自定义曲线时所有像素的灰度总和。
+将 `XLANG_FONT_FIXTURE` 指向包内 `resources/font_fixture.ttf`，
+设置 `XLANG_FONT_REPORT=1` 后运行 `xl run examples/label_weight.xl` 查看两次结果。
+数值取决于字体、字号和渲染配置。自动提示器的笔画加深仍是 FreeType 的实验功能。
+
+`Library` 支持以下按驱动设置的属性。使用 `DRIVER_AUTOFITTER`、`DRIVER_CFF`、
+`DRIVER_TYPE1` 和 `DRIVER_CID` 选择自动提示器、CFF、Type 1 和 CID。
+每套配置属于一个库实例，同一实例上的改动和字体渲染需串行进行。
+
+- `darkeningCurve(driver)` 返回状态和四个控制点的副本。编辑 `DarkeningCurve.values`
+  后调用 `setDarkeningCurve(driver, curve)`。八个整数按笔画宽度、加深量交替排列，
+  单位是千分之一像素。宽度按升序排列，加深量按降序排列且在 0 到 500 之间，
+  相邻点连线的斜率要大于 -1。
+- `noStemDarkening(driver)` 读取禁用标志。传入 `setNoStemDarkening(driver, false)`
+  启用笔画加深。自动提示器的设置和原 `autoHintNoStemDarkening` 共用同一属性。
+- CFF、Type 1 和 CID 支持 `hintingEngine` 和 `setHintingEngine`。
+  `FT_HINTING_ADOBE` 和 `FT_HINTING_FREETYPE` 的实际可用性取决于编译配置。
+  这些驱动也可用 `setDriverRandomSeed` 设置字形指令的随机种子，非正值恢复字体给定的值或默认值。
+- 所有设置方法都返回 FreeType 状态码。读取失败返回非零状态和清零的输出。
+  例如自动提示器没有 `hinting-engine` 属性。关闭库后调用以上方法会抛出异常。
+
 ## Signed distance fields for a glyph atlas
 
 [The atlas stroke example](examples/atlas_stroke.xl) renders a glyph at 48 pixels and

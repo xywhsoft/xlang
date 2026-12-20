@@ -1,0 +1,56 @@
+import freetype
+
+func verify(freetype.Library library, freetype.Library other, c_int driver)
+    auto a, original = library.darkeningCurve(driver)
+    auto b, disabled = library.noStemDarkening(driver)
+    assert a == 0 and b == 0
+    auto light = freetype.DarkeningCurve()
+    light.values[0] = 500
+    light.values[1] = 300
+    light.values[2] = 1000
+    light.values[3] = 200
+    light.values[4] = 1500
+    light.values[5] = 100
+    light.values[6] = 2000
+    light.values[7] = 0
+    assert library.setDarkeningCurve(driver, light) == 0
+    assert library.setNoStemDarkening(driver, not disabled) == 0
+    auto got, actual = library.darkeningCurve(driver)
+    auto untouched, old = other.darkeningCurve(driver)
+    assert got == 0 and untouched == 0
+    for i in range(8)
+        assert actual.values[i] == light.values[i] and old.values[i] == original.values[i]
+    end
+    auto changed, now = library.noStemDarkening(driver)
+    auto kept, previous = other.noStemDarkening(driver)
+    assert changed == 0 and now != disabled and kept == 0 and previous == disabled
+    if driver == freetype.DRIVER_AUTOFITTER then
+        auto same, flag = library.autoHintNoStemDarkening()
+        assert same == 0 and flag == now
+    else
+        auto engineStatus, engine = library.hintingEngine(driver)
+        assert engineStatus == 0
+        assert library.setHintingEngine(driver, engine) == 0
+        assert library.setDriverRandomSeed(driver, 1234) == 0
+        assert library.setDriverRandomSeed(driver, 0) == 0
+    end
+    assert library.setDarkeningCurve(driver, original) == 0
+    assert library.setNoStemDarkening(driver, disabled) == 0
+end
+
+func main(...)
+    auto status, library = freetype.Library.open()
+    if status != 0 or library == null then throw RuntimeError "Missing primary library" end
+    auto second, other = freetype.Library.open()
+    if second != 0 or other == null then throw RuntimeError "Missing second library" end
+    try
+        verify(library, other, freetype.DRIVER_AUTOFITTER)
+        verify(library, other, freetype.DRIVER_CFF)
+        verify(library, other, freetype.DRIVER_TYPE1)
+        verify(library, other, freetype.DRIVER_CID)
+    finally
+        other.close()
+        library.close()
+    end
+    println("FreeType driver properties and isolation ok")
+end
