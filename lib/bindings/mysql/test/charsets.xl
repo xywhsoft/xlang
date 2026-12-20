@@ -1,0 +1,41 @@
+import mysql
+
+func main(...) as int
+    auto unicode = mysql.characterSetInfo("UtF8MB4")
+    if unicode == null then throw RuntimeError "Missing utf8mb4" end
+    assert unicode.name == "utf8mb4" and unicode.collation != ""
+    assert unicode.minBytes == 1 and unicode.maxBytes == 4
+    auto matches = mysql.characterSetInfo(unicode.number)
+    if matches == null then throw RuntimeError "Missing collation" end
+    assert matches.name == unicode.name and matches.collation == unicode.collation
+    assert matches.state == unicode.state and matches.codePage == unicode.codePage
+    assert matches.comment == null and (matches.directory ?? "") == ""
+    auto single = mysql.characterSetInfo(8)
+    if single == null then throw RuntimeError "Missing latin1" end
+    assert single.name == "latin1" and single.maxBytes == 1
+    assert mysql.characterSetInfo("not-a-character-set") == null
+    assert mysql.characterSetInfo("") == null and mysql.characterSetInfo(0) == null
+    assert mysql.characterSetInfo(4294967295) == null
+    int refused = 0
+    try
+        mysql.characterSetInfo(-1)
+    catch ValueError error
+        refused += 1
+    end
+    try
+        mysql.characterSetInfo(4294967296)
+    catch ValueError error
+        refused += 1
+    end
+    try
+        mysql.characterSetInfo("utf8mb4\0extra")
+    catch ValueError error
+        refused += 1
+    end
+    assert refused == 3
+    assert mysql.hexString(b"") == ""
+    assert mysql.hexString(b"\x00\x0a\x10\xff") == "000A10FF"
+    assert mysql.hexString(string.bytes("笔\0A")) == "E7AC940041"
+    println("MySQL character sets ok")
+    return 0
+end

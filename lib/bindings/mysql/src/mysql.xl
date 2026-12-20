@@ -36,6 +36,10 @@ extern "xl_mysql_free" @no_raise func _free(point data)
 extern "xl_mysql_client" @no_raise func _client(point session) as point
 export extern "mysql_get_client_info" @no_raise func clientInfo() as string
 export extern "mysql_get_client_version" @no_raise func clientVersion() as c_ulong
+extern "mysql_get_server_name" @no_raise func _client_serverName(point client) as string
+extern "xl_mysql_is_mariadb" @no_raise func _client_isMariaDB(point client) as c_int
+extern "xl_mysql_tls_cipher" @no_raise @c_result("cstring") func _client_tlsCipher(point client) as string?
+extern "xl_mysql_last_info" @no_raise @c_result("cstring") func _client_lastInfo(point client) as string?
 extern "mysql_get_server_info" @no_raise func _client_serverInfo(point client) as string
 extern "mysql_get_server_version" @no_raise func _client_serverVersion(point client) as c_ulong
 extern "mysql_get_host_info" @no_raise func _client_hostInfo(point client) as string
@@ -274,6 +278,28 @@ export class Connection
 
     func close()
         self.session.close()
+    end
+
+    func serverName() as string
+        return _client_serverName(self.session.client())
+    end
+
+    func isMariaDB() as bool
+        return _client_isMariaDB(self.session.client()) != 0
+    end
+
+    func tlsCipher() as string?
+        return _client_tlsCipher(self.session.client())
+    end
+
+    func lastInfo() as string?
+        return _client_lastInfo(self.session.client())
+    end
+
+    func characterSetInfo() as CharacterSet
+        auto info = _characterSetInfo(self.session.client(), "", 0)
+        if info == null then throw RuntimeError "MySQL session character set is unavailable" end
+        return info
     end
 
     func serverInfo() as string

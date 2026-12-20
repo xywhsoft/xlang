@@ -2,6 +2,16 @@
 
 使用 [MariaDB Connector/C](https://mariadb.com/docs/connectors/mariadb-connector-c) 连接 MySQL。连接默认使用 `utf8mb4`。一个连接同一时刻只允许一个调用。首次打开连接时，绑定会串行初始化 Connector/C。
 
+## 字符集与连接信息
+
+[离线估算标签批次](examples/label_payload.xl) 根据客户端字符集的最大编码宽度，计算 4096 字节净载荷能容纳多少条最长 32 个字符的标签。范例保留二进制标记开头的零字节。实际入库时另计行格式、长度字段和协议开销。
+
+- `mysql.characterSetInfo("utf8mb4")` 按名称查询客户端内置表，`mysql.characterSetInfo(8)` 按排序规则编号查询。无需连接服务器。未知项返回 `null`，名称含 NUL 或编号超出无符号 32 位范围时抛出 `ValueError`。驱动可能把别名或兼容编号映射到标准条目。
+- `db.characterSetInfo()` 读取当前会话的编号、状态、字符集名、排序规则和每字符最小、最大字节数。快照中 `codePage` 和 `encoding` 由客户端内置表补充。目录、编码与注释允许为空，驱动提供的空字符串会保留。切换字符集、执行其他语句或断开连接后仍可读取快照。
+- `db.serverName()` 读取驱动识别的服务端产品名，网络连接说明见 `db.hostInfo()`。`db.isMariaDB()` 采用驱动对服务端版本的判断。`db.tlsCipher()` 返回协商的密码套件，驱动未提供时返回 `null`。
+- `db.lastInfo()` 复制上一条命令的附加说明，例如多行插入的统计。请在下一个命令前读取，无说明时返回 `null`。所有连接方法都要求会话已打开且没有未关闭的行游标。
+- `mysql.hexString(data)` 将字节编码为大写十六进制，保留嵌入的零，不附加 SQL 引号或前缀。数据库写入仍应使用参数绑定。
+
 ## 查询与事务
 
 | 调用 | 用途 |

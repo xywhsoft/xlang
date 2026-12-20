@@ -1,0 +1,55 @@
+import mysql
+
+func main(...) as int
+    auto db = mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+    string driver = db.serverName()
+    assert driver == "MySQL" or driver == "MariaDB"
+    assert db.isMariaDB() == (driver == "MariaDB")
+    string? cipher = db.tlsCipher()
+    assert cipher == null or cipher != ""
+    assert db.setCharacterSet("utf8mb4")
+    auto before = db.characterSetInfo()
+    assert before.name == db.characterSet() and before.maxBytes == 4
+    assert before.number > 0 and before.collation != ""
+    assert db.query("CREATE TEMPORARY TABLE xl_info (id INT PRIMARY KEY)").ok()
+    assert db.query("INSERT INTO xl_info VALUES (1),(2)").ok()
+    string details = db.lastInfo() ?? ""
+    assert details != ""
+    assert db.query("SELECT id FROM xl_info").ok() and db.lastInfo() == null
+    assert db.setCharacterSet("latin1") and db.characterSetInfo().maxBytes == 1
+    int refused = 0
+    auto rows = db.rows("SELECT 1")
+    try
+        db.characterSetInfo()
+    catch RuntimeError error
+        refused += 1
+    end
+    try
+        db.lastInfo()
+    catch RuntimeError error
+        refused += 1
+    end
+    rows.close()
+    db.close()
+    try
+        db.tlsCipher()
+    catch RuntimeError error
+        refused += 1
+    end
+    try
+        db.serverName()
+    catch RuntimeError error
+        refused += 1
+    end
+    try
+        db.isMariaDB()
+    catch RuntimeError error
+        refused += 1
+    end
+    assert refused == 5
+    assert before.name == "utf8mb4" and driver != "" and details != ""
+    println("MySQL session info ok")
+    return 0
+end

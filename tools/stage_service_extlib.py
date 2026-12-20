@@ -321,7 +321,7 @@ def main():
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.20.0', 'libusb': '2.19.0', 'pdf': '2.13.0', 'rabbitmq': '2.17.0',
-                        'sciter': '2.23.0', 'webview': '2.9.0', 'mysql': '2.9.0', 'glad': '2.1.1',
+                        'sciter': '2.23.0', 'webview': '2.9.0', 'mysql': '2.10.0', 'glad': '2.1.1',
                         'imgui': '2.9.0', 'mongodb': '2.15.0', 'jieba': '2.9.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.6.0' if len(glad_extensions) == 619 else
@@ -428,7 +428,8 @@ def main():
         vendor_link = f'native/{args.library[0].name}'
         manifest['links'].append(vendor_link)
         manifest['loadlibs'].append(vendor_link)
-        manifest['artifact']['xlSources'].extend(('src/statement.xl', 'src/fields.xl', 'src/rows.xl', 'src/async.xl'))
+        manifest['artifact']['xlSources'].extend(('src/statement.xl', 'src/fields.xl', 'src/rows.xl', 'src/async.xl',
+                                                  'src/charset.xl'))
         manifest['coverage']['tests'].extend(('examples/prepared_query.xl', 'test/prepared.xl',
                                               'test/statement_attributes.xl', 'test/statement_lifetime.xl',
                                               'test/transactions.xl', 'examples/read_pages.xl', 'test/rows.xl',
@@ -441,7 +442,8 @@ def main():
                                               'test/bulk.xl', 'test/bulk_errors.xl', 'examples/bulk_stock.xl',
                                               'examples/async_arrivals.xl', 'test/async_bulk.xl',
                                               'test/async_bulk_errors.xl', 'examples/check_import.xl',
-                                              'test/catalog.xl', 'test/catalog_errors.xl'))
+                                              'test/catalog.xl', 'test/catalog_errors.xl',
+                                              'test/charsets.xl', 'test/session_info.xl', 'examples/label_payload.xl'))
     if args.name == 'freetype':
         manifest['artifact']['xlSources'].extend(('src/face_types.xl', 'src/constants.xl',
                                                   'src/glyph_images.xl', 'src/outlines.xl', 'src/raster.xl',

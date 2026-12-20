@@ -21,6 +21,7 @@ else:
 # Explicit allowlist. Never infer that an example is offline from its name
 # or the absence of connection environment variables.
 OFFLINE = {
+    'mysql': {'label_payload': '32 labels, 128 bytes each, marker 00E7AC94'},
     'freetype': {
         'attachment': 'FreeType attachment example ok',
         'bitmap': 'FreeType bitmap example ok',

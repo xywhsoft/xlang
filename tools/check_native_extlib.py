@@ -370,6 +370,10 @@ def main():
             cases.update({'examples/check_import.xl': 'Default shipping unit box',
                           'test/catalog.xl': 'MySQL catalog snapshots ok',
                           'test/catalog_errors.xl': 'MySQL catalog errors ok'})
+        if 'test/charsets.xl' in metadata['coverage']['tests']:
+            cases.update({'test/charsets.xl': 'MySQL character sets ok',
+                          'test/session_info.xl': 'MySQL session info ok',
+                          'examples/label_payload.xl': '32 labels, 128 bytes each, marker 00E7AC94'})
         public_headers = [package / 'include/mysql_binding_abi.h']
         if os.environ.get('XLANG_MYSQL_PROCEDURES') == '1':
             cases = {**cases, 'test/procedures.xl': 'MySQL stored procedure results ok'}

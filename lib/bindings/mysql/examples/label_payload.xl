@@ -1,0 +1,14 @@
+import mysql
+
+// Budget the raw text payload for a batch of VARCHAR(32) warehouse labels.
+// The binary marker starts with a zero byte and is logged separately.
+func main(...) as int
+    auto charset = mysql.characterSetInfo("utf8mb4")
+    if charset == null then throw RuntimeError "Missing utf8mb4 in Connector/C" end
+    int payloadBytes = 4096
+    int bytesPerLabel = 32 * charset.maxBytes
+    int count = payloadBytes / bytesPerLabel
+    string marker = mysql.hexString(string.bytes("\0笔"))
+    println(count, "labels,", bytesPerLabel, "bytes each, marker", marker)
+    return 0
+end

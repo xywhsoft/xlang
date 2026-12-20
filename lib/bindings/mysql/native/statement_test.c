@@ -474,8 +474,26 @@ static void test_catalog(void *db)
     assert(live == before);
 }
 
+static void check_hex_string(void)
+{
+    size_t before = live;
+    assert(!xl_mysql_hex_string(NULL, 1));
+    assert(!xl_mysql_hex_string("x", SIZE_MAX));
+    assert(!xl_mysql_hex_string("x", (size_t)ULONG_MAX / 2 + 1));
+    fail_after = 1;
+    assert(!xl_mysql_hex_string("x", 1));
+    char *hex = xl_mysql_hex_string("\x00\xaf\xff", 3);
+    assert(hex && !strcmp(hex, "00AFFF"));
+    xl_mysql_free(hex);
+    hex = xl_mysql_hex_string(NULL, 0);
+    assert(hex && !*hex);
+    xl_mysql_free(hex);
+    assert(live == before);
+}
+
 int main(int argc, char **argv)
 {
+    check_hex_string();
     const char *user = getenv("XLANG_MYSQL_USER");
     assert(user && *user);
     void *db = xl_mysql_open(setting("XLANG_MYSQL_HOST", "localhost"),

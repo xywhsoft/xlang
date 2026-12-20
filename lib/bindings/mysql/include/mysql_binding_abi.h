@@ -3,6 +3,15 @@
 
 #include <stddef.h>
 
+void xl_mysql_character_set_info(void *client, const char *lookup, unsigned number, int *status,
+                                unsigned *id, unsigned *state, unsigned *min_bytes, unsigned *max_bytes,
+                                unsigned *code_page, const char **name, const char **collation,
+                                const char **directory, const char **encoding, const char **comment);
+void *xl_mysql_hex_string(const char *data, size_t length);
+const char *xl_mysql_last_info(void *client);
+const char *xl_mysql_tls_cipher(void *client);
+int xl_mysql_is_mariadb(void *client);
+
 const char *xl_mysql_async_statement_name(void *connection);
 int xl_mysql_async_statement_count(void *connection);
 int xl_mysql_async_select_statement(void *connection, const char *name);

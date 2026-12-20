@@ -101,6 +101,7 @@ static void copy_error(MysqlQuery *query, unsigned int code, const char *state, 
     snprintf(query->error, sizeof(query->error), "%s", message);
 }
 
+#include "mysql_charset.inc"
 #include "mysql_statement.inc"
 
 #ifndef _WIN32

@@ -1,0 +1,50 @@
+extern "xl_mysql_character_set_info" @header("mysql_binding_abi.h") @no_raise @c_outputs(3,4,5,6,7,8,9,10,11,12,13) @c_output_view(9,"cstring") @c_output_view(10,"cstring") @c_output_view(11,"cstring") @c_output_view(12,"cstring") @c_output_view(13,"cstring") func _readCharset(point client, string lookup, c_uint number) as (c_int,c_uint,c_uint,c_uint,c_uint,c_uint,string?,string?,string?,string?,string?)
+extern "xl_mysql_hex_string" @header("mysql_binding_abi.h") @no_raise @c_span(0,"const char*","size_t") func _hexString(bytes data) as point
+
+export class CharacterSet
+    int number
+    int state
+    int minBytes
+    int maxBytes
+    int codePage
+    string name
+    string collation
+    string? directory = null
+    string? encoding = null
+    string? comment = null
+end
+
+func _characterSetInfo(point client, string lookup, int number) as CharacterSet?
+    auto status, id, state, minimum, maximum, page, name, collation, directory, encoding, comment = _readCharset(client, lookup, c_uint(number))
+    if status < 0 then throw RuntimeError "Unable to initialize MySQL character sets" end
+    if status == 0 then return null end
+    CharacterSet result = CharacterSet()
+    result.number = int(id)
+    result.state = int(state)
+    result.minBytes = int(minimum)
+    result.maxBytes = int(maximum)
+    result.codePage = int(page)
+    result.name = name ?? ""
+    result.collation = collation ?? ""
+    result.directory = directory
+    result.encoding = encoding
+    result.comment = comment
+    return result
+end
+
+export func characterSetInfo(string name) as CharacterSet?
+    _text(name)
+    if name == "" then return null end
+    return _characterSetInfo(null, name, 0)
+end
+
+export func characterSetInfo(int number) as CharacterSet?
+    if number < 0 or number > 4294967295 then throw ValueError "Invalid MySQL collation number" end
+    return _characterSetInfo(null, "", number)
+end
+
+export func hexString(bytes data) as string
+    point output = _hexString(data)
+    if output == null then throw RuntimeError "Cannot encode MySQL hex string" end
+    return cstring.take(output, data.length * 2, _free)
+end
