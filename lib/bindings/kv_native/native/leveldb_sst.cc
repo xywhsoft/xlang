@@ -567,7 +567,7 @@ bool keep_background_code_loaded()
     return resident;
 }
 
-int submit_work(SubmitWork submit, void *argument, XlLevelBackgroundWork function,
+int submit_work(SubmitWork submit, void *environment, void *argument, XlLevelBackgroundWork function,
                 void *context, const XlLevelCleanupOwner *owner)
 {
     if (!function || !valid_callback_owner(owner)) return invalid_argument;
@@ -575,7 +575,7 @@ int submit_work(SubmitWork submit, void *argument, XlLevelBackgroundWork functio
         std::unique_ptr<BackgroundWork> work(new BackgroundWork(function, argument, context));
         if (!work->owner.hold(*owner)) return native_failure;
         if (!keep_background_code_loaded()) return native_failure;
-        auto *env = leveldb::Env::Default();
+        auto *env = selected_env(environment);
         // In 1.23 a submission can throw before publishing the pointer. A
         // worker may consume it immediately once published.
         BackgroundWork *pending = work.release();
@@ -698,6 +698,156 @@ void *xl_leveldb_iterator_status(const leveldb_iterator_t *iterator)
     return capture([&] { return iterator->rep->status(); });
 }
 
+// Count attempts, including failed operations. LevelDB can dispatch to the
+// environment from its own threads. No xlang code runs on those threads.
+class ObservedEnv final : public leveldb::EnvWrapper {
+public:
+    explicit ObservedEnv(leveldb::Env *delegate) : EnvWrapper(delegate) {}
+
+    Status NewSequentialFile(const std::string& path, leveldb::SequentialFile** out) override {
+        sequentialFiles.fetch_add(1, std::memory_order_relaxed);
+        return target()->NewSequentialFile(path, out);
+    }
+    Status NewRandomAccessFile(const std::string& path, leveldb::RandomAccessFile** out) override {
+        randomAccessFiles.fetch_add(1, std::memory_order_relaxed);
+        return target()->NewRandomAccessFile(path, out);
+    }
+    Status NewWritableFile(const std::string& path, leveldb::WritableFile** out) override {
+        writableFiles.fetch_add(1, std::memory_order_relaxed);
+        return target()->NewWritableFile(path, out);
+    }
+    Status NewAppendableFile(const std::string& path, leveldb::WritableFile** out) override {
+        appendableFiles.fetch_add(1, std::memory_order_relaxed);
+        return target()->NewAppendableFile(path, out);
+    }
+    bool FileExists(const std::string& path) override {
+        existenceChecks.fetch_add(1, std::memory_order_relaxed);
+        return target()->FileExists(path);
+    }
+    Status GetChildren(const std::string& path, std::vector<std::string>* out) override {
+        listings.fetch_add(1, std::memory_order_relaxed);
+        return target()->GetChildren(path, out);
+    }
+    Status RemoveFile(const std::string& path) override {
+        removedFiles.fetch_add(1, std::memory_order_relaxed);
+        return target()->RemoveFile(path);
+    }
+    Status CreateDir(const std::string& path) override {
+        createdDirectories.fetch_add(1, std::memory_order_relaxed);
+        return target()->CreateDir(path);
+    }
+    Status RemoveDir(const std::string& path) override {
+        removedDirectories.fetch_add(1, std::memory_order_relaxed);
+        return target()->RemoveDir(path);
+    }
+    Status GetFileSize(const std::string& path, uint64_t* size) override {
+        sizeQueries.fetch_add(1, std::memory_order_relaxed);
+        return target()->GetFileSize(path, size);
+    }
+    Status RenameFile(const std::string& from, const std::string& to) override {
+        renames.fetch_add(1, std::memory_order_relaxed);
+        return target()->RenameFile(from, to);
+    }
+    Status LockFile(const std::string& path, leveldb::FileLock** out) override {
+        locks.fetch_add(1, std::memory_order_relaxed);
+        return target()->LockFile(path, out);
+    }
+    Status UnlockFile(leveldb::FileLock* lock) override {
+        unlocks.fetch_add(1, std::memory_order_relaxed);
+        return target()->UnlockFile(lock);
+    }
+    void Schedule(void (*work)(void*), void* argument) override {
+        scheduled.fetch_add(1, std::memory_order_relaxed);
+        return target()->Schedule(work, argument);
+    }
+    void StartThread(void (*work)(void*), void* argument) override {
+        threads.fetch_add(1, std::memory_order_relaxed);
+        return target()->StartThread(work, argument);
+    }
+    Status GetTestDirectory(std::string* path) override {
+        testDirectories.fetch_add(1, std::memory_order_relaxed);
+        return target()->GetTestDirectory(path);
+    }
+    Status NewLogger(const std::string& path, leveldb::Logger** result) override {
+        loggers.fetch_add(1, std::memory_order_relaxed);
+        return target()->NewLogger(path, result);
+    }
+    uint64_t NowMicros() override {
+        clockReads.fetch_add(1, std::memory_order_relaxed);
+        return target()->NowMicros();
+    }
+    void SleepForMicroseconds(int micros) override {
+        sleeps.fetch_add(1, std::memory_order_relaxed);
+        return target()->SleepForMicroseconds(micros);
+    }
+
+    void snapshot(XlLevelEnvActivity *out) const {
+        out->sequentialFiles = sequentialFiles.load(std::memory_order_relaxed);
+        out->randomAccessFiles = randomAccessFiles.load(std::memory_order_relaxed);
+        out->writableFiles = writableFiles.load(std::memory_order_relaxed);
+        out->appendableFiles = appendableFiles.load(std::memory_order_relaxed);
+        out->existenceChecks = existenceChecks.load(std::memory_order_relaxed);
+        out->listings = listings.load(std::memory_order_relaxed);
+        out->removedFiles = removedFiles.load(std::memory_order_relaxed);
+        out->createdDirectories = createdDirectories.load(std::memory_order_relaxed);
+        out->removedDirectories = removedDirectories.load(std::memory_order_relaxed);
+        out->sizeQueries = sizeQueries.load(std::memory_order_relaxed);
+        out->renames = renames.load(std::memory_order_relaxed);
+        out->locks = locks.load(std::memory_order_relaxed);
+        out->unlocks = unlocks.load(std::memory_order_relaxed);
+        out->scheduled = scheduled.load(std::memory_order_relaxed);
+        out->threads = threads.load(std::memory_order_relaxed);
+        out->testDirectories = testDirectories.load(std::memory_order_relaxed);
+        out->loggers = loggers.load(std::memory_order_relaxed);
+        out->clockReads = clockReads.load(std::memory_order_relaxed);
+        out->sleeps = sleeps.load(std::memory_order_relaxed);
+    }
+
+private:
+    std::atomic<uint64_t> sequentialFiles{0};
+    std::atomic<uint64_t> randomAccessFiles{0};
+    std::atomic<uint64_t> writableFiles{0};
+    std::atomic<uint64_t> appendableFiles{0};
+    std::atomic<uint64_t> existenceChecks{0};
+    std::atomic<uint64_t> listings{0};
+    std::atomic<uint64_t> removedFiles{0};
+    std::atomic<uint64_t> createdDirectories{0};
+    std::atomic<uint64_t> removedDirectories{0};
+    std::atomic<uint64_t> sizeQueries{0};
+    std::atomic<uint64_t> renames{0};
+    std::atomic<uint64_t> locks{0};
+    std::atomic<uint64_t> unlocks{0};
+    std::atomic<uint64_t> scheduled{0};
+    std::atomic<uint64_t> threads{0};
+    std::atomic<uint64_t> testDirectories{0};
+    std::atomic<uint64_t> loggers{0};
+    std::atomic<uint64_t> clockReads{0};
+    std::atomic<uint64_t> sleeps{0};
+};
+
+void *xl_leveldb_env_observe(void *opaque)
+{
+    return capture([&] {
+        auto *wrapper = static_cast<XlLevelEnvWrapper *>(opaque);
+        if (!wrapper || !wrapper->holder || !wrapper->holder->is_default ||
+            !wrapper->delegate || !wrapper->delegate->rep || wrapper->tracker)
+            return Status::InvalidArgument("Expected an unused environment wrapper");
+        auto *env = new ObservedEnv(wrapper->delegate->rep);
+        wrapper->holder->rep = env;
+        wrapper->holder->is_default = false;
+        wrapper->tracker = env;
+        return Status::OK();
+    });
+}
+
+int xl_leveldb_env_activity(void *opaque, XlLevelEnvActivity *result)
+{
+    const auto *wrapper = static_cast<const XlLevelEnvWrapper *>(opaque);
+    if (!wrapper || !wrapper->tracker || !result) return 0;
+    static_cast<const ObservedEnv *>(wrapper->tracker)->snapshot(result);
+    return 1;
+}
+
 // Only replace an unpublished default handle. The C library will later
 // delete both the owned Env and its wrapper when the last dependency drops.
 void *xl_leveldb_env_memory(void *environment)
@@ -770,11 +920,18 @@ void *xl_leveldb_env_rename(const char *source, const char *target)
 
 void *xl_leveldb_env_rename_in(void *environment, const char *source, const char *target)
 {
+    return xl_leveldb_env_rename_with_base(environment, nullptr, source, target);
+}
+
+void *xl_leveldb_env_rename_with_base(void *environment, void *opaque, const char *source, const char *target)
+{
+    const auto *wrapper = static_cast<const XlLevelEnvWrapper *>(opaque);
+    auto *base = selected_env(wrapper ? wrapper->base : environment);
     return env_path(environment, source, [&](leveldb::Env *env, const char *from) {
         return with_path(target, [&](const char *to) {
             // MemEnv removes the target before looking up the source again.
             // A self-rename would delete the live FileState.
-            if (env != leveldb::Env::Default() && std::strcmp(from, to) == 0)
+            if (base != leveldb::Env::Default() && std::strcmp(from, to) == 0)
                 return env->FileExists(from) ? Status::OK() : Status::IOError(from, "File not found");
             return env->RenameFile(from, to);
         });
@@ -899,12 +1056,22 @@ void xl_leveldb_env_logger_drop(void *logger) { delete static_cast<leveldb::Logg
 
 uint64_t xl_leveldb_env_now(void)
 {
-    return leveldb::Env::Default()->NowMicros();
+    return xl_leveldb_env_now_in(nullptr);
+}
+
+uint64_t xl_leveldb_env_now_in(void *environment)
+{
+    return selected_env(environment)->NowMicros();
 }
 
 void xl_leveldb_env_sleep(int microseconds)
 {
-    leveldb::Env::Default()->SleepForMicroseconds(microseconds);
+    xl_leveldb_env_sleep_in(nullptr, microseconds);
+}
+
+void xl_leveldb_env_sleep_in(void *environment, int microseconds)
+{
+    selected_env(environment)->SleepForMicroseconds(microseconds);
 }
 
 void xl_leveldb_env_test_directory(void **data, size_t *size, void **error)
@@ -934,13 +1101,25 @@ void xl_leveldb_env_test_directory_in(void *environment, void **data, size_t *si
 int xl_leveldb_env_schedule(void *argument, XlLevelBackgroundWork function, void *context,
                             const XlLevelCleanupOwner *owner)
 {
-    return submit_work(&leveldb::Env::Schedule, argument, function, context, owner);
+    return xl_leveldb_env_schedule_in(nullptr, argument, function, context, owner);
+}
+
+int xl_leveldb_env_schedule_in(void *environment, void *argument, XlLevelBackgroundWork function,
+                                void *context, const XlLevelCleanupOwner *owner)
+{
+    return submit_work(&leveldb::Env::Schedule, environment, argument, function, context, owner);
 }
 
 int xl_leveldb_env_start_thread(void *argument, XlLevelBackgroundWork function, void *context,
                                 const XlLevelCleanupOwner *owner)
 {
-    return submit_work(&leveldb::Env::StartThread, argument, function, context, owner);
+    return xl_leveldb_env_start_thread_in(nullptr, argument, function, context, owner);
+}
+
+int xl_leveldb_env_start_thread_in(void *environment, void *argument, XlLevelBackgroundWork function,
+                                void *context, const XlLevelCleanupOwner *owner)
+{
+    return submit_work(&leveldb::Env::StartThread, environment, argument, function, context, owner);
 }
 
 void xl_leveldb_sst_sequential(const char *path, void **result, void **error)

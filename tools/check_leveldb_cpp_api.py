@@ -16,7 +16,7 @@ ROUTES = {
     'DB': 'Database, Snapshot and OpenOptions. getStatus, putStatus, removeStatus and writeStatus preserve typed DB results. Open, repair and destroy expose typed statuses. Custom subclasses remain open.',
     'Range': 'Range, Range.fromSlices, Database.approximateRanges and Database.approximateSizes.',
     'Env': 'Environment, dependent file handles and background work. No custom Env subclass.',
-    'EnvWrapper': 'The memory backend delegates to the default environment. No general wrapper exposed.',
+    'EnvWrapper': 'Environment.observe, target and activity. The wrapper records each public forwarding operation.',
     'FileLock': 'Environment.lockFile and FileLock.release.',
     'FilterPolicy': 'FilterPolicy, FilterProvider, createFilter and keyMayMatch. C providers require a nonempty key set.',
     'Iterator': 'Iterator, cleanup registration, TableIterator and empty/error factories.',

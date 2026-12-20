@@ -120,11 +120,37 @@ XL_LEVELDB_SST_API void xl_leveldb_batch_iterate(const leveldb_writebatch_t *bat
                                                    XlLevelStatusVisitor visitor, void *context, void **error, int *callback_result);
 XL_LEVELDB_SST_API void *xl_leveldb_iterator_status(const leveldb_iterator_t *iterator);
 
+typedef struct XlLevelEnvActivity {
+    uint64_t sequentialFiles;
+    uint64_t randomAccessFiles;
+    uint64_t writableFiles;
+    uint64_t appendableFiles;
+    uint64_t existenceChecks;
+    uint64_t listings;
+    uint64_t removedFiles;
+    uint64_t createdDirectories;
+    uint64_t removedDirectories;
+    uint64_t sizeQueries;
+    uint64_t renames;
+    uint64_t locks;
+    uint64_t unlocks;
+    uint64_t scheduled;
+    uint64_t threads;
+    uint64_t testDirectories;
+    uint64_t loggers;
+    uint64_t clockReads;
+    uint64_t sleeps;
+} XlLevelEnvActivity;
+
+XL_LEVELDB_SST_API void *xl_leveldb_env_observe(void *wrapper);
+XL_LEVELDB_SST_API int xl_leveldb_env_activity(void *wrapper, XlLevelEnvActivity *result);
 XL_LEVELDB_SST_API void *xl_leveldb_env_memory(void *environment);
 XL_LEVELDB_SST_API int xl_leveldb_env_exists_in(void *environment, const char *path);
 XL_LEVELDB_SST_API void *xl_leveldb_env_create_dir_in(void *environment, const char *path);
 XL_LEVELDB_SST_API void *xl_leveldb_env_remove_dir_in(void *environment, const char *path);
 XL_LEVELDB_SST_API void *xl_leveldb_env_remove_file_in(void *environment, const char *path);
+XL_LEVELDB_SST_API void *xl_leveldb_env_rename_with_base(void *environment, void *wrapper,
+    const char *source, const char *target);
 XL_LEVELDB_SST_API void *xl_leveldb_env_rename_in(void *environment, const char *source, const char *target);
 XL_LEVELDB_SST_API void xl_leveldb_env_children_in(void *environment, const char *path, void **result, size_t *count, void **error);
 XL_LEVELDB_SST_API void *xl_leveldb_env_write_file_in(void *environment, const char *path, const char *data, size_t size);
@@ -155,6 +181,12 @@ XL_LEVELDB_SST_API void xl_leveldb_env_lock_drop(void *lock);
 XL_LEVELDB_SST_API void xl_leveldb_env_logger(const char *path, void **logger, void **status);
 XL_LEVELDB_SST_API void *xl_leveldb_env_log_line(void *logger, const char *message);
 XL_LEVELDB_SST_API void xl_leveldb_env_logger_drop(void *logger);
+XL_LEVELDB_SST_API uint64_t xl_leveldb_env_now_in(void *environment);
+XL_LEVELDB_SST_API void xl_leveldb_env_sleep_in(void *environment, int microseconds);
+XL_LEVELDB_SST_API int xl_leveldb_env_schedule_in(void *environment, void *argument,
+    XlLevelBackgroundWork function, void *context, const XlLevelCleanupOwner *owner);
+XL_LEVELDB_SST_API int xl_leveldb_env_start_thread_in(void *environment, void *argument,
+    XlLevelBackgroundWork function, void *context, const XlLevelCleanupOwner *owner);
 XL_LEVELDB_SST_API uint64_t xl_leveldb_env_now(void);
 XL_LEVELDB_SST_API void xl_leveldb_env_sleep(int microseconds);
 XL_LEVELDB_SST_API void xl_leveldb_env_test_directory(void **data, size_t *size, void **status);

@@ -9,6 +9,7 @@ struct XlLevelDependency {
     void *state;
     void (*destroy)(void *);
     atomic_size_t references;
+    XlLevelEnvWrapper wrapper;
 };
 
 static XlLevelDependency *create_dependency(void (*destroy)(void *))
@@ -41,10 +42,12 @@ void *xl_leveldb_dependency_native(void *handle)
 void xl_leveldb_dependency_release(void *handle)
 {
     XlLevelDependency *resource = handle;
-    if (!resource || atomic_fetch_sub_explicit(&resource->references, 1, memory_order_acq_rel) != 1)
-        return;
-    resource->destroy(resource->state);
-    free(resource);
+    while (resource && atomic_fetch_sub_explicit(&resource->references, 1, memory_order_acq_rel) == 1) {
+        XlLevelDependency *target = resource->wrapper.target;
+        resource->destroy(resource->state);
+        free(resource);
+        resource = target;
+    }
 }
 
 void xl_level_dependencies_retain(const XlLevelDependencies *dependencies)
@@ -119,6 +122,31 @@ void *xl_leveldb_environment_default(void)
 {
     XlLevelDependency *environment = create_dependency(destroy_environment);
     return environment ? own_dependency(environment, leveldb_create_default_env()) : NULL;
+}
+
+void *xl_leveldb_environment_wrapper(void *target)
+{
+    XlLevelDependency *delegate = target;
+    if (!delegate || delegate->destroy != destroy_environment) return NULL;
+    XlLevelDependency *resource = xl_leveldb_environment_default();
+    if (!resource) return NULL;
+    resource->wrapper.target = xl_leveldb_dependency_retain(delegate);
+    resource->wrapper.holder = resource->native;
+    resource->wrapper.base = delegate->wrapper.base ? delegate->wrapper.base : delegate->native;
+    resource->wrapper.delegate = delegate->native;
+    return resource;
+}
+
+void *xl_leveldb_environment_view(void *handle)
+{
+    XlLevelDependency *resource = handle;
+    return resource && resource->wrapper.target ? &resource->wrapper : NULL;
+}
+
+void *xl_leveldb_environment_target(void *handle)
+{
+    XlLevelEnvWrapper *view = xl_leveldb_environment_view(handle);
+    return view ? view->target : NULL;
 }
 
 char *xl_level_environment_directory(void *handle)

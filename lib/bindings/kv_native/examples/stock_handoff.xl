@@ -1,0 +1,32 @@
+import leveldb
+
+// Check that a short stock update releases the database lock before a handoff.
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto disk = leveldb.Environment()
+    auto watched = disk.observe()
+    disk.close()
+    auto options = leveldb.OpenOptions()
+    options.setEnvironment(watched)
+    options.setCreateIfMissing(true)
+    auto db = leveldb.open(path, options)
+    options.close()
+    try
+        db.put(b"item/12", b"48")
+        assert (db.get(b"item/12") ?? b"") == b"48"
+        auto live = watched.activity()
+        assert live.locks > live.unlocks
+    finally
+        db.close()
+    end
+    auto done = watched.activity()
+    watched.close()
+    assert done.locks > uint64(0) and done.locks == done.unlocks
+    assert done.writableFiles > uint64(0)
+    if (env.get("XLANG_LEVELDB_REPORT") ?? "") == "1" then
+        println("Lock calls", done.locks, "unlock calls", done.unlocks)
+        println("Writable files", done.writableFiles, "renames", done.renames)
+    end
+    print("Stock 48, lock released")
+end

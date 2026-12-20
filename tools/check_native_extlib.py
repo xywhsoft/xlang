@@ -936,6 +936,10 @@ def main():
         if 'test/leveldb_slices.xl' in tests:
             cases.update({'examples/tenant_keys.xl': 'leveldb tenant keys ok',
                           'test/leveldb_slices.xl': 'leveldb key slices ok'})
+        if 'test/leveldb_observe.xl' in tests:
+            cases.update({'examples/stock_handoff.xl': 'Stock 48, lock released',
+                          'test/leveldb_observe.xl': 'leveldb nested environments ok',
+                          'test/leveldb_observe_lifetime.xl': 'leveldb observer dependency pins ok'})
         if 'test/leveldb_table_dependencies.xl' in tests:
             cases.update({'examples/price_table.xl': 'Milk 190, tea 240 cents',
                           'test/leveldb_table_dependencies.xl': 'leveldb table dependencies ok'})

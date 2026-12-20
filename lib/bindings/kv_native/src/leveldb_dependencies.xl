@@ -82,9 +82,69 @@ func _environmentHandle(Environment? environment) as point
     return _dependencyNative(environment.nativeHandle())
 end
 
+export extern "XlLevelEnvActivity" struct EnvironmentActivity @header("leveldb_sst_abi.h")
+    uint64 sequentialFiles
+    uint64 randomAccessFiles
+    uint64 writableFiles
+    uint64 appendableFiles
+    uint64 existenceChecks
+    uint64 listings
+    uint64 removedFiles
+    uint64 createdDirectories
+    uint64 removedDirectories
+    uint64 sizeQueries
+    uint64 renames
+    uint64 locks
+    uint64 unlocks
+    uint64 scheduled
+    uint64 threads
+    uint64 testDirectories
+    uint64 loggers
+    uint64 clockReads
+    uint64 sleeps
+end
+
+extern "xl_leveldb_environment_wrapper" @header("leveldb_dependencies_abi.h") @no_raise func _envWrapper(point delegate) as point
+extern "xl_leveldb_environment_view" @header("leveldb_dependencies_abi.h") @no_raise func _envView(point handle) as point
+extern "xl_leveldb_environment_target" @header("leveldb_dependencies_abi.h") @no_raise func _envTarget(point handle) as point
+extern "xl_leveldb_env_observe" @header("leveldb_sst_abi.h") @no_raise func _envObserve(point view) as point
+extern "xl_leveldb_env_activity" @header("leveldb_sst_abi.h") @no_raise @c_outputs(-1,1) func _envActivity(point view) as (c_int,EnvironmentActivity)
+
+func _newEnvironmentAlias(point delegate, bool observe) as point
+    if not observe then return _dependencyRetain(delegate) end
+    point handle = _envWrapper(delegate)
+    if handle == null then throw RuntimeError "Cannot allocate LevelDB wrapper" end
+    point failure = _envObserve(_envView(handle))
+    if failure != null then
+        _dependencyRelease(handle)
+        _cppThrow(failure)
+    end
+    return handle
+end
+
 export class Environment extends _LevelResource
     create(bool memory=false)
         base(_newEnvironment(memory))
+    end
+
+    private create(point delegate, bool observe)
+        base(_newEnvironmentAlias(delegate, observe))
+    end
+
+    func observe() as Environment
+        return Environment(self.nativeHandle(), true)
+    end
+
+    func target() as Environment?
+        point delegate = _envTarget(self.nativeHandle())
+        if delegate == null then return null end
+        return Environment(delegate, false)
+    end
+
+    func activity() as EnvironmentActivity
+        auto found, counts = _envActivity(_envView(self.nativeHandle()))
+        if found == 0 then throw ValueError "Expected an observed LevelDB environment" end
+        return counts
     end
 
     func testDirectory() as string?
@@ -132,7 +192,7 @@ export class Environment extends _LevelResource
     func renameFile(string source, string target) as Status
         _checkPath(source)
         _checkPath(target)
-        return _cppStatus(_envRename(_environmentHandle(self), source, target))
+        return _cppStatus(_envRename(_environmentHandle(self), _envView(self.nativeHandle()), source, target))
     end
 
     func fileSize(string path) as (Status,uint64)
@@ -182,26 +242,23 @@ export class Environment extends _LevelResource
     end
 
     func nowMicros() as uint64
-        self.nativeHandle()
-        return _envNow()
+        return _envNow(_environmentHandle(self))
     end
 
     func sleepForMicroseconds(c_int microseconds)
-        self.nativeHandle()
+        point environment = _environmentHandle(self)
         if microseconds < 0 then throw ValueError "LevelDB sleep duration must be nonnegative" end
-        _envSleep(microseconds)
+        _envSleep(environment, microseconds)
     end
 
     func schedule(BackgroundWork work, point argument = null)
-        self.nativeHandle()
-        if _envSchedule(argument, work) != STATUS_OK then
+        if _envSchedule(_environmentHandle(self), argument, work) != STATUS_OK then
             throw RuntimeError "Unable to schedule LevelDB background work"
         end
     end
 
     func startThread(BackgroundWork work, point argument = null)
-        self.nativeHandle()
-        if _envStartThread(argument, work) != STATUS_OK then
+        if _envStartThread(_environmentHandle(self), argument, work) != STATUS_OK then
             throw RuntimeError "Unable to start a LevelDB thread"
         end
     end

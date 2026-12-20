@@ -15,7 +15,7 @@ from check_native_extlib import sha256
 
 BINDING = Path(__file__).resolve().parents[1] / 'lib/bindings/kv_native'
 LINUX_LEVELDB = '206b839f3af990d8afd4c5471d9ac0cb7b99bea881cab6f3035ab7e27db52e88'
-CASES = ('batch_status', 'cache', 'db_status', 'memory', 'policies', 'table_dependencies')
+CASES = ('batch_status', 'cache', 'db_status', 'memory', 'policies', 'table_dependencies', 'observe')
 
 
 def main():

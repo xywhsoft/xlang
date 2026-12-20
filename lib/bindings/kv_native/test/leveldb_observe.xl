@@ -1,0 +1,62 @@
+import leveldb
+
+func main(...)
+    string work = env.get("XLANG_KV_PATH") ?? ""
+    if work == "" then throw ValueError "Set XLANG_KV_PATH to a fresh directory" end
+    assert dir.create(work)
+    auto physical = leveldb.Environment()
+    auto memory = leveldb.Environment(memory=true)
+    assert memory.target() == null
+    bool rejected = false
+    try
+        memory.activity()
+    catch ValueError err
+        rejected = true
+    end
+    assert rejected
+    auto inner = memory.observe()
+    auto outer = inner.observe()
+    memory.close()
+    inner.close()
+    auto target = outer.target()
+    if target == null then throw RuntimeError "Expected inner observer" end
+    string name = work + "/item"
+    auto start = target.activity()
+    assert not outer.fileExists(name)
+    auto missing, value = outer.readFile(name)
+    assert not missing.ok() and value == null
+    assert target.writeFile(name, b"A\0B").ok()
+    auto first = outer.activity()
+    assert first.existenceChecks == uint64(1) and first.sequentialFiles == uint64(1)
+    assert first.writableFiles == uint64(0)
+    assert target.activity().writableFiles == uint64(1)
+    assert outer.renameFile(name, name + ".new").ok()
+    auto good, bytesRead = outer.readFile(name + ".new")
+    assert good.ok() and (bytesRead ?? b"") == b"A\0B"
+    auto counter = outer.activity()
+    assert counter.renames == uint64(1) and counter.sequentialFiles == uint64(2)
+    assert first.sequentialFiles == uint64(1) and start.existenceChecks == uint64(0)
+    assert outer.renameFile(name + ".new", name + ".new").ok()
+    assert outer.fileExists(name + ".new")
+    auto reader = outer.newRandomAccessFile(name + ".new")
+    assert target.activity().randomAccessFiles == uint64(1)
+    outer.close()
+    auto original = target.target()
+    if original == null then throw RuntimeError "Expected delegate" end
+    target.close()
+    assert original.fileExists(name + ".new") and original.target() == null
+    original.close()
+    auto status, copy = reader.read(uint64(0), c_size(3))
+    assert status.ok() and (copy ?? b"") == b"A\0B"
+    reader.close()
+    assert not physical.fileExists(name + ".new")
+    physical.close()
+    bool closed = false
+    try
+        outer.target()
+    catch RuntimeError err
+        closed = true
+    end
+    assert closed
+    print("leveldb nested environments ok")
+end

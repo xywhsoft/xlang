@@ -151,6 +151,8 @@ def main():
                                                'examples/catalog_filter.xl', 'test/leveldb_policies.xl',
                                                'examples/tenant_keys.xl', 'test/leveldb_slices.xl',
                                                'examples/optional_note.xl', 'test/leveldb_db_status.xl',
+                                               'examples/stock_handoff.xl', 'test/leveldb_observe.xl',
+                                               'test/leveldb_observe_lifetime.xl',
                                                'examples/price_table.xl', 'test/leveldb_table_dependencies.xl',
                                                'examples/start_catalog.xl', 'test/leveldb_open_status.xl',
                                                'test/leveldb_manage_status.xl')})
@@ -282,6 +284,8 @@ def main():
                       'test/leveldb_memory.xl', 'examples/catalog_filter.xl', 'test/leveldb_policies.xl',
                       'examples/tenant_keys.xl', 'test/leveldb_slices.xl',
                       'examples/optional_note.xl', 'test/leveldb_db_status.xl',
+                      'examples/stock_handoff.xl', 'test/leveldb_observe.xl',
+                      'test/leveldb_observe_lifetime.xl',
                       'examples/price_table.xl', 'test/leveldb_table_dependencies.xl',
                       'examples/start_catalog.xl', 'test/leveldb_open_status.xl', 'test/leveldb_manage_status.xl'))
         links.extend((f'native/{library.name}', f'native/{sst}'))
@@ -348,7 +352,7 @@ def main():
             tests.append('test/rocksdb_sst_manager.xl')
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.15.0' if leveldb else '2.20.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.16.0' if leveldb else '2.20.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

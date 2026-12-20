@@ -2,7 +2,7 @@ extern "xl_leveldb_env_exists_in" @header("leveldb_sst_abi.h") @no_raise func _e
 extern "xl_leveldb_env_create_dir_in" @header("leveldb_sst_abi.h") @no_raise func _envCreateDir(point environment, string path) as point
 extern "xl_leveldb_env_remove_dir_in" @header("leveldb_sst_abi.h") @no_raise func _envRemoveDir(point environment, string path) as point
 extern "xl_leveldb_env_remove_file_in" @header("leveldb_sst_abi.h") @no_raise func _envRemoveFile(point environment, string path) as point
-extern "xl_leveldb_env_rename_in" @header("leveldb_sst_abi.h") @no_raise func _envRename(point environment, string source, string target) as point
+extern "xl_leveldb_env_rename_with_base" @header("leveldb_sst_abi.h") @no_raise func _envRename(point environment, point wrapper, string source, string target) as point
 extern "xl_leveldb_env_children_in" @header("leveldb_sst_abi.h") @no_raise @c_outputs(2,3,4) func _envChildren(point environment, string path) as (point,c_size,point)
 extern "xl_leveldb_env_child" @header("leveldb_sst_abi.h") @no_raise @c_outputs(2,3) func _envChild(point children, c_size index) as (point,c_size)
 extern "xl_leveldb_env_children_drop" @header("leveldb_sst_abi.h") @no_raise func _envChildrenDrop(point children)
@@ -14,13 +14,13 @@ extern "xl_leveldb_env_lock_drop" @header("leveldb_sst_abi.h") @no_raise func _e
 extern "xl_leveldb_env_logger_in" @header("leveldb_sst_abi.h") @no_raise @c_outputs(2,3) func _envLogger(point environment, string path) as (point,point)
 extern "xl_leveldb_env_log_line" @header("leveldb_sst_abi.h") @no_raise func _envLogLine(point logger, string message) as point
 extern "xl_leveldb_env_logger_drop" @header("leveldb_sst_abi.h") @no_raise func _envLoggerDrop(point logger)
-extern "xl_leveldb_env_now" @header("leveldb_sst_abi.h") @no_raise func _envNow() as uint64
-extern "xl_leveldb_env_sleep" @header("leveldb_sst_abi.h") @no_raise func _envSleep(c_int microseconds)
+extern "xl_leveldb_env_now_in" @header("leveldb_sst_abi.h") @no_raise func _envNow(point environment) as uint64
+extern "xl_leveldb_env_sleep_in" @header("leveldb_sst_abi.h") @no_raise func _envSleep(point environment, c_int microseconds)
 extern "xl_leveldb_env_test_directory_in" @header("leveldb_sst_abi.h") @no_raise @c_outputs(1,2,3) func _envTestDirectory(point environment) as (point,c_size,point)
 
 export typedef BackgroundWork = func(point)
-extern "xl_leveldb_env_schedule" @header("leveldb_sst_abi.h") @no_raise @c_owned_callback(1,-1,"XlLevelCleanupOwner",0) func _envSchedule(point argument, BackgroundWork work) as c_int
-extern "xl_leveldb_env_start_thread" @header("leveldb_sst_abi.h") @no_raise @c_owned_callback(1,-1,"XlLevelCleanupOwner",0) func _envStartThread(point argument, BackgroundWork work) as c_int
+extern "xl_leveldb_env_schedule_in" @header("leveldb_sst_abi.h") @no_raise @c_owned_callback(2,-1,"XlLevelCleanupOwner",0) func _envSchedule(point environment, point argument, BackgroundWork work) as c_int
+extern "xl_leveldb_env_start_thread_in" @header("leveldb_sst_abi.h") @no_raise @c_owned_callback(2,-1,"XlLevelCleanupOwner",0) func _envStartThread(point environment, point argument, BackgroundWork work) as c_int
 
 func _directoryChildren(point environment, string path) as (Status,array<bytes>)
     array<bytes> names = []

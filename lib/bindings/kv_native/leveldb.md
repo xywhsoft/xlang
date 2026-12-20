@@ -380,6 +380,27 @@ Set `XLANG_KV_PATH` to a fresh directory path and run
 For staging outside the repository runtime layout, pass `--runtime-include`
 with the target xlang SDK's include directory so the callback ABI matches.
 
+## Monitoring environment operations
+
+Use `Environment.observe()` to forward work through a LevelDB `EnvWrapper`.
+The wrapper keeps the original environment alive. `target()` returns an
+independently closable reference to the immediate delegate, or `null` on a
+plain disk or memory environment. Nested wrappers have separate counters.
+Calls through an outer wrapper pass through its inner wrapper as well.
+
+`activity()` returns an `EnvironmentActivity` snapshot. It requires an observed
+environment. Each field counts calls to one of the 19 forwarding methods,
+including unsuccessful attempts. File counters measure opens or creations.
+They do not measure bytes or individual reads and writes on returned files.
+The memory backend's protected self-rename checks existence without issuing
+a rename. Each counter is atomic. For a consistent final reading, finish
+background work and close the database before taking the snapshot.
+
+The [stock handoff](examples/stock_handoff.xl) example uses a fresh directory
+specified by `XLANG_KV_PATH`. It writes a quantity, checks the active lock
+and verifies that lock and unlock calls balance after closing the database.
+Set `XLANG_LEVELDB_REPORT=1` to print file and lock counts.
+
 ## Background work
 
 - `Environment.schedule(work, argument=null)` queues a callback in LevelDB's

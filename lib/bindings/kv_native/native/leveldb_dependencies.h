@@ -5,6 +5,16 @@
 
 typedef struct XlLevelDependency XlLevelDependency;
 
+/* A wrapper retains its delegate in the C owner. The C++ adapter installs
+ * its own Env on the fresh holder and borrows it for counter snapshots. */
+typedef struct {
+    XlLevelDependency *target;
+    leveldb_env_t *holder;
+    leveldb_env_t *base;
+    leveldb_env_t *delegate;
+    void *tracker;
+} XlLevelEnvWrapper;
+
 enum {
     XL_LEVEL_CACHE, XL_LEVEL_ENVIRONMENT, XL_LEVEL_COMPARATOR,
     XL_LEVEL_FILTER, XL_LEVEL_LOGGER, XL_LEVEL_DEPENDENCY_COUNT

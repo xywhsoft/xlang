@@ -1,0 +1,50 @@
+import concurrent
+import leveldb
+
+func main(...)
+    string work = env.get("XLANG_KV_PATH") ?? ""
+    if work == "" then throw ValueError "Set XLANG_KV_PATH to a fresh directory" end
+    assert dir.create(work)
+    auto physical = leveldb.Environment()
+    auto memory = leveldb.Environment(memory=true)
+    auto disk = memory.observe()
+    auto saved = disk.observe()
+    auto options = leveldb.OpenOptions()
+    options.setCreateIfMissing(true)
+    options.setEnvironment(saved)
+    saved.close()
+    memory.close()
+    auto db = leveldb.open(work + "/observer", options)
+    options.close()
+    db.put(b"k", b"retained")
+    assert (db.get(b"k") ?? b"") == b"retained"
+    assert disk.activity().locks > uint64(0)
+    db.close()
+    assert disk.fileExists(work + "/observer/CURRENT")
+    assert not physical.fileExists(work + "/observer/CURRENT")
+    physical.close()
+    auto done = disk.activity()
+    assert done.locks == done.unlocks and done.createdDirectories > uint64(0)
+    assert done.listings > uint64(0) and done.renames > uint64(0)
+    assert done.writableFiles > uint64(0)
+    disk.nowMicros()
+    disk.sleepForMicroseconds(1)
+    auto after = disk.activity()
+    assert after.clockReads > done.clockReads and after.sleeps > done.sleeps
+    auto release = Event(true)
+    auto first = Event()
+    auto second = Event()
+    disk.schedule(func(point argument)
+        if release.wait(30000) then first.set() end
+    end)
+    disk.startThread(func(point argument)
+        if release.wait(30000) then second.set() end
+    end)
+    auto submitted = disk.activity()
+    disk.close()
+    release.set()
+    assert first.wait(30000) and second.wait(30000)
+    assert submitted.scheduled == after.scheduled + uint64(1)
+    assert submitted.threads == after.threads + uint64(1)
+    print("leveldb observer dependency pins ok")
+end
