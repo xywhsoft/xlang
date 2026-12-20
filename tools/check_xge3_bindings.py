@@ -306,6 +306,7 @@ def inventory(root,out):
 SCALARS={'void':None,'int':'c_int','unsigned int':'c_uint','unsigned':'c_uint','char':'c_char','signed char':'c_schar','unsigned char':'c_uchar','short':'c_short','unsigned short':'c_ushort','long':'c_long','unsigned long':'c_ulong','long long':'c_longlong','unsigned long long':'c_ulonglong','float':'c_float','double':'c_double','size_t':'c_size','int8_t':'c_schar','uint8_t':'c_uchar','int16_t':'c_short','uint16_t':'c_ushort','int32_t':'c_int','uint32_t':'c_uint','int64_t':'int64','uint64_t':'uint64','xtime':'int64','intptr_t':'c_intptr','uintptr_t':'c_uintptr','ptrdiff_t':'c_ptrdiff'}
 SCALARS.update(xtime='time',bool='bool',_Bool='bool')
 def pascal(name):
+    if name=='xui_hotkey_value_t':return 'HotKeyValue'
     name=re.sub(r'^x(?:ge|ui)_','',name);name=re.sub(r'_t$','',name)
     return ''.join(x[:1].upper()+x[1:] for x in name.split('_'))
 def integer(expression,known):
@@ -1482,6 +1483,8 @@ def generate_xui(root,header,records,types,primitive,param,reserved,reviewed_spa
     mapped['xuiCodeEditSetTheme']='xui.CodeEdit.setTheme'
     reviewed_span(next(f for f in functions if f['name']=='xuiTerminalGetLinkAt'),'char*','int')
     extend_managed(context,classes,free,callback_declarations,mapped)
+    from xui_widget_contracts import apply as apply_widget_contracts
+    apply_widget_contracts(header,context,classes,raw,callback_declarations,mapped)
     lines=['// Managed owner graph and direct native methods. Generated; no per-method C wrappers.']
     for c,n in sorted(raw.items()):lines+=['// Explicit C-interop-only descriptor pointer; this does not own the pointed-to data.','export extern "'+c+'" class '+n+' @header("xge3_runtime.h") @lifetime("caller")',' native point handle','end']
     lines+=callback_declarations

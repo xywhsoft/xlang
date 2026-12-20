@@ -24,7 +24,7 @@ def main():
     catalog=root/'docs/xge3-xui3-api-map-storage.json';reviews=json.loads(catalog.read_text(encoding='utf8'))
     tables=('entries','fieldEntries','fixedOutputEntries')
     files=[Path(__file__).resolve(),Path(__file__).with_name('check_xge3_bindings.py'),catalog,root/'src/lexer/xl6_lexer_gen.c']
-    files.extend(Path(__file__).with_name(name+'.py')for name in('xui_gallery_contracts','xui_geometry_contracts','xui_snapshot_contracts','xui_managed_contracts','xge_replay_contracts','stage_xge3_replay_contracts'))
+    files.extend(Path(__file__).with_name(name+'.py')for name in('xui_gallery_contracts','xui_geometry_contracts','xui_snapshot_contracts','xui_managed_contracts','xui_widget_contracts','xge_replay_contracts','stage_xge3_replay_contracts'))
     import pycparser
     files.extend(Path(pycparser.__file__).parent.rglob('*.py'));files.append(Path(sys.executable))
     files.extend(f for f in(root/'lib/bindings').rglob('*')if f.is_file())

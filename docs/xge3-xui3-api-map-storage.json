@@ -32,7 +32,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_toolbar.c",
-          "lfSha256": "b9a2f584419897aa2cd439c3f03916db4d3305de740f54429834565ecf994149"
+          "lfSha256": "2eecda6412eef7d913f7362f87ec73e6ca4e518e66cd60956e25e2896c003dd4"
         },
         {
           "sourceFile": "src/xui/core/xui_callback_owned.c",
@@ -460,7 +460,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_table_view.c",
-          "lfSha256": "2cf0123ca431ed75ac1468d2faefa7e7faedd7bd668c27c0916bf5dcf76dbfc0"
+          "lfSha256": "12d26a7a04cce5b6af582a4e30cf4fd4dabb46126959a7345b435cb135dcb695"
         }
       ]
     },
@@ -474,7 +474,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_table_view.c",
-          "lfSha256": "2cf0123ca431ed75ac1468d2faefa7e7faedd7bd668c27c0916bf5dcf76dbfc0"
+          "lfSha256": "12d26a7a04cce5b6af582a4e30cf4fd4dabb46126959a7345b435cb135dcb695"
         }
       ]
     },
@@ -492,7 +492,7 @@
         },
         {
           "sourceFile": "src/xui/controls/xui_table_view.c",
-          "lfSha256": "2cf0123ca431ed75ac1468d2faefa7e7faedd7bd668c27c0916bf5dcf76dbfc0"
+          "lfSha256": "12d26a7a04cce5b6af582a4e30cf4fd4dabb46126959a7345b435cb135dcb695"
         }
       ]
     },
@@ -510,7 +510,7 @@
         },
         {
           "sourceFile": "src/xui/controls/xui_table_view.c",
-          "lfSha256": "2cf0123ca431ed75ac1468d2faefa7e7faedd7bd668c27c0916bf5dcf76dbfc0"
+          "lfSha256": "12d26a7a04cce5b6af582a4e30cf4fd4dabb46126959a7345b435cb135dcb695"
         }
       ]
     },
@@ -1027,7 +1027,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_tabs.c",
-          "lfSha256": "579364cf188077acb826f19fbf36608196a1e7f532a1fd7a190ffc788bece5f2"
+          "lfSha256": "22df5cf48416817e96c994d9b41e2f165718f05c2edeff1d6729076f28d165aa"
         }
       ]
     },
@@ -1063,7 +1063,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_list_view.c",
-          "lfSha256": "3f63c26361f24b02cebaa91c7fb0926f130a5a6a1c3843413bd0c5858b95d1d2"
+          "lfSha256": "06b923f97edc53b6a468e9b81a37803e076230feaaaa51f457c27d79f995a712"
         },
         {
           "sourceFile": "src/xui/core/xui_callback_owned.c",
@@ -1071,7 +1071,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -1137,7 +1137,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_menu.c",
-          "lfSha256": "eb342eedb6f87a7201a94256f4ca5da8ef624651df5d692c52f13770bf00f994"
+          "lfSha256": "40eaab463cb81d6ba02697bdc0c21c01492c648ac08702d38e9e253b7e732185"
         }
       ]
     },
@@ -1165,7 +1165,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_toolbar.c",
-          "lfSha256": "b9a2f584419897aa2cd439c3f03916db4d3305de740f54429834565ecf994149"
+          "lfSha256": "2eecda6412eef7d913f7362f87ec73e6ca4e518e66cd60956e25e2896c003dd4"
         }
       ]
     },
@@ -1179,7 +1179,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_statusbar.c",
-          "lfSha256": "6f6ea88a70a50f49479b399fbb5ecd98b1f2b76c1d9b1a01122220ddc31315b9"
+          "lfSha256": "ee39ec84476a43521331ed54976c727b686c0eabbaf7905c0dfcc05a713a0fdf"
         }
       ]
     },
@@ -1193,7 +1193,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_cascader.c",
-          "lfSha256": "06a893aefc092462d0f3a5c5224eee2cb49e54d761777df3c9360ee6f2251da6"
+          "lfSha256": "b0e8775b1794dd485bef62658949158882c6eb93b59e86ce582dbf6445413b6b"
         }
       ]
     },
@@ -1207,7 +1207,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_cascader.c",
-          "lfSha256": "06a893aefc092462d0f3a5c5224eee2cb49e54d761777df3c9360ee6f2251da6"
+          "lfSha256": "b0e8775b1794dd485bef62658949158882c6eb93b59e86ce582dbf6445413b6b"
         }
       ]
     },
@@ -1221,7 +1221,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_cascader.c",
-          "lfSha256": "06a893aefc092462d0f3a5c5224eee2cb49e54d761777df3c9360ee6f2251da6"
+          "lfSha256": "b0e8775b1794dd485bef62658949158882c6eb93b59e86ce582dbf6445413b6b"
         }
       ]
     },
@@ -1235,7 +1235,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_cascader.c",
-          "lfSha256": "06a893aefc092462d0f3a5c5224eee2cb49e54d761777df3c9360ee6f2251da6"
+          "lfSha256": "b0e8775b1794dd485bef62658949158882c6eb93b59e86ce582dbf6445413b6b"
         }
       ]
     },
@@ -1333,7 +1333,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ],
       "note": "Copies extensions, regex records and their text before publication. Both callbacks use one retained and traced owner, and invocation views are scoped. Regex-only registration holds no owner."
@@ -1435,7 +1435,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -1457,7 +1457,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -1471,7 +1471,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_list_view.c",
-          "lfSha256": "3f63c26361f24b02cebaa91c7fb0926f130a5a6a1c3843413bd0c5858b95d1d2"
+          "lfSha256": "06b923f97edc53b6a468e9b81a37803e076230feaaaa51f457c27d79f995a712"
         },
         {
           "sourceFile": "src/xui/core/xui_callback_owned.c",
@@ -1479,7 +1479,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -1493,7 +1493,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_list_view.c",
-          "lfSha256": "3f63c26361f24b02cebaa91c7fb0926f130a5a6a1c3843413bd0c5858b95d1d2"
+          "lfSha256": "06b923f97edc53b6a468e9b81a37803e076230feaaaa51f457c27d79f995a712"
         },
         {
           "sourceFile": "src/xui/core/xui_callback_owned.c",
@@ -1501,7 +1501,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -1515,7 +1515,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_list_view.c",
-          "lfSha256": "3f63c26361f24b02cebaa91c7fb0926f130a5a6a1c3843413bd0c5858b95d1d2"
+          "lfSha256": "06b923f97edc53b6a468e9b81a37803e076230feaaaa51f457c27d79f995a712"
         },
         {
           "sourceFile": "src/xui/core/xui_callback_owned.c",
@@ -1523,7 +1523,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -1545,7 +1545,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -1567,7 +1567,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -1589,7 +1589,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -1611,7 +1611,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -1633,7 +1633,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -1655,7 +1655,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -1681,7 +1681,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -1707,7 +1707,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -1733,7 +1733,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -1759,7 +1759,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -1785,7 +1785,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -1815,7 +1815,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -1845,7 +1845,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -1871,7 +1871,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -1897,7 +1897,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -1923,7 +1923,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -1949,7 +1949,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -1971,7 +1971,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -1997,7 +1997,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -2015,7 +2015,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -2033,7 +2033,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -2051,7 +2051,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -2069,7 +2069,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -2087,7 +2087,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -2101,7 +2101,7 @@
       "dependencies": [
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
@@ -2119,7 +2119,7 @@
       "dependencies": [
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
@@ -2149,7 +2149,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -2175,7 +2175,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -2201,7 +2201,7 @@
         },
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         }
       ]
     },
@@ -2229,11 +2229,11 @@
       "dependencies": [
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "d502f73dab782a6b655221ef75fd0e1807e4ea9f49b8f0ec64116592ad0a19b5"
+          "lfSha256": "c546923fe60ca238657edc3e141647c13ee99d19f90a957e792fcafac4228d3d"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
@@ -2255,11 +2255,11 @@
       "dependencies": [
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "d502f73dab782a6b655221ef75fd0e1807e4ea9f49b8f0ec64116592ad0a19b5"
+          "lfSha256": "c546923fe60ca238657edc3e141647c13ee99d19f90a957e792fcafac4228d3d"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
@@ -2289,11 +2289,11 @@
       "dependencies": [
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "d502f73dab782a6b655221ef75fd0e1807e4ea9f49b8f0ec64116592ad0a19b5"
+          "lfSha256": "c546923fe60ca238657edc3e141647c13ee99d19f90a957e792fcafac4228d3d"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
@@ -2315,11 +2315,11 @@
       "dependencies": [
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "d502f73dab782a6b655221ef75fd0e1807e4ea9f49b8f0ec64116592ad0a19b5"
+          "lfSha256": "c546923fe60ca238657edc3e141647c13ee99d19f90a957e792fcafac4228d3d"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
@@ -2341,11 +2341,11 @@
       "dependencies": [
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "d502f73dab782a6b655221ef75fd0e1807e4ea9f49b8f0ec64116592ad0a19b5"
+          "lfSha256": "c546923fe60ca238657edc3e141647c13ee99d19f90a957e792fcafac4228d3d"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
@@ -2367,11 +2367,11 @@
       "dependencies": [
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "d502f73dab782a6b655221ef75fd0e1807e4ea9f49b8f0ec64116592ad0a19b5"
+          "lfSha256": "c546923fe60ca238657edc3e141647c13ee99d19f90a957e792fcafac4228d3d"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
@@ -2393,11 +2393,11 @@
       "dependencies": [
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "d502f73dab782a6b655221ef75fd0e1807e4ea9f49b8f0ec64116592ad0a19b5"
+          "lfSha256": "c546923fe60ca238657edc3e141647c13ee99d19f90a957e792fcafac4228d3d"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
@@ -2419,11 +2419,11 @@
       "dependencies": [
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "d502f73dab782a6b655221ef75fd0e1807e4ea9f49b8f0ec64116592ad0a19b5"
+          "lfSha256": "c546923fe60ca238657edc3e141647c13ee99d19f90a957e792fcafac4228d3d"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
@@ -2445,11 +2445,11 @@
       "dependencies": [
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "d502f73dab782a6b655221ef75fd0e1807e4ea9f49b8f0ec64116592ad0a19b5"
+          "lfSha256": "c546923fe60ca238657edc3e141647c13ee99d19f90a957e792fcafac4228d3d"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
@@ -2471,11 +2471,11 @@
       "dependencies": [
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "d502f73dab782a6b655221ef75fd0e1807e4ea9f49b8f0ec64116592ad0a19b5"
+          "lfSha256": "c546923fe60ca238657edc3e141647c13ee99d19f90a957e792fcafac4228d3d"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
@@ -2497,11 +2497,11 @@
       "dependencies": [
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "d502f73dab782a6b655221ef75fd0e1807e4ea9f49b8f0ec64116592ad0a19b5"
+          "lfSha256": "c546923fe60ca238657edc3e141647c13ee99d19f90a957e792fcafac4228d3d"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
@@ -2523,11 +2523,11 @@
       "dependencies": [
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "d502f73dab782a6b655221ef75fd0e1807e4ea9f49b8f0ec64116592ad0a19b5"
+          "lfSha256": "c546923fe60ca238657edc3e141647c13ee99d19f90a957e792fcafac4228d3d"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
@@ -2549,11 +2549,11 @@
       "dependencies": [
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "d502f73dab782a6b655221ef75fd0e1807e4ea9f49b8f0ec64116592ad0a19b5"
+          "lfSha256": "c546923fe60ca238657edc3e141647c13ee99d19f90a957e792fcafac4228d3d"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
@@ -2569,11 +2569,11 @@
         },
         {
           "sourceFile": "src/xui/core/xui_xge_text_range.inl",
-          "lfSha256": "5aeec183047c961907bcb33fe792c856274584806ae8a41aba2b2e28455a06ac"
+          "lfSha256": "14460ee9dfe042740bfe04df4617f24c3c3b69344589db09066634508d0e0c98"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_shape_paint.inl",
-          "lfSha256": "1a512b61630f6594b0370c0c044697b201da5428c5e9d30bb275644812a4080c"
+          "lfSha256": "4cb301a8fddf674391befafc83dc7edd1dc7e982ba8bedc7624dd5cbfb0b58c2"
         },
         {
           "sourceFile": "src/xge/text/xge_text_run.c",
@@ -2623,11 +2623,11 @@
       "dependencies": [
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "d502f73dab782a6b655221ef75fd0e1807e4ea9f49b8f0ec64116592ad0a19b5"
+          "lfSha256": "c546923fe60ca238657edc3e141647c13ee99d19f90a957e792fcafac4228d3d"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
@@ -2649,11 +2649,11 @@
       "dependencies": [
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "d502f73dab782a6b655221ef75fd0e1807e4ea9f49b8f0ec64116592ad0a19b5"
+          "lfSha256": "c546923fe60ca238657edc3e141647c13ee99d19f90a957e792fcafac4228d3d"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
@@ -2675,11 +2675,11 @@
       "dependencies": [
         {
           "sourceFile": "include/xui.h",
-          "lfSha256": "f5d7d1601d86c72ae92f406162de47f1c69f1c5820386a6c0d1dd932b25e04db"
+          "lfSha256": "8b179422bd0725aa231c5d672da3f4cac8639db17c7d33c235cd38a9ea893fb5"
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "d502f73dab782a6b655221ef75fd0e1807e4ea9f49b8f0ec64116592ad0a19b5"
+          "lfSha256": "c546923fe60ca238657edc3e141647c13ee99d19f90a957e792fcafac4228d3d"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
@@ -2695,11 +2695,11 @@
         },
         {
           "sourceFile": "src/xui/core/xui_xge_text_range.inl",
-          "lfSha256": "5aeec183047c961907bcb33fe792c856274584806ae8a41aba2b2e28455a06ac"
+          "lfSha256": "14460ee9dfe042740bfe04df4617f24c3c3b69344589db09066634508d0e0c98"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_shape_paint.inl",
-          "lfSha256": "1a512b61630f6594b0370c0c044697b201da5428c5e9d30bb275644812a4080c"
+          "lfSha256": "4cb301a8fddf674391befafc83dc7edd1dc7e982ba8bedc7624dd5cbfb0b58c2"
         },
         {
           "sourceFile": "src/xge/text/xge_text_run.c",

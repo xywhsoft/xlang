@@ -1,0 +1,117 @@
+import xge
+import xui
+
+func checkEditors(xui.Context ui)
+ auto hot=ui.hotKeyInput(xui.XUI_HOTKEY_INPUT_KEYCAPS)
+ hot.setValidator(func(xui.Widget sender,xui.HotKeyValue oldValue,xui.HotKeyValue nextValue,xui.HotKeyReason reason,c_size capacity) as c_int
+  return 1
+ end)
+ hot.setOnChanged(func(xui.Widget sender,xui.HotKeyValue key)
+  assert key.iKey>=0
+ end)
+ xui.HotKeyValue shortcut
+ shortcut.iKey=65
+ shortcut.iModifiers=1
+ hot.setValue(shortcut)
+ assert hot.getValue().iKey==65
+ hot.clear()
+ assert hot.getValue().iKey==0
+ hot.setValidator(null)
+ hot.setOnChanged(null)
+
+ auto curve=ui.curveEditor()
+ xui.CurveKey first
+ first.iId=1
+ first.fValue=2
+ xui.CurveKey last
+ last.iId=2
+ last.fTime=1
+ last.fValue=6
+ curve.setKeys([first,last])
+ assert curve.getKeyCount()==2 and curve.copyKeys()==2
+ assert curve.getKey(1).fValue==2 and curve.evaluate(0.5,0)==4
+ curve.setOnEdit(func(xui.Widget sender,xui.CallbackCurveEdit edit)
+  assert edit.phase>0
+ end)
+ curve.setSnap(1,2)
+ auto timeStep,valueStep=curve.getSnap()
+ assert timeStep==1 and valueStep==2
+ curve.setOnEdit(null)
+
+ auto diff=ui.diffView("same\nold","same\nnew")
+ assert diff.getHunkCount()==1
+ auto hunk=diff.getHunk(0)
+ assert hunk.iRowCount==1
+ auto kind,line1,line2,index,oldText,newText,a,b,c,d=diff.getRow(hunk.iFirstRow)
+ assert kind==xui.XUI_DIFF_REPLACE and index==0 and line1==2 and line2==2
+ assert a<=b and c<=d
+ diff.setTexts("equal","equal")
+ assert diff.getHunkCount()==0 and (oldText as string)=="old" and (newText as string)=="new"
+end
+
+func checkChoices(xui.Context ui)
+ auto multi=ui.multiSelect("多选",1)
+ auto transfer=ui.transfer("来源","目标",1)
+ array<c_int> ids=[7,8]
+ array<string> texts=["甲","乙"]
+ array<c_int> flags=[0,0]
+ multi.setItems(ids,texts,flags,flags)
+ transfer.setItems(ids,texts,flags,flags)
+ multi.setSelected(8,1)
+ assert multi.getSelectedCount()==1 and multi.isSelected(8)==1
+ assert multi.copySelectedIds()==1
+ transfer.setTarget(7,1)
+ assert transfer.getTargetCount()==1 and transfer.isTarget(7)==1
+ assert transfer.copyTargetIds()==1
+ multi.setOnChange(func(xui.Widget sender)
+  assert sender!=null
+ end)
+ multi.setOnChange(null)
+ auto tree=ui.treeSelect()
+ xui.TreeNodeState root
+ root.iId=9
+ root.iParent=-1
+ root.bEnabled=1
+ tree.setNodes([root],["根节点"])
+ tree.setSelected(9)
+ assert tree.getSelected()==9 and (tree.getDisplayText() as string)=="根节点"
+
+ auto grid=ui.treeGrid(0,1)
+ grid.setColumns(["名称","值"],[120,80])
+ grid.addNode(10,-1,1)
+ grid.addNode(11,10)
+ grid.setCellText(11,1,"中文")
+ assert grid.getNodeCount()==2 and grid.getVisibleCount()==2
+ assert (grid.getCellText(11,1) as string)=="中文"
+ assert grid.getNodeState(11).iParent==10
+ grid.setSelected(11,1)
+ auto node,column=grid.getSelected()
+ assert node==11 and column==1
+ grid.setOnEvent(func(xui.Widget sender,c_int eventId,c_int id,c_int col,c_int state)
+  assert eventId>0
+ end)
+ grid.setOnEvent(null)
+ grid.setExpanded(10,0)
+ assert grid.getVisibleCount()==1
+end
+
+func main(...) as int
+ xge.init(800,600,"XUI controls",c_int(xge.XGE_INIT_OFFSCREEN))
+ auto ui=xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
+ auto progress=ui.circularProgress(0,100,25)
+ assert progress.getRate()==0.25
+ progress.setMode(xui.XUI_CIRCULAR_PROGRESS_PIE)
+ assert progress.getMode()==xui.XUI_CIRCULAR_PROGRESS_PIE
+ auto loading=ui.loading(xui.XUI_LOADING_DOTS)
+ loading.setRunning(0)
+ assert loading.getRunning()==0 and loading.getMode()==xui.XUI_LOADING_DOTS
+ auto panel=ui.panelNative()
+ panel.setRadius(8)
+ assert panel.getRadius()==8
+ checkEditors(ui)
+ checkChoices(ui)
+ ui.close()
+ xge.unit()
+ println("XUI_CONTROLS_SYNC_OK")
+ return 0
+end

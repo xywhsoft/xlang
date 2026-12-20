@@ -35,6 +35,8 @@ export typedef FileDialogContextProc = func(CallbackFileDialog,c_int,CString,c_i
 export typedef MsgTipCloseProc = func(CallbackMsgTip,c_int)
 
 export extern "xui_msgbox_t*" class MsgBox @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3MsgBoxPolicy") @watch("xui_lifetime_link_t")
+ extern "xuiMsgBoxSetRadius" @no_raise @c_result("status",0) func setRadius(c_float fRadius)
+ extern "xuiMsgBoxGetRadius" @no_raise func getRadius() as c_float
  native point handle
  extern "xuiMsgBoxSetText" @no_raise @c_cstr(0) @c_cstr(1) @c_result("status",0) func setText(string title,string message)
  extern "xuiMsgBoxSetTitle" @no_raise @c_cstr(0) @c_result("status",0) func setTitle(string title)
@@ -77,6 +79,8 @@ export extern "xui_msgbox_t*" class MsgBox @header("xge3_runtime.h") @lifetime("
 end
 
 export extern "xui_toast_t*" class Toast @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3ToastPolicy") @watch("xui_lifetime_link_t")
+ extern "xuiToastSetRadius" @no_raise @c_result("status",0) func setRadius(c_float fRadius)
+ extern "xuiToastGetRadius" @no_raise func getRadius() as c_float
  native point handle
  extern "xuiToastShowOwned" @no_raise @c_cstr(1) @c_cstr(2) @c_owned_callback(4,0,"xui_callback_owner_t",0) @c_output(8,0) func show(c_int toastType,string title,string message,c_float duration=3,ToastClickProc? callback=null) as c_int
  extern "xuiToastClose" @no_raise @c_result("status",0) func dismiss(c_int id)
@@ -150,6 +154,8 @@ export extern "xui_file_dialog_t*" class FileDialog @header("xge3_runtime.h") @l
 end
 
 export extern "xui_msgtip_t*" class MsgTip @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3MsgTipPolicy") @watch("xui_lifetime_link_t")
+ extern "xuiMsgTipSetRadius" @no_raise @c_result("status",0) func setRadius(c_float fRadius)
+ extern "xuiMsgTipGetRadius" @no_raise func getRadius() as c_float
  native point handle
  extern "xuiMsgTipShow" @no_raise @c_cstr(1) @c_result("status",0) func show(c_int iconType,string text,c_float duration=1.8)
  extern "xuiMsgTipClose" @no_raise @c_result("status",0) func dismiss()

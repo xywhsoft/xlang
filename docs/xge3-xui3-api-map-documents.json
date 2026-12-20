@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "scope": "Supplementary public Document and Document UI header inventory. Managed contracts and acceptance are indexed separately; inventory presence is not execution coverage.",
-  "inputInventorySha256": "6c1d2f4e6308add759aa816a0be1a7d361ad27cf6c1bf74be63e36d3ed2b5732",
+  "inputInventorySha256": "698d6860b94e53706ed4710c3631cab87fbd6182983974a0a99a0d9fac6b9116",
   "headers": [
     {
       "header": "D:\\git\\xge\\include\\xui_document.h",
@@ -33007,7 +33007,7 @@
             {
               "language": "xui.MessageList.setNodeDocument",
               "source": "lib/bindings/xui/src/managed.xl",
-              "line": 5410,
+              "line": 5688,
               "declaration": "extern \"xuiMessageListSetNodeDocument\" @no_raise @c_cstr(0) @c_pack(2,\"xui_message_document_desc_t\",1,27) @c_pack_size(2,\"iSize\",\"uint32_t\") @c_pack_record(2,\"tRenderer\",\"xui_doc_renderer_desc_t\") @c_pack_record(2,\"tRenderer.tFonts\",\"xui_doc_font_set_t\") @c_pack_field(2,\"pDocument\",1,\"view_raw\") @c_pack_field(2,\"tRenderer.fZoom\",2,\"value\") @c_pack_field(2,\"tRenderer.fParagraphGap\",3,\"value\") @c_pack_field(2,\"tRenderer.fLineGap\",4,\"value\") @c_pack_field(2,\"tRenderer.fIndent\",5,\"value\") @c_pack_field(2,\"tRenderer.tFonts.normal\",6,\"view_raw\") @c_pack_field(2,\"tRenderer.tFonts.bold\",7,\"view_raw\") @c_pack_field(2,\"tRenderer.tFonts.italic\",8,\"view_raw\") @c_pack_field(2,\"tRenderer.tFonts.boldItalic\",9,\"view_raw\") @c_pack_field(2,\"tRenderer.tFonts.monospace\",10,\"view_raw\") @c_pack_field(2,\"tRenderer.iTextColor\",11,\"value\") @c_pack_field(2,\"tRenderer.iBorderColor\",12,\"value\") @c_pack_field(2,\"tRenderer.iCodeBackground\",13,\"value\") @c_pack_field(2,\"tRenderer.iHighlightColor\",14,\"value\") @c_pack_field(2,\"tRenderer.iLinkColor\",15,\"value\") @c_pack_field(2,\"tRenderer.iQuoteBorderColor\",16,\"value\") @c_pack_field(2,\"tRenderer.iRuleColor\",17,\"value\") @c_pack_field(2,\"tRenderer.iParagraphBackgroundColor\",18,\"value\") @c_pack_field(2,\"tRenderer.iTableBorderColor\",19,\"value\") @c_pack_field(2,\"tRenderer.iTableHeaderColor\",20,\"value\") @c_pack_field(2,\"tRenderer.iTableCellColor\",21,\"value\") @c_pack_field(2,\"tRenderer.iImagePlaceholderColor\",22,\"value\") @c_pack_field(2,\"tRenderer.iImageBorderColor\",23,\"value\") @c_pack_field(2,\"tRenderer.iImageTextColor\",24,\"value\") @c_pack_field(2,\"tRenderer.iLayoutCacheBudgetBytes\",25,\"value\") @c_pack_field(2,\"tRenderer.bSourceLineHeightMayVary\",26,\"value\") @c_pack_field(2,\"iSelectionColor\",27,\"value\") @c_pack_size(2,\"tRenderer.iSize\",\"uint32_t\",\"tRenderer\") @c_result(\"status\",0) func setNodeDocument(string messageId,Document document,c_float zoom=1,c_float paragraphGap=0,c_float lineGap=0,c_float indent=0,Font? normal=null,Font? bold=null,Font? italic=null,Font? boldItalic=null,Font? monospace=null,c_uint textColor=0,c_uint borderColor=0,c_uint codeBackground=0,c_uint highlightColor=0,c_uint linkColor=0,c_uint quoteBorderColor=0,c_uint ruleColor=0,c_uint paragraphBackgroundColor=0,c_uint tableBorderColor=0,c_uint tableHeaderColor=0,c_uint tableCellColor=0,c_uint imagePlaceholderColor=0,c_uint imageBorderColor=0,c_uint imageTextColor=0,uint64 layoutCacheBudgetBytes=0,c_uint sourceLineHeightMayVary=0,c_uint selectionColor=0)",
               "profile": "default",
               "evidence": {
@@ -33020,7 +33020,7 @@
             {
               "language": "xui.MessageList.clearDocument",
               "source": "lib/bindings/xui/src/managed.xl",
-              "line": 5412,
+              "line": 5690,
               "declaration": "extern \"xuiMessageListSetNodeDocument\" @no_raise @c_cstr(0) @c_null(2,\"const xui_message_document_desc_t*\") @c_result(\"status\",0) func clearDocument(string messageId)",
               "profile": "default",
               "evidence": {
@@ -33095,7 +33095,7 @@
             {
               "language": "xui.MessageList.setNodeWebProvider",
               "source": "lib/bindings/xui/src/managed.xl",
-              "line": 5399,
+              "line": 5677,
               "declaration": "extern \"xuiMessageListSetNodeWebProvider\" @no_raise @c_cstr(0) @c_result(\"status\",0) func setNodeWebProvider(string message_id,DocumentWebProvider? provider)",
               "profile": "default",
               "evidence": {
@@ -33199,7 +33199,7 @@
             {
               "language": "xui.MessageList.setNodeDocumentActivate",
               "source": "lib/bindings/xui/src/managed.xl",
-              "line": 5408,
+              "line": 5686,
               "declaration": "extern \"xuiMessageListSetNodeDocumentActivateOwned\" @no_raise @c_cstr(0) @c_owned_callback(1,0,\"xui_callback_owner_t\",0) @c_result(\"status\",0) func setNodeDocumentActivate(string messageId,DocumentActivateProc? callback)",
               "profile": "default",
               "evidence": {
@@ -33303,7 +33303,7 @@
             {
               "language": "xui.MessageList.setNodeDocumentTaskToggle",
               "source": "lib/bindings/xui/src/managed.xl",
-              "line": 5409,
+              "line": 5687,
               "declaration": "extern \"xuiMessageListSetNodeDocumentTaskToggleOwned\" @no_raise @c_cstr(0) @c_owned_callback(1,0,\"xui_callback_owner_t\",0) @c_result(\"status\",0) func setNodeDocumentTaskToggle(string messageId,DocumentTaskToggleProc? callback)",
               "profile": "default",
               "evidence": {
@@ -33367,7 +33367,7 @@
             {
               "language": "xui.MessageList.nodeDocument",
               "source": "lib/bindings/xui/src/managed.xl",
-              "line": 5400,
+              "line": 5678,
               "declaration": "extern \"xuiMessageListGetNodeDocument\" @no_raise @c_result(\"retained_view\") @c_retain(retainDocumentUi,\"zero\",rollbackDocument) @c_cstr(0) func nodeDocument(string message_id) as Document?",
               "profile": "default",
               "evidence": {
@@ -33445,7 +33445,7 @@
             {
               "language": "xui.MessageList.nodeDocumentRenderStats",
               "source": "lib/bindings/xui/src/managed.xl",
-              "line": 5401,
+              "line": 5679,
               "declaration": "extern \"xuiMessageListGetNodeDocumentRenderStats\" @no_raise @c_cstr(0) @c_output(2,0) @c_output_size(2,\"iSize\") func nodeDocumentRenderStats(string message_id) as DocumentRendererStats",
               "profile": "default",
               "evidence": {
@@ -33509,7 +33509,7 @@
             {
               "language": "xui.MessageList.invalidateNodeDocumentObjects",
               "source": "lib/bindings/xui/src/managed.xl",
-              "line": 5402,
+              "line": 5680,
               "declaration": "extern \"xuiMessageListInvalidateNodeDocumentObjects\" @no_raise @c_cstr(0) @c_result(\"status\",0) func invalidateNodeDocumentObjects(string message_id)",
               "profile": "default",
               "evidence": {
@@ -33573,7 +33573,7 @@
             {
               "language": "xui.MessageList.invalidateNodeDocumentFonts",
               "source": "lib/bindings/xui/src/managed.xl",
-              "line": 5403,
+              "line": 5681,
               "declaration": "extern \"xuiMessageListInvalidateNodeDocumentFonts\" @no_raise @c_cstr(0) @c_result(\"status\",0) func invalidateNodeDocumentFonts(string message_id)",
               "profile": "default",
               "evidence": {
@@ -33671,7 +33671,7 @@
             {
               "language": "xui.MessageList.hitNodeDocument",
               "source": "lib/bindings/xui/src/managed.xl",
-              "line": 5404,
+              "line": 5682,
               "declaration": "extern \"xuiMessageListHitNodeDocument\" @no_raise @c_cstr(0) @c_output(4,0) @c_output_size(4,\"iSize\") func hitNodeDocument(string message_id,c_double world_x,c_double world_y) as DocumentPosition",
               "profile": "default",
               "evidence": {
@@ -33749,7 +33749,7 @@
             {
               "language": "xui.MessageList.nodeDocumentSelection",
               "source": "lib/bindings/xui/src/managed.xl",
-              "line": 5405,
+              "line": 5683,
               "declaration": "extern \"xuiMessageListGetNodeDocumentSelection\" @no_raise @c_cstr(0) @c_output(2,0) func nodeDocumentSelection(string message_id) as DocumentRange",
               "profile": "default",
               "evidence": {
@@ -33829,7 +33829,7 @@
             {
               "language": "xui.MessageList.setNodeDocumentTableSelection",
               "source": "lib/bindings/xui/src/managed.xl",
-              "line": 5406,
+              "line": 5684,
               "declaration": "extern \"xuiMessageListSetNodeDocumentTableSelection\" @no_raise @c_cstr(0) @c_ref(1) @c_result(\"status\",0) func setNodeDocumentTableSelection(string message_id,DocumentTableSelection selection)",
               "profile": "default",
               "evidence": {
@@ -33842,7 +33842,7 @@
             {
               "language": "xui.MessageList.clearDocumentTableSelection",
               "source": "lib/bindings/xui/src/managed.xl",
-              "line": 5413,
+              "line": 5691,
               "declaration": "extern \"xuiMessageListSetNodeDocumentTableSelection\" @no_raise @c_cstr(0) @c_null(2,\"const xui_doc_table_selection_t*\") @c_result(\"status\",0) func clearDocumentTableSelection(string messageId)",
               "profile": "default",
               "evidence": {
@@ -33920,7 +33920,7 @@
             {
               "language": "xui.MessageList.nodeDocumentTableSelection",
               "source": "lib/bindings/xui/src/managed.xl",
-              "line": 5407,
+              "line": 5685,
               "declaration": "extern \"xuiMessageListGetNodeDocumentTableSelection\" @no_raise @c_cstr(0) @c_output(2,0) @c_output_size(2,\"iSize\") func nodeDocumentTableSelection(string message_id) as DocumentTableSelection",
               "profile": "default",
               "evidence": {

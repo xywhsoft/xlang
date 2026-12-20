@@ -4,6 +4,12 @@ The declaration generator checks explicit reviews before emitting implicit
 spans. A matching C signature does not establish whether a pointer escapes.
 The review catalog is `xge3-xui3-api-map-storage.json`.
 
+The 3da627a4 review updates dependency hashes for 65 entries across 11
+changed files. Header additions, control radii, checklist input, table
+outlines and text batching changed adjacent code. The reviewed entry
+bodies remain unchanged. The reviewed text paths submit without retaining
+a pending batch. No reviewed buffer gains a longer lifetime.
+
 `storage_review_match` checks the reviewed entry function and optional
 `dependencies`. A dependency contains a portable repository-relative
 `sourceFile` and a SHA-256 over either the exact bytes or LF-normalized text.

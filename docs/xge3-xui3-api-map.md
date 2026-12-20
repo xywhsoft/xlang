@@ -1,11 +1,33 @@
 # XGE 3 / XUI 3 declaration inventory
 
 The [current inventory](xge3-xui3-api-map.json) covers XGE and XUI 3
-headers from XGE `bf448193`. It records declarations and matching binding
+headers from XGE `3da627a4`. It records declarations and matching binding
 sources for enabled and conditional APIs. Use the [XUI package
 guide](../lib/bindings/xui/README.md) for the XGE resource and drawing API.
 The previous public renderer table was removed in native XUI 3.
 Runtime qualification is tracked separately.
+
+## XUI controls in 3da627a4
+
+The IDE designer and `xui.Context` share nine factories. Their results are
+views owned by the context. Keep the context open while using the controls.
+
+| Factory | Notes |
+| --- | --- |
+| `circularProgress`, `loading` | Set the numeric range and value for determinate progress. Use `setRunning` to pause or resume a loading indicator. |
+| `hotKeyInput`, `curveEditor` | Use `HotKeyValue` and `CurveKey` for values. The validator can accept or reject a key. Its native reason buffer is opaque. Read the curve edit inside the callback. |
+| `treeGrid` | `ui.treeGrid(0,1)` enables cell selection. Set columns first, add nodes by ID and parent ID, then call `setCellText` for each cell. |
+| `transfer`, `multiSelect`, `treeSelect` | Supply matching item arrays. Selection uses stable IDs. Tree nodes use `TreeNodeState` and a parallel text array. |
+| `diffView` | Read hunks and rows by index. Row text is copied so it survives subsequent edits. |
+
+Of 268 new native functions, 260 have direct bindings. Eight additional
+callback setters share the corresponding owned setter in the language API.
+Pass `null` to unregister a callback. The generator checks the widget
+signatures against [the reviewed contracts](../tools/xui_widget_contracts.py).
+Run [the offscreen example](../test/cases/xui_controls_sync.xl) with
+`xl run test/cases/xui_controls_sync.xl` to exercise all nine controls.
+
+## Existing mappings
 
 The native-consumer audit checks the following mappings against the declarations
 selected by the matched XGE and XUI packages. Each mapping points to a callable
@@ -42,18 +64,18 @@ See [widget_tooltip.xl](../lib/bindings/xui/examples/widget_tooltip.xl).
 | Surface | Native functions | Types | Callable fields |
 | --- | ---: | ---: | ---: |
 | `xge.h` | 1,476 | 336 | 40 |
-| `xui.h` | 4,103 | 611 | 73 |
+| `xui.h` | 4,371 | 636 | 73 |
 | Separate Document headers | 418 | 90 | 12 |
-| Combined | 5,997 | 1,037 | 125 |
+| Combined | 6,265 | 1,062 | 125 |
 
-There are zero parse errors. The primary headers contain 1,842 object macro
+There are zero parse errors. The primary headers contain 1,872 object macro
 definitions and seven function macros; the separate headers additionally
 contain 40 standalone enums and 316 enum constants. Enum typedefs are also
 represented in the type inventory. The independent portable
 `xnative_transfer.h` is recorded as a dependency rather than counted twice.
 Its actual type declarations seed parsing; unknown type names are not guessed.
 
-The current declaration annotation finds 1,044 XGE functions and 3,569 XUI functions
+The current declaration annotation finds 1,044 XGE functions and 3,829 XUI functions
 with direct bindings in the primary headers. Supplementary managed APIs,
 lifecycle controls and multiple logical overloads have different counts. The
 [Document](xge3-xui3-document-api-map.json),

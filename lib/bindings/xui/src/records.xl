@@ -1227,3 +1227,75 @@ export extern "xui_surface_read_extent_t" struct SurfaceReadExtent @header("xge3
  c_int iWidth
  c_int iHeight
 end
+
+export extern "xui_hotkey_value_t" struct HotKeyValue @header("xge3_runtime.h")
+ c_int iKey
+ c_uint iModifiers
+end
+
+export extern "xui_curve_key_t" struct CurveKey @header("xge3_runtime.h")
+ uint64 iId
+ c_float fTime
+ c_float fValue
+ c_float fInTangent
+ c_float fOutTangent
+end
+
+export extern "xui_curve_view_t" struct CurveView @header("xge3_runtime.h")
+ c_float fTimeMin
+ c_float fTimeMax
+ c_float fValueMin
+ c_float fValueMax
+end
+
+export extern "xui_curve_limits_t" struct CurveLimits @header("xge3_runtime.h")
+ CurveView tBounds
+ c_int iMaxKeys
+end
+
+export extern "xui_curve_colors_t" struct CurveColors @header("xge3_runtime.h")
+ c_uint iBackground
+ c_uint iBorder
+ c_uint iGrid
+ c_uint iText
+ c_uint iCurve
+ c_uint iKey
+ c_uint iSelected
+ c_uint iTangent
+ c_uint iCursor
+end
+
+export extern "xui_choice_colors_t" struct ChoiceColors @header("xge3_runtime.h")
+ c_uint iBackground
+ c_uint iText
+ c_uint iMuted
+ c_uint iBorder
+ c_uint iAccent
+ c_uint iHover
+ c_uint iSelected
+end
+
+export extern "xui_diff_hunk_t" struct DiffHunk @header("xge3_runtime.h")
+ c_int iFirstRow
+ c_int iRowCount
+ c_int iLeftStart
+ c_int iLeftCount
+ c_int iRightStart
+ c_int iRightCount
+end
+
+export extern "xui_loading_desc_t" struct LoadingDesc @header("xge3_runtime.h")
+ c_uint iSize
+ c_int iMode
+ c_int bPaused
+ c_float fPeriod
+ c_float fThickness
+ c_uint iTrackColor
+ c_uint iFillColor
+end
+
+export extern "xui_curve_edit_t" struct CurveEdit @header("xge3_runtime.h")
+ c_int iPhase
+ CurveKey before
+ CurveKey after
+end
