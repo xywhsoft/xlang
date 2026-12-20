@@ -13,7 +13,7 @@ def glyph(points):
                             for i, p in enumerate(points)) + b'\0'
 
 
-def build():
+def build(*, three_pairs=False):
     letters = [
         (65, 1280, [(32, 0), (256, 768), (384, 768), (608, 0), (480, 0),
                     (428, 192), (212, 192), (160, 0)]),
@@ -22,6 +22,9 @@ def build():
         (0x394, 1472, [(32, 0), (368, 768), (704, 0)]),
     ]
     pairs = [(65, 86, -192), (65, 0x394, 32), (86, 65, -128), (0x394, 86, 64)]
+    if three_pairs:
+        # Keep the smaller regression case byte-identical to the first fixture.
+        del pairs[1]
     kern = pack('>BhB', len(pairs), 0, 3)
     kern += b''.join(pack('>HHh', *entry) for entry in pairs)
     name = b'XL PFR Sample'

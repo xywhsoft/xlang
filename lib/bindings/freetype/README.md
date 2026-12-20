@@ -632,6 +632,15 @@ It does not shape complex scripts or measure the ink bounding box.
 positive and negative pairs, rasterization, truncated input and access after
 close.
 
+On the 267-byte variant with only three pairs, the packaged Linux FreeType
+2.14.2 reports 0 for ΔV even though the table encodes +64. The packaged
+Windows FreeType 2.15.0 reports +64. Both return -128 for VA and agree
+on all pairs of the regular 273-byte font. The binding preserves the SDK
+result. In a development checkout, run `python tools/check_freetype_pfr.py
+--cli PATH_TO_XL --package-root PATH_TO_EXTLIBS --receipt pairs.json` to
+compare native C, JIT and standalone AOT results from file and memory faces.
+The receipt lists differences from the encoded values separately.
+
 ## Compressed input
 
 `Face.gzipUncompressInto(source, output)` uses the active face allocator
