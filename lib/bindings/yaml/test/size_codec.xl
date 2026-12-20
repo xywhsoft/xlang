@@ -1,0 +1,47 @@
+import yaml
+
+func check32(c_uint original)
+    auto data = yaml.encodeSize32(original)
+    assert data.length == yaml.encodedSize32Bytes(original)
+    auto value, after = yaml.decodeSize32(data)
+    assert value == original and after == data.length and yaml.skipSize32(data) == after
+    auto second, endOffset = yaml.decodeSize32(b"xyz" + data + b"extra padding", 3)
+    assert second == original and endOffset == 3 + data.length
+    assert yaml.skipSize32(b"xyz" + data + b"extra padding", 3) == endOffset
+end
+
+func check64(c_ulonglong original)
+    auto data = yaml.encodeSize64(original)
+    assert data.length == yaml.encodedSize64Bytes(original)
+    auto value, after = yaml.decodeSize64(data)
+    assert value == original and after == data.length and yaml.skipSize64(data) == after
+    auto full = b"-" + data + b"0123456789"
+    auto second, endOffset = yaml.decodeSize64(full, 1)
+    assert second == original and endOffset == 1 + data.length
+    assert yaml.skipSize64(full, 1) == endOffset
+
+    auto native = yaml.encodeSize(c_size(original))
+    assert native == data and yaml.encodedSizeBytes(c_size(original)) == data.length
+    auto number, index = yaml.decodeSize(native)
+    assert number == c_size(original) and index == after
+    assert yaml.skipSize(native) == index and yaml.skipSize(full, 1) == endOffset
+end
+
+func main(...)
+    assert yaml.encodeSize32(0) == b"\0" and yaml.encodeSize64(127) == b"\x7f"
+    assert yaml.encodeSize32(128) == b"\x81\0"
+    assert yaml.encodeSize64(16384) == b"\x81\x80\0"
+    for number in [0, 127, 128, 16383, 16384, 2097151, 2097152, 268435455, 268435456, 4294967295]
+        check32(c_uint(number))
+        check64(c_ulonglong(number))
+    end
+    for shift in [35, 42, 49, 56, 62]
+        check64(c_ulonglong((1 << shift) - 1))
+        check64(c_ulonglong(1 << shift))
+    end
+    c_ulonglong maximum = c_ulonglong(uint64(18446744073709551615))
+    check64(maximum)
+    assert yaml.encodeSize32(c_uint(0xffffffff)) == b"\x87\xff\xff\xff\xff"
+    assert yaml.encodeSize64(maximum) == b"\xff\xff\xff\xff\xff\xff\xff\xff\xff"
+    println("YAML size codec ok")
+end

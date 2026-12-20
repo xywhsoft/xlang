@@ -812,6 +812,49 @@ static void check_log_capture(void)
     xl_yaml_free(output);
 }
 
+static void check_size_value(int bits, unsigned long long value)
+{
+    unsigned width = xl_yaml_size_width(bits, value);
+    assert(width > 0 && width <= 9);
+    uint8_t block[12];
+    memset(block, 0x5a, sizeof(block));
+    for (size_t left = 0; left < width; ++left) {
+        assert(!xl_yaml_size_encode(bits, value, block + 1, left));
+        assert(block[0] == 0x5a && block[1] == 0x5a && block[left + 1] == 0x5a);
+    }
+    assert(xl_yaml_size_encode(bits, value, block + 1, width) == (int)width);
+    assert(block[0] == 0x5a && block[width + 1] == 0x5a);
+    for (size_t count = 1; count <= sizeof(block); ++count) {
+        unsigned long long decoded = 17;
+        int consumed = xl_yaml_size_decode(bits, block, count, 1, &decoded);
+        assert(consumed == (count > width ? (int)width : 0));
+        assert(decoded == (count > width ? value : 0));
+        assert(xl_yaml_size_skip(bits, block, count, 1) == consumed);
+    }
+}
+
+static void check_size_codec(void)
+{
+    for (int bits = 0; bits <= 64; bits += 32) {
+        check_size_value(bits, 0);
+        check_size_value(bits, bits == 32 ? UINT32_MAX : UINT64_MAX);
+        for (int shift = 7; shift <= (bits == 32 ? 28 : 56); shift += 7) {
+            unsigned long long first = 1ULL << shift;
+            check_size_value(bits, first - 1);
+            check_size_value(bits, first);
+            check_size_value(bits, first + 1);
+        }
+    }
+    assert(!xl_yaml_size_width(32, (uint64_t)UINT32_MAX + 1));
+    assert(!xl_yaml_size_width(7, 0));
+    assert(!xl_yaml_size_encode(64, 1, NULL, 1));
+    assert(!xl_yaml_size_skip(32, NULL, 1, 0));
+    uint8_t prefix[] = {0xff, 0xff, 0xff, 0xff, 0xff};
+    unsigned long long value;
+    assert(!xl_yaml_size_skip(64, prefix, sizeof(prefix), SIZE_MAX));
+    assert(xl_yaml_size_decode(32, prefix, sizeof(prefix), 0, &value) == 5 && value == UINT32_MAX);
+}
+
 static void check_bounded_emission(void)
 {
     const char input[] = "sku: 42\n";
@@ -918,6 +961,7 @@ int main(void)
     assert(text);
     xl_yaml_reader_close(reader);
     xl_yaml_free(text);
+    check_size_codec();
     check_bounded_emission();
     check_log_capture();
     check_reports();

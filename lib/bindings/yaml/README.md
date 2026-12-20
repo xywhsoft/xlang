@@ -276,6 +276,20 @@ reader 使用一种读取模式，支持多文档流。返回的快照可以在 
 `defaultVersion()` 返回默认版本，`supportedVersions()` 枚举可用版本。
 `Version.supported()` 和 `compare(other)` 使用上游的版本判断，每个分量范围为 0 至 255。
 
+## 带长度前缀的记录
+
+[订单日志](examples/record_log.xl)把两条 YAML 文档分别编码为 UTF-8，在每条记录前写入字节数。读取时先跳过第一个正文，只解析第二个订单。长度前缀是 libfyaml 的二进制格式，解析正文前需要移除它。
+
+| 编码宽度 | 计算字节数 | 写出前缀 | 读取数值和下一偏移 | 跳过前缀 |
+| --- | --- | --- | --- | --- |
+| 本机 `size_t` | `encodedSizeBytes` | `encodeSize` | `decodeSize` | `skipSize` |
+| 32 位无符号数 | `encodedSize32Bytes` | `encodeSize32` | `decodeSize32` | `skipSize32` |
+| 64 位无符号数 | `encodedSize64Bytes` | `encodeSize64` | `decodeSize64` | `skipSize64` |
+
+编码函数返回独立的 `bytes`。读取和跳过函数接受字节串与从 0 开始的可选偏移，返回的偏移指向前缀后的第一个字节。跳过前缀不会跳过正文。解码后先用剩余长度校验记录大小，再转换为有符号下标。跨平台存储时双方应约定相同宽度。
+
+32 位和 64 位前缀最长分别为 5 和 9 字节，最长形式的最后一个字节全部属于数值。负偏移、越界和截断会抛出 `ValueError`。只有缓冲区剩余空间足以容纳最长前缀时，绑定才调用 SDK 的 `_nocheck` 函数。其余情况按实际长度解码。解码沿用 SDK 对非最短编码的处理，未校验编码是否唯一。
+
 ## 限制输出字节数
 
 [工单标签](examples/ticket_buffer.xl)只提取配置中的 `ticket` 节点，以紧凑 JSON 写入标签。标签最多装下 64 字节的 UTF-8 内容。程序另外分配一个字节给结尾的零字节，写出后按实际长度缩短缓冲区，再读回产线和数量。

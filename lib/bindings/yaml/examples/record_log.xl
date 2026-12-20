@@ -1,0 +1,27 @@
+import yaml
+
+// A binary work log contains length-prefixed UTF-8 documents.
+// Skip an older order without parsing it and read the next one.
+func record(string text) as bytes
+    auto payload = string.bytes(text)
+    return yaml.encodeSize(c_size(payload.length)) + payload
+end
+
+func main(...)
+    auto log = record("order: 70\ncity: 南京\n") + record("order: 71\ncity: 苏州\n")
+    auto first, start = yaml.decodeSize(log)
+    if first > c_size(log.length - start) then throw ValueError "Incomplete record" end
+    auto count, body = yaml.decodeSize(log, start + int(first))
+    if count > c_size(log.length - body) then throw ValueError "Incomplete record" end
+    auto row = Buffer()
+    if not row.resize(int(count)) then throw RuntimeError "Unable to read record" end
+    for i in range(int(count))
+        assert row.setByte(i, log[body + i])
+    end
+    auto doc = yaml.parse(encoding.decodeUtf8(row.toBytes()))
+    try
+        println("Order " + (doc.scalar("/order") ?? "") + " sent to " + (doc.scalar("/city") ?? ""))
+    finally
+        doc.close()
+    end
+end

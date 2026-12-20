@@ -1,0 +1,48 @@
+import yaml
+
+func main(...)
+    bytes data = b""
+    int rejected = 0
+    for n in range(9)
+        try
+            yaml.decodeSize(data)
+        catch ValueError err
+            rejected += 1
+        end
+        try
+            yaml.skipSize64(b"A" + data, 1)
+        catch ValueError err
+            rejected += 1
+        end
+        if n < 5 then
+            try
+                yaml.decodeSize32(data)
+            catch ValueError err
+                rejected += 1
+            end
+            try
+                yaml.skipSize32(data)
+            catch ValueError err
+                rejected += 1
+            end
+        end
+        data = data + b"\x80"
+    end
+    assert rejected == 28
+    auto value, after = yaml.decodeSize64(data)
+    assert value == 128 and after == 9
+    for offset in [-1, 9, 10, 2147483648]
+        try
+            yaml.skipSize(data, offset)
+        catch ValueError err
+            rejected += 1
+        end
+        try
+            yaml.decodeSize64(data, offset)
+        catch ValueError err
+            rejected += 1
+        end
+    end
+    assert rejected == 36
+    println("YAML size boundaries ok")
+end

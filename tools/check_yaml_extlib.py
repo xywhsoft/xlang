@@ -110,7 +110,13 @@ def check_bindings(package, manifest, binary, source_root, windows, work, env):
     path_calls = set(re.findall(r'\b(fy_\w+)\(', (source_root / 'native/yaml_compose.inc').read_text(encoding='utf-8')))
     if len(path_names) != 41 or path_names - path_calls:
         raise ValueError(f'Composer API mismatch: {sorted(path_names - path_calls)}')
-    return {'composer_header_calls': sorted(path_names), 'dociter_header_calls': sorted(iterator_names), 'case': 'bindings', 'direct': sorted(direct), 'inline': inline,
+    sizes = (package / 'include/libfyaml/libfyaml-vlsize.h').read_text(encoding='utf-8')
+    size_names = set(re.findall(r'^(fy_\w+)\(', sizes, re.M))
+    size_source = (source_root / 'native/yaml_size.inc').read_text(encoding='utf-8')
+    size_calls = set(re.findall(r'\b(fy_\w+)\(', size_source))
+    if len(size_names) != 18 or size_names != size_calls:
+        raise ValueError(f'Variable-length size API mismatch: {sorted(size_names ^ size_calls)}')
+    return {'size_header_calls': sorted(size_names), 'composer_header_calls': sorted(path_names), 'dociter_header_calls': sorted(iterator_names), 'case': 'bindings', 'direct': sorted(direct), 'inline': inline,
             'bridge_imports': len(bridge), 'callback_casts': casts, 'path_header_calls': sorted(declared)}
 
 
@@ -154,6 +160,8 @@ def main():
                 'test/write_comments.xl': 'YAML annotated template ok',
                 'test/values.xl': 'YAML owned values ok',
                 'test/node_metadata.xl': 'YAML metadata snapshots ok',
+                'test/size_codec.xl': 'YAML size codec ok',
+                'test/size_errors.xl': 'YAML size boundaries ok',
                 'test/emit_buffer.xl': 'YAML document and node buffers ok',
                 'test/bounded_stream.xl': 'YAML bounded stream ok',
                 'test/diagnostic_log.xl': 'YAML diagnostic log ok',
@@ -188,6 +196,7 @@ def main():
              ('examples/manifests.xl', 'api app:2\napi metrics:1\nworker jobs:3\n2 services, 3 images'),
              ('examples/validate_stock.xl', 'YAML stock validation ok'),
              ('examples/lint_port.xl', 'service.yml:2:7: error: Expected port 1 to 65535\nport: 70000\n      ^~~~~'),
+             ('examples/record_log.xl', 'Order 71 sent to 苏州'),
              ('examples/ticket_buffer.xl', 'Ticket fits in 64 bytes'),
              ('examples/deploy_check.xl', '<  3:10>: [ERR]: Disable debug for production'),
              ('examples/manifest_audit.xl', '!ci!steps lines 3 through 7'),
@@ -214,13 +223,14 @@ def main():
         headers = upstream / f"libfyaml-{manifest['native']['version']}/include"
         inputs += [archive, source_root / 'native/yaml_binding.c', source_root / 'native/yaml_stream.c',
                    source_root / 'native/yaml_binding.h', source_root / 'native/yaml_cursor.inc',
+                   source_root / 'native/yaml_size.inc',
                    source_root / 'native/yaml_compose.inc', source_root / 'include/yaml_compose_abi.h',
                    source_root / 'include/yaml_stream_abi.h',
                    source_root / 'include/yaml_io_abi.h', source_root / 'test/allocation_failures.c',
                    source_root / 'include/yaml_tree_abi.h', source_root / 'native/yaml_path.c',
                    cli.parent / 'include/__xl_runtime/xrt_decl.h']
         for header in ('libfyaml-core.h', 'libfyaml-util.h', 'libfyaml-path-exec.h', 'libfyaml-dociter.h',
-                       'libfyaml-composer.h'):
+                       'libfyaml-composer.h', 'libfyaml-vlsize.h'):
             sdk_header = headers / 'libfyaml' / header
             if sha256(sdk_header) != sha256(package / 'include/libfyaml' / header):
                 raise ValueError(f'Modified public header {header}')

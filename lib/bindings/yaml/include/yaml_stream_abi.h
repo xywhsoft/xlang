@@ -1,6 +1,12 @@
 #pragma once
 
+#include <stdint.h>
 #include <stddef.h>
+
+unsigned xl_yaml_size_width(int bits, unsigned long long value);
+int xl_yaml_size_encode(int bits, unsigned long long value, void *target, size_t capacity);
+int xl_yaml_size_decode(int bits, const uint8_t *data, size_t size, size_t offset, unsigned long long *out);
+int xl_yaml_size_skip(int bits, const uint8_t *data, size_t size, size_t offset);
 
 int xl_yaml_reader_bounded(void *reader, unsigned flags, size_t limit, void **output);
 int xl_yaml_cursor_block(void *cursor, int operation, size_t count, void **data, size_t *length);

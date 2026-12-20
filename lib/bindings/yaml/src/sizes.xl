@@ -1,0 +1,77 @@
+extern "xl_yaml_size_width" @header("yaml_stream_abi.h") @no_raise func _sizeWidth(c_int bits, c_ulonglong value) as c_uint
+extern "xl_yaml_size_encode" @header("yaml_stream_abi.h") @no_raise @c_span(2,"void*","size_t") func _sizeEncode(c_int bits, c_ulonglong value, Buffer target) as c_int
+extern "xl_yaml_size_decode" @header("yaml_stream_abi.h") @no_raise @c_span(1,"const uint8_t*","size_t") @c_outputs(-1,4) func _sizeDecode(c_int bits, bytes data, c_size offset) as (c_int,c_ulonglong)
+extern "xl_yaml_size_skip" @header("yaml_stream_abi.h") @no_raise @c_span(1,"const uint8_t*","size_t") func _sizeSkip(c_int bits, bytes data, c_size offset) as c_int
+
+func packSize(c_int bits, c_ulonglong value) as bytes
+    auto width = _sizeWidth(bits, value)
+    auto buffer = Buffer()
+    if width == 0 or not buffer.resize(int(width)) then throw RuntimeError "Unable to allocate a size prefix" end
+    if _sizeEncode(bits, value, buffer) != c_int(width) then throw RuntimeError "Unable to encode size" end
+    return buffer.toBytes()
+end
+
+func unpackSize(c_int bits, bytes data, int offset) as (c_ulonglong,int)
+    if offset < 0 then throw ValueError "Negative size prefix offset" end
+    auto count, value = _sizeDecode(bits, data, c_size(offset))
+    if count == 0 then throw ValueError "Missing or truncated size prefix" end
+    return value, offset + int(count)
+end
+
+func advanceSize(c_int bits, bytes data, int offset) as int
+    if offset < 0 then throw ValueError "Negative size prefix offset" end
+    auto count = _sizeSkip(bits, data, c_size(offset))
+    if count == 0 then throw ValueError "Missing or truncated size prefix" end
+    return offset + int(count)
+end
+
+export func encodedSizeBytes(c_size value) as int
+    return int(_sizeWidth(0, c_ulonglong(value)))
+end
+
+export func encodeSize(c_size value) as bytes
+    return packSize(0, c_ulonglong(value))
+end
+
+export func decodeSize(bytes data, int offset=0) as (c_size,int)
+    auto value, nextOffset = unpackSize(0, data, offset)
+    return c_size(value), nextOffset
+end
+
+export func skipSize(bytes data, int offset=0) as int
+    return advanceSize(0, data, offset)
+end
+
+export func encodedSize32Bytes(c_uint value) as int
+    return int(_sizeWidth(32, c_ulonglong(value)))
+end
+
+export func encodeSize32(c_uint value) as bytes
+    return packSize(32, c_ulonglong(value))
+end
+
+export func decodeSize32(bytes data, int offset=0) as (c_uint,int)
+    auto value, nextOffset = unpackSize(32, data, offset)
+    return c_uint(value), nextOffset
+end
+
+export func skipSize32(bytes data, int offset=0) as int
+    return advanceSize(32, data, offset)
+end
+
+export func encodedSize64Bytes(c_ulonglong value) as int
+    return int(_sizeWidth(64, c_ulonglong(value)))
+end
+
+export func encodeSize64(c_ulonglong value) as bytes
+    return packSize(64, c_ulonglong(value))
+end
+
+export func decodeSize64(bytes data, int offset=0) as (c_ulonglong,int)
+    auto value, nextOffset = unpackSize(64, data, offset)
+    return c_ulonglong(value), nextOffset
+end
+
+export func skipSize64(bytes data, int offset=0) as int
+    return advanceSize(64, data, offset)
+end
