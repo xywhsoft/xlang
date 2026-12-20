@@ -39,7 +39,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 527 个、Linux x64 有 525 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 529 个、Linux x64 有 527 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -52,7 +52,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | MongoDB | [2.9.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-gridfs-streams-20261220.json) | 43 | 43 |
 | MySQL | [2.8.0](../dev/release-materials/provenance/extlib-api-parity-mysql-async-bulk-20261220.json) | 32 | 32 |
 | PostgreSQL | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-chunks-20261219.json) | 30 | 30 |
-| RabbitMQ | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-diagnostics-20261219.json) | 42 | 42 |
+| RabbitMQ | [2.15.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-update-20261220.json) | 44 | 44 |
 | RocksDB | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-saved-options-20261220.json) | 61 | 59 |
 | FreeType | [2.19.0](../dev/release-materials/provenance/extlib-api-parity-freetype-pfr-20261219.json) | 45 | 45 |
 | GLAD | [2.5.0](../dev/release-materials/provenance/extlib-api-parity-glad-registry-20261220.json) | 19 | 19 |
@@ -736,6 +736,12 @@ Windows x64 和 Linux x64 各通过 24 个静态检查、JIT 和独立 AOT 用�
 内置 OAuth 设备授权和 Kerberos 登录回归。Windows SSPI 实测覆盖了无凭据的拒绝路径。
 两个锁定版本的 **193 个原有公开 C 函数**均有 xlang 映射。类型、字段、常量与回调继续逐项验收。
 [2.11.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-fast-path-20261205.json)
+
+## RabbitMQ 2.15.0 连接续期和错误分层
+
+[续期范例](../lib/bindings/rabbitmq/examples/renew_worker.xl)在收到确认后查询队列中的待办任务数。用 `python test/update_peer.py worker xl run examples/renew_worker.xl` 在包目录启动本机临时协议端。`updateSecret` 检查协商的单帧上限，`connectionFailure()` 保留整条连接的关闭原因，默认频道先行出错时仍可读取。
+
+[双端各 44 项验收](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-update-20261220.json)包括 105 个直接导入、114 个上游导出和 186 个常量。固定演示数据验证 4096 字节边界、交错频道关闭、拒绝、断线和超时。其他联机用例使用临时 RabbitMQ 3.10.8 服务。未测试真实 OAuth 续期。
 
 ## RabbitMQ 2.14.0 频道和连接的终止原因
 
