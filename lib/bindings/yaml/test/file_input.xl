@@ -1,0 +1,50 @@
+import yaml
+
+func main(...)
+    string path = env.get("XLANG_YAML_ROUTES") ?? ""
+    auto reader = yaml.Reader.fromFile(path)
+    try
+        auto north = reader.nextDocument()
+        if north == null then throw RuntimeError "Missing first route" end
+        bool missing = false
+        try
+            reader.resetFile(path + ".missing")
+        catch RuntimeError err
+            missing = true
+        end
+        assert missing
+        auto west = reader.nextDocument()
+        if west == null then throw RuntimeError "Missing second route" end
+        assert reader.nextDocument() == null
+        reader.resetFile(path)
+        auto cursor = reader.nextTokenCursor()
+        if cursor == null then throw RuntimeError "Expected file cursor" end
+        bool blocked = false
+        try
+            reader.resetFile(path)
+        catch RuntimeError err
+            blocked = true
+        end
+        assert blocked
+        cursor.close()
+        reader.reset("zone: central\n")
+        auto middle = reader.nextDocument()
+        if middle == null then throw RuntimeError "Missing inline route" end
+        reader.resetFile(path)
+        auto first = reader.nextBuiltDocument()
+        if first == null then throw RuntimeError "Missing built route" end
+        reader.close()
+        assert (north.requireNode("/zone").scalar() ?? "") == "north"
+        assert (west.requireNode("/zone").scalar() ?? "") == "west"
+        assert west.count("/stops") == 3
+        assert (middle.requireNode("/zone").scalar() ?? "") == "central"
+        assert (first.requireNode("/stops/0").scalar() ?? "") == "N12"
+        first.close()
+        middle.close()
+        west.close()
+        north.close()
+    finally
+        reader.close()
+    end
+    println("YAML file lifetime and reset ok")
+end

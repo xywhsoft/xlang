@@ -165,6 +165,7 @@ OFFLINE = {
         'document': 'YAML document ok',
         'lengths': '6 scalars, longest 9 bytes',
         'check_headers': 'Connection changed to close',
+        'route_files': 'north 2\nwest 3\nRoutes 2 stops 5',
         'inspect_shipments': 'Rejected shipment forms 1',
         'route_preview': 'east ships milk and bread',
         'scan_batch': '3 scans accepted, 2 repeats',
@@ -226,6 +227,8 @@ def offline_cases(root, selected=None):
 
 
 def fixtures(folder, stem):
+    if folder.name == 'yaml' and stem == 'route_files':
+        yield 'YAML_ROUTES', folder / 'examples/route_files.yaml'
     if folder.name == 'imgui' and stem == 'zone_font':
         yield 'IMGUI_FONT', folder / 'test/fixtures/metrics_fixture.ttf'
     if folder.name == 'jieba':

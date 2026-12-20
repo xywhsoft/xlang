@@ -1,0 +1,59 @@
+import yaml
+
+func main(...)
+    string path = env.get("XLANG_YAML_ROUTES") ?? ""
+    string broken = env.get("XLANG_YAML_BROKEN") ?? ""
+    bool missing = false
+    try
+        yaml.Reader.fromFile(path + ".missing").close()
+    catch RuntimeError err
+        missing = true
+    end
+    assert missing
+    auto reader = yaml.Reader("before: reset\n")
+    auto log = yaml.DiagnosticLog()
+    try
+        for invalid in ["", path + "\0extra"]
+            bool rejected = false
+            try
+                reader.resetFile(invalid)
+            catch ValueError err
+                rejected = true
+            end
+            assert rejected
+        end
+        auto original = reader.nextDocument()
+        if original == null then throw RuntimeError "Lost previous document" end
+        assert (original.requireNode("/before").scalar() ?? "") == "reset"
+        original.close()
+        reader.setDiagnosticLog(log)
+        reader.resetFile(broken)
+        bool malformed = false
+        try
+            while reader.nextEvent() != null
+            end
+        catch ValueError err
+            malformed = true
+        end
+        assert malformed and log.hasError()
+        auto message = log.takeOutput()
+        assert string.indexOf(message, "broken.yml") >= 0
+        reader.setDiagnosticLog(null)
+        reader.resetFile(path)
+        assert reader.nextEvent() != null
+        reader.resetFile(broken)
+        malformed = false
+        try
+            reader.nextDocument()
+        catch ValueError err
+            malformed = true
+        end
+        assert malformed and reader.diagnostics().length > 0
+        reader.resetFile(path)
+        assert reader.nextToken() != null
+    finally
+        log.close()
+        reader.close()
+    end
+    println("YAML file diagnostics and recovery ok")
+end

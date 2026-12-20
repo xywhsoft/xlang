@@ -53,6 +53,10 @@ static int reader_replace(XlYamlReader *reader, char *source, size_t size, XlYam
         reader->busy = false;
         return -2;
     }
+    if (reader->file) {
+        fclose(reader->file);
+        reader->file = NULL;
+    }
     XlYamlOwner previous = reader->owner;
     xl_yaml_close(reader->source_bank);
     reader->source_bank = NULL;

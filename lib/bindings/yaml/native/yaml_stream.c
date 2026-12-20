@@ -5,6 +5,11 @@
 
 #include <limits.h>
 #include <libfyaml.h>
+#include <stdio.h>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -15,6 +20,7 @@ typedef struct XlYamlReader {
     bool builder_failed;
     void *shared_log;
     struct fy_diag *diag;
+    FILE *file;
     char *source;
     void *source_bank;
     struct fy_event *event;
@@ -46,6 +52,7 @@ XL_YAML_API int xl_yaml_reader_busy(void *handle)
 
 static const char *reader_error(XlYamlReader *reader, int *line, int *column)
 {
+    if (reader->file && ferror(reader->file)) return "Unable to read the YAML file";
     if (reader->input_error) return reader->input_error;
     void *cursor = NULL;
     struct fy_diag_error *error;
@@ -87,6 +94,7 @@ XL_YAML_API void xl_yaml_reader_close(XlYamlReader *reader)
     if (reader->event) fy_parser_event_free(reader->parser, reader->event);
     if (reader->token) fy_scan_token_free(reader->parser, reader->token);
     if (reader->parser) fy_parser_destroy(reader->parser);
+    if (reader->file) fclose(reader->file);
     if (reader->diag) fy_diag_destroy(reader->diag);
     xl_yaml_log_close(reader->shared_log);
     if (reader->owner.Drop) reader->owner.Drop(reader->owner.reference.Data);
@@ -132,6 +140,59 @@ static XlYamlReader *new_reader(unsigned flags)
 fail:
     xl_yaml_reader_close(reader);
     return NULL;
+}
+
+static FILE *open_input_file(const char *path)
+{
+#ifdef _WIN32
+    int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, NULL, 0);
+    if (length <= 0) return NULL;
+    wchar_t *wide = malloc((size_t)length * sizeof(*wide));
+    if (!wide) return NULL;
+    FILE *file = NULL;
+    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, wide, length))
+        file = _wfopen(wide, L"rb");
+    free(wide);
+    return file;
+#else
+    return fopen(path, "rb");
+#endif
+}
+
+XL_YAML_API XlYamlReader *xl_yaml_reader_file(const char *path, unsigned flags)
+{
+    if (!path || !*path) return NULL;
+    XlYamlReader *reader = new_reader(flags);
+    if (!reader) return NULL;
+    // libfyaml duplicates the input name and borrows the FILE. Both sides
+    // are compiled into this module, so no CRT stream crosses the ABI.
+    reader->file = open_input_file(path);
+    if (!reader->file || fy_parser_set_input_fp(reader->parser, path, reader->file)) {
+        xl_yaml_reader_close(reader);
+        return NULL;
+    }
+    return reader;
+}
+
+XL_YAML_API int xl_yaml_reader_reset_file(void *handle, const char *path)
+{
+    XlYamlReader *reader = handle;
+    if (!reader || reader->busy || reader->retired || reader->cursor) return -1;
+    XlYamlReader *fresh = xl_yaml_reader_file(path, fy_parser_get_cfg(reader->parser)->flags);
+    if (!fresh) return -1;
+    if (reader->shared_log && xl_yaml_reader_set_log(fresh, reader->shared_log)) {
+        xl_yaml_reader_close(fresh);
+        return -1;
+    }
+    // Commit only after the new file and parser are ready. Keep the existing
+    // reader address stable while dropping the previous callback or file.
+    XlYamlReader previous = *reader;
+    *reader = *fresh;
+    *fresh = previous;
+    reader->busy = true;
+    xl_yaml_reader_close(fresh);
+    reader->busy = false;
+    return 0;
 }
 
 XL_YAML_API XlYamlReader *xl_yaml_reader_open(const char *source, size_t size, unsigned flags)
@@ -198,7 +259,8 @@ XL_YAML_API void *xl_yaml_reader_input(unsigned flags, XlYamlInput input, void *
 
 XL_YAML_API int xl_yaml_reader_failed(XlYamlReader *reader)
 {
-    return reader->input_error || reader->builder_failed || fy_parser_get_stream_error(reader->parser);
+    return reader->input_error || reader->builder_failed || (reader->file && ferror(reader->file)) ||
+           fy_parser_get_stream_error(reader->parser);
 }
 
 XL_YAML_API const char *xl_yaml_reader_error(XlYamlReader *reader)

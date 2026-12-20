@@ -1,4 +1,6 @@
 extern "xl_yaml_library_version" @no_raise func _libraryVersion() as string
+extern "xl_yaml_reader_file" @no_raise func _readerFile(string path, c_uint flags) as point
+extern "xl_yaml_reader_reset_file" @no_raise func _readerResetFile(point reader, string path) as c_int
 extern "xl_yaml_reader_open" @no_raise func _readerOpen(string source, c_size length, c_uint flags) as point
 extern "xl_yaml_reader_close" @no_raise func _readerClose(point reader)
 extern "xl_yaml_reader_failed" @no_raise func _readerFailed(point reader) as c_int
@@ -342,15 +344,26 @@ extern "xl_yaml_reader_log" @no_raise func _readerLog(point reader) as point
 extern "xl_yaml_writer_set_log" @no_raise func _writerSetLog(point writer, point log) as c_int
 extern "xl_yaml_writer_log" @no_raise func _writerLog(point writer) as point
 
+func checkInputFile(string path)
+    if path == "" or string.indexOf(path, "\0", false, string.byteLen(path), 1) >= 0 then
+        throw ValueError "Expected a nonempty YAML filename without NUL"
+    end
+end
+
 export class Reader
     private point handle
     private int mode
     private bool finished
     private bool comments
 
-    create(string source="", c_uint parserFlags=0, Input? input=null)
+    create(string source="", c_uint parserFlags=0, Input? input=null, string? filename=null)
         self.comments = (parserFlags & PARSE_COMMENTS) != 0
-        if input != null then
+        if filename != null then
+            if source != "" or input != null then throw ValueError "Specify only one YAML input" end
+            checkInputFile(filename)
+            self.handle = _readerFile(filename, parserFlags)
+            if self.handle == null then throw RuntimeError "Unable to open the YAML file" end
+        elseif input != null then
             if source != "" then throw ValueError "Specify only one YAML input" end
             self.handle = _readerInput(parserFlags, streamInput(input))
         else
@@ -397,6 +410,16 @@ export class Reader
         self.mode = 0
         self.finished = false
         if status != 0 then throw RuntimeError _readerError(self.handle) end
+    end
+
+    static func fromFile(string path, c_uint parserFlags=0) as Reader
+        return Reader("", parserFlags, null, path)
+    end
+
+    func resetFile(string path)
+        point reader = self.available()
+        checkInputFile(path)
+        self.replaced(_readerResetFile(reader, path))
     end
 
     func reset(string source)

@@ -1,0 +1,6 @@
+---
+zone: north
+stops: [N12, N15]
+---
+zone: west
+stops: [W3, W5, W6]

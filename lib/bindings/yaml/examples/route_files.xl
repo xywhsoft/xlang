@@ -1,0 +1,26 @@
+import yaml
+
+// The input contains one route per YAML document.
+func main(...)
+    auto reader = yaml.Reader.fromFile(env.get("XLANG_YAML_ROUTES") ?? "")
+    int routes = 0
+    int stops = 0
+    try
+        while true
+            auto route = reader.nextDocument()
+            if route == null then break end
+            try
+                auto zone = route.requireNode("/zone").scalar() ?? ""
+                int count = route.count("/stops")
+                println(zone, count)
+                routes += 1
+                stops += count
+            finally
+                route.close()
+            end
+        end
+    finally
+        reader.close()
+    end
+    println("Routes", routes, "stops", stops)
+end

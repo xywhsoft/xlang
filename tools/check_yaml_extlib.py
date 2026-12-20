@@ -169,6 +169,8 @@ def main():
                 'test/cursor.xl': 'YAML token cursors ok', 'test/reset.xl': 'YAML parser reuse ok',
                 'test/documents.xl': 'YAML multi-document reader ok', 'test/walk.xl': 'YAML node traversal ok',
                 'test/replay.xl': 'YAML event replay ok', 'test/builder.xl': 'YAML document builder ok',
+                'test/file_input.xl': 'YAML file lifetime and reset ok',
+                'test/file_errors.xl': 'YAML file diagnostics and recovery ok',
                 'test/parser_log.xl': 'YAML parser diagnostic sharing ok',
                 'test/emitter_log.xl': 'YAML emitter diagnostic sharing ok',
                 'test/preview.xl': 'YAML builder preview ok',
@@ -218,6 +220,7 @@ def main():
              ('examples/manifests.xl', 'api app:2\napi metrics:1\nworker jobs:3\n2 services, 3 images'),
              ('examples/validate_stock.xl', 'YAML stock validation ok'),
              ('examples/lint_port.xl', 'service.yml:2:7: error: Expected port 1 to 65535\nport: 70000\n      ^~~~~'),
+             ('examples/route_files.xl', 'north 2\nwest 3\nRoutes 2 stops 5'),
              ('examples/inspect_shipments.xl', 'Rejected shipment forms 1'),
              ('examples/route_preview.xl', 'east ships milk and bread'),
              ('examples/scan_batch.xl', '3 scans accepted, 2 repeats'),
@@ -239,7 +242,8 @@ def main():
              ('examples/replicas.xl', 'Document 1 /services/1/replicas has 1\nDocument 2 /services/0/replicas has 0\n2 services below the minimum'),
              ('examples/select_manifest.xl', 'api app:2\nworker jobs:3')]
     cases.extend((case, expected[case]) for case in manifest['coverage']['tests'])
-    inputs = [cli, *(cli.with_name(name) for name in runtime_names), manifest_path, binary,
+    route_file = package / 'examples/route_files.yaml'
+    inputs = [cli, route_file, *(cli.with_name(name) for name in runtime_names), manifest_path, binary,
               *(package / source for source in manifest['artifact']['xlSources']),
               *sorted(path for path in (package / 'include').glob('**/*') if path.is_file()),
               *(package / case for case, _ in cases), source_root / 'test/native.c']
@@ -273,6 +277,13 @@ def main():
     results = []
     with tempfile.TemporaryDirectory(prefix='xlang-yaml-test-') as directory:
         work = Path(directory)
+        routes = work / '线路 #1.yaml'
+        shutil.copyfile(route_file, routes)
+        broken = work / 'broken.yml'
+        broken.write_bytes(b'stops: [1, }\n')
+        for env in (compiler_env, artifact_env):
+            env['XLANG_YAML_ROUTES'] = str(routes)
+            env['XLANG_YAML_BROKEN'] = str(broken)
         deployed = work / 'standalone'
         deployed.mkdir()
         shutil.copy2(binary, deployed)

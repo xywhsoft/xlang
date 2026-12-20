@@ -2,6 +2,14 @@
 
 `yaml` 使用 [libfyaml 0.9.6](https://github.com/pantoniou/libfyaml/releases/tag/v0.9.6) 的 YAML 1.2 文档解析器和输出器。`tools/stage_yaml_extlib.py` 固定源码归档的 SHA-256，并保留上游 MIT 许可。
 
+## 从文件读取多份文档
+
+[路线清单](examples/route_files.xl)逐份读取[两条路线](examples/route_files.yaml)。把 `XLANG_YAML_ROUTES` 设为该 YAML 文件的路径，运行范例会输出每个分区的停靠点数和总计 `Routes 2 stops 5`。不需要把完整文件读入 xlang 字符串。
+
+- `Reader.fromFile(path, parserFlags=0)` 按二进制只读方式打开文件，Windows 路径按 UTF-8 转为宽字符。路径必须非空且不能包含 NUL。短横线是普通文件名。
+- `reader.resetFile(path)` 沿用解析选项及诊断日志。文件无法打开时抛出 `RuntimeError`，原输入和读取进度不变。文件中的格式错误在实际读取时通过 `ValueError` 报告。令牌游标仍在使用时请先关闭游标。
+- 文件由读取器持有，切换到另一份输入或关闭读取器时释放。已返回的文档可以继续使用。请逐份关闭不再需要的文档，最后关闭读取器。请勿在读取期间改写源文件。
+
 ## 在多份输入之间共用诊断日志
 
 [检查出货单](examples/inspect_shipments.xl)逐份读取三份 YAML，关闭每个读取器后仍可获取出错的行。第二份的箱数列表格式有误，最后报告一份退回。范例不需要外部文件。

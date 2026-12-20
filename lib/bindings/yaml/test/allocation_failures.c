@@ -55,6 +55,26 @@ static int complete_output(int kind, const char *text, size_t length, void *cont
     return (int)length;
 }
 
+static void check_file_input(void)
+{
+    // Open this translation unit without parsing it. It is present at build time.
+    assert(!xl_yaml_reader_file(NULL, 0) && !xl_yaml_reader_file("", 0));
+    assert(xl_yaml_reader_reset_file(NULL, __FILE__) == -1);
+    struct XlYamlReader *reader = xl_yaml_reader_open("value", 5, 0);
+    assert(reader && xl_yaml_reader_token(reader));
+    fail_allocation = call_count + 1;
+    assert(xl_yaml_reader_reset_file(reader, __FILE__) == -1);
+    fail_allocation = 0;
+    assert(xl_yaml_reader_token(reader));
+    void *cursor = xl_yaml_cursor_open(reader);
+    assert(cursor && xl_yaml_reader_reset_file(reader, __FILE__) == -1);
+    xl_yaml_cursor_close(cursor);
+    assert(!xl_yaml_reader_reset_file(reader, __FILE__));
+    assert(!xl_yaml_reader_reset_file(reader, __FILE__));
+    assert(!xl_yaml_reader_reset(reader, "again", 5));
+    xl_yaml_reader_close(reader);
+}
+
 static void check_cursor(void)
 {
     XlYamlOwner owner = {.reference = {.Data = &references}, .Hold = hold, .Drop = drop};
@@ -1119,6 +1139,7 @@ int main(void)
     check_log_capture();
     check_reports();
     check_callbacks();
+    check_file_input();
     check_cursor();
     check_documents();
     check_builder_preview();
