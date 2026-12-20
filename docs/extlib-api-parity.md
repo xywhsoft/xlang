@@ -65,7 +65,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 590 个、Linux x64 有 588 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 600 个、Linux x64 有 598 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -77,7 +77,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | LevelDB | [2.16.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-environment-wrapper-20261221.json) | 35 | 35 |
 | MongoDB | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-collection-bulk-20261221.json) | 51 | 51 |
 | MySQL | [2.8.0](../dev/release-materials/provenance/extlib-api-parity-mysql-async-bulk-20261220.json) | 32 | 32 |
-| PostgreSQL | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-chunks-20261219.json) | 30 | 30 |
+| PostgreSQL | [2.16.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-pipeline-20261221.json) | 40 | 40 |
 | RabbitMQ | [2.15.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-update-20261220.json) | 44 | 44 |
 | RocksDB | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-events-20261220.json) | 70 | 68 |
 | FreeType | [2.19.0](../dev/release-materials/provenance/extlib-api-parity-freetype-pfr-20261219.json) | 45 | 45 |
@@ -641,6 +641,14 @@ Linux 对原生桥测试启用 ASan、泄漏检测和 UBSan。
 Windows 与 Linux 分别收录 236 和 235 个函数声明，包含内部辅助函数。
 直接声明的 17 个函数签名均通过编译检查。常量分别通过 55 和 54 项，Linux SDK 缺少 `MYSQL_TYPE_VECTOR`。
 仍需补齐多组结果逐组访问、流式读取、行定位、原生输出类型、批量回调、连接选项、非阻塞接口及其他声明和生命周期验证。
+
+## PostgreSQL 2.16.0 批量查询与同步错误
+
+[到货批次](../lib/bindings/postgresql/examples/order_batch.xl)向临时表登记两箱货并汇总数量。`runPipeline` 使用一个同步点，每条语句保留独立结果。提交时才发现的约束错误单独记录在 `syncError`。先检查 `batch.ok()` 再使用结果。
+
+[双端各 40 项验收](../dev/release-materials/provenance/extlib-api-parity-postgresql-pipeline-20261221.json)在本机隔离服务上检查两种阻塞模式、空值、二进制数据和 5 MiB 双向传输。验证中途出错时余下语句被跳过，延迟唯一约束失败后整批回滚。正常 SQL 错误后可复用连接。超时或意外进入 COPY 时关闭连接，超时不保证服务端未提交。
+
+本次验收还覆盖流式 COPY、订单通知与限时等待。这些用例在 2.16.0 的完整套件中运行，中间版本没有单独计入双平台验收。
 
 ## PostgreSQL 2.13.0 分批读取和提前结束
 
