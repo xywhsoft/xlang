@@ -1,8 +1,10 @@
 # xbot.web 浏览器自动化测试设计
 
-**开发中。** `xcdp` 是独立的协议客户端。浏览器自动化是 [xbot](xbot-redesign.md) 的一项能力，页面操作、断言、测试运行器和报告统一放入 `xbot.web`。下文描述目标设计和验收指标，当前可用接口见 [xcdp 源码包](../lib/bindings/xcdp/README.md)和 [xbot.web 源码包](../lib/bindings/xbot.web/README.md)。
+**本地源码候选 0.1.0。** `xcdp` 是独立的协议客户端。浏览器自动化是 [xbot](xbot-redesign.md) 的一项能力，页面操作、断言、测试运行器和报告统一放入 `xbot.web`。下文描述目标设计和验收指标，当前可用接口见 [xcdp 源码包](../lib/bindings/xcdp/README.md) 和 [xbot.web 源码包](../lib/bindings/xbot.web/README.md)。
 
 已接通本机端点发现、协议命令与事件、独立上下文、导航、脚本执行、截图、输入、定位、断言、接口响应观察、网络模拟、弹窗和跨进程框架。应用可将页面交给 `xbot.UseWeb(page)` 获得 `AutomationDevice`。内置运行器支持按名称筛选、独立上下文、钩子、进程并行、重试、分片、JSON、JUnit、HTML 报告和失败截图。协议层由连接调用者驱动分发，暂不支持多个线程同时驱动同一连接。源码候选与本机发布目录独立维护。
+
+调试支持可选的步骤快照、结构化 DOM 摘要、控制台与网络摘要、截图遮罩、视觉差异图和单文档操作录制。购物车工程接入 IDE 测试任务。当前发布目录与本地源码独立，请用源码搜索路径或本地归档复验。文中后续目标是长期路线，实际范围以包说明和末尾的验证记录为准。
 
 ## 1. 先验收一个会重绘的购物车
 
@@ -48,7 +50,7 @@ end
 
 新增两个源码包。依赖方向为 `xbot.web → xcdp`。只用协议时导入 `xcdp`，写浏览器脚本或测试时只需导入 `xbot.web`。无需常驻 Node.js 服务或浏览器扩展。
 
-| 拟议源码目录 | 导入名 | 责任 |
+| 源码目录 | 导入名 | 责任 |
 |---|---|---|
 | `lib/bindings/xcdp/` | `xcdp` | 端点发现、WebSocket、命令与事件、会话和错误。可独立调用协议 |
 | `lib/bindings/xbot.web/` | `xbot.web` | 浏览器启动、上下文、页面、定位、输入、网络、断言、用例注册、资源管理、调度、报告和退出状态 |
@@ -98,7 +100,7 @@ end
 ## 3. 从启动到关闭
 
 1. **启动测试浏览器**　`Browser.launch(options)` 用独立参数启动指定的测试浏览器。默认只监听回环地址，每个进程分配独立临时 `--user-data-dir`，使用 `--remote-debugging-port=0`。有界等待该目录的 `DevToolsActivePort` 写完，同时观察进程退出并排空输出。超时返回启动阶段与裁剪后的诊断。依据见 [Chrome 的调试目录要求](https://developer.chrome.com/blog/remote-debugging-port)和 [Chromium 的启动实现](https://github.com/chromium/chromium/blob/main/chrome/test/chromedriver/chrome_launcher.cc)。
-2. **连接已有实例**　`Browser.connect(endpoint)` 只连接显式指定的专用测试实例。首版接受本机 HTTP 端点或浏览器级 WebSocket 地址。HTTP 路径通过 `/json/version` 获取 `webSocketDebuggerUrl`，校验返回地址仍属于该实例。页面级连接缺少浏览器范围的管理能力，直接提示换用浏览器端点。参见 [Edge 协议端点示例](https://learn.microsoft.com/en-us/microsoft-edge/devtools/protocol/)。
+2. **连接已有实例**　`Browser.connect(port)` 和 `Browser.connectEndpoint(endpoint)` 只连接显式指定的专用测试实例。首版接受本机 HTTP 端点或浏览器级 WebSocket 地址。HTTP 路径通过 `/json/version` 获取 `webSocketDebuggerUrl`，校验返回地址仍属于该实例。页面级连接缺少浏览器范围的管理能力，直接提示换用浏览器端点。参见 [Edge 协议端点示例](https://learn.microsoft.com/en-us/microsoft-edge/devtools/protocol/)。
 3. **检查浏览器能力**　建立一条浏览器级 WebSocket，调用 [Browser.getVersion](https://chromedevtools.github.io/devtools-protocol/tot/Browser/#method-getVersion)。记录实际浏览器和协议版本，以所需方法与参数的真实结果判断能力。必需能力缺失则提前失败，可选项返回 `UnsupportedFeature`。保留未知事件的兼容空间。
 4. **创建独立环境**　`browser.newContext()` 使用 `Target.createBrowserContext`，优先开启 `disposeOnDetach`。`context.newPage()` 在该上下文创建空目标并附加会话。完成事件订阅、启用必要域和初始化脚本后才允许导航。显式创建和自动附加按目标去重，避免重复初始化。参见 [Target 协议定义](https://github.com/ChromeDevTools/devtools-protocol/blob/master/pdl/domains/Target.pdl)。
 5. **按所有权关闭资源**　停止接收新操作，取消等待、处理暂停请求，保存有界诊断，释放页面与自己创建的上下文，再关闭连接。`launch` 负责退出自己启动的进程，并在确认退出后清理自己的目录。`connect` 仅释放本次创建的资源并断开，保留外部浏览器和已有页面。重复关闭安全，清理失败附在原始错误之后。
@@ -119,7 +121,7 @@ end
 |---|---|---|
 | `browser.newContext()`、`context.newPage()` | `Target.createBrowserContext`、`Target.createTarget`、`Target.attachedToTarget` | 返回初始化完成的对象，页面归属于创建它的上下文 |
 | `page.goto(url)` | `Page.navigate`、`Page.lifecycleEvent`、`Network.responseReceived` | 主文档响应。没有新文档响应时允许返回空值 |
-| `page.evaluate(fn, arg)` | `Runtime.callFunctionOn` | 默认在页面主环境运行，等待 Promise，返回可序列化值。脚本异常保留调用位置 |
+| `page.evaluate(expression)`、`page.evaluateFunction(fn, arg)` | `Runtime.evaluate`、`Runtime.callFunctionOn` | 在页面主环境运行，等待 Promise，返回可序列化值。函数参数与脚本分开发送 |
 | `locator.click()` | `Page.createIsolatedWorld`、`Runtime.callFunctionOn`、`Input.dispatchMouseEvent` | 隔离环境负责定位与检查，输入事件由浏览器派发 |
 | `page.screenshot()` | `Page.captureScreenshot` | 默认返回 PNG 字节，落盘由调用方或报告组件负责 |
 | `page.watchResponse(method, path)` | `Network.requestWillBeSent`、`Network.responseReceived`、`Network.loadingFinished` | 返回可取消的等待对象，关联同一请求的不同阶段 |
@@ -211,7 +213,7 @@ xl run main.xlp -- --config webtest.json --grep cart
 
 - **隔离用例状态**　浏览器上下文隔离客户端数据。数据库、队列等服务端状态需用 fixture 按执行 ID 初始化和回收。并行版按筛选和分片后的用例分配进程，每次尝试都有新的浏览器与上下文。首次失败后通过标为 `flaky`，保留每次尝试。写入型测试须有可重置夹具才开启整例重跑。参见 [Playwright fixtures](https://playwright.dev/docs/test-fixtures)、[并行执行](https://playwright.dev/docs/test-parallel)和[重试语义](https://playwright.dev/docs/test-retries)。
 - **统一计算截止时间**　按[项目时间合同](time-milliseconds.md)使用 `time.monotonic()`。实际截止时间为用例截止与本次操作截止的较小值，查询、等待、输入共享同一期限。用例超时触发协作取消，清理另给有限预算。首版进程内执行无法强制中断任意死循环，CI 应另设外层超时。
-- **定义报告事件**　事件记录版本、运行 ID、尝试 ID、有序序号、相对时间、步骤、结果和附件引用。报告插件只接收脱敏快照，不持有活页面。内置控制台和 JSON。后续 IDE 面板、JUnit 和 HTML 共用事件。报告写入失败须明确显示，并保留原始用例错误。
+- **定义报告事件**　事件记录版本、运行 ID、尝试 ID、有序序号、相对时间、步骤、结果和附件引用。内置控制台、JSON、JUnit 和静态 HTML 报告。后续扩展的报告插件只接收脱敏快照，不持有活页面。报告写入失败须明确显示，并保留原始用例错误。
 - **保留失败现场**　默认输出 `<run>/<case>/<attempt>/` 下的 `result.json`、`steps.jsonl` 和可用时的 `failure.png`。路径使用受控 ID。用例记录最后 URL 路径、定位链、等待原因、候选摘要及控制台和网络摘要。丢失截图或截断日志都要标注原因。默认省略请求体、认证头、Cookie、查询值和输入值。截图可关闭或配置遮罩，遮罩失败时跳过截图。
 - **扩展追踪能力**　按步骤关联前后 DOM 快照、输入点、截图、请求和异常，提供本地只读时间线。先完成可定位失败的事件记录，再开发查看器。借鉴 [Playwright Trace Viewer](https://playwright.dev/docs/trace-viewer) 和[录制工具](https://playwright.dev/docs/codegen)。录制器生成可编辑的角色、标签和 test id 查询，用例作者补充业务断言。
 
@@ -251,16 +253,38 @@ FAIL cart.add-one  5000 ms  ActionTimeout
 |---|---|
 | `python tools/check_xcdp.py` | 协议模拟服务、真实浏览器、页面标题与 PNG |
 | `python tools/check_xbot_web.py --ocr` | 浏览器、定位、网络、统一设备和本机模型 OCR |
+| `python tools/check_xbot_web.py --case crash` | 命令尚未得到响应时结束测试进程组，检查命令失败、订阅释放和拒绝后续点击 |
 | `python tools/check_xbot_web.py --case network --repeat 100` | 无重试，按序号确定遮挡时间，逐次核对 DOM、响应体与服务端 POST 次数 |
 | `python tools/check_xbot_web.py --case lifecycle --repeat 100` | 外部连接的初始标签、独立上下文存储和资源计数 |
 | `python tools/check_xbot_parity.py` | 同一 Chromium 实例下的 Playwright、JIT、AOT 三端对照。开发机的 Node 需能加载 `playwright` |
 | `python tools/check_xbot_runner.py --example` | 在本地测试站上运行购物车工程 |
 | `python tools/check_xbot_runner.py` | 运行器正反例、退出码、隔离与附件 |
 | `python tools/check_xbot_workers.py` | 并行、失败后重试、进程提前退出和多次尝试报告 |
+| `python tools/check_xbot_web.py --case controls` | 父定位器、过滤、重绘、表单控件、结构化页面脚本传参 |
+| `python tools/check_xbot_web.py --case visual` | 固定视口和 DPR 后的逐像素比较、容差、遮罩和尺寸不匹配 |
+| `python tools/check_xbot_trace.py` | 源位置、步骤、网络与控制台摘要、结构快照、差异附件与遮罩失效 |
+| `python tools/check_xbot_recorder.py` | 录制、生成源码、检查和在新浏览器回放 |
+| `python tools/check_xbot_ide.py` | 隔离设置的 IDE 原生项目测试任务、服务器计数与报告 |
+| `python tools/check_xbot_packages.py --out build/web-packages` | 生成本地归档，离线安装和锁定恢复，在独立工程运行统一设备示例 |
 | `python tools/check_xbot_linux.py --vm build/dap/linux --cache <外部缓存>` | Linux x64 交叉编译与无外网虚拟机中的真实无头浏览器 |
 | `python tools/check_xbot_redesign.py` | Windows 上现有设备和图像能力的离线回归，包含模拟 ADB |
 
 Windows 浏览器测试默认校验、直接运行、构建并运行独立程序。Linux 客户机运行交叉编译的 AOT 程序。
+
+### 0.1.0 源码候选的验证范围
+
+| 范围 | 实测与边界 |
+|---|---|
+| 协议 | 回环服务用真正的 WebSocket 分片拆开一个汉字，验证跨会话乱序、迟到响应、回调内发命令和超限断开。超长消息只发送长度头。外部连接只接受本机 IPv4 回环 |
+| 动作与隔离 | 每种运行模式各完成 100 次购物车写入，服务端各收到 100 次，没有用例重试。另各完成 100 次上下文创建与销毁，检查存储隔离、命令与订阅计数和外部标签。点击回执丢失时，离线对端只看到一次按下和一次释放 |
+| 失败诊断 | 独立浏览器被强制停止后，未完成的协议命令失败、活动订阅归零，页面拒绝后续点击。运行器另测用例中途关闭浏览器、截不到图、清理报错、超时和无匹配，核对报告及退出码 |
+| 业务与 CI | 真实跨站嵌套 iframe、父级遮挡、弹窗首个请求、网络模拟和异常处理。不同进程同时进入用例，首次失败后重试通过标记为 flaky。子进程退出码 17 且缺失报告时，协调器记录基础设施错误 |
+| 调试 | HTML 中展示测试作者登记的源位置、步骤、脱敏摘要和可选快照。可见 DOM 结构不包含输入值、原页面脚本或完整源码。固定视口下识别 200 个变化像素，另测视觉断言失败时的差异图和遮罩丢失。用带中文与引号的测试表单录制并重新编译回放。IDE 通过项目的测试任务运行单个购物车用例 |
+| 交付 | [本地归档记录](../dev/release-materials/provenance/xbot-web-local-packages-20261220.json)列出三个包、大小、SHA-256 和校验工具。清除验证进程的源码搜索路径后，在独立工程离线安装并锁定恢复，使用统一设备完成输入和截图。没有替换 SDK 内置包或发布到在线目录 |
+
+早期实测曾遇到未定位的运行时状态错误。加入阶段诊断后，Windows 的完整 100 轮写入复验和 Linux 探针均通过。Windows 上浏览器有时超过正常退出的宽限时间，工具仅回收自己启动的进程组。早期失败保留了少量临时目录，后续验收逐轮检查自建目录和资源计数。
+
+当前不覆盖全部 Playwright API。角色匹配实现常用名称规则，跨进程框架支持轴向缩放。录制限定在一个主文档，输入值由回放者提供。追踪文件采用包内格式。Firefox、WebKit、完整无障碍树、视频和 HAR 回放仍属于后续目标。
 
 ### 跨平台验证
 
