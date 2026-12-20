@@ -30,3 +30,16 @@ end
 ## 版本升级
 
 `version()` 读取 user_version。迁移数组中第一个脚本把版本 0 升到 1，后续按位置递增。发布后只在末尾追加脚本。调用 `migrate(steps)` 时先获得写锁，再读版本，依次执行缺少的脚本并更新版本号。整批位于同一个事务中，失败会撤销本次升级。再次执行相同的迁移数组会跳过已应用的版本。遇到比脚本列表更新的数据库时会报错。
+
+## 存档
+
+数据库预留 appdb_saves 表，迁移脚本请勿改名或删除该表。writeSave(key, bytes) 新增或覆盖一个存档。readSave(key) 返回可空的 bytes，缺失时返回 null，空数据返回零长度 bytes。deleteSave(key) 返回是否删除了记录。键是非空文本，允许中文和引号。数据通过绑定参数写入，支持二进制和内嵌零字节。一次读写需要将单个存档放入内存。
+
+存档和业务表可使用同一个事务。示例中两次更新会同时提交或回滚。
+
+```xl
+db.transaction(func(appdb.Database tx)
+    tx.writeSave("slot1", b"v1\0data")
+    tx.execute("UPDATE scores SET points = points + 10 WHERE id = 1")
+end)
+```

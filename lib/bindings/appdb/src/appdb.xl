@@ -38,6 +38,9 @@ export class Database
                 throw RuntimeError "WAL is unavailable on this filesystem"
             end
         end
+        if not self.db.execute("CREATE TABLE IF NOT EXISTS appdb_saves(slot TEXT PRIMARY KEY NOT NULL, payload BLOB NOT NULL) WITHOUT ROWID")
+            throw RuntimeError self.db.last_error()
+        end
         if __protect(self.handle) != 0 then throw RuntimeError "Cannot protect database" end
     end
 
@@ -142,6 +145,46 @@ export class Database
             return current
         finally
             self.endScope(success)
+        end
+    end
+
+    // Save keys are bound as data, including when the key contains quotes.
+    private func saveStatement(string sql, string key) as sqlite.Statement
+        self.check()
+        if key == "" then throw ValueError "Empty save key" end
+        auto stmt = self.db.prepare(sql)
+        if stmt.bind(1, key) != sqlite.SQLITE_OK then throw RuntimeError stmt.last_error() end
+        return stmt
+    end
+
+    func writeSave(string key, bytes payload)
+        auto stmt = self.saveStatement("INSERT INTO appdb_saves(slot,payload) VALUES(?,?) ON CONFLICT(slot) DO UPDATE SET payload=excluded.payload", key)
+        try
+            if stmt.bind(2, Buffer(payload)) != sqlite.SQLITE_OK or not stmt.done()
+                throw RuntimeError stmt.last_error()
+            end
+        finally
+            stmt.finalize()
+        end
+    end
+
+    func readSave(string key) as bytes?
+        auto stmt = self.saveStatement("SELECT payload FROM appdb_saves WHERE slot=?", key)
+        try
+            if not stmt.row_ready() then return null end
+            return stmt.column_blob(0).toBytes()
+        finally
+            stmt.finalize()
+        end
+    end
+
+    func deleteSave(string key) as bool
+        auto stmt = self.saveStatement("DELETE FROM appdb_saves WHERE slot=?", key)
+        try
+            if not stmt.done() then throw RuntimeError stmt.last_error() end
+            return self.db.changes() != 0
+        finally
+            stmt.finalize()
         end
     end
 

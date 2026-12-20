@@ -110,6 +110,29 @@ func checkInvalidNames()
     end
 end
 
+func checkSaves(appdb.Database db)
+    string key = "玩家 '1'"
+    assert db.readSave(key) == null
+    db.writeSave(key, b"")
+    assert (db.readSave(key) ?? b"missing") == b""
+    db.writeSave(key, b"a\0\xff")
+    bool failed = false
+    try
+        db.transaction(func(appdb.Database tx)
+            tx.writeSave(key, b"new")
+            tx.writeSave("other", b"temporary")
+            tx.execute("INSERT INTO settings VALUES(1,'duplicate',1)")
+        end)
+    catch e
+        failed = true
+    end
+    assert failed and (db.readSave(key) ?? b"") == b"a\0\xff"
+    assert db.readSave("other") == null
+    db.writeSave("other", b"test")
+    assert db.deleteSave("other") and not db.deleteSave("other")
+    println("APPDB_SAVES_OK")
+end
+
 func main(...) as int
     checkInvalidNames()
     string name = "存档 1-" + string(time.clock())
@@ -124,10 +147,12 @@ func main(...) as int
     checkMigrations(db)
     checkTransactions(db)
     checkLocks(db, name)
+    checkSaves(db)
     db.close()
     auto reopened = appdb.open(name)
     assert reopened.query("SELECT value FROM score")[0]["value"] == "中文"
     assert reopened.version() == 2
+    assert (reopened.readSave("玩家 '1'") ?? b"") == b"a\0\xff"
     reopened.close()
     assert file.delete(appdb.pathFor(name))
     assert dir.remove(path.dir(appdb.pathFor(name)))
