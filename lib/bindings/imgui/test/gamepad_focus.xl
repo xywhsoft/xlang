@@ -1,0 +1,41 @@
+import imgui
+
+func choose(bool swapped)
+    auto ui = imgui.Context()
+    try
+        ui.setNavigation(false, true, swapped)
+        ui.setGamepadConnected(true)
+        c_int accept = imgui.ImGuiKey_GamepadFaceDown
+        if swapped then accept = imgui.ImGuiKey_GamepadFaceRight end
+        int picks = 0
+        for frame in range(10)
+            if frame == 3 then ui.key(imgui.ImGuiKey_GamepadDpadDown, true) end
+            if frame == 4 then ui.key(imgui.ImGuiKey_GamepadDpadDown, false) end
+            if frame == 6 then ui.key(accept, true) end
+            if frame == 7 then ui.key(accept, false) end
+            ui.newFrame(460, 320)
+            ui.beginWindow("Dispatch")
+            if frame == 0 then imgui.ImGui_SetKeyboardFocusHere() end
+            bool previous = ui.button("Hold")
+            bool onFirst = imgui.ImGui_IsItemFocused()
+            bool selected = ui.button("Send")
+            bool onSecond = imgui.ImGui_IsItemFocused()
+            if selected then picks += 1 end
+            assert not previous
+            if frame == 2 then assert onFirst and not onSecond end
+            if frame >= 5 then assert not onFirst and onSecond end
+            assert selected == (frame == 6)
+            ui.endWindow()
+            ui.render()
+        end
+        assert picks == 1
+    finally
+        ui.close()
+    end
+end
+
+func main(...)
+    choose(false)
+    choose(true)
+    println("ImGui gamepad navigation ok")
+end

@@ -1,0 +1,62 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    auto other = imgui.Context()
+    auto io = ui.io()
+    io.ConfigFlags = io.ConfigFlags | imgui.ImGuiConfigFlags_NoMouseCursorChange
+    io.BackendFlags = io.BackendFlags | imgui.ImGuiBackendFlags_HasMouseCursors
+    ui.setNavigation(true, true, true)
+    assert io.ConfigNavSwapGamepadButtons
+    assert (io.ConfigFlags & imgui.ImGuiConfigFlags_NavEnableKeyboard) != 0
+    assert (io.ConfigFlags & imgui.ImGuiConfigFlags_NavEnableGamepad) != 0
+    assert not ui.gamepadConnected()
+    ui.setGamepadConnected(true)
+    ui.gamepadStick(false, -0.625, 0.25)
+    ui.gamepadStick(true, 1, -0.75, 0)
+    ui.gamepadAnalog(imgui.ImGuiKey_GamepadR2, 0.75)
+    ui.gamepadAnalog(imgui.ImGuiKey_GamepadL2, 0.0625)
+    ui.key(imgui.ImGuiKey_GamepadStart, true)
+    other.newFrame(320, 240)
+    assert not other.gamepadConnected() and other.gamepadValue(imgui.ImGuiKey_GamepadR2) == 0
+    ui.newFrame(400, 300)
+    assert ui.gamepadValue(imgui.ImGuiKey_GamepadLStickLeft) == 0.5
+    assert ui.gamepadValue(imgui.ImGuiKey_GamepadLStickRight) == 0
+    assert ui.gamepadValue(imgui.ImGuiKey_GamepadLStickDown) == 0
+    assert ui.gamepadValue(imgui.ImGuiKey_GamepadRStickRight) == 1
+    assert ui.gamepadValue(imgui.ImGuiKey_GamepadRStickUp) == 0.75
+    assert ui.gamepadValue(imgui.ImGuiKey_GamepadR2) == 0.75
+    assert ui.gamepadValue(imgui.ImGuiKey_GamepadL2) == 0.0625
+    assert not imgui.ImGui_IsKeyDown(imgui.ImGuiKey_GamepadL2)
+    assert imgui.ImGui_IsKeyPressed(imgui.ImGuiKey_GamepadStart)
+    assert imgui.ImGui_IsKeyDown(imgui.ImGuiKey_GamepadR2)
+    other.render()
+    assert ui.gamepadValue(imgui.ImGuiKey_GamepadStart) == 1
+    ui.render()
+    ui.gamepadStick(false, 1, -1)
+    ui.gamepadAnalog(imgui.ImGuiKey_GamepadR2, 0)
+    ui.newFrame(400, 300)
+    assert ui.gamepadValue(imgui.ImGuiKey_GamepadLStickLeft) == 0
+    assert ui.gamepadValue(imgui.ImGuiKey_GamepadLStickRight) == 1
+    assert ui.gamepadValue(imgui.ImGuiKey_GamepadLStickUp) == 1
+    assert imgui.ImGui_IsKeyReleased(imgui.ImGuiKey_GamepadR2)
+    ui.render()
+    ui.setGamepadConnected(false)
+    ui.setNavigation(false, false)
+    assert not io.ConfigNavSwapGamepadButtons
+    assert io.ConfigFlags == imgui.ImGuiConfigFlags_NoMouseCursorChange
+    assert (io.BackendFlags & imgui.ImGuiBackendFlags_HasMouseCursors) != 0
+    ui.newFrame(400, 300)
+    assert not ui.gamepadConnected()
+    assert ui.gamepadValue(imgui.ImGuiKey_GamepadLStickUp) == 0
+    assert not imgui.ImGui_IsKeyDown(imgui.ImGuiKey_GamepadStart)
+    ui.render()
+    ui.setGamepadConnected(true)
+    ui.gamepadAnalog(imgui.ImGuiKey_GamepadL2, 1)
+    ui.newFrame(400, 300)
+    assert ui.gamepadValue(imgui.ImGuiKey_GamepadL2) == 1
+    ui.render()
+    ui.close()
+    other.close()
+    println("ImGui gamepad axes ok")
+end

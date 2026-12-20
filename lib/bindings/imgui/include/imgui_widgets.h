@@ -5,6 +5,30 @@
 #include <stdlib.h>
 #include <limits.h>
 
+/* Configure only the navigation bits. An installed platform backend
+ * owns device discovery and updates HasGamepad from its own frame hook. */
+static inline void xl_imgui_navigation(bool keyboard, bool gamepad, bool swap) {
+    ImGuiIO *io = ImGui_GetIO();
+    io->ConfigFlags &= ~(ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_NavEnableGamepad);
+    if (keyboard) io->ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+    if (gamepad) io->ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
+    io->ConfigNavSwapGamepadButtons = swap;
+}
+
+static inline bool xl_imgui_gamepad_connection(bool connected) {
+    ImGuiIO *io = ImGui_GetIO();
+    if (io->BackendPlatformUserData) return false;
+    if (connected) io->BackendFlags |= ImGuiBackendFlags_HasGamepad;
+    else io->BackendFlags &= ~ImGuiBackendFlags_HasGamepad;
+    return true;
+}
+
+/* The key data array is indexed relative to the first named key. */
+static inline float xl_imgui_gamepad_value(int key) {
+    if (key < ImGuiKey_GamepadStart || key > ImGuiKey_GamepadRStickDown) return 0.0f;
+    return ImGui_GetIO()->KeysData[key - ImGuiKey_NamedKey_BEGIN].AnalogValue;
+}
+
 /* SetDragDropPayload copies the bytes. Its return flag means a target
  * accepted the type, not whether BeginDragDropSource opened a scope. */
 static inline bool xl_imgui_drag(const char *tag, const char *data, size_t length, const char *preview) {

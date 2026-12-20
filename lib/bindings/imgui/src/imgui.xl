@@ -12,6 +12,9 @@ extern "xl_imgui_lists" @no_raise func _lists(point draw) as c_int
 extern "xl_imgui_vertices" @no_raise func _vertices(point draw) as c_int
 extern "xl_imgui_indices" @no_raise func _indices(point draw) as c_int
 
+extern "xl_imgui_navigation" @header("imgui_widgets.h") @no_raise func _navigation(bool keyboard, bool gamepad, bool swap)
+extern "xl_imgui_gamepad_connection" @header("imgui_widgets.h") @no_raise func _connectGamepad(bool connected) as bool
+extern "xl_imgui_gamepad_value" @header("imgui_widgets.h") @no_raise func _gamepadValue(c_int key) as c_float
 extern "xl_imgui_checkbox" @header("imgui_widgets.h") @no_raise func _checkbox(string label, bool value) as bool
 extern "xl_imgui_slider_int" @header("imgui_widgets.h") @no_raise func _sliderInt(string label, c_int value, c_int low, c_int high) as c_int
 extern "xl_imgui_slider_float" @header("imgui_widgets.h") @no_raise func _sliderFloat(string label, c_float value, c_float low, c_float high) as c_float
@@ -325,6 +328,77 @@ export class Context
             throw ValueError "Expected an ImGui keyboard, gamepad or modifier key"
         end
         ImGuiIO_AddKeyEvent(self.io(), code, down)
+    end
+
+    func setNavigation(bool keyboard, bool gamepad, bool swapButtons=false)
+        self.makeCurrent()
+        if self.active then throw RuntimeError "Set navigation before the next ImGui frame" end
+        _navigation(keyboard, gamepad, swapButtons)
+    end
+
+    func gamepadConnected() as bool
+        return (self.io().BackendFlags & ImGuiBackendFlags_HasGamepad) != 0
+    end
+
+    // For a host-provided input stream. GLFW discovers devices by itself.
+    func setGamepadConnected(bool connected)
+        self.makeCurrent()
+        if self.active then throw RuntimeError "Change gamepad state between frames" end
+        if not _connectGamepad(connected) then throw RuntimeError "ImGui platform backend owns the gamepad" end
+    end
+
+    private func gamepadInput() as ImGuiIO
+        auto io = self.io()
+        if self.active then throw RuntimeError "Submit gamepad input before the next frame" end
+        if io.BackendPlatformUserData != null then throw RuntimeError "ImGui platform backend owns the gamepad" end
+        if (io.BackendFlags & ImGuiBackendFlags_HasGamepad) == 0 then throw RuntimeError "No gamepad connected" end
+        return io
+    end
+
+    func gamepadAnalog(c_int key, float value)
+        if not math.isFinite(value) then throw ValueError "Expected a finite gamepad magnitude" end
+        if key < ImGuiKey_GamepadStart or key > ImGuiKey_GamepadRStickDown then
+            throw ValueError "Expected an ImGui gamepad key"
+        end
+        if value < 0 or value > 1 then throw ValueError "Expected a gamepad magnitude in [0, 1]" end
+        c_float magnitude = c_float(value)
+        ImGuiIO_AddKeyAnalogEvent(self.gamepadInput(), key, magnitude > c_float(0.10), magnitude)
+    end
+
+    // Split a signed axis into separate directions. Rescale past the dead zone.
+    private func stickAxis(ImGuiIO io, c_int negative, c_int positive, float value, float deadZone)
+        c_float low = 0
+        c_float high = 0
+        if value < -deadZone then low = c_float((-value - deadZone) / (1.0 - deadZone)) end
+        if value > deadZone then high = c_float((value - deadZone) / (1.0 - deadZone)) end
+        ImGuiIO_AddKeyAnalogEvent(io, negative, low > c_float(0.10), low)
+        ImGuiIO_AddKeyAnalogEvent(io, positive, high > c_float(0.10), high)
+    end
+
+    func gamepadStick(bool right, float x, float y, float deadZone=0.25)
+        if not math.isFinite(x) or not math.isFinite(y) or not math.isFinite(deadZone) then
+            throw ValueError "Expected finite gamepad axes and dead zone"
+        end
+        if x < -1 or x > 1 or y < -1 or y > 1 or deadZone < 0 or deadZone >= 1 then
+            throw ValueError "Invalid gamepad axis or dead zone"
+        end
+        auto io = self.gamepadInput()
+        if right then
+            self.stickAxis(io, ImGuiKey_GamepadRStickLeft, ImGuiKey_GamepadRStickRight, x, deadZone)
+            self.stickAxis(io, ImGuiKey_GamepadRStickUp, ImGuiKey_GamepadRStickDown, y, deadZone)
+        else
+            self.stickAxis(io, ImGuiKey_GamepadLStickLeft, ImGuiKey_GamepadLStickRight, x, deadZone)
+            self.stickAxis(io, ImGuiKey_GamepadLStickUp, ImGuiKey_GamepadLStickDown, y, deadZone)
+        end
+    end
+
+    func gamepadValue(c_int key) as c_float
+        self.makeCurrent()
+        if not self.active then throw RuntimeError "Read gamepad state during an ImGui frame" end
+        if key < ImGuiKey_GamepadStart or key > ImGuiKey_GamepadRStickDown then
+            throw ValueError "Expected an ImGui gamepad key"
+        end
+        return _gamepadValue(key)
     end
 
     func focus(bool focused)

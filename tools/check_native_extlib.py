@@ -285,6 +285,11 @@ def main():
                           'test/choice_input.xl': 'ImGui choice input ok',
                           'test/choice_lifetime.xl': 'ImGui choice recovery ok',
                           'examples/product_picker.xl': 'Lighting-10042'})
+        if 'test/gamepad.xl' in metadata['coverage']['tests']:
+            cases.update({'test/gamepad.xl': 'ImGui gamepad axes ok',
+                          'test/gamepad_errors.xl': 'ImGui gamepad guards ok',
+                          'test/gamepad_focus.xl': 'ImGui gamepad navigation ok',
+                          'examples/controller_monitor.xl': 'Steering 50%, throttle 75%'})
         if 'test/drag_input.xl' in metadata['coverage']['tests']:
             cases.update({'test/drag_input.xl': 'ImGui drop delivery ok',
                           'test/drag_lifetime.xl': 'ImGui drop recovery ok'})

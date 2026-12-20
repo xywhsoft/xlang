@@ -322,7 +322,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.20.0', 'libusb': '2.19.0', 'pdf': '2.13.0', 'rabbitmq': '2.17.0',
                         'sciter': '2.23.0', 'webview': '2.9.0', 'mysql': '2.10.0', 'glad': '2.1.1',
-                        'imgui': '2.9.0', 'mongodb': '2.16.0', 'jieba': '2.9.0'}
+                        'imgui': '2.10.0', 'mongodb': '2.16.0', 'jieba': '2.9.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.6.0' if len(glad_extensions) == 619 else
                                     '2.4.1' if glad_extensions else '2.3.1')
@@ -403,7 +403,9 @@ def main():
                                               'test/constraints.xl', 'test/constraint_lifetime.xl',
                                               'examples/preview_size.xl', 'test/choices.xl', 'test/choice_input.xl',
                                               'test/choice_lifetime.xl', 'examples/product_picker.xl',
-                                              'test/drag_input.xl', 'test/drag_lifetime.xl'))
+                                              'test/drag_input.xl', 'test/drag_lifetime.xl',
+                                              'test/gamepad.xl', 'test/gamepad_errors.xl', 'test/gamepad_focus.xl',
+                                              'examples/controller_monitor.xl'))
         if args.imgui_desktop:
             manifest['coverage']['tests'].extend(('examples/desktop.xl', 'test/desktop.xl',
                                                   'examples/replenishment.xl', 'examples/palette.xl',

@@ -140,6 +140,15 @@ or destroy functions to manage an object owned by `Context`.
 An exception propagates after the native call returns. Closing or reentering
 the same managed context from a sampler raises `RuntimeError`.
 
+## 手柄输入与导航
+
+[控制器读数](examples/controller_monitor.xl)把一帧录制值送入 ImGuiIO。左摇杆向右偏转 0.625，扣除 0.25 的死区后得到 50% 的转向量，右扳机为 75%。范例无需接入设备。`test/gamepad_focus.xl` 用方向键移动焦点，分别用默认按钮和交换后的按钮确认发货，检查每次操作恰好触发一次。
+
+- `setNavigation(keyboard, gamepad, swapButtons=false)` 在帧外设置键盘和手柄导航，保留其他配置位。`swapButtons` 对调确认与取消键。
+- GLFW 桌面后端负责发现设备并在 `desktopFrame()` 中更新手柄状态。可在帧中读取 `gamepadConnected()` 和 `gamepadValue(key)`。手动管理连接或注入模拟量会抛出 `RuntimeError`。
+- 自有输入后端可在帧外调用 `setGamepadConnected(true)`，然后在 `newFrame` 前提交当前状态。`gamepadAnalog(key, value)` 接受 0 到 1 之间的强度，与 GLFW 相同，超过 0.10 记为按下。`gamepadStick(right, x, y, deadZone=0.25)` 的第一个参数选择右或左摇杆。每轴范围为 −1 到 1，向右、向下为正。每轴独立去除死区并把剩余行程映射到 0 到 1。
+- 断开时调用 `setGamepadConnected(false)`。ImGui 在下一帧清空手柄按键和模拟量。读取的是当前帧处理后的值，不能用事件刚入队时的数值推断控件响应。同帧多次按下和释放可能由 ImGui 分帧处理。
+
 ## 窗口尺寸约束
 
 `beginConstrainedWindow(name, minimum, maximum, resize, width=280, height=160)` 与

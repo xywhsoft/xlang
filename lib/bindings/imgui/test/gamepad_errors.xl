@@ -1,0 +1,69 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    int rejected = 0
+    try
+        ui.gamepadAnalog(imgui.ImGuiKey_GamepadL2, 1)
+    catch RuntimeError error
+        rejected += 1
+    end
+    ui.setGamepadConnected(true)
+    try
+        ui.gamepadStick(false, 1, -1.5)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        ui.gamepadStick(true, 1, 0, 1)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        ui.gamepadAnalog(imgui.ImGuiKey_A, 1)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        ui.gamepadAnalog(imgui.ImGuiKey_GamepadR2, -0.1)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        ui.gamepadValue(imgui.ImGuiKey_GamepadR2)
+    catch RuntimeError error
+        rejected += 1
+    end
+    ui.newFrame(320, 240)
+    assert ui.gamepadValue(imgui.ImGuiKey_GamepadLStickRight) == 0
+    assert ui.gamepadValue(imgui.ImGuiKey_GamepadRStickRight) == 0
+    try
+        ui.gamepadValue(imgui.ImGuiKey_MouseLeft)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        ui.setGamepadConnected(false)
+    catch RuntimeError error
+        rejected += 1
+    end
+    try
+        ui.gamepadStick(false, 0.5, 0.5)
+    catch RuntimeError error
+        rejected += 1
+    end
+    try
+        ui.setNavigation(true, true)
+    catch RuntimeError error
+        rejected += 1
+    end
+    ui.cancelFrame()
+    ui.close()
+    try
+        ui.gamepadConnected()
+    catch RuntimeError error
+        rejected += 1
+    end
+    assert rejected == 11
+    println("ImGui gamepad guards ok")
+end

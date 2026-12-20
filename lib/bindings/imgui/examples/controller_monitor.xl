@@ -1,0 +1,26 @@
+import imgui
+
+// Feed a recorded controller sample through ImGuiIO and display the result.
+// The dead zone suppresses stick drift near the neutral position.
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.setNavigation(true, true)
+        ui.setGamepadConnected(true)
+        ui.gamepadStick(false, 0.625, -0.125)
+        ui.gamepadAnalog(imgui.ImGuiKey_GamepadR2, 0.75)
+        ui.newFrame(420, 300)
+        int steering = int(ui.gamepadValue(imgui.ImGuiKey_GamepadLStickRight) * 100)
+        int throttle = int(ui.gamepadValue(imgui.ImGuiKey_GamepadR2) * 100)
+        string reading = "Steering " + string(steering) + "%, throttle " + string(throttle) + "%"
+        if ui.beginWindow("Controller") then
+            ui.text(reading)
+            ui.text("Left stick dead zone 25%")
+        end
+        ui.endWindow()
+        ui.render()
+        println(reading)
+    finally
+        ui.close()
+    end
+end

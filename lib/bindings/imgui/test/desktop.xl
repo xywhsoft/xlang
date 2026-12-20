@@ -19,6 +19,20 @@ func main(...)
     end)
     assert refused
     ui.openDesktop(320, 240, "Readback", false)
+    ui.setNavigation(true, true)
+    int manual = 0
+    try
+        ui.setGamepadConnected(true)
+    catch RuntimeError error
+        manual += 1
+    end
+    try
+        ui.gamepadAnalog(imgui.ImGuiKey_GamepadR2, 0.5)
+    catch RuntimeError error
+        manual += 1
+    end
+    assert manual == 2
+    ui.setNavigation(false, false)
     auto result = ui.withLocalClipboard("preview", func()
         assert (imgui.ImGui_GetClipboardText() ?? "") == "preview"
         imgui.ImGui_SetClipboardText("complete")
