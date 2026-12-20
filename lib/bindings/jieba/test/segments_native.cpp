@@ -225,6 +225,12 @@ int main(int argc, char **argv)
     auto *dict = xl_jieba_dict_open(argv[1], "", 1);
     auto *model = xl_jieba_model_open(argv[2]);
     assert(dict && model);
+    // A valid prefix must not mask binary suffixes, even in a model file.
+    cppjieba::EmitProbMap entries;
+    auto &live = **model;
+    assert(!live.LoadEmitProb(std::string("a:-1\0x", 6), entries) && entries.empty());
+    assert(!xl_jieba_model_load_emissions(model, 0, "a:0,b:4.5x"));
+    assert(xl_jieba_model_emission(model, 0, 'a', -3) == -3);
     auto shares = share_failures(dict, model);
     auto *hmm = xl_jieba_hmm_share(model);
     auto *query = xl_jieba_query_share(dict, model);

@@ -1,0 +1,37 @@
+import jieba
+
+func main(...)
+    string fixtures = env.get("XLANG_JIEBA_FIXTURES") ?? ""
+    string sample = fixtures + "/sample.hmm"
+    auto model = jieba.HMMModel(sample)
+    auto live = jieba.HMMSegment(model)
+    model.setStartProbability(jieba.HMM_SINGLE, 0)
+    model.setTransitionProbability(jieba.HMM_BEGIN, jieba.HMM_END, -11)
+    assert live.cut("甲乙").length == 2
+    int rejected = 0
+    array<string> badFiles = ["bad-start.hmm", "bad-transition.hmm", "bad-emission.hmm"]
+    for name in badFiles
+        string path = fixtures + "/" + name
+        try
+            auto invalid = jieba.HMMModel(path)
+            invalid.close()
+        catch RuntimeError err
+            rejected += 1
+        end
+        try
+            model.loadModel(path)
+        catch RuntimeError err
+            rejected += 1
+        end
+        assert model.startProbability(jieba.HMM_SINGLE) == 0
+        assert model.transitionProbability(jieba.HMM_BEGIN, jieba.HMM_END) == -11
+        assert model.emissionProbability(jieba.HMM_SINGLE, 30002, -1) == 0
+        assert live.cut("甲乙").length == 2
+    end
+    assert rejected == 6
+    model.loadModel(sample)
+    model.close()
+    assert live.cut("甲乙").length == 1
+    live.close()
+    println("Jieba weight rollback ok")
+end

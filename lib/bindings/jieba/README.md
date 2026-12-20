@@ -45,6 +45,25 @@ Set `XLANG_JIEBA_DICT` to the staged resource directory to run
 uses `XLANG_JIEBA_USER_DICT_FIXTURE` to load `test/extra-user-dict.utf8`
 after constructing the dictionary.
 
+## Check a model update
+
+With `XLANG_JIEBA_DICT` pointing to the package resources, run
+[the weight update example](examples/weight_update.xl). It rejects a damaged
+row for 冷 and 链, checks that the old weights are intact and retries with
+valid decimal values. The update affects the in-memory model only.
+
+The prepared 5.6.7 SDK reads initial, transition and emission weights as
+finite decimal numbers with an optional sign and exponent. It accepts
+scientific notation such as `-3.14e+100` regardless of the process locale.
+A nonnumeric field, trailing data, an out-of-range exponent, NaN or infinity
+now fails parsing. This deliberately tightens upstream's `atof` behavior
+for bad model data. Direct numeric setters retain their original behavior.
+
+Opening or reloading an invalid model raises `RuntimeError`. A malformed
+emission row makes `loadEmissions` return `false`. Both update paths keep
+existing shared segmenters on the old data when parsing fails. On success
+the supplied entries replace matching keys and other entries survive.
+
 ## Stream dictionary and model files
 
 Run `examples/dictionary_review.xl` with `XLANG_JIEBA_DICT` set to the package

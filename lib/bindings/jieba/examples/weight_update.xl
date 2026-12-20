@@ -1,0 +1,21 @@
+import jieba
+
+// Validate a proposed update on a private copy before using the new weights.
+func main(...)
+    string directory = env.get("XLANG_JIEBA_DICT") ?? ""
+    auto model = jieba.HMMModel(directory + "/hmm_model.utf8")
+    try
+        int state = jieba.HMM_BEGIN
+        int cold = 20919
+        auto before = model.emissionProbability(state, cold, -100)
+        if model.loadEmissions(state, "冷:-0.7,链:-1x") then throw RuntimeError "Expected a rejected row" end
+        assert model.emissionProbability(state, cold, -100) == before
+        if not model.loadEmissions(state, "冷:-7e-1,链:-1.25") then
+            throw RuntimeError "Unable to update cold chain weights"
+        end
+        assert model.emissionProbability(state, cold, -100) == -0.7
+        println("Cold chain weights updated")
+    finally
+        model.close()
+    end
+end

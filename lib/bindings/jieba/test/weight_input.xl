@@ -1,0 +1,21 @@
+import jieba
+
+func main(...)
+    string fixtures = env.get("XLANG_JIEBA_FIXTURES") ?? ""
+    auto model = jieba.HMMModel(fixtures + "/sample.hmm")
+    int state = jieba.HMM_SINGLE
+    array<string> malformed = ["oops", "-3x", "1e", "1e5000", "-1e-5000", "nan", "+inf", "-infinity", "0x1p2", "+-1", "+", "--2", "."]
+    for value in malformed
+        assert not model.loadEmissions(state, "甲:-15,乙:" + value)
+        assert model.emissionProbability(state, 30002, -1) == 0
+        assert model.emissionProbability(state, 20057, -1) == 0
+    end
+    assert model.loadEmissions(state, "甲: +.125e+1 ,乙:-2E-1,😀:-3.14e+100")
+    assert model.emissionProbability(state, 30002, 0) == 1.25
+    assert model.emissionProbability(state, 20057, 0) == -0.2
+    assert model.emissionProbability(state, 128512, 0) < -1e100
+    assert model.loadEmissions(state, "甲:-0,甲:2.")
+    assert model.emissionProbability(state, 30002, 0) == 2
+    model.close()
+    println("Jieba numeric weights ok")
+end

@@ -66,6 +66,7 @@ OFFLINE = {
         'highlights': '长江大桥 / 南京市 / 长江',
         'index_text': 'Jieba indexing ok',
         'search_trace': JIEBA_SEARCH_TRACE,
+        'weight_update': 'Cold chain weights updated',
         'segments': 'Jieba shared segments example ok',
         'taxonomy': '鲜苹果\nApple\n台式机',
     },

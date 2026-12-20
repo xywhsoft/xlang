@@ -514,6 +514,10 @@ def main():
             cases.update({'examples/highlights.xl': '长江大桥 / 南京市 / 长江',
                           'test/rune_bytes.xl': 'Jieba counted byte decoding ok',
                           'test/word_ranges.xl': 'Jieba range conversion ok'})
+        if 'test/weight_input.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/weight_update.xl': 'Cold chain weights updated',
+                          'test/weight_input.xl': 'Jieba numeric weights ok',
+                          'test/weight_reload.xl': 'Jieba weight rollback ok'})
         if 'test/diagnostics.xl' in metadata['coverage']['tests']:
             cases.update({'examples/search_trace.xl': JIEBA_SEARCH_TRACE,
                           'test/diagnostics.xl': 'Jieba diagnostic records ok'})
@@ -1013,6 +1017,9 @@ def main():
             test_fixtures.extend(package / 'test' / name for name in
                                  ('sample.hmm', 'broken.hmm', 'empty.utf8', 'segments_native.cpp',
                                   'allocation_failure.hpp'))
+        if 'test/weight_reload.xl' in cases:
+            test_fixtures.extend(package / 'test' / name for name in
+                                 ('bad-start.hmm', 'bad-transition.hmm', 'bad-emission.hmm'))
     if args.name == 'mysql' and 'test/procedures.xl' in cases:
         test_fixtures.append(package / 'test/procedures.sql')
     if args.name == 'postgresql' and 'test/credentials.xl' in cases:

@@ -246,7 +246,6 @@ def main():
     pkg = root / 'jieba'
     sdk = args.headers.resolve(strict=True)
     limonp = args.limonp.resolve(strict=True)
-    sdk_hash = headers(sdk / 'cppjieba', 'd9f16e329219bb3fe40d9a507975dd3f255e54d7cf102ece8eb566397d080831')
     dep_hash = headers(limonp / 'limonp', '1645fdb94108032c740c5865a9ecdaa42f062d23a599b813877d0489fd6fe6e4')
     manifest = pkg / 'xlang.package.json'
     meta = json.loads(manifest.read_bytes())
@@ -275,6 +274,11 @@ def main():
     if exports != names | legacy:
         raise ValueError(f'Jieba bridge exports differ: {sorted(exports ^ (names | legacy))}')
     cases = ['examples/cut.xl', *meta['coverage']['tests']]
+    # Older candidates used the SDK before strict HMM number parsing.
+    sdk_digest = ('211029d9c697a6a101b56c5aac9516cad91c4808b3f2c7f0ce2cf5179df49ef6'
+                  if 'test/weight_input.xl' in cases else
+                  'd9f16e329219bb3fe40d9a507975dd3f255e54d7cf102ece8eb566397d080831')
+    sdk_hash = headers(sdk / 'cppjieba', sdk_digest)
     if len(cases) != len(set(cases)):
         raise ValueError('Duplicate test path')
     imports = {}

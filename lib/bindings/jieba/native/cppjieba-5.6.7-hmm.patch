@@ -1,0 +1,31 @@
+--- a/include/cppjieba/HMMModel.hpp
++++ b/include/cppjieba/HMMModel.hpp
+@@ -3,0 +4,2 @@
++#include <charconv>
++#include <cmath>
+@@ -47 +49 @@
+-      startProb[j] = atof(tmp[j].c_str());
++      XCHECK(ReadWeight(tmp[j], startProb[j]));
+@@ -56 +58 @@
+-        transProb[i][j] = atof(tmp[j].c_str());
++        XCHECK(ReadWeight(tmp[j], transProb[i][j]));
+@@ -114 +116,3 @@
+-      mp[unicode[0]] = atof(tmp2[1].c_str());
++      double weight;
++      if (!ReadWeight(tmp2[1], weight)) return false;
++      mp[unicode[0]] = weight;
+@@ -126,0 +131,14 @@
++ private:
++  // Parse the entire field independently of the host's decimal separator.
++  static bool ReadWeight(const string& field, double& value) {
++    const auto first = field.find_first_not_of(" \t\n\r\f\v");
++    if (first == string::npos) return false;
++    const char* begin = field.data() + first;
++    const char* end = field.data() + field.find_last_not_of(" \t\n\r\f\v") + 1;
++    if (*begin == '+') {
++      ++begin;
++      if (begin == end || *begin == '-') return false;
++    }
++    const auto result = std::from_chars(begin, end, value);
++    return result.ec == std::errc{} && result.ptr == end && std::isfinite(value);
++  }

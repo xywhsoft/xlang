@@ -159,7 +159,8 @@ def main():
                 hashlib.sha256(webview_header.read_bytes().replace(b'\r\n', b'\n')).hexdigest() not in accepted):
             parser.error('Supply the pinned webview 0.12.0 header and one webview runtime library')
     if args.name == 'jieba':
-        expected = {'DictTrie.hpp': '37fa694f676b338e5516ce571a40536574b5763dc15113790498604d5b2e4eb9',
+        expected = {'HMMModel.hpp': '4b27468dc83fe45b6701125175a1b6a433656f0792017bcd447d6c5534dadb44',
+                    'DictTrie.hpp': '37fa694f676b338e5516ce571a40536574b5763dc15113790498604d5b2e4eb9',
                     'KeywordExtractor.hpp': '8927cbba844a9b6152cc3978d1d73d849b10748773f6dfd13295333dc40ec8b5',
                     'Trie.hpp': '7c7a81dbb9c52541da797977cc23f655c9625699c9997213d8040430c67625e0',
                     'TextRankExtractor.hpp': '4dda1a69ecc9435d9812f30d47a3516a7994cfe814b9e9718790151d8dd7e242'}
@@ -322,7 +323,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.20.0', 'libusb': '2.19.0', 'pdf': '2.14.0', 'rabbitmq': '2.17.0',
                         'sciter': '2.24.0', 'webview': '2.10.0', 'mysql': '2.12.0', 'glad': '2.1.2',
-                        'imgui': '2.11.0', 'mongodb': '2.18.0', 'jieba': '2.9.0'}
+                        'imgui': '2.11.0', 'mongodb': '2.18.0', 'jieba': '2.10.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.7.0' if len(glad_extensions) == 619 else
                                     '2.4.2' if glad_extensions else '2.3.2')
@@ -354,7 +355,9 @@ def main():
                                               'examples/dictionary_review.xl', 'test/input.xl',
                                               'test/input_errors.xl', 'examples/highlights.xl',
                                               'test/rune_bytes.xl', 'test/word_ranges.xl',
-                                              'examples/search_trace.xl', 'test/diagnostics.xl'))
+                                              'examples/search_trace.xl', 'test/diagnostics.xl',
+                                              'examples/weight_update.xl', 'test/weight_input.xl',
+                                              'test/weight_reload.xl'))
     if args.name == 'mongodb':
         bson_spec = f'native/libbson2{mongo_suffix}'
         manifest['links'].append(bson_spec)

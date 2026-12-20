@@ -18,6 +18,7 @@ PATCHES = {
     'cppjieba-5.6.7-textrank.patch': ('TextRankExtractor.hpp',),
     'cppjieba-5.6.7-trie.patch': ('Trie.hpp', 'DictTrie.hpp'),
     'cppjieba-5.6.7-keywords.patch': ('KeywordExtractor.hpp',),
+    'cppjieba-5.6.7-hmm.patch': ('HMMModel.hpp',),
     'cppjieba-5.6.7-crlf.patch': ('DictTrie.hpp', 'KeywordExtractor.hpp', 'TextRankExtractor.hpp'),
 }
 
