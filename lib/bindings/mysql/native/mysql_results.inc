@@ -27,6 +27,40 @@ static void read_text_result(MysqlQuery *q, MYSQL *client)
     q->warnings = mysql_warning_count(client);
 }
 
+/* The same cursor reserves the session from send until all replies are
+ * consumed. Allocate it before sending so allocation failure leaves no debt. */
+API void *xl_mysql_send_query(void *handle, const char *sql, size_t length)
+{
+    MysqlConnection *connection = handle;
+    if (!connection || !connection->connected || connection->active || !sql) return NULL;
+    MysqlQuery *q = calloc(1, sizeof(*q));
+    if (!q) return NULL;
+    q->session = connection;
+    q->pending_read = 1;
+    connection->active = q;
+    if (length > ULONG_MAX) {
+        copy_error(q, 1, "22001", "MySQL query exceeds Connector/C length range");
+    } else if (mysql_send_query(connection->client, sql, (unsigned long)length)) {
+        text_error(q, connection->client);
+    }
+    return q;
+}
+
+/* A consumed request is now a regular cursor, including a failed first
+ * result. A failed send never has a server response to read. */
+API int xl_mysql_read_query_result(void *handle, int buffered)
+{
+    MysqlQuery *q = handle;
+    if (!q || !q->pending_read || !q->session || q->session->active != q) return 0;
+    MYSQL *client = q->session->client;
+    q->pending_read = 0;
+    q->buffered = buffered != 0;
+    if (!q->error_code && mysql_read_query_result(client)) text_error(q, client);
+    if (q->error_code) q->exhausted = 1;
+    else read_text_result(q, client);
+    return 1;
+}
+
 API void *xl_mysql_rows(void *handle, const char *sql, size_t length, int buffered)
 {
     MysqlConnection *connection = handle;
@@ -157,7 +191,7 @@ static void release_rows(MysqlQuery *q)
 API int xl_mysql_advance(void *handle)
 {
     MysqlQuery *q = handle;
-    if (q->error_code) return -1;
+    if (q->pending_read || q->error_code) return -1;
     if (q->exhausted) return 0;
     release_rows(q);
     q->affected = q->insert_id = q->warnings = 0;
@@ -201,6 +235,7 @@ static void finish_text(MysqlQuery *q)
 {
     MysqlConnection *connection = q->session;
     MYSQL *client = connection->client;
+    if (q->pending_read) xl_mysql_read_query_result(q, 0);
     release_rows(q);
     while (!q->exhausted && mysql_more_results(client)) {
         int rc = mysql_next_result(client);

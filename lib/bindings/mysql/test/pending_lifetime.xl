@@ -1,0 +1,55 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func abandon(mysql.Connection db)
+    auto pending = db.sendQuery("SELECT 1 UNION ALL SELECT 2")
+    assert pending.sent()
+end
+
+func detached() as mysql.PendingQuery
+    auto db = connectDb()
+    return db.sendQuery("SELECT 25")
+end
+
+func main(...)
+    auto kept = detached()
+    auto value = kept.readResult()
+    assert value.ok() and (value.cell(0, 0) ?? b"") == b"25"
+    auto db = connectDb()
+    try
+        abandon(db)
+        assert db.ping()
+        auto statement = db.prepare("SELECT 19")
+        auto unused = db.sendQuery("SELECT 1 UNION ALL SELECT 2")
+        statement.close()
+        bool blocked = false
+        try
+            db.query("SELECT 3")
+        catch RuntimeError err
+            blocked = true
+        end
+        assert blocked
+        unused.close()
+        unused.close()
+        assert db.ping()
+        auto pending = db.sendQuery("SELECT 42")
+        db.close()
+        assert not pending.isOpen()
+        bool stale = false
+        try
+            pending.readRows()
+        catch RuntimeError err
+            stale = true
+        end
+        assert stale
+        pending.close()
+        println("MySQL pending lifetime ok")
+    finally
+        db.close()
+    end
+end

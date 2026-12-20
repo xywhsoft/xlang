@@ -235,7 +235,7 @@ class _Session
 
     func checked() as point
         if self.handle == null then throw RuntimeError "MySQL connection is closed" end
-        if _busy(self.handle) != 0 then throw RuntimeError "Close the active MySQL rows first" end
+        if _busy(self.handle) != 0 then throw RuntimeError "Read or close the pending MySQL query or rows first" end
         return self.handle
     end
 
@@ -423,6 +423,10 @@ export class Connection
 
     func prepare(string sql) as Statement
         return Statement(self.session, sql)
+    end
+
+    func sendQuery(string sql) as PendingQuery
+        return PendingQuery(self.session, sql)
     end
 
     func query(string sql) as Result

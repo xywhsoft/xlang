@@ -1,0 +1,48 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func checkSets(array<mysql.Result> results)
+    assert results.length == 3
+    assert results[0].ok() and results[0].columnNames[0] == "v1"
+    assert (results[0].cell(0, 0) ?? string.bytes("")) == string.bytes("41")
+    assert results[1].ok() and results[1].columnNames[0] == "v2"
+    assert (results[1].cell(0, 0) ?? string.bytes("")) == string.bytes("42")
+    assert results[2].ok() and results[2].fields.length == 0
+end
+
+func checkLate(array<mysql.Result> results)
+    assert results.length == 2 and results[0].ok()
+    assert (results[0].cell(0, 0) ?? string.bytes("")) == string.bytes("42")
+    assert results[1].errorCode == 1644 and results[1].sqlState == "45000"
+    assert results[1].errorMessage == "xl mysql late error" and results[1].rowCount == 0
+end
+
+func main(...)
+    auto db = connectDb()
+    try
+        string call = "CALL xl_mysql_fixture.two_sets(41)"
+        string fail = "CALL xl_mysql_fixture.late_error()"
+        checkSets(db.sendQuery(call).readAll())
+        checkLate(db.sendQuery(fail).readAll())
+        auto rows = db.sendQuery(call).readRows()
+        assert rows.read() != null and rows.nextResult()
+        auto second = rows.read()
+        if second == null then throw RuntimeError "Missing second set" end
+        assert (second.values[0] ?? b"") == b"42" and rows.finish().ok()
+        auto report = db.sendQuery(fail).finish()
+        assert report.errorCode == 1644 and report.sqlState == "45000"
+        auto first = db.sendQuery(fail).readResult()
+        assert first.errorCode == 1644 and first.rowCount == 0
+        db.sendQuery(call).close()
+        assert db.ping()
+        checkSets(db.queryAll(call))
+        println("MySQL pending result groups ok")
+    finally
+        db.close()
+    end
+end

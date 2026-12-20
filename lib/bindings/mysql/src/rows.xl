@@ -24,17 +24,107 @@ export class Row
     array<bytes?> values = []
 end
 
+extern "xl_mysql_send_query" @header("mysql_binding_abi.h") @no_raise @c_span(1,"const char*","size_t") func _sendQuery(point session, string sql) as point
+extern "xl_mysql_read_query_result" @header("mysql_binding_abi.h") @no_raise func _readQueryResult(point request, c_int buffered) as c_int
+
+// One outstanding response per connection. Closing early drains the reply.
+export class PendingQuery
+    private point handle
+    private _Session? owner
+
+    create(_Session session, string sql)
+        _text(sql)
+        self.owner = session
+        self.handle = _sendQuery(session.checked(), sql)
+        if self.handle == null then throw RuntimeError "Unable to allocate MySQL pending query" end
+    end
+
+    destroy()
+        _dispose(self.handle)
+    end
+
+    func close()
+        point request = self.handle
+        self.handle = null
+        _dispose(request)
+        self.owner = null
+    end
+
+    func isOpen() as bool
+        return self.handle != null and _rowsOpen(self.handle) != 0
+    end
+
+    private func checked() as point
+        if not self.isOpen() then throw RuntimeError "MySQL pending query is closed" end
+        return self.handle
+    end
+
+    func sent() as bool
+        return _code(self.checked()) == 0
+    end
+
+    private func receive() as point
+        point request = self.checked()
+        if _readQueryResult(request, 0) == 0 then throw RuntimeError "MySQL response already consumed" end
+        self.handle = null
+        return request
+    end
+
+    func readResult() as Result
+        try
+            return _snapshot(self.receive())
+        finally
+            self.close()
+        end
+    end
+
+    func readAll() as array<Result>
+        try
+            return _snapshotAll(self.receive())
+        finally
+            self.close()
+        end
+    end
+
+    func readRows(bool buffered=false) as Rows
+        auto session = self.owner
+        if session == null then throw RuntimeError "MySQL pending query is closed" end
+        auto result = Rows(session, "", buffered, null, self.checked())
+        self.handle = null
+        self.owner = null
+        return result
+    end
+
+    // Return diagnostics for the entire response without retaining the rows.
+    func finish() as Result
+        point request = self.checked()
+        try
+            _finish(request)
+            Result result = Result()
+            _status(request, result)
+            return result
+        finally
+            self.close()
+        end
+    end
+end
+
 // Keep the connection alive without retaining any native row or field pointer.
 export class Rows
     private point handle
     private _Session? owner
     private bool buffered
 
-    create(_Session session, string sql, bool buffered, point statement = null)
+    create(_Session session, string sql, bool buffered, point statement = null, point pending = null)
         _text(sql)
         self.owner = session
         self.buffered = buffered or statement != null
-        if statement != null then
+        if pending != null then
+            if _readQueryResult(pending, c_int(int(buffered))) == 0 then
+                throw RuntimeError "MySQL response already consumed"
+            end
+            self.handle = pending
+        elseif statement != null then
             self.handle = _statementRows(session.checked(), statement)
         else
             self.handle = _openRows(session.checked(), sql, c_int(int(buffered)))

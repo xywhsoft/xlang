@@ -1,0 +1,63 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func main(...)
+    auto db = connectDb()
+    try
+        auto request = db.sendQuery("SELECT X'410042' AS payload, NULL AS blank")
+        assert request.isOpen() and request.sent()
+        bool blocked = false
+        try
+            db.sendQuery("SELECT 0")
+        catch RuntimeError err
+            blocked = true
+        end
+        assert blocked
+        auto result = request.readResult()
+        assert result.ok() and result.rowCount == 1 and result.columnNames[0] == "payload"
+        assert (result.cell(0, 0) ?? b"") == b"A\0B" and result.cell(0, 1) == null
+        assert not request.isOpen()
+        bool twice = false
+        try
+            request.readAll()
+        catch RuntimeError err
+            twice = true
+        end
+        assert twice
+        request.close()
+
+        auto update = db.sendQuery("SET @xl_pending = 42")
+        assert update.readResult().ok()
+        for buffered in [false, true]
+            auto part = db.sendQuery("SELECT @xl_pending AS n UNION ALL SELECT 43")
+            auto rows = part.readRows(buffered)
+            assert not part.isOpen() and rows.ok() and rows.columnCount() == 1
+            if buffered then
+                assert rows.rowCount() == 2
+                rows.seek(1)
+            end
+            auto row = rows.read()
+            if row == null then throw RuntimeError "Missing reply" end
+            if buffered then
+                assert (row.values[0] ?? b"") == b"43"
+            else
+                assert (row.values[0] ?? b"") == b"42"
+            end
+            assert rows.finish().ok() and db.ping()
+        end
+
+        auto bad = db.sendQuery("SELECT FROM")
+        assert bad.sent()
+        auto failure = bad.readResult()
+        assert not failure.ok() and failure.errorCode == 1064 and failure.sqlState == "42000"
+        assert db.ping()
+        println("MySQL split query ok")
+    finally
+        db.close()
+    end
+end

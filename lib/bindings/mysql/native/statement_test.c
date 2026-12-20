@@ -526,6 +526,35 @@ static void check_hex_string(void)
     assert(live == before);
 }
 
+static void test_split_query(void *db)
+{
+    const char select_rows[] = "SELECT 1 UNION ALL SELECT 2";
+    size_t retained = live;
+    fail_after = 1;
+    assert(!xl_mysql_send_query(db, select_rows, sizeof(select_rows) - 1));
+    assert(!fail_after && !xl_mysql_busy(db) && live == retained);
+    for (int buffered = 0; buffered <= 1; ++buffered) {
+        void *pending = xl_mysql_send_query(db, select_rows, sizeof(select_rows) - 1);
+        assert(pending && !xl_mysql_code(pending) && xl_mysql_busy(db));
+        assert(!xl_mysql_send_query(db, select_rows, sizeof(select_rows) - 1));
+        assert(xl_mysql_advance(pending) == -1);
+        assert(xl_mysql_read_query_result(pending, buffered));
+        assert(!xl_mysql_read_query_result(pending, buffered));
+        assert(xl_mysql_next(pending));
+        fail_after = 1;
+        assert(!xl_mysql_copy(pending, 0) && !fail_after);
+        xl_mysql_dispose(pending);
+        assert(!xl_mysql_busy(db) && live == retained);
+        assert(!mysql_ping(xl_mysql_client(db)));
+    }
+    void *unread = xl_mysql_send_query(db, select_rows, sizeof(select_rows) - 1);
+    assert(unread && !xl_mysql_code(unread));
+    xl_mysql_dispose(unread);
+    assert(!xl_mysql_busy(db) && live == retained);
+    assert(!mysql_ping(xl_mysql_client(db)));
+    puts("MySQL split query allocation recovery ok");
+}
+
 static void test_direct(void *db)
 {
     size_t before = live;
@@ -577,6 +606,7 @@ int main(int argc, char **argv)
     assert(argc == 1 || bulk_only);
     test_reset_and_statistics(db);
     test_direct(db);
+    test_split_query(db);
     if (!bulk_only) test_catalog(db);
     test_bulk(db, bulk_only);
     test_async_batch(bulk_only);

@@ -1,0 +1,29 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func quantity(mysql.PendingQuery request) as int
+    auto result = request.readResult()
+    if not result.ok() then throw RuntimeError result.errorMessage end
+    return int.parse(encoding.decodeUtf8(result.cell(0, 0) ?? b"0"))
+end
+
+func main(...)
+    // Each warehouse uses its own connection. The example reads only inline data.
+    auto north = connectDb()
+    auto south = connectDb()
+    try
+        auto incoming = north.sendQuery("SELECT SUM(units) FROM (SELECT 7 AS units UNION ALL SELECT 12) AS north")
+        auto outgoing = south.sendQuery("SELECT SUM(units) FROM (SELECT 15 AS units UNION ALL SELECT 8) AS south")
+        auto southCount = quantity(outgoing)
+        auto northCount = quantity(incoming)
+        println("North", northCount, "South", southCount, "total", northCount + southCount)
+    finally
+        north.close()
+        south.close()
+    end
+end

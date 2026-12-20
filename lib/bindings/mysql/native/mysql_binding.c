@@ -42,6 +42,7 @@ typedef struct {
 struct MysqlQuery {
     MysqlConnection *session;
     int buffered;
+    int pending_read;
     MYSQL_ROW_OFFSET bookmark;
     int marked;
     int exhausted;
