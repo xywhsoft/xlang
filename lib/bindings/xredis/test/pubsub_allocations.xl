@@ -62,10 +62,10 @@ func outputs(redis.Reply frame, bool message) as int
     throw RuntimeError "no successful output budget"
 end
 
-func inputs(array<bytes> names, Buffer wire) as int
-    auto op = redis.XREDIS_PUBSUB_CMD_PING
+func inputs(array<bytes> names, Buffer wire, bytes expected) as int
+    auto op = redis.XREDIS_PUBSUB_CMD_SUBSCRIBE
     for budget in range(32)
-        assert redis.Command.write(wire, [b"ECHO", b"abc"]) == c_size(23)
+        wire[0] = 33
         auto saved = wire.toBytes()
         bool caught = false
         bool injected = false
@@ -81,12 +81,12 @@ func inputs(array<bytes> names, Buffer wire) as int
         end
         assert caught == injected
         if not caught then
-            assert wire.toBytes() == b"*2\r\n$4\r\nPING\r\n$3\r\na\x00b\r\n"
+            assert wire.toBytes() == expected
             return budget
         end
         assert wire.toBytes() == saved
         names[0] = b"a\x00b"
-        assert redis.PubSub.commandWrite(wire, op, names) == c_size(23)
+        assert redis.PubSub.commandWrite(wire, op, names) == c_size(expected.length)
     end
     throw RuntimeError "no successful input budget"
 end
@@ -100,13 +100,20 @@ func main(...) as int
     array<bytes> names = [b"a\x00b"]
     auto wire = Buffer(23)
     assert wire.resize(23)
-    auto a = inputs(names, wire)
+    auto ping = redis.XREDIS_PUBSUB_CMD_PING
+    assert redis.PubSub.commandSize(ping, names) == c_size(23)
+    assert redis.PubSub.commandWrite(wire, ping, names) == c_size(23)
+    assert wire.toBytes() == b"*2\r\n$4\r\nPING\r\n$3\r\na\x00b\r\n"
+    array<bytes> many = [b"a\x00b", b"b", b"c", b"d", b"e", b"f", b"g", b"h", b"i"]
+    bytes expected = b"*10\r\n$9\r\nSUBSCRIBE\r\n$3\r\na\x00b\r\n$1\r\nb\r\n$1\r\nc\r\n$1\r\nd\r\n$1\r\ne\r\n$1\r\nf\r\n$1\r\ng\r\n$1\r\nh\r\n$1\r\ni\r\n"
+    assert wire.resize(expected.length)
+    auto a = inputs(many, wire, expected)
     auto b = outputs(push, true)
     auto c = outputs(echo, false)
     assert a >= 2 and b >= 3 and c >= 1
     auto start = heapSnapshot()
     for run in range(8)
-        assert inputs(names, wire) == a
+        assert inputs(many, wire, expected) == a
         assert outputs(push, true) == b
         assert outputs(echo, false) == c
     end

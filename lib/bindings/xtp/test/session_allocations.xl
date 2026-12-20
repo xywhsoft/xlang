@@ -158,8 +158,8 @@ func parameterFailures(bool table)
     options.LaneID = 1
     bytes name = b""
     bytes body = b"hi"
-    array<bytes> keys = [b"tag", b"note"]
-    array<bytes> values = [b"ok", b""]
+    array<bytes> keys = [b"tag", b"note", b"a", b"b", b"c", b"d", b"e", b"f", b"g"]
+    array<bytes> values = [b"ok", b"", b"", b"", b"", b"", b"", b"", b""]
     bool queued = false
     bool bridgeFailure = false
     for i in range(16)
@@ -234,7 +234,7 @@ func parameterFailures(bool table)
     auto rc, reply, result = session.output()
     if rc != t.XTP_OK or result == null then throw RuntimeError "missing reply after retry" end
     auto decoded, frame = t.Codec.decode(cfg.Reader.Codec, result)
-    assert decoded == t.XTP_OK and frame.ParamCount == 2
+    assert decoded == t.XTP_OK and frame.ParamCount == 9
     assert session.advance(reply.Ticket, c_size(result.length), uint64(3)) == t.XTP_OK
     assert session.close(uint64(4)) == t.XTP_CLOSED
     session.release()

@@ -1,0 +1,1252 @@
+{
+  "status": "candidate",
+  "evidenceRoot": "C:/Users/Administrator/AppData/Local/xlang-dev-materials/xrt25/ssh19/array20",
+  "sourceSha256": {
+    "src/cgen/xl6_ir_cgen_foreign_array.c": "8085c0342498e29db3f77c9758832988171f972f35ca597d80df14a40353126a",
+    "test/cases/foreign_array_slices.c": "553181ef4d5900cef0d643d99f959ba711155e393e6ab02b06466296adbc98e8",
+    "test/cases/foreign_array_slices.h": "cbceacf7b8cd1999bc319d12432ee1eaabd80fe8fb58e9326cbc72f01c1acee5",
+    "test/cases/foreign_array_slices.xl": "b6e0774c18e67e5f93acbbaf40a574abf0145282ce7afbc41f139f6c9f45240a",
+    "lib/bindings/xhttp/test/headers_allocation_failures.xl": "fb84a72c511724b3228abc490f74448909b991090e9e7234e5d33301f0477fda",
+    "lib/bindings/xredis/test/command_allocations.xl": "62e09d47937c8e8171ef6216980355580ad55469dcff146907b786a4fa6666a2",
+    "lib/bindings/xredis/test/pubsub_allocations.xl": "1eb4f639b8373e32ab2445f8198d54d2833d3c90069991d7a5ff25633dfd3148",
+    "lib/bindings/xtp/test/allocations.xl": "34e23807ca186f6f40ded55471248d65ae328305acaad92a122304773811794d",
+    "lib/bindings/xtp/test/batch_allocations.xl": "13ccd01702402001e2f18f3d850efa5bfebf984e243b0d42a8c113ed1295f12f",
+    "lib/bindings/xtp/test/session_allocations.xl": "c08c14d5c0398bca2e783def44f205567bbc45fbd3765b7d11ad3a8d15755c99",
+    "lib/bindings/xssh/test/wire_allocations.xl": "36cdb5bf52dfefe1d6bd8122ac2435c7661e1259b656da219487547d16549c15"
+  },
+  "windows": {
+    "optimizedBuild": {
+      "objectCount": 1536,
+      "inputs": 8704,
+      "freezeSha256": "8fdb8da51f016a7f3f7266c8cc2e07f6588485f05a4937b58f63fe0b0b564507",
+      "products": {
+        "xl.def": {
+          "bytes": 248056,
+          "sha256": "6674b3da278ef1d0626e5e4fb400d6dd3bb3e0f7364f1f5e8458b956cd07b2a9"
+        },
+        "xl.dll": {
+          "bytes": 17939456,
+          "sha256": "417d110a6f91593ae1b8633c7e460b944682a7017a80ee7e56b3ad4b93515963"
+        },
+        "xl.exe": {
+          "bytes": 201728,
+          "sha256": "e4ccf8b6e8613ca3a244d0081d2898dad5879594f44454100ce2e6ad20ab4545"
+        },
+        "xlc.def": {
+          "bytes": 249223,
+          "sha256": "3ad360a4df305a63a17e0a1f85a86c665314894d0d8b828e05e7ec24ed11fe44"
+        },
+        "xlc.dll": {
+          "bytes": 26515456,
+          "sha256": "47f39d637c07030ccfdb0d5b6e0a4f87a8483b49c029c9f1a4b475f1abb67bcc"
+        }
+      },
+      "prebuiltInputs": "Fresh GCC O2 compile and link of both DLLs and CLI using validated private VFS resources and SDK, bootstrap, XRT object and resource files. No release installation.",
+      "foreign_array_slices": {
+        "checks": 34,
+        "expectedRejections": 17,
+        "countsFor1000": {
+          "language": {
+            "alloc": 1000,
+            "free": 1000,
+            "realloc": 0,
+            "rowBytes": 32
+          },
+          "native": {
+            "alloc": 0,
+            "free": 0,
+            "realloc": 0,
+            "rowBytes": 32
+          }
+        }
+      },
+      "foreign_descriptor_arrays": {
+        "checks": 45,
+        "expectedRejections": 24,
+        "countsFor1000": {
+          "language": {
+            "alloc": 2000,
+            "free": 2000,
+            "realloc": 0,
+            "rowBytes": 24
+          },
+          "native": {
+            "alloc": 0,
+            "free": 0,
+            "realloc": 0,
+            "rowBytes": 24
+          }
+        }
+      },
+      "bench": {
+        "static": {
+          "priority": {
+            "c": {
+              "medianWarmNsRange": [
+                296.415,
+                307.645
+              ],
+              "heapFor128": {
+                "allocations": [
+                  0
+                ],
+                "reallocations": [
+                  0
+                ],
+                "frees": [
+                  0
+                ]
+              }
+            },
+            "xlang": {
+              "medianWarmNsRange": [
+                392.775,
+                472.185
+              ],
+              "heapFor128": {
+                "allocations": [
+                  0
+                ],
+                "reallocations": [
+                  0
+                ],
+                "frees": [
+                  0
+                ]
+              }
+            }
+          },
+          "dictionary_open": {
+            "c": {
+              "medianWarmNsRange": [
+                361.94,
+                437.36
+              ],
+              "heapFor128": {
+                "allocations": [
+                  0
+                ],
+                "reallocations": [
+                  0
+                ],
+                "frees": [
+                  0
+                ]
+              }
+            },
+            "xlang": {
+              "medianWarmNsRange": [
+                5445.46,
+                15748.04
+              ],
+              "heapFor128": {
+                "allocations": [
+                  384
+                ],
+                "reallocations": [
+                  0
+                ],
+                "frees": [
+                  384
+                ]
+              }
+            }
+          },
+          "dictionary_reuse": {
+            "c": {
+              "medianWarmNsRange": [
+                378.875,
+                387.02
+              ],
+              "heapFor128": {
+                "allocations": [
+                  0
+                ],
+                "reallocations": [
+                  0
+                ],
+                "frees": [
+                  0
+                ]
+              }
+            },
+            "xlang": {
+              "medianWarmNsRange": [
+                1003.18,
+                2318.27
+              ],
+              "heapFor128": {
+                "allocations": [
+                  0
+                ],
+                "reallocations": [
+                  0
+                ],
+                "frees": [
+                  0
+                ]
+              }
+            }
+          },
+          "dictionary_write": {
+            "c": {
+              "medianWarmNsRange": [
+                244.895,
+                279.115
+              ],
+              "heapFor128": {
+                "allocations": [
+                  0
+                ],
+                "reallocations": [
+                  0
+                ],
+                "frees": [
+                  0
+                ]
+              }
+            },
+            "xlang": {
+              "medianWarmNsRange": [
+                1132.775,
+                2346.465
+              ],
+              "heapFor128": {
+                "allocations": [
+                  0
+                ],
+                "reallocations": [
+                  0
+                ],
+                "frees": [
+                  0
+                ]
+              }
+            }
+          },
+          "alias_array": {
+            "c": {
+              "medianWarmNsRange": [
+                508.595,
+                1400.83
+              ],
+              "heapFor128": {
+                "allocations": [
+                  0
+                ],
+                "reallocations": [
+                  0
+                ],
+                "frees": [
+                  0
+                ]
+              }
+            },
+            "xlang": {
+              "medianWarmNsRange": [
+                1516.33,
+                4819.125
+              ],
+              "heapFor128": {
+                "allocations": [
+                  0
+                ],
+                "reallocations": [
+                  0
+                ],
+                "frees": [
+                  0
+                ]
+              }
+            }
+          }
+        },
+        "dynamic": {
+          "priority": {
+            "c": {
+              "medianWarmNsRange": [
+                285.215,
+                315.085
+              ],
+              "heapFor128": {
+                "allocations": [
+                  0
+                ],
+                "reallocations": [
+                  0
+                ],
+                "frees": [
+                  0
+                ]
+              }
+            },
+            "xlang": {
+              "medianWarmNsRange": [
+                382.865,
+                461.68
+              ],
+              "heapFor128": {
+                "allocations": [
+                  0
+                ],
+                "reallocations": [
+                  0
+                ],
+                "frees": [
+                  0
+                ]
+              }
+            }
+          },
+          "dictionary_open": {
+            "c": {
+              "medianWarmNsRange": [
+                364.62,
+                399.16
+              ],
+              "heapFor128": {
+                "allocations": [
+                  0
+                ],
+                "reallocations": [
+                  0
+                ],
+                "frees": [
+                  0
+                ]
+              }
+            },
+            "xlang": {
+              "medianWarmNsRange": [
+                4014.98,
+                12931.5
+              ],
+              "heapFor128": {
+                "allocations": [
+                  384
+                ],
+                "reallocations": [
+                  0
+                ],
+                "frees": [
+                  384
+                ]
+              }
+            }
+          },
+          "dictionary_reuse": {
+            "c": {
+              "medianWarmNsRange": [
+                368.795,
+                404.965
+              ],
+              "heapFor128": {
+                "allocations": [
+                  0
+                ],
+                "reallocations": [
+                  0
+                ],
+                "frees": [
+                  0
+                ]
+              }
+            },
+            "xlang": {
+              "medianWarmNsRange": [
+                976.865,
+                2041.26
+              ],
+              "heapFor128": {
+                "allocations": [
+                  0
+                ],
+                "reallocations": [
+                  0
+                ],
+                "frees": [
+                  0
+                ]
+              }
+            }
+          },
+          "dictionary_write": {
+            "c": {
+              "medianWarmNsRange": [
+                266.98,
+                291.76
+              ],
+              "heapFor128": {
+                "allocations": [
+                  0
+                ],
+                "reallocations": [
+                  0
+                ],
+                "frees": [
+                  0
+                ]
+              }
+            },
+            "xlang": {
+              "medianWarmNsRange": [
+                1131.645,
+                2563.89
+              ],
+              "heapFor128": {
+                "allocations": [
+                  0
+                ],
+                "reallocations": [
+                  0
+                ],
+                "frees": [
+                  0
+                ]
+              }
+            }
+          },
+          "alias_array": {
+            "c": {
+              "medianWarmNsRange": [
+                503.435,
+                1241.925
+              ],
+              "heapFor128": {
+                "allocations": [
+                  0
+                ],
+                "reallocations": [
+                  0
+                ],
+                "frees": [
+                  0
+                ]
+              }
+            },
+            "xlang": {
+              "medianWarmNsRange": [
+                1415.085,
+                3947.875
+              ],
+              "heapFor128": {
+                "allocations": [
+                  0
+                ],
+                "reallocations": [
+                  0
+                ],
+                "frees": [
+                  0
+                ]
+              }
+            }
+          }
+        }
+      },
+      "revision": "68c06d543ba4a255ca9e7e2e27d712ed1070fc2b"
+    },
+    "jitAllocationChecks": 35,
+    "beforeOptimizationUpdatedFixtures": 7,
+    "integrationCompiler": {
+      "xl.exe": "e4ccf8b6e8613ca3a244d0081d2898dad5879594f44454100ce2e6ad20ab4545",
+      "xl.dll": "7f82e50576b652a8520757c70d7d4c3fdc471d8c5eec61c71761f4abf11c2d07",
+      "xlc.dll": "3cd51a08d83bfd20cb7f63aabdaf0234e6194f3fb80a7fdad53462062a95c8fd"
+    },
+    "additionalCompilerChecks": 19,
+    "bench": {
+      "static": {
+        "priority": {
+          "c": {
+            "medianWarmNsRange": [
+              312.505,
+              589.26
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              432.04,
+              660.27
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "dictionary_open": {
+          "c": {
+            "medianWarmNsRange": [
+              374.92,
+              399.56
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              5863.34,
+              18899.56
+            ],
+            "heapFor128": {
+              "allocations": [
+                384
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                384
+              ]
+            }
+          }
+        },
+        "dictionary_reuse": {
+          "c": {
+            "medianWarmNsRange": [
+              368.305,
+              395.505
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              1400.72,
+              3190.195
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "dictionary_write": {
+          "c": {
+            "medianWarmNsRange": [
+              258.57,
+              299.01
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              1949.065,
+              3646.37
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "alias_array": {
+          "c": {
+            "medianWarmNsRange": [
+              547.92,
+              1784.315
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              2710.15,
+              5698.73
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        }
+      },
+      "dynamic": {
+        "priority": {
+          "c": {
+            "medianWarmNsRange": [
+              304.38,
+              328.095
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              455.695,
+              633.665
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "dictionary_open": {
+          "c": {
+            "medianWarmNsRange": [
+              386.68,
+              397.6
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              5196.1,
+              17863.22
+            ],
+            "heapFor128": {
+              "allocations": [
+                384
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                384
+              ]
+            }
+          }
+        },
+        "dictionary_reuse": {
+          "c": {
+            "medianWarmNsRange": [
+              386.39,
+              438.11
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              1114.615,
+              2662.665
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "dictionary_write": {
+          "c": {
+            "medianWarmNsRange": [
+              278.98,
+              298.52
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              1326.865,
+              3485.895
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "alias_array": {
+          "c": {
+            "medianWarmNsRange": [
+              530.78,
+              2163.945
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              2063.755,
+              6260.93
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
+    "revision": "0f39bb9388a6738b50f6d3b2c85fb361b9c1fc63"
+  },
+  "linuxQemu": {
+    "jitAllocationChecks": 35,
+    "source": 6,
+    "native": 6,
+    "physicalUnloads": 6,
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "00bf73912dc1596baf6ab41713b3214f3a6816d8f8f5ff4ecf77b05d68095add",
+      "libxl.so": "5eac27ec63e0051c7dfcc73d15c015c30db6d26dad0eadc3800762a40a899f24"
+    },
+    "separateFixtureChecks": 19,
+    "bench": {
+      "static": {
+        "priority": {
+          "c": {
+            "medianWarmNsRange": [
+              4021.89,
+              6873.29
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              6216.2,
+              12238.35
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "dictionary_open": {
+          "c": {
+            "medianWarmNsRange": [
+              5624.14,
+              9921.54
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              288326.54,
+              468852.22
+            ],
+            "heapFor128": {
+              "allocations": [
+                384
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                384
+              ]
+            }
+          }
+        },
+        "dictionary_reuse": {
+          "c": {
+            "medianWarmNsRange": [
+              4746.585,
+              9017.72
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              41450.86,
+              73967.68
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "dictionary_write": {
+          "c": {
+            "medianWarmNsRange": [
+              5925.735,
+              10015.485
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              50209.02,
+              78650.2
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "alias_array": {
+          "c": {
+            "medianWarmNsRange": [
+              15507.585,
+              30952.695
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              81257.89,
+              166000.02
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        }
+      },
+      "dynamic": {
+        "priority": {
+          "c": {
+            "medianWarmNsRange": [
+              4166.67,
+              5730.475
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              7697.395,
+              10732.775
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "dictionary_open": {
+          "c": {
+            "medianWarmNsRange": [
+              4797.68,
+              5574.7
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              293118.7,
+              352373.84
+            ],
+            "heapFor128": {
+              "allocations": [
+                384
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                384
+              ]
+            }
+          }
+        },
+        "dictionary_reuse": {
+          "c": {
+            "medianWarmNsRange": [
+              4934.08,
+              5869.445
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              43990.885,
+              52266.345
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "dictionary_write": {
+          "c": {
+            "medianWarmNsRange": [
+              8019.875,
+              9135.39
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              54922.845,
+              59151.055
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        },
+        "alias_array": {
+          "c": {
+            "medianWarmNsRange": [
+              14637.53,
+              16715.145
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          },
+          "xlang": {
+            "medianWarmNsRange": [
+              80029.58,
+              90525.07
+            ],
+            "heapFor128": {
+              "allocations": [
+                0
+              ],
+              "reallocations": [
+                0
+              ],
+              "frees": [
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
+    "revision": "68c06d543ba4a255ca9e7e2e27d712ed1070fc2b"
+  },
+  "scope": [
+    "Up to 64 bytes of total per-call storage across projection groups on GCC, Clang, TCC and compatible C++ frontends. Larger groups still use the checked heap path. General array pinning, owner and descriptor costs remain.",
+    "O2 reports use a fresh private compiler and include C11/C++11/C++17 header checks. A preliminary attempt to compile complete C translation units as C++ encountered C-specific conversions and goto rules. Emitted complete programs are tested as C.",
+    "The XHTTP and allocation integration runs use separate matched Windows and Linux private compilers. The initial Windows provider predates the URL path and GCC fixes. The fresh Windows O2 suite and Linux benchmark use the updated XHTTP provider. Shared benchmark fixtures use the same structured-field workload. Linux fixture checks precede unrelated failures compiling an earlier XHTTP revision. Corrected XHTTP package runs were repeated with loopback enabled.",
+    "The first post-build check expected 1662 objects from another build. The pinned optimized source inventory produced 1536. A separate verifier checked full rebuild, link, unchanged frozen inputs and resource hashes before qualification.",
+    "XRT heap counters only. No CPU equivalence, complete zero-overhead or package delivery claim."
+  ],
+  "evidenceSha256": {
+    "exercise.py": "d3625a3407ff4a7437375d2c368a56725672743398510e58cabf592129c330ed",
+    "finalize.py": "ccbeeb423a3dcad51dbdf2df2fe77606404cd45863540396b0862ca6917f0ac1",
+    "frozen.log": "518a333c0a68dd84f20b62418505651916c2ee38302f8a03e0dcb31503bdea30",
+    "frozen.py": "0d1e858df87d462cd0896ba7dbd387d5c6ef75acbbd45a0ca54335c597fd7c12",
+    "guest2/vm.log": "e896480dbb62a468885c74b156a00d07e4eff490201641db79d878f66437e55f",
+    "guest4/boot.py": "f8129b3ab19f7efd66a35743fbf16444d2e2db391bd9fb93503a5fb91371dfb5",
+    "guest4/exercise.py": "d3625a3407ff4a7437375d2c368a56725672743398510e58cabf592129c330ed",
+    "guest4/image-fixed.py": "43e6d15cc9814d84b84807c3813d71423d7283a0ca177d0f24882fe234b09a81",
+    "guest4/qualify-fixed.py": "62c8266cb570c72a58c2dc9909b9592f68a345a193a0a080d6ff0d324cf245b2",
+    "guest4/sweep.py": "847624f24fb884fd184ce0852b876abc177c9acf0da79a7d2e78d341ee95f64e",
+    "guest4/vm.log": "79344b3c331d8812e138d91a3a4b06b88254c9ad6fb44f6c291677a2c9cf9f63",
+    "o2/bench/dynamic/aot-c-first.log": "0849c8bbfeb906367da963d0ddc7aecece7180a7eb33714fffa55646c038c628",
+    "o2/bench/dynamic/aot-xlang-first.log": "464b00bb48775d145cc9b7e0702d0e48eae37570eecd923cf496784602380029",
+    "o2/bench/dynamic/jit-c-first.log": "4e7793b32eab79be7a0a6a2a998c4144819acdfbbb6e0f98c046110859625673",
+    "o2/bench/dynamic/jit-xlang-first.log": "bdf09aeb83d1d5e58e7cfff7294535303134520e8b2bab2575fc8dba69bfc2fd",
+    "o2/bench/dynamic/summary.json": "be15e43a0f3c64a21a20d36885a51b25ab5a09e5df887e64d5ef2900d7f6a3b8",
+    "o2/bench/static/aot-c-first.log": "6983700234343c5a9b200fa568c79d1c7515f5500c3dd230656831287f1a21ec",
+    "o2/bench/static/aot-xlang-first.log": "4cb0ec109a938030437518d69145e6faf13de30f672f8ab596c7b8776f6b948e",
+    "o2/bench/static/jit-c-first.log": "7e5c32d5d4119c38234854f22cf4dc5fde0a80f24868b563552db0c695e7473f",
+    "o2/bench/static/jit-xlang-first.log": "46f6cf5d5e42a01f110487b61b9b8574340f43fc394be20e0514775e2e724e2a",
+    "o2/bench/static/summary.json": "29904e3630411df251f395806b4e20b44a5062224e2cfae567c779c4a54c1e71",
+    "o2/build.json": "aaa69f28cef280c680efbe07162a620b4ac2de6af51ba64d40a388d2ef5aa339",
+    "o2/foreign_array_slices/results.json": "f8e119a76cde3661959fdc489e38cb535c2d269cfe2d0cf211979660974739ed",
+    "o2/foreign_descriptor_arrays/results.json": "2d89a93516669aac305dca97616bd7cb0bc0c8158a330646aa23110bec3583fe",
+    "o2/gcc.log": "aba865cd61c4c1268887a1184524f42ddc2579c07374e1e701e1345ce927bc2d",
+    "sweep.py": "ae25165de1263a01d989072fa6f64b38d3ca1ac38827522b6e84a6c5e64b2570",
+    "sweep5/checks.json": "1da9c046be6317f02678a58ab324368145734a622703b0ef3e38d1cc0c375592",
+    "sweep6/checks.json": "cbcb5be64eb41a218cfdcd1305222a89c1abfe8e23d7df682f10300af048f775",
+    "win-full/bench/dynamic/aot-c-first.log": "9d53aebfc31d8453298178e7b1e731093409b068fe622bfcf8f2375d9e926274",
+    "win-full/bench/dynamic/aot-xlang-first.log": "22feff99244799104837bfe9d350994247699e2795d38344c6526cb839edf993",
+    "win-full/bench/dynamic/jit-c-first.log": "fa7fa8adf639bcd7836b07d061eabe9d8cc5936e47dbd2eb665afd99b70ee6dd",
+    "win-full/bench/dynamic/jit-xlang-first.log": "2afdaf1f580d1eb8aee7b87658cfa546e708ccbc59e2c30114b1635fda350043",
+    "win-full/bench/dynamic/summary.json": "59697bc0a324b03fbd19c05a408a8965b463ab96d634c60c0dac2d716df33342",
+    "win-full/bench/static/aot-c-first.log": "cde6da10fcc2284f6d0b08b0e9218f27225d05a80236519b04de0c20944bd9d9",
+    "win-full/bench/static/aot-xlang-first.log": "9606bd8aa540a93d3923a4e6f3954dc4e2c1ea8c077ece28581f50295d40dde4",
+    "win-full/bench/static/jit-c-first.log": "3edfe70be032fc066b486c4b141ff72cf1b031b074881fb031139c47bc60890c",
+    "win-full/bench/static/jit-xlang-first.log": "6d17b2a02026a981db2190d337fb8b0639569906842704712c8d3396c93209d2",
+    "win-full/bench/static/summary.json": "876756c55f253a549bd529a6016a12048637be199b2dec699fd0ffbd0b21bc51",
+    "win-full/checks/checks.json": "c97a522dd58c0b196b68968f3cad9df9625ed261e95fe348bef80972ac5629df"
+  }
+}

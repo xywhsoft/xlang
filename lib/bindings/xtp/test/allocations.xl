@@ -81,12 +81,17 @@ func cycle()
     array<bytes> keys = [b"z", b"a"]
     array<bytes> values = [b"abc", b""]
     assert output.resize(54)
+    auto small, smallSize = p.Codec.encodeTable(output, c, h, name, payload, keys, values, -1)
+    assert small == p.XTP_OK and smallSize == 54
+    array<bytes> moreKeys = [b"z", b"a", b"b", b"c", b"d"]
+    array<bytes> moreValues = [b"abc", b"", b"", b"", b""]
+    assert output.resize(75)
     auto original = output.toBytes()
     bool caught = false
     bool triggered = false
     assert failAfter(0)
     try
-        auto failedCode, failedSize = p.Codec.encodeTable(output, c, h, name, payload, keys, values, -1)
+        auto failedCode, failedSize = p.Codec.encodeTable(output, c, h, name, payload, moreKeys, moreValues, -1)
     catch Error
         caught = true
     finally
@@ -94,8 +99,8 @@ func cycle()
         clearFailure()
     end
     assert triggered and caught and original == output.toBytes()
-    auto retry, size = p.Codec.encodeTable(output, c, h, name, payload, keys, values, -1)
-    assert retry == p.XTP_OK and size == 54
+    auto retry, size = p.Codec.encodeTable(output, c, h, name, payload, moreKeys, moreValues, -1)
+    assert retry == p.XTP_OK and size == 75
     auto rc, found, span = p.Codec.paramFind(c, output, keys[0])
     assert rc == p.XTP_OK and found == p.XTP_PARAM_FOUND
     assert p.Codec.slice(output.toBytes(), span) == payload

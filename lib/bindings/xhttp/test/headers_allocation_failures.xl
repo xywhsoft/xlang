@@ -45,8 +45,12 @@ func main(...) as int
             assert headers.build() == initial
         end)
         array<bytes> tags = [b"en-US", b"fr"]
+        auto small, first = xhttp.HttpLanguage.selectTag(headers, tags)
+        assert small == xhttp.XHTTP_NEXT_ITEM and first == 0
+        // Keep enough entries for a heap-backed projection on either word size.
+        array<bytes> many = [b"en-US", b"fr", b"de", b"es", b"pt", b"it", b"ru", b"nl", b"fi"]
         sweep(func()
-            auto chosen, index = xhttp.HttpLanguage.selectTag(headers, tags)
+            auto chosen, index = xhttp.HttpLanguage.selectTag(headers, many)
             assert chosen == xhttp.XHTTP_NEXT_ITEM and index == 0
         end, func()
             assert headers.build() == initial

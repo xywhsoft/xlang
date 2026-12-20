@@ -30,7 +30,7 @@ extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func h
 
 func sweep(array<bytes> args, Buffer wire, bytes expected)
     for budget in range(32)
-        assert redis.Command.write(wire, [b"ECHO"]) == c_size(14)
+        assert redis.Command.write(wire, [b"MGET", b"h", b"g", b"f", b"e", b"d", b"c", b"b", b"a"]) == c_size(expected.length)
         auto before = wire.toBytes()
         bool failed = false
         bool injected = false
@@ -52,9 +52,9 @@ func sweep(array<bytes> args, Buffer wire, bytes expected)
         end
         assert wire.toBytes() == before
         // Replacing a selected element exercises the release of every read pin.
-        args[0] = b"PING"
-        assert redis.Command.size(args) == c_size(14)
-        assert redis.Command.write(wire, args) == c_size(14)
+        args[0] = b"MGET"
+        assert redis.Command.size(args) == c_size(expected.length)
+        assert redis.Command.write(wire, args) == c_size(expected.length)
         assert wire.toBytes() == expected
     end
     throw RuntimeError "no successful allocation budget"
@@ -65,11 +65,15 @@ func main(...) as int
     auto wire = Buffer(14)
     assert wire.resize(14)
     assert redis.Command.write(wire, args) == c_size(14)
+    assert wire.toBytes() == b"*1\r\n$4\r\nPING\r\n"
+    array<bytes> many = [b"MGET", b"a", b"b", b"c", b"d", b"e", b"f", b"g", b"h"]
+    assert wire.resize(70)
+    assert redis.Command.write(wire, many) == c_size(70)
     auto expected = wire.toBytes()
-    sweep(args, wire, expected)
+    sweep(many, wire, expected)
     auto start = heapSnapshot()
     for run in range(8)
-        sweep(args, wire, expected)
+        sweep(many, wire, expected)
     end
     auto finish = heapSnapshot()
     assert start.Enabled and finish.Enabled

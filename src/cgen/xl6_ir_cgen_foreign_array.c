@@ -120,6 +120,47 @@ static int xl6IrCgenArrayArguments(XL6_Output* out,const XL6_IrModule* m,const X
     xl6OutputPrintf(out,", (%s)native_array_count_%u",xl6ForeignSpanCountCName(group->countAbi),group->physicalIndex);
     return !xl6OutputHasFailed(out);
 }
+/* Divide a fixed per-call budget across groups. Select the storage type
+ * before declaring the array: even one foreign record can exceed the
+ * entire budget. The chosen array has the native type and alignment.
+ * Other C implementations keep using the checked heap path. */
+static void xl6IrCgenArrayRecordStorage(XL6_Output* out,const XL6_ForeignArrayGroupContract* group,
+    unsigned groups)
+{
+    unsigned k=group->physicalIndex;
+    const char* record=group->recordCName;
+    unsigned bytes=64u/groups;
+    xl6OutputPrintf(out,"    %s* native_array_record_%u=NULL; %s* native_array_heap_%u=NULL;\n",record,k,record,k);
+    if(!bytes)return;
+    xl6OutputPrintf(out,
+        "#if defined(__cplusplus)\n"
+        "    typedef typename std::conditional<(sizeof(%s)<=%u),%s,unsigned char>::type xlir_row_%u;\n"
+        "#elif defined(__GNUC__) || defined(__TINYC__)\n"
+        "    typedef __typeof__(*__builtin_choose_expr(sizeof(%s)<=%u,(%s*)0,(unsigned char*)0)) xlir_row_%u;\n"
+        "#endif\n"
+        "#if defined(__cplusplus) || defined(__GNUC__) || defined(__TINYC__)\n"
+        "    xlir_row_%u native_array_local_%u[%u/sizeof(xlir_row_%u)];\n"
+        "#endif\n",
+        record,bytes,record,k,record,bytes,record,k,k,k,bytes,k);
+}
+static void xl6IrCgenArrayRecordPrepare(XL6_Output* out,const XL6_ForeignArrayGroupContract* group,
+    unsigned groups,const char* errors)
+{
+    unsigned k=group->physicalIndex;
+    xl6OutputPrintf(out,"    if(native_arrays_ok && native_array_count_%u) {\n",k);
+    if(64u/groups)xl6OutputPrintf(out,
+        "#if defined(__cplusplus) || defined(__GNUC__) || defined(__TINYC__)\n"
+        "        if(native_array_count_%u<=sizeof(native_array_local_%u)/sizeof(*native_array_record_%u)) {\n"
+        "            native_array_record_%u=(%s*)(void*)native_array_local_%u;\n"
+        "            memset(native_array_record_%u,0,native_array_count_%u*sizeof(*native_array_record_%u));\n"
+        "        } else\n"
+        "#endif\n",k,k,k,k,group->recordCName,k,k,k,k);
+    xl6OutputPrintf(out,
+        "        if(native_array_count_%u>SIZE_MAX/sizeof(*native_array_record_%u)) xrtSetErrorKind(XERR_RANGE);\n"
+        "        else native_array_record_%u=native_array_heap_%u=(%s*)xrtCalloc(native_array_count_%u,sizeof(*native_array_record_%u));\n"
+        "        if(!native_array_record_%u) { native_arrays_ok=false; xl6ErrorScopeCaptureFailure(&%s); }\n"
+        "    }\n",k,k,k,k,group->recordCName,k,k,k,errors);
+}
 static int xl6IrCgenArraysBegin(XL6_Output* out,const XL6_IrModule* m,const XL6_IrCallTarget* t,
     const XL6_IrValueId* values,const char* errors)
 {
@@ -134,7 +175,7 @@ static int xl6IrCgenArraysBegin(XL6_Output* out,const XL6_IrModule* m,const XL6_
         unsigned k=group->physicalIndex;
         xl6OutputPrintf(out,"    size_t native_array_count_%u=0; int64_t native_array_size_%u=",k,k);
         xl6IrCgenForeignViewArgument(out,values,group->sizeParameter,NULL);xl6OutputPuts(";\n",out);
-        if(group->recordCName[0])xl6OutputPrintf(out,"    %s* native_array_record_%u=NULL;\n",group->recordCName,k);
+        if(group->recordCName[0])xl6IrCgenArrayRecordStorage(out,group,(unsigned)count);
         for(size_t c=0;c<group->arrayCount;++c){XL6_ForeignArrayInputContract col;
             if(!xl6IrForeignArrayColumn(m,group,c,&col,NULL))return -1;
             xl6OutputPrintf(out,"    XL6_SequenceReadPinV1 native_array_pin_%u_%lu={0};\n",k,(unsigned long)c);
@@ -163,7 +204,7 @@ static int xl6IrCgenArraysBegin(XL6_Output* out,const XL6_IrModule* m,const XL6_
         xl6OutputPrintf(out,"    if(native_arrays_ok && native_array_size_%u < -1) { native_arrays_ok=false; xrtSetErrorKind(XERR_RANGE); xl6ErrorScopeCaptureFailure(&%s); }\n"
             "    if(native_array_size_%u>=0 && (uint64_t)native_array_size_%u<native_array_count_%u) native_array_count_%u=(size_t)native_array_size_%u;\n",k,errors,k,k,k,k,k);
         if(group->countAbi==XL6_FOREIGN_SPAN_COUNT_INT)xl6OutputPrintf(out,"    if(native_arrays_ok && native_array_count_%u>INT_MAX) { native_arrays_ok=false; xrtSetErrorKind(XERR_RANGE); xl6ErrorScopeCaptureFailure(&%s); }\n",k,errors);
-        if(group->recordCName[0])xl6OutputPrintf(out,"    if(native_arrays_ok && native_array_count_%u) { if(native_array_count_%u>SIZE_MAX/sizeof(*native_array_record_%u)) xrtSetErrorKind(XERR_RANGE); else native_array_record_%u=(%s*)xrtCalloc(native_array_count_%u,sizeof(*native_array_record_%u)); if(!native_array_record_%u) { native_arrays_ok=false; xl6ErrorScopeCaptureFailure(&%s); } }\n",k,k,k,k,group->recordCName,k,k,k,errors);
+        if(group->recordCName[0])xl6IrCgenArrayRecordPrepare(out,group,(unsigned)count,errors);
         for(size_t c=0;c<group->arrayCount;++c){XL6_ForeignArrayInputContract col;xl6IrForeignArrayColumn(m,group,c,&col,NULL);
             if(!group->recordCName[0] && col.profile==XL6_FOREIGN_ARRAY_PROFILE_SCALAR_READ_PIN)
                 xl6OutputPrintf(out,"    if(native_arrays_ok && native_array_count_%u) native_array_data_%u_%lu=(%s*)xrtTypedArrayConstData(native_array_pin_%u_%lu.storage);\n",k,k,(unsigned long)c,col.elementCName,k,(unsigned long)c);
@@ -226,7 +267,7 @@ static void xl6IrCgenArraysEnd(XL6_Output* out,const XL6_IrModule* m,const XL6_I
             if(col.kind==XL6_FOREIGN_ARRAY_ELEMENT_VIEW_RAW)xl6OutputPrintf(out,"    if(native_array_views_%u_%lu) { for(size_t native_array_i=native_array_count_%u;native_array_i;--native_array_i) { if(native_array_views_%u_%lu[native_array_i-1].call.self && !xl6ForeignViewCallEndV1(&native_array_views_%u_%lu[native_array_i-1].call)) xl6ErrorScopeCaptureFailure(&%s); if(native_array_views_%u_%lu[native_array_i-1].owner) { xl6ForeignViewDropValueV1(native_array_views_%u_%lu[native_array_i-1].owner); if(xrtGetError()) xl6ErrorScopeCaptureFailure(&%s); } } xrtFree(native_array_views_%u_%lu); }\n",k,(unsigned long)c-1,k,k,(unsigned long)c-1,k,(unsigned long)c-1,errors,k,(unsigned long)c-1,k,(unsigned long)c-1,errors,k,(unsigned long)c-1);
             if(!group->recordCName[0] && col.profile!=XL6_FOREIGN_ARRAY_PROFILE_SCALAR_READ_PIN)xl6OutputPrintf(out,"    xrtFree(native_array_data_%u_%lu);\n",k,(unsigned long)c-1);
         }
-        if(group->recordCName[0])xl6OutputPrintf(out,"    xrtFree(native_array_record_%u);\n",k);
+        if(group->recordCName[0])xl6OutputPrintf(out,"    xrtFree(native_array_heap_%u);\n",k);
     }
     for(size_t g=m->foreignArrayGroupCount;g;--g){const XL6_ForeignArrayGroupContract* group=&m->foreignArrayGroups[g-1];if(group->declaration!=t->declaration)continue;
         for(size_t c=group->arrayCount;c;--c)xl6OutputPrintf(out,"    if(native_array_pin_%u_%lu.self && !xl6SequenceReadPinEndV1(&native_array_pin_%u_%lu)) xl6ErrorScopeCaptureFailure(&%s);\n",group->physicalIndex,(unsigned long)c-1,group->physicalIndex,(unsigned long)c-1,errors);

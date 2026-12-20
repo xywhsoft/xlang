@@ -14,6 +14,35 @@ extern "fixtureSliceHeapBalanced" @header("test/cases/foreign_array_slices.h") @
 extern "fixtureSliceReport" @header("test/cases/foreign_array_slices.h") @no_raise func reportHeap(c_int native)
 extern "fixtureSliceNativeHot" @header("test/cases/foreign_array_slices.h") @no_raise func nativeHot()
 
+extern "fixtureLargeSlice" @header("test/cases/foreign_array_slices.h") @no_raise @c_array_group(0,0,1,"uint64_t",1) @c_array_record(0,"FixtureLargeSlice") @c_array_field(0,"tag",0,"value") func large(array<uint64> tags,int size=-1) as c_int
+
+// Two 32-byte rows fit the 64-byte call budget. Three take the heap path.
+// A foreign record can be much larger than the whole local budget.
+func checkStorage(array<string> texts,array<uint64> tags)
+ beginHeap()
+ budget(c_int(0))
+ try
+  textSlices(texts,tags,2)
+  textSlices(texts,tags,0)
+ finally
+  endBudget()
+ end
+ balanced()
+ assert large(tags,0)==c_int(0)
+ assert large(tags,1)==c_int(1)
+ bool rejected=false
+ budget(c_int(0))
+ try
+  auto unexpected=large(tags,1)
+ catch error
+  rejected=true
+ finally
+  endBudget()
+ end
+ assert rejected and large(tags,1)==c_int(1)
+ balanced()
+end
+
 func oneBudget(array<string> values,array<uint64> tags,c_int allowance) as int
  int success=0
  int before=calls()
@@ -38,6 +67,7 @@ func main(...) as int
  array<string> texts=[first,second,last]
  array<uint64> tags=[uint64(18446744073709551615),uint64(2),uint64(3)]
  rememberStorage(texts,c_int(0))
+ checkStorage(texts,tags)
  textSlices(texts,tags)
  packed(c_int(7),texts,tags)
  textSlices(texts,tags,0)

@@ -70,10 +70,12 @@ func main(...) as int
     finally
         clearFailure()
     end
-    sweep(output, fields)
+    assert s.WireWriter.reserveInputs(output, 8, fields) == 0
+    array<bytes> many = [b"test", b"\0", b"a", b"b", b"c", b"d", b"e", b"f", b"g"]
+    sweep(output, many)
     auto before = heapSnapshot()
     for i in range(8)
-        sweep(output, fields)
+        sweep(output, many)
     end
     auto after = heapSnapshot()
     assert before.Enabled and after.Enabled and before.AllocCount < after.AllocCount

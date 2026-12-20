@@ -57,22 +57,22 @@ func cycle(bool callback)
     array<t.SubmitOptions> choices = [options, options]
     t.ParamRange first
     first.Kind = t.XTP_PARAMS_ARRAY
-    first.Count = 1
+    first.Count = 3
     t.ParamRange second
     second.Kind = t.XTP_PARAMS_TABLE
-    second.Count = 1
+    second.Count = 2
     array<t.ParamRange> parts = [first, second]
-    array<bytes> values = [b"one"]
-    array<bytes> keys = [b"city"]
-    array<bytes> fields = [b"tokyo"]
+    array<bytes> values = [b"one", b"", b""]
+    array<bytes> keys = [b"city", b"tag"]
+    array<bytes> fields = [b"tokyo", b"ok"]
 
     t.Header event
     event.Type = t.XTP_NOTIFY
     event.CommandKind = t.XTP_COMMAND_ID
     event.CommandID = 7
     array<t.Header> headers = [event, event]
-    auto output = Buffer(94)
-    assert output.resize(94)
+    auto output = Buffer(113)
+    assert output.resize(113)
     auto original = output.toBytes()
     bool encoded = false
     for i in range(10)
@@ -82,7 +82,7 @@ func cycle(bool callback)
         try
             auto code, n = t.Codec.encodeBatchParams(output, config.Reader.Codec, headers, names, bodies, parts, -1,
                 values, -1, keys, fields)
-            assert code == t.XTP_OK and n == 94
+            assert code == t.XTP_OK and n == 113
         catch Error
             failed = true
         finally
@@ -166,7 +166,7 @@ func cycle(bool callback)
     auto sent, offer, wire = session.output()
     if sent != t.XTP_OK or wire == null then throw RuntimeError "missing batch" end
     assert offer.Frames == 2 and wire == expected
-    assert session.advance(offer.Ticket, c_size(94), uint64(2)) == t.XTP_OK
+    assert session.advance(offer.Ticket, c_size(113), uint64(2)) == t.XTP_OK
     auto state, info = session.info()
     assert state == t.XTP_OK and info.Completed == 2 and info.TxBytes == 0
     assert session.close(uint64(2)) == t.XTP_CLOSED

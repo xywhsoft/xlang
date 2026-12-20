@@ -99,14 +99,22 @@ the same native entry. Other physical ABI, effects and ownership contracts
 must still agree. Disjoint descriptor packs and array groups may share a call;
 overlapping logical arguments or physical group slots are rejected.
 
-This is not zero-cost record materialization. The current implementation makes
-one checked native-array allocation for a nonempty record group and fills it
-in O(n). On the qualified x64 fixture, three 32-byte records require 96 payload
-bytes per call; 1,000 warmed calls make 1,000 XRT allocations and frees versus
-zero for the handwritten C stack-record baseline. These counters exclude CRT
-allocations, container setup and CPU time. Default empty array arguments may
-allocate their ordinary input containers. Document source processing also
-performs its own native copies; the projection adds no text copy or NUL scan.
+A call divides 64 bytes of temporary storage among its array groups. On
+GCC, Clang and TCC, a record group that fits uses local storage with the
+native element type and alignment. The C++ branch selects the element type
+with `std::conditional`. An oversized type does not reserve a full record on
+the stack. Larger batches and unsupported compilers use the checked heap
+path. A zero count needs no record storage. Only heap storage is freed on
+return, including callback failures and errors during argument preparation.
+
+Filling the records still costs O(n). On the qualified x64 fixture, two
+32-byte records fit. Three require 96 payload bytes per call. In 1,000 warmed
+calls the three-row fixture made 1,000 XRT allocations and frees, compared
+with zero for the handwritten C stack-record baseline. These counters exclude
+CRT allocations, container setup and CPU time. Empty array arguments can
+still allocate ordinary input containers. Document sources also perform
+their own native copies. The projection adds no text copy or NUL scan.
+See the [fixture and integration measurements](../dev/release-materials/provenance/xrt-array-records-candidate-20261220.json).
 
 ## Acceptance boundary
 

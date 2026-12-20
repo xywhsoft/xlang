@@ -18,6 +18,11 @@ void fixtureSliceRememberStorage(const xvalue*,int);
 int fixtureArraySlices(const FixtureArraySlice*,uint64_t);
 int fixtureArraySlicesPacked(const FixtureSliceOptions*,const FixtureArraySlice*,uint64_t);
 int fixtureArraySlicesReenter(const FixtureArraySlice*,uint64_t,int(*)(void*),void*);
+typedef struct FixtureLargeSlice {
+    uint64_t tag;
+    unsigned char reserved[4096];
+} FixtureLargeSlice;
+int fixtureLargeSlice(const FixtureLargeSlice*,uint64_t);
 int fixtureSliceCalls(void);
 void fixtureSliceFailure(int);
 void fixtureSliceHeapBegin(void);

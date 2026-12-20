@@ -55,6 +55,13 @@ int fixtureArraySlicesReenter(const FixtureArraySlice* rows,uint64_t count,int(*
 }
 int fixtureArraySlicesPacked(const FixtureSliceOptions* options,const FixtureArraySlice* rows,uint64_t count)
 {assert(options && options->iSize==sizeof(*options) && options->value==7);return fixtureArraySlices(rows,count);}
+int fixtureLargeSlice(const FixtureLargeSlice* rows,uint64_t count)
+{
+    if(!count){assert(!rows);return 0;}
+    assert(count==1 && rows && rows[0].tag==UINT64_MAX);
+    for(size_t i=0;i<sizeof(rows[0].reserved);++i)assert(!rows[0].reserved[i]);
+    return 1;
+}
 int fixtureSliceCalls(void){return sliceCalls;}
 void fixtureSliceFailure(int value){sliceFailure=value;}
 void fixtureSliceHeapBegin(void)
