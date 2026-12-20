@@ -1,0 +1,456 @@
+{
+  "packages": [
+    "xredis"
+  ],
+  "status": "candidate",
+  "revision": "68c06d543ba4a255ca9e7e2e27d712ed1070fc2b",
+  "sourceSha256": {
+    "lib/bindings/xredis/README.md": "2e9bb65feb99f36869a2f358c7782560ac8216ed43ec42b339bc9b6d53a0928a",
+    "lib/bindings/xredis/bench/compat.xl": "9fe46f59273eda6ec10764f2b811be783727800833fcec1410f50007da859991",
+    "lib/bindings/xredis/bench/compat_reference.c": "2dc12588480b3a325e6632e9819ef00980d3d068cbed95a7e69fe9bc08920c63",
+    "lib/bindings/xredis/bench/compat_reference.h": "9cc2d4176e4bcff5d28bca04e0ad93fd4edd873eddc7798b904f4abc60276367",
+    "lib/bindings/xredis/examples/compat_arguments.xl": "bbc5e5bb928fc73f4a2de0a3c96394806641a1d020b7a0aa17261f5f7b4df764",
+    "lib/bindings/xredis/examples/compat_replies.xl": "3534fff69ab0d89a7d61c216686bf2d3e361875088b2204206276f77498b3241",
+    "lib/bindings/xredis/examples/compat_stream.xl": "ed383991710673f0f1d585150cbc161ff4a7d9891c049c8a745467e37d1bc2eb",
+    "lib/bindings/xredis/include/xlang_xredis_compat.h": "0638a2e2aedadb08b61898279eb539ebc5776fede8efef220f09d0aa91b5dd51",
+    "lib/bindings/xredis/native/compat.c": "3ad126f3bcae76e0bb9a3fccbb7be53fc06094c641d1c6ee7b691586e652b6b0",
+    "lib/bindings/xredis/src/compat.xl": "8a527df8e01e4ac2ca80848254f785803dbc2b50a39df5f9f23e74312d34ae91",
+    "lib/bindings/xredis/test/compat_allocations.xl": "ff7dd26035a0a21b72a09305b8ed38ae13a90c9b2fbb09184c71ca0d883355c9",
+    "lib/bindings/xredis/test/compat_commands.xl": "74dfb3d0d05ed07406382766aa455be54b12518d5a52c2f5762ebb082834cd65",
+    "lib/bindings/xredis/test/compat_contract.xl": "9177a8d30d2a9ac9d06d53a6d21d6e0e5156d0c963e787b87eff4592d2320e67",
+    "lib/bindings/xredis/test/compat_oracle.c": "fdc2935141734fac655c68710bfaca05969bbb78faa3a1b32bdecf8243380378",
+    "lib/bindings/xredis/xlang.package.json": "9f81293a1dcd4756465772ed1c384143ac01b9c19df7e71aa4cf29b45fa2764c",
+    "tools/check_xredis.py": "b907f50f4cbd61be44995f2e4263b7a5508f689262d68a3b9d7caebb49739cd3",
+    "tools/check_xredis_bench.py": "930a6ec604caf3f16bb1069c64dfe5a47e47fe2f69f94aed16eed2d8da966085",
+    "tools/check_xredis_compat.py": "eda681d9083684b4dd5e03fcabfc40b7d26617a0e439b6a90bf72f4272d7473d"
+  },
+  "runtimeEvidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "d4e5ab758d4aa000f2558753c0ac4f1b97e753c610039130cc4676f69692c33b",
+      "xl.dll": "88bf275488d7e5209548d6f9322c37ab3251f0ad5cf580d7381f9667cbcc162d",
+      "xlc.dll": "d892813ad78fa9dc11f78b62bf7b9a1ca9fa6736776e02c9ac3b53d43eac4d9f"
+    },
+    "provider": {
+      "auditSha256": "3b3382e6b4a58c336c32587c120a2ec427d3865d48a3bcd78177f906812c2923",
+      "imageSha256": "764d2d235cae04b7d448770219905ee18fe85360c79ece16454bf25b1cd5390d",
+      "archiveSha256": "fb4d30dd06628fc25002ae492ebbcfaf5e0624a3ed3480204f76964127cf515e",
+      "manifestSha256": "a34527b5166646d3c33500e5513d106d3299fad9481aebce3df5cc6ae64ec62d",
+      "upstreamSha256": "96158b1581c0567bd2ef042f744f52543eb2d3665eb8f8973ff57c9064d6e2d6",
+      "nativeCompiler": "gcc (GCC) 15.2.0"
+    },
+    "api": {
+      "functions": 215,
+      "constants": 297,
+      "fields": 568,
+      "callbacks": 12,
+      "bootstrap": "xl6XredisNativeBindV1"
+    },
+    "cases": {
+      "source": 123,
+      "native": 123
+    },
+    "counts": {
+      "jit": 492,
+      "standalone": 492,
+      "commandsAndExamples": 24
+    },
+    "shared": {
+      "compat_allocations": {
+        "variants": [
+          "dynamic",
+          "static"
+        ],
+        "callsEach": 2,
+        "unloads": 2
+      },
+      "compat_commands": {
+        "variants": [
+          "dynamic",
+          "static"
+        ],
+        "callsEach": 2,
+        "unloads": 2
+      },
+      "compat_contract": {
+        "variants": [
+          "dynamic",
+          "static"
+        ],
+        "callsEach": 2,
+        "unloads": 2
+      }
+    },
+    "legacy": {
+      "oracle": {
+        "script": "ba9268a361b8848a2c72fe479c5a68ea5aaba852f539d7c66ece43fdc5e4e989",
+        "source": "fdc2935141734fac655c68710bfaca05969bbb78faa3a1b32bdecf8243380378",
+        "image": "05fd9e3b73aa27649d891cd64b2c0fb96b60fe27dd7d87431ffa50d01480ff15",
+        "result": "redis independent RESP: 957 frames, 16549 prefixes, 3 negative controls PASS"
+      },
+      "cases": {
+        "boundaries": "redis boundaries: ok",
+        "allocations": "redis allocation: PASS",
+        "aot_core": "",
+        "command_loopback": "redis command loopback: ok",
+        "preflight_repro": "redis preflight: ok",
+        "reuse_loopback": "redis reuse loopback: 500",
+        "01_encode_ping": "PING encoded",
+        "02_decode_integer": "7",
+        "03_distinguish_empty_and_null_bulk": "true\ntrue",
+        "04_echo_binary_bytes_on_loopback": "4100ff"
+      },
+      "jit": 20,
+      "standalone": 20,
+      "legacySources": {
+        "boundaries": "7ed710c3e6658ebccdbdab3238d55abadb8014139751ac36ad81e5dbd557425f",
+        "allocations": "42f4ac6782dcced3ff0dd45f6ba6dd21035b4edb149dee6848bf5dbdd5573c0f",
+        "aot_core": "97d564e1154975ba6b144609fd891a9f598c0c255ae1a2ce64f4b25bfaa0bcf2",
+        "command_loopback": "d17d188a6c22a47324f4663d73a801d90f6ab6196437e5f135580729c0a6900c",
+        "preflight_repro": "fb49fbf373c7048c42880edb4394e7f08bfe477c9445d05633a7ebf368282f04",
+        "reuse_loopback": "bee805c1300f5356fad73587200d5d5a386c2e384fe07d7c7b0df13adb9e84f6",
+        "01_encode_ping": "66b3c9b6a00dd22697a8da1780df074f32efb044069dd51c10e04794dffcb9eb",
+        "02_decode_integer": "4c543a838fba2e559a756615e3b1437c471cb60a67e75fdf316f355e9498ab2f",
+        "03_distinguish_empty_and_null_bulk": "f208c84c51b93ef5c860dacfbbdbf9d676d046712e84b94a0775c878dd0a6238",
+        "04_echo_binary_bytes_on_loopback": "2eb873ac56a15893357d28180a2290b8143975bbbe7d2c63f13233cb51fe7508"
+      }
+    },
+    "bench": {
+      "static": {
+        "text": {
+          "c": {
+            "medianMicroseconds": 1.9238279946875991,
+            "medianAllocations": 2.0,
+            "medianReallocations": 1.0
+          },
+          "xlang": {
+            "medianMicroseconds": 20.38164063833392,
+            "medianAllocations": 9.0,
+            "medianReallocations": 1.0
+          }
+        },
+        "binary": {
+          "c": {
+            "medianMicroseconds": 1.4984374274717993,
+            "medianAllocations": 2.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 35.074609399998735,
+            "medianAllocations": 18.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "complete": {
+          "c": {
+            "medianMicroseconds": 2.364062424931035,
+            "medianAllocations": 1.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 3.3437499951105565,
+            "medianAllocations": 1.0,
+            "medianReallocations": 0.0
+          }
+        }
+      },
+      "dynamic": {
+        "text": {
+          "c": {
+            "medianMicroseconds": 2.02656246983679,
+            "medianAllocations": 2.0,
+            "medianReallocations": 1.0
+          },
+          "xlang": {
+            "medianMicroseconds": 21.034374867667793,
+            "medianAllocations": 9.0,
+            "medianReallocations": 1.0
+          }
+        },
+        "binary": {
+          "c": {
+            "medianMicroseconds": 1.5085937548064976,
+            "medianAllocations": 2.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 35.35820314937155,
+            "medianAllocations": 18.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "complete": {
+          "c": {
+            "medianMicroseconds": 2.3792969159330823,
+            "medianAllocations": 1.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 3.3437499951105565,
+            "medianAllocations": 1.0,
+            "medianReallocations": 0.0
+          }
+        }
+      }
+    },
+    "mappingTests": 206,
+    "typedCommand": {
+      "static": {
+        "size": {
+          "c": {
+            "medianMicroseconds": 0.02382807906542439,
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 2.295703097843216,
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "write": {
+          "c": {
+            "medianMicroseconds": 0.06210939318407327,
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 3.423046905481897,
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          }
+        }
+      },
+      "dynamic": {
+        "size": {
+          "c": {
+            "medianMicroseconds": 0.023046823116601445,
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 2.2394531242753146,
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "write": {
+          "c": {
+            "medianMicroseconds": 0.06523441697936505,
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 3.419140625737782,
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          }
+        }
+      }
+    }
+  },
+  "linuxQemu": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "6cd1ad1bc7aa211633c3cbc7def45cf4bc4cdcb1272c0ceb01f4b5475111d11f",
+      "libxl.so": "daf1fbb66dd2fdda5e611ff478a9ccf4be8f02a1d85c2526b1a6a3bf2a65e327"
+    },
+    "provider": {
+      "archiveSha256": "156aaf355c9efc8a96a2c97bd41094a7027fa01a59c9fb2d5ed222085413f479",
+      "imageSha256": "c5ce07aa65b6fa42b03c80d23ac377f4f7c0b85a14a579fbdfa272349125e267",
+      "manifestSha256": "333a0cdd31dc71bbec012127be15a9f20c95c4c09e814a97b5e2c9892c679b4f",
+      "auditSha256": "6234bd899014549d8d82e1b327fcf44b3c6667e69272accfee5e764c4391e7cd",
+      "sdkSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "upstreamSha256": "96158b1581c0567bd2ef042f744f52543eb2d3665eb8f8973ff57c9064d6e2d6"
+    },
+    "oracle": {
+      "result": "redis independent RESP: 957 frames, 16549 prefixes, 3 negative controls PASS",
+      "image": "f2ecfa544c6d2bf6436878520c1f4e322e0335d5fe77647c7abb5fa08999dce7"
+    },
+    "reports": {
+      "source": "09f8d5d86e27874f5a6068dda55e3e4bb01187c765a11e177e9c50005c738dbe",
+      "shared-compat_contract": "387e3ff6d0ef41044a407cf9cc72a608a0ce460542309a94e0c6a0af949ec942",
+      "shared-compat_allocations": "e71beb48752be7c8b48076d8aace29e14a872df1d9c9f9b98f8decc125aeb743",
+      "shared-compat_commands": "53c95695d01cb5ff7bde33d7d0d7e37c219e894b68d30367e2e027331b5dfb2b",
+      "native": "4948acb2a36f200bec7c0f140edea67643f16760d3683b127e9abb47c8a944ed"
+    },
+    "counts": {
+      "programs": [
+        "compat_allocations",
+        "compat_arguments",
+        "compat_commands",
+        "compat_contract",
+        "compat_replies",
+        "compat_stream"
+      ],
+      "jit": 24,
+      "standalone": 24,
+      "sharedUnloads": 6
+    },
+    "bench": {
+      "dynamic": {
+        "text": {
+          "c": {
+            "medianMicroseconds": 40.13750000009253,
+            "medianAllocations": 2.0,
+            "medianReallocations": 1.0
+          },
+          "xlang": {
+            "medianMicroseconds": 374.33828124999735,
+            "medianAllocations": 9.0,
+            "medianReallocations": 1.0
+          }
+        },
+        "binary": {
+          "c": {
+            "medianMicroseconds": 28.152343750420528,
+            "medianAllocations": 2.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 665.7132812506461,
+            "medianAllocations": 18.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "complete": {
+          "c": {
+            "medianMicroseconds": 35.95468750017261,
+            "medianAllocations": 1.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 53.83515625023705,
+            "medianAllocations": 1.0,
+            "medianReallocations": 0.0
+          }
+        }
+      },
+      "static": {
+        "text": {
+          "c": {
+            "medianMicroseconds": 28.45390624983679,
+            "medianAllocations": 2.0,
+            "medianReallocations": 1.0
+          },
+          "xlang": {
+            "medianMicroseconds": 362.81718749986425,
+            "medianAllocations": 9.0,
+            "medianReallocations": 1.0
+          }
+        },
+        "binary": {
+          "c": {
+            "medianMicroseconds": 42.338281249776344,
+            "medianAllocations": 2.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 612.7460937497276,
+            "medianAllocations": 18.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "complete": {
+          "c": {
+            "medianMicroseconds": 34.2632812504462,
+            "medianAllocations": 1.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 54.49062499973678,
+            "medianAllocations": 1.0,
+            "medianReallocations": 0.0
+          }
+        }
+      }
+    }
+  },
+  "runtimeProofSha256": "bc6d086f3d871b2a0e9d620f1913d70639afecc0b0489905b85be1eb243939c6",
+  "limits": [
+    "Comparison with the previous package and its four central lessons ran on Windows. Both platforms used the independent RESP2 parser.",
+    "The full Redis suite ran on Windows. Linux used QEMU for the six migration programs, shared consumers and allocation comparisons.",
+    "The C reference starts with borrowed argument spans. Dynamic encoding and wrapping the result still allocate more than hand-written C. Timings under emulation and concurrent load are diagnostic.",
+    "No change to existing imports, installed packages or release materials."
+  ],
+  "integration": {
+    "xlFiles": {
+      "examples": 701,
+      "test": 1032,
+      "bench": 180,
+      "src": 182
+    },
+    "checkedExamples": 701,
+    "sampleJitAndStandalone": 25
+  },
+  "evidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61/redis79",
+  "evidenceSha256": {
+    "paths.json": "66785ddbc6e0eee9fdc82331636f5833024f542d534e9273dbf833de34906cfe",
+    "win1/compare2/report.json": "c66af68081a889beab90d55b8d36737a6d6063228a22cefc3757d369bf6618f0",
+    "win1/compare2.log": "65d3b3175108077b4ebafa39a72a87fc5cf7db7ccc5330230a86ed855b5344d2",
+    "win1/core.log": "c57d60730f8c31f4e5ba78af433637ab62ba992fa3c3757acd54dc0df9f57ebb",
+    "win1/dynamic/binary/report.json": "b3df3618745803d936a5dded15bf56b5ff82b759f63310bac1a00d17f66f7240",
+    "win1/dynamic/binary/samples.jsonl": "9be74a5712cd74c3520016042a8a4b6da28cccd32a39f2f0f76d4551c96b947e",
+    "win1/dynamic/complete/report.json": "12f661b85c612b2004c476bb5d6772aeb6c388c74c3bae06f3c074f789d1aae6",
+    "win1/dynamic/complete/samples.jsonl": "8633fc066c887f013c20de4e91a0c812c1b63c3a21a0d54349c2aa55294df56f",
+    "win1/dynamic/text/report.json": "3cab93dd5a7fbdffae3b363d7c74bcbafdc234cd931dd1d8e50b56e0921aa3ce",
+    "win1/dynamic/text/samples.jsonl": "f82cf9339fffac28367a022f021a450db8875dbedc20cf7bf92099bd069724e6",
+    "win1/native-0/report.json": "db6a4985d8f499eced70df73424bffbbfa02917f071c8eccef9a6da705a58e9d",
+    "win1/native-1/report.json": "dc4cb58f28156e3a8af7acc419daecfd6a9444654800d21237e1fc7832309005",
+    "win1/native-2/report.json": "d662291a9f8de21704600301a8290c50571bb7bc425d58ecfcdc576c85862f7f",
+    "win1/native-3/report.json": "170b354417dc763680d83d0447b892919aa4f9ce8815fd2e687e9b8c9b3cd3d5",
+    "win1/native-compat/report.json": "c53195d63a99fe6ed5fe3e02a8196ddd03a613d526300d48427a679d62567fb1",
+    "win1/regression-native.log": "606d92a79773d96d9831778b4461ecd4b0faf4ac01d0f8035da2d4bc8c422bae",
+    "win1/regression-source.log": "5207f82a4eb15758e3154f2f6e6bd3ff1370e01a2322d1c9c96ce9d575107215",
+    "win1/shared-compat_allocations/report.json": "3f3d9ab9b2ad9576990d1078cdb95baf792b36b9ea30de7ebb45493f278f5fcf",
+    "win1/shared-compat_commands/report.json": "ee1740905ac637a8d8976ee827e74c8f635ede8922e58f1ff9e560ef7dda474e",
+    "win1/shared-compat_contract/report.json": "62c6ae6bc0ba9ee890c5d33603341a2704ba2be15bb1dec3e845c015094a92fb",
+    "win1/source-0/report.json": "77e827749c9a3014a80970823e1820f6bbf752aa81f7706a80064348cdf31ad6",
+    "win1/source-1/report.json": "80e4caa000105bfd7a77c620806c29aafaff56dd51374a11febaafd827f25ab7",
+    "win1/source-2/report.json": "e57ff705939e89ddf14cc5febee3d48d670c5e0e429345075213e7de7b855d0c",
+    "win1/source-3/report.json": "071ee71a9c75eae07e2be0795b9b6c997ad313caf0872ae7fd558aa0e0e55cfa",
+    "win1/source-compat/report.json": "57b8ef0c31552faa5f4b13d3ec8acf734d5479dbbc77a5e80f40c6551b9f4ce6",
+    "win1/stage/audit/report.json": "3b3382e6b4a58c336c32587c120a2ec427d3865d48a3bcd78177f906812c2923",
+    "win1/stage/audit/xredis.json": "7403715aa1f10e82d8f5d36c297024b070f7c02d667fb5f56492cc11d8c6e2f5",
+    "win1/stage/build.json": "69fbdb9e5c3517a589c5a12cd08de7f5c6548284818c5eb8e3c7d231e87fc43f",
+    "win1/static/binary/report.json": "329cc8ff053cd4343fa4bfc60a70d14e992f359daa04d8a0842b8b7e37f860a8",
+    "win1/static/binary/samples.jsonl": "fd9f921aaad2aadeabbc8d55b561bf6260fa2d5bf87c711753e53d85e2a3c94b",
+    "win1/static/complete/report.json": "c13045f4a299a8d9f94e5d11b91decd7b01bee21beac2160289c0b3895d6afc8",
+    "win1/static/complete/samples.jsonl": "c017e12f691d801196e6609c0ace96b42f67c97a5685eba90ef1ab27b714d0f0",
+    "win1/static/text/report.json": "6996087cead2e91d0a2284fe2bf5eca8f8e6b4b0bef025e43d05ce3abca588b9",
+    "win1/static/text/samples.jsonl": "aca91b9d6633a6eabffddd8e5c7c59f56b10b7694cf59a866a69fee179f08432",
+    "win1/typed-dynamic/size/report.json": "b935292f0f0b14e4b4b67944a763b4b76947ce776ac5bffdfc9a6732005e4c0c",
+    "win1/typed-dynamic/size/samples.jsonl": "7e1976e5fafa31f6374bf7c995c1c9dd3f98791847047bcd3a1a28e00b0aee32",
+    "win1/typed-dynamic/write/report.json": "2c17d07dd7b6827bd1cdb159d9e661791a4e4be3e72ee29bef37771b87da8ae9",
+    "win1/typed-dynamic/write/samples.jsonl": "940429f52c2a780fef7247ce82ab23bb65cddb8dc274362119d906e44e07d20d",
+    "win1/typed-static/size/report.json": "4b02436af24e74f205cccdc0f29d243d960874c726f84dc3b818d6527c1bc80f",
+    "win1/typed-static/size/samples.jsonl": "7237b7a9b9c9aa2763af89c4f176578d30e82555461930c34acb030a5b5f587b",
+    "win1/typed-static/write/report.json": "725262ae39b9c0f379b64f2a1d07b92d9dce7c7d3d38d05e679e79c4cdf72c0b",
+    "win1/typed-static/write/samples.jsonl": "9f6ab346ab2d50f19fa83ce4a365dc08a783d42c34d8f3ee951dea3e0c5044c4",
+    "win1/typed.log": "53c21721b41827c2ff366a2151504ffa46b4ef93a2bf9d0aa7c490f5b5d61ea8"
+  },
+  "runtimeEvidenceSha256": {
+    "examples79/final2-examples.log": "cc87ccd053a8eafec8aa82580743c1a0c441d5e6336899c9eacbd8ca5df89bd3",
+    "examples79/final2-packages/report.json": "37e01834563c27311673a0b8466734df65545a0fac74888857f7c5c2069237ed",
+    "examples79/final2-samples/report.json": "4535aaed1b4c75fa3e1c357fbfe05d877a9fff8c1014c30905b4e1620142022a",
+    "examples79/final2-samples.log": "6ce30bac461c67dc64fdbb0bdc04d6f0b9b4b45eb4dea6e6eabc478c333597a1",
+    "guest79/boot.py": "4d605217530aec746d3bc38390b85566f09285c9252f6ef81d45aab09cdcd53a",
+    "guest79/image.log": "d965d708b4c8211f62eb1bdc63e7de9bc1788e3999f58319fe37905dcfa49808",
+    "guest79/image.py": "e3944a8816ca88fd152347b441925c106be823ba83129eb605b7acb57f7af5ec",
+    "guest79/qualify.py": "542b8b0e3d99c6fdabd1be2c5c9b7cde74f8e4246b8344db5b692744265b8ec9",
+    "guest79/vm.log": "ba26cb82306cf51eaca7a52cc1b747184bfd018cc3e02738806bc1f94c4ffb58"
+  },
+  "xlFiles": {
+    "xredis": {
+      "examples": 41,
+      "test": 92,
+      "bench": 19,
+      "src": 18
+    }
+  }
+}

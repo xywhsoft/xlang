@@ -1,0 +1,46 @@
+import xredis as redis
+import concurrent
+
+// 回环端只回答一次 GET，端口由系统分配。
+func answer(TcpStream peer) as int
+    try
+        bytes request = b""
+        while not redis.isCompleteBytes(request)
+            bytes chunk = peer.recv(1024, 5000)
+            assert chunk.length > 0
+            request = request + chunk
+        end
+        assert request == redis.encodeBytes(["GET", "color"]).toBytes()
+        assert peer.send("$4\r\nblue\r\n") == NetStatus.ok
+        assert peer.wait(TcpWait.drain, 5000) == NetStatus.ok
+    finally
+        peer.close()
+    end
+    return 1
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto server = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto stream = TcpStream(engine, server.localAddress())
+            try
+                assert stream.wait(TcpWait.open, 5000) == NetStatus.ok
+                future<int> job = task.spawn(answer, server.accept(5000))
+                var color = redis.get(stream, "color")
+                assert color == "blue" and job.wait()
+                println("color", color)
+            finally
+                stream.close()
+            end
+        finally
+            server.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

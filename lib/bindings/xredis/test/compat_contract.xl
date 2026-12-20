@@ -1,0 +1,63 @@
+import xredis as redis
+
+func malformed(string wire) as bool
+    try
+        redis.isComplete(wire)
+    catch ValueError error
+        return true
+    end
+    return false
+end
+
+func main(...) as int
+    // 先收完整的数字行或 bulk 结束符，再向旧调用方报告错误。
+    for header in ["$+", "*-01", ":xyz", ":9223372036854775808"]
+        assert not redis.isComplete(header + "\r")
+        assert malformed(header + "\r\n")
+    end
+    assert not redis.isComplete("$1\r\nax")
+    assert malformed("$1\r\naxy")
+    assert malformed("_\r\n")
+    assert malformed("*2\r\n*99998\r\n")
+    assert not redis.isComplete("*2\r\n*99997\r\n")
+    assert malformed("*2\r\n$67108845\r\n")
+    assert not redis.isComplete("*2\r\n$67108844\r\n")
+    string deep = ""
+    for i in range(63)
+        deep = deep + "*1\r\n"
+    end
+    assert malformed(deep + "*1\r\n")
+    assert redis.isComplete(deep + "*0\r\n")
+    var edge = redis.decode("*3\r\n:-9223372036854775808\r\n*0\r\n*-1\r\n")
+    assert edge["value"]["value"][0]["value"] == -9223372036854775807 - 1
+    assert edge["value"]["value"][1]["value"].length == 0
+    assert edge["value"]["value"][2]["type"] == "null"
+
+    auto message = Buffer.fromHex("2d45525220ff0d0a24310d0aff0d0a")
+    assert redis.isCompleteBytes(message)
+    var decoded = redis.decodeBytes(message.toBytes())
+    assert decoded["type"] == "reply"
+    assert decoded["value"]["type"] == "error"
+    assert decoded["value"]["value"] == Buffer.fromHex("45525220ff").toBytes()
+    assert type(decoded["rest"]) == bytes
+    assert redis.decodeBytes(bytes(decoded["rest"]))["value"]["value"] == Buffer.fromHex("ff").toBytes()
+    array<bytes> args = [b"SET", b"k", b"A\x00B"]
+    assert redis.decodeBytes(redis.encodeBytes(args))["value"]["value"][2]["value"] == "A\0B"
+    assert redis.encode(["a\0b"]) == "*1\r\n$3\r\na\0b\r\n"
+    bool rejected = false
+    try
+        redis.encode(["SET", b"bytes"])
+    catch TypeError error
+        rejected = true
+    end
+    assert rejected
+    rejected = false
+    try
+        redis.encodeBytes([true])
+    catch TypeError error
+        rejected = true
+    end
+    assert rejected
+    println("xredis legacy RESP2 values, prefixes and limits passed")
+    return 0
+end

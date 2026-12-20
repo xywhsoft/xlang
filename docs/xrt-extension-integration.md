@@ -151,7 +151,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-[本批验收](../dev/release-materials/provenance/xrt-xcron-local-20261221.json)覆盖的 25 个源码包共有 698 个范例、1029 个测试、179 个性能测试和 181 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
+[本批验收](../dev/release-materials/provenance/xrt-xredis-compat-20261221.json)覆盖的 25 个源码包共有 701 个范例、1032 个测试、180 个性能测试和 182 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
@@ -174,7 +174,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 3 | `xsmtp` | `xmail` | 候选映射 43/43 个函数，含 8 个范例。已接入直接 TLS、STARTTLS、认证、DATA、BDAT 和 XMAIL 消息提交。性能、外部互通和交付待验收。[会话复验](#2026-12-19-xsmtp-会话与提交) |
 | 4 | `xcron` | | 已映射 16/16 个函数，含 7 个调度器入口和 11 个教学范例。已增加[本地时间与描述兼容入口](../dev/release-materials/provenance/xrt-xcron-local-20261221.json)。每次调度器注册、移除和关闭仍比 C 多 7 次分配。旧包退役及正式交付待验收 |
 | 4 | `xmqtt` | | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。[已升级的 WS 和 WSS 流](../dev/release-materials/provenance/xrt-xmqtt-handoff-candidate-20261221.json)可独占移交给 MQTT 客户端。原生函数中可追踪 227 个调用路径，另有 1 个等价入口。旧 `mqtt` 迁移待验证。历史 Inbox 恢复沿用原生离线接口 |
-| 4 | `xredis` | | 已映射 215 个函数、297 个常量、568 个字段和 12 种回调。双平台候选覆盖命令、回复、发布订阅、订阅恢复与自动重连、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING、自动补连、客户端缓存跟踪、ROLE、Sentinel 发现、主节点连接池与切换订阅、集群拓扑、逐次路由、节点连接池、地图刷新与托管集群客户端。[工作线程退出](../dev/release-materials/provenance/xrt-xredis-worker-20261221.json)已通过双平台回归。旧包迁移、创建开销和正式交付待处理。[客户端回执](../dev/release-materials/provenance/xrt-xredis-cluster-client-candidate-20261215.json) |
+| 4 | `xredis` | | 已映射 215 个函数、297 个常量、568 个字段和 12 种回调。双平台候选覆盖命令、回复、发布订阅、订阅恢复与自动重连、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING、自动补连、客户端缓存跟踪、ROLE、Sentinel 发现、主节点连接池与切换订阅、集群拓扑、逐次路由、节点连接池、地图刷新与托管集群客户端。[工作线程退出](../dev/release-materials/provenance/xrt-xredis-worker-20261221.json)已通过双平台回归。[旧包的 RESP2 入口和 5 个快捷命令](../dev/release-materials/provenance/xrt-xredis-compat-20261221.json)已接入。旧包退役、额外分配和正式交付待处理。[客户端回执](../dev/release-materials/provenance/xrt-xredis-cluster-client-candidate-20261215.json) |
 | 4 | `xrpc` | | 已映射 63/63 个函数、108 个常量和 170 个字段，提供 18 个范例。方法索引可独立保留，回调按分派传入。创建和保留索引的额外分配待优化。[方法表验收记录](../dev/release-materials/provenance/xrt-rpc-methods-candidate-20261219.json) |
 | 4 | `xrudp` | | 双端候选覆盖 220/220 个函数，含端点、Peer、异步 Future 和 35 个示例。[工作线程退出](../dev/release-materials/provenance/xrt-xrudp-retirement-20261221.json)与常规卸载已通过复验，历史中断原因仍未确认。Cipher 创建和更新成本、旧包迁移与正式交付待处理。[端点回执摘要](../dev/release-materials/xrudp-endpoint-20261215-index.json) |
 | 4 | `xssh` | | 已核对 586 个原生函数，语言层覆盖线格式、编解码、通道管理、回复队列、消息、收发、终端参数、通道请求、多通道集合、传输层消息、KEXINIT、传输状态、更新策略、传输对象、公钥、指纹、主机记录检查、密钥交换、认证消息、资源限制、认证方法、认证会话、转发报文、连接会话、统一会话核心、TCP 传输、TCP 会话、会话读取器、OpenSSH 密钥容器、客户端核心、双向流式会话、事件驱动客户端、客户端通道、会话请求、异步等待、入站连接接管和主机名拨号的全部 586 个函数、451 个常量，提供 145 个范例。完整性能验证、旧包替换和正式交付待完成。[客户端拨号验收记录](../dev/release-materials/provenance/xrt-ssh-client-dial-candidate-20261220.json) |
@@ -4142,3 +4142,11 @@ Cipher 的 13 项对照在 Windows 使用 9 对进程，Linux QEMU 使用 3 对�
 [迁移说明](../lib/bindings/xcron/README.md)中的 `import xcron as crontab` 保留原有调用名称。包级 `isValid`、`matches`、`next` 和 `describe` 按旧包的 Unix 秒、本地时区和数字字段工作。新适配代码复用 XRT 表达式编译和民用日历匹配，保留了旧步长写法、前导星号规则及描述原文。原有 UTC 毫秒和民用日历接口保持不变。
 
 [双平台回执](../dev/release-materials/provenance/xrt-xcron-local-20261221.json)记录了 38 条规则的旧包对照、分配失败和时间边界。Linux 虚拟机用 UTC、纽约和豪勋爵岛检验重复分钟、缺失分钟、半小时转换和历史秒级偏移。Windows 常规套件完成 62 次 JIT、61 次独立 AOT、8 次共享模块卸载。Linux 复用已核对的上游声明清单，重新构建库并运行本地规则专项。Windows 静态、动态包的本地搜索和描述都未测到比同一 C 接口更多的 XRT 分配。现有运行目录的 `crontab` 仍保留。
+
+## 2026-12-21 XREDIS 旧程序迁移
+
+使用 `import xredis as redis` 可以保留旧程序的编码、解码、完整性检查、`command` 和 5 个快捷命令。[混合参数](../lib/bindings/xredis/examples/compat_arguments.xl)、[流水线余量](../lib/bindings/xredis/examples/compat_replies.xl)和[回环 GET](../lib/bindings/xredis/examples/compat_stream.xl)都可单独运行。编码和增量解析分别复用原生命令写入器和 RESP2 事件读取器。流在等待期间只保存偏移量，回复完整后直接交出已构建的值。
+
+[验收回执](../dev/release-materials/provenance/xrt-xredis-compat-20261221.json)记录 Windows 上 83 项测试和 40 个可运行范例的源码、自动、静态及动态四种模式，共 492 次 JIT 和 492 次独立 AOT。另把旧包 6 个测试和 4 节课程分别按原导入与新导入运行，覆盖参数错误、分段读取、500 次连接复用、服务端错误、超时和失同步中止。Linux x64 虚拟机复验新增的 6 个程序。两平台分别完成 6 次共享模块卸载，并用旧包的独立 Python 判据核对 957 个输入、16549 个前缀与 3 项反向检查。原有包和中央课程继续保留。
+
+静态与动态对照中，完整性检查两侧每次都分配 1 次。相比已有参数视图的手写 C，从动态数组生成文本和 Buffer 时，每次分别多 7 次和 16 次 XRT 分配（热调用中位数）。Windows 对照也复验了 `Command.size` 与 `Command.write`，复用字节数组和缓冲区时两侧都未新增分配，但仍有耗时差距。

@@ -18,7 +18,10 @@ from xrt_declaration_probe import declaration_probe, field_names
 
 PACKAGE = BINDINGS / "xredis"
 HOST = ROOT / "src/runtime/xl6_host_xrt_symbols.h"
-CONTRACTS = {"cluster_client_worker": "xredis managed Cluster worker rejected a synchronous call before admission",
+CONTRACTS = {"compat_contract": "xredis legacy RESP2 values, prefixes and limits passed",
+             "compat_allocations": "xredis legacy codec allocation recovery passed",
+             "compat_commands": "xredis legacy stream commands, server errors and abort passed",
+             "cluster_client_worker": "xredis managed Cluster worker rejected a synchronous call before admission",
              "cluster_client_policy": "xredis managed Cluster admission, synchronous wait, cancellation and shutdown passed",
              "cluster_client_redirects": "xredis managed Cluster transient ASK, MOVED refresh, copied input and retained results passed",
              "cluster_client_threads": "xredis managed Cluster concurrent sync callers and cross-engine close passed",
@@ -98,7 +101,10 @@ CONTRACTS = {"cluster_client_worker": "xredis managed Cluster worker rejected a 
              "pool_connect_failures": "xredis pool rejection, outage deadlines, cancellation and shutdown passed",
              "pool_factory_lifetime": "xredis expired attempts and exception-safe client transfer passed",
              "pool_allocations": "xredis pool creation, acquisition and factory rollback passed"}
-EXAMPLES = {"cluster_managed": "accepted\ntimed out before routing",
+EXAMPLES = {"compat_arguments": "cover bytes 3",
+            "compat_replies": "answer 42",
+            "compat_stream": "color blue",
+            "cluster_managed": "accepted\ntimed out before routing",
             "cluster_bootstrap": "map generation 1\ncolor is blue",
             "cluster_coalesce": "started 1 joined 1\nboth timed out",
             "cluster_snapshot": "generation 1 port 6379\nassigned slots 16384",
@@ -812,10 +818,13 @@ def language_mapping(table, manifest):
         raise ValueError("review Redis client runtime symbols")
     if set(artifact["xrtModules"]) != {"XRT_MODULE_CORE", "XRT_MODULE_ATOMIC", "XRT_MODULE_NUMBER_FLOAT",
                                        "XRT_MODULE_NUMBER_INTEGER", "XRT_MODULE_NET_TCP_DIAL", "XRT_MODULE_FUTURE",
-                                       "XRT_MODULE_VALUE_CONTAINER", "XRT_MODULE_HASH64"} | TLS_MODULES:
+                                       "XRT_MODULE_VALUE_CONTAINER", "XRT_MODULE_HASH64",
+                                       "XRT_MODULE_BUFFER", "XRT_MODULE_UNICODE"} | TLS_MODULES:
         raise ValueError("review Redis module requirements")
-    if set(artifact["cSources"]) != {"native/xredis.c", "native/reply.c", "native/reader.c", "native/client.c"}:
+    if set(artifact["cSources"]) != {"native/xredis.c", "native/compat.c", "native/reply.c", "native/reader.c", "native/client.c"}:
         raise ValueError("review Redis sources")
+    if "src/compat.xl" not in artifact["xlSources"]:
+        raise ValueError("missing Redis migration API")
     if "src/pool.xl" not in artifact["xlSources"]:
         raise ValueError("missing Redis pool definitions")
     if "src/pubsub.xl" not in artifact["xlSources"]:

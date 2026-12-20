@@ -1,0 +1,15 @@
+import xredis as redis
+
+// 保留旧的字符串命令，遇到非文本参数时改用 encodeBytes。
+func main(...) as int
+    array<string> command = ["GET", "cover"]
+    string request = redis.encode(command)
+    assert request == "*2\r\n$3\r\nGET\r\n$5\r\ncover\r\n"
+
+    bytes image = Buffer.fromHex("00ff41").toBytes()
+    auto wire = redis.encodeBytes(["SET", "cover", image])
+    var parts = redis.decodeBytes(wire)["value"]["value"]
+    assert parts[2]["value"] == image
+    println("cover bytes", image.length)
+    return 0
+end

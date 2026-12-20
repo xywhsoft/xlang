@@ -1,6 +1,6 @@
 # xredis 命令、回复、发布订阅、客户端与连接池
 
-从 `import "xredis" as redis` 开始。37 个示例都无需安装 Redis。第 1 至 8 课、第 19、22、24 和 28 至 31 课只处理内存中的数据。第 25 课只模拟种子连接失败。第 32 课只检查授权。第 34 课通过零超时观察两个调用方共用一次刷新。第 36 课拒绝访问种子节点，演示命令超时。其他示例在本机回环地址分配临时端口。先学命令和回复，再练习辨认推送消息、建立和复用连接，接着学习订阅消息和断线重连，随后处理缓存失效、检查服务角色，然后通过 Sentinel 发现主节点并跟随切换，最后从键的槽号找到集群中的目标节点，复用连接池、刷新集群快照，再让客户端自动完成路由。旧 `redis` 的动态回复接口和快捷命令仍在迁移范围内。
+从 `import "xredis" as redis` 开始。40 个示例都无需安装 Redis。第 1 至 8 课、第 19、22、24、28 至 31 课和 38 至 39 课只处理内存中的数据。第 25 课只模拟种子连接失败。第 32 课只检查授权。第 34 课通过零超时观察两个调用方共用一次刷新。第 36 课拒绝访问种子节点，演示命令超时。其他示例在本机回环地址分配临时端口。先学命令和回复，再练习辨认推送消息、建立和复用连接，接着学习订阅消息和断线重连，随后处理缓存失效、检查服务角色，然后通过 Sentinel 发现主节点并跟随切换，最后从键的槽号找到集群中的目标节点，复用连接池、刷新集群快照，再让客户端自动完成路由。使用旧 `redis` 的程序可先看第 38 至 40 课。
 
 [本地 PING](examples/client_ping.xl) 先检查默认值，再为这条 TCP 连接分别设置发送和接收缓冲区。XRT 2.1 的 `config.Stream.SendBuffer` 和 `config.Stream.ReceiveBuffer` 均以字节为单位，某个方向为零时继承引擎对该方向的设置。
 
@@ -84,6 +84,33 @@ try {
 35. [保留集群快照](examples/cluster_snapshot.xl) 本地监听器答复一次 CLUSTER SLOTS 查询。释放请求和刷新协调器后，仍可读取 `generation 1 port 6379` 和 `assigned slots 16384`。
 36. [区分等待和执行结果](examples/cluster_managed.xl) 用零超时提交一次 GET。观察 `accepted` 和 `timed out before routing`，理解为什么等待成功时命令仍可能超时。
 37. [在第一张地图发布前提交 GET](examples/cluster_bootstrap.xl) 用本地监听器依次答复 SLOTS 和 GET。工作线程自动完成路由，输出 `map generation 1` 和 `color is blue`。试着把返回值和断言中的 blue 改为 gold。
+
+38. [混用文本和二进制参数](examples/compat_arguments.xl) 从文本 GET 开始，用含零字节的封面数据构造 SET，输出 `cover bytes 3`。
+39. [分开读取多条回复](examples/compat_replies.xl) 区分空值和空字符串，把未读完的整数和下一段拼起来，输出 `answer 42`。
+40. [使用已有的 TCP 连接](examples/compat_stream.xl) 在本机启动只回答一次 GET 的对端，输出 `color blue`。
+
+## 从 redis 迁移
+
+在使用旧包的文件中把导入改为 `import xredis as redis`，保留原来的 `redis.` 调用。需要在包搜索路径中安装或提供 `xredis`。这一步不会更改其他项目导入的包。
+
+- `encode(args)` 把字符串数组写成 RESP2 文本。参数含任意字节时使用 `encodeBytes(args)`，返回由调用方持有的 `Buffer`。参数数量为 1 至 100000，编码后最多 64 MiB。
+- `isComplete(text)` 和 `isCompleteBytes(data)` 判断首条回复是否完整。字节版接受 `Buffer` 或 `bytes`。未到齐时返回 false，格式错误时抛出 `ValueError`。
+- `decode(text)` 和 `decodeBytes(data)` 返回含 `value` 和 `rest` 的回复对象。每个值都有 `type` 和 `value`，数组的每个子项也保留类型。文本、批量字符串和余量遇到无效 UTF-8 时返回 `bytes`。一帧最多 64 层、100000 个值，输入总长最多 64 MiB。
+- `command(stream, args, timeoutMs = 5000, maxReplyBytes = 67108864)` 在已有的 `TcpStream` 上顺序收发，每次只允许一条在途命令。可用 `get`、`set`、`exists`、`incr` 和 `del` 简写。对端返回一条完整的错误回复时抛出异常，连接仍可继续使用。超时、半帧断线、格式错误、同一缓冲区多出回复或超出限制会中止连接。正常关闭由调用方负责。
+
+采用 RESP3、推送、并行请求或连接池的程序可直接使用下文的类型化接口。
+
+### 复验迁移代码
+
+有旧包及其测试目录时，可在仓库根目录运行以下命令。请为每次运行指定一个尚未创建的输出目录。
+
+```shell
+python tools/check_xredis_compat.py --xl release/win_x64/xl.exe --legacy release/win_x64/extlibs/redis --out build/redis-comparison
+```
+
+脚本把旧版 6 项测试和 4 个教学程序分别用原导入和新导入编译运行。它还用旧测试包的独立 Python 解析器对照新实现，检查逐字节输入及缓冲区地址变化。没有旧包时可以运行当前包内的 `compat_contract`、`compat_commands`、`compat_allocations` 三个测试。
+
+性能对照用 `tools/check_xredis_bench.py --workload compat`。C 端持有三个参数视图，xlang 端从调用方的参数数组出发，两端均创建并释放输出。兼容接口的参数转换和结果包装仍有额外分配。已有字节数组、需复用输出缓冲区时可用 `Command.size` 和 `Command.write`。
 
 ## 输入、输出与错误
 
@@ -381,4 +408,4 @@ end
 
 ## 源码来源
 
-`vendor/xredis.h` 和 `vendor/LICENSE` 是 XRT 的原始合并头和 MIT 许可证。当前接入基线为 `56bbc31e`，原生包中的 `upstream.json` 记录构建版本和校验值。包版本标识用于 xlang 发行格式。
+`vendor/xredis.h` 和 `vendor/LICENSE` 是 XRT 的原始合并头和 MIT 许可证。[上游清单](../../../dev/extlibs/xrt-integration/upstream.json)记录基线，原生包中的 `upstream.json` 记录构建版本和校验值。包版本标识用于 xlang 发行格式。

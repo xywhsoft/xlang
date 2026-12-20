@@ -1,0 +1,108 @@
+import xredis as redis
+import concurrent
+
+func receive(TcpStream peer, var expected)
+    bytes pending = b""
+    while not redis.isCompleteBytes(pending)
+        bytes chunk = peer.recv(1024, 5000)
+        assert chunk.length > 0
+        pending = pending + chunk
+    end
+    assert pending == redis.encodeBytes(expected).toBytes()
+end
+
+func send(TcpStream peer, string data)
+    assert peer.send(data) == NetStatus.ok
+    assert peer.wait(TcpWait.drain, 5000) == NetStatus.ok
+end
+
+func serve(TcpStream peer) as int
+    try
+        receive(peer, ["GET", "n"])
+        send(peer, "$-1\r\n")
+        receive(peer, ["SET", "n", "10"])
+        send(peer, "+OK\r\n")
+        receive(peer, ["EXISTS", "n"])
+        send(peer, ":1\r\n")
+        receive(peer, ["INCR", "n"])
+        send(peer, ":11\r\n")
+        receive(peer, ["DEL", "n"])
+        send(peer, ":1\r\n")
+        receive(peer, ["PING"])
+        send(peer, "-ERR refused\r\n")
+        receive(peer, ["ECHO", b"a\x00b"])
+        for part in ["*2\r\n$3\r\na", "\0b\r\n*1\r", "\n:1", "2\r\n"]
+            send(peer, part)
+            time.sleep(10)
+        end
+        receive(peer, ["PING"])
+        send(peer, "$1\r\naxy")
+        time.sleep(100)
+    finally
+        peer.close()
+    end
+    return 1
+end
+
+func exercise(TcpStream stream, TcpStream peer)
+    bool caught = false
+    try
+        redis.command(stream, ["PING"], 0)
+    catch ValueError error
+        caught = true
+    end
+    assert caught and peer.available == 0 and stream.state == TcpStreamState.open
+    future<int> job = task.spawn(serve, peer)
+    assert redis.get(stream, "n") == null
+    assert redis.set(stream, "n", "10") == "OK"
+    assert redis.exists(stream, "n") == 1
+    assert redis.incr(stream, "n") == 11
+    assert redis.del(stream, "n") == 1
+    caught = false
+    try
+        redis.command(stream, ["PING"])
+    catch ValueError error
+        caught = error.message == "redis: ERR refused"
+    end
+    assert caught and stream.state == TcpStreamState.open
+    var parts = redis.command(stream, ["ECHO", b"a\x00b"])
+    assert parts[0]["value"] == "a\0b"
+    assert parts[1]["value"][0]["value"] == 12
+    caught = false
+    try
+        redis.command(stream, ["PING"])
+    catch ValueError error
+        caught = error.message == "RESP reply is malformed"
+    end
+    assert caught
+    for i in range(200)
+        if stream.state != TcpStreamState.open then break end
+        time.sleep(5)
+    end
+    assert stream.state != TcpStreamState.open
+    assert job.wait()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto server = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto client = TcpStream(engine, server.localAddress())
+            try
+                assert client.wait(TcpWait.open, 5000) == NetStatus.ok
+                exercise(client, server.accept(5000))
+            finally
+                client.close()
+            end
+        finally
+            server.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis legacy stream commands, server errors and abort passed")
+    return 0
+end

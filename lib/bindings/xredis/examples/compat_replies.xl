@@ -1,0 +1,19 @@
+import xredis as redis
+
+// 一段输入里可以有多条回复。每次只取一条，余下的内容留到下一次。
+func main(...) as int
+    string pending = "$-1\r\n$0\r\n\r\n:4"
+    var first = redis.decode(pending)
+    assert first["value"]["type"] == "null"
+    var second = redis.decode(string(first["rest"]))
+    assert second["value"]["type"] == "bulk"
+    assert second["value"]["value"] == ""
+
+    pending = string(second["rest"])
+    assert not redis.isComplete(pending)
+    pending = pending + "2\r\n"
+    var last = redis.decode(pending)
+    assert last["rest"] == ""
+    println("answer", last["value"]["value"])
+    return 0
+end

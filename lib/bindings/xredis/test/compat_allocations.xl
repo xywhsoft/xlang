@@ -1,0 +1,45 @@
+import xredis as redis
+
+extern "xrtMemDebugFailAfter" func failAfter(uint64 count) as c_bool
+extern "xrtMemDebugFailTriggered" func failTriggered() as c_bool
+extern "xrtMemDebugFailClear" func failClear()
+
+func main(...) as int
+    // 第十七个参数覆盖临时视图表转入堆分配的路径。
+    var args = ["MGET", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p"]
+    string reply = "*2\r\n*1\r\n:1\r\n$3\r\nfoo\r\n"
+    bytes raw = b"*2\r\n*1\r\n:1\r\n$3\r\nfoo\r\n"
+    for operation in range(5)
+        int failures = 0
+        for allocation in range(96)
+            bool oom = false
+            assert failAfter(uint64(allocation))
+            try
+                if operation == 0 then
+                    redis.encode(args)
+                elseif operation == 1 then
+                    redis.encodeBytes(args)
+                elseif operation == 2 then
+                    redis.decode(reply)
+                elseif operation == 3 then
+                    redis.decodeBytes(raw)
+                else
+                    redis.isCompleteBytes(raw)
+                end
+            catch MemoryError error
+                oom = true
+            finally
+                bool injected = failTriggered()
+                failClear()
+                assert injected == oom
+            end
+            if not oom then break end
+            failures += 1
+        end
+        assert failures > 0 and failures < 96
+    end
+    assert redis.decodeBytes(redis.encodeBytes(args))["value"]["value"].length == 17
+    assert redis.decode(reply)["value"]["value"][1]["value"] == "foo"
+    println("xredis legacy codec allocation recovery passed")
+    return 0
+end

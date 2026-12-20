@@ -4,7 +4,8 @@ from check_xhttp_server_bench import measure_installed, run_cli
 from check_xredis import PACKAGE, check_installed
 
 
-WORKLOADS = {"command": ("size", "write"), "reply": ("events", "replies", "get"),
+WORKLOADS = {"compat": ("text", "binary", "complete"),
+             "command": ("size", "write"), "reply": ("events", "replies", "get"),
              "pubsub": ("encode", "event", "pong"),
              "subscriber": ("delivery", "info", "closedInfo"),
              "subscriptions": ("edit", "snapshot", "replay"),
