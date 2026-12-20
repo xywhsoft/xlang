@@ -1127,7 +1127,7 @@ def main():
         if 'test/idf_errors.xl' in cases:
             test_fixtures.append(package / 'examples/ticket.idf')
             test_fixtures.extend(package / 'test' / name for name in
-                                 ('idf-numbers.idf', 'bad-suffix.idf', 'bad-range.idf', 'bad-finite.idf', 'nul.idf'))
+                                 ('idf-numbers.idf', 'bad-suffix.idf', 'bad-range.idf', 'bad-finite.idf', 'embedded-zero.idf'))
         if 'test/weight_reload.xl' in cases:
             test_fixtures.extend(package / 'test' / name for name in
                                  ('bad-start.hmm', 'bad-transition.hmm', 'bad-emission.hmm'))

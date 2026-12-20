@@ -345,7 +345,10 @@ def main():
         (package / 'test/crlf-words.utf8').write_bytes("紫晶航星站 5000 station\r\n青空星港 5000 harbor\r\n".encode())
         (package / 'test/词典-𠮷.utf8').write_bytes("  # header\r\n\r\n  苹果 12 n  \r\n青\0空\n最后一行".encode())
         (package / 'test/crlf-stop.utf8').write_bytes("南京市\r\n".encode())
-        (package / 'test/nul.idf').write_bytes(b'alpha 3\r\nbeta 2\0junk\r\n')
+        malformed_idf = package / 'test/embedded-zero.idf'
+        malformed_idf.write_bytes(b'alpha 3\r\nbeta 2\0junk\r\n')
+        if not malformed_idf.is_file() or b'\0junk' not in malformed_idf.read_bytes():
+            parser.error('Missing binary IDF fixture')
         manifest['artifact']['xlSources'].extend(('src/dictionary.xl', 'src/model.xl', 'src/unicode.xl',
                                                  'src/segments.xl', 'src/trie.xl', 'src/input.xl'))
         manifest['coverage']['tests'].extend(('examples/dictionary.xl', 'test/dictionary.xl',
