@@ -1,0 +1,143 @@
+{
+  "status": "candidate",
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_mqtt_kit.py": "14a493b6498816c8830bfe192b8939d4871f0390222e389da95322aeb3fa8c4b",
+    "tools/stage_xrt_distribution.py": "a6c913d7308433e64d1eca58551cb0aba0b328e7643e6f1b9b40e7dd4ba6a21e",
+    "tools/test_stage_xrt_distribution.py": "b12e16ffa1a8d675b471e3c2f66f2f91de10459d0c0084ef05a310716d254350",
+    "tools/test_xrt_example_guide.py": "5293f88d6ab66be012ecf0237641162ba843b2511d37af2e3e3b057b513194aa",
+    "tools/xrt_example_guide.py": "2f24645c473c4ccd1ecab4b68bd5d3be546e16350aab6fca1351494c27c51bfd"
+  },
+  "unchangedInputs": {
+    "dev/extlibs/portable.lock.json": "fe766bb6b2ed4c83270be2ff2f6d6eb297464c5075d590a59383ef4ac76030e1",
+    "dev/extlibs/xrt-integration/upstream.json": "c3573ecc2dc2a3f84e40467b6d223c6ed950c0929fdf3ed07de39530b6cfa0e7",
+    "dev/release-materials/provenance/xrt-example-guides-20261221.json": "e24c622486d3120e2f19ec82d7b816b58f04034f643fbe6e9dc1eecc4c51cad5",
+    "dev/release-materials/provenance/xrt-http-apps-20261221.json": "16c8640c8c20130fe8b3b5ccb327335f57d0e69a92333af587ca837c5b48b515",
+    "tools/check_xhttp_surface.py": "3eb167ec562d52c660e0912de3876f2d18ec82dc96b3bdeeddf766bb41113c5d",
+    "tools/check_xjwt.py": "703751980bdf003e05d22e42fb5b9977132bb6a0c6a6ae8d3e876cb02870c56b",
+    "tools/check_xmqtt_surface.py": "cffc58f5ffbf0a92189425eac70daecc3e06010bbb1f00ddf86815967c849c3f",
+    "tools/check_xrt_package_inputs.py": "287d8ecb6be7be7605f39c4a35c1b090adac141b11b674bc66349b2c9779b5f2",
+    "tools/eco_packages.py": "f59abc9c636a487d2682b6fe72c9e65253040e5a8a868bad6159b6a02f7e7d44",
+    "tools/stage_xjwt_dynamic.py": "a69058a1e48b0e29584e02a7034286623f1963a1e8f19038b341fb2c4b6dfc4a",
+    "tools/stage_xmqtt_native.py": "f26230fe123ca2f34f5621016ad9e6eb971084b2294bfeba0e393b6150f7ae23",
+    "tools/stage_xrt_source_package.py": "ba2257d90d7b7923723abdc2b1c2bd40127a277e371eff36593dcd9b42db4ec2",
+    "tools/xrt_native_archive.py": "6ce904111aead3372aa9e807b4c529215a422934ca6e011ba77350a426392205"
+  },
+  "kit": {
+    "verifiedGuideLinks": 1075,
+    "packages": 25,
+    "packageExampleFiles": 746,
+    "mqttFiles": 46,
+    "runtimeSha256": "4db88f5b74c1e58077373f9467a65cfb51e4326512d32f3cd52bf7ce50ce35ca",
+    "trialRoot": "hosted162/trial/win_x64"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "23ae2651f493a3400daa62adb66ffdedf28955cb713f2ef68ae147faf56ba0d4",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "unitTests": 13,
+    "providers": {
+      "platform": "win_x64",
+      "cc": "gcc (GCC) 15.2.0",
+      "staticCompiler": "Android (13691557, based on r522817d) clang version 18.0.4 (https://android.googlesource.com/toolchain/llvm-project d8003a456d14a3deb8054cdaa529ffbf02d9b262)",
+      "sdkXrtHeaderSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "nativeXMqttImplementationSha256": "f291a294936ab3464690314ce9626244f731c5820f279e6902bea419a1fa63cc",
+      "shared": {
+        "file": "native/xmqtt_native.dll",
+        "manifestSha256": "c60fef97bb791f26e8fe5a7d3367d42dc20cb8c77c664cdeb5de62951af698e9",
+        "sha256": "4fda80c68e07935586a7cba9d707f6ae4b7a38f81818f2dd4d2b26a185f0b77e"
+      },
+      "static": {
+        "file": "native/static/libxmqtt_native.a",
+        "manifestSha256": "407c51207e96f1509a162ec1a98d6fa5002cb5be36785acf9a44e85e0de93a23",
+        "sha256": "31046855760a888f0cdf3bb35d6ec43c385b8bfe9b7d5a73b815425ada372697"
+      }
+    },
+    "tests": {
+      "checks": 46,
+      "jit": 3,
+      "static": 3,
+      "automatic": 3,
+      "dynamic": 3
+    },
+    "combined": {
+      "imports": 25,
+      "jit": 1,
+      "standalone": 1,
+      "imageSha256": "ff95b26be01d268cd764849f6e563f9c2ec15323d6c4806adc98ec35ef3c099b"
+    }
+  },
+  "linuxQemu": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "6cd1ad1bc7aa211633c3cbc7def45cf4bc4cdcb1272c0ceb01f4b5475111d11f",
+      "libxl.so": "daf1fbb66dd2fdda5e611ff478a9ccf4be8f02a1d85c2526b1a6a3bf2a65e327"
+    },
+    "providers": {
+      "platform": "linux_x64",
+      "cc": "gcc (Debian 12.2.0-14+deb12u1) 12.2.0",
+      "staticCompiler": "gcc (Debian 12.2.0-14+deb12u1) 12.2.0",
+      "sdkXrtHeaderSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "nativeXMqttImplementationSha256": "f291a294936ab3464690314ce9626244f731c5820f279e6902bea419a1fa63cc",
+      "shared": {
+        "file": "native/libxmqtt_native.so",
+        "sha256": "5e7fae483eed5e976f9c445e6d0f7fed973fd8f2a7bf2ab7368b5562bd8a89b1",
+        "manifestSha256": "b18fe9b9c63fa0bc20676918db88622cc6664c458e384391eec4298f7bcab563"
+      },
+      "static": {
+        "file": "native/static/libxmqtt_native.a",
+        "sha256": "bd5d8bbd1da115d1fa76f34001999b2a7107f9a4add83fea9bb7a9e72cb64446",
+        "manifestSha256": "607a041a3d58fb6baf4565e3ec8f8ce3fe4189d22871ab534acc1a997e20a2ed"
+      }
+    },
+    "tests": {
+      "checks": 46,
+      "jit": 3,
+      "static": 3,
+      "automatic": 3,
+      "dynamic": 3
+    }
+  },
+  "scope": "Optional native MQTT in a 25-package tree. Windows rebuilt both kit modes and sampled all imports in one program. Linux started from the matching staged sources and ran the provider builder, guide generator and transport suite inside QEMU. The three loopback cases cover TCP, verified TLS and WS to verified WSS. One static archive and one shared library per platform. JIT uses automatic selection. The 746 example files include helpers. No in-place SDK replacement.",
+  "evidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61",
+  "evidenceSha256": {
+    "guest162/boot.py": "1ae6e51647ba8ca6cf8b3176d99910e9520adcd044ac677d0c6904439fc084f8",
+    "guest162/image.log": "1d8174d86a6aece58177ba0e35219f85b14fa20ab0cf1d3dc5f9b7c59719c0e9",
+    "guest162/image.py": "0954271680b81e9cd24d29372ba378755acdd53fbb9ad69c8b62768da1f24e54",
+    "guest162/qualify.py": "0c1200c3af73e62c65e1a6cccc5563ba111f719407f9c6a4eac95ed0136cdd9f",
+    "guest162/vm.log": "bf3ba126be33cd3ecf35a9075ccf85777f10d9f9009cdf5f74b6b806291f39e3",
+    "hosted162/combined-check.log": "9f2a59a60e65fbcd5a3e1b7248adf92890ce3a32b19e43fb4751c2657196de13",
+    "hosted162/combined-jit.log": "410836420b6845dda2ac46ae8ffe091b51cbdef1a18c4e8e2efa59624acb944b",
+    "hosted162/combined-run.log": "410836420b6845dda2ac46ae8ffe091b51cbdef1a18c4e8e2efa59624acb944b",
+    "hosted162/combined.json": "65ace25eacb576503ef0281d78676f0ae0a7a9e7df4ade4f7c1aabc9625fe407",
+    "hosted162/kit-surface.json": "5631f9351e1d6c4975f9a0800ebd9c4081d64fafbb163e23d2e120391e5882ca",
+    "hosted162/kit-surface.log": "cd7a8303041dcb5368609eb60904d809763a61f04ab59a7f3a6ea9edd8bc491d",
+    "hosted162/kit1/report.json": "f9a86caacd52fadd3235c69a3d22481eaabc6014c7865158681d463a0963dce1",
+    "hosted162/kit1.log": "8de3d484b4c0de58c90bd914e89b35b6f6d1f4d6104caefb9f496eeaf8915cc8",
+    "hosted162/plain/report.json": "56ad51db03702362b93511b9107c7c99d5712712549dfd8f750ce1d8664bb438",
+    "hosted162/plain.log": "1f58c527dfeaf7aed8e8561e643c19f7d5be5b2ca347a6d07674ff0d6864bcb3",
+    "hosted162/runs/forward_a_local_mqtt_message/auto/inputs.json": "5108ef1fa98ab5e8c260d5b9b503746b41a19a488d34fd86add42a9a99670f2b",
+    "hosted162/runs/forward_a_local_mqtt_message/dynamic/inputs.json": "dc04f8c917c0d58bd2a591a253e0055905c175360e17e618e79ff50764135eef",
+    "hosted162/runs/forward_a_local_mqtt_message/static/inputs.json": "eb6be9add16c1b67f442a78d2b8c770657b0d57e8688f0b4d88d3dd2a111fb0e",
+    "hosted162/runs/forward_a_local_mqtt_message_over_tls/auto/inputs.json": "5d732b1072332e4419a85999bacbd51f741cadeca9e3d5540fba92a774213374",
+    "hosted162/runs/forward_a_local_mqtt_message_over_tls/dynamic/inputs.json": "a8fef43efa651bdcbed83e72d833c78e64c517b4ca7c62b162a349b807b3df22",
+    "hosted162/runs/forward_a_local_mqtt_message_over_tls/static/inputs.json": "4565cb29e3db3909e1bf5f92003f574008e7462ef70d0afb683f4cdfba32030d",
+    "hosted162/runs/forward_a_local_mqtt_message_over_websocket/auto/inputs.json": "1c1700f5456897d80a662fa5a699c9cfc17e46a1a073ed1881677154c5f97e1a",
+    "hosted162/runs/forward_a_local_mqtt_message_over_websocket/dynamic/inputs.json": "13998eba3729524dbbacadf3da29c68e7a4402f2d8ed0262ea8c1a5028072157",
+    "hosted162/runs/forward_a_local_mqtt_message_over_websocket/static/inputs.json": "f3f5359c9f601bb21b3a4c753ca752da9bfb1d06380c26931fa3c5593bc010bf",
+    "hosted162/runs/report.json": "db2fffa7428c9ce3e835ae93a7bfe94690127a70e8949733b41dde957c23b000",
+    "hosted162/runs.log": "4adb3e6002f0a5ffff1998e7462432243d4e382883c7662e84d5345952a65278",
+    "hosted162/unit.log": "318587a50e455597bca57b973953fa921da5e6dedc143a302fd6077053bc90ea",
+    "mixed149/hosted2/combined.xl": "83a81c46bb641aae19be48972bd7f8fb3609adda7db1881f60cdd33d6c398fc4"
+  }
+}

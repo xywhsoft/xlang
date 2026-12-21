@@ -4422,3 +4422,14 @@ python tools/check_xrt_sample_runs.py --stage build/xrt-checked --out build/xrt-
 ```
 
 修复 HTTPS 清单前，Linux x64 QEMU 首轮通过 722 个文件检查和 25 个代表程序的 JIT。23 个独立程序通过，XWORK 与 XWS-Client 在构建时超过 240 秒。保留首次超时记录，在同一版本上串行复跑上述三包，JIT 和独立 AOT 全部通过。更新清单后，Windows 和 Linux 也各通过这三个包的专项复跑。详见[复跑结果](../dev/release-materials/provenance/xrt-example-reruns-20261221.json)。
+
+## 2026-12-21 给源码安装包选配 MQTT 原生库
+
+需要 MQTT 客户端和转发功能时，给装配命令传入配套 SDK 的头文件目录。Windows 的静态归档需要 Clang 编译线程局部存储。下面的命令将新安装目录写到 `build/xrt-mqtt/runtime`。将其中的 `extlibs` 和 `examples` 放进用于验收的空白 SDK 副本，再用这个副本的 xl 运行检查。
+
+```powershell
+python tools/stage_xrt_distribution.py --xrt D:/git/xrt --out build/xrt-mqtt --mqtt-sdk "$sdk/include" --static-clang "$sdk/toolchains/llvm/bin/clang.exe"
+python tools/check_xrt_mqtt_kit.py --xl "$trial/xl.exe" --out build/xrt-mqtt-runs
+```
+
+这次装配保留其余 24 包的源码，MQTT 目录由 22 个文件增加到 46 个，包含 23 个附加范例和一个 TLS 辅助文件。Windows 对照原安装包，确认其余包摘要一致，25 包同程序导入也通过了 JIT 和独立 AOT。Linux x64 QEMU 在相同源码上重建 MQTT 原生库。两边各检查 46 个文件，各通过 3 次 JIT 和 9 次独立 AOT，覆盖本地 TCP、带证书校验的 TLS 和 WebSocket 升级转发，并核对自动、静态和动态链接实际使用的文件。详见[装配与回环验收记录](../dev/release-materials/provenance/xrt-mqtt-kit-20261221.json)。

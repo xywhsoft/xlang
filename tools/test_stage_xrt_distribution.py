@@ -67,6 +67,34 @@ class KitTests(unittest.TestCase):
             with self.subTest(out=out), self.assertRaises(ValueError):
                 kit.assemble(source, out)
 
+    def test_native_options_without_matching_inputs(self):
+        with self.assertRaisesRegex(ValueError, "requires --mqtt-sdk"):
+            kit.assemble(self.root / "xrt", self.root / "kit", static_clang=Path("clang"))
+        with self.assertRaisesRegex(ValueError, "outside"):
+            kit.assemble(self.root / "xrt", self.root / "sdk/kit", mqtt_sdk=self.root / "sdk")
+
+    def test_native_files_and_sdk_are_rechecked(self):
+        package = self.root / "extlibs/xmqtt"
+        (package / "examples").mkdir(parents=True)
+        (package / "examples/forward.xl").write_bytes(b"demo")
+        header = self.root / "xrt.h"
+        header.write_bytes(b"core")
+        build = {"sdkXrtHeaderSha256": kit.digest(header)}
+        for name in ("shared", "static"):
+            (package / name).write_bytes(name.encode())
+            build[name] = {"file": name, "sha256": kit.digest(package / name)}
+        with patch("stage_xmqtt_native.build_variants", return_value=build):
+            report = kit.install_mqtt_variants(package, self.root, self.root / "work", None)
+            self.assertEqual(report["native"], build)
+            self.assertEqual(report["examples"], 1)
+            self.assertEqual(report["sha256"], kit.digest(package))
+            (package / "shared").write_bytes(b"modified")
+            with self.assertRaisesRegex(ValueError, "shared provider"):
+                kit.install_mqtt_variants(package, self.root, self.root / "retry", None)
+            header.write_bytes(b"other")
+            with self.assertRaisesRegex(ValueError, "SDK headers"):
+                kit.install_mqtt_variants(package, self.root, self.root / "again", None)
+
     def test_staging_failure_does_not_publish_partial_kit(self):
         dest = self.root / "partial"
         products = dict.fromkeys(kit.XRT_BINDINGS)

@@ -4,6 +4,7 @@ import argparse
 from collections import defaultdict
 import json
 from pathlib import Path
+import subprocess
 from tempfile import TemporaryDirectory
 
 import check_learning_examples as learning
@@ -108,11 +109,29 @@ def write_guide(examples, products, converted):
     (examples / "README.md").write_text("\n".join(lines) + "\n", encoding="utf8", newline="\n")
 
 
-def assemble(xrt, out, legacy=None):
+def install_mqtt_variants(package, sdk, work, clang):
+    """Upgrade only the unpublished source copy. Leave compiler intermediates outside the kit."""
+    from stage_xmqtt_native import build_variants
+
+    work.mkdir()
+    build = build_variants(package, sdk.resolve(), work, clang.resolve() if clang else None)
+    if digest(sdk / "xrt.h") != build["sdkXrtHeaderSha256"]:
+        raise ValueError("MQTT provider and SDK headers do not match")
+    for variant in ("shared", "static"):
+        record = build[variant]
+        if digest(member(package, record["file"])) != record["sha256"]:
+            raise ValueError(f"MQTT {variant} provider changed during staging")
+    return dict(sha256=digest(package), examples=len(list((package / "examples").rglob("*.xl"))),
+                native=build)
+
+
+def assemble(xrt, out, legacy=None, *, mqtt_sdk=None, static_clang=None):
+    if static_clang and not mqtt_sdk:
+        raise ValueError("--static-clang requires --mqtt-sdk")
     if out.exists() or out.is_symlink():
         raise ValueError(f"choose a fresh output directory: {out}")
     out = out.resolve()
-    for directory in (ROOT / "release", BINDINGS, ROOT / "examples", xrt, legacy):
+    for directory in (ROOT / "release", BINDINGS, ROOT / "examples", xrt, legacy, mqtt_sdk):
         if directory and out.is_relative_to(directory.resolve()):
             raise ValueError(f"stage outside the input trees: {out}")
 
@@ -129,6 +148,11 @@ def assemble(xrt, out, legacy=None):
         examples = runtime / "examples"
         packages.mkdir(parents=True)
         products = {n: source_package(n, packages, spec) for n, spec in sorted(specs.items())}
+        if mqtt_sdk:
+            products["xmqtt"] = install_mqtt_variants(packages / "xmqtt", mqtt_sdk,
+                                                       Path(temp) / "mqtt-build", static_clang)
+            if digest(BINDINGS / "xmqtt", binding=True) != specs["xmqtt"]["sha256"]:
+                raise ValueError("MQTT inputs changed during native build")
         count = lessons(examples / "learn", specs)
         for name in ["README.md", *(k + ".xl" for k in APPS)]:
             copy_example(ROOT / "examples/http_apps" / name, examples / "http_apps" / name)
@@ -148,10 +172,15 @@ def main():
     parser.add_argument("--xrt", type=Path, required=True, help="local XRT Git repository")
     parser.add_argument("--out", type=Path, required=True, help="new staging directory outside release")
     parser.add_argument("--legacy-sdk", type=Path, help="also migrate the seven legacy xlang examples")
+    parser.add_argument("--mqtt-sdk", type=Path,
+                        help="build native MQTT providers using this SDK include directory")
+    parser.add_argument("--static-clang", type=Path,
+                        help="Clang executable for native TLS in the Windows MQTT archive")
     args = parser.parse_args()
     try:
-        report = assemble(args.xrt, args.out, args.legacy_sdk)
-    except (OSError, ValueError, KeyError) as error:
+        report = assemble(args.xrt, args.out, args.legacy_sdk, mqtt_sdk=args.mqtt_sdk,
+                          static_clang=args.static_clang)
+    except (OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"XRT kit staging failed: {error}\n")
     total = sum(row["examples"] for row in report["packages"].values())
     print(f"{len(report['packages'])} packages, {total} package examples, {report['lessons']} lessons, "

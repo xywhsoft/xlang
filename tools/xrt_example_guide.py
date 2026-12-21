@@ -44,6 +44,8 @@ SUPPORT = {
     "xrudp/examples/fixtures/session_pair.xl", "xws-client/examples/loopback_peer.xl",
     "xws-group/examples/loopback_members.xl", "xws-server/examples/loopback_wire.xl",
 }
+MQTT_SUPPORT = {"xmqtt/examples/tls_lesson_identity.xl", "xmqtt/examples/ws_loopback_peer.xl"}
+MQTT_FORWARD = "xmqtt/examples/forward_a_local_mqtt_message.xl"
 IMPORT = re.compile(r'^[ \t]*(?:from|import)[ \t]+"([^"]+\.xl)"', re.M)
 
 
@@ -76,7 +78,13 @@ def write_guides(examples, products):
         raise ValueError("expected a first program for every XRT package")
     root = (examples.parent / "extlibs").resolve()
     files, includes = examples_by_package(root, products)
-    if not SUPPORT <= {key for keys in includes.values() for key in keys}:
+    native = products.get("xmqtt", {}).get("native")
+    helpers = SUPPORT
+    if native:
+        helpers = helpers | MQTT_SUPPORT
+        if MQTT_FORWARD not in files:
+            raise ValueError("missing MQTT forwarding example")
+    if not helpers <= {key for keys in includes.values() for key in keys}:
         raise ValueError("review the XRT example support file list")
     catalog = json.loads((examples / "learn/catalog.json").read_bytes())["lessons"]
     guides = examples / "packages"
@@ -84,7 +92,7 @@ def write_guides(examples, products):
     for name in sorted(products):
         stem, expected = CASES[name]
         first = f"{name}/examples/{stem}.xl"
-        if first not in files or first in SUPPORT:
+        if first not in files or first in helpers:
             raise ValueError(f"missing first program for {name}")
         lines = [f"# {name}", "", "[全部扩展范例](../README.md)", "", "## 先运行一个范例", "",
                  FIRST[name], "", f"打开 {source_link(first)}，在配套 SDK 根目录运行。", "",
@@ -97,7 +105,13 @@ def write_guides(examples, products):
         if peers:
             links = [f"[{peer}]({peer}.md)" for peer in peers]
             lines.extend(["本包直接依赖 " + "、".join(links) + "。", ""])
-        if name == "xmqtt":
+        if name == "xmqtt" and native:
+            lines.extend(["## 本机消息转发", "",
+                          f"此目录包含 `{native['platform']}` 的动态库和静态归档。"
+                          "在同一进程中创建代理、订阅端和发布端，无需连接外部服务器。", "",
+                          "```sh", f"./xl run extlibs/{MQTT_FORWARD}", "```", "",
+                          "预期输出 `forwarded sensors/room 21`。", ""])
+        elif name == "xmqtt":
             lines.extend(["此处使用报文、会话与日志源码包。TCP 客户端和服务端范例随原生包提供。", ""])
         lessons = [row for row in catalog if row["extension"]["name"] == name]
         if lessons:
@@ -108,13 +122,13 @@ def write_guides(examples, products):
         lines.extend(["## 范例源码", "", "其余范例可能需要外部服务、文件或环境变量。请先阅读源码中的运行条件。", ""])
         sources = [key for key in files if key.startswith(name + "/")]
         for key in sources:
-            if key in SUPPORT:
+            if key in helpers:
                 continue
             line = "- " + source_link(key)
             if includes[key]:
                 line += " · 配套源码 " + "、".join(map(source_link, includes[key]))
             lines.append(line)
-        support = [key for key in sources if key in SUPPORT]
+        support = [key for key in sources if key in helpers]
         if support:
             lines.extend(["", "## 供其他范例导入的文件", ""])
             lines.extend("- " + source_link(key) for key in support)

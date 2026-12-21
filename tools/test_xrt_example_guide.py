@@ -47,6 +47,24 @@ class GuideTests(unittest.TestCase):
         self.assertEqual(other.count("part.xl"), 2)
         self.assertNotIn("./xl run extlibs/a/examples/part.xl", other)
 
+    def test_native_mqtt_guide(self):
+        folder = self.extlibs / "xmqtt"
+        (folder / "examples").mkdir(parents=True)
+        (folder / "xlang.package.json").write_text('{"dependencies":[]}')
+        (folder / "examples/first.xl").write_text("println(1)")
+        (self.extlibs / guide.MQTT_FORWARD).write_text(
+            'import "./ws_loopback_peer.xl" as ws\nimport "./tls_lesson_identity.xl" as tls')
+        for key in guide.MQTT_SUPPORT:
+            (self.extlibs / key).write_text("export class Helper")
+        self.products["xmqtt"] = dict(examples=4, native=dict(platform="linux_x64"))
+        with patch.dict(guide.FIRST, xmqtt="MQTT"), patch.dict(guide.CASES, xmqtt=("first", "1")):
+            guide.write_guides(self.examples, self.products)
+        text = (self.examples / "packages/xmqtt.md").read_text(encoding="utf8")
+        self.assertIn("linux_x64", text)
+        self.assertIn("./xl run extlibs/" + guide.MQTT_FORWARD, text)
+        for key in guide.MQTT_SUPPORT:
+            self.assertEqual(text.count("../../extlibs/" + key), 2)
+
     def test_unresolved_relative_import(self):
         self.source.write_text('import "./unknown.xl" as other')
         with self.assertRaisesRegex(ValueError, "missing example"):
