@@ -1,0 +1,42 @@
+// Import the client alone. A TLS server or language TLS context would supply
+// its own record, key exchange and schedule modules and mask a missing dependency.
+import "xhttp-client" as client
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto http = client.HttpClient.open(engine)
+    try
+        string url = "https://127.0.0.1:" + string(listener.localAddress().port) + "/"
+        auto pending = http.getAsync(url)
+        try
+            auto peer = listener.accept(10000)
+            try
+                // TLS handshake record, before any application data or certificate.
+                assert peer.recv(1, 10000) == b"\x16"
+                assert pending.cancel()
+                assert pending.waitFor(10000) == client.XWAIT_OK
+                assert pending.state == client.XFUTURE_CANCELLED
+            finally
+                peer.abort()
+            end
+        finally
+            pending.close()
+        end
+        assert http.drain()
+        auto stopped = http.waitAsync()
+        try
+            assert stopped.waitFor(10000) == client.XWAIT_OK
+        finally
+            stopped.close()
+        end
+    finally
+        http.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xhttp-client standalone HTTPS started and cancelled")
+    return 0
+end

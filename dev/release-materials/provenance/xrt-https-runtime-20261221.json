@@ -1,0 +1,81 @@
+{
+  "status": "candidate",
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "dev/extlibs/portable.lock.json": "fe766bb6b2ed4c83270be2ff2f6d6eb297464c5075d590a59383ef4ac76030e1",
+    "lib/bindings/xhttp-client/test/client_only_https.xl": "ff39187fa3fb070fc58f8e203193accfe3adc11ada75c747dfb9ce871e5a991b",
+    "lib/bindings/xhttp-client/xlang.package.json": "ca43e5f17d5811133a99635967d74874f1bdc78169877c3eaec2e9e7ae393125",
+    "tools/check_xhttp_client.py": "a26b7f8168b59d85cd8094b63334c20a9a422c5d2d793a54a052db40bab7b49c"
+  },
+  "unchangedInputs": {
+    "dev/extlibs/xrt-integration/upstream.json": "c3573ecc2dc2a3f84e40467b6d223c6ed950c0929fdf3ed07de39530b6cfa0e7",
+    "dev/release-materials/provenance/xrt-http-apps-20261221.json": "16c8640c8c20130fe8b3b5ccb327335f57d0e69a92333af587ca837c5b48b515",
+    "dev/release-materials/provenance/xrt-sdk-examples-20261221.json": "48d0e835e0f2ddca9bd60c865861fd738f84bb14154c02f4d77facf4a85e4e0d",
+    "dev/release-materials/provenance/xrt-source-kit-20261221.json": "c4ba82c38076d5cbcc4ff4aef43b2f72bd6cf49c32220ecfc2fd30b21e6255d2",
+    "tools/eco_packages.py": "f59abc9c636a487d2682b6fe72c9e65253040e5a8a868bad6159b6a02f7e7d44"
+  },
+  "package": {
+    "formerManifest": "5d1e85029ea376c3d5c2bc324c0ca856b0d26d3bf1750da38675e19d180c4e1e",
+    "manifest": "ca43e5f17d5811133a99635967d74874f1bdc78169877c3eaec2e9e7ae393125",
+    "addedModules": [
+      "XRT_MODULE_TLS_KEY_EXCHANGE_P256",
+      "XRT_MODULE_TLS_KEY_EXCHANGE_P384",
+      "XRT_MODULE_TLS_KEY_EXCHANGE_X25519",
+      "XRT_MODULE_TLS_RECORD_AES",
+      "XRT_MODULE_TLS_RECORD_CHACHA",
+      "XRT_MODULE_TLS_SCHEDULE_SHA256",
+      "XRT_MODULE_TLS_SCHEDULE_SHA384"
+    ],
+    "formerLockEntry": "0db4d366272e8d85ee7e7d944fd1f9c609d85747bf866b322654381da7f22de3",
+    "lockEntry": "e416c91d7e179b7561c5e7c058f3f4f6caf4688ce1ca30644de5274acf10531d"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "23ae2651f493a3400daa62adb66ffdedf28955cb713f2ef68ae147faf56ba0d4",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "oldStandalone": "TimeoutError on accept",
+    "check": 1,
+    "jit": 1,
+    "standalone": 12,
+    "imageSha256": "0dc85001a2d1a15358987e6481ad8e5e83e2c8907e1bbb4836f91b8b71a18d0c"
+  },
+  "linuxQemu": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "6cd1ad1bc7aa211633c3cbc7def45cf4bc4cdcb1272c0ceb01f4b5475111d11f",
+      "libxl.so": "daf1fbb66dd2fdda5e611ff478a9ccf4be8f02a1d85c2526b1a6a3bf2a65e327"
+    },
+    "check": 1,
+    "jit": 1,
+    "standalone": 1,
+    "imageSha256": "8b3f35742044388b3bb940d8fdd3183e71f2c14b0a51b00d0e483ab611e834b3",
+    "inputsSha256": "713998775d07f3de034300711657a5f91acec9da151b82c79c32e26d79e94a74"
+  },
+  "scope": "Only xhttp-client is imported. Both standalone input reports include its three-package closure exclusively. Loopback observes the first TLS handshake record byte, cancels the request, drains the client and waits for engine shutdown. No certificate verification or HTTP response in this case. The Linux log ends immediately after the isolated client report.",
+  "evidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61",
+  "evidenceSha256": {
+    "all154/candidate/dev/extlibs/portable.lock.json": "842da1fbb2538a09051496860261b2813349ae7b04f74846c12c5a8694c13d4a",
+    "guest158/boot.py": "aab18f272c2c4004efcbbffcb07b27178d6bfa98986d263065a952ab83ea48e6",
+    "guest158/image.log": "71dac54ed3dd738ef03580099c7c61cc01ce9f682cd8f3b73a17db8045c7c0c6",
+    "guest158/image.py": "15b42a9b6e014e90efe0901ff93f9a89c4746f1f7fd24bc1d8ddcaab57b6b00f",
+    "guest158/qualify.py": "00a033060c996f5edf31d66ebd6237f1cee5f3b0ab78a13931f790cb04f5492d",
+    "https158/check4.log": "9f2a59a60e65fbcd5a3e1b7248adf92890ce3a32b19e43fb4751c2657196de13",
+    "https158/inputs-old.json": "ff59c03616d72b2d2137edeffb789b53328f9d5548aca4d9e268fe2036014d37",
+    "https158/inputs4.json": "907ba4f574d2c60d0ca237984d57250c8901b7d2db4cd5e97a1e9ed4e71e21cf",
+    "https158/jit4.log": "5b622e2d8bda9adcc62dc552a81eb09e8583571ca7cec14875b8392dc3c4accb",
+    "https158/linux-client.log": "f6eac32adda1c07303bf55e849909adf354ff4d6129316afd2fa5220dfbd2989",
+    "https158/run-old.log": "a673e61a3beeec970ae32567c840a75b91e995c1a76301faa67187c6224b6f38",
+    "https158/run4.log": "86d6dcf0f6fdf5e05dca3e41efb7eba07628629238a1d82e56cdd3155f6e2357",
+    "volc157/debug.log": "bba9c2534236cfe595f80f54bbbc44ee09ed9f3e789aa07e9a41b81e4e5d5228"
+  }
+}

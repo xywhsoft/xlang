@@ -23,6 +23,7 @@ CONTRACTS = {
     "borrow_contract": "xhttp-client scoped engine, worker, response and transport access passed",
     "client_contract": "xhttp-client real loopback, pool, redirect and ownership passed",
     "client_failures": "xhttp-client allocation rollback, cancellation and error causes passed",
+    "client_only_https": "xhttp-client standalone HTTPS started and cancelled",
     "https_contract": "xhttp-client verified TLS, name rejection and session ticket reuse passed",
     "client_suffix_contract": "xhttp-client retained suffix policy survives client shutdown",
     "client_policy_contract": "xhttp-client proxy, cookies, response decoding and partitioned cache passed",

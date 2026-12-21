@@ -4384,3 +4384,9 @@ python tools/stage_xrt_distribution.py --xrt D:/git/xrt --out build/xrt-kit --le
 `runtime/extlibs` 包含 25 个扩展和 722 个包内范例文件。`runtime/examples/README.md` 汇总 46 节课、6 个 HTTP 应用及可选的迁移脚本。这个独立练习目录需要配套编译器，内含的课程索引仅收录 XRT 课程，请勿覆盖完整版 SDK 的教学目录。哈希报告位于输出根目录的 `report.json`。
 
 组装前核对上游 Git 快照和便携包锁，保留依赖方原始文件。Windows 工作区和 LF 源码副本组装出的整个树逐字节一致。25 个包的哈希与前次 722 个文件检查一致。Windows 上再从组装结果运行 46 节课、6 个 HTTP 应用和 7 个迁移脚本，59 项全部通过编译检查、JIT 和独立 AOT。Redis 联机脚本使用本地 RESP 测试端。详见[源码包和试用目录记录](../dev/release-materials/provenance/xrt-source-kit-20261221.json)。
+
+## 2026-12-21 修复仅导入 XHTTP-Client 时的 HTTPS 启动失败
+
+迁移旧版客户端时复现独立程序报错 `HTTPS transport could not start`。客户端清单声明了 TLS 拨号和证书验证，遗漏记录层、密钥派生和交换所需的 7 个现有 XRT 模块。原来的回环验收在同一程序内创建 TLS 服务端，引入了这些依赖。现在 `xhttp-client` 自己声明全部依赖，同步更新便携包锁。
+
+新增 [client_only_https.xl](../lib/bindings/xhttp-client/test/client_only_https.xl) 只导入客户端。独立构建记录仅有 XHTTP、XHTTP-Policy 和 XHTTP-Client 三个扩展包。旧清单在 Windows 上等待接入超时。修复后 Windows 和 Linux x64 QEMU 均通过检查和 JIT，独立运行分别通过 12 次和 1 次。测试观察回环端收到首个 TLS 握手记录字节，随后检查取消、排空与引擎退出。完整 HTTPS 收发另行验证。详见[单独导入记录](../dev/release-materials/provenance/xrt-https-runtime-20261221.json)。
