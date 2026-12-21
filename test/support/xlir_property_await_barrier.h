@@ -7,8 +7,10 @@
 static void xlirTestWaitForPropertyAwait(xfuture* input, xfuture* output, bool failingGetter)
 {
     assert(input && output && !xrtFutureDone(input));
+    /* xrtFutureWaitFor uses milliseconds. On a successful getter the
+     * host owns the unresolved input, so polling must return promptly. */
     if (failingGetter) {
-        assert(xrtFutureWaitFor(output, 5000000) == XWAIT_OK);
+        assert(xrtFutureWaitFor(output, 5000) == XWAIT_OK);
         return;
     }
     for (unsigned attempt = 0; attempt < 10000; ++attempt) {
@@ -18,7 +20,7 @@ static void xlirTestWaitForPropertyAwait(xfuture* input, xfuture* output, bool f
             assert(!xrtFutureDone(input) && !xrtFutureDone(output));
             return;
         }
-        xwaitresult status = xrtFutureWaitFor(output, 1000);
+        xwaitresult status = xrtFutureWaitFor(output, 1);
         if (status == XWAIT_OK) {
             const xerror* error = xrtFutureError(output);
             fprintf(stderr, "property completed before await registration: %s at %d\n",

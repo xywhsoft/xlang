@@ -18,12 +18,17 @@ def main():
     records=build['Inputs']+build['Objects']+build['Headers']
     assert all(sha(row['Path'])==row['Sha256'].lower() for row in records)
     driver=Path(build['Driver']);assert sha(driver)==build['DriverSha256'].lower()
-    cc=Path(shutil.which('gcc') or 'E:/software/w64devkit/bin/gcc.exe').resolve()
+    cc=shutil.which('gcc')
+    inspector=shutil.which('objdump' if os.name=='nt' else 'readelf')
+    if not cc or not inspector:
+        p.error("gcc and objdump (Windows) or readelf (Linux) are required on PATH")
+    cc=Path(cc).resolve()
+    inspector=Path(inspector).resolve()
     cases=('xlir_native_factory_getter','xlir_native_factory_getter_cleanup','xlir_nullable_getter','xlir_nullable_getter_alias',
            'xlir_nullable_generic_getter','xlir_nullable_inherited_getter','xlir_nullable_protocol_getter',
            'xlir_internal_property_call_abi')
     contract=root/'test/cases/xlir_native_factory_getter_contract.c'
-    inputs={str(f):sha(f) for f in (Path(__file__).resolve(),manifest,driver,cc,contract,
+    inputs={str(f):sha(f) for f in (Path(__file__).resolve(),manifest,driver,cc,inspector,contract,
            *[root/('test/cases/'+n+'.xl') for n in cases])}
     out.mkdir(parents=True);rows=[];products=[];environment=dict(os.environ)
     if os.name!='nt':assert a.native_root;environment['XL6_SOURCE_NATIVE_ROOT']=str(a.native_root.resolve())
@@ -37,8 +42,9 @@ def main():
         rows.append(dict(Name=name,Command=args,Exit=r.returncode,Log=str(log),Sha256=sha(log),Seconds=time.monotonic()-started));save()
         print(name+': '+str(r.returncode),flush=True);assert r.returncode==0,(name,str(log))
         return log.read_text(encoding='utf8',errors='replace')
-    flags=['-std=c11','-Wall','-Wextra','-Werror','-I'+str(root),'-I'+str(root/'release'),
-           '-I'+str(root/'release/include'),'-I'+str(driver.parent/'include')]
+    sdk=root/'release/win_x64' if os.name=='nt' else root/'release'
+    flags=['-std=c11','-Wall','-Wextra','-Werror','-I'+str(root),'-I'+str(sdk),
+           '-I'+str(sdk/'include'),'-I'+str(driver.parent/'include')]
     if os.name!='nt':flags+=['-D_GNU_SOURCE']
     compat=['-Wno-unused-function','-Wno-unused-variable','-Wno-unused-parameter','-Wno-unused-but-set-variable','-Wno-unused-label','-Wno-missing-field-initializers']
     save()
@@ -53,7 +59,7 @@ def main():
             prefix=out/(case+'.aot');binary=Path(str(prefix)+('.exe' if os.name=='nt' else '.out'))
             arg=prefix if os.name=='nt' else binary
             run(case+'.aot.build',[driver,source,'exe',arg]);product(binary);run(case+'.aot.run',[binary])
-            imports=run(case+'.imports',['E:/software/w64devkit/bin/objdump.exe','-p',binary] if os.name=='nt' else ['readelf','-d',binary])
+            imports=run(case+'.imports',[inspector,'-p' if os.name=='nt' else '-d',binary])
             assert not any(name in imports.lower() for name in ('xl.dll','xlc.dll','libxl.so','libxlc.so'))
             if case=='xlir_native_factory_getter':
                 native=Path(str(arg)+'.temps')/'xl6_xrt_impl.c';product(native);text=native.read_text()

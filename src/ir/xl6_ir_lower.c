@@ -30108,6 +30108,23 @@ invalid:
     return -1;
 }
 
+/* A direct read has no index, right-hand side or setter to evaluate
+ * between a stable receiver load and its native call pin. Keep the same
+ * borrow protection as ordinary methods, including ownership of temporaries. */
+static int xl6IrLowerImmediateViewGetter(
+    XL6_IrLowerContext* ctx, const XL6_IrLowerPropertyTargetPlan* plan)
+{
+    if (plan->setterOrigin != XL6_IR_NODE_INVALID || plan->accessCount != 1) return 0;
+    const XL6_IrCallSite* site = xl6IrCallSiteGet(ctx->module, plan->propertyOrigin);
+    if (!site || site->dispatchKind != XL6_IR_CALL_DISPATCH_DIRECT) return 0;
+    const XL6_IrCallTarget* target = xl6IrCallTargetGet(ctx->module, site->targetSymbol);
+    const XL6_IrType* result = xl6IrTypeGet(&ctx->module->types, plan->type);
+    return target && target->kind == XL6_IR_CALL_TARGET_EXTERN_C &&
+        target->parameterCount == 1 && target->parameterPhysicalAbis &&
+        target->parameterPhysicalAbis[0] == XL6_IR_CALL_PARAMETER_PHYSICAL_CONST_FOREIGN_VIEW_BORROW &&
+        result && result->ownershipAbi == XL6_IR_OWNERSHIP_ABI_TRIVIAL;
+}
+
 static int xl6IrLowerEvaluatePropertyTargetPlan(
     XL6_IrLowerContext* ctx, XL6_IrNodeId origin, XL6_IrLowerPropertyTargetPlan* plan)
 {
@@ -30119,7 +30136,8 @@ static int xl6IrLowerEvaluatePropertyTargetPlan(
         if (xl6IrLowerValueType(ctx, plan->values[i]) != plan->argumentTypes[i]) return 0;
         /* Shared access operands outlive getter/RHS/setter and alias mutation.
          * Consuming accessor parameters receive separate owned references. */
-        plan->values[i] = xl6IrLowerAcquireValueOwner(ctx, origin, plan->values[i]);
+        if (!xl6IrLowerImmediateViewGetter(ctx, plan))
+            plan->values[i] = xl6IrLowerAcquireValueOwner(ctx, origin, plan->values[i]);
         plan->values[i] = xl6IrLowerProtectOwnedBorrow(ctx, origin, plan->values[i]);
         if (plan->values[i] == XL6_IR_VALUE_INVALID) return 0;
     }
