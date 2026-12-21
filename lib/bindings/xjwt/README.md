@@ -28,6 +28,7 @@ release/linux_x64/xl run lib/bindings/xjwt/examples/require_issuer_and_audience.
 | [重现有效期边界](examples/check_time_window.xl) | 用显式时间检查本地构造的声明，捕获过期错误 | `valid at 1059, expired at 1060` |
 | [写入定长缓冲区](examples/read_claim_into_buffer.xl) | 为结尾零字节留出空间，字段缺失时检查返回值，避免读到旧内容 | `department absent` |
 | [复用声明模板](examples/reuse_claims_template.xl) | 为同一模板分别设置主体和编号，确认原值保持不变 | `sample-01 sample-02` |
+| [复用公钥](examples/reuse_public_key.xl) | 解析一次公钥，验证两份离线样本，关闭后继续读取已验证的声明 | `maple cedar` |
 
 用实际编译器验收可运行 `python tools/check_xjwt.py --xl release/win_x64/xl.exe --out <新的验收目录>`，Linux 将编译器参数改为 `release/linux_x64/xl`。
 
@@ -87,3 +88,13 @@ python tools/check_xjwt_variants.py --xl <隔离运行树>/xl.exe --out <新的�
 公钥解析与关闭保留原生工厂适配、控制记录、句柄准入和关闭作用域。带附加输出的解码保留一次状态和输出适配，以及结果引用接管。现有 `@c_pack` 与 `@owned` 的组合和带输出参数的拥有指针返回仍有通用互操作限制。表中的测量对应源码包。 [接口及成本回执](../../../dev/release-materials/provenance/xrt-xjwt-api-and-cost-candidate-20261204.json)
 
 用基准脚本的 `--dynamic-package` 或 `--static-package` 选项可以核对统一包中的对应产物。两端均让手写 C 和 xlang 调用同一份原生实现。动态包公钥解析与关闭在热路径为手写 C 的 1.06–1.64 倍，每 128 次额外分配 256 次。测量从包初始化之后开始，首次动态绑定的 62 次符号查询另行记录。正式运行树安装仍待验收。 [动态交付候选回执](../../../dev/release-materials/provenance/xrt-xjwt-dynamic-candidate-20261204.json) · [统一安装包回执](../../../dev/release-materials/provenance/xrt-xjwt-unified-native-candidate-20261204.json)
+
+### 复用时的分配和释放
+
+对照程序使用测试目录里的离线样本。用下面的命令分别测量签发前准备好可空参数、复用已解析的公钥、复用已解析的密钥集。传入 `--static-package` 或 `--dynamic-package` 可以测试配套的原生包，每次使用新输出目录。
+
+```powershell
+python tools/check_xjwt_bench.py --reuse --xl release/win_x64/xl.exe --out build/xjwt-reuse
+```
+
+测试会比较两端 128 次调用的分配、释放及重新分配次数，检查热循环结束时没有遗留对象。另在解析、显式关闭及离开函数后分别读取内存计数。公钥与密钥集可在一批验证中反复使用，最后一次验证后再关闭。关闭将使所有别名失效。示例的固定时间只为重复演示离线数据，实际请求使用默认时间。

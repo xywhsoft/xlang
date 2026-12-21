@@ -159,7 +159,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 | 批次 | 产品 | 上游扩展依赖 | xlang 起点 |
 | --- | --- | --- | --- |
-| 1 | `xjwt` | | 候选覆盖 24 个函数。[6 个离线范例和 5 项契约测试](../dev/release-materials/provenance/xrt-xjwt-lessons-20261221.json)已在 Windows 和 Linux 验证源码、自动选择、静态和动态包。资源开销和正式交付待完成 |
+| 1 | `xjwt` | | 候选覆盖 24 个函数。[6 个离线范例和 5 项契约测试](../dev/release-materials/provenance/xrt-xjwt-lessons-20261221.json)已在 Windows 和 Linux 验证源码、自动选择、静态和动态包。新增[第七个公钥复用范例和分配对照](../dev/release-materials/provenance/xrt-xjwt-reuse-20261221.json)。创建受管对象仍有附加分配，正式交付待完成 |
 | 1 | `xoauth2` | `xjwt` | 27/27 个函数、34 条语言签名和 14 个常量已核对。8 个离线范例。覆盖自定义回调、独立传输、回环与模拟微信资料。在线服务商、性能差距和正式交付待验收。[传输和回调验收记录](../dev/release-materials/provenance/xrt-xoauth2-transport-candidate-20261220.json) |
 | 1 | `xacme` | | 已核对 43 个函数和 38 个常量。[八个范例](../lib/bindings/xacme/examples/README.md)中有七个可以直接离线运行。Windows 和 Linux 均通过[源码包与默认安装包验收](../dev/release-materials/provenance/xrt-xacme-offline-20261221.json)。独立原生变体、额外分配与交付待处理 |
 | 2 | `xhttp` | | 719/719 个原生函数导出并可从公开语言接口静态追踪。86 个范例。覆盖结构化字段、Link、Via、Forwarded、Cookie、SSE、消息准备与正文移交等。已验证[定长正文填充回调](../dev/release-materials/provenance/xrt-xhttp-body-fill-20261221.json)。支持[按需生成和重放正文](../dev/release-materials/provenance/xrt-xhttp-body-source-20261221.json)。完整行为、成本和旧包迁移仍待验收。[消息与正文验收记录](../dev/release-materials/provenance/xrt-xhttp-message-candidate-20261220.json) |
@@ -4532,3 +4532,21 @@ python tools/check_xrt_native_runs.py --stage build/xrt-native-checked --shared 
 Windows 首轮漏复制了 XWS-Client 的回环辅助文件，24 包通过。补齐文件并核对输入摘要后，复跑全部 25 包，静态和动态两种链接共 50 个模块、100 次调用、50 次卸载通过。此结果覆盖起步程序，跨线程的长期任务和异步回调仍需专项检查。
 
 Linux 首次组装原生包时，校验器在 XWORK 构建完成后拒绝了包含依赖预加载的清单。Linux 生成器会把需要先加载的依赖放在自身动态库之前。校验器现在从已声明的同级包推导路径，检查版本、平台、顺序和构建记录里的动态库摘要。本批 42 项工具测试通过，Linux 全量组装另行复验。详见[共享模块和清单校验记录](../dev/release-materials/provenance/xrt-shared-starters-20261221.json)。
+
+## 2026-12-21 XJWT 公钥复用和生命周期
+
+[第七个离线范例](../lib/bindings/xjwt/examples/reuse_public_key.xl)只用测试公钥验证两份样本，关闭公钥后读取声明并输出 `maple cedar`。样本通过仓库测试密钥生成，示例显式指定测试时间。Windows 和 Linux x86_64 的源码、自动选择、静态和动态包均通过检查、JIT 及独立 AOT。Windows 四种模式还复验了全部 7 个范例和 5 项契约测试。25 包源码版现在包含 724 个范例文件，包括辅助源码。
+
+```powershell
+python tools/check_xjwt_bench.py --reuse --xl release/win_x64/xl.exe --out build/xjwt-reuse
+```
+
+对照同一进程中的手写 C，分别运行源码、静态和动态三种模式，每种都包含 JIT 与独立 AOT，并交换首次执行顺序。以下为每 128 次热调用的 XRT 分配次数和耗时中位数之比。Linux 使用 QEMU，时间只供同一环境内比较。
+
+| 操作 | 手写 C 与 xlang 各自分配次数 | Windows 耗时比 | Linux 耗时比 |
+| --- | ---: | ---: | ---: |
+| 用预先准备的可空参数签发 | 3968 | 0.942–1.355 | 0.979–1.071 |
+| 复用公钥验签 | 2304 | 0.919–1.060 | 0.966–1.040 |
+| 复用密钥集验签 | 2304 | 0.918–1.026 | 0.963–1.084 |
+
+创建公钥或密钥集时，受管对象各多分配 2 次，存活内存多 528 字节。关闭时释放原生对象，离开作用域后释放剩余两块。原有每次创建和关闭公钥的 Windows 基准仍比 C 多 256 次分配。上述结果只适用于列出的调用方式。详见[双平台计数、时间和输入记录](../dev/release-materials/provenance/xrt-xjwt-reuse-20261221.json)。

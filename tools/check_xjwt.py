@@ -131,6 +131,7 @@ def verify(xl, out, default_package=False, *, dynamic=False, combined=None, time
         "check_time_window.xl": "valid at 1059, expired at 1060",
         "read_claim_into_buffer.xl": "department absent",
         "reuse_claims_template.xl": "sample-01 sample-02",
+        "reuse_public_key.xl": "maple cedar",
     }
     builds = {}
     lessons = {}

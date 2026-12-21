@@ -1,0 +1,119 @@
+import xjwt
+
+extern "xjwtBenchTicks" @header("reference.h") @no_raise func ticks() as uint64
+extern "xjwtBenchFrequency" @header("reference.h") @no_raise func frequency() as uint64
+extern "xjwtBenchReference" @header("reference.h") @no_raise @c_const(2) @c_null(3,"const char*") @c_null(4,"const char*") func referenceSign(c_int kind, c_int count, var claims) as int
+extern "xjwtBenchStartCounts" @header("reference.h") @no_raise func startCounts()
+extern "xjwtBenchPrintCounts" @header("reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
+
+extern "xjwtBenchReuse" @header("reference.h") @no_raise @c_cstr(2) @c_const(3) @c_const(4) func referenceVerify(c_int kind, c_int count, string token, xjwt.Key key, xjwt.Jwks keys) as int
+extern "xjwtBenchMark" @header("reference.h") @no_raise func mark(c_int stage)
+extern "xjwtBenchReportMarks" @header("reference.h") @no_raise func reportMarks(c_int kind, c_int mode)
+extern "xjwtBenchLifecycle" @header("reference.h") @no_raise @c_cstr(1) func referenceLifecycle(c_int kind, string text)
+
+func keyLifetime(string pem)
+    auto key = xjwt.parseKey(pem)
+    mark(1)
+    key.close()
+    mark(2)
+end
+
+func setLifetime(string data)
+    auto keys = xjwt.parseJwks(data)
+    mark(1)
+    keys.close()
+    mark(2)
+end
+
+// Both paths start with the same parsed public key and set. For signing,
+// both optional parameters already exist before the loop starts.
+func run(c_int kind, c_int mode, c_int count, var claims, string token, xjwt.Key key,
+         xjwt.Jwks keys, string? secret, string? kid) as int
+    if mode == 0 then
+        if kind == 0 then
+            return referenceSign(0, count, claims)
+        end
+        return referenceVerify(kind, count, token, key, keys)
+    end
+    int sum = 0
+    if kind == 0 then
+        for unused in range(int(count))
+            string result = xjwt.sign(claims, xjwt.XJWT_ALG_HS256, secret, kid)
+            if string.byteLen(result) != 0 then
+                sum += 1
+            end
+        end
+    elseif kind == 1 then
+        for unused in range(int(count))
+            var result = xjwt.verifyKey(token, key)
+            if result != null then
+                sum += 1
+            end
+        end
+    else
+        for unused in range(int(count))
+            var result = xjwt.verifyJwks(token, keys)
+            if result != null then
+                sum += 1
+            end
+        end
+    end
+    return sum
+end
+
+func measure(c_int kind, c_int mode, c_int count, var claims, string token, xjwt.Key key,
+             xjwt.Jwks keys, string? secret, string? kid, int round)
+    auto begin = ticks()
+    int result = run(kind, mode, count, claims, token, key, keys, secret, kid)
+    auto elapsed = ticks() - begin
+    assert result == int(count)
+    println("sample", kind, mode, round, count, elapsed, frequency(), result)
+end
+
+func main(...) as int
+    assert arg.length == 5
+    string pem = file.readText(string(arg[1]))
+    string data = file.readText(string(arg[2]))
+    string privatePem = file.readText(string(arg[3]))
+    int first = int(arg[4])
+    assert first == 0 or first == 1
+    var claims = json.parse(`{"sub":"local-benchmark"}`)
+    string? secret = "local-xjwt-bench-key"
+    string? kid = "bench"
+    string? signedToken = xjwt.rs256(claims, privatePem, 0)
+    string token = signedToken ?? ""
+    assert token.length > 0
+    auto key = xjwt.parseKey(pem)
+    auto keys = xjwt.parseJwks(data)
+    assert xjwt.verifyKey(token, key)["sub"] == "local-benchmark"
+    assert xjwt.verifyJwks(token, keys)["sub"] == "local-benchmark"
+    for workload in range(3)
+        c_int kind = c_int(workload)
+        for index in range(8)
+            c_int n = c_int(index == 0 ? 1 : (workload == 0 ? 500 : 32))
+            c_int mode = c_int((first + (index == 0 ? 0 : index - 1)) % 2)
+            measure(kind, mode, n, claims, token, key, keys, secret, kid, index - 1)
+            measure(kind, c_int(1 - mode), n, claims, token, key, keys, secret, kid, index - 1)
+        end
+        for mode in range(2)
+            startCounts()
+            int result = run(kind, c_int(mode), 128, claims, token, key, keys, secret, kid)
+            printCounts(kind, c_int(mode), 128)
+            assert result == 128
+        end
+    end
+    key.close()
+    keys.close()
+
+    referenceLifecycle(1, pem)
+    mark(0)
+    keyLifetime(pem)
+    mark(3)
+    reportMarks(1, 1)
+    referenceLifecycle(2, data)
+    mark(0)
+    setLifetime(data)
+    mark(3)
+    reportMarks(2, 1)
+    return 0
+end

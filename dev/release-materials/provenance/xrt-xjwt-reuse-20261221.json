@@ -1,0 +1,247 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xjwt/README.md": "c7af272a3d020aa99a0db8b4e4e8ad075fea223cfeb39537b7b3a807ea72289a",
+    "lib/bindings/xjwt/bench/reference.h": "8fc66cddcdb991e610ec92c07e14c6b6c4773ce50240278669b4d6361c2e8fcc",
+    "lib/bindings/xjwt/bench/reference.c": "af71516b1539d155f250dadcdf68388f1a44aec521de3f34063e8e3709006e40",
+    "lib/bindings/xjwt/bench/reuse.xl": "8f97aec24fcecc469999185832406a3870d18b34d2461ca4bffb1776211cea2f",
+    "tools/check_xjwt_bench.py": "2752d93285a0dc308830a50a2b29ef268552458f4d29d043a92b2cd7b05aa104",
+    "tools/check_xjwt.py": "c4982e9f2418982a7a69eedfecb61481899db546d28867ca38ddafcf18ee05e3",
+    "tools/test_check_xjwt_bench.py": "387c44afa818a443b228e773ae17960cf2dc9972862ffca33c1edc3d88d9546e",
+    "lib/bindings/xjwt/examples/reuse_public_key.xl": "124faa3c57f42afb590f5f38d2062061a85647b13d5a447c41f7c8789a105a2a",
+    "dev/extlibs/portable.lock.json": "0a6ffd6749aa163245a52e669d761faad411107b128ae6c32b5247f8f2296f42"
+  },
+  "sourceKitSha256": "fcae6ff7adb6e4e660ecc5df4ee4c407bd1b624cf48146092144c6b2958cad24",
+  "bindingSha256": "ab433d8dc79116b5e5e0887c337cb9802f0a6fa92b44fdbd4949671af2f53b95",
+  "unitTests": 4,
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "9f856b2947b23e26f52d220603883ec033c3c2e0ec66023f5453e088999193c2"
+    },
+    "examples": 7,
+    "contracts": 5,
+    "modes": [
+      "source",
+      "auto",
+      "static",
+      "dynamic"
+    ],
+    "lessonImages": {
+      "source": "ab0ae6dfcd6ea0de0a2bb1a99877c849fe695127bf11cd0f8eb2c1cdef27f487",
+      "auto": "733e54e96d4fe0b39ea4331c973f7065c8f6e29e1f3307d911c220e88b793fc9",
+      "static": "733e54e96d4fe0b39ea4331c973f7065c8f6e29e1f3307d911c220e88b793fc9",
+      "dynamic": "4c3aaf1281ca4e4d8a6756f72de95bf54be69c63660ce5048e59b26b81102b51"
+    },
+    "baselineExtraFor128": {
+      "configSign": 1,
+      "hmacVerify": 0,
+      "headerDetails": 0,
+      "keyParseClose": 256
+    },
+    "reused": {
+      "variants": [
+        "source",
+        "static",
+        "dynamic"
+      ],
+      "orders": [
+        "c first",
+        "xlang first"
+      ],
+      "executions": [
+        "jit",
+        "aot"
+      ],
+      "samplesPerExecutionAndOrder": {
+        "timing": 48,
+        "heap": 6,
+        "lifetime": 12
+      },
+      "equalAllocationsPer128": {
+        "prepared_config_sign": [
+          3968
+        ],
+        "reuse_key": [
+          2304
+        ],
+        "reuse_jwks": [
+          2304
+        ]
+      },
+      "medianWarmTimeRatioRange": {
+        "prepared_config_sign": [
+          0.942,
+          1.355
+        ],
+        "reuse_key": [
+          0.919,
+          1.06
+        ],
+        "reuse_jwks": [
+          0.918,
+          1.026
+        ]
+      },
+      "perHandleCreationDelta": {
+        "allocations": 2,
+        "liveBytes": 528
+      },
+      "extraAtClose": 0,
+      "scopeExitFrees": 2
+    }
+  },
+  "linux": {
+    "guest": "x86_64 QEMU TCG",
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "cea88e77a99bbf6a0774102ee3fb0b50c92090acf0fe33293e7d73b38cbe33b2",
+      "libxl.so": "bb5637e56c462cf4bdc9fd1d5d3217a0a1860e799b6b4f60733c2e71ccfee518"
+    },
+    "lesson": {
+      "source": {
+        "inputsSha256": "d595a3ad90e99d38b2a0ef7c7a1a78a2f8e69efcd2f9d92dd7c9bed69089930d",
+        "binarySha256": "b4f89ce25fb31c595fdf3f8eafbd56841fa02110a8b5b6116b2c49b220952497"
+      },
+      "auto": {
+        "inputsSha256": "6fd345d972e4b094d36ad5ff7b237c171c4f0ad33a843a4357617d97de4f41cd",
+        "binarySha256": "0feb7a356f4d8516d20fabe886c2f604b70c8bc1b4e04258dad1c762fb7736c0"
+      },
+      "static": {
+        "inputsSha256": "41e9349423174c8faee45a9a0e270440038c6bfaa76d9965bdc67fe270eb1f4d",
+        "binarySha256": "0feb7a356f4d8516d20fabe886c2f604b70c8bc1b4e04258dad1c762fb7736c0"
+      },
+      "dynamic": {
+        "inputsSha256": "9003a5ee423b3c4c24e0d1054e53f74cc70a0aae4b21d9a3ca13c0798eb0c867",
+        "binarySha256": "a2cf562456894ad83c3529030104f2c647e50380e51e7f16b12465acb87372a0"
+      }
+    },
+    "aotRunsPerVariant": 3,
+    "jitPerVariant": 1,
+    "reused": {
+      "variants": [
+        "source",
+        "static",
+        "dynamic"
+      ],
+      "orders": [
+        "c first",
+        "xlang first"
+      ],
+      "executions": [
+        "jit",
+        "aot"
+      ],
+      "samplesPerExecutionAndOrder": {
+        "timing": 48,
+        "heap": 6,
+        "lifetime": 12
+      },
+      "equalAllocationsPer128": {
+        "prepared_config_sign": [
+          3968
+        ],
+        "reuse_key": [
+          2304
+        ],
+        "reuse_jwks": [
+          2304
+        ]
+      },
+      "medianWarmTimeRatioRange": {
+        "prepared_config_sign": [
+          0.979,
+          1.071
+        ],
+        "reuse_key": [
+          0.966,
+          1.04
+        ],
+        "reuse_jwks": [
+          0.963,
+          1.084
+        ]
+      },
+      "perHandleCreationDelta": {
+        "allocations": 2,
+        "liveBytes": 528
+      },
+      "extraAtClose": 0,
+      "scopeExitFrees": 2
+    }
+  },
+  "scope": "The new public-key example uses offline fixtures and a fixed test clock. The comparison counts XRT heap activity and keeps creation, checked close and scope exit separate from 128 warm calls. It does not establish zero CPU overhead.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "cost179/dynamic/aot-c-first.log": "f0b0a55a3a6ccbabeb897c9f73cd69b2c4033665eec134a69df49ac4465b0516",
+    "cost179/dynamic/aot-input.json": "94dedcc026e0821158338cbb2102ef9f880e240a0aae86ad1e01dd314e67ab6e",
+    "cost179/dynamic/aot-xlang-first.log": "f125558a6e5b4f52e47cbb310743f47a2b39e0c772c63d650cbb48efd337a55b",
+    "cost179/dynamic/jit-c-first.log": "3be0398f8e596e46056d960ef7d1b015984c4ec1b572eb81c185237be6c4aa23",
+    "cost179/dynamic/jit-xlang-first.log": "786f13d8124992a8d6fe8e66e61334ada69b56af0b24a639ad1a014030c4ad7a",
+    "cost179/dynamic/summary.json": "1a838e9a04025f9e8d1cd7c05fb4b65b0e436c6b72793591633757cf76e56efa",
+    "cost179/source/aot-c-first.log": "c1027f8398b439b715448e1eaf15b116934df6b96d15a8ca3dd11cc672c1b332",
+    "cost179/source/aot-input.json": "5bedfa4cd6c333e196496880fac8e0da1352b41d70518f1b086c1e76f3829ce7",
+    "cost179/source/aot-xlang-first.log": "ae5f3fbe311f9e2790690d9d5771dce9a5586b9cd944cc608f149aba4c0cb71a",
+    "cost179/source/jit-c-first.log": "c2bb6df8f4be6dbde6a58cce2433ec7bb1b7fd2a5eb3512b0f189f15587c88d4",
+    "cost179/source/jit-xlang-first.log": "2bb49bfb46f02db78460a9e1ec608a621a64cd865a751a013006d806e382eb64",
+    "cost179/source/summary.json": "9c8114ae9b44923f90c3ff1e02043cdb22e9cd0e57305be2ca50b7add144796a",
+    "cost179/static/aot-c-first.log": "a601ce0db98fa302d04cbfe0e88107b9eb1a8c191cc9b66e0be5066164a494b8",
+    "cost179/static/aot-input.json": "601a067bce43de2b96d1c02f462fd2badf78729a24f664a6bd63612d520e14fd",
+    "cost179/static/aot-xlang-first.log": "d82cb2a660e8d16551c3d4ce33787d8f7d07cb4d214c47f7e15d32cd5cf662b4",
+    "cost179/static/jit-c-first.log": "9b502a22b09b977a26c94e5860b5ffc56395b13a812a30ff0414fd73646c91bb",
+    "cost179/static/jit-xlang-first.log": "8dabdb2664d228c388275a04f2ad95868043207817cba6b0a195b932beb2a0a2",
+    "cost179/static/summary.json": "74147ddc79ae7c8af92a4530bf6d665e5a2bfc1d0bc79672a1d77a4daeab596d",
+    "guest181/boot.py": "23a205abbf874479f09af6f262c458321f9e3a1c6c221cb0f233c5a497e186bc",
+    "guest181/image.log": "84ab86e8d504634b7993a65d1f4945cccfe0ad76fb5e10ed5143933f635f50c1",
+    "guest181/image.py": "7d95b75512553bb796163d0caa2b852edb37708935ff13018fb39ded1e91f32a",
+    "guest181/qualify.py": "11e8ed05820c23ba222f4b96f341c992d437712c895aeca6e9f84ebc6b5d6fc1",
+    "guest181/vm.log": "da7fce3e8b6954d332937f92e67593766ce595d1b21a59ac635c4ecf48d333c7",
+    "guest182/boot.py": "541d4dc2bc0ce22ea1e230a4dc029e42fb4e88d731d3c323a55464dfbc44e644",
+    "guest182/image.log": "97a44d6a8c52f1fb73d89e1542217855812e2b7c3160d35a157004a6726b1d21",
+    "guest182/image.py": "66d1fa7603d15be35213c0b1699666773aecf0912509a2302220f09f9675cbb9",
+    "guest182/qualify.py": "7cc977f210aa6083fbef17681c211149aaef72170482f6789fca446c1c84f5c2",
+    "guest182/vm.log": "2420a96e430bfe287d69a8b06b7602c3d187b282fa0d8fefa05e859574741aaa",
+    "lessons182/auto/checks.json": "90c5dbb5ce53069950641a4e363b31bcaf348db1f2f99169344019126a9731dd",
+    "lessons182/auto.log": "d7c1035b9cda2a5babe2c4b4e228e57e98302a45c4ce2f78a819e9e0bf674776",
+    "lessons182/counters.log": "351f929ed84aacafade91b6fd67dc7be9217ffaea2ca9d1c9d59bd385ba30fb6",
+    "lessons182/dynamic/checks.json": "ca85d74503516073a75e8b0d90a5d7deb49439967ddcb344f0784f3c2bc4cd96",
+    "lessons182/dynamic.log": "f8bd48e62dd389220d5182fcefe6b61fb5ec5a91e7afe67dcf6b560de6f71ac4",
+    "lessons182/plain/report.json": "a71d334aa14155076fad0ed270f889581a183ad14395fec62d8dfef8b9da4ead",
+    "lessons182/plain.log": "6fea10089cb3ff5b2ba6428364103dbf034ef6d5c43592049f2b74befbba69a0",
+    "lessons182/prepare.xl": "eef96bfd10c4367f0cf5131829429476e508f409e14fd0b0c19bc66106d8fe97",
+    "lessons182/source/checks.json": "bdcecd6eabf1df36f632efa6e0c41189247b24e30457e9fbe18c747a5727e0ba",
+    "lessons182/source.log": "a349f93a22ff4fb5a287265c5c41c9e47bacffc026dadf787e8745adfd60ea42",
+    "lessons182/static/checks.json": "dcfacbd30e8d4ab575a0f0b1861c71b7910c29999279900b315c020622001d2b",
+    "lessons182/static.log": "31beaed1826e140b4dd2a99791899a87cb1413cb1520ef9f08077d9345c8902e",
+    "reuse180/dynamic/aot-c-first.log": "9c396d970c8c74d3427ea20c0940a463088c6ccb830a9ab1e908402e62755416",
+    "reuse180/dynamic/aot-input.json": "7c21bc63120452e73013801ebb22a5012332159d133467aac9a1900017f657f6",
+    "reuse180/dynamic/aot-xlang-first.log": "94682d61a897edfd8435297fe6564636192dfab6de916742107ed5e8c8ca6c09",
+    "reuse180/dynamic/jit-c-first.log": "199c5ba40794beb789df6ec3123e55dc053fc2cf943108021c0ee39d4a7f314b",
+    "reuse180/dynamic/jit-xlang-first.log": "69df1ad049526217f23c52ec0ff5998e09377f49340d84d85311e032a49bf116",
+    "reuse180/dynamic/summary.json": "8d58117b2fa6307cd1ae9f9490d0c8dd2b8a84fb4d13a8c0d231da9e314d2deb",
+    "reuse180/regression/aot-c-first.log": "7884bab4ef62f27c157239c66d14a20e46302107ee67c1776110c25301228149",
+    "reuse180/regression/aot-input.json": "19690367e3f2380ffd165e4148189b4ada8458fcc333d992486d2c956e67716e",
+    "reuse180/regression/aot-xlang-first.log": "36fa815bf48d5c77b1cc561e2c2cb51225dbeab9b9e565e0e2227875bd88d3ef",
+    "reuse180/regression/jit-c-first.log": "4f5f5b54d970b06385242d16cfd5ac87fa5ca078a7730bf82a63ab157f4d0207",
+    "reuse180/regression/jit-xlang-first.log": "ac33d47833c8e488e750f6a053f53037f492247f16cb4196110e5bf84eb00ddb",
+    "reuse180/regression/summary.json": "bc6c4978db5fd703bc51fa575b054710f7e59a4cf0db9877368c4950d84c189a",
+    "reuse180/source/aot-c-first.log": "fe23f3e7b136f265b028ce1781dafbca25f3ae2992c8f7153a7d5c00f8739506",
+    "reuse180/source/aot-input.json": "9a89a7cf3f7ba5fd37f408b8cfca22121ccd0b74a414ecb8eb5b1cd2c5a54717",
+    "reuse180/source/aot-xlang-first.log": "960bbba5ac90e768a670079ebb0944ace1b6a6e39e1c26fa8bd054e518cb6c5d",
+    "reuse180/source/jit-c-first.log": "06dca920ae40d8a7069d73b6c0dc102dfdc6215c11e6f6c5b365c4deab3830f2",
+    "reuse180/source/jit-xlang-first.log": "8cd4a542d3150a07cda3a9610656d4a885f407db31daea99cc7af674900d9c90",
+    "reuse180/source/summary.json": "54d7a71da60af75778fda57a3ea7c996ee22ac57559ffaab93602fb28c42dd41",
+    "reuse180/static/aot-c-first.log": "8e9886701bc8243f6d0b43760e9318773054e75fe4d4c0c31b580d9da2855f4a",
+    "reuse180/static/aot-input.json": "382c5e4eea1b0abae33486f84ec0c22ada6e53dd429ff6449d1081e09a7e6437",
+    "reuse180/static/aot-xlang-first.log": "7782a14d9e47450d185f436268a166ff1a76098033a7e6957a2980a449fd5f0c",
+    "reuse180/static/jit-c-first.log": "8489a73ab3c5e52896d7e8c080926402b25bd5126fa348962c872707ebf87b9a",
+    "reuse180/static/jit-xlang-first.log": "937047f97fcac5ea03721ba1aa6fda0283e5fd5b38566eed00bb2f35c2079686",
+    "reuse180/static/summary.json": "f1ce4516bfa3548ccdce035637287d825ae6a2b5e0a5efbf27f55ecb2ae2ea6d"
+  }
+}
