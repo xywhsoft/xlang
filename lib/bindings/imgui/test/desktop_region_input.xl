@@ -1,0 +1,38 @@
+import imgui
+
+// The same image and rectangle need distinct IDs. Feed input only to this context.
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.openDesktop(420, 280, "Atlas button input", false)
+        auto atlas = imgui.DesktopImage(ui, 1, 1, b"\xff\xff\xff\xff")
+        auto icon = imgui.DesktopRegion(atlas, 0, 0, 1, 1)
+        ui.focus(true)
+        c_float x = 0
+        c_float y = 0
+        int count = 0
+        int frame = 0
+        while frame < 7
+            if frame > 0 then ui.mousePosition(x, y) end
+            if frame == 3 then ui.mouseButton(0, true) end
+            if frame == 4 then ui.mouseButton(0, false) end
+            assert ui.desktopFrame()
+            assert ui.beginWindow("Commands", 300, 160)
+            assert not ui.imageRegionButton("first", icon, 30, 30)
+            ui.sameLine()
+            if ui.imageRegionButton("second", icon, 30, 30) then count += 1 end
+            auto origin = imgui.ImGui_GetItemRectMin()
+            x = origin.x + 15
+            y = origin.y + 15
+            ui.endWindow()
+            ui.drawDesktop()
+            ui.presentDesktop()
+            frame += 1
+        end
+        assert count == 1
+        atlas.close()
+    finally
+        ui.close()
+    end
+    println("ImGui atlas button targeting ok")
+end

@@ -1,0 +1,39 @@
+import imgui
+
+// One RGBA strip holds two 3 x 3 arrows. Reuse the same strip for both controls.
+func arrows() as bytes
+    bytes ink = b"\xff\xff\xff\xff"
+    bytes clear = b"\0\0\0\0"
+    bytes edge = clear + ink + clear + clear + ink + clear
+    bytes middle = ink + ink + clear + clear + ink + ink
+    return edge + middle + edge
+end
+
+func main(...)
+    bool interactive = (env.get("XLANG_IMGUI_DEMO") ?? "") == "1"
+    auto ui = imgui.Context()
+    try
+        ui.openDesktop(380, 240, "Packing list", interactive)
+        auto strip = imgui.DesktopImage(ui, 6, 3, arrows())
+        auto previous = imgui.DesktopRegion(strip, 0, 0, 3, 3)
+        auto next = imgui.DesktopRegion(strip, 3, 0, 3, 3)
+        int page = 1
+        while ui.desktopFrame()
+            if ui.beginWindow("Packing list", 285, 152) then
+                ui.text("Page " + string(page) + " of 8")
+                if ui.imageRegionButton("back", previous, 24, 24, 0xff88ccee) and page > 1 then page -= 1 end
+                ui.sameLine()
+                if ui.imageRegionButton("forward", next, 24, 24, 0xffaadd88) and page < 8 then page += 1 end
+            end
+            ui.endWindow()
+            auto stats = ui.drawDesktop()
+            if not interactive then assert stats.vertices > 0 end
+            ui.presentDesktop()
+            if not interactive then ui.requestClose() end
+        end
+        strip.close()
+    finally
+        ui.close()
+    end
+    println("ImGui packing list arrows ok")
+end

@@ -1,0 +1,53 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.openDesktop(500, 360, "Atlas pixels", false)
+        // RG / BW plus a transparent column for the background check.
+        bytes top = b"\xff\0\0\xff\0\xff\0\xff\0\0\0\0"
+        bytes bottom = b"\0\0\xff\xff\xff\xff\xff\xff\0\0\0\0"
+        auto atlas = imgui.DesktopImage(ui, 3, 2, top + bottom)
+        assert atlas.pixelWidth() == 3 and atlas.pixelHeight() == 2
+        auto mirrored = imgui.DesktopRegion(atlas, 0, 0, 2, 2, true, true)
+        auto white = imgui.DesktopRegion(atlas, 1, 1, 1, 1)
+        auto blank = imgui.DesktopRegion(atlas, 2, 0, 1, 2)
+        assert ui.desktopFrame()
+        ui.overlayRegion(mirrored, 20, 20, 120, 120)
+        ui.overlayRegion(white, 180, 20, 80, 80, 0xff3388ff, 24)
+        ui.overlayRegion(white, 280, 20, 80, 80, 0x0000ffff)
+        ui.drawDesktop(0, 0, 0)
+        auto frame = ui.drawSnapshot()
+        int left = int(50 * frame.scaleX)
+        int up = int(50 * frame.scaleY)
+        int right = int(110 * frame.scaleX)
+        int down = int(110 * frame.scaleY)
+        assert ui.desktopPixel(left, up) == 0xffffff
+        assert ui.desktopPixel(right, up) == 0x0000ff
+        assert ui.desktopPixel(left, down) == 0x00ff00
+        assert ui.desktopPixel(right, down) == 0xff0000
+        assert ui.desktopPixel(int(220 * frame.scaleX), up) == 0xff8833
+        assert ui.desktopPixel(int(182 * frame.scaleX), int(22 * frame.scaleY)) == 0
+        assert ui.desktopPixel(int(310 * frame.scaleX), up) == 0
+        ui.presentDesktop()
+
+        atlas.replace(ui, bottom + top)
+        assert ui.desktopFrame()
+        assert ui.beginWindow("Atlas widgets", 260, 250)
+        ui.imageRegion(blank, 32, 32, background=0xff00ff00)
+        auto bg = imgui.ImGui_GetItemRectMin()
+        assert not ui.imageRegionButton("choose", white, 32, 32)
+        auto button = imgui.ImGui_GetItemRectMin()
+        ui.endWindow()
+        ui.overlayRegion(mirrored, 360, 20, 100, 100)
+        atlas.close()
+        ui.drawDesktop(0, 0, 0)
+        assert ui.desktopPixel(int((bg.x + 16) * frame.scaleX), int((bg.y + 16) * frame.scaleY)) == 0x00ff00
+        assert ui.desktopPixel(int((button.x + 16) * frame.scaleX), int((button.y + 16) * frame.scaleY)) == 0x00ff00
+        assert ui.desktopPixel(int(385 * frame.scaleX), up) == 0x00ff00
+        ui.presentDesktop()
+    finally
+        ui.close()
+    end
+    println("ImGui atlas region pixels ok")
+end

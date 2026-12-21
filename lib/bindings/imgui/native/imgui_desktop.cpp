@@ -139,6 +139,41 @@ XL_EXPORT int xl_imgui_desktop_overlay(ImGuiContext *context, void *handle, floa
     return 1;
 }
 
+// A region borrows the same GL name as the full image. Keep coordinates
+// in texels until submission and allow reversed endpoints for either flip.
+XL_EXPORT int xl_imgui_desktop_region(ImGuiContext *context, void *handle,
+                                      int left, int top, int right, int bottom,
+                                      float x, float y, float width, float height,
+                                      unsigned int tint, unsigned int background,
+                                      float rounding, int mode, const char *label)
+{
+    auto *image = static_cast<DesktopRgba *>(handle);
+    if (!image || !image->name || image->retired || !select_window(context)) return -1;
+    if (left < 0 || left > image->width || right < 0 || right > image->width ||
+        top < 0 || top > image->height || bottom < 0 || bottom > image->height ||
+        left == right || top == bottom) return -1;
+    const ImTextureRef texture(static_cast<ImTextureID>(image->name));
+    const ImVec2 uv0(static_cast<float>(left) / image->width, static_cast<float>(top) / image->height);
+    const ImVec2 uv1(static_cast<float>(right) / image->width, static_cast<float>(bottom) / image->height);
+    if (mode == 2) {
+        auto *list = ImGui::GetForegroundDrawList();
+        const ImVec2 from(x, y), to(x + width, y + height);
+        if (rounding > 0)
+            list->AddImageRounded(texture, from, to, uv0, uv1, tint, rounding);
+        else
+            list->AddImage(texture, from, to, uv0, uv1, tint);
+        return 0;
+    }
+    const ImVec2 size(width, height);
+    const ImVec4 bg = ImGui::ColorConvertU32ToFloat4(background);
+    const ImVec4 color = ImGui::ColorConvertU32ToFloat4(tint);
+    if (mode == 1 && label && *label)
+        return ImGui::ImageButton(label, texture, size, uv0, uv1, bg, color);
+    if (mode != 0) return -1;
+    ImGui::ImageWithBg(texture, size, uv0, uv1, bg, color);
+    return 0;
+}
+
 XL_EXPORT int xl_imgui_desktop_open(ImGuiContext *context, int width, int height,
                                    const char *title, int visible)
 {

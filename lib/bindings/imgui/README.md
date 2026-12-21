@@ -98,6 +98,25 @@ color editor set `XLANG_IMGUI_DEMO=1` before launching. The editor lets you
 change the background, restore its initial color and request window closure.
 
 Call `openDesktop(width, height, title, visible)` before the first frame.
+### 从一张图集取多个图标
+
+[装箱单翻页](examples/icon_strip.xl) 把前后翻页的两个箭头放进一张 6 × 3 的纹理。
+桌面包运行 `xl run examples/icon_strip.xl` 会用隐藏窗口绘制一帧。
+设置 `XLANG_IMGUI_DEMO=1` 后可点击两个箭头，在第 1 至第 8 页间切换。
+
+- 用 `DesktopRegion(image, x, y, width, height, flipX=false, flipY=false)` 选择矩形。
+  坐标从原图左上角开始，单位为像素，右边和下边不计入范围。区域必须完全在图片内。
+  `image.pixelWidth()` 和 `image.pixelHeight()` 返回原图尺寸。翻转在选取区域后执行。
+- 在窗口内使用 `ui.imageRegion(region, width, height)` 或
+  `ui.imageRegionButton(id, region, width, height)`。后续可选参数 `tint` 和
+  `background` 分别控制乘色和底色。颜色使用 Dear ImGui 默认的 `0xAABBGGRR`，
+  例如 `0xff0000ff` 是不透明红色。默认乘白色，底色透明。
+- 在桌面帧内使用 `ui.overlayRegion(region, x, y, width, height, tint=0xffffffff, rounding=0)`。
+  显示位置、尺寸和圆角半径均为界面坐标，读回像素时按帧缓冲缩放系数换算。
+- 区域保留图像引用，共用同一张纹理。`image.replace` 后区域显示新像素。
+  显式关闭图像或关闭所属窗口后，旧区域不能再提交。已经提交的图像仍可完成本帧绘制。
+  CPU 包不包含这些桌面接口。
+
 ### RGBA 图像与图像按钮
 
 在桌面包的图形线程中运行 [分拣口热力图](examples/route_heatmap.xl)。默认隐藏窗口绘制早晚两班。设置环境变量 `XLANG_IMGUI_DEMO=1` 后可点击热力图切换班次。每个色块对应一个分拣口的等待件数，红色表示积压至少十件。

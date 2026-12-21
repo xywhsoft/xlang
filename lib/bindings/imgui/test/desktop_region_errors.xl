@@ -1,0 +1,88 @@
+import imgui
+
+func reject(imgui.DesktopImage atlas, int x, int y, int w, int h)
+    bool refused = false
+    try
+        auto bad = imgui.DesktopRegion(atlas, x, y, w, h)
+    catch ValueError
+        refused = true
+    end
+    assert refused
+end
+
+func retained(imgui.Context ui) as imgui.DesktopRegion
+    auto image = imgui.DesktopImage(ui, 1, 1, b"\xff\0\0\xff")
+    return imgui.DesktopRegion(image, 0, 0, 1, 1)
+end
+
+func main(...)
+    auto first = imgui.Context()
+    auto second = imgui.Context()
+    int rejected = 0
+    try
+        first.openDesktop(250, 170, "Regions", false)
+        auto atlas = imgui.DesktopImage(first, 1, 1, b"\0\0\xff\xff")
+        reject(atlas, -1, 0, 1, 1)
+        reject(atlas, 0, 1, 1, 1)
+        reject(atlas, 0, 0, 0, 1)
+        reject(atlas, 0, 0, 1, 2)
+        reject(atlas, 1, 0, 2147483647, 1)
+        auto old = retained(first)
+        auto single = imgui.DesktopRegion(atlas, 0, 0, 1, 1)
+        try
+            first.overlayRegion(single, 0, 0, 10, 10)
+        catch RuntimeError
+            rejected += 1
+        end
+        assert first.desktopFrame()
+        try
+            first.imageRegion(single, 20, 20)
+        catch RuntimeError
+            rejected += 1
+        end
+        try
+            first.overlayRegion(single, 0, 0, 10, 10, rounding=-1)
+        catch ValueError
+            rejected += 1
+        end
+        try
+            first.imageRegionButton("bad\0id", single, 10, 10)
+        catch ValueError
+            rejected += 1
+        end
+        atlas.close()
+        try
+            first.overlayRegion(single, 0, 0, 10, 10)
+        catch RuntimeError
+            rejected += 1
+        end
+        try
+            auto bad = imgui.DesktopRegion(atlas, 0, 0, 1, 1)
+        catch RuntimeError
+            rejected += 1
+        end
+        first.overlayRegion(old, 0, 0, 100, 100)
+        first.drawDesktop(0, 0, 0)
+        assert first.desktopPixel(12, 12) == 0xff0000
+        first.presentDesktop()
+        first.close()
+
+        second.openDesktop(250, 170, "New window", false)
+        auto fresh = retained(second)
+        assert second.desktopFrame()
+        try
+            second.overlayRegion(old, 0, 0, 100, 100)
+        catch RuntimeError
+            rejected += 1
+        end
+        assert rejected == 7
+        second.overlayRegion(fresh, 0, 0, 100, 100)
+        second.drawDesktop(0, 0, 0)
+        assert second.desktopPixel(12, 12) == 0xff0000
+        second.presentDesktop()
+    finally
+        first.close()
+        second.close()
+    end
+    println("ImGui atlas region lifetime ok")
+end

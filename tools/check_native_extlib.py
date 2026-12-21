@@ -397,6 +397,11 @@ def main():
             cases.update({'test/font_faces.xl': 'ImGui collection faces and exclusions ok',
                           'test/font_faces_errors.xl': 'ImGui collection rollback ok',
                           'examples/zone_sign.xl': 'Signs A B C and aisle numbers ready'})
+        if 'test/desktop_regions.xl' in metadata['coverage']['tests']:
+            cases.update({'test/desktop_regions.xl': 'ImGui atlas region pixels ok',
+                          'test/desktop_region_input.xl': 'ImGui atlas button targeting ok',
+                          'test/desktop_region_errors.xl': 'ImGui atlas region lifetime ok',
+                          'examples/icon_strip.xl': 'ImGui packing list arrows ok'})
         if 'test/desktop_image.xl' in metadata['coverage']['tests']:
             cases.update({'test/desktop_image.xl': 'ImGui RGBA pixels ok',
                           'test/desktop_image_lifetime.xl': 'ImGui desktop image lifetime ok',

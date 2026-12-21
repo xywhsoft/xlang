@@ -11,6 +11,8 @@ extern "xl_imgui_desktop_retire" @no_raise func _desktopRetire(point image)
 extern "xl_imgui_desktop_image" @no_raise func _desktopImage(point context, point image, c_float width, c_float height, string label) as c_int
 extern "xl_imgui_desktop_overlay" @no_raise func _desktopOverlay(point context, point image, c_float x, c_float y, c_float width, c_float height) as c_int
 
+extern "xl_imgui_desktop_region" @no_raise func _desktopRegion(point context, point image, c_int left, c_int top, c_int right, c_int bottom, c_float x, c_float y, c_float width, c_float height, c_uint tint, c_uint background, c_float rounding, c_int mode, string label) as c_int
+
 func imageSize(c_float width, c_float height)
     finite(width)
     finite(height)
@@ -20,6 +22,8 @@ end
 export class DesktopImage
     private point handle
     private int size
+    private int columns
+    private int rows
 
     create(Context context, int width, int height, bytes pixels)
         if width <= 0 or height <= 0 or width > 2147483647 or height > 2147483647 then
@@ -29,6 +33,8 @@ export class DesktopImage
             throw ValueError "Expected one RGBA pixel per texel"
         end
         self.size = pixels.length
+        self.columns = width
+        self.rows = height
         self.handle = _desktopRgba(context._uploadTarget(), c_int(width), c_int(height), pixels)
         if self.handle == null then throw RuntimeError "Unable to upload ImGui image" end
     end
@@ -48,11 +54,59 @@ export class DesktopImage
         return self.handle
     end
 
+    func pixelWidth() as int
+        return self.columns
+    end
+
+    func pixelHeight() as int
+        return self.rows
+    end
+
     func replace(Context context, bytes pixels)
         if pixels.length != self.size then throw ValueError "Expected the original RGBA byte count" end
         if _desktopReplace(context._uploadTarget(), self._texture(), pixels) == 0 then
             throw RuntimeError "Unable to update ImGui image"
         end
+    end
+end
+
+// The region holds the image, never a cached texture name. Closing the
+// original explicitly revokes its views. Replacing its pixels updates them.
+export class DesktopRegion
+    private DesktopImage source
+    private c_int left
+    private c_int top
+    private c_int right
+    private c_int bottom
+
+    create(DesktopImage texture, int x, int y, int width, int height, bool flipX=false, bool flipY=false)
+        texture._texture()
+        if x < 0 or y < 0 or width <= 0 or height <= 0 then throw ValueError "Invalid texture region" end
+        if width > texture.pixelWidth() - x or height > texture.pixelHeight() - y then
+            throw ValueError "Texture region lies outside the image"
+        end
+        self.source = texture
+        self.left = c_int(x)
+        self.top = c_int(y)
+        self.right = c_int(x + width)
+        self.bottom = c_int(y + height)
+        if flipX then
+            self.left = c_int(x + width)
+            self.right = c_int(x)
+        end
+        if flipY then
+            self.top = c_int(y + height)
+            self.bottom = c_int(y)
+        end
+    end
+
+    func _submit(point context, c_int mode, string label, c_float x, c_float y,
+                 c_float width, c_float height, c_uint tint, c_uint background, c_float rounding) as bool
+        imageSize(width, height)
+        auto rc = _desktopRegion(context, self.source._texture(), self.left, self.top, self.right, self.bottom,
+            x, y, width, height, tint, background, rounding, mode, label)
+        if rc < 0 then throw RuntimeError "Image region is not available on this desktop" end
+        return rc != 0
     end
 end
 
@@ -112,6 +166,32 @@ end
         if _desktopOverlay(context, texture._texture(), x, y, width, height) == 0 then
             throw RuntimeError "Image is not available on this desktop"
         end
+    end
+
+    func imageRegion(DesktopRegion region, c_float width, c_float height,
+                     c_uint tint=0xffffffff, c_uint background=0)
+        region._submit(self.widgetWindow(), 0, "", 0, 0, width, height, tint, background, 0)
+    end
+
+    func imageRegionButton(string id, DesktopRegion region, c_float width, c_float height,
+                           c_uint tint=0xffffffff, c_uint background=0) as bool
+        if id == "" or string.indexOf(id, "\0", false, string.byteLen(id), 1) >= 0 then
+            throw ValueError "Image button requires a nonempty ID"
+        end
+        return region._submit(self.widgetWindow(), 1, cstring(id), 0, 0, width, height, tint, background, 0)
+    end
+
+    func overlayRegion(DesktopRegion region, c_float x, c_float y, c_float width, c_float height,
+                       c_uint tint=0xffffffff, c_float rounding=0)
+        point context = self.desktopHandle()
+        if not self.active then throw RuntimeError "Begin a desktop frame first" end
+        finite(x)
+        finite(y)
+        finite(x + width)
+        finite(y + height)
+        finite(rounding)
+        if rounding < 0 then throw ValueError "Image corner radius cannot be negative" end
+        region._submit(context, 2, "", x, y, width, height, tint, 0, rounding)
     end
 
     func desktopFrame() as bool
