@@ -339,6 +339,11 @@ def main():
         public_headers = [package / 'include/mongodb_binding_abi.h']
         if os.environ.get('XLANG_MONGODB_REPLICA_SET') == '1':
             cases.update({'test/sessions.xl': 'MongoDB sessions ok', 'test/changes.xl': 'MongoDB changes ok'})
+            if 'test/cluster_changes.xl' in metadata['coverage']['tests']:
+                cases.update({'test/cluster_changes.xl': 'MongoDB cluster changes and resume ok',
+                              'test/cluster_change_errors.xl': 'MongoDB cluster change errors ok',
+                              'test/cluster_change_pool.xl': 'MongoDB cluster stream retains pooled session ok',
+                              'examples/stock_feed.xl': 'No stock changes in this poll\nStock feed poll complete'})
             if 'test/session_options.xl' in metadata['coverage']['tests']:
                 cases.update({'test/session_times.xl': 'MongoDB session clocks ok',
                               'test/transaction_options.xl': 'MongoDB transaction options and state ok'})

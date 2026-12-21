@@ -1,0 +1,44 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    if uri == "" then throw ValueError "Expected a MongoDB replica set" end
+    auto client = mongodb.connect(uri)
+    int rejected = 0
+    try
+        client.watchCluster("[]\0")
+    catch ValueError
+        rejected += 1
+    end
+    try
+        client.watchCluster("[]", "{}\0")
+    catch ValueError
+        rejected += 1
+    end
+    try
+        client.watchCluster("[")
+    catch RuntimeError
+        rejected += 1
+    end
+    for options in ["{", "{\"sessionId\":0}"]
+        try
+            client.watchCluster("[]", options)
+        catch RuntimeError
+            rejected += 1
+        end
+    end
+    assert rejected == 5
+    auto bad = client.watchCluster("[]", "{\"batchSize\":\"large\"}")
+    assert not bad.error().ok()
+    assert not bad.next().ok() and bad.exhausted()
+    bad.close()
+    auto invalid = client.watchCluster("[{\"$xlangInvalidStage\":1}]", "{\"maxAwaitTimeMS\":200}")
+    auto fault = invalid.error()
+    assert not fault.ok() and fault.errorCode != 0
+    assert not invalid.next().ok() and invalid.exhausted()
+    invalid.close()
+    assert client.simpleCommand("admin", "{\"ping\":1}").ok()
+    client.close()
+    assert fault.errorDocument != null and fault.errorMessage != ""
+    println("MongoDB cluster change errors ok")
+end

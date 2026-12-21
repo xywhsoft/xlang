@@ -1,0 +1,23 @@
+import mongodb
+
+// Poll for one stock notification across warehouse databases without printing the document.
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    if uri == "" then throw ValueError "Set XLANG_MONGODB_URI for a replica set with cluster change stream access" end
+    string filter = "[{\"$match\":{\"ns.coll\":\"stock\",\"operationType\":{\"$in\":[\"insert\",\"update\",\"replace\",\"delete\"]}}}]"
+    auto client = mongodb.connect(uri)
+    auto stream = client.watchCluster(filter, "{\"maxAwaitTimeMS\":250,\"batchSize\":1}")
+    client.close()
+    auto event = stream.next()
+    if not event.ok() then throw RuntimeError "Cannot poll cluster stock changes" end
+    if event.document != null then
+        auto token = stream.resumeToken()
+        assert token.ok() and token.document != null
+        println("Stock changed")
+    else
+        assert not stream.exhausted()
+        println("No stock changes in this poll")
+    end
+    stream.close()
+    println("Stock feed poll complete")
+end

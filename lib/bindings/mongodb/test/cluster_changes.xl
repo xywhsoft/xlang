@@ -1,0 +1,63 @@
+import mongodb
+
+func expectInsert(mongodb.Cursor stream, string database, string table, string item)
+    int attempts = 0
+    while attempts < 20
+        auto event = stream.next()
+        assert event.ok() and not stream.exhausted()
+        if event.document != null then
+            auto doc = mongodb.Document(event.document ?? "{}")
+            auto ns = doc.requireField("ns").asDocument()
+            auto stock = doc.requireField("fullDocument").asDocument()
+            assert ns.requireField("db").asString() == database
+            assert ns.requireField("coll").asString() == table
+            assert stock.requireField("sku").asString() == item
+            stock.close()
+            ns.close()
+            doc.close()
+            return
+        end
+        attempts += 1
+    end
+    throw RuntimeError "No matching change"
+end
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" or name == table then throw ValueError "Expected two isolated MongoDB namespaces" end
+    // The harness assigns a fresh collection name. Reuse it as a second database name.
+    string other = table
+    auto writer = mongodb.connect(uri)
+    string create = "{\"create\":\"" + table + "\"}"
+    string drop = "{\"drop\":\"" + table + "\"}"
+    string filter = "[{\"$match\":{\"operationType\":\"insert\",\"ns.coll\":\"" + table + "\",\"fullDocument.ready\":true}}]"
+    assert writer.command(name, create).ok()
+    try
+        assert writer.command(other, create).ok()
+        try
+            auto reader = mongodb.connect(uri)
+            auto stream = reader.watchCluster(filter, "{\"maxAwaitTimeMS\":200}")
+            reader.close()
+            auto empty = stream.next()
+            assert empty.ok() and empty.document == null and not stream.exhausted()
+            assert writer.insertOne(name, table, "{\"sku\":\"skip\",\"ready\":false}").ok()
+            assert writer.insertOne(name, table, "{\"sku\":\"A\",\"ready\":true}").ok()
+            expectInsert(stream, name, table, "A")
+            auto token = stream.resumeToken()
+            stream.close()
+            assert token.ok() and token.document != null
+            assert writer.insertOne(other, table, "{\"sku\":\"B\",\"ready\":true}").ok()
+            auto resumed = writer.watchCluster("{\"pipeline\":" + filter + "}", "{\"maxAwaitTimeMS\":200,\"resumeAfter\":" + (token.document ?? "{}") + "}")
+            expectInsert(resumed, other, table, "B")
+            resumed.close()
+        finally
+            assert writer.command(other, drop).ok()
+        end
+    finally
+        assert writer.command(name, drop).ok()
+        writer.close()
+    end
+    println("MongoDB cluster changes and resume ok")
+end

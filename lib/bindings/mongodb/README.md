@@ -387,6 +387,25 @@ A successful null batch can be temporary. Set `maxAwaitTimeMS` to bound an
 individual poll. `resumeToken()` returns the current token as Extended JSON.
 See `test/changes.xl` for the `resumeAfter` option.
 
+`Connection.watchCluster(pipeline="[]", options="{}")` calls
+`mongoc_client_watch` for changes across databases. Pass an array or
+`{"pipeline":[...]}`. For a narrower subscription use `Database.watch`
+or `Collection.watch`. Run the [stock notification example](examples/stock_feed.xl)
+with `XLANG_MONGODB_URI` on a replica set or sharded cluster where the
+account can read and watch all relevant non-system collections. It polls
+once for changes to collections named `stock`. An empty poll is normal.
+The checker uses an isolated replica set without concurrent stock writers.
+
+A client or session stays alive until the stream closes, including a pool
+checkout. Close the cursor promptly. Malformed JSON and caller-supplied
+`sessionId` fail at open. SDK and server failures may instead be attached
+to the stream. Check `error()` or the reply from `next()`. Use the token only
+after processing the event and keep the pipeline and options consistent on
+resume. [The integration test](test/cluster_changes.xl) listens across two
+databases, saves a token, closes its stream and resumes after a second write.
+It also requires a fresh database named after `XLANG_MONGODB_TEST_COLLECTION`.
+It drops only the two collections created by the test.
+
 ## GridFS
 
 Use `Bucket(client, database, options)` with an ordinary client. An upload

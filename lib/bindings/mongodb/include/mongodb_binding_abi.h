@@ -291,6 +291,7 @@ const char *xl_mongo_library_version(bool bson);
 int xl_mongo_library_components(bool bson, unsigned int *minor, unsigned int *micro);
 bool xl_mongo_library_check(bool bson, int major, int minor, int micro);
 
+void *xl_mongo_client_watch(void *handle, const char *pipeline, const char *options);
 int xl_mongo_cursor_regular(void *handle);
 void *xl_mongo_cursor_clone(void *handle);
 void *xl_mongo_cursor_from_reply(void *handle, void *reply, const char *options);

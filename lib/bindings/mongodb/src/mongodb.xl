@@ -419,6 +419,10 @@ export class Connection
         return Cursor.aggregate(self, database, collection, pipeline, options)
     end
 
+    func watchCluster(string pipeline="[]", string options="{}") as Cursor
+        return Cursor.watchCluster(self, pipeline, options)
+    end
+
     func watch(string database, string collection, string pipeline="[]", string options="{}") as Cursor
         return Cursor.watch(self, database, collection, pipeline, options)
     end

@@ -250,6 +250,24 @@ API void *xl_mongo_scope_list(void *handle, const char *options)
     return retain_cursor(c, cursor, NULL);
 }
 
+API void *xl_mongo_client_watch(void *handle, const char *pipeline, const char *options)
+{
+    MongoConnection *c = handle;
+    mongo_clear(c);
+    if (c->database || c->collection) {
+        mongo_report(c, "Cluster watch requires a client or session");
+        return NULL;
+    }
+    bson_t *filter = mongo_parse(c, pipeline);
+    if (!filter) return NULL;
+    bson_t *opts = mongo_options(c, options);
+    mongoc_change_stream_t *stream = opts ? mongoc_client_watch(c->client, filter, opts) : NULL;
+    bson_destroy(filter);
+    if (!opts) return NULL;
+    bson_destroy(opts);
+    return retain_cursor(c, NULL, stream);
+}
+
 API void *xl_mongo_database_pipeline(void *handle, const char *pipeline, const char *options, bool watch)
 {
     MongoConnection *c = handle;

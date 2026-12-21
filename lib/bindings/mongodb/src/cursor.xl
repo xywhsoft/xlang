@@ -11,6 +11,7 @@ extern "xl_mongo_exhausted" @no_raise func _exhausted(point cursor) as c_int
 extern "xl_mongo_resume_token" @no_raise func _token(point cursor) as point
 extern "xl_grid_find" @no_raise func _files(point bucket, string filter, string options) as point
 
+extern "xl_mongo_client_watch" @header("mongodb_binding_abi.h") @no_raise func _clientWatch(point handle, string pipeline, string options) as point
 extern "xl_mongo_cursor_regular" @header("mongodb_binding_abi.h") @no_raise func _cursorRegular(point handle) as c_int
 extern "xl_mongo_cursor_clone" @header("mongodb_binding_abi.h") @no_raise func _cursorClone(point handle) as point
 extern "xl_mongo_cursor_from_reply" @header("mongodb_binding_abi.h") @no_raise func _cursorFromReply(point handle, point reply, string options) as point
@@ -78,6 +79,16 @@ export class Cursor
         cursor.handle = _watch(client, database, collection, pipeline, options)
         if cursor.handle == null then throw RuntimeError _message(client) end
         return cursor
+    end
+
+    static func watchCluster(Connection db, string pipeline, string options) as Cursor
+        _validate(pipeline)
+        _validate(options)
+        point owner = db.nativeHandle()
+        auto stream = Cursor()
+        stream.handle = _clientWatch(owner, pipeline, options)
+        if stream.handle == null then throw RuntimeError _message(owner) end
+        return stream
     end
 
     static func databases(Connection connection, string options) as Cursor

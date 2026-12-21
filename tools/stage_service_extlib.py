@@ -357,7 +357,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.24.0', 'libusb': '2.19.0', 'pdf': '2.15.0', 'rabbitmq': '2.18.0',
                         'sciter': '2.29.1', 'webview': '2.12.0', 'mysql': '2.21.0', 'glad': '2.1.2',
-                        'imgui': '2.19.0', 'mongodb': '2.29.0', 'jieba': '2.13.0'}
+                        'imgui': '2.19.0', 'mongodb': '2.30.0', 'jieba': '2.13.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.8.0' if glad_profile == 'compatibility' else
                                     '2.7.0' if len(glad_extensions) == 619 else
@@ -420,6 +420,8 @@ def main():
                                               'test/write_concern.xl', 'examples/bson_batches.xl',
                                               'test/bson_streams.xl', 'test/bson_stream_errors.xl',
                                               'examples/command_latency.xl', 'test/monitor.xl',
+                                              'test/cluster_changes.xl', 'test/cluster_change_errors.xl',
+                                              'test/cluster_change_pool.xl', 'examples/stock_feed.xl',
                                               'test/client_commands.xl', 'test/client_command_errors.xl',
                                               'test/client_command_session.xl', 'examples/server_probe.xl',
                                               'examples/command_logs.xl', 'test/log_options.xl',

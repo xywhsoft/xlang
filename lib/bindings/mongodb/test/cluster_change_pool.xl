@@ -1,0 +1,38 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    if uri == "" then throw ValueError "Expected a MongoDB replica set" end
+    auto pool = mongodb.Pool(uri)
+    pool.maxSize(1)
+    auto client = pool.tryAcquire()
+    if client == null then throw RuntimeError "No MongoDB client" end
+    auto session = client.startSession()
+    auto stream = session.watchCluster("[{\"$match\":{\"operationType\":\"xlangNoMatch\"}}]", "{\"maxAwaitTimeMS\":150}")
+    client.close()
+    session.close()
+    assert pool.tryAcquire() == null
+    auto poll = stream.next()
+    assert poll.ok() and poll.document == null and not stream.exhausted()
+    assert stream.error().ok()
+    int rejected = 0
+    try
+        stream.clone()
+    catch RuntimeError
+        rejected += 1
+    end
+    stream.close()
+    stream.close()
+    try
+        stream.next()
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 2
+    auto checkout = pool.tryAcquire()
+    if checkout == null then throw RuntimeError "Stream did not return client" end
+    pool.close()
+    assert checkout.simpleCommand("admin", "{\"ping\":1}").ok()
+    checkout.close()
+    println("MongoDB cluster stream retains pooled session ok")
+end

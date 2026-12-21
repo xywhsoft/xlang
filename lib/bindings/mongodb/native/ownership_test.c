@@ -688,7 +688,26 @@ int mongo_test_ownership(void)
         assert(!xl_mongo_client_command(c, 3, "admin", "{", "{}", NULL, 0) && c->error.code);
         assert(!xl_mongo_client_command(c, 2, "admin", "{\"ping\":1}", "[", NULL, 0) && c->error.code);
         assert(c->references == 1);
+        assert(!xl_mongo_client_watch(c, "[", "{}") && c->error.code);
+        assert(!xl_mongo_client_watch(c, "[]", "{\"sessionId\":1}") && c->error.code);
+        if (!i) {
+            /* Invalid batchSize fails inside the driver before any I/O.
+             * The allocated stream must also be destroyed on wrapper failure. */
+            const char *bad = "{\"batchSize\":\"large\"}";
+            fail_next = 1;
+            assert(!xl_mongo_client_watch(c, "[]", bad) && c->error.code);
+            assert(!fail_next && c->references == 1);
+            MongoCursor *stream = xl_mongo_client_watch(c, "[]", bad);
+            assert(stream && stream->stream && c->references == 2);
+            xl_mongo_cursor_error(stream);
+            assert(c->error.code);
+            xl_mongo_cursor_close(stream);
+            assert(c->references == 1);
+            puts("MongoDB cluster stream allocation rollback ok");
+        }
         MongoConnection *scope_database = xl_mongo_database(c, "scope_test");
+        assert(scope_database);
+        assert(!xl_mongo_client_watch(scope_database, "[]", "{}") && scope_database->error.code);
         assert(scope_database && c->references == 2);
         fail_next = 1;
         assert(!xl_mongo_collection(scope_database, "items", false, "{}") && c->references == 2);
