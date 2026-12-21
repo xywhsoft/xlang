@@ -280,6 +280,7 @@
 !/dev/release-materials/provenance/xrt-xredis-compat-20261221.json
 !/dev/release-materials/provenance/xrt-xmqtt-compat-20261221.json
 !/dev/release-materials/provenance/xrt-xhttp-body-fill-20261221.json
+!/dev/release-materials/provenance/xrt-xhttp-body-source-20261221.json
 !/dev/release-materials/provenance/xlang-preprocessor-20261217.json
 !/dev/release-materials/provenance/xlang-debugger-20261218.json
 !/dev/release-materials/provenance/xlang-profiler-20261218.json

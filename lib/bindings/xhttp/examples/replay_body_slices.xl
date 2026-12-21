@@ -1,0 +1,43 @@
+// xl run lib/bindings/xhttp/examples/replay_body_slices.xl
+// 用两个读取器分别读取同一段记录，预期输出 4100、410042 和 42。
+import xhttp
+
+func recordBody() as xhttp.HttpBody
+    bytes record = b"[" + b"A\x00B" + b"]"
+    return xhttp.HttpBody.generate(uint64(3), true, func(xhttp.HttpBodyRead request)
+        if request.offset == 3 then
+            request.finish()
+            return
+        end
+        // 跳过左方括号，既不越过有效数据，也不超过本次读取上限。
+        c_size start = c_size(request.offset) + c_size(1)
+        c_size count = c_size(4) - start
+        if count > request.limit then count = request.limit end
+        xhttp.supplyBodySlice(request, record, start, count)
+    end)
+end
+
+func show(xhttp.HttpBodyReader reader, c_size limit, xhttp.HttpBodyChunk chunk)
+    assert reader.nextInto(limit, chunk) == xhttp.XHTTP_BODY_DATA
+    println(codec.hexEncode(chunk.copy() ?? b""))
+    chunk.release()
+end
+
+func main(...) as int
+    auto body = recordBody()
+    auto first = body.open()
+    auto second = body.open()
+    auto chunk = xhttp.HttpBodyChunk.allocate()
+    try
+        show(first, c_size(2), chunk)
+        show(second, c_size(3), chunk)
+        show(first, c_size(2), chunk)
+        assert first.bytesRead == 3 and second.bytesRead == 3
+    finally
+        chunk.close()
+        second.close()
+        first.close()
+        body.close()
+    end
+    return 0
+end

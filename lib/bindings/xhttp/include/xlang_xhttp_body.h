@@ -4,6 +4,20 @@
 #include "xlang_xhttp.h"
 #include <__xl_runtime/xl6_foreign_view.h>
 
+typedef struct XL6XhttpBodyRead XL6XhttpBodyRead;
+typedef struct XL6XhttpBodySourceOwner {
+    xrtownershipref reference;
+    bool (*Hold)(const void*);
+    bool (*Drop)(const void*);
+} XL6XhttpBodySourceOwner;
+typedef void (*XL6XhttpBodySource)(XL6XhttpBodyRead*, void*);
+
+uint64_t xl6XhttpBodyReadOffset(XL6XhttpBodyRead*);
+size_t xl6XhttpBodyReadLimit(XL6XhttpBodyRead*);
+bool xl6XhttpBodyReadEnd(XL6XhttpBodyRead*);
+bool xl6XhttpBodyReadBytes(XL6XhttpBodyRead*, const xvalue*, size_t, size_t);
+int xl6XhttpBodyGenerate(uint64_t, bool, XL6XhttpBodySource, void*, const XL6XhttpBodySourceOwner*, xhttpbody**);
+
 typedef struct XL6XhttpBodyParts XL6XhttpBodyParts;
 
 extern const XL6_ForeignViewDescriptorV1 xl6XhttpBodyPolicy;

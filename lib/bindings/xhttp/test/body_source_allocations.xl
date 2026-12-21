@@ -1,0 +1,88 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func checkFactoryAndRead()
+    bytes record = b"live" + b" bytes"
+    auto source = func(xhttp.HttpBodyRead request)
+        xhttp.supplyBodySlice(request, record, c_size(1), c_size(3))
+    end
+    auto slot = xhttp.HttpBodyChunk.allocate()
+    try
+        bool completed = false
+        for budget in range(64)
+            bool failed = false
+            bool injected = false
+            assert failAfter(uint64(budget))
+            try
+                auto body = xhttp.HttpBody.generate(uint64(3), true, source)
+                try
+                    auto reader = body.open()
+                    try
+                        assert reader.nextInto(c_size(3), slot) == xhttp.XHTTP_BODY_DATA
+                    finally
+                        reader.close()
+                    end
+                finally
+                    body.close()
+                end
+            catch Error
+                failed = true
+            finally
+                injected = failureTriggered()
+                clearFailure()
+            end
+            assert failed == injected
+            if not failed then
+                assert (slot.copy() ?? b"") == b"ive"
+                slot.release()
+                completed = true
+                break
+            end
+            assert slot.copy() == null
+        end
+        assert completed
+    finally
+        slot.close()
+    end
+end
+
+func main(...) as int
+    checkFactoryAndRead()
+    auto before = heapSnapshot()
+    assert before.Enabled
+    for i in range(3)
+        checkFactoryAndRead()
+    end
+    auto after = heapSnapshot()
+    assert before.LiveCount == after.LiveCount and before.LiveBytes == after.LiveBytes
+    assert before.InvalidFreeCount == after.InvalidFreeCount and before.DoubleFreeCount == after.DoubleFreeCount
+    println("xhttp generated body creation, open and read allocation rollback passed")
+    return 0
+end

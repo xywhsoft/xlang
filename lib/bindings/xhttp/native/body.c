@@ -1,4 +1,5 @@
 #include "xlang_xhttp_body.h"
+#include <__xl_runtime/xl_foreign_error.h>
 #include <string.h>
 
 void xl6XhttpReleasePinnedBodyBytes(void* owner, cbytes data, size_t size)
@@ -289,5 +290,137 @@ int xl6XhttpRepeatBody(const xvalue* value, uint64 count, xhttpbody** output)
     xerror* failure = xrtTakeError();
     repeatDestroy(source);
     xrtSetErrorTake(failure);
+    return -1;
+}
+
+/* The factory owns the callback. XRT keeps the body alive until every
+ * reader is closed. A published chunk only needs its independent bytes. */
+typedef struct XL6XhttpGenerator {
+    XL6XhttpBodySource source;
+    void* data;
+    XL6XhttpBodySourceOwner owner;
+} XL6XhttpGenerator;
+
+typedef struct XL6XhttpGeneratorReader {
+    const XL6XhttpGenerator* generator;
+    uint64_t offset;
+    bool reading;
+    bool recursive;
+} XL6XhttpGeneratorReader;
+
+struct XL6XhttpBodyRead {
+    uint64_t offset;
+    size_t limit;
+    xhttpbodychunk chunk;
+    bool answered;
+    bool invalid;
+};
+
+uint64_t xl6XhttpBodyReadOffset(XL6XhttpBodyRead* read) { return read->offset; }
+size_t xl6XhttpBodyReadLimit(XL6XhttpBodyRead* read) { return read->limit; }
+
+static bool invalidBodyRead(XL6XhttpBodyRead* read, const char* message)
+{
+    read->invalid = true;
+    xrtSetErrorInfo(XERR_VALUE, "xlang.xhttp.body", XHTTP_BODY_ERROR_CONTRACT, message);
+    return false;
+}
+
+bool xl6XhttpBodyReadEnd(XL6XhttpBodyRead* read)
+{
+    if (read->answered || read->invalid) return invalidBodyRead(read, "HTTP body read already answered");
+    read->answered = true;
+    return true;
+}
+
+bool xl6XhttpBodyReadBytes(XL6XhttpBodyRead* read, const xvalue* value, size_t start, size_t count)
+{
+    if (read->answered || read->invalid) return invalidBodyRead(read, "HTTP body read already answered");
+    xbytesview data;
+    if (!xrtValueGetBytes(value, &data)) return false;
+    if (!count || count > read->limit || start > data.Size || count > data.Size - start ||
+        count > UINT64_MAX - read->offset)
+        return invalidBodyRead(read, "Invalid HTTP body slice or read limit");
+    xvalue* lease = xrtValueRetain(value);
+    if (!lease) return false;
+    read->chunk = (xhttpbodychunk){data.Data + start, count, xl6XhttpReleasePinnedBodyBytes, lease};
+    read->answered = true;
+    return true;
+}
+
+static xhttpbodystatus generatedNext(void* context, size_t limit, xhttpbodychunk* output)
+{
+    XL6XhttpGeneratorReader* reader = context;
+    if (reader->reading) {
+        reader->recursive = true;
+        xrtSetErrorKind(XERR_STATE);
+        return XHTTP_BODY_ERROR;
+    }
+    XL6XhttpBodyRead read = {.offset = reader->offset, .limit = limit};
+    xl6_error_scope scope = {0};
+    if (!xl6ErrorScopeBegin(&scope)) return XHTTP_BODY_ERROR;
+    reader->reading = true;
+    reader->generator->source(&read, reader->generator->data);
+    reader->reading = false;
+    xl6_error_result result = xl6ErrorScopeEnd(&scope);
+    /* A nested read on another reader must not overwrite the same slot.
+     * XRT clears the caller's chunk before invoking Next. */
+    if (!result.ok || reader->recursive || !read.answered || read.invalid || output->Release) {
+        xrtHttpBodyChunkRelease(&read.chunk);
+        xrtHttpBodyChunkRelease(output);
+        if (result.error) xrtSetErrorTake(result.error);
+        else invalidBodyRead(&read, "HTTP body source must answer each read exactly once");
+        return XHTTP_BODY_ERROR;
+    }
+    if (!read.chunk.Release) return XHTTP_BODY_EOF;
+    *output = read.chunk;
+    reader->offset += read.chunk.Size;
+    return XHTTP_BODY_DATA;
+}
+
+static void generatedClose(void* context)
+{
+    xrtFree(context);
+}
+
+static bool generatedOpen(void* factory, xhttpbodyreaderops* ops, void** context)
+{
+    XL6XhttpGeneratorReader* reader = xrtMalloc(sizeof(*reader));
+    if (!reader) return false;
+    *reader = (XL6XhttpGeneratorReader){.generator = factory};
+    *ops = (xhttpbodyreaderops){generatedNext, generatedClose, NULL};
+    *context = reader;
+    return true;
+}
+
+static void generatedDestroy(void* factory)
+{
+    XL6XhttpGenerator* generator = factory;
+    xerror* prior = xrtTakeError();
+    (void)generator->owner.Drop(generator->owner.reference.Data);
+    xrtFree(generator);
+    xrtErrorFree(xrtTakeError());
+    if (prior) xrtSetErrorTake(prior);
+}
+
+int xl6XhttpBodyGenerate(uint64_t length, bool replayable, XL6XhttpBodySource source, void* data,
+                         const XL6XhttpBodySourceOwner* owner, xhttpbody** output)
+{
+    static const xhttpbodyops ops = {generatedOpen, generatedDestroy};
+    *output = NULL;
+    if (!source || !owner) {
+        xrtSetErrorKind(XERR_ARGUMENT);
+        return -1;
+    }
+    XL6XhttpGenerator* generator = xrtMalloc(sizeof(*generator));
+    if (!generator) return -1;
+    if (!owner->Hold(owner->reference.Data)) {
+        xrtFree(generator);
+        return -1;
+    }
+    *generator = (XL6XhttpGenerator){source, data, *owner};
+    *output = xrtHttpBodyCreate(&ops, generator, length, replayable ? XHTTP_BODY_REPLAYABLE : 0);
+    if (*output) return 0;
+    generatedDestroy(generator);
     return -1;
 }

@@ -1,0 +1,70 @@
+import xhttp
+
+extern "BodySourceSample" struct Sample @header("body_source_reference.h")
+    c_double Seconds
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "bodySourceSample" @header("body_source_reference.h") @no_raise @c_output(0) func snapshot() as Sample
+extern "bodySourceRun" @header("body_source_reference.h") @no_raise @c_const(0) @c_output(3,0) func reference(var record, c_int scenario, c_size count) as Sample
+
+func measure(bool native, int scenario, int count)
+    bytes record = b"A:\x00\x07\xff"
+    if native then
+        auto result = reference(record, c_int(scenario), c_size(count))
+        println(count, result.Seconds, result.Allocations, result.Reallocations)
+        return
+    end
+    auto source = func(xhttp.HttpBodyRead request)
+        assert request.limit >= 5 and request.offset % 5 == 0
+        xhttp.supplyBodyBytes(request, record)
+    end
+    auto body = xhttp.HttpBody.generate(xhttp.XHTTP_BODY_UNKNOWN, true, source)
+    auto reader = body.open()
+    auto chunk = xhttp.HttpBodyChunk.allocate()
+    try
+        auto before = snapshot()
+        if scenario == 0 then
+            for i in range(count)
+                assert reader.nextInto(c_size(5), chunk) == xhttp.XHTTP_BODY_DATA
+                chunk.release()
+            end
+        elseif scenario == 1 then
+            for i in range(count)
+                auto other = body.open()
+                other.close()
+            end
+        else
+            for i in range(count)
+                auto generated = xhttp.HttpBody.generate(xhttp.XHTTP_BODY_UNKNOWN, true, source)
+                generated.close()
+            end
+        end
+        auto after = snapshot()
+        assert scenario != 0 or reader.bytesRead == count * 5
+        println(count, after.Seconds - before.Seconds, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    finally
+        chunk.close()
+        reader.close()
+        body.close()
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count >= 1 and count <= 100000
+    int scenario = 0
+    if args[3] == "open" then
+        scenario = 1
+    elseif args[3] == "create" then
+        scenario = 2
+    else
+        assert args[3] == "next"
+    end
+    measure(args[1] == "c", scenario, 1)
+    measure(args[1] == "c", scenario, count)
+    return 0
+end

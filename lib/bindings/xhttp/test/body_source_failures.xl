@@ -1,0 +1,82 @@
+import xhttp
+
+func reject(int mode)
+    int calls = 0
+    auto source = func(xhttp.HttpBodyRead request)
+        calls += 1
+        if mode == 0 then return end
+        if mode == 1 then
+            request.finish()
+            return
+        end
+        if mode == 2 then
+            xhttp.supplyBodyBytes(request, b"ab")
+            return
+        end
+        if mode == 3 then
+            xhttp.supplyBodyBytes(request, b"")
+            return
+        end
+        if mode == 4 then
+            xhttp.supplyBodyBytes(request, b"abc")
+            return
+        end
+        if mode == 5 then
+            xhttp.supplyBodySlice(request, b"xy", c_size(2), c_size(1))
+            return
+        end
+        if mode == 6 then throw RuntimeError "source failed" end
+        xhttp.supplyBodyBytes(request, b"x")
+        if mode == 7 then throw RuntimeError "failed after submitting bytes" end
+        if mode == 8 then
+            try
+                request.finish()
+            catch Error
+                return
+            end
+        end
+        xhttp.supplyBodyBytes(request, b"y")
+    end
+    auto body = xhttp.HttpBody.generate(uint64(1), true, source)
+    auto reader = body.open()
+    auto slot = xhttp.HttpBodyChunk.allocate()
+    try
+        for attempt in range(2)
+            bool failed = false
+            try
+                reader.nextInto(c_size(2), slot)
+            catch failure
+                failed = true
+            end
+            assert failed and reader.hasCause and reader.bytesRead == 0
+            assert slot.copy() == null and calls == 1
+            bool original = false
+            try
+                reader.raiseCause()
+            catch failure
+                if mode == 1 or mode == 2 then
+                    original = failure.code == xhttp.XHTTP_BODY_ERROR_LENGTH
+                elseif mode == 6 then
+                    original = failure.message == "source failed"
+                elseif mode == 7 then
+                    original = failure.message == "failed after submitting bytes"
+                else
+                    original = failure.code == xhttp.XHTTP_BODY_ERROR_CONTRACT
+                end
+            end
+            assert original
+        end
+    finally
+        slot.close()
+        reader.close()
+        body.close()
+    end
+end
+
+func main(...) as int
+    for mode in range(10)
+        reject(mode)
+    end
+    println("xhttp body source diagnostics, limits and abandoned responses passed")
+    return 0
+end

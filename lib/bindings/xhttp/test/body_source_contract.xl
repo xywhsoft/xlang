@@ -1,0 +1,90 @@
+import xhttp
+
+func checkReplay()
+    bytes original = b"A\x00BC"
+    xhttp.HttpBodyRead? saved = null
+    auto body = xhttp.HttpBody.generate(uint64(4), true, func(xhttp.HttpBodyRead request)
+        saved = request
+        if request.offset == 4 then
+            request.finish()
+            return
+        end
+        c_size count = c_size(4) - c_size(request.offset)
+        if count > request.limit then count = request.limit end
+        xhttp.supplyBodySlice(request, original, c_size(request.offset), count)
+    end)
+    assert body.length == 4 and body.replayable and body.copyView() == null
+    auto first = body.open()
+    auto second = body.open()
+    auto head = xhttp.HttpBodyChunk.allocate()
+    auto tail = xhttp.HttpBodyChunk.allocate()
+    body.close()
+    try
+        assert first.nextInto(c_size(2), head) == xhttp.XHTTP_BODY_DATA
+        assert (head.copy() ?? b"") == b"A\x00" and first.bytesRead == 2
+        auto old = saved
+        if old == null then throw RuntimeError "read callback was not called" end
+        bool expired = false
+        try
+            old.finish()
+        catch Error
+            expired = true
+        end
+        assert expired
+        assert second.nextInto(c_size(9), tail) == xhttp.XHTTP_BODY_DATA
+        assert (tail.copy() ?? b"") == original and second.bytesRead == 4
+        tail.release()
+        assert second.nextInto(c_size(1), tail) == xhttp.XHTTP_BODY_EOF
+        assert first.nextInto(c_size(4), tail) == xhttp.XHTTP_BODY_DATA
+        assert first.bytesRead == 4
+    finally
+        second.close()
+        first.close()
+    end
+    try
+        assert (tail.copy() ?? b"") == b"BC" and (head.copy() ?? b"") == b"A\x00"
+    finally
+        head.close()
+        tail.close()
+    end
+end
+
+func once(xhttp.HttpBodyRead request)
+    if request.offset == 0 then
+        xhttp.supplyBodyBytes(request, b"a" + b"b")
+    else
+        request.finish()
+    end
+end
+
+func checkSingleUse()
+    auto body = xhttp.HttpBody.generate(xhttp.XHTTP_BODY_UNKNOWN, false, once)
+    auto chunk = xhttp.HttpBodyChunk.allocate()
+    auto reader = body.open()
+    try
+        assert not body.replayable and body.length == xhttp.XHTTP_BODY_UNKNOWN
+        bool refused = false
+        try
+            body.open()
+        catch failure
+            refused = failure.code == xhttp.XHTTP_BODY_ERROR_REOPEN
+        end
+        assert refused and reader.nextInto(c_size(2), chunk) == xhttp.XHTTP_BODY_DATA
+    finally
+        reader.close()
+        body.close()
+    end
+    try
+        assert (chunk.copy() ?? b"") == b"ab"
+        chunk.release()
+    finally
+        chunk.close()
+    end
+end
+
+func main(...) as int
+    checkReplay()
+    checkSingleUse()
+    println("xhttp generated body replay, single use and independent chunk leases passed")
+    return 0
+end

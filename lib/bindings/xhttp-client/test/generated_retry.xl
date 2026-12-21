@@ -1,0 +1,55 @@
+import xhttp
+import "xhttp-client" as client
+from "retry_loopback.xl" import engineForRetry, respond, checkResult, retire, retryNow, ready
+
+func submit(client.HttpClient http, string origin, bool replayable) as client.HttpFuture
+    bytes record = b"row\x00" + b"42"
+    uint64 length = xhttp.XHTTP_BODY_UNKNOWN
+    if replayable then length = uint64(record.length) end
+    auto body = xhttp.HttpBody.generate(length, replayable, func(xhttp.HttpBodyRead request)
+        if request.offset == 6 then
+            request.finish()
+            return
+        end
+        c_size count = c_size(6) - c_size(request.offset)
+        if count > 2 then count = c_size(2) end
+        if count > request.limit then count = request.limit end
+        xhttp.supplyBodySlice(request, record, c_size(request.offset), count)
+    end)
+    try
+        auto request = xhttp.HttpRequest.open("PUT", origin + "/records/42")
+        try
+            assert request.setBody(body)
+            return http.doAsync(request, client.HttpClient.callDefaults())
+        finally
+            request.close()
+        end
+    finally
+        body.close()
+    end
+end
+
+func main(...) as int
+    auto engine = engineForRetry()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    string origin = "http://127.0.0.1:" + string(listener.localAddress().port)
+    auto config = client.HttpClient.defaults()
+    config.Retry.MaxRetries = c_uint(1)
+    auto http = client.HttpClient.open(engine, config)
+    try
+        auto retry = submit(http, origin, true)
+        respond(listener, "PUT", b"/records/42", b"row\x0042", retryNow)
+        respond(listener, "PUT", b"/records/42", b"row\x0042", ready)
+        checkResult(retry, 200, b"ready", c_size(1))
+        auto once = submit(http, origin, false)
+        respond(listener, "PUT", b"/records/42", b"row\x0042", retryNow)
+        checkResult(once, 503, b"busy", c_size(0))
+    finally
+        retire(http)
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xhttp-client generated PUT replay and one-shot upload passed")
+    return 0
+end

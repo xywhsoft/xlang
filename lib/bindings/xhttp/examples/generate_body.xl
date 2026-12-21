@@ -1,0 +1,30 @@
+// xl run lib/bindings/xhttp/examples/generate_body.xl
+// 根据偏移量生成三个采样标记，预期依次输出 A、B、A。
+import xhttp
+
+func markers(xhttp.HttpBodyRead request)
+    if request.offset == 3 then
+        request.finish()
+    elseif request.offset == 1 then
+        xhttp.supplyBodyBytes(request, b"B")
+    else
+        xhttp.supplyBodyBytes(request, b"A")
+    end
+end
+
+func main(...) as int
+    auto body = xhttp.HttpBody.generate(uint64(3), true, markers)
+    auto reader = body.open()
+    auto chunk = xhttp.HttpBodyChunk.allocate()
+    try
+        while reader.nextInto(c_size(1), chunk) == xhttp.XHTTP_BODY_DATA
+            println(encoding.decodeUtf8(chunk.copy() ?? b""))
+            chunk.release()
+        end
+    finally
+        chunk.close()
+        reader.close()
+        body.close()
+    end
+    return 0
+end

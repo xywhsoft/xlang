@@ -17,6 +17,7 @@ BINDINGS = ROOT / "lib/bindings"
 PACKAGE = BINDINGS / "xhttp-client"
 PEERS = ("xhttp", "xhttp-policy", "xhttp-client")
 CONTRACTS = {
+    "generated_retry": "xhttp-client generated PUT replay and one-shot upload passed",
     "stream_call_contract": "xhttp-client HTTP/1 worker handoff, reuse, cancellation and rollback passed",
     "resolver_contract": "xhttp-client resolver loan, interrupted visitor and rollback passed",
     "borrow_contract": "xhttp-client scoped engine, worker, response and transport access passed",

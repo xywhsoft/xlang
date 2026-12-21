@@ -172,7 +172,19 @@ python tools/check_xhttp_url.py --xl release/win_x64/xl.exe --out build/xhttp-ur
 
 `HttpBodyParts` 可按任意顺序添加子正文与字节。添加字节时固定输入所有权，`build()` 由原生实现复制字节片段并持有子正文引用。构建后可以关闭输入对象和片段容器。组装继续保留子正文的可重放标志与未知长度。 [组合响应正文](examples/compose_a_response_body.xl)
 
-原生归档和共享库包含自定义来源、裸地址借用、`xrtMalloc` 缓冲区移交和自定义释放过程。xlang 可用 `HttpBodyBuilder.takeBody()` 移交缓冲区，用 `repeatBodyBytes` 从固定模式按需供给正文。任意来源回调仍待接入。
+原生归档和共享库包含自定义来源、裸地址借用、`xrtMalloc` 缓冲区移交和自定义释放过程。xlang 可用 `HttpBodyBuilder.takeBody()` 移交缓冲区，用 `repeatBodyBytes` 从固定模式按需供给正文。
+
+### 按需生成正文
+
+[按偏移量生成数据](examples/generate_body.xl)使用 `HttpBody.generate(length, replayable, source)`。长度以字节计，未知时用 `XHTTP_BODY_UNKNOWN`。每次打开正文都会创建新的读取器。不可重放的正文只允许打开一次。
+
+- `source` 接收仅在本次回调内有效的 `HttpBodyRead`。`offset` 是当前读取器已经交付的字节数，`limit` 是本次能交付的最大字节数。
+- 每次调用用 `supplyBodyBytes(request, data)` 交出非空字节，或用 `supplyBodySlice(request, data, start, count)` 交出其中一段。到达末尾时执行 `request.finish()`。三种操作必须恰好选择一次。单次输出不得超过 `limit`。已知长度的正文还会检查实际交付的总字节数。
+- [分别读取同一条记录](examples/replay_body_slices.xl)演示独立的偏移量。分块保留原字节的引用，无需提前切片。关闭正文和读取器后仍能读到已交出的分块，使用完应及时释放。
+- 回调应快速返回，暂时没有数据的异步生产者使用 `openBodyStream`。不能递归读取同一个读取器或让嵌套读取复用同一个输出槽。异常会使当前读取器失败，可用 `raiseCause()` 取回原因。
+- 原生客户端可能在工作线程上请求数据。可重放时应按偏移量返回一致的内容，并保证共享状态的并发安全。避免在闭包中保存正文自身或使用其他线程专属的对象。
+
+[客户端回环测试](../xhttp-client/test/generated_retry.xl)在提交后立即关闭请求和正文，核对可重放的 PUT 重试以及单次流式上传。
 
 ## 流式正文
 

@@ -1,0 +1,100 @@
+import xhttp
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func reuseSlot()
+    auto slot = xhttp.HttpBodyChunk.allocate()
+    auto innerBody = xhttp.HttpBody.copy(b"y")
+    auto other = innerBody.open()
+    auto outer = xhttp.HttpBody.generate(uint64(1), false, func(xhttp.HttpBodyRead request)
+        xhttp.supplyBodyBytes(request, b"x")
+        assert other.nextInto(c_size(1), slot) == xhttp.XHTTP_BODY_DATA
+    end)
+    auto reader = outer.open()
+    try
+        bool rejected = false
+        try
+            reader.nextInto(c_size(1), slot)
+        catch failure
+            rejected = true
+        end
+        assert rejected and reader.hasCause and reader.bytesRead == 0 and slot.copy() == null
+    finally
+        reader.close()
+        outer.close()
+        other.close()
+        innerBody.close()
+        slot.close()
+    end
+end
+
+func recurse()
+    array<xhttp.HttpBodyReader> readers = []
+    auto nested = xhttp.HttpBodyChunk.allocate()
+    auto slot = xhttp.HttpBodyChunk.allocate()
+    auto body = xhttp.HttpBody.generate(uint64(1), false, func(xhttp.HttpBodyRead request)
+        try
+            readers[0].nextInto(c_size(1), nested)
+        catch Error
+            xhttp.supplyBodyBytes(request, b"x")
+            return
+        end
+        throw RuntimeError "reader recursion should fail"
+    end)
+    auto reader = body.open()
+    readers.append(reader)
+    try
+        bool rejected = false
+        try
+            reader.nextInto(c_size(1), slot)
+        catch Error
+            rejected = true
+        end
+        assert rejected and reader.hasCause and reader.bytesRead == 0
+        assert slot.copy() == null and nested.copy() == null
+    finally
+        readers.clear()
+        reader.close()
+        body.close()
+        nested.close()
+        slot.close()
+    end
+end
+
+func main(...) as int
+    reuseSlot()
+    recurse()
+    auto before = heapSnapshot()
+    assert before.Enabled
+    for i in range(3)
+        reuseSlot()
+        recurse()
+    end
+    auto after = heapSnapshot()
+    assert before.LiveCount == after.LiveCount and before.LiveBytes == after.LiveBytes
+    assert before.InvalidFreeCount == after.InvalidFreeCount and before.DoubleFreeCount == after.DoubleFreeCount
+    println("xhttp body source rejected recursive reads and aliased output slots")
+    return 0
+end

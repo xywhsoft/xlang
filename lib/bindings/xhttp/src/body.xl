@@ -26,8 +26,28 @@ export func appendBodyBytes(HttpBodyParts parts, bytes data) as bool
     return _appendHttpBodyBytes(parts, data)
 end
 
+export extern "XL6XhttpBodyRead*" class HttpBodyRead @header("xlang_xhttp_body.h") @lifetime("callback")
+    native point handle
+    extern "xl6XhttpBodyReadOffset" @no_raise get offset() as uint64
+    extern "xl6XhttpBodyReadLimit" @no_raise get limit() as c_size
+    extern "xl6XhttpBodyReadEnd" @no_raise @c_result("bool_status") func finish()
+end
+
+export typedef HttpBodySource = func(HttpBodyRead)
+
+extern "xl6XhttpBodyReadBytes" @header("xlang_xhttp_body.h") @no_raise @c_const(1) @c_result("bool_status") func _supplyBodyBytes(HttpBodyRead request, var data, c_size start, c_size count)
+
+export func supplyBodyBytes(HttpBodyRead request, bytes data)
+    _supplyBodyBytes(request, data, c_size(0), c_size(data.length))
+end
+
+export func supplyBodySlice(HttpBodyRead request, bytes data, c_size start, c_size count)
+    _supplyBodyBytes(request, data, start, count)
+end
+
 export extern "xhttpbody*" class HttpBody @header("xlang_xhttp_body.h") @lifetime("owned") @policy("xl6XhttpBodyPolicy")
     native point handle
+    static extern "xl6XhttpBodyGenerate" @no_raise @c_owned_callback(2,-1,"XL6XhttpBodySourceOwner",0) @c_result("owned_view") @factory(5,0,_dropHttpBody) func generate(uint64 length, bool replayable, HttpBodySource source) as HttpBody
     static extern "xl6XhttpBodyEmpty" @no_raise @c_result("owned_view") @factory(0,0,_dropHttpBody) func empty() as HttpBody
     static extern "xl6XhttpBodyCopy" @no_raise @c_bytes_view(0) @c_result("owned_view") @factory(1,0,_dropHttpBody) func copy(bytes data) as HttpBody
     extern "xl6XhttpBodyRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpBody) func retain() as HttpBody

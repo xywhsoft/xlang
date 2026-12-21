@@ -101,3 +101,7 @@ end
 5. 完成回调可用 `transferResponse` 移交响应。连接可复用或升级时，可将传输移交回原槽。未移交的响应与传输在回调后回收。接收线程用 `retain()` 保留调用，`close()` 释放对应的引用。
 
 [回环测试](test/stream_call_contract.xl)还演示 TLS、回滚、暂停与恢复、连接复用和取消。底层入口要求槽中已有对应传输。任意外部流的接管、旧 `xhttp.client` 及其依赖迁移仍待处理。
+
+### 重试按需生成的正文
+
+调用 `request.setBody(body)` 后即可提交由 `xhttp.HttpBody.generate` 生成的正文。[回环测试](test/generated_retry.xl)使用相同的 PUT 地址、二进制数据和一次重试额度。面对 503，可重放的来源由新读取器从零开始重新生成，单次来源直接交还第一次响应。来源回调可能在工作线程上执行，不要捕获线程专属句柄。使用 `HttpBodyRead.offset` 计算当前位置，可参考[独立读取范例](../xhttp/examples/replay_body_slices.xl)。
