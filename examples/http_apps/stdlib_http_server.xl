@@ -1,0 +1,116 @@
+// 用路由表接收路径参数、查询串和表单，客户端与服务端共享同一个网络引擎。
+import xhttp
+import "xhttp-server" as server
+import "xhttp-client" as client
+
+func user(server.HttpServerControl service, server.HttpConnection connection,
+          server.HttpRequestView request, server.HttpRouteParams params)
+    auto url = xhttp.Url.parse(encoding.decodeUtf8(request.target()))
+    try
+        auto query = xhttp.QueryParams.parse(url.query())
+        try
+            string id = encoding.decodeUtf8(params.value("id") ?? b"")
+            string name = query.get("name") ?? "guest"
+            bytes message = encoding.encodeUtf8("user " + id + " " + name)
+            assert connection.reply(200, "text/plain", message) == server.XNET_RESULT_OK
+        finally
+            query.close()
+        end
+    finally
+        url.close()
+    end
+end
+
+func form(server.HttpServerControl service, server.HttpConnection connection,
+          server.HttpRequestView request, server.HttpRouteParams params)
+    if (request.header("Content-Type") ?? b"") != b"application/x-www-form-urlencoded" then
+        assert connection.reply(415, "text/plain", b"expected form") == server.XNET_RESULT_OK
+        return
+    end
+    auto fields = xhttp.QueryParams.parse(encoding.decodeUtf8(request.body() ?? b""))
+    try
+        string name = fields.get("name") ?? ""
+        assert connection.reply(200, "text/plain", encoding.encodeUtf8(name)) == server.XNET_RESULT_OK
+    finally
+        fields.close()
+    end
+end
+
+func serve(NetEngine engine) as server.HttpServer
+    auto routes = server.HttpServerRouter.open(server.HttpServerRouter.defaults())
+    try
+        routes.get("/users/{id}", user)
+        routes.post("/form", form)
+        routes.freeze()
+        return routes.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults())
+    finally
+        routes.close()
+    end
+end
+
+func check(client.HttpFuture pending, int status, string text)
+    try
+        assert pending.waitFor(10000) == client.XWAIT_OK
+        pending.raiseCause()
+        auto result = pending.result()
+        if result == null then throw RuntimeError "missing HTTP result" end
+        try
+            auto response = result.takeResponse()
+            if response == null then throw RuntimeError "missing response" end
+            try
+                assert int(response.status) == status and response.bodyText() == text
+                println(status, text)
+            finally
+                response.close()
+            end
+        finally
+            result.close()
+        end
+    finally
+        pending.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto service = serve(engine)
+        try
+            auto http = client.HttpClient.open(engine)
+            try
+                string base = "http://127.0.0.1:" + string(service.localPort())
+                check(http.getAsync(base + "/users/42?name=xlang"), 200, "user 42 xlang")
+                check(http.getAsync(base + "/users/7"), 200, "user 7 guest")
+                check(http.postAsync(base + "/form", b"name=alice+bob", "application/x-www-form-urlencoded"), 200, "alice bob")
+                check(http.postAsync(base + "/form", b"name=alice", "text/plain"), 415, "expected form")
+                assert http.drain()
+                auto done = http.waitAsync()
+                try
+                    assert done.waitFor(10000) == client.XWAIT_OK
+                finally
+                    done.close()
+                end
+            finally
+                http.close()
+            end
+        finally
+            try
+                assert service.drain()
+                auto stopped = service.waitAsync()
+                try
+                    assert stopped.waitFor(10000) == server.XWAIT_OK
+                    stopped.raiseCause()
+                finally
+                    stopped.close()
+                end
+            finally
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

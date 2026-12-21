@@ -1,0 +1,43 @@
+// 分开读取 URL 的各个部分，再得到 HTTP 请求行和 Host 头使用的文本。
+import xhttp
+
+func main(...) as int
+    string page = "https://user@example.com:8443/docs/index.html?lang=zh#top"
+    assert xhttp.Url.valid(page)
+    auto url = xhttp.Url.parse(page)
+    try
+        assert url.hasScheme and url.hasAuthority and url.secure
+        assert url.scheme() == "https" and url.authority() == "user@example.com:8443"
+        assert url.userInfo() == "user" and url.host() == "example.com"
+        assert url.port == 8443 and not url.portIsDefault
+        assert url.path() == "/docs/index.html"
+        assert url.query() == "lang=zh" and url.fragment() == "top"
+
+        // 用户信息不进入 Host，片段也不进入请求目标。
+        assert url.hostText() == "example.com:8443"
+        assert url.target() == "/docs/index.html?lang=zh"
+        assert url.build() == page
+    finally
+        url.close()
+    end
+
+    auto base = xhttp.Url.parse("https://example.com/app/page.html")
+    try
+        // 省略端口时仍能推导出 443。portIsDefault 只检查 URL 中显式写出的端口。
+        assert xhttp.Url.defaultPort("HTTPS") == 443 and base.port == 443
+        assert not base.hasPort and not base.portIsDefault
+        assert base.resolveText("../api/list?limit=10") == "https://example.com/api/list?limit=10"
+        assert xhttp.Url.normalizePath("/app/./data/../index.html") == "/app/index.html"
+        auto api = base.resolve("//example.com:443/api?page=1#top")
+        try
+            assert api.hasPort and api.portIsDefault
+            assert api.build() == "https://example.com:443/api?page=1#top"
+        finally
+            api.close()
+        end
+    finally
+        base.close()
+    end
+    println("url=ok")
+    return 0
+end

@@ -1,0 +1,36 @@
+// 逐项构造查询串，保留顺序和重复键。表单编码用 + 表示空格。
+import xhttp
+
+func main(...) as int
+    auto fields = xhttp.QueryParams.createEmpty()
+    string text = ""
+    try
+        assert fields.append("keyword", "xlang demo6")
+        assert fields.append("page", "1")
+        assert fields.append("lang", "zh-cn")
+        text = fields.build()
+        assert text == "keyword=xlang+demo6&page=1&lang=zh-cn"
+    finally
+        fields.close()
+    end
+
+    string encoded = xhttp.FormCodec.encode("hello world/中文")
+    assert encoded == "hello+world%2F%E4%B8%AD%E6%96%87"
+    assert xhttp.FormCodec.decodeText(encoded) == "hello world/中文"
+    assert xhttp.Query.valid(text) and xhttp.Query.count(text) == 3
+
+    auto read = xhttp.QueryParams.parse(text)
+    try
+        assert read.count == 3 and (read.get("keyword") ?? "") == "xlang demo6"
+        assert (read.get("page") ?? "") == "1"
+        auto state, key, value = read.at(c_size(2))
+        assert state == xhttp.XQUERY_NEXT_ITEM
+        assert (key ?? b"") == b"lang" and (value ?? b"") == b"zh-cn"
+        assert read.append("lang", "en") and read.countName("lang") == 2
+        assert (read.get("lang", 1) ?? "") == "en"
+    finally
+        read.close()
+    end
+    println("query=ok")
+    return 0
+end

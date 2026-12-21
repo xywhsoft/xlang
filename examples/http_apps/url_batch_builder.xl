@@ -1,0 +1,38 @@
+// 复用已解析的页面地址和查询参数，逐页生成搜索链接。
+import xhttp
+
+func pageLink(string target, xhttp.QueryParams params, string keyword, int page) as string
+    assert params.set("keyword", keyword)
+    assert params.set("page", string(page))
+    return target + "?" + params.build()
+end
+
+func main(...) as int
+    auto base = xhttp.Url.parse("https://example.com/app/docs/index.html")
+    try
+        string target = base.resolveText("../api/search")
+        auto params = xhttp.QueryParams.createEmpty()
+        try
+            string first = pageLink(target, params, "xlang demo6", 1)
+            string second = pageLink(target, params, "中文", 2)
+            assert first == "https://example.com/app/api/search?keyword=xlang+demo6&page=1"
+            assert second == "https://example.com/app/api/search?keyword=%E4%B8%AD%E6%96%87&page=2"
+
+            // 参数值中的加号和 & 都必须编码，不能改变查询结构。
+            string third = pageLink(target, params, "C++ & tea", 3)
+            assert third == "https://example.com/app/api/search?keyword=C%2B%2B+%26+tea&page=3"
+            auto search = xhttp.Url.parse(first)
+            try
+                assert search.secure and search.host() == "example.com"
+            finally
+                search.close()
+            end
+            println(first)
+        finally
+            params.close()
+        end
+    finally
+        base.close()
+    end
+    return 0
+end

@@ -1,0 +1,118 @@
+{
+  "status": "candidate",
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "examples/http_apps/README.md": "da2e458785911f75b9d777fa6db896e6f24d4ef3ea02f4a8d788bdd214608fb7",
+    "examples/http_apps/stdlib_http_client.xl": "99fe0cfda50bfe45746a72d2158071fd987b0c552dd30a0fbca934fd756461c9",
+    "examples/http_apps/stdlib_http_server.xl": "435b13262858513443e6870095b26a371486890c740ffa848170b0563dbb3e32",
+    "examples/http_apps/stdlib_http_server_app.xl": "01fae7999b95312105df53e4cb19ff33907c5c7497dc7e8718288d606946cc69",
+    "examples/http_apps/stdlib_query.xl": "b7bd1ada36715e75ace6c63f0f537d18f73d67d7b65f295f00ea6ffae92d4aad",
+    "examples/http_apps/stdlib_url.xl": "c7ec83bf2aefe3c012d2157b113a28102e1f8ebfa7fa12c87535059d1076ed9e",
+    "examples/http_apps/url_batch_builder.xl": "1615ad80567f2a770f56dc51229ac62b75b0a99e8bc0a13af075510c0cb81074",
+    "tools/check_xrt_http_apps.py": "972915bcdf91076847a973df3952c29de4e548113e69f998d59acc7d4aa41503"
+  },
+  "unchangedInputs": {
+    "dev/extlibs/portable.lock.json": "842da1fbb2538a09051496860261b2813349ae7b04f74846c12c5a8694c13d4a",
+    "dev/extlibs/xrt-integration/upstream.json": "c3573ecc2dc2a3f84e40467b6d223c6ed950c0929fdf3ed07de39530b6cfa0e7",
+    "dev/release-materials/provenance/xrt-release-examples-20261221.json": "5a587ef6427efe7ecfff4ccec1aa937603dc22d0d2a78f720d4b1a50320524a0",
+    "dev/release-materials/provenance/xrt-sdk-examples-20261221.json": "48d0e835e0f2ddca9bd60c865861fd738f84bb14154c02f4d77facf4a85e4e0d",
+    "tools/check_xjwt.py": "703751980bdf003e05d22e42fb5b9977132bb6a0c6a6ae8d3e876cb02870c56b"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "23ae2651f493a3400daa62adb66ffdedf28955cb713f2ef68ae147faf56ba0d4",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "checks": 6,
+    "jit": 6,
+    "standalone": 6,
+    "offline": 3,
+    "loopback": 3
+  },
+  "examples": {
+    "stdlib_url": {
+      "output": "url=ok",
+      "packages": [
+        "xhttp"
+      ]
+    },
+    "stdlib_query": {
+      "output": "query=ok",
+      "packages": [
+        "xhttp"
+      ]
+    },
+    "url_batch_builder": {
+      "output": "https://example.com/app/api/search?keyword=xlang+demo6&page=1",
+      "packages": [
+        "xhttp"
+      ]
+    },
+    "stdlib_http_client": {
+      "output": "200 11 stream-body",
+      "packages": [
+        "xhttp",
+        "xhttp-client",
+        "xhttp-policy",
+        "xhttp-server"
+      ]
+    },
+    "stdlib_http_server": {
+      "output": "200 user 42 xlang\n200 user 7 guest\n200 alice bob\n415 expected form",
+      "packages": [
+        "xhttp",
+        "xhttp-client",
+        "xhttp-policy",
+        "xhttp-server"
+      ]
+    },
+    "stdlib_http_server_app": {
+      "output": "www.example first app\nAPI.example:8080 host app\napi.example second app\napi.example first app",
+      "packages": [
+        "xhttp",
+        "xhttp-server"
+      ]
+    }
+  },
+  "linuxQemu": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "6cd1ad1bc7aa211633c3cbc7def45cf4bc4cdcb1272c0ceb01f4b5475111d11f",
+      "libxl.so": "daf1fbb66dd2fdda5e611ff478a9ccf4be8f02a1d85c2526b1a6a3bf2a65e327"
+    },
+    "checks": 6,
+    "jit": 6,
+    "standalone": 6,
+    "offline": 3,
+    "loopback": 3
+  },
+  "scope": "Six independent xlang apps with the former SDK script names. Local GET and POST, content type rejection, streamed response delivery, virtual hosts, replacement and fallback run on ephemeral IPv4 loopback ports. Additional historical scenarios have separate package examples. No release tree mutation or legacy C example migration.",
+  "evidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61",
+  "evidenceSha256": {
+    "apps155/windows/report.json": "46c16271231d6273f3436d69d3d493f6da258345da644c70c92432c8aa4b92d2",
+    "apps155/windows/stdlib_http_client/inputs.json": "eb7d51723115944dd1c28e77b41c1caf2bf74c6e9f99d2fdad0f0c473dad1e31",
+    "apps155/windows/stdlib_http_server/inputs.json": "4ab2ad2199ee49f5c44d350364d3969b58cdda51c9a92da24ffb05ddba4686e2",
+    "apps155/windows/stdlib_http_server_app/inputs.json": "30a1afa9b9b71d48b082a171ef17b19a07c0432957e90a8b3e907e6393d1e821",
+    "apps155/windows/stdlib_query/inputs.json": "dc2bf8b877402a069eef2ddbe5a7d3c8955418b73bf825fa10fd12700eae6750",
+    "apps155/windows/stdlib_url/inputs.json": "ea80a0776508bb02f8b22eea37849abea7aa38ac5205d3b3ca012d2a8889514c",
+    "apps155/windows/url_batch_builder/inputs.json": "ec60e0653c6e15a3788024dcfa61d9f2d3f2e211c9cc16b90055ba05e013415b",
+    "apps155/windows.log": "0a5cfcf01b75bd56bae53d79a90eda0c5d0df29b70c254ef54ff791a0757a1f3",
+    "guest154/image.log": "f1ec9d327c7641c320f12073c726a41bdf43fcf5f5525d02a0261e2e55583868",
+    "guest155/boot.log": "5a165c0b339922ceaeb249802b18a26546db6a9e6f9438d9812caf95023e173f",
+    "guest155/boot.py": "bc97bc43d964a835c46808f7db4a8dd383cc28d7e3cc76c2fb4a60979617af10",
+    "guest155/image.log": "77658c4cf384ca297b9f739e66e49362b32138271a5bc12df223aa4f49ce5255",
+    "guest155/image.py": "a727bdfbd65458a24c2110d9131d3fb9d107d7a57c80b9fa149c84e1cfdca895",
+    "guest155/overlay.gz": "d7d3c2284b06e2a477aa6996869454c1b11a4fea3a7e438ea0e7dae1aaeb1d1c",
+    "guest155/qualify.py": "30411934d59a0d41cb27fa86ae562385fef0fda5c34f77acc106f121d01ef530",
+    "guest155/vm.log": "db60e3b680643ed60140db61c26992bc302d772dc3fcc280f9240c954869f997"
+  }
+}

@@ -1,0 +1,87 @@
+// 接收响应头和流式正文。只在主线程等待，网络回调负责收集数据和发出通知。
+import xhttp
+import "xhttp-client" as client
+import "xhttp-server" as server
+
+func respond(server.HttpServerControl service, server.HttpConnection connection, server.HttpRequestView request)
+    assert request.method() == "GET" and request.target() == b"/meta"
+    assert connection.reply(200, "text/plain", b"stream-body", "X-Meta: yes\r\n\r\n") == server.XNET_RESULT_OK
+end
+
+func readStream(client.HttpClient http, string url)
+    auto completed = sem(0, 1)
+    auto body = Buffer()
+    auto slot = client.HttpCallResponseSlot.open()
+    try
+        auto call = http.get(url, client.HttpClient.callDefaults(),
+            func(client.HttpCallControl control, client.HttpCallCompletion result)
+                // 回调返回后借用视图失效，先把完整响应移交给主线程。
+                result.transferResponse(slot)
+                assert completed.post()
+            end, null, func(client.HttpCallControl control, client.HttpResponseView head) as bool
+                return head.status == c_ushort(200)
+            end, func(client.HttpCallControl control, client.HttpResponseView head, client.HttpCallBodyView chunk) as bool
+                // 正文可能被拆成任意数量的块。保存字节，收齐后再解码。
+                return body.append(chunk.copy())
+            end)
+        try
+            assert completed.waitTimeout(10000)
+            call.raiseCause()
+            auto response = slot.take()
+            if response == null then throw RuntimeError "missing streamed response" end
+            try
+                assert response.status == c_ushort(200) and (response.header("X-Meta") ?? b"") == b"yes"
+                assert (response.flags & xhttp.XHTTP_RESPONSE_STREAMED) != 0
+                assert call.info().ResponseBodyBytes == uint64(11) and body.text() == "stream-body"
+                println(response.status, call.info().ResponseBodyBytes, body.text())
+            finally
+                response.close()
+            end
+        finally
+            call.close()
+        end
+    finally
+        slot.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto service = server.HttpServer.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(), respond)
+        try
+            auto http = client.HttpClient.open(engine)
+            try
+                string base = "http://127.0.0.1:" + string(service.localPort())
+                readStream(http, base + "/meta")
+                assert http.drain()
+                auto done = http.waitAsync()
+                try
+                    assert done.waitFor(10000) == client.XWAIT_OK
+                finally
+                    done.close()
+                end
+            finally
+                http.close()
+            end
+        finally
+            try
+                assert service.drain()
+                auto stopped = service.waitAsync()
+                try
+                    assert stopped.waitFor(10000) == server.XWAIT_OK
+                    stopped.raiseCause()
+                finally
+                    stopped.close()
+                end
+            finally
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

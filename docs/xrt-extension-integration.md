@@ -4366,3 +4366,9 @@ Windows 和 Linux x64 虚拟机各通过 5 项迁移测试、7 次编译检查�
 上游基线为 `e6823b6d`。XACME 的快照和 API 映射、XMQTT 的检查点头文件记录已经对齐同一提交。重新核对头文件后确认这两包的上游内容没有变化。
 
 在 Windows 从空目录运行 `tools/check_xrt_examples.py` 后，再用 `tools/check_xrt_sample_runs.py` 运行每包一个指定范例。第一次 722 个文件都能通过编译检查，但有 4 个包在 JIT 编译 CookieJar 回调时找不到 `xl_foreign_error.h`。验收工具现从同一编译器目录复制并记录 XRT、网络及异常接口的 3 个公共头文件。修复后 722/722 个范例目录下的 `.xl` 文件通过检查，25/25 个包各有一个范例通过 JIT 和独立 AOT，对照预期输出并核验实际使用的包清单。文件数包括配套辅助代码。详见[逐包清单和原始记录索引](../dev/release-materials/provenance/xrt-sdk-examples-20261221.json)。
+
+## 2026-12-21 恢复 HTTP 应用范例
+
+[6 个独立程序](../examples/http_apps/README.md)沿用旧版 `http_apps` 中的文件名。离线范例演示 URL 端口、查询参数和批量生成链接。回环范例演示客户端流式接收、路径和表单路由、运行中切换站点及移除后的默认分发。原版脚本中较长的上传、取消和升级流程另有包内独立练习，旧 C 对照仍待整理。
+
+`python tools/check_xrt_http_apps.py --xl <配套编译器> --out <新目录>` 在 Windows 和 Linux x64 虚拟机上各通过 6 次编译检查、6 次 JIT 和 6 次独立 AOT，核对实际使用的 SDK 包清单和独立程序的动态库导入。测试只使用本机临时端口，详见[应用验收记录](../dev/release-materials/provenance/xrt-http-apps-20261221.json)。

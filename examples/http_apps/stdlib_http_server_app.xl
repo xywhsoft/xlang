@@ -1,0 +1,78 @@
+// 两个站点共用一个回环端口。请求中的 Host 决定由哪套路由响应。
+import "xhttp-server" as server
+
+func publish(server.HttpServerMux sites, string host, bytes message)
+    auto router = server.HttpServerRouter.open(server.HttpServerRouter.defaults())
+    try
+        router.get("/status", func(server.HttpServerControl service, server.HttpConnection connection,
+                                  server.HttpRequestView request, server.HttpRouteParams params)
+            assert connection.reply(200, "text/plain", message) == server.XNET_RESULT_OK
+        end)
+        router.freeze()
+        if host == "" then
+            sites.setDefault(router)
+        else
+            sites.setHost(host, router)
+        end
+    finally
+        // 站点表保存路由和捕获的消息，发布后即可释放本地引用。
+        router.close()
+    end
+end
+
+func checkSite(NetEngine engine, int port, string host, string expected)
+    auto peer = TcpStream(engine, NetAddress.loopback(4, port))
+    try
+        string request = "GET /status HTTP/1.1\r\nHost: " + host + "\r\nConnection: close\r\n\r\n"
+        assert peer.send(encoding.encodeUtf8(request)) == NetStatus.ok
+        auto wire = Buffer()
+        while not wire.text().contains("\r\n\r\n" + expected)
+            bytes part = peer.recv(256, 10000)
+            assert part.length > 0 and wire.append(part)
+        end
+        assert wire.text().startsWith("HTTP/1.1 200 ")
+        println(host, expected)
+    finally
+        peer.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    auto sites = server.HttpServerMux.open(server.HttpServerMux.defaults())
+    try
+        publish(sites, "", b"first app")
+        publish(sites, "api.example", b"host app")
+        auto service = sites.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults())
+        try
+            int port = int(service.localPort())
+            checkSite(engine, port, "www.example", "first app")
+            checkSite(engine, port, "API.example:8080", "host app")
+
+            // 替换专用站点，再移除它，后续请求回到默认站点。
+            publish(sites, "api.example", b"second app")
+            checkSite(engine, port, "api.example", "second app")
+            assert sites.remove("api.example") == server.XHTTP_SERVER_MUX_HOST
+            checkSite(engine, port, "api.example", "first app")
+        finally
+            try
+                assert service.drain()
+                auto stopped = service.waitAsync()
+                try
+                    assert stopped.waitFor(10000) == server.XWAIT_OK
+                    stopped.raiseCause()
+                finally
+                    stopped.close()
+                end
+            finally
+                service.close()
+            end
+        end
+    finally
+        sites.close()
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end
