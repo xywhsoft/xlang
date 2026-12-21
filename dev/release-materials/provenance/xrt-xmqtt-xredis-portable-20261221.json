@@ -1,0 +1,156 @@
+{
+  "packages": [
+    "xmqtt",
+    "xredis"
+  ],
+  "status": "candidate",
+  "sourceSha256": {
+    "test/eco/wire.xl": "0ef50b6f5908f6fa91344799ddb9f6dcd38d6633041f319c656bcb5cc3105919",
+    "test/eco/services.xl": "4f5c486025fd7fcd2703759f11ee111d52df283633c78a790c5d29c0d17b0806",
+    "tools/eco_packages.py": "3c7224bababcb5b83fb00b3fb8dbfb3b0037b0b81adbcb82a66c6ea6e8902c7e",
+    "tools/test_eco.py": "3d80a5c5186606262b736211ef82fcc418dac6bf4e15bb3d04965244eaffa7c4",
+    "dev/extlibs/portable.lock.json": "645a10ec9916c79b9d1c85e5290cafa88cf8b711baaf7aeb774e9027a12fbca8"
+  },
+  "evidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61",
+  "evidenceSha256": {
+    "wire121/update1.json": "656e7f1d417abd4fda23d16846d1758dd469df3841e5d268cee575cbb27798dc",
+    "wire121/upgrade.py": "a57b00db4cc52e43396a303ae42b9a4ca8ff78d09261fc1a5c46a2191cb9db8a",
+    "wire121/update1.log": "bfbafcc39d9bc26701a0662e1189a659125f64244949fd9e90db8e537ca7c7e4",
+    "wire121/unit.log": "ea4f15806b6c01b75cd0beb7542c9bf33756991e9123485bfc7810f5945204f7",
+    "wire121/unit.py": "72b4cd261ca79e8c4ef4973e4ecab94555551e1adfa137f9c5453dd232bf1024",
+    "wire121/run121.py": "4cb455d0aaecd4a241c09842e2b00368457751c6ffce3bc1635c16a02c2360ef",
+    "http115/rebuild/linked.log": "c1284fb887484729e665a1a6266e66dbc0c4f04d070f8306a59bee2e8aba3fce",
+    "http115/rebuild/changes.json": "94c992c670a5274bd4227ea9fa6e888b93d315e8d11afd742c6346c7fc1e5aa0",
+    "http115/rebuild/vfs2.py": "d34a8d14a7d7b63917c2c5c70472b64e615db8114a80918cc31aad17c6b02ef0",
+    "http115/rebuild/pre.log": "7bf66ed91ec39bccfdff2d82061eb061c95a83e81a535056032da46320d9556b",
+    "http115/rebuild/vfs2-runtime.log": "dbc42c8c5906a108824321a82b01dcbaa22c9fec351f9c825ce8895cfde8271d",
+    "http115/rebuild/vfs2-xlc.log": "96533388b340256e50192bf151d631073504b18a2135ee4fb787c370a2e8433d",
+    "http115/rebuild/symbol-check.log": "740a6b2345d686e30828590189708e04fec212a2d9ea6faeb74b64bb2d5e1e12",
+    "http115/rebuild/full-src/build/opt/build.py": "6c425298fd79a98999ab16ef8b1e996b09b963ca2badc6d577fe5cc8d17d0b41",
+    "wire121/clang1.log": "3afb26a11c6c0fec2db0566657290af83c414ce58d260e9918cbd4f1029f0bfd",
+    "guest122/vm.log": "42c4f1ad560701231c406b0041a7928924bf985ab690b635c0478b0eab936e1c",
+    "guest122/image.log": "c83a1bbe7bea2e5e9cd5fb96d8b35b46ae7f4b16c0077e04309f3992e1d5392c",
+    "guest122/boot.py": "c9c99cf84d1da91eccaca5943af79fa05a36e2040200b6437b1a4ea56e9269ee",
+    "guest122/image.py": "c634d34a2a0819af76ecb236e7aa051d2c009b4aff42520c87e76b329c995f3b",
+    "wire121/jit/wire.log": "c9627c366fc6e497302da96d4caa91bb7fa1d2c593143ed720222e1c7bd338ac",
+    "wire121/clang1/win_x64/wire/plan.json": "810dbb1edf33e7866d0cea6f206f35406b1a144dc9fe30f557d5fe9727bcbdd6",
+    "wire121/clang1/win_x64/wire/out.txt": "1d0d674444b80be96c22818a662f91a33a548c05908a833dfd5c9ac913ae5535",
+    "wire121/clang1/win_x64/wire/err.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "wire121/clang1/linux_x64/wire/plan.json": "e0a7f38cee4d808162d838bf9627f5bd0f7533a8d89c1c38c7352c68c3d3f22b",
+    "wire121/clang1/android_arm64/wire/plan.json": "1cd576dc601140a75c32d87609e90f76f96fa9c46befa7b3a14baeef7cd1817f",
+    "wire121/jit/services.log": "3d5dc4718be4103bfd16fb6548404a331d1cb3323960432f579cab56aa704713",
+    "wire121/clang1/win_x64/services/plan.json": "e50a2d0ff7636ed208ed25c18e5d76d5933d1d7c945ae85897e468e02f734b70",
+    "wire121/clang1/win_x64/services/out.txt": "6d189b3c55ade137b835884a9cc595f095c4fd7854371c9277b7c6bc1c41a054",
+    "wire121/clang1/win_x64/services/err.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "wire121/clang1/linux_x64/services/plan.json": "b8b50c67d4466de8d8d706f24628d953213249bd22b2f2ef413e42845c030799",
+    "wire121/clang1/android_arm64/services/plan.json": "ceaab03931373ffcf715dd5bef6ac1f505457ef3b4ee3d384fc502def95cee58"
+  },
+  "upgrade": {
+    "prior": "d5fa4f6a66e4480524a18c24f224c14c4a3af1777c5a3316edbcd18b833def9c",
+    "next": "645a10ec9916c79b9d1c85e5290cafa88cf8b711baaf7aeb774e9027a12fbca8",
+    "retired": [
+      "mqtt",
+      "redis"
+    ],
+    "updated": [
+      "xmqtt",
+      "xredis"
+    ],
+    "overlay": "51d48a1a78efbd03c68e967f58fea03556feb4df4dcbfaf647043cfb7560103e",
+    "after": "0478e095341cfa738d736e7d692adb976ae1009c0448adf3757e1c36beabfc7b",
+    "oldRoots": 74,
+    "newRoots": 74,
+    "packages": 79
+  },
+  "unitTests": 12,
+  "toolchain": {
+    "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+    "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+    "xlc.dll": "23ae2651f493a3400daa62adb66ffdedf28955cb713f2ef68ae147faf56ba0d4",
+    "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "toolchains/llvm/bin/clang.exe": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef"
+  },
+  "buildRevision": "83086f6f88cb3be85e80fb3c39d70753b3128bcf",
+  "unchangedInputs": {
+    "tools/eco_inventory.py": "abfeb416a22f0b2b88824bf4e48c9a536977c32d2827fd61c890cd4cf0200ae3",
+    "tools/check_eco.py": "4e959acc7355ed1d9bc72f8e12f0cfce2f21696efb1e3cfc26e50461297b2290",
+    "tools/eco_abi.py": "4296a0be72e45f7aae72547fc1e303341dda8c841fa721d82e0d90ac4430648c",
+    "tools/check_cross.py": "e19ff21e6cc7ed1fb152b90dd6f1290fd6d3e82c851e7458c3ec0b5b315f5240"
+  },
+  "cases": {
+    "wire": {
+      "dependencies": [
+        "canbus",
+        "coap",
+        "dns",
+        "ftp",
+        "mdns",
+        "modbus",
+        "ntp",
+        "xmqtt"
+      ],
+      "windowsTcc": [
+        "WIRE_OK"
+      ],
+      "win_x64": {
+        "sha256": "a7c4db43cd0dfc9ab0b0b98995011bea8ba3bea17dedba825c327c76ae84d8f7",
+        "planSha256": "810dbb1edf33e7866d0cea6f206f35406b1a144dc9fe30f557d5fe9727bcbdd6",
+        "triple": "x86_64-w64-windows-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "linux_x64": {
+        "sha256": "a8d8a7a6a84a9e92c4e3b88e6de54346bb5d76b34bc6bc59926cdd814f1659c2",
+        "planSha256": "e0a7f38cee4d808162d838bf9627f5bd0f7533a8d89c1c38c7352c68c3d3f22b",
+        "triple": "x86_64-linux-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "android_arm64": {
+        "sha256": "ac02a747c9ffe5ec9e026d13237c193bc1c57882a519f597265e5e0cdab3e085",
+        "planSha256": "1cd576dc601140a75c32d87609e90f76f96fa9c46befa7b3a14baeef7cd1817f",
+        "triple": "aarch64-linux-android24",
+        "apiLevel": 24,
+        "execution": false
+      }
+    },
+    "services": {
+      "dependencies": [
+        "etcd",
+        "influxdb",
+        "memcached",
+        "nsq",
+        "prometheus",
+        "xredis"
+      ],
+      "windowsTcc": [
+        "SERVICES_OK"
+      ],
+      "win_x64": {
+        "sha256": "6e98e73899d60f581ded9d1d3c6905f4298d9a8caee895df2116d0914e4975df",
+        "planSha256": "e50a2d0ff7636ed208ed25c18e5d76d5933d1d7c945ae85897e468e02f734b70",
+        "triple": "x86_64-w64-windows-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "linux_x64": {
+        "sha256": "51bc3180b892b263cf7a09a84d78e303b41f72c3c75de34936d9d1b9e947304f",
+        "planSha256": "b8b50c67d4466de8d8d706f24628d953213249bd22b2f2ef413e42845c030799",
+        "triple": "x86_64-linux-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "android_arm64": {
+        "sha256": "b7eb2048d35dbadd37b35ce9c2dbcd944efd92055937bb46ac92597abe72cb5e",
+        "planSha256": "ceaab03931373ffcf715dd5bef6ac1f505457ef3b4ee3d384fc502def95cee58",
+        "triple": "aarch64-linux-android24",
+        "apiLevel": 24,
+        "execution": false
+      }
+    }
+  },
+  "limits": [
+    "Isolated portable SDK upgrade only. Existing release packages and native ABI tests were left in place.",
+    "Windows TCC and Windows Clang ran locally. Linux x64 binaries ran in QEMU. Android arm64 Activity libraries were linked and checked without a device."
+  ]
+}

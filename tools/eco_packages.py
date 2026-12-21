@@ -35,15 +35,15 @@ GROUPS = {
 # Read these from the repository when assembling from a host SDK. Its
 # native packages can have older interfaces or be absent altogether.
 NETWORK = ("xhttp", "xhttp-policy", "xhttp-client", "xws", "xws-client", "xws-group")
-BINDINGS = (*NETWORK, "appstorage", "xhttp-download", "xhttp-transfer", "appdb")
+BINDINGS = (*NETWORK, "xmqtt", "xredis", "appstorage", "xhttp-download", "xhttp-transfer", "appdb")
 GROUPS.update(
     network=list(NETWORK),
     storage=["appstorage"],
     download=["xhttp-download"],
     transfer=["xhttp-transfer"],
     appdb=["appdb"],
-    wire="dns ntp mqtt coap mdns ftp modbus canbus".split(),
-    services="redis memcached nsq prometheus influxdb etcd".split(),
+    wire="dns ntp xmqtt coap mdns ftp modbus canbus".split(),
+    services="xredis memcached nsq prometheus influxdb etcd".split(),
     feed="rss sitemap html5 css plist ical vcard md4c".split(),
 )
 INITIAL = sorted({name for group in GROUPS.values() for name in group})

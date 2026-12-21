@@ -322,13 +322,6 @@
       "sha256": "3854828559e4d66b90eca096235dcf2e4e81364cd9ca6e44a1851fba2a7ec925",
       "version": "1.0.0"
     },
-    "mqtt": {
-      "abi": "1",
-      "dependencies": [],
-      "notices": [],
-      "sha256": "9e722c27426b108b1a3059c7c7efad2b0f957e3602ff4cdc67d21b51c1fb4f8d",
-      "version": "1.0.0"
-    },
     "msgpack": {
       "abi": "1",
       "dependencies": [],
@@ -382,13 +375,6 @@
       "dependencies": [],
       "notices": [],
       "sha256": "1a3c8f46f0a302827778cfef091be1082840aadd8fcbceed4986d877e11cee7b",
-      "version": "1.0.0"
-    },
-    "redis": {
-      "abi": "1",
-      "dependencies": [],
-      "notices": [],
-      "sha256": "4c479d2ee12d26ef5e0dc63bce9fc5bdd62223b21ed2a6510ca3908d1c9b14fb",
       "version": "1.0.0"
     },
     "rss": {
@@ -689,6 +675,24 @@
       "sha256": "9aeeb61cef1d8b1654eff8f5d66364f0ece65077b5bbcd5190c6b6f6e5785a87",
       "version": "1.0.0"
     },
+    "xmqtt": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [
+        "vendor/LICENSE"
+      ],
+      "sha256": "26fe377d50b2d99a2e3eec392eb84e9db2b723b3220e2a442412a8182b1a871d",
+      "version": "1.0.0"
+    },
+    "xredis": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [
+        "vendor/LICENSE"
+      ],
+      "sha256": "5ea144740f089b5f812bebdfb9667dae669b377d9332f1a89357cb5434da171a",
+      "version": "1.0.0"
+    },
     "xregex": {
       "abi": "1",
       "dependencies": [],
@@ -808,7 +812,6 @@
     "miniz",
     "modbus",
     "money",
-    "mqtt",
     "msgpack",
     "nsq",
     "ntp",
@@ -816,7 +819,6 @@
     "plist",
     "prometheus",
     "qr",
-    "redis",
     "rss",
     "semver",
     "shellwords",
@@ -841,6 +843,8 @@
     "xml.dom",
     "xml.etree",
     "xml.sax",
+    "xmqtt",
+    "xredis",
     "xregex",
     "xws",
     "xws-client",

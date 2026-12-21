@@ -4241,3 +4241,9 @@ Linux 回环测试曾在关闭调用时报告引擎仍有网络对象，另一�
 [可移植包清单](../dev/extlibs/portable.lock.json)把 HTTP 用例直接指向 `xhttp`，移除 8 个旧的点号子包。HTTP、策略、客户端、WebSocket、WebSocket 客户端与组管理 6 个包的源码摘要已刷新，版本和依赖关系均未变。[升级记录](../dev/release-materials/provenance/xrt-xhttp-portable-20261221.json)从旧清单的 SDK 副本开始，重复组装两次，校验完整目录和移动端组件的摘要。
 
 [HTTP 用例](../test/eco/http.xl)检查 Cookie、gzip、两个同名表单字段、流背压及异步可读通知。连同网络回环、下载和传输，4 个程序均在 Windows TCC、Windows Clang 和 Linux x64 虚拟机运行通过。Android arm64 仅核对链接及依赖图。实际运行目录与旧版原生 ABI 测试仍保留，不计作正式退役。
+
+## 2026-12-21 公共 SDK 的 MQTT 和 Redis 用例迁移
+
+[报文测试](../test/eco/wire.xl)改为导入 `xmqtt`，检查主题、报文编号，以及清空原帧后仍能读取含零字节的负载。[服务测试](../test/eco/services.xl)改为导入 `xredis`，覆盖不完整回复、带零字节的数据和下一条整数回复。
+
+[升级记录](../dev/release-materials/provenance/xrt-xmqtt-xredis-portable-20261221.json)核对隔离副本中的公共包清单，原有 `mqtt` 和 `redis` 分别由 `xmqtt` 和 `xredis` 替换。其余 77 个包与移动端组件保持一致。Windows TCC、Windows Clang 和 Linux x64 虚拟机均运行通过，Android arm64 已核对链接及依赖图。未更改本地已安装的运行包。

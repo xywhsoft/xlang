@@ -92,6 +92,9 @@ class Packages(unittest.TestCase):
         lock = read(DEFAULT)
         graph = package_graph(lock)
         self.assertEqual(graph["http"], {"xhttp"})
+        self.assertIn("xmqtt", graph["wire"])
+        self.assertIn("xredis", graph["services"])
+        self.assertTrue({"mqtt", "redis"}.isdisjoint(lock["packages"]))
         self.assertFalse(any(name.startswith("xhttp.") for name in lock["packages"]))
         sdk = Path("sdk")
         selected = graph["markup"]

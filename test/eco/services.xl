@@ -1,4 +1,4 @@
-import redis
+import xredis as redis
 import memcached
 import nsq
 import prometheus
@@ -8,6 +8,10 @@ import etcd
 func main(...) as int
     assert redis.isComplete("+PONG\r\n")
     assert not redis.isComplete("$3\r\nab")
+    var first = redis.decode("$3\r\na\0b\r\n:42\r\n")
+    assert string(first["value"]["value"]) == "a\0b"
+    var next = redis.decode(string(first["rest"]))
+    assert int(next["value"]["value"]) == 42 and next["rest"] == ""
     Buffer response = Buffer("VALUE k 0 3\r\na\0b\r\nEND\r\n")
     var result = memcached.parseResponse(response)
     assert string(result["items"][0]["data"]) == "a\0b"

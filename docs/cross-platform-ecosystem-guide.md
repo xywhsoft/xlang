@@ -181,6 +181,8 @@ python tools/check_appdb_recovery.py build/eco/example/appdb_recovery.exe
 
 2026-12-21 的[隔离升级验证](../dev/release-materials/provenance/xrt-xhttp-portable-20261221.json)将 HTTP 用例改为直接导入 `xhttp`。原先分开发布的 `xhttp.protocol`、`xhttp.multipart`、`xhttp.form_data`、`xhttp.body`、`xhttp.body_async`、`xhttp.body_stream`、`xhttp.body_codec` 和 `xhttp.body_decode` 已从公共包清单移除。已有的源码仍需修改导入和调用方式。参见[迁移后的完整用例](../test/eco/http.xl)。本次验证使用独立 SDK 副本，保留了 `mobile` 组件。历史报告中的包数量按当时的清单统计。
 
+同日完成 [MQTT 和 Redis 用例迁移](../dev/release-materials/provenance/xrt-xmqtt-xredis-portable-20261221.json)。公共包使用 `import xmqtt as mqtt` 和 `import xredis as redis`。别名让原有的兼容方法保持原来的调用写法。参见[带零字节的发布帧](../lib/bindings/xmqtt/examples/compat_publish.xl)和[连续回复](../lib/bindings/xredis/examples/compat_replies.xl)。
+
 当前 [锁文件](../dev/extlibs/portable.lock.json) 固定 74 个公开包和 5 个内部依赖的版本、ABI、依赖关系、内容摘要和随包声明。下表按可执行测试分组，`stb_image` 和 `xhttp` 都参与多个测试。安装源依赖本地交付的完整扩展目录或匹配的离线源码包，单独克隆 Git 仓库不包含这些字节。
 
 | 用例 | 直接导入的包 | 主要断言 |
@@ -196,12 +198,12 @@ python tools/check_appdb_recovery.py build/eco/example/appdb_recovery.exe
 | [transfer](../test/eco/transfer.xl) | `xhttp-transfer`、`xhttp-client`、`appstorage` | 分块读写、断点校验、200 回退、错误范围、取消、PUT 与 POST |
 | [appdb](../test/eco/appdb.xl) | `appdb`、`sqlite` | 文件数据库、嵌套事务、迁移、锁冲突、二进制存档、备份与恢复 |
 | [network](../test/eco/network.xl) | `xhttp`、`xhttp-policy`、`xhttp-client`、`xws`、`xws-client`、`xws-group` | HTTP 200、重试策略、WebSocket 101 与子协议、握手后紧接首帧、中文双向消息、关闭及分组状态 |
-| [wire](../test/eco/wire.xl) | `dns`、`ntp`、`mqtt`、`coap`、`mdns`、`ftp`、`modbus`、`canbus` | 地址校验、时间偏移、请求报文、名称编解码、响应码与工业协议帧 |
-| [services](../test/eco/services.xl) | `redis`、`memcached`、`nsq`、`prometheus`、`influxdb`、`etcd` | 截断响应、含零字节数据、主题校验、指标与行协议格式、键值编码 |
+| [wire](../test/eco/wire.xl) | `dns`、`ntp`、`xmqtt`、`coap`、`mdns`、`ftp`、`modbus`、`canbus` | 地址校验、时间偏移、请求报文、名称编解码、响应码与工业协议帧 |
+| [services](../test/eco/services.xl) | `xredis`、`memcached`、`nsq`、`prometheus`、`influxdb`、`etcd` | 截断响应、含零字节数据、主题校验、指标与行协议格式、键值编码 |
 | [feed](../test/eco/feed.xl) | `rss`、`sitemap`、`html5`、`css`、`plist`、`ical`、`vcard`、`md4c` | 订阅识别、站点地图、文本转义、属性列表、日历和联系人、Markdown 渲染 |
 内部依赖为 `_bzip2`、`_expat`、`_libzip`、`_tomlc17` 和 `_zlib`。组装工具在已知版本的 Expat 配置副本中为 Android 启用上游的系统调用实现，以兼容 API 24。Linux 保留 libc 路径，原始宿主包保持不变。未知配置会中止组装。已适配的离线包可直接再次导出。
 
-从宿主源码组装时，网络组的六个包以及存储、下载、流式传输和数据库四个包取自 `lib/bindings`。另外十个协议包的旧 C 函数签名使用 `long long`，在 LP64 平台上可能与生成的 `int64_t` 声明冲突。[适配规则](../tools/eco_abi.py)只修改已审查版本的副本，并校验修改前后的摘要。
+从宿主源码组装时，网络组的六个包、`xmqtt`、`xredis` 以及存储、下载、流式传输和数据库四个包取自 `lib/bindings`。另外十个协议包的旧 C 函数签名使用 `long long`，在 LP64 平台上可能与生成的 `int64_t` 声明冲突。[适配规则](../tools/eco_abi.py)只修改已审查版本的副本，并校验修改前后的摘要。
 
 扩展使用 XRT 时，在清单的 `artifact.xrtModules` 中声明需要的模块。Clang 编译生成的 `module.c` 和扩展的 C 文件时会采用与 TCC 相同的模块选择，混编项目需要完整运行库时也沿用同一规则。异步运行库按 SDK 根路径定位错误处理头文件。升级时同时更新编译器、私有头文件与公共包目录。
 
