@@ -14,6 +14,8 @@ func finish(server.HttpServer service)
 end
 
 func answer(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
+    auto worker = connection.worker()
+    assert worker.current and worker.index == 1
     auto body = connection.endpoint == c_size(4) ? b"fifth" : b"first"
     assert connection.reply(200, "text/plain", body) == server.XNET_RESULT_OK
 end
@@ -31,6 +33,12 @@ func serve(NetEngine engine, int mode, bool secure) as server.HttpServer
     auto config = server.HttpServer.defaults()
     config.SharedPort = true
     config.AcceptQueueLimit = c_uint(32)
+    config.Listen.Affinity = uint64(1)
+    config.Listen.Distribution = server.XNET_ACCEPT_LOCAL
+    config.Listen.Stream.NoDelay = false
+    config.Listen.Stream.ReadMode = server.XNET_STREAM_READ_DIRECT
+    config.Listen.Stream.SendBuffer = c_int(65536)
+    config.Listen.AcceptQueueLimit = c_uint(16)
     if mode == 0 then
         if secure then
             return server.HttpServer.startManyTls(engine, addresses(), config, lessonServerContext(), answer)

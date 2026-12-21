@@ -62,6 +62,40 @@ export extern "xhttprouterconfig" struct HttpRouterConfig @header("xlang_http_se
     c_size MaxBytes
 end
 
+export const c_uint XNET_ACCEPT_ROUND_ROBIN = 0
+export const c_uint XNET_ACCEPT_LOCAL = 1
+export const c_uint XNET_STREAM_READ_ADAPTIVE = 0
+export const c_uint XNET_STREAM_READ_DIRECT = 1
+export const c_uint XNET_STREAM_READ_PROBE = 2
+
+export extern "xnetstreamconfig" struct HttpStreamConfig @header("xlang_http_service.h")
+    c_size ReadSize
+    c_size ReadLimit
+    c_size WriteHighWater
+    c_size WriteLowWater
+    c_size WriteLimit
+    int64 ConnectTimeout
+    c_uint ReadMode
+    bool NoDelay
+    bool KeepAlive
+    c_int SendBuffer
+    c_int ReceiveBuffer
+end
+
+// One value template for every address. The start call supplies the address.
+export extern "XL6HttpListenConfig" struct HttpListenConfig @header("xlang_http_service.h")
+    HttpStreamConfig Stream
+    uint64 Affinity
+    c_uint AcceptConcurrency
+    c_uint AcceptQueueLimit
+    c_int Backlog
+    c_uint Distribution
+    bool ReuseAddress
+    bool ReusePort
+    bool ExclusiveAddress
+    bool IPv6Only
+end
+
 export extern "XL6HttpServiceConfig" struct HttpServerConfig @header("xlang_http_service.h")
     xhttp.Http1ServerConfig Http1
     c_size WriteSize
@@ -75,6 +109,7 @@ export extern "XL6HttpServiceConfig" struct HttpServerConfig @header("xlang_http
     c_uint AcceptQueueLimit
     bool SharedPort
     bool ReusePort
+    HttpListenConfig Listen
 end
 
 export extern "xhttpserverstats" struct HttpServerStats @header("xlang_http_service.h")

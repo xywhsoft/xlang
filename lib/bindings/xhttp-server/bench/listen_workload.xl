@@ -1,0 +1,42 @@
+import "xhttp-server" as server
+
+extern "ServiceHeap" struct Heap @header("server_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xhttpServiceBenchHeap" @header("server_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xhttpServiceBenchListen" @header("server_reference.h") @no_raise func cListen(c_int count) as uint64
+
+// Construct defaults and override only the listener. No sockets or callbacks are involved.
+func measure(bool native, int count)
+    uint64 sum = 0
+    auto before = heap()
+    c_double start = now()
+    if native then
+        sum = cListen(c_int(count))
+    else
+        for i in range(count)
+            auto config = server.HttpServer.defaults()
+            config.Listen.Backlog = c_int(128 + i)
+            config.Listen.Stream.KeepAlive = true
+            sum += uint64(config.Listen.Backlog) + uint64(config.Listen.AcceptConcurrency)
+            sum += uint64(config.Listen.Stream.ReadSize)
+            if config.Listen.Stream.KeepAlive then sum += uint64(1) end
+        end
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    assert sum > uint64(0) and sum == cListen(c_int(count))
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 3 and (args[1] == "c" or args[1] == "xlang")
+    bool native = args[1] == "c"
+    measure(native, 1)
+    measure(native, int(args[2]))
+    return 0
+end

@@ -32,6 +32,15 @@ xstrview xl6JobText(const XL6ReplyJob*);
 bool xl6JobCancelled(const XL6ReplyJob*);
 bool xl6JobReply(XL6ReplyJob*, uint16, xstrview, xbytesview, xstrview);
 
+typedef struct XL6HttpListenConfig {
+    xnetstreamconfig Stream;
+    uint64 Affinity;
+    uint32 AcceptConcurrency, AcceptQueueLimit;
+    int Backlog;
+    xnetacceptdistribution Distribution;
+    bool ReuseAddress, ReusePort, ExclusiveAddress, IPv6Only;
+} XL6HttpListenConfig;
+
 typedef struct XL6HttpServiceConfig {
     xhttp1serverconfig Http1;
     size_t WriteSize;
@@ -39,6 +48,7 @@ typedef struct XL6HttpServiceConfig {
     size_t MaxConnections, MaxInformations;
     uint32 AcceptQueueLimit;
     bool SharedPort, ReusePort;
+    XL6HttpListenConfig Listen;
 } XL6HttpServiceConfig;
 
 typedef struct XL6HttpServiceOwner {

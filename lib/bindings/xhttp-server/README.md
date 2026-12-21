@@ -72,6 +72,15 @@ xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
 
 `HttpServer`、已冻结的路由表和虚拟主机都提供 `startMany` 和 `startManyTls`。HTTPS 版本对列表内的地址使用同一个 TLS 上下文。可以通过 `AcceptQueueLimit` 调整接受队列上限。`ReusePort` 选择原生端口复用模式，支持情况取决于系统。[监听测试](test/endpoints_contract.xl)验证五个端点共享端口，以及后续绑定失败后前面端点的释放。
 
+从 `HttpServer.defaults()` 取得配置，再调整 `config.Listen`。它是所有端点共用的值模板，启动时复制。保留默认地址选项可沿用 Windows 的独占绑定与 Linux 的地址复用。地址仍通过启动参数传入，不支持为列表中的某一项单独设置选项。
+
+- `config.AcceptQueueLimit` 限制整个服务的接受队列。`config.Listen.AcceptQueueLimit`、`AcceptConcurrency`、`Backlog` 分别控制单个监听器的队列、并发接受数和系统监听队列。
+- 默认按 `XNET_ACCEPT_ROUND_ROBIN` 分发连接。设为 `XNET_ACCEPT_LOCAL` 时，由 `Affinity` 对工作线程总数取余选择线程。见[指定处理线程](examples/listener_options.xl)。
+- `config.Listen.ReusePort` 只设置监听器的端口选项。`config.ReusePort` 选择服务级端口复用模式，此时 XRT 为每个工作线程创建监听器，覆盖线程选择、分发、独占和端口复用设置。
+- `config.Listen.Stream` 控制读取模式、缓冲区、写入水位和 TCP 选项。内核收发缓冲区大小为 0 时继承引擎值。`KeepAlive` 控制 TCP 保活。HTTP 空闲超时使用 `config.IdleTimeout`。
+
+[参数测试](test/listener_options_contract.xl)覆盖默认值、无效选项和修正后重新启动。[配置性能对照](bench/listen_workload.xl)只测默认值构造与字段修改，不含网络和回调开销。
+
 - `HttpServer.start(engine, address, config, request, shutdown)` 启动一个明文端点。由 `HttpServer.defaults()` 取得原生 HTTP 配置和毫秒超时。`localPort()` 查询实际绑定端口，`stats()` 取得原生统计快照。
 - `HttpServer.startTls(engine, address, config, context, request, shutdown)` 启动 HTTPS 端点。第二个重载在 `context` 后接收 `TlsStreamOptions`，可设置握手和关闭超时。显式 ALPN 使用 `http/1.1`；空列表保留无 ALPN 的配置。
 - `request` 在连接 Worker 执行。回调参数在回调结束时失效。`header(name)` 读取请求头，未找到时返回 `null`。缓冲请求的 `body()` 返回独立字节。`reply(status, contentType, body, headers)` 接收以空行结束的 HTTP 字段块，例如 `"Cache-Control: no-store\r\n\r\n"`。请求处理抛出错误时，绑定会尝试发送 500，连接已提交响应或无法发送时会中止连接。

@@ -23,6 +23,7 @@ WORKLOADS = {"retained": ("paused", "local", "value"), "tunnel": ("available", "
              "file": ("size", "info", "validators", "retain"),
              "compress": ("skip", "identity", "gzip", "gzip_pair"),
              "mux": ("stats", "lookup", "visit", "retain"),
+             "listen": ("defaults",),
              "sse": ("comment", "simple", "event", "open"),
              "static": ("write", "map", "plan", "response"),
              "index": ("lifecycle", "validate", "miss", "lookup", "capture", "methods"),

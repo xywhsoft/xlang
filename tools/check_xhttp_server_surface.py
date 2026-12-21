@@ -153,7 +153,7 @@ LIMITED = {
                         "Explicit size query. Short capacity raises without returning size."),
     "StaticResponseBuild": ("HttpStaticResponse.measure HttpStaticResponse.build HttpStaticResponse.fieldAt",
                             "Scoped response. Short capacity raises. Measure first for the exact byte count."),
-    "ServerConfigInit": ("HttpServer.defaults", "Endpoint list, accept queue, shared port and reuse mode. Other Network fields use native defaults."),
+    "ServerConfigInit": ("HttpServer.defaults", "The listener template and stream options apply to every address. Per-endpoint overrides are not exposed."),
     "ServerStart": ("HttpServer.start HttpServer.startMany "
                      "HttpServer.startEvents HttpServer.startManyEvents",
                      "Request handler required. Additional events are optional."),
@@ -319,6 +319,27 @@ def language_functions(functions, sources, implementation):
     return {name: used.get(name, {"status": "unmapped"}) for name in functions}
 
 
+def listener_fields(xl):
+    # These records come from the core SDK and the adapter, outside the extension inventory.
+    records = {
+        ("xnetstreamconfig", "HttpStreamConfig"): (
+            "c_size ReadSize", "c_size ReadLimit", "c_size WriteHighWater", "c_size WriteLowWater",
+            "c_size WriteLimit", "int64 ConnectTimeout", "c_uint ReadMode", "bool NoDelay",
+            "bool KeepAlive", "c_int SendBuffer", "c_int ReceiveBuffer"),
+        ("XL6HttpListenConfig", "HttpListenConfig"): (
+            "HttpStreamConfig Stream", "uint64 Affinity", "c_uint AcceptConcurrency", "c_uint AcceptQueueLimit",
+            "c_int Backlog", "c_uint Distribution", "bool ReuseAddress", "bool ReusePort",
+            "bool ExclusiveAddress", "bool IPv6Only"),
+    }
+    fields = {}
+    for (ctype, name), expected in records.items():
+        match = re.search(rf'^export extern "{ctype}" struct {name} [^\n]+\n(.*?)^end$', xl, re.M | re.S)
+        if not match or tuple(line.strip() for line in match[1].splitlines()) != expected:
+            raise ValueError(f"check field order and types of {name}")
+        fields[name] = dict((key, kind) for kind, key in (line.split() for line in expected))
+    return fields
+
+
 def language_types(data, xl):
     """List restricted views and private fields separately from public records."""
     handles = {}
@@ -342,7 +363,7 @@ def language_types(data, xl):
         if not re.search(rf"^export typedef {alias} = func\(", xl, re.M):
             raise ValueError(f"missing callback declaration {alias}")
     projections = {
-        "xhttpserverconfig": {"Network": "limited: NetAddress or NetAddressList, AcceptQueueLimit, SharedPort and ReusePort"},
+        "xhttpserverconfig": {"Network": "limited: NetAddress or NetAddressList, AcceptQueueLimit, SharedPort, ReusePort and one shared Listen template"},
         "xhttpstaticpathconfig": {"Mount": "decoded mount", "Flags": "raw flags"},
         "xhttpstaticpath": {"Path": "HttpStaticPath.path copies bytes", "Size": "HttpStaticPath.size",
                             "Matched": "HttpStaticPath.matched", "TrailingSlash": "HttpStaticPath.trailingSlash"},
@@ -385,7 +406,8 @@ def language_types(data, xl):
                 expected.append([scalar_types.get(c_type, c_type), key])
                 fields[key] = name + "." + key
         if record == "xhttpserverconfig":
-            expected.extend([["c_uint", "AcceptQueueLimit"], ["bool", "SharedPort"], ["bool", "ReusePort"]])
+            expected.extend([["c_uint", "AcceptQueueLimit"], ["bool", "SharedPort"], ["bool", "ReusePort"],
+                             ["HttpListenConfig", "Listen"]])
         if not match or [s.split() for s in match[1].splitlines()] != expected:
             raise ValueError(f"check field order and types of {name}")
     for name, fields in projections.items():
@@ -393,6 +415,7 @@ def language_types(data, xl):
         if fields.keys() - actual:
             raise ValueError(f"unknown fields in {name}")
     return {"opaqueViews": handles, "callbacks": callbacks, "fields": projections,
+            "listenerFields": listener_fields(xl),
             "scope": "Omitted items have no reviewed public mapping. Native route pointers stay private."}
 
 
@@ -417,6 +440,8 @@ def reject_changes(command, source, out):
         "static_plan": ("uint64 SelectedLength;", "int64 SelectedLength;"),
         "capture_flag": ("SAME((long long)XHTTP_ROUTER_ANY_METHOD, 2);",
                          "SAME((long long)XHTTP_ROUTER_ANY_METHOD, 1);"),
+        "local_worker": ("XNET_ACCEPT_LOCAL == 1", "XNET_ACCEPT_LOCAL == 0"),
+        "probe_read": ("XNET_STREAM_READ_PROBE == 2", "XNET_STREAM_READ_PROBE == 0"),
         "body_policy": ("SAME((long long)XHTTP_SERVER_BODY_STREAM, 1);",
                         "SAME((long long)XHTTP_SERVER_BODY_STREAM, 2);"),
     }
@@ -471,7 +496,7 @@ def run(xrt, sdk, packages, out):
         modules.update(dict.fromkeys(artifact["xrtModules"]))
     out.mkdir(parents=True)
     check = out / "surface.c"
-    check.write_text(probe(data, constants), encoding="utf-8", newline="\n")
+    check.write_text(probe(data, constants) + constant_probe(xl), encoding="utf-8", newline="\n")
     includes = [sdk, packages / "xhttp/include", package / "include", packages.parent / "include"]
     command = ["gcc", "-std=gnu11", "-Wall", "-Wextra", "-Werror", "-fsyntax-only",
                *("-D" + name for name in modules), *("-I" + str(path) for path in includes)]

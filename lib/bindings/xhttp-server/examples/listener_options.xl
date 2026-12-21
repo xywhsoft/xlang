@@ -1,0 +1,54 @@
+// xl run lib/bindings/xhttp-server/examples/listener_options.xl
+// 两个工作线程中，由第二个线程接受并处理请求。预期输出 worker 1。
+import "xhttp-server" as server
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        // 继承系统默认的地址复用设置，只调整监听队列和接收策略。
+        auto config = server.HttpServer.defaults()
+        config.Listen.Backlog = c_int(128)
+        config.Listen.AcceptConcurrency = c_uint(2)
+        config.Listen.Stream.KeepAlive = true
+        config.Listen.Stream.ReceiveBuffer = c_int(65536)
+        config.Listen.Affinity = uint64(1)
+        config.Listen.Distribution = server.XNET_ACCEPT_LOCAL
+
+        auto service = server.HttpServer.start(engine, NetAddress.loopback(4, 0), config,
+            func(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
+                auto worker = connection.worker()
+                assert worker.current and worker.index == 1
+                assert connection.reply(200, "text/plain", b"worker 1") == server.XNET_RESULT_OK
+            end)
+        try
+            auto client = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
+            try
+                assert client.send(b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n") == NetStatus.ok
+                auto wire = Buffer()
+                while not string.contains(wire.text(), "\r\n\r\nworker 1")
+                    auto part = client.recv(256, 5000)
+                    assert part.length > 0 and wire.append(part)
+                end
+                assert string.startsWith(wire.text(), "HTTP/1.1 200 OK\r\n")
+                println("worker 1")
+            finally
+                client.close()
+            end
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(5000) == server.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

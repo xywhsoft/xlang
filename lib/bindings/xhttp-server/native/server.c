@@ -57,10 +57,14 @@ void xl6HttpServiceConfigInit(XL6HttpServiceConfig* output)
 {
     xhttpserverconfig config;
     xrtHttpServerConfigInit(&config);
+    const xnetlistenconfig* listen = &config.Network.Listen;
     *output = (XL6HttpServiceConfig){config.Http1, config.WriteSize, config.HeaderTimeout,
         config.BodyTimeout, config.RequestTimeout, config.IdleTimeout, config.WriteTimeout,
         config.MaxConnections, config.MaxInformations, config.Network.AcceptQueueLimit,
-        config.Network.SharedPort, config.Network.Mode == XNET_SERVER_REUSE_PORT};
+        config.Network.SharedPort, config.Network.Mode == XNET_SERVER_REUSE_PORT,
+        {listen->Stream, listen->Affinity, listen->AcceptConcurrency, listen->AcceptQueueLimit,
+         listen->Backlog, listen->Distribution, listen->ReuseAddress, listen->ReusePort,
+         listen->ExclusiveAddress, listen->IPv6Only}};
 }
 
 static void releaseCallbacks(ServiceCallbacks* callbacks)
@@ -363,6 +367,17 @@ static void configureService(xhttpserverconfig* output, const XL6HttpServiceConf
     output->Network.AcceptQueueLimit = config->AcceptQueueLimit;
     output->Network.SharedPort = config->SharedPort;
     output->Network.Mode = config->ReusePort ? XNET_SERVER_REUSE_PORT : XNET_SERVER_SHARED;
+    xnetlistenconfig* listen = &output->Network.Listen;
+    listen->Stream = config->Listen.Stream;
+    listen->Affinity = config->Listen.Affinity;
+    listen->AcceptConcurrency = config->Listen.AcceptConcurrency;
+    listen->AcceptQueueLimit = config->Listen.AcceptQueueLimit;
+    listen->Backlog = config->Listen.Backlog;
+    listen->Distribution = config->Listen.Distribution;
+    listen->ReuseAddress = config->Listen.ReuseAddress;
+    listen->ReusePort = config->Listen.ReusePort;
+    listen->ExclusiveAddress = config->Listen.ExclusiveAddress;
+    listen->IPv6Only = config->Listen.IPv6Only;
     output->Http1 = config->Http1;
     output->WriteSize = config->WriteSize;
     output->HeaderTimeout = config->HeaderTimeout;

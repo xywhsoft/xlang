@@ -1,0 +1,105 @@
+import "xhttp-server" as server
+
+func finish(server.HttpServer service)
+    assert service.drain()
+    auto done = service.waitAsync()
+    try
+        assert done.waitFor(10000) == server.XWAIT_OK
+        done.raiseCause()
+    finally
+        done.close()
+        service.close()
+    end
+end
+
+func reply(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
+    assert connection.reply(200, "text/plain", b"ok") == server.XNET_RESULT_OK
+end
+
+func reject(NetEngine engine, server.HttpServerConfig config)
+    bool rejected = false
+    bool started = false
+    try
+        auto unexpected = server.HttpServer.start(engine, NetAddress.loopback(4, 0), config, reply)
+        started = true
+        finish(unexpected)
+    catch Error
+        rejected = true
+    end
+    assert rejected and not started
+end
+
+func main(...) as int
+    auto config = server.HttpServer.defaults()
+    auto listen = config.Listen
+    assert listen.Affinity == uint64(0)
+    assert listen.Distribution == server.XNET_ACCEPT_ROUND_ROBIN
+    assert listen.AcceptConcurrency > c_uint(0) and listen.AcceptQueueLimit > c_uint(0)
+    assert listen.Backlog > c_int(0) and not listen.ReusePort and not listen.IPv6Only
+    assert listen.ExclusiveAddress != listen.ReuseAddress
+    auto stream = listen.Stream
+    assert stream.ReadSize > c_size(0) and stream.ReadSize <= stream.ReadLimit
+    assert stream.WriteLowWater <= stream.WriteHighWater and stream.WriteHighWater <= stream.WriteLimit
+    assert stream.ConnectTimeout > int64(0) and stream.ReadMode == server.XNET_STREAM_READ_ADAPTIVE
+    assert stream.NoDelay and not stream.KeepAlive
+    assert stream.SendBuffer == c_int(0) and stream.ReceiveBuffer == c_int(0)
+
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        config.Listen.AcceptConcurrency = c_uint(0)
+        reject(engine, config)
+        config.Listen = listen
+        config.Listen.AcceptQueueLimit = c_uint(0)
+        reject(engine, config)
+        config.Listen = listen
+        config.Listen.Backlog = c_int(0)
+        reject(engine, config)
+        config.Listen = listen
+        config.Listen.ExclusiveAddress = true
+        config.Listen.ReuseAddress = true
+        reject(engine, config)
+        config.Listen = listen
+        config.Listen.Distribution = c_uint(7)
+        reject(engine, config)
+        config.Listen = listen
+        config.Listen.Stream.ReadMode = c_uint(7)
+        reject(engine, config)
+        config.Listen = listen
+        config.Listen.Stream.SendBuffer = c_int(-1)
+        reject(engine, config)
+        config.Listen = listen
+        config.Listen.Stream.WriteHighWater = c_size(0)
+        reject(engine, config)
+        config.Listen = listen
+        config.Listen.Stream.ReadSize = c_size(0)
+        reject(engine, config)
+
+        // Reuse the original value after rejected starts. Changes after start must not affect the listener.
+        config.Listen = listen
+        config.Listen.Stream.ReadMode = server.XNET_STREAM_READ_PROBE
+        auto service = server.HttpServer.start(engine, NetAddress.loopback(4, 0), config, reply)
+        try
+            config.Listen.Backlog = c_int(0)
+            auto client = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
+            try
+                assert client.send(b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n") == NetStatus.ok
+                auto wire = Buffer()
+                while not string.contains(wire.text(), "\r\n\r\nok")
+                    auto part = client.recv(256, 10000)
+                    assert part.length > 0 and wire.append(part)
+                end
+                assert string.startsWith(wire.text(), "HTTP/1.1 200 OK\r\n")
+            finally
+                client.close()
+            end
+        finally
+            finish(service)
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xhttp-server listener defaults, native validation, retry and probe read passed")
+    return 0
+end

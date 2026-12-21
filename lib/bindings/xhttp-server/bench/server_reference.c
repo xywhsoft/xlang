@@ -22,6 +22,21 @@ void xhttpServiceBenchHeap(ServiceHeap* output)
     *output = (ServiceHeap){heap.AllocCount, heap.ReallocCount};
 }
 
+uint64 xhttpServiceBenchListen(int count)
+{
+    uint64 sum = 0;
+    for (int i = 0; i < count; ++i) {
+        xhttpserverconfig config;
+        xrtHttpServerConfigInit(&config);
+        xnetlistenconfig* listen = &config.Network.Listen;
+        listen->Backlog = 128 + i;
+        listen->Stream.KeepAlive = true;
+        sum += listen->Backlog + listen->AcceptConcurrency + listen->Stream.ReadSize
+            + listen->Stream.KeepAlive;
+    }
+    return sum;
+}
+
 static void respond(xhttpserver* server, xhttpconn* connection, const xhttpserverrequest* request, void* data)
 {
     (void)server;

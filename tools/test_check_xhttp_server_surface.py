@@ -2,7 +2,7 @@ import unittest
 
 from check_xhttp_server_surface import (
     ADAPTERS, BINDINGS, INTERNAL, LIMITED, MAPPED, PRODUCT, constant_probe, field_name, language_functions,
-    language_source, probe,
+    language_source, listener_fields, probe,
 )
 from inventory_xrt_extlibs import inventory
 
@@ -167,8 +167,19 @@ class ServiceSurfaceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "HttpStaticResponse.fieldAt"):
             language_functions(self.names, self.sources, self.implementation)
 
+    def test_listener_template_fields(self):
+        xl = language_source(self.sources)
+        fields = listener_fields(xl)
+        self.assertEqual(fields["HttpListenConfig"]["Affinity"], "uint64")
+        self.assertEqual(fields["HttpStreamConfig"]["ReadMode"], "c_uint")
+        for field in ("uint64 Affinity", "bool IPv6Only", "c_int SendBuffer", "c_uint ReadMode"):
+            with self.assertRaisesRegex(ValueError, "field order"):
+                listener_fields(xl.replace(field, "c_size invalid"))
+
     def test_all_constants_checked_during_staging(self):
         source = constant_probe(language_source(self.sources))
+        self.assertIn("XNET_ACCEPT_LOCAL == 1", source)
+        self.assertIn("XNET_STREAM_READ_PROBE == 2", source)
         self.assertIn("XHTTP_SERVER_ERROR_TIMEOUT_REQUEST == 11", source)
         self.assertIn("XHTTP_SERVER_ERROR_TIMEOUT_IDLE == 12", source)
         self.assertIn("XHTTP_SERVER_BODY_DISCARD == 3", source)
