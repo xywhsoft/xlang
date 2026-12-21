@@ -5,6 +5,57 @@ extern "xl_imgui_desktop_pixel" @no_raise func _desktopPixel(point context, c_in
 extern "xl_imgui_desktop_swap" @no_raise func _desktopSwap(point context) as c_int
 extern "xl_imgui_desktop_request_close" @no_raise func _desktopRequestClose(point context)
 
+extern "xl_imgui_desktop_rgba" @no_raise @c_span(3,"const char*","size_t") func _desktopRgba(point context, c_int width, c_int height, bytes pixels) as point
+extern "xl_imgui_desktop_replace" @no_raise @c_span(2,"const char*","size_t") func _desktopReplace(point context, point image, bytes pixels) as c_int
+extern "xl_imgui_desktop_retire" @no_raise func _desktopRetire(point image)
+extern "xl_imgui_desktop_image" @no_raise func _desktopImage(point context, point image, c_float width, c_float height, string label) as c_int
+extern "xl_imgui_desktop_overlay" @no_raise func _desktopOverlay(point context, point image, c_float x, c_float y, c_float width, c_float height) as c_int
+
+func imageSize(c_float width, c_float height)
+    finite(width)
+    finite(height)
+    if width <= 0 or height <= 0 then throw ValueError "Image display size must be positive" end
+end
+
+export class DesktopImage
+    private point handle
+    private int size
+
+    create(Context context, int width, int height, bytes pixels)
+        if width <= 0 or height <= 0 or width > 2147483647 or height > 2147483647 then
+            throw ValueError "Invalid RGBA dimensions"
+        end
+        if pixels.length % 4 != 0 or pixels.length / 4 != width * height then
+            throw ValueError "Expected one RGBA pixel per texel"
+        end
+        self.size = pixels.length
+        self.handle = _desktopRgba(context._uploadTarget(), c_int(width), c_int(height), pixels)
+        if self.handle == null then throw RuntimeError "Unable to upload ImGui image" end
+    end
+
+    destroy()
+        _desktopRetire(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _desktopRetire(old)
+    end
+
+    func _texture() as point
+        if self.handle == null then throw RuntimeError "Desktop image is closed" end
+        return self.handle
+    end
+
+    func replace(Context context, bytes pixels)
+        if pixels.length != self.size then throw ValueError "Expected the original RGBA byte count" end
+        if _desktopReplace(context._uploadTarget(), self._texture(), pixels) == 0 then
+            throw RuntimeError "Unable to update ImGui image"
+        end
+    end
+end
+
 // Context members
     private bool cpuStarted
     private bool desktop
@@ -25,6 +76,42 @@ extern "xl_imgui_desktop_request_close" @no_raise func _desktopRequestClose(poin
         point handle = self.checked()
         if not self.desktop then throw RuntimeError "Open an ImGui desktop first" end
         return handle
+    end
+
+    func _uploadTarget() as point
+        point context = self.desktopHandle()
+        if self.active then throw RuntimeError "Upload ImGui images between frames" end
+        return context
+    end
+
+    func image(DesktopImage texture, c_float width, c_float height)
+        imageSize(width, height)
+        if _desktopImage(self.widgetWindow(), texture._texture(), width, height, "") < 0 then
+            throw RuntimeError "Image is not available on this desktop"
+        end
+    end
+
+    func imageButton(string id, DesktopImage texture, c_float width, c_float height) as bool
+        imageSize(width, height)
+        if id == "" or string.indexOf(id, "\0", false, string.byteLen(id), 1) >= 0 then
+            throw ValueError "Image button requires a nonempty ID"
+        end
+        auto status = _desktopImage(self.widgetWindow(), texture._texture(), width, height, cstring(id))
+        if status < 0 then throw RuntimeError "Image is not available on this desktop" end
+        return status != 0
+    end
+
+    func overlayImage(DesktopImage texture, c_float x, c_float y, c_float width, c_float height)
+        point context = self.desktopHandle()
+        if not self.active then throw RuntimeError "Begin a desktop frame first" end
+        imageSize(width, height)
+        finite(x)
+        finite(y)
+        finite(x + width)
+        finite(y + height)
+        if _desktopOverlay(context, texture._texture(), x, y, width, height) == 0 then
+            throw RuntimeError "Image is not available on this desktop"
+        end
     end
 
     func desktopFrame() as bool

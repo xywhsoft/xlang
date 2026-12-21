@@ -365,6 +365,10 @@ def main():
             cases.update({'test/font_faces.xl': 'ImGui collection faces and exclusions ok',
                           'test/font_faces_errors.xl': 'ImGui collection rollback ok',
                           'examples/zone_sign.xl': 'Signs A B C and aisle numbers ready'})
+        if 'test/desktop_image.xl' in metadata['coverage']['tests']:
+            cases.update({'test/desktop_image.xl': 'ImGui RGBA pixels ok',
+                          'test/desktop_image_lifetime.xl': 'ImGui desktop image lifetime ok',
+                          'examples/route_heatmap.xl': 'ImGui lane heatmap ok'})
         if 'test/desktop_font_faces.xl' in metadata['coverage']['tests']:
             cases['test/desktop_font_faces.xl'] = 'ImGui desktop collection pixels ok'
         if 'test/font_stack.xl' in metadata['coverage']['tests']:

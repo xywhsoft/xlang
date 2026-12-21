@@ -1,0 +1,53 @@
+import imgui
+
+// One texel per dispatch lane. The two shifts have the same lane order.
+func lane(int waiting) as bytes
+    if waiting >= 10 then return b"\xe6\x45\x32\xff" end
+    if waiting >= 5 then return b"\xff\xc0\x45\xff" end
+    return b"\x2b\xab\x86\xff"
+end
+
+func mapPixels(bool evening) as bytes
+    auto waiting = [1, 3, 5, 6, 2, 12, 4, 8, 1, 2, 1, 3]
+    if evening then waiting = [6, 1, 2, 4, 3, 4, 2, 1, 10, 2, 7, 6] end
+    bytes pixels = b""
+    for count in waiting
+        pixels = pixels + lane(count)
+    end
+    return pixels
+end
+
+func main(...)
+    bool interactive = (env.get("XLANG_IMGUI_DEMO") ?? "") == "1"
+    auto ui = imgui.Context()
+    try
+        ui.openDesktop(490, 450, "Lane queues", interactive)
+        bool evening = false
+        auto heatmap = imgui.DesktopImage(ui, 4, 3, mapPixels(evening))
+        int frames = 0
+        while ui.desktopFrame()
+            bool change = false
+            if ui.beginWindow("Dispatch lanes", 350, 344) then
+                if evening then ui.text("Evening shift") else ui.text("Morning shift") end
+                ui.text("Green 0-4    Amber 5-9    Red 10+")
+                change = ui.imageButton("change-shift", heatmap, 288, 216)
+                ui.text("Click the map to switch shifts")
+            end
+            ui.endWindow()
+            auto stats = ui.drawDesktop()
+            if not interactive then assert stats.vertices > 0 end
+            ui.presentDesktop()
+            frames += 1
+            if change or not interactive then
+                evening = not evening
+                heatmap.replace(ui, mapPixels(evening))
+            end
+            if not interactive and frames == 2 then ui.requestClose() end
+        end
+        if not interactive then assert frames == 2 and not evening end
+        heatmap.close()
+    finally
+        ui.close()
+    end
+    println("ImGui lane heatmap ok")
+end

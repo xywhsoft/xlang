@@ -1,6 +1,8 @@
 #include <imgui.h>
 #include <backends/imgui_impl_glfw.h>
 #include <backends/imgui_impl_opengl3.h>
+#include <cstdint>
+#include <new>
 #include <GLFW/glfw3.h>
 
 #ifdef XL_SERVICE_BUILD_DLL
@@ -20,6 +22,121 @@ static bool select_window(ImGuiContext *context)
     ImGui::SetCurrentContext(owner);
     glfwMakeContextCurrent(window);
     return glfwGetCurrentContext() == window;
+}
+
+// ImDrawCmd stores the GL name until the backend consumes the frame. Closing
+// the xlang image revokes its handle immediately but must keep the texture
+// alive for already queued commands. Active handles outlive a window safely.
+struct DesktopRgba {
+    GLuint name;
+    int width, height;
+    bool retired;
+    DesktopRgba *next;
+};
+static DesktopRgba *images;
+
+static void release_images(bool shutting_down)
+{
+    DesktopRgba **link = &images;
+    while (*link) {
+        DesktopRgba *image = *link;
+        if (!shutting_down && !image->retired) {
+            link = &image->next;
+            continue;
+        }
+        *link = image->next;
+        glDeleteTextures(1, &image->name);
+        image->name = 0;
+        image->next = nullptr;
+        if (image->retired) delete image;
+    }
+}
+
+static bool upload_rgba(GLuint name, int width, int height, const char *pixels, size_t size)
+{
+    if (!pixels || width <= 0 || height <= 0 ||
+        static_cast<size_t>(width) > SIZE_MAX / 4 / static_cast<size_t>(height) ||
+        size != static_cast<size_t>(width) * height * 4) return false;
+    GLint limit = 0, binding, alignment, row, skip_x, skip_y, buffer = 0;
+    glGetIntegerv(GL_MAX_TEXTURE_SIZE, &limit);
+    glGetIntegerv(0x88EF /* GL_PIXEL_UNPACK_BUFFER_BINDING */, &buffer);
+    if (buffer || width > limit || height > limit) return false;
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &binding);
+    glGetIntegerv(GL_UNPACK_ALIGNMENT, &alignment);
+    glGetIntegerv(GL_UNPACK_ROW_LENGTH, &row);
+    glGetIntegerv(GL_UNPACK_SKIP_PIXELS, &skip_x);
+    glGetIntegerv(GL_UNPACK_SKIP_ROWS, &skip_y);
+    if (glGetError() != GL_NO_ERROR) return false;
+
+    glBindTexture(GL_TEXTURE_2D, name);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+    glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
+    glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, 0x812F /* GL_CLAMP_TO_EDGE */);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, 0x812F);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+    glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(binding));
+    glPixelStorei(GL_UNPACK_ALIGNMENT, alignment);
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, row);
+    glPixelStorei(GL_UNPACK_SKIP_PIXELS, skip_x);
+    glPixelStorei(GL_UNPACK_SKIP_ROWS, skip_y);
+    return glGetError() == GL_NO_ERROR;
+}
+
+XL_EXPORT void *xl_imgui_desktop_rgba(ImGuiContext *context, int width, int height,
+                                      const char *pixels, size_t size)
+{
+    if (!select_window(context)) return nullptr;
+    release_images(false); // uploads are only allowed between frames
+    auto *image = new (std::nothrow) DesktopRgba{0, width, height, false, images};
+    if (!image) return nullptr;
+    glGenTextures(1, &image->name);
+    if (!image->name || !upload_rgba(image->name, width, height, pixels, size)) {
+        if (image->name) glDeleteTextures(1, &image->name);
+        delete image;
+        return nullptr;
+    }
+    images = image;
+    return image;
+}
+
+XL_EXPORT int xl_imgui_desktop_replace(ImGuiContext *context, void *handle, const char *pixels, size_t size)
+{
+    auto *image = static_cast<DesktopRgba *>(handle);
+    return image && image->name && !image->retired && select_window(context) &&
+           upload_rgba(image->name, image->width, image->height, pixels, size);
+}
+
+XL_EXPORT void xl_imgui_desktop_retire(void *handle)
+{
+    auto *image = static_cast<DesktopRgba *>(handle);
+    if (!image) return;
+    if (image->name) image->retired = true;
+    else delete image;
+}
+
+XL_EXPORT int xl_imgui_desktop_image(ImGuiContext *context, void *handle,
+                                     float width, float height, const char *label)
+{
+    auto *image = static_cast<DesktopRgba *>(handle);
+    if (!image || !image->name || image->retired || !select_window(context)) return -1;
+    ImTextureRef texture(static_cast<ImTextureID>(image->name));
+    if (label && *label) return ImGui::ImageButton(label, texture, ImVec2(width, height));
+    ImGui::Image(texture, ImVec2(width, height));
+    return 0;
+}
+
+XL_EXPORT int xl_imgui_desktop_overlay(ImGuiContext *context, void *handle, float x, float y,
+                                       float width, float height)
+{
+    auto *image = static_cast<DesktopRgba *>(handle);
+    if (!image || !image->name || image->retired || !select_window(context)) return 0;
+    ImGui::GetForegroundDrawList()->AddImage(ImTextureRef(static_cast<ImTextureID>(image->name)),
+                                             ImVec2(x, y), ImVec2(x + width, y + height));
+    return 1;
 }
 
 XL_EXPORT int xl_imgui_desktop_open(ImGuiContext *context, int width, int height,
@@ -58,6 +175,7 @@ extern "C" void xl_imgui_desktop_shutdown(ImGuiContext *context)
     ImGuiContext *previous = ImGui::GetCurrentContext();
     ImGui::SetCurrentContext(context);
     glfwMakeContextCurrent(window);
+    release_images(true);
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();
     glfwDestroyWindow(window);
@@ -70,6 +188,7 @@ extern "C" void xl_imgui_desktop_shutdown(ImGuiContext *context)
 XL_EXPORT int xl_imgui_desktop_frame(ImGuiContext *context)
 {
     if (!select_window(context)) return -1;
+    release_images(false);
     glfwPollEvents();
     if (glfwWindowShouldClose(window)) return 0;
     ImGui_ImplOpenGL3_NewFrame();

@@ -98,6 +98,14 @@ color editor set `XLANG_IMGUI_DEMO=1` before launching. The editor lets you
 change the background, restore its initial color and request window closure.
 
 Call `openDesktop(width, height, title, visible)` before the first frame.
+### RGBA 图像与图像按钮
+
+在桌面包的图形线程中运行 [分拣口热力图](examples/route_heatmap.xl)。默认隐藏窗口绘制早晚两班。设置环境变量 `XLANG_IMGUI_DEMO=1` 后可点击热力图切换班次。每个色块对应一个分拣口的等待件数，红色表示积压至少十件。
+
+- 打开窗口后在两帧之间构造 `imgui.DesktopImage(ui, width, height, pixels)`。从左上角开始逐行放入 RGBA8，每像素四字节，直通 Alpha，行尾无填充。调用返回后即可释放原始数据。`image.replace(ui, pixels)` 更新同尺寸图像。
+- `ui.image(image, width, height)` 与 `ui.imageButton(id, image, width, height)` 用于窗口内。按钮需要非空且不含 NUL 的 ID。`ui.overlayImage(image, x, y, width, height)` 可在帧内直接指定前景矩形。显示尺寸使用逻辑坐标，放大时保留像素边界。
+- 提交后可以立即 `close()`，已提交的绘制命令仍可使用纹理。下一帧、下一次创建图像或关闭窗口时释放对应的 OpenGL 资源。窗口关闭后旧图像不能交给新的上下文。此接口不接管外部纹理，也不负责解码图像文件。
+
 The desktop backend owns GLFW from initialization to shutdown. Use one
 desktop context per process and keep other GLFW owners, including managed
 GLAD windows, out of this lifetime. Other CPU contexts can coexist.

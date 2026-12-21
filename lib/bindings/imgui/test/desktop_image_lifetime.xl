@@ -1,0 +1,120 @@
+import imgui
+
+func main(...)
+    auto first = imgui.Context()
+    auto second = imgui.Context()
+    bytes color = b"\x22\x33\x44\xff"
+    int rejected = 0
+    try
+        first.openDesktop(240, 160, "Image lifetime", false)
+        try
+            auto bad = imgui.DesktopImage(first, 0, 1, b"")
+        catch ValueError error
+            rejected += 1
+        end
+        try
+            auto bad = imgui.DesktopImage(first, 2147483647, 2147483647, color)
+        catch ValueError error
+            rejected += 1
+        end
+        try
+            auto bad = imgui.DesktopImage(first, 1, 1, b"abc")
+        catch ValueError error
+            rejected += 1
+        end
+        auto old = imgui.DesktopImage(first, 1, 1, color)
+        try
+            old.replace(second, color)
+        catch RuntimeError error
+            rejected += 1
+        end
+        try
+            old.replace(first, b"")
+        catch ValueError error
+            rejected += 1
+        end
+        try
+            first.overlayImage(old, 8, 8, 32, 32)
+        catch RuntimeError error
+            rejected += 1
+        end
+        assert rejected == 6
+
+        auto retiring = imgui.DesktopImage(first, 1, 1, color)
+        assert first.desktopFrame()
+        try
+            first.image(old, 10, 10)
+        catch RuntimeError error
+            rejected += 1
+        end
+        try
+            old.replace(first, b"\xff\xff\xff\xff")
+        catch RuntimeError error
+            rejected += 1
+        end
+        try
+            auto bad = imgui.DesktopImage(first, 1, 1, color)
+        catch RuntimeError error
+            rejected += 1
+        end
+        first.beginWindow("Invalid image")
+        try
+            first.image(old, -1, 1)
+        catch ValueError error
+            rejected += 1
+        end
+        try
+            first.imageButton("", old, 10, 10)
+        catch ValueError error
+            rejected += 1
+        end
+        try
+            first.imageButton("bad\0id", old, 10, 10)
+        catch ValueError error
+            rejected += 1
+        end
+        first.endWindow()
+        assert rejected == 12
+        first.overlayImage(retiring, 0, 0, 40, 40)
+        retiring.close()
+        try
+            first.overlayImage(retiring, 0, 0, 40, 40)
+        catch RuntimeError error
+            rejected += 1
+        end
+        first.cancelFrame()
+        assert first.desktopFrame()
+        first.overlayImage(old, 0, 0, 100, 100)
+        first.drawDesktop(0, 0, 0)
+        assert first.desktopPixel(12, 12) == 2241348
+        first.presentDesktop()
+        first.close()
+
+        second.openDesktop(240, 160, "New image context", false)
+        auto fresh = imgui.DesktopImage(second, 1, 1, b"\xff\xff\xff\xff")
+        try
+            old.replace(second, color)
+        catch RuntimeError error
+            rejected += 1
+        end
+        assert second.desktopFrame()
+        try
+            second.overlayImage(old, 0, 0, 100, 100)
+        catch RuntimeError error
+            rejected += 1
+        end
+        old.close()
+        old.close()
+        assert rejected == 15
+        second.overlayImage(fresh, 0, 0, 100, 100)
+        second.drawDesktop(0, 0, 0)
+        assert second.desktopPixel(12, 12) == 16777215
+        second.presentDesktop()
+        second.close()
+        fresh.close()
+    finally
+        first.close()
+        second.close()
+    end
+    println("ImGui desktop image lifetime ok")
+end

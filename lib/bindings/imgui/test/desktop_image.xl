@@ -1,0 +1,48 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.openDesktop(320, 200, "RGBA readback", false)
+        auto tile = imgui.DesktopImage(ui, 2, 2, b"\xff\0\0\xff\0\xff\0\xff\0\0\xff\xff\xff\xff\xff\0")
+        assert ui.desktopFrame()
+        ui.overlayImage(tile, 20, 20, 120, 120)
+        auto stats = ui.drawDesktop(0, 0, 0)
+        auto frame = ui.drawSnapshot()
+        assert stats.indices == 6
+        int left = int(50 * frame.scaleX)
+        int top = int(50 * frame.scaleY)
+        int right = int(110 * frame.scaleX)
+        int bottom = int(110 * frame.scaleY)
+        assert ui.desktopPixel(left, top) == 16711680
+        assert ui.desktopPixel(right, top) == 65280
+        assert ui.desktopPixel(left, bottom) == 255
+        assert ui.desktopPixel(right, bottom) == 0
+        ui.presentDesktop()
+
+        tile.replace(ui, b"\0\0\xff\xff\xff\0\0\xff\0\xff\0\xff\xff\xff\xff\xff")
+        assert ui.desktopFrame()
+        if ui.beginWindow("Widgets", 180, 120) then
+            ui.image(tile, 16, 16)
+            assert not ui.imageButton("preview", tile, 24, 24)
+        end
+        ui.endWindow()
+        ui.overlayImage(tile, 20, 20, 120, 120)
+        tile.close()
+        tile.close()
+        ui.drawDesktop(0, 0, 0)
+        assert ui.desktopPixel(left, top) == 255
+        assert ui.desktopPixel(right, top) == 16711680
+        assert ui.desktopPixel(left, bottom) == 65280
+        assert ui.desktopPixel(right, bottom) == 16777215
+        ui.presentDesktop()
+
+        assert ui.desktopFrame()
+        ui.drawDesktop(0, 0, 0)
+        assert ui.desktopPixel(left, top) == 0
+        ui.presentDesktop()
+    finally
+        ui.close()
+    end
+    println("ImGui RGBA pixels ok")
+end

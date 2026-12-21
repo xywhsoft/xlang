@@ -292,12 +292,17 @@ def main():
     if (source / 'include').is_dir():
         shutil.copytree(source / 'include', package / 'include')
     if args.name == 'imgui':
+        desktop_cases = ('examples/desktop.xl', 'test/desktop.xl', 'test/desktop_clip.xl',
+                         'test/desktop_font_stack.xl', 'test/desktop_font_faces.xl',
+                         'test/desktop_fonts.xl', 'test/desktop_font_data.xl',
+                         'examples/replenishment.xl', 'examples/palette.xl',
+                         'examples/dispatch.xl', 'examples/dispatch_board.xl',
+                         'test/desktop_image.xl', 'test/desktop_image_lifetime.xl',
+                         'examples/route_heatmap.xl')
         if args.imgui_desktop:
             (package / 'src/imgui.xl').write_text(imgui_module, encoding='utf-8', newline='\n')
         else:
-            for path in ('examples/desktop.xl', 'test/desktop.xl', 'test/desktop_clip.xl', 'test/desktop_fonts.xl',
-                         'examples/replenishment.xl', 'examples/palette.xl',
-                         'examples/dispatch.xl', 'examples/dispatch_board.xl'):
+            for path in desktop_cases:
                 (package / path).unlink()
         (package / 'src/binding.xl').write_text(imgui_api, encoding='utf-8', newline='\n')
         (package / 'include').mkdir(exist_ok=True)
@@ -344,7 +349,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.23.0', 'libusb': '2.19.0', 'pdf': '2.15.0', 'rabbitmq': '2.17.0',
                         'sciter': '2.29.0', 'webview': '2.11.0', 'mysql': '2.19.1', 'glad': '2.1.2',
-                        'imgui': '2.16.0', 'mongodb': '2.26.0', 'jieba': '2.12.0'}
+                        'imgui': '2.17.0', 'mongodb': '2.26.0', 'jieba': '2.12.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.7.0' if len(glad_extensions) == 619 else
                                     '2.4.2' if glad_extensions else '2.3.2')
@@ -473,12 +478,7 @@ def main():
                                               'test/font_data.xl', 'test/font_data_errors.xl',
                                               'test/font_data_remove.xl', 'examples/zone_font.xl'))
         if args.imgui_desktop:
-            manifest['coverage']['tests'].extend(('examples/desktop.xl', 'test/desktop.xl', 'test/desktop_clip.xl',
-                                                  'test/desktop_font_stack.xl', 'test/desktop_font_faces.xl',
-                                                  'test/desktop_fonts.xl', 'test/desktop_font_data.xl',
-                                                  'examples/replenishment.xl',
-                                                  'examples/palette.xl',
-                                                  'examples/dispatch.xl', 'examples/dispatch_board.xl'))
+            manifest['coverage']['tests'].extend(desktop_cases)
         manifest['native']['imgui'] = imgui_stats
     if args.name == 'glad':
         manifest['artifact']['xlSources'].extend(('src/core.xl', 'src/memory.xl'))
