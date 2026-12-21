@@ -1,0 +1,38 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func main(...)
+    auto db = connectDb()
+    try
+        // A dashboard only needs the length of a packing slip, not its full text.
+        auto first = db.metrics()
+        auto full = db.query("SELECT REPEAT('X', 8192)")
+        if not full.ok() then throw RuntimeError "Cannot read sample slip" end
+        auto second = db.metrics()
+        auto summary = db.query("SELECT OCTET_LENGTH(REPEAT('X', 8192))")
+        if not summary.ok() or (summary.cell(0, 0) ?? b"") != b"8192" then
+            throw RuntimeError "Incorrect slip size"
+        end
+        auto last = db.metrics()
+        if last.bytesRead < second.bytesRead or second.bytesRead < first.bytesRead or last.bytesSent < second.bytesSent then
+            throw RuntimeError "Connection counters reset"
+        end
+        uint64 fullReply = second.bytesRead - first.bytesRead
+        uint64 smallReply = last.bytesRead - second.bytesRead
+        uint64 request = last.bytesSent - second.bytesSent
+        if (env.get("XLANG_MYSQL_METRICS") ?? "") == "1" then
+            println("Full reply", fullReply, "summary reply", smallReply, "summary request", request)
+        end
+        if smallReply >= fullReply or request + smallReply > uint64(1024) then
+            throw RuntimeError "Review packing slip query"
+        end
+        println("Slip size query fits 1 KiB")
+    finally
+        db.close()
+    end
+end

@@ -512,4 +512,35 @@ API void xl_mysql_dispose(void *handle)
 
 API void xl_mysql_free(void *data) { free(data); }
 
+API int xl_mysql_driver_info(int *thread_safe, int *embedded, unsigned long *packet, unsigned long *buffer)
+{
+    *thread_safe = *embedded = 0;
+    *packet = *buffer = 0;
+    if (ensure_library()) return 0;
+    const MYSQL_PARAMETERS *params = mysql_get_parameters();
+    if (!params || !params->p_max_allowed_packet || !params->p_net_buffer_length) return 0;
+    *thread_safe = mysql_thread_safe() != 0;
+    *embedded = mysql_embedded() != 0;
+    *packet = *params->p_max_allowed_packet;
+    *buffer = *params->p_net_buffer_length;
+    return 1;
+}
+
+API int xl_mysql_metrics(void *client, unsigned *status, unsigned long *server, unsigned long *extended,
+                         unsigned long *requested, size_t *received, size_t *sent)
+{
+    MYSQL *c = client;
+    *status = 0;
+    *server = *extended = *requested = 0;
+    *received = *sent = 0;
+    /* Connector/C dereferences extension and pvio without checking for a lost connection. */
+    if (!c || !c->extension || !c->net.pvio) return 0;
+    return !mariadb_get_infov(c, MARIADB_CONNECTION_SERVER_STATUS, status) &&
+           !mariadb_get_infov(c, MARIADB_CONNECTION_SERVER_CAPABILITIES, server) &&
+           !mariadb_get_infov(c, MARIADB_CONNECTION_EXTENDED_SERVER_CAPABILITIES, extended) &&
+           !mariadb_get_infov(c, MARIADB_CONNECTION_CLIENT_CAPABILITIES, requested) &&
+           !mariadb_get_infov(c, MARIADB_CONNECTION_BYTES_READ, received) &&
+           !mariadb_get_infov(c, MARIADB_CONNECTION_BYTES_SENT, sent);
+}
+
 #include "mysql_async.inc"

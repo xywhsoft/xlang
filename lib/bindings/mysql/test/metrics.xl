@@ -1,0 +1,51 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func checkBlocked(mysql.Connection db)
+    bool blocked = false
+    try
+        db.metrics()
+    catch RuntimeError err
+        blocked = true
+    end
+    assert blocked
+end
+
+func main(...)
+    auto info = mysql.driverInfo()
+    assert info.maxAllowedPacket > 0 and info.netBufferLength > 0
+    info.netBufferLength = uint64(0)
+    assert mysql.driverInfo().netBufferLength > 0
+    auto db = connectDb()
+    try
+        assert db.autocommit(true)
+        auto initial = db.metrics()
+        assert initial.autoCommitEnabled() and not initial.inTransaction()
+        assert initial.serverCapabilities != 0 and initial.clientCapabilities != 0
+        assert db.query("START TRANSACTION READ ONLY").ok()
+        auto reading = db.metrics()
+        assert reading.inTransaction() and reading.readOnlyTransaction()
+        assert reading.bytesRead > initial.bytesRead and reading.bytesSent > initial.bytesSent
+        assert db.rollback()
+        assert not db.metrics().inTransaction()
+        assert db.autocommit(false) and not db.metrics().autoCommitEnabled()
+        auto request = db.sendQuery("SELECT 42")
+        checkBlocked(db)
+        auto rows = request.readRows(false)
+        checkBlocked(db)
+        assert rows.finish().ok()
+        auto finalStats = db.metrics()
+        db.close()
+        checkBlocked(db)
+        assert finalStats.bytesRead > reading.bytesRead and finalStats.bytesSent > reading.bytesSent
+        assert reading.inTransaction() and not initial.inTransaction()
+        println("MySQL connection metrics ok")
+    finally
+        db.close()
+    end
+end

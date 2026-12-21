@@ -3,6 +3,11 @@
 
 #include <stddef.h>
 
+int xl_mysql_driver_info(int *thread_safe, int *embedded, unsigned long *packet, unsigned long *buffer);
+int xl_mysql_metrics(void *client, unsigned *status, unsigned long *server, unsigned long *extended,
+                     unsigned long *requested, size_t *received, size_t *sent);
+void *xl_mysql_async_idle_client(void *handle);
+long long xl_mysql_async_timeout_seconds(void *handle);
 void *xl_mysql_attributes_new(void);
 void xl_mysql_attributes_close(void *client);
 int xl_mysql_attribute_add(void *client, const char *key, const char *value);

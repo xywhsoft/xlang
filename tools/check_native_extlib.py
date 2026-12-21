@@ -150,6 +150,8 @@ def main():
     parser.add_argument('--rocksdb-imports', action='store_true',
                         help='Record direct RocksDB option imports of the standalone option tests')
     mysql_subset = parser.add_mutually_exclusive_group()
+    mysql_subset.add_argument('--mysql-metrics-only', action='store_true',
+                              help='Run client and connection metrics checks')
     mysql_subset.add_argument('--mysql-encoding-only', action='store_true',
                               help='Run byte conversion and session escaping cases')
     mysql_subset.add_argument('--mysql-attributes-only', action='store_true',
@@ -170,6 +172,8 @@ def main():
     option_imports = {}
     configuration_imports = {}
     storage_imports = {}
+    if args.mysql_metrics_only and args.name != 'mysql':
+        parser.error('--mysql-metrics-only only applies to MySQL')
     if args.mysql_encoding_only and args.name != 'mysql':
         parser.error('--mysql-encoding-only only applies to MySQL')
     if args.mysql_attributes_only and args.name != 'mysql':
@@ -495,6 +499,11 @@ def main():
             cases.update({'examples/check_import.xl': 'Default shipping unit box',
                           'test/catalog.xl': 'MySQL catalog snapshots ok',
                           'test/catalog_errors.xl': 'MySQL catalog errors ok'})
+        if 'test/metrics.xl' in metadata['coverage']['tests']:
+            cases.update({'test/metrics.xl': 'MySQL connection metrics ok',
+                          'test/async_metrics.xl': 'MySQL asynchronous metrics ok',
+                          'examples/driver_profile.xl': '64 labels fit the initial client buffer',
+                          'examples/query_budget.xl': 'Slip size query fits 1 KiB'})
         if 'test/conversion.xl' in metadata['coverage']['tests']:
             cases.update({'test/conversion.xl': 'MySQL charset conversion and default escapes ok',
                           'test/conversion_errors.xl': 'MySQL charset conversion errors ok',
@@ -558,6 +567,12 @@ def main():
                 cases['test/async_stream_groups.xl'] = 'MySQL async stream groups ok'
             if 'test/async_statement.xl' in metadata['coverage']['tests']:
                 cases['test/async_statement_groups.xl'] = 'MySQL async statement groups ok'
+    if args.mysql_metrics_only:
+        names = ('test/metrics.xl', 'test/async_metrics.xl',
+                 'examples/driver_profile.xl', 'examples/query_budget.xl')
+        if not set(names) <= cases.keys():
+            parser.error('This package does not include the metrics cases')
+        cases = {key: cases[key] for key in names}
     if args.mysql_encoding_only:
         names = ('test/conversion.xl', 'test/conversion_errors.xl',
                  'test/escape_mode.xl', 'examples/print_label.xl')
@@ -1686,6 +1701,8 @@ def main():
             report['storage_imports'] = storage_imports
     if args.mysql_bulk_only:
         report['mysql_bulk_required'] = True
+    if args.mysql_metrics_only:
+        report['mysql_metrics_only'] = True
     if args.mysql_encoding_only:
         report['mysql_encoding_only'] = True
     if args.mysql_attributes_only:

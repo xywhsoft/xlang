@@ -348,7 +348,7 @@ def main():
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.23.0', 'libusb': '2.19.0', 'pdf': '2.15.0', 'rabbitmq': '2.17.0',
-                        'sciter': '2.29.0', 'webview': '2.12.0', 'mysql': '2.19.1', 'glad': '2.1.2',
+                        'sciter': '2.29.0', 'webview': '2.12.0', 'mysql': '2.20.0', 'glad': '2.1.2',
                         'imgui': '2.17.0', 'mongodb': '2.27.0', 'jieba': '2.12.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.7.0' if len(glad_extensions) == 619 else
@@ -504,7 +504,7 @@ def main():
         manifest['links'].append(vendor_link)
         manifest['loadlibs'].append(vendor_link)
         manifest['artifact']['xlSources'].extend(('src/statement.xl', 'src/fields.xl', 'src/rows.xl', 'src/async.xl',
-                                                  'src/charset.xl', 'src/attributes.xl'))
+                                                  'src/charset.xl', 'src/attributes.xl', 'src/metrics.xl'))
         manifest['coverage']['tests'].extend(('examples/prepared_query.xl', 'test/prepared.xl',
                                               'test/statement_attributes.xl', 'test/statement_lifetime.xl',
                                               'test/transactions.xl', 'examples/read_pages.xl', 'test/rows.xl',
@@ -518,6 +518,8 @@ def main():
                                               'examples/async_arrivals.xl', 'test/async_bulk.xl',
                                               'test/async_bulk_errors.xl', 'examples/check_import.xl',
                                               'test/catalog.xl', 'test/catalog_errors.xl',
+                                              'test/metrics.xl', 'test/async_metrics.xl',
+                                              'examples/driver_profile.xl', 'examples/query_budget.xl',
                                               'test/charsets.xl', 'test/session_info.xl', 'examples/label_payload.xl',
                                               'test/prepared_rows.xl', 'test/prepared_rows_lifetime.xl',
                                               'test/prepared_rows_groups.xl', 'examples/compare_offers.xl',

@@ -24,6 +24,7 @@ OFFLINE = {
     'webview': {'shipping_fee': 'Shipping fee 840 fen'},
     'glad': {'renderer_plan': 'Renderer SDK inventory ready'},
     'mysql': {'batch_tags': 'Receiving B-14\nPacking B-15',
+              'driver_profile': '64 labels fit the initial client buffer',
               'label_payload': '32 labels, 128 bytes each, marker 00E7AC94'},
     'freetype': {
         'attachment': 'FreeType attachment example ok',

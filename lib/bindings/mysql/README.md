@@ -2,6 +2,17 @@
 
 使用 [MariaDB Connector/C](https://mariadb.com/docs/connectors/mariadb-connector-c) 连接 MySQL。连接默认使用 `utf8mb4`。一个连接同一时刻只允许一个调用。首次打开连接时，绑定会串行初始化 Connector/C。
 
+## 检查客户端缓冲区与查询流量
+
+[标签批量估算](examples/driver_profile.xl)离线读取 `mysql.driverInfo()`，按每张标签 64 字节估算 64 张的发送量。快照包含 Connector/C 的线程安全和嵌入式构建标志、客户端全局的最大包大小和初始网络缓冲区长度。发送时还要考虑协议开销、会话选项和服务端限制。即使 `threadSafe` 为真，单个连接仍需串行使用。
+
+[装箱单查询](examples/query_budget.xl)用同一连接比较读取 8 KiB 全文和仅查询字节数的传输成本，检查汇总请求与回复合计是否在 1 KiB 内。运行条件与查询范例相同。将环境变量 `XLANG_MYSQL_METRICS` 设为 `1` 可在两个范例中打印具体数值。
+
+- `Connection.metrics()` 和 `AsyncConnection.metrics()` 复制最近一次服务器回复中的状态、服务器能力、MariaDB 扩展能力、客户端能力和驱动的底层收发字节计数。此调用不发送命令。用 `inTransaction()`、`readOnlyTransaction()` 和 `autoCommitEnabled()` 检查状态位。显式事务和自动提交标志可以同时存在。
+- `bytesRead`、`bytesSent` 属于当前传输连接。握手、协议、缓冲和压缩会影响数值。只对同一条连续连接取差值。扩展能力位与普通能力位分别保存。
+- 在查询和结果组处理完毕后采样。连接关闭、同步行游标未释放、异步仍在等待或尚未取走结果时，读取抛出 `RuntimeError`。快照不持有连接，关闭后仍可读。
+- 事件循环中，`waitTimeoutSeconds()` 返回 Connector/C 为本轮等待提供的初始超时秒数，向上取整。`timeoutMs()` 返回扣除已用时间后的剩余毫秒数。未请求超时事件时两者均为 `-1`。
+
 ## 在不同字符集和 SQL 模式下处理标签
 
 [回读标签](examples/print_label.xl)在同一个连接中设置 utf8mb4、处理单引号和反斜杠，

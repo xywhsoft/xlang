@@ -1,0 +1,58 @@
+extern "xl_mysql_driver_info" @header("mysql_binding_abi.h") @no_raise @c_outputs(-1,0,1,2,3) func _driverInfo() as (c_int,c_int,c_int,c_ulong,c_ulong)
+extern "xl_mysql_metrics" @header("mysql_binding_abi.h") @no_raise @c_outputs(-1,1,2,3,4,5,6) func _readMetrics(point client) as (c_int,c_uint,c_ulong,c_ulong,c_ulong,c_size,c_size)
+
+export const int SERVER_STATUS_IN_TRANS = 1
+export const int SERVER_STATUS_AUTOCOMMIT = 2
+export const int SERVER_STATUS_IN_TRANS_READONLY = 8192
+
+export class DriverInfo
+    bool threadSafe
+    bool embedded
+    uint64 maxAllowedPacket
+    uint64 netBufferLength
+end
+
+export func driverInfo() as DriverInfo
+    auto ok, safe, embedded, packet, buffer = _driverInfo()
+    if ok == 0 then throw RuntimeError "Cannot read MySQL client parameters" end
+    auto result = DriverInfo()
+    result.threadSafe = safe != 0
+    result.embedded = embedded != 0
+    result.maxAllowedPacket = uint64(packet)
+    result.netBufferLength = uint64(buffer)
+    return result
+end
+
+export class ConnectionMetrics
+    int serverStatus
+    uint64 serverCapabilities
+    uint64 extendedServerCapabilities
+    uint64 clientCapabilities
+    uint64 bytesRead
+    uint64 bytesSent
+
+    func inTransaction() as bool
+        return (self.serverStatus & SERVER_STATUS_IN_TRANS) != 0
+    end
+
+    func autoCommitEnabled() as bool
+        return (self.serverStatus & SERVER_STATUS_AUTOCOMMIT) != 0
+    end
+
+    func readOnlyTransaction() as bool
+        return (self.serverStatus & SERVER_STATUS_IN_TRANS_READONLY) != 0
+    end
+end
+
+func _metrics(point client) as ConnectionMetrics
+    auto ok, status, server, extended, requested, received, sent = _readMetrics(client)
+    if ok == 0 then throw RuntimeError "Cannot read MySQL connection metrics" end
+    auto snapshot = ConnectionMetrics()
+    snapshot.serverStatus = int(status)
+    snapshot.serverCapabilities = uint64(server)
+    snapshot.extendedServerCapabilities = uint64(extended)
+    snapshot.clientCapabilities = uint64(requested)
+    snapshot.bytesRead = uint64(received)
+    snapshot.bytesSent = uint64(sent)
+    return snapshot
+end

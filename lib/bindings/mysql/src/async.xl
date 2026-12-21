@@ -18,6 +18,8 @@ extern "xl_mysql_async_awaiting_reply" @header("mysql_binding_abi.h") @no_raise 
 extern "xl_mysql_async_more" @no_raise func _asyncMore(point connection) as c_int
 extern "xl_mysql_async_events" @no_raise func _asyncEvents(point connection) as c_int
 extern "xl_mysql_async_socket" @no_raise func _asyncSocket(point connection) as int64
+extern "xl_mysql_async_idle_client" @header("mysql_binding_abi.h") @no_raise func _asyncIdleClient(point connection) as point
+extern "xl_mysql_async_timeout_seconds" @header("mysql_binding_abi.h") @no_raise func _asyncTimeoutSeconds(point connection) as int64
 extern "xl_mysql_async_timeout" @no_raise func _asyncTimeout(point connection) as int64
 extern "xl_mysql_async_resume" @no_raise func _asyncResume(point connection, c_int events) as c_int
 extern "xl_mysql_async_poll" @no_raise func _asyncPoll(point connection, c_int milliseconds) as c_int
@@ -58,6 +60,12 @@ export class AsyncConnection
         return self.handle != null and _asyncReady(self.handle) != 0
     end
 
+    func metrics() as ConnectionMetrics
+        point client = _asyncIdleClient(self.checked())
+        if client == null then throw RuntimeError "Expected an idle MySQL connection" end
+        return _metrics(client)
+    end
+
     func connectionAttributes() as array<ConnectionAttribute>
         if not self.connected() or self.pending() then throw RuntimeError "Expected a ready MySQL connection" end
         return _copyAttributes(_asyncAttributes(self.checked()))
@@ -73,6 +81,11 @@ export class AsyncConnection
 
     func pollSocket() as int
         return int(_asyncSocket(self.checked()))
+    end
+
+    // Connector/C's initial timeout for this wait, rounded up, not a countdown.
+    func waitTimeoutSeconds() as int
+        return int(_asyncTimeoutSeconds(self.checked()))
     end
 
     func timeoutMs() as int

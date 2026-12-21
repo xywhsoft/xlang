@@ -1,0 +1,19 @@
+import mysql
+
+// Decide if a batch of 64 labels with a 64-byte allowance per label fits
+// the client defaults. The server can impose a different packet limit.
+func main(...)
+    auto driver = mysql.driverInfo()
+    uint64 estimate = uint64(64 * 64)
+    if (env.get("XLANG_MYSQL_METRICS") ?? "") == "1" then
+        println(mysql.clientInfo(), driver.threadSafe, driver.embedded,
+                driver.maxAllowedPacket, driver.netBufferLength)
+    end
+    if estimate > driver.maxAllowedPacket then
+        println("Split this label batch")
+    elseif estimate > driver.netBufferLength then
+        println("Label batch needs a larger buffer")
+    else
+        println("64 labels fit the initial client buffer")
+    end
+end

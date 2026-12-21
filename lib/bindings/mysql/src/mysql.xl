@@ -319,6 +319,10 @@ export class Connection
         return _client_lastInfo(self.session.client())
     end
 
+    func metrics() as ConnectionMetrics
+        return _metrics(self.session.client())
+    end
+
     func connectionAttributes() as array<ConnectionAttribute>
         return _copyAttributes(_attributesSnapshot(self.session.client()))
     end

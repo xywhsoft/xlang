@@ -753,6 +753,26 @@ static void test_direct(void *db)
     puts("MySQL direct and metadata allocation recovery ok");
 }
 
+static void test_metrics(void *db)
+{
+    MYSQL empty = {0};
+    unsigned status;
+    unsigned long server, extended, requested, packet, buffer;
+    size_t received, sent;
+    int thread_safe, embedded;
+    assert(xl_mysql_driver_info(&thread_safe, &embedded, &packet, &buffer));
+    assert(thread_safe == !!mysql_thread_safe() && embedded == !!mysql_embedded());
+    assert(packet && buffer);
+    assert(!xl_mysql_metrics(&empty, &status, &server, &extended, &requested, &received, &sent));
+    assert(!status && !server && !extended && !requested && !received && !sent);
+    MYSQL *c = xl_mysql_client(db);
+    empty.extension = c->extension;
+    assert(!xl_mysql_metrics(&empty, &status, &server, &extended, &requested, &received, &sent));
+    assert(xl_mysql_metrics(c, &status, &server, &extended, &requested, &received, &sent));
+    assert(status == c->server_status && server == c->server_capabilities && requested == c->client_flag);
+    assert(received && sent);
+}
+
 int main(int argc, char **argv)
 {
     check_charset_buffers();
@@ -767,6 +787,7 @@ int main(int argc, char **argv)
     assert(xl_mysql_ready(db));
     int bulk_only = argc == 2 && !strcmp(argv[1], "--bulk-only");
     assert(argc == 1 || bulk_only);
+    test_metrics(db);
     test_reset_and_statistics(db);
     test_direct(db);
     test_async_catalog();

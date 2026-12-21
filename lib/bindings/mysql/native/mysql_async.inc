@@ -395,6 +395,20 @@ API void *xl_mysql_async_attributes(void *handle)
     return xl_mysql_attributes_snapshot(a->client);
 }
 
+API void *xl_mysql_async_idle_client(void *handle)
+{
+    MysqlAsync *a = handle;
+    if (!a || !a->ready || a->events || a->awaiting_reply || a->more || a->result) return NULL;
+    return a->client;
+}
+
+API long long xl_mysql_async_timeout_seconds(void *handle)
+{
+    MysqlAsync *a = handle;
+    if (!a || !(a->events & MYSQL_WAIT_TIMEOUT)) return -1;
+    return mysql_get_timeout_value(a->client);
+}
+
 API int xl_mysql_async_ready(void *handle) { return ((MysqlAsync *)handle)->ready; }
 API int xl_mysql_async_awaiting_reply(void *handle) { return ((MysqlAsync *)handle)->awaiting_reply; }
 API int xl_mysql_async_more(void *handle) { return ((MysqlAsync *)handle)->more; }

@@ -1,0 +1,61 @@
+import mysql
+
+func connectDb() as mysql.AsyncConnection
+    return mysql.connectStart(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func finish(mysql.AsyncConnection db)
+    while db.pending()
+        assert db.pollSocket() >= 0 and db.timeoutMs() >= -1
+        int seconds = db.waitTimeoutSeconds()
+        if (db.events() & mysql.MYSQL_WAIT_TIMEOUT) != 0 then
+            assert seconds >= 0 and db.timeoutMs() <= seconds * 1000
+        else
+            assert seconds == -1
+        end
+        int events = db.pollEvents(250)
+        if events != 0 then db.resume(events) end
+    end
+    if db.errorCode() != 0 then throw RuntimeError db.errorMessage() end
+end
+
+func requireBusy(mysql.AsyncConnection db)
+    bool rejected = false
+    try
+        db.metrics()
+    catch RuntimeError err
+        rejected = true
+    end
+    assert rejected
+end
+
+func main(...)
+    auto db = connectDb()
+    try
+        if db.pending() then requireBusy(db) end
+        finish(db)
+        assert db.waitTimeoutSeconds() == -1
+        auto first = db.metrics()
+        db.sendQuery("SELECT 17")
+        requireBusy(db)
+        finish(db)
+        assert db.awaitingReply()
+        requireBusy(db)
+        db.readQueryResult()
+        finish(db)
+        requireBusy(db)
+        assert db.takeResult().ok()
+        auto second = db.metrics()
+        assert second.serverCapabilities == first.serverCapabilities
+        assert second.extendedServerCapabilities == first.extendedServerCapabilities
+        assert second.clientCapabilities == first.clientCapabilities
+        db.close()
+        requireBusy(db)
+        assert second.bytesSent > first.bytesSent and second.bytesRead > first.bytesRead
+        println("MySQL asynchronous metrics ok")
+    finally
+        db.close()
+    end
+end
