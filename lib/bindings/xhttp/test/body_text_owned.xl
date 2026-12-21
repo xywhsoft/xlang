@@ -1,0 +1,50 @@
+import xhttp
+
+extern "xhttpTestOwnedText" @header("body_text_peer.h") @no_raise func ownedText(cstring text) as point
+extern "xhttpTestFreeText" @header("body_text_peer.h") @no_raise func drop(point data)
+extern "xhttpTestReleasedText" @header("body_text_peer.h") @no_raise func released() as int
+
+func checkText()
+    auto before = released()
+    auto builder = xhttp.HttpBodyBuilder.open()
+    assert builder.appendText("middle")
+    assert builder.appendText(cstring.take(ownedText("你好"), drop))
+    assert builder.prependText(cstring.take(ownedText("["), drop))
+    assert released() == before + 2
+    assert builder.length == 13
+    assert builder.appendText("\0B")
+    assert builder.prependText("A\0")
+    assert builder.appendText("") and builder.prependText("")
+    auto body = builder.takeBody()
+    assert builder.length == 0
+    builder.close()
+    assert (body.copyView() ?? b"") == b"A\x00[middle\xe4\xbd\xa0\xe5\xa5\xbd\x00B"
+    body.close()
+
+    auto request = xhttp.HttpRequest.open("POST", "https://example.test/")
+    auto first = xhttp.HttpBody.fromText(cstring.take(ownedText("owned body"), drop))
+    assert released() == before + 3
+    assert request.setBody(first)
+    first.close()
+    auto retained = request.body()
+    if retained == null then throw RuntimeError "missing retained body" end
+    auto next = xhttp.HttpBody.fromText("A\0B")
+    assert request.setBody(next)
+    next.close()
+    auto saved = request.body()
+    if saved == null then throw RuntimeError "missing replacement body" end
+    request.close()
+    assert (retained.copyView() ?? b"") == b"owned body"
+    assert (saved.copyView() ?? b"") == b"A\x00B"
+    retained.close()
+    saved.close()
+    auto blank = xhttp.HttpBody.fromText("")
+    assert blank.length == 0
+    blank.close()
+    assert released() == before + 3
+end
+func main(...) as int
+    checkText()
+    println("xhttp owned text released")
+    return 0
+end

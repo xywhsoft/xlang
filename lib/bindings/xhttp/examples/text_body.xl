@@ -1,0 +1,36 @@
+import xhttp
+
+// Construct a request without connecting to the URL.
+func main(...) as int
+    auto request = xhttp.HttpRequest.open("POST", "https://example.test/message")
+    try
+        auto builder = xhttp.HttpBodyBuilder.open()
+        try
+            assert builder.appendText("你好")
+            assert builder.prependText("notice: ")
+            assert builder.appendText("\n")
+            auto body = builder.takeBody()
+            try
+                assert request.setHeader(b"Content-Type", b"text/plain; charset=utf-8")
+                assert request.setBody(body)
+            finally
+                body.close()
+            end
+        finally
+            builder.close()
+        end
+
+        // The request retains the body independently of the builder.
+        auto saved = request.body()
+        if saved == null then throw RuntimeError "missing request body" end
+        try
+            println("body bytes", saved.length)
+            assert saved.length == 15
+        finally
+            saved.close()
+        end
+    finally
+        request.close()
+    end
+    return 0
+end

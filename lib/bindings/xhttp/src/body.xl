@@ -49,6 +49,7 @@ export extern "xhttpbody*" class HttpBody @header("xlang_xhttp_body.h") @lifetim
     native point handle
     static extern "xl6XhttpBodyGenerate" @no_raise @c_owned_callback(2,-1,"XL6XhttpBodySourceOwner",0) @c_result("owned_view") @factory(5,0,_dropHttpBody) func generate(uint64 length, bool replayable, HttpBodySource source) as HttpBody
     static extern "xl6XhttpBodyEmpty" @no_raise @c_result("owned_view") @factory(0,0,_dropHttpBody) func empty() as HttpBody
+    static extern "xl6XhttpBodyFromText" @no_raise @c_text_view(0) @c_result("owned_view") @factory(1,0,_dropHttpBody) func fromText(string text) as HttpBody
     static extern "xl6XhttpBodyCopy" @no_raise @c_bytes_view(0) @c_result("owned_view") @factory(1,0,_dropHttpBody) func copy(bytes data) as HttpBody
     extern "xl6XhttpBodyRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpBody) func retain() as HttpBody
     extern "xl6XhttpBodyOpen" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpBodyReader) func open() as HttpBodyReader
@@ -108,6 +109,8 @@ export extern "xbuffer*" class HttpBodyBuilder @header("xlang_xhttp_body.h") @li
     extern "xl6XhttpBuilderSize" @no_raise @c_const(0) get length() as c_size
     extern "xrtBufferReserve" @no_raise func reserve(c_size capacity) as bool
     extern "xrtBufferClear" @no_raise func clear()
+    extern "xl6XhttpBodyAppendText" @no_raise @c_text_view(0) func appendText(string text) as bool
+    extern "xl6XhttpBodyPrependText" @no_raise @c_text_view(0) func prependText(string text) as bool
     extern "xrtBufferAppend" @no_raise @c_bytes_view(0) func append(bytes data) as bool
     extern "xl6XhttpBodyBuilderTake" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpBody) func takeBody() as HttpBody
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()

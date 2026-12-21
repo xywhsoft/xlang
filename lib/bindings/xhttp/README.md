@@ -46,6 +46,10 @@
 
 [生成重复正文](examples/body_repeat.xl) 用 `repeatBodyBytes` 保存一份输入字节，按需生成多个片段。读取器的进度互相独立。读取器关闭后仍可使用已取得的片段，读取下一段前调用 `release()`。重复次数或输入长度为零会得到空正文。总长度溢出或等于未知长度哨兵时抛出异常。
 
+[发送文本前的准备](examples/text_body.xl) 演示怎样把正文交给请求。单段文本直接用 `HttpBody.fromText(text)`。旧包曾用 `body = body.appendText(...)` 拼接正文。迁移后先打开 `HttpBodyBuilder`，用 `appendText` 追加或用 `prependText` 在头部插入，检查返回值，再用 `takeBody()` 取得正文。构建器按字节计数，保留 UTF-8 和内嵌零字节。插入开头需要移动已有字节，已知顺序时优先逐段追加。
+
+传入的文本只在调用期间借用。方法会复制有效字节，调用结束后可释放原字符串。请求通过 `setBody` 持有正文，内容类型使用 `setHeader` 单独指定。替换正文或关闭请求不影响之前通过 `body()` 取得并独立持有的正文，用完仍须分别关闭。
+
 [组装正文](examples/body_builder.xl) 用 `HttpBodyBuilder.append` 累积数据，`takeBody()` 成功后把这一块内存转交给正文，原构建器重置为空。[处理背压](examples/stream_transfer.xl) 把构建器交给 `producer.writeTake`，只有返回 `XHTTP_BODY_STREAM_OK` 才移交内存。队列满时原始数据仍归构建器，释放已读片段并等到可以写入后重试。对多个已知长度的字节串，可用 `writeParts` 一次提交一个片段。
 
 [只改变一次请求](examples/override_field.xl) 用 `prepareWithField` 为本次 HTTP/1 请求替换所有同名字段，保留原始请求内容。[编码短响应](examples/encode_reply.xl) 的 `Http1ServerResponse.encode` 在返回前完成序列化并释放所有借用。持续发送正文时用 `fromSource` 生成计划，计划保留正文引用。使用 `output` 读取输出后，通过 `outputConsume` 确认已消费的长度。

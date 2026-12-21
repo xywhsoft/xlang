@@ -4265,3 +4265,9 @@ Linux 回环测试曾在关闭调用时报告引擎仍有网络对象，另一�
 [组装验证](../dev/release-materials/provenance/xrt-portable-lines-20261221.json)确认修复后两份检出和工作区产生相同的 96 包公共目录。连续升级保留了移动端组件。新锁文件只刷新 25 个 XRT 产品的目录摘要。安装与升级仍检查落盘文件的实际内容。14 项回归测试包括拒绝覆盖已改动的安装目录。
 
 用这份公共目录重新构建的 12 组用例通过 Windows TCC、Windows Clang、Linux x64 虚拟机运行及 Android arm64 链接检查。
+
+## 2026-12-21 XHTTP 文本正文与临时字符串
+
+[组装请求](../lib/bindings/xhttp/examples/text_body.xl)演示 `HttpBodyBuilder.appendText`、`prependText` 和 `takeBody`。单段文本可用 `HttpBody.fromText`。对应旧版正文写入的[临时字符串测试](../lib/bindings/xhttp/test/body_text_owned.xl)确认返回时已释放临时 C 输入，正文仍可独立读取。[内存回归](../lib/bindings/xhttp/test/body_text_contract.xl)检查 UTF-8、内嵌零字节、请求替换、构建与扩容失败、恢复写入。
+
+[专项记录](../dev/release-materials/provenance/xrt-xhttp-body-text-20261221.json)在 Windows 和 Linux x64 虚拟机各验证 12 次 JIT、16 次独立 AOT 和 4 次共享模块物理卸载，涵盖源码、静态与动态提供方。公共锁文件仅更新 `xhttp`。[手写 C 对照](../lib/bindings/xhttp/bench/body_text_reference.c)中，预留容量以后清空、追加、前插和读长度，两侧每轮均为 0 次分配。创建独立正文、读长度并关闭时，C 为 1 次，xlang 为 3 次。两组操作都仍有耗时差异。旧运行目录与历史 ABI 测试保留。

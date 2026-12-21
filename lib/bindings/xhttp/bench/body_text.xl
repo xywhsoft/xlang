@@ -1,0 +1,66 @@
+import xhttp
+
+extern "BodyTextHeap" struct Heap @header("body_text_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "bodyTextHeap" @header("body_text_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "bodyTextRun" @header("body_text_reference.h") @no_raise func reference(xhttp.HttpBodyBuilder builder, c_int scenario, c_size count) as c_double
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int scenario, int count)
+    auto builder = xhttp.HttpBodyBuilder.open()
+    try
+        assert builder.reserve(c_size(16))
+        string input = "A\0B"
+        string prefix = "["
+        c_double elapsed = 0
+        auto before = heap()
+        if native then
+            elapsed = reference(builder, c_int(scenario), c_size(count))
+        else
+            auto start = now()
+            if scenario == 0 then
+                for i in range(count)
+                    builder.clear()
+                    assert builder.appendText(input) and builder.prependText(prefix)
+                    assert builder.length == 4
+                end
+            else
+                for i in range(count)
+                    auto body = xhttp.HttpBody.fromText(input)
+                    assert body.length == 3
+                    body.close()
+                end
+            end
+            elapsed = now() - start
+        end
+        auto after = heap()
+        assert elapsed >= 0
+        if scenario == 0 then
+            auto output = builder.takeBody()
+            assert (output.copyView() ?? b"") == b"[A\x00B"
+            output.close()
+        end
+        println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    finally
+        builder.close()
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count >= 1 and count <= 100000
+    int scenario = 0
+    if args[3] == "from_text" then
+        scenario = 1
+    else
+        assert args[3] == "builder"
+    end
+    measure(args[1] == "c", scenario, 1)
+    measure(args[1] == "c", scenario, count)
+    return 0
+end

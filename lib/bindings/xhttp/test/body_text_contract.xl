@@ -1,0 +1,94 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func checkText()
+    auto before = xhttp.HttpBody.fromText("A\0B")
+    auto request = xhttp.HttpRequest.open("POST", "https://example.test/")
+    assert request.setBody(before)
+    before.close()
+    auto retained = request.body()
+    if retained == null then throw RuntimeError "missing initial body" end
+    auto builder = xhttp.HttpBodyBuilder.open()
+    string first = "世界"
+    assert builder.appendText(first)
+    first = "changed"
+    assert builder.prependText("hello ")
+    assert builder.append(b"\x00")
+    assert builder.appendText("!")
+    assert builder.length == 14
+    auto after = builder.takeBody()
+    assert request.setBody(after)
+    after.close()
+    builder.close()
+    auto saved = request.body()
+    if saved == null then throw RuntimeError "missing replacement body" end
+    request.close()
+    assert (retained.copyView() ?? b"") == b"A\x00B"
+    assert (saved.copyView() ?? b"") == b"hello \xe4\xb8\x96\xe7\x95\x8c\x00!"
+    retained.close()
+    saved.close()
+end
+
+func checkCreation()
+    string text = string.repeat("x", 4096)
+    bool completed = false
+    for budget in range(32)
+        bool caught = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            auto item = xhttp.HttpBody.fromText(text)
+            item.close()
+        catch Error
+            caught = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert caught == injected
+        if not caught then
+            completed = true
+            break
+        end
+    end
+    assert completed
+end
+
+func checkRollback(bool prefix)
+    auto builder = xhttp.HttpBodyBuilder.open()
+    assert builder.appendText("initial")
+    string large = string.repeat("z", 8192)
+    bool ok = false
+    bool injected = false
+    assert failAfter(uint64(0))
+    try
+        if prefix then
+            ok = builder.prependText(large)
+        else
+            ok = builder.appendText(large)
+        end
+    catch MemoryError
+        ok = false
+    finally
+        injected = failureTriggered()
+        clearFailure()
+    end
+    assert injected and not ok and builder.length == 7
+    assert builder.appendText("\0ok")
+    auto result = builder.takeBody()
+    builder.close()
+    assert (result.copyView() ?? b"") == b"initial\x00ok"
+    result.close()
+end
+
+func main(...) as int
+    checkText()
+    checkCreation()
+    checkRollback(true)
+    checkRollback(false)
+    println("xhttp body text passed")
+    return 0
+end

@@ -40,6 +40,22 @@ static inline int xl6XhttpBodyCopy(xbytesview data, xhttpbody** output)
     return *output ? 0 : -1;
 }
 
+/* Consume the complete view during the call, including embedded NULs. */
+static inline int xl6XhttpBodyFromText(xstrview text, xhttpbody** output)
+{
+    return xl6XhttpBodyCopy((xbytesview){(cbytes)text.Data, text.Size}, output);
+}
+
+static inline bool xl6XhttpBodyAppendText(xbuffer* builder, xstrview text)
+{
+    return xrtBufferAppend(builder, (xbytesview){(cbytes)text.Data, text.Size});
+}
+
+static inline bool xl6XhttpBodyPrependText(xbuffer* builder, xstrview text)
+{
+    return xrtBufferInsert(builder, 0, (xbytesview){(cbytes)text.Data, text.Size});
+}
+
 static inline int xl6XhttpBodyRetain(xhttpbody* body, xhttpbody** output)
 {
     *output = xrtHttpBodyRef(body);
