@@ -4508,3 +4508,15 @@ Windows 的 25 个起步程序通过了动态 JIT 和两种独立 AOT，共 75 �
 Windows 在同一原生试装版本上各测一次带输入报告的自动链接 AOT。优化前 878.39 秒，优化后 77.14 秒。916 个已读文件和摘要、6,946 条未命中路径及 71 条语言探测记录顺序一致。统一等长目录前缀并清零 PE 校验和后，程序字节相同。该结果只反映这组构建。另有 305 项输入检查、129 项包检查及 33,433 项快照断言通过。
 
 Linux x86_64 在 QEMU 上使用同一版编译器验证源码包。25 包合并程序和 XWORK 子智能体策略范例各通过检查、JIT、AOT 及三次独立运行。合并程序的首轮脚本另有一项单元测试误编入 Windows 专用源文件，因缺少 io.h 导致整轮退出码为 1。移除该文件后独立复跑，33,420 项快照断言通过。详见[构建对照和两次 Linux 记录](../dev/release-materials/provenance/xrt-input-paths-20261221.json)。
+
+## 2026-12-21 在同一安装目录对照 MQTT 和 Redis 的 xlang 与 C 范例
+
+使用 `--legacy-sdk` 组装的范例目录新增四个 C 程序和两个配套头文件。它们通过相对路径使用包内的 `xmqtt.h` 和 `xredis.h`。迁移工具遇到用户修改过的旧版 C 文件会中止，保留原始目录。范例索引可以从每个 xlang 脚本跳转到对应的 C 文件。
+
+在包含这组范例的配套 SDK 上运行以下检查。它会为每次 Redis 实时演示在回环地址启动一次性的 RESP 应答端，逐字节核对九条命令，包括两次清理操作。手动运行两个实时范例前请先将 `REDIS_LIVE_PORT` 指向本机独立测试实例。程序会写入和删除测试键。
+
+```powershell
+python tools/check_xrt_companions.py --xl build/xrt-native-checked/win_x64/xl.exe --out build/xrt-example-pairs
+```
+
+Windows 原生版和 Linux x86_64 源码版各完成 8 次 JIT 和 8 次独立 AOT。四组程序分别演示 MQTT 编解码、TCP 回环、Redis 二进制与增量解码、Redis 单连接命令。归一换行后，所有输出均与原 xlang 范例一致。详见[双方源码、程序及输入报告记录](../dev/release-materials/provenance/xrt-example-pairs-20261221.json)。

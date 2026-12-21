@@ -5,9 +5,9 @@ from tempfile import TemporaryDirectory
 import unittest
 
 if __package__:
-    from .stage_xrt_examples import IMPORTS, REWRITES, ROOT, migrate, stage
+    from .stage_xrt_examples import COMPANIONS, IMPORTS, REWRITES, ROOT, migrate, stage
 else:
-    from stage_xrt_examples import IMPORTS, REWRITES, ROOT, migrate, stage
+    from stage_xrt_examples import COMPANIONS, IMPORTS, REWRITES, ROOT, migrate, stage
 
 
 class MigrationTests(unittest.TestCase):
@@ -32,8 +32,20 @@ class MigrationTests(unittest.TestCase):
             self.assertEqual((self.out / name).read_bytes(), expected.encode("utf8"))
         other = self.runtime.parent / "other"
         stage(self.out.parent.parent, other)
-        for path in self.out.rglob("*.xl"):
+        self.assertEqual(len(COMPANIONS), 6)
+        for name in COMPANIONS:
+            self.assertEqual((self.out / name).read_bytes(),
+                             (ROOT / "examples/xrt_c" / name).read_text(encoding="utf8").encode())
+        for path in (p for p in self.out.rglob("*") if p.is_file()):
             self.assertEqual(path.read_bytes(), (other / path.relative_to(self.out)).read_bytes())
+
+    def test_preserve_edited_c_companions(self):
+        source = self.source / "mqtt_c.c"
+        source.write_bytes(b"/* local changes */")
+        with self.assertRaisesRegex(ValueError, "local changes"):
+            stage(self.runtime, self.out)
+        self.assertFalse(self.out.exists())
+        self.assertEqual(source.read_bytes(), b"/* local changes */")
 
     def test_nonstandard_imports_are_not_silently_changed(self):
         for text in ('// import redis\n', 'import redis as db\n', 'import redis\nimport redis\n'):

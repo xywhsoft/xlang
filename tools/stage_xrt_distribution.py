@@ -11,7 +11,7 @@ import check_learning_examples as learning
 from check_xrt_http_apps import CASES as APPS
 from check_xrt_package_inputs import BINDINGS, ROOT, audit, member
 from eco_packages import DEFAULT, XRT_BINDINGS, binding_bytes, digest
-from stage_xrt_examples import stage as migrate
+from stage_xrt_examples import COMPANIONS, stage as migrate
 from stage_xrt_source_package import stage
 from xrt_example_guide import write_guides
 
@@ -104,8 +104,18 @@ def write_guide(examples, products, converted):
                      f"[{product['examples']}](../extlibs/{name}/examples/) |")
     if converted:
         lines.extend(["", "## 旧版范例迁移", "",
-                      "运行 `redis_live.xl` 前请准备独立的 Redis 测试实例。这个程序会写入并删除测试键。", ""])
-        lines.extend(f"- [`{name}`](extlibs/{name})" for name in converted)
+                      "用同一条命令运行成对的 xlang 和 C 范例，核对两者输出。", "",
+                      "```sh", "./xl run examples/extlibs/net/mqtt.xl",
+                      "./xl run examples/extlibs/net/mqtt_c.c", "```", "",
+                      "两个 `redis_live` 范例都会写入并删除测试键。请准备独立的 Redis 测试实例，"
+                      "将 `REDIS_LIVE_PORT` 设为该实例在本机的端口。C 版要求显式指定端口。"
+                      "可用 `REDIS_LIVE_PREFIX` 指定键前缀，用 `REDIS_LIVE_PASSWORD` 配置密码。", ""])
+        for name in converted:
+            counterpart = name.removesuffix(".xl") + "_c.c"
+            line = f"- [`{name}`](extlibs/{name})"
+            if counterpart in COMPANIONS:
+                line += f" · [`{counterpart}`](extlibs/{counterpart})"
+            lines.append(line)
     (examples / "README.md").write_text("\n".join(lines) + "\n", encoding="utf8", newline="\n")
 
 
@@ -170,7 +180,8 @@ def assemble(xrt, out, legacy=None, *, mqtt_sdk=None, native_sdk=None, static_cl
         converted = migrate(legacy, examples / "extlibs") if legacy else []
         write_guide(examples, products, converted)
         report = dict(revision=inputs["revision"], packages=products, lessons=count,
-                      apps=sorted(APPS), migrated=converted, runtimeSha256=digest(runtime))
+                      apps=sorted(APPS), migrated=converted, companions=sorted(COMPANIONS) if converted else [],
+                      runtimeSha256=digest(runtime))
         save(kit / "report.json", report)
         if out.exists() or out.is_symlink():
             raise FileExistsError(out)

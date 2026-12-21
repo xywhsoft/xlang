@@ -1,4 +1,4 @@
-"""Migrate seven legacy xlang demos into a fresh examples/extlibs tree."""
+"""Migrate seven xlang demos and their C companions into a fresh examples/extlibs tree."""
 
 import argparse
 from hashlib import sha256
@@ -28,6 +28,29 @@ REWRITES = {
                     "e04e10752cbdc45cf88df0329e9dd6945ec831df11c28f66d9ff4e5ca518606c"),
 }
 
+# The optional C examples used retired package headers. Accept a missing file,
+# the known legacy text or our current copy. Flag local edits for review.
+COMPANIONS = {
+    "database/redis_c.c": "871d874d4b696ce7c7f7ab606ec680e2544460aa0339f9b4db81b8bd752ea5e5",
+    "database/redis_live_c.c": "b5d5e8153ed9b508425195ef57ddc0c20c685e55fb574b10b9af69ccad9ced56",
+    "database/redis_resp.h": None,
+    "net/mqtt_311.h": None,
+    "net/mqtt_c.c": "30ed7a013d148edece554f10e0d4ef6f7a2405e24b543ebb4ff30ec808b18e42",
+    "net/mqtt_tcp_c.c": "7e3e6738a1b5491b38980dfa30c23b57d96aca8f7c38059ca2e7b09feea57dc6",
+}
+
+
+def companion(runtime, name):
+    updated = (ROOT / "examples/xrt_c" / name).read_text(encoding="utf8")
+    try:
+        original = runtime_example(runtime, "extlibs/" + Path(name).name)
+    except FileNotFoundError:
+        return updated
+    source = original.read_text(encoding="utf-8-sig")
+    if source != updated and sha256(source.encode("utf8")).hexdigest() != COMPANIONS[name]:
+        raise ValueError(f"Review local changes before replacing {name}")
+    return updated
+
 
 def migrate(path, source):
     if path in REWRITES:
@@ -56,6 +79,9 @@ def stage(runtime, out):
     for name in (*IMPORTS, *REWRITES):
         source = runtime_example(runtime, "extlibs/" + Path(name).name)
         files[name] = migrate(name, source.read_text(encoding="utf-8-sig"))
+    scripts = sorted(files)
+    for name in COMPANIONS:
+        files[name] = companion(runtime, name)
     out.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=out.parent, prefix=".xrt-examples-") as scratch:
         tree = Path(scratch) / "extlibs"
@@ -66,7 +92,7 @@ def stage(runtime, out):
         if out.exists() or out.is_symlink():
             raise FileExistsError(out)
         tree.rename(out)
-    return sorted(files)
+    return scripts
 
 
 def main():
@@ -76,7 +102,8 @@ def main():
     parser.add_argument("--out", type=Path, required=True, help="new examples/extlibs directory")
     args = parser.parse_args()
     try:
-        for path in stage(args.runtime or runtime_directory(ROOT), args.out):
+        scripts = stage(args.runtime or runtime_directory(ROOT), args.out)
+        for path in (*scripts, *COMPANIONS):
             print(path)
     except (OSError, ValueError) as error:
         parser.exit(1, f"XRT example migration failed: {error}\n")
