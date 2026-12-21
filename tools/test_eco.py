@@ -185,6 +185,42 @@ class Packages(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "missing"):
                 make_lock(host, [pkg.name], sources)
 
+    def test_binding_checkout_line_endings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            host, sources, dest = (Path(tmp, name) for name in ("host", "sources", "dest"))
+            host.mkdir()
+            for name in SUPPORT:
+                (host / name).write_bytes(b"support\r\n")
+            pkg = sources / "xhttp"
+            (pkg / "vendor").mkdir(parents=True)
+            write_lock(pkg / MANIFEST, dict(name=pkg.name, version="1", abiVersion="1",
+                                            artifact={"xlSources": ["api.xl"]}))
+            opaque = {"vendor/xhttp.h": b"vendor\r\n", "vendor/LICENSE": b"license\r\n",
+                      "fixture.c": b"\0\r\n", "blob": b"raw\r\n"}
+            for name, data in opaque.items():
+                (pkg / name).write_bytes(data)
+            index = pkg / "vendor/checkpoint-examples.json"
+            index.write_bytes(b"{}\r\n")
+            source = pkg / "api.xl"
+            source.write_bytes(b"export const int n = 1\n")
+            lock = make_lock(host, [pkg.name], sources)
+            source.write_bytes(b"export const int n = 1\r\n")
+            self.assertEqual(make_lock(host, [pkg.name], sources), lock)
+            assemble(host, lock, dest, bindings=sources)
+            self.assertTrue(source.read_bytes().endswith(b"\r\n"))
+            self.assertEqual((dest / "xhttp/vendor/checkpoint-examples.json").read_bytes(), b"{}\n")
+            self.assertEqual((dest / "xhttp/api.xl").read_bytes(), b"export const int n = 1\n")
+            for name, data in opaque.items():
+                self.assertEqual((dest / pkg.name / name).read_bytes(), data)
+            self.assertEqual(make_lock(dest, [pkg.name]), lock)
+            # The installed copy is checked byte for byte, even for newline-only edits.
+            (dest / "xhttp/api.xl").write_bytes(source.read_bytes())
+            self.assertNotEqual(make_lock(dest, [pkg.name]), lock)
+            with self.assertRaisesRegex(ValueError, "locally changed"):
+                assemble(host, lock, dest, update=True, bindings=sources)
+            source.write_bytes(b"export const int n = 2\n")
+            self.assertNotEqual(make_lock(host, [pkg.name], sources), lock)
+
     def test_mobile_overlay_survives_group_update(self):
         with tempfile.TemporaryDirectory() as tmp:
             source, dest = Path(tmp, "source"), Path(tmp, "dest")

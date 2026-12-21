@@ -61,7 +61,21 @@ BINARY = {".exe", ".dll", ".so", ".a", ".lib", ".o", ".obj", ".pdb", ".dylib", "
 KEY = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*")
 
 
-def digest(path):
+def binding_bytes(root, path):
+    """Use LF for repository text. Preserve pinned upstream inputs and opaque data."""
+    relative = path.relative_to(root)
+    raw = path.read_bytes()
+    # checkpoint-examples.json and the Git rules are authored here. The
+    # adjacent XRT headers, snapshot metadata and notices are byte-pinned.
+    if path.name != ".gitattributes" and relative.as_posix() != "vendor/checkpoint-examples.json":
+        if relative.parts[0] in ("vendor", "upstream") or relative.as_posix() == "include/xllm_time.h":
+            return raw
+        if path.suffix not in (".xl", ".c", ".h", ".inc", ".S", ".md", ".json", ".py"):
+            return raw
+    return raw if b"\0" in raw else raw.replace(b"\r\n", b"\n")
+
+
+def digest(path, *, binding=False):
     if path.is_symlink() or not path.exists():
         raise ValueError(f"absent or symbolic input {path}")
     if path.is_file():
@@ -72,7 +86,10 @@ def digest(path):
             raise ValueError(f"linked input {p}")
         if p.is_file():
             h.update(p.relative_to(path).as_posix().encode("utf8") + b"\0")
-            h.update(bytes.fromhex(sha(p)))
+            if binding:
+                h.update(hashlib.sha256(binding_bytes(path, p)).digest())
+            else:
+                h.update(bytes.fromhex(sha(p)))
     return h.hexdigest()
 
 
@@ -161,7 +178,8 @@ def make_lock(base, roots, bindings=None):
             checked_file(source, s)
         notices = [p.relative_to(source).as_posix() for p in source.rglob("*")
                    if p.is_file() and p.name.lower().startswith(("license", "notice", "copying", "vendor"))]
-        records[name] = dict(version=data["version"], abi=data["abiVersion"], sha256=digest(source),
+        records[name] = dict(version=data["version"], abi=data["abiVersion"],
+                             sha256=digest(source, binding=bool(bindings and name in BINDINGS)),
                              dependencies=data.get("dependencies", []), notices=sorted(notices))
     return dict(format="xlang-portable-1", targets=list(TARGETS), roots=sorted(roots), packages=records,
                 unavailable=UNAVAILABLE, support={k: digest(base / k) for k in SUPPORT})
@@ -236,6 +254,12 @@ def prepare_group(base, selected, stage, bindings=None):
         src = package_root(base, bindings, name)
         if src.is_file():
             shutil.copy2(src, stage / name)
+        elif bindings and name in BINDINGS:
+            def copy_binding(source, destination):
+                Path(destination).write_bytes(binding_bytes(src, Path(source)))
+                shutil.copystat(source, destination)
+                return destination
+            shutil.copytree(src, stage / name, copy_function=copy_binding)
         else:
             shutil.copytree(src, stage / name)
     actual = make_lock(stage, selected)

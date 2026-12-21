@@ -217,7 +217,9 @@ $common = Join-Path (Split-Path $xl) "toolchains/packages/common"
 | [feed](../test/eco/feed.xl) | `rss`、`sitemap`、`html5`、`css`、`plist`、`ical`、`vcard`、`md4c` | 订阅识别、站点地图、文本转义、属性列表、日历和联系人、Markdown 渲染 |
 内部依赖为 `_bzip2`、`_expat`、`_libzip`、`_tomlc17` 和 `_zlib`。组装工具在已知版本的 Expat 配置副本中为 Android 启用上游的系统调用实现，以兼容 API 24。Linux 保留 libc 路径，原始宿主包保持不变。未知配置会中止组装。已适配的离线包可直接再次导出。
 
-从宿主源码组装时，25 个 XRT 扩展包以及存储、下载、流式传输和数据库四个包取自 `lib/bindings`。另外十个协议包的旧 C 函数签名使用 `long long`，在 LP64 平台上可能与生成的 `int64_t` 声明冲突。[适配规则](../tools/eco_abi.py)只修改已审查版本的副本，并校验修改前后的摘要。
+从宿主源码组装时，25 个 XRT 扩展包以及存储、下载、流式传输和数据库四个包取自 `lib/bindings`。组装工具在副本中将仓库维护的源码与说明统一为 LF，避免 Git 的换行设置改变包摘要。固定版本的上游头文件、许可证和二进制内容保留原字节。安装后仍按文件原始字节校验。即使只改了换行，`verify` 和覆盖更新也会报告差异。[复验记录](../dev/release-materials/provenance/xrt-portable-lines-20261221.json)包含两份干净检出和本地工作区的对照。
+
+另外十个协议包的旧 C 函数签名使用 `long long`，在 LP64 平台上可能与生成的 `int64_t` 声明冲突。[适配规则](../tools/eco_abi.py)只修改已审查版本的副本，并校验修改前后的摘要。
 
 扩展使用 XRT 时，在清单的 `artifact.xrtModules` 中声明需要的模块。Clang 编译生成的 `module.c` 和扩展的 C 文件时会采用与 TCC 相同的模块选择，混编项目需要完整运行库时也沿用同一规则。异步运行库按 SDK 根路径定位错误处理头文件。升级时同时更新编译器、私有头文件与公共包目录。
 

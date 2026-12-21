@@ -4257,3 +4257,11 @@ Linux 回环测试曾在关闭调用时报告引擎仍有网络对象，另一�
 新增[身份认证](../test/eco/identity.xl)、[邮件](../test/eco/mail.xl)、[日程和 RPC](../test/eco/dispatch.xl)、[服务端](../test/eco/servers.xl)、[传输](../test/eco/transport.xl)和[会话与智能体](../test/eco/agents.xl)六组离线程序。连同 HTTP、回环网络、下载、文件传输、报文和服务共 12 组，Windows TCC、Windows Clang 和 Linux x64 虚拟机均运行通过。三种目标的 36 份 Clang 构建计划逐项核对包路径、版本、ABI 和依赖。Android arm64 验证了 Activity 共享库链接及格式，尚未上设备。
 
 同版编译器在 Windows 隔离安装 25 个源码包，717 个范例文件通过 `xl check`，每包另选一例通过 JIT 和独立 AOT 运行。此处只验证列明的行为，未替换用户运行目录、退役全部旧包或完成逐接口性能验收。
+
+## 2026-12-21 公共包跨平台组装复现
+
+在同一提交 `13a25ae06` 上分别检出 LF 和 CRLF 版本，比较了 29 个仓库绑定的 3,074 个文件。两份源码除了换行没有差异。原锁文件在 LF 版本上有 25 个包不匹配，在 CRLF 版本上有 27 个包不匹配。
+
+[组装验证](../dev/release-materials/provenance/xrt-portable-lines-20261221.json)确认修复后两份检出和工作区产生相同的 96 包公共目录。连续升级保留了移动端组件。新锁文件只刷新 25 个 XRT 产品的目录摘要。安装与升级仍检查落盘文件的实际内容。14 项回归测试包括拒绝覆盖已改动的安装目录。
+
+用这份公共目录重新构建的 12 组用例通过 Windows TCC、Windows Clang、Linux x64 虚拟机运行及 Android arm64 链接检查。
