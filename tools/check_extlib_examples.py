@@ -181,6 +181,7 @@ OFFLINE = {
         'recover_stock': 'Stock checkpoint restored 18, original 81',
         'compaction_plan': 'Local compaction retained stock 18',
         'flush_health': 'Dispatch A17 flushed, 0 errors reset',
+        'retire_bins': 'Retired 2 bins, B03 stays active',
         'archive_picks': 'Archived B17 with 24 picks',
         'stock_events': 'Stock 18, flushes 3, compaction observed',
         'import_log': 'Imported 100 orders, retained error messages 0',
