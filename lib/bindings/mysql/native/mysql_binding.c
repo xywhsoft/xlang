@@ -221,7 +221,7 @@ API void *xl_mysql_list(void *handle, int kind, const char *table, const char *p
     MysqlQuery *q = calloc(1, sizeof(*q));
     if (!q) return NULL;
     if (!session || !session->connected || session->active || !table || !pattern ||
-        kind < 0 || kind > 2 ||
+        kind < 0 || kind > 4 || (kind >= 3 && (*table || *pattern)) ||
         (kind == 2 && (!*table || strlen(table) > 126 || strlen(pattern) > 126 - strlen(table))) ||
         (kind != 2 && (strpbrk(pattern, "'\\") || strlen(pattern) > (kind == 0 ? 232u : 235u)))) {
         copy_error(q, 1, "HY000", "Invalid MySQL catalog request");
@@ -230,12 +230,18 @@ API void *xl_mysql_list(void *handle, int kind, const char *table, const char *p
     MYSQL *client = session->client;
     if (kind == 0) q->rows = mysql_list_dbs(client, pattern);
     else if (kind == 1) q->rows = mysql_list_tables(client, pattern);
-    else {
+    else if (kind == 3) {
+        // Fixed SQL only. User-supplied SQL always goes through a length-aware API.
+        if (!mysql_query(client, "SHOW PROCESSLIST")) q->rows = mysql_store_result(client);
+    } else if (kind == 4) {
+        q->rows = mysql_list_processes(client);
+    } else {
         q->rows = mysql_list_fields(client, table, pattern);
         q->field_list = q->rows != NULL;
     }
-    if (!q->rows) copy_error(q, mysql_errno(client), mysql_sqlstate(client), mysql_error(client));
-    else q->warnings = mysql_warning_count(client);
+    if (q->rows) q->warnings = mysql_warning_count(client);
+    else if (mysql_errno(client)) copy_error(q, mysql_errno(client), mysql_sqlstate(client), mysql_error(client));
+    else copy_error(q, 1, "HY000", "Missing MySQL catalog result");
     return q;
 }
 

@@ -1,0 +1,38 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func verify(mysql.Result snapshot, bytes id)
+    assert snapshot.ok() and snapshot.rowCount >= 1 and snapshot.fields.length >= 5
+    int matches = 0
+    for row in range(snapshot.rowCount)
+        if (snapshot.cell(row, 0) ?? b"") == id then matches += 1 end
+    end
+    assert matches == 1
+end
+
+func main(...)
+    auto db = connectDb()
+    auto own = db.query("SELECT CONNECTION_ID()")
+    assert own.ok()
+    auto id = own.cell(0, 0) ?? b""
+    assert id != b""
+    bool maria = db.isMariaDB()
+    auto version = db.serverVersion()
+    auto modern = db.listProcesses()
+    auto legacy = db.listProcesses(true)
+    assert db.query("SELECT 1").ok()
+    db.close()
+    verify(modern, id)
+    if not maria and (version == 80413 or not legacy.ok()) then
+        assert legacy.errorCode == 1047 and legacy.sqlState == "08S01" and legacy.errorMessage != ""
+        assert legacy.rowCount == 0 and legacy.fields.length == 0 and legacy.values.length == 0
+    else
+        verify(legacy, id)
+    end
+    println("MySQL session list snapshots ok")
+end

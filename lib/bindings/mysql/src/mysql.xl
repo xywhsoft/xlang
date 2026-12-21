@@ -430,6 +430,12 @@ export class Connection
         return _snapshot(_list(self.session.checked(), 2, table, pattern))
     end
 
+    // The legacy protocol is opt-in. Never mask a server error with a second command.
+    func listProcesses(bool legacyProtocol=false) as Result
+        if legacyProtocol then return _snapshot(_list(self.session.checked(), 4, "", "")) end
+        return _snapshot(_list(self.session.checked(), 3, "", ""))
+    end
+
     func sessionChanges(int kind) as array<bytes>
         if kind < SESSION_TRACK_SYSTEM_VARIABLES or kind > SESSION_TRACK_TRANSACTION_STATE then
             throw ValueError "Invalid MySQL session state type"

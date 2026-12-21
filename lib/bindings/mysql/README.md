@@ -163,6 +163,20 @@ end
 字段类型和标志见 `src/fields.xl`。Windows 的 3.4.11 SDK 提供 `MYSQL_TYPE_VECTOR`，Linux 的 3.4.9 缺少该枚举。
 这三个方法调用存储过程时只返回首组结果，后续结果自动清理。后续错误会使整个快照失败并丢弃数据行。
 
+## 确认当前连接是否可见
+
+[检查会话可见性](examples/session_visibility.xl)读取当前连接 ID，在服务器允许查看的会话中
+查找该 ID。成功时只输出 `Current session visible`。返回的列可能包含账号、来源和正在执行的
+SQL，避免把整份结果写入日志。检查自己的连接无需查看其他账号的会话。
+
+- `db.listProcesses()` 发送固定的 `SHOW PROCESSLIST`，返回 `Result` 快照。第一列是连接 ID。
+  可见范围取决于服务器的授权，列数和字段内容随服务器而异。行数据可以在关闭连接后读取。
+- `db.listProcesses(true)` 使用 Connector/C 已弃用的 `mysql_list_processes`，仅供兼容旧协议。
+  本地 MySQL 8.4.13 拒绝旧命令，返回 `1047` 和 `08S01`。MariaDB 10.11.18 两种调用均成功。
+  请检查 `ok()`、`errorCode` 和 `sqlState`，调用不会自动改发另一条请求。
+- 有未读的分步查询、流式行集，或连接已关闭时，两种调用都会抛出 `RuntimeError`。
+  先读完或关闭相应句柄后才能复用连接。
+
 ## 检查库表和导入列
 
 [导入检查](examples/check_import.xl)创建一张临时发货表，读取必填列、数量类型和计量单位默认值，关闭连接后再核对导入约束。

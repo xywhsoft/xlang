@@ -555,6 +555,27 @@ static void test_catalog(void *db)
         xl_mysql_dispose(q);
         pattern[max + 1] = 'q';
     }
+    for (int kind = 3; kind <= 4; ++kind) {
+        fail_after = 1;
+        assert(!xl_mysql_list(db, kind, "", "") && !fail_after);
+        MysqlQuery *bad = xl_mysql_list(db, kind, "", "unused");
+        assert(bad && bad->error_code && !strcmp(bad->error, "Invalid MySQL catalog request"));
+        xl_mysql_dispose(bad);
+        MysqlQuery *sessions = xl_mysql_list(db, kind, "", "");
+        assert(sessions && !xl_mysql_field_list(sessions));
+        MYSQL *client = xl_mysql_client(db);
+        if (kind == 4 && !xl_mysql_is_mariadb(client) &&
+                (mysql_get_server_version(client) == 80413 || sessions->error_code)) {
+            assert(sessions->error_code == 1047 && !strcmp(sessions->sqlstate, "08S01"));
+            assert(!xl_mysql_columns(sessions) && !sessions->rows);
+            assert(!mysql_ping(client));
+            puts("MySQL legacy process command rejected 1047 08S01 and recovered");
+        } else {
+            assert(!sessions->error_code && xl_mysql_columns(sessions) >= 5 && xl_mysql_next(sessions));
+        }
+        xl_mysql_dispose(sessions);
+        assert(live == before);
+    }
     MysqlQuery *items = xl_mysql_list(db, 0, "", "mysql");
     assert(!xl_mysql_field_list(NULL) && !xl_mysql_field_list(items));
     assert(items && !items->error_code && xl_mysql_columns(items) == 1);

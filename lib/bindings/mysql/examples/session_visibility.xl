@@ -1,0 +1,28 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+// Check visibility of this connection without printing other sessions or SQL.
+func main(...)
+    auto db = connectDb()
+    try
+        auto identity = db.query("SELECT CONNECTION_ID()")
+        if not identity.ok() then throw RuntimeError "Cannot read connection ID" end
+        auto current = identity.cell(0, 0) ?? b""
+        auto sessions = db.listProcesses()
+        if not sessions.ok() then throw RuntimeError "Cannot list sessions" end
+        for row in range(sessions.rowCount)
+            if (sessions.cell(row, 0) ?? b"") == current and current != b"" then
+                println("Current session visible")
+                return
+            end
+        end
+        throw RuntimeError "Current session missing"
+    finally
+        db.close()
+    end
+end

@@ -519,6 +519,10 @@ def main():
             cases.update({'examples/read_pages.xl': 'MySQL report pages ok',
                           'test/rows.xl': 'MySQL streaming and buffered rows ok',
                           'test/session_changes.xl': 'MySQL session changes ok'})
+        if 'test/process_list.xl' in metadata['coverage']['tests']:
+            cases.update({'test/process_list.xl': 'MySQL session list snapshots ok',
+                          'test/process_busy.xl': 'MySQL session list guards ok',
+                          'examples/session_visibility.xl': 'Current session visible'})
         if 'test/row_pages.xl' in metadata['coverage']['tests']:
             cases.update({'examples/shipment_pages.xl': '2 sheets A17 B21 / C04',
                           'test/row_pages.xl': 'MySQL pages and input completion ok',
@@ -655,6 +659,8 @@ def main():
             selected.extend(('test/async_pending.xl', 'test/async_pending_close.xl', 'examples/async_warehouse.xl'))
         if 'test/async_cancel.xl' in cases:
             selected.extend(('test/async_cancel.xl', 'examples/stock_preview.xl'))
+        if 'test/process_list.xl' in cases:
+            selected.extend(('test/process_list.xl', 'test/process_busy.xl', 'examples/session_visibility.xl'))
         if 'test/row_pages.xl' in cases:
             selected.extend(('test/row_pages.xl', 'test/row_page_groups.xl', 'examples/shipment_pages.xl'))
         if 'test/multi_switch.xl' in cases:
