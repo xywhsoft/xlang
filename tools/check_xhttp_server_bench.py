@@ -28,7 +28,7 @@ WORKLOADS = {"request": ("direct", "slot"),
              "listen": ("defaults", "pair", "five"),
              "sse": ("comment", "simple", "event", "open"),
              "static": ("write", "map", "plan", "response", "try_write", "try_response"),
-             "index": ("lifecycle", "validate", "miss", "lookup", "probe", "capture", "methods"),
+             "index": ("lifecycle", "validate", "miss", "lookup", "probe", "capture", "matches", "visit", "dispatch", "methods"),
              "router": ("http",), "router_tls": ("fixed", "selector"), "stream": ("inspect", "copy", "pause")}
 
 

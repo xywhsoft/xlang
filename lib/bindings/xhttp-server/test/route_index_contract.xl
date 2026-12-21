@@ -2,12 +2,56 @@ import "xhttp-server" as http
 
 class Saved
     http.HttpRouteParams? captures = null
+    http.HttpRouteParam? field = null
     http.HttpRouteMethods? methods = null
     bytes? value = null
 end
 
 func unexpected(http.HttpRouteParams params)
     throw RuntimeError "unexpected captures"
+end
+
+func checkExpiredField(Saved saved)
+    auto item = saved.field
+    if item == null then throw RuntimeError "Expected saved route parameter" end
+    int expired = 0
+    try
+        item.equals("a%2Fb/c")
+    catch Error
+        expired += 1
+    end
+    try
+        auto raw = item.value
+    catch Error
+        expired += 1
+    end
+    assert expired == 2
+end
+
+func scopedField()
+    auto saved = Saved()
+    auto result, slots = http.HttpRoute.lookup("/{user}/{rest...}", "/lee/a%2Fb/c", c_size(2),
+        func(http.HttpRouteParams p)
+            assert p.matches("user", "lee") and not p.matches("User", "lee")
+            assert p.matches("rest", "a%2Fb/c") and not p.matches("rest", "a/b/c")
+            assert not p.matches("missing", "")
+            bool absent = p.withParam("Rest", func(http.HttpRouteParam item)
+                throw RuntimeError "Unexpected parameter"
+            end)
+            assert not absent
+            bool found = p.withParam("rest", func(http.HttpRouteParam item)
+                assert item.name == b"rest" and item.size == c_size(7)
+                assert item.equals("a%2Fb/c") and not item.equals("a%2fb/c")
+                saved.field = item
+                saved.value = item.value
+            end)
+            assert found
+            checkExpiredField(saved)
+            assert p.matches("user", "lee")
+        end)
+    assert result == http.XHTTP_ROUTE_MATCH and slots == c_size(2)
+    checkExpiredField(saved)
+    assert (saved.value ?? b"") == b"a%2Fb/c"
 end
 
 func templates()
@@ -44,6 +88,26 @@ func reject(http.HttpRouter routes, string pattern)
         refused = true
     end
     assert refused and routes.count == before
+end
+
+func visitIndex(http.HttpRouter routes)
+    auto short, required, options, id = routes.visit("HEAD", "/users/a%2Fb", c_size(0), unexpected)
+    assert short == http.XHTTP_ROUTER_MORE and required == c_size(1)
+    assert options == http.XHTTP_ROUTER_HEAD_FALLBACK and id == c_size(41)
+    auto status, got, flags, tag = routes.visit("HEAD", "/users/a%2Fb", required,
+        func(http.HttpRouteParams params)
+            assert params.matches("id", "a%2Fb")
+        end)
+    assert status == http.XHTTP_ROUTER_MATCH and got == required and flags == options and tag == id
+    auto miss, empty, zero, none = routes.visit("GET", "/other", c_size(1), unexpected)
+    assert miss == http.XHTTP_ROUTER_NOT_FOUND and empty == c_size(0)
+    assert zero == c_uint(0) and none == c_size(0)
+    auto wildcard, n, mode, key = routes.visit("HEAD", "/status", c_size(0),
+        func(http.HttpRouteParams params)
+            assert params.count == c_size(0)
+        end)
+    assert wildcard == http.XHTTP_ROUTER_MATCH and n == c_size(0)
+    assert mode == http.XHTTP_ROUTER_ANY_METHOD and key == c_size(0)
 end
 
 func probeIndex(http.HttpRouter routes)
@@ -127,6 +191,7 @@ end
 
 func main(...) as int
     templates()
+    scopedField()
     auto config = http.HttpRouter.defaults()
     assert config.MaxRoutes == c_size(4096) and config.MaxNodes == c_size(16384) and config.MaxBytes == c_size(4194304)
     config.MaxRoutes = c_size(3)
@@ -145,6 +210,7 @@ func main(...) as int
         assert routes.frozen and routes.count == c_size(3) and routes.bytes > c_size(0) and routes.nodes > c_size(1)
         reject(routes, "/late")
         probeIndex(routes)
+        visitIndex(routes)
         search(routes, saved)
         allowed(routes, saved)
     finally

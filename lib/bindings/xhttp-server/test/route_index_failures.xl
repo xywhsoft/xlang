@@ -103,9 +103,55 @@ func closeDuringVisit()
     end
 end
 
+func closeDuringParam()
+    auto routes = http.HttpRouter.open(http.HttpRouter.defaults())
+    try
+        routes.add("GET", "/items/{id}", c_size(8))
+        routes.freeze()
+        auto code, n, flags, tag = routes.visit("GET", "/items/foo", c_size(10),
+            func(http.HttpRouteParams p)
+                bool found = p.withParam("id", func(http.HttpRouteParam item)
+                    routes.close()
+                    assert item.name == b"id" and item.equals("foo")
+                end)
+                assert found and p.matches("id", "foo")
+            end)
+        assert code == http.XHTTP_ROUTER_MATCH and n == c_size(1) and tag == c_size(8)
+    finally
+        routes.close()
+    end
+end
+
+func matchWithoutCopies(http.HttpRouteParams p)
+    bool injected = false
+    string name = "id"
+    string value = "9"
+    assert failAfter(uint64(0))
+    try
+        assert p.matches(name, value)
+    finally
+        injected = failureTriggered()
+        clearFailure()
+    end
+    assert not injected
+    bool threw = false
+    try
+        p.withParam(name, func(http.HttpRouteParam part)
+            throw RuntimeError "stop reading"
+        end)
+    catch RuntimeError
+        threw = true
+    end
+    assert threw and p.matches(name, value)
+    assert p.withParam(name, func(http.HttpRouteParam part)
+        assert part.equals("9")
+    end)
+end
+
 func main(...) as int
     registration()
     closeDuringVisit()
+    closeDuringParam()
     auto routes = http.HttpRouter.open(http.HttpRouter.defaults())
     try
         routes.add("GET", "/books/{id}", c_size(1))
@@ -144,6 +190,20 @@ func main(...) as int
         rejectProbe(routes, "BAD METHOD", "/books/1")
         rejectProbe(routes, "GET", "relative")
         probeWithoutCopies(routes)
+        routes.visit("GET", "/books/9", c_size(1), matchWithoutCopies)
+        bool failed = false
+        bool fault = false
+        assert failAfter(uint64(0))
+        try
+            routes.visit("GET", "/books/9", c_size(128), matchWithoutCopies)
+        catch Error
+            failed = true
+        finally
+            fault = failureTriggered()
+            clearFailure()
+        end
+        assert failed and fault
+        routes.visit("GET", "/books/9", c_size(1), matchWithoutCopies)
         outputs(routes)
     finally
         routes.close()

@@ -2,6 +2,7 @@
 #define XLANG_HTTP_SERVICE_H
 
 #include "xlang_xhttp_server_runtime.h"
+#include <string.h>
 
 /* Package-local XLIR identities with the original XRT layout. */
 typedef xnetstreamconfig XL6HttpServerStreamConfig;
@@ -389,6 +390,20 @@ static inline int xl6HttpRouterProbe(const xhttprouter* router, xstrview method,
 
 int xl6HttpRouterMatch(const xhttprouter*, xstrview, xstrview, size_t, XL6HttpRouteVisitor, void*,
     int*, size_t*, uint32*, xstrview*, xstrview*, size_t*);
+
+/* Reuse the matcher's scratch storage, without copying the registered
+   method and pattern into language strings when only captures are needed. */
+static inline int xl6HttpRouterVisit(const xhttprouter* router, xstrview method,
+    xstrview path, size_t capacity, XL6HttpRouteVisitor visit, void* user,
+    int* status, size_t* count, uint32* flags, size_t* tag)
+{
+    xstrview registered, pattern;
+    *count = *tag = 0;
+    *flags = 0;
+    return xl6HttpRouterMatch(router, method, path, capacity, visit, user,
+        status, count, flags, &registered, &pattern, tag);
+}
+
 int xl6HttpRouterMethods(const xhttprouter*, xstrview, size_t, XL6HttpMethodsVisitor, void*, int*, size_t*);
 
 static inline int xl6HttpServerRouterOpen(const xhttprouterconfig* config, xhttpserverrouter** output)
@@ -403,10 +418,59 @@ static inline int xl6HttpServerRouterRetain(xhttpserverrouter* router, xhttpserv
     return *output ? 0 : -1;
 }
 
+/* The native lookup may return a descriptor in unaligned storage.
+   Only its spans are borrowed and only inside the current route callback. */
+static inline bool xl6HttpFindParam(const XL6HttpRouteParams* params,
+    xstrview name, xhttprouteparam* field)
+{
+    const void* found = xrtHttpRouteParam(params->Items, params->Count, name);
+    if (!found) return false;
+    memcpy(field, found, sizeof(*field));
+    return true;
+}
+
+static inline xbytesview xl6HttpParamName(const xhttprouteparam* field)
+{
+    return (xbytesview){(const uint8*)field->Name.Data, field->Name.Size};
+}
+
+static inline xbytesview xl6HttpParamValue(const xhttprouteparam* field)
+{
+    return (xbytesview){(const uint8*)field->Value.Data, field->Value.Size};
+}
+
+static inline size_t xl6HttpParamSize(const xhttprouteparam* field)
+{
+    return field->Value.Size;
+}
+
+static inline bool xl6HttpParamEquals(const xhttprouteparam* field, xstrview value)
+{
+    return xrtStrEqual(field->Value, value);
+}
+
 static inline xbytesview xl6HttpRouteValue(const XL6HttpRouteParams* params, xstrview name)
 {
-    const xhttprouteparam* field = xrtHttpRouteParam(params->Items, params->Count, name);
-    return field ? (xbytesview){(const uint8*)field->Value.Data, field->Value.Size} : (xbytesview){0};
+    xhttprouteparam field;
+    return xl6HttpFindParam(params, name, &field) ? xl6HttpParamValue(&field) : (xbytesview){0};
+}
+
+static inline bool xl6HttpRouteEquals(const XL6HttpRouteParams* params,
+    xstrview name, xstrview value)
+{
+    xhttprouteparam field;
+    return xl6HttpFindParam(params, name, &field) && xl6HttpParamEquals(&field, value);
+}
+
+typedef void (*XL6HttpParamVisitor)(const xhttprouteparam*, void*);
+
+static inline bool xl6HttpVisitParam(const XL6HttpRouteParams* params, xstrview name,
+    XL6HttpParamVisitor visit, void* data)
+{
+    xhttprouteparam field;
+    if (!xl6HttpFindParam(params, name, &field)) return false;
+    visit(&field, data);
+    return true;
 }
 
 bool xl6HttpServerRoute(xhttpserverrouter*, xstrview, xstrview, XL6HttpRouteHandler, void*, const XL6HttpServiceOwner*);

@@ -134,6 +134,7 @@ def main():
                             "send_response_parts": "200 hello", "send_server_events": "update 17 ready",
                             "static_path": "icons/blue sky.svg", "static_buffer": "app.js",
                             "static_range": "206 2 4 3", "static_response": "bytes 2-4/10",
+                            "route_parameters": "matched 7",
                             "route_pattern": "lee a%2Fb/c", "route_index": "GET /books/latest 11",
                             "route_methods": "GET\nHEAD\nPOST",
                             "serve_over_loopback": "200 hello", "serve_https_over_loopback": "200 secure",

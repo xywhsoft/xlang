@@ -34,9 +34,20 @@ class ServiceSurfaceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "HttpConnectionRef.withError"):
             language_functions(self.names, self.sources, self.implementation)
 
+    def test_named_capture_requires_scoped_name_and_value(self):
+        rows = language_functions(self.names, self.sources, self.implementation)
+        entry = rows["xrtHttpRouteParam"]
+        self.assertEqual(entry["status"], "mapped")
+        self.assertIn("HttpRouteParam.value", entry["members"])
+        self.assertIn("HttpRouteParam.name", entry["members"])
+        name = "src/server.xl"
+        self.sources[name] = self.sources[name].replace("func withParam(", "func removed(")
+        with self.assertRaisesRegex(ValueError, "HttpRouteParams.withParam"):
+            language_functions(self.names, self.sources, self.implementation)
+
     def test_numeric_route_lookup_is_required(self):
         rows = language_functions(self.names, self.sources, self.implementation)
-        self.assertEqual(rows["xrtHttpRouterMatch"]["members"], ["HttpRouter.lookup", "HttpRouter.probe"])
+        self.assertEqual(rows["xrtHttpRouterMatch"]["members"], ["HttpRouter.lookup", "HttpRouter.probe", "HttpRouter.visit"])
         name = "src/server.xl"
         self.sources[name] = self.sources[name].replace("func probe(", "func removed(")
         with self.assertRaisesRegex(ValueError, "HttpRouter.probe"):

@@ -66,6 +66,8 @@ MAPPED = {
     "ServerMuxRemove": "HttpServerMux.remove",
     "ServerMuxStats": "HttpServerMux.stats",
     "ServerMuxMatch": "HttpServerMux.lookup HttpMatchedRouter.retain",
+    "RouteParam": ("HttpRouteParams.withParam HttpRouteParams.matches HttpRouteParams.value "
+                   "HttpRouteParam.name HttpRouteParam.value HttpRouteParam.size HttpRouteParam.equals"),
     "ServerError": "HttpServer.withError HttpServerControl.error HttpServer.raiseCause",
     "ConnError": ("HttpConnection.error HttpConnectionInfo.error HttpConnectionRef.withError "
                   "HttpConnection.raiseCause HttpConnectionInfo.raiseCause HttpConnectionRef.raiseCause"),
@@ -168,12 +170,11 @@ LIMITED = {
     "ConnTcp": ("HttpConnection.tcp", "Nullable scoped transport observations."),
     "ConnWorker": ("HttpConnection.worker", "Scoped worker index and current-thread check."),
     "ConnTls": ("HttpConnection.tls", "Callback-only stream view for protocol, version and cipher."),
-    "RouteParam": ("HttpRouteParams.value", "Name lookup copies the raw value into bytes."),
     "RouteMatch": ("HttpRoute.lookup HttpRouteParams.nameAt HttpRouteParams.valueAt",
                    "Scoped captures on complete matches only. Native errors raise."),
     "RouterAdd": ("HttpRouter.add", "Opaque size_t tag only. No object ownership or pointer access."),
-    "RouterMatch": ("HttpRouter.lookup HttpRouter.probe",
-                    "Copied method and template with scoped captures, or only numeric results without captures."),
+    "RouterMatch": ("HttpRouter.lookup HttpRouter.probe HttpRouter.visit",
+                    "Numeric tags, optional scoped captures and optional method and template copies."),
     "RouterMethods": ("HttpRouter.methods HttpRouteMethods.at", "Scoped list, copies selected method bytes."),
 }
 INTERNAL = {
@@ -397,7 +398,8 @@ def language_types(data, xl):
         "xhttpstaticresponse": {"Status": "status", "SendBody": "sendBody", "Multipart": "multipart",
                                 "BodyLength": "bodyLength", "ContentType": "contentType", "Boundary": "boundary",
                                 "Fields": "fieldAt", "FieldCount": "fieldCount"},
-        "xhttprouteparam": {"Name": "HttpRouteParams.nameAt", "Value": "HttpRouteParams.value or valueAt"},
+        "xhttprouteparam": {"Name": "HttpRouteParams.nameAt or HttpRouteParam.name",
+                             "Value": "HttpRouteParams.value or valueAt or HttpRouteParam.value"},
         "xhttproutermatch": {"Flags": "HttpRouter.lookup flags", "Method": "copied registered method",
                             "Pattern": "copied registered template", "Value": "opaque size_t tag"},
         "xhttpserverevents": {**{field: callbacks["xhttpserverevents." + field] for field in

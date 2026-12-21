@@ -1,0 +1,25 @@
+import "xhttp-server" as http
+
+func main(...) as int
+    auto routes = http.HttpRouter.open(http.HttpRouter.defaults())
+    try
+        routes.add("GET", "/files/{kind}/{rest...}", c_size(7))
+        routes.freeze()
+
+        // 只取编号和捕获参数，不复制方法名和路径模板。
+        auto status, count, flags, id = routes.visit("GET", "/files/text/a%2Fb/c", c_size(2),
+            func(http.HttpRouteParams params)
+                if not params.matches("kind", "text") then return end
+                // 比较原始路径段，%2F 仍是三个字节。
+                bool found = params.withParam("rest", func(http.HttpRouteParam part)
+                    if part.equals("a%2Fb/c") then println("matched", int(part.size)) end
+                end)
+                assert found
+            end)
+        assert status == http.XHTTP_ROUTER_MATCH and count == c_size(2)
+        assert id == c_size(7) and flags == c_uint(0)
+    finally
+        routes.close()
+    end
+    return 0
+end

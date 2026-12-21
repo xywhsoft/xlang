@@ -4,7 +4,7 @@
 
 ## 先离线学习路由
 
-下面三个程序直接使用 XRT 的路径匹配器和路由索引，无需监听端口。
+下面四个程序直接使用 XRT 的路径匹配器和路由索引，无需监听端口。
 
 ```powershell
 xl run lib/bindings/xhttp-server/examples/route_pattern.xl
@@ -15,6 +15,11 @@ xl run lib/bindings/xhttp-server/examples/route_methods.xl
 1. [单个模板](examples/route_pattern.xl) 输出 `lee a%2Fb/c`。`HttpRoute.validate` 返回捕获数。试着把末尾的 `{path...}` 改成 `{path}`，再观察为何没有输出。单段参数只匹配一个非空段，重复斜杠和尾斜杠都有意义。
 2. [路由索引](examples/route_index.xl) 输出 `GET /books/latest 11`。`HttpRouter.open` 按值保存配置，`add` 复制方法名和模板。默认上限为 4096 条路由、16384 个节点、4 MiB 文本。`freeze` 成功后可重复查询，继续注册会报错。把请求方法改成 POST，可以观察方法不允许的状态。
 3. [允许的方法](examples/route_methods.xl) 依次输出 `GET`、`HEAD`、`POST`。试着去掉 GET 注册，再观察 HEAD 是否还在。
+4. [按名字读取路由参数](examples/route_parameters.xl) 输出 `matched 7`。只比较值时用 `params.matches(name, value)`，名称区分大小写，值按路径原始字节比较，保留百分号转义。找不到名称时返回 `false`。
+
+`routes.visit(method, path, capacity, read)` 同时读取编号、标志和捕获参数，无需复制方法名和模板。只有完整命中时才同步调用 `read`。收到 `XHTTP_ROUTER_MORE` 时第二个返回值是所需容量，可以按此值重试。需要原方法名和模板时使用 `routes.lookup`。小容量的捕获使用局部存储，大容量会申请临时空间。
+
+`params.withParam(name, visit)` 找到参数后同步调用一次访问函数，返回 `true`。否则返回 `false` 并跳过访问。回调中的 `part.size` 是值的字节数，`part.equals(value)` 直接比较。访问 `part.name` 或 `part.value` 时才复制对应的字节。内层回调结束后 `part` 就失效，即便外层的 `params` 仍可使用。
 
 `routes.probe(method, path)` 只返回状态、捕获数量、标志和路由编号，适合按编号分发、统计或预查。没有参数的命中返回 `XHTTP_ROUTER_MATCH`。有参数的命中返回 `XHTTP_ROUTER_MORE`，编号和标志仍有效。要读取参数时，按返回的数量再调用 `lookup` 并传入访问函数。404 和 405 分别对应 `XHTTP_ROUTER_NOT_FOUND` 和 `XHTTP_ROUTER_METHOD_NOT_ALLOWED`，此时三个数值为零。零也是合法的路由编号，判断命中要看状态。非法路径、非法方法、尚未冻结或已关闭的索引会抛错。
 
@@ -260,4 +265,4 @@ xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
 
 运行 `python tools/check_xhttp_surface.py --package lib/bindings/xhttp-server --sdk <匹配的头文件目录>`。检查结果使用 `tools/check_xhttp_server_surface.py` 的接口清单，追踪每个登记的入口，读取返回值的辅助方法单独处理。
 
-141 个函数中，85 个列为已映射，45 个仅支持部分调用方式，3 个由绑定内部负责初始化，另有 8 个等价入口。路由快捷方法和中间件需要保留 xlang 闭包，因此通过带释放通知的注册入口调用。输出中的 `paths` 保留实际路径，`equivalent` 单独记录这些替代路径。运行行为需结合[路由分发](test/dispatch_contract.xl)和[中间件生命周期](test/mux_contract.xl)验证。
+141 个函数中，105 个列为已映射，25 个仅支持部分调用方式，3 个由绑定内部负责初始化，另有 8 个等价入口。路由快捷方法和中间件需要保留 xlang 闭包，因此通过带释放通知的注册入口调用。输出中的 `paths` 保留实际路径，`equivalent` 单独记录这些替代路径。运行行为需结合[路由分发](test/dispatch_contract.xl)和[中间件生命周期](test/mux_contract.xl)验证。
