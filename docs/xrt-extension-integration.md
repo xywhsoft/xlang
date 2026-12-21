@@ -4271,3 +4271,11 @@ Linux 回环测试曾在关闭调用时报告引擎仍有网络对象，另一�
 [组装请求](../lib/bindings/xhttp/examples/text_body.xl)演示 `HttpBodyBuilder.appendText`、`prependText` 和 `takeBody`。单段文本可用 `HttpBody.fromText`。对应旧版正文写入的[临时字符串测试](../lib/bindings/xhttp/test/body_text_owned.xl)确认返回时已释放临时 C 输入，正文仍可独立读取。[内存回归](../lib/bindings/xhttp/test/body_text_contract.xl)检查 UTF-8、内嵌零字节、请求替换、构建与扩容失败、恢复写入。
 
 [专项记录](../dev/release-materials/provenance/xrt-xhttp-body-text-20261221.json)在 Windows 和 Linux x64 虚拟机各验证 12 次 JIT、16 次独立 AOT 和 4 次共享模块物理卸载，涵盖源码、静态与动态提供方。公共锁文件仅更新 `xhttp`。[手写 C 对照](../lib/bindings/xhttp/bench/body_text_reference.c)中，预留容量以后清空、追加、前插和读长度，两侧每轮均为 0 次分配。创建独立正文、读长度并关闭时，C 为 1 次，xlang 为 3 次。两组操作都仍有耗时差异。旧运行目录与历史 ABI 测试保留。
+
+## 2026-12-21 XHTTP 请求直接写入文本
+
+[请求正文范例](../lib/bindings/xhttp/examples/request_text.xl)用 `request.setBody(text)` 设置 UTF-8 纯文本。第二个参数可指定类型，传空字符串时保留原有类型。`request.setBody("")` 写入空正文，`request.setBody()` 清除正文。传入已有的 `HttpBody` 仍保留引用。[回归测试](../lib/bindings/xhttp/test/request_text_contract.xl)验证内嵌零字节、非法头字段与分配失败后原正文和类型不变。[临时输入测试](../lib/bindings/xhttp/test/request_text_owned.xl)覆盖正文和类型的释放、替换以及请求关闭后继续读取旧正文。
+
+[验收记录](../dev/release-materials/provenance/xrt-xhttp-request-text-20261221.json)覆盖 Windows 和 Linux x64 虚拟机各 15 次 JIT、20 次独立 AOT、6 次共享模块物理卸载。Windows 还按更新后的公共包锁核验 25 个包，719 个范例文件全部通过 `xl check`，每包运行一个 JIT 与独立 AOT 范例。候选共含 1,061 个测试、186 个性能测试、183 个语言源码文件，均按目录下的 `.xl` 文件计数。
+
+[手写 C 对照](../lib/bindings/xhttp/bench/request_text_reference.c)在同一请求上多次替换三个字节。默认类型改为独立重载后，Windows 每轮少一次字符串分配。两个平台的静态、动态模式下，默认类型与复用空类型变量两种写法都与 C 的分配次数相同。循环里直接传空字符串仍多一次分配，单独创建正文再设置并关闭则多两次。耗时仍有差异，模拟器计时仅供诊断。本批继续保留旧包和默认运行目录。

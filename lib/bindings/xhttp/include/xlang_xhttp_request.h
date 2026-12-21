@@ -81,6 +81,18 @@ static inline int xl6XhttpRequestCopyHeaders(xhttprequest* request, xhttpheaders
     return xl6XhttpCloneHeaders(xrtHttpRequestHeaders(request), output);
 }
 
+/* Commit the body and Content-Type together, without a transient body handle. */
+static inline bool xl6XhttpRequestSetText(xhttprequest* request, xstrview text, xstrview contentType)
+{
+    return xrtHttpRequestSetBytes(request, (xbytesview){(cbytes)text.Data, text.Size}, contentType);
+}
+
+static inline bool xl6XhttpRequestSetPlainText(xhttprequest* request, xstrview text)
+{
+    static const char kind[] = "text/plain; charset=utf-8";
+    return xl6XhttpRequestSetText(request, text, (xstrview){kind, sizeof(kind) - 1});
+}
+
 static inline bool xl6XhttpRequestSetBytes(xhttprequest* request, xbytesview data, xbytesview contentType)
 {
     return xrtHttpRequestSetBytes(request, data, xl6XhttpBytesAsTextView(contentType));

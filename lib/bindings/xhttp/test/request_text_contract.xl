@@ -1,0 +1,122 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func checkPair(xhttp.HttpRequest request, bytes payload, bytes kind)
+    auto item = request.body()
+    if item == null then throw RuntimeError "missing request body" end
+    try
+        assert (item.copyView() ?? b"missing") == payload
+        assert (request.header("Content-Type") ?? b"") == kind
+    finally
+        item.close()
+    end
+end
+
+func checkReplace()
+    auto request = xhttp.HttpRequest.open("POST", "https://example.test/")
+    try
+        assert request.setBody("A\0B")
+        checkPair(request, b"A\x00B", b"text/plain; charset=utf-8")
+        assert request.setBody("世界", "application/example")
+        checkPair(request, b"\xe4\xb8\x96\xe7\x95\x8c", b"application/example")
+        assert request.setBody("", "")
+        checkPair(request, b"", b"application/example")
+
+        bool accepted = false
+        try
+            accepted = request.setBody("bad", "text/plain\r\nExtra: 1")
+        catch Error
+            accepted = false
+        end
+        assert not accepted and request.header("Extra") == null
+        checkPair(request, b"", b"application/example")
+
+        assert request.setBody(null) and request.body() == null
+        assert request.setBytes(b"\xff")
+        checkPair(request, b"\xff", b"application/example")
+        auto old = xhttp.HttpBody.copy(b"old")
+        assert request.setBody(old)
+        old.close()
+        checkPair(request, b"old", b"application/example")
+        assert request.setBody() and request.body() == null
+    finally
+        request.close()
+    end
+end
+
+func checkRollback()
+    bool completed = false
+    int failures = 0
+    string kind = "application/" + string.repeat("x", 1024)
+    for budget in range(64)
+        auto request = xhttp.HttpRequest.open("POST", "https://example.test/")
+        try
+            assert request.setBody("old", "text/old")
+            bool accepted = false
+            bool injected = false
+            assert failAfter(uint64(budget))
+            try
+                accepted = request.setBody("new", kind)
+            catch Error
+                accepted = false
+            finally
+                injected = failureTriggered()
+                clearFailure()
+            end
+            if accepted then
+                checkPair(request, b"new", string.bytes(kind))
+                completed = true
+                break
+            end
+            assert injected
+            failures += 1
+            checkPair(request, b"old", b"text/old")
+            assert request.setBody("retry", "text/ok")
+            checkPair(request, b"retry", b"text/ok")
+        finally
+            request.close()
+        end
+    end
+    assert failures >= 2 and completed
+end
+
+func main(...) as int
+    auto before = heapSnapshot()
+    assert before.Enabled
+    for i in range(3)
+        checkReplace()
+        checkRollback()
+    end
+    auto after = heapSnapshot()
+    assert before.LiveCount == after.LiveCount and before.LiveBytes == after.LiveBytes
+    assert before.DoubleFreeCount == after.DoubleFreeCount and before.InvalidFreeCount == after.InvalidFreeCount
+    println("xhttp request text and type rollback passed")
+    return 0
+end

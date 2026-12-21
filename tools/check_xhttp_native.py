@@ -47,6 +47,9 @@ def check(xl, out, timeout, selected=None):
               "nativeArtifacts": {path.name: sha256(path) for path in products},
               "cases": {}}
     cases = {
+        "request-text-contract": (test / "request_text_contract.xl", [], "xhttp request text and type rollback passed"),
+        "request-text-owned": (test / "request_text_owned.xl", [test / "body_text_peer.c"], "xhttp request temporary text released"),
+        "request-text": (examples / "request_text.xl", [], "retained bytes 7"),
         "body-text-contract": (test / "body_text_contract.xl", [], "xhttp body text passed"),
         "body-text-owned": (test / "body_text_owned.xl", [test / "body_text_peer.c"], "xhttp owned text released"),
         "text-body": (examples / "text_body.xl", [], "body bytes 15"),

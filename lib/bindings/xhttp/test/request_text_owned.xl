@@ -1,0 +1,23 @@
+import xhttp
+
+extern "xhttpTestOwnedText" @header("body_text_peer.h") @no_raise func ownedText(cstring text) as point
+extern "xhttpTestFreeText" @header("body_text_peer.h") @no_raise func drop(point data)
+extern "xhttpTestReleasedText" @header("body_text_peer.h") @no_raise func released() as int
+
+func main(...) as int
+    auto before = released()
+    auto request = xhttp.HttpRequest.open("POST", "https://example.test/")
+    assert request.setBody(cstring.take(ownedText("owned body"), drop),
+                           cstring.take(ownedText("text/plain"), drop))
+    assert released() == before + 2
+    assert (request.header("Content-Type") ?? b"") == b"text/plain"
+    auto saved = request.body()
+    if saved == null then throw RuntimeError "missing body" end
+    assert request.setBody("A\0B", "")
+    request.close()
+    assert (saved.copyView() ?? b"") == b"owned body"
+    saved.close()
+    assert released() == before + 2
+    println("xhttp request temporary text released")
+    return 0
+end

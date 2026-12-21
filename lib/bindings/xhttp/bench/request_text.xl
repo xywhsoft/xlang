@@ -1,0 +1,79 @@
+import xhttp
+
+extern "RequestTextHeap" struct Heap @header("request_text_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "requestTextHeap" @header("request_text_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "requestTextRun" @header("request_text_reference.h") @no_raise func reference(xhttp.HttpRequest request, c_int scenario, c_size count) as c_double
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int scenario, int count)
+    auto request = xhttp.HttpRequest.open("POST", "https://example.test/")
+    try
+        string input = "A\0B"
+        string noType = ""
+        c_double elapsed = 0
+        auto before = heap()
+        if native then
+            elapsed = reference(request, c_int(scenario), c_size(count))
+        else
+            auto start = now()
+            if scenario == 0 then
+                for i in range(count)
+                    assert request.setBody(input, "")
+                end
+            elseif scenario == 1 then
+                for i in range(count)
+                    assert request.setBody(input)
+                end
+            elseif scenario == 3 then
+                for i in range(count)
+                    assert request.setBody(input, noType)
+                end
+            else
+                for i in range(count)
+                    auto item = xhttp.HttpBody.fromText(input)
+                    assert request.setBody(item)
+                    item.close()
+                end
+            end
+            elapsed = now() - start
+        end
+        auto after = heap()
+        assert elapsed >= 0
+        auto saved = request.body()
+        if saved == null then throw RuntimeError "missing body" end
+        assert (saved.copyView() ?? b"") == b"A\x00B"
+        saved.close()
+        if scenario == 1 then
+            assert (request.header("Content-Type") ?? b"") == b"text/plain; charset=utf-8"
+        else
+            assert request.header("Content-Type") == null
+        end
+        println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    finally
+        request.close()
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count >= 1 and count <= 100000
+    int scenario = 0
+    if args[3] == "typed" then
+        scenario = 1
+    elseif args[3] == "handle" then
+        scenario = 2
+    elseif args[3] == "reuse" then
+        scenario = 3
+    else
+        assert args[3] == "direct"
+    end
+    measure(args[1] == "c", scenario, 1)
+    measure(args[1] == "c", scenario, count)
+    return 0
+end

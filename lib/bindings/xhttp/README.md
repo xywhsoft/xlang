@@ -46,6 +46,8 @@
 
 [生成重复正文](examples/body_repeat.xl) 用 `repeatBodyBytes` 保存一份输入字节，按需生成多个片段。读取器的进度互相独立。读取器关闭后仍可使用已取得的片段，读取下一段前调用 `release()`。重复次数或输入长度为零会得到空正文。总长度溢出或等于未知长度哨兵时抛出异常。
 
+[写入请求文本](examples/request_text.xl) 直接调用 `request.setBody(text)`，默认类型为 `text/plain; charset=utf-8`。传入第二个参数可指定类型，传空字符串保留原有的类型字段。返回 `false` 或遇到内存错误时，原正文与类型均不变。传入空文本会设置长度为零的正文，调用无参数的 `setBody()` 才会清除正文。需要发送任意字节时用 `setBytes`。在循环里使用相同的自定义类型或空字符串时，可将它保存到循环外的字符串变量中，避免每轮创建临时字符串。
+
 [发送文本前的准备](examples/text_body.xl) 演示怎样把正文交给请求。单段文本直接用 `HttpBody.fromText(text)`。旧包曾用 `body = body.appendText(...)` 拼接正文。迁移后先打开 `HttpBodyBuilder`，用 `appendText` 追加或用 `prependText` 在头部插入，检查返回值，再用 `takeBody()` 取得正文。构建器按字节计数，保留 UTF-8 和内嵌零字节。插入开头需要移动已有字节，已知顺序时优先逐段追加。
 
 传入的文本只在调用期间借用。方法会复制有效字节，调用结束后可释放原字符串。请求通过 `setBody` 持有正文，内容类型使用 `setHeader` 单独指定。替换正文或关闭请求不影响之前通过 `body()` 取得并独立持有的正文，用完仍须分别关闭。

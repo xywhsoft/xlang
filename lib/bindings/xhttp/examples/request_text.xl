@@ -1,0 +1,23 @@
+import xhttp
+
+// Build a request locally. The text length includes the embedded zero byte.
+func main(...) as int
+    auto request = xhttp.HttpRequest.open("POST", "https://example.test/notes")
+    try
+        assert request.setBody("tea\0cup")
+        assert (request.header("Content-Type") ?? b"") == b"text/plain; charset=utf-8"
+        auto first = request.body()
+        if first == null then throw RuntimeError "expected a text body" end
+        try
+            assert request.setBody("{\"id\":42}", "application/json")
+            assert (request.header("Content-Type") ?? b"") == b"application/json"
+            assert (first.copyView() ?? b"") == b"tea\x00cup"
+            println("retained bytes", first.length)
+        finally
+            first.close()
+        end
+    finally
+        request.close()
+    end
+    return 0
+end

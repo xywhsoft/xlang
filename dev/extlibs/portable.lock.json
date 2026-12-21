@@ -560,7 +560,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "e5dc3e2a1e22475c6e59898d3efa711828c00023209a579f8febef370e67bcaa",
+      "sha256": "34728e38ba2013c809d8c7eb8ba70bb974f6dac8bb4e26dcc09d3bb4090a4b2b",
       "version": "1.0.0"
     },
     "xhttp-client": {
