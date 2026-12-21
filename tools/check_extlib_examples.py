@@ -92,6 +92,7 @@ OFFLINE = {
     },
     'leveldb': {
         'background': 'leveldb background ok',
+        'receiving_log': 'Logged B17 receipt for 24 units',
         'stock_review': 'A17 stock 24, update blocked',
         'basic': 'leveldb persistence ok',
         'batch_budget': 'leveldb batch budget ok',
@@ -121,6 +122,7 @@ OFFLINE = {
         'warehouse_uri': 'warehouse stock-check 1500',
         'bson': 'MongoDB BSON example ok',
         'handoff_delay': 'B-17 late by 2375 ms',
+        'packing_slip': 'Pack A17 x 24',
         'shelf_preview': 'B17 shelf preview fits 8 bytes',
         'bson_batches': '5 records in 3 batches',
         'scan_labels': '15 pieces, 1 scan rejected',
