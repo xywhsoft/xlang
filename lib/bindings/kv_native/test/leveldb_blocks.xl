@@ -1,0 +1,49 @@
+import leveldb
+
+func main(...)
+    string work = env.get("XLANG_KV_PATH") ?? ""
+    auto disk = leveldb.Environment()
+    if work == "" or disk.fileExists(work) or not disk.createDir(work).ok() then
+        throw ValueError "Set XLANG_KV_PATH to a fresh directory"
+    end
+    auto buffered = disk.bufferedReads()
+    disk.close()
+    auto baseCache = leveldb.Cache(1048576)
+    auto stats = baseCache.observe()
+    auto outer = stats.observe()
+    auto options = leveldb.OpenOptions()
+    options.setCreateIfMissing(true)
+    options.setEnvironment(buffered)
+    buffered.close()
+    options.setCache(outer)
+    auto db = leveldb.open(path.join(work, "fruit"), options)
+    options.setCache(baseCache)
+    options.close()
+    baseCache.close()
+    db.put(b"batch\0id", b"Q-123")
+    db.compact()
+    outer.prune()
+    auto cold = stats.activity()
+    auto skip = leveldb.ReadOptions(false, false)
+    assert (db.get(b"batch\0id", skip) ?? b"") == b"Q-123"
+    skip.close()
+    auto bypass = stats.activity()
+    assert bypass.misses > cold.misses and bypass.insertions == cold.insertions
+    assert (db.get(b"batch\0id") ?? b"") == b"Q-123"
+    auto first = stats.activity()
+    assert first.misses > bypass.misses and first.insertions > bypass.insertions
+    assert first.charge > 0 and first.ids > 0
+    assert (db.get(b"batch\0id") ?? b"") == b"Q-123"
+    auto second = outer.activity()
+    assert second.hits > first.hits and second.insertions == first.insertions
+    assert second.prunes == 1 and second.releases == second.hits + second.insertions
+    assert bypass.hits == cold.hits
+    outer.close()
+    db.close()
+    stats.prune()
+    auto finalStats = stats.activity()
+    assert finalStats.prunes == 2 and finalStats.charge == 0
+    assert first.charge > 0
+    stats.close()
+    println("leveldb cache reads and release counts ok")
+end

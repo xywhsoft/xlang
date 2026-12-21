@@ -99,8 +99,70 @@ static void compare_with_sdk(size_t capacity)
     assert(!probe.held && probe.calls == 257);
 }
 
+// Simulate both kinds of random reads without depending on mmap support.
+class BorrowedFile final : public leveldb::RandomAccessFile {
+    int *destroyed;
+public:
+    explicit BorrowedFile(int *count) : destroyed(count) {}
+    ~BorrowedFile() override { ++*destroyed; }
+
+    Status Read(uint64_t offset, size_t size, Slice *out, char *scratch) const override
+    {
+        if (offset == 0) *out = Slice("a\0b", 3);
+        else if (offset == 1) {
+            assert(size >= 2);
+            std::memcpy(scratch, "OK", 2);
+            *out = Slice(scratch, 2);
+        } else if (offset == 2) return Status::IOError("read failed");
+        else *out = Slice();
+        return Status::OK();
+    }
+};
+
+static void test_buffered_cache()
+{
+    int destroyed = 0;
+    {
+        BufferedRandomFile file(new BorrowedFile(&destroyed));
+        char scratch[4]{};
+        Slice view;
+        assert(file.Read(0, 4, &view, scratch).ok());
+        assert(view.data() == scratch && view == Slice("a\0b", 3));
+        assert(file.Read(1, 4, &view, scratch).ok());
+        assert(view.data() == scratch && view == Slice("OK"));
+        assert(file.Read(0, 1, &view, scratch).IsCorruption() && view.empty());
+        assert(file.Read(2, 4, &view, scratch).IsIOError() && view.empty());
+        assert(file.Read(3, 0, &view, nullptr).ok() && view.empty());
+    }
+    assert(destroyed == 1);
+
+    std::unique_ptr<leveldb::Cache> raw(leveldb::NewLRUCache(65536));
+    ObservedBlockCache calls(raw.get());
+    int removed = 0;
+    auto cleanup = [](const Slice &, void *value) { ++*static_cast<int *>(value); };
+    Slice key("B\0", 2);
+    assert(calls.NewId() != raw->NewId());
+    assert(!calls.Lookup(key));
+    auto *pin = calls.Insert(key, &removed, 17, cleanup);
+    auto *other = calls.Lookup(key);
+    assert(other && calls.Value(other) == &removed);
+    calls.Erase(key);
+    calls.Prune();
+    assert(!calls.Lookup(key) && removed == 0);
+    calls.Release(other);
+    assert(removed == 0);
+    calls.Release(pin);
+    assert(removed == 1);
+    XlLevelBlockCacheActivity counts{};
+    calls.snapshot(counts);
+    assert(counts.hits == 1 && counts.misses == 2 && counts.insertions == 1);
+    assert(counts.prunes == 1 && counts.erases == 1 && counts.releases == 2);
+    assert(counts.charge == 0 && counts.ids == 1);
+}
+
 int main()
 {
+    test_buffered_cache();
     assert(!xl_leveldb_lru_create(SIZE_MAX));
     for (size_t capacity : {0, 1, 128, 65536}) compare_with_sdk(capacity);
     std::puts("leveldb native LRU differential and deleter ownership ok");

@@ -1272,6 +1272,10 @@ def main():
             cases.update({'examples/inventory_audit.xl': 'Bin A7 held 48 units, edit refused',
                           'test/leveldb_read_only.xl': 'leveldb read-only environment ok',
                           'test/leveldb_read_only_files.xl': 'leveldb read-only handles ok'})
+        if 'test/leveldb_blocks.xl' in tests:
+            cases.update({'examples/warehouse_cache.xl': 'Aisle 7 holds 48 units, second read hit cache',
+                          'test/leveldb_blocks.xl': 'leveldb cache reads and release counts ok',
+                          'test/leveldb_blocks_lifetime.xl': 'leveldb shared block cache lifetime ok'})
         if 'test/leveldb_observe.xl' in tests:
             cases.update({'examples/stock_handoff.xl': 'Stock 48, lock released',
                           'test/leveldb_observe.xl': 'leveldb nested environments ok',

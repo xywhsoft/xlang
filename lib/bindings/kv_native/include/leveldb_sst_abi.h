@@ -122,6 +122,17 @@ XL_LEVELDB_SST_API void xl_leveldb_batch_iterate(const leveldb_writebatch_t *bat
                                                    XlLevelStatusVisitor visitor, void *context, void **error, int *callback_result);
 XL_LEVELDB_SST_API void *xl_leveldb_iterator_status(const leveldb_iterator_t *iterator);
 
+struct XlLevelCppCache;
+typedef struct XlLevelBlockCacheActivity {
+    uint64_t hits, misses, insertions, releases, erases, prunes, ids;
+    size_t charge;
+} XlLevelBlockCacheActivity;
+
+XL_LEVELDB_SST_API void *xl_leveldb_block_cache_install(void *view, const struct XlLevelCppCache *provider);
+XL_LEVELDB_SST_API void *xl_leveldb_block_cache_observe(void *view);
+XL_LEVELDB_SST_API int xl_leveldb_block_cache_activity(void *view, XlLevelBlockCacheActivity *result);
+XL_LEVELDB_SST_API void *xl_leveldb_block_cache_prune(void *view);
+
 typedef struct XlLevelEnvActivity {
     uint64_t sequentialFiles;
     uint64_t randomAccessFiles;
@@ -147,6 +158,7 @@ typedef struct XlLevelEnvActivity {
 struct XlLevelCppEnvironment;
 XL_LEVELDB_SST_API void *xl_leveldb_env_install(void *wrapper, const struct XlLevelCppEnvironment *provider);
 XL_LEVELDB_SST_API const struct XlLevelCppEnvironment *xl_leveldb_env_read_only(void);
+XL_LEVELDB_SST_API const struct XlLevelCppEnvironment *xl_leveldb_env_buffered_reads(void);
 XL_LEVELDB_SST_API void *xl_leveldb_env_observe(void *wrapper);
 XL_LEVELDB_SST_API int xl_leveldb_env_activity(void *wrapper, XlLevelEnvActivity *result);
 XL_LEVELDB_SST_API void *xl_leveldb_env_memory(void *environment);

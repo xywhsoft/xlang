@@ -5,6 +5,13 @@
 
 typedef struct XlLevelDependency XlLevelDependency;
 
+typedef struct XlLevelCacheView {
+    leveldb_cache_t *holder;
+    struct XlLevelCacheView *parent;
+    void *tracker;
+    int installed;
+} XlLevelCacheView;
+
 /* A wrapper retains its delegate in the C owner. The C++ adapter installs
  * its own Env on the fresh holder and borrows it for counter snapshots. */
 typedef struct {

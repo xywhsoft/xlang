@@ -73,9 +73,82 @@ class _LevelResource
     end
 end
 
+export extern "const XlLevelCppCache*" class CppCacheProvider @header("leveldb_dependencies_abi.h") @lifetime("caller")
+    native point handle
+end
+
+export extern "XlLevelBlockCacheActivity" struct BlockCacheActivity @header("leveldb_sst_abi.h")
+    uint64 hits
+    uint64 misses
+    uint64 insertions
+    uint64 releases
+    uint64 erases
+    uint64 prunes
+    uint64 ids
+    c_size charge
+end
+
+extern "xl_leveldb_cache_wrapper" @header("leveldb_dependencies_abi.h") @no_raise func _cacheWrapper(point delegate) as point
+extern "xl_leveldb_cache_view" @header("leveldb_dependencies_abi.h") @no_raise func _cacheView(point handle) as point
+extern "xl_leveldb_block_cache_install" @header("leveldb_sst_abi.h") @no_raise func _blockInstall(point view, CppCacheProvider provider) as point
+extern "xl_leveldb_block_cache_observe" @header("leveldb_sst_abi.h") @no_raise func _blockObserve(point view) as point
+extern "xl_leveldb_block_cache_activity" @header("leveldb_sst_abi.h") @no_raise @c_outputs(-1,1) func _blockActivity(point view) as (c_int,BlockCacheActivity)
+extern "xl_leveldb_block_cache_prune" @header("leveldb_sst_abi.h") @no_raise func _blockPrune(point view) as point
+
+func _blockCacheWrapper(point delegate) as point
+    point handle = _cacheWrapper(delegate)
+    if handle == null then throw RuntimeError "Cannot allocate LevelDB cache wrapper" end
+    return handle
+end
+
+func _installedCache(point handle, point failure) as point
+    if failure != null then
+        _dependencyRelease(handle)
+        _cppThrow(failure)
+    end
+    return handle
+end
+
+func _observedCache(point delegate) as point
+    point handle = _blockCacheWrapper(delegate)
+    return _installedCache(handle, _blockObserve(_cacheView(handle)))
+end
+
+func _customCache(point delegate, CppCacheProvider provider) as point
+    point handle = _blockCacheWrapper(delegate)
+    return _installedCache(handle, _blockInstall(_cacheView(handle), provider))
+end
+
 export class Cache extends _LevelResource
     create(c_size capacity)
         base(_cacheCreate(capacity))
+    end
+
+    private create(point delegate)
+        base(_observedCache(delegate))
+    end
+
+    private create(point delegate, CppCacheProvider provider)
+        base(_customCache(delegate, provider))
+    end
+
+    func observe() as Cache
+        return Cache(self.nativeHandle())
+    end
+
+    func withProvider(CppCacheProvider provider) as Cache
+        return Cache(self.nativeHandle(), provider)
+    end
+
+    func activity() as BlockCacheActivity
+        auto found, counts = _blockActivity(_cacheView(self.nativeHandle()))
+        if found == 0 then throw ValueError "Expected an observed LevelDB block cache" end
+        return counts
+    end
+
+    func prune()
+        point failure = _blockPrune(_cacheView(self.nativeHandle()))
+        if failure != null then _cppThrow(failure) end
     end
 end
 
@@ -129,6 +202,7 @@ extern "xl_leveldb_environment_wrapper" @header("leveldb_dependencies_abi.h") @n
 extern "xl_leveldb_environment_view" @header("leveldb_dependencies_abi.h") @no_raise func _envView(point handle) as point
 extern "xl_leveldb_environment_target" @header("leveldb_dependencies_abi.h") @no_raise func _envTarget(point handle) as point
 extern "xl_leveldb_env_install" @header("leveldb_sst_abi.h") @no_raise func _envInstall(point view, CppEnvironmentProvider provider) as point
+extern "xl_leveldb_env_buffered_reads" @header("leveldb_sst_abi.h") @no_raise func _envBufferedReads() as CppEnvironmentProvider
 extern "xl_leveldb_env_read_only" @header("leveldb_sst_abi.h") @no_raise func _envReadOnly() as CppEnvironmentProvider
 extern "xl_leveldb_env_observe" @header("leveldb_sst_abi.h") @no_raise func _envObserve(point view) as point
 extern "xl_leveldb_env_activity" @header("leveldb_sst_abi.h") @no_raise @c_outputs(-1,1) func _envActivity(point view) as (c_int,EnvironmentActivity)
@@ -177,6 +251,10 @@ export class Environment extends _LevelResource
 
     func withProvider(CppEnvironmentProvider provider) as Environment
         return Environment(self.nativeHandle(), provider)
+    end
+
+    func bufferedReads() as Environment
+        return self.withProvider(_envBufferedReads())
     end
 
     func readOnly() as Environment

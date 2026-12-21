@@ -57,6 +57,9 @@ struct leveldb_writeoptions_t {
 struct leveldb_options_t {
     leveldb::Options rep;
 };
+struct leveldb_cache_t {
+    leveldb::Cache *rep;
+};
 struct leveldb_env_t {
     leveldb::Env *rep;
     bool is_default;
@@ -887,6 +890,60 @@ public:
         return denied();
     }
 };
+
+// LevelDB 1.23 deliberately skips its block cache for uncompressed
+// memory-mapped regions. An opt-in wrapper may instead return the caller's
+// scratch buffer. Never expose a pointer owned by the wrapped file.
+class BufferedRandomFile final : public leveldb::RandomAccessFile {
+    std::unique_ptr<leveldb::RandomAccessFile> target;
+public:
+    explicit BufferedRandomFile(leveldb::RandomAccessFile *file) : target(file) {}
+
+    Status Read(uint64_t offset, size_t count, Slice *out, char *scratch) const override
+    {
+        *out = Slice();
+        Slice data;
+        Status status = target->Read(offset, count, &data, scratch);
+        if (!status.ok()) return status;
+        if (data.size() > count || (data.size() && (!data.data() || !scratch)))
+            return Status::Corruption("Invalid random access result");
+        if (!data.empty() && data.data() != scratch)
+            std::memmove(scratch, data.data(), data.size());
+        if (scratch) *out = Slice(scratch, data.size());
+        return Status::OK();
+    }
+};
+
+class BufferedReadEnv final : public leveldb::EnvWrapper {
+public:
+    explicit BufferedReadEnv(leveldb::Env *env) : EnvWrapper(env) {}
+
+    Status NewRandomAccessFile(const std::string &path, leveldb::RandomAccessFile **out) override
+    {
+        *out = nullptr;
+        leveldb::RandomAccessFile *file = nullptr;
+        Status status = target()->NewRandomAccessFile(path, &file);
+        std::unique_ptr<leveldb::RandomAccessFile> owner(file);
+        if (!status.ok()) return status;
+        if (!file) return Status::IOError("Missing random access file");
+        auto *copy = new (std::nothrow) BufferedRandomFile(file);
+        if (!copy) return Status::IOError("Cannot allocate buffered read wrapper");
+        owner.release();
+        *out = copy;
+        return Status::OK();
+    }
+};
+
+static leveldb::Env *buffered_reads(void *, leveldb::Env *delegate)
+{
+    return new BufferedReadEnv(delegate);
+}
+
+const XlLevelCppEnvironment *xl_leveldb_env_buffered_reads(void)
+{
+    static const XlLevelCppEnvironment factory{nullptr, buffered_reads};
+    return &factory;
+}
 
 static leveldb::Env *read_only_environment(void *, leveldb::Env *delegate)
 {

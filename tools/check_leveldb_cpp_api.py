@@ -11,7 +11,7 @@ from pathlib import Path
 # routes and abstract interfaces visible instead of treating a virtual call as
 # support for arbitrary user implementations.
 ROUTES = {
-    'Cache': 'LruCache, CacheEntry and CacheDeleter for owned bytes. Custom Cache implementations remain open.',
+    'Cache': 'LruCache, CacheEntry and CacheDeleter for owned bytes. Cache.observe() and Cache.withProvider() wrap the engine block cache via leveldb::Cache. The factory returns a fresh owned C++ implementation and borrows its delegate.',
     'Comparator': 'Comparator supports bytewise, C callbacks and CppComparatorProvider. C++ implementations supply both key shortening methods.',
     'DB': 'Database, Snapshot and OpenOptions. getStatus, putStatus, removeStatus and writeStatus preserve typed DB results. Open, repair and destroy expose typed statuses. Custom subclasses remain open.',
     'Range': 'Range, Range.fromSlices, Database.approximateRanges and Database.approximateSizes.',

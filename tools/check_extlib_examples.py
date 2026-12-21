@@ -101,6 +101,7 @@ OFFLINE = {
         'snapshot': 'leveldb snapshot ok',
         'start_catalog': 'Catalog initialized once, revision 1',
         'index_route': 'Separator aisle/B left 2 right 3',
+        'warehouse_cache': 'Aisle 7 holds 48 units, second read hit cache',
         'inventory_audit': 'Bin A7 held 48 units, edit refused',
         'stock_handoff': 'Stock 48, lock released',
         'price_table': 'Milk 190, tea 240 cents',

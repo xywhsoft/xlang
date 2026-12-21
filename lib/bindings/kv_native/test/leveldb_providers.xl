@@ -26,6 +26,46 @@ extern "xl_leveldb_fixture_missing_cpp_filter" @header("leveldb_providers.h") @n
 extern "xl_leveldb_fixture_environment" @header("leveldb_providers.h") @no_raise func stockEnvironment(c_int mode) as leveldb.CppEnvironmentProvider
 extern "xl_leveldb_fixture_environment_stat" @header("leveldb_providers.h") @no_raise func stockStat(c_int index) as c_int
 
+extern "xl_leveldb_fixture_cache" @header("leveldb_providers.h") @no_raise func stockCache(c_int mode) as leveldb.CppCacheProvider
+extern "xl_leveldb_fixture_cache_stat" @header("leveldb_providers.h") @no_raise func cacheStat(c_int index) as c_int
+
+func customCache()
+    auto root = leveldb.Cache(1048576)
+    for mode in range(5)
+        bool rejected = false
+        try
+            auto invalid = root.withProvider(stockCache(c_int(mode + 1)))
+        catch RuntimeError err
+            rejected = true
+        end
+        assert rejected
+        root.prune()
+    end
+    assert cacheStat(0) == 0 and cacheStat(4) == 0
+    auto custom = root.withProvider(stockCache(0))
+    auto observed = custom.observe()
+    root.close()
+    custom.close()
+    auto memory = leveldb.Environment(memory=true)
+    auto options = leveldb.OpenOptions()
+    options.setCreateIfMissing(true)
+    options.setEnvironment(memory)
+    options.setCache(observed)
+    auto db = leveldb.open("/cache-check", options)
+    memory.close()
+    options.close()
+    observed.close()
+    assert cacheStat(0) == 1 and cacheStat(4) == 0
+    db.put(b"stock", b"34")
+    db.compact()
+    for i in range(3)
+        assert (db.get(b"stock") ?? b"") == b"34"
+    end
+    assert cacheStat(1) > 0 and cacheStat(2) > 0
+    db.close()
+    assert cacheStat(3) == 1 and cacheStat(4) == 1
+end
+
 func customEnvironment(string path)
     auto root = leveldb.Environment(memory=true)
     assert root.createDir("/lease").ok()
@@ -333,6 +373,7 @@ func main(...) as int
     assert stats.log_calls > 0 and stats.worker_calls > 0
     assert stats.comparators_destroyed == 1 and stats.filters_destroyed == 1 and stats.loggers_destroyed == 1
     reverseTable(path + "-ordered.ldb")
+    customCache()
     customEnvironment(path + "-env")
     customOwners()
     cppPolicies(path + "-cpp")

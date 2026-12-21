@@ -11,6 +11,7 @@ struct XlLevelDependency {
     atomic_size_t references;
     int cpp_policy;
     XlLevelEnvWrapper wrapper;
+    XlLevelCacheView cache;
 };
 
 static XlLevelDependency *create_dependency(void (*destroy)(void *))
@@ -111,7 +112,28 @@ static void destroy_cache(void *cache)
 void *xl_leveldb_cache_create(size_t capacity)
 {
     XlLevelDependency *cache = create_dependency(destroy_cache);
-    return cache ? own_dependency(cache, leveldb_cache_create_lru(capacity)) : NULL;
+    if (!cache) return NULL;
+    cache = own_dependency(cache, leveldb_cache_create_lru(capacity));
+    if (cache) cache->cache.holder = cache->native;
+    return cache;
+}
+
+void *xl_leveldb_cache_view(void *handle)
+{
+    XlLevelDependency *cache = handle;
+    return cache && cache->destroy == destroy_cache ? &cache->cache : NULL;
+}
+
+void *xl_leveldb_cache_wrapper(void *target)
+{
+    XlLevelCacheView *parent = xl_leveldb_cache_view(target);
+    if (!parent) return NULL;
+    XlLevelDependency *result = xl_leveldb_cache_create(0);
+    if (!result) return NULL;
+    /* Use the existing iterative release chain for nested caches too. */
+    result->wrapper.target = xl_leveldb_dependency_retain(target);
+    result->cache.parent = parent;
+    return result;
 }
 
 static void destroy_environment(void *environment)

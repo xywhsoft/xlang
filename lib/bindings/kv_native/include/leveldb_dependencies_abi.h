@@ -27,7 +27,7 @@ typedef struct XlLevelFilterCallbacks {
 /* Supply the precise base subobject, including any adjustment required by
  * multiple inheritance. Ownership of state transfers only on success. */
 #ifdef __cplusplus
-namespace leveldb { class Comparator; class FilterPolicy; class Env; }
+namespace leveldb { class Cache; class Comparator; class FilterPolicy; class Env; }
 #endif
 
 typedef struct XlLevelCppComparator {
@@ -61,6 +61,17 @@ typedef struct XlLevelCppEnvironment {
 #endif
 } XlLevelCppEnvironment;
 
+/* create borrows the delegate. Return a new owned Cache or NULL.
+ * The matched LevelDB runtime deletes it before releasing the delegate. */
+typedef struct XlLevelCppCache {
+    void *state;
+#ifdef __cplusplus
+    leveldb::Cache *(*create)(void *state, leveldb::Cache *delegate);
+#else
+    void *(*create)(void *state, void *delegate);
+#endif
+} XlLevelCppCache;
+
 typedef struct XlLevelLoggerProvider {
     leveldb_logger_t *logger;
     void *state;
@@ -76,6 +87,8 @@ XL_LEVELDB_API void xl_leveldb_options_owner_destroy(void *options);
 XL_LEVELDB_API leveldb_options_t *xl_leveldb_options_owner_native(void *options);
 XL_LEVELDB_API void *xl_leveldb_open_with_dependencies(const char *path, void *options, int sync);
 XL_LEVELDB_API void *xl_leveldb_cache_create(size_t capacity);
+XL_LEVELDB_API void *xl_leveldb_cache_wrapper(void *target);
+XL_LEVELDB_API void *xl_leveldb_cache_view(void *handle);
 XL_LEVELDB_API void *xl_leveldb_environment_wrapper(void *target);
 XL_LEVELDB_API void *xl_leveldb_environment_lease(void *environment);
 XL_LEVELDB_API void *xl_leveldb_environment_view(void *environment);

@@ -1,5 +1,6 @@
 #include "leveldb_providers.h"
 
+#include <leveldb/cache.h>
 #include <leveldb/comparator.h>
 #include <leveldb/filter_policy.h>
 #include <leveldb/slice.h>
@@ -45,6 +46,65 @@ struct ProviderOwner {
     virtual ~ProviderOwner() = default;
     int tag = 17;
 };
+
+static std::atomic<int> cache_stats[5]{};
+
+// Put the Cache interface after a separate polymorphic base. The virtual
+// destructor must receive the adjusted pointer and a live delegate.
+class StockCache final : public ProviderOwner, public leveldb::Cache {
+    leveldb::Cache *delegate;
+public:
+    explicit StockCache(leveldb::Cache *cache) : delegate(cache) { ++cache_stats[0]; }
+    ~StockCache() override
+    {
+        if (delegate->NewId() && tag == 17) ++cache_stats[3];
+        ++cache_stats[4];
+    }
+    Handle *Insert(const leveldb::Slice &key, void *value, size_t charge,
+                   void (*deleter)(const leveldb::Slice &, void *)) override
+    {
+        ++cache_stats[1];
+        return delegate->Insert(key, value, charge, deleter);
+    }
+    Handle *Lookup(const leveldb::Slice &key) override
+    {
+        auto *result = delegate->Lookup(key);
+        if (result) ++cache_stats[2];
+        return result;
+    }
+    void *Value(Handle *pin) override { return delegate->Value(pin); }
+    void Release(Handle *pin) override { delegate->Release(pin); }
+    void Erase(const leveldb::Slice &key) override { delegate->Erase(key); }
+    uint64_t NewId() override { return delegate->NewId(); }
+    void Prune() override { delegate->Prune(); }
+    size_t TotalCharge() const override { return delegate->TotalCharge(); }
+};
+
+static leveldb::Cache *make_stock_cache(void *state, leveldb::Cache *delegate)
+{
+    switch (*static_cast<int *>(state)) {
+        case 1: return nullptr;
+        case 2: return delegate;
+        case 3: throw std::bad_alloc();
+        case 4: throw 42;
+        default: return new StockCache(delegate);
+    }
+}
+
+const XlLevelCppCache *xl_leveldb_fixture_cache(int mode)
+{
+    static int modes[] = {0, 1, 2, 3, 4};
+    static const XlLevelCppCache factories[] = {
+        {modes, make_stock_cache}, {modes + 1, make_stock_cache}, {modes + 2, make_stock_cache},
+        {modes + 3, make_stock_cache}, {modes + 4, make_stock_cache}, {nullptr, nullptr}
+    };
+    return &factories[mode < 0 || mode > 5 ? 5 : mode];
+}
+
+int xl_leveldb_fixture_cache_stat(int index)
+{
+    return index >= 0 && index < 5 ? cache_stats[index].load() : -1;
+}
 
 static std::atomic<int> env_stats[4]{};
 

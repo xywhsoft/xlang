@@ -13,6 +13,7 @@ from check_native_extlib import check_output, run, sha256
 
 
 SDK_HEADERS = {
+    'cache.h': 'a01b46d759c9bdb71f26fd70ed725ed627f00caac76b22a092c3327445dc7d32',
     'env.h': '7679523b84a83010e1810cd2185bf083a433afcf875274d67a5a832896296f8f',
     'slice.h': '941e054875d25ec001ad8442f01e46b0835dd16dfebe495ce87f7be27826bf84',
     'status.h': '9620ded7cf53e5cd4911c89c0012e7124ee6de789b3858e02b113cdaee787114',

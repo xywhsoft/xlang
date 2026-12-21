@@ -1,0 +1,54 @@
+import leveldb
+
+func main(...)
+    string work = env.get("XLANG_KV_PATH") ?? ""
+    auto disk = leveldb.Environment()
+    if work == "" or disk.fileExists(work) or not disk.createDir(work).ok() then
+        throw ValueError "Set XLANG_KV_PATH to a fresh directory"
+    end
+    auto buffered = disk.bufferedReads()
+    disk.close()
+    auto raw = leveldb.Cache(65536)
+    int caught = 0
+    try
+        raw.activity()
+    catch ValueError
+        caught += 1
+    end
+    auto shared = raw.observe()
+    auto options = leveldb.OpenOptions()
+    options.setCreateIfMissing(true)
+    options.setEnvironment(buffered)
+    buffered.close()
+    options.setCache(shared)
+    auto aa = leveldb.open(path.join(work, "warehouse-a"), options)
+    auto bb = leveldb.open(path.join(work, "warehouse-b"), options)
+    raw.close()
+    options.close()
+    aa.put(b"sku", b"12")
+    bb.put(b"sku", b"51")
+    aa.compact()
+    bb.compact()
+    for i in range(4)
+        assert (aa.get(b"sku") ?? b"") == b"12"
+        assert (bb.get(b"sku") ?? b"") == b"51"
+    end
+    assert shared.activity().ids >= 2 and shared.activity().hits >= 6
+    shared.close()
+    shared.close()
+    try
+        shared.prune()
+    catch RuntimeError
+        caught += 1
+    end
+    try
+        shared.observe()
+    catch RuntimeError
+        caught += 1
+    end
+    assert caught == 3
+    aa.close()
+    assert (bb.get(b"sku") ?? b"") == b"51"
+    bb.close()
+    println("leveldb shared block cache lifetime ok")
+end

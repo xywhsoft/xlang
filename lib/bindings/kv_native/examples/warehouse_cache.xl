@@ -1,0 +1,37 @@
+import leveldb
+
+// Compare two identical lookups after flushing the stock table to an SST.
+func main(...)
+    string work = env.get("XLANG_KV_PATH") ?? ""
+    auto disk = leveldb.Environment()
+    if work == "" or disk.fileExists(work) or not disk.createDir(work).ok() then
+        throw ValueError "Set XLANG_KV_PATH to a fresh directory"
+    end
+    auto buffered = disk.bufferedReads()
+    disk.close()
+    auto baseCache = leveldb.Cache(1048576)
+    auto cache = baseCache.observe()
+    baseCache.close()
+    auto options = leveldb.OpenOptions()
+    options.setCreateIfMissing(true)
+    options.setEnvironment(buffered)
+    buffered.close()
+    options.setCache(cache)
+    auto db = leveldb.open(path.join(work, "warehouse"), options)
+    options.close()
+    try
+        db.put(b"aisle/7", b"48")
+        db.compact()
+        cache.prune()
+        auto cold = cache.activity()
+        assert (db.get(b"aisle/7") ?? b"") == b"48"
+        auto loaded = cache.activity()
+        assert (db.get(b"aisle/7") ?? b"") == b"48"
+        auto warm = cache.activity()
+        assert loaded.misses > cold.misses and warm.hits > loaded.hits
+        println("Aisle 7 holds 48 units, second read hit cache")
+    finally
+        db.close()
+        cache.close()
+    end
+end

@@ -164,3 +164,121 @@ void xl_leveldb_lru_prune(void *cache)
 
 uint64_t xl_leveldb_lru_new_id(void *cache) { return (*static_cast<ByteCacheRef *>(cache))->cache->NewId(); }
 size_t xl_leveldb_lru_charge(void *cache) { return (*static_cast<ByteCacheRef *>(cache))->cache->TotalCharge(); }
+
+// Forward the engine's opaque handles unchanged. Cache callbacks may run on
+// arbitrary LevelDB threads, so this layer never calls the language runtime.
+namespace {
+class ObservedBlockCache final : public leveldb::Cache {
+    leveldb::Cache *target;
+    std::atomic<uint64_t> hits{0}, misses{0}, insertions{0}, releases{0}, erases{0}, prunes{0}, ids{0};
+
+public:
+    explicit ObservedBlockCache(leveldb::Cache *delegate) : target(delegate) {}
+
+    Handle *Lookup(const Slice &key) override
+    {
+        auto *pin = target->Lookup(key);
+        (pin ? hits : misses).fetch_add(1, std::memory_order_relaxed);
+        return pin;
+    }
+
+    Handle *Insert(const Slice &key, void *value, size_t charge,
+                   void (*deleter)(const Slice &, void *)) override
+    {
+        auto *pin = target->Insert(key, value, charge, deleter);
+        insertions.fetch_add(1, std::memory_order_relaxed);
+        return pin;
+    }
+
+    void Release(Handle *pin) override
+    {
+        target->Release(pin);
+        releases.fetch_add(1, std::memory_order_relaxed);
+    }
+
+    void *Value(Handle *pin) override { return target->Value(pin); }
+
+    void Erase(const Slice &key) override
+    {
+        target->Erase(key);
+        erases.fetch_add(1, std::memory_order_relaxed);
+    }
+
+    uint64_t NewId() override
+    {
+        ids.fetch_add(1, std::memory_order_relaxed);
+        return target->NewId();
+    }
+
+    void Prune() override
+    {
+        target->Prune();
+        prunes.fetch_add(1, std::memory_order_relaxed);
+    }
+
+    size_t TotalCharge() const override { return target->TotalCharge(); }
+
+    void snapshot(XlLevelBlockCacheActivity &out) const
+    {
+        out.hits = hits.load(std::memory_order_relaxed);
+        out.misses = misses.load(std::memory_order_relaxed);
+        out.insertions = insertions.load(std::memory_order_relaxed);
+        out.releases = releases.load(std::memory_order_relaxed);
+        out.erases = erases.load(std::memory_order_relaxed);
+        out.prunes = prunes.load(std::memory_order_relaxed);
+        out.ids = ids.load(std::memory_order_relaxed);
+        out.charge = TotalCharge();
+    }
+};
+
+static void *install_block_cache(void *opaque, const XlLevelCppCache *provider, bool observe)
+{
+    return capture([&] {
+        auto *view = static_cast<XlLevelCacheView *>(opaque);
+        if (!view || !view->parent || view->installed || !view->holder ||
+            (!observe && (!provider || !provider->create)))
+            return Status::InvalidArgument("Expected an unused LevelDB cache wrapper");
+        auto *delegate = view->parent->holder->rep;
+        leveldb::Cache *next = observe ? new ObservedBlockCache(delegate)
+                                        : provider->create(provider->state, delegate);
+        if (!next) return Status::InvalidArgument("Cache factory returned no cache");
+        for (auto *node = view; node; node = node->parent)
+            if (node->holder->rep == next)
+                return Status::InvalidArgument("Cache factory must return a new owned Cache");
+        // Only replace our fresh zero-capacity LRU once construction succeeded.
+        delete view->holder->rep;
+        view->holder->rep = next;
+        view->installed = 1;
+        if (observe) view->tracker = static_cast<ObservedBlockCache *>(next);
+        return Status::OK();
+    });
+}
+} // namespace
+
+void *xl_leveldb_block_cache_install(void *view, const XlLevelCppCache *provider)
+{
+    return install_block_cache(view, provider, false);
+}
+
+void *xl_leveldb_block_cache_observe(void *view)
+{
+    return install_block_cache(view, nullptr, true);
+}
+
+int xl_leveldb_block_cache_activity(void *opaque, XlLevelBlockCacheActivity *result)
+{
+    auto *view = static_cast<XlLevelCacheView *>(opaque);
+    if (!view || !view->tracker || !result) return 0;
+    static_cast<ObservedBlockCache *>(view->tracker)->snapshot(*result);
+    return 1;
+}
+
+void *xl_leveldb_block_cache_prune(void *opaque)
+{
+    return capture([&] {
+        auto *view = static_cast<XlLevelCacheView *>(opaque);
+        if (!view || !view->holder) return Status::InvalidArgument("Missing LevelDB block cache");
+        view->holder->rep->Prune();
+        return Status::OK();
+    });
+}

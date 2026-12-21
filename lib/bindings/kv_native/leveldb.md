@@ -229,6 +229,38 @@ Set XLANG_KV_SHOW_ESTIMATE=1 to print the optional disk estimate.
 - `Status()` creates an OK snapshot. Use `makeStatus` for native formatting
   and `copy()` to keep a separate copy of the category and byte message.
 
+## 观察和定制数据库块缓存
+
+[货架查询](examples/warehouse_cache.xl)在本地临时目录中生成表文件。
+运行 `xl run examples/warehouse_cache.xl` 会先写入库存，再压实并清除未被占用的缓存块。
+程序依次核对冷读未命中和第二次查询命中。将 `XLANG_KV_PATH` 指向尚不存在的临时目录，范例会在其中新建 `warehouse` 数据库。
+
+- `Environment.bufferedReads()` 让随机文件将结果写入调用方的缓冲区。默认环境可以直接
+  返回内存映射区，LevelDB 1.23 对这种未压缩的数据块会跳过块缓存。这个可选包装器
+  使这类块也可缓存，代价是一次复制和额外的缓存内存。按需启用，默认环境不变。
+- 用 `Cache(capacity).observe()` 包装数据库块缓存，将返回对象交给 `OpenOptions.setCache`。
+  同一个缓存可以用于多个数据库。数据库和打开选项各自持有引用，
+  关闭原包装对象后已经打开的数据库仍可访问缓存。
+- 在观察层调用 `activity()` 取得独立快照。`hits` 和 `misses` 只统计经过本层的块查找，
+  `insertions` 统计插入，`releases` 统计归还的句柄。`erases`、`prunes` 和 `ids`
+  分别统计显式删除、整批清理和分配缓存 ID 的次数。`charge` 为底层缓存当前的计费总量。
+  各字段可并发读取，不能假设所有数值来自同一时刻。
+- `prune()` 清除可回收条目，仍被迭代器占用的块可以继续存活。
+  `ReadOptions(fillCache=false)` 允许使用已缓存的块，未命中时不会将新块加入缓存。
+  `LruCache` 继续存储应用自己的字节串，不与数据库块混用。
+
+### C++ 缓存工厂
+
+`Cache.withProvider(provider)` 接受 `CppCacheProvider`。按 `leveldb_dependencies_abi.h`
+实现 `XlLevelCppCache.create(state, delegate)`，用同版本、同 ABI 的运行库创建新的
+`leveldb::Cache` 实例。工厂只在创建期间借用 `state`，返回的对象可以在整个生命周期内借用
+`delegate`。不要自行删除下层缓存。工厂返回空、返回链中已有对象或抛出异常时，原缓存仍可使用。
+
+LevelDB 可以在后台线程调用虚函数。实现必须线程安全，虚方法不得抛出异常或直接调用
+xlang 回调。遵守原生 `Insert`、`Release` 和删除器契约。缓存 ID 应确保共享底层空间的
+各数据库不会读到彼此的数据。保留工厂所在模块直到最后一个使用者关闭，虚析构先于下层缓存释放。
+`test/leveldb_providers.cc` 展示了多重继承、真实块访问和析构顺序。
+
 ## General-purpose LRU cache
 
 Use `LruCache(capacity)` for application bytes. Keep using `Cache(capacity)`
