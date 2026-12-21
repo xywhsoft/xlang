@@ -1,0 +1,52 @@
+import leveldb
+
+// Engine diagnostics can contain paths in the platform encoding.
+func containsRecord(bytes log, bytes marker) as bool
+    auto cursor = leveldb.Slice(log)
+    auto prefix = leveldb.Slice(marker)
+    while cursor.size() >= prefix.size()
+        if cursor.startsWith(prefix) then return true end
+        cursor.removePrefix(1)
+    end
+    return false
+end
+
+// Keep one log for the receiving run and its database diagnostics.
+func main(...)
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    if root == "" then throw ValueError "Set XLANG_KV_PATH to a fresh directory" end
+    auto fs = leveldb.Environment()
+    try
+        if fs.fileExists(root) or not fs.createDir(root).ok() then
+            throw RuntimeError "Expected a new directory"
+        end
+    finally
+        fs.close()
+    end
+
+    string filename = path.join(root, "receiving.log")
+    auto log = leveldb.FileLogger(filename)
+    auto options = leveldb.OpenOptions()
+    try
+        options.setCreateIfMissing(true)
+        options.setErrorIfExists(true)
+        options.setLogger(log)
+        auto db = leveldb.open(path.join(root, "receipts"), options)
+        try
+            assert log.writeLine("B17 receiving started").ok()
+            db.put(b"receipt/B17", b"24")
+            db.compact()
+            assert (db.get(b"receipt/B17") ?? b"") == b"24"
+            assert log.writeLine("B17 received 24 units").ok()
+        finally
+            db.close()
+        end
+    finally
+        options.close()
+        log.close()
+    end
+    bytes text = file.readBytes(filename)
+    assert containsRecord(text, b"B17 receiving started")
+    assert containsRecord(text, b"B17 received 24 units")
+    println("Logged B17 receipt for 24 units")
+end

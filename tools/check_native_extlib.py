@@ -1363,6 +1363,9 @@ def main():
         if 'test/leveldb_background.xl' in tests:
             cases = {**cases, 'examples/background.xl': 'leveldb background ok',
                      'test/leveldb_background.xl': 'leveldb background boundaries ok'}
+        if 'test/leveldb_shared_log.xl' in tests:
+            cases.update({'examples/receiving_log.xl': 'Logged B17 receipt for 24 units',
+                          'test/leveldb_shared_log.xl': 'leveldb shared logger lifetime ok'})
         if 'test/leveldb_write_guard.xl' in tests:
             cases.update({'examples/stock_review.xl': 'A17 stock 24, update blocked',
                           'test/leveldb_write_guard.xl': 'leveldb database provider write guards ok'})

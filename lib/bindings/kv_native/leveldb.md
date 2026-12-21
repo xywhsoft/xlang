@@ -422,11 +422,19 @@ of a stored value. The example checks that the disk value is unchanged.
   are safe. Destruction attempts to unlock any remaining lock. Coordinate
   concurrent releases of the same object. Locking can create a file, and
   releasing the lock leaves that file in place.
-- `newLogger(path)` returns an owning `FileLogger`. `writeLine(message)`
-  passes literal text to `Logger::Logv`. The native method supplies its normal
-  formatting and has no I/O status. `close()` releases the logger. Coordinate
-  close with any concurrent writes. Database logger injection through
-  `OpenOptions.setLogger` continues to use the separate `LoggerProvider` API.
+- `newLogger(path)` returns a `FileLogger`. Both `FileLogger` and a `Logger`
+  created from a native `LoggerProvider` support `writeLine(message)` and
+  `OpenOptions.setLogger(logger)`. Messages go to `Logger::Logv` as literal text.
+  Embedded NUL is rejected. A successful status means the call returned normally.
+  The SDK does not report I/O errors from Logv or guarantee durable delivery.
+- The options, open databases and logger handle each retain their own reference.
+  A file logger retains its environment until the last reference is released.
+  Close each handle after use and coordinate close with concurrent writes.
+  Clearing the logger on the options affects future opens.
+- Run [receiving_log.xl](examples/receiving_log.xl) with a fresh path in
+  `XLANG_KV_PATH`. It creates a receipts database and writes the B17 receipt
+  and database diagnostics to `receiving.log` in that directory. Engine paths
+  may use the system encoding, so the example checks the record bytes directly.
 - `nowMicros()` reads the engine clock in microseconds.
   `sleepForMicroseconds(n)` delays the calling thread.
 

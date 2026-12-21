@@ -286,6 +286,15 @@ int xl_leveldb_logger(const XlLevelLoggerProvider *provider, void **result)
     return 1;
 }
 
+void *xl_leveldb_logger_adopt(void *opaque)
+{
+    const XlLevelLoggerProvider *provider = opaque;
+    void *resource = NULL;
+    if (provider && xl_leveldb_logger(provider, &resource) != 1 && provider->destroy)
+        provider->destroy(provider->state);
+    return resource;
+}
+
 static void replace_dependency(XlLevelDependency **slot, XlLevelDependency *next)
 {
     XlLevelDependency *previous = *slot;

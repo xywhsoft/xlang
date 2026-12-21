@@ -512,6 +512,17 @@ export class Comparator extends _LevelResource
     end
 end
 
+extern "xl_leveldb_env_file_logger" @header("leveldb_sst_abi.h") @no_raise @c_outputs(3,4) func _fileLogProvider(point environment, point lease, string path) as (point,point)
+extern "xl_leveldb_logger_adopt" @header("leveldb_dependencies_abi.h") @no_raise func _loggerAdopt(point provider) as point
+extern "xl_leveldb_logger_write" @header("leveldb_sst_abi.h") @no_raise func _loggerWrite(point handle, string message) as point
+
+func _newFileLogger(string path, Environment? environment) as point
+    _checkPath(path)
+    auto provider, error = _fileLogProvider(_environmentHandle(environment), _environmentLease(environment), path)
+    _cppThrow(error)
+    return _loggerAdopt(provider)
+end
+
 func _newLogger(LoggerProvider provider) as point
     auto status, logger = _loggerCreate(provider)
     if status < 0 then throw ValueError "Incomplete LevelDB logger provider" end
@@ -521,5 +532,17 @@ end
 export class Logger extends _LevelResource
     create(LoggerProvider provider)
         base(_newLogger(provider))
+    end
+
+    create(string path, Environment? environment=null)
+        base(_newFileLogger(path, environment))
+    end
+
+    func writeLine(string message) as Status
+        point logger = self.nativeHandle()
+        if string.indexOf(message, "\0", false, string.byteLen(message), 1) >= 0 then
+            throw ValueError "A LevelDB log message cannot contain NUL"
+        end
+        return _cppStatus(_loggerWrite(_dependencyNative(logger), message))
     end
 end

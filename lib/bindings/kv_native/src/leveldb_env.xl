@@ -11,9 +11,6 @@ extern "xl_leveldb_env_read_file_in" @header("leveldb_sst_abi.h") @no_raise @c_o
 extern "xl_leveldb_env_lock_in" @header("leveldb_sst_abi.h") @no_raise @c_outputs(2,3) func _envLock(point environment, string path) as (point,point)
 extern "xl_leveldb_env_unlock" @header("leveldb_sst_abi.h") @no_raise func _envUnlock(point lock) as point
 extern "xl_leveldb_env_lock_drop" @header("leveldb_sst_abi.h") @no_raise func _envLockDrop(point lock)
-extern "xl_leveldb_env_logger_in" @header("leveldb_sst_abi.h") @no_raise @c_outputs(2,3) func _envLogger(point environment, string path) as (point,point)
-extern "xl_leveldb_env_log_line" @header("leveldb_sst_abi.h") @no_raise func _envLogLine(point logger, string message) as point
-extern "xl_leveldb_env_logger_drop" @header("leveldb_sst_abi.h") @no_raise func _envLoggerDrop(point logger)
 extern "xl_leveldb_env_now_in" @header("leveldb_sst_abi.h") @no_raise func _envNow(point environment) as uint64
 extern "xl_leveldb_env_sleep_in" @header("leveldb_sst_abi.h") @no_raise func _envSleep(point environment, c_int microseconds)
 extern "xl_leveldb_env_test_directory_in" @header("leveldb_sst_abi.h") @no_raise @c_outputs(1,2,3) func _envTestDirectory(point environment) as (point,c_size,point)
@@ -101,42 +98,8 @@ export class FileLock
     end
 end
 
-export class FileLogger
-    private point handle = null
-    private _LevelResource? lease
-
+export class FileLogger extends Logger
     create(string path, Environment? environment=null)
-        _checkPath(path)
-        if environment != null then
-            self.lease = _LevelResource(_dependencyRetain(environment.nativeHandle()))
-        end
-        auto logger, error = _envLogger(_environmentHandle(environment), path)
-        _cppThrow(error)
-        try
-            self.handle = logger
-        catch error
-            _envLoggerDrop(logger)
-            throw
-        end
-    end
-
-    destroy()
-        self.close()
-    end
-
-    func close()
-        point logger = self.handle
-        self.handle = null
-        _envLoggerDrop(logger)
-        self.lease = null
-    end
-
-    func writeLine(string message) as Status
-        point logger = self.handle
-        if logger == null then throw RuntimeError "LevelDB file logger is closed" end
-        if string.indexOf(message, "\0", false, string.byteLen(message), 1) >= 0 then
-            throw ValueError "A LevelDB log message cannot contain NUL"
-        end
-        return _cppStatus(_envLogLine(logger, message))
+        base(path, environment)
     end
 end

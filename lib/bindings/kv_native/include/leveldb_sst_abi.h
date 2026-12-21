@@ -177,6 +177,8 @@ XL_LEVELDB_SST_API void xl_leveldb_env_children_in(void *environment, const char
 XL_LEVELDB_SST_API void *xl_leveldb_env_write_file_in(void *environment, const char *path, const char *data, size_t size);
 XL_LEVELDB_SST_API void xl_leveldb_env_read_file_in(void *environment, const char *path, void **data, size_t *size, void **error);
 XL_LEVELDB_SST_API void xl_leveldb_env_lock_in(void *environment, const char *path, void **result, void **error);
+XL_LEVELDB_SST_API void xl_leveldb_env_file_logger(void *environment, void *lease, const char *path, void **provider, void **error);
+XL_LEVELDB_SST_API void *xl_leveldb_logger_write(void *logger, const char *message);
 XL_LEVELDB_SST_API void xl_leveldb_env_logger_in(void *environment, const char *path, void **result, void **error);
 XL_LEVELDB_SST_API void xl_leveldb_env_test_directory_in(void *environment, void **data, size_t *size, void **error);
 XL_LEVELDB_SST_API void xl_leveldb_sst_sequential_in(void *environment, const char *path, void **result, void **error);

@@ -114,6 +114,9 @@ XL_LEVELDB_API int xl_leveldb_filter_policy(const XlLevelFilterCallbacks *callba
 XL_LEVELDB_API int xl_leveldb_cpp_comparator(const XlLevelCppComparator *provider, void **result);
 XL_LEVELDB_API int xl_leveldb_cpp_filter(const XlLevelCppFilter *provider, void **result);
 XL_LEVELDB_API void *xl_leveldb_cpp_policy(void *resource);
+/* Consumes the provider returned by xl_leveldb_env_file_logger, including
+ * on allocation failure. Caller-supplied providers use xl_leveldb_logger. */
+XL_LEVELDB_API void *xl_leveldb_logger_adopt(void *provider);
 XL_LEVELDB_API int xl_leveldb_logger(const XlLevelLoggerProvider *provider, void **result);
 XL_LEVELDB_API void *xl_leveldb_bytewise(void);
 XL_LEVELDB_API void *xl_leveldb_dependency_native(void *resource);

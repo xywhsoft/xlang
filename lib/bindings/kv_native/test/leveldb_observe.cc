@@ -5,8 +5,66 @@
 #include <cstdio>
 #include <thread>
 
+struct LoggerProbe : public leveldb::Logger {
+    int &pins, &closed;
+    bool fail = true;
+
+    LoggerProbe(int &p, int &c) : pins(p), closed(c) {}
+    ~LoggerProbe() override {
+        assert(pins == 1);
+        ++closed;
+    }
+    void Logv(const char *format, std::va_list args) override {
+        assert(!std::strcmp(format, "%s"));
+        assert(!std::strcmp(va_arg(args, const char *), "40% %s %n"));
+        if (fail) {
+            fail = false;
+            throw std::bad_alloc();
+        }
+    }
+};
+
+struct LogEnv : public leveldb::EnvWrapper {
+    int mode = 0, pins = 0, closed = 0;
+    LogEnv() : EnvWrapper(leveldb::Env::Default()) {}
+    Status NewLogger(const std::string &, leveldb::Logger **out) override {
+        assert(pins == 1);
+        if (mode == 0) return Status::OK();  // Broken success without a result.
+        *out = new LoggerProbe(pins, closed);
+        if (mode == 1) throw std::bad_alloc();
+        return Status::OK();
+    }
+};
+
+static void check_logger_ownership()
+{
+    LogEnv env;
+    leveldb_env_t handle{&env, false};
+    XlLevelEnvWrapper lease{};
+    lease.owner = &env.pins;
+    lease.retain = [](void *p) -> void * { ++*static_cast<int *>(p); return p; };
+    lease.release = [](void *p) { --*static_cast<int *>(p); };
+    void *provider = nullptr, *error = nullptr;
+    for (env.mode = 0; env.mode < 2; ++env.mode) {
+        xl_leveldb_env_file_logger(&handle, &lease, "a.log", &provider, &error);
+        assert(!provider && xl_leveldb_status_code(error) == (env.mode ? no_memory : io_error));
+        assert(env.pins == 0 && env.closed == env.mode);
+        xl_leveldb_status_dispose(error);
+    }
+    xl_leveldb_env_file_logger(&handle, &lease, "a.log", &provider, &error);
+    assert(provider && !error && env.pins == 1);
+    auto *log = static_cast<XlLevelLoggerProvider *>(provider);
+    error = xl_leveldb_logger_write(log->logger, "40% %s %n");
+    assert(xl_leveldb_status_code(error) == no_memory);
+    xl_leveldb_status_dispose(error);
+    assert(!xl_leveldb_logger_write(log->logger, "40% %s %n"));
+    log->destroy(log->state);
+    assert(!env.pins && env.closed == 2);
+}
+
 int main()
 {
+    check_logger_ownership();
     auto *holder = leveldb_create_default_env();
     auto *delegate = leveldb_create_default_env();
     assert(holder && delegate && !xl_leveldb_env_memory(delegate));

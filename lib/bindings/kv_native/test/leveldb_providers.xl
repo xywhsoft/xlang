@@ -290,6 +290,8 @@ func reverseTable(string storage)
     auto logger = leveldb.Logger(loggerProvider())
     deps.setComparator(comparator)
     deps.setFilterPolicy(policy)
+    assert logger.writeLine("provider invocation %s %n").ok()
+    assert providerStats().log_calls == before.log_calls + 1
     deps.setLogger(logger)
     comparator.close()
     policy.close()

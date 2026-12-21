@@ -67,6 +67,9 @@ struct leveldb_env_t {
     leveldb::Env *rep;
     bool is_default;
 };
+struct leveldb_logger_t {
+    leveldb::Logger *rep;
+};
 struct leveldb_iterator_t {
     Iterator *rep;
 };
@@ -74,6 +77,7 @@ struct leveldb_writebatch_t {
     WriteBatch rep;
 };
 }
+static_assert(sizeof(leveldb_logger_t) == sizeof(void *), "Unexpected LevelDB logger ABI");
 static_assert(sizeof(leveldb_t) == sizeof(void *), "Unexpected LevelDB database ABI");
 static_assert(sizeof(leveldb_readoptions_t) == sizeof(ReadOptions), "Unexpected LevelDB read options ABI");
 static_assert(sizeof(leveldb_writeoptions_t) == sizeof(WriteOptions), "Unexpected LevelDB write options ABI");
@@ -323,6 +327,16 @@ public:
         if (old) old->release(old->owner);
     }
     ~EnvironmentLease() { release(); }
+};
+
+// The C adapter shares the provider between the public handle, options
+// and open databases. Destroy the Logger before releasing its environment.
+struct FileLogProvider {
+    EnvironmentLease lease;
+    leveldb_logger_t handle{};
+    XlLevelLoggerProvider provider{};
+
+    ~FileLogProvider() { delete handle.rep; }
 };
 
 struct RandomFile {
@@ -1225,6 +1239,32 @@ void *xl_leveldb_env_unlock(void *lock)
 }
 
 void xl_leveldb_env_lock_drop(void *lock) { delete static_cast<Lock *>(lock); }
+
+void xl_leveldb_env_file_logger(void *environment, void *lease, const char *path, void **provider, void **error)
+{
+    *provider = nullptr;
+    *error = env_path(environment, path, [&](leveldb::Env *env, const char *local) {
+        std::unique_ptr<FileLogProvider> owner(new FileLogProvider);
+        owner->lease.hold(static_cast<XlLevelEnvWrapper *>(lease));
+        Status status = env->NewLogger(local, &owner->handle.rep);
+        if (!status.ok()) return status;
+        if (!owner->handle.rep) return Status::IOError("LevelDB environment returned no logger");
+        owner->provider = {&owner->handle, owner.get(), [](void *state) {
+            delete static_cast<FileLogProvider *>(state);
+        }};
+        *provider = &owner.release()->provider;
+        return Status::OK();
+    });
+}
+
+void *xl_leveldb_logger_write(void *logger, const char *message)
+{
+    auto *handle = static_cast<leveldb_logger_t *>(logger);
+    if (!handle || !handle->rep || !message) {
+        return capture([] { return Status::InvalidArgument("Invalid LevelDB logger or message"); });
+    }
+    return xl_leveldb_env_log_line(handle->rep, message);
+}
 
 void xl_leveldb_env_logger(const char *path, void **result, void **error)
 {

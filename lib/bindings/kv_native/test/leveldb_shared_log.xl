@@ -1,0 +1,64 @@
+import leveldb
+
+// Engine diagnostics can contain paths in the platform encoding.
+func containsRecord(bytes log, bytes marker) as bool
+    auto cursor = leveldb.Slice(log)
+    auto prefix = leveldb.Slice(marker)
+    while cursor.size() >= prefix.size()
+        if cursor.startsWith(prefix) then return true end
+        cursor.removePrefix(1)
+    end
+    return false
+end
+
+func main(...)
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    if root == "" then throw ValueError "Provide a fresh directory" end
+    auto fs = leveldb.Environment()
+    assert fs.createDir(root).ok()
+    string name = path.join(root, "shared.log")
+    string dbPath = path.join(root, "records")
+    auto observer = fs.observe()
+    auto log = observer.newLogger(name)
+    assert observer.activity().loggers == uint64(1)
+    assert log.writeLine("batch 90% %s %n").ok()
+    auto options = leveldb.OpenOptions()
+    options.setCreateIfMissing(true)
+    options.setErrorIfExists(true)
+    options.setLogger(log)
+    observer.close()
+    log.close()
+    log.close()
+    auto db = leveldb.open(dbPath, options)
+    try
+        options.setLogger()
+        options.close()
+        db.put(b"position", b"21")
+        db.compact()
+        assert (db.get(b"position") ?? b"") == b"21"
+    finally
+        db.close()
+    end
+    assert not fs.fileExists(path.join(dbPath, "LOG"))
+    bytes text = file.readBytes(name)
+    assert containsRecord(text, b"batch 90% %s %n")
+    assert containsRecord(text, b"Level-0 table")
+
+    int errors = 0
+    auto blocked = fs.readOnly()
+    try
+        blocked.newLogger(path.join(root, "blocked.log"))
+    catch RuntimeError
+        errors += 1
+    end
+    blocked.close()
+    assert not fs.fileExists(path.join(root, "blocked.log"))
+    try
+        log.writeLine("late")
+    catch RuntimeError
+        errors += 1
+    end
+    assert errors == 2
+    fs.close()
+    println("leveldb shared logger lifetime ok")
+end
