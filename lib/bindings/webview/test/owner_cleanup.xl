@@ -1,0 +1,29 @@
+import webview
+import concurrent
+
+class Handoff
+    webview.Window? view
+
+    create()
+        self.view = webview.Window()
+    end
+end
+
+func main(...)
+    assert webview.collectWindows() == 0
+    auto holder = Handoff()
+    auto worker = thread(func() as int
+        holder.view = null
+        if webview.collectWindows() != 0 then return 1 end
+        return 0
+    end)
+    assert worker.wait() and worker.exitCode() == 0
+    // No event loop ran. The GUI thread can still destroy the native window.
+    assert webview.collectWindows() == 1
+    assert webview.collectWindows() == 0
+    auto replacement = webview.Window()
+    assert replacement.titleStatus("New shipment") == webview.WEBVIEW_ERROR_OK
+    replacement.close()
+    assert webview.collectWindows() == 0
+    print("WebView owner cleanup ok")
+end

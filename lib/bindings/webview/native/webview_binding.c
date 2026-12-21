@@ -210,12 +210,15 @@ XL_EXPORT int xl_webview_destroy(void *w)
     release_slots(retired);
     return status;
 }
+XL_EXPORT int xl_webview_collect(void);
+
 XL_EXPORT int xl_webview_run(void *w)
 {
     if (active_loop || invocations) return WEBVIEW_ERROR_INVALID_STATE;
     active_loop = w;
     int status = webview_run(w);
     active_loop = NULL;
+    xl_webview_collect();
     return status;
 }
 XL_EXPORT void *xl_webview_window(void *w) { return webview_get_window(w); }
@@ -520,31 +523,31 @@ struct webview_session {
     webview_t window;
     size_t users;
     bool native_closed;
-#ifdef _WIN32
-    DWORD owner;
-#else
-    pthread_t owner;
-#endif
+    uintptr_t owner;
+    struct webview_session *next;
 };
+
+// OS thread IDs can be reused after the original GUI thread exits.
+static _Thread_local uintptr_t gui_owner;
+static _Thread_local bool collecting;
+static uintptr_t next_owner = 1;
+static struct webview_session *deferred;
 
 static bool session_owner(const struct webview_session *s)
 {
-#ifdef _WIN32
-    return s->owner == GetCurrentThreadId();
-#else
-    return pthread_equal(s->owner, pthread_self()) != 0;
-#endif
+    return gui_owner && gui_owner == s->owner;
 }
 
 static struct webview_session *session_allocate(void)
 {
+    if (!gui_owner) {
+        lock_slots();
+        if (next_owner) gui_owner = next_owner++;
+        unlock_slots();
+        if (!gui_owner) return NULL;
+    }
     struct webview_session *s = calloc(1, sizeof(*s));
-    if (!s) return NULL;
-#ifdef _WIN32
-    s->owner = GetCurrentThreadId();
-#else
-    s->owner = pthread_self();
-#endif
+    if (s) s->owner = gui_owner;
     return s;
 }
 
@@ -650,20 +653,77 @@ XL_EXPORT int xl_webview_session_close(void *opaque, int repeated_ok)
     return status;
 }
 
-static void session_finalize(webview_t window, void *opaque)
+static void defer_session(struct webview_session *s)
+{
+    lock_slots();
+    s->next = deferred;
+    deferred = s;
+    unlock_slots();
+}
+
+// Take one snapshot. Backend destruction may run queued callbacks or drop
+// more windows. Failed destroys remain owned and can be retried later.
+XL_EXPORT int xl_webview_collect(void)
+{
+    if (!gui_owner || collecting || invocations) return 0;
+    collecting = true;
+    struct webview_session *ready = NULL;
+    lock_slots();
+    for (struct webview_session **link = &deferred; *link;) {
+        struct webview_session *s = *link;
+        if (!session_owner(s) || s->users || s->window == active_loop) {
+            link = &s->next;
+            continue;
+        }
+        *link = s->next;
+        s->next = ready;
+        ready = s;
+    }
+    unlock_slots();
+
+    int count = 0;
+    while (ready) {
+        struct webview_session *s = ready;
+        ready = s->next;
+        if (xl_webview_session_close(s, 1) == WEBVIEW_ERROR_OK) {
+            free(s);
+            ++count;
+        } else {
+            defer_session(s);
+        }
+    }
+    collecting = false;
+    return count;
+}
+
+// A queued wake-up never borrows the session. It can arrive after the
+// owner thread has already reclaimed the window and reused its address.
+static void session_wakeup(webview_t window, void *opaque)
 {
     (void)window;
-    xl_webview_session_close(opaque, 1);
-    free(opaque);
+    (void)opaque;
+    xl_webview_collect();
 }
 
 XL_EXPORT void xl_webview_session_drop(void *opaque)
 {
     struct webview_session *s = opaque;
     if (!s) return;
-    // Last xlang reference. Explicit GUI-thread close before handing the
-    // last reference to a worker also covers an already stopped GUI loop.
-    if (!s->window) free(s);
-    else if (session_owner(s) && !in_callback(s->window)) session_finalize(s->window, s);
-    else if (webview_dispatch(s->window, session_finalize, s) != WEBVIEW_ERROR_OK) free(s);
+    if (!s->window || (session_owner(s) && !collecting && !invocations &&
+                       xl_webview_session_close(s, 1) == WEBVIEW_ERROR_OK)) {
+        free(s);
+        return;
+    }
+
+    // Hold a submission reference until dispatch returns. If the pump
+    // has stopped, the owner can explicitly collect after joining workers.
+    lock_slots();
+    bool notify = !s->native_closed;
+    if (notify) ++s->users;
+    unlock_slots();
+    defer_session(s);
+    if (notify) {
+        webview_dispatch(s->window, session_wakeup, NULL);
+        session_leave(s, WEBVIEW_ERROR_OK);
+    }
 }

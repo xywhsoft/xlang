@@ -1,0 +1,50 @@
+import webview
+import concurrent
+
+// The GUI thread prepares a packing list. The last reference may be
+// released by the worker that calculates the number of cartons.
+class PackingPreview
+    webview.Window? view
+    int pieces
+    int cartons
+
+    func show()
+        auto window = webview.Window()
+        self.view = window
+        window.title("Packing list")
+        window.size(380, 210)
+        window.bind("counted", func(string id, string data)
+            var items = json.parse(data)
+            self.pieces = int(items[0])
+            window.reply(id)
+            window.stop()
+        end)
+        window.html("<style>body{font:18px sans-serif;padding:20px}b{color:#087960}</style><h3>Order A-17</h3><p><b>8</b> mugs and <b>9</b> plates</p><script>counted(Array.from(document.querySelectorAll('b')).reduce((n,e)=>n+Number(e.textContent),0))</script>")
+        window.run()
+        window.unbind("counted")
+    end
+
+    func pack() as int
+        self.cartons = (self.pieces + 5) / 6
+        self.view = null
+        return 0
+    end
+end
+
+func main(...)
+    auto preview = PackingPreview()
+    try
+        preview.show()
+        auto worker = thread(func() as int
+            return preview.pack()
+        end)
+        assert worker.wait() and worker.exitCode() == 0
+        assert preview.pieces == 17 and preview.cartons == 3
+        assert webview.collectWindows() == 1
+        println(preview.pieces, "pieces in", preview.cartons, "cartons")
+    finally
+        auto remaining = preview.view
+        if remaining != null then remaining.close() end
+        webview.collectWindows()
+    end
+end

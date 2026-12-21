@@ -1,4 +1,5 @@
 extern "xl_webview_session_create" @no_raise func _create(c_int debug, point host) as point
+extern "xl_webview_collect" @no_raise func _collectWindows() as c_int
 extern "xl_webview_session_drop" @no_raise func _drop(point session)
 extern "xl_webview_session_window" @no_raise func _ownerWindow(point session) as point
 extern "xl_webview_session_close" @no_raise func _closeSession(point session, c_int repeatedOk) as c_int
@@ -182,6 +183,11 @@ end
 
 export func failed(c_int status) as bool
     return status < WEBVIEW_ERROR_OK
+end
+
+// Drain deferred native destruction on the creating GUI thread.
+export func collectWindows() as int
+    return int(_collectWindows())
 end
 
 export class Window

@@ -137,9 +137,13 @@ webview_error_t test_run(webview_t w)
     return run_status;
 }
 
+static unsigned destroys;
+static int destroy_status;
 webview_error_t test_destroy(webview_t w)
 {
     assert(w == &instance);
+    if (destroy_status) return destroy_status;
+    ++destroys;
     if (action_token) action_callback(w, action_token);
     return WEBVIEW_ERROR_OK;
 }
@@ -257,6 +261,77 @@ static void test_session_close(void)
     assert(calls == initial_calls + 1 && holds == drops);
     xl_webview_session_drop(session);
     xl_webview_session_drop(replacement);
+}
+
+#ifdef _WIN32
+static DWORD WINAPI drop_window(void *session)
+#else
+static void *drop_window(void *session)
+#endif
+{
+    assert(!session_owner(session));
+    xl_webview_session_drop(session);
+    assert(!xl_webview_collect());
+    return 0;
+}
+
+static void test_session_reap(void)
+{
+    unsigned before = destroys;
+    action_token = NULL;
+    for (int fail = 0; fail < 2; ++fail) {
+        struct webview_session *s = session_allocate();
+        assert(s);
+        s->window = &instance;
+        dispatch_status = fail ? WEBVIEW_ERROR_CANCELED : WEBVIEW_ERROR_OK;
+        atomic_store(&submission, 1);
+        out_of_memory = 1;
+#ifdef _WIN32
+        HANDLE th = CreateThread(NULL, 0, drop_window, s, 0, NULL);
+        assert(th);
+#else
+        pthread_t th;
+        assert(!pthread_create(&th, NULL, drop_window, s));
+#endif
+        while (atomic_load(&submission) != 2) yield_to_worker();
+        // Collection racing dispatch must leave the session pinned.
+        assert(deferred == s && !xl_webview_collect() && destroys == before);
+        atomic_store(&submission, 3);
+#ifdef _WIN32
+        assert(WaitForSingleObject(th, 10000) == WAIT_OBJECT_0);
+        CloseHandle(th);
+#else
+        assert(!pthread_join(th, NULL));
+#endif
+        out_of_memory = 0;
+        assert(!action_token && action_callback);
+        active_loop = &instance;
+        assert(!xl_webview_collect() && deferred == s);
+        active_loop = NULL;
+        if (fail) {
+            destroy_status = WEBVIEW_ERROR_UNSPECIFIED;
+            assert(!xl_webview_collect() && deferred == s);
+            destroy_status = 0;
+            assert(xl_webview_collect() == 1);
+        } else {
+            action_callback(&instance, NULL);
+        }
+        before++;
+        assert(destroys == before && !deferred);
+        // A late notification owns no pointer into the old session.
+        struct webview_session *replacement = session_allocate();
+        assert(replacement);
+        replacement->window = &instance;
+        action_callback(&instance, NULL);
+        assert(destroys == before && !xl_webview_collect());
+        assert(xl_webview_session_window(replacement) == &instance);
+        xl_webview_session_drop(replacement);
+        before++;
+        assert(destroys == before);
+    }
+    dispatch_status = WEBVIEW_ERROR_OK;
+    atomic_store(&submission, 0);
+    action_callback = NULL;
 }
 
 static int retained_handler(void *request, void *user)
@@ -444,6 +519,7 @@ int main(void)
     action_callback(w, action_token);
     assert(calls == 2 && holds == drops && !slots && rejects == 1 && stops == 1);
     test_session_close();
+    test_session_reap();
 
     // Already queued callbacks must release their owner even when the
     // native top-level is gone and the C++ session has not been closed.
