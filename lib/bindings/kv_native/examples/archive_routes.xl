@@ -1,0 +1,76 @@
+import rocksdb
+import concurrent
+
+// Give each worker its own storage handle and collect its logs when available.
+func main(...)
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    if root == "" then throw ValueError "Provide a new database path" end
+    auto service = rocksdb.CompactionService(8, 1048576, 120000)
+    auto options = rocksdb.Options()
+    options.setCreateIfMissing(true)
+    options.setErrorIfExists(true)
+    options.setDisableAutoCompactions(true)
+    options.setCompactionService(service)
+    auto db = rocksdb.openWith(root, options)
+    options.close()
+    auto done = Event()
+    try
+        for dock in ["A", "B", "C"]
+            db.put(b"R-17", string.bytes(dock))
+            db.put(b"R-18", b"pending")
+            db.put(b"R-19", b"reserved")
+            db.flush()
+        end
+        auto dispatcher = thread(func() as int
+            int count = 0
+            while not done.wait(2)
+                auto job = service.take()
+                if job == null then continue end
+                auto worker = rocksdb.CompactionWorker()
+                auto storage = rocksdb.Environment()
+                auto logs = rocksdb.LogQueue()
+                auto config = rocksdb.Options()
+                try
+                    string folder = root + "-routes-" + string(count)
+                    storage.createDirIfMissing(folder)
+                    worker.setEnvironment(storage)
+                    storage.close()
+                    config.captureLog(logs)
+                    bool logging = worker.tryCopyLogFrom(config)
+                    config.close()
+                    bytes result = worker.openAndCompact(root, folder, job.input)
+                    worker.close()
+                    if not job.complete(result) then return 1 end
+                    if logging then
+                        auto entry = logs.take()
+                        if entry == null or entry.message.length == 0 then return 3 end
+                    end
+                    count += 1
+                finally
+                    job.close()
+                    worker.close()
+                    storage.close()
+                    config.close()
+                    logs.close()
+                end
+            end
+            if count == 0 then return 2 end
+            return 0
+        end)
+        try
+            db.compact()
+        finally
+            done.set()
+            assert dispatcher.wait() and dispatcher.exitCode() == 0
+        end
+        auto report = service.stats()
+        assert report.installed > 0 and report.failedInstallations == 0 and report.timedOut == 0
+        assert (db.get(b"R-17") ?? b"") == b"C"
+        assert (db.get(b"R-18") ?? b"") == b"pending"
+        assert (db.get(b"R-19") ?? b"") == b"reserved"
+        println("Archived route R-17 at dock C")
+    finally
+        db.close()
+        service.close()
+    end
+end

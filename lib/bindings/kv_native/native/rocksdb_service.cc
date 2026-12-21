@@ -533,6 +533,43 @@ void xl_rocksdb_worker_close(void *opaque) {
     delete static_cast<Worker *>(opaque);
 }
 
+// Env is borrowed. CompactionWorker retains the environment owner until
+// the override has been replaced or destroyed.
+int xl_rocksdb_worker_environment(void *opaque, rocksdb_env_t *env) {
+    if (!opaque || !env) return 0;
+    auto &config = static_cast<Worker *>(opaque)->config;
+#ifdef _WIN32
+    rocksdb_compaction_service_options_override_set_env(config.get(), env);
+#else
+    try {
+        auto drop = rocksdb_options_destroy;
+        std::unique_ptr<rocksdb_options_t, decltype(drop)> tmp(rocksdb_options_create(), drop);
+        if (!tmp) return 0;
+        rocksdb_options_set_env(tmp.get(), env);
+        config.env = tmp->rep.env;
+    } catch (...) { return 0; }
+#endif
+    return 1;
+}
+
+int xl_rocksdb_worker_log(void *opaque, rocksdb_options_t *options) {
+    if (!opaque || !options) return 0;
+#ifdef _WIN32
+    try {
+        auto drop = rocksdb_logger_destroy;
+        std::unique_ptr<rocksdb_logger_t, decltype(drop)> logger(rocksdb_options_get_info_log(options), drop);
+        if (!logger) return 0;
+        // The override shares the logger, not the temporary C wrapper.
+        auto &config = static_cast<Worker *>(opaque)->config;
+        rocksdb_compaction_service_options_override_set_info_log(config.get(), logger.get());
+        return 1;
+    } catch (...) { return 0; }
+#else
+    // 9.11.2 has no logger slot in CompactionServiceOptionsOverride.
+    return -1;
+#endif
+}
+
 int xl_rocksdb_worker_statistics(void *opaque, rocksdb_options_t *options) {
     if (!opaque || !options) return 0;
     auto &config = static_cast<Worker *>(opaque)->config;

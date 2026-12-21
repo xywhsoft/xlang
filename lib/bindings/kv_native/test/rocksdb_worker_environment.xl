@@ -1,0 +1,77 @@
+import rocksdb
+
+func main(...)
+    auto source = rocksdb.Options()
+    auto logs = rocksdb.LogQueue()
+    auto mem = rocksdb.Environment(true)
+    auto disk = rocksdb.Environment()
+    auto worker = rocksdb.CompactionWorker()
+    int rejected = 0
+    try
+        source.setEnvironment(mem)
+        source.captureLog(logs)
+        auto copy = rocksdb.CompactionWorker(source)
+        worker.setEnvironment(mem)
+        worker.setEnvironment(mem)
+        bool logging = worker.tryCopyLogFrom(source)
+#if XL_OS_WINDOWS
+        assert logging
+#else
+        assert not logging
+#end
+        source.resetLog()
+        assert worker.tryCopyLogFrom(source) == logging
+        assert copy.tryCopyLogFrom(source) == logging
+        source.close()
+        mem.close()
+        logs.close()
+        try
+            worker.tryCopyLogFrom(source)
+        catch RuntimeError
+            rejected += 1
+        end
+        try
+            worker.setEnvironment(mem)
+        catch RuntimeError
+            rejected += 1
+        end
+        worker.setEnvironment(disk)
+        copy.setEnvironment(disk)
+        copy.close()
+        copy.close()
+        worker.close()
+        try
+            worker.setEnvironment(disk)
+        catch RuntimeError
+            rejected += 1
+        end
+        auto fresh = rocksdb.Options()
+        try
+            worker.tryCopyLogFrom(fresh)
+        catch RuntimeError
+            rejected += 1
+        end
+        assert rejected == 4
+        // Reuse the environment after both workers have released it.
+        fresh.setCreateIfMissing(true)
+        fresh.setErrorIfExists(true)
+        fresh.setEnvironment(disk)
+        disk.close()
+        auto db = rocksdb.openWith(env.get("XLANG_KV_PATH") ?? "", fresh)
+        fresh.close()
+        try
+            db.put(b"env", b"retained")
+            db.flush()
+            assert (db.get(b"env") ?? b"") == b"retained"
+        finally
+            db.close()
+        end
+        println("RocksDB worker environment lifetime ok")
+    finally
+        disk.close()
+        mem.close()
+        worker.close()
+        source.close()
+        logs.close()
+    end
+end

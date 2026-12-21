@@ -170,16 +170,33 @@ static void test_worker_defaults() {
     assert(!xl_rocksdb_worker_prefix(nullptr, 1));
     void *worker = xl_rocksdb_worker_default();
     assert(worker && xl_rocksdb_worker_config(worker));
+    auto *env = rocksdb_create_mem_env();
+    auto *settings = rocksdb_options_create();
+    assert(env && settings);
+    assert(!xl_rocksdb_worker_environment(worker, nullptr));
+    assert(!xl_rocksdb_worker_environment(nullptr, env));
+    assert(!xl_rocksdb_worker_log(nullptr, settings));
+    assert(!xl_rocksdb_worker_log(worker, nullptr));
+    assert(xl_rocksdb_worker_environment(worker, env));
+#ifdef _WIN32
+    assert(xl_rocksdb_worker_log(worker, settings) == 1);
+#else
+    assert(xl_rocksdb_worker_log(worker, settings) == -1);
+#endif
     assert(xl_rocksdb_worker_prefix(worker, 1));
     assert(xl_rocksdb_worker_prefix(worker, 0));
     assert(xl_rocksdb_worker_prefix(worker, 3));
 #ifndef _WIN32
     auto *config = static_cast<ROCKSDB_NAMESPACE::CompactionServiceOptionsOverride *>(
         xl_rocksdb_worker_config(worker));
+    rocksdb_options_set_env(settings, env);
+    assert(config->env && config->env == settings->rep.env);
     assert(config->table_factory && config->prefix_extractor);
     assert(config->prefix_extractor->Transform("ABCD").ToString() == "ABC");
 #endif
+    rocksdb_options_destroy(settings);
     xl_rocksdb_worker_close(worker);
+    rocksdb_env_destroy(env);
 }
 
 int main() {

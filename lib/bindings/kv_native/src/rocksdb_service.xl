@@ -17,6 +17,8 @@ extern "xl_rocksdb_worker_partition" @header("rocksdb_service_abi.h") @no_raise 
 extern "xl_rocksdb_worker_prefix" @header("rocksdb_service_abi.h") @no_raise func _workerPrefix(point worker, c_size size) as c_int
 extern "xl_rocksdb_worker_new" @header("rocksdb_service_abi.h") @no_raise func _workerNew(_OptionsNative options) as point
 extern "xl_rocksdb_worker_close" @header("rocksdb_service_abi.h") @no_raise func _workerClose(point worker)
+extern "xl_rocksdb_worker_environment" @header("rocksdb_service_abi.h") @no_raise func _workerEnvironment(point worker, _RocksEnv environment) as c_int
+extern "xl_rocksdb_worker_log" @header("rocksdb_service_abi.h") @no_raise func _workerLog(point worker, _OptionsNative options) as c_int
 extern "xl_rocksdb_worker_statistics" @header("rocksdb_service_abi.h") @no_raise func _workerStatistics(point worker, _OptionsNative options) as c_int
 extern "xl_rocksdb_worker_option" @header("rocksdb_service_abi.h") @no_raise func _workerOption(point worker, string name, string value) as c_int
 extern "xl_rocksdb_worker_block" @header("rocksdb_service_abi.h") @no_raise func _workerBlock(point worker, _BlockNative table) as c_int
@@ -29,14 +31,17 @@ extern "xl_rocksdb_worker_result" @header("rocksdb_service_abi.h") @no_raise @c_
 export class CompactionWorker
     private point native
     private Options? saved
+    private point environmentOwner
     bytes lastError = b""
 
     create()
+        self.environmentOwner = null
         self.native = _workerDefault()
         if self.native == null then throw RuntimeError "Cannot allocate empty RocksDB worker options" end
     end
 
     create(Options options)
+        self.environmentOwner = null
         auto copy = options.copy()
         self.saved = copy
         self.native = _workerNew(copy._handle())
@@ -45,11 +50,14 @@ export class CompactionWorker
 
     destroy()
         _workerClose(self.native)
+        _environmentClose(self.environmentOwner)
     end
 
     func close()
         _workerClose(self.native)
         self.native = null
+        _environmentClose(self.environmentOwner)
+        self.environmentOwner = null
         self.saved = null
     end
 
@@ -97,6 +105,23 @@ export class CompactionWorker
         if _workerPrefix(self.checked(), 0) == 0 then
             throw RuntimeError "Cannot create RocksDB worker identity prefix"
         end
+    end
+
+    func setEnvironment(Environment environment)
+        point worker = self.checked()
+        point owner = environment._handle()
+        if _workerEnvironment(worker, _environmentNative(owner)) == 0 then
+            throw RuntimeError "Cannot set RocksDB worker environment"
+        end
+        point previous = self.environmentOwner
+        self.environmentOwner = _storageRetainEnv(owner)
+        _environmentClose(previous)
+    end
+
+    func tryCopyLogFrom(Options source) as bool
+        c_int status = _workerLog(self.checked(), source._handle())
+        if status == 0 then throw RuntimeError "Cannot copy RocksDB worker logger" end
+        return status > 0
     end
 
     func setStatistics(Options source)

@@ -14,6 +14,8 @@ XL_ROCKS_API int xl_rocksdb_worker_partition(void *opaque, size_t size);
 XL_ROCKS_API int xl_rocksdb_worker_prefix(void *opaque, size_t size);
 XL_ROCKS_API void *xl_rocksdb_worker_new(rocksdb_options_t *options);
 XL_ROCKS_API void xl_rocksdb_worker_close(void *opaque);
+XL_ROCKS_API int xl_rocksdb_worker_environment(void *opaque, rocksdb_env_t *env);
+XL_ROCKS_API int xl_rocksdb_worker_log(void *opaque, rocksdb_options_t *options);
 XL_ROCKS_API int xl_rocksdb_worker_statistics(void *opaque, rocksdb_options_t *options);
 XL_ROCKS_API int xl_rocksdb_worker_option(void *opaque, const char *key, const char *value);
 XL_ROCKS_API int xl_rocksdb_worker_run(void *opaque, const char *db, const char *directory, const char *data, size_t size);

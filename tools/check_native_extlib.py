@@ -708,6 +708,9 @@ def main():
             cases.update({'examples/prune_catalog.xl': 'Catalog 2 active, 1 expired, 1 price updated',
                           'test/rocksdb_filter.xl': 'RocksDB compaction filter rules ok',
                           'test/rocksdb_filter_lifetime.xl': 'RocksDB compaction filter ownership ok'})
+        if 'test/rocksdb_worker_environment.xl' in metadata['coverage']['tests']:
+            cases.update({'test/rocksdb_worker_environment.xl': 'RocksDB worker environment lifetime ok',
+                          'examples/archive_routes.xl': 'Archived route R-17 at dock C'})
         if 'test/rocksdb_worker_policy.xl' in metadata['coverage']['tests']:
             cases.update({'test/rocksdb_worker_policy.xl': 'RocksDB worker policy ownership ok',
                           'examples/compact_tracking.xl': 'Parcel A:17 shipped, B:26 removed, C:09 south'})
