@@ -1,0 +1,40 @@
+import yaml
+
+func main(...)
+    auto pool = yaml.ParserPool(3)
+    array<string> sources = []
+    array<c_uint> flags = []
+    assert pool.parseMixed(sources, flags).length == 0
+    for i in range(129)
+        if i == 1 or i == 63 or i == 64 or i == 128 then
+            sources.push("id: 0")
+            flags.push(yaml.PARSE_JSON_FORCE)
+        elseif i == 127 then
+            sources.push("id: a\0b")
+            flags.push(yaml.PARSE_DEFAULT_VERSION_1_2)
+        elseif i % 2 == 0 then
+            sources.push("{\"id\": " + string(i) + "}")
+            flags.push(yaml.PARSE_JSON_FORCE)
+        else
+            sources.push("id: " + string(i) + "\nname: parcel collection point")
+            flags.push(yaml.PARSE_DEFAULT_VERSION_1_2)
+        end
+    end
+    for policy in [yaml.POOL_SHARED, yaml.POOL_LARGEST_FIRST, yaml.POOL_THRESHOLD]
+        int cutoff = 0
+        if policy == yaml.POOL_THRESHOLD then cutoff = 16 end
+        auto docs = pool.parseMixed(sources, flags, policy, cutoff)
+        assert docs.length == 129 and not pool.hasReservations()
+        for i in range(docs.length)
+            auto doc = docs[i]
+            if i == 1 or i == 63 or i == 64 or i == 127 or i == 128 then
+                assert not doc.valid() and doc.diagnostics().length > 0
+            else
+                assert doc.valid() and (doc.scalar("/id") ?? "") == string(i)
+            end
+            doc.close()
+        end
+    end
+    pool.close()
+    println("YAML mixed parsing in input order ok")
+end

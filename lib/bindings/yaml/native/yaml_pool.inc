@@ -126,6 +126,87 @@ XL_YAML_API int xl_yaml_batch_start(void *handle, void *parent, int asynchronous
     return 1;
 }
 
+// The join helpers wait for both local and submitted work. Nothing below
+// outlives the calling stack. Results stay in their original batch slots.
+typedef struct {
+    XlYamlBatch *batch;
+    atomic_uint next;
+} XlYamlQueue;
+
+static void parse_queue(void *opaque)
+{
+    XlYamlQueue *queue = opaque;
+    for (;;) {
+        unsigned i = atomic_fetch_add_explicit(&queue->next, 1, memory_order_relaxed);
+        if (i >= queue->batch->count) break;
+        parse_item(&queue->batch->items[i]);
+    }
+}
+
+typedef struct {
+    XlYamlParseItem *item;
+    size_t minimum;
+} XlYamlTask;
+
+static void parse_task(void *opaque)
+{
+    parse_item(((XlYamlTask *)opaque)->item);
+}
+
+static bool may_offload(const void *opaque)
+{
+    const XlYamlTask *task = opaque;
+    return task->item->length >= task->minimum;
+}
+
+XL_YAML_API int xl_yaml_batch_join(void *handle, void *parent, int policy, size_t min_worker_bytes)
+{
+    XlYamlBatch *batch = handle;
+    XlYamlPool *pool = parent;
+    if (!pool || !batch || batch->started || batch->filled != batch->count ||
+        min_worker_bytes > 16777216 || (policy != 3 && min_worker_bytes)) return 0;
+    switch (policy) {
+    case 1: {
+        XlYamlQueue queue = { .batch = batch };
+        atomic_init(&queue.next, 0);
+        size_t runners = (size_t)xl_yaml_pool_size(parent) + 1;
+        if (runners > batch->count) runners = batch->count;
+        fy_thread_arg_join(pool->pool, parse_queue, NULL, &queue, runners);
+        break;
+    }
+    case 2: {
+        // Stable descending order. Move pointers, never prepared documents.
+        void *ordered[64];
+        for (size_t i = 0; i < batch->count; ++i) {
+            XlYamlParseItem *item = &batch->items[i];
+            size_t j = i;
+            while (j && ((XlYamlParseItem *)ordered[j - 1])->length < item->length) {
+                ordered[j] = ordered[j - 1];
+                --j;
+            }
+            ordered[j] = item;
+        }
+        fy_thread_args_join(pool->pool, parse_item, NULL, ordered, batch->count);
+        break;
+    }
+    case 3: {
+        struct fy_thread_work works[64] = {0};
+        XlYamlTask tasks[64];
+        for (size_t i = 0; i < batch->count; ++i) {
+            tasks[i] = (XlYamlTask){ &batch->items[i], min_worker_bytes };
+            works[i].fn = parse_task;
+            works[i].arg = &tasks[i];
+        }
+        fy_thread_work_join(pool->pool, works, batch->count, may_offload);
+        break;
+    }
+    default:
+        return 0;
+    }
+    batch->started = true;
+    return 1;
+}
+
 static void wait_batch(XlYamlBatch *batch)
 {
     if (!batch->thread) return;

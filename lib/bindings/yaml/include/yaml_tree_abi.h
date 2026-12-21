@@ -66,6 +66,7 @@ int xl_yaml_pool_reserved(void *pool, int all);
 void *xl_yaml_batch_new(unsigned count);
 int xl_yaml_batch_add(void *batch, const char *source, size_t length, unsigned flags);
 int xl_yaml_batch_start(void *batch, void *pool, int asynchronous);
+int xl_yaml_batch_join(void *batch, void *pool, int policy, size_t min_worker_bytes);
 void *xl_yaml_batch_take(void *batch, unsigned index);
 void xl_yaml_batch_close(void *batch);
 void *xl_yaml_open_reports(const char *input, size_t length, unsigned flags);

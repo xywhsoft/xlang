@@ -76,6 +76,25 @@
 - `trySubmit(source, parserFlags)` 可提交一份后台任务。每个任务直到 `finish()` 或 `close()` 才归还线程。没有可用线程时返回 `null`。用 `full()` 和 `hasReservations()` 查询占用情况。所有线程都被占用时，`parseAll` 仍可由调用线程完成。
 - `finish()` 等待并取回一次结果，`close()` 等待并丢弃结果。关闭池会拒绝新任务，已提交的任务仍可取回。返回的每份文档独立拥有输入和诊断，请在处理后分别关闭。
 
+### 在同一批中检查 YAML 和严格 JSON
+
+[混合收货](examples/intake_formats.xl)同时读取手工填写的 YAML 和扫码设备产生的 JSON。
+运行 `xl run examples/intake_formats.xl` 可看到 `30 units, review terminal.json`。
+终端发送的 `units: 17` 是合法的 YAML，但未满足该文件的 JSON 要求。
+
+`parseMixed(sources, flags, policy, minWorkerBytes)` 接受同样长度的字符串数组和 `array<c_uint>`。
+每个位置单独指定规则，例如 `PARSE_DEFAULT_VERSION_1_2` 或 `PARSE_JSON_FORCE`。
+每批最多 64 份，返回顺序与输入一致。无可用线程时调用线程仍可完成这批工作。
+
+| 调度选项 | 行为 |
+| --- | --- |
+| `POOL_SHARED`（默认） | 调用线程与工作线程共同从队列领取下一份输入。 |
+| `POOL_LARGEST_FIRST` | 同批优先提交较长的输入，等长时保持原次序。 |
+| `POOL_THRESHOLD` | 小于 `minWorkerBytes` 的输入留给调用线程，其余允许交给工作线程。 |
+
+阈值按 UTF-8 字节计算，默认 0，上限为 16 MiB。仅 `POOL_THRESHOLD` 接受非零阈值。
+调度选项不保证各项的完成顺序。逐项检查 `valid()` 并在使用后关闭每份文档和线程池。
+
 ## 在多份输入之间共用诊断日志
 
 [检查出货单](examples/inspect_shipments.xl)逐份读取三份 YAML，关闭每个读取器后仍可获取出错的行。第二份的箱数列表格式有误，最后报告一份退回。范例不需要外部文件。

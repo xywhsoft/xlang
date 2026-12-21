@@ -1,0 +1,57 @@
+import yaml
+
+func main(...)
+    auto pool = yaml.ParserPool(1)
+    array<string> sources = ["n: 2", "n: 3"]
+    array<c_uint> flags = [yaml.PARSE_JSON_FORCE, yaml.PARSE_DEFAULT_VERSION_1_2]
+    int count = 0
+    try
+        pool.parseMixed(["n: 3"], flags)
+    catch ValueError
+        count += 1
+    end
+    for policy in [0, -1, 4]
+        try
+            pool.parseMixed(sources, flags, policy)
+        catch ValueError
+            count += 1
+        end
+    end
+    for cutoff in [-1, 16777217]
+        try
+            pool.parseMixed(sources, flags, yaml.POOL_THRESHOLD, cutoff)
+        catch ValueError
+            count += 1
+        end
+    end
+    try
+        pool.parseMixed(sources, flags, yaml.POOL_SHARED, 1)
+    catch ValueError
+        count += 1
+    end
+    assert count == 7 and not pool.hasReservations()
+    auto pending = pool.trySubmit("n: pending")
+    if pending == null then throw RuntimeError "Missing reservation" end
+    for policy in [yaml.POOL_SHARED, yaml.POOL_LARGEST_FIRST, yaml.POOL_THRESHOLD]
+        auto docs = pool.parseMixed(sources, flags, policy)
+        assert pool.full() and not docs[0].valid()
+        assert (docs[1].scalar("/n") ?? "") == "3"
+        docs[0].close()
+        docs[1].close()
+    end
+    auto local = pool.parseMixed(sources, flags, yaml.POOL_THRESHOLD, 16777216)
+    pool.close()
+    try
+        pool.parseMixed(sources, flags)
+    catch RuntimeError
+        count += 1
+    end
+    assert count == 8
+    auto doc = pending.finish()
+    assert (doc.scalar("/n") ?? "") == "pending"
+    doc.close()
+    assert not local[0].valid() and local[1].valid()
+    local[0].close()
+    local[1].close()
+    println("YAML mixed pool validation and reservations ok")
+end

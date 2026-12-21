@@ -5,8 +5,13 @@ extern "xl_yaml_pool_reserved" @header("yaml_tree_abi.h") @no_raise func _reserv
 extern "xl_yaml_batch_new" @header("yaml_tree_abi.h") @no_raise func _newBatch(c_uint count) as point
 extern "xl_yaml_batch_add" @header("yaml_tree_abi.h") @no_raise func _batchAdd(point batch, string source, c_size length, c_uint flags) as c_int
 extern "xl_yaml_batch_start" @header("yaml_tree_abi.h") @no_raise func _batchStart(point batch, point pool, c_int background) as c_int
+extern "xl_yaml_batch_join" @header("yaml_tree_abi.h") @no_raise func _batchJoin(point batch, point pool, c_int policy, c_size minimum) as c_int
 extern "xl_yaml_batch_take" @header("yaml_tree_abi.h") @no_raise func _batchTake(point batch, c_uint index) as point
 extern "xl_yaml_batch_close" @header("yaml_tree_abi.h") @no_raise func _batchClose(point batch)
+
+export const int POOL_SHARED = 1
+export const int POOL_LARGEST_FIRST = 2
+export const int POOL_THRESHOLD = 3
 
 class _ParseBatch
     private point handle
@@ -38,6 +43,12 @@ class _ParseBatch
         c_int status = _batchStart(self.handle, pool, c_int(int(background)))
         if status < 0 then throw RuntimeError "Unable to start YAML parser" end
         return status > 0
+    end
+
+    func join(point pool, int policy, int minimum)
+        if _batchJoin(self.handle, pool, c_int(policy), c_size(minimum)) == 0 then
+            throw RuntimeError "Unable to join YAML batch"
+        end
     end
 
     func take(int index) as point
@@ -124,6 +135,21 @@ export class ParserPool
 
     // Invalid YAML is returned at its input position with diagnostics intact.
     func parseAll(array<string> sources, c_uint parserFlags=PARSE_DEFAULT_VERSION_1_2) as array<Document>
+        array<c_uint> flags = []
+        return self.parseBatches(sources, parserFlags, flags, 0, 0)
+    end
+
+    // Each input owns its flags. Scheduling may change, result order cannot.
+    func parseMixed(array<string> sources, array<c_uint> flags, int policy=POOL_SHARED, int minWorkerBytes=0) as array<Document>
+        if sources.length != flags.length then throw ValueError "Expected one YAML flag word per input" end
+        if policy < POOL_SHARED or policy > POOL_THRESHOLD then throw ValueError "Unknown YAML scheduling policy" end
+        if minWorkerBytes < 0 or minWorkerBytes > 16777216 or (policy != POOL_THRESHOLD and minWorkerBytes != 0) then
+            throw ValueError "Invalid YAML worker threshold"
+        end
+        return self.parseBatches(sources, 0, flags, policy, minWorkerBytes)
+    end
+
+    private func parseBatches(array<string> sources, c_uint common, array<c_uint> flags, int policy, int minimum) as array<Document>
         point pool = self.checked()
         array<Document> docs = []
         int offset = 0
@@ -133,9 +159,15 @@ export class ParserPool
             auto batch = _ParseBatch(count)
             try
                 for i in range(count)
-                    batch.add(sources[offset + i], parserFlags)
+                    c_uint options = common
+                    if policy != 0 then options = flags[offset + i] end
+                    batch.add(sources[offset + i], options)
                 end
-                if not batch.start(pool, false) then throw RuntimeError "YAML batch did not start" end
+                if policy == 0 then
+                    if not batch.start(pool, false) then throw RuntimeError "YAML batch did not start" end
+                else
+                    batch.join(pool, policy, minimum)
+                end
                 for i in range(count)
                     docs.push(Document._fromBatch(batch, i))
                 end

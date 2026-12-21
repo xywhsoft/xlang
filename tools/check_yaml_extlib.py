@@ -192,6 +192,8 @@ def main():
                 'test/bounded_stream.xl': 'YAML bounded stream ok',
                 'test/diagnostic_log.xl': 'YAML diagnostic log ok',
                 'test/log_boundaries.xl': 'YAML log boundaries ok',
+                'test/mixed_pool.xl': 'YAML mixed parsing in input order ok',
+                'test/mixed_pool_errors.xl': 'YAML mixed pool validation and reservations ok',
                 'test/pool.xl': 'YAML parallel results in order ok',
                 'test/pool_jobs.xl': 'YAML reserved workers and close ordering ok',
                 'test/tree_writer.xl': 'YAML tree stream document boundaries ok',
@@ -232,6 +234,7 @@ def main():
              ('examples/manifests.xl', 'api app:2\napi metrics:1\nworker jobs:3\n2 services, 3 images'),
              ('examples/validate_stock.xl', 'YAML stock validation ok'),
              ('examples/lint_port.xl', 'service.yml:2:7: error: Expected port 1 to 65535\nport: 70000\n      ^~~~~'),
+             ('examples/intake_formats.xl', '30 units, review terminal.json'),
              ('examples/inspect_manifests.xl', '19 pieces, review west'),
              ('examples/split_load.xl', '2 shipments East West'),
              ('examples/dispatch_tags.xl', 'A-17 to East'),
@@ -366,7 +369,7 @@ def main():
                             'file_flush_and_close_faults': True, 'resolved_tag_prefix_faults': True,
                             'custom_tree_builder_faults': True,
                             'tree_directive_faults': True, 'tree_stream_faults': True,
-                            'pool_input_faults': True})
+                            'pool_input_faults': True, 'pool_join_lifetime': True})
         version = run([cli, '--version'], cli.parent, compiler_env)
 
     for path, before in input_hashes.items():

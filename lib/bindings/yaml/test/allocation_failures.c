@@ -7,12 +7,13 @@
 #include <libfyaml/libfyaml-allocator.h>
 #include <assert.h>
 #include <stddef.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 static int fail_allocation;
-static int call_count;
+static atomic_int call_count;
 
 void *xl_yaml_test_malloc(size_t bytes)
 {
@@ -537,6 +538,24 @@ static void check_pool(void)
 
     void *pool = xl_yaml_pool_create(1);
     assert(pool && xl_yaml_pool_size(pool) == 1);
+    for (int policy = 1; policy <= 3; ++policy) {
+        void *mixed = xl_yaml_batch_new(3);
+        assert(mixed && !xl_yaml_batch_join(mixed, pool, policy, 0));
+        assert(xl_yaml_batch_add(mixed, "42", 2, 0));
+        assert(xl_yaml_batch_add(mixed, "part: broken [", 14, 0));
+        assert(xl_yaml_batch_add(mixed, "{}", 2, 0));
+        assert(!xl_yaml_batch_join(mixed, pool, 4, 0));
+        assert(!xl_yaml_batch_join(mixed, pool, 2, 8));
+        assert(!xl_yaml_batch_join(mixed, pool, 3, 16777217));
+        assert(xl_yaml_batch_join(mixed, pool, policy, policy == 3 ? 3 : 0));
+        assert(!xl_yaml_batch_join(mixed, pool, policy, 0));
+        assert(xl_yaml_batch_start(mixed, pool, 0) < 0);
+        void *one = xl_yaml_batch_take(mixed, 2);
+        assert(one && !xl_yaml_batch_take(mixed, 2));
+        xl_yaml_close(one);
+        xl_yaml_batch_close(mixed);
+        assert(!xl_yaml_pool_reserved(pool, 0));
+    }
     void *batch = xl_yaml_batch_new(2);
     assert(batch && xl_yaml_batch_add(batch, "bad: [", 6, 0));
     assert(xl_yaml_batch_start(batch, pool, 0) < 0);

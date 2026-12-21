@@ -1,0 +1,30 @@
+import yaml
+
+// Manual manifests allow YAML. Scanners must send strict JSON.
+func main(...)
+    auto files = ["manual.yaml", "terminal.json", "scanner.json"]
+    auto sources = ["units: 12\narea: gate", "units: 17", "{\"units\":18}"]
+    array<c_uint> rules = [yaml.PARSE_DEFAULT_VERSION_1_2, yaml.PARSE_JSON_FORCE, yaml.PARSE_JSON_FORCE]
+    auto pool = yaml.ParserPool(2)
+    int total = 0
+    array<string> review = []
+    try
+        auto docs = pool.parseMixed(sources, rules)
+        for i in range(docs.length)
+            auto doc = docs[i]
+            try
+                if doc.valid() then
+                    total += int(doc.scalar("/units") ?? "0")
+                else
+                    review.push(files[i])
+                end
+            finally
+                doc.close()
+            end
+        end
+    finally
+        pool.close()
+    end
+    assert total == 30 and review.length == 1 and review[0] == "terminal.json"
+    println(total, "units, review", review[0])
+end
