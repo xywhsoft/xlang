@@ -108,7 +108,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 755 个、Linux x64 有 753 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 785 个、Linux x64 有 783 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -128,7 +128,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | ImGui | [2.15.0](../dev/release-materials/provenance/extlib-api-parity-imgui-font-stack-20261221.json) | 61 | 61 |
 | Jieba | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-jieba-prune-20261221.json) | 37 | 37 |
 | PDF | [2.15.0](../dev/release-materials/provenance/extlib-api-parity-pdf-samples-20261221.json) | 40 | 40 |
-| Sciter | [2.20.0](../dev/release-materials/provenance/extlib-api-parity-sciter-variables-20261219.json) | 58 | 58 |
+| Sciter | [2.29.1](../dev/release-materials/provenance/extlib-api-parity-sciter-children-20261221.json) | 88 | 88 |
 | 独立 WebView | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-webview-files-20261221.json) | 27 | 27 |
 | libusb | [2.19.0](../dev/release-materials/provenance/extlib-api-parity-libusb-isochronous-20261220.json) | 21 | 21 |
 
@@ -1473,6 +1473,16 @@ standard 的 `SciterGetViewExpando` 与 `SciterProc` 指针为空。请求表中
 两套头文件分别定义 42 和 43 个控件编号，核对了合并后的 46 个常量。Windows DLL 的 249 个公开 C 函数均与绑定头文件匹配。xlang 直接声明 248 个，旧入口 `xl_sciter_run` 由 `xl_sciter_run_checked` 取代。
 
 使用 `tools/check_sciter_api.py --sdk <SDK 的 include 目录> --generate <工作目录>` 生成两个探针。按原生测试的 C++17 编译选项增加 `-Ilib/bindings/sciter/native`，分别编译生成的两个源文件。运行时依次传入引擎文件路径和工作目录下对应的 `legacy.txt` 或 `standard.txt`。最后使用同一 SDK，传入 `--measure <工作目录> --runtime <绑定动态库> --output <结果文件>`。Linux 需要单独编译和实测。
+
+## Sciter 2.29.1 库位弹出提示
+
+[库位提示](../lib/bindings/sciter/examples/bin_hint.xl)读取选中商品的库位并在旁边显示。`showPopup` 使用同窗口锚点，`showPopupAt` 使用相对窗口坐标，`hidePopup` 可从面板或子元素调用。
+
+[双端各 88 项验收](../dev/release-materials/provenance/extlib-api-parity-sciter-children-20261221.json)覆盖位置参数、跨引擎和跨窗口误用、重新加载页面和关闭句柄。原生测试对照两套引擎的调用状态，模拟回调同时释放两个句柄。标准版在 Windows 成功隐藏后仍保留弹出标志。另核对动态库的 257 个公开 C 函数。尚未实测多显示器定位、焦点和真实鼠标操作。
+
+前两轮 Linux 测试先后在库位提示和零件链接遇到固定子节点位置问题。5 个范例改用 `Element.childByTag` 查找正文，检查重名元素、大小写和文档替换，并在两端重新运行整套用例。 在 Linux 另核对两套引擎输出的预期语法错误和抛出值，保留失败记录。 两个原生弹窗探针按标签定位正文，并在继续访问子元素前保留句柄。 Linux 单独运行脚本诊断时，JIT 和独立程序各出现 3 次 `gtk_main_quit` 未进入主循环的警告，已记录，窗口退出语义仍待核查。
+
+本次验收还覆盖页面函数与元素方法、元素数据请求和到达通知、表单请求、读取资源归档、读取与回填控件、子元素排序与交换、通过值传递页面元素和节点、页面链接、引擎信息与刷新。这些用例在 2.29.1 的完整套件中运行，中间版本没有单独计入双平台验收。
 
 ## Sciter 2.20.0 名称与页面变量
 
