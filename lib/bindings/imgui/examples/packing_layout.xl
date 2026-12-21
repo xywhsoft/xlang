@@ -1,0 +1,39 @@
+import imgui
+
+// Keep a layout per packing station in the application's own project data.
+func main(...)
+    string projectLayout = ""
+    auto first = imgui.Context()
+    try
+        first.newFrame(960, 540)
+        imgui.ImGui_SetNextWindowPos(imgui.vec2(48, 70), imgui.ImGuiCond_Always)
+        first.beginWindow("Packing station", 360, 220)
+        first.text("Order 2701")
+        first.endWindow()
+        first.render()
+        // Save immediately when closing instead of waiting for the INI timer.
+        bool saved = first.saveLayout(func(string data) as bool
+            projectLayout = data
+            return true
+        end, true)
+        assert saved
+    finally
+        first.close()
+    end
+
+    auto reopened = imgui.Context()
+    try
+        reopened.restoreLayout(projectLayout)
+        reopened.newFrame(960, 540)
+        reopened.beginWindow("Packing station")
+        auto pos = imgui.ImGui_GetWindowPos()
+        auto size = imgui.ImGui_GetWindowSize()
+        assert pos.x == 48 and pos.y == 70 and size.x == 360 and size.y == 220
+        reopened.text("Order 2702")
+        reopened.endWindow()
+        reopened.render()
+        println("Packing station restored at 48,70 size 360x220")
+    finally
+        reopened.close()
+    end
+end

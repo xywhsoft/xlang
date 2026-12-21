@@ -167,6 +167,7 @@ class NamedFont
     end
 end
 
+export typedef LayoutWriter = func(string) as bool
 export typedef ClipboardAction = func()
 extern "xl_imgui_clipboard_push" @no_raise func _clipboardPush(string initial) as point
 extern "xl_imgui_clipboard_result" @no_raise @c_result("cstring") func _clipboardResult(point scope) as string?
@@ -837,6 +838,44 @@ export class Context
     func io() as ImGuiIO
         self.makeCurrent()
         return ImGui_GetIO()
+    end
+
+    private func layoutIO() as ImGuiIO
+        self.checkScope()
+        if self.active then throw RuntimeError "Access ImGui layouts between frames" end
+        return self.io()
+    end
+
+    // Load a previously saved, trusted ImGui INI buffer. The SDK merges settings.
+    func restoreLayout(string settings)
+        self.layoutIO()
+        if ImGui_GetFrameCount() != 0 then throw RuntimeError "Restore the ImGui layout before the first frame" end
+        if string.byteLen(settings) >= 2147483647 then throw ValueError "ImGui layout is too large" end
+        if settings != "" then ImGui_LoadIniSettingsFromMemory(cstring(settings)) end
+    end
+
+    func layoutSaveRequested() as bool
+        return self.layoutIO().WantSaveIniSettings
+    end
+
+    // SaveIniSettingsToMemory resets the timer. Keep a pending request even on
+    // a forced save until the application accepts its independent string copy.
+    func saveLayout(LayoutWriter writer, bool force = false) as bool
+        auto io = self.layoutIO()
+        if not force and not io.WantSaveIniSettings then return false end
+        io.WantSaveIniSettings = true
+        string? snapshot = ImGui_SaveIniSettingsToMemory(null)
+        if snapshot == null then throw RuntimeError "ImGui layout serialization failed" end
+        bool accepted = false
+        self.inCallback = true
+        try
+            accepted = writer(snapshot)
+        finally
+            self.inCallback = false
+            self.makeCurrent()
+            io.WantSaveIniSettings = not accepted
+        end
+        return accepted
     end
 
     func mousePosition(c_float x, c_float y)

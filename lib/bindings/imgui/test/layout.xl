@@ -1,0 +1,52 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    auto other = imgui.Context()
+    string saved = ""
+    int calls = 0
+    imgui.LayoutWriter store = func(string data) as bool
+        other.makeCurrent()
+        calls += 1
+        saved = data
+        return true
+    end
+    assert not ui.layoutSaveRequested()
+    assert not ui.saveLayout(store)
+    assert calls == 0
+    auto io = ui.io()
+    io.IniSavingRate = 0.01
+    ui.newFrame(900, 600)
+    imgui.ImGui_SetNextWindowPos(imgui.vec2(72, 45), imgui.ImGuiCond_Always)
+    ui.beginWindow("装箱台", 355, 222)
+    ui.endWindow()
+    ui.render()
+    ui.newFrame(900, 600, 0.03)
+    ui.beginWindow("装箱台")
+    ui.endWindow()
+    ui.render()
+    assert ui.layoutSaveRequested()
+    assert not other.layoutSaveRequested()
+    assert ui.saveLayout(store)
+    assert calls == 1 and not ui.layoutSaveRequested()
+    assert string.indexOf(saved, "[Window][装箱台]") >= 0
+    assert string.indexOf(saved, "Pos=72,45") >= 0
+    string original = saved
+    ui.newFrame(900, 600)
+    imgui.ImGui_SetNextWindowPos(imgui.vec2(80, 52), imgui.ImGuiCond_Always)
+    ui.beginWindow("装箱台")
+    ui.endWindow()
+    ui.render()
+    assert ui.saveLayout(store, true)
+    assert calls == 2 and string.indexOf(saved, "Pos=80,52") >= 0
+    ui.close()
+    other.restoreLayout(original)
+    other.newFrame(900, 600)
+    other.beginWindow("装箱台")
+    assert imgui.ImGui_GetWindowPos().x == 72 and imgui.ImGui_GetWindowSize().x == 355
+    other.endWindow()
+    other.render()
+    other.close()
+    assert string.indexOf(original, "Pos=72,45") >= 0
+    println("ImGui timed layout snapshots ok")
+end

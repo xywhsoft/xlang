@@ -371,6 +371,10 @@ def main():
             cases.update({'test/table.xl': 'ImGui clipped table ok',
                           'test/table_lifetime.xl': 'ImGui table lifetime ok',
                           'test/table_input.xl': 'ImGui table input ok'})
+        if 'test/layout.xl' in metadata['coverage']['tests']:
+            cases.update({'test/layout.xl': 'ImGui timed layout snapshots ok',
+                          'test/layout_errors.xl': 'ImGui layout retry and lifetime ok',
+                          'examples/packing_layout.xl': 'Packing station restored at 48,70 size 360x220'})
         if 'test/clipboard.xl' in metadata['coverage']['tests']:
             cases.update({'test/clipboard.xl': 'ImGui local clipboard lifetime ok',
                           'test/clipboard_keys.xl': 'ImGui copy cut paste ok',

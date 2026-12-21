@@ -66,6 +66,21 @@ Read-only fields reject text replacement. Later changes to a retained snapshot
 have no effect. Callbacks may switch to another context. Do not reenter or close
 the active context from a callback. Exceptions propagate to the caller.
 
+## 保存项目的窗口布局
+
+[装箱台布局](examples/packing_layout.xl)把窗口布局存进项目自己的字符串，在新的上下文中恢复到
+坐标 (48, 70)，尺寸 360 × 220。CPU 和桌面包都能运行，默认不会创建 `imgui.ini` 文件。
+
+- 在第一次开始帧前调用 `ui.restoreLayout(text)`。使用本程序保存的可信 ImGui INI 文本。
+  空串会跳过恢复，内嵌零字节会触发 `ValueError`。重复加载遵循上游合并规则。
+  窗口名和 ID 需稳定。布局仅包含上游写出的窗口、表格等设置，业务数据另存。
+- 两帧之间用 `ui.layoutSaveRequested()` 查询是否有待保存的变化。ImGui 在计时到期后设置请求，
+  间隔由 `ui.io().IniSavingRate` 决定。若需关闭前立即保存，传 `force = true`。
+- `ui.saveLayout(writer)` 只在有请求时调用写入函数。回调获得独立字符串，成功写入后返回
+  `true` 才会清除请求。跳过或写入函数返回 `false` 时，方法返回 `false`。
+  写入失败或抛出异常会保留请求，可在下一帧后重试。回调期间不能重入或关闭当前上下文。
+  原始 API 的指针和当前上下文由调用者自行管理。
+
 ## 临时剪贴板
 
 运行 `examples/paste_order.xl`，即可回放扫码器粘贴中文订单号的操作。示例将数据送给获得焦点的输入框，读取处理后的回执，不访问系统剪贴板。

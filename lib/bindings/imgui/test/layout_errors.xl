@@ -1,0 +1,61 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    int failures = 0
+    ui.restoreLayout("")
+    try
+        ui.restoreLayout("[Window][bad]\n\0Pos=3,8")
+    catch ValueError
+        failures += 1
+    end
+    imgui.LayoutWriter decline = func(string value) as bool
+        return false
+    end
+    ui.newFrame(640, 480)
+    ui.beginWindow("Desk")
+    try
+        ui.saveLayout(decline, true)
+    catch RuntimeError
+        failures += 1
+    end
+    ui.endWindow()
+    ui.render()
+    try
+        ui.restoreLayout("")
+    catch RuntimeError
+        failures += 1
+    end
+    assert failures == 3
+    assert not ui.saveLayout(decline, true)
+    assert ui.layoutSaveRequested()
+    try
+        ui.saveLayout(func(string data) as bool
+            ui.close()
+            return true
+        end)
+    catch RuntimeError
+        failures += 1
+    end
+    assert ui.layoutSaveRequested() and failures == 4
+    try
+        ui.saveLayout(func(string data) as bool
+            throw ValueError "Storage unavailable"
+        end)
+    catch ValueError
+        failures += 1
+    end
+    assert ui.layoutSaveRequested() and failures == 5
+    assert ui.saveLayout(func(string data) as bool
+        return string.indexOf(data, "[Window][Desk]") >= 0
+    end)
+    assert not ui.layoutSaveRequested()
+    ui.close()
+    try
+        ui.layoutSaveRequested()
+    catch RuntimeError
+        failures += 1
+    end
+    assert failures == 6
+    println("ImGui layout retry and lifetime ok")
+end
