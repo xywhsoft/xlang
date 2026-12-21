@@ -57,6 +57,21 @@ already in progress. Keep the window alive through its GUI loop and close it
 explicitly when callbacks capture the window. Register a binding only on
 content you trust to call the native handler.
 
+## 从包裹编号展开配送详情
+
+[展开包裹标签](examples/expand_label.xl)先显示固定宽度的编号，页面加载后调用 xlang
+把窗口调宽。页面实际变宽且配送详情可见时，范例输出 `Parcel A17 expanded`。
+页面内容只用内置的 HTML 和 CSS。
+
+- `view.size(320, 220, webview.WEBVIEW_HINT_FIXED)` 禁止手动调整尺寸。
+  `view.size(640, 320)` 使用 `WEBVIEW_HINT_NONE`，恢复手动调整。页面的布局可能稍后才更新。
+- `WEBVIEW_HINT_MIN` 和 `WEBVIEW_HINT_MAX` 分别请求最小和最大尺寸。Windows 0.12.0
+  将限制写入原生窗口跟踪尺寸，普通尺寸按 DPI 换算客户区。GTK 3 固定尺寸会设置
+  控件的最小尺寸请求，恢复可调整状态后该请求仍可生效。需要更小的窗口时，先重设
+  最小尺寸。最大尺寸由窗口管理器处理。
+- 原生宿主测试读取中文标题和缩放开关。在 Windows 上同时检查最小、最大跟踪尺寸，
+  在 GTK 上检查控件的最小尺寸请求。测试不依赖用户拖动窗口，也不推断所有显示器的 DPI。
+
 ## 用 xlang 值收发 JSON
 
 [运费报价](examples/shipping_fee.xl)将重量和目的地转换为按分计价的结果。它可以离线运行，

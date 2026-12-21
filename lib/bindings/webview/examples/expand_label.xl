@@ -1,0 +1,41 @@
+import webview
+
+// Show the tracking code first, then make room for the full dispatch details.
+func main(...)
+    auto view = webview.Window()
+    try
+        view.title("Parcel A17")
+        view.size(320, 220)
+        view.size(320, 220, webview.WEBVIEW_HINT_FIXED)
+        bool widened = false
+        bool visible = false
+        view.bind("expandLabel", func(string id, string args)
+            view.size(640, 320)
+            widened = true
+            view.reply(id)
+        end)
+        view.bind("labelReady", func(string id, string args)
+            visible = args == "[true]"
+            view.reply(id)
+            view.stop()
+        end)
+
+        string page = "<meta charset='utf-8'><style>body{font:22px sans-serif;margin:32px}"
+        page += "strong{font-size:40px}aside{display:none}@media(min-width:460px){aside{display:block}}</style>"
+        page += "<strong>A17</strong><aside>Dock 4 &middot; 3 cartons &middot; 14 kg</aside>"
+        page += "<script>async function preview(){"
+        page += "if(!window.labelReady||!window.expandLabel||!innerWidth){setTimeout(preview,25);return;}"
+        page += "const details=document.querySelector('aside'), initial=innerWidth;"
+        page += "const compact=!details.offsetWidth; await expandLabel();"
+        page += "let tries=0; function measure(){"
+        page += "if(innerWidth>initial && details.offsetWidth){labelReady(compact);return;}"
+        page += "if(++tries>=200){labelReady(false);return;} setTimeout(measure,25);}"
+        page += "measure();} window.onload=preview;</script>"
+        view.html(page)
+        view.run()
+        assert widened and visible
+        print("Parcel A17 expanded")
+    finally
+        view.close()
+    end
+end

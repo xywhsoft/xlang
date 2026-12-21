@@ -1151,6 +1151,8 @@ def main():
         if 'test/creation.xl' in metadata['coverage']['tests']:
             cases.update({'examples/startup.xl': 'WebView startup example ok',
                           'test/creation.xl': 'WebView detailed creation ok'})
+        if 'examples/expand_label.xl' in metadata['coverage']['tests']:
+            cases['examples/expand_label.xl'] = 'Parcel A17 expanded'
         if 'test/owner_cleanup.xl' in metadata['coverage']['tests']:
             cases.update({'test/owner_cleanup.xl': 'WebView owner cleanup ok',
                           'examples/packing_preview.xl': '17 pieces in 3 cartons'})

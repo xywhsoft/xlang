@@ -1,4 +1,6 @@
 export extern "fixture_create" @no_raise func createHost() as point
+export extern "fixture_layout" @no_raise func checkLayout(point window, c_int fixed, c_int minWidth, c_int minHeight, c_int maxWidth, c_int maxHeight,
+    c_int requestWidth, c_int requestHeight) as c_int
 export extern "fixture_native_close" @no_raise func nativeClose(point window) as c_int
 export extern "fixture_destroy" @no_raise func destroyHost(point host) as c_int
 export extern "fixture_pump" @no_raise func pump()

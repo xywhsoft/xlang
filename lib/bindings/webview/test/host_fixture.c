@@ -21,6 +21,24 @@ API void *fixture_create(void)
     return host;
 }
 
+// Read back title, frame style and tracking bounds from the actual WebView window.
+API int fixture_layout(void *window, int fixed, int min_w, int min_h, int max_w, int max_h,
+                       int request_w, int request_h)
+{
+    (void)request_w;
+    (void)request_h;
+    HWND hwnd = window;
+    wchar_t title[48];
+    if (!hwnd || GetWindowThreadProcessId(hwnd, NULL) != GetCurrentThreadId()) return 0;
+    if (!GetWindowTextW(hwnd, title, 48) || wcscmp(title, L"\u88c5\u7bb1 14")) return 0;
+    LONG flags = GetWindowLongW(hwnd, GWL_STYLE) & (WS_THICKFRAME | WS_MAXIMIZEBOX);
+    if (flags != (fixed ? 0 : (WS_THICKFRAME | WS_MAXIMIZEBOX))) return 0;
+    MINMAXINFO limits = {0};
+    SendMessageW(hwnd, WM_GETMINMAXINFO, 0, (LPARAM)&limits);
+    return limits.ptMinTrackSize.x == min_w && limits.ptMinTrackSize.y == min_h &&
+           limits.ptMaxTrackSize.x == max_w && limits.ptMaxTrackSize.y == max_h;
+}
+
 API int fixture_native_close(void *window)
 {
     HWND hwnd = window;
@@ -72,6 +90,23 @@ API void *fixture_create(void)
     GtkWidget *host = gtk_window_new(GTK_WINDOW_TOPLEVEL);
     g_signal_connect(host, "destroy", G_CALLBACK(destroyed), NULL);
     return host;
+}
+
+API int fixture_layout(void *window, int fixed, int min_w, int min_h, int max_w, int max_h,
+                       int request_w, int request_h)
+{
+    (void)min_w;
+    (void)min_h;
+    // GTK 3 exposes the size request but has no getter for GDK_HINT_MAX_SIZE.
+    (void)max_w;
+    (void)max_h;
+    if (!window || !GTK_IS_WINDOW(window)) return 0;
+    GtkWindow *view = GTK_WINDOW(window);
+    if (g_strcmp0(gtk_window_get_title(view), "\xe8\xa3\x85\xe7\xae\xb1 14")) return 0;
+    if (!!gtk_window_get_resizable(view) == !!fixed) return 0;
+    int width, height;
+    gtk_widget_get_size_request(GTK_WIDGET(view), &width, &height);
+    return width == request_w && height == request_h;
 }
 
 API int fixture_native_close(void *window)

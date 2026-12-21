@@ -1,0 +1,39 @@
+import webview
+import webviewfixture
+
+func main(...)
+    auto view = webview.Window()
+    try
+        point handle = view.nativeWindow()
+        assert view.titleStatus("装箱 14") == webview.WEBVIEW_ERROR_OK
+        view.size(260, 170, webview.WEBVIEW_HINT_MIN)
+        view.size(1200, 900, webview.WEBVIEW_HINT_MAX)
+        assert webviewfixture.checkLayout(handle, 0, 260, 170, 1200, 900, 260, 170) == 1
+        view.size(320, 220, webview.WEBVIEW_HINT_FIXED)
+        assert webviewfixture.checkLayout(handle, 1, 260, 170, 1200, 900, 320, 220) == 1
+        assert view.titleStatus("bad\0label") == webview.WEBVIEW_ERROR_INVALID_ARGUMENT
+        assert view.sizeStatus(440, 320, 99) == webview.WEBVIEW_ERROR_INVALID_ARGUMENT
+        assert webviewfixture.checkLayout(handle, 1, 260, 170, 1200, 900, 320, 220) == 1
+        int rejected = 0
+        try
+            view.size(0, 220)
+        catch ValueError
+            rejected += 1
+        end
+        try
+            view.size(320, 2147483648)
+        catch ValueError
+            rejected += 1
+        end
+        assert rejected == 2
+        view.size(560, 320)
+        assert webviewfixture.checkLayout(handle, 0, 260, 170, 1200, 900, 320, 220) == 1
+        view.size(280, 190, webview.WEBVIEW_HINT_MIN)
+        assert webviewfixture.checkLayout(handle, 0, 280, 190, 1200, 900, 280, 190) == 1
+        view.title("Next")
+        assert webviewfixture.checkLayout(handle, 0, 280, 190, 1200, 900, 280, 190) == 0
+    finally
+        view.close()
+    end
+    print("WebView native layout ok")
+end
