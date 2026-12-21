@@ -1,0 +1,44 @@
+import mysql
+
+func connectDb() as mysql.AsyncConnection
+    return mysql.connectStart(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func finish(mysql.AsyncConnection db)
+    while db.pending()
+        assert db.pollSocket() >= 0 and db.timeoutMs() >= -1
+        int events = db.pollEvents(250)
+        if events != 0 then db.resume(events) end
+    end
+    if db.errorCode() != 0 then throw RuntimeError db.errorMessage() end
+end
+
+// A dashboard may use its last snapshot when a read misses a refresh cycle.
+func showAvailability(mysql.AsyncConnection db, int cached)
+    // SLEEP simulates an expensive read without changing any tables.
+    db.sendQuery("SELECT 53 - 8 AS available, SLEEP(2)")
+    finish(db)
+    db.readQueryResult()
+    // Only one 50 ms poll is budgeted for the reply, not for opening the DB.
+    if db.pending() and not db.wait(50) then
+        db.cancelAndClose()
+        println("Cached availability", cached)
+        return
+    end
+    if db.errorCode() != 0 then throw RuntimeError db.errorMessage() end
+    auto result = db.takeResult()
+    if not result.ok() then throw RuntimeError result.errorMessage end
+    println("Live availability", encoding.decodeUtf8(result.cell(0, 0) ?? b"unknown"))
+end
+
+func main(...)
+    auto db = connectDb()
+    try
+        finish(db)
+        showAvailability(db, 42)
+    finally
+        db.close()
+    end
+end

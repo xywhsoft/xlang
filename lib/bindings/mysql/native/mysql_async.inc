@@ -513,3 +513,14 @@ API void xl_mysql_async_destroy(void *handle)
     async_release_args(a);
     free(a);
 }
+
+// Consume the handle on every path. The socket backend in Connector/C 3.4.11
+// returns -1 even after shutdown. Preserve its result and still unwind the
+// suspended operation and dispose all owned objects through normal teardown.
+API int xl_mysql_async_cancel_and_close(void *handle)
+{
+    MysqlAsync *a = handle;
+    int rc = mariadb_cancel(a ? a->client : NULL);
+    xl_mysql_async_destroy(a);
+    return rc;
+}

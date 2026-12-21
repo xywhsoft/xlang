@@ -677,6 +677,43 @@ static void test_async_catalog(void)
     puts("MySQL async field ownership and retry ok");
 }
 
+static void test_async_cancel(void)
+{
+    size_t initial = live;
+    assert(xl_mysql_async_cancel_and_close(NULL) == mariadb_cancel(NULL));
+    for (int mode = 0; mode < 6; ++mode) {
+        MysqlAsync *a = open_async();
+        assert(a);
+        if (mode != 0) wait_async(a);
+        const char sql[] = "SELECT SLEEP(2)";
+        if (mode == 1) {
+            assert(xl_mysql_async_start(a, ASYNC_QUERY, sql, sizeof(sql) - 1, 0) == 1);
+            assert(a->events);
+        } else if (mode == 2) {
+            assert(xl_mysql_async_prepare_named(a, "slow", sql, sizeof(sql) - 1) == 1);
+            wait_async(a);
+            assert(xl_mysql_async_statement_start(a, ASYNC_EXECUTE, NULL, 0, 0) == 1);
+            assert(a->events);
+        } else if (mode == 3) {
+            assert(xl_mysql_async_start(a, ASYNC_SEND, "SELECT 1", 8, 0) == 1);
+            wait_async(a);
+            assert(a->awaiting_reply);
+        } else if (mode == 4) {
+            assert(xl_mysql_async_start(a, ASYNC_QUERY, "SELECT 2", 8, 1) == 1);
+            wait_async(a);
+            assert(a->result->rows && !a->result->buffered);
+        } else if (mode == 5) {
+            assert(xl_mysql_async_start(a, ASYNC_END, NULL, 0, 0) == 1);
+            wait_async(a);
+            assert(!a->client);
+        }
+        int rc = xl_mysql_async_cancel_and_close(a);
+        if (mode == 5) assert(rc == mariadb_cancel(NULL));
+        assert(live == initial);
+    }
+    puts("MySQL async cancel and close cleanup ok");
+}
+
 static void test_async_split(void)
 {
     size_t initial = live;
@@ -818,6 +855,7 @@ int main(int argc, char **argv)
     test_reset_and_statistics(db);
     test_direct(db);
     test_async_catalog();
+    test_async_cancel();
     test_async_split();
     test_split_query(db);
     if (!bulk_only) test_catalog(db);

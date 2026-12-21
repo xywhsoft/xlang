@@ -1,0 +1,72 @@
+import mysql
+
+func connectDb() as mysql.AsyncConnection
+    return mysql.connectStart(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func finish(mysql.AsyncConnection db)
+    while db.pending()
+        assert db.pollSocket() >= 0 and db.timeoutMs() >= -1
+        int events = db.pollEvents(250)
+        if events != 0 then db.resume(events) end
+    end
+    if db.errorCode() != 0 then throw RuntimeError db.errorMessage() end
+end
+
+func checkClosed(mysql.AsyncConnection db)
+    assert not db.connected()
+    assert db.cancelAndClose() == 1
+    db.close()
+    bool blocked = false
+    try
+        db.ping()
+    catch RuntimeError err
+        blocked = true
+    end
+    assert blocked
+end
+
+func main(...)
+    auto pending = connectDb()
+    finish(pending)
+    pending.query("SELECT SLEEP(2)")
+    assert pending.pending()
+    pending.cancelAndClose()
+    checkClosed(pending)
+
+    auto prepared = connectDb()
+    finish(prepared)
+    prepared.prepareNamed("delay", "SELECT SLEEP(?)")
+    finish(prepared)
+    prepared.bindInt64(0, int64(2))
+    prepared.execute()
+    assert prepared.pending()
+    prepared.cancelAndClose()
+    checkClosed(prepared)
+
+    auto stream = connectDb()
+    finish(stream)
+    stream.query("SELECT 9 UNION ALL SELECT 10", false)
+    finish(stream)
+    assert stream.streaming()
+    stream.cancelAndClose()
+    checkClosed(stream)
+
+    auto fresh = connectDb()
+    finish(fresh)
+    fresh.query("SELECT 42")
+    finish(fresh)
+    auto saved = fresh.takeResult()
+    fresh.cancelAndClose()
+    assert (saved.cell(0, 0) ?? b"") == b"42"
+    checkClosed(fresh)
+
+    auto done = connectDb()
+    finish(done)
+    done.startClose()
+    finish(done)
+    checkClosed(done)
+    println("MySQL asynchronous cancellation ok")
+end

@@ -560,6 +560,9 @@ def main():
                           'test/async_multi_switch.xl': 'MySQL asynchronous multi-statement switch ok',
                           'test/async_catalog.xl': 'MySQL asynchronous catalog snapshots ok',
                           'examples/delivery_columns.xl': 'Delivery import ready for 3 columns'})
+        if 'test/async_cancel.xl' in metadata['coverage']['tests']:
+            cases.update({'test/async_cancel.xl': 'MySQL asynchronous cancellation ok',
+                          'examples/stock_preview.xl': 'Cached availability 42'})
         if 'test/async_pending.xl' in metadata['coverage']['tests']:
             cases.update({'test/async_pending.xl': 'MySQL asynchronous split query ok',
                           'test/async_pending_close.xl': 'MySQL asynchronous pending close ok',
@@ -629,6 +632,8 @@ def main():
         selected = ['test/pending_query.xl', 'test/pending_lifetime.xl', 'examples/warehouse_totals.xl']
         if 'test/async_pending.xl' in cases:
             selected.extend(('test/async_pending.xl', 'test/async_pending_close.xl', 'examples/async_warehouse.xl'))
+        if 'test/async_cancel.xl' in cases:
+            selected.extend(('test/async_cancel.xl', 'examples/stock_preview.xl'))
         if 'test/multi_switch.xl' in cases:
             selected.extend(('test/multi_switch.xl', 'test/async_multi_switch.xl', 'test/async_catalog.xl',
                              'examples/delivery_columns.xl'))

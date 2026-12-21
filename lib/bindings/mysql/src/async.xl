@@ -23,6 +23,7 @@ extern "xl_mysql_async_timeout_seconds" @header("mysql_binding_abi.h") @no_raise
 extern "xl_mysql_async_timeout" @no_raise func _asyncTimeout(point connection) as int64
 extern "xl_mysql_async_resume" @no_raise func _asyncResume(point connection, c_int events) as c_int
 extern "xl_mysql_async_poll" @no_raise func _asyncPoll(point connection, c_int milliseconds) as c_int
+extern "xl_mysql_async_cancel_and_close" @no_raise func _asyncCancelAndClose(point connection) as c_int
 extern "xl_mysql_async_destroy" @no_raise func _asyncDestroy(point connection)
 
 export const int MYSQL_WAIT_READ = 1
@@ -49,6 +50,14 @@ export class AsyncConnection
         point current = self.handle
         self.handle = null
         _asyncDestroy(current)
+    end
+
+    // The raw driver status cannot tell whether the server executed the SQL.
+    // This consumes the connection even if the transport cannot be interrupted.
+    func cancelAndClose() as int
+        point current = self.handle
+        self.handle = null
+        return int(_asyncCancelAndClose(current))
     end
 
     private func checked() as point
