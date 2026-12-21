@@ -115,7 +115,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 806 个、Linux x64 有 804 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 821 个、Linux x64 有 819 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -123,7 +123,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 
 | 扩展库 | 候选版本与验收记录 | Windows x64 | Linux x64 |
 | --- | --- | ---: | ---: |
-| YAML | [2.34.0](../dev/release-materials/provenance/extlib-api-parity-yaml-tree-stream-20261221.json) | 109 | 109 |
+| YAML | [2.39.0](../dev/release-materials/provenance/extlib-api-parity-yaml-node-diagnostic-20261222.json) | 124 | 124 |
 | LevelDB | [2.18.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-env-factories-20261221.json) | 40 | 40 |
 | MongoDB | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-collection-bulk-20261221.json) | 51 | 51 |
 | MySQL | [2.19.1](../dev/release-materials/provenance/extlib-api-parity-mysql-charset-conversion-20261221.json) | 72 | 72 |
@@ -1740,6 +1740,16 @@ SDK 头文件核验。
 [复现、文件摘要和测试边界](../dev/release-materials/provenance/extlib-api-parity-yaml-integer-20261219.json)单列了两个未通过的编译器检查：
 窄整数转换数量与断言不符，以及文本分片读取操作的所有权目录与实现不一致。
 未覆盖现有发布编译器，范例仍使用显式字符串局部变量。这两组编译器用例不计入扩展库总数。
+
+## YAML 2.39.0 把节点校验结果交给编辑器
+
+[数量校验](../lib/bindings/yaml/examples/check_quantity.xl)返回可独立保存的 `Diagnostic`。按行列展示错误，同时保留适合选中文本的起止标记。原始解析记录不变。
+
+[Windows 和 Linux 各 124 项验收](../dev/release-materials/provenance/extlib-api-parity-yaml-node-diagnostic-20261222.json)覆盖自定义文件与行列、关闭后读取、外部节点和过期节点、原诊断对象及错误状态恢复。静态核对 513 个名字，其中显式引用 422 个。未将新建节点的合成位置作为原文标记。
+
+Linux 旧工具链在 `dispatch_record.xl` 的整数转换处报所有权错误。在原样例上复现后，使用仓库 `4e0f454c2` 的 `xl6_ir_lower.c` 重新编译，单独替换该目标文件并在同一环境中重试。保留原失败记录。
+
+本次验收还覆盖并行解析多份清单、逐份指定批量解析规则、从调度记录开头提取 YAML、组合订单子树写出装运清单。这些用例在 2.39.0 的完整套件中运行，中间版本没有单独计入双平台验收。
 
 ## YAML 2.34.0 按文档写出整树和子树
 
