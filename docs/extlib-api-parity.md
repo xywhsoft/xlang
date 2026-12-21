@@ -133,7 +133,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | ImGui | [2.20.0](../dev/release-materials/provenance/extlib-api-parity-imgui-atlas-regions-20261222.json) | 78 | 78 |
 | Jieba | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-jieba-prune-20261221.json) | 37 | 37 |
 | PDF | [2.15.0](../dev/release-materials/provenance/extlib-api-parity-pdf-samples-20261221.json) | 40 | 40 |
-| Sciter | [2.29.1](../dev/release-materials/provenance/extlib-api-parity-sciter-children-20261221.json) | 88 | 88 |
+| Sciter | [2.29.2](../dev/release-materials/provenance/extlib-api-parity-sciter-gtk-loop-20261222.json) | 88 | 88 |
 | 独立 WebView | [2.12.0](../dev/release-materials/provenance/extlib-api-parity-webview-owner-cleanup-20261221.json) | 29 | 29 |
 | libusb | [2.19.0](../dev/release-materials/provenance/extlib-api-parity-libusb-isochronous-20261220.json) | 21 | 21 |
 
@@ -1499,6 +1499,12 @@ standard 的 `SciterGetViewExpando` 与 `SciterProc` 指针为空。请求表中
 两套头文件分别定义 42 和 43 个控件编号，核对了合并后的 46 个常量。Windows DLL 的 249 个公开 C 函数均与绑定头文件匹配。xlang 直接声明 248 个，旧入口 `xl_sciter_run` 由 `xl_sciter_run_checked` 取代。
 
 使用 `tools/check_sciter_api.py --sdk <SDK 的 include 目录> --generate <工作目录>` 生成两个探针。按原生测试的 C++17 编译选项增加 `-Ilib/bindings/sciter/native`，分别编译生成的两个源文件。运行时依次传入引擎文件路径和工作目录下对应的 `legacy.txt` 或 `standard.txt`。最后使用同一 SDK，传入 `--measure <工作目录> --runtime <绑定动态库> --output <结果文件>`。Linux 需要单独编译和实测。
+
+## Sciter 2.29.2 经典 GTK 窗口退出与主循环
+
+[原生专项](../lib/bindings/sciter/test/gtk_loop.cpp)关闭隐藏窗口和辅助窗口，确认主窗口仍然可以继续处理事件。宿主提前结束循环时，`run()` 返回前移除关闭监听，后续关闭窗口不会中止宿主的下一次循环。
+
+[双端各 88 项验收](../dev/release-materials/provenance/extlib-api-parity-sciter-gtk-loop-20261222.json)另在 Linux 为原生弹窗、脚本诊断与事件循环专项打开 `G_DEBUG=fatal-criticals`，对照上轮的 GTK 退出警告。未验证所有桌面环境或其他 GTK 版本。
 
 ## Sciter 2.29.1 库位弹出提示
 
