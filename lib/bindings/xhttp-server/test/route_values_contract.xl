@@ -1,0 +1,158 @@
+import "xhttp-server" as http
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+class Entry
+    int id
+
+    create(int id)
+        self.id = id
+    end
+end
+
+func register(http.HttpRouteTable<Entry> routes, bool duplicate) as weak<Entry>
+    auto item = Entry(10)
+    weak<Entry> ref = item
+    bool failed = false
+    try
+        routes.add("GET", "/books/{id}", item)
+    catch Error
+        failed = true
+    end
+    assert failed == duplicate
+    return ref
+end
+
+func checkLookup(http.HttpRouteTable<Entry> routes)
+    auto miss, empty, mask, notFound = routes.probe("GET", "/missing")
+    assert miss == http.XHTTP_ROUTER_NOT_FOUND and notFound == null
+    auto post, count, bits, rejected = routes.probe("POST", "/books/9")
+    assert post == http.XHTTP_ROUTER_METHOD_NOT_ALLOWED and rejected == null
+    auto more, needed, flags, page = routes.probe("HEAD", "/books/9")
+    assert more == http.XHTTP_ROUTER_MORE and needed == c_size(1)
+    assert flags == http.XHTTP_ROUTER_HEAD_FALLBACK
+    if page == null then throw RuntimeError "missing page on MORE" end
+    assert page.id == 10
+    page.id = 11
+
+    auto state, total, matchFlags, verb, pattern, info = routes.lookup("HEAD", "/books/9")
+    assert state == more and total == needed and matchFlags == flags
+    assert (verb ?? "") == "GET" and (pattern ?? "") == "/books/{id}"
+    if info == null then throw RuntimeError "lost typed lookup value" end
+    assert info.id == 11
+    auto allowed, length = routes.methods("/books/9")
+    assert allowed == http.XHTTP_ROUTER_MORE and length == c_size(2)
+    bool raised = false
+    try
+        routes.visit("GET", "/books/9", needed, func(http.HttpRouteParams params)
+            throw RuntimeError "visitor error"
+        end)
+    catch Error
+        raised = true
+    end
+    assert raised
+    auto hit, slots, options, detail = routes.visit("GET", "/books/9", needed,
+        func(http.HttpRouteParams params)
+            assert params.matches("id", "9")
+            routes.close()
+        end)
+    assert hit == http.XHTTP_ROUTER_MATCH and slots == needed
+    if detail == null then throw RuntimeError "lost page after close" end
+    assert detail.id == 11
+end
+
+func lifetime()
+    auto routes = http.HttpRouteTable::<Entry>(http.HttpRouter.defaults())
+    auto first = register(routes, false)
+    auto rejected = register(routes, true)
+    assert routes.count == c_size(1)
+    assert rejected.lock() == null and first.lock() != null
+    assert not routes.frozen
+    routes.freeze()
+    assert routes.frozen
+    checkLookup(routes)
+    assert first.lock() == null
+    bool failed = false
+    try
+        routes.probe("GET", "/books/9")
+    catch Error
+        failed = true
+    end
+    assert failed
+end
+
+func retry()
+    for limit in range(64)
+        auto routes = http.HttpRouteTable::<int>(http.HttpRouter.defaults())
+        try
+            bool rejected = false
+            bool injected = false
+            assert failAfter(uint64(limit))
+            try
+                routes.add("GET", "/index", 17)
+            catch Error
+                rejected = true
+            finally
+                injected = failureTriggered()
+                clearFailure()
+            end
+            assert rejected == injected
+            if rejected then
+                assert routes.count == c_size(0)
+                routes.add("GET", "/index", 31)
+            end
+            assert routes.count == c_size(1)
+            routes.freeze()
+            auto status, count, flags, item = routes.probe("GET", "/index")
+            assert status == http.XHTTP_ROUTER_MATCH and count == c_size(0)
+            if rejected then
+                assert (item ?? 0) == 31
+            else
+                assert limit > 0 and (item ?? 0) == 17
+                return
+            end
+        finally
+            routes.close()
+        end
+    end
+    throw RuntimeError "no successful typed registration"
+end
+
+func names()
+    auto routes = http.HttpRouteTable::<string>(http.HttpRouter.defaults())
+    try
+        routes.add("GET", "/notes/{id}", "note")
+        routes.add("GET", "/notes/new", "new")
+        routes.add("*", "/about", "about")
+        routes.freeze()
+        auto status, n, flags, page = routes.probe("POST", "/about")
+        assert status == http.XHTTP_ROUTER_MATCH and (page ?? "") == "about"
+        assert flags == http.XHTTP_ROUTER_ANY_METHOD
+        auto literal, none, options, name = routes.probe("GET", "/notes/new")
+        assert literal == http.XHTTP_ROUTER_MATCH and (name ?? "") == "new"
+        auto result, k, mask, method, path, detail = routes.lookup("GET", "/notes/2", c_size(1),
+            func(http.HttpRouteParams p)
+                assert p.matches("id", "2")
+            end)
+        assert result == http.XHTTP_ROUTER_MATCH and (detail ?? "") == "note"
+        bool rejected = false
+        try
+            routes.add("GET", "/future", "late")
+        catch Error
+            rejected = true
+        end
+        assert rejected and routes.count == c_size(3)
+    finally
+        routes.close()
+    end
+end
+
+func main(...) as int
+    names()
+    lifetime()
+    retry()
+    println("xhttp-server typed route values, retry and release passed")
+    return 0
+end

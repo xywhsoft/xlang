@@ -20,6 +20,7 @@ PEERS = ("xhttp", "xhttp-server")
 WORKLOADS = {"request": ("direct", "slot"),
              "cause": ("healthy", "error"),
              "retained": ("paused", "local", "value", "state", "retain"), "tunnel": ("available", "empty"),
+             "values": ("probe", "visit"),
              "wire": ("range", "parts"),
              "mount": ("state", "wait", "result", "defaults", "settings"),
              "future": ("state", "wait", "result"), "submit": ("handoff", "direct", "handoff_reuse", "direct_reuse"),
@@ -115,7 +116,7 @@ def measure_installed(xl, out, workload, mode, pairs, warm, *, source, reference
 
 
 def measure(xl, out, workload, mode, pairs, warm, *, xhttp_build=None):
-    reference = f"{workload}_reference.c" if workload in {"wire", "index", "static", "sse", "mux", "compress", "file", "future", "mount", "tunnel", "retained"} else "server_reference.c"
+    reference = f"{workload}_reference.c" if workload in {"values", "wire", "index", "static", "sse", "mux", "compress", "file", "future", "mount", "tunnel", "retained"} else "server_reference.c"
     if workload in {"request", "cause"}:
         reference = "retained_reference.c"
     if workload == "submit":

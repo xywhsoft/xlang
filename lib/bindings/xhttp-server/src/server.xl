@@ -253,6 +253,78 @@ export extern "xhttprouter*" class HttpRouter @header("xlang_http_service.h") @l
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
+// Keep application values in the language heap. XRT receives only a
+// one-based index. A miss has tag zero, even when T admits null.
+export class HttpRouteTable<T>
+    private HttpRouter index
+    private array<T>? entries = []
+
+    create(HttpRouterConfig config)
+        self.index = HttpRouter.open(config)
+    end
+
+    private func current() as array<T>
+        auto values = self.entries
+        if values == null then throw RuntimeError "closed route table" end
+        return values
+    end
+
+    func add(string method, string pattern, T value)
+        auto entries = self.current()
+        entries.append(value)
+        bool added = false
+        try
+            self.index.add(method, pattern, c_size(entries.length))
+            added = true
+        finally
+            if not added then entries.remove(entries.length - 1) end
+        end
+    end
+
+    func freeze()
+        self.index.freeze()
+    end
+
+    get frozen() as bool
+        return self.index.frozen
+    end
+
+    get count() as c_size
+        return self.index.count
+    end
+
+    func probe(string method, string path) as (c_int,c_size,c_uint,T?)
+        auto entries = self.current()
+        auto status, count, flags, slot = self.index.probe(method, path)
+        if slot == c_size(0) then return status, count, flags, null end
+        return status, count, flags, entries[int(slot) - 1]
+    end
+
+    func lookup(string method, string path, c_size capacity=0, HttpRouteVisitor? read=null) as (c_int,c_size,c_uint,string?,string?,T?)
+        auto entries = self.current()
+        auto status, count, flags, verb, pattern, slot = self.index.lookup(method, path, capacity, read)
+        if slot == c_size(0) then return status, count, flags, verb, pattern, null end
+        return status, count, flags, verb, pattern, entries[int(slot) - 1]
+    end
+
+    func methods(string path, c_size capacity=0, HttpMethodsVisitor? read=null) as (c_int,c_size)
+        return self.index.methods(path, capacity, read)
+    end
+
+    func visit(string method, string path, c_size capacity, HttpRouteVisitor read) as (c_int,c_size,c_uint,T?)
+        // Keep this array alive if the visitor closes its own table.
+        auto entries = self.current()
+        auto status, count, flags, slot = self.index.visit(method, path, capacity, read)
+        if slot == c_size(0) then return status, count, flags, null end
+        return status, count, flags, entries[int(slot) - 1]
+    end
+
+    func close()
+        self.index.close()
+        self.entries = null
+    end
+end
+
 export extern "const xerror*" class HttpServiceError @header("xlang_http_service.h") @lifetime("callback")
     native point handle
     extern "xl6HttpServiceErrorKind" @no_raise get kind() as c_uint

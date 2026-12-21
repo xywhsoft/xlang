@@ -103,6 +103,7 @@ def main():
                    "sse_contract": "xhttp-server SSE comment, multiline event, queue limit and retry passed",
                    "static_contract": "xhttp-server static path, conditions, ranges and response fields passed",
                    "static_failures": "xhttp-server static path rollback, short buffers and visitor errors passed",
+                   "route_values_contract": "xhttp-server typed route values, retry and release passed",
                    "route_index_contract": "xhttp-server route templates, index, method selection and scoped reads passed",
                    "route_index_failures": "xhttp-server index rollback, output failures and close during visit passed",
                    "route_events_contract":
@@ -136,6 +137,7 @@ def main():
                             "send_response_parts": "200 hello", "send_server_events": "update 17 ready",
                             "static_path": "icons/blue sky.svg", "static_buffer": "app.js",
                             "static_range": "206 2 4 3", "static_response": "bytes 2-4/10",
+                            "route_values": "latest\nbook 1",
                             "route_parameters": "matched 7",
                             "route_pattern": "lee a%2Fb/c", "route_index": "GET /books/latest 11",
                             "route_methods": "GET\nHEAD\nPOST",

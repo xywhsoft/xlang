@@ -1,0 +1,74 @@
+import "xhttp-server" as http
+
+extern "ValuesHeap" struct Heap @header("values_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "valuesBenchHeap" @header("values_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "valuesBenchOpen" @header("values_reference.h") @no_raise func cOpen() as point
+extern "valuesBenchClose" @header("values_reference.h") @no_raise func cClose(point index)
+extern "valuesBenchRun" @header("values_reference.h") @no_raise func batch(point index, c_int n, bool visit) as bool
+
+class Page
+    int code = 10
+end
+
+func capture(http.HttpRouteParams params)
+    assert params.matches("id", "42")
+end
+
+func measure(http.HttpRouteTable<Page> routes, point index, bool native, bool visit, int n)
+    string method = "HEAD"
+    string path = "/books/42"
+    http.HttpRouteVisitor read = capture
+    auto before = heap()
+    c_double start = now()
+    if native then
+        assert batch(index, c_int(n), visit)
+    elseif visit then
+        for i in range(n)
+            auto status, count, flags, page = routes.visit(method, path, c_size(1), read)
+            assert status == http.XHTTP_ROUTER_MATCH and count == c_size(1)
+            assert flags == http.XHTTP_ROUTER_HEAD_FALLBACK
+            if page == null then throw RuntimeError "missing page" end
+            assert page.code == 10
+        end
+    else
+        for i in range(n)
+            auto status, count, flags, page = routes.probe(method, path)
+            assert status == http.XHTTP_ROUTER_MORE and count == c_size(1)
+            assert flags == http.XHTTP_ROUTER_HEAD_FALLBACK
+            if page == null then throw RuntimeError "missing page" end
+            assert page.code == 10
+        end
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    println(n, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    assert args[3] == "probe" or args[3] == "visit"
+    bool native = args[1] == "c"
+    bool visit = args[3] == "visit"
+    auto routes = http.HttpRouteTable::<Page>(http.HttpRouter.defaults())
+    try
+        routes.add("GET", "/books/{id}", Page())
+        routes.freeze()
+        point index = cOpen()
+        assert index != null
+        try
+            measure(routes, index, native, visit, 1)
+            measure(routes, index, native, visit, int(args[2]))
+        finally
+            cClose(index)
+        end
+    finally
+        routes.close()
+    end
+    return 0
+end

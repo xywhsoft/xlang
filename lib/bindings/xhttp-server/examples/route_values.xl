@@ -1,0 +1,32 @@
+import "xhttp-server" as http
+
+class Page
+    string title
+
+    create(string title)
+        self.title = title
+    end
+end
+
+func main(...) as int
+    auto routes = http.HttpRouteTable::<Page>(http.HttpRouter.defaults())
+    try
+        routes.add("GET", "/books/{id}", Page("book"))
+        routes.add("GET", "/books/latest", Page("latest"))
+        routes.freeze()
+
+        // 查找时直接取得登记的页面对象，无需维护编号与对象的对照表。
+        auto status, count, flags, page = routes.probe("GET", "/books/latest")
+        if page != null then println(page.title) end
+
+        // 查看路径参数时，仍可拿到与模板关联的对象。
+        auto result, size, bits, detail = routes.visit("GET", "/books/42", c_size(1),
+            func(http.HttpRouteParams params)
+                assert params.matches("id", "42")
+            end)
+        if detail != null then println(detail.title, int(size)) end
+    finally
+        routes.close()
+    end
+    return 0
+end

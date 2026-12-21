@@ -120,6 +120,11 @@ MAPPED = {
     "RouterConfigInit": "HttpRouter.defaults HttpServerRouter.defaults",
     "RouterCreate": "HttpRouter.open",
     "RouterDestroy": "HttpRouter.close",
+    "RouterAdd": ("HttpRouter.add HttpRouteTable.add",
+                  "Use an opaque tag directly or keep the application value in a typed table."),
+    "RouterMatch": ("HttpRouter.lookup HttpRouter.probe HttpRouter.visit "
+                    "HttpRouteTable.lookup HttpRouteTable.probe HttpRouteTable.visit",
+                    "Return a tag or a table-owned value. MORE preserves the route, flags and capture count."),
     "RouterFreeze": "HttpRouter.freeze",
     "RouterFrozen": "HttpRouter.frozen",
     "RouterCount": "HttpRouter.count",
@@ -174,9 +179,6 @@ LIMITED = {
     "ConnTls": ("HttpConnection.tls", "Callback-only stream view for protocol, version and cipher."),
     "RouteMatch": ("HttpRoute.lookup HttpRouteParams.nameAt HttpRouteParams.valueAt",
                    "Scoped captures on complete matches only. Native errors raise."),
-    "RouterAdd": ("HttpRouter.add", "Opaque size_t tag only. No object ownership or pointer access."),
-    "RouterMatch": ("HttpRouter.lookup HttpRouter.probe HttpRouter.visit",
-                    "Numeric tags, optional scoped captures and optional method and template copies."),
     "RouterMethods": ("HttpRouter.methods HttpRouteMethods.at", "Scoped list, copies selected method bytes."),
 }
 INTERNAL = {
@@ -291,6 +293,9 @@ def language_functions(functions, sources, implementation):
     for owner, body in re.findall(r'^export (?:extern "[^"]+" )?class (\w+)[^\n]*\n(.*?)^end$', xl, re.M | re.S):
         for name in re.findall(r'^\s*(?:static )?extern [^\n]*? (?:get|func) (\w+)\(', body, re.M):
             members.add(owner + "." + name)
+        if owner == "HttpRouteTable" and re.search(r"(?m)^export class HttpRouteTable<T>$", xl):
+            for name in re.findall(r"^    func (\w+)\(", body, re.M):
+                members.add(owner + "." + name)
     members.update(re.findall(r'^export (?:extern "[^"]+" [^\n]*?|"[\w]+" )?func (\w+)\(', xl, re.M))
     refs = set()
     for path, source in sources.items():
@@ -405,7 +410,7 @@ def language_types(data, xl):
         "xhttprouteparam": {"Name": "HttpRouteParams.nameAt or HttpRouteParam.name",
                              "Value": "HttpRouteParams.value or valueAt or HttpRouteParam.value"},
         "xhttproutermatch": {"Flags": "HttpRouter.lookup flags", "Method": "copied registered method",
-                            "Pattern": "copied registered template", "Value": "opaque size_t tag"},
+                            "Pattern": "copied registered template", "Value": "opaque size_t tag or typed table entry"},
         "xhttpserverevents": {**{field: callbacks["xhttpserverevents." + field] for field in
                                 ("Open", "Headers", "Body", "Request", "Close", "Error", "Shutdown")},
                               "Data": "internal"},

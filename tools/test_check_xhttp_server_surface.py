@@ -45,9 +45,22 @@ class ServiceSurfaceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "HttpRouteParams.withParam"):
             language_functions(self.names, self.sources, self.implementation)
 
+    def test_typed_route_bindings(self):
+        rows = language_functions(self.names, self.sources, self.implementation)
+        self.assertIn("HttpRouteTable.add", rows["xrtHttpRouterAdd"]["members"])
+        self.assertEqual(rows["xrtHttpRouterMatch"]["status"], "mapped")
+        self.assertEqual(rows["xrtHttpRouterMatch"]["members"][3:],
+                         ["HttpRouteTable.lookup", "HttpRouteTable.probe", "HttpRouteTable.visit"])
+        name = "src/server.xl"
+        self.sources[name] = self.sources[name].replace("func add(string method, string pattern, T value)",
+                                                       "private func add(string method, string pattern, T value)")
+        with self.assertRaisesRegex(ValueError, "HttpRouteTable.add"):
+            language_functions(self.names, self.sources, self.implementation)
+
     def test_numeric_route_lookup_is_required(self):
         rows = language_functions(self.names, self.sources, self.implementation)
-        self.assertEqual(rows["xrtHttpRouterMatch"]["members"], ["HttpRouter.lookup", "HttpRouter.probe", "HttpRouter.visit"])
+        self.assertEqual(rows["xrtHttpRouterMatch"]["members"][:3],
+                         ["HttpRouter.lookup", "HttpRouter.probe", "HttpRouter.visit"])
         name = "src/server.xl"
         self.sources[name] = self.sources[name].replace("func probe(", "func removed(")
         with self.assertRaisesRegex(ValueError, "HttpRouter.probe"):
@@ -218,7 +231,7 @@ class ServiceSurfaceTests(unittest.TestCase):
     def test_route_surface(self):
         rows = language_functions(self.names, self.sources, self.implementation)
         self.assertEqual(rows["xrtHttpRouteValidate"]["members"], ["HttpRoute.validate"])
-        self.assertEqual(rows["xrtHttpRouterAdd"]["status"], "limited")
+        self.assertEqual(rows["xrtHttpRouterAdd"]["status"], "mapped")
         self.assertIn("HttpRouteMethods.at", rows["xrtHttpRouterMethods"]["members"])
         self.sources["src/server.xl"] = self.sources["src/server.xl"].replace("func validate(", "func other(")
         with self.assertRaisesRegex(ValueError, "HttpRoute.validate"):

@@ -1,0 +1,233 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/src/server.xl": "76e86c45320973886b363d195cc0a2521f6bb0aeb21f51bc7a0821bd9ee6a3f6",
+    "lib/bindings/xhttp-server/examples/route_values.xl": "2fc81135411f18bb1dc36d9ade2cdf0cbe52598268f3ee6eb37970bcb2bf17e9",
+    "lib/bindings/xhttp-server/README.md": "73ae3ca494a40e08d6837861fddb26d6689b86764837a3b64b954e6b866e121c",
+    "lib/bindings/xhttp-server/test/route_values_contract.xl": "b9b7cbf5f70e766ee2a56df10086904792ecdc9e1acc9655c27d9e01faac2c25",
+    "lib/bindings/xhttp-server/bench/values_workload.xl": "16e334cdeb1b7242b3905f8687785bbc6b797a73ab3191985b0dc6302c6cb474",
+    "lib/bindings/xhttp-server/bench/values_reference.c": "1f51fd2e39ce9e9a807ae623ead01798d4ec26ecf8c3a7ca580bbdb986299478",
+    "lib/bindings/xhttp-server/bench/values_reference.h": "4fff344925be5726fd55cbfb2013186a0c653d233b1a5ade90be773aed764822",
+    "tools/check_xhttp_server_surface.py": "638891ae41539f6abeeb652d8a214e8245a7c3d8072fae5b4a8109fd34c159a2",
+    "tools/test_check_xhttp_server_surface.py": "548ede85d6917b94b4f199ab0ee57de5eb9956f3dfebffbd7feb22ace09c49bf",
+    "tools/check_xhttp_server.py": "2c161a6c301bdefbc7c9d36361b3ee524835b6a6c647010d5960009915dedf83",
+    "tools/check_xhttp_server_bench.py": "380db6134378c26f3aaea6ef4c21950937db0b9dafef82a40ffe64f0a0bc01a5",
+    "dev/extlibs/portable.lock.json": "33f6913b2d88e6a6ba17651e8a6fdeab286fe8d212b35f0a2920ee4d60b464ab"
+  },
+  "surface": {
+    "summary": {
+      "equivalent": 8,
+      "internal": 3,
+      "limited": 22,
+      "mapped": 108
+    },
+    "negative": 17,
+    "unitTests": 37,
+    "functions": {
+      "xrtHttpRouterAdd": {
+        "members": [
+          "HttpRouter.add",
+          "HttpRouteTable.add"
+        ],
+        "scope": "Use an opaque tag directly or keep the application value in a typed table.",
+        "status": "mapped"
+      },
+      "xrtHttpRouterMatch": {
+        "members": [
+          "HttpRouter.lookup",
+          "HttpRouter.probe",
+          "HttpRouter.visit",
+          "HttpRouteTable.lookup",
+          "HttpRouteTable.probe",
+          "HttpRouteTable.visit"
+        ],
+        "scope": "Return a tag or a table-owned value. MORE preserves the route, flags and capture count.",
+        "status": "mapped"
+      }
+    }
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "65abaae406073f07d474c3f545eb3d9c201e27475560462a5bcf973b56e31f4b"
+    },
+    "providers": {
+      "native": {
+        "xhttp": {
+          "dynamic": "0a5a59bd5909c576beba4388307dd4b7f79f14baa47c0de9e487b4224887ba7d",
+          "static": "1080de2e48cc34b189b3c0734250804955c69be30cea98c477809c72b40655c3"
+        },
+        "xhttp-server": {
+          "dynamic": "295c57454fd0cbcfa9bd4ec9248a225d30322387f6efd23ff33d5d815e24f206",
+          "static": "0cc3c4234a0aea06bc9fa9f63fd6b57de01ecdb7fa236b5beb1e536b381d6584"
+        }
+      },
+      "plain": {}
+    },
+    "jit": 12,
+    "standalone": 12,
+    "pairs": 9,
+    "warmCalls": 1000,
+    "steady": {
+      "static": {
+        "probe": {
+          "c": [
+            0.1539,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            8.4863,
+            0.0,
+            0.0
+          ]
+        },
+        "visit": {
+          "c": [
+            0.2358,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            12.068,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "probe": {
+          "c": [
+            0.1342,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            8.1049,
+            0.0,
+            0.0
+          ]
+        },
+        "visit": {
+          "c": [
+            0.2403,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            11.9621,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "cde5f19a160995e5e8539dccc050582260a718edf846f7787cf1b26f7fb87425",
+      "libxl.so": "0295f6dacde5e818e50921d090d657541dbfb93abc25ecb48bdf06f2eb2ea31a"
+    },
+    "providers": {
+      "native": {
+        "xhttp": {
+          "dynamic": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+          "static": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985"
+        },
+        "xhttp-server": {
+          "dynamic": "4a09113d80971bb363dfa32b97b783738ad255e60e36da0cd9e04434cb5bb0fe",
+          "static": "426eaee5259ba9ea433f57671dfd8d4faa4c505c64ce39a073fe8388fb6b9912"
+        }
+      },
+      "plain": {}
+    },
+    "jit": 12,
+    "standalone": 12,
+    "pairs": 5,
+    "warmCalls": 1000,
+    "steady": {
+      "static": {
+        "probe": {
+          "c": [
+            2.1243,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            169.5362,
+            0.0,
+            0.0
+          ]
+        },
+        "visit": {
+          "c": [
+            4.2104,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            280.5576,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "probe": {
+          "c": [
+            2.0545,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            208.5469,
+            0.0,
+            0.0
+          ]
+        },
+        "visit": {
+          "c": [
+            4.8878,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            280.7692,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "scope": "Typed table registrations, lookup, weak retention checks, duplicate and allocation rollback, close during callback. HEAD fallback with a page object, with and without capture validation. C uses a borrowed static page. Median warm microseconds, allocations and reallocations per lookup. Linux x86_64 under QEMU.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "guest248/boot.py": "96d9cb81d79416e2b4d76f0e9e92968ec74ee5a89457a86c225d413591bfaab6",
+    "guest248/image.log": "8eab1b719a26fe05fb4dc2927772e9757e9bc25affd701d3ce0d81a73137855b",
+    "guest248/image.py": "b5b4cce4b55d338a3b65bbe1601626a195386024dcbaa138e4d8c2bc84784310",
+    "guest248/qualify.py": "759e7096ad0f926b2ae70ce499e3c895a488808bca5ed72b88eacb826ef43d8d",
+    "guest248/vm.log": "4ceae011c115352bc08d6c4d2d0eeec0db4ce7c6809ec0593b2d6a1bfacf180f",
+    "typed248/audit1/report.json": "f88e7ab855b11598a807025d9f49170f586bcafbd98c02f3ae902ae8654724f9",
+    "typed248/checks1/native/report.json": "37ea265361fbcb7d13730a6aab9f1e46cffb379adf9d33e43252d88656284c6d",
+    "typed248/checks1/plain/report.json": "811cebae3b86082541dc894741ae3079adbeb659d63d97a086fb9b4876b9aa20",
+    "typed248/checks1.log": "ae6d702f23e80ed3e63a359f90cb7101b94ad88bbab0c1063d880c4ea3a90235",
+    "typed248/run.py": "278268183315df5ed3c89774195076cfcf52af7248f19bf247bf408b40ebf0fb",
+    "typed248/unit1.log": "31333d30d1aab79dea3114070919c10c32fd1037ff84231184eaf06ddfd2e918",
+    "typed248/values1-dynamic/probe/report.json": "333380c2a45028305da583e4dafb8c24538c0df9a15f7b7be5311533ea2252ca",
+    "typed248/values1-dynamic/probe/samples.jsonl": "67dc29000b8c38d090efd08e73fa1ce09d1e1de9c5987744c3725111a58461e7",
+    "typed248/values1-dynamic/visit/report.json": "f32319947fe5b3e2dbaa5ab4c252693b7148ae2dc2572b873345cc8942392f37",
+    "typed248/values1-dynamic/visit/samples.jsonl": "6c0d40f2e076efac2400d0a70b478d414812e3613fc5129b172bac7bf77af27e",
+    "typed248/values1-static/probe/report.json": "32f5d6d8ccd5b0ab11bbcca8d0c67a4b42037d5d8f321951dc1ff5167f1604ad",
+    "typed248/values1-static/probe/samples.jsonl": "b7e7b802643023b26a941a949d470232cc0b714efb48ed528656d1e3f59cdfa0",
+    "typed248/values1-static/visit/report.json": "64239823c370cab79ba02e3992c198f79d0ae396967f64eac4ab4eda332760a6",
+    "typed248/values1-static/visit/samples.jsonl": "5581b648c7b1085726a91747be241c6ebc323a14d527969503ab1e0191789a66"
+  }
+}

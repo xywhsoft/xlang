@@ -4,18 +4,21 @@
 
 ## 先离线学习路由
 
-下面四个程序直接使用 XRT 的路径匹配器和路由索引，无需监听端口。
+下面五个程序直接使用 XRT 的路径匹配器和路由索引，无需监听端口。
 
 ```powershell
 xl run lib/bindings/xhttp-server/examples/route_pattern.xl
 xl run lib/bindings/xhttp-server/examples/route_index.xl
 xl run lib/bindings/xhttp-server/examples/route_methods.xl
+xl run lib/bindings/xhttp-server/examples/route_parameters.xl
+xl run lib/bindings/xhttp-server/examples/route_values.xl
 ```
 
 1. [单个模板](examples/route_pattern.xl) 输出 `lee a%2Fb/c`。`HttpRoute.validate` 返回捕获数。试着把末尾的 `{path...}` 改成 `{path}`，再观察为何没有输出。单段参数只匹配一个非空段，重复斜杠和尾斜杠都有意义。
 2. [路由索引](examples/route_index.xl) 输出 `GET /books/latest 11`。`HttpRouter.open` 按值保存配置，`add` 复制方法名和模板。默认上限为 4096 条路由、16384 个节点、4 MiB 文本。`freeze` 成功后可重复查询，继续注册会报错。把请求方法改成 POST，可以观察方法不允许的状态。
 3. [允许的方法](examples/route_methods.xl) 依次输出 `GET`、`HEAD`、`POST`。试着去掉 GET 注册，再观察 HEAD 是否还在。
 4. [按名字读取路由参数](examples/route_parameters.xl) 输出 `matched 7`。只比较值时用 `params.matches(name, value)`，名称区分大小写，值按路径原始字节比较，保留百分号转义。找不到名称时返回 `false`。
+5. [把页面对象关联到路由](examples/route_values.xl) 输出 `latest` 和 `book 1`。静态路径 `/books/latest` 优先于 `/books/{id}`。注册时将业务对象传给 `HttpRouteTable::<Page>` 的 `add`，冻结后按方法和路径取得原对象。
 
 `routes.visit(method, path, capacity, read)` 同时读取编号、标志和捕获参数，无需复制方法名和模板。只有完整命中时才同步调用 `read`。收到 `XHTTP_ROUTER_MORE` 时第二个返回值是所需容量，可以按此值重试。需要原方法名和模板时使用 `routes.lookup`。小容量的捕获使用局部存储，大容量会申请临时空间。
 
@@ -24,6 +27,10 @@ xl run lib/bindings/xhttp-server/examples/route_methods.xl
 `routes.probe(method, path)` 只返回状态、捕获数量、标志和路由编号，适合按编号分发、统计或预查。没有参数的命中返回 `XHTTP_ROUTER_MATCH`。有参数的命中返回 `XHTTP_ROUTER_MORE`，编号和标志仍有效。要读取参数时，按返回的数量再调用 `lookup` 并传入访问函数。404 和 405 分别对应 `XHTTP_ROUTER_NOT_FOUND` 和 `XHTTP_ROUTER_METHOD_NOT_ALLOWED`，此时三个数值为零。零也是合法的路由编号，判断命中要看状态。非法路径、非法方法、尚未冻结或已关闭的索引会抛错。
 
 `HttpRoute.lookup(pattern, path, capacity, visit)` 和 `routes.methods(path, capacity, visit)` 返回状态及数量。`routes.lookup(method, path, capacity, visit)` 还返回标志、注册的方法、模板和路由编号。`tag` 仅用作不透明的 `c_size` 编号，默认值为 0。它不持有语言对象。标志可区分 `XHTTP_ROUTER_HEAD_FALLBACK` 和 `XHTTP_ROUTER_ANY_METHOD`。
+
+需要关联对象时，使用 `HttpRouteTable::<T>(HttpRouter.defaults())`。登记时调用 `add(method, pattern, value)`，全部登记完成后调用 `freeze()`。`probe`、`visit`、`lookup` 的最后一个结果是 `T?`，其他结果和 `HttpRouter` 相同。`MATCH` 和 `MORE` 都能取得登记值。没有匹配项或方法不允许时返回 `null`。根据状态判断是否命中。方法枚举仍用 `methods`。
+
+表在 xlang 数组中保留业务值，传给 XRT 的只有内部编号。重复注册或分配失败会撤销新增值。关闭表会释放表持有的引用，已经取出的对象仍然有效。在创建表的线程用 `finally` 关闭它。可用 `tools/check_xhttp_server_bench.py --workload values` 分别测量对象查询和带参访问，均不计入建表时间。
 
 - 容量默认是 0。容量不足返回对应的 `MORE` 和所需数量，不调用访问函数。索引仍返回命中信息。路径不存在返回 `XHTTP_ROUTER_NOT_FOUND`，方法不允许返回 `XHTTP_ROUTER_METHOD_NOT_ALLOWED`。无效模板、非法路径和分配失败抛出错误。
 - 完整命中时才同步调用可选的 `visit`。参数的 `nameAt`、`valueAt` 和方法列表的 `at` 从 0 开始计数，越界返回 `null`。按名称查询的 `value` 区分大小写。两个视图都在回调结束时失效，读出的字节和返回的方法名、模板可以继续使用。
@@ -271,4 +278,4 @@ xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
 
 运行 `python tools/check_xhttp_surface.py --package lib/bindings/xhttp-server --sdk <匹配的头文件目录>`。检查结果使用 `tools/check_xhttp_server_surface.py` 的接口清单，追踪每个登记的入口，读取返回值的辅助方法单独处理。
 
-141 个函数中，106 个列为已映射，24 个仅支持部分调用方式，3 个由绑定内部负责初始化，另有 8 个等价入口。路由快捷方法和中间件需要保留 xlang 闭包，因此通过带释放通知的注册入口调用。输出中的 `paths` 保留实际路径，`equivalent` 单独记录这些替代路径。运行行为需结合[路由分发](test/dispatch_contract.xl)和[中间件生命周期](test/mux_contract.xl)验证。
+141 个函数中，108 个列为已映射，22 个仅支持部分调用方式，3 个由绑定内部负责初始化，另有 8 个等价入口。路由快捷方法和中间件需要保留 xlang 闭包，因此通过带释放通知的注册入口调用。输出中的 `paths` 保留实际路径，`equivalent` 单独记录这些替代路径。运行行为需结合[路由分发](test/dispatch_contract.xl)和[中间件生命周期](test/mux_contract.xl)验证。
