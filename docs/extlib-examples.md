@@ -7,13 +7,13 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win79r/extlibs').Path
+$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win80r/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
 ```
 
-程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 14 个库的 192 个离线范例。
+程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 14 个库的 195 个离线范例。
 
 ```powershell
 python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-offline --jobs 2 --timeout 1200
@@ -36,22 +36,23 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | 库与版本 | 范例 | 单独运行时的输入与预期 |
 | --- | --- | --- |
 | YAML 2.41.0 | [按区域选择服务](../lib/bindings/yaml/examples/region.xl) | 内置三地配置，只构造 west 的文档。 |
-| LevelDB 2.20.0 | [客户备注](../lib/bindings/kv_native/examples/optional_note.xl) | 将 `XLANG_KV_PATH` 指向未使用的路径。依次验证继承、隐藏、自定义、重置。 |
+| LevelDB 2.21.0 | [客户备注](../lib/bindings/kv_native/examples/optional_note.xl) | 将 `XLANG_KV_PATH` 指向未使用的路径。依次验证继承、隐藏、自定义、重置。 |
 | RocksDB 2.32.0 | [读取成本](../lib/bindings/kv_native/examples/read_cost.xl) | 另设全新的 `XLANG_KV_PATH`。在同一快照中分别读取十次，返回值合计为 330 和 80 字节。该指标不计磁盘实际读取量。 |
-| ImGui 2.21.0 | [预览窗口尺寸](../lib/bindings/imgui/examples/preview_size.xl) | 将初始宽度 493 对齐到 16 的倍数，按 16∶9 计算尺寸，输出 `Preview 480 x 270`。 |
-| ImGui 2.21.0 | [扫码粘贴订单](../lib/bindings/imgui/examples/paste_order.xl) | 模拟 Ctrl+V，得到 `Received 订单-2048`，不修改系统剪贴板。 |
-| ImGui 2.21.0 | [商品选择](../lib/bindings/imgui/examples/product_picker.xl) | 在 1 万条记录中按需生成可见行，输出 `Lighting-10042`。 |
-| ImGui 2.21.0 | [手柄监视器](../lib/bindings/imgui/examples/controller_monitor.xl) | 回放方向和扳机输入，显示 50% 转向与 75% 油门。无需实体手柄。 |
-| ImGui 2.21.0 | [运单打印预览](../lib/bindings/imgui/examples/shipping_labels.xl) | 批量选择订单，统计 3 张订单、6 个包裹。只绘制预览，无需连接打印机。 |
-| ImGui 2.21.0 | [标签裁剪](../lib/bindings/imgui/examples/label_clip.xl) | 按双倍帧缓冲区比例计算标签的像素范围，左上角位于 (24, 40)，宽 320 像素、高 90 像素。 |
-| ImGui 2.21.0 | [回放线路点击](../lib/bindings/imgui/examples/lane_pick.xl) | 无需窗口。关闭上下文后按顶点、索引和剪裁框重放点击，输出 Picked express lane。 |
-| ImGui 2.21.0 | [价签排版](../lib/bindings/imgui/examples/price_fit.xl) | 测量价格字符串，在 156 像素的可用宽度内选中 26 像素字号。 |
-| ImGui 2.21.0 | [货区标签](../lib/bindings/imgui/examples/zone_font.xl) | 将 `XLANG_IMGUI_FONT` 指向包内 `test/fixtures/metrics_fixture.ttf`。检查自定义字体能否显示 A、B、C、D，缺少的 D 改用默认字体提示。 |
-| ImGui 2.21.0 | [通道标牌](../lib/bindings/imgui/examples/aisle_sign.xl) | 将 XLANG_IMGUI_FONT 指向 test/fixtures/metrics_fixture.ttf，只让 A 和 C 使用标牌字体，核对 B 与数字的回退来源。 |
-| ImGui 2.21.0 | [装箱单翻页](../lib/bindings/imgui/examples/icon_strip.xl) | 桌面包从同一图集选两个翻页箭头。默认隐藏窗口绘制，设置 XLANG_IMGUI_DEMO=1 后可点击。 |
-| ImGui 2.21.0 | [恢复装箱台布局](../lib/bindings/imgui/examples/packing_layout.xl) | 把窗口布局保存在项目字符串中，再在新的上下文恢复位置和尺寸。无需桌面窗口。 |
-| ImGui 2.21.0 | [货架编号](../lib/bindings/imgui/examples/bin_label.xl) | 将 `XLANG_IMGUI_PRIMARY` 和 `XLANG_IMGUI_FONT` 分别指向包内 `test/fixtures/metadata_cid.otf` 和 `test/fixtures/metrics_fixture.ttf`。合并后备字体和内置字体，绘制 A-17 到 D-17 四行编号。 |
-| ImGui 2.21.0 | [分区标牌](../lib/bindings/imgui/examples/zone_sign.xl) | 将 `XLANG_IMGUI_COLLECTION` 指向包内 `test/fixtures/labels.ttc`，在一份集合中为 A 选择三角标识，保留 B 和 C 的常规字形，用内置字体补齐数字。 |
+| ImGui 2.22.0 | [预览窗口尺寸](../lib/bindings/imgui/examples/preview_size.xl) | 将初始宽度 493 对齐到 16 的倍数，按 16∶9 计算尺寸，输出 `Preview 480 x 270`。 |
+| ImGui 2.22.0 | [扫码粘贴订单](../lib/bindings/imgui/examples/paste_order.xl) | 模拟 Ctrl+V，得到 `Received 订单-2048`，不修改系统剪贴板。 |
+| ImGui 2.22.0 | [商品选择](../lib/bindings/imgui/examples/product_picker.xl) | 在 1 万条记录中按需生成可见行，输出 `Lighting-10042`。 |
+| ImGui 2.22.0 | [手柄监视器](../lib/bindings/imgui/examples/controller_monitor.xl) | 回放方向和扳机输入，显示 50% 转向与 75% 油门。无需实体手柄。 |
+| ImGui 2.22.0 | [运单打印预览](../lib/bindings/imgui/examples/shipping_labels.xl) | 批量选择订单，统计 3 张订单、6 个包裹。只绘制预览，无需连接打印机。 |
+| ImGui 2.22.0 | [标签裁剪](../lib/bindings/imgui/examples/label_clip.xl) | 按双倍帧缓冲区比例计算标签的像素范围，左上角位于 (24, 40)，宽 320 像素、高 90 像素。 |
+| ImGui 2.22.0 | [回放线路点击](../lib/bindings/imgui/examples/lane_pick.xl) | 无需窗口。关闭上下文后按顶点、索引和剪裁框重放点击，输出 Picked express lane。 |
+| ImGui 2.22.0 | [价签排版](../lib/bindings/imgui/examples/price_fit.xl) | 测量价格字符串，在 156 像素的可用宽度内选中 26 像素字号。 |
+| ImGui 2.22.0 | [货区标签](../lib/bindings/imgui/examples/zone_font.xl) | 将 `XLANG_IMGUI_FONT` 指向包内 `test/fixtures/metrics_fixture.ttf`。检查自定义字体能否显示 A、B、C、D，缺少的 D 改用默认字体提示。 |
+| ImGui 2.22.0 | [通道标牌](../lib/bindings/imgui/examples/aisle_sign.xl) | 将 XLANG_IMGUI_FONT 指向 test/fixtures/metrics_fixture.ttf，只让 A 和 C 使用标牌字体，核对 B 与数字的回退来源。 |
+| ImGui 2.22.0 | [装箱单翻页](../lib/bindings/imgui/examples/icon_strip.xl) | 桌面包从同一图集选两个翻页箭头。默认隐藏窗口绘制，设置 XLANG_IMGUI_DEMO=1 后可点击。 |
+| ImGui 2.22.0 | [恢复装箱台布局](../lib/bindings/imgui/examples/packing_layout.xl) | 把窗口布局保存在项目字符串中，再在新的上下文恢复位置和尺寸。无需桌面窗口。 |
+| ImGui 2.22.0 | [保存调度计划](../lib/bindings/imgui/examples/dispatch_menu.xl) | 让菜单和 Ctrl+S 共用保存操作，按住快捷键只保存一次。CPU 模式无需开窗。 |
+| ImGui 2.22.0 | [货架编号](../lib/bindings/imgui/examples/bin_label.xl) | 将 `XLANG_IMGUI_PRIMARY` 和 `XLANG_IMGUI_FONT` 分别指向包内 `test/fixtures/metadata_cid.otf` 和 `test/fixtures/metrics_fixture.ttf`。合并后备字体和内置字体，绘制 A-17 到 D-17 四行编号。 |
+| ImGui 2.22.0 | [分区标牌](../lib/bindings/imgui/examples/zone_sign.xl) | 将 `XLANG_IMGUI_COLLECTION` 指向包内 `test/fixtures/labels.ttc`，在一份集合中为 A 选择三角标识，保留 B 和 C 的常规字形，用内置字体补齐数字。 |
 | libusb 2.20.0 | [多语言设备名](../lib/bindings/libusb/examples/languages.xl) | 解码内置描述符，得到 Sensor 和传感器，无需插入 USB 设备。 |
 | libusb 2.20.0 | [音频丢包统计](../lib/bindings/libusb/examples/audio_dropouts.xl) | 离线回放 3 个包。设备报告 400 字节，扣除失败包后可用 336 字节。 |
 | Jieba 2.14.0 | [审核用户词典](../lib/bindings/jieba/examples/dictionary_review.xl) | 将 `XLANG_JIEBA_DICT` 设为包内 `jieba/resources` 的绝对路径。随包词典有三条记录，其中两条带词性、一条指定频率。 |
@@ -67,13 +68,14 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | FreeType 2.24.0 | [标签笔画](../lib/bindings/freetype/examples/label_weight.xl) | 用 `XLANG_FONT_FIXTURE` 指定包内字体，设置 `XLANG_FONT_REPORT=1` 可对比两次渲染的灰度总和。 |
 | FreeType 2.24.0 | [资源包字体](../lib/bindings/freetype/examples/font_slice.xl) | 指定字体所在的文件区间，按需读取字形数据并渲染字母 A。 |
 | YAML 2.41.0 | [分配任务](../lib/bindings/yaml/examples/workers.xl) | 使用内置配置，预读并统计 6 项任务，得到 3 个工作线程。 |
-| LevelDB 2.20.0 | [初始化目录](../lib/bindings/kv_native/examples/start_catalog.xl) | 使用全新的 `XLANG_KV_PATH`。第一次建库写入版本 1，第二次尝试会保留原有数据。 |
-| LevelDB 2.20.0 | [商品价目表](../lib/bindings/kv_native/examples/price_table.xl) | 使用全新的 `XLANG_KV_PATH`，让两个读者共用缓存，查得牛奶 190 美分、茶叶 240 美分。 |
-| LevelDB 2.20.0 | [库存交接](../lib/bindings/kv_native/examples/stock_handoff.xl) | 将 `XLANG_KV_PATH` 指向新目录，检查两次开库的锁交接。设置 `XLANG_LEVELDB_REPORT=1` 可查看锁计数和文件操作。 |
-| LevelDB 2.20.0 | [货架索引分界](../lib/bindings/kv_native/examples/index_route.xl) | 将 `XLANG_KV_PATH` 指向新目录，按比较器计算分界键，检查输出 Separator aisle/B left 2 right 3。 |
-| LevelDB 2.20.0 | [库存复核](../lib/bindings/kv_native/examples/inventory_audit.xl) | 将 `XLANG_KV_PATH` 指向新目录。只读视图拒绝写入后，复核货位 A7 的原始数量 48。 |
-| LevelDB 2.20.0 | [货架查询](../lib/bindings/kv_native/examples/warehouse_cache.xl) | 将 XLANG_KV_PATH 指向新目录。两次查询同一货架的库存，验证块缓存未命中后再次读取成功命中。 |
-| LevelDB 2.20.0 | [等待后台写入](../lib/bindings/kv_native/examples/background.xl) | 将 XLANG_KV_PATH 指向新目录。等到回调返回并释放资源，读取生成的文件，检查内容为 generated。 |
+| LevelDB 2.21.0 | [初始化目录](../lib/bindings/kv_native/examples/start_catalog.xl) | 使用全新的 `XLANG_KV_PATH`。第一次建库写入版本 1，第二次尝试会保留原有数据。 |
+| LevelDB 2.21.0 | [商品价目表](../lib/bindings/kv_native/examples/price_table.xl) | 使用全新的 `XLANG_KV_PATH`，让两个读者共用缓存，查得牛奶 190 美分、茶叶 240 美分。 |
+| LevelDB 2.21.0 | [库存交接](../lib/bindings/kv_native/examples/stock_handoff.xl) | 将 `XLANG_KV_PATH` 指向新目录，检查两次开库的锁交接。设置 `XLANG_LEVELDB_REPORT=1` 可查看锁计数和文件操作。 |
+| LevelDB 2.21.0 | [货架索引分界](../lib/bindings/kv_native/examples/index_route.xl) | 将 `XLANG_KV_PATH` 指向新目录，按比较器计算分界键，检查输出 Separator aisle/B left 2 right 3。 |
+| LevelDB 2.21.0 | [库存复核](../lib/bindings/kv_native/examples/inventory_audit.xl) | 将 `XLANG_KV_PATH` 指向新目录。只读视图拒绝写入后，复核货位 A7 的原始数量 48。 |
+| LevelDB 2.21.0 | [货架查询](../lib/bindings/kv_native/examples/warehouse_cache.xl) | 将 XLANG_KV_PATH 指向新目录。两次查询同一货架的库存，验证块缓存未命中后再次读取成功命中。 |
+| LevelDB 2.21.0 | [等待后台写入](../lib/bindings/kv_native/examples/background.xl) | 将 XLANG_KV_PATH 指向新目录。等到回调返回并释放资源，读取生成的文件，检查内容为 generated。 |
+| LevelDB 2.21.0 | [只允许盘点读取](../lib/bindings/kv_native/examples/stock_review.xl) | 设置 XLANG_KV_PATH 为全新目录，写入 24 后以受限句柄重新打开，确认尝试清零时仍能读到 24。 |
 | RocksDB 2.32.0 | [复用读取缓冲区](../lib/bindings/kv_native/examples/label_buffer.xl) | 另设全新的 `XLANG_KV_PATH`。在同一快照中重试过长的标签，区分空值和缺失。 |
 | RocksDB 2.32.0 | [查看后台任务](../lib/bindings/kv_native/examples/stock_events.xl) | 另设全新的 `XLANG_KV_PATH`。库存最后为 18，收到三次刷盘和至少一次压缩完成的通知。 |
 | RocksDB 2.32.0 | [整理商品目录](../lib/bindings/kv_native/examples/prune_catalog.xl) | 在新的 XLANG_KV_PATH 写入重叠记录，手动压缩时移除一条过期记录并更新一件商品的价格。过滤器会影响快照可见的数据。 |
@@ -135,25 +137,26 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | GLAD 2.10.0 | [标签预览](../lib/bindings/glad/examples/label_preview.xl) | 需要图形环境。绘制黑白条纹并回读像素，检查 80 个像素中有 40 个深色像素。 |
 | GLAD 2.10.0 | [状态灯着色器热重载](../lib/bindings/glad/examples/program_reload.xl) | 需要图形环境。尝试替换着色器，检验编译失败时原程序仍显示绿色，并回读中心像素。 |
 | 独立 WebView 2.13.0 | [按重量报价](../lib/bindings/webview/examples/shipping_fee.xl) | 直接调用页面使用的 JSON 处理函数，核对续重边界和 1750 克包裹的 840 分运费。 |
-| MongoDB 2.31.0 | [分批读取 BSON](../lib/bindings/mongodb/examples/bson_batches.xl) | 在内存里把五条记录分成三批。 |
-| MongoDB 2.31.0 | [入库单汇总](../lib/bindings/mongodb/examples/receiving.xl) | 逐份读取 Extended JSON，输出 `3 receipts, 20 units`。 |
-| MongoDB 2.31.0 | [一周库存预测](../lib/bindings/mongodb/examples/demand_vector.xl) | 用浮点和压缩位向量查得一周内有 3 个缺货日。 |
-| MongoDB 2.31.0 | [订单余额](../lib/bindings/mongodb/examples/order_balance.xl) | 从嵌套 BSON 读取商品代码与数量，输出 R-17 remaining 8。 |
-| MongoDB 2.31.0 | [订单重新报价](../lib/bindings/mongodb/examples/reprice_order.xl) | 更新 BSON 文档并保留原报价，核对 12.50 和 10.75。无需连接服务端。 |
-| MongoDB 2.31.0 | [结账策略](../lib/bindings/mongodb/examples/checkout_policy.xl) | 离线设置快照读、majority 写和 1500 毫秒提交预算，验证会话保留独立副本。 |
-| MongoDB 2.31.0 | [出货单分页](../lib/bindings/mongodb/examples/shipment_page.xl) | 设置 XLANG_MONGODB_URI。关闭命令回复和连接后，继续从首批数据读出 A-12 和 B-34。 |
-| MongoDB 2.31.0 | [服务健康检查](../lib/bindings/mongodb/examples/stable_health.xl) | 设置 XLANG_MONGODB_URI，在支持 Stable API v1 的服务器上用严格模式执行 ping，并输出两个本地运行库版本。 |
-| MongoDB 2.31.0 | [命令日志](../lib/bindings/mongodb/examples/command_logs.xl) | 对测试服务执行一次 ping，统计命令级事件及丢弃量，默认不记录命令正文。 |
-| MongoDB 2.31.0 | [探测读取节点](../lib/bindings/mongodb/examples/server_probe.xl) | 选取可读服务器，向该 ID 发送一次 ping，核对回复。 |
-| MongoDB 2.31.0 | [仓库库存通知](../lib/bindings/mongodb/examples/stock_feed.xl) | 需要有集群监听权限的副本集。轮询各库 stock 集合的一次变更，空批次正常退出。 |
-| MongoDB 2.31.0 | [扫码器连接池自检](../lib/bindings/mongodb/examples/scanner_health.xl) | 创建连接池前设置驱动信息和错误分类，从池中借连接并检查服务可用性。需要可连接的 MongoDB 服务。 |
-| MongoDB 2.31.0 | [库存连接设置](../lib/bindings/mongodb/examples/warehouse_uri.xl) | 离线设置数据库名、应用名和 1500 毫秒的读取超时，复制配置供日报使用并核对原配置。 |
-| MongoDB 2.31.0 | [导入前校验](../lib/bindings/mongodb/examples/check_import.xl) | 离线检查两行 BSON。输出 `Rejected row 2 at byte 13` 和 `Accepted rows 1`。 |
-| MongoDB 2.31.0 | [按生成时间筛选](../lib/bindings/mongodb/examples/import_window.xl) | 离线按 ObjectId 记录的生成秒数筛选 `[1700000000, 1700000060)`。五行中有两行命中、一行无效。生成时间与入库时间可能不同。 |
-| MongoDB 2.31.0 | [核对装箱单](../lib/bindings/mongodb/examples/inspect_carton.xl) | 离线按 BSON 字段顺序累加重复货号，碰到 B-48 的负数就停止，已核对 7 件。 |
-| MongoDB 2.31.0 | [合并订单](../lib/bindings/mongodb/examples/pack_orders.xl) | 离线构造三个包裹的 BSON 数组，关闭原始文档后核对六件货物。 |
-| MongoDB 2.31.0 | [合并扫码结果](../lib/bindings/mongodb/examples/scan_labels.xl) | 离线核对含零字节的条码和二进制子类型，汇总 int32 和 int64 两种数量，接收 15 件并拒绝一次错误扫码。 |
-| MongoDB 2.31.0 | [清点数据库](../lib/bindings/mongodb/examples/database_inventory.xl) | 使用 `XLANG_MONGODB_URI`，按名称清单和详情游标统计数据库，区分空结果和读取错误，只打印数量。 |
+| MongoDB 2.32.0 | [分批读取 BSON](../lib/bindings/mongodb/examples/bson_batches.xl) | 在内存里把五条记录分成三批。 |
+| MongoDB 2.32.0 | [入库单汇总](../lib/bindings/mongodb/examples/receiving.xl) | 逐份读取 Extended JSON，输出 `3 receipts, 20 units`。 |
+| MongoDB 2.32.0 | [一周库存预测](../lib/bindings/mongodb/examples/demand_vector.xl) | 用浮点和压缩位向量查得一周内有 3 个缺货日。 |
+| MongoDB 2.32.0 | [订单余额](../lib/bindings/mongodb/examples/order_balance.xl) | 从嵌套 BSON 读取商品代码与数量，输出 R-17 remaining 8。 |
+| MongoDB 2.32.0 | [订单重新报价](../lib/bindings/mongodb/examples/reprice_order.xl) | 更新 BSON 文档并保留原报价，核对 12.50 和 10.75。无需连接服务端。 |
+| MongoDB 2.32.0 | [结账策略](../lib/bindings/mongodb/examples/checkout_policy.xl) | 离线设置快照读、majority 写和 1500 毫秒提交预算，验证会话保留独立副本。 |
+| MongoDB 2.32.0 | [出货单分页](../lib/bindings/mongodb/examples/shipment_page.xl) | 设置 XLANG_MONGODB_URI。关闭命令回复和连接后，继续从首批数据读出 A-12 和 B-34。 |
+| MongoDB 2.32.0 | [服务健康检查](../lib/bindings/mongodb/examples/stable_health.xl) | 设置 XLANG_MONGODB_URI，在支持 Stable API v1 的服务器上用严格模式执行 ping，并输出两个本地运行库版本。 |
+| MongoDB 2.32.0 | [命令日志](../lib/bindings/mongodb/examples/command_logs.xl) | 对测试服务执行一次 ping，统计命令级事件及丢弃量，默认不记录命令正文。 |
+| MongoDB 2.32.0 | [探测读取节点](../lib/bindings/mongodb/examples/server_probe.xl) | 选取可读服务器，向该 ID 发送一次 ping，核对回复。 |
+| MongoDB 2.32.0 | [仓库库存通知](../lib/bindings/mongodb/examples/stock_feed.xl) | 需要有集群监听权限的副本集。轮询各库 stock 集合的一次变更，空批次正常退出。 |
+| MongoDB 2.32.0 | [扫码器连接池自检](../lib/bindings/mongodb/examples/scanner_health.xl) | 创建连接池前设置驱动信息和错误分类，从池中借连接并检查服务可用性。需要可连接的 MongoDB 服务。 |
+| MongoDB 2.32.0 | [库存连接设置](../lib/bindings/mongodb/examples/warehouse_uri.xl) | 离线设置数据库名、应用名和 1500 毫秒的读取超时，复制配置供日报使用并核对原配置。 |
+| MongoDB 2.32.0 | [导入前校验](../lib/bindings/mongodb/examples/check_import.xl) | 离线检查两行 BSON。输出 `Rejected row 2 at byte 13` 和 `Accepted rows 1`。 |
+| MongoDB 2.32.0 | [按生成时间筛选](../lib/bindings/mongodb/examples/import_window.xl) | 离线按 ObjectId 记录的生成秒数筛选 `[1700000000, 1700000060)`。五行中有两行命中、一行无效。生成时间与入库时间可能不同。 |
+| MongoDB 2.32.0 | [核对装箱单](../lib/bindings/mongodb/examples/inspect_carton.xl) | 离线按 BSON 字段顺序累加重复货号，碰到 B-48 的负数就停止，已核对 7 件。 |
+| MongoDB 2.32.0 | [合并订单](../lib/bindings/mongodb/examples/pack_orders.xl) | 离线构造三个包裹的 BSON 数组，关闭原始文档后核对六件货物。 |
+| MongoDB 2.32.0 | [合并扫码结果](../lib/bindings/mongodb/examples/scan_labels.xl) | 离线核对含零字节的条码和二进制子类型，汇总 int32 和 int64 两种数量，接收 15 件并拒绝一次错误扫码。 |
+| MongoDB 2.32.0 | [核对交接延误](../lib/bindings/mongodb/examples/handoff_delay.xl) | 离线写入并读回 BSON 日期，核对 B-17 的扫码时间比计划晚 2375 毫秒。 |
+| MongoDB 2.32.0 | [清点数据库](../lib/bindings/mongodb/examples/database_inventory.xl) | 使用 `XLANG_MONGODB_URI`，按名称清单和详情游标统计数据库，区分空结果和读取错误，只打印数量。 |
 | RabbitMQ 2.18.0 | [统计重试帧](../lib/bindings/rabbitmq/examples/header_batch.xl) | 逐帧解析本地输入，报告两个需要重试的路由及字节位置。 |
 | RabbitMQ 2.18.0 | [部署前检查](../lib/bindings/rabbitmq/examples/tls_preflight.xl) | 使用支持 TLS 的包，离线检查两个服务的虚拟主机和证书策略。 |
 | PostgreSQL 2.18.0 | [构造查询结果](../lib/bindings/postgresql/examples/result_construction.xl) | 本地构造结果集并核对字段和行数据，无需连接服务器。 |
@@ -164,14 +167,14 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | 扩展库 | 离线范例数 | 批量运行覆盖 |
 | --- | ---: | --- |
 | FreeType | 26 | 自动提示、字形、字体表、字距、轮廓、可变字体、SVG 和内存预算 |
-| LevelDB | 20 | 批量写入、快照、迭代器、后台任务、独立表和缓存 |
+| LevelDB | 21 | 批量写入、快照、迭代器、后台任务、独立表和缓存 |
 | RocksDB | 32 | 批量建列族、事务、合并记录、日结检查点、备份恢复、日志、后台任务和压缩过滤 |
 | YAML | 42 | 流式选单、扫码去重、批量打包、变长记录、定长缓冲区、生成、解析、合并、改名、比较、别名、标签指令、行号、标注和诊断 |
 | PDFio | 16 | 生成、调色板、图片与透明度、字体、合并、回调和审阅 |
 | Jieba | 13 | 模型权重回滚、分词、词典审核、索引、检索跟踪和高亮 |
-| ImGui | 17 | 标签裁剪、多选列表、手柄输入回放、纯 CPU 界面帧、控件、尺寸约束、文本输入、本地剪贴板和商品目录 |
+| ImGui | 18 | 标签裁剪、多选列表、手柄输入回放、纯 CPU 界面帧、控件、尺寸约束、文本输入、本地剪贴板和商品目录 |
 | RabbitMQ | 4 | 离线发布记录、帧组装和部署前配置检查 |
-| MongoDB | 13 | 事务策略、BSON 编解码、报价更新、嵌套字段、向量、分批读取和连续 JSON 对象 |
+| MongoDB | 14 | 事务策略、BSON 编解码、报价更新、嵌套字段、向量、分批读取和连续 JSON 对象 |
 | MySQL | 3 | 批次连接属性、客户端缓冲区和标签净载荷预算 |
 | PostgreSQL | 2 | 结果构造和线程锁 |
 | libusb | 2 | 内置字符串描述符、等时音频丢包统计 |
@@ -192,7 +195,7 @@ python "$packages/rabbitmq/test/update_peer.py" worker $xl run "$packages/rabbit
 
 | 库与版本 | 范例 | 前提和行为 |
 | --- | --- | --- |
-| MongoDB 2.31.0 | [低库存清单](../lib/bindings/mongodb/examples/stock_audit.xl) | 配置 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB`。按 majority 读取 inventory 中 quantity 小于 5 的记录，显示总数和前十项。 |
+| MongoDB 2.32.0 | [低库存清单](../lib/bindings/mongodb/examples/stock_audit.xl) | 配置 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB`。按 majority 读取 inventory 中 quantity 小于 5 的记录，显示总数和前十项。 |
 | MySQL 2.24.0 | [整批到货](../lib/bindings/mysql/examples/bulk_stock.xl) | 配置 `XLANG_MYSQL_HOST`、`XLANG_MYSQL_PORT`、`XLANG_MYSQL_USER`、`XLANG_MYSQL_PASSWORD`，可选 `XLANG_MYSQL_SOCKET`。需在 mysql 库建 InnoDB 临时表的权限。写入前探测批量能力，失败时不重复导入。 |
 | MySQL 2.24.0 | [传感器读数](../lib/bindings/mysql/examples/sensor_rows.xl) | 建临时表，按设备汇总最高读数和标签数量。MariaDB 使用固定行距的批量写入，MySQL 使用单行写入。 |
 | MySQL 2.24.0 | [库存预览](../lib/bindings/mysql/examples/stock_preview.xl) | 模拟慢查询，只等一次 50 毫秒轮询。超过等待预算时关闭连接并显示缓存库存 42。 |
@@ -218,10 +221,10 @@ python "$packages/rabbitmq/test/update_peer.py" worker $xl run "$packages/rabbit
 | RabbitMQ 2.18.0 | [队列健康检查](../lib/bindings/rabbitmq/examples/queue_health.xl) | 连接回环地址，配置 `XLANG_RABBIT_PORT`、`XLANG_RABBIT_USER` 和 `XLANG_RABBIT_PASSWORD`。指定 `XLANG_RABBIT_HEALTH_QUEUE` 时只在单独通道被动查询。留空时创建并删除临时队列。 |
 | RabbitMQ 2.18.0 | [连接交接](../lib/bindings/rabbitmq/examples/check_broker.xl) | 设置 XLANG_RABBIT_PORT。将本机的 TCP 连接交给 AMQP 读取器，核对频道 0 收到 connection.start。 |
 | RabbitMQ 2.18.0 | [批量派单](../lib/bindings/rabbitmq/examples/dispatch_batch.xl) | 在测试服务上发送 3 条订单。查看每批的确认结果，单独核对其中 1 条无法路由的退回消息。 |
-| ImGui 2.21.0 | [调色板](../lib/bindings/imgui/examples/palette.xl) | 需要 GLFW 和 OpenGL 3.3。默认核对三种布局和背景像素，设置 `XLANG_IMGUI_DEMO=1` 后可拖动右下角改变列数，单击颜色切换背景。 |
-| ImGui 2.21.0 | [分区发货](../lib/bindings/imgui/examples/dispatch.xl) | 需要 GLFW 和 OpenGL 3.3。默认验证三个画面的数量限制和背景像素。设置 `XLANG_IMGUI_DEMO=1` 可手动选择分区。 |
-| ImGui 2.21.0 | [拣货班次](../lib/bindings/imgui/examples/dispatch_board.xl) | 需要 GLFW 和 OpenGL 3.3。设置 XLANG_IMGUI_DEMO=1 后将包裹拖至目标班次，悬停时预览，松开后确认分配。默认检查隐藏窗口的渲染。 |
-| ImGui 2.21.0 | [排队热力图](../lib/bindings/imgui/examples/route_heatmap.xl) | 需要 GLFW 和 OpenGL 3.3。逐帧更新 12 个分拣口的等待量，红色代表至少十件。设置 `XLANG_IMGUI_DEMO=1` 后点击图像切换班次。 |
+| ImGui 2.22.0 | [调色板](../lib/bindings/imgui/examples/palette.xl) | 需要 GLFW 和 OpenGL 3.3。默认核对三种布局和背景像素，设置 `XLANG_IMGUI_DEMO=1` 后可拖动右下角改变列数，单击颜色切换背景。 |
+| ImGui 2.22.0 | [分区发货](../lib/bindings/imgui/examples/dispatch.xl) | 需要 GLFW 和 OpenGL 3.3。默认验证三个画面的数量限制和背景像素。设置 `XLANG_IMGUI_DEMO=1` 可手动选择分区。 |
+| ImGui 2.22.0 | [拣货班次](../lib/bindings/imgui/examples/dispatch_board.xl) | 需要 GLFW 和 OpenGL 3.3。设置 XLANG_IMGUI_DEMO=1 后将包裹拖至目标班次，悬停时预览，松开后确认分配。默认检查隐藏窗口的渲染。 |
+| ImGui 2.22.0 | [排队热力图](../lib/bindings/imgui/examples/route_heatmap.xl) | 需要 GLFW 和 OpenGL 3.3。逐帧更新 12 个分拣口的等待量，红色代表至少十件。设置 `XLANG_IMGUI_DEMO=1` 后点击图像切换班次。 |
 | GLAD 2.10.0 | [纹理预算](../lib/bindings/glad/examples/texture_budget.xl) | 需要可创建 OpenGL 上下文的桌面。在隐藏窗口中比较两种纹理，设 `XLANG_GLAD_REPORT=1` 输出驱动选择的存储字节数。 |
 | GLAD 2.10.0 | [货架占用图](../lib/bindings/glad/examples/shelf_map.xl) | 在工作线程生成图像，在创建窗口的线程上传纹理。需要支持 OpenGL 的桌面，核对 256 格中有 136 格已占用。 |
 | Sciter 2.29.2 | [订单图标集](../lib/bindings/sciter/examples/icon_catalog.xl) | 设置 `XLANG_SCITER_ENGINES` 为包内 `sciter/resources` 的绝对路径。可用 `XLANG_SCITER_ICONS` 指定新的 PNG 输出文件。 |

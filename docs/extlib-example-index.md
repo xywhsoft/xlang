@@ -1,6 +1,6 @@
 # 十五个扩展库的范例索引
 
-[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261222-79.json)覆盖 341 个范例。其中 192 个在合并目录中离线运行，另有 141 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
+[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261222-80.json)覆盖 344 个范例。其中 195 个在合并目录中离线运行，另有 141 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
 
 按包名和范例名查找源码。[运行指南](extlib-examples.md)说明如何准备候选目录与测试环境。Linux 版本和验收范围见[双平台进度](extlib-api-parity.md)。
 
@@ -24,19 +24,19 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## LevelDB
 
-版本 2.20.0，共 20 个范例。
+版本 2.21.0，共 21 个范例。
 
-**合并目录离线运行（20）**
+**合并目录离线运行（21）**
 
-[background](../lib/bindings/kv_native/examples/background.xl)、[basic](../lib/bindings/kv_native/examples/basic.xl.in)、[batch_budget](../lib/bindings/kv_native/examples/batch_budget.xl)、[catalog_filter](../lib/bindings/kv_native/examples/catalog_filter.xl)、[dependencies](../lib/bindings/kv_native/examples/dependencies.xl)、[environment](../lib/bindings/kv_native/examples/environment.xl)、[index_route](../lib/bindings/kv_native/examples/index_route.xl)、[inventory_audit](../lib/bindings/kv_native/examples/inventory_audit.xl)、[iterators](../lib/bindings/kv_native/examples/iterators.xl)、[maintenance](../lib/bindings/kv_native/examples/maintenance.xl)、[optional_note](../lib/bindings/kv_native/examples/optional_note.xl)、[preview](../lib/bindings/kv_native/examples/preview.xl)、[price_table](../lib/bindings/kv_native/examples/price_table.xl)、[response_cache](../lib/bindings/kv_native/examples/response_cache.xl)、[snapshot](../lib/bindings/kv_native/examples/snapshot.xl)、[start_catalog](../lib/bindings/kv_native/examples/start_catalog.xl)、[stock_handoff](../lib/bindings/kv_native/examples/stock_handoff.xl)、[table](../lib/bindings/kv_native/examples/table.xl)、[tenant_keys](../lib/bindings/kv_native/examples/tenant_keys.xl)、[warehouse_cache](../lib/bindings/kv_native/examples/warehouse_cache.xl)
+[background](../lib/bindings/kv_native/examples/background.xl)、[basic](../lib/bindings/kv_native/examples/basic.xl.in)、[batch_budget](../lib/bindings/kv_native/examples/batch_budget.xl)、[catalog_filter](../lib/bindings/kv_native/examples/catalog_filter.xl)、[dependencies](../lib/bindings/kv_native/examples/dependencies.xl)、[environment](../lib/bindings/kv_native/examples/environment.xl)、[index_route](../lib/bindings/kv_native/examples/index_route.xl)、[inventory_audit](../lib/bindings/kv_native/examples/inventory_audit.xl)、[iterators](../lib/bindings/kv_native/examples/iterators.xl)、[maintenance](../lib/bindings/kv_native/examples/maintenance.xl)、[optional_note](../lib/bindings/kv_native/examples/optional_note.xl)、[preview](../lib/bindings/kv_native/examples/preview.xl)、[price_table](../lib/bindings/kv_native/examples/price_table.xl)、[response_cache](../lib/bindings/kv_native/examples/response_cache.xl)、[snapshot](../lib/bindings/kv_native/examples/snapshot.xl)、[start_catalog](../lib/bindings/kv_native/examples/start_catalog.xl)、[stock_handoff](../lib/bindings/kv_native/examples/stock_handoff.xl)、[stock_review](../lib/bindings/kv_native/examples/stock_review.xl)、[table](../lib/bindings/kv_native/examples/table.xl)、[tenant_keys](../lib/bindings/kv_native/examples/tenant_keys.xl)、[warehouse_cache](../lib/bindings/kv_native/examples/warehouse_cache.xl)
 
 ## MongoDB
 
-版本 2.31.0，共 33 个范例。
+版本 2.32.0，共 34 个范例。
 
-**合并目录离线运行（13）**
+**合并目录离线运行（14）**
 
-[bson](../lib/bindings/mongodb/examples/bson.xl)、[bson_batches](../lib/bindings/mongodb/examples/bson_batches.xl)、[check_import](../lib/bindings/mongodb/examples/check_import.xl)、[checkout_policy](../lib/bindings/mongodb/examples/checkout_policy.xl)、[demand_vector](../lib/bindings/mongodb/examples/demand_vector.xl)、[import_window](../lib/bindings/mongodb/examples/import_window.xl)、[inspect_carton](../lib/bindings/mongodb/examples/inspect_carton.xl)、[order_balance](../lib/bindings/mongodb/examples/order_balance.xl)、[pack_orders](../lib/bindings/mongodb/examples/pack_orders.xl)、[receiving](../lib/bindings/mongodb/examples/receiving.xl)、[reprice_order](../lib/bindings/mongodb/examples/reprice_order.xl)、[scan_labels](../lib/bindings/mongodb/examples/scan_labels.xl)、[warehouse_uri](../lib/bindings/mongodb/examples/warehouse_uri.xl)
+[bson](../lib/bindings/mongodb/examples/bson.xl)、[bson_batches](../lib/bindings/mongodb/examples/bson_batches.xl)、[check_import](../lib/bindings/mongodb/examples/check_import.xl)、[checkout_policy](../lib/bindings/mongodb/examples/checkout_policy.xl)、[demand_vector](../lib/bindings/mongodb/examples/demand_vector.xl)、[handoff_delay](../lib/bindings/mongodb/examples/handoff_delay.xl)、[import_window](../lib/bindings/mongodb/examples/import_window.xl)、[inspect_carton](../lib/bindings/mongodb/examples/inspect_carton.xl)、[order_balance](../lib/bindings/mongodb/examples/order_balance.xl)、[pack_orders](../lib/bindings/mongodb/examples/pack_orders.xl)、[receiving](../lib/bindings/mongodb/examples/receiving.xl)、[reprice_order](../lib/bindings/mongodb/examples/reprice_order.xl)、[scan_labels](../lib/bindings/mongodb/examples/scan_labels.xl)、[warehouse_uri](../lib/bindings/mongodb/examples/warehouse_uri.xl)
 
 **逐包运行（20）**
 
@@ -108,11 +108,11 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## ImGui
 
-版本 2.21.0，共 24 个范例。
+版本 2.22.0，共 25 个范例。
 
-**合并目录离线运行（17）**
+**合并目录离线运行（18）**
 
-[aisle_sign](../lib/bindings/imgui/examples/aisle_sign.xl)、[bin_label](../lib/bindings/imgui/examples/bin_label.xl)、[command](../lib/bindings/imgui/examples/command.xl)、[controller_monitor](../lib/bindings/imgui/examples/controller_monitor.xl)、[frame](../lib/bindings/imgui/examples/frame.xl)、[label_clip](../lib/bindings/imgui/examples/label_clip.xl)、[lane_pick](../lib/bindings/imgui/examples/lane_pick.xl)、[packing_layout](../lib/bindings/imgui/examples/packing_layout.xl)、[paste_order](../lib/bindings/imgui/examples/paste_order.xl)、[preview_size](../lib/bindings/imgui/examples/preview_size.xl)、[price_fit](../lib/bindings/imgui/examples/price_fit.xl)、[product_picker](../lib/bindings/imgui/examples/product_picker.xl)、[shipping_labels](../lib/bindings/imgui/examples/shipping_labels.xl)、[widgets](../lib/bindings/imgui/examples/widgets.xl)、[work_note](../lib/bindings/imgui/examples/work_note.xl)、[zone_font](../lib/bindings/imgui/examples/zone_font.xl)、[zone_sign](../lib/bindings/imgui/examples/zone_sign.xl)
+[aisle_sign](../lib/bindings/imgui/examples/aisle_sign.xl)、[bin_label](../lib/bindings/imgui/examples/bin_label.xl)、[command](../lib/bindings/imgui/examples/command.xl)、[controller_monitor](../lib/bindings/imgui/examples/controller_monitor.xl)、[dispatch_menu](../lib/bindings/imgui/examples/dispatch_menu.xl)、[frame](../lib/bindings/imgui/examples/frame.xl)、[label_clip](../lib/bindings/imgui/examples/label_clip.xl)、[lane_pick](../lib/bindings/imgui/examples/lane_pick.xl)、[packing_layout](../lib/bindings/imgui/examples/packing_layout.xl)、[paste_order](../lib/bindings/imgui/examples/paste_order.xl)、[preview_size](../lib/bindings/imgui/examples/preview_size.xl)、[price_fit](../lib/bindings/imgui/examples/price_fit.xl)、[product_picker](../lib/bindings/imgui/examples/product_picker.xl)、[shipping_labels](../lib/bindings/imgui/examples/shipping_labels.xl)、[widgets](../lib/bindings/imgui/examples/widgets.xl)、[work_note](../lib/bindings/imgui/examples/work_note.xl)、[zone_font](../lib/bindings/imgui/examples/zone_font.xl)、[zone_sign](../lib/bindings/imgui/examples/zone_sign.xl)
 
 **逐包运行（7）**
 
