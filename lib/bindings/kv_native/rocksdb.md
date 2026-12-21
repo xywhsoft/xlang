@@ -92,6 +92,15 @@
 - **`deleteFilesInRange(first, limit, family)` 会直接移除符合条件的完整 SST 文件，现有快照也可能受影响。** 只有文件中的键完全落在范围内才有资格被移除，部分重叠文件里的键会保留。上游还会跳过 L0 等不适用的文件。两端都需要显式传参，`null` 代表无界，空字节串是实际的键。需要按键精确删除时请使用写批次范围删除。参见[文件范围与列族验证](test/rocksdb_range_files.xl)。
 - **`repair(path, options)` 可能丢失数据，`destroyDatabase(path, options)` 会删除数据库文件。** 先释放所有使用该路径的句柄并独立备份。两者均可省略 `options`。使用自定义环境、比较器或额外目录时需要提供兼容的选项。[修复测试](test/rocksdb_admin.xl) 只操作本次创建的检查点副本，未覆盖损坏介质上的数据抢救。
 
+## 在多个列族或工作器间共用过滤器
+
+[过期标签](examples/retire_labels.xl)在默认列族和退货列族中各写入两张标签，重复刷盘后执行压缩。两份库存共用同一个原生过滤器，分别清掉过期标签并保留在用标签。查看 `rules.stats()` 可以核对创建次数和累计操作数。
+
+1. 用 `CompactionFilter(manualOnly=false, fullOnly=false)` 定义至少一条规则，构造 `SharedCompactionFilter(rules)`。直接过滤器没有每次任务的上下文，空规则、只处理手动压缩或只处理全量压缩的策略都会被拒绝。需要按任务选择时，使用下节的过滤器工厂。
+2. 调用 `options.setSharedCompactionFilter(shared, allowSnapshotChanges=true)` 或 `worker.setSharedCompactionFilter(shared, allowSnapshotChanges=true)`。两个锁定版本都会忽略快照。创建共享实例后规则不可变，回调只读取原生数据，统计采用原子计数。共享对象可由多个压缩线程同时使用。配置、关闭和替换句柄仍需在应用侧串行操作。
+3. 选项副本、已打开的数据库和工作器各保留引用。可先关闭规则和共享句柄。关闭数据库后若仍持有列族、快照或迭代器，最后一个子句柄关闭后才可能释放过滤器。动态创建列族之前即保留引用，包括部分成功和失败的情况，同一数据库对每个共享实例只保留一份，直到数据库实际关闭。
+4. `options.clearCompactionFilter()` 清除选项的过滤器或工厂，设置新策略会替换原策略。已有数据库继续使用打开时的配置。工作器的直接过滤器优先于继承的工厂，可以替换为另一个共享过滤器。Windows 的工作器接口忽略空指针，切回工厂时请从没有共享过滤器的选项新建工作器。直接切换会抛出 `RuntimeError`。
+
 ## 在压缩时清理和更新数据
 
 [整理商品目录](examples/prune_catalog.xl) 在全新的 `XLANG_KV_PATH` 写入三批重叠的商品记录，再手动压缩。最终保留两件商品，清除一条过期记录，并将一件商品的价格从 14.00 改为 12.50。

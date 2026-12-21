@@ -32,6 +32,12 @@ static void *fixture_calloc(size_t count, size_t size)
 #undef calloc
 #undef malloc
 
+// These filters are lifetime sentinels only. Neither is installed in the engine.
+static void count_release(void *opaque)
+{
+    ++*(int *)opaque;
+}
+
 int main(void)
 {
     const char *path = getenv("XLANG_KV_PATH");
@@ -41,6 +47,22 @@ int main(void)
     assert(opened);
     void *database = xl_rocksdb_columns_database(opened);
     assert(database);
+    int released = 0;
+    void *raw = rocksdb_compactionfilter_create(&released, count_release, NULL, NULL);
+    assert(raw);
+    fail_malloc = 1;
+    assert(!xl_rocksdb_shared_take(raw) && !fail_malloc && released == 1);
+    raw = rocksdb_compactionfilter_create(&released, count_release, NULL, NULL);
+    void *owner = xl_rocksdb_shared_take(raw);
+    assert(owner && xl_rocksdb_shared_native(owner) == raw);
+    fail_malloc = 1;
+    assert(!xl_rocksdb_shared_pin(database, owner, 0) && !fail_malloc);
+    assert(xl_rocksdb_shared_pin(database, owner, 0));
+    fail_malloc = 1;
+    assert(xl_rocksdb_shared_pin(database, owner, 0) && fail_malloc);
+    fail_malloc = 0;
+    xl_rocksdb_shared_release(owner);
+    assert(released == 1);
     fail_malloc = 1;
     assert(!xl_rocksdb_columns_take(opened, 1) && !fail_malloc);
     void *family = xl_rocksdb_columns_take(opened, 1);
@@ -100,7 +122,9 @@ int main(void)
     assert(xl_rocksdb_iterator_valid(iterator));
     xl_rocksdb_iterator_value(iterator, 0, &observed);
     assert(observed.Size == 3 && !memcmp(observed.Data, "old", observed.Size));
+    assert(released == 1);
     xl_rocksdb_iterator_close(iterator);
+    assert(released == 2);
     const char *reopen[] = {"default", "child", "zone-B"};
     database = xl_rocksdb_columns_open(path, 0, 0, 0, 0, 0, reopen, 3);
     assert(database);

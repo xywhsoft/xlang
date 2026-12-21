@@ -7,6 +7,11 @@
 
 #if defined(XL_KV_ROCKSDB)
 #include <rocksdb/c.h>
+#include "../include/rocksdb_filter_abi.h"
+typedef struct XlSharedFilterPin {
+    void *owner;
+    struct XlSharedFilterPin *next;
+} XlSharedFilterPin;
 #include "../include/rocksdb_recovery_abi.h"
 #define ENGINE(name) XL_KV_JOIN(rocksdb_, name)
 typedef rocksdb_t Database;
@@ -42,6 +47,7 @@ typedef struct {
     int with_ttl;
     rocksdb_options_t *column_options;
     void *environment;
+    _Atomic(XlSharedFilterPin *) filters;
 #else
     XlLevelDependencies dependencies;
     XlLevelOpenTarget open_target;
@@ -129,7 +135,12 @@ static void dispose_status(XlKvStatus *status)
 static XlKvDatabase *allocate_database(void)
 {
     XlKvDatabase *database = calloc(1, sizeof(*database));
-    if (database) atomic_init(&database->references, 1);
+    if (database) {
+        atomic_init(&database->references, 1);
+#ifdef XL_KV_ROCKSDB
+        atomic_init(&database->filters, NULL);
+#endif
+    }
     return database;
 }
 
@@ -197,6 +208,13 @@ void XL_KV(close)(void *handle)
         rocksdb_optimistictransactiondb_close(database->optimistic_db);
     } else if (database->database) rocksdb_close(database->database);
     if (database->column_options) rocksdb_options_destroy(database->column_options);
+    XlSharedFilterPin *filters = atomic_load(&database->filters);
+    while (filters) {
+        XlSharedFilterPin *pin = filters;
+        filters = pin->next;
+        xl_rocksdb_shared_release(pin->owner);
+        free(pin);
+    }
     xl_rocksdb_environment_close(database->environment);
 #else
     if (database->open_target.release) database->open_target.release(database->database);

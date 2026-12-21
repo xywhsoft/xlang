@@ -143,12 +143,52 @@ int xl_rocksdb_filter_attach(void *handle, rocksdb_options_t *options) {
     if (!handle) {
         try {
             rocksdb_options_set_compaction_filter_factory(options, nullptr);
+            rocksdb_options_set_compaction_filter(options, nullptr);
             return 1;
         } catch (...) { return 0; }
     }
     return attach_filter(handle, [options](auto *factory) {
         rocksdb_options_set_compaction_filter_factory(options, factory);
+        rocksdb_options_set_compaction_filter(options, nullptr);
     });
+}
+
+int xl_rocksdb_filter_share(void *handle, void **output) {
+    *output = nullptr;
+    if (!handle) return -1;
+    const Ref& ref = *static_cast<Ref *>(handle);
+    // A direct callback has no per-job context. Never silently widen a policy.
+    if (ref->manual_only || ref->full_only || ref->rules.empty()) return -1;
+    *output = new_job(ref, false, false);
+    if (!*output) return 0;
+    ref->attached = true;
+    return 1;
+}
+
+int xl_rocksdb_shared_options(void *filter, rocksdb_options_t *options) {
+    if (!filter || !options) return 0;
+    try {
+        rocksdb_options_set_compaction_filter_factory(options, nullptr);
+        rocksdb_options_set_compaction_filter(options, static_cast<rocksdb_compactionfilter_t *>(filter));
+        return 1;
+    } catch (...) { return 0; }
+}
+
+int xl_rocksdb_shared_worker(void *filter, void *config) {
+    if (!filter || !config) return 0;
+    auto *direct = static_cast<rocksdb_compactionfilter_t *>(filter);
+#ifdef _WIN32
+    auto *worker = static_cast<rocksdb_compaction_service_options_override_t *>(config);
+    rocksdb_compaction_service_options_override_set_compaction_filter(worker, direct);
+#else
+    try {
+        rocksdb_options_t options;
+        rocksdb_options_set_compaction_filter(&options, direct);
+        static_cast<ROCKSDB_NAMESPACE::CompactionServiceOptionsOverride *>(config)->compaction_filter =
+            options.rep.compaction_filter;
+    } catch (...) { return 0; }
+#endif
+    return 1;
 }
 
 int xl_rocksdb_filter_worker(void *handle, void *config) {

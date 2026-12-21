@@ -115,6 +115,7 @@
         point db = self.checkedHandle()
         if _usesTtl(db) == 0 then throw ValueError "Open the RocksDB database with TTL first" end
         _checkColumnName(name)
+        options._keepFilter(db)
         auto native, failure = _familyCreateTtl(db, name, options._handle(), seconds)
         _raise(failure)
         return ColumnFamily._adopt(name, native)
@@ -133,6 +134,7 @@
             auto operation, failure = _familyCreateDefaults(db, names, count)
             return _takeCreatedFamilies(operation, failure)
         end
+        options._keepFilter(db)
         auto created, errorText = _familyCreateMany(db, options._handle(), names, count)
         return _takeCreatedFamilies(created, errorText)
     end
@@ -152,6 +154,7 @@
     func createColumnFamily(string name, Options? options = null) as ColumnFamily
         if options == null then return ColumnFamily._create(self.checkedHandle(), name) end
         _checkColumnName(name)
+        options._keepFilter(self.checkedHandle())
         auto native, failure = _familyCreateWith(self.checkedHandle(), name, options._handle())
         _raise(failure)
         return ColumnFamily._adopt(name, native)

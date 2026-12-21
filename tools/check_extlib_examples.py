@@ -157,6 +157,7 @@ OFFLINE = {
         'dispatch_book': 'Order 71 paid for Suzhou',
         'parcel_route': 'Parcel 17 received > sorted > shipped',
         'closing_stock': 'Closing stock 24, current stock 21',
+        'retire_labels': 'Removed 2 expired labels from 2 inventories',
         'prune_catalog': 'Catalog 2 active, 1 expired, 1 price updated',
         'archive_routes': 'Archived route R-17 at dock C',
         'compact_tracking': 'Parcel A:17 shipped, B:26 removed, C:09 south',

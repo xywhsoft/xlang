@@ -23,6 +23,24 @@ static rocksdb_compactionfilterfactory_t *create_factory(Args... args) {
 #undef rocksdb_compactionfilter_create
 
 int main() {
+    void *raw = nullptr;
+    auto *shared = static_cast<Ref *>(xl_rocksdb_filter_new(0, 0));
+    assert(shared && xl_rocksdb_filter_share(shared, &raw) < 0 && !raw);
+    assert(xl_rocksdb_filter_rule(shared, Remove, 0, "old", 3, 0, nullptr, 0, nullptr, 0) == 1);
+    reject_job = true;
+    assert(!xl_rocksdb_filter_share(shared, &raw) && !raw && !(*shared)->attached);
+    reject_job = false;
+    assert(xl_rocksdb_filter_share(shared, &raw) == 1 && raw && (*shared)->attached);
+    assert((*shared)->created == 1 && (*shared)->failures == 1);
+    std::weak_ptr<Policy> shared_policy = *shared;
+    auto *target = rocksdb_options_create();
+    assert(target && xl_rocksdb_shared_options(raw, target) == 1);
+    xl_rocksdb_filter_close(shared);
+    rocksdb_options_destroy(target);
+    assert(shared_policy.use_count() == 1);
+    rocksdb_compactionfilter_destroy(static_cast<rocksdb_compactionfilter_t *>(raw));
+    assert(shared_policy.expired());
+
     auto *handle = static_cast<Ref *>(xl_rocksdb_filter_new(1, 1));
     auto *options = rocksdb_options_create();
     assert(handle && options);

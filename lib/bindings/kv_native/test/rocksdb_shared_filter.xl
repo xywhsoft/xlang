@@ -1,0 +1,87 @@
+import rocksdb
+
+func rewrite(string path, rocksdb.Options options, bool removed)
+    auto db = rocksdb.openWith(path, options)
+    try
+        for i in range(3)
+            db.put(b"k", b"v")
+            db.put(b"z", b"stay")
+            db.flush()
+        end
+        db.compact()
+        assert (db.get(b"k") == null) == removed
+        assert (db.get(b"z") ?? b"") == b"stay"
+    finally
+        db.close()
+    end
+end
+
+func main(...)
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    assert root != ""
+    int rejected = 0
+    for step in range(3)
+        auto invalid = rocksdb.CompactionFilter(step == 0, step == 1)
+        if step != 2 then invalid.remove(b"k") end
+        try
+            rocksdb.SharedCompactionFilter(invalid)
+        catch ValueError error
+            rejected += 1
+        end
+        invalid.close()
+    end
+    auto options = rocksdb.Options()
+    options.setCreateIfMissing(true)
+    options.setErrorIfExists(true)
+    options.setDisableAutoCompactions(true)
+    auto rules = rocksdb.CompactionFilter(false)
+    rules.remove(b"k", b"v")
+    auto shared = rocksdb.SharedCompactionFilter(rules)
+    try
+        rules.keep(b"late")
+    catch RuntimeError error
+        rejected += 1
+    end
+    try
+        options.setSharedCompactionFilter(shared, false)
+    catch ValueError error
+        rejected += 1
+    end
+    options.setSharedCompactionFilter(shared, true)
+    options.setSharedCompactionFilter(shared, true)
+    auto copy = options.copy()
+    auto parsed = copy.parse("write_buffer_size=1048576")
+    auto worker = rocksdb.CompactionWorker(copy)
+    try
+        worker.setCompactionFilter(rules, true)
+    catch RuntimeError error
+        rejected += 1
+    end
+    worker.close()
+    try
+        worker.setSharedCompactionFilter(shared, true)
+    catch RuntimeError error
+        rejected += 1
+    end
+    shared.close()
+    shared.close()
+    try
+        options.setSharedCompactionFilter(shared, true)
+    catch RuntimeError error
+        rejected += 1
+    end
+    assert rejected == 8
+    options.clearCompactionFilter()
+    auto alternate = rocksdb.CompactionFilter()
+    alternate.keep(b"k")
+    copy.setCompactionFilter(alternate, true)
+    alternate.close()
+    rules.close()
+    rewrite(root, parsed, true)
+    parsed.close()
+    rewrite(root + "-factory", copy, false)
+    copy.close()
+    rewrite(root + "-cleared", options, false)
+    options.close()
+    println("RocksDB shared compaction lifetime ok")
+end

@@ -150,9 +150,10 @@ def generate(header, template, test, windows, statistics):
         release_owner = ''
         if cls == 'Options':
             template, extras = template.split('@OPTIONS_METHODS@')
-            owner = '\n    private point storageEnvironment'
-            init_owner = '\n        self.storageEnvironment = null'
-            release_owner = '\n        _environmentClose(self.storageEnvironment)\n        self.storageEnvironment = null'
+            owner = '\n    private point storageEnvironment\n    private point sharedFilter'
+            init_owner = '\n        self.storageEnvironment = null\n        self.sharedFilter = null'
+            release_owner = ('\n        _environmentClose(self.storageEnvironment)\n        self.storageEnvironment = null'
+                             '\n        _sharedRelease(self.sharedFilter)\n        self.sharedFilter = null')
         classes.append(f"""export class {cls}
     private {opaque}? handle{owner}
 

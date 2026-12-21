@@ -13,6 +13,15 @@ XL_ROCKS_API int xl_rocksdb_filter_rule(void *handle, int action, int exact,
                                        const void *key, size_t key_size,
                                        int conditional, const void *value, size_t value_size,
                                        const void *replacement, size_t replacement_size);
+/* share creates a raw filter. take consumes it even if allocating the owner fails. */
+XL_ROCKS_API int xl_rocksdb_filter_share(void *handle, void **output);
+XL_ROCKS_API void *xl_rocksdb_shared_take(void *filter);
+XL_ROCKS_API void *xl_rocksdb_shared_retain(void *owner);
+XL_ROCKS_API void xl_rocksdb_shared_release(void *owner);
+XL_ROCKS_API void *xl_rocksdb_shared_native(void *owner);
+XL_ROCKS_API int xl_rocksdb_shared_options(void *filter, rocksdb_options_t *options);
+XL_ROCKS_API int xl_rocksdb_shared_worker(void *filter, void *config);
+XL_ROCKS_API int xl_rocksdb_shared_pin(void *database, void *owner, int columns);
 XL_ROCKS_API int xl_rocksdb_filter_worker(void *handle, void *config);
 XL_ROCKS_API int xl_rocksdb_filter_attach(void *handle, rocksdb_options_t *options);
 XL_ROCKS_API void xl_rocksdb_filter_stats(void *handle, uint64_t *created, uint64_t *skipped,

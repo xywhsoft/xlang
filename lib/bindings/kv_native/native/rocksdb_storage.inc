@@ -1,5 +1,67 @@
 #include "../include/rocksdb_storage_abi.h"
 
+/* Unlike a factory, a direct filter is borrowed by RocksDB. Keep it alive
+ * through the last database child and the completion of background work. */
+typedef struct {
+    atomic_size_t references;
+    rocksdb_compactionfilter_t *filter;
+} XlSharedFilter;
+
+void *xl_rocksdb_shared_take(void *filter)
+{
+    if (!filter) return NULL;
+    XlSharedFilter *owner = malloc(sizeof(*owner));
+    if (!owner) {
+        rocksdb_compactionfilter_destroy(filter);
+        return NULL;
+    }
+    atomic_init(&owner->references, 1);
+    owner->filter = filter;
+    return owner;
+}
+
+void *xl_rocksdb_shared_retain(void *owner)
+{
+    XlSharedFilter *ref = owner;
+    if (ref) atomic_fetch_add_explicit(&ref->references, 1, memory_order_relaxed);
+    return ref;
+}
+
+void xl_rocksdb_shared_release(void *owner)
+{
+    XlSharedFilter *ref = owner;
+    if (ref && atomic_fetch_sub_explicit(&ref->references, 1, memory_order_acq_rel) == 1) {
+        rocksdb_compactionfilter_destroy(ref->filter);
+        free(ref);
+    }
+}
+
+void *xl_rocksdb_shared_native(void *owner)
+{
+    return owner ? ((XlSharedFilter *)owner)->filter : NULL;
+}
+
+int xl_rocksdb_shared_pin(void *target, void *owner, int columns)
+{
+    if (!owner) return 1;
+    if (!target) return 0;
+    XlKvDatabase *db = columns ? ((XlRocksOpen *)target)->database : target;
+    if (!db) return 0;
+    XlSharedFilterPin *head = atomic_load(&db->filters);
+    // Pins are append-only until the last database reference closes.
+    for (;;) {
+        for (XlSharedFilterPin *p = head; p; p = p->next)
+            if (p->owner == owner) return 1;
+        XlSharedFilterPin *pin = malloc(sizeof(*pin));
+        if (!pin) return 0;
+        pin->owner = xl_rocksdb_shared_retain(owner);
+        pin->next = head;
+        if (atomic_compare_exchange_strong(&db->filters, &head, pin)) return 1;
+        xl_rocksdb_shared_release(pin->owner);
+        free(pin);
+    }
+}
+
 /* The SDK copies shared caches, but it only borrows Env. Keep one reference
  * for every Options copy and another for the open database and its children. */
 void *xl_rocksdb_storage_retain_env(void *environment)

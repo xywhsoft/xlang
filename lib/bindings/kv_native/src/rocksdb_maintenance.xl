@@ -88,8 +88,14 @@ class _ConfiguredDatabase extends Database
         _checkPath(path)
         point db = _openedDatabase(_withOptions(path, options._handle(), c_int(sync), c_int(readOnly),
             c_int(rejectWal), c_int(withTtl), ttl))
+        try
+            options._keepFilter(db)
+            options._keepDatabaseEnvironment(db)
+        catch error
+            _close(db)
+            throw
+        end
         self.adoptColumns(db)
-        options._keepDatabaseEnvironment(db)
     end
 end
 
@@ -116,8 +122,14 @@ class _SecondaryDatabase extends Database
         _checkPath(path)
         _checkSecondaryPath(path, secondaryPath)
         point db = _openedDatabase(_secondary(path, secondaryPath, options._handle()))
+        try
+            options._keepFilter(db)
+            options._keepDatabaseEnvironment(db)
+        catch error
+            _close(db)
+            throw
+        end
         self.adoptColumns(db)
-        options._keepDatabaseEnvironment(db)
     end
 end
 
@@ -190,7 +202,20 @@ func _openDescriptors(string path, Options options, array<string> names,
         else
             operation = _secondaryColumns(path, secondaryPath, options._handle(), list, names, count)
         end
-        options._keepColumnEnvironment(operation)
+        if operation != null then
+            try
+                options._keepColumnEnvironment(operation)
+                options._keepFilter(operation, true)
+                if familyOptions != null then
+                    for i in range(count)
+                        familyOptions[i]._keepFilter(operation, true)
+                    end
+                end
+            catch error
+                _columnsDispose(operation)
+                throw
+            end
+        end
         return _takeColumns(operation, names)
     finally
         _descriptorsClose(list)

@@ -1,0 +1,50 @@
+import rocksdb
+
+func configure(bytes replacement) as rocksdb.Options
+    auto rules = rocksdb.CompactionFilter(false)
+    rules.replace(b"k\0", replacement)
+    auto shared = rocksdb.SharedCompactionFilter(rules)
+    auto options = rocksdb.Options()
+    options.setDisableAutoCompactions(true)
+    options.setSharedCompactionFilter(shared, true)
+    shared.close()
+    rules.close()
+    return options
+end
+
+func main(...)
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    assert root != ""
+    auto settings = rocksdb.Options()
+    settings.setCreateIfMissing(true)
+    settings.setCreateMissingColumnFamilies(true)
+    settings.setErrorIfExists(true)
+    auto first = configure(b"north\0")
+    auto second = configure(b"south")
+    auto db, columns = rocksdb.openColumnFamiliesWith(root, settings, ["default", "queue"], [first, second])
+    auto north = columns[0]
+    auto south = columns[1]
+    first.close()
+    second.close()
+    settings.close()
+    try
+        for i in range(3)
+            for family in columns
+                family.put(b"k\0", b"before")
+                family.put(b"z", b"unchanged")
+                db.flush(family=family)
+            end
+        end
+        for family in columns
+            db.compact(family=family)
+            assert (family.get(b"z") ?? b"") == b"unchanged"
+        end
+        assert (columns[0].get(b"k\0") ?? b"") == b"north\0"
+        assert (columns[1].get(b"k\0") ?? b"") == b"south"
+    finally
+        db.close()
+        north.close()
+        south.close()
+    end
+    println("RocksDB independent shared filters ok")
+end

@@ -1,6 +1,14 @@
 extern "xl_rocksdb_filter_new" @header("rocksdb_filter_abi.h") @no_raise func _filterNew(c_int manual, c_int full) as point
 extern "xl_rocksdb_filter_close" @header("rocksdb_filter_abi.h") @no_raise func _filterClose(point handle)
 extern "xl_rocksdb_filter_rule" @header("rocksdb_filter_abi.h") @no_raise @c_span(3,"const void*","size_t") @c_span(5,"const void*","size_t") @c_span(6,"const void*","size_t") func _filterRule(point handle, c_int action, c_int exact, bytes key, c_int conditional, bytes value, bytes replacement) as c_int
+extern "xl_rocksdb_filter_share" @header("rocksdb_filter_abi.h") @no_raise @c_outputs(-1,1) func _filterShare(point policy) as (c_int,point)
+extern "xl_rocksdb_shared_take" @header("rocksdb_filter_abi.h") @no_raise func _sharedTake(point filter) as point
+extern "xl_rocksdb_shared_retain" @header("rocksdb_filter_abi.h") @no_raise func _sharedRetain(point owner) as point
+extern "xl_rocksdb_shared_release" @header("rocksdb_filter_abi.h") @no_raise func _sharedRelease(point owner)
+extern "xl_rocksdb_shared_native" @header("rocksdb_filter_abi.h") @no_raise func _sharedNative(point owner) as point
+extern "xl_rocksdb_shared_options" @header("rocksdb_filter_abi.h") @no_raise func _sharedOptions(point filter, _OptionsNative options) as c_int
+extern "xl_rocksdb_shared_worker" @header("rocksdb_filter_abi.h") @no_raise func _sharedWorker(point filter, point config) as c_int
+extern "xl_rocksdb_shared_pin" @header("rocksdb_filter_abi.h") @no_raise func _sharedPin(point target, point owner, c_int columns) as c_int
 extern "xl_rocksdb_filter_worker" @header("rocksdb_filter_abi.h") @no_raise func _filterWorker(point handle, point config) as c_int
 extern "xl_rocksdb_filter_attach" @header("rocksdb_filter_abi.h") @no_raise func _filterAttach(point handle, _OptionsNative options) as c_int
 extern "xl_rocksdb_filter_stats" @header("rocksdb_filter_abi.h") @no_raise @c_outputs(1,2,3,4,5,6) func _filterStats(point handle) as (uint64,uint64,uint64,uint64,uint64,uint64)
@@ -56,6 +64,13 @@ export class CompactionFilter
         self.add(2, key, value, replacement, exact)
     end
 
+    func _sharedOwner() as point
+        auto status, raw = _filterShare(self.checked())
+        if status < 0 then throw ValueError "Shared filters require rules for all compactions" end
+        if status == 0 then throw RuntimeError "Unable to allocate RocksDB filter" end
+        return _sharedTake(raw)
+    end
+
     func _attachWorker(CompactionWorker worker)
         auto status = _filterWorker(self.checked(), worker._config())
         if status < 0 then throw ValueError "Add at least one rule before attaching a RocksDB filter" end
@@ -78,5 +93,30 @@ export class CompactionFilter
         result.removed = removed
         result.replaced = replaced
         return result
+    end
+end
+
+// One immutable native instance can serve multiple options, workers and jobs.
+export class SharedCompactionFilter
+    private point owner
+
+    create(CompactionFilter rules)
+        self.owner = rules._sharedOwner()
+        if self.owner == null then throw RuntimeError "Unable to retain RocksDB filter" end
+    end
+
+    destroy()
+        _sharedRelease(self.owner)
+    end
+
+    func close()
+        point old = self.owner
+        self.owner = null
+        _sharedRelease(old)
+    end
+
+    func _owner() as point
+        if self.owner == null then throw RuntimeError "Shared RocksDB filter is closed" end
+        return self.owner
     end
 end

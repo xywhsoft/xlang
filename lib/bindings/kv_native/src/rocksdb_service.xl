@@ -32,25 +32,30 @@ export class CompactionWorker
     private point native
     private Options? saved
     private point environmentOwner
+    private point sharedFilter
     bytes lastError = b""
 
     create()
         self.environmentOwner = null
+        self.sharedFilter = null
         self.native = _workerDefault()
         if self.native == null then throw RuntimeError "Cannot allocate empty RocksDB worker options" end
     end
 
     create(Options options)
         self.environmentOwner = null
+        self.sharedFilter = null
         auto copy = options.copy()
         self.saved = copy
         self.native = _workerNew(copy._handle())
         if self.native == null then throw RuntimeError "Cannot allocate RocksDB worker options" end
+        self.sharedFilter = copy._retainFilter()
     end
 
     destroy()
         _workerClose(self.native)
         _environmentClose(self.environmentOwner)
+        _sharedRelease(self.sharedFilter)
     end
 
     func close()
@@ -58,6 +63,8 @@ export class CompactionWorker
         self.native = null
         _environmentClose(self.environmentOwner)
         self.environmentOwner = null
+        _sharedRelease(self.sharedFilter)
+        self.sharedFilter = null
         self.saved = null
     end
 
@@ -80,7 +87,21 @@ export class CompactionWorker
 
     func setCompactionFilter(CompactionFilter filter, bool allowSnapshotChanges)
         if not allowSnapshotChanges then throw ValueError "RocksDB compaction filters ignore snapshots" end
+        // The Windows override setter ignores null and a direct filter
+        // takes priority. Do not report a factory change that has no effect.
+        if self.sharedFilter != null then throw RuntimeError "Create a new worker to switch to a filter factory" end
         filter._attachWorker(self)
+    end
+
+    func setSharedCompactionFilter(SharedCompactionFilter filter, bool allowSnapshotChanges)
+        if not allowSnapshotChanges then throw ValueError "RocksDB compaction filters ignore snapshots" end
+        point owner = filter._owner()
+        if _sharedWorker(_sharedNative(owner), self._config()) == 0 then
+            throw RuntimeError "Unable to install shared RocksDB worker filter"
+        end
+        point previous = self.sharedFilter
+        self.sharedFilter = _sharedRetain(owner)
+        _sharedRelease(previous)
     end
 
     func setFileChecksumCrc32c()

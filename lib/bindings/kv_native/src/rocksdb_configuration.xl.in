@@ -102,6 +102,16 @@ extern "xl_rocksdb_wal_dir" @header("rocksdb_configuration_abi.h") @no_raise fun
         _environmentClose(previous)
     end
 
+    func _keepFilter(point target, bool columns = false)
+        if self.sharedFilter != null and _sharedPin(target, self.sharedFilter, c_int(columns)) == 0 then
+            throw RuntimeError "Cannot retain the database compaction filter"
+        end
+    end
+
+    func _retainFilter() as point
+        return _sharedRetain(self.sharedFilter)
+    end
+
     func _keepDatabaseEnvironment(point db)
         if self.storageEnvironment != null then _storageAdoptEnv(db, self.storageEnvironment) end
     end
@@ -134,6 +144,7 @@ extern "xl_rocksdb_wal_dir" @header("rocksdb_configuration_abi.h") @no_raise fun
         auto result = Options()
         try
             _raise(_optionParse(self._handle(), text, result._handle()))
+            result.sharedFilter = self._retainFilter()
             if self.storageEnvironment != null then result.storageEnvironment = _storageRetainEnv(self.storageEnvironment) end
             return result
         catch error
@@ -174,6 +185,7 @@ extern "xl_rocksdb_wal_dir" @header("rocksdb_configuration_abi.h") @no_raise fun
 
     private create(_OptionsNative original)
         self.storageEnvironment = null
+        self.sharedFilter = null
         self.handle = _optionsClone(original)
         if self.handle == null then throw RuntimeError "Unable to copy RocksDB options" end
     end
@@ -184,6 +196,7 @@ extern "xl_rocksdb_wal_dir" @header("rocksdb_configuration_abi.h") @no_raise fun
 
     func copy() as Options
         auto result = Options(self._handle())
+        result.sharedFilter = self._retainFilter()
         if self.storageEnvironment != null then result.storageEnvironment = _storageRetainEnv(self.storageEnvironment) end
         return result
     end
@@ -191,10 +204,25 @@ extern "xl_rocksdb_wal_dir" @header("rocksdb_configuration_abi.h") @no_raise fun
     func setCompactionFilter(CompactionFilter filter, bool allowSnapshotChanges)
         if not allowSnapshotChanges then throw ValueError "RocksDB compaction filters ignore snapshots" end
         filter._attach(self._handle())
+        _sharedRelease(self.sharedFilter)
+        self.sharedFilter = null
+    end
+
+    func setSharedCompactionFilter(SharedCompactionFilter filter, bool allowSnapshotChanges)
+        if not allowSnapshotChanges then throw ValueError "RocksDB compaction filters ignore snapshots" end
+        point owner = filter._owner()
+        if _sharedOptions(_sharedNative(owner), self._handle()) == 0 then
+            throw RuntimeError "Unable to install shared RocksDB filter"
+        end
+        point previous = self.sharedFilter
+        self.sharedFilter = _sharedRetain(owner)
+        _sharedRelease(previous)
     end
 
     func clearCompactionFilter()
         if _filterAttach(null, self._handle()) != 1 then throw RuntimeError "Unable to clear RocksDB filter" end
+        _sharedRelease(self.sharedFilter)
+        self.sharedFilter = null
     end
 
     func setCompactionService(CompactionService service)

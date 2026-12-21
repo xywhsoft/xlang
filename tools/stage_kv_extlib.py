@@ -179,6 +179,8 @@ def main():
                                                'examples/prune_catalog.xl', 'test/rocksdb_filter_native.cc',
                                                'test/rocksdb_filter.xl', 'test/rocksdb_filter_lifetime.xl',
                                                'src/rocksdb_service.xl', 'include/rocksdb_service_abi.h',
+                                               'examples/retire_labels.xl', 'test/rocksdb_shared_filter.xl',
+                                               'test/rocksdb_shared_worker.xl', 'test/rocksdb_shared_columns.xl',
                                                'examples/archive_routes.xl', 'test/rocksdb_worker_environment.xl',
                                                'examples/compact_tracking.xl', 'test/rocksdb_worker_policy.xl',
                                                'examples/audit_compaction.xl', 'test/rocksdb_worker_listener.xl',
@@ -336,6 +338,8 @@ def main():
         tests.extend(('examples/closing_stock.xl', 'test/rocksdb_admin.xl', 'test/rocksdb_range_files.xl'))
         tests.extend(('examples/prune_catalog.xl', 'test/rocksdb_filter.xl', 'test/rocksdb_filter_lifetime.xl'))
         sources.append('src/rocksdb_service.xl')
+        tests.extend(('examples/retire_labels.xl', 'test/rocksdb_shared_filter.xl',
+                      'test/rocksdb_shared_worker.xl', 'test/rocksdb_shared_columns.xl'))
         tests.extend(('examples/archive_routes.xl', 'test/rocksdb_worker_environment.xl'))
         tests.extend(('examples/compact_tracking.xl', 'test/rocksdb_worker_policy.xl'))
         tests.extend(('examples/audit_compaction.xl', 'test/rocksdb_worker_listener.xl'))
@@ -385,7 +389,7 @@ def main():
             tests.append('test/rocksdb_sst_manager.xl')
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.18.0' if leveldb else '2.28.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.18.0' if leveldb else '2.29.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

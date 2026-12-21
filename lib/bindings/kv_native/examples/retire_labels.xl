@@ -1,0 +1,50 @@
+import rocksdb
+
+// The active and returned inventories share a single immutable expiry rule.
+func main(...)
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    if root == "" then throw ValueError "Choose a new RocksDB directory" end
+    auto rules = rocksdb.CompactionFilter(manualOnly=false)
+    rules.remove(b"label/", b"expired", exact=false)
+    auto filter = rocksdb.SharedCompactionFilter(rules)
+    auto options = rocksdb.Options()
+    try
+        options.setCreateIfMissing(true)
+        options.setErrorIfExists(true)
+        options.setDisableAutoCompactions(true)
+        options.setSharedCompactionFilter(filter, allowSnapshotChanges=true)
+        auto db = rocksdb.openWith(root, options)
+        try
+            auto returns = db.createColumnFamily("returns", options)
+            try
+                filter.close()
+                options.close()
+                // Force overlapping files so compaction rewrites their contents.
+                for i in range(3)
+                    db.put(b"label/A1", b"expired")
+                    db.put(b"label/A2", b"active")
+                    returns.put(b"label/R1", b"expired")
+                    returns.put(b"label/R2", b"review")
+                    db.flush()
+                    db.flush(family=returns)
+                end
+                db.compact()
+                db.compact(family=returns)
+                assert db.get(b"label/A1") == null and returns.get(b"label/R1") == null
+                assert (db.get(b"label/A2") ?? b"") == b"active"
+                assert (returns.get(b"label/R2") ?? b"") == b"review"
+                auto report = rules.stats()
+                assert report.created == 1 and report.removed == 2 and report.failures == 0
+                println("Removed 2 expired labels from 2 inventories")
+            finally
+                returns.close()
+            end
+        finally
+            db.close()
+        end
+    finally
+        options.close()
+        filter.close()
+        rules.close()
+    end
+end
