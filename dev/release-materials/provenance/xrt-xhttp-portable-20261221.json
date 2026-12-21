@@ -1,0 +1,255 @@
+{
+  "packages": [
+    "xhttp",
+    "xhttp-policy",
+    "xhttp-client",
+    "xws",
+    "xws-client",
+    "xws-group"
+  ],
+  "status": "candidate",
+  "sourceSha256": {
+    "test/eco/http.xl": "0cbc5217f933b044b5dbb0725cc63dcc43c583a2a3cbcec2ce9cd6ce4eb51630",
+    "tools/eco_packages.py": "41547d501934a5a2db610f847871cebbc5ae28968ec7b0140acac98fbc03a69f",
+    "tools/test_eco.py": "393421d131b8fef35e21a412a84513cce13c65362c57a178a0dd0564a21f0038",
+    "dev/extlibs/portable.lock.json": "d5fa4f6a66e4480524a18c24f224c14c4a3af1777c5a3316edbcd18b833def9c"
+  },
+  "evidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61",
+  "evidenceSha256": {
+    "http115/update1.json": "eda83c05612a545a5779099eb24d127c77547d26923733ed40e565cff401b2cd",
+    "http115/upgrade.py": "1fe5f0ce275f590c67559329d256596f2fb465be63ad4f6f7f90b13758e84f3b",
+    "http115/update1.log": "a77df8b70d36c796b1f59068b5020832e87cc7202704b3e3be46bbc775073dc2",
+    "http115/unit.log": "f78594b35fe5e4a46039b238984205a6939541e4a2f58e1425f1dddb3916f7a2",
+    "http115/test115.py": "72b4cd261ca79e8c4ef4973e4ecab94555551e1adfa137f9c5453dd232bf1024",
+    "http115/run116.py": "e7a4586b4b1dd0d2f555cd16b80d85f1a6eb64f94be019280f0400bf781eb165",
+    "http115/rebuild/linked.log": "c1284fb887484729e665a1a6266e66dbc0c4f04d070f8306a59bee2e8aba3fce",
+    "http115/rebuild/changes.json": "94c992c670a5274bd4227ea9fa6e888b93d315e8d11afd742c6346c7fc1e5aa0",
+    "http115/rebuild/vfs2.py": "d34a8d14a7d7b63917c2c5c70472b64e615db8114a80918cc31aad17c6b02ef0",
+    "http115/rebuild/pre.log": "7bf66ed91ec39bccfdff2d82061eb061c95a83e81a535056032da46320d9556b",
+    "http115/rebuild/vfs2-runtime.log": "dbc42c8c5906a108824321a82b01dcbaa22c9fec351f9c825ce8895cfde8271d",
+    "http115/rebuild/vfs2-xlc.log": "96533388b340256e50192bf151d631073504b18a2135ee4fb787c370a2e8433d",
+    "http115/rebuild/symbol-check.log": "740a6b2345d686e30828590189708e04fec212a2d9ea6faeb74b64bb2d5e1e12",
+    "http115/rebuild/full-src/build/opt/build.py": "6c425298fd79a98999ab16ef8b1e996b09b963ca2badc6d577fe5cc8d17d0b41",
+    "http115/clang2.log": "f743d05e59f3dfb64a6a91b9c949dbedbd183336141517dc4fc5910e5dfca2d1",
+    "guest120/vm.log": "36ba912c606c101cf2674ee7d505f888eb873d902d8c129d70b1f04be8c18413",
+    "guest120/image.log": "fabbd5c80360389705dd12ae61b119ab8c2aa0a875dbc7b3868342ba0f2541b3",
+    "guest120/boot.py": "c9c99cf84d1da91eccaca5943af79fa05a36e2040200b6437b1a4ea56e9269ee",
+    "guest120/image.py": "a494f326e9f96ebcf03bbcfaae1e2f65828804ddd22873d731e7dfc674022892",
+    "http115/jit2/http.log": "7e74f438b66108f89ace88e9b4371055b36ac5f613fdcac7d3dd9050002e0cd9",
+    "http115/clang2/win_x64/http/plan.json": "c08dfc78ac11373bfa776385cb242d7d058696d4f190b516b1a8d927bfa1f0e3",
+    "http115/clang2/win_x64/http/out.txt": "a7a68104c11a1c15ec0bdc023b144a516817f368b31986649f1c9fed69805a82",
+    "http115/clang2/win_x64/http/err.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "http115/clang2/linux_x64/http/plan.json": "190ebebb46cd3538e24b24442dc5a49a1750156c9f89b8678e438216efc389f8",
+    "http115/clang2/android_arm64/http/plan.json": "fb0159e62efed4eb2d60be1c8902de9ab2d03f6bb29facf9c2bf4e752052cb2c",
+    "http115/jit2/network.log": "f938cf7cc23c2514538a4053bcdb5411efe367e7735b18c0c153af5cbf1a1aac",
+    "http115/clang2/win_x64/network/plan.json": "cf1f9f38c68ce1125ed50bafa4e671224009ff8d67818418e67f4a190bafe2e5",
+    "http115/clang2/win_x64/network/out.txt": "bee9a5077e35ebcd48b68a2b5aeb5b0e4d57cb6386a89a9db525ee5269413dc2",
+    "http115/clang2/win_x64/network/err.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "http115/clang2/linux_x64/network/plan.json": "80deda6a61f2299f37309a3044806ad8bce4726d441f834bf027e3353496e98b",
+    "http115/clang2/android_arm64/network/plan.json": "2ed09490c17dd71211b8cde6816ffd44b2862496db85078574fbe8a03ed5cbe0",
+    "http115/jit2/download.log": "2c8c8784ccd17ac320e5e7757639e4a9b381a1951fb436cea49043f52705c10c",
+    "http115/clang2/win_x64/download/plan.json": "f2512710c7c7e56e43938604afa8d57087ebff67a2b6bc84439a3a40ea7e6b91",
+    "http115/clang2/win_x64/download/out.txt": "94581aea5132a5f9495e5ef4eb8b5a82b6f5eb70eeb7a3d55bce1e01ce38f622",
+    "http115/clang2/win_x64/download/err.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "http115/clang2/linux_x64/download/plan.json": "1c38fcd98f49b80c744eb90bb71a715eb390a889bbc278da50e43864d7869af7",
+    "http115/clang2/android_arm64/download/plan.json": "531bb579b45c21a8f923e85417ffb548468bb6e47375bba86b6d064d5e41642f",
+    "http115/jit2/transfer.log": "618cbb8ea9d526624f462638cf7b912577a8d1e7aa68f88b17f92b29867f0873",
+    "http115/clang2/win_x64/transfer/plan.json": "ce212150695e8a1af1493c71ee3dc7ed54d7a06008fccc78b09f66726e0d7f6f",
+    "http115/clang2/win_x64/transfer/out.txt": "ad97c769827ef8c8aa9f17e444e378135156ac680eb9c9d268dc706877b9b50f",
+    "http115/clang2/win_x64/transfer/err.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "http115/clang2/linux_x64/transfer/plan.json": "11714f5fe42bae81d9e4ab319887a1724425d1fa76c090946fe4b62155704b77",
+    "http115/clang2/android_arm64/transfer/plan.json": "001a2231b24dd09e6341cd4c5f112e7f4d36fd8d8b5012abf02bdb7d0900061c"
+  },
+  "upgrade": {
+    "prior": "77bf212f18dca328b88f9c86f0a78d1a006b35fba57e96f612991464124522d3",
+    "next": "d5fa4f6a66e4480524a18c24f224c14c4a3af1777c5a3316edbcd18b833def9c",
+    "retired": [
+      "xhttp.body",
+      "xhttp.body_async",
+      "xhttp.body_codec",
+      "xhttp.body_decode",
+      "xhttp.body_stream",
+      "xhttp.form_data",
+      "xhttp.multipart",
+      "xhttp.protocol"
+    ],
+    "updated": [
+      "xhttp",
+      "xhttp-client",
+      "xhttp-policy",
+      "xws",
+      "xws-client",
+      "xws-group"
+    ],
+    "overlay": "51d48a1a78efbd03c68e967f58fea03556feb4df4dcbfaf647043cfb7560103e",
+    "after": "26b1d5a1851c7acea97a1a2bcbcaeb552951c0b9fc83fd7de144feef424212f4",
+    "oldRoots": 82,
+    "newRoots": 74,
+    "packages": 79
+  },
+  "unitTests": 12,
+  "toolchain": {
+    "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+    "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+    "xlc.dll": "23ae2651f493a3400daa62adb66ffdedf28955cb713f2ef68ae147faf56ba0d4",
+    "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "toolchains/llvm/bin/clang.exe": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef"
+  },
+  "buildRevision": "83086f6f88cb3be85e80fb3c39d70753b3128bcf",
+  "unchangedInputs": {
+    "test/eco/network.xl": "a456b3a4a51f589cb01b505c55b7f0344986adc73eba39e84b536b42a071a76f",
+    "test/eco/download.xl": "b1ab561462033cd9510f8944539d90adb4d9446f09fb4a7a0535c8d65fe47166",
+    "test/eco/transfer.xl": "05cd182976ffaeb25a7fbd4dd1fd89c60a5fade56f6702f3b6c988857134e805",
+    "lib/bindings/xws-client/examples/loopback_peer.xl": "997930c3f1a3021b921321d0277c008a5799187a906b0d433ed232eba5bb607f",
+    "tools/eco_inventory.py": "abfeb416a22f0b2b88824bf4e48c9a536977c32d2827fd61c890cd4cf0200ae3",
+    "tools/check_eco.py": "4e959acc7355ed1d9bc72f8e12f0cfce2f21696efb1e3cfc26e50461297b2290",
+    "tools/eco_abi.py": "4296a0be72e45f7aae72547fc1e303341dda8c841fa721d82e0d90ac4430648c",
+    "tools/check_cross.py": "e19ff21e6cc7ed1fb152b90dd6f1290fd6d3e82c851e7458c3ec0b5b315f5240"
+  },
+  "cases": {
+    "http": {
+      "dependencies": [
+        "xhttp"
+      ],
+      "windowsTcc": [
+        "HTTP_OK"
+      ],
+      "win_x64": {
+        "sha256": "855f805f5bdcfb966f4252c9443c7e94b0b4746605351286ce661ebd8e6730ed",
+        "planSha256": "c08dfc78ac11373bfa776385cb242d7d058696d4f190b516b1a8d927bfa1f0e3",
+        "triple": "x86_64-w64-windows-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "linux_x64": {
+        "sha256": "73872d687882f3a5f86cd2b87605839e4981a589f2d465095a02c026292aa6f2",
+        "planSha256": "190ebebb46cd3538e24b24442dc5a49a1750156c9f89b8678e438216efc389f8",
+        "triple": "x86_64-linux-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "android_arm64": {
+        "sha256": "856e69c5f4097a302187bce5c938a5bbdbc849715a920721e6bb7e47943746ec",
+        "planSha256": "fb0159e62efed4eb2d60be1c8902de9ab2d03f6bb29facf9c2bf4e752052cb2c",
+        "triple": "aarch64-linux-android24",
+        "apiLevel": 24,
+        "execution": false
+      }
+    },
+    "network": {
+      "dependencies": [
+        "xhttp",
+        "xhttp-client",
+        "xhttp-policy",
+        "xws",
+        "xws-client",
+        "xws-group"
+      ],
+      "windowsTcc": [
+        "HTTP_LOOPBACK_OK",
+        "WEBSOCKET_LOOPBACK_OK",
+        "NETWORK_OK"
+      ],
+      "win_x64": {
+        "sha256": "7471bddf64ea864435e4ebd3d6692a1c1b014b0e50437470582e2b8a29cc6951",
+        "planSha256": "cf1f9f38c68ce1125ed50bafa4e671224009ff8d67818418e67f4a190bafe2e5",
+        "triple": "x86_64-w64-windows-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "linux_x64": {
+        "sha256": "a31be25a16f8a8201e8e6219798154f1b30010518e28491e5182075306d78def",
+        "planSha256": "80deda6a61f2299f37309a3044806ad8bce4726d441f834bf027e3353496e98b",
+        "triple": "x86_64-linux-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "android_arm64": {
+        "sha256": "5ea5aa347e734a5887dfa71d68f80d0948eba41358fcc27d64b9d37b41d4418d",
+        "planSha256": "2ed09490c17dd71211b8cde6816ffd44b2862496db85078574fbe8a03ed5cbe0",
+        "triple": "aarch64-linux-android24",
+        "apiLevel": 24,
+        "execution": false
+      }
+    },
+    "download": {
+      "dependencies": [
+        "appstorage",
+        "xhttp",
+        "xhttp-client",
+        "xhttp-download",
+        "xhttp-policy"
+      ],
+      "windowsTcc": [
+        "DOWNLOAD_EMPTY",
+        "DOWNLOAD_BINARY",
+        "DOWNLOAD_FAILURES",
+        "DOWNLOAD_OK"
+      ],
+      "win_x64": {
+        "sha256": "315e8a1d5cb26b3bbaaf575b46b7d0e6a441d58cae069606b2bd179e9bbcd8e6",
+        "planSha256": "f2512710c7c7e56e43938604afa8d57087ebff67a2b6bc84439a3a40ea7e6b91",
+        "triple": "x86_64-w64-windows-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "linux_x64": {
+        "sha256": "15f21b27ee7e2d3f891e96cd914e0d156ff04ed4a941addc2501a31e1ea43b7b",
+        "planSha256": "1c38fcd98f49b80c744eb90bb71a715eb390a889bbc278da50e43864d7869af7",
+        "triple": "x86_64-linux-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "android_arm64": {
+        "sha256": "dca6e7298cf519673190ca8870c5784912d92d09cf2656c351c2c9d8c10c25d8",
+        "planSha256": "531bb579b45c21a8f923e85417ffb548468bb6e47375bba86b6d064d5e41642f",
+        "triple": "aarch64-linux-android24",
+        "apiLevel": 24,
+        "execution": false
+      }
+    },
+    "transfer": {
+      "dependencies": [
+        "appstorage",
+        "xhttp",
+        "xhttp-client",
+        "xhttp-policy",
+        "xhttp-transfer"
+      ],
+      "windowsTcc": [
+        "PREFIX_OK",
+        "RESUME_OK",
+        "RESTART_OK",
+        "RECOVERY_OK",
+        "UPLOAD_OK",
+        "CANCEL_OK",
+        "TRANSFER_OK"
+      ],
+      "win_x64": {
+        "sha256": "4b63b6306779a6fd8fa2ed88b7b64404221aa16a39248b4c3d67bcb4e7c51bac",
+        "planSha256": "ce212150695e8a1af1493c71ee3dc7ed54d7a06008fccc78b09f66726e0d7f6f",
+        "triple": "x86_64-w64-windows-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "linux_x64": {
+        "sha256": "a7d9629a0b8b9e5409b8c10685f80b849c9c07236f17d894349e9d0d53f78408",
+        "planSha256": "11714f5fe42bae81d9e4ab319887a1724425d1fa76c090946fe4b62155704b77",
+        "triple": "x86_64-linux-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "android_arm64": {
+        "sha256": "b520df06e449acd3d723fad8d976241bf1495799631dba9a7125213093306449",
+        "planSha256": "001a2231b24dd09e6341cd4c5f112e7f4d36fd8d8b5012abf02bdb7d0900061c",
+        "triple": "aarch64-linux-android24",
+        "apiLevel": 24,
+        "execution": false
+      }
+    }
+  },
+  "limits": [
+    "Isolated portable SDK upgrade only. Existing release packages and native ABI tests were left in place.",
+    "Windows TCC and Windows Clang ran locally. Linux x64 binaries ran in QEMU. Android arm64 Activity libraries were linked and checked without a device."
+  ]
+}

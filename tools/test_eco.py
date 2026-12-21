@@ -91,6 +91,8 @@ class Packages(unittest.TestCase):
     def test_graph(self):
         lock = read(DEFAULT)
         graph = package_graph(lock)
+        self.assertEqual(graph["http"], {"xhttp"})
+        self.assertFalse(any(name.startswith("xhttp.") for name in lock["packages"]))
         sdk = Path("sdk")
         selected = graph["markup"]
         plan = dict(packages=[])

@@ -179,7 +179,9 @@ python tools/check_appdb_recovery.py build/eco/example/appdb_recovery.exe
 
 ### 已安装的共享源码组
 
-当前 [锁文件](../dev/extlibs/portable.lock.json) 固定 82 个公开包和 5 个内部依赖的版本、ABI、依赖关系、内容摘要和随包声明。下表按可执行测试分组，`stb_image` 同时参与两个测试。安装源依赖本地交付的完整扩展目录或匹配的离线源码包，单独克隆 Git 仓库不包含这些字节。
+2026-12-21 的[隔离升级验证](../dev/release-materials/provenance/xrt-xhttp-portable-20261221.json)将 HTTP 用例改为直接导入 `xhttp`。原先分开发布的 `xhttp.protocol`、`xhttp.multipart`、`xhttp.form_data`、`xhttp.body`、`xhttp.body_async`、`xhttp.body_stream`、`xhttp.body_codec` 和 `xhttp.body_decode` 已从公共包清单移除。已有的源码仍需修改导入和调用方式。参见[迁移后的完整用例](../test/eco/http.xl)。本次验证使用独立 SDK 副本，保留了 `mobile` 组件。历史报告中的包数量按当时的清单统计。
+
+当前 [锁文件](../dev/extlibs/portable.lock.json) 固定 74 个公开包和 5 个内部依赖的版本、ABI、依赖关系、内容摘要和随包声明。下表按可执行测试分组，`stb_image` 和 `xhttp` 都参与多个测试。安装源依赖本地交付的完整扩展目录或匹配的离线源码包，单独克隆 Git 仓库不包含这些字节。
 
 | 用例 | 直接导入的包 | 主要断言 |
 | --- | --- | --- |
@@ -187,7 +189,7 @@ python tools/check_appdb_recovery.py build/eco/example/appdb_recovery.exe
 | [markup](../test/eco/markup.xl) | `xml.dom`、`xml.etree`、`xml.sax`、`ini`、`json5`、`json.patch`、`bson`、`msgpack` | 三种 XML 接口、INI 数值、JSON5 解析、JSON 指针读取、BSON 和 MessagePack 往返 |
 | [archive](../test/eco/archive.xl) | `tar`、`gzip`、`bz2`、`lzma`、`snappy`、`brotli`、`miniz` | TAR 条目和六种压缩格式的中文文本往返 |
 | [media](../test/eco/media.xl) | `stb_image`、`stb_image_resize2`、`stb_image_write`、`stb_truetype`、`color`、`qr` | 缩放像素、BMP 编解码、颜色规范化、二维码版本和拒绝空字体 |
-| [http](../test/eco/http.xl) | `xhttp.body`、`xhttp.body_async`、`xhttp.protocol`、`xhttp.multipart`、`xhttp.form_data`、`xhttp.body_stream`、`xhttp.body_codec`、`xhttp.body_decode` | Cookie、gzip 正文、重复表单字段、异步读取器和流缓冲上限，不访问外部网络 |
+| [http](../test/eco/http.xl) | `xhttp` | Cookie 字段、gzip 解码、同名表单字段往返、异步可读通知、背压与流结束 |
 | [utility](../test/eco/utility.xl) | `semver`、`units`、`money`、`statistics`、`diff`、`dotenv`、`xregex`、`slugify`、`shellwords`、`geohash`、`fuzzy` | 版本顺序、计量与金额、统计、正则有效性、Unicode 文本和地理编码边界 |
 | [storage](../test/eco/storage.xl) | `appstorage` | 数据、配置和缓存的隔离，中文路径、空文件与限量读取 |
 | [download](../test/eco/download.xl) | `xhttp-download`、`xhttp-client`、`appstorage` | 回环下载、分块、超时、截断、超限、取消、摘要不匹配与旧文件保护 |

@@ -29,8 +29,7 @@ GROUPS = {
     "markup": "xml.dom xml.etree xml.sax ini json5 json.patch bson msgpack".split(),
     "archive": "tar gzip bz2 lzma snappy brotli miniz".split(),
     "media": "stb_image stb_image_resize2 stb_image_write stb_truetype color qr".split(),
-    "http": ("xhttp.body xhttp.body_async xhttp.protocol xhttp.multipart xhttp.form_data "
-             "xhttp.body_stream xhttp.body_codec xhttp.body_decode").split(),
+    "http": ["xhttp"],
     "utility": "semver units money statistics diff dotenv xregex slugify shellwords geohash fuzzy".split(),
 }
 # Read these from the repository when assembling from a host SDK. Its

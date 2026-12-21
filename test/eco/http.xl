@@ -1,42 +1,115 @@
-import xhttp.body
-import xhttp.body_async
-import xhttp.protocol
-import xhttp.multipart
-import xhttp.form_data
-import xhttp.body_stream
-import xhttp.body_codec
-import xhttp.body_decode
+import xhttp
 
-from xhttp.body import Body
-from xhttp.body_async import AsyncBodyReader
-from xhttp.body_stream import BodyStream
-from xhttp.protocol import Cookies
-from xhttp.multipart import MultipartBoundary, MultipartLimits
-from xhttp.form_data import FormData, FormDataConfig
+func readAll(xhttp.HttpBody body, int limit) as bytes
+    auto reader = body.open()
+    auto chunk = xhttp.HttpBodyChunk.allocate()
+    try
+        bytes result = b""
+        while true
+            auto status = reader.nextInto(c_size(64), chunk)
+            if status == xhttp.XHTTP_BODY_EOF then return result end
+            assert status == xhttp.XHTTP_BODY_DATA
+            result = result + (chunk.copy() ?? b"")
+            chunk.release()
+            assert result.length <= limit
+        end
+    finally
+        chunk.close()
+        reader.close()
+    end
+end
+
+func checkEncoding()
+    bytes text = encoding.encodeUtf8("中文请求")
+    auto source = xhttp.HttpBody.copy(text)
+    auto encoded = xhttp.HttpBodyCoding.deflate(source)
+    source.close()
+    auto headers = xhttp.HttpHeaders.parse(b"Content-Encoding: gzip\r\n\r\n")
+    auto options = xhttp.HttpBodyCoding.decodeDefaults()
+    options.Inflate.Inflate.OutputLimit = uint64(65536)
+    auto decoded = xhttp.HttpBodyCoding.decode(encoded, headers, options)
+    headers.close()
+    encoded.close()
+    assert decoded.status == xhttp.XHTTP_BODY_DECODE_APPLIED
+    auto body = decoded.body()
+    decoded.close()
+    try
+        assert readAll(body, 65536) == text
+    finally
+        body.close()
+    end
+end
+
+func checkMultipart()
+    auto form = xhttp.FormData.open()
+    assert form.appendText("tag", "示例") and form.appendText("tag", "xlang")
+    auto boundary = xhttp.Multipart.boundary(b"xlang-multipart")
+    auto packed = form.body(boundary)
+    form.close()
+    bytes wire = readAll(packed, 65536)
+    packed.close()
+
+    auto config = xhttp.FormData.defaults()
+    config.MaxParts = c_size(8)
+    config.MaxBodyBytes = uint64(65536)
+    auto limits = xhttp.Multipart.defaults()
+    limits.MaxParts = c_size(8)
+    limits.MaxBodyBytes = c_size(65536)
+    auto parsed = xhttp.FormData.parseContentType(
+        b"multipart/form-data; boundary=xlang-multipart", wire, config, limits)
+    try
+        assert parsed.countName("tag") == 2
+        auto length, flags, name, filename, mediaType, first = parsed.at(c_size(0))
+        try
+            assert name == b"tag"
+            assert (first.copyView() ?? b"") == encoding.encodeUtf8("示例")
+        finally
+            first.close()
+        end
+    finally
+        parsed.close()
+    end
+end
+
+func checkStream()
+    auto options = xhttp.HttpBodyStream.defaults()
+    options.MaxBytes = c_size(4)
+    options.MaxChunks = c_size(1)
+    auto body, stream = xhttp.openBodyStream(options)
+    auto reader = body.open()
+    auto chunk = xhttp.HttpBodyChunk.allocate()
+    try
+        assert reader.nextInto(c_size(4), chunk) == xhttp.XHTTP_BODY_AGAIN
+        auto ready = reader.waitReadable()
+        try
+            assert ready.waitFor(0) == 1
+            assert stream.write(b"abcd") == xhttp.XHTTP_BODY_STREAM_OK
+            assert ready.waitFor(0) == 0
+        finally
+            ready.close()
+        end
+        assert stream.write(b"e") == xhttp.XHTTP_BODY_STREAM_AGAIN
+        stream.finish()
+        assert reader.nextInto(c_size(4), chunk) == xhttp.XHTTP_BODY_DATA
+        assert (chunk.copy() ?? b"") == b"abcd"
+        chunk.release()
+        assert reader.nextInto(c_size(4), chunk) == xhttp.XHTTP_BODY_EOF
+        auto info = stream.info()
+        assert info.WrittenBytes == 4 and info.ReadBytes == 4 and info.InputClosed
+    finally
+        chunk.close()
+        reader.close()
+        stream.close()
+        body.close()
+    end
+end
 
 func main(...) as int
-    auto cookies = Cookies.parse("a=1; theme=dark")
-    assert (cookies.get("theme") ?? "") == "dark"
-    auto source = Body.fromText("中文请求")
-    auto encoded = xhttp.body_codec.deflate(source)
-    auto decoded = xhttp.body_decode.decode(encoded, "gzip")
-    assert decoded.applied and decoded.body.text() == "中文请求"
-    auto form = FormData()
-    form.append("tag", "示例")
-    form.append("tag", "xlang")
-    auto packed = form.encode(MultipartBoundary.parse("xlang-multipart"))
-    Buffer wire = packed.body.readAll(65536)
-    auto parsed = FormData.parse(wire, packed.contentType,
-        FormDataConfig(maxParts = 8, maxBodyBytes = 65536),
-        MultipartLimits(maxParts = 8, maxBodyBytes = 65536))
-    assert parsed.count("tag") == 2 and parsed.at(0).text() == "示例"
-    auto stream = BodyStream.open(4, 1)
-    AsyncBodyReader reader = stream.reader()
-    assert reader.nativeHandle() != null
-    assert stream.writeText("abcd") == xhttp.body_stream.STREAM_OK
-    assert stream.writeText("e") == xhttp.body_stream.STREAM_AGAIN
-    assert stream.close()
-    assert stream.info().writtenBytes == 4
+    auto found, offset, key, value = xhttp.CookieField.find(b"a=1; theme=dark", b"theme")
+    assert found == xhttp.XCOOKIE_NEXT_ITEM and (value ?? b"") == b"dark"
+    checkEncoding()
+    checkMultipart()
+    checkStream()
     println("HTTP_OK")
     return 0
 end

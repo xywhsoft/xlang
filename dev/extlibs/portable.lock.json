@@ -556,7 +556,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "edc4559fb42d3f7306a15352bce9082f033cfd5fdd6d7ab38dd115b1a578d06c",
+      "sha256": "d2047b2e4eb46113cc89b0aac3f4455acad75a74fbaee5d18634c984ca4e42c6",
       "version": "1.0.0"
     },
     "xhttp-client": {
@@ -576,7 +576,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "ffba8bf6816fe51cfa1b63afcf4c8d74c36dff483f6177be16a23751bd48d23d",
+      "sha256": "0806ef5003e5623921afce15580ba5817c16528cc11eec49ade66cc8945c647a",
       "version": "1.0.0"
     },
     "xhttp-download": {
@@ -619,7 +619,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "5ecfa8e41016460ec1d08038c9a66ae16f949dc89a47594659a189af0ac18e53",
+      "sha256": "ce53d4b0f309d460288e518edd12620f34affb046bf31046b9b56e8ef2bc748d",
       "version": "1.0.0"
     },
     "xhttp-transfer": {
@@ -648,108 +648,6 @@
       ],
       "notices": [],
       "sha256": "a0d84f9fae8f4257bdf16bfb92d444ef02f41724c18979887144690581c34ce2",
-      "version": "1.0.0"
-    },
-    "xhttp.body": {
-      "abi": "1",
-      "dependencies": [],
-      "notices": [],
-      "sha256": "2376539f967f75dc0daf4ef97b03ea32bbc458d3991b0497c8533f622658e1fb",
-      "version": "1.0.0"
-    },
-    "xhttp.body_async": {
-      "abi": "1",
-      "dependencies": [
-        {
-          "abiVersion": "1",
-          "name": "xhttp.body",
-          "version": "1.0.0"
-        }
-      ],
-      "notices": [],
-      "sha256": "7aafa21839fa827fffa38293678ff2defe8c9b8af7aa6308dba7b881231542e9",
-      "version": "1.0.0"
-    },
-    "xhttp.body_codec": {
-      "abi": "1",
-      "dependencies": [
-        {
-          "abiVersion": "1",
-          "name": "xhttp.body_async",
-          "version": "1.0.0"
-        }
-      ],
-      "notices": [],
-      "sha256": "f2f0817dc625e7f81314ccb5c1cc5408faa663aaf8f5b4d9e26fe42cdf772b66",
-      "version": "1.0.0"
-    },
-    "xhttp.body_decode": {
-      "abi": "1",
-      "dependencies": [
-        {
-          "abiVersion": "1",
-          "name": "xhttp.body_codec",
-          "version": "1.0.0"
-        },
-        {
-          "abiVersion": "1",
-          "name": "xhttp.protocol",
-          "version": "1.0.0"
-        }
-      ],
-      "notices": [],
-      "sha256": "4dc0ee84bce5ade360b3337bbbc7792de5d8daac8c551880e93b74b891cdb125",
-      "version": "1.0.0"
-    },
-    "xhttp.body_stream": {
-      "abi": "1",
-      "dependencies": [
-        {
-          "abiVersion": "1",
-          "name": "xhttp.body_async",
-          "version": "1.0.0"
-        }
-      ],
-      "notices": [],
-      "sha256": "1be33dfed244c5864ac76ecd9233838ec0ea3ff1a3e4cff4907701bd6146cdd7",
-      "version": "1.0.0"
-    },
-    "xhttp.form_data": {
-      "abi": "1",
-      "dependencies": [
-        {
-          "abiVersion": "1",
-          "name": "xhttp.body",
-          "version": "1.0.0"
-        },
-        {
-          "abiVersion": "1",
-          "name": "xhttp.multipart",
-          "version": "1.0.0"
-        }
-      ],
-      "notices": [],
-      "sha256": "93d96491e1196a05f5be365ac750d01b1dfbe9ee0826913010ee572b4798f40c",
-      "version": "1.0.0"
-    },
-    "xhttp.multipart": {
-      "abi": "1",
-      "dependencies": [
-        {
-          "abiVersion": "1",
-          "name": "xhttp.protocol",
-          "version": "1.0.0"
-        }
-      ],
-      "notices": [],
-      "sha256": "5d52577cdc36cb6e1b0bf2c7b560a05ce315c58c15375d8c0328732465dfeeb8",
-      "version": "1.0.0"
-    },
-    "xhttp.protocol": {
-      "abi": "1",
-      "dependencies": [],
-      "notices": [],
-      "sha256": "623080e1352d5c9dfd092c38d6fdabe7288b49c24a287c4213e365e029f8713b",
       "version": "1.0.0"
     },
     "xml.dom": {
@@ -806,7 +704,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "83db4cbed196d8d936f5fddfc3d07caeb50ff80e7d2b2ab64db7db90e527db95",
+      "sha256": "5a04cee94d26bc68cddfd35e8125a63841ff43818b9679bde3e15c55768fb50c",
       "version": "1.0.0"
     },
     "xws-client": {
@@ -826,7 +724,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "08c52feba9bd3ee7a5c673e6aa4ddf5d578e41fc4f393b90e061db9d7124e32e",
+      "sha256": "40cd258dfb359e294dd63af2fb78cbbf300ee8789eef865aa48cbd8b211373a8",
       "version": "1.0.0"
     },
     "xws-group": {
@@ -841,7 +739,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "2919df9a35a16dec550f63fe838ada3e278254bd890b1d27e3ed93e41b92b3da",
+      "sha256": "77e6a36bb587db6824e7339d4dc019023b8e866e2370ebe117f1f0856350e867",
       "version": "1.0.0"
     },
     "xxhash": {
@@ -940,14 +838,6 @@
     "xhttp-download",
     "xhttp-policy",
     "xhttp-transfer",
-    "xhttp.body",
-    "xhttp.body_async",
-    "xhttp.body_codec",
-    "xhttp.body_decode",
-    "xhttp.body_stream",
-    "xhttp.form_data",
-    "xhttp.multipart",
-    "xhttp.protocol",
     "xml.dom",
     "xml.etree",
     "xml.sax",

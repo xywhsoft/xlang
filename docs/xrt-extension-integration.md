@@ -4235,3 +4235,9 @@ Linux 回环测试曾在关闭调用时报告引擎仍有网络对象，另一�
 [回归记录](../dev/release-materials/provenance/xrt-xacme-offline-20261221.json)覆盖七个离线范例和三个测试。包括回调抛出异常和返回 false 后重试、通配符域名往返、枚举容量不足与旧版本保留。检查器从包内运行范例，从仓库读取测试，再按编译输入核对实际使用的包。Windows 和 Linux x64 虚拟机分别完成 20 次 JIT、20 次独立 AOT 和 8 次共享模块卸载。
 
 服务商数量与标识两项对照分别在 Windows 运行 6 对进程，Linux 运行 3 对。每个进程先测一次，再测 1000 次。查询数量没有额外分配，读取标识仍比手写 C 多一次 XRT 分配。两端均使用宿主内置的 XACME，未验证单独的原生静态库和动态库，也未访问外部 DNS 或证书服务。
+
+## 2026-12-21 公共 SDK 的 HTTP 用例迁移
+
+[可移植包清单](../dev/extlibs/portable.lock.json)把 HTTP 用例直接指向 `xhttp`，移除 8 个旧的点号子包。HTTP、策略、客户端、WebSocket、WebSocket 客户端与组管理 6 个包的源码摘要已刷新，版本和依赖关系均未变。[升级记录](../dev/release-materials/provenance/xrt-xhttp-portable-20261221.json)从旧清单的 SDK 副本开始，重复组装两次，校验完整目录和移动端组件的摘要。
+
+[HTTP 用例](../test/eco/http.xl)检查 Cookie、gzip、两个同名表单字段、流背压及异步可读通知。连同网络回环、下载和传输，4 个程序均在 Windows TCC、Windows Clang 和 Linux x64 虚拟机运行通过。Android arm64 仅核对链接及依赖图。实际运行目录与旧版原生 ABI 测试仍保留，不计作正式退役。
