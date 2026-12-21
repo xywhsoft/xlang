@@ -1,0 +1,396 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "tools/xrt_declaration_probe.py": "5082121ed665bde8514f43ec4fb7b23975bbeefdc78763b1c08c00e4ac21a7cc",
+    "tools/test_xrt_declaration_probe.py": "0f03a9195a7e76bb3df6c8f0ff01d399344f9ebee079e917f49f8a15ab7d1562",
+    "tools/check_xrt_kit_abi.py": "a18b6d4a8042a42c6254379a914b978b99038e3910da809466f2f6934a72afea",
+    "tools/test_check_xrt_kit_abi.py": "011d884b16bff5cd56bad8cef2430e3d4be99d5fbf9ce09edbc332b312398714"
+  },
+  "inventorySha256": "a9e3582e14eeaa7bbc145ea64749c6c57ab2142f2bec103e039a0575bc5d9013",
+  "windows": {
+    "target": "x86_64-w64-mingw32",
+    "compiler": "gcc (GCC) 15.2.0",
+    "profiles": {
+      "native": {
+        "kitSha256": "22eb95385e09e8eae865ab3a4a5545431b0674abf592fed21ae775b83217c7a5",
+        "checked": {
+          "aliases": 160,
+          "callbackFields": 87,
+          "callbacks": 117,
+          "enumerators": 2344,
+          "fields": 5204,
+          "functions": 3331,
+          "inline": 42,
+          "macros": 691,
+          "records": 1166
+        },
+        "excluded": {},
+        "providerFunctions": 3286
+      },
+      "mqtt": {
+        "kitSha256": "8d572837d94c061357ba1e8d571f5b66b2ce9e8c156a71abc1b1a6a7e1d54739",
+        "checked": {
+          "aliases": 160,
+          "callbackFields": 87,
+          "callbacks": 117,
+          "enumerators": 2344,
+          "fields": 5204,
+          "functions": 3331,
+          "inline": 42,
+          "macros": 691,
+          "records": 1166
+        },
+        "excluded": {},
+        "providerFunctions": 228
+      },
+      "plain": {
+        "kitSha256": "cce413ae521b66ae46cdc074099e3255c9625f8563d9e19672b4694809bf8f8c",
+        "checked": {
+          "aliases": 146,
+          "callbackFields": 87,
+          "callbacks": 97,
+          "enumerators": 2253,
+          "fields": 4809,
+          "functions": 3181,
+          "inline": 42,
+          "macros": 678,
+          "records": 1109
+        },
+        "excluded": {
+          "aliases": 14,
+          "callbacks": 20,
+          "enumerators": 91,
+          "fields": 395,
+          "functions": 150,
+          "macros": 13,
+          "records": 57
+        },
+        "providerFunctions": 0
+      }
+    },
+    "unitTests": 32,
+    "nativePackages": {
+      "xacme": {
+        "aliases": 2,
+        "callbackFields": 0,
+        "callbacks": 3,
+        "enumerators": 31,
+        "fields": 49,
+        "functions": 43,
+        "inline": 0,
+        "macros": 7,
+        "records": 15
+      },
+      "xcron": {
+        "aliases": 2,
+        "callbackFields": 0,
+        "callbacks": 1,
+        "enumerators": 33,
+        "fields": 14,
+        "functions": 16,
+        "inline": 0,
+        "macros": 6,
+        "records": 11,
+        "provided": 16
+      },
+      "xhttp": {
+        "aliases": 15,
+        "callbackFields": 0,
+        "callbacks": 14,
+        "enumerators": 355,
+        "fields": 516,
+        "functions": 719,
+        "inline": 31,
+        "macros": 66,
+        "records": 180,
+        "provided": 719
+      },
+      "xhttp-client": {
+        "aliases": 10,
+        "callbackFields": 0,
+        "callbacks": 12,
+        "enumerators": 102,
+        "fields": 145,
+        "functions": 87,
+        "inline": 0,
+        "macros": 26,
+        "records": 37,
+        "provided": 87
+      },
+      "xhttp-policy": {
+        "aliases": 7,
+        "callbackFields": 10,
+        "callbacks": 2,
+        "enumerators": 213,
+        "fields": 206,
+        "functions": 135,
+        "inline": 0,
+        "macros": 42,
+        "records": 77,
+        "provided": 135
+      },
+      "xhttp-server": {
+        "aliases": 8,
+        "callbackFields": 7,
+        "callbacks": 6,
+        "enumerators": 112,
+        "fields": 111,
+        "functions": 141,
+        "inline": 0,
+        "macros": 6,
+        "records": 41,
+        "provided": 141
+      },
+      "ximap": {
+        "aliases": 1,
+        "callbackFields": 0,
+        "callbacks": 0,
+        "enumerators": 41,
+        "fields": 117,
+        "functions": 101,
+        "inline": 0,
+        "macros": 43,
+        "records": 41,
+        "provided": 101
+      },
+      "xjwt": {
+        "aliases": 3,
+        "callbackFields": 0,
+        "callbacks": 0,
+        "enumerators": 19,
+        "fields": 12,
+        "functions": 24,
+        "inline": 0,
+        "macros": 3,
+        "records": 4,
+        "provided": 24
+      },
+      "xllm": {
+        "aliases": 11,
+        "callbackFields": 8,
+        "callbacks": 3,
+        "enumerators": 85,
+        "fields": 242,
+        "functions": 71,
+        "inline": 1,
+        "macros": 19,
+        "records": 36,
+        "provided": 71
+      },
+      "xllm-session": {
+        "aliases": 4,
+        "callbackFields": 12,
+        "callbacks": 1,
+        "enumerators": 41,
+        "fields": 140,
+        "functions": 99,
+        "inline": 0,
+        "macros": 30,
+        "records": 22,
+        "provided": 97
+      },
+      "xmail": {
+        "aliases": 1,
+        "callbackFields": 0,
+        "callbacks": 1,
+        "enumerators": 53,
+        "fields": 145,
+        "functions": 89,
+        "inline": 0,
+        "macros": 21,
+        "records": 38,
+        "provided": 89
+      },
+      "xmqtt": {
+        "aliases": 20,
+        "callbackFields": 0,
+        "callbacks": 20,
+        "enumerators": 274,
+        "fields": 632,
+        "functions": 228,
+        "inline": 0,
+        "macros": 31,
+        "records": 117,
+        "provided": 228
+      },
+      "xoauth2": {
+        "aliases": 2,
+        "callbackFields": 0,
+        "callbacks": 1,
+        "enumerators": 11,
+        "fields": 32,
+        "functions": 27,
+        "inline": 0,
+        "macros": 3,
+        "records": 5,
+        "provided": 27
+      },
+      "xpop3": {
+        "aliases": 1,
+        "callbackFields": 0,
+        "callbacks": 0,
+        "enumerators": 10,
+        "fields": 23,
+        "functions": 47,
+        "inline": 0,
+        "macros": 17,
+        "records": 10,
+        "provided": 47
+      },
+      "xredis": {
+        "aliases": 18,
+        "callbackFields": 0,
+        "callbacks": 12,
+        "enumerators": 268,
+        "fields": 568,
+        "functions": 215,
+        "inline": 0,
+        "macros": 29,
+        "records": 123,
+        "provided": 215
+      },
+      "xrpc": {
+        "aliases": 7,
+        "callbackFields": 3,
+        "callbacks": 3,
+        "enumerators": 102,
+        "fields": 170,
+        "functions": 63,
+        "inline": 0,
+        "macros": 6,
+        "records": 48,
+        "provided": 63
+      },
+      "xrudp": {
+        "aliases": 11,
+        "callbackFields": 6,
+        "callbacks": 5,
+        "enumerators": 73,
+        "fields": 504,
+        "functions": 220,
+        "inline": 0,
+        "macros": 104,
+        "records": 65,
+        "provided": 220
+      },
+      "xsmtp": {
+        "aliases": 1,
+        "callbackFields": 0,
+        "callbacks": 0,
+        "enumerators": 11,
+        "fields": 31,
+        "functions": 43,
+        "inline": 0,
+        "macros": 17,
+        "records": 10,
+        "provided": 43
+      },
+      "xssh": {
+        "aliases": 4,
+        "callbackFields": 26,
+        "callbacks": 7,
+        "enumerators": 263,
+        "fields": 669,
+        "functions": 586,
+        "inline": 0,
+        "macros": 188,
+        "records": 148,
+        "provided": 586
+      },
+      "xtp": {
+        "aliases": 2,
+        "callbackFields": 5,
+        "callbacks": 2,
+        "enumerators": 64,
+        "fields": 212,
+        "functions": 42,
+        "inline": 10,
+        "macros": 8,
+        "records": 47,
+        "provided": 42
+      },
+      "xwork": {
+        "aliases": 23,
+        "callbackFields": 0,
+        "callbacks": 17,
+        "enumerators": 137,
+        "fields": 605,
+        "functions": 198,
+        "inline": 0,
+        "macros": 11,
+        "records": 72,
+        "provided": 198
+      },
+      "xws": {
+        "aliases": 2,
+        "callbackFields": 10,
+        "callbacks": 0,
+        "enumerators": 21,
+        "fields": 30,
+        "functions": 68,
+        "inline": 0,
+        "macros": 8,
+        "records": 7,
+        "provided": 68
+      },
+      "xws-client": {
+        "aliases": 1,
+        "callbackFields": 0,
+        "callbacks": 1,
+        "enumerators": 2,
+        "fields": 9,
+        "functions": 17,
+        "inline": 0,
+        "macros": 0,
+        "records": 3,
+        "provided": 17
+      },
+      "xws-group": {
+        "aliases": 3,
+        "callbackFields": 0,
+        "callbacks": 0,
+        "enumerators": 11,
+        "fields": 3,
+        "functions": 38,
+        "inline": 0,
+        "macros": 0,
+        "records": 3,
+        "provided": 38
+      },
+      "xws-server": {
+        "aliases": 1,
+        "callbackFields": 0,
+        "callbacks": 6,
+        "enumerators": 12,
+        "fields": 19,
+        "functions": 14,
+        "inline": 0,
+        "macros": 0,
+        "records": 6,
+        "provided": 14
+      }
+    }
+  },
+  "scope": "Windows x64. Installed C headers, signatures, fields, constants and helper macros by product. Compare names in the export tables and static archives of native packages. XLLM supplies two XLLM-Session declarations. XACME is resident. Does not prove calls, user API coverage, overhead or release installation.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "headers246/mqtt-3.json": "ff2d83cbadb99f35719fa1cf25b0643354736d46a30ad945b394fb51db5f5b80",
+    "headers246/mqtt-3.log": "7dbb11a308d32e4dd7b627b1c3fec6f917aa2a7ee3eeb3fb55591a7b8bde4450",
+    "headers246/native-3.json": "80593ebb6b375ccfae847c64b9b58827d011644100b0dd654c4299f14ec3a979",
+    "headers246/native-3.log": "7dbb11a308d32e4dd7b627b1c3fec6f917aa2a7ee3eeb3fb55591a7b8bde4450",
+    "headers246/plain-3.json": "5604f83fec98e7aa3505dafb401e47ed0841e4e907ae38fc6d20723033538bf5",
+    "headers246/plain-3.log": "8a67d6a60d263a05049fe2b245e4446f48d9d61a24dc2baca02855c46536b8b7",
+    "headers246/unit2.log": "ef734d346e720aa0f0906d77f4a44ab411ad4cc6f51911ed80923d81820745db",
+    "surface240/kit-mqtt/report.json": "8d572837d94c061357ba1e8d571f5b66b2ce9e8c156a71abc1b1a6a7e1d54739",
+    "surface240/kit-native/report.json": "22eb95385e09e8eae865ab3a4a5545431b0674abf592fed21ae775b83217c7a5",
+    "surface240/kit-plain/report.json": "cce413ae521b66ae46cdc074099e3255c9625f8563d9e19672b4694809bf8f8c",
+    "surface240/mqtt3.json": "0eb34356d0af06ddaf471c6b4cb747568998578d3fe5fd4108881a9b4e9f60b9",
+    "surface240/native3.json": "40c1ad5d195418cf5cd700b02d6416ca4dad8f791779e0151e8e0fe435dcb3f8",
+    "surface240/plain3.json": "634329ab092aaba14679766fece86edcaa1362d98f274f74bf0bd2714dcec031"
+  }
+}

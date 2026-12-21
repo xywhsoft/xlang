@@ -2708,6 +2708,16 @@ python -B -m unittest discover -s tools -p test_check_xwork.py
 python tools/check_xrt_surfaces.py --xrt D:/git/xrt --sdk $sdkInclude --kit $kit --out $newReport --require-all
 ```
 
+### 安装包的原生接口核对
+
+[check_xrt_kit_abi.py](../tools/check_xrt_kit_abi.py)逐包读取安装目录，使用当前平台的 GCC 对照锁定的 XRT 声明，检查函数和回调类型、字段类型与偏移、结构体大小与对齐、枚举值、宏和内联函数。对含原生库的包，还会核对动态库的导出名称和静态归档的全局函数定义。报告列出各包核对到的名称及当前配置排除的声明。建议在源码版检查时省略 `--require-all`。
+
+```powershell
+python tools/check_xrt_kit_abi.py --xrt D:/git/xrt --sdk $sdkInclude --kit $kit --out $newAbiReport --require-all
+```
+
+[Windows x64 核验记录](../dev/release-materials/provenance/xrt-kit-abi-20261222.json)与上表使用相同的三个安装目录。原生版和混合版按包累计核对 3,331 个函数、42 个内联函数、1,166 个记录及枚举类型、5,204 个字段、117 个回调类型、87 个回调字段、160 个别名、2,344 个枚举项和 691 个宏。源码版未启用的 150 个 MQTT 函数与入口检查的缺项逐一一致。原生版 24 对动态库和静态归档都包含预期的 3,286 个独立函数名。两项重复声明均由直接依赖 XLLM 提供，43 项内置 XACME 单独核对。此处只核对原生声明和符号，语言层参数转换、实际调用和资源清理需结合运行回执判断。
+
 ## 验收
 
 每个产品沿用 [XGE3 验收状态](xge3-xui3-full-coverage-plan.md) 从合同审查、声明、ABI 和运行验证推进到实际交付。候选包和已有版本分别记录。只有更新到基线并通过适用验收的包计入交付。

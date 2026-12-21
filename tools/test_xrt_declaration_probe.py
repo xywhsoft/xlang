@@ -151,6 +151,20 @@ class DeclarationProbeTests(unittest.TestCase):
                 else:
                     self.assertEqual(proc.returncode, 0, proc.stderr)
 
+    @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
+    def test_recursive_typedef_keeps_the_original_pointer_targets(self):
+        expected = "typedef struct node { struct node *prev, *next; } node;\n"
+        for other in ("node", "different"):
+            header = expected.replace("struct node *prev", f"struct {other} *prev")
+            probe = declaration_probe(inventory(expected), {}, include=header, api="XRT_API")
+            result = subprocess.run(["gcc", "-std=gnu11", "-Werror", "-fsyntax-only", "-x", "c", "-"],
+                                    input=probe, text=True, capture_output=True, timeout=30)
+            if other == "node":
+                self.assertEqual(result.returncode, 0, result.stderr)
+            else:
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("static assertion failed", result.stderr)
+
     def test_unrelated_duplicate_aliases_are_not_combined(self):
         for alias in ("typedef union payload payload;", "typedef struct other payload;",
                       "#if defined(MODE)\ntypedef struct payload payload;\n#endif"):

@@ -120,7 +120,13 @@ def declaration_probe(data, constants, *, include, api):
             if not re.match(r"enum\s*\{", definition):
                 raise ValueError(f"unexpected anonymous declaration for {name}")
         elif definition.startswith("typedef "):
-            definition = re.sub(rf"\b{name}\b", expected, definition)
+            # A self-referential field must still point at the original
+            # public tag. Renaming it would change the field's pointer type.
+            head, body = definition.split("{", 1)
+            fields, tail = body.rsplit("}", 1)
+            head = re.sub(rf"\b{name}\b", expected, head)
+            tail = re.sub(rf"\b{name}\b", expected, tail)
+            definition = head + "{" + fields + "}" + tail
         else:
             # A separately declared recursive struct keeps pointers to the
             # original typedef. Only rename the tag of this layout witness.
