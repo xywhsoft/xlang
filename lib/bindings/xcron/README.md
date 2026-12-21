@@ -103,6 +103,7 @@ python -B tools/check_xcron_native.py --xl "$hostDir/xl.exe" --out build/xcron-n
 
 游标对照中，手写 C 使用调用方的栈存储。语言路径增加稳定地址的分配、托管资源的准入与关闭，以及推进时的原子检查。表达式校验和日期搜索分别使用相同的上游实现。 [表达式与日历验收回执](../../../dev/release-materials/provenance/xrt-xcron-calendar-candidate-20261204.json)
 
+批量搜索可以按[复用游标范例](examples/reset_cursor.xl)先创建一个游标，每轮调用 `reset` 重设表达式和窗口，再调用 `step`，最后在 `finally` 中统一关闭。每轮都要检查重设状态和搜索结果。基准中的 `cursor_reset_step` 与 `cursor_create_step_close` 使用相同的 UTC 窗口和步数。前者单独计量重复搜索，排除一次性的创建和关闭。Windows x64 的源码、静态和动态模式下，每 128 次重复搜索的额外 XRT 分配降至 0，热路径耗时仍高于手写 C。
 
 调度器对照每次创建一个单槽调度器，注册同一条五字段规则，立即移除任务，确认轮询为空，最后销毁调度器。每轮执行 500 次，不计等待和回调执行时间。Windows x64 静态与动态包分别交替运行 C 和 xlang，JIT 与 AOT 每组 128 次均记录 384 和 1280 次 XRT 分配，全部归还。每次操作额外 7 次分配，仍需优化。测量时主机同时执行其他测试，不把本次计时作为性能阈值。
 

@@ -15,7 +15,7 @@ from check_xjwt_bench import MODES, summarize
 
 
 WORKLOADS = ("compile", "match_utc", "next_utc", "cursor_create_step_close", "scheduler_add_remove_close",
-             "local_next", "local_describe")
+             "local_next", "local_describe", "cursor_reset_step")
 
 
 def bench(xl, out, timeout, linkage=None):
@@ -62,10 +62,12 @@ def bench(xl, out, timeout, linkage=None):
         for first, label in enumerate(MODES):
             name = f"{execution}-{label}-first"
             output = run_command([*command, str(first)], out, standalone if execution == "aot" else env)
-            evidence["runs"][name] = summarize(output, first, workloads=WORKLOADS,
-                                               group_sizes=(20000, 20000, 20000, 5000, 500, 500, 500), checksums=(1,) * 7)
+            evidence["runs"][name] = summarize(
+                output, first, workloads=WORKLOADS,
+                group_sizes=(20000, 20000, 20000, 5000, 500, 500, 500, 5000),
+                checksums=(1,) * len(WORKLOADS))
             (out / f"{name}.log").write_text(output + "\n", encoding="utf-8")
-            print(f"{name}: 112 timing samples and 14 heap samples verified", flush=True)
+            print(f"{name}: 128 timing samples and 16 heap samples verified", flush=True)
     return evidence
 
 

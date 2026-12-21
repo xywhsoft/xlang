@@ -381,6 +381,7 @@
 !/dev/release-materials/provenance/xrt-http-connection-ref-20261222.json
 !/dev/release-materials/provenance/xrt-http-request-ref-20261222.json
 !/dev/release-materials/provenance/xrt-example-roles-20261222.json
+!/dev/release-materials/provenance/xrt-cron-cursor-reuse-20261222.json
 !/dev/release-materials/provenance/xlang-preprocessor-20261217.json
 !/dev/release-materials/provenance/xlang-debugger-20261218.json
 !/dev/release-materials/provenance/xlang-profiler-20261218.json

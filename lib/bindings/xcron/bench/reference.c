@@ -79,6 +79,18 @@ int64 xcronBenchReference(int workload, int count, const xcronexpression* expres
             sum += state == XCRON_CALENDAR_FOUND && next == 900000 && issue.Code == XCRON_CALENDAR_OK;
         }
         break;
+    case 7: {
+        xcroncalendarcursor cursor;
+        for (int i = 0; i < count; ++i) {
+            xtime next;
+            xcroncalendarissue reset, issue;
+            if (!xcronCalendarCursorInit(&cursor, expression, 1, 3600000, 0, &reset)) abort();
+            int state = xcronCalendarCursorStep(&cursor, 1, &next, &issue);
+            sum += reset.Code == XCRON_CALENDAR_OK && state == XCRON_CALENDAR_FOUND &&
+                   next == 900000 && issue.Code == XCRON_CALENDAR_OK;
+        }
+        break;
+    }
     case 4:
         for (int i = 0; i < count; ++i) {
             xcronscheduler* scheduler = NULL;

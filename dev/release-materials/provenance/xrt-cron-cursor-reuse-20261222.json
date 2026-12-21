@@ -1,0 +1,352 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xcron/bench/workload.xl": "ebeacd28824555a0ed18ca789958f6bf698daf5d43363c387522d2f11814de8f",
+    "lib/bindings/xcron/bench/reference.c": "e4af457aead590380ccc466fa1ecd8e76f8aaf7d4c9ef0e25a4f03a7de58a5a3",
+    "tools/check_xcron_bench.py": "384e51c55fede47c88af6fe5e22d9ac39dfe5bb883ebffa93cb8fa52d28d612e",
+    "lib/bindings/xcron/README.md": "5600f1873a044676d47be2921e47f28d332bca35c28c2eed65988621f46469a4",
+    "dev/extlibs/portable.lock.json": "f5821e32b651018d054a717b6b27576dd4213c676988dc92e372ba45fec99fa4"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "65abaae406073f07d474c3f545eb3d9c201e27475560462a5bcf973b56e31f4b"
+    },
+    "modes": {
+      "source": {
+        "provider": null,
+        "medianWarmNs": {
+          "jit-c-first": {
+            "cursor_create_step_close": [
+              601.56,
+              10283.58
+            ],
+            "cursor_reset_step": [
+              616.5,
+              1377.52
+            ]
+          },
+          "jit-xlang-first": {
+            "cursor_create_step_close": [
+              587.54,
+              8143.7
+            ],
+            "cursor_reset_step": [
+              606.04,
+              1423.7
+            ]
+          },
+          "aot-c-first": {
+            "cursor_create_step_close": [
+              783.9,
+              23400.64
+            ],
+            "cursor_reset_step": [
+              847.34,
+              5706.14
+            ]
+          },
+          "aot-xlang-first": {
+            "cursor_create_step_close": [
+              791.02,
+              18927.12
+            ],
+            "cursor_reset_step": [
+              863.64,
+              3119.5
+            ]
+          }
+        }
+      },
+      "dynamic": {
+        "provider": "595851dbfaedde003af536ad432452c86d2494995eb630632d3bfbeac3983a29",
+        "medianWarmNs": {
+          "jit-c-first": {
+            "cursor_create_step_close": [
+              275.38,
+              3466.74
+            ],
+            "cursor_reset_step": [
+              269.26,
+              999.46
+            ]
+          },
+          "jit-xlang-first": {
+            "cursor_create_step_close": [
+              278.8,
+              3911.34
+            ],
+            "cursor_reset_step": [
+              281.82,
+              1120.12
+            ]
+          },
+          "aot-c-first": {
+            "cursor_create_step_close": [
+              466.54,
+              28479.56
+            ],
+            "cursor_reset_step": [
+              508.04,
+              2903.98
+            ]
+          },
+          "aot-xlang-first": {
+            "cursor_create_step_close": [
+              463.58,
+              16714.78
+            ],
+            "cursor_reset_step": [
+              510.22,
+              2627.52
+            ]
+          }
+        }
+      },
+      "static": {
+        "provider": "019fa297e987a21c2ecbb23e0d5224e301c4b0a5b2ab9c4a7ea14aba775f3783",
+        "medianWarmNs": {
+          "jit-c-first": {
+            "cursor_create_step_close": [
+              269.6,
+              3574.14
+            ],
+            "cursor_reset_step": [
+              283.04,
+              1028.26
+            ]
+          },
+          "jit-xlang-first": {
+            "cursor_create_step_close": [
+              280.32,
+              4180.22
+            ],
+            "cursor_reset_step": [
+              288.96,
+              1060.2
+            ]
+          },
+          "aot-c-first": {
+            "cursor_create_step_close": [
+              494.12,
+              15305.28
+            ],
+            "cursor_reset_step": [
+              526.36,
+              2701.22
+            ]
+          },
+          "aot-xlang-first": {
+            "cursor_create_step_close": [
+              541.5,
+              15886.4
+            ],
+            "cursor_reset_step": [
+              496.7,
+              4858.08
+            ]
+          }
+        }
+      }
+    }
+  },
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "cde5f19a160995e5e8539dccc050582260a718edf846f7787cf1b26f7fb87425",
+      "libxl.so": "0295f6dacde5e818e50921d090d657541dbfb93abc25ecb48bdf06f2eb2ea31a"
+    },
+    "modes": {
+      "source": {
+        "provider": null,
+        "medianWarmNs": {
+          "jit-c-first": {
+            "cursor_create_step_close": [
+              14179.62,
+              271586.16
+            ],
+            "cursor_reset_step": [
+              15032.02,
+              65544.64
+            ]
+          },
+          "jit-xlang-first": {
+            "cursor_create_step_close": [
+              12816.2,
+              265439.54
+            ],
+            "cursor_reset_step": [
+              13793.34,
+              65738.52
+            ]
+          },
+          "aot-c-first": {
+            "cursor_create_step_close": [
+              21335.68,
+              494104.2
+            ],
+            "cursor_reset_step": [
+              22062.44,
+              100528.72
+            ]
+          },
+          "aot-xlang-first": {
+            "cursor_create_step_close": [
+              17081.22,
+              463705.66
+            ],
+            "cursor_reset_step": [
+              12162.62,
+              66008.38
+            ]
+          }
+        }
+      },
+      "dynamic": {
+        "provider": "6a4204aa768d6c5d5ceda97f7f2f497ede34fb38594e240ea8872e00f152faf8",
+        "medianWarmNs": {
+          "jit-c-first": {
+            "cursor_create_step_close": [
+              13137.08,
+              360478.62
+            ],
+            "cursor_reset_step": [
+              11498.74,
+              77994.26
+            ]
+          },
+          "jit-xlang-first": {
+            "cursor_create_step_close": [
+              12942.22,
+              395475.7
+            ],
+            "cursor_reset_step": [
+              12872.26,
+              77568.14
+            ]
+          },
+          "aot-c-first": {
+            "cursor_create_step_close": [
+              9227.5,
+              325867.28
+            ],
+            "cursor_reset_step": [
+              12736.22,
+              86225.2
+            ]
+          },
+          "aot-xlang-first": {
+            "cursor_create_step_close": [
+              16548.04,
+              463173.56
+            ],
+            "cursor_reset_step": [
+              9736.8,
+              59288.42
+            ]
+          }
+        }
+      },
+      "static": {
+        "provider": "4c6737ba111e97bf77039a8f73612bbb151b07f024f4aa6728a8b23484ff02b0",
+        "medianWarmNs": {
+          "jit-c-first": {
+            "cursor_create_step_close": [
+              14055.9,
+              339336.46
+            ],
+            "cursor_reset_step": [
+              12649.18,
+              86066.04
+            ]
+          },
+          "jit-xlang-first": {
+            "cursor_create_step_close": [
+              13283.84,
+              400120.66
+            ],
+            "cursor_reset_step": [
+              13830.72,
+              90132.4
+            ]
+          },
+          "aot-c-first": {
+            "cursor_create_step_close": [
+              7682.68,
+              246333.18
+            ],
+            "cursor_reset_step": [
+              7772.76,
+              42787.84
+            ]
+          },
+          "aot-xlang-first": {
+            "cursor_create_step_close": [
+              7235.86,
+              218918.78
+            ],
+            "cursor_reset_step": [
+              9407.68,
+              48522.22
+            ]
+          }
+        }
+      }
+    }
+  },
+  "work": [
+    "compile",
+    "match_utc",
+    "next_utc",
+    "cursor_create_step_close",
+    "scheduler_add_remove_close",
+    "local_next",
+    "local_describe",
+    "cursor_reset_step"
+  ],
+  "timingSamplesPerRun": 128,
+  "heapSamplesPerRun": 16,
+  "allocationsFor128Calls": {
+    "cursor_create_step_close": [
+      0,
+      384
+    ],
+    "cursor_reset_step": [
+      0,
+      0
+    ]
+  },
+  "scope": "Arrays give C then xlang. Source, static and dynamic JIT and AOT, alternating first caller. Each cursor case measures 7 sets of 5000 UTC searches. The reset case moves one allocation sequence and close outside the timed loop. Reuse avoids additional XRT allocations but does not remove the time overhead. Linux x86_64 under QEMU.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "cursor221/dynamic1/aot-c-first.log": "0b1f5cb6f4bf1b7882fad91d120ca6186ef120619226f7f5271075ecedb9f3e7",
+    "cursor221/dynamic1/aot-input.json": "9a5199cf861e433cd7d13de49833e3cadc320b76b30a7da5e918f372d2d7dc55",
+    "cursor221/dynamic1/aot-xlang-first.log": "78d6fd0980798dfad4a57d50b614bedcaa5435872df38093034f9c7e6d95ec67",
+    "cursor221/dynamic1/jit-c-first.log": "ad44718644ddf15c4c28511f60e35350fb070a484344cbcf1e8c7081387b5eef",
+    "cursor221/dynamic1/jit-xlang-first.log": "f8612898c9ef99ec28dcd5e3e318ac5aeb69925e1f1a95d1b065b5fcba3b8165",
+    "cursor221/dynamic1/summary.json": "2aa9f537386edeaa74f12873097675e4b6fe4f84f5b24310d20f92be5bf7a423",
+    "cursor221/source1/aot-c-first.log": "f9b403cbabb29651529330593f098e89210e9b61f40df10f33c69bddacb75b65",
+    "cursor221/source1/aot-input.json": "454ce27c2bec9cd0a40c6e807af655e6f1b0a8acf0d42c25ec059a2666748443",
+    "cursor221/source1/aot-xlang-first.log": "d6bae19155274574be755bd564b2990917904c78011c1751ad23760c6ed59e4b",
+    "cursor221/source1/jit-c-first.log": "a1149eb20336e9797de99db8f52626e71c19160a0dbfc95fb93ba6239e023464",
+    "cursor221/source1/jit-xlang-first.log": "afa37a58edda60ae51960cf196f87602c7644fcacf591b7d006e30d5f6aa85dc",
+    "cursor221/source1/summary.json": "d974d556912cc6375be64d268be1f7589d6d167fb34ba386e2b4e96fe05c1bd8",
+    "cursor221/static1/aot-c-first.log": "262c5c898f580b3bed93e57f95a98a6b00dea57aa67dc89686fd15c96ecf4cb6",
+    "cursor221/static1/aot-input.json": "21ac5d8f49bf6d2d8497bccf34cde02d8cc6d19519767940388826e5fb13a2e9",
+    "cursor221/static1/aot-xlang-first.log": "2bb6fc7f1e1ee06de60f88e2dbd853b7b61cbb62f86e8a43d3b128e1083c4c02",
+    "cursor221/static1/jit-c-first.log": "cc85c0b5ff40d22d0efe6928292db284115dffd85586d8f430db844c229eba99",
+    "cursor221/static1/jit-xlang-first.log": "a3c9a6e310e225dfaa4d041f6b81ad9a2e3dabf5c586a65dc6c4ba298405666c",
+    "cursor221/static1/summary.json": "d523c8b667b82baa2d68e18c5fd817e69dc59966a721ea17b747d8b5049ee48a",
+    "guest221/boot.py": "d38d09c57a196889775876003e380d7fef1027a9013875ee7721a998f5e5b03f",
+    "guest221/image.log": "3c00510c2794fe7eb85234ffe949626498c604c19b1011b735a3fbea83dfeffb",
+    "guest221/image.py": "9eb6ef4ae58709ee4bcc3f4d9687d822ca86e4272e401e41a3f828e35425ab85",
+    "guest221/qualify.py": "53d448eaddbbdaf96a6816e3f8406b79b4fee5a4fe659a942e797ae470b406fd",
+    "guest221/vm.log": "581addbb6f4e593ea5bf9bfdf206312cf69d44ae440f663826af11d2f58b9bf6"
+  }
+}
