@@ -7,7 +7,7 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'build/ext15/joint19win53/extlibs').Path
+$packages = (Resolve-Path 'build/ext15/joint19win54/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
@@ -132,7 +132,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | MongoDB 2.27.0 | [清点数据库](../lib/bindings/mongodb/examples/database_inventory.xl) | 使用 `XLANG_MONGODB_URI`，按名称清单和详情游标统计数据库，区分空结果和读取错误，只打印数量。 |
 | RabbitMQ 2.17.0 | [统计重试帧](../lib/bindings/rabbitmq/examples/header_batch.xl) | 逐帧解析本地输入，报告两个需要重试的路由及字节位置。 |
 | RabbitMQ 2.17.0 | [部署前检查](../lib/bindings/rabbitmq/examples/tls_preflight.xl) | 使用支持 TLS 的包，离线检查两个服务的虚拟主机和证书策略。 |
-| PostgreSQL 2.16.0 | [构造查询结果](../lib/bindings/postgresql/examples/result_construction.xl) | 本地构造结果集并核对字段和行数据，无需连接服务器。 |
+| PostgreSQL 2.17.0 | [构造查询结果](../lib/bindings/postgresql/examples/result_construction.xl) | 本地构造结果集并核对字段和行数据，无需连接服务器。 |
 | MySQL 2.20.0 | [标签批次预算](../lib/bindings/mysql/examples/label_payload.xl) | 用 utf8mb4 的最大宽度估算 4096 字节能存下 32 条标签，十六进制显示以零开头的标记。无需服务端。 |
 
 上表选取了常用入口。批量运行还包括其他离线范例，完整清单见[检查工具](../tools/check_extlib_examples.py)中的 `OFFLINE`。较早版本的候选目录只运行其中存在的范例。
@@ -181,10 +181,11 @@ python "$packages/rabbitmq/test/update_peer.py" worker $xl run "$packages/rabbit
 | MySQL 2.20.0 | [回读标签](../lib/bindings/mysql/examples/print_label.xl) | 连接测试库，对带单引号、反斜杠和中文的机架标签做会话转义，再读回并核对原文。 |
 | MySQL 2.20.0 | [标签批量估算](../lib/bindings/mysql/examples/driver_profile.xl) | 离线读取客户端缓冲区和最大包限制，估算一次能否发送 64 张标签。 |
 | MySQL 2.20.0 | [装箱单查询流量](../lib/bindings/mysql/examples/query_budget.xl) | 对比读取 8 KiB 全文和只取字节数的流量，检查汇总请求与回复是否合计在 1 KiB 内。 |
-| PostgreSQL 2.16.0 | [整单预留](../lib/bindings/postgresql/examples/transactions.xl) | 设置 `XLANG_PG_CONNINFO`，需可创建临时表。第二单缺货时验证前一项的扣减也已撤销。 |
-| PostgreSQL 2.16.0 | [收货汇总](../lib/bindings/postgresql/examples/receipts_csv.xl) | 设置 XLANG_PG_CONNINFO，需可创建临时表。用 COPY 导入分段 CSV 并导出汇总，核对两种商品共 11 件。 |
-| PostgreSQL 2.16.0 | [订单发货](../lib/bindings/postgresql/examples/dispatch_notice.xl) | 设置 `XLANG_PG_CONNINFO`，用两个连接订阅、发送并接收订单提交后的通知，无需建表。 |
-| PostgreSQL 2.16.0 | [到货批次](../lib/bindings/postgresql/examples/order_batch.xl) | 用 `XLANG_PG_CONNINFO` 连接允许建临时表的数据库。一次发送两次入库和一次汇总，检查批次提交后输出 Received A-17 x 23。 |
+| PostgreSQL 2.17.0 | [整单预留](../lib/bindings/postgresql/examples/transactions.xl) | 设置 `XLANG_PG_CONNINFO`，需可创建临时表。第二单缺货时验证前一项的扣减也已撤销。 |
+| PostgreSQL 2.17.0 | [收货汇总](../lib/bindings/postgresql/examples/receipts_csv.xl) | 设置 XLANG_PG_CONNINFO，需可创建临时表。用 COPY 导入分段 CSV 并导出汇总，核对两种商品共 11 件。 |
+| PostgreSQL 2.17.0 | [订单发货](../lib/bindings/postgresql/examples/dispatch_notice.xl) | 设置 `XLANG_PG_CONNINFO`，用两个连接订阅、发送并接收订单提交后的通知，无需建表。 |
+| PostgreSQL 2.17.0 | [到货批次](../lib/bindings/postgresql/examples/order_batch.xl) | 用 `XLANG_PG_CONNINFO` 连接允许建临时表的数据库。一次发送两次入库和一次汇总，检查批次提交后输出 Received A-17 x 23。 |
+| PostgreSQL 2.17.0 | [限时查询可售库存](../lib/bindings/postgresql/examples/stock_deadline.xl) | 用 `XLANG_PG_CONNINFO` 连接允许建临时表的数据库。等待上限 5 秒，正常输出 Available A-17 x 22。取消时保留服务端查询状态。 |
 | RabbitMQ 2.17.0 | [队列健康检查](../lib/bindings/rabbitmq/examples/queue_health.xl) | 连接回环地址，配置 `XLANG_RABBIT_PORT`、`XLANG_RABBIT_USER` 和 `XLANG_RABBIT_PASSWORD`。指定 `XLANG_RABBIT_HEALTH_QUEUE` 时只在单独通道被动查询。留空时创建并删除临时队列。 |
 | RabbitMQ 2.17.0 | [连接交接](../lib/bindings/rabbitmq/examples/check_broker.xl) | 设置 XLANG_RABBIT_PORT。将本机的 TCP 连接交给 AMQP 读取器，核对频道 0 收到 connection.start。 |
 | ImGui 2.17.0 | [调色板](../lib/bindings/imgui/examples/palette.xl) | 需要 GLFW 和 OpenGL 3.3。默认核对三种布局和背景像素，设置 `XLANG_IMGUI_DEMO=1` 后可拖动右下角改变列数，单击颜色切换背景。 |
