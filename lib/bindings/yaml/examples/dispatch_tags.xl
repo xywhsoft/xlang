@@ -1,0 +1,29 @@
+import yaml
+
+// Apply the warehouse schema of an incoming item to a new dispatch note.
+func main(...)
+    auto incoming = yaml.parse("%YAML 1.2\n%TAG !wh! tag:example.org,2026:stock/\n--- !wh!item A-17\n")
+    auto state = incoming.state()
+    if state == null then throw RuntimeError "Missing warehouse directives" end
+    incoming.close()
+    auto note = yaml.TreeBuilder.fromDirectives(state)
+    note.startMapping(tag="!wh!dispatch")
+    note.scalar("item")
+    note.scalar("A-17", tag="!wh!item")
+    note.scalar("dock")
+    note.scalar("East")
+    note.endMapping()
+    auto doc = note.finish()
+    try
+        auto copy = yaml.parse(doc.emit())
+        try
+            assert (copy.tag() ?? "") == "tag:example.org,2026:stock/dispatch"
+            assert (copy.tag("/item") ?? "") == "tag:example.org,2026:stock/item"
+            println(copy.scalar("/item") ?? "", "to", copy.scalar("/dock") ?? "")
+        finally
+            copy.close()
+        end
+    finally
+        doc.close()
+    end
+end

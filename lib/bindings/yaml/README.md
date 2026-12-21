@@ -2,11 +2,24 @@
 
 `yaml` 使用 [libfyaml 0.9.6](https://github.com/pantoniou/libfyaml/releases/tag/v0.9.6) 的 YAML 1.2 文档解析器和输出器。`tools/stage_yaml_extlib.py` 固定源码归档的 SHA-256，并保留上游 MIT 许可。
 
+## 沿用入库单的标签指令
+
+[生成发货单](examples/dispatch_tags.xl)从入库单取得版本和标签指令，关闭原单据后构造
+带 `!wh!dispatch` 和 `!wh!item` 标签的新树。导出后再读回，核对完整标签并输出 `A-17 to East`。
+
+- `TreeBuilder(version=v, tags=[TagDirective("!wh!", "tag:example.org,2026:stock/")])`
+  显式设置 YAML 版本和标签前缀。两项都可以省略。每份新树独立保存这些值，
+  后续修改传入的版本、句柄或前缀不会改变已创建的树。
+- `TreeBuilder.fromDirectives(state)` 接受 `doc.state()` 或文档开始事件上的非空状态。
+  它沿用显式版本及非默认标签。新树有自己的文档边界、解析选项、锚点和源位置。
+- 使用合法的 YAML 标签前缀。句柄可以是 `!`、`!!` 或两端带 `!` 的字母、数字及连字符组合。
+  同一份配置中不允许重复。标签可用于集合和标量。未声明的命名句柄会使构建器关闭。
+
 ## 从业务数据直接构建文档树
 
 [拣货清单](examples/pick_list.xl)把三条扫码记录写入同一个序列，生成文档后再补充装货口。货号里有冒号、井号和前导零。按双引号标量构建后，示例重新解析导出的 YAML 并逐项核对原文。
 
-- `TreeBuilder()` 的 `startMapping`、`startSequence`、`scalar`、`alias` 和两个结束方法按事件顺序构造单棵树。集合使用块式或流式，`STYLE_ANY` 默认取块式。可指定锚点和默认标签句柄，例如 `!!str`。需要自定义标签指令、多文档流或输出回调时请用 `Writer`。
+- `TreeBuilder()` 的 `startMapping`、`startSequence`、`scalar`、`alias` 和两个结束方法按事件顺序构造单棵树。集合使用块式或流式，`STYLE_ANY` 默认取块式。可指定锚点和默认标签句柄，例如 `!!str`。需要多文档流或输出回调时请用 `Writer`。
 - 映射按键、值交替输入，复合键完整后再检查重复。默认拒绝重复键。需要保留重复项时传入 `PARSE_ALLOW_DUPLICATE_KEYS`。构建器直接连接节点，解析文本时的替换和自动解析别名等步骤不会自动运行。
 - `finish()` 或 `Document(builder)` 结束构建并取走可编辑文档。文档不依赖构建器，也不保留应用传入的字符串指针。空文档、未闭合的集合、额外根节点、缺值或原生构建错误会使构建器关闭。可随时用 `close()` 放弃未完成的树。
 

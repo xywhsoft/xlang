@@ -29,23 +29,67 @@ XL_YAML_API void xl_yaml_build_close(void *handle)
     free(b);
 }
 
-XL_YAML_API void *xl_yaml_build_open(unsigned flags)
+/* The pinned static 0.9.6 parser creates tags from its current state, while
+ * DOCUMENT_START returns a separate state. This internal helper installs a
+ * copy of the latter without sharing parser layout with the binding. */
+int fy_parser_set_default_document_state(struct fy_parser *, struct fy_document_state *);
+
+static int build_directives(TreeBuild *b, const char *const *handles, const char *const *prefixes, int count)
 {
+    for (int i = 0; i < count; ++i) {
+        const char *handle = handles[i], *prefix = prefixes[i];
+        if (!handle || !*handle || !prefix || !*prefix || handle[0] != '!') return -1;
+        size_t len = strlen(handle);
+        if (handle[len - 1] != '!') return -1;
+        for (size_t j = 1; j + 1 < len; ++j) {
+            char c = handle[j];
+            if (!(c >= 'A' && c <= 'Z') && !(c >= 'a' && c <= 'z') &&
+                !(c >= '0' && c <= '9') && c != '-') return -1;
+        }
+        for (const unsigned char *p = (const unsigned char *)prefix; *p; ++p)
+            if (*p <= 0x20 || *p == 0x7f) return -1;
+        for (int j = 0; j < i; ++j)
+            if (!strcmp(handle, handles[j])) return -1;
+        // Replace a built-in handle before attaching any tags to nodes.
+        if (fy_document_tag_directive_lookup(b->tree, handle) &&
+            fy_document_tag_directive_remove(b->tree, handle)) return -1;
+        if (fy_document_tag_directive_add(b->tree, handle, prefix)) return -1;
+    }
+    struct fy_parser *p = b->source->parser;
+    // The setter does not propagate a failed state copy. It allocates the
+    // replacement before releasing the previous state, so check the swap.
+    uintptr_t old = (uintptr_t)fy_parser_get_document_state(p);
+    if (fy_parser_set_default_document_state(p, fy_document_get_document_state(b->tree))) return -1;
+    struct fy_document_state *active = fy_parser_get_document_state(p);
+    return active && (uintptr_t)active != old ? 0 : -1;
+}
+
+XL_YAML_API void *xl_yaml_build_configured(unsigned flags, int major, int minor,
+                                           const char *const *handles, const char *const *prefixes, int count)
+{
+    struct fy_version version = {major, minor};
+    if (count < 0 || (count && (!handles || !prefixes)) ||
+        (major && !fy_version_is_supported(&version))) return NULL;
     TreeBuild *b = calloc(1, sizeof(*b));
     if (!b) return NULL;
     b->source = new_reader(flags);
     if (b->source) {
         struct fy_parser *p = b->source->parser;
         struct fy_event *start = fy_parse_event_create(p, FYET_DOCUMENT_START, 0,
-            (const struct fy_version *)NULL, (const struct fy_tag *const *)NULL);
+            major ? (const struct fy_version *)&version : NULL, (const struct fy_tag *const *)NULL);
         if (start) {
             b->tree = fy_document_create_from_event(p, start);
             fy_parser_event_free(p, start);
         }
     }
-    if (b->tree) return b;
+    if (b->tree && ((!count && !major) || !build_directives(b, handles, prefixes, count))) return b;
     xl_yaml_build_close(b);
     return NULL;
+}
+
+XL_YAML_API void *xl_yaml_build_open(unsigned flags)
+{
+    return xl_yaml_build_configured(flags, 0, 0, NULL, NULL, 0);
 }
 
 static int build_attach(TreeBuild *b, struct fy_node *node)

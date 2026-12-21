@@ -525,6 +525,33 @@ static void check_builder_preview(void)
     assert(0 && "missing document end");
 }
 
+static void check_custom_directives(void)
+{
+    char handle[] = "!wh!";
+    char prefix[] = "tag:example.org,2026:stock/";
+    const char *handles[] = {handle, handle};
+    const char *prefixes[] = {prefix, prefix};
+    assert(!xl_yaml_build_configured(0, 1, 2, NULL, prefixes, 1));
+    assert(!xl_yaml_build_configured(0, 1, 2, handles, NULL, 1));
+    assert(!xl_yaml_build_configured(0, 1, 2, handles, prefixes, -1));
+    assert(!xl_yaml_build_configured(0, 1, 2, handles, prefixes, 2));
+    for (int step = 1; step <= 2; ++step) {
+        fail_allocation = call_count + step;
+        assert(!xl_yaml_build_configured(0, 1, 2, handles, prefixes, 1));
+        assert(call_count == fail_allocation);
+        fail_allocation = 0;
+    }
+    void *builder = xl_yaml_build_configured(0, 1, 2, handles, prefixes, 1);
+    assert(builder);
+    handle[1] = 'x';
+    prefix[0] = 'x';
+    assert(!xl_yaml_build_scalar(builder, FYSS_PLAIN, "12", 2, "", "!wh!item"));
+    void *doc = xl_yaml_build_take(builder);
+    xl_yaml_build_close(builder);
+    assert(doc && xl_yaml_valid(doc));
+    xl_yaml_close(doc);
+}
+
 static void check_custom_events(void)
 {
     for (int step = 1; step <= 2; ++step) {
@@ -1258,6 +1285,7 @@ int main(void)
     check_cursor();
     check_documents();
     check_builder_preview();
+    check_custom_directives();
     check_custom_events();
     check_builder();
     check_subtree();

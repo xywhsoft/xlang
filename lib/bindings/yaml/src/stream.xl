@@ -807,6 +807,7 @@ const int _mapKey = 1
 const int _mapValue = 2
 const int _sequenceItem = 3
 
+extern "xl_yaml_build_configured" @header("yaml_stream_abi.h") @no_raise @c_array_group(3,3,2,"int",5) @c_array_input(3,0,"const char* const*","c_string") @c_array_input(3,1,"const char* const*","c_string") func _buildConfigured(c_uint flags, c_int major, c_int minor, array<string> handles, array<string> prefixes, int count=-1) as point
 extern "xl_yaml_build_open" @header("yaml_stream_abi.h") @no_raise func _buildOpen(c_uint flags) as point
 extern "xl_yaml_build_close" @header("yaml_stream_abi.h") @no_raise func _buildClose(point handle)
 extern "xl_yaml_build_begin" @header("yaml_stream_abi.h") @no_raise func _buildBegin(point handle, c_int mapping, c_int style, string anchor, string tag) as c_int
@@ -819,9 +820,42 @@ extern "xl_yaml_build_take" @header("yaml_stream_abi.h") @no_raise func _buildTa
 export class TreeBuilder
     private point handle
 
-    create(c_uint flags=PARSE_DEFAULT_VERSION_1_2)
-        self.handle = _buildOpen(flags)
+    create(c_uint flags=PARSE_DEFAULT_VERSION_1_2, Version? version=null, array<TagDirective> tags=[])
+        if version == null and tags.length == 0 then
+            self.handle = _buildOpen(flags)
+        else
+            c_int major = 0
+            c_int minor = 0
+            if version != null then
+                if not version.supported() then throw ValueError "Invalid YAML version" end
+                major = c_int(version.major)
+                minor = c_int(version.minor)
+            end
+            array<string> handles = []
+            array<string> prefixes = []
+            for tag in tags
+                if tag.handle == "" or tag.prefix == "" then throw ValueError "YAML tag directives need a handle and prefix" end
+                for previous in handles
+                    if previous == tag.handle then throw ValueError "Duplicate YAML tag handle" end
+                end
+                handles.append(yamlSymbol(tag.handle))
+                prefixes.append(yamlSymbol(tag.prefix))
+            end
+            self.handle = _buildConfigured(flags, major, minor, handles, prefixes)
+        end
         if self.handle == null then throw RuntimeError "Unable to start a YAML tree" end
+    end
+
+    // Import declarations only. Source positions and document delimiters
+    // describe the input and are not properties of the newly built tree.
+    static func fromDirectives(DocumentState state, c_uint flags=PARSE_DEFAULT_VERSION_1_2) as TreeBuilder
+        Version? version = null
+        if state.versionExplicit then version = state.version end
+        array<TagDirective> tags = []
+        for tag in state.directives
+            if not tag.isDefault then tags.append(tag) end
+        end
+        return TreeBuilder(flags, version, tags)
     end
 
     destroy()

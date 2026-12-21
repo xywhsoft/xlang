@@ -1,0 +1,55 @@
+import yaml
+
+func main(...)
+    auto version = yaml.Version()
+    version.major = 1
+    version.minor = 2
+    auto first = yaml.TagDirective("!inv!", "tag:example.org,2026:in/")
+    auto kind = yaml.TagDirective("!zone-2!", "tag:example.org,2026:aisle/")
+    auto build = yaml.TreeBuilder(version=version, tags=[first, kind])
+    first.prefix = "tag:example.org,2026:out/"
+    version.minor = 1
+    auto other = yaml.TreeBuilder(version=version, tags=[first])
+    build.startSequence(tag="!inv!batch")
+    build.startMapping(tag="!inv!item")
+    build.scalar("code")
+    build.scalar("B", tag="!zone-2!name")
+    build.endMapping()
+    build.endSequence()
+    other.scalar("B", tag="!inv!item")
+    auto one = build.finish()
+    auto two = other.finish()
+    build.close()
+    other.close()
+    assert (one.tag() ?? "") == "tag:example.org,2026:in/batch"
+    assert (one.tag("/0") ?? "") == "tag:example.org,2026:in/item"
+    assert (one.tag("/0/code") ?? "") == "tag:example.org,2026:aisle/name"
+    assert (two.tag() ?? "") == "tag:example.org,2026:out/item"
+    auto state = one.state()
+    auto second = two.state()
+    if state == null or second == null then throw ValueError "Missing states" end
+    auto v = state.version
+    auto w = second.version
+    if v == null or w == null then throw ValueError "Missing versions" end
+    assert state.versionExplicit and state.tagsExplicit and v.minor == 2
+    assert second.versionExplicit and second.tagsExplicit and w.minor == 1
+    auto later = yaml.parse(one.emit())
+    one.close()
+    two.close()
+    assert (later.tag("/0/code") ?? "") == "tag:example.org,2026:aisle/name"
+    later.close()
+    auto copy = yaml.TreeBuilder.fromDirectives(state)
+    copy.scalar("B", tag="!zone-2!name")
+    auto third = copy.finish()
+    assert (third.tag() ?? "") == "tag:example.org,2026:aisle/name"
+    third.close()
+    auto simple = yaml.TreeBuilder(tags=[yaml.TagDirective("!!", "tag:example.org,2026:local/")])
+    simple.scalar("17", tag="!!qty")
+    auto replacement = simple.finish()
+    assert (replacement.tag() ?? "") == "tag:example.org,2026:local/qty"
+    auto reloaded = yaml.parse(replacement.emit())
+    replacement.close()
+    assert (reloaded.tag() ?? "") == "tag:example.org,2026:local/qty"
+    reloaded.close()
+    println("YAML editable tree directive isolation ok")
+end

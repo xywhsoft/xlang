@@ -1,0 +1,48 @@
+import yaml
+
+func main(...)
+    int refused = 0
+    auto entry = yaml.TagDirective("!a!", "tag:example.org,2026:part/")
+    try
+        yaml.TreeBuilder(tags=[entry, entry])
+    catch ValueError
+        refused += 1
+    end
+    for invalid in [yaml.TagDirective("", "tag:x"), yaml.TagDirective("!x!", ""), yaml.TagDirective("!x!", "bad\0suffix")]
+        try
+            yaml.TreeBuilder(tags=[invalid])
+        catch ValueError
+            refused += 1
+        end
+    end
+    auto invalidVersion = yaml.Version()
+    invalidVersion.major = 9
+    invalidVersion.minor = 8
+    try
+        yaml.TreeBuilder(version=invalidVersion, tags=[entry])
+    catch ValueError
+        refused += 1
+    end
+    assert refused == 5
+    for bad in [yaml.TagDirective("x!", "tag:x"), yaml.TagDirective("!x", "tag:x"), yaml.TagDirective("!x!y!", "tag:x"), yaml.TagDirective("!b!", "tag:x\n%TAG")]
+        try
+            yaml.TreeBuilder(tags=[entry, bad])
+        catch RuntimeError
+            refused += 1
+        end
+    end
+    auto build = yaml.TreeBuilder(tags=[entry])
+    try
+        build.scalar("A", tag="!other!sku")
+    catch RuntimeError
+        refused += 1
+    end
+    try
+        build.scalar("B", tag="!a!sku")
+    catch RuntimeError
+        refused += 1
+    end
+    build.close()
+    assert refused == 11
+    println("YAML editable tree invalid directives ok")
+end

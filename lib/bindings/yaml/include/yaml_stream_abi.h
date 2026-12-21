@@ -3,6 +3,8 @@
 #include <stdint.h>
 #include <stddef.h>
 
+void *xl_yaml_build_configured(unsigned flags, int major, int minor,
+                               const char *const *handles, const char *const *prefixes, int count);
 void *xl_yaml_build_open(unsigned flags);
 void xl_yaml_build_close(void *handle);
 int xl_yaml_build_begin(void *handle, int mapping, int style, const char *anchor, const char *tag);

@@ -53,7 +53,7 @@ def main():
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--jobs', type=int, default=4)
     parser.add_argument('--runtime-include', type=Path, help='xlang SDK include root for the callback owner ABI')
-    parser.add_argument('--package-version', default='2.32.0')
+    parser.add_argument('--package-version', default='2.33.0')
     args = parser.parse_args()
     host = platform.system()
     if host not in ('Windows', 'Linux') or platform.machine().lower() not in ('x86_64', 'amd64'):
@@ -124,6 +124,7 @@ def main():
              'test/rename_keys.xl', 'test/rename_errors.xl',
              'test/compare_values.xl', 'test/compare_guards.xl',
              'test/lookup_values.xl', 'test/lookup_lifetime.xl',
+             'test/tree_directives.xl', 'test/tree_directive_errors.xl',
              'test/tree_builder.xl', 'test/tree_builder_errors.xl',
              'test/tag_spans.xl', 'test/tag_bindings.xl', 'test/event_details.xl', 'test/document_bounds.xl',
              'test/diagnostic_log.xl', 'test/log_boundaries.xl',
