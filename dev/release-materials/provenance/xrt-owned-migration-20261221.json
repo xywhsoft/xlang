@@ -1,0 +1,211 @@
+{
+  "packages": [
+    "xhttp",
+    "xredis"
+  ],
+  "status": "candidate",
+  "revision": "c9c871d6130675a355031f05a961fd0224ddd7fd",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "unchangedInputs": {
+    "dev/extlibs/portable.lock.json": "e9aeae783bccbb87c40503aeca1b691a89a6cf7f37789e8d9e11941756d60432",
+    "dev/extlibs/xrt-integration/upstream.json": "175cf615513c2a9226a8312a9f974142285027e69423ebcb2085068f75f1211a",
+    "dev/release-materials/provenance/xrt-xhttp-request-text-20261221.json": "3b4ae22c393fa78f1b414a9c5426098cba42daa5b0310b65ee1e0c154522cfa7",
+    "lib/bindings/xhttp/test/body_text_owned.xl": "126bab9e57b7eefa5fb93588dd827baf55e48266e87b54fcf8c8e8548fb58db0",
+    "lib/bindings/xhttp/test/body_text_peer.c": "b8c122280d988573f86d3f7baa245bfcb7c17b7ffbffe481b7b48fbbe1b2c6e7",
+    "lib/bindings/xhttp/test/body_text_peer.h": "c11ea441c0b3568f53d8ee3495a0e372aa07c81ee42177bbcaaff9b2582f1da8",
+    "lib/bindings/xhttp/test/request_text_owned.xl": "fdf983ed38c2cdec727f92abcdf34f32cd59e58a63f8d9eec34cede1b7af1ab0",
+    "test/cases/xlir_extlib_redis_current_tcp.xl": "dcc445c6452d5e528686e685bce98dd69f93a10bec6e8e05367dcf74fdd9c58e",
+    "tools/check_xjwt.py": "703751980bdf003e05d22e42fb5b9977132bb6a0c6a6ae8d3e876cb02870c56b"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_migration.py": "01a0c119b0eea40ab2fa3bf77019b8186d2a0fc22a3524603ce48ebb06717963",
+    "tools/test_check_xrt_migration.py": "c4ee1973ef6a3a14509d2f20de8a1c2d1c3410ec1912ebb9855ef88d89ddac18",
+    "test/xrt/http_output.xl": "902c1b195b526fb81c46421de7dbc6688dd23dff3ca2868541e26374f4e44382",
+    "test/xrt/http_output_peer.h": "154f5999ef84aeae6198984e481cd3e4555ad3c97d8442d4601f8233fd9e4e5c"
+  },
+  "unitTests": 7,
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "23ae2651f493a3400daa62adb66ffdedf28955cb713f2ef68ae147faf56ba0d4"
+    },
+    "jit": 8,
+    "standalone": 8,
+    "explicit": {
+      "http_output": {
+        "inputs": 99,
+        "imageSha256": "bd45e15b93ebee68e669f07ae68c52d60d3e55c9bfc10e4758dbd2f5ba6238b7"
+      },
+      "redis": {
+        "inputs": 56,
+        "imageSha256": "106f90b5bc4cf112e38089ee3576eabbd8ef7c69b4ef8b7725d58e918e9c82e5"
+      },
+      "body_text_owned": {
+        "inputs": 100,
+        "imageSha256": "1ed2cabd87a56f74fdf4492291769e37599cc6f6800977e79658e411435cd865"
+      },
+      "request_text_owned": {
+        "inputs": 100,
+        "imageSha256": "f57ec2a3ca38290f2d87e6831d84f440cd33ca23f7f20b5de7ce22c32bd724c2"
+      }
+    },
+    "adjacent": {
+      "http_output": {
+        "inputs": 99,
+        "imageSha256": "148160bcda783e52a1ffbf1acfa06ad0bf45bc485fcb438b873c8ca621090913"
+      },
+      "redis": {
+        "inputs": 56,
+        "imageSha256": "2326826663f5c55123b36361ae83ba3e673e6baee06757238d911137e0a439d6"
+      },
+      "body_text_owned": {
+        "inputs": 100,
+        "imageSha256": "d86ca5b45eb6470536267b820516918853103fbb2b5943b8036aa2556eb7e53d"
+      },
+      "request_text_owned": {
+        "inputs": 100,
+        "imageSha256": "e5ff69aaff3541b246d3120380d3fd194dc782d09224f02caff32c2bb63a80d2"
+      }
+    }
+  },
+  "transfers": {
+    "xl6XhttpHeadersBuild": 2,
+    "xl6XhttpCookieBuild": 1,
+    "xl6XhttpSetCookieBuild": 1,
+    "xl6XhttpMediaTypeBuild": 1,
+    "xl6XhttpFormDecodeNew": 1,
+    "recordHeaders": 1,
+    "xl6XhttpQueryParamsBuild": 1,
+    "xl6XhttpFormEncodeText": 2,
+    "xl6XhttpFormEncodeNew": 2,
+    "recordParams": 1
+  },
+  "expectedStdout": {
+    "http_output": "XHTTP owned output passed",
+    "redis": "Redis current TCP: fragments/NUL, logical error, connection reuse and deadline",
+    "body_text_owned": "xhttp owned text released",
+    "request_text_owned": "xhttp request temporary text released"
+  },
+  "linuxQemu": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "6cd1ad1bc7aa211633c3cbc7def45cf4bc4cdcb1272c0ceb01f4b5475111d11f",
+      "libxl.so": "daf1fbb66dd2fdda5e611ff478a9ccf4be8f02a1d85c2526b1a6a3bf2a65e327"
+    },
+    "jit": 4,
+    "standalone": 4,
+    "cases": {
+      "http_output": {
+        "package": "xhttp",
+        "sourceSha256": "902c1b195b526fb81c46421de7dbc6688dd23dff3ca2868541e26374f4e44382",
+        "manifestSha256": "9acbe63c92fe1aaf6f3131112f9c2052c42945ba0d65da501ada26f1a9a6f608",
+        "transfers": {
+          "xl6XhttpHeadersBuild": 2,
+          "recordHeaders": 1,
+          "xl6XhttpCookieBuild": 1,
+          "xl6XhttpSetCookieBuild": 1,
+          "xl6XhttpMediaTypeBuild": 1,
+          "xl6XhttpQueryParamsBuild": 1,
+          "recordParams": 1,
+          "xl6XhttpFormEncodeText": 2,
+          "xl6XhttpFormEncodeNew": 2,
+          "xl6XhttpFormDecodeNew": 1
+        },
+        "generatedSha256": "cb8e30f2b16b5dbfd26ac325ebf49088c0a1cd11ed8c9ecc8f835dddcc991ee2",
+        "jit": "XHTTP owned output passed",
+        "inputs": 351,
+        "imports": [
+          "libm.so.6",
+          "libmvec.so.1",
+          "libc.so.6",
+          "ld-linux-x86-64.so.2"
+        ],
+        "imageSha256": "6b943b549722d1732a69010b4c34564998660a340c93767ab45d03a9e2fb68bd",
+        "inputsSha256": "62b7b38b661c1973d4f3458f567484021dc0fac1d599bb7e69d7317a48bfe145",
+        "aot": "XHTTP owned output passed"
+      },
+      "redis": {
+        "package": "xredis",
+        "sourceSha256": "81b9c8c43baf5f3d04c23df34d819f14b857280d2d752aa669ea6487af3d21c4",
+        "manifestSha256": "2a0d2ea58af17f0e73dd483b5e2c0dbedd6738f75f2211486b19bb41559fe608",
+        "jit": "Redis current TCP: fragments/NUL, logical error, connection reuse and deadline",
+        "inputs": 376,
+        "imports": [
+          "libm.so.6",
+          "libmvec.so.1",
+          "libc.so.6",
+          "ld-linux-x86-64.so.2"
+        ],
+        "imageSha256": "e60854bbf3209772d6ce6876b4208d33449c00a69917340b228eb52339ae887b",
+        "inputsSha256": "5b6e6e56f35eeb8dce265c14ca1f3a7559508bcb6c3a44de2318f24ab3144325",
+        "aot": "Redis current TCP: fragments/NUL, logical error, connection reuse and deadline"
+      },
+      "body_text_owned": {
+        "package": "xhttp",
+        "sourceSha256": "126bab9e57b7eefa5fb93588dd827baf55e48266e87b54fcf8c8e8548fb58db0",
+        "manifestSha256": "9acbe63c92fe1aaf6f3131112f9c2052c42945ba0d65da501ada26f1a9a6f608",
+        "jit": "xhttp owned text released",
+        "inputs": 305,
+        "imports": [
+          "libm.so.6",
+          "libmvec.so.1",
+          "libc.so.6",
+          "ld-linux-x86-64.so.2"
+        ],
+        "imageSha256": "48a19cda58d98ffb686a60857672afe5dc49275196e027a3608e4034be2be21d",
+        "inputsSha256": "66de6c24b83f98af1a09514b6a572b8f5657c302e54455cc1659c47e6d192415",
+        "aot": "xhttp owned text released"
+      },
+      "request_text_owned": {
+        "package": "xhttp",
+        "sourceSha256": "fdf983ed38c2cdec727f92abcdf34f32cd59e58a63f8d9eec34cede1b7af1ab0",
+        "manifestSha256": "9acbe63c92fe1aaf6f3131112f9c2052c42945ba0d65da501ada26f1a9a6f608",
+        "jit": "xhttp request temporary text released",
+        "inputs": 305,
+        "imports": [
+          "libm.so.6",
+          "libmvec.so.1",
+          "libc.so.6",
+          "ld-linux-x86-64.so.2"
+        ],
+        "imageSha256": "186974debe9373452d9eb51d50c9e60cfc597cba0410bd34c8dcdeec55297f3c",
+        "inputsSha256": "f83953e3c3b33f3eeac2803aa3a5c77f558edf40d5440412ecd04ce0e3b88e31",
+        "aot": "xhttp request temporary text released"
+      }
+    }
+  },
+  "limits": [
+    "Source packages only. The candidate and legacy ABI suites remain independent.",
+    "Pointer identity is tested on HTTP headers and query parameters. All 13 code generation sites are inspected, including two instrumented calls. No timing parity claim."
+  ],
+  "evidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61",
+  "evidenceSha256": {
+    "guest138/boot.py": "4d605217530aec746d3bc38390b85566f09285c9252f6ef81d45aab09cdcd53a",
+    "guest138/image.log": "e4f5709eab042edd579fe76a9ee819a5da0626e1bf10f09379ec7342da0bd322",
+    "guest138/image.py": "d7deef12139fd450cb8346b2d846b15548ea7e5a2523841fb618c00401f05edd",
+    "guest138/qualify.py": "240f4e740aa9f29c06fe27dcee70e4d2f86c51050658de79a2b6737ef70750d8",
+    "guest138/vm.log": "27341acc8f8e92f1d5433b9e35ff803b61e9912063830b4bc2ebf7d3d2e14db6",
+    "owned134/installed3/body_text_owned/inputs.json": "b68777c8f42fa77d2d89942b95b42133ee7c0be349cb30d9b89f7da9b5d2cb41",
+    "owned134/installed3/http_output/inputs.json": "6313e66a7dce7d63b0018f19472daf017fee2680af3fb9fd2de57ec4e08609fd",
+    "owned134/installed3/http_output/output.c": "d20314d768a8516d83582268801d2cbbd8b76854ce33166810bee8d0dfd5b171",
+    "owned134/installed3/redis/inputs.json": "3be3ae055c43b57e73e40e00dce068fdb5a86e39a0914ea22290caaffc3202fa",
+    "owned134/installed3/redis.xl": "81b9c8c43baf5f3d04c23df34d819f14b857280d2d752aa669ea6487af3d21c4",
+    "owned134/installed3/report.json": "acabce7d530ad2f3d5b1f0713f53c3808466d7df77d0a28c82777463f73c01c0",
+    "owned134/installed3/request_text_owned/inputs.json": "7f99204343316d0437592bbe37503361a295e3cec279d4a8e4cc6ddabcf86047",
+    "owned134/installed3.log": "9fec9beeece89a21b0f355628f2c60d75de9943ec34d6d334990870cffd39720",
+    "owned134/try3/body_text_owned/inputs.json": "082acf08891953481121a3bba5f160e35524202351bd39789b181ca233346684",
+    "owned134/try3/http_output/inputs.json": "87f33f96f4b48ef9ada6ac342eeff26934bbb0e529b9479a5d0aa9f1572259b6",
+    "owned134/try3/http_output/output.c": "76accf2bfbf82b8cb905e45ccf2cd180ed3a13e69d701f155aec34baf5936eed",
+    "owned134/try3/redis/inputs.json": "c85de684b4d64b98e4c5cfbdb1fac492182c4cd2a01ae8119e6bc6e1ac58e804",
+    "owned134/try3/redis.xl": "81b9c8c43baf5f3d04c23df34d819f14b857280d2d752aa669ea6487af3d21c4",
+    "owned134/try3/report.json": "07fff5f8d2da8857f2466d93d69541a5d8947e8f7931bd76b1a43f441df20b22",
+    "owned134/try3/request_text_owned/inputs.json": "2ed955919c35cae543497fbc3b8169c7bd097639008aca2a1829205526339ca0",
+    "owned134/try3.log": "9fec9beeece89a21b0f355628f2c60d75de9943ec34d6d334990870cffd39720",
+    "owned134/unit3.log": "be505c0328ce64350a1284768cbeadd36164f4b0d0dcd2ec208049813e7fc15a"
+  }
+}

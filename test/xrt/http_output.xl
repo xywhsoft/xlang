@@ -1,0 +1,68 @@
+import xhttp
+
+extern "recordHeaders" @header("http_output_peer.h") @no_raise @c_const(0) @c_output_bytes(1,2,"char*","size_t","xrt",0) func measuredHeaders(xhttp.HttpHeaders fields) as bytes
+extern "recordParams" @header("http_output_peer.h") @no_raise @c_const(0) @c_output_text(1,2,"char*","size_t","xrt",0,utf8) func measuredParams(xhttp.QueryParams fields) as string
+extern "recordedBytes" @header("http_output_peer.h") @no_raise @c_bytes_view(0) func sameBytes(bytes data) as bool
+extern "recordedText" @header("http_output_peer.h") @no_raise @c_text_view(0) func sameText(string text) as bool
+
+func headers()
+    auto fields = xhttp.HttpHeaders.open()
+    assert fields.add(b"X-Test", b"hello")
+    bytes block = fields.build()
+    bytes measured = measuredHeaders(fields)
+    fields.close()
+    assert sameBytes(measured) and measured == block
+    assert block == b"X-Test: hello\r\n\r\n"
+    auto empty = xhttp.HttpHeaders.open()
+    assert empty.build() == b"\r\n"
+    empty.close()
+end
+
+func cookies()
+    array<bytes> keys = [b"a", b"b"]
+    array<bytes> values = [b"1", b"two"]
+    assert xhttp.CookieField.build(keys, values) == b"a=1; b=two"
+    xhttp.SetCookieOptions options
+    options.Flags = xhttp.XSET_COOKIE_HAS_PATH | xhttp.XSET_COOKIE_SECURE
+    array<bytes> names = []
+    array<bytes> extra = []
+    array<c_uint> flags = []
+    auto line = xhttp.SetCookie.build(options, b"sid", b"abc", b"", b"/", names, extra, flags)
+    assert line == b"sid=abc; Path=/; Secure"
+end
+
+func media()
+    auto value = xhttp.MediaType.parse(b"text/plain; charset=utf-8")
+    bytes block = value.build()
+    value.close()
+    assert block == b"text/plain; charset=utf-8"
+end
+
+func params()
+    auto fields = xhttp.QueryParams.createEmpty()
+    assert fields.append("x", "A\0B")
+    string block = fields.build()
+    string measured = measuredParams(fields)
+    fields.close()
+    assert sameText(measured) and measured == block
+    assert block == "x=A%00B"
+end
+
+func forms()
+    assert xhttp.FormCodec.encode("A\0你好") == "A%00%E4%BD%A0%E5%A5%BD"
+    assert xhttp.FormCodec.encode(Buffer.fromHex("00ff")) == "%00%FF"
+    assert xhttp.FormCodec.encode(b"\x00\xff") == "%00%FF"
+    assert xhttp.FormCodec.encode("") == ""
+    assert xhttp.FormCodec.decodeBytes("A%00B") == b"A\x00B"
+    assert xhttp.FormCodec.decode("A%00B").text() == "A\0B"
+end
+
+func main(...) as int
+    headers()
+    cookies()
+    media()
+    params()
+    forms()
+    println("XHTTP owned output passed")
+    return 0
+end

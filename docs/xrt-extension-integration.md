@@ -4279,3 +4279,11 @@ Linux 回环测试曾在关闭调用时报告引擎仍有网络对象，另一�
 [验收记录](../dev/release-materials/provenance/xrt-xhttp-request-text-20261221.json)覆盖 Windows 和 Linux x64 虚拟机各 15 次 JIT、20 次独立 AOT、6 次共享模块物理卸载。Windows 还按更新后的公共包锁核验 25 个包，719 个范例文件全部通过 `xl check`，每包运行一个 JIT 与独立 AOT 范例。候选共含 1,061 个测试、186 个性能测试、183 个语言源码文件，均按目录下的 `.xl` 文件计数。
 
 [手写 C 对照](../lib/bindings/xhttp/bench/request_text_reference.c)在同一请求上多次替换三个字节。默认类型改为独立重载后，Windows 每轮少一次字符串分配。两个平台的静态、动态模式下，默认类型与复用空类型变量两种写法都与 C 的分配次数相同。循环里直接传空字符串仍多一次分配，单独创建正文再设置并关闭则多两次。耗时仍有差异，模拟器计时仅供诊断。本批继续保留旧包和默认运行目录。
+
+## 2026-12-21 XHTTP 输出归属与 XREDIS 回环迁移
+
+[迁移检查](../tools/check_xrt_migration.py)使用源码包。执行 `python tools/check_xrt_migration.py --xl <编译器路径> --out <新目录>` 默认读取编译器旁的 `extlibs`，可用 `--packages` 指定候选包目录。脚本检查编译输入中的实际路径与文件摘要，在临时副本中把旧 Redis 回环测试的导入换成 `import xredis as redis`，保留原来的分片、零字节、协议错误、连接复用与超时断言。HTTP 另有两组临时文本释放检查。原有 ABI 用例保留。
+
+[输出检查](../test/xrt/http_output.xl)覆盖头字段、Cookie、Set-Cookie、媒体类型、查询参数和表单。生成的 C 中逐处检查 13 次返回缓冲区、长度和错误状态的传递，其中包含两处测量调用。[测试辅助头](../test/xrt/http_output_peer.h)在构建头字段和查询参数时记录返回地址与长度，关闭原对象后与 xlang 的字节串、字符串比对。仅这两处直接验证了地址一致。原生中间对象和调用开销仍需分别衡量。
+
+[验收记录](../dev/release-materials/provenance/xrt-owned-migration-20261221.json)包含 7 项检查器测试。Windows 上分别使用指定目录和编译器旁的安装目录，共 8 次 JIT、8 次独立 AOT。Linux x64 虚拟机使用安装目录，4 次 JIT、4 次独立 AOT。
