@@ -1005,6 +1005,10 @@ def main():
             cases.update({'examples/replenishment.xl': 'Replenish 3 items with 19 units',
                           'test/chunks.xl': 'PostgreSQL chunk data and ownership ok',
                           'test/chunk_errors.xl': 'PostgreSQL chunk cleanup and diagnostics ok'})
+        if 'test/object_stream.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/label_attachment.xl': 'Read label A-17 after 6 header bytes',
+                          'test/object_stream.xl': 'PostgreSQL large object streaming and sparse offsets ok',
+                          'test/object_stream_errors.xl': 'PostgreSQL large object rollback and callback guards ok'})
         if 'test/timed_query.xl' in metadata['coverage']['tests']:
             cases.update({'examples/stock_deadline.xl': 'Available A-17 x 22',
                           'test/timed_query.xl': 'PostgreSQL timed text, binary and late errors ok',

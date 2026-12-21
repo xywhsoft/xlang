@@ -328,7 +328,7 @@ export class Connection
     end
 
     // A repeated savepoint name shadows the outer one until RELEASE.
-    func withTransaction(TransactionAction body) as bool
+    private func beginScope() as bool
         int state = self.transactionStatus()
         if self.pipelineStatus() != PQ_PIPELINE_OFF or (state != PQTRANS_IDLE and state != PQTRANS_INTRANS) then
             throw RuntimeError "PostgreSQL connection is not ready for a transaction"
@@ -341,32 +341,23 @@ export class Connection
         end
 
         self.transactionDepth += 1
-        bool commit = false
-        try
-            bool accepted = body(self)
-            state = self.transactionStatus()
-            if state != PQTRANS_INTRANS and state != PQTRANS_INERROR then
-                throw RuntimeError "PostgreSQL transaction ended or still has pending work"
-            end
-            if accepted and state == PQTRANS_INERROR then
-                throw RuntimeError "Cannot commit a failed PostgreSQL transaction"
-            end
-            commit = accepted
-        finally
-            self.transactionDepth -= 1
-            if self.handle != null and not commit then
-                state = self.transactionStatus()
-                if state == PQTRANS_INTRANS or state == PQTRANS_INERROR then
-                    if nested then
-                        self.transactionCommand("ROLLBACK TO SAVEPOINT xlang_scope", "ROLLBACK")
-                        self.transactionCommand("RELEASE SAVEPOINT xlang_scope", "RELEASE")
-                    else
-                        self.transactionCommand("ROLLBACK", "ROLLBACK")
-                    end
-                elseif state == PQTRANS_ACTIVE then
-                    // COPY or pending protocol data prevents a safe ROLLBACK.
-                    self.disconnect()
+        return nested
+    end
+
+    private func finishScope(bool nested, bool commit)
+        self.transactionDepth -= 1
+        if self.handle != null and not commit then
+            int state = self.transactionStatus()
+            if state == PQTRANS_INTRANS or state == PQTRANS_INERROR then
+                if nested then
+                    self.transactionCommand("ROLLBACK TO SAVEPOINT xlang_scope", "ROLLBACK")
+                    self.transactionCommand("RELEASE SAVEPOINT xlang_scope", "RELEASE")
+                else
+                    self.transactionCommand("ROLLBACK", "ROLLBACK")
                 end
+            elseif state == PQTRANS_ACTIVE then
+                // COPY or pending protocol data prevents a safe ROLLBACK.
+                self.disconnect()
             end
         end
         if commit then
@@ -375,6 +366,24 @@ export class Connection
             else
                 self.transactionCommand("COMMIT", "COMMIT")
             end
+        end
+    end
+
+    func withTransaction(TransactionAction body) as bool
+        bool nested = self.beginScope()
+        bool commit = false
+        try
+            bool accepted = body(self)
+            int state = self.transactionStatus()
+            if state != PQTRANS_INTRANS and state != PQTRANS_INERROR then
+                throw RuntimeError "PostgreSQL transaction ended or still has pending work"
+            end
+            if accepted and state == PQTRANS_INERROR then
+                throw RuntimeError "Cannot commit a failed PostgreSQL transaction"
+            end
+            commit = accepted
+        finally
+            self.finishScope(nested, commit)
         end
         return commit
     end
@@ -1158,6 +1167,102 @@ export class Connection
 
     func endCopyLegacy() as c_int
         return _endCopyLegacy(self.checkedHandle())
+    end
+
+    // Large object descriptors belong to the current transaction. A nested
+    // action uses its own savepoint and cannot commit the caller's changes.
+    private func largeObjectStream(c_uint oid, c_int mode) as c_int
+        c_int fd = self.openLargeObject(oid, mode)
+        if fd < 0 then throw RuntimeError self.errorMessage() end
+        return fd
+    end
+
+    private func endLargeObjectStream(c_int fd)
+        // An aborted transaction cannot accept lo_close. Rollback releases
+        // descriptors opened since the matching BEGIN or SAVEPOINT.
+        if self.transactionStatus() == PQTRANS_INTRANS and self.closeLargeObject(fd) != 0 then
+            throw RuntimeError self.errorMessage()
+        end
+    end
+
+    func storeLargeObject(CopySource source) as c_uint
+        if self.isNonblocking() then throw RuntimeError "Large object streams require blocking mode" end
+        c_uint oid = INVALID_OID
+        bool nested = self.beginScope()
+        bool success = false
+        try
+            oid = self.createLargeObject()
+            if oid == INVALID_OID then throw RuntimeError self.errorMessage() end
+            c_int fd = self.largeObjectStream(oid, INV_WRITE)
+            try
+                while true
+                    bytes? part = null
+                    self.inDataCallback = true
+                    try
+                        part = source()
+                    finally
+                        self.inDataCallback = false
+                    end
+                    if part == null then break end
+                    if part.length == 0 then continue end
+                    if part.length > 2147483647 then throw ValueError "Large object chunk exceeds the libpq limit" end
+                    c_int written = self.writeLargeObject(fd, part)
+                    if written < 0 then throw RuntimeError self.errorMessage() end
+                    if int(written) != part.length then throw RuntimeError "Short PostgreSQL large object write" end
+                end
+            finally
+                self.endLargeObjectStream(fd)
+            end
+            success = true
+        finally
+            self.finishScope(nested, success)
+        end
+        return oid
+    end
+
+    // A false return means the consumer stopped. EOF before the requested
+    // limit is a normal end of input. Never deliver unused buffer capacity.
+    func streamLargeObject(c_uint oid, CopySink sink, int chunkSize=65536, int64 offset=0, int64 limit=-1) as bool
+        if oid == INVALID_OID or chunkSize <= 0 or chunkSize > 2147483647 or offset < 0 or limit < -1 then
+            throw ValueError "Invalid PostgreSQL large object read range"
+        end
+        if self.isNonblocking() then throw RuntimeError "Large object streams require blocking mode" end
+        bool complete = true
+        bool nested = self.beginScope()
+        bool success = false
+        try
+            c_int fd = self.largeObjectStream(oid, INV_READ)
+            try
+                if offset != 0 and self.seekLargeObject(fd, offset) != offset then throw RuntimeError self.errorMessage() end
+                auto buffer = Buffer()
+                int64 remaining = limit
+                while remaining != 0
+                    int count = chunkSize
+                    if remaining > 0 and remaining < int64(count) then count = int(remaining) end
+                    if not buffer.resize(count) then throw RuntimeError "Cannot allocate large object read buffer" end
+                    c_int size = self.readLargeObject(fd, buffer)
+                    if size < 0 then throw RuntimeError self.errorMessage() end
+                    if size == 0 then break end
+                    if int(size) > count or not buffer.resize(int(size)) then
+                        throw RuntimeError "Invalid PostgreSQL large object read length"
+                    end
+                    if remaining > 0 then remaining -= int64(size) end
+                    self.inDataCallback = true
+                    try
+                        complete = sink(buffer.toBytes())
+                    finally
+                        self.inDataCallback = false
+                    end
+                    if not complete then break end
+                end
+            finally
+                self.endLargeObjectStream(fd)
+            end
+            success = true
+        finally
+            self.finishScope(nested, success)
+        end
+        return complete
     end
 
     func createLargeObject(c_uint oid=INVALID_OID) as c_uint

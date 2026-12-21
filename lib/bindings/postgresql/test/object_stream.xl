@@ -1,0 +1,64 @@
+import postgresql
+
+func main(...) as int
+    string options = env.get("XLANG_PG_CONNINFO") ?? ""
+    if options == "" then throw ValueError "Set XLANG_PG_CONNINFO for a test database" end
+    auto db = postgresql.connect(options)
+    try
+        int at = 0
+        array<bytes> parts = [b"abc", b"", b"\0\xfe", b"de"]
+        auto oid = db.storeLargeObject(func() as bytes?
+            if at == parts.length then return null end
+            at += 1
+            return parts[at - 1]
+        end)
+        assert oid != postgresql.INVALID_OID and db.transactionStatus() == postgresql.PQTRANS_IDLE
+        try
+            array<bytes> seen = []
+            postgresql.CopySink keep = func(bytes part) as bool
+                seen.append(part)
+                return true
+            end
+            assert db.streamLargeObject(oid, keep, 3)
+            assert seen.length == 3 and seen[0] == b"abc" and seen[1] == b"\0\xfe\x64" and seen[2] == b"e"
+            assert db.streamLargeObject(oid, keep, 4, 2, 3)
+            assert seen.length == 4 and seen[3] == b"c\0\xfe"
+            assert db.streamLargeObject(oid, keep, 2, 77)
+            assert db.streamLargeObject(oid, keep, limit=0)
+            assert seen.length == 4
+            assert not db.streamLargeObject(oid, func(bytes part) as bool
+                seen.append(part)
+                return false
+            end, 2)
+            assert seen.length == 5 and seen[4] == b"ab"
+            assert db.transactionStatus() == postgresql.PQTRANS_IDLE
+            assert db.query("BEGIN").ok()
+            try
+                auto fd = db.openLargeObject(oid, postgresql.INV_WRITE)
+                int64 far = 4294967330
+                assert db.seekLargeObject(fd, far) == far
+                assert db.writeLargeObject(fd, b"\0z") == 2
+                assert db.closeLargeObject(fd) == 0
+                assert db.streamLargeObject(oid, keep, 8, far, 15)
+                assert seen.length == 6 and seen[5] == b"\0z"
+                auto empty = db.storeLargeObject(func() as bytes?
+                    return null
+                end)
+                assert db.streamLargeObject(empty, keep)
+                assert seen.length == 6 and db.transactionStatus() == postgresql.PQTRANS_INTRANS
+            finally
+                assert db.query("ROLLBACK").ok()
+            end
+            assert db.streamLargeObject(oid, keep, 20)
+            assert seen.length == 7 and seen[6] == b"abc\0\xfe\x64\x65"
+        finally
+            assert db.withTransaction(func(postgresql.Connection tx) as bool
+                return tx.unlinkLargeObject(oid) == 1
+            end)
+        end
+    finally
+        db.close()
+    end
+    println("PostgreSQL large object streaming and sparse offsets ok")
+    return 0
+end

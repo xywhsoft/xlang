@@ -1,0 +1,106 @@
+import postgresql
+
+func main(...) as int
+    string options = env.get("XLANG_PG_CONNINFO") ?? ""
+    if options == "" then throw ValueError "Set XLANG_PG_CONNINFO for a test database" end
+    auto db = postgresql.connect(options)
+    try
+        postgresql.CopySink sink = func(bytes part) as bool
+            return true
+        end
+        int failures = 0
+        try
+            db.streamLargeObject(postgresql.INVALID_OID, sink)
+        catch ValueError
+            failures += 1
+        end
+        try
+            db.streamLargeObject(c_uint(1), sink, 0)
+        catch ValueError
+            failures += 1
+        end
+        try
+            db.streamLargeObject(c_uint(1), sink, offset=-1)
+        catch ValueError
+            failures += 1
+        end
+        try
+            db.streamLargeObject(c_uint(1), sink, limit=-2)
+        catch ValueError
+            failures += 1
+        end
+        assert failures == 4 and db.setNonblocking(true) == 0
+        try
+            db.streamLargeObject(c_uint(1), sink)
+        catch RuntimeError
+            failures += 1
+        end
+        assert db.setNonblocking(false) == 0
+        assert db.enterPipeline()
+        try
+            db.storeLargeObject(func() as bytes?
+                return null
+            end)
+        catch RuntimeError
+            failures += 1
+        end
+        assert failures == 6 and db.exitPipeline()
+        assert db.query("BEGIN").ok()
+        try
+            assert db.query("CREATE TEMP TABLE keep_me AS SELECT 42 AS n").ok()
+            string countSql = "SELECT count(*) FROM pg_catalog.pg_largeobject_metadata"
+            string before = db.query(countSql).cell(0, 0) ?? ""
+            int calls = 0
+            try
+                db.storeLargeObject(func() as bytes?
+                    calls += 1
+                    if calls == 1 then return b"partial" end
+                    throw ValueError "attachment interrupted"
+                end)
+            catch ValueError
+                failures += 1
+            end
+            assert failures == 7 and calls == 2
+            assert (db.query(countSql).cell(0, 0) ?? "") == before
+            try
+                db.storeLargeObject(func() as bytes?
+                    db.query("SELECT 1")
+                    return null
+                end)
+            catch RuntimeError
+                failures += 1
+            end
+            assert failures == 8 and (db.query(countSql).cell(0, 0) ?? "") == before
+            int index = 0
+            auto oid = db.storeLargeObject(func() as bytes?
+                index += 1
+                if index == 1 then return b"ok" end
+                return null
+            end)
+            try
+                db.streamLargeObject(oid, func(bytes part) as bool
+                    db.close()
+                    return true
+                end)
+            catch RuntimeError
+                failures += 1
+            end
+            assert failures == 9 and db.streamLargeObject(oid, sink)
+            assert db.unlinkLargeObject(oid) == 1
+            try
+                db.streamLargeObject(oid, sink)
+            catch RuntimeError
+                failures += 1
+            end
+            assert failures == 10 and db.transactionStatus() == postgresql.PQTRANS_INTRANS
+            assert (db.query("SELECT n FROM keep_me").cell(0, 0) ?? "") == "42"
+        finally
+            assert db.query("ROLLBACK").ok()
+        end
+        assert db.transactionStatus() == postgresql.PQTRANS_IDLE
+    finally
+        db.close()
+    end
+    println("PostgreSQL large object rollback and callback guards ok")
+    return 0
+end
