@@ -1,0 +1,23 @@
+import xhttp
+
+func main(...) as int
+    // 原始顺序和重复名称都会保留。flag 没有等号，tag= 有一个空值。
+    auto query = xhttp.QueryParams.parse("fruit=apple&flag&tag=&fruit=pear")
+    auto entries = xhttp.QueryParamsIter(query)
+    try
+        // 快照创建后可以继续改写或关闭原容器。
+        query.clear()
+        query.close()
+        for field in entries
+            if field.hasValue then
+                println(field.name + "=" + (field.value ?? ""))
+            else
+                println(field.name)
+            end
+        end
+    finally
+        entries.close()
+        query.close()
+    end
+    return 0
+end

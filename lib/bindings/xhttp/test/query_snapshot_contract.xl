@@ -1,0 +1,84 @@
+import xhttp
+
+func checkLifetime()
+    auto q = xhttp.QueryParams.parse("fruit=apple&flag&tag=&fruit=pear&=blank&%E8%8C%B6=A%00B")
+    auto first = xhttp.QueryParamsIter(q)
+    auto saved = xhttp.QueryParam.read(q, 5)
+    assert(q.set("fruit", "kiwi"))
+    auto second = xhttp.QueryParamsIter(q)
+    q.clear()
+    q.close()
+    assert(first.count == 6 and second.count == 5)
+    assert((second.at(0).value ?? "") == "kiwi")
+    second.close()
+    int seen = 0
+    for part in first
+        assert(part.name == "fruit" and part.hasValue and (part.value ?? "") == "apple")
+        seen += 1
+        break
+    end
+    for part in first
+        if seen == 1 then assert(part.name == "flag" and not part.hasValue and part.value == null) end
+        if seen == 2 then assert(part.name == "tag" and part.hasValue and (part.value ?? "-") == "") end
+        if seen == 3 then assert(part.name == "fruit" and (part.value ?? "") == "pear") end
+        if seen == 4 then assert(part.name == "" and (part.value ?? "") == "blank") end
+        if seen == 5 then assert(part.name == "茶" and (part.value ?? "") == "A\0B") end
+        seen += 1
+    end
+    assert(seen == 6)
+    for part in first
+        throw RuntimeError "Exhausted iterator restarted"
+    end
+    auto item = first.at(0)
+    first.close()
+    first.close()
+    assert(saved.name == "茶" and (saved.value ?? "") == "A\0B")
+    assert(item.name == "fruit" and (item.value ?? "") == "apple")
+end
+
+func checkBounds()
+    auto q = xhttp.QueryParams.createEmpty()
+    auto copy = xhttp.QueryParamsIter(q)
+    auto state, name, value = q.textAt(c_size(0))
+    assert(state == xhttp.XQUERY_NEXT_END and name == null and value == null)
+    int failures = 0
+    try
+        copy.at(-1)
+    catch IndexError
+        failures += 1
+    end
+    try
+        copy.at(0)
+    catch IndexError
+        failures += 1
+    end
+    assert(copy.count == 0 and failures == 2)
+    copy.close()
+    q.close()
+end
+
+func checkBytes()
+    auto q = xhttp.QueryParams.parse("%FF=x&key=%FF")
+    auto copy = xhttp.QueryParamsIter(q)
+    int failures = 0
+    for index in range(2)
+        try
+            copy.at(index)
+        catch Error
+            failures += 1
+        end
+    end
+    assert(failures == 2)
+    auto state, name, value = q.at(c_size(0))
+    assert(state == xhttp.XQUERY_NEXT_ITEM and (name ?? b"") == b"\xFF" and (value ?? b"") == b"x")
+    copy.close()
+    q.close()
+end
+
+func main(...) as int
+    checkLifetime()
+    checkBounds()
+    checkBytes()
+    println("xhttp query snapshot checks passed")
+    return 0
+end

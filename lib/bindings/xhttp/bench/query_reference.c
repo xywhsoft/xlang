@@ -1,0 +1,40 @@
+#include "query_reference.h"
+#include <string.h>
+
+void queryHeap(QueryHeap* output)
+{
+    xmemdebugsnapshot snapshot;
+    xrtMemDebugSnapshot(&snapshot);
+    *output = (QueryHeap){snapshot.AllocCount, snapshot.ReallocCount};
+}
+
+static bool matches(xstrview field, const char* text)
+{
+    return field.Size == strlen(text) && (!field.Size ||
+        (xrtUtf8Valid(field, NULL) && !memcmp(field.Data, text, field.Size)));
+}
+
+static bool checkPairs(const xqueryparams* params)
+{
+    static const char* const names[] = {"fruit", "flag", "tag", "fruit"};
+    static const char* const values[] = {"apple", NULL, "", "pear"};
+    xquerypair pair;
+    for (size_t i = 0; i < 4; ++i) {
+        if (!xrtQueryParamsAt(params, i, &pair) || !matches(pair.Key, names[i]) ||
+            !!(pair.Flags & XQUERY_HAS_VALUE) != (values[i] != NULL) ||
+            (values[i] && !matches(pair.Value, values[i]))) return false;
+    }
+    return !xrtQueryParamsAt(params, 4, &pair);
+}
+
+bool queryReference(const xqueryparams* params, bool snapshot, size_t count)
+{
+    for (size_t i = 0; i < count; ++i) {
+        xqueryparams* copy = snapshot ? xrtQueryParamsClone(params) : NULL;
+        if (snapshot && !copy) return false;
+        bool ok = checkPairs(snapshot ? copy : params);
+        if (copy) xrtQueryParamsDestroy(copy);
+        if (!ok) return false;
+    }
+    return true;
+}

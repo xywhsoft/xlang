@@ -1,0 +1,68 @@
+import xhttp
+
+extern "QueryHeap" struct Heap @header("query_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "queryHeap" @header("query_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "queryReference" @header("query_reference.h") @no_raise @c_const(0) func reference(xhttp.QueryParams params, bool snapshot, c_size count) as bool
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func check(int index, string name, string? value)
+    if index == 0 then
+        assert name == "fruit" and (value ?? "") == "apple"
+    elseif index == 1 then
+        assert name == "flag" and value == null
+    elseif index == 2 then
+        assert name == "tag" and (value ?? "-") == ""
+    else
+        assert index == 3 and name == "fruit" and (value ?? "") == "pear"
+    end
+end
+
+func measure(xhttp.QueryParams input, bool native, bool snapshot, int count)
+    auto before = heap()
+    auto start = now()
+    if native then
+        assert reference(input, snapshot, c_size(count))
+    elseif snapshot then
+        for i in range(count)
+            auto entries = xhttp.QueryParamsIter(input)
+            int index = 0
+            for item in entries
+                check(index, item.name, item.value)
+                index += 1
+            end
+            assert index == 4
+            entries.close()
+        end
+    else
+        for i in range(count)
+            int index = 0
+            while true
+                auto state, name, value = input.textAt(c_size(index))
+                if name == null then break end
+                check(index, name, value)
+                index += 1
+            end
+            assert index == 4
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    assert args[3] == "direct" or args[3] == "snapshot"
+    auto input = xhttp.QueryParams.parse("fruit=apple&flag&tag=&fruit=pear")
+    bool native = args[1] == "c"
+    bool snapshot = args[3] == "snapshot"
+    measure(input, native, snapshot, 1)
+    measure(input, native, snapshot, int(args[2]))
+    input.close()
+    return 0
+end

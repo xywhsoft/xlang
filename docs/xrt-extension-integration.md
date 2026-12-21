@@ -4711,3 +4711,9 @@ Windows x64 和 Linux x86_64 虚拟机各通过 8 次 JIT 和 8 次独立运行�
 25 份包内指南各选一个入门程序和两个延伸练习，标出用途与预期输出。用 [check_xrt_sample_runs.py](../tools/check_xrt_sample_runs.py) 的 `--practice` 选项可从安装目录运行这 75 个程序。练习使用离线数据或本机回环，不要求外部服务。原有单个入门程序的检查方式继续可用。
 
 [Windows 验收](../dev/release-materials/provenance/xrt-guided-practice-20261222.json)通过 66 个工具测试。源码安装目录检查了 723 个程序和 8 个配套文件，原生安装目录检查了 745 个程序和 10 个配套文件。两个目录各有 75 个程序通过 JIT 和独立 AOT，输出与指南一致。另核对编译读取的范例源码、依赖的配套文件和默认链接选项选中的静态库。XACME 仍由运行时提供。
+
+## 2026-12-22 HTTP 查询参数的快照迭代
+
+[遍历独立快照](../lib/bindings/xhttp/examples/query_snapshot.xl)使用 `for field in xhttp.QueryParamsIter(query)`。建立快照后可以继续改写或关闭原容器。提前跳出后继续同一个迭代器会从下一项开始。旧包的 `query[i]` 改为 `xhttp.QueryParam.read(query, i)`。文本接口校验 UTF-8，任意字节仍使用 `query.at`。测试区分重复键、无等号项、空字符串、空键和内嵌零字节。
+
+[快照验收](../dev/release-materials/provenance/xrt-http-query-snapshot-20261222.json)在 Windows x64 和 Linux x86_64 虚拟机各通过 16 次 JIT 和 16 次独立运行，包含克隆、文本复制的分配失败和失败后重试。四个参数的快照遍历每轮分配 123 次，手写 C 克隆后访问借用字段为 3 次。直接使用 `textAt` 读取并校验同一批字段为 21 次，C 为 0 次。这两条路径仍有额外开销。

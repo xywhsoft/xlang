@@ -116,6 +116,7 @@ def verify(xl, out, default_package, timeout=120):
         "priority_contract": "xhttp priority defaults, overlay, repeated lines and writer passed",
         "response_media_contract": "xhttp response media type ownership, diagnostics and retry passed",
         "url_contract": "xhttp URL contract checks passed",
+        "query_snapshot_contract": "xhttp query snapshot checks passed",
         "query_params_contract": "xhttp query parameter checks passed",
         "query_and_form_contract": "xhttp query and form codec checks passed",
         "http_parameter_contract": "xhttp HTTP parameter checks passed",
@@ -203,6 +204,7 @@ def verify(xl, out, default_package, timeout=120):
     examples = {
         "request_target.xl": "/search?q=tea",
         "resolve_reference.xl": "https://example.test/items?limit=2#notes\n/items?limit=2",
+        "query_snapshot.xl": "fruit=apple\nflag\ntag=\nfruit=pear",
         "repeated_query_params.xl": "hot pot\ntag=tea&tag=hot+pot&flag&empty=&page=2",
         "query_and_form_encoding.xl": "tag=hot%20pot&tag=tea%2Brice\ntag=hot+pot&tag=tea%2Brice",
         "http_parameter_reference.xl": "../items?limit=2",

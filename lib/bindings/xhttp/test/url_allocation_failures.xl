@@ -71,6 +71,31 @@ func checkQueryParams()
             auto state, name, value = query.lookup("tag")
             assert(state == xhttp.XQUERY_NEXT_ITEM)
         end)
+        check(func()
+            auto snap = xhttp.QueryParamsIter(query)
+            snap.close()
+        end)
+        check(func()
+            auto state, name, value = query.textAt(c_size(0))
+            assert(state == xhttp.XQUERY_NEXT_ITEM and (value ?? "") == "tea")
+        end)
+        // A failed conversion must leave the next item available for retry.
+        auto snap = xhttp.QueryParamsIter(query)
+        bool failed = false
+        bool hit = false
+        assert(failAfter(uint64(0)))
+        try
+            auto ok, item = snap.__next__()
+        catch Error
+            failed = true
+        finally
+            hit = failureTriggered()
+            clearFailure()
+        end
+        assert(failed and hit)
+        auto next, retry = snap.__next__()
+        assert(next and retry.name == "tag" and (retry.value ?? "") == "tea")
+        snap.close()
         string original = query.build()
         bool completed = false
         for budget in range(32)

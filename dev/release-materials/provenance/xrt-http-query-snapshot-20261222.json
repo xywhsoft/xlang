@@ -1,0 +1,218 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp/include/xlang_xhttp_query_params.h": "77a184464c36b3566f971dc68987b72322a92d96ad6695b2dcbe6986abe49cac",
+    "lib/bindings/xhttp/src/query_params.xl": "39b5c5f05af45239ef12fb68142cacda4ea846f3cde9af51d5b775339cfe59bb",
+    "lib/bindings/xhttp/examples/query_snapshot.xl": "a7ac4ce40907e4605e48c7af95e7deee84d4034dfb521da526d5cb5ab27ceda7",
+    "lib/bindings/xhttp/README.md": "c7d459192e4c1c8835a8b012343acbe2270bea08cc17c0d3a3c96a699b1b3e74",
+    "lib/bindings/xhttp/test/query_snapshot_contract.xl": "bc831753e6b5420877e7a50fef7c85263db54be2ce766f064292956a88ae6b68",
+    "lib/bindings/xhttp/test/url_allocation_failures.xl": "ecc33727f585f3f8a9b49f09f1b62d062edc644cea7934e2e2b0a5475be0777f",
+    "lib/bindings/xhttp/bench/query_reference.c": "a5206754e931e13f07effb1238e2083928627951e934b56afc69095ce1aedece",
+    "lib/bindings/xhttp/bench/query_reference.h": "dea89ec50fb1bb2acbd6d0e324c8f071db107be04243fc155478a89ebc260dfa",
+    "lib/bindings/xhttp/bench/query.xl": "ba340734819df167e18eb3974d3a2571d10c7f1c55571d64dd6bb6baa68266bf",
+    "tools/check_xhttp_url.py": "0e9aa8e642898f31d63548f08f1cac8c27f0df408d98242c87294c1c9055b74e",
+    "tools/check_xhttp_native.py": "9f9ae8c97e057a81d461691797e7189138d3e6d7675e0b86107552236e930b21",
+    "tools/check_xhttp_query_bench.py": "fc9bd5d4cea8fa28125702546abaa7d95c294cad19a7d78767977fef36d88589",
+    "dev/extlibs/portable.lock.json": "59d207c2beb31ab30b0a4d3e6aae6dbbd3f05fc42bb5c114e084f8378fcda39c"
+  },
+  "surface": {
+    "staticReachability": 719,
+    "functions": {
+      "xrtQueryParamsAt": [
+        "QueryParams.at",
+        "xl6XhttpQueryParamsAt",
+        "xrtQueryParamsAt"
+      ],
+      "xrtQueryParamsClone": [
+        "QueryParams.clone",
+        "xl6XhttpCloneParams",
+        "xrtQueryParamsClone"
+      ],
+      "xrtQueryParamsDestroy": [
+        "HttpServerRequest.form",
+        "_dropQueryParams",
+        "xrtQueryParamsDestroy"
+      ]
+    }
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "65abaae406073f07d474c3f545eb3d9c201e27475560462a5bcf973b56e31f4b"
+    },
+    "providers": {
+      "native": {
+        "xhttp": {
+          "dynamic": "0a5a59bd5909c576beba4388307dd4b7f79f14baa47c0de9e487b4224887ba7d",
+          "static": "1080de2e48cc34b189b3c0734250804955c69be30cea98c477809c72b40655c3"
+        }
+      },
+      "plain": {}
+    },
+    "jit": 16,
+    "standalone": 16,
+    "pairs": 9,
+    "warmCalls": 1000,
+    "steady": {
+      "static": {
+        "direct": {
+          "c": [
+            0.2591,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            24.0066,
+            21.0,
+            0.0
+          ]
+        },
+        "snapshot": {
+          "c": [
+            4.0878,
+            3.0,
+            0.0
+          ],
+          "xlang": [
+            264.9436,
+            123.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "direct": {
+          "c": [
+            0.2622,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            23.7194,
+            21.0,
+            0.0
+          ]
+        },
+        "snapshot": {
+          "c": [
+            4.0892,
+            3.0,
+            0.0
+          ],
+          "xlang": [
+            330.4388,
+            123.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "cde5f19a160995e5e8539dccc050582260a718edf846f7787cf1b26f7fb87425",
+      "libxl.so": "0295f6dacde5e818e50921d090d657541dbfb93abc25ecb48bdf06f2eb2ea31a"
+    },
+    "providers": {
+      "native": {
+        "xhttp": {
+          "dynamic": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+          "static": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985"
+        }
+      },
+      "plain": {}
+    },
+    "jit": 16,
+    "standalone": 16,
+    "pairs": 5,
+    "warmCalls": 1000,
+    "steady": {
+      "static": {
+        "direct": {
+          "c": [
+            5.4188,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            448.9478,
+            21.0,
+            0.0
+          ]
+        },
+        "snapshot": {
+          "c": [
+            56.3094,
+            3.0,
+            0.0
+          ],
+          "xlang": [
+            4244.5526,
+            123.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "direct": {
+          "c": [
+            4.5133,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            583.8421,
+            21.0,
+            0.0
+          ]
+        },
+        "snapshot": {
+          "c": [
+            68.1996,
+            3.0,
+            0.0
+          ],
+          "xlang": [
+            5713.4011,
+            123.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "scope": "Four decoded pairs with repeated name, absent value and empty string. Direct textAt versus cloning and iterating a managed snapshot. C checks borrowed bytes and UTF-8, and clones and destroys the container in the snapshot scenario. xlang copies text and creates managed entries on the snapshot path. Median microseconds, allocations and reallocations per four pairs. Linux x86_64 under QEMU.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "guest232/boot.py": "87d10000209a70997a32f59aeb13e67bf76a66ebc86abd1ff9581e3301ce3b2c",
+    "guest232/image.log": "46ca69242228ebc6d4213368fdc8a0679d44247bd7b1d14d013ae1234a11e50a",
+    "guest232/image.py": "f33278e51e16b7b4d6abd8d9d00932b1720cfae7f896f5bf53761be6540ab1e4",
+    "guest232/qualify.py": "b838b445e0639239733c1cdae17390cc78ef764c4f3381d67d18079d2cd69125",
+    "guest232/vm.log": "93bb61302c8d73270db8b2114fabad2f927619e69096b1e97674cc2dd5748325",
+    "guest233/boot.py": "f949515b11fd55088bf5b5a32d4a1b173b80da0de0be86e4a71ea226c498f7fe",
+    "guest233/image.log": "65d01c626d57b10f406ab0faad462455c6d9560c8eebbd191c9dd8f9a567b6b4",
+    "guest233/image.py": "f33278e51e16b7b4d6abd8d9d00932b1720cfae7f896f5bf53761be6540ab1e4",
+    "guest233/qualify.py": "dc3a9ba8fb8ff843d1d42297db13c627e8dce88c300ff2a352dc32c64c336b46",
+    "guest233/vm.log": "a6236f9ae4c2369f09b79637a8529a3f7b4c9258819c828677d876256b58a762",
+    "query232/audit1.json": "a2cd8d4560c9a928612aac813821d7ae125f8beac7674ce5553c1e49df06948c",
+    "query232/checks1/native/report.json": "3539fde6bbdcf11f28c1cef65eba62bbbddf4bb2a2fd37fd3dbf4f9b167c0b9c",
+    "query232/checks1/plain/report.json": "45c654b844fab4ec952a6524837061ba45e77b540de4d34bb855352b18f7a9b5",
+    "query232/checks1.log": "061507697f3c6a90aa50862fd70d03e31d2df07d6a53e4804f1c31b0653695d2",
+    "query232/query1-dynamic/direct/report.json": "4bd5847d11a93888f46d80448f6dc44ea28f577b0bdbcf3e8ce01c6fc94e8f64",
+    "query232/query1-dynamic/direct/samples.jsonl": "391b4f27fb981f3c63ded0b4ddf7367cce2f91f3ffa3f49b1131b58018867ab6",
+    "query232/query1-dynamic/snapshot/report.json": "66abf104ad5ccb247bfdadfaa976c28ee63be61d5a8e9b61d627aa695bcbf007",
+    "query232/query1-dynamic/snapshot/samples.jsonl": "4f33387f8ddea5b4aa13fc7cc4b44a8a44a3d983b2e5277d26162d38f83e24cb",
+    "query232/query1-static/direct/report.json": "5c3c8229209b69de6c3a38f8b7e4f45b8be1beb23a48885d81d458a35b45e068",
+    "query232/query1-static/direct/samples.jsonl": "b8034b0df36f6c56ccd172ade014c14478c452dc32f688b4838186758882e8ae",
+    "query232/query1-static/snapshot/report.json": "3704460e8a164f31a42e287e651a92bf46d3812d99b1c3e98f33c6a77d821114",
+    "query232/query1-static/snapshot/samples.jsonl": "a7694184c6e1301122600fe7f5542076974786e285a608373ba62e808f1b54b5",
+    "query232/run.py": "64be9d73b386388f9cb233ff97eaef646d6e7fa59a63dda504cf02693dde2750"
+  }
+}

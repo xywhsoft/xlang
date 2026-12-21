@@ -12,6 +12,31 @@ int xl6XhttpParseParamsWithMode(xstrview text, bool lenient, xqueryparams** outp
 int xl6XhttpCloneParams(const xqueryparams* params, xqueryparams** output);
 int xl6XhttpQueryParamsAt(const xqueryparams* params, size_t index, int* state,
     xbytesview* name, xbytesview* value);
+/* Distinguish no item, a name without '=', and an explicitly empty
+   name or value. Both spans are copied before leaving the call scope. */
+static inline int xl6XhttpQueryParamsTextAt(const xqueryparams* params, size_t index,
+    int* state, xstrview* name, xstrview* value)
+{
+    xquerypair pair;
+    *name = (xstrview){0};
+    *value = (xstrview){0};
+    if (!xrtQueryParamsAt(params, index, &pair)) {
+        *state = XQUERY_NEXT_END;
+        return 0;
+    }
+    if ((pair.Key.Size && !xrtUtf8Valid(pair.Key, NULL)) ||
+        ((pair.Flags & XQUERY_HAS_VALUE) && pair.Value.Size && !xrtUtf8Valid(pair.Value, NULL))) {
+        *state = XQUERY_NEXT_ERROR;
+        xrtSetErrorKind(XERR_ARGUMENT);
+        return -1;
+    }
+    *state = XQUERY_NEXT_ITEM;
+    *name = pair.Key.Data ? pair.Key : (xstrview){"", 0};
+    if (pair.Flags & XQUERY_HAS_VALUE)
+        *value = pair.Value.Data ? pair.Value : (xstrview){"", 0};
+    return 0;
+}
+
 int xl6XhttpQueryParamsGet(const xqueryparams* params, xstrview search, int* state,
     xbytesview* name, xbytesview* value);
 xstrview xl6XhttpQueryParamsValue(const xqueryparams* params, xstrview search, int64 occurrence);

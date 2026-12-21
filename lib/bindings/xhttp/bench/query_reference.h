@@ -1,0 +1,14 @@
+#ifndef XL6_XHTTP_QUERY_REFERENCE_H
+#define XL6_XHTTP_QUERY_REFERENCE_H
+
+#include "xlang_xhttp_query_params.h"
+
+typedef struct QueryHeap {
+    uint64 Allocations;
+    uint64 Reallocations;
+} QueryHeap;
+
+void queryHeap(QueryHeap*);
+bool queryReference(const xqueryparams* params, bool snapshot, size_t count);
+
+#endif

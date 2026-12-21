@@ -36,6 +36,12 @@
 
 ## 预检、解析器重配与响应快照
 
+[查询参数快照](examples/query_snapshot.xl)保留原顺序和重复键。旧包的 `for field in query` 改为 `for field in xhttp.QueryParamsIter(query)`。快照深复制一次，原容器随后可以改写或关闭。迭代器有自己的游标，提前跳出后再次遍历会从下一项继续，随机读取 `entries.at(index)` 不影响游标。需要及时释放快照时采用示例中的 `try` 和 `finally`。
+
+旧包按索引返回对象的调用改用 `xhttp.QueryParam.read(query, index)`。返回值保留 `name`、`value` 和 `hasValue`，下标越界抛出 `IndexError`。无等号的 `flag` 对应空引用，带等号的 `tag=` 对应空字符串。只读一项也可以用 `query.textAt(c_size(index))` 直接取得状态、名称和可空值。文本接口要求 UTF-8，遇到任意字节请用 `query.at` 保留原始内容。两种读取方式都会复制返回的字段。
+
+`tools/check_xhttp_query_bench.py` 分别比较直接读取和创建快照后读取四项的代价。两组 C 对照均在借用期内校验字段，快照组也执行一次克隆和释放。xlang 返回的字符串可以在快照关闭后继续使用。
+
 [一次读取 URL 信息](examples/inspect_url.xl)用 `Url.inspect(text)` 取得按值返回的 `UrlInfo`，不持有输入文本，无需关闭。先检查 `Valid`。合法时可读取 `Flags`、`Secure`、`PortKnown`、`Port` 和 `PortIsDefault`。其中 `Secure` 表示 scheme 是 HTTPS 或 WSS，`PortIsDefault` 沿用原生语义，只在显式端口为空或等于默认值且 scheme 有默认端口时为真。省略 HTTPS 端口时 `Port` 为 443，`PortIsDefault` 为假。端口值为 0 时用 `PortKnown` 区分显式零和未知。需要主机名、路径等原文时继续使用 `Url.parse`，用完关闭。
 
 `tools/check_xhttp_url_bench.py` 对照持有 URL、按值查询和手写 C。计时前用错误的主机、路径和合法地址核对探测函数不改动已有错误。Windows x64 静态和动态链接下按值查询均未新增 XRT 分配。测试只覆盖读取上述标志和端口的路径。
@@ -148,7 +154,7 @@ release/win_x64/xl.exe run lib/bindings/xhttp/examples/http_parameter_reference.
 python tools/check_xhttp_url.py --xl release/win_x64/xl.exe --out build/xhttp-url-verification
 ```
 
-脚本核对快照及常量，以 JIT 和独立 AOT 运行九组合同与分配失败检查，通过 JIT 运行五个基础示例，并通过 JIT 和独立 AOT 运行四个头字段与协商示例。隔离运行树的归档验证使用 `--default-package`。正文及其他协议模块、旧包的 `QueryParams` 快照迭代、`QueryParam` 与 URL 兼容入口仍待迁移。正式运行树继续使用原有包。 [URL 验收回执](../../../dev/release-materials/provenance/xrt-xhttp-url-candidate-20261204.json) · [查询参数验收回执](../../../dev/release-materials/provenance/xrt-xhttp-query-params-candidate-20261204.json) · [原始查询与表单验收回执](../../../dev/release-materials/provenance/xrt-xhttp-query-form-candidate-20261204.json) · [HTTP 参数验收回执](../../../dev/release-materials/provenance/xrt-xhttp-parameter-candidate-20261204.json)
+脚本核对快照及常量，以 JIT 和独立 AOT 运行九组合同与分配失败检查，通过 JIT 运行五个基础示例，并通过 JIT 和独立 AOT 运行四个头字段与协商示例。隔离运行树的归档验证使用 `--default-package`。以下三份回执记录最初的候选范围。 [URL 验收回执](../../../dev/release-materials/provenance/xrt-xhttp-url-candidate-20261204.json) · [查询参数验收回执](../../../dev/release-materials/provenance/xrt-xhttp-query-params-candidate-20261204.json) · [原始查询与表单验收回执](../../../dev/release-materials/provenance/xrt-xhttp-query-form-candidate-20261204.json) · [HTTP 参数验收回执](../../../dev/release-materials/provenance/xrt-xhttp-parameter-candidate-20261204.json)
 
 ## 头字段集合
 
