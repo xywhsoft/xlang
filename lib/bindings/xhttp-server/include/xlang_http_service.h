@@ -374,6 +374,19 @@ static inline xbytesview xl6HttpMethodAt(const XL6HttpRouteMethods* methods, siz
 }
 
 int xl6HttpRouteMatch(xstrview, xstrview, size_t, XL6HttpRouteVisitor, void*, int*, size_t*);
+/* A zero-capacity match still identifies the route on MORE. Keep all
+   borrowed text inside this call. Misses have no associated flags or tag. */
+static inline int xl6HttpRouterProbe(const xhttprouter* router, xstrview method, xstrview path,
+    int* status, size_t* count, uint32* flags, size_t* tag)
+{
+    xhttproutermatch match;
+    *status = xrtHttpRouterMatch(router, method, path, NULL, 0, count, &match);
+    if (*status == XHTTP_ROUTER_ERROR) return -1;
+    *flags = match.Flags;
+    *tag = (size_t)(uintptr_t)match.Value;
+    return 0;
+}
+
 int xl6HttpRouterMatch(const xhttprouter*, xstrview, xstrview, size_t, XL6HttpRouteVisitor, void*,
     int*, size_t*, uint32*, xstrview*, xstrview*, size_t*);
 int xl6HttpRouterMethods(const xhttprouter*, xstrview, size_t, XL6HttpMethodsVisitor, void*, int*, size_t*);

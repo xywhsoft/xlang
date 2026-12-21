@@ -171,7 +171,8 @@ LIMITED = {
     "RouteMatch": ("HttpRoute.lookup HttpRouteParams.nameAt HttpRouteParams.valueAt",
                    "Scoped captures on complete matches only. Native errors raise."),
     "RouterAdd": ("HttpRouter.add", "Opaque size_t tag only. No object ownership or pointer access."),
-    "RouterMatch": ("HttpRouter.lookup", "Returns copied method and template, tag and scoped captures."),
+    "RouterMatch": ("HttpRouter.lookup HttpRouter.probe",
+                    "Copied method and template with scoped captures, or only numeric results without captures."),
     "RouterMethods": ("HttpRouter.methods HttpRouteMethods.at", "Scoped list, copies selected method bytes."),
 }
 INTERNAL = {

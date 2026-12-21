@@ -1,0 +1,487 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/include/xlang_http_service.h": "0af6f24a77339031d6e6589b4694c20fda854a55c102b8a12768b6de6760d2cf",
+    "lib/bindings/xhttp-server/src/server.xl": "1693d5ef912ff6b4140de51c3cacc86f5eacff93ab6ac02fa67b1b057eb43650",
+    "lib/bindings/xhttp-server/examples/route_index.xl": "5a8389a2545d1c8173674578cd659e27ceaa8a5d5e1f85033cdbc1401e488816",
+    "lib/bindings/xhttp-server/README.md": "508abb54a033c0467d8e6e17c6ce97fe5629fdac034b269c5b0042a558ae89a4",
+    "lib/bindings/xhttp-server/test/route_index_contract.xl": "2fa58d10f04738352ebab9d2de994e4560116ec2021645d8f38bfaddac7bdf55",
+    "lib/bindings/xhttp-server/test/route_index_failures.xl": "5dfcb1f980741e7c04c158ec013e6ece37333c46d1766f53324d89a71619dd27",
+    "lib/bindings/xhttp-server/bench/index_reference.c": "d8069341f006be43f809f921b1e3ff38602ade920cd0e9743d62ae900c543ff2",
+    "lib/bindings/xhttp-server/bench/index_reference.h": "befecf184127245865e19346326c74cca227107c8ad3baff4ec28dde689af37c",
+    "lib/bindings/xhttp-server/bench/index_workload.xl": "fb339181679a35ff4f6cd73515e85c82ae0527215b7baaad14c1f2e12e977f6f",
+    "tools/check_xhttp_server_surface.py": "a67473cfe645bdbcd3fedb062caed7f42416e30721dae33e3b4266fdf55927da",
+    "tools/test_check_xhttp_server_surface.py": "c4bc6b5f1eda1784d3268ea2f0245f17bbc48d6f15c95a9ee6da0fe78a9e6dff",
+    "tools/check_xhttp_server_bench.py": "51625992a7853939a57ba56f4ad3e32127c000d1ed8aee8b474cf88d14a9547d",
+    "dev/extlibs/portable.lock.json": "8315c74d5bf5fc4801bca27cf0d0b8b0e48bd77b49b217f71cb8a39c934cd454"
+  },
+  "surface": {
+    "summary": {
+      "equivalent": 8,
+      "internal": 3,
+      "limited": 28,
+      "mapped": 102
+    },
+    "negative": 17,
+    "unitTests": 33,
+    "functions": {
+      "xrtHttpRouterMatch": {
+        "members": [
+          "HttpRouter.lookup",
+          "HttpRouter.probe"
+        ],
+        "scope": "Copied method and template with scoped captures, or only numeric results without captures.",
+        "status": "limited"
+      }
+    }
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "65abaae406073f07d474c3f545eb3d9c201e27475560462a5bcf973b56e31f4b"
+    },
+    "providers": {
+      "native": {
+        "xhttp": {
+          "dynamic": "0a5a59bd5909c576beba4388307dd4b7f79f14baa47c0de9e487b4224887ba7d",
+          "static": "1080de2e48cc34b189b3c0734250804955c69be30cea98c477809c72b40655c3"
+        },
+        "xhttp-server": {
+          "dynamic": "295c57454fd0cbcfa9bd4ec9248a225d30322387f6efd23ff33d5d815e24f206",
+          "static": "0cc3c4234a0aea06bc9fa9f63fd6b57de01ecdb7fa236b5beb1e536b381d6584"
+        }
+      },
+      "plain": {}
+    },
+    "jit": 12,
+    "standalone": 12,
+    "pairs": 9,
+    "warmCalls": 1000,
+    "steady": {
+      "static": {
+        "lifecycle": {
+          "c": [
+            7.8368,
+            6.0,
+            0.0
+          ],
+          "xlang": [
+            19.7746,
+            8.0,
+            0.0
+          ]
+        },
+        "validate": {
+          "c": [
+            0.0759,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            0.8944,
+            0.0,
+            0.0
+          ]
+        },
+        "miss": {
+          "c": [
+            0.0927,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            3.9373,
+            0.0,
+            0.0
+          ]
+        },
+        "lookup": {
+          "c": [
+            0.1776,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            6.9353,
+            6.0,
+            0.0
+          ]
+        },
+        "probe": {
+          "c": [
+            0.1293,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            2.1797,
+            0.0,
+            0.0
+          ]
+        },
+        "capture": {
+          "c": [
+            0.2839,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            12.6274,
+            7.0,
+            0.0
+          ]
+        },
+        "methods": {
+          "c": [
+            0.1275,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            9.4971,
+            2.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "lifecycle": {
+          "c": [
+            8.0509,
+            6.0,
+            0.0
+          ],
+          "xlang": [
+            20.3239,
+            8.0,
+            0.0
+          ]
+        },
+        "validate": {
+          "c": [
+            0.077,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            0.9432,
+            0.0,
+            0.0
+          ]
+        },
+        "miss": {
+          "c": [
+            0.0983,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            4.0045,
+            0.0,
+            0.0
+          ]
+        },
+        "lookup": {
+          "c": [
+            0.1794,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            7.1837,
+            6.0,
+            0.0
+          ]
+        },
+        "probe": {
+          "c": [
+            0.1355,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            2.2476,
+            0.0,
+            0.0
+          ]
+        },
+        "capture": {
+          "c": [
+            0.2735,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            13.0034,
+            7.0,
+            0.0
+          ]
+        },
+        "methods": {
+          "c": [
+            0.1464,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            9.2459,
+            2.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "cde5f19a160995e5e8539dccc050582260a718edf846f7787cf1b26f7fb87425",
+      "libxl.so": "0295f6dacde5e818e50921d090d657541dbfb93abc25ecb48bdf06f2eb2ea31a"
+    },
+    "providers": {
+      "native": {
+        "xhttp": {
+          "dynamic": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+          "static": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985"
+        },
+        "xhttp-server": {
+          "dynamic": "4a09113d80971bb363dfa32b97b783738ad255e60e36da0cd9e04434cb5bb0fe",
+          "static": "426eaee5259ba9ea433f57671dfd8d4faa4c505c64ce39a073fe8388fb6b9912"
+        }
+      },
+      "plain": {}
+    },
+    "jit": 12,
+    "standalone": 12,
+    "pairs": 5,
+    "warmCalls": 1000,
+    "steady": {
+      "static": {
+        "lifecycle": {
+          "c": [
+            78.5789,
+            6.0,
+            0.0
+          ],
+          "xlang": [
+            449.19,
+            8.0,
+            0.0
+          ]
+        },
+        "validate": {
+          "c": [
+            0.9279,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            14.4555,
+            0.0,
+            0.0
+          ]
+        },
+        "miss": {
+          "c": [
+            1.4042,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            63.6784,
+            0.0,
+            0.0
+          ]
+        },
+        "lookup": {
+          "c": [
+            2.7251,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            125.6042,
+            6.0,
+            0.0
+          ]
+        },
+        "probe": {
+          "c": [
+            2.0161,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            38.914,
+            0.0,
+            0.0
+          ]
+        },
+        "capture": {
+          "c": [
+            5.263,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            263.9524,
+            7.0,
+            0.0
+          ]
+        },
+        "methods": {
+          "c": [
+            2.5031,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            222.2605,
+            2.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "lifecycle": {
+          "c": [
+            138.4458,
+            6.0,
+            0.0
+          ],
+          "xlang": [
+            631.2536,
+            8.0,
+            0.0
+          ]
+        },
+        "validate": {
+          "c": [
+            1.3479,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            14.2836,
+            0.0,
+            0.0
+          ]
+        },
+        "miss": {
+          "c": [
+            1.5114,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            70.8155,
+            0.0,
+            0.0
+          ]
+        },
+        "lookup": {
+          "c": [
+            2.796,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            142.2194,
+            6.0,
+            0.0
+          ]
+        },
+        "probe": {
+          "c": [
+            2.0124,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            56.9592,
+            0.0,
+            0.0
+          ]
+        },
+        "capture": {
+          "c": [
+            5.1522,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            271.7591,
+            7.0,
+            0.0
+          ]
+        },
+        "methods": {
+          "c": [
+            2.5479,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            234.3729,
+            2.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "scope": "Numeric route probe without borrowed strings or a visitor. Static path precedence, method fallback, wildcard, 404/405, invalid inputs, expired and unfrozen handles, injected allocation failures. Rows give warm median microseconds, allocations and reallocations per operation. Linux x86_64 under QEMU.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "guest223/boot.py": "618424d22fd15b13142317e50748dcc7285e8e90f0f725eb8a8e895f4c506f91",
+    "guest223/image.log": "039df821165d0eee39d5ad88e82d11293472ee6437fa14b58871a265fc40a192",
+    "guest223/image.py": "5a7882b4d4904d3645cea370bb64065f4f82bb68d72ded897f67416fb2161733",
+    "guest223/qualify.py": "058f4050e5f25cd733b7bd5d10a98785e3f13b2ee53d839b2c50292f59233d2a",
+    "guest223/vm.log": "75dbb3fa58a13d4b101a57badc2d5ee10f7f93d2539598dd5b72c88c34a2b1eb",
+    "guest224/boot.py": "a4240adac377e0c80e2506540fc2ce08374c47e460917f86099377e8991ded51",
+    "guest224/image.log": "930dae0f7be4fe9c874190c398402309efd0383fa738764f5f4ce83748ba6b08",
+    "guest224/image.py": "5a7882b4d4904d3645cea370bb64065f4f82bb68d72ded897f67416fb2161733",
+    "guest224/qualify.py": "fbde5f11c0bf8336c21aafdfa2168c13961cdc12669917ab48b865397853f9e5",
+    "guest224/vm.log": "8c64ba28d99a3b382e4664fb3456aa8aadfb8739366bd6cc4bb99c8f71555139",
+    "route223/audit2/report.json": "50ecbdca1d727473dd34474fd84daf832f59ea05b49e8355370a701932e3a245",
+    "route223/checks1/native/report.json": "9a0960d0b771f6f36199dab21ed6dcb2e6811bc40a265a2eff2706e06c687243",
+    "route223/checks1/plain/report.json": "751cb541c86be41a04455519dc833b25070f110de8df7dc156de95c0ad8e8f48",
+    "route223/checks1.log": "855e9d4b3995c3776220bf041f505a0eeb70c7219ccc4ae28902fcb9341bef4a",
+    "route223/index1-dynamic/capture/report.json": "80d4e08d3e4fb46cea110323cb86688b9ea4384d7fe7d44396856e35d44a4a22",
+    "route223/index1-dynamic/capture/samples.jsonl": "615f80752621dd844d2204a13cc7dd71612d97eba89125de825b5d6b3e3cc925",
+    "route223/index1-dynamic/lifecycle/report.json": "85172eafd9655b20a7e52c1fd727ed452b29833c07a748a70e029e48c969825b",
+    "route223/index1-dynamic/lifecycle/samples.jsonl": "8a285ff2733fc4bd3713e5811b63372bdc62fa1ddbe4bf4bbdb788a5798c226a",
+    "route223/index1-dynamic/lookup/report.json": "38ca660af7be95476379240f62818b847113d66523991d0e47ecdf4279c5ff62",
+    "route223/index1-dynamic/lookup/samples.jsonl": "46cf9d333a07a1a035be1759d2296200d2c79882d03e93c761cac525863502c5",
+    "route223/index1-dynamic/methods/report.json": "11c145a3ee43154328f0d6c1419aaa82256e1635c2252d1800b34da5ffcd69b7",
+    "route223/index1-dynamic/methods/samples.jsonl": "28383e622c2fd7de6c3b880db4271b61adf3ba1bba8a2ca397192a25afa15f90",
+    "route223/index1-dynamic/miss/report.json": "044b225d10ed3293570ad65018d3c3c8693e94225b6a0cd1a1664dd57352c6b5",
+    "route223/index1-dynamic/miss/samples.jsonl": "3b135b77b3911390f41e34bb903aefc7dbf61d5ddc2040ca461041db0127bace",
+    "route223/index1-dynamic/probe/report.json": "fc644bba94836755cc945bd3f148eb003e1df7f7652c369b8df023f88be7185f",
+    "route223/index1-dynamic/probe/samples.jsonl": "be380c6186924368573ca7faa26ea43eddc65fd6db2b32ffdb08b9181a69e46e",
+    "route223/index1-dynamic/validate/report.json": "4e3715e1c466668b879b3dfee7f8f89be52b07d9b9e10c4a7554a85d0caa18dc",
+    "route223/index1-dynamic/validate/samples.jsonl": "0675cf652d1c31672548beb695bfd1882b18c70602efad8712accc99df67d1d7",
+    "route223/index1-static/capture/report.json": "2ed9e0e52f30b6f52ec09fcef91688c1eec66a49ba040e03785a8b1aa789be5c",
+    "route223/index1-static/capture/samples.jsonl": "29180fea7245e04c0d7702cdc2e2bcafa6ee345d745ad2cb000cc3dae6c38a05",
+    "route223/index1-static/lifecycle/report.json": "a09ca6bf537670471aee928bc5cd1ef6c8a648db2982c0c68660c664ecd712fb",
+    "route223/index1-static/lifecycle/samples.jsonl": "368d7b0a94bd8f9f52e8aae3fb16754c3e4e8f57c65c49f060101927bbc1c0d2",
+    "route223/index1-static/lookup/report.json": "65694f3c7230f1bbccd190c4a9289e83b6d8e839218bfc3ebb94ec64ba179f82",
+    "route223/index1-static/lookup/samples.jsonl": "77cbf7eb154dcd58f8a613e27e6869d4da5acbf94a470a42fbb84e7730da2ab9",
+    "route223/index1-static/methods/report.json": "7c37f3c3d91f9c20bdafca066a4ca1f80cc6243396e56c248f92c75ded830c2d",
+    "route223/index1-static/methods/samples.jsonl": "98cb8ab700c2f86cb47cb37f1e3ce1c61a45bc4160d247da9c50cec741c5f7a5",
+    "route223/index1-static/miss/report.json": "1133a557ad15f4314a54a8776f42d6d66565368ce4fff41eafb2f41130201dd7",
+    "route223/index1-static/miss/samples.jsonl": "b9426c14337a37537c457107fa596de7640edbda337c36982ec20455568b6702",
+    "route223/index1-static/probe/report.json": "972d74ddb6271ac0da4aaacddbc79551c5f2c58a677acc5703cfa088f765bb0c",
+    "route223/index1-static/probe/samples.jsonl": "09139f703c2fecb3b9d7c4f19a661c554cf3251dbd99213d4ef54f71e1c93efa",
+    "route223/index1-static/validate/report.json": "e2725e221780e5ee2045aedc0f7c9aadc51022e77d40f3efe0e49691e0127111",
+    "route223/index1-static/validate/samples.jsonl": "57f264851a430ae11c0ead317f87da5b869b25f775bffd74a5f663a808906e19",
+    "route223/run.py": "b37f1c6200c8becc4131173644b2663a7de835cd1e074812a975fbd9b94cb883",
+    "route223/unit2.log": "a3bd434857099f9fc87b04940b059cc8bc463f83641e06e8eea5c4d174c17d56"
+  }
+}

@@ -8,7 +8,12 @@ func main(...) as int
         routes.add("GET", "/books/latest", c_size(11))
         routes.freeze()
 
-        // 静态路径优先。没有专门的 HEAD 路由时会回退到 GET。
+        // 只要路由编号时用 probe。MORE 表示命中并有参数待提取。
+        auto code, required, options, id = routes.probe("GET", "/books/42")
+        assert code == http.XHTTP_ROUTER_MORE and required == c_size(1)
+        assert options == c_uint(0) and id == c_size(10)
+
+        // 要显示方法和模板时用 lookup。静态路径优先。没有专门的 HEAD 路由时会回退到 GET。
         auto status, count, flags, method, pattern, tag = routes.lookup("HEAD", "/books/latest")
         assert status == http.XHTTP_ROUTER_MATCH and count == c_size(0)
         assert flags == http.XHTTP_ROUTER_HEAD_FALLBACK and tag == c_size(11)

@@ -84,6 +84,17 @@ bool indexBenchLookup(void* index, int n)
     return true;
 }
 
+bool indexBenchProbe(void* index, int n)
+{
+    for (int i = 0; i < n; ++i) {
+        xhttproutermatch match;
+        size_t count = 0;
+        if (xrtHttpRouterMatch(index, HEAD, PATH_VALUE, NULL, 0, &count, &match) != XHTTP_ROUTER_MORE ||
+                count != 1 || match.Flags != XHTTP_ROUTER_HEAD_FALLBACK || (uintptr_t)match.Value != 10) return false;
+    }
+    return true;
+}
+
 bool indexBenchCapture(void* index, int n)
 {
     for (int i = 0; i < n; ++i) {

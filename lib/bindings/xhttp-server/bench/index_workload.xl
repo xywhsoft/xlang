@@ -6,6 +6,7 @@ const int MISS = 2
 const int LOOKUP = 3
 const int CAPTURE = 4
 const int METHODS = 5
+const int PROBE = 6
 
 extern "IndexHeap" struct Heap @header("index_reference.h")
     uint64 Allocations
@@ -20,6 +21,7 @@ extern "indexBenchLifecycle" @header("index_reference.h") @no_raise func cLifecy
 extern "indexBenchValidate" @header("index_reference.h") @no_raise func cValidate(c_int n) as bool
 extern "indexBenchMiss" @header("index_reference.h") @no_raise func cMiss(point index, c_int n) as bool
 extern "indexBenchLookup" @header("index_reference.h") @no_raise func cLookup(point index, c_int n) as bool
+extern "indexBenchProbe" @header("index_reference.h") @no_raise func cProbe(point index, c_int n) as bool
 extern "indexBenchCapture" @header("index_reference.h") @no_raise func cCapture(point index, c_int n) as bool
 extern "indexBenchMethods" @header("index_reference.h") @no_raise func cMethods(point index, c_int n) as bool
 
@@ -45,6 +47,8 @@ func nativeBatch(int task, point index, c_int n)
         assert cMiss(index, n)
     elseif task == LOOKUP then
         assert cLookup(index, n)
+    elseif task == PROBE then
+        assert cProbe(index, n)
     elseif task == CAPTURE then
         assert cCapture(index, n)
     else
@@ -80,6 +84,12 @@ func languageBatch(string getMethod, string headMethod, string routePattern, str
             if method == null then throw RuntimeError "missing method" end
             if pattern == null then throw RuntimeError "missing template" end
             assert method == getMethod and pattern == routePattern
+        end
+    elseif task == PROBE then
+        for i in range(n)
+            auto s, count, flags, tag = index.probe(headMethod, path)
+            assert s == http.XHTTP_ROUTER_MORE and count == c_size(1)
+            assert flags == http.XHTTP_ROUTER_HEAD_FALLBACK and tag == c_size(10)
         end
     elseif task == CAPTURE then
         for i in range(n)
@@ -119,6 +129,7 @@ func selectTask(string name) as int
     if name == "validate" then return VALIDATE end
     if name == "miss" then return MISS end
     if name == "lookup" then return LOOKUP end
+    if name == "probe" then return PROBE end
     if name == "capture" then return CAPTURE end
     if name == "methods" then return METHODS end
     throw RuntimeError "unknown scenario"

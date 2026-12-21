@@ -35,6 +35,32 @@ func registration()
     throw RuntimeError "no successful registration"
 end
 
+func rejectProbe(http.HttpRouter routes, string method, string path)
+    bool rejected = false
+    try
+        routes.probe(method, path)
+    catch Error
+        rejected = true
+    end
+    assert rejected
+end
+
+func probeWithoutCopies(http.HttpRouter routes)
+    string method = "GET"
+    string path = "/books/9"
+    bool injected = false
+    assert failAfter(uint64(0))
+    try
+        auto s, count, flags, tag = routes.probe(method, path)
+        assert s == http.XHTTP_ROUTER_MORE and count == c_size(1)
+        assert flags == c_uint(0) and tag == c_size(1)
+    finally
+        injected = failureTriggered()
+        clearFailure()
+    end
+    assert not injected
+end
+
 func outputs(http.HttpRouter routes)
     // Exercise heap scratch storage and both copies of borrowed output text.
     for limit in range(64)
@@ -83,6 +109,7 @@ func main(...) as int
     auto routes = http.HttpRouter.open(http.HttpRouter.defaults())
     try
         routes.add("GET", "/books/{id}", c_size(1))
+        rejectProbe(routes, "GET", "/books/1")
         bool early = false
         try
             routes.methods("/books/1")
@@ -114,10 +141,14 @@ func main(...) as int
             threw = true
         end
         assert threw
+        rejectProbe(routes, "BAD METHOD", "/books/1")
+        rejectProbe(routes, "GET", "relative")
+        probeWithoutCopies(routes)
         outputs(routes)
     finally
         routes.close()
     end
+    rejectProbe(routes, "GET", "/other")
     bool expired = false
     try
         routes.methods("/other")

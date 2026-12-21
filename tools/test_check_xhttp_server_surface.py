@@ -24,6 +24,14 @@ class ServiceSurfaceTests(unittest.TestCase):
         self.assertIn("xlang_http_tunnel.h", server)
         self.assertFalse(client & server)
 
+    def test_numeric_route_lookup_is_required(self):
+        rows = language_functions(self.names, self.sources, self.implementation)
+        self.assertEqual(rows["xrtHttpRouterMatch"]["members"], ["HttpRouter.lookup", "HttpRouter.probe"])
+        name = "src/server.xl"
+        self.sources[name] = self.sources[name].replace("func probe(", "func removed(")
+        with self.assertRaisesRegex(ValueError, "HttpRouter.probe"):
+            language_functions(self.names, self.sources, self.implementation)
+
     def test_internal_and_partial(self):
         self.sources["native/server.c"] += '\n// xrtHttpUnreviewedHandler()\n/* xrtHttpUnreviewedHandler */\n"xrtHttpUnreviewedHandler"'
         rows = language_functions(self.names, self.sources, self.implementation)

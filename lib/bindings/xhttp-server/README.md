@@ -16,6 +16,8 @@ xl run lib/bindings/xhttp-server/examples/route_methods.xl
 2. [路由索引](examples/route_index.xl) 输出 `GET /books/latest 11`。`HttpRouter.open` 按值保存配置，`add` 复制方法名和模板。默认上限为 4096 条路由、16384 个节点、4 MiB 文本。`freeze` 成功后可重复查询，继续注册会报错。把请求方法改成 POST，可以观察方法不允许的状态。
 3. [允许的方法](examples/route_methods.xl) 依次输出 `GET`、`HEAD`、`POST`。试着去掉 GET 注册，再观察 HEAD 是否还在。
 
+`routes.probe(method, path)` 只返回状态、捕获数量、标志和路由编号，适合按编号分发、统计或预查。没有参数的命中返回 `XHTTP_ROUTER_MATCH`。有参数的命中返回 `XHTTP_ROUTER_MORE`，编号和标志仍有效。要读取参数时，按返回的数量再调用 `lookup` 并传入访问函数。404 和 405 分别对应 `XHTTP_ROUTER_NOT_FOUND` 和 `XHTTP_ROUTER_METHOD_NOT_ALLOWED`，此时三个数值为零。零也是合法的路由编号，判断命中要看状态。非法路径、非法方法、尚未冻结或已关闭的索引会抛错。
+
 `HttpRoute.lookup(pattern, path, capacity, visit)` 和 `routes.methods(path, capacity, visit)` 返回状态及数量。`routes.lookup(method, path, capacity, visit)` 还返回标志、注册的方法、模板和路由编号。`tag` 仅用作不透明的 `c_size` 编号，默认值为 0。它不持有语言对象。标志可区分 `XHTTP_ROUTER_HEAD_FALLBACK` 和 `XHTTP_ROUTER_ANY_METHOD`。
 
 - 容量默认是 0。容量不足返回对应的 `MORE` 和所需数量，不调用访问函数。索引仍返回命中信息。路径不存在返回 `XHTTP_ROUTER_NOT_FOUND`，方法不允许返回 `XHTTP_ROUTER_METHOD_NOT_ALLOWED`。无效模板、非法路径和分配失败抛出错误。

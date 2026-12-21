@@ -46,6 +46,24 @@ func reject(http.HttpRouter routes, string pattern)
     assert refused and routes.count == before
 end
 
+func probeIndex(http.HttpRouter routes)
+    auto s, n, f, id = routes.probe("HEAD", "/users/a%2Fb")
+    assert s == http.XHTTP_ROUTER_MORE and n == c_size(1)
+    assert f == http.XHTTP_ROUTER_HEAD_FALLBACK and id == c_size(41)
+    auto exact, need, none, post = routes.probe("POST", "/users/123")
+    assert exact == http.XHTTP_ROUTER_MORE and need == c_size(1)
+    assert none == c_uint(0) and post == c_size(42)
+    auto ok, zero, anyFlags, root = routes.probe("DELETE", "/status")
+    assert ok == http.XHTTP_ROUTER_MATCH and zero == c_size(0)
+    assert anyFlags == http.XHTTP_ROUTER_ANY_METHOD and root == c_size(0)
+    auto missing, count, flags, tag = routes.probe("GET", "/missing")
+    assert missing == http.XHTTP_ROUTER_NOT_FOUND and count == c_size(0)
+    assert flags == c_uint(0) and tag == c_size(0)
+    auto wrong, size, options, key = routes.probe("DELETE", "/users/123")
+    assert wrong == http.XHTTP_ROUTER_METHOD_NOT_ALLOWED and size == c_size(0)
+    assert options == c_uint(0) and key == c_size(0)
+end
+
 func search(http.HttpRouter routes, Saved saved)
     auto s, n, f, m, p, tag = routes.lookup("HEAD", "/users/alice", c_size(0), unexpected)
     assert s == http.XHTTP_ROUTER_MORE and n == c_size(1) and f == http.XHTTP_ROUTER_HEAD_FALLBACK
@@ -126,6 +144,7 @@ func main(...) as int
         routes.freeze()
         assert routes.frozen and routes.count == c_size(3) and routes.bytes > c_size(0) and routes.nodes > c_size(1)
         reject(routes, "/late")
+        probeIndex(routes)
         search(routes, saved)
         allowed(routes, saved)
     finally
