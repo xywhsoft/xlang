@@ -1,0 +1,17 @@
+import yaml
+
+// List the jobs affected by editing the first retry policy.
+func main(...)
+    string pipeline = "basic: &retry {attempts: 2}\nbuild: *retry\ntest: *retry\n"
+    pipeline += "extended: &retry {attempts: 5}\ndeploy: *retry\n"
+    auto doc = yaml.parse(pipeline)
+    auto policy = doc.requireNode("/basic")
+    auto jobs = doc.aliasReferences(policy)
+    assert jobs.length == 2
+    array<string> affected = []
+    for job in jobs
+        affected.push(job.path())
+    end
+    doc.close()
+    println("Retry policy affects " + string.join(affected, ", "))
+end

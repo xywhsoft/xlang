@@ -2,6 +2,22 @@
 
 `yaml` 使用 [libfyaml 0.9.6](https://github.com/pantoniou/libfyaml/releases/tag/v0.9.6) 的 YAML 1.2 文档解析器和输出器。`tools/stage_yaml_extlib.py` 固定源码归档的 SHA-256，并保留上游 MIT 许可。
 
+## 修改锚点前检查引用
+
+[检查重试策略的影响](examples/anchor_impact.xl)里有两份同名的 `&retry` 策略。第一份影响
+`/build` 和 `/test`。`/deploy` 使用第二份，因此没有列入结果。
+
+- `doc.findAnchorByToken(node)` 用节点的标量令牌查询锚点。别名和同名普通文本都能查询。
+  集合、没有标量令牌或找不到定义时返回 `null`。同一份输入有多个定义时，libfyaml 0.9.6
+  选择令牌之前最近的一处。如果前面没有匹配定义，它可以回退到同名的最后一处。
+  查询成功不能证明源文件里的先后顺序合法。
+- `doc.aliasReferences(definition)` 按文档遍历顺序列出直接引用该定义的别名节点，
+  包括用作映射键的别名。没有锚点或引用时返回空数组。比较依据是锚点身份，
+  同名、内容相同的其他定义以及普通文本都不会混入。遍历时不展开别名，循环引用也会终止。
+  路径形式的 `*retry/attempts` 需要另用 `resolveAlias()` 解析。
+- 两个方法都要求节点来自当前文档。返回的节点借用原文档，结构编辑后或关闭文档后失效。
+  若要保留结果，请提前保存 `path()` 等文本。改名或移除锚点后应重新查询。
+
 ## 在编辑器中定位校验错误
 
 [校验订货数量](examples/check_quantity.xl)读取订单，在数量为零时生成一条 `Diagnostic`。

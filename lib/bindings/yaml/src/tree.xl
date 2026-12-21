@@ -17,6 +17,8 @@ extern "xl_yaml_json_pointer" @header("yaml_tree_abi.h") @no_raise @c_span(1,"co
 extern "fy_document_root" @header("yaml_tree_abi.h") @no_raise func _root(_Tree tree) as _NativeNode?
 extern "xly_document_get_document_state" @header("yaml_tree_abi.h") @no_raise func _treeState(_Tree tree) as point
 extern "xly_document_lookup_anchor" @header("yaml_tree_abi.h") @no_raise func _lookupAnchor(_Tree tree, string name, c_size length) as point
+extern "xly_document_lookup_anchor_by_token" @header("yaml_tree_abi.h") @no_raise func _lookupAnchorByToken(_Tree tree, point token) as point
+extern "xly_document_lookup_anchor_by_node" @header("yaml_tree_abi.h") @no_raise func _lookupAnchorByNode(_Tree tree, _NativeNode node) as point
 extern "xly_anchor_node" @header("yaml_tree_abi.h") @no_raise func _anchorNode(point anchor) as _NativeNode?
 extern "fy_document_has_directives" @header("yaml_tree_abi.h") @no_raise @c_const(0) func _hasDirectives(_Tree tree) as bool
 extern "fy_document_has_explicit_document_start" @header("yaml_tree_abi.h") @no_raise @c_const(0) func _explicitStart(_Tree tree) as bool

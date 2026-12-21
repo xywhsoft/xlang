@@ -380,6 +380,33 @@ export class Document
         return Node._borrow(self, _anchorNode(anchor))
     end
 
+    // Keep the input position of the token when two definitions share a name.
+    func findAnchorByToken(Node source) as Node?
+        if source._document() != self then throw ValueError "Different YAML documents" end
+        point token = _scalarToken(source._sourceNode())
+        if token == null then return null end
+        point anchor = _lookupAnchorByToken(self.tree(), token)
+        if anchor == null then return null end
+        return Node._borrow(self, _anchorNode(anchor))
+    end
+
+    func aliasReferences(Node definition) as array<Node>
+        if definition._document() != self then throw ValueError "Different YAML documents" end
+        auto target = definition._sourceNode()
+        auto doc = self.tree()
+        point anchor = _lookupAnchorByNode(doc, target)
+        array<Node> result = []
+        if anchor == null then return result end
+        // Match anchor identity without following aliases, including cyclic references.
+        self.walkNodes(func(Node item) as bool
+            if item.kind() == ALIAS and _lookupAnchorByToken(doc, _scalarToken(item._sourceNode())) == anchor then
+                result.push(item)
+            end
+            return true
+        end)
+        return result
+    end
+
     func anchors() as array<Node>
         auto treeHandle = self.tree()
         array<Node> result = []

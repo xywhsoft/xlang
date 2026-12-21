@@ -1,0 +1,48 @@
+import yaml
+
+func main(...)
+    auto doc = yaml.parse("hub: &id north\ncopy: *id\n")
+    auto node = doc.requireNode("/hub")
+    auto refs = doc.aliasReferences(node)
+    auto other = yaml.parse("hub: &id east\ncopy: *id\n")
+    int caught = 0
+    try
+        other.findAnchorByToken(refs[0])
+    catch ValueError
+        caught += 1
+    end
+    try
+        other.aliasReferences(node)
+    catch ValueError
+        caught += 1
+    end
+    other.close()
+    doc.setEntry("", "count", "1")
+    try
+        doc.findAnchorByToken(refs[0])
+    catch RuntimeError
+        caught += 1
+    end
+    try
+        doc.aliasReferences(node)
+    catch RuntimeError
+        caught += 1
+    end
+    assert caught == 4
+    auto current = doc.requireNode("/hub")
+    auto copy = doc.requireNode("/copy")
+    assert doc.aliasReferences(current).length == 1
+    doc.close()
+    try
+        doc.aliasReferences(current)
+    catch RuntimeError
+        caught += 1
+    end
+    try
+        doc.findAnchorByToken(copy)
+    catch RuntimeError
+        caught += 1
+    end
+    assert caught == 6
+    println("YAML anchor document guards ok")
+end

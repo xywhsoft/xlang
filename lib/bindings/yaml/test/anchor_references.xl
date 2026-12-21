@@ -1,0 +1,54 @@
+import yaml
+
+func target(yaml.Document doc, string path) as string
+    auto node = doc.findAnchorByToken(doc.requireNode(path))
+    if node == null then throw RuntimeError "Expected YAML anchor" end
+    return node.path()
+end
+
+func verify(c_uint flags)
+    string data = "old: &zone [one]\nfirst: *zone\nliteral: zone\n"
+    data += "new: &zone [one]\nnext: [*zone, *zone]\nother: *missing\n"
+    auto doc = yaml.parse(data, flags)
+    auto first = doc.requireNode("/old")
+    auto second = doc.requireNode("/new")
+    assert first.compare(second)
+    assert target(doc, "/first") == "/old"
+    assert target(doc, "/literal") == "/old"
+    assert target(doc, "/next/1") == "/new"
+    auto oldRefs = doc.aliasReferences(first)
+    auto newRefs = doc.aliasReferences(second)
+    assert oldRefs.length == 1 and oldRefs[0].path() == "/first"
+    assert newRefs.length == 2 and newRefs[0].path() == "/next/0" and newRefs[1].path() == "/next/1"
+    assert doc.findAnchorByToken(doc.requireNode("/other")) == null
+    assert doc.findAnchorByToken(first) == null and doc.findAnchorByToken(doc.requireNode()) == null
+    assert doc.aliasReferences(doc.requireNode("/literal")).length == 0
+    doc.close()
+end
+
+func main(...)
+    verify(yaml.PARSE_DEFAULT_VERSION_1_2)
+    verify(yaml.PARSE_DEFAULT_VERSION_1_2 | yaml.PARSE_DISABLE_ACCELERATORS)
+    auto loop = yaml.parse("self: &cycle [*cycle]\n")
+    auto uses = loop.aliasReferences(loop.requireNode("/self"))
+    assert uses.length == 1 and uses[0].path() == "/self/0"
+    assert target(loop, "/self/0") == "/self"
+    loop.close()
+    auto early = yaml.parse("before: *x\nfirst: &x west\nlast: &x east\n")
+    assert target(early, "/before") == "/last"
+    assert early.aliasReferences(early.requireNode("/last")).length == 1
+    early.close()
+    auto keys = yaml.parse("field: &name sku\ndata:\n  *name : 12\n")
+    auto keyRefs = keys.aliasReferences(keys.requireNode("/field"))
+    assert keyRefs.length == 1 and keyRefs[0].kind() == yaml.ALIAS
+    keys.close()
+    auto single = yaml.parse("name: &x west\ncopy: *x\n")
+    auto name = single.requireNode("/name")
+    assert single.aliasReferences(name).length == 1
+    name.removeAnchor()
+    assert single.aliasReferences(name).length == 0 and single.findAnchorByToken(single.requireNode("/copy")) == null
+    single.setAnchor("/name", "x")
+    assert target(single, "/copy") == "/name" and single.aliasReferences(name).length == 1
+    single.close()
+    println("YAML anchor identity and direct aliases ok")
+end

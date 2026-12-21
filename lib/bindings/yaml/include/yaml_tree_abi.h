@@ -188,6 +188,16 @@ static inline void *xly_document_lookup_anchor(struct fy_document *doc, const ch
     return fy_document_lookup_anchor(doc, text, length);
 }
 
+static inline void *xly_document_lookup_anchor_by_token(struct fy_document *doc, void *token)
+{
+    return fy_document_lookup_anchor_by_token(doc, token);
+}
+
+static inline void *xly_document_lookup_anchor_by_node(struct fy_document *doc, struct fy_node *node)
+{
+    return fy_document_lookup_anchor_by_node(doc, node);
+}
+
 static inline struct fy_node *xly_anchor_node(void *anchor)
 {
     return fy_anchor_node(anchor);
