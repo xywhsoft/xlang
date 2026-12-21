@@ -1,0 +1,81 @@
+import yaml
+
+func pairKey(yaml.TreeBuilder b, string anchor="")
+    b.startSequence(yaml.STYLE_FLOW, anchor)
+    b.scalar("east")
+    b.scalar("2")
+    b.endSequence()
+end
+
+func unique(c_uint flags)
+    auto b = yaml.TreeBuilder(flags)
+    b.startMapping()
+    pairKey(b)
+    assert b.acceptKey()
+    b.startMapping()
+    b.scalar("sku")
+    assert b.acceptKey()
+    b.scalar("A17", anchor="item")
+    b.scalar("sku")
+    assert not b.acceptKey()
+    b.scalar("again")
+    assert b.acceptKey()
+    b.alias("item")
+    b.endMapping()
+    pairKey(b, "skipped")
+    assert not b.acceptKey()
+    b.scalar("backup")
+    assert b.acceptKey()
+    b.startSequence()
+    b.scalar("B21")
+    b.endSequence()
+    b.scalar("plain")
+    b.scalar("no check")
+    b.scalar("plain")
+    assert not b.acceptKey()
+    b.endMapping()
+    auto doc = b.finish()
+    assert doc.count() == 3 and doc.anchors().length == 1
+    auto pair = doc.requireNode().lookup("[east, 2]")
+    if pair == null then throw RuntimeError "Missing accepted sequence key" end
+    auto key = pair.key
+    auto value = pair.value
+    if key == null or value == null then throw RuntimeError "Incomplete pair" end
+    assert key.parent() == null and key.count() == 2
+    auto owner = key.documentParent()
+    if owner == null then throw RuntimeError "Lost key owner" end
+    assert owner.path() == "/" and value.parent() != null
+    assert value.count() == 2
+    auto first = doc.requireNode("/backup/0")
+    assert first.path() == "/backup/0" and first.compareText("B21")
+    auto check = yaml.parse(doc.emit())
+    doc.close()
+    assert check.valid() and check.count() == 3
+    assert check.requireNode().lookup("[east, 2]") != null
+    assert check.requireNode("/plain").compareText("no check")
+    check.close()
+end
+
+func duplicates(c_uint flags)
+    auto b = yaml.TreeBuilder(flags | yaml.PARSE_ALLOW_DUPLICATE_KEYS)
+    b.startMapping()
+    for text in ["first", "second", "last"]
+        b.scalar("sku")
+        assert b.acceptKey()
+        b.scalar(text)
+    end
+    b.endMapping()
+    auto doc = b.finish()
+    assert doc.count() == 3 and doc.requireNode("/sku").compareText("first")
+    assert doc.removeEntryAt("", 0)
+    assert doc.requireNode("/sku").compareText("second")
+    doc.close()
+end
+
+func main(...)
+    unique(0)
+    unique(yaml.PARSE_DISABLE_ACCELERATORS)
+    duplicates(0)
+    duplicates(yaml.PARSE_DISABLE_ACCELERATORS)
+    println("YAML accepted event pairs ok")
+end

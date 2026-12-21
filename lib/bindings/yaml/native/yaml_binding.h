@@ -19,6 +19,9 @@ struct fy_diag *yaml_log_sink(void *opaque);
 void *yaml_log_owner(struct fy_diag *diag);
 
 struct fy_node;
+struct fy_node_pair;
+void xl_yaml_discard_pair(struct fy_node_pair *pair);
+int xl_yaml_complete_pair(struct fy_node_pair *pair, struct fy_node *value);
 struct fy_document;
 /* On success the bank owns source. The receiver always consumes the tree. */
 void *xl_yaml_source_bank(char *source);

@@ -1,0 +1,36 @@
+import yaml
+
+// One scanner can send a receipt twice. Keep the first quantity and
+// build the location details only for a new barcode.
+func main(...)
+    auto codes = ["A17", "B21", "A17"]
+    auto quantities = ["12", "7", "12"]
+    auto bins = ["A01", "B02", "A01"]
+    auto build = yaml.TreeBuilder()
+    build.startMapping()
+    int skipped = 0
+    for i in range(codes.length)
+        build.scalar(codes[i])
+        if build.acceptKey() then
+            build.startMapping()
+            build.scalar("units")
+            build.scalar(quantities[i])
+            build.scalar("bin")
+            build.scalar(bins[i])
+            build.endMapping()
+        else
+            skipped += 1
+        end
+    end
+    build.endMapping()
+    auto manifest = build.finish()
+    auto check = yaml.parse(manifest.emit())
+    manifest.close()
+    assert check.count() == 2 and skipped == 1
+    assert check.requireNode("/B21/bin").compareText("B02")
+    string a = check.scalar("/A17/units") ?? ""
+    string b = check.scalar("/B21/units") ?? ""
+    check.close()
+    assert a == "12" and b == "7"
+    println("Accepted A17 " + a + " and B21 " + b + ", skipped " + string(skipped))
+end

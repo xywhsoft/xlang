@@ -1,0 +1,66 @@
+import yaml
+
+func reject(yaml.TreeBuilder b)
+    try
+        b.acceptKey()
+    catch ValueError
+        return
+    end
+    throw RuntimeError "Only a completed key can be accepted"
+end
+
+func main(...)
+    auto build = yaml.TreeBuilder()
+    reject(build)
+    build.startMapping()
+    reject(build)
+    build.startSequence()
+    build.scalar("route")
+    reject(build)
+    build.endSequence()
+    assert build.acceptKey()
+    reject(build)
+    build.scalar("west")
+    reject(build)
+    build.endMapping()
+    reject(build)
+    auto doc = build.finish()
+    assert doc.count() == 1
+    doc.close()
+    int errors = 0
+    try
+        build.acceptKey()
+    catch RuntimeError
+        errors += 1
+    end
+    auto odd = yaml.TreeBuilder()
+    odd.startMapping()
+    odd.scalar("no value")
+    assert odd.acceptKey()
+    try
+        odd.endMapping()
+    catch ValueError
+        errors += 1
+    end
+    odd.close()
+    for i in range(32)
+        auto b = yaml.TreeBuilder()
+        b.startMapping()
+        b.scalar("order", anchor="outer")
+        assert b.acceptKey()
+        b.startMapping()
+        b.scalar("quantity", anchor="inner")
+        assert b.acceptKey()
+        if i % 2 == 0 then
+            try
+                b.finish()
+            catch RuntimeError
+                errors += 1
+            end
+        end
+        b.close()
+        b.close()
+    end
+    assert errors == 18
+    println("YAML pending key ownership and errors ok")
+end

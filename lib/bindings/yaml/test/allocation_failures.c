@@ -805,6 +805,31 @@ static void check_custom_events(void)
         assert(call_count == fail_allocation);
         fail_allocation = 0;
     }
+    // A pending pair owns the key even when the value frame allocation
+    // fails. Retry the value or destroy the incomplete builder immediately.
+    for (int i = 0; i < 32; ++i) {
+        void *pending = xl_yaml_build_open((i & 2) ? FYPCF_DISABLE_ACCELERATORS : 0);
+        assert(pending && !xl_yaml_build_begin(pending, 1, FYNS_ANY, "", ""));
+        assert(xl_yaml_build_accept_key(pending) == -2);
+        assert(!xl_yaml_build_scalar(pending, FYSS_PLAIN, "sku", 3, "entry", ""));
+        assert(xl_yaml_build_accept_key(pending) == 1);
+        assert(xl_yaml_build_accept_key(pending) == -2);
+        fail_allocation = call_count + 1;
+        assert(xl_yaml_build_begin(pending, 0, FYNS_FLOW, "", "") < 0);
+        assert(call_count == fail_allocation);
+        fail_allocation = 0;
+        if (i & 1) {
+            assert(!xl_yaml_build_begin(pending, 0, FYNS_FLOW, "", ""));
+            assert(!xl_yaml_build_end(pending, 0));
+            assert(!xl_yaml_build_scalar(pending, FYSS_PLAIN, "sku", 3, "", ""));
+            assert(!xl_yaml_build_accept_key(pending));
+            assert(!xl_yaml_build_end(pending, 1));
+            void *doc = xl_yaml_build_take(pending);
+            assert(doc && xl_yaml_valid(doc));
+            xl_yaml_close(doc);
+        }
+        xl_yaml_build_close(pending);
+    }
     void *draft = xl_yaml_build_open(0);
     assert(draft && !xl_yaml_build_begin(draft, 1, FYNS_ANY, "", ""));
     assert(!xl_yaml_build_scalar(draft, FYSS_PLAIN, "key", 3, "", ""));

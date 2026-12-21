@@ -35,6 +35,38 @@ struct fy_document *xl_yaml_parse_prefix(struct fy_parser *parser, int block, si
     return doc;
 }
 
+/* A hash index cannot represent a particular occurrence of a repeated
+ * key. Use the SDK's list lookup for edits that depend on pair identity. */
+static void use_pair_order(struct fy_node *mapping)
+{
+    if (mapping->xl && (fy_document_get_cfg(fy_node_document(mapping))->flags & FYPCF_ALLOW_DUPLICATE_KEYS)) {
+        fy_accel_cleanup(mapping->xl);
+        free(mapping->xl);
+        mapping->xl = NULL;
+    }
+}
+
+/* 0.9.6 attaches the accepted key to a detached pair. If no value
+ * arrives, freeing just the key would fail the attached-node check. */
+void xl_yaml_discard_pair(struct fy_node_pair *pair)
+{
+    if (pair) fy_node_pair_detach_and_free(pair);
+}
+
+int xl_yaml_complete_pair(struct fy_node_pair *pair, struct fy_node *value)
+{
+    struct fy_node *mapping = pair->parent;
+    use_pair_order(mapping);
+    if (fy_node_pair_update_with_value(pair, value)) return -1;
+    /* The event API sets attached, but not parent or key_root. Restore
+     * the same navigation and emission invariants as mapping_append. */
+    pair->key->parent = mapping;
+    pair->key->key_root = true;
+    value->parent = mapping;
+    fy_node_mark_synthetic(mapping);
+    return 0;
+}
+
 /* The public remove primitive detaches the pair without freeing it or
  * marking the mapping synthetic. Pair destruction and the synthetic bit
  * are internal APIs, so keep both beside the other pinned-tree adapter. */
@@ -44,14 +76,7 @@ XL_YAML_API int xl_yaml_mapping_remove_at(struct fy_node *mapping, int index)
     struct fy_node_pair *pair = fy_node_mapping_get_by_index(mapping, index);
     if (!pair) return 0;
 
-    /* A hash entry cannot distinguish two identical keys. The SDK tests
-     * membership through the accelerator when present. A duplicate-aware
-     * mapping needs list identity instead, including on subsequent lookups. */
-    if (mapping->xl && (fy_document_get_cfg(fy_node_document(mapping))->flags & FYPCF_ALLOW_DUPLICATE_KEYS)) {
-        fy_accel_cleanup(mapping->xl);
-        free(mapping->xl);
-        mapping->xl = NULL;
-    }
+    use_pair_order(mapping);
     if (fy_node_mapping_remove(mapping, pair)) return -1;
     fy_node_mark_synthetic(mapping);
     int rc = fy_node_pair_free(pair);

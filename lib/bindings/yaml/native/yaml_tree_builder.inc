@@ -4,6 +4,7 @@
 typedef struct BuildFrame {
     struct BuildFrame *previous;
     struct fy_node *collection, *key;
+    struct fy_node_pair *accepted;
     bool mapping;
 } BuildFrame;
 
@@ -20,6 +21,7 @@ XL_YAML_API void xl_yaml_build_close(void *handle)
     while (b->top) {
         BuildFrame *f = b->top;
         b->top = f->previous;
+        xl_yaml_discard_pair(f->accepted);
         fy_node_free(f->key);
         fy_node_free(f->collection);
         free(f);
@@ -92,6 +94,25 @@ XL_YAML_API void *xl_yaml_build_open(unsigned flags)
     return xl_yaml_build_configured(flags, 0, 0, NULL, NULL, 0);
 }
 
+/* Optional admission step between a completed event key and its value.
+ * Keep the original alternating-key API and its error timing unchanged. */
+XL_YAML_API int xl_yaml_build_accept_key(void *handle)
+{
+    TreeBuild *b = handle;
+    BuildFrame *f = b ? b->top : NULL;
+    if (!f || !f->mapping || !f->key) return -2;
+    if (!(fy_document_get_cfg(b->tree)->flags & FYPCF_ALLOW_DUPLICATE_KEYS) &&
+        fy_node_mapping_lookup_pair(f->collection, f->key)) {
+        fy_node_free(f->key);
+        f->key = NULL;
+        return 0;
+    }
+    f->accepted = fy_node_pair_create_with_key(b->tree, f->collection, f->key);
+    if (!f->accepted) return -1;
+    f->key = NULL;
+    return 1;
+}
+
 static int build_attach(TreeBuild *b, struct fy_node *node)
 {
     if (!node) return -1;
@@ -101,6 +122,9 @@ static int build_attach(TreeBuild *b, struct fy_node *node)
         rc = fy_document_root(b->tree) ? -2 : fy_document_set_root(b->tree, node);
     } else if (!f->mapping) {
         rc = fy_node_sequence_add_item(f->collection, node);
+    } else if (f->accepted) {
+        rc = xl_yaml_complete_pair(f->accepted, node);
+        if (!rc) f->accepted = NULL;
     } else if (!f->key) {
         f->key = node;
         return 0;
@@ -149,7 +173,7 @@ XL_YAML_API int xl_yaml_build_end(void *handle, int mapping)
     TreeBuild *b = handle;
     if (!b || !b->tree) return -1;
     BuildFrame *f = b->top;
-    if (!f || f->mapping != (mapping != 0) || f->key) return -2;
+    if (!f || f->mapping != (mapping != 0) || f->key || f->accepted) return -2;
     struct fy_parser *p = b->source->parser;
     struct fy_event *end = fy_parse_event_create(p, mapping ? FYET_MAPPING_END : FYET_SEQUENCE_END);
     if (!end) return -1;

@@ -2,6 +2,21 @@
 
 `yaml` 使用 [libfyaml 0.9.6](https://github.com/pantoniou/libfyaml/releases/tag/v0.9.6) 的 YAML 1.2 文档解析器和输出器。`tools/stage_yaml_extlib.py` 固定源码归档的 SHA-256，并保留上游 MIT 许可。
 
+## 扫码去重后再构造值
+
+[收货扫码](examples/first_scan.xl)按第一次扫描登记数量和库位。扫描器重复发送 A17 时，
+构建器放弃第二个键，调用方跳过整段明细，继续写下一个货号。
+
+- 在 `TreeBuilder.startMapping()` 之后写入完整的键，再调用 `acceptKey()`。可以用
+  `scalar` 写文本键，也可以在 `endSequence()` 或 `endMapping()` 之后检查复合键。
+- 默认遇到重复键返回 `false`，该键已释放，接下来写入新的键或结束映射。
+  返回 `true` 表示保留了键，需要继续写一个值。传入 `PARSE_ALLOW_DUPLICATE_KEYS`
+  时允许重复键，每个已接受的键都要提供值。原有的键、值交替写入方式仍然可用。
+- 没有完整的待检查键时抛出 `ValueError`，可继续使用构建器。接受后缺少值就结束映射会
+  抛出 `ValueError` 并关闭构建器。生成原生键值对失败时抛出 `RuntimeError` 并释放待写入的树。
+- 键值对由构建器保管，值写完才属于映射。绑定按锁定的 libfyaml 0.9.6 补齐键和值的
+  父节点关系，关闭未完成的构建器时一并释放已经接受的键。
+
 ## 检测配置文件内容变化
 
 [按内容更新线路](examples/config_changes.xl)依次接收三份配置，其中前两份相同。比较

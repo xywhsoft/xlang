@@ -816,6 +816,7 @@ const int _sequenceItem = 3
 extern "xl_yaml_build_configured" @header("yaml_stream_abi.h") @no_raise @c_array_group(3,3,2,"int",5) @c_array_input(3,0,"const char* const*","c_string") @c_array_input(3,1,"const char* const*","c_string") func _buildConfigured(c_uint flags, c_int major, c_int minor, array<string> handles, array<string> prefixes, int count=-1) as point
 extern "xl_yaml_build_open" @header("yaml_stream_abi.h") @no_raise func _buildOpen(c_uint flags) as point
 extern "xl_yaml_build_close" @header("yaml_stream_abi.h") @no_raise func _buildClose(point handle)
+extern "xl_yaml_build_accept_key" @header("yaml_stream_abi.h") @no_raise func _buildAcceptKey(point handle) as c_int
 extern "xl_yaml_build_begin" @header("yaml_stream_abi.h") @no_raise func _buildBegin(point handle, c_int mapping, c_int style, string anchor, string tag) as c_int
 extern "xl_yaml_build_end" @header("yaml_stream_abi.h") @no_raise func _buildEnd(point handle, c_int mapping) as c_int
 extern "xl_yaml_build_scalar" @header("yaml_stream_abi.h") @no_raise func _buildScalar(point handle, c_int style, string data, c_size length, string anchor, string tag) as c_int
@@ -884,6 +885,14 @@ export class TreeBuilder
         self.close()
         if code == -2 then throw ValueError "Unexpected YAML collection end or extra root" end
         throw RuntimeError "Cannot add YAML event. Check tags, anchors and duplicate keys."
+    end
+
+    // A duplicate consumes just the pending key. No value is expected for it.
+    func acceptKey() as bool
+        c_int rc = _buildAcceptKey(self.checked())
+        if rc == -2 then throw ValueError "Expected a complete unaccepted mapping key" end
+        if rc < 0 then self.status(rc) end
+        return rc == 1
     end
 
     func startMapping(int style=STYLE_BLOCK, string anchor="", string tag="")
