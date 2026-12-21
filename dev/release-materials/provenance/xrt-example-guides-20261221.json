@@ -1,0 +1,249 @@
+{
+  "status": "candidate",
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "tools/stage_xrt_distribution.py": "8b7cde03ecc680fcf240d0e0ae859bfe7a756340c0945b9bd7eaca92578f6c36",
+    "tools/test_xrt_example_guide.py": "bd24b689ad51699a9e9aa4f67b48911d09758022fe9be607b108743c2d721eb3",
+    "tools/xrt_example_guide.py": "1bd1933dfb105b0e55672b3d147aae9d0d58a7585140afcaf00b5133f9814537"
+  },
+  "unchangedInputs": {
+    "dev/extlibs/portable.lock.json": "fe766bb6b2ed4c83270be2ff2f6d6eb297464c5075d590a59383ef4ac76030e1",
+    "dev/extlibs/xrt-integration/upstream.json": "c3573ecc2dc2a3f84e40467b6d223c6ed950c0929fdf3ed07de39530b6cfa0e7",
+    "dev/release-materials/provenance/xrt-http-apps-20261221.json": "16c8640c8c20130fe8b3b5ccb327335f57d0e69a92333af587ca837c5b48b515",
+    "dev/release-materials/provenance/xrt-https-runtime-20261221.json": "b3e3f3a2c867d423b427615f5e951cccec0bd2ca84a261916c30b71f1dea227d",
+    "dev/release-materials/provenance/xrt-release-examples-20261221.json": "5a587ef6427efe7ecfff4ccec1aa937603dc22d0d2a78f720d4b1a50320524a0",
+    "dev/release-materials/provenance/xrt-sdk-examples-20261221.json": "48d0e835e0f2ddca9bd60c865861fd738f84bb14154c02f4d77facf4a85e4e0d",
+    "tools/check_learning_examples.py": "9d03960703059fc374bf0f872246de5a50a4f036db8cbb5d097344af322376c3",
+    "tools/check_xrt_examples.py": "ac4a27c5fc256b13b4e189ab7809e3981663a4979604ea5090ae4ccd6da64b2e",
+    "tools/check_xrt_http_apps.py": "972915bcdf91076847a973df3952c29de4e548113e69f998d59acc7d4aa41503",
+    "tools/check_xrt_package_inputs.py": "287d8ecb6be7be7605f39c4a35c1b090adac141b11b674bc66349b2c9779b5f2",
+    "tools/check_xrt_sample_runs.py": "b7b33652b8f446bbea5f27c33d424ea069916d69693b53342d90dab0748f35ee",
+    "tools/eco_packages.py": "f59abc9c636a487d2682b6fe72c9e65253040e5a8a868bad6159b6a02f7e7d44",
+    "tools/runtime_layout.py": "1a2a6bb2de3e447d67d908c79e479ac52c535e1a34a26276b206c41da8f112b9",
+    "tools/stage_xrt_examples.py": "abacaa61e1720cb1120e178991001876a894b91ad547eb308aa4e01a213bbb8f",
+    "tools/stage_xrt_source_package.py": "ba2257d90d7b7923723abdc2b1c2bd40127a277e371eff36593dcd9b42db4ec2",
+    "tools/test_stage_xrt_distribution.py": "bb9f8cf300fb4b72e5de9fdfb42a710d62485c4f55200e17eb2db7b27621a5a0"
+  },
+  "packages": {
+    "xacme": {
+      "examples": 8,
+      "executed": "registry",
+      "installedSha256": "9adef76291ca8cef39ae8839ca3ed7c8891efd7dd87ecca324c30cf84d37e5c5"
+    },
+    "xcron": {
+      "examples": 11,
+      "executed": "wake_scheduler",
+      "installedSha256": "0e283177a38a74870a94616c1c3a3c81490ec73518f5ce65e42159cd540000ec"
+    },
+    "xhttp": {
+      "examples": 86,
+      "executed": "apply_byte_range",
+      "installedSha256": "b1bdbae026f548bfde6922368cd899259b860d62b25a3aba3d7bedfdd70117fa"
+    },
+    "xhttp-client": {
+      "examples": 13,
+      "executed": "get_over_loopback",
+      "installedSha256": "3e11cbee0563444cb7e8ae1d222d6534bab28cdf0a6a86218b4a520558b1e1c1"
+    },
+    "xhttp-policy": {
+      "examples": 19,
+      "executed": "find_uncached_bytes",
+      "installedSha256": "3cc069fab1d09a431095c748331de1594fbf31b0030006a295e42b32276ad5f7"
+    },
+    "xhttp-server": {
+      "examples": 34,
+      "executed": "route_pattern",
+      "installedSha256": "4465966e925026f03b6282a9d655a10554a12cb4cd17572caea5341a4d94e30e"
+    },
+    "ximap": {
+      "examples": 17,
+      "executed": "capabilities",
+      "installedSha256": "b600face15ab979f56e47ddd58e22f2e71d12574c0dd13a2ef40222a49c61395"
+    },
+    "xjwt": {
+      "examples": 6,
+      "executed": "require_issuer_and_audience",
+      "installedSha256": "5fe9234aa65febf904ee4bd61da676493a1e7f1d64c550e72996cfcd3e888aea"
+    },
+    "xllm": {
+      "examples": 46,
+      "executed": "client_defaults",
+      "installedSha256": "be011a1624f3885c097161c5f8ca6242ce2e745dbe053ef8bb22425f500e4908"
+    },
+    "xllm-session": {
+      "examples": 57,
+      "executed": "borrow_messages",
+      "installedSha256": "4b9f7e0e09591cae6214fd994cf06bf091f20a461884ef84b2bb79bca6e12a47"
+    },
+    "xmail": {
+      "examples": 22,
+      "executed": "build_message",
+      "installedSha256": "d9a9b37941d39b1624a3f04aaede369c62ec953151fb4a465046de6c95f96797"
+    },
+    "xmqtt": {
+      "examples": 22,
+      "executed": "measure_a_split_header",
+      "installedSha256": "8a87d7d7d34ac63ecb47c320b5320ebbbb3f38c37069b16c9f73af19db68213a"
+    },
+    "xoauth2": {
+      "examples": 8,
+      "executed": "select_provider",
+      "installedSha256": "7e9cec7d97cd173e1d00cc51ed4491a7a99fb4a652e932df6a4335efc37ae603"
+    },
+    "xpop3": {
+      "examples": 8,
+      "executed": "mailbox_size",
+      "installedSha256": "6e71bf79d12342d6432b5337b4c807b12cfde90eb82667eb3d8577e87d489603"
+    },
+    "xredis": {
+      "examples": 41,
+      "executed": "client_ping",
+      "installedSha256": "c57168ac75dc1af47d319b6f1744b7282bb6a5190546ca5d371c8de7a46391ac"
+    },
+    "xrpc": {
+      "examples": 18,
+      "executed": "decode_requests",
+      "installedSha256": "b1f0d39b4ed75dd1d5d781936feaf8aa52e9b532622d1856e72a36d8fa590ede"
+    },
+    "xrudp": {
+      "examples": 37,
+      "executed": "ack_ranges",
+      "installedSha256": "350bd9e6da3d88ab9b07bf83b024937a560dc1d2bd9d552d5be4f6db8412da7a"
+    },
+    "xsmtp": {
+      "examples": 8,
+      "executed": "reply_line",
+      "installedSha256": "efc21c63aafdba4fb0a25d381252beff683b9ecb5536e49092a684fc2ccd5dfa"
+    },
+    "xssh": {
+      "examples": 146,
+      "executed": "packet_dimensions",
+      "installedSha256": "aece56dfc501cba5a919b1fa3e9ed052e1e8a3e9ec2e4ff584566e5859e2dc15"
+    },
+    "xtp": {
+      "examples": 26,
+      "executed": "array",
+      "installedSha256": "b9c1e7021cbdf41212f7cc23315836475adb5be5f7d9054094734323c53868b7"
+    },
+    "xwork": {
+      "examples": 65,
+      "executed": "batch_resource",
+      "installedSha256": "ae8e34b66bfbdc2106a857a3b8fc5649d3829de3274f743f79de8a982e67f49f"
+    },
+    "xws": {
+      "examples": 6,
+      "executed": "configure_connection",
+      "installedSha256": "221e8e688f8c76f5da7f1ed96ba416b2d17e5690a1cf5052440c38987098f8e0"
+    },
+    "xws-client": {
+      "examples": 7,
+      "executed": "connect_over_loopback",
+      "installedSha256": "c5ce192e3380d7dfabaeba37494be023adbb5d322859501cadaa8d6a347873fb"
+    },
+    "xws-group": {
+      "examples": 4,
+      "executed": "group_lifecycle",
+      "installedSha256": "da7df451ec82473804f6d8281caa236708fa904f63355b7f9a27d4f8ddad190d"
+    },
+    "xws-server": {
+      "examples": 7,
+      "executed": "configure_server",
+      "installedSha256": "172e54942c209ab053eb0bfef1015c4944bc3d574ea68cfa150d0c41f9e2099e"
+    }
+  },
+  "sourceKit": {
+    "root": "guide161/kit1/runtime",
+    "sha256": "7f073656c1eaca47d0cbf855655c0ff55796fb50c5843860afcbe6374a9bc99b",
+    "packages": 25,
+    "packageExampleFiles": 722,
+    "lessons": 46,
+    "httpApps": 6,
+    "migrated": 7,
+    "verifiedGuideLinks": 1046
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "23ae2651f493a3400daa62adb66ffdedf28955cb713f2ef68ae147faf56ba0d4",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "unitTests": 10,
+    "packageChecks": 722,
+    "packageJit": 25,
+    "packageStandalone": 25,
+    "guidePages": 25,
+    "guideJitReplays": 25,
+    "practiceChecks": 59,
+    "practiceJit": 59,
+    "practiceStandalone": 59,
+    "trialRoot": "guide161/trial/win_x64"
+  },
+  "scope": "Isolated practice SDK with the standalone HTTPS fix. One checked example per package ran as JIT and AOT. The 25 first programs also ran via the relative paths shown in the guides. The 722 source files include eight support files. Link checks cover the kit examples tree only. Dependency READMEs still refer to development materials. The Redis live script uses a local RESP peer. Linux validation is separate.",
+  "evidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61",
+  "evidenceSha256": {
+    "again159/check2.log": "1aa424474005461f67a28f823d027a501cd151a2e847bf84223dcaf9a79078cb",
+    "again159/checked/report.json": "523ccd4a19883fa556c580c7d70c1f55044ad3319f536c052bc1ea3a5c9adcf5",
+    "again159/samples/report.json": "af03d4e39c14550dcdcc5ee61803b57fc020afc1cf7d8904370e0e9dacf4962c",
+    "again159/samples/xacme/inputs.json": "27a6ca0c33e1d2e2d7cb54bf68af855c376a8fffdf99cd370c96a83cff853b5f",
+    "again159/samples/xcron/inputs.json": "e1ba3e639e76416922fafc016c7ac760547748b243fb6eefba0d8a412af928c4",
+    "again159/samples/xhttp/inputs.json": "f5c9b1566481c18ac513022261c2d291bf5c440e3d8c8823f7e29be95c7e6fc4",
+    "again159/samples/xhttp-client/inputs.json": "81dcdda5e450161166580bd619967a264aab7a048a67f329ca00094d684aa069",
+    "again159/samples/xhttp-policy/inputs.json": "fe6a3ded6583a11d4464f3b6e360eb5d0ff9bba4a0cf3b28787a3c4c741417d2",
+    "again159/samples/xhttp-server/inputs.json": "451da3ed99b9eae63798f08fa0a148e76f803368d187c5012fa26d0a9fe0ce25",
+    "again159/samples/ximap/inputs.json": "3ea0ae3c7621e4ab763a07d7e57e953e1dbbe4560ac555f79465065ccece8252",
+    "again159/samples/xjwt/inputs.json": "445b8d69c39e61d8d63f64304ab9a3bc3dc39f923ff5088739f2b6eabad7af7c",
+    "again159/samples/xllm/inputs.json": "376fc84c4399bba5c78afd922b3a8acd23b298bf063b74e737b2df54b5712c84",
+    "again159/samples/xllm-session/inputs.json": "0a1b0f119553e4ddbb8b9c9df513e86600c0999f9f5ca854694c9d511f33b1f7",
+    "again159/samples/xmail/inputs.json": "3e3f0643b38b7a815743a74326799cae2009f3167ddfcb3871b82cd2b05d153b",
+    "again159/samples/xmqtt/inputs.json": "830bdc9054fe4c3bb43c271f0de1cfd09deba41ed94a6bc0ea477a079293b7af",
+    "again159/samples/xoauth2/inputs.json": "126d942cd6950242c9cfe6b3cfbd8cc17b7e760c751df0b2b38f2d0e1f90c3e2",
+    "again159/samples/xpop3/inputs.json": "33b0d806dd03a7922ae8a0b45711305750cf779b5ce9b9ae0d87ff4c8afdd123",
+    "again159/samples/xredis/inputs.json": "5337536a2b9930c38deed7b0e04a08e959a42ecfe5e8205eea781cae61ee5164",
+    "again159/samples/xrpc/inputs.json": "099cd73d830bb7097b1ddc70bc2809edc2aff91413ef27e1bf6520ba01b6eb3e",
+    "again159/samples/xrudp/inputs.json": "0a0d5babbfae42ed44a04045113b2b4338c4c3dff377cf7874624d87cd810172",
+    "again159/samples/xsmtp/inputs.json": "5fff9d2ed7870f1afe1aa567c096827106ae44d6d8f3a103fa8ef7d5361ce231",
+    "again159/samples/xssh/inputs.json": "df3bb9f2fb73cae26715cb5251de29c2f93a6e42bda5847b552b143027541b88",
+    "again159/samples/xtp/inputs.json": "d7a2cc88f29f78f325a3752eb29a0b4fd5f427578e5e3f25cc78d120850995f1",
+    "again159/samples/xwork/inputs.json": "26471f4b3df0fd34d39430f4362e49114298c7f6f2d56f588d7f29d2de04ca5b",
+    "again159/samples/xws/inputs.json": "e2900e3f13e666299261d71c3232fb5b577546cf0b6684613bd3ef8a71efebb3",
+    "again159/samples/xws-client/inputs.json": "9cd099a69a61aa43ba2e6133f8f0abb448f63c60d9573ded0468181669971e2b",
+    "again159/samples/xws-group/inputs.json": "834ff7f79c44f49228bdff15cb2d7751f4a03a2e600974a22c8e4dc35dd26eca",
+    "again159/samples/xws-server/inputs.json": "44a83b3c11b098913475eb3161a40ac265ad602a9aebae10b9d24b7241ac910a",
+    "again159/samples.log": "3f503cc5177d9c9a9e2190125e70bc64de953211347e9e2ec83bf8b112d8bcc3",
+    "guide161/apps/report.json": "dce22e95004eae42deb425a038a587ac307e5c1e263d75da1d07eceab042e08c",
+    "guide161/apps/stdlib_http_client/inputs.json": "bc086660697aedc57b461e797beb56df8187ba32ef08bb64d6430d8fe396592b",
+    "guide161/apps/stdlib_http_server/inputs.json": "6dcfb27c528b18a2a7cd5f6f593e95d5c441d97c48cbd219472401515cf08f15",
+    "guide161/apps/stdlib_http_server_app/inputs.json": "a77783db142fbfd5f64083ae66870ee1102fdb327fc1623403bc2c8897511488",
+    "guide161/apps/stdlib_query/inputs.json": "7fc0d2d5e3c193952bda9a49747f0969fe65edfb883899228ac50fdcf281c0d3",
+    "guide161/apps/stdlib_url/inputs.json": "6082c7e7f444d7503cb8f3e2c7afd7d0fa095be0c58d69f77a53ac4400dcae82",
+    "guide161/apps/url_batch_builder/inputs.json": "7839d695d1e2ab5b626a9b88b28d3c058595e2592806ffddde1d851ad580951e",
+    "guide161/apps.log": "0a5cfcf01b75bd56bae53d79a90eda0c5d0df29b70c254ef54ff791a0757a1f3",
+    "guide161/first.json": "0104c480e6631a56da9147a81638dc35f49bf36e6a1dd09565a5e2a4290050b8",
+    "guide161/kit1/report.json": "56ad51db03702362b93511b9107c7c99d5712712549dfd8f750ce1d8664bb438",
+    "guide161/kit1.log": "1f58c527dfeaf7aed8e8561e643c19f7d5be5b2ca347a6d07674ff0d6864bcb3",
+    "guide161/kit2/report.json": "56ad51db03702362b93511b9107c7c99d5712712549dfd8f750ce1d8664bb438",
+    "guide161/kit2.log": "1f58c527dfeaf7aed8e8561e643c19f7d5be5b2ca347a6d07674ff0d6864bcb3",
+    "guide161/legacy/crontab-inputs.json": "c02b68515562d1fdb0bf12ba80ff48f8cbf0fad173fda21b78743073c8dcc95c",
+    "guide161/legacy/mqtt-inputs.json": "bf013124e33db366e2b8e8fa98353c568796ca3993a145021a62b06839d6b0d5",
+    "guide161/legacy/mqtt_tcp-inputs.json": "73a5c726024a41b50a45e6defe2a894b25aac019eaea23f6c272e7fc8d94f5e3",
+    "guide161/legacy/redis-inputs.json": "f9e90bc33f1ef1d24b1a4eefa06cfe124eb709e1bdf1fc88695012267520c43b",
+    "guide161/legacy/redis_live-inputs.json": "b5fa6a771b3a31f56f599430439fe83f65e4bcf68a9b544b00c6ed5399b18757",
+    "guide161/legacy/results.json": "d8e0aa504859a3728dfbac46430aaa2bcbe36e2aca6e9bdee642ae7dd800decd",
+    "guide161/legacy/xmail-inputs.json": "d10bab0d0dad8bfb9134db854f3b8e4fab29892f5c307fc5d7705b4ea3eba0c9",
+    "guide161/legacy/xssh-inputs.json": "239657f61fe9927338d3010dcadc68e709cae410ecd7e41100b659ed68d85347",
+    "guide161/legacy.log": "67fad7d91528777e0c375a1814cf8f6e188c6e6f2217531e76886b6a5c99b9dd",
+    "guide161/lessons.json": "08619fab4e0abf58c24ec661dee3b86c3e8cfba786a3f9e1ae2945068b110946",
+    "guide161/repeat.py": "b2920382f18dd4704a99d1da5ced1899003b38365180f3c46714c795d9ef1e90",
+    "guide161/test.log": "c1256ec65fd06b83da9ac755b77f10c2e60519e84541ab3047130a7116639627",
+    "guide161/trial.log": "521eb3df6a63fabdd62f3a9afa8dadb263fd1843044c4c967309f907862814aa",
+    "guide161/trial.py": "f72b71cc846dade7cde124aff26d8405024793d1b220a031e5253f8f1e8c9c78"
+  }
+}

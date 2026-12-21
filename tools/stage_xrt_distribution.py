@@ -12,6 +12,7 @@ from check_xrt_package_inputs import BINDINGS, ROOT, audit, member
 from eco_packages import DEFAULT, XRT_BINDINGS, binding_bytes, digest
 from stage_xrt_examples import stage as migrate
 from stage_xrt_source_package import stage
+from xrt_example_guide import write_guides
 
 
 def save(path, data):
@@ -75,7 +76,7 @@ def lessons(destination, specs):
     # The full learning tree also links to other tracks and SDKs. Generate
     # local navigation so this subset needs none of those files to run.
     lines = ["# XRT 扩展练习", "", "在配套 SDK 根目录用以下命令运行第一课。", "",
-             "```sh", "xl run examples/learn/" + selected[0]["path"], "```", ""]
+             "```sh", "./xl run examples/learn/" + selected[0]["path"], "```", ""]
     for chapter, entries in sorted(index.items()):
         lines.append(f"- [{chapter.name}]({chapter.as_posix()}/README.md)")
         chapter_lines = [f"# {chapter.name}", "", "[全部 XRT 练习](../../README.md)", "", *entries]
@@ -87,17 +88,18 @@ def lessons(destination, specs):
 
 
 def write_guide(examples, products, converted):
+    write_guides(examples, products)
     lines = [
         "# XRT 扩展范例", "",
         "请在配套 xlang SDK 的根目录运行。下面的命令只解析本地地址文本。", "",
-        "```sh", "xl run examples/http_apps/stdlib_url.xl", "```", "",
+        "```sh", "./xl run examples/http_apps/stdlib_url.xl", "```", "",
         "从 [分步练习](learn/README.md) 开始，再试试 [HTTP 应用](http_apps/README.md)。",
-        "各包目录还提供独立范例，运行前请查看对应的服务、文件和平台要求。", "",
+        "在下表选择一个包，按指南运行第一个范例并核对输出。起步范例只使用本地数据或回环地址。", "",
         "## 扩展包", "",
-        "| 包说明 | 范例目录下的 .xl 文件 |", "| --- | ---: |",
+        "| 使用指南 | 范例目录下的 .xl 文件（含配套源码） |", "| --- | ---: |",
     ]
     for name, product in products.items():
-        lines.append(f"| [{name}](../extlibs/{name}/README.md) | "
+        lines.append(f"| [{name}](packages/{name}.md) | "
                      f"[{product['examples']}](../extlibs/{name}/examples/) |")
     if converted:
         lines.extend(["", "## 旧版范例迁移", "",

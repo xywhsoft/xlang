@@ -4390,3 +4390,11 @@ python tools/stage_xrt_distribution.py --xrt D:/git/xrt --out build/xrt-kit --le
 迁移旧版客户端时复现独立程序报错 `HTTPS transport could not start`。客户端清单声明了 TLS 拨号和证书验证，遗漏记录层、密钥派生和交换所需的 7 个现有 XRT 模块。原来的回环验收在同一程序内创建 TLS 服务端，引入了这些依赖。现在 `xhttp-client` 自己声明全部依赖，同步更新便携包锁。
 
 新增 [client_only_https.xl](../lib/bindings/xhttp-client/test/client_only_https.xl) 只导入客户端。独立构建记录仅有 XHTTP、XHTTP-Policy 和 XHTTP-Client 三个扩展包。旧清单在 Windows 上等待接入超时。修复后 Windows 和 Linux x64 QEMU 均通过检查和 JIT，独立运行分别通过 12 次和 1 次。测试观察回环端收到首个 TLS 握手记录字节，随后检查取消、排空与引擎退出。完整 HTTPS 收发另行验证。详见[单独导入记录](../dev/release-materials/provenance/xrt-https-runtime-20261221.json)。
+
+## 2026-12-21 独立 SDK 的 25 个扩展范例指南
+
+使用前面的 `stage_xrt_distribution.py` 组装命令，打开 `runtime/examples/README.md`。每个包的指南包含一个可以直接运行的起步范例、预期输出、直接依赖和分步练习。范例列表也标出了相对导入的文件，包含跨包复用的回环辅助代码。8 个只供其他范例导入的文件单列。部分 xlang 脚本直接执行顶层语句，没有 `main` 也能运行。
+
+在 HTTPS 修复后的源码包上，Windows 重新通过 722 个文件检查、25 个起步范例的 JIT 和独立 AOT。再从试用目录按指南中的相对路径运行 25 个起步范例，输出与说明逐项一致。另有 46 节课、6 个 HTTP 应用和 7 个迁移脚本通过编译检查、JIT 和独立 AOT。Redis 联机脚本仍用本机 RESP 测试端。
+
+[验收记录](../dev/release-materials/provenance/xrt-example-guides-20261221.json)保存了两个源码目录组装结果的对比与运行输入。练习目录中的 1,046 个本地链接均能解析，覆盖 722 个包内范例文件。原包的 README 保留开发仓库引用，独立使用时请从练习目录进入。XMQTT 源码版只包含报文、会话和日志等功能，联网范例属于原生版。
