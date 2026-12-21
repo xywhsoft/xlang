@@ -4454,3 +4454,9 @@ Windows 原生库另测整个程序的 XRT 堆分配。两种链接方式各有 
 | 动态 | 37.57 µs / 8 次 | 7.11 µs / 0 次 | 3.46 µs / 0 次 |
 
 若在循环中重新构造三个输入字符串，源码版策略值路径仍有三次分配。上述结果仅说明复用输入后的标量路径消除了实测额外堆分配，耗时仍高于 C。详见[源码与原生库对照记录](../dev/release-materials/provenance/xrt-subagent-policy-20261221.json)。
+
+## 2026-12-21 HTTPS 清单修订后的 25 包源码回归
+
+本轮锁定新增 XWORK 策略范例前的 722 个范例文件。Windows 和 Linux x64 QEMU 各通过 722 次检查、25 个起步程序的 JIT 和独立 AOT。Windows 首轮通过。Linux 首轮并行运行时有 21 个独立程序通过，XHTTP-Client、XHTTP-Server、XWORK、XWS-Client 在构建阶段超过 240 秒。
+
+两次串行测试分别选取 3 包和 5 包，覆盖上述 4 项超时。逐项核对了 Linux 编译器、安装报告、25 个目录摘要及程序输出，串行结果与首轮使用相同输入。详见[首次运行与串行验收记录](../dev/release-materials/provenance/xrt-source-sdk-replay-20261221.json)。

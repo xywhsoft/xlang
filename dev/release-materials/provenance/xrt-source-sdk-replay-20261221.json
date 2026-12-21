@@ -1,0 +1,127 @@
+{
+  "status": "candidate",
+  "sourceSha256": {},
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "unchangedInputs": {
+    "dev/release-materials/provenance/xrt-example-guides-20261221.json": "e24c622486d3120e2f19ec82d7b816b58f04034f643fbe6e9dc1eecc4c51cad5",
+    "dev/release-materials/provenance/xrt-example-reruns-20261221.json": "2152fa5dde2cb06248ca61399cc4cc7aac3e4e810b0a455259a955b238eaecaf",
+    "dev/release-materials/provenance/xrt-http-apps-20261221.json": "16c8640c8c20130fe8b3b5ccb327335f57d0e69a92333af587ca837c5b48b515"
+  },
+  "packageSetSha256": "523ccd4a19883fa556c580c7d70c1f55044ad3319f536c052bc1ea3a5c9adcf5",
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "23ae2651f493a3400daa62adb66ffdedf28955cb713f2ef68ae147faf56ba0d4",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "checks": 722,
+    "jit": 25,
+    "standalone": 25
+  },
+  "serialEvidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/guest168",
+  "serialEvidenceSha256": {
+    "image.log": "af74ede8266a32cb5a57aa6cfaf7537c49d62d5f4a91ae5f1e88b70881eb2b2b",
+    "boot.log": "665a544429b98c463a1f8eab9d3b3a6f97da96cefe3e6d9108285b689bceda8d",
+    "vm.log": "f1ab9672967cc8cabe3635330b302b97bf9abe99bdb4b408cc9cc79a73d0126b",
+    "image.py": "99001c499cd2babfa55427676d890044ee3c6c2a2849107a05d142e7560afeee",
+    "boot.py": "0d501999dbed45c5ce80bce961bdf7895f89316505f363e8d966a0977d6e1043",
+    "qualify.py": "496fbaa8c7eeec23b69bd91ad72bda5ce61cf431b786073020baf6f8eb0d3ed5"
+  },
+  "linuxQemu": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "6cd1ad1bc7aa211633c3cbc7def45cf4bc4cdcb1272c0ceb01f4b5475111d11f",
+      "libxl.so": "daf1fbb66dd2fdda5e611ff478a9ccf4be8f02a1d85c2526b1a6a3bf2a65e327"
+    },
+    "checks": 722,
+    "jit": 25,
+    "standaloneFirstPass": 21,
+    "buildTimeouts": [
+      "xhttp-client",
+      "xhttp-server",
+      "xwork",
+      "xws-client"
+    ],
+    "serial": [
+      {
+        "packages": [
+          "xwork",
+          "xws-client",
+          "xws-server"
+        ],
+        "timeoutPerCommand": 1200,
+        "jit": 3,
+        "standalone": 3
+      },
+      {
+        "packages": [
+          "xhttp-client",
+          "xhttp-server",
+          "xllm",
+          "xllm-session",
+          "xtp"
+        ],
+        "timeoutPerCommand": 2100,
+        "jit": 5,
+        "standalone": 5
+      }
+    ],
+    "completedAfterSerialReruns": 25,
+    "recoveredImages": {
+      "xwork": "b1ab9d505f6ec14495b1ea348a5ecd54146b465955790e806b9cd3d3e0becc1c",
+      "xws-client": "a6dcb4a68237e48e6196fdd172fe8bda419d62200f4f74214e1a77b26a5e8bee",
+      "xhttp-client": "977fd3494ab97db57a4f5da2cea61ece8e9233704f9652b8adb946e0db517734",
+      "xhttp-server": "1966e3205380fb0e775989821e9d08884c39361a6b0c2e643ad24981b1ba50c2"
+    },
+    "stagingSha256": "58e5db0c38290e7eb4bdafad817eb3030b8f87b6095bc5b1a49f83a5372e98d3"
+  },
+  "scope": "The pinned source SDK with the updated HTTPS module set, before the new XWORK scalar-policy lesson. The initial Linux parallel pass returned nonzero due to four build timeouts. Both serial selections used exactly the same Linux stage report and all 25 package hashes. Counts cover one offline or loopback starter per package. Full example file counts include helpers.",
+  "evidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61",
+  "evidenceSha256": {
+    "again159/checked/report.json": "523ccd4a19883fa556c580c7d70c1f55044ad3319f536c052bc1ea3a5c9adcf5",
+    "again159/samples/report.json": "af03d4e39c14550dcdcc5ee61803b57fc020afc1cf7d8904370e0e9dacf4962c",
+    "again159/samples/xacme/inputs.json": "27a6ca0c33e1d2e2d7cb54bf68af855c376a8fffdf99cd370c96a83cff853b5f",
+    "again159/samples/xcron/inputs.json": "e1ba3e639e76416922fafc016c7ac760547748b243fb6eefba0d8a412af928c4",
+    "again159/samples/xhttp/inputs.json": "f5c9b1566481c18ac513022261c2d291bf5c440e3d8c8823f7e29be95c7e6fc4",
+    "again159/samples/xhttp-client/inputs.json": "81dcdda5e450161166580bd619967a264aab7a048a67f329ca00094d684aa069",
+    "again159/samples/xhttp-policy/inputs.json": "fe6a3ded6583a11d4464f3b6e360eb5d0ff9bba4a0cf3b28787a3c4c741417d2",
+    "again159/samples/xhttp-server/inputs.json": "451da3ed99b9eae63798f08fa0a148e76f803368d187c5012fa26d0a9fe0ce25",
+    "again159/samples/ximap/inputs.json": "3ea0ae3c7621e4ab763a07d7e57e953e1dbbe4560ac555f79465065ccece8252",
+    "again159/samples/xjwt/inputs.json": "445b8d69c39e61d8d63f64304ab9a3bc3dc39f923ff5088739f2b6eabad7af7c",
+    "again159/samples/xllm/inputs.json": "376fc84c4399bba5c78afd922b3a8acd23b298bf063b74e737b2df54b5712c84",
+    "again159/samples/xllm-session/inputs.json": "0a1b0f119553e4ddbb8b9c9df513e86600c0999f9f5ca854694c9d511f33b1f7",
+    "again159/samples/xmail/inputs.json": "3e3f0643b38b7a815743a74326799cae2009f3167ddfcb3871b82cd2b05d153b",
+    "again159/samples/xmqtt/inputs.json": "830bdc9054fe4c3bb43c271f0de1cfd09deba41ed94a6bc0ea477a079293b7af",
+    "again159/samples/xoauth2/inputs.json": "126d942cd6950242c9cfe6b3cfbd8cc17b7e760c751df0b2b38f2d0e1f90c3e2",
+    "again159/samples/xpop3/inputs.json": "33b0d806dd03a7922ae8a0b45711305750cf779b5ce9b9ae0d87ff4c8afdd123",
+    "again159/samples/xredis/inputs.json": "5337536a2b9930c38deed7b0e04a08e959a42ecfe5e8205eea781cae61ee5164",
+    "again159/samples/xrpc/inputs.json": "099cd73d830bb7097b1ddc70bc2809edc2aff91413ef27e1bf6520ba01b6eb3e",
+    "again159/samples/xrudp/inputs.json": "0a0d5babbfae42ed44a04045113b2b4338c4c3dff377cf7874624d87cd810172",
+    "again159/samples/xsmtp/inputs.json": "5fff9d2ed7870f1afe1aa567c096827106ae44d6d8f3a103fa8ef7d5361ce231",
+    "again159/samples/xssh/inputs.json": "df3bb9f2fb73cae26715cb5251de29c2f93a6e42bda5847b552b143027541b88",
+    "again159/samples/xtp/inputs.json": "d7a2cc88f29f78f325a3752eb29a0b4fd5f427578e5e3f25cc78d120850995f1",
+    "again159/samples/xwork/inputs.json": "26471f4b3df0fd34d39430f4362e49114298c7f6f2d56f588d7f29d2de04ca5b",
+    "again159/samples/xws/inputs.json": "e2900e3f13e666299261d71c3232fb5b577546cf0b6684613bd3ef8a71efebb3",
+    "again159/samples/xws-client/inputs.json": "9cd099a69a61aa43ba2e6133f8f0abb448f63c60d9573ded0468181669971e2b",
+    "again159/samples/xws-group/inputs.json": "834ff7f79c44f49228bdff15cb2d7751f4a03a2e600974a22c8e4dc35dd26eca",
+    "again159/samples/xws-server/inputs.json": "44a83b3c11b098913475eb3161a40ac265ad602a9aebae10b9d24b7241ac910a",
+    "guest159/boot.py": "c9b173500d14f894eb868d009e65f02358f2a7d27ab0c5b186505e8490dbbe9b",
+    "guest159/image.log": "eaef900426c4b1d023de58adaae7fa8ad4c41e952d54458e18a33f469cbeedd8",
+    "guest159/image.py": "71b729d06430f6c32ac8024f41390ff6dc312812b5defb51ad96eea7217430bc",
+    "guest159/qualify.py": "df6f7f132a1b6088a260012063662701c0742518390c6bf9421cbbfdee1721e8",
+    "guest159/vm.log": "79504a72594b3ae7dac77daf590917cc55188a4e6ba00b6fde4030c9b31794db",
+    "guest160/boot.py": "c739fac90f1baab6e029f0433b95318324634a7c320e9f7263218d294ca06c5f",
+    "guest160/image.log": "089a083ab5f0f59166d39c67e590964a6b0b82a0c8833f988f3c2e2fce28b182",
+    "guest160/image.py": "b5131586b42b8402cfa7556dd41b9cefe0ceb0aa2014749cbbeeacf916dccbf9",
+    "guest160/qualify.py": "b515c1c833918869c2328dd694aeb9cee75f01b4f0768fb29dd56a35de4766d5",
+    "guest160/vm.log": "d0e32f0545266393feae63a8329445485b2fae315a1bd3d3093959a296b72607"
+  }
+}
