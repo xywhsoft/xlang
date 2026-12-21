@@ -11,7 +11,12 @@ Create and use windows and their values on the main GUI thread. Use `html` to
 load a page and `evalInteger` to retrieve an integer script result. Call `run` to
 show the native window and enter that engine's event loop until it closes.
 The classic Linux engine uses GTK 3 and the modern Linux engine supplies
-its own windowing layer.
+its own windowing layer. Classic GTK hooks window destruction for the
+duration of `run`. A helper window can close without terminating another
+window's loop. Closing a hidden window needs no main loop. If the host
+interrupts the GTK loop, the hook is removed before `run` returns and
+closes the window. Do not reenter `run` on the same window or from a
+script callback. See the [GTK loop test](test/gtk_loop.cpp).
 
 `Window.loadFile(path)` takes an absolute path or a URL accepted by the
 selected engine. `loadHtml(content, baseUrl?)` accepts a string or bytes

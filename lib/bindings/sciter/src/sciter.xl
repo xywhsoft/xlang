@@ -878,8 +878,12 @@ export class Window
     end
 
     func run()
-        if _run(self.checked()) == BUSY then
-            throw RuntimeError "Sciter cannot enter its event loop during a script callback"
+        c_int status = _run(self.checked())
+        if status == BUSY then
+            throw RuntimeError "Cannot reenter a Sciter event loop or run it inside a callback"
+        end
+        if status == REJECTED then
+            throw RuntimeError "Cannot install the Sciter window close handler"
         end
         self.close()
     end

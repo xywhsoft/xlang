@@ -158,6 +158,7 @@ struct Gtk {
                              void *, void *, int);
     unsigned (*idle_add)(int, int (*)(void *), void *, void (*)(void *));
     int (*source_remove)(unsigned);
+    void (*disconnect)(void *, unsigned long);
 };
 
 Gtk gtk;
@@ -174,10 +175,11 @@ bool legacy_gtk()
     gtk.run = reinterpret_cast<decltype(gtk.run)>(dlsym(module, "gtk_main"));
     gtk.quit = reinterpret_cast<decltype(gtk.quit)>(dlsym(module, "gtk_main_quit"));
     gtk.connect = reinterpret_cast<decltype(gtk.connect)>(dlsym(module, "g_signal_connect_data"));
+    gtk.disconnect = reinterpret_cast<decltype(gtk.disconnect)>(dlsym(module, "g_signal_handler_disconnect"));
     gtk.idle_add = reinterpret_cast<decltype(gtk.idle_add)>(dlsym(module, "g_idle_add_full"));
     gtk.source_remove = reinterpret_cast<decltype(gtk.source_remove)>(dlsym(module, "g_source_remove"));
     if (gtk.init && gtk.toplevel && gtk.destroy && gtk.show && gtk.run && gtk.quit &&
-        gtk.connect && gtk.idle_add && gtk.source_remove && gtk.init(nullptr, nullptr)) return true;
+        gtk.connect && gtk.disconnect && gtk.idle_add && gtk.source_remove && gtk.init(nullptr, nullptr)) return true;
     gtk = {};
     dlclose(module);
     return false;
@@ -234,7 +236,13 @@ void *open_window(const char *path, int width, int height)
         auto window = std::make_unique<Window>();
         RECT bounds = {0, 0, width, height};
         window->api = api;
-        unsigned flags = SW_MAIN;
+        unsigned flags = 0;
+#if defined(_WIN32) || defined(SCITER_STANDARD)
+        // On classic GTK, SW_MAIN asks the engine to quit whichever loop
+        // happens to be active, even for hidden helpers or before run().
+        // Only the window passed to run_window should own a GTK quit hook.
+        flags |= SW_MAIN;
+#endif
 #ifndef SCITER_STANDARD
         flags |= SW_TITLEBAR | SW_RESIZEABLE | SW_CONTROLS;
 #endif
@@ -369,9 +377,17 @@ void show_window(void *opaque)
 }
 
 #if !defined(_WIN32) && !defined(SCITER_STANDARD)
-void on_gtk_close(void *, void *opaque)
+struct GtkLoop {
+    Window *window;
+    unsigned long hook = 0;
+};
+
+void on_gtk_close(void *top, void *opaque)
 {
-    static_cast<Window *>(opaque)->handle = nullptr;
+    auto *loop = static_cast<GtkLoop *>(opaque);
+    gtk.disconnect(top, loop->hook);
+    loop->hook = 0;
+    loop->window->handle = nullptr;
     gtk.quit();
 }
 #endif
@@ -382,7 +398,7 @@ int run_window(void *opaque)
     if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
     // Either engine's loop can dispatch destruction while a script callback
     // still owns borrowed values on this GUI thread.
-    if (sciter_active_callbacks) return XL_SCITER_BUSY;
+    if (sciter_active_callbacks || window->running) return XL_SCITER_BUSY;
     window->running = true;
     show_window(window);
     if (window->handle) {
@@ -396,8 +412,17 @@ int run_window(void *opaque)
         }
         if (message.message == WM_QUIT) PostQuitMessage(static_cast<int>(message.wParam));
 #else
-        gtk.connect(gtk.toplevel(window->handle), "destroy", on_gtk_close, window, nullptr, 0);
+        void *top = gtk.toplevel(window->handle);
+        GtkLoop loop{window};
+        loop.hook = gtk.connect(top, "destroy", on_gtk_close, &loop, nullptr, 0);
+        if (!loop.hook) {
+            window->running = false;
+            return XL_SCITER_REJECTED;
+        }
         gtk.run();
+        // A host may stop the loop without destroying this window. Remove
+        // the hook before its stack data expires or another loop starts.
+        if (loop.hook) gtk.disconnect(top, loop.hook);
 #endif
     }
     window->running = false;
