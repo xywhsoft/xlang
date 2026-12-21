@@ -1,0 +1,46 @@
+import imgui
+
+// Clicking outside dismisses an ordinary popup but a modal blocks that click.
+func exercise(bool blocking)
+    auto ui = imgui.Context()
+    ui.focus(true)
+    int clicks = 0
+    int calls = 0
+    c_float x = 0
+    c_float y = 0
+    for frame in range(11)
+        if frame == 0 then ui.mousePosition(450, 280) end
+        if frame == 3 then ui.mousePosition(x, y) end
+        if frame == 4 or frame == 8 then ui.mouseButton(0, true) end
+        if frame == 5 or frame == 9 then ui.mouseButton(0, false) end
+        ui.newFrame(740, 460)
+        ui.beginWindow("Orders", 200, 120)
+        if ui.button("Next order") then clicks += 1 end
+        auto next = imgui.ImGui_GetItemRectMin()
+        x = next.x + 10
+        y = next.y + 5
+        if frame == 1 then ui.openPopup("Warnings") end
+        imgui.PopupAction body = func()
+            calls += 1
+            ui.text("Check the address")
+            if frame == 6 then ui.closeCurrentPopup() end
+        end
+        if blocking then
+            ui.modal("Warnings", body)
+        else
+            ui.popup("Warnings", body)
+        end
+        if frame == 5 then assert ui.isPopupOpen("Warnings") == blocking end
+        if frame == 7 then assert clicks == 0 and not ui.anyPopupOpen(true) end
+        ui.endWindow()
+        ui.render()
+    end
+    assert calls >= 2 and clicks == 1
+    ui.close()
+end
+
+func main(...)
+    exercise(false)
+    exercise(true)
+    println("ImGui outside click and modal blocking ok")
+end

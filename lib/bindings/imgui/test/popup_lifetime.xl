@@ -1,0 +1,140 @@
+import imgui
+
+func rejected(imgui.PopupAction action)
+    try
+        action()
+    catch RuntimeError
+        return
+    end
+    throw ValueError "Expected an ImGui scope error"
+end
+
+func invalid(imgui.PopupAction action)
+    try
+        action()
+    catch ValueError
+        return
+    end
+    throw RuntimeError "Expected a popup argument error"
+end
+
+func main(...)
+    auto ui = imgui.Context()
+    auto other = imgui.Context()
+    imgui.PopupAction skipped = func()
+        throw RuntimeError "Unexpected popup body"
+    end
+    rejected(func()
+        ui.openPopup("Options")
+    end)
+    ui.newFrame(600, 400)
+    rejected(func()
+        ui.popup("Options", skipped)
+    end)
+    ui.beginWindow("Orders###host")
+    rejected(func()
+        ui.closeCurrentPopup()
+    end)
+    invalid(func()
+        ui.popup("", skipped)
+    end)
+    invalid(func()
+        ui.openPopup("Bad\0ID")
+    end)
+    invalid(func()
+        ui.openPopup("Options", imgui.ImGuiPopupFlags_AnyPopupId)
+    end)
+    invalid(func()
+        ui.itemPopup("Options", skipped, -1)
+    end)
+    invalid(func()
+        ui.windowPopup("Options", skipped, 5)
+    end)
+    invalid(func()
+        ui.backgroundPopup("Options", skipped, 31)
+    end)
+    assert not ui.popup("Missing", skipped)
+    assert not ui.modal("Missing", skipped)
+    ui.openPopup("Alias###host")
+    invalid(func()
+        ui.modal("Alias###host", skipped)
+    end)
+    ui.openPopup("Options")
+    ui.openPopup("Preserve", imgui.ImGuiPopupFlags_NoOpenOverExistingPopup)
+    assert not ui.isPopupOpen("Preserve") and ui.isPopupOpen("Options")
+    // A parent must have been active on the previous frame for ImGui to
+    // restore its focus when a child closes.
+    assert ui.popup("Options", func()
+        ui.text("Choose an option")
+    end)
+    ui.endWindow()
+    ui.render()
+    ui.newFrame(600, 400)
+    ui.beginWindow("Orders###host")
+    assert ui.isPopupOpen("Options")
+    bool recovered = false
+    assert ui.popup("Options", func()
+        other.makeCurrent()
+        rejected(func()
+            ui.endWindow()
+        end)
+        rejected(func()
+            ui.beginWindow("Unexpected")
+        end)
+        rejected(func()
+            ui.render()
+        end)
+        rejected(func()
+            ui.cancelFrame()
+        end)
+        rejected(func()
+            ui.close()
+        end)
+        ui.text("Options remain open")
+        ui.openPopup("Confirm", imgui.ImGuiPopupFlags_NoReopen)
+        try
+            ui.modal("Confirm", func()
+                ui.text("Save changes?")
+                ui.openPopup("Confirm")
+                invalid(func()
+                    ui.modal("Confirm", skipped)
+                end)
+                ui.closeCurrentPopup()
+                rejected(func()
+                    ui.openPopup("Already closed")
+                end)
+                other.makeCurrent()
+                throw ValueError "Interrupted modal"
+            end)
+        catch ValueError
+            recovered = true
+        end
+        assert imgui.ImGui_GetFrameCount() == 2
+        assert recovered and not ui.anyPopupOpen() and ui.anyPopupOpen(true)
+        ui.text("Back in parent")
+        ui.closeCurrentPopup()
+        other.makeCurrent()
+    end)
+    assert imgui.ImGui_GetFrameCount() == 2
+    assert not ui.anyPopupOpen(true)
+    invalid(func()
+        ui.beginWindow("Confirm")
+    end)
+    ui.openPopup("Retry")
+    assert ui.popup("Retry", func()
+        ui.closeCurrentPopup()
+    end)
+    ui.endWindow()
+    ui.render()
+    ui.newFrame(600, 400)
+    ui.beginWindow("Orders###host")
+    assert not ui.anyPopupOpen(true)
+    ui.endWindow()
+    ui.cancelFrame()
+    ui.close()
+    other.close()
+    rejected(func()
+        ui.isPopupOpen("Options")
+    end)
+    println("ImGui nested popup lifetime and recovery ok")
+end

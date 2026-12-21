@@ -66,6 +66,30 @@ Read-only fields reject text replacement. Later changes to a retained snapshot
 have no effect. Callbacks may switch to another context. Do not reenter or close
 the active context from a callback. Exceptions propagate to the caller.
 
+## 右键菜单和发货确认
+
+[确认发货](examples/confirm_dispatch.xl) 用同一张订单演示取消和确认。首轮点击取消后库存保持 30，
+第二轮确认后剩 18。范例在 CPU 帧内回放指针，接入桌面时保留按钮和弹窗逻辑，删除模拟订单请求
+及指针输入，使用平台提供的事件。
+
+- 触发操作时调用一次 `openPopup(name)`。`NoReopen` 保留同名弹窗，
+  `NoOpenOverExistingPopup` 避免替换当前层级的弹窗。两者可以组合。
+- 在同一窗口、同一 ID 层级每帧提交 `popup(name, body)` 或 `modal(title, body)`。
+  `isPopupOpen(name)` 和 `anyPopupOpen()` 查询当前层级，`anyPopupOpen(true)` 查询所有层级。
+  前两者在回调内查的是下一层。弹窗回调执行后返回 `true`，已在回调中关闭时也一样。
+- 普通弹窗可点击外部关闭。模态框阻止点击底下的按钮，使用回调内的确认或取消按钮调用
+  `closeCurrentPopup()`。受管模态框不显示标题栏关闭按钮。需要原生可写的打开状态时使用
+  底层 `ImGui_BeginPopupModal` 及对应的 `ImGui_EndPopup`。
+- `itemPopup(name, body)` 跟在目标控件后。也可先调用 `openPopupOnItemClick(name)`，
+  再在同一层级的后续代码中绘制。`windowPopup` 处理当前窗口，
+  `backgroundPopup` 处理所有窗口之外的空白区域。默认在右键释放时触发，按钮编号取 0 到 4。
+  `windowPopup` 的 `skipItems=true` 按上游的悬停 ID 检查，普通文本没有可交互 ID。
+- 名称必须非空且无 NUL。模态框和普通窗口不能在同一帧复用窗口 ID，包括 `###` 别名。
+  允许在弹窗内绘制子弹窗。关闭后应结束该层回调，继续打开子弹窗会被拒绝。
+  上游恢复焦点时可能一并关闭刚在同一帧打开的父弹窗。
+- 绑定在回调抛错或切换上下文后恢复原上下文并配对结束弹窗。回调内不能切换本上下文的
+  普通窗口、取消帧或销毁上下文。不要在回调中直接调用底层 `EndPopup`。
+
 ## 菜单和快捷键
 
 [调度计划](examples/dispatch_menu.xl)把“保存”菜单和 Ctrl+S 连到同一次操作。范例将草稿保存到

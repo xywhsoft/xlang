@@ -1,0 +1,61 @@
+import imgui
+
+// 0 = item, 1 = empty part of the window, 2 = outside every window,
+// 3 = deferred item popup, 4 = skip an interactive item,
+// 5 = a plain text label does not set an active hovered ID.
+func exercise(int mode)
+    auto ui = imgui.Context()
+    ui.focus(true)
+    c_float x = 0
+    c_float y = 0
+    int shown = 0
+    int button = 1
+    if mode == 3 then button = 2 end
+    for frame in range(9)
+        if frame == 2 then ui.mousePosition(x, y) end
+        if frame == 3 then ui.mouseButton(button, true) end
+        if frame == 4 then ui.mouseButton(button, false) end
+        ui.newFrame(680, 440)
+        assert ui.beginWindow("Orders", 300, 200)
+        if mode == 4 then ui.button("Invoice 702") else ui.text("Invoice 702") end
+        auto row = imgui.ImGui_GetItemRectMin()
+        x = row.x + 6
+        y = row.y + 5
+        if mode == 1 then y += 75 end
+        if mode == 2 then
+            x = 610
+            y = 370
+        end
+        imgui.PopupAction actions = func()
+            shown += 1
+            ui.text("Print a duplicate")
+            assert ui.anyPopupOpen(true) and not ui.anyPopupOpen()
+            if frame == 6 then ui.closeCurrentPopup() end
+        end
+        bool visible = false
+        if mode == 0 then
+            visible = ui.itemPopup("Invoice", actions)
+        elseif mode == 2 then
+            visible = ui.backgroundPopup("Invoice", actions)
+        elseif mode == 3 then
+            ui.openPopupOnItemClick("Invoice", button)
+            ui.text("Waiting")
+            visible = ui.popup("Invoice", actions)
+        else
+            visible = ui.windowPopup("Invoice", actions, button, true)
+        end
+        assert visible == (mode != 4 and frame >= 4 and frame <= 6)
+        assert ui.isPopupOpen("Invoice") == (visible and frame < 6)
+        ui.endWindow()
+        ui.render()
+    end
+    ui.close()
+    if mode == 4 then assert shown == 0 else assert shown == 3 end
+end
+
+func main(...)
+    for mode in range(6)
+        exercise(mode)
+    end
+    println("ImGui item window and background popup input ok")
+end

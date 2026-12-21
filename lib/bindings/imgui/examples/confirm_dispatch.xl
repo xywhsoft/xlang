@@ -1,0 +1,50 @@
+import imgui
+
+// Only book the shipment after an explicit confirmation.
+// On a desktop the platform supplies pointer events and the user presses Ship.
+func main(...)
+    auto ui = imgui.Context()
+    ui.focus(true)
+    int stock = 30
+    int shipped = 0
+    int cancelled = 0
+    c_float x = 0
+    c_float y = 0
+    for frame in range(19)
+        // Exercise Cancel on the first attempt, then Confirm on the second.
+        if frame == 5 or frame == 14 then ui.mousePosition(x, y) end
+        if frame == 6 or frame == 15 then ui.mouseButton(0, true) end
+        if frame == 7 or frame == 16 then ui.mouseButton(0, false) end
+        ui.newFrame(760, 480)
+        if ui.beginWindow("Shipping", 340, 190) then
+            ui.text("A17 in stock: " + string(stock))
+            bool ship = ui.button("Ship 12")
+            if (ship or frame == 1 or frame == 10) and stock >= 12 then
+                ui.openPopup("Ship order 2048?")
+            end
+            ui.modal("Ship order 2048?", func()
+                ui.text("Release 12 units of A17?")
+                if ui.button("Confirm") then
+                    stock -= 12
+                    shipped += 1
+                    ui.closeCurrentPopup()
+                end
+                auto confirm = imgui.ImGui_GetItemRectMin()
+                if ui.button("Cancel") then
+                    cancelled += 1
+                    ui.closeCurrentPopup()
+                end
+                auto target = imgui.ImGui_GetItemRectMin()
+                if cancelled > 0 then target = confirm end
+                x = target.x + 8
+                y = target.y + 6
+            end)
+        end
+        ui.endWindow()
+        ui.render()
+        if frame == 9 then assert cancelled == 1 and stock == 30 end
+    end
+    ui.close()
+    assert shipped == 1 and cancelled == 1 and stock == 18
+    println("Shipped 2048 once, A17 remaining " + string(stock))
+end

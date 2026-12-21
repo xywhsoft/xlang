@@ -19,6 +19,9 @@ extern "xl_imgui_checkbox" @header("imgui_widgets.h") @no_raise func _checkbox(s
 extern "xl_imgui_slider_int" @header("imgui_widgets.h") @no_raise func _sliderInt(string label, c_int value, c_int low, c_int high) as c_int
 extern "xl_imgui_slider_float" @header("imgui_widgets.h") @no_raise func _sliderFloat(string label, c_float value, c_float low, c_float high) as c_float
 extern "xl_imgui_edit_color" @header("imgui_widgets.h") @no_raise func _editColor(string label, ImVec4 value) as ImVec4
+export typedef PopupAction = func()
+extern "xl_imgui_popup_level" @no_raise func _popupLevel() as c_int
+extern "xl_imgui_window_available" @no_raise func _windowAvailable(string title, c_int modal) as c_int
 export typedef MenuAction = func()
 export typedef FontAction = func()
 extern "xl_imgui_prepare_font" @no_raise func _prepareFont(c_int pixels) as c_uint
@@ -613,6 +616,7 @@ export class Context
     private bool inTable
     private int windows
     private int clipboardDepth
+    private int popupDepth
     private int menuDepth
     private int fontDepth
     private array<c_uint> fontIds
@@ -634,6 +638,7 @@ export class Context
     end
 
     private func checkScope()
+        if self.popupDepth != 0 then throw RuntimeError "Cannot change ImGui windows during a popup callback" end
         if self.menuDepth != 0 then throw RuntimeError "Cannot change ImGui windows during a menu callback" end
         if self.fontDepth != 0 then throw RuntimeError "Cannot change ImGui scopes during a font callback" end
         if self.inTable then throw RuntimeError "Cannot change ImGui scopes during a table callback" end
@@ -1035,6 +1040,7 @@ export class Context
         end
         cstring(name)
         ImGui_SetCurrentContext(ImGuiContext(handle))
+        if _windowAvailable(name, 0) == 0 then throw ValueError "ImGui window title conflicts with a popup" end
         if width != 0 or height != 0 then
             ImGui_SetNextWindowSize(vec2(width, height), ImGuiCond_FirstUseEver)
         end
@@ -1088,6 +1094,98 @@ export class Context
 
     private func selectWindow()
         ImGui_SetCurrentContext(ImGuiContext(self.widgetWindow()))
+    end
+
+    private func popupName(string name)
+        self.selectWindow()
+        if name == "" then throw ValueError "ImGui popup name is empty" end
+        cstring(name)
+    end
+
+    private func popupLevel()
+        if _popupLevel() == 0 then throw RuntimeError "Cannot open a child of a closed ImGui popup" end
+    end
+
+    func openPopup(string name, c_int flags=0)
+        self.popupName(name)
+        self.popupLevel()
+        c_int allowed = ImGuiPopupFlags_NoReopen | ImGuiPopupFlags_NoOpenOverExistingPopup
+        if (flags & allowed) != flags then throw ValueError "Invalid ImGui popup opening flags" end
+        ImGui_OpenPopup(name, flags)
+    end
+
+    func isPopupOpen(string name) as bool
+        self.popupName(name)
+        return ImGui_IsPopupOpen(name, 0)
+    end
+
+    func anyPopupOpen(bool allLevels=false) as bool
+        self.selectWindow()
+        if allLevels then return ImGui_IsPopupOpen("", ImGuiPopupFlags_AnyPopup) end
+        return ImGui_IsPopupOpen("", ImGuiPopupFlags_AnyPopupId)
+    end
+
+    func closeCurrentPopup()
+        self.selectWindow()
+        if self.popupDepth == 0 then throw RuntimeError "Close an ImGui popup inside its callback" end
+        ImGui_CloseCurrentPopup()
+    end
+
+    // A false Begin already handled EndPopup (or never entered a window).
+    private func popupBody(bool visible, PopupAction body) as bool
+        if not visible then return false end
+        self.popupDepth += 1
+        try
+            body()
+        finally
+            ImGui_SetCurrentContext(ImGuiContext(self.handle))
+            ImGui_EndPopup()
+            self.popupDepth -= 1
+        end
+        return true
+    end
+
+    func popup(string name, PopupAction body) as bool
+        self.popupName(name)
+        self.popupLevel()
+        return self.popupBody(ImGui_BeginPopup(name, 0), body)
+    end
+
+    func modal(string title, PopupAction body) as bool
+        self.popupName(title)
+        self.popupLevel()
+        if ImGui_IsPopupOpen(title, 0) and _windowAvailable(title, 1) == 0 then
+            throw ValueError "ImGui modal title conflicts with another window"
+        end
+        return self.popupBody(ImGui_BeginPopupModal(title, null, ImGuiWindowFlags_AlwaysAutoResize), body)
+    end
+
+    private func popupButton(string name, int button) as c_int
+        self.popupName(name)
+        self.popupLevel()
+        if button < 0 or button > 4 then throw ValueError "Invalid ImGui popup mouse button" end
+        return c_int(button)
+    end
+
+    func openPopupOnItemClick(string name, int button=1)
+        c_int flags = self.popupButton(name, button)
+        ImGui_OpenPopupOnItemClick(name, flags)
+    end
+
+    func itemPopup(string name, PopupAction body, int button=1) as bool
+        c_int flags = self.popupButton(name, button)
+        return self.popupBody(ImGui_BeginPopupContextItemEx(name, flags), body)
+    end
+
+    func windowPopup(string name, PopupAction body, int button=1, bool skipItems=false) as bool
+        c_int flags = self.popupButton(name, button)
+        if skipItems then flags = flags | ImGuiPopupFlags_NoOpenOverItems end
+        return self.popupBody(ImGui_BeginPopupContextWindowEx(name, flags), body)
+    end
+
+    func backgroundPopup(string name, PopupAction body, int button=1) as bool
+        c_int flags = self.popupButton(name, button)
+        return self.popupBody(ImGui_BeginPopupContextVoidEx(name, flags), body)
     end
 
     // Both kinds of menu bar pair End with a successful Begin only.

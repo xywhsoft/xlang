@@ -390,6 +390,13 @@ def main():
             cases.update({'test/table.xl': 'ImGui clipped table ok',
                           'test/table_lifetime.xl': 'ImGui table lifetime ok',
                           'test/table_input.xl': 'ImGui table input ok'})
+        if 'test/popup_input.xl' in metadata['coverage']['tests']:
+            cases.update({'test/popup_input.xl': 'ImGui item window and background popup input ok',
+                          'test/popup_dismiss.xl': 'ImGui outside click and modal blocking ok',
+                          'test/popup_lifetime.xl': 'ImGui nested popup lifetime and recovery ok',
+                          'examples/confirm_dispatch.xl': 'Shipped 2048 once, A17 remaining 18'})
+        if 'test/desktop_popup.xl' in metadata['coverage']['tests']:
+            cases['test/desktop_popup.xl'] = 'ImGui desktop modal pixels and dismissal ok'
         if 'test/menu_input.xl' in metadata['coverage']['tests']:
             cases.update({'test/menu_input.xl': 'ImGui menu pointer input ok',
                           'test/menu_errors.xl': 'ImGui menu scope and chord errors ok',

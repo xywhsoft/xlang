@@ -1,0 +1,39 @@
+import imgui
+
+// Verify the contents of a managed modal in the actual backbuffer.
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.openDesktop(640, 400, "Confirmation overlay", false)
+        c_float x = 0
+        c_float y = 0
+        for frame in range(6)
+            assert ui.desktopFrame()
+            ui.beginWindow("Batch", 170, 100)
+            if frame == 0 then ui.openPopup("Confirm shipment") end
+            bool visible = ui.modal("Confirm shipment", func()
+                ui.text("Order 2048")
+                auto corner = imgui.ImGui_GetCursorScreenPos()
+                imgui.ImGui_Dummy(imgui.vec2(96, 28))
+                auto list = imgui.ImGui_GetWindowDrawList()
+                auto green = imgui.ImGui_ColorConvertFloat4ToU32(imgui.vec4(0, 1, 0, 1))
+                imgui.ImDrawList_AddRectFilled(list, corner, imgui.vec2(corner.x + 96, corner.y + 28), green)
+                x = corner.x + 48
+                y = corner.y + 14
+                if frame == 3 then ui.closeCurrentPopup() end
+            end)
+            assert visible == (frame <= 3)
+            ui.endWindow()
+            ui.drawDesktop(0, 0, 1)
+            auto snap = ui.drawSnapshot()
+            int px = int(x * snap.scaleX)
+            int py = int(y * snap.scaleY)
+            if frame == 2 then assert ui.desktopPixel(px, py) == 0x00ff00 end
+            if frame == 5 then assert ui.desktopPixel(px, py) == 0x0000ff end
+            ui.presentDesktop()
+        end
+    finally
+        ui.close()
+    end
+    println("ImGui desktop modal pixels and dismissal ok")
+end
