@@ -4488,3 +4488,15 @@ python tools/check_xrt_sample_runs.py --stage build/xrt-native-checked --out bui
 | 原生版 | 747 | 25 | 25 | 24 |
 
 原生版还按 25 份指南里的相对路径执行了 26 条命令，其中 MQTT 有两条。46 课练习、6 个 HTTP 应用和 7 个迁移脚本分别通过检查、JIT 和独立 AOT。Redis 实时脚本连接的是本机模拟端。详见[完整目录检查与程序运行记录](../dev/release-materials/provenance/xrt-installed-examples-20261221.json)。
+
+## 2026-12-21 核对原生包的显式链接与独立运行
+
+完成原生版的 `--kit` 检查后，在同一个检查目录上运行下面的命令。可重复传入 `--package` 复跑指定包。
+
+```powershell
+python tools/check_xrt_native_runs.py --stage build/xrt-native-checked --out build/xrt-native-linkage --jobs 3 --timeout 900
+```
+
+Windows 的 25 个起步程序通过了动态 JIT 和两种独立 AOT，共 75 次运行。测试根据包清单推导直接、间接依赖，核对编译器输入和独立程序导入表。动态程序只复制它用到的共享库。静态程序无需扩展 DLL。XACME 使用内置实现。
+
+另在同一绑定版本的首轮试装目录中运行了 25 包合并程序。首次自动构建超过 720 秒，延长时限后，自动、显式静态和显式动态三种独立程序都已通过。前两者各使用 24 个归档，后者使用 24 个配套 DLL。详见[逐包和合并程序验收记录](../dev/release-materials/provenance/xrt-native-runs-20261221.json)。
