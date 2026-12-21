@@ -1,0 +1,213 @@
+{
+  "status": "candidate",
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "dev/extlibs/portable.lock.json": "842da1fbb2538a09051496860261b2813349ae7b04f74846c12c5a8694c13d4a",
+    "lib/bindings/xacme/api-map.json": "f353cc839431df4d995ce1428c4bc70e7055d04f8fae38cc9b1ac071a510b370",
+    "lib/bindings/xacme/upstream/source.json": "ecaf902fe97af14b798f3c7286abef0099dc0ee4da41612fc1b167a75302eefb",
+    "lib/bindings/xmqtt/vendor/checkpoint-examples.json": "d88dddbcd917f157e6b95be1941a87282b660a447a522e007c3d93e54dfb3d5b",
+    "tools/check_xrt_examples.py": "ac4a27c5fc256b13b4e189ab7809e3981663a4979604ea5090ae4ccd6da64b2e",
+    "tools/test_check_xrt_examples.py": "dce2085018690137d93b8aafb794571d1d401f9801823386c83f30e1f8c9b928"
+  },
+  "unchangedInputs": {
+    "dev/extlibs/xrt-integration/declarations.json": "a9e3582e14eeaa7bbc145ea64749c6c57ab2142f2bec103e039a0575bc5d9013",
+    "dev/extlibs/xrt-integration/upstream.json": "c3573ecc2dc2a3f84e40467b6d223c6ed950c0929fdf3ed07de39530b6cfa0e7",
+    "dev/release-materials/provenance/xrt-release-examples-20261221.json": "5a587ef6427efe7ecfff4ccec1aa937603dc22d0d2a78f720d4b1a50320524a0",
+    "tools/check_xacme_api.py": "90bd1ebcb6711ee93a8966dc8be942abdcdd41f5f35c1a3fa0dc5d6baeb2fea8",
+    "tools/check_xrt_package_inputs.py": "287d8ecb6be7be7605f39c4a35c1b090adac141b11b674bc66349b2c9779b5f2",
+    "tools/check_xrt_sample_runs.py": "b7b33652b8f446bbea5f27c33d424ea069916d69693b53342d90dab0748f35ee",
+    "tools/inventory_xrt_extlibs.py": "140e893b237230fc0f3e28662493e11e715719abaebeb425d1e5f0d4b39ae8a1",
+    "tools/snapshot_xrt_extlibs.py": "33ff62cc0aa9a60348bcdfdb9e8dca8e494fe8a5a6d8fe9ccb18278788262f8a",
+    "tools/stage_xrt_source_package.py": "ba2257d90d7b7923723abdc2b1c2bd40127a277e371eff36593dcd9b42db4ec2",
+    "tools/sync_xacme_upstream.py": "8a181788cd97122e098a398d58022b013fcd6d66f3329510559f089874a4d5a9"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "23ae2651f493a3400daa62adb66ffdedf28955cb713f2ef68ae147faf56ba0d4",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "unitTests": 2,
+    "checked": 722,
+    "jit": 25,
+    "standalone": 25,
+    "reproducedMissingHeader": [
+      "xhttp-client",
+      "xhttp-policy",
+      "xwork",
+      "xws-client"
+    ]
+  },
+  "packages": {
+    "xacme": {
+      "examples": 8,
+      "executed": "registry",
+      "installedSha256": "9adef76291ca8cef39ae8839ca3ed7c8891efd7dd87ecca324c30cf84d37e5c5"
+    },
+    "xcron": {
+      "examples": 11,
+      "executed": "wake_scheduler",
+      "installedSha256": "0e283177a38a74870a94616c1c3a3c81490ec73518f5ce65e42159cd540000ec"
+    },
+    "xhttp": {
+      "examples": 86,
+      "executed": "apply_byte_range",
+      "installedSha256": "b1bdbae026f548bfde6922368cd899259b860d62b25a3aba3d7bedfdd70117fa"
+    },
+    "xhttp-client": {
+      "examples": 13,
+      "executed": "get_over_loopback",
+      "installedSha256": "7ddd8daaa91b00474b340e2452be6b4ba365987b1307cf13e6e4e39fe78402b3"
+    },
+    "xhttp-policy": {
+      "examples": 19,
+      "executed": "find_uncached_bytes",
+      "installedSha256": "3cc069fab1d09a431095c748331de1594fbf31b0030006a295e42b32276ad5f7"
+    },
+    "xhttp-server": {
+      "examples": 34,
+      "executed": "route_pattern",
+      "installedSha256": "4465966e925026f03b6282a9d655a10554a12cb4cd17572caea5341a4d94e30e"
+    },
+    "ximap": {
+      "examples": 17,
+      "executed": "capabilities",
+      "installedSha256": "b600face15ab979f56e47ddd58e22f2e71d12574c0dd13a2ef40222a49c61395"
+    },
+    "xjwt": {
+      "examples": 6,
+      "executed": "require_issuer_and_audience",
+      "installedSha256": "5fe9234aa65febf904ee4bd61da676493a1e7f1d64c550e72996cfcd3e888aea"
+    },
+    "xllm": {
+      "examples": 46,
+      "executed": "client_defaults",
+      "installedSha256": "be011a1624f3885c097161c5f8ca6242ce2e745dbe053ef8bb22425f500e4908"
+    },
+    "xllm-session": {
+      "examples": 57,
+      "executed": "borrow_messages",
+      "installedSha256": "4b9f7e0e09591cae6214fd994cf06bf091f20a461884ef84b2bb79bca6e12a47"
+    },
+    "xmail": {
+      "examples": 22,
+      "executed": "build_message",
+      "installedSha256": "d9a9b37941d39b1624a3f04aaede369c62ec953151fb4a465046de6c95f96797"
+    },
+    "xmqtt": {
+      "examples": 22,
+      "executed": "measure_a_split_header",
+      "installedSha256": "8a87d7d7d34ac63ecb47c320b5320ebbbb3f38c37069b16c9f73af19db68213a"
+    },
+    "xoauth2": {
+      "examples": 8,
+      "executed": "select_provider",
+      "installedSha256": "7e9cec7d97cd173e1d00cc51ed4491a7a99fb4a652e932df6a4335efc37ae603"
+    },
+    "xpop3": {
+      "examples": 8,
+      "executed": "mailbox_size",
+      "installedSha256": "6e71bf79d12342d6432b5337b4c807b12cfde90eb82667eb3d8577e87d489603"
+    },
+    "xredis": {
+      "examples": 41,
+      "executed": "client_ping",
+      "installedSha256": "c57168ac75dc1af47d319b6f1744b7282bb6a5190546ca5d371c8de7a46391ac"
+    },
+    "xrpc": {
+      "examples": 18,
+      "executed": "decode_requests",
+      "installedSha256": "b1f0d39b4ed75dd1d5d781936feaf8aa52e9b532622d1856e72a36d8fa590ede"
+    },
+    "xrudp": {
+      "examples": 37,
+      "executed": "ack_ranges",
+      "installedSha256": "350bd9e6da3d88ab9b07bf83b024937a560dc1d2bd9d552d5be4f6db8412da7a"
+    },
+    "xsmtp": {
+      "examples": 8,
+      "executed": "reply_line",
+      "installedSha256": "efc21c63aafdba4fb0a25d381252beff683b9ecb5536e49092a684fc2ccd5dfa"
+    },
+    "xssh": {
+      "examples": 146,
+      "executed": "packet_dimensions",
+      "installedSha256": "aece56dfc501cba5a919b1fa3e9ed052e1e8a3e9ec2e4ff584566e5859e2dc15"
+    },
+    "xtp": {
+      "examples": 26,
+      "executed": "array",
+      "installedSha256": "b9c1e7021cbdf41212f7cc23315836475adb5be5f7d9054094734323c53868b7"
+    },
+    "xwork": {
+      "examples": 65,
+      "executed": "batch_resource",
+      "installedSha256": "ae8e34b66bfbdc2106a857a3b8fc5649d3829de3274f743f79de8a982e67f49f"
+    },
+    "xws": {
+      "examples": 6,
+      "executed": "configure_connection",
+      "installedSha256": "221e8e688f8c76f5da7f1ed96ba416b2d17e5690a1cf5052440c38987098f8e0"
+    },
+    "xws-client": {
+      "examples": 7,
+      "executed": "connect_over_loopback",
+      "installedSha256": "c5ce192e3380d7dfabaeba37494be023adbb5d322859501cadaa8d6a347873fb"
+    },
+    "xws-group": {
+      "examples": 4,
+      "executed": "group_lifecycle",
+      "installedSha256": "da7df451ec82473804f6d8281caa236708fa904f63355b7f9a27d4f8ddad190d"
+    },
+    "xws-server": {
+      "examples": 7,
+      "executed": "configure_server",
+      "installedSha256": "172e54942c209ab053eb0bfef1015c4944bc3d574ea68cfa150d0c41f9e2099e"
+    }
+  },
+  "scope": "Isolated Windows source installation. Counts are .xl files under each package examples directory, including helper files. One selected example per package ran as JIT and standalone. The previous run used the same packages without the SDK headers. Linux acceptance is separate.",
+  "evidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61",
+  "evidenceSha256": {
+    "all154/all-packages/report.json": "fa651d50ab05c08f3713b4abec64fe9da94f408a27df9e4f40f21360a0d71e4e",
+    "all154/all-samples/report.json": "6007855bbfe197f0931f53ef1c9e4e8603bd2c17b558013f9730b11de1b28bff",
+    "all154/check2.log": "1aa424474005461f67a28f823d027a501cd151a2e847bf84223dcaf9a79078cb",
+    "all154/pre-audit.log": "1c0f49a9ad46249a7bb91d0dd1a81d1c541db8b3980f6eb48fdb0d59a28de62b",
+    "all154/samples2/report.json": "5336057c7afc7d0b728df9199ae99f9f24a75a83a87c046650acb84ef0bd2aba",
+    "all154/samples2/xacme/inputs.json": "c6502d015e881b6d9c794be251a414403a980c167a7f6150b97bfdcb7801801a",
+    "all154/samples2/xcron/inputs.json": "cbc691b3e6deeb5ef25801d90f6da8f9c241234f1dcf14a0b2dee9b1473ec2a7",
+    "all154/samples2/xhttp/inputs.json": "bd5d9ee96f2fc519b7dd6675d7e6ddf5b76c70373b99ee5db7efd735bbb70c02",
+    "all154/samples2/xhttp-client/inputs.json": "1ebdcd17f5968e8ef960109481c78a1c1a8cbb07c2f7496af67df1629a393573",
+    "all154/samples2/xhttp-policy/inputs.json": "76f09bcde9d44cc57b90d85c1ccce97bd53ec94ec5bbcd70e9b47ac00dd4c04d",
+    "all154/samples2/xhttp-server/inputs.json": "e601aba3a5dfc72b7c20796e6005c27097b68fdbc3dd5a143a4d06fc1a5f8bc5",
+    "all154/samples2/ximap/inputs.json": "497b2dbbf37b320b98c2ae2078443b3acbda615ce4dfe86015fb9f1fade54bda",
+    "all154/samples2/xjwt/inputs.json": "baa6046adfc69aeeff25f8042e4aeb7c567b7b8bbaeaefc20e7349bdbc8258fd",
+    "all154/samples2/xllm/inputs.json": "40628a5332f26322a9428143162ce853eec933cd422271796a5ebfc8f00eca23",
+    "all154/samples2/xllm-session/inputs.json": "8325ebbcedb4983c1f5c232c3131f40e88cfed480499efdf0ec692823885380a",
+    "all154/samples2/xmail/inputs.json": "083327f7bdff9f93ccb3afcf13a85e22d8b55177fec80f35efd53809aa795716",
+    "all154/samples2/xmqtt/inputs.json": "79fc49eebda31401f5a16804d2b371183e71f194a5ae761b02bd7f79ce0837b0",
+    "all154/samples2/xoauth2/inputs.json": "cbc2bf15d4b28ecbe93d7425eb845860f4fa42cf5fb8c30b69270c175af8e02f",
+    "all154/samples2/xpop3/inputs.json": "2f8985943522124561814d04933775f3a71ed047f172b55d03437778f51e198a",
+    "all154/samples2/xredis/inputs.json": "d52b9d00dc434bc78a70ee51adc86893d9234fd6244b57afd5365ad466c9cc77",
+    "all154/samples2/xrpc/inputs.json": "26450d63502ad644d7c8294248b193fe83c09a3e7866e938a488aae5828a5b48",
+    "all154/samples2/xrudp/inputs.json": "ae505e049d0556ed68a2f74a80608ef5984486739ae6e38af9bb30b76ae1e220",
+    "all154/samples2/xsmtp/inputs.json": "520a4e5a331a7aa095bbb671f429aa092d55dadd499e7acc0c04ebb862ccbbe3",
+    "all154/samples2/xssh/inputs.json": "de91f5dddfa75995c486c05054124f96d666cbcec6289c6365a990fc5001dd39",
+    "all154/samples2/xtp/inputs.json": "7d1e0519c3af757c51116a14dfce0b33be7aaabfdbea5f40e63c865700fb0142",
+    "all154/samples2/xwork/inputs.json": "51d2eddb39021a505a6cfadc62615e2a8d93efdbe79dece8645f66368e0cfff8",
+    "all154/samples2/xws/inputs.json": "c68bd035c00e57b0245ba2571c0f7f20f806cd73ca6982afddc3c4da26531c01",
+    "all154/samples2/xws-client/inputs.json": "99225b310f72569faa1ec5eec0717090bb23d124c3944b131f4f34b2983dfaee",
+    "all154/samples2/xws-group/inputs.json": "893e3e3593851a9b43ffae2d1ba0951a0be9ba7762117f145da55e2c2dddc1b4",
+    "all154/samples2/xws-server/inputs.json": "03edef88b0d299bc7ba54bfb140db9afcc8159d51a920bf9007ddb004363a911",
+    "all154/samples2.log": "99e12222061b97a2ca9510a5e57353687d32eac08ab16f887a9480e02ace0a9e",
+    "all154/staged2/report.json": "e04d364de05ae8e472d7dd9bf7c24f06b862a1eddbff651cbe7ccf9236ed0acd",
+    "all154/unit.log": "1fa3cf840597564e70fdfdd555d673dc6e062af29a1b3d64d1ca159465154fdb"
+  }
+}

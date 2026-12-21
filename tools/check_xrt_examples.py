@@ -12,15 +12,32 @@ from check_xrt_package_inputs import BINDINGS, audit, digest
 from stage_xrt_source_package import stage
 
 
+def stage_toolchain(xl, runtime):
+    """Keep the compiler and the public C headers used by the packages together."""
+    libraries = ("xlc.dll", "xl.dll") if os.name == "nt" else ("libxlc.so", "libxl.so")
+    paths = [xl, *(xl.parent / n for n in libraries if (xl.parent / n).is_file())]
+    for name in ("xrt.h", "xl_foreign_net.h", "xl_foreign_error.h"):
+        header = xl.parent / "include" / name
+        if not header.is_file():
+            raise ValueError(f"missing public header beside {xl}: {header}")
+        paths.append(header)
+
+    hashes = {}
+    for path in paths:
+        key = path.relative_to(xl.parent)
+        staged = runtime / key
+        staged.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, staged)
+        hashes[key.as_posix()] = digest(staged)
+    return hashes
+
+
 def check(xl, xrt, out, jobs, stamp=None):
     inputs = audit(xrt, stamp)
     out.mkdir(parents=True, exist_ok=False)
     runtime = out / ("win_x64" if os.name == "nt" else "linux_x64")
     runtime.mkdir()
-    libraries = ["xlc.dll", "xl.dll"] if os.name == "nt" else ["libxlc.so", "libxl.so"]
-    tools = [xl, *(xl.parent / n for n in libraries if (xl.parent / n).is_file())]
-    for path in tools:
-        shutil.copy2(path, runtime)
+    tools = stage_toolchain(xl, runtime)
     compiler = runtime / xl.name
     packages = {}
     examples = []
@@ -58,7 +75,7 @@ def check(xl, xrt, out, jobs, stamp=None):
         results = dict(pool.map(verify, examples))
     passed = sum(item["passed"] for item in results.values())
     data = dict(revision=inputs["revision"], scope="xl check only", packages=packages,
-                toolchain={path.name: digest(runtime / path.name) for path in tools},
+                toolchain=tools,
                 examples=results, passed=passed, total=len(results))
     (out / "report.json").write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf8")
     print(f"{len(packages)} source packages, {passed}/{len(results)} lessons passed xl check")

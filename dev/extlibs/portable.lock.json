@@ -542,7 +542,7 @@
       "notices": [
         "upstream/LICENSE"
       ],
-      "sha256": "fada9dcf391edcd1e6c949dc3260c903612541396cec7896db63e6c3b1c67909",
+      "sha256": "af364b6e5246495abe1b5fdc0940c0fbc363ad33bc919491de90d5e867c91b54",
       "version": "1.0.0"
     },
     "xcron": {
@@ -771,7 +771,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "e6c63cdf2e404c89cdc8f9d7703eecaa98c0ea09ad676f1b1d304fb39c3643da",
+      "sha256": "16a943aad50324e0e6eb23dc453527e9698db364c13f3a2a3c21bf8a153e81cf",
       "version": "1.0.0"
     },
     "xoauth2": {
