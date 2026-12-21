@@ -4763,3 +4763,9 @@ Windows x64 和 Linux x86_64 虚拟机各通过 8 次 JIT 和 8 次独立运行�
 [配置静态站点](../lib/bindings/xhttp-server/examples/static_defaults.xl)从上游初始化挂载路径、路径标志、范围策略、响应参数及首页列表。修改 `HttpStaticServeConfig` 后在启动前调用 `apply(mount)`。成功时安装独立快照，失败时保留原配置。仅用默认值的站点调用 `HttpStaticMount.open` 即可。
 
 [配置和读取成本](../dev/release-materials/provenance/xrt-http-mount-defaults-20261222.json)覆盖 Windows x64 和 Linux x86_64 虚拟机各 12 次 JIT、12 次独立运行，另有 36 项工具测试与 17 项错误声明对照。性能测试计入默认配置的全部字段及首页。Windows 静态链接中，直接读取字段分配 4 次，构造可复用配置对象分配 49 次，手写 C 借用默认值无分配。该成本发生在配置阶段。
+
+## 2026-12-22 Linux 安装包范例清点
+
+[逐文件清单与校验](../dev/release-materials/provenance/xrt-linux-lesson-inventory-20261222.json)使用 Linux x86_64 虚拟机。25 个包的源码版通过 729 项 `xl check`，包括 721 个程序和 8 个辅助文件。带原生库的版本通过 753 项，包括 743 个程序和 10 个辅助文件。逐项核对了程序内容、包清单、工具链和安装树的摘要，并核验了 24 对原生库的文件。XACME 使用常驻形式。
+
+这两个安装包在保留 HTTP 请求的改动后生成。此记录仅覆盖该批次的静态检查。后续新增的示例和 JIT、独立程序运行另行记录。
