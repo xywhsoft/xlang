@@ -378,6 +378,10 @@ def main():
                           'test/font_lifetime.xl': 'ImGui font scope lifetime ok',
                           'test/font_remove.xl': 'ImGui font removal and rebuild ok',
                           'examples/price_fit.xl': 'Price label $1,249.95 at 26 px'})
+        if 'test/glyph_ranges.xl' in metadata['coverage']['tests']:
+            cases.update({'test/glyph_ranges.xl': 'ImGui glyph ranges and dynamic selection ok',
+                          'test/glyph_range_errors.xl': 'ImGui glyph range validation and rollback ok',
+                          'examples/aisle_sign.xl': 'A and C use the sign face'})
         if 'test/font_faces.xl' in metadata['coverage']['tests']:
             cases.update({'test/font_faces.xl': 'ImGui collection faces and exclusions ok',
                           'test/font_faces_errors.xl': 'ImGui collection rollback ok',

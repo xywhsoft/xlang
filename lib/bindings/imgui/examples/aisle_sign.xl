@@ -1,0 +1,32 @@
+import imgui
+
+// Reserve the sign face for aisle letters. Use the default font for digits,
+// punctuation and all other letters, even if the sign face also contains them.
+func main(...)
+    auto sign = imgui.FontSource(file.readBytes(env.get("XLANG_IMGUI_FONT") ?? ""))
+    auto symbols = imgui.GlyphRanges()
+    try
+        symbols.addText("AC")
+        sign.keepOnly(symbols)
+    finally
+        symbols.close()
+    end
+    auto ctx = imgui.Context()
+    try
+        ctx.loadTrustedFaces("aisle", [sign], 26, true)
+        assert ctx.fontGlyphSource("aisle", 65) == 0
+        assert ctx.fontGlyphSource("aisle", 67) == 0
+        assert ctx.fontGlyphSource("aisle", 66) == 1
+        assert ctx.fontGlyphSource("aisle", 49) == 1
+        ctx.newFrame(480, 240)
+        ctx.beginWindow("Aisle signs", 360, 150)
+        ctx.withNamedFont("aisle", func()
+            ctx.text("A-12   B-06   C-21")
+        end)
+        ctx.endWindow()
+        assert ctx.render().vertices > 0
+    finally
+        ctx.close()
+    end
+    println("A and C use the sign face")
+end

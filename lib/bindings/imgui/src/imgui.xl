@@ -29,6 +29,84 @@ extern "xl_imgui_merge_font" @no_raise @c_span(2,"const char*","size_t") func _m
 extern "xl_imgui_attach_face" @header("imgui_widgets.h") @no_raise @c_array_group(3,3,1,"int",4) @c_array_input(3,0,"const int*","value") @c_span(5,"const char*","size_t") func _attachFace(c_uint id, c_int pixels, c_int face, array<c_int> ranges, int count, bytes data) as c_uint
 extern "xl_imgui_glyph_source" @no_raise func _glyphSource(point handle, c_ushort codepoint) as c_int
 
+extern "xl_imgui_ranges_new" @no_raise func _rangesNew() as point
+extern "xl_imgui_ranges_delete" @no_raise func _rangesDelete(point handle)
+extern "xl_imgui_ranges_builder" @no_raise func _rangesBuilder(point handle) as point
+extern "xl_imgui_ranges_add" @no_raise func _rangesAdd(point handle, c_ushort first, c_ushort last)
+extern "xl_imgui_ranges_build" @no_raise func _rangesBuild(point handle) as c_int
+extern "xl_imgui_ranges_read" @no_raise func _rangesRead(point handle, c_int index) as c_ushort
+
+func _checkGlyphInterval(int first, int last)
+    if first < 1 or first > last or last > 65535 or (first <= 57343 and last >= 55296) then
+        throw ValueError "Invalid ImGui glyph range"
+    end
+end
+
+export class GlyphRanges
+    private point handle
+
+    create()
+        self.handle = _rangesNew()
+        if self.handle == null then throw RuntimeError "Cannot create ImGui glyph builder" end
+    end
+
+    destroy()
+        _rangesDelete(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _rangesDelete(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "ImGui glyph builder is closed" end
+        return self.handle
+    end
+
+    private func builder() as ImFontGlyphRangesBuilder
+        return ImFontGlyphRangesBuilder(_rangesBuilder(self.checked()))
+    end
+
+    func clear()
+        ImFontGlyphRangesBuilder_Clear(self.builder())
+    end
+
+    func add(int codepoint)
+        _checkGlyphInterval(codepoint, codepoint)
+        ImFontGlyphRangesBuilder_AddChar(self.builder(), c_ushort(codepoint))
+    end
+
+    func addRange(int first, int last)
+        _checkGlyphInterval(first, last)
+        _rangesAdd(self.checked(), c_ushort(first), c_ushort(last))
+    end
+
+    func addText(string text)
+        if string.indexOf(text, "\0") >= 0 then throw ValueError "NUL terminates an ImGui glyph list" end
+        ImFontGlyphRangesBuilder_AddText(self.builder(), text)
+    end
+
+    func contains(int codepoint) as bool
+        _checkGlyphInterval(codepoint, codepoint)
+        return ImFontGlyphRangesBuilder_GetBit(asConstImFontGlyphRangesBuilderPtr(self.builder()), c_size(codepoint))
+    end
+
+    // Return a snapshot of inclusive pairs, without the C sentinel.
+    func build() as array<c_int>
+        point owner = self.checked()
+        int count = int(_rangesBuild(owner))
+        array<c_int> result = []
+        int i = 0
+        while i < count
+            result.append(c_int(_rangesRead(owner, c_int(i))))
+            i += 1
+        end
+        return result
+    end
+end
+
 export class FontSource
     bytes data
     c_int faceIndex
@@ -43,12 +121,37 @@ export class FontSource
 
     // Dear ImGui copies up to 32 inclusive pairs followed by a zero terminator.
     func exclude(int first, int last)
-        if first < 1 or first > last or last > 65535 or (first <= 57343 and last >= 55296) then
-            throw ValueError "Invalid ImGui glyph exclusion"
-        end
+        _checkGlyphInterval(first, last)
         if self.exclusions.length >= 64 then throw ValueError "Too many ImGui glyph exclusions" end
         self.exclusions.append(c_int(first))
         self.exclusions.append(c_int(last))
+    end
+
+    // The dynamic loader uses exclusions. Build the complement off to the
+    // side so a fragmented selection never partially changes this source.
+    func keepOnly(GlyphRanges selection)
+        auto selected = selection.build()
+        array<c_int> replacement = []
+        int i = 0
+        for first in [1, 57344]
+            int last = 65535
+            if first == 1 then last = 55295 end
+            int cursor = first
+            while i < selected.length and selected[i] <= last
+                if cursor < selected[i] then
+                    replacement.append(c_int(cursor))
+                    replacement.append(c_int(selected[i] - 1))
+                end
+                cursor = int(selected[i + 1]) + 1
+                i += 2
+            end
+            if cursor <= last then
+                replacement.append(c_int(cursor))
+                replacement.append(c_int(last))
+            end
+            if replacement.length > 64 then throw ValueError "ImGui needs more than 32 glyph exclusions" end
+        end
+        self.exclusions = replacement
     end
 end
 

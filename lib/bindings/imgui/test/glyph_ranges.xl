@@ -1,0 +1,52 @@
+import imgui
+
+func main(...)
+    auto glyphs = imgui.GlyphRanges()
+    auto data = file.readBytes(env.get("XLANG_IMGUI_FONT") ?? "")
+    auto mainFont = imgui.FontSource(data)
+    try
+        assert glyphs.build().length == 0
+        glyphs.addText("仓库仓")
+        glyphs.addRange(67, 68)
+        glyphs.add(65)
+        glyphs.addText("BB")
+        assert glyphs.contains(20179) and glyphs.contains(24211)
+        assert glyphs.contains(65) and not glyphs.contains(64)
+        auto saved = glyphs.build()
+        assert saved.length == 6 and saved[0] == 65 and saved[1] == 68
+        assert saved[2] == 20179 and saved[3] == 20179 and saved[4] == 24211 and saved[5] == 24211
+        glyphs.clear()
+        glyphs.addText("AC")
+        mainFont.keepOnly(glyphs)
+        glyphs.add(66)
+        auto compact = glyphs.build()
+        assert compact.length == 2 and compact[0] == 65 and compact[1] == 67
+        assert saved[1] == 68
+        glyphs.clear()
+        glyphs.addRange(1, 55295)
+        glyphs.addRange(57344, 65535)
+        auto all = glyphs.build()
+        assert all.length == 4 and all[0] == 1 and all[3] == 65535
+        auto full = imgui.FontSource(data)
+        full.keepOnly(glyphs)
+        assert full.exclusions.length == 0
+        glyphs.clear()
+        full.keepOnly(glyphs)
+        assert full.exclusions.length == 4
+        glyphs.addText("😀")
+        assert glyphs.contains(65533)
+    finally
+        glyphs.close()
+    end
+    auto ctx = imgui.Context()
+    try
+        ctx.loadTrustedFaces("priority", [mainFont], 20, true)
+        assert ctx.fontGlyphSource("priority", 65) == 0
+        assert ctx.fontGlyphSource("priority", 66) == 1
+        assert ctx.fontGlyphSource("priority", 67) == 0
+        assert ctx.fontGlyphSource("priority", 68) == 1
+    finally
+        ctx.close()
+    end
+    println("ImGui glyph ranges and dynamic selection ok")
+end

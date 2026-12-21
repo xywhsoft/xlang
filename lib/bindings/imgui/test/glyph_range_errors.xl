@@ -1,0 +1,51 @@
+import imgui
+
+func invalid(imgui.FontAction action)
+    bool caught = false
+    try
+        action()
+    catch ValueError error
+        caught = true
+    end
+    assert caught
+end
+
+func main(...)
+    auto glyphs = imgui.GlyphRanges()
+    invalid(func()
+        glyphs.add(0)
+    end)
+    invalid(func()
+        glyphs.contains(65536)
+    end)
+    invalid(func()
+        glyphs.addRange(1, 55296)
+    end)
+    invalid(func()
+        glyphs.addRange(8, 7)
+    end)
+    invalid(func()
+        glyphs.addText("AB\0CD")
+    end)
+    assert glyphs.build().length == 0
+    auto source = imgui.FontSource(b"x")
+    source.exclude(65, 68)
+    for i in range(35)
+        glyphs.add(i * 2 + 32)
+    end
+    invalid(func()
+        source.keepOnly(glyphs)
+    end)
+    assert source.exclusions.length == 2
+    assert source.exclusions[0] == 65 and source.exclusions[1] == 68
+    glyphs.close()
+    glyphs.close()
+    bool closed = false
+    try
+        glyphs.clear()
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+    println("ImGui glyph range validation and rollback ok")
+end

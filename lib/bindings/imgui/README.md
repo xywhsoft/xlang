@@ -167,6 +167,23 @@ ctx.render()
   `removeFont(name)` 一次释放整组。需要调整顺序时，在帧之间移除并重新加载。
 - 需要从集合中选择字体或调整部分字符的来源时，用下面的 `loadTrustedFaces`。
 
+## 只让指定字形使用标牌字体
+
+[通道标牌](examples/aisle_sign.xl)用两种字体显示 `A-12   B-06   C-21`。
+将 `XLANG_IMGUI_FONT` 指向 `test/fixtures/metrics_fixture.ttf`，运行 `xl run examples/aisle_sign.xl`。
+示例字体虽然包含 B，程序只选择 A 和 C，B 和数字交给内置字体。
+
+- `GlyphRanges()` 持有上游 `ImFontGlyphRangesBuilder`。`add(codepoint)`、`addRange(first, last)`
+  和 `addText(text)` 合并字符。`contains(codepoint)` 查询单个码点，`clear()` 清空集合。
+  数值参数只接受 1 至 65535 的非代理码点，闭区间不能跨越代理区。
+  文本不能包含 NUL。当前 16 位 ImWchar 构建将补充平面字符读成 U+FFFD。
+- `build()` 返回排好序的独立数组。每两个数表示一个闭区间，相邻区间会合并。
+  空集合返回空数组，不附加 C 的结束标记。使用结束应调用 `close()`。
+- 在 `loadTrustedFaces` 之前调用 `source.keepOnly(selection)`。
+  ImGui 1.92 的动态字形加载使用排除列表，这里用选中区间的补集替换原列表。
+  超过上游的 32 对排除区间限制会抛出 `ValueError` 并保留旧配置。
+  修改或关闭构建器不会改变已生成的配置。用 `fontGlyphSource` 核对实际字体来源。
+
 ## 从字体集合制作分区标牌
 
 [分区标牌](examples/zone_sign.xl)使用包内两个测试字体组成的 `test/fixtures/labels.ttc`。

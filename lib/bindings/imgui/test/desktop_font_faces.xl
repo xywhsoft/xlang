@@ -47,6 +47,14 @@ func main(...)
         ctx.loadTrustedFaces("custom", [regular, mark], 28)
         assert area(ctx, "custom", "A") == a
         assert area(ctx, "custom", "B") == b
+        auto selected = imgui.GlyphRanges()
+        selected.addText("B")
+        regular.keepOnly(selected)
+        selected.close()
+        ctx.loadTrustedFaces("selected", [regular, mark], 28)
+        assert area(ctx, "selected", "A") == a
+        assert area(ctx, "selected", "B") == b
+        assert ctx.removeFont("selected")
         assert ctx.removeFont("custom")
         assert area(ctx, "both", "A") == other
     finally

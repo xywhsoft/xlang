@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <cstring>
 #include <cstdio>
+#include <new>
 
 #ifdef XL_SERVICE_BUILD_DLL
 #define XL_EXPORT extern "C" __declspec(dllexport)
@@ -161,4 +162,47 @@ XL_EXPORT int xl_imgui_glyph_source(void* handle, unsigned short code)
             return i;
     }
     return -1;
+}
+
+// The generated C wrappers accept pointers to a constructed builder and vector.
+// Keep both on the same side of the allocator boundary as the font atlas.
+struct XlGlyphRanges {
+    ImFontGlyphRangesBuilder builder;
+    ImVector<ImWchar> result;
+};
+
+XL_EXPORT void* xl_imgui_ranges_new()
+{
+    static_assert(sizeof(ImWchar) == 2, "Unexpected Dear ImGui code point width");
+    return new (std::nothrow) XlGlyphRanges;
+}
+
+XL_EXPORT void xl_imgui_ranges_delete(void* handle)
+{
+    delete static_cast<XlGlyphRanges*>(handle);
+}
+
+XL_EXPORT void* xl_imgui_ranges_builder(void* handle)
+{
+    return &static_cast<XlGlyphRanges*>(handle)->builder;
+}
+
+XL_EXPORT void xl_imgui_ranges_add(void* handle, unsigned short first, unsigned short last)
+{
+    ImWchar pair[] = {first, last, 0};
+    static_cast<XlGlyphRanges*>(handle)->builder.AddRanges(pair);
+}
+
+XL_EXPORT int xl_imgui_ranges_build(void* handle)
+{
+    auto* ranges = static_cast<XlGlyphRanges*>(handle);
+    ranges->result.resize(0);
+    ranges->builder.BuildRanges(&ranges->result);
+    return ranges->result.Size - 1; // Omit the native terminator in the counted array.
+}
+
+XL_EXPORT unsigned short xl_imgui_ranges_read(void* handle, int index)
+{
+    const auto& values = static_cast<XlGlyphRanges*>(handle)->result;
+    return index >= 0 && index < values.Size ? values[index] : 0;
 }

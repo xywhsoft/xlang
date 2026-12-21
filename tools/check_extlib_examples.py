@@ -65,6 +65,7 @@ OFFLINE = {
         'price_fit': 'Price label $1,249.95 at 26 px',
         'zone_sign': 'Signs A B C and aisle numbers ready',
         'bin_label': 'Shelf labels A-17 through D-17 ready',
+        'aisle_sign': 'A and C use the sign face',
         'zone_font': 'Zone font covers A B C, missing D',
         'shipping_labels': '3 orders, 6 labels',
         'controller_monitor': 'Steering 50%, throttle 75%',
@@ -263,7 +264,7 @@ def fixtures(folder, stem):
         yield 'IMGUI_COLLECTION', folder / 'test/fixtures/labels.ttc'
     if folder.name == 'imgui' and stem == 'bin_label':
         yield 'IMGUI_PRIMARY', folder / 'test/fixtures/metadata_cid.otf'
-    if folder.name == 'imgui' and stem in ('zone_font', 'bin_label'):
+    if folder.name == 'imgui' and stem in ('zone_font', 'bin_label', 'aisle_sign'):
         yield 'IMGUI_FONT', folder / 'test/fixtures/metrics_fixture.ttf'
     if folder.name == 'jieba':
         yield 'JIEBA_DICT', folder / 'resources'
