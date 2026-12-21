@@ -1,4 +1,4 @@
-"""Stage all 25 XRT source packages together and type-check their lessons offline."""
+"""Stage all 25 XRT packages together and type-check their lessons offline."""
 
 import argparse
 import json
@@ -8,7 +8,7 @@ import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from check_xrt_package_inputs import BINDINGS, audit, digest
+from check_xrt_package_inputs import BINDINGS, ROOT, audit, digest, member
 from stage_xrt_source_package import stage
 
 
@@ -32,35 +32,101 @@ def stage_toolchain(xl, runtime):
     return hashes
 
 
-def check(xl, xrt, out, jobs, stamp=None):
+def copy_kit(kit, runtime, inputs, header):
+    """Copy the assembled bytes, including native-only lessons and the offline guides."""
+    from eco_packages import digest as tree_hash
+
+    data = json.loads((kit / "report.json").read_bytes())
+    packages = data["packages"]
+    source = kit / "runtime"
+    if (data["revision"] != inputs["revision"] or packages.keys() != inputs["products"].keys()
+            or {p.name for p in source.iterdir()} != {"examples", "extlibs"}
+            or {p.name for p in (source / "extlibs").iterdir()} != packages.keys()
+            or tree_hash(source) != data["runtimeSha256"]):
+        raise ValueError("kit differs from its report or the audited XRT revision")
+    for name, row in packages.items():
+        package = source / "extlibs" / name
+        if tree_hash(package) != row["sha256"]:
+            raise ValueError(f"package digest mismatch for {name}")
+        native = row.get("native")
+        if native:
+            if native["platform"] != runtime.name or native["sdkXrtHeaderSha256"] != digest(header):
+                raise ValueError(f"compiler SDK does not match {name}")
+            for kind in ("shared", "static"):
+                provider = native[kind]
+                if digest(member(package, provider["file"])) != provider["sha256"]:
+                    raise ValueError(f"{name} {kind} provider changed")
+    shutil.copytree(source, runtime)
+    if tree_hash(runtime) != data["runtimeSha256"]:
+        raise ValueError("kit changed during staging")
+    return data
+
+
+def check_kit_lessons(package, lessons, row):
+    """Match every lesson to a source input, allowing normalized line endings."""
+    source = BINDINGS / package.name
+    expected = {}
+    roots = [source]
+    if package.name == "xmqtt" and row.get("native"):
+        roots.append(source / "hosted")
+        fixture = ROOT / "examples/learn/stdlib/21-tls/tls_lesson_identity.xl"
+        expected[Path("examples") / fixture.name] = fixture
+    for root in roots:
+        for path in (root / "examples").rglob("*.xl"):
+            relative = path.relative_to(root)
+            if relative in expected:
+                raise ValueError(f"duplicate example {relative}")
+            expected[relative] = path
+    if len(lessons) != row["examples"] or {p.relative_to(package) for p in lessons} != expected.keys():
+        raise ValueError(f"incomplete example set for {package.name}")
+    for path in lessons:
+        original = expected[path.relative_to(package)].read_bytes()
+        if path.read_bytes() not in (original, original.replace(b"\r\n", b"\n")):
+            raise ValueError(f"stale lesson: {path}")
+
+
+def check(xl, xrt, out, jobs, stamp=None, *, kit=None, timeout=120):
+    if kit and out.resolve().is_relative_to(kit.resolve()):
+        raise ValueError("stage outside the input kit")
     inputs = audit(xrt, stamp)
     out.mkdir(parents=True, exist_ok=False)
     runtime = out / ("win_x64" if os.name == "nt" else "linux_x64")
-    runtime.mkdir()
+    installed = None
+    if kit:
+        installed = copy_kit(kit, runtime, inputs, xl.parent / "include/xrt.h")
+    else:
+        runtime.mkdir()
     tools = stage_toolchain(xl, runtime)
     compiler = runtime / xl.name
     packages = {}
     examples = []
     for name, spec in inputs["products"].items():
-        package = stage(name, runtime / "extlibs")
+        package = runtime / "extlibs" / name if installed else stage(name, runtime / "extlibs")
         lessons = sorted((package / "examples").rglob("*.xl"))
-        if not lessons or digest(package / "xlang.package.json") != spec["manifestSha256"]:
-            raise ValueError(f"missing lessons or stale package: {name}")
-        for path in lessons:
-            if digest(path) != digest(BINDINGS / name / path.relative_to(package)):
-                raise ValueError(f"stale lesson: {path}")
-        packages[name] = {"count": len(lessons), "manifestSha256": spec["manifestSha256"]}
+        manifest = digest(package / "xlang.package.json")
+        if not lessons:
+            raise ValueError(f"missing lessons: {name}")
+        packages[name] = {"count": len(lessons), "manifestSha256": manifest}
+        if installed:
+            item = installed["packages"][name]
+            check_kit_lessons(package, lessons, item)
+            if item.get("native"):
+                packages[name]["static"] = item["native"]["static"]
+        elif manifest != spec["manifestSha256"] or any(
+                digest(path) != digest(BINDINGS / name / path.relative_to(package)) for path in lessons):
+            raise ValueError(f"stale package or lesson: {name}")
         examples.extend(lessons)
 
     env = dict(os.environ)
     env.pop("XLANG_PACKAGE_PATH", None)
+    env.pop("XLANG_SDK_ROOT", None)
 
     def verify(path):
         key = path.relative_to(runtime).as_posix()
         record = {"sha256": digest(path)}
         try:
             result = subprocess.run([compiler, "check", path], cwd=runtime, env=env,
-                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
             record["passed"] = result.returncode == 0 and result.stdout.strip() == b"ok"
             if not record["passed"]:
                 record["diagnostic"] = result.stdout.decode("utf8", "replace")[:1600]
@@ -77,8 +143,14 @@ def check(xl, xrt, out, jobs, stamp=None):
     data = dict(revision=inputs["revision"], scope="xl check only", packages=packages,
                 toolchain=tools,
                 examples=results, passed=passed, total=len(results))
+    if installed:
+        from eco_packages import digest as tree_hash
+        data["kitSha256"] = installed["runtimeSha256"]
+        data["extlibsSha256"] = tree_hash(runtime / "extlibs")
+        if data["extlibsSha256"] != tree_hash(kit / "runtime/extlibs"):
+            raise ValueError("installed package changed during checks")
     (out / "report.json").write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf8")
-    print(f"{len(packages)} source packages, {passed}/{len(results)} lessons passed xl check")
+    print(f"{len(packages)} packages, {passed}/{len(results)} lessons passed xl check")
     return passed == len(results)
 
 
@@ -89,8 +161,11 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--compiler-stamp", type=Path)
     parser.add_argument("--jobs", type=int, default=3)
+    parser.add_argument("--kit", type=Path, help="verify a stage_xrt_distribution.py output directory")
+    parser.add_argument("--timeout", type=int, default=120, help="seconds per xl check")
     args = parser.parse_args()
-    if args.jobs < 1:
-        parser.error("--jobs must be positive")
+    if args.jobs < 1 or args.timeout < 1:
+        parser.error("--jobs and --timeout must be positive")
     raise SystemExit(0 if check(args.xl.resolve(), args.xrt.resolve(), args.out.resolve(),
-                                args.jobs, args.compiler_stamp) else 1)
+                                args.jobs, args.compiler_stamp, kit=args.kit,
+                                timeout=args.timeout) else 1)

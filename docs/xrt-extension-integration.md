@@ -4472,3 +4472,19 @@ python tools/stage_xrt_distribution.py --xrt D:/git/xrt --out build/xrt-native -
 装配程序先核对上游版本和包锁，再按依赖关系调用各包已有的构建工具。XACME 由编译器提供，其余 24 包均生成动态库和静态归档。每一对产物必须匹配同一套头文件、版本、ABI、依赖和构建摘要。只有全部检查通过，才会生成指定目录。将 `runtime` 下的 `extlibs` 和 `examples` 用于配套 SDK，`report.json` 留作验收。
 
 Windows 已分别从空目录装配 25 包源码版和原生版，含 723 和 747 个范例文件，另有 46 课练习、6 个 HTTP 应用与 7 个迁移脚本。已逐项验证指南链接和 24 对二进制摘要。详见[装配记录](../dev/release-materials/provenance/xrt-native-kit-20261221.json)。本次没有覆盖现用的发布目录。
+
+## 2026-12-21 从装配目录复验教学范例
+
+给 `check_xrt_examples.py` 传入 `--kit` 后，工具会核对上游版本、完整目录摘要、包清单、范例来源及原生库的 SDK 头文件摘要。再把目录复制到新的检查位置，连同指定编译器执行检查。随后运行起步程序时，再次校验整个扩展目录，并从编译器输入记录确认自动链接选中的归档。
+
+```powershell
+python tools/check_xrt_examples.py --xrt D:/git/xrt --xl "$sdk/xl.exe" --kit build/xrt-native --out build/xrt-native-checked --jobs 3 --timeout 600
+python tools/check_xrt_sample_runs.py --stage build/xrt-native-checked --out build/xrt-native-runs --jobs 2 --timeout 900
+```
+
+| Windows 安装目录 | 检查的范例文件（含辅助文件） | 起步程序 JIT | 起步程序独立 AOT | 自动选中原生归档 |
+| --- | ---: | ---: | ---: | ---: |
+| 源码版 | 723 | 25 | 25 | 0 |
+| 原生版 | 747 | 25 | 25 | 24 |
+
+原生版还按 25 份指南里的相对路径执行了 26 条命令，其中 MQTT 有两条。46 课练习、6 个 HTTP 应用和 7 个迁移脚本分别通过检查、JIT 和独立 AOT。Redis 实时脚本连接的是本机模拟端。详见[完整目录检查与程序运行记录](../dev/release-materials/provenance/xrt-installed-examples-20261221.json)。

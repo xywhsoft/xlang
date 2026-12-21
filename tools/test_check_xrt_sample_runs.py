@@ -78,6 +78,34 @@ class SampleRunTests(unittest.TestCase):
             self.assertFalse(run_samples(self.stage, self.out, 1, packages=["xwork"]))
         proc.assert_not_called()
 
+    def test_kit_drift_is_rejected_before_jit(self):
+        self.checks["extlibsSha256"] = "0" * 64
+        self.report.write_text(json.dumps(self.checks), encoding="utf8")
+        with patch("check_xrt_sample_runs.subprocess.run") as proc, \
+             self.assertRaisesRegex(ValueError, "changed after xl check"):
+            run_samples(self.stage, self.out, 1, packages=["xwork"])
+        proc.assert_not_called()
+
+    def test_native_kit_requires_recorded_archive(self):
+        archive = self.work / "test.a"
+        archive.write_bytes(b"test")
+        self.checks["packages"]["xwork"]["static"] = dict(file=archive.name, sha256=digest(archive))
+        self.report.write_text(json.dumps(self.checks), encoding="utf8")
+
+        def command(args, **options):
+            if "build" in args:
+                inputs = args[args.index("--input-report") + 1]
+                files = [{"path": str(p), "sha256": digest(p)} for p in (self.lesson, self.manifest)]
+                inputs.write_text(json.dumps(dict(complete=True, files=files)), encoding="utf8")
+                args[-1].write_bytes(b"program")
+            return subprocess.CompletedProcess(args, 0, CASES["xwork"][1].encode(), b"")
+
+        with patch("check_xrt_sample_runs.subprocess.run", side_effect=command) as proc:
+            self.assertFalse(run_samples(self.stage, self.out, 1, packages=["xwork"]))
+            self.assertEqual(proc.call_count, 2)
+        row = json.loads((self.out / "report.json").read_bytes())["cases"]["xwork"]
+        self.assertIn("installed static archive", row["error"])
+
 
 if __name__ == "__main__":
     unittest.main()

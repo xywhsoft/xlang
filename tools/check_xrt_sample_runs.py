@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import subprocess
 
-from check_xrt_package_inputs import digest
+from check_xrt_package_inputs import digest, member
 
 
 # Repository examples only. Keep this explicit: other examples can require
@@ -56,7 +56,12 @@ def run_samples(stage, out, jobs, *, timeout=240, packages=None):
     for name, key in checks["toolchain"].items():
         if digest(runtime / name) != key:
             raise ValueError(f"compiler changed after staging: {name}")
+    if "extlibsSha256" in checks:
+        from eco_packages import digest as tree_hash
+        if tree_hash(runtime / "extlibs") != checks["extlibsSha256"]:
+            raise ValueError("installed XRT packages changed after xl check")
     env = dict(os.environ)
+    env.pop("XLANG_SDK_ROOT", None)
     env.pop("XLANG_PACKAGE_PATH", None)
     out.mkdir(parents=True, exist_ok=False)
 
@@ -88,7 +93,13 @@ def run_samples(stage, out, jobs, *, timeout=240, packages=None):
             recorded = {Path(f["path"]).resolve(): f.get("sha256", "").lower() for f in proof["files"]}
             if (not proof["complete"] or proof.get("XLANG_PACKAGE_PATH")
                     or any(recorded.get(p) != digest(p) for p in (lesson, manifest))):
-                raise ValueError("expected the installed source package and example")
+                raise ValueError("expected the installed package and example")
+            static = checks["packages"][name].get("static")
+            if static:
+                archive = member(package, static["file"])
+                if recorded.get(archive.resolve()) != static["sha256"] or digest(archive) != static["sha256"]:
+                    raise ValueError(f"{name} did not link the installed static archive")
+                row["archiveSha256"] = static["sha256"]
             row.update(inputSha256=digest(inputs), imageSha256=digest(image))
             row["aot"] = invoke([image], work)
             if row["aot"] != expected:
