@@ -1,6 +1,6 @@
 # 十五个扩展库的运行范例
 
-下表链接到仓库源码。运行时请选用同一平台的完整候选包，包含 `native`、`resources` 和测试夹具。表中版本是本轮复测使用的 Windows x64 候选版本。Linux 的可用版本以[双端验收表](extlib-api-parity.md)为准。旧版 2.0.0 可能缺少相应接口。
+[范例索引](extlib-example-index.md)按扩展库列出全部范例和验证方式。下表选取常用范例，说明运行条件和预期结果。运行时请选用同一平台的完整候选包，包含 `native`、`resources` 和测试夹具。表中版本是本轮复测使用的 Windows x64 候选版本。Linux 的可用版本以[双端验收表](extlib-api-parity.md)为准。旧版 2.0.0 可能缺少相应接口。
 
 ## 先跑离线范例
 
@@ -13,7 +13,7 @@ $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
 ```
 
-程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 14 个库的 140 个离线范例。
+程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 14 个库的 186 个离线范例。
 
 ```powershell
 python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-offline --jobs 2 --timeout 1200
@@ -151,20 +151,20 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | PostgreSQL 2.17.0 | [构造查询结果](../lib/bindings/postgresql/examples/result_construction.xl) | 本地构造结果集并核对字段和行数据，无需连接服务器。 |
 | MySQL 2.22.0 | [标签批次预算](../lib/bindings/mysql/examples/label_payload.xl) | 用 utf8mb4 的最大宽度估算 4096 字节能存下 32 条标签，十六进制显示以零开头的标记。无需服务端。 |
 
-上表选取了常用入口。批量运行还包括其他离线范例，完整清单见[检查工具](../tools/check_extlib_examples.py)中的 `OFFLINE`。较早版本的候选目录只运行其中存在的范例。
+上表选取了常用入口。完整的离线运行清单见[范例索引](extlib-example-index.md)。较早版本的候选目录只运行其中存在的范例。
 
 | 扩展库 | 离线范例数 | 批量运行覆盖 |
 | --- | ---: | --- |
-| FreeType | 23 | 自动提示、字形、字体表、字距、轮廓、可变字体、SVG 和内存预算 |
-| LevelDB | 17 | 批量写入、快照、迭代器、后台任务、独立表和缓存 |
-| RocksDB | 21 | 批量建列族、事务、合并记录、日结检查点、备份恢复、日志、后台任务和压缩过滤 |
-| YAML | 28 | 流式选单、扫码去重、批量打包、变长记录、定长缓冲区、生成、解析、合并、改名、比较、别名、标签指令、行号、标注和诊断 |
-| PDFio | 14 | 生成、调色板、图片与透明度、字体、合并、回调和审阅 |
-| Jieba | 9 | 模型权重回滚、分词、词典审核、索引、检索跟踪和高亮 |
-| ImGui | 10 | 标签裁剪、多选列表、手柄输入回放、纯 CPU 界面帧、控件、尺寸约束、文本输入、本地剪贴板和商品目录 |
+| FreeType | 26 | 自动提示、字形、字体表、字距、轮廓、可变字体、SVG 和内存预算 |
+| LevelDB | 20 | 批量写入、快照、迭代器、后台任务、独立表和缓存 |
+| RocksDB | 30 | 批量建列族、事务、合并记录、日结检查点、备份恢复、日志、后台任务和压缩过滤 |
+| YAML | 39 | 流式选单、扫码去重、批量打包、变长记录、定长缓冲区、生成、解析、合并、改名、比较、别名、标签指令、行号、标注和诊断 |
+| PDFio | 16 | 生成、调色板、图片与透明度、字体、合并、回调和审阅 |
+| Jieba | 13 | 模型权重回滚、分词、词典审核、索引、检索跟踪和高亮 |
+| ImGui | 16 | 标签裁剪、多选列表、手柄输入回放、纯 CPU 界面帧、控件、尺寸约束、文本输入、本地剪贴板和商品目录 |
 | RabbitMQ | 4 | 离线发布记录、帧组装和部署前配置检查 |
-| MongoDB | 7 | 事务策略、BSON 编解码、报价更新、嵌套字段、向量、分批读取和连续 JSON 对象 |
-| MySQL | 1 | 客户端字符集和标签净载荷预算 |
+| MongoDB | 13 | 事务策略、BSON 编解码、报价更新、嵌套字段、向量、分批读取和连续 JSON 对象 |
+| MySQL | 3 | 批次连接属性、客户端缓冲区和标签净载荷预算 |
 | PostgreSQL | 2 | 结果构造和线程锁 |
 | libusb | 2 | 内置字符串描述符、等时音频丢包统计 |
 | GLAD | 1 | 查询渲染入口和编译宏 |

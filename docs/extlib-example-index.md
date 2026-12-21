@@ -1,0 +1,177 @@
+# 十五个扩展库的范例索引
+
+[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261221-73.json)覆盖 330 个范例。其中 186 个在合并目录中离线运行，另有 136 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
+
+按包名和范例名查找源码。[运行指南](extlib-examples.md)说明如何准备候选目录与测试环境。Linux 版本和验收范围见[双平台进度](extlib-api-parity.md)。
+
+在[配置好候选目录](extlib-examples.md#先跑离线范例)后，可按下列命令运行单个离线范例。以 `yaml/region` 为例，斜杠前是包名，后面是本页列出的范例名。
+
+```powershell
+python tools/check_extlib_examples.py --cli $xl --package-root $packages --example yaml/region --run-offline
+```
+
+对其余范例省略 `--run-offline` 即可只做静态检查。实际运行前请确认隔离的服务、图形环境或设备夹具。模拟设备的结果不代表实体硬件已通过验收。LevelDB 和 RocksDB 的 `basic` 由同一份源码模板生成。
+
+[YAML](#yaml) | [LevelDB](#leveldb) | [MongoDB](#mongodb) | [MySQL](#mysql) | [PostgreSQL](#postgresql) | [RabbitMQ](#rabbitmq) | [RocksDB](#rocksdb) | [FreeType](#freetype) | [GLAD](#glad) | [ImGui](#imgui) | [Jieba](#jieba) | [PDFio](#pdfio) | [Sciter](#sciter) | [独立 WebView](#独立-webview) | [libusb](#libusb)
+
+## YAML
+
+版本 2.38.0，共 39 个范例。
+
+**合并目录离线运行（39）**
+
+[callbacks](../lib/bindings/yaml/examples/callbacks.xl)、[check_headers](../lib/bindings/yaml/examples/check_headers.xl)、[deploy_check](../lib/bindings/yaml/examples/deploy_check.xl)、[deploy_override](../lib/bindings/yaml/examples/deploy_override.xl)、[dispatch_plan](../lib/bindings/yaml/examples/dispatch_plan.xl)、[dispatch_record](../lib/bindings/yaml/examples/dispatch_record.xl)、[dispatch_tags](../lib/bindings/yaml/examples/dispatch_tags.xl)、[dispatch_zone](../lib/bindings/yaml/examples/dispatch_zone.xl)、[document](../lib/bindings/yaml/examples/document.xl)、[inspect_manifests](../lib/bindings/yaml/examples/inspect_manifests.xl)、[inspect_shipments](../lib/bindings/yaml/examples/inspect_shipments.xl)、[intake_formats](../lib/bindings/yaml/examples/intake_formats.xl)、[job_manifest](../lib/bindings/yaml/examples/job_manifest.xl)、[lengths](../lib/bindings/yaml/examples/lengths.xl)、[lint_port](../lib/bindings/yaml/examples/lint_port.xl)、[manifest_audit](../lib/bindings/yaml/examples/manifest_audit.xl)、[manifests](../lib/bindings/yaml/examples/manifests.xl)、[migrate_config](../lib/bindings/yaml/examples/migrate_config.xl)、[overlay](../lib/bindings/yaml/examples/overlay.xl)、[pick_batch](../lib/bindings/yaml/examples/pick_batch.xl)、[pick_list](../lib/bindings/yaml/examples/pick_list.xl)、[query](../lib/bindings/yaml/examples/query.xl)、[record_log](../lib/bindings/yaml/examples/record_log.xl)、[region](../lib/bindings/yaml/examples/region.xl)、[replicas](../lib/bindings/yaml/examples/replicas.xl)、[route_files](../lib/bindings/yaml/examples/route_files.xl)、[route_owners](../lib/bindings/yaml/examples/route_owners.xl)、[route_preview](../lib/bindings/yaml/examples/route_preview.xl)、[route_schema](../lib/bindings/yaml/examples/route_schema.xl)、[scan_batch](../lib/bindings/yaml/examples/scan_batch.xl)、[select_manifest](../lib/bindings/yaml/examples/select_manifest.xl)、[share_retry](../lib/bindings/yaml/examples/share_retry.xl)、[shipment_manifest](../lib/bindings/yaml/examples/shipment_manifest.xl)、[sort](../lib/bindings/yaml/examples/sort.xl)、[split_load](../lib/bindings/yaml/examples/split_load.xl)、[ticket_buffer](../lib/bindings/yaml/examples/ticket_buffer.xl)、[validate_stock](../lib/bindings/yaml/examples/validate_stock.xl)、[worker_config](../lib/bindings/yaml/examples/worker_config.xl)、[workers](../lib/bindings/yaml/examples/workers.xl)
+
+## LevelDB
+
+版本 2.19.0，共 20 个范例。
+
+**合并目录离线运行（20）**
+
+[background](../lib/bindings/kv_native/examples/background.xl)、[basic](../lib/bindings/kv_native/examples/basic.xl.in)、[batch_budget](../lib/bindings/kv_native/examples/batch_budget.xl)、[catalog_filter](../lib/bindings/kv_native/examples/catalog_filter.xl)、[dependencies](../lib/bindings/kv_native/examples/dependencies.xl)、[environment](../lib/bindings/kv_native/examples/environment.xl)、[index_route](../lib/bindings/kv_native/examples/index_route.xl)、[inventory_audit](../lib/bindings/kv_native/examples/inventory_audit.xl)、[iterators](../lib/bindings/kv_native/examples/iterators.xl)、[maintenance](../lib/bindings/kv_native/examples/maintenance.xl)、[optional_note](../lib/bindings/kv_native/examples/optional_note.xl)、[preview](../lib/bindings/kv_native/examples/preview.xl)、[price_table](../lib/bindings/kv_native/examples/price_table.xl)、[response_cache](../lib/bindings/kv_native/examples/response_cache.xl)、[snapshot](../lib/bindings/kv_native/examples/snapshot.xl)、[start_catalog](../lib/bindings/kv_native/examples/start_catalog.xl)、[stock_handoff](../lib/bindings/kv_native/examples/stock_handoff.xl)、[table](../lib/bindings/kv_native/examples/table.xl)、[tenant_keys](../lib/bindings/kv_native/examples/tenant_keys.xl)、[warehouse_cache](../lib/bindings/kv_native/examples/warehouse_cache.xl)
+
+## MongoDB
+
+版本 2.31.0，共 33 个范例。
+
+**合并目录离线运行（13）**
+
+[bson](../lib/bindings/mongodb/examples/bson.xl)、[bson_batches](../lib/bindings/mongodb/examples/bson_batches.xl)、[check_import](../lib/bindings/mongodb/examples/check_import.xl)、[checkout_policy](../lib/bindings/mongodb/examples/checkout_policy.xl)、[demand_vector](../lib/bindings/mongodb/examples/demand_vector.xl)、[import_window](../lib/bindings/mongodb/examples/import_window.xl)、[inspect_carton](../lib/bindings/mongodb/examples/inspect_carton.xl)、[order_balance](../lib/bindings/mongodb/examples/order_balance.xl)、[pack_orders](../lib/bindings/mongodb/examples/pack_orders.xl)、[receiving](../lib/bindings/mongodb/examples/receiving.xl)、[reprice_order](../lib/bindings/mongodb/examples/reprice_order.xl)、[scan_labels](../lib/bindings/mongodb/examples/scan_labels.xl)、[warehouse_uri](../lib/bindings/mongodb/examples/warehouse_uri.xl)
+
+**逐包运行（20）**
+
+[aggregate](../lib/bindings/mongodb/examples/aggregate.xl)、[bulk_inventory](../lib/bindings/mongodb/examples/bulk_inventory.xl)、[claim_job](../lib/bindings/mongodb/examples/claim_job.xl)、[command_latency](../lib/bindings/mongodb/examples/command_latency.xl)、[command_logs](../lib/bindings/mongodb/examples/command_logs.xl)、[database_inventory](../lib/bindings/mongodb/examples/database_inventory.xl)、[dispatch_archive](../lib/bindings/mongodb/examples/dispatch_archive.xl)、[query](../lib/bindings/mongodb/examples/query.xl)、[reconcile_stock](../lib/bindings/mongodb/examples/reconcile_stock.xl)、[replica_report](../lib/bindings/mongodb/examples/replica_report.xl)、[restock](../lib/bindings/mongodb/examples/restock.xl)、[retire_labels](../lib/bindings/mongodb/examples/retire_labels.xl)、[role_audit](../lib/bindings/mongodb/examples/role_audit.xl)、[scanner_health](../lib/bindings/mongodb/examples/scanner_health.xl)、[server_probe](../lib/bindings/mongodb/examples/server_probe.xl)、[shipment_page](../lib/bindings/mongodb/examples/shipment_page.xl)、[shipping_labels](../lib/bindings/mongodb/examples/shipping_labels.xl)、[stable_health](../lib/bindings/mongodb/examples/stable_health.xl)、[stock_audit](../lib/bindings/mongodb/examples/stock_audit.xl)、[stock_feed](../lib/bindings/mongodb/examples/stock_feed.xl)
+
+## MySQL
+
+版本 2.22.0，共 24 个范例。
+
+**合并目录离线运行（3）**
+
+[batch_tags](../lib/bindings/mysql/examples/batch_tags.xl)、[driver_profile](../lib/bindings/mysql/examples/driver_profile.xl)、[label_payload](../lib/bindings/mysql/examples/label_payload.xl)
+
+**逐包运行（21）**
+
+[async_arrivals](../lib/bindings/mysql/examples/async_arrivals.xl)、[async_pick](../lib/bindings/mysql/examples/async_pick.xl)、[async_reports](../lib/bindings/mysql/examples/async_reports.xl)、[async_restock](../lib/bindings/mysql/examples/async_restock.xl)、[async_warehouse](../lib/bindings/mysql/examples/async_warehouse.xl)、[bulk_stock](../lib/bindings/mysql/examples/bulk_stock.xl)、[check_import](../lib/bindings/mysql/examples/check_import.xl)、[compare_offers](../lib/bindings/mysql/examples/compare_offers.xl)、[delivery_columns](../lib/bindings/mysql/examples/delivery_columns.xl)、[dispatch_session](../lib/bindings/mysql/examples/dispatch_session.xl)、[freight_quote](../lib/bindings/mysql/examples/freight_quote.xl)、[inbound_csv](../lib/bindings/mysql/examples/inbound_csv.xl)、[prepared_query](../lib/bindings/mysql/examples/prepared_query.xl)、[print_label](../lib/bindings/mysql/examples/print_label.xl)、[query](../lib/bindings/mysql/examples/query.xl)、[query_budget](../lib/bindings/mysql/examples/query_budget.xl)、[read_pages](../lib/bindings/mysql/examples/read_pages.xl)、[sensor_rows](../lib/bindings/mysql/examples/sensor_rows.xl)、[stock_preview](../lib/bindings/mysql/examples/stock_preview.xl)、[stream_report](../lib/bindings/mysql/examples/stream_report.xl)、[warehouse_totals](../lib/bindings/mysql/examples/warehouse_totals.xl)
+
+## PostgreSQL
+
+版本 2.17.0，共 18 个范例。
+
+**合并目录离线运行（2）**
+
+[result_construction](../lib/bindings/postgresql/examples/result_construction.xl)、[thread_lock](../lib/bindings/postgresql/examples/thread_lock.xl)
+
+**逐包运行（16）**
+
+[credentials](../lib/bindings/postgresql/examples/credentials.xl)、[dispatch_notice](../lib/bindings/postgresql/examples/dispatch_notice.xl)、[fast_path](../lib/bindings/postgresql/examples/fast_path.xl)、[large_object](../lib/bindings/postgresql/examples/large_object.xl)、[legacy_copy](../lib/bindings/postgresql/examples/legacy_copy.xl)、[notices](../lib/bindings/postgresql/examples/notices.xl)、[oauth](../lib/bindings/postgresql/examples/oauth.xl)、[order_batch](../lib/bindings/postgresql/examples/order_batch.xl)、[output_trace](../lib/bindings/postgresql/examples/output_trace.xl)、[prepared_copy](../lib/bindings/postgresql/examples/prepared_copy.xl)、[probe](../lib/bindings/postgresql/examples/probe.xl)、[query](../lib/bindings/postgresql/examples/query.xl)、[receipts_csv](../lib/bindings/postgresql/examples/receipts_csv.xl)、[replenishment](../lib/bindings/postgresql/examples/replenishment.xl)、[stock_deadline](../lib/bindings/postgresql/examples/stock_deadline.xl)、[transactions](../lib/bindings/postgresql/examples/transactions.xl)
+
+## RabbitMQ
+
+版本 2.18.0，共 19 个范例。
+
+**合并目录离线运行（4）**
+
+[decode_publish](../lib/bindings/rabbitmq/examples/decode_publish.xl)、[header_batch](../lib/bindings/rabbitmq/examples/header_batch.xl)、[read_frames](../lib/bindings/rabbitmq/examples/read_frames.xl)、[tls_preflight](../lib/bindings/rabbitmq/examples/tls_preflight.xl)
+
+**逐包运行（15）**
+
+[arguments](../lib/bindings/rabbitmq/examples/arguments.xl)、[channels](../lib/bindings/rabbitmq/examples/channels.xl)、[check_broker](../lib/bindings/rabbitmq/examples/check_broker.xl)、[consume](../lib/bindings/rabbitmq/examples/consume.xl)、[dispatch_batch](../lib/bindings/rabbitmq/examples/dispatch_batch.xl)、[message](../lib/bindings/rabbitmq/examples/message.xl)、[properties](../lib/bindings/rabbitmq/examples/properties.xl)、[protocol_inbox](../lib/bindings/rabbitmq/examples/protocol_inbox.xl)、[publisher](../lib/bindings/rabbitmq/examples/publisher.xl)、[queue_health](../lib/bindings/rabbitmq/examples/queue_health.xl)、[renew_worker](../lib/bindings/rabbitmq/examples/renew_worker.xl)、[returns](../lib/bindings/rabbitmq/examples/returns.xl)、[routing](../lib/bindings/rabbitmq/examples/routing.xl)、[tls](../lib/bindings/rabbitmq/examples/tls.xl)、[uri](../lib/bindings/rabbitmq/examples/uri.xl)
+
+## RocksDB
+
+版本 2.30.1，共 30 个范例。
+
+**合并目录离线运行（30）**
+
+[archive_routes](../lib/bindings/kv_native/examples/archive_routes.xl)、[audit_compaction](../lib/bindings/kv_native/examples/audit_compaction.xl)、[basic](../lib/bindings/kv_native/examples/basic.xl.in)、[batches](../lib/bindings/kv_native/examples/batches.xl)、[cache](../lib/bindings/kv_native/examples/cache.xl)、[check_buffers](../lib/bindings/kv_native/examples/check_buffers.xl)、[closing_stock](../lib/bindings/kv_native/examples/closing_stock.xl)、[column_families](../lib/bindings/kv_native/examples/column_families.xl)、[compact_stock](../lib/bindings/kv_native/examples/compact_stock.xl)、[compact_tracking](../lib/bindings/kv_native/examples/compact_tracking.xl)、[compaction_plan](../lib/bindings/kv_native/examples/compaction_plan.xl)、[dispatch_book](../lib/bindings/kv_native/examples/dispatch_book.xl)、[import_log](../lib/bindings/kv_native/examples/import_log.xl)、[indexed](../lib/bindings/kv_native/examples/indexed.xl)、[ingest](../lib/bindings/kv_native/examples/ingest.xl)、[label_buffer](../lib/bindings/kv_native/examples/label_buffer.xl)、[parcel_route](../lib/bindings/kv_native/examples/parcel_route.xl)、[prune_catalog](../lib/bindings/kv_native/examples/prune_catalog.xl)、[read_cost](../lib/bindings/kv_native/examples/read_cost.xl)、[read_replica](../lib/bindings/kv_native/examples/read_replica.xl)、[recover_stock](../lib/bindings/kv_native/examples/recover_stock.xl)、[recovery](../lib/bindings/kv_native/examples/recovery.xl)、[retire_labels](../lib/bindings/kv_native/examples/retire_labels.xl)、[scan](../lib/bindings/kv_native/examples/scan.xl)、[stock_events](../lib/bindings/kv_native/examples/stock_events.xl)、[stop_indexer](../lib/bindings/kv_native/examples/stop_indexer.xl)、[transactions](../lib/bindings/kv_native/examples/transactions.xl)、[tuning](../lib/bindings/kv_native/examples/tuning.xl)、[wal_replay](../lib/bindings/kv_native/examples/wal_replay.xl)、[warehouse_scan](../lib/bindings/kv_native/examples/warehouse_scan.xl)
+
+## FreeType
+
+版本 2.24.0，共 26 个范例。
+
+**合并目录离线运行（26）**
+
+[atlas_stroke](../lib/bindings/freetype/examples/atlas_stroke.xl)、[attachment](../lib/bindings/freetype/examples/attachment.xl)、[bitmap](../lib/bindings/freetype/examples/bitmap.xl)、[cache](../lib/bindings/freetype/examples/cache.xl)、[color](../lib/bindings/freetype/examples/color.xl)、[computations](../lib/bindings/freetype/examples/computations.xl)、[face](../lib/bindings/freetype/examples/face.xl)、[font_budget](../lib/bindings/freetype/examples/font_budget.xl)、[font_slice](../lib/bindings/freetype/examples/font_slice.xl)、[glyph](../lib/bindings/freetype/examples/glyph.xl)、[glyph_image](../lib/bindings/freetype/examples/glyph_image.xl)、[label_spacing](../lib/bindings/freetype/examples/label_spacing.xl)、[label_weight](../lib/bindings/freetype/examples/label_weight.xl)、[lcd](../lib/bindings/freetype/examples/lcd.xl)、[metadata](../lib/bindings/freetype/examples/metadata.xl)、[metrics](../lib/bindings/freetype/examples/metrics.xl)、[outline](../lib/bindings/freetype/examples/outline.xl)、[price_label](../lib/bindings/freetype/examples/price_label.xl)、[raster](../lib/bindings/freetype/examples/raster.xl)、[sfnt](../lib/bindings/freetype/examples/sfnt.xl)、[sizes](../lib/bindings/freetype/examples/sizes.xl)、[stroker](../lib/bindings/freetype/examples/stroker.xl)、[svg](../lib/bindings/freetype/examples/svg.xl)、[svg_hooks](../lib/bindings/freetype/examples/svg_hooks.xl)、[synthesis](../lib/bindings/freetype/examples/synthesis.xl)、[variation](../lib/bindings/freetype/examples/variation.xl)
+
+## GLAD
+
+版本 2.9.0，共 12 个范例。
+
+**合并目录离线运行（1）**
+
+[renderer_plan](../lib/bindings/glad/examples/renderer_plan.xl)
+
+**逐包运行（11）**
+
+[compute](../lib/bindings/glad/examples/compute.xl)、[context](../lib/bindings/glad/examples/context.xl)、[debug_events](../lib/bindings/glad/examples/debug_events.xl)、[debug_log](../lib/bindings/glad/examples/debug_log.xl)、[driver_features](../lib/bindings/glad/examples/driver_features.xl)、[label_preview](../lib/bindings/glad/examples/label_preview.xl)、[rack_signal](../lib/bindings/glad/examples/rack_signal.xl)、[shelf_map](../lib/bindings/glad/examples/shelf_map.xl)、[texture_budget](../lib/bindings/glad/examples/texture_budget.xl)、[texture_quality](../lib/bindings/glad/examples/texture_quality.xl)、[triangle](../lib/bindings/glad/examples/triangle.xl)
+
+## ImGui
+
+版本 2.20.0，共 23 个范例。
+
+**合并目录离线运行（16）**
+
+[aisle_sign](../lib/bindings/imgui/examples/aisle_sign.xl)、[bin_label](../lib/bindings/imgui/examples/bin_label.xl)、[command](../lib/bindings/imgui/examples/command.xl)、[controller_monitor](../lib/bindings/imgui/examples/controller_monitor.xl)、[frame](../lib/bindings/imgui/examples/frame.xl)、[label_clip](../lib/bindings/imgui/examples/label_clip.xl)、[lane_pick](../lib/bindings/imgui/examples/lane_pick.xl)、[paste_order](../lib/bindings/imgui/examples/paste_order.xl)、[preview_size](../lib/bindings/imgui/examples/preview_size.xl)、[price_fit](../lib/bindings/imgui/examples/price_fit.xl)、[product_picker](../lib/bindings/imgui/examples/product_picker.xl)、[shipping_labels](../lib/bindings/imgui/examples/shipping_labels.xl)、[widgets](../lib/bindings/imgui/examples/widgets.xl)、[work_note](../lib/bindings/imgui/examples/work_note.xl)、[zone_font](../lib/bindings/imgui/examples/zone_font.xl)、[zone_sign](../lib/bindings/imgui/examples/zone_sign.xl)
+
+**逐包运行（7）**
+
+[desktop](../lib/bindings/imgui/examples/desktop.xl)、[dispatch](../lib/bindings/imgui/examples/dispatch.xl)、[dispatch_board](../lib/bindings/imgui/examples/dispatch_board.xl)、[icon_strip](../lib/bindings/imgui/examples/icon_strip.xl)、[palette](../lib/bindings/imgui/examples/palette.xl)、[replenishment](../lib/bindings/imgui/examples/replenishment.xl)、[route_heatmap](../lib/bindings/imgui/examples/route_heatmap.xl)
+
+## Jieba
+
+版本 2.14.0，共 13 个范例。
+
+**合并目录离线运行（13）**
+
+[cut](../lib/bindings/jieba/examples/cut.xl)、[dictionary](../lib/bindings/jieba/examples/dictionary.xl)、[dictionary_review](../lib/bindings/jieba/examples/dictionary_review.xl)、[highlights](../lib/bindings/jieba/examples/highlights.xl)、[index_text](../lib/bindings/jieba/examples/index_text.xl)、[route_rules](../lib/bindings/jieba/examples/route_rules.xl)、[route_snapshot](../lib/bindings/jieba/examples/route_snapshot.xl)、[route_terms](../lib/bindings/jieba/examples/route_terms.xl)、[search_trace](../lib/bindings/jieba/examples/search_trace.xl)、[segments](../lib/bindings/jieba/examples/segments.xl)、[taxonomy](../lib/bindings/jieba/examples/taxonomy.xl)、[ticket_keywords](../lib/bindings/jieba/examples/ticket_keywords.xl)、[weight_update](../lib/bindings/jieba/examples/weight_update.xl)
+
+## PDFio
+
+版本 2.16.0，共 16 个范例。
+
+**合并目录离线运行（16）**
+
+[compose](../lib/bindings/pdf/examples/compose.xl)、[content_audit](../lib/bindings/pdf/examples/content_audit.xl)、[document](../lib/bindings/pdf/examples/document.xl)、[document_options](../lib/bindings/pdf/examples/document_options.xl)、[draw](../lib/bindings/pdf/examples/draw.xl)、[embed_font](../lib/bindings/pdf/examples/embed_font.xl)、[gray_strip](../lib/bindings/pdf/examples/gray_strip.xl)、[image](../lib/bindings/pdf/examples/image.xl)、[inspect](../lib/bindings/pdf/examples/inspect.xl)、[invoice](../lib/bindings/pdf/examples/invoice.xl)、[merge](../lib/bindings/pdf/examples/merge.xl)、[negative](../lib/bindings/pdf/examples/negative.xl)、[scan_rows](../lib/bindings/pdf/examples/scan_rows.xl)、[stamp_coverage](../lib/bindings/pdf/examples/stamp_coverage.xl)、[stock_heatmap](../lib/bindings/pdf/examples/stock_heatmap.xl)、[stream_output](../lib/bindings/pdf/examples/stream_output.xl)
+
+## Sciter
+
+版本 2.29.1，共 29 个范例。
+
+**逐包运行（29）**
+
+[bin_hint](../lib/bindings/sciter/examples/bin_hint.xl)、[delivery_quote](../lib/bindings/sciter/examples/delivery_quote.xl)、[dispatch_form](../lib/bindings/sciter/examples/dispatch_form.xl)、[dom](../lib/bindings/sciter/examples/dom.xl)、[dom_attributes](../lib/bindings/sciter/examples/dom_attributes.xl)、[dom_events](../lib/bindings/sciter/examples/dom_events.xl)、[dom_layout](../lib/bindings/sciter/examples/dom_layout.xl)、[dom_selectors](../lib/bindings/sciter/examples/dom_selectors.xl)、[dom_tree](../lib/bindings/sciter/examples/dom_tree.xl)、[enumeration](../lib/bindings/sciter/examples/enumeration.xl)、[functor_release](../lib/bindings/sciter/examples/functor_release.xl)、[icon_catalog](../lib/bindings/sciter/examples/icon_catalog.xl)、[invoke](../lib/bindings/sciter/examples/invoke.xl)、[native_functor](../lib/bindings/sciter/examples/native_functor.xl)、[order_quote](../lib/bindings/sciter/examples/order_quote.xl)、[parts_link](../lib/bindings/sciter/examples/parts_link.xl)、[reorder](../lib/bindings/sciter/examples/reorder.xl)、[resource_loader](../lib/bindings/sciter/examples/resource_loader.xl)、[shipping_label](../lib/bindings/sciter/examples/shipping_label.xl)、[shipping_queue](../lib/bindings/sciter/examples/shipping_queue.xl)、[stock_bundle](../lib/bindings/sciter/examples/stock_bundle.xl)、[stock_card](../lib/bindings/sciter/examples/stock_card.xl)、[stock_chart](../lib/bindings/sciter/examples/stock_chart.xl)、[stock_selection](../lib/bindings/sciter/examples/stock_selection.xl)、[trend_chart](../lib/bindings/sciter/examples/trend_chart.xl)、[value_mutation](../lib/bindings/sciter/examples/value_mutation.xl)、[values](../lib/bindings/sciter/examples/values.xl)、[window](../lib/bindings/sciter/examples/window.xl)、[window_configuration](../lib/bindings/sciter/examples/window_configuration.xl)
+
+## 独立 WebView
+
+版本 2.12.0，共 10 个范例。
+
+**合并目录离线运行（1）**
+
+[shipping_fee](../lib/bindings/webview/examples/shipping_fee.xl)
+
+**逐包运行（9）**
+
+[dispatch_manual](../lib/bindings/webview/examples/dispatch_manual.xl)、[order_preview](../lib/bindings/webview/examples/order_preview.xl)、[packing_preview](../lib/bindings/webview/examples/packing_preview.xl)、[pick_list](../lib/bindings/webview/examples/pick_list.xl)、[shift_handover](../lib/bindings/webview/examples/shift_handover.xl)、[startup](../lib/bindings/webview/examples/startup.xl)、[stock_report](../lib/bindings/webview/examples/stock_report.xl)、[synchronous](../lib/bindings/webview/examples/synchronous.xl)、[window](../lib/bindings/webview/examples/window.xl)
+
+## libusb
+
+版本 2.19.0，共 18 个范例。
+
+**合并目录离线运行（2）**
+
+[audio_dropouts](../lib/bindings/libusb/examples/audio_dropouts.xl)、[languages](../lib/bindings/libusb/examples/languages.xl)
+
+**逐包运行（8）**
+
+[context_options](../lib/bindings/libusb/examples/context_options.xl)、[control_setup](../lib/bindings/libusb/examples/control_setup.xl)、[devices](../lib/bindings/libusb/examples/devices.xl)、[event_loop](../lib/bindings/libusb/examples/event_loop.xl)、[logging](../lib/bindings/libusb/examples/logging.xl)、[native_transfer](../lib/bindings/libusb/examples/native_transfer.xl)、[shared_default](../lib/bindings/libusb/examples/shared_default.xl)、[topology](../lib/bindings/libusb/examples/topology.xl)
+
+**模拟设备（7）**
+
+[asynchronous](../lib/bindings/libusb/examples/asynchronous.xl)、[bos](../lib/bindings/libusb/examples/bos.xl)、[bulk_streams](../lib/bindings/libusb/examples/bulk_streams.xl)、[descriptor_deadline](../lib/bindings/libusb/examples/descriptor_deadline.xl)、[device_queries](../lib/bindings/libusb/examples/device_queries.xl)、[hotplug](../lib/bindings/libusb/examples/hotplug.xl)、[synchronous](../lib/bindings/libusb/examples/synchronous.xl)
+
+**仅验证启动（1）**
+
+[storage_inquiry](../lib/bindings/libusb/examples/storage_inquiry.xl)
+
+使用 `python tools/check_extlib_example_index.py` 复核清单。更换候选记录后加 `--write` 更新本页和运行指南中的离线统计。
