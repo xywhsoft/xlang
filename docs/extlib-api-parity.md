@@ -11,6 +11,7 @@
 ## 2026-12-21 进度
 
 [范例运行指南](extlib-examples.md)列出 15 个扩展库的运行条件和预期结果。
+[第四十五轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261221-45.json)核对了 15 个包的 852 条记录，包括 MongoDB 2.24.0 的装箱单核对和 RocksDB 2.26.0 的压缩事件检查。295 个范例通过两轮静态检查。14 个库的 166 个离线范例在合并目录通过 JIT 和独立 AOT。逐包测试执行了 287 个范例，另有 7 个通过 libusb 模拟设备执行。只读存储范例在 Windows 仅验证未指定 QEMU 环境时提示并退出。
 [第四十四轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261221-44.json)核对了 15 个包的 847 条记录，包括 ImGui 2.16.0 的分区标牌和 MySQL 2.19.0 的标签回读。293 个范例通过两轮静态检查。14 个库的 164 个离线范例在合并目录通过 JIT 和独立 AOT。逐包测试执行了 285 个范例，另有 7 个通过 libusb 模拟设备执行。只读存储范例在 Windows 仅验证未指定 QEMU 环境时提示并退出。
 [第四十三轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261221-43.json)核对了 15 个包的 839 条记录，包括 YAML 2.32.0 的拣货单和 MongoDB 2.23.0 的 ObjectId 生成时间筛选。291 个范例通过两轮静态检查。14 个库的 163 个离线范例在合并目录通过 JIT 和独立 AOT。逐包测试执行了 283 个范例，另有 7 个通过 libusb 模拟设备执行。只读存储范例在 Windows 仅验证未指定 QEMU 环境时提示并退出。
 [第四十二轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261221-42.json)核对了 15 个包的 833 条记录，包括 Jieba 2.12.0 的配送术语和 RocksDB 2.25.0 的进程间压缩。289 个范例通过两轮静态检查。14 个库的 161 个离线范例在合并目录通过 JIT 和独立 AOT。逐包测试执行了 281 个范例，另有 7 个通过 libusb 模拟设备执行。只读存储范例在 Windows 仅验证未指定 QEMU 环境时提示并退出。
@@ -54,7 +55,7 @@
 [第四轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261219-04.json)核对了 15 个候选包的 527 个用例，包括 MongoDB 2.9.0 和 YAML 2.15.0。191 个范例均通过两轮静态检查，11 个库的 98 个离线范例在同一合并目录通过 JIT 和独立 AOT 并核对输出。逐包执行记录覆盖 184 个范例，另 7 个通过 libusb 模拟设备验证。
 [第三轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261219-03.json)核验 15 个候选包的 515 个用例。187 个范例均通过两轮静态检查，11 个库中的 96 个离线范例逐一通过 JIT 和独立 AOT 并比对输出。逐包验收覆盖 180 个范例，另 7 个由 libusb 模拟设备执行。复测包括 YAML 2.13.0 和独立 WebView 2.8.0，不计入下方双端汇总。
 [第二轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261219-02.json)逐包核对了 508 个用例。合并目录中的 185 个范例均通过两次静态检查，其中 12 个离线范例复跑 JIT 和独立 AOT。逐包执行记录覆盖 178 个范例，另有 7 个通过 libusb 模拟设备验证。
-[首轮 Windows 记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261219.json)保留先前的 177 个范例与当时的文件摘要。四十四轮 Windows 记录均独立于下表，部分版本仍在等待 Linux 验收。第 32 轮报告的日期字段沿用了 12 月 20 日，实际两轮检查均于 2026 年 12 月 21 日完成，原始记录保留。
+[首轮 Windows 记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261219.json)保留先前的 177 个范例与当时的文件摘要。四十五轮 Windows 记录均独立于下表，部分版本仍在等待 Linux 验收。第 32 轮报告的日期字段沿用了 12 月 20 日，实际两轮检查均于 2026 年 12 月 21 日完成，原始记录保留。
 
 12 月 15 日的 Windows 和 Linux x64 本地交付记录均包含 15 个 2.0.0 基础包。
 本次复核的 Windows 树仍为 2.0.0，Linux 使用隔离环境重建候选包。15 个包均已完成至少一轮
