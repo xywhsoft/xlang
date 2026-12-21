@@ -1,0 +1,63 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func main(...)
+    auto db = connectDb()
+    string sql = "SELECT 1 AS id, X'410042' AS label UNION ALL SELECT 2, NULL ORDER BY id"
+    auto stream = db.rows(sql)
+    assert not (stream.inputComplete() ?? true)
+    bool invalid = false
+    try
+        stream.readPage(0)
+    catch ValueError error
+        invalid = true
+    end
+    assert invalid
+    auto first = stream.readPage(1)
+    assert first.length == 1 and (first[0].values[0] ?? b"") == b"1"
+    auto last = stream.readPage(1)
+    assert last.length == 1 and last[0].values[1] == null
+    // The final row has been read but the terminal packet is still pending.
+    assert not (stream.inputComplete() ?? true)
+    assert stream.readPage(1).length == 0
+    assert (stream.inputComplete() ?? false) and stream.ok()
+    assert stream.readPage(1).length == 0 and stream.finish().ok()
+    bool closed = false
+    try
+        stream.inputComplete()
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+
+    auto cached = db.sendQuery(sql).readRows(true)
+    assert (cached.inputComplete() ?? false) and cached.rowCount() == 2
+    auto saved = cached.readPage(5)
+    assert saved.length == 2 and (cached.inputComplete() ?? false)
+    cached.seek(0)
+    assert (cached.inputComplete() ?? false) and cached.readPage(1).length == 1
+    assert cached.finish().ok()
+
+    auto none = db.rows("SELECT 1 WHERE 0")
+    assert none.readPage(4).length == 0 and (none.inputComplete() ?? false)
+    assert none.finish().ok()
+    auto status = db.rows("DO 1")
+    assert status.inputComplete() == null and status.readPage(1).length == 0
+    assert status.finish().ok()
+    auto failed = db.rows("SELECT FROM")
+    assert failed.inputComplete() == null and failed.readPage(1).length == 0
+    assert not failed.finish().ok()
+    auto statement = db.prepare(sql)
+    auto prepared = statement.rows()
+    assert prepared.inputComplete() == null and prepared.readPage(3).length == 2
+    assert prepared.finish().ok()
+    statement.close()
+    db.close()
+    assert (first[0].values[1] ?? b"") == b"A\0B" and saved[1].values[1] == null
+    println("MySQL pages and input completion ok")
+end

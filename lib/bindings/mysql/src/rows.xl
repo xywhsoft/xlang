@@ -4,6 +4,7 @@ extern "xl_mysql_rows_open" @no_raise func _rowsOpen(point cursor) as c_int
 extern "xl_mysql_busy" @no_raise func _busy(point connection) as c_int
 extern "xl_mysql_statement_busy" @no_raise func _statementBusy(point statement) as c_int
 extern "xl_mysql_advance" @no_raise func _advance(point cursor) as c_int
+extern "xl_mysql_input_complete" @no_raise func _inputComplete(point cursor) as c_int
 extern "xl_mysql_row_count" @no_raise func _rowCount(point cursor) as uint64
 extern "xl_mysql_seek" @no_raise func _seek(point cursor, uint64 row) as c_int
 
@@ -211,6 +212,25 @@ export class Rows
 
     func restore()
         if _bookmark(self.checked(), 1) == 0 then throw RuntimeError "No MySQL bookmark for this result" end
+    end
+
+    // Connector/C's EOF flag refers to transport, even with unread buffered rows.
+    func inputComplete() as bool?
+        c_int status = _inputComplete(self.checked())
+        if status < 0 then return null end
+        return status != 0
+    end
+
+    // Read at most limit rows from this group without fetching a lookahead row.
+    func readPage(int limit) as array<Row>
+        if limit < 1 then throw ValueError "MySQL page size must be positive" end
+        array<Row> page = []
+        while page.length < limit
+            auto row = self.read()
+            if row == null then break end
+            page.append(row)
+        end
+        return page
     end
 
     func rowCount() as uint64

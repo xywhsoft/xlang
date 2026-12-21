@@ -97,6 +97,15 @@ API void *xl_mysql_statement_rows(void *session, void *statement)
     return q;
 }
 
+/* This flag describes the driver's input, not the read position in
+ * a buffered result. A prepared cursor only has a metadata MYSQL_RES. */
+API int xl_mysql_input_complete(void *handle)
+{
+    MysqlQuery *q = handle;
+    if (!q || q->stmt || q->error_code || !q->rows) return -1;
+    return mysql_eof(q->rows) != 0;
+}
+
 API uint64_t xl_mysql_row_count(void *handle)
 {
     MysqlQuery *q = handle;

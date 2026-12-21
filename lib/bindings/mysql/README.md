@@ -187,6 +187,14 @@ end
 
 ## 逐行读取与定位
 
+[分批打印装运标签](examples/shipment_pages.xl)每页最多读取两行，输出 `2 sheets A17 B21 / C04`。
+
+- `Rows.readPage(limit)` 接受正整数。返回本组内最多指定行数的副本，不预读下一行，也不切换结果组。
+  行大小仍取决于列值。每次读取后检查 `ok()`，空页表示本组没有更多可读的行。最后调用 `finish()` 检查后续组的错误。
+- `inputComplete()` 返回文本结果的 `mysql_eof` 标志。流式读取刚好填满最后一页时，驱动可能还没读到结束包。
+  缓冲结果从第一行读取之前就为真，定位到开头也不会变。不要用这个值判断还有没有行。
+  预处理语句的 `MYSQL_RES` 只表示元数据。预处理结果、无列的语句和出错结果均返回 `null`，关闭后再调用会抛出异常。
+
 [报表范例](examples/read_pages.xl) 演示两种读法。`db.rows(sql)` 按需取下一行，`read()` 返回
 `Row?`。每行的 `values` 为可空字节串数组。返回 `null` 后检查 `ok()`、`errorCode()`、`sqlState()`
 和 `errorMessage()`。`nextResult()` 丢弃当前组未读行，再移至下一组。返回 `false` 时同样检查错误。

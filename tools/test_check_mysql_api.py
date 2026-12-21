@@ -1,0 +1,54 @@
+"""Exercise the offline Connector/C inventory without loading a database client."""
+
+import unittest
+
+from check_mysql_api import compare_exports, exported_names
+
+
+class RuntimeSymbols(unittest.TestCase):
+    def test_pe_name_table_and_imports(self):
+        data = """maria.dll: file format pei-x86-64
+ [ 9] mysql_not_an_export
+[Ordinal/Name Pointer] Table -- Ordinal Base 1
+        Ordinal Hint Name
+ [ 65] +base[ 66] 0041 mysql_eof
+ [ 66] mysql_init
+
+ [ 11] after_the_table
+"""
+        self.assertEqual(exported_names(data, True), {'mysql_eof', 'mysql_init'})
+
+    def test_elf_ignores_imports_and_nondefault_versions(self):
+        data = """libmariadb.so.3: file format elf64-x86-64
+0000      DF *UND* 0000 (GLIBC_2.2) undefined
+1234 g    DF .text 0000 (OLD) only_old
+2345 g    DF .text 0012 (OLD) mysql_eof
+2345 g    DF .text 0012 CURRENT mysql_eof
+3456 w    DF .text 0010 Base weak_export
+4567 g    DO .data 0004 CURRENT library_data
+"""
+        self.assertEqual(exported_names(data, False), {'mysql_eof', 'weak_export', 'library_data'})
+
+    def test_different_format_or_no_exports(self):
+        for text in ('', 'file format elf32-i386', 'file format elf64-x86-64'):
+            with self.assertRaises(ValueError):
+                exported_names(text, False)
+        with self.assertRaises(ValueError):
+            exported_names('file format pei-x86-64', True)
+
+    def test_overlap_between_direct_and_native_is_counted_once(self):
+        report = dict(function_declarations=4, native_references=['both', 'bridge'],
+                      direct_signatures_checked={'both': 'int'}, declarations_without_reference=['unused', 'absent'])
+        data = compare_exports(report, {'both', 'bridge', 'unused', 'other'})
+        self.assertEqual(data['referenced_and_exported'], ['both', 'bridge'])
+        self.assertEqual(data['exported_without_reference'], ['unused'])
+        self.assertEqual(data['declared_without_export'], ['absent'])
+        self.assertEqual(data['other_named_exports'], ['other'])
+        with self.assertRaisesRegex(ValueError, 'bridge'):
+            compare_exports(report, {'both'})
+        with self.assertRaisesRegex(ValueError, 'inconsistent'):
+            compare_exports(dict(report, function_declarations=5), {'both', 'bridge'})
+
+
+if __name__ == '__main__':
+    unittest.main()

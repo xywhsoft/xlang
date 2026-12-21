@@ -82,17 +82,76 @@ def check(sdk, includes, compiler, target, catalog):
     }
 
 
+def exported_names(listing, windows):
+    """Read the PE name table or default-version defined ELF symbols from GNU objdump."""
+    if windows:
+        marker = '[Ordinal/Name Pointer] Table'
+        if 'file format pei-x86-64' not in listing or marker not in listing:
+            raise ValueError('Expected the x86-64 PE export table')
+        table = listing.split(marker, 1)[1].split('\n\n', 1)[0]
+        names = set(re.findall(
+            r'^\s*\[\s*\d+\]\s+(?:\+base\[\s*\d+\]\s+[0-9a-fA-F]+\s+)?(\w+)\s*$', table, re.M))
+    else:
+        if 'file format elf64-x86-64' not in listing:
+            raise ValueError('Expected an x86-64 ELF dynamic symbol table')
+        names = set()
+        for line in listing.splitlines():
+            fields = line.split()
+            if (len(fields) in (6, 7) and fields[1] in ('g', 'w') and fields[2] in ('DF', 'DO')
+                    and fields[3].startswith('.') and not fields[-2].startswith('(')):
+                names.add(fields[-1])
+    if not names:
+        raise ValueError('No named Connector/C exports found')
+    return names
+
+
+def compare_exports(report, exports):
+    referenced = set(report['native_references']) | set(report['direct_signatures_checked'])
+    other = set(report['declarations_without_reference'])
+    if referenced & other or len(referenced | other) != report['function_declarations']:
+        raise ValueError('Header declaration inventory is inconsistent')
+    missing = referenced - exports
+    if missing:
+        raise ValueError(f'Connector/C lacks referenced symbols: {sorted(missing)}')
+    return {
+        'referenced_and_exported': sorted(referenced),
+        'exported_without_reference': sorted(exports & other),
+        'declared_without_export': sorted(other - exports),
+        # This includes data and functions declared by separate SDK headers.
+        'other_named_exports': sorted(exports - other - referenced),
+    }
+
+
+def check_library(report, library, objdump, target):
+    data = library.read_bytes()
+    windows = data.startswith(b'MZ')
+    if not windows and not data.startswith(b'\x7fELF'):
+        raise ValueError('Expected a PE or ELF Connector/C library')
+    if target and (('windows' in target or 'mingw' in target) != windows):
+        raise ValueError('Connector/C does not match the header target')
+    listing = subprocess.check_output([objdump, '-p' if windows else '-T', library.resolve()],
+                                      text=True, errors='replace')
+    result = compare_exports(report, exported_names(listing, windows))
+    result.update(platform='win_x64' if windows else 'linux_x64',
+                  sha256=hashlib.sha256(data).hexdigest())
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--sdk-root', type=Path, required=True, help='Directory containing mysql.h')
     parser.add_argument('-I', dest='includes', type=Path, action='append', default=[])
     parser.add_argument('--compiler', default='clang')
     parser.add_argument('--target')
+    parser.add_argument('--library', type=Path, help='Also compare the matching Connector/C runtime exports')
+    parser.add_argument('--objdump', default='objdump')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix='xl-mysql-audit-') as temp:
         report = check(args.sdk_root.resolve(strict=True), args.includes, args.compiler, args.target,
                        Path(temp) / 'catalog.json')
+    if args.library:
+        report['runtime_symbols'] = check_library(report, args.library, args.objdump, args.target)
     args.output.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
     print(f"Checked {len(report['direct_signatures_checked'])} signatures and "
           f"{report['constants_checked']} constants in {args.sdk_root}")

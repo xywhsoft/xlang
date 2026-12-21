@@ -1,0 +1,34 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+// Print a shipment in small groups without buffering its full result.
+func main(...)
+    auto db = connectDb()
+    string sql = "SELECT 1 AS pos, 'A17' AS sku UNION ALL SELECT 2, 'B21' UNION ALL SELECT 3, 'C04' ORDER BY pos"
+    auto rows = db.rows(sql)
+    try
+        int sheets = 0
+        string labels = ""
+        while true
+            auto page = rows.readPage(2)
+            if not rows.ok() then throw RuntimeError rows.errorMessage() end
+            if page.length == 0 then break end
+            if sheets > 0 then labels += " /" end
+            for item in page
+                labels += " " + Buffer(item.values[1] ?? b"").text()
+            end
+            sheets += 1
+        end
+        assert rows.inputComplete() ?? false
+        assert rows.finish().ok()
+        println(sheets, "sheets" + labels)
+    finally
+        rows.close()
+        db.close()
+    end
+end

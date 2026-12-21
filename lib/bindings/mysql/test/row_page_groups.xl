@@ -1,0 +1,27 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func main(...)
+    auto db = connectDb()
+    assert db.setMultiStatements(true)
+    auto rows = db.sendQuery("SELECT 4 UNION ALL SELECT 8; DO 1; SELECT 12").readRows()
+    assert rows.readPage(1).length == 1 and not (rows.inputComplete() ?? true)
+    assert rows.nextResult() and rows.inputComplete() == null
+    assert rows.readPage(1).length == 0
+    assert rows.nextResult() and not (rows.inputComplete() ?? true)
+    auto last = rows.readPage(2)
+    assert last.length == 1 and (last[0].values[0] ?? b"") == b"12"
+    assert (rows.inputComplete() ?? false) and rows.finish().ok()
+    auto late = db.rows("SELECT 1; SELECT FROM")
+    auto kept = late.readPage(2)
+    assert kept.length == 1 and (late.inputComplete() ?? false)
+    assert not late.finish().ok() and (kept[0].values[0] ?? b"") == b"1"
+    assert db.setMultiStatements(false) and db.ping()
+    db.close()
+    println("MySQL page group boundaries ok")
+end
