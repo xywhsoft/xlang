@@ -92,7 +92,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 746 个、Linux x64 有 744 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 749 个、Linux x64 有 747 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -111,7 +111,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | GLAD | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-glad-inventory-20261221.json) | 24 | 24 |
 | ImGui | [2.15.0](../dev/release-materials/provenance/extlib-api-parity-imgui-font-stack-20261221.json) | 61 | 61 |
 | Jieba | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-jieba-idf-20261221.json) | 31 | 31 |
-| PDF | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-pdf-indexed-20261221.json) | 37 | 37 |
+| PDF | [2.15.0](../dev/release-materials/provenance/extlib-api-parity-pdf-samples-20261221.json) | 40 | 40 |
 | Sciter | [2.20.0](../dev/release-materials/provenance/extlib-api-parity-sciter-variables-20261219.json) | 58 | 58 |
 | 独立 WebView | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-webview-files-20261221.json) | 27 | 27 |
 | libusb | [2.19.0](../dev/release-materials/provenance/extlib-api-parity-libusb-isochronous-20261220.json) | 21 | 21 |
@@ -1233,6 +1233,12 @@ Linux 的回调生命周期原生测试另通过 ASan、UBSan 和泄漏检测。
 上游 C 接口在创建失败时仅返回空指针。C++ 异常原因链、缺少 WebView2 安装的真实环境、
 macOS 与非 x64 平台未在本次验收中验证。复现命令见[包说明](../lib/bindings/webview/README.md)。
 [2.3.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-webview-lifecycle-20261215.json)
+
+## PDF 2.15.0 多位深图像和灰阶校样
+
+[灰阶校样](../lib/bindings/pdf/examples/gray_strip.xl)用 `createSampledImage` 写入五个 16 位灰度值，读回时按最近整数转换成 0、64、128、191、255。独立解析器确认样本字节完全一致。两款查看器的渲染结果与转换值最多相差两级。检查样本精度时请读原始图像流。
+
+[双端各 40 项验收](../dev/release-materials/provenance/extlib-api-parity-pdf-samples-20261221.json)包含 1、2、4、8、16 位灰度及 RGB 样本、独立位深蒙版、行尾补位、尺寸拒绝、分配失败和关闭后访问。原生测试逐一核对 65536 个 16 位输入。自定义颜色映射和其他颜色空间仍需补齐。
 
 ## PDF 2.14.0 调色板图像读写
 
