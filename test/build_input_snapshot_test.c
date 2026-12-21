@@ -12,6 +12,50 @@ int main(void)
 {
     XL6_BuildInputs r; const unsigned char *a,*b; size_t n,m;
     XL6_BuildInputs* previous; char* text;
+    /* Cached entries store positions, not pointers to a growable array.
+     * Both hits and misses must preserve their first observation. */
+    {
+        char path[96];
+        int pass, index;
+        for(pass=0;pass<2;++pass) {
+            xl6BuildInputsInit(&r);
+            if(!pass) {
+                CHECK(r.indexed);
+            } else if(r.indexed) {
+                xrtMapUnit(&r.byPath);
+                r.indexed=0;
+            }
+            CHECK(writeBytes("probe-中文.dat","old",3));
+            CHECK(xl6BuildInputsRead(&r,"probe-中文.dat",&a,&n)==1 && n==3);
+            for(index=0;index<96;++index) {
+                snprintf(path,sizeof(path),"input-%d-%d.dat",pass,index);
+                CHECK(writeBytes(path,"x",1));
+                CHECK(xl6BuildInputsRead(&r,path,&b,&m)==1 && m==1 && *b=='x');
+                snprintf(path,sizeof(path),"missing-%d-%d.dat",pass,index);
+                CHECK(xl6BuildInputsRead(&r,path,&b,&m)==0 && !b && !m);
+            }
+            CHECK(r.count==97 && r.missingCount==96);
+            CHECK(xl6BuildInputsValidate(&r));
+            CHECK(writeBytes("probe-中文.dat","now",3));
+            CHECK(xl6BuildInputsRead(&r,"./probe-中文.dat",&b,&m)==1 && b==a && m==3 && !memcmp(b,"old",3));
+#ifdef _WIN32
+            CHECK(xl6BuildInputsRead(&r,"PROBE-中文.DAT",&b,&m)==1 && b==a);
+#else
+            CHECK(xl6BuildInputsRead(&r,"PROBE-中文.DAT",&b,&m)==0 && !b);
+#endif
+            snprintf(path,sizeof(path),"missing-%d-0.dat",pass);
+            CHECK(writeBytes(path,"new",3));
+            CHECK(xl6BuildInputsRead(&r,path,&b,&m)==0 && !b && !m);
+            CHECK(!xl6BuildInputsValidate(&r));
+            xl6BuildInputsFree(&r);
+        }
+#ifdef _WIN32
+        xl6BuildInputsInit(&r);
+        CHECK(xl6BuildInputsRead(&r,"probe-中文.dat",&a,&n)==1);
+        CHECK(!xl6BuildInputsOutputValid(&r,"PROBE-中文.DAT") && !r.complete);
+        xl6BuildInputsFree(&r);
+#endif
+    }
     CHECK(writeBytes("binary.dat","a\0b",3));
     xl6BuildInputsInit(&r);
     CHECK(xl6BuildInputsRead(&r,"binary.dat",&a,&n)==1 && n==3 && !memcmp(a,"a\0b",3));

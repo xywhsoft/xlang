@@ -21,6 +21,13 @@ static int fail(XL6_BuildInputs* r,const char* path,const char* message)
 static int equalPath(const char* a,const char* b)
 {
 #ifdef _WIN32
+    /* TCC probes the same include paths repeatedly. Most candidates differ
+     * at an ASCII byte. Reject those before converting both full paths.
+     * Leave case variants, non-ASCII differences and matches to Windows. */
+    const unsigned char* left=(const unsigned char*)a;
+    const unsigned char* right=(const unsigned char*)b;
+    while(*left && *left==*right) { ++left; ++right; }
+    if((*left|*right)<128 && (*left|32)!=(*right|32)) return 0;
     wchar_t wa[4096],wb[4096];
     return MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,a,-1,wa,4096) &&
         MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,b,-1,wb,4096) &&
@@ -66,11 +73,18 @@ static unsigned char* readStable(const char* path,xfileinfo* info,size_t* size)
     if(!ok) { xrtFree(raw); return NULL; }
     raw[done]=0; *info=first; *size=done; return raw;
 }
-void xl6BuildInputsInit(XL6_BuildInputs* r) { memset(r,0,sizeof(*r)); r->complete=1; xl6SourceReportInit(&r->sources); }
+void xl6BuildInputsInit(XL6_BuildInputs* r)
+{
+    memset(r,0,sizeof(*r));
+    r->complete=1;
+    xl6SourceReportInit(&r->sources);
+    r->indexed=xrtMapInit(&r->byPath,sizeof(size_t));
+}
 void xl6BuildInputsFree(XL6_BuildInputs* r)
 {
     size_t i;
     if(!r) return;
+    if(r->indexed) xrtMapUnit(&r->byPath);
     for(i=0;i<r->count;++i) { xrtFree(r->files[i].path); xrtFree(r->files[i].data); }
     for(i=0;i<r->missingCount;++i) xrtFree(r->missing[i]);
     xrtFree(r->files); xrtFree(r->missing); xrtFree(r->artifact.path); xl6SourceReportFree(&r->sources); memset(r,0,sizeof(*r));
@@ -85,6 +99,17 @@ int xl6BuildInputsRead(void* opaque,const char* path,const unsigned char** data,
     if(!path||!*path||strlen(path)>=4096||!xrtUtf8Valid(xrtStrView(path),NULL)) { fail(r,path,"invalid build input path"); return -1; }
     absolute=xrtPathAbs(path);
     if(!absolute||strlen(absolute)>=4096) { xrtFree(absolute); fail(r,path,"cannot resolve build input"); return -1; }
+    /* Only exact spellings are cached. Use the original identity comparison
+     * for all misses so that case variants on Windows still share one entry.
+     * The arrays own the snapshot and keep report order even if indexing fails. */
+    xbytesview key={(const uint8*)absolute,strlen(absolute)};
+    const size_t* cached=r->indexed ? xrtMapConstGet(&r->byPath,key) : NULL;
+    if(cached) {
+        size_t slot=*cached;
+        xrtFree(absolute);
+        if(!slot) return 0;
+        *data=r->files[slot-1].data; *size=r->files[slot-1].size; return 1;
+    }
     for(i=0;i<r->count;++i) if(equalPath(absolute,r->files[i].path)) {
         *data=r->files[i].data; *size=r->files[i].size; xrtFree(absolute); return 1;
     }
@@ -102,7 +127,12 @@ int xl6BuildInputsRead(void* opaque,const char* path,const unsigned char** data,
             if(!paths) { fail(r,absolute,"cannot retain native candidate"); xrtFree(absolute); return -1; }
             r->missing=paths; r->missingCapacity=cap;
         }
-        r->missing[r->missingCount++]=absolute; r->missingBytes+=pathBytes; return 0;
+        r->missing[r->missingCount++]=absolute; r->missingBytes+=pathBytes;
+        if(r->indexed) {
+            const size_t absent=0;
+            xrtMapSet(&r->byPath,key,&absent);
+        }
+        return 0;
     }
     memset(&item,0,sizeof(item)); item.path=absolute;
     if(state<0||r->count>=XL6_BUILD_INPUT_FILES) { fail(r,absolute,"unreadable build input or file limit exceeded"); xrtFree(absolute); return -1; }
@@ -116,7 +146,9 @@ int xl6BuildInputsRead(void* opaque,const char* path,const unsigned char** data,
         if(!files) { fail(r,absolute,"cannot grow build input report"); xrtFree(item.data); xrtFree(absolute); return -1; }
         r->files=files; r->capacity=cap;
     }
-    r->files[r->count++]=item; r->bytes+=item.size; *data=item.data; *size=item.size; return 1;
+    r->files[r->count++]=item; r->bytes+=item.size;
+    if(r->indexed) xrtMapSet(&r->byPath,key,&r->count);
+    *data=item.data; *size=item.size; return 1;
 }
 int xl6BuildInputsValidate(XL6_BuildInputs* r)
 {

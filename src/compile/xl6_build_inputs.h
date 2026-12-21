@@ -28,6 +28,10 @@ typedef struct XL6_BuildInputs {
     char error[256];
     XL6_BuildInput artifact;
     int built;
+    /* Optional exact-path cache. Zero denotes a missing candidate, otherwise
+     * the value is a one-based file index stable across array growth. */
+    xmap byPath;
+    int indexed;
 } XL6_BuildInputs;
 
 void xl6BuildInputsInit(XL6_BuildInputs* report);

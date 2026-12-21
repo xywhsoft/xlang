@@ -1,0 +1,100 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "src/compile/xl6_build_inputs.c": "53975be1c4842712c57266380e5c23ef3021f7f97da495124cfafae10d1f36b6",
+    "src/compile/xl6_build_inputs.h": "5287a1571ae64f95372c20a1d94900d7a422f6b8265173c234d9401277d19dc1",
+    "test/build_input_snapshot_test.c": "f154912587a38357ba0602062701c84da725f8fc1422f1a9658dd69bd951f931"
+  },
+  "portableLockSha256": "ad6ffd8925fbeecf7253edf336e76a22d17036064af5ce5e549b086376b3a479",
+  "windows": {
+    "programSha256": "83a81c46bb641aae19be48972bd7f8fb3609adda7db1881f60cdd33d6c398fc4",
+    "extlibsSha256": "567a635199182e77bd98c44e38915f20a2e010af6e3e843799e343e0c0084409",
+    "before": {
+      "seconds": 878.39,
+      "xlcSha256": "23ae2651f493a3400daa62adb66ffdedf28955cb713f2ef68ae147faf56ba0d4",
+      "imageSha256": "2dcacab91a830f567f45c82a30680b2bb98095c4ec5f56e1dc7147d53e23784e",
+      "inputsSha256": "937d285f4768c3aef29524c2a051638f3e5709b45086c6bace9b1e207e757377"
+    },
+    "after": {
+      "seconds": 77.141,
+      "xlcSha256": "9f856b2947b23e26f52d220603883ec033c3c2e0ec66023f5453e088999193c2",
+      "imageSha256": "b14cb7e4319adc02e802650731e75003167a8e028bee143d3f38873b189e031d",
+      "inputsSha256": "7c743af38abe793a5021a375cee0256b0c2a0df2d521d7b5a6b50f15c52899ba"
+    },
+    "secondsScope": "single auto-link AOT build with input report per variant, isolated SDK paths",
+    "sameOrderedInputs": {
+      "files": 916,
+      "nativeMissing": 6946,
+      "xlangProbes": 71
+    },
+    "identicalImageAfter": "replace the two equal-length absolute directory prefixes and clear the PE checksum",
+    "normalizedSha256": "44c8c5b6beceff7655013716e296b52983182c8d3952c7cd46c56094e23705ea",
+    "snapshotChecks": 33433,
+    "buildInputChecks": 305,
+    "packageChecks": 129
+  },
+  "linux": {
+    "guest": "x86_64 QEMU TCG",
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "cea88e77a99bbf6a0774102ee3fb0b50c92090acf0fe33293e7d73b38cbe33b2",
+      "libxl.so": "bb5637e56c462cf4bdc9fd1d5d3217a0a1860e799b6b4f60733c2e71ccfee518"
+    },
+    "snapshotChecks": 33420,
+    "xwork": {
+      "files": 546,
+      "nativeMissing": 7348,
+      "xlangProbes": 17,
+      "inputsSha256": "ad2306efac6fcf27d1c027332982a1595b76d9989eecce5599a1817f31eec342",
+      "binarySha256": "f7506239c821f5f38a5e3a8885281d652847e1942f3d165d50fe379d753c3260",
+      "jit": 1,
+      "aotRuns": 3
+    },
+    "combined": {
+      "files": 972,
+      "nativeMissing": 15102,
+      "xlangProbes": 71,
+      "inputsSha256": "1f514dcc36c532d9a9e6d1a2501bb3e9ce33956f0b856ac3b52595e60584278c",
+      "binarySha256": "83ad464d3cf06c9a39a1fd1079c33026d900c4394896cdda333f9e5efbd2cbbe",
+      "jit": 1,
+      "aotRuns": 3,
+      "programSha256": "f94af9c2c4800c0e5f7434238061bfac06ff34917c26243ffb1b3fe5194c23f0"
+    },
+    "harnessCorrection": "The combined-import guest also attempted to compile the Linux snapshot unit with Windows tcc_utf8_io.c. That step failed on io.h. A separate run without this file passed the unit and XWORK checks with the same compiler."
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "guest174/boot.py": "0c26e4e877ea736a3354c568efd58b59a29d3cc046cb9be57502b5d0eb454f4e",
+    "guest174/image.log": "8f615f1fbd8d6bb4beca0285f5f95aeaff197d52f45e65b42e98114d8a11d600",
+    "guest174/image.py": "a0f54169533b0cf48283d1cb1b79042f41de9768b746714ea61c195dd0219468",
+    "guest174/qualify.py": "50bb7e58ff1e7e3416ab83db6533bbfcfdee1ea37bf30187ba7bca8feaa31ca9",
+    "guest174/vm.log": "f91a2fb48a2be1574e086805394f4c32b781648dbd6c045ab613d8af7a80c29f",
+    "guest176/boot.py": "88d9e92643af6e7d5508a1b4cc593649060f28a603871a03fa18b8a640da860d",
+    "guest176/image.log": "d7c7d3bbbf334b6fda10274bcbfd04c7acb81c477704adf823bea19492f12ba5",
+    "guest176/image.py": "a0f54169533b0cf48283d1cb1b79042f41de9768b746714ea61c195dd0219468",
+    "guest176/qualify.py": "78634513fc8d73d1354a327cc0341886a9f996d7f02adf71fd59def242d90660",
+    "guest176/vm.log": "ab236f6222a360f0a9a25944ba00f3d41bbc48cca8240d0fdb4e73e89e3a89b3",
+    "index173/build.py": "4fd801013730522ba6d60aae3af0fccad8b39aacfdb53a4e7348bfc206d35a3d",
+    "index173/check-inputs2.log": "f39a93a3f1a02d096601e8e4094957d1d7ac9d2a3e97ab63047a26d77be96590",
+    "index173/check_build_input_packages.log": "9d9e8f082ef65e2ca920ac245f39f0a7772d2c12d91e8f01950c647e757dac03",
+    "index173/checks/build-input-packages-543526ca-7946-413c-a3fe-5629c284639f/evidence.json": "b880eba62764060e1ccbace17c91f32df27b7b75c27169dc57772b8a12ed361a",
+    "index173/checks2/build-inputs-d7b813c5-2fa2-43ab-9413-b5b872dd7605/evidence.json": "03f5d962c3c40af7cd55cc635eec824197282ee8caf7e8dd642716689f2adb8c",
+    "index173/checks2/build-inputs-d7b813c5-2fa2-43ab-9413-b5b872dd7605/snapshot-run.log": "368b429bbfbd664c5882d89b7eabeb47604df8496f2767fc7ae108dcfd0fa409",
+    "index173/indexed1/inputs.json": "7c743af38abe793a5021a375cee0256b0c2a0df2d521d7b5a6b50f15c52899ba",
+    "index173/indexed1/program.exe": "b14cb7e4319adc02e802650731e75003167a8e028bee143d3f38873b189e031d",
+    "index173/indexed1.log": "97353b9ad00e7e2e11621b957f7d69465ca7d1d5194d30eb90f0e1705d38a7ad",
+    "index173/relinked.log": "a7b5094b0f3caa7f00abd40dab42c13e2fdd1ec001df0798dd84319b705f1b16",
+    "linux174/cross.log": "70d45e193dbf117dd5ac6e8c15597596dbb4b81fbe91c713e551c91a55186436",
+    "linux174/cross.py": "7ea8487be25bbfbae280c3eec44ff3e6876e30a21504f0d46620d3ffb883277e",
+    "native166/combined.xl": "83a81c46bb641aae19be48972bd7f8fb3609adda7db1881f60cdd33d6c398fc4",
+    "speed172/baseline/inputs.json": "937d285f4768c3aef29524c2a051638f3e5709b45086c6bace9b1e207e757377",
+    "speed172/baseline/program.exe": "2dcacab91a830f567f45c82a30680b2bb98095c4ec5f56e1dc7147d53e23784e",
+    "speed172/baseline.log": "0df3ab83390c617ac450f0aebbd410aa53c5393ae52ce4c4f414342578091e6b",
+    "speed172/baseline.py": "f838e669738e9640b45fed33fdfa75448c9c3d718468532f432bc5ea8669b95e"
+  }
+}
