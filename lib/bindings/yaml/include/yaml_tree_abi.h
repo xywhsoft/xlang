@@ -59,6 +59,15 @@ static inline bool xly_compare_scalar_token(struct fy_node *node, struct fy_node
 typedef int (*XlYamlCompare)(int left, int right, void *user);
 int xl_yaml_sort_custom(struct fy_node *node, XlYamlCompare compare, void *user);
 int xl_yaml_sort_default(void *handle, const char *path, size_t length, bool recursive);
+void *xl_yaml_pool_create(unsigned threads);
+void xl_yaml_pool_release(void *pool);
+int xl_yaml_pool_size(void *pool);
+int xl_yaml_pool_reserved(void *pool, int all);
+void *xl_yaml_batch_new(unsigned count);
+int xl_yaml_batch_add(void *batch, const char *source, size_t length, unsigned flags);
+int xl_yaml_batch_start(void *batch, void *pool, int asynchronous);
+void *xl_yaml_batch_take(void *batch, unsigned index);
+void xl_yaml_batch_close(void *batch);
 void *xl_yaml_open_reports(const char *input, size_t length, unsigned flags);
 void xl_yaml_document_diagnostic(void *document, void *previous, void **cursor, void **diagnostic);
 void xl_yaml_finish_reports(void *document);

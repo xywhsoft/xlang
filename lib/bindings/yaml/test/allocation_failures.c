@@ -525,6 +525,58 @@ static void check_builder_preview(void)
     assert(0 && "missing document end");
 }
 
+static void check_pool(void)
+{
+    assert(!xl_yaml_pool_create(0) && !xl_yaml_pool_create(65));
+    assert(!xl_yaml_batch_new(0) && !xl_yaml_batch_new(65));
+    fail_allocation = call_count + 1;
+    assert(!xl_yaml_pool_create(1) && call_count == fail_allocation);
+    fail_allocation = call_count + 1;
+    assert(!xl_yaml_batch_new(2) && call_count == fail_allocation);
+    fail_allocation = 0;
+
+    void *pool = xl_yaml_pool_create(1);
+    assert(pool && xl_yaml_pool_size(pool) == 1);
+    void *batch = xl_yaml_batch_new(2);
+    assert(batch && xl_yaml_batch_add(batch, "bad: [", 6, 0));
+    assert(xl_yaml_batch_start(batch, pool, 0) < 0);
+    for (int step = 1; step <= 2; step++) {
+        fail_allocation = call_count + step;
+        assert(!xl_yaml_batch_add(batch, "ok", 2, 0));
+        assert(call_count == fail_allocation);
+        fail_allocation = 0;
+    }
+    assert(xl_yaml_batch_add(batch, "ok", 2, 0));
+    assert(!xl_yaml_batch_add(batch, "extra", 5, 0));
+    assert(!xl_yaml_batch_take(batch, 0));
+    assert(xl_yaml_batch_start(batch, pool, 1) < 0);
+    assert(xl_yaml_batch_start(batch, pool, 0) == 1);
+    assert(xl_yaml_batch_start(batch, pool, 0) < 0);
+    assert(!xl_yaml_batch_take(batch, 2));
+    void *ok = xl_yaml_batch_take(batch, 1);
+    assert(ok && xl_yaml_valid(ok) && !xl_yaml_batch_take(batch, 1));
+    xl_yaml_batch_close(batch);  /* also discards the invalid first result */
+    xl_yaml_close(ok);
+
+    void *a = xl_yaml_batch_new(1), *b = xl_yaml_batch_new(1);
+    char input[] = "A: 123";
+    assert(a && b && xl_yaml_batch_add(a, input, 6, 0));
+    memset(input, 0, sizeof(input));
+    assert(xl_yaml_batch_add(b, "second", 6, 0));
+    assert(xl_yaml_batch_start(a, pool, 1) == 1);
+    assert(xl_yaml_pool_reserved(pool, 0) && xl_yaml_pool_reserved(pool, 1));
+    assert(!xl_yaml_batch_start(b, pool, 1));
+    ok = xl_yaml_batch_take(a, 0);
+    assert(ok && xl_yaml_valid(ok));
+    xl_yaml_batch_close(a);
+    assert(!xl_yaml_pool_reserved(pool, 0));
+    assert(xl_yaml_batch_start(b, pool, 1) == 1);
+    xl_yaml_pool_release(pool);
+    xl_yaml_batch_close(b);  /* wait for outstanding work before the last release */
+    assert(xl_yaml_valid(ok));
+    xl_yaml_close(ok);
+}
+
 static void check_tree_stream(void)
 {
     char source[731];
@@ -1339,6 +1391,7 @@ int main(void)
     check_cursor();
     check_documents();
     check_builder_preview();
+    check_pool();
     check_tree_stream();
     check_custom_directives();
     check_custom_events();

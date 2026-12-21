@@ -1,0 +1,59 @@
+import yaml
+
+func main(...)
+    int rejected = 0
+    for size in [0, -1, 65]
+        try
+            auto bad = yaml.ParserPool(size)
+        catch ValueError
+            rejected += 1
+        end
+    end
+    assert rejected == 3
+    auto pool = yaml.ParserPool(2)
+    auto first = pool.trySubmit("rack: A-17")
+    if first == null then throw RuntimeError "Missing reservation" end
+    assert pool.hasReservations() and not pool.full()
+    auto second = pool.trySubmit("[invalid")
+    if second == null then throw RuntimeError "Missing second reservation" end
+    assert pool.full() and pool.trySubmit("no slot") == null
+
+    // The calling thread can still process synchronous batches.
+    auto direct = pool.parseAll(["x: 2", "x: 3"])
+    assert (direct[1].scalar("/x") ?? "") == "3" and pool.full()
+    auto failed = second.finish()
+    assert not failed.valid() and failed.diagnostics().length > 0
+    assert pool.hasReservations() and not pool.full()
+    try
+        second.finish()
+    catch RuntimeError
+        rejected += 1
+    end
+    second.close()
+
+    for i in range(40)
+        auto discard = pool.trySubmit("label: " + string(i))
+        if discard == null then throw RuntimeError "Worker not returned" end
+        assert pool.full()
+        discard.close()
+        discard.close()
+    end
+    pool.close()
+    pool.close()
+    try
+        pool.trySubmit("closed")
+    catch RuntimeError
+        rejected += 1
+    end
+    try
+        pool.parseAll(["closed"])
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 6
+    auto doc = first.finish()
+    first.close()
+    assert doc.valid() and (doc.scalar("/rack") ?? "") == "A-17"
+    doc.close()
+    println("YAML reserved workers and close ordering ok")
+end

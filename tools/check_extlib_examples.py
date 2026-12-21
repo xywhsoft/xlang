@@ -182,6 +182,7 @@ OFFLINE = {
         'document': 'YAML document ok',
         'lengths': '6 scalars, longest 9 bytes',
         'check_headers': 'Connection changed to close',
+        'inspect_manifests': '19 pieces, review west',
         'split_load': '2 shipments East West',
         'dispatch_tags': 'A-17 to East',
         'pick_list': 'East 3 lines',

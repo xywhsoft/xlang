@@ -1,0 +1,149 @@
+extern "xl_yaml_pool_create" @header("yaml_tree_abi.h") @no_raise func _newPool(c_uint threads) as point
+extern "xl_yaml_pool_release" @header("yaml_tree_abi.h") @no_raise func _releasePool(point pool)
+extern "xl_yaml_pool_size" @header("yaml_tree_abi.h") @no_raise func _poolSize(point pool) as c_int
+extern "xl_yaml_pool_reserved" @header("yaml_tree_abi.h") @no_raise func _reserved(point pool, c_int all) as c_int
+extern "xl_yaml_batch_new" @header("yaml_tree_abi.h") @no_raise func _newBatch(c_uint count) as point
+extern "xl_yaml_batch_add" @header("yaml_tree_abi.h") @no_raise func _batchAdd(point batch, string source, c_size length, c_uint flags) as c_int
+extern "xl_yaml_batch_start" @header("yaml_tree_abi.h") @no_raise func _batchStart(point batch, point pool, c_int background) as c_int
+extern "xl_yaml_batch_take" @header("yaml_tree_abi.h") @no_raise func _batchTake(point batch, c_uint index) as point
+extern "xl_yaml_batch_close" @header("yaml_tree_abi.h") @no_raise func _batchClose(point batch)
+
+class _ParseBatch
+    private point handle
+
+    create(int count)
+        self.handle = _newBatch(c_uint(count))
+        if self.handle == null then throw RuntimeError "Unable to allocate YAML batch" end
+    end
+
+    destroy()
+        _batchClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _batchClose(old)
+    end
+
+    func add(string source, c_uint flags)
+        int length = string.byteLen(source)
+        if length > 16777216 then throw ValueError "YAML source exceeds 16 MiB" end
+        if _batchAdd(self.handle, source, c_size(length), flags) == 0 then
+            throw RuntimeError "Unable to copy YAML input"
+        end
+    end
+
+    func start(point pool, bool background) as bool
+        c_int status = _batchStart(self.handle, pool, c_int(int(background)))
+        if status < 0 then throw RuntimeError "Unable to start YAML parser" end
+        return status > 0
+    end
+
+    func take(int index) as point
+        if self.handle == null then throw RuntimeError "YAML parse job is closed" end
+        point result = _batchTake(self.handle, c_uint(index))
+        if result == null then throw RuntimeError "Unable to obtain YAML document" end
+        return result
+    end
+end
+
+export class ParseJob
+    private _ParseBatch batch
+
+    private create(_ParseBatch source)
+        self.batch = source
+    end
+
+    static func _started(_ParseBatch source) as ParseJob
+        return ParseJob(source)
+    end
+
+    // Wait for the worker and consume its result exactly once.
+    func finish() as Document
+        try
+            return Document._fromBatch(self.batch, 0)
+        finally
+            self.batch.close()
+        end
+    end
+
+    // Wait and discard a pending result.
+    func close()
+        self.batch.close()
+    end
+end
+
+export class ParserPool
+    private point handle
+
+    create(int threads)
+        if threads < 1 or threads > 64 then throw ValueError "Expected 1 to 64 YAML worker threads" end
+        self.handle = _newPool(c_uint(threads))
+        if self.handle == null then throw RuntimeError "Unable to create YAML parser pool" end
+    end
+
+    destroy()
+        _releasePool(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _releasePool(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "YAML parser pool is closed" end
+        return self.handle
+    end
+
+    func threadCount() as int
+        return int(_poolSize(self.checked()))
+    end
+
+    func hasReservations() as bool
+        return _reserved(self.checked(), 0) != 0
+    end
+
+    func full() as bool
+        return _reserved(self.checked(), 1) != 0
+    end
+
+    // A reservation lasts until finish or close, including completed work.
+    func trySubmit(string source, c_uint parserFlags=PARSE_DEFAULT_VERSION_1_2) as ParseJob?
+        if self.full() then return null end
+        auto batch = _ParseBatch(1)
+        batch.add(source, parserFlags)
+        if not batch.start(self.checked(), true) then
+            batch.close()
+            return null
+        end
+        return ParseJob._started(batch)
+    end
+
+    // Invalid YAML is returned at its input position with diagnostics intact.
+    func parseAll(array<string> sources, c_uint parserFlags=PARSE_DEFAULT_VERSION_1_2) as array<Document>
+        point pool = self.checked()
+        array<Document> docs = []
+        int offset = 0
+        while offset < sources.length
+            int count = sources.length - offset
+            if count > 64 then count = 64 end
+            auto batch = _ParseBatch(count)
+            try
+                for i in range(count)
+                    batch.add(sources[offset + i], parserFlags)
+                end
+                if not batch.start(pool, false) then throw RuntimeError "YAML batch did not start" end
+                for i in range(count)
+                    docs.push(Document._fromBatch(batch, i))
+                end
+            finally
+                batch.close()
+            end
+            offset += count
+        end
+        return docs
+    end
+end

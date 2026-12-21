@@ -1,0 +1,29 @@
+import yaml
+
+// Names and input bytes come from the same intake queue.
+func main(...)
+    auto labels = ["east", "west", "north"]
+    auto manifests = ["pieces: 12\ndock: A", "pieces: [", "pieces: 7\ndock: C"]
+    auto pool = yaml.ParserPool(2)
+    int total = 0
+    array<string> rejected = []
+    try
+        auto docs = pool.parseAll(manifests)
+        for i in range(docs.length)
+            auto doc = docs[i]
+            try
+                if not doc.valid() then
+                    rejected.push(labels[i])
+                else
+                    total += int(doc.scalar("/pieces") ?? "0")
+                end
+            finally
+                doc.close()
+            end
+        end
+    finally
+        pool.close()
+    end
+    assert total == 19 and rejected.length == 1 and rejected[0] == "west"
+    println(total, "pieces, review", rejected[0])
+end

@@ -192,6 +192,8 @@ def main():
                 'test/bounded_stream.xl': 'YAML bounded stream ok',
                 'test/diagnostic_log.xl': 'YAML diagnostic log ok',
                 'test/log_boundaries.xl': 'YAML log boundaries ok',
+                'test/pool.xl': 'YAML parallel results in order ok',
+                'test/pool_jobs.xl': 'YAML reserved workers and close ordering ok',
                 'test/tree_writer.xl': 'YAML tree stream document boundaries ok',
                 'test/tree_writer_errors.xl': 'YAML tree stream output guards ok',
                 'test/tree_directives.xl': 'YAML editable tree directive isolation ok',
@@ -230,6 +232,7 @@ def main():
              ('examples/manifests.xl', 'api app:2\napi metrics:1\nworker jobs:3\n2 services, 3 images'),
              ('examples/validate_stock.xl', 'YAML stock validation ok'),
              ('examples/lint_port.xl', 'service.yml:2:7: error: Expected port 1 to 65535\nport: 70000\n      ^~~~~'),
+             ('examples/inspect_manifests.xl', '19 pieces, review west'),
              ('examples/split_load.xl', '2 shipments East West'),
              ('examples/dispatch_tags.xl', 'A-17 to East'),
              ('examples/pick_list.xl', 'East 3 lines'),
@@ -270,7 +273,7 @@ def main():
                    source_root / 'native/yaml_binding.h', source_root / 'native/yaml_cursor.inc',
                    source_root / 'native/yaml_preview.c',
                    source_root / 'native/yaml_arena.inc', source_root / 'native/yaml_tree_builder.inc',
-                   source_root / 'native/yaml_tree_writer.inc',
+                   source_root / 'native/yaml_tree_writer.inc', source_root / 'native/yaml_pool.inc',
                    source_root / 'native/yaml_size.inc',
                    source_root / 'native/yaml_compose.inc', source_root / 'include/yaml_compose_abi.h',
                    source_root / 'include/yaml_stream_abi.h',
@@ -279,9 +282,10 @@ def main():
                    source_root / 'include/yaml_tree_abi.h', source_root / 'native/yaml_path.c',
                    cli.parent / 'include/__xl_runtime/xrt_decl.h']
         inputs += [headers.parent / 'src/lib/fy-docbuilder.h', headers.parent / 'src/lib/fy-doc.h',
-                   archive.parent / 'config.h']
+                   headers.parent / 'src/thread/fy-thread.h', archive.parent / 'config.h']
         for header in ('libfyaml-core.h', 'libfyaml-util.h', 'libfyaml-path-exec.h', 'libfyaml-dociter.h',
-                       'libfyaml-composer.h', 'libfyaml-vlsize.h', 'libfyaml-allocator.h', 'libfyaml-docbuild.h'):
+                       'libfyaml-composer.h', 'libfyaml-vlsize.h', 'libfyaml-allocator.h', 'libfyaml-docbuild.h',
+                       'libfyaml-thread.h'):
             sdk_header = headers / 'libfyaml' / header
             if sha256(sdk_header) != sha256(package / 'include/libfyaml' / header):
                 raise ValueError(f'Modified public header {header}')
@@ -361,7 +365,8 @@ def main():
             results.append({'case': 'test/allocation_failures.c', 'bridge_allocation_faults': True,
                             'file_flush_and_close_faults': True, 'resolved_tag_prefix_faults': True,
                             'custom_tree_builder_faults': True,
-                            'tree_directive_faults': True, 'tree_stream_faults': True})
+                            'tree_directive_faults': True, 'tree_stream_faults': True,
+                            'pool_input_faults': True})
         version = run([cli, '--version'], cli.parent, compiler_env)
 
     for path, before in input_hashes.items():

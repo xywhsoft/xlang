@@ -1,0 +1,39 @@
+import yaml
+
+func main(...)
+    auto pool = yaml.ParserPool(3)
+    assert pool.threadCount() == 3
+    assert not pool.hasReservations() and not pool.full()
+    array<string> sources = []
+    assert pool.parseAll(sources).length == 0
+    for i in range(133)
+        sources.push("id: " + string(i))
+    end
+    sources[1] = "key: 1\nkey: 2\n"
+    sources[63] = "id: a\0b"
+    sources[64] = "one\n---\ntwo"
+    sources[131] = "[1,"
+    auto docs = pool.parseAll(sources)
+    sources = []
+    auto json = pool.parseAll(["{\"x\": 3}", "x: 3"], yaml.PARSE_JSON_FORCE)
+    assert json[0].valid() and not json[1].valid()
+    pool.close()
+    assert docs.length == 133
+    int invalid = 0
+    for i in range(docs.length)
+        auto doc = docs[i]
+        if i == 1 or i == 63 or i == 64 or i == 131 then
+            assert not doc.valid() and doc.errorMessage() != ""
+            assert doc.diagnostics().length > 0
+            if i == 63 then assert doc.diagnostics()[0].fromAdapter end
+            invalid += 1
+        else
+            assert doc.valid() and doc.diagnostics().length == 0
+            assert (doc.scalar("/id") ?? "") == string(i)
+        end
+        doc.close()
+    end
+    assert invalid == 4
+    assert (json[0].scalar("/x") ?? "") == "3"
+    println("YAML parallel results in order ok")
+end

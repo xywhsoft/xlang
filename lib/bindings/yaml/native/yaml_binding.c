@@ -69,7 +69,7 @@ static void parse_error(XlYamlDocument *result, struct fy_diag *diag,
     snprintf(result->error, sizeof(result->error), "%s", fallback);
 }
 
-static void *open_document(const char *input, size_t length, unsigned flags, bool preserve)
+static XlYamlDocument *prepare_document(const char *input, size_t length)
 {
     XlYamlDocument *result = calloc(1, sizeof(*result));
     if (!result) return NULL;
@@ -82,8 +82,18 @@ static void *open_document(const char *input, size_t length, unsigned flags, boo
         return result;
     }
     result->input = copy_bytes(input, length);
+    if (!result->input) {
+        free(result);
+        return NULL;
+    }
+    return result;
+}
+
+static XlYamlDocument *parse_prepared(XlYamlDocument *result, size_t length, unsigned flags, bool preserve)
+{
+    if (!result || result->error[0]) return result;
     struct fy_diag *diag = result->diag = fy_diag_create(NULL);
-    if (!result->input || !diag) {
+    if (!diag) {
         xl_yaml_close(result);
         return NULL;
     }
@@ -116,6 +126,13 @@ static void *open_document(const char *input, size_t length, unsigned flags, boo
     fy_parser_destroy(parser);
     if (!preserve) fy_diag_reset_error(diag);
     return result;
+}
+
+#include "yaml_pool.inc"
+
+static void *open_document(const char *input, size_t length, unsigned flags, bool preserve)
+{
+    return parse_prepared(prepare_document(input, length), length, flags, preserve);
 }
 
 XL_YAML_API void *xl_yaml_open_flags(const char *input, size_t length, unsigned flags)

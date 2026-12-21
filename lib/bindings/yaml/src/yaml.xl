@@ -124,6 +124,15 @@ export class Document
         self.reports = initialDiagnostics(self.handle)
     end
 
+    private create(_ParseBatch batch, int index)
+        self.handle = batch.take(index)
+        self.reports = initialDiagnostics(self.handle)
+    end
+
+    static func _fromBatch(_ParseBatch batch, int index) as Document
+        return Document(batch, index)
+    end
+
     create(TreeBuilder builder)
         self.handle = builder._finishTree()
     end
