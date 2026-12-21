@@ -34,7 +34,8 @@ class ServiceSurfaceTests(unittest.TestCase):
                 row = rows[f"xrtHttp{target}Start{suffix}"]
                 self.assertEqual(row["status"], "mapped")
                 self.assertIn(f"Http{target}.startManyEvents{suffix}", row["members"])
-        self.assertEqual(rows["xrtHttpServerRef"]["members"], ["HttpServer.retain"])
+        self.assertEqual(rows["xrtHttpServerRef"]["members"],
+                         ["HttpServer.retain", "HttpServerControl.retain", "HttpConnectionRef.retainServer"])
         self.assertEqual(rows["xrtHttpServerRouteEvents"]["status"], "mapped")
         self.assertEqual(rows["xrtHttpConnResumeRequestBody"]["status"], "mapped")
 
@@ -51,6 +52,16 @@ class ServiceSurfaceTests(unittest.TestCase):
         name = "include/xlang_http_mux.h"
         self.sources[name] = self.sources[name].replace('XRT_STR_LITERAL("GET")', 'XRT_STR_LITERAL("GET ")')
         with self.assertRaisesRegex(ValueError, "owned Get registration"):
+            language_functions(self.names, self.sources, self.implementation)
+
+    def test_retaining_callback_views(self):
+        rows = language_functions(self.names, self.sources, self.implementation)
+        for key, method in (("ConnServer", "HttpServerControl.retain"), ("ConnRequest", "HttpRequestView.retain")):
+            self.assertEqual(rows["xrtHttp" + key]["status"], "mapped")
+            self.assertIn(method, rows["xrtHttp" + key]["members"])
+        self.sources["src/server.xl"] = self.sources["src/server.xl"].replace(
+            "func retain() as xhttp.HttpServerRequest", "func lost() as xhttp.HttpServerRequest")
+        with self.assertRaisesRegex(ValueError, "HttpRequestView.retain"):
             language_functions(self.names, self.sources, self.implementation)
 
     def test_independent_connection_references(self):

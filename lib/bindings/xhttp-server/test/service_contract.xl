@@ -1,4 +1,5 @@
 import "xhttp-server" as server
+import xhttp
 
 extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
 extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
@@ -7,6 +8,8 @@ extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTr
 class ObservedRequests
     int count = 0
     server.HttpRequestView? last = null
+    xhttp.HttpServerRequest? first = null
+    server.HttpConnectionRef? connection = null
     bytes payload = b""
 end
 
@@ -43,6 +46,41 @@ func checkObserved(ObservedRequests seen)
         rejected = true
     end
     assert rejected, "request views expire when the callback returns"
+    rejected = false
+    try
+        expired.retain().close()
+    catch Error
+        rejected = true
+    end
+    assert rejected
+end
+
+func checkIndependent(ObservedRequests seen)
+    auto first = seen.first
+    auto connection = seen.connection
+    if first == null or connection == null then throw RuntimeError "missing direct references" end
+    try
+        // The same connection handled POST next. The first request is still the GET.
+        assert first.method() == "GET" and first.target() == b"/first"
+        assert first.headerCount == c_size(2) and first.trailerCount == c_size(0)
+        assert (first.header("x-contract") ?? b"") == b"request"
+        auto copy = first.retain()
+        try
+            assert copy.method() == "GET" and copy.bodyBytes == uint64(0)
+        finally
+            copy.close()
+        end
+        auto owner = connection.retainServer()
+        try
+            assert owner.state == server.XHTTP_SERVER_CLOSED
+            assert owner.stats().Requests == uint64(2)
+        finally
+            owner.close()
+        end
+    finally
+        first.close()
+        connection.close()
+    end
 end
 
 func cancelWait(server.HttpServer owner)
@@ -105,6 +143,22 @@ func main(...) as int
                     bytes value = found
                     assert value == b"request"
                     assert request.header("x-absent") == null
+                    auto active = connection.request()
+                    if active == null then throw RuntimeError "missing current request" end
+                    seen.first = active.retain()
+                    seen.connection = connection.retain()
+                    auto independent = request.retain()
+                    try
+                        assert independent.target() == b"/first"
+                    finally
+                        independent.close()
+                    end
+                    auto owner = connection.server().retain()
+                    try
+                        assert owner.state == server.XHTTP_SERVER_RUNNING and owner.endpointCount == c_size(1)
+                    finally
+                        owner.close()
+                    end
                     auto localSlot = server.HttpRequestSlot.open()
                     try
                         assert request.retainInto(localSlot)
@@ -157,6 +211,7 @@ func main(...) as int
         finally
             retained.close()
         end
+        checkIndependent(seen)
         checkRetained(slot)
     finally
         engine.close()

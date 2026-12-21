@@ -120,6 +120,7 @@ def main():
                             "observe_default_reply": "404 1 1",
                             "stream_upload": "200 received 5", "default_route": "200 home\n404 missing",
                             "listener_options": "worker 1",
+                            "retain_request": "GET 3",
                             "retain_connection": "closed endpoint 0",
                             "serve_worker_addresses": "127.0.0.1 worker-0\n127.0.0.2 worker-1",
                             "serve_two_addresses": "127.0.0.1 public\n127.0.0.2 staff",

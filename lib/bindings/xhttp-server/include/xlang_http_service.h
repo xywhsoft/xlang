@@ -425,6 +425,19 @@ static inline int xl6HttpServiceRetain(xhttpserver* service, xhttpserver** outpu
     return *output ? 0 : -1;
 }
 
+/* The pinned connection owns its server. Promote that borrow before
+ * handing an independently usable service reference back to the caller. */
+static inline int xl6HttpConnectionRetainServer(const xhttpconn* connection, xhttpserver** output)
+{
+    return xl6HttpServiceRetain(xrtHttpConnServer(connection), output);
+}
+
+static inline int xl6HttpServiceRequestRetain(const xhttpserverrequest* request, xhttpserverrequest** output)
+{
+    *output = xrtHttpServerRequestRef((xhttpserverrequest*)request);
+    return *output ? 0 : -1;
+}
+
 static inline int xl6HttpServiceLocalPort(const xhttpserver* service, size_t endpoint, uint16* port)
 {
     xnetaddr address;

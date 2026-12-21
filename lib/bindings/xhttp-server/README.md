@@ -89,7 +89,9 @@ xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
 - `HttpServer.startTls(engine, address, config, context, request, shutdown)` 启动 HTTPS 端点。第二个重载在 `context` 后接收 `TlsStreamOptions`，可设置握手和关闭超时。显式 ALPN 使用 `http/1.1`；空列表保留无 ALPN 的配置。
 - `request` 在连接 Worker 执行。回调参数在回调结束时失效。`header(name)` 读取请求头，未找到时返回 `null`。缓冲请求的 `body()` 返回独立字节。`reply(status, contentType, body, headers)` 接收以空行结束的 HTTP 字段块，例如 `"Cache-Control: no-store\r\n\r\n"`。请求处理抛出错误时，绑定会尝试发送 500，连接已提交响应或无法发送时会中止连接。
 - 在请求回调内，`connection.tls()` 给出借用的 TLS 流视图。可读取协商后的版本、密码套件和 ALPN。服务器保留原生握手配置；证书选择器与会话票据查询的调用状态随服务器关停释放。
-- 接收方预先创建 `HttpRequestSlot`，处理器用 `request.retainInto(slot)` 放入一个原生请求引用。接收方用 `slot.take()` 取得 `xhttp.HttpServerRequest`，可以在服务器关闭后查询请求。空槽返回 `null`，已占用的槽保留现有请求。
+- 在完整请求回调中调用 `request.retain()`，直接取得 `xhttp.HttpServerRequest`。[请求保留范例](examples/retain_request.xl)在停止服务和引擎后按序读取请求头。引用保留原请求，工作线程仍可能继续写入未完成的正文和尾字段。跨线程读取前要等待请求完成，并同步发布引用。用完后调用 `close()`。
+- `connection.server().retain()` 和 `runtime.retain()` 都能在回调里取得独立的 `HttpServer`。持有 `HttpConnectionRef` 的线程可通过 `retainServer()` 取得服务。各自调用 `close()` 释放引用。
+- 接收方预先创建 `HttpRequestSlot`，处理器用 `request.retainInto(slot)` 放入一个原生请求引用。接收方用 `slot.take()` 取得 `xhttp.HttpServerRequest`，可以在服务器关闭后查询请求。空槽返回 `null`，已占用的槽保留现有请求。`tools/check_xhttp_server_bench.py --workload request` 在完整请求回调里对照直接保留与创建槽、发布和取出。两组都查询请求头数量并释放引用。
 - 关停时先 `drain()` 排空或 `abort()` 中止，再等待 `waitAsync()`，最后释放服务器和引擎。取消其中一个等待只影响该等待。`close()` 释放当前句柄；`retain()` 增加一份独立原生引用。
 
 ## 按路径分发请求

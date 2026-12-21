@@ -66,7 +66,9 @@ MAPPED = {
     "ServerMuxRemove": "HttpServerMux.remove",
     "ServerMuxStats": "HttpServerMux.stats",
     "ServerMuxMatch": "HttpServerMux.lookup HttpMatchedRouter.retain",
-    "ServerRef": "HttpServer.retain",
+    "ServerRef": "HttpServer.retain HttpServerControl.retain HttpConnectionRef.retainServer",
+    "ConnServer": "HttpConnection.server HttpServerControl.retain HttpConnectionRef.retainServer",
+    "ConnRequest": "HttpConnection.request HttpRequestView.retain HttpRequestView.retainInto",
     "ServerDestroy": "HttpServer.close",
     "ServerState": "HttpServer.state HttpServerControl.state",
     "ServerStats": "HttpServer.stats HttpServerControl.stats",
@@ -171,8 +173,6 @@ LIMITED = {
     "RouterAdd": ("HttpRouter.add", "Opaque size_t tag only. No object ownership or pointer access."),
     "RouterMatch": ("HttpRouter.lookup", "Returns copied method and template, tag and scoped captures."),
     "RouterMethods": ("HttpRouter.methods HttpRouteMethods.at", "Scoped list, copies selected method bytes."),
-    "ConnServer": ("HttpConnection.server", "Borrowed HttpServerControl valid during this callback only."),
-    "ConnRequest": ("HttpConnection.request", "Nullable scoped request with a subset of request operations."),
 }
 INTERNAL = {
     "ServerEventsInit": ("HttpServer.start HttpServer.startTls", "Initializes the service callback table."),

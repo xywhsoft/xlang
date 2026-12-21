@@ -279,6 +279,7 @@ end
 
 export extern "xhttpserver*" class HttpServerControl @header("xlang_http_service.h") @lifetime("callback")
     native point handle
+    extern "xl6HttpServiceRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropServerRef) func retain() as HttpServer
     extern "xl6HttpListenerAddress" @header("xlang_http_wire.h") @no_raise @c_const(0) @c_output(2,0) func localAddress(c_size endpoint=0) as HttpAddress
     extern "xl6HttpVisitListener" @header("xlang_http_wire.h") @no_raise @c_const(0) @c_sync_callback(1,-1,0,"last","xlang_http_wire.h") func withLocal(c_size endpoint, func(HttpEndpoint) as bool visit) as bool
     extern "xl6HttpServiceState" @no_raise @c_const(0) get state() as c_uint
@@ -346,6 +347,7 @@ export extern "const xhttpserverrequest*" class HttpRequestView @header("xlang_h
     extern "xl6HttpServiceRequestBody" @no_raise @c_result("bytes_view") func body() as bytes?
     extern "xl6HttpServiceRequestBodyBytes" @no_raise get bodyBytes() as uint64
     extern "xl6HttpServiceRequestHeader" @no_raise @c_text_view(0) @c_result("bytes_view") func header(string name) as bytes?
+    extern "xl6HttpServiceRequestRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropServiceRequest) func retain() as xhttp.HttpServerRequest
     extern "xl6HttpRequestRetainInto" @no_raise func retainInto(HttpRequestSlot slot) as bool
 end
 

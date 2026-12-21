@@ -40,3 +40,25 @@ bool retainedBenchRef(xhttpconn* connection, int n, bool clone)
     }
     return true;
 }
+
+bool retainedBenchRequest(const xhttpserverrequest* request, int n, bool publish)
+{
+    for (int i = 0; i < n; ++i) {
+        xhttpserverrequest* copy = xrtHttpServerRequestRef((xhttpserverrequest*)request);
+        if (!copy) return false;
+        if (publish) {
+            xatomicptr slot;
+            xrtAtomicPtrInit(&slot, NULL);
+            void* empty = NULL;
+            if (!xrtAtomicPtrCompareExchange(&slot, &empty, copy, XMEMORY_ACQ_REL, XMEMORY_ACQUIRE)) {
+                xrtHttpServerRequestDestroy(copy);
+                return false;
+            }
+            copy = xrtAtomicPtrExchange(&slot, NULL, XMEMORY_ACQ_REL);
+        }
+        size_t headers = xrtHttpServerRequestHeaderCount(copy);
+        xrtHttpServerRequestDestroy(copy);
+        if (headers != 2) return false;
+    }
+    return true;
+}

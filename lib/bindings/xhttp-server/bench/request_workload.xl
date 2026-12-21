@@ -1,0 +1,81 @@
+import "xhttp-server" as http
+
+extern "RetainedHeap" struct Heap @header("retained_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "retainedBenchHeap" @header("retained_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "retainedBenchRequest" @header("retained_reference.h") @no_raise func measureC(http.HttpRequestView request, c_int n, bool publish) as bool
+
+// Time only reference acquisition, a header count and release on a complete
+// request. The publishing case includes the slot and its ownership transfer.
+func measure(http.HttpRequestView request, bool native, bool publish, int n)
+    auto before = heap()
+    c_double start = now()
+    if native then
+        assert measureC(request, c_int(n), publish)
+    elseif publish then
+        for i in range(n)
+            auto slot = http.HttpRequestSlot.open()
+            assert request.retainInto(slot)
+            auto copy = slot.take()
+            if copy == null then throw RuntimeError "empty request slot" end
+            assert copy.headerCount == c_size(2)
+            copy.close()
+            slot.close()
+        end
+    else
+        for i in range(n)
+            auto copy = request.retain()
+            assert copy.headerCount == c_size(2)
+            copy.close()
+        end
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    println(n, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    assert args[3] == "direct" or args[3] == "slot"
+    bool native = args[1] == "c"
+    bool publish = args[3] == "slot"
+    int n = int(args[2])
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto service = http.HttpServer.start(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(),
+            func(http.HttpServerControl runtime, http.HttpConnection conn, http.HttpRequestView request)
+                measure(request, native, publish, 1)
+                measure(request, native, publish, n)
+                assert conn.close()
+            end)
+        try
+            auto peer = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
+            try
+                assert peer.send(b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n") == NetStatus.ok
+                assert peer.recv(1, 30000).length == 0
+            finally
+                peer.close()
+            end
+        finally
+            assert service.drain()
+            auto done = service.waitAsync()
+            try
+                assert done.waitFor(10000) == http.XWAIT_OK
+                done.raiseCause()
+            finally
+                done.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

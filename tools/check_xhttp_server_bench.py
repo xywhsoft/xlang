@@ -17,7 +17,8 @@ from check_xjwt import binary_imports, run, sha256
 
 BENCH = BINDINGS / "xhttp-server" / "bench"
 PEERS = ("xhttp", "xhttp-server")
-WORKLOADS = {"retained": ("paused", "local", "value", "state", "retain"), "tunnel": ("available", "empty"),
+WORKLOADS = {"request": ("direct", "slot"),
+             "retained": ("paused", "local", "value", "state", "retain"), "tunnel": ("available", "empty"),
              "mount": ("state", "wait", "result"),
              "future": ("state", "wait", "result"), "submit": ("handoff", "direct", "handoff_reuse", "direct_reuse"),
              "file": ("size", "info", "validators", "retain"),
@@ -113,6 +114,8 @@ def measure_installed(xl, out, workload, mode, pairs, warm, *, source, reference
 
 def measure(xl, out, workload, mode, pairs, warm, *, xhttp_build=None):
     reference = f"{workload}_reference.c" if workload in {"index", "static", "sse", "mux", "compress", "file", "future", "mount", "tunnel", "retained"} else "server_reference.c"
+    if workload == "request":
+        reference = "retained_reference.c"
     if workload == "submit":
         reference = "future_reference.c"
     measure_installed(xl, out, workload, mode, pairs, warm, source=BENCH / f"{workload}_workload.xl",

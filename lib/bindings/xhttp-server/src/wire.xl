@@ -40,6 +40,7 @@ extern "xrtHttpConnDestroy" @header("xlang_http_wire.h") @no_raise @nonblocking 
 // Each retain owns a native reference. Only cross-thread operations are exposed.
 export extern "xhttpconn*" class HttpConnectionRef @header("xlang_http_wire.h") @lifetime("owned") @policy("xl6HttpConnectionRefPolicy")
     native point handle
+    extern "xl6HttpConnectionRetainServer" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropServerRef) func retainServer() as HttpServer
     extern "xl6HttpConnectionRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpConnectionRef) func retain() as HttpConnectionRef
     extern "xl6HttpServiceConnectionState" @no_raise @c_const(0) get state() as c_uint
     extern "xrtHttpConnSecure" @no_raise @c_const(0) get secure() as bool

@@ -1,0 +1,62 @@
+// xl run lib/bindings/xhttp-server/examples/retain_request.xl
+// 在回调结束后按序读取请求头，预期输出 GET 3。
+import "xhttp-server" as server
+import xhttp
+
+class Record
+    xhttp.HttpServerRequest? saved = null
+end
+
+func main(...) as int
+    auto record = Record()
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto service = server.HttpServer.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(),
+            func(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
+                // 这里收到的是完整请求。保留原生引用不会复制整个正文。
+                record.saved = request.retain()
+                assert connection.reply(200, "text/plain", b"saved") == server.XNET_RESULT_OK
+            end)
+        try
+            auto client = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
+            try
+                assert client.send(b"GET /tasks HTTP/1.1\r\nHost: localhost\r\nX-Job: done\r\nConnection: close\r\n\r\n") == NetStatus.ok
+                auto wire = Buffer()
+                while not string.contains(wire.text(), "\r\n\r\nsaved")
+                    auto part = client.recv(128, 5000)
+                    assert part.length > 0 and wire.append(part)
+                end
+                assert string.startsWith(wire.text(), "HTTP/1.1 200 OK\r\n")
+            finally
+                client.close()
+            end
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(5000) == server.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    // 先等待服务和工作线程停止，再在主线程读取保留的请求。
+    auto saved = record.saved
+    if saved == null then throw RuntimeError "request missing" end
+    try
+        assert saved.target() == b"/tasks"
+        auto name, value = saved.headerAt(c_size(1))
+        assert (value ?? b"") == b"done"
+        assert (saved.header("X-Job") ?? b"") == b"done"
+        println(saved.method(), int(saved.headerCount))
+    finally
+        saved.close()
+    end
+    return 0
+end
