@@ -110,6 +110,13 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 可从表中链接的历史记录复核候选版本、逐项结果和总数。加上 `--json` 可查看每个库的
 用例数及各平台独有的用例路径。此命令只读取验收记录，未重新执行测试。
 
+## 2026-12-21 第十九批本地候选包
+
+[第十九批归档记录](../dev/release-materials/provenance/extlib-api-parity-candidates-20261221-19.json)对应 Windows 746 项、Linux 744 项。此次纳入 LevelDB 2.18.0 和 YAML 2.34.0。
+两个 ZIP 和各自的 `EXAMPLES.md` 位于 `build/ext15/candidates-20261221-19/`，每端 263 个范例和 278 个链接均已核对。Windows 归档目录中的 263 个范例已通过静态检查，148 个离线范例通过 JIT 和独立 AOT。运行后复核了归档和解压目录。安装目录保持原样。
+
+USB 只读存储范例在 Linux 使用 QEMU 设备，在 Windows 仅检查未指定环境时提示退出。模拟设备及虚拟音频的记录不能替代实体硬件验收。
+
 ## 2026-12-21 第十八批本地候选包
 
 [第十八批归档记录](../dev/release-materials/provenance/extlib-api-parity-candidates-20261221-18.json)对应 Windows 690 项、Linux 688 项。此次纳入 FreeType 2.23.0、MySQL 2.19.1 和 RabbitMQ 2.17.0。
