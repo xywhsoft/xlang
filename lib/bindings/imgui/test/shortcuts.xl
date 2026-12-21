@@ -1,0 +1,40 @@
+import imgui
+
+// Establish the route before injecting the chord. A held key is not a second press.
+func main(...)
+    auto ui = imgui.Context()
+    ui.focus(true)
+    c_int save = imgui.ImGuiMod_Ctrl | imgui.ImGuiKey_S
+    c_int help = imgui.ImGuiKey_F4
+    int saves = 0
+    int buttons = 0
+    int chords = 0
+    int modifiers = 0
+    int globalHits = 0
+    for frame in range(16)
+        if frame == 3 then ui.key(imgui.ImGuiMod_Ctrl, true) end
+        if frame == 4 then ui.key(imgui.ImGuiKey_S, true) end
+        if frame == 6 then ui.key(imgui.ImGuiKey_S, false) end
+        if frame == 7 then ui.key(imgui.ImGuiMod_Ctrl, false) end
+        if frame == 8 then ui.key(imgui.ImGuiKey_S, true) end
+        if frame == 9 then ui.key(imgui.ImGuiKey_S, false) end
+        if frame == 10 then ui.key(help, true) end
+        if frame == 11 then ui.key(help, false) end
+        if frame == 12 then ui.key(imgui.ImGuiKey_F5, true) end
+        if frame == 13 then ui.key(imgui.ImGuiKey_F5, false) end
+        ui.newFrame(640, 480)
+        if ui.keyChordPressed(imgui.ImGuiMod_Ctrl) then modifiers += 1 end
+        if ui.keyChordPressed(save) then chords += 1 end
+        ui.beginMenuWindow("Packing")
+        if ui.shortcut(save) then saves += 1 end
+        if ui.shortcut(imgui.ImGuiKey_F5, imgui.ImGuiInputFlags_RouteGlobal | imgui.ImGuiInputFlags_RouteUnlessBgFocused) then globalHits += 1 end
+        if ui.shortcutButton("Help", help, imgui.ImGuiInputFlags_Tooltip) then buttons += 1 end
+        assert not ui.button("Other")
+        ui.endWindow()
+        ui.render()
+    end
+    assert saves == 1 and chords == 1 and modifiers == 1
+    assert buttons == 1 and globalHits == 1
+    ui.close()
+    println("ImGui routed shortcuts ok")
+end

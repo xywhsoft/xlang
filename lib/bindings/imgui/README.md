@@ -66,6 +66,26 @@ Read-only fields reject text replacement. Later changes to a retained snapshot
 have no effect. Callbacks may switch to another context. Do not reenter or close
 the active context from a callback. Exceptions propagate to the caller.
 
+## 菜单和快捷键
+
+[调度计划](examples/dispatch_menu.xl)把“保存”菜单和 Ctrl+S 连到同一次操作。范例将草稿保存到
+内存中，保存后禁用菜单项。CPU 演示向 ImGuiIO 注入一次按键。桌面程序由后端提供输入，
+可去掉示例中的 `focus`、`key` 调用，用自己的持久化代码替换赋值。
+
+- 帧开始后，在窗口外调用 `mainMenuBar(body)` 绘制主菜单。窗口内的菜单栏需要
+  `beginMenuWindow(name, width, height)` 和 `menuBar(body)`。和普通窗口一样，即使
+  `beginMenuWindow` 返回 `false` 也要调用一次 `endWindow()`。
+- 菜单栏和 `menu(label, body, enabled)` 仅在上游允许绘制时执行回调并返回 `true`。
+  普通窗口缺少菜单栏时 `menuBar` 返回 `false`。子菜单可嵌套。回调抛错或切换上下文时，
+  绑定会切回原上下文并结束对应菜单。回调中不能重复打开菜单栏、切换窗口或关闭当前帧和上下文。
+- `menuItem(label, hint, selected, enabled)` 返回是否激活。勾选状态由调用方保存，
+  快捷键文字只作提示。把 `shortcut(chord, flags)` 放在每帧执行的窗口代码中，避免菜单
+  合上后失效。默认按焦点路由，路由通常在下一帧生效。若使用全局路由，同一个组合键只注册一次。
+- `shortcutButton(label, chord, flags)` 把按键直接绑定到按钮，可加 `ImGuiInputFlags_Tooltip`。
+  `keyChordPressed(chord)` 查询当前帧原始组合键按下事件，不申请路由。组合键由一个公开命名键
+  和修饰键按位或组成，也可单独传一个修饰键。路由策略互斥，只有全局路由支持
+  `RouteOverFocused` 和 `RouteUnlessBgFocused`。重复响应需显式传 `ImGuiInputFlags_Repeat`。
+
 ## 保存项目的窗口布局
 
 [装箱台布局](examples/packing_layout.xl)把窗口布局存进项目自己的字符串，在新的上下文中恢复到

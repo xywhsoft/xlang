@@ -1,0 +1,42 @@
+import imgui
+
+// Save the current dispatch plan from the menu or Ctrl+S.
+// Inject one key press for the CPU demo. Desktop applications use platform input.
+func main(...)
+    auto ui = imgui.Context()
+    ui.focus(true)
+    bool dirty = true
+    int saves = 0
+    string draft = "Dock 3 / Route B / 12 parcels"
+    string saved = ""
+    c_int saveChord = imgui.ImGuiMod_Ctrl | imgui.ImGuiKey_S
+    for frame in range(9)
+        if frame == 3 then ui.key(imgui.ImGuiMod_Ctrl, true) end
+        if frame == 4 then ui.key(imgui.ImGuiKey_S, true) end
+        if frame == 6 then ui.key(imgui.ImGuiKey_S, false) end
+        if frame == 7 then ui.key(imgui.ImGuiMod_Ctrl, false) end
+        ui.newFrame(800, 500)
+        bool request = false
+        if ui.beginMenuWindow("Dispatch planner", 460, 260) then
+            // Register every frame, even while the File menu is closed.
+            request = ui.shortcut(saveChord) and dirty
+            ui.menuBar(func()
+                ui.menu("File", func()
+                    if ui.menuItem("Save plan", "Ctrl+S", false, dirty) then request = true end
+                end)
+            end)
+            if request then
+                saved = draft
+                saves += 1
+                dirty = false
+            end
+            ui.text(draft)
+            if dirty then ui.text("Unsaved") else ui.text("Saved") end
+        end
+        ui.endWindow()
+        ui.render()
+    end
+    ui.close()
+    assert saves == 1 and saved == draft
+    println("Saved once: " + saved)
+end

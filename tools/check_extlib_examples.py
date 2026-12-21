@@ -57,6 +57,7 @@ OFFLINE = {
     'imgui': {
         'command': 'Command status',
         'frame': 'ImGui frame ok',
+        'dispatch_menu': 'Saved once: Dock 3 / Route B / 12 parcels',
         'packing_layout': 'Packing station restored at 48,70 size 360x220',
         'paste_order': 'Received 订单-2048',
         'preview_size': 'Preview 480 x 270',

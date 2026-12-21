@@ -371,6 +371,11 @@ def main():
             cases.update({'test/table.xl': 'ImGui clipped table ok',
                           'test/table_lifetime.xl': 'ImGui table lifetime ok',
                           'test/table_input.xl': 'ImGui table input ok'})
+        if 'test/menu_input.xl' in metadata['coverage']['tests']:
+            cases.update({'test/menu_input.xl': 'ImGui menu pointer input ok',
+                          'test/menu_errors.xl': 'ImGui menu scope and chord errors ok',
+                          'test/shortcuts.xl': 'ImGui routed shortcuts ok',
+                          'examples/dispatch_menu.xl': 'Saved once: Dock 3 / Route B / 12 parcels'})
         if 'test/layout.xl' in metadata['coverage']['tests']:
             cases.update({'test/layout.xl': 'ImGui timed layout snapshots ok',
                           'test/layout_errors.xl': 'ImGui layout retry and lifetime ok',

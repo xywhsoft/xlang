@@ -1,0 +1,69 @@
+import imgui
+
+// Click the top-level menu, a disabled command and then a working command.
+// Coordinates come from the items after the first layout pass.
+func main(...)
+    auto ui = imgui.Context()
+    auto other = imgui.Context()
+    ui.focus(true)
+    c_float x = 0
+    c_float y = 0
+    c_float disabledY = 0
+    c_float applyY = 0
+    c_float popupX = 0
+    int calls = 0
+    int apply = 0
+    int thrown = 0
+    for frame in range(17)
+        if frame == 2 then ui.mousePosition(x, y) end
+        if frame == 7 then ui.mousePosition(popupX, disabledY) end
+        if frame == 11 then ui.mousePosition(popupX, applyY) end
+        if frame == 3 or frame == 8 or frame == 12 then ui.mouseButton(0, true) end
+        if frame == 4 or frame == 9 or frame == 13 then ui.mouseButton(0, false) end
+        ui.newFrame(720, 480)
+        try
+            assert ui.mainMenuBar(func()
+                bool opened = ui.menu("Order", func()
+                    calls += 1
+                    assert not ui.menuItem("Delete", "Del", false, false)
+                    auto inactive = imgui.ImGui_GetItemRectMin()
+                    disabledY = inactive.y + 5
+                    if ui.menuItem("Approve", "Ctrl+Enter", true) then apply += 1 end
+                    auto command = imgui.ImGui_GetItemRectMin()
+                    applyY = command.y + 5
+                    popupX = command.x + 16
+                    assert not ui.menu("Unavailable", func()
+                        throw ValueError "Unexpected disabled menu"
+                    end, false)
+                    other.makeCurrent()
+                    if frame == 6 then throw RuntimeError "Test menu recovery" end
+                end)
+                if frame == 1 then
+                    auto item = imgui.ImGui_GetItemRectMin()
+                    x = item.x + 10
+                    y = item.y + 5
+                end
+                if frame == 10 then assert opened and apply == 0 end
+                if frame == 16 then assert not opened end
+                other.makeCurrent()
+            end)
+        catch RuntimeError
+            thrown += 1
+            assert frame == 6
+        end
+        assert imgui.ImGui_GetFrameCount() == frame + 1
+        ui.beginMenuWindow("Queue", 380, 210)
+        assert ui.menuBar(func()
+            assert not ui.menuItem("Reload", "F5", false, false)
+            other.makeCurrent()
+        end)
+        assert imgui.ImGui_GetFrameCount() == frame + 1
+        ui.text("Pending approvals")
+        ui.endWindow()
+        ui.render()
+    end
+    assert calls >= 5 and apply == 1 and thrown == 1
+    other.close()
+    ui.close()
+    println("ImGui menu pointer input ok")
+end

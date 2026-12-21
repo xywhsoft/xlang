@@ -1,0 +1,115 @@
+import imgui
+
+func rejected(imgui.MenuAction action)
+    try
+        action()
+    catch RuntimeError
+        return
+    end
+    throw ValueError "Expected an ImGui scope error"
+end
+
+func invalid(imgui.MenuAction action)
+    try
+        action()
+    catch ValueError
+        return
+    end
+    throw RuntimeError "Expected an invalid ImGui argument"
+end
+
+func main(...)
+    auto ui = imgui.Context()
+    imgui.MenuAction skipped = func()
+        throw ValueError "Unexpected menu callback"
+    end
+    rejected(func()
+        ui.mainMenuBar(skipped)
+    end)
+    rejected(func()
+        ui.keyChordPressed(imgui.ImGuiKey_S)
+    end)
+    ui.newFrame(640, 480)
+    rejected(func()
+        ui.menuItem("File")
+    end)
+    rejected(func()
+        ui.shortcut(imgui.ImGuiKey_S)
+    end)
+    ui.beginWindow("Standard")
+    assert not ui.menuBar(skipped)
+    rejected(func()
+        ui.mainMenuBar(skipped)
+    end)
+    ui.endWindow()
+    ui.beginMenuWindow("Settings")
+    c_int key = imgui.ImGuiKey_S
+    for chord in [0, -1, 512 - 1, 663, 65536 + 512, 4096 + 8192]
+        invalid(func()
+            ui.shortcut(c_int(chord))
+        end)
+    end
+    invalid(func()
+        ui.shortcut(key, imgui.ImGuiInputFlags_RouteActive | imgui.ImGuiInputFlags_RouteFocused)
+    end)
+    invalid(func()
+        ui.shortcut(key, imgui.ImGuiInputFlags_RouteOverFocused)
+    end)
+    invalid(func()
+        ui.shortcut(key, imgui.ImGuiInputFlags_RouteAlways | imgui.ImGuiInputFlags_RouteOverActive)
+    end)
+    invalid(func()
+        ui.shortcut(key, imgui.ImGuiInputFlags_Tooltip)
+    end)
+    invalid(func()
+        ui.shortcutButton("Save", key, -1)
+    end)
+    invalid(func()
+        ui.shortcutButton("Bad\0label", key)
+    end)
+    invalid(func()
+        ui.menu("", skipped)
+    end)
+    invalid(func()
+        ui.menuItem("File", "Ctrl\0F")
+    end)
+    bool recovered = false
+    invalid(func()
+        ui.menuBar(func()
+            rejected(func()
+                ui.beginWindow("nested")
+            end)
+            rejected(func()
+                ui.endWindow()
+            end)
+            rejected(func()
+                ui.cancelFrame()
+            end)
+            rejected(func()
+                ui.render()
+            end)
+            rejected(func()
+                ui.menuBar(skipped)
+            end)
+            rejected(func()
+                ui.close()
+            end)
+            recovered = true
+            throw ValueError "Test bar recovery"
+        end)
+    end)
+    assert recovered
+    ui.text("Still open")
+    ui.endWindow()
+    ui.render()
+    ui.newFrame(640, 480)
+    assert ui.mainMenuBar(func()
+        assert not ui.menu("File", skipped, false)
+    end)
+    ui.cancelFrame()
+    ui.close()
+    rejected(func()
+        ui.mainMenuBar(skipped)
+    end)
+    println("ImGui menu scope and chord errors ok")
+end

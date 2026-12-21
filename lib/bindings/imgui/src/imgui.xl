@@ -19,6 +19,7 @@ extern "xl_imgui_checkbox" @header("imgui_widgets.h") @no_raise func _checkbox(s
 extern "xl_imgui_slider_int" @header("imgui_widgets.h") @no_raise func _sliderInt(string label, c_int value, c_int low, c_int high) as c_int
 extern "xl_imgui_slider_float" @header("imgui_widgets.h") @no_raise func _sliderFloat(string label, c_float value, c_float low, c_float high) as c_float
 extern "xl_imgui_edit_color" @header("imgui_widgets.h") @no_raise func _editColor(string label, ImVec4 value) as ImVec4
+export typedef MenuAction = func()
 export typedef FontAction = func()
 extern "xl_imgui_prepare_font" @no_raise func _prepareFont(c_int pixels) as c_uint
 extern "xl_imgui_find_font" @no_raise func _findFont(c_uint id, c_int pixels) as point
@@ -266,6 +267,32 @@ extern "xl_imgui_plot_histogram" @header("imgui_widgets.h") @c_sync_callback(1,-
 func cstring(string value) as string
     if string.indexOf(value, "\0", false, string.byteLen(value), 1) >= 0 then throw ValueError "ImGui text contains a NUL byte" end
     return value
+end
+
+func checkChord(c_int chord)
+    c_int key = chord & 4095
+    if chord == ImGuiMod_Ctrl or chord == ImGuiMod_Shift or chord == ImGuiMod_Alt or chord == ImGuiMod_Super then return end
+    if chord < 0 or chord > 65535 or key < ImGuiKey_NamedKey_BEGIN or key > ImGuiKey_MouseWheelY then
+        throw ValueError "Expected an ImGui key chord or single modifier"
+    end
+end
+
+// Check public flags before submitting the route to Dear ImGui.
+func checkShortcut(c_int chord, c_int flags, bool item)
+    checkChord(chord)
+    c_int types = ImGuiInputFlags_RouteActive | ImGuiInputFlags_RouteFocused | ImGuiInputFlags_RouteGlobal | ImGuiInputFlags_RouteAlways
+    c_int globalFlags = ImGuiInputFlags_RouteOverFocused | ImGuiInputFlags_RouteUnlessBgFocused
+    c_int allowed = types | globalFlags | ImGuiInputFlags_Repeat | ImGuiInputFlags_RouteOverActive | ImGuiInputFlags_RouteFromRootWindow
+    if item then allowed = allowed | ImGuiInputFlags_Tooltip end
+    if (flags & allowed) != flags then throw ValueError "Unsupported ImGui shortcut flags" end
+    c_int route = flags & types
+    if route != 0 and (route & (route - 1)) != 0 then throw ValueError "Choose only one ImGui shortcut route" end
+    if (flags & globalFlags) != 0 and route != ImGuiInputFlags_RouteGlobal then
+        throw ValueError "Expected a global ImGui shortcut"
+    end
+    if (flags & ImGuiInputFlags_RouteOverActive) != 0 and (route == ImGuiInputFlags_RouteActive or route == ImGuiInputFlags_RouteAlways) then
+        throw ValueError "Expected a focused or global ImGui shortcut"
+    end
 end
 
 func finite(c_float value)
@@ -586,6 +613,7 @@ export class Context
     private bool inTable
     private int windows
     private int clipboardDepth
+    private int menuDepth
     private int fontDepth
     private array<c_uint> fontIds
     private array<NamedFont> namedFonts
@@ -606,6 +634,7 @@ export class Context
     end
 
     private func checkScope()
+        if self.menuDepth != 0 then throw RuntimeError "Cannot change ImGui windows during a menu callback" end
         if self.fontDepth != 0 then throw RuntimeError "Cannot change ImGui scopes during a font callback" end
         if self.inTable then throw RuntimeError "Cannot change ImGui scopes during a table callback" end
     end
@@ -1028,11 +1057,19 @@ export class Context
         end
     end
 
-    func beginWindow(string name, c_float width=280, c_float height=160) as bool
+    private func openWindow(string name, c_float width, c_float height, c_int flags) as bool
         self.prepareWindow(name, width, height)
-        bool visible = ImGui_Begin(name, null, 0)
+        bool visible = ImGui_Begin(name, null, flags)
         self.windows += 1
         return visible
+    end
+
+    func beginWindow(string name, c_float width=280, c_float height=160) as bool
+        return self.openWindow(name, width, height, 0)
+    end
+
+    func beginMenuWindow(string name, c_float width=280, c_float height=160) as bool
+        return self.openWindow(name, width, height, ImGuiWindowFlags_MenuBar)
     end
 
     private func widgetWindow() as point
@@ -1051,6 +1088,84 @@ export class Context
 
     private func selectWindow()
         ImGui_SetCurrentContext(ImGuiContext(self.widgetWindow()))
+    end
+
+    // Both kinds of menu bar pair End with a successful Begin only.
+    func mainMenuBar(MenuAction body) as bool
+        self.checkScope()
+        auto owner = self.makeCurrent()
+        if not self.active or self.windows != 0 then throw RuntimeError "Submit the main menu outside windows in a frame" end
+        if not ImGui_BeginMainMenuBar() then return false end
+        self.windows += 1
+        self.menuDepth += 1
+        try
+            body()
+        finally
+            ImGui_SetCurrentContext(owner)
+            ImGui_EndMainMenuBar()
+            self.menuDepth -= 1
+            self.windows -= 1
+        end
+        return true
+    end
+
+    func menuBar(MenuAction body) as bool
+        self.checkScope()
+        self.selectWindow()
+        if not ImGui_BeginMenuBar() then return false end
+        self.menuDepth += 1
+        try
+            body()
+        finally
+            ImGui_SetCurrentContext(ImGuiContext(self.handle))
+            ImGui_EndMenuBar()
+            self.menuDepth -= 1
+        end
+        return true
+    end
+
+    func menu(string label, MenuAction body, bool enabled=true) as bool
+        self.selectWindow()
+        if label == "" then throw ValueError "ImGui menu label is empty" end
+        if not ImGui_BeginMenuEx(cstring(label), enabled) then return false end
+        self.menuDepth += 1
+        try
+            body()
+        finally
+            ImGui_SetCurrentContext(ImGuiContext(self.handle))
+            ImGui_EndMenu()
+            self.menuDepth -= 1
+        end
+        return true
+    end
+
+    func menuItem(string label, string hint="", bool selected=false, bool enabled=true) as bool
+        self.selectWindow()
+        if label == "" then throw ValueError "ImGui menu item label is empty" end
+        return ImGui_MenuItemEx(cstring(label), cstring(hint), selected, enabled)
+    end
+
+    func keyChordPressed(c_int chord) as bool
+        self.makeCurrent()
+        if not self.active then throw RuntimeError "Start an ImGui frame first" end
+        checkChord(chord)
+        return ImGui_IsKeyChordPressed(chord)
+    end
+
+    func shortcut(c_int chord, c_int flags=0) as bool
+        self.selectWindow()
+        checkShortcut(chord, flags, false)
+        return ImGui_Shortcut(chord, flags)
+    end
+
+    // Submit the shortcut and its item together so it cannot affect a later widget.
+    func shortcutButton(string label, c_int chord, c_int flags=0) as bool
+        self.selectWindow()
+        if label == "" then throw ValueError "ImGui button label is empty" end
+        cstring(label)
+        checkShortcut(chord, flags, true)
+        ImGui_SetNextItemShortcut(chord, flags)
+        return ImGui_Button(label)
     end
 
     func dragSource(string tag, bytes data, string preview="") as bool
