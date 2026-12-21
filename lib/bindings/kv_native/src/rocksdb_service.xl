@@ -12,6 +12,8 @@ extern "xl_rocksdb_task_reply" @header("rocksdb_service_abi.h") @no_raise @c_spa
 
 extern "xl_rocksdb_worker_default" @header("rocksdb_service_abi.h") @no_raise func _workerDefault() as point
 extern "xl_rocksdb_worker_config" @header("rocksdb_service_abi.h") @no_raise func _workerConfig(point worker) as point
+extern "xl_rocksdb_worker_crc" @header("rocksdb_service_abi.h") @no_raise func _workerCrc(point worker) as c_int
+extern "xl_rocksdb_worker_partition" @header("rocksdb_service_abi.h") @no_raise func _workerPartition(point worker, c_size size) as c_int
 extern "xl_rocksdb_worker_prefix" @header("rocksdb_service_abi.h") @no_raise func _workerPrefix(point worker, c_size size) as c_int
 extern "xl_rocksdb_worker_new" @header("rocksdb_service_abi.h") @no_raise func _workerNew(_OptionsNative options) as point
 extern "xl_rocksdb_worker_close" @header("rocksdb_service_abi.h") @no_raise func _workerClose(point worker)
@@ -62,6 +64,26 @@ export class CompactionWorker
 
     func addEventListener(EventListener listener)
         listener._attachWorker(self)
+    end
+
+    func setMergeOperator(MergeOperator operatorValue)
+        operatorValue._attachWorker(self)
+    end
+
+    func setCompactionFilter(CompactionFilter filter, bool allowSnapshotChanges)
+        if not allowSnapshotChanges then throw ValueError "RocksDB compaction filters ignore snapshots" end
+        filter._attachWorker(self)
+    end
+
+    func setFileChecksumCrc32c()
+        if _workerCrc(self.checked()) == 0 then throw RuntimeError "Cannot create RocksDB worker checksum factory" end
+    end
+
+    func setSstPartitionerFixedPrefix(int length)
+        if length < 1 then throw ValueError "RocksDB partition prefix must be positive" end
+        if _workerPartition(self.checked(), c_size(length)) == 0 then
+            throw RuntimeError "Cannot create RocksDB worker partitioner"
+        end
     end
 
     func setFixedPrefix(int size)

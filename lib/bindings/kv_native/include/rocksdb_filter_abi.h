@@ -13,6 +13,7 @@ XL_ROCKS_API int xl_rocksdb_filter_rule(void *handle, int action, int exact,
                                        const void *key, size_t key_size,
                                        int conditional, const void *value, size_t value_size,
                                        const void *replacement, size_t replacement_size);
+XL_ROCKS_API int xl_rocksdb_filter_worker(void *handle, void *config);
 XL_ROCKS_API int xl_rocksdb_filter_attach(void *handle, rocksdb_options_t *options);
 XL_ROCKS_API void xl_rocksdb_filter_stats(void *handle, uint64_t *created, uint64_t *skipped,
                                          uint64_t *failures, uint64_t *checked,

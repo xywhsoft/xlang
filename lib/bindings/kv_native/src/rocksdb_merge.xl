@@ -1,5 +1,6 @@
 extern "xl_rocksdb_merge_new" @header("rocksdb_merge_abi.h") @no_raise @c_span(1,"const void*","size_t") func _mergeNew(c_int mode, bytes separator) as point
 extern "xl_rocksdb_merge_close" @header("rocksdb_merge_abi.h") @no_raise func _mergeClose(point handle)
+extern "xl_rocksdb_merge_worker" @header("rocksdb_merge_abi.h") @no_raise func _mergeWorker(point handle, point config) as c_int
 extern "xl_rocksdb_merge_attach" @header("rocksdb_merge_abi.h") @no_raise func _mergeAttach(point handle, _OptionsNative options) as c_int
 extern "xl_rocksdb_merge_stats" @header("rocksdb_merge_abi.h") @no_raise @c_outputs(1,2,3) func _mergeStats(point handle) as (uint64,uint64,uint64)
 
@@ -39,6 +40,12 @@ export class MergeOperator
     private func checked() as point
         if self.handle == null then throw RuntimeError "RocksDB merge operator is closed" end
         return self.handle
+    end
+
+    func _attachWorker(CompactionWorker worker)
+        if _mergeWorker(self.checked(), worker._config()) == 0 then
+            throw RuntimeError "Unable to attach RocksDB worker merge operator"
+        end
     end
 
     func _attach(_OptionsNative settings)

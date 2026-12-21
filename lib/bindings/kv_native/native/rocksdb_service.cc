@@ -27,11 +27,9 @@
 #include <rocksdb/db.h>
 #include <rocksdb/table.h>
 #include <rocksdb/slice_transform.h>
-#include <rocksdb/options.h>
-#include <rocksdb/version.h>
-static_assert(ROCKSDB_MAJOR == 9 && ROCKSDB_MINOR == 11 && ROCKSDB_PATCH == 2,
-              "Recheck the options wrapper against db/c.cc");
-struct rocksdb_options_t { ROCKSDB_NAMESPACE::Options rep; };
+#include <rocksdb/file_checksum.h>
+#include <rocksdb/sst_partitioner.h>
+#include "rocksdb_worker_options.h"
 #endif
 
 namespace {
@@ -457,7 +455,7 @@ void *xl_rocksdb_worker_default(void) {
     try { return new Worker(); } catch (...) { return nullptr; }
 }
 
-// Borrowed only for the duration of a synchronous listener attachment.
+// Borrowed only for the duration of a synchronous attachment.
 void *xl_rocksdb_worker_config(void *opaque) {
     if (!opaque) return nullptr;
     auto &config = static_cast<Worker *>(opaque)->config;
@@ -466,6 +464,44 @@ void *xl_rocksdb_worker_config(void *opaque) {
 #else
     return &config;
 #endif
+}
+
+int xl_rocksdb_worker_crc(void *opaque) {
+    if (!opaque) return 0;
+    auto &config = static_cast<Worker *>(opaque)->config;
+    try {
+#ifdef _WIN32
+        auto drop = rocksdb_file_checksum_gen_factory_destroy;
+        std::unique_ptr<rocksdb_file_checksum_gen_factory_t, decltype(drop)> factory(
+            rocksdb_file_checksum_gen_crc32c_factory_create(), drop);
+        if (!factory) return 0;
+        rocksdb_compaction_service_options_override_set_file_checksum_gen_factory(config.get(), factory.get());
+#else
+        auto factory = ROCKSDB_NAMESPACE::GetFileChecksumGenCrc32cFactory();
+        if (!factory) return 0;
+        config.file_checksum_gen_factory = std::move(factory);
+#endif
+        return 1;
+    } catch (...) { return 0; }
+}
+
+int xl_rocksdb_worker_partition(void *opaque, size_t size) {
+    if (!opaque || !size) return 0;
+    auto &config = static_cast<Worker *>(opaque)->config;
+    try {
+#ifdef _WIN32
+        auto drop = rocksdb_sst_partitioner_factory_destroy;
+        std::unique_ptr<rocksdb_sst_partitioner_factory_t, decltype(drop)> factory(
+            rocksdb_sst_partitioner_fixed_prefix_factory_create(size), drop);
+        if (!factory) return 0;
+        rocksdb_compaction_service_options_override_set_sst_partitioner_factory(config.get(), factory.get());
+#else
+        auto factory = ROCKSDB_NAMESPACE::NewSstPartitionerFixedPrefixFactory(size);
+        if (!factory) return 0;
+        config.sst_partitioner_factory = std::move(factory);
+#endif
+        return 1;
+    } catch (...) { return 0; }
 }
 
 int xl_rocksdb_worker_prefix(void *opaque, size_t size) {

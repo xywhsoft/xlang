@@ -35,6 +35,28 @@ int main() {
     reject_factory = true;
     assert(!xl_rocksdb_filter_attach(handle, options) && saved.use_count() == 1);
     reject_factory = false;
+    {
+#ifdef _WIN32
+        auto *config = rocksdb_compaction_service_options_override_create();
+#else
+        ROCKSDB_NAMESPACE::CompactionServiceOptionsOverride override_options;
+        auto *config = &override_options;
+#endif
+#ifdef _WIN32
+        assert(config);
+#endif
+        assert(xl_rocksdb_filter_worker(handle, nullptr) <= 0);
+        assert(xl_rocksdb_filter_worker(nullptr, config) <= 0);
+        reject_factory = true;
+        assert(!xl_rocksdb_filter_worker(handle, config) && saved.use_count() == 1);
+        reject_factory = false;
+        assert(xl_rocksdb_filter_worker(handle, config) == 1 && saved.use_count() == 2);
+        assert(xl_rocksdb_filter_worker(handle, config) == 1 && saved.use_count() == 2);
+#ifdef _WIN32
+        rocksdb_compaction_service_options_override_destroy(config);
+#endif
+    }
+    assert(saved.use_count() == 1);
     assert(xl_rocksdb_filter_attach(handle, options) == 1 && saved.use_count() == 2);
     auto *copy = rocksdb_options_create_copy(options);
     assert(copy && xl_rocksdb_filter_attach(nullptr, options) == 1);

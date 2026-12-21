@@ -1,6 +1,7 @@
 // RocksDB calls both factories and filters on its own threads. Never enter
 // the xlang runtime there. Attached rules are immutable, including output bytes.
 #include "../include/rocksdb_filter_abi.h"
+#include "rocksdb_worker_options.h"
 #include <atomic>
 #include <cstring>
 #include <memory>
@@ -120,13 +121,9 @@ int xl_rocksdb_filter_rule(void *handle, int action, int exact,
     } catch (...) { return 0; }
 }
 
-int xl_rocksdb_filter_attach(void *handle, rocksdb_options_t *options) {
-    if (!options) return -1;
+template<class Setter>
+static int attach_filter(void *handle, Setter install) {
     try {
-        if (!handle) {
-            rocksdb_options_set_compaction_filter_factory(options, nullptr);
-            return 1;
-        }
         const Ref& ref = *static_cast<Ref *>(handle);
         if (ref->rules.empty()) return -1;
         auto state = std::make_unique<Ref>(ref);
@@ -135,10 +132,42 @@ int xl_rocksdb_filter_attach(void *handle, rocksdb_options_t *options) {
         state.release();
         // The setter builds a shared_ptr from the raw factory, disposing the
         // factory even if allocating the control block throws.
-        rocksdb_options_set_compaction_filter_factory(options, factory);
+        install(factory);
         ref->attached = true;
         return 1;
     } catch (...) { return 0; }
+}
+
+int xl_rocksdb_filter_attach(void *handle, rocksdb_options_t *options) {
+    if (!options) return -1;
+    if (!handle) {
+        try {
+            rocksdb_options_set_compaction_filter_factory(options, nullptr);
+            return 1;
+        } catch (...) { return 0; }
+    }
+    return attach_filter(handle, [options](auto *factory) {
+        rocksdb_options_set_compaction_filter_factory(options, factory);
+    });
+}
+
+int xl_rocksdb_filter_worker(void *handle, void *config) {
+    if (!handle || !config) return -1;
+#ifdef _WIN32
+    auto *worker = static_cast<rocksdb_compaction_service_options_override_t *>(config);
+    return attach_filter(handle, [worker](auto *factory) {
+        rocksdb_compaction_service_options_override_set_compaction_filter_factory(worker, factory);
+    });
+#else
+    try {
+        rocksdb_options_t options;
+        int rc = xl_rocksdb_filter_attach(handle, &options);
+        if (rc == 1)
+            static_cast<ROCKSDB_NAMESPACE::CompactionServiceOptionsOverride *>(config)->compaction_filter_factory =
+                std::move(options.rep.compaction_filter_factory);
+        return rc;
+    } catch (...) { return 0; }
+#endif
 }
 
 void xl_rocksdb_filter_stats(void *handle, uint64_t *created, uint64_t *skipped,

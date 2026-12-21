@@ -86,6 +86,28 @@ int main() {
     reject_operator = true;
     assert(!xl_rocksdb_merge_attach(owner, settings) && held.use_count() == 2);
     reject_operator = false;
+    {
+#ifdef _WIN32
+        auto *config = rocksdb_compaction_service_options_override_create();
+#else
+        ROCKSDB_NAMESPACE::CompactionServiceOptionsOverride override_options;
+        auto *config = &override_options;
+#endif
+#ifdef _WIN32
+        assert(config);
+#endif
+        assert(xl_rocksdb_merge_worker(owner, nullptr) <= 0);
+        assert(xl_rocksdb_merge_worker(nullptr, config) <= 0);
+        reject_operator = true;
+        assert(!xl_rocksdb_merge_worker(owner, config) && held.use_count() == 2);
+        reject_operator = false;
+        assert(xl_rocksdb_merge_worker(owner, config) == 1 && held.use_count() == 3);
+        assert(xl_rocksdb_merge_worker(owner, config) == 1 && held.use_count() == 3);
+#ifdef _WIN32
+        rocksdb_compaction_service_options_override_destroy(config);
+#endif
+    }
+    assert(held.use_count() == 2);
     assert(xl_rocksdb_merge_attach(owner, settings) && held.use_count() == 3);
     xl_rocksdb_merge_close(owner);
     rocksdb_options_destroy(settings);

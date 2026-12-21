@@ -1,6 +1,7 @@
 // RocksDB runs these callbacks inside reads and background compactions.
 // Each operation is associative and uses only immutable native state.
 #include "../include/rocksdb_merge_abi.h"
+#include "rocksdb_worker_options.h"
 #include <atomic>
 #include <cstdlib>
 #include <cstring>
@@ -147,19 +148,45 @@ void xl_rocksdb_merge_close(void *handle) {
     delete static_cast<MergeOwner *>(handle);
 }
 
-int xl_rocksdb_merge_attach(void *handle, rocksdb_options_t *options) {
-    if (!handle || !options) return 0;
+template<class Setter>
+static int attach_merge(void *handle, Setter install) {
+    if (!handle) return 0;
     auto& owner = *static_cast<MergeOwner *>(handle);
     try {
         // This setter constructs a new shared_ptr from the raw operator.
         // Passing the same pointer twice would double-delete it.
         auto native = owner.pending ? std::exchange(owner.pending, nullptr) : make_operator(owner.state);
         if (!native) return 0;
-        rocksdb_options_set_merge_operator(options, native);
+        install(native);
         return 1;
     } catch (...) {
         return 0;
     }
+}
+
+int xl_rocksdb_merge_attach(void *handle, rocksdb_options_t *options) {
+    if (!options) return 0;
+    return attach_merge(handle, [options](auto *native) {
+        rocksdb_options_set_merge_operator(options, native);
+    });
+}
+
+int xl_rocksdb_merge_worker(void *handle, void *config) {
+    if (!handle || !config) return 0;
+#ifdef _WIN32
+    auto *worker = static_cast<rocksdb_compaction_service_options_override_t *>(config);
+    return attach_merge(handle, [worker](auto *native) {
+        rocksdb_compaction_service_options_override_set_merge_operator(worker, native);
+    });
+#else
+    try {
+        rocksdb_options_t options;
+        if (!xl_rocksdb_merge_attach(handle, &options)) return 0;
+        static_cast<ROCKSDB_NAMESPACE::CompactionServiceOptionsOverride *>(config)->merge_operator =
+            std::move(options.rep.merge_operator);
+        return 1;
+    } catch (...) { return 0; }
+#endif
 }
 
 void xl_rocksdb_merge_stats(void *handle, uint64_t *full, uint64_t *partial, uint64_t *failures) {

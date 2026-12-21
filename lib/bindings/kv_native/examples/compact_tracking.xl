@@ -1,0 +1,81 @@
+import rocksdb
+import concurrent
+
+// Keep parcel history, remove expired pickup codes and update the active lane.
+func main(...)
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    if root == "" then throw ValueError "Provide a new database path" end
+    auto service = rocksdb.CompactionService(8, 1048576, 120000)
+    auto options = rocksdb.Options()
+    options.setCreateIfMissing(true)
+    options.setErrorIfExists(true)
+    options.setDisableAutoCompactions(true)
+    auto scans = rocksdb.MergeOperator(rocksdb.MERGE_APPEND, b" > ")
+    options.setMergeOperator(scans)
+    scans.close()
+    options.setCompactionService(service)
+    auto db = rocksdb.openWith(root, options)
+    options.close()
+    auto done = Event()
+    try
+        for stage in ["received", "sorted", "shipped"]
+            db.merge(b"A:17", string.bytes(stage))
+            db.put(b"B:26", b"expired")
+            db.put(b"C:09", b"north")
+            db.flush()
+        end
+        auto dispatcher = thread(func() as int
+            auto storage = rocksdb.Environment()
+            int count = 0
+            try
+                while not done.wait(2)
+                    auto job = service.take()
+                    if job == null then continue end
+                    auto worker = rocksdb.CompactionWorker()
+                    auto history = rocksdb.MergeOperator(rocksdb.MERGE_APPEND, b" > ")
+                    auto rules = rocksdb.CompactionFilter(manualOnly=false)
+                    try
+                        rules.remove(b"B:26", b"expired")
+                        rules.replace(b"C:09", b"south", b"north")
+                        worker.setMergeOperator(history)
+                        worker.setCompactionFilter(rules, allowSnapshotChanges=true)
+                        worker.setFileChecksumCrc32c()
+                        worker.setSstPartitionerFixedPrefix(1)
+                        history.close()
+                        rules.close()
+                        string folder = root + "-tracking-" + string(count)
+                        storage.createDirIfMissing(folder)
+                        bytes result = worker.openAndCompact(root, folder, job.input)
+                        worker.close()
+                        if not job.complete(result) then return 1 end
+                        count += 1
+                    finally
+                        worker.close()
+                        history.close()
+                        rules.close()
+                        job.close()
+                    end
+                end
+            finally
+                storage.close()
+            end
+            if count == 0 then return 2 end
+            return 0
+        end)
+        try
+            db.compact()
+        finally
+            done.set()
+            assert dispatcher.wait() and dispatcher.exitCode() == 0
+        end
+        auto report = service.stats()
+        assert report.installed > 0 and report.failedInstallations == 0 and report.timedOut == 0
+        assert (db.get(b"A:17") ?? b"") == b"received > sorted > shipped"
+        assert db.get(b"B:26") == null
+        assert (db.get(b"C:09") ?? b"") == b"south"
+        println("Parcel A:17 shipped, B:26 removed, C:09 south")
+    finally
+        db.close()
+        service.close()
+    end
+end

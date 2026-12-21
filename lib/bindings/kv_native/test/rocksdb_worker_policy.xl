@@ -1,0 +1,91 @@
+import rocksdb
+
+func main(...)
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    if root == "" then throw ValueError "Provide a new database path" end
+    auto a = rocksdb.CompactionWorker()
+    auto b = rocksdb.CompactionWorker()
+    auto base = rocksdb.Options()
+    auto filter = rocksdb.CompactionFilter()
+    auto merge = rocksdb.MergeOperator(rocksdb.MERGE_BYTE_MAX)
+    int rejected = 0
+    try
+        try
+            a.setCompactionFilter(filter, true)
+        catch ValueError
+            rejected += 1
+        end
+        filter.remove(b"old")
+        try
+            a.setCompactionFilter(filter, false)
+        catch ValueError
+            rejected += 1
+        end
+        filter.keep(b"new")
+        try
+            a.setSstPartitionerFixedPrefix(0)
+        catch ValueError
+            rejected += 1
+        end
+        a.setMergeOperator(merge)
+        a.setCompactionFilter(filter, true)
+        try
+            filter.keep(b"late")
+        catch RuntimeError
+            rejected += 1
+        end
+        b.setMergeOperator(merge)
+        b.setCompactionFilter(filter, true)
+        base.setMergeOperator(merge)
+        base.setCompactionFilter(filter, true)
+        a.setMergeOperator(merge)
+        a.setCompactionFilter(filter, true)
+        a.setSstPartitionerFixedPrefix(1)
+        a.setSstPartitionerFixedPrefix(2)
+        a.setFileChecksumCrc32c()
+        a.setFileChecksumCrc32c()
+        base.setCreateIfMissing(true)
+        base.setErrorIfExists(true)
+        auto db = rocksdb.openWith(root, base)
+        try
+            base.close()
+            b.close()
+            db.put(b"latest", b"2026-11")
+            db.merge(b"latest", b"2026-12")
+            db.flush()
+            assert (db.get(b"latest") ?? b"") == b"2026-12"
+        finally
+            db.close()
+        end
+        try
+            b.setMergeOperator(merge)
+        catch RuntimeError
+            rejected += 1
+        end
+        try
+            b.setCompactionFilter(filter, true)
+        catch RuntimeError
+            rejected += 1
+        end
+        merge.close()
+        filter.close()
+        try
+            a.setMergeOperator(merge)
+        catch RuntimeError
+            rejected += 1
+        end
+        try
+            a.setCompactionFilter(filter, true)
+        catch RuntimeError
+            rejected += 1
+        end
+        assert rejected == 8
+        println("RocksDB worker policy ownership ok")
+    finally
+        base.close()
+        b.close()
+        filter.close()
+        merge.close()
+        a.close()
+    end
+end

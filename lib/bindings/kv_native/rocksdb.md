@@ -5,6 +5,13 @@
 两个分区各保留一条最新的装货口记录。工作线程完成压缩后先核对子任务事件，主线程安装结果，
 检查 A:17 和 B:26 分别指向 dock-5 和 dock-2。
 
+[包裹跟踪](examples/compact_tracking.xl)使用 `XLANG_KV_PATH` 指向不存在的数据库。它分三次写入并刷盘，再由工作器合并扫码历史，删除过期的取件码，并把分拣口从 north 改为 south。范例关闭工作端的规则对象后执行压缩，等待主库安装结果，再逐项读回。
+
+- `worker.setMergeOperator(history)` 必须和主库使用同一合并模式及分隔符。每次挂接独立持有底层操作符，各实例共享对应的统计状态。
+- `worker.setCompactionFilter(rules, allowSnapshotChanges=true)` 要求至少一条规则。压缩过滤会影响快照，所以必须显式同意。挂接成功后规则不可修改。可以用新规则替换，或重新创建工作器来移除覆盖。工作线程只调用原生规则。
+- `worker.setFileChecksumCrc32c()` 为新生成的文件启用 CRC32C。`worker.setSstPartitionerFixedPrefix(n)` 用正数个前缀字节设置 SST 分区策略。后者决定文件边界，和用于查找的 `setFixedPrefix` 各自独立。Linux 9.11.2 通过匹配的 C++ 工厂设置这两项。
+- 此前写入并刷盘的文件不会因配置工作器而改变。请在调用 `openAndCompact` 前完成配置，按主库和列族的约定设置格式及合并行为。
+
 - `CompactionWorker()` 从上游空白覆盖配置开始，补上生成输出文件需要的默认块表工厂。
   使用其他表格式、自定义比较器或合并规则时，请用与原库匹配的配置构造工作对象。
 - `worker.setFixedPrefix(size)` 取正数个字节作为前缀，`worker.setIdentityPrefix()` 使用完整键。

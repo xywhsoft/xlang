@@ -118,6 +118,13 @@ static void test_compaction(const char *path, bool process) {
                 assert(message.Size);
                 void *direct = xl_rocksdb_worker_new(options);
                 assert(direct && !xl_rocksdb_worker_new(nullptr));
+                assert(!xl_rocksdb_worker_crc(nullptr) && !xl_rocksdb_worker_partition(nullptr, 1));
+                assert(!xl_rocksdb_worker_partition(direct, 0));
+                assert(xl_rocksdb_worker_crc(direct) && xl_rocksdb_worker_partition(direct, 1));
+#ifndef _WIN32
+                auto *settings = static_cast<ROCKSDB_NAMESPACE::CompactionServiceOptionsOverride *>(xl_rocksdb_worker_config(direct));
+                assert(settings->file_checksum_gen_factory && settings->sst_partitioner_factory);
+#endif
                 assert(!xl_rocksdb_worker_block(direct, nullptr));
                 assert(!xl_rocksdb_worker_cuckoo(direct, nullptr));
                 assert(!xl_rocksdb_worker_option(direct, "", "v"));
