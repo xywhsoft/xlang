@@ -1,0 +1,14 @@
+import xmqtt as mqtt
+
+// 负载可以包含零字节。把内容复制出来后，原帧就可以复用。
+func main(...) as int
+    auto sample = Buffer.fromHex("0100ff")
+    auto frame = mqtt.publishFrame(1, "meter/7", sample, 42)
+    var message = mqtt.parseFrame(frame)
+    auto saved = mqtt.payloadBytes(frame)
+    assert frame.clear() and sample.clear()
+    assert saved.hex() == "0100ff"
+    println(message["topic"], saved.hex())
+    println(mqtt.puback(int(message["packetId"])))
+    return 0
+end

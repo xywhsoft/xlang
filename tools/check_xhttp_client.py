@@ -47,7 +47,7 @@ EXAMPLES = {"request_over_tunnel": "tunnel 200",
 
 
 def verify(xl, out, source_package, timeout, *, source_root=PACKAGE, peers=None, contracts=None, examples=None,
-           check_binding=True, native_controls=None, control_includes=()):
+           check_binding=True, native_controls=None, control_includes=(), requires_native_tls=False):
     name = source_root.name
     peers = PEERS if peers is None else peers
     contracts = CONTRACTS if contracts is None else contracts
@@ -84,7 +84,19 @@ def verify(xl, out, source_package, timeout, *, source_root=PACKAGE, peers=None,
         case = {"jit": {}, "standalone": {}}
         report["cases"][name] = case
         binding_check = name == "native_binding_contract" and check_binding
-        jit = ("source",) if source_package else ("auto", "dynamic") if binding_check else ("auto", "dynamic", "static")
+        jit = ("source",) if source_package else ("auto", "dynamic", "static")
+        if not source_package and (binding_check or requires_native_tls):
+            jit = ("auto", "dynamic")
+        if not source_package and requires_native_tls and "staticJitRejection" not in report:
+            # The OS loader supplies thread-local storage for native workers.
+            # Check that forcing their archive into JIT memory fails explicitly.
+            rejected = subprocess.run([xl, "run", source, *helpers, "--native-linkage", "static"],
+                                      cwd=out, env=compile_env, capture_output=True, text=True,
+                                      encoding="utf8", errors="replace", timeout=timeout)
+            message = (rejected.stdout + rejected.stderr).strip()
+            if not rejected.returncode or ("TLS" not in message and "COFF section-relative" not in message):
+                raise ValueError(f"expected the native thread-local storage guard for {name}: {message}")
+            report["staticJitRejection"] = {"case": name, "message": message}
         for mode in jit:
             linkage = [] if mode == "source" else ["--native-linkage", mode]
             case["jit"][mode] = execute([xl, "run", source, *helpers, *linkage], out, compile_env, expected)

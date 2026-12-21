@@ -1,0 +1,44 @@
+import xmqtt as mqtt
+
+extern "xrtMemDebugFailAfter" func failAfter(uint64 count) as c_bool
+extern "xrtMemDebugFailTriggered" func triggered() as c_bool
+extern "xrtMemDebugFailClear" func clearFailure()
+
+func main(...) as int
+    auto many = mqtt.hexToFrame("82260001")
+    for i in range(9)
+        assert many.append(b"\x00\x01+\x00")
+    end
+    auto sample = mqtt.publishFrame(1, "samples", "a\0b", 7)
+    for operation in range(4)
+        int failures = 0
+        for index in range(192)
+            bool caught = false
+            assert failAfter(uint64(index))
+            try
+                if operation == 0 then
+                    mqtt.parseFrame(many)
+                elseif operation == 1 then
+                    mqtt.parseFrame(sample)
+                elseif operation == 2 then
+                    mqtt.payloadBytes(sample)
+                else
+                    mqtt.publishFrame(1, "samples", "a\0b", 7)
+                end
+            catch MemoryError error
+                caught = true
+            finally
+                bool injected = triggered()
+                clearFailure()
+                assert injected == caught
+            end
+            if not caught then break end
+            failures += 1
+        end
+        assert failures > 0 and failures < 192
+    end
+    assert mqtt.parseFrame(many)["subscriptions"].length == 9
+    assert mqtt.payloadBytes(sample).hex() == "610062"
+    println("xmqtt legacy allocation recovery passed")
+    return 0
+end

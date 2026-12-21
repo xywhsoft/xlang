@@ -1,0 +1,63 @@
+import xmqtt as mqtt
+
+func attempt(TcpStream stream, TcpStream peer, int kind)
+    bool rejected = false
+    if kind == 0 then
+        assert peer.send(b"\x30\x80") == NetStatus.ok
+    elseif kind == 1 then
+        assert peer.send(b"\x30\x80\x01") == NetStatus.ok
+    elseif kind == 2 then
+        assert peer.send(b"\x20\x02\x00\x05") == NetStatus.ok
+    else
+        assert peer.send(b"\xc0\x80\x80\x80\x80") == NetStatus.ok
+    end
+    assert peer.wait(TcpWait.drain, 5000) == NetStatus.ok
+    assert stream.wait(TcpWait.readable, 5000) == NetStatus.ok
+    try
+        if kind == 2 then
+            mqtt.handshake(stream, "device")
+        else
+            mqtt.recvFrame(stream, timeoutMs = 200, packetLimit = 32)
+        end
+    catch e
+        rejected = true
+        if kind > 0 then assert e.message.contains("mqtt:") end
+    end
+    assert rejected
+    for i in range(200)
+        if stream.state != TcpStreamState.open then break end
+        time.sleep(5)
+    end
+    assert stream.state != TcpStreamState.open
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto server = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            for kind in range(4)
+                auto stream = TcpStream(engine, server.localAddress())
+                try
+                    assert stream.wait(TcpWait.open, 5000) == NetStatus.ok
+                    auto peer = server.accept(5000)
+                    try
+                        attempt(stream, peer, kind)
+                    finally
+                        peer.close()
+                    end
+                finally
+                    stream.close()
+                end
+            end
+        finally
+            server.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xmqtt partial frames, receive limits and rejected handshakes abort the stream")
+    return 0
+end

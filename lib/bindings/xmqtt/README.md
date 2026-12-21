@@ -71,6 +71,22 @@ release/win_x64/xl.exe run lib/bindings/xmqtt/examples/replay_a_published_journa
 
 读取的 `Status` 独立于诊断分配。`ErrorKind` 和 `ErrorCode` 来自该次可用诊断。`raiseReadError` 转移并抛出最近一次读取保存的诊断。下一次读取或 `clear` 会释放旧诊断。使用 `clear` 或 `close` 释放表持有的字节值，`close` 还使其别名失效。属性语义校验由权威实现执行，包括合法作用域、方向、重复规则和 UTF-8。
 
+## 从 mqtt 迁移
+
+把导入改为 `import xmqtt as mqtt` 后，可以保留原来的包名前缀。以下三个程序使用 MQTT 3.1.1，不需要安装消息服务器。
+
+- [发布二进制采样值](examples/compat_publish.xl) 调用 `publishFrame`、`parseFrame` 和 `payloadBytes`，清空原始数据后仍可读出 `0100ff`，再为消息 42 构造 PUBACK。
+- [订阅温度主题](examples/compat_subscribe.xl) 读取过滤器、申请的 QoS 和 SUBACK 中实际授予的 QoS。
+- [在已有连接上握手](examples/compat_handshake.xl) 用两个本地 TCP 端点演示 CONNACK 后紧跟 PUBLISH。握手只取第一帧，`recvFrame` 能继续读出 `status ready`。
+
+`connectFrame`、`publishFrame`、`subscribeFrame`、`pubackFrame`、`pingreqFrame` 和 `disconnectFrame` 返回独立的 `Buffer`。去掉 `Frame` 后缀的简写返回十六进制字符串。可以用 `frameToHex` 和 `hexToFrame` 转换。二进制正文用 `payloadBytes` 取出。该兼容接口保持 QoS 0/1 和单帧解析约定。使用 QoS 2、遗嘱消息或 MQTT 5 时请查看下文的 `Packet`。
+
+`frameSize` 在固定头未到齐时返回 0，收齐固定头后就返回首帧总字节数。`parseFrame` 和 `parse` 要求输入恰好是一帧。`recvFrame` 的默认上限为 1 MiB。发送一帧时会根据 TCP 写队列上限分段。调用方持有连接，同方向操作要串行，握手期间要独占连接。
+
+`sendFrame`、`recvFrame`、`handshake` 的 `timeoutMs` 默认 5000，取值为 -1（不限时）或 0 至 2147483647 毫秒。握手的发送和接收共享这段时间。未读到首字节就取消等待，可以重试。开始读帧后再取消、超时或发现超限时会中止连接。
+
+旧程序如显式传入原生取消指针，需要改用 `CancellationSource` 的 `token`。省略取消参数或使用 `null` 的代码保持原样。连接应由 `TcpStream` 或 `TcpListener.accept` 创建。
+
 ## MQTT 3.1.1 和 MQTT 5 报文
 
 `Packet.open(propertyCapacity, topicCapacity)` 创建本线程可反复使用的报文对象。两个容量分别限制解码时的属性和订阅项工作区，独立于 `CodecConfig` 的报文、载荷和项数限制。`Packet.defaults` 取原生默认配置，`start` 调用原生初始化器并设置对应的固定标志。构建时按报文类型设置头部、CONNECT 字段、PUBLISH 载荷、订阅项或应答原因。
@@ -462,4 +478,4 @@ Linux 使用 `./xl`。示例先持久化一个会话，再校验同一会话标�
 
 ## 迁移范围
 
-旧 `mqtt` 运行包仍提供原有接口和 TCP 握手，迁移待独立验证。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)
+旧 `mqtt` 运行包仍保留，迁移示例见[从 mqtt 迁移](#从-mqtt-迁移)。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)

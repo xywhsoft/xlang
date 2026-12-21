@@ -1,0 +1,45 @@
+import xmqtt as mqtt
+import concurrent
+
+// 本机对端把握手应答和第一条公告放在一起发出。
+func announce(TcpStream peer) as int
+    try
+        var hello = mqtt.parseFrame(mqtt.recvFrame(peer))
+        assert hello["clientId"] == "display"
+        auto outgoing = mqtt.hexToFrame("20020000")
+        assert outgoing.append(mqtt.publishFrame(0, "status", "ready").toBytes())
+        assert peer.send(outgoing) == NetStatus.ok
+        assert peer.wait(TcpWait.drain, 5000) == NetStatus.ok
+    finally
+        peer.close()
+    end
+    return 1
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto stream = TcpStream(engine, listener.localAddress())
+            try
+                assert stream.wait(TcpWait.open, 5000) == NetStatus.ok
+                future<int> job = task.spawn(announce, listener.accept(5000))
+                var ack = mqtt.handshake(stream, "display")
+                assert ack["returnCode"] == 0
+                var notice = mqtt.parseFrame(mqtt.recvFrame(stream))
+                println(notice["topic"], notice["payload"])
+                assert job.wait()
+            finally
+                stream.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

@@ -1,0 +1,140 @@
+extern "xl6MqttConnectText" @header("xlang_xmqtt_compat.h") func __mq_connectText(cstring clientId, cstring username, cstring password, int keepalive, bool cleanSession) as point
+extern "xl6MqttConnectFrame" @header("xlang_xmqtt_compat.h") func __mq_connectFrame(cstring clientId, cstring username, point password, c_size size, int keepalive, bool cleanSession) as point
+extern "xl6MqttPublishText" @header("xlang_xmqtt_compat.h") func __mq_publishText(int qos, cstring topic, cstring payload, int packetId, bool retain, bool duplicate) as point
+extern "xl6MqttPublishFrame" @header("xlang_xmqtt_compat.h") func __mq_publishFrame(int qos, cstring topic, point payload, c_size size, int packetId, bool retain, bool duplicate) as point
+extern "xl6MqttPuback" @header("xlang_xmqtt_compat.h") func __mq_puback(int packetId) as point
+extern "xl6MqttSubscribe" @header("xlang_xmqtt_compat.h") func __mq_subscribe(int packetId, cstring topic, int qos) as point
+extern "xl6MqttPing" @header("xlang_xmqtt_compat.h") func __mq_pingreq() as point
+extern "xl6MqttDisconnect" @header("xlang_xmqtt_compat.h") func __mq_disconnect() as point
+extern "xl6MqttParse" @header("xlang_xmqtt_compat.h") func __mq_parseFrame(point data, c_size size) as var
+extern "xl6MqttPayload" @header("xlang_xmqtt_compat.h") func __mq_payloadBytes(point data, c_size size) as point
+extern "xl6MqttFrameSize" @header("xlang_xmqtt_compat.h") func __mq_frameSize(point data, c_size size) as int
+
+func __mq_buffer(point value) as Buffer
+    if value == null then
+        throw ValueError "mqtt: invalid packet"
+    end
+    return Buffer(value)
+end
+
+// 二进制构帧：返回独立拥有的 Buffer，keepalive=0 表示不启用心跳。
+export func connectFrame(string clientId, string username = "", string password = "", int keepalive = 60, bool cleanSession = true) as Buffer
+    return __mq_buffer(__mq_connectText(clientId, username, password, keepalive, cleanSession))
+end
+
+export func connectFrame(string clientId, string username, Buffer password, int keepalive = 60, bool cleanSession = true) as Buffer
+    return __mq_buffer(__mq_connectFrame(clientId, username, password.data(), c_size(password.len()), keepalive, cleanSession))
+end
+
+export func publishFrame(int qos, string topic, string payload, int packetId = 0, bool retain = false, bool duplicate = false) as Buffer
+    return __mq_buffer(__mq_publishText(qos, topic, payload, packetId, retain, duplicate))
+end
+
+export func publishFrame(int qos, string topic, Buffer payload, int packetId = 0, bool retain = false, bool duplicate = false) as Buffer
+    return __mq_buffer(__mq_publishFrame(qos, topic, payload.data(), c_size(payload.len()), packetId, retain, duplicate))
+end
+
+export func pubackFrame(int packetId) as Buffer
+    return __mq_buffer(__mq_puback(packetId))
+end
+
+export func subscribeFrame(int packetId, string topic, int qos = 0) as Buffer
+    return __mq_buffer(__mq_subscribe(packetId, topic, qos))
+end
+
+export func pingreqFrame() as Buffer
+    return __mq_buffer(__mq_pingreq())
+end
+
+export func disconnectFrame() as Buffer
+    return __mq_buffer(__mq_disconnect())
+end
+
+// 完整解析拒绝截断及尾随帧；payloadBytes 用于包含零字节的负载。
+export func parseFrame(Buffer frame) as var
+    var result = __mq_parseFrame(frame.data(), c_size(frame.len()))
+    if result == null then
+        throw ValueError "mqtt: invalid packet"
+    end
+    return result
+end
+
+export func payloadBytes(Buffer frame) as Buffer
+    return __mq_buffer(__mq_payloadBytes(frame.data(), c_size(frame.len())))
+end
+
+// 固定头未收齐时返回 0；收齐后返回首帧总字节数，不要求正文已齐。
+export func frameSize(Buffer prefix) as int
+    int size = __mq_frameSize(prefix.data(), c_size(prefix.len()))
+    if size < 0 then
+        throw ValueError "mqtt: invalid packet"
+    end
+    return size
+end
+
+// 十六进制文本与二进制包之间的转换由标准库 Buffer 完成。
+export func hexToFrame(string hex) as Buffer
+    return Buffer.fromHex(hex)
+end
+
+export func frameToHex(Buffer frame) as string
+    return frame.hex()
+end
+
+export func parse(string hex) as var
+    return parseFrame(hexToFrame(hex))
+end
+
+export func connect(string clientId, string username = "", string password = "", int keepalive = 60, bool cleanSession = true) as string
+    return frameToHex(connectFrame(clientId, username, password, keepalive, cleanSession))
+end
+
+export func publish(int qos, string topic, string payload, int packetId = 0, bool retain = false, bool duplicate = false) as string
+    return frameToHex(publishFrame(qos, topic, payload, packetId, retain, duplicate))
+end
+
+export func puback(int packetId) as string
+    return frameToHex(pubackFrame(packetId))
+end
+
+export func subscribe(int packetId, string topic, int qos = 0) as string
+    return frameToHex(subscribeFrame(packetId, topic, qos))
+end
+
+export func pingreq() as string
+    return frameToHex(pingreqFrame())
+end
+
+export func disconnect() as string
+    return frameToHex(disconnectFrame())
+end
+
+extern "xl6ForeignTcpOwnerV1" @nonblocking func __mq_owner(TcpStream stream) as var
+extern "xl6MqttSend" @header("xlang_xmqtt_compat.h") func __mq_sendFrame(var stream, point data, c_size size, int timeoutMs, var cancel) as bool
+extern "xl6MqttReceive" @header("xlang_xmqtt_compat.h") func __mq_recvFrame(var stream, int packetLimit, int timeoutMs, var cancel) as point
+extern "xl6MqttHandshake" @header("xlang_xmqtt_compat.h") func __mq_handshake(var stream, cstring clientId, cstring username, cstring password, int keepalive, int timeoutMs, var cancel) as var
+
+// 同一连接的读、写与握手分别由调用方串行化；取消令牌只在同步调用期间借用。
+// timeoutMs=-1 不限时，0 立即超时，正数是整个操作的总预算。
+export func sendFrame(TcpStream stream, Buffer frame, int timeoutMs = 5000, CancellationToken? cancel = null)
+    if not __mq_sendFrame(__mq_owner(stream), frame.data(), c_size(frame.len()), timeoutMs, cancel) then
+        throw IOError "mqtt: stream operation failed"
+    end
+end
+
+export func recvFrame(TcpStream stream, int timeoutMs = 5000, int packetLimit = 1048576, CancellationToken? cancel = null) as Buffer
+    point result = __mq_recvFrame(__mq_owner(stream), packetLimit, timeoutMs, cancel)
+    if result == null then
+        throw IOError "mqtt: stream operation failed"
+    end
+    return Buffer(result)
+end
+
+// 一次 Clean Session 握手；发送 CONNECT 与收齐 CONNACK 共用一个截止时间。
+export func handshake(TcpStream stream, string clientId, string username = "", string password = "", int keepalive = 60, int timeoutMs = 5000, CancellationToken? cancel = null) as var
+    var result = __mq_handshake(__mq_owner(stream), clientId, username, password, keepalive, timeoutMs, cancel)
+    if result == null then
+        throw IOError "mqtt: stream operation failed"
+    end
+    return result
+end

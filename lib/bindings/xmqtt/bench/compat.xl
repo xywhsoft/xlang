@@ -1,0 +1,56 @@
+import xmqtt as mqtt
+
+extern "CompatHeap" struct Heap @header("compat_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "mqttCompatHeap" @header("compat_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "mqttCompatRun" @header("compat_reference.h") @no_raise func reference(c_int scenario, c_size count) as c_double
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int scenario, int count, Buffer frame)
+    c_double elapsed = 0
+    auto before = heap()
+    if native then
+        elapsed = reference(c_int(scenario), c_size(count))
+    else
+        auto start = now()
+        if scenario == 0 then
+            for i in range(count)
+                assert mqtt.frameSize(frame) == 10
+            end
+        elseif scenario == 1 then
+            for i in range(count)
+                assert mqtt.publishFrame(1, "t", "a\0b", 7).len() == 10
+            end
+        else
+            for i in range(count)
+                assert mqtt.payloadBytes(frame).len() == 3
+            end
+        end
+        elapsed = now() - start
+    end
+    auto after = heap()
+    assert elapsed >= 0
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto opts = os.args()
+    assert opts.length == 4 and (opts[1] == "c" or opts[1] == "xlang")
+    int count = int(opts[2])
+    assert count >= 1 and count <= 1000
+    int scenario = 0
+    if opts[3] == "publish" then
+        scenario = 1
+    elseif opts[3] == "payload" then
+        scenario = 2
+    else
+        assert opts[3] == "header"
+    end
+    auto frame = Buffer.fromHex("32080001740007610062")
+    measure(opts[1] == "c", scenario, 1, frame)
+    measure(opts[1] == "c", scenario, count, frame)
+    return 0
+end

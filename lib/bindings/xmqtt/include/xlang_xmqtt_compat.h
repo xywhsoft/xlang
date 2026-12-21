@@ -1,0 +1,23 @@
+#ifndef XLANG_XMQTT_COMPAT_H
+#define XLANG_XMQTT_COMPAT_H
+
+#include "xlang_xmqtt.h"
+
+void* xl6MqttConnectText(xstrview client, xstrview user, xstrview pass, int64_t keepalive, bool clean);
+void* xl6MqttConnectFrame(xstrview client, xstrview user, void* data, size_t size, int64_t keepalive, bool clean);
+void* xl6MqttPublishText(int64_t qos, xstrview topic, xstrview text, int64_t id, bool retain, bool dup);
+void* xl6MqttPublishFrame(int64_t qos, xstrview topic, void* data, size_t size, int64_t id, bool retain, bool dup);
+void* xl6MqttPuback(int64_t id);
+void* xl6MqttSubscribe(int64_t id, xstrview topic, int64_t qos);
+void* xl6MqttPing(void);
+void* xl6MqttDisconnect(void);
+xvalue* xl6MqttParse(void* data, size_t size);
+void* xl6MqttPayload(void* data, size_t size);
+int64_t xl6MqttFrameSize(void* data, size_t size);
+
+bool xl6MqttSend(xvalue* owner, void* data, size_t size, int64_t timeout, xvalue* token);
+void* xl6MqttReceive(xvalue* owner, int64_t limit, int64_t timeout, xvalue* token);
+xvalue* xl6MqttHandshake(xvalue* owner, xstrview client, xstrview user, xstrview pass,
+                         int64_t keepalive, int64_t timeout, xvalue* token);
+
+#endif

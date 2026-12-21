@@ -23,6 +23,17 @@ PROPERTY_CASES = {"properties_contract": "xmqtt property contract checks passed"
                   "properties_allocation_failures": "xmqtt property allocation checks passed"}
 PROPERTY_EXAMPLES = {"read_repeated_properties": "5\n1\n1",
                      "write_ordered_properties": "0e2600016e0001612600016e000162"}
+COMPAT_CASES = {
+    "compat_codec": "xmqtt legacy fields, subscriptions and binary copies passed",
+    "compat_allocations": "xmqtt legacy allocation recovery passed",
+    "compat_stream": "xmqtt legacy handshake, split frames and cancellation passed",
+    "compat_abort": "xmqtt partial frames, receive limits and rejected handshakes abort the stream",
+}
+COMPAT_EXAMPLES = {
+    "compat_handshake": "status ready",
+    "compat_publish": "meter/7 0100ff\n4002002a",
+    "compat_subscribe": "room/+/temperature 1\ngranted 1",
+}
 CODEC_CASES = {"codec_contract": "xmqtt codec contract checks passed",
                "codec_allocation_failures": "xmqtt codec allocation checks passed"}
 CODEC_EXAMPLES = {"encode_a_connect311": "100e00044d5154540402001e00026964",
@@ -103,7 +114,9 @@ def verify(xl, sdk, out, default_package, timeout, properties=False, codecs=Fals
     expected = json.loads(NATIVE_BASELINE.read_bytes())
     package = xl.parent / "extlibs/xmqtt" if default_package else PACKAGE
     header = package / "vendor/xmqtt.h"
-    if (baseline["revision"] != expected["revision"]
+    # Other XRT components may advance while the entire MQTT amalgamation
+    # remains byte-identical to the provider used in the native audit.
+    if (baseline["products"]["xmqtt"]["implementationHeader"]["sha256"] != expected["nativeSource"]["sha256"]
             or sha256(header) != baseline["products"]["xmqtt"]["implementationHeader"]["sha256"]
             or sha256(package / "vendor/LICENSE") != baseline["rootLicense"]["sha256"]):
         raise ValueError("xmqtt wire sources differ from the audited upstream baseline")
@@ -192,6 +205,10 @@ def verify(xl, sdk, out, default_package, timeout, properties=False, codecs=Fals
     if codecs or negotiation:
         expected_paths.update(package / entry for entry in
                               ("src/packet.xl", "include/xlang_xmqtt_packet.h", "native/packet.c"))
+        expected_paths.update(package / entry for entry in
+                              ("src/compat.xl", "include/xlang_xmqtt_compat.h", "native/compat.c"))
+        cases.update(COMPAT_CASES)
+        examples.update(COMPAT_EXAMPLES)
         cases.update(CODEC_CASES)
         examples.update(CODEC_EXAMPLES)
     if negotiation:
@@ -249,6 +266,13 @@ def verify(xl, sdk, out, default_package, timeout, properties=False, codecs=Fals
     return result
 
 
+def verify_compat(xl, out, timeout):
+    from check_xhttp_client import verify as verify_variants
+    verify_variants(xl, out, False, timeout, source_root=PACKAGE, peers=("xmqtt",),
+                    contracts=COMPAT_CASES, examples=COMPAT_EXAMPLES, check_binding=False,
+                    requires_native_tls=os.name == "nt")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--xl", type=Path, required=True)
@@ -260,6 +284,8 @@ def main():
     parser.add_argument("--negotiation", action="store_true", help="verify negotiated connection constraints and their dependencies")
     parser.add_argument("--session", action="store_true", help="verify in-memory protocol session and its dependencies")
     parser.add_argument("--image", action="store_true", help="verify session image checkpoints and their dependencies")
+    parser.add_argument("--native-compat", action="store_true",
+                        help="only check the migration API with installed archive and shared providers")
     parser.add_argument("--journal", action="store_true", help="verify journals and the preceding xmqtt stages")
     parser.add_argument("--timeout", type=int, default=120)
     args = parser.parse_args()
@@ -269,6 +295,12 @@ def main():
     sdk = (args.sdk or xl.parent / "include").resolve()
     out = args.out.resolve()
     try:
+        if args.native_compat:
+            if any((args.journal, args.image, args.session, args.negotiation, args.codecs, args.properties)):
+                parser.error("--native-compat runs separately from the source component checks")
+            verify_compat(xl, out, args.timeout)
+            print(out / "report.json")
+            return
         report = verify(xl, sdk, out, args.default_package, args.timeout, properties=args.properties,
                         codecs=args.codecs, negotiation=args.negotiation, session=args.session, image=args.image,
                         journal=args.journal)

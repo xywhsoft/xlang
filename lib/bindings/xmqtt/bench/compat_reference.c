@@ -1,0 +1,62 @@
+#include "compat_reference.h"
+
+void mqttCompatHeap(CompatHeap* out)
+{
+    xmemdebugsnapshot heap;
+    xrtMemDebugSnapshot(&heap);
+    *out = (CompatHeap){heap.AllocCount, heap.ReallocCount};
+}
+
+static bool publish(const xmqttcodecconfig* config)
+{
+    xmqttpacket packet;
+    size_t size;
+    if (!xmqttPacketInit(XMQTT_PACKET_PUBLISH, &packet)) return false;
+    packet.Flags = 2;
+    packet.Identifier = 7;
+    packet.Body.Publish.Topic = XRT_STR_LITERAL("t");
+    packet.Body.Publish.Payload = (xbytesview){(cbytes)"a\0b", 3};
+    if (!xmqttPacketSize311(&packet, XMQTT_CLIENT_TO_SERVER, config, &size) || size != 10) return false;
+    xbuffer* frame = xrtBufferCreate();
+    if (!frame) return false;
+    bool ok = xrtBufferResize(frame, size) &&
+        xmqttPacketWrite311(frame->Data, size, &packet, XMQTT_CLIENT_TO_SERVER, config, NULL);
+    xrtBufferDestroy(frame);
+    return ok;
+}
+
+static bool inspect(int scenario, xbytesview wire)
+{
+    xmqttwireconfig config;
+    xmqttfixedheader header;
+    if (!xmqttWireConfigInit(&config)) return false;
+    config.Version = XMQTT_VERSION_311;
+    config.MaxPacketBytes = XMQTT_PACKET_MAX_BYTES;
+    if (scenario != 1 && (xmqttHeaderRead(wire, &config, &header) != XMQTT_WIRE_DONE ||
+        header.Type != XMQTT_PACKET_PUBLISH || header.PacketBytes != wire.Size)) return false;
+    if (!scenario) return true;
+
+    xmqttcodecconfig codec;
+    if (!xmqttCodecConfigInit(&codec)) return false;
+    codec.MaxPacketBytes = XMQTT_PACKET_MAX_BYTES;
+    codec.MaxPayloadBytes = codec.MaxTopics = XMQTT_VARIABLE_MAX;
+    if (scenario == 1) return publish(&codec);
+    xmqttpacket packet;
+    if (xmqttPacketRead311(wire, XMQTT_CLIENT_TO_SERVER, &codec, NULL, &packet, NULL) != XMQTT_CODEC_DONE)
+        return false;
+    xbuffer* data = xrtBufferFrom(packet.Body.Publish.Payload);
+    if (!data) return false;
+    bool ok = data->Size == 3;
+    xrtBufferDestroy(data);
+    return ok;
+}
+
+double mqttCompatRun(int scenario, size_t count)
+{
+    static const uint8_t bytes[] = {0x32, 8, 0, 1, 't', 0, 7, 'a', 0, 'b'};
+    xbytesview wire = {bytes, sizeof(bytes)};
+    double start = xrtTimer();
+    for (size_t i = 0; i < count; ++i)
+        if (!inspect(scenario, wire)) return -1;
+    return xrtTimer() - start;
+}

@@ -151,7 +151,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-[本批验收](../dev/release-materials/provenance/xrt-xredis-compat-20261221.json)覆盖的 25 个源码包共有 701 个范例、1032 个测试、180 个性能测试和 182 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
+[本批验收](../dev/release-materials/provenance/xrt-xmqtt-compat-20261221.json)覆盖的 25 个源码包共有 704 个范例、1036 个测试、181 个性能测试和 183 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
@@ -173,7 +173,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 3 | `xpop3` | `xmail` | 候选映射 47/47 个函数，含 8 个范例。支持直接 TLS、STLS、登录、列表、多行响应、流式收信和 MIME 树。性能、外部互通和交付待验收。[会话复验](#2026-12-19-xpop3-会话与收信) |
 | 3 | `xsmtp` | `xmail` | 候选映射 43/43 个函数，含 8 个范例。已接入直接 TLS、STARTTLS、认证、DATA、BDAT 和 XMAIL 消息提交。性能、外部互通和交付待验收。[会话复验](#2026-12-19-xsmtp-会话与提交) |
 | 4 | `xcron` | | 已映射 16/16 个函数，含 7 个调度器入口和 11 个教学范例。已增加[本地时间与描述兼容入口](../dev/release-materials/provenance/xrt-xcron-local-20261221.json)。每次调度器注册、移除和关闭仍比 C 多 7 次分配。旧包退役及正式交付待验收 |
-| 4 | `xmqtt` | | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。[已升级的 WS 和 WSS 流](../dev/release-materials/provenance/xrt-xmqtt-handoff-candidate-20261221.json)可独占移交给 MQTT 客户端。原生函数中可追踪 227 个调用路径，另有 1 个等价入口。旧 `mqtt` 迁移待验证。历史 Inbox 恢复沿用原生离线接口 |
+| 4 | `xmqtt` | | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。[已升级的 WS 和 WSS 流](../dev/release-materials/provenance/xrt-xmqtt-handoff-candidate-20261221.json)可独占移交给 MQTT 客户端。原生函数中可追踪 227 个调用路径，另有 1 个等价入口。[旧 `mqtt` 的 3.1.1 报文与握手入口](../dev/release-materials/provenance/xrt-xmqtt-compat-20261221.json)已验证。显式传入原生取消指针的程序要改用取消令牌。历史 Inbox 恢复沿用原生离线接口 |
 | 4 | `xredis` | | 已映射 215 个函数、297 个常量、568 个字段和 12 种回调。双平台候选覆盖命令、回复、发布订阅、订阅恢复与自动重连、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING、自动补连、客户端缓存跟踪、ROLE、Sentinel 发现、主节点连接池与切换订阅、集群拓扑、逐次路由、节点连接池、地图刷新与托管集群客户端。[工作线程退出](../dev/release-materials/provenance/xrt-xredis-worker-20261221.json)已通过双平台回归。[旧包的 RESP2 入口和 5 个快捷命令](../dev/release-materials/provenance/xrt-xredis-compat-20261221.json)已接入。旧包退役、额外分配和正式交付待处理。[客户端回执](../dev/release-materials/provenance/xrt-xredis-cluster-client-candidate-20261215.json) |
 | 4 | `xrpc` | | 已映射 63/63 个函数、108 个常量和 170 个字段，提供 18 个范例。方法索引可独立保留，回调按分派传入。创建和保留索引的额外分配待优化。[方法表验收记录](../dev/release-materials/provenance/xrt-rpc-methods-candidate-20261219.json) |
 | 4 | `xrudp` | | 双端候选覆盖 220/220 个函数，含端点、Peer、异步 Future 和 35 个示例。[工作线程退出](../dev/release-materials/provenance/xrt-xrudp-retirement-20261221.json)与常规卸载已通过复验，历史中断原因仍未确认。Cipher 创建和更新成本、旧包迁移与正式交付待处理。[端点回执摘要](../dev/release-materials/xrudp-endpoint-20261215-index.json) |
@@ -4150,3 +4150,11 @@ Cipher 的 13 项对照在 Windows 使用 9 对进程，Linux QEMU 使用 3 对�
 [验收回执](../dev/release-materials/provenance/xrt-xredis-compat-20261221.json)记录 Windows 上 83 项测试和 40 个可运行范例的源码、自动、静态及动态四种模式，共 492 次 JIT 和 492 次独立 AOT。另把旧包 6 个测试和 4 节课程分别按原导入与新导入运行，覆盖参数错误、分段读取、500 次连接复用、服务端错误、超时和失同步中止。Linux x64 虚拟机复验新增的 6 个程序。两平台分别完成 6 次共享模块卸载，并用旧包的独立 Python 判据核对 957 个输入、16549 个前缀与 3 项反向检查。原有包和中央课程继续保留。
 
 静态与动态对照中，完整性检查两侧每次都分配 1 次。相比已有参数视图的手写 C，从动态数组生成文本和 Buffer 时，每次分别多 7 次和 16 次 XRT 分配（热调用中位数）。Windows 对照也复验了 `Command.size` 与 `Command.write`，复用字节数组和缓冲区时两侧都未新增分配，但仍有耗时差距。
+
+## 2026-12-21 XMQTT 旧程序迁移
+
+改用 `import xmqtt as mqtt` 后可以继续构造与解析 MQTT 3.1.1 报文。三个独立范例分别演示[二进制发布与应答](../lib/bindings/xmqtt/examples/compat_publish.xl)、[订阅与授权结果](../lib/bindings/xmqtt/examples/compat_subscribe.xl)、[在已有 TCP 连接上握手](../lib/bindings/xmqtt/examples/compat_handshake.xl)。这一组兼容函数处理 QoS 0 和 1，QoS 2 和 MQTT 5 仍用 `Packet`。可选取消参数接收 `CancellationToken`。使用裸指针创建 `TcpStream` 的旧测试无法按原样编译，改用受管回环端点复验握手、分段收发、取消、超时和连接中止。旧包保留。
+
+[验收回执](../dev/release-materials/provenance/xrt-xmqtt-compat-20261221.json)覆盖 Windows 的 18 项源码测试和 18 个范例。另将旧包边界测试仅改导入，与已迁移的三节中央课程分别跑通 JIT 和独立 AOT。双平台专项有 4 项测试和 3 个范例，Windows 验证 21 次 JIT、28 次独立 AOT，Linux x64 虚拟机各 28 次。两平台分别完成 8 次共享模块卸载。Windows 强制将含线程局部存储的静态归档用于 JIT 时，加载器拒绝该组合。自动和动态选择通过，静态归档可用于独立 AOT。Linux 本次也通过了静态 JIT。
+
+手写 C 与 xlang 对照中，读取帧长两侧都未分配。生成发布帧和复制载荷每次分别多 12 次和 10 次 XRT 分配（热调用中位数）。网络往返耗时、旧包退役及正式交付待验收。

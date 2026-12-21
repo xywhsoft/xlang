@@ -1,0 +1,123 @@
+import xmqtt as mqtt
+import concurrent
+
+// 对端直接收发已知字节，避免用被测函数生成所有期望结果。
+func readExactly(TcpStream peer, int count) as bytes
+    bytes wire = b""
+    while wire.length < count
+        auto data = peer.recv(count - wire.length, 10000)
+        assert data.length > 0
+        wire = wire + data
+    end
+    return wire
+end
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(data) == NetStatus.ok
+    assert peer.wait(TcpWait.drain, 5000) == NetStatus.ok
+end
+
+func respond(TcpStream peer) as int
+    try
+        assert readExactly(peer, 16) == Buffer.fromHex("100e00044d5154540402000000026964").toBytes()
+        send(peer, b"\x20\x02\x00")
+        time.sleep(10)
+        // CONNACK 末字节、带二进制正文的 PUBLISH 和 PINGRESP 在同一批到达。
+        send(peer, b"\x00\x30\x07\x00\x01t\x00\xff\x01\x02\xd0\x00")
+        // QoS 1，主题 upload，标识符 7，负载 16384 字节。
+        assert readExactly(peer, 14) == Buffer.fromHex("328a8001000675706c6f61640007").toBytes()
+        bytes payload = readExactly(peer, 16384)
+        assert payload[0] == 0 and payload[255] == 255 and payload[16383] == 255
+        send(peer, b"\x40\x02\x00\x07")
+    finally
+        peer.close()
+    end
+    return 1
+end
+
+func preflight(TcpStream stream, TcpStream peer)
+    for kind in range(6)
+        bool raised = false
+        try
+            if kind == 0 then
+                mqtt.recvFrame(stream, timeoutMs = -2)
+            elseif kind == 1 then
+                mqtt.recvFrame(stream, packetLimit = 1)
+            elseif kind == 2 then
+                mqtt.sendFrame(stream, mqtt.pingreqFrame(), timeoutMs = 0)
+            elseif kind == 3 then
+                mqtt.handshake(stream, "bad", keepalive = -1)
+            elseif kind == 4 then
+                mqtt.handshake(stream, "bad", timeoutMs = 9223372036854775807)
+            else
+                mqtt.sendFrame(stream, mqtt.hexToFrame("c000d000"))
+            end
+        catch e
+            assert e.message.contains("mqtt:")
+            raised = true
+        end
+        assert raised
+    end
+    auto source = CancellationSource()
+    assert source.cancel()
+    for kind in range(3)
+        bool cancelled = false
+        try
+            if kind == 0 then
+                mqtt.recvFrame(stream, cancel = source.token)
+            elseif kind == 1 then
+                mqtt.sendFrame(stream, mqtt.pingreqFrame(), cancel = source.token)
+            else
+                mqtt.handshake(stream, "id", cancel = source.token)
+            end
+        catch e
+            assert e.message.contains("mqtt: operation cancelled")
+            cancelled = true
+        end
+        assert cancelled
+    end
+    assert peer.available == 0 and stream.state == TcpStreamState.open
+end
+
+func conversation(TcpStream stream, TcpStream peer)
+    preflight(stream, peer)
+    future<int> job = task.spawn(respond, peer)
+    var ack = mqtt.handshake(stream, "id", keepalive = 0)
+    assert ack["returnCode"] == 0 and ack["sessionPresent"] == 0
+    auto frame = mqtt.recvFrame(stream)
+    assert mqtt.parseFrame(frame)["topic"] == "t"
+    assert mqtt.payloadBytes(frame).hex() == "00ff0102"
+    assert mqtt.frameToHex(mqtt.recvFrame(stream)) == "d000"
+    auto payload = Buffer()
+    for i in range(16384)
+        assert payload.appendByte(i % 256)
+    end
+    mqtt.sendFrame(stream, mqtt.publishFrame(1, "upload", payload, 7), 10000)
+    assert mqtt.parseFrame(mqtt.recvFrame(stream))["packetId"] == 7
+    assert job.wait()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto server = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto options = TcpStreamOptions().withWriteWatermarks(uint64(32), uint64(16), uint64(64))
+            auto client = TcpStream(engine, server.localAddress(), options)
+            try
+                assert client.wait(TcpWait.open, 5000) == NetStatus.ok
+                conversation(client, server.accept(5000))
+            finally
+                client.close()
+            end
+        finally
+            server.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xmqtt legacy handshake, split frames and cancellation passed")
+    return 0
+end

@@ -1,0 +1,13 @@
+import xmqtt as mqtt
+
+// 用通配符订阅所有房间的温度，读取服务端授予的 QoS。
+func main(...) as int
+    string request = mqtt.subscribe(7, "room/+/temperature", 1)
+    var subscription = mqtt.parse(request)["subscriptions"][0]
+    println(subscription["topic"], subscription["qos"])
+
+    var reply = mqtt.parse("9003000701")
+    assert reply["packetId"] == 7
+    println("granted", reply["granted"][0])
+    return 0
+end

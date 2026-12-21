@@ -1,0 +1,56 @@
+import xmqtt as mqtt
+
+func reject(string encoded)
+    bool caught = false
+    try
+        mqtt.parse(encoded)
+    catch e
+        caught = e.message.contains("mqtt:")
+    end
+    assert caught, encoded
+end
+
+func main(...) as int
+    assert mqtt.connect("demo") == "101000044d5154540402003c000464656d6f"
+    auto hello = mqtt.connectFrame("设备", keepalive = 0)
+    assert mqtt.parseFrame(hello)["clientId"] == "设备"
+    auto packet = mqtt.publishFrame(1, "温度", "a\0b", 65535, true, true)
+    var message = mqtt.parseFrame(packet)
+    assert message["qos"] == 1 and message["dup"] and message["retain"]
+    assert message["topic"] == "温度" and message["packetId"] == 65535
+    auto data = mqtt.payloadBytes(packet)
+    assert packet.clear()
+    assert data.hex() == "610062"
+    assert mqtt.puback(65535) == "4002ffff"
+    assert mqtt.subscribe(1, "a/+") == "820800010003612f2b00"
+    assert mqtt.pingreq() == "c000" and mqtt.disconnect() == "e000"
+    assert mqtt.frameToHex(mqtt.hexToFrame("")) == ""
+    assert mqtt.frameSize(mqtt.hexToFrame("ff80")) == 0
+    assert mqtt.frameSize(mqtt.hexToFrame("308001")) == 131
+    assert mqtt.parse("c08000")["type"] == 12
+
+    // 九个过滤器超过栈上预留空间，结果在原缓冲区清空后仍可访问。
+    auto many = mqtt.hexToFrame("82260007")
+    for i in range(9)
+        assert many.append(b"\x00\x01a\x01")
+    end
+    var topics = mqtt.parseFrame(many)["subscriptions"]
+    assert many.clear()
+    assert topics.length == 9 and topics[8]["topic"] == "a" and topics[8]["qos"] == 1
+    var codes = mqtt.parse("9006000700010280")["granted"]
+    assert codes.length == 4 and codes[2] == 2 and codes[3] == 128
+
+    for bad in ["", "ff8000", "3080808080", "30030001ff", "40020000", "20020105",
+                "20020006", "34050001740001", "8206000100016102", "c000d000", "9003000103"]
+        reject(bad)
+    end
+    bool rejected = false
+    try
+        mqtt.publishFrame(1, "a\0b", "test", 1)
+    catch e
+        rejected = e.message.contains("mqtt:")
+    end
+    assert rejected
+    println("xmqtt legacy fields, subscriptions and binary copies passed")
+    return 0
+end
