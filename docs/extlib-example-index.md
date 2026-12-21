@@ -1,6 +1,6 @@
 # 十五个扩展库的范例索引
 
-[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261222-82.json)覆盖 347 个范例。其中 196 个在合并目录中离线运行，另有 143 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
+[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261222-83.json)覆盖 349 个范例。其中 198 个在合并目录中离线运行，另有 143 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
 
 按包名和范例名查找源码。[运行指南](extlib-examples.md)说明如何准备候选目录与测试环境。Linux 版本和验收范围见[双平台进度](extlib-api-parity.md)。
 
@@ -32,11 +32,11 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## MongoDB
 
-版本 2.32.0，共 34 个范例。
+版本 2.33.0，共 35 个范例。
 
-**合并目录离线运行（14）**
+**合并目录离线运行（15）**
 
-[bson](../lib/bindings/mongodb/examples/bson.xl)、[bson_batches](../lib/bindings/mongodb/examples/bson_batches.xl)、[check_import](../lib/bindings/mongodb/examples/check_import.xl)、[checkout_policy](../lib/bindings/mongodb/examples/checkout_policy.xl)、[demand_vector](../lib/bindings/mongodb/examples/demand_vector.xl)、[handoff_delay](../lib/bindings/mongodb/examples/handoff_delay.xl)、[import_window](../lib/bindings/mongodb/examples/import_window.xl)、[inspect_carton](../lib/bindings/mongodb/examples/inspect_carton.xl)、[order_balance](../lib/bindings/mongodb/examples/order_balance.xl)、[pack_orders](../lib/bindings/mongodb/examples/pack_orders.xl)、[receiving](../lib/bindings/mongodb/examples/receiving.xl)、[reprice_order](../lib/bindings/mongodb/examples/reprice_order.xl)、[scan_labels](../lib/bindings/mongodb/examples/scan_labels.xl)、[warehouse_uri](../lib/bindings/mongodb/examples/warehouse_uri.xl)
+[bson](../lib/bindings/mongodb/examples/bson.xl)、[bson_batches](../lib/bindings/mongodb/examples/bson_batches.xl)、[check_import](../lib/bindings/mongodb/examples/check_import.xl)、[checkout_policy](../lib/bindings/mongodb/examples/checkout_policy.xl)、[demand_vector](../lib/bindings/mongodb/examples/demand_vector.xl)、[handoff_delay](../lib/bindings/mongodb/examples/handoff_delay.xl)、[import_window](../lib/bindings/mongodb/examples/import_window.xl)、[inspect_carton](../lib/bindings/mongodb/examples/inspect_carton.xl)、[order_balance](../lib/bindings/mongodb/examples/order_balance.xl)、[pack_orders](../lib/bindings/mongodb/examples/pack_orders.xl)、[receiving](../lib/bindings/mongodb/examples/receiving.xl)、[reprice_order](../lib/bindings/mongodb/examples/reprice_order.xl)、[scan_labels](../lib/bindings/mongodb/examples/scan_labels.xl)、[shelf_preview](../lib/bindings/mongodb/examples/shelf_preview.xl)、[warehouse_uri](../lib/bindings/mongodb/examples/warehouse_uri.xl)
 
 **逐包运行（20）**
 
@@ -80,11 +80,11 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## RocksDB
 
-版本 2.32.0，共 32 个范例。
+版本 2.33.0，共 33 个范例。
 
-**合并目录离线运行（32）**
+**合并目录离线运行（33）**
 
-[archive_routes](../lib/bindings/kv_native/examples/archive_routes.xl)、[audit_compaction](../lib/bindings/kv_native/examples/audit_compaction.xl)、[basic](../lib/bindings/kv_native/examples/basic.xl.in)、[batches](../lib/bindings/kv_native/examples/batches.xl)、[cache](../lib/bindings/kv_native/examples/cache.xl)、[check_buffers](../lib/bindings/kv_native/examples/check_buffers.xl)、[closing_stock](../lib/bindings/kv_native/examples/closing_stock.xl)、[column_families](../lib/bindings/kv_native/examples/column_families.xl)、[compact_stock](../lib/bindings/kv_native/examples/compact_stock.xl)、[compact_tracking](../lib/bindings/kv_native/examples/compact_tracking.xl)、[compaction_plan](../lib/bindings/kv_native/examples/compaction_plan.xl)、[dispatch_book](../lib/bindings/kv_native/examples/dispatch_book.xl)、[flush_health](../lib/bindings/kv_native/examples/flush_health.xl)、[import_log](../lib/bindings/kv_native/examples/import_log.xl)、[indexed](../lib/bindings/kv_native/examples/indexed.xl)、[ingest](../lib/bindings/kv_native/examples/ingest.xl)、[label_buffer](../lib/bindings/kv_native/examples/label_buffer.xl)、[parcel_route](../lib/bindings/kv_native/examples/parcel_route.xl)、[prune_catalog](../lib/bindings/kv_native/examples/prune_catalog.xl)、[read_cost](../lib/bindings/kv_native/examples/read_cost.xl)、[read_replica](../lib/bindings/kv_native/examples/read_replica.xl)、[recover_stock](../lib/bindings/kv_native/examples/recover_stock.xl)、[recovery](../lib/bindings/kv_native/examples/recovery.xl)、[retire_labels](../lib/bindings/kv_native/examples/retire_labels.xl)、[scan](../lib/bindings/kv_native/examples/scan.xl)、[short_codes](../lib/bindings/kv_native/examples/short_codes.xl)、[stock_events](../lib/bindings/kv_native/examples/stock_events.xl)、[stop_indexer](../lib/bindings/kv_native/examples/stop_indexer.xl)、[transactions](../lib/bindings/kv_native/examples/transactions.xl)、[tuning](../lib/bindings/kv_native/examples/tuning.xl)、[wal_replay](../lib/bindings/kv_native/examples/wal_replay.xl)、[warehouse_scan](../lib/bindings/kv_native/examples/warehouse_scan.xl)
+[archive_picks](../lib/bindings/kv_native/examples/archive_picks.xl)、[archive_routes](../lib/bindings/kv_native/examples/archive_routes.xl)、[audit_compaction](../lib/bindings/kv_native/examples/audit_compaction.xl)、[basic](../lib/bindings/kv_native/examples/basic.xl.in)、[batches](../lib/bindings/kv_native/examples/batches.xl)、[cache](../lib/bindings/kv_native/examples/cache.xl)、[check_buffers](../lib/bindings/kv_native/examples/check_buffers.xl)、[closing_stock](../lib/bindings/kv_native/examples/closing_stock.xl)、[column_families](../lib/bindings/kv_native/examples/column_families.xl)、[compact_stock](../lib/bindings/kv_native/examples/compact_stock.xl)、[compact_tracking](../lib/bindings/kv_native/examples/compact_tracking.xl)、[compaction_plan](../lib/bindings/kv_native/examples/compaction_plan.xl)、[dispatch_book](../lib/bindings/kv_native/examples/dispatch_book.xl)、[flush_health](../lib/bindings/kv_native/examples/flush_health.xl)、[import_log](../lib/bindings/kv_native/examples/import_log.xl)、[indexed](../lib/bindings/kv_native/examples/indexed.xl)、[ingest](../lib/bindings/kv_native/examples/ingest.xl)、[label_buffer](../lib/bindings/kv_native/examples/label_buffer.xl)、[parcel_route](../lib/bindings/kv_native/examples/parcel_route.xl)、[prune_catalog](../lib/bindings/kv_native/examples/prune_catalog.xl)、[read_cost](../lib/bindings/kv_native/examples/read_cost.xl)、[read_replica](../lib/bindings/kv_native/examples/read_replica.xl)、[recover_stock](../lib/bindings/kv_native/examples/recover_stock.xl)、[recovery](../lib/bindings/kv_native/examples/recovery.xl)、[retire_labels](../lib/bindings/kv_native/examples/retire_labels.xl)、[scan](../lib/bindings/kv_native/examples/scan.xl)、[short_codes](../lib/bindings/kv_native/examples/short_codes.xl)、[stock_events](../lib/bindings/kv_native/examples/stock_events.xl)、[stop_indexer](../lib/bindings/kv_native/examples/stop_indexer.xl)、[transactions](../lib/bindings/kv_native/examples/transactions.xl)、[tuning](../lib/bindings/kv_native/examples/tuning.xl)、[wal_replay](../lib/bindings/kv_native/examples/wal_replay.xl)、[warehouse_scan](../lib/bindings/kv_native/examples/warehouse_scan.xl)
 
 ## FreeType
 
