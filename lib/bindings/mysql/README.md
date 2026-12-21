@@ -2,6 +2,18 @@
 
 使用 [MariaDB Connector/C](https://mariadb.com/docs/connectors/mariadb-connector-c) 连接 MySQL。连接默认使用 `utf8mb4`。一个连接同一时刻只允许一个调用。首次打开连接时，绑定会串行初始化 Connector/C。
 
+## 逐行计算装箱数量
+
+[装箱计划](examples/carton_plan.xl)运行一条固定 SQL，过滤零件数为零的订单，按每箱容量向上取整。
+连接条件与下方查询范例相同，只需执行 SELECT。结果为 `A17 x 3, B21 x 2`。
+
+- `Connection.queryText(sql)` 对应 `mysql_query`。返回首组结果快照，读完其他结果组，并报告后续错误。
+- `AsyncConnection.queryText(sql, buffered=true)` 调用 `mysql_query_start` 和 `mysql_query_cont`。
+  绑定保留独立的命令副本，直到驱动完成。传入 `false` 可在等待后逐行调用 `fetchRow`。
+  把每行取走或调用 `discardRows`，再用 `takeResult` 收尾。有后续结果时继续调用 `nextResult`。
+- 两种 `queryText` 都要求整条 SQL 可表示为以零字节结尾的 C 字符串。中间出现零字节时抛出 `ValueError`。
+  原有 `query` 保留按长度发送的路径。外部输入和二进制值请使用预处理参数。返回的列值按长度复制，可包含零字节。
+
 ## 检查客户端缓冲区与查询流量
 
 [标签批量估算](examples/driver_profile.xl)离线读取 `mysql.driverInfo()`，按每张标签 64 字节估算 64 张的发送量。快照包含 Connector/C 的线程安全和嵌入式构建标志、客户端全局的最大包大小和初始网络缓冲区长度。发送时还要考虑协议开销、会话选项和服务端限制。即使 `threadSafe` 为真，单个连接仍需串行使用。

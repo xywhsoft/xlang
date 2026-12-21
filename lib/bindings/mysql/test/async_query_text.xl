@@ -1,0 +1,75 @@
+import mysql
+
+func connectDb() as mysql.AsyncConnection
+    return mysql.connectStart(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func finish(mysql.AsyncConnection db)
+    while db.pending()
+        assert db.pollSocket() >= 0 and db.timeoutMs() >= -1
+        int events = db.pollEvents(250)
+        if events != 0 then db.resume(events) end
+    end
+    if db.errorCode() != 0 then throw RuntimeError db.errorMessage() end
+end
+
+func main(...)
+    auto db = connectDb()
+    try
+        finish(db)
+        bool rejected = false
+        try
+            db.queryText("SELECT 3\0; SELECT 4")
+        catch ValueError error
+            rejected = true
+        end
+        assert rejected and not db.pending()
+        db.setMultiStatements(true)
+        finish(db)
+        db.queryText("SELECT X'410042', NULL UNION ALL SELECT 'B', 2; SELECT 13", false)
+        finish(db)
+        assert db.streaming() and not db.moreResults()
+        db.fetchRow()
+        finish(db)
+        auto first = db.takeRow()
+        int blocked = 0
+        try
+            db.queryText("SELECT 9")
+        catch RuntimeError error
+            blocked += 1
+        end
+        db.discardRows()
+        finish(db)
+        assert db.takeResult().ok() and db.moreResults()
+        try
+            db.queryText("SELECT 10")
+        catch RuntimeError error
+            blocked += 1
+        end
+        db.nextResult()
+        finish(db)
+        try
+            db.queryText("SELECT 11")
+        catch RuntimeError error
+            blocked += 1
+        end
+        assert blocked == 3
+        assert (db.takeResult().cell(0, 0) ?? b"") == b"13" and not db.moreResults()
+        db.queryText("SELECT FROM")
+        while db.pending()
+            db.wait(250)
+        end
+        assert db.errorCode() == 1064 and db.takeResult().errorCode == 1064
+        db.queryText("SELECT '料架'")
+        finish(db)
+        auto saved = db.takeResult()
+        db.close()
+        assert Buffer(saved.cell(0, 0) ?? b"").text() == "料架"
+        assert (first.values[0] ?? b"") == b"A\0B" and first.values[1] == null
+    finally
+        db.close()
+    end
+    println("MySQL asynchronous text query groups ok")
+end

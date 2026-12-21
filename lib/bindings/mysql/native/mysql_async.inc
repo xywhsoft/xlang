@@ -18,7 +18,7 @@ typedef enum {
     /* Keep the opcodes for existing AOT clients unchanged. */
     ASYNC_RESET_CONNECTION = 24, ASYNC_STATISTICS = 25,
     ASYNC_SEND = 26, ASYNC_READ_REPLY = 27,
-    ASYNC_MULTI_STATEMENTS = 28, ASYNC_LIST_FIELDS = 29
+    ASYNC_MULTI_STATEMENTS = 28, ASYNC_LIST_FIELDS = 29, ASYNC_QUERY_TEXT = 30
 } MysqlAsyncOp;
 
 typedef struct {
@@ -101,6 +101,9 @@ static int async_call(MysqlAsync *a, int events)
     case ASYNC_READ_REPLY:
         return events ? mysql_read_query_result_cont(&a->flag, c, events)
                       : mysql_read_query_result_start(&a->flag, c);
+    case ASYNC_QUERY_TEXT:
+        return events ? mysql_query_cont(&a->rc, c, events)
+                      : mysql_query_start(&a->rc, c, a->input);
     case ASYNC_QUERY:
         return events ? mysql_real_query_cont(&a->rc, c, events)
                       : mysql_real_query_start(&a->rc, c, a->input, a->length);
@@ -307,7 +310,7 @@ API int xl_mysql_async_start(void *handle, int command, const char *text, size_t
     }
     if (!a->ready || a->events || a->result || (command != ASYNC_END && !!a->more != (command == ASYNC_NEXT)))
         return 0;
-    if (command == ASYNC_QUERY || command == ASYNC_SEND ||
+    if (command == ASYNC_QUERY || command == ASYNC_QUERY_TEXT || command == ASYNC_SEND ||
         command == ASYNC_DATABASE || command == ASYNC_CHARSET || command == ASYNC_LIST_FIELDS) {
         if (command == ASYNC_LIST_FIELDS) {
             // One counted span holds table + NUL + pattern. Keep both
@@ -318,6 +321,9 @@ API int xl_mysql_async_start(void *handle, int command, const char *text, size_t
             if (!sep || memchr(sep + 1, 0, (size_t)(end - (sep + 1)))) return -4;
         }
         if (length > ULONG_MAX) return -2;
+        // mysql_query_start takes a terminated C string. Reject truncated
+        // commands before allocating or yielding to the connector.
+        if (command == ASYNC_QUERY_TEXT && length && (!text || memchr(text, 0, length))) return -5;
         a->input = async_copy(text, length);
         if (!a->input) return -1;
         a->length = (unsigned long)length;
@@ -332,7 +338,7 @@ API int xl_mysql_async_start(void *handle, int command, const char *text, size_t
                (command < ASYNC_NEXT || command > ASYNC_END)) {
         return 0;
     }
-    if (command == ASYNC_QUERY || command == ASYNC_NEXT || command == ASYNC_READ_REPLY ||
+    if (command == ASYNC_QUERY || command == ASYNC_QUERY_TEXT || command == ASYNC_NEXT || command == ASYNC_READ_REPLY ||
         command == ASYNC_LIST_FIELDS) {
         a->result = calloc(1, sizeof(*a->result));
         if (!a->result) {

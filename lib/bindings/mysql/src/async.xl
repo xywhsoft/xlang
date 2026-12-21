@@ -134,6 +134,7 @@ export class AsyncConnection
 
     private func start(int op, string input = "", bool enabled = false)
         int rc = int(_asyncStart(self.checked(), c_int(op), input, c_int(int(enabled))))
+        if rc == -5 then throw ValueError "MySQL text contains an embedded NUL" end
         if rc == -4 then throw ValueError "Invalid MySQL field list request" end
         if rc == -3 then throw RuntimeError "Close all prepared MySQL statements before resetting the connection" end
         if rc == -2 then throw ValueError "MySQL command exceeds Connector/C length range" end
@@ -170,6 +171,12 @@ export class AsyncConnection
 
     func query(string sql, bool buffered = true)
         self.start(3, sql, not buffered)
+    end
+
+    // Connector/C mysql_query_start/cont uses a single terminated SQL string.
+    func queryText(string sql, bool buffered = true)
+        _text(sql)
+        self.start(30, sql, not buffered)
     end
 
     // Inspect after waiting for the query, fetch or discard to settle.

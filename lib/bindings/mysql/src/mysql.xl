@@ -7,6 +7,7 @@ extern "xl_mysql_list" @header("mysql_binding_abi.h") @no_raise func _list(point
 extern "xl_mysql_field_data" @header("mysql_binding_abi.h") @no_raise @c_outputs(-1,2,3) func _fieldData(point field, c_int kind) as (c_int,point,c_size)
 extern "xl_mysql_local_input_enabled" @header("mysql_binding_abi.h") @no_raise func _localInputEnabled(point connection) as c_int
 extern "xl_mysql_load_local" @header("mysql_binding_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(3,"const char*","size_t") func _loadLocal(point connection, string sql, string name, bytes data) as point
+extern "xl_mysql_query_text" @header("mysql_binding_abi.h") @no_raise func _queryText(point connection, string sql) as point
 extern "xl_mysql_query" @header("mysql_binding_abi.h") @no_raise @c_span(1,"const char*","size_t") func _query(point connection, string sql) as point
 extern "xl_mysql_execute_text" @header("mysql_binding_abi.h") @no_raise @c_array_group(2,2,1,"int",3) @c_array_input(2,0,"const char* const*","c_string") func _execute(point connection, string sql, array<string?> parameters, int count=-1) as point
 extern "xl_mysql_execute_direct" @header("mysql_binding_abi.h") @no_raise @c_array_group(2,2,1,"int",3) @c_array_input(2,0,"const char* const*","c_string") func _executeDirect(point connection, string sql, array<string?> parameters, int count=-1) as point
@@ -477,6 +478,11 @@ export class Connection
     func query(string sql) as Result
         _text(sql)
         return _snapshot(_query(self.session.checked(), sql))
+    end
+
+    func queryText(string sql) as Result
+        _text(sql)
+        return _snapshot(_queryText(self.session.checked(), sql))
     end
 
     func rows(string sql, bool buffered = false) as Rows

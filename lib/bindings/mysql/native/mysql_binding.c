@@ -270,14 +270,15 @@ API int xl_mysql_field_data(void *handle, int kind, void **data, size_t *size)
     return 1;
 }
 
-API void *xl_mysql_query(void *handle, const char *sql, size_t length)
+static void *run_query(void *handle, const char *sql, size_t length, int terminated)
 {
     MYSQL *client = ((MysqlConnection *)handle)->client;
     MysqlQuery *query = calloc(1, sizeof(*query));
     if (!query) return NULL;
     if (length > ULONG_MAX) {
         copy_error(query, 1, "HY000", "MySQL query exceeds Connector/C length range");
-    } else if (mysql_real_query(client, sql, (unsigned long)length)) {
+    } else if (terminated ? mysql_query(client, sql)
+                          : mysql_real_query(client, sql, (unsigned long)length)) {
         copy_error(query, mysql_errno(client), mysql_sqlstate(client), mysql_error(client));
     } else if (mysql_field_count(client)) {
         query->rows = mysql_store_result(client);
@@ -305,6 +306,16 @@ API void *xl_mysql_query(void *handle, const char *sql, size_t length)
         }
     }
     return query;
+}
+
+API void *xl_mysql_query(void *handle, const char *sql, size_t length)
+{
+    return run_query(handle, sql, length, 0);
+}
+
+API void *xl_mysql_query_text(void *handle, const char *sql)
+{
+    return run_query(handle, sql, strlen(sql), 1);
 }
 
 #include "mysql_local_input.inc"

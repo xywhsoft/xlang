@@ -52,6 +52,7 @@ int xl_mysql_read_query_result(void *request, int buffered);
 int xl_mysql_local_input_enabled(void *connection);
 void *xl_mysql_load_local(void *connection, const char *sql, size_t length, const char *name,
                           const char *data, size_t bytes);
+void *xl_mysql_query_text(void *connection, const char *sql);
 void *xl_mysql_query(void *connection, const char *sql, size_t length);
 void *xl_mysql_execute_text(void *connection, const char *sql, const char *const *parameters, int count);
 void *xl_mysql_execute_direct(void *connection, const char *sql, const char *const *parameters, int count);

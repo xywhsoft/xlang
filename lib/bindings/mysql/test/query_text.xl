@@ -1,0 +1,32 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func main(...)
+    auto db = connectDb()
+    try
+        bool rejected = false
+        try
+            db.queryText("SELECT 1\0; SELECT 2")
+        catch ValueError error
+            rejected = true
+        end
+        assert rejected and db.setMultiStatements(true)
+        auto saved = db.queryText("SELECT '料架', NULL, X'410042'; SELECT 2")
+        assert saved.ok() and saved.columnNames.length == 3
+        assert Buffer(saved.cell(0, 0) ?? b"").text() == "料架" and saved.cell(0, 1) == null
+        assert db.queryText("SELECT 1; SELECT FROM").errorCode == 1064
+        assert db.setMultiStatements(false)
+        assert db.queryText("SELECT 1; SELECT 2").errorCode == 1064
+        assert db.queryText("SELECT 1").ok()
+        db.close()
+        assert (saved.cell(0, 2) ?? b"") == b"A\0B"
+    finally
+        db.close()
+    end
+    println("MySQL text query snapshots ok")
+end

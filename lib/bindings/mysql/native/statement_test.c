@@ -370,6 +370,27 @@ static void test_async(void)
     assert(xl_mysql_next(q) && xl_mysql_length(q, 1) == 2);
     xl_mysql_dispose(q);
     assert(live == baseline);
+    const char invalid[] = "SELECT 1\0; SELECT 2";
+    assert(xl_mysql_async_start(a, ASYNC_QUERY_TEXT, NULL, 8, 0) == -5);
+    assert(xl_mysql_async_start(a, ASYNC_QUERY_TEXT, invalid, sizeof(invalid) - 1, 0) == -5);
+    char text[] = "SELECT SLEEP(0.05), 72!";
+    for (unsigned int n = 1; n <= 2; ++n) {
+        fail_after = n;
+        assert(xl_mysql_async_start(a, ASYNC_QUERY_TEXT, text, sizeof(text) - 2, 0) == -1);
+        assert(!fail_after && live == baseline && !a->input && !a->result && async_idle(a));
+    }
+    assert(xl_mysql_async_start(a, ASYNC_QUERY_TEXT, text, sizeof(text) - 2, 0) == 1);
+    memset(text, 'x', sizeof(text));
+    assert(!xl_mysql_async_start(a, ASYNC_QUERY_TEXT, NULL, 0, 0));
+    wait_async(a);
+    q = xl_mysql_async_take(a);
+    assert(q && xl_mysql_next(q) && xl_mysql_length(q, 1) == 2);
+    char *number = xl_mysql_copy(q, 1);
+    assert(number && !memcmp(number, "72", 2));
+    xl_mysql_free(number);
+    xl_mysql_dispose(q);
+    assert(live == baseline && async_idle(a));
+    puts("MySQL text span and allocation retries ok");
     const char stream[] = "SELECT X'410042' UNION ALL SELECT REPEAT('a', 91000)";
     assert(xl_mysql_async_start(a, ASYNC_QUERY, stream, sizeof(stream) - 1, 1) == 1);
     wait_async(a);
