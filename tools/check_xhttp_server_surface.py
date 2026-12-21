@@ -72,6 +72,18 @@ MAPPED = {
     "ServerStats": "HttpServer.stats HttpServerControl.stats",
     "ServerSecure": "HttpServer.secure",
     "ServerEndpointCount": "HttpServer.endpointCount",
+    "ServerStart": ("HttpServer.start HttpServer.startMany "
+                     "HttpServer.startEvents HttpServer.startManyEvents"),
+    "ServerStartTls": ("HttpServer.startTls HttpServer.startManyTls "
+                        "HttpServer.startEventsTls HttpServer.startManyEventsTls"),
+    "ServerRouterStart": ("HttpServerRouter.start HttpServerRouter.startMany "
+                           "HttpServerRouter.startEvents HttpServerRouter.startManyEvents"),
+    "ServerRouterStartTls": ("HttpServerRouter.startTls HttpServerRouter.startManyTls "
+                              "HttpServerRouter.startEventsTls HttpServerRouter.startManyEventsTls"),
+    "ServerMuxStart": ("HttpServerMux.start HttpServerMux.startMany "
+                        "HttpServerMux.startEvents HttpServerMux.startManyEvents"),
+    "ServerMuxStartTls": ("HttpServerMux.startTls HttpServerMux.startManyTls "
+                           "HttpServerMux.startEventsTls HttpServerMux.startManyEventsTls"),
     "ServerConfigInit": "HttpServer.defaults HttpListenerList.open HttpListenerList.add HttpListenerList.count HttpListenerList.close",
     "ServerListenerCount": "HttpServer.listenerCount",
     "ServerDrain": "HttpServer.drain",
@@ -135,12 +147,6 @@ LIMITED = {
     "StaticFileOpen": ("HttpStaticFile.open", "Standard TaskPool and FileRoot, synchronous file open."),
     "BodyFileAdopt": ("HttpFileSource.takeBody", "One use of a static file transfer within the measured length."),
     "StaticMultipartBodyAdopt": ("HttpFileSource.takeMultipart", "Static file transfers only, length from the same handle."),
-    "ServerMuxStart": ("HttpServerMux.start HttpServerMux.startMany "
-                        "HttpServerMux.startEvents HttpServerMux.startManyEvents",
-                        "Default dispatch or custom events with a required fallback handler."),
-    "ServerMuxStartTls": ("HttpServerMux.startTls HttpServerMux.startManyTls "
-                           "HttpServerMux.startEventsTls HttpServerMux.startManyEventsTls",
-                           "Default dispatch or custom events with a required fallback handler."),
     "ServerUseOwned": ("HttpServerRouter.use", "The router keeps the closure and invokes an optional release."),
     "ServerRouterDispatch": ("HttpServerRouter.dispatch", "Complete request on the current connection Worker."),
     "ConnRespondFuture": ("HttpConnection.respondFuture ReplyQueue.submit",
@@ -154,12 +160,6 @@ LIMITED = {
     "ConnError": ("HttpConnection.raiseCause HttpConnectionInfo.raiseCause", "Raises a copy of the error."),
     "ConnRef": ("HttpConnection.retainInto", "One retained connection per slot."),
     "ConnDestroy": ("HttpConnectionSlot.close", "Releases the slot reference only."),
-    "ServerStart": ("HttpServer.start HttpServer.startMany "
-                     "HttpServer.startEvents HttpServer.startManyEvents",
-                     "Request handler required. Additional events are optional."),
-    "ServerStartTls": ("HttpServer.startTls HttpServer.startManyTls "
-                        "HttpServer.startEventsTls HttpServer.startManyEventsTls",
-                        "Request handler required. Additional events are optional."),
     "ServerError": ("HttpServer.raiseCause", "Raise a copy of the error instead of lending the native pointer."),
     "ConnTls": ("HttpConnection.tls", "Callback-only stream view for protocol, version and cipher."),
     "RouteParam": ("HttpRouteParams.value", "Name lookup copies the raw value into bytes."),
@@ -170,12 +170,6 @@ LIMITED = {
     "RouterMethods": ("HttpRouter.methods HttpRouteMethods.at", "Scoped list, copies selected method bytes."),
     "ConnServer": ("HttpConnection.server", "Borrowed HttpServerControl valid during this callback only."),
     "ConnRequest": ("HttpConnection.request", "Nullable scoped request with a subset of request operations."),
-    "ServerRouterStart": ("HttpServerRouter.start HttpServerRouter.startMany "
-                           "HttpServerRouter.startEvents HttpServerRouter.startManyEvents",
-                           "Default dispatch or custom events with a required fallback handler."),
-    "ServerRouterStartTls": ("HttpServerRouter.startTls HttpServerRouter.startManyTls "
-                              "HttpServerRouter.startEventsTls HttpServerRouter.startManyEventsTls",
-                              "Default dispatch or custom events with a required fallback handler."),
     **{"Conn" + name: ("HttpConnection." + name.lower() + " HttpConnectionInfo." + name.lower(),
                        "On the request or the scoped retained observation.")
        for name in ("State", "Secure", "Endpoint", "Stats")},
@@ -286,6 +280,8 @@ def owned_shortcuts(header, sources, members):
 
 def language_functions(functions, sources, implementation):
     xl = language_source(sources)
+    if not re.search(r'extern "xl6HttpEventSetOpen" [^\n]*func open\(HttpServerRequestHandler\? request=null,', xl):
+        raise ValueError("the service event set must allow native fallback handling")
     members = set()
     for owner, body in re.findall(r'^export (?:extern "[^"]+" )?class (\w+)[^\n]*\n(.*?)^end$', xl, re.M | re.S):
         for name in re.findall(r'^\s*(?:static )?extern [^\n]*? (?:get|func) (\w+)\(', body, re.M):

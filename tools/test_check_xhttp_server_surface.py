@@ -29,7 +29,11 @@ class ServiceSurfaceTests(unittest.TestCase):
         rows = language_functions(self.names, self.sources, self.implementation)
         self.assertEqual(rows["xrtHttpUnreviewedHandler"]["status"], "unmapped")
         self.assertEqual(rows["xrtHttpConnRespond"]["status"], "mapped")
-        self.assertEqual(rows["xrtHttpServerRouterStartTls"]["status"], "limited")
+        for target in ("Server", "ServerRouter", "ServerMux"):
+            for suffix in ("", "Tls"):
+                row = rows[f"xrtHttp{target}Start{suffix}"]
+                self.assertEqual(row["status"], "mapped")
+                self.assertIn(f"Http{target}.startManyEvents{suffix}", row["members"])
         self.assertEqual(rows["xrtHttpServerRef"]["members"], ["HttpServer.retain"])
         self.assertEqual(rows["xrtHttpServerRouteEvents"]["status"], "mapped")
         self.assertEqual(rows["xrtHttpConnResumeRequestBody"]["status"], "mapped")
@@ -176,6 +180,12 @@ class ServiceSurfaceTests(unittest.TestCase):
             path = f"include/xlang_http_{header}.h"
             with self.subTest(header=header), self.assertRaisesRegex(ValueError, "network alias"):
                 network_aliases({**self.sources, path: self.sources[path].replace("typedef " + native, "typedef int")})
+
+    def test_required_fallback(self):
+        self.sources["src/server.xl"] = self.sources["src/server.xl"].replace(
+            "HttpServerRequestHandler? request=null", "HttpServerRequestHandler request")
+        with self.assertRaisesRegex(ValueError, "native fallback"):
+            language_functions(self.names, self.sources, self.implementation)
 
     def test_listener_overloads(self):
         xl = language_source(self.sources)

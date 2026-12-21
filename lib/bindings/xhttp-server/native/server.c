@@ -666,7 +666,9 @@ static int startService(ServiceEndpoints endpoints, xhttpserverrouter* router, x
             start.Events.Error = serviceError;
         }
     }
-    start.Events.Request = request;
+    /* Preserve XRT's own 404, method handling and unmatched-host response
+     * when the application only installs observers or streaming events. */
+    if (handlers->Request) start.Events.Request = request;
     start.Events.Shutdown = shutdownService;
     start.Events.Data = callbacks;
     bool started = launch(&start, engineHandle, endpoints);

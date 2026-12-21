@@ -54,7 +54,9 @@ xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
 
 ### 接收上传和处理未匹配的请求
 
-[分块上传](examples/stream_upload.xl)用 `HttpServerEvents.open(request, headers, body, notice, shutdown)` 配置回调。只有 `request` 必填。将这组回调传给 `HttpServer.startEvents`，请求到达时依次执行以下操作。
+[分块上传](examples/stream_upload.xl)用 `HttpServerEvents.open(request, headers, body, notice, shutdown)` 配置回调。五个参数都可以省略。[只订阅连接通知](examples/observe_default_reply.xl)展示如何用 `open(notice=...)` 统计连接，同时保留 XRT 的默认响应。不传 `request` 时，普通服务返回 404，路由表保留默认的未命中和方法处理，虚拟主机表对未知主机返回 421。传入 `request` 则可自定义回退行为。
+
+将这组回调传给 `HttpServer.startEvents`，请求到达时依次执行以下操作。
 
 1. `headers` 根据请求头选择正文策略。可以用 `connection.setRequestBodyLimit` 限制正文大小。省略该回调时默认缓冲。
 2. 返回 `XHTTP_SERVER_BODY_STREAM` 后，`body` 按块接收数据。回调中可用 `chunk.size` 统计长度，需要保存时调用 `chunk.copy()`。正文分块边界可能与发送时不同。

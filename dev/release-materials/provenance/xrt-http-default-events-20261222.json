@@ -1,0 +1,144 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/native/server.c": "26e5fb446c1f24a10003b9d35af7dd7fcae0fe50c66d74054477de8e0185247a",
+    "lib/bindings/xhttp-server/src/server.xl": "e6aea253bc56dc85717c6597fd7ecacf23d612c5930eecc922e34b467ba30da2",
+    "lib/bindings/xhttp-server/examples/observe_default_reply.xl": "75e48b5c4c57d423d75f62cd2bb324748a3c2b9f7df57003bd0fee2cfa52ae2c",
+    "lib/bindings/xhttp-server/test/service_events_contract.xl": "0328e77d1b7369d4429f268009118907f844e3f301f2dd011647ac7fb9066291",
+    "lib/bindings/xhttp-server/README.md": "0f6f5f60d4d89c185f2d2b99abd4c50f7993f791a59f19bd39b3ef9c2a8f4794",
+    "tools/check_xhttp_server.py": "43cbb3f814ac4868c3c9c24797e30a4a6a4da41ebb1b5a7ca2802818736cda5b",
+    "tools/check_xhttp_server_surface.py": "dcb2131dccd02be5d2ddba6443cde94484aa8e8640e774c93b7e27937839ca58",
+    "tools/test_check_xhttp_server_surface.py": "b3d3ef659b9ea6604aeb9b1f3dfe04aa8ee33979181172cc9904344c1c545c15",
+    "dev/extlibs/portable.lock.json": "83e83531617c0d8704d7cd70416639a358fc6b8bf2bc038f6727440321f3d800"
+  },
+  "surface": {
+    "summary": {
+      "equivalent": 8,
+      "internal": 3,
+      "limited": 36,
+      "mapped": 94
+    },
+    "negative": 17,
+    "unitTests": 25,
+    "functions": {
+      "xrtHttpServerMuxStart": {
+        "members": [
+          "HttpServerMux.start",
+          "HttpServerMux.startMany",
+          "HttpServerMux.startEvents",
+          "HttpServerMux.startManyEvents"
+        ],
+        "status": "mapped"
+      },
+      "xrtHttpServerMuxStartTls": {
+        "members": [
+          "HttpServerMux.startTls",
+          "HttpServerMux.startManyTls",
+          "HttpServerMux.startEventsTls",
+          "HttpServerMux.startManyEventsTls"
+        ],
+        "status": "mapped"
+      },
+      "xrtHttpServerRouterStart": {
+        "members": [
+          "HttpServerRouter.start",
+          "HttpServerRouter.startMany",
+          "HttpServerRouter.startEvents",
+          "HttpServerRouter.startManyEvents"
+        ],
+        "status": "mapped"
+      },
+      "xrtHttpServerRouterStartTls": {
+        "members": [
+          "HttpServerRouter.startTls",
+          "HttpServerRouter.startManyTls",
+          "HttpServerRouter.startEventsTls",
+          "HttpServerRouter.startManyEventsTls"
+        ],
+        "status": "mapped"
+      },
+      "xrtHttpServerStart": {
+        "members": [
+          "HttpServer.start",
+          "HttpServer.startMany",
+          "HttpServer.startEvents",
+          "HttpServer.startManyEvents"
+        ],
+        "status": "mapped"
+      },
+      "xrtHttpServerStartTls": {
+        "members": [
+          "HttpServer.startTls",
+          "HttpServer.startManyTls",
+          "HttpServer.startEventsTls",
+          "HttpServer.startManyEventsTls"
+        ],
+        "status": "mapped"
+      }
+    }
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "65abaae406073f07d474c3f545eb3d9c201e27475560462a5bcf973b56e31f4b"
+    },
+    "providers": {
+      "native": {
+        "xhttp": {
+          "dynamic": "0a5a59bd5909c576beba4388307dd4b7f79f14baa47c0de9e487b4224887ba7d",
+          "static": "1080de2e48cc34b189b3c0734250804955c69be30cea98c477809c72b40655c3"
+        },
+        "xhttp-server": {
+          "dynamic": "295c57454fd0cbcfa9bd4ec9248a225d30322387f6efd23ff33d5d815e24f206",
+          "static": "0cc3c4234a0aea06bc9fa9f63fd6b57de01ecdb7fa236b5beb1e536b381d6584"
+        }
+      },
+      "plain": {}
+    },
+    "jit": 8,
+    "standalone": 8
+  },
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "cde5f19a160995e5e8539dccc050582260a718edf846f7787cf1b26f7fb87425",
+      "libxl.so": "0295f6dacde5e818e50921d090d657541dbfb93abc25ecb48bdf06f2eb2ea31a"
+    },
+    "providers": {
+      "native": {
+        "xhttp": {
+          "dynamic": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+          "static": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985"
+        },
+        "xhttp-server": {
+          "dynamic": "4a09113d80971bb363dfa32b97b783738ad255e60e36da0cd9e04434cb5bb0fe",
+          "static": "426eaee5259ba9ea433f57671dfd8d4faa4c505c64ce39a073fe8388fb6b9912"
+        }
+      },
+      "plain": {}
+    },
+    "jit": 8,
+    "standalone": 8
+  },
+  "scope": "Optional request callback in service events. Exercise default 404, 405 with Allow and 421 over HTTP and HTTPS with multiple endpoints, empty sets, shutdown-only and notice-only groups and custom fallback. Local loopback on Windows and Linux x86_64 QEMU. No performance claim.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "guest212/boot.py": "404dffc3d9518aaf713cdfbe846f4fa5f1dc36e64fe58c5ce499fc31aeeff1b3",
+    "guest212/image.log": "9e3092b1e4bd383fd344406468f2407a2b5c3bb37ab925bfc0595fb341062056",
+    "guest212/image.py": "94daa6b5315217313ff0839b4e942271519950880cba21a157ab2e4fc1e7e7ac",
+    "guest212/qualify.py": "524e52fd28e22780ed989fd4095204a49db4e4e224912a90de8b4df3ada6c15c",
+    "guest212/vm.log": "2ef2af67567acdf69607ec5aa072482278738152d9e7b5a6f22000c9ae161cf3",
+    "optional212/audit1/report.json": "c2e4b6bc964d87e2dc611be2a314c4fb290d1f59ff263071f6de9cc7a13761e6",
+    "optional212/checks1/native/report.json": "8d4d6f059f2ba7669c556384d8cdef76ed992884bdd9e0b4ec403fdc4f964625",
+    "optional212/checks1/plain/report.json": "4d482a86f77536ec2b36dce3aed5cce55e830ab9c05eb9fb1a124a3d93cb0b4a",
+    "optional212/checks1.log": "d0e66dcacd03dcf2349f902e9b6211689e75df414daaeab90141c2618ee8c4c7",
+    "optional212/run.py": "5872cad459bb31becb7621619785cab3f23de3f25e09048780815c0698cf8e09",
+    "optional212/unit1.log": "07f27259247fc1fc964981fb01489782916a01b061e696aaf527aefe1b9cc3ea"
+  }
+}

@@ -117,6 +117,7 @@ def main():
                    "xhttp-server direct and routed HTTPS ALPN rejection, allocation rollback and handshake timeout passed",
                }, examples={"listener_address": "127.0.0.1\n127.0.0.2",
                             "resume_upload": "200 resumed",
+                            "observe_default_reply": "404 1 1",
                             "stream_upload": "200 received 5", "default_route": "200 home\n404 missing",
                             "listener_options": "worker 1",
                             "serve_worker_addresses": "127.0.0.1 worker-0\n127.0.0.2 worker-1",

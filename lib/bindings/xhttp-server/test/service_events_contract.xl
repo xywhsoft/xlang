@@ -132,41 +132,84 @@ func checkExpired(Seen seen)
     assert rejected == 3
 end
 
+func exchange(NetEngine engine, http.HttpServer service, bool secure, bytes query, string marker) as string
+    int port = int(service.localPort())
+    auto target = NetAddress("127.0.0.2", port)
+    auto wire = Buffer()
+    if secure then
+        auto peer = TlsStream(engine, target, lessonClientContext(), "localhost")
+        try
+            assert peer.waitOpen(10000)
+            assert peer.send(query, -1, 10000) == query.length
+            while not string.contains(wire.text(), marker)
+                auto part = peer.recv(128, 10000)
+                assert part.length > 0 and wire.append(part)
+            end
+        finally
+            peer.close()
+        end
+    else
+        auto client = TcpStream(engine, target)
+        try
+            assert client.send(query) == NetStatus.ok
+            while not string.contains(wire.text(), marker)
+                auto part = client.recv(128, 10000)
+                assert part.length > 0 and wire.append(part)
+            end
+        finally
+            client.close()
+        end
+    end
+    return wire.text()
+end
+
+// No request callback. Let XRT apply each native fallback, even when an
+// application owns shutdown callbacks or closes the event set immediately.
+func defaults(NetEngine engine, int mode, bool secure)
+    auto seen = Seen()
+    auto events = http.HttpServerEvents.open(shutdown=func(http.HttpServerControl runtime)
+        seen.stopped += 1
+    end)
+    auto service = serve(engine, mode, secure, events)
+    events.close()
+    try
+        bytes query = b"POST /known HTTP/1.1\r\nHost: other.test\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+        auto reply = exchange(engine, service, secure, query, "\r\n\r\n")
+        if mode == 0 then
+            assert string.startsWith(reply, "HTTP/1.1 404 ")
+        elseif mode == 1 then
+            assert string.startsWith(reply, "HTTP/1.1 405 ") and string.contains(reply, "Allow: GET")
+        else
+            assert string.startsWith(reply, "HTTP/1.1 421 ")
+        end
+    finally
+        finish(service)
+    end
+    assert seen.stopped == 1
+end
+
+func emptySet(NetEngine engine)
+    auto events = http.HttpServerEvents.open()
+    auto service = serve(engine, 0, false, events)
+    events.close()
+    try
+        bytes query = b"GET /missing HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n"
+        auto reply = exchange(engine, service, false, query, "\r\n\r\nNot Found")
+        assert string.startsWith(reply, "HTTP/1.1 404 ")
+    finally
+        finish(service)
+    end
+end
+
 func probe(NetEngine engine, int mode, bool secure)
     auto seen = Seen()
     auto events = callbacks(seen)
     auto service = serve(engine, mode, secure, events)
     events.close()
     try
-        int port = int(service.localPort())
-        auto target = NetAddress("127.0.0.2", port)
         bytes query = b"POST /missing HTTP/1.1\r\nHost: other.test\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n2\r\na\x00\r\n3\r\nb\xffc\r\n0\r\n\r\n"
-        auto wire = Buffer()
-        if secure then
-            auto peer = TlsStream(engine, target, lessonClientContext(), "localhost")
-            try
-                assert peer.waitOpen(10000)
-                assert peer.send(query, -1, 10000) == query.length
-                while not string.contains(wire.text(), "\r\n\r\nstream")
-                    auto part = peer.recv(128, 10000)
-                    assert part.length > 0 and wire.append(part)
-                end
-            finally
-                peer.close()
-            end
-        else
-            auto client = TcpStream(engine, target)
-            try
-                assert client.send(query) == NetStatus.ok
-                while not string.contains(wire.text(), "\r\n\r\nstream")
-                    auto part = client.recv(128, 10000)
-                    assert part.length > 0 and wire.append(part)
-                end
-            finally
-                client.close()
-            end
-        end
-        assert string.startsWith(wire.text(), "HTTP/1.1 200 OK\r\n")
+        auto reply = exchange(engine, service, secure, query, "\r\n\r\nstream")
+        assert string.startsWith(reply, "HTTP/1.1 200 OK\r\n")
     finally
         finish(service)
     end
@@ -179,7 +222,10 @@ func main(...) as int
     auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
     engine.start()
     try
+        emptySet(engine)
         for mode in range(3)
+            defaults(engine, int(mode), false)
+            defaults(engine, int(mode), true)
             probe(engine, int(mode), false)
             probe(engine, int(mode), true)
         end

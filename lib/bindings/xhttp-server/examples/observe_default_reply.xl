@@ -1,0 +1,63 @@
+// xl run lib/bindings/xhttp-server/examples/observe_default_reply.xl
+// 只订阅连接通知，未匹配的请求由服务器返回 404。
+import "xhttp-server" as http
+
+class Counter
+    int opens = 0
+    int closes = 0
+end
+
+func serve(NetEngine engine, Counter counter) as http.HttpServer
+    auto events = http.HttpServerEvents.open(notice=func(http.HttpServerControl service, http.HttpServerNotice event)
+        if event.kind == http.HTTP_SERVICE_OPEN then
+            counter.opens += 1
+        elseif event.kind == http.HTTP_SERVICE_CLOSE then
+            counter.closes += 1
+        end
+    end)
+    try
+        return http.HttpServer.startEvents(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(), events)
+    finally
+        // 启动以后，服务保留自己的回调引用。
+        events.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto counter = Counter()
+        auto service = serve(engine, counter)
+        try
+            auto peer = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
+            try
+                assert peer.send(b"GET /missing HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n") == NetStatus.ok
+                auto result = Buffer()
+                while not string.contains(result.text(), "\r\n\r\nNot Found")
+                    auto part = peer.recv(256, 5000)
+                    assert part.length > 0 and result.append(part)
+                end
+                assert string.startsWith(result.text(), "HTTP/1.1 404 ")
+            finally
+                peer.close()
+            end
+        finally
+            assert service.drain()
+            auto done = service.waitAsync()
+            try
+                assert done.waitFor(5000) == http.XWAIT_OK
+                done.raiseCause()
+            finally
+                done.close()
+                service.close()
+            end
+        end
+        assert counter.opens == 1 and counter.closes == 1
+        println("404", counter.opens, counter.closes)
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end
