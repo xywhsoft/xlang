@@ -273,7 +273,7 @@ def fixtures(folder, stem):
         yield 'IMGUI_FONT', folder / 'test/fixtures/metrics_fixture.ttf'
     if folder.name == 'jieba':
         yield 'JIEBA_DICT', folder / 'resources'
-        if stem == 'route_terms':
+        if stem in ('route_terms', 'route_snapshot'):
             yield None, folder / 'examples/logistics.utf8'
         if stem == 'ticket_keywords':
             yield None, folder / 'examples/ticket.idf'
