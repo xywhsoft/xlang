@@ -1,0 +1,77 @@
+{
+  "status": "candidate",
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_http_apps.py": "933a4513ee008ff50f430c6676c97063fe853ed0b4232446cef512025723b4a7",
+    "tools/test_check_xrt_http_apps.py": "0e82c0884356f101c76d9ae088c1b02da6bb1ce196e3b3262c0ad9ed2a328137"
+  },
+  "unchangedInputs": {
+    "dev/extlibs/xrt-integration/upstream.json": "c3573ecc2dc2a3f84e40467b6d223c6ed950c0929fdf3ed07de39530b6cfa0e7",
+    "dev/release-materials/provenance/xrt-http-apps-20261221.json": "16c8640c8c20130fe8b3b5ccb327335f57d0e69a92333af587ca837c5b48b515",
+    "tools/check_xjwt.py": "703751980bdf003e05d22e42fb5b9977132bb6a0c6a6ae8d3e876cb02870c56b",
+    "tools/check_xrt_package_inputs.py": "287d8ecb6be7be7605f39c4a35c1b090adac141b11b674bc66349b2c9779b5f2"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "23ae2651f493a3400daa62adb66ffdedf28955cb713f2ef68ae147faf56ba0d4",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "unitTests": 4,
+    "source": {
+      "checks": 6,
+      "jit": 6,
+      "standalone": 6,
+      "packages": {
+        "xhttp": "b1bdbae026f548bfde6922368cd899259b860d62b25a3aba3d7bedfdd70117fa",
+        "xhttp-client": "3e11cbee0563444cb7e8ae1d222d6534bab28cdf0a6a86218b4a520558b1e1c1",
+        "xhttp-policy": "3cc069fab1d09a431095c748331de1594fbf31b0030006a295e42b32276ad5f7",
+        "xhttp-server": "4465966e925026f03b6282a9d655a10554a12cb4cd17572caea5341a4d94e30e"
+      },
+      "linkedArchives": 0
+    },
+    "native": {
+      "checks": 6,
+      "jit": 6,
+      "standalone": 6,
+      "packages": {
+        "xhttp": "23de1898699a88cd4d4b8f5605799907b1b588aeb600e1d1951f4d81c79e1260",
+        "xhttp-client": "5005a634a2faed510d9501c33ac128fcd4df097b70423df9e94041537b1b5cee",
+        "xhttp-policy": "8cd57c3ab6de64cb850ebcf5e63b0f8fc88fad714a7b3a4caaf5ec73c56c79ab",
+        "xhttp-server": "744492b75b2b6cc601e1ea95d670be320d14ba85246257a1bceec281dca36d18"
+      },
+      "linkedArchives": 13
+    }
+  },
+  "scope": "Windows SDK-only checks for all six installed HTTP applications. Both trees have the same HTTP source inputs. The native tree includes the static and dynamic providers. Automatic AOT must select the exact main and static manifests and archives on disk. All programs ran without an external server. Only the four HTTP packages were exercised here.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "apps171/native/report.json": "eba46007ba4dcd434cb493de61ff98c59d627f82cd1091396318b578c6f98911",
+    "apps171/native/stdlib_http_client/inputs.json": "bb537703d0b441eb28f616cce192807adbd621e1e421e205a2f169cfe4dba8d9",
+    "apps171/native/stdlib_http_server/inputs.json": "39dec234af0b8ec432f714b6bdd63ec3f3a6c6cbe1492469dd1702e62bd7d77f",
+    "apps171/native/stdlib_http_server_app/inputs.json": "a288b4d33fbf00b6fc0d42225771d6edd1f68e591e85bd79bbacf11200289670",
+    "apps171/native/stdlib_query/inputs.json": "f9fdd070e8e0fd55821086d0b87d54e58d4dc7acf0f383555572d6dcfd9d0967",
+    "apps171/native/stdlib_url/inputs.json": "0fabd04338090a1f6fcfab07d18cc2140cbe6deac8c63397d0b30dd3f543f7fc",
+    "apps171/native/url_batch_builder/inputs.json": "e82c1f7254d30c4d6c1aa91d50b205a8a9f11971c1a774b8909a2998a35abb98",
+    "apps171/native.log": "0a5cfcf01b75bd56bae53d79a90eda0c5d0df29b70c254ef54ff791a0757a1f3",
+    "apps171/source/report.json": "4ee6be23059f7cef4401291aa098d7317bca5979d611256e6e3107513ca79262",
+    "apps171/source/stdlib_http_client/inputs.json": "af681e91aa27e5cb97f075eed8f1c36b3665e1fa0a00028d8a9839ef23b06154",
+    "apps171/source/stdlib_http_server/inputs.json": "1024cb9bc98beb9ec5c80e551c305dc0077170d869ce101c879ab3186633b6e3",
+    "apps171/source/stdlib_http_server_app/inputs.json": "223db0e6754dfc244ae41472dd763281a0f76a9d76074bb160aee706570c10a6",
+    "apps171/source/stdlib_query/inputs.json": "d9780679ed37e549eb1055a3a27bc7ffce8cd76ede0cf8702d5f7b79056c70f0",
+    "apps171/source/stdlib_url/inputs.json": "b8549f567374d5b922ea3006e2cc6c599c332d0d9ebedca0ef64f257bc05fdf3",
+    "apps171/source/url_batch_builder/inputs.json": "57825d932c4387dbe2a1e23fdfdb346fd0a7c114de39c7da528ca8ceeecd9777",
+    "apps171/source.log": "0a5cfcf01b75bd56bae53d79a90eda0c5d0df29b70c254ef54ff791a0757a1f3",
+    "apps171/test.log": "6afff3ab8c7e5c3b36d2f2b5d1cddbc42deaf57bb824f45ad828ac8493028be8",
+    "native167/kit1/report.json": "c04ee59d0f18b8d3465795a8d91d8bd57cbccdee718af518fa0317415533b24e",
+    "native167/plain/report.json": "aa950140a50aa836db993962ce273a895bb8d6f2d9e2295aeaf16febf54d9775"
+  }
+}

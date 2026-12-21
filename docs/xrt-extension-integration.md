@@ -4433,3 +4433,9 @@ python tools/check_xrt_mqtt_kit.py --xl "$trial/xl.exe" --out build/xrt-mqtt-run
 ```
 
 这次装配保留其余 24 包的源码，MQTT 目录由 22 个文件增加到 46 个，包含 23 个附加范例和一个 TLS 辅助文件。Windows 对照原安装包，确认其余包摘要一致，25 包同程序导入也通过了 JIT 和独立 AOT。Linux x64 QEMU 在相同源码上重建 MQTT 原生库。两边各检查 46 个文件，各通过 3 次 JIT 和 9 次独立 AOT，覆盖本地 TCP、带证书校验的 TLS 和 WebSocket 升级转发，并核对自动、静态和动态链接实际使用的文件。详见[装配与回环验收记录](../dev/release-materials/provenance/xrt-mqtt-kit-20261221.json)。
+
+## 2026-12-21 在原生 SDK 中验收 HTTP 应用
+
+`check_xrt_http_apps.py` 现在同时支持源码包与带静态归档的原生包。每个应用都要从安装目录读取预期的依赖清单。自动链接选取静态变体时，验收程序还会核对变体版本、ABI、依赖、归档文件和 xl 记录的输入摘要。
+
+在 Windows 的两套隔离 SDK 上，6 个应用分别通过检查、JIT 和独立 AOT。原生包这一轮共核对 13 次归档引用，涉及 XHTTP、XHTTP-Client、XHTTP-Policy 和 XHTTP-Server。4 项单元测试覆盖多余清单、构建输入漂移、归档替换和变体不兼容。详见[两套 SDK 的实测记录](../dev/release-materials/provenance/xrt-http-app-archives-20261221.json)。

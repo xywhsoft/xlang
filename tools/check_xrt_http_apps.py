@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 
 from check_xjwt import ROOT, binary_imports, run, sha256
+from check_xrt_package_inputs import member
 
 
 HTTP = ("xhttp",)
@@ -20,6 +21,38 @@ CASES = {
                                "www.example first app\nAPI.example:8080 host app\n"
                                "api.example second app\napi.example first app"),
 }
+
+
+def selected_packages(packages, dependencies, inputs):
+    """Automatic AOT chooses the installed static variant wherever one is supplied."""
+    manifests = {}
+    variants = {}
+    archives = {}
+    for package in dependencies:
+        root = packages / package
+        main = member(root, "xlang.package.json")
+        data = json.loads(main.read_bytes())
+        if data["name"] != package:
+            raise ValueError(f"unexpected package name for {package}")
+        manifests[main] = sha256(main)
+        if not data.get("native"):
+            continue
+        key = data["native"]["variants"]["static"]
+        other = member(root, key)
+        variant = json.loads(other.read_bytes())
+        if (variant["native"]["linkage"] != "static" or len(variant["links"]) != 1
+                or any(data[k] != variant[k] for k in ("name", "version", "abiVersion", "dependencies"))):
+            raise ValueError(f"{package} has an incompatible static variant")
+        variants[other] = sha256(other)
+        path = member(other.parent, variant["links"][0].removeprefix("./"))
+        archives[package] = sha256(path)
+        if (archives[package] != variant["native"]["sha256"]
+                or inputs.get(path.resolve()) != archives[package]):
+            raise ValueError(f"{package} did not link its installed archive")
+    expected = {p.resolve(): value for p, value in {**manifests, **variants}.items()}
+    if expected != {p: value for p, value in inputs.items() if p.name == "xlang.package.json"}:
+        raise ValueError("unexpected package selection or manifest mismatch")
+    return {p.parent.name: value for p, value in manifests.items()}, archives
 
 
 def verify(xl, directory, out, timeout=240):
@@ -47,12 +80,9 @@ def verify(xl, directory, out, timeout=240):
         if not data["complete"] or data.get("XLANG_PACKAGE_PATH"):
             raise ValueError(f"{name}: expected complete SDK inputs without a package override")
         inputs = {Path(row["path"]).resolve(): row.get("sha256", "").lower() for row in data["files"]}
-        manifests = {packages / n / "xlang.package.json" for n in dependencies}
-        if manifests != {p for p in inputs if p.name == "xlang.package.json"}:
-            raise ValueError(f"{name}: unexpected package selection")
-        for path in manifests | {source}:
-            if inputs.get(path) != sha256(path):
-                raise ValueError(f"{name}: input mismatch for {path}")
+        manifests, archives = selected_packages(packages, dependencies, inputs)
+        if inputs.get(source.resolve()) != sha256(source):
+            raise ValueError(f"{name}: input mismatch for {source}")
 
         imports = binary_imports(image, work, env, execute)
         if not imports or {"xl.dll", "xlc.dll", "libxl.so", "libxlc.so"} & {k.lower() for k in imports}:
@@ -60,7 +90,9 @@ def verify(xl, directory, out, timeout=240):
         aot = execute([image], work, env, expected)
         results[name] = dict(jit=jit, aot=aot, imports=imports, sourceSha256=sha256(source),
                              inputsSha256=sha256(report), imageSha256=sha256(image),
-                             manifests={p.parent.name: inputs[p] for p in sorted(manifests)})
+                             manifests=manifests)
+        if archives:
+            results[name]["archives"] = archives
         print(name, "passed", flush=True)
 
     result = dict(compilerSha256=sha256(xl), cases=results)
