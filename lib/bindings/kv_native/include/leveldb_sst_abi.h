@@ -202,6 +202,10 @@ XL_LEVELDB_SST_API void *xl_leveldb_env_log_line(void *logger, const char *messa
 XL_LEVELDB_SST_API void xl_leveldb_env_logger_drop(void *logger);
 XL_LEVELDB_SST_API uint64_t xl_leveldb_env_now_in(void *environment);
 XL_LEVELDB_SST_API void xl_leveldb_env_sleep_in(void *environment, int microseconds);
+XL_LEVELDB_SST_API void *xl_leveldb_env_submit_tracked(void *lease, int dedicated, void *argument,
+    XlLevelBackgroundWork function, void *context, const XlLevelCleanupOwner *owner);
+XL_LEVELDB_SST_API int xl_leveldb_work_wait(void *handle, int timeout_ms);
+XL_LEVELDB_SST_API void xl_leveldb_work_close(void *handle);
 XL_LEVELDB_SST_API int xl_leveldb_env_schedule_owned(void *lease, void *argument,
     XlLevelBackgroundWork function, void *context, const XlLevelCleanupOwner *owner);
 XL_LEVELDB_SST_API int xl_leveldb_env_schedule_in(void *environment, void *argument,

@@ -1309,6 +1309,8 @@ def main():
         if 'test/leveldb_background.xl' in tests:
             cases = {**cases, 'examples/background.xl': 'leveldb background ok',
                      'test/leveldb_background.xl': 'leveldb background boundaries ok'}
+        if 'test/leveldb_tasks.xl' in tests:
+            cases['test/leveldb_tasks.xl'] = 'leveldb background ticket lifetime ok'
         if 'test/leveldb_slices.xl' in tests:
             cases.update({'examples/tenant_keys.xl': 'leveldb tenant keys ok',
                           'test/leveldb_slices.xl': 'leveldb key slices ok'})

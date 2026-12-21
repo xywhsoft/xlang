@@ -1,0 +1,74 @@
+import concurrent
+import leveldb
+
+func checkTimeout(leveldb.BackgroundTask ticket, int timeoutMs)
+    bool rejected = false
+    try
+        ticket.wait(timeoutMs)
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+end
+
+func main(...)
+    auto fs = leveldb.Environment()
+    string directory = env.get("XLANG_KV_PATH") ?? ""
+    assert fs.createDir(directory).ok()
+    string marker = path.join(directory, "completed")
+    auto gate = Event(true)
+    auto detached = AtomicInt64()
+    auto first = fs.scheduleTracked(func(point argument)
+        assert gate.wait(30000)
+        auto writer = leveldb.Environment()
+        assert writer.writeFile(marker, b"done").ok()
+        writer.close()
+        detached.fetchAdd(1)
+    end)
+    assert not first.wait(0) and not first.wait(1)
+    checkTimeout(first, -1)
+    checkTimeout(first, 2147483648)
+    first.close()
+    first.close()
+    bool closed = false
+    try
+        first.wait(0)
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+
+    // LevelDB 1.23 queues these jobs on the same default worker.
+    auto last = fs.scheduleTracked(func(point argument)
+        assert detached.load() == 1
+        auto reader = leveldb.Environment()
+        auto status, data = reader.readFile(marker)
+        assert status.ok() and (data ?? b"") == b"done"
+        reader.close()
+        detached.fetchAdd(2)
+    end)
+    auto started = Event()
+    auto worker = fs.startThreadTracked(func(point argument)
+        started.set()
+        assert gate.wait(30000)
+    end)
+    assert started.wait(15000)
+    fs.close()
+    assert not worker.wait(0) and not last.wait(1)
+    gate.set()
+    assert worker.wait(30000) and last.wait(30000)
+    assert worker.wait(0) and last.wait(0) and detached.load() == 3
+    worker.close()
+    last.close()
+
+    bool refused = false
+    try
+        auto late = fs.scheduleTracked(func(point argument)
+            assert false
+        end)
+    catch RuntimeError error
+        refused = true
+    end
+    assert refused
+    println("leveldb background ticket lifetime ok")
+end

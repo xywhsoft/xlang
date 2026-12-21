@@ -516,8 +516,18 @@ Set `XLANG_LEVELDB_REPORT=1` to print file and lock counts.
 - A submission retains the closure until the callback returns. Closing
   the `Environment` handle leaves already submitted work active. A background
   callback error reaches xlang's pending callback error channel and can be
-  delivered at a later checked call. Use an event or another synchronization
-  primitive to observe completion of application work.
+  delivered at a later checked call.
+- Use `scheduleTracked` or `startThreadTracked` with the same arguments to
+  obtain a `BackgroundTask`. `wait(timeoutMs)` accepts 0 through 2147483647
+  milliseconds and returns false on timeout. Poll with zero. A true result
+  means the callback returned and the adapter released its closure and
+  environment lease. It does not report success of the application work or
+  join the native thread. The completion state can be read repeatedly.
+- `close()` drops the ticket without cancelling work. Waiting on a closed
+  ticket raises `RuntimeError`. Serialize close and wait on the same ticket.
+  Before exiting a JIT session, wait for all submitted callbacks to finish.
+  An event set inside a callback can fire while its native code is still
+  returning. See [task lifetime tests](test/leveldb_tasks.xl).
 - Opening a database keeps the LevelDB runtime resident until process exit.
   LevelDB 1.23 can start its permanent scheduler during a write or compaction
   even when an application never schedules work explicitly. The first explicit

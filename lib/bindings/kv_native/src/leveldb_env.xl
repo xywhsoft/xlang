@@ -22,6 +22,37 @@ export typedef BackgroundWork = func(point)
 extern "xl_leveldb_env_schedule_owned" @header("leveldb_sst_abi.h") @no_raise @c_owned_callback(2,-1,"XlLevelCleanupOwner",0) func _envSchedule(point environment, point argument, BackgroundWork work) as c_int
 extern "xl_leveldb_env_start_thread_owned" @header("leveldb_sst_abi.h") @no_raise @c_owned_callback(2,-1,"XlLevelCleanupOwner",0) func _envStartThread(point environment, point argument, BackgroundWork work) as c_int
 
+extern "xl_leveldb_env_submit_tracked" @header("leveldb_sst_abi.h") @no_raise @c_owned_callback(3,-1,"XlLevelCleanupOwner",0) func _envTrack(point lease, c_int dedicated, point argument, BackgroundWork work) as point
+extern "xl_leveldb_work_wait" @header("leveldb_sst_abi.h") @no_raise func _workWait(point ticket, c_int timeoutMs) as c_int
+extern "xl_leveldb_work_close" @header("leveldb_sst_abi.h") @no_raise func _workClose(point ticket)
+
+export class BackgroundTask
+    private point handle
+
+    create(Environment environment, bool dedicated, BackgroundWork work, point argument = null)
+        self.handle = _envTrack(_environmentLease(environment), c_int(int(dedicated)), argument, work)
+        if self.handle == null then throw RuntimeError "Unable to submit tracked LevelDB background work" end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _workClose(old)
+    end
+
+    func wait(int timeoutMs) as bool
+        if timeoutMs < 0 or timeoutMs > 2147483647 then throw ValueError "Invalid LevelDB wait timeout" end
+        if self.handle == null then throw RuntimeError "LevelDB background ticket is closed" end
+        c_int result = _workWait(self.handle, c_int(timeoutMs))
+        if result < 0 then throw RuntimeError "Cannot wait for LevelDB background work" end
+        return result != 0
+    end
+end
+
 func _directoryChildren(point environment, string path) as (Status,array<bytes>)
     array<bytes> names = []
     auto children, count, error = _envChildren(environment, path)

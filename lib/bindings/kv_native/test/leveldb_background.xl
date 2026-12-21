@@ -20,13 +20,16 @@ func exerciseWorkers(leveldb.Environment fs, point marker)
     auto release = Event(true)
     auto total = AtomicInt64()
 
-    fs.schedule(gatedWork(scheduledReady, release, scheduledFinished, total, marker, 1), marker)
-    fs.startThread(gatedWork(startedReady, release, startedFinished, total, null, 10))
+    auto queued = fs.scheduleTracked(gatedWork(scheduledReady, release, scheduledFinished, total, marker, 1), marker)
+    auto launched = fs.startThreadTracked(gatedWork(startedReady, release, startedFinished, total, null, 10))
     fs.close()
     bool started = scheduledReady.wait(15000) and startedReady.wait(15000)
     bool stillGated = total.load() == 0
     release.set()
     bool finished = scheduledFinished.wait(15000) and startedFinished.wait(15000)
+    assert queued.wait(30000) and launched.wait(30000)
+    queued.close()
+    launched.close()
     assert started and stillGated and finished and total.load() == 11
 
     bool closed = false
@@ -61,10 +64,11 @@ func exerciseFailure(leveldb.Environment fs)
     end
     assert propagated
     auto recovered = Event()
-    fs.schedule(func(point argument)
+    auto ticket = fs.scheduleTracked(func(point argument)
         recovered.set()
     end)
-    assert recovered.wait(30000)
+    assert recovered.wait(30000) and ticket.wait(30000)
+    ticket.close()
 end
 
 func main(...)

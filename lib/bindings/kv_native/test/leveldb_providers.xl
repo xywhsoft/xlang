@@ -151,11 +151,11 @@ func customOwners()
     auto release = Event(true)
     auto queued = Event()
     auto launched = Event()
-    scheduled.schedule(func(point p)
+    auto queueTicket = scheduled.scheduleTracked(func(point p)
         assert release.wait(30000)
         queued.set()
     end)
-    thread.startThread(func(point p)
+    auto threadTicket = thread.startThreadTracked(func(point p)
         assert release.wait(30000)
         launched.set()
     end)
@@ -164,11 +164,9 @@ func customOwners()
     assert stockStat(3) == 5
     release.set()
     assert queued.wait(30000) and launched.wait(30000)
-    int attempts = 0
-    while stockStat(3) != 7 and attempts < 5000
-        root.sleepForMicroseconds(2000)
-        attempts += 1
-    end
+    assert queueTicket.wait(30000) and threadTicket.wait(30000)
+    queueTicket.close()
+    threadTicket.close()
     root.close()
     assert stockStat(0) == 7 and stockStat(2) == 7 and stockStat(3) == 7
 end

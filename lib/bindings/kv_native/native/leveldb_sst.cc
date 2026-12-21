@@ -33,6 +33,9 @@ namespace leveldb { LEVELDB_EXPORT Env *NewMemEnv(Env *base_env); }
 #include <vector>
 
 #ifndef _WIN32
+#include <chrono>
+#include <condition_variable>
+#include <mutex>
 #include <dlfcn.h>
 #endif
 
@@ -554,7 +557,39 @@ struct IteratorCleanup {
     }
 };
 
+// The callback may signal an application event well before its native
+// trampoline returns. Publish completion only after releasing the closure
+// and the environment lease. A detached ticket never cancels submitted work.
+struct WorkSignal {
+#ifdef _WIN32
+    HANDLE event = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    ~WorkSignal() { if (event) CloseHandle(event); }
+    bool valid() const { return event != nullptr; }
+    void finish() { SetEvent(event); }
+    int wait(int ms) {
+        DWORD result = WaitForSingleObject(event, static_cast<DWORD>(ms));
+        return result == WAIT_OBJECT_0 ? 1 : result == WAIT_TIMEOUT ? 0 : -1;
+    }
+#else
+    std::mutex mutex;
+    std::condition_variable changed;
+    bool done = false;
+    bool valid() const { return true; }
+    void finish() {
+        std::lock_guard<std::mutex> guard(mutex);
+        done = true;
+        changed.notify_all();
+    }
+    int wait(int ms) {
+        std::unique_lock<std::mutex> lock(mutex);
+        return changed.wait_for(lock, std::chrono::milliseconds(ms), [this] { return done; }) ? 1 : 0;
+    }
+#endif
+};
+using WorkTicket = std::shared_ptr<WorkSignal>;
+
 struct BackgroundWork {
+    WorkTicket ticket;
     EnvironmentLease lease;
     XlLevelBackgroundWork function;
     void *argument;
@@ -567,7 +602,10 @@ struct BackgroundWork {
     static void run(void *state) noexcept
     {
         std::unique_ptr<BackgroundWork> work(static_cast<BackgroundWork *>(state));
+        WorkTicket ticket = std::move(work->ticket);
         work->function(work->argument, work->context);
+        work.reset();
+        if (ticket) ticket->finish();
     }
 };
 
@@ -596,7 +634,8 @@ bool keep_background_code_loaded()
 }
 
 int submit_work(SubmitWork submit, void *environment, void *argument, XlLevelBackgroundWork function,
-                void *context, const XlLevelCleanupOwner *owner, XlLevelEnvWrapper *view = nullptr)
+                void *context, const XlLevelCleanupOwner *owner, XlLevelEnvWrapper *view = nullptr,
+                WorkTicket ticket = {})
 {
     if (!function || !valid_callback_owner(owner)) return invalid_argument;
     try {
@@ -605,6 +644,7 @@ int submit_work(SubmitWork submit, void *environment, void *argument, XlLevelBac
         if (!keep_background_code_loaded()) return native_failure;
         EnvironmentLease submission;
         submission.hold(view);
+        work->ticket = std::move(ticket);
         work->lease.hold(view);
         auto *env = selected_env(environment);
         // In 1.23 a submission can throw before publishing the pointer. A
@@ -1251,6 +1291,33 @@ void xl_leveldb_env_test_directory_in(void *environment, void **data, size_t *si
         }
         return status;
     });
+}
+
+void *xl_leveldb_env_submit_tracked(void *lease, int dedicated, void *argument,
+                                    XlLevelBackgroundWork function, void *context,
+                                    const XlLevelCleanupOwner *owner)
+{
+    try {
+        std::unique_ptr<WorkTicket> ticket(new WorkTicket(std::make_shared<WorkSignal>()));
+        if (!(*ticket)->valid()) return nullptr;
+        auto *view = static_cast<XlLevelEnvWrapper *>(lease);
+        SubmitWork submit = dedicated ? &leveldb::Env::StartThread : &leveldb::Env::Schedule;
+        if (submit_work(submit, view ? view->holder : nullptr, argument, function, context,
+                        owner, view, *ticket) != ok) return nullptr;
+        return ticket.release();
+    } catch (...) { return nullptr; }
+}
+
+int xl_leveldb_work_wait(void *handle, int timeout_ms)
+{
+    if (!handle || timeout_ms < 0) return -1;
+    try { return (*static_cast<WorkTicket *>(handle))->wait(timeout_ms); }
+    catch (...) { return -1; }
+}
+
+void xl_leveldb_work_close(void *handle)
+{
+    delete static_cast<WorkTicket *>(handle);
 }
 
 int xl_leveldb_env_schedule(void *argument, XlLevelBackgroundWork function, void *context,

@@ -136,6 +136,74 @@ def exercise(bridge, windows):
             raise RuntimeError('Callback owner was not retained and released exactly once per task')
 
 
+def exercise_tracked(bridge, windows):
+    library = ctypes.CDLL(str(bridge))
+    submit = library.xl_leveldb_env_submit_tracked
+    submit.argtypes = [Pointer, ctypes.c_int, Pointer, Work, Pointer, ctypes.POINTER(Owner)]
+    submit.restype = Pointer
+    wait = library.xl_leveldb_work_wait
+    wait.argtypes = [Pointer, ctypes.c_int]
+    wait.restype = ctypes.c_int
+    close = library.xl_leveldb_work_close
+    close.argtypes = [Pointer]
+    close.restype = None
+
+    dropping = threading.Event()
+    release = threading.Event()
+    calls = []
+
+    @Retain
+    def reject(reference):
+        return False
+
+    @Retain
+    def hold(reference):
+        calls.append(('hold', reference))
+        return True
+
+    @Work
+    def work(argument, context):
+        calls.append(('work', argument, context))
+
+    @Retain
+    def drop(reference):
+        dropping.set()
+        if release.wait(30):
+            calls.append(('drop', reference))
+        return True
+
+    refused = Owner(OwnershipRef(1, None), reject, drop)
+    owner = Owner(OwnershipRef(1, None), hold, drop)
+    if wait(None, 0) != -1:
+        raise RuntimeError('Null ticket accepted')
+    close(None)
+    for dedicated in (0, 1):
+        if submit(None, dedicated, 2, work, 3, ctypes.byref(refused)):
+            raise RuntimeError('Tracked work accepted a failed retain')
+        ticket = submit(None, dedicated, 2, work, 3, ctypes.byref(owner))
+        if not ticket:
+            raise RuntimeError('Could not submit tracked work')
+        try:
+            try:
+                if not dropping.wait(15):
+                    raise RuntimeError('Tracked work did not start releasing its closure')
+                if wait(ticket, -1) != -1 or wait(ticket, 0) != 0 or wait(ticket, 1) != 0:
+                    raise RuntimeError('Completion published before closure release')
+            finally:
+                release.set()
+            if wait(ticket, 15000) != 1 or wait(ticket, 0) != 1:
+                raise RuntimeError('Missing or transient completion after closure release')
+            if calls != [('hold', 1), ('work', 2, 3), ('drop', 1)]:
+                raise RuntimeError('Tracked work ownership or callback order mismatch')
+        finally:
+            close(ticket)
+        dropping.clear()
+        release.clear()
+        calls.clear()
+    unload = _ctypes.FreeLibrary if windows else _ctypes.dlclose
+    unload(library._handle)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--package-root', required=True, type=Path)
@@ -150,8 +218,9 @@ def main():
         # Run this first. The explicit scheduling path also pins the vendor.
         exercise_database(database, vendor, windows)
         exercise(bridge, windows)
+        exercise_tracked(bridge, windows)
     receipt = json.dumps({'bridge_sha256': sha256(bridge), 'schedule': True, 'start_thread': True,
-                          'retained_after_unload': True, 'owner_lifetime': True,
+                          'retained_after_unload': True, 'owner_lifetime': True, 'tracked_after_drop': True,
                           'database_sha256': sha256(database), 'vendor_sha256': sha256(vendor),
                           'database_scheduler_resident': True}, indent=2) + '\n'
     if args.receipt:

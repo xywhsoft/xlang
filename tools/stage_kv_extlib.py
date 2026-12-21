@@ -146,7 +146,8 @@ def main():
                                                'src/leveldb_env.xl', 'examples/environment.xl',
                                                'test/leveldb_env.xl', 'examples/iterators.xl',
                                                'test/leveldb_iterators.xl', 'examples/background.xl',
-                                               'test/leveldb_background.xl', 'examples/batch_budget.xl',
+                                               'test/leveldb_background.xl', 'test/leveldb_tasks.xl',
+                                               'examples/batch_budget.xl',
                                                'test/leveldb_batch_status.xl', 'src/leveldb_cache.xl',
                                                'examples/response_cache.xl', 'test/leveldb_cache.xl',
                                                'examples/preview.xl', 'test/leveldb_memory.xl',
@@ -307,7 +308,8 @@ def main():
         tests.extend(('test/leveldb_resources.xl', 'test/leveldb_admin.xl', 'test/leveldb_providers.xl'))
         sources.extend(('src/leveldb_slice.xl', 'src/leveldb_sst.xl', 'src/leveldb_env.xl', 'src/leveldb_cache.xl'))
         tests.extend(('test/leveldb_sst.xl', 'test/leveldb_env.xl', 'test/leveldb_iterators.xl',
-                      'test/leveldb_background.xl', 'examples/batch_budget.xl', 'test/leveldb_batch_status.xl',
+                      'test/leveldb_background.xl', 'test/leveldb_tasks.xl',
+                      'examples/batch_budget.xl', 'test/leveldb_batch_status.xl',
                       'examples/response_cache.xl', 'test/leveldb_cache.xl', 'examples/preview.xl',
                       'test/leveldb_memory.xl', 'examples/catalog_filter.xl', 'test/leveldb_policies.xl',
                       'examples/tenant_keys.xl', 'test/leveldb_slices.xl',
@@ -400,7 +402,7 @@ def main():
             tests.append('test/rocksdb_sst_manager.xl')
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.19.0' if leveldb else '2.31.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.20.0' if leveldb else '2.31.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

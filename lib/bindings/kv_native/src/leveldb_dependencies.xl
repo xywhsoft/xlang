@@ -377,6 +377,14 @@ export class Environment extends _LevelResource
         _envSleep(environment, microseconds)
     end
 
+    func scheduleTracked(BackgroundWork work, point argument = null) as BackgroundTask
+        return BackgroundTask(self, false, work, argument)
+    end
+
+    func startThreadTracked(BackgroundWork work, point argument = null) as BackgroundTask
+        return BackgroundTask(self, true, work, argument)
+    end
+
     func schedule(BackgroundWork work, point argument = null)
         if _envSchedule(_environmentLease(self), argument, work) != STATUS_OK then
             throw RuntimeError "Unable to schedule LevelDB background work"
