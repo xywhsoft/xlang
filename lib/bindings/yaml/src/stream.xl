@@ -70,6 +70,12 @@ typedef _NativeInput = func(point, c_int) as c_int
 extern "xl_yaml_input_copy" @header("yaml_io_abi.h") @no_raise @c_span(2,"const void*","size_t") func _inputCopy(point buffer, c_int capacity, bytes data) as c_int
 extern "xl_yaml_reader_input" @header("yaml_io_abi.h") @no_raise @c_owned_callback(1,-1,"XlYamlOwner",-1) func _readerInput(c_uint flags, _NativeInput callback) as point
 extern "xl_yaml_reader_write" @header("yaml_io_abi.h") @no_raise @c_sync_callback(3,-1,-1,"last","yaml_io_abi.h") @c_callback_span(3,1,"const char*","size_t") func _readerWrite(point reader, c_uint flags, c_uint extra, Output callback) as c_int
+extern "xl_yaml_trees_output" @header("yaml_io_abi.h") @no_raise @c_owned_callback(2,-1,"XlYamlOwner",-1) @c_callback_span(2,1,"const char*","size_t") func _treesOutput(c_uint flags, c_uint extra, Output callback) as point
+extern "xl_yaml_trees_open" @header("yaml_io_abi.h") @no_raise func _treesOpen(c_uint flags) as point
+extern "xl_yaml_trees_failed" @header("yaml_io_abi.h") @no_raise func _treesFailed(point writer) as c_int
+extern "xl_yaml_trees_busy" @header("yaml_io_abi.h") @no_raise func _treesBusy(point writer) as c_int
+extern "xl_yaml_trees_take" @header("yaml_io_abi.h") @no_raise func _treesTake(point writer) as point
+extern "xl_yaml_trees_close" @header("yaml_io_abi.h") @no_raise func _treesClose(point writer)
 extern "xl_yaml_writer_output" @header("yaml_io_abi.h") @no_raise @c_owned_callback(2,-1,"XlYamlOwner",-1) @c_callback_span(2,1,"const char*","size_t") func _writerOutput(c_uint flags, c_uint extra, Output callback) as point
 extern "xl_yaml_writer_end_output" @header("yaml_io_abi.h") @no_raise func _writerEndOutput(point writer) as c_int
 extern "xl_yaml_reader_busy" @header("yaml_io_abi.h") @no_raise func _readerBusy(point reader) as c_int
@@ -1090,5 +1096,67 @@ export class Writer
         finally
             self.close()
         end
+    end
+end
+
+// Complete YAML records, each with an independent directive scope.
+export class TreeWriter
+    private point handle
+    private bool streaming
+    private bool broken
+
+    create(c_uint flags=0, Output? output=null, c_uint extraFlags=0)
+        if output != null then
+            self.streaming = true
+            self.handle = _treesOutput(flags, extraFlags, output)
+        else
+            if extraFlags != 0 then throw ValueError "Extra emitter flags require an output callback" end
+            self.handle = _treesOpen(flags)
+        end
+        if self.handle == null then throw ValueError "Cannot open a YAML tree stream with these flags" end
+    end
+
+    destroy()
+        _treesClose(self.handle)
+    end
+
+    func close()
+        if _treesBusy(self.handle) != 0 then throw RuntimeError "Cannot close a YAML tree stream in its callback" end
+        point old = self.handle
+        self.handle = null
+        _treesClose(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "YAML tree stream is closed" end
+        if self.broken or _treesFailed(self.handle) != 0 then throw RuntimeError "YAML tree stream failed during output" end
+        if _treesBusy(self.handle) != 0 then throw RuntimeError "Cannot reenter a YAML tree stream" end
+        return self.handle
+    end
+
+    func write(Document document, Node? start=null)
+        auto rc = document._writeRecord(self.checked(), start)
+        if rc == -3 then throw ValueError "An alias needs an anchor inside the emitted YAML tree" end
+        if rc != 0 then
+            self.broken = true
+            if rc == -2 then throw ValueError "YAML output callback failed or wrote a partial chunk" end
+            throw ValueError "Unable to write YAML document"
+        end
+    end
+
+    func finish() as cstring
+        point writer = self.checked()
+        if self.streaming then throw ValueError "Use finishOutput for a YAML output callback" end
+        try
+            return takeText(_treesTake(writer))
+        finally
+            self.close()
+        end
+    end
+
+    func finishOutput()
+        self.checked()
+        if not self.streaming then throw ValueError "Use finish for a buffered YAML tree stream" end
+        self.close()
     end
 end

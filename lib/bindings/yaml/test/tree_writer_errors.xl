@@ -1,0 +1,133 @@
+import yaml
+
+class Context
+    yaml.TreeWriter? writer
+    int calls
+    int guards
+    int bytesWritten
+end
+
+func expectFailure(bool throwing)
+    auto doc = yaml.parse("bin: East")
+    int calls = 0
+    auto writer = yaml.TreeWriter(output=func(c_int kind, yaml.OutputChunk chunk) as c_int
+        calls += 1
+        if throwing then throw RuntimeError "sink offline" end
+        return c_int(chunk.length) - 1
+    end)
+    bool rejected = false
+    try
+        writer.write(doc)
+    catch RuntimeError err
+        rejected = throwing
+    catch ValueError err
+        rejected = not throwing
+    end
+    assert rejected and calls == 1
+    doc.setEntry("", "bin", "West")
+    int guards = 0
+    try
+        writer.write(doc)
+    catch RuntimeError
+        guards += 1
+    end
+    try
+        writer.finishOutput()
+    catch RuntimeError
+        guards += 1
+    end
+    assert guards == 2 and calls == 1
+    writer.close()
+    writer.close()
+    doc.close()
+end
+
+func invalidMode(c_uint flags)
+    bool rejected = false
+    try
+        auto invalid = yaml.TreeWriter(flags)
+        invalid.close()
+    catch ValueError
+        rejected = true
+    end
+    assert rejected
+end
+
+func main(...)
+    expectFailure(false)
+    expectFailure(true)
+    int errors = 0
+    invalidMode(yaml.EMIT_STRIP_DOC)
+    invalidMode(yaml.EMIT_MODE_JSON)
+    invalidMode(yaml.EMIT_NO_ENDING_NEWLINE)
+    invalidMode(yaml.EMIT_DOC_START_MARK_OFF)
+    invalidMode(yaml.EMIT_DOC_END_MARK_OFF)
+    auto doc = yaml.parse("bin: East\n")
+    auto other = yaml.parse("bin: South\n")
+    auto context = Context()
+    auto writer = yaml.TreeWriter(output=func(c_int kind, yaml.OutputChunk chunk) as c_int
+        context.calls += 1
+        context.bytesWritten += int(chunk.length)
+        auto current = context.writer
+        if current != null and context.calls == 1 then
+            try
+                current.close()
+            catch RuntimeError
+                context.guards += 1
+            end
+            try
+                current.write(doc)
+            catch RuntimeError
+                context.guards += 1
+            end
+            try
+                doc.close()
+            catch RuntimeError
+                context.guards += 1
+            end
+            try
+                doc.setEntry("", "bin", "invalid")
+            catch RuntimeError
+                context.guards += 1
+            end
+        end
+        return c_int(chunk.length)
+    end)
+    context.writer = writer
+    try
+        writer.write(doc, other.node("/bin"))
+    catch ValueError
+        errors += 1
+    end
+    try
+        writer.write(yaml.Document())
+    catch ValueError
+        errors += 1
+    end
+    auto linked = yaml.parse("outside: &dock East\npart: {assigned: *dock}\n")
+    auto part = linked.node("/part")
+    if part == null then throw RuntimeError "No assigned part" end
+    try
+        writer.write(linked, part)
+    catch ValueError
+        errors += 1
+    end
+    try
+        auto orphan = part.emitDocument()
+    catch RuntimeError
+        errors += 1
+    end
+    linked.close()
+    assert errors == 4 and context.calls == 0
+    writer.write(doc)
+    int n = context.bytesWritten
+    assert context.guards == 4 and n > 0
+    doc.setEntry("", "bin", "West")
+    writer.write(doc, doc.node("/bin"))
+    assert context.bytesWritten > n
+    writer.finishOutput()
+    context.writer = null
+    doc.close()
+    other.close()
+    println("YAML tree stream output guards ok")
+end

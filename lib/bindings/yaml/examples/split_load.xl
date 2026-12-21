@@ -1,0 +1,39 @@
+import yaml
+
+// Export just the assigned pallet from each truck, keeping each carrier's tags.
+func main(...)
+    auto output = yaml.TreeWriter()
+    try
+        for code in ["East", "West"]
+            auto truck = yaml.parse("%TAG !c! tag:example.org,2026:" + code + "/\n---\npallet: !c!shipment {dock: " + code + "}\ninternal: waiting\n")
+            try
+                auto pallet = truck.node("/pallet")
+                if pallet == null then throw ValueError "No assigned pallet" end
+                output.write(truck, pallet)
+            finally
+                truck.close()
+            end
+        end
+        string records = output.finish()
+        auto input = yaml.Reader(records)
+        try
+            for code in ["East", "West"]
+                auto doc = input.nextDocument()
+                if doc == null then throw ValueError "Missing shipment" end
+                try
+                    assert (doc.scalar("/dock") ?? "") == code
+                    assert (doc.tag() ?? "") == "tag:example.org,2026:" + code + "/shipment"
+                    assert doc.node("/internal") == null
+                finally
+                    doc.close()
+                end
+            end
+            assert input.nextDocument() == null
+            println("2 shipments East West")
+        finally
+            input.close()
+        end
+    finally
+        output.close()
+    end
+end

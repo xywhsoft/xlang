@@ -28,6 +28,8 @@ extern "xly_emit_document_to_buffer" @header("yaml_tree_abi.h") @no_raise @c_spa
 extern "xly_emit_node_to_buffer" @header("yaml_tree_abi.h") @no_raise @c_span(2,"void*","size_t") func _emitNodeBuffer(_NativeNode node, c_uint flags, Buffer target) as c_int
 extern "xl_yaml_emit_file" @header("yaml_tree_abi.h") @no_raise func _emitFile(_Tree tree, string path, c_uint flags, c_int overwrite) as c_int
 extern "xly_emit_document_to_string" @header("yaml_tree_abi.h") @no_raise func _emitTree(_Tree tree, c_uint flags) as point
+extern "xl_yaml_node_document_text" @header("yaml_tree_abi.h") @no_raise func _emitNodeDocument(_NativeNode node, c_uint flags) as point
+extern "xl_yaml_trees_write" @header("yaml_tree_abi.h") @no_raise func _writeTree(point writer, _Tree doc, _NativeNode? root) as c_int
 extern "xly_emit_node_to_string" @header("yaml_tree_abi.h") @no_raise func _emitNode(_NativeNode node, c_uint flags) as point
 
 extern "xly_node_get_style" @header("yaml_tree_abi.h") @no_raise func _treeStyle(_NativeNode node) as c_int
@@ -392,6 +394,10 @@ export class Node
 
     func emitInto(Buffer target, c_uint flags=EMIT_DEFAULT) as c_int
         return _emitNodeBuffer(self.checked(), flags, target)
+    end
+
+    func emitDocument(c_uint flags=EMIT_DEFAULT) as cstring
+        return takeText(_emitNodeDocument(self.checked(), flags))
     end
 
     func emit(c_uint flags=EMIT_DEFAULT) as cstring

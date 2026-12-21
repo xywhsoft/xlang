@@ -95,6 +95,8 @@ int xl_yaml_log_write(void *log, const char *text, size_t size, int severity, in
 const char *xl_yaml_diag_name(int module, int value);
 int xl_yaml_diag_number(int module, const char *text, size_t length);
 void *xl_yaml_open_flags(const char *input, size_t length, unsigned flags);
+int xl_yaml_trees_write(void *writer, struct fy_document *doc, struct fy_node *root);
+void *xl_yaml_node_document_text(struct fy_node *root, unsigned flags);
 int xl_yaml_emit_file(struct fy_document *doc, const char *path, unsigned flags, int overwrite);
 struct fy_document *xl_yaml_tree(void *handle);
 void *xl_yaml_clone(void *handle, struct fy_node *root);

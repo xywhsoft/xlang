@@ -35,6 +35,13 @@ void xl_yaml_arena_dump(void *handle);
 
 int xl_yaml_input_copy(void *buffer, int capacity, const void *data, size_t length);
 void *xl_yaml_reader_input(unsigned flags, XlYamlInput input, void *context, const XlYamlOwner *owner);
+void *xl_yaml_trees_open(unsigned flags);
+void *xl_yaml_trees_output(unsigned flags, unsigned extra, XlYamlOutput output,
+                           void *context, const XlYamlOwner *owner);
+void xl_yaml_trees_close(void *writer);
+int xl_yaml_trees_failed(void *writer);
+int xl_yaml_trees_busy(void *writer);
+void *xl_yaml_trees_take(void *writer);
 struct fy_document_iterator;
 int xl_yaml_walk_write(struct fy_document_iterator *walk, unsigned flags, unsigned extra, XlYamlOutput output, void *context);
 int xl_yaml_reader_write(void *reader, unsigned flags, unsigned extra, XlYamlOutput output, void *context);

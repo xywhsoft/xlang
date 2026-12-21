@@ -1,0 +1,51 @@
+import yaml
+
+func main(...)
+    auto linked = yaml.parse("part: {bin: &dock East, assigned: *dock}\n")
+    auto branch = linked.node("/part")
+    if branch == null then throw RuntimeError "Missing part" end
+    auto assigned = yaml.parse(branch.emitDocument())
+    assert (assigned.scalar("/bin") ?? "") == "East"
+    assert assigned.node("/assigned") != null
+    assigned.close()
+    linked.close()
+    auto empty = yaml.TreeWriter()
+    assert empty.finish() == ""
+    auto writer = yaml.TreeWriter(yaml.EMIT_OUTPUT_COMMENTS)
+    auto first = yaml.parse("batch: &b East # ready\ncopy: *b\n", yaml.PARSE_COMMENTS)
+    writer.write(first)
+    first.close()
+    auto second = yaml.parse("%YAML 1.2\n%TAG !s! tag:example.org,2026:s/\n---\npart: !s!bin {id: A, rest: 4}\n")
+    auto part = second.node("/part")
+    if part == null then throw RuntimeError "No assigned bin" end
+    auto only = yaml.parse(part.emitDocument())
+    assert (only.tag() ?? "") == "tag:example.org,2026:s/bin"
+    assert (only.scalar("/id") ?? "") == "A"
+    only.close()
+    writer.write(second, part)
+    writer.write(second)
+    second.close()
+    auto last = yaml.parse("{\"batch\":\"West\"}", yaml.PARSE_JSON_FORCE)
+    writer.write(last)
+    last.close()
+    string text = writer.finish()
+    assert string.indexOf(text, "# ready") >= 0
+    auto input = yaml.Reader(text)
+    auto one = input.nextDocument()
+    auto two = input.nextDocument()
+    auto three = input.nextDocument()
+    auto four = input.nextDocument()
+    assert input.nextDocument() == null
+    input.close()
+    if one == null or two == null or three == null or four == null then throw RuntimeError "Incomplete stream" end
+    assert (one.scalar("/batch") ?? "") == "East"
+    assert (two.scalar("/rest") ?? "") == "4"
+    assert (three.tag("/part") ?? "") == "tag:example.org,2026:s/bin"
+    assert (four.scalar("/batch") ?? "") == "West"
+    one.close()
+    two.close()
+    three.close()
+    four.close()
+    writer.close()
+    println("YAML tree stream document boundaries ok")
+end

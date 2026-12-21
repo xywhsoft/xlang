@@ -525,6 +525,60 @@ static void check_builder_preview(void)
     assert(0 && "missing document end");
 }
 
+static void check_tree_stream(void)
+{
+    char source[731];
+    memset(source, 'x', sizeof(source));
+    void *doc = xl_yaml_open(source, sizeof(source));
+    assert(doc && xl_yaml_valid(doc));
+    struct fy_document *tree = xl_yaml_tree(doc);
+    XlYamlOwner owner = {.reference = {.Data = &references}, .Hold = hold, .Drop = drop};
+    assert(!references);
+    can_hold = false;
+    assert(!xl_yaml_trees_output(0, 0, complete_output, &references, &owner));
+    can_hold = true;
+    fail_allocation = call_count + 1;
+    assert(!xl_yaml_trees_output(0, 0, complete_output, &references, &owner));
+    fail_allocation = 0;
+    assert(!references);
+    void *writer = xl_yaml_trees_output(0, 0, complete_output, &references, &owner);
+    assert(writer && references == 1 && !xl_yaml_trees_take(writer));
+    assert(!xl_yaml_trees_write(writer, tree, NULL));
+    assert(!xl_yaml_trees_write(writer, tree, fy_document_root(tree)));
+    xl_yaml_trees_close(writer);
+    assert(!references);
+
+    writer = xl_yaml_trees_open(0);
+    assert(writer);
+    fail_allocation = call_count + 1;
+    assert(!xl_yaml_trees_take(writer));
+    fail_allocation = 0;
+    char *text = xl_yaml_trees_take(writer);
+    assert(text && !text[0]);
+    xl_yaml_free(text);
+    xl_yaml_trees_close(writer);
+
+    for (int offset = 1; offset <= 3; ++offset) {
+        writer = xl_yaml_trees_open(0);
+        assert(writer);
+        fail_allocation = call_count + offset;
+        int status = xl_yaml_trees_write(writer, tree, NULL);
+        bool failed = call_count >= fail_allocation;
+        fail_allocation = 0;
+        if (failed) {
+            assert(status == -2 && xl_yaml_trees_failed(writer));
+            assert(xl_yaml_trees_write(writer, tree, NULL) && !xl_yaml_trees_take(writer));
+        } else {
+            assert(offset == 3 && !status && !xl_yaml_trees_failed(writer));
+            text = xl_yaml_trees_take(writer);
+            assert(text && strlen(text) > sizeof(source));
+            xl_yaml_free(text);
+        }
+        xl_yaml_trees_close(writer);
+    }
+    xl_yaml_close(doc);
+}
+
 static void check_custom_directives(void)
 {
     char handle[] = "!wh!";
@@ -1285,6 +1339,7 @@ int main(void)
     check_cursor();
     check_documents();
     check_builder_preview();
+    check_tree_stream();
     check_custom_directives();
     check_custom_events();
     check_builder();

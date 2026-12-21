@@ -875,11 +875,16 @@ static int write_chunk(struct fy_emitter *emitter, enum fy_emitter_write_type ki
     return sink->failed ? -1 : n;
 }
 
-static struct fy_emitter *create_output(XlYamlSink *sink, unsigned flags, unsigned extra)
+static bool valid_output(unsigned flags, unsigned extra)
 {
     const unsigned allowed = FYEXCF_VISIBLE_WS | FYEXCF_EXTENDED_INDICATORS |
                              FYEXCF_INDENTED_SEQ_IN_MAP | FYEXCF_PRESERVE_FLOW_LAYOUT;
-    if (!sink->output || (extra & ~allowed) || (flags & FYECF_EXTENDED_CFG)) return NULL;
+    return !(extra & ~allowed) && !(flags & FYECF_EXTENDED_CFG);
+}
+
+static struct fy_emitter *create_output(XlYamlSink *sink, unsigned flags, unsigned extra)
+{
+    if (!sink->output || !valid_output(flags, extra)) return NULL;
     struct fy_emitter_xcfg config = {
         .cfg = {.flags = (flags ? flags : FYECF_DEFAULT) | FYECF_EXTENDED_CFG,
                 .output = write_chunk, .userdata = sink},
@@ -887,6 +892,8 @@ static struct fy_emitter *create_output(XlYamlSink *sink, unsigned flags, unsign
     };
     return fy_emitter_create(&config.cfg);
 }
+
+#include "yaml_tree_writer.inc"
 
 static XlYamlSink *writer_sink(struct fy_emitter *emitter)
 {

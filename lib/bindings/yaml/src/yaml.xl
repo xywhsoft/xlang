@@ -425,6 +425,18 @@ export class Document
         end
     end
 
+    func _writeRecord(point writer, Node? start) as c_int
+        auto doc = self.tree()
+        auto root = self.walkRoot(start)
+        if root == null and _root(doc) == null then throw ValueError "Empty YAML tree has no document root" end
+        self.walks += 1
+        try
+            return _writeTree(writer, doc, root)
+        finally
+            self.walks -= 1
+        end
+    end
+
     func emitTo(Output output, c_uint emitterFlags=0, c_uint extraFlags=0, Node? start=null)
         auto walk = requireWalk(_walkEvents(self.tree(), self.walkRoot(start), c_int(REPLAY_STREAM)))
         self.walks += 1
