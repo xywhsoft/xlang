@@ -1,0 +1,28 @@
+import jieba
+
+// A wrapped reader can return transport blocks instead of complete records.
+// Pull the next block only when all complete lines have been used.
+func main(...)
+    string directory = env.get("XLANG_JIEBA_DICT") ?? ""
+    auto terms = jieba.Dictionary(directory + "/../examples/logistics.utf8")
+    int block = 0
+    auto source = jieba.DictionaryInput(func() as bytes?
+        block += 1
+        if block == 1 then return string.bytes("夜间班") end
+        if block == 2 then return string.bytes("车 50 route\r\n紧急") end
+        if block == 3 then return string.bytes("补货 20 rush") end
+        return null
+    end)
+    int loaded = 0
+    while true
+        auto line = source.nextLine()
+        if line == null then break end
+        terms.loadUserLine(line)
+        loaded += 1
+    end
+    source.close()
+    assert loaded == 2 and terms.lookupTag("夜间班车") == "route"
+    assert terms.lookupTag("紧急补货") == "rush"
+    println("Loaded " + string(loaded) + " dispatch terms")
+    terms.close()
+end

@@ -763,6 +763,10 @@ def main():
             cases.update({'examples/highlights.xl': '长江大桥 / 南京市 / 长江',
                           'test/rune_bytes.xl': 'Jieba counted byte decoding ok',
                           'test/word_ranges.xl': 'Jieba range conversion ok'})
+        if 'test/chunk_input.xl' in metadata['coverage']['tests']:
+            cases.update({'test/chunk_input.xl': 'Jieba lazy chunks and buffered model input ok',
+                          'test/chunk_errors.xl': 'Jieba reader retry and reentry ok',
+                          'examples/import_terms.xl': 'Loaded 2 dispatch terms'})
         if 'test/dictionary_refresh.xl' in metadata['coverage']['tests']:
             cases.update({'test/dictionary_refresh.xl': 'Jieba dictionary refresh and rollback ok',
                           'test/dictionary_cache.xl': 'Jieba cache path and simultaneous opens ok',

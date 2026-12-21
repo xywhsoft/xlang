@@ -10,6 +10,8 @@ void *xl_jieba_debug_word(xstrview text, unsigned int offset);
 void *xl_jieba_debug_rune(unsigned int scalar, unsigned int offset, unsigned int length);
 void *xl_jieba_debug_keyword(xstrview text, double weight, int rank, const size_t *offsets, int count);
 xstrview xl_jieba_input_value(void *input);
+void *xl_jieba_input_buffer(xbytesview source, int chunks);
+int xl_jieba_input_feed(void *handle, xbytesview source, int finished);
 int xl_jieba_wide_path(const char *path, void **output);
 int xl_jieba_load_words(void *segmenter, const char *const *words, int count);
 int xl_jieba_load_set(void *segmenter, const char *const *words, int count);

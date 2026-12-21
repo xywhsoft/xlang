@@ -1,3 +1,7 @@
+export typedef InputReader = func() as bytes?
+
+extern "xl_jieba_input_buffer" @header("jieba_binding_abi.h") @no_raise @c_bytes_view(0) func _inputBuffer(bytes data, c_int chunks) as point
+extern "xl_jieba_input_feed" @header("jieba_binding_abi.h") @no_raise @c_bytes_view(1) func _inputFeed(point input, bytes data, c_int finished) as c_int
 extern "xl_jieba_input_open" @no_raise func _inputOpen(string path) as point
 extern "xl_jieba_input_close" @no_raise func _inputClose(point input)
 extern "xl_jieba_input_reset" @no_raise func _inputReset(point input) as c_int
@@ -12,6 +16,22 @@ extern "xl_jieba_wide_free" @no_raise func _wideFree(point text)
 export class DictionaryInput
     private point handle
 
+    private InputReader? source
+    private bool streaming
+    private bool busy
+
+    create(bytes data)
+        self.handle = _inputBuffer(data, 0)
+        if self.handle == null then throw RuntimeError "Unable to copy Jieba input" end
+    end
+
+    create(InputReader reader)
+        self.source = reader
+        self.streaming = true
+        self.handle = _inputBuffer(b"", 1)
+        if self.handle == null then throw RuntimeError "Unable to allocate Jieba stream" end
+    end
+
     create(string path)
         self.handle = _inputOpen(checkedPath(path))
         if self.handle == null then throw RuntimeError "Unable to open Jieba input" end
@@ -22,22 +42,44 @@ export class DictionaryInput
     end
 
     func close()
+        if self.busy then throw RuntimeError "Cannot close Jieba input during a read" end
+        self.source = null
         point old = self.handle
         self.handle = null
         _inputClose(old)
     end
 
     private func checked() as point
+        if self.busy then throw RuntimeError "Cannot reenter Jieba input during a read" end
         if self.handle == null then throw RuntimeError "Jieba input is closed" end
         return self.handle
     end
 
-    private func read(point model, bool stripCR) as string?
+    private func read(HMMModel? model, bool stripCR) as string?
         point input = self.checked()
-        auto result = _inputNext(input, model, c_int(stripCR))
-        if result < 0 then throw RuntimeError "Unable to read Jieba input" end
-        if result == 0 then return null end
-        return _inputValue(input)
+        self.busy = true
+        try
+            while true
+                // A reader may close the model. Recheck it after each call.
+                point owner = null
+                if model != null then owner = model._handle() end
+                auto result = _inputNext(input, owner, c_int(stripCR))
+                if result < 0 then throw RuntimeError "Unable to read Jieba input" end
+                if result > 0 then return _inputValue(input) end
+                auto reader = self.source
+                if reader == null then return null end
+                auto data = reader()
+                if data == null then
+                    if _inputFeed(input, b"", 1) == 0 then throw RuntimeError "Cannot finish Jieba input" end
+                    self.source = null
+                else
+                    if data.length == 0 then throw ValueError "Jieba reader must return data or null" end
+                    if _inputFeed(input, data, 0) == 0 then throw RuntimeError "Cannot buffer Jieba input" end
+                end
+            end
+        finally
+            self.busy = false
+        end
     end
 
     func nextLine(bool stripCR=true) as string?
@@ -45,10 +87,12 @@ export class DictionaryInput
     end
 
     func nextModelLine(HMMModel model) as string?
-        return self.read(model._handle(), false)
+        return self.read(model, false)
     end
 
     func rewind()
+        self.checked()
+        if self.streaming then throw RuntimeError "Jieba reader streams cannot rewind" end
         if _inputReset(self.checked()) == 0 then throw RuntimeError "Unable to rewind Jieba input" end
     end
 end

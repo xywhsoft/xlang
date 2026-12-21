@@ -106,6 +106,22 @@ emission row makes `loadEmissions` return `false`. Both update paths keep
 existing shared segmenters on the old data when parsing fails. On success
 the supplied entries replace matching keys and other entries survive.
 
+## 分块导入班次词条
+
+[班次词条](examples/import_terms.xl)从三个数据块拼出两行临时词条，分别核对“夜间班车”和
+“紧急补货”的标签。示例只修改当前词典实例。回调可以改为读取压缩包、内存资源或其他输入源。
+
+- `DictionaryInput(data)` 接受 `bytes` 并保留独立副本，支持 `rewind()`。
+  `DictionaryInput(reader)` 按需调用无参的 `InputReader`。每次返回非空字节块，返回
+  `null` 表示结束。回调只在调用线程上执行，流式输入不可倒带。
+- `nextLine()` 读取到 LF，默认去掉末尾的单个 CR。内存和回调按字节处理，不做平台文本转换。
+  一行能跨越多个块，最后一行可以没有换行符。处理模型文件时可改用 `nextModelLine(model)`，
+  由 CppJieba 的 `GetLine` 去掉首尾空白，跳过空行和注释。二者交替调用时共享读取位置。
+- 回调抛出异常或返回空块时，之前已接收的半行仍保留，下一次读取会重新请求数据。
+  回调中不能读取、关闭或倒带本输入对象。回调捕获的资源在结束或显式关闭时释放。
+  输入对象保留未完成的行和当前批次，超长行仍可能消耗大量内存。缓冲分配失败时会报错，
+  调用者需要自行恢复已从外部输入源取走的数据。字节分行不会验证 UTF-8 或词条格式。
+
 ## Stream dictionary and model files
 
 Run `examples/dictionary_review.xl` with `XLANG_JIEBA_DICT` set to the package

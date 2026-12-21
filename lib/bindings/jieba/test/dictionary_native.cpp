@@ -1,9 +1,59 @@
 #include "allocation_failure.hpp"
 #include "../native/jieba_binding.cpp"
 
+static void buffered_input_failures()
+{
+    std::string data(16384, 'x');
+    data.push_back('\n');
+    xbytesview bytes{reinterpret_cast<cbytes>(&data[0]), data.size()};
+    xbytesview empty{nullptr, 0};
+    assert(!xl_jieba_input_buffer(bytes, 1));
+    fail_at = 1;
+    assert(!xl_jieba_input_buffer(bytes, 0));
+    fail_at = 0;
+
+    // The input owns a copy. A failed getline must not be reported as EOF.
+    auto *memory = xl_jieba_input_buffer(bytes, 0);
+    assert(memory);
+    data[0] = 'y';
+    injected = false;
+    fail_at = 1;
+    const int result = xl_jieba_input_next(memory, nullptr, 1);
+    fail_at = 0;
+    assert(injected && result < 0);
+    assert(xl_jieba_input_reset(memory));
+    assert(xl_jieba_input_next(memory, nullptr, 1) == 1);
+    auto line = xl_jieba_input_value(memory);
+    assert(line.Size == 16384 && line.Data[0] == 'x');
+    xl_jieba_input_close(memory);
+
+    auto *chunks = xl_jieba_input_buffer(empty, 1);
+    assert(chunks);
+    assert(!xl_jieba_input_feed(chunks, bytes, 0));
+    assert(xl_jieba_input_next(chunks, nullptr, 1) == 0);
+    xbytesview prefix{bytes.Data, 3};
+    assert(xl_jieba_input_feed(chunks, prefix, 0));
+    injected = false;
+    fail_at = 1;
+    const int accepted = xl_jieba_input_feed(chunks, bytes, 0);
+    fail_at = 0;
+    assert(injected && !accepted);
+    assert(xl_jieba_input_feed(chunks, bytes, 0));
+    assert(xl_jieba_input_next(chunks, nullptr, 1) == 1);
+    line = xl_jieba_input_value(chunks);
+    assert(line.Size == 16387 && line.Data[0] == 'y' && line.Data[3] == 'y');
+    assert(xl_jieba_input_next(chunks, nullptr, 1) == 0);
+    assert(xl_jieba_input_feed(chunks, empty, 1));
+    assert(xl_jieba_input_next(chunks, nullptr, 1) == 0);
+    assert(!xl_jieba_input_feed(chunks, bytes, 0));
+    xl_jieba_input_close(chunks);
+    std::cout << "Jieba buffered input allocation recovery ok\n";
+}
+
 int main(int argc, char **argv)
 {
     assert(argc == 3);
+    buffered_input_failures();
     assert(!xl_jieba_dict_open(argv[1], "", -1));
     assert(!xl_jieba_dict_open(argv[2], "", 0));
     // The last record grows the line buffer past the small-string limit.

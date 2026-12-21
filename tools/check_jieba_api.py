@@ -302,6 +302,8 @@ def main():
         ranges = 'test/word_ranges.xl' in cases
         if ranges and not {'xl_jieba_words_in_ranges', 'xl_jieba_decode_runes'} <= names:
             raise ValueError('Missing range conversion or byte decoder')
+        if 'test/chunk_input.xl' in cases and not {'xl_jieba_input_buffer', 'xl_jieba_input_feed'} <= names:
+            raise ValueError('Missing buffered or streaming input bridge')
         diagnostics = 'test/diagnostics.xl' in cases
         if diagnostics and not {'xl_jieba_debug_word', 'xl_jieba_debug_rune', 'xl_jieba_debug_keyword'} <= names:
             raise ValueError('Missing a diagnostic record formatter')

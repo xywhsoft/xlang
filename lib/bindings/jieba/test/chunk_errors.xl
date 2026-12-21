@@ -1,0 +1,73 @@
+import jieba
+
+class SourceOwner
+    jieba.DictionaryInput? stream
+end
+
+func main(...)
+    int calls = 0
+    int caught = 0
+    auto active = SourceOwner()
+    auto stream = jieba.DictionaryInput(func() as bytes?
+        calls += 1
+        if calls == 1 then return b"part" end
+        if calls == 2 then throw RuntimeError "Read interrupted" end
+        if calls == 3 then return b"" end
+        if calls == 4 then
+            auto current = active.stream
+            if current == null then throw ValueError "Missing input" end
+            try
+                current.nextLine()
+            catch RuntimeError
+                caught += 1
+            end
+            try
+                current.close()
+            catch RuntimeError
+                caught += 1
+            end
+            return b"ial\n"
+        end
+        return null
+    end)
+    active.stream = stream
+    try
+        stream.nextLine()
+    catch RuntimeError
+        caught += 1
+    end
+    try
+        stream.nextLine()
+    catch ValueError
+        caught += 1
+    end
+    assert (stream.nextLine() ?? "") == "partial" and calls == 4 and caught == 4
+    active.stream = null
+    assert stream.nextLine() == null and calls == 5
+    try
+        stream.rewind()
+    catch RuntimeError
+        caught += 1
+    end
+    stream.close()
+    stream.close()
+    try
+        stream.nextLine()
+    catch RuntimeError
+        caught += 1
+    end
+    string fixtures = env.get("XLANG_JIEBA_FIXTURES") ?? ""
+    auto model = jieba.HMMModel(fixtures + "/sample.hmm")
+    auto modelInput = jieba.DictionaryInput(func() as bytes?
+        model.close()
+        return b"retained\n"
+    end)
+    try
+        modelInput.nextModelLine(model)
+    catch RuntimeError
+        caught += 1
+    end
+    assert caught == 7 and (modelInput.nextLine() ?? "") == "retained"
+    modelInput.close()
+    println("Jieba reader retry and reentry ok")
+end

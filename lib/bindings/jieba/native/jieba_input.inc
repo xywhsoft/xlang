@@ -1,7 +1,58 @@
 struct JiebaInput {
+    // Keep the buffer alive until the ifstream used by HMMModel is destroyed.
+    std::stringbuf buffer{std::ios::in};
     std::ifstream stream;
     std::string line;
+    std::string partial;
+    bool chunks = false;
 };
+
+XL_EXPORT void *xl_jieba_input_buffer(xbytesview source, int chunks)
+{
+    if ((source.Size && !source.Data) || (chunks && source.Size)) return nullptr;
+    return read_result<JiebaInput>([&](JiebaInput &input) {
+        if (source.Size)
+            input.buffer.str(std::string(reinterpret_cast<const char *>(source.Data), source.Size));
+        static_cast<std::istream &>(input.stream).rdbuf(&input.buffer);
+        input.chunks = chunks != 0;
+    });
+}
+
+// Do not let getline or the model parser see half a line. Each accepted
+// block replaces the exhausted part of the stream. Keep only the unfinished
+// suffix between calls, even if a multibyte character crosses a boundary.
+XL_EXPORT int xl_jieba_input_feed(void *handle, xbytesview source, int finished)
+{
+    auto &input = *static_cast<JiebaInput *>(handle);
+    if (!input.chunks || !input.stream.eof() || (source.Size && !source.Data)) return 0;
+    try {
+        if (finished) {
+            if (source.Size) return 0;
+            input.buffer.str(input.partial);
+            input.partial.clear();
+            input.stream.clear();
+            input.chunks = false;
+            return 1;
+        }
+        if (!source.Size) return 0;
+        const char *data = reinterpret_cast<const char *>(source.Data);
+        size_t split = source.Size;
+        while (split && data[split - 1] != '\n') --split;
+        if (!split) {
+            input.partial.append(data, source.Size);
+            return 1;
+        }
+        std::string suffix(data + split, source.Size - split);
+        std::string ready(input.partial);
+        ready.append(data, split);
+        input.buffer.str(ready);
+        input.stream.clear();
+        input.partial.swap(suffix);
+        return 1;
+    } catch (...) {
+        return 0;
+    }
+}
 
 XL_EXPORT void *xl_jieba_input_open(const char *path)
 {

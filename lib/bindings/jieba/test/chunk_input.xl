@@ -1,0 +1,42 @@
+import jieba
+
+func main(...)
+    string fixtures = env.get("XLANG_JIEBA_FIXTURES") ?? ""
+    auto model = jieba.HMMModel(fixtures + "/sample.hmm")
+    auto copy = jieba.DictionaryInput(b"  # note\r\n\n  \xe8\x8b\xb9\xe6\x9e\x9c 12 n  \r\nA\0B\nend")
+    assert (copy.nextLine(false) ?? "") == "  # note\r"
+    assert (copy.nextLine() ?? "EOF") == ""
+    copy.rewind()
+    assert (copy.nextModelLine(model) ?? "") == "苹果 12 n"
+    assert (copy.nextLine() ?? "") == "A\0B"
+    assert (copy.nextModelLine(model) ?? "") == "end"
+    assert copy.nextLine() == null
+    copy.rewind()
+    assert (copy.nextLine() ?? "") == "  # note"
+    copy.close()
+    auto empty = jieba.DictionaryInput(b"")
+    assert empty.nextLine() == null
+    empty.rewind()
+    assert empty.nextModelLine(model) == null
+    empty.close()
+
+    int calls = 0
+    auto input = jieba.DictionaryInput(func() as bytes?
+        calls += 1
+        if calls == 1 then return b"  # note\r" end
+        if calls == 2 then return b"\n\n  \xe8" end
+        if calls == 3 then return b"\x8b\xb9\xe6\x9e" end
+        if calls == 4 then return b"\x9c 12 n  \r\nA\0B\nend" end
+        return null
+    end)
+    assert calls == 0
+    auto line = input.nextModelLine(model)
+    assert calls == 4 and (line ?? "") == "苹果 12 n"
+    assert (input.nextLine() ?? "") == "A\0B" and calls == 4
+    assert (input.nextModelLine(model) ?? "") == "end" and calls == 5
+    assert input.nextLine() == null and input.nextLine() == null and calls == 5
+    model.close()
+    input.close()
+    assert (line ?? "") == "苹果 12 n"
+    println("Jieba lazy chunks and buffered model input ok")
+end
