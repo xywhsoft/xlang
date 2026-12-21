@@ -4247,3 +4247,13 @@ Linux 回环测试曾在关闭调用时报告引擎仍有网络对象，另一�
 [报文测试](../test/eco/wire.xl)改为导入 `xmqtt`，检查主题、报文编号，以及清空原帧后仍能读取含零字节的负载。[服务测试](../test/eco/services.xl)改为导入 `xredis`，覆盖不完整回复、带零字节的数据和下一条整数回复。
 
 [升级记录](../dev/release-materials/provenance/xrt-xmqtt-xredis-portable-20261221.json)核对隔离副本中的公共包清单，原有 `mqtt` 和 `redis` 分别由 `xmqtt` 和 `xredis` 替换。其余 77 个包与移动端组件保持一致。Windows TCC、Windows Clang 和 Linux x64 虚拟机均运行通过，Android arm64 已核对链接及依赖图。未更改本地已安装的运行包。
+
+## 2026-12-21 公共 SDK 覆盖全部 25 个 XRT 扩展包
+
+[本次升级](../dev/release-materials/provenance/xrt-all-portable-20261221.json)在隔离副本中新增 17 个包，原有 79 个包及移动端组件保持不变。连续两次升级后目录摘要一致。公共清单现有 91 个公开包和 5 个内部依赖。[包管理测试](../tools/test_eco.py)逐名核对 25 个上游产品，排除宿主专用的 `xruntime`。
+
+第一次为三个 Clang 目标构建身份认证用例时，`xl6_xacme.c` 找不到直接包含的 `xacme_impl.c`。[SDK 组装工具](../tools/stage_clang_headers.py)现在按编译器源码中的相对路径放置常驻实现、上游头文件和 XRT 头文件。只更新公共包无法补齐旧 SDK 的上述文件。开发树构建会执行该步骤，也可用 `python tools/stage_clang_headers.py <SDK>/include --check` 检查配套文件。
+
+新增[身份认证](../test/eco/identity.xl)、[邮件](../test/eco/mail.xl)、[日程和 RPC](../test/eco/dispatch.xl)、[服务端](../test/eco/servers.xl)、[传输](../test/eco/transport.xl)和[会话与智能体](../test/eco/agents.xl)六组离线程序。连同 HTTP、回环网络、下载、文件传输、报文和服务共 12 组，Windows TCC、Windows Clang 和 Linux x64 虚拟机均运行通过。三种目标的 36 份 Clang 构建计划逐项核对包路径、版本、ABI 和依赖。Android arm64 验证了 Activity 共享库链接及格式，尚未上设备。
+
+同版编译器在 Windows 隔离安装 25 个源码包，717 个范例文件通过 `xl check`，每包另选一例通过 JIT 和独立 AOT 运行。此处只验证列明的行为，未替换用户运行目录、退役全部旧包或完成逐接口性能验收。

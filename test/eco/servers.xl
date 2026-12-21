@@ -1,0 +1,24 @@
+import "xhttp-server" as http
+import "xws-server" as websocket
+
+func main(...) as int
+    string pattern = "/files/{user}/{path...}"
+    auto capacity = http.HttpRoute.validate(pattern)
+    assert capacity == c_size(2)
+    bool visited = false
+    auto status, count = http.HttpRoute.lookup(pattern, "/files/lee/a%2Fb/c", capacity,
+        func(http.HttpRouteParams params)
+            assert (params.value("user") ?? b"") == b"lee"
+            assert (params.value("path") ?? b"") == b"a%2Fb/c"
+            visited = true
+        end)
+    assert status == http.XHTTP_ROUTE_MATCH and count == capacity and visited
+
+    auto config = websocket.Server.defaults()
+    config.EnableDeflate = true
+    config.RequireDeflate = true
+    assert websocket.Server.valid(config, "chat.v1")
+    assert config.Connection.Role == 1
+    println("SERVERS_OK")
+    return 0
+end

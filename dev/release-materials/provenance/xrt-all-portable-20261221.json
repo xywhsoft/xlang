@@ -1,0 +1,750 @@
+{
+  "packages": [
+    "xacme",
+    "xcron",
+    "xhttp",
+    "xhttp-client",
+    "xhttp-policy",
+    "xhttp-server",
+    "ximap",
+    "xjwt",
+    "xllm",
+    "xllm-session",
+    "xmail",
+    "xmqtt",
+    "xoauth2",
+    "xpop3",
+    "xredis",
+    "xrpc",
+    "xrudp",
+    "xsmtp",
+    "xssh",
+    "xtp",
+    "xwork",
+    "xws",
+    "xws-client",
+    "xws-group",
+    "xws-server"
+  ],
+  "upstreamRevision": "c9c871d6130675a355031f05a961fd0224ddd7fd",
+  "status": "candidate",
+  "sourceSha256": {
+    "tools/check_eco.py": "58a30a4dac166bff5ef3e46a9785da27c47891c56a2cfa9d04b8fd30f375b67f",
+    "tools/test_eco.py": "8e436b778863dcfbb0614b4966ce57fb4cee958220344d0b6be41c5e2fc13529",
+    "tools/eco_packages.py": "2207162322f38e96391aabc74c0ab6b43a86733b247748c57a2f941f33f2e96c",
+    "tools/eco_dashboard.py": "8403a2d340d0331b6016fe0b596497fb8e2ca19d70755a0095909c053b0a304d",
+    "dev/extlibs/portable.lock.json": "1f5015d18b14c42ce269ca5b87395ca752e3bb6972f4ac91e951f9f35b21beeb",
+    "tools/stage_clang_headers.py": "8b760f5b2aff794ccba0b7abfbfde6f865e0de0dd360a8d4804260400be651ff",
+    "test/eco/identity.xl": "9d7acb93d0f7729a558ffca00f13846c8c3068f70b34a2954e30e7d8d90fb08c",
+    "test/eco/mail.xl": "765a58349b23cf4bc91f08e9d705aff71d0a85b489316d568b701489a82775f5",
+    "test/eco/dispatch.xl": "425b45cdd041e4f33edce1293638d27fb62c6e0bc2971b7cf199744d9901c4a8",
+    "test/eco/servers.xl": "8c79b2507ec06caf0788f79f2420cdbecd89678ec007d115f16d23018a57efa0",
+    "test/eco/transport.xl": "7d075c2f3c99bc62206f2fb87be37f8f2d3e89fc0a8e1ecedf7a63f34053b080",
+    "test/eco/agents.xl": "0fdb2b0425067fd0a89dcbdbd1ccf9cf3ee41c45708067ebc5cc5e93ed4c6845"
+  },
+  "evidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61",
+  "evidenceSha256": {
+    "xrt123/update1.json": "32782aabcf9f770104b2ffe6ce9a2a2ee3e73288aac91c319dfa7ed6ab71d73f",
+    "xrt123/upgrade.py": "289ceead1c13bf8d63e607bffdbaa0449ec05d73986f69c9f47d5c58d7af0603",
+    "xrt123/update1.log": "21d48e9835d184b8bdae9c96682440c84ebd11102f61f98f63731eacdf186536",
+    "xrt123/unit.log": "2bbb7df3e55561b35b5d0bb7787d836578a27195373f097e3aaa07ef42f48085",
+    "xrt123/unit.py": "72b4cd261ca79e8c4ef4973e4ecab94555551e1adfa137f9c5453dd232bf1024",
+    "xrt123/run123.py": "e6eb7ae923ed3de4317dfbb18b956fe667cb5f6fa4470a816aa03f2aabbf05dd",
+    "http115/rebuild/linked.log": "c1284fb887484729e665a1a6266e66dbc0c4f04d070f8306a59bee2e8aba3fce",
+    "http115/rebuild/changes.json": "94c992c670a5274bd4227ea9fa6e888b93d315e8d11afd742c6346c7fc1e5aa0",
+    "http115/rebuild/vfs2.py": "d34a8d14a7d7b63917c2c5c70472b64e615db8114a80918cc31aad17c6b02ef0",
+    "http115/rebuild/pre.log": "7bf66ed91ec39bccfdff2d82061eb061c95a83e81a535056032da46320d9556b",
+    "http115/rebuild/vfs2-runtime.log": "dbc42c8c5906a108824321a82b01dcbaa22c9fec351f9c825ce8895cfde8271d",
+    "http115/rebuild/vfs2-xlc.log": "96533388b340256e50192bf151d631073504b18a2135ee4fb787c370a2e8433d",
+    "http115/rebuild/symbol-check.log": "740a6b2345d686e30828590189708e04fec212a2d9ea6faeb74b64bb2d5e1e12",
+    "http115/rebuild/full-src/build/opt/build.py": "6c425298fd79a98999ab16ef8b1e996b09b963ca2badc6d577fe5cc8d17d0b41",
+    "xrt123/clang1.log": "d99e76179e97f89924b44c031b9d82d694b54d443bb6c1b553904aa919f56f24",
+    "xrt123/clang1/win_x64/identity/stderr.txt": "09933570bfd1526fbafae18f5d2b721bd1d4973dd5931a7bd662403024b03eff",
+    "xrt123/clang1/linux_x64/identity/stderr.txt": "12983036409aa13e36b1e48ca3a31a5424874bbd17bc68c19ebd7c01a3900bbc",
+    "xrt123/clang1/android_arm64/identity/stderr.txt": "771f0047228e54d46c858c94a9e536798516019ffa5a1023afcec8b5dac52b0a",
+    "xrt123/id2.log": "96354d4b1243580da13c6025a5edae0fdd6cf65af82a9e1284603f488ef5749d",
+    "xrt123/clang2.log": "9198e24bfda59abd410e2a17b304968fbdc46cfe3c4ff05566091df54cb78f3a",
+    "guest124/vm.log": "d62275c907ac682c22a722b0ec388bdf0b81deb556943af0db09c4c8f3ca43d5",
+    "guest124/image.log": "c062090d42b166181bfe2f60eac9ba2fb7274d11610814d263dab4900f2d04b4",
+    "guest124/boot.py": "c9c99cf84d1da91eccaca5943af79fa05a36e2040200b6437b1a4ea56e9269ee",
+    "guest124/image.py": "b1b324edc3d72a5f8a19c432df75739e377b2a772d62159655e7f5fc0913c27e",
+    "xrt123/jit2/identity.log": "84d5a539a5e2acebbe7f3f1e58793dd5525192e6c6a65cbdc811a636ee402820",
+    "xrt123/clang2/win_x64/identity/plan.json": "fde04768158a430199ff3d3cb772b0fefc9a9766ea1f3a8c5ca662891ac64c56",
+    "xrt123/clang2/win_x64/identity/out.txt": "5a550975e88b5e41cc7cf6834bdab35e3e2dc54704ad305c9be8cdb9c0a6565d",
+    "xrt123/clang2/win_x64/identity/err.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "xrt123/clang2/linux_x64/identity/plan.json": "8e3c698761211c4c9140669f2ccf64a549e938acfdec81228cdd96f27dad3191",
+    "xrt123/clang2/android_arm64/identity/plan.json": "927df389b7430553c9d83625e652143856fbb0b56f53193ce3a00d423e787893",
+    "xrt123/jit2/mail.log": "0bd2430ccc5f930d0f34cb85688acea3b42f90ccacc4e73e619c3819e172835d",
+    "xrt123/clang2/win_x64/mail/plan.json": "3396d0228c0dd39fb2a51b84a723ffc7ee77cf15bb5b27309ad18bbb28fde97d",
+    "xrt123/clang2/win_x64/mail/out.txt": "f2ff3baa1c8c9302e6d67d7b8c49b98ab49bbb1394f0f098a97bd8c9b35b4615",
+    "xrt123/clang2/win_x64/mail/err.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "xrt123/clang2/linux_x64/mail/plan.json": "af6c2c6c707b837162f8757a38b27e6e502d0affdefc13c10fa6d8c2a10d7263",
+    "xrt123/clang2/android_arm64/mail/plan.json": "a503f8909b5ff17f668b4ea7d8d9a2de6fe47e3a093ca234c73fb100e283f504",
+    "xrt123/jit2/dispatch.log": "25203eec59ee071df159166ba85f732130b8f98675c4924c77d3bef529229438",
+    "xrt123/clang2/win_x64/dispatch/plan.json": "6f863b2cf256ae6348373a48c4df86b31da20eadd907788584cdbc2a817226f9",
+    "xrt123/clang2/win_x64/dispatch/out.txt": "f9fa7f32370903ffcc2358002189d7621b123699577ab3db82a998d83daadd16",
+    "xrt123/clang2/win_x64/dispatch/err.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "xrt123/clang2/linux_x64/dispatch/plan.json": "d06a503caa10779f574804e7bb60a11a2b9f2b940337f0dcba780bd93c7a5ae6",
+    "xrt123/clang2/android_arm64/dispatch/plan.json": "d97185e39af909afc3b0096bdbf397f8eb3ffe14bcadfa214abd94264ead1e85",
+    "xrt123/jit2/servers.log": "1a963b6a378f2fe1efe8f620289d94ca95caa910ca4825fa88e611f0648eab11",
+    "xrt123/clang2/win_x64/servers/plan.json": "7051aa4c66c1881c535b824d7f5cff3f6ef7653330bc7212b493db83326c706f",
+    "xrt123/clang2/win_x64/servers/out.txt": "6fad48326a9adcbdf05977f3538be6bcca5ec31d733ea2b118acaba00db54cd0",
+    "xrt123/clang2/win_x64/servers/err.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "xrt123/clang2/linux_x64/servers/plan.json": "4bc55358ada7fdc18475e30197ccabd3ddad5140d71faadbaf0e9ab0d4a2d696",
+    "xrt123/clang2/android_arm64/servers/plan.json": "82cc32339e0785c9124ad3e45c79c8419e0ff2944dc7c43f9d0aad6a9b7b83d8",
+    "xrt123/jit2/transport.log": "0c91764a96fb76fecb7aa703981c2a8c1006834c532199059229755ee37c5798",
+    "xrt123/clang2/win_x64/transport/plan.json": "cc346690804b2c2e43288efb28decd14b14de3889737592b4633f79e40f4901c",
+    "xrt123/clang2/win_x64/transport/out.txt": "1491e345c368cc3c3fc6e0d873f8265dd56e40d831f0f9df279adb9338a44c0e",
+    "xrt123/clang2/win_x64/transport/err.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "xrt123/clang2/linux_x64/transport/plan.json": "42182b725a12272af9eed9d9d6187b7d8587d0cf258503244759ad7ecdff3251",
+    "xrt123/clang2/android_arm64/transport/plan.json": "39ff6dcddaedd62b44166946a154c2b63804fe6eb2ba8d18740243c40e157a09",
+    "xrt123/jit2/agents.log": "d681072a8ee9ebb8a619e1aa8f6a7f2c521a6fcc60d03d2f20140ca4da34d25b",
+    "xrt123/clang2/win_x64/agents/plan.json": "6c169a839735fee2ad5096a96e5259b702bd8c912781b96908efcfadc17eca31",
+    "xrt123/clang2/win_x64/agents/out.txt": "29d869791a08ed723d1d47a39dfcd9bb0bbc2e4d71a02a9072c16e2708b06b67",
+    "xrt123/clang2/win_x64/agents/err.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "xrt123/clang2/linux_x64/agents/plan.json": "4a08ab09c7942c61a1052f44c9ba5a6d03770a58bf13750872cf7517c4648330",
+    "xrt123/clang2/android_arm64/agents/plan.json": "11bb79f370ea3a0bd38861c91d942ead8e2c45b6dcd5397dcaf616f52e99020b",
+    "xrt123/jit2/http.log": "7e74f438b66108f89ace88e9b4371055b36ac5f613fdcac7d3dd9050002e0cd9",
+    "xrt123/clang2/win_x64/http/plan.json": "8fb31df0c722e96f7caf2e5bbe72e5cc930f324ac6401e16f2007d64506c3444",
+    "xrt123/clang2/win_x64/http/out.txt": "a7a68104c11a1c15ec0bdc023b144a516817f368b31986649f1c9fed69805a82",
+    "xrt123/clang2/win_x64/http/err.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "xrt123/clang2/linux_x64/http/plan.json": "f3066c039286867a480046b9cf949e220133527f261cfcd24663eeef8c70dcae",
+    "xrt123/clang2/android_arm64/http/plan.json": "0ccc54863e8d7dfcd4d68c61605da8e05a3c97c7fc33c3af162fbccfe7f418e5",
+    "xrt123/jit2/network.log": "f938cf7cc23c2514538a4053bcdb5411efe367e7735b18c0c153af5cbf1a1aac",
+    "xrt123/clang2/win_x64/network/plan.json": "fad7a4f9ff1fd09c3dabeeb9d53c91b5773ab97e8244a4da127a23def4d3a20a",
+    "xrt123/clang2/win_x64/network/out.txt": "bee9a5077e35ebcd48b68a2b5aeb5b0e4d57cb6386a89a9db525ee5269413dc2",
+    "xrt123/clang2/win_x64/network/err.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "xrt123/clang2/linux_x64/network/plan.json": "efda9ed4233bc1d62ca0fa1a571d908ac4932b6ffe90c5e23d77cb462289b8f1",
+    "xrt123/clang2/android_arm64/network/plan.json": "ff48ab73dee746c921e08fcce5fcdf6029c5b00b0d3d48b5efddb88ea4246737",
+    "xrt123/jit2/download.log": "2c8c8784ccd17ac320e5e7757639e4a9b381a1951fb436cea49043f52705c10c",
+    "xrt123/clang2/win_x64/download/plan.json": "4061b9ea527c44837bc322986c19f2912a292998598d454969b678616d97f0bd",
+    "xrt123/clang2/win_x64/download/out.txt": "94581aea5132a5f9495e5ef4eb8b5a82b6f5eb70eeb7a3d55bce1e01ce38f622",
+    "xrt123/clang2/win_x64/download/err.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "xrt123/clang2/linux_x64/download/plan.json": "b33918758656613b5fa83c18c841f72cbd04e29b88837d76587f0c06558b033e",
+    "xrt123/clang2/android_arm64/download/plan.json": "ee68667aacdf1a1d5301fd10d11f7366f6722c7bf0bcaf503d13c85f47ff1098",
+    "xrt123/jit2/transfer.log": "618cbb8ea9d526624f462638cf7b912577a8d1e7aa68f88b17f92b29867f0873",
+    "xrt123/clang2/win_x64/transfer/plan.json": "c22091d046e31d98bed6d080d41fcc470867d83ebe62018e64ca062318d819c7",
+    "xrt123/clang2/win_x64/transfer/out.txt": "ad97c769827ef8c8aa9f17e444e378135156ac680eb9c9d268dc706877b9b50f",
+    "xrt123/clang2/win_x64/transfer/err.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "xrt123/clang2/linux_x64/transfer/plan.json": "461a5f7459c9b09bfde87ed1c2020839791bf65abf5b394639537edb836bdfe4",
+    "xrt123/clang2/android_arm64/transfer/plan.json": "18932f40597bbeca0ba5cd85b0cb8f8fc8ac2cedca96fd07d893311e1d1ee43b",
+    "xrt123/jit2/wire.log": "c9627c366fc6e497302da96d4caa91bb7fa1d2c593143ed720222e1c7bd338ac",
+    "xrt123/clang2/win_x64/wire/plan.json": "19bf9942f48288e1c8a961d0e280b67ef69334c37650f1c8fe65cb2d9922b5b6",
+    "xrt123/clang2/win_x64/wire/out.txt": "1d0d674444b80be96c22818a662f91a33a548c05908a833dfd5c9ac913ae5535",
+    "xrt123/clang2/win_x64/wire/err.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "xrt123/clang2/linux_x64/wire/plan.json": "848ab9872e1866eafa10ec11bc51a7639cc7cc2b0eb48f335ea54c430dd49348",
+    "xrt123/clang2/android_arm64/wire/plan.json": "de3fe9352b12969395b2835aac09c0c7131fd452776f8d4392b98195b021fc7f",
+    "xrt123/jit2/services.log": "3d5dc4718be4103bfd16fb6548404a331d1cb3323960432f579cab56aa704713",
+    "xrt123/clang2/win_x64/services/plan.json": "716f239b17023d23ac0c4a274103a8cad78d9e90db5c9ec144c20581ba450523",
+    "xrt123/clang2/win_x64/services/out.txt": "6d189b3c55ade137b835884a9cc595f095c4fd7854371c9277b7c6bc1c41a054",
+    "xrt123/clang2/win_x64/services/err.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "xrt123/clang2/linux_x64/services/plan.json": "1d065441e6d9040d7f1447e1ef9952003531b2168cb2a21a082c37c9cd4b52db",
+    "xrt123/clang2/android_arm64/services/plan.json": "688a9073f21eff6e752e262c8907b2400d2b0a89fe9eca4396ca9288d06ad8b7",
+    "examples123/all-packages/report.json": "197595733b6fc9521a556b2fb9e21dd4a2d625be41eb23d0f4493da3fbfa38c7",
+    "examples123/all-samples/report.json": "070c61aec50c886c16758e46e7675909b1ed5d90441bc045c5c180b69d6cbdca",
+    "examples123/all-examples.log": "51df8068df51091a181921aa9fac2d1b37db6207c0b39fcea1d4894799259a79",
+    "examples123/all-samples.log": "8d2d2eec429789d8eb9f43e3d1f242ab346b7f29be5287014489545b08c64ce0",
+    "examples123/all-samples/xacme/inputs.json": "be9f5b67d5e7febaf90fa5650e6d541fe51919db1e0607b83b4744c2f11d9796",
+    "examples123/all-samples/xcron/inputs.json": "9e8f51d57bd78dae99b3fda7c2305ca00de4e885e81d1cac1c711a0a5a627b7c",
+    "examples123/all-samples/xhttp/inputs.json": "0b77fd55715cbd31fc939eb0ea12674373de3ff9cb3275a672cb99612fa84aa9",
+    "examples123/all-samples/xhttp-client/inputs.json": "503d9f2eecf6c070e18ac84bd14b58e3b5b0c6d0a6cdb2edec40bab92313d1a6",
+    "examples123/all-samples/xhttp-policy/inputs.json": "c529f778c6e2e36a3347de8d3667f2a4fa823667508fb77b09200978ccfacbd3",
+    "examples123/all-samples/xhttp-server/inputs.json": "d3484a84bf6865ba6ee74036ea900874798ec5ac8f9110ed67eca21b2d649d8e",
+    "examples123/all-samples/ximap/inputs.json": "795ebee09f937abf1aee0f42e0b73bc1c62b727a45cbd396feed2090a60c33e6",
+    "examples123/all-samples/xjwt/inputs.json": "73e7148d366e75513f55920c1a32f9f0d72f4ddfcf15c9aac6a8b99b626dcfb4",
+    "examples123/all-samples/xllm/inputs.json": "ab67577dacf905ec89ce40e09f1f44e83cf4f0f4c6086e415cd0a8e23e9f57b5",
+    "examples123/all-samples/xllm-session/inputs.json": "27ffba867682089a826abe204131a5906bef3bc9ba5cb864d6e3397c01a5fad2",
+    "examples123/all-samples/xmail/inputs.json": "c0aca1f1dbcf77743e3848a67a5c4d54781437ed9b504e05493fa3aab9987edc",
+    "examples123/all-samples/xmqtt/inputs.json": "ba2a3ed642e676a7980a1629e1e8e6cc7bdb7f919e1ebffe92cedd71b6249559",
+    "examples123/all-samples/xoauth2/inputs.json": "eff13b35052b950503588eba24106e86a4eb59dff10d206250065906d5cb0b3d",
+    "examples123/all-samples/xpop3/inputs.json": "eac76a5a599a9aea22b7b50346ce614ad8239a50b0e27b4d423b470e341cbf71",
+    "examples123/all-samples/xredis/inputs.json": "1c4521e11e70b087b803e7d875137b5649c4737e1bd5c875373432516f2e41ca",
+    "examples123/all-samples/xrpc/inputs.json": "27e475579cb12b4563819f5139207e4f03b6eefa2b5ce3d8fe85a22f3dccd897",
+    "examples123/all-samples/xrudp/inputs.json": "fac9d82b90ebf27388113eb899d9fd79f421da7bd834fed9e0d1f99296bfb620",
+    "examples123/all-samples/xsmtp/inputs.json": "95c239f5adf683166c2ebf2be6f3436f7d9a1bacc22b93da4ccf7e3ea5e1bec7",
+    "examples123/all-samples/xssh/inputs.json": "0d35044e98b2cda65e1f35ea519c646bb00da70a6fee49d7df7db033b2ebb720",
+    "examples123/all-samples/xtp/inputs.json": "9b6acdd41a54bbb8755b946445ad014da8678c684bb39acdbbed242ba3c42f96",
+    "examples123/all-samples/xwork/inputs.json": "47056ce5a3393d2cdf38eb8d52981ca9079a8d9845d93fae0951f862c7579ace",
+    "examples123/all-samples/xws/inputs.json": "6ada91685d371b612b11c36cb97e609d50bfbd09ddb257dccae76f936a321be6",
+    "examples123/all-samples/xws-client/inputs.json": "113c1fd9095f05583574500da8dfd1261a5dc3757c30a68889fe35d5f1a15963",
+    "examples123/all-samples/xws-group/inputs.json": "004db4c7dddd92ddff2d4b52264eddca65beef632759b3c5011ee0bd90c06ba9",
+    "examples123/all-samples/xws-server/inputs.json": "bcaa969ab19cbc40f5989f01918a8a6f23980b6d7dcf06011fd5c6d864e90023",
+    "http115/rebuild/full-src/build/tmp/tcc_builtin_resources.c.stamp.json": "58bad553991f7841e390f8fa1d17bcc27ab21f060fc3f8d730ee64811e139532"
+  },
+  "upgrade": {
+    "prior": "645a10ec9916c79b9d1c85e5290cafa88cf8b711baaf7aeb774e9027a12fbca8",
+    "next": "1f5015d18b14c42ce269ca5b87395ca752e3bb6972f4ac91e951f9f35b21beeb",
+    "retired": [],
+    "updated": [
+      "xacme",
+      "xcron",
+      "xhttp-server",
+      "ximap",
+      "xjwt",
+      "xllm",
+      "xllm-session",
+      "xmail",
+      "xoauth2",
+      "xpop3",
+      "xrpc",
+      "xrudp",
+      "xsmtp",
+      "xssh",
+      "xtp",
+      "xwork",
+      "xws-server"
+    ],
+    "overlay": "51d48a1a78efbd03c68e967f58fea03556feb4df4dcbfaf647043cfb7560103e",
+    "after": "b7c09d698704ea30795f921bce7e860b12426ea0a0f1a0fcbbfdfa0c16604994",
+    "oldRoots": 74,
+    "newRoots": 91,
+    "packages": 96
+  },
+  "unitTests": 13,
+  "toolchain": {
+    "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+    "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+    "xlc.dll": "23ae2651f493a3400daa62adb66ffdedf28955cb713f2ef68ae147faf56ba0d4",
+    "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "toolchains/llvm/bin/clang.exe": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef"
+  },
+  "buildRevision": "83086f6f88cb3be85e80fb3c39d70753b3128bcf",
+  "unchangedInputs": {
+    "tools/eco_inventory.py": "abfeb416a22f0b2b88824bf4e48c9a536977c32d2827fd61c890cd4cf0200ae3",
+    "tools/eco_abi.py": "4296a0be72e45f7aae72547fc1e303341dda8c841fa721d82e0d90ac4430648c",
+    "tools/check_cross.py": "e19ff21e6cc7ed1fb152b90dd6f1290fd6d3e82c851e7458c3ec0b5b315f5240",
+    "dev/extlibs/xrt-integration/upstream.json": "175cf615513c2a9226a8312a9f974142285027e69423ebcb2085068f75f1211a",
+    "test/eco/http.xl": "0cbc5217f933b044b5dbb0725cc63dcc43c583a2a3cbcec2ce9cd6ce4eb51630",
+    "test/eco/network.xl": "a456b3a4a51f589cb01b505c55b7f0344986adc73eba39e84b536b42a071a76f",
+    "test/eco/download.xl": "b1ab561462033cd9510f8944539d90adb4d9446f09fb4a7a0535c8d65fe47166",
+    "test/eco/transfer.xl": "05cd182976ffaeb25a7fbd4dd1fd89c60a5fade56f6702f3b6c988857134e805",
+    "test/eco/wire.xl": "0ef50b6f5908f6fa91344799ddb9f6dcd38d6633041f319c656bcb5cc3105919",
+    "test/eco/services.xl": "4f5c486025fd7fcd2703759f11ee111d52df283633c78a790c5d29c0d17b0806",
+    "lib/bindings/xws-client/examples/loopback_peer.xl": "997930c3f1a3021b921321d0277c008a5799187a906b0d433ed232eba5bb607f",
+    "tools/check_xrt_package_inputs.py": "287d8ecb6be7be7605f39c4a35c1b090adac141b11b674bc66349b2c9779b5f2",
+    "tools/check_xrt_examples.py": "bf1d7b6e7fc9e4f3dc8abcc06bf7047f338c1200b6f843736c7593478685c8f1",
+    "tools/check_xrt_sample_runs.py": "b7b33652b8f446bbea5f27c33d424ea069916d69693b53342d90dab0748f35ee",
+    "tools/stage_xrt_source_package.py": "ba2257d90d7b7923723abdc2b1c2bd40127a277e371eff36593dcd9b42db4ec2"
+  },
+  "privateIncludes": {
+    "lib/xrt/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "lib/bindings/xacme/native/xacme_impl.c": "8b0f5fe5d0096c8c03d8361d1aa3e540b750b2d20b8e58e2fbfb99754c9499f9",
+    "lib/bindings/xacme/upstream/host-features.h": "618b07e81c7b4d5f2dddfc6278b09f2f8f68ad30f61377d2dfc6f09d9163fb96",
+    "lib/bindings/xacme/upstream/host-wait.h": "f7ad2baafab22b43480cac468572c2605d797e68ed7a6a3eb9e961f7d56d7570",
+    "lib/bindings/xacme/upstream/xacme.h": "5ad7c4cea698e2b4cff400104d91d4dd02f14a919853d18060afe72c4e1724f6"
+  },
+  "cases": {
+    "identity": {
+      "dependencies": [
+        "xacme",
+        "xjwt",
+        "xoauth2"
+      ],
+      "windowsTcc": [
+        "IDENTITY_OK"
+      ],
+      "win_x64": {
+        "sha256": "2391abd088a3c8e4584c8dff722d206bd7814d769988bbebdc334a97e3e0fcf7",
+        "planSha256": "fde04768158a430199ff3d3cb772b0fefc9a9766ea1f3a8c5ca662891ac64c56",
+        "triple": "x86_64-w64-windows-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "linux_x64": {
+        "sha256": "6a4be779ed069cef2baabd92675ea04a98f879a365a69386992c73fb1d231605",
+        "planSha256": "8e3c698761211c4c9140669f2ccf64a549e938acfdec81228cdd96f27dad3191",
+        "triple": "x86_64-linux-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "android_arm64": {
+        "sha256": "4cb2247b190f4a2fbf3219b0a56567e4e20b199e954e743f09ef55c0a8a4cbca",
+        "planSha256": "927df389b7430553c9d83625e652143856fbb0b56f53193ce3a00d423e787893",
+        "triple": "aarch64-linux-android24",
+        "apiLevel": 24,
+        "execution": false
+      }
+    },
+    "mail": {
+      "dependencies": [
+        "ximap",
+        "xmail",
+        "xpop3",
+        "xsmtp"
+      ],
+      "windowsTcc": [
+        "MAIL_OK"
+      ],
+      "win_x64": {
+        "sha256": "9df9fd78f0c0f500fc7d4b9186ea744c016f56ce9fb1ac0b7347bd6b9774502a",
+        "planSha256": "3396d0228c0dd39fb2a51b84a723ffc7ee77cf15bb5b27309ad18bbb28fde97d",
+        "triple": "x86_64-w64-windows-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "linux_x64": {
+        "sha256": "43db39a74a581ff667d9e179c177d47c699f75068d72d8a66c74fc0607343138",
+        "planSha256": "af6c2c6c707b837162f8757a38b27e6e502d0affdefc13c10fa6d8c2a10d7263",
+        "triple": "x86_64-linux-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "android_arm64": {
+        "sha256": "aa02e2693b410ed4232a455064580844d9bf6d3d6de866cbf9884ebc3f63dc22",
+        "planSha256": "a503f8909b5ff17f668b4ea7d8d9a2de6fe47e3a093ca234c73fb100e283f504",
+        "triple": "aarch64-linux-android24",
+        "apiLevel": 24,
+        "execution": false
+      }
+    },
+    "dispatch": {
+      "dependencies": [
+        "xcron",
+        "xrpc"
+      ],
+      "windowsTcc": [
+        "DISPATCH_OK"
+      ],
+      "win_x64": {
+        "sha256": "fd8920d38408d48e6f7251aa9302c850fe70498ca5a4d9727f8bff67abff24ed",
+        "planSha256": "6f863b2cf256ae6348373a48c4df86b31da20eadd907788584cdbc2a817226f9",
+        "triple": "x86_64-w64-windows-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "linux_x64": {
+        "sha256": "13511ebbda6c732ca24eabe934986260b82aaf48c5d12af5b5da6d780037eace",
+        "planSha256": "d06a503caa10779f574804e7bb60a11a2b9f2b940337f0dcba780bd93c7a5ae6",
+        "triple": "x86_64-linux-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "android_arm64": {
+        "sha256": "ec8a6acd0417735feb918d92af357d0983ca004f9d9fa915b7c7f2769fc760d1",
+        "planSha256": "d97185e39af909afc3b0096bdbf397f8eb3ffe14bcadfa214abd94264ead1e85",
+        "triple": "aarch64-linux-android24",
+        "apiLevel": 24,
+        "execution": false
+      }
+    },
+    "servers": {
+      "dependencies": [
+        "xhttp",
+        "xhttp-server",
+        "xws",
+        "xws-server"
+      ],
+      "windowsTcc": [
+        "SERVERS_OK"
+      ],
+      "win_x64": {
+        "sha256": "d3c76aaad760ff7f678e6e72a7684c8e9ac0b578f784d01dfc12a61825e371bc",
+        "planSha256": "7051aa4c66c1881c535b824d7f5cff3f6ef7653330bc7212b493db83326c706f",
+        "triple": "x86_64-w64-windows-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "linux_x64": {
+        "sha256": "77a3f1e856c3aefc465893d0249dfc065ca76d7449668b5e5b56f3a0c10dc3b1",
+        "planSha256": "4bc55358ada7fdc18475e30197ccabd3ddad5140d71faadbaf0e9ab0d4a2d696",
+        "triple": "x86_64-linux-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "android_arm64": {
+        "sha256": "7006103e274702b232e2db6ed67c1793d2ea1dbb96fad312aa70162274850744",
+        "planSha256": "82cc32339e0785c9124ad3e45c79c8419e0ff2944dc7c43f9d0aad6a9b7b83d8",
+        "triple": "aarch64-linux-android24",
+        "apiLevel": 24,
+        "execution": false
+      }
+    },
+    "transport": {
+      "dependencies": [
+        "xrudp",
+        "xssh",
+        "xtp",
+        "xws"
+      ],
+      "windowsTcc": [
+        "TRANSPORT_OK"
+      ],
+      "win_x64": {
+        "sha256": "1cbc7b56acc60c86aade02a8d3232ace286e4e13908426c636e15f22cf415f91",
+        "planSha256": "cc346690804b2c2e43288efb28decd14b14de3889737592b4633f79e40f4901c",
+        "triple": "x86_64-w64-windows-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "linux_x64": {
+        "sha256": "bda842d6052cc6e4468b592afe7bd9445e41b6503a83e323541d76bf0fe497e8",
+        "planSha256": "42182b725a12272af9eed9d9d6187b7d8587d0cf258503244759ad7ecdff3251",
+        "triple": "x86_64-linux-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "android_arm64": {
+        "sha256": "fc9c78d1ed02858f6815728b82afe8ecb3c5ec287922f0b1735d58f7123b4c3b",
+        "planSha256": "39ff6dcddaedd62b44166946a154c2b63804fe6eb2ba8d18740243c40e157a09",
+        "triple": "aarch64-linux-android24",
+        "apiLevel": 24,
+        "execution": false
+      }
+    },
+    "agents": {
+      "dependencies": [
+        "xhttp",
+        "xhttp-client",
+        "xhttp-policy",
+        "xllm",
+        "xllm-session",
+        "xwork"
+      ],
+      "windowsTcc": [
+        "AGENTS_OK"
+      ],
+      "win_x64": {
+        "sha256": "9b2efa419dbc63f4d3f93aab1f49ab61d2571da0b61832ea4c0910be5fcc30f7",
+        "planSha256": "6c169a839735fee2ad5096a96e5259b702bd8c912781b96908efcfadc17eca31",
+        "triple": "x86_64-w64-windows-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "linux_x64": {
+        "sha256": "80ad75565d682b8c8c7022b19c049086f0e5beb04a10f6207c9fcee7ec8cd18e",
+        "planSha256": "4a08ab09c7942c61a1052f44c9ba5a6d03770a58bf13750872cf7517c4648330",
+        "triple": "x86_64-linux-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "android_arm64": {
+        "sha256": "53732c6ea1475c082e2ab2336794e9acd888d59894dafb8f1a5474dee46cf3c9",
+        "planSha256": "11bb79f370ea3a0bd38861c91d942ead8e2c45b6dcd5397dcaf616f52e99020b",
+        "triple": "aarch64-linux-android24",
+        "apiLevel": 24,
+        "execution": false
+      }
+    },
+    "http": {
+      "dependencies": [
+        "xhttp"
+      ],
+      "windowsTcc": [
+        "HTTP_OK"
+      ],
+      "win_x64": {
+        "sha256": "e0451725ff0896f8d086a8f15197ec79c6ff9edfba789ec3f7684cbe88a90aaa",
+        "planSha256": "8fb31df0c722e96f7caf2e5bbe72e5cc930f324ac6401e16f2007d64506c3444",
+        "triple": "x86_64-w64-windows-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "linux_x64": {
+        "sha256": "401a082080e8508fdab8cbf419c716e6ad23220e7c214d03c3ccfa5b21a0927b",
+        "planSha256": "f3066c039286867a480046b9cf949e220133527f261cfcd24663eeef8c70dcae",
+        "triple": "x86_64-linux-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "android_arm64": {
+        "sha256": "385ca0e905fb95bc59b3a23429c7fe50fc5747cce5dbabe3b258474f9a0ac48d",
+        "planSha256": "0ccc54863e8d7dfcd4d68c61605da8e05a3c97c7fc33c3af162fbccfe7f418e5",
+        "triple": "aarch64-linux-android24",
+        "apiLevel": 24,
+        "execution": false
+      }
+    },
+    "network": {
+      "dependencies": [
+        "xhttp",
+        "xhttp-client",
+        "xhttp-policy",
+        "xws",
+        "xws-client",
+        "xws-group"
+      ],
+      "windowsTcc": [
+        "HTTP_LOOPBACK_OK",
+        "WEBSOCKET_LOOPBACK_OK",
+        "NETWORK_OK"
+      ],
+      "win_x64": {
+        "sha256": "4ff850e3ba114cd80ea087c0fa82cd3042fff67ecc1b7d0802f5d67bc6d1479c",
+        "planSha256": "fad7a4f9ff1fd09c3dabeeb9d53c91b5773ab97e8244a4da127a23def4d3a20a",
+        "triple": "x86_64-w64-windows-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "linux_x64": {
+        "sha256": "3551720345c75071ec52328a2f67c763a4a3f8623164ce93d1ad33ff3a613ed0",
+        "planSha256": "efda9ed4233bc1d62ca0fa1a571d908ac4932b6ffe90c5e23d77cb462289b8f1",
+        "triple": "x86_64-linux-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "android_arm64": {
+        "sha256": "52339a8a09245cd69321238811d44f69eb2bd0e5bd0e0c6ca98287a79beeb1ce",
+        "planSha256": "ff48ab73dee746c921e08fcce5fcdf6029c5b00b0d3d48b5efddb88ea4246737",
+        "triple": "aarch64-linux-android24",
+        "apiLevel": 24,
+        "execution": false
+      }
+    },
+    "download": {
+      "dependencies": [
+        "appstorage",
+        "xhttp",
+        "xhttp-client",
+        "xhttp-download",
+        "xhttp-policy"
+      ],
+      "windowsTcc": [
+        "DOWNLOAD_EMPTY",
+        "DOWNLOAD_BINARY",
+        "DOWNLOAD_FAILURES",
+        "DOWNLOAD_OK"
+      ],
+      "win_x64": {
+        "sha256": "631f2f16fb1bb15e704afc7fb537a26711cc1acae5265912471b9eba79144810",
+        "planSha256": "4061b9ea527c44837bc322986c19f2912a292998598d454969b678616d97f0bd",
+        "triple": "x86_64-w64-windows-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "linux_x64": {
+        "sha256": "2f483f0bc2c1742ef12f19d3c3518563aa7284ddeed513230ffc2b002100c17d",
+        "planSha256": "b33918758656613b5fa83c18c841f72cbd04e29b88837d76587f0c06558b033e",
+        "triple": "x86_64-linux-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "android_arm64": {
+        "sha256": "472c9039b4f9defefad943da266fac08f113f7b84148f1a8423ff355b8e86030",
+        "planSha256": "ee68667aacdf1a1d5301fd10d11f7366f6722c7bf0bcaf503d13c85f47ff1098",
+        "triple": "aarch64-linux-android24",
+        "apiLevel": 24,
+        "execution": false
+      }
+    },
+    "transfer": {
+      "dependencies": [
+        "appstorage",
+        "xhttp",
+        "xhttp-client",
+        "xhttp-policy",
+        "xhttp-transfer"
+      ],
+      "windowsTcc": [
+        "PREFIX_OK",
+        "RESUME_OK",
+        "RESTART_OK",
+        "RECOVERY_OK",
+        "UPLOAD_OK",
+        "CANCEL_OK",
+        "TRANSFER_OK"
+      ],
+      "win_x64": {
+        "sha256": "e22cfc68780077b789607d42273131a2ed1c82658af94022b3f5f355175a5e81",
+        "planSha256": "c22091d046e31d98bed6d080d41fcc470867d83ebe62018e64ca062318d819c7",
+        "triple": "x86_64-w64-windows-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "linux_x64": {
+        "sha256": "ed178b65a7184cf9519ad275e9b21129549843fbe64d308b8837b6d1a2c1bbb6",
+        "planSha256": "461a5f7459c9b09bfde87ed1c2020839791bf65abf5b394639537edb836bdfe4",
+        "triple": "x86_64-linux-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "android_arm64": {
+        "sha256": "837326a7c207dc4bc82e2ec162713155a7dc1decd3b345e4c352e9abf632d76b",
+        "planSha256": "18932f40597bbeca0ba5cd85b0cb8f8fc8ac2cedca96fd07d893311e1d1ee43b",
+        "triple": "aarch64-linux-android24",
+        "apiLevel": 24,
+        "execution": false
+      }
+    },
+    "wire": {
+      "dependencies": [
+        "canbus",
+        "coap",
+        "dns",
+        "ftp",
+        "mdns",
+        "modbus",
+        "ntp",
+        "xmqtt"
+      ],
+      "windowsTcc": [
+        "WIRE_OK"
+      ],
+      "win_x64": {
+        "sha256": "e3c3052d6871dd97a9f9a05b3daf33f80ae19a76641fa0828503be907422c432",
+        "planSha256": "19bf9942f48288e1c8a961d0e280b67ef69334c37650f1c8fe65cb2d9922b5b6",
+        "triple": "x86_64-w64-windows-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "linux_x64": {
+        "sha256": "465742e667b25ab27089878d3d689223b8919071c30d85b7a24d4bd022919f3e",
+        "planSha256": "848ab9872e1866eafa10ec11bc51a7639cc7cc2b0eb48f335ea54c430dd49348",
+        "triple": "x86_64-linux-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "android_arm64": {
+        "sha256": "f773f1d0010cddc39c4dc4e2083d522332cc5c4a176abae8e1389db0190a8de2",
+        "planSha256": "de3fe9352b12969395b2835aac09c0c7131fd452776f8d4392b98195b021fc7f",
+        "triple": "aarch64-linux-android24",
+        "apiLevel": 24,
+        "execution": false
+      }
+    },
+    "services": {
+      "dependencies": [
+        "etcd",
+        "influxdb",
+        "memcached",
+        "nsq",
+        "prometheus",
+        "xredis"
+      ],
+      "windowsTcc": [
+        "SERVICES_OK"
+      ],
+      "win_x64": {
+        "sha256": "129f17c9e94746d33d8fc7569d659443d3c7f568832703a0bf55fdb2cd854147",
+        "planSha256": "716f239b17023d23ac0c4a274103a8cad78d9e90db5c9ec144c20581ba450523",
+        "triple": "x86_64-w64-windows-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "linux_x64": {
+        "sha256": "f12f718834c84b77b651541ab24ba3a2e8851f114c342c3f516cc77f652bac95",
+        "planSha256": "1d065441e6d9040d7f1447e1ef9952003531b2168cb2a21a082c37c9cd4b52db",
+        "triple": "x86_64-linux-gnu",
+        "apiLevel": 0,
+        "execution": true
+      },
+      "android_arm64": {
+        "sha256": "fceecb27153ffbb6127f1ed54677a6b4ae06c40659f447adfa75d04d29b4d376",
+        "planSha256": "688a9073f21eff6e752e262c8907b2400d2b0a89fe9eca4396ca9288d06ad8b7",
+        "triple": "aarch64-linux-android24",
+        "apiLevel": 24,
+        "execution": false
+      }
+    }
+  },
+  "examples": {
+    "platform": "win_x64",
+    "checked": 717,
+    "jitAndStandalone": 25,
+    "byPackage": {
+      "xacme": {
+        "checked": 8,
+        "executed": "registry"
+      },
+      "xcron": {
+        "checked": 11,
+        "executed": "wake_scheduler"
+      },
+      "xhttp-client": {
+        "checked": 13,
+        "executed": "get_over_loopback"
+      },
+      "xhttp-policy": {
+        "checked": 18,
+        "executed": "find_uncached_bytes"
+      },
+      "xhttp-server": {
+        "checked": 34,
+        "executed": "route_pattern"
+      },
+      "xhttp": {
+        "checked": 84,
+        "executed": "apply_byte_range"
+      },
+      "ximap": {
+        "checked": 17,
+        "executed": "capabilities"
+      },
+      "xjwt": {
+        "checked": 6,
+        "executed": "require_issuer_and_audience"
+      },
+      "xllm-session": {
+        "checked": 57,
+        "executed": "borrow_messages"
+      },
+      "xllm": {
+        "checked": 46,
+        "executed": "client_defaults"
+      },
+      "xmail": {
+        "checked": 21,
+        "executed": "build_message"
+      },
+      "xmqtt": {
+        "checked": 22,
+        "executed": "measure_a_split_header"
+      },
+      "xoauth2": {
+        "checked": 8,
+        "executed": "select_provider"
+      },
+      "xpop3": {
+        "checked": 8,
+        "executed": "mailbox_size"
+      },
+      "xredis": {
+        "checked": 41,
+        "executed": "client_ping"
+      },
+      "xrpc": {
+        "checked": 18,
+        "executed": "decode_requests"
+      },
+      "xrudp": {
+        "checked": 37,
+        "executed": "ack_ranges"
+      },
+      "xsmtp": {
+        "checked": 8,
+        "executed": "reply_line"
+      },
+      "xssh": {
+        "checked": 145,
+        "executed": "packet_dimensions"
+      },
+      "xtp": {
+        "checked": 26,
+        "executed": "array"
+      },
+      "xwork": {
+        "checked": 65,
+        "executed": "batch_resource"
+      },
+      "xws-client": {
+        "checked": 7,
+        "executed": "connect_over_loopback"
+      },
+      "xws-group": {
+        "checked": 4,
+        "executed": "group_lifecycle"
+      },
+      "xws-server": {
+        "checked": 7,
+        "executed": "configure_server"
+      },
+      "xws": {
+        "checked": 6,
+        "executed": "configure_connection"
+      }
+    }
+  },
+  "limits": [
+    "Isolated portable SDK upgrade only. Existing release packages and native ABI tests were left in place.",
+    "Windows TCC and Windows Clang ran locally. Linux x64 binaries ran in QEMU. Android arm64 Activity libraries were linked and checked without a device."
+  ]
+}

@@ -1,0 +1,30 @@
+import xacme
+import xjwt
+import xoauth2
+
+func main(...) as int
+    assert xacme.DnsProvider.Count() == 5
+    assert xacme.DnsProvider.ProviderId(2) == "tencent"
+
+    // The key and claims are local test fixtures.
+    string key = "xlang-local-identity-fixture-0001"
+    var claims = json.parse("{\"sub\":\"example\"}")
+    string token = xjwt.sign(claims, xjwt.XJWT_ALG_HS256, key,
+        issuer="offline", audience="sample", expireSeconds=300)
+    var verified = xjwt.verify(token, key, "offline", "sample")
+    assert verified["sub"] == "example" and verified["aud"] == "sample"
+
+    // Build a redirect locally. No authorization request is sent.
+    auto client = xoauth2.createClient()
+    try
+        client.useGithub("desktop-demo", null, "http://127.0.0.1/callback")
+        string? url = client.beginLogin()
+        if url == null then throw RuntimeError "Missing authorization URL" end
+        assert string.startsWith(url, "https://github.com/login/oauth/authorize?")
+        assert string.contains(url, "client_id=desktop-demo")
+    finally
+        client.close()
+    end
+    println("IDENTITY_OK")
+    return 0
+end

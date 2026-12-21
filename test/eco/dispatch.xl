@@ -1,0 +1,26 @@
+import xcron
+import "xrpc" as rpc
+
+func main(...) as int
+    auto schedule = xcron.Cron.compile("*/15 * * * *", xcron.XCRON_UNIX5)
+    auto state, instant, issue = xcron.Calendar.next(schedule, 1, 3600000)
+    assert state == xcron.XCRON_CALENDAR_FOUND and issue.Code == xcron.XCRON_CALENDAR_OK
+    assert instant == 900000 and xcron.Calendar.matches(schedule, instant)
+
+    string wire = "[{\"jsonrpc\":\"2.0\",\"method\":\"run\",\"id\":42},{\"jsonrpc\":\"2.0\",\"method\":\"log\"}]"
+    auto decoder = rpc.Decoder.allocate(c_size(2))
+    try
+        auto status, document = decoder.decode(wire)
+        if status == rpc.XRPC_DECODE_PARSE_ERROR then decoder.raiseDiagnostic() end
+        assert document.Count == 2
+        auto request = decoder.get(c_size(0))
+        assert request.Kind == rpc.XRPC_MESSAGE_CALL
+        assert rpc.Decoder.text(wire, request.Id.Raw) == "42"
+        auto notice = decoder.get(c_size(1))
+        assert notice.Kind == rpc.XRPC_MESSAGE_NOTIFICATION
+    finally
+        decoder.close()
+    end
+    println("DISPATCH_OK")
+    return 0
+end

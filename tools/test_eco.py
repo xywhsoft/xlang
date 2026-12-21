@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from check_eco import test_graph as package_graph, validate_graph
 from eco_abi import INT64_INPUTS, adapt_int64
-from eco_packages import DEFAULT, SUPPORT, MANIFEST, adapt_expat, assemble, make_lock, select, write_lock
+from eco_packages import DEFAULT, SUPPORT, MANIFEST, XRT_BINDINGS, adapt_expat, assemble, make_lock, select, write_lock
 
 from eco_dashboard import dashboard
 from eco_inventory import TARGETS, closure, import_line, inventory, read, registry_rows, sha
@@ -87,6 +87,16 @@ class Packages(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "drift"):
                 assemble(base, lock, dest, update=True)
             self.assertEqual((dest / "lib/api.xl").read_bytes(), b"")
+
+    def test_xrt_bindings(self):
+        products = read(DEFAULT.parent / "xrt-integration/upstream.json")["products"]
+        self.assertCountEqual(XRT_BINDINGS, products.keys())
+        lock = read(DEFAULT)
+        self.assertTrue(set(products).issubset(lock["roots"]))
+        graph = package_graph(lock)
+        self.assertEqual(graph["servers"], {"xhttp-server", "xhttp", "xws-server", "xws"})
+        self.assertEqual(graph["agents"], {"xllm", "xllm-session", "xwork", "xhttp",
+                                           "xhttp-policy", "xhttp-client"})
 
     def test_graph(self):
         lock = read(DEFAULT)

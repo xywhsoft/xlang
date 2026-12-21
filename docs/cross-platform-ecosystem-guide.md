@@ -183,7 +183,15 @@ python tools/check_appdb_recovery.py build/eco/example/appdb_recovery.exe
 
 同日完成 [MQTT 和 Redis 用例迁移](../dev/release-materials/provenance/xrt-xmqtt-xredis-portable-20261221.json)。公共包使用 `import xmqtt as mqtt` 和 `import xredis as redis`。别名让原有的兼容方法保持原来的调用写法。参见[带零字节的发布帧](../lib/bindings/xmqtt/examples/compat_publish.xl)和[连续回复](../lib/bindings/xredis/examples/compat_replies.xl)。
 
-当前 [锁文件](../dev/extlibs/portable.lock.json) 固定 74 个公开包和 5 个内部依赖的版本、ABI、依赖关系、内容摘要和随包声明。下表按可执行测试分组，`stb_image` 和 `xhttp` 都参与多个测试。安装源依赖本地交付的完整扩展目录或匹配的离线源码包，单独克隆 Git 仓库不包含这些字节。
+[25 个 XRT 扩展包联合验证](../dev/release-materials/provenance/xrt-all-portable-20261221.json)使用同一份隔离 SDK，在 Windows 和 Linux 运行了下表中涉及这些包的 12 组用例，Android arm64 验证到链接。试用时要同时更新编译器、私有头文件和公共包。下面以邮件组为例，假设 `$xl` 指向更新后的 Windows SDK 中的 `xl.exe`。
+
+```powershell
+$common = Join-Path (Split-Path $xl) "toolchains/packages/common"
+& $xl run test/eco/mail.xl --extlibs $common
+& $xl build test/eco/mail.xl --cc clang --target linux_x64 -O0 -o build/eco/example/mail
+```
+
+当前 [锁文件](../dev/extlibs/portable.lock.json) 固定 91 个公开包和 5 个内部依赖的版本、ABI、依赖关系、内容摘要和随包声明。下表按可执行测试分组，`stb_image` 和 `xhttp` 都参与多个测试。安装源依赖本地交付的完整扩展目录或匹配的离线源码包，单独克隆 Git 仓库不包含这些字节。
 
 | 用例 | 直接导入的包 | 主要断言 |
 | --- | --- | --- |
@@ -192,6 +200,12 @@ python tools/check_appdb_recovery.py build/eco/example/appdb_recovery.exe
 | [archive](../test/eco/archive.xl) | `tar`、`gzip`、`bz2`、`lzma`、`snappy`、`brotli`、`miniz` | TAR 条目和六种压缩格式的中文文本往返 |
 | [media](../test/eco/media.xl) | `stb_image`、`stb_image_resize2`、`stb_image_write`、`stb_truetype`、`color`、`qr` | 缩放像素、BMP 编解码、颜色规范化、二维码版本和拒绝空字体 |
 | [http](../test/eco/http.xl) | `xhttp` | Cookie 字段、gzip 解码、同名表单字段往返、异步可读通知、背压与流结束 |
+| [identity](../test/eco/identity.xl) | `xacme`、`xjwt`、`xoauth2` | DNS 服务商枚举、用本地测试密钥签发与验证声明、构造登录地址 |
+| [mail](../test/eco/mail.xl) | `xmail`、`ximap`、`xpop3`、`xsmtp` | 逐段组装邮件、遍历能力、解析邮箱统计与多行响应 |
+| [dispatch](../test/eco/dispatch.xl) | `xcron`、`xrpc` | UTC 日程下一次触发时间、区分批次中的请求和通知 |
+| [servers](../test/eco/servers.xl) | `xhttp-server`、`xws-server` | 路由参数捕获、保留转义字符、校验 WebSocket 压缩配置 |
+| [transport](../test/eco/transport.xl) | `xssh`、`xrudp`、`xtp` | 计算报文尺寸、合并确认区间、往返含零字节的参数 |
+| [agents](../test/eco/agents.xl) | `xllm`、`xllm-session`、`xwork` | 组装会话历史、检查工具批次声明的只读路径 |
 | [utility](../test/eco/utility.xl) | `semver`、`units`、`money`、`statistics`、`diff`、`dotenv`、`xregex`、`slugify`、`shellwords`、`geohash`、`fuzzy` | 版本顺序、计量与金额、统计、正则有效性、Unicode 文本和地理编码边界 |
 | [storage](../test/eco/storage.xl) | `appstorage` | 数据、配置和缓存的隔离，中文路径、空文件与限量读取 |
 | [download](../test/eco/download.xl) | `xhttp-download`、`xhttp-client`、`appstorage` | 回环下载、分块、超时、截断、超限、取消、摘要不匹配与旧文件保护 |
@@ -203,7 +217,7 @@ python tools/check_appdb_recovery.py build/eco/example/appdb_recovery.exe
 | [feed](../test/eco/feed.xl) | `rss`、`sitemap`、`html5`、`css`、`plist`、`ical`、`vcard`、`md4c` | 订阅识别、站点地图、文本转义、属性列表、日历和联系人、Markdown 渲染 |
 内部依赖为 `_bzip2`、`_expat`、`_libzip`、`_tomlc17` 和 `_zlib`。组装工具在已知版本的 Expat 配置副本中为 Android 启用上游的系统调用实现，以兼容 API 24。Linux 保留 libc 路径，原始宿主包保持不变。未知配置会中止组装。已适配的离线包可直接再次导出。
 
-从宿主源码组装时，网络组的六个包、`xmqtt`、`xredis` 以及存储、下载、流式传输和数据库四个包取自 `lib/bindings`。另外十个协议包的旧 C 函数签名使用 `long long`，在 LP64 平台上可能与生成的 `int64_t` 声明冲突。[适配规则](../tools/eco_abi.py)只修改已审查版本的副本，并校验修改前后的摘要。
+从宿主源码组装时，25 个 XRT 扩展包以及存储、下载、流式传输和数据库四个包取自 `lib/bindings`。另外十个协议包的旧 C 函数签名使用 `long long`，在 LP64 平台上可能与生成的 `int64_t` 声明冲突。[适配规则](../tools/eco_abi.py)只修改已审查版本的副本，并校验修改前后的摘要。
 
 扩展使用 XRT 时，在清单的 `artifact.xrtModules` 中声明需要的模块。Clang 编译生成的 `module.c` 和扩展的 C 文件时会采用与 TCC 相同的模块选择，混编项目需要完整运行库时也沿用同一规则。异步运行库按 SDK 根路径定位错误处理头文件。升级时同时更新编译器、私有头文件与公共包目录。
 

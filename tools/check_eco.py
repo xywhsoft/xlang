@@ -19,6 +19,8 @@ from runtime_layout import runtime_directory
 
 CASES = (("storage", "APP_STORAGE_OK"), ("download", "DOWNLOAD_OK"), ("transfer", "TRANSFER_OK"),
          ("appdb", "APPDB_OK"),
+         ("identity", "IDENTITY_OK"), ("mail", "MAIL_OK"), ("dispatch", "DISPATCH_OK"),
+         ("servers", "SERVERS_OK"), ("transport", "TRANSPORT_OK"), ("agents", "AGENTS_OK"),
          ("network", "NETWORK_OK"), ("wire", "WIRE_OK"), ("services", "SERVICES_OK"), ("feed", "FEED_OK"),
          ("app", "APP_SERVICES_OK"), ("host", "APP_HOST_OK"), ("stdlib", "STDLIB_OK"),
          ("portable", "PORTABLE_PACKAGES_OK"), ("markup", "MARKUP_OK"), ("media", "MEDIA_OK"),

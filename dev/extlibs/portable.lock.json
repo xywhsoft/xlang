@@ -536,6 +536,24 @@
       "sha256": "7fd52115ce1daa4d0a3fe1fc070abdcab48937a4e160bb345a53c138c31fb378",
       "version": "1.0.0"
     },
+    "xacme": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [
+        "upstream/LICENSE"
+      ],
+      "sha256": "623ad4173b971905431a6b3b110c62c3fa83b47d4050750d75eabcc602a5332b",
+      "version": "1.0.0"
+    },
+    "xcron": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [
+        "vendor/LICENSE"
+      ],
+      "sha256": "06b8f48f0b89d37f4b2b288c98e8ca47cea8ecdf03c6b5f036e2a3c465aed7e5",
+      "version": "1.0.0"
+    },
     "xhttp": {
       "abi": "1",
       "dependencies": [],
@@ -608,6 +626,21 @@
       "sha256": "ce53d4b0f309d460288e518edd12620f34affb046bf31046b9b56e8ef2bc748d",
       "version": "1.0.0"
     },
+    "xhttp-server": {
+      "abi": "1",
+      "dependencies": [
+        {
+          "abiVersion": "1",
+          "name": "xhttp",
+          "version": "1.0.0"
+        }
+      ],
+      "notices": [
+        "vendor/LICENSE"
+      ],
+      "sha256": "da511f537b4890757909d2b2050be1cea2e6eea34f8823164b1b7a3aae4aad94",
+      "version": "1.0.0"
+    },
     "xhttp-transfer": {
       "abi": "1",
       "dependencies": [
@@ -634,6 +667,63 @@
       ],
       "notices": [],
       "sha256": "a0d84f9fae8f4257bdf16bfb92d444ef02f41724c18979887144690581c34ce2",
+      "version": "1.0.0"
+    },
+    "ximap": {
+      "abi": "1",
+      "dependencies": [
+        {
+          "abiVersion": "1",
+          "name": "xmail",
+          "version": "1.0.0"
+        }
+      ],
+      "notices": [
+        "vendor/LICENSE"
+      ],
+      "sha256": "bfa44447295a3a10f91985dea96e48eed13ba339af015efa9827416248c5cda6",
+      "version": "1.0.0"
+    },
+    "xjwt": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [
+        "vendor/LICENSE"
+      ],
+      "sha256": "14a4a5d9b7b204d9afa93b6f35a93e497283f30dca9e2d1acffaf8da57537f04",
+      "version": "1.0.0"
+    },
+    "xllm": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [
+        "vendor/LICENSE"
+      ],
+      "sha256": "34803fa599d9840378a3a30a1e7c4d0cc5fe8b7f6f3e18a5faa4b2bf03dce0f5",
+      "version": "3.2.0"
+    },
+    "xllm-session": {
+      "abi": "2",
+      "dependencies": [
+        {
+          "abiVersion": "1",
+          "name": "xllm",
+          "version": "3.2.0"
+        }
+      ],
+      "notices": [
+        "vendor/LICENSE"
+      ],
+      "sha256": "7781671fce696f54e18336ff9fba5843e204dbeaf109750fbffec65d984667bc",
+      "version": "3.0.0-dev"
+    },
+    "xmail": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [
+        "vendor/LICENSE"
+      ],
+      "sha256": "eded50d2fe65be66158d8e78851b8580ef9019559018d1599481c2c0c600be07",
       "version": "1.0.0"
     },
     "xml.dom": {
@@ -684,6 +774,30 @@
       "sha256": "26fe377d50b2d99a2e3eec392eb84e9db2b723b3220e2a442412a8182b1a871d",
       "version": "1.0.0"
     },
+    "xoauth2": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [
+        "vendor/LICENSE"
+      ],
+      "sha256": "a4625ab1dca148e32864c65adf30b327a8efd8f4c3860b7daf138ceadcdf3fc9",
+      "version": "2.0.0"
+    },
+    "xpop3": {
+      "abi": "1",
+      "dependencies": [
+        {
+          "abiVersion": "1",
+          "name": "xmail",
+          "version": "1.0.0"
+        }
+      ],
+      "notices": [
+        "vendor/LICENSE"
+      ],
+      "sha256": "2c3f2e921668254e7459be0d3f37e32cbd5ea14305bd3ea36e01ecc9fca901fe",
+      "version": "1.0.0"
+    },
     "xredis": {
       "abi": "1",
       "dependencies": [],
@@ -701,6 +815,104 @@
       ],
       "sha256": "80779086e327db3d4b186d81c2cebc25640b3b2fb483b416793bb42dfbcba3c5",
       "version": "1.0.0"
+    },
+    "xrpc": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [
+        "vendor/LICENSE"
+      ],
+      "sha256": "c2b1897a7cf7b06303b261a7620ab64793656be1a44e3dbb618bba08c5f6a59d",
+      "version": "1.0.0"
+    },
+    "xrudp": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [
+        "vendor/LICENSE"
+      ],
+      "sha256": "30f64c95eb00efb4ec02b7306fbb7bcac6be8c4a2e3a83e75a1555dd02488a6f",
+      "version": "1.0.0"
+    },
+    "xsmtp": {
+      "abi": "1",
+      "dependencies": [
+        {
+          "abiVersion": "1",
+          "name": "xmail",
+          "version": "1.0.0"
+        }
+      ],
+      "notices": [
+        "vendor/LICENSE"
+      ],
+      "sha256": "49b59876773d589c2ce23545cf447872c8a0bb5de9b2b0c11ded8cbef1f503bf",
+      "version": "1.0.0"
+    },
+    "xssh": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [
+        "vendor/LICENSE"
+      ],
+      "sha256": "dd63acdf9c54bbf3fe9231bb6eac026dce2c05c9869b7465b20eefb0cdbdfd6e",
+      "version": "1.0.0"
+    },
+    "xtp": {
+      "abi": "1",
+      "dependencies": [
+        {
+          "abiVersion": "1",
+          "name": "xws",
+          "version": "1.0.0"
+        },
+        {
+          "abiVersion": "1",
+          "name": "xrudp",
+          "version": "1.0.0"
+        }
+      ],
+      "notices": [
+        "vendor/LICENSE"
+      ],
+      "sha256": "42da8a0650b49365f4921f1b23a7da7f8c13250e9aa80a378f6c51ec547e0265",
+      "version": "3.0.0"
+    },
+    "xwork": {
+      "abi": "10",
+      "dependencies": [
+        {
+          "abiVersion": "1",
+          "name": "xhttp",
+          "version": "1.0.0"
+        },
+        {
+          "abiVersion": "1",
+          "name": "xhttp-policy",
+          "version": "1.0.0"
+        },
+        {
+          "abiVersion": "1",
+          "name": "xhttp-client",
+          "version": "1.0.0"
+        },
+        {
+          "abiVersion": "1",
+          "name": "xllm",
+          "version": "3.2.0"
+        },
+        {
+          "abiVersion": "2",
+          "name": "xllm-session",
+          "version": "3.0.0-dev"
+        }
+      ],
+      "notices": [
+        "test/notice_lifetime.xl",
+        "vendor/LICENSE"
+      ],
+      "sha256": "6310108b1fe7c5e8f2a8974b836377bd32275c6149cc222c3aaea8012e535a69",
+      "version": "3.11.0"
     },
     "xws": {
       "abi": "1",
@@ -744,6 +956,26 @@
         "vendor/LICENSE"
       ],
       "sha256": "77e6a36bb587db6824e7339d4dc019023b8e866e2370ebe117f1f0856350e867",
+      "version": "1.0.0"
+    },
+    "xws-server": {
+      "abi": "1",
+      "dependencies": [
+        {
+          "abiVersion": "1",
+          "name": "xws",
+          "version": "1.0.0"
+        },
+        {
+          "abiVersion": "1",
+          "name": "xhttp-server",
+          "version": "1.0.0"
+        }
+      ],
+      "notices": [
+        "vendor/LICENSE"
+      ],
+      "sha256": "ca800cd385faab0b6ec467d6bc2f788f08181daea0280ddfa5cdc1263524e27f",
       "version": "1.0.0"
     },
     "xxhash": {
@@ -835,20 +1067,37 @@
     "toml",
     "units",
     "vcard",
+    "xacme",
+    "xcron",
     "xhttp",
     "xhttp-client",
     "xhttp-download",
     "xhttp-policy",
+    "xhttp-server",
     "xhttp-transfer",
+    "ximap",
+    "xjwt",
+    "xllm",
+    "xllm-session",
+    "xmail",
     "xml.dom",
     "xml.etree",
     "xml.sax",
     "xmqtt",
+    "xoauth2",
+    "xpop3",
     "xredis",
     "xregex",
+    "xrpc",
+    "xrudp",
+    "xsmtp",
+    "xssh",
+    "xtp",
+    "xwork",
     "xws",
     "xws-client",
     "xws-group",
+    "xws-server",
     "xxhash",
     "zip",
     "zstd"

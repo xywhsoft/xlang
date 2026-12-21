@@ -1,0 +1,49 @@
+import "xssh" as ssh
+import "xrudp" as rudp
+import "xtp" as t
+
+func checkPacket()
+    auto code, padding, length = ssh.Packet.measure(3)
+    assert code == ssh.XSSH_OK and padding == 8 and length == 12
+end
+
+func checkHistory()
+    auto history = rudp.AckSet.open()
+    try
+        assert history.record(uint64(5), uint64(100)) == rudp.XRUDP_OK
+        assert history.record(uint64(7), uint64(101)) == rudp.XRUDP_OK
+        assert history.count() == 2
+        assert history.record(uint64(6), uint64(102)) == rudp.XRUDP_OK
+        auto span = history.get(c_size(0))
+        assert history.count() == 1 and span.First == 5 and span.Last == 7
+        assert history.largestAtUs() == 101
+    finally
+        history.close()
+    end
+end
+
+func checkParams()
+    auto config = t.Codec.configInit()
+    t.Header packet
+    packet.MessageID = uint64(12)
+    packet.Type = t.XTP_PUSH
+    packet.CommandKind = t.XTP_COMMAND_ID
+    packet.CommandID = 5
+    array<bytes> values = [b"item", b"A\x00B"]
+    auto status, size = t.Codec.encodeSizeArray(config, packet, b"", b"", values)
+    assert status == t.XTP_OK
+    auto output = Buffer(int(size))
+    assert output.resize(int(size))
+    auto result, written = t.Codec.encodeArray(output, config, packet, b"", b"", values)
+    assert result == t.XTP_OK and written == size
+    auto code, found, part = t.Codec.paramAt(config, output, c_size(1))
+    assert code == t.XTP_OK and found == t.XTP_PARAM_FOUND and part.Size == 3
+end
+
+func main(...) as int
+    checkPacket()
+    checkHistory()
+    checkParams()
+    println("TRANSPORT_OK")
+    return 0
+end

@@ -1,0 +1,44 @@
+import "xwork" as work
+import "xllm" as model
+import "xllm-session" as sessions
+
+func main(...) as int
+    auto error = model.ModelError.open()
+    auto session = sessions.Session.open(error)
+    if session == null then throw RuntimeError error.message end
+    assert session.addText(session.beginTurn(), model.XLLM_ROLE_USER, "今天")
+    auto request = model.Request.open()
+    assert request.addTextMessage(model.XLLM_ROLE_SYSTEM, "请翻译")
+    assert session.buildRequestView(request, error)
+    assert request.messageCount == 2 and (request.messageContentAt(c_size(1)) ?? "") == "今天"
+    request.close()
+    error.close()
+
+    // Inspect the declared resource without dispatching the tool.
+    auto issue = work.WorkError.open()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    assert agent.registerBuiltinReadOnlyTools(issue)
+    auto calls = model.Message.open(model.XLLM_ROLE_ASSISTANT)
+    assert calls.addToolCall("one", "read", "{\"path\":\"books.txt\"}")
+    auto plan = agent.planToolBatch(calls, issue)
+    if plan == null then throw RuntimeError issue.message end
+    calls.close()
+    auto row = work.ToolBatchItemInfo.open()
+    assert plan.itemAt(c_size(0), row)
+    assert row.resourceCount == 1
+    assert row.resourceKindAt(c_size(0)) == work.XWORK_RESOURCE_PATH
+    assert row.resourceAccessAt(c_size(0)) == work.XWORK_RESOURCE_ACCESS_READ
+    assert (row.resourceNameAt(c_size(0)) ?? "") == "books.txt"
+    row.close()
+    plan.close()
+    agent.close()
+    session.close()
+    issue.close()
+    println("AGENTS_OK")
+    return 0
+end

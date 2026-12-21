@@ -35,7 +35,17 @@ GROUPS = {
 # Read these from the repository when assembling from a host SDK. Its
 # native packages can have older interfaces or be absent altogether.
 NETWORK = ("xhttp", "xhttp-policy", "xhttp-client", "xws", "xws-client", "xws-group")
-BINDINGS = (*NETWORK, "xmqtt", "xredis", "appstorage", "xhttp-download", "xhttp-transfer", "appdb")
+XRT_GROUPS = {
+    "identity": ["xacme", "xjwt", "xoauth2"],
+    "mail": ["xmail", "ximap", "xpop3", "xsmtp"],
+    "dispatch": ["xcron", "xrpc"],
+    "servers": ["xhttp-server", "xws-server"],
+    "transport": ["xssh", "xrudp", "xtp"],
+    "agents": ["xllm", "xllm-session", "xwork"],
+}
+XRT_BINDINGS = (*NETWORK, "xmqtt", "xredis", *(n for group in XRT_GROUPS.values() for n in group))
+BINDINGS = (*XRT_BINDINGS, "appstorage", "xhttp-download", "xhttp-transfer", "appdb")
+GROUPS.update(XRT_GROUPS)
 GROUPS.update(
     network=list(NETWORK),
     storage=["appstorage"],

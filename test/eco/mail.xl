@@ -1,0 +1,40 @@
+import "xmail" as mail
+import "ximap" as imap
+import "xpop3" as pop
+import "xsmtp" as smtp
+
+func main(...) as int
+    auto message = Buffer(64)
+    auto builder = mail.Builder.init(func(mail.WriteChunk part) as bool
+        return message.append(part.copy())
+    end)
+    try
+        builder.header("Subject", "Hello")
+        builder.headersEnd()
+        builder.body(b"Hello!\r\n")
+        builder.finish()
+        assert message.toBytes() == b"Subject: Hello\r\n\r\nHello!\r\n"
+    finally
+        builder.close()
+    end
+
+    string names = "IMAP4rev1 IDLE MOVE"
+    auto cursor = imap.Imap.atomCursorInit(names)
+    int count = 0
+    while not cursor.Done
+        auto status, next, span = imap.Imap.atomNext(cursor, names)
+        cursor = next
+        if status == mail.XMAIL_NEXT_ITEM then
+            auto name = string.slice(names, int(span.Offset), int(span.Size))
+            assert imap.Imap.capability(name) != 0
+            count += 1
+        end
+    end
+    assert count == 3
+    auto mailbox = pop.Pop3.statParse("+OK 12 4096")
+    assert mailbox.Messages == 12 and mailbox.Bytes == 4096
+    auto reply = smtp.Smtp.replyLineParse("250-ready")
+    assert reply.Continued and reply.Code == 250 and reply.Text.Size == 5
+    println("MAIL_OK")
+    return 0
+end

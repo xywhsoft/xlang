@@ -9,6 +9,12 @@ ROOT = Path(__file__).resolve().parents[1]
 def headers(include):
     private = include / "__xl_compiler"
     runtime = include / "__xl_runtime"
+    # xl6_xacme.c includes the resident provider directly. Keep its relative
+    # includes private and independent of the selected package search path.
+    for name in ("lib/xrt/xrt.h", "lib/bindings/xacme/native/xacme_impl.c",
+                 "lib/bindings/xacme/upstream/host-features.h", "lib/bindings/xacme/upstream/host-wait.h",
+                 "lib/bindings/xacme/upstream/xacme.h"):
+        yield ROOT / name, private / name
     for folder in ("runtime", "api", "common", "backend", "compile", "preprocess"):
         for src in sorted((ROOT / "src" / folder).rglob("*")):
             if src.suffix not in (".h", ".inc"):
