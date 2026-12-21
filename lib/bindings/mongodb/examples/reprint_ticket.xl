@@ -1,0 +1,66 @@
+import mongodb
+
+// Each record has a three-byte bin, a two-digit quantity and a newline.
+// Replace the misprinted quantity in the second record, then reread it.
+func exercise(mongodb.GridStore store)
+    auto batch = store.newFile("tickets.txt", 5)
+    batch.setContentType("text/plain")
+    batch.setMetadata(mongodb.Document("{\"shift\":\"early\"}"))
+    assert batch.write(b"A1712\nB2104\nC1909\n").count == 18
+    if not batch.save().ok() then throw RuntimeError "Cannot save the ticket batch" end
+    batch.close()
+
+    auto job = store.byName("tickets.txt")
+    if job == null then throw RuntimeError "No tickets to reprint" end
+    int row = 1
+    int width = 6
+    int64 start = int64(row * width)
+    assert job.seek(start).ok()
+    assert job.read(width) == b"B2104\n"
+    assert job.seek(start + 3).ok()
+    assert job.write(b"24").count == 2
+    assert job.save().ok()
+    job.close()
+
+    auto saved = store.findOne("{\"metadata.shift\":\"early\"}")
+    if saved == null then throw RuntimeError "Edited batch is missing" end
+    assert saved.seek(start).ok()
+    assert saved.read(width) == b"B2124\n"
+    assert saved.length() == 18
+    saved.close()
+    println("Reprint B21 x 24")
+end
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    if uri == "" or name == "" then throw ValueError "Provide an isolated MongoDB test database" end
+    auto client = mongodb.connect(uri)
+    try
+        auto id = mongodb.Document()
+        id.appendObjectId("id")
+        string prefix = "reprint_ticket_" + id.requireField("id").asObjectId()
+        auto db = client.database(name)
+        auto files = db.createCollection(prefix + ".files")
+        try
+            auto chunks = db.createCollection(prefix + ".chunks")
+            try
+                auto store = mongodb.GridStore(client, name, prefix)
+                try
+                    exercise(store)
+                finally
+                    store.close()
+                end
+            finally
+                assert chunks.drop().ok()
+                chunks.close()
+            end
+        finally
+            assert files.drop().ok()
+            files.close()
+            db.close()
+        end
+    finally
+        client.close()
+    end
+end

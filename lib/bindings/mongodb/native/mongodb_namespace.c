@@ -118,6 +118,15 @@ API void *xl_mongo_collection(void *handle, const char *name, bool create, const
     return finish_scope(c, scope);
 }
 
+// Both collections belong to the GridFS handle. Hand xlang its own copy.
+void *mongo_copy_grid_collection(MongoConnection *owner, mongoc_collection_t *borrowed)
+{
+    MongoConnection *scope = new_scope(owner);
+    if (!scope) return NULL;
+    scope->collection = mongoc_collection_copy(borrowed);
+    return finish_scope(owner, scope);
+}
+
 API void *xl_mongo_scope_copy(void *handle)
 {
     MongoConnection *c = handle;

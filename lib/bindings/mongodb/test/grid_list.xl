@@ -1,0 +1,71 @@
+import mongodb
+
+func exercise(mongodb.GridStore store)
+    for name in ["C", "A", "B"]
+        auto file = store.newFile(name)
+        assert file.write(string.bytes(name)).count == 1
+        assert file.save().ok()
+        file.close()
+    end
+    auto pick = store.findOne("{}", "{\"sort\":{\"filename\":-1}}")
+    if pick == null then throw RuntimeError "Missing latest file" end
+    assert pick.read() == b"C"
+    pick.close()
+    assert store.removeByName("C").ok()
+    assert store.byName("C") == null
+    auto list = store.find("{}", "{\"sort\":{\"filename\":1}}")
+    assert not store.drop().ok()
+    auto files = store.files()
+    auto chunks = store.chunks()
+    store.close()
+    auto first = list.next()
+    auto second = list.next()
+    assert list.next() == null and list.next() == null
+    list.close()
+    if first == null then throw RuntimeError "Missing first file" end
+    if second == null then throw RuntimeError "Missing second file" end
+    assert second.read() == b"B"
+    second.close()
+    assert first.read() == b"A"
+    first.close()
+    assert files.countDocuments().count == 2
+    assert chunks.countDocuments().count == 2
+    files.close()
+    chunks.close()
+    println("GridFS list and collection ownership ok")
+end
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    if uri == "" or name == "" then throw ValueError "Provide an isolated MongoDB test database" end
+    auto client = mongodb.connect(uri)
+    try
+        auto id = mongodb.Document()
+        id.appendObjectId("id")
+        string prefix = "grid_list_" + id.requireField("id").asObjectId()
+        auto db = client.database(name)
+        auto files = db.createCollection(prefix + ".files")
+        try
+            auto chunks = db.createCollection(prefix + ".chunks")
+            try
+                auto store = mongodb.GridStore(client, name, prefix)
+                try
+                    client.close()
+                    exercise(store)
+                finally
+                    store.close()
+                end
+            finally
+                assert chunks.drop().ok()
+                chunks.close()
+            end
+        finally
+            assert files.drop().ok()
+            files.close()
+            db.close()
+        end
+    finally
+        client.close()
+    end
+end

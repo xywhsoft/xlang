@@ -471,3 +471,5 @@ API void xl_grid_close(void *handle)
     xl_grid_bucket_close(file->bucket);
     free(file);
 }
+
+#include "mongodb_grid_store.inc"

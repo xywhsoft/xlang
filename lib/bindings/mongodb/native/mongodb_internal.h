@@ -44,6 +44,7 @@ typedef struct MongoConnection {
     mongoc_collection_t *collection;
 } MongoConnection;
 
+void *mongo_copy_grid_collection(MongoConnection *owner, mongoc_collection_t *borrowed);
 void mongo_monitor_detach(struct MongoMonitor *monitor);
 const mongoc_read_prefs_t *mongo_policy_prefs(void *policy);
 const mongoc_write_concern_t *mongo_policy_write(void *policy);

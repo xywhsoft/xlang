@@ -27,7 +27,7 @@ def signature(attributes, inputs, result):
     if (result == 'bytes') != ('@c_result("bytes_view")' in attributes):
         raise ValueError(f'BSON byte result annotation mismatch for {result}')
     if '@c_sync_callback(1,-1,-1,"first","mongodb_binding_abi.h")' in attributes:
-        assert params == ['bson_t*', 'XlBsonVisitor']
+        assert params in (['bson_t*', 'XlBsonVisitor'], ['void*', 'XlBsonRead'])
         params.append('void*')
     if '@c_sync_callback(2,-1,0,"first","mongodb_binding_abi.h")' in attributes:
         assert params in (['void*', 'void*', 'XlBsonRead'], ['void*', 'void*', 'XlTransactionBody'])
@@ -36,7 +36,7 @@ def signature(attributes, inputs, result):
         assert params == ['void*', 'void*', 'const char*', 'const char*', 'XlBsonRead']
         params.append('void*')
     if '@c_sync_callback(2,-1,-1,"first","mongodb_binding_abi.h")' in attributes:
-        if params == ['void*', 'void*', 'XlGridWrite']:
+        if params in (['void*', 'void*', 'XlGridWrite'], ['void*', 'unsigned int', 'XlGridWrite']):
             assert '@c_callback_span(2,0,"const uint8_t*","int")' in attributes
         else:
             assert params == ['void*', 'void*', 'XlBsonRead']
@@ -393,6 +393,16 @@ def main():
             raise ValueError(f'BSON vector import mismatch: {sorted((exported ^ actual) | (exported - names))}')
         report.update(vectorImports=sorted(actual), vectorConstants=vector_constants, vectorHeaderSha256=sha(vector_header))
         report['vectorInlineEvidence'] = vector_inline_evidence(cmd, checked - direct, catalog, report['catalogEvidence'])
+    if 'src/grid_store.xl' in sources:
+        def grid_files(key):
+            return ((key.startswith('mongoc_gridfs_') and not key.startswith('mongoc_gridfs_bucket_'))
+                    or key in {'mongoc_stream_gridfs_new', 'mongoc_client_get_gridfs'})
+
+        expected = {key for key in names if grid_files(key)}
+        linked = {key for key in driver if grid_files(key)}
+        if len(expected) != 38 or linked != expected:
+            raise ValueError(f'GridFS file import mismatch: {sorted(expected ^ linked)}')
+        report['gridStoreImports'] = sorted(linked)
     if 'xl_grid_upload_id' in checked:
         expected = {key for key in names if key.startswith('mongoc_gridfs_bucket_')}
         linked = {key for key in driver if key.startswith('mongoc_gridfs_bucket_')}

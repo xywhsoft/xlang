@@ -238,6 +238,14 @@ export class Collection
     private create()
     end
 
+    static func gridCollection(GridStore owner, bool chunks) as Collection
+        point store = owner.nativeHandle()
+        auto result = Collection()
+        result.handle = _storeCollection(store, chunks)
+        if result.handle == null then throw RuntimeError _message(_storeOwner(store)) end
+        return result
+    end
+
     static func open(Database database, string name, bool createOnServer=false, string options="{}") as Collection
         _namespaceName(name)
         _validate(options)

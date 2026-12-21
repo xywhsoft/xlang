@@ -333,6 +333,13 @@ def main():
                           'test/json_errors.xl': 'MongoDB JSON stream errors ok',
                           'test/json_files.xl': 'MongoDB JSON files ok',
                           'examples/receiving.xl': '3 receipts, 20 units'})
+        if 'test/grid_store.xl' in metadata['coverage']['tests']:
+            cases.update({'test/grid_store.xl': 'GridFS file metadata and patch ok',
+                          'test/grid_list.xl': 'GridFS list and collection ownership ok',
+                          'test/grid_copy.xl': 'GridFS import export and callback recovery ok',
+                          'test/grid_store_errors.xl': 'GridFS seek validation and failed save ok',
+                          'test/grid_drop.xl': 'GridFS collection drop and session guards ok',
+                          'examples/reprint_ticket.xl': 'Reprint B21 x 24'})
         if 'test/gridfs_transfer.xl' in metadata['coverage']['tests']:
             cases.update({'test/gridfs_transfer.xl': 'MongoDB GridFS streaming transfer ok',
                           'test/gridfs_transfer_errors.xl': 'MongoDB GridFS streaming errors ok',

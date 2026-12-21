@@ -1,0 +1,341 @@
+extern "xl_store_open" @no_raise func _storeOpen(point client, string database, string prefix) as point
+extern "xl_store_close" @no_raise func _storeClose(point store)
+extern "xl_store_owner" @no_raise func _storeOwner(point store) as point
+extern "xl_store_collection" @no_raise func _storeCollection(point store, bool chunks) as point
+extern "xl_store_erase" @no_raise func _storeErase(point store, bool drop, string name)
+extern "xl_store_new_file" @no_raise func _storeNewFile(point store, string name, c_uint chunk) as point
+extern "xl_store_one" @no_raise func _storeOne(point store, bool byName, string text, string options) as point
+extern "xl_store_matches" @no_raise func _storeMatches(point store, string filter, string options) as point
+extern "xl_matches_owner" @no_raise func _matchesOwner(point matches) as point
+extern "xl_matches_close" @no_raise func _matchesClose(point matches)
+extern "xl_matches_next" @no_raise func _matchesNext(point matches) as point
+extern "xl_entry_owner" @no_raise func _entryOwner(point file) as point
+extern "xl_entry_close" @no_raise func _entryClose(point file)
+extern "xl_entry_info" @no_raise func _entryInfo(point file, point target) as bool
+extern "xl_entry_id" @no_raise func _entryId(point file, point document)
+extern "xl_entry_string" @no_raise func _entryString(point file, c_int field, string value)
+extern "xl_entry_document" @no_raise func _entryDocument(point file, bool aliases, point document)
+extern "xl_entry_length" @no_raise func _entryLength(point file) as int64
+extern "xl_entry_tell" @no_raise func _entryTell(point file) as int64
+extern "xl_entry_seek" @no_raise func _entrySeek(point file, int64 delta, c_int origin)
+extern "xl_entry_save" @no_raise func _entrySave(point file)
+extern "xl_entry_remove" @no_raise func _entryRemove(point file)
+extern "xl_entry_write" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(1) func _entryWrite(point file, bytes data) as int64
+extern "xl_entry_read" @no_raise func _entryRead(point file, c_uint size, c_uint minimum) as int64
+extern "xl_entry_buffer" @header("mongodb_binding_abi.h") @no_raise @c_result("bytes_view") func _entryBuffer(point file) as bytes
+extern "xl_entry_import" @header("mongodb_binding_abi.h") @c_sync_callback(1,-1,-1,"first","mongodb_binding_abi.h") func _entryImport(point file, _BsonRead read)
+extern "xl_entry_export" @header("mongodb_binding_abi.h") @c_sync_callback(2,-1,-1,"first","mongodb_binding_abi.h") @c_callback_span(2,0,"const uint8_t*","int") func _entryExport(point file, c_uint size, _GridWrite writer)
+
+export const int GRID_SEEK_SET = 0
+export const int GRID_SEEK_CUR = 1
+export const int GRID_SEEK_END = 2
+
+// The driver opens both collections and ensures their GridFS indexes.
+export class GridStore
+    private point handle
+    private bool transferring
+
+    create(Connection client, string database, string prefix="fs")
+        _namespaceName(database)
+        _namespaceName(prefix)
+        if string.byteLen(prefix) >= 120 then throw ValueError "GridFS prefix exceeds 119 bytes" end
+        point connection = client.nativeHandle()
+        self.handle = _storeOpen(connection, database, prefix)
+        if self.handle == null then throw RuntimeError _message(connection) end
+    end
+
+    destroy()
+        _storeClose(self.handle)
+    end
+
+    func close()
+        if self.transferring then throw RuntimeError "Cannot close the store during a GridFS import" end
+        point old = self.handle
+        self.handle = null
+        _storeClose(old)
+    end
+
+    func nativeHandle() as point
+        if self.handle == null then throw RuntimeError "GridFS store is closed" end
+        if self.transferring then throw RuntimeError "Cannot reenter the store during a GridFS import" end
+        return self.handle
+    end
+
+    func files() as Collection
+        return Collection.gridCollection(self, false)
+    end
+
+    func chunks() as Collection
+        return Collection.gridCollection(self, true)
+    end
+
+    func newFile(string filename, int chunkSize=0) as GridEntry
+        return GridEntry(self, filename, chunkSize)
+    end
+
+    func fromStream(string filename, GridInput input, int chunkSize=0) as GridEntry
+        auto file = self.newFile(filename, chunkSize)
+        point entry = file.nativeHandle()
+        _BsonRead read = func(point data, c_int capacity) as c_int
+            c_int size = _readerCopy(data, capacity, input(int(capacity)))
+            if size < 0 then throw ValueError "GridFS input exceeds requested size" end
+            return size
+        end
+        self.transferring = true
+        try
+            _entryImport(entry, read)
+            point c = _entryOwner(entry)
+            if _code(c) != 0 then throw RuntimeError _message(c) end
+            return file
+        finally
+            self.transferring = false
+        end
+    end
+
+    func byName(string filename) as GridEntry?
+        return GridEntry.lookup(self, true, filename, "{}")
+    end
+
+    func findOne(string filter="{}", string options="{}") as GridEntry?
+        return GridEntry.lookup(self, false, filter, options)
+    end
+
+    func find(string filter="{}", string options="{}") as GridMatches
+        return GridMatches(self, filter, options)
+    end
+
+    func removeByName(string filename) as Reply
+        _validate(filename)
+        point store = self.nativeHandle()
+        auto result = Reply()
+        _storeErase(store, false, filename)
+        return _reply(result, _storeOwner(store), null)
+    end
+
+    func drop() as Reply
+        point store = self.nativeHandle()
+        auto result = Reply()
+        _storeErase(store, true, "")
+        return _reply(result, _storeOwner(store), null)
+    end
+end
+
+export class GridMatches
+    private point handle
+
+    create(GridStore owner, string filter, string options)
+        _validate(filter)
+        _validate(options)
+        point store = owner.nativeHandle()
+        self.handle = _storeMatches(store, filter, options)
+        if self.handle == null then throw RuntimeError _message(_storeOwner(store)) end
+    end
+
+    destroy()
+        _matchesClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _matchesClose(old)
+    end
+
+    func nativeHandle() as point
+        if self.handle == null then throw RuntimeError "GridFS file list is closed" end
+        return self.handle
+    end
+
+    func next() as GridEntry?
+        return GridEntry.nextMatch(self)
+    end
+end
+
+// A file retains its store after the application releases a list or connection.
+// close() only releases resources. Call save() before closing an edited file.
+export class GridEntry
+    private point handle
+    private bool transferring
+
+    private create()
+    end
+
+    create(GridStore owner, string filename, int chunkSize)
+        _validate(filename)
+        if chunkSize < 0 or chunkSize > 16777216 then throw ValueError "Invalid GridFS chunk size" end
+        point store = owner.nativeHandle()
+        self.handle = _storeNewFile(store, filename, c_uint(chunkSize))
+        if self.handle == null then throw RuntimeError _message(_storeOwner(store)) end
+    end
+
+    static func lookup(GridStore owner, bool byName, string text, string options) as GridEntry?
+        _validate(text)
+        _validate(options)
+        point store = owner.nativeHandle()
+        auto file = GridEntry()
+        file.handle = _storeOne(store, byName, text, options)
+        if file.handle != null then return file end
+        point c = _storeOwner(store)
+        if _code(c) != 0 then throw RuntimeError _message(c) end
+        return null
+    end
+
+    static func nextMatch(GridMatches matches) as GridEntry?
+        point list = matches.nativeHandle()
+        auto file = GridEntry()
+        file.handle = _matchesNext(list)
+        if file.handle != null then return file end
+        point c = _matchesOwner(list)
+        if _code(c) != 0 then throw RuntimeError _message(c) end
+        return null
+    end
+
+    destroy()
+        _entryClose(self.handle)
+    end
+
+    func close()
+        if self.transferring then throw RuntimeError "Cannot close a file during a GridFS transfer" end
+        point old = self.handle
+        self.handle = null
+        _entryClose(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "GridFS file is closed" end
+        if self.transferring then throw RuntimeError "Cannot reenter a file during a GridFS transfer" end
+        return self.handle
+    end
+
+    func nativeHandle() as point
+        return self.checked()
+    end
+
+    func info() as Document
+        auto result = Document()
+        if not _entryInfo(self.checked(), result.nativeHandle()) then throw RuntimeError "Cannot copy GridFS file information" end
+        return result
+    end
+
+    func setId(Document key) as Reply
+        point file = self.checked()
+        auto result = Reply()
+        _entryId(file, key.nativeHandle())
+        return _reply(result, _entryOwner(file), null)
+    end
+
+    private func setText(c_int field, string value)
+        _validate(value)
+        point file = self.checked()
+        _entryString(file, field, value)
+        point c = _entryOwner(file)
+        if _code(c) != 0 then throw RuntimeError _message(c) end
+    end
+
+    func setFilename(string name)
+        self.setText(0, name)
+    end
+
+    func setContentType(string value)
+        self.setText(1, value)
+    end
+
+    func setMd5(string value)
+        self.setText(2, value)
+    end
+
+    func setMetadata(Document metadata)
+        point file = self.checked()
+        _entryDocument(file, false, metadata.nativeHandle())
+        point c = _entryOwner(file)
+        if _code(c) != 0 then throw RuntimeError _message(c) end
+    end
+
+    func setAliases(array<string> aliases)
+        auto names = Document()
+        int i = 0
+        for name in aliases
+            names.appendString(string(i), name)
+            i += 1
+        end
+        point file = self.checked()
+        _entryDocument(file, true, names.nativeHandle())
+        point c = _entryOwner(file)
+        if _code(c) != 0 then throw RuntimeError _message(c) end
+    end
+
+    func length() as int64
+        return _entryLength(self.checked())
+    end
+
+    func tell() as int64
+        return _entryTell(self.checked())
+    end
+
+    func seek(int64 delta, int origin=GRID_SEEK_SET) as Reply
+        if origin < 0 or origin > 2 then throw ValueError "Invalid GridFS seek origin" end
+        point file = self.checked()
+        auto result = Reply()
+        _entrySeek(file, delta, c_int(origin))
+        return _reply(result, _entryOwner(file), null)
+    end
+
+    func write(bytes data) as Reply
+        point file = self.checked()
+        auto result = Reply()
+        result.count = _entryWrite(file, data)
+        return _reply(result, _entryOwner(file), null)
+    end
+
+    func read(int maximum=65536, int minimum=-1) as bytes
+        if maximum < 1 or maximum > 2147483647 or minimum < -1 or minimum > maximum then
+            throw ValueError "Invalid GridFS read limits"
+        end
+        if minimum == -1 then minimum = maximum end
+        point file = self.checked()
+        int64 count = _entryRead(file, c_uint(maximum), c_uint(minimum))
+        if count < 0 then throw RuntimeError _message(_entryOwner(file)) end
+        // EOF can precede the first allocation of a native byte buffer.
+        if count == 0 then return b"" end
+        return _entryBuffer(file)
+    end
+
+    func save() as Reply
+        point file = self.checked()
+        auto result = Reply()
+        _entrySave(file)
+        return _reply(result, _entryOwner(file), null)
+    end
+
+    func remove() as Reply
+        point file = self.checked()
+        auto result = Reply()
+        _entryRemove(file)
+        _reply(result, _entryOwner(file), null)
+        if result.ok() then self.close() end
+        return result
+    end
+
+    func copyTo(GridOutput output, int blockSize=65536) as Reply
+        if blockSize < 1 or blockSize > 16777216 then throw ValueError "Invalid GridFS transfer size" end
+        point file = self.checked()
+        auto result = Reply()
+        int64 total = 0
+        _GridWrite write = func(_GridChunk chunk) as c_int
+            bytes data = chunk.copy
+            int n = output(data)
+            if n != data.length then return -1 end
+            total += n
+            return c_int(n)
+        end
+        self.transferring = true
+        try
+            _entryExport(file, c_uint(blockSize), write)
+            _reply(result, _entryOwner(file), null)
+            result.count = total
+            return result
+        finally
+            self.transferring = false
+        end
+    end
+end

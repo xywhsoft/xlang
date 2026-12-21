@@ -1,0 +1,94 @@
+import mongodb
+
+func exercise(mongodb.GridStore store)
+    auto key = mongodb.Document("{\"_id\":\"order\"}")
+    auto first = store.newFile("first", 3)
+    auto other = store.newFile("second", 3)
+    assert not first.setId(mongodb.Document()).ok()
+    assert first.setId(key).ok()
+    assert not first.setId(key).ok()
+    assert not other.setId(key).ok()
+    assert not first.seek(-1).ok()
+    assert not first.seek(int64(9000000000)).ok()
+    assert first.tell() == 0
+    assert first.write(b"X").count == 1
+    assert not first.copyTo(func(bytes block) as int
+        throw RuntimeError "Unexpected export"
+    end).ok()
+    assert first.save().ok()
+    first.close()
+    assert not other.setId(key).ok()
+    other.close()
+    int errors = 0
+    try
+        store.findOne("bad")
+    catch RuntimeError
+        errors += 1
+    end
+    try
+        store.findOne("{}", "{\"projection\":{\"chunkSize\":0}}")
+    catch RuntimeError
+        errors += 1
+    end
+    auto malformed = store.find("{}", "{\"sort\":{\"filename\":\"wrong\"}}")
+    try
+        malformed.next()
+    catch RuntimeError
+        errors += 1
+    end
+    malformed.close()
+    try
+        store.newFile("wrong", -1)
+    catch ValueError
+        errors += 1
+    end
+    try
+        store.byName("bad\0name")
+    catch ValueError
+        errors += 1
+    end
+    assert errors == 5
+    auto rejected = store.newFile("blocked")
+    auto result = rejected.save()
+    assert not result.ok() and result.errorMessage != ""
+    assert not rejected.save().ok()
+    rejected.close()
+    assert store.byName("blocked") == null
+    assert store.removeByName("first").ok()
+    assert store.files().countDocuments().count == 0
+    println("GridFS seek validation and failed save ok")
+end
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    if uri == "" or name == "" then throw ValueError "Provide an isolated MongoDB test database" end
+    auto client = mongodb.connect(uri)
+    try
+        auto id = mongodb.Document()
+        id.appendObjectId("id")
+        string prefix = "grid_store_errors_" + id.requireField("id").asObjectId()
+        auto db = client.database(name)
+        auto files = db.createCollection(prefix + ".files", "{\"validator\":{\"filename\":{\"$ne\":\"blocked\"}}}")
+        try
+            auto chunks = db.createCollection(prefix + ".chunks")
+            try
+                auto store = mongodb.GridStore(client, name, prefix)
+                try
+                    exercise(store)
+                finally
+                    store.close()
+                end
+            finally
+                assert chunks.drop().ok()
+                chunks.close()
+            end
+        finally
+            assert files.drop().ok()
+            files.close()
+            db.close()
+        end
+    finally
+        client.close()
+    end
+end

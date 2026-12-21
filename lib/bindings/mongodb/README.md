@@ -473,6 +473,39 @@ databases, saves a token, closes its stream and resumes after a second write.
 It also requires a fresh database named after `XLANG_MONGODB_TEST_COLLECTION`.
 It drops only the two collections created by the test.
 
+## 按位置读写 GridFS 文件
+
+[补打票据](examples/reprint_ticket.xl)在一份批次中把 B21 的数量从 04 改为 24。
+两位数字横跨两个存储块。程序重新打开文件核对记录，输出 `Reprint B21 x 24`。
+使用专用测试服务的 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB`。
+程序创建一对随机前缀的集合，需要建表、索引、读写和删除集合权限，结束时删除这对集合。
+
+`GridStore(client, database, prefix)` 使用驱动的文件式接口，默认前缀为 `fs`。
+打开时会确保文件和块集合的索引存在。指定不带会话的连接，前缀为 1 到 119 字节。
+已有流式上传和下载代码可继续使用 `Bucket`。
+
+- 用 `newFile(filename, chunkSize)` 创建文件。0 使用驱动默认块大小。打开后可用
+  `setId(document)` 提供含 `_id` 的 BSON 文档，只能在第一次写入或保存之前设置一次。
+  程序会检查同一存储中正在使用的标识、已有文件和孤立块，无法阻止其他客户端同时抢占。
+  通过 `fromStream` 创建的文件采用驱动生成的标识，导入完成后定位到开头。
+- 用 `setFilename`、`setContentType`、`setMetadata`、`setAliases` 和 `setMd5` 修改文件描述。
+  最后一项只记录调用者提供的旧格式字段。用 `info()` 取得独立 BSON 副本，保留原始标识类型。
+- `write`、`save`、`remove`、`seek` 和 `copyTo` 等操作返回 `Reply`，检查 `ok()` 后再使用结果。
+  `seek` 支持 `GRID_SEEK_SET`、`GRID_SEEK_CUR`、`GRID_SEEK_END`。偏移按字节计算。
+  定位到文件尾之后再写入会补零。用 `tell()` 查看当前位置，用 `length()` 查看逻辑长度。
+- 修改后先 `save()` 再读取或导出。`read(maximum, minimum)` 默认尽量读满，读到末尾时返回空字节串。
+  指定较小的最少字节数可以在块边界提前返回。设为 0 时可能在边界得到空串，应结合位置判断。
+  `copyTo` 从当前位置读到文件尾，输出回调必须接受完整数据块。短写会报错，已读取的位置不回退。
+  `Reply.count` 只统计完整交付的字节。传输期间不能在同一个对象上重入或关闭，回调抛出的异常会传回调用方。
+- `byName` 取首个匹配。需要按版本排序时使用 `findOne(filter, options)` 或 `find(filter, options)`。
+  缺失文件或列表结束返回 `null`，查询错误抛出异常。保留文件标识、长度、块大小和日期等必要字段。
+  `GridMatches.next()` 每次返回独立文件句柄。文件可以在列表、存储和连接关闭后继续使用。
+  `files()` 和 `chunks()` 返回可单独关闭的集合副本。
+- `close()` 只释放资源。跨块写入、移动位置和流式导入可能在主动保存前写入数据库。
+  写入、保存或驱动定位失败后应关闭并重新打开，核对实际写入的数据。文件操作没有回滚保证。
+  `remove()` 按标识删除当前文件并在成功时关闭句柄。`removeByName` 会删除该名称的所有版本，
+  `drop` 删除两张集合。批量删除前须先释放该存储打开的所有列表和文件，两个集合的操作可能分别成功或失败。
+
 ## GridFS
 
 Use `Bucket(client, database, options)` with an ordinary client. An upload

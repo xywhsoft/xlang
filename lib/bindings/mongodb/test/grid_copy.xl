@@ -1,0 +1,90 @@
+import mongodb
+
+func exercise(mongodb.GridStore store)
+    int calls = 0
+    int blocked = 0
+    auto file = store.fromStream("label", func(int limit) as bytes
+        if calls > 0 then return b"" end
+        calls += 1
+        try
+            store.close()
+        catch RuntimeError
+            blocked += 1
+        end
+        return b"code\0B17"
+    end, 3)
+    assert blocked == 1 and file.tell() == 0
+    assert file.save().ok()
+    bytes data = b""
+    auto result = file.copyTo(func(bytes block) as int
+        try
+            file.close()
+        catch RuntimeError
+            blocked += 1
+        end
+        data = data + block
+        return block.length
+    end, 2)
+    assert result.ok() and result.count == 8 and blocked > 1
+    assert data == b"code\0B17"
+    assert file.seek(0).ok()
+    assert not file.copyTo(func(bytes block) as int
+        return block.length - 1
+    end).ok()
+    int errors = 0
+    assert file.seek(0).ok()
+    try
+        file.copyTo(func(bytes block) as int
+            throw ValueError "Stop file export"
+        end)
+    catch ValueError
+        errors += 1
+    end
+    assert file.seek(0).ok() and file.read(4) == b"code"
+    file.close()
+    try
+        store.fromStream("bad", func(int limit) as bytes
+            throw ValueError "Stop file import"
+        end)
+    catch ValueError
+        errors += 1
+    end
+    assert errors == 2
+    assert store.findOne("{\"filename\":\"bad\"}") == null
+    assert store.removeByName("label").ok()
+    println("GridFS import export and callback recovery ok")
+end
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    if uri == "" or name == "" then throw ValueError "Provide an isolated MongoDB test database" end
+    auto client = mongodb.connect(uri)
+    try
+        auto id = mongodb.Document()
+        id.appendObjectId("id")
+        string prefix = "grid_copy_" + id.requireField("id").asObjectId()
+        auto db = client.database(name)
+        auto files = db.createCollection(prefix + ".files")
+        try
+            auto chunks = db.createCollection(prefix + ".chunks")
+            try
+                auto store = mongodb.GridStore(client, name, prefix)
+                try
+                    exercise(store)
+                finally
+                    store.close()
+                end
+            finally
+                assert chunks.drop().ok()
+                chunks.close()
+            end
+        finally
+            assert files.drop().ok()
+            files.close()
+            db.close()
+        end
+    finally
+        client.close()
+    end
+end

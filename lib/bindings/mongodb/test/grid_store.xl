@@ -1,0 +1,91 @@
+import mongodb
+
+func exercise(mongodb.GridStore store)
+    auto file = store.newFile("source", 3)
+    auto id = mongodb.Document()
+    id.appendBinary("_id", b"K\0A")
+    assert file.setId(id).ok()
+    id.close()
+    file.setFilename("stock.bin")
+    file.setContentType("application/octet-stream")
+    file.setMd5("legacy-value")
+    file.setAliases(["in", "out"])
+    auto metadata = mongodb.Document("{\"bay\":17}")
+    file.setMetadata(metadata)
+    metadata.close()
+    assert file.write(b"\0ABCD\xffG").count == 7
+    assert file.tell() == 7 and file.length() == 7
+    assert file.save().ok()
+    file.close()
+    assert store.files().countDocuments().count == 1
+    assert store.chunks().countDocuments().count == 3
+    assert store.byName("source") == null
+    auto found = store.byName("stock.bin")
+    if found == null then throw RuntimeError "Expected saved file" end
+    auto snapshot = found.info()
+    assert snapshot.requireField("uploadDate").asDateTime() > 0
+    assert snapshot.requireField("chunkSize").asInt32() == 3
+    assert snapshot.requireField("length").asInt64() == 7
+    assert snapshot.requireField("filename").asString() == "stock.bin"
+    assert snapshot.requireField("md5").asString() == "legacy-value"
+    assert snapshot.requireField("contentType").asString() == "application/octet-stream"
+    assert snapshot.requireField("aliases").asDocument().requireField("1").asString() == "out"
+    assert snapshot.requireField("metadata").asDocument().requireField("bay").asInt32() == 17
+    assert found.seek(0, mongodb.GRID_SEEK_END).ok()
+    assert found.read().length == 0 and found.tell() == 7
+    assert found.seek(0).ok()
+    assert found.read(6, 1) == b"\0AB"
+    assert found.read(4) == b"CD\xffG"
+    assert found.read().length == 0
+    assert found.seek(-5, mongodb.GRID_SEEK_END).ok()
+    assert found.write(b"XY").count == 2
+    assert found.save().ok()
+    found.close()
+    assert snapshot.requireField("_id").asBinary() == b"K\0A"
+    auto patched = store.findOne("{\"metadata.bay\":17}")
+    if patched == null then throw RuntimeError "Missing patched file" end
+    assert patched.read(7) == b"\0AXYD\xffG"
+    assert patched.seek(-4, mongodb.GRID_SEEK_CUR).ok()
+    assert patched.tell() == 3
+    assert patched.read(2) == b"YD"
+    assert patched.seek(0).ok()
+    assert patched.read(1) == b"\0"
+    assert patched.remove().ok()
+    assert store.files().countDocuments().count == 0
+    assert store.chunks().countDocuments().count == 0
+    println("GridFS file metadata and patch ok")
+end
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    if uri == "" or name == "" then throw ValueError "Provide an isolated MongoDB test database" end
+    auto client = mongodb.connect(uri)
+    try
+        auto id = mongodb.Document()
+        id.appendObjectId("id")
+        string prefix = "grid_store_" + id.requireField("id").asObjectId()
+        auto db = client.database(name)
+        auto files = db.createCollection(prefix + ".files")
+        try
+            auto chunks = db.createCollection(prefix + ".chunks")
+            try
+                auto store = mongodb.GridStore(client, name, prefix)
+                try
+                    exercise(store)
+                finally
+                    store.close()
+                end
+            finally
+                assert chunks.drop().ok()
+                chunks.close()
+            end
+        finally
+            assert files.drop().ok()
+            files.close()
+            db.close()
+        end
+    finally
+        client.close()
+    end
+end

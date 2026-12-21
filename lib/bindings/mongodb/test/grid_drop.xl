@@ -1,0 +1,56 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    if uri == "" or name == "" then throw ValueError "Expected a MongoDB test service" end
+    auto client = mongodb.connect(uri)
+    auto db = client.database(name)
+    auto id = mongodb.Document()
+    id.appendObjectId("id")
+    string prefix = "drop_" + id.requireField("id").asObjectId()
+    auto files = db.createCollection(prefix + ".files")
+    try
+        auto chunks = db.createCollection(prefix + ".chunks")
+        try
+            int rejected = 0
+            try
+                mongodb.GridStore(client, name, prefix + prefix + prefix + prefix + prefix)
+            catch ValueError
+                rejected += 1
+            end
+            auto session = client.startSession()
+            try
+                mongodb.GridStore(session, name, prefix)
+            catch RuntimeError
+                rejected += 1
+            end
+            session.close()
+            assert rejected == 2
+            auto store = mongodb.GridStore(client, name, prefix)
+            auto entry = store.newFile("empty")
+            assert entry.save().ok()
+            assert entry.read().length == 0
+            assert entry.read(1).length == 0 and entry.tell() == 0
+            assert entry.copyTo(func(bytes data) as int
+                throw RuntimeError "Unexpected empty-file callback"
+            end).count == 0
+            assert not store.drop().ok()
+            assert not store.removeByName("empty").ok()
+            entry.close()
+            assert store.drop().ok()
+            store.close()
+            assert not db.hasCollection(prefix + ".files")
+            assert not db.hasCollection(prefix + ".chunks")
+        finally
+            if db.hasCollection(prefix + ".chunks") then assert chunks.drop().ok() end
+            chunks.close()
+        end
+    finally
+        if db.hasCollection(prefix + ".files") then assert files.drop().ok() end
+        files.close()
+        db.close()
+        client.close()
+    end
+    println("GridFS collection drop and session guards ok")
+end
