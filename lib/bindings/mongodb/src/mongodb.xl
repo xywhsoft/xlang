@@ -132,6 +132,11 @@ export class Pool
         return Monitor(null, self, events, capacity, maxBytes, documents)
     end
 
+    func logs(LogOptions options, int capacity=256, int maxBytes=4194304, bool documents=false) as Monitor
+        return Monitor(options, null, self, capacity, maxBytes, documents)
+    end
+
+
     func maxSize(int size)
         if size < 1 or size > 4294967295 then throw ValueError "Invalid MongoDB pool size" end
         _poolMaxSize(self.nativeHandle(), c_uint(size))
@@ -208,6 +213,15 @@ export class Connection
     func monitor(c_int events=APM_COMMANDS, int capacity=256, int maxBytes=4194304, bool documents=false) as Monitor
         return Monitor(self, null, events, capacity, maxBytes, documents)
     end
+
+    func logs(LogOptions options, int capacity=256, int maxBytes=4194304, bool documents=false) as Monitor
+        return Monitor(options, self, null, capacity, maxBytes, documents)
+    end
+
+    func disableLogs() as bool
+        return _disableLogs(self.nativeHandle())
+    end
+
 
     func policy() as ClientPolicy
         return ClientPolicy(self)

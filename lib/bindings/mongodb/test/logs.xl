@@ -1,0 +1,67 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    if uri == "" or name == "" then throw ValueError "Set the MongoDB URI and test database" end
+    auto db = mongodb.connect(uri)
+    auto opts = mongodb.LogOptions()
+    assert opts.setAllLevels(mongodb.LOG_LEVEL_EMERGENCY)
+    assert opts.setMaxLevel(mongodb.LOG_COMPONENT_COMMAND, mongodb.LOG_LEVEL_DEBUG)
+    auto events = db.monitor()
+    auto logs = db.logs(opts)
+    assert opts.setAllLevels(mongodb.LOG_LEVEL_EMERGENCY)
+    assert db.command(name, "{\"ping\":1}").ok()
+    assert logs.pending() == 2 and events.pending() == 2
+    auto silent = db.logs(opts)
+    assert not logs.attached() and events.attached()
+    assert db.command(name, "{\"ping\":1}").ok() and silent.pending() == 0
+    assert logs.queuedBytes() > 0 and logs.dropped() == 0
+    while logs.pending() > 0
+        auto event = logs.next()
+        if event == null then throw RuntimeError "Missing command message" end
+        assert not event.has("fields")
+        assert event.requireField("component").asInt32() == mongodb.LOG_COMPONENT_COMMAND
+        assert event.requireField("level").asInt32() == mongodb.LOG_LEVEL_DEBUG
+        assert event.requireField("message").asString() != ""
+    end
+    assert logs.queuedBytes() == 0
+    logs.close()
+    assert opts.setMaxLevel(mongodb.LOG_COMPONENT_COMMAND, mongodb.LOG_LEVEL_DEBUG)
+    auto tiny = db.logs(opts, maxBytes=1)
+    assert db.command(name, "{\"ping\":1}").ok()
+    assert tiny.pending() == 0 and tiny.dropped() == 2
+    assert not silent.attached()
+    silent.close()
+    tiny.close()
+    assert db.command(name, "{\"ping\":1}").ok()
+    auto detail = db.logs(opts, capacity=1, documents=true)
+    opts.close()
+    assert db.command(name, "{\"ping\":1}").ok()
+    assert detail.pending() == 1 and detail.dropped() == 1
+    assert db.disableLogs() and not detail.attached() and events.attached()
+    assert db.command(name, "{\"ping\":1}").ok()
+    assert events.attached() and events.pending() == 12
+    db.close()
+    assert not events.attached() and events.dropped() == 0
+    // Closing a session-aware client can generate its own endSessions events.
+    int index = 0
+    while events.pending() > 0
+        auto record = events.next()
+        if record == null then throw RuntimeError "Missing monitored operation" end
+        string command = record.requireField("commandName").asString()
+        if index < 12 then
+            assert command == "ping"
+        else
+            assert command == "endSessions"
+        end
+        index += 1
+    end
+    assert index >= 12
+    events.close()
+    auto started = detail.next()
+    detail.close()
+    if started == null then throw RuntimeError "Missing log details" end
+    assert started.requireField("fields").asDocument().requireField("commandName").asString() == "ping"
+    print("MongoDB log snapshots and independent queues ok")
+end

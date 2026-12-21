@@ -105,6 +105,15 @@ def main():
             raise ValueError('Incomplete BSON vector subtype, header or error constants')
         for key, value in vector_constants.items():
             assertions.append(f'_Static_assert({key} == {value}, "{key}");')
+    if 'src/structured_log.xl' in metadata['artifact']['xlSources']:
+        header = sdk / 'mongoc-2.5.10/mongoc/mongoc-structured-log.h'
+        log_constants = dict(re.findall(r'^export const c_int (LOG_(?:COMPONENT|LEVEL)_\w+) = (\d+)$', source, re.M))
+        expected_constants = dict(re.findall(r'MONGOC_STRUCTURED_(LOG_(?:COMPONENT|LEVEL)_\w+)\s*=\s*(\d+)',
+                                             header.read_text(encoding='utf-8')))
+        if len(log_constants) != 13 or log_constants != expected_constants:
+            raise ValueError('Structured log levels or component IDs differ from the driver')
+        for key, value in log_constants.items():
+            assertions.append(f'_Static_assert(MONGOC_STRUCTURED_{key} == {value}, "{key}");')
     # Compile a second time without the SDK. Its transitive declarations
     # must not hide a missing prototype in the header shipped to xlang.
     standalone = ['#include "mongodb_binding_abi.h"']
@@ -331,6 +340,15 @@ def main():
             raise ValueError(f'Unresolved cursor imports: {sorted(imports - exported)}')
         report.update(cursorImports=sorted(imports), cursorExports=sorted(exported),
                       cursorLegacyAliases=aliases, cursorHeaderSha256=sha(header))
+    if 'src/structured_log.xl' in sources:
+        expected = {key for key in names if key.startswith('mongoc_structured_log_')}
+        actual = {key for key in driver if key.startswith('mongoc_structured_log_')}
+        installers = {'mongoc_client_set_structured_log_opts', 'mongoc_client_pool_set_structured_log_opts'}
+        if len(expected) != 18 or expected != actual or not installers <= (names & driver):
+            raise ValueError(f'Structured log imports differ: {sorted(expected ^ actual)}, '
+                             f'missing installers: {sorted(installers - (names & driver))}')
+        report.update(structuredLogImports=sorted(actual | installers), structuredLogConstants=log_constants,
+                      structuredLogHeaderSha256=sha(sdk / 'mongoc-2.5.10/mongoc/mongoc-structured-log.h'))
     if 'src/monitor.xl' in sources:
         expected = {key for key in names if key.startswith('mongoc_apm_')}
         imports = {key for key in driver if key.startswith('mongoc_apm_')}

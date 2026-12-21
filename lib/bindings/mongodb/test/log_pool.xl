@@ -1,0 +1,39 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    if uri == "" then throw ValueError "Set the MongoDB URI" end
+    auto pool = mongodb.Pool(uri)
+    auto opts = mongodb.LogOptions()
+    assert opts.setAllLevels(mongodb.LOG_LEVEL_EMERGENCY)
+    assert opts.setMaxLevel(mongodb.LOG_COMPONENT_COMMAND, mongodb.LOG_LEVEL_DEBUG)
+    auto logs = pool.logs(opts)
+    auto events = pool.monitor()
+    int rejected = 0
+    try
+        pool.logs(opts)
+    catch RuntimeError error
+        rejected += 1
+    end
+    auto client = pool.tryAcquire()
+    if client == null then throw RuntimeError "No MongoDB client" end
+    try
+        client.logs(opts)
+    catch RuntimeError error
+        rejected += 1
+    end
+    assert rejected == 2 and not client.disableLogs()
+    opts.close()
+    pool.close()
+    assert logs.attached() and events.attached()
+    assert client.command("admin", "{\"ping\":1}").ok()
+    events.close()
+    assert logs.pending() == 2
+    client.close()
+    assert not logs.attached() and logs.dropped() == 0
+    auto first = logs.next()
+    if first == null then throw RuntimeError "No log record" end
+    assert first.requireField("component").asInt32() == mongodb.LOG_COMPONENT_COMMAND
+    logs.close()
+    print("MongoDB pooled log ownership ok")
+end

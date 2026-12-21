@@ -1,0 +1,37 @@
+import mongodb
+
+// Check a command's log traffic without printing query data or replies.
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    if uri == "" or name == "" then throw ValueError "Set the MongoDB URI and test database" end
+    bool quiet = (env.get("XLANG_MONGODB_QUIET_REPORT") ?? "") == "1"
+    auto db = mongodb.connect(uri)
+    try
+        auto opts = mongodb.LogOptions()
+        try
+            if not opts.setAllLevels(mongodb.LOG_LEVEL_EMERGENCY) or not opts.setMaxLevel(mongodb.LOG_COMPONENT_COMMAND, mongodb.LOG_LEVEL_DEBUG) then
+                throw RuntimeError "Cannot configure command logging"
+            end
+            auto logs = db.logs(opts, capacity=64, maxBytes=65536)
+            try
+                if not db.command(name, "{\"ping\":1}").ok() then throw RuntimeError "Health check failed" end
+                int commands = 0
+                while logs.pending() > 0
+                    auto item = logs.next()
+                    if item == null then break end
+                    if item.requireField("component").asInt32() == mongodb.LOG_COMPONENT_COMMAND then
+                        commands += 1
+                    end
+                end
+                println(commands, "command events,", logs.dropped(), "dropped")
+            finally
+                logs.close()
+            end
+        finally
+            opts.close()
+        end
+    finally
+        db.close()
+    end
+end

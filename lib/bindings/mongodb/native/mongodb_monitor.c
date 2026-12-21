@@ -419,3 +419,5 @@ API void *xl_mongo_monitor(void *client, void *pool_handle, int mask, int capaci
     }
     return m;
 }
+
+#include "mongodb_structured_log.inc"

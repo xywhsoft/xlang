@@ -207,6 +207,7 @@ API void xl_mongo_pool_close(void *handle)
     if (!pool || --pool->references) return;
     if (pool->pool) mongoc_client_pool_destroy(pool->pool);
     mongo_monitor_detach(pool->monitor);
+    mongo_monitor_detach(pool->logs);
     free(pool);
 }
 
@@ -276,6 +277,7 @@ API void xl_mongo_close(void *handle)
     } else if (c->client) {
         mongoc_client_destroy(c->client);
         mongo_monitor_detach(c->monitor);
+        mongo_monitor_detach(c->logs);
     }
     bson_destroy(c->failure);
     free(c);

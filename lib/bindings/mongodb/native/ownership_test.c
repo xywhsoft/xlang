@@ -605,9 +605,27 @@ static void test_server_api_ownership(void)
     assert(error.code == MONGOC_ERROR_CLIENT_API_ALREADY_SET);
     assert(!mongoc_client_pool_set_server_api(pool->pool, copy, &error));
     assert(error.code == MONGOC_ERROR_POOL_API_ALREADY_SET);
+    void *options = xl_mongo_log_options();
+    assert(options && xl_mongo_log_set_all(options, MONGOC_STRUCTURED_LOG_LEVEL_WARNING));
+    Monitor *logs = xl_mongo_logs(client, NULL, options, 4, 512, 0);
+    assert(logs && xl_mongo_monitor_stat(logs, 3));
+    for (int n = 1; n <= 2; ++n) {
+        fail_next = n;
+        assert(!xl_mongo_logs(client, NULL, options, 4, 512, 0) && !fail_next);
+        assert(client->logs == logs && xl_mongo_monitor_stat(logs, 3));
+        fail_next = n;
+        assert(!xl_mongo_logs(NULL, pool, options, 4, 512, 0) && !fail_next && !pool->logs);
+    }
+    Monitor *pool_logs = xl_mongo_logs(NULL, pool, options, 4, 512, 0);
+    assert(pool_logs && !xl_mongo_logs(NULL, pool, options, 4, 512, 0));
+    xl_mongo_log_destroy(options);
+    assert(xl_mongo_disable_logs(client) && !xl_mongo_monitor_stat(logs, 3));
+    xl_mongo_monitor_close(logs);
     xl_mongo_server_api_close(copy);
     xl_mongo_pool_close(pool);
     xl_mongo_close(client);
+    assert(!xl_mongo_monitor_stat(pool_logs, 3));
+    xl_mongo_monitor_close(pool_logs);
     puts("MongoDB server API ownership ok");
 }
 

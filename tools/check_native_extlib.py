@@ -231,6 +231,11 @@ def main():
             cases.update({'examples/bson_batches.xl': '5 records in 3 batches',
                           'test/bson_streams.xl': 'MongoDB BSON streams ok',
                           'test/bson_stream_errors.xl': 'MongoDB BSON stream errors ok'})
+        if 'test/log_options.xl' in metadata['coverage']['tests']:
+            cases.update({'test/log_options.xl': 'MongoDB structured log options ok',
+                          'test/logs.xl': 'MongoDB log snapshots and independent queues ok',
+                          'test/log_pool.xl': 'MongoDB pooled log ownership ok',
+                          'examples/command_logs.xl': '2 command events, 0 dropped'})
         if 'test/monitor.xl' in metadata['coverage']['tests']:
             cases.update({'examples/command_latency.xl': 'MongoDB command latency ok',
                           'test/monitor.xl': 'MongoDB command monitor ok',

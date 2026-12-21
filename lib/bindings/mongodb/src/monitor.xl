@@ -29,6 +29,21 @@ export class Monitor
         end
     end
 
+    create(LogOptions options, Connection? connection, Pool? pool, int capacity, int maxBytes, bool documents)
+        if capacity < 1 or capacity > 65536 or maxBytes < 1 or maxBytes > 2147483647 then
+            throw ValueError "Invalid MongoDB log queue limits"
+        end
+        point client = null
+        point owner = null
+        if connection != null then client = connection.nativeHandle() end
+        if pool != null then owner = pool.nativeHandle() end
+        if (client == null) == (owner == null) then throw ValueError "Select one MongoDB log source" end
+        self.handle = _logs(client, owner, options.nativeHandle(), c_int(capacity), c_int(maxBytes), c_int(int(documents)))
+        if self.handle == null then
+            throw RuntimeError "Cannot install MongoDB logs. Use a standalone client or a fresh pool before the first checkout"
+        end
+    end
+
     destroy()
         _monitorClose(self.handle)
     end

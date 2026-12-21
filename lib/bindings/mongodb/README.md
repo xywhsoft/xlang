@@ -5,6 +5,28 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 `examples/aggregate.xl` groups an orders collection by category.
 `examples/bson.xl` works offline.
 
+## 只记录需要的驱动日志
+
+[命令日志范例](examples/command_logs.xl) 使用测试服务，发送一次 `ping` 后输出
+`2 command events, 0 dropped`。它只统计事件数，不打印请求或回复内容。
+
+1. 创建 `LogOptions()` 后，使用 `setAllLevels(LOG_LEVEL_EMERGENCY)` 降低各组件的日志量，
+   再为 `LOG_COMPONENT_COMMAND` 设 `setMaxLevel` 到 `LOG_LEVEL_DEBUG`。
+   同样可以选择拓扑、服务器选择和连接组件。`parseLogLevel` 和 `parseLogComponent`
+   不区分大小写，未知名称返回 -1。`logLevelName` 和 `logComponentName` 对未知编号返回空串。
+   级别 `off` 在锁定的驱动中是 `Emergency` 的别名。
+2. `connection.logs(options)` 或 `pool.logs(options)` 返回独立的 `Monitor`。
+   驱动复制设置后可以关闭或修改原选项。选项创建时会读取驱动环境变量，
+   `setLevelsFromEnvironment()` 和 `setLengthFromEnvironment()` 可以重新读取。
+   它们返回驱动的布尔结果，未设置变量也可能返回 `false`，已生效的单项不会自动回滚。
+3. 使用 `next()` 或 `drain()` 取得 `level`、`component` 和 `message`。
+   `documents=true` 会附加 `fields` 文档，可能含请求、响应和连接信息，避免将它们写入公开日志。
+   `setMaxDocumentLength()` 只限制驱动生成的文档文本。队列默认最多 256 条、4 MiB，
+   超出 `capacity` 或 `maxBytes` 的新记录会累加到 `dropped()`。
+4. 命令监视和日志分别安装，互不替换。独立客户端可重新安装日志或调用 `disableLogs()`。
+   池只能在第一次借出前安装一次。关闭读端可丢弃队列，驱动端释放后 `attached()` 为假，
+   仍可读完已经入队的快照。后台线程只复制 BSON，业务回调在调用 `drain()` 的线程执行。
+
 ## 比较条码和合并不同宽度的整数
 
 [合并扫码结果](examples/scan_labels.xl)离线比较含零字节的条码，接受 int32 和 int64 两种数量。两次扫码合计 15 件，第三次的二进制子类型不符，交给人工复核。

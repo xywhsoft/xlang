@@ -20,7 +20,7 @@
 
 typedef struct {
     mongoc_client_pool_t *pool;
-    struct MongoMonitor *monitor;
+    struct MongoMonitor *monitor, *logs;
     bool used;
     bson_error_t error;
     size_t references;
@@ -30,7 +30,7 @@ typedef struct {
  * created. A cursor retains its connection until the cursor is destroyed. */
 typedef struct MongoConnection {
     mongoc_client_t *client;
-    struct MongoMonitor *monitor;
+    struct MongoMonitor *monitor, *logs;
     bson_error_t error;
     bson_t *failure;
     size_t references;

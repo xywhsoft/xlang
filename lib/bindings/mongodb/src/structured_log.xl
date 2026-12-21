@@ -1,0 +1,98 @@
+export const c_int LOG_LEVEL_EMERGENCY = 0
+export const c_int LOG_LEVEL_ALERT = 1
+export const c_int LOG_LEVEL_CRITICAL = 2
+export const c_int LOG_LEVEL_ERROR = 3
+export const c_int LOG_LEVEL_WARNING = 4
+export const c_int LOG_LEVEL_NOTICE = 5
+export const c_int LOG_LEVEL_INFO = 6
+export const c_int LOG_LEVEL_DEBUG = 7
+export const c_int LOG_LEVEL_TRACE = 8
+export const c_int LOG_COMPONENT_COMMAND = 0
+export const c_int LOG_COMPONENT_TOPOLOGY = 1
+export const c_int LOG_COMPONENT_SERVER_SELECTION = 2
+export const c_int LOG_COMPONENT_CONNECTION = 3
+
+extern "xl_mongo_log_name" @no_raise func _logName(c_int component, c_int value) as string
+extern "xl_mongo_log_parse" @no_raise func _logParse(c_int component, string name) as c_int
+extern "xl_mongo_log_options" @no_raise func _logOptions() as point
+extern "xl_mongo_log_destroy" @no_raise func _logDestroy(point options)
+extern "xl_mongo_log_level" @no_raise func _logLevel(point options, c_int component) as c_int
+extern "xl_mongo_log_set_level" @no_raise func _logSetLevel(point options, c_int component, c_int level) as bool
+extern "xl_mongo_log_set_all" @no_raise func _logSetAll(point options, c_int level) as bool
+extern "xl_mongo_log_length" @no_raise func _logLength(point options) as int64
+extern "xl_mongo_log_set_length" @no_raise func _logSetLength(point options, int64 limit) as bool
+extern "xl_mongo_log_environment" @no_raise func _logEnvironment(point options, c_int length) as bool
+extern "xl_mongo_logs" @no_raise func _logs(point client, point pool, point options, c_int capacity, c_int limit, c_int documents) as point
+extern "xl_mongo_disable_logs" @no_raise func _disableLogs(point client) as bool
+
+export func logLevelName(c_int level) as string
+    return _logName(0, level)
+end
+
+export func logComponentName(c_int component) as string
+    return _logName(1, component)
+end
+
+export func parseLogLevel(string name) as c_int
+    if string.indexOf(name, "\0") >= 0 then return c_int(-1) end
+    return _logParse(0, name)
+end
+
+export func parseLogComponent(string name) as c_int
+    if string.indexOf(name, "\0") >= 0 then return c_int(-1) end
+    return _logParse(1, name)
+end
+
+// The SDK captures the environment when it creates options and copies the
+// effective settings when a connection or pool installs a log handler.
+export class LogOptions
+    private point handle
+
+    create()
+        self.handle = _logOptions()
+        if self.handle == null then throw RuntimeError "Cannot initialize MongoDB log options" end
+    end
+
+    destroy()
+        _logDestroy(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _logDestroy(old)
+    end
+
+    func nativeHandle() as point
+        if self.handle == null then throw RuntimeError "MongoDB log options are closed" end
+        return self.handle
+    end
+
+    func maxLevel(c_int component) as c_int
+        return _logLevel(self.nativeHandle(), component)
+    end
+
+    func setMaxLevel(c_int component, c_int level) as bool
+        return _logSetLevel(self.nativeHandle(), component, level)
+    end
+
+    func setAllLevels(c_int level) as bool
+        return _logSetAll(self.nativeHandle(), level)
+    end
+
+    func setLevelsFromEnvironment() as bool
+        return _logEnvironment(self.nativeHandle(), 0)
+    end
+
+    func maxDocumentLength() as int64
+        return _logLength(self.nativeHandle())
+    end
+
+    func setMaxDocumentLength(int64 length) as bool
+        return _logSetLength(self.nativeHandle(), length)
+    end
+
+    func setLengthFromEnvironment() as bool
+        return _logEnvironment(self.nativeHandle(), 1)
+    end
+end

@@ -1,0 +1,44 @@
+import mongodb
+
+func main(...)
+    for value in [0,1,2,3,4,5,6,7,8]
+        string title = mongodb.logLevelName(c_int(value))
+        assert title != "" and mongodb.parseLogLevel(title) == value
+    end
+    for id in [0,1,2,3]
+        string title = mongodb.logComponentName(c_int(id))
+        assert title != "" and mongodb.parseLogComponent(title) == id
+    end
+    assert mongodb.logLevelName(-1) == "" and mongodb.logComponentName(4) == ""
+    assert mongodb.parseLogLevel("INFO") == mongodb.LOG_LEVEL_INFO
+    assert mongodb.parseLogLevel("warn") == mongodb.LOG_LEVEL_WARNING
+    assert mongodb.parseLogLevel("off") == mongodb.LOG_LEVEL_EMERGENCY
+    assert mongodb.parseLogLevel("debug\0extra") == -1
+    assert mongodb.parseLogComponent("SERVERSELECTION") == mongodb.LOG_COMPONENT_SERVER_SELECTION
+    assert mongodb.parseLogComponent("invalid") == -1
+    auto opts = mongodb.LogOptions()
+    opts.setLevelsFromEnvironment()
+    opts.setLengthFromEnvironment()
+    assert opts.setAllLevels(mongodb.LOG_LEVEL_NOTICE)
+    assert opts.setMaxLevel(mongodb.LOG_COMPONENT_COMMAND, mongodb.LOG_LEVEL_DEBUG)
+    assert not opts.setAllLevels(9) and not opts.setMaxLevel(-1, 3)
+    assert not opts.setMaxLevel(mongodb.LOG_COMPONENT_COMMAND, -1)
+    assert opts.maxLevel(mongodb.LOG_COMPONENT_COMMAND) == mongodb.LOG_LEVEL_DEBUG
+    assert opts.maxLevel(mongodb.LOG_COMPONENT_CONNECTION) == mongodb.LOG_LEVEL_NOTICE
+    assert opts.maxLevel(4) == mongodb.LOG_LEVEL_EMERGENCY
+    assert opts.setMaxDocumentLength(int64(0)) and opts.maxDocumentLength() == 0
+    assert opts.setMaxDocumentLength(int64(128))
+    assert not opts.setMaxDocumentLength(int64(-1))
+    assert not opts.setMaxDocumentLength(int64(2147483647))
+    assert opts.maxDocumentLength() == 128
+    opts.close()
+    opts.close()
+    bool closed = false
+    try
+        opts.setAllLevels(0)
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+    print("MongoDB structured log options ok")
+end
