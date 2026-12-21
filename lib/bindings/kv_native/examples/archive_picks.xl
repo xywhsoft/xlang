@@ -1,0 +1,51 @@
+import rocksdb
+
+// Save one completed batch without importing the rest of the working database.
+func archive(rocksdb.Database db, string directory) as rocksdb.ExportMetadata
+    auto batch = db.createColumnFamily("picks")
+    try
+        batch.put(b"B17", b"24")
+        db.put(b"active", b"B18")
+        auto checkpoint = db.checkpoint()
+        try
+            return rocksdb.ExportMetadata(checkpoint, batch, directory)
+        finally
+            checkpoint.close()
+        end
+    finally
+        batch.close()
+    end
+end
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto options = rocksdb.Options()
+    options.setCreateIfMissing(true)
+    options.setErrorIfExists(true)
+    auto db = rocksdb.openWith(path, options)
+    try
+        auto saved = archive(db, path + "-picks")
+        try
+            db.close()
+            auto history = rocksdb.openWith(path + "-history", options)
+            try
+                auto batch = history.importColumnFamily("closed", saved)
+                try
+                    assert (batch.get(b"B17") ?? b"") == b"24"
+                    assert history.get(b"active") == null
+                finally
+                    batch.close()
+                end
+            finally
+                history.close()
+            end
+        finally
+            saved.close()
+        end
+    finally
+        db.close()
+        options.close()
+    end
+    print("Archived B17 with 24 picks")
+end

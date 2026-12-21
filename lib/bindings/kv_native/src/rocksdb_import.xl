@@ -1,11 +1,10 @@
-extern "xl_rocksdb_indexed_pin" @header("rocksdb_indexed_abi.h") @no_raise @c_span(4,"const char*","size_t") @c_outputs(6,7) func _indexedPin(point batch, point database, point column, point snapshot, bytes key) as (point,point)
 extern "xl_rocksdb_file_sequence" @header("rocksdb_files_abi.h") @no_raise @c_outputs(2,3) func _fileSequence(point files, c_int index) as (uint64,uint64)
 extern "xl_rocksdb_file_directory" @header("rocksdb_files_abi.h") @no_raise func _fileDirectory(point files, c_int index) as point
 extern "xl_rocksdb_file_directory_free" @header("rocksdb_files_abi.h") @no_raise func _fileDirectoryFree(point directory)
 extern "xl_rocksdb_metadata_create" @header("rocksdb_files_abi.h") @no_raise func _metadataCreate() as point
 extern "xl_rocksdb_metadata_close" @header("rocksdb_files_abi.h") @no_raise func _metadataClose(point handle)
 extern "xl_rocksdb_metadata_comparator" @header("rocksdb_files_abi.h") @no_raise func _metadataComparator(point handle) as point
-extern "xl_rocksdb_metadata_set_comparator" @header("rocksdb_files_abi.h") @no_raise func _metadataSetComparator(point handle, string name)
+extern "xl_rocksdb_metadata_assign" @header("rocksdb_files_abi.h") @no_raise func _metadataSetComparator(point handle, string name) as c_int
 extern "xl_rocksdb_metadata_files" @header("rocksdb_files_abi.h") @no_raise func _metadataFiles(point handle) as point
 extern "xl_rocksdb_files_create" @header("rocksdb_files_abi.h") @no_raise func _filesCreate() as point
 extern "xl_rocksdb_files_add" @header("rocksdb_files_abi.h") @no_raise @c_span(6,"const char*","size_t") @c_span(7,"const char*","size_t") func _filesAdd(point files, string family, string name, string directory, c_int level, c_size size, bytes first, bytes last, uint64 low, uint64 high, uint64 entries, uint64 deletions) as point
@@ -75,7 +74,9 @@ export class ExportMetadata
 
     func setComparatorName(string name)
         _checkColumnName(name)
-        _metadataSetComparator(self._handle(), name)
+        if _metadataSetComparator(self._handle(), name) == 0 then
+            throw RuntimeError "Unable to set RocksDB comparator name"
+        end
     end
 
     func files() as array<LiveFile>

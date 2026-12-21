@@ -68,7 +68,10 @@ def check(args):
     flags = ['-O2', '-Wall', '-Wextra', '-Werror', '-mcrtdll=ucrt', '-no-pthread',
              '-DXL_ROCKSDB_COLUMN_EXPORT', '-isystem', headers, '-isystem', args.runtime_include.resolve()]
     args.output.mkdir(parents=True, exist_ok=False)
-    for name, (suffix, expected) in FIXTURES.items():
+    fixtures = FIXTURES.copy()
+    if 'test/rocksdb_import_retry.xl' in json.loads(manifest.read_bytes())['coverage']['tests']:
+        fixtures['import'] = ('cc', 'import entry ownership and retry')
+    for name, (suffix, expected) in fixtures.items():
         file = SOURCE / 'test' / f'rocksdb_{name}_native.{suffix}'
         staged = root / 'test' / file.name
         if file.read_text(encoding='utf-8') != staged.read_text(encoding='utf-8'):

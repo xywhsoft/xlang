@@ -89,7 +89,7 @@ def main():
     if leveldb:
         native_sources.append(BINDING / 'native/leveldb_dependencies.c')
     else:
-        options.append('-DXL_KV_ROCKSDB')
+        options.extend(('-DXL_KV_ROCKSDB', '-DXL_ROCKSDB_IMPORT_BRIDGE'))
         if not windows:
             options.append('-pthread')
         if windows:
@@ -102,7 +102,7 @@ def main():
             # Workers stay inside the native bridge. Linux events additionally
             # require the exact C++ headers matching the installed runtime.
             flags = ['-DXL_KV_BUILD_DLL', '-mcrtdll=ucrt'] if windows else ['-fPIC', '-pthread']
-            for component in ('events', 'filter', 'merge', 'service'):
+            for component in ('events', 'filter', 'import', 'merge', 'service'):
                 obj = Path(directory) / f'{component}.o'
                 subprocess.run(['gcc' if windows else 'g++', '-std=c++17', '-O2', '-Wall', '-Wextra', '-Werror',
                                 *flags, '-isystem', str(headers), '-isystem', str(runtime_include),
@@ -260,9 +260,13 @@ def main():
                                                'test/rocksdb_pin_batch.xl', 'test/rocksdb_tiers.xl')})
         if not windows:
             files['test/rocksdb_legacy_read.xl'] = 'test/rocksdb_legacy_read.xl'
+        methods += (BINDING / 'src/rocksdb_import_methods.xl.in').read_text(encoding='utf-8').rstrip()
+        files.update({name: name for name in ('src/rocksdb_import.xl', 'test/rocksdb_import.xl',
+                                               'test/rocksdb_import_retry.xl', 'examples/archive_picks.xl')})
         if windows:
-            methods += (BINDING / 'src/rocksdb_import_methods.xl.in').read_text(encoding='utf-8').rstrip()
-            files.update({name: name for name in ('src/rocksdb_import.xl', 'test/rocksdb_import.xl')})
+            methods += (BINDING / 'src/rocksdb_indexed_pin_methods.xl.in').read_text(encoding='utf-8').rstrip()
+            files['test/rocksdb_import_native.cc'] = 'test/rocksdb_import_native.cc'
+            files['src/rocksdb_indexed_pin.xl'] = 'src/rocksdb_indexed_pin.xl'
             files['test/rocksdb_indexed_pins.xl'] = 'test/rocksdb_indexed_pins.xl'
             files['src/rocksdb_sst_manager.xl'] = 'src/rocksdb_sst_manager.xl'
             files['test/rocksdb_sst_manager.xl'] = 'test/rocksdb_sst_manager.xl'
@@ -282,10 +286,6 @@ def main():
                       '        _readManaged(self.writable(), c_int(enabled))\n    end')
             text = text.replace('@MANAGED_DECL@', '' if windows else decl)
             text = text.replace('@MANAGED_METHOD@', '' if windows else method)
-        if template == 'src/rocksdb_files.xl.in':
-            extra = '    string directory\n    uint64 smallestSequence\n    uint64 largestSequence'
-            text = text.replace('@FILE_FIELDS@', extra if windows else '')
-            text = text.replace('@FILE_DETAILS@', '            _readFileDetails(files, index, item)' if windows else '')
         path.write_text(text.replace('@ENGINE@', args.engine).replace('@UPPER@', args.engine.upper()),
                         encoding='utf-8', newline='\n')
     include = destination / 'include' / args.engine
@@ -399,15 +399,16 @@ def main():
         tests.extend(('test/rocksdb_sst.xl', 'test/rocksdb_ingest.xl', 'test/rocksdb_sst_comparator.xl',
                       'test/rocksdb_timestamps.xl', 'test/rocksdb_sst_errors.xl'))
         tests.extend(('test/rocksdb_indexed.xl', 'test/rocksdb_records.xl', 'test/rocksdb_comparator.xl'))
+        sources.append('src/rocksdb_import.xl')
+        tests.extend(('test/rocksdb_import.xl', 'test/rocksdb_import_retry.xl', 'examples/archive_picks.xl'))
         if windows:
-            sources.append('src/rocksdb_import.xl')
-            tests.append('test/rocksdb_import.xl')
+            sources.append('src/rocksdb_indexed_pin.xl')
             tests.append('test/rocksdb_indexed_pins.xl')
             sources.append('src/rocksdb_sst_manager.xl')
             tests.append('test/rocksdb_sst_manager.xl')
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.21.0' if leveldb else '2.32.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.21.0' if leveldb else '2.33.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

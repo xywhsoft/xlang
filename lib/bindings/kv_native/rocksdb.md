@@ -507,13 +507,29 @@ restores. RocksDB can replace existing database files during a restore.
   `restoreLatest(directory)` also take an optional WAL directory and
   `keepLogFiles` flag. Close the destination database before restoring.
 
-The Windows 11.1.1 C API also provides `ExportMetadata(checkpoint, family, directory)`.
-Exported files and metadata can outlive the source database. Import them with
-`destination.importColumnFamily(name, metadata, moveFiles=false)`. Set
-`moveFiles` only when the exported files can be consumed. The comparator name
-and files can be copied to a new `ExportMetadata()`. Exported SST counts can
-be zero even when keys are present. The Linux 9.11.2 C API lacks this export
-and import interface.
+## 只归档一个列族
+
+[拣货归档](examples/archive_picks.xl)把已完成的批次从工作库复制到历史库。
+将 `XLANG_KV_PATH` 指向全新路径。范例在同级创建后缀为 `-picks` 的导出目录和
+后缀为 `-history` 的目标库。运行成功时输出 `Archived B17 with 24 picks`。
+工作库默认列族里的当前批次 B18 留在原库。
+
+1. 从源库取得 `checkpoint()`。调用 `ExportMetadata(checkpoint, family, directory)`
+   导出同库的列族。导出成功后可以关闭检查点、列族和源库。
+2. `files()` 返回独立的文件记录。文件大小、层级、目录、最小和最大键、序号范围
+   均可读取。上游返回的条目数可能为零，即使文件内有键。核对数据时应实际读取键值。
+3. 调用 `destination.importColumnFamily(name, metadata)` 导入。默认保留导出文件。
+   只有在允许目标库消耗导出文件时才传 `moveFiles=true`。元数据对象不拥有磁盘上的文件，
+   请让这些文件至少保留到导入操作完成。导入使用默认列族选项，比较器须匹配。
+
+用 `ExportMetadata()`、`setComparatorName()`、`setFiles()` 可重建清单。
+`setFiles` 先填充临时列表，成功后一次替换。列表中任一记录无效时可修正后重试。
+清单里的文件名、目录和键范围应来自可信的同一批导出。不要将重建清单视为对任意 SST
+文件的完整性验证。导入失败后检查目标库状态，进程中断时不保证回滚。
+
+Windows 使用 11.1.1 的 C 接口。Linux 9.11.2 使用同版 C++ 的
+`Checkpoint::ExportColumnFamily` 和 `DB::CreateColumnFamilyWithImport`。
+适配层依赖该版本 `db/c.cc` 的句柄布局。更换 SDK 时要重新核对并编译。
 
 ## Reading the write-ahead log
 

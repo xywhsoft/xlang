@@ -15,7 +15,9 @@ export class LiveFile
     uint64 deletions
     bytes smallestKey
     bytes largestKey
-@FILE_FIELDS@
+    string directory
+    uint64 smallestSequence
+    uint64 largestSequence
 end
 
 func _readFiles(point files) as array<LiveFile>
@@ -34,7 +36,7 @@ func _readFiles(point files) as array<LiveFile>
             item.deletions = deletions
             item.smallestKey = _fileKey(files, index, c_int(0))
             item.largestKey = _fileKey(files, index, c_int(1))
-@FILE_DETAILS@
+            _readFileDetails(files, index, item)
             result.append(item)
         end
         return result

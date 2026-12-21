@@ -892,6 +892,9 @@ def main():
                           'test/rocksdb_recovery.xl': 'RocksDB backups and checkpoints ok'})
         if 'test/rocksdb_import.xl' in metadata['coverage']['tests']:
             cases['test/rocksdb_import.xl'] = 'RocksDB export and import ok'
+        if 'test/rocksdb_import_retry.xl' in metadata['coverage']['tests']:
+            cases['test/rocksdb_import_retry.xl'] = 'RocksDB import rollback and retry ok'
+            cases['examples/archive_picks.xl'] = 'Archived B17 with 24 picks'
         if 'test/rocksdb_transactions.xl' in metadata['coverage']['tests']:
             cases.update({'examples/transactions.xl': 'RocksDB transaction example ok',
                           'test/rocksdb_transactions.xl': 'RocksDB transaction isolation and lifetime ok',

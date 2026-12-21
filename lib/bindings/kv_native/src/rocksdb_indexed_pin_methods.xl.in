@@ -1,0 +1,9 @@
+
+
+    func getPinnedIndexed(IndexedWriteBatch batch, bytes key, ColumnFamily? family = null, Snapshot? snapshot = null) as PinnedValue?
+        point db = self.checkedHandle()
+        auto pin, failure = _indexedPin(batch._forDatabase(db), db, _transactionColumn(db, family), _indexedSnapshot(db, snapshot), key)
+        _checkRocks(failure)
+        if pin == null then batch._forDatabase(db) end
+        return PinnedValue._adopt(pin)
+    end

@@ -1,0 +1,50 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    auto db = rocksdb.open(path)
+    auto cf = db.createColumnFamily("picks")
+    cf.put(b"bin\0A", b"ok")
+    auto checkpoint = db.checkpoint()
+    auto metadata = rocksdb.ExportMetadata(checkpoint, cf, path + "-batch")
+    checkpoint.close()
+    cf.close()
+    db.close()
+
+    auto first = metadata.files()
+    auto second = metadata.files()
+    assert first.length == 1 and second.length == 1
+    second[0].level = c_int(-1)
+    bool refused = false
+    try
+        metadata.setFiles([first[0], second[0]])
+    catch ValueError
+        refused = true
+    end
+    assert refused and metadata.files().length == 1
+    assert metadata.files()[0].level == first[0].level
+    metadata.setFiles(first)
+    first[0].name = "discarded"
+    assert metadata.files()[0].name != "discarded"
+
+    auto dest = rocksdb.open(path + "-target")
+    auto old = dest.createColumnFamily("taken")
+    old.put(b"keep", b"current")
+    refused = false
+    try
+        auto duplicate = dest.importColumnFamily("taken", metadata)
+        duplicate.close()
+    catch RuntimeError
+        refused = true
+    end
+    assert refused and (old.get(b"keep") ?? b"") == b"current"
+    old.close()
+    auto imported = dest.importColumnFamily("retry", metadata)
+    metadata.close()
+    metadata.close()
+    dest.close()
+    assert (imported.get(b"bin\0A") ?? b"") == b"ok"
+    imported.close()
+    print("RocksDB import rollback and retry ok")
+end

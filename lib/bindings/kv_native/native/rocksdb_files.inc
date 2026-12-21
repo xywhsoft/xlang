@@ -89,6 +89,21 @@ void *xl_rocksdb_files_create(void)
     return rocksdb_livefiles_create();
 }
 
+void xl_rocksdb_metadata_set_files(void *metadata, void *files)
+{
+    rocksdb_export_import_files_metadata_set_files(metadata, files); /* Takes ownership. */
+}
+
+#endif
+
+#ifdef XL_ROCKSDB_IMPORT_BRIDGE
+#include "rocksdb_import_bridge.h"
+
+int xl_rocksdb_metadata_assign(void *metadata, const char *name)
+{
+    return xli_assign_comparator(metadata, name);
+}
+
 void *xl_rocksdb_files_add(void *files, const char *family, const char *name, const char *directory,
                           int level, size_t size, const char *first, size_t first_size,
                           const char *last, size_t last_size, uint64_t low, uint64_t high,
@@ -96,34 +111,15 @@ void *xl_rocksdb_files_add(void *files, const char *family, const char *name, co
 {
     XlKvStatus status = {0};
     XlKvPath path = prepare_path(directory, &status);
-    if (path.text) {
-        rocksdb_livefile_t *file = rocksdb_livefile_create();
-        if (!file) {
-            finish_path(path, &status);
-            return &rocks_no_memory;
-        }
-        rocksdb_livefile_set_column_family_name(file, family);
-        rocksdb_livefile_set_name(file, name);
-        rocksdb_livefile_set_directory(file, path.text);
-        rocksdb_livefile_set_level(file, level);
-        rocksdb_livefile_set_size(file, size);
-        rocksdb_livefile_set_smallest_key(file, first ? first : "", first_size);
-        rocksdb_livefile_set_largest_key(file, last ? last : "", last_size);
-        rocksdb_livefile_set_smallest_seqno(file, low);
-        rocksdb_livefile_set_largest_seqno(file, high);
-        rocksdb_livefile_set_num_entries(file, entries);
-        rocksdb_livefile_set_num_deletions(file, deletions);
-        rocksdb_livefiles_add(files, file); /* Takes ownership. */
-    }
+    int ok = !path.text || xli_append_file(files, family, name, path.text, level, size,
+                                           first ? first : "", first_size, last ? last : "", last_size,
+                                           low, high, entries, deletions);
     finish_path(path, &status);
-    return rocks_status(status);
+    return ok ? rocks_status(status) : &rocks_no_memory;
 }
+#endif
 
-void xl_rocksdb_metadata_set_files(void *metadata, void *files)
-{
-    rocksdb_export_import_files_metadata_set_files(metadata, files); /* Takes ownership. */
-}
-
+#if defined(XL_ROCKSDB_COLUMN_EXPORT) || defined(XL_ROCKSDB_IMPORT_BRIDGE)
 void *xl_rocksdb_checkpoint_database(void *handle)
 {
     return ((XlRocksCheckpoint *)handle)->database;
@@ -137,7 +133,11 @@ void xl_rocksdb_export_family(void *handle, void *column, const char *directory,
     XlKvPath path = prepare_path(directory, &status);
     *out = NULL;
     if (path.text && family->database == owner->database) {
+#ifdef XL_ROCKSDB_COLUMN_EXPORT
         *out = rocksdb_checkpoint_export_column_family(owner->checkpoint, family->native, path.text, &status.error);
+#else
+        *out = xli_export(owner->checkpoint, family->native, path.text, &status.error);
+#endif
     }
     finish_path(path, &status);
     *failure = rocks_status(status);
@@ -150,6 +150,7 @@ void xl_rocksdb_import_family(void *handle, const char *name, void *metadata, in
     *failure = NULL;
     XlRocksFamily *family = malloc(sizeof(*family));
     if (!family) return;
+#ifdef XL_ROCKSDB_COLUMN_EXPORT
     rocksdb_options_t *settings = rocksdb_options_create();
     rocksdb_import_column_family_options_t *options = rocksdb_import_column_family_options_create();
     if (settings && options) {
@@ -162,6 +163,12 @@ void xl_rocksdb_import_family(void *handle, const char *name, void *metadata, in
     }
     if (settings) rocksdb_options_destroy(settings);
     if (options) rocksdb_import_column_family_options_destroy(options);
+#else
+    char *err = NULL;
+    rocksdb_column_family_handle_t *created = xli_import(db->database, name, metadata, move, &err);
+    *failure = err;
+    if (created) *out = adopt_rocks_family(family, db, created);
+#endif
     if (!*out) free(family);
 }
 #endif
