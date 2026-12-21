@@ -1,0 +1,36 @@
+import postgresql
+
+func main(...)
+    auto db = postgresql.connect(env.get("XLANG_PG_CONNINFO") ?? "")
+    try
+        auto raw = postgresql.Parameter.binary(b"\x00A\xff", 17)
+        auto empty = postgresql.Parameter.binary(null, 17)
+        auto sent, reply = db.executeTimed("SELECT $1::bytea, $2::bytea", 30000, [raw, empty], postgresql.BINARY_FORMAT)
+        assert not sent and reply.status() == postgresql.TUPLES_OK
+        assert (reply.cellBytes(0, 0) ?? b"") == b"\x00A\xff" and reply.cellBytes(0, 1) == null
+        assert db.query("CREATE TEMP TABLE bookings(id integer UNIQUE DEFERRABLE INITIALLY DEFERRED)").ok()
+        auto firstSent, first = db.executeTimed("INSERT INTO bookings VALUES (42)", 30000)
+        assert not firstSent and first.status() == postgresql.COMMAND_OK
+        auto againSent, again = db.executeTimed("INSERT INTO bookings VALUES (42)", 30000)
+        assert not againSent and again.status() == postgresql.FATAL_ERROR
+        assert (again.diagnostic(postgresql.DIAG_SQLSTATE) ?? "") == "23505"
+        auto badSent, bad = db.executeTimed("SELECT 1/0", 30000)
+        assert not badSent and (bad.diagnostic(postgresql.DIAG_SQLSTATE) ?? "") == "22012"
+        assert not db.isNonblocking()
+        assert db.setNonblocking(true) == 0
+        string message = "A-17"
+        for i in range(19)
+            message = message + message
+        end
+        auto bigSent, big = db.executeTimed("SELECT $1::text", 60000, [postgresql.Parameter(message)])
+        assert not bigSent and db.isNonblocking()
+        db.close()
+        assert (big.cell(0, 0) ?? "") == message
+        assert (reply.cellBytes(0, 0) ?? b"") == b"\x00A\xff"
+        big.close()
+        big.close()
+    finally
+        db.close()
+    end
+    println("PostgreSQL timed text, binary and late errors ok")
+end

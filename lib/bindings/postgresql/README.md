@@ -61,6 +61,32 @@
 方向不符时终止输入或读完输出。遇到双向复制或无法恢复的传输错误时关闭连接。
 非阻塞、流水线及复制协议需要单独管理，原有低层接口保持可用。
 
+## 限时查询与取消
+
+[可售库存](examples/stock_deadline.xl) 在当前会话创建临时库位表，用参数传入货号，
+把两个库位的可售库存相加。按下文配置 `XLANG_PG_CONNINFO` 后运行，应输出
+`Available A-17 x 22`。
+
+```xlang
+auto sent, rows = db.executeTimed("SELECT $1::int", 5000, [postgresql.Parameter("22")])
+```
+
+`executeTimed(sql, timeoutMs, parameters=[], resultFormat=TEXT_FORMAT, cancelTimeoutMs=5000)`
+对空闲连接发出一条参数化语句。两个时限均为 1 至 2147483647 毫秒。
+请求完整发出后，若等待读取的时间用尽，就在独立连接上发送取消请求。
+取消握手和读完原查询剩余响应共用第二个时限。
+
+- `sent` 表示已完成客户端取消请求，查询仍可能先完成。读取 `rows.status()` 和
+  `rows.diagnostic(postgresql.DIAG_SQLSTATE)` 判断执行结果。
+  服务器的 `statement_timeout` 也可产生 `57014`，此时客户端可能没有发出取消请求。
+- 返回最后一个 `QueryResult`，包括提交时才发现的约束错误。读取完整响应后恢复原阻塞模式。
+  结果可在连接关闭后读取。大结果会保存在内存中，按批处理请用 `visitChunks`。
+- 事务中、流水线中或有查询待处理时拒绝调用。不要传入事务控制语句或 COPY。
+  开始发送后，若写入超时、取消或收尾失败、进入 COPY 或未回到空闲状态，会关闭连接并抛错。
+  此时写入是否生效须另行核对，不能直接重试。
+- 这是 socket 等待时限。参数处理、底层调用和回调本身可能占用额外时间。
+  连接由当前调用独占。
+
 ## 成批提交多条参数化语句
 
 [到货批次](examples/order_batch.xl) 在连接的临时表里登记两箱货物，然后汇总库存。设置 `XLANG_PG_CONNINFO` 后运行，预期输出 `Received A-17 x 23`。账号需要建临时表的权限。

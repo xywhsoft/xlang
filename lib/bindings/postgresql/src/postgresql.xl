@@ -650,6 +650,108 @@ export class Connection
         return _singleRowMode(self.checkedHandle()) != 0
     end
 
+    private func timedInput(bool writing, int64 deadline) as bool
+        if clockMicroseconds() >= deadline then return false end
+        auto ready = self.pollSocket(true, writing, deadline)
+        if ready < 0 then throw RuntimeError "PostgreSQL query socket poll failed" end
+        if ready == 0 then return false end
+        if not self.consumeInput() then throw RuntimeError self.errorMessage() end
+        return true
+    end
+
+    // PQcancelPoll completes on the separate cancel connection. Only the
+    // original query's result tells us whether cancellation took effect.
+    private func cancelBefore(int64 deadline)
+        auto request = self.cancelRequest()
+        if request == null then throw RuntimeError "Cannot allocate PostgreSQL cancellation" end
+        try
+            if not request.start() then throw RuntimeError request.errorMessage() end
+            c_int state = POLLING_WRITING
+            while state != POLLING_OK
+                if clockMicroseconds() >= deadline then throw RuntimeError "PostgreSQL cancel timed out" end
+                if state == POLLING_READING or state == POLLING_WRITING then
+                    auto ready = request.pollSocket(state == POLLING_READING, state == POLLING_WRITING, deadline)
+                    if ready < 0 then throw RuntimeError "PostgreSQL cancel socket poll failed" end
+                    if ready == 0 then throw RuntimeError "PostgreSQL cancel timed out" end
+                elseif state != PGRES_POLLING_ACTIVE then
+                    throw RuntimeError request.errorMessage()
+                end
+                state = request.poll()
+            end
+        finally
+            request.close()
+        end
+    end
+
+    // One extended-protocol statement. Preserve a late server error, e.g.
+    // a deferred constraint checked after a successful command response.
+    private func timedResults(int64 deadline, int cancelTimeoutMs) as (bool,QueryResult)
+        bool sent = false
+        QueryResult? last = null
+        while true
+            while self.busy()
+                if not self.timedInput(false, deadline) then
+                    if sent then throw RuntimeError "PostgreSQL cancel cleanup timed out" end
+                    deadline = clockMicroseconds() + int64(cancelTimeoutMs) * 1000
+                    self.cancelBefore(deadline)
+                    sent = true
+                end
+            end
+            if self.status() != CONNECTION_OK then throw RuntimeError self.errorMessage() end
+            auto current = self.getResult()
+            if current == null then break end
+            int status = current.status()
+            if status == PGRES_COPY_IN or status == PGRES_COPY_OUT or status == PGRES_COPY_BOTH then
+                throw RuntimeError "Use the PostgreSQL streaming API for COPY"
+            end
+            if status == PGRES_BAD_RESPONSE then throw RuntimeError "Unexpected PostgreSQL response" end
+            if last != null then last.close() end
+            last = current
+        end
+        if last == null then throw RuntimeError "Missing PostgreSQL query result" end
+        return sent, last
+    end
+
+    func executeTimed(string sql, int timeoutMs, array<Parameter> parameters=[],
+                      c_int resultFormat=TEXT_FORMAT, int cancelTimeoutMs=5000) as (bool,QueryResult)
+        self.outsideTransaction()
+        _checkText(sql, "PostgreSQL query")
+        _checkCount(parameters.length)
+        if timeoutMs < 1 or timeoutMs > 2147483647 or cancelTimeoutMs < 1 or cancelTimeoutMs > 2147483647 then
+            throw ValueError "Invalid PostgreSQL query or cancellation timeout"
+        end
+        if resultFormat != TEXT_FORMAT and resultFormat != BINARY_FORMAT then
+            throw ValueError "Invalid PostgreSQL query result format"
+        end
+        if self.pipelineStatus() != PIPELINE_OFF or self.transactionStatus() != PQTRANS_IDLE then
+            throw RuntimeError "A timed PostgreSQL query requires an idle connection"
+        end
+        bool nonblocking = self.isNonblocking()
+        int64 deadline = clockMicroseconds() + int64(timeoutMs) * 1000
+        if not nonblocking and self.setNonblocking(true) != 0 then throw RuntimeError self.errorMessage() end
+        bool complete = false
+        try
+            if not self.sendParams(sql, parameters, resultFormat) then throw RuntimeError self.errorMessage() end
+            c_int pending = self.flush()
+            while pending > 0
+                if not self.timedInput(true, deadline) then
+                    throw RuntimeError "PostgreSQL timed out before the complete query was sent"
+                end
+                pending = self.flush()
+            end
+            if pending < 0 then throw RuntimeError self.errorMessage() end
+            auto sent, result = self.timedResults(deadline, cancelTimeoutMs)
+            if self.status() != CONNECTION_OK or self.transactionStatus() != PQTRANS_IDLE then
+                throw RuntimeError "PostgreSQL connection did not return to idle"
+            end
+            if not nonblocking and self.setNonblocking(false) != 0 then throw RuntimeError self.errorMessage() end
+            complete = true
+            return sent, result
+        finally
+            if not complete then self.disconnect() end
+        end
+    end
+
     private func pipelineInput(bool writing, int64 deadline)
         if clockMicroseconds() >= deadline then throw RuntimeError "PostgreSQL pipeline timed out" end
         c_int ready = self.pollSocket(true, writing, deadline)

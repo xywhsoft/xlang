@@ -105,7 +105,7 @@ def main():
         for original, file in zip(args.notice, notices):
             shutil.copy2(file, destination / 'notices' / original.name)
     manifest = {
-        'format': 'xlang-package-1', 'name': 'postgresql', 'version': '2.16.0',
+        'format': 'xlang-package-1', 'name': 'postgresql', 'version': '2.17.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': ['src/postgresql.xl', 'src/execution.xl',
                                                     'src/large_object.xl', 'src/options.xl',
@@ -130,6 +130,8 @@ def main():
                                               'examples/receipts_csv.xl', 'test/copy_stream.xl', 'test/copy_cleanup.xl',
                                               'examples/dispatch_notice.xl', 'test/notifications.xl',
                                               'test/notification_errors.xl',
+                                              'examples/stock_deadline.xl', 'test/timed_query.xl',
+                                              'test/timed_cancel.xl', 'test/timed_guards.xl',
                                               'examples/order_batch.xl', 'test/pipeline.xl',
                                               'test/pipeline_errors.xl', 'test/pipeline_guards.xl',
                                               'test/constants.xl']},

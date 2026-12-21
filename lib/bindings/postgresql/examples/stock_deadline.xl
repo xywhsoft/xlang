@@ -1,0 +1,22 @@
+import postgresql
+
+// Quote only the unreserved stock. A cancelled or failed lookup is not zero stock.
+func main(...)
+    auto db = postgresql.connect(env.get("XLANG_PG_CONNINFO") ?? "")
+    try
+        assert db.query("CREATE TEMP TABLE bins(sku text, available int, reserved int)").ok()
+        assert db.query("INSERT INTO bins VALUES ('A-17', 18, 3), ('A-17', 14, 7), ('B-08', 20, 0)").ok()
+        string sql = "SELECT sum(available-reserved) FROM bins WHERE sku=$1"
+        auto requested, rows = db.executeTimed(sql, 5000, [postgresql.Parameter("A-17")])
+        if rows.status() == postgresql.TUPLES_OK then
+            println("Available A-17 x " + (rows.cell(0, 0) ?? "unknown"))
+        elseif requested and (rows.diagnostic(postgresql.DIAG_SQLSTATE) ?? "") == "57014" then
+            println("Stock lookup cancelled")
+        else
+            string failure = rows.diagnostic(postgresql.DIAG_MESSAGE_PRIMARY) ?? "Stock lookup failed"
+            throw RuntimeError failure
+        end
+    finally
+        db.close()
+    end
+end

@@ -1,0 +1,88 @@
+import postgresql
+
+func refused(postgresql.Connection db)
+    bool rejected = false
+    try
+        db.executeTimed("SELECT 1", 30000)
+    catch RuntimeError err
+        rejected = true
+    end
+    assert rejected
+end
+
+func managed(postgresql.Connection db) as bool
+    refused(db)
+    return true
+end
+
+func interrupted(string sql, int timeout)
+    auto db = postgresql.connect(env.get("XLANG_PG_CONNINFO") ?? "")
+    try
+        assert db.query("CREATE TEMP TABLE incoming(code text)").ok()
+        bool failed = false
+        try
+            db.executeTimed(sql, timeout)
+        catch RuntimeError err
+            failed = true
+        end
+        assert failed
+        bool closed = false
+        try
+            db.status()
+        catch RuntimeError err
+            closed = true
+        end
+        assert closed
+    finally
+        db.close()
+    end
+end
+
+func main(...)
+    auto db = postgresql.connect(env.get("XLANG_PG_CONNINFO") ?? "")
+    try
+        for args in [[0, 5000], [-1, 1], [2147483648, 1], [1, 0], [1, -1], [1, 2147483648]]
+            bool invalid = false
+            try
+                db.executeTimed("SELECT 1", args[0], [], postgresql.TEXT_FORMAT, args[1])
+            catch ValueError err
+                invalid = true
+            end
+            assert invalid and db.query("SELECT 1").ok()
+        end
+        bool badFormat = false
+        try
+            db.executeTimed("SELECT 1", 30000, [], 2)
+        catch ValueError err
+            badFormat = true
+        end
+        assert badFormat
+        bool badSql = false
+        try
+            db.executeTimed("SELECT 1\0", 30000)
+        catch ValueError err
+            badSql = true
+        end
+        assert badSql and db.query("SELECT 1").ok()
+        assert db.withTransaction(managed)
+        assert db.query("BEGIN").ok()
+        refused(db)
+        assert db.query("ROLLBACK").ok()
+        assert db.enterPipeline()
+        refused(db)
+        assert db.exitPipeline()
+        assert db.sendQuery("SELECT 77")
+        refused(db)
+        auto pending = db.getResult()
+        if pending == null then throw RuntimeError "Pending query lost" end
+        assert (pending.cell(0, 0) ?? "") == "77" and db.getResult() == null
+        assert db.query("SELECT 1").ok()
+    finally
+        db.close()
+    end
+    refused(db)
+    interrupted("COPY (SELECT 1) TO STDOUT", 30000)
+    interrupted("COPY incoming FROM STDIN", 30000)
+    interrupted("BEGIN", 30000)
+    println("PostgreSQL timed query guards and COPY teardown ok")
+end

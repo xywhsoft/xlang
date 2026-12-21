@@ -1,0 +1,28 @@
+import postgresql
+
+func main(...)
+    auto db = postgresql.connect(env.get("XLANG_PG_CONNINFO") ?? "")
+    try
+        assert db.query("CREATE TEMP TABLE pending(id int)").ok()
+        int backend = db.backendPid()
+        for nonblocking in [false, true]
+            assert db.setNonblocking(nonblocking) == 0
+            auto sent, reply = db.executeTimed("INSERT INTO pending SELECT 7 FROM pg_sleep(30)", 500, [], postgresql.TEXT_FORMAT, 30000)
+            assert sent and reply.status() == postgresql.FATAL_ERROR
+            assert (reply.diagnostic(postgresql.DIAG_SQLSTATE) ?? "") == "57014"
+            assert db.isNonblocking() == nonblocking and db.transactionStatus() == postgresql.PQTRANS_IDLE
+            auto nextSent, nextRows = db.executeTimed("SELECT count(*) FROM pending", 30000)
+            assert not nextSent and (nextRows.cell(0, 0) ?? "") == "0"
+            assert db.backendPid() == backend
+        end
+        assert db.setNonblocking(false) == 0
+        assert db.query("SET statement_timeout TO 100").ok()
+        auto localCancel, server = db.executeTimed("SELECT pg_sleep(30)", 30000)
+        assert not localCancel and (server.diagnostic(postgresql.DIAG_SQLSTATE) ?? "") == "57014"
+        assert db.query("RESET statement_timeout").ok()
+        assert db.query("SELECT 1").ok()
+    finally
+        db.close()
+    end
+    println("PostgreSQL client cancel, server timeout and reuse ok")
+end
