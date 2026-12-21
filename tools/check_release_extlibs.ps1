@@ -9,6 +9,7 @@ if ( $Root -eq "" ) {
     $Root = Split-Path -Parent $PSScriptRoot
 }
 
+$Root = (Resolve-Path -LiteralPath $Root).ProviderPath
 $releaseDir = Join-Path $Root "release\win_x64\extlibs"
 $exampleDir = Join-Path $Root "release\win_x64\examples\extlibs"
 $runnerPath = Join-Path $exampleDir "run_extlibs.bat"
@@ -77,6 +78,11 @@ function Read-Json($path)
     return $text | ConvertFrom-Json
 }
 
+function Is-PrivatePackageKind($kind)
+{
+    return [string]$kind -in @("demo6-private-extlib", "xlang-private-extlib")
+}
+
 function String-Array($value)
 {
     if ( $null -eq $value ) {
@@ -136,7 +142,7 @@ function Check-ReleaseTextContent($rootPath, $label)
     )
     foreach ( $file in $files ) {
         $relative = $file.FullName.Substring($script:Root.Length).TrimStart("\", "/")
-        $isTestFixture = $relative -match '^release[\\/]extlibs[\\/][^\\/]+[\\/]test[\\/]'
+        $isTestFixture = $relative -match '^release[\\/]win_x64[\\/]extlibs[\\/][^\\/]+[\\/]test[\\/]'
         $lines = [System.IO.File]::ReadAllLines($file.FullName, [System.Text.Encoding]::UTF8)
         for ( $i = 0; $i -lt $lines.Count; ++$i ) {
             foreach ( $pattern in $script:forbiddenTextPatterns ) {
@@ -310,7 +316,11 @@ if ( ! (Test-Path -LiteralPath $dynamicRunnerPath -PathType Leaf) ) {
     exit 1
 }
 
-$packages = @(Get-ChildItem -LiteralPath $releaseDir -Directory | Sort-Object Name)
+# _common contains shared headers and has no package identity.
+$packages = @(Get-ChildItem -LiteralPath $releaseDir -Directory | Where-Object {
+    $_.Name -ne "_common" -or (Test-Path -LiteralPath (Join-Path $_.FullName "xlang.package.json")) -or
+        (Get-ChildItem -LiteralPath $_.FullName -File -Recurse -Filter "*.xl" | Select-Object -First 1)
+} | Sort-Object Name)
 if ( $packages.Count -lt $expectedMinPackages ) {
     Add-Failure "release extlib package baseline regressed: $($packages.Count) < $expectedMinPackages"
 }
@@ -326,58 +336,65 @@ Check-ReleaseTextContent $exampleDir "extlib example text"
 Check-NoDraftFiles $releaseDir "extlibs"
 Check-NoDraftFiles $exampleDir "extlib examples"
 
+function Register-CoverageSource($key, $text, $isTest)
+{
+    if ( ! $isTest ) {
+        if ( [regex]::IsMatch($text, '(?m)^\s*if\s+false\s+then\b') ) {
+            Add-Failure "release extlib example must not hide coverage behind if false: $key"
+        }
+        if ( [regex]::IsMatch($text, '(?<![A-Za-z0-9_])unsupported\s*\(') ) {
+            Add-Failure "release extlib example must not cover placeholder unsupported API: $key"
+        }
+    }
+    $activeText = Remove-IfFalseBlocks $text
+    $exampleTextByFile[$key] = $activeText
+    # Quoted package names can contain hyphens. Relative source imports are not packages.
+    $imports = '(?m)^[ \t]*(?:import|from)[ \t]+(?:"(?<quoted>[A-Za-z0-9_.-]+)"|(?<plain>[A-Za-z0-9_.]+))(?=[ \t\r\n]|$)'
+    foreach ( $match in [regex]::Matches($activeText, $imports) ) {
+        $importName = $match.Groups['plain'].Value
+        if ( $match.Groups['quoted'].Success ) {
+            $importName = $match.Groups['quoted'].Value
+            if ( $importName.EndsWith(".xl", [System.StringComparison]::OrdinalIgnoreCase) ) { continue }
+        }
+        if ( ! $importsByPackage.ContainsKey($importName) ) {
+            $importsByPackage[$importName] = New-Object System.Collections.Generic.List[string]
+        }
+        $importsByPackage[$importName].Add($key) | Out-Null
+    }
+}
+
 $runnerText = Read-Utf8Text $runnerPath
 $dynamicRunnerText = Read-Utf8Text $dynamicRunnerPath
-$hasDynamicRunner =
-    $runnerText.Contains("tools\run_extlib_examples.ps1") -and
-    $dynamicRunnerText.Contains("Wires: release/win_x64/examples/extlibs/*.xl")
-$exampleFiles = @(Get-ChildItem -LiteralPath $exampleDir -File -Filter "*.xl" | Sort-Object Name)
+$usesDynamicRunner = $runnerText.Contains("tools\run_extlib_examples.ps1")
+$recursiveRunner = $usesDynamicRunner -and
+    $dynamicRunnerText.Contains("Wires: release/win_x64/examples/extlibs/*/*.xl") -and
+    $dynamicRunnerText -match '(?m)^\s*[^#\r\n]*Get-ChildItem[^\r\n]*\$exampleDir[^\r\n]*-Recurse\b'
+$flatRunner = $usesDynamicRunner -and $dynamicRunnerText.Contains("Wires: release/win_x64/examples/extlibs/*.xl")
+$exampleFiles = @(Get-ChildItem -LiteralPath $exampleDir -File -Recurse -Filter "*.xl" | Sort-Object FullName)
 $exampleTextByFile = @{}
 $importsByPackage = @{}
 
 foreach ( $file in $exampleFiles ) {
+    $relative = $file.FullName.Substring($exampleDir.Length + 1).Replace("\", "/")
     if ( $file.Name -like "x_*.xl" ) {
-        Add-Failure "release extlib example must not use old x_ prefix: $($file.Name)"
+        Add-Failure "release extlib example must not use old x_ prefix: $relative"
     }
-    $text = Read-Utf8Text $file.FullName
-    if ( [regex]::IsMatch($text, '(?m)^\s*if\s+false\s+then\b') ) {
-        Add-Failure "release extlib example must not hide coverage behind if false: $($file.Name)"
-    }
-    if ( [regex]::IsMatch($text, '(?<![A-Za-z0-9_])unsupported\s*\(') ) {
-        Add-Failure "release extlib example must not cover placeholder unsupported API: $($file.Name)"
-    }
-    $exampleTextByFile[$file.Name] = Remove-IfFalseBlocks $text
-    foreach ( $match in [regex]::Matches($text, '(?m)^\s*(?:import|from)\s+([A-Za-z0-9_.]+)\b') ) {
-        $importName = $match.Groups[1].Value
-        if ( ! $importsByPackage.ContainsKey($importName) ) {
-            $importsByPackage[$importName] = New-Object System.Collections.Generic.List[string]
-        }
-        $importsByPackage[$importName].Add($file.Name) | Out-Null
-    }
-    if ( ! $runnerText.Contains("release\win_x64\examples\extlibs\$($file.Name)") -and
-         ! $runnerText.Contains("release/win_x64/examples/extlibs/$($file.Name)") -and
-         ! $hasDynamicRunner ) {
-        Add-Failure "release extlib example is not executed by run_extlibs.bat: $($file.Name)"
+    Register-CoverageSource "examples/$relative" (Read-Utf8Text $file.FullName) $false
+    $path = "release/win_x64/examples/extlibs/$relative"
+    if ( ! $runnerText.Contains($path.Replace("/", "\")) -and ! $runnerText.Contains($path) -and
+         ! $recursiveRunner -and ! ($flatRunner -and ! $relative.Contains("/")) ) {
+        Add-Failure "release extlib example is not executed by run_extlibs.bat: $relative"
     }
 }
 
-$packageTestFiles = @(
-    Get-ChildItem -LiteralPath $releaseDir -File -Recurse -Filter "*.xl" |
-        Where-Object {
-            $_.FullName.IndexOf("\test\", [System.StringComparison]::OrdinalIgnoreCase) -ge 0
-        } |
-        Sort-Object FullName
-)
-foreach ( $file in $packageTestFiles ) {
+$packageExampleCount = 0
+$packageFiles = @(Get-ChildItem -LiteralPath $releaseDir -File -Recurse -Filter "*.xl" | Sort-Object FullName)
+foreach ( $file in $packageFiles ) {
     $relative = $file.FullName.Substring($releaseDir.Length + 1).Replace("\", "/")
-    $text = Read-Utf8Text $file.FullName
-    $exampleTextByFile[$relative] = Remove-IfFalseBlocks $text
-    foreach ( $match in [regex]::Matches($text, '(?m)^\s*(?:import|from)\s+([A-Za-z0-9_.]+)\b') ) {
-        $importName = $match.Groups[1].Value
-        if ( ! $importsByPackage.ContainsKey($importName) ) {
-            $importsByPackage[$importName] = New-Object System.Collections.Generic.List[string]
-        }
-        $importsByPackage[$importName].Add($relative) | Out-Null
+    if ( $relative -match '^[^/]+/(test|examples)/' ) {
+        $isTest = $Matches[1] -eq "test"
+        if ( ! $isTest ) { ++$packageExampleCount }
+        Register-CoverageSource "extlibs/$relative" (Read-Utf8Text $file.FullName) $isTest
     }
 }
 
@@ -411,12 +428,12 @@ foreach ( $pkg in $packages ) {
     $manifestsByPackage[$name] = $manifest
     $dirsByPackage[$name] = $pkg
 
-    $isPrivate = [string]$manifest.kind -eq "demo6-private-extlib"
+    $isPrivate = Is-PrivatePackageKind $manifest.kind
 
     if ( $manifest.format -ne "xlang-package-1" ) {
         Add-Failure "release extlib manifest format mismatch: $name"
     }
-    if ( ! $isPrivate -and $manifest.kind -ne "demo6-extlib" ) {
+    if ( ! $isPrivate -and $manifest.kind -notin @("demo6-extlib", "xlang-extlib") ) {
         Add-Failure "release extlib manifest kind mismatch: $name"
     }
     if ( $isPrivate -and ! $name.StartsWith("_", [System.StringComparison]::Ordinal) ) {
@@ -503,7 +520,7 @@ foreach ( $name in $manifestsByPackage.Keys ) {
     $manifest = $manifestsByPackage[$name]
     $pkg = $dirsByPackage[$name]
 
-    if ( [string]$manifest.kind -eq "demo6-private-extlib" ) {
+    if ( Is-PrivatePackageKind $manifest.kind ) {
         continue
     }
 
@@ -561,5 +578,6 @@ if ( $failures.Count -gt 0 ) {
     exit 1
 }
 
+Write-Host "Package example files checked: $packageExampleCount"
 Write-Host "Release extlibs ok: $($packages.Count) packages, $($exampleFiles.Count) examples."
 exit 0

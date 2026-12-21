@@ -4324,3 +4324,11 @@ python tools/check_learning_examples.py --runtime ./sdk/win_x64 --aot --chapter 
 ```
 
 [统一复验](../dev/release-materials/provenance/xrt-learn-chapters-20261221.json)使用包含其他章节的完整学习目录。Windows 和 Linux x64 虚拟机各通过 8 项工具测试，以及 46 次源码检查、46 次 JIT、46 次独立 AOT。这组课程使用 10 个包，独立于 25 个包内的范例目录。
+
+## 2026-12-21 发布检查与 IDE 索引
+
+[发布检查器](../tools/check_release_extlibs.ps1)同时识别旧版和新版公开、私有源码包。分类目录和包内教学范例都能提供导入证据，含连字符的包名支持带引号的导入形式。私有包仍须使用下划线前缀。测试夹具可包含盘符样本，发布范例和普通源码仍检查绝对路径。Windows 下用 `python tools/test_check_release_extlibs.py` 复跑 4 项工具测试。
+
+[隔离验收](../dev/release-materials/provenance/xrt-release-catalog-20261221.json)使用配套编译器和 31 个包，包括 25 个 XRT 包与 6 个旧格式包。检查通过 734 个包内范例文件和 8 个分类范例，其中 719 个包内文件属于 XRT。IDE 实际导出的 14,467 条 XRT 记录有唯一 ID，198 个源码或清单文件都存在，记录的行号均在文件范围内。方法重载分别保留。此处统计目录和静态检查结果，未启动 IDE 界面。
+
+同一快照用 IDE 生成的 25 条导入语句做组合编译，发现 XHTTP 与 XREDIS 对 `xrtFutureDestroy` 的类型声明冲突。现有运行目录另有 15 条诊断，涉及路径样本、图形库依赖和 IDE 前端快照。该目录未被覆盖，不能据此认定安装验收通过。

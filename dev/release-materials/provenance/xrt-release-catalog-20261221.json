@@ -1,0 +1,139 @@
+{
+  "packages": [
+    "xacme",
+    "xcron",
+    "xhttp",
+    "xhttp-client",
+    "xhttp-policy",
+    "xhttp-server",
+    "ximap",
+    "xjwt",
+    "xllm",
+    "xllm-session",
+    "xmail",
+    "xmqtt",
+    "xoauth2",
+    "xpop3",
+    "xredis",
+    "xrpc",
+    "xrudp",
+    "xsmtp",
+    "xssh",
+    "xtp",
+    "xwork",
+    "xws",
+    "xws-client",
+    "xws-group",
+    "xws-server"
+  ],
+  "status": "candidate",
+  "revision": "c9c871d6130675a355031f05a961fd0224ddd7fd",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "unchangedInputs": {
+    "dev/extlibs/portable.lock.json": "e9aeae783bccbb87c40503aeca1b691a89a6cf7f37789e8d9e11941756d60432",
+    "dev/extlibs/xrt-integration/upstream.json": "175cf615513c2a9226a8312a9f974142285027e69423ebcb2085068f75f1211a",
+    "dev/release-materials/provenance/xrt-xhttp-request-text-20261221.json": "3b4ae22c393fa78f1b414a9c5426098cba42daa5b0310b65ee1e0c154522cfa7",
+    "ide/tools/refresh_extensions.py": "5396f07274c60bb1ea70c9b17444dc6c3c3afbfcfd6f971739fb4652e90fb829",
+    "tools/run_extlib_examples.ps1": "95f81ab86f52f912cc4ac97e0279fedf384bbb5f4713f10e078670510b534e1c"
+  },
+  "sourceSha256": {
+    "tools/check_release_extlibs.ps1": "243dbe6097ba445c89ea6b8058873af6f552a037dee6061116ab7ae67d89be36",
+    "tools/test_check_release_extlibs.py": "e3499497794e3abfa35c70d549a7b5e0d6498af1bbc917e468c846865cc62207"
+  },
+  "windows": {
+    "unittests": 4,
+    "isolatedPackages": 31,
+    "legacyManifestMismatchesBefore": 24,
+    "scanner": "passed",
+    "categorizedExamples": 8,
+    "packageExamples": 734,
+    "xrtPackageExamples": 719,
+    "catalog": {
+      "status": "passed",
+      "catalogSha256": "bd950e700d29b60000b93a1a9ff54579d7f90ab8a6185e737ba9c3e043e554e0",
+      "sourceIndexSha256": "53ab3df7de9dd532a5acec78e19a761237f9beb8f9c7f016cd0a887ec1563d0e",
+      "preservedNonExtensionEntries": 6188,
+      "publicPackages": 31,
+      "excludedPrivate": [],
+      "extensionEntries": 14582,
+      "addedEntries": 11591,
+      "removedEntries": 17740,
+      "documents": 48,
+      "availableSources": 263,
+      "extensionExporterSha256": "3541404a02d9d8a8908d6905fe261f4fb7e9fb510d1a28037d8d4f50443666ab",
+      "inputsUnchanged": true
+    },
+    "xrtIDE": {
+      "entries": 14467,
+      "uniqueIds": 14467,
+      "verifiedSourceFiles": 198,
+      "verifiedLineRanges": 14467,
+      "byKind": {
+        "module": 25,
+        "type": 1173,
+        "field": 2977,
+        "method": 7023,
+        "function": 180,
+        "constant": 3089
+      },
+      "byModule": {
+        "xacme": 124,
+        "xcron": 102,
+        "xhttp": 1928,
+        "xhttp-client": 608,
+        "xhttp-policy": 599,
+        "xhttp-server": 615,
+        "ximap": 446,
+        "xjwt": 72,
+        "xllm": 698,
+        "xllm-session": 630,
+        "xmail": 344,
+        "xmqtt": 694,
+        "xoauth2": 95,
+        "xpop3": 154,
+        "xredis": 1537,
+        "xrpc": 480,
+        "xrudp": 1120,
+        "xsmtp": 147,
+        "xssh": 2134,
+        "xtp": 427,
+        "xwork": 1118,
+        "xws": 177,
+        "xws-client": 56,
+        "xws-group": 67,
+        "xws-server": 95
+      },
+      "setBodyOverloads": 3
+    },
+    "combinedImports": {
+      "check": "failed",
+      "xredisFutureDestroyConflicts": 8
+    }
+  },
+  "localRuntimeSnapshot": {
+    "before": 137,
+    "after": 15,
+    "exampleOrDocumentationDrivePaths": 12,
+    "hostPath": 1,
+    "missingDependency": 1,
+    "staleIDE": 1
+  },
+  "scope": "Static scanner and isolated IDE data only. A catalog entry does not prove runtime compatibility. No installation or publishing.",
+  "evidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61",
+  "evidenceSha256": {
+    "release147/base7.log": "6c24b7b35a912bdac1044cb05d6634eec528d9b9eb8ad0b718f16d133c7387d6",
+    "release147/catalog1.log": "b4de42a48f7b6d797eb73eb3ccb6a10d892de88912be6d930b06d2a4acf1664a",
+    "release147/imports.log": "e987f2e136094ea4da4ebcac14094cb263f97ede995889b206835472850e3b96",
+    "release147/imports.xl": "c82b58e467652b8d6255587a54bf68b179b2a4fb81f77de1aef8ac0c61a303d3",
+    "release147/installed/ide/data/catalog-sources/index.json": "53ab3df7de9dd532a5acec78e19a761237f9beb8f9c7f016cd0a887ec1563d0e",
+    "release147/installed/ide/data/commands.json": "bd950e700d29b60000b93a1a9ff54579d7f90ab8a6185e737ba9c3e043e554e0",
+    "release147/installed-old.log": "1d8e96f58822704929b9707b88962f6e975d70802ef2642625444ea161f15ac1",
+    "release147/installed2.log": "5551733589e0a0be75378a0d0247763f5de4f2bc675bd27767445eaa09e37464",
+    "release147/unit1.log": "b5c649cd7abdbbeecb87053bf0cf73782867bea00b7d40d97ba7c43f231126ce",
+    "release147/work2.log": "dceb530ed6ad04f05275c1c859fbbba78959acecf28f3e274c26d286a08c2318"
+  }
+}
