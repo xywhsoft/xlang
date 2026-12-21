@@ -4460,3 +4460,15 @@ Windows 原生库另测整个程序的 XRT 堆分配。两种链接方式各有 
 本轮锁定新增 XWORK 策略范例前的 722 个范例文件。Windows 和 Linux x64 QEMU 各通过 722 次检查、25 个起步程序的 JIT 和独立 AOT。Windows 首轮通过。Linux 首轮并行运行时有 21 个独立程序通过，XHTTP-Client、XHTTP-Server、XWORK、XWS-Client 在构建阶段超过 240 秒。
 
 两次串行测试分别选取 3 包和 5 包，覆盖上述 4 项超时。逐项核对了 Linux 编译器、安装报告、25 个目录摘要及程序输出，串行结果与首轮使用相同输入。详见[首次运行与串行验收记录](../dev/release-materials/provenance/xrt-source-sdk-replay-20261221.json)。
+
+## 2026-12-21 按依赖顺序装配原生扩展包
+
+`stage_xrt_distribution.py` 默认生成源码版。只需要原生 MQTT 时用 `--mqtt-sdk`，需要全套本机原生库时用 `--native-sdk`，两者互斥。下面的 Windows 示例中，`$sdk` 指向与编译器匹配的 SDK 根目录，包含完整的 `include/__xl_runtime`。构建机还需要 Python、Git、GCC 及其配套工具和支持原生 TLS 的 Clang。
+
+```powershell
+python tools/stage_xrt_distribution.py --xrt D:/git/xrt --out build/xrt-native --native-sdk "$sdk/include" --static-clang "$sdk/toolchains/llvm/bin/clang.exe" --legacy-sdk release/win_x64
+```
+
+装配程序先核对上游版本和包锁，再按依赖关系调用各包已有的构建工具。XACME 由编译器提供，其余 24 包均生成动态库和静态归档。每一对产物必须匹配同一套头文件、版本、ABI、依赖和构建摘要。只有全部检查通过，才会生成指定目录。将 `runtime` 下的 `extlibs` 和 `examples` 用于配套 SDK，`report.json` 留作验收。
+
+Windows 已分别从空目录装配 25 包源码版和原生版，含 723 和 747 个范例文件，另有 46 课练习、6 个 HTTP 应用与 7 个迁移脚本。已逐项验证指南链接和 24 对二进制摘要。详见[装配记录](../dev/release-materials/provenance/xrt-native-kit-20261221.json)。本次没有覆盖现用的发布目录。
