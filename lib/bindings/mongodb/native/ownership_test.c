@@ -158,6 +158,49 @@ static void test_field_edits(void)
     bson_destroy(&doc);
 }
 
+typedef struct {
+    int calls;
+    int action;
+} VisitTest;
+
+static int visit_quantity(void *data, void *cursor)
+{
+    VisitTest *state = data;
+    const bson_iter_t *iter = cursor;
+    ++state->calls;
+    assert(!strcmp(bson_iter_key(iter), "qty") && bson_iter_int32(iter) == state->calls);
+    return state->action;
+}
+
+static void test_field_visits(void)
+{
+    VisitTest state = {0, 0};
+    bson_t doc = BSON_INITIALIZER;
+    assert(xl_bson_visit(NULL, visit_quantity, &state) < 0);
+    assert(xl_bson_visit(&doc, NULL, &state) < 0);
+    assert(xl_bson_visit(&doc, visit_quantity, &state) == 0 && !state.calls);
+    assert(BSON_APPEND_INT32(&doc, "qty", 1));
+    assert(BSON_APPEND_INT32(&doc, "qty", 2));
+    for (int i = -1; i <= 1; ++i) {
+        state.calls = 0;
+        state.action = i;
+        assert(xl_bson_visit(&doc, visit_quantity, &state) == i);
+        assert(state.calls == (i ? 1 : 2));
+    }
+    bson_destroy(&doc);
+
+    const uint8_t bad_text[] = {14,0,0,0, BSON_TYPE_UTF8,'x',0, 2,0,0,0, 0xff,0,0};
+    const uint8_t bad_type[] = {8,0,0,0, 0x42,'x',0,0};
+    state.calls = 0;
+    assert(bson_init_static(&doc, bad_text, sizeof(bad_text)));
+    assert(xl_bson_visit(&doc, visit_quantity, &state) == -1 && !state.calls);
+    bson_destroy(&doc);
+    assert(bson_init_static(&doc, bad_type, sizeof(bad_type)));
+    assert(xl_bson_visit(&doc, visit_quantity, &state) == -1 && !state.calls);
+    bson_destroy(&doc);
+    puts("MongoDB visitor stop, corrupt type and invalid UTF-8 ok");
+}
+
 static void test_object_ids(void)
 {
     const char *hex = "6553f10000112233445566ff";
@@ -546,6 +589,7 @@ int mongo_test_ownership(void)
     test_cursor_ownership();
     test_session_defaults();
     test_event_lifetime();
+    test_field_visits();
     test_object_ids();
     test_validation_and_json();
     test_field_branches();

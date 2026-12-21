@@ -87,6 +87,9 @@ extern "xl_bson_overwrite_oid" @header("mongodb_binding_abi.h") @no_raise func _
 extern "xl_bson_overwrite_decimal" @header("mongodb_binding_abi.h") @no_raise func _overwriteDecimal(_Iter fields, string value) as bool
 extern "xl_bson_overwrite_binary" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(2) func _overwriteBinary(_Iter fields, c_uint subtype, bytes value) as bool
 extern "xl_bson_fields_wire" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_result("bytes_view") func _fieldsWire(_Iter fields) as bytes
+typedef _BsonVisitor = func(point) as c_int
+export typedef FieldVisitor = func(Fields) as bool
+extern "xl_bson_visit" @header("mongodb_binding_abi.h") @c_const(0) @c_sync_callback(1,-1,-1,"first","mongodb_binding_abi.h") func _visit(_Bson doc, _BsonVisitor callback) as c_int
 extern "xl_bson_fields" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _fields(_Bson doc) as _Iter?
 extern "xl_bson_fields_destroy" @header("mongodb_binding_abi.h") @no_raise func _dropFields(_Iter? fields)
 extern "bson_iter_find" @header("mongodb_binding_abi.h") @no_raise func _findKey(_Iter fields, string key) as bool
@@ -239,6 +242,11 @@ export class Document
 
     func concat(Document other)
         _appended(_concat(self.checked(), self.source(other)))
+    end
+
+    // Return true to stop, false to visit the next field in wire order.
+    func visit(FieldVisitor visitor) as bool
+        return Fields._visitDocument(self, visitor)
     end
 
     func fields() as Fields
@@ -434,6 +442,7 @@ export class Document
 end
 
 export class Fields
+    private bool borrowed
     private _Iter? handle
     private bool valid
     private bool done
@@ -443,6 +452,29 @@ export class Fields
         if self.handle == null then throw RuntimeError "Cannot initialize BSON iterator" end
     end
 
+    // The view never owns the visitor's native iterator. An independent
+    // fork can outlive the callback and may be advanced or edited.
+    private create(_Iter source)
+        self.handle = source
+        self.valid = true
+        self.borrowed = true
+    end
+
+    static func _visitDocument(Document doc, FieldVisitor visitor) as bool
+        _BsonVisitor invoke = func(point current) as c_int
+            auto field = Fields(_Iter(current))
+            try
+                if visitor(field) then return 1 end
+                return 0
+            finally
+                field.close()
+            end
+        end
+        c_int status = _visit(_Bson(doc.nativeHandle()), invoke)
+        if status < 0 then throw RuntimeError "Unable to visit BSON fields" end
+        return status == 1
+    end
+
     private create(_Iter source, bool children)
         self.handle = _branch(source, children)
         if self.handle == null then throw RuntimeError "Cannot copy BSON iterator" end
@@ -450,13 +482,18 @@ export class Fields
     end
 
     destroy()
-        _dropFields(self.handle)
+        if not self.borrowed then _dropFields(self.handle) end
     end
 
     func close()
         _Iter? old = self.handle
         self.handle = null
-        _dropFields(old)
+        if not self.borrowed then _dropFields(old) end
+    end
+
+    private func movable() as _Iter
+        if self.borrowed then throw RuntimeError "Fork the BSON visitor field before moving or editing it" end
+        return self.checked()
     end
 
     private func checked() as _Iter
@@ -466,7 +503,7 @@ export class Fields
     end
 
     func next() as bool
-        auto fields = self.checked()
+        auto fields = self.movable()
         if self.done then return false end
         self.valid = _advance(fields)
         self.done = not self.valid
@@ -475,7 +512,7 @@ export class Fields
 
     // All searches start at the next unread field, including duplicates.
     func nextKey(string key, bool ignoreCase=false) as bool
-        auto fields = self.checked()
+        auto fields = self.movable()
         _validate(key)
         if self.done then return false end
         if ignoreCase then
@@ -488,7 +525,7 @@ export class Fields
     end
 
     func descend(string path) as bool
-        auto fields = self.checked()
+        auto fields = self.movable()
         _validate(path)
         if self.done then return false end
         self.valid = _descend(fields, path)
@@ -538,51 +575,56 @@ export class Fields
         return Document.fromBytes(_fieldsWire(self.checked()))
     end
 
+    private func writable(c_uint kind) as _Iter
+        self.movable()
+        return self.require(kind)
+    end
+
     func overwriteInt32(c_int value)
-        _overwriteInt32(self.require(BSON_TYPE_INT32), value)
+        _overwriteInt32(self.writable(BSON_TYPE_INT32), value)
     end
 
     func overwriteInt64(int64 value)
-        _overwriteInt64(self.require(BSON_TYPE_INT64), value)
+        _overwriteInt64(self.writable(BSON_TYPE_INT64), value)
     end
 
     func overwriteDouble(c_double value)
-        _overwriteDouble(self.require(BSON_TYPE_DOUBLE), value)
+        _overwriteDouble(self.writable(BSON_TYPE_DOUBLE), value)
     end
 
     func overwriteBool(bool value)
-        _overwriteBool(self.require(BSON_TYPE_BOOL), value)
+        _overwriteBool(self.writable(BSON_TYPE_BOOL), value)
     end
 
     func overwriteTimestamp(c_uint seconds, c_uint increment)
-        _overwriteTimestamp(self.require(BSON_TYPE_TIMESTAMP), seconds, increment)
+        _overwriteTimestamp(self.writable(BSON_TYPE_TIMESTAMP), seconds, increment)
     end
 
     func overwriteDateTime(int64 milliseconds)
-        _overwriteDateTime(self.require(BSON_TYPE_DATE_TIME), milliseconds)
+        _overwriteDateTime(self.writable(BSON_TYPE_DATE_TIME), milliseconds)
     end
 
     func overwriteId(ObjectId value)
-        _idOverwrite(self.require(BSON_TYPE_OID), value._handle())
+        _idOverwrite(self.writable(BSON_TYPE_OID), value._handle())
     end
 
     func overwriteObjectId(string value)
         _validate(value)
-        if not _overwriteOid(self.require(BSON_TYPE_OID), value) then
+        if not _overwriteOid(self.writable(BSON_TYPE_OID), value) then
             throw ValueError "Invalid BSON ObjectId"
         end
     end
 
     func overwriteDecimal128(string value)
         _validate(value)
-        if not _overwriteDecimal(self.require(BSON_TYPE_DECIMAL128), value) then
+        if not _overwriteDecimal(self.writable(BSON_TYPE_DECIMAL128), value) then
             throw ValueError "Invalid BSON Decimal128"
         end
     end
 
     func overwriteBinary(bytes value, int subtype=0)
         if subtype < 0 or subtype > 255 then throw ValueError "BSON subtype must fit in a byte" end
-        if not _overwriteBinary(self.require(BSON_TYPE_BINARY), c_uint(subtype), value) then
+        if not _overwriteBinary(self.writable(BSON_TYPE_BINARY), c_uint(subtype), value) then
             throw ValueError "BSON binary replacement requires the same subtype and length"
         end
     end

@@ -14,7 +14,7 @@ DECL = re.compile(r'^extern "(\w+)" (.*?)func \w+\(([^)]*)\)(?: as (.+))?$', re.
 TYPES = {'c_int': 'int', 'c_uint': 'unsigned int', 'int64': 'int64_t', 'c_double': 'double',
          'string': 'const char*', 'bool': 'bool', 'point': 'void*', '_Bson': 'bson_t*',
          '_Iter': 'bson_iter_t*', 'bytes': 'xbytesview', '_BsonRead': 'XlBsonRead', '_GridWrite': 'XlGridWrite',
-         '_TransactionBody': 'XlTransactionBody', '': 'void'}
+         '_BsonVisitor': 'XlBsonVisitor', '_TransactionBody': 'XlTransactionBody', '': 'void'}
 
 
 def signature(attributes, inputs, result):
@@ -24,6 +24,9 @@ def signature(attributes, inputs, result):
         raise ValueError(f'BSON byte view annotation mismatch for {inputs}')
     if (result == 'bytes') != ('@c_result("bytes_view")' in attributes):
         raise ValueError(f'BSON byte result annotation mismatch for {result}')
+    if '@c_sync_callback(1,-1,-1,"first","mongodb_binding_abi.h")' in attributes:
+        assert params == ['bson_t*', 'XlBsonVisitor']
+        params.append('void*')
     if '@c_sync_callback(2,-1,0,"first","mongodb_binding_abi.h")' in attributes:
         assert params in (['void*', 'void*', 'XlBsonRead'], ['void*', 'void*', 'XlTransactionBody'])
         params.append('void*')
@@ -201,6 +204,10 @@ def main():
             raise ValueError(f'ObjectId function mismatch: {sorted(actual ^ expected)}')
         report['objectIdImports'] = sorted(actual)
         report['contextFlags'] = context_flags
+    if 'xl_bson_visit' in checked:
+        if 'bson_iter_visit_all' not in names or not re.search(rb'\bbson_iter_visit_all\b', symbols):
+            raise ValueError('Missing BSON visitor in the catalog or the native bridge')
+        report['visitorImport'] = 'bson_iter_visit_all'
     if 'xl_bson_overwrite_binary' in checked:
         header = sdk / 'bson-2.5.10/bson/bson-iter.h'
         edits = set(re.findall(r'\b(bson_iter_overwrite_\w+)\(', header.read_text(encoding='utf-8')))

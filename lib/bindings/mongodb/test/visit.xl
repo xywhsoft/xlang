@@ -1,0 +1,55 @@
+import mongodb
+
+func main(...)
+    auto doc = mongodb.Document()
+    int visited = 0
+    assert not doc.visit(func(mongodb.Fields field) as bool
+        visited += 1
+        return true
+    end)
+    assert visited == 0
+    auto nested = mongodb.Document()
+    nested.appendString("sku", "A\0B")
+    doc.appendInt32("库", 1)
+    doc.appendInt32("库", 2)
+    doc.appendDocument("carton", nested)
+    doc.appendBinary("raw", b"\0\xff")
+    nested.close()
+    auto copy = mongodb.Document()
+    array<mongodb.Fields> kept = []
+    int lastOffset = 0
+    bool stopped = doc.visit(func(mongodb.Fields field) as bool
+        assert field.offset() > lastOffset
+        lastOffset = field.offset()
+        visited += 1
+        copy.appendField(field.key(), field)
+        if visited <= 2 then
+            assert field.key() == "库" and field.keyByteLength() == 3
+            assert field.asInt32() == visited
+            kept.append(field.fork())
+        elseif visited == 3 then
+            auto child = field.children()
+            assert child.next() and child.key() == "sku" and child.asString() == "A\0B"
+            child.close()
+        else
+            assert field.key() == "raw" and field.asBinary() == b"\0\xff"
+        end
+        return false
+    end)
+    assert not stopped and visited == 4 and copy.equal(doc)
+    int calls = 0
+    assert doc.visit(func(mongodb.Fields field) as bool
+        calls += 1
+        return field.asInt32() == 2
+    end)
+    assert calls == 2
+    doc.close()
+    copy.close()
+    assert kept[0].asInt32() == 1 and kept[1].asInt32() == 2
+    kept[0].overwriteInt32(8)
+    assert kept[0].asInt32() == 8 and kept[0].next() and kept[0].asInt32() == 2
+    for cursor in kept
+        cursor.close()
+    end
+    println("MongoDB BSON visitor order and stop ok")
+end

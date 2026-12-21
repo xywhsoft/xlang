@@ -1,0 +1,70 @@
+import mongodb
+
+func main(...)
+    auto doc = mongodb.Document()
+    doc.appendInt32("a", 11)
+    doc.appendInt32("b", 22)
+    array<mongodb.Fields> aliases = []
+    int refused = 0
+    int calls = 0
+    try
+        doc.visit(func(mongodb.Fields field) as bool
+            calls += 1
+            aliases.append(field)
+            throw ValueError "discard batch"
+        end)
+    catch ValueError error
+        refused += 1
+    end
+    assert calls == 1 and refused == 1
+    int nested = 0
+    int outer = 0
+    assert not doc.visit(func(mongodb.Fields field) as bool
+        aliases.append(field)
+        outer += 1
+        if outer == 1 then
+            assert doc.visit(func(mongodb.Fields other) as bool
+                nested += 1
+                assert other.asInt32() == 11
+                return true
+            end)
+            doc.clear()
+            doc.close()
+            try
+                field.next()
+            catch RuntimeError error
+                refused += 1
+            end
+            try
+                field.overwriteInt32(99)
+            catch RuntimeError error
+                refused += 1
+            end
+            assert field.asInt32() == 11
+            field.close()
+            field.close()
+        else
+            assert field.key() == "b" and field.asInt32() == 22
+        end
+        return false
+    end)
+    assert nested == 1 and outer == 2 and refused == 3
+    for old in aliases
+        try
+            old.key()
+        catch RuntimeError error
+            refused += 1
+        end
+        old.close()
+    end
+    assert refused == 6
+    try
+        doc.visit(func(mongodb.Fields field) as bool
+            return false
+        end)
+    catch RuntimeError error
+        refused += 1
+    end
+    assert refused == 7
+    println("MongoDB BSON visitor lifetime and exceptions ok")
+end

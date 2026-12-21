@@ -81,6 +81,8 @@ bool xl_bson_append_decimal(bson_t *, const char *, const char *);
 bool xl_bson_append_array(bson_t *, const char *, const bson_t *);
 bool xl_bson_append_dbpointer(bson_t *, const char *, const char *, const char *);
 bool xl_bson_append_symbol(bson_t *, const char *, const char *, size_t);
+typedef int (*XlBsonVisitor)(void *, void *);
+int xl_bson_visit(const bson_t *, XlBsonVisitor, void *);
 bson_iter_t *xl_bson_fields(const bson_t *);
 void xl_bson_fields_destroy(bson_iter_t *);
 bool xl_bson_descend(bson_iter_t *, const char *);

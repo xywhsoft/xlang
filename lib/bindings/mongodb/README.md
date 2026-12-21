@@ -5,6 +5,21 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 `examples/aggregate.xl` groups an orders collection by category.
 `examples/bson.xl` works offline.
 
+## 按录入顺序核对箱内数量
+
+[检查装箱单](examples/inspect_carton.xl)离线处理重复货号。两条 A-17 共 7 件，
+遇到 B-48 的负数就停止，输出 `Review B-48` 和 `Units before review 7`。
+
+- `Document.visit(visitor)` 同步遍历一份独立快照的顶层字段。回调收到一个 `Fields`，
+  返回 `true` 立即停止，返回 `false` 继续。`visit` 本身只在主动停止时返回 `true`。
+  空文档返回 `false`。回调抛出的异常会传给调用方。
+- 每个字段在上游 `visit_after` 阶段交给回调。重复键和字段顺序原样保留。
+  读取嵌套数组或文档时调用 `children()`，需要编辑、移动或长期保存时调用 `fork()`。
+  这两种操作都返回自有游标，使用后关闭。`snapshot()` 可复制整个当前文档。
+- 回调收到的游标只在本次调用期间有效。可以提前关闭，不能移动或覆写。
+  允许嵌套调用 `visit`，也可以在回调中修改或关闭源文档，外层仍按原快照继续访问。
+  libbson 报告的访问错误会触发 `RuntimeError`。检查整份外部数据仍应先调用 `validateBson`。
+
 ## 离线按 ObjectId 筛选导入记录
 
 [时间窗口范例](examples/import_window.xl)检查五条记录，保留生成时间落在起始秒至结束秒之前的两条，另有一条格式错误。无需连接数据库。ObjectId 的前四字节按大端记录秒数，客户端可以指定其值。这个时间不能证明实际入库时间，不能据此推断同一秒内不同客户端的事件顺序。

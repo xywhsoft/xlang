@@ -265,6 +265,38 @@ API void xl_bson_fields_destroy(bson_iter_t *iter)
     bson_free(fields);
 }
 
+typedef struct {
+    XlBsonVisitor visit;
+    void *user;
+    int stopped;
+} VisitState;
+
+/* The driver calls visit_after once it has decoded the entire element.
+ * The cursor is a private snapshot so closing the input during a callback
+ * does not invalidate the iterator or the driver's key pointer. */
+static bool BSON_CALL visit_field(const bson_iter_t *iter, const char *key, void *data)
+{
+    VisitState *state = data;
+    (void)key;
+    state->stopped = state->visit(state->user, (void *)iter);
+    return state->stopped != 0;
+}
+
+API int xl_bson_visit(const bson_t *doc, XlBsonVisitor visit, void *user)
+{
+    if (!doc || !visit) return -1;
+    bson_iter_t *iter = xl_bson_fields(doc);
+    if (!iter) return -1;
+    bson_visitor_t visitor = {0};
+    visitor.visit_after = visit_field;
+    VisitState state = {visit, user, 0};
+    bool stopped = bson_iter_visit_all(iter, &visitor, &state);
+    // Invalid UTF-8 can stop visit_all before visit_corrupt is reached.
+    bool failed = iter->err_off || state.stopped < 0 || (stopped && !state.stopped);
+    xl_bson_fields_destroy(iter);
+    return failed ? -1 : (stopped ? 1 : 0);
+}
+
 /* Read the owned root even after a nested search or end-of-iteration. */
 API xbytesview xl_bson_fields_wire(const bson_iter_t *iter)
 {

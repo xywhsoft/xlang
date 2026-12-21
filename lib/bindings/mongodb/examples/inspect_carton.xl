@@ -1,0 +1,25 @@
+import mongodb
+
+// Preserve duplicate scan codes and stop at the first out-of-range quantity.
+func main(...)
+    auto carton = mongodb.Document()
+    try
+        carton.appendInt32("A-17", 4)
+        carton.appendInt32("A-17", 3)
+        carton.appendInt32("B-48", -1)
+        carton.appendInt32("C-19", 7)
+        int total = 0
+        bool stopped = carton.visit(func(mongodb.Fields field) as bool
+            if field.kind() != mongodb.BSON_TYPE_INT32 or field.asInt32() < 0 then
+                println("Review", field.key())
+                return true
+            end
+            total += int(field.asInt32())
+            return false
+        end)
+        assert stopped and total == 7
+        println("Units before review", total)
+    finally
+        carton.close()
+    end
+end
