@@ -1,0 +1,81 @@
+{
+  "status": "candidate",
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "tools/stage_xrt_distribution.py": "1a05e77bea092d604f2fd53beb80e4e8db9336a4979947c223d5be66eb917419",
+    "tools/test_stage_xrt_distribution.py": "bb9f8cf300fb4b72e5de9fdfb42a710d62485c4f55200e17eb2db7b27621a5a0"
+  },
+  "unchangedInputs": {
+    "dev/extlibs/portable.lock.json": "842da1fbb2538a09051496860261b2813349ae7b04f74846c12c5a8694c13d4a",
+    "dev/extlibs/xrt-integration/upstream.json": "c3573ecc2dc2a3f84e40467b6d223c6ed950c0929fdf3ed07de39530b6cfa0e7",
+    "dev/release-materials/provenance/xrt-http-apps-20261221.json": "16c8640c8c20130fe8b3b5ccb327335f57d0e69a92333af587ca837c5b48b515",
+    "dev/release-materials/provenance/xrt-release-examples-20261221.json": "5a587ef6427efe7ecfff4ccec1aa937603dc22d0d2a78f720d4b1a50320524a0",
+    "dev/release-materials/provenance/xrt-sdk-examples-20261221.json": "48d0e835e0f2ddca9bd60c865861fd738f84bb14154c02f4d77facf4a85e4e0d",
+    "tools/check_learning_examples.py": "9d03960703059fc374bf0f872246de5a50a4f036db8cbb5d097344af322376c3",
+    "tools/check_xrt_http_apps.py": "972915bcdf91076847a973df3952c29de4e548113e69f998d59acc7d4aa41503",
+    "tools/check_xrt_package_inputs.py": "287d8ecb6be7be7605f39c4a35c1b090adac141b11b674bc66349b2c9779b5f2",
+    "tools/eco_packages.py": "f59abc9c636a487d2682b6fe72c9e65253040e5a8a868bad6159b6a02f7e7d44",
+    "tools/runtime_layout.py": "1a2a6bb2de3e447d67d908c79e479ac52c535e1a34a26276b206c41da8f112b9",
+    "tools/stage_xrt_examples.py": "abacaa61e1720cb1120e178991001876a894b91ad547eb308aa4e01a213bbb8f",
+    "tools/stage_xrt_source_package.py": "ba2257d90d7b7923723abdc2b1c2bd40127a277e371eff36593dcd9b42db4ec2"
+  },
+  "sourceKit": {
+    "root": "bundle156/kit2/runtime",
+    "sha256": "38a84f927c117ae256df4c952ec733e7da01cb593dadf39a9556faa9ca5195f7",
+    "packages": 25,
+    "packageExampleFiles": 722,
+    "lessons": 46,
+    "httpApps": 6,
+    "migrated": 7,
+    "verifiedGuideLinks": 142
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "23ae2651f493a3400daa62adb66ffdedf28955cb713f2ef68ae147faf56ba0d4",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "unitTests": 5,
+    "checks": 59,
+    "jit": 59,
+    "standalone": 59,
+    "trialRoot": "bundle156/trial/win_x64"
+  },
+  "scope": "Standalone practice tree for a matching SDK, not an in-place update. The two source kits used the working checkout and LF-normalized inputs. The trial copied the same packages and examples beside a matched compiler. Its entry guide was added after running the lessons. The live Redis case uses a local RESP fixture. Linux package checks and the seven migrated scripts are tracked separately.",
+  "evidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61",
+  "evidenceSha256": {
+    "bundle156/apps/report.json": "2595b80c3d55c76642940e8c00d818b9256f748992a311043120b1ef86f783c5",
+    "bundle156/apps/stdlib_http_client/inputs.json": "0da97dc0bb517c524bed1c5f69ce7812b850d99d9caeeebca7ee943688e63c1e",
+    "bundle156/apps/stdlib_http_server/inputs.json": "b897868e20ee397b82d919426a34e631a802bbc53df2ed514124c50c1d20ca4f",
+    "bundle156/apps/stdlib_http_server_app/inputs.json": "f87d8ed75c729e9c127bd3e21e052729ecfcc017845da69d5d5406810db6d981",
+    "bundle156/apps/stdlib_query/inputs.json": "255b23020c39eb9f8e442617e5b69642f0060770cff4643558da7bc48dd66e19",
+    "bundle156/apps/stdlib_url/inputs.json": "6ed58b69525f2b3374fde590607c5b27a9d7fabb7422961078ecee2352668723",
+    "bundle156/apps/url_batch_builder/inputs.json": "3a5f34a104350ea7686b4b9a3e63a23c858c652e27f91685a177fde2abfc0503",
+    "bundle156/apps.log": "0a5cfcf01b75bd56bae53d79a90eda0c5d0df29b70c254ef54ff791a0757a1f3",
+    "bundle156/kit2/report.json": "aefd07d2f4ccebe565233ca6afabdbb87bf49ff0e360aeadb94494ab7a6a19bb",
+    "bundle156/kit2.log": "1f58c527dfeaf7aed8e8561e643c19f7d5be5b2ca347a6d07674ff0d6864bcb3",
+    "bundle156/kit4/report.json": "aefd07d2f4ccebe565233ca6afabdbb87bf49ff0e360aeadb94494ab7a6a19bb",
+    "bundle156/kit4.log": "1f58c527dfeaf7aed8e8561e643c19f7d5be5b2ca347a6d07674ff0d6864bcb3",
+    "bundle156/legacy/crontab-inputs.json": "b043c83ffe05cbf704ab33812dfab304cb3f0a1d15f74820d05456975f20cab3",
+    "bundle156/legacy/mqtt-inputs.json": "3ae3c2fd27110636203cf97c968ea5375aa2ce4846980b60abd2f0015f7fbf1e",
+    "bundle156/legacy/mqtt_tcp-inputs.json": "91f2bd31803665c81719ce217eac0ffe96b8c8f72476f8ae43fb1dbd5857b36f",
+    "bundle156/legacy/redis-inputs.json": "26e4e25b9005261b8ca763ac05d8d4b643e9e9c5fc1cc5290949c0dc581af0ae",
+    "bundle156/legacy/redis_live-inputs.json": "ec79646e7d2ed8e716ce6b21cee70591d2aa522d220394e080e0e1b167f7557b",
+    "bundle156/legacy/results.json": "3cd444dbfb93054b09229bfe3fd6a96769494636cefba25970875aab600db2e2",
+    "bundle156/legacy/xmail-inputs.json": "a962a8f9e8c2cafc2333092fb36c5ae091fada8c351279d6c0f3ad020d45f71a",
+    "bundle156/legacy/xssh-inputs.json": "acbe222b76145788fcc3d4d236fd35fa6c770628b2428e612314c160bc14b3f0",
+    "bundle156/legacy.log": "6e8e4fc064902ce4ac0644f920e0522f1420396ad3fc52e05ac8b006676420d6",
+    "bundle156/lessons1.json": "08619fab4e0abf58c24ec661dee3b86c3e8cfba786a3f9e1ae2945068b110946",
+    "bundle156/lessons1.log": "6cdca782f15729ed146e19922d294b9f4cf03782f4ba435c8e4f8b842118ae74",
+    "bundle156/repeat.py": "b2920382f18dd4704a99d1da5ced1899003b38365180f3c46714c795d9ef1e90",
+    "bundle156/test1.log": "eed3cdf92c736fbd7ea0950d4b602044f01915bf8cb22eee4fdf180e9eed5b2a"
+  }
+}

@@ -4372,3 +4372,15 @@ Windows 和 Linux x64 虚拟机各通过 5 项迁移测试、7 次编译检查�
 [6 个独立程序](../examples/http_apps/README.md)沿用旧版 `http_apps` 中的文件名。离线范例演示 URL 端口、查询参数和批量生成链接。回环范例演示客户端流式接收、路径和表单路由、运行中切换站点及移除后的默认分发。原版脚本中较长的上传、取消和升级流程另有包内独立练习，旧 C 对照仍待整理。
 
 `python tools/check_xrt_http_apps.py --xl <配套编译器> --out <新目录>` 在 Windows 和 Linux x64 虚拟机上各通过 6 次编译检查、6 次 JIT 和 6 次独立 AOT，核对实际使用的 SDK 包清单和独立程序的动态库导入。测试只使用本机临时端口，详见[应用验收记录](../dev/release-materials/provenance/xrt-http-apps-20261221.json)。
+
+## 2026-12-21 组装可复验的 XRT 源码包和教学目录
+
+在仓库根目录运行下列命令，输出目录须为新目录。若没有旧版 SDK，省略 `--legacy-sdk release/win_x64`，只跳过 7 个旧脚本的迁移。
+
+```powershell
+python tools/stage_xrt_distribution.py --xrt D:/git/xrt --out build/xrt-kit --legacy-sdk release/win_x64
+```
+
+`runtime/extlibs` 包含 25 个扩展和 722 个包内范例文件。`runtime/examples/README.md` 汇总 46 节课、6 个 HTTP 应用及可选的迁移脚本。这个独立练习目录需要配套编译器，内含的课程索引仅收录 XRT 课程，请勿覆盖完整版 SDK 的教学目录。哈希报告位于输出根目录的 `report.json`。
+
+组装前核对上游 Git 快照和便携包锁，保留依赖方原始文件。Windows 工作区和 LF 源码副本组装出的整个树逐字节一致。25 个包的哈希与前次 722 个文件检查一致。Windows 上再从组装结果运行 46 节课、6 个 HTTP 应用和 7 个迁移脚本，59 项全部通过编译检查、JIT 和独立 AOT。Redis 联机脚本使用本地 RESP 测试端。详见[源码包和试用目录记录](../dev/release-materials/provenance/xrt-source-kit-20261221.json)。
