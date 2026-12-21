@@ -1,0 +1,51 @@
+// xl run lib/bindings/xhttp/examples/resume_body_fill.xl
+// 队列只有一个位置。第二条记录需要重试，预期依次输出 72010d0a 和 72020d0a。
+import xhttp
+
+func main(...) as int
+    auto config = xhttp.HttpBodyStream.defaults()
+    config.MaxChunks = c_size(1)
+    auto body, producer = xhttp.openBodyStream(config)
+    auto reader = body.open()
+    auto chunk = xhttp.HttpBodyChunk.allocate()
+
+    // 复用回调和两个固定片段，每次只生成中间的编号。
+    bytes tag = b"r"
+    bytes ending = b"\r\n"
+    // 发送循环在入队成功后更新共享游标，回调从同一个数组读取编号。
+    array<int> number = [1]
+    int calls = 0
+    auto emit = func(xhttp.HttpBodyOutput output) as bool
+        calls += 1
+        output.append(tag)
+        output.appendByte(c_uchar(number[0]))
+        output.append(ending)
+        return true
+    end
+    try
+        while number[0] <= 2
+            auto status = producer.build(c_size(4), emit)
+            if status == xhttp.XHTTP_BODY_STREAM_AGAIN then
+                // 本例在同一线程消费。队列满时先读掉上一条，保留原编号。
+                assert calls == 1
+                assert reader.nextInto(c_size(4), chunk) == xhttp.XHTTP_BODY_DATA
+                println(codec.hexEncode(chunk.copy() ?? b""))
+                chunk.release()
+            else
+                assert status == xhttp.XHTTP_BODY_STREAM_OK
+                number[0] += 1
+            end
+        end
+        producer.finish()
+        assert calls == 2
+        assert reader.nextInto(c_size(4), chunk) == xhttp.XHTTP_BODY_DATA
+        println(codec.hexEncode(chunk.copy() ?? b""))
+        chunk.release()
+    finally
+        chunk.close()
+        reader.close()
+        producer.close()
+        body.close()
+    end
+    return 0
+end

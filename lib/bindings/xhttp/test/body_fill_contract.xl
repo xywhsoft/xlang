@@ -1,0 +1,134 @@
+import xhttp
+
+func checkReservation()
+    auto config = xhttp.HttpBodyStream.defaults()
+    config.MaxBytes = c_size(5)
+    config.MaxChunks = c_size(1)
+    auto body, producer = xhttp.openBodyStream(config)
+    auto reader = body.open()
+    auto chunk = xhttp.HttpBodyChunk.allocate()
+    xhttp.HttpBodyOutput? saved = null
+    int calls = 0
+    auto emit = func(xhttp.HttpBodyOutput output) as bool
+        calls += 1
+        saved = output
+        assert output.remaining == 5
+        output.append("")
+        output.append("茶")
+        assert output.remaining == 2
+        output.appendByte(c_uchar(0))
+        output.append(b"\xff")
+        return output.remaining == 0
+    end
+    try
+        for i in range(2)
+            int n = i * 6
+            bool refused = false
+            try
+                producer.build(c_size(n), emit)
+            catch failure
+                if n == 0 then
+                    refused = failure.code == xhttp.XHTTP_BODY_STREAM_ERROR_ARGUMENT
+                else
+                    refused = failure.code == xhttp.XHTTP_BODY_STREAM_ERROR_LIMIT
+                end
+            end
+            assert refused and calls == 0
+        end
+        assert producer.build(c_size(5), emit) == xhttp.XHTTP_BODY_STREAM_OK
+        auto cursor = saved
+        if cursor == null then throw RuntimeError "missing cursor" end
+        bool expired = false
+        try
+            cursor.appendByte(c_uchar(1))
+        catch Error
+            expired = true
+        end
+        assert expired
+        assert producer.build(c_size(5), emit) == xhttp.XHTTP_BODY_STREAM_AGAIN
+        assert calls == 1 and producer.info().PendingBytes == 5
+        assert reader.nextInto(c_size(5), chunk) == xhttp.XHTTP_BODY_DATA
+        assert codec.hexEncode(chunk.copy() ?? b"") == "e88cb600ff"
+        chunk.release()
+        assert producer.build(c_size(5), emit) == xhttp.XHTTP_BODY_STREAM_OK
+        producer.finish()
+        assert producer.build(c_size(5), emit) == xhttp.XHTTP_BODY_STREAM_CLOSED
+        assert calls == 2 and producer.info().WrittenBytes == 10
+        assert reader.nextInto(c_size(5), chunk) == xhttp.XHTTP_BODY_DATA
+        chunk.release()
+        assert reader.nextInto(c_size(5), chunk) == xhttp.XHTTP_BODY_EOF
+    finally
+        chunk.close()
+        reader.close()
+        producer.close()
+        body.close()
+    end
+end
+
+func checkRollback()
+    auto body, producer = xhttp.openBodyStream()
+    auto reader = body.open()
+    auto chunk = xhttp.HttpBodyChunk.allocate()
+    try
+        for mode in range(5)
+            bool failed = false
+            try
+                producer.build(c_size(2), func(xhttp.HttpBodyOutput output) as bool
+                    output.append(b"a")
+                    if mode == 0 then return false end
+                    if mode == 1 then return true end
+                    if mode == 2 then throw RuntimeError "stop filling" end
+                    if mode == 3 then output.append("茶") end
+                    output.appendByte(c_uchar(98))
+                    try
+                        output.appendByte(c_uchar(1))
+                    catch Error
+                        return true
+                    end
+                    return false
+                end)
+            catch failure
+                failed = mode != 2 or failure.message == "stop filling"
+            end
+            assert failed
+            auto info = producer.info()
+            assert not info.Failed and info.PendingChunks == 0 and info.PendingBytes == 0 and info.WrittenBytes == 0
+            assert reader.nextInto(c_size(2), chunk) == xhttp.XHTTP_BODY_AGAIN
+        end
+        assert producer.write(b"ok") == xhttp.XHTTP_BODY_STREAM_OK
+        assert reader.nextInto(c_size(2), chunk) == xhttp.XHTTP_BODY_DATA and (chunk.copy() ?? b"") == b"ok"
+        chunk.release()
+    finally
+        chunk.close()
+        reader.close()
+        producer.close()
+        body.close()
+    end
+end
+
+func checkClosedDuringFill()
+    auto body, producer = xhttp.openBodyStream()
+    auto peer = producer.retain()
+    try
+        auto status = producer.build(c_size(1), func(xhttp.HttpBodyOutput output) as bool
+            peer.finish()
+            output.append(b"x")
+            return true
+        end)
+        assert status == xhttp.XHTTP_BODY_STREAM_CLOSED
+        auto info = peer.info()
+        assert info.InputClosed and info.PendingChunks == 0 and info.WrittenBytes == 0
+    finally
+        peer.close()
+        producer.close()
+        body.close()
+    end
+end
+
+func main(...) as int
+    checkReservation()
+    checkRollback()
+    checkClosedDuringFill()
+    println("xhttp exact body fill, rollback and cursor expiry passed")
+    return 0
+end

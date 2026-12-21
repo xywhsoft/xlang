@@ -180,7 +180,18 @@ python tools/check_xhttp_url.py --xl release/win_x64/xl.exe --out build/xhttp-ur
 
 `HttpBodyStream.defaults()` 提供 1 MiB 和 256 个分块的原生硬预算。`write(bytes)` 复制载荷。`writeBodyStreamBytes(producer, bytes)` 固定不可变字节的所有权，仅在写入成功时将租约交给原生流。两种写法都区分成功、背压、关闭与失败。预算包含排队数据和尚未归还的分块租约，分段读取在最后一段归还后释放该节点的预算。收到 `XHTTP_BODY_STREAM_AGAIN` 后，`waitWritable()` 返回共享的可写性 Future。完成表示应当重试，调用方负责释放自己取得的 Future 引用。 [等候容量后重试](examples/wait_for_body_stream_capacity.xl)
 
-`info()` 返回并发快照。`fail(error)` 将已有 xlang 错误完整传给原生流，错误成为稳定生产失败的原因，尚未交付的队列会被清空。语言句柄遵循创建线程约束，原生多生产者并发合同由独立 C 测试验证。`writeTake` 接管构建器数据，`writeParts` 用多个片段填充一个分块。通用用户填充回调仍待接入。
+`info()` 返回并发快照。`fail(error)` 将已有 xlang 错误完整传给原生流，错误成为稳定生产失败的原因，尚未交付的队列会被清空。语言句柄遵循创建线程约束，原生多生产者并发合同由独立 C 测试验证。`writeTake` 接管构建器数据，`writeParts` 用多个片段填充一个分块。
+
+### 按实际可用的队列空间生成正文
+
+调用 `producer.build(size, fill)` 先预约一个定长分块，成功后在调用线程同步执行一次 `fill`。`size` 是非零字节数。队列暂时没有空间时返回 `XHTTP_BODY_STREAM_AGAIN`，不会调用回调。读端释放分块后可重试。同一线程负责读写时，应先让读端取得进展。生产端或消费端关闭时，检查 `XHTTP_BODY_STREAM_CLOSED`。只有返回 `XHTTP_BODY_STREAM_OK` 才能认定入队成功。
+
+- [写入一个二进制分块](examples/build_a_binary_record.xl) 用 `append(string)` 写入 UTF-8 文本、`appendByte` 写单字节、`append(bytes)` 写原始数据。`remaining` 表示可用字节数。
+- [队列满后恢复写入](examples/resume_body_fill.xl) 在循环外创建回调，复用固定片段。回调通过共享游标获取下一条记录的编号，发送端只在提交成功后推进游标。
+
+回调参数 `HttpBodyOutput` 仅本次调用有效。写满后返回 true。少写、越界、返回 false 或抛出错误都会撤销本次预约，读端不会看到部分记录。越界后即使回调自行捕获错误，也不能提交该分块。用户回调在队列锁之外运行，执行期间关闭流可能令提交失败。
+
+[行为测试](test/body_fill_contract.xl)及[分配失败测试](test/body_fill_allocations.xl)覆盖预约、失效和回滚。`tools/check_xhttp_body_fill_bench.py` 在同一可执行程序里比较复用回调、队列满、直接复制与每次重新创建回调四种情况。计时不含队列的创建和销毁。
 
 ## 正文压缩与解压
 

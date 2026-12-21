@@ -39,4 +39,13 @@ static inline int xl6XhttpBodyStreamInfo(const xhttpbodystream* stream, xhttpbod
 int xl6XhttpStreamWriteTake(xhttpbodystream*, xbuffer*);
 int xl6XhttpStreamWriteParts(xhttpbodystream*, const xbytesview*, size_t);
 
+typedef struct XL6XhttpBodyOutput XL6XhttpBodyOutput;
+typedef bool (*XL6XhttpBodyFill)(XL6XhttpBodyOutput*, void*);
+
+size_t xl6XhttpBodyOutputRemaining(XL6XhttpBodyOutput*);
+bool xl6XhttpBodyOutputAppend(XL6XhttpBodyOutput*, xbytesview);
+bool xl6XhttpBodyOutputText(XL6XhttpBodyOutput*, xstrview);
+bool xl6XhttpBodyOutputByte(XL6XhttpBodyOutput*, uint8_t);
+int xl6XhttpStreamBuild(xhttpbodystream*, size_t, XL6XhttpBodyFill, void*);
+
 #endif

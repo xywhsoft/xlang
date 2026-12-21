@@ -151,7 +151,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-[本批验收](../dev/release-materials/provenance/xrt-xmqtt-compat-20261221.json)覆盖的 25 个源码包共有 704 个范例、1036 个测试、181 个性能测试和 183 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
+[本批验收](../dev/release-materials/provenance/xrt-xhttp-body-fill-20261221.json)覆盖的 25 个源码包共有 706 个范例、1038 个测试、182 个性能测试和 183 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
@@ -160,7 +160,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 1 | `xjwt` | | 候选覆盖 24 个函数。[6 个离线范例和 5 项契约测试](../dev/release-materials/provenance/xrt-xjwt-lessons-20261221.json)已在 Windows 和 Linux 验证源码、自动选择、静态和动态包。资源开销和正式交付待完成 |
 | 1 | `xoauth2` | `xjwt` | 27/27 个函数、34 条语言签名和 14 个常量已核对。8 个离线范例。覆盖自定义回调、独立传输、回环与模拟微信资料。在线服务商、性能差距和正式交付待验收。[传输和回调验收记录](../dev/release-materials/provenance/xrt-xoauth2-transport-candidate-20261220.json) |
 | 1 | `xacme` | | 最新源码已纳入仓库，核对 43 个函数和 38 个常量。Windows 和 Linux 隔离重建的运行树通过默认导入、JIT、独立 AOT 和下游共享模块验收。原生静态与动态变体、成本及正式交付待验收 |
-| 2 | `xhttp` | | 719/719 个原生函数导出并可从公开语言接口静态追踪。80 个范例。覆盖结构化字段、Link、Via、Forwarded、Cookie、SSE、消息准备与正文移交等。任意来源与填充回调、完整行为、成本和旧包迁移仍待验收。[消息与正文验收记录](../dev/release-materials/provenance/xrt-xhttp-message-candidate-20261220.json) |
+| 2 | `xhttp` | | 719/719 个原生函数导出并可从公开语言接口静态追踪。82 个范例。覆盖结构化字段、Link、Via、Forwarded、Cookie、SSE、消息准备与正文移交等。已验证[定长正文填充回调](../dev/release-materials/provenance/xrt-xhttp-body-fill-20261221.json)。自定义来源、完整行为、成本和旧包迁移仍待验收。[消息与正文验收记录](../dev/release-materials/provenance/xrt-xhttp-message-candidate-20261220.json) |
 | 2 | `xhttp-policy` | `xhttp` | 134/134 个原生函数导出并可从公开语言接口静态追踪。18 个范例。覆盖重定向、重试、Cookie Jar、缓存决策、验证、失效、范围片段、内存存储、只读视图、[自定义缓存后端](../dev/release-materials/provenance/xrt-xhttp-policy-custom-cache-20261221.json)和 Digest。公共后缀回调和完整行为仍待验收。[策略与缓存验收记录](../dev/release-materials/provenance/xrt-xhttp-policy-digest-candidate-20261220.json) |
 | 2 | `xhttp-client` | `xhttp`, `xhttp-policy` | 87/87 个原生函数可从公开语言接口静态追踪。13 个范例。覆盖 HTTP、HTTPS、连接池、重试、缓存、异步正文和响应、SSE、共享解析器、Worker 借用和升级后的 TCP/TLS 流调用。旧包迁移和完整性能验收待完成。[客户端验收记录](../dev/release-materials/provenance/xrt-xhttp-client-stream-candidate-20261220.json) |
 | 2 | `xhttp-server` | `xhttp` | Windows 和 Linux 的动态库和静态归档包含全部 141 个上游入口。[静态资源协议处理](../dev/release-materials/provenance/xrt-xhttp-static-response-candidate-20261216.json)已支持路径、范围计划和响应字段。[离线路由索引](../dev/release-materials/provenance/xrt-xhttp-router-index-candidate-20261216.json)已支持单模板匹配、参数捕获、方法查询和冻结索引。语言候选支持[多端点 HTTP/HTTPS](../dev/release-materials/provenance/xrt-xhttp-server-endpoints-20261221.json)、缓冲请求、固定正文响应、请求引用移交、关停与统计。`HttpServerRouter` 已支持注册完整请求处理函数、读取原始路径参数、冻结和启动明文服务。`startTls` 以及 `routeEvents` 的请求头决策、正文分块、完整请求和释放回调已通过 Windows 和 Linux 验收。已验证默认 404、405、OPTIONS、异常响应和回调引用释放。复用连接的回环测试中，普通缓冲路由每个请求比分发到手写 C 处理函数多 3 次分配。已支持[连接观察、原始响应和 SSE](../dev/release-materials/provenance/xrt-xhttp-server-wire-candidate-20261220.json)。已支持[虚拟主机、路由中间件及最终响应](../dev/release-materials/provenance/xrt-xhttp-server-mux-candidate-20261220.json)。已支持[压缩协商和静态响应转换](../dev/release-materials/provenance/xrt-xhttp-server-compress-candidate-20261221.json)。已支持[从目录根打开静态资源](../dev/release-materials/provenance/xrt-xhttp-server-files-candidate-20261221.json)。已支持[异步文件响应和发送](../dev/release-materials/provenance/xrt-xhttp-server-future-candidate-20261221.json)。已支持[静态站点和异步首页查找](../dev/release-materials/provenance/xrt-xhttp-server-mount-candidate-20261221.json)。已支持[升级后的 TCP 和 TLS 连接移交](../dev/release-materials/provenance/xrt-xhttp-server-tunnel-candidate-20261221.json)。已支持[暂停后跨线程恢复接收与关闭连接](../dev/release-materials/provenance/xrt-xhttp-server-resume-20261221.json)。已支持[以值返回本地和对端地址](../dev/release-materials/provenance/xrt-xhttp-server-address-20261221.json)。133 个原生入口可静态追踪，另有 8 个等价实现。已支持[服务级事件和自定义回退](../dev/release-materials/provenance/xrt-xhttp-server-events-20261221.json)。 [HTTPS 候选回执](../dev/release-materials/provenance/xrt-xhttp-server-tls-candidate-20261206.json) · [路由验收及 WebSocket 复核](../dev/release-materials/provenance/xrt-xhttp-server-router-candidate-20261214.json) · [HTTPS 与 WSS 路由回执](../dev/release-materials/provenance/xrt-xhttp-server-router-tls-candidate-20261214.json) · [流式路由回执](../dev/release-materials/provenance/xrt-xhttp-server-stream-routes-candidate-20261214.json) |
@@ -4158,3 +4158,11 @@ Cipher 的 13 项对照在 Windows 使用 9 对进程，Linux QEMU 使用 3 对�
 [验收回执](../dev/release-materials/provenance/xrt-xmqtt-compat-20261221.json)覆盖 Windows 的 18 项源码测试和 18 个范例。另将旧包边界测试仅改导入，与已迁移的三节中央课程分别跑通 JIT 和独立 AOT。双平台专项有 4 项测试和 3 个范例，Windows 验证 21 次 JIT、28 次独立 AOT，Linux x64 虚拟机各 28 次。两平台分别完成 8 次共享模块卸载。Windows 强制将含线程局部存储的静态归档用于 JIT 时，加载器拒绝该组合。自动和动态选择通过，静态归档可用于独立 AOT。Linux 本次也通过了静态 JIT。
 
 手写 C 与 xlang 对照中，读取帧长两侧都未分配。生成发布帧和复制载荷每次分别多 12 次和 10 次 XRT 分配（热调用中位数）。网络往返耗时、旧包退役及正式交付待验收。
+
+## 2026-12-21 XHTTP 流式正文填充
+
+`HttpBodyStream.build` 先预约一个定长分块，有空间时才调用用户函数。`HttpBodyOutput` 只在回调期间有效，支持写入单字节、UTF-8 文本和二进制片段。少写、越界、返回 false、抛出异常或提交前关闭都会取消预约。两个范例展示[填充采样记录](../lib/bindings/xhttp/examples/build_a_binary_record.xl)和[队列满后按原编号继续](../lib/bindings/xhttp/examples/resume_body_fill.xl)。
+
+[验收回执](../dev/release-materials/provenance/xrt-xhttp-body-fill-20261221.json)记录 Windows 源码套件的 70 项测试和 80 个范例，共 150 次 JIT 和 145 次独立 AOT。另选其中 10 个程序在 Windows 和 Linux x64 虚拟机验证源码和原生包，每个平台执行 30 次 JIT、40 次独立 AOT 和 4 次共享模块卸载。JIT 覆盖源码、自动和动态选择，独立 AOT 还覆盖强制静态归档。
+
+同进程对照中，复用回调和固定输入时，写入 5 字节分块和直接复制两侧都分配 1 次，队列满时均不分配。每次重建回调和输入的写法比 C 多 4 次 XRT 分配。即使分配数相同，调用仍有耗时差距。原始测试时间包含其他并行任务的影响。

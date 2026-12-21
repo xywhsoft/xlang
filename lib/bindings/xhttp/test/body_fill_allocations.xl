@@ -1,0 +1,89 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func checkReservation()
+    auto config = xhttp.HttpBodyStream.defaults()
+    config.MaxBytes = c_size(2)
+    config.MaxChunks = c_size(1)
+    auto body, producer = xhttp.openBodyStream(config)
+    auto reader = body.open()
+    auto slot = xhttp.HttpBodyChunk.allocate()
+    auto fill = func(xhttp.HttpBodyOutput output) as bool
+        output.append("ok")
+        return true
+    end
+    try
+        bool completed = false
+        for budget in range(32)
+            bool caught = false
+            bool injected = false
+            assert failAfter(uint64(budget))
+            try
+                producer.build(c_size(2), fill)
+            catch Error
+                caught = true
+            finally
+                injected = failureTriggered()
+                clearFailure()
+            end
+            assert caught == injected
+            auto info = producer.info()
+            if not caught then
+                assert info.PendingChunks == 1 and info.WrittenBytes == 2
+                completed = true
+                break
+            end
+            assert info.PendingChunks == 0 and info.PendingBytes == 0 and info.WrittenBytes == 0
+            assert not info.Failed and reader.nextInto(c_size(2), slot) == xhttp.XHTTP_BODY_AGAIN
+        end
+        assert completed
+        assert reader.nextInto(c_size(2), slot) == xhttp.XHTTP_BODY_DATA and (slot.copy() ?? b"") == b"ok"
+        slot.release()
+    finally
+        slot.close()
+        reader.close()
+        producer.close()
+        body.close()
+    end
+end
+
+func main(...) as int
+    checkReservation()
+    auto before = heapSnapshot()
+    assert before.Enabled
+    for i in range(3)
+        checkReservation()
+    end
+    auto after = heapSnapshot()
+    assert before.LiveCount == after.LiveCount and before.LiveBytes == after.LiveBytes
+    assert before.InvalidFreeCount == after.InvalidFreeCount and before.DoubleFreeCount == after.DoubleFreeCount
+    println("xhttp body fill allocation rollback passed")
+    return 0
+end

@@ -1,0 +1,93 @@
+import xhttp
+
+extern "BodyFillHeap" struct Heap @header("body_fill_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "bodyFillHeap" @header("body_fill_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "bodyFillRun" @header("body_fill_reference.h") @no_raise func reference(xhttp.HttpBodyStream producer, c_int scenario, c_size count) as c_double
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func sample(xhttp.HttpBodyOutput output) as bool
+    output.append("A:")
+    output.appendByte(c_uchar(0))
+    output.append(b"\x07\xff")
+    return output.remaining == 0
+end
+
+func measure(bool native, int scenario, int count)
+    auto config = xhttp.HttpBodyStream.defaults()
+    config.MaxChunks = c_size(count)
+    if scenario == 1 then config.MaxChunks = c_size(1) end
+    auto body, producer = xhttp.openBodyStream(config)
+    try
+        if scenario == 1 then assert producer.write(b"x") == xhttp.XHTTP_BODY_STREAM_OK end
+        bytes payload = b"A:\x00\x07\xff"
+        string prefix = "A:"
+        bytes suffix = b"\x07\xff"
+        auto emit = func(xhttp.HttpBodyOutput output) as bool
+            output.append(prefix)
+            output.appendByte(c_uchar(0))
+            output.append(suffix)
+            return output.remaining == 0
+        end
+        c_double elapsed = 0
+        auto before = heap()
+        if native then
+            elapsed = reference(producer, c_int(scenario), c_size(count))
+        else
+            auto start = now()
+            if scenario == 0 then
+                for i in range(count)
+                    assert producer.build(c_size(5), emit) == xhttp.XHTTP_BODY_STREAM_OK
+                end
+            elseif scenario == 1 then
+                for i in range(count)
+                    assert producer.build(c_size(5), emit) == xhttp.XHTTP_BODY_STREAM_AGAIN
+                end
+            elseif scenario == 3 then
+                for i in range(count)
+                    assert producer.build(c_size(5), sample) == xhttp.XHTTP_BODY_STREAM_OK
+                end
+            else
+                for i in range(count)
+                    assert producer.write(payload) == xhttp.XHTTP_BODY_STREAM_OK
+                end
+            end
+            elapsed = now() - start
+        end
+        auto after = heap()
+        assert elapsed >= 0
+        auto info = producer.info()
+        if scenario == 1 then
+            assert info.PendingChunks == 1 and info.PendingBytes == 1
+        else
+            assert info.PendingChunks == count and info.PendingBytes == count * 5
+        end
+        println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    finally
+        producer.close()
+        body.close()
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count >= 1 and count <= 100000
+    int scenario = 0
+    if args[3] == "again" then
+        scenario = 1
+    elseif args[3] == "copy" then
+        scenario = 2
+    elseif args[3] == "fresh" then
+        scenario = 3
+    else
+        assert args[3] == "fill"
+    end
+    measure(args[1] == "c", scenario, 1)
+    measure(args[1] == "c", scenario, count)
+    return 0
+end

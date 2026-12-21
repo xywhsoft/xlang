@@ -31,11 +31,22 @@ extern "xrtHttpBodyStreamDestroy" @header("xlang_xhttp_body_stream.h") @no_raise
 extern "xl6XhttpBodyStreamPairDrop" @header("xlang_xhttp_body_stream.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpBodyStreamPair(_HttpBodyStreamPair pair)
 extern "xl6XhttpBodyStreamWriteBytes" @header("xlang_xhttp_body_stream.h") @no_raise @c_const(1) func _writeHttpBodyStreamBytes(HttpBodyStream producer, var value) as c_int
 
+export extern "XL6XhttpBodyOutput*" class HttpBodyOutput @header("xlang_xhttp_body_stream.h") @lifetime("callback")
+    native point handle
+    extern "xl6XhttpBodyOutputRemaining" @no_raise get remaining() as c_size
+    extern "xl6XhttpBodyOutputAppend" @no_raise @c_bytes_view(0) @c_result("bool_status") func append(bytes data)
+    extern "xl6XhttpBodyOutputText" @no_raise @c_text_view(0) @c_result("bool_status") func append(string text)
+    extern "xl6XhttpBodyOutputByte" @no_raise @c_result("bool_status") func appendByte(c_uchar value)
+end
+
+export typedef HttpBodyFill = func(HttpBodyOutput) as bool
+
 export extern "xhttpbodystream*" class HttpBodyStream @header("xlang_xhttp_body_stream.h") @lifetime("owned") @policy("xl6XhttpBodyStreamPolicy")
     native point handle
     static extern "xrtHttpBodyStreamConfigInit" @no_raise @c_output(0) func defaults() as HttpBodyStreamConfig
     static extern "xrtHttpBodyStreamConfigValid" @no_raise @c_ref(0) func configValid(HttpBodyStreamConfig config) as bool
     extern "xl6XhttpBodyStreamRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpBodyStream) func retain() as HttpBodyStream
+    extern "xl6XhttpStreamBuild" @no_raise @c_sync_callback(1,-1,0,"last","xlang_xhttp_body_stream.h") func build(c_size size, HttpBodyFill fill) as c_int
     extern "xl6XhttpStreamWriteTake" @no_raise func writeTake(HttpBodyBuilder builder) as c_int
     extern "xl6XhttpStreamWriteParts" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") func writeParts(array<bytes> values, int count=-1) as c_int
     extern "xrtHttpBodyStreamWrite" @no_raise @c_bytes_view(0) func write(bytes data) as c_int

@@ -133,3 +133,72 @@ int xl6XhttpStreamWriteParts(xhttpbodystream* stream, const xbytesview* items, s
     XL6XhttpStreamParts parts = {items, count};
     return xrtHttpBridgeBodyStreamBuild(stream, total, fillStreamParts, &parts);
 }
+
+/* Only the synchronous call may borrow this cursor into the reserved node. */
+struct XL6XhttpBodyOutput {
+    uint8_t* next;
+    size_t remaining;
+    bool rejected;
+};
+
+size_t xl6XhttpBodyOutputRemaining(XL6XhttpBodyOutput* output)
+{
+    return output->remaining;
+}
+
+static bool outputOverflow(XL6XhttpBodyOutput* output)
+{
+    output->rejected = true;
+    xrtSetErrorInfo(XERR_RANGE, "xhttp.body", 0, "HTTP body fill exceeded the reserved byte count");
+    return false;
+}
+
+bool xl6XhttpBodyOutputAppend(XL6XhttpBodyOutput* output, xbytesview value)
+{
+    if (value.Size > output->remaining || output->rejected) return outputOverflow(output);
+    if (value.Size) memcpy(output->next, value.Data, value.Size);
+    output->next += value.Size;
+    output->remaining -= value.Size;
+    return true;
+}
+
+bool xl6XhttpBodyOutputText(XL6XhttpBodyOutput* output, xstrview value)
+{
+    return xl6XhttpBodyOutputAppend(output, (xbytesview){(const uint8_t*)value.Data, value.Size});
+}
+
+bool xl6XhttpBodyOutputByte(XL6XhttpBodyOutput* output, uint8_t value)
+{
+    if (!output->remaining || output->rejected) return outputOverflow(output);
+    *output->next++ = value;
+    --output->remaining;
+    return true;
+}
+
+typedef struct XL6XhttpBodyWriter {
+    XL6XhttpBodyFill fill;
+    void* user;
+} XL6XhttpBodyWriter;
+
+static bool fillStreamNode(void* data, size_t size, void* context)
+{
+    const XL6XhttpBodyWriter* writer = context;
+    XL6XhttpBodyOutput output = {data, size, false};
+    if (!writer->fill(&output, writer->user)) {
+        if (!xrtGetError()) xrtSetErrorInfo(XERR_VALUE, "xhttp.body", 0, "HTTP body fill declined");
+        return false;
+    }
+    /* Catching an overflow inside the callback cannot publish a partial record. */
+    if (output.rejected) return outputOverflow(&output);
+    if (output.remaining) {
+        xrtSetErrorInfo(XERR_VALUE, "xhttp.body", 0, "HTTP body fill wrote fewer bytes than reserved");
+        return false;
+    }
+    return true;
+}
+
+int xl6XhttpStreamBuild(xhttpbodystream* stream, size_t size, XL6XhttpBodyFill fill, void* user)
+{
+    XL6XhttpBodyWriter writer = {fill, user};
+    return xrtHttpBridgeBodyStreamBuild(stream, size, fill ? fillStreamNode : NULL, &writer);
+}

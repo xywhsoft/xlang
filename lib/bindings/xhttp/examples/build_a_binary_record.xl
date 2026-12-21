@@ -1,0 +1,30 @@
+// xl run lib/bindings/xhttp/examples/build_a_binary_record.xl
+// 把设备编号和二进制采样值写进同一个分块，预期输出 413a0007ff。
+import xhttp
+
+func sample(xhttp.HttpBodyOutput output) as bool
+    output.append("A:")
+    output.appendByte(c_uchar(0))
+    output.append(b"\x07\xff")
+    return output.remaining == 0
+end
+
+func main(...) as int
+    auto body, producer = xhttp.openBodyStream()
+    auto reader = body.open()
+    auto chunk = xhttp.HttpBodyChunk.allocate()
+    try
+        // 先预约 5 个字节，有空间时才调用 sample。
+        assert producer.build(c_size(5), sample) == xhttp.XHTTP_BODY_STREAM_OK
+        producer.finish()
+        assert reader.nextInto(c_size(5), chunk) == xhttp.XHTTP_BODY_DATA
+        println(codec.hexEncode(chunk.copy() ?? b""))
+        chunk.release()
+    finally
+        chunk.close()
+        reader.close()
+        producer.close()
+        body.close()
+    end
+    return 0
+end
