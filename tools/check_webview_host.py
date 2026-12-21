@@ -88,13 +88,18 @@ def main():
         embedding = work / ('native_host.exe' if windows else 'native_host')
         execute([*flags, '-isystem', cli.parent / 'include', '-I', view / 'include', view / 'test/embedding.c',
              work / bridge, *libraries, '-o', embedding], env, work)
-        execute([embedding], {**env, search: str(work)}, work)
+        embedding_output = execute([embedding], {**env, search: str(work)}, work)
+        retry = 'test/close_retry.xl' in package.get('coverage', {}).get('tests', [])
+        if retry and 'WebView 6 reply pairs and balanced owners ok' not in embedding_output.splitlines():
+            raise RuntimeError('Missing WebView SDK and managed reply comparison')
         slots = work / ('slots.exe' if windows else 'slots')
         vendor = work / ('libwebview-0.12.dll' if windows else 'libwebview.so')
         slot_flags = ['-DXL_SERVICE_BUILD_DLL'] if windows else ['-pthread']
         execute([*flags, *slot_flags, '-isystem', cli.parent / 'include', '-isystem', headers,
              '-I', binding.parent, view / 'test/slot_lifetime.c', vendor, '-o', slots], env, work)
-        execute([slots], {**env, search: str(work)}, work)
+        slot_output = execute([slots], {**env, search: str(work)}, work)
+        if retry and 'WebView failed close, dispatch drain and retry ok' not in slot_output.splitlines():
+            raise RuntimeError('Missing WebView failed close and retry coverage')
         for case, expected in cases.items():
             launch = env.copy()
             if case == 'test/unavailable.xl':
@@ -117,6 +122,10 @@ def main():
               'failureCondition': 'COM MTA instead of STA' if windows else 'no GTK display',
               'inputs': {p.relative_to(source).as_posix(): digest for p, digest in before.items()
                          if p.is_relative_to(source)}}
+    if retry:
+        report['replyPairs'] = 6
+        report['balancedReplyOwners'] = True
+        report['closeRetryAfterDrain'] = True
     if 'creationDiagnostics' in package['native']:
         report['creationDiagnostics'] = package['native']['creationDiagnostics']
         report['diagnosticsHeaderSha256'] = before[binding.parent / 'webview_diagnostics.h']

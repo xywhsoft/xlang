@@ -1,0 +1,32 @@
+import webview
+
+// Both calls must reach the same handler even after the first close is refused.
+func main(...)
+    auto view = webview.Window()
+    int calls = 0
+    bool acknowledged = false
+    try
+        view.bind("nextStep", func(string id, string args)
+            calls += 1
+            assert view.closeStatus() == webview.WEBVIEW_ERROR_INVALID_STATE
+            assert view.isOpen()
+            view.replyJson(id, calls)
+        end)
+        view.bind("ackStep", func(string id, string args)
+            acknowledged = args == "[1,2]"
+            view.reply(id)
+            view.stop()
+        end)
+        view.html("<script>async function checkSteps(){" +
+            "try{const a=await nextStep(),b=await nextStep();ackStep(a,b)}" +
+            "catch(e){ackStep(false)}}window.onload=checkSteps</script>")
+        assert view.runStatus() == webview.WEBVIEW_ERROR_OK
+        assert acknowledged and calls == 2
+        assert view.closeStatus() == webview.WEBVIEW_ERROR_OK
+        assert not view.isOpen()
+        assert view.closeStatus() == webview.WEBVIEW_ERROR_INVALID_STATE
+    finally
+        view.close()
+    end
+    print("WebView close retry ok")
+end

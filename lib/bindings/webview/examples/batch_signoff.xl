@@ -1,0 +1,44 @@
+import webview
+
+// Keep the batch open until the page has displayed the accepted count.
+func main(...)
+    auto view = webview.Window()
+    int expected = 24
+    int submissions = 0
+    bool confirmed = false
+    try
+        view.title("Batch B17")
+        view.size(480, 260)
+        view.bindJson("countBatch", func(var args) as var
+            int scanned = int(args[0])
+            submissions += 1
+            return {"remaining": expected - scanned, "accepted": scanned == expected}
+        end)
+        view.bind("signOff", func(string id, string args)
+            confirmed = args == "[2,24,true]"
+            view.reply(id)
+            view.stop()
+        end)
+
+        string page = "<meta charset='utf-8'><style>body{font:18px system-ui;color:#264764;margin:26px}"
+        page += "strong{font-size:32px;color:#076a52}</style><p>B17 · 装箱复核</p><strong></strong>"
+        page += "<script>async function scan(){const result=document.querySelector('strong');"
+        page += "try{let count=22;const first=await countBatch(count);"
+        page += "result.textContent='待补 '+first.remaining+' 件';"
+        page += "if(first.accepted){signOff(false);return;}"
+        page += "count+=2;const last=await countBatch(count);"
+        page += "result.textContent=last.accepted?count+' 件已复核':'数量不符';"
+        page += "signOff(first.remaining,count,last.accepted && last.remaining===0 && result.textContent==='24 件已复核');"
+        page += "}catch(e){signOff(false)}}window.onload=scan;</script>"
+        view.html(page)
+        view.run()
+        if not confirmed and not view.isOpen() then
+            print("Batch B17 cancelled")
+            return
+        end
+        assert confirmed and submissions == 2
+    finally
+        view.close()
+    end
+    print("Batch B17 confirmed 24")
+end

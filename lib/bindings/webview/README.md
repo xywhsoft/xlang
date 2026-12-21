@@ -57,6 +57,19 @@ already in progress. Keep the window alive through its GUI loop and close it
 explicitly when callbacks capture the window. Register a binding only on
 content you trust to call the native handler.
 
+## 页面复核后关闭窗口
+
+[装箱复核](examples/batch_signoff.xl)模拟两次扫码。B17 应有 24 件，第一次只扫到
+22 件。页面收到尚缺 2 件的答复，补扫后再次调用同一个处理函数。页面把复核结果写入
+DOM 并通知 xlang。此时回调只调用 `stop()`，等 `run()` 返回后再关闭窗口。
+提前关窗会输出取消提示，不确认本批次。
+
+在本窗口的回调里调用 `closeStatus()` 会得到 `WEBVIEW_ERROR_INVALID_STATE`。
+窗口仍保留已有绑定。`test/close_retry.xl` 在真实页面里验证拒绝关闭后仍能再次调用
+同一个函数。原生夹具另行模拟后端拒绝销毁但仍持有窗口的情形。未投递的任务和绑定
+保留原标识。后端在销毁期间取走的任务被取消，重复通知不会再次执行。成功关闭后，
+该窗口的剩余任务和绑定全部释放。
+
 ## 从包裹编号展开配送详情
 
 [展开包裹标签](examples/expand_label.xl)先显示固定宽度的编号，页面加载后调用 xlang
@@ -243,7 +256,12 @@ and `test/unavailable.xl`. It runs a caller-owned GUI loop and separately
 induces creation failure using COM MTA on Windows or no display on Linux.
 It also compiles `test/embedding.c` against the staged bridge and
 `test/slot_lifetime.c` against the binding source. The latter injects
-allocation, callback retention and unbind failures and delayed delivery.
+allocation, callback retention, unbind and destroy failures and delayed delivery.
+The native host runs six pairs of calls in one page. Each pair uses the
+original C return path and the cancellable managed reply path. The page
+checks fulfillment with undefined, null and an object, rejection with
+undefined or a string and the Error for malformed JSON. It consumes all
+replies before shutdown. The host checks reference counts after unbinding.
 It pauses a worker during submission and reuses the same native address
 after closing to check cancellation and callback ownership.
 Use GCC and the platform GUI development libraries for these native tests.

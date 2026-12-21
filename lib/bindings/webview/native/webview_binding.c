@@ -197,17 +197,44 @@ static struct slot *cancel_pending(webview_t window)
     return retired;
 }
 
+// A failed close leaves the session usable. Keep the original binding
+// tokens and all outstanding dispatches except those already drained by
+// the backend. A nested pump can destroy another window on this thread.
+struct closing_window {
+    struct closing_window *previous;
+    struct slot *detached;
+};
+static _Thread_local struct closing_window *closing;
+
+static void restore_slots(struct slot **detached)
+{
+    lock_slots();
+    for (struct slot **link = detached; *link;) {
+        struct slot *slot = *link;
+        if (slot->token) {
+            *link = slot->next;
+            slot->next = slots;
+            slots = slot;
+        } else {
+            link = &slot->next;
+        }
+    }
+    unlock_slots();
+}
+
 XL_EXPORT int xl_webview_destroy(void *w)
 {
     if ((w && active_loop == w) || in_callback(w)) return WEBVIEW_ERROR_INVALID_STATE;
 
     // A native dispatch already queued by the engine only holds a serial
     // token. Detach slots before destroy can drain that queue.
-    struct slot *retired = retire_slots(w, NULL);
-    struct slot *pending = cancel_pending(w);
+    struct closing_window scope = {closing, retire_slots(w, NULL)};
+    closing = &scope;
     int status = webview_destroy(w);
-    release_slots(pending);
-    release_slots(retired);
+    closing = scope.previous;
+    if (status != WEBVIEW_ERROR_OK) restore_slots(&scope.detached);
+    else release_slots(cancel_pending(w));
+    release_slots(scope.detached);
     return status;
 }
 XL_EXPORT int xl_webview_collect(void);
@@ -340,7 +367,17 @@ static int stop_on_gui_thread(void *window);
 static void on_dispatch(webview_t window, void *serial)
 {
     struct slot *slot = take_slot((uintptr_t)serial);
-    if (!slot) return;
+    if (!slot) {
+        // The native queue consumed this message while closing. Never
+        // restore it or release its owner inside the backend destructor.
+        for (struct closing_window *scope = closing; scope; scope = scope->previous)
+            for (struct slot *s = scope->detached; s; s = s->next)
+                if (s->token == (uintptr_t)serial) {
+                    s->token = 0;
+                    return;
+                }
+        return;
+    }
     if (script_depth) {
         slot->next = NULL;
         if (pending_tail) pending_tail->next = slot;

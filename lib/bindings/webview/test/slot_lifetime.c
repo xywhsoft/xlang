@@ -138,11 +138,17 @@ webview_error_t test_run(webview_t w)
 }
 
 static unsigned destroys;
-static int destroy_status;
+static int destroy_status, drain_on_failure;
 webview_error_t test_destroy(webview_t w)
 {
     assert(w == &instance);
-    if (destroy_status) return destroy_status;
+    if (destroy_status) {
+        if (drain_on_failure) {
+            request_callback("id", "[]", request_token);
+            action_callback(w, action_token);
+        }
+        return destroy_status;
+    }
     ++destroys;
     if (action_token) action_callback(w, action_token);
     return WEBVIEW_ERROR_OK;
@@ -368,6 +374,48 @@ static int second_action(void *user)
     return 0;
 }
 
+// Simulate both an immediate failure and one after a nested event pump.
+// The backend still owns the original tokens when close is retried.
+static void test_failed_close(void)
+{
+    webview_t w = &instance;
+    xl_webview_callback_owner owner = {.Hold = hold, .Drop = drop};
+    for (int drain = 0; drain < 2; ++drain) {
+        unsigned initial = calls, before = destroys;
+        struct webview_session *s = session_allocate();
+        assert(s && !slots && holds == drops);
+        s->window = w;
+        assert(!xl_webview_bind(w, "host", handler, w, &owner));
+        assert(!xl_webview_session_dispatch(s, action, w, &owner));
+        void *first = action_token;
+        assert(!xl_webview_session_dispatch(s, second_action, w, &owner));
+        void *second = action_token;
+
+        destroy_status = WEBVIEW_ERROR_CANCELED;
+        drain_on_failure = drain;
+        out_of_memory = 1;
+        assert(xl_webview_session_close(s, 0) == WEBVIEW_ERROR_CANCELED);
+        out_of_memory = drain_on_failure = destroy_status = 0;
+        assert(xl_webview_session_window(s) == w && destroys == before);
+        assert(calls == initial && holds == drops + 3 - drain);
+        action_callback(w, first);
+        action_callback(w, second);
+        action_callback(w, first);
+        request_callback("id", "[]", request_token);
+        assert(calls == initial + 2 + (drain ? 0 : 10));
+        assert(!slots && holds == drops);
+
+        assert(!xl_webview_bind(w, "host", handler, w, &owner));
+        assert(!xl_webview_session_dispatch(s, action, w, &owner));
+        assert(!xl_webview_session_close(s, 0) && destroys == before + 1);
+        action_callback(w, action_token);
+        request_callback("id", "[]", request_token);
+        assert(calls == initial + 2 + (drain ? 0 : 10));
+        assert(!slots && holds == drops && !xl_webview_session_window(s));
+        xl_webview_session_drop(s);
+    }
+}
+
 static void test_deferred_actions(void)
 {
     webview_t w = &instance;
@@ -403,6 +451,22 @@ static void test_deferred_actions(void)
     finish_script();
     dispatch_status = WEBVIEW_ERROR_OK;
     assert(!pending_head && !pending_tail && !slots && holds == drops);
+
+    ++script_depth;
+    assert(!xl_webview_dispatch(w, action, w, &owner));
+    action_callback(w, action_token);
+    // A dispatch held by a script installation has no native message
+    // until finish_script. Keep it on failure and repost it exactly once.
+    destroy_status = WEBVIEW_ERROR_CANCELED;
+    assert(xl_webview_destroy(w) == WEBVIEW_ERROR_CANCELED);
+    destroy_status = WEBVIEW_ERROR_OK;
+    assert(pending_head && pending_tail && !slots && holds == drops + 1);
+    finish_script();
+    action_callback(w, action_token);
+    action_callback(w, action_token);
+    assert(!pending_head && !pending_tail && !slots && holds == drops);
+    ++initial;
+    assert(calls == initial + 11);
 
     ++script_depth;
     assert(!xl_webview_dispatch(w, action, w, &owner));
@@ -553,7 +617,9 @@ int main(void)
     assert(!xl_webview_run(w));
     assert(stops == before + 1 && !active_loop);
     test_reentrant_owner();
+    test_failed_close();
     test_deferred_actions();
+    puts("WebView failed close, dispatch drain and retry ok");
     test_replies();
     return 0;
 }
