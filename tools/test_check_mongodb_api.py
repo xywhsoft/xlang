@@ -1,7 +1,7 @@
 """Distinguish direct xlang declarations, SDK imports and unconfirmed entries."""
 import unittest
 
-from check_mongodb_api import catalog_evidence
+from check_mongodb_api import catalog_evidence, vector_inline_paths
 
 
 class CatalogTest(unittest.TestCase):
@@ -45,6 +45,48 @@ The Export Tables
             catalog_evidence(self.entries, set(), b"unrecognized format")
         with self.assertRaises(ValueError):
             catalog_evidence(self.entries, {'bson_unknown'}, b"U bson_free")
+
+
+class VectorCallsTest(unittest.TestCase):
+    graph = """Initial Symbol table:
+xl_bson_read/20 (xl_bson_read)
+  Calls: bson_unused/5
+Optimized Symbol table:
+xl_bson_read/20 (xl_bson_read)
+  Calls: dispatch/30 bson_remote/4 bson_public/6
+  References: bson_unused/5
+dispatch/30 (dispatch)
+  Calls: bson_view/1 bson_missing/3
+bson_view/1 (bson_view)
+  Calls: bson_nested/2 dispatch/30
+unregistered/8 (unregistered)
+  Calls: bson_unused/5
+Final Symbol table:
+xl_bson_read/20 (xl_bson_read)
+  Calls: bson_unused/5
+"""
+    symbols = """00000001 T xl_bson_read
+00000002 t dispatch
+00000003 t bson_view
+00000004 t bson_nested
+00000006 t bson_unused
+         U bson_remote
+00000007 T bson_public
+00000008 T unregistered
+"""
+
+    def test_only_calls_to_emitted_local_functions(self):
+        targets = {'bson_' + key for key in ('view', 'nested', 'unused', 'remote', 'public', 'missing')}
+        path = ['xl_bson_read', 'dispatch', 'bson_view']
+        self.assertEqual(vector_inline_paths(self.graph, self.symbols, {'xl_bson_read'}, targets),
+                         {'bson_view': path, 'bson_nested': path + ['bson_nested']})
+
+    def test_no_unchecked_roots(self):
+        self.assertEqual(vector_inline_paths(self.graph, self.symbols, {'other'}, {'bson_view'}), {})
+
+    def test_missing_graph(self):
+        with self.assertRaises(ValueError):
+            vector_inline_paths('Final Symbol table:', self.symbols, set(), set())
 
 
 if __name__ == '__main__':

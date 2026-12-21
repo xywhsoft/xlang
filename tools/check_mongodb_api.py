@@ -1,5 +1,6 @@
 """Check MongoDB C and xlang signatures, BSON values and staged exports on x64."""
 import argparse
+from collections import deque
 import ctypes
 import hashlib
 import json
@@ -7,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 BINDING = ROOT / 'lib/bindings/mongodb'
@@ -112,6 +114,64 @@ def catalog_evidence(declarations, direct, symbols):
                      'unresolved': len(items & unresolved)}
             for header, items in sorted(groups.items())
         },
+    }
+
+
+def vector_inline_paths(graph, symbols, roots, targets):
+    """Require an emitted local symbol and a GCC call path from a checked xlang entry."""
+    # The final dump has already discarded the edges. The earlier, initial
+    # graph still contains unreachable definitions from included headers.
+    section = graph.partition('Optimized Symbol table:')[2].partition('Final Symbol table:')[0]
+    if not section:
+        raise ValueError('Missing optimized GCC call graph')
+    local, exported = set(), set()
+    for kind, name in re.findall(r'^[0-9a-fA-F]+[ \t]+([Tt])[ \t]+(\w+)[ \t]*$', symbols, re.M):
+        (local if kind == 't' else exported).add(name)
+    functions = local | exported
+    edges = {}
+    caller = None
+    for line in section.splitlines():
+        if line and not line[0].isspace():
+            match = re.match(r'^(\w+)/\d+\s+\(', line)
+            caller = match[1] if match and match[1] in functions else None
+        elif caller and line.startswith('  Calls:'):
+            edges[caller] = set(re.findall(r'(?:^|\s)(\w+)/\d+\b', line[8:])) & functions
+
+    queue = deque(sorted(exported & roots))
+    paths = {entry: [entry] for entry in queue}
+    while queue:
+        caller = queue.popleft()
+        for callee in sorted(edges.get(caller, ())):
+            if callee not in paths:
+                paths[callee] = paths[caller] + [callee]
+                queue.append(callee)
+    return {name: paths[name] for name in sorted(local & targets & paths.keys())}
+
+
+def vector_inline_evidence(flags, checked, catalog, abi):
+    source = BINDING / 'native/mongodb_vector.c'
+    # Recompile the actual adapter in isolation to retain the header helpers.
+    # None of these local symbols is counted as a DLL or shared object import.
+    with tempfile.TemporaryDirectory(prefix='bson-calls-') as directory:
+        obj = Path(directory) / 'vector.o'
+        dump = Path(directory) / 'calls.txt'
+        subprocess.run([*flags, '-O0', '-fno-inline', f'-fdump-ipa-cgraph={dump}',
+                        '-c', source, '-o', obj], env=dict(os.environ, LC_ALL='C'), check=True)
+        symbols = subprocess.check_output(['nm', '--defined-only', obj], text=True)
+        graph = dump.read_text(encoding='utf-8', errors='replace')
+    targets = {item['name'] for item in catalog['declarations']
+               if item['kind'] == 'FunctionDecl' and item['header'] == 'bson-2.5.10/bson/bson-vector.h'}
+    pending = set(abi['unresolved'])
+    paths = vector_inline_paths(graph, symbols, checked, targets & pending)
+    if not paths:
+        raise ValueError('No emitted BSON vector helpers reachable from checked entries')
+    return {
+        'scope': 'Static call paths in a separate unoptimized build of mongodb_vector.c. '
+                 'These are neither imports of the packaged library nor proof of runtime behavior.',
+        'sourceSha256': sha(source),
+        'compilerVersion': subprocess.check_output(['gcc', '-dumpfullversion'], text=True).strip(),
+        'paths': paths,
+        'unresolvedAfterVectorCalls': sorted(pending - paths.keys()),
     }
 
 
@@ -234,12 +294,12 @@ def main():
         raise ValueError(f'BSON type mismatch: {sorted(constants ^ set(values))}')
     for key, value in values.items():
         assertions.append(f'_Static_assert({key} == {value}, "{key}");')
-    cmd = ['gcc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-fsyntax-only', '-I', BINDING / 'native',
+    cmd = ['gcc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-I', BINDING / 'native',
            '-isystem', sdk / 'bson-2.5.10', '-isystem', sdk / 'mongoc-2.5.10',
-           '-isystem', args.runtime_include, '-x', 'c', '-']
+           '-isystem', args.runtime_include]
     if os.name == 'nt':
         cmd.insert(1, '-DXL_SERVICE_BUILD_DLL')
-    subprocess.run(cmd, input='\n'.join(assertions) + '\n', text=True, check=True)
+    subprocess.run([*cmd, '-fsyntax-only', '-x', 'c', '-'], input='\n'.join(assertions) + '\n', text=True, check=True)
     subprocess.run(['gcc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-fsyntax-only',
                     '-I', package / 'include', '-isystem', args.runtime_include, '-x', 'c', '-'],
                    input='\n'.join(standalone) + '\n', text=True, check=True)
@@ -314,6 +374,7 @@ def main():
         if len(exported) != 27 or exported != actual or not exported <= names:
             raise ValueError(f'BSON vector import mismatch: {sorted((exported ^ actual) | (exported - names))}')
         report.update(vectorImports=sorted(actual), vectorConstants=vector_constants, vectorHeaderSha256=sha(vector_header))
+        report['vectorInlineEvidence'] = vector_inline_evidence(cmd, checked - direct, catalog, report['catalogEvidence'])
     if 'xl_grid_upload_id' in checked:
         expected = {key for key in names if key.startswith('mongoc_gridfs_bucket_')}
         linked = {key for key in driver if key.startswith('mongoc_gridfs_bucket_')}
