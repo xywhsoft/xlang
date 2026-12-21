@@ -133,7 +133,9 @@ xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
 
 ## 观察连接与发送响应
 
-`connection.withLocal` 和 `withRemote` 提供地址族、端口、作用域和 IP 字节。`connection.worker()`、`tcp()` 和 `service.withNetwork` 只提供当前作用域内的观察视图。需要稍后查看连接时，先在调用线程创建 `HttpConnectionSlot.open()`，在请求中调用 `connection.retainInto(slot)`。槽只接受一次移交。稍后通过 `slot.withConnection` 查看状态、端点、统计和错误，最后关闭槽。保留连接不会延长请求参数的有效期。发送回复仍需使用工作线程回调中的连接。
+`connection.withLocal` 和 `withRemote` 提供地址族、端口、作用域和 IP 字节。`connection.worker()`、`tcp()` 和 `service.withNetwork` 只提供当前作用域内的观察视图。需要稍后查看连接时，先在调用线程创建 `HttpConnectionSlot.open()`，在请求中调用 `connection.retainInto(slot)`。槽只接受一次移交。稍后通过 `slot.withConnection` 查看状态、端点、统计和错误，最后关闭槽。[保留连接范例](examples/retain_connection.xl)展示网络引擎关闭后的状态和地址查询。
+
+需要独立持有时，可在回调中调用 `connection.retain()`，或在发布完成后调用 `slot.retain()`。空槽会抛错。`HttpConnectionRef.retain()` 会再增加一个独立引用。把同一个引用赋给其他变量只会产生别名。每个独立引用用 `close()` 释放，所有别名同时失效。要主动关闭连接，请调用 `closeConnection()` 或 `abortConnection()`。保留连接不会延长请求参数的有效期。发送回复仍需使用工作线程回调中的连接。
 
 [从应用线程恢复上传](examples/resume_upload.xl)在第一个正文块到达时保留连接、暂停交付，再通知应用线程。应用线程可以查询 `slot.requestBodyPaused`，用 `slot.resumeRequestBody()` 让原工作线程继续交付。暂停期间正文空闲超时仍然生效。空槽上的操作返回 `false`。恢复已关闭的连接会抛出状态错误。
 
@@ -244,7 +246,7 @@ xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
 
 [TCP 测试](test/upgrade_contract.xl)覆盖普通请求拒绝升级、预读数据、重复中止和关闭通知。[TLS 测试](test/upgrade_tls_contract.xl)在 HTTP 服务排空后继续收发。用 `tools/check_xhttp_server_bench.py --workload tunnel` 比较已升级空闲 TCP 连接的可读字节查询和空读取，计时不包含握手与协议切换。
 
-用 `tools/check_xhttp_server_bench.py --workload retained` 测量连接关闭后保留引用上的暂停状态查询，以及服务排空后的监听地址访问。建立连接、传输和排空都在计时区间外。
+用 `tools/check_xhttp_server_bench.py --workload retained` 测量连接关闭后的暂停状态查询、服务排空后的监听地址访问、保留连接的状态查询和每次重新保留再释放引用的成本。建立连接、传输和排空都在计时区间外。
 
 ## 检查语言入口到原生调用的路径
 

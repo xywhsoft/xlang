@@ -1,0 +1,425 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/native/wire.c": "adbd86568ee16b8046fe7ef9f2526d3b5c3f9c4fd88795823be7a641e14e8e11",
+    "lib/bindings/xhttp-server/include/xlang_http_wire.h": "257efcb4a6b34e1784b11b041ee9a534b1b867c2f58c15487a284b8da72f68f3",
+    "lib/bindings/xhttp-server/src/server.xl": "5f82109a426cbafe1d806b68fe7bf72210ef1c524d3ada6fce82da8fbad8f3a3",
+    "lib/bindings/xhttp-server/src/wire.xl": "a268cf25fb2542348748891b1184858a855cb42660be2598dd26b2ac91346ffa",
+    "lib/bindings/xhttp-server/examples/retain_connection.xl": "932891c40d5fc7a66f8de4acc7faf24ca013c633ff96570dfa6fdbd1c742d688",
+    "lib/bindings/xhttp-server/test/connection_control_contract.xl": "58dfef393f70197ad47b2731675d8a389138316d5afdb2bbd9b189259dc37f46",
+    "lib/bindings/xhttp-server/README.md": "8a8f8d15a4edf9aa4cecc0ef8e12fca1f548885b37b44259412335dc0f5c3c3d",
+    "lib/bindings/xhttp-server/bench/retained_workload.xl": "12a5332c2cea14a7b84bef8135a53834f4a8744edcc17d26ea1d2a4f0cf2e0f6",
+    "lib/bindings/xhttp-server/bench/retained_reference.c": "386b69a8b60f446252b2dce4ee8c4421d8b38200505a294c36e696b4fc766954",
+    "lib/bindings/xhttp-server/bench/retained_reference.h": "4a17910b42fb9aa4dade1c7436c4f43e178ece81e38ec8228267ca58b7ac2563",
+    "tools/check_xhttp_server.py": "aa2159badd2077fbfc3ec87dbd4a2495e569d7791195de3efdc93041c9e71a30",
+    "tools/check_xhttp_server_surface.py": "94edecb9ca93311aaa9e117e114e19f274d0225fa5431f4b1a752e9aa3a59d06",
+    "tools/test_check_xhttp_server_surface.py": "24752363aeac63026134775bcc5b946a590566bf4c1ca37343eb304c66940fd3",
+    "tools/check_xhttp_server_bench.py": "8cd5001ba18c14fbc14cd788920791aa4caf9de359debd4dd5cdf6a30d5cf28e",
+    "dev/extlibs/portable.lock.json": "827daf25cc9b8d3a36293dedafe036a249400e4f9228889560136390877aab55"
+  },
+  "surface": {
+    "summary": {
+      "equivalent": 8,
+      "internal": 3,
+      "limited": 30,
+      "mapped": 100
+    },
+    "negative": 17,
+    "unitTests": 26,
+    "functions": {
+      "xrtHttpConnDestroy": {
+        "members": [
+          "HttpConnectionSlot.close",
+          "HttpConnectionRef.close"
+        ],
+        "status": "mapped"
+      },
+      "xrtHttpConnEndpoint": {
+        "members": [
+          "HttpConnection.endpoint",
+          "HttpConnectionInfo.endpoint",
+          "HttpConnectionRef.endpoint"
+        ],
+        "status": "mapped"
+      },
+      "xrtHttpConnRef": {
+        "members": [
+          "HttpConnection.retainInto",
+          "HttpConnection.retain",
+          "HttpConnectionRef.retain",
+          "HttpConnectionSlot.retain"
+        ],
+        "status": "mapped"
+      },
+      "xrtHttpConnSecure": {
+        "members": [
+          "HttpConnection.secure",
+          "HttpConnectionInfo.secure",
+          "HttpConnectionRef.secure"
+        ],
+        "status": "mapped"
+      },
+      "xrtHttpConnState": {
+        "members": [
+          "HttpConnection.state",
+          "HttpConnectionInfo.state",
+          "HttpConnectionRef.state"
+        ],
+        "status": "mapped"
+      },
+      "xrtHttpConnStats": {
+        "members": [
+          "HttpConnection.stats",
+          "HttpConnectionInfo.stats",
+          "HttpConnectionRef.stats"
+        ],
+        "status": "mapped"
+      }
+    }
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "65abaae406073f07d474c3f545eb3d9c201e27475560462a5bcf973b56e31f4b"
+    },
+    "providers": {
+      "native": {
+        "xhttp": {
+          "dynamic": "0a5a59bd5909c576beba4388307dd4b7f79f14baa47c0de9e487b4224887ba7d",
+          "static": "1080de2e48cc34b189b3c0734250804955c69be30cea98c477809c72b40655c3"
+        },
+        "xhttp-server": {
+          "dynamic": "295c57454fd0cbcfa9bd4ec9248a225d30322387f6efd23ff33d5d815e24f206",
+          "static": "0cc3c4234a0aea06bc9fa9f63fd6b57de01ecdb7fa236b5beb1e536b381d6584"
+        }
+      },
+      "plain": {}
+    },
+    "jit": 8,
+    "standalone": 8,
+    "pairs": 9,
+    "warmCalls": 1000,
+    "steady": {
+      "static": {
+        "paused": {
+          "c": [
+            0.0278,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            0.4631,
+            0.0,
+            0.0
+          ]
+        },
+        "local": {
+          "c": [
+            0.0182,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            8.442,
+            2.0,
+            0.0
+          ]
+        },
+        "value": {
+          "c": [
+            0.0181,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            0.4225,
+            0.0,
+            0.0
+          ]
+        },
+        "state": {
+          "c": [
+            0.0291,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            0.4319,
+            0.0,
+            0.0
+          ]
+        },
+        "retain": {
+          "c": [
+            0.0646,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            8.7102,
+            2.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "paused": {
+          "c": [
+            0.0319,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            0.4772,
+            0.0,
+            0.0
+          ]
+        },
+        "local": {
+          "c": [
+            0.0207,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            9.255,
+            2.0,
+            0.0
+          ]
+        },
+        "value": {
+          "c": [
+            0.0204,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            0.4319,
+            0.0,
+            0.0
+          ]
+        },
+        "state": {
+          "c": [
+            0.0323,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            0.4496,
+            0.0,
+            0.0
+          ]
+        },
+        "retain": {
+          "c": [
+            0.0697,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            8.5142,
+            2.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "cde5f19a160995e5e8539dccc050582260a718edf846f7787cf1b26f7fb87425",
+      "libxl.so": "0295f6dacde5e818e50921d090d657541dbfb93abc25ecb48bdf06f2eb2ea31a"
+    },
+    "providers": {
+      "native": {
+        "xhttp": {
+          "dynamic": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+          "static": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985"
+        },
+        "xhttp-server": {
+          "dynamic": "4a09113d80971bb363dfa32b97b783738ad255e60e36da0cd9e04434cb5bb0fe",
+          "static": "426eaee5259ba9ea433f57671dfd8d4faa4c505c64ce39a073fe8388fb6b9912"
+        }
+      },
+      "plain": {}
+    },
+    "jit": 8,
+    "standalone": 8,
+    "pairs": 5,
+    "warmCalls": 1000,
+    "steady": {
+      "static": {
+        "paused": {
+          "c": [
+            0.2965,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            7.2605,
+            0.0,
+            0.0
+          ]
+        },
+        "local": {
+          "c": [
+            0.094,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            153.0778,
+            2.0,
+            0.0
+          ]
+        },
+        "value": {
+          "c": [
+            0.1569,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            6.7665,
+            0.0,
+            0.0
+          ]
+        },
+        "state": {
+          "c": [
+            0.3041,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            6.7491,
+            0.0,
+            0.0
+          ]
+        },
+        "retain": {
+          "c": [
+            0.7681,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            162.9404,
+            2.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "paused": {
+          "c": [
+            0.4288,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            9.7356,
+            0.0,
+            0.0
+          ]
+        },
+        "local": {
+          "c": [
+            0.1746,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            194.4913,
+            2.0,
+            0.0
+          ]
+        },
+        "value": {
+          "c": [
+            0.1678,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            8.8707,
+            0.0,
+            0.0
+          ]
+        },
+        "state": {
+          "c": [
+            0.4214,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            8.7876,
+            0.0,
+            0.0
+          ]
+        },
+        "retain": {
+          "c": [
+            1.3767,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            188.1989,
+            2.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "scope": "Independent native connection references, post-shutdown status, off-worker control, alias invalidation and continued slot use. Timed state reads and retained-reference cycles use a closed connection with a live reference outside the loop on both sides. Each warm row reports median microseconds, allocations and reallocations per operation. Linux x86_64 on QEMU.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "guest214/boot.py": "fb072920768d2e50182d305c10e204e8121ed2dacfba96f3d9d97eca9d869a8c",
+    "guest214/image.log": "fedd3e96797e4ed2e61054e10d96fe03963a4cd746ea9dcd20a271455116a9a4",
+    "guest214/image.py": "d2ceefd3c154af2d1e897310daea754c82c30889f72713badb75ca93bedc52bf",
+    "guest214/qualify.py": "aa176f069be178d8538d64a257ea272d85d0414937908a7c81a6798e17dcca92",
+    "guest214/vm.log": "6cb5cc862b3538fd90806aa4c56d230712e7fd44eea660b683c1e68dcddeeb1d",
+    "guest215/boot.py": "a7d4d40ed8aeaabac025440a718cd76a0b989ee92e90c3da3fdff1cfe352f422",
+    "guest215/image.log": "4018347827a3fd0e8b824cdc94485fdba6bcbf21d21355f91eec63e1ef0cea88",
+    "guest215/image.py": "d2ceefd3c154af2d1e897310daea754c82c30889f72713badb75ca93bedc52bf",
+    "guest215/qualify.py": "41d20cef9d262c28ff7369b0bbf42a9571b895ae4b2bf013601f23e7985dc417",
+    "guest215/vm.log": "8764e56ef63ef502722453053d8e8f133f059eed5dfd5e1adfbef3e8f64c24eb",
+    "retain214/audit1/report.json": "193db7fe1cb4ee2aacb29306436904bfce658371573646d16ebf174f2a6ba73b",
+    "retain214/checks1/native/report.json": "ee4957dda51c3e576a11aa0feffa9221a39ca53848896fcfc36840cefffcebe1",
+    "retain214/checks1/plain/report.json": "9b1b3f73f79c388fd7bfc2a24a4f738b1d055587ea8856b3d11765affcc46b2d",
+    "retain214/checks1.log": "4468e3491cf41bb7206e93b397a7ea29ce388fae175d9f7acbed1d454227786f",
+    "retain214/retained1-dynamic/local/report.json": "ea50181a52234795b71775fd879b467678695158b3c31307a438f13c28f99aa2",
+    "retain214/retained1-dynamic/local/samples.jsonl": "24d0aca2c49831a2097f8ad7e8078256ca24904acb3b427c598b35359ffd19fb",
+    "retain214/retained1-dynamic/paused/report.json": "f500544fdb4631a5d591f22d70a2def89fdde0ba11c945729db63567606b86ae",
+    "retain214/retained1-dynamic/paused/samples.jsonl": "95b7549ad5863bfd23522b95e39ead9fed3204ca3da3760b3c516e79196e8383",
+    "retain214/retained1-dynamic/retain/report.json": "54ae8bef21d03f457a78d3b3858ffa082d9f98fe7e62e033e4a95bc278e42482",
+    "retain214/retained1-dynamic/retain/samples.jsonl": "6fba4fd6cbbefaa85a5f96883d7391d0386342cf59c92fa44f4b375655e01bc2",
+    "retain214/retained1-dynamic/state/report.json": "b87f34dbbaf4efd554c4745fa9a9f0a90d5afa890461e8cda70d07cd06f81f80",
+    "retain214/retained1-dynamic/state/samples.jsonl": "2a6172f88101656e2b3ce73f4cc7d07287c561a3444dc6dbded131e037e243a9",
+    "retain214/retained1-dynamic/value/report.json": "ba90a41995e4b34a4e27cce3c7699d480d75a68334aaaffbebbf72e97d23d905",
+    "retain214/retained1-dynamic/value/samples.jsonl": "0cf07ff26916e1fb22c3fa74839fb4f9116854e3ea160d1ac0227edd04332bca",
+    "retain214/retained1-static/local/report.json": "a63d05600cb5ac57bfb98bb7d49326976eecf06d5c24c5af7791e28589002487",
+    "retain214/retained1-static/local/samples.jsonl": "1587a0ca251d04f185399f9df53326b07986583b5a2b77534ffc34b82a1e12a1",
+    "retain214/retained1-static/paused/report.json": "3de2b9fadd7ec00b095617f56edc5490c18928a97c5ad1cc3b15e73ba15d4daa",
+    "retain214/retained1-static/paused/samples.jsonl": "019a9450a924c3f4d4ecc3689de15df79f898d036419adabe8cbd620bc1bcd05",
+    "retain214/retained1-static/retain/report.json": "2eb4b1ea34df11077a6a5e14dc330503a3f49757e22304467439b3dcb3cefb01",
+    "retain214/retained1-static/retain/samples.jsonl": "468b8b8c971e1f876aa78e9d497c168206d671f782f8e9d760d59352d59a3ef6",
+    "retain214/retained1-static/state/report.json": "7739bfe31aab2e64de5330adcc546cc45ddc6389f64579f0a425228abc183c0f",
+    "retain214/retained1-static/state/samples.jsonl": "733bab8e4ad2b4f49fe7b4222b37f94012355e86b7be6bad2756b15964f3c494",
+    "retain214/retained1-static/value/report.json": "b9362630d2bb4603f7cb22cc8c528edcdea976483a3e0475364b1de19111edc5",
+    "retain214/retained1-static/value/samples.jsonl": "c8b5dfca2dc55b1512cd85dfc1514c5003ffcbf54730b8648f605e5debda3ecb",
+    "retain214/run.py": "f3f3924ba392e0ef2f5770c44b57315997dc4c459c0e7c8549bed43c07505593",
+    "retain214/unit1.log": "eecb4213159bfcdb5d76c62377e3bea624bcdf30090d4ccf7e8b62f345a294a3"
+  }
+}

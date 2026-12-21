@@ -85,6 +85,15 @@ bool xl6HttpSlotPaused(const XL6HttpConnectionSlot*);
 bool xl6HttpSlotResume(const XL6HttpConnectionSlot*);
 bool xl6HttpSlotCloseConnection(const XL6HttpConnectionSlot*);
 bool xl6HttpSlotAbortConnection(const XL6HttpConnectionSlot*);
+extern const XL6_ForeignViewDescriptorV1 xl6HttpConnectionRefPolicy;
+int xl6HttpSlotRetain(const XL6HttpConnectionSlot*, xhttpconn**);
+
+static inline int xl6HttpConnectionRetain(xhttpconn* connection, xhttpconn** output)
+{
+    *output = xrtHttpConnRef(connection);
+    return *output ? 0 : -1;
+}
+
 bool xl6HttpConnectionCapture(xhttpconn*, XL6HttpConnectionSlot*);
 typedef bool (*XL6HttpVisitConnection)(const xhttpconn*, void*);
 bool xl6HttpConnectionVisit(const XL6HttpConnectionSlot*, XL6HttpVisitConnection, void*);

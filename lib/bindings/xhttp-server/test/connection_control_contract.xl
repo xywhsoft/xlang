@@ -2,6 +2,7 @@ import "xhttp-server" as http
 
 class Observed
     http.HttpConnectionSlot slot = http.HttpConnectionSlot.open()
+    http.HttpConnectionRef? saved = null
     http.HttpEndpoint? address = null
     int paused = 0
     int finished = 0
@@ -25,6 +26,9 @@ func listen(NetEngine engine, Observed seen, sem ready, sem closed) as http.Http
             seen.body = seen.body + chunk.copy()
             if seen.paused == 0 then
                 assert conn.retainInto(seen.slot) and not conn.retainInto(seen.slot)
+                auto first = conn.retain()
+                seen.saved = first.retain()
+                first.close()
                 assert conn.pauseRequestBody()
                 seen.paused += 1
                 assert ready.post()
@@ -73,24 +77,50 @@ func exchange(NetEngine engine, int mode, Observed seen, int port, sem ready, se
     try
         assert peer.send(b"POST / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\nContent-Length: 5\r\n\r\nhe") == NetStatus.ok
         assert ready.waitTimeout(10000)
-        assert slot.requestBodyPaused
+        auto held = seen.saved
+        if held == null then throw RuntimeError "missing retained connection" end
+        assert held.requestBodyPaused and held.endpoint == c_size(1) and not held.secure
+        assert held.stats().RequestBodyPaused and int(held.localAddress().Port) == port
+        assert held.remoteAddress().Port != 0
+        held.raiseCause()
+        auto another = slot.retain()
+        auto alias = another
+        assert another.requestBodyPaused
+        another.close()
+        bool expired = false
+        try
+            auto id = alias.endpoint
+        catch Error
+            expired = true
+        end
+        assert expired and slot.requestBodyPaused
         assert slot.withConnection(func(http.HttpConnectionInfo info) as bool
             return info.stats().RequestBodyPaused and info.endpoint == c_size(1)
         end)
-        if mode == 0 then
+        if mode == 0 or mode == 3 then
             assert peer.send(b"llo") == NetStatus.ok
-            assert slot.resumeRequestBody()
+            if mode == 0 then
+                assert slot.resumeRequestBody()
+            else
+                assert held.resumeRequestBody()
+            end
             auto wire = Buffer()
             while not string.contains(wire.text(), "\r\n\r\nok")
                 auto part = peer.recv(128, 10000)
                 assert part.length > 0 and wire.append(part)
             end
             assert string.startsWith(wire.text(), "HTTP/1.1 200 OK\r\n")
-        elseif mode == 1 then
-            assert slot.closeConnection()
+        elseif mode == 1 or mode == 4 then
+            if mode == 1 then
+                assert slot.closeConnection()
+            else
+                assert held.closeConnection()
+            end
             assert peer.recv(1, 10000).length == 0
-        else
+        elseif mode == 2 then
             assert slot.abortConnection()
+        else
+            assert held.abortConnection()
         end
         assert closed.waitTimeout(10000)
     finally
@@ -102,6 +132,13 @@ func probe(NetEngine engine, int mode)
     auto seen = Observed()
     auto slot = seen.slot
     try
+        bool empty = false
+        try
+            slot.retain().close()
+        catch Error
+            empty = true
+        end
+        assert empty
         assert not slot.requestBodyPaused and not slot.resumeRequestBody()
         assert not slot.closeConnection() and not slot.abortConnection()
         auto ready = sem(0, 1)
@@ -122,7 +159,7 @@ func probe(NetEngine engine, int mode)
                 service.close()
             end
         end
-        assert seen.paused == 1 and seen.finished == (mode == 0 ? 1 : 0)
+        assert seen.paused == 1 and seen.finished == ((mode == 0 or mode == 3) ? 1 : 0)
         assert slot.withConnection(func(http.HttpConnectionInfo info) as bool
             return info.state == http.XHTTP_CONN_CLOSED
         end)
@@ -136,13 +173,23 @@ func probe(NetEngine engine, int mode)
     finally
         slot.close()
     end
+    auto held = seen.saved
+    if held == null then throw RuntimeError "missing saved connection" end
+    auto independent = held.retain()
+    held.close()
+    try
+        assert independent.state == http.XHTTP_CONN_CLOSED and independent.endpoint == c_size(1)
+        assert independent.localAddress().Port != 0 and not independent.requestBodyPaused
+    finally
+        independent.close()
+    end
 end
 
 func main(...) as int
     auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
     engine.start()
     try
-        for mode in range(3)
+        for mode in range(6)
             probe(engine, int(mode))
         end
     finally

@@ -43,6 +43,30 @@ const XL6_ForeignViewDescriptorV1 xl6HttpConnectionSlotPolicy = {
     .Destroy = destroyConnectionSlot
 };
 
+static bool destroyConnectionRef(void* raw)
+{
+    xrtHttpConnDestroy(raw);
+    return true;
+}
+
+/* Same thread-neutral release contract as the slot. No request, borrowed
+ * transport or Worker-only operation is reachable from a retained view. */
+const XL6_ForeignViewDescriptorV1 xl6HttpConnectionRefPolicy = {
+    .flags = XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF,
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xhttp-server.connection-ref", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyConnectionRef
+};
+
+int xl6HttpSlotRetain(const XL6HttpConnectionSlot* slot, xhttpconn** output)
+{
+    xhttpconn* connection = xrtAtomicPtrLoad(&slot->Connection, XMEMORY_ACQUIRE);
+    if (connection) return xl6HttpConnectionRetain(connection, output);
+    *output = NULL;
+    xrtSetErrorKind(XERR_STATE);
+    return -1;
+}
+
 bool xl6HttpConnectionCapture(xhttpconn* connection, XL6HttpConnectionSlot* slot)
 {
     if (!xrtHttpConnRef(connection)) return false;

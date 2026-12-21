@@ -126,12 +126,17 @@ MAPPED = {
     "ServerRouteEvents": "HttpServerRouter.routeEvents HttpServerRouter.route",
     "ServerLocal": ("HttpServer.localPort HttpServer.withLocal HttpServerControl.withLocal "
                     "HttpServer.localAddress HttpServerControl.localAddress"),
-    "ConnLocal": "HttpConnection.withLocal HttpConnection.localAddress HttpConnectionInfo.localAddress",
-    "ConnRemote": "HttpConnection.withRemote HttpConnection.remoteAddress HttpConnectionInfo.remoteAddress",
-    "ConnRequestBodyPaused": "HttpConnection.requestBodyPaused HttpConnectionSlot.requestBodyPaused",
-    "ConnResumeRequestBody": "HttpConnection.resumeRequestBody HttpConnectionSlot.resumeRequestBody",
-    "ConnClose": "HttpConnection.close HttpConnectionSlot.closeConnection",
-    "ConnAbort": "HttpConnection.abort HttpConnectionSlot.abortConnection",
+    "ConnRef": "HttpConnection.retainInto HttpConnection.retain HttpConnectionRef.retain HttpConnectionSlot.retain",
+    "ConnDestroy": "HttpConnectionSlot.close HttpConnectionRef.close",
+    **{"Conn" + name: " ".join(kind + "." + name.lower()
+                               for kind in ("HttpConnection", "HttpConnectionInfo", "HttpConnectionRef"))
+       for name in ("State", "Secure", "Endpoint", "Stats")},
+    "ConnLocal": "HttpConnection.withLocal HttpConnection.localAddress HttpConnectionInfo.localAddress HttpConnectionRef.localAddress",
+    "ConnRemote": "HttpConnection.withRemote HttpConnection.remoteAddress HttpConnectionInfo.remoteAddress HttpConnectionRef.remoteAddress",
+    "ConnRequestBodyPaused": "HttpConnection.requestBodyPaused HttpConnectionSlot.requestBodyPaused HttpConnectionRef.requestBodyPaused",
+    "ConnResumeRequestBody": "HttpConnection.resumeRequestBody HttpConnectionSlot.resumeRequestBody HttpConnectionRef.resumeRequestBody",
+    "ConnClose": "HttpConnection.close HttpConnectionSlot.closeConnection HttpConnectionRef.closeConnection",
+    "ConnAbort": "HttpConnection.abort HttpConnectionSlot.abortConnection HttpConnectionRef.abortConnection",
     "ConnSetRequestBodyLimit": "HttpConnection.setRequestBodyLimit",
     "ConnPauseRequestBody": "HttpConnection.pauseRequestBody",
 }
@@ -157,9 +162,7 @@ LIMITED = {
     "ServerNetwork": ("HttpServer.withNetwork", "Callback-scoped server state and endpoint count."),
     "ConnTcp": ("HttpConnection.tcp", "Nullable scoped transport observations."),
     "ConnWorker": ("HttpConnection.worker", "Scoped worker index and current-thread check."),
-    "ConnError": ("HttpConnection.raiseCause HttpConnectionInfo.raiseCause", "Raises a copy of the error."),
-    "ConnRef": ("HttpConnection.retainInto", "One retained connection per slot."),
-    "ConnDestroy": ("HttpConnectionSlot.close", "Releases the slot reference only."),
+    "ConnError": ("HttpConnection.raiseCause HttpConnectionInfo.raiseCause HttpConnectionRef.raiseCause", "Raises a copy of the error."),
     "ServerError": ("HttpServer.raiseCause", "Raise a copy of the error instead of lending the native pointer."),
     "ConnTls": ("HttpConnection.tls", "Callback-only stream view for protocol, version and cipher."),
     "RouteParam": ("HttpRouteParams.value", "Name lookup copies the raw value into bytes."),
@@ -170,9 +173,6 @@ LIMITED = {
     "RouterMethods": ("HttpRouter.methods HttpRouteMethods.at", "Scoped list, copies selected method bytes."),
     "ConnServer": ("HttpConnection.server", "Borrowed HttpServerControl valid during this callback only."),
     "ConnRequest": ("HttpConnection.request", "Nullable scoped request with a subset of request operations."),
-    **{"Conn" + name: ("HttpConnection." + name.lower() + " HttpConnectionInfo." + name.lower(),
-                       "On the request or the scoped retained observation.")
-       for name in ("State", "Secure", "Endpoint", "Stats")},
 }
 INTERNAL = {
     "ServerEventsInit": ("HttpServer.start HttpServer.startTls", "Initializes the service callback table."),

@@ -10,6 +10,29 @@ extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
 extern "retainedBenchPaused" @header("retained_reference.h") @no_raise @c_const(0) func pausedC(http.HttpConnectionSlot slot, c_int n) as bool
 extern "retainedBenchLocal" @header("retained_reference.h") @no_raise @c_const(0) func localC(http.HttpServer service, c_int n) as bool
 
+extern "retainedBenchRef" @header("retained_reference.h") @no_raise func refC(http.HttpConnectionRef held, c_int n, bool clone) as bool
+
+func measureRef(http.HttpConnectionRef held, bool native, bool clone, int n)
+    auto before = heap()
+    c_double start = now()
+    if native then
+        assert refC(held, c_int(n), clone)
+    elseif clone then
+        for i in range(n)
+            auto sample = held.retain()
+            assert sample.state == http.XHTTP_CONN_CLOSED
+            sample.close()
+        end
+    else
+        for i in range(n)
+            assert held.state == http.XHTTP_CONN_CLOSED
+        end
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    println(n, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
 func check(http.HttpEndpoint endpoint) as bool
     return endpoint.family == 4 and endpoint.port != 0
 end
@@ -69,7 +92,7 @@ end
 func main(...) as int
     auto args = os.args()
     assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
-    assert args[3] == "paused" or args[3] == "local" or args[3] == "value"
+    assert args[3] == "paused" or args[3] == "local" or args[3] == "value" or args[3] == "state" or args[3] == "retain"
     auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
     engine.start()
     try
@@ -81,10 +104,21 @@ func main(...) as int
                     return info.state == http.XHTTP_CONN_CLOSED
                 end)
                 bool native = args[1] == "c"
-                bool paused = args[3] == "paused"
-                bool value = args[3] == "value"
-                measure(service, slot, native, paused, value, 1)
-                measure(service, slot, native, paused, value, int(args[2]))
+                if args[3] == "state" or args[3] == "retain" then
+                    auto held = slot.retain()
+                    try
+                        bool clone = args[3] == "retain"
+                        measureRef(held, native, clone, 1)
+                        measureRef(held, native, clone, int(args[2]))
+                    finally
+                        held.close()
+                    end
+                else
+                    bool paused = args[3] == "paused"
+                    bool value = args[3] == "value"
+                    measure(service, slot, native, paused, value, 1)
+                    measure(service, slot, native, paused, value, int(args[2]))
+                end
             finally
                 service.close()
             end

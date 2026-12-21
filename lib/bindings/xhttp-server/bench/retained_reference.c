@@ -28,3 +28,15 @@ bool retainedBenchLocal(const xhttpserver* server, int n)
         if (!xrtHttpServerLocal(server, 0, &address) || address.Family != 4 || !address.Port) return false;
     return true;
 }
+
+bool retainedBenchRef(xhttpconn* connection, int n, bool clone)
+{
+    for (int i = 0; i < n; ++i) {
+        xhttpconn* sample = clone ? xrtHttpConnRef(connection) : connection;
+        if (!sample) return false;
+        xhttpconnstate state = xrtHttpConnState(sample);
+        if (clone) xrtHttpConnDestroy(sample);
+        if (state != XHTTP_CONN_CLOSED) return false;
+    }
+    return true;
+}

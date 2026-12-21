@@ -35,11 +35,32 @@ export extern "const xnetstream*" class HttpServerTransport @header("xlang_http_
     extern "xrtNetStreamAvailable" @no_raise get available() as c_size
 end
 
+extern "xrtHttpConnDestroy" @header("xlang_http_wire.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpConnectionRef(HttpConnectionRef connection)
+
+// Each retain owns a native reference. Only cross-thread operations are exposed.
+export extern "xhttpconn*" class HttpConnectionRef @header("xlang_http_wire.h") @lifetime("owned") @policy("xl6HttpConnectionRefPolicy")
+    native point handle
+    extern "xl6HttpConnectionRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpConnectionRef) func retain() as HttpConnectionRef
+    extern "xl6HttpServiceConnectionState" @no_raise @c_const(0) get state() as c_uint
+    extern "xrtHttpConnSecure" @no_raise @c_const(0) get secure() as bool
+    extern "xrtHttpConnEndpoint" @no_raise @c_const(0) get endpoint() as c_size
+    extern "xl6HttpServiceConnectionStats" @no_raise @c_const(0) @c_output(1,0) func stats() as HttpConnectionStats
+    extern "xl6HttpLocalAddress" @no_raise @c_const(0) @c_output(1,0) func localAddress() as HttpAddress
+    extern "xl6HttpRemoteAddress" @no_raise @c_const(0) @c_output(1,0) func remoteAddress() as HttpAddress
+    extern "xl6HttpRaiseConnectionError" @no_raise @c_const(0) @c_result("bool_status") func raiseCause()
+    extern "xrtHttpConnRequestBodyPaused" @no_raise @c_const(0) get requestBodyPaused() as bool
+    extern "xrtHttpConnResumeRequestBody" @no_raise func resumeRequestBody() as bool
+    extern "xrtHttpConnClose" @no_raise func closeConnection() as bool
+    extern "xrtHttpConnAbort" @no_raise func abortConnection() as bool
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
 extern "xl6HttpConnectionSlotDrop" @header("xlang_http_wire.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpConnectionSlot(HttpConnectionSlot slot)
 
 export extern "XL6HttpConnectionSlot*" class HttpConnectionSlot @header("xlang_http_wire.h") @lifetime("owned") @policy("xl6HttpConnectionSlotPolicy")
     native point handle
     static extern "xl6HttpConnectionSlotOpen" @no_raise @c_result("owned_view") @factory(0,0,_dropHttpConnectionSlot) func open() as HttpConnectionSlot
+    extern "xl6HttpSlotRetain" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropHttpConnectionRef) func retain() as HttpConnectionRef
     extern "xl6HttpSlotPaused" @no_raise @c_const(0) get requestBodyPaused() as bool
     extern "xl6HttpSlotResume" @no_raise @c_const(0) func resumeRequestBody() as bool
     extern "xl6HttpSlotCloseConnection" @no_raise @c_const(0) func closeConnection() as bool

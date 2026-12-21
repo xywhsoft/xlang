@@ -287,6 +287,7 @@ end
 
 export extern "xhttpconn*" class HttpConnection @header("xlang_http_service.h") @lifetime("callback")
     native point handle
+    extern "xl6HttpConnectionRetain" @header("xlang_http_wire.h") @no_raise @c_result("owned_view") @factory(1,0,_dropHttpConnectionRef) func retain() as HttpConnectionRef
     extern "xl6HttpConnectionCapture" @header("xlang_http_wire.h") @no_raise func retainInto(HttpConnectionSlot slot) as bool
     extern "xl6HttpWorker" @header("xlang_http_wire.h") @no_raise @c_const(0) @c_result("scope_view",0) func worker() as HttpServerWorker
     extern "xl6HttpTcp" @header("xlang_http_wire.h") @no_raise @c_result("scope_view",0) func tcp() as HttpServerTransport?

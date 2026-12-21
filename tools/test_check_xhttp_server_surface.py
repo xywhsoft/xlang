@@ -53,6 +53,17 @@ class ServiceSurfaceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "owned Get registration"):
             language_functions(self.names, self.sources, self.implementation)
 
+    def test_independent_connection_references(self):
+        rows = language_functions(self.names, self.sources, self.implementation)
+        for suffix, method in (("Ref", "retain"), ("Destroy", "close"), ("Endpoint", "endpoint"),
+                               ("State", "state"), ("Secure", "secure"), ("Stats", "stats")):
+            row = rows["xrtHttpConn" + suffix]
+            self.assertEqual(row["status"], "mapped")
+            self.assertIn("HttpConnectionRef." + method, row["members"])
+        self.sources["src/wire.xl"] = self.sources["src/wire.xl"].replace("func retain(", "func lost(")
+        with self.assertRaisesRegex(ValueError, "HttpConnectionRef.retain"):
+            language_functions(self.names, self.sources, self.implementation)
+
     def test_retained_controls_and_listener_address(self):
         rows = language_functions(self.names, self.sources, self.implementation)
         for suffix, method in (("RequestBodyPaused", "requestBodyPaused"), ("ResumeRequestBody", "resumeRequestBody"),
@@ -60,6 +71,7 @@ class ServiceSurfaceTests(unittest.TestCase):
             row = rows["xrtHttpConn" + suffix]
             self.assertEqual(row["status"], "mapped")
             self.assertIn("HttpConnectionSlot." + method, row["members"])
+            self.assertIn("HttpConnectionRef." + method, row["members"])
         self.assertEqual(rows["xrtHttpServerLocal"]["members"],
                          ["HttpServer.localPort", "HttpServer.withLocal", "HttpServerControl.withLocal",
                           "HttpServer.localAddress", "HttpServerControl.localAddress"])

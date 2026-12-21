@@ -9,6 +9,7 @@ typedef struct RetainedHeap {
 
 void retainedBenchHeap(RetainedHeap*);
 bool retainedBenchPaused(const XL6HttpConnectionSlot*, int);
+bool retainedBenchRef(xhttpconn*, int, bool);
 bool retainedBenchLocal(const xhttpserver*, int);
 
 #endif
